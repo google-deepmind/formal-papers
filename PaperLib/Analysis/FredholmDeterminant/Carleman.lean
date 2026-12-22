@@ -56,6 +56,11 @@ witnesses.
 - `ContinuousLinearMap.exists_traceClass_diagonal_carleman_witness`,
   `ContinuousLinearMap.exists_nonTraceClass_schattenTwo_carleman_totalization_witness`:
   infinite-rank `ℓ²(ℕ, ℂ)` non-vacuity and sharpness/totalization witnesses.
+
+## References
+
+* Maksim V. Kukushkin, *Abstract evolution equations with an operator function in the second
+  term*, arXiv:2207.04392 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +317,7 @@ private lemma svd_normDet_and_coercivity {W : Type*} [NormedAddCommGroup W]
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
     rw [hσ_eq i]
     exact pow_le_pow_left₀ (T.singularValue (m - 1)).coe_nonneg
-      (T.antitone_singularValue (Nat.le_sub_one_of_lt i.2)) 2
+      (T.antitone_singularValue (Nat.le_sub_one_of_lt i.isLt)) 2
   exact (pow_le_pow_iff_left₀ (mul_nonneg (T.singularValue (m - 1)).coe_nonneg (norm_nonneg x))
     (norm_nonneg (T x)) two_ne_zero).1 hsq
 
@@ -361,8 +366,8 @@ private lemma norm_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
   have hT_eq : (T : W →ₗ[ℂ] W) =
       (1 + F).toLinearMap.restrict (p := W) fun x hx ↦ by simpa using W.add_mem hx ⟨x, rfl⟩ := by
     ext w
-    change w.1 + W.starProjection (F w.1) = w.1 + F w.1
-    have hFw : F w.1 ∈ W := ⟨w.1, rfl⟩
+    change w.val + W.starProjection (F w.val) = w.val + F w.val
+    have hFw : F w.val ∈ W := ⟨w.val, rfl⟩
     rw [Submodule.starProjection_eq_self_iff.2 hFw]
   rw [fredholmDet_eq_det_restrict (le_rfl : LinearMap.range F.toLinearMap ≤ W), ← hT_eq,
     (svd_normDet_and_coercivity T).1, ← prod_one_add_singularValue_eq_exp_tsum_log (W := W) le_rfl]
@@ -450,41 +455,42 @@ private lemma norm_inv_mul_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
   let FW : W →L[ℂ] W := W.orthogonalProjectionOnto ∘L F ∘L W.subtypeL
   let T : W →L[ℂ] W := 1 + FW
   let Tinv : W →L[ℂ] W := W.orthogonalProjectionOnto ∘L u.inv ∘L W.subtypeL
-  have hT_apply (w : W) : (T w : H) = (1 + F) w.1 := by
-    change w.1 + W.starProjection (F w.1) = w.1 + F w.1
-    have hFw : F w.1 ∈ W := hFW ⟨w.1, rfl⟩
+  have hT_apply (w : W) : (T w : H) = (1 + F) w.val := by
+    change w.val + W.starProjection (F w.val) = w.val + F w.val
+    have hFw : F w.val ∈ W := hFW ⟨w.val, rfl⟩
     rw [Submodule.starProjection_eq_self_iff.2 hFw]
-  have hTinv_apply (w : W) : (Tinv w : H) = (u.inv : H →L[ℂ] H) w.1 :=
-    Submodule.starProjection_eq_self_iff.2 (hu_inv_mem w.1 w.2)
+  have hTinv_apply (w : W) : (Tinv w : H) = (u.inv : H →L[ℂ] H) w.val :=
+    Submodule.starProjection_eq_self_iff.2 (hu_inv_mem w.val w.property)
   have hTinv_T : Tinv ∘L T = 1 := by
     ext w
-    change (Tinv (T w) : H) = w.1
+    change (Tinv (T w) : H) = w.val
     rw [hTinv_apply, hT_apply, ← hu]
-    exact DFunLike.congr_fun u.inv_val w.1
+    exact DFunLike.congr_fun u.inv_val w.val
   have hu_inv_norm : ‖(u.inv : H →L[ℂ] H)‖ ≤ max ‖Tinv‖ 1 := by
     have hmax_nn : 0 ≤ max ‖Tinv‖ 1 := le_trans zero_le_one (le_max_right _ _)
     refine opNorm_le_bound _ hmax_nn fun x ↦ ?_
     let p : W := ⟨W.starProjection x, W.starProjection_apply_mem x⟩
     let q : H := x - W.starProjection x
     have hq_orth : q ∈ Wᗮ := W.sub_starProjection_mem_orthogonal x
-    have hx_split : x = p.1 + q := by dsimp [p, q]; abel
+    have hx_split : x = p.val + q := by dsimp [p, q]; abel
     have hux : (u.inv : H →L[ℂ] H) x = (Tinv p : H) + q := by
       conv_lhs => rw [hx_split]
       rw [map_add, hTinv_apply, hu_inv_orth q hq_orth]
-    have h_orth1 : ⟪(Tinv p : H), q⟫_ℂ = 0 := (Submodule.mem_orthogonal W q).1 hq_orth _ (Tinv p).2
-    have h_orth2 : ⟪p.1, q⟫_ℂ = 0 := (Submodule.mem_orthogonal W q).1 hq_orth _ p.2
-    have hnorm_x : ‖x‖ ^ 2 = ‖p.1‖ ^ 2 + ‖q‖ ^ 2 := by
+    have h_orth1 : ⟪(Tinv p : H), q⟫_ℂ = 0 :=
+        (Submodule.mem_orthogonal W q).1 hq_orth _ (Tinv p).property
+    have h_orth2 : ⟪p.val, q⟫_ℂ = 0 := (Submodule.mem_orthogonal W q).1 hq_orth _ p.property
+    have hnorm_x : ‖x‖ ^ 2 = ‖p.val‖ ^ 2 + ‖q‖ ^ 2 := by
       conv_lhs =>
         rw [hx_split, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth2,
           ← sq, ← sq]
     have hsq : ‖(u.inv : H →L[ℂ] H) x‖ ^ 2 ≤ (max ‖Tinv‖ 1 * ‖x‖) ^ 2 := by
       rw [hux, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth1, ← sq, ← sq,
         mul_pow, hnorm_x, mul_add]
-      have h1 : ‖(Tinv p : H)‖ ^ 2 ≤ max ‖Tinv‖ 1 ^ 2 * ‖p.1‖ ^ 2 := by
+      have h1 : ‖(Tinv p : H)‖ ^ 2 ≤ max ‖Tinv‖ 1 ^ 2 * ‖p.val‖ ^ 2 := by
         calc ‖(Tinv p : H)‖ ^ 2 = ‖Tinv p‖ ^ 2 := rfl
           _ ≤ (‖Tinv‖ * ‖p‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (Tinv.le_opNorm p) 2
-          _ = ‖Tinv‖ ^ 2 * ‖p.1‖ ^ 2 := by rw [mul_pow]; rfl
-          _ ≤ max ‖Tinv‖ 1 ^ 2 * ‖p.1‖ ^ 2 := by gcongr; exact le_max_left _ _
+          _ = ‖Tinv‖ ^ 2 * ‖p.val‖ ^ 2 := by rw [mul_pow]; rfl
+          _ ≤ max ‖Tinv‖ 1 ^ 2 * ‖p.val‖ ^ 2 := by gcongr; exact le_max_left _ _
       have h2 : ‖q‖ ^ 2 ≤ max ‖Tinv‖ 1 ^ 2 * ‖q‖ ^ 2 := by
         calc ‖q‖ ^ 2 = 1 ^ 2 * ‖q‖ ^ 2 := by ring
           _ ≤ max ‖Tinv‖ 1 ^ 2 * ‖q‖ ^ 2 := by gcongr; exact le_max_right _ _
@@ -533,7 +539,7 @@ private lemma norm_inv_mul_fredholmDet_le_exp_tsum_log_of_fd {F : H →L[ℂ] H}
       refine opNorm_le_bound _ (inv_nonneg.2 hσ_pos.le) fun y ↦ ?_
       have hy : T (Tinv y) = y := Subtype.ext <| by
         rw [hT_apply, hTinv_apply, ← hu]
-        exact DFunLike.congr_fun u.val_inv y.1
+        exact DFunLike.congr_fun u.val_inv y.val
       have h1 := hcoerc (Tinv y)
       rw [hy] at h1
       rwa [le_inv_mul_iff₀ hσ_pos]

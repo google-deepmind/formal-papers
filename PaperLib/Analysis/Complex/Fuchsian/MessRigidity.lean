@@ -24,7 +24,7 @@ under standard Lean axioms.
 
 ## Main declarations
 
-* `eq_one_of_smul_eq_self_pair`, `discreteTopology_of_invariant_discrete_two_points`,
+* `discreteTopology_of_invariant_discrete_two_points`,
   `finiteIndex_of_discrete_invariant_cocompact`, `commensurable_of_discrete_invariant_cocompact`,
   and `autAxes_discrete_and_finiteIndex_of_invariant_subset`: abstract discreteness and
   finite-index criteria in `PSL(2, ℝ)`.
@@ -38,6 +38,11 @@ under standard Lean axioms.
   Mess's rigidity theorem for non-elementary convex-cocompact Fuchsian groups of the second kind.
 * `exists_elementary_isIsoaxial_not_commensurable`: sharpness counterexample via `dilation 1` and
   `dilation √2`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,11 +59,6 @@ open Matrix.SpecialLinearGroup (dilation)
 open PaperLib.Fuchsian
 
 /-! ### 1. Discreteness and Finite Index from Invariant Discrete Subsets -/
-
-/-- Any element of `PSL(2, ℝ)` fixing two distinct points of `ℍ` equals `1`. -/
-theorem eq_one_of_smul_eq_self_pair {g : PSL(2, ℝ)} {p₀ p₁ : ℍ} (hp : p₀ ≠ p₁)
-    (h₀ : g • p₀ = p₀) (h₁ : g • p₁ = p₁) : g = 1 :=
-  Matrix.ProjectiveSpecialLinearGroup.eq_one_of_smul_eq_self_of_smul_eq_self h₀ h₁ hp.symm
 
 /-- If `H ≤ PSL(2, ℝ)` stabilizes setwise a discrete subset `S ⊆ ℍ` containing at least two
 distinct points, then `H` is discrete in `PSL(2, ℝ)`. -/
@@ -79,9 +79,9 @@ theorem discreteTopology_of_invariant_discrete_two_points {H : Subgroup PSL(2, �
           ({⟨p₀, hp₀⟩} : Set S) := hU₀_eq ▸ h₀U
       have h₁_sub : (⟨h • p₁, hinv h hhH (Set.smul_mem_smul_set hp₁)⟩ : S) ∈
           ({⟨p₁, hp₁⟩} : Set S) := hU₁_eq ▸ h₁U
-      exact eq_one_of_smul_eq_self_pair hne
+      exact Matrix.ProjectiveSpecialLinearGroup.eq_one_of_smul_eq_self_of_smul_eq_self
         (congrArg Subtype.val (Set.mem_singleton_iff.mp h₀_sub))
-        (congrArg Subtype.val (Set.mem_singleton_iff.mp h₁_sub))
+        (congrArg Subtype.val (Set.mem_singleton_iff.mp h₁_sub)) hne.symm
     · rintro rfl
       rw [one_smul, one_smul]
       exact ⟨by change (⟨p₀, hp₀⟩ : S) ∈ Subtype.val ⁻¹' U₀; rw [hU₀_eq]; rfl,
@@ -106,16 +106,16 @@ theorem finiteIndex_of_discrete_invariant_cocompact {Γ H : Subgroup PSL(2, ℝ)
     ext q; simp only [Set.mem_univ, iff_true, Set.mem_image]
     obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨γ, k, hkK, hkeq⟩ := Set.mem_iUnion.mp
-      (hcov (hH (h⁻¹ : H) (H.inv_mem h.2) (Set.smul_mem_smul_set hz₀)))
+      (hcov (hH (h⁻¹ : H) (H.inv_mem h.property) (Set.smul_mem_smul_set hz₀)))
     change (γ : PSL(2, ℝ)) • k = (h⁻¹ : PSL(2, ℝ)) • z₀ at hkeq
-    let γH : H := ⟨(γ : PSL(2, ℝ)), hle γ.2⟩
+    let γH : H := ⟨(γ : PSL(2, ℝ)), hle γ.property⟩
     have hk_mem : ((γH⁻¹ * h⁻¹ : H) • z₀) ∈ K := by
       change ((γ : PSL(2, ℝ))⁻¹ * (h⁻¹ : PSL(2, ℝ))) • z₀ ∈ K
       rw [mul_smul, ← hkeq, inv_smul_smul]; exact hkK
     refine ⟨(γH⁻¹ * h⁻¹)⁻¹, ⟨γH⁻¹ * h⁻¹, ⟨_, ⟨z₀, Set.mem_singleton z₀, rfl⟩, hk_mem⟩, rfl⟩, ?_⟩
     rw [QuotientGroup.eq, _root_.mul_inv_rev, inv_inv, inv_inv, Subgroup.mem_subgroupOf]
     change (((h * γH : H)⁻¹ * h : H) : PSL(2, ℝ)) ∈ Γ
-    rw [_root_.mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact Γ.inv_mem γ.2
+    rw [_root_.mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact Γ.inv_mem γ.property
   have : Finite (H ⧸ Γ.subgroupOf H) :=
     Set.finite_univ_iff.mp (hsurj ▸ (hfin.image Inv.inv).image QuotientGroup.mk)
   exact Subgroup.finiteIndex_of_finite_quotient
@@ -239,29 +239,6 @@ private lemma disjoint_Ioo_imp_le {a₁ b₁ a₂ b₂ : ℝ} (h : Disjoint (Ioo
       (show m < min b₁ b₂ by dsimp only [m]; linarith).trans_le (min_le_left _ _)⟩
     ⟨(le_max_right a₁ a₂).trans_lt (by dsimp only [m]; linarith),
       (show m < min b₁ b₂ by dsimp only [m]; linarith).trans_le (min_le_right _ _)⟩
-
-private lemma homeomorph_image_connectedComponentIn {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (e : X ≃ₜ Y) (S : Set X) (x : X) :
-    e '' connectedComponentIn S x = connectedComponentIn (e '' S) (e x) := by
-  ext y
-  obtain ⟨x', rfl⟩ := e.surjective y
-  rw [e.injective.mem_set_image]
-  refine ⟨fun hx ↦ (isPreconnected_connectedComponentIn.image e
-      e.continuous.continuousOn).subset_connectedComponentIn
-      ⟨x, mem_connectedComponentIn (connectedComponentIn_nonempty_iff.mp ⟨x', hx⟩), rfl⟩
-      (Set.image_mono (connectedComponentIn_subset _ _)) ⟨x', hx, rfl⟩,
-    fun hy ↦ (isPreconnected_connectedComponentIn.image e.symm
-      e.symm.continuous.continuousOn).subset_connectedComponentIn
-      ⟨e x, mem_connectedComponentIn (connectedComponentIn_nonempty_iff.mp ⟨e x', hy⟩),
-        e.symm_apply_apply x⟩
-      (fun _ ⟨_, hw, hwe⟩ ↦ by
-        obtain ⟨_, hz, rfl⟩ := connectedComponentIn_subset _ _ hw; simpa [← hwe] using hz)
-      ⟨e x', hy, e.symm_apply_apply x'⟩⟩
-
-private lemma homeomorph_image_frontier {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (e : X ≃ₜ Y) (S : Set X) :
-    e '' frontier S = frontier (e '' S) := by
-  rw [frontier, frontier, Set.image_sdiff e.injective, e.image_closure, e.image_interior]
 
 private lemma isOpen_circleExp_image_Ioo (a b : ℝ) : IsOpen (Circle.exp '' Ioo a b) := by
   have heq : Circle.exp '' Ioo a b = (Circle.exp '' Icc (b - 2 * Real.pi) a)ᶜ := by
@@ -393,7 +370,7 @@ private lemma frontier_connectedComponentIn_compl_limitSet_rel {Γ : Subgroup PS
     exact hIoo_sub_U hy_arc hyΛ
   have hcomp_eq : cayleyBoundary '' connectedComponentIn (limitSet Γ)ᶜ ξ =
       Circle.exp '' Ioo a b := by
-    rw [homeomorph_image_connectedComponentIn cayleyBoundary (limitSet Γ)ᶜ ξ, ← hU_eq]
+    rw [cayleyBoundary.image_connectedComponentIn hξ, ← hU_eq]
     have hxt : cayleyBoundary ξ ∈ Circle.exp '' Ioo a b := by
       have htx_J : tx ∈ J := mem_connectedComponentIn htx_W
       rw [hJ_eq] at htx_J; exact ⟨tx, htx_J, htx_exp⟩
@@ -417,7 +394,7 @@ private lemma frontier_connectedComponentIn_compl_limitSet_rel {Γ : Subgroup PS
       {cayleyBoundary.symm (Circle.exp a), cayleyBoundary.symm (Circle.exp b)} := by
     have himg : cayleyBoundary '' frontier (connectedComponentIn (limitSet Γ)ᶜ ξ) =
         {Circle.exp a, Circle.exp b} := by
-      rw [homeomorph_image_frontier, hcomp_eq, frontier_circleExp_image_Ioo hab hba]
+      rw [cayleyBoundary.image_frontier, hcomp_eq, frontier_circleExp_image_Ioo hab hba]
     simpa [Set.image_image, Set.image_pair] using
       congrArg (fun S : Set Circle ↦ cayleyBoundary.symm '' S) himg
   obtain ⟨wa, hwaΛ, hwa⟩ := haΛ; obtain ⟨wb, hwbΛ, hwb⟩ := hbΛ
@@ -533,7 +510,7 @@ theorem smul_mem_boundarySideSet_of_mem_autAxes {Γ : Subgroup PSL(2, ℝ)} (hΓ
       rw [← hlim]; exact ⟨h⁻¹ • p, hmem, smul_inv_smul h p⟩
   refine ⟨h • ξ, h * g, himg_compl ▸ ⟨ξ, hξ, rfl⟩, ?_, smul_range_geodesicLine h g⟩
   have hfr' := congrArg (fun S : Set (OnePoint ℝ) ↦ he '' S) hfr
-  rw [homeomorph_image_frontier, homeomorph_image_connectedComponentIn, himg_compl] at hfr'
+  rw [he.image_frontier, he.image_connectedComponentIn hξ, himg_compl] at hfr'
   simpa [hhe, Set.image_pair, mul_smul] using hfr'
 
 /-- Every boundary geodesic of a non-elementary subgroup lies inside `convexHullLimitSet Γ`. -/
@@ -565,7 +542,7 @@ theorem infinite_boundarySideSet_of_isSecondKind {Γ : Subgroup PSL(2, ℝ)}
     rintro C ⟨ξ, hξ, rfl⟩
     obtain ⟨_, _, _, _, _, _, _, hfr, _, _, hne⟩ :=
       frontier_connectedComponentIn_compl_limitSet_rel hΓ hp₀ hξ
-    obtain ⟨g, hg0, hgi⟩ := exists_smul_zero_eq_and_smul_infty_eq hne
+    obtain ⟨g, hg0, hgi⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
     have hfr_g : frontier (connectedComponentIn (limitSet Γ)ᶜ ξ) =
         {g • ((0 : ℝ) : OnePoint ℝ), g • (∞ : OnePoint ℝ)} := by rw [hfr, hg0, hgi]
     exact ⟨g, hfr_g, ⟨ξ, g, hξ, hfr_g, rfl⟩⟩
@@ -1183,7 +1160,7 @@ private lemma exists_two_mem_minimalPerpFeetSet {Γ : Subgroup PSL(2, ℝ)}
       (orthoInter_mem_left (areOrthogonal_left_commonPerpendicular hu'))
     obtain ⟨γ, k, hkK, hkeq⟩ := Set.mem_iUnion.mp (hK_cov hp₁'_hull)
     change (γ : PSL(2, ℝ)) • k = orthoInter (areOrthogonal_left_commonPerpendicular hu') at hkeq
-    have hγ_inv : (γ : PSL(2, ℝ))⁻¹ ∈ autAxes Γ := le_autAxes Γ (Γ.inv_mem γ.2)
+    have hγ_inv : (γ : PSL(2, ℝ))⁻¹ ∈ autAxes Γ := le_autAxes Γ (Γ.inv_mem γ.property)
     have h1_ball : (γ : PSL(2, ℝ))⁻¹ • orthoInter (areOrthogonal_left_commonPerpendicular hu') ∈
         Metric.closedBall UpperHalfPlane.I R₀ := by
       rw [← hkeq, inv_smul_smul]; exact hK_ball hkK
@@ -1362,7 +1339,8 @@ private lemma zpowers_dilation_properties {s : ℝ} (hs : 0 < s) :
       have habs : |x| = 1 := by
         have hn := congrArg (fun z : ℂ ↦ ‖z‖) hx
         simp only [Complex.norm_real, Real.norm_eq_abs] at hn
-        simpa [mem_sphere_zero_iff_norm.mp (TopologicalSpace.onePointCayleyEquiv ξ).2] using hn
+        simpa [mem_sphere_zero_iff_norm.mp
+            (TopologicalSpace.onePointCayleyEquiv ξ).property] using hn
       rcases sq_eq_one_iff.mp (by rw [← sq_abs x, habs, one_pow]) with rfl | rfl
       · exact Or.inr (TopologicalSpace.onePointCayleyEquiv.injective (Subtype.ext (by
           rw [← hx, TopologicalSpace.coe_onePointCayleyEquiv_infty, Complex.ofReal_one])))

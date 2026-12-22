@@ -56,6 +56,11 @@ sharpness witnesses on `Fin 3`.
   `AlgebraicTopology.finThreeBoundary_comp_finThreeBoundary`,
   `AlgebraicTopology.exists_infSubmodule_lt_finThree`,
   `AlgebraicTopology.exists_infSubmodule_eq_finThree`.
+
+## References
+
+* Dong Chen, Jian Liu, Jie Wu, Guo-Wei Wei, *Persistent hyperdigraph homology and persistent
+  hyperdigraph Laplacians*, arXiv:2304.00345 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,14 +172,14 @@ def infBoundary (F : ∀ n, Submodule R (X n)) (d : ∀ n, X (n + 1) →ₗ[R] X
     (hd : ∀ n, (d n).comp (d (n + 1)) = 0) (n : ℕ) :
     infSubmodule F d (n + 1) →ₗ[R] infSubmodule F d n :=
   ((d n).domRestrict (infSubmodule F d (n + 1))).codRestrict (infSubmodule F d n) fun x ↦
-    d_mem_infSubmodule F d hd x.2
+    d_mem_infSubmodule F d hd x.property
 
 /-- Definitional unfolding of `AlgebraicTopology.infBoundary`. -/
 theorem infBoundary_def (F : ∀ n, Submodule R (X n)) (d : ∀ n, X (n + 1) →ₗ[R] X n)
     (hd : ∀ n, (d n).comp (d (n + 1)) = 0) (n : ℕ) :
     infBoundary F d hd n =
       ((d n).domRestrict (infSubmodule F d (n + 1))).codRestrict (infSubmodule F d n) fun x ↦
-        d_mem_infSubmodule F d hd x.2 :=
+        d_mem_infSubmodule F d hd x.property :=
   rfl
 
 /-- Underlying value of `infBoundary F d hd n x` in `X n`. -/
@@ -190,7 +195,7 @@ theorem infBoundary_comp_infBoundary (F : ∀ n, Submodule R (X n))
     (d : ∀ n, X (n + 1) →ₗ[R] X n) (hd : ∀ n, (d n).comp (d (n + 1)) = 0) (n : ℕ) :
     (infBoundary F d hd n).comp (infBoundary F d hd (n + 1)) = 0 := by
   ext x
-  exact congrArg (fun f ↦ f x.1) (hd n)
+  exact congrArg (fun f ↦ f x.val) (hd n)
 
 end InfSubmodule
 
@@ -215,7 +220,7 @@ def infChainComplex (F : ∀ n, Submodule R (X n))
     (fun n ↦ by
       apply ModuleCat.hom_ext
       ext x
-      exact congrArg (fun f ↦ f x.down.1) (hd n))
+      exact congrArg (fun f ↦ f x.down.val) (hd n))
 
 /-- Definitional unfolding of `AlgebraicTopology.infChainComplex`. -/
 theorem infChainComplex_def (F : ∀ n, Submodule R (X n))
@@ -229,7 +234,7 @@ theorem infChainComplex_def (F : ∀ n, Submodule R (X n))
         (fun n ↦ by
           apply ModuleCat.hom_ext
           ext x
-          exact congrArg (fun f ↦ f x.down.1) (hd n)) :=
+          exact congrArg (fun f ↦ f x.down.val) (hd n)) :=
   rfl
 
 /-- Degree-`n` object of `AlgebraicTopology.infChainComplex`. -/
@@ -323,7 +328,7 @@ theorem infOutBoundary_comp_infBoundary (F : ∀ n, Submodule R (X n))
     ext x
     change ULift.up (infBoundary F d hd n (infBoundary F d hd (n + 1) x)) = ULift.up 0
     refine congrArg ULift.up (Subtype.ext ?_)
-    exact congrArg (fun f ↦ f x.1) (hd n)
+    exact congrArg (fun f ↦ f x.val) (hd n)
 
 /-- Concrete degree-`n` homology module `ker ∂_n^out / im ∂_n` of the infimum chain complex
 associated to `(F, d)`. -/
@@ -367,14 +372,14 @@ def infChainComplexHomologyEquiv (F : ∀ n, Submodule R (X n))
     let eX1 : (C.X 1 : Type (max u v)) ≃ₗ[R] infSubmodule F d 1 :=
       (eqToIso (infChainComplex_X F d hd 1)).toLinearEquiv.trans (ULift.moduleEquiv (R := R))
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R] LinearMap.ker (infOutBoundary F d hd 0) :=
-      { toFun := fun x ↦ ⟨eX0 x.1, LinearMap.mem_ker.mpr rfl⟩
-        invFun := fun y ↦ ⟨eX0.symm y.1, LinearMap.mem_ker.mpr (by
+      { toFun := fun x ↦ ⟨eX0 x.val, LinearMap.mem_ker.mpr rfl⟩
+        invFun := fun y ↦ ⟨eX0.symm y.val, LinearMap.mem_ker.mpr (by
           have hd0 : C.d 0 0 = 0 := C.shape 0 0 (by simp)
-          change (C.d 0 0).hom (eX0.symm y.1) = 0
+          change (C.d 0 0).hom (eX0.symm y.val) = 0
           rw [hd0]
           rfl)⟩
-        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.1)
+        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX0 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX0 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -414,22 +419,22 @@ def infChainComplexHomologyEquiv (F : ∀ n, Submodule R (X n))
       (eqToIso (infChainComplex_X F d hd (n + 2))).toLinearEquiv.trans (ULift.moduleEquiv (R := R))
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R]
         LinearMap.ker (infOutBoundary F d hd (n + 1)) :=
-      { toFun := fun x ↦ ⟨eX1 x.1, (mem_ker_infOutBoundary_succ F d hd n _).mpr (by
-          have hstep : eX0 ((C.d (n + 1) n).hom x.1) = infBoundary F d hd n (eX1 x.1) :=
-            d_apply_eq_infBoundary F d hd n x.1
+      { toFun := fun x ↦ ⟨eX1 x.val, (mem_ker_infOutBoundary_succ F d hd n _).mpr (by
+          have hstep : eX0 ((C.d (n + 1) n).hom x.val) = infBoundary F d hd n (eX1 x.val) :=
+            d_apply_eq_infBoundary F d hd n x.val
           rw [← hstep]
-          have hx : (C.d (n + 1) n).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+          have hx : (C.d (n + 1) n).hom x.val = 0 := LinearMap.mem_ker.mp x.property
           rw [hx, map_zero])⟩
-        invFun := fun y ↦ ⟨eX1.symm y.1, LinearMap.mem_ker.mpr (by
+        invFun := fun y ↦ ⟨eX1.symm y.val, LinearMap.mem_ker.mpr (by
           apply eX0.injective
-          change eX0 ((C.d (n + 1) n).hom (eX1.symm y.1)) = eX0 0
-          have hstep : eX0 ((C.d (n + 1) n).hom (eX1.symm y.1)) =
-              infBoundary F d hd n (eX1 (eX1.symm y.1)) :=
-            d_apply_eq_infBoundary F d hd n (eX1.symm y.1)
+          change eX0 ((C.d (n + 1) n).hom (eX1.symm y.val)) = eX0 0
+          have hstep : eX0 ((C.d (n + 1) n).hom (eX1.symm y.val)) =
+              infBoundary F d hd n (eX1 (eX1.symm y.val)) :=
+            d_apply_eq_infBoundary F d hd n (eX1.symm y.val)
           rw [hstep, eX1.apply_symm_apply, map_zero]
-          exact (mem_ker_infOutBoundary_succ F d hd n y.1).mp y.2)⟩
-        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.1)
+          exact (mem_ker_infOutBoundary_succ F d hd n y.val).mp y.property)⟩
+        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX1 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX1 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -483,15 +488,15 @@ def infMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X n}
   ((f n).domRestrict (infSubmodule F d n)).codRestrict (infSubmodule F' d' n) fun x ↦ by
     cases n with
     | zero =>
-      exact hmap 0 ⟨x.1, (mem_infSubmodule_zero F d).mp x.2, rfl⟩
+      exact hmap 0 ⟨x.val, (mem_infSubmodule_zero F d).mp x.property, rfl⟩
     | succ m =>
-      have hx := (mem_infSubmodule_succ F d).mp x.2
+      have hx := (mem_infSubmodule_succ F d).mp x.property
       rw [mem_infSubmodule_succ]
-      refine ⟨hmap (m + 1) ⟨x.1, hx.1, rfl⟩, ?_⟩
-      change d' m (f (m + 1) x.1) ∈ F' m
-      have hc : d' m (f (m + 1) x.1) = f m (d m x.1) := congrArg (fun g ↦ g x.1) (hcomm m)
+      refine ⟨hmap (m + 1) ⟨x.val, hx.1, rfl⟩, ?_⟩
+      change d' m (f (m + 1) x.val) ∈ F' m
+      have hc : d' m (f (m + 1) x.val) = f m (d m x.val) := congrArg (fun g ↦ g x.val) (hcomm m)
       rw [hc]
-      exact hmap m ⟨d m x.1, hx.2, rfl⟩
+      exact hmap m ⟨d m x.val, hx.2, rfl⟩
 
 /-- Definitional unfolding of `AlgebraicTopology.infMap`. -/
 theorem infMap_def {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X n}
@@ -500,7 +505,7 @@ theorem infMap_def {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R
     (hcomm : ∀ n, (d' n).comp (f (n + 1)) = (f n).comp (d n))
     (hmap : ∀ n, (F n).map (f n) ≤ F' n) (n : ℕ) (x : infSubmodule F d n) :
     infMap f hcomm hmap n x =
-      ⟨f n x.1, (infMap f hcomm hmap n x).2⟩ :=
+      ⟨f n x.val, (infMap f hcomm hmap n x).property⟩ :=
   rfl
 
 /-- Underlying value of `infMap f hcomm hmap n x` in `X' n`. -/
@@ -553,7 +558,7 @@ theorem infBoundary_comp_infMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n 
     (infBoundary F' d' hd' n).comp (infMap f hcomm hmap (n + 1)) =
       (infMap f hcomm hmap n).comp (infBoundary F d hd n) := by
   ext x
-  exact congrArg (fun g ↦ g x.1) (hcomm n)
+  exact congrArg (fun g ↦ g x.val) (hcomm n)
 
 /-- Categorical chain map `infChainComplex F d hd ⟶ infChainComplex F' d' hd'` induced by `f`. -/
 def infChainMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X n}
@@ -572,7 +577,7 @@ def infChainMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X
       simp only [infChainComplex, ChainComplex.of_d]
       apply ModuleCat.hom_ext
       ext x
-      exact congrArg (fun g ↦ g x.down.1) (hcomm n))
+      exact congrArg (fun g ↦ g x.down.val) (hcomm n))
 
 /-- Definitional unfolding of `AlgebraicTopology.infChainMap`. -/
 theorem infChainMap_def {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X n}
@@ -591,7 +596,7 @@ theorem infChainMap_def {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →
           simp only [infChainComplex, ChainComplex.of_d]
           apply ModuleCat.hom_ext
           ext x
-          exact congrArg (fun g ↦ g x.down.1) (hcomm n)) :=
+          exact congrArg (fun g ↦ g x.down.val) (hcomm n)) :=
   rfl
 
 /-- Degree-`n` component of `AlgebraicTopology.infChainMap`. -/
@@ -662,10 +667,10 @@ def infCycleMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →ₗ[R] X
       | zero => exact LinearMap.mem_ker.mpr rfl
       | succ m =>
         rw [mem_ker_infOutBoundary_succ]
-        change infBoundary F' d' hd' m (infMap f hcomm hmap (m + 1) x.1) = 0
-        have hx : infBoundary F d hd m x.1 = 0 :=
-          (mem_ker_infOutBoundary_succ F d hd m x.1).mp x.2
-        have hstep := congrArg (fun g ↦ g x.1) (infBoundary_comp_infMap hd hd' f hcomm hmap m)
+        change infBoundary F' d' hd' m (infMap f hcomm hmap (m + 1) x.val) = 0
+        have hx : infBoundary F d hd m x.val = 0 :=
+          (mem_ker_infOutBoundary_succ F d hd m x.val).mp x.property
+        have hstep := congrArg (fun g ↦ g x.val) (infBoundary_comp_infMap hd hd' f hcomm hmap m)
         simpa [hx] using hstep
 
 /-- Definitional unfolding of `AlgebraicTopology.infCycleMap`. -/
@@ -678,7 +683,7 @@ theorem infCycleMap_def {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →
     (hmap : ∀ n, (F n).map (f n) ≤ F' n) (n : ℕ)
     (x : LinearMap.ker (infOutBoundary F d hd n)) :
     infCycleMap hd hd' f hcomm hmap n x =
-      ⟨infMap f hcomm hmap n x.1, (infCycleMap hd hd' f hcomm hmap n x).2⟩ :=
+      ⟨infMap f hcomm hmap n x.val, (infCycleMap hd hd' f hcomm hmap n x).property⟩ :=
   rfl
 
 /-- Underlying value of `infCycleMap hd hd' f hcomm hmap n x` in `infSubmodule F' d' n`. -/
@@ -691,7 +696,7 @@ theorem coe_infCycleMap {F : ∀ n, Submodule R (X n)} {d : ∀ n, X (n + 1) →
     (hcomm : ∀ n, (d' n).comp (f (n + 1)) = (f n).comp (d n))
     (hmap : ∀ n, (F n).map (f n) ≤ F' n) (n : ℕ)
     (x : LinearMap.ker (infOutBoundary F d hd n)) :
-    (infCycleMap hd hd' f hcomm hmap n x : infSubmodule F' d' n) = infMap f hcomm hmap n x.1 :=
+    (infCycleMap hd hd' f hcomm hmap n x : infSubmodule F' d' n) = infMap f hcomm hmap n x.val :=
   rfl
 
 /-- Induced `R`-linear map `InfHomology F d hd n →ₗ[R] InfHomology F' d' hd' n` on concrete
@@ -845,7 +850,6 @@ theorem inner_finsuppEquivEuclideanSpace_single (β : Type u) [Fintype β] [Deci
     intro c
     ext i
     rw [finsuppEquivEuclideanSpace_apply, PiLp.single_apply, Finsupp.single_apply]
-    simp [eq_comm]
   rw [hsingle a, hsingle b, EuclideanSpace.inner_single_left, starRingEnd_apply, star_trivial,
     one_mul, PiLp.single_apply, eq_comm]
 
@@ -940,7 +944,7 @@ theorem exists_infSubmodule_eq_finThree :
         ext i
         by_cases hi : i = 0
         · simp [hi]
-        · rw [Finsupp.single_apply, ite_eq_right (Ne.symm hi)]
+        · rw [Finsupp.single_apply, ite_eq_right hi]
           by_contra hxi
           have hmem : i ∈ finThreeClosedFamily 1 := hx i (Finsupp.mem_support_iff.mpr hxi)
           exact hi (by simpa [finThreeClosedFamily] using hmem)

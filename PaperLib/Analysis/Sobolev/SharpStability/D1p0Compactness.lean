@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.Sobolev.Duality.Basic
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
@@ -10,11 +11,15 @@ import Mathlib.Analysis.InnerProductSpace.OfNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Vague
 
 /-!
 # Functional Analysis, Smooth Cutoffs, and Local Compactness in `D^{1,p}_0`
@@ -114,7 +119,7 @@ theorem tendsto_of_tendsto_toWeakSpace_of_tendsto_norm {X : Type*} [NormedAddCom
       have h0 : Tendsto (fun k ↦ y k - u k) atTop (𝓝 0) :=
         tendsto_zero_iff_norm_tendsto_zero.mpr hy_sub
       have h1 := ((toWeakSpaceCLM ℝ X).continuous.tendsto 0).comp h0
-      simpa only [Function.comp_def, map_zero, toWeakSpaceCLM_eq_toWeakSpace] using h1
+      simpa only [Function.comp_def, map_zero, toWeakSpaceCLM_apply] using h1
     have hadd := hdiff.add hweak
     simp only [zero_add, ← map_add, sub_add_cancel] at hadd
     exact hadd
@@ -205,8 +210,8 @@ theorem exists_subseq_vague_limit_of_mass_le (σ : ℕ → Measure E) (C : ℝ�
       ∀ f : C_c(E, ℝ), Tendsto (fun k ↦ ∫ x, f x ∂σ (φ k)) atTop (𝓝 (∫ x, f x ∂μ)) := by
   let w : E → ℝ≥0 := fun x ↦ ⟨(1 + ‖x‖ ^ 2)⁻¹, by positivity⟩
   have hw_cont : Continuous w :=
-    Continuous.subtype_mk
-      ((continuous_const.add (continuous_norm.pow 2)).inv₀ fun x ↦
+    Continuous.nonnegMk
+      ((continuous_const.fun_add (continuous_norm.fun_pow 2)).fun_inv₀ fun x ↦
         (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖)).ne') _
   have hw_pos : ∀ x : E, 0 < w x := fun x ↦ by
     change (0 : ℝ) < (1 + ‖x‖ ^ 2)⁻¹
@@ -265,8 +270,10 @@ theorem exists_subseq_vague_limit_of_mass_le (σ : ℕ → Measure E) (C : ℝ�
               rw [← ENNReal.ofReal_coe_nnreal,
                 ← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ hC_pos.ne',
                 ENNReal.ofReal_toReal hε_top]
-  obtain ⟨μ, φ, hloc, hφ, hlim⟩ :=
-    exists_subseq_tendsto_integral_of_withDensity σ w hw_cont hw_pos C hmass_w htight
+  obtain ⟨μ, φ, hloc, hφ, -, hlim⟩ :=
+    exists_subseq_tendsto_integral_of_withDensity σ w hw_cont hw_pos C
+      (by rintro _ ⟨k, rfl⟩; exact hmass_w k) htight
+      (Frequently.of_forall fun k ↦ mem_range_self k)
   have : IsLocallyFiniteMeasure μ := hloc
   have hμ_ball (m : ℕ) : μ (closedBall (0 : E) (m : ℝ)) ≤ (C : ℝ≥0∞) :=
     (isCompact_closedBall (0 : E) (m : ℝ)).measure_le_of_tendsto_integral isOpen_univ
@@ -453,7 +460,7 @@ private theorem memLp_smul_gradient_of_hasCompactSupport {p pstar : ℝ≥0∞}
     (hp_le : p ≤ pstar) {f : E → ℝ} (hf : MemLp f pstar mu)
     {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψ_cpt : HasCompactSupport ψ) :
     MemLp (fun x ↦ f x • ∇ ψ x) p mu := by
-  obtain ⟨M, hM0, -, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψ_cpt
+  obtain ⟨M, -, -, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψ_cpt
   set K : Set E := tsupport ψ
   have hK_meas : MeasurableSet K := (isClosed_tsupport ψ).measurableSet
   have hK_cpt : IsCompact K := hψ_cpt
@@ -461,17 +468,18 @@ private theorem memLp_smul_gradient_of_hasCompactSupport {p pstar : ℝ≥0∞}
     ⟨by rw [Measure.restrict_apply_univ]; exact hK_cpt.measure_lt_top⟩
   have hfK : MemLp f p (mu.restrict K) :=
     (hf.mono_measure Measure.restrict_le_self).mono_exponent hp_le
-  rw [memLp_iff]
-  have h1 : eLpNorm (fun x ↦ f x • ∇ ψ x) p mu =
-      eLpNorm (K.indicator fun x ↦ f x • ∇ ψ x) p mu := by
-    refine eLpNorm_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  have hfg_eq : (fun x ↦ f x • ∇ ψ x) = K.indicator (fun x ↦ f x • ∇ ψ x) := by
+    ext x
     by_cases hx : x ∈ K
     · simp [hx]
     · have h0 : ∇ ψ x = 0 := by rw [_root_.gradient, fderiv_of_notMem_tsupport ℝ hx, map_zero]
       simp [hx, h0]
-  rw [h1, eLpNorm_indicator_eq_eLpNorm_restrict hK_meas.nullMeasurableSet]
-  exact (eLpNorm_smul_gradient_restrict_le hψ hfK.aestronglyMeasurable hM0 hgM).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfK.eLpNorm_lt_top)
+  rw [hfg_eq, memLp_indicator_iff_restrict hK_meas.nullMeasurableSet]
+  exact (hfK.norm.const_mul M).mono'
+    (hfK.aestronglyMeasurable.smul (hψ.continuous_gradient (by simp)).aestronglyMeasurable)
+    (Eventually.of_forall fun x ↦ by
+      rw [norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hgM x) (norm_nonneg _))
 
 /-- **Smooth compactly supported cutoff multiplication in `D^{1,p}_0(E)`**:
 if `ψ : E → ℝ` is smooth with compact support and `u ∈ D^{1,p}_0(E)` (`1 < p < ∞`,
@@ -576,7 +584,7 @@ theorem D1p0.exists_contDiff_mul_of_hasCompactSupport {p pstar : ℝ≥0∞} [Fa
       atTop (𝓝 0) := by
     have hsub : Tendsto (fun k ↦ (D1p0.ofTestFunctionₗ mu ⊤ p (φ k) :
         Lp E p (mu.restrict (⊤ : Opens E)))) atTop (𝓝 (u : Lp E p (mu.restrict (⊤ : Opens E)))) :=
-      (continuous_subtype_val.tendsto u).comp hφ_tend
+      (continuous_subtypeVal.tendsto u).comp hφ_tend
     have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).mp hsub
     refine h.congr fun k ↦ eLpNorm_congr_ae ?_
     rw [D1p0.coe_ofTestFunctionₗ]
@@ -808,17 +816,16 @@ theorem D1p0.exists_subseq_local_lp_and_ae_tendsto {p pstar : ℝ≥0∞} [Fact 
         (closure_minimal ball_subset_closedBall isClosed_closedBall)
     have hVΩ : V ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hV_cl)
     let T : D1p0 mu ⊤ p →L[ℝ] Lp ℝ p (mu.restrict (V : Set E)) :=
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hVΩ)).comp
+      ((W1p.value (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hVΩ)).comp
         (D1p0.toW1pL hp hpstar hexp Ω isBounded_ball)
     have hT_cpt : IsCompactOperator T :=
-      (W1p.isCompactOperator_valueL_restrictL hV_cpt hV_cl).comp_clm _
+      (W1p.isCompactOperator_value_restrictL hV_cpt hV_cl).comp_clm _
     have hT_tend : Tendsto (fun k ↦ T (v k)) atTop (𝓝 (T v₀)) :=
       ContinuousLinearMap.isDunfordPettis_def.mp hT_cpt.isDunfordPettis hweak
     have hT_coe (u : D1p0 mu ⊤ p) :
         (T u : E → ℝ) =ᵐ[mu.restrict (V : Set E)] (D1p0.sobolevEmbeddingL hexp u : E → ℝ) := by
       have h0 : T u =
-          W1p.value (W1p.restrictL hVΩ (D1p0.toW1pL hp hpstar hexp Ω isBounded_ball u)) := by
-        simp only [T, ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+          W1p.value (W1p.restrictL hVΩ (D1p0.toW1pL hp hpstar hexp Ω isBounded_ball u)) := rfl
       rw [h0]
       have h1 := W1p.value_restrictL_ae hVΩ (D1p0.toW1pL hp hpstar hexp Ω isBounded_ball u)
       have h2 := D1p0.value_toW1pL_ae hp hpstar hexp Ω isBounded_ball u
@@ -1183,7 +1190,7 @@ theorem d1p0_kadecKlee_euclideanSpace_fin_three_witness :
   have hweak : Tendsto (fun k ↦ toWeakSpace ℝ (EuclideanSpace ℝ (Fin 3)) (u k))
       atTop (𝓝 (toWeakSpace ℝ (EuclideanSpace ℝ (Fin 3)) x₀)) := by
     have h := ((toWeakSpaceCLM ℝ (EuclideanSpace ℝ (Fin 3))).continuous.tendsto x₀).comp hstrong
-    simpa only [Function.comp_def, toWeakSpaceCLM_eq_toWeakSpace] using h
+    simpa only [Function.comp_def, toWeakSpaceCLM_apply] using h
   have hnorm : Tendsto (fun k ↦ ‖u k‖) atTop (𝓝 ‖x₀‖) := hstrong.norm
   exact ⟨x₀, u, hx₀, hu_ne, hweak, hnorm,
     tendsto_of_tendsto_toWeakSpace_of_tendsto_norm hweak hnorm⟩

@@ -32,6 +32,11 @@ proved completely under standard Lean axioms.
   `ParabolicBiangle.integral_parabolicMeasure_abs_parabolicCesaroKernel_zero`, and
   `ParabolicBiangle.not_exists_probMeasure_product_zero_one`: base-case identities and
   sharpness counterexample showing that hypergroup positivity fails when $b > a$.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -48,9 +53,9 @@ local notation "GW" => gegenbauerWeightConst
 
 private lemma intervalIntegrable_rpow_one_sub {u v : ℝ} (hu : -1 < u) (hv : -1 < v) :
     IntervalIntegrable (fun s : ℝ ↦ s ^ u * (1 - s) ^ v) volume 0 1 := by
-  simpa [add_sub_cancel_right] using TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
-    (a := u + 1) (b := v + 1) (by linarith) (by linarith)
-    ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+  simpa [add_sub_cancel_right] using
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := u + 1) (b := v + 1)
+      (by linarith) (by linarith)
 
 section ProductMapMeasureAndTranslate
 

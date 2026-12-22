@@ -34,6 +34,11 @@ Curvature elements `{x₀, y₀, τ₀, k₀}` generating `EuclideanGeometry.Ori
   `EuclideanGeometry.OrientedCircle.closestElement_toOrientedCircle`,
   `EuclideanGeometry.OrientedCircle.origin_centered_toOrientedCircle`,
   `EuclideanGeometry.OrientedCircle.exists_curvatureElement_toOrientedCircle`.
+
+## References
+
+* Alexey Kurnosenko, *Apollonius problem in terms of oriented circles*, arXiv:2601.05795 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

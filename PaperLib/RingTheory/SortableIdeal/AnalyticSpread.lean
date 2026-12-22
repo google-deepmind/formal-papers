@@ -24,6 +24,11 @@ the rational linear rank `Module.finrank ℚ (Submodule.span ℚ (expToRat '' mi
 - `MvPolynomial.choose_two_le_mul_monomialGenCount`: binomial bound `choose(ℓ(I), 2) ≤ ℓ(I) μ(I)`.
 - `MvPolynomial.gradedAnalyticSpread_eq_finrank_vectorSpan_add_one`: rational affine-rank formula
   `ℓ(I) = 1 + aff.dim_ℚ(B)`.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ private lemma toricIdeal_eq_bot_of_linearIndependent {n : ℕ} {ι : Type*}
         Finsupp.sum_mapRange_index (fun _ ↦ by simp), Finsupp.sum_mapRange_index (fun _ ↦ by simp)]
       simp only [Finsupp.sum, heq, sub_self]
     ext i; have hfi := DFunLike.congr_fun ((linearIndependent_iff.mp ha) f hf0) i
-    simp only [f, Finsupp.coe_sub, Pi.sub_apply, Finsupp.mapRange_apply, Finsupp.coe_zero,
+    simp only [f, FunLike.coe_sub, Pi.sub_apply, Finsupp.mapRange_apply, FunLike.coe_zero,
       Pi.zero_apply, sub_eq_zero] at hfi; exact Nat.cast_injective hfi
   rw [huv_eq, sub_self, SetLike.mem_coe]; exact Submodule.zero_mem _
 
@@ -88,13 +93,13 @@ private lemma exists_rat_combination_finset {V : Type*} [AddCommGroup V] [Module
     refine ⟨(c α).num * r, ?_⟩
     rw [hd, mul_assoc, mul_comm (r : ℚ) (c α), ← mul_assoc, mul_comm ((c α).den : ℚ) (c α),
       Rat.mul_den_eq_num, Int.cast_mul, Int.cast_natCast]
-  choose z hz using fun α : ↥B₀ ↦ hint α.1 α.2
+  choose z hz using fun α : ↥B₀ ↦ hint α.val α.property
   let m : V → ℕ := fun α ↦ if h : α ∈ B₀ then (-(z ⟨α, h⟩)).toNat else 0
   let p : V → ℕ := fun α ↦ if h : α ∈ B₀ then (z ⟨α, h⟩).toNat else 0; refine ⟨denom, m, p, hD, ?_⟩
   rw [← hc, Finset.smul_sum, ← Finset.sum_attach B₀, ← Finset.sum_attach B₀ (fun α ↦ (m α : ℚ) • α),
     ← Finset.sum_attach B₀ (fun α ↦ (p α : ℚ) • α), ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [smul_smul, hz α, ← add_smul]; congr 1; simp only [m, p, α.2, ↓reduceDIte]
+  rw [smul_smul, hz α, ← add_smul]; congr 1; simp only [m, p, α.property, ↓reduceDIte]
   exact_mod_cast (by omega : z α + (-(z α)).toNat = (z α).toNat)
 
 private lemma monomial_isAlgebraic_of_mem_span_rat {n : ℕ} (B₀ : Finset (Fin n →₀ ℕ))
@@ -186,10 +191,10 @@ theorem gradedAnalyticSpread_eq_finrank_span_rat {n d : ℕ} (hd : 1 ≤ d)
       ext v; simp only [Finset.mem_image, Finset.mem_filter, B₀]
       exact ⟨by rintro ⟨α, ⟨_, hv⟩, rfl⟩; exact hv, fun hv ↦ by
         obtain ⟨α, hαB, hαv⟩ := hS₁_sub (by rwa [← hF₁_coe]); exact ⟨α, ⟨hαB, hαv ▸ hv⟩, hαv⟩⟩
-    have hB₀_li : LinearIndependent ℚ (fun α : ↥B₀ ↦ expToRat α.1) := by
+    have hB₀_li : LinearIndependent ℚ (fun α : ↥B₀ ↦ expToRat α.val) := by
       rw [← linearIndepOn_univ_iff]; refine (linearIndepOn_iff_image fun a _ b _ hab ↦
         Subtype.ext (expToRat_injective hab)).mpr ?_
-      rwa [show (fun α : ↥B₀ ↦ expToRat α.1) '' Set.univ = S₁ from by
+      rwa [show (fun α : ↥B₀ ↦ expToRat α.val) '' Set.univ = S₁ from by
         rw [← hF₁_coe, ← hB₀_img, Finset.coe_image]; ext v; simp]
     let A₀ := Algebra.adjoin K ((fun α : Fin n →₀ ℕ ↦ monomial α (1 : K)) '' (B₀ : Set (Fin n →₀
       ℕ)))
@@ -241,7 +246,7 @@ theorem gradedAnalyticSpread_eq_finrank_span_rat {n d : ℕ} (hd : 1 ≤ d)
       rw [hfc_dim, ← TauCeti.ringKrullDim_eq_of_isAlgebraic K ↥A₀ ↥A, hA₀_dim, ← hB₀_img,
         Finset.card_image_of_injective B₀ expToRat_injective] :
       (gradedAnalyticSpread I : WithBot ℕ∞) = (F₁.card : WithBot ℕ∞))
-    rw [hcard_eq, ← hS₁_span, finrank_span_set_eq_card hS₁_li]; simp [F₁]
+    rw [hcard_eq, ← hS₁_span, ← hF₁_coe, finrank_span_finset_eq_card (hF₁_coe.symm ▸ hS₁_li)]
 
 /-- For any equigenerated monomial ideal `I` of positive degree `1 ≤ d` in `MvPolynomial (Fin n) K`,
 `gradedAnalyticSpread I ≤ monomialGenCount I`. -/

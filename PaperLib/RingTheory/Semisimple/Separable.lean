@@ -71,7 +71,7 @@ theorem IsAssociativeSeparable.finite_of_projective (R A : Type*) [CommSemiring 
   rw [he_eq, isEnvelopingSeparabilityIdempotent_iff] at he
   obtain ⟨he1, he2⟩ := he
   obtain ⟨σ, hσ⟩ := Module.projective_def.mp ‹Module.Projective R A›
-  let f (x : A) : A →ₗ[R] R := (Finsupp.lapply x).comp σ
+  let f (x : A) : A →ₗ[R] R := (FunLike.evalLinearMap R (A →₀ R) x).comp σ
   have hintertwine (φ : A →ₗ[R] R) (a : A) :
       ∑ k : Fin n, φ (a * u k) • (v k).unop = (∑ k : Fin n, φ (u k) • (v k).unop) * a := by
     let g : A ⊗[R] Aᵐᵒᵖ →ₗ[R] A :=

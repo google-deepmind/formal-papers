@@ -27,6 +27,12 @@ complete bipartite graphs `K_{2,\ell}` on `SimpleGraph`:
 * **Menger separator obstruction**: `IsRootedKTwoLSpanningSubdivision.card_separator_le` and
   `not_isRootedKTwoLSpanningSubdivision_of_separator`, together with positive and negative
   witnesses on `⊤ : SimpleGraph (Fin 4)` and `pathGraph 4`.
+
+## References
+
+* Alberto Espuny Díaz, Pranshu Gupta, Domenico Mergoni Cecchelli, Olaf Parczyk, Amedeo Sgueglia,
+  *Dirac's theorem for graphs of bounded bandwidth*, arXiv:2407.05889 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -852,7 +858,7 @@ theorem not_isRootedKTwoLSpanningSubdivision_pathGraph_four :
     (by decide) (by decide) ?_
   rintro ⟨w⟩
   let S : Set (Fin 4) := ({1} : Finset (Fin 4))
-  let f : ↥Sᶜ → Bool := fun x ↦ decide (x.1.val = 0)
+  let f : ↥Sᶜ → Bool := fun x ↦ decide (x.val.val = 0)
   have hf : ∀ {a b : ↥Sᶜ}, ((pathGraph 4).induce Sᶜ).Adj a b → f a = f b := by
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
     simp only [S, Set.mem_compl_iff, Finset.mem_coe, Finset.mem_singleton] at ha hb

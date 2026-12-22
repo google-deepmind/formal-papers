@@ -38,6 +38,11 @@ simultaneous `Δ`-insertions, and insertion invariance of `Δ`-cyclic equalizabi
   `List.isCyclicallyEqualizable_iff_head_nil`, `List.isCyclicallyEqualizable_iff_of_isSimInsert`:
   `Δ`-cyclic equalizability, rotation invariance, initial-gap normalization, and full invariance
   under simultaneous `Δ`-insertions.
+
+## References
+
+* Kazumasa Shinagawa, Koji Nuida, *Cyclic Equalizability of Words and Its Application to
+  Card-Based Cryptography*, arXiv:2507.04916 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,7 +294,7 @@ lemma IsSimInsert.length_eq_right {ι α : Type*} {Δ : Set α} {w w' : ι → L
 /-- Every word family of common length `n` admits a trivial `Δ`-insertion to itself. -/
 lemma IsSimInsert.refl {ι α : Type*} (Δ : Set α) {w : ι → List α} {n : ℕ}
     (hlen : ∀ i, (w i).length = n) : IsSimInsert Δ w w := by
-  refine ⟨n, fun i k ↦ (w i)[k.1]'(by rw [hlen i]; exact k.2), fun _ ↦ [],
+  refine ⟨n, fun i k ↦ (w i)[k.val]'(by rw [hlen i]; exact k.isLt), fun _ ↦ [],
     fun _ _ h ↦ by simp at h, fun i ↦ ?_, fun i ↦ ?_⟩
   · exact ext_getElem (by rw [hlen i, length_ofFn]) fun k hk _ ↦ by simp
   · rw [insertAtGaps_nil]
@@ -334,17 +339,17 @@ def gapAppend {α : Type*} {n₁ n₂ : ℕ}
     (u₁ : Fin (n₁ + 1) → List α) (u₂ : Fin (n₂ + 1) → List α) :
     Fin (n₁ + n₂ + 1) → List α :=
   fun j ↦
-    if h1 : j.1 < n₁ then u₁ ⟨j.1, by omega⟩
-    else if h2 : j.1 = n₁ then u₁ ⟨n₁, by omega⟩ ++ u₂ 0
-    else u₂ ⟨j.1 - n₁, by omega⟩
+    if h1 : j.val < n₁ then u₁ ⟨j.val, by omega⟩
+    else if h2 : j.val = n₁ then u₁ ⟨n₁, by omega⟩ ++ u₂ 0
+    else u₂ ⟨j.val - n₁, by omega⟩
 
 /-- Defining equation for `gapAppend`. -/
 lemma gapAppend_def {α : Type*} {n₁ n₂ : ℕ}
     (u₁ : Fin (n₁ + 1) → List α) (u₂ : Fin (n₂ + 1) → List α) :
     gapAppend u₁ u₂ = fun j ↦
-      if h1 : j.1 < n₁ then u₁ ⟨j.1, by omega⟩
-      else if j.1 = n₁ then u₁ ⟨n₁, by omega⟩ ++ u₂ 0
-      else u₂ ⟨j.1 - n₁, by omega⟩ := rfl
+      if h1 : j.val < n₁ then u₁ ⟨j.val, by omega⟩
+      else if j.val = n₁ then u₁ ⟨n₁, by omega⟩ ++ u₂ 0
+      else u₂ ⟨j.val - n₁, by omega⟩ := rfl
 
 private lemma mem_gapAppend {α : Type*} {n₁ n₂ : ℕ}
     (u₁ : Fin (n₁ + 1) → List α) (u₂ : Fin (n₂ + 1) → List α)
@@ -352,11 +357,11 @@ private lemma mem_gapAppend {α : Type*} {n₁ n₂ : ℕ}
     (∃ k, c ∈ u₁ k) ∨ (∃ k, c ∈ u₂ k) := by
   unfold gapAppend at hc
   split_ifs at hc with h1 h2
-  · exact Or.inl ⟨⟨j.1, by omega⟩, hc⟩
+  · exact Or.inl ⟨⟨j.val, by omega⟩, hc⟩
   · rcases mem_append.mp hc with hL | hR
     · exact Or.inl ⟨⟨n₁, by omega⟩, hL⟩
     · exact Or.inr ⟨0, hR⟩
-  · exact Or.inr ⟨⟨j.1 - n₁, by omega⟩, hc⟩
+  · exact Or.inr ⟨⟨j.val - n₁, by omega⟩, hc⟩
 
 private lemma gapAppend_zero {α : Type*} {m n₂ : ℕ}
     (u₁ : Fin ((m + 1) + 1) → List α) (u₂ : Fin (n₂ + 1) → List α) :
@@ -385,11 +390,11 @@ lemma insertAtGaps_gapAppend {α : Type*} :
     simp only [insertAtGaps, gapAppend, Fin.val_zero, Nat.not_lt_zero, ↓reduceDIte]
     have hof : (ofFn fun i : Fin (0 + n₂) ↦
         Fin.append v₁ v₂ i ::
-          (if h2 : i.succ.1 = 0 then u₁ ⟨0, by omega⟩ ++ u₂ 0
-           else u₂ ⟨i.succ.1 - 0, by omega⟩)) =
+          (if h2 : i.succ.val = 0 then u₁ ⟨0, by omega⟩ ++ u₂ 0
+           else u₂ ⟨i.succ.val - 0, by omega⟩)) =
         ofFn fun i : Fin n₂ ↦ v₂ i :: u₂ i.succ := by
       refine ofFn_congr_cast (Nat.zero_add n₂) _ _ fun i ↦ ?_
-      have hsucc : i.succ.1 ≠ 0 := Nat.succ_ne_zero i.1
+      have hsucc : i.succ.val ≠ 0 := Nat.succ_ne_zero i.val
       split_ifs with h2
       · exact absurd h2 hsucc
       · have hcast : Fin.append v₁ v₂ i = v₂ (i.cast (Nat.zero_add n₂)) := by
@@ -471,11 +476,11 @@ theorem IsSimInsert.append {ι α : Type*} {Δ : Set α} {w₁ w'₁ w₂ w'₂ 
 
 private def gapSplitLeft {α : Type*} (n₁ : ℕ) {n₂ : ℕ} (u : Fin (n₁ + n₂ + 1) → List α) :
     Fin (n₁ + 1) → List α :=
-  fun j ↦ if h : j.1 < n₁ then u ⟨j.1, by omega⟩ else []
+  fun j ↦ if h : j.val < n₁ then u ⟨j.val, by omega⟩ else []
 
 private def gapSplitRight {α : Type*} (n₁ : ℕ) {n₂ : ℕ} (u : Fin (n₁ + n₂ + 1) → List α) :
     Fin (n₂ + 1) → List α :=
-  fun j ↦ u ⟨n₁ + j.1, by omega⟩
+  fun j ↦ u ⟨n₁ + j.val, by omega⟩
 
 private lemma gapAppend_gapSplit {α : Type*} {n₁ n₂ : ℕ} (u : Fin (n₁ + n₂ + 1) → List α) :
     gapAppend (gapSplitLeft n₁ u) (gapSplitRight n₁ u) = u := by
@@ -618,7 +623,7 @@ private lemma isSimInsert_trans_aux {ι α : Type*} {Δ : Set α} [Nonempty ι] 
     have hn₂ : n₂ = (u₁ 0).length := by
       have hlen := congrArg length ((hw₂' i₀).symm.trans (hw₂ i₀))
       simpa using hlen
-    let v₀ : Fin n₂ → α := fun k ↦ (u₁ 0)[k.1]'(by rw [← hn₂]; exact k.2)
+    let v₀ : Fin n₂ → α := fun k ↦ (u₁ 0)[k.val]'(by rw [← hn₂]; exact k.isLt)
     have hv₂ : ∀ i, v₂ i = v₀ := fun i ↦ by
       have hof : ofFn (v₂ i) = ofFn v₀ := by
         rw [← hw₂' i, hw₂ i, insertAtGaps_zero]
@@ -701,7 +706,7 @@ private lemma isSimInsert_trans_aux {ι α : Type*} {Δ : Set α} [Nonempty ι] 
     have hl_eq : l = k₀ + 1 := rfl
     let u_init : Fin (k₀ + 1) → List α :=
       fun j ↦ (u₂L ∘ Fin.castSucc) (j.cast hl_eq.symm)
-    let v_init : Fin k₀ → α := fun t ↦ (u₁ 0)[t.1]'(t.2)
+    let v_init : Fin k₀ → α := fun t ↦ (u₁ 0)[t.val]'(t.isLt)
     let W₀ : List α := insertAtGaps u_init v_init
     have hW₀Δ : ∀ c ∈ W₀, c ∈ Δ := by
       intro c hc
@@ -995,7 +1000,7 @@ theorem isCyclicallyEqualizable_iff_head_nil {ι α : Type*} {Δ : Set α} {w : 
       | succ m =>
         let u' : Fin (m + 1 + 1) → List α :=
           fun j ↦
-            if h0 : j.1 = 0 then []
+            if h0 : j.val = 0 then []
             else if hlast : j = Fin.last (m + 1) then u (Fin.last (m + 1)) ++ u 0
             else u j
         refine ⟨m + 1, v, u', hn, by simp [u'], ?_, hw, ?_⟩
@@ -1050,7 +1055,7 @@ section InsertionInvariance
 
 private lemma ofFn_insertNth {α : Type*} :
     ∀ {n : ℕ} (r : Fin (n + 1)) (c : α) (v : Fin n → α),
-      ofFn (Fin.insertNth r c v) = (ofFn v).take r.1 ++ c :: (ofFn v).drop r.1
+      ofFn (Fin.insertNth r c v) = (ofFn v).take r.val ++ c :: (ofFn v).drop r.val
   | n, r, c, v => by
     cases r using Fin.cases with
     | zero => simp
@@ -1094,14 +1099,14 @@ private lemma isCyclicallyEqualizable_singleColInsert {ι α : Type*} {Δ : Set 
         simp [hr0]
       exact IsCyclicallyEqualizable.of_isCyclicallyEqual Δ (by simp [hw'_const])
     | succ m =>
-      let w_rot : ι → List α := fun i ↦ (w i).rotate r.1
-      let w'_rot : ι → List α := fun i ↦ (w' i).rotate (r.1 + 1)
+      let w_rot : ι → List α := fun i ↦ (w i).rotate r.val
+      let w'_rot : ι → List α := fun i ↦ (w' i).rotate (r.val + 1)
       have hw'_rot : ∀ i, w'_rot i = w_rot i ++ [c] := fun i ↦ by
-        have hw'i : w' i = ((w i).take r.1 ++ [c]) ++ (w i).drop r.1 := by
+        have hw'i : w' i = ((w i).take r.val ++ [c]) ++ (w i).drop r.val := by
           rw [hw' i, insertAtGaps_single, ofFn_insertNth, hw i, append_assoc]
           rfl
-        have hlen_take : ((w i).take r.1 ++ [c]).length = r.1 + 1 := by
-          have hr_le : r.1 ≤ (w i).length := by
+        have hlen_take : ((w i).take r.val ++ [c]).length = r.val + 1 := by
+          have hr_le : r.val ≤ (w i).length := by
             rw [hw i, length_ofFn]
             exact Fin.is_le r
           simp [length_take, Nat.min_eq_left hr_le]
@@ -1114,7 +1119,7 @@ private lemma isCyclicallyEqualizable_singleColInsert {ι α : Type*} {Δ : Set 
       have hlen_w' : ∀ i j, (w' i).length = (w' j).length := fun i j ↦ by
         rw [hw' i, hw' j, length_insertAtGaps, length_insertAtGaps]
       have hrot_eq : IsCyclicallyEqualizable Δ w_rot :=
-        (isCyclicallyEqualizable_rotate_iff hlen_w r.1).mpr h
+        (isCyclicallyEqualizable_rotate_iff hlen_w r.val).mpr h
       have hlen_rot : ∃ n' ≥ 1, ∀ i, (w_rot i).length = n' :=
         ⟨m + 1, by omega, fun i ↦ by simp [w_rot, hw i]⟩
       obtain ⟨n', v₀, u₀, hn', hu0, hu₀Δ, hw_rot, hcyc₀⟩ :=
@@ -1203,7 +1208,7 @@ private lemma isCyclicallyEqualizable_singleColInsert {ι α : Type*} {Δ : Set 
             ⟨k + 2, fun i ↦ Fin.snoc (v₀ i) c, u', hu'Δ, fun i ↦ ?_, fun i ↦ hgap_z i⟩,
             hcyc₀.flatMap f⟩
           rw [hw'_rot i, hw_rot i, ofFn_snoc]
-        exact (isCyclicallyEqualizable_rotate_iff hlen_w' (r.1 + 1)).mp hrot'_eq
+        exact (isCyclicallyEqualizable_rotate_iff hlen_w' (r.val + 1)).mp hrot'_eq
   · exact ⟨w', IsSimInsert.refl_of_length_eq Δ fun i ↦ absurd ⟨i⟩ hι, fun i ↦ absurd ⟨i⟩ hι⟩
 
 /-- Simultaneous `Δ`-insertion preserves `Δ`-cyclic equalizability. -/

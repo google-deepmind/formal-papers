@@ -55,6 +55,11 @@ truncating infinite multiplicities or infinite cycles:
   `Equiv.Perm.isOfFinOrder_iff_isFiniteType_and_isCycleBounded`,
   `Equiv.Perm.finite_iff_forall_perm_finiteType_finiteMult_bounded`:
   canonical decomposition into finite and infinite parts and finite-order/finiteness criteria.
+
+## References
+
+* Melvyn B. Nathanson, *Arithmetic functions and fixed points of powers of permutations*,
+  arXiv:2206.04021 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,8 @@ theorem card_sigma (β : ι → Type*) :
   rcases finite_or_infinite (Σ i, β i) with _ | hinf
   · have : ∀ i, Finite (β i) := fun i ↦ Finite.of_injective (Sigma.mk i) sigma_mk_injective
     have : Finite {i : ι // Nonempty (β i)} :=
-      Finite.of_injective (fun p : {i : ι // Nonempty (β i)} ↦ (⟨p.1, p.2.some⟩ : Σ i, β i))
+      Finite.of_injective (fun p : {i : ι // Nonempty (β i)} ↦
+          (⟨p.val, p.property.some⟩ : Σ i, β i))
         fun a b h ↦ Subtype.ext (congrArg Sigma.fst h)
     let := Fintype.ofFinite {i : ι // Nonempty (β i)}
     let F : Finset ι := (Finset.univ : Finset {i : ι // Nonempty (β i)}).map
@@ -105,9 +111,9 @@ theorem card_sigma (β : ι → Type*) :
       refine tsum_eq_sum fun i hi ↦ ?_
       rw [hmem] at hi
       exact (ENat.card_eq_zero_iff_empty (β i)).mpr (not_nonempty_iff.mp hi)
-    let e : (Σ i, β i) ≃ (i : F) × β i.1 :=
+    let e : (Σ i, β i) ≃ (i : F) × β i.val :=
       { toFun := fun ⟨i, x⟩ ↦ ⟨⟨i, (hmem i).mpr ⟨x⟩⟩, x⟩
-        invFun := fun ⟨i, x⟩ ↦ ⟨i.1, x⟩
+        invFun := fun ⟨i, x⟩ ↦ ⟨i.val, x⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
     rw [ENat.card_congr e, ENat.card_eq_coe_natCard, Nat.card_sigma, Nat.cast_sum, hsum,
@@ -123,8 +129,8 @@ theorem card_sigma (β : ι → Type*) :
       have hinf_supp : Infinite {i : ι // Nonempty (β i)} := by
         by_contra hnot
         have : Finite {i : ι // Nonempty (β i)} := not_infinite_iff_finite.mp hnot
-        let e : (Σ i, β i) ≃ Σ i : {i : ι // Nonempty (β i)}, β i.1 :=
-          ⟨fun ⟨i, x⟩ ↦ ⟨⟨i, ⟨x⟩⟩, x⟩, fun ⟨i, x⟩ ↦ ⟨i.1, x⟩,
+        let e : (Σ i, β i) ≃ Σ i : {i : ι // Nonempty (β i)}, β i.val :=
+          ⟨fun ⟨i, x⟩ ↦ ⟨⟨i, ⟨x⟩⟩, x⟩, fun ⟨i, x⟩ ↦ ⟨i.val, x⟩,
             fun ⟨_, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
         exact absurd (Finite.of_equiv _ e.symm) (not_finite_iff_infinite.mpr hinf)
       refine ENat.eq_top_iff_forall_gt.mpr fun n ↦ ?_
@@ -168,7 +174,7 @@ theorem encard_iUnion_eq_tsum (s : ι → Set α) (hs : Pairwise fun i j ↦ Dis
 /-- `s.encard` decomposes as the sum of `encard`s of its intersections with the fibers of `f`. -/
 theorem encard_eq_tsum_fiber (s : Set α) (f : α → β) :
     s.encard = ∑' b : β, (s ∩ f ⁻¹' {b}).encard := by
-  rw [Set.encard, ENat.card_eq_tsum_fiber (fun x : s ↦ f x.1)]
+  rw [Set.encard, ENat.card_eq_tsum_fiber (fun x : s ↦ f x.val)]
   refine tsum_congr fun b ↦ ?_
   rw [← ENat.card_coe_set_eq]
   refine ENat.card_congr ⟨fun ⟨⟨x, hx⟩, hxb⟩ ↦ ⟨x, hx, hxb⟩, fun ⟨x, hx, hxb⟩ ↦ ⟨⟨x, hx⟩, hxb⟩,
@@ -220,20 +226,20 @@ theorem orbitMinPeriod_eq_zero_iff (σ : Perm α) (x : α) :
 valid on arbitrary (possibly infinite) types `α`. -/
 noncomputable def orbitSetEquivFin {σ : Perm α} {x : α} (hpos : 0 < Function.minimalPeriod σ x) :
     Fin (Function.minimalPeriod σ x) ≃ σ.orbitSet x :=
-  Equiv.ofBijective (fun r ↦ ⟨(σ ^ (r.1 : ℕ)) x, ⟨r.1, by simp⟩⟩) <| by
+  Equiv.ofBijective (fun r ↦ ⟨(σ ^ (r.val : ℕ)) x, ⟨r.val, by simp⟩⟩) <| by
     set d := Function.minimalPeriod σ x with hd
     have hd_pos : (0 : ℤ) < (d : ℤ) := by exact_mod_cast hpos
     refine ⟨fun r₁ r₂ h ↦ ?_, fun y ↦ ?_⟩
-    · have hEq : (σ ^ (r₁.1 : ℤ)) x = (σ ^ (r₂.1 : ℤ)) x := by
+    · have hEq : (σ ^ (r₁.val : ℤ)) x = (σ ^ (r₂.val : ℤ)) x := by
         simpa using congrArg Subtype.val h
-      have hdvd : (d : ℤ) ∣ (r₁.1 : ℤ) - (r₂.1 : ℤ) :=
-        (zpow_eq_zpow_iff_minimalPeriod_dvd σ x r₁.1 r₂.1).mp hEq
-      have hr₁ : (r₁.1 : ℤ) < (d : ℤ) := by exact_mod_cast r₁.2
-      have hr₂ : (r₂.1 : ℤ) < (d : ℤ) := by exact_mod_cast r₂.2
+      have hdvd : (d : ℤ) ∣ (r₁.val : ℤ) - (r₂.val : ℤ) :=
+        (zpow_eq_zpow_iff_minimalPeriod_dvd σ x r₁.val r₂.val).mp hEq
+      have hr₁ : (r₁.val : ℤ) < (d : ℤ) := by exact_mod_cast r₁.isLt
+      have hr₂ : (r₂.val : ℤ) < (d : ℤ) := by exact_mod_cast r₂.isLt
       have hmod := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr (Int.emod_eq_zero_of_dvd hdvd)
       rw [Int.emod_eq_of_lt (by omega) hr₁, Int.emod_eq_of_lt (by omega) hr₂] at hmod
       exact Fin.ext (by omega)
-    · obtain ⟨k, hk⟩ := y.2
+    · obtain ⟨k, hk⟩ := y.property
       have hr_nonneg : 0 ≤ k % (d : ℤ) := Int.emod_nonneg k (ne_of_gt hd_pos)
       have hr_lt : k % (d : ℤ) < (d : ℤ) := Int.emod_lt_of_pos k hd_pos
       have hdiv := Int.emod_add_mul_ediv k (d : ℤ)
@@ -450,21 +456,21 @@ theorem orbitLength_orbitQuotientCongr {β : Type*} (e : α ≃ β) (σ : Perm �
 /-- Equivalence `σ.orbitClassSet L ≃ (e.permCongr σ).orbitClassSet L` induced by `e : α ≃ β`. -/
 noncomputable def orbitClassSetCongr {β : Type*} (e : α ≃ β) (σ : Perm α) (L : Option ℕ+) :
     σ.orbitClassSet L ≃ (e.permCongr σ).orbitClassSet L where
-  toFun o := ⟨orbitQuotientCongr e σ o.1, by
+  toFun o := ⟨orbitQuotientCongr e σ o.val, by
     rw [mem_orbitClassSet_iff, orbitLength_orbitQuotientCongr]
-    exact o.2⟩
-  invFun o := ⟨(orbitQuotientCongr e σ).symm o.1, by
-    have ho : orbitLength (e.permCongr σ) o.1 = L := o.2
+    exact o.property⟩
+  invFun o := ⟨(orbitQuotientCongr e σ).symm o.val, by
+    have ho : orbitLength (e.permCongr σ) o.val = L := o.property
     rw [mem_orbitClassSet_iff, ← orbitLength_orbitQuotientCongr e σ,
       (orbitQuotientCongr e σ).apply_symm_apply]
     exact ho⟩
-  left_inv o := Subtype.ext ((orbitQuotientCongr e σ).symm_apply_apply o.1)
-  right_inv o := Subtype.ext ((orbitQuotientCongr e σ).apply_symm_apply o.1)
+  left_inv o := Subtype.ext ((orbitQuotientCongr e σ).symm_apply_apply o.val)
+  right_inv o := Subtype.ext ((orbitQuotientCongr e σ).apply_symm_apply o.val)
 
 @[simp]
 lemma orbitClassSetCongr_apply {β : Type*} (e : α ≃ β) (σ : Perm α) (L : Option ℕ+)
     (o : σ.orbitClassSet L) :
-    (orbitClassSetCongr e σ L o).1 = orbitQuotientCongr e σ o.1 :=
+    (orbitClassSetCongr e σ L o).val = orbitQuotientCongr e σ o.val :=
   rfl
 
 /-- Same-universe equivalence conjugation `e.permCongr` preserves `cardinalCycleCount`. -/
@@ -807,15 +813,15 @@ private noncomputable def orbitClassSetSigmaPerm {β : ι → Type*} (σ : ∀ i
     (L : Option ℕ+) :
     (sigmaPerm σ).orbitClassSet L ≃ Σ i, (σ i).orbitClassSet L where
   toFun o :=
-    ⟨(orbitQuotientSigmaPerm σ o.1).1,
-      ⟨(orbitQuotientSigmaPerm σ o.1).2, by
+    ⟨(orbitQuotientSigmaPerm σ o.val).1,
+      ⟨(orbitQuotientSigmaPerm σ o.val).2, by
         rw [mem_orbitClassSet_iff, orbitLength_orbitQuotientSigmaPerm]
-        exact o.2⟩⟩
+        exact o.property⟩⟩
   invFun p :=
-    ⟨(orbitQuotientSigmaPerm σ).symm ⟨p.1, p.2.1⟩, by
+    ⟨(orbitQuotientSigmaPerm σ).symm ⟨p.1, p.2.val⟩, by
       rw [mem_orbitClassSet_iff, orbitLength_orbitQuotientSigmaPerm_symm]
-      exact p.2.2⟩
-  left_inv o := Subtype.ext ((orbitQuotientSigmaPerm σ).left_inv o.1)
+      exact p.2.property⟩
+  left_inv o := Subtype.ext ((orbitQuotientSigmaPerm σ).left_inv o.val)
   right_inv := fun ⟨i, ⟨o, ho⟩⟩ ↦ by
     revert ho
     obtain ⟨x, rfl⟩ := mkOrbitQuotient_surjective (σ i) o
@@ -983,22 +989,22 @@ def infinitePart (σ : Perm α) : Perm σ.infinitePartSet :=
 
 @[simp]
 lemma coe_finitePart_apply (σ : Perm α) (x : σ.finitePartSet) :
-    (σ.finitePart x : α) = σ x.1 :=
+    (σ.finitePart x : α) = σ x.val :=
   rfl
 
 @[simp]
 lemma coe_infinitePart_apply (σ : Perm α) (x : σ.infinitePartSet) :
-    (σ.infinitePart x : α) = σ x.1 :=
+    (σ.infinitePart x : α) = σ x.val :=
   rfl
 
 @[simp]
 lemma coe_finitePart_pow_apply (σ : Perm α) (n : ℕ) (x : σ.finitePartSet) :
-    ((σ.finitePart ^ n) x : α) = (σ ^ n) x.1 := by
+    ((σ.finitePart ^ n) x : α) = (σ ^ n) x.val := by
   simp [finitePart, subtypePerm_pow]
 
 @[simp]
 lemma coe_infinitePart_pow_apply (σ : Perm α) (n : ℕ) (x : σ.infinitePartSet) :
-    ((σ.infinitePart ^ n) x : α) = (σ ^ n) x.1 := by
+    ((σ.infinitePart ^ n) x : α) = (σ ^ n) x.val := by
   simp [infinitePart, subtypePerm_pow]
 
 /-- Equivalence between `α` and `σ.finitePartSet ⊕ σ.infinitePartSet` conjugating `σ` to
@@ -1034,12 +1040,12 @@ lemma equivSumFiniteInfinitePart_apply_of_mem_infinitePartSet {σ : Perm α} {x 
 
 @[simp]
 lemma equivSumFiniteInfinitePart_symm_inl {σ : Perm α} (x : σ.finitePartSet) :
-    (equivSumFiniteInfinitePart σ).symm (Sum.inl x) = x.1 :=
+    (equivSumFiniteInfinitePart σ).symm (Sum.inl x) = x.val :=
   rfl
 
 @[simp]
 lemma equivSumFiniteInfinitePart_symm_inr {σ : Perm α} (x : σ.infinitePartSet) :
-    (equivSumFiniteInfinitePart σ).symm (Sum.inr x) = x.1 :=
+    (equivSumFiniteInfinitePart σ).symm (Sum.inr x) = x.val :=
   rfl
 
 /-- Conjugating `σ` by `equivSumFiniteInfinitePart σ` yields the sum of `σ.finitePart` and

@@ -28,6 +28,11 @@ the first-quadrant Hankel connection linking `Complex.besselJ`, `Complex.besselI
 * `Complex.besselK_eq_neg_pi_div_two_mul_I_mul_hankelH2`: first-quadrant Hankel connection
   `K_ν(w) = -(π i / 2) * exp (-i π ν / 2) * H_ν^{(2)}(-i w)` for all `ν : ℝ`, `0 < w.re`,
   `0 < w.im`.
+
+## References
+
+* Thorsten Prustel, Martin Meier-Schellersheim, *Note on an integral expression for the average
+  lifetime of the bound state in 2D*, arXiv:1210.1265 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -183,7 +188,7 @@ private lemma besselK_radial_energy_identity (μ : ℝ) {w : ℂ} (hw : 0 < w.re
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 1 < r)
     rw [Real.norm_of_nonneg (by dsimp [F0]; positivity)]
     have hsq := pow_le_pow_left₀ (norm_nonneg _) (hbd0 r hr.le) 2
-    rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat] at hsq
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hsq
     change r * ‖u r‖ ^ 2 ≤ C0 ^ 2 * (r * Real.exp (-2 * w.re * r))
     calc r * ‖u r‖ ^ 2 ≤ r * (C0 ^ 2 * Real.exp (2 * (-w.re * r))) := by gcongr
       _ = C0 ^ 2 * (r * Real.exp (-2 * w.re * r)) := by ring_nf
@@ -194,7 +199,7 @@ private lemma besselK_radial_energy_identity (μ : ℝ) {w : ℂ} (hw : 0 < w.re
     rw [Real.norm_of_nonneg (by dsimp [E]; positivity)]
     have hsq0 := pow_le_pow_left₀ (norm_nonneg _) (hbd0 r hr.le) 2
     have hsq1 := pow_le_pow_left₀ (norm_nonneg _) (hbd_deriv r hr.le) 2
-    rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat] at hsq0 hsq1
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hsq0 hsq1
     have h1r :
         μ ^ 2 / r * ‖u r‖ ^ 2 ≤ μ ^ 2 * r * (C0 ^ 2 * Real.exp (-2 * w.re * r)) := by
       have hr_inv : 1 / r ≤ r := by rw [div_le_iff₀ (by linarith)]; nlinarith

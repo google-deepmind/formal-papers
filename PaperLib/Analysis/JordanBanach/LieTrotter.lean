@@ -45,6 +45,12 @@ witness.
   `JordanBanach.norm_unitalMulPow_jordanTriple_exp_sub_exp_le`,
   `JordanBanach.tendstoUniformlyOn_unitalMulPow_jordanTriple_exp`,
   `JordanBanach.tendsto_unitalMulPow_jordanTriple_exp`, `CStarAlgebra.pauli_lieTrotter_witness`
+
+## References
+
+* Sarah Chehade, Shuzhou Wang, Zhenhua Wang, *Suzuki Type Estimates for Exponentiated Sums and
+  Generalized Lie-Trotter Formulas in JB-Algebras*, arXiv:2306.13168 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -831,7 +837,7 @@ theorem norm_unitalMulPow_leftJordanProd_exp_sub_exp_le (h1 : ‖(1 : A)‖ ≤ 
       exact (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans_eq (by ring)))
   have hmax_pow : max ‖x_n‖ ‖y_n‖ ^ (n - 1) ≤ Real.exp (((n : ℝ) - 1) * (‖t‖ * S / (n : ℝ))) :=
     (pow_le_pow_left₀ (le_max_of_le_left (norm_nonneg _)) (max_le hx_norm hy_norm)
-      (n - 1)).trans_eq (by rw [← Real.exp_nat_mul, Nat.cast_pred hn])
+      (n - 1)).trans_eq (by rw [← Real.exp_natCast_mul, Nat.cast_pred hn])
   have hdiff : ‖x_n - y_n‖ ≤ (‖t‖ * S / (n : ℝ)) ^ 3 / 3 * Real.exp (‖t‖ * S / (n : ℝ)) := by
     simpa only [x_n, y_n, Finset.smul_sum, hsum_norm] using
       norm_leftJordanProd_exp_sub_exp_le (𝕜 := 𝕜) (fun j ↦ (t / (n : 𝕜)) • a j)
@@ -1007,7 +1013,7 @@ namespace CStarAlgebra
 /-- Non-associative witness for `pauliX`, `pauliZ` in `CStarAlgebra.selfAdjointSubalgebra`. -/
 theorem pauli_lieTrotter_witness :
     ∃ x z : selfAdjointSubalgebra (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)),
-      NormSymAlg.ofNormSym x.1 = pauliX ∧ NormSymAlg.ofNormSym z.1 = pauliZ ∧
+      NormSymAlg.ofNormSym x.val = pauliX ∧ NormSymAlg.ofNormSym z.val = pauliZ ∧
       x * z * z ≠ x * (z * z) ∧
       (∀ t : ℝ, Tendsto
         (fun n : ℕ ↦ unitalMulPow
@@ -1042,7 +1048,7 @@ theorem pauli_lieTrotter_witness :
   have hx_ne : x ≠ 0 := fun h0 ↦ by
     have hval := congrArg (fun t : selfAdjointSubalgebra
         (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) ↦
-      (NormSymAlg.ofNormSym t.1) (WithLp.toLp 2 ![0, 1]) 0) h0
+      (NormSymAlg.ofNormSym t.val) (WithLp.toLp 2 ![0, 1]) 0) h0
     simp [x] at hval
   refine ⟨x, z, rfl, rfl, by rw [hxz, zero_mul, hzz, mul_one]; exact hx_ne.symm,
     fun t ↦ JordanBanach.tendsto_unitalMulPow_leftJordanProd_exp ![x, z] t,

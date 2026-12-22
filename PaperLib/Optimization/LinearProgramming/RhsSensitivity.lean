@@ -78,6 +78,8 @@ box-constrained maximization linear programs over finite index types under stand
   Standards **49** (1952), 263–265, `doi:10.6028/jres.049.027`.
 - O. L. Mangasarian and T.-H. Shiau, *Lipschitz continuity of solutions of linear inequalities,
   programs and complementarity problems*, SIAM J. Control Optim. **25** (1987), no. 3, 583–595.
+* Jiashuo Jiang, Xiaocheng Li, Jiawei Zhang, *Online Stochastic Optimization with Wasserstein
+  Based Non-stationarity*, arXiv:2012.06961 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,13 +96,13 @@ section UniformHoffman
 
 private theorem exists_norm_sum_smul_ge_of_linearIndependent {E ι : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (J : Finset ι) (a : ι → E)
-    (hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)) :
+    (hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)) :
     ∃ c > 0, ∀ μ : ι → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ c * ‖∑ j ∈ J, μ j • a j‖ := by
   classical
   by_cases hne : J.Nonempty
   · have : Nonempty J := hne.to_subtype
     let T : EuclideanSpace ℝ J →L[ℝ] E := LinearMap.toContinuousLinearMap
-      { toFun := fun w ↦ ∑ j : J, w j • a j.1
+      { toFun := fun w ↦ ∑ j : J, w j • a j.val
         map_add' := fun _ _ ↦ by simp only [PiLp.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun _ _ ↦ by
           simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, mul_smul, Finset.smul_sum] }
@@ -117,7 +119,7 @@ private theorem exists_norm_sum_smul_ge_of_linearIndependent {E ι : Type*}
       rw [Metric.mem_sphere, hw0, dist_zero_right, norm_zero] at hw₀_mem
       norm_num at hw₀_mem
     refine ⟨‖T w₀‖⁻¹, inv_pos.mpr hδ_pos, fun μ ↦ ?_⟩
-    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.1
+    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.val
     have hw_norm : ‖w‖ = Real.sqrt (∑ j ∈ J, (μ j) ^ 2) := by
       rw [EuclideanSpace.norm_eq, ← Finset.sum_coe_sort J fun j ↦ (μ j) ^ 2]
       exact congrArg Real.sqrt <|
@@ -155,9 +157,9 @@ theorem exists_uniform_hoffman_bound {E ι : Type*} [NormedAddCommGroup E] [Inne
         C * Real.sqrt (∑ i : ι, (max 0 (⟪a i, x⟫ - b i)) ^ 2) := by
   classical
   have hbound : ∀ J : Finset ι, ∃ cJ > 0,
-      LinearIndependent ℝ (fun j : J ↦ a j.1) →
+      LinearIndependent ℝ (fun j : J ↦ a j.val) →
         ∀ μ : ι → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ cJ * ‖∑ j ∈ J, μ j • a j‖ := fun J ↦ by
-    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)
+    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)
     · obtain ⟨cJ, hcJ_pos, hcJ⟩ := exists_norm_sum_smul_ge_of_linearIndependent J a hJ
       exact ⟨cJ, hcJ_pos, fun _ ↦ hcJ⟩
     · exact ⟨1, zero_lt_one, fun h ↦ absurd h hJ⟩

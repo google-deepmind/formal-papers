@@ -68,14 +68,6 @@ instance instFintypeFace (D : PDCode n) : Fintype D.Face :=
 @[simp] theorem card_face_eq_faceCount (D : PDCode n) : Fintype.card D.Face = D.faceCount := by
   rw [← Nat.card_eq_fintype_card, D.card_face]
 
-/-- Adjoining a crossing-free circle does not change the face permutation. -/
-@[simp] theorem facePerm_adjoinCircle (D : PDCode n) : D.adjoinCircle.facePerm = D.facePerm := by
-  simp [facePerm_def, crossingRotation_def]
-
-/-- Adjoining a crossing-free circle does not change the face count. -/
-@[simp] theorem faceCount_adjoinCircle (D : PDCode n) : D.adjoinCircle.faceCount = D.faceCount := by
-  simp [faceCount_def]
-
 /-- Transport `D₁.Face ≃ D₂.Face` along a propositional equality `D₁ = D₂`. -/
 def faceCast {D₁ D₂ : PDCode n} (h : D₁ = D₂) : D₁.Face ≃ D₂.Face :=
   Equiv.cast (congrArg PDCode.Face h)
@@ -310,7 +302,7 @@ theorem eq_overOutgoingSlot_iff (D : OrientedPDCode n) (i : Fin n) (s : Fin 4) :
 /-- `D.overOutgoingSlot i` matches the outgoing over-strand half-edge in
 `outgoingHalfEdgeDataEquiv`. -/
 theorem outgoingHalfEdgeDataEquiv_symm_true (D : OrientedPDCode n) (i : Fin n) :
-    (D.outgoingHalfEdgeDataEquiv.symm (i, true)).1 = D.crossing i (D.overOutgoingSlot i) := by
+    (D.outgoingHalfEdgeDataEquiv.symm (i, true)).val = D.crossing i (D.overOutgoingSlot i) := by
   have heq : D.outgoingHalfEdgeDataEquiv ⟨D.crossing i (D.overOutgoingSlot i),
       D.orientation_overOutgoingSlot i⟩ = (i, true) := by simp [PDCode.crossing_apply]
   exact congrArg Subtype.val ((D.outgoingHalfEdgeDataEquiv.symm_apply_eq).mpr heq.symm)

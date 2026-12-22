@@ -55,6 +55,12 @@ condition on the augmented boundary coefficient matrix.
 * Examples: `ODE.dirichletOp`, `ODE.dirichletBC`, `ODE.homBVPUnique_dirichlet`,
   `ODE.antiperiodicMixedBC`, `ODE.rank_coeffMatrix_antiperiodicMixedBC`,
   `ODE.not_homBVPUnique_antiperiodicMixedBC`.
+
+## References
+
+* Alberto Cabada, Lucía López-Somoza, Mouhcine Yousfi, *Green's function related to a n order
+  linear differential equation coupled to arbitrary linear non local boundary conditions*,
+  arXiv:2107.05006 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -625,36 +631,36 @@ variable {a b : ℝ} {n : ℕ}
 noncomputable def companionOp (L : LinearDiffOp a b n) (M : ℝ) :
     ℝ → (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
   let shiftCLM : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) := LinearMap.toContinuousLinearMap
-    { toFun := fun y i ↦ if h : i.1 + 1 < n then y ⟨i.1 + 1, h⟩ else -M * y ⟨0, L.hn⟩
+    { toFun := fun y i ↦ if h : i.val + 1 < n then y ⟨i.val + 1, h⟩ else -M * y ⟨0, L.hn⟩
       map_add' := fun y z ↦ by
         ext i
-        by_cases h : i.1 + 1 < n <;> simp [h, mul_add]
+        by_cases h : i.val + 1 < n <;> simp [h, mul_add]
       map_smul' := fun c y ↦ by
         ext i
-        by_cases h : i.1 + 1 < n <;> simp [h, mul_left_comm] }
+        by_cases h : i.val + 1 < n <;> simp [h, mul_left_comm] }
   let rankOneCLM : Fin n → (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) := fun j ↦
     LinearMap.toContinuousLinearMap
-      { toFun := fun y i ↦ if i.1 = n - 1 then y j else 0
+      { toFun := fun y i ↦ if i.val = n - 1 then y j else 0
         map_add' := fun y z ↦ by
           ext i
-          by_cases h : i.1 = n - 1 <;> simp [h]
+          by_cases h : i.val = n - 1 <;> simp [h]
         map_smul' := fun c y ↦ by
           ext i
-          by_cases h : i.1 = n - 1 <;> simp [h] }
+          by_cases h : i.val = n - 1 <;> simp [h] }
   fun t ↦ shiftCLM - ∑ j : Fin n, L.coeff j (Set.projIcc a b L.hab.le t) • rankOneCLM j
 
 /-- Coordinate action of `ODE.companionOp`. -/
 theorem companionOp_apply (L : LinearDiffOp a b n) (M : ℝ) (t : ℝ) (y : Fin n → ℝ) (i : Fin n) :
     companionOp L M t y i =
-      if h : i.1 + 1 < n then y ⟨i.1 + 1, h⟩
+      if h : i.val + 1 < n then y ⟨i.val + 1, h⟩
       else -∑ j : Fin n, L.coeff j (Set.projIcc a b L.hab.le t) * y j - M * y ⟨0, L.hn⟩ := by
   simp only [companionOp, FunLike.coe_sub, FunLike.coe_sum, FunLike.coe_smul,
     LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk, Pi.sub_apply,
     Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  by_cases h : i.1 + 1 < n
-  · have hne : i.1 ≠ n - 1 := by omega
+  by_cases h : i.val + 1 < n
+  · have hne : i.val ≠ n - 1 := by omega
     simp [h, hne]
-  · have heq : i.1 = n - 1 := by omega
+  · have heq : i.val = n - 1 := by omega
     have hnot : ¬ (n - 1 + 1 < n) := by omega
     simp only [heq, ↓reduceIte]
     rw [dite_eq_right hnot, dite_eq_right hnot]
@@ -662,8 +668,8 @@ theorem companionOp_apply (L : LinearDiffOp a b n) (M : ℝ) (t : ℝ) (y : Fin 
 
 /-- Subdiagonal shift action of `ODE.companionOp` for `i + 1 < n`. -/
 theorem companionOp_apply_lt (L : LinearDiffOp a b n) (M : ℝ) (t : ℝ) (y : Fin n → ℝ)
-    {i : Fin n} (hi : i.1 + 1 < n) :
-    companionOp L M t y i = y ⟨i.1 + 1, hi⟩ := by
+    {i : Fin n} (hi : i.val + 1 < n) :
+    companionOp L M t y i = y ⟨i.val + 1, hi⟩ := by
   rw [companionOp_apply]
   simp [hi]
 
@@ -783,7 +789,7 @@ theorem iteratedDeriv_ivpSol_initial (L : LinearDiffOp a b n) (M : ℝ) {σ : �
     (hσ : Continuous σ) (t₀ : ℝ) (y₀ : Fin n → ℝ) (j : Fin n) :
     iteratedDeriv j (ivpSol L M σ t₀ y₀) t₀ = y₀ j := by
   have hlt := iteratedDeriv_ivpSol_lt L M hσ t₀ y₀ j.isLt t₀
-  change iteratedDeriv j (ivpSol L M σ t₀ y₀) t₀ = ivpVec L M σ t₀ y₀ t₀ ⟨j.1, j.isLt⟩ at hlt
+  change iteratedDeriv j (ivpSol L M σ t₀ y₀) t₀ = ivpVec L M σ t₀ y₀ t₀ ⟨j.val, j.isLt⟩ at hlt
   rw [hlt, ivpVec_initial]
 
 /-- Top-order derivative identity for `ODE.ivpSol`: for all `t : ℝ`,
@@ -840,7 +846,7 @@ theorem contDiff_ivpSol (L : LinearDiffOp a b n) (M : ℝ) {σ : ℝ → ℝ}
     have hsum : Continuous (fun t ↦ ∑ j : Fin n,
         L.coeff j (Set.projIcc a b L.hab.le t) * iteratedDeriv j (ivpSol L M σ t₀ y₀) t) :=
       continuous_fintype_sum _ fun j ↦
-        ((L.coeff j).continuous.comp continuous_projIcc).mul (hdiff j.1 j.isLt).continuous
+        ((L.coeff j).continuous.comp continuous_projIcc).mul (hdiff j.val j.isLt).continuous
     exact (hsum.neg.sub (continuous_const.mul (hdiff 0 L.hn).continuous)).add hσ
 
 /-- `ODE.ivpSol` satisfies `(L.apply u t) + M * u t = σ t` globally on `ℝ`. -/
@@ -1425,7 +1431,7 @@ theorem not_homBVPUnique_antiperiodicMixedBC (M : ℝ) :
     refine eqOn_ivpSol_of_contDiffOn L M continuous_zero zero_lt_one
       hv_cd.contDiffOn (fun t ht ↦ ?_) (by constructor <;> norm_num) (fun j ↦ ?_)
     · rw [L.applyWithin_eq_apply (uniqueDiffOn_Icc zero_lt_one) ht hv_cd.contDiffAt, L.apply_def]
-      simp only [L, dirichletOp_coeff, ContinuousMap.zero_apply, zero_mul, Finset.sum_const_zero,
+      simp only [L, dirichletOp_coeff, zero_apply, zero_mul, Finset.sum_const_zero,
         add_zero]
       change iteratedDeriv 2 v t + M * (-u (1 - t)) = 0
       linarith [hu_ode (1 - t), hv_deriv2 t]

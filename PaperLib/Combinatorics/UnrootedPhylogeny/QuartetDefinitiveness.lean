@@ -27,6 +27,11 @@ top of `PaperLib.Combinatorics.UnrootedPhylogeny.QuartetSplits`:
 * `SimpleGraph.IsBinaryPhylogeneticXTree.definesByAllQuartets`
 * `SimpleGraph.definesByQuartets_quartetTree`,
   `SimpleGraph.not_definesByQuartets_empty_quartetTree`
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,17 +300,17 @@ private theorem IsBinaryPhylogeneticXTree.exists_cherry_of_four_le
   have huw_H : T.internalTree.Adj u w := by
     have : w ∈ T.internalTree.neighborSet u := by rw [hw_eq]; simp
     exact this
-  have hleaves_ncard : ({x : X | T.Adj u.1 (leaf x)}).ncard = 2 := by
+  have hleaves_ncard : ({x : X | T.Adj u.val (leaf x)}).ncard = 2 := by
     have := hT.ncard_internalTree_neighborSet_add u
     omega
   obtain ⟨a, b, hab, hset_ab⟩ := Set.ncard_eq_two.mp hleaves_ncard
-  have hua : T.Adj u.1 (leaf a) := by
-    have : a ∈ ({x : X | T.Adj u.1 (leaf x)} : Set X) := by rw [hset_ab]; simp
+  have hua : T.Adj u.val (leaf a) := by
+    have : a ∈ ({x : X | T.Adj u.val (leaf x)} : Set X) := by rw [hset_ab]; simp
     exact this
-  have hub : T.Adj u.1 (leaf b) := by
-    have : b ∈ ({x : X | T.Adj u.1 (leaf x)} : Set X) := by rw [hset_ab]; simp
+  have hub : T.Adj u.val (leaf b) := by
+    have : b ∈ ({x : X | T.Adj u.val (leaf x)} : Set X) := by rw [hset_ab]; simp
     exact this
-  refine ⟨u.1, w.1, a, b, hab, huw_H, hua, hub, u.2, w.2, ?_⟩
+  refine ⟨u.val, w.val, a, b, hab, huw_H, hua, hub, u.property, w.property, ?_⟩
   ext z
   simp only [mem_neighborSet, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
@@ -636,21 +641,21 @@ private theorem pruneCherry_properties {V X : Type*} [DecidableEq X]
     let X₀ := {x : X // x ≠ b}
     have huS : u ∈ S := ⟨hua.ne, hub.ne⟩
     let leaf₀ : X₀ ↪ S :=
-      ⟨fun x ↦ if hx : x.1 = a then ⟨u, huS⟩ else ⟨leaf x.1, fun h ↦ hx (leaf.injective h),
-          fun h ↦ x.2 (leaf.injective h)⟩,
+      ⟨fun x ↦ if hx : x.val = a then ⟨u, huS⟩ else ⟨leaf x.val, fun h ↦ hx (leaf.injective h),
+          fun h ↦ x.property (leaf.injective h)⟩,
         fun x y hxy ↦ by
           dsimp only at hxy
           split_ifs at hxy with hx hy hy
           · exact Subtype.ext (hx.trans hy.symm)
           · exfalso
-            have : u = leaf y.1 := congrArg Subtype.val hxy
-            exact hu_nt (this ▸ hT.isTerminalVertex_leaf y.1)
+            have : u = leaf y.val := congrArg Subtype.val hxy
+            exact hu_nt (this ▸ hT.isTerminalVertex_leaf y.val)
           · exfalso
-            have : leaf x.1 = u := congrArg Subtype.val hxy
-            exact hu_nt (this ▸ hT.isTerminalVertex_leaf x.1)
+            have : leaf x.val = u := congrArg Subtype.val hxy
+            exact hu_nt (this ▸ hT.isTerminalVertex_leaf x.val)
           · exact Subtype.ext (leaf.injective (congrArg Subtype.val hxy))⟩
     (T.induce S).IsPhylogeneticXTree leaf₀ ∧
-      (∀ v : S, v.1 ≠ u → ((T.induce S).neighborSet v).ncard = (T.neighborSet v.1).ncard) ∧
+      (∀ v : S, v.val ≠ u → ((T.induce S).neighborSet v).ncard = (T.neighborSet v.val).ncard) ∧
       (∀ q₀ : Quartet X₀,
         (T.induce S).DisplaysQuartet leaf₀ q₀ ↔
           T.DisplaysQuartet leaf (quartetMap ⟨Subtype.val, Subtype.val_injective⟩ q₀)) := by
@@ -684,81 +689,81 @@ private theorem pruneCherry_properties {V X : Type*} [DecidableEq X]
       rcases hv_ab with rfl | rfl
       · exact (hT.isTerminalVertex_leaf a).subsingleton_neighborSet
       · exact (hT.isTerminalVertex_leaf b).subsingleton_neighborSet
-  have hN_eq : ∀ v : S, v.1 ≠ u →
-      Subtype.val '' (T.induce S).neighborSet v = T.neighborSet v.1 := fun v hvu ↦ by
+  have hN_eq : ∀ v : S, v.val ≠ u →
+      Subtype.val '' (T.induce S).neighborSet v = T.neighborSet v.val := fun v hvu ↦ by
     ext z
     simp only [Set.mem_image, mem_neighborSet, induce_adj, Subtype.exists, exists_and_right,
       exists_eq_right]
     refine ⟨fun ⟨_, hadj⟩ ↦ hadj, fun hadj ↦ ⟨⟨?_, ?_⟩, hadj⟩⟩
     · intro hza
       obtain ⟨_, -, huniq⟩ := hT.isTerminalVertex_leaf a
-      exact hvu ((huniq v.1 (hza ▸ hadj.symm)).trans (huniq u hua.symm).symm)
+      exact hvu ((huniq v.val (hza ▸ hadj.symm)).trans (huniq u hua.symm).symm)
     · intro hzb
       obtain ⟨_, -, huniq⟩ := hT.isTerminalVertex_leaf b
-      exact hvu ((huniq v.1 (hzb ▸ hadj.symm)).trans (huniq u hub.symm).symm)
-  have hN_ncard : ∀ v : S, v.1 ≠ u →
-      ((T.induce S).neighborSet v).ncard = (T.neighborSet v.1).ncard := fun v hvu ↦ by
+      exact hvu ((huniq v.val (hzb ▸ hadj.symm)).trans (huniq u hub.symm).symm)
+  have hN_ncard : ∀ v : S, v.val ≠ u →
+      ((T.induce S).neighborSet v).ncard = (T.neighborSet v.val).ncard := fun v hvu ↦ by
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective, hN_eq v hvu]
   have hu_term : (T.induce S).IsTerminalVertex ⟨u, huS⟩ := by
     refine ⟨⟨w, hwS⟩, huw, fun z hz ↦ ?_⟩
-    have hz_N : z.1 ∈ T.neighborSet u := hz
+    have hz_N : z.val ∈ T.neighborSet u := hz
     rw [hNu] at hz_N
     rcases hz_N with hzw | hza | hzb
     · exact Subtype.ext hzw
-    · exact (z.2.1 hza).elim
-    · exact (z.2.2 hzb).elim
+    · exact (z.property.1 hza).elim
+    · exact (z.property.2 hzb).elim
   have hT₀_phylo : (T.induce S).IsPhylogeneticXTree leaf₀ := by
     refine ⟨hT₀_tree, fun v ↦ ?_, fun v hv ↦ ?_⟩
-    · by_cases hvu : v.1 = u
+    · by_cases hvu : v.val = u
       · obtain rfl : v = ⟨u, huS⟩ := Subtype.ext hvu
         refine ⟨fun _ ↦ ⟨⟨a, hab⟩, by simp [leaf₀]⟩, fun _ ↦ hu_term⟩
-      · have hterm_iff : (T.induce S).IsTerminalVertex v ↔ T.IsTerminalVertex v.1 := by
+      · have hterm_iff : (T.induce S).IsTerminalVertex v ↔ T.IsTerminalVertex v.val := by
           constructor
           · rintro ⟨z, hz, huniq⟩
-            refine ⟨z.1, hz, fun y hy ↦ ?_⟩
+            refine ⟨z.val, hz, fun y hy ↦ ?_⟩
             have hyS : y ∈ S := by
               have : y ∈ Subtype.val '' (T.induce S).neighborSet v := by rw [hN_eq v hvu]; exact hy
-              obtain ⟨y', _, rfl⟩ := this; exact y'.2
+              obtain ⟨y', _, rfl⟩ := this; exact y'.property
             exact congrArg Subtype.val (huniq ⟨y, hyS⟩ hy)
           · rintro ⟨z, hz, huniq⟩
             have hzS : z ∈ S := by
               have : z ∈ Subtype.val '' (T.induce S).neighborSet v := by rw [hN_eq v hvu]; exact hz
-              obtain ⟨z', _, rfl⟩ := this; exact z'.2
-            exact ⟨⟨z, hzS⟩, hz, fun y hy ↦ Subtype.ext (huniq y.1 hy)⟩
+              obtain ⟨z', _, rfl⟩ := this; exact z'.property
+            exact ⟨⟨z, hzS⟩, hz, fun y hy ↦ Subtype.ext (huniq y.val hy)⟩
         rw [hterm_iff, hT.isTerminalVertex_iff_mem_range]
         constructor
         · rintro ⟨x, hx⟩
-          have hxb : x ≠ b := fun h ↦ v.2.2 (hx.symm.trans (by rw [h]))
-          have hxa : x ≠ a := fun h ↦ v.2.1 (hx.symm.trans (by rw [h]))
+          have hxb : x ≠ b := fun h ↦ v.property.2 (hx.symm.trans (by rw [h]))
+          have hxa : x ≠ a := fun h ↦ v.property.1 (hx.symm.trans (by rw [h]))
           exact ⟨⟨x, hxb⟩, Subtype.ext (by simp [leaf₀, hxa, hx])⟩
         · rintro ⟨x, hx⟩
-          by_cases hxa : x.1 = a
+          by_cases hxa : x.val = a
           · exfalso
-            have : u = v.1 := by simpa [leaf₀, hxa] using congrArg Subtype.val hx
+            have : u = v.val := by simpa [leaf₀, hxa] using congrArg Subtype.val hx
             exact hvu this.symm
-          · exact ⟨x.1, by simpa [leaf₀, hxa] using congrArg Subtype.val hx⟩
-    · have hvu : v.1 ≠ u := fun h ↦ by
+          · exact ⟨x.val, by simpa [leaf₀, hxa] using congrArg Subtype.val hx⟩
+    · have hvu : v.val ≠ u := fun h ↦ by
         have hveq : v = ⟨u, huS⟩ := Subtype.ext h
         exact hv (hveq ▸ hu_term)
       rw [hN_ncard v hvu]
-      refine hT.three_le_ncard_neighborSet_of_not_terminal v.1 fun hterm ↦ hv ?_
+      refine hT.three_le_ncard_neighborSet_of_not_terminal v.val fun hterm ↦ hv ?_
       obtain ⟨z, hz, huniq⟩ := hterm
       have hzS : z ∈ S := by
         have : z ∈ Subtype.val '' (T.induce S).neighborSet v := by rw [hN_eq v hvu]; exact hz
-        obtain ⟨z', _, rfl⟩ := this; exact z'.2
-      exact ⟨⟨z, hzS⟩, hz, fun y hy ↦ Subtype.ext (huniq y.1 hy)⟩
+        obtain ⟨z', _, rfl⟩ := this; exact z'.property
+      exact ⟨⟨z, hzS⟩, hz, fun y hy ↦ Subtype.ext (huniq y.val hy)⟩
   refine ⟨hT₀_phylo, hN_ncard, fun q₀ ↦ ?_⟩
   obtain ⟨x₁, x₂, x₃, x₄, h12, h34, h13, h14, h23, h24, rfl⟩ := q₀.exists_ofFour
   rw [quartetMap_ofFour, displaysQuartet_ofFour_iff_disjoint_pathSubgraph hT₀_tree,
     displaysQuartet_ofFour_iff_disjoint_pathSubgraph htree]
   have hpath_img : ∀ y z : X₀, y ≠ z →
-      (htree.pathSubgraph (leaf y.1) (leaf z.1)).verts =
-        if y.1 = a ∨ z.1 = a then
+      (htree.pathSubgraph (leaf y.val) (leaf z.val)).verts =
+        if y.val = a ∨ z.val = a then
           insert (leaf a) (Subtype.val '' (hT₀_tree.pathSubgraph (leaf₀ y) (leaf₀ z)).verts)
         else Subtype.val '' (hT₀_tree.pathSubgraph (leaf₀ y) (leaf₀ z)).verts := by
     intro y z hyz
     let p₀ := hT₀_tree.uniquePath (leaf₀ y) (leaf₀ z)
-    let p_emb : T.Walk (leaf₀ y).1 (leaf₀ z).1 := p₀.map (Embedding.induce S).toHom
+    let p_emb : T.Walk (leaf₀ y).val (leaf₀ z).val := p₀.map (Embedding.induce S).toHom
     have hp_emb_path : p_emb.IsPath := (hT₀_tree.uniquePath_isPath _ _).map Subtype.val_injective
     have hsup_emb : {v : V | v ∈ p_emb.support} =
         Subtype.val '' (hT₀_tree.pathSubgraph (leaf₀ y) (leaf₀ z)).verts := by
@@ -772,56 +777,56 @@ private theorem pruneCherry_properties {V X : Type*} [DecidableEq X]
       have : leaf a ∈ Subtype.val '' (hT₀_tree.pathSubgraph (leaf₀ y) (leaf₀ z)).verts := by
         rw [← hsup_emb]; exact h
       obtain ⟨w₀, _, hw₀⟩ := this
-      exact w₀.2.1 hw₀
-    by_cases hy : y.1 = a
-    · have hz : z.1 ≠ a := fun h ↦ hyz (Subtype.ext (hy.trans h.symm))
-      have hly : (leaf₀ y).1 = u := by simp [leaf₀, hy]
-      have hlz : (leaf₀ z).1 = leaf z.1 := by simp [leaf₀, hz]
-      have hcond : y.1 = a ∨ z.1 = a := Or.inl hy
+      exact w₀.property.1 hw₀
+    by_cases hy : y.val = a
+    · have hz : z.val ≠ a := fun h ↦ hyz (Subtype.ext (hy.trans h.symm))
+      have hly : (leaf₀ y).val = u := by simp [leaf₀, hy]
+      have hlz : (leaf₀ z).val = leaf z.val := by simp [leaf₀, hz]
+      have hcond : y.val = a ∨ z.val = a := Or.inl hy
       simp only [hcond, ↓reduceIte]
-      let p_full : T.Walk (leaf y.1) (leaf z.1) :=
+      let p_full : T.Walk (leaf y.val) (leaf z.val) :=
         Walk.cons (hy.symm ▸ hly.symm ▸ hua.symm) (p_emb.copy rfl hlz)
       have hp_full : p_full.IsPath := by
         rw [Walk.isPath_def, Walk.support_cons, List.nodup_cons]
         refine ⟨by simpa [hy] using ha_not_sup, by simpa using hp_emb_path.support_nodup⟩
-      have heq_full : p_full = htree.uniquePath (leaf y.1) (leaf z.1) :=
+      have heq_full : p_full = htree.uniquePath (leaf y.val) (leaf z.val) :=
         htree.uniquePath_eq_of_isPath hp_full
       ext v
       rw [htree.mem_verts_pathSubgraph_iff, ← heq_full, ← hsup_emb]
       simp [p_full, hy]
-    · by_cases hz : z.1 = a
-      · have hly : (leaf₀ y).1 = leaf y.1 := by simp [leaf₀, hy]
-        have hlz : (leaf₀ z).1 = u := by simp [leaf₀, hz]
-        have hcond : y.1 = a ∨ z.1 = a := Or.inr hz
+    · by_cases hz : z.val = a
+      · have hly : (leaf₀ y).val = leaf y.val := by simp [leaf₀, hy]
+        have hlz : (leaf₀ z).val = u := by simp [leaf₀, hz]
+        have hcond : y.val = a ∨ z.val = a := Or.inr hz
         simp only [hcond, ↓reduceIte]
-        let p_rev : T.Walk (leaf z.1) (leaf y.1) :=
+        let p_rev : T.Walk (leaf z.val) (leaf y.val) :=
           Walk.cons (hz.symm ▸ hlz.symm ▸ hua.symm) (p_emb.reverse.copy rfl hly)
         have hp_rev : p_rev.IsPath := by
           rw [Walk.isPath_def, Walk.support_cons, List.nodup_cons]
           refine ⟨by simpa [hz] using ha_not_sup,
             by simpa using hp_emb_path.reverse.support_nodup⟩
-        have heq_rev : p_rev = htree.uniquePath (leaf z.1) (leaf y.1) :=
+        have heq_rev : p_rev = htree.uniquePath (leaf z.val) (leaf y.val) :=
           htree.uniquePath_eq_of_isPath hp_rev
-        have hrev_eq : htree.uniquePath (leaf y.1) (leaf z.1) = p_rev.reverse := by
-          rw [← htree.uniquePath_reverse (leaf z.1) (leaf y.1), heq_rev]
+        have hrev_eq : htree.uniquePath (leaf y.val) (leaf z.val) = p_rev.reverse := by
+          rw [← htree.uniquePath_reverse (leaf z.val) (leaf y.val), heq_rev]
         ext v
         rw [htree.mem_verts_pathSubgraph_iff, hrev_eq, Walk.support_reverse, List.mem_reverse,
           ← hsup_emb]
         simp [p_rev, hz]
-      · have hly : (leaf₀ y).1 = leaf y.1 := by simp [leaf₀, hy]
-        have hlz : (leaf₀ z).1 = leaf z.1 := by simp [leaf₀, hz]
+      · have hly : (leaf₀ y).val = leaf y.val := by simp [leaf₀, hy]
+        have hlz : (leaf₀ z).val = leaf z.val := by simp [leaf₀, hz]
         simp only [hy, hz, or_self, ↓reduceIte]
-        have hp_eq : p_emb.copy hly hlz = htree.uniquePath (leaf y.1) (leaf z.1) :=
+        have hp_eq : p_emb.copy hly hlz = htree.uniquePath (leaf y.val) (leaf z.val) :=
           htree.uniquePath_eq_of_isPath (by simpa using hp_emb_path)
         ext v
         rw [htree.mem_verts_pathSubgraph_iff, ← hp_eq, ← hsup_emb]
         simp
   change Disjoint (hT₀_tree.pathSubgraph (leaf₀ x₁) (leaf₀ x₂)).verts
       (hT₀_tree.pathSubgraph (leaf₀ x₃) (leaf₀ x₄)).verts ↔
-    Disjoint (htree.pathSubgraph (leaf x₁.1) (leaf x₂.1)).verts
-      (htree.pathSubgraph (leaf x₃.1) (leaf x₄.1)).verts
+    Disjoint (htree.pathSubgraph (leaf x₁.val) (leaf x₂.val)).verts
+      (htree.pathSubgraph (leaf x₃.val) (leaf x₄.val)).verts
   rw [hpath_img x₁ x₂ h12, hpath_img x₃ x₄ h34]
-  have hnot_la : ∀ s : Set S, leaf a ∉ Subtype.val '' s := fun s ⟨w₀, _, hw₀⟩ ↦ w₀.2.1 hw₀
+  have hnot_la : ∀ s : Set S, leaf a ∉ Subtype.val '' s := fun s ⟨w₀, _, hw₀⟩ ↦ w₀.property.1 hw₀
   split_ifs with hL hR hR
   · exfalso
     rcases hL with h1 | h2 <;> rcases hR with h3 | h4
@@ -960,32 +965,33 @@ theorem IsBinaryPhylogeneticXTree.nonempty_xTreeIso_of_forall_displaysQuartet
       have hu₁S : u ∈ S₁ := ⟨hua.ne, hub.ne⟩
       have hu₂S : u' ∈ S₂ := ⟨hu'a.ne, hu'b.ne⟩
       let leaf₁₀ : X₀ ↪ S₁ :=
-        ⟨fun x ↦ if hx : x.1 = a then ⟨u, hu₁S⟩ else ⟨leaf₁ x.1, fun h ↦ hx (leaf₁.injective h),
-            fun h ↦ x.2 (leaf₁.injective h)⟩,
+        ⟨fun x ↦ if hx : x.val = a then ⟨u, hu₁S⟩ else ⟨leaf₁ x.val, fun h ↦ hx (leaf₁.injective h),
+            fun h ↦ x.property (leaf₁.injective h)⟩,
           fun x y hxy ↦ by
             dsimp only at hxy
             split_ifs at hxy with hx hy hy
             · exact Subtype.ext (hx.trans hy.symm)
             · exfalso
-              have hval : u = leaf₁ y.1 := congrArg Subtype.val hxy
-              exact hu_nt (hval ▸ hT₁.isTerminalVertex_leaf y.1)
+              have hval : u = leaf₁ y.val := congrArg Subtype.val hxy
+              exact hu_nt (hval ▸ hT₁.isTerminalVertex_leaf y.val)
             · exfalso
-              have hval : leaf₁ x.1 = u := congrArg Subtype.val hxy
-              exact hu_nt (hval ▸ hT₁.isTerminalVertex_leaf x.1)
+              have hval : leaf₁ x.val = u := congrArg Subtype.val hxy
+              exact hu_nt (hval ▸ hT₁.isTerminalVertex_leaf x.val)
             · exact Subtype.ext (leaf₁.injective (congrArg Subtype.val hxy))⟩
       let leaf₂₀ : X₀ ↪ S₂ :=
-        ⟨fun x ↦ if hx : x.1 = a then ⟨u', hu₂S⟩ else ⟨leaf₂ x.1, fun h ↦ hx (leaf₂.injective h),
-            fun h ↦ x.2 (leaf₂.injective h)⟩,
+        ⟨fun x ↦ if hx : x.val = a then ⟨u', hu₂S⟩
+            else ⟨leaf₂ x.val, fun h ↦ hx (leaf₂.injective h),
+              fun h ↦ x.property (leaf₂.injective h)⟩,
           fun x y hxy ↦ by
             dsimp only at hxy
             split_ifs at hxy with hx hy hy
             · exact Subtype.ext (hx.trans hy.symm)
             · exfalso
-              have hval : u' = leaf₂ y.1 := congrArg Subtype.val hxy
-              exact hu'_nt (hval ▸ hT₂.isTerminalVertex_leaf y.1)
+              have hval : u' = leaf₂ y.val := congrArg Subtype.val hxy
+              exact hu'_nt (hval ▸ hT₂.isTerminalVertex_leaf y.val)
             · exfalso
-              have hval : leaf₂ x.1 = u' := congrArg Subtype.val hxy
-              exact hu'_nt (hval ▸ hT₂.isTerminalVertex_leaf x.1)
+              have hval : leaf₂ x.val = u' := congrArg Subtype.val hxy
+              exact hu'_nt (hval ▸ hT₂.isTerminalVertex_leaf x.val)
             · exact Subtype.ext (leaf₂.injective (congrArg Subtype.val hxy))⟩
       obtain ⟨hT₁₀_phylo, hN₁_eq, hq₁_iff⟩ :=
         pruneCherry_properties hT₁.toIsPhylogeneticXTree hab huw hua hub hu_nt hNu
@@ -993,14 +999,14 @@ theorem IsBinaryPhylogeneticXTree.nonempty_xTreeIso_of_forall_displaysQuartet
         pruneCherry_properties hT₂ hab hu'w' hu'a hu'b hu'_nt hNu'
       have hT₁₀_bin : (T₁.induce S₁).IsBinaryPhylogeneticXTree leaf₁₀ := by
         refine ⟨hT₁₀_phylo, fun v hv ↦ ?_⟩
-        have hvu : v.1 ≠ u := fun h ↦ by
+        have hvu : v.val ≠ u := fun h ↦ by
           have : v = leaf₁₀ ⟨a, hab⟩ := Subtype.ext (by simp [leaf₁₀, h])
           exact hv (this ▸ hT₁₀_phylo.isTerminalVertex_leaf ⟨a, hab⟩)
         rw [hN₁_eq v hvu]
-        refine hT₁.ncard_neighborSet_eq_three_of_not_terminal v.1 fun hterm ↦ hv ?_
-        obtain ⟨x, hx⟩ := (hT₁.isTerminalVertex_iff_mem_range v.1).mp hterm
-        have hxb : x ≠ b := fun h ↦ v.2.2 (hx.symm.trans (by rw [h]))
-        have hxa : x ≠ a := fun h ↦ v.2.1 (hx.symm.trans (by rw [h]))
+        refine hT₁.ncard_neighborSet_eq_three_of_not_terminal v.val fun hterm ↦ hv ?_
+        obtain ⟨x, hx⟩ := (hT₁.isTerminalVertex_iff_mem_range v.val).mp hterm
+        have hxb : x ≠ b := fun h ↦ v.property.2 (hx.symm.trans (by rw [h]))
+        have hxa : x ≠ a := fun h ↦ v.property.1 (hx.symm.trans (by rw [h]))
         have : v = leaf₁₀ ⟨x, hxb⟩ := Subtype.ext (by simp [leaf₁₀, hxa, hx])
         exact this ▸ hT₁₀_phylo.isTerminalVertex_leaf ⟨x, hxb⟩
       have hcard₀ : Fintype.card X₀ < n := by
@@ -1011,28 +1017,28 @@ theorem IsBinaryPhylogeneticXTree.nonempty_xTreeIso_of_forall_displaysQuartet
         omega
       obtain ⟨iso₀⟩ := ih (Fintype.card X₀) hcard₀ rfl hT₁₀_bin hT₂₀_phylo fun q₀ hq₀ ↦
         (hq₂_iff q₀).mpr (hQ₁₂ _ ((hq₁_iff q₀).mp hq₀))
-      have hiso₀_u : (iso₀ ⟨u, hu₁S⟩).1 = u' := by
+      have hiso₀_u : (iso₀ ⟨u, hu₁S⟩).val = u' := by
         have h1 : (⟨u, hu₁S⟩ : S₁) = leaf₁₀ ⟨a, hab⟩ := Subtype.ext (by simp [leaf₁₀])
         rw [h1, iso₀.apply_leaf]
         simp
       let f : V₁ → V₂ := fun v ↦
         if hva : v = leaf₁ a then leaf₂ a
         else if hvb : v = leaf₁ b then leaf₂ b
-        else (iso₀ ⟨v, ⟨hva, hvb⟩⟩).1
+        else (iso₀ ⟨v, ⟨hva, hvb⟩⟩).val
       let g : V₂ → V₁ := fun v ↦
         if hva : v = leaf₂ a then leaf₁ a
         else if hvb : v = leaf₂ b then leaf₁ b
-        else (iso₀.symm ⟨v, ⟨hva, hvb⟩⟩).1
+        else (iso₀.symm ⟨v, ⟨hva, hvb⟩⟩).val
       have hlab₁ : leaf₁ a ≠ leaf₁ b := fun h ↦ hab (leaf₁.injective h)
       have hlab₂ : leaf₂ a ≠ leaf₂ b := fun h ↦ hab (leaf₂.injective h)
       have hf_a : f (leaf₁ a) = leaf₂ a := by simp [f]
       have hf_b : f (leaf₁ b) = leaf₂ b := by simp [f, hlab₁.symm]
-      have hf_S : ∀ v : S₁, f v.1 = (iso₀ v).1 := fun v ↦ by
-        simp [f, v.2.1, v.2.2]
+      have hf_S : ∀ v : S₁, f v.val = (iso₀ v).val := fun v ↦ by
+        simp [f, v.property.1, v.property.2]
       have hg_a : g (leaf₂ a) = leaf₁ a := by simp [g]
       have hg_b : g (leaf₂ b) = leaf₁ b := by simp [g, hlab₂.symm]
-      have hg_S : ∀ v : S₂, g v.1 = (iso₀.symm v).1 := fun v ↦ by
-        simp [g, v.2.1, v.2.2]
+      have hg_S : ∀ v : S₂, g v.val = (iso₀.symm v).val := fun v ↦ by
+        simp [g, v.property.1, v.property.2]
       let e : V₁ ≃ V₂ :=
         { toFun := f
           invFun := g

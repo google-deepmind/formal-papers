@@ -27,6 +27,11 @@ positive scalar multiple of the symmetric Jack polynomial $P_{\mathrm{sort}(\eta
   multiples of `TauCeti.jackPoly`.
 - `TauCeti.symmetrizePoly_nonsymmJack`: for $\theta > 0$ and any $\eta$,
   $\mathrm{Sym}_N(E_\eta) = c \cdot P_{\mathrm{sort}(\eta)}$ with $c > 0$.
+
+## References
+
+* Cesar Cuenca, Maciej Dołęga, *Discrete $N$-particle systems at high temperature through Jack
+  generating functions*, arXiv:2502.13098 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ $E_{\Phi(\eta)}$ for all $\theta > 0$ and all compositions $\eta$. -/
 theorem knopSahiPhi_nonsymmJack {N : ℕ} [NeZero N] {θ : ℝ} (hθ : 0 < θ) (η : Fin N → ℕ) :
     knopSahiPhi N (nonsymmJack N θ η) = nonsymmJack N θ (knopSahiComp η) := by
   refine eq_nonsymmJack_of_cherednikOp_eq hθ (knopSahiComp η) (fun k ↦ ?_) ?_
-  · by_cases hk : k.1 + 1 < N
+  · by_cases hk : k.val + 1 < N
     · rw [cherednikOp_comp_knopSahiPhi_castSucc θ k hk, cherednikOp_nonsymmJack hθ η,
         LinearMap.map_smul, cherednikEigenvalue_knopSahi_lt]
     · have hlast : k = ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩ := by
@@ -103,12 +108,12 @@ theorem knopSahiPhi_nonsymmJack {N : ℕ} [NeZero N] {θ : ℝ} (hθ : 0 < θ) (
       let e : Equiv.Perm (Fin N) := Equiv.subRight (1 : Fin N)
       have he_symm : ∀ j : Fin N, e.symm j = j + 1 := fun _ ↦ rfl
       ext j
-      rw [Finsupp.add_apply]
+      rw [add_apply]
       change knopSahiComp η j =
         ((Finsupp.equivFunOnFinite.symm η).mapDomain e) j + Finsupp.single last 1 j
       rw [Finsupp.mapDomain_equiv_apply, he_symm, Finsupp.single_apply]
-      change knopSahiComp η j = η (j + 1) + if last = j then 1 else 0
-      by_cases hj : last = j
+      change knopSahiComp η j = η (j + 1) + if j = last then 1 else 0
+      by_cases hj : j = last
       · subst hj
         rw [ite_eq_left rfl, knopSahiComp_last]
         have hzero : last + 1 = 0 := by
@@ -120,13 +125,13 @@ theorem knopSahiPhi_nonsymmJack {N : ℕ} [NeZero N] {θ : ℝ} (hθ : 0 < θ) (
             change (N - 1 + 1) % N = 0
             rw [Nat.sub_add_cancel (NeZero.pos N), Nat.mod_self]
         rw [hzero]
-      · rw [ite_eq_right hj, add_zero, knopSahiComp_of_ne_last η (Ne.symm hj)]
+      · rw [ite_eq_right hj, add_zero, knopSahiComp_of_ne_last η hj]
     rw [hmap, coeff_knopSahiPhi_monomial, coeff_nonsymmJack_self hθ η]
 
 private lemma evalCherednik_add_pair_comm_adjSwap {N : ℕ} (θ : ℝ) (i : Fin N)
-    (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) ℝ) :
-    evalCherednik N θ (X i + X ⟨i.1 + 1, hi⟩) (adjSwap i hi f) =
-      adjSwap i hi (evalCherednik N θ (X i + X ⟨i.1 + 1, hi⟩) f) := by
+    (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) ℝ) :
+    evalCherednik N θ (X i + X ⟨i.val + 1, hi⟩) (adjSwap i hi f) =
+      adjSwap i hi (evalCherednik N θ (X i + X ⟨i.val + 1, hi⟩) f) := by
   simp only [map_add, LinearMap.add_apply, evalCherednik_X]
   have h1 := eq_add_of_sub_eq (cherednikOp_comp_adjSwap θ i hi f)
   have h2 := eq_add_of_sub_eq (cherednikOp_succ_comp_adjSwap θ i hi f)
@@ -134,10 +139,10 @@ private lemma evalCherednik_add_pair_comm_adjSwap {N : ℕ} (θ : ℝ) (i : Fin 
   abel
 
 private lemma evalCherednik_mul_pair_comm_adjSwap {N : ℕ} (θ : ℝ) (i : Fin N)
-    (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) ℝ) :
-    evalCherednik N θ (X i * X ⟨i.1 + 1, hi⟩) (adjSwap i hi f) =
-      adjSwap i hi (evalCherednik N θ (X i * X ⟨i.1 + 1, hi⟩) f) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) ℝ) :
+    evalCherednik N θ (X i * X ⟨i.val + 1, hi⟩) (adjSwap i hi f) =
+      adjSwap i hi (evalCherednik N θ (X i * X ⟨i.val + 1, hi⟩) f) := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   simp only [map_mul, evalCherednik_X, mul_apply_eq_comp]
   have h2 : cherednikOp N θ i' (adjSwap i hi f) =
       adjSwap i hi (cherednikOp N θ i f) - θ • f := by
@@ -162,8 +167,8 @@ private lemma esymm_eq_sum_prod_X {N : ℕ} (k : ℕ) :
   rw [esymm_eq_sum_monomial]
   exact Finset.sum_congr rfl fun s _ ↦ hmon s
 
-private lemma esymm_split_pair {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) (k : ℕ) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+private lemma esymm_split_pair {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) (k : ℕ) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let U : Finset (Fin N) := (univ.erase i).erase i'
     esymm (Fin N) ℝ k =
       (∑ s ∈ U.powersetCard k, ∏ j ∈ s, X j) +
@@ -290,11 +295,11 @@ private lemma esymm_split_pair {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) (k : ℕ
 
 /-- **Bernstein–Zelevinsky commutation**: every elementary symmetric polynomial in the Cherednik
 operators commutes with every adjacent transposition `adjSwap i hi` on all polynomials. -/
-theorem evalCherednik_esymm_comm_adjSwap {N : ℕ} (θ : ℝ) (k : ℕ) (i : Fin N) (hi : i.1 + 1 < N)
+theorem evalCherednik_esymm_comm_adjSwap {N : ℕ} (θ : ℝ) (k : ℕ) (i : Fin N) (hi : i.val + 1 < N)
     (f : MvPolynomial (Fin N) ℝ) :
     evalCherednik N θ (esymm (Fin N) ℝ k) (adjSwap i hi f) =
       adjSwap i hi (evalCherednik N θ (esymm (Fin N) ℝ k) f) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   let U : Finset (Fin N) := (univ.erase i).erase i'
   have hU_comm : ∀ (s : Finset (Fin N)), s ⊆ U → ∀ g : MvPolynomial (Fin N) ℝ,
       evalCherednik N θ (∏ j ∈ s, X j) (adjSwap i hi g) =
@@ -306,7 +311,7 @@ theorem evalCherednik_esymm_comm_adjSwap {N : ℕ} (θ : ℝ) (k : ℕ) (i : Fin
       intro g
       have haU : a ∈ U := hs (mem_insert_self a s)
       have ha_ne1 : a ≠ i := (mem_erase.mp (mem_erase.mp haU).2).1
-      have ha_ne2 : a.1 ≠ i.1 + 1 := fun h ↦ (mem_erase.mp haU).1 (Fin.ext h)
+      have ha_ne2 : a.val ≠ i.val + 1 := fun h ↦ (mem_erase.mp haU).1 (Fin.ext h)
       rw [Finset.prod_insert ha, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
         ih (Subset.trans (subset_insert a s) hs), evalCherednik_X,
         cherednikOp_comp_adjSwap_of_ne θ a i hi ha_ne1 ha_ne2]
@@ -332,7 +337,7 @@ theorem evalCherednik_esymm_comm_adjSwap {N : ℕ} (θ : ℝ) (k : ℕ) (i : Fin
 
 private lemma comm_rename_of_comm_adjSwap {N : ℕ}
     (T : MvPolynomial (Fin N) ℝ →ₗ[ℝ] MvPolynomial (Fin N) ℝ)
-    (hadj : ∀ (i : Fin N) (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) ℝ),
+    (hadj : ∀ (i : Fin N) (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) ℝ),
       T (adjSwap i hi f) = adjSwap i hi (T f))
     (σ : Equiv.Perm (Fin N)) (f : MvPolynomial (Fin N) ℝ) :
     T (MvPolynomial.rename σ f) = MvPolynomial.rename σ (T f) := by
@@ -353,10 +358,10 @@ private lemma comm_rename_of_comm_adjSwap {N : ℕ}
         rw [Equiv.Perm.coe_mul, ← MvPolynomial.rename_rename, ha, hb,
           MvPolynomial.rename_rename]) hmem f
     rintro _ ⟨j, rfl⟩ g
-    have hj : j.castSucc.1 + 1 < m + 1 := by simp [j.isLt]
+    have hj : j.castSucc.val + 1 < m + 1 := by simp [j.isLt]
     have hstep := hadj j.castSucc hj g
     rw [adjSwap_apply, swapVar_apply, adjSwap_apply, swapVar_apply] at hstep
-    have heq : (⟨j.castSucc.1 + 1, hj⟩ : Fin (m + 1)) = j.succ := Fin.ext (by simp)
+    have heq : (⟨j.castSucc.val + 1, hj⟩ : Fin (m + 1)) = j.succ := Fin.ext (by simp)
     rwa [heq] at hstep
 
 /-- Every `evalCherednik N θ (esymm (Fin N) ℝ k)` commutes with `MvPolynomial.rename σ`. -/
@@ -380,7 +385,7 @@ eigenvalues `e_k(λ_0, λ_1 - θ, ...)` is a scalar multiple of `jackPoly N θ l
 theorem exists_smul_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ)
     {lam : Fin N → ℕ} (hlam : Antitone lam) {g : MvPolynomial (Fin N) ℝ} (hsym : g.IsSymmetric)
     (heig : ∀ k : ℕ, evalCherednik N θ (esymm (Fin N) ℝ k) g =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) • g) :
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) • g) :
     g = g.coeff (Finsupp.equivFunOnFinite.symm lam) • jackPoly N θ lam := by
   set c := g.coeff (Finsupp.equivFunOnFinite.symm lam)
   by_cases hc : c = 0
@@ -389,7 +394,7 @@ theorem exists_smul_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 
         (hsym.add (isSymmetric_jackPoly hθ lam)) (fun k ↦ ?_) ?_
       · rw [map_add, heig k, evalCherednik_jackPoly hθ hlam (esymm_isSymmetric (Fin N) ℝ k),
           smul_add]
-      · rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      · rw [AddMonoidAlgebra.coeff_add, add_apply,
           show g.coeff (Finsupp.equivFunOnFinite.symm lam) = c from rfl, hc,
           coeff_jackPoly_self hθ hlam, zero_add]
     have hg0 : g = 0 := add_eq_right.mp hsum
@@ -398,7 +403,7 @@ theorem exists_smul_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 
       refine eq_jackPoly_of_evalCherednik_esymm hθ hlam ?_ (fun k ↦ ?_) ?_
       · intro σ; rw [map_smul, hsym σ]
       · rw [map_smul, heig k, smul_comm]
-      · rw [coeff_smul, smul_eq_mul, inv_mul_cancel₀ hc]
+      · rw [smul_eq_C_mul, coeff_C_mul, inv_mul_cancel₀ hc]
     calc g = c • (c⁻¹ • g) := by rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
       _ = c • jackPoly N θ lam := by rw [hscaled]
 
@@ -414,7 +419,7 @@ theorem symmetrizePoly_nonsymmJack {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin
     isSymmetric_symmetrizePoly N _
   have heig : ∀ k : ℕ, evalCherednik N θ (esymm (Fin N) ℝ k)
       (symmetrizePoly N (nonsymmJack N θ η)) =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) •
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) •
         symmetrizePoly N (nonsymmJack N θ η) := fun k ↦ by
     rw [evalCherednik_esymm_comm_symmetrizePoly,
       evalCherednik_of_cherednikOp_eigen (cherednikOp_nonsymmJack hθ η), map_smul]
@@ -452,7 +457,7 @@ theorem symmetrizePoly_nonsymmJack {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin
             · exact absurd hgt (lt_asymm hlt')
       · rw [Finset.disjoint_left]; intro b hb1 hb2
         exact lt_asymm (mem_filter.mp hb1).2.1 (mem_filter.mp hb2).2.1
-    change cherednikEigenvalue θ η (σ j) = (η (σ j) : ℝ) - θ * (j.1 : ℝ)
+    change cherednikEigenvalue θ η (σ j) = (η (σ j) : ℝ) - θ * (j.val : ℝ)
     rw [cherednikEigenvalue_apply, hcard]
     congr 2; norm_cast
     have hbij : #{b : Fin N | η (σ j) < η b ∨ (η (σ j) = η b ∧ b < σ j)} =
@@ -474,7 +479,7 @@ theorem symmetrizePoly_nonsymmJack {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin
         · exact Or.inl hlt
         · exact Or.inr ⟨heqv, lt_of_le_of_ne (hdesc.2 hm.le heqv.symm) (σ.injective.ne hm.ne)⟩
     rw [hbij]
-    have hval : ((univ.filter (fun m : Fin N ↦ m < j)).image Fin.val) = Finset.range j.1 := by
+    have hval : ((univ.filter (fun m : Fin N ↦ m < j)).image Fin.val) = Finset.range j.val := by
       ext a; simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
       exact ⟨fun ⟨m, hm, hma⟩ ↦ hma ▸ hm, fun ha ↦ ⟨⟨a, lt_trans ha j.isLt⟩, ha, rfl⟩⟩
     rw [← Finset.card_image_of_injective _ Fin.val_injective, hval, Finset.card_range]

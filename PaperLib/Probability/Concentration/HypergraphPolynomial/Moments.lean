@@ -4,6 +4,7 @@ public import PaperLib.Probability.Concentration.HypergraphPolynomial.Basic
 
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Order.Lattice
 
 /-!
 # `L^q` Moment Bounds and Kim--Vu / Schudy--Sviridenko Hypergraph Polynomial Concentration
@@ -19,6 +20,11 @@ with the Schudy--Sviridenko (2012) corrected exponent `lam ^ k`.
   and `(μ₀ - f)_+` in terms of `q ^ k * √(μ * μ')`.
 - `ProbabilityTheory.hypergraphPoly_kimVu_concentration`: exponential tail bound with exponent
   `-lam + (k - 1) * log #H.verts` at deviation `C * lam ^ k * √(μ * μ')`.
+
+## References
+
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -364,7 +370,7 @@ private lemma integrable_maxSinglePartial_rpow {V E : Type*} [Fintype V] [Decida
   have hMm : Measurable (fun x : V → ℕ ↦ maxSinglePartial H w (fun v ↦ (x v : ℝ))) := by
     simp_rw [maxSinglePartial_def]
     split_ifs with hV
-    · exact measurable_finset_sup'_real hV fun v _ ↦ measurable_hypergraphPolyPartial H w {v}
+    · exact Finset.measurable_sup'' hV fun v _ ↦ measurable_hypergraphPolyPartial H w {v}
     · exact measurable_const
   refine Integrable.of_bound (hMm.pow_const q).aestronglyMeasurable ((∑ e ∈ H.edges, w e) ^ q) ?_
   filter_upwards [ae_zero_or_one_berPi (V := V) p] with x hx
@@ -616,7 +622,7 @@ private lemma hypergraphPoly_moment_bound_type :
       have hM0 : ∀ x, 0 ≤ M x := fun x ↦ maxSinglePartial_nonneg hw fun _ ↦ Nat.cast_nonneg _
       have hMm : Measurable M := by
         dsimp [M]; simp_rw [maxSinglePartial_def]; split_ifs with hV
-        · exact measurable_finset_sup'_real hV fun v _ ↦ measurable_hypergraphPolyPartial H w {v}
+        · exact Finset.measurable_sup'' hV fun v _ ↦ measurable_hypergraphPolyPartial H w {v}
         · exact measurable_const
       have hCM : ∀ x : V → ℕ, (∀ v, x v = 0 ∨ x v = 1) → |M x| ≤ ∑ e ∈ H.edges, w e :=
         fun x hx ↦ by
@@ -799,14 +805,15 @@ theorem hypergraphPoly_moment_bound :
   let H₀ : MultiHypergraph (Fin (Fintype.card V)) (Fin #H.edges) :=
     { verts := H.verts.map eV.toEmbedding
       edges := Finset.univ
-      inc := fun i ↦ (H.inc (eE.symm i).1).map eV.toEmbedding
-      inc_subset_verts := fun i _ ↦ Finset.map_subset_map.mpr (H.inc_subset_verts (eE.symm i).2)
+      inc := fun i ↦ (H.inc (eE.symm i).val).map eV.toEmbedding
+      inc_subset_verts := fun i _ ↦
+        Finset.map_subset_map.mpr (H.inc_subset_verts (eE.symm i).property)
       inc_eq_empty_of_notMem := fun _ h ↦ absurd (Finset.mem_univ _) h }
-  let w₀ : Fin #H.edges → ℝ := fun i ↦ w (eE.symm i).1
-  have hw₀ : ∀ i ∈ H₀.edges, 0 ≤ w₀ i := fun i _ ↦ hw _ (eE.symm i).2
+  let w₀ : Fin #H.edges → ℝ := fun i ↦ w (eE.symm i).val
+  have hw₀ : ∀ i ∈ H₀.edges, 0 ≤ w₀ i := fun i _ ↦ hw _ (eE.symm i).property
   have hk₀ : ∀ i ∈ H₀.edges, #(H₀.inc i) ≤ k := fun i _ ↦ by
-    change #((H.inc (eE.symm i).1).map eV.toEmbedding) ≤ k
-    rw [Finset.card_map]; exact hk _ (eE.symm i).2
+    change #((H.inc (eE.symm i).val).map eV.toEmbedding) ≤ k
+    rw [Finset.card_map]; exact hk _ (eE.symm i).property
   have hverts_card : #H₀.verts = #H.verts := Finset.card_map _
   have hq₀ : (if k ≤ 1 then (2 : ℝ) else max 2 (Real.log #H₀.verts)) ≤ q := by rwa [hverts_card]
   have hpart_map : ∀ A : Finset V,
@@ -815,10 +822,10 @@ theorem hypergraphPoly_moment_bound :
     rw [hypergraphPolyPartialExp_def, hypergraphPolyPartialExp_def,
       Finset.sum_filter, ← Finset.sum_coe_sort H.edges, Finset.sum_filter, ← Equiv.sum_comp eE.symm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hsub_iff : A ⊆ H.inc (eE.symm i).1 ↔ A.map eV.toEmbedding ⊆ H₀.inc i :=
+    have hsub_iff : A ⊆ H.inc (eE.symm i).val ↔ A.map eV.toEmbedding ⊆ H₀.inc i :=
       Finset.map_subset_map.symm
     have hsdiff : H₀.inc i \ A.map eV.toEmbedding =
-        (H.inc (eE.symm i).1 \ A).map eV.toEmbedding := by
+        (H.inc (eE.symm i).val \ A).map eV.toEmbedding := by
       ext u; simp only [H₀, Finset.mem_sdiff, Finset.mem_map]
       constructor
       · rintro ⟨⟨v, hv, hvu⟩, hnu⟩
@@ -826,9 +833,9 @@ theorem hypergraphPoly_moment_bound :
       · rintro ⟨v, ⟨hv, hvA⟩, hvu⟩
         refine ⟨⟨v, hv, hvu⟩, fun ⟨v', hv', hv'u⟩ ↦ ?_⟩
         exact hvA ((eV.injective (by simpa using hvu.trans hv'u.symm)) ▸ hv')
-    have hcard_eq : #(H.inc (eE.symm i).1 \ A) = #(H₀.inc i \ A.map eV.toEmbedding) := by
+    have hcard_eq : #(H.inc (eE.symm i).val \ A) = #(H₀.inc i \ A.map eV.toEmbedding) := by
       rw [hsdiff, Finset.card_map]
-    by_cases hsub : A ⊆ H.inc (eE.symm i).1
+    by_cases hsub : A ⊆ H.inc (eE.symm i).val
     · rw [ite_eq_left hsub, ite_eq_left (hsub_iff.mp hsub), hcard_eq]
     · rw [ite_eq_right hsub, ite_eq_right (fun h ↦ hsub (hsub_iff.mpr h))]
   have hpart_map_symm : ∀ B : Finset (Fin (Fintype.card V)),
@@ -890,7 +897,7 @@ theorem hypergraphPoly_moment_bound :
       ← Equiv.sum_comp eE.symm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
-    change _ = ∏ j ∈ (H.inc (eE.symm i).1).map eV.toEmbedding, (y j : ℝ)
+    change _ = ∏ j ∈ (H.inc (eE.symm i).val).map eV.toEmbedding, (y j : ℝ)
     rw [Finset.prod_map]
     refine Finset.prod_congr rfl fun v _ ↦ ?_
     simp [Φ, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]

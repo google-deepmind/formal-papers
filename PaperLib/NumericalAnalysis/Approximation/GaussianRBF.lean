@@ -53,6 +53,12 @@ power-function bounds, and Wu--Schaback linear local fill-distance consistency b
   `RKHS.abs_sub_regNodalInterpolant_le_of_sqExpKernel`,
   `RadialBasis.sqExpKernel_twoNode_interp_witness`,
   `RadialBasis.sqExpKernel_reg_error_pos_of_lam_pos`
+
+## References
+
+* Guglielmo Gattiglio, Lyudmila Grigoryeva, Massimiliano Tamborrino, *Nearest Neighbors
+  GParareal: Improving Scalability of Gaussian Processes for Parallel-in-Time Solvers*,
+  arXiv:2405.12182 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -790,33 +796,34 @@ variable {V H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Complet
 theorem powerFunction_le_localFillDistance_of_sqExpKernel_subtype [SeminormedAddCommGroup V]
     {𝒰 : Set V} [RKHS ℝ H 𝒰 ℝ] {J : Type*} [Fintype J] [Nonempty J] {σOutSq σInSq : ℝ}
     (hOut : 0 ≤ σOutSq) (hIn : 0 < σInSq)
-    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.1 b.1)
+    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.val b.val)
     (x : J → 𝒰) {δ : ℝ} (z : 𝒰) (hδ : 0 ≤ δ) : powerFunction H x z ≤
       Real.sqrt (2 * σOutSq / σInSq) *
-        Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.1 :=
-  powerFunction_le_localFillDistance_of_sqExpKernel (ι := Subtype.val) hOut hIn hK x z.2 hδ
+        Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.val :=
+  powerFunction_le_localFillDistance_of_sqExpKernel (ι := Subtype.val) hOut hIn hK x z.property hδ
 
 /-- Specialization of `abs_sub_regNodalInterpolant_le_of_sqExpKernel` on `𝒰 : Set V`. -/
 theorem abs_sub_regNodalInterpolant_le_of_sqExpKernel_subtype [SeminormedAddCommGroup V]
     {𝒰 : Set V} [RKHS ℝ H 𝒰 ℝ] {J : Type*} [Fintype J] [DecidableEq J] [Nonempty J]
     {x : J → 𝒰} {σOutSq σInSq lam : ℝ} (hOut : 0 ≤ σOutSq) (hIn : 0 < σInSq) (hlam : 0 ≤ lam)
     (hA : (nodalGramMatrix H x + lam • 1).PosDef)
-    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.1 b.1)
+    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.val b.val)
     {δ : ℝ} (z : 𝒰) (hδ : 0 ≤ δ) (f : H) :
     |f z - regNodalInterpolant H x lam (fun j ↦ f (x j)) z| ≤ (Real.sqrt (2 * σOutSq / σInSq) *
-      Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.1 + Real.sqrt lam) * ‖f‖ :=
-  abs_sub_regNodalInterpolant_le_of_sqExpKernel (ι := Subtype.val) hOut hIn hlam hA hK z.2 hδ f
+      Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.val + Real.sqrt lam) * ‖f‖ :=
+  abs_sub_regNodalInterpolant_le_of_sqExpKernel (ι :=
+      Subtype.val) hOut hIn hlam hA hK z.property hδ f
 
 /-- Specialization of `abs_sub_regNodalInterpolant_zero_le_of_sqExpKernel` on `𝒰 : Set V`. -/
 theorem abs_sub_regNodalInterpolant_zero_le_of_sqExpKernel_subtype [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] {𝒰 : Set V} [RKHS ℝ H 𝒰 ℝ] {J : Type*} [Fintype J] [DecidableEq J]
     [Nonempty J] {σOutSq σInSq : ℝ} (hOut : 0 < σOutSq) (hIn : 0 < σInSq)
-    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.1 b.1)
+    (hK : ∀ a b : 𝒰, RKHS.kernel H a b 1 = RadialBasis.sqExpKernel σOutSq σInSq a.val b.val)
     {x : J → 𝒰} (hx : Function.Injective x) {δ : ℝ} (z : 𝒰) (hδ : 0 ≤ δ) (f : H) :
     |f z - regNodalInterpolant H x 0 (fun j ↦ f (x j)) z| ≤ Real.sqrt (2 * σOutSq / σInSq) *
-      Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.1 * ‖f‖ :=
+      Metric.localFillDistance (Set.range fun j ↦ (x j : V)) 𝒰 δ z.val * ‖f‖ :=
   abs_sub_regNodalInterpolant_zero_le_of_sqExpKernel (ι := Subtype.val) hOut hIn hK
-    (Subtype.val_injective.comp hx) z.2 hδ f
+    (Subtype.val_injective.comp hx) z.property hδ f
 
 end SqExpSubtype
 end RKHS
@@ -859,7 +866,7 @@ theorem sqExpKernel_reg_error_eq_div {lam : ℝ} (hlam : 0 ≤ lam) :
     change RKHS.kerFun hk.KolmogorovSpace 0 1 0 = 1
     rw [RKHS.kerFun_apply, hk.rkhs_kernel_one, sqExpKernel_self]
   have hG : RKHS.nodalGramMatrix hk.KolmogorovSpace x = (1 : Matrix (Fin 1) (Fin 1) ℝ) := by
-    ext i j; fin_cases i; fin_cases j; simp [x, hk.rkhs_kernel_one]
+    ext i j; fin_cases i; fin_cases j; simp [x]
   have hA : RKHS.nodalGramMatrix hk.KolmogorovSpace x + lam • (1 : Matrix (Fin 1) (Fin 1) ℝ) =
       (1 + lam) • (1 : Matrix (Fin 1) (Fin 1) ℝ) := by rw [hG, add_smul, one_smul]
   have hpos : 0 < 1 + lam := by linarith
@@ -870,7 +877,7 @@ theorem sqExpKernel_reg_error_eq_div {lam : ℝ} (hlam : 0 ≤ lam) :
   have hs0 : RKHS.regNodalInterpolant hk.KolmogorovSpace x lam (fun j ↦ f (x j)) 0 =
       (1 + lam)⁻¹ := by
     rw [RKHS.regNodalInterpolant_apply, hA, hinv]
-    simp [x, hf0, dotProduct, Matrix.smul_mulVec, Matrix.one_mulVec, hk.rkhs_kernel_one]
+    simp [x, hf0, dotProduct, Matrix.smul_mulVec, Matrix.one_mulVec]
   rw [hf0, hs0]
   have hsub : 1 - (1 + lam)⁻¹ = lam / (1 + lam) := by field_simp [hpos.ne']; ring
   rw [hsub, abs_of_nonneg (div_nonneg hlam hpos.le)]

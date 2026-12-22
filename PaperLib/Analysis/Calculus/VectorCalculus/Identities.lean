@@ -51,6 +51,12 @@ first-order, second-order, radial, and whole-space integral identities of vector
   `namespace VectorCalculus`, together with concrete non-vacuity and sharpness witnesses.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Taosif Ahsan, Samuel A. Cohen, Alan H. Glasser, *Simply Connected Topology in Perturbed
+  Vortices and Field-Reversed Configurations*, arXiv:2507.04596 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -578,7 +584,8 @@ theorem integral_inner_gradient_eq_neg_integral_mul_laplacian
   have heq : ∀ x, laplacian u x = Δ u x := fun x ↦
     laplacian_eq_innerProductSpace_laplacian_of_contDiffAt hu.contDiffAt
   simp_rw [heq]
-  exact TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := μ) hu hv hvc
+  exact TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := μ)
+    (fun _ _ ↦ hu.contDiffAt) hv hvc
 
 /-- Green's first identity (symmetric orientation): for compactly supported `C¹` `u` and `C²` `v`,
 `∫ ⟨∇ u, ∇ v⟩ = -∫ u · Δ v`. -/

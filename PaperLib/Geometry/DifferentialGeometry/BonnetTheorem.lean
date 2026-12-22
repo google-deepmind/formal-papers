@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import PaperLib.Geometry.DifferentialGeometry.FrenetSerretMatrix
@@ -8,7 +13,6 @@ import Mathlib.Analysis.ODE.ExistUnique
 
 /-!
 # The Fundamental Theorem of Space Curves
-
 Building on `PaperLib.Geometry.DifferentialGeometry.FrenetSerret` and
 `PaperLib.Geometry.DifferentialGeometry.FrenetSerretMatrix`, this module establishes the
 **Fundamental Theorem of Space Curves** (congruence rigidity and Bonnet's existence theorem) in
@@ -18,12 +22,13 @@ oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)` ($\mathbb{R}^3$):
    $Q : \mathbb{R}^3 \to_{\mathrm{li}} \mathbb{R}^3$ into orientation-preserving
    (`InnerProductGeometry.IsDirectIsometry3`, $Q(u \times v) = Q u \times Q v$) and
    orientation-reversing (`InnerProductGeometry.IsIndirectIsometry3`,
-   $Q(u \times v) = -(Q u \times Q v)$) transformations, prove transitive action of direct
-   isometries on right-handed orthonormal frames (`exists_directIsometry_map_frame`), construct the
-   explicit reflection `InnerProductGeometry.reflectionZ`, establish the transformation laws of the
-   Frenet frame and torsion under direct/indirect rigid motions and time reversal
-   $s \mapsto t_0 - s$ (preserving both $\kappa_\gamma$ and $\tau_\gamma$), and define curve
-   congruence `InnerProductGeometry.AreDirectCongruentOn` and `InnerProductGeometry.AreCongruentOn`.
+   $Q(u \times v) = -(Q u \times Q v)$) transformations (identifying direct isometric equivalences
+   with $\det \rho = 1$), prove unique transitive action of direct isometries on right-handed
+   orthonormal frames (`existsUnique_directIsometry_map_frame`), construct the explicit reflection
+   `InnerProductGeometry.reflectionZ`, establish the transformation laws of the Frenet frame and
+   torsion under direct/indirect rigid motions and time reversal $s \mapsto t_0 - s$ (preserving
+   both $\kappa_\gamma$ and $\tau_\gamma$), and define curve congruence
+   `InnerProductGeometry.AreDirectCongruentOn` and `InnerProductGeometry.AreCongruentOn`.
 2. **Congruence uniqueness (rigidity)**: two $C^3$ unit-speed space curves on $(a, b)$ with
    $\kappa_{\gamma_1} > 0$ are directly congruent on $(a, b)$ if and only if
    $\kappa_{\gamma_1} = \kappa_{\gamma_2}$ and $\tau_{\gamma_1} = \tau_{\gamma_2}$ on $(a, b)$
@@ -31,19 +36,21 @@ oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)` ($\mathbb{R}^3$):
    if $\kappa_{\gamma_1} = \kappa_{\gamma_2}$ and either $\tau_{\gamma_1} = \tau_{\gamma_2}$ or
    $\tau_{\gamma_2} = -\tau_{\gamma_1}$ (`areCongruentOn_Ioo_iff`).
 3. **Existence (Bonnet's theorem)**: via step-chained Picard–Lindelöf integration and uniqueness
-   gluing for the linear skew-symmetric Frenet–Serret moving-frame ODE, any prescribed $C^n$
-   functions $\kappa > 0$ and $\tau$ on $(a, b)$ (or smooth functions on $(a, b)$ or $\mathbb{R}$)
-   and initial position and right-handed frame at $t_0$ are realized by a unit-speed $C^{n+2}$
-   (respectively $C^\infty$) space curve (`exists_unitSpeed_curve_on_Ioo`,
-   `exists_smooth_unitSpeed_curve_on_Ioo`, `exists_smooth_unitSpeed_curve_univ`), accompanied by
-   non-constant positive, chirality, and negative sharpness witnesses.
+   gluing for the linear skew-symmetric Frenet–Serret moving-frame ODE, any prescribed continuous
+   functions $\kappa, \tau$ on an open convex interval $U \subseteq \mathbb{R}$ admit a global
+   right-handed moving frame (`exists_frenetFrame_ode_on_open_convex`); when $\kappa > 0$ is $C^1$
+   and $\tau$ is continuous (`exists_unitSpeed_curve_of_contDiffOn_one_continuousOn`), or $\kappa,
+   \tau$ are $C^n$ / $C^\infty$ (`exists_unitSpeed_curve_on_Ioo`,
+   `exists_smooth_unitSpeed_curve_on_Ioo`, `exists_smooth_unitSpeed_curve_univ`), there exists a
+   unit-speed curve realizing the prescribed curvature, torsion, initial point, and initial frame.
 
 ## Main declarations
-
 - `InnerProductGeometry.IsDirectIsometry3`, `InnerProductGeometry.IsIndirectIsometry3`,
-  `InnerProductGeometry.reflectionZ`, `InnerProductGeometry.exists_directIsometry_map_frame`:
-  orientation-preserving and orientation-reversing linear isometries of $\mathbb{R}^3$, reflection
-  across $z = 0$, and frame transitivity.
+  `InnerProductGeometry.isDirectIsometry3_iff_det_eq_one`, `InnerProductGeometry.reflectionZ`,
+  `InnerProductGeometry.existsUnique_directIsometry_map_frame`,
+  `InnerProductGeometry.exists_directIsometry_map_frame`: orientation-preserving and
+  orientation-reversing linear isometries of $\mathbb{R}^3$, reflection across $z = 0$, and frame
+  transitivity.
 - `InnerProductGeometry.IsDirectIsometry3.frenetTorsion_rigidMotion`,
   `InnerProductGeometry.IsIndirectIsometry3.frenetTorsion_rigidMotion`,
   `InnerProductGeometry.frenetCurvature_timeReversal`,
@@ -56,75 +63,28 @@ oriented Euclidean $3$-space `EuclideanSpace ℝ (Fin 3)` ($\mathbb{R}^3$):
   `InnerProductGeometry.areIndirectCongruentOn_Ioo_of_frenetTorsion_eq_neg`,
   `InnerProductGeometry.areCongruentOn_Ioo_iff`: Fundamental Theorem uniqueness and full
   rigid-motion classification on open intervals.
-- `InnerProductGeometry.exists_unitSpeed_curve_on_Ioo`,
+- `InnerProductGeometry.exists_frenetFrame_ode_on_open_convex`,
+  `InnerProductGeometry.exists_unitSpeed_curve_of_contDiffOn_one_continuousOn`,
+  `InnerProductGeometry.exists_unitSpeed_curve_on_Ioo`,
   `InnerProductGeometry.exists_smooth_unitSpeed_curve_on_Ioo`,
-  `InnerProductGeometry.exists_smooth_unitSpeed_curve_univ`: Bonnet's existence theorem for $C^n$
-  and $C^\infty$ curvature and torsion on open intervals and on $\mathbb{R}$.
+  `InnerProductGeometry.exists_smooth_unitSpeed_curve_univ`: Bonnet's existence theorem for
+  Frenet–Serret frames and $C^3$, $C^{n+2}$, and $C^\infty$ unit-speed space curves.
 
-## Source correspondence
+## References
 
-- `\label{sec:bonnet_space_curves}`: `InnerProductGeometry.AreDirectCongruentOn`,
-  `InnerProductGeometry.areDirectCongruentOn_Ioo_iff`,
-  `InnerProductGeometry.exists_unitSpeed_curve_on_Ioo`
-- `\label{def:bonnet_direct_congruence_3d}`: `InnerProductGeometry.IsDirectIsometry3`,
-  `InnerProductGeometry.isDirectIsometry3_def`, `InnerProductGeometry.isDirectIsometry3_iff`,
-  `InnerProductGeometry.IsIndirectIsometry3`, `InnerProductGeometry.isIndirectIsometry3_def`,
-  `InnerProductGeometry.isIndirectIsometry3_iff`, `InnerProductGeometry.reflectionZ`,
-  `InnerProductGeometry.reflectionZ_def`, `InnerProductGeometry.reflectionZ_apply_zero`,
-  `InnerProductGeometry.reflectionZ_apply_one`, `InnerProductGeometry.reflectionZ_apply_two`,
-  `InnerProductGeometry.AreDirectCongruentOn`, `InnerProductGeometry.areDirectCongruentOn_def`,
-  `InnerProductGeometry.areDirectCongruentOn_iff`, `InnerProductGeometry.AreCongruentOn`,
-  `InnerProductGeometry.areCongruentOn_def`, `InnerProductGeometry.areCongruentOn_iff`
-- `\label{thm:bonnet_uniqueness_rigidity}`: `InnerProductGeometry.isDirectIsometry3_id`,
-  `InnerProductGeometry.IsDirectIsometry3.comp`, `InnerProductGeometry.IsDirectIsometry3.symm`,
-  `InnerProductGeometry.IsDirectIsometry3.tripleProduct3_map`,
-  `InnerProductGeometry.IsDirectIsometry3.not_isIndirectIsometry3`,
-  `InnerProductGeometry.IsIndirectIsometry3.comp_direct`,
-  `InnerProductGeometry.IsDirectIsometry3.comp_indirect`,
-  `InnerProductGeometry.IsIndirectIsometry3.comp_indirect`,
-  `InnerProductGeometry.IsIndirectIsometry3.symm`,
-  `InnerProductGeometry.IsIndirectIsometry3.tripleProduct3_map`,
-  `InnerProductGeometry.isDirectIsometry3_or_isIndirectIsometry3`,
-  `InnerProductGeometry.isIndirectIsometry3_reflectionZ`,
-  `InnerProductGeometry.not_isDirectIsometry3_reflectionZ`,
-  `InnerProductGeometry.reflectionZ_reflectionZ`,
-  `InnerProductGeometry.IsRightHandedFrame3.map_directIsometry`,
-  `InnerProductGeometry.IsRightHandedFrame3.map_indirectIsometry`,
-  `InnerProductGeometry.exists_directIsometry_map_frame`,
-  `InnerProductGeometry.IsDirectIsometry3.curveBinormal_rigidMotion`,
-  `InnerProductGeometry.IsDirectIsometry3.frenetTorsion_rigidMotion`,
-  `InnerProductGeometry.IsIndirectIsometry3.curveBinormal_rigidMotion`,
-  `InnerProductGeometry.IsIndirectIsometry3.frenetTorsion_rigidMotion`,
-  `InnerProductGeometry.curveTangent_timeReversal`,
-  `InnerProductGeometry.curveNormalAccel_timeReversal`,
-  `InnerProductGeometry.frenetCurvature_timeReversal`,
-  `InnerProductGeometry.principalNormal_timeReversal`,
-  `InnerProductGeometry.curveBinormal_timeReversal`,
-  `InnerProductGeometry.frenetTorsion_timeReversal`,
-  `InnerProductGeometry.AreDirectCongruentOn.refl`,
-  `InnerProductGeometry.AreDirectCongruentOn.symm`,
-  `InnerProductGeometry.AreDirectCongruentOn.trans`,
-  `InnerProductGeometry.AreDirectCongruentOn.mono`,
-  `InnerProductGeometry.AreDirectCongruentOn.areCongruentOn`,
-  `InnerProductGeometry.AreCongruentOn.refl`, `InnerProductGeometry.AreCongruentOn.symm`,
-  `InnerProductGeometry.AreCongruentOn.trans`, `InnerProductGeometry.AreCongruentOn.mono`,
-  `InnerProductGeometry.areCongruentOn_iff_direct_or_indirect`,
-  `InnerProductGeometry.areDirectCongruentOn_Ioo_of_frenetCurvature_eq_of_frenetTorsion_eq`,
-  `InnerProductGeometry.areDirectCongruentOn_Ioo_iff`,
-  `InnerProductGeometry.areIndirectCongruentOn_Ioo_of_frenetTorsion_eq_neg`,
-  `InnerProductGeometry.areCongruentOn_Ioo_iff`
-- `\label{thm:bonnet_existence}`: `InnerProductGeometry.exists_unitSpeed_curve_on_Ioo`,
-  `InnerProductGeometry.exists_smooth_unitSpeed_curve_on_Ioo`,
-  `InnerProductGeometry.exists_smooth_unitSpeed_curve_univ`,
-  `InnerProductGeometry.exists_smooth_unitSpeed_curve_prescribed`,
-  `InnerProductGeometry.exists_areCongruentOn_not_areDirectCongruentOn`,
-  `InnerProductGeometry.not_exists_curve_frenetCurvature_eq_neg_one`
--/
+- B. O'Neill, *Elementary Differential Geometry*, Academic Press, 1966 (`10.1016/c2013-0-12417-8`).
+- T. Banchoff and S. Lovett, *Differential Geometry of Curves and Surfaces*, CRC Press, 2016
+  (`10.1201/b18913`).
+- S. Kobayashi, *Differential Geometry of Curves and Surfaces*, Springer, 2019
+  (`10.1007/978-981-15-1739-6`).
+* Dmitry Fuchs, Ivan Izmestiev, Matteo Raffaelli, Gudrun Szewieczek, Serge Tabachnikov,
+  *Differential geometry of space curves: Forgotten chapters*, arXiv:2212.09716 (2022) (source
+  licensed under CC BY 4.0). -/
 
 public section
 
 open Filter Metric Set WithLp
-open scoped ContDiff Matrix NNReal RealInnerProductSpace Topology
+open scoped ContDiff EuclideanSpace Matrix NNReal RealInnerProductSpace Topology
 
 namespace InnerProductGeometry
 
@@ -354,17 +314,54 @@ theorem isDirectIsometry3_or_isIndirectIsometry3 (Q : ℝ³ →ₗᵢ[ℝ] ℝ³
     rw [hQeq]
     exact hQR.comp_indirect isIndirectIsometry3_reflectionZ
 
+/-- A linear isometric equivalence $\rho : \mathbb{R}^3 \simeq_{\mathrm{li}} \mathbb{R}^3$ is
+direct if and only if its determinant equals $1$. -/
+theorem isDirectIsometry3_iff_det_eq_one (ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³) :
+    IsDirectIsometry3 ρ.toLinearIsometry ↔ ρ.toLinearMap.det = 1 := by
+  have : Fact (Module.finrank ℝ ℝ³ = 3) := ⟨by simp⟩
+  let e₀ : Module.Basis (Fin 3) ℝ ℝ³ := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis
+  have hdet_tri : ∀ u v w : ℝ³, e₀.det ![u, v, w] = tripleProduct3 u v w := fun u v w ↦ by
+    rw [← Orientation.volumeForm_robust _ (EuclideanSpace.basisFun (Fin 3) ℝ) rfl,
+      ← tripleProduct3_eq_volumeForm]
+  have hmap_det : tripleProduct3 (ρ (e₀ 0)) (ρ (e₀ 1)) (ρ (e₀ 2)) = ρ.toLinearMap.det := by
+    have h1 := e₀.det_comp ρ.toLinearMap ![e₀ 0, e₀ 1, e₀ 2]
+    have hvec : (ρ.toLinearMap ∘ ![e₀ 0, e₀ 1, e₀ 2]) = ![ρ (e₀ 0), ρ (e₀ 1), ρ (e₀ 2)] := by
+      ext i; fin_cases i <;> rfl
+    rw [← hdet_tri, ← hvec, h1, hdet_tri,
+      show tripleProduct3 (e₀ 0) (e₀ 1) (e₀ 2) = 1 from
+        isRightHandedFrame3_basisFun.tripleProduct3_eq_one,
+      mul_one]
+  refine ⟨fun hdir ↦ ?_, fun hdet ↦ ?_⟩
+  · have htri := hdir.tripleProduct3_map (e₀ 0) (e₀ 1) (e₀ 2)
+    simp only [LinearIsometryEquiv.coe_toLinearIsometry] at htri
+    rw [← hmap_det, htri]
+    exact isRightHandedFrame3_basisFun.tripleProduct3_eq_one
+  · have hf0 : IsRightHandedFrame3 (e₀ 0) (e₀ 1) (e₀ 2) := isRightHandedFrame3_basisFun
+    have hc : IsRightHandedFrame3 (ρ (e₀ 0)) (ρ (e₀ 1)) (cross3 (ρ (e₀ 0)) (ρ (e₀ 1))) :=
+      (isRightHandedFrame3_iff _ _ _).mpr ⟨by rw [ρ.norm_map, hf0.norm_t],
+        by rw [ρ.norm_map, hf0.norm_n], by rw [ρ.inner_map_map, hf0.inner_t_n], rfl⟩
+    have hnorm : ‖ρ (e₀ 2) - cross3 (ρ (e₀ 0)) (ρ (e₀ 1))‖ ^ 2 = 0 := by
+      rw [norm_sub_sq_real, ρ.norm_map, hf0.norm_b, hc.norm_b, ← tripleProduct3_def,
+        tripleProduct3_cyclic, hmap_det, hdet]
+      norm_num
+    have hcross : ρ (e₀ 2) = cross3 (ρ (e₀ 0)) (ρ (e₀ 1)) :=
+      sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm))
+    apply isDirectIsometry3_of_map_frame hf0
+    change IsRightHandedFrame3 (ρ (e₀ 0)) (ρ (e₀ 1)) (ρ (e₀ 2))
+    exact (isRightHandedFrame3_iff _ _ _).mpr ⟨by rw [ρ.norm_map, hf0.norm_t],
+      by rw [ρ.norm_map, hf0.norm_n], by rw [ρ.inner_map_map, hf0.inner_t_n], hcross⟩
+
 private noncomputable def frameOrthonormalBasis {t n b : ℝ³}
     (hf : IsRightHandedFrame3 t n b) : OrthonormalBasis (Fin 3) ℝ ℝ³ :=
   (basisOfOrthonormalOfCardEqFinrank hf.orthonormal (by simp)).toOrthonormalBasis
     (by rw [coe_basisOfOrthonormalOfCardEqFinrank]; exact hf.orthonormal)
 
-/-- Given any two right-handed orthonormal frames $(t_1, n_1, b_1)$ and $(t_2, n_2, b_2)$ in
-$\mathbb{R}^3$, there exists a direct linear isometry $Q : \mathbb{R}^3 \to_{\mathrm{li}}
-\mathbb{R}^3$ mapping $(t_1, n_1, b_1)$ to $(t_2, n_2, b_2)$. -/
-theorem exists_directIsometry_map_frame {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
+/-- Existence and uniqueness of a direct linear isometry $Q : \mathbb{R}^3 \to_{\mathrm{li}}
+\mathbb{R}^3$ mapping one right-handed orthonormal frame $(t_1, n_1, b_1)$ to another
+$(t_2, n_2, b_2)$. -/
+theorem existsUnique_directIsometry_map_frame {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
     (hf₁ : IsRightHandedFrame3 t₁ n₁ b₁) (hf₂ : IsRightHandedFrame3 t₂ n₂ b₂) :
-    ∃ Q : ℝ³ →ₗᵢ[ℝ] ℝ³, IsDirectIsometry3 Q ∧ Q t₁ = t₂ ∧ Q n₁ = n₂ ∧ Q b₁ = b₂ := by
+    ∃! Q : ℝ³ →ₗᵢ[ℝ] ℝ³, IsDirectIsometry3 Q ∧ Q t₁ = t₂ ∧ Q n₁ = n₂ ∧ Q b₁ = b₂ := by
   let B₁ := frameOrthonormalBasis hf₁
   let B₂ := frameOrthonormalBasis hf₂
   let e : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := B₁.equiv B₂ (Equiv.refl (Fin 3))
@@ -375,8 +372,22 @@ theorem exists_directIsometry_map_frame {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
   have het : e t₁ = t₂ := by simpa [hB₁ 0, hB₂ 0] using B₁.equiv_apply_basis B₂ (Equiv.refl _) 0
   have hen : e n₁ = n₂ := by simpa [hB₁ 1, hB₂ 1] using B₁.equiv_apply_basis B₂ (Equiv.refl _) 1
   have heb : e b₁ = b₂ := by simpa [hB₁ 2, hB₂ 2] using B₁.equiv_apply_basis B₂ (Equiv.refl _) 2
-  refine ⟨e.toLinearIsometry, isDirectIsometry3_of_map_frame hf₁ ?_, het, hen, heb⟩
-  simpa only [LinearIsometryEquiv.coe_toLinearIsometry, het, hen, heb] using hf₂
+  refine ⟨e.toLinearIsometry, ⟨isDirectIsometry3_of_map_frame hf₁ ?_, het, hen, heb⟩, ?_⟩
+  · simpa only [LinearIsometryEquiv.coe_toLinearIsometry, het, hen, heb] using hf₂
+  · rintro Q ⟨_, hQt, hQn, hQb⟩
+    have hlin : Q.toLinearMap = e.toLinearMap := B₁.toBasis.ext fun i ↦ by
+      change Q (B₁ i) = e (B₁ i)
+      rw [hB₁ i]; fin_cases i <;> simp [hQt, hQn, hQb, het, hen, heb]
+    exact LinearIsometry.ext fun x ↦ LinearMap.congr_fun hlin x
+
+/-- Given any two right-handed orthonormal frames $(t_1, n_1, b_1)$ and $(t_2, n_2, b_2)$ in
+$\mathbb{R}^3$, there exists a direct linear isometry $Q : \mathbb{R}^3 \to_{\mathrm{li}}
+\mathbb{R}^3$ mapping $(t_1, n_1, b_1)$ to $(t_2, n_2, b_2)$. -/
+theorem exists_directIsometry_map_frame {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
+    (hf₁ : IsRightHandedFrame3 t₁ n₁ b₁) (hf₂ : IsRightHandedFrame3 t₂ n₂ b₂) :
+    ∃ Q : ℝ³ →ₗᵢ[ℝ] ℝ³, IsDirectIsometry3 Q ∧ Q t₁ = t₂ ∧ Q n₁ = n₂ ∧ Q b₁ = b₂ := by
+  obtain ⟨Q, hQ, _⟩ := existsUnique_directIsometry_map_frame hf₁ hf₂
+  exact ⟨Q, hQ⟩
 
 end DirectAndIndirectIsometries
 
@@ -876,13 +887,11 @@ private lemma frenetVecField_norm_le {κ τ : ℝ → ℝ} {t M : ℝ} (hM0 : 0 
   · dsimp only [Fin.zero_eta]; rw [frenetVecField_zero, norm_smul]
     nlinarith [norm_le_pi_norm F 1, norm_nonneg (F 1), norm_nonneg F]
   · dsimp only [Fin.mk_one]; rw [frenetVecField_one]
-    calc
-      ‖(-κ t) • F 0 + τ t • F 2‖ ≤ ‖(-κ t) • F 0‖ + ‖τ t • F 2‖ := norm_add_le _ _
-      _ = ‖κ t‖ * ‖F 0‖ + ‖τ t‖ * ‖F 2‖ := by rw [norm_smul, norm_smul, norm_neg]
-      _ ≤ M * ‖F‖ + M * ‖F‖ := add_le_add
-          (mul_le_mul hκ (norm_le_pi_norm F 0) (norm_nonneg _) hM0)
-          (mul_le_mul hτ (norm_le_pi_norm F 2) (norm_nonneg _) hM0)
-      _ = 2 * M * ‖F‖ := by ring
+    have h0 := mul_le_mul hκ (norm_le_pi_norm F 0) (norm_nonneg _) hM0
+    have h2 := mul_le_mul hτ (norm_le_pi_norm F 2) (norm_nonneg _) hM0
+    have htri := norm_add_le ((-κ t) • F 0) (τ t • F 2)
+    rw [norm_smul, norm_smul, norm_neg] at htri
+    linarith
   · dsimp only [Fin.reduceFinMk]; rw [frenetVecField_two, norm_smul, norm_neg]
     nlinarith [norm_le_pi_norm F 1, norm_nonneg (F 1), norm_nonneg F]
 
@@ -962,26 +971,19 @@ private lemma exists_frenetODE_short {κ τ : ℝ → ℝ} {c d t₀ : ℝ} {M :
     · intro t ht F hF
       have hdist : ‖F - F₀‖ ≤ (R : ℝ) := by simpa [mem_closedBall, dist_eq_norm] using hF
       have hF_le : ‖F‖ ≤ 2 * (R : ℝ) := by
-        calc
-          ‖F‖ = ‖(F - F₀) + F₀‖ := by abel_nf
-          _ ≤ ‖F - F₀‖ + ‖F₀‖ := norm_add_le _ _
-          _ ≤ (R : ℝ) + (R : ℝ) := by linarith [hR_val]
-          _ = 2 * (R : ℝ) := by ring
-      calc
-        ‖frenetVecField κ τ t F‖ ≤ 2 * (M : ℝ) * ‖F‖ :=
-          frenetVecField_norm_le M.coe_nonneg (hMκ t ht) (hMτ t ht) F
-        _ ≤ 2 * (M : ℝ) * (2 * (R : ℝ)) := by gcongr
-        _ = ((4 * M * R : ℝ≥0) : ℝ) := by push_cast; ring
+        have htri : ‖F‖ ≤ ‖F - F₀‖ + ‖F₀‖ := by simpa using norm_add_le (F - F₀) F₀
+        linarith [hR_val]
+      have hbound := (frenetVecField_norm_le M.coe_nonneg (hMκ t ht) (hMτ t ht) F).trans
+        (mul_le_mul_of_nonneg_left hF_le (by positivity))
+      simpa [NNReal.coe_mul, NNReal.coe_ofNat, mul_assoc] using hbound.trans_eq (by ring)
     · rw [NNReal.coe_zero, sub_zero]
       have hmax : max (d - (t₀_sub : ℝ)) ((t₀_sub : ℝ) - c) ≤ d - c :=
         max_le (by linarith [ht₀.1]) (by linarith [ht₀.2])
+      have hmul : 4 * (M : ℝ) * (R : ℝ) * max (d - (t₀_sub : ℝ)) ((t₀_sub : ℝ) - c) ≤
+          4 * (M : ℝ) * (R : ℝ) * (d - c) :=
+        mul_le_mul_of_nonneg_left hmax (by positivity)
       simp only [NNReal.coe_mul, NNReal.coe_ofNat]
-      calc
-        4 * (M : ℝ) * (R : ℝ) * max (d - (t₀_sub : ℝ)) ((t₀_sub : ℝ) - c)
-            ≤ 4 * (M : ℝ) * (R : ℝ) * (d - c) := by gcongr
-        _ = 4 * (M : ℝ) * (d - c) * (R : ℝ) := by ring
-        _ ≤ 1 * (R : ℝ) := by gcongr
-        _ = (R : ℝ) := one_mul _
+      nlinarith [R.coe_nonneg, hmul]
   exact hpl.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
 
 private lemma exists_frenetODE_steps (N : ℕ) :
@@ -1174,17 +1176,21 @@ private lemma exists_frenetODE_open_convex {κ τ : ℝ → ℝ} {U : Set ℝ} {
 private lemma norm_eq_one_of_inner_self {v : ℝ³} (h : ⟪v, v⟫ = 1) : ‖v‖ = 1 :=
   (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by rw [one_pow, ← real_inner_self_eq_norm_sq, h])
 
+private lemma frenetODE_components {κ τ : ℝ → ℝ} {U : Set ℝ} {F : ℝ → Frame3}
+    (hF : ∀ s ∈ U, HasDerivAt F (frenetVecField κ τ s (F s)) s) :
+    (∀ s ∈ U, HasDerivAt (fun u ↦ F u 0) (κ s • F s 1) s) ∧
+    (∀ s ∈ U, HasDerivAt (fun u ↦ F u 1) ((-κ s) • F s 0 + τ s • F s 2) s) ∧
+    (∀ s ∈ U, HasDerivAt (fun u ↦ F u 2) ((-τ s) • F s 1) s) :=
+  ⟨fun s hs ↦ by simpa [frenetVecField_zero] using (hasDerivAt_frame_iff.mp (hF s hs)) 0,
+   fun s hs ↦ by simpa [frenetVecField_one] using (hasDerivAt_frame_iff.mp (hF s hs)) 1,
+   fun s hs ↦ by simpa [frenetVecField_two] using (hasDerivAt_frame_iff.mp (hF s hs)) 2⟩
+
 private lemma frenetODE_preserves_rightHandedFrame {κ τ : ℝ → ℝ} {U : Set ℝ} {t₀ : ℝ}
     (hopen : IsOpen U) (hconv : Convex ℝ U) (ht₀ : t₀ ∈ U) {F : ℝ → Frame3}
     (hF : ∀ s ∈ U, HasDerivAt F (frenetVecField κ τ s (F s)) s)
     (hf₀ : IsRightHandedFrame3 (F t₀ 0) (F t₀ 1) (F t₀ 2)) :
     ∀ t ∈ U, IsRightHandedFrame3 (F t 0) (F t 1) (F t 2) := by
-  have hd0 : ∀ s ∈ U, HasDerivAt (fun u ↦ F u 0) (κ s • F s 1) s := fun s hs ↦ by
-    simpa [frenetVecField_zero] using (hasDerivAt_frame_iff.mp (hF s hs)) 0
-  have hd1 : ∀ s ∈ U, HasDerivAt (fun u ↦ F u 1) ((-κ s) • F s 0 + τ s • F s 2) s := fun s hs ↦ by
-    simpa [frenetVecField_one] using (hasDerivAt_frame_iff.mp (hF s hs)) 1
-  have hd2 : ∀ s ∈ U, HasDerivAt (fun u ↦ F u 2) ((-τ s) • F s 1) s := fun s hs ↦ by
-    simpa [frenetVecField_two] using (hasDerivAt_frame_iff.mp (hF s hs)) 2
+  obtain ⟨hd0, hd1, hd2⟩ := frenetODE_components hF
   let Egram : ℝ → ℝ := fun s ↦
     (⟪F s 0, F s 0⟫ - 1) ^ 2 + (⟪F s 1, F s 1⟫ - 1) ^ 2 + (⟪F s 2, F s 2⟫ - 1) ^ 2 +
       2 * ⟪F s 0, F s 1⟫ ^ 2 + 2 * ⟪F s 0, F s 2⟫ ^ 2 + 2 * ⟪F s 1, F s 2⟫ ^ 2
@@ -1214,11 +1220,10 @@ private lemma frenetODE_preserves_rightHandedFrame {κ τ : ℝ → ℝ} {U : Se
     (eq_of_hasDerivAt_zero_open_convex hopen hconv hψ_deriv ht ht₀).trans hψ_t₀
   have hsq : (⟪F t 0, F t 0⟫ - 1) ^ 2 = 0 ∧ (⟪F t 1, F t 1⟫ - 1) ^ 2 = 0 ∧
       (⟪F t 2, F t 2⟫ - 1) ^ 2 = 0 ∧ ⟪F t 0, F t 1⟫ ^ 2 = 0 := by
+    have hnn := fun x : ℝ ↦ sq_nonneg x
     dsimp only [Egram] at hEt
-    have s0 := sq_nonneg (⟪F t 0, F t 0⟫ - 1); have s1 := sq_nonneg (⟪F t 1, F t 1⟫ - 1)
-    have s2 := sq_nonneg (⟪F t 2, F t 2⟫ - 1); have s01 := sq_nonneg ⟪F t 0, F t 1⟫
-    have s02 := sq_nonneg ⟪F t 0, F t 2⟫; have s12 := sq_nonneg ⟪F t 1, F t 2⟫
-    exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith [hnn (⟪F t 0, F t 0⟫ - 1), hnn (⟪F t 1, F t 1⟫ - 1),
+      hnn (⟪F t 2, F t 2⟫ - 1), hnn ⟪F t 0, F t 1⟫, hnn ⟪F t 0, F t 2⟫, hnn ⟪F t 1, F t 2⟫]
   have hn0 : ‖F t 0‖ = 1 := norm_eq_one_of_inner_self (by linarith [sq_eq_zero_iff.mp hsq.1])
   have hn1 : ‖F t 1‖ = 1 := norm_eq_one_of_inner_self (by linarith [sq_eq_zero_iff.mp hsq.2.1])
   have hn2 : ‖F t 2‖ = 1 := norm_eq_one_of_inner_self (by linarith [sq_eq_zero_iff.mp hsq.2.2.1])
@@ -1268,10 +1273,7 @@ private lemma bonnet_curve_from_frame {κ τ : ℝ → ℝ} {U : Set ℝ} {t₀ 
   intro γ
   have hf_all : ∀ t ∈ U, IsRightHandedFrame3 (F t 0) (F t 1) (F t 2) :=
     frenetODE_preserves_rightHandedFrame hopen hconv ht₀ hF (by simpa [hF_init] using hf₀)
-  have hd0 : ∀ s ∈ U, HasDerivAt (fun u ↦ F u 0) (κ s • F s 1) s := fun s hs ↦ by
-    simpa [frenetVecField_zero] using (hasDerivAt_frame_iff.mp (hF s hs)) 0
-  have hd2 : ∀ s ∈ U, HasDerivAt (fun u ↦ F u 2) ((-τ s) • F s 1) s := fun s hs ↦ by
-    simpa [frenetVecField_two] using (hasDerivAt_frame_iff.mp (hF s hs)) 2
+  obtain ⟨hd0, _, hd2⟩ := frenetODE_components hF
   have hF0_cont : ContinuousOn (fun s ↦ F s 0) U :=
     fun s hs ↦ (hd0 s hs).continuousAt.continuousWithinAt
   have hγ_hasDeriv : ∀ t ∈ U, HasDerivAt γ (F t 0) t := fun t ht ↦ by
@@ -1335,6 +1337,62 @@ private lemma exists_smooth_unitSpeed_curve_open_convex {κ τ : ℝ → ℝ} {U
     exact (contDiffOn_pi.mp hF_n1 0).of_le (by exact_mod_cast Nat.le_succ n)
   exact ⟨γ, hγ_cd, hγ_unit, hγ_κ, hγ_τ, hγ0, hT0, hN0, hB0⟩
 
+/-- **Existence of Frenet–Serret frame solutions on open convex intervals**: given continuous
+$\kappa, \tau : \mathbb{R} \to \mathbb{R}$ on an open convex set $U \subseteq \mathbb{R}$,
+$s_0 \in U$, and a right-handed frame $(t_0, n_0, b_0)$, there exist $T, N, B : \mathbb{R} \to
+\mathbb{R}^3$ solving the Frenet–Serret ODEs on $U$ with initial value $(t_0, n_0, b_0)$ at $s_0$
+that remain a right-handed orthonormal frame everywhere on $U$. -/
+theorem exists_frenetFrame_ode_on_open_convex {U : Set ℝ} (hopen : IsOpen U) (hconv : Convex ℝ U)
+    {s₀ : ℝ} (hs₀ : s₀ ∈ U) {κ τ : ℝ → ℝ} (hκ : ContinuousOn κ U) (hτ : ContinuousOn τ U)
+    {t₀ n₀ b₀ : ℝ³} (hf₀ : IsRightHandedFrame3 t₀ n₀ b₀) :
+    ∃ T N B : ℝ → ℝ³, T s₀ = t₀ ∧ N s₀ = n₀ ∧ B s₀ = b₀ ∧
+      (∀ s ∈ U, HasDerivAt T (κ s • N s) s) ∧
+      (∀ s ∈ U, HasDerivAt N (-(κ s • T s) + τ s • B s) s) ∧
+      (∀ s ∈ U, HasDerivAt B (-(τ s • N s)) s) ∧
+      (∀ s ∈ U, IsRightHandedFrame3 (T s) (N s) (B s)) := by
+  obtain ⟨F, hF_init, hF⟩ := exists_frenetODE_open_convex hopen hconv hs₀ hκ hτ ![t₀, n₀, b₀]
+  obtain ⟨hd0, hd1, hd2⟩ := frenetODE_components hF
+  have hf_all :=
+    frenetODE_preserves_rightHandedFrame hopen hconv hs₀ hF (by simpa [hF_init] using hf₀)
+  exact ⟨fun s ↦ F s 0, fun s ↦ F s 1, fun s ↦ F s 2, by simp [hF_init], by simp [hF_init],
+    by simp [hF_init], fun s hs ↦ by simpa [neg_smul] using hd0 s hs,
+    fun s hs ↦ by simpa [neg_smul] using hd1 s hs,
+    fun s hs ↦ by simpa [neg_smul] using hd2 s hs, hf_all⟩
+
+/-- **Bonnet existence under $C^1$ curvature and continuous torsion**: on an open convex set
+$U \subseteq \mathbb{R}$, given $C^1$ strictly positive curvature $\kappa$, continuous torsion
+$\tau$, $s_0 \in U$, $p_0 \in \mathbb{R}^3$, and a right-handed frame $(t_0, n_0, b_0)$, there
+exists a $C^3$ unit-speed space curve on $U$ realizing $\kappa$, $\tau$, $p_0$, and
+$(t_0, n_0, b_0)$ at $s_0$. -/
+theorem exists_unitSpeed_curve_of_contDiffOn_one_continuousOn {U : Set ℝ} (hopen : IsOpen U)
+    (hconv : Convex ℝ U) {s₀ : ℝ} (hs₀ : s₀ ∈ U) {κ τ : ℝ → ℝ} (hκ : ContDiffOn ℝ 1 κ U)
+    (hκ_pos : ∀ s ∈ U, 0 < κ s) (hτ : ContinuousOn τ U) (p₀ : ℝ³) {t₀ n₀ b₀ : ℝ³}
+    (hf₀ : IsRightHandedFrame3 t₀ n₀ b₀) :
+    ∃ γ : ℝ → ℝ³, ContDiffOn ℝ 3 γ U ∧ (∀ s ∈ U, ‖deriv γ s‖ = 1) ∧ γ s₀ = p₀ ∧
+      curveTangent γ s₀ = t₀ ∧ principalNormal γ s₀ = n₀ ∧ curveBinormal γ s₀ = b₀ ∧
+      (∀ s ∈ U, frenetCurvature γ s = κ s) ∧ (∀ s ∈ U, frenetTorsion γ s = τ s) := by
+  obtain ⟨F, hF_init, hF⟩ :=
+    exists_frenetODE_open_convex hopen hconv hs₀ hκ.continuousOn hτ ![t₀, n₀, b₀]
+  obtain ⟨hγ_hd, hγ_unit, hγ_κ, hγ_τ, hγ0, hT0, hN0, hB0⟩ :=
+    bonnet_curve_from_frame hopen hconv hs₀ hκ_pos p₀ t₀ n₀ b₀ hF_init hF hf₀
+  obtain ⟨hd0, hd1, hd2⟩ := frenetODE_components hF
+  have hF1_c1 : ContDiffOn ℝ 1 (fun s ↦ F s 1) U := by
+    rw [show (1 : WithTop ℕ∞) = (0 : ℕ) + 1 by norm_num, contDiffOn_succ_iff_deriv_of_isOpen hopen]
+    refine ⟨fun s hs ↦ (hd1 s hs).differentiableAt.differentiableWithinAt, by simp, ?_⟩
+    rw [show ((0 : ℕ) : WithTop ℕ∞) = 0 from rfl, contDiffOn_zero]
+    refine (((hκ.continuousOn.smul fun s hs ↦ (hd0 s hs).continuousAt.continuousWithinAt).neg).add
+      (hτ.smul fun s hs ↦ (hd2 s hs).continuousAt.continuousWithinAt)).congr fun s hs ↦ by
+        simpa [neg_smul] using (hd1 s hs).deriv
+  have hF0_c2 : ContDiffOn ℝ 2 (fun s ↦ F s 0) U := by
+    rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num, contDiffOn_succ_iff_deriv_of_isOpen hopen]
+    exact ⟨fun s hs ↦ (hd0 s hs).differentiableAt.differentiableWithinAt, by simp,
+      (contDiffOn_smul_eucl hκ hF1_c1).congr fun s hs ↦ (hd0 s hs).deriv⟩
+  have hγ_c3 : ContDiffOn ℝ 3 (fun t ↦ p₀ + ∫ s in s₀..t, F s 0) U := by
+    rw [show (3 : WithTop ℕ∞) = 2 + 1 by norm_num, contDiffOn_succ_iff_deriv_of_isOpen hopen]
+    exact ⟨fun s hs ↦ (hγ_hd s hs).differentiableAt.differentiableWithinAt, by simp,
+      hF0_c2.congr fun s hs ↦ (hγ_hd s hs).deriv⟩
+  exact ⟨_, hγ_c3, hγ_unit, hγ0, hT0, hN0, hB0, hγ_κ, hγ_τ⟩
+
 /-- **Fundamental Theorem of Space Curves — Existence (Bonnet's theorem)**: given an open interval
 $(a, b)$ containing $t_0$, $C^n$ functions $\kappa, \tau : \mathbb{R} \to \mathbb{R}$ on $(a, b)$
 with $\kappa(t) > 0$ for all $t \in (a, b)$, an initial point $x_0 \in \mathbb{R}^3$, and a
@@ -1355,13 +1413,11 @@ theorem exists_unitSpeed_curve_on_Ioo {κ τ : ℝ → ℝ} {a b t₀ : ℝ} (n 
   have hF_cd := contDiffOn_frenetODE n isOpen_Ioo hκ hτ hF
   obtain ⟨hγ_hd, hγ_unit, hγ_κ, hγ_τ, hγ0, hT0, hN0, hB0⟩ :=
     bonnet_curve_from_frame isOpen_Ioo (convex_Ioo a b) ht₀ hκ_pos x₀ t₁ n₁ b₁ hF_init hF hf₀
-  let γ : ℝ → ℝ³ := fun t ↦ x₀ + ∫ s in t₀..t, F s 0
-  have hγ_cd : ContDiffOn ℝ (n + 2 : ℕ) γ (Ioo a b) := by
-    rw [show ((n + 2 : ℕ) : WithTop ℕ∞) = ((n + 1 : ℕ) : WithTop ℕ∞) + 1 from rfl,
-      contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioo]
-    exact ⟨fun s hs ↦ (hγ_hd s hs).differentiableAt.differentiableWithinAt, by simp,
-      (contDiffOn_pi.mp hF_cd 0).congr fun s hs ↦ (hγ_hd s hs).deriv⟩
-  exact ⟨γ, hγ_cd, hγ_unit, hγ_κ, hγ_τ, hγ0, hT0, hN0, hB0⟩
+  refine ⟨fun t ↦ x₀ + ∫ s in t₀..t, F s 0, ?_, hγ_unit, hγ_κ, hγ_τ, hγ0, hT0, hN0, hB0⟩
+  rw [show ((n + 2 : ℕ) : WithTop ℕ∞) = ((n + 1 : ℕ) : WithTop ℕ∞) + 1 from rfl,
+    contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioo]
+  exact ⟨fun s hs ↦ (hγ_hd s hs).differentiableAt.differentiableWithinAt, by simp,
+    (contDiffOn_pi.mp hF_cd 0).congr fun s hs ↦ (hγ_hd s hs).deriv⟩
 
 /-- **Smooth Bonnet existence theorem on open intervals**: given smooth ($C^\infty$) functions
 $\kappa, \tau : \mathbb{R} \to \mathbb{R}$ on $(a, b)$ with $\kappa > 0$ on $(a, b)$, an initial
@@ -1420,16 +1476,13 @@ theorem exists_areCongruentOn_not_areDirectCongruentOn :
     ∃ γ₁ γ₂ : ℝ → ℝ³, ContDiffOn ℝ ∞ γ₁ (Ioo (-1) 1) ∧ ContDiffOn ℝ ∞ γ₂ (Ioo (-1) 1) ∧
       AreCongruentOn γ₁ γ₂ (Ioo (-1) 1) ∧ ¬ AreDirectCongruentOn γ₁ γ₂ (Ioo (-1) 1) := by
   obtain ⟨γ, hcd, hunit, hκ, hτ, _⟩ := exists_smooth_unitSpeed_curve_prescribed
-  let η : ℝ → ℝ³ := fun s ↦ reflectionZ (γ s) + 0
-  have hη_cd : ContDiffOn ℝ ∞ η (Ioo (-1) 1) :=
+  have hη_cd : ContDiffOn ℝ ∞ (fun s ↦ reflectionZ (γ s) + 0) (Ioo (-1) 1) :=
     (reflectionZ.toContinuousLinearMap.contDiff.comp_contDiffOn hcd).add contDiffOn_const
-  refine ⟨γ, η, hcd, hη_cd, ⟨reflectionZ, 0, fun _ _ ↦ rfl⟩, fun hdir ↦ ?_⟩
-  have hη_unit : ∀ t ∈ Ioo (-1 : ℝ) 1, ‖deriv η t‖ = 1 := fun t ht ↦ by
-    rw [deriv_linearIsometry_add_const, reflectionZ.norm_map, hunit t ht]
-  have hκ_pos : ∀ t ∈ Ioo (-1 : ℝ) 1, 0 < frenetCurvature γ t := fun t ht ↦ by
-    rw [hκ t ht]; positivity
+  refine ⟨γ, fun s ↦ reflectionZ (γ s) + 0, hcd, hη_cd, ⟨reflectionZ, 0, fun _ _ ↦ rfl⟩, ?_⟩
+  intro hdir
   have hτ_eq := ((areDirectCongruentOn_Ioo_iff (hcd.of_le (by simp)) (hη_cd.of_le (by simp))
-    hunit hη_unit hκ_pos).mp hdir).2 (1 / 2) ⟨by norm_num, by norm_num⟩
+    hunit (fun t ht ↦ by rw [deriv_linearIsometry_add_const, reflectionZ.norm_map, hunit t ht])
+    (fun t ht ↦ by rw [hκ t ht]; positivity)).mp hdir).2 (1 / 2) ⟨by norm_num, by norm_num⟩
   rw [isIndirectIsometry3_reflectionZ.frenetTorsion_rigidMotion,
     hτ (1 / 2) ⟨by norm_num, by norm_num⟩] at hτ_eq
   linarith
@@ -1437,8 +1490,7 @@ theorem exists_areCongruentOn_not_areDirectCongruentOn :
 /-- **Negative sharpness witness**: no curve $\gamma : \mathbb{R} \to \mathbb{R}^3$ can realize
 strictly negative prescribed Frenet curvature $\kappa_\gamma(t) = -1$ on $(0, 1)$. -/
 theorem not_exists_curve_frenetCurvature_eq_neg_one :
-    ¬ ∃ γ : ℝ → ℝ³, ∀ t ∈ Ioo (0 : ℝ) 1, frenetCurvature γ t = -1 := by
-  rintro ⟨γ, hγ⟩
+    ¬ ∃ γ : ℝ → ℝ³, ∀ t ∈ Ioo (0 : ℝ) 1, frenetCurvature γ t = -1 := fun ⟨γ, hγ⟩ ↦ by
   linarith [hγ (1 / 2) ⟨by norm_num, by norm_num⟩, frenetCurvature_nonneg γ (1 / 2)]
 
 end BonnetExistence

@@ -8,7 +8,9 @@ public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Parzen–Rosenblatt Kernel Density Estimation and Smoothness Rates
@@ -39,6 +41,12 @@ bias–variance MSE identity, and minimax rates $|\kappa|^{-2\beta / (2\beta + 1
   `ProbabilityTheory.integral_parzenRosenblattKDE_sub_sq_le_of_holder`,
   `ProbabilityTheory.integral_parzenRosenblattKDE_sub_sq_le_of_hasDerivAt_holder`: Bochner–Parzen
   consistency, Hölder bias, exact variance, MSE identity, and minimax rates.
+
+## References
+
+* Youssou Ciss, El hadji Deme, Hamza Dhaker, *Some improvement on non-parametric estimation of
+  income distribution and poverty index*, arXiv:1909.06476 (2019) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -484,7 +492,8 @@ private lemma integral_comp_withDensity_eq {Ω : Type*} [MeasurableSpace Ω] {μ
     measurable_const.mul (hG_meas.comp ((measurable_const.sub measurable_id).div_const h))
   change ∫ ω, ((fun y ↦ c * G ((t - y) / h)) ∘ X) ω ∂μ = _
   rw [Function.comp_def, ← integral_map hX.aemeasurable hg_meas.aestronglyMeasurable, hQ,
-    integral_withDensity_ofReal hf_meas.aemeasurable (ae_of_all _ hf_nonneg), ← integral_const_mul]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas.aemeasurable
+      (ae_of_all _ hf_nonneg), ← integral_const_mul]
   exact congrArg (integral volume) (funext fun y ↦ by simp only [smul_eq_mul]; ring)
 
 private lemma integrable_scaledKernel_sub_single {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -496,7 +505,8 @@ private lemma integrable_scaledKernel_sub_single {Ω : Type*} [MeasurableSpace �
     (measurable_scaledKernel hK_meas h).comp (measurable_const.sub measurable_id)
   change Integrable ((fun y ↦ scaledKernel K h (t - y)) ∘ X) μ
   rw [← integrable_map_measure hg_meas.aestronglyMeasurable hX.aemeasurable, hQ,
-    integrable_withDensity_ofReal_iff hf_meas.aemeasurable (ae_of_all _ hf_nonneg)]
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hf_meas.aemeasurable
+      (ae_of_all _ hf_nonneg)]
   refine (((integrable_scaledKernel hK_int hh).comp_sub_left t).norm.const_mul M).mono'
     (hf_meas.smul hg_meas).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
   rw [smul_eq_mul, norm_mul, Real.norm_eq_abs (f y), abs_of_nonneg (hf_nonneg y)]
@@ -775,7 +785,8 @@ private lemma memLp_scaledKernel_sub_two {Ω : Type*} [MeasurableSpace Ω] {μ :
   have hsq_meas : Measurable fun y ↦ (scaledKernel K h (t - y)) ^ 2 := hg_meas.pow_const 2
   change Integrable ((fun y ↦ (scaledKernel K h (t - y)) ^ 2) ∘ X) μ
   rw [← integrable_map_measure hsq_meas.aestronglyMeasurable hX.aemeasurable, hQ,
-    integrable_withDensity_ofReal_iff hf_meas.aemeasurable (ae_of_all _ hf_nonneg)]
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hf_meas.aemeasurable
+      (ae_of_all _ hf_nonneg)]
   refine ((((hK_sq.comp_div hh.ne').comp_sub_left t).const_mul (h⁻¹ ^ 2)).const_mul M).mono'
     (hf_meas.smul hsq_meas).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
   simp only [scaledKernel_apply, smul_eq_mul, Real.norm_eq_abs, mul_pow]

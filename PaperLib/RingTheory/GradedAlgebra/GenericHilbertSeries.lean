@@ -74,6 +74,8 @@ tuple of generator multidegrees `d : Fin r → (ι →₀ ℕ)`, this module stu
   Mathematics **150**, Springer, New York, 1995, doi:10.1007/978-1-4612-5350-1.
 * E. Miller and B. Sturmfels, *Combinatorial Commutative Algebra*, Graduate Texts in Mathematics
   **227**, Springer, New York, 2005, doi:10.1007/b138602.
+* Ralf Fröberg, *Hilbert series of generic ideals in products of projective spaces*,
+  arXiv:2102.11516 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -156,42 +158,43 @@ private noncomputable def weightedPieceEquivFun (hw : ∀ x, w x ≠ 0) (α : ι
   classical
   let _ : Fintype (MonomIdx w α) := (finite_weight_eq_of_ne_zero hw α).fintype
   refine LinearEquiv.ofLinearMap
-    { toFun := fun p e ↦ p.1.coeff e.1
+    { toFun := fun p e ↦ p.val.coeff e.val
       map_add' := fun p q ↦ funext fun e ↦ by
-        change (p.1 + q.1).coeff e.1 = p.1.coeff e.1 + q.1.coeff e.1
+        change (p.val + q.val).coeff e.val = p.val.coeff e.val + q.val.coeff e.val
         rw [AddMonoidAlgebra.coeff_add]; rfl
-      map_smul' := fun _ _ ↦ funext fun _ ↦ MvPolynomial.coeff_smul _ _ _ }
-    { toFun := fun c ↦ ⟨∑ e : MonomIdx w α, MvPolynomial.monomial e.1 (c e),
-        Submodule.sum_mem _ fun e _ ↦ isWeightedHomogeneous_monomial w e.1 (c e) e.2⟩
+      map_smul' := fun _ _ ↦ funext fun _ ↦ DFunLike.congr_fun (AddMonoidAlgebra.coeff_smul _ _) _ }
+    { toFun := fun c ↦ ⟨∑ e : MonomIdx w α, MvPolynomial.monomial e.val (c e),
+        Submodule.sum_mem _ fun e _ ↦ isWeightedHomogeneous_monomial w e.val (c e) e.property⟩
       map_add' := fun c₁ c₂ ↦ Subtype.ext <| by
         simp [map_add, Finset.sum_add_distrib]
       map_smul' := fun a c ↦ Subtype.ext <| by
         simp [Finset.smul_sum, smul_monomial] }
     (LinearMap.ext fun c ↦ funext fun e ↦ by
       rw [LinearMap.comp_apply, LinearMap.id_apply]
-      change (∑ x : MonomIdx w α, MvPolynomial.monomial x.1 (c x)).coeff e.1 = c e
+      change (∑ x : MonomIdx w α, MvPolynomial.monomial x.val (c x)).coeff e.val = c e
       rw [MvPolynomial.coeff_sum, Finset.sum_eq_single e]
       · simp [MvPolynomial.coeff_monomial]
       · intro x _ hne
-        have hne' : x.1 ≠ e.1 := fun h ↦ hne (Subtype.ext h)
+        have hne' : e.val ≠ x.val := fun h ↦ hne (Subtype.ext h.symm)
         simp [MvPolynomial.coeff_monomial, hne']
       · intro h; exact (h (Finset.mem_univ _)).elim)
     (LinearMap.ext fun p ↦ Subtype.ext <| by
       ext m
-      change (∑ b : MonomIdx w α, MvPolynomial.monomial b.1 (p.1.coeff b.1)).coeff m = p.1.coeff m
+      change (∑ b : MonomIdx w α, MvPolynomial.monomial b.val (p.val.coeff b.val)).coeff m =
+        p.val.coeff m
       rw [MvPolynomial.coeff_sum]
       by_cases hm : Finsupp.weight w m = α
       · rw [Finset.sum_eq_single ⟨m, hm⟩]
         · simp [MvPolynomial.coeff_monomial]
         · intro b _ hne
-          have hne' : b.1 ≠ m := fun h ↦ hne (Subtype.ext h)
+          have hne' : m ≠ b.val := fun h ↦ hne (Subtype.ext h.symm)
           simp [MvPolynomial.coeff_monomial, hne']
         · intro h; exact (h (Finset.mem_univ _)).elim
       · rw [Finset.sum_eq_zero]
         · by_contra hc
-          exact hm (p.2 (Ne.symm hc))
+          exact hm (p.property (Ne.symm hc))
         · intro b _
-          have hne : b.1 ≠ m := fun h ↦ hm (h ▸ b.2)
+          have hne : m ≠ b.val := fun h ↦ hm (h.symm ▸ b.property)
           simp [MvPolynomial.coeff_monomial, hne])
 
 private noncomputable def tupleCoordEquiv (hw : ∀ x, w x ≠ 0) :
@@ -239,8 +242,9 @@ private noncomputable def universalTuple (hw : ∀ x, w x ≠ 0) :
     Fin r → MvPolynomial σ (MvPolynomial (Σ l : Fin r, MonomIdx w (d l)) k) :=
   fun l ↦
     ∑ e ∈ (finite_weight_eq_of_ne_zero hw (d l)).toFinset.attach,
-      MvPolynomial.monomial e.1
-        (MvPolynomial.X ⟨l, ⟨e.1, (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.2⟩⟩)
+      MvPolynomial.monomial e.val
+        (MvPolynomial.X ⟨l,
+          ⟨e.val, (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.property⟩⟩)
 
 private theorem isWeightedHomogeneous_universalTuple (hw : ∀ x, w x ≠ 0) (l : Fin r) :
     IsWeightedHomogeneous w (universalTuple (k := k) (d := d) hw l) (d l) := by
@@ -252,7 +256,7 @@ private theorem isWeightedHomogeneous_universalTuple (hw : ∀ x, w x ≠ 0) (l 
   rw [MvPolynomial.coeff_monomial] at hne
   split_ifs at hne with hme
   · subst hme
-    exact (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.2
+    exact (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.property
   · exact (hne rfl).elim
 
 private theorem map_eval_universalTuple (hw : ∀ x, w x ≠ 0)
@@ -272,15 +276,15 @@ private theorem map_eval_universalTuple (hw : ∀ x, w x ≠ 0)
         MvPolynomial.eval_X]
       rfl
     · intro e _ hne
-      have hne' : e.1 ≠ m := fun h ↦ hne (Subtype.ext h)
+      have hne' : m ≠ e.val := fun h ↦ hne (Subtype.ext h.symm)
       simp [MvPolynomial.map_monomial, MvPolynomial.coeff_monomial, hne']
     · intro h; exact (h (Finset.mem_attach _ _)).elim
   · rw [Finset.sum_eq_zero]
     · by_contra hc
-      exact hm ((f l).2 (Ne.symm hc))
+      exact hm ((f l).property (Ne.symm hc))
     · intro e _
-      have hne : e.1 ≠ m := fun h ↦
-        hm (h ▸ (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.2)
+      have hne : m ≠ e.val := fun h ↦
+        hm (h.symm ▸ (finite_weight_eq_of_ne_zero hw (d l)).mem_toFinset.1 e.property)
       simp [MvPolynomial.map_monomial, MvPolynomial.coeff_monomial, hne]
 
 private theorem idealOfTuple_eq_universal (hw : ∀ x, w x ≠ 0) (f : WeightedFormTuple k w d) :
@@ -299,7 +303,7 @@ private theorem monomial_mul_form_mem_piece (f : WeightedFormTuple k w d) (α : 
       weightedHomogeneousSubmodule k w α := by
   have hmul : IsWeightedHomogeneous w
       (MvPolynomial.monomial e (1 : k) * (f j : MvPolynomial σ k)) ((α - d j) + d j) :=
-    (isWeightedHomogeneous_monomial w e (1 : k) he).mul (f j).2
+    (isWeightedHomogeneous_monomial w e (1 : k) he).mul (f j).property
   rwa [tsub_add_cancel_of_le hj] at hmul
 
 omit [Finite σ] in
@@ -307,22 +311,22 @@ private theorem mem_idealOfTuple_inter_weightedPiece_iff
     (f : WeightedFormTuple k w d) (α : ι →₀ ℕ) (p : weightedHomogeneousSubmodule k w α) :
     (p : MvPolynomial σ k) ∈ idealOfTuple f ↔
       p ∈ Submodule.span k (Set.range fun row :
-          Σ l : {l : Fin r // d l ≤ α}, MonomIdx w (α - d l.1) ↦
-        (⟨MvPolynomial.monomial row.2.1 (1 : k) * (f row.1.1 : MvPolynomial σ k),
-          monomial_mul_form_mem_piece f α row.1.1 row.1.2 row.2.1 row.2.2⟩ :
+          Σ l : {l : Fin r // d l ≤ α}, MonomIdx w (α - d l.val) ↦
+        (⟨MvPolynomial.monomial row.2.val (1 : k) * (f row.1.val : MvPolynomial σ k),
+          monomial_mul_form_mem_piece f α row.1.val row.1.property row.2.val row.2.property⟩ :
           weightedHomogeneousSubmodule k w α)) := by
   classical
-  let gen : (Σ j : {j : Fin r // d j ≤ α}, MonomIdx w (α - d j.1)) →
+  let gen : (Σ j : {j : Fin r // d j ≤ α}, MonomIdx w (α - d j.val)) →
       weightedHomogeneousSubmodule k w α := fun row ↦
-    ⟨MvPolynomial.monomial row.2.1 (1 : k) * (f row.1.1 : MvPolynomial σ k),
-      monomial_mul_form_mem_piece f α row.1.1 row.1.2 row.2.1 row.2.2⟩
+    ⟨MvPolynomial.monomial row.2.val (1 : k) * (f row.1.val : MvPolynomial σ k),
+      monomial_mul_form_mem_piece f α row.1.val row.1.property row.2.val row.2.property⟩
   change (p : MvPolynomial σ k) ∈ idealOfTuple f ↔ p ∈ Submodule.span k (Set.range gen)
   constructor
   · intro hpI
     rw [idealOfTuple_def, Ideal.mem_span_range_iff_exists_fun] at hpI
     obtain ⟨g, hg⟩ := hpI
     have hcomp := congrArg (weightedHomogeneousComponent w α) hg
-    rw [weightedHomogeneousComponent_eq_self p.2, map_sum] at hcomp
+    rw [weightedHomogeneousComponent_eq_self p.property, map_sum] at hcomp
     have hterm : ∀ l : Fin r,
         (⟨weightedHomogeneousComponent w α (g l * (f l : MvPolynomial σ k)),
           weightedHomogeneousComponent_isWeightedHomogeneous α _⟩ :
@@ -347,7 +351,7 @@ private theorem mem_idealOfTuple_inter_weightedPiece_iff
       have hhom_e : IsWeightedHomogeneous w
           (MvPolynomial.monomial e ((g l).coeff e) * (f l : MvPolynomial σ k))
           (Finsupp.weight w e + d l) :=
-        (isWeightedHomogeneous_monomial w e _ rfl).mul (f l).2
+        (isWeightedHomogeneous_monomial w e _ rfl).mul (f l).property
       by_cases hwe : Finsupp.weight w e + d l = α
       · have hdl : d l ≤ α := hwe ▸ le_add_self
         have he_sub : Finsupp.weight w e = α - d l := by
@@ -389,7 +393,7 @@ private theorem mem_idealOfTuple_inter_weightedPiece_iff
           (weightedHomogeneousSubmodule k w α).subtype := by
       rw [Submodule.span_le]
       rintro _ ⟨row, rfl⟩
-      exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self row.1.1))
+      exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self row.1.val))
     exact hle hmem
 
 /-- **Upper semicontinuity of graded quotient dimensions**: for every multidegree `α` and bound `m`,
@@ -407,12 +411,12 @@ theorem isOpen_zariski_finrank_quotientPiece_le (hw : ∀ x, w x ≠ 0) (α : ι
     Module.zariskiTopology k (WeightedFormTuple k w d)
   let τ := Σ l : Fin r, MonomIdx w (d l)
   have _ : ∀ β, Fintype (MonomIdx w β) := fun β ↦ (finite_weight_eq_of_ne_zero hw β).fintype
-  let Row := Σ l : {l : Fin r // d l ≤ α}, MonomIdx w (α - d l.1)
+  let Row := Σ l : {l : Fin r // d l ≤ α}, MonomIdx w (α - d l.val)
   let Col := MonomIdx w α
   -- Step 1: Build the universal multiplication matrix `M_univ` in degree `α`.
   let M_univ : Matrix Row Col (MvPolynomial τ k) := fun row col ↦
-    (MvPolynomial.monomial row.2.1 (1 : MvPolynomial τ k) *
-      universalTuple (k := k) (d := d) hw row.1.1).coeff col.1
+    (MvPolynomial.monomial row.2.val (1 : MvPolynomial τ k) *
+      universalTuple (k := k) (d := d) hw row.1.val).coeff col.val
   let ePiece : weightedHomogeneousSubmodule k w α ≃ₗ[k] (Col → k) := weightedPieceEquivFun hw α
   have _ : Module.Finite k (weightedHomogeneousSubmodule k w α) :=
     moduleFinite_weightedHomogeneousSubmodule_of_ne_zero hw α
@@ -430,8 +434,8 @@ theorem isOpen_zariski_finrank_quotientPiece_le (hw : ∀ x, w x ≠ 0) (α : ι
     have h1 := LinearMap.finrank_range_add_finrank_ker q
     rw [LinearMap.range_eq_top.2 hq_surj, finrank_top, hfinrank_piece] at h1
     have hker_eq : LinearMap.ker q = Submodule.span k (Set.range fun row : Row ↦
-        (⟨MvPolynomial.monomial row.2.1 (1 : k) * (f row.1.1 : MvPolynomial σ k),
-          monomial_mul_form_mem_piece f α row.1.1 row.1.2 row.2.1 row.2.2⟩ :
+        (⟨MvPolynomial.monomial row.2.val (1 : k) * (f row.1.val : MvPolynomial σ k),
+          monomial_mul_form_mem_piece f α row.1.val row.1.property row.2.val row.2.property⟩ :
           weightedHomogeneousSubmodule k w α)) := by
       ext p
       rw [LinearMap.mem_ker]
@@ -444,16 +448,16 @@ theorem isOpen_zariski_finrank_quotientPiece_le (hw : ∀ x, w x ≠ 0) (α : ι
       rw [hiff, mem_idealOfTuple_inter_weightedPiece_iff f α p]
     have hrow_eq : (M_univ.map (MvPolynomial.eval (tupleCoordEquiv hw f))).row =
         fun row : Row ↦
-          ePiece ⟨MvPolynomial.monomial row.2.1 (1 : k) * (f row.1.1 : MvPolynomial σ k),
-            monomial_mul_form_mem_piece f α row.1.1 row.1.2 row.2.1 row.2.2⟩ := by
+          ePiece ⟨MvPolynomial.monomial row.2.val (1 : k) * (f row.1.val : MvPolynomial σ k),
+            monomial_mul_form_mem_piece f α row.1.val row.1.property row.2.val row.2.property⟩ := by
       funext row col
       change MvPolynomial.eval (tupleCoordEquiv hw f) (M_univ row col) =
-        (MvPolynomial.monomial row.2.1 (1 : k) * (f row.1.1 : MvPolynomial σ k)).coeff col.1
+        (MvPolynomial.monomial row.2.val (1 : k) * (f row.1.val : MvPolynomial σ k)).coeff col.val
       rw [← MvPolynomial.coeff_map, map_mul, MvPolynomial.map_monomial, map_one,
-        map_eval_universalTuple hw f row.1.1]
+        map_eval_universalTuple hw f row.1.val]
     have hrank : (M_univ.map (MvPolynomial.eval (tupleCoordEquiv hw f))).rank =
         Module.finrank k (LinearMap.ker q) := by
-      rw [Matrix.rank_eq_finrank_span_row, hrow_eq, hker_eq, ← ePiece.finrank_map_eq,
+      rw [← Matrix.finrank_span_range_row, hrow_eq, hker_eq, ← ePiece.finrank_map_eq,
         Submodule.map_span, ← Set.range_comp]
       rfl
     have hpiece_eq : Module.finrank k
@@ -654,16 +658,16 @@ theorem isOpen_zariski_genericHilbertLocus [Infinite k] (hw : ∀ x, w x ≠ 0) 
       ⋂ H : others,
         {f : WeightedFormTuple k w d |
           Module.finrank k (quotientPiece (weightedHomogeneousSubmodule k w)
-            (idealOfTuple f) (α_of H.1 H.2)) ≤
-          (MvPowerSeries.coeff (α_of H.1 H.2) Hgen).toNat} := by
+            (idealOfTuple f) (α_of H.val H.property)) ≤
+          (MvPowerSeries.coeff (α_of H.val H.property) Hgen).toNat} := by
     ext f
     simp only [genericHilbertLocus_def, Set.mem_ofPred_eq, Set.mem_iInter]
     constructor
     · intro hf H
-      have hcoeff : MvPowerSeries.coeff (α_of H.1 H.2) Hgen =
+      have hcoeff : MvPowerSeries.coeff (α_of H.val H.property) Hgen =
           (Module.finrank k (quotientPiece (weightedHomogeneousSubmodule k w)
-            (idealOfTuple f) (α_of H.1 H.2)) : ℤ) := by
-        change MvPowerSeries.coeff (α_of H.1 H.2) (genericHilbertSeries k w d hw) = _
+            (idealOfTuple f) (α_of H.val H.property)) : ℤ) := by
+        change MvPowerSeries.coeff (α_of H.val H.property) (genericHilbertSeries k w d hw) = _
         rw [← hf, coeff_hilbertSeriesOfTuple]
       rw [hcoeff]
       simp
@@ -689,7 +693,7 @@ theorem isOpen_zariski_genericHilbertLocus [Infinite k] (hw : ∀ x, w x ≠ 0) 
   rw [hlocus_eq]
   have _ : Finite others := hfin_others.to_subtype
   refine isOpen_iInter_of_finite fun H ↦ ?_
-  exact isOpen_zariski_finrank_quotientPiece_le hw (α_of H.1 H.2) _
+  exact isOpen_zariski_finrank_quotientPiece_le hw (α_of H.val H.property) _
 
 /-- **Single-witness criterion**: if there exists a single tuple `f₀` whose Hilbert series is
 termwise bounded above by `frobergSeries k w d`, then the generic Hilbert series equals
@@ -708,7 +712,7 @@ theorem genericHilbertSeries_eq_frobergSeries_of_exists_termwiseLE [Infinite k]
     rw [← hfgen, hilbertSeriesOfTuple_def, idealOfTuple_def, frobergSeries_def]
     exact minDiscrepancyLE_posPrefix_quotient_span_range
       (weightedHomogeneousSubmodule k w) (d := d) (f := fun l ↦ (fgen l : MvPolynomial σ k))
-      fun l ↦ (fgen l).2
+      fun l ↦ (fgen l).property
   have hterm : TermwiseLE (genericHilbertSeries k w d hw) (frobergSeries k w d) :=
     (genericHilbertSeries_termwiseLE hw f₀).trans hf₀
   exact (eq_of_minDiscrepancyLE_of_termwiseLE hmin hterm).symm
@@ -757,7 +761,7 @@ theorem genericHilbertSeries_eq_frobergSeries_of_exists_isWeaklyRegular [Infinit
     rw [List.map_ofFn, Function.comp_def, Fin.prod_ofFn]
   have hser := multiHilbertSeries_quotient_of_isWeaklyRegular
     (weightedHomogeneousSubmodule k w) fs
-    (fun p hp ↦ by obtain ⟨l, rfl⟩ := List.mem_ofFn.1 hp; exact (f₀ l).2) (hfst ▸ hreg)
+    (fun p hp ↦ by obtain ⟨l, rfl⟩ := List.mem_ofFn.1 hp; exact (f₀ l).property) (hfst ▸ hreg)
   rw [hI, hprod] at hser
   have hup : posPrefix (hilbertSeriesOfTuple k w d f₀) = hilbertSeriesOfTuple k w d f₀ := by
     rw [posPrefix_eq_self_iff]
@@ -807,14 +811,14 @@ private theorem isWeaklyRegular_X_pow {k : Type*} [Field k] {n r : ℕ} (hrn : r
     (d : Fin r → ℕ) :
     RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin n) k)
       (List.ofFn fun l : Fin r ↦
-        (MvPolynomial.X ⟨l.1, lt_of_lt_of_le l.2 hrn⟩ : MvPolynomial (Fin n) k) ^ d l) := by
+        (MvPolynomial.X ⟨l.val, lt_of_lt_of_le l.isLt hrn⟩ : MvPolynomial (Fin n) k) ^ d l) := by
   classical
   constructor
   intro j hj
   have hj' : j < r := by simpa using hj
   rw [Ideal.smul_eq_mul, Ideal.mul_top, List.getElem_ofFn]
   set I := Ideal.ofList ((List.ofFn fun l : Fin r ↦
-    (MvPolynomial.X ⟨l.1, lt_of_lt_of_le l.2 hrn⟩ : MvPolynomial (Fin n) k) ^ d l).take j)
+    (MvPolynomial.X ⟨l.val, lt_of_lt_of_le l.isLt hrn⟩ : MvPolynomial (Fin n) k) ^ d l).take j)
   suffices hX : IsSMulRegular (MvPolynomial (Fin n) k ⧸ I)
       (MvPolynomial.X ⟨j, lt_of_lt_of_le hj' hrn⟩ : MvPolynomial (Fin n) k) by
     exact hX.pow (d ⟨j, hj'⟩)
@@ -822,12 +826,12 @@ private theorem isWeaklyRegular_X_pow {k : Type*} [Field k] {n r : ℕ} (hrn : r
   intro p hp
   -- Step 1: Characterize membership in the monomial ideal `I = (x₀^{d₀}, …, x_{j-1}^{d_{j-1}})`.
   have hI_mon : ∀ q : MvPolynomial (Fin n) k, q ∈ I ↔
-      ∀ m ∈ q.support, ∃ i : Fin r, i.1 < j ∧ d i ≤ m ⟨i.1, lt_of_lt_of_le i.2 hrn⟩ := by
+      ∀ m ∈ q.support, ∃ i : Fin r, i.val < j ∧ d i ≤ m ⟨i.val, lt_of_lt_of_le i.isLt hrn⟩ := by
     let S : Set (Fin n →₀ ℕ) :=
-      {e | ∃ i : Fin r, i.1 < j ∧ e = Finsupp.single ⟨i.1, lt_of_lt_of_le i.2 hrn⟩ (d i)}
+      {e | ∃ i : Fin r, i.val < j ∧ e = Finsupp.single ⟨i.val, lt_of_lt_of_le i.isLt hrn⟩ (d i)}
     have hset : I = Ideal.span ((fun s ↦ MvPolynomial.monomial s (1 : k)) '' S) := by
       rw [show I = Ideal.span {x | x ∈ (List.ofFn fun l : Fin r ↦
-        (MvPolynomial.X ⟨l.1, lt_of_lt_of_le l.2 hrn⟩ : MvPolynomial (Fin n) k) ^ d l).take j}
+        (MvPolynomial.X ⟨l.val, lt_of_lt_of_le l.isLt hrn⟩ : MvPolynomial (Fin n) k) ^ d l).take j}
         from rfl]
       congr 1
       ext q
@@ -843,7 +847,7 @@ private theorem isWeaklyRegular_X_pow {k : Type*} [Field k] {n r : ℕ} (hrn : r
         rw [List.getElem_take, List.getElem_ofFn, MvPolynomial.X_pow_eq_monomial]
       · rintro ⟨_, ⟨i, hij, rfl⟩, rfl⟩
         rw [List.mem_iff_getElem]
-        refine ⟨i.1, by simp [hij, i.2], ?_⟩
+        refine ⟨i.val, by simp [hij, i.isLt], ?_⟩
         rw [List.getElem_take, List.getElem_ofFn, MvPolynomial.X_pow_eq_monomial]
     intro q
     rw [hset, MvPolynomial.mem_ideal_span_monomial_image]
@@ -851,11 +855,11 @@ private theorem isWeaklyRegular_X_pow {k : Type*} [Field k] {n r : ℕ} (hrn : r
     · intro hq m hm
       obtain ⟨_, ⟨i, hij, rfl⟩, hle⟩ := hq m hm
       refine ⟨i, hij, ?_⟩
-      simpa using hle ⟨i.1, lt_of_lt_of_le i.2 hrn⟩
+      simpa using hle ⟨i.val, lt_of_lt_of_le i.isLt hrn⟩
     · intro hq m hm
       obtain ⟨i, hij, hle⟩ := hq m hm
-      refine ⟨Finsupp.single ⟨i.1, lt_of_lt_of_le i.2 hrn⟩ (d i), ⟨i, hij, rfl⟩, fun v ↦ ?_⟩
-      by_cases hv : v = ⟨i.1, lt_of_lt_of_le i.2 hrn⟩
+      refine ⟨Finsupp.single ⟨i.val, lt_of_lt_of_le i.isLt hrn⟩ (d i), ⟨i, hij, rfl⟩, fun v ↦ ?_⟩
+      by_cases hv : v = ⟨i.val, lt_of_lt_of_le i.isLt hrn⟩
       · subst hv; simpa using hle
       · rw [Finsupp.single_eq_of_ne hv]; exact Nat.zero_le _
   -- Step 2: Shift exponents by `e_j` and observe the generators only constrain coordinates `< j`.
@@ -872,9 +876,9 @@ private theorem isWeaklyRegular_X_pow {k : Type*} [Field k] {n r : ℕ} (hrn : r
     exact hne0
   obtain ⟨i, hij, hle⟩ := hp _ hmul_mem
   refine ⟨i, hij, ?_⟩
-  have hne : (⟨i.1, lt_of_lt_of_le i.2 hrn⟩ : Fin n) ≠ xj := by
+  have hne : (⟨i.val, lt_of_lt_of_le i.isLt hrn⟩ : Fin n) ≠ xj := by
     intro heq
-    have hval : i.1 = j := congrArg Fin.val heq
+    have hval : i.val = j := congrArg Fin.val heq
     omega
   simpa [Finsupp.single_eq_of_ne hne] using hle
 
@@ -890,7 +894,7 @@ theorem frobergConjecture_of_le {k : Type*} [Field k] [Infinite k] {n r : ℕ} (
         (fun l ↦ Finsupp.single () (d l)) := by
   let w : Fin n → (Unit →₀ ℕ) := fun _ ↦ Finsupp.single () 1
   let f₀ : WeightedFormTuple k w (fun l ↦ Finsupp.single () (d l)) := fun l ↦
-    ⟨(MvPolynomial.X ⟨l.1, lt_of_lt_of_le l.2 hrn⟩ : MvPolynomial (Fin n) k) ^ d l, by
+    ⟨(MvPolynomial.X ⟨l.val, lt_of_lt_of_le l.isLt hrn⟩ : MvPolynomial (Fin n) k) ^ d l, by
       rw [MvPolynomial.X_pow_eq_monomial]
       exact isWeightedHomogeneous_monomial w _ (1 : k) (by simp [Finsupp.weight_apply, w])⟩
   exact genericHilbertSeries_eq_frobergSeries_of_exists_isWeaklyRegular (k := k)

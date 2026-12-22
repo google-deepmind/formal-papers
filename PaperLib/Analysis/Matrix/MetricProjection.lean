@@ -8,6 +8,7 @@ public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Basic
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.Matrix.Frobenius
+public import TauCeti.Analysis.Matrix.HardThreshold
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 
 import TauCeti.Analysis.InnerProductSpace.SingularValues
@@ -35,10 +36,16 @@ together with topological, semialgebraic, and closed-form Frobenius metric proje
 * Unit-column and $\ell_0$ projections: `Matrix.mem_metricProjSet_unitColNormSet_iff`,
   `Matrix.metricProjSet_unitColNormSet_eq_singleton_mul_diagonal`,
   `Matrix.existsUnique_mem_metricProjSet_unitColNormSet_iff`, `Matrix.IsTopMagnitudeSupport`,
-  `Matrix.IsTieFreeThreshold`, `Matrix.hardThresholdSupport`, `Matrix.hardThreshold`,
+  `Matrix.IsTieFreeThreshold`, `Matrix.hardThresholdSupport`, `Matrix.colHardThreshold`,
   `Matrix.mem_metricProjSet_l0SparseColSet_iff`,
-  `Matrix.hardThreshold_mem_metricProjSet_l0SparseColSet`,
+  `Matrix.colHardThreshold_mem_metricProjSet_l0SparseColSet`,
   `Matrix.existsUnique_mem_metricProjSet_l0SparseColSet_iff`, and $2 \times 2$ witnesses.
+
+## References
+
+* Yandong Shi, Hayoung Choi, Yuanming Shi, Yong Zhou, *Algorithm Unrolling for Massive Access
+  via Deep Neural Network with Theoretical Guarantee*, arXiv:2106.10426 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,18 +195,18 @@ theorem stiefelMatrixSet_nonempty_iff (m n : Type*) [Fintype m] [Fintype n] [Dec
     (stiefelMatrixSet m n).Nonempty ↔ Fintype.card n ≤ Fintype.card m := by
   refine ⟨fun ⟨_, hQ⟩ ↦ hQ.card_le, fun hcard ↦ ?_⟩
   let em := Fintype.equivFin m; let en := Fintype.equivFin n
-  refine ⟨Matrix.of fun i j ↦ if (em i).1 = (en j).1 then 1 else 0,
+  refine ⟨Matrix.of fun i j ↦ if (em i).val = (en j).val then 1 else 0,
     isOrthonormalCols_iff.mpr <| Matrix.ext fun j₁ j₂ ↦ ?_⟩
   rw [Matrix.mul_apply, Matrix.one_apply]
   by_cases h12 : j₁ = j₂
-  · subst h12; let i₀ : m := em.symm ⟨(en j₁).1, lt_of_lt_of_le (en j₁).2 hcard⟩
+  · subst h12; let i₀ : m := em.symm ⟨(en j₁).val, lt_of_lt_of_le (en j₁).isLt hcard⟩
     simp only [↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
     rw [Finset.sum_eq_single i₀ (fun i _ hne ↦ by
-      have hi : (em i).1 ≠ (en j₁).1 := fun hv ↦ hne (em.injective (Fin.ext (by simp [i₀, hv])))
+      have hi : (em i).val ≠ (en j₁).val := fun hv ↦ hne (em.injective (Fin.ext (by simp [i₀, hv])))
       simp [hi]) (fun h ↦ (h (Finset.mem_univ i₀)).elim)]; simp [i₀]
-  · have hv : (en j₁).1 ≠ (en j₂).1 := fun hv ↦ h12 (en.injective (Fin.ext hv))
+  · have hv : (en j₁).val ≠ (en j₂).val := fun hv ↦ h12 (en.injective (Fin.ext hv))
     simp only [h12, ↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by by_cases hi : (em i).1 = (en j₁).1 <;> simp [hi, hv]
+    exact Finset.sum_eq_zero fun i _ ↦ by by_cases hi : (em i).val = (en j₁).val <;> simp [hi, hv]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Under the Frobenius norm, every matrix in `Matrix.unitColNormSet` has squared norm $|n|$. -/
@@ -459,7 +466,7 @@ theorem exists_thinSVD_of_card_le {m n : Type*} [Fintype m] [Fintype n] [Decidab
   obtain ⟨w₀, hw₀⟩ := T.exists_orthonormalBasis_apply_eq_leftSingularVector
   let w := w₀.reindex (finCongr finrank_euclideanSpace)
   let emb : Fin (Fintype.card n) ↪ Fin (Fintype.card m) :=
-    ⟨fun k ↦ ⟨k.1, lt_of_lt_of_le k.2 hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+    ⟨fun k ↦ ⟨k.val, lt_of_lt_of_le k.isLt hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
   let U : Matrix m (Fin (Fintype.card n)) ℝ := Matrix.of fun i k ↦ (w (emb k)).ofLp i
   let V : Matrix n (Fin (Fintype.card n)) ℝ := Matrix.of fun j k ↦ (v k).ofLp j
   have hU_orth : U.IsOrthonormalCols := isOrthonormalCols_iff.mpr <| Matrix.ext fun k₁ k₂ ↦ by
@@ -476,16 +483,16 @@ theorem exists_thinSVD_of_card_le {m n : Type*} [Fintype m] [Fintype n] [Decidab
       conj_trivial, one_mul, PiLp.single_apply] at h
     simpa [Matrix.mul_apply, Matrix.one_apply, V, mul_comm, eq_comm] using h
   have hv_eq : ∀ k : Fin (Fintype.card n),
-      v k = T.rightSingularBasis ⟨k.1, by simp [finrank_euclideanSpace]⟩ := fun k ↦ by
+      v k = T.rightSingularBasis ⟨k.val, by simp [finrank_euclideanSpace]⟩ := fun k ↦ by
     simp only [v, OrthonormalBasis.reindex_apply, finCongr_symm]
     exact congrArg T.rightSingularBasis (Fin.ext rfl)
   have hTv : ∀ k : Fin (Fintype.card n), T (v k) = σ k • w (emb k) := fun k ↦ by
-    rw [hv_eq k, T.apply_rightSingularBasis ⟨k.1, by simp [finrank_euclideanSpace]⟩]
+    rw [hv_eq k, T.apply_rightSingularBasis ⟨k.val, by simp [finrank_euclideanSpace]⟩]
     by_cases hσ0 : σ k = 0; · simp [σ, hσ0]
-    have hw_eq : w (emb k) = w₀ ⟨k.1, by simp [finrank_euclideanSpace]; omega⟩ := by
+    have hw_eq : w (emb k) = w₀ ⟨k.val, by simp [finrank_euclideanSpace]; omega⟩ := by
       simp only [w, emb, OrthonormalBasis.reindex_apply, finCongr_symm]
       exact congrArg w₀ (Fin.ext rfl)
-    rw [hw_eq, hw₀ ⟨k.1, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]; rfl
+    rw [hw_eq, hw₀ ⟨k.val, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]; rfl
   have hA : A = U * Matrix.diagonal σ * Vᵀ := by
     apply toEuclideanLin.injective; refine v.toBasis.ext fun k ↦ ?_
     simp only [OrthonormalBasis.coe_toBasis]
@@ -902,7 +909,7 @@ private lemma IsTopMagnitudeSupport.sum_sq_ge {m : Type*} [Fintype m] {τ : ℕ}
     by_cases hemp : (T \ S) = ∅
     · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     obtain ⟨i₀, hi₀, hmax⟩ := Finset.exists_max_image (T \ S) (fun i' ↦ a i' ^ 2)
-      (Finset.nonempty_iff_ne_empty.mpr hemp)
+      (Finset.ne_empty_iff_nonempty.mp hemp)
     exact ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
       (nsmul_le_nsmul_left (sq_nonneg (a i₀)) hcard_sdiff)).trans <|
       Finset.card_nsmul_le_sum (S \ T) (fun i ↦ a i ^ 2) (a i₀ ^ 2) fun i hi ↦ by
@@ -945,14 +952,16 @@ theorem exists_isTopMagnitudeSupport {m : Type*} [Fintype m] (τ : ℕ) (v : m �
   rw [← Finset.sum_union hdisj]; exact hS_max (T ∪ E) (Finset.mem_powersetCard.mpr
     ⟨Finset.subset_univ _, by rw [Finset.card_union_of_disjoint hdisj, hE_card]; omega⟩)
 
-/-- Canonical columnwise hard-thresholding operator $\mathrm{hard}_\tau(A)$. -/
-noncomputable def hardThreshold {m n : Type*} [Fintype m] (τ : ℕ) (A : Matrix m n ℝ) :
+/-- Canonical columnwise top-$\tau$ hard-thresholding operator $\mathrm{hard}_\tau(A)$, retaining a
+top-$\min(\tau, |m|)$ magnitude support in each column (distinct from the entrywise real-cutoff
+operator `Matrix.hardThreshold` in `TauCeti.Analysis.Matrix.HardThreshold`). -/
+noncomputable def colHardThreshold {m n : Type*} [Fintype m] (τ : ℕ) (A : Matrix m n ℝ) :
     Matrix m n ℝ :=
   hardThresholdSupport (fun j ↦ (exists_isTopMagnitudeSupport τ (A.col j)).choose) A
 
-/-- Definitional expansion of `Matrix.hardThreshold`. -/
-theorem hardThreshold_def {m n : Type*} [Fintype m] (τ : ℕ) (A : Matrix m n ℝ) :
-    hardThreshold τ A =
+/-- Definitional expansion of `Matrix.colHardThreshold`. -/
+theorem colHardThreshold_def {m n : Type*} [Fintype m] (τ : ℕ) (A : Matrix m n ℝ) :
+    colHardThreshold τ A =
       hardThresholdSupport (fun j ↦ (exists_isTopMagnitudeSupport τ (A.col j)).choose) A := rfl
 
 private lemma sum_sub_sq_of_support_subset {m : Type*} [Fintype m] (a b : m → ℝ)
@@ -1016,25 +1025,26 @@ theorem mem_metricProjSet_l0SparseColSet_iff {m n : Type*} [Fintype m] [Fintype 
     change ∑ i : m, (A i j - hardThresholdSupport S A i j) ^ 2 = _
     rw [sum_sub_sq_of_support_subset _ _ (T := S j) (fun i hi ↦ by simp [hi]),
       Finset.sum_eq_zero fun i hi ↦ by simp [hi], zero_add]
-  have hH_mem : hardThreshold τ A ∈ l0SparseColSet τ m n :=
+  have hH_mem : colHardThreshold τ A ∈ l0SparseColSet τ m n :=
     mem_l0SparseColSet_iff_exists_finset.mpr fun j ↦
-      ⟨S₀ j, by rw [(hS₀ j).1]; exact min_le_left _ _, fun i hi ↦ by simp [hardThreshold, S₀, hi]⟩
-  have hZ_ge : ∀ Z ∈ l0SparseColSet τ m n, ‖A - hardThreshold τ A‖ ^ 2 ≤ ‖A - Z‖ ^ 2 := by
+      ⟨S₀ j, by rw [(hS₀ j).1]; exact min_le_left _ _,
+        fun i hi ↦ by simp [colHardThreshold, S₀, hi]⟩
+  have hZ_ge : ∀ Z ∈ l0SparseColSet τ m n, ‖A - colHardThreshold τ A‖ ^ 2 ≤ ‖A - Z‖ ^ 2 := by
     intro Z hZ; rw [mem_l0SparseColSet_iff_exists_finset] at hZ
-    rw [hardThreshold_def, hHT_sq, frobenius_norm_sq_eq_sum_col]
+    rw [colHardThreshold_def, hHT_sq, frobenius_norm_sq_eq_sum_col]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     obtain ⟨T, hT_card, hT_zero⟩ := hZ j; rw [EuclideanSpace.real_norm_sq_eq]
     change _ ≤ ∑ i : m, (A i j - Z i j) ^ 2; rw [sum_sub_sq_of_support_subset _ _ hT_zero]
     linarith [hS₀_max j hT_card, Finset.sum_nonneg (s := T) fun i _ ↦ sq_nonneg (A i j - Z i j)]
   rw [NormedSpace.mem_metricProjSet_iff_forall_dist_le (l0SparseColSet_nonempty τ m n)]
   refine ⟨fun ⟨hB_mem, hB_le⟩ ↦ ?_, fun ⟨S, hS, hBeq⟩ ↦ hBeq ▸ ?_⟩
-  · have hB_sq_eq : ‖A - B‖ ^ 2 = ‖A - hardThreshold τ A‖ ^ 2 :=
+  · have hB_sq_eq : ‖A - B‖ ^ 2 = ‖A - colHardThreshold τ A‖ ^ 2 :=
       le_antisymm (pow_le_pow_left₀ (norm_nonneg _)
         (by simpa [dist_eq_norm] using hB_le _ hH_mem) 2) (hZ_ge B hB_mem)
     rw [mem_l0SparseColSet_iff_exists_finset] at hB_mem; choose S hS_card hS_zero using hB_mem
     have hgap_sum : (∑ j : n, ((∑ i ∈ S j, (A i j - B i j) ^ 2) +
         ((∑ i ∈ S₀ j, A i j ^ 2) - ∑ i ∈ S j, A i j ^ 2))) = 0 := by
-      rw [frobenius_norm_sq_eq_sum_col, hardThreshold_def, hHT_sq] at hB_sq_eq
+      rw [frobenius_norm_sq_eq_sum_col, colHardThreshold_def, hHT_sq] at hB_sq_eq
       have hsub := sub_eq_zero.mpr hB_sq_eq; rw [← Finset.sum_sub_distrib] at hsub
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hsub
       rw [EuclideanSpace.real_norm_sq_eq]; change _ = (∑ i : m, (A i j - B i j) ^ 2) - _
@@ -1063,18 +1073,19 @@ theorem mem_metricProjSet_l0SparseColSet_iff {m n : Type*} [Fintype m] [Fintype 
       (fun j ↦ ⟨S j, by rw [(hS j).1]; exact min_le_left _ _, fun i hi ↦ by simp [hi]⟩),
       fun Z hZ ↦ ?_⟩
     rw [dist_eq_norm, dist_eq_norm]
-    have hsq_eq : ‖A - hardThresholdSupport S A‖ ^ 2 = ‖A - hardThreshold τ A‖ ^ 2 := by
-      rw [hHT_sq, hardThreshold_def, hHT_sq]; refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have hsq_eq : ‖A - hardThresholdSupport S A‖ ^ 2 = ‖A - colHardThreshold τ A‖ ^ 2 := by
+      rw [hHT_sq, colHardThreshold_def, hHT_sq]; refine Finset.sum_congr rfl fun j _ ↦ ?_
       have heq_max : (∑ i ∈ S j, A i j ^ 2) = ∑ i ∈ S₀ j, A i j ^ 2 :=
         le_antisymm (hS₀_max j (by rw [(hS j).1]; exact min_le_left _ _))
           ((hS j).sum_sq_ge (by rw [(hS₀ j).1]; exact min_le_left _ _))
       linarith
     exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hsq_eq.le.trans (hZ_ge Z hZ))
 
-/-- Canonical hard thresholding belongs to `NormedSpace.metricProjSet (l0SparseColSet τ m n) A`. -/
-theorem hardThreshold_mem_metricProjSet_l0SparseColSet {m n : Type*} [Fintype m] [Fintype n]
+/-- Canonical columnwise hard thresholding belongs to
+`NormedSpace.metricProjSet (l0SparseColSet τ m n) A`. -/
+theorem colHardThreshold_mem_metricProjSet_l0SparseColSet {m n : Type*} [Fintype m] [Fintype n]
     (τ : ℕ) (A : Matrix m n ℝ) :
-    hardThreshold τ A ∈ NormedSpace.metricProjSet (l0SparseColSet τ m n) A :=
+    colHardThreshold τ A ∈ NormedSpace.metricProjSet (l0SparseColSet τ m n) A :=
   mem_metricProjSet_l0SparseColSet_iff.mpr
     ⟨fun j ↦ (exists_isTopMagnitudeSupport τ (A.col j)).choose,
       fun j ↦ (exists_isTopMagnitudeSupport τ (A.col j)).choose_spec, rfl⟩
@@ -1145,17 +1156,19 @@ theorem existsUnique_mem_metricProjSet_l0SparseColSet_iff {m n : Type*} [Fintype
       (Finset.mem_insert.mp hm).elim (fun h ↦ hi' (h ▸ hi)) (Finset.notMem_erase i (S₀ j₀))
     simp only [hardThresholdSupport_apply, S₂, ↓reduceIte, hi, hi_notT] at hentry
     exact hai_ne hentry
-  · refine ⟨hardThreshold τ A, hardThreshold_mem_metricProjSet_l0SparseColSet τ A, fun B hB ↦ ?_⟩
+  · refine ⟨colHardThreshold τ A, colHardThreshold_mem_metricProjSet_l0SparseColSet τ A,
+      fun B hB ↦ ?_⟩
     dsimp only at hB; rcases mem_metricProjSet_l0SparseColSet_iff.mp hB with ⟨S, hS, rfl⟩
-    ext i j; simpa [hardThreshold_def, hardThresholdSupport_apply] using
+    ext i j; simpa [colHardThreshold_def, hardThresholdSupport_apply] using
       (htie j).ite_eq (hS j) (exists_isTopMagnitudeSupport τ (A.col j)).choose_spec i
 
 /-- Under columnwise `IsTieFreeThreshold`, the projection onto `l0SparseColSet` is a singleton. -/
-theorem metricProjSet_l0SparseColSet_eq_singleton_hardThreshold {m n : Type*} [Fintype m]
+theorem metricProjSet_l0SparseColSet_eq_singleton_colHardThreshold {m n : Type*} [Fintype m]
     [Fintype n] {τ : ℕ} {A : Matrix m n ℝ} (htie : ∀ j : n, IsTieFreeThreshold τ (A.col j)) :
-    NormedSpace.metricProjSet (l0SparseColSet τ m n) A = {hardThreshold τ A} := by
+    NormedSpace.metricProjSet (l0SparseColSet τ m n) A = {colHardThreshold τ A} := by
   obtain ⟨B₀, hB₀, huniq⟩ := (existsUnique_mem_metricProjSet_l0SparseColSet_iff τ A).mpr htie
-  have hH : hardThreshold τ A = B₀ := huniq _ (hardThreshold_mem_metricProjSet_l0SparseColSet τ A)
+  have hH : colHardThreshold τ A = B₀ :=
+    huniq _ (colHardThreshold_mem_metricProjSet_l0SparseColSet τ A)
   ext B; rw [Set.mem_singleton_iff, hH]; exact ⟨fun hB ↦ huniq B hB, fun h ↦ h ▸ hB₀⟩
 
 /-- $2 \times 2$ tie witness for `l0SparseColSet 1` with two distinct Frobenius projections. -/

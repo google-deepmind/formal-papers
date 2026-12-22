@@ -91,6 +91,11 @@ For chessboard complexes, we establish:
   `AbstractSimplicialComplex.isPathConnected_biInter_argmaxOpenNhds_chessboardStarVerts`,
   `AbstractSimplicialComplex.nonempty_biInter_argmaxOpenNhds_chessboardStarVerts`:
   closed-star covers, star-cover subcomplexes, and regular-neighborhood intersection models.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,11 +224,11 @@ theorem eulerChar_relabelEquiv (K : AbstractSimplicialComplex ι) (e : ι ≃ κ
     eulerChar_def, PreAbstractSimplicialComplex.eulerChar_def]
   let φ : Face K.toPreAbstractSimplicialComplex ≃
       Face (K.relabelEquiv e).toPreAbstractSimplicialComplex :=
-    { toFun := fun σ ↦ ⟨σ.1.map e.toEmbedding, by
+    { toFun := fun σ ↦ ⟨σ.val.map e.toEmbedding, by
         rw [mem_toPreAbstractSimplicialComplex, mem_relabelEquiv_iff]
-        have hback : (σ.1.map e.toEmbedding).map e.symm.toEmbedding = σ.1 := by ext x; simp
-        rw [hback]; exact σ.2⟩
-      invFun := fun τ ↦ ⟨τ.1.map e.symm.toEmbedding, τ.2⟩
+        have hback : (σ.val.map e.toEmbedding).map e.symm.toEmbedding = σ.val := by ext x; simp
+        rw [hback]; exact σ.property⟩
+      invFun := fun τ ↦ ⟨τ.val.map e.symm.toEmbedding, τ.property⟩
       left_inv := fun σ ↦ Subtype.ext (by ext x; simp)
       right_inv := fun τ ↦ Subtype.ext (by ext x; simp) }
   rw [← finsum_comp_equiv φ]
@@ -251,19 +256,21 @@ theorem oneSkeleton_relabelEquiv_connected (K : AbstractSimplicialComplex ι) (e
 /-- Any two points supported in a common face `σ ∈ K` are joined by a straight-line path in
 `Realization K`. -/
 private lemma joined_of_mem_standardSimplex {K : AbstractSimplicialComplex ι} (σ : Face K)
-    (x y : StandardSimplex σ.1) :
+    (x y : StandardSimplex σ.val) :
     Joined (faceInclusion K σ x) (faceInclusion K σ y) := by
   classical
-  have hconv : Convex ℝ (convexHull ℝ (Finset.image (fun v : ι ↦ Finsupp.single v (1 : ℝ)) σ.1 :
+  have hconv : Convex ℝ (convexHull ℝ (Finset.image (fun v : ι ↦ Finsupp.single v (1 : ℝ)) σ.val :
       Set (ι →₀ ℝ))) := convex_convexHull ℝ _
   let γ : Path (faceInclusion K σ x) (faceInclusion K σ y) :=
     { toFun := fun t ↦ faceInclusion K σ
-        ⟨(1 - (t : ℝ)) • x.1 + (t : ℝ) • y.1,
-          hconv x.2 y.2 (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel (1 : ℝ) (t : ℝ))⟩
+        ⟨(1 - (t : ℝ)) • x.val + (t : ℝ) • y.val,
+          hconv x.property y.property (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel
+              (1 : ℝ) (t : ℝ))⟩
       continuous_toFun := by
         refine (continuous_faceInclusion K σ).comp ?_
         refine continuous_induced_rng.mpr (continuous_pi fun v ↦ ?_)
-        have hlin : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) * x.1 v + (t : ℝ) * y.1 v) :=
+        have hlin : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) * x.val v +
+            (t : ℝ) * y.val v) :=
           by fun_prop
         exact hlin.congr fun t ↦ by simp
       source' := Subtype.ext (by simp [faceInclusion_val])
@@ -273,12 +280,12 @@ private lemma joined_of_mem_standardSimplex {K : AbstractSimplicialComplex ι} (
 /-- Every point `x : Realization K` is joined by a path to `vertex K v` for any
 `v ∈ x.1.support`. -/
 private lemma joined_vertex_of_mem_support {K : AbstractSimplicialComplex ι} (x : Realization K)
-    {v : ι} (hv : v ∈ x.1.support) : Joined x (vertex K v) := by
+    {v : ι} (hv : v ∈ x.val.support) : Joined x (vertex K v) := by
   classical
   let σ : Face K := carrier K x
-  let x' : StandardSimplex σ.1 := ⟨x.1, mem_convexHull_carrier K x⟩
-  have hvσ : v ∈ σ.1 := by simpa [σ, carrier_val] using hv
-  let v' : StandardSimplex σ.1 := ⟨Finsupp.single v 1,
+  let x' : StandardSimplex σ.val := ⟨x.val, mem_convexHull_carrier K x⟩
+  have hvσ : v ∈ σ.val := by simpa [σ, carrier_val] using hv
+  let v' : StandardSimplex σ.val := ⟨Finsupp.single v 1,
     subset_convexHull ℝ _ (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hvσ))⟩
   have hx : faceInclusion K σ x' = x := Subtype.ext (faceInclusion_val K σ x')
   have hv_eq : faceInclusion K σ v' = vertex K v := Subtype.ext (by simp [faceInclusion_val, v'])
@@ -290,9 +297,9 @@ private lemma joined_vertex_of_oneSkeleton_adj {K : AbstractSimplicialComplex ι
   classical
   have hmem : ({u, v} : Finset ι) ∈ K := (oneSkeleton_adj.mp hadj).2
   let σ : Face K := ⟨{u, v}, hmem⟩
-  let u' : StandardSimplex σ.1 := ⟨Finsupp.single u 1, subset_convexHull ℝ _
+  let u' : StandardSimplex σ.val := ⟨Finsupp.single u 1, subset_convexHull ℝ _
     (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_insert_self u {v})))⟩
-  let v' : StandardSimplex σ.1 := ⟨Finsupp.single v 1, subset_convexHull ℝ _
+  let v' : StandardSimplex σ.val := ⟨Finsupp.single v 1, subset_convexHull ℝ _
     (Finset.mem_coe.mpr (Finset.mem_image_of_mem _
       (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))))⟩
   have hu : faceInclusion K σ u' = vertex K u := Subtype.ext (by simp [faceInclusion_val, u'])
@@ -552,7 +559,7 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
   let S := {σ : Finset (Fin m × Fin k) // σ ∈ chessboardComplex m k ∧ σ.card = p + 1}
   let P := Finset.powersetCard (p + 1) (Finset.univ : Finset (Fin m))
   let Q := Finset.powersetCard (p + 1) (Finset.univ : Finset (Fin k))
-  let T := Σ (R : P) (C : Q), ↥R.1 ≃ ↥C.1
+  let T := Σ (R : P) (C : Q), ↥R.val ≃ ↥C.val
   have hncard : Set.ncard {σ : Finset (Fin m × Fin k) |
       σ ∈ (chessboardComplex m k).toPreAbstractSimplicialComplex ∧ σ.card = p + 1} =
       Fintype.card S := by
@@ -568,13 +575,13 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
       ⟨Finset.subset_univ _, (Finset.card_image_of_injOn hinj1).trans hcard⟩⟩
     let C : Q := ⟨σ.image Prod.snd, Finset.mem_powersetCard.mpr
       ⟨Finset.subset_univ _, (Finset.card_image_of_injOn hinj2).trans hcard⟩⟩
-    have huniq1 : ∀ r : ↥R.1, ∃! c : ↥C.1, (r.1, c.1) ∈ σ := fun r ↦ by
-      obtain ⟨v, hv, hvr⟩ := Finset.mem_image.mp r.2
+    have huniq1 : ∀ r : ↥R.val, ∃! c : ↥C.val, (r.val, c.val) ∈ σ := fun r ↦ by
+      obtain ⟨v, hv, hvr⟩ := Finset.mem_image.mp r.property
       refine ⟨⟨v.2, Finset.mem_image_of_mem Prod.snd hv⟩, by rwa [← hvr], ?_⟩
       rintro ⟨c, _⟩ hc
       exact Subtype.ext (congrArg Prod.snd (hinj1 hc hv hvr.symm))
-    have huniq2 : ∀ c : ↥C.1, ∃! r : ↥R.1, (r.1, c.1) ∈ σ := fun c ↦ by
-      obtain ⟨v, hv, hvc⟩ := Finset.mem_image.mp c.2
+    have huniq2 : ∀ c : ↥C.val, ∃! r : ↥R.val, (r.val, c.val) ∈ σ := fun c ↦ by
+      obtain ⟨v, hv, hvc⟩ := Finset.mem_image.mp c.property
       refine ⟨⟨v.1, Finset.mem_image_of_mem Prod.fst hv⟩, by rwa [← hvc], ?_⟩
       rintro ⟨r, _⟩ hr
       exact Subtype.ext (congrArg Prod.fst (hinj2 hr hv hvc.symm))
@@ -585,8 +592,8 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
              right_inv := fun c ↦ (huniq1 (huniq2 c).choose).unique
                (huniq1 (huniq2 c).choose).choose_spec.1 (huniq2 c).choose_spec.1 }⟩
   let fromT : T → S := fun t ↦
-    let σ : Finset (Fin m × Fin k) := Finset.univ.image fun r : ↥t.1.1 ↦ (r.1, (t.2.2 r).1)
-    have hRcard : t.1.1.card = p + 1 := (Finset.mem_powersetCard.mp t.1.2).2
+    let σ : Finset (Fin m × Fin k) := Finset.univ.image fun r : ↥t.1.val ↦ (r.val, (t.2.2 r).val)
+    have hRcard : t.1.val.card = p + 1 := (Finset.mem_powersetCard.mp t.1.property).2
     have hσ_card : σ.card = p + 1 := by
       rw [Finset.card_image_of_injective _ (fun a b h ↦ Subtype.ext (congrArg Prod.fst h)),
         Finset.card_univ, Fintype.card_coe, hRcard]
@@ -598,10 +605,11 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
       have hr : ra ≠ rb := fun h ↦ hab (by rw [h])
       exact ⟨fun h ↦ hr (Subtype.ext h), fun h ↦ hr (t.2.2.injective (Subtype.ext h))⟩
     ⟨σ, hσ_mem, hσ_card⟩
-  have hmem_toT : ∀ (s : S) (r : ↥(toT s).1.1), (r.1, ((toT s).2.2 r).1) ∈ s.1 := fun s r ↦ by
+  have hmem_toT : ∀ (s : S) (r : ↥(toT s).1.val), (r.val, ((toT s).2.2 r).val) ∈ s.val :=
+      fun s r ↦ by
     rcases s with ⟨σ, hσ, hcard⟩
-    exact (Exists.choose_spec (p := fun c : ↥(toT ⟨σ, hσ, hcard⟩).2.1.1 ↦
-      (r.1, c.1) ∈ σ ∧ ∀ y, (r.1, y.1) ∈ σ → y = c) _).1
+    exact (Exists.choose_spec (p := fun c : ↥(toT ⟨σ, hσ, hcard⟩).2.1.val ↦
+      (r.val, c.val) ∈ σ ∧ ∀ y, (r.val, y.val) ∈ σ → y = c) _).1
   have e : S ≃ T :=
     { toFun := toT
       invFun := fromT
@@ -616,23 +624,23 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
           subst h1; subst h2
           exact hmem_toT ⟨σ, hσ, hcard⟩ ⟨r', hr'⟩
         · intro hrc
-          have hr : r ∈ (toT ⟨σ, hσ, hcard⟩).1.1 := Finset.mem_image_of_mem Prod.fst hrc
+          have hr : r ∈ (toT ⟨σ, hσ, hcard⟩).1.val := Finset.mem_image_of_mem Prod.fst hrc
           have hmem := hmem_toT ⟨σ, hσ, hcard⟩ ⟨r, hr⟩
-          have hc : ((toT ⟨σ, hσ, hcard⟩).2.2 ⟨r, hr⟩).1 = c := by
+          have hc : ((toT ⟨σ, hσ, hcard⟩).2.2 ⟨r, hr⟩).val = c := by
             by_contra hne
-            have hne' : (r, ((toT ⟨σ, hσ, hcard⟩).2.2 ⟨r, hr⟩).1) ≠ (r, c) :=
+            have hne' : (r, ((toT ⟨σ, hσ, hcard⟩).2.2 ⟨r, hr⟩).val) ≠ (r, c) :=
               fun h ↦ hne (congrArg Prod.snd h)
             exact ((mem_chessboardComplex_iff.mp hσ).2 _ hmem _ hrc hne').1 rfl
           exact ⟨⟨r, hr⟩, Prod.ext rfl hc⟩
       right_inv := fun ⟨R, C, f⟩ ↦ by
-        have hR : (fromT ⟨R, C, f⟩).1.image Prod.fst = R.1 := by
+        have hR : (fromT ⟨R, C, f⟩).val.image Prod.fst = R.val := by
           ext r
           simp only [fromT, Finset.mem_image, Finset.mem_univ, true_and, exists_exists_eq_and]
-          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hr ↦ ⟨⟨r, hr⟩, rfl⟩⟩
-        have hC : (fromT ⟨R, C, f⟩).1.image Prod.snd = C.1 := by
+          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hr ↦ ⟨⟨r, hr⟩, rfl⟩⟩
+        have hC : (fromT ⟨R, C, f⟩).val.image Prod.snd = C.val := by
           ext c
           simp only [fromT, Finset.mem_image, Finset.mem_univ, true_and, exists_exists_eq_and]
-          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (f a).2, fun hc ↦ ⟨f.symm ⟨c, hc⟩, by simp⟩⟩
+          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (f a).property, fun hc ↦ ⟨f.symm ⟨c, hc⟩, by simp⟩⟩
         have hR' : (toT (fromT ⟨R, C, f⟩)).1 = R := Subtype.ext hR
         have hC' : (toT (fromT ⟨R, C, f⟩)).2.1 = C := Subtype.ext hC
         have hmem_all := hmem_toT (fromT ⟨R, C, f⟩)
@@ -646,16 +654,16 @@ theorem faceCount_chessboardComplex (m k p : ℕ) :
         have hmem := hmem_all ⟨r, hr⟩
         obtain ⟨x, -, hx⟩ := Finset.mem_image.mp hmem
         have hxr : x = ⟨r, hr⟩ := Subtype.ext (congrArg Prod.fst hx)
-        have hsnd : (f x).1 = (f' ⟨r, hr⟩).1 := congrArg Prod.snd hx
+        have hsnd : (f x).val = (f' ⟨r, hr⟩).val := congrArg Prod.snd hx
         exact hsnd.symm.trans (by rw [hxr]) }
   rw [Fintype.card_congr e]
   simp only [T, Fintype.card_sigma]
-  have hinner : ∀ (R : P) (C : Q), Fintype.card (↥R.1 ≃ ↥C.1) = (p + 1).factorial := by
+  have hinner : ∀ (R : P) (C : Q), Fintype.card (↥R.val ≃ ↥C.val) = (p + 1).factorial := by
     intro R C
-    have hR : Fintype.card ↥R.1 = p + 1 := by
-      rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp R.2).2
-    have hC : Fintype.card ↥C.1 = p + 1 := by
-      rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp C.2).2
+    have hR : Fintype.card ↥R.val = p + 1 := by
+      rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp R.property).2
+    have hC : Fintype.card ↥C.val = p + 1 := by
+      rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp C.property).2
     rw [Fintype.card_congr (Equiv.equivCongr (Fintype.equivFinOfCardEq hR)
       (Fintype.equivFinOfCardEq hC)), Fintype.card_perm, Fintype.card_fin]
   simp_rw [hinner, Finset.sum_const, Finset.card_univ, smul_eq_mul]
@@ -874,9 +882,9 @@ theorem isCone_restrict_chessboardStarVerts (m k : ℕ) (j₀ : Fin k) (i : Fin 
   rcases ha with rfl | ha <;> rcases hb with rfl | hb
   · exact absurd rfl hab
   · obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hb
-    exact (w.2.resolve_left hab.symm).imp Ne.symm Ne.symm
+    exact (w.property.resolve_left hab.symm).imp Ne.symm Ne.symm
   · obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp ha
-    exact w.2.resolve_left hab
+    exact w.property.resolve_left hab
   · exact hσ.2 a ha b hb hab
 
 /-- The geometric realization of the closed star of `(i, j₀)` in `chessboardComplex m k` is
@@ -944,11 +952,11 @@ def chessboardStarInterEquiv {m k : ℕ} (j₀ : Fin k) {s : Finset (Fin m)} (hs
   let eSplit : ↥(⋂ i ∈ s, chessboardStarVerts m k j₀ i) ≃
       {a : Fin m // a ∉ s} × {b : Fin k // b ≠ j₀} :=
     { toFun := fun v ↦
-        have hv : v.1.1 ∉ s ∧ v.1.2 ≠ j₀ :=
-          (Set.ext_iff.mp (biInter_chessboardStarVerts_eq j₀ hs) v.1).mp v.2
-        (⟨v.1.1, hv.1⟩, ⟨v.1.2, hv.2⟩)
-      invFun := fun p ↦ ⟨(p.1.1, p.2.1), by
-        rw [biInter_chessboardStarVerts_eq j₀ hs]; exact ⟨p.1.2, p.2.2⟩⟩
+        have hv : v.val.1 ∉ s ∧ v.val.2 ≠ j₀ :=
+          (Set.ext_iff.mp (biInter_chessboardStarVerts_eq j₀ hs) v.val).mp v.property
+        (⟨v.val.1, hv.1⟩, ⟨v.val.2, hv.2⟩)
+      invFun := fun p ↦ ⟨(p.1.val, p.2.val), by
+        rw [biInter_chessboardStarVerts_eq j₀ hs]; exact ⟨p.1.property, p.2.property⟩⟩
       left_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl)
       right_inv := fun _ ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl) }
   exact eSplit.trans (Equiv.prodCongr eRow eCol)
@@ -963,12 +971,12 @@ theorem relabelEquiv_restrict_biInter_chessboardStarVerts {m k : ℕ} (j₀ : Fi
   classical
   have hfst : ∀ x y : ↥(⋂ i ∈ s, chessboardStarVerts m k j₀ i),
       (chessboardStarInterEquiv j₀ hs x).1 = (chessboardStarInterEquiv j₀ hs y).1 ↔
-        x.1.1 = y.1.1 := fun x y ↦ by
+        x.val.1 = y.val.1 := fun x y ↦ by
     simp only [chessboardStarInterEquiv, Equiv.trans_apply, Equiv.prodCongr_apply,
       Prod.map_fst, Equiv.coe_fn_mk, EmbeddingLike.apply_eq_iff_eq, Subtype.mk.injEq]
   have hsnd : ∀ x y : ↥(⋂ i ∈ s, chessboardStarVerts m k j₀ i),
       (chessboardStarInterEquiv j₀ hs x).2 = (chessboardStarInterEquiv j₀ hs y).2 ↔
-        x.1.2 = y.1.2 := fun x y ↦ by
+        x.val.2 = y.val.2 := fun x y ↦ by
     simp only [chessboardStarInterEquiv, Equiv.trans_apply, Equiv.prodCongr_apply,
       Prod.map_snd, Equiv.coe_fn_mk, EmbeddingLike.apply_eq_iff_eq, Subtype.mk.injEq]
   apply SetLike.ext
@@ -979,11 +987,11 @@ theorem relabelEquiv_restrict_biInter_chessboardStarVerts {m k : ℕ} (j₀ : Fi
   let e := chessboardStarInterEquiv j₀ hs
   constructor
   · intro h a ha b hb hab
-    have ha' : (e.symm a).1 ∈ (τ.map e.symm.toEmbedding).image Subtype.val :=
+    have ha' : (e.symm a).val ∈ (τ.map e.symm.toEmbedding).image Subtype.val :=
       Finset.mem_image.mpr ⟨e.symm a, Finset.mem_map.mpr ⟨a, ha, rfl⟩, rfl⟩
-    have hb' : (e.symm b).1 ∈ (τ.map e.symm.toEmbedding).image Subtype.val :=
+    have hb' : (e.symm b).val ∈ (τ.map e.symm.toEmbedding).image Subtype.val :=
       Finset.mem_image.mpr ⟨e.symm b, Finset.mem_map.mpr ⟨b, hb, rfl⟩, rfl⟩
-    have hne : (e.symm a).1 ≠ (e.symm b).1 := fun h' ↦ hab (e.symm.injective (Subtype.ext h'))
+    have hne : (e.symm a).val ≠ (e.symm b).val := fun h' ↦ hab (e.symm.injective (Subtype.ext h'))
     have ⟨h1, h2⟩ := h _ ha' _ hb' hne
     exact ⟨fun heq ↦ h1 ((hfst (e.symm a) (e.symm b)).mp (by simpa [e] using heq)),
       fun heq ↦ h2 ((hsnd (e.symm a) (e.symm b)).mp (by simpa [e] using heq))⟩
@@ -1073,7 +1081,7 @@ theorem restrict_chessboardStarCoverSubcomplex_eq {m k : ℕ} (hm : 2 ≤ m) (j�
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, i, ?_⟩⟩
   rintro v hv
   obtain ⟨w, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hv)
-  exact hW w.2
+  exact hW w.property
 
 /-- The argmax regular open neighborhoods of the closed stars `chessboardStarVerts m k j₀ i` cover
 the entire realization of `chessboardStarCoverSubcomplex m k hm j₀`. -/

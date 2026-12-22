@@ -34,6 +34,11 @@ energy equivalence with weighted decay transfer, and non-vacuity witnesses.
 `linearHarmonicFwdConst`, `linearHarmonicInvConst`, `coupledH1Energy_shiftVolterraFwd_linear_le`,
 `coupledH1Energy_shiftVolterraInv_harmonic_le`, `coupledH1Energy_le_mul_shiftVolterraFwd_linear`,
 `coupledH1Energy_decay_transfer_of_weighted`, `not_isShiftVolterraInversePair_linear_zero`.
+
+## References
+
+* Mauricio Linhares Galvao, Tiago Roux Oliveira, Miroslav Krstic, *Extremum Seeking for Stefan
+  PDE with Moving Boundary*, arXiv:2311.06680 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,7 +487,7 @@ end ExtendIcc
 noncomputable def IsShiftVolterraInversePair.linearEquiv {K k : ℝ → ℝ}
     (hpair : IsShiftVolterraInversePair K k) (hK : Continuous K) (hk : Continuous k)
     {s : ℝ} (hs : 0 ≤ s) : (C(Icc (0 : ℝ) s, ℝ) × ℝ) ≃ₗ[ℝ] (C(Icc (0 : ℝ) s, ℝ) × ℝ) where
-  toFun p := (⟨fun x ↦ shiftVolterraFwd K s (extendIccZero hs p.1) p.2 x.1,
+  toFun p := (⟨fun x ↦ shiftVolterraFwd K s (extendIccZero hs p.1) p.2 x.val,
     (continuousOn_shiftVolterraFwd hK ⟨hs, le_rfl⟩
       (continuous_extendIccZero hs p.1).continuousOn p.2).domRestrict⟩, p.2)
   map_add' p q := Prod.ext (ContinuousMap.ext fun x ↦ shiftVolterraFwd_add
@@ -491,39 +496,40 @@ noncomputable def IsShiftVolterraInversePair.linearEquiv {K k : ℝ → ℝ}
     ((hK.comp (continuous_const.sub continuous_id)).mul
       (continuous_extendIccZero hs q.1)).continuousOn.intervalIntegrable) rfl
   map_smul' c p := Prod.ext (ContinuousMap.ext fun x ↦
-    shiftVolterraFwd_smul K s c (extendIccZero hs p.1) p.2 x.1) (by simp)
-  invFun q := (⟨fun x ↦ shiftVolterraInv k s (extendIccZero hs q.1) q.2 x.1,
+    shiftVolterraFwd_smul K s c (extendIccZero hs p.1) p.2 x.val) (by simp)
+  invFun q := (⟨fun x ↦ shiftVolterraInv k s (extendIccZero hs q.1) q.2 x.val,
     (continuousOn_shiftVolterraInv hk ⟨hs, le_rfl⟩
       (continuous_extendIccZero hs q.1).continuousOn q.2).domRestrict⟩, q.2)
   left_inv p := Prod.ext (ContinuousMap.ext fun x ↦ by
-    let g : C(Icc (0 : ℝ) s, ℝ) := ⟨fun y ↦ shiftVolterraFwd K s (extendIccZero hs p.1) p.2 y.1,
+    let g : C(Icc (0 : ℝ) s, ℝ) := ⟨fun y ↦ shiftVolterraFwd K s (extendIccZero hs p.1) p.2 y.val,
       (continuousOn_shiftVolterraFwd hK ⟨hs, le_rfl⟩
         (continuous_extendIccZero hs p.1).continuousOn p.2).domRestrict⟩
-    change shiftVolterraInv k s (extendIccZero hs g) p.2 x.1 = p.1 x
+    change shiftVolterraInv k s (extendIccZero hs g) p.2 x.val = p.1 x
     rw [shiftVolterraInv_congr_eqOn (w₂ := shiftVolterraFwd K s (extendIccZero hs p.1) p.2)
-        (fun y hy ↦ extendIccZero_of_mem hs g (uIcc_subset_Icc x.2 ⟨hs, le_rfl⟩ hy)),
+        (fun y hy ↦ extendIccZero_of_mem hs g (uIcc_subset_Icc x.property ⟨hs, le_rfl⟩ hy)),
       shiftVolterraInv_shiftVolterraFwd hpair hK hk p.2
-        (continuous_extendIccZero hs p.1).continuousOn, extendIccZero_of_mem hs p.1 x.2]) rfl
+        (continuous_extendIccZero hs p.1).continuousOn, extendIccZero_of_mem hs p.1 x.property]) rfl
   right_inv q := Prod.ext (ContinuousMap.ext fun x ↦ by
-    let g : C(Icc (0 : ℝ) s, ℝ) := ⟨fun y ↦ shiftVolterraInv k s (extendIccZero hs q.1) q.2 y.1,
+    let g : C(Icc (0 : ℝ) s, ℝ) := ⟨fun y ↦ shiftVolterraInv k s (extendIccZero hs q.1) q.2 y.val,
       (continuousOn_shiftVolterraInv hk ⟨hs, le_rfl⟩
         (continuous_extendIccZero hs q.1).continuousOn q.2).domRestrict⟩
-    change shiftVolterraFwd K s (extendIccZero hs g) q.2 x.1 = q.1 x
+    change shiftVolterraFwd K s (extendIccZero hs g) q.2 x.val = q.1 x
     rw [shiftVolterraFwd_congr_eqOn (u₂ := shiftVolterraInv k s (extendIccZero hs q.1) q.2)
-        (fun y hy ↦ extendIccZero_of_mem hs g (uIcc_subset_Icc x.2 ⟨hs, le_rfl⟩ hy)),
+        (fun y hy ↦ extendIccZero_of_mem hs g (uIcc_subset_Icc x.property ⟨hs, le_rfl⟩ hy)),
       shiftVolterraFwd_shiftVolterraInv hpair hK hk q.2
-        (continuous_extendIccZero hs q.1).continuousOn, extendIccZero_of_mem hs q.1 x.2]) rfl
+        (continuous_extendIccZero hs q.1).continuousOn, extendIccZero_of_mem hs q.1 x.property]) rfl
 section LinearEquivSimp
 variable {K k : ℝ → ℝ} (hp : IsShiftVolterraInversePair K k) (hK : Continuous K)
   (hk : Continuous k) {s : ℝ} (hs : 0 ≤ s) (p q : C(Icc (0 : ℝ) s, ℝ) × ℝ) (x : Icc (0 : ℝ) s)
 @[simp, grind =] theorem IsShiftVolterraInversePair.linearEquiv_fst_apply :
-    (hp.linearEquiv hK hk hs p).1 x = shiftVolterraFwd K s (extendIccZero hs p.1) p.2 x.1 := rfl
+    (hp.linearEquiv hK hk hs p).1 x = shiftVolterraFwd K s (extendIccZero hs p.1) p.2 x.val := rfl
 
 @[simp, grind =] theorem IsShiftVolterraInversePair.linearEquiv_snd_apply :
     (hp.linearEquiv hK hk hs p).2 = p.2 := rfl
 
 @[simp, grind =] theorem IsShiftVolterraInversePair.linearEquiv_symm_fst_apply :
-    ((hp.linearEquiv hK hk hs).symm q).1 x = shiftVolterraInv k s (extendIccZero hs q.1) q.2 x.1 :=
+    ((hp.linearEquiv hK hk hs).symm q).1 x =
+      shiftVolterraInv k s (extendIccZero hs q.1) q.2 x.val :=
   rfl
 
 @[simp, grind =] theorem IsShiftVolterraInversePair.linearEquiv_symm_snd_apply :
@@ -543,14 +549,14 @@ theorem shiftVolterraLinearEquiv_def : shiftVolterraLinearEquiv hK hs =
       (continuous_linearVolterraKernel Kbar) (continuous_harmonicVolterraKernel Kbar) hs := rfl
 
 @[simp, grind =] theorem shiftVolterraLinearEquiv_apply_fst : (shiftVolterraLinearEquiv hK hs p).1 x
-    = shiftVolterraFwd (linearVolterraKernel Kbar) s (extendIccZero hs p.1) p.2 x.1 := rfl
+    = shiftVolterraFwd (linearVolterraKernel Kbar) s (extendIccZero hs p.1) p.2 x.val := rfl
 
 @[simp, grind =] theorem shiftVolterraLinearEquiv_apply_snd :
     (shiftVolterraLinearEquiv hK hs p).2 = p.2 := rfl
 
 @[simp, grind =] theorem shiftVolterraLinearEquiv_symm_apply_fst :
     ((shiftVolterraLinearEquiv hK hs).symm q).1 x =
-      shiftVolterraInv (harmonicVolterraKernel Kbar) s (extendIccZero hs q.1) q.2 x.1 := rfl
+      shiftVolterraInv (harmonicVolterraKernel Kbar) s (extendIccZero hs q.1) q.2 x.val := rfl
 
 @[simp, grind =] theorem shiftVolterraLinearEquiv_symm_apply_snd :
     ((shiftVolterraLinearEquiv hK hs).symm q).2 = q.2 := rfl
@@ -1076,7 +1082,7 @@ theorem coupledH1Energy_decay_transfer_of_weighted {Kbar ρ s₀ s sMax C m t : 
 -- Positive nontrivial witness on `C([0, 1], ℝ) × ℝ`: at `Kbar = 1`, `s = 1`, `u(x) = 1 - x`,
 -- `ϑ = 1`, `p = (u, 1)` is nonzero, `e p ≠ 0`, `(e p).1 0 = 13 / 6`, and `e.symm (e p) = p`.
 example :
-    let u₀ : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ 1 - x.1, continuous_const.sub continuous_subtype_val⟩
+    let u₀ : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ 1 - x.val, continuous_const.sub continuous_subtypeVal⟩
     let p : C(Icc (0 : ℝ) 1, ℝ) × ℝ := (u₀, 1)
     let e := shiftVolterraLinearEquiv (Kbar := 1) (s := 1) zero_le_one zero_le_one
     p ≠ 0 ∧ e p ≠ 0 ∧ (e p).1 ⟨0, ⟨le_rfl, zero_le_one⟩⟩ = 13 / 6 ∧ e.symm (e p) = p := by

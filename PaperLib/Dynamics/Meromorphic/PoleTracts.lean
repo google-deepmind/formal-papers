@@ -44,6 +44,12 @@ is not an asymptotic value:
   `Dynamics.isCompact_closure_poleTract`, `Dynamics.isSimplyConnected_poleTract`,
   `Dynamics.poleTract_inter_meromorphicPoles`, `Dynamics.disjoint_poleTract`
 * `Dynamics.meroExteriorPreimage_eq_biUnion_poleTract`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -649,10 +655,10 @@ theorem exists_analyticOnNhd_halfPlane_inverse {f : ℂ → ℂ} (hf : Meromorph
     rcases (hτ_eq_one ▸ hτT : (1 : ℝ) ∈ T) with ⟨_, G₁, hG₁, hG₁0⟩
     have hc_eq : c = c' ∘ (Subtype.val : unitInterval → ℝ) := by
       ext x; dsimp [c']; congr 1
-      exact (projIcc_of_mem zero_le_one x.2).symm
+      exact (projIcc_of_mem zero_le_one x.property).symm
     refine TauCeti.continuesAlong_iff_exists.mpr ⟨G₁ ∘ Subtype.val, ?_, by simpa [c'] using hG₁0⟩
     rw [hc_eq]
-    exact hG₁.reparam continuous_subtype_val.continuousOn fun x _ ↦ x.2
+    exact hG₁.reparam continuous_subtypeVal.continuousOn fun x _ ↦ x.property
   obtain ⟨F, hF_an, hF_germ⟩ := hcont_inside.exists_analyticOnNhd hH_open hH_sc hζ₀
   have hF_z₀ : F ζ₀ = z₀ := hF_germ.eq_of_nhds.trans hg₀_z₀
   have hF_prop : ∀ ζ ∈ H, poleMultiplicity f (F ζ) = 0 ∧ meroEval f (F ζ) = Complex.exp (-ζ) := by
@@ -901,7 +907,7 @@ theorem exists_poleTract_parametrization {f : ℂ → ℂ} (hf : InClassB f) {R�
     obtain ⟨hnp, hmeq⟩ := hφ₀_spec _ (ball_subset_ball hε_lt_ε₀.le (hexp_in_ε ζ hζ))
       (Complex.exp_ne_zero _)
     refine ⟨hnp, hmeq.trans ?_⟩
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hm_c_ne, Complex.exp_neg]
+    rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hm_c_ne, Complex.exp_neg]
   let ζ₀ : ℂ := (((m : ℝ) * Real.log (ε / 2) : ℝ) : ℂ)
   have hζ₀_Hε : ζ₀ ∈ H_ε := by
     simp only [H_ε, ζ₀, mem_ofPred, Complex.ofReal_re]
@@ -1022,7 +1028,7 @@ theorem exists_poleTract_parametrization {f : ℂ → ℂ} (hf : InClassB f) {R�
     simp only [Φ, hu0, ↓reduceIte]
     obtain ⟨hnp, hmeq⟩ := hF_spec _ (hmlog_H' u hu hu0)
     refine ⟨hnp, hmeq.trans ?_⟩
-    rw [Complex.exp_neg, Complex.exp_nat_mul, Complex.exp_log hu0]
+    rw [Complex.exp_neg, Complex.exp_natCast_mul, Complex.exp_log hu0]
   have hΦ_inj : InjOn Φ D' := by
     intro u₁ hu₁ u₂ hu₂ heq
     rcases eq_or_ne u₁ 0 with rfl | hu₁0

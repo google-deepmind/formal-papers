@@ -667,7 +667,7 @@ private theorem hasFDerivAt_nitscheExtend_below {L : ℝ≥0} {φ : E → ℝ} (
           ((reflectDeriv L φ lam x)†.comp ((fderiv ℝ u (epigraphReflect L φ lam x)).comp
             (reflectDeriv L φ lam x))) := by
     let smR : (V →L[ℝ] ℝ) →L[ℝ] (V →L[ℝ] V) :=
-      (ContinuousLinearMap.smulRightL ℝ V V).flip (∇ (epigraphDist L φ) x)
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ V V).flip (∇ (epigraphDist L φ) x)
     have hsmR_comm : (∫ lam in (2 : ℝ)..3, F2' x lam).smulRight (∇ (epigraphDist L φ) x) =
         ∫ lam in (2 : ℝ)..3, (F2' x lam).smulRight (∇ (epigraphDist L φ) x) :=
       (smR.intervalIntegral_comp_comm ((hF2'_cont x).intervalIntegrable 2 3)).symm

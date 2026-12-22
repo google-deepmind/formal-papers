@@ -60,6 +60,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics 211, Springer, New York, 2002,
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Pansheng Li, Dongling Wang, *Asymptotic stability of many numerical schemes for phase-field
+  modeling*, arXiv:2411.06943 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

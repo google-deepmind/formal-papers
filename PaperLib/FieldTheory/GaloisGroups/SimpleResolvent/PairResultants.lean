@@ -39,6 +39,11 @@ identities for `f.galoisResolvent (pairSumInv K n hn)` (when `ringChar K ≠ 2`)
   `Polynomial.not_separable_galoisResolvent_pairSumInv_X_pow_four_add_one`,
   `Polynomial.natCard_galoisResolventSimpleFactor_pairSumInv_X_pow_four_add_one`,
   `Polynomial.natCard_orbitQuotient_pairSumInv_X_pow_four_add_one`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Elementary characterization of the Galois groups of $x^{12}+ax^6+b$*,
+  arXiv:2410.00870 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,27 +213,27 @@ private noncomputable def twoSetStabilizerCosetEquiv {n : ℕ} (hn : 2 ≤ n)
         Fintype.card (Sᶜ : Finset (Fin n)) by
           simp only [Fintype.card_coe, Finset.card_compl, hPcard, hS])
       let σ : Equiv.Perm (Fin n) :=
-        { toFun := fun x ↦ if hx : x ∈ P then (e₁ ⟨x, hx⟩).1
-            else (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).1
-          invFun := fun y ↦ if hy : y ∈ S then (e₁.symm ⟨y, hy⟩).1
-            else (e₂.symm ⟨y, Finset.mem_compl.mpr hy⟩).1
+        { toFun := fun x ↦ if hx : x ∈ P then (e₁ ⟨x, hx⟩).val
+            else (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).val
+          invFun := fun y ↦ if hy : y ∈ S then (e₁.symm ⟨y, hy⟩).val
+            else (e₂.symm ⟨y, Finset.mem_compl.mpr hy⟩).val
           left_inv := fun x ↦ by
             by_cases hx : x ∈ P
-            · simp [hx, (e₁ ⟨x, hx⟩).2]
-            · simp [hx, Finset.mem_compl.mp (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).2]
+            · simp [hx, (e₁ ⟨x, hx⟩).property]
+            · simp [hx, Finset.mem_compl.mp (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).property]
           right_inv := fun y ↦ by
             by_cases hy : y ∈ S
-            · simp [hy, (e₁.symm ⟨y, hy⟩).2]
-            · simp [hy, Finset.mem_compl.mp (e₂.symm ⟨y, Finset.mem_compl.mpr hy⟩).2] }
+            · simp [hy, (e₁.symm ⟨y, hy⟩).property]
+            · simp [hy, Finset.mem_compl.mp (e₂.symm ⟨y, Finset.mem_compl.mpr hy⟩).property] }
       refine ⟨QuotientGroup.mk σ, Subtype.ext ?_⟩
       change ({σ i₀, σ i₁} : Finset (Fin n)) = S
       refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_) (by rw [hS, hcard σ])
       simp only [Finset.mem_insert, Finset.mem_singleton] at hy
       rcases hy with rfl | rfl
       · have hi : i₀ ∈ P := by simp [P]
-        simp [σ, hi, (e₁ ⟨i₀, hi⟩).2]
+        simp [σ, hi, (e₁ ⟨i₀, hi⟩).property]
       · have hi : i₁ ∈ P := by simp [P]
-        simp [σ, hi, (e₁ ⟨i₁, hi⟩).2]⟩
+        simp [σ, hi, (e₁ ⟨i₁, hi⟩).property]⟩
 
 private theorem twoSetStabilizerCosetEquiv_mk {n : ℕ} (hn : 2 ≤ n)
     (H : Subgroup (Equiv.Perm (Fin n)))
@@ -314,25 +319,26 @@ private theorem prod_twoSubset_eq_prod_Ioi {M : Type*} [CommMonoid M] (n : ℕ)
       ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, g i j := by
   classical
   let toSub : {p : Fin n × Fin n // p.1 < p.2} → {S : Finset (Fin n) // S.card = 2} :=
-    fun p ↦ ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩
+    fun p ↦ ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩
   have hbij : Function.Bijective toSub := by
     refine ⟨fun p q hpq ↦ ?_, fun ⟨S, hS⟩ ↦ ?_⟩
-    · have hpq' : ({p.1.1, p.1.2} : Finset (Fin n)) = {q.1.1, q.1.2} := congrArg Subtype.val hpq
-      have hp1 : p.1.1 ∈ ({q.1.1, q.1.2} : Finset (Fin n)) := by rw [← hpq']; simp
-      have hp2 : p.1.2 ∈ ({q.1.1, q.1.2} : Finset (Fin n)) := by rw [← hpq']; simp
+    · have hpq' : ({p.val.1, p.val.2} : Finset (Fin n)) = {q.val.1, q.val.2} :=
+        congrArg Subtype.val hpq
+      have hp1 : p.val.1 ∈ ({q.val.1, q.val.2} : Finset (Fin n)) := by rw [← hpq']; simp
+      have hp2 : p.val.2 ∈ ({q.val.1, q.val.2} : Finset (Fin n)) := by rw [← hpq']; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at hp1 hp2
       apply Subtype.ext
       rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2
-      · exact (p.2.ne (h1.trans h2.symm)).elim
+      · exact (p.property.ne (h1.trans h2.symm)).elim
       · exact Prod.ext h1 h2
-      · exact absurd (h1.symm ▸ h2.symm ▸ p.2 : q.1.2 < q.1.1) q.2.asymm
-      · exact (p.2.ne (h1.trans h2.symm)).elim
+      · exact absurd (h1.symm ▸ h2.symm ▸ p.property : q.val.2 < q.val.1) q.property.asymm
+      · exact (p.property.ne (h1.trans h2.symm)).elim
     · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hS
       rcases lt_or_gt_of_ne hab with hlt | hlt
       · exact ⟨⟨(a, b), hlt⟩, rfl⟩
       · exact ⟨⟨(b, a), hlt⟩, Subtype.ext (Finset.pair_comm b a)⟩
-  rw [← Fintype.prod_equiv (Equiv.ofBijective toSub hbij) (fun p ↦ g p.1.1 p.1.2) h
-    (fun p ↦ (hval p.1.1 p.1.2 p.2).symm),
+  rw [← Fintype.prod_equiv (Equiv.ofBijective toSub hbij) (fun p ↦ g p.val.1 p.val.2) h
+    (fun p ↦ (hval p.val.1 p.val.2 p.property).symm),
     ← Finset.prod_subtype (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2)
     (by simp) (fun p ↦ g p.1 p.2), Finset.prod_filter, Fintype.prod_prod_type]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -401,7 +407,7 @@ private theorem map_eq_prod_X_sub_C_fin {f : K[X]} (hf : f.Monic)
     f.map (algebraMap K f.SplittingField) =
       ∏ i : Fin n, (X - C (((e₀.trans (finCongr hdeg)).symm i : f.rootSet f.SplittingField) :
         f.SplittingField)) := by
-  have hfac := (isRootEnumeration_numbering e₀.symm).map_eq_C_mul_prod_X_sub_C
+  have hfac := (isRootEnumeration_numbering e₀.symm).map_eq_C_mul_prod_X_sub_C (by simp)
   rw [hf.leadingCoeff, map_one, C_1, one_mul] at hfac
   refine hfac.trans ?_
   rw [← Equiv.prod_comp (finCongr hdeg).symm]
@@ -465,7 +471,7 @@ theorem pairSum_galoisResolvent_sq_resultant (hchar : ringChar K ≠ 2) {f : K[X
         ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (X - C (α i + α j)) := by
     rw [map_galoisResolvent_eq_prod hsep hdeg e (pairSumInv K n hn)]
     rw [Fintype.prod_equiv (pairSumCosetEquiv n hn) _
-      (fun S : {S : Finset (Fin n) // S.card = 2} ↦ (X - C (∑ i ∈ S.1, α i)))
+      (fun S : {S : Finset (Fin n) // S.card = 2} ↦ (X - C (∑ i ∈ S.val, α i)))
       (fun c ↦ by
         induction c using QuotientGroup.induction_on with | H σ => ?_
         have hne : σ ⟨0, by omega⟩ ≠ σ ⟨1, by omega⟩ := σ.injective.ne (by simp [Fin.ext_iff])
@@ -550,7 +556,7 @@ theorem pairProd_galoisResolvent_sq_resultant {f : K[X]} (hf : f.Monic)
         ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (X - C (α i * α j)) := by
     rw [map_galoisResolvent_eq_prod hsep hdeg e (pairProdInv K n hn)]
     rw [Fintype.prod_equiv (pairProdCosetEquiv n hn) _
-      (fun S : {S : Finset (Fin n) // S.card = 2} ↦ (X - C (∏ i ∈ S.1, α i)))
+      (fun S : {S : Finset (Fin n) // S.card = 2} ↦ (X - C (∏ i ∈ S.val, α i)))
       (fun c ↦ by
         induction c using QuotientGroup.induction_on with | H σ => ?_
         have hne : σ ⟨0, by omega⟩ ≠ σ ⟨1, by omega⟩ := σ.injective.ne (by simp [Fin.ext_iff])
@@ -690,7 +696,7 @@ theorem galoisResolvent_pairSumInv_X_pow_four_add_one :
     norm_num at h1
     exact neg_eq_zero.mp (by rw [← h1]; ring)
   have hα0 : α 0 ^ 4 = -1 := by
-    have hr := aeval_eq_zero_of_mem_rootSet (e.symm 0).2
+    have hr := aeval_eq_zero_of_mem_rootSet (e.symm 0).property
     simpa [α, add_eq_zero_iff_eq_neg] using hr
   have hres_prod :
       ((X ^ 4 + 1 : ℚ[X]).galoisResolvent (pairSumInv ℚ 4 (by decide))).map (algebraMap ℚ E) =
@@ -700,7 +706,7 @@ theorem galoisResolvent_pairSumInv_X_pow_four_add_one :
     have hprod_coset :
         (∏ c : Equiv.Perm (Fin 4) ⧸ MvPolynomial.renameStabilizer (pairSumInv ℚ 4 (by decide)),
             (X - C (galoisResolventCosetVal e (pairSumInv ℚ 4 (by decide)) c))) =
-          ∏ S : {S : Finset (Fin 4) // S.card = 2}, (X - C (∑ i ∈ S.1, α i)) := by
+          ∏ S : {S : Finset (Fin 4) // S.card = 2}, (X - C (∑ i ∈ S.val, α i)) := by
       refine Fintype.prod_equiv (pairSumCosetEquiv 4 (by decide)) _ _ fun c ↦ ?_
       induction c using QuotientGroup.induction_on with | H σ => ?_
       have hne : σ ⟨0, by omega⟩ ≠ σ ⟨1, by omega⟩ := σ.injective.ne (by decide)
@@ -946,16 +952,16 @@ theorem natCard_orbitQuotient_pairSumInv_X_pow_four_add_one
   let eqvX : (Equiv.Perm (Fin 4) ⧸ MvPolynomial.renameStabilizer (pairSumInv ℚ 4 (by decide))) ≃
       {S : Finset (Fin 4) // S.card = 2} :=
     (pairSumCosetEquiv 4 (by decide)).trans
-      { toFun := fun S ↦ ⟨τ • S.1, by simp [S.2]⟩
-        invFun := fun S ↦ ⟨τ⁻¹ • S.1, by simp [S.2]⟩
-        left_inv := fun S ↦ Subtype.ext (inv_smul_smul τ S.1)
-        right_inv := fun S ↦ Subtype.ext (smul_inv_smul τ S.1) }
+      { toFun := fun S ↦ ⟨τ • S.val, by simp [S.property]⟩
+        invFun := fun S ↦ ⟨τ⁻¹ • S.val, by simp [S.property]⟩
+        left_inv := fun S ↦ Subtype.ext (inv_smul_smul τ S.val)
+        right_inv := fun S ↦ Subtype.ext (smul_inv_smul τ S.val) }
   let _ : MulAction K4 {S : Finset (Fin 4) // S.card = 2} :=
-    { smul := fun g S ↦ ⟨(g : Equiv.Perm (Fin 4)) • S.1, by simp [S.2]⟩
+    { smul := fun g S ↦ ⟨(g : Equiv.Perm (Fin 4)) • S.val, by simp [S.property]⟩
       one_smul := fun S ↦ Subtype.ext (by
-        change ((1 : K4) : Equiv.Perm (Fin 4)) • S.1 = S.1
+        change ((1 : K4) : Equiv.Perm (Fin 4)) • S.val = S.val
         rw [OneMemClass.coe_one, one_smul])
-      mul_smul := fun g h S ↦ Subtype.ext (mul_smul (g : Equiv.Perm (Fin 4)) h S.1) }
+      mul_smul := fun g h S ↦ Subtype.ext (mul_smul (g : Equiv.Perm (Fin 4)) h S.val) }
   let heqv_orb : MulAction.orbitRel.Quotient G
         (Equiv.Perm (Fin 4) ⧸ MvPolynomial.renameStabilizer (pairSumInv ℚ 4 (by decide))) ≃
       MulAction.orbitRel.Quotient K4 {S : Finset (Fin 4) // S.card = 2} :=
@@ -974,13 +980,13 @@ theorem natCard_orbitQuotient_pairSumInv_X_pow_four_add_one
     have hmul : g₁ * g₂ = g₃ := by decide
     rw [← hmul]; exact K4.mul_mem hg₁ hg₂
   let cls : {S : Finset (Fin 4) // S.card = 2} → Fin 3 := fun S ↦
-    if (S.1 = {0, 1} ∨ S.1 = {2, 3}) then 0
-    else if (S.1 = {0, 2} ∨ S.1 = {1, 3}) then 1 else 2
+    if (S.val = {0, 1} ∨ S.val = {2, 3}) then 0
+    else if (S.val = {0, 2} ∨ S.val = {1, 3}) then 1 else 2
   have hinv_gen (σ : Equiv.Perm (Fin 4)) (hσ : σ = g₁ ∨ σ = g₂)
       (S : {S : Finset (Fin 4) // S.card = 2}) :
-      cls ⟨σ • S.1, by simp [S.2]⟩ = cls S := by
-    obtain ⟨a, b, hab, hSab⟩ := Finset.card_eq_two.mp S.2
-    have hS : S = ⟨{a, b}, by rw [← hSab]; exact S.2⟩ := Subtype.ext hSab
+      cls ⟨σ • S.val, by simp [S.property]⟩ = cls S := by
+    obtain ⟨a, b, hab, hSab⟩ := Finset.card_eq_two.mp S.property
+    have hS : S = ⟨{a, b}, by rw [← hSab]; exact S.property⟩ := Subtype.ext hSab
     rw [hS]
     have hcheck : ∀ τ : Equiv.Perm (Fin 4), (τ = g₁ ∨ τ = g₂) → ∀ x y : Fin 4, x ≠ y →
         (if (τ • ({x, y} : Finset (Fin 4)) = {0, 1} ∨
@@ -1001,18 +1007,21 @@ theorem natCard_orbitQuotient_pairSumInv_X_pow_four_add_one
       exact hinv_gen x hx S
     | one => exact congrArg cls (Subtype.ext (one_smul _ _))
     | mul x y hx hy ihx ihy =>
-      have hmul : cls ⟨(x * y) • S.1, by simp [S.2]⟩ =
-          cls ((⟨x, hx⟩ : K4) • (⟨y • S.1, by simp [S.2]⟩ : {S : Finset (Fin 4) // S.card = 2})) :=
-        congrArg cls (Subtype.ext (mul_smul x y S.1))
-      rw [show (⟨x * y, K4.mul_mem hx hy⟩ : K4) • S = ⟨(x * y) • S.1, by simp [S.2]⟩ from rfl,
+      have hmul : cls ⟨(x * y) • S.val, by simp [S.property]⟩ =
+          cls ((⟨x, hx⟩ : K4) • (⟨y • S.val, by simp [S.property]⟩ : {S : Finset
+              (Fin 4) // S.card = 2})) :=
+        congrArg cls (Subtype.ext (mul_smul x y S.val))
+      rw [show (⟨x * y, K4.mul_mem hx hy⟩ : K4) • S =
+          ⟨(x * y) • S.val, by simp [S.property]⟩ from rfl,
         hmul, ihx]
       exact ihy S
     | inv x hx ihx =>
-      have h := ihx ⟨x⁻¹ • S.1, by simp [S.2]⟩
-      have h' : (⟨x, hx⟩ : K4) • (⟨x⁻¹ • S.1, by simp [S.2]⟩ : {S : Finset (Fin 4) // S.card = 2}) =
+      have h := ihx ⟨x⁻¹ • S.val, by simp [S.property]⟩
+      have h' : (⟨x, hx⟩ : K4) • (⟨x⁻¹ • S.val, by simp [S.property]⟩ : {S : Finset
+          (Fin 4) // S.card = 2}) =
           S :=
         Subtype.ext (by
-          change x • (x⁻¹ • S.1) = S.1
+          change x • (x⁻¹ • S.val) = S.val
           rw [smul_inv_smul])
       rw [h'] at h
       exact h.symm
@@ -1024,14 +1033,14 @@ theorem natCard_orbitQuotient_pairSumInv_X_pow_four_add_one
   have hcls_rep (i : Fin 3) : cls (rep i) = i := by fin_cases i <;> decide
   have hsame (S : {S : Finset (Fin 4) // S.card = 2}) :
       MulAction.orbitRel K4 _ (rep (cls S)) S := by
-    obtain ⟨a, b, hab, hSab⟩ := Finset.card_eq_two.mp S.2
-    have hS : S = ⟨{a, b}, by rw [← hSab]; exact S.2⟩ := Subtype.ext hSab
+    obtain ⟨a, b, hab, hSab⟩ := Finset.card_eq_two.mp S.property
+    have hS : S = ⟨{a, b}, by rw [← hSab]; exact S.property⟩ := Subtype.ext hSab
     rw [hS]
     have hsame_pair : ∀ (x y : Fin 4) (hxy : x ≠ y),
         ∃ g : Equiv.Perm (Fin 4), g ∈ K4 ∧
-          g • ({x, y} : Finset (Fin 4)) = (rep (cls ⟨{x, y}, Finset.card_pair hxy⟩)).1 := by
+          g • ({x, y} : Finset (Fin 4)) = (rep (cls ⟨{x, y}, Finset.card_pair hxy⟩)).val := by
       have hrep_val : ∀ (x y : Fin 4) (hxy : x ≠ y),
-          (rep (cls ⟨{x, y}, Finset.card_pair hxy⟩)).1 =
+          (rep (cls ⟨{x, y}, Finset.card_pair hxy⟩)).val =
             (match if ({x, y} : Finset (Fin 4)) = {0, 1} ∨ ({x, y} : Finset (Fin 4)) = {2, 3}
                 then (0 : Fin 3)
               else if ({x, y} : Finset (Fin 4)) = {0, 2} ∨ ({x, y} : Finset (Fin 4)) = {1, 3}
@@ -1070,7 +1079,7 @@ theorem natCard_orbitQuotient_pairSumInv_X_pow_four_add_one
   let eqv3 : MulAction.orbitRel.Quotient K4 {S : Finset (Fin 4) // S.card = 2} ≃ Fin 3 :=
     { toFun := Quotient.lift cls fun S T ⟨g, hg⟩ ↦ by rw [← hg, hinv_K4]
       invFun := fun i ↦ Quotient.mk'' (rep i)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun S ↦ Quotient.sound' (hsame S)
+      left_inv := fun q ↦ Quotient.inductionOn q fun S ↦ Quotient.sound' (hsame S)
       right_inv := hcls_rep }
   rw [Nat.card_congr eqv3, Nat.card_eq_fintype_card, Fintype.card_fin]
 

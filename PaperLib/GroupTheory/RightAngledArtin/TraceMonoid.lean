@@ -14,6 +14,11 @@ For a simple graph `Γ : SimpleGraph V`, this module establishes the trace-monoi
 - Duboc's commutation theorem for connected complement-graph support
   (`SyllableShuffleEquiv.duboc_comm_of_connected`), and
 - bounded-prefix reduction when multiplying by powers of a connected cyclically reduced word.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -582,7 +587,7 @@ private lemma not_both_nonempty_of_levi_comm {Γ : SimpleGraph V}
   obtain ⟨walk⟩ := hconn.preconnected ⟨a₂.1, ha₂_supp⟩ ⟨a₃.1, ha₃_supp⟩
   have hwalk_in : ∀ {x y : wordSuppSet (X ++ Y)},
       ((Γᶜ).induce (wordSuppSet (X ++ Y))).Walk x y →
-      x.1 ∈ wordSuppSet E₂ → y.1 ∈ wordSuppSet E₂ := by
+      x.val ∈ wordSuppSet E₂ → y.val ∈ wordSuppSet E₂ := by
     intro x y w hx
     induction w with
     | nil => exact hx
@@ -672,27 +677,28 @@ private lemma cons_reduce_prefix {Γ : SimpleGraph V} {s : Syllable V}
   by_cases hex : ∃ i : Fin P.length, (P[i]).1 = s.1 ∧ ∀ t : Fin P.length, t < i → Γ.Adj s.1 (P[t]).1
   · obtain ⟨i, hi_fst, hi_adj⟩ := hex
     simp only [Fin.getElem_fin] at hi_fst
-    have hP_eq : P = P.take i.1 ++ P[i.1] :: P.drop (i.1 + 1) := by
-      have h1 := (List.take_append_drop i.1 P).symm
-      rwa [← List.cons_getElem_drop_succ (h := i.2)] at h1
-    let P' := P.take i.1 ++ P.drop (i.1 + 1)
-    have hsh_P : SyllableShuffleEquiv Γ P (P[i.1] :: P') := by
+    have hP_eq : P = P.take i.val ++ P[i.val] :: P.drop (i.val + 1) := by
+      have h1 := (List.take_append_drop i.val P).symm
+      rwa [← List.cons_getElem_drop_succ (h := i.isLt)] at h1
+    let P' := P.take i.val ++ P.drop (i.val + 1)
+    have hsh_P : SyllableShuffleEquiv Γ P (P[i.val] :: P') := by
       conv_lhs => rw [hP_eq]
-      exact (SyllableShuffleEquiv.cons_append_of_adj (P[i.1]'i.2) (P.drop (i.1 + 1)) fun a ha ↦ by
+      exact (SyllableShuffleEquiv.cons_append_of_adj (P[i.val]'i.isLt) (P.drop (i.val +
+          1)) fun a ha ↦ by
         obtain ⟨t, ht, hget⟩ := List.mem_iff_getElem.mp ha
-        have hti : t < i.1 := by rw [List.length_take, lt_min_iff] at ht; exact ht.1
+        have hti : t < i.val := by rw [List.length_take, lt_min_iff] at ht; exact ht.1
         rw [← hget, List.getElem_take, hi_fst]
-        exact hi_adj ⟨t, lt_trans hti i.2⟩ hti).symm
-    have hred_cons : IsReducedSyllableWord Γ (P[i.1] :: (P' ++ T)) :=
+        exact hi_adj ⟨t, lt_trans hti i.isLt⟩ hti).symm
+    have hred_cons : IsReducedSyllableWord Γ (P[i.val] :: (P' ++ T)) :=
       ((hsh_P.append_right T).isReducedSyllableWord_iff).mp hPT
-    by_cases hsum : s.2.1 + (P[i.1]'i.2).2.1 = 0
-    · refine ⟨P', hred_cons.of_suffix ⟨[P[i.1]'i.2], rfl⟩, ?_, fun a ha ↦ Or.inr ?_⟩
+    by_cases hsum : s.2.val + (P[i.val]'i.isLt).2.val = 0
+    · refine ⟨P', hred_cons.of_suffix ⟨[P[i.val]'i.isLt], rfl⟩, ?_, fun a ha ↦ Or.inr ?_⟩
       · rw [hsh_P.evalSyllableWord_eq, evalSyllableWord_cons, evalSyllableWord_cons,
           evalSyllableWord_nil, mul_one, ← mul_assoc, hi_fst, ← zpow_add, hsum, zpow_zero, one_mul]
       · rcases List.mem_append.mp ha with ha1 | ha2
         · exact List.mem_of_mem_take ha1
         · exact List.mem_of_mem_drop ha2
-    · let s' : Syllable V := (s.1, ⟨s.2.1 + (P[i.1]'i.2).2.1, hsum⟩)
+    · let s' : Syllable V := (s.1, ⟨s.2.val + (P[i.val]'i.isLt).2.val, hsum⟩)
       refine ⟨s' :: P', ?_, ?_, fun a ha ↦ ?_⟩
       · refine hred_cons.of_map_fst_eq ?_
         simpa [s'] using hi_fst
@@ -711,12 +717,12 @@ private lemma cons_reduce_prefix {Γ : SimpleGraph V} {s : Syllable V}
         cases j using Fin.cases with
         | zero => exact (Nat.lt_irrefl 0 hij).elim
         | succ j' =>
-          by_cases hjP : j'.1 < P.length
+          by_cases hjP : j'.val < P.length
           · push Not at hex
-            have hjp : (P[j'.1]'hjP).1 = s.1 := by
+            have hjp : (P[j'.val]'hjP).1 = s.1 := by
               simpa [List.getElem_append_left hjP] using hv.symm
-            obtain ⟨t, hti, hna⟩ := hex ⟨j'.1, hjP⟩ hjp
-            refine ⟨⟨t.1 + 1, by simp [List.length_append]; omega⟩, Nat.succ_pos _,
+            obtain ⟨t, hti, hna⟩ := hex ⟨j'.val, hjP⟩ hjp
+            refine ⟨⟨t.val + 1, by simp [List.length_append]; omega⟩, Nat.succ_pos _,
               Fin.lt_def.mpr (Nat.succ_lt_succ (Fin.lt_def.mp hti)), ?_⟩
             simpa [List.getElem_append_left (lt_trans hti hjP)] using hna
           · obtain ⟨p, hp, hps⟩ := hsP

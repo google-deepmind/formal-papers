@@ -4,6 +4,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
 # Regularity, Exact Laplacian Formulas, Analyticity, and Decay of Radial Profiles
@@ -21,7 +22,7 @@ This module develops the general calculus and Laplacian theory for radial functi
 * `ContDiffOn.contDiff_comp_norm`, `ContDiffOn.contDiff_comp_mul_norm_sub`: global `C^2` regularity
   of `x ↦ φ ‖x‖` and `P ↦ φ (ε * ‖P - A‖)` on arbitrary real inner product spaces when
   `derivWithin φ (Ici 0) 0 = 0`.
-* `ContDiffOn.laplacian_comp_norm_zero`, `ContDiffOn.laplacian_comp_norm_ne_zero`,
+* `ContDiffOn.laplacian_comp_norm_zero`,
   `ContDiffOn.laplacian_comp_mul_norm_sub_self`,
   `ContDiffOn.laplacian_comp_mul_norm_sub_self_of_tendsto_add_div`,
   `ContDiffOn.laplacian_comp_mul_norm_sub_ne`, `ContDiffOn.laplacian_comp_mul_norm_sub_comm`:
@@ -34,6 +35,12 @@ This module develops the general calculus and Laplacian theory for radial functi
   `ContDiffOn.tendsto_comp_mul_norm_sub_cocompact`,
   `ContDiffOn.tendsto_laplacian_comp_mul_norm_sub_cocompact`: decay at infinity along
   `Filter.cocompact E`.
+
+## References
+
+* Alvise Sommariva, Marco Vianello, *Unisolvence of unsymmetric random Kansa collocation by
+  Gaussians and other analytic RBF vanishing at infinity*, arXiv:2405.18550 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,7 +384,7 @@ private lemma continuous_radialSecondFDeriv {φ : ℝ → ℝ} (hφ : ContDiffOn
       (hφ''_comp.continuousAt.sub hq_cont).div
         (continuous_norm.continuousAt.pow 2) (pow_ne_zero 2 hnorm)
     have hsr_cont : Continuous fun w : E ↦ (innerSL ℝ w).smulRight (innerSL ℝ w) :=
-      (ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).isBoundedBilinearMap.continuous.comp
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).isBoundedBilinearMap.continuous.comp
         (((innerCLM (E := E))).continuous.prodMk ((innerCLM (E := E))).continuous)
     have hlin_cont : ContinuousAt
         (fun w : E ↦ (derivWithin φ (Ici 0) ‖w‖ / ‖w‖) • (innerCLM (E := E))) x :=
@@ -440,7 +447,7 @@ theorem laplacian_comp_norm_zero {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 2 φ (
       derivWithin (derivWithin φ (Ici 0)) (Ici 0) 0 • (innerCLM (E := E)) := by
     rw [hf, (hasFDerivAt_radialFDeriv (E := E) hφ hφ0 0).fderiv]
     simp [radialSecondFDeriv]
-  rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply, hsnd]
+  rw [TauCeti.laplacian_eq_traceL, ContinuousLinearMap.traceL_apply, hsnd]
   set b := stdOrthonormalBasis ℝ E
   have hterm : ∀ i,
       (derivWithin (derivWithin φ (Ici 0)) (Ici 0) 0 • (innerCLM (E := E))) (b i) (b i) =
@@ -448,42 +455,6 @@ theorem laplacian_comp_norm_zero {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 2 φ (
     simp [b.orthonormal.norm_eq_one i]
   rw [Finset.sum_congr rfl fun i _ ↦ hterm i]
   simp
-
-/-- **Radial Laplacian off the origin.** For `φ` of class `C²` on `[0, ∞)` and `x ≠ 0`,
-`Δ (fun y ↦ φ ‖y‖) x = φ''(‖x‖) + (dim E - 1) * (φ'(‖x‖) / ‖x‖)`. -/
-theorem laplacian_comp_norm_ne_zero {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 2 φ (Ici 0))
-    {x : E} (hx : x ≠ 0) :
-    Δ (fun y : E ↦ φ ‖y‖) x =
-      deriv (deriv φ) ‖x‖ + ((Module.finrank ℝ E : ℝ) - 1) * (deriv φ ‖x‖ / ‖x‖) := by
-  have hfst : fderiv ℝ (fun y : E ↦ φ ‖y‖) =ᶠ[𝓝 x]
-      fun y : E ↦ (deriv φ ‖y‖ / ‖y‖) • innerSL ℝ y := by
-    filter_upwards [isClosed_singleton.isOpen_compl.mem_nhds hx] with y hy
-    exact (hasFDerivAt_comp_norm_of_ne_zero hφ hy).fderiv
-  have hsnd : fderiv ℝ (fderiv ℝ (fun y : E ↦ φ ‖y‖)) x =
-      (deriv φ ‖x‖ / ‖x‖) • (innerCLM (E := E)) +
-        ((deriv (deriv φ) ‖x‖ - deriv φ ‖x‖ / ‖x‖) / ‖x‖ ^ 2) •
-          (innerSL ℝ x).smulRight (innerSL ℝ x) := by
-    rw [hfst.fderiv_eq]
-    exact (hasFDerivAt_radialDeriv_of_ne_zero hφ hx).fderiv
-  rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply, hsnd]
-  set b := stdOrthonormalBasis ℝ E
-  have hterm : ∀ i,
-      ((deriv φ ‖x‖ / ‖x‖) • (innerCLM (E := E)) +
-        ((deriv (deriv φ) ‖x‖ - deriv φ ‖x‖ / ‖x‖) / ‖x‖ ^ 2) •
-          (innerSL ℝ x).smulRight (innerSL ℝ x)) (b i) (b i) =
-      deriv φ ‖x‖ / ‖x‖ +
-        ((deriv (deriv φ) ‖x‖ - deriv φ ‖x‖ / ‖x‖) / ‖x‖ ^ 2) * ⟪x, b i⟫_ℝ ^ 2 := by
-    intro i
-    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, innerCLM_apply,
-      innerSL_apply_apply, real_inner_self_eq_norm_sq, b.orthonormal.norm_eq_one, one_pow,
-      smul_eq_mul, mul_one]
-    ring
-  rw [Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_add_distrib, ← Finset.mul_sum,
-    b.sum_sq_inner_left x]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hnorm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-  field_simp [hnorm]
-  ring
 
 private lemma laplacian_comp_mul_norm_sub_eq (φ : ℝ → ℝ) {ε : ℝ} (hε : 0 < ε) (A P : E) :
     Δ (fun Q : E ↦ φ (ε * ‖Q - A‖)) P = ε ^ 2 * Δ (fun x : E ↦ φ ‖x‖) (ε • (P - A)) := by
@@ -530,8 +501,10 @@ theorem laplacian_comp_mul_norm_sub_ne {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 
       ε ^ 2 * (deriv (deriv φ) (ε * ‖P - A‖) +
         ((Module.finrank ℝ E : ℝ) - 1) * (deriv φ (ε * ‖P - A‖) / (ε * ‖P - A‖))) := by
   have hne : ε • (P - A) ≠ 0 := smul_ne_zero hε.ne' (sub_ne_zero.mpr hPA)
-  rw [laplacian_comp_mul_norm_sub_eq φ hε A P, hφ.laplacian_comp_norm_ne_zero hne,
-    norm_smul, Real.norm_of_nonneg hε.le]
+  have hcd : ContDiffAt ℝ 2 φ ‖ε • (P - A)‖ :=
+    hφ.contDiffAt (Ici_mem_nhds (norm_pos_iff.mpr hne))
+  rw [laplacian_comp_mul_norm_sub_eq φ hε A P, hcd.laplacian_comp_norm hne,
+    norm_smul, Real.norm_of_nonneg hε.le, mul_div_assoc]
 
 /-- **Center-evaluation symmetry of the radial Laplacian.** For every `φ : ℝ → ℝ`, `ε : ℝ`, and
 `A, B : E`, `Δ (fun P ↦ φ (ε * ‖P - A‖)) B = Δ (fun P ↦ φ (ε * ‖P - B‖)) A`. -/

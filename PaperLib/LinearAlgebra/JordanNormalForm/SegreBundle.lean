@@ -54,6 +54,11 @@ canonical Jordan data `Matrix.JordanForm` and square matrices over fields:
 * `Matrix.upperJordanBlock_mem_jordanBundle`,
   `Matrix.upperJordanBlock_two_zero_notMem_jordanBundle_zero`,
   `Matrix.upperJordanBlock_two_zero_mem_jordanBundle_and_not_conj`.
+
+## References
+
+* Andrii Dmytryshyn, *Versal deformations: A tool of linear algebra*, arXiv:2312.14910 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,9 +147,9 @@ noncomputable def eigenvalueBlockSizes (A : Matrix (Fin n) (Fin n) K) (μ : K) :
 private lemma restrictMaxGenSub_pow_coe (A : Matrix (Fin n) (Fin n) K) (μ : K) (d : ℕ)
     (x : Module.End.maxGenEigenspace A.toLin' μ) :
     (((restrictMaxGenSub A μ ^ d) x : Module.End.maxGenEigenspace A.toLin' μ) : Fin n → K) =
-      (((A - μ • 1) ^ d).mulVecLin) x.1 := by
+      (((A - μ • 1) ^ d).mulVecLin) x.val := by
   have h1 : (((restrictMaxGenSub A μ ^ d) x : Module.End.maxGenEigenspace A.toLin' μ) :
-      Fin n → K) = ((A.toLin' - μ • (1 : Module.End K (Fin n → K))) ^ d) x.1 := by
+      Fin n → K) = ((A.toLin' - μ • (1 : Module.End K (Fin n → K))) ^ d) x.val := by
     induction d with
     | zero => rfl
     | succ d ih =>
@@ -167,20 +172,22 @@ private lemma finrank_ker_restrictMaxGenSub_pow (A : Matrix (Fin n) (Fin n) K) (
     rw [Module.End.mem_maxGenEigenspace]; exact ⟨d, hpow ▸ LinearMap.mem_ker.mp hv⟩
   let e : LinearMap.ker (restrictMaxGenSub A μ ^ d) ≃ₗ[K]
       LinearMap.ker (((A - μ • 1) ^ d).mulVecLin) :=
-    { toFun z := ⟨z.1.1, by rw [LinearMap.mem_ker, ← restrictMaxGenSub_pow_coe]
-                            exact congrArg Subtype.val (LinearMap.mem_ker.mp z.2)⟩
-      invFun w := ⟨⟨w.1, hmem_max w.2⟩, Subtype.ext (by
-        rw [ZeroMemClass.coe_zero, restrictMaxGenSub_pow_coe]; exact LinearMap.mem_ker.mp w.2)⟩
+    { toFun z := ⟨z.val.val, by
+        rw [LinearMap.mem_ker, ← restrictMaxGenSub_pow_coe]
+        exact congrArg Subtype.val (LinearMap.mem_ker.mp z.property)⟩
+      invFun w := ⟨⟨w.val, hmem_max w.property⟩, Subtype.ext (by
+        rw [ZeroMemClass.coe_zero, restrictMaxGenSub_pow_coe]
+        exact LinearMap.mem_ker.mp w.property)⟩
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have hrr := (((A - μ • 1) ^ d).mulVecLin).finrank_range_add_finrank_ker
-  rw [Module.finrank_fin_fun, ← Matrix.rank] at hrr; rw [e.finrank_eq]; omega
+  rw [Module.finrank_fin_fun, Matrix.finrank_range_mulVecLin] at hrr; rw [e.finrank_eq]; omega
 
 /-- Equal shifted-power ranks at `μ` imply equal `eigenvalueBlockSizes` at `μ`. -/
 theorem eigenvalueBlockSizes_eq_of_rank_eq {A B : Matrix (Fin n) (Fin n) K} {μ : K}
     (h : ∀ d : ℕ, ((A - μ • 1) ^ d).rank = ((B - μ • 1) ^ d).rank) :
     A.eigenvalueBlockSizes μ = B.eigenvalueBlockSizes μ := by
   dsimp only [eigenvalueBlockSizes]; congr 1
-  apply Nat.Partition.parts_eq_of_count_succ; intro k
+  apply Nat.Partition.parts_eq_iff_count_succ.mpr; intro k
   rw [Module.End.count_jordanPartition_parts_succ, Module.End.count_jordanPartition_parts_succ]
   simp only [finrank_ker_restrictMaxGenSub_pow, h]
 
@@ -223,7 +230,7 @@ theorem eigenvalueBlockSizes_toMatrix_eigenval (J : JordanForm K n) (i : Fin J.r
       rw [Finset.card_filter, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> omega
     rw [hp, hq1, hsum_min, hsum_min]; omega
-  have hparts : p.parts = q.parts := Nat.Partition.parts_eq_of_count_succ fun k ↦ by
+  have hparts : p.parts = q.parts := Nat.Partition.parts_eq_iff_count_succ.mpr fun k ↦ by
     have hsplit_m (m : Multiset ℕ) :
         (m.filter (k < ·)).card = m.count (k + 1) + (m.filter (k + 1 < ·)).card := by
       have hpart : m.filter (k < ·) = m.filter (Eq (k + 1)) + m.filter (k + 1 < ·) := by
@@ -353,7 +360,7 @@ theorem exists_replaceEigenval_conj_of_mem_jordanBundle_of_splits {J : JordanFor
     rw [σ.apply_symm_apply] at hl; simpa using hl.symm
   have hbs_symm (i : Fin J_A.r) (j : Fin (J_A.numBlocks i)) :
       J.blockSize (σ.symm i) (Fin.cast (hnb_symm i).symm j) = J_A.blockSize i j := by
-    have hget := congrArg (fun l : List ℕ ↦ l[j.1]?) (hσ (σ.symm i))
+    have hget := congrArg (fun l : List ℕ ↦ l[j.val]?) (hσ (σ.symm i))
     rw [σ.apply_symm_apply] at hget
     have hj₁ : (j : ℕ) < (List.ofFn (J_A.blockSize i)).length := by simp
     have hj₂ : (j : ℕ) < (List.ofFn (J.blockSize (σ.symm i))).length := by simp [hnb_symm i]
@@ -402,7 +409,7 @@ theorem mem_jordanBundle_toMatrix_iff (J : JordanForm K n) (A : Matrix (Fin n) (
 theorem jordanBundle_toMatrix_eq_iUnion_orbit (J : JordanForm K n) :
     jordanBundle J.toMatrix =
       ⋃ μ : {μ : Fin J.r → K // Function.Injective μ},
-        MulAction.orbit (ConjAct (GL (Fin n) K)) (J.replaceEigenval μ.1 μ.2).toMatrix := by
+        MulAction.orbit (ConjAct (GL (Fin n) K)) (J.replaceEigenval μ.val μ.property).toMatrix := by
   ext A
   simp only [Set.mem_iUnion, Subtype.exists, mem_jordanBundle_toMatrix_iff,
     MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists, ConjAct.units_smul_def,

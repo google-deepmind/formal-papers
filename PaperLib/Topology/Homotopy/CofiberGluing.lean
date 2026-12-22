@@ -58,6 +58,11 @@ cofibrations in `TopCat`.
     `HomotopyPushout.contractibleSpace_const_circle_id`,
     `HomotopyPushout.homotopyEquivCircleConstBoolPUnit`,
     `HomotopyPushout.not_simplyConnectedSpace_const_bool_punit`
+
+## References
+
+* Oren Ben-Bassat, *On a Conjecture of Fiedorowicz*, arXiv:2610.38760 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +243,7 @@ theorem homeomorphMappingCone_symm_mkCyl (f : C(A, X)) (p : I × A) :
 
 @[simp, grind =]
 theorem homeomorphMappingCone_comp_inl (f : C(A, X)) :
-    (homeomorphMappingCone.{u, v, w} f : C(_, _)).comp
+    (homeomorphMappingCone.{u, v, w} f).toContinuousMap.comp
         (inl f (ContinuousMap.const A PUnit.unit)) = TauCeti.MappingCone.mkBase f :=
   ContinuousMap.ext (homeomorphMappingCone_inl f)
 
@@ -253,16 +258,10 @@ variable {A : Type u} {X : Type v} {Y : Type w}
   [TopologicalSpace A] [TopologicalSpace X] [TopologicalSpace Y]
   [TopologicalSpace A'] [TopologicalSpace X'] [TopologicalSpace Y']
 
-private lemma comp_homotopic_id_of_toFun_comp (e : X ≃ₕ Y) {g : C(Y, X)}
-    (h : (e.toFun.comp g).Homotopic (ContinuousMap.id Y)) :
-    (g.comp e.toFun).Homotopic (ContinuousMap.id X) :=
-  ((ContinuousMap.Homotopic.homotopic_of_comp_homotopic_id e.left_inv h).symm.comp
-    (ContinuousMap.Homotopic.refl e.toFun)).trans e.left_inv
-
 private def quarterReparam (t : I) : I := Set.projIcc (0 : ℝ) 1 zero_le_one (4 * (t : ℝ) - 1)
 
 private lemma continuous_quarterReparam : Continuous quarterReparam :=
-  continuous_projIcc.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)
+  continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)
 
 private lemma quarterReparam_zero : quarterReparam 0 = 0 :=
   Set.projIcc_of_le_left zero_le_one (by norm_num)
@@ -297,13 +296,14 @@ private lemma quarterReparamMap_homotopic_id (f : C(A, X)) (g : C(A, Y)) :
     (quarterReparamMap f g).Homotopic (ContinuousMap.id (HomotopyPushout f g)) := by
   let R : I × I → I := fun p ↦
     ⟨(1 - (p.1 : ℝ)) * (quarterReparam p.2 : ℝ) + (p.1 : ℝ) * (p.2 : ℝ), by
-      have ⟨_, _⟩ := p.1.2; have ⟨_, _⟩ := (quarterReparam p.2).2; have ⟨_, _⟩ := p.2.2
+      have ⟨_, _⟩ := p.1.property; have ⟨_, _⟩ := (quarterReparam p.2).property; have ⟨_, _⟩ :=
+          p.2.property
       exact ⟨by nlinarith, by nlinarith⟩⟩
   have hR_cont : Continuous R :=
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp (continuous_quarterReparam.comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp (continuous_quarterReparam.comp continuous_snd))).add
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   refine ⟨{
     toFun := fun sz ↦ desc (inl f g) (inr f g)
       { toFun := fun q ↦ mkCyl f g (R (sz.1, q.1), q.2)
@@ -332,12 +332,13 @@ private def tailHomotopyProd {Z : Type*} [TopologicalSpace Z] {φ : C(Z, Z)}
     (K : φ.Homotopy (ContinuousMap.id Z)) :
     K.toContinuousMap.Homotopy (ContinuousMap.snd (α := I) (β := Z)) where
   toFun q := K (⟨(q.2.1 : ℝ) + (1 - (q.2.1 : ℝ)) * (q.1 : ℝ), by
-    have ⟨_, _⟩ := q.2.1.2; have ⟨_, _⟩ := q.1.2; exact ⟨by nlinarith, by nlinarith⟩⟩, q.2.2)
+    have ⟨_, _⟩ := q.2.1.property; have ⟨_, _⟩ :=
+        q.1.property; exact ⟨by nlinarith, by nlinarith⟩⟩, q.2.2)
   continuous_toFun := K.continuous.comp
-    ((((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).add
-      ((continuous_const.sub (continuous_subtype_val.comp
+    ((((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).add
+      ((continuous_const.sub (continuous_subtypeVal.comp
         (continuous_fst.comp continuous_snd))).mul
-          (continuous_subtype_val.comp continuous_fst))).subtype_mk _).prodMk
+          (continuous_subtypeVal.comp continuous_fst))).subtype_mk _).prodMk
       (continuous_snd.comp continuous_snd))
   map_zero_left q := congrArg K (Prod.ext (Subtype.ext (by simp)) rfl)
   map_one_left q := Eq.trans (b := K (1, q.2))
@@ -353,12 +354,13 @@ private def headHomotopyProd {Z : Type*} [TopologicalSpace Z] {φ : C(Z, Z)}
     (K : φ.Homotopy (ContinuousMap.id Z)) :
     (ContinuousMap.snd (α := I) (β := Z)).Homotopy K.toContinuousMap where
   toFun q := K (⟨1 - (1 - (q.2.1 : ℝ)) * (q.1 : ℝ), by
-    have ⟨_, _⟩ := q.2.1.2; have ⟨_, _⟩ := q.1.2; exact ⟨by nlinarith, by nlinarith⟩⟩, q.2.2)
+    have ⟨_, _⟩ := q.2.1.property; have ⟨_, _⟩ :=
+        q.1.property; exact ⟨by nlinarith, by nlinarith⟩⟩, q.2.2)
   continuous_toFun := K.continuous.comp
     (((continuous_const.sub
-      ((continuous_const.sub (continuous_subtype_val.comp
+      ((continuous_const.sub (continuous_subtypeVal.comp
         (continuous_fst.comp continuous_snd))).mul
-          (continuous_subtype_val.comp continuous_fst))).subtype_mk _).prodMk
+          (continuous_subtypeVal.comp continuous_fst))).subtype_mk _).prodMk
       (continuous_snd.comp continuous_snd))
   map_zero_left q := Eq.trans (b := K (1, q.2))
     (congrArg K (Prod.ext (Subtype.ext (by simp)) rfl)) (K.apply_one q.2)
@@ -487,7 +489,8 @@ def homotopyEquivLeft (f : C(A, X)) (g : C(A, Y)) (v : X ≃ₕ X') :
   have hright : (F.comp (E.toFun.comp F')).Homotopic
       (ContinuousMap.id (HomotopyPushout (v.toFun.comp f) g)) := by
     obtain ⟨L, hL⟩ := hF'
-    have hEinv := comp_homotopic_id_of_toFun_comp E (ContinuousMap.comp_assoc E.toFun F' F ▸ hFE)
+    have hEinv := E.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id.mpr
+      (ContinuousMap.comp_assoc E.toFun F' F ▸ hFE)
     have hEF : L.Homotopic (F.comp E.toFun) :=
       ContinuousMap.Homotopic.homotopic_of_comp_homotopic_id (f := F') hL
         (ContinuousMap.comp_assoc F' F E.toFun ▸ hEinv)
@@ -642,7 +645,7 @@ def homotopyEquivMid (f' : C(A', X')) (g' : C(A', Y')) (u : A ≃ₕ A') :
       (ContinuousMap.id (HomotopyPushout (f'.comp u.toFun) (g'.comp u.toFun))) := by
     obtain ⟨R', hR'⟩ := hF'right
     have hEF_left := (ContinuousMap.comp_assoc E.toFun F F').symm ▸
-      E.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id
+      E.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id.mp
         ((ContinuousMap.comp_assoc F F' E.toFun).symm ▸ hright)
     have hEF_eq : (E.toFun.comp F).Homotopic R' :=
       ContinuousMap.Homotopic.homotopic_of_comp_homotopic_id (f := F') hEF_left hR'
@@ -878,16 +881,16 @@ theorem exists_homotopyEquiv_inl_of_isEmbedding_inr (h : IsPushout i g j k)
     (hg_emb : IsEmbedding g) (hgA : TauCeti.HasHomotopyExtensionProperty (range g))
     (e : A ≃ₕ B) (hg : e.toFun = g.hom) : ∃ e' : X ≃ₕ P, e'.toFun = j.hom := by
   let eR : A ≃ₜ range g := hg_emb.toHomeomorph
-  let r₀ : C(B, range g) := (eR : C(A, range g)).comp e.invFun
+  let r₀ : C(B, range g) := eR.toContinuousMap.comp e.invFun
   have hr₀_left : (r₀.comp (ContinuousMap.subtypeVal (range g))).Homotopic
       (ContinuousMap.id (range g)) := by
-    have h1 := ((ContinuousMap.Homotopic.refl (eR : C(A, range g))).comp
-      (e.left_inv.comp (ContinuousMap.Homotopic.refl (eR.symm : C(range g, A)))))
-    have h_lhs : (eR : C(A, range g)).comp
-        ((e.invFun.comp e.toFun).comp (eR.symm : C(range g, A))) =
+    have h1 := ((ContinuousMap.Homotopic.refl eR.toContinuousMap).comp
+      (e.left_inv.comp (ContinuousMap.Homotopic.refl eR.symm.toContinuousMap)))
+    have h_lhs : eR.toContinuousMap.comp
+        ((e.invFun.comp e.toFun).comp eR.symm.toContinuousMap) =
         r₀.comp (ContinuousMap.subtypeVal (range g)) := by ext ⟨_, a, rfl⟩; simp [r₀, eR, hg]
-    have h_rhs : (eR : C(A, range g)).comp
-        ((ContinuousMap.id A).comp (eR.symm : C(range g, A))) = ContinuousMap.id (range g) := by
+    have h_rhs : eR.toContinuousMap.comp
+        ((ContinuousMap.id A).comp eR.symm.toContinuousMap) = ContinuousMap.id (range g) := by
       ext b; simp
     rwa [h_lhs, h_rhs] at h1
   have hr₀_right : ((ContinuousMap.subtypeVal (range g)).comp r₀).Homotopic
@@ -896,7 +899,7 @@ theorem exists_homotopyEquiv_inl_of_isEmbedding_inr (h : IsPushout i g j k)
       ext b; simp [r₀, eR, hg]]
     exact e.right_inv
   obtain ⟨r, hr, ⟨H⟩⟩ := hgA.exists_strong_deformation_retraction r₀ hr₀_left hr₀_right
-  let ρ : B ⟶ A := TopCat.ofHom ((eR.symm : C(range g, A)).comp r)
+  let ρ : B ⟶ A := TopCat.ofHom (eR.symm.toContinuousMap.comp r)
   have hgρ : g ≫ ρ = 𝟙 A := by
     ext a; change eR.symm (r (g a)) = a
     rw [show (g a : B) = (eR a : B) from rfl, hr (eR a)]; exact eR.symm_apply_apply a

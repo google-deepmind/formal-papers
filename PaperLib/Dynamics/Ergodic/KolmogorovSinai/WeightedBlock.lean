@@ -18,6 +18,11 @@ used in the backward inductive proof of the weighted Shannon–McMillan–Breima
 - `MeasureTheory.tendsto_natCeil_mul_div`
 - `MeasureTheory.ae_eventually_condInfoFun_singleBlock_le`
 - `MeasureTheory.ae_eventually_condInfoFun_singleBlock_ge`
+
+## References
+
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ lemma ae_eventually_condInfoFun_singleBlock_le {μ : Measure Ω} [IsProbabilityM
         ((tsum_le_tsum fun m ↦ chung_maximal_tail_le hT.measurable hQ (Nat.cast_nonneg m)).trans_lt
           (by rw [show (fun m : ℕ ↦ ENNReal.ofReal ((Q.parts.card : ℝ) * Real.exp (-(m : ℝ)))) =
                 fun m : ℕ ↦ ENNReal.ofReal ((Q.parts.card : ℝ) * (Real.exp (-1)) ^ m) by
-                ext m; congr 2; rw [← Real.exp_nat_mul]; congr 1; ring,
+                ext m; congr 2; rw [← Real.exp_natCast_mul]; congr 1; ring,
                 ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
                   ((summable_geometric_of_lt_one (Real.exp_pos _).le
                     (Real.exp_lt_one_iff.mpr (by norm_num))).mul_left _)]

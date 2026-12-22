@@ -203,14 +203,14 @@ private def liftPeriodicStrip (F : ℂ → ℂ) {a : ℝ} (ha : 0 < a)
 private lemma fourierCoeff_liftPeriodicStrip_eq (F : ℂ → ℂ) {a : ℝ} (ha : 0 < a)
     (hper : Function.Periodic F (2 * Real.pi : ℂ))
     (hdiff : DifferentiableOn ℂ F (openStrip a)) (n : ℤ) :
-    fourierCoeff (liftPeriodicStrip F ha hper hdiff) n =
+    AddCircle.fourierCoeff (liftPeriodicStrip F ha hper hdiff) n =
       (2 * Real.pi : ℂ)⁻¹ *
         ∫ x in (0 : ℝ)..2 * Real.pi, F (x : ℂ) * Complex.exp (-Complex.I * n * (x : ℂ)) := by
-  rw [fourierCoeff_eq_intervalIntegral _ n 0, zero_add, Complex.real_smul, one_div,
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ n 0, zero_add, Complex.real_smul, one_div,
     ofReal_inv, ofReal_mul, ofReal_ofNat]
   congr 1
   refine intervalIntegral.integral_congr_ae (ae_of_all _ fun x _ ↦ ?_)
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
   have hexp :
       2 * (Real.pi : ℂ) * Complex.I * ((-n : ℤ) : ℂ) * (x : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
@@ -225,7 +225,8 @@ private lemma norm_fourierCoeff_liftPeriodicStrip_le_substrip {F : ℂ → ℂ} 
     (hper : Function.Periodic F (2 * Real.pi : ℂ))
     (hdiff : DifferentiableOn ℂ F (openStrip a))
     (hbound : ∀ z ∈ openStrip a, ‖F z‖ ≤ M) (n : ℤ) :
-    ‖fourierCoeff (liftPeriodicStrip F ha hper hdiff) n‖ ≤ M * Real.exp (-b * |(n : ℝ)|) := by
+    ‖AddCircle.fourierCoeff (liftPeriodicStrip F ha hper hdiff) n‖ ≤
+      M * Real.exp (-b * |(n : ℝ)|) := by
   -- Step 1: Shift contour horizontally to `Im z = y` inside `openStrip a` via Cauchy's theorem.
   let y : ℝ := if 0 ≤ n then -b else b
   have hy_abs : |y| = b := by
@@ -306,7 +307,8 @@ private lemma norm_fourierCoeff_liftPeriodicStrip_le {F : ℂ → ℂ} {a M : �
     (ha : 0 < a) (hM : 0 ≤ M) (hper : Function.Periodic F (2 * Real.pi : ℂ))
     (hdiff : DifferentiableOn ℂ F (openStrip a))
     (hbound : ∀ z ∈ openStrip a, ‖F z‖ ≤ M) (n : ℤ) :
-    ‖fourierCoeff (liftPeriodicStrip F ha hper hdiff) n‖ ≤ M * Real.exp (-a * |(n : ℝ)|) := by
+    ‖AddCircle.fourierCoeff (liftPeriodicStrip F ha hper hdiff) n‖ ≤
+      M * Real.exp (-a * |(n : ℝ)|) := by
   have hlim : Tendsto (fun b : ℝ ↦ M * Real.exp (-b * |(n : ℝ)|)) (𝓝[<] a)
       (𝓝 (M * Real.exp (-a * |(n : ℝ)|))) :=
     ((by fun_prop : Continuous fun b : ℝ ↦ M * Real.exp (-b * |(n : ℝ)|)).tendsto a).mono_left
@@ -319,7 +321,7 @@ private lemma summable_fourierCoeff_liftPeriodicStrip {F : ℂ → ℂ} {a M : �
     (ha : 0 < a) (hM : 0 ≤ M) (hper : Function.Periodic F (2 * Real.pi : ℂ))
     (hdiff : DifferentiableOn ℂ F (openStrip a))
     (hbound : ∀ z ∈ openStrip a, ‖F z‖ ≤ M) :
-    Summable (fourierCoeff (liftPeriodicStrip F ha hper hdiff)) := by
+    Summable (AddCircle.fourierCoeff (liftPeriodicStrip F ha hper hdiff)) := by
   let q : ℝ := Real.exp (-a)
   have hq_nonneg : 0 ≤ q := (Real.exp_pos _).le
   have hq_lt : q < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ha)
@@ -328,14 +330,14 @@ private lemma summable_fourierCoeff_liftPeriodicStrip {F : ℂ → ℂ} {a M : �
   refine Summable.of_norm (Summable.of_nat_of_neg_add_one ?_ ?_)
   · refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hgeom
     refine (norm_fourierCoeff_liftPeriodicStrip_le ha hM hper hdiff hbound n).trans_eq ?_
-    rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg n), ← Real.exp_nat_mul]
+    rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg n), ← Real.exp_natCast_mul]
     congr 2; ring
   · refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) (hgeom.mul_right q)
     refine (norm_fourierCoeff_liftPeriodicStrip_le ha hM hper hdiff hbound
       (-((n : ℤ) + 1))).trans_eq ?_
     have hn_pos : (0 : ℝ) ≤ (n : ℝ) + 1 := by positivity
     rw [Int.cast_neg, abs_neg, Int.cast_add, Int.cast_natCast, Int.cast_one,
-      abs_of_nonneg hn_pos, mul_assoc, ← pow_succ, ← Real.exp_nat_mul]
+      abs_of_nonneg hn_pos, mul_assoc, ← pow_succ, ← Real.exp_natCast_mul]
     congr 2; push_cast; ring
 
 end StripFourier
@@ -379,7 +381,7 @@ private lemma norm_tsum_signed_tail_le {c : ℤ → ℂ} {a M : ℝ} {N : ℕ}
     rw [Int.cast_mul, Int.cast_add, Int.cast_natCast, Int.cast_one, abs_mul, h_abs_s, one_mul,
       abs_of_nonneg hj_nn]
     dsimp [q]
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 2; push_cast; ring
   exact (norm_tsum_le_tsum_norm h_branch_sum.norm).trans
     (((Summable.tsum_le_tsum h_le h_branch_sum.norm (h_geom_tail.summable.mul_left _)).trans_eq
@@ -403,15 +405,15 @@ theorem norm_periodicTrapezoidalSum_sub_integral_le {a M : ℝ} {N : ℕ} {F : �
   let g := liftPeriodicStrip F ha hper hdiff
   have hsum_coeff := summable_fourierCoeff_liftPeriodicStrip ha hM hper hdiff hbound
   have h_pt : ∀ j : Fin N,
-      HasSum (fun n : ℤ ↦ fourierCoeff g n *
-        fourier n ((2 * Real.pi * j / N : ℝ) : AddCircle (2 * Real.pi)))
+      HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff g n *
+        AddCircle.fourier n ((2 * Real.pi * j / N : ℝ) : AddCircle (2 * Real.pi)))
         (F ((2 * Real.pi * j / N : ℝ) : ℂ)) := fun j ↦ by
     simpa [g, liftPeriodicStrip, smul_eq_mul] using
-      has_pointwise_sum_fourier_series_of_summable hsum_coeff
+      AddCircle.hasSum_fourier_series_apply_of_summable hsum_coeff
         ((2 * Real.pi * j / N : ℝ) : AddCircle (2 * Real.pi))
   -- Step 2: Sum over `Fin N` and apply discrete root-of-unity orthogonality (`N ∣ n`).
   have h_fin_sum :
-      HasSum (fun n : ℤ ↦ fourierCoeff g n *
+      HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff g n *
         ∑ j : Fin N, Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) * (j : ℂ) / (N : ℂ)))
         (∑ j : Fin N, F ((2 * Real.pi * j / N : ℝ) : ℂ)) := by
     have hs := hasSum_sum fun j (_ : j ∈ (Finset.univ : Finset (Fin N))) ↦ h_pt j
@@ -419,13 +421,13 @@ theorem norm_periodicTrapezoidalSum_sub_integral_le {a M : ℝ} {N : ℕ} {F : �
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     congr 1
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     have h2pi_ne : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
     congr 1
     push_cast
     field_simp [h2pi_ne]
   have h_quad_hasSum :
-      HasSum (fun n : ℤ ↦ if (N : ℤ) ∣ n then (2 * Real.pi : ℂ) * fourierCoeff g n else 0)
+      HasSum (fun n : ℤ ↦ if (N : ℤ) ∣ n then (2 * Real.pi : ℂ) * AddCircle.fourierCoeff g n else 0)
         (periodicTrapezoidalSum F N) := by
     have hs := h_fin_sum.mul_left ((2 * Real.pi / N : ℝ) : ℂ)
     rw [← periodicTrapezoidalSum_eq_sum_fin hper hN_pos] at hs
@@ -439,9 +441,9 @@ theorem norm_periodicTrapezoidalSum_sub_integral_le {a M : ℝ} {N : ℕ} {F : �
   have hφ_inj : Function.Injective φ := fun m₁ m₂ hm ↦
     mul_right_cancel₀ (Int.natCast_ne_zero.mpr hN_pos.ne') hm
   have hφ_zero : ∀ n : ℤ, n ∉ Set.range φ →
-      (if (N : ℤ) ∣ n then (2 * Real.pi : ℂ) * fourierCoeff g n else 0) = 0 := fun n hn ↦
+      (if (N : ℤ) ∣ n then (2 * Real.pi : ℂ) * AddCircle.fourierCoeff g n else 0) = 0 := fun n hn ↦
     ite_eq_right fun ⟨m, hm⟩ ↦ hn ⟨m, by dsimp [φ]; linarith⟩
-  let c : ℤ → ℂ := fun m ↦ (2 * Real.pi : ℂ) * fourierCoeff g (m * (N : ℤ))
+  let c : ℤ → ℂ := fun m ↦ (2 * Real.pi : ℂ) * AddCircle.fourierCoeff g (m * (N : ℤ))
   have hc_hasSum : HasSum c (periodicTrapezoidalSum F N) := by
     refine ((hφ_inj.hasSum_iff hφ_zero).mpr h_quad_hasSum).congr_fun fun m ↦ ?_
     simp [c, φ]
@@ -594,7 +596,7 @@ private lemma norm_cos_lt_three_halves_of_mem_openStrip {z : ℂ} (hz : z ∈ op
   have him : |z.im| < 1 / 2 := mem_openStrip_iff.mp hz
   have hexp_half : Real.exp (1 / 2) < 2 := by
     have hsq : Real.exp (1 / 2) ^ 2 < 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       exact Real.exp_one_lt_three.trans (by norm_num)
     nlinarith [Real.exp_pos (1 / 2)]
@@ -756,7 +758,7 @@ theorem periodicTrapezoidalSum_abs_sin_half_re_counterexample :
   rw [hsum, hint_eq, zero_sub, norm_neg, show (4 : ℂ) = ((4 : ℝ) : ℂ) by norm_cast,
     Complex.norm_real, Real.norm_of_nonneg (by norm_num)]
   have hexp10 : (1024 : ℝ) < Real.exp (10 * ((1 : ℕ) : ℝ)) := by
-    rw [Nat.cast_one, mul_one, show (10 : ℝ) = ((10 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [Nat.cast_one, mul_one, show (10 : ℝ) = ((10 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact (by norm_num : (1024 : ℝ) = 2 ^ 10) ▸
       pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
   have hnum : 4 * Real.pi * 1 < 16 := by linarith [Real.pi_lt_four]
@@ -825,11 +827,11 @@ theorem periodicTrapezoidalSum_sin_half_counterexample :
   rw [hsum, hint_eq, zero_sub, norm_neg, show (4 : ℂ) = ((4 : ℝ) : ℂ) by norm_cast,
     Complex.norm_real, Real.norm_of_nonneg (by norm_num)]
   have hexp5 : (32 : ℝ) < Real.exp 5 := by
-    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact (by norm_num : (32 : ℝ) = 2 ^ 5) ▸
       pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
   have hexp10 : Real.exp (10 * ((1 : ℕ) : ℝ)) = Real.exp 5 ^ 2 := by
-    rw [Nat.cast_one, mul_one, ← Real.exp_nat_mul]; congr 1; norm_num
+    rw [Nat.cast_one, mul_one, ← Real.exp_natCast_mul]; congr 1; norm_num
   rw [hexp10, div_lt_iff₀ (by nlinarith)]
   have hpi : 4 * Real.pi * Real.exp 5 < 16 * Real.exp 5 := by
     nlinarith [Real.pi_lt_four, Real.exp_pos 5]

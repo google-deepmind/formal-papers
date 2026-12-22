@@ -67,6 +67,11 @@ standard Lean axioms:
 * `EuclideanGeometry.ErdosSzekeresPolygonConjecture`,
   `EuclideanGeometry.erdosSzekeresPolygonConjecture_def`,
   `EuclideanGeometry.erdosSzekeresPolygonConjecture_iff`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,7 +402,7 @@ theorem hasConvexNGon_four_of_five_le {P : Finset (EuclideanSpace ℝ (Fin 2))}
       (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ((Finset.card_insert_le _ _).trans
         (Nat.succ_le_succ ((Finset.card_insert_le _ _).trans (by simp)))))
     have hsdiff_ne : (P \ {x, a, b, c}).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hempty
+      rw [← Finset.ne_empty_iff_nonempty]; intro hempty
       have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hempty); omega
     obtain ⟨y, hy_sdiff⟩ := hsdiff_ne
     have hy : y ∈ P := (Finset.mem_sdiff.mp hy_sdiff).1
@@ -512,7 +517,7 @@ theorem height_hierarchy_of_parabolic_balls {n : ℕ} (hn : 2 ≤ n)
     (hheight : 2 * δy + ε * (n : ℝ) < 3)
     (hparab_err : 6 * δx * (n : ℝ) ^ 2 + 2 * δy * (n : ℝ) < 2)
     (hball : ∀ i : Fin (n - 1), ∀ p ∈ B i,
-      |p 0 - ((i.1 : ℝ) + 1)| ≤ δx ∧ |p 1 - ((i.1 : ℝ) + 1) ^ 2| ≤ δy)
+      |p 0 - ((i.val : ℝ) + 1)| ≤ δx ∧ |p 1 - ((i.val : ℝ) + 1) ^ 2| ≤ δy)
     (hslope : ∀ i : Fin (n - 1), ∀ a ∈ B i, ∀ b ∈ B i, a ≠ b → |planarSlope a b| ≤ ε) :
     (∀ {i j : Fin (n - 1)}, i < j → ∀ a ∈ B i, ∀ b ∈ B j, a 0 < b 0) ∧
     (∀ {i j : Fin (n - 1)}, i < j →
@@ -525,22 +530,22 @@ theorem height_hierarchy_of_parabolic_balls {n : ℕ} (hn : 2 ≤ n)
     intro i j hij a ha b hb
     have hax := (abs_le.mp (hball i a ha).1).2
     have hbx := (abs_le.mp (hball j b hb).1).1
-    have : (i.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast (Fin.lt_def.mp hij : i.1 < j.1)
+    have : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast (Fin.lt_def.mp hij : i.val < j.val)
     linarith
   have hdx_bound : ∀ {i j : Fin (n - 1)}, i < j → ∀ a ∈ B i, ∀ b ∈ B j,
       b 0 - a 0 ≤ (n : ℝ) := by
     intro i j hij a ha b hb
     have hax := (abs_le.mp (hball i a ha).1).1
     have hbx := (abs_le.mp (hball j b hb).1).2
-    have hi_nn : (0 : ℝ) ≤ (i.1 : ℝ) := Nat.cast_nonneg _
-    have hj_le : (j.1 : ℝ) + 2 ≤ (n : ℝ) := by
-      exact_mod_cast (by have := j.isLt; omega : j.1 + 2 ≤ n)
+    have hi_nn : (0 : ℝ) ≤ (i.val : ℝ) := Nat.cast_nonneg _
+    have hj_le : (j.val : ℝ) + 2 ≤ (n : ℝ) := by
+      exact_mod_cast (by have := j.isLt; omega : j.val + 2 ≤ n)
     linarith
   have hsq_gap : ∀ {i j : Fin (n - 1)}, i < j →
-      ((j.1 : ℝ) + 1) ^ 2 - ((i.1 : ℝ) + 1) ^ 2 ≥ 3 := by
+      ((j.val : ℝ) + 1) ^ 2 - ((i.val : ℝ) + 1) ^ 2 ≥ 3 := by
     intro i j hij
-    have : (i.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast (Fin.lt_def.mp hij : i.1 < j.1)
-    have : (0 : ℝ) ≤ (i.1 : ℝ) := Nat.cast_nonneg _
+    have : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast (Fin.lt_def.mp hij : i.val < j.val)
+    have : (0 : ℝ) ≤ (i.val : ℝ) := Nat.cast_nonneg _
     nlinarith
   refine ⟨hsepX, ?_, ?_, ?_⟩
   · intro i j hij a₁ ha₁ a₂ ha₂ hne b hb
@@ -571,51 +576,51 @@ theorem height_hierarchy_of_parabolic_balls {n : ℕ} (hn : 2 ≤ n)
     have hab : a 0 < b 0 := hsepX hij a ha b hb
     have hbc : b 0 < c 0 := hsepX hjk b hb c hc
     rw [strictBelowLine_iff_areaForm_neg hac]
-    have ht_le : ∀ r : Fin (n - 1), (r.1 : ℝ) + 1 ≤ (n : ℝ) := fun r ↦ by
-      exact_mod_cast (by have := r.isLt; omega : r.1 + 1 ≤ n)
+    have ht_le : ∀ r : Fin (n - 1), (r.val : ℝ) + 1 ≤ (n : ℝ) := fun r ↦ by
+      exact_mod_cast (by have := r.isLt; omega : r.val + 1 ≤ n)
     have ht_diff : ∀ {r s : Fin (n - 1)}, r < s →
-        (1 : ℝ) ≤ ((s.1 : ℝ) + 1) - ((r.1 : ℝ) + 1) := fun {r s} hrs ↦ by
-      have : (r.1 : ℝ) + 1 ≤ (s.1 : ℝ) := by exact_mod_cast (Fin.lt_def.mp hrs : r.1 < s.1)
+        (1 : ℝ) ≤ ((s.val : ℝ) + 1) - ((r.val : ℝ) + 1) := fun {r s} hrs ↦ by
+      have : (r.val : ℝ) + 1 ≤ (s.val : ℝ) := by exact_mod_cast (Fin.lt_def.mp hrs : r.val < s.val)
       linarith
     have htij := ht_diff hij
     have htjk := ht_diff hjk
-    have hquad_gap : (2 : ℝ) ≤ (((k.1 : ℝ) + 1) - ((j.1 : ℝ) + 1)) *
-        (((j.1 : ℝ) + 1) - ((i.1 : ℝ) + 1)) * (((k.1 : ℝ) + 1) - ((i.1 : ℝ) + 1)) := by
-      have h12 : (1 : ℝ) ≤ (((k.1 : ℝ) + 1) - ((j.1 : ℝ) + 1)) *
-          (((j.1 : ℝ) + 1) - ((i.1 : ℝ) + 1)) := by nlinarith
+    have hquad_gap : (2 : ℝ) ≤ (((k.val : ℝ) + 1) - ((j.val : ℝ) + 1)) *
+        (((j.val : ℝ) + 1) - ((i.val : ℝ) + 1)) * (((k.val : ℝ) + 1) - ((i.val : ℝ) + 1)) := by
+      have h12 : (1 : ℝ) ≤ (((k.val : ℝ) + 1) - ((j.val : ℝ) + 1)) *
+          (((j.val : ℝ) + 1) - ((i.val : ℝ) + 1)) := by nlinarith
       nlinarith
     have hmul_sq : ∀ (d₁ d₂ t : ℝ), |d₁| ≤ δx → |d₂| ≤ δx → 0 ≤ t → t ≤ (n : ℝ) →
         |(d₁ - d₂) * t ^ 2| ≤ 2 * δx * (n : ℝ) ^ 2 := fun d₁ d₂ t hd₁ hd₂ ht0 htn ↦ by
       rw [abs_mul, abs_of_nonneg (sq_nonneg t)]
       exact mul_le_mul ((abs_sub d₁ d₂).trans (by linarith)) (by nlinarith)
         (sq_nonneg t) (by linarith)
-    have hb1 := hmul_sq _ _ ((i.1 : ℝ) + 1) (hball k c hc).1 (hball j b hb).1
+    have hb1 := hmul_sq _ _ ((i.val : ℝ) + 1) (hball k c hc).1 (hball j b hb).1
       (by positivity) (ht_le i)
-    have hb2 := hmul_sq _ _ ((k.1 : ℝ) + 1) (hball j b hb).1 (hball i a ha).1
+    have hb2 := hmul_sq _ _ ((k.val : ℝ) + 1) (hball j b hb).1 (hball i a ha).1
       (by positivity) (ht_le k)
-    have hb3 := hmul_sq _ _ ((j.1 : ℝ) + 1) (hball k c hc).1 (hball i a ha).1
+    have hb3 := hmul_sq _ _ ((j.val : ℝ) + 1) (hball k c hc).1 (hball i a ha).1
       (by positivity) (ht_le j)
-    have herr_x : |((c 0 - ((k.1 : ℝ) + 1)) - (b 0 - ((j.1 : ℝ) + 1))) * ((i.1 : ℝ) + 1) ^ 2 +
-        ((b 0 - ((j.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((k.1 : ℝ) + 1) ^ 2 -
-        ((c 0 - ((k.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((j.1 : ℝ) + 1) ^ 2| ≤
+    have herr_x : |((c 0 - ((k.val : ℝ) + 1)) - (b 0 - ((j.val : ℝ) + 1))) * ((i.val : ℝ) + 1) ^ 2 +
+        ((b 0 - ((j.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((k.val : ℝ) + 1) ^ 2 -
+        ((c 0 - ((k.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((j.val : ℝ) + 1) ^ 2| ≤
         6 * δx * (n : ℝ) ^ 2 := by
       have h1 := abs_sub
-        (((c 0 - ((k.1 : ℝ) + 1)) - (b 0 - ((j.1 : ℝ) + 1))) * ((i.1 : ℝ) + 1) ^ 2 +
-          ((b 0 - ((j.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((k.1 : ℝ) + 1) ^ 2)
-        (((c 0 - ((k.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((j.1 : ℝ) + 1) ^ 2)
+        (((c 0 - ((k.val : ℝ) + 1)) - (b 0 - ((j.val : ℝ) + 1))) * ((i.val : ℝ) + 1) ^ 2 +
+          ((b 0 - ((j.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((k.val : ℝ) + 1) ^ 2)
+        (((c 0 - ((k.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((j.val : ℝ) + 1) ^ 2)
       have h2 := abs_add_le
-        (((c 0 - ((k.1 : ℝ) + 1)) - (b 0 - ((j.1 : ℝ) + 1))) * ((i.1 : ℝ) + 1) ^ 2)
-        (((b 0 - ((j.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((k.1 : ℝ) + 1) ^ 2)
+        (((c 0 - ((k.val : ℝ) + 1)) - (b 0 - ((j.val : ℝ) + 1))) * ((i.val : ℝ) + 1) ^ 2)
+        (((b 0 - ((j.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((k.val : ℝ) + 1) ^ 2)
       linarith
     have hca_le : c 0 - a 0 ≤ (n : ℝ) := hdx_bound (hij.trans hjk) a ha c hc
-    have herr_y : |(c 0 - b 0) * (a 1 - ((i.1 : ℝ) + 1) ^ 2) +
-        (b 0 - a 0) * (c 1 - ((k.1 : ℝ) + 1) ^ 2) -
-        (c 0 - a 0) * (b 1 - ((j.1 : ℝ) + 1) ^ 2)| ≤ 2 * δy * (n : ℝ) := by
+    have herr_y : |(c 0 - b 0) * (a 1 - ((i.val : ℝ) + 1) ^ 2) +
+        (b 0 - a 0) * (c 1 - ((k.val : ℝ) + 1) ^ 2) -
+        (c 0 - a 0) * (b 1 - ((j.val : ℝ) + 1) ^ 2)| ≤ 2 * δy * (n : ℝ) := by
       have h1 := abs_sub
-        ((c 0 - b 0) * (a 1 - ((i.1 : ℝ) + 1) ^ 2) + (b 0 - a 0) * (c 1 - ((k.1 : ℝ) + 1) ^ 2))
-        ((c 0 - a 0) * (b 1 - ((j.1 : ℝ) + 1) ^ 2))
-      have h2 := abs_add_le ((c 0 - b 0) * (a 1 - ((i.1 : ℝ) + 1) ^ 2))
-        ((b 0 - a 0) * (c 1 - ((k.1 : ℝ) + 1) ^ 2))
+        ((c 0 - b 0) * (a 1 - ((i.val : ℝ) + 1) ^ 2) + (b 0 - a 0) * (c 1 - ((k.val : ℝ) + 1) ^ 2))
+        ((c 0 - a 0) * (b 1 - ((j.val : ℝ) + 1) ^ 2))
+      have h2 := abs_add_le ((c 0 - b 0) * (a 1 - ((i.val : ℝ) + 1) ^ 2))
+        ((b 0 - a 0) * (c 1 - ((k.val : ℝ) + 1) ^ 2))
       rw [abs_mul, abs_of_pos (sub_pos.mpr hac)] at h1
       rw [abs_mul, abs_mul, abs_of_pos (sub_pos.mpr hbc), abs_of_pos (sub_pos.mpr hab)] at h2
       have hya := mul_le_mul_of_nonneg_left (hball i a ha).2 (sub_pos.mpr hbc).le
@@ -624,17 +629,17 @@ theorem height_hierarchy_of_parabolic_balls {n : ℕ} (hn : 2 ≤ n)
       have h4 : 2 * (c 0 - a 0) * δy ≤ 2 * (n : ℝ) * δy := by nlinarith
       linarith
     have harea_eq : -stdPlaneOrientation.areaForm (c - a) (b - a) =
-        (((k.1 : ℝ) + 1) - ((j.1 : ℝ) + 1)) * (((j.1 : ℝ) + 1) - ((i.1 : ℝ) + 1)) *
-          (((k.1 : ℝ) + 1) - ((i.1 : ℝ) + 1)) +
-        (((c 0 - ((k.1 : ℝ) + 1)) - (b 0 - ((j.1 : ℝ) + 1))) * ((i.1 : ℝ) + 1) ^ 2 +
-          ((b 0 - ((j.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((k.1 : ℝ) + 1) ^ 2 -
-          ((c 0 - ((k.1 : ℝ) + 1)) - (a 0 - ((i.1 : ℝ) + 1))) * ((j.1 : ℝ) + 1) ^ 2) +
-        ((c 0 - b 0) * (a 1 - ((i.1 : ℝ) + 1) ^ 2) +
-          (b 0 - a 0) * (c 1 - ((k.1 : ℝ) + 1) ^ 2) -
-          (c 0 - a 0) * (b 1 - ((j.1 : ℝ) + 1) ^ 2)) := by
-      have hid := parabolic_det_identity ((i.1 : ℝ) + 1) ((j.1 : ℝ) + 1) ((k.1 : ℝ) + 1)
-        (a 0 - ((i.1 : ℝ) + 1)) (b 0 - ((j.1 : ℝ) + 1)) (c 0 - ((k.1 : ℝ) + 1))
-        (a 1 - ((i.1 : ℝ) + 1) ^ 2) (b 1 - ((j.1 : ℝ) + 1) ^ 2) (c 1 - ((k.1 : ℝ) + 1) ^ 2)
+        (((k.val : ℝ) + 1) - ((j.val : ℝ) + 1)) * (((j.val : ℝ) + 1) - ((i.val : ℝ) + 1)) *
+          (((k.val : ℝ) + 1) - ((i.val : ℝ) + 1)) +
+        (((c 0 - ((k.val : ℝ) + 1)) - (b 0 - ((j.val : ℝ) + 1))) * ((i.val : ℝ) + 1) ^ 2 +
+          ((b 0 - ((j.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((k.val : ℝ) + 1) ^ 2 -
+          ((c 0 - ((k.val : ℝ) + 1)) - (a 0 - ((i.val : ℝ) + 1))) * ((j.val : ℝ) + 1) ^ 2) +
+        ((c 0 - b 0) * (a 1 - ((i.val : ℝ) + 1) ^ 2) +
+          (b 0 - a 0) * (c 1 - ((k.val : ℝ) + 1) ^ 2) -
+          (c 0 - a 0) * (b 1 - ((j.val : ℝ) + 1) ^ 2)) := by
+      have hid := parabolic_det_identity ((i.val : ℝ) + 1) ((j.val : ℝ) + 1) ((k.val : ℝ) + 1)
+        (a 0 - ((i.val : ℝ) + 1)) (b 0 - ((j.val : ℝ) + 1)) (c 0 - ((k.val : ℝ) + 1))
+        (a 1 - ((i.val : ℝ) + 1) ^ 2) (b 1 - ((j.val : ℝ) + 1) ^ 2) (c 1 - ((k.val : ℝ) + 1) ^ 2)
       rw [stdPlaneOrientation_areaForm_apply]; simp only [PiLp.sub_apply]; linarith
     have hx_low := (abs_le.mp herr_x).1
     have hy_low := (abs_le.mp herr_y).1
@@ -943,7 +948,7 @@ theorem isInPlanarConvexPosition_height_hierarchy_card_lt {n : ℕ} (hn : 2 ≤ 
     {B : Fin (n - 1) → Finset (EuclideanSpace ℝ (Fin 2))}
     (hgen : ∀ i : Fin (n - 1), IsPlanarGeneric (B i : Set (EuclideanSpace ℝ (Fin 2))))
     (hfree : ∀ i : Fin (n - 1),
-      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.1 + 2) (n - i.1))
+      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.val + 2) (n - i.val))
     (hsepX : ∀ {i j : Fin (n - 1)}, i < j → ∀ a ∈ B i, ∀ b ∈ B j, a 0 < b 0)
     (habove : ∀ {i j : Fin (n - 1)}, i < j →
       ∀ a₁ ∈ B i, ∀ a₂ ∈ B i, a₁ ≠ a₂ → ∀ b ∈ B j, StrictAboveLine a₁ a₂ b)
@@ -995,7 +1000,7 @@ theorem isInPlanarConvexPosition_height_hierarchy_card_lt {n : ℕ} (hn : 2 ≤ 
     · rcases eq_or_lt_of_le hn with rfl | hn3
       · have hle1 : (B i₁).card ≤ 1 := by
           by_contra! hgt1
-          have hi1_0 : i₁.1 = 0 := by omega
+          have hi1_0 : i₁.val = 0 := by omega
           rcases hasCup_or_hasCap_of_card_ge 4 2 2 le_rfl le_rfl rfl (B i₁) (hgen i₁) hgt1 with
             h | h
           · exact (hfree i₁).1 (by simpa [hi1_0] using h)
@@ -1006,24 +1011,24 @@ theorem isInPlanarConvexPosition_height_hierarchy_card_lt {n : ℕ} (hn : 2 ≤ 
       obtain ⟨C₁, C₂, hC₁G, hC₂G, hC₁_cup, hC₂_cap, hsum_c⟩ :=
         exists_isCup_isCap_of_subset_chord_split
           ((hgen i₁).subset (Finset.coe_subset.mpr hG_sub_i₁)) hG_conv hcard2.le
-      have hC₁_le : C₁.card ≤ i₁.1 + 1 := by
+      have hC₁_le : C₁.card ≤ i₁.val + 1 := by
         by_contra! hgt
         exact (hfree i₁).1 (HasCup.anti_length
           ⟨C₁, Finset.coe_subset.mpr (hC₁G.trans hG_sub_i₁), rfl, hC₁_cup⟩ hgt)
-      have hC₂_le : C₂.card ≤ n - i₁.1 - 1 := by
+      have hC₂_le : C₂.card ≤ n - i₁.val - 1 := by
         by_contra! hgt
         exact (hfree i₁).2 (HasCap.anti_length
           ⟨C₂, Finset.coe_subset.mpr (hC₂G.trans hG_sub_i₁), rfl, hC₂_cap⟩ (by omega))
-      have hi₁_lt : i₁.1 < n - 1 := i₁.isLt; omega
+      have hi₁_lt : i₁.val < n - 1 := i₁.isLt; omega
   · have hcup₁ := isCup_inter_of_lt_of_parabolic_hierarchy hgen hsepX habove hG_conv hlt
       hr₂.1 hr₂.2
     have hcap₂ := isCap_inter_of_lt_of_parabolic_hierarchy hgen hsepX hbelow hG_conv hlt
       hr₁.1 hr₁.2
-    have hcard₁ : (G ∩ B i₁).card ≤ i₁.1 + 1 := by
+    have hcard₁ : (G ∩ B i₁).card ≤ i₁.val + 1 := by
       by_contra! hgt
       exact (hfree i₁).1 (HasCup.anti_length
         ⟨G ∩ B i₁, Finset.coe_subset.mpr Finset.inter_subset_right, rfl, hcup₁⟩ hgt)
-    have hcard₂ : (G ∩ B i₂).card ≤ n - i₂.1 - 1 := by
+    have hcard₂ : (G ∩ B i₂).card ≤ n - i₂.val - 1 := by
       by_contra! hgt
       exact (hfree i₂).2 (HasCap.anti_length
         ⟨G ∩ B i₂, Finset.coe_subset.mpr Finset.inter_subset_right, rfl, hcap₂⟩ (by omega))
@@ -1033,12 +1038,12 @@ theorem isInPlanarConvexPosition_height_hierarchy_card_lt {n : ℕ} (hn : 2 ≤ 
         (Finset.mem_erase.mp (Finset.mem_erase.mp hjM).2).1.symm,
       lt_of_le_of_ne (Finset.le_max' I j (Finset.mem_erase.mp (Finset.mem_erase.mp hjM).2).2)
         (Finset.mem_erase.mp hjM).1⟩
-    have hM_card : M.card ≤ i₂.1 - i₁.1 - 1 := by
-      have hsub : M.image Fin.val ⊆ Finset.Ioo i₁.1 i₂.1 := fun v hv ↦ by
+    have hM_card : M.card ≤ i₂.val - i₁.val - 1 := by
+      have hsub : M.image Fin.val ⊆ Finset.Ioo i₁.val i₂.val := fun v hv ↦ by
         rcases Finset.mem_image.mp hv with ⟨j, hjM, rfl⟩
         exact Finset.mem_Ioo.mpr ⟨Fin.lt_def.mp (hM_mem j hjM).1, Fin.lt_def.mp (hM_mem j hjM).2⟩
       have h1 := (Finset.card_image_of_injective M Fin.val_injective).symm
-      have h2 := Finset.card_le_card hsub; have h3 := Nat.card_Ioo i₁.1 i₂.1; omega
+      have h2 := Finset.card_le_card hsub; have h3 := Nat.card_Ioo i₁.val i₂.val; omega
     have hM_sum : ∑ j ∈ M, (G ∩ B j).card ≤ M.card :=
       (Finset.sum_le_sum fun j hjM ↦ card_inter_le_one_of_parabolic_hierarchy hgen hsepX
         habove hbelow hparab hG_conv (hM_mem j hjM).1 (hM_mem j hjM).2
@@ -1049,8 +1054,8 @@ theorem isInPlanarConvexPosition_height_hierarchy_card_lt {n : ℕ} (hn : 2 ≤ 
         ← Finset.add_sum_erase (I.erase i₁) (fun i ↦ (G ∩ B i).card)
           (Finset.mem_erase.mpr ⟨hlt.ne', hi₂_mem⟩)]
       dsimp [M]; ring
-    have hi₁₂_val : i₁.1 < i₂.1 := Fin.lt_def.mp hlt
-    have hi₂_lt : i₂.1 < n - 1 := i₂.isLt; omega
+    have hi₁₂_val : i₁.val < i₂.val := Fin.lt_def.mp hlt
+    have hi₂_lt : i₂.val < n - 1 := i₂.isLt; omega
 
 /-- The union of a parabolic height-hierarchy family of planar generic blocks is planar
 generic. -/
@@ -1123,7 +1128,7 @@ theorem isPolygonFree_of_parabolic_hierarchy {n : ℕ} (hn : 2 ≤ n)
     {B : Fin (n - 1) → Finset (EuclideanSpace ℝ (Fin 2))}
     (hgen : ∀ i : Fin (n - 1), IsPlanarGeneric (B i : Set (EuclideanSpace ℝ (Fin 2))))
     (hfree : ∀ i : Fin (n - 1),
-      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.1 + 2) (n - i.1))
+      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.val + 2) (n - i.val))
     (hsepX : ∀ {i j : Fin (n - 1)}, i < j → ∀ a ∈ B i, ∀ b ∈ B j, a 0 < b 0)
     (habove : ∀ {i j : Fin (n - 1)}, i < j →
       ∀ a₁ ∈ B i, ∀ a₂ ∈ B i, a₁ ≠ a₂ → ∀ b ∈ B j, StrictAboveLine a₁ a₂ b)
@@ -1187,12 +1192,12 @@ theorem erdosSzekeresPolygonLowerBound_block {n : ℕ} (hn : 2 ≤ n) :
   classical
   have hex : ∀ i : Fin (n - 1), ∃ Q : Finset (EuclideanSpace ℝ (Fin 2)),
       IsPlanarGeneric (Q : Set (EuclideanSpace ℝ (Fin 2))) ∧
-      IsCupCapFree (Q : Set (EuclideanSpace ℝ (Fin 2))) (i.1 + 2) (n - i.1) ∧
-      Q.card = (n - 2).choose i.1 := fun i ↦ by
-    obtain ⟨Q, hQg, hQf, hQc⟩ := exists_isCupCapFree_card_eq ((i.1 + 2) + (n - i.1))
-      (i.1 + 2) (n - i.1) (by omega) (by have := i.isLt; omega) rfl
-    rw [show (i.1 + 2) + (n - i.1) - 4 = n - 2 by have := i.isLt; omega,
-      show i.1 + 2 - 2 = i.1 by omega] at hQc
+      IsCupCapFree (Q : Set (EuclideanSpace ℝ (Fin 2))) (i.val + 2) (n - i.val) ∧
+      Q.card = (n - 2).choose i.val := fun i ↦ by
+    obtain ⟨Q, hQg, hQf, hQc⟩ := exists_isCupCapFree_card_eq ((i.val + 2) + (n - i.val))
+      (i.val + 2) (n - i.val) (by omega) (by have := i.isLt; omega) rfl
+    rw [show (i.val + 2) + (n - i.val) - 4 = n - 2 by have := i.isLt; omega,
+      show i.val + 2 - 2 = i.val by omega] at hQc
     exact ⟨Q, hQg, hQf, hQc⟩
   choose Q hQ_gen hQ_free hQ_card using hex
   let δx : ℝ := 1 / (8 * (n : ℝ) ^ 2 + 4)
@@ -1233,13 +1238,13 @@ theorem erdosSzekeresPolygonLowerBound_block {n : ℕ} (hn : 2 ≤ n) :
   have hβ_pos : 0 < β :=
     lt_min (div_pos hδy_pos (by linarith)) (div_pos (mul_pos hε_pos hα_pos) (by linarith))
   let center : Fin (n - 1) → EuclideanSpace ℝ (Fin 2) :=
-    fun i ↦ planarPoint ((i.1 : ℝ) + 1) (((i.1 : ℝ) + 1) ^ 2)
+    fun i ↦ planarPoint ((i.val : ℝ) + 1) (((i.val : ℝ) + 1) ^ 2)
   let B : Fin (n - 1) → Finset (EuclideanSpace ℝ (Fin 2)) :=
     fun i ↦ (Q i).image (fun q ↦ planarAnisoScale α β q + center i)
   have hmap_inj : ∀ i : Fin (n - 1),
       Function.Injective (fun q ↦ planarAnisoScale α β q + center i) := fun _ _ _ h ↦
     planarAnisoScale_injective hα_pos.ne' hβ_pos.ne' (add_right_cancel h)
-  have hB_card : ∀ i : Fin (n - 1), (B i).card = (n - 2).choose i.1 := fun i ↦ by
+  have hB_card : ∀ i : Fin (n - 1), (B i).card = (n - 2).choose i.val := fun i ↦ by
     rw [Finset.card_image_of_injective _ (hmap_inj i), hQ_card i]
   have hB_gen : ∀ i : Fin (n - 1), IsPlanarGeneric (B i : Set (EuclideanSpace ℝ (Fin 2))) := by
     intro i
@@ -1250,10 +1255,10 @@ theorem erdosSzekeresPolygonLowerBound_block {n : ℕ} (hn : 2 ≤ n) :
       isPlanarGeneric_image_planarAnisoScale hα_pos hβ_pos]
     exact hQ_gen i
   have hB_free : ∀ i : Fin (n - 1),
-      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.1 + 2) (n - i.1) :=
+      IsCupCapFree (B i : Set (EuclideanSpace ℝ (Fin 2))) (i.val + 2) (n - i.val) :=
     fun i ↦ isCupCapFree_image_scale_add hα_pos hβ_pos (center i) (Q i) (hQ_free i)
   have hball : ∀ i : Fin (n - 1), ∀ p ∈ B i,
-      |p 0 - ((i.1 : ℝ) + 1)| ≤ δx ∧ |p 1 - ((i.1 : ℝ) + 1) ^ 2| ≤ δy := by
+      |p 0 - ((i.val : ℝ) + 1)| ≤ δx ∧ |p 1 - ((i.val : ℝ) + 1) ^ 2| ≤ δy := by
     intro i p hp
     rcases Finset.mem_image.mp hp with ⟨q, hq, rfl⟩
     have hq_le : ∀ k : Fin 2, |q k| ≤ 1 + ∑ j : Fin (n - 1), ∑ x ∈ Q j, |x k| := fun k ↦
@@ -1263,11 +1268,11 @@ theorem erdosSzekeresPolygonLowerBound_block {n : ℕ} (hn : 2 ≤ n) :
         (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)).trans
         (le_add_of_nonneg_left zero_le_one)
     refine ⟨?_, ?_⟩
-    · rw [show (planarAnisoScale α β q + center i) 0 - ((i.1 : ℝ) + 1) = α * q 0 by simp [center],
+    · rw [show (planarAnisoScale α β q + center i) 0 - ((i.val : ℝ) + 1) = α * q 0 by simp [center],
         abs_mul, abs_of_pos hα_pos]
       exact (mul_le_mul_of_nonneg_left (hq_le 0) hα_pos.le).trans_eq
         (div_mul_cancel₀ δx (by linarith))
-    · rw [show (planarAnisoScale α β q + center i) 1 - ((i.1 : ℝ) + 1) ^ 2 = β * q 1 by
+    · rw [show (planarAnisoScale α β q + center i) 1 - ((i.val : ℝ) + 1) ^ 2 = β * q 1 by
         simp [center], abs_mul, abs_of_pos hβ_pos]
       exact (mul_le_mul (min_le_left _ _) (hq_le 1) (abs_nonneg _) (by positivity)).trans_eq
         (div_mul_cancel₀ δy (by linarith))

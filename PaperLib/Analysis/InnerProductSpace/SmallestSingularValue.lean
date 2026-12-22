@@ -167,7 +167,7 @@ theorem smallestNonzeroSingularValue_smul (c : 𝕜) (A : E →L[𝕜] F) :
   split_ifs with hr
   · simp
   · change (c • A.toLinearMap).singularValues _ = _
-    rw [LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [LinearMap.singularValues_smul, smul_apply, smul_eq_mul]
 
 /-- The adjoint of a finite-dimensional operator has the same smallest nonzero singular value. -/
 @[simp]

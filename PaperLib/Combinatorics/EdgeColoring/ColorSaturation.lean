@@ -38,6 +38,11 @@ and cliques, vertex color saturation, and minimal (ideal) color saturation on
      `exists_rainbow_star_edges_of_le_seqIdealSatCount`.
    - Concrete `[Nontrivial]` `Fin 3` witnesses on $K_3$ for rainbow `3`-cliques, exact
      saturation counts, and the `#multiColors = 1` equality case.
+
+## References
+
+* Jürgen Kritschgau, tahda queer, Cyrus Young, Wohua Zhou, *Note on vertex disjoint rainbow
+  triangles in edge-colored graphs*, arXiv:2402.18053 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,31 +260,31 @@ theorem hasRainbowClique_iff_exists_isNClique {C : G.EdgeLabeling K} {k : ℕ} :
     intro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hcol
     induction e₁ using Sym2.ind with | _ u₁ v₁ =>
     induction e₂ using Sym2.ind with | _ u₂ v₂ =>
-    obtain ⟨a₁, _, ha₁⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u₁.2)
-    obtain ⟨b₁, _, hb₁⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v₁.2)
-    obtain ⟨a₂, _, ha₂⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u₂.2)
-    obtain ⟨b₂, _, hb₂⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v₂.2)
-    change f a₁ = u₁.1 at ha₁
-    change f b₁ = v₁.1 at hb₁
-    change f a₂ = u₂.1 at ha₂
-    change f b₂ = v₂.1 at hb₂
+    obtain ⟨a₁, _, ha₁⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u₁.property)
+    obtain ⟨b₁, _, hb₁⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v₁.property)
+    obtain ⟨a₂, _, ha₂⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u₂.property)
+    obtain ⟨b₂, _, hb₂⟩ := Finset.mem_map.mp (Finset.mem_coe.mp v₂.property)
+    change f a₁ = u₁.val at ha₁
+    change f b₁ = v₁.val at hb₁
+    change f a₂ = u₂.val at ha₂
+    change f b₂ = v₂.val at hb₂
     have hab₁ : a₁ ≠ b₁ := fun h ↦ by
-      change G.Adj u₁.1 v₁.1 at he₁
+      change G.Adj u₁.val v₁.val at he₁
       rw [← ha₁, ← hb₁, h] at he₁
       exact G.loopless.irrefl (f b₁) he₁
     have hab₂ : a₂ ≠ b₂ := fun h ↦ by
-      change G.Adj u₂.1 v₂.1 at he₂
+      change G.Adj u₂.val v₂.val at he₂
       rw [← ha₂, ← hb₂, h] at he₂
       exact G.loopless.irrefl (f b₂) he₂
     have hf₁ : f.toHom.mapEdgeSet ⟨s(a₁, b₁), hab₁⟩ =
         (Embedding.induce (s : Set V)).toHom.mapEdgeSet ⟨s(u₁, v₁), he₁⟩ := by
       apply Subtype.ext
-      change s(f a₁, f b₁) = s(u₁.1, v₁.1)
+      change s(f a₁, f b₁) = s(u₁.val, v₁.val)
       rw [ha₁, hb₁]
     have hf₂ : f.toHom.mapEdgeSet ⟨s(a₂, b₂), hab₂⟩ =
         (Embedding.induce (s : Set V)).toHom.mapEdgeSet ⟨s(u₂, v₂), he₂⟩ := by
       apply Subtype.ext
-      change s(f a₂, f b₂) = s(u₂.1, v₂.1)
+      change s(f a₂, f b₂) = s(u₂.val, v₂.val)
       rw [ha₂, hb₂]
     have heq := hf (by
       change C (f.toHom.mapEdgeSet ⟨s(a₁, b₁), hab₁⟩) =
@@ -287,7 +292,7 @@ theorem hasRainbowClique_iff_exists_isNClique {C : G.EdgeLabeling K} {k : ℕ} :
       rw [hf₁, hf₂]
       exact hcol)
     have hsym := congrArg Subtype.val heq
-    have hpair : s(u₁.1, v₁.1) = s(u₂.1, v₂.1) := by
+    have hpair : s(u₁.val, v₁.val) = s(u₂.val, v₂.val) := by
       rw [← ha₁, ← hb₁, ← ha₂, ← hb₂]
       exact congrArg (Sym2.map f) hsym
     apply Subtype.ext
@@ -299,7 +304,8 @@ theorem hasRainbowClique_iff_exists_isNClique {C : G.EdgeLabeling K} {k : ℕ} :
     let φ : (⊤ : SimpleGraph (Fin k)) →g G.induce (s : Set V) :=
       { toFun := eqv
         map_rel' := fun {a b} hab ↦
-          hs.isClique (eqv a).2 (eqv b).2 (Subtype.coe_ne_coe.mpr (eqv.injective.ne hab)) }
+          hs.isClique (eqv a).property (eqv b).property (Subtype.coe_ne_coe.mpr
+              (eqv.injective.ne hab)) }
     refine ⟨((Embedding.induce (s : Set V)).toHom.comp φ).toCopy
       (Subtype.val_injective.comp eqv.injective), ?_⟩
     change Function.Injective (C.pullback ((Embedding.induce (s : Set V)).toHom.comp φ))
@@ -311,7 +317,7 @@ theorem hasRainbowClique_iff_exists_isNClique {C : G.EdgeLabeling K} {k : ℕ} :
 lemma hasRainbowClique_zero (C : G.EdgeLabeling K) : C.HasRainbowClique 0 :=
   hasRainbowClique_iff_exists_isNClique.mpr ⟨∅, isNClique_empty.mpr rfl, fun ⟨e, _⟩ ↦ by
     induction e using Sym2.ind with
-    | _ a _ => exact False.elim (Finset.notMem_empty a.1 (Finset.mem_coe.mp a.2))⟩
+    | _ a _ => exact False.elim (Finset.notMem_empty a.val (Finset.mem_coe.mp a.property))⟩
 
 /-- Any graph with at least one vertex has a rainbow `1`-clique under every edge labeling. -/
 lemma hasRainbowClique_one [Nonempty V] (C : G.EdgeLabeling K) : C.HasRainbowClique 1 := by
@@ -321,10 +327,10 @@ lemma hasRainbowClique_one [Nonempty V] (C : G.EdgeLabeling K) : C.HasRainbowCli
   exfalso
   induction x using Sym2.ind with | _ a b =>
   have hab : a = b := Subtype.ext (by
-    have ha : a.1 = v := Finset.mem_singleton.mp (Finset.mem_coe.mp a.2)
-    have hb : b.1 = v := Finset.mem_singleton.mp (Finset.mem_coe.mp b.2)
+    have ha : a.val = v := Finset.mem_singleton.mp (Finset.mem_coe.mp a.property)
+    have hb : b.val = v := Finset.mem_singleton.mp (Finset.mem_coe.mp b.property)
     exact ha.trans hb.symm)
-  exact G.loopless.irrefl a.1 (hab ▸ hx)
+  exact G.loopless.irrefl a.val (hab ▸ hx)
 
 /-- Smaller cliques inherit rainbowness from larger cliques. -/
 lemma HasRainbowClique.mono {C : G.EdgeLabeling K} {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂)
@@ -358,7 +364,7 @@ lemma exists_compRight_nat (C : G.EdgeLabeling K) [Fintype G.edgeSet] [Decidable
       (∀ e₁ e₂ : G.edgeSet, C.compRight g e₁ = C.compRight g e₂ ↔ C e₁ = C e₂) := by
   classical
   let e := C.colorFinset.equivFin
-  let g : K → ℕ := fun r ↦ if hr : r ∈ C.colorFinset then (e ⟨r, hr⟩).1 else 0
+  let g : K → ℕ := fun r ↦ if hr : r ∈ C.colorFinset then (e ⟨r, hr⟩).val else 0
   have hinj : Set.InjOn g (C.colorFinset : Set K) := by
     intro r₁ hr₁ r₂ hr₂ h
     have hr₁' : r₁ ∈ C.colorFinset := Finset.mem_coe.mp hr₁
@@ -532,8 +538,8 @@ theorem colorFinset_sdiff_induce_compl (C : G.EdgeLabeling K) (A : Set V)
     simp only [e, Hom.mapEdgeSet_coe, RelEmbedding.coe_toRelHom, Embedding.induce,
       Embedding.comap_apply, Function.Embedding.coe_subtype, Sym2.map_mk, Sym2.mem_iff] at hve
     rcases hve with h1 | h2
-    · exact a.2 (h1 ▸ hvA)
-    · exact b.2 (h2 ▸ hvA)
+    · exact a.property (h1 ▸ hvA)
+    · exact b.property (h2 ▸ hvA)
 
 /-- Cardinality form of vertex deletion: `#C.colorFinset` equals the color count of `G.induce Aᶜ`
 plus `C.saturatedColorCount A`. -/
@@ -552,7 +558,7 @@ theorem saturatedColorCount_singleton_le_degree (C : G.EdgeLabeling K) [Fintype 
     C.saturatedColorCount {v} ≤ G.degree v := by
   classical
   let s : Finset K := (G.neighborFinset v).attach.image fun u ↦
-    C.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)
+    C.get v u.val ((G.mem_neighborFinset v u.val).mp u.property)
   have hsub : C.saturatedColorFinset {v} ⊆ s := by
     intro r hr
     rw [mem_saturatedColorFinset_iff, mem_saturatedColors_iff] at hr
@@ -642,7 +648,7 @@ private lemma ncard_singleton_saturated_eq_two {V K : Type*} {G : SimpleGraph V}
       rw [← he]; exact (he' : e' ∈ {e'' : G.edgeSet | C e'' = r})
     rwa [Set.mem_singleton_iff.mp hmem]
   rw [hset, Set.ncard_coe_finset]
-  exact Sym2.card_toFinset_of_not_isDiag e.1 (G.not_isDiag_of_mem_edgeSet e.2)
+  exact Sym2.card_toFinset_of_not_isDiag e.val (G.not_isDiag_of_mem_edgeSet e.property)
 
 private lemma ncard_singleton_saturated_le_one {V K : Type*} {G : SimpleGraph V}
     (C : G.EdgeLabeling K) [Fintype G.edgeSet] [DecidableEq K]
@@ -674,8 +680,8 @@ private lemma ncard_singleton_saturated_le_one {V K : Type*} {G : SimpleGraph V}
     · rw [Sym2.eq_swap]
     · exact (hvv rfl).elim
   exact hne (Subtype.ext
-    ((eq_pair e₁.1 (hv₁.2 e₁ hc₁) (hv₂.2 e₁ hc₁)).trans
-      (eq_pair e₂.1 (hv₁.2 e₂ hc₂) (hv₂.2 e₂ hc₂)).symm))
+    ((eq_pair e₁.val (hv₁.2 e₁ hc₁) (hv₂.2 e₁ hc₁)).trans
+      (eq_pair e₂.val (hv₁.2 e₂ hc₂) (hv₂.2 e₂ hc₂)).symm))
 
 /-- Double-counting formula for singleton color saturations:
 `∑ v : V, C.saturatedColorCount {v}` equals `2 * (#C.colorFinset - #C.multiColors)` plus the sum
@@ -1066,14 +1072,14 @@ theorem exists_rainbow_star_edges_of_le_seqIdealSatCount (C : G.EdgeLabeling K)
     rcases hue with rfl | rfl
     · exact ⟨i, hi, ⟨s(v₀, b), hx⟩, b, hr_id, hCer, hx, rfl⟩
     · exact ⟨i, hi, ⟨s(a, v₀), hx⟩, a, hr_id, hCer, hx.symm, Sym2.eq_swap⟩
-  let iOf (r : {x : K // x ∈ S}) : ℕ := Classical.choose (hex_edge r.1 r.2)
-  let h1 (r : {x : K // x ∈ S}) := Classical.choose_spec (hex_edge r.1 r.2)
+  let iOf (r : {x : K // x ∈ S}) : ℕ := Classical.choose (hex_edge r.val r.property)
+  let h1 (r : {x : K // x ∈ S}) := Classical.choose_spec (hex_edge r.val r.property)
   let eOf (r : {x : K // x ∈ S}) : G.edgeSet := Classical.choose (h1 r).2
   let h2 (r : {x : K // x ∈ S}) := Classical.choose_spec (h1 r).2
   let wOf (r : {x : K // x ∈ S}) : V := Classical.choose (h2 r)
   have hspec : ∀ r : {x : K // x ∈ S},
-      iOf r < vs.length ∧ r.1 ∈ C.ideallySaturatedColors (A (iOf r)) ∧
-      C (eOf r) = r.1 ∧ G.Adj v₀ (wOf r) ∧ (eOf r : Sym2 V) = s(v₀, wOf r) :=
+      iOf r < vs.length ∧ r.val ∈ C.ideallySaturatedColors (A (iOf r)) ∧
+      C (eOf r) = r.val ∧ G.Adj v₀ (wOf r) ∧ (eOf r : Sym2 V) = s(v₀, wOf r) :=
     fun r ↦ ⟨(h1 r).1, Classical.choose_spec (h2 r)⟩
   have heOf_inj : Function.Injective eOf := fun r₁ r₂ heq ↦
     Subtype.ext (by rw [← (hspec r₁).2.2.1, ← (hspec r₂).2.2.1, heq])

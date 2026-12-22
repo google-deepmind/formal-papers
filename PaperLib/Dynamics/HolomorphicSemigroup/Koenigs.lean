@@ -48,6 +48,12 @@ and the Riemann-mapping characterization of Koenigs domains for non-elliptic sem
   `Complex.IsKoenigsMap.exists_add_const_of_isNonEllipticSemigroup`,
   `Complex.koenigsDomain`, `Complex.IsKoenigsDomain`,
   `Complex.IsKoenigsDomain.exists_semigroup_of_mem`, `Complex.IsKoenigsDomain.exists_semigroup`
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

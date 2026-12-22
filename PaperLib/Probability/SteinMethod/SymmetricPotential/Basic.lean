@@ -75,6 +75,11 @@ potentials `V : ℝ → ℝ` on `ℝ`:
   `ProbabilityTheory.symmetricPotentialNorm_half_sq`,
   `ProbabilityTheory.symmetricPotentialPDF_half_sq_zero`,
   `ProbabilityTheory.symmetricPotentialEnvelope_half_sq_zero`.
+
+## References
+
+* Peter Eichelsbacher, *Stein Solution Factors via Mills Ratios: Affine Birth Rates and
+  Symmetric Potential Distributions*, arXiv:2609.25380 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

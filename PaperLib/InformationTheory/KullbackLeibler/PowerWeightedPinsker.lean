@@ -54,6 +54,12 @@ transportation–entropy inequality `HasPowerTransportEntropy` (`T_p(c)`), gener
   `InformationTheory.hasExpMoment_gaussianReal_one`,
   `InformationTheory.bolleyVillaniConst_gaussianReal_le`: concrete Dirac and univariate Gaussian
   witnesses.
+
+## References
+
+* Lukang Sun, Peter Richtárik, *A Note on the Convergence of Mirrored Stein Variational Gradient
+  Descent under $(L_0,L_1)-$Smoothness Condition*, arXiv:2206.09709 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

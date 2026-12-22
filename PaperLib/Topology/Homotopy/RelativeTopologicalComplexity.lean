@@ -37,6 +37,11 @@ metric metrizability of $C(\alpha, \beta)$ and the relative path space $P(X, Y)$
 - `ContinuousMap.compactOpen_eq_supMetric`, `TauCeti.relativePathSpace_dist_eq_iSup`,
   `TauCeti.relativePathSpace_dist_le_iff`, `TauCeti.relativePathSpace_dist_lt_iff`,
   `TauCeti.relativePathSpace_metrizableSpace`: compact-open supremum metric metrizability.
+
+## References
+
+* Ameneh Babaee, Hanieh Mirebrahimi, Hamid Torabi, Soheila Fahimi, *On Targeted Complexity of
+  Discrete Motion*, arXiv:2508.07052 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,8 +77,8 @@ theorem HasStrictSectionOn.mono {p : C(E, B)} {U V : Set B} (h : p.HasStrictSect
 
 /-- The empty subset `∅ ⊆ B` always admits a strict section of any `p : C(E, B)`. -/
 theorem hasStrictSectionOn_empty (p : C(E, B)) : p.HasStrictSectionOn (∅ : Set B) :=
-  ⟨⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩,
-    ContinuousMap.ext fun x ↦ False.elim x.2⟩
+  ⟨⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩,
+    ContinuousMap.ext fun x ↦ False.elim x.property⟩
 
 /-- Factoring the total space `E' → E → B`: any strict section of `p.comp g` pushes forward to
 `p`. -/
@@ -119,10 +124,10 @@ theorem exists_nontrivial_hasHomotopySectionOn_not_hasStrictSectionOn :
   refine ⟨ℝ, ℝ, inferInstance, inferInstance, ContinuousMap.const ℝ (0 : ℝ), univ,
     inferInstance, inferInstance, univ_nonempty, ?_, ?_⟩
   · refine ⟨ContinuousMap.const (univ : Set ℝ) (0 : ℝ), ⟨{
-      toFun := fun q ↦ (q.1 : ℝ) * q.2.1
+      toFun := fun q ↦ (q.1 : ℝ) * q.2.val
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_fst).mul
-          (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_fst).mul
+          (continuous_subtypeVal.comp continuous_snd)
       map_zero_left := fun _ ↦ by simp
       map_one_left := fun _ ↦ by simp }⟩⟩
   · rintro ⟨_, hs⟩
@@ -138,7 +143,7 @@ private lemma enat_iInf_attained {P : ℕ → Prop} {n : ℕ}
   cases isEmpty_or_nonempty {k : ℕ // P k} with
   | inl _ => simp at h
   | inr _ =>
-    obtain ⟨⟨k, hk⟩, hk'⟩ := ENat.exists_eq_iInf fun k : {k // P k} ↦ (k.1 : ℕ∞)
+    obtain ⟨⟨k, hk⟩, hk'⟩ := ENat.exists_eq_iInf fun k : {k // P k} ↦ (k.val : ℕ∞)
     rwa [← Nat.cast_inj.mp (hk'.trans h)]
 
 /-- On a Hurewicz fibration `p : C(E, B)`, admitting a homotopy section on `U : Set B` is
@@ -276,7 +281,7 @@ theorem strictSectionalCategoryCount_le_iff {p : C(E, B)} {A : Set B} {n : ℕ} 
 
 theorem strictSectionalCategoryCount_pos_iff {p : C(E, B)} {A : Set B} :
     0 < strictSectionalCategoryCount p A ↔ A.Nonempty := by
-  rw [pos_iff_ne_zero, Ne, strictSectionalCategoryCount_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, Ne, strictSectionalCategoryCount_eq_zero_iff, ← ne_empty_iff_nonempty]
 
 theorem strictSectionalCategoryCount_eq_top_iff {p : C(E, B)} {A : Set B} :
     strictSectionalCategoryCount p A = ⊤ ↔ ∀ n : ℕ, IsEmpty (StrictSectionalCover p A n) := by
@@ -326,7 +331,7 @@ theorem strictSectionalCategory_eq_zero_iff {p : C(E, B)} :
     exact ⟨sU.comp toU, ContinuousMap.ext fun b ↦ ContinuousMap.congr_fun hsU (toU b)⟩
   · let toB : C((⊤ : Opens B), B) := subtypeVal (⊤ : Set B)
     exact ⟨StrictSectionalCover.single ⊤ (subset_univ _)
-      ⟨s.comp toB, ContinuousMap.ext fun b ↦ ContinuousMap.congr_fun hs b.1⟩⟩
+      ⟨s.comp toB, ContinuousMap.ext fun b ↦ ContinuousMap.congr_fun hs b.val⟩⟩
 
 /-- Homotopy sectional category count is bounded above by strict sectional category count. -/
 theorem sectionalCategoryCount_le_strictSectionalCategoryCount (p : C(E, B)) (A : Set B) :
@@ -507,36 +512,36 @@ variable {X : Type u} [TopologicalSpace X]
 variable (X) in
 /-- Relative path endpoint map `π_{X, Y} : P(X, Y) → X × Y` sending `γ ↦ (γ 0, γ 1)`. -/
 def relativePathEndpoints (Y : Set X) : C(RelativePathSpace X Y, X × Y) where
-  toFun γ := (γ.1 0, ⟨γ.1 1, γ.2⟩)
+  toFun γ := (γ.val 0, ⟨γ.val 1, γ.property⟩)
   continuous_toFun :=
-    ((continuous_eval_const 0).comp continuous_subtype_val).prodMk
-      (((continuous_eval_const 1).comp continuous_subtype_val).subtype_mk _)
+    ((continuous_eval_const 0).comp continuous_subtypeVal).prodMk
+      (((continuous_eval_const 1).comp continuous_subtypeVal).subtype_mk _)
 
 @[simp, grind =] theorem relativePathEndpoints_apply (Y : Set X) (γ : RelativePathSpace X Y) :
-    relativePathEndpoints X Y γ = (γ.1 0, ⟨γ.1 1, γ.2⟩) := rfl
+    relativePathEndpoints X Y γ = (γ.val 0, ⟨γ.val 1, γ.property⟩) := rfl
 
 variable (X) in
 private def relativeProdIncl (Y : Set X) : C(X × Y, X × X) :=
-  ⟨fun p ↦ (p.1, p.2.1), continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)⟩
+  ⟨fun p ↦ (p.1, p.2.val), continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)⟩
 
 variable (X) in
 private def relativePathPullbackHomeomorph (Y : Set X) :
     RelativePathSpace X Y ≃ₜ
       {q : (X × Y) × C(I, X) // relativeProdIncl X Y q.1 = freePathEndpoints X q.2} where
-  toFun γ := ⟨((γ.1 0, ⟨γ.1 1, γ.2⟩), γ.1), rfl⟩
-  invFun q := ⟨q.1.2, by
-    have h1 : q.1.1.2.1 = q.1.2 1 := congrArg Prod.snd q.2
-    exact h1 ▸ q.1.1.2.2⟩
+  toFun γ := ⟨((γ.val 0, ⟨γ.val 1, γ.property⟩), γ.val), rfl⟩
+  invFun q := ⟨q.val.2, by
+    have h1 : q.val.1.2.val = q.val.2 1 := congrArg Prod.snd q.property
+    exact h1 ▸ q.val.1.2.property⟩
   left_inv _ := rfl
   right_inv q := by
     rcases q with ⟨⟨⟨_, ⟨_, _⟩⟩, _⟩, hq⟩
     exact Subtype.ext (Prod.ext
       (Prod.ext (congrArg Prod.fst hq).symm (Subtype.ext (congrArg Prod.snd hq).symm)) rfl)
   continuous_toFun :=
-    ((relativePathEndpoints X Y).continuous.prodMk continuous_subtype_val).subtype_mk fun _ ↦ rfl
-  continuous_invFun := (continuous_snd.comp continuous_subtype_val).subtype_mk fun q ↦ by
-    have h1 : q.1.1.2.1 = q.1.2 1 := congrArg Prod.snd q.2
-    exact h1 ▸ q.1.1.2.2
+    ((relativePathEndpoints X Y).continuous.prodMk continuous_subtypeVal).subtype_mk fun _ ↦ rfl
+  continuous_invFun := (continuous_snd.comp continuous_subtypeVal).subtype_mk fun q ↦ by
+    have h1 : q.val.1.2.val = q.val.2 1 := congrArg Prod.snd q.property
+    exact h1 ▸ q.val.1.2.property
 
 variable (X) in
 /-- **Relative path endpoint Hurewicz fibration**: `relativePathEndpoints X Y` is a Hurewicz
@@ -551,48 +556,48 @@ a homotopy section if and only if it admits a strict continuous relative motion 
 theorem hasHomotopySectionOn_relativePathEndpoints_iff {Y : Set X} {U : Set (X × Y)} :
     (relativePathEndpoints X Y).HasHomotopySectionOn U ↔
       ∃ s : C(U, RelativePathSpace X Y),
-        ∀ q : U, (s q).1 0 = q.1.1 ∧ (s q).1 1 = q.1.2.1 := by
+        ∀ q : U, (s q).val 0 = q.val.1 ∧ (s q).val 1 = q.val.2.val := by
   rw [(isHurewiczFibration_relativePathEndpoints.{u} X Y).hasHomotopySectionOn_iff U]
   refine exists_congr fun s ↦ ⟨fun hs q ↦ ?_, fun hs ↦ ?_⟩
   · have hq := ContinuousMap.congr_fun hs q
-    exact ⟨congrArg Prod.fst hq, congrArg (fun p : X × Y ↦ p.2.1) hq⟩
+    exact ⟨congrArg Prod.fst hq, congrArg (fun p : X × Y ↦ p.2.val) hq⟩
   · exact ContinuousMap.ext fun q ↦ Prod.ext (hs q).1 (Subtype.ext (hs q).2)
 
 variable (X) in
 /-- Relative diagonal embedding `Δ_Y : Y → X × Y` sending `y ↦ (y, y)`. -/
 def relativeDiag (Y : Set X) : C(Y, X × Y) where
-  toFun y := (y.1, y)
-  continuous_toFun := continuous_subtype_val.prodMk continuous_id
+  toFun y := (y.val, y)
+  continuous_toFun := continuous_subtypeVal.prodMk continuous_id
 
 @[simp, grind =] theorem relativeDiag_apply (Y : Set X) (y : Y) :
-    relativeDiag X Y y = (y.1, y) := rfl
+    relativeDiag X Y y = (y.val, y) := rfl
 
 variable (X) in
 /-- Constant relative path map `Y → P(X, Y)` sending `y` to the constant path at `y`. -/
 def constRelativePath (Y : Set X) : C(Y, RelativePathSpace X Y) where
-  toFun y := ⟨ContinuousMap.const I y.1, y.2⟩
+  toFun y := ⟨ContinuousMap.const I y.val, y.property⟩
   continuous_toFun :=
     Continuous.subtype_mk
       (ContinuousMap.continuous_of_continuous_uncurry
-        (fun y : Y ↦ ContinuousMap.const I y.1) (continuous_subtype_val.comp continuous_fst))
-      fun y ↦ y.2
+        (fun y : Y ↦ ContinuousMap.const I y.val) (continuous_subtypeVal.comp continuous_fst))
+      fun y ↦ y.property
 
 @[simp, grind =] theorem constRelativePath_apply (Y : Set X) (y : Y) (t : I) :
-    (constRelativePath X Y y).1 t = y.1 := rfl
+    (constRelativePath X Y y).val t = y.val := rfl
 
 variable (X) in
 /-- Terminal endpoint map `P(X, Y) → Y` sending `γ ↦ γ 1`. -/
 def terminalRelativePath (Y : Set X) : C(RelativePathSpace X Y, Y) where
-  toFun γ := ⟨γ.1 1, γ.2⟩
-  continuous_toFun := ((continuous_eval_const 1).comp continuous_subtype_val).subtype_mk _
+  toFun γ := ⟨γ.val 1, γ.property⟩
+  continuous_toFun := ((continuous_eval_const 1).comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =] theorem terminalRelativePath_apply (Y : Set X) (γ : RelativePathSpace X Y) :
-    (terminalRelativePath X Y γ : X) = γ.1 1 := rfl
+    (terminalRelativePath X Y γ : X) = γ.val 1 := rfl
 
 private def relativePathReparam (t s : I) : I :=
   ⟨(t : ℝ) * (s : ℝ) + (1 - (t : ℝ)), by
-    have ht0 : (0 : ℝ) ≤ t := t.2.1; have ht1 : (t : ℝ) ≤ 1 := t.2.2
-    have hs0 : (0 : ℝ) ≤ s := s.2.1; have hs1 : (s : ℝ) ≤ 1 := s.2.2
+    have ht0 : (0 : ℝ) ≤ t := t.property.1; have ht1 : (t : ℝ) ≤ 1 := t.property.2
+    have hs0 : (0 : ℝ) ≤ s := s.property.1; have hs1 : (s : ℝ) ≤ 1 := s.property.2
     exact ⟨by linarith [mul_nonneg ht0 hs0], by nlinarith⟩⟩
 
 variable (X) in
@@ -608,19 +613,19 @@ def relativePathHomotopyEquiv (Y : Set X) : Y ≃ₕ RelativePathSpace X Y where
   right_inv := by
     have hreparam : Continuous (fun p : (I × RelativePathSpace X Y) × I ↦
         relativePathReparam p.1.1 p.2) :=
-      (((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).mul
-        (continuous_subtype_val.comp continuous_snd)).add
-        (continuous_const.sub (continuous_subtype_val.comp
+      (((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).mul
+        (continuous_subtypeVal.comp continuous_snd)).add
+        (continuous_const.sub (continuous_subtypeVal.comp
           (continuous_fst.comp continuous_fst)))).subtype_mk _
     let raw : I × RelativePathSpace X Y → C(I, X) := fun p ↦
-      ⟨fun s ↦ p.2.1 (relativePathReparam p.1 s),
-        p.2.1.continuous.comp (hreparam.comp (continuous_const.prodMk continuous_id))⟩
+      ⟨fun s ↦ p.2.val (relativePathReparam p.1 s),
+        p.2.val.continuous.comp (hreparam.comp (continuous_const.prodMk continuous_id))⟩
     have hraw : Continuous raw := ContinuousMap.continuous_of_continuous_uncurry raw
       (continuous_eval.comp
-        ((continuous_subtype_val.comp (continuous_snd.comp continuous_fst)).prodMk hreparam))
+        ((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).prodMk hreparam))
     have hmem : ∀ p : I × RelativePathSpace X Y, raw p 1 ∈ Y := fun p ↦ by
       have h1 : relativePathReparam p.1 1 = 1 := Subtype.ext (by simp [relativePathReparam])
-      simpa [raw, h1] using p.2.2
+      simpa [raw, h1] using p.2.property
     refine ⟨{
       toFun := fun p ↦ ⟨raw p, hmem p⟩
       continuous_toFun := hraw.subtype_mk hmem
@@ -659,7 +664,7 @@ theorem relativeTopologicalComplexity_def (Y : Set X) :
 /-- For nonempty `Y`, `TC_0(X, Y) = TC(X, Y) + 1`. -/
 theorem relativeTopologicalComplexityCount_eq_add_one {Y : Set X} [Nonempty Y] :
     relativeTopologicalComplexityCount X Y = relativeTopologicalComplexity X Y + 1 := by
-  have : Nonempty (X × Y) := ⟨(Classical.arbitrary Y).1, Classical.arbitrary Y⟩
+  have : Nonempty (X × Y) := ⟨(Classical.arbitrary Y).val, Classical.arbitrary Y⟩
   exact sectionalCategoryCount_univ_eq_sectionalCategory_add_one (relativePathEndpoints X Y)
 
 @[simp, grind =] theorem relativeTopologicalComplexity_of_isEmpty {Y : Set X} [IsEmpty Y] :
@@ -744,8 +749,8 @@ theorem relativeTopologicalComplexity_of_contractibleSpace [ContractibleSpace X]
   let raw : C((X × Y) × I, X) :=
     F.toContinuousMap.comp ⟨fun p : (X × Y) × I ↦ (p.2, p.1), continuous_snd.prodMk continuous_fst⟩
   have hmem : ∀ q : X × Y, raw.curry q 1 ∈ Y := fun q ↦ by
-    have h1 : raw.curry q 1 = q.2.1 := F.apply_one q
-    exact h1 ▸ q.2.2
+    have h1 : raw.curry q 1 = q.2.val := F.apply_one q
+    exact h1 ▸ q.2.property
   let s : C(X × Y, RelativePathSpace X Y) :=
     ⟨fun q ↦ ⟨raw.curry q, hmem q⟩, raw.curry.continuous.subtype_mk hmem⟩
   rw [relativeTopologicalComplexity_eq_strictSectionalCategory, strictSectionalCategory_eq_zero_iff]
@@ -761,15 +766,15 @@ and only if `X` is contractible. -/
   obtain ⟨s, hs⟩ := h0
   let y₀ : Y := Classical.arbitrary Y
   rw [contractible_iff_id_nullhomotopic]
-  refine ⟨y₀.1, ⟨{
-    toFun := fun p ↦ (s (p.2, y₀)).1 p.1
+  refine ⟨y₀.val, ⟨{
+    toFun := fun p ↦ (s (p.2, y₀)).val p.1
     continuous_toFun :=
       continuous_eval.comp
-        ((continuous_subtype_val.comp
+        ((continuous_subtypeVal.comp
           (s.continuous.comp (continuous_snd.prodMk continuous_const))).prodMk continuous_fst)
     map_zero_left := fun x ↦ congrArg Prod.fst (ContinuousMap.congr_fun hs (x, y₀))
     map_one_left := fun x ↦
-      congrArg (fun q : X × Y ↦ q.2.1) (ContinuousMap.congr_fun hs (x, y₀)) }⟩⟩
+      congrArg (fun q : X × Y ↦ q.2.val) (ContinuousMap.congr_fun hs (x, y₀)) }⟩⟩
 
 /-- **Singleton reduction to Lusternik--Schnirelmann category**: on a path-connected space `X`,
 `TC(X, {x₀}) = cat(X)` for every point `x₀ : X`. -/
@@ -834,16 +839,16 @@ variable {X : Type u} [MetricSpace X]
 
 /-- Pointwise supremum formula for the metric on `RelativePathSpace X Y`. -/
 theorem relativePathSpace_dist_eq_iSup {Y : Set X} (γ₁ γ₂ : RelativePathSpace X Y) :
-    dist γ₁ γ₂ = ⨆ t : I, dist (γ₁.1 t) (γ₂.1 t) := ContinuousMap.dist_eq_iSup
+    dist γ₁ γ₂ = ⨆ t : I, dist (γ₁.val t) (γ₂.val t) := ContinuousMap.dist_eq_iSup
 
 /-- Supremum upper-bound characterization of distances in `RelativePathSpace X Y`. -/
 theorem relativePathSpace_dist_le_iff {Y : Set X} {γ₁ γ₂ : RelativePathSpace X Y} {C : ℝ} :
-    dist γ₁ γ₂ ≤ C ↔ ∀ t : I, dist (γ₁.1 t) (γ₂.1 t) ≤ C :=
+    dist γ₁ γ₂ ≤ C ↔ ∀ t : I, dist (γ₁.val t) (γ₂.val t) ≤ C :=
   ContinuousMap.dist_le_iff_of_nonempty
 
 /-- Strict supremum upper-bound characterization of distances in `RelativePathSpace X Y`. -/
 theorem relativePathSpace_dist_lt_iff {Y : Set X} {γ₁ γ₂ : RelativePathSpace X Y} {C : ℝ} :
-    dist γ₁ γ₂ < C ↔ ∀ t : I, dist (γ₁.1 t) (γ₂.1 t) < C :=
+    dist γ₁ γ₂ < C ↔ ∀ t : I, dist (γ₁.val t) (γ₂.val t) < C :=
   ContinuousMap.dist_lt_iff_of_nonempty
 
 variable (X) in
@@ -857,7 +862,7 @@ theorem relativePathSpace_metrizableSpace (Y : Set X) :
       (inferInstance : TopologicalSpace (RelativePathSpace X Y)) ∧
     (∀ s : Set (RelativePathSpace X Y), IsOpen s ↔
       ∀ γ ∈ s, ∃ ε > 0, ∀ δ : RelativePathSpace X Y,
-        (∀ t : I, dist (γ.1 t) (δ.1 t) < ε) → δ ∈ s) := by
+        (∀ t : I, dist (γ.val t) (δ.val t) < ε) → δ ∈ s) := by
   refine ⟨inferInstance, rfl, fun s ↦ ?_⟩
   rw [Metric.isOpen_iff]
   refine forall₂_congr fun γ _ ↦ exists_congr fun ε ↦ and_congr_right fun _ ↦ ?_

@@ -41,6 +41,11 @@ codeword, and the recursive Griesmer block-length lower bound for linear codes o
   non-vacuity witnesses showing that `repetitionCode` attains the Griesmer and binary Plotkin
   bounds with equality and that `tetracode` simultaneously attains both the Griesmer and ternary
   Plotkin bounds with equality.
+
+## References
+
+* Giuseppe Cotardo, Alberto Ravagnani, *Parameters of Codes for the Binary Asymmetric Channel*,
+  arXiv:2011.08101 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -673,11 +678,11 @@ theorem hammingMinDist_le_card_mul_hammingNorm_of_mem_residualCode [Fintype F]
   set d := (C : Set (ι → F)).hammingMinDist
   have hdom_eq (a : F) : (zeroCoords c).domRestrict (x - a • c) = y := by
     funext j
-    have hcj : c j.1 = 0 := j.2
+    have hcj : c j.val = 0 := j.property
     simp [Set.domRestrict, hxy j, hcj]
   have hweight_bound (a : F) :
       d ≤ hammingNorm y +
-        ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+        ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
     have hxac_mem : x - a • c ∈ C := C.sub_mem hx (C.smul_mem a hc)
     have hxac_ne : x - a • c ≠ 0 := by
       intro hzero
@@ -690,51 +695,51 @@ theorem hammingMinDist_le_card_mul_hammingNorm_of_mem_residualCode [Fintype F]
             hammingNorm ((zeroCoords c)ᶜ.domRestrict (x - a • c)) :=
           hammingNorm_eq_domRestrict_add_domRestrict_compl (zeroCoords c) (x - a • c)
       _ = hammingNorm y +
-            ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+            ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
           rw [hdom_eq a]
           congr 1
           rw [hammingNorm, Finset.card_filter]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          by_cases hj : x j.1 - a * c j.1 = 0 <;> simp [Set.domRestrict, hj]
+          by_cases hj : x j.val - a * c j.val = 0 <;> simp [Set.domRestrict, hj]
   have hsum : Fintype.card F * d ≤
       Fintype.card F * hammingNorm y + d * (Fintype.card F - 1) := by
     calc
       Fintype.card F * d = ∑ _a : F, d := by simp
       _ ≤ ∑ a : F,
             (hammingNorm y +
-              ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) :=
+              ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0) :=
           Finset.sum_le_sum fun a _ ↦ hweight_bound a
       _ = Fintype.card F * hammingNorm y +
-            ∑ j : ↥(zeroCoords c)ᶜ, ∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+            ∑ j : ↥(zeroCoords c)ᶜ, ∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
           rw [Finset.sum_add_distrib, Finset.sum_comm]
           simp
       _ = Fintype.card F * hammingNorm y + d * (Fintype.card F - 1) := by
           congr 1
           have hfiber (j : ↥(zeroCoords c)ᶜ) :
-              (∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) = Fintype.card F - 1 := by
-            have hcj : c j.1 ≠ 0 := by
-              simpa [mem_zeroCoords] using j.2
-            have hiff (a : F) : x j.1 - a * c j.1 = 0 ↔ a = x j.1 * (c j.1)⁻¹ := by
+              (∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0) = Fintype.card F - 1 := by
+            have hcj : c j.val ≠ 0 := by
+              simpa [mem_zeroCoords] using j.property
+            have hiff (a : F) : x j.val - a * c j.val = 0 ↔ a = x j.val * (c j.val)⁻¹ := by
               rw [sub_eq_zero]
               constructor
               · intro h
                 calc
-                  a = a * (c j.1 * (c j.1)⁻¹) := by rw [mul_inv_cancel₀ hcj, mul_one]
-                  _ = (a * c j.1) * (c j.1)⁻¹ := by ring
-                  _ = x j.1 * (c j.1)⁻¹ := by rw [← h]
+                  a = a * (c j.val * (c j.val)⁻¹) := by rw [mul_inv_cancel₀ hcj, mul_one]
+                  _ = (a * c j.val) * (c j.val)⁻¹ := by ring
+                  _ = x j.val * (c j.val)⁻¹ := by rw [← h]
               · intro h
                 rw [h, mul_assoc, inv_mul_cancel₀ hcj, mul_one]
             have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset F))
-              (fun a : F ↦ x j.1 - a * c j.1 = 0)
-            have hfilter_eq : (Finset.univ.filter fun a : F ↦ x j.1 - a * c j.1 = 0) =
-                {x j.1 * (c j.1)⁻¹} := by
+              (fun a : F ↦ x j.val - a * c j.val = 0)
+            have hfilter_eq : (Finset.univ.filter fun a : F ↦ x j.val - a * c j.val = 0) =
+                {x j.val * (c j.val)⁻¹} := by
               ext a
               simp [hiff]
-            have hone : (Finset.univ.filter fun a : F ↦ x j.1 - a * c j.1 = 0).card = 1 := by
+            have hone : (Finset.univ.filter fun a : F ↦ x j.val - a * c j.val = 0).card = 1 := by
               rw [hfilter_eq, Finset.card_singleton]
             rw [Finset.card_univ, hone] at hpart
-            have hnot : (∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) =
-                (Finset.univ.filter fun a : F ↦ ¬(x j.1 - a * c j.1 = 0)).card := by
+            have hnot : (∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0) =
+                (Finset.univ.filter fun a : F ↦ ¬(x j.val - a * c j.val = 0)).card := by
               rw [Finset.card_filter]
             rw [hnot]
             omega

@@ -31,6 +31,11 @@ for the unit normal $N$ of a $C^3$ regular parametrized surface $\sigma : \mathb
   derivative formula, and Mainardi--Codazzi equations.
 - `ParametricSurface.beltramiSecondParamVec_unitNormal_eq`: Stamatakis--Al-Zoubi decomposition
   $\Delta^{II} N(p) = (2K(p))^{-1}\,\mathrm{grad}^I(K)(p) + 2H(p)\,N(p)$.
+
+## References
+
+* Hassan Al-Zoubi, *Tubular Surfaces Whose Gauss Map N Satisfies $\Delta^{II}N = \Lambda N$*,
+  arXiv:2201.12396 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

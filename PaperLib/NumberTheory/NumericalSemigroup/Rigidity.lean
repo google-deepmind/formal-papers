@@ -31,6 +31,11 @@ and every numerical semigroup has a trivial automorphism group (`Subsingleton (A
 - `AddSubmonoid.not_nonempty_addEquiv_closure_two_three_two_five`,
   `AddSubmonoid.exists_addEquiv_ne_not_isNumericalSemigroup`: examples showing non-isomorphic
   numerical semigroups and the necessity of the finite-complement hypothesis.
+
+## References
+
+* Salvatore Tringali, Weihao Yan, *A conjecture by Bienvenu and Geroldinger on power monoids*,
+  arXiv:2310.17713 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace AddSubmonoid
@@ -121,12 +126,12 @@ public theorem eq_of_surjective_addHom {S₁ S₂ : AddSubmonoid ℕ} (h₁ : S�
   constructor
   · intro hn
     have hfx : (f ⟨n, hn⟩ : ℕ) = n := surjective_addHom_apply_eq h₁ h₂ hf ⟨n, hn⟩
-    exact hfx ▸ (f ⟨n, hn⟩).2
+    exact hfx ▸ (f ⟨n, hn⟩).property
   · intro hn
     obtain ⟨x, hx⟩ := hf ⟨n, hn⟩
     have hfx := surjective_addHom_apply_eq h₁ h₂ hf x
     have hxn : (x : ℕ) = n := hfx.symm.trans (congrArg Subtype.val hx)
-    exact hxn ▸ x.2
+    exact hxn ▸ x.property
 
 /-- Every surjective additive monoid homomorphism between numerical semigroups acts pointwise as
 the identity on `ℕ`. -/
@@ -196,18 +201,18 @@ public theorem exists_addEquiv_ne_not_isNumericalSemigroup :
       decide
     omega
   · refine
-      { toFun := fun x ↦ ⟨2 * x.1, by
-          have : 2 * x.1 = x.1 • 2 := by simp [smul_eq_mul, mul_comm]
+      { toFun := fun x ↦ ⟨2 * x.val, by
+          have : 2 * x.val = x.val • 2 := by simp [mul_comm]
           rw [this]
-          exact nsmul_mem (subset_closure (Set.mem_singleton 2)) x.1⟩
-        invFun := fun y ↦ ⟨y.1 / 2, trivial⟩
+          exact nsmul_mem (subset_closure (Set.mem_singleton 2)) x.val⟩
+        invFun := fun y ↦ ⟨y.val / 2, trivial⟩
         left_inv := fun x ↦ Subtype.ext (by simp)
         right_inv := fun y ↦ Subtype.ext ?_
         map_add' := fun x y ↦ Subtype.ext (by simp [mul_add]) }
-    have hy : ∃ k : ℕ, k * 2 = y.1 := by
-      simpa only [mem_closure_singleton, smul_eq_mul] using y.2
+    have hy : ∃ k : ℕ, k * 2 = y.val := by
+      simpa only [mem_closure_singleton, smul_eq_mul] using y.property
     obtain ⟨k, hk⟩ := hy
-    change 2 * (y.1 / 2) = y.1
+    change 2 * (y.val / 2) = y.val
     omega
   · intro h
     have h1 : (1 : ℕ) ∈ closure ({2} : Set ℕ) := h ▸ (by trivial : (1 : ℕ) ∈ (⊤ : AddSubmonoid ℕ))

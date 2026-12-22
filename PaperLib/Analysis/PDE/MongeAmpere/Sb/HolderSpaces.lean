@@ -116,27 +116,27 @@ private theorem mem_of_dense_isClosed {X : Type*} [TopologicalSpace X] {s t : Se
 `closure s`. -/
 def extendToClosure {E G : Type*} [MetricSpace E] [MetricSpace G]
     (s : Set E) (g : E → G) : closure s → G :=
-  (dense_open_in_closure s).extend (fun y : {y : closure s | (y : E) ∈ s} ↦ g y.1.1)
+  (dense_open_in_closure s).extend (fun y : {y : closure s | (y : E) ∈ s} ↦ g y.val.val)
 
 theorem uniformContinuous_extendToClosure {E G : Type*} [MetricSpace E] [MetricSpace G]
     [CompleteSpace G] {s : Set E} {g : E → G} (hg : UniformContinuousOn g s) :
     UniformContinuous (extendToClosure s g) := by
   refine (dense_open_in_closure s).uniformContinuous_extend ?_
   rw [uniformContinuousOn_iff_restrict] at hg
-  let e : {y : closure s | (y : E) ∈ s} → s := fun y ↦ ⟨y.1.1, y.2⟩
+  let e : {y : closure s | (y : E) ∈ s} → s := fun y ↦ ⟨y.val.val, y.property⟩
   have he : UniformContinuous e :=
-    (uniformContinuous_subtype_val.comp uniformContinuous_subtype_val).subtype_mk _
+    (uniformContinuous_subtypeVal.comp uniformContinuous_subtypeVal).subtype_mk _
   exact hg.comp he
 
 theorem extendToClosure_apply_of_mem {E G : Type*} [MetricSpace E] [MetricSpace G]
     {s : Set E} {g : E → G} (hg : UniformContinuousOn g s)
     {x : E} (hx : x ∈ s) :
     extendToClosure s g ⟨x, subset_closure hx⟩ = g x := by
-  have hg' : UniformContinuous (fun y : {y : closure s | (y : E) ∈ s} ↦ g y.1.1) := by
+  have hg' : UniformContinuous (fun y : {y : closure s | (y : E) ∈ s} ↦ g y.val.val) := by
     rw [uniformContinuousOn_iff_restrict] at hg
-    let e : {y : closure s | (y : E) ∈ s} → s := fun y ↦ ⟨y.1.1, y.2⟩
+    let e : {y : closure s | (y : E) ∈ s} → s := fun y ↦ ⟨y.val.val, y.property⟩
     have he : UniformContinuous e :=
-      (uniformContinuous_subtype_val.comp uniformContinuous_subtype_val).subtype_mk _
+      (uniformContinuous_subtypeVal.comp uniformContinuous_subtypeVal).subtype_mk _
     exact hg.comp he
   exact (dense_open_in_closure s).extend_of_ind hg' ⟨⟨x, subset_closure hx⟩, hx⟩
 
@@ -150,9 +150,9 @@ theorem norm_extendToClosure_le {E G : Type*} [MetricSpace E] [NormedAddCommGrou
   exact mem_of_dense_isClosed (dense_open_in_closure s) hclosed
     (fun z hz ↦ by
       change ‖extendToClosure s g z‖ ≤ M
-      have hzeq : z = ⟨z.1, subset_closure hz⟩ := rfl
+      have hzeq : z = ⟨z.val, subset_closure hz⟩ := rfl
       rw [hzeq, extendToClosure_apply_of_mem hg hz]
-      exact hM z.1 hz) y
+      exact hM z.val hz) y
 
 theorem holderWith_extendToClosure {E G : Type*} [MetricSpace E] [MetricSpace G]
     [CompleteSpace G] {s : Set E} {g : E → G} {K α : ℝ≥0}
@@ -175,8 +175,8 @@ theorem holderWith_extendToClosure {E G : Type*} [MetricSpace E] [MetricSpace G]
     mem_of_dense_isClosed hdense hclosed (fun p ⟨ha, hb⟩ ↦ by
       change dist (extendToClosure s g p.1) (extendToClosure s g p.2) ≤
         (K : ℝ) * dist p.1 p.2 ^ (α : ℝ)
-      have h1 : p.1 = ⟨p.1.1, subset_closure ha⟩ := rfl
-      have h2 : p.2 = ⟨p.2.1, subset_closure hb⟩ := rfl
+      have h1 : p.1 = ⟨p.1.val, subset_closure ha⟩ := rfl
+      have h2 : p.2 = ⟨p.2.val, subset_closure hb⟩ := rfl
       rw [h1, h2, extendToClosure_apply_of_mem hg ha, extendToClosure_apply_of_mem hg hb]
       exact hK.dist_le ha hb) (y₁, y₂)
   rw [edist_dist, edist_dist]
@@ -349,7 +349,7 @@ private def equivSubtype :
     DomainCkHolderSpace k α U F ≃ {J : Jet k α U F // IsJetGraph J} :=
   Equiv.refl _
 
-private def toJet (f : DomainCkHolderSpace k α U F) : Jet k α U F := (equivSubtype f).1
+private def toJet (f : DomainCkHolderSpace k α U F) : Jet k α U F := (equivSubtype f).val
 
 private def mk (J : Jet k α U F) (hJ : IsJetGraph J) : DomainCkHolderSpace k α U F :=
   equivSubtype.symm ⟨J, hJ⟩
@@ -365,7 +365,7 @@ private theorem hasFDerivAt_fieldL (f : DomainCkHolderSpace k α U F) (j : Fin k
     {x : E} (hx : x ∈ (U : Set E)) :
     HasFDerivAt (ckExtendZero U (fieldL j.castSucc (toJet f)))
       (curryLeftL E F j (fieldL j.succ (toJet f) ⟨x, subset_closure hx⟩)) x :=
-  (equivSubtype f).2 j x hx
+  (equivSubtype f).property j x hx
 
 instance instNormedAddCommGroup : NormedAddCommGroup (DomainCkHolderSpace k α U F) := by
   unfold DomainCkHolderSpace
@@ -458,7 +458,7 @@ theorem iteratedFDeriv_toAmbientFun_eq (f : DomainCkHolderSpace k α U F) (i : F
   rw [← iteratedFDerivWithin_of_isOpen (i : ℕ) U.isOpen hx,
     ← (hasFTaylorSeriesUpToOn f).eq_iteratedFDerivWithin_of_uniqueDiffOn
       (by exact_mod_cast i.is_le) U.isOpen.uniqueDiffOn hx,
-    series_of_lt f x i.2, ckExtendZero_of_mem U _ (subset_closure hx)]
+    series_of_lt f x i.isLt, ckExtendZero_of_mem U _ (subset_closure hx)]
 
 /-- Two elements agreeing on the open set `U` are equal. -/
 theorem ext_on_open {f g : DomainCkHolderSpace k α U F}
@@ -475,9 +475,9 @@ theorem ext_on_open {f g : DomainCkHolderSpace k α U F}
       isClosed_eq (f.iteratedFDeriv i).continuous (g.iteratedFDeriv i).continuous
     refine mem_of_dense_isClosed (dense_open_in_closure (U : Set E)) hclosed (fun z hz ↦ ?_) y
     change f.iteratedFDeriv i z = g.iteratedFDeriv i z
-    have hzeq : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have hzeq : z = ⟨z.val, subset_closure hz⟩ := rfl
     rw [hzeq, ← iteratedFDeriv_toAmbientFun_eq f i hz, ← iteratedFDeriv_toAmbientFun_eq g i hz]
-    have hnhds : f.toAmbientFun =ᶠ[𝓝 z.1] g.toAmbientFun :=
+    have hnhds : f.toAmbientFun =ᶠ[𝓝 z.val] g.toAmbientFun :=
       Filter.eventuallyEq_iff_exists_mem.2 ⟨(U : Set E), U.isOpen.mem_nhds hz, hamb⟩
     exact hnhds.iteratedFDeriv ℝ i |>.eq_of_nhds
   apply toJet_injective
@@ -721,7 +721,8 @@ theorem holderWith_one_iteratedFDeriv_of_lt (hU : Convex ℝ (U : Set E))
       change dist (f.iteratedFDeriv j.castSucc p.1) (f.iteratedFDeriv j.castSucc p.2) ≤
         (‖f‖₊ : ℝ) * dist p.1 p.2 ^ ((1 : ℝ≥0) : ℝ)
       have h := hlip_U.dist_le ha hb
-      rwa [ckExtendZero_of_mem U _ p.1.2, ckExtendZero_of_mem U _ p.2.2] at h) (y₁, y₂)
+      rwa [ckExtendZero_of_mem U _ p.1.property, ckExtendZero_of_mem U _ p.2.property] at h) (y₁,
+        y₂)
   rw [edist_dist, edist_dist]
   calc ENNReal.ofReal (dist (f.iteratedFDeriv j.castSucc y₁) (f.iteratedFDeriv j.castSucc y₂))
       ≤ ENNReal.ofReal ((‖f‖₊ : ℝ) * dist y₁ y₂ ^ ((1 : ℝ≥0) : ℝ)) := ENNReal.ofReal_le_ofReal hdist
@@ -780,10 +781,10 @@ def ofContDiffOnUniform [CompleteSpace F]
     BoundedContinuousFunction.ofNormedAddCommGroup
       (extendToClosure (U : Set E) (_root_.iteratedFDeriv ℝ i g))
       (uniformContinuous_extendToClosure (hg_unif i)).continuous
-      (max (hg_bdd i (Nat.le_of_lt_succ i.2)).choose 0)
+      (max (hg_bdd i (Nat.le_of_lt_succ i.isLt)).choose 0)
       (fun y ↦ norm_extendToClosure_le (hg_unif i)
         (fun x hx ↦
-          ((hg_bdd i (Nat.le_of_lt_succ i.2)).choose_spec x hx).trans (le_max_left _ _)) y)
+          ((hg_bdd i (Nat.le_of_lt_succ i.isLt)).choose_spec x hx).trans (le_max_left _ _)) y)
   have hlast_holder : MemHolder α (extField (Fin.last k) : closure (U : Set E) → _) :=
     memHolder_ofNormedAddCommGroup (holderWith_extendToClosure (hg_unif (Fin.last k)) hg_holder)
   let J : Jet k α U F := WithLp.toLp 1
@@ -810,7 +811,7 @@ def ofContDiffOnUniform [CompleteSpace F]
       _root_.iteratedFDeriv ℝ (j + 1) g x :=
     hfield_all j.succ x hx
   have hdiff := (hg_cd.differentiableOn_iteratedFDerivWithin (m := j)
-    (by exact_mod_cast j.2) U.isOpen.uniqueDiffOn x hx).differentiableAt (U.isOpen.mem_nhds hx)
+    (by exact_mod_cast j.isLt) U.isOpen.uniqueDiffOn x hx).differentiableAt (U.isOpen.mem_nhds hx)
   have heq_w : _root_.iteratedFDerivWithin ℝ j g (U : Set E) =ᶠ[𝓝 x]
       _root_.iteratedFDeriv ℝ j g :=
     Filter.eventuallyEq_iff_exists_mem.2 ⟨(U : Set E), U.isOpen.mem_nhds hx,
@@ -865,17 +866,17 @@ theorem ofContDiffOnUniform_apply_closure [CompleteSpace F]
     (hg_unif : ∀ i : Fin (k + 1), UniformContinuousOn (_root_.iteratedFDeriv ℝ i g) (U : Set E))
     {K : ℝ≥0} (hg_holder : HolderOnWith K α (_root_.iteratedFDeriv ℝ k g) U)
     (y : closure (U : Set E)) :
-    ofContDiffOnUniform g hg_cd hg_bdd hg_unif hg_holder y = g y.1 := by
+    ofContDiffOnUniform g hg_cd hg_bdd hg_unif hg_holder y = g y.val := by
   let f := ofContDiffOnUniform g hg_cd hg_bdd hg_unif hg_holder
   have hcont_f : Continuous (fun z : closure (U : Set E) ↦ f z) :=
     (continuousMultilinearCurryFin0 ℝ E F).continuous.comp
       (f.iteratedFDeriv ⟨0, k.succ_pos⟩).continuous
-  have hcont_g : Continuous (fun z : closure (U : Set E) ↦ g z.1) :=
+  have hcont_g : Continuous (fun z : closure (U : Set E) ↦ g z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hg_cont
   exact mem_of_dense_isClosed (dense_open_in_closure (U : Set E)) (isClosed_eq hcont_f hcont_g)
     (fun z hz ↦ by
-      have hzeq : z = ⟨z.1, subset_closure hz⟩ := rfl
-      change f z = g z.1
+      have hzeq : z = ⟨z.val, subset_closure hz⟩ := rfl
+      change f z = g z.val
       rw [hzeq]
       exact ofContDiffOnUniform_apply_of_mem g hg_cd hg_bdd hg_unif hg_holder hz) y
 
@@ -908,7 +909,7 @@ private theorem uniformContinuousOn_iteratedFDeriv_of_convex (hU : Convex ℝ (U
     {K : ℝ≥0} (hα : 0 < α) (hg_holder : HolderOnWith K α (_root_.iteratedFDeriv ℝ k g) U) :
     ∀ i : Fin (k + 1), UniformContinuousOn (_root_.iteratedFDeriv ℝ i g) (U : Set E) := by
   intro i
-  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.2) with hilt | hieq
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ i.isLt) with hilt | hieq
   · obtain ⟨C, hC⟩ := hg_bdd (i + 1) hilt
     exact (lipschitzOnWith_iteratedFDeriv_of_convex hU hilt hg_cd hC).uniformContinuousOn
   · rw [hieq]; exact hg_holder.uniformContinuousOn hα
@@ -941,7 +942,7 @@ theorem ofContDiffOn_apply_closure [CompleteSpace F] (hU : Convex ℝ (U : Set E
     (hg_bdd : ∀ i ≤ k, ∃ C, ∀ x ∈ (U : Set E), ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C)
     {K : ℝ≥0} (hα : 0 < α) (hg_holder : HolderOnWith K α (_root_.iteratedFDeriv ℝ k g) U)
     (y : closure (U : Set E)) :
-    ofContDiffOn hU g hg_cd hg_bdd hα hg_holder y = g y.1 :=
+    ofContDiffOn hU g hg_cd hg_bdd hα hg_holder y = g y.val :=
   ofContDiffOnUniform_apply_closure g hg_cont hg_cd hg_bdd
     (uniformContinuousOn_iteratedFDeriv_of_convex hU g hg_cd hg_bdd hα hg_holder) hg_holder y
 
@@ -971,7 +972,7 @@ theorem boundedSpace_closure (hU_bdd : Bornology.IsBounded (U : Set E)) :
   have hcl : Bornology.IsBounded (closure (U : Set E)) := hU_bdd.closure
   rw [Metric.isBounded_iff] at hcl ⊢
   obtain ⟨C, hC⟩ := hcl
-  exact ⟨C, fun x _ y _ ↦ hC x.2 y.2⟩
+  exact ⟨C, fun x _ y _ ↦ hC x.property y.property⟩
 
 omit [NormedSpace ℝ E] in
 /-- Boundedness of `U` in a proper space makes `closure U` compact. -/

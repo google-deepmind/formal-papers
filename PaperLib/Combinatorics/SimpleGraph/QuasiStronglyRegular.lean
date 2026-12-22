@@ -49,6 +49,11 @@ and strictly quasi-strongly regular graphs (SQSR graphs) of arbitrary finite gra
     with `SimpleGraph.isSQSRWith_circulant8OneFour`.
   - `SimpleGraph.circulant11OneThree`: the `(11, 4, 0; 3, 2, 1)` circulant graph on `ZMod 11`,
     with `SimpleGraph.isSQSRWith_circulant11OneThree`.
+
+## References
+
+* Songpon Sriwongsa, Pawaton Kaemawichanurat, *Quasi-strongly regular graphs of grade three with
+  diameter two*, arXiv:2105.11787 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

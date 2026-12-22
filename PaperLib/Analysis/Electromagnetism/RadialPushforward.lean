@@ -1,6 +1,14 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
+public import PaperLib.Analysis.Electromagnetism.DipoleKernel
 public import PaperLib.Analysis.Electromagnetism.Piola
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Data.Matrix.Mul
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -16,8 +24,15 @@ ellipticity bounds, and general isotropic linear rescalings $F_s(y) = s y$.
 
 ## Main declarations
 
-* Outer products and orthogonal radial-angular projectors: `Electromagnetism.vecOuter`,
+* Outer products and orthogonal radial-angular projectors (bridged onto `Matrix.vecMulVec`,
+  `Electromagnetism.projParallelMatrix`, and `Electromagnetism.projPerpMatrix` from
+  `DipoleKernel`): `Electromagnetism.vecOuter`, `Electromagnetism.vecOuter_eq_vecMulVec`,
   `Electromagnetism.radialProj`, `Electromagnetism.angularProj`,
+  `Electromagnetism.radialProj_eq_projParallelMatrix`,
+  `Electromagnetism.angularProj_eq_projPerpMatrix`, `Electromagnetism.toEuclideanCLM_radialProj`,
+  `Electromagnetism.toEuclideanCLM_angularProj`,
+  `Electromagnetism.toLp_radialProj_mulVec_eq_projParallel`,
+  `Electromagnetism.toLp_angularProj_mulVec_eq_projPerp`,
   `Electromagnetism.radialProj_transpose`, `Electromagnetism.angularProj_transpose`,
   `Electromagnetism.radial_angular_transpose`, `Electromagnetism.radialProj_add_angularProj`,
   `Electromagnetism.radialProj_mul_self`, `Electromagnetism.radialProj_mul_angularProj`,
@@ -41,7 +56,7 @@ ellipticity bounds, and general isotropic linear rescalings $F_s(y) = s y$.
   `Electromagnetism.pullback_const_linearRescale`.
 -/
 
-@[expose] public section
+public section
 
 namespace Electromagnetism
 
@@ -52,23 +67,26 @@ open scoped Matrix
 
 section RadialAngularProjectors
 
-/-- Outer product $(u \otimes v)_{ij} = u_i v_j$ of two real vectors in $\mathbb{R}^3$. -/
-def vecOuter (u v : Vec3R) : Mat3R := Matrix.of fun i j ↦ u i * v j
+/-- Outer product $(u \otimes v)_{ij} = u_i v_j$ of two real vectors in $\mathbb{R}^3$,
+implemented via `Matrix.vecMulVec`. -/
+def vecOuter (u v : Vec3R) : Mat3R := Matrix.vecMulVec u v
 
-lemma vecOuter_def (u v : Vec3R) : vecOuter u v = Matrix.of fun i j ↦ u i * v j := rfl
+/-- Bridge identifying `Electromagnetism.vecOuter` with `Matrix.vecMulVec`. -/
+theorem vecOuter_eq_vecMulVec (u v : Vec3R) : vecOuter u v = Matrix.vecMulVec u v := by rfl
+
+lemma vecOuter_def (u v : Vec3R) : vecOuter u v = Matrix.of fun i j ↦ u i * v j := by
+  ext i j; simp [vecOuter, Matrix.vecMulVec_apply]
 
 @[simp, grind =] lemma vecOuter_apply (u v : Vec3R) (i j : Fin 3) :
-    vecOuter u v i j = u i * v j := rfl
+    vecOuter u v i j = u i * v j := by
+  simp [vecOuter, Matrix.vecMulVec_apply]
 
 @[simp] lemma vecOuter_transpose (u v : Vec3R) : (vecOuter u v)ᵀ = vecOuter v u := by
   ext i j; simp [mul_comm]
 
 /-- Action of `vecOuter u v` on a vector $w$: $(u \otimes v) w = (v \cdot w) u$. -/
 theorem vecOuter_mulVec (u v w : Vec3R) : vecOuter u v *ᵥ w = (v ⬝ᵥ w) • u := by
-  ext i
-  simp only [Matrix.mulVec, dotProduct, vecOuter_apply, Fin.sum_univ_three, Pi.smul_apply,
-    smul_eq_mul]
-  ring
+  rw [vecOuter_eq_vecMulVec, Matrix.vecMulVec_mulVec, op_smul_eq_smul, dotProduct_comm]
 
 /-- Product of two rank-one outer products: $(u_1 \otimes v_1)(u_2 \otimes v_2) =
 (v_1 \cdot u_2) (u_1 \otimes v_2)$. -/
@@ -79,31 +97,82 @@ theorem vecOuter_mul_vecOuter (u₁ v₁ u₂ v₂ : Vec3R) :
     smul_eq_mul]
   ring
 
-/-- Radial orthogonal projection $P_r(x) = \hat{x} \otimes \hat{x}$. -/
+/-- Radial orthogonal projection $P_r(x) = \hat{x} \otimes \hat{x}$,
+defined via the canonical `Electromagnetism.projParallelMatrix`. -/
 noncomputable def radialProj (x : Vec3R) : Mat3R :=
-  vecOuter (unitRadialNormal x) (unitRadialNormal x)
+  projParallelMatrix (WithLp.toLp 2 x)
+
+/-- Canonical bridge identifying `Electromagnetism.radialProj` with
+`Electromagnetism.projParallelMatrix`. -/
+theorem radialProj_eq_projParallelMatrix (x : Vec3R) :
+    radialProj x = projParallelMatrix (WithLp.toLp 2 x) := by rfl
+
+/-- Operator bridge: `Matrix.toEuclideanCLM` maps `Electromagnetism.radialProj x` to
+`Electromagnetism.projParallel (WithLp.toLp 2 x)`. -/
+theorem toEuclideanCLM_radialProj (x : Vec3R) :
+    Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (radialProj x) =
+      projParallel (WithLp.toLp 2 x) :=
+  toEuclideanCLM_projParallelMatrix (WithLp.toLp 2 x)
+
+/-- Action of `radialProj x` agrees with `Electromagnetism.projParallel` in `EuclideanSpace`. -/
+theorem toLp_radialProj_mulVec_eq_projParallel (x v : Vec3R) :
+    WithLp.toLp 2 (radialProj x *ᵥ v) =
+      projParallel (WithLp.toLp 2 x) (WithLp.toLp 2 v) :=
+  projParallelMatrix_mulVec (WithLp.toLp 2 x) (WithLp.toLp 2 v)
 
 lemma radialProj_def (x : Vec3R) :
-    radialProj x = vecOuter (unitRadialNormal x) (unitRadialNormal x) := rfl
+    radialProj x = vecOuter (unitRadialNormal x) (unitRadialNormal x) := by
+  ext i j
+  rw [radialProj_eq_projParallelMatrix, projParallelMatrix_apply, vecOuter_apply,
+    unitRadialNormal_apply]
+  have hnorm : ‖WithLp.toLp 2 x‖ ^ 2 = euclidNormR x ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, euclidNormR_sq, normSqR_eq_sum_sq, Fin.sum_univ_three]
+  change x i * x j / ‖WithLp.toLp 2 x‖ ^ 2 =
+    ((euclidNormR x)⁻¹ * x i) * ((euclidNormR x)⁻¹ * x j)
+  rw [hnorm, div_eq_mul_inv, ← inv_pow]
+  ring
 
 @[simp, grind =] lemma radialProj_apply (x : Vec3R) (i j : Fin 3) :
-    radialProj x i j = unitRadialNormal x i * unitRadialNormal x j := rfl
+    radialProj x i j = unitRadialNormal x i * unitRadialNormal x j := by
+  rw [radialProj_def, vecOuter_apply]
 
-/-- Angular orthogonal projection $P_\theta(x) = I - P_r(x)$. -/
-noncomputable def angularProj (x : Vec3R) : Mat3R := 1 - radialProj x
+/-- Angular orthogonal projection $P_\theta(x) = I - P_r(x)$,
+defined via the canonical `Electromagnetism.projPerpMatrix`. -/
+noncomputable def angularProj (x : Vec3R) : Mat3R :=
+  projPerpMatrix (WithLp.toLp 2 x)
 
-lemma angularProj_def (x : Vec3R) : angularProj x = 1 - radialProj x := rfl
+/-- Canonical bridge identifying `Electromagnetism.angularProj` with
+`Electromagnetism.projPerpMatrix`. -/
+theorem angularProj_eq_projPerpMatrix (x : Vec3R) :
+    angularProj x = projPerpMatrix (WithLp.toLp 2 x) := by rfl
+
+/-- Operator bridge: `Matrix.toEuclideanCLM` maps `Electromagnetism.angularProj x` to
+`Electromagnetism.projPerp (WithLp.toLp 2 x)`. -/
+theorem toEuclideanCLM_angularProj (x : Vec3R) :
+    Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (angularProj x) =
+      projPerp (WithLp.toLp 2 x) :=
+  toEuclideanCLM_projPerpMatrix (WithLp.toLp 2 x)
+
+/-- Action of `angularProj x` agrees with `Electromagnetism.projPerp` in `EuclideanSpace`. -/
+theorem toLp_angularProj_mulVec_eq_projPerp (x v : Vec3R) :
+    WithLp.toLp 2 (angularProj x *ᵥ v) =
+      projPerp (WithLp.toLp 2 x) (WithLp.toLp 2 v) :=
+  projPerpMatrix_mulVec (WithLp.toLp 2 x) (WithLp.toLp 2 v)
+
+lemma angularProj_def (x : Vec3R) : angularProj x = 1 - radialProj x :=
+  projPerpMatrix_eq_one_sub (WithLp.toLp 2 x)
 
 @[simp, grind =] lemma angularProj_apply (x : Vec3R) (i j : Fin 3) :
-    angularProj x i j = (1 : Mat3R) i j - radialProj x i j := rfl
+    angularProj x i j = (1 : Mat3R) i j - radialProj x i j := by
+  rw [angularProj_def]; rfl
 
 /-- Symmetry of the radial projection: $P_r(x)^T = P_r(x)$. -/
-@[simp] theorem radialProj_transpose (x : Vec3R) : (radialProj x)ᵀ = radialProj x := by
-  rw [radialProj_def, vecOuter_transpose]
+@[simp] theorem radialProj_transpose (x : Vec3R) : (radialProj x)ᵀ = radialProj x :=
+  projParallelMatrix_transpose (WithLp.toLp 2 x)
 
 /-- Symmetry of the angular projection: $P_\theta(x)^T = P_\theta(x)$. -/
-@[simp] theorem angularProj_transpose (x : Vec3R) : (angularProj x)ᵀ = angularProj x := by
-  rw [angularProj_def, Matrix.transpose_sub, Matrix.transpose_one, radialProj_transpose]
+@[simp] theorem angularProj_transpose (x : Vec3R) : (angularProj x)ᵀ = angularProj x :=
+  projPerpMatrix_transpose (WithLp.toLp 2 x)
 
 /-- Symmetry of any linear combination $\alpha P_r(x) + \beta P_\theta(x)$. -/
 theorem radial_angular_transpose (x : Vec3R) (α β : ℝ) :
@@ -114,22 +183,22 @@ theorem radial_angular_transpose (x : Vec3R) (α β : ℝ) :
 /-- Partition of unity: $P_r(x) + P_\theta(x) = I$. -/
 @[simp] theorem radialProj_add_angularProj (x : Vec3R) :
     radialProj x + angularProj x = 1 :=
-  add_sub_cancel _ _
+  projParallelMatrix_add_projPerpMatrix (WithLp.toLp 2 x)
 
 /-- Scale invariance of `radialProj` for positive scalars $c > 0$. -/
 theorem radialProj_smul_pos {c : ℝ} (hc : 0 < c) (x : Vec3R) :
-    radialProj (c • x) = radialProj x := by
-  rw [radialProj_def, radialProj_def, unitRadialNormal_smul_pos hc]
+    radialProj (c • x) = radialProj x :=
+  projParallelMatrix_smul hc.ne' (WithLp.toLp 2 x)
 
 /-- Scale invariance of `angularProj` for positive scalars $c > 0$. -/
 theorem angularProj_smul_pos {c : ℝ} (hc : 0 < c) (x : Vec3R) :
-    angularProj (c • x) = angularProj x := by
-  rw [angularProj_def, angularProj_def, radialProj_smul_pos hc]
+    angularProj (c • x) = angularProj x :=
+  projPerpMatrix_smul hc.ne' (WithLp.toLp 2 x)
 
 /-- Action of `radialProj x` on a real vector $v$. -/
 theorem radialProj_mulVec (x v : Vec3R) :
-    radialProj x *ᵥ v = (unitRadialNormal x ⬝ᵥ v) • unitRadialNormal x :=
-  vecOuter_mulVec _ _ _
+    radialProj x *ᵥ v = (unitRadialNormal x ⬝ᵥ v) • unitRadialNormal x := by
+  rw [radialProj_def, vecOuter_mulVec]
 
 /-- Action of `angularProj x` on a real vector $v$. -/
 theorem angularProj_mulVec (x v : Vec3R) :
@@ -137,30 +206,24 @@ theorem angularProj_mulVec (x v : Vec3R) :
   rw [angularProj_def, Matrix.sub_mulVec, Matrix.one_mulVec, radialProj_mulVec]
 
 /-- Idempotence of the radial projector for $x \neq 0$: $P_r(x)^2 = P_r(x)$. -/
-theorem radialProj_mul_self {x : Vec3R} (hx : x ≠ 0) :
-    radialProj x * radialProj x = radialProj x := by
-  rw [radialProj_def, vecOuter_mul_vecOuter, ← normSqR_def, normSqR_unitRadialNormal hx, one_smul]
+theorem radialProj_mul_self {x : Vec3R} (_hx : x ≠ 0) :
+    radialProj x * radialProj x = radialProj x :=
+  projParallelMatrix_mul_self (WithLp.toLp 2 x)
 
 /-- Orthogonality of radial and angular projectors for $x \neq 0$: $P_r(x) P_\theta(x) = 0$. -/
-theorem radialProj_mul_angularProj {x : Vec3R} (hx : x ≠ 0) :
-    radialProj x * angularProj x = 0 := by
-  rw [angularProj_def, Matrix.mul_sub, Matrix.mul_one, radialProj_mul_self hx, sub_self]
+theorem radialProj_mul_angularProj {x : Vec3R} (_hx : x ≠ 0) :
+    radialProj x * angularProj x = 0 :=
+  projParallelMatrix_mul_projPerpMatrix (WithLp.toLp 2 x)
 
 /-- Orthogonality of angular and radial projectors for $x \neq 0$: $P_\theta(x) P_r(x) = 0$. -/
-theorem angularProj_mul_radialProj {x : Vec3R} (hx : x ≠ 0) :
-    angularProj x * radialProj x = 0 := by
-  rw [angularProj_def, Matrix.sub_mul, Matrix.one_mul, radialProj_mul_self hx, sub_self]
+theorem angularProj_mul_radialProj {x : Vec3R} (_hx : x ≠ 0) :
+    angularProj x * radialProj x = 0 :=
+  projPerpMatrix_mul_projParallelMatrix (WithLp.toLp 2 x)
 
 /-- Idempotence of the angular projector for $x \neq 0$: $P_\theta(x)^2 = P_\theta(x)$. -/
-theorem angularProj_mul_self {x : Vec3R} (hx : x ≠ 0) :
-    angularProj x * angularProj x = angularProj x := by
-  calc
-    angularProj x * angularProj x = (1 - radialProj x) * angularProj x := by
-      rw [angularProj_def]
-    _ = angularProj x - radialProj x * angularProj x := by
-      rw [Matrix.sub_mul, Matrix.one_mul]
-    _ = angularProj x := by
-      rw [radialProj_mul_angularProj hx, sub_zero]
+theorem angularProj_mul_self {x : Vec3R} (_hx : x ≠ 0) :
+    angularProj x * angularProj x = angularProj x :=
+  projPerpMatrix_mul_self (WithLp.toLp 2 x)
 
 /-- Multiplicative algebra of radial-angular combinations for $x \neq 0$:
 $(\alpha_1 P_r + \beta_1 P_\theta)(\alpha_2 P_r + \beta_2 P_\theta) =
@@ -267,20 +330,20 @@ noncomputable def radialBlowUpMap (a b : ℝ) (y : Vec3R) : Vec3R :=
   (a + b * euclidNormR y) • unitRadialNormal y
 
 lemma radialBlowUpMap_def (a b : ℝ) (y : Vec3R) :
-    radialBlowUpMap a b y = (a + b * euclidNormR y) • unitRadialNormal y := rfl
+    radialBlowUpMap a b y = (a + b * euclidNormR y) • unitRadialNormal y := by rfl
 
 @[simp, grind =] lemma radialBlowUpMap_apply (a b : ℝ) (y : Vec3R) (i : Fin 3) :
-    radialBlowUpMap a b y i = (a + b * euclidNormR y) * unitRadialNormal y i := rfl
+    radialBlowUpMap a b y i = (a + b * euclidNormR y) * unitRadialNormal y i := by rfl
 
 /-- General affine radial inverse $F_{a,b}^{-1}(x) = \frac{|x| - a}{b} \hat{x}$. -/
 noncomputable def radialBlowUpInv (a b : ℝ) (x : Vec3R) : Vec3R :=
   ((euclidNormR x - a) / b) • unitRadialNormal x
 
 lemma radialBlowUpInv_def (a b : ℝ) (x : Vec3R) :
-    radialBlowUpInv a b x = ((euclidNormR x - a) / b) • unitRadialNormal x := rfl
+    radialBlowUpInv a b x = ((euclidNormR x - a) / b) • unitRadialNormal x := by rfl
 
 @[simp, grind =] lemma radialBlowUpInv_apply (a b : ℝ) (x : Vec3R) (i : Fin 3) :
-    radialBlowUpInv a b x i = ((euclidNormR x - a) / b) * unitRadialNormal x i := rfl
+    radialBlowUpInv a b x i = ((euclidNormR x - a) / b) * unitRadialNormal x i := by rfl
 
 /-- Explicit Jacobian matrix of $F_{a,b}$ at $y \neq 0$:
 $DF_{a,b}(y) = b P_r(y) + \frac{a + b |y|}{|y|} P_\theta(y)$. -/
@@ -289,11 +352,12 @@ noncomputable def radialBlowUpJacobian (a b : ℝ) (y : Vec3R) : Mat3R :=
 
 lemma radialBlowUpJacobian_def (a b : ℝ) (y : Vec3R) :
     radialBlowUpJacobian a b y =
-      b • radialProj y + ((a + b * euclidNormR y) / euclidNormR y) • angularProj y := rfl
+      b • radialProj y + ((a + b * euclidNormR y) / euclidNormR y) • angularProj y := by rfl
 
 @[simp, grind =] lemma radialBlowUpJacobian_apply (a b : ℝ) (y : Vec3R) (i j : Fin 3) :
     radialBlowUpJacobian a b y i j =
-      b * radialProj y i j + ((a + b * euclidNormR y) / euclidNormR y) * angularProj y i j := rfl
+      b * radialProj y i j + ((a + b * euclidNormR y) / euclidNormR y) * angularProj y i j := by
+  rfl
 
 /-- Explicit inverse Jacobian matrix of $F_{a,b}$ at $y \neq 0$:
 $(DF_{a,b}(y))^{-1} = b^{-1} P_r(y) + \frac{|y|}{a + b |y|} P_\theta(y)$. -/
@@ -302,12 +366,12 @@ noncomputable def radialBlowUpJacobianInv (a b : ℝ) (y : Vec3R) : Mat3R :=
 
 lemma radialBlowUpJacobianInv_def (a b : ℝ) (y : Vec3R) :
     radialBlowUpJacobianInv a b y =
-      b⁻¹ • radialProj y + (euclidNormR y / (a + b * euclidNormR y)) • angularProj y := rfl
+      b⁻¹ • radialProj y + (euclidNormR y / (a + b * euclidNormR y)) • angularProj y := by rfl
 
 @[simp, grind =] lemma radialBlowUpJacobianInv_apply (a b : ℝ) (y : Vec3R) (i j : Fin 3) :
     radialBlowUpJacobianInv a b y i j =
       b⁻¹ * radialProj y i j +
-        (euclidNormR y / (a + b * euclidNormR y)) * angularProj y i j := rfl
+        (euclidNormR y / (a + b * euclidNormR y)) * angularProj y i j := by rfl
 
 /-- Symmetry of `radialBlowUpJacobian`: $DF_{a,b}(y)^T = DF_{a,b}(y)$. -/
 @[simp] theorem radialBlowUpJacobian_transpose (a b : ℝ) (y : Vec3R) :
@@ -574,10 +638,10 @@ def sphericalAnnulus (r₁ r₂ : ℝ) : Set Vec3R :=
   {y : Vec3R | r₁ < euclidNormR y ∧ euclidNormR y < r₂}
 
 lemma sphericalAnnulus_def (r₁ r₂ : ℝ) :
-    sphericalAnnulus r₁ r₂ = {y : Vec3R | r₁ < euclidNormR y ∧ euclidNormR y < r₂} := rfl
+    sphericalAnnulus r₁ r₂ = {y : Vec3R | r₁ < euclidNormR y ∧ euclidNormR y < r₂} := by rfl
 
 @[simp, grind =] lemma mem_sphericalAnnulus_iff (r₁ r₂ : ℝ) (y : Vec3R) :
-    y ∈ sphericalAnnulus r₁ r₂ ↔ r₁ < euclidNormR y ∧ euclidNormR y < r₂ := Iff.rfl
+    y ∈ sphericalAnnulus r₁ r₂ ↔ r₁ < euclidNormR y ∧ euclidNormR y < r₂ := by exact Iff.rfl
 
 /-- General annulus bijection: for any $0 \le r_1 < r_2$, $b > 0$, and $a + b r_1 \ge 0$,
 `radialBlowUpMap a b` maps `sphericalAnnulus r₁ r₂` bijectively onto
@@ -684,10 +748,10 @@ section LinearRescaling
 /-- General isotropic linear rescaling $F_s(y) = s y$ on $\mathbb{R}^3$. -/
 def linearRescaleMap (s : ℝ) (y : Vec3R) : Vec3R := s • y
 
-lemma linearRescaleMap_def (s : ℝ) (y : Vec3R) : linearRescaleMap s y = s • y := rfl
+lemma linearRescaleMap_def (s : ℝ) (y : Vec3R) : linearRescaleMap s y = s • y := by rfl
 
 @[simp, grind =] lemma linearRescaleMap_apply (s : ℝ) (y : Vec3R) (i : Fin 3) :
-    linearRescaleMap s y i = s * y i := rfl
+    linearRescaleMap s y i = s * y i := by rfl
 
 /-- Left-right inverse identity $F_{s^{-1}}(F_s(y)) = y$ for $s \neq 0$. -/
 @[simp] theorem linearRescaleMap_inv {s : ℝ} (hs : s ≠ 0) (y : Vec3R) :

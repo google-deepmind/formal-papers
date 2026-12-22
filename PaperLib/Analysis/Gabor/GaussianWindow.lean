@@ -40,6 +40,11 @@ the continuous wavelet transform $\mathcal{W}_\psi f(b, a)$, and global phase eq
   `lpPhaseEquiv_of_const_smul_unit_norm`, `lpPhaseEquiv_translateLp_iff`,
   `lpPhaseEquiv_modulateLp_iff`, `lpPhaseEquiv_dilateLp_iff`,
   `lpPhaseEquiv_fourierTransform_iff`, and positive/negative non-vacuity witnesses.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +259,7 @@ theorem fourierTransform_dilateLp {s : ℝ} (hs : 0 < s) (f : Lp ℂ 2 (volume :
     (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have hdil1 : Integrable (dilateFun s φ) volume := by
     have hcomp : Integrable (fun x : ℝ ↦ (φ : ℝ → ℂ) (s⁻¹ * x)) volume :=
       hφ1.comp_mul_left' (inv_ne_zero hs.ne')
@@ -262,7 +267,7 @@ theorem fourierTransform_dilateLp {s : ℝ} (hs : 0 < s) (f : Lp ℂ 2 (volume :
   have hdil2 : MemLp (dilateFun s φ) 2 volume :=
     (Lp.memLp (dilateLp s hs (hφ2.toLp φ))).ae_eq (coeFn_dilateLp_toLp hs hφ2)
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
     Lp.ext ((coeFn_dilateLp_toLp hs hφ2).trans hdil2.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ ℝ ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) from
@@ -490,7 +495,7 @@ theorem integrable_gaussianWindow : Integrable gaussianWindow volume := by
 /-- The Gaussian window belongs to `L²(ℝ, ℂ)`. -/
 theorem memLp_two_gaussianWindow : MemLp gaussianWindow 2 volume := by
   rw [← coe_gaussianWindowSchwartz]
-  exact gaussianWindowSchwartz.memLp 2 volume
+  exact gaussianWindowSchwartz.memLp 2 two_ne_zero volume
 
 /-- The Gaussian window belongs to the Wiener shift space `W(L∞, ℓ¹)`. -/
 theorem memWienerShiftSpace_gaussianWindow : MemWienerShiftSpace gaussianWindow := by
@@ -545,7 +550,7 @@ theorem eLpNorm_gaussianWindow_two : eLpNorm gaussianWindow 2 volume = 1 := by
       Real.norm_of_nonneg (Real.rpow_nonneg zero_le_two _),
       Real.norm_of_nonneg (Real.exp_nonneg _), mul_pow, ← Real.rpow_natCast,
       ← Real.rpow_mul zero_le_two, show (1 / 4 : ℝ) * (2 : ℕ) = 1 / 2 by norm_num,
-      ← Real.sqrt_eq_rpow, ← Real.exp_nat_mul]
+      ← Real.sqrt_eq_rpow, ← Real.exp_natCast_mul]
     congr 2
     push_cast
     ring

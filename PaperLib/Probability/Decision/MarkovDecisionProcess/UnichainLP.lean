@@ -59,6 +59,11 @@ action spaces:
   `ProbabilityTheory.isDualFeasible_unichainPotential_optimalAvgGreedyRule`,
   `ProbabilityTheory.unichain_occupancy_strong_lp_duality`,
   `ProbabilityTheory.isLeast_dotProduct_unichainOccupancyLP`.
+
+## References
+
+* Li Xia, Shuai Ma, *Global Algorithms for Mean-Variance Optimization in Markov Decision
+  Processes*, arXiv:2302.13710 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

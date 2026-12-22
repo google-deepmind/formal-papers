@@ -68,6 +68,9 @@ ground-state principle under standard Lean axioms.
 * G. Kochenberger, J.-K. Hao, F. Glover, M. Lewis, Z. Lü, H. Wang, and Y. Wang, *The unconstrained
   binary quadratic programming problem: a survey*, Journal of Combinatorial Optimization 28 (2014),
   58–81, doi:10.1007/s10878-014-9734-0.
+* Vladimir Vargas-Calderón, Nicolas Parra-A., Herbert Vinck-Posada, Fabio A. González,
+  *Many-Qudit representation for the Travelling Salesman Problem Optimisation*, arXiv:2102.13298
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

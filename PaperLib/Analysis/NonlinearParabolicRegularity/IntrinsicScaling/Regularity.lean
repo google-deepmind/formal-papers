@@ -567,7 +567,7 @@ theorem laplacian_barenblattPressure_eq {m A t : ℝ} (hm : 1 < m) (hA : 0 < A) 
     have hd : HasDerivAt ρ c₁ σ := by
       simpa [ρ] using (hasDerivAt_const σ c₀).fun_add ((hasDerivAt_id σ).const_mul c₁)
     exact hd.deriv
-  rw [(laplacian_congr_nhds heq).eq_of_nhds, hρ_cd.laplacian_comp_norm_sq x, hρ_deriv,
+  rw [(laplacian_congr_nhds heq).eq_of_nhds, hρ_cd.contDiffAt.laplacian_comp_norm_sq, hρ_deriv,
     deriv_const]
   have ht_pow : t ^ (-(m - 1) * α) * t ^ (-(2 * β)) = t⁻¹ := by
     rw [← Real.rpow_add ht,

@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Fourier.ZMod
 import PaperLib.Analysis.Fourier.CyclicPlancherel
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Cyclotomic Galois Vanishing, Frequency Decimation, and Cyclic Repetition on `ZMod N`
@@ -33,6 +34,12 @@ concrete `[Nontrivial]` witnesses on $\mathbb{Z}/6\mathbb{Z}$ and $\mathbb{Z}/3\
 * `ZMod.coprimeTernarySignal_six_values`, `ZMod.support_dft_coprimeTernarySignal_six`,
   `ZMod.zmodThreeSingleMode`, `ZMod.dft_zmodThreeSingleMode_one`,
   `ZMod.dft_zmodThreeSingleMode_two`
+
+## References
+
+* Helen E. Read, Giada Risso, Adel Djellouli, Katia Bertoldi, Arnaud Lazarus, *Wave-number
+  lock-in in buckled elastic structures: an analogue to parametric instabilities*,
+  arXiv:2509.01805 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

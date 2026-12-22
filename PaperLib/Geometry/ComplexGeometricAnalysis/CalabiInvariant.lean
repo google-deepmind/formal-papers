@@ -384,7 +384,7 @@ theorem calabiInner_self_re_nonneg {H : Matrix (Fin n) (Fin n) ℂ} (hH : H.PosD
   let μ : Fin n → ℝ := hH.isHermitian.eigenvalues
   have hμ : ∀ j, 0 < μ j := hH.eigenvalues_pos
   have hU_star : star U * U = 1 :=
-    Unitary.star_mul_self_of_mem hH.isHermitian.eigenvectorUnitary.2
+    Unitary.star_mul_self_of_mem hH.isHermitian.eigenvectorUnitary.property
   let J : Matrix (Fin n) (Fin n) ℂ := star U
   have hJ_unit : IsUnit J.det := by
     have h1 : J.det * U.det = 1 := by rw [← Matrix.det_mul, hU_star, Matrix.det_one]
@@ -474,21 +474,21 @@ theorem chrExt_def (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (w : Fin n �
 
 theorem chrExt_eq_kahlerChristoffel {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
-    chrExt η z.1 k c b = kahlerChristoffel hη c b z k := by
+    chrExt η z.val k c b = kahlerChristoffel hη c b z k := by
   rw [kahlerChristoffel_eq_inv_hermMat_mul_wirtDel hη c b z]
-  simp only [chrExt, Matrix.mulVec, dotProduct, extZero_of_mem _ z.2]
+  simp only [chrExt, Matrix.mulVec, dotProduct, extZero_of_mem _ z.property]
 
 theorem chrExt_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
-    chrExt η z.1 k c b = chrExt η z.1 k b c := by
+    chrExt η z.val k c b = chrExt η z.val k b c := by
   rw [chrExt_eq_kahlerChristoffel hη, chrExt_eq_kahlerChristoffel hη, kahlerChristoffel_comm]
 
 theorem contDiffAt_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (k c b : Fin n) :
-    ContDiffAt ℝ ∞ (fun w ↦ chrExt η w k c b) z.1 := by
+    ContDiffAt ℝ ∞ (fun w ↦ chrExt η w k c b) z.val := by
   refine ContDiffAt.sum fun a _ ↦ ?_
-  have hdet_ne : (extZero (hermMat η) z.1).det ≠ 0 := by
-    rw [extZero_of_mem _ z.2]
+  have hdet_ne : (extZero (hermMat η) z.val).det ≠ 0 := by
+    rw [extZero_of_mem _ z.property]
     exact (hermMat_posDef hη z).det_pos.ne'
   have hinv := contDiffAt_matrix_inv_entry
     (fun i j ↦ contDiffAt_extZero_hermMat_entry η z i j) hdet_ne k a
@@ -511,7 +511,7 @@ theorem calabiTensorD_apply {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 theorem calabiTensorD_eq_chrExt_sub {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ))
     (z : U) (k c b : Fin n) :
-    calabiTensorD hσ hτ z k c b = chrExt τ z.1 k c b - chrExt σ z.1 k c b := by
+    calabiTensorD hσ hτ z k c b = chrExt τ z.val k c b - chrExt σ z.val k c b := by
   rw [calabiTensorD, chrExt_eq_kahlerChristoffel hτ, chrExt_eq_kahlerChristoffel hσ]
 
 /-- Chart-level Calabi third-order scalar `S(z) = ⟨D(z), D(z)⟩_{H̃(z)}.re`. -/
@@ -533,22 +533,22 @@ theorem calabiSChart_nonneg {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 
 theorem contDiffAt_extZero_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) :
-    ContDiffAt ℝ ∞ (extZero (F := ℝ) (calabiSChart hσ hτ)) z.1 := by
+    ContDiffAt ℝ ∞ (extZero (F := ℝ) (calabiSChart hσ hτ)) z.val := by
   let f : (Fin n → ℂ) → ℝ := fun w ↦
     (calabiInner (extZero (hermMat τ) w)
       (fun k c b ↦ chrExt τ w k c b - chrExt σ w k c b)
       (fun k c b ↦ chrExt τ w k c b - chrExt σ w k c b)).re
-  have hf_eq : extZero (F := ℝ) (calabiSChart hσ hτ) =ᶠ[𝓝 z.1] f := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+  have hf_eq : extZero (F := ℝ) (calabiSChart hσ hτ) =ᶠ[𝓝 z.val] f := by
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     simp only [f, extZero_of_mem _ hw, calabiSChart]
     congr 2 <;> funext k c b <;> exact calabiTensorD_eq_chrExt_sub hσ hτ ⟨w, hw⟩ k c b
   refine ContDiffAt.congr_of_eventuallyEq ?_ hf_eq
-  have hdet_ne : (extZero (hermMat τ) z.1).det ≠ 0 := by
-    rw [extZero_of_mem _ z.2]
+  have hdet_ne : (extZero (hermMat τ) z.val).det ≠ 0 := by
+    rw [extZero_of_mem _ z.property]
     exact (hermMat_posDef hτ z).det_pos.ne'
-  have hD_cd (k c b : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ chrExt τ w k c b - chrExt σ w k c b) z.1 :=
+  have hD_cd (k c b : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ chrExt τ w k c b - chrExt σ w k c b) z.val :=
     (contDiffAt_chrExt hτ z k c b).sub (contDiffAt_chrExt hσ z k c b)
-  refine Complex.reCLM.contDiff.contDiffAt.comp z.1 ?_
+  refine Complex.reCLM.contDiff.contDiffAt.comp z.val ?_
   refine ContDiffAt.sum fun k _ ↦ ContDiffAt.sum fun l _ ↦ ContDiffAt.sum fun c _ ↦
     ContDiffAt.sum fun c' _ ↦ ContDiffAt.sum fun b _ ↦ ContDiffAt.sum fun b' _ ↦ ?_
   have h1 := contDiffAt_extZero_hermMat_entry τ z l k
@@ -556,7 +556,7 @@ theorem contDiffAt_extZero_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n �
     (fun i j ↦ contDiffAt_extZero_hermMat_entry τ z i j) hdet_ne c c'
   have h3 := contDiffAt_matrix_inv_entry
     (fun i j ↦ contDiffAt_extZero_hermMat_entry τ z i j) hdet_ne b b'
-  have h4 := Complex.conjCLE.contDiff.contDiffAt.comp z.1 (hD_cd l c' b')
+  have h4 := Complex.conjCLE.contDiff.contDiffAt.comp z.val (hD_cd l c' b')
   have h5 := hD_cd k c b
   exact (((h1.mul h2).mul h3).mul h4).mul h5
 
@@ -566,14 +566,14 @@ theorem contMDiff_calabiSChart {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U
   intro z
   have hcd := contDiffAt_extZero_calabiSChart hσ hτ z
   have hcomp : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, ℝ) ∞
-      (fun w : U ↦ extZero (F := ℝ) (calabiSChart hσ hτ) w.1) z :=
-    hcd.contMDiffAt.comp z (contMDiff_subtype_val (U := U) z)
+      (fun w : U ↦ extZero (F := ℝ) (calabiSChart hσ hτ) w.val) z :=
+    hcd.contMDiffAt.comp z (contMDiff_subtypeVal (U := U) z)
   exact hcomp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦ by simp)
 
 /-- At simultaneous Kähler normal coordinates (`H(0) = 1`, `∂H(0) = 0`, `H̃(0) = diag(lam)`),
 `calabiSChart hσ₂ hτ₂ w₀` equals `∑ p r s, (lam p)⁻¹ (lam r)⁻¹ (lam s)⁻¹ ‖∂_p H̃_{r s}(0)‖²`,
 matching the coercive third-order term in `laplaceBeltrami_kahlerTrace_ge_coercive`. -/
-theorem calabiSChart_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
+theorem calabiSChart_at_normal {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.val = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
@@ -621,20 +621,20 @@ variable {n : ℕ}
 private lemma holo_fderiv_comm_I {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     (hΦ : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ) (w : V) :
     let φ : (Fin n → ℂ) → (Fin n → ℂ) := extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))
-    (∀ u : Fin n → ℂ, fderiv ℝ φ w.1 (Complex.I • u) = Complex.I • fderiv ℝ φ w.1 u) ∧
-    (∀ u : Fin n → ℂ, fderiv ℝ φ w.1 u = holoJac Φ w *ᵥ u) := by
+    (∀ u : Fin n → ℂ, fderiv ℝ φ w.val (Complex.I • u) = Complex.I • fderiv ℝ φ w.val u) ∧
+    (∀ u : Fin n → ℂ, fderiv ℝ φ w.val u = holoJac Φ w *ᵥ u) := by
   intro φ
   have hΦR : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ Φ := by
     simpa using hΦ.restrictScalars ℝ
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.mpr (hΦ.mdifferentiable (by simp))
   have hΦ_val : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ (fun y : V ↦ (Φ y : Fin n → ℂ)) :=
-    (contMDiff_subtype_val (U := U)).comp hΦR
+    (contMDiff_subtypeVal (U := U)).comp hΦR
   let DΦ : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ) := mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) Φ w
-  have hmf_eq (v : Fin n → ℂ) : DΦ v = fderiv ℝ φ w.1 v := by
+  have hmf_eq (v : Fin n → ℂ) : DΦ v = fderiv ℝ φ w.val v := by
     have h1 := mvfderiv_eq_fderiv_extZero (f := fun y : V ↦ (Φ y : Fin n → ℂ))
       ((hΦ_val w).mdifferentiableAt (by simp)) v
     have hcomp := mfderiv_comp w
-      ((contMDiff_subtype_val (U := U) (n := ∞) (Φ w)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (U := U) (n := ∞) (Φ w)).mdifferentiableAt (by simp))
       ((hΦR w).mdifferentiableAt (by simp))
     rw [TauCeti.Manifold.mfderiv_subtype_val] at hcomp
     have hcomp_v := congrArg (fun L ↦ L v) hcomp
@@ -646,7 +646,8 @@ private lemma holo_fderiv_comm_I {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     rw [hts] at hcomp_v
     rw [← h1]
     exact hcomp_v.symm
-  have hI_comm (u : Fin n → ℂ) : fderiv ℝ φ w.1 (Complex.I • u) = Complex.I • fderiv ℝ φ w.1 u := by
+  have hI_comm (u : Fin n →
+      ℂ) : fderiv ℝ φ w.val (Complex.I • u) = Complex.I • fderiv ℝ φ w.val u := by
     rw [← hmf_eq, ← hmf_eq]
     have hc := (isPseudoholomorphic_iff.mp hJ w).mfderiv_apply_commute u
     have hV := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := Fin n → ℂ) (M := V) w u
@@ -660,13 +661,13 @@ private lemma holo_fderiv_comm_I {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     rw [hV, hU] at hc
     exact hc
   refine ⟨hI_comm, fun u ↦ ?_⟩
-  have hC (c : ℂ) (v : Fin n → ℂ) : fderiv ℝ φ w.1 (c • v) = c • fderiv ℝ φ w.1 v := by
+  have hC (c : ℂ) (v : Fin n → ℂ) : fderiv ℝ φ w.val (c • v) = c • fderiv ℝ φ w.val v := by
     have hsplit : c • v = c.re • v + c.im • (Complex.I • v) := by
       ext k; simp only [Pi.smul_apply, Pi.add_apply, Complex.real_smul, smul_eq_mul]
       linear_combination v k * (Complex.re_add_im c).symm
     rw [hsplit, map_add, map_smul, map_smul, hI_comm v]
     ext k; simp only [Pi.smul_apply, Pi.add_apply, Complex.real_smul, smul_eq_mul]
-    linear_combination (fderiv ℝ φ w.1 v k) * Complex.re_add_im c
+    linear_combination (fderiv ℝ φ w.val v k) * Complex.re_add_im c
   have hu_sum : u = ∑ j : Fin n, u j • stdReVec j := by
     ext k; simp [Finset.sum_apply, stdReVec_apply]
   conv_lhs => rw [hu_sum]
@@ -679,92 +680,92 @@ private lemma holo_fderiv_comm_I {V U : Opens (Fin n → ℂ)} {Φ : V → U}
 /-- Smoothness and Cauchy–Riemann equation `∂̄_c (holoJac Φ)_{i j} = 0` for holomorphic `Φ`. -/
 private lemma contDiffAt_and_wirtDelBar_holoJac {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     (hΦ : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ) (w : V) (i j c : Fin n) :
-    ContDiffAt ℝ ∞ (fun u ↦ extZero (holoJac Φ) u i j) w.1 ∧
-      wirtDelBar (fun u ↦ extZero (holoJac Φ) u i j) w.1 c = 0 := by
+    ContDiffAt ℝ ∞ (fun u ↦ extZero (holoJac Φ) u i j) w.val ∧
+      wirtDelBar (fun u ↦ extZero (holoJac Φ) u i j) w.val c = 0 := by
   let φ : (Fin n → ℂ) → (Fin n → ℂ) := extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))
   have hΦR : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ Φ := by
     simpa using hΦ.restrictScalars ℝ
-  have hφ_cd : ContDiffAt ℝ ∞ φ w.1 :=
-    contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtype_val (U := U)).comp hΦR w)
-  have hJ_ev : (fun u ↦ extZero (holoJac Φ) u i j) =ᶠ[𝓝 w.1]
+  have hφ_cd : ContDiffAt ℝ ∞ φ w.val :=
+    contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtypeVal (U := U)).comp hΦR w)
+  have hJ_ev : (fun u ↦ extZero (holoJac Φ) u i j) =ᶠ[𝓝 w.val]
       fun u ↦ fderiv ℝ φ u (stdReVec j) i := by
-    filter_upwards [V.isOpen.mem_nhds w.2] with u hu
+    filter_upwards [V.isOpen.mem_nhds w.property] with u hu
     simp only [extZero_of_mem _ hu, holoJac_apply, φ]
-  have hJ_cd : ContDiffAt ℝ ∞ (fun u ↦ extZero (holoJac Φ) u i j) w.1 := by
+  have hJ_cd : ContDiffAt ℝ ∞ (fun u ↦ extZero (holoJac Φ) u i j) w.val := by
     refine ContDiffAt.congr_of_eventuallyEq ?_ hJ_ev
-    have hfd_cd : ContDiffAt ℝ ∞ (fderiv ℝ φ) w.1 := hφ_cd.fderiv_right (by simp)
-    have hev1 : ContDiffAt ℝ ∞ (fun u ↦ fderiv ℝ φ u (stdReVec j)) w.1 :=
-      (ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdReVec j)).contDiff.contDiffAt.comp w.1 hfd_cd
-    exact (ContinuousLinearMap.proj (R := ℝ) i).contDiff.contDiffAt.comp w.1 hev1
+    have hfd_cd : ContDiffAt ℝ ∞ (fderiv ℝ φ) w.val := hφ_cd.fderiv_right (by simp)
+    have hev1 : ContDiffAt ℝ ∞ (fun u ↦ fderiv ℝ φ u (stdReVec j)) w.val :=
+      (ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdReVec j)).contDiff.contDiffAt.comp w.val hfd_cd
+    exact (ContinuousLinearMap.proj (R := ℝ) i).contDiff.contDiffAt.comp w.val hev1
   refine ⟨hJ_cd, ?_⟩
   rw [wirtDelBar_congr_of_eventuallyEq hJ_ev c, wirtDelBar_def]
-  have hfd_cd : ContDiffAt ℝ 1 (fderiv ℝ φ) w.1 := hφ_cd.fderiv_right (m := 1) (by simp)
-  have hfd_diff : DifferentiableAt ℝ (fderiv ℝ φ) w.1 := hfd_cd.differentiableAt one_ne_zero
+  have hfd_cd : ContDiffAt ℝ 1 (fderiv ℝ φ) w.val := hφ_cd.fderiv_right (m := 1) (by simp)
+  have hfd_diff : DifferentiableAt ℝ (fderiv ℝ φ) w.val := hfd_cd.differentiableAt one_ne_zero
   have hderiv_eval (v : Fin n → ℂ) (dir : Fin n → ℂ) :
-      fderiv ℝ (fun u ↦ fderiv ℝ φ u v i) w.1 dir = fderiv ℝ (fderiv ℝ φ) w.1 dir v i := by
+      fderiv ℝ (fun u ↦ fderiv ℝ φ u v i) w.val dir = fderiv ℝ (fderiv ℝ φ) w.val dir v i := by
     let L : ((Fin n → ℂ) →L[ℝ] (Fin n → ℂ)) →L[ℝ] ℂ :=
       (ContinuousLinearMap.proj (R := ℝ) i).comp (ContinuousLinearMap.apply ℝ (Fin n → ℂ) v)
-    have h1 := L.hasFDerivAt.comp w.1 hfd_diff.hasFDerivAt
+    have h1 := L.hasFDerivAt.comp w.val hfd_diff.hasFDerivAt
     exact congrArg (fun M ↦ M dir) h1.fderiv
   rw [hderiv_eval (stdReVec j) (stdReVec c), hderiv_eval (stdReVec j) (stdImVec c)]
-  have hsymm : fderiv ℝ (fderiv ℝ φ) w.1 (stdImVec c) (stdReVec j) =
-      fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec j) (stdImVec c) :=
+  have hsymm : fderiv ℝ (fderiv ℝ φ) w.val (stdImVec c) (stdReVec j) =
+      fderiv ℝ (fderiv ℝ φ) w.val (stdReVec j) (stdImVec c) :=
     (hφ_cd.of_le (by simp : (2 : ℕ∞ω) ≤ ∞)).isSymmSndFDerivAt (by simp) (stdImVec c) (stdReVec j)
-  have hI_ev : (fun u ↦ fderiv ℝ φ u (stdImVec c)) =ᶠ[𝓝 w.1]
+  have hI_ev : (fun u ↦ fderiv ℝ φ u (stdImVec c)) =ᶠ[𝓝 w.val]
       fun u ↦ Complex.I • fderiv ℝ φ u (stdReVec c) := by
-    filter_upwards [V.isOpen.mem_nhds w.2] with u hu
+    filter_upwards [V.isOpen.mem_nhds w.property] with u hu
     rw [← I_smul_stdReVec c]
     exact (holo_fderiv_comm_I hΦ ⟨u, hu⟩).1 (stdReVec c)
-  have hI_deriv : fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec j) (stdImVec c) =
-      Complex.I • fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec j) (stdReVec c) := by
+  have hI_deriv : fderiv ℝ (fderiv ℝ φ) w.val (stdReVec j) (stdImVec c) =
+      Complex.I • fderiv ℝ (fderiv ℝ φ) w.val (stdReVec j) (stdReVec c) := by
     have hL : HasFDerivAt (fun u ↦ fderiv ℝ φ u (stdImVec c))
-        ((ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdImVec c)).comp (fderiv ℝ (fderiv ℝ φ) w.1))
-        w.1 :=
-      (ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdImVec c)).hasFDerivAt.comp w.1
+        ((ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdImVec c)).comp (fderiv ℝ (fderiv ℝ φ) w.val))
+        w.val :=
+      (ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdImVec c)).hasFDerivAt.comp w.val
         hfd_diff.hasFDerivAt
     let mulI : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ) :=
       (Complex.I • ContinuousLinearMap.id ℂ (Fin n → ℂ)).restrictScalars ℝ
     have hR : HasFDerivAt (fun u ↦ Complex.I • fderiv ℝ φ u (stdReVec c))
         (mulI.comp ((ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdReVec c)).comp
-          (fderiv ℝ (fderiv ℝ φ) w.1))) w.1 :=
-      mulI.hasFDerivAt.comp w.1
-        ((ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdReVec c)).hasFDerivAt.comp w.1
+          (fderiv ℝ (fderiv ℝ φ) w.val))) w.val :=
+      mulI.hasFDerivAt.comp w.val
+        ((ContinuousLinearMap.apply ℝ (Fin n → ℂ) (stdReVec c)).hasFDerivAt.comp w.val
           hfd_diff.hasFDerivAt)
     have heq := hI_ev.fderiv_eq (𝕜 := ℝ)
     rw [hL.fderiv, hR.fderiv] at heq
     have hpt := congrArg (fun M ↦ M (stdReVec j)) heq
     simpa [mulI, ContinuousLinearMap.comp_apply] using hpt
-  have hsymm2 : fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec j) (stdReVec c) =
-      fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec c) (stdReVec j) :=
+  have hsymm2 : fderiv ℝ (fderiv ℝ φ) w.val (stdReVec j) (stdReVec c) =
+      fderiv ℝ (fderiv ℝ φ) w.val (stdReVec c) (stdReVec j) :=
     (hφ_cd.of_le (by simp : (2 : ℕ∞ω) ≤ ∞)).isSymmSndFDerivAt (by simp) (stdReVec j) (stdReVec c)
   rw [hsymm, hI_deriv, hsymm2, Pi.smul_apply, smul_eq_mul]
-  linear_combination (1 / 2 : ℂ) * fderiv ℝ (fderiv ℝ φ) w.1 (stdReVec c) (stdReVec j) i *
+  linear_combination (1 / 2 : ℂ) * fderiv ℝ (fderiv ℝ φ) w.val (stdReVec c) (stdReVec j) i *
     Complex.I_sq
 
 /-- Holomorphic chain rule for `wirtDel`:
 `∂_c (g ∘ Φ)(w) = ∑ δ, (∂_δ g)(Φ w) * (holoJac Φ w)_{δ c}`. -/
 private lemma wirtDel_comp_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
     (hΦ : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ)
-    {g : (Fin n → ℂ) → ℂ} {w : V} (hg : DifferentiableAt ℝ g (Φ w).1) (c : Fin n) :
+    {g : (Fin n → ℂ) → ℂ} {w : V} (hg : DifferentiableAt ℝ g (Φ w).val) (c : Fin n) :
     let φ : (Fin n → ℂ) → (Fin n → ℂ) := extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))
-    wirtDel (fun u ↦ g (φ u)) w.1 c =
-      ∑ δ : Fin n, wirtDel g (Φ w).1 δ * holoJac Φ w δ c := by
+    wirtDel (fun u ↦ g (φ u)) w.val c =
+      ∑ δ : Fin n, wirtDel g (Φ w).val δ * holoJac Φ w δ c := by
   intro φ
   have hΦR : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ Φ := by
     simpa using hΦ.restrictScalars ℝ
-  have hφ_cd : ContDiffAt ℝ ∞ φ w.1 :=
-    contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtype_val (U := U)).comp hΦR w)
-  have hφw : φ w.1 = (Φ w).1 := extZero_of_mem _ w.2
-  have hcomp : HasFDerivAt (g ∘ φ) ((fderiv ℝ g (Φ w).1).comp (fderiv ℝ φ w.1)) w.1 := by
-    have hg' : HasFDerivAt g (fderiv ℝ g (Φ w).1) (φ w.1) := hφw.symm ▸ hg.hasFDerivAt
-    exact hg'.comp w.1 (hφ_cd.differentiableAt (by simp)).hasFDerivAt
+  have hφ_cd : ContDiffAt ℝ ∞ φ w.val :=
+    contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtypeVal (U := U)).comp hΦR w)
+  have hφw : φ w.val = (Φ w).val := extZero_of_mem _ w.property
+  have hcomp : HasFDerivAt (g ∘ φ) ((fderiv ℝ g (Φ w).val).comp (fderiv ℝ φ w.val)) w.val := by
+    have hg' : HasFDerivAt g (fderiv ℝ g (Φ w).val) (φ w.val) := hφw.symm ▸ hg.hasFDerivAt
+    exact hg'.comp w.val (hφ_cd.differentiableAt (by simp)).hasFDerivAt
   have hI_comm := (holo_fderiv_comm_I hΦ w).1
   have hmulVec := (holo_fderiv_comm_I hΦ w).2
-  change wirtDel (g ∘ φ) w.1 c = _
+  change wirtDel (g ∘ φ) w.val c = _
   rw [wirtDel_def, hcomp.fderiv]
   simp only [ContinuousLinearMap.comp_apply]
   rw [← I_smul_stdReVec c, hI_comm (stdReVec c)]
-  have hv : fderiv ℝ φ w.1 (stdReVec c) =
+  have hv : fderiv ℝ φ w.val (stdReVec c) =
       ∑ δ : Fin n, (holoJac Φ w δ c).re • stdReVec δ +
         ∑ δ : Fin n, (holoJac Φ w δ c).im • stdImVec δ := by
     rw [hmulVec (stdReVec c)]
@@ -773,7 +774,7 @@ private lemma wirtDel_comp_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
       stdReVec_apply, stdImVec_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte, Complex.real_smul, Finset.sum_ite_eq]
     exact (Complex.re_add_im _).symm
-  have hIv : Complex.I • fderiv ℝ φ w.1 (stdReVec c) =
+  have hIv : Complex.I • fderiv ℝ φ w.val (stdReVec c) =
       ∑ δ : Fin n, (holoJac Φ w δ c).re • stdImVec δ -
         ∑ δ : Fin n, (holoJac Φ w δ c).im • stdReVec δ := by
     rw [hv, smul_add, Finset.smul_sum, Finset.smul_sum]
@@ -789,7 +790,7 @@ private lemma wirtDel_comp_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
   refine Finset.sum_congr rfl fun δ _ ↦ ?_
   conv_rhs => rw [← Complex.re_add_im (holoJac Φ w δ c)]
   linear_combination
-    (2⁻¹ : ℂ) * ((holoJac Φ w δ c).im : ℂ) * (fderiv ℝ g (Φ w).1 (stdImVec δ)) * Complex.I_sq
+    (2⁻¹ : ℂ) * ((holoJac Φ w δ c).im : ℂ) * (fderiv ℝ g (Φ w).val (stdImVec δ)) * Complex.I_sq
 
 /-- Transformation law of `kahlerChristoffel` under a local biholomorphism `Φ : V → U`. -/
 private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
@@ -801,7 +802,7 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
     kahlerChristoffel hσV c b w k =
       (∑ γ : Fin n, ∑ δ : Fin n, ∑ β : Fin n,
         J⁻¹ k γ * kahlerChristoffel hσ δ β (Φ w) γ * J δ c * J β b) +
-      ∑ γ : Fin n, J⁻¹ k γ * wirtDel (fun u ↦ extZero (holoJac Φ) u γ b) w.1 c := by
+      ∑ γ : Fin n, J⁻¹ k γ * wirtDel (fun u ↦ extZero (holoJac Φ) u γ b) w.val c := by
   intro hσV J
   have hΦC : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ Φ := hΦ.contMDiff
   have hΦR : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ Φ := (hΦ.restrictScalars ℝ).contMDiff
@@ -832,58 +833,58 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
             rw [Matrix.mul_nonsing_inv _ hHU_unit, Matrix.mul_one,
               Matrix.mul_nonsing_inv _ hJH_unit]
   have hdel_HV (a : Fin n) :
-      wirtDel (fun u ↦ extZero (hermMat σV) u a b) w.1 c =
+      wirtDel (fun u ↦ extZero (hermMat σV) u a b) w.val c =
         (∑ μ : Fin n, ∑ ν : Fin n, ∑ δ : Fin n,
-          star (J μ a) * wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).1 δ * J δ c * J ν b) +
+          star (J μ a) * wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).val δ * J δ c * J ν b) +
         ∑ μ : Fin n, ∑ ν : Fin n,
           star (J μ a) * hermMat σ (Φ w) μ ν *
-            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c := by
-    have hev : (fun u ↦ extZero (hermMat σV) u a b) =ᶠ[𝓝 w.1]
+            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c := by
+    have hev : (fun u ↦ extZero (hermMat σV) u a b) =ᶠ[𝓝 w.val]
         fun u ↦ ∑ μ : Fin n, ∑ ν : Fin n,
           star (extZero (holoJac Φ) u μ a) *
             extZero (hermMat σ) (φ u) μ ν * extZero (holoJac Φ) u ν b := by
-      filter_upwards [V.isOpen.mem_nhds w.2] with u hu
+      filter_upwards [V.isOpen.mem_nhds w.property] with u hu
       have hpu : extZero (hermMat σV) u = hermMat σV ⟨u, hu⟩ := extZero_of_mem _ hu
       have hju : extZero (holoJac Φ) u = holoJac Φ ⟨u, hu⟩ := extZero_of_mem _ hu
-      have hφu : φ u = (Φ ⟨u, hu⟩).1 := extZero_of_mem _ hu
+      have hφu : φ u = (Φ ⟨u, hu⟩).val := extZero_of_mem _ hu
       rw [hpu, hermMat_mpullback_holo hΦC hσ.invariant ⟨u, hu⟩]
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, hju, hφu,
-        extZero_of_mem _ (Φ ⟨u, hu⟩).2, Finset.sum_mul]
+        extZero_of_mem _ (Φ ⟨u, hu⟩).property, Finset.sum_mul]
       rw [Finset.sum_comm]
-    have hφ_cd : ContDiffAt ℝ ∞ φ w.1 :=
-      contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtype_val (U := U)).comp hΦR w)
-    have hJ_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (holoJac Φ) u i j) w.1 :=
+    have hφ_cd : ContDiffAt ℝ ∞ φ w.val :=
+      contDiffAt_extZero_of_contMDiffAt (k := ∞) ((contMDiff_subtypeVal (U := U)).comp hΦR w)
+    have hJ_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (holoJac Φ) u i j) w.val :=
       (contDiffAt_and_wirtDelBar_holoJac hΦC w i j c).1.differentiableAt (by simp)
     have hJstar_d (i j : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ star (extZero (holoJac Φ) u i j)) w.1 :=
-      Complex.conjCLE.differentiableAt.comp w.1 (hJ_d i j)
+        DifferentiableAt ℝ (fun u ↦ star (extZero (holoJac Φ) u i j)) w.val :=
+      Complex.conjCLE.differentiableAt.comp w.val (hJ_d i j)
     have hHcomp_d (μ ν : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ extZero (hermMat σ) (φ u) μ ν) w.1 := by
-      have hφw : φ w.1 = (Φ w).1 := extZero_of_mem _ w.2
-      have h1 : DifferentiableAt ℝ (fun z ↦ extZero (hermMat σ) z μ ν) (φ w.1) := by
+        DifferentiableAt ℝ (fun u ↦ extZero (hermMat σ) (φ u) μ ν) w.val := by
+      have hφw : φ w.val = (Φ w).val := extZero_of_mem _ w.property
+      have h1 : DifferentiableAt ℝ (fun z ↦ extZero (hermMat σ) z μ ν) (φ w.val) := by
         rw [hφw]
         exact (contDiffAt_extZero_hermMat_entry σ (Φ w) μ ν).differentiableAt (by simp)
-      exact h1.comp w.1 (hφ_cd.differentiableAt (by simp))
+      exact h1.comp w.val (hφ_cd.differentiableAt (by simp))
     rw [wirtDel_congr_of_eventuallyEq hev c,
       wirtDel_sum Finset.univ (fun μ _ ↦ DifferentiableAt.fun_sum fun ν _ ↦
         ((hJstar_d μ a).fun_mul (hHcomp_d μ ν)).fun_mul (hJ_d ν b)) c]
     have hterm (μ ν : Fin n) :
         wirtDel (fun u ↦ star (extZero (holoJac Φ) u μ a) *
-            extZero (hermMat σ) (φ u) μ ν * extZero (holoJac Φ) u ν b) w.1 c =
-          (∑ δ : Fin n, star (J μ a) * wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).1 δ *
+            extZero (hermMat σ) (φ u) μ ν * extZero (holoJac Φ) u ν b) w.val c =
+          (∑ δ : Fin n, star (J μ a) * wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).val δ *
             J δ c * J ν b) +
           star (J μ a) * hermMat σ (Φ w) μ ν *
-            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c := by
+            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c := by
       rw [wirtDel_mul ((hJstar_d μ a).fun_mul (hHcomp_d μ ν)) (hJ_d ν b) c,
         wirtDel_mul (hJstar_d μ a) (hHcomp_d μ ν) c]
-      have hstar0 : wirtDel (fun u ↦ star (extZero (holoJac Φ) u μ a)) w.1 c = 0 := by
+      have hstar0 : wirtDel (fun u ↦ star (extZero (holoJac Φ) u μ a)) w.val c = 0 := by
         rw [wirtDel_conj (hJ_d μ a) c, (contDiffAt_and_wirtDelBar_holoJac hΦC w μ a c).2,
           star_zero]
       have hcomp := wirtDel_comp_holo hΦC
         ((contDiffAt_extZero_hermMat_entry σ (Φ w) μ ν).differentiableAt (by simp)) c
       rw [hstar0, zero_mul, zero_add, hcomp]
-      have hφw : φ w.1 = (Φ w).1 := extZero_of_mem _ w.2
-      simp only [extZero_of_mem _ w.2, hφw, extZero_of_mem _ (Φ w).2, Finset.mul_sum,
+      have hφw : φ w.val = (Φ w).val := extZero_of_mem _ w.property
+      simp only [extZero_of_mem _ w.property, hφw, extZero_of_mem _ (Φ w).property, Finset.mul_sum,
         Finset.sum_mul]
       congr 1
       refine Finset.sum_congr rfl fun δ _ ↦ by ring
@@ -892,7 +893,7 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
       Finset.sum_add_distrib]
   rw [kahlerChristoffel_eq_inv_hermMat_mul_wirtDel hσV c b w]
   change ∑ a : Fin n, (hermMat σV w)⁻¹ k a *
-    wirtDel (fun u ↦ extZero (hermMat σV) u a b) w.1 c = _
+    wirtDel (fun u ↦ extZero (hermMat σV) u a b) w.val c = _
   simp_rw [hdel_HV, mul_add, Finset.sum_add_distrib]
   have hA1 (μ : Fin n) :
       ∑ a : Fin n, (hermMat σV w)⁻¹ k a * star (J μ a) =
@@ -921,10 +922,10 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
     have hswap :
         (∑ a : Fin n, ∑ μ : Fin n, ∑ ν : Fin n, ∑ δ : Fin n,
           (hermMat σV w)⁻¹ k a * (star (J μ a) *
-            wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).1 δ * J δ c * J ν b)) =
+            wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).val δ * J δ c * J ν b)) =
         ∑ μ : Fin n, ∑ ν : Fin n, ∑ δ : Fin n,
           (∑ a : Fin n, (hermMat σV w)⁻¹ k a * star (J μ a)) *
-            wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).1 δ * J δ c * J ν b := by
+            wirtDel (fun z ↦ extZero (hermMat σ) z μ ν) (Φ w).val δ * J δ c * J ν b := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun μ _ ↦ ?_
       rw [Finset.sum_comm]
@@ -939,10 +940,10 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
     have hswap2 :
         (∑ μ : Fin n, ∑ β : Fin n, ∑ δ : Fin n, ∑ γ : Fin n,
           J⁻¹ k γ * (hermMat σ (Φ w))⁻¹ γ μ *
-            wirtDel (fun z ↦ extZero (hermMat σ) z μ β) (Φ w).1 δ * J δ c * J β b) =
+            wirtDel (fun z ↦ extZero (hermMat σ) z μ β) (Φ w).val δ * J δ c * J β b) =
         ∑ γ : Fin n, ∑ δ : Fin n, ∑ β : Fin n, ∑ μ : Fin n,
           J⁻¹ k γ * ((hermMat σ (Φ w))⁻¹ γ μ *
-            wirtDel (fun z ↦ extZero (hermMat σ) z μ β) (Φ w).1 δ) * J δ c * J β b := by
+            wirtDel (fun z ↦ extZero (hermMat σ) z μ β) (Φ w).val δ) * J δ c * J β b := by
       have hperm (f : Fin n → Fin n → Fin n → Fin n → ℂ) :
           (∑ μ, ∑ β, ∑ δ, ∑ γ, f μ β δ γ) = ∑ γ, ∑ δ, ∑ β, ∑ μ, f μ β δ γ := by
         calc ∑ μ, ∑ β, ∑ δ, ∑ γ, f μ β δ γ
@@ -961,17 +962,17 @@ private lemma kahlerChristoffel_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ
     have hswap :
         (∑ a : Fin n, ∑ μ : Fin n, ∑ ν : Fin n,
           (hermMat σV w)⁻¹ k a * (star (J μ a) * hermMat σ (Φ w) μ ν *
-            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c)) =
+            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c)) =
         ∑ ν : Fin n,
           (∑ a : Fin n, ∑ μ : Fin n, (hermMat σV w)⁻¹ k a * star (J μ a) * hermMat σ (Φ w) μ ν) *
-            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c := by
+            wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c := by
       have h1 :
           (∑ a : Fin n, ∑ μ : Fin n, ∑ ν : Fin n,
             (hermMat σV w)⁻¹ k a * (star (J μ a) * hermMat σ (Φ w) μ ν *
-              wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c)) =
+              wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c)) =
           ∑ ν : Fin n, ∑ a : Fin n, ∑ μ : Fin n,
             (hermMat σV w)⁻¹ k a * (star (J μ a) * hermMat σ (Φ w) μ ν *
-              wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.1 c) := by
+              wirtDel (fun u ↦ extZero (holoJac Φ) u ν b) w.val c) := by
         calc _ = ∑ a, ∑ ν, ∑ μ, _ := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
           _ = ∑ ν, ∑ a, ∑ μ, _ := Finset.sum_comm
       rw [h1]
@@ -1032,7 +1033,7 @@ private def canonicalChartOpen (x : M) : Opens (Fin (Module.finrank ℂ E) → �
 private def canonicalChartMap (x : M) (w : canonicalChartOpen (E := E) x) : M :=
   let L : (Fin (Module.finrank ℂ E) → ℂ) ≃L[ℂ] E :=
     (Module.finBasis ℂ E).equivFun.symm.toContinuousLinearEquiv
-  (chartAt E x).symm (L w.1)
+  (chartAt E x).symm (L w.val)
 
 private def canonicalChartBasePt (x : M) : canonicalChartOpen (E := E) x :=
   let L : (Fin (Module.finrank ℂ E) → ℂ) ≃L[ℂ] E :=
@@ -1057,15 +1058,15 @@ private lemma canonicalChartMap_isLocalDiffeomorph (x : M) :
     (Module.finBasis ℂ E).equivFun.symm.toContinuousLinearEquiv
   let e₀ := chartAt E x
   let W := canonicalChartOpen (E := E) x
-  have hmap_eq (z : W) : canonicalChartMap (E := E) x z = e₀.symm (L z.1) := rfl
+  have hmap_eq (z : W) : canonicalChartMap (E := E) x z = e₀.symm (L z.val) := rfl
   have hsmooth : ContMDiff 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) 𝓘(ℂ, E) ∞
       (canonicalChartMap (E := E) x) := fun z ↦ by
-    have hz : L z.1 ∈ e₀.target := z.2
-    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (L z.1) :=
-      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := x) (L z.1) hz).contMDiffAt
+    have hz : L z.val ∈ e₀.target := z.property
+    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (L z.val) :=
+      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := x) (L z.val) hz).contMDiffAt
         (e₀.open_target.mem_nhds hz)
-    have h2 : ContMDiffAt 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) 𝓘(ℂ, E) ∞ (fun w : W ↦ L w.1) z :=
-      (L.contDiff.contMDiff z.1).comp z (contMDiff_subtype_val (U := W) z)
+    have h2 : ContMDiffAt 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) 𝓘(ℂ, E) ∞ (fun w : W ↦ L w.val) z :=
+      (L.contDiff.contMDiff z.val).comp z (contMDiff_subtypeVal (U := W) z)
     exact h1.comp z h2
   let invF : M → W := fun y ↦
     if hy : y ∈ e₀.source then
@@ -1078,14 +1079,14 @@ private lemma canonicalChartMap_isLocalDiffeomorph (x : M) :
       invFun := invF
       source := Set.univ
       target := e₀.source
-      map_source' := fun z _ ↦ e₀.map_target z.2
+      map_source' := fun z _ ↦ e₀.map_target z.property
       map_target' := fun _ _ ↦ trivial
       left_inv' := fun z _ ↦ by
-        have hmem : canonicalChartMap (E := E) x z ∈ e₀.source := e₀.map_target z.2
+        have hmem : canonicalChartMap (E := E) x z ∈ e₀.source := e₀.map_target z.property
         simp only [invF, hmem, ↓reduceDIte]
         apply Subtype.ext
         dsimp only
-        rw [hmap_eq z, e₀.right_inv z.2, L.symm_apply_apply]
+        rw [hmap_eq z, e₀.right_inv z.property, L.symm_apply_apply]
       right_inv' := fun y hy ↦ by
         simp only [invF, hy, ↓reduceDIte]
         rw [hmap_eq]
@@ -1102,7 +1103,7 @@ private lemma canonicalChartMap_isLocalDiffeomorph (x : M) :
             ((contMDiffOn_chart (I := 𝓘(ℂ, E)) (x := x) y hy).contMDiffAt
               (e₀.open_source.mem_nhds hy))
         have hval : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) ∞
-            (fun q : M ↦ (invF q).1) y :=
+            (fun q : M ↦ (invF q).val) y :=
           h1.congr_of_eventuallyEq (by
             filter_upwards [e₀.open_source.mem_nhds hy] with q hq
             simp only [invF, hq, ↓reduceDIte])
@@ -1145,12 +1146,12 @@ theorem calabiS_comp_holo {n : ℕ} (hn : Module.finrank ℂ E = n)
     (Module.finBasis ℂ E).equivFun.symm.toContinuousLinearEquiv
   let V : Opens (Fin (Module.finrank ℂ E) → ℂ) :=
     ⟨Subtype.val '' (Ψ ⁻¹' e₀.source),
-      W.isOpen.isOpenMap_subtype_val _ (e₀.open_source.preimage hΨ.contMDiff.continuous)⟩
-  have hwV : w.1 ∈ V := ⟨w, mem_chart_source E x, rfl⟩
-  let wV : V := ⟨w.1, hwV⟩
-  let ι : V → W := fun v ↦ ⟨v.1, by obtain ⟨y, _, hy⟩ := v.2; exact hy ▸ y.2⟩
+      W.isOpen.isOpenMap_subtypeVal _ (e₀.open_source.preimage hΨ.contMDiff.continuous)⟩
+  have hwV : w.val ∈ V := ⟨w, mem_chart_source E x, rfl⟩
+  let wV : V := ⟨w.val, hwV⟩
+  let ι : V → W := fun v ↦ ⟨v.val, by obtain ⟨y, _, hy⟩ := v.property; exact hy ▸ y.property⟩
   have hι_mem (v : V) : Ψ (ι v) ∈ e₀.source := by
-    obtain ⟨y, hy, hy1⟩ := v.2
+    obtain ⟨y, hy, hy1⟩ := v.property
     have : ι v = y := Subtype.ext hy1.symm
     rwa [this]
   have hι_diffeo : IsLocalDiffeomorph 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
@@ -1158,31 +1159,31 @@ theorem calabiS_comp_holo {n : ℕ} (hn : Module.finrank ℂ E = n)
     let Φι : PartialDiffeomorph 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
         𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) V W ∞ :=
       { toFun := ι
-        invFun := fun y ↦ if hy : y.1 ∈ V then ⟨y.1, hy⟩ else wV
+        invFun := fun y ↦ if hy : y.val ∈ V then ⟨y.val, hy⟩ else wV
         source := Set.univ
-        target := {y : W | y.1 ∈ V}
-        map_source' := fun z _ ↦ z.2
+        target := {y : W | y.val ∈ V}
+        map_source' := fun z _ ↦ z.property
         map_target' := fun _ _ ↦ trivial
         left_inv' := fun z _ ↦ by
-          have hz : (ι z).1 ∈ V := z.2
+          have hz : (ι z).val ∈ V := z.property
           simp only [hz, ↓reduceDIte]
           exact Subtype.ext rfl
         right_inv' := fun y hy ↦ by
-          have hy' : y.1 ∈ V := hy
+          have hy' : y.val ∈ V := hy
           simp only [hy', ↓reduceDIte]
           exact Subtype.ext rfl
         open_source := isOpen_univ
-        open_target := V.isOpen.preimage continuous_subtype_val
+        open_target := V.isOpen.preimage continuous_subtypeVal
         contMDiffOn_toFun := fun z _ ↦
           ((TauCeti.ContMDiffAt.subtypeVal_comp_iff W ι z).mp
-            (contMDiff_subtype_val (U := V) z)).contMDiffWithinAt
+            (contMDiff_subtypeVal (U := V) z)).contMDiffWithinAt
         contMDiffOn_invFun := fun y hy ↦ by
           have h1 : ContMDiffAt 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
               𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) ∞
-              (fun q : W ↦ (if hq : q.1 ∈ V then (⟨q.1, hq⟩ : V) else wV).1) y :=
-            (contMDiff_subtype_val (U := W) y).congr_of_eventuallyEq (by
-              filter_upwards [(V.isOpen.preimage continuous_subtype_val).mem_nhds hy] with q hq
-              have hq' : q.1 ∈ V := hq
+              (fun q : W ↦ (if hq : q.val ∈ V then (⟨q.val, hq⟩ : V) else wV).val) y :=
+            (contMDiff_subtypeVal (U := W) y).congr_of_eventuallyEq (by
+              filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hy] with q hq
+              have hq' : q.val ∈ V := hq
               simp only [hq', ↓reduceDIte])
           exact ((TauCeti.ContMDiffAt.subtypeVal_comp_iff V _ y).mp h1).contMDiffWithinAt }
     exact fun v ↦ Φι.isLocalDiffeomorphAt 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)

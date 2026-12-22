@@ -90,9 +90,14 @@ locally presentable categories following Gabriel–Ulmer and Adámek–Rosický:
   `CategoryTheory.not_isFinitelyPresentable_arrow_nat_succ`,
   `CategoryTheory.exists_isFinitelyPresentable_and_not_isFinitelyPresentable_arrow_type`: concrete
   witnesses on `Arrow (Type 0)`, proved under standard Lean axioms.
+
+## References
+
+* Axel Osmond, *On coslices and commas of locally finitely presentable categories*,
+  arXiv:2104.06537 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -113,6 +118,7 @@ abbrev PresentableSmallModel : Type w :=
 
 /-- Canonical dense full and faithful inclusion functor from `PresentableSmallModel C κ` into `C`,
 sending every representative to a `κ`-presentable object of `C`. -/
+@[expose]
 noncomputable def presentableSmallInclusion : PresentableSmallModel C κ ⥤ C :=
   (equivSmallModel.{w} (isCardinalPresentable C κ).FullSubcategory).inverse ⋙
     (isCardinalPresentable C κ).ι
@@ -143,6 +149,7 @@ instance instIsDensePresentableSmallInclusion : (presentableSmallInclusion C κ)
 
 /-- Canonical restricted Yoneda embedding `C ⥤ (PresentableSmallModel C κ)ᵒᵖ ⥤ Type w` associated
 to a `κ`-accessible category `C`. -/
+@[expose]
 noncomputable def presentableRestrictedYoneda : C ⥤ (PresentableSmallModel C κ)ᵒᵖ ⥤ Type w :=
   Presheaf.restrictedShrinkYoneda.{w} (presentableSmallInclusion C κ)
 
@@ -523,14 +530,15 @@ theorem isCardinalLocallyPresentable_functor_of_small {B : Type u} [Category.{v}
     (κ : Cardinal.{w}) [Fact κ.IsRegular] [IsCardinalLocallyPresentable.{w} B κ]
     (J : Type w) [SmallCategory J] : IsCardinalLocallyPresentable.{w} (J ⥤ B) κ :=
   let _ := hasPullbacks_of_isCardinalLocallyPresentable B κ
-  isCardinalLocallyPresentable_functor κ J
+  Presheaf.instIsCardinalLocallyPresentableFunctorOfHasPullbacksOfEssentiallySmall κ J
 
 /-- Unconditional local presentability of `J ⥤ B` for `w`-small `J` and locally `w`-presentable
 `B`. -/
 theorem isLocallyPresentable_functor_of_small {B : Type u} [Category.{v} B]
     [IsLocallyPresentable.{w} B] (J : Type w) [SmallCategory J] :
     IsLocallyPresentable.{w} (J ⥤ B) :=
-  let _ := hasPullbacks_of_isLocallyPresentable.{w} B; isLocallyPresentable_functor J
+  let _ := hasPullbacks_of_isLocallyPresentable.{w} B
+  Presheaf.instIsLocallyPresentableFunctorOfHasPullbacksOfEssentiallySmall J
 
 /-- Unconditional local finite presentability of `J ⥤ B` for `w`-small `J` and locally finitely
 presentable `B`. -/
@@ -596,7 +604,7 @@ theorem Arrow.isFinitelyPresentable_iff {B : Type u} [Category.{v} B]
 /-- Canonical equivalence of categories between
 `(isCardinalPresentable (Arrow B) κ).FullSubcategory` and
 `Arrow (isCardinalPresentable B κ).FullSubcategory` for any `κ`-accessible category `B`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def isCardinalPresentableArrowEquiv
     (B : Type u) [Category.{v} B] (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [IsCardinalAccessibleCategory.{w} B κ] :
@@ -641,7 +649,7 @@ noncomputable def isCardinalPresentableArrowEquiv
 /-- Canonical equivalence of categories between `(ObjectProperty.isFinitelyPresentable.{w}
 (Arrow B)).FullSubcategory` and `Arrow (ObjectProperty.isFinitelyPresentable.{w} B).FullSubcategory`
 for any finitely accessible (in particular, any locally finitely presentable) category `B`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def isFinitelyPresentableArrowEquiv
     (B : Type u) [Category.{v} B] [IsFinitelyAccessibleCategory.{w} B] :
     (ObjectProperty.isFinitelyPresentable.{w} (Arrow B)).FullSubcategory ≌
@@ -917,7 +925,7 @@ theorem isFinitelyPresentable_functor_iff
 `(isCardinalPresentable (D ⥤ B) κ).FullSubcategory` and
 `D ⥤ (isCardinalPresentable B κ).FullSubcategory` whenever `HasCardinalLT (Arrow D) κ` and `B` is
 locally `κ`-presentable. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def isCardinalPresentableFunctorEquiv
     (D : Type u') [Category.{v'} D]
     (B : Type u) [Category.{v} B] (κ : Cardinal.{w}) [Fact κ.IsRegular]
@@ -961,7 +969,7 @@ noncomputable def isCardinalPresentableFunctorEquiv
 `(ObjectProperty.isFinitelyPresentable.{w} (D ⥤ B)).FullSubcategory` and
 `D ⥤ (ObjectProperty.isFinitelyPresentable.{w} B).FullSubcategory` for any finite category `D` and
 locally finitely presentable category `B`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def isFinitelyPresentableFunctorEquiv
     (D : Type u') [SmallCategory D] [FinCategory D]
     (B : Type u) [Category.{v} B] [IsLocallyFinitelyPresentable.{w} B] :

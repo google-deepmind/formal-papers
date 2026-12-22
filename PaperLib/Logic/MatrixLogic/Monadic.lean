@@ -128,7 +128,7 @@ theorem LogicalMatrix.IsMonadic.exists_finite_separators [Finite A] {M : Logical
     ∃ Θ : Set (L.Term Unit), Θ.Finite ∧ M.Separates Θ := by
   classical
   let Diff := {p : A × A // p.1 ≠ p.2}
-  let pick : Diff → L.Term Unit := fun p ↦ Classical.choose (h p.2)
+  let pick : Diff → L.Term Unit := fun p ↦ Classical.choose (h p.property)
   refine ⟨Set.range pick, Set.finite_range pick, ?_⟩
   intro x y hne
   exact ⟨pick ⟨(x, y), hne⟩, ⟨⟨(x, y), hne⟩, rfl⟩, (Classical.choose_spec (h hne)).2⟩
@@ -182,19 +182,19 @@ def caleiroValRule (Θ : Set (L.Term Unit)) (p₀ : P) (X : Set (L.Term Unit)) :
 
 /-- Head schema formula for `caleiroOpRule`. -/
 def caleiroOpHead (vars : ℕ ↪ P) {n : ℕ} (c : L.Functions n) (θ : L.Term Unit) : L.Term P :=
-  θ.applyUnary (Term.func c fun i : Fin n ↦ Term.var (vars i.1))
+  θ.applyUnary (Term.func c fun i : Fin n ↦ Term.var (vars i.val))
 
 /-- Argument premise formulas for `caleiroOpRule`. -/
 def caleiroArgPremises (M : LogicalMatrix L A) (Θ : Set (L.Term Unit))
     (vars : ℕ ↪ P) {n : ℕ} (a : Fin n → A) : Set (L.Term P) :=
   ⋃ i : Fin n,
-    (fun θ' : L.Term Unit ↦ θ'.applyUnary (Term.var (vars i.1))) '' M.sepProfile Θ (a i)
+    (fun θ' : L.Term Unit ↦ θ'.applyUnary (Term.var (vars i.val))) '' M.sepProfile Θ (a i)
 
 /-- Argument conclusion formulas for `caleiroOpRule`. -/
 def caleiroArgConclusions (M : LogicalMatrix L A) (Θ : Set (L.Term Unit))
     (vars : ℕ ↪ P) {n : ℕ} (a : Fin n → A) : Set (L.Term P) :=
   ⋃ i : Fin n,
-    (fun θ' : L.Term Unit ↦ θ'.applyUnary (Term.var (vars i.1))) ''
+    (fun θ' : L.Term Unit ↦ θ'.applyUnary (Term.var (vars i.val))) ''
       (insert (Term.var ()) Θ \ M.sepProfile Θ (a i))
 
 /-- Type-2 Caleiro–Marcelino operation rule simulating `c : L.Functions n` on argument tuple
@@ -296,7 +296,7 @@ theorem caleiroOpRule_sound {M : LogicalMatrix L A} {Θ : Set (L.Term Unit)}
     · rw [caleiroOpRule_of_mem M Θ vars c a θ hD]
       exact Set.subset_insert _ _
     · rw [caleiroOpRule_of_notMem M Θ vars c a θ hD]
-  have hv_arg : ∀ i : Fin n, v (vars i.1) = a i := by
+  have hv_arg : ∀ i : Fin n, v (vars i.val) = a i := by
     intro i
     apply M.sepProfile_injective hsep
     ext θ'
@@ -304,7 +304,7 @@ theorem caleiroOpRule_sound {M : LogicalMatrix L A} {Θ : Set (L.Term Unit)}
     constructor
     · intro ⟨hθ'ins, hθ'D⟩
       by_contra hθ'a
-      have hmem : θ'.applyUnary (Term.var (vars i.1)) ∈ caleiroArgConclusions M Θ vars a := by
+      have hmem : θ'.applyUnary (Term.var (vars i.val)) ∈ caleiroArgConclusions M Θ vars a := by
         refine Set.mem_iUnion.mpr ⟨i, θ', ⟨hθ'ins, ?_⟩, rfl⟩
         simpa only [LogicalMatrix.mem_sepProfile_iff, hθ'ins, true_and] using hθ'a
       have hD := hnot _ (hargConc_sub hmem)
@@ -312,7 +312,7 @@ theorem caleiroOpRule_sound {M : LogicalMatrix L A} {Θ : Set (L.Term Unit)}
       exact hD hθ'D
     · intro ⟨hθ'ins, hθ'D⟩
       refine ⟨hθ'ins, ?_⟩
-      have hmem : θ'.applyUnary (Term.var (vars i.1)) ∈ caleiroArgPremises M Θ vars a :=
+      have hmem : θ'.applyUnary (Term.var (vars i.val)) ∈ caleiroArgPremises M Θ vars a :=
         Set.mem_iUnion.mpr ⟨i, θ', ⟨hθ'ins, hθ'D⟩, rfl⟩
       have hD := hv _ (hargPre_sub hmem)
       simpa only [Term.realize_applyUnary, Term.realize_var] using hD
@@ -413,20 +413,20 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
   by_contra hnot
   let Pairs := {p : Set (L.Term P) × Set (L.Term P) //
     Γ ⊆ p.1 ∧ p.1 ⊆ S ∧ Δ ⊆ p.2 ∧ p.2 ⊆ S ∧ ¬ SetSetProvableIn R S p.1 p.2}
-  let rel : Pairs → Pairs → Prop := fun p q ↦ p.1.1 ⊆ q.1.1 ∧ p.1.2 ⊆ q.1.2
+  let rel : Pairs → Pairs → Prop := fun p q ↦ p.val.1 ⊆ q.val.1 ∧ p.val.2 ⊆ q.val.2
   have hrel_trans : ∀ {a b c : Pairs}, rel a b → rel b c → rel a c :=
     fun hab hbc ↦ ⟨hab.1.trans hbc.1, hab.2.trans hbc.2⟩
   have hchain : ∀ c : Set Pairs, IsChain rel c → ∃ ub : Pairs, ∀ p ∈ c, rel p ub := by
     intro c hc
     by_cases hne : c.Nonempty
-    · let T : Set (L.Term P) := ⋃ p ∈ c, p.1.1
-      let F : Set (L.Term P) := ⋃ p ∈ c, p.1.2
+    · let T : Set (L.Term P) := ⋃ p ∈ c, p.val.1
+      let F : Set (L.Term P) := ⋃ p ∈ c, p.val.2
       obtain ⟨p₀, hp₀⟩ := hne
-      have hΓT : Γ ⊆ T := p₀.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.1) hp₀)
-      have hTS : T ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.2.2.1
+      have hΓT : Γ ⊆ T := p₀.property.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.val.1) hp₀)
+      have hTS : T ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.property.2.1
       have hΔF : Δ ⊆ F :=
-        p₀.2.2.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.2) hp₀)
-      have hFS : F ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.2.2.2.2.1
+        p₀.property.2.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.val.2) hp₀)
+      have hFS : F ⊆ S := Set.iUnion₂_subset fun p _ ↦ p.property.2.2.2.1
       have hTF : ¬ SetSetProvableIn R S T F := by
         rintro ⟨d⟩
         obtain ⟨T₀, F₀, hT₀, hF₀, ⟨d₀⟩⟩ := d.finitary hfin
@@ -449,14 +449,14 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
             · refine ⟨q₁, hq₁c, ?_⟩
               rw [Finset.coe_insert, Set.insert_subset_iff]
               exact ⟨hmono q₂ q₁ h21 haq₂, hq₁sub⟩
-        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.1.1) (fun _ _ hpq ↦ hpq.1) hT₀
-        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.1.2) (fun _ _ hpq ↦ hpq.2) hF₀
+        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.val.1) (fun _ _ hpq ↦ hpq.1) hT₀
+        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.val.2) (fun _ _ hpq ↦ hpq.2) hF₀
         rcases hc.total hq₁c hq₂c with h12 | h21
-        · exact q₂.2.2.2.2.2 ⟨d₀.weaken Set.Subset.rfl (hq₁sub.trans h12.1) hq₂sub⟩
-        · exact q₁.2.2.2.2.2 ⟨d₀.weaken Set.Subset.rfl hq₁sub (hq₂sub.trans h21.2)⟩
+        · exact q₂.property.2.2.2.2 ⟨d₀.weaken Set.Subset.rfl (hq₁sub.trans h12.1) hq₂sub⟩
+        · exact q₁.property.2.2.2.2 ⟨d₀.weaken Set.Subset.rfl hq₁sub (hq₂sub.trans h21.2)⟩
       exact ⟨⟨(T, F), hΓT, hTS, hΔF, hFS, hTF⟩, fun p hp ↦
-        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.1.1) hp,
-         Set.subset_biUnion_of_mem (u := fun q ↦ q.1.2) hp⟩⟩
+        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.val.1) hp,
+         Set.subset_biUnion_of_mem (u := fun q ↦ q.val.2) hp⟩⟩
     · refine ⟨⟨(Γ, Δ), Set.Subset.rfl, hΓS, Set.Subset.rfl, hΔS, hnot⟩, fun p hp ↦ ?_⟩
       exact False.elim (hne ⟨p, hp⟩)
   obtain ⟨⟨⟨T, F⟩, hΓT, hTS, hΔF, hFS, hnotTF⟩, hmax⟩ :=
@@ -555,11 +555,11 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
       have hθ₀hat : θ₀ ∈ Θhat := Set.mem_insert_of_mem _ hθ₀Θ
       let vars := Infinite.natEmbedding P
       let σ : P → L.Term P := fun p ↦
-        if h : ∃ i : Fin _, vars i.1 = p then ts (Classical.choose h) else Term.var p
-      have hσ_vars : ∀ i, σ (vars i.1) = ts i := by
+        if h : ∃ i : Fin _, vars i.val = p then ts (Classical.choose h) else Term.var p
+      have hσ_vars : ∀ i, σ (vars i.val) = ts i := by
         intro i
-        have hex : ∃ j : Fin _, vars j.1 = vars i.1 := ⟨i, rfl⟩
-        have hpos : σ (vars i.1) = ts (Classical.choose hex) := by
+        have hex : ∃ j : Fin _, vars j.val = vars i.val := ⟨i, rfl⟩
+        have hpos : σ (vars i.val) = ts (Classical.choose hex) := by
           dsimp only [σ]
           split_ifs
           rfl
@@ -570,14 +570,14 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
           θ₀.applyUnary (Term.func c ts) := by
         dsimp only [caleiroOpHead]
         rw [Term.subst_applyUnary]
-        change θ₀.applyUnary (Term.func c fun i ↦ σ (vars i.1)) = θ₀.applyUnary (Term.func c ts)
+        change θ₀.applyUnary (Term.func c fun i ↦ σ (vars i.val)) = θ₀.applyUnary (Term.func c ts)
         simp only [hσ_vars]
       have hargPre_T : ∀ ξ ∈ caleiroArgPremises M Θ vars a, ξ.subst σ ∈ T := by
         rintro ξ hξ
         simp only [caleiroArgPremises, Set.mem_iUnion, Set.mem_image] at hξ
         rcases hξ with ⟨i, θ', hθ'a, rfl⟩
         rw [Term.subst_applyUnary]
-        change θ'.applyUnary (σ (vars i.1)) ∈ T
+        change θ'.applyUnary (σ (vars i.val)) ∈ T
         rw [hσ_vars]
         exact (hnodeVal_spec (hts_mem i) θ' hθ'a.1).mpr hθ'a
       have hargConc_S : ∀ δ ∈ caleiroArgConclusions M Θ vars a, δ.subst σ ∈ S := by
@@ -585,7 +585,7 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
         simp only [caleiroArgConclusions, Set.mem_iUnion, Set.mem_image] at hδ
         rcases hδ with ⟨i, θ', hθ'na, rfl⟩
         rw [Term.subst_applyUnary]
-        change θ'.applyUnary (σ (vars i.1)) ∈ S
+        change θ'.applyUnary (σ (vars i.val)) ∈ S
         rw [hσ_vars]
         exact happly_mem_S (hts_mem i) hθ'na.1
       have hargConc_F : ∀ δ ∈ caleiroArgConclusions M Θ vars a, δ.subst σ ∈ F := by
@@ -593,7 +593,7 @@ theorem caleiroMarcelinoCalculus.provableIn_sepSubtermClosure_of_setSetRel
         simp only [caleiroArgConclusions, Set.mem_iUnion, Set.mem_image] at hδ
         rcases hδ with ⟨i, θ', hθ'na, rfl⟩
         rw [Term.subst_applyUnary]
-        change θ'.applyUnary (σ (vars i.1)) ∈ F
+        change θ'.applyUnary (σ (vars i.val)) ∈ F
         rw [hσ_vars]
         have hnT : θ'.applyUnary (ts i) ∉ T := fun hT ↦
           hθ'na.2 ((hnodeVal_spec (hts_mem i) θ' hθ'na.1).mp hT)

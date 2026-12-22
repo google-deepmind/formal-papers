@@ -11,8 +11,8 @@ import PaperLib.MeasureTheory.Constructions.SuslinProbability
 import Mathlib.Analysis.Convex.Birkhoff
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Complete
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Empirical
-import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Moment
 
 /-!
 # Compact Wasserstein Spaces, Polish $W_1$, Empirical Simplices, and Birkhoff $W_1$ Matching
@@ -83,6 +83,8 @@ $W_1$ Birkhoff–von Neumann empirical matching. All public declarations live in
 - G. Peyré and M. Cuturi, *Computational Optimal Transport*, Foundations and Trends in Machine
   Learning **11** (2019), no. 5–6, 355–607, `doi:10.1561/9781680835519`,
   ISBN `978-1-68083-550-2`.
+* Erhan Bayraktar, Ali D. Kara, *Infinite Horizon Average Cost Optimality Criteria for
+  Mean-Field Control*, arXiv:2309.11744 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -164,7 +166,7 @@ theorem hasFiniteMoment_of_compactSpace {X : Type*} [MetricSpace X] [CompactSpac
           rfl
         simp_rw [TauCeti.WassersteinSpace.coe_mk, hlint_eq]
         exact (ENNReal.continuous_ofReal.tendsto _).comp
-          ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).tendsto μ)
+          ((ProbabilityMeasure.continuous_integral f).tendsto μ)
 
 /-- Evaluation of `PaperLib.MeasureTheory.wassersteinSpaceHomeomorphProbabilityMeasure`. -/
 @[simp, grind =]
@@ -263,7 +265,7 @@ private theorem isGdelta_range_momentProdMap {X : Type*} [MetricSpace X] [Polish
   have : StandardBorelSpace X := standardBorel_of_polish
   let g : ℕ → ProbabilityMeasure X → ℝ := fun n ν ↦ ∫ y, truncMomentBCF p x₀ n y ∂(ν : Measure X)
   have hg_cont : ∀ n, Continuous (g n) := fun n ↦
-    ProbabilityMeasure.continuous_integral_boundedContinuousFunction (truncMomentBCF p x₀ n)
+    ProbabilityMeasure.continuous_integral (truncMomentBCF p x₀ n)
   have hg_nonneg : ∀ n ν, 0 ≤ g n ν := fun n ν ↦
     integral_nonneg fun y ↦ le_min (Real.rpow_nonneg dist_nonneg _) (Nat.cast_nonneg n)
   have hrange : Set.range (momentProdMap (X := X) p x₀) =
@@ -614,14 +616,153 @@ theorem compactSpace_empiricalSimplex {X : Type*} [MetricSpace X] [CompactSpace 
   exact isCompact_iff_compactSpace.1
     (isCompact_range (continuous_empiricalMeasureToWassersteinSpace_of_one_le p))
 
-private theorem empiricalMeasure_toMeasure_eq_ofFintype {α : Type*} [MeasurableSpace α]
-    (ω : ℕ → α) (n : ℕ) :
-    (TauCeti.Probability.empiricalMeasure ω n : Measure α) =
-      (TauCeti.Probability.empiricalMeasureOfFintype (fun i : Fin (n + 1) ↦ ω i) : Measure α) := by
-  rw [TauCeti.Probability.empiricalMeasure_toMeasure,
-    TauCeti.Probability.empiricalMeasureOfFintype_toMeasure, Fintype.card_fin]
-  exact (Fin.sum_univ_eq_sum_range
-    (fun i ↦ (((n + 1 : ℕ) : ℝ≥0∞)⁻¹ • Measure.dirac (ω i))) (n + 1)).symm
+private theorem tendsto_pad_empiricalMeasureToWassersteinSpace {X : Type*} [MetricSpace X]
+    [PolishSpace X] [MeasurableSpace X] [BorelSpace X] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    {M : ℕ} [NeZero M] (a : Fin M → X) :
+    ∃ b : ∀ n : ℕ, Fin (n + 1) → X,
+      Tendsto (fun n ↦ empiricalMeasureToWassersteinSpace p (b n)) atTop
+        (𝓝 (empiricalMeasureToWassersteinSpace p a)) := by
+  have : StandardBorelSpace X := standardBorel_of_polish
+  let x₀ : X := a ⟨0, NeZero.pos M⟩
+  let e : ∀ n : ℕ, (Fin ((n + 1) / M) × Fin M) ⊕ Fin ((n + 1) % M) ≃ Fin (n + 1) := fun n ↦
+    (finProdFinEquiv.sumCongr (Equiv.refl _)).trans <|
+      finSumFinEquiv.trans (finCongr (Nat.div_add_mod' (n + 1) M))
+  let b : ∀ n : ℕ, Fin (n + 1) → X := fun n i ↦
+    ((e n).symm i).elim (fun z ↦ a z.2) (fun _ ↦ x₀)
+  refine ⟨b, ?_⟩
+  have hsum : ∀ {G : Type} [AddCommMonoid G] (g : X → G) (n : ℕ),
+      ∑ i : Fin (n + 1), g (b n i) =
+        ((n + 1) / M) • (∑ j : Fin M, g (a j)) + ((n + 1) % M) • g x₀ := by
+    intro G _ g n
+    rw [← (e n).sum_comp]
+    simp only [Fintype.sum_sum_type, b, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr]
+    rw [Fintype.sum_prod_type]
+    simp [Finset.sum_const, Finset.card_univ]
+  have hr_tendsto : Tendsto (fun n : ℕ ↦ (((n + 1) % M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ))
+      atTop (𝓝 0) := by
+    refine squeeze_zero (fun n ↦ by positivity)
+      (fun n ↦ div_le_div_of_nonneg_right
+        (Nat.cast_le.2 (Nat.mod_lt (n + 1) (NeZero.pos M)).le) (by positivity)) ?_
+    have hinv : Tendsto (fun n : ℕ ↦ (M : ℝ) * (1 / ((n : ℝ) + 1))) atTop (𝓝 ((M : ℝ) * 0)) :=
+      tendsto_const_nhds.mul tendsto_one_div_add_atTop_nhds_zero_nat
+    simpa only [mul_one_div, mul_zero, Nat.cast_add, Nat.cast_one] using hinv
+  have hq_eq : ∀ n : ℕ,
+      ((((n + 1) / M * M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) =
+        1 - (((n + 1) % M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) := fun n ↦ by
+    have hpos : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero n)
+    have hdiv : (((n + 1) / M * M : ℕ) : ℝ) + (((n + 1) % M : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.div_add_mod' (n + 1) M
+    field_simp [hpos]
+    linarith
+  have hq_tendsto : Tendsto (fun n : ℕ ↦ ((((n + 1) / M * M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)))
+      atTop (𝓝 1) := by
+    simp_rw [hq_eq]
+    simpa only [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub hr_tendsto
+  rw [TauCeti.WassersteinSpace.tendsto_iff_tendsto_toProbabilityMeasure_and_lintegral hp x₀]
+  refine ⟨?_, ?_⟩
+  · simp_rw [coe_empiricalMeasureToWassersteinSpace]
+    rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
+    intro f
+    have hval : ∀ n,
+        ∫ y, f y ∂(TauCeti.Probability.empiricalMeasureOfFintype (b n) : Measure X) =
+          ((((n + 1) / M * M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) *
+            (∫ y, f y ∂(TauCeti.Probability.empiricalMeasureOfFintype a : Measure X)) +
+          ((((n + 1) % M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) * f x₀ := fun n ↦ by
+      rw [TauCeti.Probability.integral_empiricalMeasureOfFintype f.continuous.stronglyMeasurable,
+        TauCeti.Probability.integral_empiricalMeasureOfFintype f.continuous.stronglyMeasurable,
+        Fintype.card_fin, Fintype.card_fin, hsum (G := ℝ) (fun x ↦ f x) n]
+      have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne M)
+      have hn0 : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero n)
+      simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_mul]
+      field_simp [hM0, hn0]
+    simp_rw [hval]
+    simpa only [one_mul, zero_mul, add_zero] using
+      (hq_tendsto.mul_const _).add (hr_tendsto.mul_const _)
+  · simp_rw [coe_empiricalMeasureToWassersteinSpace]
+    have hg : Measurable (fun y : X ↦ edist x₀ y ^ p.toReal) :=
+      ENNReal.continuous_rpow_const.measurable.comp
+        (continuous_const.edist continuous_id).measurable
+    have hp_pos : 0 < p.toReal :=
+      zero_lt_one.trans_le (by simpa using ENNReal.toReal_mono hp (Fact.out : (1 : ℝ≥0∞) ≤ p))
+    have hlint : ∀ n,
+        ∫⁻ y, edist x₀ y ^ p.toReal
+            ∂(TauCeti.Probability.empiricalMeasureOfFintype (b n) : Measure X) =
+          ENNReal.ofReal ((((n + 1) / M * M : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) *
+            ∫⁻ y, edist x₀ y ^ p.toReal
+              ∂(TauCeti.Probability.empiricalMeasureOfFintype a : Measure X) := fun n ↦ by
+      rw [TauCeti.Probability.lintegral_empiricalMeasureOfFintype hg,
+        TauCeti.Probability.lintegral_empiricalMeasureOfFintype hg,
+        Fintype.card_fin, Fintype.card_fin, hsum (G := ℝ≥0∞) (fun y ↦ edist x₀ y ^ p.toReal) n,
+        edist_self, ENNReal.zero_rpow_of_pos hp_pos, smul_zero, add_zero, nsmul_eq_mul,
+        ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.succ_pos n)),
+        ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, Nat.cast_mul, div_eq_mul_inv]
+      have hM0 : (M : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne M)
+      have hMtop : (M : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top M
+      calc ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ *
+              (((n + 1) / M : ℕ) * ∑ j : Fin M, edist x₀ (a j) ^ p.toReal)
+          = ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ *
+              (((n + 1) / M : ℕ) * (((M : ℝ≥0∞) * (M : ℝ≥0∞)⁻¹) *
+                ∑ j : Fin M, edist x₀ (a j) ^ p.toReal)) := by
+            rw [ENNReal.mul_inv_cancel hM0 hMtop, one_mul]
+        _ = (((n + 1) / M : ℕ) * (M : ℝ≥0∞) * ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) *
+              ((M : ℝ≥0∞)⁻¹ * ∑ j : Fin M, edist x₀ (a j) ^ p.toReal) := by ring
+    simp_rw [hlint]
+    have hI_top :
+        ∫⁻ y, edist x₀ y ^ p.toReal
+            ∂(TauCeti.Probability.empiricalMeasureOfFintype a : Measure X) ≠ ∞ := by
+      rw [TauCeti.Probability.lintegral_empiricalMeasureOfFintype hg, Fintype.card_fin]
+      exact ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (NeZero.ne M)))
+        (ENNReal.sum_ne_top.2 fun _ _ ↦
+          ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg (edist_ne_top _ _))
+    simpa only [ENNReal.ofReal_one, one_mul, Function.comp_def] using
+      ENNReal.Tendsto.mul_const ((ENNReal.continuous_ofReal.tendsto 1).comp hq_tendsto)
+        (Or.inr hI_top)
+
+private theorem eventually_exists_empiricalSimplex_dist_lt {X : Type*} [MetricSpace X]
+    [PolishSpace X] [MeasurableSpace X] [BorelSpace X] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (μ : TauCeti.WassersteinSpace p X) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ ν : ↥(empiricalSimplex (n + 1) p X),
+      dist (ν : TauCeti.WassersteinSpace p X) μ < ε := by
+  have : StandardBorelSpace X := standardBorel_of_polish
+  have : Nonempty X := nonempty_of_isProbabilityMeasure ((μ : ProbabilityMeasure X) : Measure X)
+  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq X
+  obtain ⟨S, m, -, hM_pos, hW_le⟩ := TauCeti.exists_natWeights_wassersteinEDist_le hu
+    (Fact.out : (1 : ℝ≥0∞) ≤ p) hp μ.hasFiniteMoment (δ := ε / 6) (by positivity)
+  let M : ℕ := ∑ x ∈ S, m x
+  have : NeZero M := ⟨hM_pos.ne'⟩
+  have hcard : Fintype.card (Σ x : S, Fin (m x)) = M := by
+    simp [M, Fintype.card_sigma, Finset.sum_attach]
+  let e : (Σ x : S, Fin (m x)) ≃ Fin M := Fintype.equivFinOfCardEq hcard
+  let a : Fin M → X := fun j ↦ (e.symm j).1.val
+  have ha_eq :
+      (TauCeti.Probability.empiricalMeasureOfFintype a : Measure X) =
+        (∑ x ∈ S, (m x : ℝ≥0∞))⁻¹ • ∑ x ∈ S, (m x : ℝ≥0∞) • Measure.dirac x := by
+    rw [TauCeti.Probability.empiricalMeasureOfFintype_toMeasure, Fintype.card_fin,
+      ← Finset.smul_sum, ← Nat.cast_sum]
+    congr 1
+    rw [← e.sum_comp (fun j ↦ Measure.dirac (a j))]
+    simp only [a, Equiv.symm_apply_apply]
+    rw [Fintype.sum_sigma]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.cast_smul_eq_nsmul]
+    exact Finset.sum_coe_sort S fun x ↦ m x • Measure.dirac x
+  have hdist_a : dist (empiricalMeasureToWassersteinSpace p a) μ ≤ ε / 2 := by
+    rw [dist_comm, TauCeti.WassersteinSpace.dist_def, coe_empiricalMeasureToWassersteinSpace, ha_eq]
+    have hle : TauCeti.wassersteinEDist p ((μ : ProbabilityMeasure X) : Measure X)
+        ((∑ x ∈ S, (m x : ℝ≥0∞))⁻¹ • ∑ x ∈ S, (m x : ℝ≥0∞) • Measure.dirac x) ≤
+        ENNReal.ofReal (ε / 2) := by
+      simpa [show 3 * (ε / 6) = ε / 2 by ring] using hW_le
+    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle).trans_eq
+      (ENNReal.toReal_ofReal (by positivity))
+  obtain ⟨b, hb⟩ := tendsto_pad_empiricalMeasureToWassersteinSpace hp a
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hb (ε / 2) (by positivity)
+  refine ⟨N, fun n hn ↦ ⟨⟨empiricalMeasureToWassersteinSpace p (b n),
+    empiricalMeasureToWassersteinSpace_mem_empiricalSimplex p _⟩, ?_⟩⟩
+  calc dist (empiricalMeasureToWassersteinSpace p (b n)) μ
+      ≤ dist (empiricalMeasureToWassersteinSpace p (b n))
+          (empiricalMeasureToWassersteinSpace p a) +
+        dist (empiricalMeasureToWassersteinSpace p a) μ := dist_triangle _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le (hN n hn) hdist_a
+    _ = ε := add_halves ε
 
 /-- For `1 ≤ p < ∞` over a Polish metric Borel space `X`, every `μ : TauCeti.WassersteinSpace p X`
 is the $W_p$-limit of a sequence of $(n + 1)$-point empirical measures
@@ -631,23 +772,66 @@ theorem exists_tendsto_empiricalSimplex {X : Type*} [MetricSpace X] [PolishSpace
     (μ : TauCeti.WassersteinSpace p X) :
     ∃ μs : ∀ n : ℕ, ↥(empiricalSimplex (n + 1) p X),
       Tendsto (fun n ↦ (μs n : TauCeti.WassersteinSpace p X)) atTop (𝓝 μ) := by
-  have : StandardBorelSpace X := standardBorel_of_polish
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  let P : Measure (ℕ → X) := Measure.infinitePi fun _ : ℕ ↦ ((μ : ProbabilityMeasure X) : Measure X)
-  let Y : ℕ → (ℕ → X) → X := fun i ω ↦ ω i
-  have hindep : iIndepFun Y P := TauCeti.Probability.iIndepFun_eval_infinitePi _
-  have hY : ∀ i, HasLaw (Y i) ((μ : ProbabilityMeasure X) : Measure X) P := fun i ↦
-    (measurePreserving_eval_infinitePi
-      (fun _ : ℕ ↦ ((μ : ProbabilityMeasure X) : Measure X)) i).hasLaw
-  have hae := TauCeti.tendsto_wassersteinEDist_empiricalMeasure_ae hp0 hp μ.hasFiniteMoment
-    hindep hY
-  obtain ⟨ω, hω⟩ := hae.exists
-  refine ⟨fun n ↦ ⟨empiricalMeasureToWassersteinSpace p (fun i : Fin (n + 1) ↦ ω i),
-    empiricalMeasureToWassersteinSpace_mem_empiricalSimplex p _⟩, ?_⟩
-  rw [tendsto_iff_edist_tendsto_0]
-  refine hω.congr fun n ↦ ?_
-  rw [TauCeti.WassersteinSpace.edist_def, coe_empiricalMeasureToWassersteinSpace,
-    ← empiricalMeasure_toMeasure_eq_ofFintype ω n]
+  have : Nonempty X := nonempty_of_isProbabilityMeasure ((μ : ProbabilityMeasure X) : Measure X)
+  let x₀ : X := Classical.arbitrary X
+  choose N₀ hN₀ using fun k : ℕ ↦
+    eventually_exists_empiricalSimplex_dist_lt hp μ (ε := ((k : ℝ) + 1)⁻¹) (by positivity)
+  let N : ℕ → ℕ := Nat.rec (N₀ 0) fun k prev ↦ max (prev + 1) (N₀ (k + 1))
+  have hN_step : ∀ k, N k < N (k + 1) := fun k ↦
+    Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
+  have hN_mono : StrictMono N := strictMono_nat_of_lt_succ hN_step
+  have hN_ge : ∀ k, N₀ k ≤ N k := by
+    intro k
+    cases k with
+    | zero => exact le_rfl
+    | succ k => exact le_max_right _ _
+  have hN_exists : ∀ k n, N k ≤ n →
+      ∃ ν : ↥(empiricalSimplex (n + 1) p X),
+        dist (ν : TauCeti.WassersteinSpace p X) μ < ((k : ℝ) + 1)⁻¹ :=
+    fun k n hn ↦ hN₀ k n ((hN_ge k).trans hn)
+  let idx : ℕ → ℕ := Nat.rec 0 fun n prev ↦ if N (prev + 1) ≤ n + 1 then prev + 1 else prev
+  have hidx_zero_or : ∀ n, idx n = 0 ∨ N (idx n) ≤ n := by
+    intro n
+    induction n with
+    | zero => exact Or.inl rfl
+    | succ n ih =>
+      change (if N (idx n + 1) ≤ n + 1 then idx n + 1 else idx n) = 0 ∨
+        N (if N (idx n + 1) ≤ n + 1 then idx n + 1 else idx n) ≤ n + 1
+      split_ifs with h
+      · exact Or.inr h
+      · exact ih.imp id fun hle ↦ hle.trans (Nat.le_succ n)
+  have hidx_le : ∀ n, N 0 ≤ n → N (idx n) ≤ n := fun n h0 ↦
+    (hidx_zero_or n).elim (fun hz ↦ hz ▸ h0) id
+  have hidx_lt : ∀ n, n < N (idx n + 1) := by
+    intro n
+    induction n with
+    | zero => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (hN_step 0)
+    | succ n ih =>
+      change n + 1 < N ((if N (idx n + 1) ≤ n + 1 then idx n + 1 else idx n) + 1)
+      split_ifs with h
+      · exact Nat.lt_of_le_of_lt ih (hN_step (idx n + 1))
+      · exact Nat.lt_of_not_ge h
+  let μs : ∀ n : ℕ, ↥(empiricalSimplex (n + 1) p X) := fun (n : ℕ) ↦
+    @dite _ (N 0 ≤ n) (Nat.decLe (N 0) n)
+      (fun h0 ↦ Classical.choose (hN_exists (idx n) n (hidx_le n h0)))
+      (fun _ ↦ ⟨empiricalMeasureToWassersteinSpace p (fun _ ↦ x₀),
+        empiricalMeasureToWassersteinSpace_mem_empiricalSimplex p _⟩)
+  refine ⟨μs, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
+  obtain ⟨k, hkε⟩ := exists_nat_one_div_lt hε
+  refine ⟨N k, fun n hn ↦ ?_⟩
+  have h0 : N 0 ≤ n := (hN_mono.monotone (Nat.zero_le k)).trans hn
+  have hk_le : k ≤ idx n := by
+    by_contra hlt
+    have hle : N (idx n + 1) ≤ n :=
+      (hN_mono.monotone (Nat.succ_le_of_lt (Nat.lt_of_not_ge hlt))).trans hn
+    exact (Nat.not_le_of_gt (hidx_lt n)) hle
+  have hμn : dist ((μs n : ↥(empiricalSimplex (n + 1) p X)) : TauCeti.WassersteinSpace p X) μ <
+      ((Nat.cast (idx n) : ℝ) + 1)⁻¹ := by
+    simp only [μs, h0, ↓reduceDIte]
+    exact Classical.choose_spec (hN_exists (idx n) n (hidx_le n h0))
+  have hinv_le : ((Nat.cast (idx n) : ℝ) + 1)⁻¹ ≤ ((k : ℝ) + 1)⁻¹ := by
+    gcongr
+  exact (hμn.trans_le hinv_le).trans (by simpa only [one_div] using hkε)
 
 /-- Over a Polish metric Borel space `X`, every `μ : TauCeti.WassersteinSpace 1 X` is the
 $W_1$-limit of a sequence of $(n + 1)$-point empirical measures
@@ -909,7 +1093,7 @@ theorem exists_empiricalSimplex_prod_snd_tendsto
   have : BorelSpace (U × X) := inferInstance
   have : PolishSpace (U × X) := inferInstance
   have : StandardBorelSpace (U × X) := standardBorel_of_polish
-  choose x hx using fun n ↦ mem_empiricalSimplex_iff.1 (μs n).2
+  choose x hx using fun n ↦ mem_empiricalSimplex_iff.1 (μs n).property
   let F : ∀ n : ℕ, (Fin (n + 1) → U) → TauCeti.WassersteinSpace 1 (U × X) :=
     fun n u ↦ empiricalMeasureToWassersteinSpace 1 (fun i ↦ (u i, x n i))
   have hF_cont : ∀ n, Continuous (F n) := fun n ↦
@@ -941,7 +1125,7 @@ theorem exists_empiricalSimplex_prod_snd_tendsto
     hN₁ n (le_trans (le_max_left _ _) hn)
   have hμ_dist : dist (μs n : TauCeti.WassersteinSpace 1 X) μ < ε / 3 :=
     hN₂ n (le_trans (le_max_right _ _) hn)
-  obtain ⟨z, hz⟩ := mem_empiricalSimplex_iff.1 (Θhat n).2
+  obtain ⟨z, hz⟩ := mem_empiricalSimplex_iff.1 (Θhat n).property
   let uhat : Fin (n + 1) → U := fun i ↦ (z i).1
   let xhat : Fin (n + 1) → X := fun i ↦ (z i).2
   have hmargin_dist :

@@ -40,6 +40,12 @@ positive and sharpness witnesses on complete graphs and `pathGraph 4`.
   `SimpleGraph.IsBalancedPairedPathCoverable.mono_of_le_of_connected`,
   `SimpleGraph.IsBipartitePairedPathCoverableWith.mono_of_le`,
   `SimpleGraph.IsBipartitePairedPathCoverable.mono_of_le`, `SimpleGraph.connected_pathGraph_four`.
+
+## References
+
+* Anna Coleman, Gabrielle Fischberg, Charles Gong, Joshua Harrington, Tony W. H. Wong, *Paired
+  $(n-1)$-to-$(n-1)$ disjoint path covers in bipartite transposition-like graphs*,
+  arXiv:2402.11381 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,7 +340,7 @@ theorem IsBipartitePairedPathCoverableWith.preconnected_of_le {V₁ V₂ : Set V
   rw [isBipartitePairedPathCoverableWith_def] at h
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
   have hemb : ∀ {A : Set V} {z : V}, z ∈ A → m + 1 ≤ A.ncard →
-      ∃ f : Fin m ↪ ↥(A \ {z}), (Fin.cases z (fun j ↦ (f j).1) : Fin (m + 1) → V).Injective := by
+      ∃ f : Fin m ↪ ↥(A \ {z}), (Fin.cases z (fun j ↦ (f j).val) : Fin (m + 1) → V).Injective := by
     intro A z hz hA
     have hc : Fintype.card (Fin m) ≤ (A \ {z}).ncard := by
       rw [Fintype.card_fin, Set.ncard_sdiff_singleton_of_mem hz]; omega
@@ -343,14 +349,14 @@ theorem IsBipartitePairedPathCoverableWith.preconnected_of_le {V₁ V₂ : Set V
     obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le hc
     refine ⟨f, fun i j hij ↦ ?_⟩; induction i using Fin.cases with
     | zero => induction j using Fin.cases with
-      | zero => rfl | succ j => exact absurd hij.symm (f j).2.2
+      | zero => rfl | succ j => exact absurd hij.symm (f j).property.2
     | succ i => induction j using Fin.cases with
-      | zero => exact absurd hij (f i).2.2
+      | zero => exact absurd hij (f i).property.2
       | succ j => exact congrArg Fin.succ (f.injective (Subtype.ext hij))
   have hreach : ∀ x ∈ V₁, ∀ y ∈ V₂, G.Reachable x y := fun x hx y hy ↦ by
     obtain ⟨f₁, hf₁⟩ := hemb hx hle; obtain ⟨f₂, hf₂⟩ := hemb hy (hEq.ncard_eq ▸ hle)
     have hcov := h.2 _ _ hf₁ hf₂
-      (Fin.cases hx fun j ↦ (f₁ j).2.1) (Fin.cases hy fun j ↦ (f₂ j).2.1)
+      (Fin.cases hx fun j ↦ (f₁ j).property.1) (Fin.cases hy fun j ↦ (f₂ j).property.1)
     rw [hasPairedPathCover_def] at hcov; rcases hcov with ⟨_, _, _, P, _, _, _⟩
     exact (P 0).reachable
   obtain ⟨x₀, hx₀⟩ := (Set.ncard_pos (Set.toFinite V₁)).mp (by omega : 0 < V₁.ncard)
@@ -873,7 +879,7 @@ private lemma pathGraph_four_exists_bad_pair :
   · ext x; simp only [Set.mem_union, Set.mem_range, Set.mem_univ, iff_true]; fin_cases x <;> decide
   · rw [hasPairedPathCover_def] at hcov; rcases hcov with ⟨_, _, _, P, _, hdisj, _⟩
     exact hdisj (by decide : (0 : Fin 2) ≠ 1)
-      (Walk.mem_support_hasse_of_ge_of_le (Fin 4) (P 0) (by decide) (by decide))
+      (Walk.mem_support_hasse_of_ge_of_le (P 0) (by decide) (by decide))
       (Walk.end_mem_support (P 1))
 
 private lemma false_of_fin_three_disjoint_fin_four {s t : Fin 3 → Fin 4}

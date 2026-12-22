@@ -58,6 +58,11 @@ Frankl, Pach, Reiher, and Rödl (*Connections in Discrete Mathematics*, Cambridg
   `EuclideanGeometry.corstenFranklSimplexConjecture_iff`,
   `EuclideanGeometry.isDiameterRamsey_and_circumcenter_mem_convexHull_simplex_one`,
   `EuclideanGeometry.exists_triangle_not_isDiameterRamsey`.
+
+## References
+
+* Yaping Mao, *Diameter-Ramsey triangles below the $135^\circ$ threshold*, arXiv:2604.22090
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,9 +185,9 @@ theorem IsDiameterRamsey.isEuclideanRamsey {P : Set E} (h : IsDiameterRamsey P) 
 private lemma diam_eq_of_isometryEquiv {P : Set E₁} {P' : Set E₂} (e : P ≃ᵢ P') :
     Metric.diam P = Metric.diam P' := by
   have he₁ : Metric.ediam P = Metric.ediam (Set.univ : Set P) := by
-    simpa [Subtype.range_coe] using (isometry_subtype_coe (s := P)).ediam_range
+    simpa [Subtype.range_coe] using (isometry_subtypeVal (s := P)).ediam_range
   have he₂ : Metric.ediam P' = Metric.ediam (Set.univ : Set P) := by
-    have hcomp : Isometry ((Subtype.val : P' → E₂) ∘ e) := isometry_subtype_coe.comp e.isometry
+    have hcomp : Isometry ((Subtype.val : P' → E₂) ∘ e) := isometry_subtypeVal.comp e.isometry
     have hrange : Set.range ((Subtype.val : P' → E₂) ∘ e) = P' := by
       rw [Set.range_comp, e.surjective.range_eq, Set.image_univ, Subtype.range_coe]
     simpa [hrange] using hcomp.ediam_range
@@ -196,7 +201,7 @@ theorem IsDiameterRamsey.of_isometryEquiv {P : Set E₁} {P' : Set E₂} (e : P 
     have := Finite.of_equiv P e.toEquiv
     exact Set.toFinite P'
   obtain ⟨x₀, hx₀⟩ := h.nonempty
-  have hne : P'.Nonempty := ⟨(e ⟨x₀, hx₀⟩).1, (e ⟨x₀, hx₀⟩).2⟩
+  have hne : P'.Nonempty := ⟨(e ⟨x₀, hx₀⟩).val, (e ⟨x₀, hx₀⟩).property⟩
   refine ⟨hfin, hne, fun r hr ↦ ?_⟩
   obtain ⟨D, R, hRne, hdiam, hc⟩ := h.2.2 r hr
   refine ⟨D, R, hRne, hdiam.trans (diam_eq_of_isometryEquiv e), fun c ↦ ?_⟩
@@ -230,9 +235,9 @@ theorem isDiameterRamsey_range_of_forall_coloring {ι : Type*} [Finite ι] [None
     intro x y
     let i := (Equiv.ofInjective v hv).symm x
     let j := (Equiv.ofInjective v hv).symm y
-    have hi : v i = x.1 := congr_arg Subtype.val ((Equiv.ofInjective v hv).apply_symm_apply x)
-    have hj : v j = y.1 := congr_arg Subtype.val ((Equiv.ofInjective v hv).apply_symm_apply y)
-    change dist (f i) (f j) = dist x.1 y.1
+    have hi : v i = x.val := congr_arg Subtype.val ((Equiv.ofInjective v hv).apply_symm_apply x)
+    have hj : v j = y.val := congr_arg Subtype.val ((Equiv.ofInjective v hv).apply_symm_apply y)
+    change dist (f i) (f j) = dist x.val y.val
     rw [hdist i j, hi, hj]
   refine ⟨col, Set.range f, Set.range_subset_iff.mpr hf,
     ⟨{ toEquiv := ev, isometry_toFun := hiso }⟩, ?_⟩
@@ -363,7 +368,7 @@ theorem IsDiameterRamsey.smul {P : Set V} {a : ℝ} (ha : a ≠ 0) (h : IsDiamet
   have hdiam' : Metric.diam (R' : Set (EuclideanSpace ℝ (Fin D))) = Metric.diam ((a • ·) '' P) := by
     rw [hR'coe, diam_smul_image, diam_smul_image, abs_abs, hdiam]
   refine ⟨D, R', hR'ne, hdiam', fun c' ↦ ?_⟩
-  let c : R → Fin r := fun x ↦ c' ⟨|a| • x.1, Finset.mem_map_of_mem emb x.2⟩
+  let c : R → Fin r := fun x ↦ c' ⟨|a| • x.val, Finset.mem_map_of_mem emb x.property⟩
   obtain ⟨col, Q, hQR, ⟨eQ⟩, hmono⟩ := hc c
   let Q' : Set (EuclideanSpace ℝ (Fin D)) := (|a| • ·) '' Q
   have hQ'R' : Q' ⊆ (R' : Set (EuclideanSpace ℝ (Fin D))) := by
@@ -382,10 +387,10 @@ theorem IsDiameterRamsey.smul {P : Set V} {a : ℝ} (ha : a ≠ 0) (h : IsDiamet
         ⟨a • p₂, ⟨p₂, hp₂, rfl⟩⟩ = ⟨p₂, hp₂⟩ :=
       (Equiv.Set.image (a • ·) P (smul_right_injective _ ha)).symm_apply_apply ⟨p₂, hp₂⟩
     simp only [eqv, Equiv.trans_apply, h₁, h₂]
-    change dist (|a| • (eQ ⟨p₁, hp₁⟩).1) (|a| • (eQ ⟨p₂, hp₂⟩).1) = dist (a • p₁) (a • p₂)
+    change dist (|a| • (eQ ⟨p₁, hp₁⟩).val) (|a| • (eQ ⟨p₂, hp₂⟩).val) = dist (a • p₁) (a • p₂)
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, ← smul_sub, norm_smul, norm_smul,
       Real.norm_eq_abs, Real.norm_eq_abs, abs_abs, ← dist_eq_norm,
-      show dist (eQ ⟨p₁, hp₁⟩).1 (eQ ⟨p₂, hp₂⟩).1 = dist (eQ ⟨p₁, hp₁⟩) (eQ ⟨p₂, hp₂⟩) from rfl,
+      show dist (eQ ⟨p₁, hp₁⟩).val (eQ ⟨p₂, hp₂⟩).val = dist (eQ ⟨p₁, hp₁⟩) (eQ ⟨p₂, hp₂⟩) from rfl,
       eQ.dist_eq, Subtype.dist_eq, dist_eq_norm]
   refine ⟨col, Q', hQ'R', ⟨{ toEquiv := eqv, isometry_toFun := hiso }⟩, ?_⟩
   rintro _ _ ⟨q, hqQ, rfl⟩
@@ -468,17 +473,17 @@ theorem not_isDiameterRamsey_of_cospherical_radius_gt {P : Set E} {o : E} {ρ : 
       pow_le_pow_left₀ (norm_nonneg _) hmem 2
     rw [mul_pow, Real.sq_sqrt (div_nonneg hk_nonneg (by positivity))] at hsq_le
     nlinarith [sq_nonneg d]
-  have hc_lt : ∀ y : R, Nat.floor (‖y.1 - z‖ ^ 2 / δ) < r := by
+  have hc_lt : ∀ y : R, Nat.floor (‖y.val - z‖ ^ 2 / δ) < r := by
     intro y
-    have hle : ‖y.1 - z‖ ^ 2 / δ ≤ (d ^ 2 / 2) / δ :=
-      div_le_div_of_nonneg_right (hjung_norm y.1 y.2) hδ_pos.le
-    have hfl : Nat.floor (‖y.1 - z‖ ^ 2 / δ) ≤ Nat.floor ((d ^ 2 / 2) / δ) := Nat.floor_mono hle
+    have hle : ‖y.val - z‖ ^ 2 / δ ≤ (d ^ 2 / 2) / δ :=
+      div_le_div_of_nonneg_right (hjung_norm y.val y.property) hδ_pos.le
+    have hfl : Nat.floor (‖y.val - z‖ ^ 2 / δ) ≤ Nat.floor ((d ^ 2 / 2) / δ) := Nat.floor_mono hle
     omega
-  let c : R → Fin r := fun y ↦ ⟨Nat.floor (‖y.1 - z‖ ^ 2 / δ), hc_lt y⟩
+  let c : R → Fin r := fun y ↦ ⟨Nat.floor (‖y.val - z‖ ^ 2 / δ), hc_lt y⟩
   obtain ⟨col, Q, hQR, ⟨e⟩, hmono⟩ := hcR c
-  let q : P → EuclideanSpace ℝ (Fin D) := fun x ↦ (e x).1
-  have hq_mem_Q : ∀ x : P, q x ∈ Q := fun x ↦ (e x).2
-  have hq_dist : ∀ x y : P, ‖q x - q y‖ = dist x.1 y.1 := by
+  let q : P → EuclideanSpace ℝ (Fin D) := fun x ↦ (e x).val
+  have hq_mem_Q : ∀ x : P, q x ∈ Q := fun x ↦ (e x).property
+  have hq_dist : ∀ x y : P, ‖q x - q y‖ = dist x.val y.val := by
     intro x y
     rw [← dist_eq_norm]
     exact e.dist_eq x y
@@ -508,32 +513,32 @@ theorem not_isDiameterRamsey_of_cospherical_radius_gt {P : Set E} {o : E} {ρ : 
     intro x _
     have hqx_sub : q x - o' = ∑ y ∈ s, w y • (q x - q y) := by
       simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw_sum, one_smul, o']
-    have hpx_vsub : x.1 -ᵥ o = ∑ y ∈ s, w y • (x.1 -ᵥ y.1) := by
+    have hpx_vsub : x.val -ᵥ o = ∑ y ∈ s, w y • (x.val -ᵥ y.val) := by
       rw [ho_eq,
-        affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one s w Subtype.val hw_sum x.1,
+        affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one s w Subtype.val hw_sum x.val,
         weightedVSubOfPoint_apply, vsub_vadd_eq_vsub_sub, vsub_self, zero_sub,
         ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl (fun y _ ↦ ?_)
       rw [← smul_neg, neg_vsub_eq_vsub_rev]
-    have hinner_eq : ∀ y y' : P, ⟪q x - q y, q x - q y'⟫ = ⟪x.1 -ᵥ y.1, x.1 -ᵥ y'.1⟫ := by
+    have hinner_eq : ∀ y y' : P, ⟪q x - q y, q x - q y'⟫ = ⟪x.val -ᵥ y.val, x.val -ᵥ y'.val⟫ := by
       intro y y'
       have h₁ : ‖(q x - q y) - (q x - q y')‖ ^ 2 =
           ‖q x - q y‖ ^ 2 - 2 * ⟪q x - q y, q x - q y'⟫ + ‖q x - q y'‖ ^ 2 :=
         norm_sub_sq_real _ _
-      have h₂ : ‖(x.1 -ᵥ y.1) - (x.1 -ᵥ y'.1)‖ ^ 2 =
-          ‖x.1 -ᵥ y.1‖ ^ 2 - 2 * ⟪x.1 -ᵥ y.1, x.1 -ᵥ y'.1⟫ + ‖x.1 -ᵥ y'.1‖ ^ 2 :=
+      have h₂ : ‖(x.val -ᵥ y.val) - (x.val -ᵥ y'.val)‖ ^ 2 =
+          ‖x.val -ᵥ y.val‖ ^ 2 - 2 * ⟪x.val -ᵥ y.val, x.val -ᵥ y'.val⟫ + ‖x.val -ᵥ y'.val‖ ^ 2 :=
         norm_sub_sq_real _ _
       have hsub₁ : (q x - q y) - (q x - q y') = q y' - q y := by abel
-      have hsub₂ : (x.1 -ᵥ y.1) - (x.1 -ᵥ y'.1) = y'.1 -ᵥ y.1 :=
-        vsub_sub_vsub_cancel_left y'.1 y.1 x.1
+      have hsub₂ : (x.val -ᵥ y.val) - (x.val -ᵥ y'.val) = y'.val -ᵥ y.val :=
+        vsub_sub_vsub_cancel_left y'.val y.val x.val
       rw [hsub₁, hq_dist y' y, hq_dist x y, hq_dist x y'] at h₁
       rw [hsub₂, ← dist_eq_norm_vsub, ← dist_eq_norm_vsub, ← dist_eq_norm_vsub] at h₂
       linarith
-    have hnorm_eq : ‖q x - o'‖ ^ 2 = ‖x.1 -ᵥ o‖ ^ 2 := by
+    have hnorm_eq : ‖q x - o'‖ ^ 2 = ‖x.val -ᵥ o‖ ^ 2 := by
       rw [hqx_sub, hpx_vsub, norm_sq_sum_smul, norm_sq_sum_smul]
       refine Finset.sum_congr rfl (fun y _ ↦ Finset.sum_congr rfl (fun y' _ ↦ ?_))
       rw [hinner_eq y y']
-    rw [hnorm_eq, ← dist_eq_norm_vsub, hsph x.1 x.2]
+    rw [hnorm_eq, ← dist_eq_norm_vsub, hsph x.val x.property]
   have hsum_lower : ρ ^ 2 ≤ ∑ x ∈ s, w x * ‖q x - z‖ ^ 2 := by
     have hsum_zero : ∑ x ∈ s, w x • (q x - o') = 0 := by
       simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw_sum, one_smul, o', sub_self]

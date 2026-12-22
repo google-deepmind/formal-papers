@@ -12,7 +12,11 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejSchauder
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeAmpere
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejHolder
@@ -25,11 +29,15 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Geometry.Manifold.Complex.LeviForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Higher-Order Elliptic Schauder Bootstrap for the Complex Monge–Ampère Equation
@@ -65,14 +73,8 @@ namespace TauCeti
 section EuclideanMAHelpers
 
 private lemma continuous_pi_det (n : ℕ) :
-    Continuous (fun M : Fin n → Fin n → ℂ ↦ (Matrix.of M).det) := by
-  have heq : (fun M : Fin n → Fin n → ℂ ↦ (Matrix.of M).det) =
-      fun M ↦ ∑ σ : Equiv.Perm (Fin n),
-        ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i : Fin n, M (σ i) i := by
-    ext M; exact Matrix.det_apply' (Matrix.of M)
-  rw [heq]
-  exact continuous_finsetSum _ fun σ _ ↦ continuous_const.mul <|
-    continuous_finsetProd _ fun i _ ↦ (continuous_apply i).comp (continuous_apply (σ i))
+    Continuous (fun M : Fin n → Fin n → ℂ ↦ (Matrix.of M).det) :=
+  continuous_id.matrix_det
 
 private lemma continuousOn_pi_matrix_inv (n : ℕ) :
     ContinuousOn (fun M : Fin n → Fin n → ℂ ↦ fun i j ↦ (Matrix.of M)⁻¹ i j)
@@ -715,7 +717,7 @@ private lemma complexMongeAmpere_c3alpha {n : ℕ} (hn : 0 < n) {α : ℝ≥0}
                     (fun w ↦ (hPl t ⟨ht.1.le, ht.2⟩ w).1)
                     (fun w ↦ (hPl t ⟨ht.1.le, ht.2⟩ w).2)).2.2.2.2 (Φ η) (Φ ξ)
           linarith
-      · refine HolderOnWith.of_dist_le fun y hy z hz ↦ ?_
+      · refine holderOnWith_iff_dist_le.mpr fun y hy z hz ↦ ?_
         obtain ⟨hPhy, hPly, hPcy⟩ := hP_all y hy; obtain ⟨hPhz, hPlz, hPcz⟩ := hP_all z hz
         have hMh_hol (i j : Fin n) :
             ‖Mh y i j - Mh z i j‖ ≤ 4 * lam⁻¹ ^ 2 * (sumHA : ℝ) * dist y z ^ (α : ℝ) := by
@@ -827,7 +829,7 @@ private lemma complexMongeAmpere_c3alpha {n : ℕ} (hn : 0 < n) {α : ℝ≥0}
           rw [hsum_lhs, hJ, heq _ hxhV, heq _ hxV, div_eq_inv_mul]; rfl
         have hGq := PaperLib.Geometry.ComplexGeometricAnalysis.diffQuot_holder_and_bound he hh0 hhr
           ((hGR.of_le (by simp)).mono h4rV) hBG hHG
-        exact HolderOnWith.of_dist_le fun y hy z hz ↦ by
+        exact holderOnWith_iff_dist_le.mpr fun y hy z hz ↦ by
           rw [hid y hy, hid z hz]; exact hGq.2.dist_le hy hz
   refine ⟨r / 4, by positivity, (closedBall_subset_ball (by linarith)).trans h4rV,
     hcd_v.mono (ball_subset_ball (by linarith)), fun x hx ↦ ?_⟩
@@ -1096,7 +1098,7 @@ theorem leviTwoForm_eval_I {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
 theorem leviTwoForm_eq_realIDelDelBar {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
-    leviTwoForm E φ x = (realIDelDelBar E φ).1 x := by
+    leviTwoForm E φ x = (realIDelDelBar E φ).val x := by
   have hφ : ContDiffAt ℝ 2 (φ ∘ (extChartAt 𝓘(ℂ, E) x).symm) (extChartAt 𝓘(ℂ, E) x x) := by
     have h1 : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (φ ∘ (extChartAt 𝓘(ℝ, E) x).symm)
         (extChartAt 𝓘(ℝ, E) x).target :=
@@ -1107,14 +1109,14 @@ theorem leviTwoForm_eq_realIDelDelBar {E M : Type*} [NormedAddCommGroup E] [Norm
   let v0 : E := v 0; let v1 : E := v 1
   have hv : v = ![v0, v1] := by ext i; fin_cases i <;> rfl
   have hself := congrArg (fun A : E [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![v0, v1])
-    (RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).1 x)
+    (RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).val x)
   calc leviTwoForm E φ x v = leviTwoForm E φ x ![v0, v1] := congrArg _ hv
     _ = 2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x).symm) (extChartAt 𝓘(ℂ, E) x x) v0 v1).im :=
         leviTwoForm_eval hφ v0 v1
-    _ = RoughForm.inChartAt (realIDelDelBar E φ).1 x (extChartAt 𝓘(ℂ, E) x x) ![v0, v1] :=
+    _ = RoughForm.inChartAt (realIDelDelBar E φ).val x (extChartAt 𝓘(ℂ, E) x x) ![v0, v1] :=
         (realIDelDelBar_inChartAt_eval φ x (mem_extChartAt_target x) v0 v1).symm
-    _ = (realIDelDelBar E φ).1 x ![v0, v1] := hself
-    _ = (realIDelDelBar E φ).1 x v := congrArg _ hv.symm
+    _ = (realIDelDelBar E φ).val x ![v0, v1] := hself
+    _ = (realIDelDelBar E φ).val x v := congrArg _ hv.symm
 
 /-- In any holomorphic preferred chart at `x₀`, pulling back `leviTwoForm E φ (e₀⁻¹ z)` along
 `mfderivWithin e₀⁻¹` evaluates on `![v, Complex.I • w]` to
@@ -1122,82 +1124,47 @@ theorem leviTwoForm_eq_realIDelDelBar {E M : Type*} [NormedAddCommGroup E] [Norm
 private lemma leviTwoForm_pullback_eval_I {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {φ : M → ℝ} (x₀ : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target)
-    (hφ : ContDiffAt ℝ 2 (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z) (v w : E) :
+    (hφ_md : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ ((extChartAt 𝓘(ℂ, E) x₀).symm z)) (v w : E) :
     let y := (extChartAt 𝓘(ℝ, E) x₀).symm z
     let L := mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (range 𝓘(ℝ, E)) z
     ((leviTwoForm E φ y).compContinuousLinearMap L) ![v, Complex.I • w] =
       2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v w).re := by
   intro y L
-  set e₀ := extChartAt 𝓘(ℂ, E) x₀; set ey := extChartAt 𝓘(ℂ, E) y
-  have hy_src : y ∈ e₀.source := e₀.map_target hz
-  have hmd_e₀_symm_C : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm z :=
-    (contMDiffOn_extChartAt_symm (I := 𝓘(ℂ, E)) x₀).contMDiffAt
-      ((isOpen_extChartAt_target (I := 𝓘(ℂ, E)) x₀).mem_nhds hz)
-  have hmd_ey_symm_C : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ ey.symm (ey y) :=
-    (contMDiffOn_extChartAt_symm (I := 𝓘(ℂ, E)) y).contMDiffAt
-      ((isOpen_extChartAt_target (I := 𝓘(ℂ, E)) y).mem_nhds (mem_extChartAt_target y))
-  have htr_C : ContDiffAt ℂ 2 (ey ∘ e₀.symm) z :=
-    (contMDiffAt_iff_contDiffAt.mp
-      ((contMDiffAt_extChartAt (I := 𝓘(ℂ, E))).comp z hmd_e₀_symm_C)).of_le (by simp)
-  have htr_inv_C : ContDiffAt ℂ 2 (e₀ ∘ ey.symm) (ey y) := by
-    have hy_ch : ey.symm (ey y) ∈ (chartAt E x₀).source := by
-      rw [ey.left_inv (mem_extChartAt_source y)]; simpa [e₀, extChartAt_source] using hy_src
-    exact (contMDiffAt_iff_contDiffAt.mp
-      ((contMDiffAt_extChartAt' (I := 𝓘(ℂ, E)) hy_ch).comp (ey y) hmd_ey_symm_C)).of_le (by simp)
-  have hφy : ContDiffAt ℝ 2 (φ ∘ ey.symm) (ey y) := by
-    have hsrc : ey.symm (ey y) ∈ e₀.source := by
-      rw [ey.left_inv (mem_extChartAt_source y)]; exact hy_src
-    have hev : (φ ∘ ey.symm) =ᶠ[𝓝 (ey y)] (φ ∘ e₀.symm) ∘ (e₀ ∘ ey.symm) := by
-      filter_upwards [hmd_ey_symm_C.continuousAt.preimage_mem_nhds
-        ((isOpen_extChartAt_source (I := 𝓘(ℂ, E)) x₀).mem_nhds hsrc)] with u hu
-      simp only [Function.comp_apply, e₀.left_inv hu]
-    have hpt : (e₀ ∘ ey.symm) (ey y) = z := by
-      change e₀ (ey.symm (ey y)) = z
-      rw [ey.left_inv (mem_extChartAt_source y)]; exact e₀.right_inv hz
-    exact ((hpt ▸ hφ).comp (ey y) (htr_inv_C.restrict_scalars ℝ)).congr_of_eventuallyEq hev
-  have hL_apply (u : E) : (L u : E) = fderiv ℂ (ey ∘ e₀.symm) z u := by
-    have h1 : fderiv ℝ (ey ∘ e₀.symm) z u = fderiv ℂ (ey ∘ e₀.symm) z u := by
-      rw [(htr_C.differentiableAt (by norm_num)).fderiv_restrictScalars ℝ]; rfl
-    have hmd_R : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z :=
-      ((contMDiffOn_extChartAt_symm (I := 𝓘(ℝ, E)) x₀).contMDiffAt
-        ((isOpen_extChartAt_target (I := 𝓘(ℝ, E)) x₀).mem_nhds hz)).mdifferentiableAt
-        (by simp : (∞ : WithTop ℕ∞) ≠ 0)
-    have h3 : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ey ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) z =
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) y) y).comp
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z) :=
-      mfderiv_comp z (mdifferentiableAt_extChartAt (I := 𝓘(ℝ, E)) (mem_chart_source E y)) hmd_R
-    have h5 : L = mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z := by
-      dsimp only [L]; rw [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
-    have h3u := congrArg (fun T : E →L[ℝ] E ↦ T u) (h3.symm.trans mfderiv_eq_fderiv)
-    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) y) y)
-      ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z) u) =
-      fderiv ℝ (ey ∘ e₀.symm) z u at h3u
-    rw [mfderiv_extChartAt_self (I := 𝓘(ℝ, E)) (x := y)] at h3u
-    change (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm z) u = _ at h3u
-    rw [← h5] at h3u; exact h3u.trans h1
+  have _ : IsManifold 𝓘(ℂ, E) 2 M := IsManifold.of_le (n := ∞) (by simp)
+  set c := chartAt E x₀
+  have hzc : z ∈ c.target := by simpa using hz
+  have hyc : y = c.symm z := by simp [y, c]
+  have hy : y ∈ c.source := hyc ▸ c.map_target hzc
+  have hcy : c y = z := hyc ▸ c.right_inv hzc
+  have hmd : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) c y :=
+    mdifferentiableAt_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_of_le
+      (by norm_num : (1 : WithTop ℕ∞) ≤ 2) (IsManifold.chart_mem_maximalAtlas x₀)) hy
+  have hinv (u : E) : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) c y (L u) = u := by
+    have h := congrArg (fun T : E →L[ℝ] E ↦ T u)
+      (mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm (I := 𝓘(ℝ, E))
+        (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target))
+    simp only [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp] at h
+    exact (hmd.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ _).symm.trans h
   let Lv : E := L v; let Lw : E := L w
-  have hev_φ : (φ ∘ e₀.symm) =ᶠ[𝓝 z] (φ ∘ ey.symm) ∘ (ey ∘ e₀.symm) := by
-    filter_upwards [hmd_e₀_symm_C.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source (I := 𝓘(ℂ, E)) y).mem_nhds (mem_extChartAt_source y))] with u hu
-    simp only [Function.comp_apply, ey.left_inv hu]
-  have hlevi_eq : leviForm (φ ∘ e₀.symm) z v w = leviForm (φ ∘ ey.symm) (ey y) Lv Lw := by
-    have h1 : leviForm (φ ∘ e₀.symm) z v w = leviForm ((φ ∘ ey.symm) ∘ (ey ∘ e₀.symm)) z v w := by
-      simp only [leviForm_def, hev_φ.fderiv.fderiv_eq]
-    rw [h1, leviForm_comp_apply (f := φ ∘ ey.symm) (g := ey ∘ e₀.symm) hφy htr_C v w]
-    change leviForm (φ ∘ ey.symm) (ey y) (fderiv ℂ (ey ∘ e₀.symm) z v)
-      (fderiv ℂ (ey ∘ e₀.symm) z w) = _
-    rw [← hL_apply v, ← hL_apply w]
+  have hkey : leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) y).symm) (extChartAt 𝓘(ℂ, E) y y) Lv Lw =
+      leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v w := by
+    have h1 := (leviForm_comp_symm_apply_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x₀)
+      hy hφ_md Lv Lw).symm.trans (by rw [hinv, hinv, hcy])
+    rw [manifoldLeviForm_def] at h1
+    exact h1
   have hpair : (fun i : Fin 2 ↦ L (![v, Complex.I • w] i)) =
       (![Lv, Complex.I • Lw] : Fin 2 → TangentSpace 𝓘(ℝ, E) y) := by
     ext i; fin_cases i
     · rfl
-    · change (L (Complex.I • w) : E) = Complex.I • Lw
-      rw [hL_apply (Complex.I • w), map_smul]; exact congrArg (Complex.I • ·) (hL_apply w).symm
+    · exact mfderivWithin_extChartAt_symm_smul (x := x₀) ℝ (𝕜' := ℂ) hz Complex.I w
+  have hφy : ContDiffAt ℝ 2 (φ ∘ (extChartAt 𝓘(ℂ, E) y).symm) (extChartAt 𝓘(ℂ, E) y y) :=
+    hφ_md.contDiffAt_comp_chartAt_symm
   calc ((leviTwoForm E φ y).compContinuousLinearMap L) ![v, Complex.I • w]
       = leviTwoForm E φ y (fun i : Fin 2 ↦ L (![v, Complex.I • w] i)) := rfl
     _ = leviTwoForm E φ y ![Lv, Complex.I • Lw] := congrArg _ hpair
-    _ = 2 * (leviForm (φ ∘ ey.symm) (ey y) Lv Lw).re := leviTwoForm_eval_I hφy Lv Lw
-    _ = 2 * (leviForm (φ ∘ e₀.symm) z v w).re := by rw [hlevi_eq]
+    _ = 2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) y).symm) (extChartAt 𝓘(ℂ, E) y y) Lv Lw).re :=
+        leviTwoForm_eval_I hφy Lv Lw
+    _ = 2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v w).re := by rw [hkey]
 
 /-- **Manifold Complex Monge–Ampère $C^{2,\alpha} \to C^\infty$ Bootstrap**:
 on a finite-dimensional complex manifold `M` with Kähler form `σ`, if `φ : M → ℝ` is locally
@@ -1214,10 +1181,10 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
     (hφ_reg : ∀ x₀ : M, IsCkAlphaLoc 2 α (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm)
       (extChartAt 𝓘(ℂ, E) x₀).target)
     (hpos : ∀ x : M, ∀ v : TangentSpace 𝓘(ℝ, E) x, v ≠ 0 →
-      0 < (σ.1 x + leviTwoForm E φ x)
+      0 < (σ.val x + leviTwoForm E φ x)
         ![v, SmoothAlmostComplexStructure.ofComplexManifold E M x v])
-    (hMA : ∀ x : M, (σ.1 x + leviTwoForm E φ x).wedgePow (Module.finrank ℂ E) =
-      Real.exp (F x) • (σ.1 x).wedgePow (Module.finrank ℂ E)) :
+    (hMA : ∀ x : M, (σ.val x + leviTwoForm E φ x).wedgePow (Module.finrank ℂ E) =
+      Real.exp (F x) • (σ.val x).wedgePow (Module.finrank ℂ E)) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ φ := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   set n := Module.finrank ℂ E
@@ -1229,6 +1196,13 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
         (mem_extChartAt_source x₀)] with y hy
       simp only [Function.comp_apply, (extChartAt 𝓘(ℝ, E) x₀).left_inv hy]
     exact (hcd.continuousAt.comp (continuousAt_extChartAt (I := 𝓘(ℝ, E)) x₀)).congr hev.symm
+  have hφ_md (x : M) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x := by
+    have hcd : ContDiffAt ℝ 2 (φ ∘ (extChartAt 𝓘(ℝ, E) x).symm) (extChartAt 𝓘(ℝ, E) x x) :=
+      (hφ_reg x).1.contDiffAt
+        ((isOpen_extChartAt_target (I := 𝓘(ℝ, E)) x).mem_nhds (mem_extChartAt_target x))
+    exact contMDiffAt_iff.mpr ⟨hcont_of_chart x hcd, by
+      simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.comp_def, id_eq]
+        using hcd.contDiffWithinAt⟩
   by_cases hn0 : n = 0
   · have hsub : Subsingleton E := Module.finrank_zero_iff.mp hn0
     intro x₀
@@ -1358,12 +1332,10 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
       have hv_ne : v ≠ 0 := fun h0 ↦ by
         have h1 : ‖v‖ = 1 := hH.eigenvectorBasis.orthonormal.1 i
         rw [h0, norm_zero] at h1; norm_num at h1
-      have hφ_c2 : ContDiffAt ℝ 2 φ_ch (eR y) :=
-        (hφ_reg x₀).1.contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds (hball_tgt hy))
       rw [← leviForm_eq_dotProduct_leviMatrix u y v v, hadd_levi y hy v v, hcomp₀, hcompφ y hy]
       have h1 := hρ_eq (eR y) hy (eR v) (eR v)
       rw [RoughForm.inChartAt_apply, hpair_J y hy v] at h1
-      have h2 := leviTwoForm_pullback_eval_I x₀ (hball_tgt hy) hφ_c2 (eR v) (eR v)
+      have h2 := leviTwoForm_pullback_eval_I x₀ (hball_tgt hy) (hφ_md _) (eR v) (eR v)
       change (leviTwoForm E φ ((extChartAt 𝓘(ℝ, E) x₀).symm (eR y)))
         (fun j : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
           (range 𝓘(ℝ, E)) (eR y) (![eR v, Complex.I • eR v] j)) =
@@ -1372,7 +1344,7 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
       have hpos' := hpos ((extChartAt 𝓘(ℝ, E) x₀).symm (eR y))
         (mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (range 𝓘(ℝ, E)) (eR y) (eR v))
         ((hL_props y hy v).1 hv_ne)
-      simp only [ContinuousAlternatingMap.add_apply] at hpos'
+      simp only [add_apply] at hpos'
       dsimp only at h1 h2 hpos'; linarith
     set G : EuclideanSpace ℂ (Fin n) → ℝ :=
       fun y ↦ Real.log (leviMatrix u₀ y).det.re + (F ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) (eR y)
@@ -1431,11 +1403,9 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
       let L := mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm (range 𝓘(ℝ, E)) (eR y)
       let x := (extChartAt 𝓘(ℝ, E) x₀).symm (eR y)
       let ω₀ : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ :=
-        (σ.1 x).compContinuousLinearMap (L.comp eR.toContinuousLinearMap)
+        (σ.val x).compContinuousLinearMap (L.comp eR.toContinuousLinearMap)
       let ω₁ : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ :=
-        (σ.1 x + leviTwoForm E φ x).compContinuousLinearMap (L.comp eR.toContinuousLinearMap)
-      have hφ_c2 : ContDiffAt ℝ 2 φ_ch (eR y) :=
-        (hφ_reg x₀).1.contDiffAt ((isOpen_extChartAt_target x₀).mem_nhds (hball_tgt hy))
+        (σ.val x + leviTwoForm E φ x).compContinuousLinearMap (L.comp eR.toContinuousLinearMap)
       have hpair_eR (v w : EuclideanSpace ℂ (Fin n)) :
           (fun j : Fin 2 ↦ (L.comp eR.toContinuousLinearMap) (![v, Complex.I • w] j)) =
             (fun j : Fin 2 ↦ L (![eR v, Complex.I • eR w] j)) := by
@@ -1447,26 +1417,25 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
             2 * (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix u₀ y *ᵥ WithLp.ofLp w)).re := by
         rw [← leviForm_eq_dotProduct_leviMatrix u₀ y v w, hcomp₀, ← hρ_eq (eR y) hy (eR v) (eR w),
           RoughForm.inChartAt_apply]
-        exact congrArg (σ.1 x) (hpair_eR v w)
+        exact congrArg (σ.val x) (hpair_eR v w)
       have hω₁_rep (v w : EuclideanSpace ℂ (Fin n)) :
           ω₁ ![v, Complex.I • w] =
             2 * (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix u y *ᵥ WithLp.ofLp w)).re := by
-        have hpull := leviTwoForm_pullback_eval_I x₀ (hball_tgt hy) hφ_c2 (eR v) (eR w)
+        have hpull := leviTwoForm_pullback_eval_I x₀ (hball_tgt hy) (hφ_md _) (eR v) (eR w)
         dsimp only at hpull
         rw [← leviForm_eq_dotProduct_leviMatrix u y v w, hadd_levi y hy v w, mul_add,
           leviForm_eq_dotProduct_leviMatrix u₀ y v w, ← hω₀_rep v w, hcompφ y hy, ← hpull]
-        simp only [ω₁, ω₀, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-          ContinuousAlternatingMap.add_apply]
-        exact congrArg ((σ.1 x) _ + ·) (congrArg (leviTwoForm E φ x) (hpair_eR v w))
+        simp only [ω₁, ω₀, ContinuousAlternatingMap.compContinuousLinearMap_apply, add_apply]
+        exact congrArg ((σ.val x) _ + ·) (congrArg (leviTwoForm E φ x) (hpair_eR v w))
       have hwp₀ := wedgePow_eq_factorial_mul_two_pow_mul_det_re ω₀ (hpd_u₀ y hy).1 (hpd_u₀ y hy)
         hω₀_rep
       have hwp₁ := wedgePow_eq_factorial_mul_two_pow_mul_det_re ω₁ (hpd_u y hy).1 (hpd_u y hy)
         hω₁_rep
       have hwp_eq : ω₁.wedgePow n = Real.exp (F x) • ω₀.wedgePow n := by
-        rw [show ω₁.wedgePow n = ((σ.1 x + leviTwoForm E φ x).wedgePow n).compContinuousLinearMap
+        rw [show ω₁.wedgePow n = ((σ.val x + leviTwoForm E φ x).wedgePow n).compContinuousLinearMap
               (L.comp eR.toContinuousLinearMap) from
             (ContinuousAlternatingMap.wedgePow_compContinuousLinearMap _ _ n).symm,
-          show ω₀.wedgePow n = ((σ.1 x).wedgePow n).compContinuousLinearMap
+          show ω₀.wedgePow n = ((σ.val x).wedgePow n).compContinuousLinearMap
               (L.comp eR.toContinuousLinearMap) from
             (ContinuousAlternatingMap.wedgePow_compContinuousLinearMap _ _ n).symm, hMA x]; rfl
       have hval := congrArg (fun A : EuclideanSpace ℂ (Fin n) [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦
@@ -1474,7 +1443,7 @@ theorem SmoothTwoForm.IsKahler.contMDiff_infty_of_mongeAmpere_c2alpha
           let p := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)
           if p.2 = 0 then EuclideanSpace.single p.1 (1 : ℂ)
           else Complex.I • EuclideanSpace.single p.1 (1 : ℂ))) hwp_eq
-      rw [hwp₁, ContinuousAlternatingMap.smul_apply, hwp₀, smul_eq_mul] at hval
+      rw [hwp₁, smul_apply, hwp₀, smul_eq_mul] at hval
       have hdet_eq : (leviMatrix u y).det.re = Real.exp (F x) * (leviMatrix u₀ y).det.re :=
         mul_left_cancel₀ (by positivity : ((n.factorial : ℝ) * (2 : ℝ) ^ n) ≠ 0) (by linarith)
       rw [hdet_eq, Real.log_mul (Real.exp_pos _).ne' (hdet₀_pos y hy).ne', Real.log_exp]

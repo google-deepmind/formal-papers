@@ -49,6 +49,12 @@ and general positive service-time distribution $\nu$, under standard Lean axioms
 * `ProbabilityTheory.mnG1ResidualLaplace_succ_of_ne`,
   `ProbabilityTheory.iteratedDeriv_mnG1ResidualLaplace_succ_self`,
   `ProbabilityTheory.mnG1ResidualLaplace_succ_self`.
+
+## References
+
+* Chaaben Kouki, Melvin Drent, Collin Drent, Mohamed Zied Babai, *Dedicated maintenance and
+  repair shop control for spare parts networks*, arXiv:2308.12640 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

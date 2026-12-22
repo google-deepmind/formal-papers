@@ -68,6 +68,12 @@ intersection relaxations, and strict polyhedral incomparability with continuous 
   `Optimization.DecisionDiagram.not_incompLPRelaxSet_subset_flowProjection`,
   `Optimization.DecisionDiagram.not_flowProjection_subset_incompLPRelaxSet`,
   `Optimization.DecisionDiagram.exists_relaxed_flowProjection_incomparable_lpRelax`.
+
+## References
+
+* Merve Bodur, Timothy C. Y. Chan, Ian Yihang Zhu, *Network Flow Models for Robust Binary
+  Optimization with Selective Adaptability*, arXiv:2403.19471 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 universe u

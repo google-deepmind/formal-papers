@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Convex.PolyhedralProximal
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import PaperLib.Optimization.FirstOrder.Smoothness
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
@@ -9,13 +10,15 @@ public import PaperLib.Statistics.HighDimensional.SoftThresholding
 # Hilbert-Space Proximal Operator Calculus and Moreau Envelope
 
 This module develops the real-parameterized calculus of closed proper convex extended-real
-functionals `f : H → EReal` on a real Hilbert space `H`, their proximal operators `proxOp`, and
-their Moreau envelopes `moreauEnv`.
+functionals `f : H → EReal` on a real Hilbert space `H`
+(via `Optimization.ProxMoreau.IsClosedProperConvex`, factored onto `TauCeti.InGamma0`), their
+proximal operators `proxOp` (wrapping `TauCeti.proximalMap`), and their Moreau envelopes
+`moreauEnv` (wrapping `TauCeti.moreauEnvelope`).
 
 ## Main declarations
 
-* `Optimization.ProxMoreau.IsClosedProperConvex`: bundled predicate combining properness, convexity
-  of the real epigraph, and lower semicontinuity.
+* `Optimization.ProxMoreau.IsClosedProperConvex`: bundled predicate factoring onto
+  `TauCeti.InGamma0` (properness, convexity of the real epigraph, and lower semicontinuity).
 * `Optimization.ProxMoreau.proxOp`: real-parameterized proximal operator `prox_{λ f}(x)`.
 * `Optimization.ProxMoreau.existsUnique_proxOp`,
   `Optimization.ProxMoreau.proxOp_eq_iff_mem_subdifferential`,
@@ -39,6 +42,11 @@ their Moreau envelopes `moreauEnv`.
   `Optimization.ProxMoreau.proxOp_charIndicator_isMinOn_dist`,
   `Optimization.ProxMoreau.moreauEnv_charIndicator_eq_sq_infDist`: indicator–projection equivalence
   and squared-distance formula for nonempty closed convex sets.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Moslem Zamani, *On the convergence rate of the Douglas-Rachford
+  splitting algorithm*, arXiv:2509.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,59 +64,63 @@ section ClosedProperConvex
 
 variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
 
-/-- A functional `f : E → EReal` is *closed, proper, and convex* if it is proper (never takes `⊥`
-and is finite at some point), has a convex real epigraph `{(x, t) | f x ≤ t}`, and is lower
-semicontinuous. -/
-def IsClosedProperConvex (f : E → EReal) : Prop :=
-  TauCeti.IsProper f ∧ Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous f
+/-- A functional `f : E → EReal` is *closed, proper, and convex* if it belongs to `Γ₀(E)`
+(`TauCeti.InGamma0`), i.e., it is proper (never takes `⊥` and is finite at some point), has a
+convex real epigraph `{(x, t) | f x ≤ t}`, and is lower semicontinuous. -/
+@[expose] def IsClosedProperConvex (f : E → EReal) : Prop :=
+  TauCeti.InGamma0 f
+
+/-- Definitional identification of `IsClosedProperConvex` with `TauCeti.InGamma0`. -/
+theorem isClosedProperConvex_eq_inGamma0 (f : E → EReal) :
+    IsClosedProperConvex f = TauCeti.InGamma0 f :=
+  rfl
+
+/-- Equivalence between `IsClosedProperConvex` and `TauCeti.InGamma0`. -/
+theorem isClosedProperConvex_iff_inGamma0 {f : E → EReal} :
+    IsClosedProperConvex f ↔ TauCeti.InGamma0 f :=
+  Iff.rfl
 
 /-- Definitional unfolding of `IsClosedProperConvex`. -/
 theorem isClosedProperConvex_def (f : E → EReal) :
     IsClosedProperConvex f =
       (TauCeti.IsProper f ∧ Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)} ∧
-        LowerSemicontinuous f) := by
-  rfl
+        LowerSemicontinuous f) :=
+  propext (TauCeti.inGamma0_def f)
 
 /-- Characterization of `IsClosedProperConvex`. -/
 @[simp, grind =]
 theorem isClosedProperConvex_iff {f : E → EReal} :
     IsClosedProperConvex f ↔
       TauCeti.IsProper f ∧ Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)} ∧
-        LowerSemicontinuous f := by
-  rfl
+        LowerSemicontinuous f :=
+  TauCeti.inGamma0_iff
 
 /-- Every closed proper convex functional is proper. -/
 theorem IsClosedProperConvex.isProper {f : E → EReal} (hf : IsClosedProperConvex f) :
-    TauCeti.IsProper f := hf.1
+    TauCeti.IsProper f := TauCeti.InGamma0.isProper hf
 
 /-- A closed proper convex functional never attains `⊥`. -/
 theorem IsClosedProperConvex.ne_bot {f : E → EReal} (hf : IsClosedProperConvex f) (x : E) :
-    f x ≠ ⊥ := hf.1.ne_bot x
+    f x ≠ ⊥ := hf.isProper.ne_bot x
 
 /-- A closed proper convex functional is finite at least at one point. -/
 theorem IsClosedProperConvex.exists_ne_top {f : E → EReal} (hf : IsClosedProperConvex f) :
-    ∃ x₀ : E, f x₀ ≠ ⊤ := hf.1.exists_ne_top
+    ∃ x₀ : E, f x₀ ≠ ⊤ := hf.isProper.exists_ne_top
 
 /-- A closed proper convex functional has a convex real epigraph. -/
 theorem IsClosedProperConvex.convex_epigraph {f : E → EReal} (hf : IsClosedProperConvex f) :
-    Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)} := hf.2.1
+    Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)} := TauCeti.InGamma0.convex_epigraph hf
 
 /-- A closed proper convex functional is lower semicontinuous. -/
 theorem IsClosedProperConvex.lowerSemicontinuous {f : E → EReal} (hf : IsClosedProperConvex f) :
-    LowerSemicontinuous f := hf.2.2
+    LowerSemicontinuous f := TauCeti.InGamma0.lowerSemicontinuous hf
 
 /-- Coercing a continuous convex real-valued function on a nonempty space yields a closed proper
 convex extended-real functional. -/
-theorem isClosedProperConvex_coe [Nonempty E] {f : E → ℝ} (hconv : ConvexOn ℝ univ f)
-    (hcont : Continuous f) : IsClosedProperConvex (fun x ↦ (f x : EReal)) := by
-  refine ⟨TauCeti.isProper_coe f, ?_, ?_⟩
-  · intro p hp q hq a b ha hb hab
-    simp only [Set.mem_ofPred_eq, EReal.coe_le_coe_iff] at hp hq ⊢
-    calc f (a • p.1 + b • q.1)
-        ≤ a • f p.1 + b • f q.1 := hconv.2 (mem_univ _) (mem_univ _) ha hb hab
-      _ ≤ a * p.2 + b * q.2 := add_le_add
-          (mul_le_mul_of_nonneg_left hp ha) (mul_le_mul_of_nonneg_left hq hb)
-  · exact (continuous_coe_real_ereal.comp hcont).lowerSemicontinuous
+theorem isClosedProperConvex_coe [inst : Nonempty E] {f : E → ℝ} (hconv : ConvexOn ℝ univ f)
+    (hcont : Continuous f) : IsClosedProperConvex (fun x ↦ (f x : EReal)) :=
+  let _ := inst
+  TauCeti.inGamma0_coe_of_convexOn hconv hcont
 
 /-- The characteristic indicator `δ_S` is closed, proper, and convex if and only if `S` is
 nonempty, convex, and closed. -/
@@ -150,49 +162,11 @@ private lemma ereal_coe_add_lt_add_coe {u v : ℝ} {a : EReal}
     rw [← EReal.coe_add, EReal.coe_lt_coe_iff]
     linarith
 
-/-- Adding a constant `r : ℝ` preserves `IsClosedProperConvex`. -/
-theorem IsClosedProperConvex.add_const {f : E → EReal} (hf : IsClosedProperConvex f) (r : ℝ) :
-    IsClosedProperConvex (fun x ↦ f x + (r : EReal)) := by
-  refine ⟨TauCeti.isProper_iff.2 ⟨fun x ↦ ?_, ?_⟩, ?_, ?_⟩
-  · exact EReal.add_ne_bot_iff.2 ⟨hf.ne_bot x, EReal.coe_ne_bot r⟩
-  · obtain ⟨x₀, hx₀⟩ := hf.exists_ne_top
-    exact ⟨x₀, EReal.add_ne_top hx₀ (EReal.coe_ne_top r)⟩
-  · intro p hp q hq a b ha hb hab
-    simp only [Set.mem_ofPred_eq] at hp hq ⊢
-    have hp' : f p.1 ≤ ((p.2 - r : ℝ) : EReal) := ereal_le_sub_coe hp
-    have hq' : f q.1 ≤ ((q.2 - r : ℝ) : EReal) := ereal_le_sub_coe hq
-    have hcomb := hf.convex_epigraph (x := (p.1, p.2 - r)) (y := (q.1, q.2 - r)) hp' hq' ha hb hab
-    simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, Set.mem_ofPred_eq] at hcomb
-    have heq : a * (p.2 - r) + b * (q.2 - r) + r = a * p.2 + b * q.2 := by
-      calc a * (p.2 - r) + b * (q.2 - r) + r
-          = a * p.2 + b * q.2 + (1 - (a + b)) * r := by ring
-        _ = a * p.2 + b * q.2 := by rw [hab]; ring
-    calc f (a • p.1 + b • q.1) + (r : EReal)
-        ≤ ((a * (p.2 - r) + b * (q.2 - r) : ℝ) : EReal) + (r : EReal) :=
-          add_le_add hcomb le_rfl
-      _ = ((a * p.2 + b * q.2 : ℝ) : EReal) := by rw [← EReal.coe_add, heq]
-  · intro x y hy
-    rcases eq_or_ne y ⊥ with rfl | hyb
-    · exact Filter.Eventually.of_forall fun z ↦
-        lt_of_le_of_ne bot_le (EReal.add_ne_bot_iff.2 ⟨hf.ne_bot z, EReal.coe_ne_bot r⟩).symm
-    · rcases eq_or_ne y ⊤ with rfl | hyt
-      · exact absurd hy (not_lt.2 le_top)
-      · lift y to ℝ using ⟨hyt, hyb⟩
-        have hy' : ((y - r : ℝ) : EReal) < f x := by
-          by_contra hle; push Not at hle
-          have h1 : f x + (r : EReal) ≤ (y : EReal) := by
-            calc f x + (r : EReal)
-                ≤ ((y - r : ℝ) : EReal) + (r : EReal) := add_le_add hle le_rfl
-              _ = (y : EReal) := by rw [← EReal.coe_add, sub_add_cancel]
-          exact not_le_of_gt hy h1
-        filter_upwards [hf.lowerSemicontinuous x ((y - r : ℝ) : EReal) hy'] with z hz
-        simpa [sub_add_cancel] using ereal_coe_add_lt_add_coe (v := r) hz
-
 /-- Adding a continuous convex real-valued function preserves `IsClosedProperConvex`. -/
 theorem IsClosedProperConvex.add_coe {f : E → EReal} {h : E → ℝ}
     (hf : IsClosedProperConvex f) (hh_conv : ConvexOn ℝ univ h) (hh_cont : Continuous h) :
     IsClosedProperConvex (fun x ↦ f x + (h x : EReal)) := by
-  refine ⟨TauCeti.isProper_iff.2 ⟨fun x ↦ ?_, ?_⟩, ?_, ?_⟩
+  refine TauCeti.inGamma0_iff.2 ⟨TauCeti.isProper_iff.2 ⟨fun x ↦ ?_, ?_⟩, ?_, ?_⟩
   · exact EReal.add_ne_bot_iff.2 ⟨hf.ne_bot x, EReal.coe_ne_bot _⟩
   · obtain ⟨x₀, hx₀⟩ := hf.exists_ne_top
     exact ⟨x₀, EReal.add_ne_top hx₀ (EReal.coe_ne_top _)⟩
@@ -234,6 +208,11 @@ theorem IsClosedProperConvex.add_coe {f : E → EReal} {h : E → ℝ}
         have hsum : (y : EReal) < ((u + h z : ℝ) : EReal) :=
           EReal.coe_lt_coe_iff.2 (by linarith)
         exact hsum.trans (ereal_coe_add_lt_add_coe (v := h z) hfz)
+
+/-- Adding a constant `r : ℝ` preserves `IsClosedProperConvex`. -/
+theorem IsClosedProperConvex.add_const {f : E → EReal} (hf : IsClosedProperConvex f) (r : ℝ) :
+    IsClosedProperConvex (fun x ↦ f x + (r : EReal)) :=
+  hf.add_coe (convexOn_const r convex_univ) continuous_const
 
 end ClosedProperConvex
 
@@ -289,9 +268,10 @@ again closed, proper, and convex. -/
 theorem isClosedProperConvex_fenchelConjugate {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {f : H → EReal} (hf : IsClosedProperConvex f) :
     IsClosedProperConvex (TauCeti.fenchelConjugate (innerₗ H) f) :=
-  ⟨TauCeti.isProper_fenchelConjugate_innerₗ hf.isProper hf.convex_epigraph hf.lowerSemicontinuous,
-    TauCeti.convex_epigraph_fenchelConjugate (innerₗ H) f,
-    TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ f⟩
+  TauCeti.inGamma0_iff.2
+    ⟨TauCeti.isProper_fenchelConjugate_innerₗ hf.isProper hf.convex_epigraph hf.lowerSemicontinuous,
+      TauCeti.convex_epigraph_fenchelConjugate (innerₗ H) f,
+      TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ f⟩
 
 end ClosedProperConvexInstances
 
@@ -303,7 +283,7 @@ variable {H : Type*} [NormedAddCommGroup H]
 
 /-- The real-parameterized proximal operator `prox_{λ f}(x)` of `f : H → EReal` with parameter
 `lam : ℝ`, reducing to the canonical Moreau–Yosida proximal map for `lam.toNNReal`. -/
-def proxOp (lam : ℝ) (f : H → EReal) (x : H) : H :=
+@[expose] def proxOp (lam : ℝ) (f : H → EReal) (x : H) : H :=
   TauCeti.proximalMap f lam.toNNReal x
 
 /-- Definitional unfolding of `proxOp`. -/
@@ -313,7 +293,7 @@ theorem proxOp_def (lam : ℝ) (f : H → EReal) (x : H) :
 
 /-- The real-parameterized Moreau envelope `e_λ f (x)` of `f : H → EReal` with parameter
 `lam : ℝ`, reducing to the canonical real Moreau–Yosida envelope for `lam.toNNReal`. -/
-def moreauEnv (lam : ℝ) (f : H → EReal) (x : H) : ℝ :=
+@[expose] def moreauEnv (lam : ℝ) (f : H → EReal) (x : H) : ℝ :=
   TauCeti.moreauEnvelope f lam.toNNReal x
 
 /-- Definitional unfolding of `moreauEnv`. -/
@@ -863,11 +843,11 @@ theorem exists_isClosedProperConvex_and_not (H : Type*) [NormedAddCommGroup H]
   have h0 : (⊤ : EReal) = ⊥ := congrFun heq (0 : H)
   exact top_ne_bot h0
 
-/-- Concrete 2D witness verifying `proxOp`, `softThreshold`, `moreauEnv`, and
-`moreau_conjugate_decomp` on `EuclideanSpace ℝ (Fin 2)` for the `ℓ₁` norm at `lam = 1` and
-`x = (3, -1/2)`: `proxOp 1 ‖·‖₁ (3, -1/2) = (2, 0)` and the Moreau conjugate identity holds
-nontrivially. -/
-theorem proxOp_l1Norm_finTwo_witness :
+-- Concrete 2D witness verifying `proxOp`, `softThreshold`, `moreauEnv`, and
+-- `moreau_conjugate_decomp` on `EuclideanSpace ℝ (Fin 2)` for the `ℓ₁` norm at `lam = 1` and
+-- `x = (3, -1/2)`: `proxOp 1 ‖·‖₁ (3, -1/2) = (2, 0)` and the Moreau conjugate identity holds
+-- nontrivially.
+example :
     let f : EuclideanSpace ℝ (Fin 2) → EReal :=
       fun z ↦ ((∑ i : Fin 2, |z i| : ℝ) : EReal)
     let x : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![3, -(1 / 2 : ℝ)]

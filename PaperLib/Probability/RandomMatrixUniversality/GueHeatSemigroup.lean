@@ -223,11 +223,11 @@ private lemma trace_sq_gaussianEnsemble_two {N : ℕ} (hN : 0 < N) (g : Fin N ×
 
 private lemma unitary_mul_ct {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
     (U : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ = 1 :=
-  Matrix.mem_unitaryGroup_iff.mp U.2
+  Matrix.mem_unitaryGroup_iff.mp U.property
 
 private lemma unitary_ct_mul {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
     (U : Matrix (Fin N) (Fin N) ℂ)ᴴ * (U : Matrix (Fin N) (Fin N) ℂ) = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
+  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.property
 
 /-- Conjugating a Hermitian matrix by any matrix `U` preserves Hermiticity. -/
 theorem isHermitian_conj_unitary {N : ℕ} (U : Matrix (Fin N) (Fin N) ℂ)

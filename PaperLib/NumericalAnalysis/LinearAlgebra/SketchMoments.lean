@@ -81,6 +81,12 @@ and multivariate Gaussian probing vectors:
   `Matrix.matrixExpectation_stdGaussian_outer_sandwich`.
 - `Matrix.exists_sketchMoments_fin_two_witness`,
   `Matrix.exists_not_isPairwiseSymmSubset_and_gaussian_cov_trace_witness_fin_two`.
+
+## References
+
+* Soumyadip Ghosh, Lior Horesh, Vasileios Kalantzis, Yingdong Lu, Tomasz Nowicki, et al.,
+  *Counting Triangles of Graphs via Randomized Trace Estimation with Incomplete Matrix-Vector
+  Products*, arXiv:2606.22629 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

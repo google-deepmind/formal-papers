@@ -60,6 +60,11 @@ leaf-labeling embedding `leaf : X ↪ V`:
 Foundational unrooted phylogenetic `X`-tree and convex character definitions built over
 `PaperLib.Combinatorics.SimpleGraph.TreeGluing` and
 `PaperLib.Combinatorics.SimpleGraph.SubtreeHull`.
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,8 @@ theorem isPhylogeneticXTree_def {V X : Type*} (T : SimpleGraph V) (leaf : X ↪ 
     T.IsPhylogeneticXTree leaf ↔
       T.IsTree ∧ (∀ v : V, T.IsTerminalVertex v ↔ v ∈ Set.range leaf) ∧
         (∀ v : V, ¬T.IsTerminalVertex v → 3 ≤ (T.neighborSet v).ncard) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.isTree, h.isTerminalVertex_iff_mem_range,
+      h.three_le_ncard_neighborSet_of_not_terminal⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- A terminal vertex of any simple graph has at most one neighbor. -/
 theorem IsTerminalVertex.subsingleton_neighborSet {V : Type*} {T : SimpleGraph V} {v : V}
@@ -179,7 +185,8 @@ theorem isBinaryPhylogeneticXTree_def {V X : Type*} (T : SimpleGraph V) (leaf : 
     T.IsBinaryPhylogeneticXTree leaf ↔
       T.IsPhylogeneticXTree leaf ∧
         (∀ v : V, ¬T.IsTerminalVertex v → (T.neighborSet v).ncard = 3) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.toIsPhylogeneticXTree, h.ncard_neighborSet_eq_three_of_not_terminal⟩, fun ⟨h1, h2⟩ ↦
+      ⟨h1, h2⟩⟩
 
 /-- A leaf-preserving graph isomorphism between two `X`-labeled graphs `T₁` and `T₂`. -/
 structure XTreeIso {V₁ V₂ X : Type*} (T₁ : SimpleGraph V₁) (leaf₁ : X ↪ V₁)
@@ -354,7 +361,7 @@ theorem internalTree_def (T : SimpleGraph V) :
 
 @[simp, grind =]
 theorem internalTree_adj {T : SimpleGraph V} {u v : T.internalVertices} :
-    T.internalTree.Adj u v ↔ T.Adj u.1 v.1 := Iff.rfl
+    T.internalTree.Adj u v ↔ T.Adj u.val v.val := Iff.rfl
 
 /-- The set `E⁰(T)` of internal edges of `T` (edges whose endpoints are both non-terminal). -/
 def internalEdgeSet (T : SimpleGraph V) : Set (Sym2 V) :=
@@ -371,18 +378,18 @@ theorem mem_internalEdgeSet_iff {T : SimpleGraph V} {e : Sym2 V} :
 `T.internalTree`. -/
 def internalEdgeSetEquivInternalTreeEdgeSet (T : SimpleGraph V) :
     T.internalEdgeSet ≃ T.internalTree.edgeSet where
-  toFun e := ⟨e.1.attachWith (fun _ hv ↦ e.2.2 _ hv), by
+  toFun e := ⟨e.val.attachWith (fun _ hv ↦ e.property.2 _ hv), by
     rcases e with ⟨e, he, hnt⟩
     induction e using Sym2.ind with | _ a b =>
     change s(⟨a, hnt a (Sym2.mem_mk_left a b)⟩, ⟨b, hnt b (Sym2.mem_mk_right a b)⟩) ∈
       T.internalTree.edgeSet
     simpa [mem_edgeSet, internalTree_adj] using he⟩
-  invFun e := ⟨e.1.map Subtype.val, by
+  invFun e := ⟨e.val.map Subtype.val, by
     rcases e with ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
     refine ⟨by simpa [internalTree_adj] using he, fun w hw ↦ ?_⟩
     rcases Sym2.mem_map.mp hw with ⟨z, _, rfl⟩
-    exact z.2⟩
+    exact z.property⟩
   left_inv e := Subtype.ext (Sym2.attachWith_map_subtypeVal _)
   right_inv e := Subtype.ext (Sym2.map.injective Subtype.val_injective
     (Sym2.attachWith_map_subtypeVal _))
@@ -390,7 +397,7 @@ def internalEdgeSetEquivInternalTreeEdgeSet (T : SimpleGraph V) :
 @[simp]
 theorem internalEdgeSetEquivInternalTreeEdgeSet_symm_apply (T : SimpleGraph V)
     (e : T.internalTree.edgeSet) :
-    ((internalEdgeSetEquivInternalTreeEdgeSet T).symm e).1 = e.1.map Subtype.val := rfl
+    ((internalEdgeSetEquivInternalTreeEdgeSet T).symm e).val = e.val.map Subtype.val := rfl
 
 /-- The number of internal edges of `T` equals the number of edges of `T.internalTree`. -/
 theorem ncard_internalEdgeSet_eq_ncard_edgeSet_internalTree (T : SimpleGraph V) :
@@ -416,10 +423,10 @@ theorem IsPhylogeneticXTree.exists_leaf_mem_splitSide [Finite V] {T : SimpleGrap
   cases z with
   | none => exact (hzne rfl).elim
   | some w =>
-    have hw_leaf : w.1 ∈ T.leaves := (hT.isTree.mem_leaves_splitTree_some_iff hadj w).mp hz
-    have hw_term : T.IsTerminalVertex w.1 := mem_leaves_iff_isTerminalVertex.mp hw_leaf
-    obtain ⟨x, hx⟩ := (hT.isTerminalVertex_iff_mem_range w.1).mp hw_term
-    exact ⟨x, hx ▸ w.2⟩
+    have hw_leaf : w.val ∈ T.leaves := (hT.isTree.mem_leaves_splitTree_some_iff hadj w).mp hz
+    have hw_term : T.IsTerminalVertex w.val := mem_leaves_iff_isTerminalVertex.mp hw_leaf
+    obtain ⟨x, hx⟩ := (hT.isTerminalVertex_iff_mem_range w.val).mp hw_term
+    exact ⟨x, hx ▸ w.property⟩
 
 /-- Every finite phylogenetic `X`-tree on at least `3` leaves has at least one internal vertex. -/
 theorem IsPhylogeneticXTree.nonempty_internalVertices [Finite V] [Fintype X]
@@ -458,18 +465,18 @@ variable {T : SimpleGraph V} {leaf : X ↪ V}
 vertex `u` partition its `3` neighbors. -/
 theorem IsBinaryPhylogeneticXTree.ncard_internalTree_neighborSet_add
     (hT : T.IsBinaryPhylogeneticXTree leaf) (u : T.internalVertices) :
-    (T.internalTree.neighborSet u).ncard + ({x : X | T.Adj u.1 (leaf x)}).ncard = 3 := by
-  have h3 : (T.neighborSet u.1).ncard = 3 :=
-    hT.ncard_neighborSet_eq_three_of_not_terminal u.1 u.2
-  have hfin : (T.neighborSet u.1).Finite := Set.finite_of_ncard_ne_zero (by omega)
+    (T.internalTree.neighborSet u).ncard + ({x : X | T.Adj u.val (leaf x)}).ncard = 3 := by
+  have h3 : (T.neighborSet u.val).ncard = 3 :=
+    hT.ncard_neighborSet_eq_three_of_not_terminal u.val u.property
+  have hfin : (T.neighborSet u.val).Finite := Set.finite_of_ncard_ne_zero (by omega)
   have himg_int : Subtype.val '' T.internalTree.neighborSet u =
-      T.neighborSet u.1 ∩ T.internalVertices := by
+      T.neighborSet u.val ∩ T.internalVertices := by
     ext v
     simp only [Set.mem_image, mem_neighborSet, internalTree_adj, Subtype.exists,
       exists_and_right, exists_eq_right, Set.mem_inter_iff, mem_internalVertices_iff]
     exact ⟨fun ⟨hv, hadj⟩ ↦ ⟨hadj, hv⟩, fun ⟨hadj, hv⟩ ↦ ⟨hv, hadj⟩⟩
-  have himg_leaf : leaf '' {x : X | T.Adj u.1 (leaf x)} =
-      T.neighborSet u.1 \ T.internalVertices := by
+  have himg_leaf : leaf '' {x : X | T.Adj u.val (leaf x)} =
+      T.neighborSet u.val \ T.internalVertices := by
     ext v
     simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_sdiff, mem_neighborSet,
       mem_internalVertices_iff, not_not]
@@ -491,9 +498,9 @@ theorem IsBinaryPhylogeneticXTree.ncard_internalTree_neighborSet_le
 adjacent to at least one labeled leaf. -/
 theorem IsBinaryPhylogeneticXTree.exists_adj_leaf_of_internalTree_lt
     (hT : T.IsBinaryPhylogeneticXTree leaf) {u : T.internalVertices}
-    (hlt : (T.internalTree.neighborSet u).ncard < 3) : ∃ x : X, T.Adj u.1 (leaf x) := by
+    (hlt : (T.internalTree.neighborSet u).ncard < 3) : ∃ x : X, T.Adj u.val (leaf x) := by
   have hsum := hT.ncard_internalTree_neighborSet_add u
-  have hne : ({x : X | T.Adj u.1 (leaf x)}).ncard ≠ 0 := by omega
+  have hne : ({x : X | T.Adj u.val (leaf x)}).ncard ≠ 0 := by omega
   exact Set.nonempty_of_ncard_ne_zero hne
 
 /-- In a finite binary phylogenetic `X`-tree, the number of internal vertices is `|X| - 2`. -/
@@ -613,7 +620,7 @@ private theorem Iso.isSubtree_map_iff {V₁ V₂ : Type*} {G₁ : SimpleGraph V�
       right_inv := fun ⟨w, _⟩ ↦ by simp
       map_rel_iff' := fun {u v} ↦ by
         simp only [Subgraph.coe_adj, Subgraph.map_adj, Relation.Map]
-        refine ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ ?_, fun huv ↦ ⟨u.1, v.1, huv, rfl, rfl⟩⟩
+        refine ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ ?_, fun huv ↦ ⟨u.val, v.val, huv, rfl, rfl⟩⟩
         rw [← e.injective ha, ← e.injective hb]
         exact hab }
   exact hiso.isTree_iff.symm
@@ -788,7 +795,7 @@ theorem isConvexCharacter_iff_exists_connected_extension [Fintype X] [DecidableE
           have hvA : ext v = A := hv
           have hluS : lastU v ∈ S A := hvA ▸ hlastU_mem_S v
           let f : (T.subtreeHull (leaf '' (A : Set X))).coe →g T.induce (S A) :=
-            ⟨fun z ↦ ⟨z.1, z.2⟩, fun h ↦ (T.subtreeHull _).adj_sub h⟩
+            ⟨fun z ↦ ⟨z.val, z.property⟩, fun h ↦ (T.subtreeHull _).adj_sub h⟩
           have hreach₁ : (T.induce {v | ext v = A}).Reachable ⟨leaf a, haC⟩
               ⟨lastU v, hsubA hluS⟩ :=
             ((hHconn.preconnected ⟨leaf a, haS⟩ ⟨lastU v, hluS⟩).map f).map
@@ -828,7 +835,7 @@ theorem IsTree.verts_subtreeHull_subset_connectedComponent_deleteEdges
   have hsub : sub.IsSubtree := by
     rw [Subgraph.isSubtree_iff_connected_of_isAcyclic hT.isAcyclic]
     let f : comp.toSubgraph.coe →g sub.coe :=
-      ⟨fun z ↦ ⟨z.1, z.1, z.2, rfl⟩, fun h ↦ ⟨_, _, h, rfl, rfl⟩⟩
+      ⟨fun z ↦ ⟨z.val, z.val, z.property, rfl⟩, fun h ↦ ⟨_, _, h, rfl, rfl⟩⟩
     have hf : Function.Surjective f := fun ⟨_, u, hu, rfl⟩ ↦ ⟨⟨u, hu⟩, rfl⟩
     exact ⟨comp.connected_toSubgraph.coe.map f hf⟩
   have hleafS : S ⊆ sub.verts := fun v hv ↦ by
@@ -899,7 +906,7 @@ theorem card_parts_edgeCutCharacter_le [Finite V] [Fintype X] [DecidableEq X]
   let χ := edgeCutCharacter T leaf B
   let Gdel := T.deleteEdges B
   let pick : χ.parts → Gdel.ConnectedComponent := fun A ↦
-    Gdel.connectedComponentMk (leaf (Classical.choose (χ.nonempty_of_mem_parts A.2)))
+    Gdel.connectedComponentMk (leaf (Classical.choose (χ.nonempty_of_mem_parts A.property)))
   have hpick_inj : Function.Injective pick := by
     rintro ⟨A, hA⟩ ⟨C, hC⟩ heq
     have ha := Classical.choose_spec (χ.nonempty_of_mem_parts hA)

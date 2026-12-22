@@ -40,6 +40,11 @@ discrete Morse complex, constructs the bundled `ℤ`-graded free resolution of
   `MvPolynomial.subsingleton_morseGradedResolution_X_of_gt`
 - `MvPolynomial.isMonomialIdeal_bmWitnessIdeal`,
   `MvPolynomial.bmWitnessIdeal_morseResolution_properties`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,8 +85,8 @@ lemma morseQuotientAugmentation_def {I : Ideal (MvPolynomial V k)}
     morseQuotientAugmentation ord hA
         (morseBasisGen I A 0 (morseEmptyIdx hItop hA.isHomogeneousTaylorMatching)) =
       Ideal.Quotient.mk I 1 := by
-  have hnot : ¬ ∃ τ, (τ, (morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).1) ∈ A :=
-    fun ⟨τ, hτ⟩ ↦ ((morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).2.2 (τ, _) hτ).2 rfl
+  have hnot : ¬ ∃ τ, (τ, (morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).val) ∈ A :=
+    fun ⟨τ, hτ⟩ ↦ ((morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).property.2 (τ, _) hτ).2 rfl
   have hfix : (morseFlowHom ord hA 0).hom (taylorBasisGen I 0 (taylorEmptyIdx I)) =
       taylorBasisGen I 0 (taylorEmptyIdx I) := by
     rw [morseFlowHom_zero, TauCeti.GradedModuleCat.hom_add, TauCeti.GradedModuleCat.hom_id,
@@ -94,8 +99,8 @@ lemma morseQuotientAugmentation_def {I : Ideal (MvPolynomial V k)}
     | zero => rfl
     | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, hfix]
   rw [morseQuotientAugmentation_def, LinearMap.comp_apply, morseInclHom_basisGen]
-  have hidx : (⟨(morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).1,
-      (morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).2.1⟩ : TaylorBasisIdx I 0) =
+  have hidx : (⟨(morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).val,
+      (morseEmptyIdx hItop hA.isHomogeneousTaylorMatching).property.1⟩ : TaylorBasisIdx I 0) =
       taylorEmptyIdx I := Subtype.ext rfl
   rw [hidx, hpow, taylorQuotientAugmentation_basisGen]
 
@@ -120,7 +125,7 @@ degree `0` with respect to `TauCeti.quotientIdealGrading`. -/
 theorem isHomogeneous_morseQuotientAugmentation {I : Ideal (MvPolynomial V k)}
     (hI : IsMonomialIdeal I) (ord : LinearOrder (minimalMonomialGenFinset I))
     {A : Set (TaylorCell I × TaylorCell I)} (hA : IsHomogeneousAcyclicMatching I A) :
-    TauCeti.LinearMap.IsHomogeneous (morseQuotientAugmentation ord hA)
+    LinearMap.IsHomogeneous (morseQuotientAugmentation ord hA)
       (morseTermObj I A 0).grading.piece
       (TauCeti.quotientIdealGrading V k I
         (TauCeti.isHomogeneous_ideal_of_isMonomialIdeal V k hI)).piece 0 := by

@@ -36,6 +36,11 @@ for Kirila's Dirichlet polynomial decomposition, under standard Lean axioms.
   `RiemannZeta.DerivativeMoments.kirilaWeight_prime_sq_le_half`,
   `RiemannZeta.DerivativeMoments.kirilaWeight_le_one`: dyadic block-length and smoothing-weight
   bounds for Kirila's method.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,7 +176,7 @@ theorem sum_Ioc_prime_one_div_le_ten {y z : ℝ} (hy : 2 ≤ y) (hyz : y ≤ z)
       have h1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
       have hmul : ((11 : ℕ) : ℝ) * (60 / 11 : ℝ) = 60 := by norm_num
       have hpow11 : (Real.exp (60 / 11 : ℝ)) ^ 11 < (250 : ℝ) ^ 11 := by
-        rw [← Real.exp_nat_mul, hmul, show (60 : ℝ) = 60 • (1 : ℝ) by norm_num, Real.exp_nsmul]
+        rw [← Real.exp_natCast_mul, hmul, show (60 : ℝ) = 60 • (1 : ℝ) by norm_num, Real.exp_nsmul]
         exact (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by decide : 60 ≠ 0)).trans (by norm_num)
       exact lt_of_pow_lt_pow_left₀ 11 (by norm_num) hpow11
     simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos _) hexp
@@ -285,7 +290,7 @@ private lemma abs_one_sub_exp_neg_mul_truncExpReal_le {r : ℕ} {x A : ℝ}
       Real.exp (-x) * (Real.exp x - truncExpReal r x) := by
     rw [mul_sub, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
   have hexp_pow : Real.exp ((r : ℝ) * A) * Real.exp (r : ℝ) = (Real.exp (1 + A)) ^ r := by
-    rw [← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
   rw [hid, abs_mul, abs_of_pos (Real.exp_pos (-x))]
   calc
     Real.exp (-x) * |Real.exp x - truncExpReal r x|
@@ -305,13 +310,13 @@ private lemma exp_two_mul_le_of_rel_err {r : ℕ} {x c : ℝ} (_hc0 : 0 ≤ c) (
   rw [mul_assoc, mul_comm (truncExpReal r x) (Real.exp x), ← mul_assoc, ← Real.exp_add,
     neg_add_cancel, Real.exp_zero, one_mul] at h2
   have hsq := pow_le_pow_left₀ (mul_nonneg (by linarith) (Real.exp_nonneg x)) h2 2
-  rwa [mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * x = 2 * x by norm_num] at hsq
+  rwa [mul_pow, ← Real.exp_natCast_mul, show (2 : ℕ) * x = 2 * x by norm_num] at hsq
 
 private lemma rel_err_le_seventeen_div_forty {r : ℕ} {x : ℝ} (hx : |x| ≤ (r : ℝ) / 8) :
     |1 - Real.exp (-x) * truncExpReal r x| ≤ (17 / 40 : ℝ) ^ r := by
   have h18 : Real.exp (1 / 8 : ℝ) < 5 / 4 := by
     have hpow8 : (Real.exp (1 / 8 : ℝ)) ^ 8 < (5 / 4 : ℝ) ^ 8 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
+      rw [← Real.exp_natCast_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
     exact lt_of_pow_lt_pow_left₀ 8 (by norm_num) hpow8
   have he1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hbase : Real.exp (1 + 1 / 8 : ℝ) * (1 / 8) ≤ 17 / 40 := by
@@ -329,10 +334,10 @@ private lemma seventeen_div_forty_pow_le_exp_neg_half (r : ℕ) :
     (17 / 40 : ℝ) ^ r ≤ Real.exp (-(r : ℝ) / 2) := by
   have hhalf : (17 / 40 : ℝ) < Real.exp (-1 / 2 : ℝ) := by
     have hpow2 : (17 / 40 : ℝ) ^ 2 < (Real.exp (-1 / 2 : ℝ)) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact lt_trans (by norm_num) Real.exp_neg_one_gt_d9
+      rw [← Real.exp_natCast_mul]; norm_num; exact lt_trans (by norm_num) Real.exp_neg_one_gt_d9
     exact lt_of_pow_lt_pow_left₀ 2 (Real.exp_nonneg _) hpow2
   have h1 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 17 / 40) hhalf.le r
-  rwa [← Real.exp_nat_mul, show (r : ℝ) * (-1 / 2) = -(r : ℝ) / 2 by ring] at h1
+  rwa [← Real.exp_natCast_mul, show (r : ℝ) * (-1 / 2) = -(r : ℝ) / 2 by ring] at h1
 
 /-- Lower comparison bound between `(1 - exp(-r/2))^2 * exp(2x)` and `(truncExpReal r x)^2`
 for `1 ≤ r` and `|x| ≤ r / 8`. -/
@@ -382,7 +387,7 @@ theorem exp_two_mul_le_two_mul_truncExpReal_sq {r : ℕ} (hr : 8 ≤ r) {x : ℝ
   have hstep : Real.exp (1 + Real.exp (-2 : ℝ)) * Real.exp (-2 : ℝ) ≤ 1 / 2 := by
     rw [← Real.exp_add]
     have hpow7 : (2 : ℝ) ^ 7 < (Real.exp (6 / 7 : ℝ)) ^ 7 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
       rw [show (6 : ℝ) = 6 • (1 : ℝ) by norm_num, Real.exp_nsmul]
       exact lt_of_lt_of_le (by norm_num) (pow_le_pow_left₀ (by positivity) Real.exp_one_gt_d9.le 6)
     have h67 : (2 : ℝ) < Real.exp (6 / 7 : ℝ) := lt_of_pow_lt_pow_left₀ 7 (Real.exp_nonneg _) hpow7

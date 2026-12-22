@@ -32,6 +32,8 @@ axioms.
   John Wiley & Sons, 2014, ISBN 978-1-119-94239-9, Proposition 11.1.
 * P. Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Cambridge University Press,
   1995, `doi:10.1017/CBO9780511623813`, ISBN 0-521-46576-1.
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +82,7 @@ private lemma isCover_graphOn_strip_euclidean {M : ℕ} (f : ℝ → EuclideanSp
       y₀ j - R + (c j : ℝ) * δ ≤ f t j ∧ f t j ≤ y₀ j - R + ((c j : ℝ) + 1) * δ}
   let picks : Finset (Fin M → Fin m) :=
     (Finset.univ : Finset (Fin M → Fin m)).filter fun c ↦ (bin c).Nonempty
-  choose pick hpick using fun (c : picks) ↦ (Finset.mem_filter.mp c.2).2
+  choose pick hpick using fun (c : picks) ↦ (Finset.mem_filter.mp c.property).2
   let D : Finset (ℝ × EuclideanSpace ℝ (Fin M)) := picks.attach.image fun c ↦ (pick c, f (pick c))
   refine ⟨D, fun q hq ↦ ?_, fun p hp ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp (Finset.mem_coe.mp hq) with ⟨c, _, rfl⟩

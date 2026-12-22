@@ -37,6 +37,11 @@ theorem on real closed Hahn series fields over a real closed field `R`, a strict
   `HahnSeries.archimedeanSet_eq_valuationSubring_iff`,
   `TauCeti.puiseuxField_proper_isRealClosed_hahnSeries`,
   `LaurentSeries.isSemireal_and_not_isRealClosed_real`
+
+## References
+
+* Manuel Bodirsky, Mario Kummer, Andreas Thom, *Spectrahedral Shadows and Completely Positive
+  Maps on Real Closed Fields*, arXiv:2206.06312 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ namespace TauCeti.puiseuxField
 noncomputable def mapRingHom {K L : Type*} [Field K] [Field L] (f : K →+* L) :
     puiseuxField K →+* puiseuxField L where
   toFun x := ⟨HahnSeries.mapRingHom f (x : HahnSeries ℚ K), by
-    obtain ⟨n, hn⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp x.2
+    obtain ⟨n, hn⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp x.property
     exact TauCeti.mem_puiseuxField_iff_exists_den_dvd.mpr ⟨n, fun q hq ↦ hn q (by
       rwa [HahnSeries.mapRingHom_apply, HahnSeries.support_map_of_injective _ f.injective] at hq)⟩⟩
   map_one' := Subtype.ext (map_one (HahnSeries.mapRingHom f))
@@ -165,21 +170,22 @@ noncomputable def quadraticAlgebraEquiv :
         QuadraticAlgebra.im_smul, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
   have hmem (f : puiseuxField C) (g : HahnSeries ℚ R)
       (hg : ∀ q, (f : HahnSeries ℚ C).coeff q = 0 → g.coeff q = 0) : g ∈ puiseuxField R :=
-    let ⟨n, hn⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp f.2
+    let ⟨n, hn⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp f.property
     TauCeti.mem_puiseuxField_iff_exists_den_dvd.mpr ⟨n, fun q hq ↦ hn q (mt (hg q) hq)⟩
-  { toFun := toF, invFun := fun f ↦ ⟨⟨(eH.symm f).re, hmem f _ fun q h ↦ by simp [eH, h]⟩,
-      ⟨(eH.symm f).im, hmem f _ fun q h ↦ by simp [eH, h]⟩⟩
-    left_inv := fun z ↦ let h := eH.symm_apply_apply ⟨z.re, z.im⟩; QuadraticAlgebra.ext
-        (Subtype.ext <| by change (eH.symm (toF z)).re = _; rw [hcoe]; exact congrArg _ h)
-        (Subtype.ext <| by change (eH.symm (toF z)).im = _; rw [hcoe]; exact congrArg _ h)
-    right_inv := fun f ↦ Subtype.ext <| by rw [hcoe]; exact eH.apply_symm_apply _
-    map_mul' := fun z w ↦ Subtype.ext <| by
-      rw [hcoe, IntermediateField.coe_mul, hcoe, hcoe, ← map_mul eH]
-      exact congrArg _ (by apply QuadraticAlgebra.ext <;> simp)
-    map_add' := fun z w ↦ Subtype.ext <| by
-      rw [hcoe, IntermediateField.coe_add, hcoe, hcoe, ← map_add eH]
-      exact congrArg _ (by apply QuadraticAlgebra.ext <;> simp)
-    commutes' := fun x ↦ Subtype.ext <| by rw [hcoe]; exact eH.commutes x }
+  AlgEquiv.ofCommutes
+    { toFun := toF, invFun := fun f ↦ ⟨⟨(eH.symm f).re, hmem f _ fun q h ↦ by simp [eH, h]⟩,
+        ⟨(eH.symm f).im, hmem f _ fun q h ↦ by simp [eH, h]⟩⟩
+      left_inv := fun z ↦ let h := eH.symm_apply_apply ⟨z.re, z.im⟩; QuadraticAlgebra.ext
+          (Subtype.ext <| by change (eH.symm (toF z)).re = _; rw [hcoe]; exact congrArg _ h)
+          (Subtype.ext <| by change (eH.symm (toF z)).im = _; rw [hcoe]; exact congrArg _ h)
+      right_inv := fun f ↦ Subtype.ext <| by rw [hcoe]; exact eH.apply_symm_apply _
+      map_mul' := fun z w ↦ Subtype.ext <| by
+        rw [hcoe, IntermediateField.coe_mul, hcoe, hcoe, ← map_mul eH]
+        exact congrArg _ (by apply QuadraticAlgebra.ext <;> simp)
+      map_add' := fun z w ↦ Subtype.ext <| by
+        rw [hcoe, IntermediateField.coe_add, hcoe, hcoe, ← map_add eH]
+        exact congrArg _ (by apply QuadraticAlgebra.ext <;> simp) }
+    (fun x ↦ Subtype.ext <| by change (toF _ : HahnSeries ℚ C) = _; rw [hcoe]; exact eH.commutes x)
 
 attribute [local instance] algebraQuadraticAlgebra in
 /-- Explicit evaluation formula for `TauCeti.puiseuxField.quadraticAlgebraEquiv R`. -/
@@ -392,7 +398,7 @@ theorem valuationSubring_def :
 `0 < f.orderTop`. -/
 theorem mem_maximalIdeal_valuationSubring_iff {f : valuationSubring Γ K} :
     f ∈ IsLocalRing.maximalIdeal (valuationSubring Γ K) ↔ 0 < (f : HahnSeries Γ K).orderTop := by
-  change (⟨(f : HahnSeries Γ K), f.2⟩ : (HahnSeries.valuation Γ K).valuationSubring) ∈
+  change (⟨(f : HahnSeries Γ K), f.property⟩ : (HahnSeries.valuation Γ K).valuationSubring) ∈
     IsLocalRing.maximalIdeal (HahnSeries.valuation Γ K).valuationSubring ↔ _
   rw [Valuation.mem_maximalIdeal_iff, ← exp_zero, ← neg_zero, HahnSeries.valuation_lt_exp_neg_iff]
   rfl
@@ -401,7 +407,7 @@ theorem mem_maximalIdeal_valuationSubring_iff {f : valuationSubring Γ K} :
 @[simp, grind =] theorem isUnit_valuationSubring_iff {f : valuationSubring Γ K} :
     IsUnit f ↔ (f : HahnSeries Γ K).orderTop = 0 := by
   rw [← IsLocalRing.notMem_maximalIdeal, mem_maximalIdeal_valuationSubring_iff, not_lt]
-  exact ⟨fun h ↦ le_antisymm h (mem_valuationSubring_iff.mp f.2), fun h ↦ h.le⟩
+  exact ⟨fun h ↦ le_antisymm h (mem_valuationSubring_iff.mp f.property), fun h ↦ h.le⟩
 
 variable (Γ K) in
 /-- Constant-coefficient projection `f ↦ f.coeff 0` on `HahnSeries.valuationSubring Γ K`. -/
@@ -411,8 +417,8 @@ def constantCoeffHom : valuationSubring Γ K →+* K where
   map_zero' := by simp
   map_add' _ _ := by simp
   map_mul' f g := by
-    exact coeff_zero_mul_of_nonneg (mem_valuationSubring_iff.mp f.2)
-      (mem_valuationSubring_iff.mp g.2)
+    exact coeff_zero_mul_of_nonneg (mem_valuationSubring_iff.mp f.property)
+      (mem_valuationSubring_iff.mp g.property)
 
 /-- Evaluation formula for `HahnSeries.constantCoeffHom Γ K`. -/
 @[simp, grind =] theorem constantCoeffHom_apply (f : valuationSubring Γ K) :
@@ -423,7 +429,7 @@ theorem ker_constantCoeffHom :
     RingHom.ker (constantCoeffHom Γ K) = IsLocalRing.maximalIdeal (valuationSubring Γ K) := by
   ext f
   rw [RingHom.mem_ker, constantCoeffHom_apply, mem_maximalIdeal_valuationSubring_iff,
-    orderTop_pos_iff_coeff_zero_eq_zero_of_nonneg (mem_valuationSubring_iff.mp f.2)]
+    orderTop_pos_iff_coeff_zero_eq_zero_of_nonneg (mem_valuationSubring_iff.mp f.property)]
 
 /-- `HahnSeries.constantCoeffHom Γ K` is surjective, split by `single 0 c`. -/
 theorem constantCoeffHom_surjective : Function.Surjective (constantCoeffHom Γ K) := fun c ↦
@@ -518,8 +524,7 @@ field of characteristic zero and `Γ` is a divisible linearly ordered abelian gr
 theorem isAlgClosed_of_divisible {Γ C : Type*} [AddCommGroup Γ] [LinearOrder Γ]
     [IsOrderedAddMonoid Γ] [Field C] [IsAlgClosed C] [CharZero C]
     (hdiv : ∀ (g : Γ) (n : ℕ), 0 < n → ∃ d : Γ, n • d = g) : IsAlgClosed (HahnSeries Γ C) := by
-  obtain ⟨hΓ⟩ := (nonempty_divisibleBy_nat_iff (Γ := Γ)).mpr
-    fun n hn g ↦ hdiv g n (Nat.pos_of_ne_zero hn)
+  have : IsDivisibleBy Γ ℕ := ⟨fun g n hn ↦ hdiv g n (Nat.pos_of_ne_zero hn)⟩
   exact instIsAlgClosedHahnSeries
 
 /-- Over any real closed field `R` and divisible linearly ordered abelian group `Γ`, the Hahn series
@@ -527,16 +532,14 @@ field `HahnSeries Γ R` is real closed. -/
 theorem isRealClosed_of_divisible {Γ R : Type*} [AddCommGroup Γ] [LinearOrder Γ]
     [IsOrderedAddMonoid Γ] [Field R] [IsRealClosed R]
     (hdiv : ∀ (g : Γ) (n : ℕ), 0 < n → ∃ d : Γ, n • d = g) : IsRealClosed (HahnSeries Γ R) := by
-  obtain ⟨hΓ⟩ := (nonempty_divisibleBy_nat_iff (Γ := Γ)).mpr
-    fun n hn g ↦ hdiv g n (Nat.pos_of_ne_zero hn)
+  have : IsDivisibleBy Γ ℕ := ⟨fun g n hn ↦ hdiv g n (Nat.pos_of_ne_zero hn)⟩
   exact instIsRealClosedHahnSeries
 
 /-- Conversely, if `HahnSeries Γ R` is real closed (for any field `R`), then `Γ` is divisible. -/
 theorem divisible_of_isRealClosed (R : Type*) {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ]
     [IsOrderedAddMonoid Γ] [Field R] [IsRealClosed (HahnSeries Γ R)]
     (g : Γ) (n : ℕ) (hn : 0 < n) : ∃ d : Γ, n • d = g :=
-  nonempty_divisibleBy_nat_iff.mp
-    (nonempty_divisibleBy_of_isRealClosed_hahnSeries (Γ := Γ) (R := R)) n hn.ne' g
+  (isDivisibleBy_of_isRealClosed_hahnSeries (Γ := Γ) (R := R)).exists_div g hn.ne'
 
 /-- **Mac Lane–Krull–Ribemboim real-closedness characterization**: for any field `R` and
 linearly ordered abelian group `Γ`, `HahnSeries Γ R` is real closed if and only if `R` is real
@@ -545,9 +548,10 @@ theorem isRealClosed_iff_divisible {Γ R : Type*} [AddCommGroup Γ] [LinearOrder
     [IsOrderedAddMonoid Γ] [Field R] :
     IsRealClosed (HahnSeries Γ R) ↔
       IsRealClosed R ∧ ∀ (g : Γ) (n : ℕ), 0 < n → ∃ d : Γ, n • d = g := by
-  rw [isRealClosed_hahnSeries_iff, nonempty_divisibleBy_nat_iff]
+  rw [isRealClosed_hahnSeries_iff]
   exact and_congr_right fun _ ↦
-    ⟨fun h g n hn ↦ h n hn.ne' g, fun h n hn g ↦ h g n (Nat.pos_of_ne_zero hn)⟩
+    ⟨fun h g _ hn ↦ h.exists_div g hn.ne',
+      fun h ↦ ⟨fun g n hn ↦ h g n (Nat.pos_of_ne_zero hn)⟩⟩
 
 /-- When `R` is a strictly ordered field and `HahnSeries Γ R` is real closed, the lexicographic
 linear order on `Lex (HahnSeries Γ R)` coincides with `IsRealClosed.linearOrder`. -/
@@ -729,7 +733,7 @@ theorem puiseuxField_eq_algebraicClosure_laurentSeries (R : Type*) [Field R] [Is
       have := IsRealClosed.isStrictOrderedRing (HahnSeries ℚ R)
       exact IsRealClosed.algebraicClosure_eq_bot
     obtain ⟨y, rfl⟩ := IntermediateField.mem_bot.mp (hbot ▸ mem_algebraicClosure_iff.mpr hx_over_P)
-    exact y.2
+    exact y.property
 
 /-- Over any real closed field `R`, `TauCeti.puiseuxField R` is a proper real closed subfield of
 `HahnSeries ℚ R` coinciding with the relative algebraic closure of `R⸨X⸩`. -/

@@ -46,6 +46,11 @@ measure, and deduces the four Haar averaging formulas needed for radial visibili
   `MeasureTheory.lintegral_orthHyperplaneEmbed_eq`,
   `MeasureTheory.lintegral_rieszEnergy_map_orthHyperplaneProj_le`,
   `MeasureTheory.le_measure_orthHyperplaneProj_norm_le`: orthogonal-group averaging consequences.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ def orthSphereOrbit {m : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1)
     (Q : Matrix.orthogonalGroup (Fin (m + 1)) ℝ) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
-  ⟨orthToLinearIsometryEquiv Q u.1, by
+  ⟨orthToLinearIsometryEquiv Q u.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
     exact norm_eq_of_mem_sphere u⟩
 
@@ -145,7 +150,7 @@ def orthSphereOrbit {m : ℕ}
 lemma orthSphereOrbit_def {m : ℕ} (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1)
     (Q : Matrix.orthogonalGroup (Fin (m + 1)) ℝ) :
     (orthSphereOrbit u Q : EuclideanSpace ℝ (Fin (m + 1))) =
-      orthToLinearIsometryEquiv Q u.1 := by
+      orthToLinearIsometryEquiv Q u.val := by
   unfold orthSphereOrbit
   rfl
 
@@ -179,8 +184,8 @@ private lemma continuous_orthApply_uncurry (n : ℕ) :
       Continuous fun p : Matrix.orthogonalGroup (Fin n) ℝ × EuclideanSpace ℝ (Fin n) ↦
         (p.1 : Matrix (Fin n) (Fin n) ℝ) i j * p.2.ofLp j := fun j ↦ by
     have hM : Continuous fun p : Matrix.orthogonalGroup (Fin n) ℝ × EuclideanSpace ℝ (Fin n) ↦
-        (p.1.1 : Fin n → Fin n → ℝ) :=
-      continuous_subtype_val.comp continuous_fst
+        (p.1.val : Fin n → Fin n → ℝ) :=
+      continuous_subtypeVal.comp continuous_fst
     have h1 : Continuous fun p : Matrix.orthogonalGroup (Fin n) ℝ × EuclideanSpace ℝ (Fin n) ↦
         (p.1 : Matrix (Fin n) (Fin n) ℝ) i j :=
       (continuous_apply j).comp ((continuous_apply i).comp hM)
@@ -219,7 +224,7 @@ private lemma continuous_orthSphereOrbit_uncurry (m : ℕ) :
       Matrix.orthogonalGroup (Fin (m + 1)) ℝ ↦ orthSphereOrbit p.1 p.2 := by
   refine continuous_induced_rng.mpr ?_
   refine ((continuous_orthApply_uncurry (m + 1)).comp
-    (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst))).congr fun p ↦ ?_
+    (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst))).congr fun p ↦ ?_
   exact (orthSphereOrbit_def p.1 p.2).symm
 
 /-- Adjoint duality between `orthHyperplaneProj m Q` and `orthHyperplaneEmbed m Q`. -/
@@ -380,19 +385,19 @@ private lemma exists_orthGroup_map_unit {m : ℕ}
   · subst huv
     refine ⟨1, Subtype.ext ?_⟩
     simp [orthSphereOrbit_def]
-  · have ha : ‖u.1‖ = 1 := norm_eq_of_mem_sphere u
-    have hb : ‖v.1‖ = 1 := norm_eq_of_mem_sphere v
-    have hw_ne : u.1 - v.1 ≠ 0 := sub_ne_zero.mpr (fun h ↦ huv (Subtype.ext h))
-    have hw_sq_ne : ‖u.1 - v.1‖ ^ 2 ≠ 0 := (sq_pos_of_pos (norm_pos_iff.mpr hw_ne)).ne'
+  · have ha : ‖u.val‖ = 1 := norm_eq_of_mem_sphere u
+    have hb : ‖v.val‖ = 1 := norm_eq_of_mem_sphere v
+    have hw_ne : u.val - v.val ≠ 0 := sub_ne_zero.mpr (fun h ↦ huv (Subtype.ext h))
+    have hw_sq_ne : ‖u.val - v.val‖ ^ 2 ≠ 0 := (sq_pos_of_pos (norm_pos_iff.mpr hw_ne)).ne'
     obtain ⟨Q, hQ⟩ := orthToLinearIsometryEquiv_surjective (m + 1)
       (householderLinearIsometryEquiv hw_ne)
     refine ⟨Q, Subtype.ext ?_⟩
     rw [orthSphereOrbit_def, hQ]
-    change householderReflectMap (u.1 - v.1) u.1 = v.1
+    change householderReflectMap (u.val - v.val) u.val = v.val
     dsimp only [householderReflectMap]
-    have hwa : 2 * ⟪u.1 - v.1, u.1⟫_ℝ = ‖u.1 - v.1‖ ^ 2 := by
+    have hwa : 2 * ⟪u.val - v.val, u.val⟫_ℝ = ‖u.val - v.val‖ ^ 2 := by
       rw [norm_sub_sq_real, inner_sub_left, real_inner_self_eq_norm_sq, ha, hb,
-        real_inner_comm v.1 u.1]
+        real_inner_comm v.val u.val]
       ring
     rw [hwa, div_self hw_sq_ne, one_smul, sub_sub_cancel]
 
@@ -612,33 +617,33 @@ theorem lintegral_orthHyperplaneEmbed_eq {m : ℕ} (hm : 1 ≤ m)
   rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hmeas_eta,
     finrank_euclideanSpace_fin]
   have hcont_smul1 : ∀ r : ℝ,
-      Continuous fun ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ r • ω.1 :=
+      Continuous fun ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ r • ω.val :=
     fun _ ↦ by fun_prop
   have hmeas_smul_H : ∀ r : ℝ, Measurable fun ω :
-      Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ H (r • ω.1) :=
+      Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ H (r • ω.val) :=
     fun r ↦ hH.comp (hcont_smul1 r).measurable
   have hcont_prod1 : Continuous fun p :
-      ℝ × Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ p.1 • p.2.1 := by fun_prop
+      ℝ × Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 ↦ p.1 • p.2.val := by fun_prop
   have hcont_prod2 : Continuous fun p :
-      Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 × ℝ ↦ p.2 • p.1.1 := by fun_prop
+      Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 × ℝ ↦ p.2 • p.1.val := by fun_prop
   have hray : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1,
       (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (m - 1)) *
-          ∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.1)) ∂μH) =
+          ∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.val)) ∂μH) =
         (σ univ)⁻¹ * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (m - 1)) *
           ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-            H (r • ω.1) ∂σ := fun u ↦ by
+            H (r • ω.val) ∂σ := fun u ↦ by
     let u' : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
-      ⟨euclideanEmbedFirst m u.1, by
+      ⟨euclideanEmbedFirst m u.val, by
         rw [mem_sphere_zero_iff_norm, LinearIsometry.norm_map]
         exact norm_eq_of_mem_sphere u⟩
     have horb_meas : Measurable fun Q ↦ orthSphereOrbit u' Q⁻¹ :=
       ((continuous_orthSphereOrbit_uncurry m).comp
         (continuous_const.prodMk continuous_inv)).measurable
     have hinner_r : ∀ r : ℝ,
-        (∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.1)) ∂μH) =
+        (∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.val)) ∂μH) =
           (σ univ)⁻¹ * ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-            H (r • ω.1) ∂σ := fun r ↦ by
-      have heq_Q : ∀ Q, orthHyperplaneEmbed m Q (r • u.1) =
+            H (r • ω.val) ∂σ := fun r ↦ by
+      have heq_Q : ∀ Q, orthHyperplaneEmbed m Q (r • u.val) =
           r • (orthSphereOrbit u' Q⁻¹ : EuclideanSpace ℝ (Fin (m + 1))) := fun Q ↦ by
         rw [map_smul, orthHyperplaneEmbed_apply, orthSphereOrbit_def, map_inv,
           LinearIsometryEquiv.coe_inv]
@@ -651,14 +656,14 @@ theorem lintegral_orthHyperplaneEmbed_eq {m : ℕ} (hm : 1 ≤ m)
       exact Measure.toSphere_ne_zero (μ := (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))))
         (Measure.measure_univ_eq_zero.mp h0)
     calc (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (m - 1)) *
-            ∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.1)) ∂μH)
+            ∫⁻ Q, H (orthHyperplaneEmbed m Q (r • u.val)) ∂μH)
         = ∫⁻ r in Ioi (0 : ℝ), (σ univ)⁻¹ *
             (ENNReal.ofReal (r ^ (m - 1)) *
-              ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1, H (r • ω.1) ∂σ) := by
+              ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1, H (r • ω.val) ∂σ) := by
           refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
           rw [hinner_r r, mul_left_comm]
       _ = (σ univ)⁻¹ * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (m - 1)) *
-            ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1, H (r • ω.1) ∂σ :=
+            ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1, H (r • ω.val) ∂σ :=
           lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hσ_ne0)
   simp_rw [hray]
   rw [lintegral_const, mul_comm _ (σm univ), ← mul_assoc, ← div_eq_mul_inv]
@@ -671,10 +676,10 @@ theorem lintegral_orthHyperplaneEmbed_eq {m : ℕ} (hm : 1 ≤ m)
   have hswap_rhs :
       (∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
         (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ m) *
-          (H (r • ω.1) * ‖r • ω.1‖ₑ ^ (-1 : ℝ))) ∂σ) =
+          (H (r • ω.val) * ‖r • ω.val‖ₑ ^ (-1 : ℝ))) ∂σ) =
       ∫⁻ r in Ioi (0 : ℝ),
         ∫⁻ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-          ENNReal.ofReal (r ^ m) * (H (r • ω.1) * ‖r • ω.1‖ₑ ^ (-1 : ℝ)) ∂σ := by
+          ENNReal.ofReal (r ^ m) * (H (r • ω.val) * ‖r • ω.val‖ₑ ^ (-1 : ℝ)) ∂σ := by
     refine lintegral_lintegral_swap ?_
     have hm1 : Measurable fun p :
         Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 × ℝ ↦
@@ -683,9 +688,9 @@ theorem lintegral_orthHyperplaneEmbed_eq {m : ℕ} (hm : 1 ≤ m)
   rw [hswap_rhs]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   have hpow : ∀ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-      ENNReal.ofReal (r ^ m) * (H (r • ω.1) * ‖r • ω.1‖ₑ ^ (-1 : ℝ)) =
-        ENNReal.ofReal (r ^ (m - 1)) * H (r • ω.1) := fun ω ↦ by
-    have hnorm : ‖r • ω.1‖ₑ = ENNReal.ofReal r := by
+      ENNReal.ofReal (r ^ m) * (H (r • ω.val) * ‖r • ω.val‖ₑ ^ (-1 : ℝ)) =
+        ENNReal.ofReal (r ^ (m - 1)) * H (r • ω.val) := fun ω ↦ by
+    have hnorm : ‖r • ω.val‖ₑ = ENNReal.ofReal r := by
       rw [← ofReal_norm, norm_smul, norm_eq_of_mem_sphere ω, mul_one,
         Real.norm_of_nonneg hr.le]
     have hr_inv : (ENNReal.ofReal r) ^ (-1 : ℝ) = ENNReal.ofReal r⁻¹ := by
@@ -898,10 +903,10 @@ private lemma lintegral_rieszEnergy_map_orthHyperplaneProj_le_succ (n : ℕ)
   let σ := (volume : Measure (EuclideanSpace ℝ (Fin (n + 2)))).toSphere
   let σn := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere
   let g : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 → ℝ≥0∞ :=
-    fun ω ↦ ‖euclideanDropLast (n + 1) ω.1‖ₑ ^ (-β)
+    fun ω ↦ ‖euclideanDropLast (n + 1) ω.val‖ₑ ^ (-β)
   have hg_meas : Measurable g :=
     (continuous_eNorm.comp ((continuous_euclideanDropLast (n + 1)).comp
-      continuous_subtype_val)).measurable.pow_const (-β)
+      continuous_subtypeVal)).measurable.pow_const (-β)
   let C₀ : ℝ≥0∞ := (σ univ)⁻¹ * ∫⁻ ω, g ω ∂σ
   have hC₀_lt_top : C₀ < ⊤ := by
     have hσ_pos : σ univ ≠ 0 := by
@@ -993,10 +998,10 @@ private lemma lintegral_rieszEnergy_map_orthHyperplaneProj_le_succ (n : ℕ)
             (orthHyperplaneProj (n + 1) Q p.2) ^ (-β) =
           edist p.1 p.2 ^ (-β) * g (orthSphereOrbit u Q) := fun Q ↦ by
       have hlin : orthHyperplaneProj (n + 1) Q p.1 - orthHyperplaneProj (n + 1) Q p.2 =
-          ‖z‖ • euclideanDropLast (n + 1) (orthSphereOrbit u Q).1 := by
+          ‖z‖ • euclideanDropLast (n + 1) (orthSphereOrbit u Q).val := by
         rw [← map_sub, show p.1 - p.2 = z from rfl, orthHyperplaneProj_apply,
           orthSphereOrbit_def, ← euclideanDropLast_smul, ← map_smul, smul_inv_smul₀ hz_pos.ne']
-      set v := euclideanDropLast (n + 1) (orthSphereOrbit u Q).1
+      set v := euclideanDropLast (n + 1) (orthSphereOrbit u Q).val
       have hed_p : edist p.1 p.2 = ENNReal.ofReal ‖z‖ := by
         rw [edist_dist, dist_eq_norm]
       rw [eDist_eq_eNorm_sub, hlin]
@@ -1070,17 +1075,17 @@ private lemma le_measure_orthHyperplaneProj_norm_le_succ (n : ℕ)
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
         abs_of_pos (inv_pos.mpr hz_pos), inv_mul_cancel₀ hz_pos.ne']⟩
   let T : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
-    {ω | ‖z‖ * ‖euclideanDropLast (n + 1) ω.1‖ ≤ ε}
+    {ω | ‖z‖ * ‖euclideanDropLast (n + 1) ω.val‖ ≤ ε}
   let oneT : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 → ℝ≥0∞ := fun _ ↦ 1
   have hT_closed : IsClosed T :=
     isClosed_le (continuous_const.mul (continuous_norm.comp
-      ((continuous_euclideanDropLast (n + 1)).comp continuous_subtype_val))) continuous_const
+      ((continuous_euclideanDropLast (n + 1)).comp continuous_subtypeVal))) continuous_const
   have hpre : {Q : Matrix.orthogonalGroup (Fin (n + 2)) ℝ |
       ‖orthHyperplaneProj (n + 1) Q z‖ ≤ ε} = (orthSphereOrbit u) ⁻¹' T := by
     ext Q
     simp only [mem_ofPred_eq, mem_preimage, T]
     have hlin : orthHyperplaneProj (n + 1) Q z =
-        ‖z‖ • euclideanDropLast (n + 1) (orthSphereOrbit u Q).1 := by
+        ‖z‖ • euclideanDropLast (n + 1) (orthSphereOrbit u Q).val := by
       rw [orthHyperplaneProj_apply, orthSphereOrbit_def, ← euclideanDropLast_smul,
         ← map_smul, smul_inv_smul₀ hz_pos.ne']
     rw [hlin, norm_smul, Real.norm_of_nonneg hz_pos.le]
@@ -1121,7 +1126,7 @@ private lemma le_measure_orthHyperplaneProj_norm_le_succ (n : ℕ)
         sphereSlice η s ∈ T := fun η ↦ by
       have hcos_nn : 0 ≤ Real.cos s := by
         rw [hcos_eq]; exact Real.sin_nonneg_of_nonneg_of_le_pi hφ_pos (by linarith)
-      change ‖z‖ * ‖euclideanDropLast (n + 1) (sphereSlice η s).1‖ ≤ ε
+      change ‖z‖ * ‖euclideanDropLast (n + 1) (sphereSlice η s).val‖ ≤ ε
       rw [euclideanDropLast_sphereSlice, norm_smul, norm_eq_of_mem_sphere η, mul_one,
         Real.norm_of_nonneg hcos_nn]
       exact (le_div_iff₀' hz_pos).mp hcos_le

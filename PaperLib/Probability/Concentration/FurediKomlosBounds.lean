@@ -26,6 +26,12 @@ trace-moment and expected Euclidean operator-norm bounds for symmetric random ma
   `E[tr (W ^ (2 * k))] ≤ N * 4 ^ (2 * k) * (k + 1) * (4 * σ² * N + 128 * K² * k⁴) ^ k`.
 * `ProbabilityTheory.integral_l2_opNorm_symmOfUpperTri_le`: expected operator-norm bound
   `E[‖W‖] ≤ 16 * σ * √N + 96 * K * (⌊log₂ N⌋ + 1)²`.
+
+## References
+
+* Pierfrancesco Dionigi, Dániel Keliger, *The effects of initial conditions on the accuracy of
+  mean-field approximations of Markov processes on large random graphs*, arXiv:2506.12872 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,16 +91,16 @@ private lemma iIndepFun.integral_prod_eq_prod_integral_fin {Ω : Type*} [Measura
   simp_rw [hS_prod]
   change (∫ ω, ∏ p ∈ S, X p ω ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p), a t) ∂μ) =
     ∏ p ∈ S, ∫ ω, X p ω ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p), a t) ∂μ
-  let Y : S → Ω → ℝ := fun p ω ↦ X p.1 ω ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.1), a t)
+  let Y : S → Ω → ℝ := fun p ω ↦ X p.val ω ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.val), a t)
   have hY_indep : iIndepFun Y μ := by
-    have hcomp : iIndepFun (fun p : S ↦ X p.1) μ :=
+    have hcomp : iIndepFun (fun p : S ↦ X p.val) μ :=
       iIndepFun.precomp (ι' := S) (g := Subtype.val) Subtype.coe_injective hindep
-    exact hcomp.comp (fun p x ↦ x ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.1), a t))
+    exact hcomp.comp (fun p x ↦ x ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.val), a t))
       (fun _ ↦ measurable_id.pow_const _)
   have hY_int : ∀ p : S, Integrable (Y p) μ := fun p ↦ by
-    obtain ⟨C, hC⟩ := hbd p.1
-    refine (integrable_const (C ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.1), a t))).mono'
-      ((hmeas p.1).pow_const _).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
+    obtain ⟨C, hC⟩ := hbd p.val
+    refine (integrable_const (C ^ (∑ t ∈ Finset.univ.filter (fun t ↦ f t = p.val), a t))).mono'
+      ((hmeas p.val).pow_const _).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (hC ω) _
   have hprod := iIndepFun.integral_prod_eq_prod_integral hY_indep
@@ -147,14 +153,14 @@ private lemma card_vertices_sub_one_le_card_walkEdges {k N : ℕ} (hk : 1 ≤ k)
       have hne : S.Nonempty := ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs⟩⟩
       exact (by simpa [ft, S, hne] using
         Finset.min'_le S s (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs⟩))
-  have hft_pos : ∀ x ∈ vis.erase (toClosedWalk hk w 0), 0 < (ft x).1 := fun x hx ↦ by
+  have hft_pos : ∀ x ∈ vis.erase (toClosedWalk hk w 0), 0 < (ft x).val := fun x hx ↦ by
     obtain ⟨hne0, hxv⟩ := Finset.mem_erase.mp hx
     by_contra h0
     have hz : ft x = 0 := Fin.ext (Nat.eq_zero_of_not_pos h0)
     exact hne0 ((hft_sp x hxv).symm.trans (hz ▸ rfl))
   let firstEdge (x : Fin N) : Sym2 (Fin N) :=
     if hx : x ∈ vis.erase (toClosedWalk hk w 0) then
-      let s₀ : Fin (2 * k) := ⟨(ft x).1 - 1, by
+      let s₀ : Fin (2 * k) := ⟨(ft x).val - 1, by
         have := (ft x).isLt; have := hft_pos x hx; omega⟩
       s(toClosedWalk hk w s₀.castSucc, toClosedWalk hk w s₀.succ)
     else s(toClosedWalk hk w 0, toClosedWalk hk w 0)
@@ -172,8 +178,8 @@ private lemma card_vertices_sub_one_le_card_walkEdges {k N : ℕ} (hk : 1 ≤ k)
     have hx₂' : x₂ ∈ vis.erase (toClosedWalk hk w 0) := hx₂
     have hp₁ := hft_pos x₁ hx₁'
     have hp₂ := hft_pos x₂ hx₂'
-    let s₁ : Fin (2 * k) := ⟨(ft x₁).1 - 1, by have := (ft x₁).isLt; omega⟩
-    let s₂ : Fin (2 * k) := ⟨(ft x₂).1 - 1, by have := (ft x₂).isLt; omega⟩
+    let s₁ : Fin (2 * k) := ⟨(ft x₁).val - 1, by have := (ft x₁).isLt; omega⟩
+    let s₂ : Fin (2 * k) := ⟨(ft x₂).val - 1, by have := (ft x₂).isLt; omega⟩
     have hs₁_succ : toClosedWalk hk w s₁.succ = x₁ := by
       have : s₁.succ = ft x₁ := Fin.ext (by simp [s₁]; omega)
       rw [this]; exact hft_sp x₁ (Finset.mem_of_mem_erase hx₁')
@@ -199,12 +205,12 @@ private lemma card_vertices_sub_one_le_card_walkEdges {k N : ℕ} (hk : 1 ≤ k)
     rw [Sym2.mem_iff] at hmem1 hmem2
     have hpre1 : toClosedWalk hk w s₂.castSucc = x₁ := (hmem1.resolve_right hne).symm
     have hpre2 : toClosedWalk hk w s₁.castSucc = x₂ := (hmem2.resolve_right (Ne.symm hne)).symm
-    have hlt1 : (ft x₁).1 < (ft x₂).1 := by
+    have hlt1 : (ft x₁).val < (ft x₂).val := by
       have := hft_min x₁ s₂.castSucc hpre1
-      change (ft x₁).1 ≤ s₂.1 at this; simp only [s₂] at this; omega
-    have hlt2 : (ft x₂).1 < (ft x₁).1 := by
+      change (ft x₁).val ≤ s₂.val at this; simp only [s₂] at this; omega
+    have hlt2 : (ft x₂).val < (ft x₁).val := by
       have := hft_min x₂ s₁.castSucc hpre2
-      change (ft x₂).1 ≤ s₁.1 at this; simp only [s₁] at this; omega
+      change (ft x₂).val ≤ s₁.val at this; simp only [s₁] at this; omega
     omega
   have hcard_er : (vis.erase (toClosedWalk hk w 0)).card =
       (Finset.univ.image (toClosedWalk hk w)).card - 1 :=
@@ -226,7 +232,7 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
     (walkEdges (toClosedWalk hk w)).card = e
   by_cases hW_empty : W_ve = ∅
   · change W_ve.card ≤ _; rw [hW_empty]; simp
-  obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hW_empty
+  obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hW_empty
   let ft (w : Fin (2 * k) → Fin N) (x : Fin N) : Fin (2 * k + 1) :=
     if h : (Finset.univ.filter fun s : Fin (2 * k + 1) ↦ toClosedWalk hk w s = x).Nonempty then
       (Finset.univ.filter fun s : Fin (2 * k + 1) ↦ toClosedWalk hk w s = x).min' h
@@ -285,7 +291,7 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
       exact (Finset.card_lt_card hsub).ne heq.symm
   have hrank_surj : ∀ (w : Fin (2 * k) → Fin N)
       (_hv_eq : (Finset.univ.image (toClosedWalk hk w)).card = v) (i : Fin v),
-      ∃ x ∈ Finset.univ.image (toClosedWalk hk w), rank w x = i.1 := by
+      ∃ x ∈ Finset.univ.image (toClosedWalk hk w), rank w x = i.val := by
     intro w hv_eq i
     have himg : (Finset.univ.image (toClosedWalk hk w)).image (rank w) = Finset.range v := by
       refine Finset.eq_of_subset_of_card_le ?_ ?_
@@ -294,20 +300,20 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
         rw [Finset.mem_range, ← hv_eq]
         exact hrank_lt w x hx
       · rw [Finset.card_image_of_injOn (hrank_inj w), hv_eq, Finset.card_range]
-    have hi_mem : i.1 ∈ (Finset.univ.image (toClosedWalk hk w)).image (rank w) := by
+    have hi_mem : i.val ∈ (Finset.univ.image (toClosedWalk hk w)).image (rank w) := by
       rw [himg, Finset.mem_range]; exact i.isLt
     exact Finset.mem_image.mp hi_mem
   have hcanon : ∀ w ∈ W_ve, ∃ (φ : Fin v → Fin N)
       (w_can : {w' : Fin (2 * k + 1) → Fin v // IsCanonicalClosedWalkAllowLoops k v e w'}),
-      ∀ s : Fin (2 * k + 1), toClosedWalk hk w s = φ (w_can.1 s) := by
+      ∀ s : Fin (2 * k + 1), toClosedWalk hk w s = φ (w_can.val s) := by
     intro w hw_mem
     obtain ⟨hmult, hv_eq, he_eq⟩ := (Finset.mem_filter.mp hw_mem).2
     let φ : Fin v → Fin N := fun i ↦
-      if h : ∃ x ∈ Finset.univ.image (toClosedWalk hk w), rank w x = i.1 then
+      if h : ∃ x ∈ Finset.univ.image (toClosedWalk hk w), rank w x = i.val then
         Classical.choose h
       else w ⟨0, by omega⟩
     have hφ_spec : ∀ i : Fin v,
-        φ i ∈ Finset.univ.image (toClosedWalk hk w) ∧ rank w (φ i) = i.1 := by
+        φ i ∈ Finset.univ.image (toClosedWalk hk w) ∧ rank w (φ i) = i.val := by
       intro i
       have hex := hrank_surj w hv_eq i
       dsimp only [φ]
@@ -333,10 +339,10 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
       intro y hy
       have hlt := (Finset.mem_filter.mp hy).2
       have hle : ft w (toClosedWalk hk w 0) ≤ 0 := hft_le w 0
-      change (ft w y).1 < (ft w (toClosedWalk hk w 0)).1 at hlt
-      change (ft w (toClosedWalk hk w 0)).1 ≤ 0 at hle; omega
+      change (ft w y).val < (ft w (toClosedWalk hk w 0)).val at hlt
+      change (ft w (toClosedWalk hk w 0)).val ≤ 0 at hle; omega
     have hlast : (w_can (Fin.last (2 * k))).val = 0 := by
-      have h0lt : (0 : Fin (2 * k + 1)).1 < 2 * k := by simp; omega
+      have h0lt : (0 : Fin (2 * k + 1)).val < 2 * k := by simp; omega
       have heq_0 : toClosedWalk hk w (Fin.last (2 * k)) = toClosedWalk hk w 0 := by
         rw [toClosedWalk_last, toClosedWalk_def]
         simp only [h0lt, ↓reduceDIte]
@@ -357,9 +363,9 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
             (Finset.univ.image (toClosedWalk hk w)).filter (fun y ↦ ft w y < ft w (φ i)) :=
           fun y hy ↦ by simp only [Finset.mem_filter] at hy ⊢; exact ⟨hy.1, lt_of_lt_of_le hy.2 hge⟩
         have hle_rank := Finset.card_le_card hsub
-        change (w_can t).1 ≤ rank w (φ i) at hle_rank
+        change (w_can t).val ≤ rank w (φ i) at hle_rank
         rw [(hφ_spec i).2] at hle_rank
-        have : i.1 < (w_can t).1 := hi; omega
+        have : i.val < (w_can t).val := hi; omega
       exact ⟨ft w (φ i), lt_of_lt_of_le hft_lt (hft_le w t),
         hφ_inj ((hlift _).symm.trans (hft_spec w (φ i) (hφ_spec i).1))⟩
     have hedge_bij : (walkEdges (toClosedWalk hk w)).card = (walkEdges w_can).card := by
@@ -402,7 +408,7 @@ private lemma card_closedWalks_of_mult_ge_two_le {k N v e : ℕ} (hk : 1 ≤ k) 
     have hw₁' : w₁ ∈ W_ve := hw₁
     have hw₂' : w₂ ∈ W_ve := hw₂
     have hf_spec : ∀ w (hw : w ∈ W_ve) (t : Fin (2 * k)),
-        w t = (f w).1 ((f w).2.1 t.castSucc) := by
+        w t = (f w).1 ((f w).2.val t.castSucc) := by
       intro w hw t
       have hsp := Classical.choose_spec (Classical.choose_spec (hcanon w hw)) t.castSucc
       rw [toClosedWalk_castSucc] at hsp
@@ -447,7 +453,7 @@ theorem integral_trace_pow_symmOfUpperTri_le {Ω : Type*} [MeasurableSpace Ω]
       ∑ w : Fin (2 * k) → Fin N,
         ∏ t : Fin (2 * k),
           Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-            (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩) := fun ω ↦
+            (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩) := fun ω ↦
     Matrix.trace_pow_eq_sum_closedWalks _ hm_pos
   simp_rw [htrace_eq]
   let pairToUpper (u v : Fin N) : {p : Fin N × Fin N // p.1 ≤ p.2} :=
@@ -460,10 +466,10 @@ theorem integral_trace_pow_symmOfUpperTri_le {Ω : Type*} [MeasurableSpace Ω]
     · exact Matrix.symmOfUpperTri_apply_of_gt _ (not_le.mp h)
   have hint_term : ∀ w : Fin (2 * k) → Fin N, Integrable (fun ω ↦
       ∏ t : Fin (2 * k), Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-        (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) μ := fun w ↦ by
+        (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) μ := fun w ↦ by
     have hmeas_w : Measurable (fun ω ↦ ∏ t : Fin (2 * k),
         Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-          (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) := by
+          (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) := by
       refine Finset.measurable_prod _ fun t _ ↦ ?_
       simp_rw [hsymm_eq]
       exact hmeas _
@@ -471,14 +477,14 @@ theorem integral_trace_pow_symmOfUpperTri_le {Ω : Type*} [MeasurableSpace Ω]
       (ae_of_all _ fun ω ↦ ?_)
     rw [Real.norm_eq_abs, Finset.abs_prod]
     calc ∏ t : Fin (2 * k), |Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-            (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)|
+            (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)|
         ≤ ∏ _ : Fin (2 * k), K := Finset.prod_le_prod₀
           (fun _ _ ↦ abs_nonneg _) (fun t _ ↦ by rw [hsymm_eq]; exact hbd _ _)
       _ = K ^ (2 * k) := by simp
   rw [integral_finset_sum_real _ fun w _ ↦ hint_term w]
   have hprod_eq : ∀ (w : Fin (2 * k) → Fin N) (ω : Ω),
       (∏ t : Fin (2 * k), Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-        (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) =
+        (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) =
       ∏ t : Fin (2 * k),
         X (pairToUpper (toClosedWalk hk w t.castSucc) (toClosedWalk hk w t.succ)) ω := fun w ω ↦ by
     refine Finset.prod_congr rfl fun t _ ↦ ?_
@@ -508,7 +514,7 @@ theorem integral_trace_pow_symmOfUpperTri_le {Ω : Type*} [MeasurableSpace Ω]
       simp [Sym2.eq_swap]
   have hwalk_int_eq : ∀ w : Fin (2 * k) → Fin N,
       (∫ ω, (∏ t : Fin (2 * k), Matrix.symmOfUpperTri (fun p ↦ X p ω) (w t)
-        (w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) ∂μ) =
+        (w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm_pos⟩)) ∂μ) =
       ∏ a ∈ walkEdges (toClosedWalk hk w),
         ∫ ω, X (toUpperSym2 a) ω ^ walkEdgeMult (toClosedWalk hk w) a ∂μ := fun w ↦ by
     simp_rw [hprod_eq w, htoUpper_eq]

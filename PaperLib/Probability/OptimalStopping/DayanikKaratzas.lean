@@ -232,16 +232,16 @@ theorem hasDerivAt_brownianScaleRatioInv {α y : ℝ} (hα : 0 < α) (hy : 0 < y
 /-- The exact order isomorphism $F_\alpha : \mathbb{R} \simeq_o (0, \infty)$ for $\alpha > 0$. -/
 noncomputable def brownianScaleOrderIso (α : ℝ) (hα : 0 < α) : ℝ ≃o Ioi (0 : ℝ) where
   toFun x := ⟨brownianScaleRatio α x, brownianScaleRatio_pos α x⟩
-  invFun y := brownianScaleRatioInv α y.1
+  invFun y := brownianScaleRatioInv α y.val
   left_inv x := brownianScaleRatioInv_brownianScaleRatio hα x
-  right_inv y := Subtype.ext (brownianScaleRatio_brownianScaleRatioInv hα y.2)
+  right_inv y := Subtype.ext (brownianScaleRatio_brownianScaleRatioInv hα y.property)
   map_rel_iff' := (strictMono_brownianScaleRatio hα).le_iff_le
 
 @[simp] theorem brownianScaleOrderIso_apply (α : ℝ) (hα : 0 < α) (x : ℝ) :
     (brownianScaleOrderIso α hα x : ℝ) = brownianScaleRatio α x := rfl
 
 @[simp] theorem brownianScaleOrderIso_symm_apply (α : ℝ) (hα : 0 < α) (y : Ioi (0 : ℝ)) :
-    (brownianScaleOrderIso α hα).symm y = brownianScaleRatioInv α y.1 := rfl
+    (brownianScaleOrderIso α hα).symm y = brownianScaleRatioInv α y.val := rfl
 
 /-- Forward transform $H(y) = h(F_\alpha^{-1}(y)) / \phi_\alpha(F_\alpha^{-1}(y))$. -/
 noncomputable def dayanikTransform (α : ℝ) (h : ℝ → ℝ) (y : ℝ) : ℝ :=

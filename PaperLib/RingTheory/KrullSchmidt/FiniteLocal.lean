@@ -12,7 +12,9 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 import TauCeti.RingTheory.Idempotents.Corner.Basic
 import TauCeti.RingTheory.LocalRing.Basic
@@ -113,7 +115,7 @@ theorem exists_pow_isIdempotentElem_of_nil_ker {R S : Type*} [Ring R] [Ring S] [
     rw [show q = (Polynomial.X ^ 2 - Polynomial.X) ^ N from rfl, map_pow, map_sub, map_pow, hevX,
       hN]
   have hmem : ∀ t : ℕ, ∃ v : Fin (2 * N) → Fin M,
-      (∑ i : Fin (2 * N), ((v i : ℕ) : R) * g ^ i.1) = g ^ t := fun t ↦ by
+      (∑ i : Fin (2 * N), ((v i : ℕ) : R) * g ^ i.val) = g ^ t := fun t ↦ by
     let r : Polynomial ℤ := (Polynomial.X ^ t) %ₘ q
     have hr_deg : r.natDegree < 2 * N :=
       hq_deg ▸ Polynomial.natDegree_modByMonic_lt (Polynomial.X ^ t) hq_monic hq_ne_one
@@ -121,18 +123,18 @@ theorem exists_pow_isIdempotentElem_of_nil_ker {R S : Type*} [Ring R] [Ring S] [
       have h := congrArg ev (Polynomial.modByMonic_add_div (Polynomial.X ^ t) q)
       rwa [map_add, map_mul, hq_eval, zero_mul, add_zero, map_pow, hevX] at h
     have hM_int : (0 : ℤ) < (M : ℤ) := Nat.cast_pos.mpr hM_pos
-    refine ⟨fun i ↦ ⟨(r.coeff i.1 % (M : ℤ)).toNat, by
-      have := Int.emod_lt_of_pos (r.coeff i.1) hM_int
-      have := Int.emod_nonneg (r.coeff i.1) hM_int.ne'; omega⟩, ?_⟩
+    refine ⟨fun i ↦ ⟨(r.coeff i.val % (M : ℤ)).toNat, by
+      have := Int.emod_lt_of_pos (r.coeff i.val) hM_int
+      have := Int.emod_nonneg (r.coeff i.val) hM_int.ne'; omega⟩, ?_⟩
     rw [← heval]; conv_rhs => rw [Polynomial.as_sum_range' r (2 * N) hr_deg]
     rw [map_sum, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, hevC, hevX]
     congr 1
-    have hR := congrArg (Int.castRingHom R) (Int.mul_ediv_add_emod (r.coeff i.1) (M : ℤ)).symm
+    have hR := congrArg (Int.castRingHom R) (Int.mul_ediv_add_emod (r.coeff i.val) (M : ℤ)).symm
     simp only [map_add, map_mul, Int.coe_castRingHom, Int.cast_natCast, hM_zero, zero_mul,
       zero_add] at hR
-    rw [hR, ← Int.toNat_of_nonneg (Int.emod_nonneg (r.coeff i.1) hM_int.ne'), Int.cast_natCast]
+    rw [hR, ← Int.toNat_of_nonneg (Int.emod_nonneg (r.coeff i.val) hM_int.ne'), Int.cast_natCast]
   choose v hv using hmem
   obtain ⟨i, j, hne, hEq⟩ := Finite.exists_ne_map_eq_of_infinite v
   have hpow_eq : g ^ i = g ^ j := by rw [← hv i, ← hv j, hEq]
@@ -295,8 +297,8 @@ private lemma exists_galoisRing_lift_type {k : Type u} [Field k] [Finite k] {p :
     have h0 : (a - b) • pb.basis ⟨0, hdim ▸ hf_pos⟩ = 0 := by
       simp [pb.basis_eq_pow, Algebra.smul_def, hab]
     have hc := congrArg (fun z ↦ pb.basis.repr z ⟨0, hdim ▸ hf_pos⟩) h0
-    simp only [map_smul, map_zero, Finsupp.smul_apply, Module.Basis.repr_self,
-      Finsupp.single_eq_same, smul_eq_mul, mul_one, Finsupp.zero_apply] at hc
+    simp only [map_smul, map_zero, smul_apply, Module.Basis.repr_self,
+      Finsupp.single_eq_same, smul_eq_mul, mul_one, zero_apply] at hc
     exact sub_eq_zero.mp hc
   have hchar : CharP Λ' (p ^ n) := charP_of_injective_ringHom hinj (p ^ n)
   let φ : ZMod (p ^ n) →+* k := (algebraMap (ZMod p) k).comp ψ
@@ -318,12 +320,12 @@ private lemma exists_galoisRing_lift_type {k : Type u} [Field k] [Finite k] {p :
       exact ⟨(AdjoinRoot.root g) ^ t,
         by rw [map_pow, AdjoinRoot.lift_root]; exact congrArg Units.val hu_t⟩
   have hker_nil : ∀ x : Λ', π x = 0 → IsNilpotent x := fun x hx ↦ by
-    have hx_sum : x = ∑ i : Fin pb.dim, pb.basis.repr x i • pb.gen ^ i.1 := by
+    have hx_sum : x = ∑ i : Fin pb.dim, pb.basis.repr x i • pb.gen ^ i.val := by
       conv_lhs => rw [← pb.basis.sum_repr x]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [pb.basis_eq_pow]
     have hcz : ∀ i : Fin pb.dim, ψ (pb.basis.repr x i) = 0 := by
       let qx : Polynomial (ZMod p) :=
-        ∑ i : Fin pb.dim, Polynomial.monomial i.1 (ψ (pb.basis.repr x i))
+        ∑ i : Fin pb.dim, Polynomial.monomial i.val (ψ (pb.basis.repr x i))
       have hqx_eval : Polynomial.aeval α qx = 0 := by
         rw [← hx]; conv_rhs => rw [hx_sum]
         simp only [qx, map_sum, Polynomial.aeval_monomial, Algebra.smul_def, map_mul, map_pow]
@@ -337,15 +339,15 @@ private lemma exists_galoisRing_lift_type {k : Type u} [Field k] [Finite k] {p :
         have h2 : qx.natDegree ≤ f.natDegree - 1 :=
           Polynomial.natDegree_sum_le_of_forall_le (n := f.natDegree - 1) Finset.univ _
             fun i _ ↦ Nat.le_pred_of_lt (lt_of_le_of_lt (Polynomial.natDegree_monomial_le _)
-              (hdim ▸ i.2))
+              (hdim ▸ i.isLt))
         omega
       intro i
-      have hci := congrArg (Polynomial.lcoeff (ZMod p) i.1) hqx0
+      have hci := congrArg (Polynomial.lcoeff (ZMod p) i.val) hqx0
       rw [map_sum, map_zero, Finset.sum_eq_single i] at hci
       · simpa [Polynomial.lcoeff_apply, Polynomial.coeff_monomial] using hci
       · intro j _ hji
         rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, ite_eq_right_iff]
-        exact fun h ↦ absurd (Fin.ext h) hji
+        exact fun h ↦ absurd (Fin.ext h.symm) hji
       · intro hnot; exact absurd (Finset.mem_univ i) hnot
     have hmul_p : ∀ i : Fin pb.dim,
         ∃ a : ZMod (p ^ n), pb.basis.repr x i = (p : ZMod (p ^ n)) * a := fun i ↦ by
@@ -354,7 +356,7 @@ private lemma exists_galoisRing_lift_type {k : Type u} [Field k] [Finite k] {p :
       obtain ⟨a, ha⟩ := (ZMod.natCast_eq_zero_iff _ p).mp h0
       exact ⟨(a : ZMod (p ^ n)), by rw [← Nat.cast_mul, ← ha, ZMod.natCast_zmod_val]⟩
     choose a ha using hmul_p
-    have hfac : x = (p : Λ') * ∑ i : Fin pb.dim, a i • pb.gen ^ i.1 := by
+    have hfac : x = (p : Λ') * ∑ i : Fin pb.dim, a i • pb.gen ^ i.val := by
       rw [hx_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [ha i, mul_smul, Algebra.smul_def, map_natCast]
     exact ⟨n, by rw [hfac, mul_pow, ← Nat.cast_pow, CharP.cast_eq_zero Λ' (p ^ n), zero_mul]⟩
@@ -421,21 +423,22 @@ private lemma exists_nil_ker_of_retract {X Y : C} (i : Y ⟶ X) (r : X ⟶ Y) (h
   let e : End X := End.of (r ≫ i)
   have he : IsIdempotentElem e := End.ext (by simp [e, reassoc_of% hir])
   let eEquiv : End Y ≃+* he.Corner := he.endRingEquivCorner i r hir rfl
-  let cMap : he.Corner →+* (he.map φ).Corner := he.cornerMap φ.toNonUnitalRingHom
+  let cMap : he.Corner →+* (he.map φ).Corner := he.cornerMap (he.map φ) φ.toNonUnitalRingHom rfl
   have hFinC : Finite (he.map φ).Corner :=
-    Finite.of_injective (fun c : (he.map φ).Corner ↦ c.1) fun _ _ h ↦ Subtype.ext h
+    Finite.of_injective (fun c : (he.map φ).Corner ↦ c.val) fun _ _ h ↦ Subtype.ext h
   refine ⟨(he.map φ).Corner, inferInstance, hFinC, cMap.comp eEquiv.toRingHom, fun g hg ↦ ?_⟩
-  obtain ⟨k, hk⟩ := hker (eEquiv g).1
-    ((he.val_cornerMap φ.toNonUnitalRingHom (eEquiv g)).symm.trans (congrArg Subtype.val hg))
+  obtain ⟨k, hk⟩ := hker (eEquiv g).val
+    ((he.val_cornerMap (he.map φ) φ.toNonUnitalRingHom rfl (eEquiv g)).symm.trans
+      (congrArg Subtype.val hg))
   refine ⟨k, eEquiv.injective (Subtype.ext ?_)⟩
-  rw [map_pow, map_zero]; change ((eEquiv g) ^ k).1 = 0
+  rw [map_pow, map_zero]; change ((eEquiv g) ^ k).val = 0
   rcases k with _ | k
   · simpa [pow_zero] using (show e = 0 by rw [← mul_one e, show (1 : End X) = 0 by simpa using hk,
       mul_zero])
-  · have hval : ∀ m : ℕ, ∀ c : he.Corner, (c ^ (m + 1)).1 = c.1 ^ (m + 1) := fun m c ↦ by
+  · have hval : ∀ m : ℕ, ∀ c : he.Corner, (c ^ (m + 1)).val = c.val ^ (m + 1) := fun m c ↦ by
       induction m with
       | zero => simp
-      | succ m ih => rw [pow_succ, pow_succ]; exact congrArg (· * c.1) ih
+      | succ m ih => rw [pow_succ, pow_succ]; exact congrArg (· * c.val) ih
     rw [hval k, hk]
 
 private lemma card_leftIdeal_lt_of_ortho_retract {X Y : C} {S : Type*} [Ring S] [Fintype S]
@@ -552,34 +555,34 @@ private lemma peel_local_summand [HasBinaryBiproducts C] [IsIdempotentComplete C
 private lemma peel_pred_isos [HasFiniteBiproducts C] {ι : Type w} [Finite ι]
     (A : ι → C) (i₀ : ι) (P' : {i : ι // i ≠ i₀} → Prop) :
     let P : ι → Prop := fun i ↦ i = i₀ ∨ ∃ h : i ≠ i₀, P' ⟨i, h⟩
-    Nonempty ((A i₀ ⊞ ⨁ fun j : {j // P' j} ↦ A j.1.1) ≅ ⨁ fun i : {i // P i} ↦ A i.1) ∧
-    Nonempty ((⨁ fun j : {j // ¬ P' j} ↦ A j.1.1) ≅ ⨁ fun i : {i // ¬ P i} ↦ A i.1) := by
+    Nonempty ((A i₀ ⊞ ⨁ fun j : {j // P' j} ↦ A j.val.val) ≅ ⨁ fun i : {i // P i} ↦ A i.val) ∧
+    Nonempty ((⨁ fun j : {j // ¬ P' j} ↦ A j.val.val) ≅ ⨁ fun i : {i // ¬ P i} ↦ A i.val) := by
   classical
   intro P
   let eIn : Option {j : {i : ι // i ≠ i₀} // P' j} ≃ {i : ι // P i} :=
     { toFun := fun
         | none => ⟨i₀, Or.inl rfl⟩
-        | some j => ⟨j.1.1, Or.inr ⟨j.1.2, j.2⟩⟩
-      invFun := fun i ↦ if h : i.1 = i₀ then none
-        else some ⟨⟨i.1, h⟩, i.2.elim (fun h' ↦ absurd h' h) fun ⟨_, hp⟩ ↦ hp⟩
-      left_inv := fun | none => by simp | some j => by simp [j.1.2]
-      right_inv := fun i ↦ by by_cases h : i.1 = i₀ <;> ext <;> simp [h] }
+        | some j => ⟨j.val.val, Or.inr ⟨j.val.property, j.property⟩⟩
+      invFun := fun i ↦ if h : i.val = i₀ then none
+        else some ⟨⟨i.val, h⟩, i.property.elim (fun h' ↦ absurd h' h) fun ⟨_, hp⟩ ↦ hp⟩
+      left_inv := fun | none => by simp | some j => by simp [j.val.property]
+      right_inv := fun i ↦ by by_cases h : i.val = i₀ <;> ext <;> simp [h] }
   let eOut : {j : {i : ι // i ≠ i₀} // ¬ P' j} ≃ {i : ι // ¬ P i} :=
-    { toFun := fun j ↦ ⟨j.1.1, fun hp ↦ hp.elim j.1.2 fun ⟨_, hp⟩ ↦ j.2 hp⟩
+    { toFun := fun j ↦ ⟨j.val.val, fun hp ↦ hp.elim j.val.property fun ⟨_, hp⟩ ↦ j.property hp⟩
       invFun := fun i ↦
-        have hne : i.1 ≠ i₀ := fun h ↦ i.2 (Or.inl h)
-        ⟨⟨i.1, hne⟩, fun hp ↦ i.2 (Or.inr ⟨hne, hp⟩)⟩
+        have hne : i.val ≠ i₀ := fun h ↦ i.property (Or.inl h)
+        ⟨⟨i.val, hne⟩, fun hp ↦ i.property (Or.inr ⟨hne, hp⟩)⟩
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl }
-  exact ⟨⟨(TauCeti.biproductOptionIso (fun o ↦ A (eIn o).1)).symm ≪≫
-      biproduct.whiskerEquiv (g := fun i : {i : ι // P i} ↦ A i.1) eIn (fun _ ↦ Iso.refl _)⟩,
-    ⟨biproduct.whiskerEquiv (g := fun i : {i : ι // ¬ P i} ↦ A i.1) eOut (fun _ ↦ Iso.refl _)⟩⟩
+  exact ⟨⟨(TauCeti.biproductOptionIso (fun o ↦ A (eIn o).val)).symm ≪≫
+      biproduct.whiskerEquiv (g := fun i : {i : ι // P i} ↦ A i.val) eIn (fun _ ↦ Iso.refl _)⟩,
+    ⟨biproduct.whiskerEquiv (g := fun i : {i : ι // ¬ P i} ↦ A i.val) eOut (fun _ ↦ Iso.refl _)⟩⟩
 
 private lemma biproduct_refinement_aux [HasFiniteBiproducts C] [IsIdempotentComplete C] :
     ∀ n : ℕ, ∀ {ι : Type w} [Fintype ι] (A : ι → C), Fintype.card ι = n →
       (∀ i, IsLocalRing (End (A i))) → ∀ {Y Z : C}, (Y ⊞ Z ≅ ⨁ A) →
-      ∃ P : ι → Prop, Nonempty (Y ≅ ⨁ fun i : {i // P i} ↦ A i.1) ∧
-        Nonempty (Z ≅ ⨁ fun i : {i // ¬ P i} ↦ A i.1) := by
+      ∃ P : ι → Prop, Nonempty (Y ≅ ⨁ fun i : {i // P i} ↦ A i.val) ∧
+        Nonempty (Z ≅ ⨁ fun i : {i // ¬ P i} ↦ A i.val) := by
   classical
   intro n
   induction n with
@@ -613,7 +616,7 @@ private lemma biproduct_refinement_aux [HasFiniteBiproducts C] [IsIdempotentComp
     have hcard' : Fintype.card {i : ι // i ≠ i₀} = n := by simp [Fintype.card_subtype_compl, hn]
     rcases IsLocalRing.isUnit_or_isUnit_of_add_one hsum with hu₁ | hu₂
     · obtain ⟨Y', ⟨ψY⟩, ⟨e'⟩⟩ := peel_local_summand f hu₁
-      obtain ⟨P', ⟨isoY'⟩, ⟨isoZ⟩⟩ := ih (Subtype.restrict (· ≠ i₀) A) hcard' (fun j ↦ hA j.1) e'
+      obtain ⟨P', ⟨isoY'⟩, ⟨isoZ⟩⟩ := ih (Subtype.restrict (· ≠ i₀) A) hcard' (fun j ↦ hA j.val) e'
       obtain ⟨⟨optIso⟩, ⟨outIso⟩⟩ := peel_pred_isos A i₀ P'
       exact ⟨_, ⟨ψY ≪≫ biprod.mapIso (Iso.refl (A i₀)) isoY' ≪≫ optIso⟩, ⟨isoZ ≪≫ outIso⟩⟩
     · let f' := biprod.braiding Z Y ≪≫ f
@@ -625,12 +628,12 @@ private lemma biproduct_refinement_aux [HasFiniteBiproducts C] [IsIdempotentComp
         simp only [f', Iso.trans_inv, Iso.trans_hom, Category.assoc]
         rw [biprod.braiding_inv, biprod.lift_fst_assoc, reassoc_of% hb]
       obtain ⟨Z', ⟨ψZ⟩, ⟨e'⟩⟩ := peel_local_summand f' hu₂'
-      obtain ⟨P', ⟨isoZ'⟩, ⟨isoY⟩⟩ := ih (Subtype.restrict (· ≠ i₀) A) hcard' (fun j ↦ hA j.1) e'
+      obtain ⟨P', ⟨isoZ'⟩, ⟨isoY⟩⟩ := ih (Subtype.restrict (· ≠ i₀) A) hcard' (fun j ↦ hA j.val) e'
       obtain ⟨⟨optIso⟩, ⟨outIso⟩⟩ := peel_pred_isos A i₀ P'
       let Q : ι → Prop := fun i ↦ i = i₀ ∨ ∃ h : i ≠ i₀, P' ⟨i, h⟩
       exact ⟨fun i ↦ ¬ Q i, ⟨isoY ≪≫ outIso⟩,
         ⟨ψZ ≪≫ biprod.mapIso (Iso.refl (A i₀)) isoZ' ≪≫ optIso ≪≫ biproduct.whiskerEquiv
-          (g := fun i : {i : ι // ¬ ¬ Q i} ↦ A i.1)
+          (g := fun i : {i : ι // ¬ ¬ Q i} ↦ A i.val)
           (Equiv.subtypeEquivRight fun _ ↦ not_not.symm) (fun _ ↦ Iso.refl _)⟩⟩
 
 /-- **Categorical Bass / Krull–Schmidt refinement**: if `X ≅ ⨁ A` is a finite biproduct of
@@ -640,16 +643,16 @@ that `Y ≅ ⨁_{i ∈ s} A i` and `Z ≅ ⨁_{i ∉ s} A i`. -/
 theorem bass_krullSchmidt_refinement [HasFiniteBiproducts C] [IsIdempotentComplete C]
     {ι : Type w} [Finite ι] (A : ι → C) (hA : ∀ i, IsLocalRing (End (A i))) {X Y Z : C}
     (eA : X ≅ ⨁ A) (eYZ : X ≅ Y ⊞ Z) :
-    ∃ s : Finset ι, Nonempty (Y ≅ ⨁ fun i : {i // i ∈ s} ↦ A i.1) ∧
-      Nonempty (Z ≅ ⨁ fun i : {i // i ∉ s} ↦ A i.1) := by
+    ∃ s : Finset ι, Nonempty (Y ≅ ⨁ fun i : {i // i ∈ s} ↦ A i.val) ∧
+      Nonempty (Z ≅ ⨁ fun i : {i // i ∉ s} ↦ A i.val) := by
   classical
   have := Fintype.ofFinite ι
   obtain ⟨P, ⟨isoY⟩, ⟨isoZ⟩⟩ := biproduct_refinement_aux (Fintype.card ι) A rfl hA (eYZ.symm ≪≫ eA)
   let s : Finset ι := Finset.univ.filter P
   exact ⟨s,
-    ⟨isoY ≪≫ biproduct.whiskerEquiv (g := fun i : {i // i ∈ s} ↦ A i.1)
+    ⟨isoY ≪≫ biproduct.whiskerEquiv (g := fun i : {i // i ∈ s} ↦ A i.val)
       (Equiv.subtypeEquivRight fun _ ↦ by simp [s]) (fun _ ↦ Iso.refl _)⟩,
-    ⟨isoZ ≪≫ biproduct.whiskerEquiv (g := fun i : {i // i ∉ s} ↦ A i.1)
+    ⟨isoZ ≪≫ biproduct.whiskerEquiv (g := fun i : {i // i ∉ s} ↦ A i.val)
       (Equiv.subtypeEquivRight fun _ ↦ by simp [s]) (fun _ ↦ Iso.refl _)⟩⟩
 
 /-- Any indecomposable direct summand `Y` of a finite biproduct `⨁ A` of objects with local
@@ -661,10 +664,10 @@ theorem exists_iso_of_indecomposable_of_iso_biprod_biproduct [HasFiniteBiproduct
   classical
   obtain ⟨s, ⟨isoY⟩, -⟩ := bass_krullSchmidt_refinement A hA e (Iso.refl _)
   by_cases hs0 : s = ∅
-  · have : IsEmpty {i : ι // i ∈ s} := ⟨fun x ↦ by simpa [hs0] using x.2⟩
+  · have : IsEmpty {i : ι // i ∈ s} := ⟨fun x ↦ by simpa [hs0] using x.property⟩
     exact (hY.1 ((TauCeti.isZero_biproduct_of_isEmpty _).of_iso isoY)).elim
-  obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hs0
-  let isoSplit := isoY ≪≫ TauCeti.biproductSubtypeNeIso (fun i : {i // i ∈ s} ↦ A i.1) ⟨i₀, hi₀⟩
+  obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hs0
+  let isoSplit := isoY ≪≫ TauCeti.biproductSubtypeNeIso (fun i : {i // i ∈ s} ↦ A i.val) ⟨i₀, hi₀⟩
   rcases hY.2 _ _ isoSplit with hA0 | hRest0
   · have : IsLocalRing (End (A i₀)) := hA i₀
     exact ((TauCeti.indecomposable_of_isLocalRing_end (X := A i₀)).1 hA0).elim

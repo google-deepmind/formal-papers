@@ -60,6 +60,11 @@ hulls:
   `TauCeti.IsInjectiveEnvelope.exists_idempotent_end_rationalHull`,
   `TauCeti.IsInjectiveEnvelope.isCLS_rationalHull`, `Module.rationalHull`, `Module.toRationalHull`,
   `Module.IsCLS.rationalHull`.
+
+## References
+
+* Yongduo Wang, Dejun Wu, *When an $\mathscr{S}$-closed submodule is a direct summand*,
+  arXiv:1005.0132 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ theorem TauCeti.IsEssential.isSingular_map_mkQ {K L : Submodule R M}
     (hess : TauCeti.IsEssential (K.comap L.subtype)) :
     Module.IsSingular R (L.map K.mkQ) := by
   let f : L →ₗ[R] L.map K.mkQ :=
-    (K.mkQ ∘ₗ L.subtype).codRestrict (L.map K.mkQ) fun x ↦ Submodule.mem_map_of_mem x.2
+    (K.mkQ ∘ₗ L.subtype).codRestrict (L.map K.mkQ) fun x ↦ Submodule.mem_map_of_mem x.property
   have hker : K.comap L.subtype ≤ LinearMap.ker f := fun x hx ↦
     Subtype.ext ((Submodule.Quotient.mk_eq_zero K).mpr hx)
   exact hess.isSingular_quotient.of_surjective (f := (K.comap L.subtype).liftQ f hker)
@@ -385,28 +390,30 @@ def Module.secondSingularSubmoduleProdEquiv :
     Module.secondSingularSubmodule R (M₁ × M₂) ≃ₗ[R]
       Module.secondSingularSubmodule R M₁ × Module.secondSingularSubmodule R M₂ where
   toFun x :=
-    (⟨x.1.1, (LinearMap.fst R M₁ M₂).map_secondSingularSubmodule_le (Submodule.mem_map_of_mem x.2)⟩,
-     ⟨x.1.2, (LinearMap.snd R M₁ M₂).map_secondSingularSubmodule_le (Submodule.mem_map_of_mem x.2)⟩)
+    (⟨x.val.1, (LinearMap.fst R M₁ M₂).map_secondSingularSubmodule_le
+        (Submodule.mem_map_of_mem x.property)⟩,
+     ⟨x.val.2, (LinearMap.snd R M₁ M₂).map_secondSingularSubmodule_le
+         (Submodule.mem_map_of_mem x.property)⟩)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨(y.1.1, y.2.1), by simp [y.1.2, y.2.2]⟩
+  invFun y := ⟨(y.1.val, y.2.val), by simp [y.1.property, y.2.property]⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem Module.secondSingularSubmoduleProdEquiv_fst_apply
     (x : Module.secondSingularSubmodule R (M₁ × M₂)) :
-    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂ x).1 : M₁) = x.1.1 := rfl
+    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂ x).1 : M₁) = x.val.1 := rfl
 
 @[simp, grind =]
 theorem Module.secondSingularSubmoduleProdEquiv_snd_apply
     (x : Module.secondSingularSubmodule R (M₁ × M₂)) :
-    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂ x).2 : M₂) = x.1.2 := rfl
+    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂ x).2 : M₂) = x.val.2 := rfl
 
 @[simp, grind =]
 theorem Module.secondSingularSubmoduleProdEquiv_symm_apply
     (y : Module.secondSingularSubmodule R M₁ × Module.secondSingularSubmodule R M₂) :
-    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂).symm y : M₁ × M₂) = (y.1.1, y.2.1) := rfl
+    ((Module.secondSingularSubmoduleProdEquiv R M₁ M₂).symm y : M₁ × M₂) = (y.1.val, y.2.val) := rfl
 
 /-- Internal direct-sum decomposition of `Z₂(M)` along complementary submodules `IsCompl P₁ P₂`. -/
 theorem Module.secondSingularSubmodule_eq_sup_of_isCompl {P₁ P₂ : Submodule R M}
@@ -429,7 +436,7 @@ theorem Module.isCompl_comap_secondSingularSubmodule_of_isCompl {P₁ P₂ : Sub
     IsCompl (P₁.comap (Module.secondSingularSubmodule R M).subtype)
       (P₂.comap (Module.secondSingularSubmodule R M).subtype) := by
   refine ⟨Submodule.disjoint_def.mpr fun x hx₁ hx₂ ↦
-    Subtype.ext (Submodule.disjoint_def.mp h.disjoint x.1 hx₁ hx₂), ?_⟩
+    Subtype.ext (Submodule.disjoint_def.mp h.disjoint x.val hx₁ hx₂), ?_⟩
   rw [codisjoint_iff_le_sup]; rintro ⟨x, hx⟩ -
   refine Submodule.mem_sup.mpr ⟨⟨P₁.projection P₂ h x,
     (P₁.projection P₂ h).map_secondSingularSubmodule_le (Submodule.mem_map_of_mem hx)⟩,
@@ -541,7 +548,7 @@ theorem Submodule.IsClosedSubmodule.isCompl_of_forall_extend {K L : Submodule R 
   set K' : Submodule R ↥(K ⊔ L) := K.comap (K ⊔ L).subtype
   set L' : Submodule R ↥(K ⊔ L) := L.comap (K ⊔ L).subtype
   have hK'L' : IsCompl K' L' := ⟨Submodule.disjoint_def.mpr fun x hxK hxL ↦
-    Subtype.ext (Submodule.disjoint_def.mp hL.prop x.1 hxK hxL), codisjoint_iff_le_sup.mpr
+    Subtype.ext (Submodule.disjoint_def.mp hL.prop x.val hxK hxL), codisjoint_iff_le_sup.mpr
     fun ⟨x, hx⟩ _ ↦ let ⟨k, hk, l, hl, hkl⟩ := Submodule.mem_sup.mp hx
     Submodule.mem_sup.mpr ⟨⟨k, Submodule.mem_sup_left hk⟩, hk,
       ⟨l, Submodule.mem_sup_right hl⟩, hl, Subtype.ext hkl⟩⟩
@@ -578,7 +585,7 @@ theorem Submodule.IsClosedSubmodule.isCompl_of_forall_extend {K L : Submodule R 
     hK (LinearMap.range g) (fun x hx ↦ ⟨x, hgK x hx⟩) hess_range
   let p : M →ₗ[R] K := g.codRestrict K fun m ↦ hK_range.symm ▸ LinearMap.mem_range_self g m
   have hker_p : LinearMap.ker p = L := (LinearMap.ker_codRestrict K g _).trans hker_eq.symm
-  exact hker_p ▸ LinearMap.isCompl_of_proj fun x ↦ Subtype.ext (hgK x.1 x.2)
+  exact hker_p ▸ LinearMap.isCompl_of_proj fun x ↦ Subtype.ext (hgK x.val x.property)
 
 variable (R M) in
 /-- A left `R`-module `M` is a **CLS-module** (`Module.IsCLS`, Tercan) if every `S`-closed
@@ -631,7 +638,7 @@ theorem Module.IsCLS.of_isCompl [Module.IsCLS R M] {D K : Submodule R M}
     refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
     · rw [← Submodule.projection_add_projection_eq_self hDK x]
       exact add_mem (Submodule.mem_sup_left ⟨_, hx, rfl⟩)
-        (Submodule.mem_sup_right (K.projectionOnto D hDK.symm x).2)
+        (Submodule.mem_sup_right (K.projectionOnto D hDK.symm x).property)
     · obtain ⟨_, ⟨l, hlL, rfl⟩, k, hkK, rfl⟩ := Submodule.mem_sup.mp hx
       simpa [Submodule.projectionOnto_apply_of_mem_right hDK hkK] using hlL
   obtain ⟨C, hNC⟩ := Module.IsCLS.exists_isCompl_of_isSClosed N
@@ -644,9 +651,9 @@ theorem Module.IsCLS.of_isCompl [Module.IsCLS R M] {D K : Submodule R M}
       change D.projectionOnto K hDK (N.projection C hNC (D.subtype d)) ∈ L
       rw [← hlk]; simpa [Submodule.projectionOnto_apply_of_mem_right hDK hkK] using hlL
   refine ⟨LinearMap.ker q, LinearMap.isCompl_of_proj fun l ↦ Subtype.ext ?_⟩
-  change D.projectionOnto K hDK (N.projection C hNC (D.subtype l.1)) = l.1
-  rw [Submodule.projection_apply_of_mem_left hNC (Submodule.mem_sup_left ⟨l.1, l.2, rfl⟩)]
-  exact Submodule.projectionOnto_apply_left hDK l.1
+  change D.projectionOnto K hDK (N.projection C hNC (D.subtype l.val)) = l.val
+  rw [Submodule.projection_apply_of_mem_left hNC (Submodule.mem_sup_left ⟨l.val, l.property, rfl⟩)]
+  exact Submodule.projectionOnto_apply_left hDK l.val
 
 namespace Module.IsExtending
 /-- Every extending (`CS`) left `R`-module is a `CLS`-module. -/
@@ -946,7 +953,7 @@ theorem TauCeti.IsInjectiveEnvelope.existsUnique_end_rationalHull
       rintro _ ⟨m, rfl⟩; have hfm : φ (f m) = f (u m) := LinearMap.congr_fun hφ m
       change g (φ (f m)) = 0; rw [hfm]; exact hg ⟨u m, rfl⟩)
   let uBar : Module.End R hf.rationalHull :=
-    (φ ∘ₗ hf.rationalHull.subtype).codRestrict hf.rationalHull fun x ↦ hφ_mem x.1 x.2
+    (φ ∘ₗ hf.rationalHull.subtype).codRestrict hf.rationalHull fun x ↦ hφ_mem x.val x.property
   refine ⟨uBar, LinearMap.ext fun m ↦ Subtype.ext (LinearMap.congr_fun hφ m), fun ψ hψ ↦ ?_⟩
   obtain ⟨φ', hφ'⟩ := Module.Injective.extension_property R E hf.rationalHull E
     hf.rationalHull.subtype hf.rationalHull.injective_subtype (hf.rationalHull.subtype ∘ₗ ψ)
@@ -959,9 +966,9 @@ theorem TauCeti.IsInjectiveEnvelope.existsUnique_end_rationalHull
     have h3 : φ (f m) = f (u m) := LinearMap.congr_fun hφ m
     change φ' (f m) - φ (f m) = 0; rw [h1, h2, h3, sub_self]
   ext x
-  have h0 : (φ' - φ) x.1 = 0 := hf.mem_rationalHull_iff.mp x.2 (φ' - φ) hdiff_ker
-  have hφ'x : φ' x.1 = (ψ x : E) := LinearMap.congr_fun hφ' x
-  exact sub_eq_zero.mp (hφ'x ▸ h0 : (ψ x : E) - φ x.1 = 0)
+  have h0 : (φ' - φ) x.val = 0 := hf.mem_rationalHull_iff.mp x.property (φ' - φ) hdiff_ker
+  have hφ'x : φ' x.val = (ψ x : E) := LinearMap.congr_fun hφ' x
+  exact sub_eq_zero.mp (hφ'x ▸ h0 : (ψ x : E) - φ x.val = 0)
 
 /-- Every idempotent endomorphism `e : Module.End R M` extends to an idempotent endomorphism of
 `hf.rationalHull`. -/
@@ -1114,7 +1121,9 @@ private lemma isEssential_span_two_zmod_four :
 theorem Module.not_isSingular_zmod_four_self : ¬ Module.IsSingular (ZMod 4) (ZMod 4) := fun h ↦ by
   have h1 : Ideal.torsionOf (ZMod 4) (ZMod 4) (1 : ZMod 4) = ⊥ := by
     ext r; simp [Ideal.mem_torsionOf_iff]
-  have hsub := TauCeti.isEssential_bot_iff.mp (h1 ▸ Module.isSingular_iff_forall.mp h 1)
+  have hsub : Subsingleton (ZMod 4) :=
+    (Submodule.subsingleton_iff (ZMod 4)).mp <|
+      TauCeti.isEssential_bot_iff.mp (h1 ▸ Module.isSingular_iff_forall.mp h 1)
   exact absurd (@Subsingleton.elim (ZMod 4) hsub 0 1) (by decide)
 
 /-- Over `ZMod 4`, the second singular submodule of the regular module equals `⊤`. -/
@@ -1156,7 +1165,7 @@ private lemma injective_zmod_four_self : Module.Injective (ZMod 4) (ZMod 4) := b
       refine ⟨c, fun a ↦ (hmem a).elim (fun ha0 ↦ by rw [show a = 0 from Subtype.ext ha0]; simp)
         fun ha2 ↦ by rw [show a = ⟨2, h2⟩ from Subtype.ext ha2]; exact hc.symm⟩
     · exact ⟨0, fun a ↦ (hmem a).elim (fun ha0 ↦ by rw [show a = 0 from Subtype.ext ha0]; simp)
-        fun ha2 ↦ (h2 (ha2 ▸ a.2)).elim⟩
+        fun ha2 ↦ (h2 (ha2 ▸ a.property)).elim⟩
 
 /-- Inside its injective envelope `ZMod 4`, the essential ideal `Ideal.span {2}` has proper
 rational hull (`hf.rationalHull ≠ ⊤`). -/

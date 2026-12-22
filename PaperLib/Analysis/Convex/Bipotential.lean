@@ -5,9 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import PaperLib.Analysis.Convex.BipotentialDuality
 public import TauCeti.Analysis.Convex.FenchelMoreau
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Convex Bipotentials, Conjugate Reciprocity, and Quadratic Conjugate Bounds
@@ -35,20 +36,26 @@ and Matei's quadratic Fenchel conjugate sandwich on real inner product spaces.
   `ConvexAnalysis.isInnerBipotential_add_fenchelConjugate`.
 * `ConvexOn.abs_sub_le_of_abs_le_mul_norm_sq_add_one`, `ConvexOn.abs_sub_le_of_abs_le_mul_norm_sq`,
   `ConvexOn.locallyLipschitz_of_abs_le_mul_norm_sq_add_one`,
-  `ConvexOn.continuous_of_abs_le_mul_norm_sq_add_one`, `ConvexAnalysis.realFenchelConjugateInner`,
-  `ConvexAnalysis.coe_realFenchelConjugateInner_eq`,
-  `ConvexAnalysis.one_sub_mul_norm_sq_le_realFenchelConjugateInner`,
-  `ConvexAnalysis.convexOn_realFenchelConjugateInner`,
-  `ConvexAnalysis.abs_realFenchelConjugateInner_sub_le`,
-  `ConvexAnalysis.continuous_realFenchelConjugateInner`,
-  `ConvexAnalysis.lowerSemicontinuous_realFenchelConjugateInner`,
-  `ConvexAnalysis.isInnerBipotential_coe_add_realFenchelConjugateInner`,
-  `ConvexAnalysis.realFenchelConjugateInner_half_norm_sq`,
+  `ConvexOn.continuous_of_abs_le_mul_norm_sq_add_one`,
+  `ConvexAnalysis.coe_legendreTransformToReal_eq`,
+  `ConvexAnalysis.one_sub_mul_norm_sq_le_legendreTransformToReal`,
+  `ConvexAnalysis.convexOn_legendreTransformToReal`,
+  `ConvexAnalysis.abs_legendreTransformToReal_sub_le`,
+  `ConvexAnalysis.continuous_legendreTransformToReal`,
+  `ConvexAnalysis.lowerSemicontinuous_legendreTransformToReal`,
+  `ConvexAnalysis.isInnerBipotential_coe_add_legendreTransformToReal`,
+  `ConvexAnalysis.legendreTransformToReal_half_norm_sq`,
   `ConvexAnalysis.isInnerBipotential_half_norm_sq_real`,
   `ConvexAnalysis.not_isInnerBipotential_zero_real`,
   `ConvexAnalysis.not_isInnerBipotential_norm_sq_add_real`.
+
+## References
+
+* Yunru Bai, Nicușor Costea, Shengda Zeng, *Existence results for variational-hemivariational
+  inequality systems with nonlinear couplings*, arXiv:2207.07076 (2022) (source licensed under
+  CC BY 4.0).
 -/
-@[expose] public section
+public section
 noncomputable section
 open Metric Set Topology
 open scoped NNReal InnerProductSpace
@@ -134,44 +141,6 @@ end NormedQuadraticLipschitz
 end ConvexOn
 namespace ConvexAnalysis
 open TauCeti
-section PrivateHelpers
-private lemma convex_epigraph_coe_add {V : Type*} [AddCommGroup V] [Module ℝ V] {g : V → EReal}
-    (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ (p.2 : EReal)}) (r : ℝ) :
-    Convex ℝ {p : V × ℝ | (r : EReal) + g p.1 ≤ (p.2 : EReal)} := by
-  simpa only [LinearMap.zero_apply, zero_add, add_comm (r : EReal)] using
-    (convex_epigraph_add_affine_iff (0 : V →ₗ[ℝ] ℝ →ₗ[ℝ] ℝ) (f := g) 0 r).2 hg
-
-private lemma lowerSemicontinuous_coe_add {V : Type*} [TopologicalSpace V] {g : V → EReal}
-    (hg : LowerSemicontinuous g) (r : ℝ) : LowerSemicontinuous (fun v ↦ (r : EReal) + g v) := by
-  intro x a ha; induction a with
-  | bot =>
-    filter_upwards [hg x ⊥ (bot_lt_iff_ne_bot.2 fun h ↦ by simp [h] at ha)] with v hv
-    exact bot_lt_iff_ne_bot.2 (by simp [EReal.add_eq_bot_iff, bot_lt_iff_ne_bot.1 hv])
-  | coe s =>
-    have hlt (z : EReal) : (s : EReal) < (r : EReal) + z ↔ ((s - r : ℝ) : EReal) < z := by
-      induction z with
-      | bot => simp
-      | coe _ =>
-        simp only [← EReal.coe_add, EReal.coe_lt_coe_iff]; constructor <;> intro _ <;> linarith
-      | top =>
-        rw [EReal.add_top_of_ne_bot (EReal.coe_ne_bot r)]
-        exact iff_of_true (EReal.coe_lt_top _) (EReal.coe_lt_top _)
-    exact (hg x _ ((hlt _).1 ha)).mono fun _ hv ↦ (hlt _).2 hv
-  | top => exact (not_top_lt ha).elim
-
-private lemma convex_epigraph_coe_iff {V : Type*} [AddCommMonoid V] [SMul ℝ V] (f : V → ℝ) :
-    Convex ℝ {p : V × ℝ | (f p.1 : EReal) ≤ (p.2 : EReal)} ↔ ConvexOn ℝ Set.univ f := by
-  simpa using (convexOn_iff_convex_epigraph_ite (Ω := Set.univ) (u := f)).symm
-
-private lemma riesz_innerₗ {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [CompleteSpace H] (ℓ : H →L[ℝ] ℝ) : ∃ y : H, ∀ x, innerₗ H x y = ℓ x :=
-  ⟨(InnerProductSpace.toDual ℝ H).symm ℓ, fun x ↦ by
-    rw [innerₗ_apply_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]⟩
-
-private lemma continuous_innerₗ_left {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (x : H) : Continuous (innerₗ H x) :=
-  (continuous_const.inner continuous_id).congr fun y ↦ (innerₗ_apply_apply x y).symm
-end PrivateHelpers
 /-! ### Fenchel conjugate properness and three-way subgradient reciprocity -/
 section PairingReciprocity
 /-- **Fenchel–Young inequality under properness** of `φ`. -/
@@ -282,7 +251,8 @@ theorem fenchelConjugate_innerₗ_proper_convex_lsc {φ : H → EReal}
     ((∃ y, fenchelConjugate (innerₗ H) φ y ≠ ⊤) ∧ ∀ y, fenchelConjugate (innerₗ H) φ y ≠ ⊥) ∧
       Convex ℝ {p : H × ℝ | fenchelConjugate (innerₗ H) φ p.1 ≤ (p.2 : EReal)} ∧
       LowerSemicontinuous (fenchelConjugate (innerₗ H) φ) :=
-  fenchelConjugate_proper_convex_lsc riesz_innerₗ continuous_innerₗ_left hφ_proper hφ_conv hφ_lsc
+  fenchelConjugate_proper_convex_lsc exists_innerₗ_eq continuous_innerₗ_apply hφ_proper hφ_conv
+    hφ_lsc
 
 /-- **Three-way subgradient reciprocity on a real Hilbert space.** -/
 theorem subdifferential_fenchelConjugate_innerₗ_reciprocity {φ : H → EReal}
@@ -293,7 +263,7 @@ theorem subdifferential_fenchelConjugate_innerₗ_reciprocity {φ : H → EReal}
       (x ∈ subdifferential (innerₗ H) (fenchelConjugate (innerₗ H) φ) y ↔
         φ x + fenchelConjugate (innerₗ H) φ y = (⟪x, y⟫_ℝ : EReal)) := by
   simpa only [flip_innerₗ, innerₗ_apply_apply] using
-    subdifferential_fenchelConjugate_reciprocity riesz_innerₗ hφ_conv hφ_lsc hφ_bot x y
+    subdifferential_fenchelConjugate_reciprocity exists_innerₗ_eq hφ_conv hφ_lsc hφ_bot x y
 end HilbertReciprocity
 end PairingReciprocity
 /-! ### De Saxcé–Feng convex bipotentials -/
@@ -302,14 +272,58 @@ section GeneralBipotential
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
 /-- **De Saxcé–Feng convex bipotential** on a topological dual pair `(E, F, B)`. -/
-def IsBipotential (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (b : E → F → EReal) : Prop :=
-  ((∀ x y, b x y ≠ ⊥) ∧ (∀ x, (∃ y, b x y ≠ ⊤) →
-      Convex ℝ {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (b x)) ∧
-    (∀ y, (∃ x, b x y ≠ ⊤) →
-      Convex ℝ {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (fun x ↦ b x y))) ∧
-  (∀ x y, (B x y : EReal) ≤ b x y) ∧ (∀ x y, (y ∈ subdifferential B (fun x' ↦ b x' y) x ↔
-      x ∈ subdifferential B.flip (fun y' ↦ b x y') y) ∧
-    (x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal)))
+abbrev IsBipotential (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (b : E → F → EReal) : Prop :=
+  PaperLib.Bipotential.IsBipotential B b
+
+/-- Equivalence characterization of `IsBipotential`. -/
+theorem isBipotential_iff {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {b : E → F → EReal} :
+    IsBipotential B b ↔ ((∀ x y, b x y ≠ ⊥) ∧ (∀ x, (∃ y, b x y ≠ ⊤) →
+        Convex ℝ {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (b x)) ∧
+      (∀ y, (∃ x, b x y ≠ ⊤) →
+        Convex ℝ {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (fun x ↦ b x y))) ∧
+      (∀ x y, (B x y : EReal) ≤ b x y) ∧ (∀ x y, (y ∈ subdifferential B (fun x' ↦ b x' y) x ↔
+        x ∈ subdifferential B.flip (fun y' ↦ b x y') y) ∧
+        (x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal))) := by
+  rw [IsBipotential, PaperLib.Bipotential.isBipotential_def,
+    PaperLib.Bipotential.isWeakBipotential_def]
+  constructor
+  · rintro ⟨hcL, hsL, hcR, hsR, hle, hL, hR⟩
+    refine ⟨⟨fun x y ↦ ne_bot_of_gt (lt_of_lt_of_le (EReal.bot_lt_coe (B x y)) (hle x y)),
+        fun x _ ↦ ⟨hcR x, hsR x⟩, fun y _ ↦ ⟨hcL y, hsL y⟩⟩,
+      hle, fun x y ↦ ⟨(hL x y).symm.trans (hR x y), (hR x y).symm⟩⟩
+  · rintro ⟨⟨-, hRslice, hLslice⟩, hle, hrec⟩
+    refine ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, hle,
+      fun x y ↦ ((hrec x y).1.trans (hrec x y).2).symm, fun x y ↦ (hrec x y).2.symm⟩
+    · by_cases hy : ∃ x, b x y ≠ ⊤
+      · exact (hLslice y hy).1
+      · have htop : ∀ x, b x y = ⊤ := fun x ↦ not_ne_iff.1 (not_exists.1 hy x)
+        have hempty : {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} = ∅ := by
+          ext p
+          simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le, htop,
+            EReal.coe_lt_top]
+        rw [hempty]
+        exact convex_empty
+    · by_cases hy : ∃ x, b x y ≠ ⊤
+      · exact (hLslice y hy).2
+      · have htop : (fun x ↦ b x y) = fun _ ↦ (⊤ : EReal) :=
+          funext fun x ↦ not_ne_iff.1 (not_exists.1 hy x)
+        rw [htop]
+        exact lowerSemicontinuous_const
+    · by_cases hx : ∃ y, b x y ≠ ⊤
+      · exact (hRslice x hx).1
+      · have htop : ∀ y, b x y = ⊤ := fun y ↦ not_ne_iff.1 (not_exists.1 hx y)
+        have hempty : {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} = ∅ := by
+          ext p
+          simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le, htop,
+            EReal.coe_lt_top]
+        rw [hempty]
+        exact convex_empty
+    · by_cases hx : ∃ y, b x y ≠ ⊤
+      · exact (hRslice x hx).2
+      · have htop : b x = fun _ ↦ (⊤ : EReal) :=
+          funext fun y ↦ not_ne_iff.1 (not_exists.1 hx y)
+        rw [htop]
+        exact lowerSemicontinuous_const
 
 theorem isBipotential_def (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (b : E → F → EReal) :
     IsBipotential B b = (((∀ x y, b x y ≠ ⊥) ∧ (∀ x, (∃ y, b x y ≠ ⊤) →
@@ -318,54 +332,51 @@ theorem isBipotential_def (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (b : E → F →
         Convex ℝ {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (fun x ↦ b x y))) ∧
       (∀ x y, (B x y : EReal) ≤ b x y) ∧ (∀ x y, (y ∈ subdifferential B (fun x' ↦ b x' y) x ↔
         x ∈ subdifferential B.flip (fun y' ↦ b x y') y) ∧
-        (x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal)))) := rfl
-
-@[simp, grind =] theorem isBipotential_iff {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {b : E → F → EReal} :
-    IsBipotential B b ↔ ((∀ x y, b x y ≠ ⊥) ∧ (∀ x, (∃ y, b x y ≠ ⊤) →
-        Convex ℝ {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (b x)) ∧
-      (∀ y, (∃ x, b x y ≠ ⊤) →
-        Convex ℝ {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (fun x ↦ b x y))) ∧
-      (∀ x y, (B x y : EReal) ≤ b x y) ∧ (∀ x y, (y ∈ subdifferential B (fun x' ↦ b x' y) x ↔
-        x ∈ subdifferential B.flip (fun y' ↦ b x y') y) ∧
-        (x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal))) := Iff.rfl
+        (x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal)))) :=
+  propext isBipotential_iff
 namespace IsBipotential
 variable {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {b : E → F → EReal}
 /-- A bipotential never takes the value `⊥`. -/
-theorem ne_bot (hb : IsBipotential B b) (x : E) (y : F) : b x y ≠ ⊥ := hb.1.1 x y
+theorem ne_bot (hb : IsBipotential B b) (x : E) (y : F) : b x y ≠ ⊥ :=
+  hb.toIsWeakBipotential.ne_bot x y
 
 /-- Convex real epigraph and lower semicontinuity of a nonempty right slice `y ↦ b x y`. -/
 theorem convex_and_lowerSemicontinuous_right (hb : IsBipotential B b) {x : E}
     (hx : ∃ y, b x y ≠ ⊤) :
-    Convex ℝ {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (b x) := hb.1.2.1 x hx
+    Convex ℝ {p : F × ℝ | b x p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (b x) :=
+  let _ := hx
+  ⟨hb.convex_right x, hb.lsc_right x⟩
 
 /-- Convex real epigraph and lower semicontinuity of a nonempty left slice `x ↦ b x y`. -/
 theorem convex_and_lowerSemicontinuous_left (hb : IsBipotential B b) {y : F}
     (hy : ∃ x, b x y ≠ ⊤) : Convex ℝ {p : E × ℝ | b p.1 y ≤ (p.2 : EReal)} ∧
-      LowerSemicontinuous (fun x ↦ b x y) := hb.1.2.2 y hy
+      LowerSemicontinuous (fun x ↦ b x y) :=
+  let _ := hy
+  ⟨hb.convex_left y, hb.lsc_left y⟩
 
 /-- Pointwise bilinear lower bound `(B x y : EReal) ≤ b x y`. -/
-theorem pairing_le (hb : IsBipotential B b) (x : E) (y : F) : (B x y : EReal) ≤ b x y := hb.2.1 x y
+theorem pairing_le (hb : IsBipotential B b) (x : E) (y : F) : (B x y : EReal) ≤ b x y :=
+  hb.toIsWeakBipotential.duality_le x y
 
 /-- Reciprocity between left and right partial subdifferentials of a bipotential. -/
 theorem mem_subdifferential_left_iff_right (hb : IsBipotential B b) (x : E) (y : F) :
     y ∈ subdifferential B (fun x' ↦ b x' y) x ↔ x ∈ subdifferential B.flip (fun y' ↦ b x y') y :=
-  (hb.2.2 x y).1
+  (hb.toIsWeakBipotential.eq_duality_iff_mem_subdifferential_left x y).symm.trans
+    (hb.toIsWeakBipotential.eq_duality_iff_mem_subdifferential_right x y)
 
 /-- Equivalence between right partial subgradient membership and `b x y = (B x y : EReal)`. -/
 theorem mem_subdifferential_right_iff_eq (hb : IsBipotential B b) (x : E) (y : F) :
-    x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal) := (hb.2.2 x y).2
+    x ∈ subdifferential B.flip (fun y' ↦ b x y') y ↔ b x y = (B x y : EReal) :=
+  (hb.toIsWeakBipotential.eq_duality_iff_mem_subdifferential_right x y).symm
 
 /-- Equivalence between left partial subgradient membership and `b x y = (B x y : EReal)`. -/
 theorem mem_subdifferential_left_iff_eq (hb : IsBipotential B b) (x : E) (y : F) :
     y ∈ subdifferential B (fun x' ↦ b x' y) x ↔ b x y = (B x y : EReal) :=
-  (hb.mem_subdifferential_left_iff_right x y).trans (hb.mem_subdifferential_right_iff_eq x y)
+  (hb.toIsWeakBipotential.eq_duality_iff_mem_subdifferential_left x y).symm
 
 /-- **Transpose symmetry of bipotentials**: swapping arguments yields a bipotential for `B.flip`. -/
-theorem flip (hb : IsBipotential B b) : IsBipotential B.flip (Function.swap b) := by
-  refine ⟨⟨fun y x ↦ hb.ne_bot x y, fun y hy ↦ hb.1.2.2 y hy, fun x hx ↦ hb.1.2.1 x hx⟩,
-    fun y x ↦ hb.pairing_le x y, fun y x ↦ ?_⟩
-  simp only [Function.swap, LinearMap.flip_flip, LinearMap.flip_apply]
-  exact ⟨(hb.mem_subdifferential_left_iff_right x y).symm, hb.mem_subdifferential_left_iff_eq x y⟩
+theorem flip (hb : IsBipotential B b) : IsBipotential B.flip (Function.swap b) :=
+  PaperLib.Bipotential.IsBipotential.flip hb
 end IsBipotential
 end GeneralBipotential
 /-- **Normed-dual bipotential** on `E` paired with `StrongDual ℝ E`. -/
@@ -409,23 +420,6 @@ theorem isInnerBipotential_iff {H : Type*} [SeminormedAddCommGroup H] [InnerProd
         (x ∈ subdifferential (innerₗ H) (fun y' ↦ b x y') y ↔ b x y = (⟪x, y⟫_ℝ : EReal))) := by
   simp only [isBipotential_iff, flip_innerₗ, innerₗ_apply_apply]
 
-private lemma slice_convex_lsc_of_add {V : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] {c : EReal} {g : V → EReal} (hc_bot : c ≠ ⊥) (hg_bot : ∀ v, g v ≠ ⊥)
-    (hg_conv : Convex ℝ {p : V × ℝ | g p.1 ≤ (p.2 : EReal)}) (hg_lsc : LowerSemicontinuous g)
-    (hdom : ∃ v₀, c + g v₀ ≠ ⊤) :
-    Convex ℝ {p : V × ℝ | c + g p.1 ≤ (p.2 : EReal)} ∧ LowerSemicontinuous (fun v ↦ c + g v) := by
-  obtain ⟨v₀, hv₀⟩ := hdom; set r := c.toReal
-  have hc_eq : c = (r : EReal) := (EReal.coe_toReal
-    (fun hc ↦ hv₀ (by rw [hc, EReal.top_add_of_ne_bot (hg_bot v₀)])) hc_bot).symm
-  simpa only [hc_eq] using ⟨convex_epigraph_coe_add hg_conv r, lowerSemicontinuous_coe_add hg_lsc r⟩
-
-private lemma mem_subdifferential_add_coe_iff {V W : Type*} [AddCommGroup V] [Module ℝ V]
-    [AddCommGroup W] [Module ℝ W] (B : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (f : V → EReal) (r : ℝ) (v : V) (w : W) :
-    w ∈ subdifferential B (fun v' ↦ f v' + (r : EReal)) v ↔ w ∈ subdifferential B f v := by
-  have hf : (fun v' ↦ f v' + (r : EReal)) = fun v' ↦ f v' + ((B v' 0 + r : ℝ) : EReal) :=
-    funext fun _ ↦ by simp
-  rw [hf, mem_subdifferential_add_affine_iff, sub_zero]
-
 /-- **Separable Fenchel bipotential theorem** for `(x, y) ↦ φ x + fenchelConjugate B φ y`. -/
 theorem isBipotential_add_fenchelConjugate {E F : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
@@ -434,55 +428,35 @@ theorem isBipotential_add_fenchelConjugate {E F : Type*} [AddCommGroup E] [Modul
     {φ : E → EReal} (hφ_proper : (∃ x, φ x ≠ ⊤) ∧ ∀ x, φ x ≠ ⊥)
     (hφ_conv : Convex ℝ {p : E × ℝ | φ p.1 ≤ (p.2 : EReal)}) (hφ_lsc : LowerSemicontinuous φ) :
     IsBipotential B (fun x y ↦ φ x + fenchelConjugate B φ y) := by
-  obtain ⟨⟨_, hφstar_bot⟩, hφstar_conv, hφstar_lsc⟩ :=
-    fenchelConjugate_proper_convex_lsc hB hBc hφ_proper hφ_conv hφ_lsc
-  have hbot : ∀ x y, φ x + fenchelConjugate B φ y ≠ ⊥ := fun x y ↦ by
-    rw [ne_eq, EReal.add_eq_bot_iff, not_or]; exact ⟨hφ_proper.2 x, hφstar_bot y⟩
-  refine ⟨⟨hbot, fun x hx ↦ slice_convex_lsc_of_add (hφ_proper.2 x) hφstar_bot hφstar_conv
-      hφstar_lsc hx, fun y ⟨x₀, hx₀⟩ ↦ ?_⟩,
-    fun x y ↦ le_add_fenchelConjugate_of_proper B hφ_proper x y, fun x y ↦ ?_⟩
-  · simpa only [add_comm (fenchelConjugate B φ y)] using slice_convex_lsc_of_add (hφstar_bot y)
-      hφ_proper.2 hφ_conv hφ_lsc ⟨x₀, by rwa [add_comm]⟩
-  · dsimp only
-    have false_of_top (htop : φ x + fenchelConjugate B φ y = ⊤) :=
-      let hl : y ∉ subdifferential B (fun x' ↦ φ x' + fenchelConjugate B φ y) x :=
-        fun h ↦ ne_top_of_mem_subdifferential B h htop
-      let hr : x ∉ subdifferential B.flip (fun y' ↦ φ x + fenchelConjugate B φ y') y :=
-        fun h ↦ ne_top_of_mem_subdifferential B.flip h htop
-      And.intro (iff_of_false hl hr) (iff_of_false hr (htop ▸ (EReal.coe_ne_top (B x y)).symm))
-    rcases eq_or_ne (φ x) ⊤ with hx_top | hx_top
-    · exact false_of_top (by rw [hx_top, EReal.top_add_of_ne_bot (hφstar_bot y)])
-    rcases eq_or_ne (fenchelConjugate B φ y) ⊤ with hy_top | hy_top
-    · exact false_of_top (by rw [hy_top, EReal.add_top_of_ne_bot (hφ_proper.2 x)])
-    set r := (φ x).toReal; set s := (fenchelConjugate B φ y).toReal
-    have hx_eq : φ x = (r : EReal) := (EReal.coe_toReal hx_top (hφ_proper.2 x)).symm
-    have hy_eq : fenchelConjugate B φ y = (s : EReal) :=
-      (EReal.coe_toReal hy_top (hφstar_bot y)).symm
-    rw [show (fun x' ↦ φ x' + fenchelConjugate B φ y) = fun x' ↦ φ x' + (s : EReal) from
-        funext fun _ ↦ by rw [hy_eq],
-      show (fun y' ↦ φ x + fenchelConjugate B φ y') = fun y' ↦ fenchelConjugate B φ y' + (r : EReal)
-        from funext fun _ ↦ by rw [hx_eq, add_comm]]
-    have hl := mem_subdifferential_add_coe_iff B φ s x y
-    have hr := mem_subdifferential_add_coe_iff B.flip (fenchelConjugate B φ) r y x
-    obtain ⟨hrec₁, hrec₂⟩ :=
-      subdifferential_fenchelConjugate_reciprocity hB hφ_conv hφ_lsc hφ_proper.2 x y
-    exact ⟨hl.trans (hrec₁.trans hr.symm), hr.trans hrec₂⟩
+  have hfun : PaperLib.Bipotential.fenchelBipotential B φ =
+      fun x y ↦ φ x + fenchelConjugate B φ y :=
+    funext fun x ↦ funext fun y ↦ PaperLib.Bipotential.fenchelBipotential_def B φ x y
+  exact hfun ▸ PaperLib.Bipotential.isBipotential_fenchelBipotential hBc hB hφ_conv hφ_lsc
+    hφ_proper.2 hφ_proper.1
 
 /-- Separable dual bipotential `(x, ξ) ↦ φ x + fenchelConjugate (topDualPairing ℝ E).flip φ ξ`. -/
 theorem isDualBipotential_add_fenchelConjugate {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {φ : E → EReal} (hφ_proper : (∃ x, φ x ≠ ⊤) ∧ ∀ x, φ x ≠ ⊥)
     (hφ_conv : Convex ℝ {p : E × ℝ | φ p.1 ≤ (p.2 : EReal)}) (hφ_lsc : LowerSemicontinuous φ) :
-    IsDualBipotential E (fun x ξ ↦ φ x + fenchelConjugate (topDualPairing ℝ E).flip φ ξ) :=
-  isBipotential_add_fenchelConjugate (fun ℓ ↦ ⟨ℓ, fun _ ↦ rfl⟩)
-    (fun x ↦ (ContinuousLinearMap.apply ℝ ℝ x).continuous) hφ_proper hφ_conv hφ_lsc
+    IsDualBipotential E (fun x ξ ↦ φ x + fenchelConjugate (topDualPairing ℝ E).flip φ ξ) := by
+  have hfun : PaperLib.Bipotential.fenchelBipotential (topDualPairing ℝ E).flip φ =
+      fun x ξ ↦ φ x + fenchelConjugate (topDualPairing ℝ E).flip φ ξ :=
+    funext fun x ↦ funext fun ξ ↦
+      PaperLib.Bipotential.fenchelBipotential_def (topDualPairing ℝ E).flip φ x ξ
+  exact hfun ▸ PaperLib.Bipotential.isBipotential_fenchelBipotential_topDualPairing
+    hφ_conv hφ_lsc hφ_proper.2 hφ_proper.1
 
 /-- Separable inner-product bipotential `(x, y) ↦ φ x + fenchelConjugate (innerₗ H) φ y`. -/
 theorem isInnerBipotential_add_fenchelConjugate {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {φ : H → EReal}
     (hφ_proper : (∃ x, φ x ≠ ⊤) ∧ ∀ x, φ x ≠ ⊥)
     (hφ_conv : Convex ℝ {p : H × ℝ | φ p.1 ≤ (p.2 : EReal)}) (hφ_lsc : LowerSemicontinuous φ) :
-    IsInnerBipotential H (fun x y ↦ φ x + fenchelConjugate (innerₗ H) φ y) :=
-  isBipotential_add_fenchelConjugate riesz_innerₗ continuous_innerₗ_left hφ_proper hφ_conv hφ_lsc
+    IsInnerBipotential H (fun x y ↦ φ x + fenchelConjugate (innerₗ H) φ y) := by
+  have hfun : PaperLib.Bipotential.fenchelBipotential (innerₗ H) φ =
+      fun x y ↦ φ x + fenchelConjugate (innerₗ H) φ y :=
+    funext fun x ↦ funext fun y ↦ PaperLib.Bipotential.fenchelBipotential_def (innerₗ H) φ x y
+  exact hfun ▸ PaperLib.Bipotential.isBipotential_fenchelBipotential_innerₗ
+    hφ_conv hφ_lsc hφ_proper.2 hφ_proper.1
 end Bipotential
 /-! ### Matei's quadratic Fenchel conjugate sandwich on real inner product spaces -/
 section QuadraticConjugateSandwich
@@ -491,14 +465,6 @@ theorem apply_zero_eq_zero_of_norm_sq_sandwich {E : Type*} [SeminormedAddCommGro
     {α β : ℝ} (hχ : ∀ x : E, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) : χ 0 = 0 :=
   le_antisymm (by simpa using (hχ 0).2) (by simpa using (hχ 0).1)
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-/-- The real-valued Legendre–Fenchel conjugate `(fenchelConjugate (innerₗ H) (χ ·) y).toReal`. -/
-def realFenchelConjugateInner (χ : H → ℝ) (y : H) : ℝ :=
-  (fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y).toReal
-
-theorem realFenchelConjugateInner_def (χ : H → ℝ) (y : H) :
-    realFenchelConjugateInner χ y =
-      (fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y).toReal := rfl
-
 private lemma fenchelConjugate_innerₗ_coe_le_and_ne_top {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
     (hχ_low : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x) (y : H) :
     fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y ≤
@@ -513,27 +479,26 @@ private lemma fenchelConjugate_innerₗ_coe_le_and_ne_top {χ : H → ℝ} {α :
       show 0 ≤ α * (‖x‖ - ‖y‖ / (2 * α)) ^ 2 by positivity]
   exact ⟨hle, ne_top_of_le_ne_top (EReal.coe_ne_top _) hle⟩
 
-/-- Under `0 < α` and `∀ x, α * ‖x‖ ^ 2 ≤ χ x`, `(realFenchelConjugateInner χ y : EReal)` equals
+/-- Under `0 < α` and `∀ x, α * ‖x‖ ^ 2 ≤ χ x`, `(legendreTransformToReal χ y : EReal)` equals
 `fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y`. -/
-theorem coe_realFenchelConjugateInner_eq {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
+theorem coe_legendreTransformToReal_eq {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
     (hχ_low : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x) (y : H) :
-    (realFenchelConjugateInner χ y : EReal) =
+    (legendreTransformToReal χ y : EReal) =
       fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y :=
-  EReal.coe_toReal (fenchelConjugate_innerₗ_coe_le_and_ne_top hα hχ_low y).2
-    (fenchelConjugate_ne_bot (innerₗ H) (EReal.coe_ne_top (χ 0)) y)
+  coe_legendreTransformToReal (fenchelConjugate_innerₗ_coe_le_and_ne_top hα hχ_low y).2
 
-/-- **Quadratic upper bound**: `realFenchelConjugateInner χ y ≤ (1 / (4 * α)) * ‖y‖ ^ 2`. -/
-theorem realFenchelConjugateInner_le_one_div_four_mul {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
+/-- **Quadratic upper bound**: `legendreTransformToReal χ y ≤ (1 / (4 * α)) * ‖y‖ ^ 2`. -/
+theorem legendreTransformToReal_le_one_div_four_mul {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
     (hχ_low : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x) (y : H) :
-    realFenchelConjugateInner χ y ≤ (1 / (4 * α)) * ‖y‖ ^ 2 := by
-  rw [← EReal.coe_le_coe_iff, coe_realFenchelConjugateInner_eq hα hχ_low y]
+    legendreTransformToReal χ y ≤ (1 / (4 * α)) * ‖y‖ ^ 2 := by
+  rw [← EReal.coe_le_coe_iff, coe_legendreTransformToReal_eq hα hχ_low y]
   exact (fenchelConjugate_innerₗ_coe_le_and_ne_top hα hχ_low y).1
 
-/-- **Quadratic lower bound**: `(1 / (4 * β)) * ‖y‖ ^ 2 ≤ realFenchelConjugateInner χ y`. -/
-theorem one_div_four_mul_le_realFenchelConjugateInner {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
+/-- **Quadratic lower bound**: `(1 / (4 * β)) * ‖y‖ ^ 2 ≤ legendreTransformToReal χ y`. -/
+theorem one_div_four_mul_le_legendreTransformToReal {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
     (hβ : 0 < β) (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) (y : H) :
-    (1 / (4 * β)) * ‖y‖ ^ 2 ≤ realFenchelConjugateInner χ y := by
-  rw [← EReal.coe_le_coe_iff, coe_realFenchelConjugateInner_eq hα (fun x ↦ (hχ x).1) y]
+    (1 / (4 * β)) * ‖y‖ ^ 2 ≤ legendreTransformToReal χ y := by
+  rw [← EReal.coe_le_coe_iff, coe_legendreTransformToReal_eq hα (fun x ↦ (hχ x).1) y]
   refine le_trans ?_
     (sub_le_fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) ((1 / (2 * β)) • y) y)
   rw [innerₗ_apply_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff, real_inner_smul_left,
@@ -545,120 +510,120 @@ theorem one_div_four_mul_le_realFenchelConjugateInner {χ : H → ℝ} {α β : 
   linarith
 
 /-- **Matei's `(1 - β)` quadratic lower bound**: `(1 - β) * ‖y‖ ^ 2 ≤ χ⋆ y`. -/
-theorem one_sub_mul_norm_sq_le_realFenchelConjugateInner {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
+theorem one_sub_mul_norm_sq_le_legendreTransformToReal {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) (y : H) :
-    (1 - β) * ‖y‖ ^ 2 ≤ realFenchelConjugateInner χ y := by
-  rw [← EReal.coe_le_coe_iff, coe_realFenchelConjugateInner_eq hα (fun x ↦ (hχ x).1) y]
+    (1 - β) * ‖y‖ ^ 2 ≤ legendreTransformToReal χ y := by
+  rw [← EReal.coe_le_coe_iff, coe_legendreTransformToReal_eq hα (fun x ↦ (hχ x).1) y]
   refine le_trans ?_ (sub_le_fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y y)
   rw [innerₗ_apply_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff, real_inner_self_eq_norm_sq]
   linarith [(hχ y).2]
 
-/-- Under `0 < α`, `0 < β`, and the sandwich on `χ`, `realFenchelConjugateInner χ 0 = 0`. -/
-theorem realFenchelConjugateInner_zero {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
-    (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) : realFenchelConjugateInner χ 0 = 0 :=
-  le_antisymm (by simpa using realFenchelConjugateInner_le_one_div_four_mul hα (fun x ↦ (hχ x).1) 0)
-    (by simpa using one_div_four_mul_le_realFenchelConjugateInner hα hβ hχ 0)
+/-- Under `0 < α`, `0 < β`, and the sandwich on `χ`, `legendreTransformToReal χ 0 = 0`. -/
+theorem legendreTransformToReal_zero {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) : legendreTransformToReal χ 0 = 0 :=
+  le_antisymm (by simpa using legendreTransformToReal_le_one_div_four_mul hα (fun x ↦ (hχ x).1) 0)
+    (by simpa using one_div_four_mul_le_legendreTransformToReal hα hβ hχ 0)
 
-/-- Under `0 < α` and `∀ x, α * ‖x‖ ^ 2 ≤ χ x`, `realFenchelConjugateInner χ` is convex on `H`. -/
-theorem convexOn_realFenchelConjugateInner {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
-    (hχ_low : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x) : ConvexOn ℝ Set.univ (realFenchelConjugateInner χ) := by
-  have hdom : {y : H | fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)) y ≠ ⊤} = Set.univ :=
-    eq_univ_of_forall fun y ↦ (fenchelConjugate_innerₗ_coe_le_and_ne_top hα hχ_low y).2
-  exact hdom ▸ convexOn_toReal (convex_epigraph_fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)))
-    (fun y ↦ fenchelConjugate_ne_bot (innerₗ H) (EReal.coe_ne_top (χ 0)) y)
+/-- Under `0 < α` and `∀ x, α * ‖x‖ ^ 2 ≤ χ x`, `legendreTransformToReal χ` is convex on `H`. -/
+theorem convexOn_legendreTransformToReal {χ : H → ℝ} {α : ℝ} (hα : 0 < α)
+    (hχ_low : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x) : ConvexOn ℝ Set.univ (legendreTransformToReal χ) := by
+  simpa only [← legendreTransformToReal_apply] using
+    convexOn_univ_toReal (convex_epigraph_fenchelConjugate (innerₗ H) (fun x ↦ (χ x : EReal)))
+      (fun y ↦ fenchelConjugate_ne_bot (innerₗ H) (EReal.coe_ne_top (χ 0)) y)
+      (fun y ↦ (fenchelConjugate_innerₗ_coe_le_and_ne_top hα hχ_low y).2)
 
-private lemma abs_realFenchelConjugateInner_le_sq {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+private lemma abs_legendreTransformToReal_le_sq {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) (y : H) :
-    |realFenchelConjugateInner χ y| ≤ (1 / (4 * α)) * ‖y‖ ^ 2 := by
+    |legendreTransformToReal χ y| ≤ (1 / (4 * α)) * ‖y‖ ^ 2 := by
   rw [abs_of_nonneg ((by positivity : 0 ≤ (1 / (4 * β)) * ‖y‖ ^ 2).trans
-    (one_div_four_mul_le_realFenchelConjugateInner hα hβ hχ y))]
-  exact realFenchelConjugateInner_le_one_div_four_mul hα (fun x ↦ (hχ x).1) y
+    (one_div_four_mul_le_legendreTransformToReal hα hβ hχ y))]
+  exact legendreTransformToReal_le_one_div_four_mul hα (fun x ↦ (hχ x).1) y
 
-/-- Explicit two-point quadratic Lipschitz bounds on `realFenchelConjugateInner χ`. -/
-theorem abs_realFenchelConjugateInner_sub_le {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+/-- Explicit two-point quadratic Lipschitz bounds on `legendreTransformToReal χ`. -/
+theorem abs_legendreTransformToReal_sub_le {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) (y₁ y₂ : H) :
-    |realFenchelConjugateInner χ y₁ - realFenchelConjugateInner χ y₂| ≤
+    |legendreTransformToReal χ y₁ - legendreTransformToReal χ y₂| ≤
         (5 / (4 * α)) * (‖y₁‖ + ‖y₂‖) * ‖y₁ - y₂‖ ∧
-      |realFenchelConjugateInner χ y₁ - realFenchelConjugateInner χ y₂| ≤
+      |legendreTransformToReal χ y₁ - legendreTransformToReal χ y₂| ≤
         (7 / (4 * α)) * (‖y₁‖ + ‖y₂‖ + 1) * ‖y₁ - y₂‖ := by
-  have hconv := convexOn_realFenchelConjugateInner hα (fun x ↦ (hχ x).1)
-  have habs := abs_realFenchelConjugateInner_le_sq hα hβ hχ
-  have habs1 (y : H) : |realFenchelConjugateInner χ y| ≤ (1 / (4 * α)) * (‖y‖ ^ 2 + 1) :=
+  have hconv := convexOn_legendreTransformToReal hα (fun x ↦ (hχ x).1)
+  have habs := abs_legendreTransformToReal_le_sq hα hβ hχ
+  have habs1 (y : H) : |legendreTransformToReal χ y| ≤ (1 / (4 * α)) * (‖y‖ ^ 2 + 1) :=
     (habs y).trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (by positivity))
   exact ⟨(hconv.abs_sub_le_of_abs_le_mul_norm_sq (by positivity) habs y₁ y₂).trans_eq (by ring),
     (hconv.abs_sub_le_of_abs_le_mul_norm_sq_add_one habs1 y₁ y₂).trans_eq (by ring)⟩
 
-/-- `realFenchelConjugateInner χ` is locally Lipschitz on `H` (without finite-dimensionality). -/
-theorem locallyLipschitz_realFenchelConjugateInner {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+/-- `legendreTransformToReal χ` is locally Lipschitz on `H` (without finite-dimensionality). -/
+theorem locallyLipschitz_legendreTransformToReal {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) :
-    LocallyLipschitz (realFenchelConjugateInner χ) :=
-  let hc := convexOn_realFenchelConjugateInner hα (fun x ↦ (hχ x).1)
+    LocallyLipschitz (legendreTransformToReal χ) :=
+  let hc := convexOn_legendreTransformToReal hα (fun x ↦ (hχ x).1)
   hc.locallyLipschitz_of_abs_le_mul_norm_sq_add_one (M := 1 / (4 * α)) fun y ↦
-    (abs_realFenchelConjugateInner_le_sq hα hβ hχ y).trans
+    (abs_legendreTransformToReal_le_sq hα hβ hχ y).trans
       (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (by positivity))
 
-/-- `realFenchelConjugateInner χ` is continuous on `H` (in any dimension). -/
-theorem continuous_realFenchelConjugateInner {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+/-- `legendreTransformToReal χ` is continuous on `H` (in any dimension). -/
+theorem continuous_legendreTransformToReal {χ : H → ℝ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) :
-    Continuous (realFenchelConjugateInner χ) :=
-  (locallyLipschitz_realFenchelConjugateInner hα hβ hχ).continuous
+    Continuous (legendreTransformToReal χ) :=
+  (locallyLipschitz_legendreTransformToReal hα hβ hχ).continuous
 
-/-- `realFenchelConjugateInner χ` is lower semicontinuous on `H`. -/
-theorem lowerSemicontinuous_realFenchelConjugateInner {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
+/-- `legendreTransformToReal χ` is lower semicontinuous on `H`. -/
+theorem lowerSemicontinuous_legendreTransformToReal {χ : H → ℝ} {α β : ℝ} (hα : 0 < α)
     (hβ : 0 < β) (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) :
-    LowerSemicontinuous (realFenchelConjugateInner χ) :=
-  (continuous_realFenchelConjugateInner hα hβ hχ).lowerSemicontinuous
+    LowerSemicontinuous (legendreTransformToReal χ) :=
+  (continuous_legendreTransformToReal hα hβ hχ).lowerSemicontinuous
 
 /-- **Separable Hilbert bipotential and joint coercivity under Matei's sandwich.** -/
-theorem isInnerBipotential_coe_add_realFenchelConjugateInner [CompleteSpace H] {χ : H → ℝ}
+theorem isInnerBipotential_coe_add_legendreTransformToReal [CompleteSpace H] {χ : H → ℝ}
     {α β : ℝ} (hχ_conv : ConvexOn ℝ Set.univ χ) (hα : 0 < α)
     (hχ : ∀ x : H, α * ‖x‖ ^ 2 ≤ χ x ∧ χ x ≤ β * ‖x‖ ^ 2) :
     Continuous χ ∧
-      IsInnerBipotential H (fun x y ↦ ((χ x + realFenchelConjugateInner χ y : ℝ) : EReal)) ∧
-      ∀ x y : H, min α (1 - β) * (‖x‖ ^ 2 + ‖y‖ ^ 2) ≤ χ x + realFenchelConjugateInner χ y := by
+      IsInnerBipotential H (fun x y ↦ ((χ x + legendreTransformToReal χ y : ℝ) : EReal)) ∧
+      ∀ x y : H, min α (1 - β) * (‖x‖ ^ 2 + ‖y‖ ^ 2) ≤ χ x + legendreTransformToReal χ y := by
   have hχ_cont : Continuous χ :=
     hχ_conv.continuous_of_abs_le_mul_norm_sq_add_one (M := max β 0) fun x ↦ by
       rw [abs_of_nonneg ((by positivity : 0 ≤ α * ‖x‖ ^ 2).trans (hχ x).1)]
       exact (hχ x).2.trans ((mul_le_mul_of_nonneg_right (le_max_left β 0) (sq_nonneg _)).trans
         (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (le_max_right β 0)))
   have hbip := isInnerBipotential_add_fenchelConjugate (φ := fun x ↦ (χ x : EReal))
-    ⟨⟨0, EReal.coe_ne_top _⟩, fun x ↦ EReal.coe_ne_bot _⟩ ((convex_epigraph_coe_iff χ).2 hχ_conv)
+    ⟨⟨0, EReal.coe_ne_top _⟩, fun x ↦ EReal.coe_ne_bot _⟩ hχ_conv.convex_epigraph_coe
     (continuous_coe_real_ereal.comp hχ_cont).lowerSemicontinuous
-  have hfun : (fun x y ↦ ((χ x + realFenchelConjugateInner χ y : ℝ) : EReal)) =
+  have hfun : (fun x y ↦ ((χ x + legendreTransformToReal χ y : ℝ) : EReal)) =
       fun x y ↦ (χ x : EReal) + fenchelConjugate (innerₗ H) (fun z ↦ (χ z : EReal)) y :=
-    funext₂ fun x y ↦ by rw [EReal.coe_add, coe_realFenchelConjugateInner_eq hα (fun z ↦ (hχ z).1)]
+    funext₂ fun x y ↦ by rw [EReal.coe_add, coe_legendreTransformToReal_eq hα (fun z ↦ (hχ z).1)]
   refine ⟨hχ_cont, hfun ▸ hbip, fun x y ↦ ?_⟩
-  linarith [(hχ x).1, one_sub_mul_norm_sq_le_realFenchelConjugateInner hα hχ y,
+  linarith [(hχ x).1, one_sub_mul_norm_sq_le_legendreTransformToReal hα hχ y,
     mul_le_mul_of_nonneg_right (min_le_left α (1 - β)) (sq_nonneg ‖x‖),
     mul_le_mul_of_nonneg_right (min_le_right α (1 - β)) (sq_nonneg ‖y‖)]
 end QuadraticConjugateSandwich
 /-! ### Concrete `[Nontrivial]` positive and negative witnesses -/
 section Witnesses
 /-- **Self-dual quadratic energy** on any real inner product space `H`. -/
-theorem realFenchelConjugateInner_half_norm_sq {H : Type*} [NormedAddCommGroup H]
+theorem legendreTransformToReal_half_norm_sq {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] (y : H) :
-    realFenchelConjugateInner (fun x : H ↦ (1 / 2) * ‖x‖ ^ 2) y = (1 / 2) * ‖y‖ ^ 2 := by
-  linarith [one_div_four_mul_le_realFenchelConjugateInner (χ := fun x : H ↦ (1 / 2) * ‖x‖ ^ 2)
+    legendreTransformToReal (fun x : H ↦ (1 / 2) * ‖x‖ ^ 2) y = (1 / 2) * ‖y‖ ^ 2 := by
+  linarith [one_div_four_mul_le_legendreTransformToReal (χ := fun x : H ↦ (1 / 2) * ‖x‖ ^ 2)
       (α := 1 / 2) (β := 1 / 2) (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) y,
-    realFenchelConjugateInner_le_one_div_four_mul (χ := fun x : H ↦ (1 / 2) * ‖x‖ ^ 2)
+    legendreTransformToReal_le_one_div_four_mul (χ := fun x : H ↦ (1 / 2) * ‖x‖ ^ 2)
       (α := 1 / 2) (by norm_num) (fun _ ↦ le_rfl) y]
 
 /-- **Concrete positive witness on `ℝ`**: `χ x = (1 / 2) * ‖x‖ ^ 2`. -/
 theorem isInnerBipotential_half_norm_sq_real :
     IsInnerBipotential ℝ (fun x y : ℝ ↦ (((1 / 2) * ‖x‖ ^ 2 + (1 / 2) * ‖y‖ ^ 2 : ℝ) : EReal)) ∧
-      realFenchelConjugateInner (fun x : ℝ ↦ (1 / 2) * ‖x‖ ^ 2) 1 = 1 / 2 ∧
+      legendreTransformToReal (fun x : ℝ ↦ (1 / 2) * ‖x‖ ^ 2) 1 = 1 / 2 ∧
       (((1 / 2) * ‖(1 : ℝ)‖ ^ 2 + (1 / 2) * ‖(1 : ℝ)‖ ^ 2 : ℝ) : EReal) =
         (⟪(1 : ℝ), (1 : ℝ)⟫_ℝ : EReal) ∧
       (⟪(1 : ℝ), (-1 : ℝ)⟫_ℝ : EReal) <
         (((1 / 2) * ‖(1 : ℝ)‖ ^ 2 + (1 / 2) * ‖(-1 : ℝ)‖ ^ 2 : ℝ) : EReal) := by
   have hconv : ConvexOn ℝ Set.univ (fun x : ℝ ↦ (1 / 2) * ‖x‖ ^ 2) := by
-    simpa only [funext realFenchelConjugateInner_half_norm_sq] using
-      convexOn_realFenchelConjugateInner (χ := fun x : ℝ ↦ (1 / 2) * ‖x‖ ^ 2) (α := 1 / 2)
+    simpa only [funext legendreTransformToReal_half_norm_sq] using
+      convexOn_legendreTransformToReal (χ := fun x : ℝ ↦ (1 / 2) * ‖x‖ ^ 2) (α := 1 / 2)
         (by norm_num) (fun _ ↦ le_rfl)
-  obtain ⟨-, hbip, -⟩ := isInnerBipotential_coe_add_realFenchelConjugateInner hconv
+  obtain ⟨-, hbip, -⟩ := isInnerBipotential_coe_add_legendreTransformToReal hconv
     (α := 1 / 2) (β := 1 / 2) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
-  simp only [realFenchelConjugateInner_half_norm_sq] at hbip
-  refine ⟨hbip, by rw [realFenchelConjugateInner_half_norm_sq]; norm_num, ?_, ?_⟩ <;>
+  simp only [legendreTransformToReal_half_norm_sq] at hbip
+  refine ⟨hbip, by rw [legendreTransformToReal_half_norm_sq]; norm_num, ?_, ?_⟩ <;>
     · simp only [Real.norm_eq_abs, RCLike.inner_apply, conj_trivial, EReal.coe_eq_coe_iff,
         EReal.coe_lt_coe_iff]; norm_num
 

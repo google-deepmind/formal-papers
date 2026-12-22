@@ -77,6 +77,8 @@ congruence-obstruction witnesses, Euler-product convergence, and conditional con
   expression of a number as a sum of primes*, Acta Math. 44, 1–70, `doi:10.1007/bf02403921`.
 - H. L. Montgomery and R. C. Vaughan (2007), *Multiplicative Number Theory I: Classical Theory*,
   Cambridge Univ. Press, `doi:10.1017/cbo9780511618314`.
+* Thomas Garrison, Chris Seiler, Andrew Knowles, *Weakly Consecutive Sequences*,
+  arXiv:2401.09497 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

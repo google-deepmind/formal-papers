@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
@@ -66,6 +67,8 @@ univalence criterion for the differential-inequality class $\mathcal{U}$.
   Trans. Amer. Math. Soc. 38 (1935), 310–340.
 - Shigeo Ozaki and Mamoru Nunokawa, *The Schwarzian derivative and univalent functions*,
   Proc. Amer. Math. Soc. 33 (1972), 392–394.
+* Hesam Mahzoon, Rahim Kargar, *Further results for a subclass of univalent functions related
+  with differential equation*, arXiv:1901.02408 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,8 +421,8 @@ theorem IsStarlikeOfOrder.isStarlikeUnivalent {α : ℝ} {f : ℂ → ℂ} (hα 
   have hS_open : IsOpen S := isOpen_iff_mem_nhds.mpr fun t ht ↦ by
     have hpre : IsOpen ((fun s : ℝ ↦ (s : ℂ) * w₀) ⁻¹' W) :=
       hW_open.preimage (continuous_ofReal.mul continuous_const)
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hpre t (ht t ⟨le_rfl, t.2.2⟩)
-    filter_upwards [(continuous_subtype_val.tendsto t).eventually
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hpre t (ht t ⟨le_rfl, t.property.2⟩)
+    filter_upwards [(continuous_subtypeVal.tendsto t).eventually
       (Metric.ball_mem_nhds (t : ℝ) hδ)] with t' ht' s hs
     by_cases hts : (t : ℝ) ≤ s
     · exact ht s ⟨hts, hs.2⟩
@@ -433,15 +436,15 @@ theorem IsStarlikeOfOrder.isStarlikeUnivalent {α : ℝ} {f : ℂ → ℂ} (hα 
   have hS_closed : IsClosed S := isSeqClosed_iff_isClosed.mp fun seq t₀ hseq hlim s hs ↦ by
     let sn : ℕ → ℝ := fun n ↦ max s (seq n : ℝ)
     have hsn_mem : ∀ n, sn n ∈ Icc (seq n : ℝ) 1 := fun n ↦
-      ⟨le_max_right _ _, max_le hs.2 (seq n).2.2⟩
+      ⟨le_max_right _ _, max_le hs.2 (seq n).property.2⟩
     have hun_mem : ∀ n, u (sn n) ∈ closedBall (0 : ℂ) r := fun n ↦
-      radial_invFunOn_mem_closedBall hα hf hfS hz₀ hw₀ (seq n).2.1 (hseq n) (hsn_mem n)
+      radial_invFunOn_mem_closedBall hα hf hfS hz₀ hw₀ (seq n).property.1 (hseq n) (hsn_mem n)
     obtain ⟨zstar, hzstar_mem, φ, hφ_mono, hφ_lim⟩ :=
       (isCompact_closedBall (0 : ℂ) r).tendsto_subseq hun_mem
     have hzstar_B : zstar ∈ Metric.ball (0 : ℂ) 1 := closedBall_subset_ball hr_lt hzstar_mem
     have hsn_lim : Tendsto sn atTop (𝓝 s) := by
       have hmax : Tendsto sn atTop (𝓝 (max s (t₀ : ℝ))) :=
-        (tendsto_const_nhds (x := s)).max ((continuous_subtype_val.tendsto t₀).comp hlim)
+        (tendsto_const_nhds (x := s)).max ((continuous_subtypeVal.tendsto t₀).comp hlim)
       rwa [max_eq_left hs.1] at hmax
     have hlim1 : Tendsto (fun k ↦ ((sn (φ k) : ℂ) * w₀)) atTop (𝓝 ((s : ℂ) * w₀)) :=
       ((continuous_ofReal.mul continuous_const).tendsto s).comp

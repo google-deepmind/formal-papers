@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Basic
-import TauCeti.NumberTheory.LSeries.MellinGrowth
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Growth
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
 
 /-!
@@ -45,6 +45,11 @@ maximum principle (`TauCeti.PhragmenLindelof.vertical_strip_of_isBigO_exp_rpow`)
 * `DirichletCharacter.exists_norm_LFunction_half_add_mul_I_le_of_even`,
   `DirichletCharacter.isQuadraticCriticalLineExponent_one_fourth`: Phragmén–Lindelöf convexity
   bound on the critical line (`θ = 1 / 4`).
+
+## References
+
+* Dimitrios Chatzakos, Gergely Harcos, Ikuya Kaneko, *The Prime Geodesic Theorem in Arithmetic
+  Progressions*, arXiv:2309.04186 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,51 +69,6 @@ private lemma fundamentalDiscriminantChar_ringHomComp_eq_cast (D : ℤ)
       DirichletCharacter ℂ D.natAbs) = fundamentalDiscriminantCharCast ℂ D hD := by
   ext a
   simp
-
-private lemma exists_exp_bound_on_Ioi_one {g : ℝ → ℝ} {g₀ p : ℝ}
-    (hcont : ContinuousOn g (Set.Ioi 0))
-    (hbigO : (fun u ↦ g u - g₀) =O[atTop] fun u ↦ Real.exp (-p * u)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ Set.Ioi (1 : ℝ),
-      ‖(g u : ℂ) - (g₀ : ℂ)‖ ≤ C * Real.exp (-p * u ^ (1 : ℝ)) := by
-  obtain ⟨C₀, hR⟩ := Asymptotics.isBigO_iff.mp hbigO
-  obtain ⟨R₀, hR₀⟩ := Filter.eventually_atTop.mp hR
-  have hsub : Set.Icc (1 : ℝ) (max 1 R₀) ⊆ Set.Ioi 0 := fun _ hu ↦ lt_of_lt_of_le zero_lt_one hu.1
-  have hcont_sub : ContinuousOn (fun u ↦ |g u - g₀| * Real.exp (p * u)) (Set.Icc 1 (max 1 R₀)) :=
-    ((hcont.mono hsub).sub continuousOn_const).abs.mul
-      (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont_sub
-  refine ⟨max 0 (max C₀ M), le_max_left _ _, fun u hu ↦ ?_⟩
-  have hu1 : 1 < u := hu
-  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, Real.rpow_one]
-  by_cases huR : u ≤ max 1 R₀
-  · have hbd : ‖|g u - g₀| * Real.exp (p * u)‖ ≤ M := hM u ⟨hu1.le, huR⟩
-    rw [Real.norm_eq_abs] at hbd
-    have hleM : |g u - g₀| * Real.exp (p * u) ≤ max 0 (max C₀ M) :=
-      ((le_abs_self _).trans hbd).trans ((le_max_right C₀ M).trans (le_max_right 0 _))
-    have hexp : Real.exp (p * u) * Real.exp (-p * u) = 1 := by
-      rw [← Real.exp_add]; ring_nf; exact Real.exp_zero
-    calc |g u - g₀| = (|g u - g₀| * Real.exp (p * u)) * Real.exp (-p * u) := by
-          rw [mul_assoc, hexp, mul_one]
-      _ ≤ max 0 (max C₀ M) * Real.exp (-p * u) :=
-          mul_le_mul_of_nonneg_right hleM (Real.exp_pos _).le
-  · have h1 := hR₀ u ((le_max_right 1 R₀).trans (le_of_not_ge huR))
-    simp only [Real.norm_eq_abs, Real.abs_exp] at h1
-    exact h1.trans (mul_le_mul_of_nonneg_right
-      ((le_max_left C₀ M).trans (le_max_right 0 _)) (Real.exp_pos _).le)
-
-private lemma orderLE_hurwitzEvenFEPair_Λ₀ (a : UnitAddCircle) :
-    TauCeti.OrderLE (HurwitzZeta.hurwitzEvenFEPair a).Λ₀ 1 := by
-  obtain ⟨p₁, hp₁, hb₁⟩ := HurwitzZeta.isBigO_atTop_evenKernel_sub a
-  obtain ⟨p₂, hp₂, hb₂⟩ := HurwitzZeta.isBigO_atTop_cosKernel_sub a
-  obtain ⟨C₁, hC₁, hf⟩ := exists_exp_bound_on_Ioi_one (HurwitzZeta.continuousOn_evenKernel a) hb₁
-  obtain ⟨C₂, hC₂, hg⟩ := exists_exp_bound_on_Ioi_one (HurwitzZeta.continuousOn_cosKernel a) hb₂
-  refine (HurwitzZeta.hurwitzEvenFEPair a).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow
-    hC₁ hp₁ zero_lt_one hC₂ hp₂ zero_lt_one (fun u hu ↦ ?_) (fun u hu ↦ ?_)
-  · have h0 : ((if a = 0 then (1 : ℝ) else 0 : ℝ) : ℂ) = if a = 0 then 1 else 0 := by
-      split_ifs <;> simp
-    simpa only [HurwitzZeta.hurwitzEvenFEPair, Function.comp_apply, h0] using hf u hu
-  · simpa only [HurwitzZeta.hurwitzEvenFEPair, Function.comp_apply, Complex.ofReal_one]
-      using hg u hu
 
 private lemma orderLE_natCast_cpow_mul {N : ℕ} [NeZero N] (c : ℂ) :
     TauCeti.OrderLE (fun s : ℂ ↦ (N : ℂ) ^ (c * s)) 1 := by
@@ -165,29 +125,6 @@ growth order (`TauCeti.IsFiniteOrder χ.LFunction`). -/
 theorem isFiniteOrder_LFunction_of_even {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ.IsPrimitive) (hne : χ ≠ 1) (he : χ.Even) :
     TauCeti.IsFiniteOrder χ.LFunction := by
-  have hχ0 : χ 0 = 0 := χ.map_zero' fun h ↦ hne (hχ.eq_one_iff.mpr h)
-  have hsum : ∑ j : ZMod q, χ j = 0 := χ.sum_eq_zero_of_ne_one hne
-  have hodds (s : ℂ) : ∑ j : ZMod q,
-      χ j * HurwitzZeta.completedHurwitzZetaOdd (ZMod.toAddCircle j) s = 0 :=
-    (he.to_fun.mul_odd fun j ↦ by
-      rw [map_neg, HurwitzZeta.completedHurwitzZetaOdd_neg]).sum_eq_zero
-  have hcomp_ord : TauCeti.OrderLE (dirichletData χ hχ).entireCompletion 1 := by
-    have hcomp : (dirichletData χ hχ).entireCompletion =
-        fun s : ℂ ↦ (q : ℂ) ^ ((1 / 2 : ℂ) * s) * ((q : ℂ) ^ ((-1 : ℂ) * s) *
-          ∑ j : ZMod q, (χ j / 2) *
-            (HurwitzZeta.hurwitzEvenFEPair (ZMod.toAddCircle j)).Λ₀ ((1 / 2 : ℂ) * s + 0)) := by
-      rw [dirichletData_entireCompletion_eq χ hχ hne]; funext s
-      rw [DirichletCharacter.completedLFunction, ZMod.completedLFunction_eq, hχ0, hsum, mul_zero,
-        zero_div, sub_zero, zero_div, sub_zero, ZMod.completedLFunction₀, hodds s, mul_zero,
-        add_zero, show (s / 2 : ℂ) = (1 / 2 : ℂ) * s by ring,
-        show (-s : ℂ) = (-1 : ℂ) * s by ring]
-      congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [HurwitzZeta.completedHurwitzZetaEven₀, show ((1 / 2 : ℂ) * s + 0) = s / 2 by ring]; ring
-    rw [hcomp]
-    exact (orderLE_natCast_cpow_mul (1 / 2)).mul ((orderLE_natCast_cpow_mul (-1)).mul
-      (TauCeti.OrderLE.sum fun j _ ↦
-        ((orderLE_hurwitzEvenFEPair_Λ₀ (ZMod.toAddCircle j)).comp_mul_add (1 / 2) 0).const_mul
-          (χ j / 2)))
   have hL_eq : χ.LFunction = fun s : ℂ ↦
       (q : ℂ) ^ ((-1 / 2 : ℂ) * s) * (Complex.Gammaℝ s)⁻¹ *
         (dirichletData χ hχ).entireCompletion s := by
@@ -204,7 +141,8 @@ theorem isFiniteOrder_LFunction_of_even {q : ℕ} [NeZero q] {χ : DirichletChar
   rw [hL_eq]
   have hinvG : TauCeti.OrderLE (fun s : ℂ ↦ (Complex.Gammaℝ s)⁻¹) 1 :=
     TauCeti.orderLE_one_of_norm_le_exp_mul_log Complex.norm_inv_Gammaℝ_le_exp_mul_log
-  exact ((orderLE_natCast_cpow_mul (-1 / 2)).mul hinvG).mul hcomp_ord |>.isFiniteOrder
+  exact ((orderLE_natCast_cpow_mul (-1 / 2)).mul hinvG).mul
+    (dirichletData_entireCompletion_orderLE_one χ hχ) |>.isFiniteOrder
 
 /-- For every fundamental discriminant `1 < D`, `χ_D.LFunction` has finite order on `ℂ`. -/
 theorem isFiniteOrder_LFunction_fundamentalDiscriminantChar {D : ℤ} (hDgt : 1 < D)

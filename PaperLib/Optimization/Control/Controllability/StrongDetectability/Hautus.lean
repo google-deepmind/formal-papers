@@ -45,6 +45,9 @@ standard Lean axioms.
 - T. Kailath, *Linear Systems*, Prentice-Hall, Englewood Cliffs, NJ, 1980.
 - J. Zabczyk, *Mathematical Control Theory*, 2nd ed., Birkhäuser Boston, 2020,
   doi:10.1007/978-0-8176-4733-9.
+* He Kong, Salah Sukkarieh, Travis J. Arnold, Tianshi Chen, Biqiang Mu, et al., *Identifiability
+  Analysis of Noise Covariances for LTI Stochastic Systems with Unknown Inputs*,
+  arXiv:2209.07104 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ Legendre weight.
   `IsDedekindDomain.bhargavaFactorialUnit_univ_eq_finprod`: Pólya--Ostrowski prime valuation,
   recurrence cocycle, and prime-power factorization of $[n]!_{R,R}$ via base-$q$ uniformizer
   $\mathfrak{p}$-orderings.
+
+## References
+
+* Brian Diaz, *Bhargava Gamma functions for determinant-admissible sets*, arXiv:2607.26321
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +217,7 @@ private lemma mul_add_lt_of_lt_div {n d t r : ℕ} (ht : t < n / d) (hr : r < d)
 
 private lemma card_filter_range_mod_eq {d n : ℕ} (hd : 0 < d) :
     ((Finset.range n).filter fun m ↦ m % d = n % d).card = n / d := by
-  let f : Fin (n / d) → ℕ := fun t ↦ d * t.1 + n % d
+  let f : Fin (n / d) → ℕ := fun t ↦ d * t.val + n % d
   have hfinj : Function.Injective f := fun t₁ t₂ h ↦ Fin.ext <| by
     have hdiv := congrArg (· / d) h
     simp only [f] at hdiv
@@ -224,7 +229,7 @@ private lemma card_filter_range_mod_eq {d n : ℕ} (hd : 0 < d) :
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter, Finset.mem_range]
     constructor
     · rintro ⟨t, rfl⟩
-      exact ⟨by simpa [mul_comm] using mul_add_lt_of_lt_div t.2 (Nat.mod_lt n hd),
+      exact ⟨by simpa [mul_comm] using mul_add_lt_of_lt_div t.isLt (Nat.mod_lt n hd),
         by simp [f, Nat.mul_add_mod_self_left]⟩
     · rintro ⟨hm, hmod⟩
       have hlt : m / d < n / d := by
@@ -414,23 +419,23 @@ private lemma exists_base_pOrdering {R : Type*} [CommRing R] [IsDedekindDomain R
         have hfinite_quot : Finite (R ⧸ p.asIdeal ^ j) :=
           Ring.HasFiniteQuotients.finiteQuotient (pow_ne_zero j p.ne_bot)
         have hpick : ∀ t : Fin (n / d), ∃ r : Fin d,
-            x - a (t.1 * d + r.1) ∈ p.asIdeal ^ j := by
+            x - a (t.val * d + r.val) ∈ p.asIdeal ^ j := by
           intro t
           let g : Fin d → R ⧸ p.asIdeal ^ j :=
-            fun r ↦ Ideal.Quotient.mk (p.asIdeal ^ j) (a (t.1 * d + r.1))
+            fun r ↦ Ideal.Quotient.mk (p.asIdeal ^ j) (a (t.val * d + r.val))
           have hginj : Function.Injective g := by
             intro r₁ r₂ hr
             by_contra hne_r
-            have hne_idx : t.1 * d + r₁.1 ≠ t.1 * d + r₂.1 := fun heq ↦
+            have hne_idx : t.val * d + r₁.val ≠ t.val * d + r₂.val := fun heq ↦
               hne_r (Fin.ext (add_left_cancel heq))
             obtain ⟨k₀, -, hmod_iff, hval⟩ := hval_diff hne_idx
-            have hmod_ne : (t.1 * d + r₁.1) % q ^ j ≠ (t.1 * d + r₂.1) % q ^ j := by
-              change (t.1 * d + r₁.1) % d ≠ (t.1 * d + r₂.1) % d
-              rw [mul_comm t.1 d, Nat.mul_add_mod, Nat.mul_add_mod,
-                Nat.mod_eq_of_lt r₁.2, Nat.mod_eq_of_lt r₂.2]
+            have hmod_ne : (t.val * d + r₁.val) % q ^ j ≠ (t.val * d + r₂.val) % q ^ j := by
+              change (t.val * d + r₁.val) % d ≠ (t.val * d + r₂.val) % d
+              rw [mul_comm t.val d, Nat.mul_add_mod, Nat.mul_add_mod,
+                Nat.mod_eq_of_lt r₁.isLt, Nat.mod_eq_of_lt r₂.isLt]
               exact fun heq ↦ hne_r (Fin.ext heq)
             have hk₀_lt_j : k₀ < j := not_le.mp ((hmod_iff j).not.mp hmod_ne)
-            have hsub_mem : a (t.1 * d + r₁.1) - a (t.1 * d + r₂.1) ∈ p.asIdeal ^ j :=
+            have hsub_mem : a (t.val * d + r₁.val) - a (t.val * d + r₂.val) ∈ p.asIdeal ^ j :=
               (Ideal.Quotient.eq).mp hr
             rw [← p.intValuation_le_pow_iff_mem, hval, WithZero.exp_le_exp, neg_le_neg_iff,
               Int.ofNat_le] at hsub_mem
@@ -443,17 +448,18 @@ private lemma exists_base_pOrdering {R : Type*} [CommRing R] [IsDedekindDomain R
           refine ⟨r, (Ideal.Quotient.eq).mp ?_⟩
           exact hr.symm
         choose r hr using hpick
-        let φ : Fin (n / d) → ℕ := fun t ↦ t.1 * d + (r t).1
+        let φ : Fin (n / d) → ℕ := fun t ↦ t.val * d + (r t).val
         have hφinj : Function.Injective φ := by
           intro t₁ t₂ h
           ext
           have hdiv := congrArg (· / d) h
           simp only [φ] at hdiv
-          rwa [mul_comm t₁.1 d, mul_comm t₂.1 d, Nat.mul_add_div hd, Nat.mul_add_div hd,
-            Nat.div_eq_of_lt (r t₁).2, Nat.div_eq_of_lt (r t₂).2, add_zero, add_zero] at hdiv
+          rwa [mul_comm t₁.val d, mul_comm t₂.val d, Nat.mul_add_div hd, Nat.mul_add_div hd,
+            Nat.div_eq_of_lt (r t₁).isLt, Nat.div_eq_of_lt (r t₂).isLt, add_zero, add_zero] at hdiv
         have hφmem : ∀ t : Fin (n / d),
             φ t ∈ (Finset.range n).filter fun m ↦ x - a m ∈ p.asIdeal ^ j := fun t ↦
-          Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (mul_add_lt_of_lt_div t.2 (r t).2), hr t⟩
+          Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (mul_add_lt_of_lt_div t.isLt
+              (r t).isLt), hr t⟩
         calc
           n / q ^ j = ((Finset.univ : Finset (Fin (n / d))).image φ).card := by
               rw [Finset.card_image_of_injective _ hφinj, Finset.card_fin]

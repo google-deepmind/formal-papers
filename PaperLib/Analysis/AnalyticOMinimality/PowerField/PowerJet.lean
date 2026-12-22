@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.PowerDiff
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.AnalyticTame
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -312,19 +313,6 @@ lemma isPolyInW_rayPoly {n m s c d : ℕ} (exps : Fin s → ℝ)
           (isPolyInW_dirTangentDerivPoly exps e H (isPolyInW_const (jacDetPoly exps e H))))
         ih)
 
-lemma continuousOn_sum_finset {α ι : Type*} [TopologicalSpace α] {S : Finset ι}
-    {s : Set α} {f : ι → α → ℝ} (hf : ∀ i ∈ S, ContinuousOn (f i) s) :
-    ContinuousOn (fun x ↦ ∑ i ∈ S, f i x) s := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using continuousOn_const
-  | insert a S ha ih =>
-    have hEq : (fun x ↦ ∑ i ∈ insert a S, f i x) = fun x ↦ f a x + ∑ i ∈ S, f i x := by
-      ext x; exact Finset.sum_insert ha
-    rw [hEq]
-    exact (hf a (Finset.mem_insert_self a S)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 lemma continuousOn_evalPowerPolyVec_rayPoly {n m s c d : ℕ} (exps : Fin s → ℝ)
     (e : Fin c ⊕ Fin d ≃ Fin (n + m))
     (H : Fin c → MvPolynomial (PowerVar n m s) ℝ)
@@ -345,7 +333,7 @@ lemma continuousOn_evalPowerPolyVec_rayPoly {n m s c d : ℕ} (exps : Fin s → 
     rw [hEqw]
     simp only [evalPowerPolyVec_def, evalPowerPoly_def, map_sum, map_mul, MvPolynomial.eval_C]
   rw [hfun]
-  refine continuousOn_sum_finset fun i _ ↦ ?_
+  refine continuousOn_finsetSum Finset.univ fun i _ ↦ ?_
   refine ((hcF i).comp continuous_fst).continuousOn.mul ?_
   exact (continuousOn_evalPowerPolyVec exps (P i)).comp
     (hΨ_cont.comp continuous_snd.continuousOn fun p hp ↦ hp.2)

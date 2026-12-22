@@ -51,6 +51,9 @@ standard Lean axioms.
   of Mechanical Systems*, Revised ed., AMS Chelsea Publishing, 2002.
 * S. M. Fallat and C. R. Johnson, *Totally Nonnegative Matrices*, Princeton University Press,
   2011.
+* Amílcar Branquinho, Ana Foulquié-Moreno, Manuel Mañas, *Spectral theory for Markov chains with
+  transition matrix admitting a stochastic bidiagonal factorization*, arXiv:2601.10890 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +235,7 @@ theorem isOscillatory_iff_forall_compoundMatrix_isPrimitive [LinearOrder R] [IsS
   · intro hprim
     classical
     choose m hm_pos hm_all using fun k : {k : ℕ // k ∈ Finset.Icc 1 n} ↦
-      (hprim k.1 (Finset.mem_Icc.mp k.2).1 (Finset.mem_Icc.mp k.2).2).exists_pos_pow
+      (hprim k.val (Finset.mem_Icc.mp k.property).1 (Finset.mem_Icc.mp k.property).2).exists_pos_pow
     let M : ℕ := max 1 ((Finset.Icc 1 n).attach.sup m)
     refine (isOscillatory_def A).mpr ⟨hTN, M, le_max_left _ _, ?_⟩
     rw [isTotallyPositive_iff_forall_compoundMatrix_pos]
@@ -569,34 +572,34 @@ section UnitBidiag
 `a j` at `(j + 1, j)`. -/
 def finUnitLowerBidiagMat {n : ℕ} {R : Type*} [Zero R] [One R] (a : Fin n → R) :
     Matrix (Fin n) (Fin n) R :=
-  of fun i j ↦ if i = j then 1 else if i.1 = j.1 + 1 then a j else 0
+  of fun i j ↦ if i = j then 1 else if i.val = j.val + 1 then a j else 0
 
 /-- The `n × n` unit upper bidiagonal matrix with diagonal entries `1` and superdiagonal entries
 `b i` at `(i, i + 1)`. -/
 def finUnitUpperBidiagMat {n : ℕ} {R : Type*} [Zero R] [One R] (b : Fin n → R) :
     Matrix (Fin n) (Fin n) R :=
-  of fun i j ↦ if i = j then 1 else if j.1 = i.1 + 1 then b i else 0
+  of fun i j ↦ if i = j then 1 else if j.val = i.val + 1 then b i else 0
 
 theorem finUnitLowerBidiagMat_def {n : ℕ} {R : Type*} [Zero R] [One R] (a : Fin n → R) :
-    finUnitLowerBidiagMat a = of fun i j ↦ if i = j then 1 else if i.1 =
-      j.1 + 1 then a j else 0 := by
+    finUnitLowerBidiagMat a = of fun i j ↦ if i = j then 1 else if i.val =
+      j.val + 1 then a j else 0 := by
   rfl
 
 theorem finUnitUpperBidiagMat_def {n : ℕ} {R : Type*} [Zero R] [One R] (b : Fin n → R) :
-    finUnitUpperBidiagMat b = of fun i j ↦ if i = j then 1 else if j.1 =
-      i.1 + 1 then b i else 0 := by
+    finUnitUpperBidiagMat b = of fun i j ↦ if i = j then 1 else if j.val =
+      i.val + 1 then b i else 0 := by
   rfl
 
 @[simp, grind =]
 theorem finUnitLowerBidiagMat_apply {n : ℕ} {R : Type*} [Zero R] [One R] (a : Fin n →
     R) (i j : Fin n) :
-    finUnitLowerBidiagMat a i j = if i = j then 1 else if i.1 = j.1 + 1 then a j else 0 := by
+    finUnitLowerBidiagMat a i j = if i = j then 1 else if i.val = j.val + 1 then a j else 0 := by
   rfl
 
 @[simp, grind =]
 theorem finUnitUpperBidiagMat_apply {n : ℕ} {R : Type*} [Zero R] [One R] (b : Fin n →
     R) (i j : Fin n) :
-    finUnitUpperBidiagMat b i j = if i = j then 1 else if j.1 = i.1 + 1 then b i else 0 := by
+    finUnitUpperBidiagMat b i j = if i = j then 1 else if j.val = i.val + 1 then b i else 0 := by
   rfl
 
 @[simp, grind =]
@@ -619,7 +622,7 @@ theorem isUpperTriangular_finUnitUpperBidiagMat {n : ℕ} {R : Type*} [Zero R] [
   intro i j hij
   have hlt : j < i := hij
   have hne : i ≠ j := ne_of_gt hlt
-  have hns : j.1 ≠ i.1 + 1 := by omega
+  have hns : j.val ≠ i.val + 1 := by omega
   simp [hne, hns]
 
 theorem isLowerTriangular_finUnitLowerBidiagMat {n : ℕ} {R : Type*} [Zero R] [One R] (a : Fin n →
@@ -628,7 +631,7 @@ theorem isLowerTriangular_finUnitLowerBidiagMat {n : ℕ} {R : Type*} [Zero R] [
   intro i j hij
   have hlt : i < j := hij
   have hne : i ≠ j := ne_of_lt hlt
-  have hns : i.1 ≠ j.1 + 1 := by omega
+  have hns : i.val ≠ j.val + 1 := by omega
   simp [hne, hns]
 
 @[simp]
@@ -699,14 +702,14 @@ theorem det_submatrix_finUnitLowerBidiagMat {n k : ℕ} {R : Type*} [CommRing R]
       · exact absurd heq.symm hs_ne
       · exact absurd (hmin s hgt ▸ hσs) hs_ne
     have h1 := hall r; have h2 := hall s; rw [hσs] at h2
-    have hb1 : (rows (σ r)).1 ≤ (cols r).1 + 1 := by
+    have hb1 : (rows (σ r)).val ≤ (cols r).val + 1 := by
       simp only [finUnitLowerBidiagMat_apply] at h1
       split_ifs at h1 <;> first | omega | exact absurd rfl h1
-    have hb2 : (cols s).1 ≤ (rows r).1 := by
+    have hb2 : (cols s).val ≤ (rows r).val := by
       simp only [finUnitLowerBidiagMat_apply] at h2
       split_ifs at h2 <;> first | omega | exact absurd rfl h2
-    have hrows_lt : (rows r).1 < (rows (σ r)).1 := hr hr_lt_σr
-    have hcols_lt : (cols r).1 < (cols s).1 := hc hr_lt_s
+    have hrows_lt : (rows r).val < (rows (σ r)).val := hr hr_lt_σr
+    have hcols_lt : (cols r).val < (cols s).val := hc hr_lt_s
     omega
   · intro h1; exact absurd (Finset.mem_univ 1) h1
 
@@ -724,7 +727,7 @@ theorem det_submatrix_finUnitUpperBidiagMat {n k : ℕ} {R : Type*} [CommRing R]
 
 /-- A unit lower bidiagonal matrix with nonnegative subdiagonal entries is totally nonnegative. -/
 theorem isTotallyNonneg_finUnitLowerBidiagMat {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {a : Fin n → R} (ha : ∀ j : Fin n, j.1 + 1 < n → 0 ≤ a j) :
+    [IsStrictOrderedRing R] {a : Fin n → R} (ha : ∀ j : Fin n, j.val + 1 < n → 0 ≤ a j) :
     (finUnitLowerBidiagMat a).IsTotallyNonneg := by
   intro k rows cols hr hc
   rw [det_submatrix_finUnitLowerBidiagMat a hr hc]
@@ -737,7 +740,7 @@ theorem isTotallyNonneg_finUnitLowerBidiagMat {n : ℕ} {R : Type*} [CommRing R]
 
 /-- A unit upper bidiagonal matrix with nonnegative superdiagonal entries is totally nonnegative. -/
 theorem isTotallyNonneg_finUnitUpperBidiagMat {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {b : Fin n → R} (hb : ∀ i : Fin n, i.1 + 1 < n → 0 ≤ b i) :
+    [IsStrictOrderedRing R] {b : Fin n → R} (hb : ∀ i : Fin n, i.val + 1 < n → 0 ≤ b i) :
     (finUnitUpperBidiagMat b).IsTotallyNonneg := by
   rw [← transpose_finUnitLowerBidiagMat]
   exact (isTotallyNonneg_finUnitLowerBidiagMat hb).transpose
@@ -773,7 +776,7 @@ step (decreasing a single element `I.emb r₀` by `1`). -/
 theorem compoundMatrix_finUnitLowerBidiagMat_downStep {n k : ℕ} {R : Type*} [CommRing R]
     (a : Fin n → R) {I J : PluckerIdx n k} {r₀ : Fin k}
     (hagree : ∀ r : Fin k, r ≠ r₀ → I.emb r = J.emb r)
-    (hstep : (I.emb r₀).1 = (J.emb r₀).1 + 1) :
+    (hstep : (I.emb r₀).val = (J.emb r₀).val + 1) :
     compoundMatrix k (finUnitLowerBidiagMat a) I J = a (J.emb r₀) := by
   rw [compoundMatrix_finUnitLowerBidiagMat_apply, Finset.prod_eq_single r₀]
   · have hne : I.emb r₀ ≠ J.emb r₀ := fun h ↦ by omega
@@ -787,7 +790,7 @@ step (increasing a single element `I.emb r₀` by `1`). -/
 theorem compoundMatrix_finUnitUpperBidiagMat_upStep {n k : ℕ} {R : Type*} [CommRing R]
     (b : Fin n → R) {I J : PluckerIdx n k} {r₀ : Fin k}
     (hagree : ∀ r : Fin k, r ≠ r₀ → I.emb r = J.emb r)
-    (hstep : (J.emb r₀).1 = (I.emb r₀).1 + 1) :
+    (hstep : (J.emb r₀).val = (I.emb r₀).val + 1) :
     compoundMatrix k (finUnitUpperBidiagMat b) I J = b (I.emb r₀) := by
   rw [compoundMatrix_finUnitUpperBidiagMat_apply, Finset.prod_eq_single r₀]
   · have hne : I.emb r₀ ≠ J.emb r₀ := fun h ↦ by omega
@@ -855,8 +858,8 @@ private lemma isTotallyNonneg_list_prod {n : ℕ} {R : Type*} [CommRing R] [Line
 /-- A finite bidiagonal product with nonnegative factors is totally nonnegative. -/
 theorem isTotallyNonneg_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {a : Fin p → Fin n → R} {d : Fin n → R} {b : Fin q → Fin n → R}
-    (ha : ∀ r j, j.1 + 1 < n → 0 ≤ a r j) (hd : ∀ i, 0 ≤ d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 ≤ b s i) :
+    (ha : ∀ r j, j.val + 1 < n → 0 ≤ a r j) (hd : ∀ i, 0 ≤ d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 ≤ b s i) :
     (finPosBidiagProd a d b).IsTotallyNonneg := by
   rw [finPosBidiagProd_def]
   have hL : ((List.ofFn fun r : Fin p ↦ finUnitLowerBidiagMat (a r)).prod).IsTotallyNonneg := by
@@ -916,9 +919,9 @@ private lemma plucker_step_reachable {n k : ℕ} {R : Type*} [CommRing R] [Linea
     [IsStrictOrderedRing R] {M : Matrix (PluckerIdx n k) (PluckerIdx n k) R}
     (hnn : ∀ I J, 0 ≤ M I J) (hdiag : ∀ I, 0 < M I I)
     (hup : ∀ I J : PluckerIdx n k, ∀ r₀ : Fin k,
-      (∀ r ≠ r₀, I.emb r = J.emb r) → (J.emb r₀).1 = (I.emb r₀).1 + 1 → 0 < M I J)
+      (∀ r ≠ r₀, I.emb r = J.emb r) → (J.emb r₀).val = (I.emb r₀).val + 1 → 0 < M I J)
     (hdown : ∀ I J : PluckerIdx n k, ∀ r₀ : Fin k,
-      (∀ r ≠ r₀, I.emb r = J.emb r) → (I.emb r₀).1 = (J.emb r₀).1 + 1 → 0 < M I J) :
+      (∀ r ≠ r₀, I.emb r = J.emb r) → (I.emb r₀).val = (J.emb r₀).val + 1 → 0 < M I J) :
     M.IsIrreducible := by
   classical
   rw [isIrreducible_iff_exists_pow_pos hnn]
@@ -946,7 +949,7 @@ private lemma plucker_step_reachable {n k : ℕ} {R : Type*} [CommRing R] [Linea
         have hsub := Int.natAbs_eq_zero.mp hr0
         exact Fin.ext (by omega)
       have heq : I = J := Subtype.ext <| Finset.ext fun x ↦ by
-        change x ∈ (I.1 : Set (Fin n)) ↔ x ∈ (J.1 : Set (Fin n))
+        change x ∈ (I.val : Set (Fin n)) ↔ x ∈ (J.val : Set (Fin n))
         rw [← PluckerIdx.range_emb, ← PluckerIdx.range_emb]
         exact ⟨fun ⟨r, h⟩ ↦ ⟨r, h ▸ (hall r).symm⟩, fun ⟨r, h⟩ ↦ ⟨r, h ▸ hall r⟩⟩
       subst heq; exact ⟨1, Nat.one_pos, by simpa using hdiag I⟩
@@ -973,33 +976,33 @@ private lemma plucker_step_reachable {n k : ℕ} {R : Type*} [CommRing R] [Linea
           by_contra hnot; push Not at hnot
           have := Finset.le_max' S r (Finset.mem_filter.mpr ⟨Finset.mem_univ r, hnot⟩)
           exact not_lt_of_ge this hr
-        let v : Fin n := ⟨(I.emb r₀).1 + 1, by
-          have := (J.emb r₀).2; have : (I.emb r₀).1 < (J.emb r₀).1 := hr₀_lt; omega⟩
+        let v : Fin n := ⟨(I.emb r₀).val + 1, by
+          have := (J.emb r₀).isLt; have : (I.emb r₀).val < (J.emb r₀).val := hr₀_lt; omega⟩
         let f : Fin k → Fin n := Function.update I.emb r₀ v
         have hf_mono : StrictMono f := fun a b hab ↦ by
           by_cases ha : a = r₀
           · subst ha
             simp only [f, Function.update_self, Function.update_of_ne (ne_of_gt hab)]
-            have h1 : (I.emb r₀).1 < (J.emb r₀).1 := hr₀_lt
-            have h2 : (J.emb r₀).1 < (J.emb b).1 := J.emb.strictMono hab
-            have h3 : (J.emb b).1 ≤ (I.emb b).1 := hmax b hab
-            change (I.emb r₀).1 + 1 < (I.emb b).1; omega
+            have h1 : (I.emb r₀).val < (J.emb r₀).val := hr₀_lt
+            have h2 : (J.emb r₀).val < (J.emb b).val := J.emb.strictMono hab
+            have h3 : (J.emb b).val ≤ (I.emb b).val := hmax b hab
+            change (I.emb r₀).val + 1 < (I.emb b).val; omega
           · by_cases hb : b = r₀
             · subst hb
               simp only [f, Function.update_self, Function.update_of_ne ha]
-              have h1 : (I.emb a).1 < (I.emb r₀).1 := I.emb.strictMono hab
-              change (I.emb a).1 < (I.emb r₀).1 + 1; omega
+              have h1 : (I.emb a).val < (I.emb r₀).val := I.emb.strictMono hab
+              change (I.emb a).val < (I.emb r₀).val + 1; omega
             · simp only [f, Function.update_of_ne ha, Function.update_of_ne hb]
               exact I.emb.strictMono hab
         obtain ⟨I', hI'⟩ := strictMono_eq_pluckerEmb f hf_mono
         have hagree : ∀ r ≠ r₀, I.emb r = I'.emb r := fun r hr ↦ by
           have hval := congrFun hI' r; simpa [f, Function.update_of_ne hr] using hval.symm
-        have hstep : (I'.emb r₀).1 = (I.emb r₀).1 + 1 := by
+        have hstep : (I'.emb r₀).val = (I.emb r₀).val + 1 := by
           have hval := congrFun hI' r₀
           simp only [f, Function.update_self] at hval
           rw [hval]
         exact hstep_to I' (hup I I' r₀ hagree hstep) <| hdist_step hagree (by
-          have : (I.emb r₀).1 < (J.emb r₀).1 := hr₀_lt; omega)
+          have : (I.emb r₀).val < (J.emb r₀).val := hr₀_lt; omega)
       · push Not at hlt
         let S := Finset.univ.filter fun r : Fin k ↦ J.emb r < I.emb r
         have hS : S.Nonempty := let ⟨r, hr⟩ := hne
@@ -1011,31 +1014,31 @@ private lemma plucker_step_reachable {n k : ℕ} {R : Type*} [CommRing R] [Linea
           by_contra hnot; push Not at hnot
           have := Finset.min'_le S r (Finset.mem_filter.mpr ⟨Finset.mem_univ r, hnot⟩)
           exact not_lt_of_ge this hr
-        let v : Fin n := ⟨(I.emb r₀).1 - 1, by have := (I.emb r₀).2; omega⟩
+        let v : Fin n := ⟨(I.emb r₀).val - 1, by have := (I.emb r₀).isLt; omega⟩
         let f : Fin k → Fin n := Function.update I.emb r₀ v
         have hf_mono : StrictMono f := fun a b hab ↦ by
           by_cases ha : a = r₀
           · subst ha
             simp only [f, Function.update_self, Function.update_of_ne (ne_of_gt hab)]
-            have h1 : (I.emb r₀).1 < (I.emb b).1 := I.emb.strictMono hab
-            change (I.emb r₀).1 - 1 < (I.emb b).1; omega
+            have h1 : (I.emb r₀).val < (I.emb b).val := I.emb.strictMono hab
+            change (I.emb r₀).val - 1 < (I.emb b).val; omega
           · by_cases hb : b = r₀
             · subst hb
               simp only [f, Function.update_self, Function.update_of_ne ha]
-              have h1 : (J.emb a).1 < (J.emb r₀).1 := J.emb.strictMono hab
-              have h2 : (J.emb r₀).1 < (I.emb r₀).1 := hr₀_gt
-              change (I.emb a).1 < (I.emb r₀).1 - 1; rw [hmin a hab]; omega
+              have h1 : (J.emb a).val < (J.emb r₀).val := J.emb.strictMono hab
+              have h2 : (J.emb r₀).val < (I.emb r₀).val := hr₀_gt
+              change (I.emb a).val < (I.emb r₀).val - 1; rw [hmin a hab]; omega
             · simp only [f, Function.update_of_ne ha, Function.update_of_ne hb]
               exact I.emb.strictMono hab
         obtain ⟨I', hI'⟩ := strictMono_eq_pluckerEmb f hf_mono
         have hagree : ∀ r ≠ r₀, I.emb r = I'.emb r := fun r hr ↦ by
           have hval := congrFun hI' r; simpa [f, Function.update_of_ne hr] using hval.symm
-        have hstep : (I.emb r₀).1 = (I'.emb r₀).1 + 1 := by
+        have hstep : (I.emb r₀).val = (I'.emb r₀).val + 1 := by
           have hval := congrFun hI' r₀
           simp only [f, Function.update_self] at hval
-          have : (J.emb r₀).1 < (I.emb r₀).1 := hr₀_gt; rw [hval]; dsimp [v]; omega
+          have : (J.emb r₀).val < (I.emb r₀).val := hr₀_gt; rw [hval]; dsimp [v]; omega
         exact hstep_to I' (hdown I I' r₀ hagree hstep) <| hdist_step hagree (by
-          have : (J.emb r₀).1 < (I.emb r₀).1 := hr₀_gt; omega)
+          have : (J.emb r₀).val < (I.emb r₀).val := hr₀_gt; omega)
   exact fun I J ↦ hreach (dist I J) I J rfl
 
 /-- A product of unit bidiagonal matrices (with nonnegative off-diagonal entries) and positive
@@ -1043,8 +1046,8 @@ diagonal matrices is totally nonnegative. -/
 theorem isTotallyNonneg_listProd_unitBidiag {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (L : List (Matrix (Fin n) (Fin n) R))
     (hL : ∀ M ∈ L,
-      (∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
-      (∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
+      (∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
+      (∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
       (∃ d : Fin n → R, (∀ i, 0 < d i) ∧ M = diagonal d)) :
     L.prod.IsTotallyNonneg := by
   refine isTotallyNonneg_list_prod L fun M hM ↦ ?_
@@ -1058,8 +1061,8 @@ determinant. -/
 theorem det_listProd_unitBidiag_pos {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (L : List (Matrix (Fin n) (Fin n) R))
     (hL : ∀ M ∈ L,
-      (∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
-      (∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
+      (∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
+      (∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
       (∃ d : Fin n → R, (∀ i, 0 < d i) ∧ M = diagonal d)) :
     0 < L.prod.det := by
   induction L with
@@ -1079,11 +1082,11 @@ every compound matrix `compoundMatrix k L.prod` is irreducible. -/
 theorem isIrreducible_compoundMatrix_listProd_unitBidiag {n : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] (L : List (Matrix (Fin n) (Fin n) R))
     (hL : ∀ M ∈ L,
-      (∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
-      (∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
+      (∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
+      (∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
       (∃ d : Fin n → R, (∀ i, 0 < d i) ∧ M = diagonal d))
-    (hlow : ∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
-    (hupp : ∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L)
+    (hlow : ∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
+    (hupp : ∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L)
     (k : ℕ) : (compoundMatrix k L.prod).IsIrreducible := by
   rw [compoundMatrix_list_prod]
   have hfactors : ∀ M ∈ L.map (compoundMatrix k),
@@ -1107,21 +1110,21 @@ theorem isIrreducible_compoundMatrix_listProd_unitBidiag {n : ℕ} {R : Type*} [
   · intro I J r₀ hagree hstep
     refine hmem _ (List.mem_map_of_mem hb₀_mem) I J ?_
     rw [compoundMatrix_finUnitUpperBidiagMat_upStep b₀ hagree hstep]
-    exact hb₀ (I.emb r₀) (by have := (J.emb r₀).2; omega)
+    exact hb₀ (I.emb r₀) (by have := (J.emb r₀).isLt; omega)
   · intro I J r₀ hagree hstep
     refine hmem _ (List.mem_map_of_mem ha₀_mem) I J ?_
     rw [compoundMatrix_finUnitLowerBidiagMat_downStep a₀ hagree hstep]
-    exact ha₀ (J.emb r₀) (by have := (I.emb r₀).2; omega)
+    exact ha₀ (J.emb r₀) (by have := (I.emb r₀).isLt; omega)
 
 /-- Every compound matrix of a qualifying bidiagonal/diagonal factor list product is primitive. -/
 theorem isPrimitive_compoundMatrix_listProd_unitBidiag {n : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] (L : List (Matrix (Fin n) (Fin n) R))
     (hL : ∀ M ∈ L,
-      (∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
-      (∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
+      (∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
+      (∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
       (∃ d : Fin n → R, (∀ i, 0 < d i) ∧ M = diagonal d))
-    (hlow : ∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
-    (hupp : ∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L)
+    (hlow : ∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
+    (hupp : ∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L)
     (k : ℕ) : (compoundMatrix k L.prod).IsPrimitive :=
   PaperLib.Matrix.IsIrreducible.isPrimitive_of_diag_pos
     (isIrreducible_compoundMatrix_listProd_unitBidiag L hL hlow hupp k)
@@ -1134,11 +1137,11 @@ one strictly positive upper bidiagonal factor is oscillatory. -/
 theorem isOscillatory_listProd_unitBidiag {n : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (L : List (Matrix (Fin n) (Fin n) R))
     (hL : ∀ M ∈ L,
-      (∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
-      (∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
+      (∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 ≤ a j) ∧ M = finUnitLowerBidiagMat a) ∨
+      (∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 ≤ b i) ∧ M = finUnitUpperBidiagMat b) ∨
       (∃ d : Fin n → R, (∀ i, 0 < d i) ∧ M = diagonal d))
-    (hlow : ∃ a : Fin n → R, (∀ j, j.1 + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
-    (hupp : ∃ b : Fin n → R, (∀ i, i.1 + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L) :
+    (hlow : ∃ a : Fin n → R, (∀ j, j.val + 1 < n → 0 < a j) ∧ finUnitLowerBidiagMat a ∈ L)
+    (hupp : ∃ b : Fin n → R, (∀ i, i.val + 1 < n → 0 < b i) ∧ finUnitUpperBidiagMat b ∈ L) :
     L.prod.IsOscillatory := by
   rw [isOscillatory_iff_forall_compoundMatrix_isPrimitive
     (isTotallyNonneg_listProd_unitBidiag L hL)]
@@ -1149,8 +1152,8 @@ theorem isOscillatory_listProd_unitBidiag {n : ℕ} {R : Type*} [CommRing R] [Li
 is strictly positive. -/
 theorem compoundMatrix_finPosBidiagProd_diag_pos {n p q : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] {a : Fin p → Fin n → R} {d : Fin n → R}
-    {b : Fin q → Fin n → R} (ha : ∀ r j, j.1 + 1 < n → 0 ≤ a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 ≤ b s i) (k : ℕ) (I : PluckerIdx n k) :
+    {b : Fin q → Fin n → R} (ha : ∀ r j, j.val + 1 < n → 0 ≤ a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 ≤ b s i) (k : ℕ) (I : PluckerIdx n k) :
     0 < compoundMatrix k (finPosBidiagProd a d b) I I :=
   (isTotallyNonneg_finPosBidiagProd ha (fun i ↦ (hd i).le) hb).principalMinor_pos_of_det_pos
     (det_finPosBidiagProd_pos a hd b) I.emb.strictMono
@@ -1160,8 +1163,8 @@ theorem compoundMatrix_finPosBidiagProd_diag_pos {n p q : ℕ} {R : Type*} [Comm
 theorem isIrreducible_compoundMatrix_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] (hp : 0 < p) (hq : 0 < q)
     {a : Fin p → Fin n → R} {d : Fin n → R} {b : Fin q → Fin n → R}
-    (ha : ∀ r j, j.1 + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 < b s i) (k : ℕ) :
+    (ha : ∀ r j, j.val + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 < b s i) (k : ℕ) :
     (compoundMatrix k (finPosBidiagProd a d b)).IsIrreducible := by
   let Lfac : List (Matrix (Fin n) (Fin n) R) :=
     (List.ofFn fun r : Fin p ↦ finUnitLowerBidiagMat (a r)) ++ [diagonal d] ++
@@ -1188,8 +1191,8 @@ primitive. -/
 theorem isPrimitive_compoundMatrix_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] (hp : 0 < p) (hq : 0 < q)
     {a : Fin p → Fin n → R} {d : Fin n → R} {b : Fin q → Fin n → R}
-    (ha : ∀ r j, j.1 + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 < b s i) (k : ℕ) :
+    (ha : ∀ r j, j.val + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 < b s i) (k : ℕ) :
     (compoundMatrix k (finPosBidiagProd a d b)).IsPrimitive :=
   PaperLib.Matrix.IsIrreducible.isPrimitive_of_diag_pos
     (isIrreducible_compoundMatrix_finPosBidiagProd hp hq ha hd hb k)
@@ -1201,8 +1204,8 @@ is oscillatory. -/
 theorem isOscillatory_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (hp : 0 < p) (hq : 0 < q)
     {a : Fin p → Fin n → R} {d : Fin n → R} {b : Fin q → Fin n → R}
-    (ha : ∀ r j, j.1 + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 < b s i) :
+    (ha : ∀ r j, j.val + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 < b s i) :
     (finPosBidiagProd a d b).IsOscillatory := by
   rw [isOscillatory_iff_forall_compoundMatrix_isPrimitive
     (isTotallyNonneg_finPosBidiagProd (fun r j hj ↦ (ha r j hj).le) (fun i ↦ (hd i).le)
@@ -1296,8 +1299,8 @@ theorem submatrix_castSucc_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing 
 theorem isOscillatory_submatrix_castSucc_finPosBidiagProd {n p q : ℕ} {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] (hp : 0 < p) (hq : 0 < q)
     {a : Fin p → Fin (n + 1) → R} {d : Fin (n + 1) → R} {b : Fin q → Fin (n + 1) → R}
-    (ha : ∀ r j, j.1 + 1 < n + 1 → 0 < a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n + 1 → 0 < b s i) :
+    (ha : ∀ r j, j.val + 1 < n + 1 → 0 < a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n + 1 → 0 < b s i) :
     ((finPosBidiagProd a d b).submatrix Fin.castSucc Fin.castSucc).IsOscillatory := by
   rw [submatrix_castSucc_finPosBidiagProd]
   exact isOscillatory_finPosBidiagProd hp hq

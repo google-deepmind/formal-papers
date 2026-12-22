@@ -102,6 +102,8 @@ results are proved unconditionally under standard Lean axioms:
   (2010), no. 4, 2288–2320.
 * Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, Philadelphia, PA, 2003,
   Chapter 6, §§6.9–6.10, ISBN 978-0-89871-534-7.
+* Changjian Xie, *Efficient Multigrid Methods for Semi-implicit Landau-Lifshitz Schemes in
+  Micromagnetic Simulations*, arXiv:2608.09102 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -139,14 +141,14 @@ private lemma mulVec_eq_sum_smul {I : Type*} {m : ℕ} (M : Matrix I (Fin m) ℝ
   simp only [mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm]
 
 private lemma fin_filter_lt_succ {m t : ℕ} (ht : t < m) :
-    (Finset.univ.filter fun i : Fin m ↦ i.1 < t + 1) =
-      insert ⟨t, ht⟩ (Finset.univ.filter fun i : Fin m ↦ i.1 < t) := by
+    (Finset.univ.filter fun i : Fin m ↦ i.val < t + 1) =
+      insert ⟨t, ht⟩ (Finset.univ.filter fun i : Fin m ↦ i.val < t) := by
   ext i
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
   omega
 
 private lemma fin_filter_lt_univ {m : ℕ} :
-    (Finset.univ.filter fun i : Fin m ↦ i.1 < m) = Finset.univ := by
+    (Finset.univ.filter fun i : Fin m ↦ i.val < m) = Finset.univ := by
   ext i; simp
 
 private lemma real_isUnitaryCols_submatrix {I : Type*} [Fintype I] {k m : ℕ} (hkm : k ≤ m)
@@ -277,7 +279,7 @@ theorem IsGCRFactorization.prefix {A : Matrix I I ℝ} {k m : ℕ} (hkm : k ≤ 
     (fun a _ b _ hab ↦ Fin.ext (by simpa [Fin.ext_iff] using hab))
     (fun _ _ ↦ Finset.mem_univ _) (fun l _ hl ↦ ?_) (fun _ _ ↦ rfl)
   have hlt : k ≤ (l : ℕ) := by
-    by_contra hnot; push Not at hnot; exact hl ⟨⟨l.1, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    by_contra hnot; push Not at hnot; exact hl ⟨⟨l.val, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
   rw [hΓ l (Fin.castLE hkm j) (by change (j : ℕ) < (l : ℕ); omega), mul_zero]
 
 end GCRFactorization
@@ -426,28 +428,28 @@ theorem gcrOrthogStep_succ_of_le {k : ℕ} (C : Matrix I (Fin k) ℝ) (w : I →
 /-- The Modified Gram--Schmidt coefficient $\gamma_i = \mathbf{c}_i^{\top} \mathbf{w}^{(i)}$
 computed at inner step `i : Fin k`. -/
 @[expose] def gcrOrthogCoeff {k : ℕ} (C : Matrix I (Fin k) ℝ) (w : I → ℝ) (i : Fin k) : ℝ :=
-  (fun r ↦ C r i) ⬝ᵥ gcrOrthogStep C w i.1
+  (fun r ↦ C r i) ⬝ᵥ gcrOrthogStep C w i.val
 
 /-- Definitional expansion of `Matrix.gcrOrthogCoeff`. -/
 theorem gcrOrthogCoeff_def {k : ℕ} (C : Matrix I (Fin k) ℝ) (w : I → ℝ) (i : Fin k) :
-    gcrOrthogCoeff C w i = (fun r ↦ C r i) ⬝ᵥ gcrOrthogStep C w i.1 := by rfl
+    gcrOrthogCoeff C w i = (fun r ↦ C r i) ⬝ᵥ gcrOrthogStep C w i.val := by rfl
 
 /-- Exact algebraic expansion of `Matrix.gcrOrthogStep` (requiring no orthogonality): for every
 `t ≤ k`, `w = ∑_{i < t} γ_i c_i + w^(t)`. -/
 theorem gcrOrthogStep_expansion_prefix {k : ℕ} (C : Matrix I (Fin k) ℝ) (w : I → ℝ) :
     ∀ t : ℕ, t ≤ k →
-      w = (∑ i : Fin k with i.1 < t, gcrOrthogCoeff C w i • (fun r ↦ C r i)) +
+      w = (∑ i : Fin k with i.val < t, gcrOrthogCoeff C w i • (fun r ↦ C r i)) +
         gcrOrthogStep C w t
   | 0, _ => by simp
   | t + 1, ht => by
     have ht_lt : t < k := ht
     have hih := gcrOrthogStep_expansion_prefix C w t (Nat.le_of_succ_le ht)
-    have hnotmem : (⟨t, ht_lt⟩ : Fin k) ∉ Finset.univ.filter fun i : Fin k ↦ i.1 < t := by simp
+    have hnotmem : (⟨t, ht_lt⟩ : Fin k) ∉ Finset.univ.filter fun i : Fin k ↦ i.val < t := by simp
     rw [fin_filter_lt_succ ht_lt, Finset.sum_insert hnotmem, gcrOrthogStep_succ_of_lt C w ht_lt]
     have hcoeff : gcrOrthogCoeff C w ⟨t, ht_lt⟩ =
         (fun r ↦ C r ⟨t, ht_lt⟩) ⬝ᵥ gcrOrthogStep C w t := rfl
     rw [hcoeff]
-    calc w = (∑ i : Fin k with i.1 < t, gcrOrthogCoeff C w i • (fun r ↦ C r i)) +
+    calc w = (∑ i : Fin k with i.val < t, gcrOrthogCoeff C w i • (fun r ↦ C r i)) +
             gcrOrthogStep C w t := hih
       _ = _ := by abel
 
@@ -462,8 +464,8 @@ theorem gcrOrthogStep_expansion {k : ℕ} (C : Matrix I (Fin k) ℝ) (w : I → 
 private lemma isUnitaryCols_gcrOrthogStep_dotProduct {k : ℕ} {C : Matrix I (Fin k) ℝ}
     (hC : C.IsUnitaryCols) (w : I → ℝ) :
     ∀ t : ℕ, t ≤ k →
-      (∀ j : Fin k, j.1 < t → (fun r ↦ C r j) ⬝ᵥ gcrOrthogStep C w t = 0) ∧
-        (∀ j : Fin k, t ≤ j.1 → (fun r ↦ C r j) ⬝ᵥ gcrOrthogStep C w t = (fun r ↦ C r j) ⬝ᵥ w)
+      (∀ j : Fin k, j.val < t → (fun r ↦ C r j) ⬝ᵥ gcrOrthogStep C w t = 0) ∧
+        (∀ j : Fin k, t ≤ j.val → (fun r ↦ C r j) ⬝ᵥ gcrOrthogStep C w t = (fun r ↦ C r j) ⬝ᵥ w)
   | 0, _ => ⟨fun _ hj ↦ absurd hj (Nat.not_lt_zero _), fun _ _ ↦ rfl⟩
   | t + 1, ht => by
     have ht_lt : t < k := ht
@@ -477,12 +479,12 @@ private lemma isUnitaryCols_gcrOrthogStep_dotProduct {k : ℕ} {C : Matrix I (Fi
         real_isUnitaryCols_col_dotProduct hC j ⟨t, ht_lt⟩]
     refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
     · rw [hstep j]
-      by_cases hjt : j.1 < t
+      by_cases hjt : j.val < t
       · have hne : j ≠ ⟨t, ht_lt⟩ := fun heq ↦ (Nat.ne_of_lt hjt) (congr_arg Fin.val heq)
         simp [hne, h0 j hjt]
       · simp [show j = ⟨t, ht_lt⟩ from Fin.ext (by dsimp; omega)]
     · rw [hstep j]
-      have hne : j ≠ ⟨t, ht_lt⟩ := fun heq ↦ by have hv : j.1 = t := congr_arg Fin.val heq; omega
+      have hne : j ≠ ⟨t, ht_lt⟩ := fun heq ↦ by have hv : j.val = t := congr_arg Fin.val heq; omega
       simp [hne, h1 j (Nat.le_of_succ_le hj)]
 
 /-- Under orthonormal columns `C.IsUnitaryCols`, Modified Gram--Schmidt produces the exact same
@@ -491,7 +493,7 @@ theorem IsUnitaryCols.gcrOrthogCoeff_eq_transpose_mulVec {k : ℕ} {C : Matrix I
     (hC : C.IsUnitaryCols) (w : I → ℝ) :
     gcrOrthogCoeff C w = Cᵀ *ᵥ w := by
   ext j
-  exact (isUnitaryCols_gcrOrthogStep_dotProduct hC w j.1 (Nat.le_of_lt j.isLt)).2 j le_rfl
+  exact (isUnitaryCols_gcrOrthogStep_dotProduct hC w j.val (Nat.le_of_lt j.isLt)).2 j le_rfl
 
 /-- Under orthonormal columns `C.IsUnitaryCols`, the completed Modified Gram--Schmidt residual
 `gcrOrthogStep C w k` is orthogonal to every column of `C`. -/
@@ -643,7 +645,7 @@ $\alpha_j = \mathbf{c}_j^{\top} \mathbf{r}_j$ equals the initial projection
 `gcrCoeff C r₀ j = c_jᵀ r_0`. -/
 theorem IsUnitaryCols.gcrResStep_dotProduct_eq_gcrCoeff {m : ℕ} {C : Matrix I (Fin m) ℝ}
     (hC : C.IsUnitaryCols) (r₀ : I → ℝ) (j : Fin m) :
-    (fun r ↦ C r j) ⬝ᵥ gcrResStep C r₀ j.1 = gcrCoeff C r₀ j := by
+    (fun r ↦ C r j) ⬝ᵥ gcrResStep C r₀ j.val = gcrCoeff C r₀ j := by
   rw [gcrResStep_eq_gcrOrthogStep]
   exact congr_fun (hC.gcrOrthogCoeff_eq_transpose_mulVec r₀) j
 
@@ -700,12 +702,12 @@ theorem IsUnitaryCols.norm_sq_gcrResidual_eq {m : ℕ} {C : Matrix I (Fin m) ℝ
   have hstep : ∀ k : ℕ, k ≤ m →
       ‖(WithLp.toLp 2 (gcrResStep C r₀ k) : EuclideanSpace ℝ I)‖ ^ 2 =
         ‖(WithLp.toLp 2 r₀ : EuclideanSpace ℝ I)‖ ^ 2 -
-          ∑ j : Fin m with j.1 < k, (gcrCoeff C r₀ j) ^ 2 := by
+          ∑ j : Fin m with j.val < k, (gcrCoeff C r₀ j) ^ 2 := by
     intro k hk
     induction k with
     | zero => simp
     | succ k ih =>
-      have hnotmem : (⟨k, hk⟩ : Fin m) ∉ Finset.univ.filter fun j : Fin m ↦ j.1 < k := by simp
+      have hnotmem : (⟨k, hk⟩ : Fin m) ∉ Finset.univ.filter fun j : Fin m ↦ j.val < k := by simp
       rw [hC.norm_sq_gcrResStep_succ r₀ hk, ih (Nat.le_of_succ_le hk), fin_filter_lt_succ hk,
         Finset.sum_insert hnotmem]
       ring
@@ -734,7 +736,7 @@ theorem IsGCRFactorization.gcrStep_recursive_eq {A : Matrix I I ℝ} {m : ℕ}
     {Z C : Matrix I (Fin m) ℝ} {Γ : Matrix (Fin m) (Fin m) ℝ}
     (h : A.IsGCRFactorization Z C Γ) (b u₀ : I → ℝ) :
     let r₀ := b - A *ᵥ u₀
-    (∀ j : Fin m, (fun r ↦ C r j) ⬝ᵥ gcrResStep C r₀ j.1 = gcrCoeff C r₀ j) ∧
+    (∀ j : Fin m, (fun r ↦ C r j) ⬝ᵥ gcrResStep C r₀ j.val = gcrCoeff C r₀ j) ∧
       gcrResStep C r₀ m = b - A *ᵥ gcrEconUpdate u₀ Z C Γ r₀ ∧
       (∀ (t : ℕ) (ht : t < m),
         ‖(WithLp.toLp 2 (gcrResStep C r₀ (t + 1)) : EuclideanSpace ℝ I)‖ ^ 2 =
@@ -933,17 +935,17 @@ variable {I : Type*}
   | j =>
     if hj : j < m then
       (Γ ⟨j, hj⟩ ⟨j, hj⟩)⁻¹ • ((fun r ↦ Z r ⟨j, hj⟩) -
-        ∑ i : Fin j, Γ ⟨i.1, lt_trans i.2 hj⟩ ⟨j, hj⟩ • gcrStandardDirAux Z Γ i.1)
+        ∑ i : Fin j, Γ ⟨i.val, lt_trans i.isLt hj⟩ ⟨j, hj⟩ • gcrStandardDirAux Z Γ i.val)
     else 0
 termination_by j => j
-decreasing_by exact i.2
+decreasing_by exact i.isLt
 
 /-- The $j$-th standard (recursive) GCR/GMRESR search direction $\mathbf{p}_j$, defined by
 $\mathbf{p}_j = \Gamma_{j, j}^{-1} \bigl(\mathbf{z}_j - \sum_{i < j} \Gamma_{i, j}
 \mathbf{p}_i\bigr)$. -/
 @[expose] noncomputable def gcrStandardDir {m : ℕ} (Z : Matrix I (Fin m) ℝ)
     (Γ : Matrix (Fin m) (Fin m) ℝ) (j : Fin m) : I → ℝ :=
-  gcrStandardDirAux Z Γ j.1
+  gcrStandardDirAux Z Γ j.val
 
 /-- Recursive defining identity of `Matrix.gcrStandardDir`:
 $\mathbf{p}_j = \Gamma_{j, j}^{-1} \bigl(\mathbf{z}_j - \sum_{i < j} \Gamma_{i, j}
@@ -957,10 +959,10 @@ theorem gcrStandardDir_eq {m : ℕ} (Z : Matrix I (Fin m) ℝ) (Γ : Matrix (Fin
   conv_lhs => rw [gcrStandardDirAux.eq_1]
   rw [dite_eq_iff.mpr (Or.inl ⟨j.isLt, rfl⟩)]
   congr 2
-  refine Finset.sum_bij (fun (i : Fin j.1) _ ↦ ⟨i.1, lt_trans i.2 j.isLt⟩)
-    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+  refine Finset.sum_bij (fun (i : Fin j.val) _ ↦ ⟨i.val, lt_trans i.isLt j.isLt⟩)
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
     (fun a _ b _ hab ↦ Fin.ext (by simpa [Fin.ext_iff] using hab))
-    (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Matrix $P \in M_{I \times m}(\mathbb{R})$ whose columns are the standard recursive GCR/GMRESR
@@ -1101,12 +1103,12 @@ theorem IsGCRFactorization.gcrEconUpdate_eq_standardGCR {A : Matrix I I ℝ} {m 
   intro r₀
   have hsum : ∀ t : ℕ, t ≤ m →
       gcrStandardUpdate u₀ Z C Γ r₀ t =
-        u₀ + ∑ j : Fin m with j.1 < t, gcrCoeff C r₀ j • gcrStandardDir Z Γ j := by
+        u₀ + ∑ j : Fin m with j.val < t, gcrCoeff C r₀ j • gcrStandardDir Z Γ j := by
     intro t ht
     induction t with
     | zero => simp
     | succ t ih =>
-      have hnotmem : (⟨t, ht⟩ : Fin m) ∉ Finset.univ.filter fun j : Fin m ↦ j.1 < t := by simp
+      have hnotmem : (⟨t, ht⟩ : Fin m) ∉ Finset.univ.filter fun j : Fin m ↦ j.val < t := by simp
       rw [gcrStandardUpdate_succ_of_lt u₀ Z C Γ r₀ ht,
         h.1.gcrResStep_dotProduct_eq_gcrCoeff r₀ ⟨t, ht⟩, ih (Nat.le_of_succ_le ht),
         fin_filter_lt_succ ht, Finset.sum_insert hnotmem]
@@ -1162,7 +1164,7 @@ theorem exists_isGCRFactorization_and_not_fin_three :
   let Z : Matrix (Fin 3) (Fin 2) ℝ :=
     Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then 1 else if i = 1 ∧ j = 1 then 2 else 0
   let C : Matrix (Fin 3) (Fin 2) ℝ :=
-    Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+    Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   let Γ : Matrix (Fin 2) (Fin 2) ℝ :=
     Matrix.of fun i j ↦
       if i = 0 ∧ j = 0 then 1 else if i = 0 ∧ j = 1 then 2 else if i = 1 ∧ j = 1 then 2 else 0

@@ -33,6 +33,12 @@ lemmas for `k = 0` and `k = 1` (deleting the first or last index), and bridges t
   `Matrix.det_deleteOrderPrincipal_eq_principalMinor`, `Matrix.deleteOrderPrincipal_isHermitian`:
   reindexing equivalence with `Matrix.principalSubmatrix`, determinant identity with
   `Matrix.principalMinor`, and preservation of `Matrix.IsHermitian`.
+
+## References
+
+* Xuejun Guo, Xin Li, Zhengyu Tao, Tao Wei, *The eigenvectors-eigenvalues identity and Sun's
+  conjectures on determinants and permanents*, arXiv:2206.02592 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -100,11 +106,11 @@ theorem deleteOrderEmb_zero {n : ℕ} (s : Fin 0 ↪o Fin n) (i : Fin (n - 0)) :
 `i + 1`. -/
 theorem deleteOrderEmb_singleton_zero {n : ℕ} (hn : 0 < n) (s : Fin 1 ↪o Fin n)
     (hs : s ⟨0, Nat.one_pos⟩ = ⟨0, hn⟩) (i : Fin (n - 1)) :
-    (deleteOrderEmb s i : ℕ) = i.1 + 1 := by
+    (deleteOrderEmb s i : ℕ) = i.val + 1 := by
   let f : Fin (n - 1) ↪o Fin n :=
-    ⟨⟨fun j ↦ ⟨j.1 + 1, by have := j.isLt; omega⟩,
+    ⟨⟨fun j ↦ ⟨j.val + 1, by have := j.isLt; omega⟩,
       fun a b h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp only at this; omega)⟩,
-      fun {a b} ↦ by change a.1 + 1 ≤ b.1 + 1 ↔ a.1 ≤ b.1; omega⟩
+      fun {a b} ↦ by change a.val + 1 ≤ b.val + 1 ↔ a.val ≤ b.val; omega⟩
   have hemb : deleteOrderEmb s = f := by
     rw [deleteOrderEmb_def]
     refine (Finset.orderEmbOfFin_unique' _ fun j ↦ ?_).symm
@@ -114,7 +120,7 @@ theorem deleteOrderEmb_singleton_zero {n : ℕ} (hn : 0 < n) (s : Fin 1 ↪o Fin
     have ha0 : a = ⟨0, Nat.one_pos⟩ := Subsingleton.elim a _
     rw [ha0, hs] at ha
     have hval := congrArg Fin.val ha
-    change 0 = j.1 + 1 at hval
+    change 0 = j.val + 1 at hval
     omega
   rw [hemb]
   rfl
@@ -135,7 +141,7 @@ theorem deleteOrderEmb_singleton_last {n : ℕ} (hn : 0 < n) (s : Fin 1 ↪o Fin
     have ha0 : a = ⟨0, Nat.one_pos⟩ := Subsingleton.elim a _
     rw [ha0, hs] at ha
     have hval := congrArg Fin.val ha
-    change n - 1 = j.1 at hval
+    change n - 1 = j.val at hval
     have hj := j.isLt
     omega
   rw [hemb]

@@ -36,6 +36,18 @@ on `ClosedSubmodule ℝ (EuclideanSpace ℝ (Fin 2))`.
 - `ClosedSubmodule.not_exists_wajsbergAlgebra_euclideanFin2`: concrete separation showing that the
   infinite orthomodular quantum-Wajsberg algebra `ClosedSubmodule ℝ (EuclideanSpace ℝ (Fin 2))`
   does not arise from any Wajsberg algebra.
+
+## References
+
+* Lavinia Corina Ciungu (2023), "Quantum-Wajsberg algebras", arXiv:2303.16481 — originating
+  paper for QuantumWajsbergAlgebra, m-BE equivalences, and Wajsberg/QMV structural bridges;
+  completely uncited in PaperLib and annotations.
+* Roberto Giuntini (1995/1996) & Stanley Gudder — classical literature for quantum-MV (QMV)
+  algebras and supplement (S-)algebras named in QuantumMVAlgebra.lean docstrings with empty
+  annotation metadata.
+* Afrodita Iorgulescu (2008), Andrzej Walendziak (2008), & Wolfgang Rump / Y. C. Yang (2014) —
+  classical sources for BE/BCK characterizations, join-commutative BE algebras, and quantum
+  B-algebras named in BCKAlgebra.lean without annotation citations.
 -/
 
 @[expose] public section
@@ -184,14 +196,14 @@ def equivSupCommInvolutiveBEAlgebra (X : Type*) :
     WajsbergAlgebra X ≃
       { A : InvolutiveBEAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra } where
   toFun W := ⟨@toInvolutiveBEAlgebra X W, @isSupComm_toInvolutiveBEAlgebra X W⟩
-  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1.toBoundedBEAlgebra A.2
+  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val.toBoundedBEAlgebra A.property
   left_inv W :=
     WajsbergAlgebra.ext_inst (fun _ _ ↦ rfl)
       (fun x ↦ @toInvolutiveBEAlgebra_bCompl X W x) rfl
   right_inv A :=
     Subtype.ext <|
       InvolutiveBEAlgebra.ext rfl
-        (@BoundedBEAlgebra.bCompl_one X A.1.toBoundedBEAlgebra) (fun _ _ ↦ rfl)
+        (@BoundedBEAlgebra.bCompl_one X A.val.toBoundedBEAlgebra) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem equivSupCommInvolutiveBEAlgebra_apply {X : Type*} (W : WajsbergAlgebra X) :
@@ -203,7 +215,7 @@ theorem equivSupCommInvolutiveBEAlgebra_apply {X : Type*} (W : WajsbergAlgebra X
 theorem equivSupCommInvolutiveBEAlgebra_symm_apply {X : Type*}
     (A : { A : InvolutiveBEAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra }) :
     (equivSupCommInvolutiveBEAlgebra X).symm A =
-      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1.toBoundedBEAlgebra A.2 :=
+      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val.toBoundedBEAlgebra A.property :=
   rfl
 
 /-- Bundled definitional equivalence between Wajsberg algebra structures on `X` and
@@ -213,13 +225,13 @@ def equivSupCommBoundedBEAlgebra (X : Type*) :
       { A : BoundedBEAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra } where
   toFun W :=
     ⟨(@toInvolutiveBEAlgebra X W).toBoundedBEAlgebra, @isSupComm_toInvolutiveBEAlgebra X W⟩
-  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1 A.2
+  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val A.property
   left_inv W :=
     WajsbergAlgebra.ext_inst (fun _ _ ↦ rfl)
       (fun x ↦ @toInvolutiveBEAlgebra_bCompl X W x) rfl
   right_inv A :=
     Subtype.ext <|
-      BoundedBEAlgebra.ext rfl (@BoundedBEAlgebra.bCompl_one X A.1) (fun _ _ ↦ rfl)
+      BoundedBEAlgebra.ext rfl (@BoundedBEAlgebra.bCompl_one X A.val) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem equivSupCommBoundedBEAlgebra_apply {X : Type*} (W : WajsbergAlgebra X) :
@@ -231,7 +243,7 @@ theorem equivSupCommBoundedBEAlgebra_apply {X : Type*} (W : WajsbergAlgebra X) :
 theorem equivSupCommBoundedBEAlgebra_symm_apply {X : Type*}
     (A : { A : BoundedBEAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra }) :
     (equivSupCommBoundedBEAlgebra X).symm A =
-      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1 A.2 :=
+      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val A.property :=
   rfl
 
 /-- Bundled definitional equivalence between Wajsberg algebra structures on `X` and
@@ -243,14 +255,14 @@ def equivSupCommBoundedBCKAlgebra (X : Type*) :
   toFun W := ⟨@toBoundedBCKAlgebra X W, @isSupComm_toInvolutiveBEAlgebra X W⟩
   invFun A :=
     @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X
-      (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.1) A.2
+      (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.val) A.property
   left_inv W :=
     WajsbergAlgebra.ext_inst (fun _ _ ↦ rfl)
       (fun x ↦ @toBoundedBCKAlgebra_bCompl X W x) rfl
   right_inv A :=
     Subtype.ext <|
       BoundedBCKAlgebra.ext rfl
-        (@BoundedBEAlgebra.bCompl_one X (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.1))
+        (@BoundedBEAlgebra.bCompl_one X (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.val))
         (fun _ _ ↦ rfl)
 
 @[simp]
@@ -265,7 +277,7 @@ theorem equivSupCommBoundedBCKAlgebra_symm_apply {X : Type*}
       @BEAlgebra.IsSupComm X (@BCKAlgebra.toBEAlgebra X A.toBCKAlgebra) }) :
     (equivSupCommBoundedBCKAlgebra X).symm A =
       @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X
-        (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.1) A.2 :=
+        (@BoundedBCKAlgebra.toBoundedBEAlgebra X A.val) A.property :=
   rfl
 
 end WajsbergAlgebra
@@ -378,14 +390,14 @@ def equivSupCommQuantumWajsbergAlgebra (X : Type*) :
     WajsbergAlgebra X ≃
       { A : QuantumWajsbergAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra } where
   toFun W := ⟨@toQuantumWajsbergAlgebra X W, @isSupComm_toInvolutiveBEAlgebra X W⟩
-  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1.toBoundedBEAlgebra A.2
+  invFun A := @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val.toBoundedBEAlgebra A.property
   left_inv W :=
     WajsbergAlgebra.ext_inst (fun _ _ ↦ rfl)
       (fun x ↦ @toInvolutiveBEAlgebra_bCompl X W x) rfl
   right_inv A :=
     Subtype.ext <|
       QuantumWajsbergAlgebra.ext rfl
-        (@BoundedBEAlgebra.bCompl_one X A.1.toBoundedBEAlgebra) (fun _ _ ↦ rfl)
+        (@BoundedBEAlgebra.bCompl_one X A.val.toBoundedBEAlgebra) (fun _ _ ↦ rfl)
 
 @[simp] theorem equivSupCommQuantumWajsbergAlgebra_apply {X : Type*} (W : WajsbergAlgebra X) :
     equivSupCommQuantumWajsbergAlgebra X W =
@@ -394,7 +406,7 @@ def equivSupCommQuantumWajsbergAlgebra (X : Type*) :
 @[simp] theorem equivSupCommQuantumWajsbergAlgebra_symm_apply {X : Type*}
     (A : { A : QuantumWajsbergAlgebra X // @BEAlgebra.IsSupComm X A.toBEAlgebra }) :
     (equivSupCommQuantumWajsbergAlgebra X).symm A =
-      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.1.toBoundedBEAlgebra A.2 := rfl
+      @BoundedBEAlgebra.toWajsbergAlgebraOfIsSupComm X A.val.toBoundedBEAlgebra A.property := rfl
 
 end WajsbergAlgebra
 

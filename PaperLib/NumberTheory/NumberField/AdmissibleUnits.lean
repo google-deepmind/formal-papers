@@ -66,6 +66,11 @@ $\mathbb{Z}$-rank $s$, and maps onto a discrete cocompact $\mathbb{Z}$-lattice
   `NumberField.cubic23FundamentalUnit`,
   `NumberField.isAdmissibleSubgroup_zpowers_cubic23FundamentalUnit`: explicit signature-$(1, 1)$
   cubic witness $\mathbb{Q}[X]/(X^3 - X^2 + 1)$ of discriminant $-23$.
+
+## References
+
+* Sima Verbitsky, *Curves on Oeljeklaus-Toma Manifolds*, arXiv:1111.3828 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -97,9 +102,9 @@ theorem noZeroSMulDivisors_additive_totallyPositiveIntegerUnits {K : Type*} [Fie
           rw [← hneg, hv_pow]
         rw [zpow_neg, inv_eq_one, zpow_natCast] at hinv
         exact hinv
-    set φ : K →+* ℝ := InfinitePlace.embedding_of_isReal w.2
+    set φ : K →+* ℝ := InfinitePlace.embedding_of_isReal w.property
     have hpos : 0 < φ ((v : (𝓞 K)ˣ) : K) :=
-      (isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp v.2)) w.1 w.2
+      (isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp v.property)) w.val w.property
     have hpow_real : (φ ((v : (𝓞 K)ˣ) : K)) ^ n.natAbs = 1 := by
       rw [← map_pow, ← Units.coe_pow, hv_nat, Units.coe_one, map_one]
     have hone_real : φ ((v : (𝓞 K)ˣ) : K) = 1 :=
@@ -146,23 +151,23 @@ theorem sum_fullLogMap {K : Type*} [Field K] [NumberField K] (u : (𝓞 K)ˣ) :
 sending a unit `u` to `w ↦ Real.log (w.1 (u : K))`. -/
 @[expose] noncomputable def realLogProj (K : Type*) [Field K] :
     Additive ((𝓞 K)ˣ) →+ ({ w : InfinitePlace K // IsReal w } → ℝ) where
-  toFun u w := Real.log (w.1 ((Additive.toMul u : (𝓞 K)ˣ) : K))
+  toFun u w := Real.log (w.val ((Additive.toMul u : (𝓞 K)ˣ) : K))
   map_zero' := by
     ext w
     simp
   map_add' u v := by
     ext w
-    have hwu : w.1 ((Additive.toMul u : (𝓞 K)ˣ) : K) ≠ 0 :=
-      (Units.pos_at_place (Additive.toMul u) w.1).ne'
-    have hwv : w.1 ((Additive.toMul v : (𝓞 K)ˣ) : K) ≠ 0 :=
-      (Units.pos_at_place (Additive.toMul v) w.1).ne'
+    have hwu : w.val ((Additive.toMul u : (𝓞 K)ˣ) : K) ≠ 0 :=
+      (Units.pos_at_place (Additive.toMul u) w.val).ne'
+    have hwv : w.val ((Additive.toMul v : (𝓞 K)ˣ) : K) ≠ 0 :=
+      (Units.pos_at_place (Additive.toMul v) w.val).ne'
     simp only [toMul_add, Units.coe_mul, map_mul, Real.log_mul hwu hwv, Pi.add_apply]
 
 /-- Componentwise evaluation of `realLogProj`. -/
 @[simp]
 theorem realLogProj_apply {K : Type*} [Field K] (u : (𝓞 K)ˣ)
     (w : { w : InfinitePlace K // IsReal w }) :
-    realLogProj K (Additive.ofMul u) w = Real.log (w.1 (u : K)) := rfl
+    realLogProj K (Additive.ofMul u) w = Real.log (w.val (u : K)) := rfl
 
 /-- For a totally real-positive unit `u`, `realLogProj` evaluates to the logarithm of the real
 embedding `InfinitePlace.embedding_of_isReal w.2 (u : K)`. -/
@@ -170,10 +175,10 @@ theorem realLogProj_apply_of_mem_totallyPositiveIntegerUnits {K : Type*} [Field 
     {u : (𝓞 K)ˣ} (hu : u ∈ totallyPositiveIntegerUnits)
     (w : { w : InfinitePlace K // IsReal w }) :
     realLogProj K (Additive.ofMul u) w =
-      Real.log (InfinitePlace.embedding_of_isReal w.2 (u : K)) := by
-  have hpos : 0 < InfinitePlace.embedding_of_isReal w.2 ((u : (𝓞 K)ˣ) : K) :=
-    (isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp hu)) w.1 w.2
-  rw [realLogProj_apply, ← InfinitePlace.norm_embedding_of_isReal w.2 (u : K),
+      Real.log (InfinitePlace.embedding_of_isReal w.property (u : K)) := by
+  have hpos : 0 < InfinitePlace.embedding_of_isReal w.property ((u : (𝓞 K)ˣ) : K) :=
+    (isTotallyPositive_iff.mp (mem_totallyPositiveIntegerUnits.mp hu)) w.val w.property
+  rw [realLogProj_apply, ← InfinitePlace.norm_embedding_of_isReal w.property (u : K),
     Real.norm_eq_abs]
   exact congrArg Real.log (abs_of_pos hpos)
 
@@ -269,7 +274,7 @@ theorem injective_realLogProj (hs : 0 < nrRealPlaces K) (hU : IsAdmissibleSubgro
     rw [LinearMap.mem_range, mem_realLogSubmodule_iff]
     constructor
     · rintro ⟨u, rfl⟩
-      exact ⟨(Additive.toMul u : U), (Additive.toMul u).2, rfl⟩
+      exact ⟨(Additive.toMul u : U), (Additive.toMul u).property, rfl⟩
     · rintro ⟨u, hu, rfl⟩
       exact ⟨Additive.ofMul ⟨u, hu⟩, rfl⟩
   let inclUnits : Additive U →ₗ[ℤ] Additive (𝓞 K)ˣ :=
@@ -287,7 +292,7 @@ theorem injective_realLogProj (hs : 0 < nrRealPlaces K) (hU : IsAdmissibleSubgro
     exact Module.Finite.equiv (LinearEquiv.ofInjective inclUnits hinclUnits).symm
   let inclTP : Additive U →ₗ[ℤ] Additive (totallyPositiveIntegerUnits (K := K)) :=
     { toFun := fun u ↦
-        Additive.ofMul ⟨((Additive.toMul u : U) : (𝓞 K)ˣ), hU'.1 (Additive.toMul u).2⟩
+        Additive.ofMul ⟨((Additive.toMul u : U) : (𝓞 K)ˣ), hU'.1 (Additive.toMul u).property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun n u ↦ by
         simp only [toMul_zsmul, SubgroupClass.coe_zpow, RingHom.id_apply]
@@ -346,7 +351,7 @@ theorem finite_preimage_closedBall (hs : 0 < nrRealPlaces K) (hU : IsAdmissibleS
     Metric.finite_isBounded_inter_isClosed DiscreteTopology.isDiscrete
       Metric.isBounded_closedBall hclosed
   refine hfin_inter.preimage hg_inj.injOn |>.subset fun u hu ↦ ?_
-  refine ⟨hu, (mem_realLogSubmodule_iff).mpr ⟨u.1, u.2, rfl⟩⟩
+  refine ⟨hu, (mem_realLogSubmodule_iff).mpr ⟨u.val, u.property, rfl⟩⟩
 
 /-- For any admissible subgroup `U`, there exists a radius `R : ℝ` such that every vector in
 `{ w : InfinitePlace K // IsReal w } → ℝ` can be translated by the real-log image of some element
@@ -399,7 +404,7 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
     intro x hx
     have hx_sum : ∑ w : InfinitePlace K, x w = 0 := hx
     let w₀ := NumberField.Units.dirichletUnitTheorem.w₀ (K := K)
-    let y : NumberField.Units.dirichletUnitTheorem.logSpace K := fun w ↦ x w.1
+    let y : NumberField.Units.dirichletUnitTheorem.logSpace K := fun w ↦ x w.val
     have hy_span :
         y ∈ Submodule.span ℝ (NumberField.Units.unitLattice K :
           Set (NumberField.Units.dirichletUnitTheorem.logSpace K)) := by
@@ -416,10 +421,10 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
     let z : InfinitePlace K → ℝ := c.sum (fun u a ↦ a • NumberField.Units.fullLogMap K u)
     have hz_span : z ∈ Submodule.span ℝ (Set.range (NumberField.Units.fullLogMap K)) :=
       Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨c, rfl⟩
-    have hz_ne : ∀ w : { w : InfinitePlace K // w ≠ w₀ }, z w.1 = x w.1 := by
+    have hz_ne : ∀ w : { w : InfinitePlace K // w ≠ w₀ }, z w.val = x w.val := by
       intro w
       have hyw := congrFun hc w
-      change (∑ u ∈ c.support, c u • NumberField.Units.fullLogMap K u) w.1 = x w.1
+      change (∑ u ∈ c.support, c u • NumberField.Units.fullLogMap K u) w.val = x w.val
       have hyw' : (∑ u ∈ c.support, c u • NumberField.Units.logEmbedding K u) w = y w := hyw
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hyw' ⊢
       refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) hyw'
@@ -441,8 +446,8 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
         rw [hz_sum] at h1
         rw [hx_sum] at h2
         have hsub :
-            (∑ i : { i : InfinitePlace K // i ≠ w₀ }, z i.1) =
-              ∑ i : { i : InfinitePlace K // i ≠ w₀ }, x i.1 :=
+            (∑ i : { i : InfinitePlace K // i ≠ w₀ }, z i.val) =
+              ∑ i : { i : InfinitePlace K // i ≠ w₀ }, x i.val :=
           Finset.sum_congr rfl fun i _ ↦ hz_ne i
         linarith
       · exact hz_ne ⟨w, hw⟩
@@ -466,7 +471,7 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
     have hsmul := Submodule.smul_mem (Submodule.span ℝ S) (2⁻¹ : ℝ) hmem2
     rwa [hlog2, smul_smul, inv_mul_cancel₀ (by norm_num), one_smul] at hsmul
   let res : (InfinitePlace K → ℝ) →ₗ[ℝ] V :=
-    { toFun := fun x w ↦ x w.1
+    { toFun := fun x w ↦ x w.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let T : Set V :=
@@ -477,35 +482,35 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
     refine ⟨u, hu, ?_⟩
     ext w
     simp [res, NumberField.Units.fullLogMap_apply, NumberField.Units.realLogProj_apply,
-      w.2.mult_eq_one]
+      w.property.mult_eq_one]
   have hspan_T : Submodule.span ℝ T = ⊤ := by
     rw [eq_top_iff]
     intro v _
     obtain ⟨wc⟩ := Fintype.card_pos_iff.mp ht
-    have hwc_not_real : ¬ wc.1.IsReal := not_isReal_iff_isComplex.mpr wc.2
+    have hwc_not_real : ¬ wc.val.IsReal := not_isReal_iff_isComplex.mpr wc.property
     let x : InfinitePlace K → ℝ := fun w ↦
       if hw : w.IsReal then v ⟨w, hw⟩
-      else if w = wc.1 then -(∑ r : { w : InfinitePlace K // IsReal w }, v r)
+      else if w = wc.val then -(∑ r : { w : InfinitePlace K // IsReal w }, v r)
       else 0
     have hx_res : res x = v := by
       ext w
-      have hw : w.1.IsReal := w.2
+      have hw : w.val.IsReal := w.property
       simp [res, x, hw]
     have hx_H : x ∈ H := by
       change ∑ w : InfinitePlace K, x w = 0
       rw [← Fintype.sum_subtype_add_sum_subtype (IsReal (K := K)) x]
-      have h1 : (∑ w : { w : InfinitePlace K // IsReal w }, x w.1) =
+      have h1 : (∑ w : { w : InfinitePlace K // IsReal w }, x w.val) =
           ∑ w : { w : InfinitePlace K // IsReal w }, v w :=
         Finset.sum_congr rfl fun w _ ↦ by
-          have hw : w.1.IsReal := w.2
+          have hw : w.val.IsReal := w.property
           simp [x, hw]
-      have h2 : (∑ w : { w : InfinitePlace K // ¬ IsReal w }, x w.1) =
+      have h2 : (∑ w : { w : InfinitePlace K // ¬ IsReal w }, x w.val) =
           -(∑ r : { w : InfinitePlace K // IsReal w }, v r) := by
-        rw [Finset.sum_eq_single ⟨wc.1, hwc_not_real⟩]
+        rw [Finset.sum_eq_single ⟨wc.val, hwc_not_real⟩]
         · simp [x, hwc_not_real]
         · intro w _ hne
-          have hne1 : ¬ w.1.IsReal := w.2
-          have hne' : w.1 ≠ wc.1 := fun h ↦ hne (Subtype.ext h)
+          have hne1 : ¬ w.val.IsReal := w.property
+          have hne' : w.val ≠ wc.val := fun h ↦ hne (Subtype.ext h)
           simp [x, hne1, hne']
         · intro hmem
           exact absurd (Finset.mem_univ _) hmem
@@ -527,7 +532,7 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
     have h1 : b i = (idxEquiv.symm i : V) := by
       simp [b, e]
     rw [h1]
-    exact ht_sub (idxEquiv.symm i).2
+    exact ht_sub (idxEquiv.symm i).property
   choose u hu_mem hu_log using hb_mem
   let U : Subgroup (𝓞 K)ˣ := Subgroup.closure (Set.range u)
   refine ⟨U, ?_⟩
@@ -574,9 +579,9 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
           simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum, mul_smul] }
     have hg_surj : Function.Surjective g := by
       intro v
-      have hv_mem : (Additive.toMul v).1 ∈ U := (Additive.toMul v).2
+      have hv_mem : (Additive.toMul v).val ∈ U := (Additive.toMul v).property
       suffices ∃ c : Fin (nrRealPlaces K) → ℤ,
-          g c = Additive.ofMul ⟨(Additive.toMul v).1, hv_mem⟩ by
+          g c = Additive.ofMul ⟨(Additive.toMul v).val, hv_mem⟩ by
         obtain ⟨c, hc⟩ := this
         exact ⟨c, hc.trans (by simp)⟩
       refine Subgroup.closure_induction
@@ -617,7 +622,7 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
       rw [LinearMap.mem_range, mem_realLogSubmodule_iff]
       constructor
       · rintro ⟨v, rfl⟩
-        exact ⟨(Additive.toMul v : U), (Additive.toMul v).2, rfl⟩
+        exact ⟨(Additive.toMul v : U), (Additive.toMul v).property, rfl⟩
       · rintro ⟨v, hv, rfl⟩
         exact ⟨Additive.ofMul ⟨v, hv⟩, rfl⟩
     have hlat : IsZLattice ℝ (realLogSubmodule K U) :=
@@ -630,7 +635,7 @@ theorem exists_isAdmissibleSubgroup (K : Type*) [Field K] [NumberField K]
       omega
     let inclTP : Additive U →ₗ[ℤ] Additive (totallyPositiveIntegerUnits (K := K)) :=
       { toFun := fun v ↦
-          Additive.ofMul ⟨((Additive.toMul v : U) : (𝓞 K)ˣ), hU_tp (Additive.toMul v).2⟩
+          Additive.ofMul ⟨((Additive.toMul v : U) : (𝓞 K)ˣ), hU_tp (Additive.toMul v).property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun n v ↦ by
           simp only [toMul_zsmul, SubgroupClass.coe_zpow, RingHom.id_apply]
@@ -964,24 +969,24 @@ theorem exists_numberField_with_signature (s t : ℕ) (hs : 0 < s) (ht : 0 < t) 
         have hb : 0 < Qℝ.eval (2 * ((k + 1 : ℕ) : ℝ) + 1) := hy2 ▸ h2.1 he2
         exact intermediate_value_Ioo hle Qℝ.continuous.continuousOn ⟨ha, hb⟩
     choose r hr_mem hr_root using hex
-    let rFin : Fin s → ℝ := fun i ↦ r i.1 (Finset.mem_range.mpr i.2)
+    let rFin : Fin s → ℝ := fun i ↦ r i.val (Finset.mem_range.mpr i.isLt)
     have hr_inj : Function.Injective rFin := by
       intro i j hij
       by_contra hne
-      rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-      · have hi := (hr_mem i.1 (Finset.mem_range.mpr i.2)).2
-        have hj := (hr_mem j.1 (Finset.mem_range.mpr j.2)).1
-        have hle : (2 * ((i.1 + 1 : ℕ) : ℝ) + 1) ≤ 2 * (j.1 : ℝ) + 1 := by
-          have : i.1 + 1 ≤ j.1 := hlt
-          exact_mod_cast (by omega : 2 * (i.1 + 1) + 1 ≤ 2 * j.1 + 1)
+      rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+      · have hi := (hr_mem i.val (Finset.mem_range.mpr i.isLt)).2
+        have hj := (hr_mem j.val (Finset.mem_range.mpr j.isLt)).1
+        have hle : (2 * ((i.val + 1 : ℕ) : ℝ) + 1) ≤ 2 * (j.val : ℝ) + 1 := by
+          have : i.val + 1 ≤ j.val := hlt
+          exact_mod_cast (by omega : 2 * (i.val + 1) + 1 ≤ 2 * j.val + 1)
         have hlt_r : rFin i < rFin j := hi.trans (hle.trans_lt hj)
         exact hlt_r.ne hij
       · exact hne (Fin.ext heq)
-      · have hj := (hr_mem j.1 (Finset.mem_range.mpr j.2)).2
-        have hi := (hr_mem i.1 (Finset.mem_range.mpr i.2)).1
-        have hle : (2 * ((j.1 + 1 : ℕ) : ℝ) + 1) ≤ 2 * (i.1 : ℝ) + 1 := by
-          have : j.1 + 1 ≤ i.1 := hgt
-          exact_mod_cast (by omega : 2 * (j.1 + 1) + 1 ≤ 2 * i.1 + 1)
+      · have hj := (hr_mem j.val (Finset.mem_range.mpr j.isLt)).2
+        have hi := (hr_mem i.val (Finset.mem_range.mpr i.isLt)).1
+        have hle : (2 * ((j.val + 1 : ℕ) : ℝ) + 1) ≤ 2 * (i.val : ℝ) + 1 := by
+          have : j.val + 1 ≤ i.val := hgt
+          exact_mod_cast (by omega : 2 * (j.val + 1) + 1 ≤ 2 * i.val + 1)
         have hlt_r : rFin j < rFin i := hj.trans (hle.trans_lt hi)
         exact hlt_r.ne hij.symm
     have hr_sub : Finset.univ.image rFin ⊆ Qℝ.roots.toFinset := by
@@ -989,7 +994,7 @@ theorem exists_numberField_with_signature (s t : ℕ) (hs : 0 < s) (ht : 0 < t) 
       rw [Finset.mem_image] at hx
       obtain ⟨i, _, rfl⟩ := hx
       rw [Multiset.mem_toFinset, mem_roots hQℝ_monic.ne_zero, IsRoot]
-      exact hr_root i.1 (Finset.mem_range.mpr i.2)
+      exact hr_root i.val (Finset.mem_range.mpr i.isLt)
     calc s = (Finset.univ : Finset (Fin s)).card := (Finset.card_fin s).symm
       _ = (Finset.univ.image rFin).card := (Finset.card_image_of_injective _ hr_inj).symm
       _ ≤ Qℝ.roots.toFinset.card := Finset.card_le_card hr_sub
@@ -1093,26 +1098,26 @@ theorem exists_numberField_with_signature (s t : ℕ) (hs : 0 < s) (ht : 0 < t) 
       simp only [Qℝ, Qℚ, Polynomial.map_map]
       rfl
     let eReal : { φ : K →+* ℂ // ComplexEmbedding.IsReal φ } ≃ Qℝ.roots.toFinset :=
-      { toFun := fun φ ↦ ⟨ComplexEmbedding.IsReal.embedding φ.2 (AdjoinRoot.root Qℚ), by
+      { toFun := fun φ ↦ ⟨ComplexEmbedding.IsReal.embedding φ.property (AdjoinRoot.root Qℚ), by
           rw [Multiset.mem_toFinset, mem_roots hQℝ_monic.ne_zero, IsRoot, hQℝ_map, eval_map]
           apply Complex.ofReal_injective
           rw [Complex.ofReal_zero]
           change Complex.ofRealHom (eval₂ (algebraMap ℚ ℝ)
-            (ComplexEmbedding.IsReal.embedding φ.2 (AdjoinRoot.root Qℚ)) Qℚ) = 0
+            (ComplexEmbedding.IsReal.embedding φ.property (AdjoinRoot.root Qℚ)) Qℚ) = 0
           rw [hom_eval₂]
-          have hcomp : Complex.ofRealHom.comp (algebraMap ℚ ℝ) = φ.1.comp (AdjoinRoot.of Qℚ) :=
+          have hcomp : Complex.ofRealHom.comp (algebraMap ℚ ℝ) = φ.val.comp (AdjoinRoot.of Qℚ) :=
             RingHom.ext_rat _ _
           rw [hcomp]
-          change eval₂ (φ.1.comp (AdjoinRoot.of Qℚ))
-            ((ComplexEmbedding.IsReal.embedding φ.2 (AdjoinRoot.root Qℚ) : ℝ) : ℂ) Qℚ = 0
+          change eval₂ (φ.val.comp (AdjoinRoot.of Qℚ))
+            ((ComplexEmbedding.IsReal.embedding φ.property (AdjoinRoot.root Qℚ) : ℝ) : ℂ) Qℚ = 0
           rw [ComplexEmbedding.IsReal.coe_embedding_apply, ← hom_eval₂]
           have h0 : eval₂ (AdjoinRoot.of Qℚ) (AdjoinRoot.root Qℚ) Qℚ = 0 :=
             AdjoinRoot.eval₂_root Qℚ
           rw [h0, map_zero]⟩
         invFun := fun r ↦
-          ⟨Complex.ofRealHom.comp (AdjoinRoot.lift (algebraMap ℚ ℝ) r.1 (by
+          ⟨Complex.ofRealHom.comp (AdjoinRoot.lift (algebraMap ℚ ℝ) r.val (by
             have hr : eval (r : ℝ) (Qℚ.map (algebraMap ℚ ℝ)) = 0 := by
-              have hr0 := r.2
+              have hr0 := r.property
               rw [Multiset.mem_toFinset, mem_roots hQℝ_monic.ne_zero, IsRoot] at hr0
               exact hQℝ_map ▸ hr0
             rwa [eval_map] at hr)),
@@ -1277,14 +1282,14 @@ theorem isAdmissibleSubgroup_zpowers_cubic23FundamentalUnit :
     rw [nrRealPlaces_cubic23Field]
     exact one_pos
   obtain ⟨w₀⟩ := Fintype.card_pos_iff.mp hs1
-  have hIoo := TauCeti.NumberField.Cubic23.unit_value_mem_Ioo cubic23Gen_minpoly w₀.2
+  have hIoo := TauCeti.NumberField.Cubic23.unit_value_mem_Ioo cubic23Gen_minpoly w₀.property
     cubic23FundamentalUnit_coe
   have hu_pos : ∀ w : { w : InfinitePlace Cubic23Field // IsReal w },
-      0 < InfinitePlace.embedding_of_isReal w.2 (cubic23FundamentalUnit : Cubic23Field) := by
+      0 < InfinitePlace.embedding_of_isReal w.property (cubic23FundamentalUnit : Cubic23Field) := by
     intro w
-    have hIw := TauCeti.NumberField.Cubic23.unit_value_mem_Ioo cubic23Gen_minpoly w.2
+    have hIw := TauCeti.NumberField.Cubic23.unit_value_mem_Ioo cubic23Gen_minpoly w.property
       cubic23FundamentalUnit_coe
-    have hvw := TauCeti.NumberField.Cubic23.unit_value_eq_sq_sub cubic23Gen_minpoly w.2
+    have hvw := TauCeti.NumberField.Cubic23.unit_value_eq_sq_sub cubic23Gen_minpoly w.property
       cubic23FundamentalUnit_coe
     have hcoe : (cubic23FundamentalUnit : Cubic23Field) =
         (cubic23Gen : Cubic23Field) ^ 2 - (cubic23Gen : Cubic23Field) := by
@@ -1305,10 +1310,10 @@ theorem isAdmissibleSubgroup_zpowers_cubic23FundamentalUnit :
           rw [← hneg, hn]
         rw [zpow_neg, inv_eq_one, zpow_natCast] at hinv
         exact hinv
-    have h1 : (w₀.1 (cubic23FundamentalUnit : Cubic23Field)) ^ n.natAbs = 1 := by
+    have h1 : (w₀.val (cubic23FundamentalUnit : Cubic23Field)) ^ n.natAbs = 1 := by
       rw [← map_pow, ← Units.coe_pow, hnat, Units.coe_one, map_one]
-    have hgt1 : 1 < w₀.1 (cubic23FundamentalUnit : Cubic23Field) := by linarith [hIoo.1]
-    have hpow_gt : 1 < (w₀.1 (cubic23FundamentalUnit : Cubic23Field)) ^ n.natAbs :=
+    have hgt1 : 1 < w₀.val (cubic23FundamentalUnit : Cubic23Field) := by linarith [hIoo.1]
+    have hpow_gt : 1 < (w₀.val (cubic23FundamentalUnit : Cubic23Field)) ^ n.natAbs :=
       one_lt_pow₀ hgt1 (Int.natAbs_ne_zero.mpr hn0)
     exact hpow_gt.ne' h1
   have hfinrank :
@@ -1329,7 +1334,7 @@ theorem isAdmissibleSubgroup_zpowers_cubic23FundamentalUnit :
       exact hu_zpow_inj n hpow
     have hg_surj : Function.Surjective g := by
       intro x
-      obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (Additive.toMul x).2
+      obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (Additive.toMul x).property
       refine ⟨n, ?_⟩
       apply Additive.toMul.injective
       ext1
@@ -1343,7 +1348,7 @@ theorem isAdmissibleSubgroup_zpowers_cubic23FundamentalUnit :
     intro h0
     have hw0 := congrFun h0 w₀
     simp only [v₀, NumberField.Units.realLogProj_apply] at hw0
-    have hgt1 : 1 < w₀.1 (cubic23FundamentalUnit : Cubic23Field) := by linarith [hIoo.1]
+    have hgt1 : 1 < w₀.val (cubic23FundamentalUnit : Cubic23Field) := by linarith [hIoo.1]
     exact (Real.log_pos hgt1).ne' hw0
   have hV_dim : Module.finrank ℝ V = 1 := by
     rw [Module.finrank_fintype_fun_eq_card]

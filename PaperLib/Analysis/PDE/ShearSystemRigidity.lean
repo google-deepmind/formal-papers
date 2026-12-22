@@ -28,6 +28,11 @@ $0 \le k < r$) with bounded measurable coefficients $D$, then $u = 0$.
 ## Main declarations
 
 * `ParametricSurface.firstOrderSystemWithShear_eq_zero_of_w1p0`.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

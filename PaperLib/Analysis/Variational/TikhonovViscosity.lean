@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Variational.MoreauDecomposition
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Topology.EMetricSpace.Lipschitz
@@ -13,15 +14,13 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import PaperLib.Optimization.FirstOrder.ConvexGradient
 import PaperLib.Analysis.Variational.DirectMethod
 import PaperLib.Analysis.Variational.WeakStarCompactness
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Convex.Strong
-import TauCeti.Analysis.GradientFlow.MoreauYosida.Derivative
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Tikhonov Regularization, Viscosity Selection, and Viscosity-Curve Calculus
@@ -50,7 +49,7 @@ no finite-dimensionality assumption) under standard Lean axioms:
   `ε ↦ ‖x_ε‖` and `ε ↦ f (x_ε)`, the sharp subdifferential Lipschitz estimate
   `‖x_{ε₁} - x_{ε₂}‖ ≤ (|ε₁ - ε₂| / ε₁) * ‖x_{ε₂}‖` without differentiability of `f`, local
   Lipschitz continuity on `(0, ∞)`, differentiation of `t ↦ f_{ε(t)}(x_{ε(t)})` via the
-  Moreau–Yosida time-step derivative, and the viscosity-curve differential inequality
+  variational envelope sandwich, and the viscosity-curve differential inequality
   `‖v‖ ^ 2 ≤ -(ε' / ε t) * ⟪v, x_{ε(t)}⟫`.
 * **Concrete witnesses**: planar Euclidean witness on `EuclideanSpace ℝ (Fin 2)`,
   infinite-dimensional `ℓ²(ℕ) = lp (fun _ : ℕ ↦ ℝ) 2` witness with non-singleton minimizer set,
@@ -92,6 +91,12 @@ no finite-dimensionality assumption) under standard Lean axioms:
   `VariationalAnalysis.lp_two_tikhonov_viscosity_witness`,
   `VariationalAnalysis.linear_noncoercive_viscosity_divergence_witness`,
   `VariationalAnalysis.exp_neg_noncoercive_viscosity_divergence_witness`.
+
+## References
+
+* Hedy Attouch, Aicha Balhag, Zaki Chbani, Hassan Riahi, *Accelerated gradient methods combining
+  Tikhonov regularization with geometric damping driven by the Hessian*, arXiv:2203.05457 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -590,7 +595,7 @@ theorem tendsto_viscosityPoint_nhdsGT {f : H → ℝ} (hf : ConvexOn ℝ univ f)
         ((hrhs_lim.eventually (Iic_mem_nhds (lt_add_one (f y)))).mono
           fun j hj ↦ (hpt_le j).trans hj).frequently
     have hliminf_le : f z ≤ liminf (fun j ↦ f (u (φ j))) atTop :=
-      hf.le_liminf_of_tendsto_toWeakSpace isClosed_univ
+      hf.le_liminf_of_tendsto_toWeakSpace
         (hf_cont.lowerSemicontinuous.lowerSemicontinuousOn univ) (mem_univ z)
         (fun j ↦ mem_univ (u (φ j))) hz_weak hcobdd
     have hbdd_below : IsBoundedUnder (· ≥ ·) (atTop : Filter ℕ) (fun j ↦ f (u (φ j))) :=
@@ -784,43 +789,43 @@ theorem hasDerivAt_tikhonovObjective_viscosityPoint_id {f : H → ℝ} (hf : Con
     (hf_cont : Continuous f) {r : ℝ} (hr : 0 < r) :
     HasDerivAt (fun u ↦ tikhonovObjective f u (viscosityPoint f u))
       ((1 / 2) * ‖viscosityPoint f r‖ ^ 2) r := by
-  let φ : H → EReal := fun x ↦ (f x : EReal)
-  let y : ℝ → H := fun σ ↦ proximalMap φ σ.toNNReal 0
-  have hy_mem : ∀ᶠ σ in 𝓝 r⁻¹, y σ ∈ moreauYosidaResolvent φ σ.toNNReal 0 := by
-    filter_upwards [Ioi_mem_nhds (inv_pos.mpr hr)] with σ hσ
-    exact proximalMap_mem_moreauYosidaResolvent (isProper_coe f) (convex_epigraph_coe hf)
-      (lsc_coe hf_cont) (Real.toNNReal_pos.mpr hσ) 0
-  have htop : moreauYosida φ (r⁻¹).toNNReal 0 ≠ ⊤ :=
-    moreauYosida_ne_top_of_isProper (isProper_coe f) (Real.toNNReal_pos.mpr (inv_pos.mpr hr)) 0
-  have hbot : moreauYosida φ (r⁻¹).toNNReal 0 ≠ ⊥ :=
-    moreauYosida_ne_bot_of_isProper (isProper_coe f) (convex_epigraph_coe hf) (lsc_coe hf_cont)
-      (Real.toNNReal_pos.mpr (inv_pos.mpr hr)) 0
-  have hy_eq : ∀ σ : ℝ, y σ = viscosityPoint f σ⁻¹ := fun σ ↦ by
-    dsimp only [y]
-    rw [viscosityPoint_def, inv_inv]
-  have hed_eq : (fun σ ↦ (edist (0 : H) (y σ)).toReal) = fun σ ↦ ‖viscosityPoint f σ⁻¹‖ := by
-    ext σ; simp [hy_eq σ, edist_dist, dist_zero_left]
-  have hcont_inv : ContinuousAt (Inv.inv : ℝ → ℝ) r⁻¹ :=
-    continuousAt_inv₀ (inv_pos.mpr hr).ne'
-  have hcont_v : ContinuousAt (viscosityPoint f) (r⁻¹)⁻¹ :=
-    (continuousOn_viscosityPoint_Ioi hf hf_cont).continuousAt (Ioi_mem_nhds (by simpa using hr))
-  have hc : ContinuousAt (fun σ ↦ (edist (0 : H) (y σ)).toReal) r⁻¹ := by
-    rw [hed_eq]
-    exact (hcont_v.comp hcont_inv).norm
-  have hmy := hasDerivAt_toReal_moreauYosida (inv_pos.mpr hr) hy_mem htop hbot hc
-  have hcomp := hmy.comp r (hasDerivAt_inv hr.ne')
-  have hderiv_eq : -(edist (0 : H) (y r⁻¹)).toReal ^ 2 / (2 * (r⁻¹) ^ 2) * -(r ^ 2)⁻¹ =
-      (1 / 2) * ‖viscosityPoint f r‖ ^ 2 := by
-    have hed0 : (edist (0 : H) (y r⁻¹)).toReal = ‖viscosityPoint f r‖ := by
-      simp [hy_eq r⁻¹, edist_dist, dist_zero_left]
-    rw [hed0]
-    have hr0 : r ≠ 0 := hr.ne'
-    field_simp
-  rw [hderiv_eq] at hcomp
-  refine hcomp.congr_of_eventuallyEq ?_
-  filter_upwards [Ioi_mem_nhds hr] with u hu
-  rw [Function.comp_apply, ← moreauEnvelope_def,
-    moreauEnvelope_inv_eq_tikhonovObjective hf hf_cont hu]
+  let g : ℝ → ℝ := fun u ↦ tikhonovObjective f u (viscosityPoint f u)
+  rw [hasDerivAt_iff_tendsto_slope, tendsto_iff_norm_sub_tendsto_zero]
+  have hcont : ContinuousAt (viscosityPoint f) r :=
+    (continuousOn_viscosityPoint_Ioi hf hf_cont).continuousAt (Ioi_mem_nhds hr)
+  have hlim : Tendsto (fun u ↦ ‖(1 / 2 : ℝ) * ‖viscosityPoint f u‖ ^ 2 -
+      (1 / 2) * ‖viscosityPoint f r‖ ^ 2‖) (𝓝[≠] r) (𝓝 0) :=
+    (tendsto_iff_norm_sub_tendsto_zero.mp
+      ((hcont.norm.pow 2).const_mul (1 / 2 : ℝ)).tendsto).mono_left nhdsWithin_le_nhds
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
+  filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds hr), self_mem_nhdsWithin] with
+    u (hu : 0 < u) (hne : u ≠ r)
+  have hupper : g u - g r ≤ ((u - r) / 2) * ‖viscosityPoint f r‖ ^ 2 := by
+    have h1 := isMinOn_univ_iff.mp
+      (isMinOn_tikhonovObjective_viscosityPoint hf hf_cont hu) (viscosityPoint f r)
+    simp only [g, tikhonovObjective_def] at h1 ⊢
+    linarith
+  have hlower : ((u - r) / 2) * ‖viscosityPoint f u‖ ^ 2 ≤ g u - g r := by
+    have h2 := isMinOn_univ_iff.mp
+      (isMinOn_tikhonovObjective_viscosityPoint hf hf_cont hr) (viscosityPoint f u)
+    simp only [g, tikhonovObjective_def] at h2 ⊢
+    linarith
+  rw [slope_def_field, Real.norm_eq_abs, Real.norm_eq_abs]
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hsub_neg : u - r < 0 := sub_neg.mpr hlt
+    have h1 : (1 / 2 : ℝ) * ‖viscosityPoint f r‖ ^ 2 ≤ (g u - g r) / (u - r) := by
+      rw [le_div_iff_of_neg hsub_neg]; linarith
+    have h2 : (g u - g r) / (u - r) ≤ (1 / 2 : ℝ) * ‖viscosityPoint f u‖ ^ 2 := by
+      rw [div_le_iff_of_neg hsub_neg]; linarith
+    rw [abs_of_nonneg (sub_nonneg.mpr h1), abs_of_nonneg (sub_nonneg.mpr (h1.trans h2))]
+    linarith
+  · have hsub_pos : 0 < u - r := sub_pos.mpr hgt
+    have h1 : (1 / 2 : ℝ) * ‖viscosityPoint f u‖ ^ 2 ≤ (g u - g r) / (u - r) := by
+      rw [le_div_iff₀ hsub_pos]; linarith
+    have h2 : (g u - g r) / (u - r) ≤ (1 / 2 : ℝ) * ‖viscosityPoint f r‖ ^ 2 := by
+      rw [div_le_iff₀ hsub_pos]; linarith
+    rw [abs_of_nonpos (sub_nonpos.mpr h2), abs_of_nonpos (sub_nonpos.mpr (h1.trans h2))]
+    linarith
 
 /-- **Two-sided envelope theorem along a reparametrized viscosity curve**: if `0 < ε t` and
 `HasDerivAt ε ε' t`, then
@@ -1137,12 +1142,12 @@ theorem lp_two_tikhonov_viscosity_witness :
       intro s g hg i hi
       have h0 : ((∑ j ∈ s, g j • (lp.single 2 j (1 : ℝ) : H) : H) : ℕ → ℝ) i = 0 := by
         rw [hg]; rfl
-      rw [lp.coeFn_sum, Finset.sum_apply] at h0
+      rw [FunLike.coe_sum, Finset.sum_apply] at h0
       have hsum : (∑ j ∈ s, ((g j • (lp.single 2 j (1 : ℝ) : H) : H) : ℕ → ℝ) i) = g i := by
         rw [Finset.sum_eq_single i]
-        · simp [lp.coeFn_smul, lp.single_apply]
+        · simp [lp.single_apply]
         · intro j _ hji
-          simp [lp.coeFn_smul, lp.single_apply, hji.symm]
+          simp [lp.single_apply, hji.symm]
         · intro hi_not
           exact absurd hi hi_not
       linarith
@@ -1161,7 +1166,7 @@ theorem lp_two_tikhonov_viscosity_witness :
     rw [hf_eq]
     exact (((innerSL ℝ xstar).continuous.sub continuous_const).pow 2).div_const 2
   have hxstar_val : f xstar = 0 := by
-    have hx0 : xstar 0 = 1 := by simp [xstar, lp.single_apply]
+    have hx0 : xstar 0 = 1 := lp.single_apply_self (E := fun _ : ℕ ↦ ℝ) 2 0 (1 : ℝ)
     simp [f, hx0]
   have hxstar_min : IsMinOn f univ xstar := by
     rw [isMinOn_univ_iff]

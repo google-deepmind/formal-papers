@@ -127,14 +127,14 @@ variable {Ω : Type*} [TopologicalSpace Ω]
 /-- Postcomposition `Φ ∘ f : Ω →ᵇ ℝ` of `f : Ω →ᵇ ℝ` with `Continuous Φ` via `[-‖f‖, ‖f‖]`. -/
 noncomputable def bcfCompContinuous (Φ : ℝ → ℝ) (hΦ : Continuous Φ) (f : Ω →ᵇ ℝ) : Ω →ᵇ ℝ :=
   (BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : Icc (-‖f‖) ‖f‖ ↦ Φ x.1, hΦ.comp continuous_subtype_val⟩).compContinuous
+    ⟨fun x : Icc (-‖f‖) ‖f‖ ↦ Φ x.val, hΦ.comp continuous_subtypeVal⟩).compContinuous
     ⟨fun ω ↦ ⟨f ω, mem_Icc.mpr (abs_le.mp (Real.norm_eq_abs (f ω) ▸ f.norm_coe_le_norm ω))⟩,
       f.continuous.subtype_mk _⟩
 
 /-- Definitional unfolding of `bcfCompContinuous Φ hΦ f`. -/
 theorem bcfCompContinuous_def (Φ : ℝ → ℝ) (hΦ : Continuous Φ) (f : Ω →ᵇ ℝ) :
     bcfCompContinuous Φ hΦ f = (BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : Icc (-‖f‖) ‖f‖ ↦ Φ x.1, hΦ.comp continuous_subtype_val⟩).compContinuous
+      ⟨fun x : Icc (-‖f‖) ‖f‖ ↦ Φ x.val, hΦ.comp continuous_subtypeVal⟩).compContinuous
       ⟨fun ω ↦ ⟨f ω, mem_Icc.mpr (abs_le.mp (Real.norm_eq_abs (f ω) ▸ f.norm_coe_le_norm ω))⟩,
         f.continuous.subtype_mk _⟩ := by rfl
 

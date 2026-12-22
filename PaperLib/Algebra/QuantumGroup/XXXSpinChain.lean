@@ -35,6 +35,12 @@ unitarity.
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

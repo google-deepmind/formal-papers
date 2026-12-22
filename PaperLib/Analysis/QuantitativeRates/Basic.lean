@@ -43,6 +43,11 @@ analysis over `Mathlib`:
 - `isAsymptoticallyRegular_of_isRateOfAsymptoticRegularity`
 - `isRateOfDivergence_harmonic_pow_four`, `isRateOfDivergence_const_pos`,
   `not_isRateOfDivergence_geom_half`, `isRateOfConvergence_inv_succ`
+
+## References
+
+* Paulo Firmino, Laurentiu Leustean, *Quantitative results on a generalized viscosity
+  approximation method*, arXiv:2512.09968 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

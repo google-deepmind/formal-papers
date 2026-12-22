@@ -46,6 +46,11 @@ of `Comparison` and `Cylinders`:
   `infEval_const_eq`, `irrational_metallicMean_inv`, `irrational_metallicMean`,
   `cfDigit_metallicMean_inv`, `cfNumSeqInt_zero_const_succ`, `finEvalInt_zero_const_succ`,
   `cfDenSeq_const_sq_sub`, `tendsto_cfDenSeq_const_div`.
+
+## References
+
+* Nikita Shulga, *On a Conjecture of Cusick on a sum of Cantor sets*, arXiv:2411.17379 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

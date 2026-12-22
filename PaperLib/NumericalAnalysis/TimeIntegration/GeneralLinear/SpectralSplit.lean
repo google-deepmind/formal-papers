@@ -41,6 +41,11 @@ scalar $1$-stage and damped $2$-stage methods.
   `NumericalAnalysis.dampedTwoStageGLM`, `NumericalAnalysis.isStrictlyStable_dampedTwoStageGLM`,
   `NumericalAnalysis.dampedTwoStageGLM_joint_boundary_layer_decay`: worked examples for the
   $1$-stage forward Euler method and a damped $2$-stage method.
+
+## References
+
+* Imre Fekete, Lajos Lóczi, *Linear multistep methods with repeated global Richardson
+  extrapolation*, arXiv:2307.01345 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,18 +193,18 @@ private lemma mulVec_eq_stageAction {r : ℕ} (M : Matrix (Fin r) (Fin r) ℝ) (
 private lemma ker_sq_le_ker_of_powerBounded {r : ℕ} (B : Matrix (Fin r) (Fin r) ℝ) {K : ℝ}
     (hKpow : ∀ n : ℕ, LinearMultistep.matrixInfNorm (B ^ n) ≤ K) :
     ∀ v : Fin r → ℝ,
-      Matrix.toLin' (1 - B) (Matrix.toLin' (1 - B) v) = 0 →
-      Matrix.toLin' (1 - B) v = 0 := by
+      Matrix.mulVecLin (1 - B) (Matrix.mulVecLin (1 - B) v) = 0 →
+      Matrix.mulVecLin (1 - B) v = 0 := by
   intro v hvv
-  let w : Fin r → ℝ := -Matrix.toLin' (1 - B) v
+  let w : Fin r → ℝ := -Matrix.mulVecLin (1 - B) v
   have hw_def : B.mulVec v = v + w := by
     change B.mulVec v = v + -((1 - B).mulVec v)
     rw [Matrix.sub_mulVec, Matrix.one_mulVec]
     abel
   have hBw : B.mulVec w = w := by
     have hTw : (1 - B).mulVec w = 0 := by
-      change (1 - B).mulVec (-Matrix.toLin' (1 - B) v) = 0
-      rw [Matrix.mulVec_neg, ← Matrix.toLin'_apply (1 - B), hvv, neg_zero]
+      change (1 - B).mulVec (-Matrix.mulVecLin (1 - B) v) = 0
+      rw [Matrix.mulVec_neg, ← Matrix.mulVecLin_apply (1 - B), hvv, neg_zero]
     rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hTw
     exact hTw.symm
   have hpow_v : ∀ n : ℕ, (B ^ n).mulVec v = v + (n : ℝ) • w := by
@@ -233,7 +238,7 @@ private lemma ker_sq_le_ker_of_powerBounded {r : ℕ} (B : Matrix (Fin r) (Fin r
               add_le_add_left (mul_le_mul_of_nonneg_right (hKpow n) (norm_nonneg v)) ‖v‖
         _ = (K + 1) * ‖v‖ := by ring
     linarith
-  have hTv : Matrix.toLin' (1 - B) v = -w := by
+  have hTv : Matrix.mulVecLin (1 - B) v = -w := by
     dsimp [w]
     rw [neg_neg]
   rw [hTv, hw_zero, neg_zero]
@@ -417,7 +422,7 @@ theorem GeneralLinearMethod.IsStrictlyStable.exists_spectral_split
         LinearMultistep.matrixInfNorm ((1 - P) * G.propMatrix ^ n) ≤ C_dec * ρ ^ n := by
   obtain ⟨⟨K, _, hKpow⟩, _, hroots⟩ := GeneralLinearMethod.isStrictlyStable_iff.mp hstab
   let B : Matrix (Fin r) (Fin r) ℝ := G.propMatrix
-  let T : (Fin r → ℝ) →ₗ[ℝ] (Fin r → ℝ) := Matrix.toLin' (1 - B)
+  let T : (Fin r → ℝ) →ₗ[ℝ] (Fin r → ℝ) := Matrix.mulVecLin (1 - B)
   have hker_sq := ker_sq_le_ker_of_powerBounded B hKpow
   have hdisj : Disjoint (LinearMap.ker T) (LinearMap.range T) := by
     rw [Submodule.disjoint_def]
@@ -454,7 +459,7 @@ theorem GeneralLinearMethod.IsStrictlyStable.exists_spectral_split
       rw [Submodule.coe_sub, map_sub, hval, sub_self]
     have hmem_ker : ((w₁ - w₂ : W) : Fin r → ℝ) ∈ U := LinearMap.mem_ker.mpr hT_sub
     have hzero_val : ((w₁ - w₂ : W) : Fin r → ℝ) = 0 :=
-      Submodule.disjoint_def.mp hdisj _ hmem_ker (w₁ - w₂).2
+      Submodule.disjoint_def.mp hdisj _ hmem_ker (w₁ - w₂).property
     exact sub_eq_zero.mp (Subtype.ext hzero_val)
   let eW : W ≃ₗ[ℝ] W := LinearEquiv.ofInjectiveEndo TW hTW_inj
   have heW_apply : ∀ w : W, ((eW w : W) : Fin r → ℝ) = T (w : Fin r → ℝ) := by
@@ -464,14 +469,14 @@ theorem GeneralLinearMethod.IsStrictlyStable.exists_spectral_split
   let P : Matrix (Fin r) (Fin r) ℝ := LinearMap.toMatrix' π
   let S : Matrix (Fin r) (Fin r) ℝ := LinearMap.toMatrix' σ
   have hPP : P * P = P := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix']
     refine LinearMap.ext fun x ↦ ?_
     have hidem := Submodule.isIdempotentElem_projection hcompl
     exact LinearMap.congr_fun hidem x
   have hTP_zero : (1 - B) * P = 0 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', map_zero]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_zero]
     refine LinearMap.ext fun x ↦ ?_
     change T (π x) = 0
     exact LinearMap.mem_ker.mp (Submodule.projection_apply_mem hcompl x)
@@ -479,8 +484,8 @@ theorem GeneralLinearMethod.IsStrictlyStable.exists_spectral_split
     rw [sub_mul, one_mul, sub_eq_zero] at hTP_zero
     exact hTP_zero.symm
   have hPT_zero : P * (1 - B) = 0 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', map_zero]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_zero]
     refine LinearMap.ext fun x ↦ ?_
     change π (T x) = 0
     exact Submodule.projection_apply_of_mem_right hcompl (LinearMap.mem_range_self T x)
@@ -488,32 +493,36 @@ theorem GeneralLinearMethod.IsStrictlyStable.exists_spectral_split
     rw [mul_sub, mul_one, sub_eq_zero] at hPT_zero
     exact hPT_zero.symm
   have hPS : P * S = 0 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_toMatrix', map_zero]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.mulVecLin_toMatrix',
+      Matrix.mulVecLin_zero]
     refine LinearMap.ext fun x ↦ ?_
     change π (σ x) = 0
-    exact Submodule.projection_apply_of_mem_right hcompl (eW.symm (pW x)).2
+    exact Submodule.projection_apply_of_mem_right hcompl (eW.symm (pW x)).property
   have hSP : S * P = 0 := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_toMatrix', map_zero]
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.mulVecLin_toMatrix',
+      Matrix.mulVecLin_zero]
     refine LinearMap.ext fun x ↦ ?_
     change σ (π x) = 0
     have hpW_zero : pW (π x) = 0 :=
       Submodule.projectionOnto_apply_of_mem_right hcompl.symm
         (Submodule.projection_apply_mem hcompl x)
     simp [σ, hpW_zero]
+  have h1P_lin : (1 - P).mulVecLin = LinearMap.id - π := by
+    refine LinearMap.ext fun x ↦ ?_
+    rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, ← Matrix.mulVecLin_apply,
+      LinearMap.mulVecLin_toMatrix', LinearMap.sub_apply, LinearMap.id_apply]
   have hTS : (1 - B) * S = 1 - P := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, map_sub Matrix.toLin' 1 P, Matrix.toLin'_one,
-      Matrix.toLin'_toMatrix', Matrix.toLin'_toMatrix']
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, h1P_lin, LinearMap.mulVecLin_toMatrix']
     refine LinearMap.ext fun x ↦ ?_
     rw [LinearMap.sub_apply, LinearMap.id_apply, h1_sub_π x]
     change T ((eW.symm (pW x) : W) : Fin r → ℝ) = (pW x : Fin r → ℝ)
     rw [← heW_apply, LinearEquiv.apply_symm_apply]
   have hST : S * (1 - B) = 1 - P := by
-    apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, map_sub Matrix.toLin' 1 P, Matrix.toLin'_one,
-      Matrix.toLin'_toMatrix', Matrix.toLin'_toMatrix']
+    apply Matrix.mulVecLin_injective
+    rw [Matrix.mulVecLin_mul, h1P_lin, LinearMap.mulVecLin_toMatrix']
     refine LinearMap.ext fun x ↦ ?_
     rw [LinearMap.sub_apply, LinearMap.id_apply, h1_sub_π x]
     change ((eW.symm (pW (T x)) : W) : Fin r → ℝ) = (pW x : Fin r → ℝ)

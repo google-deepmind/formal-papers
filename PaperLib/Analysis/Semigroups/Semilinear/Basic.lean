@@ -28,6 +28,12 @@ integrals.
   forcing `s ↦ f s (u s)` on `[0, T]`.
 * `SemilinearEvolution.IsSemilinearMildSolution.isInhomogeneousMildSolution_projIcc`:
   bridge to `IsInhomogeneousMildSolution` by constant extension outside `[0, T]`.
+
+## References
+
+* Yevgeniia Yevgenieva, Alexander Zuyev, Peter Benner, *Stability and decay rate estimates for a
+  nonlinear dispersed flow reactor model with boundary control*, arXiv:2411.11550 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +157,7 @@ theorem IsSemilinearMildSolution.isInhomogeneousMildSolution_projIcc
   have : CompleteSpace X := hu.completeSpace
   intro g
   have hg_cont : ContinuousOn g (Set.Ici 0) :=
-    (hf.comp (continuous_subtype_val.comp continuous_projIcc).continuousOn
+    (hf.comp (continuous_subtypeVal.comp continuous_projIcc).continuousOn
       fun s _ ↦ (Set.projIcc 0 T hT s).property).mono (subset_univ _)
   refine ⟨S.isInhomogeneousMildSolution_duhamel hg_cont x, fun t ht ↦ ?_⟩
   rw [hu.eq_duhamel ht, S.duhamel_apply, S.duhamel_apply]

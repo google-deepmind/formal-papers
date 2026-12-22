@@ -392,7 +392,7 @@ theorem le_phiTheta_of_isNClique {N k : ℕ} (hN : 0 < N) (hk : 1 ≤ k)
         intro j hj
         by_cases hij : i = j
         · subst hij; exact hA.2.1 i
-        · exact hA.2.2.1 i j (hS.1 hi hj hij)
+        · exact hA.2.2.1 i j (hS.isClique hi hj hij)
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, mul_one, hS.card_eq]
     rw [Finset.sum_congr rfl h2, Finset.sum_const, nsmul_eq_mul, hS.card_eq, sq]
   have hray := rayleigh_le_lambdaMax hN hA.1 x
@@ -828,7 +828,7 @@ theorem powerIter_rayleigh_ge {N : ℕ} (hN : 0 < N) {H : SimpleGraph (Fin N)}
               _ ≤ (Real.exp 1) ^ (5 * Nat.clog 2 N + 10) :=
                   pow_le_pow_left₀ (by norm_num) h2_le_exp _
               _ = Real.exp ((5 * Nat.clog 2 N + 10 : ℕ) : ℝ) := by
-                  rw [← Real.exp_nat_mul, mul_one]
+                  rw [← Real.exp_natCast_mul, mul_one]
               _ ≤ Real.exp ((p : ℝ) * δ / νmax) := Real.exp_le_exp.mpr hL_ge
           have hpos_lhs : 0 < 2 * (N : ℝ) * νmax := by
             have : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
@@ -855,7 +855,7 @@ theorem powerIter_rayleigh_ge {N : ℕ} (hN : 0 < N) {H : SimpleGraph (Fin N)}
                   pow_le_pow_left₀ (le_trans zero_le_one (hν_bounds j).1) hν_le_exp _
               _ = νmax ^ (2 * p) * (Real.exp (-(δ / (2 * νmax)))) ^ (2 * p) := mul_pow _ _ _
               _ = νmax ^ (2 * p) * Real.exp (-(p : ℝ) * δ / νmax) := by
-                  rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+                  rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
           have hgap_le : νmax - ν j ≤ νmax := by linarith [(hν_bounds j).1]
           have h1 : (ν j) ^ (2 * p) * (νmax - ν j) ≤
               νmax ^ (2 * p) * Real.exp (-(p : ℝ) * δ / νmax) * νmax :=

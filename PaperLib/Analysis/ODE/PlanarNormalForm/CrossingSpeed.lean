@@ -39,6 +39,12 @@ integral / composition calculus helpers supporting the planar Poincaré–Andron
 * `ODE.trace_prodCLMMatrix`, `ODE.prodMatrixCLM_inv_mul_cancel`,
   `ODE.prodMatrixCLM_mul_inv_cancel`.
 * `ODE.hadamard_integral_derivs`, `ODE.iteratedDeriv_three_comp`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,8 +288,8 @@ theorem hopfCrossSpeed_conj_hopfBasisEquiv {F : ℝ → (ℝ × ℝ) → (ℝ ×
   have hJ_det : J.det ≠ 0 := by rw [hJ.2.2]; exact pow_ne_zero 2 hJ.1.ne'
   have hinv_inr : (fderiv ℝ G (μ₀, p₀) ∘L ContinuousLinearMap.inr ℝ ℝ (ℝ × ℝ)).IsInvertible := by
     rw [hp_fderiv]
-    refine ⟨ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM J) (prodMatrixCLM J⁻¹)
-      (prodMatrixCLM_inv_mul_cancel hJ_det) (prodMatrixCLM_mul_inv_cancel hJ_det), rfl⟩
+    exact .of_inverse (ContinuousLinearMap.ext (prodMatrixCLM_mul_inv_cancel hJ_det))
+      (ContinuousLinearMap.ext (prodMatrixCLM_inv_mul_cancel hJ_det))
   let xEq : ℝ → ℝ × ℝ := hG_cd.implicitFunction (by norm_num) hinv_inr
   have hxEq_self : xEq μ₀ = p₀ := hG_cd.implicitFunction_apply_self (by norm_num) hinv_inr
   have hxEq_cd : ContDiffAt ℝ (2 : WithTop ℕ∞) xEq μ₀ :=

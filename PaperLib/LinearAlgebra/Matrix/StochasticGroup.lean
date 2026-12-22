@@ -47,6 +47,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   ISBN 978-0-521-54823-6, `doi:10.1017/cbo9781139020411`.
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer New York, 2002,
   ISBN 978-0-387-95385-4, `doi:10.1007/978-1-4613-0041-0`.
+* Dali Zangurashvili, *The criteria for the uniqueness of a weight homomorphism of a baric
+  algebra*, arXiv:2412.04612 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -92,6 +92,8 @@ multiset fibers of finite tuples:
   DOI `10.1017/cbo9781139058520`.
 - J. H. van Lint and R. M. Wilson, *A Course in Combinatorics*, Cambridge University Press, 2001,
   DOI `10.1017/cbo9780511987045`.
+* Shoichi Kamada, *Identities that represent powers of positive integers using multinomial
+  coefficients*, arXiv:2603.17332 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -641,15 +643,17 @@ namespace Set
 private noncomputable def permStabilizerEquiv {ι α : Type*} [Fintype ι]
     [DecidableEq α] (v : ι → α) :
     { τ : Equiv.Perm ι // v ∘ τ = v } ≃
-      ∀ a : (Finset.univ.val.map v).toFinset, Equiv.Perm { i : ι // v i = a.1 } where
+      ∀ a : (Finset.univ.val.map v).toFinset, Equiv.Perm { i : ι // v i = a.val } where
   toFun τ a :=
-    { toFun := fun i ↦ ⟨τ.1 i.1, by simpa [Function.comp_apply, i.2] using congr_fun τ.2 i.1⟩
+    { toFun := fun i ↦
+        ⟨τ.val i.val, by
+          simpa [Function.comp_apply, i.property] using congr_fun τ.property i.val⟩
       invFun := fun i ↦
-        ⟨τ.1.symm i.1, by
-          have h := congr_fun τ.2 (τ.1.symm i.1)
-          simpa [Function.comp_apply, i.2] using h.symm⟩
-      left_inv := fun i ↦ Subtype.ext (τ.1.symm_apply_apply i.1)
-      right_inv := fun i ↦ Subtype.ext (τ.1.apply_symm_apply i.1) }
+        ⟨τ.val.symm i.val, by
+          have h := congr_fun τ.property (τ.val.symm i.val)
+          simpa [Function.comp_apply, i.property] using h.symm⟩
+      left_inv := fun i ↦ Subtype.ext (τ.val.symm_apply_apply i.val)
+      right_inv := fun i ↦ Subtype.ext (τ.val.apply_symm_apply i.val) }
   invFun π :=
     ⟨Equiv.ofFiberEquiv fun a ↦
         if ha : a ∈ (Finset.univ.val.map v).toFinset then π ⟨a, ha⟩ else Equiv.refl _,
@@ -692,12 +696,12 @@ theorem ncard_permOrbit {ι α : Type*} [Fintype ι] (v : ι → α) :
     obtain ⟨σ₀, -, rfl⟩ := Finset.mem_image.mp hu
     rw [← hstab_card, ← Fintype.card_subtype]
     refine Fintype.card_congr
-      { toFun := fun σ ↦ ⟨σ.1 * σ₀⁻¹, ?_⟩
-        invFun := fun τ ↦ ⟨τ.1 * σ₀, ?_⟩
-        left_inv := fun σ ↦ Subtype.ext (inv_mul_cancel_right σ.1 σ₀)
-        right_inv := fun τ ↦ Subtype.ext (mul_inv_cancel_right τ.1 σ₀) }
-    · ext i; simpa [Function.comp_apply, Equiv.Perm.mul_apply] using congr_fun σ.2 (σ₀⁻¹ i)
-    · ext i; simpa [Function.comp_apply, Equiv.Perm.mul_apply] using congr_fun τ.2 (σ₀ i)
+      { toFun := fun σ ↦ ⟨σ.val * σ₀⁻¹, ?_⟩
+        invFun := fun τ ↦ ⟨τ.val * σ₀, ?_⟩
+        left_inv := fun σ ↦ Subtype.ext (inv_mul_cancel_right σ.val σ₀)
+        right_inv := fun τ ↦ Subtype.ext (mul_inv_cancel_right τ.val σ₀) }
+    · ext i; simpa [Function.comp_apply, Equiv.Perm.mul_apply] using congr_fun σ.property (σ₀⁻¹ i)
+    · ext i; simpa [Function.comp_apply, Equiv.Perm.mul_apply] using congr_fun τ.property (σ₀ i)
   have horbit_stabilizer : (∏ a ∈ s.toFinset, (s.count a)!) * O.card = s.card ! := by
     have hpart := Finset.card_eq_sum_card_image (fun σ : Equiv.Perm ι ↦ v ∘ σ) Finset.univ
     rw [Finset.card_univ, Fintype.card_perm, ← hs_card] at hpart

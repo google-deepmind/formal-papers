@@ -3,9 +3,9 @@ module
 public import PaperLib.RingTheory.BigCohenMacaulay.ResiduePerfection
 public import PaperLib.RingTheory.Perfectoid.Untilt
 public import PaperLib.RingTheory.RegularLocalRing.PowerSeries
-public import PaperLib.RingTheory.WittVector.StrictRing
 public import TauCeti.RingTheory.LocalRing.CoefficientField
 public import TauCeti.RingTheory.MvPowerSeries.Expand
+public import TauCeti.RingTheory.WittVector.AdicLift
 
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -16,9 +16,11 @@ import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.Jacobson.Associated
+import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.MvPowerSeries.Dvd
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
+import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
@@ -38,10 +40,10 @@ contains a compatible system of `p`-power roots of a unit multiple of `p` (`w : 
    surjective Frobenius mod `p`, and `p ∣ y ^ p → π ∣ y` is integral perfectoid, and `π` is
    associated to `w.untilt` for some `w : PreTilt A p`.
 2. **Unified Cohen presentation (`DirectSummand.exists_cohen_presentation`)**: lifting a
-   coefficient field of `R ⧸ (p)` via `WittVector.liftPerfect` and sending variables to a regular
-   system of parameters presents `R ≃+* W(k)⟦X₁, …, X_d⟧ ⧸ (p - g)` with `constantCoeff g = 0` and
-   `¬ p ∣ g`, uniformly handling both ramified and unramified regular local rings without case
-   splitting.
+   coefficient field of `R ⧸ (p)` via `TauCeti.WittVector.adicLift` and sending variables to a
+   regular system of parameters presents `R ≃+* W(k)⟦X₁, …, X_d⟧ ⧸ (p - g)` with
+   `constantCoeff g = 0` and `¬ p ∣ g`, uniformly handling both ramified and unramified regular
+   local rings without case splitting.
 3. **Power-series expansion tower (`DirectSummand.TowerRing`)**: setting
    `A_n := W(k)⟦X⟧ ⧸ (p - expand (p ^ n) g)` with transition maps induced by `expand p`, each `A_n`
    is explicitly free of rank `p ^ (n * d)` over `A_0 ≃+* R` via
@@ -67,32 +69,12 @@ namespace DirectSummand
 
 section FaithfulFlatHelpers
 
-/-- Base change preserves faithful flatness of modules along any ring homomorphism `R → S`. -/
-lemma faithfullyFlat_baseChange {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [AddCommGroup M] [Module R M] [Module.FaithfullyFlat R M] :
-    Module.FaithfullyFlat S (S ⊗[R] M) := by
-  have hflat : Module.Flat S (S ⊗[R] M) := inferInstance
-  refine ⟨fun 𝔪 h𝔪 htop ↦ ?_⟩
-  have hnt_quot : Nontrivial (S ⧸ 𝔪) := Ideal.Quotient.nontrivial_iff.mpr h𝔪.ne_top
-  have : Nontrivial ((S ⧸ 𝔪) ⊗[R] M) := Module.FaithfullyFlat.rTensor_nontrivial R M _
-  let e1 : (S ⧸ 𝔪) ⊗[R] M ≃ₗ[S] (S ⧸ 𝔪) ⊗[S] (S ⊗[R] M) :=
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange R S S (S ⧸ 𝔪) M).symm
-  let e2 : (S ⧸ 𝔪) ⊗[S] (S ⊗[R] M) ≃ₗ[S] (S ⊗[R] M) ⧸ (𝔪 • (⊤ : Submodule S (S ⊗[R] M))) :=
-    TensorProduct.quotTensorEquivQuotSMul (S ⊗[R] M) 𝔪
-  have hnt_smul : Nontrivial ((S ⊗[R] M) ⧸ (𝔪 • (⊤ : Submodule S (S ⊗[R] M)))) :=
-    (e1.trans e2).symm.toEquiv.nontrivial
-  have : Subsingleton ((S ⊗[R] M) ⧸ (𝔪 • (⊤ : Submodule S (S ⊗[R] M)))) :=
-    Submodule.Quotient.subsingleton_iff.mpr htop
-  obtain ⟨a, b, hab⟩ := hnt_smul.exists_pair_ne
-  exact hab (Subsingleton.elim a b)
-
 /-- If `B` is a faithfully flat `R`-algebra and `I : Ideal R`, then `B ⧸ I B` is faithfully flat
 over `R ⧸ I`. -/
 lemma faithfullyFlat_quotient_map {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
     [Module.FaithfullyFlat R B] (I : Ideal R) :
-    Module.FaithfullyFlat (R ⧸ I) (B ⧸ I.map (algebraMap R B)) := by
-  have : Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] B) := faithfullyFlat_baseChange
-  exact Module.FaithfullyFlat.of_linearEquiv (R ⧸ I) ((R ⧸ I) ⊗[R] B)
+    Module.FaithfullyFlat (R ⧸ I) (B ⧸ I.map (algebraMap R B)) :=
+  Module.FaithfullyFlat.of_linearEquiv (R ⧸ I) ((R ⧸ I) ⊗[R] B)
     (Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I).toLinearEquiv
 
 end FaithfulFlatHelpers
@@ -101,30 +83,12 @@ section BMSLemma310
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type u} [CommRing A]
 
-/-- Applying `(frobeniusEquiv (PreTilt A p) p).symm` shifts the `PreTilt` coordinates by one. -/
-lemma PreTilt.coeff_frobeniusEquiv_symm [Fact ¬IsUnit (p : A)] (x : PreTilt A p) (n : ℕ) :
-    PreTilt.coeff n ((frobeniusEquiv (PreTilt A p) p).symm x) = PreTilt.coeff (n + 1) x := by
-  let sx : PreTilt A p := ⟨fun k ↦ PreTilt.coeff (k + 1) x, fun k ↦ PreTilt.coeff_pow_p x (k + 1)⟩
-  have hsx : frobeniusEquiv (PreTilt A p) p sx = x := by
-    apply PreTilt.ext
-    intro k
-    change PreTilt.coeff k (sx ^ p) = PreTilt.coeff k x
-    rw [map_pow]
-    exact PreTilt.coeff_pow_p x k
-  have heq : (frobeniusEquiv (PreTilt A p) p).symm x = sx :=
-    (frobeniusEquiv (PreTilt A p) p).injective (by rw [RingEquiv.apply_symm_apply, hsx])
-  rw [heq]
-  rfl
-
 /-- Iterating `(frobeniusEquiv (PreTilt A p) p).symm` `k` times sends the `0`-th coordinate to the
 `k`-th coordinate. -/
 lemma PreTilt.coeff_zero_iterate_frobeniusEquiv_symm [Fact ¬IsUnit (p : A)] (x : PreTilt A p)
     (k : ℕ) :
     PreTilt.coeff 0 ((frobeniusEquiv (PreTilt A p) p).symm^[k] x) = PreTilt.coeff k x := by
-  induction k generalizing x with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply, ih, PreTilt.coeff_frobeniusEquiv_symm]
+  rw [_root_.PreTilt.coeff_iterate_frobeniusEquiv_symm, zero_add]
 
 /-- **Bhatt–Morrow–Scholze Lemma 3.10** (`p`-torsion-free case): if `A` is nontrivial,
 `p`-torsion-free, and `p`-adically complete, and admits `π ∈ A` with `π ^ p = u * p` (`u ∈ Aˣ`),
@@ -151,247 +115,30 @@ theorem isIntegralPerfectoid_of_frobenius_bijective [Nontrivial A]
       (by rw [pow_one, ← hspan_πp]; exact Ideal.pow_le_self hp.out.ne_zero)
   have hπ_dvd : π ^ p ∣ (p : A) := ⟨(u⁻¹ : Aˣ), by
     rw [hπp, mul_comm (u : A) (p : A), mul_assoc, Units.mul_inv, mul_one]⟩
-  have hFrob_modP : Function.Surjective (fun x : ModP A p ↦ x ^ p) := by
-    intro z
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-    obtain ⟨y, hy⟩ := hFrob_surj x
-    refine ⟨Ideal.Quotient.mk _ y, ?_⟩
-    dsimp only
-    rw [← map_pow, eq_comm, Ideal.Quotient.eq]
-    exact Ideal.mem_span_singleton.mpr hy
-  have hFrob_ring : Function.Surjective (frobenius (ModP A p) p) := by
-    intro z
-    obtain ⟨y, hy⟩ := hFrob_modP z
-    exact ⟨y, by simpa [frobenius_def] using hy⟩
-  -- Pick `w : PreTilt A p` lifting `π` mod `p`.
-  obtain ⟨w, hw0⟩ : ∃ w : PreTilt A p,
-      PreTilt.coeff 0 w = Ideal.Quotient.mk (Ideal.span {(p : A)}) π :=
-    Perfection.coeff_surjective hFrob_ring 0 (Ideal.Quotient.mk (Ideal.span {(p : A)}) π)
-  -- Show `Associated π w.untilt`.
-  have hassoc : Associated π w.untilt := by
-    have hp_dvd : (p : A) ∣ w.untilt - π := by
-      rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq,
-        PreTilt.mk_untilt_eq_coeff_zero, hw0]
-    have hmul_dvd : π * (π ^ (p - 1) * (u⁻¹ : Aˣ)) ∣ w.untilt - π := by
-      have heq : π * (π ^ (p - 1) * (u⁻¹ : Aˣ)) = (p : A) := by
-        rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hp.out.one_le, hπp, mul_comm (u : A),
-          mul_assoc, Units.mul_inv, mul_one]
-      rwa [heq]
-    have hjac : π ^ (p - 1) * (u⁻¹ : Aˣ) ∈ Ideal.jacobson (⊥ : Ideal A) := by
-      have hπ_jac : π ∈ Ideal.jacobson (⊥ : Ideal A) := by
-        simpa only [Ideal.jacobson_bot] using
-          IsAdicComplete.le_jacobson (Ideal.span {π}) (Ideal.mem_span_singleton_self π)
-      have hpow_pos : 0 < p - 1 := Nat.sub_pos_of_lt hp.out.one_lt
-      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ_jac _ hpow_pos)
-    exact TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson hjac hmul_dvd
-  obtain ⟨v, hv⟩ := hassoc
-  let u' : Aˣ := v ^ p * u
-  set ϖ : A := w.untilt
-  have hϖp : ϖ ^ p = (u' : A) * (p : A) := by
-    calc ϖ ^ p = (π * (v : A)) ^ p := by rw [← hv]
-      _ = π ^ p * (v : A) ^ p := mul_pow _ _ _
-      _ = (u : A) * (p : A) * (v : A) ^ p := by rw [hπp]
-      _ = (u' : A) * (p : A) := by simp [u']; ring
-  have hFrob_inj' : ∀ y : A, (p : A) ∣ y ^ p → ϖ ∣ y := by
-    intro y hy
-    obtain ⟨c, hc⟩ := hFrob_inj y hy
-    exact ⟨(v⁻¹ : Aˣ) * c, by
-      rw [← hv, mul_assoc, ← mul_assoc (v : A), Units.mul_inv, one_mul, hc]⟩
-  have hϖ_reg : ∀ x : A, ϖ * x = 0 → x = 0 := fun x hx ↦ by
+  have hp_dvd_πp : (p : A) ∣ π ^ p := ⟨(u : A), by rw [hπp, mul_comm]⟩
+  have hπ_reg : π ∈ nonZeroDivisors A := by
+    rw [mem_nonZeroDivisors_iff_left]
+    intro x hx
     apply hp_reg
-    have h1 : (u' : A) * ((p : A) * x) = 0 := by
-      rw [← mul_assoc, ← hϖp, ← Nat.sub_add_cancel hp.out.one_le, pow_succ, mul_assoc, hx, mul_zero]
-    calc (p : A) * x = (u'⁻¹ : Aˣ) * ((u' : A) * ((p : A) * x)) := by
+    have h1 : (u : A) * ((p : A) * x) = 0 := by
+      rw [← mul_assoc, ← hπp, ← Nat.sub_add_cancel hp.out.one_le, pow_succ, mul_assoc, hx, mul_zero]
+    calc (p : A) * x = (u⁻¹ : Aˣ) * ((u : A) * ((p : A) * x)) := by
           rw [← mul_assoc, Units.inv_mul, one_mul]
       _ = 0 := by rw [h1, mul_zero]
-  -- Define compatible roots `w_k` of `ϖ`.
-  let wk : ℕ → A := fun k ↦ ((frobeniusEquiv (PreTilt A p) p).symm^[k] w).untilt
-  have hwk_zero : wk 0 = ϖ := rfl
-  have hwk_pow (k : ℕ) : wk k ^ (p ^ k) = ϖ := PreTilt.untilt_iterate_frobeniusEquiv_symm_pow w k
-  have hwk_succ (k : ℕ) : wk (k + 1) ^ p = wk k := by
-    change (((frobeniusEquiv (PreTilt A p) p).symm^[k + 1] w).untilt) ^ p =
-      ((frobeniusEquiv (PreTilt A p) p).symm^[k] w).untilt
-    rw [← map_pow, Function.iterate_succ_apply']
-    congr 1
-    exact frobeniusEquiv_symm_pow_p (PreTilt A p) p _
-  have hwk_reg (k : ℕ) : ∀ x : A, wk k * x = 0 → x = 0 := fun x hx ↦ by
-    apply hϖ_reg
-    rw [← hwk_pow k]
-    have hpos : 0 < p ^ k := pow_pos hp.out.pos k
-    rw [← Nat.sub_add_cancel hpos, pow_succ, mul_assoc, hx, mul_zero]
-  have hwk_pow_reg (k m : ℕ) : ∀ x : A, wk k ^ m * x = 0 → x = 0 := by
-    induction m with
-    | zero => intro x hx; simpa using hx
-    | succ m ih =>
-      intro x hx
-      apply ih
-      apply hwk_reg k
-      rwa [pow_succ', mul_assoc] at hx
-  -- Key BMS divisibility: `PreTilt.coeff 0 s = 0 → w ^ p ∣ s` in `PreTilt A p`.
-  have hw_pow_dvd : ∀ s : PreTilt A p, PreTilt.coeff 0 s = 0 → w ^ p ∣ s := by
-    intro s hs0
-    let sk : ℕ → A := fun k ↦ ((frobeniusEquiv (PreTilt A p) p).symm^[k] s).untilt
-    have hsk_succ (k : ℕ) : sk (k + 1) ^ p = sk k := by
-      change (((frobeniusEquiv (PreTilt A p) p).symm^[k + 1] s).untilt) ^ p =
-        ((frobeniusEquiv (PreTilt A p) p).symm^[k] s).untilt
-      rw [← map_pow, Function.iterate_succ_apply']
-      congr 1
-      exact frobeniusEquiv_symm_pow_p (PreTilt A p) p _
-    have hdvd_k : ∀ k : ℕ, wk k ^ p ∣ sk k := by
-      intro k
-      induction k with
-      | zero =>
-        have hp_s0 : (p : A) ∣ sk 0 := by
-          rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
-          change Ideal.Quotient.mk (Ideal.span {(p : A)}) s.untilt = 0
-          rw [PreTilt.mk_untilt_eq_coeff_zero, hs0]
-        obtain ⟨c, hc⟩ := hp_s0
-        exact ⟨(u'⁻¹ : Aˣ) * c, by
-          rw [hwk_zero, hϖp, hc, mul_comm (u' : A), mul_assoc, ← mul_assoc (u' : A),
-            Units.mul_inv, one_mul]⟩
-      | succ k ih =>
-        obtain ⟨c, hc⟩ := ih
-        set m : ℕ := p ^ (k + 1) - p
-        have hmp : m + p = p ^ (k + 1) :=
-          Nat.sub_add_cancel (by
-            calc p = p ^ 1 := (pow_one p).symm
-              _ ≤ p ^ (k + 1) := Nat.pow_le_pow_right hp.out.pos
-                (Nat.succ_le_succ (Nat.zero_le k)))
-        have hp_dvd_pow : (p : A) ∣ (wk (k + 1) ^ m * sk (k + 1)) ^ p := by
-          have h1 : (wk (k + 1) ^ m * sk (k + 1)) ^ p = ϖ ^ p * c := by
-            calc (wk (k + 1) ^ m * sk (k + 1)) ^ p
-                = wk (k + 1) ^ (m * p) * sk (k + 1) ^ p := by rw [mul_pow, ← pow_mul]
-              _ = wk (k + 1) ^ (m * p) * (wk k ^ p * c) := by rw [hsk_succ, hc]
-              _ = wk (k + 1) ^ (m * p) * (wk (k + 1) ^ (p * p) * c) := by
-                rw [← hwk_succ k, ← pow_mul]
-              _ = wk (k + 1) ^ ((m + p) * p) * c := by
-                rw [← mul_assoc, ← pow_add, add_mul]
-              _ = (wk (k + 1) ^ (p ^ (k + 1))) ^ p * c := by rw [hmp, pow_mul]
-              _ = ϖ ^ p * c := by rw [hwk_pow]
-          rw [h1, hϖp]
-          exact ⟨(u' : A) * c, by ring⟩
-        obtain ⟨t, ht⟩ := hFrob_inj' _ hp_dvd_pow
-        refine ⟨t, ?_⟩
-        have hmul : wk (k + 1) ^ m * (sk (k + 1) - wk (k + 1) ^ p * t) = 0 := by
-          have hϖ_split : ϖ = wk (k + 1) ^ m * wk (k + 1) ^ p := by
-            rw [← pow_add, hmp, hwk_pow]
-          rw [mul_sub, ht, hϖ_split, mul_assoc, sub_self]
-        exact sub_eq_zero.mp (hwk_pow_reg (k + 1) m _ hmul)
-    choose tk htk using hdvd_k
-    have htk_pow (k : ℕ) : tk (k + 1) ^ p = tk k := by
-      have hmul : wk k ^ p * (tk (k + 1) ^ p - tk k) = 0 := by
-        rw [mul_sub, ← htk k, ← hsk_succ k, htk (k + 1), mul_pow, ← pow_mul, pow_mul, hwk_succ k,
-          sub_self]
-      exact sub_eq_zero.mp (hwk_pow_reg k p _ hmul)
-    let t : PreTilt A p :=
-      ⟨fun k ↦ Ideal.Quotient.mk (Ideal.span {(p : A)}) (tk k),
-        fun k ↦ by rw [← map_pow, htk_pow k]⟩
-    refine ⟨t, PreTilt.ext fun k ↦ ?_⟩
-    rw [map_mul, map_pow]
-    have hcoeff_w : PreTilt.coeff k w = Ideal.Quotient.mk (Ideal.span {(p : A)}) (wk k) := by
-      rw [← PreTilt.coeff_zero_iterate_frobeniusEquiv_symm w k, ← PreTilt.mk_untilt_eq_coeff_zero]
-    have hcoeff_s : PreTilt.coeff k s = Ideal.Quotient.mk (Ideal.span {(p : A)}) (sk k) := by
-      rw [← PreTilt.coeff_zero_iterate_frobeniusEquiv_symm s k, ← PreTilt.mk_untilt_eq_coeff_zero]
-    have hcoeff_t : PreTilt.coeff k t = Ideal.Quotient.mk (Ideal.span {(p : A)}) (tk k) := rfl
-    rw [hcoeff_w, hcoeff_s, hcoeff_t, ← map_pow, ← map_mul, ← htk k]
-  -- Construct `ξ` generating `ker (WittVector.fontaineTheta A p)`.
-  have hker_princ : (RingHom.ker (WittVector.fontaineTheta A p)).IsPrincipal := by
-    obtain ⟨γ, hγ⟩ := _root_.surjective_fontaineTheta (R := A) (p := p) hFrob_ring (u'⁻¹ : Aˣ)
-    have hγ0_unit : IsUnit (γ.coeff 0) := by
-      rw [PreTilt.isUnit_iff_coeff_zero, ← WittVector.mk_fontaineTheta, hγ]
-      exact (u'⁻¹ : Aˣ).isUnit.map (Ideal.Quotient.mk (Ideal.span {(p : A)}))
-    let u₀ : (PreTilt A p)ˣ := hγ0_unit.unit
-    have hu₀ : (u₀ : PreTilt A p) = γ.coeff 0 := hγ0_unit.unit_spec
-    let ξ : WittVector p (PreTilt A p) :=
-      (p : WittVector p (PreTilt A p)) - WittVector.teichmuller p (w ^ p) * γ
-    have hθξ : WittVector.fontaineTheta A p ξ = 0 := by
-      simp only [ξ, map_sub, map_natCast, map_mul, WittVector.fontaineTheta_teichmuller, hγ,
-        map_pow]
-      change (p : A) - ϖ ^ p * (u'⁻¹ : Aˣ) = 0
-      rw [hϖp, mul_comm (u' : A), mul_assoc, Units.mul_inv, mul_one, sub_self]
-    have hξ_coeff0 : ξ.coeff 0 = -(w ^ p * (u₀ : PreTilt A p)) := by
-      simp only [ξ, WittVector.sub_coeff_zero, WittVector.coeff_p_zero, WittVector.mul_coeff_zero,
-        WittVector.teichmuller_coeff_zero, hu₀, zero_sub]
-    -- One-step division modulo `p` inside `ker θ`.
-    have hstep : ∀ x : WittVector p (PreTilt A p), WittVector.fontaineTheta A p x = 0 →
-        ∃ (a x' : WittVector p (PreTilt A p)),
-          WittVector.fontaineTheta A p x' = 0 ∧
-            x = a * ξ + (p : WittVector p (PreTilt A p)) * x' := by
-      intro x hx
-      have hx0 : PreTilt.coeff 0 (x.coeff 0) = 0 := by
-        rw [← WittVector.mk_fontaineTheta, hx, map_zero]
-      obtain ⟨t, ht⟩ := hw_pow_dvd (x.coeff 0) hx0
-      let a : WittVector p (PreTilt A p) :=
-        WittVector.teichmuller p (-(t * (u₀⁻¹ : (PreTilt A p)ˣ)))
-      have hdiff0 : (x - a * ξ).coeff 0 = 0 := by
-        rw [WittVector.sub_coeff_zero, WittVector.mul_coeff_zero]
-        dsimp only [a]
-        rw [WittVector.teichmuller_coeff_zero, hξ_coeff0, ht]
-        calc w ^ p * t - -(t * (u₀⁻¹ : (PreTilt A p)ˣ)) * -(w ^ p * (u₀ : PreTilt A p))
-            = w ^ p * t - w ^ p * t * ((u₀⁻¹ : (PreTilt A p)ˣ) * (u₀ : PreTilt A p)) := by ring
-          _ = 0 := by rw [Units.inv_mul, mul_one, sub_self]
-      have hdvd_p : x - a * ξ ∈ Ideal.span {(p : WittVector p (PreTilt A p))} :=
-        (WittVector.mem_span_p_iff_coeff_zero_eq_zero _).mpr hdiff0
-      obtain ⟨x', hx'⟩ := Ideal.mem_span_singleton.mp hdvd_p
-      have hθx' : WittVector.fontaineTheta A p x' = 0 := by
-        apply hp_reg
-        rw [← map_natCast (WittVector.fontaineTheta A p), ← map_mul, ← hx', map_sub, map_mul, hx,
-          hθξ, mul_zero, sub_self]
-      exact ⟨a, x', hθx', by linear_combination hx'⟩
-    refine ⟨⟨ξ, le_antisymm (fun x hx ↦ ?_) ?_⟩⟩
-    · -- Iterate `hstep` and sum `∑ p^j a_j` using `p`-adic completeness of `WittVector`.
-      let K : Type u := {y : WittVector p (PreTilt A p) // WittVector.fontaineTheta A p y = 0}
-      let nextStep : K → WittVector p (PreTilt A p) × K := fun y ↦
-        let h := hstep y.1 y.2
-        (h.choose, ⟨h.choose_spec.choose, h.choose_spec.choose_spec.1⟩)
-      have hnext_eq (y : K) :
-          y.1 = (nextStep y).1 * ξ + (p : WittVector p (PreTilt A p)) * (nextStep y).2.1 :=
-        (hstep y.1 y.2).choose_spec.choose_spec.2
-      let r : ℕ → K := fun n ↦ Nat.rec ⟨x, RingHom.mem_ker.mp hx⟩ (fun _ y ↦ (nextStep y).2) n
-      let a : ℕ → WittVector p (PreTilt A p) := fun n ↦ (nextStep (r n)).1
-      have hpartial : ∀ N : ℕ,
-          x = (∑ j ∈ Finset.range N, (p : WittVector p (PreTilt A p)) ^ j * a j) * ξ +
-            (p : WittVector p (PreTilt A p)) ^ N * (r N).1 := by
-        intro N
-        induction N with
-        | zero => simp [r]
-        | succ N ih =>
-          rw [Finset.sum_range_succ, add_mul, ih]
-          have hstepN : (r N).1 = a N * ξ + (p : WittVector p (PreTilt A p)) * (r (N + 1)).1 :=
-            hnext_eq (r N)
-          rw [hstepN, pow_succ]
-          ring
-      obtain ⟨L, hL⟩ := IsAdicComplete.exists_smodEq_sum_range
-        (I := Ideal.span {(p : WittVector p (PreTilt A p))})
-        (Ideal.mem_span_singleton_self (p : WittVector p (PreTilt A p))) a
-      have hx_eq : x = L * ξ := by
-        refine (IsHausdorff.eq_iff_smodEq
-          (I := Ideal.span {(p : WittVector p (PreTilt A p))})).mpr fun N ↦ ?_
-        have h1 : (∑ j ∈ Finset.range N, (p : WittVector p (PreTilt A p)) ^ j * a j) * ξ ≡
-            L * ξ [SMOD (Ideal.span {(p : WittVector p (PreTilt A p))} ^ N • ⊤ :
-              Submodule (WittVector p (PreTilt A p)) (WittVector p (PreTilt A p)))] := by
-          have hLN := hL N
-          rw [SModEq.sub_mem] at hLN ⊢
-          have hmul : ((∑ j ∈ Finset.range N, (p : WittVector p (PreTilt A p)) ^ j * a j) - L) *
-              ξ ∈ (Ideal.span {(p : WittVector p (PreTilt A p))} ^ N • ⊤ :
-                Submodule (WittVector p (PreTilt A p)) (WittVector p (PreTilt A p))) := by
-            rw [mul_comm, ← smul_eq_mul]
-            exact Submodule.smul_mem _ ξ hLN
-          simpa only [sub_mul, smul_eq_mul] using hmul
-        have h2 : (∑ j ∈ Finset.range N, (p : WittVector p (PreTilt A p)) ^ j * a j) * ξ ≡
-            x [SMOD (Ideal.span {(p : WittVector p (PreTilt A p))} ^ N • ⊤ :
-              Submodule (WittVector p (PreTilt A p)) (WittVector p (PreTilt A p)))] := by
-          rw [SModEq.sub_mem, hpartial N, sub_add_cancel_left]
-          refine Submodule.neg_mem _ ?_
-          rw [Ideal.span_singleton_pow, Ideal.smul_top_eq_map, Algebra.algebraMap_self,
-            Ideal.map_id]
-          exact Ideal.mem_span_singleton.mpr (dvd_mul_right _ _)
-        exact h2.symm.trans h1
-      exact Ideal.mem_span_singleton.mpr ⟨L, by rw [hx_eq, mul_comm]⟩
-    · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
-      exact hθξ
-  refine ⟨⟨⟨π, hπ_dvd, hcomp_π⟩, hFrob_modP, fun hp' hc' ↦ ?_⟩, hFact, w, u', hϖp⟩
-  convert hker_princ
+  have hbij : Function.Bijective (TauCeti.frobeniusModPow p hπ_dvd) := by
+    refine ⟨(TauCeti.frobeniusModPow_injective_iff hπ_dvd).mpr fun y hy ↦
+        hFrob_inj y (hp_dvd_πp.trans hy),
+      (TauCeti.frobeniusModPow_surjective_iff hπ_dvd).mpr fun x ↦ ?_⟩
+    obtain ⟨y, hy⟩ := hFrob_surj x
+    exact ⟨y, hπ_dvd.trans hy⟩
+  have hPerf : TauCeti.Perfectoid.IsIntegralPerfectoid p A :=
+    TauCeti.Perfectoid.IsIntegralPerfectoid.of_bijective_frobeniusModPow hπ_reg hbij
+  obtain ⟨w, -, v, hv⟩ := hPerf.exists_associated_untilt hπ_dvd
+  refine ⟨hPerf, hFact, w, v ^ p * u, ?_⟩
+  calc w.untilt ^ p = (π * (v : A)) ^ p := by rw [← hv]
+    _ = π ^ p * (v : A) ^ p := mul_pow _ _ _
+    _ = (u : A) * (p : A) * (v : A) ^ p := by rw [hπp]
+    _ = ((v ^ p * u : Aˣ) : A) * (p : A) := by simp; ring
 
 end BMSLemma310
 
@@ -526,10 +273,10 @@ theorem exists_cohen_presentation {R : Type u} [CommRing R] [IsRegularLocalRing 
     rw [← h2, h1]
   have hcomp_p : IsAdicComplete (Ideal.span {(p : R)}) R :=
     IsAdicComplete.span_singleton_of_mem hp_mem
-  let s : W →+* R := WittVector.liftPerfect s₀
+  let s : W →+* R := TauCeti.WittVector.adicLift (Ideal.span {(p : R)}) s₀
   have hs_res (w : W) : IsLocalRing.residue R (s w) = w.coeff 0 := by
     have h1 : Ideal.Quotient.mk (Ideal.span {(p : R)}) (s w) = s₀ (w.coeff 0) :=
-      WittVector.mk_liftPerfect s₀ w
+      TauCeti.WittVector.mk_adicLift s₀ w
     calc IsLocalRing.residue R (s w)
         = q (Ideal.Quotient.mk (Ideal.span {(p : R)}) (s w)) := rfl
       _ = q (s₀ (w.coeff 0)) := by rw [h1]
@@ -671,7 +418,7 @@ noncomputable def mvPowerSeriesExpandEquiv {Q' : Type u} [CommRing Q'] (B : Type
     let ν : Fin d → Fin q := fun i ↦ ⟨α i % q, Nat.mod_lt (α i) hpos⟩
     have hα : α = q • μ + Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν) := by
       ext i
-      simp only [μ, ν, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+      simp only [μ, ν, add_apply, smul_apply, smul_eq_mul,
         Finsupp.equivFunOnFinite_symm_apply_apply, Function.comp_apply]
       exact (Nat.div_add_mod (α i) q).symm
     conv_lhs => rw [hα]
@@ -1250,10 +997,10 @@ theorem exists_perfectoidTower_of_perfectResidueField {R : Type u} [CommRing R]
       exact hx
     apply b.repr.injective
     ext i
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero, zero_apply]
     have hi : (p : R) * (b.repr x i) = 0 := by
       have h1 := congrArg (fun f ↦ f i) (map_smul b.repr (p : R) x)
-      rw [hsmul, map_zero, Finsupp.zero_apply, Finsupp.smul_apply, smul_eq_mul] at h1
+      rw [hsmul, map_zero, zero_apply, smul_apply, smul_eq_mul] at h1
       exact h1.symm
     exact (mul_eq_zero.mp hi).resolve_left hp_ne
   have hds : DirectedSystem (TowerRing p g) (fun _ _ h ↦ towerMap p g h) :=
@@ -1360,7 +1107,7 @@ theorem exists_perfectoidTower_of_perfectResidueField {R : Type u} [CommRing R]
       ((Ideal.quotEquivOfEq hmapA).trans
         (AdicCompletion.quotientMapPowAlgEquiv hI₀_fg N).toRingEquiv).trans
         (Ideal.quotEquivOfEq hmapA₀.symm)
-    refine AlgEquiv.ofRingEquiv (f := eRing) fun x ↦ ?_
+    refine AlgEquiv.ofCommutes eRing fun x ↦ ?_
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
     change Ideal.quotEquivOfEq hmapA₀.symm
         (AdicCompletion.quotientMapPowAlgEquiv hI₀_fg N

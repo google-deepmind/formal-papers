@@ -30,6 +30,11 @@ For an arbitrary Coxeter system `cs : CoxeterSystem M W` (with no finiteness ass
 
 * Dyer (2022), conjugacy of finite maximal dihedral reflection subgroups:
   `CoxeterSystem.exists_conj_parabolic_of_isMaxDihedral_finite`.
+
+## References
+
+* Matthew Dyer, Christophe Hohlweg, Susanna Fishel, Alice Mark, *Shi arrangements and low
+  elements in Coxeter groups*, arXiv:2303.16569 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +56,7 @@ private lemma geometricRepresentation_involutive {s : W} (hs : s * s = 1) (x : B
 private lemma not_mem_rootInversions_of_mem_posSubRoots {H : Subgroup W} {w : W}
     (hw : w ∈ cs.minRightCosetReps H) {β : B →₀ ℝ} (hβ : β ∈ cs.posSubRoots H) :
     β ∉ cs.rootInversions w := fun hinv ↦ by
-  have hmem : (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).1 ∈ cs.subLeftInversions H w :=
+  have hmem : (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).val ∈ cs.subLeftInversions H w :=
     cs.mem_subLeftInversions.mpr
       ⟨(cs.mem_leftInversions_reflectionOfPosRoot_iff w ⟨β, hβ.1⟩).mpr hinv, hβ.2⟩
   rw [cs.mem_minRightCosetReps.mp hw] at hmem; exact hmem
@@ -74,7 +79,7 @@ private lemma geometricRepresentation_apply_eq_of_mem_parabolic {J : Set B} {u :
         M.geometricReflection_apply_apply_of_ne (by rintro rfl; exact hm hk), ih v]) hu v
 
 private lemma geometricRepresentation_sub_mem_of_closure {U : Submodule ℝ (B →₀ ℝ)} {R : Set W}
-    (hR : ∀ t ∈ R, ∃ γ : cs.posGeometricRoots, γ.1 ∈ U ∧ (cs.reflectionOfPosRoot γ).1 = t)
+    (hR : ∀ t ∈ R, ∃ γ : cs.posGeometricRoots, γ.val ∈ U ∧ (cs.reflectionOfPosRoot γ).val = t)
     {w : W} (hw : w ∈ Subgroup.closure R) (v : B →₀ ℝ) :
     cs.geometricRepresentation w v - v ∈ U := by
   let K : Subgroup W :=
@@ -96,12 +101,12 @@ private lemma geometricRepresentation_sub_mem_of_closure {U : Submodule ℝ (B �
     exact U.smul_mem _ hγU) hw v
 
 private lemma reflectionOfPosRoot_geometricRepresentation_of_pos (w : W) (β : cs.posGeometricRoots)
-    (hpos : cs.geometricRepresentation w β.1 ∈ cs.posGeometricRoots) :
-    (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation w β.1, hpos⟩).1 =
-      w * (cs.reflectionOfPosRoot β).1 * w⁻¹ := by
-  obtain ⟨u, i, hui⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp β.2).1
+    (hpos : cs.geometricRepresentation w β.val ∈ cs.posGeometricRoots) :
+    (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation w β.val, hpos⟩).val =
+      w * (cs.reflectionOfPosRoot β).val * w⁻¹ := by
+  obtain ⟨u, i, hui⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp β.property).1
   have horb : cs.geometricRepresentation (w * u) (Finsupp.single i 1) =
-      cs.geometricRepresentation w β.1 := by rw [map_mul, mul_apply_eq_comp, hui]
+      cs.geometricRepresentation w β.val := by rw [map_mul, mul_apply_eq_comp, hui]
   rw [cs.reflectionOfPosRoot_coe_of_eq horb, cs.reflectionOfPosRoot_coe_of_eq hui]; group
 
 private lemma eq_coord_pair_of_supp_pair {i j : B} (hij : i ≠ j) {v : B →₀ ℝ}
@@ -143,8 +148,8 @@ theorem canonicalSimpleRoots_parabolic (J : Set B) :
     cs.canonicalSimpleRoots (cs.parabolic J) = (fun k : B ↦ Finsupp.single k (1 : ℝ)) '' J := by
   ext γ; simp only [cs.mem_canonicalSimpleRoots, cs.canonicalGenerators_parabolic, Set.mem_image]
   refine ⟨fun ⟨hγ, k, hkJ, hk⟩ ↦ ⟨k, hkJ, (congrArg Subtype.val (cs.reflectionOfPosRoot.injective
-      (Subtype.ext (show (cs.reflectionOfPosRoot ⟨γ, hγ⟩).1 =
-        (cs.reflectionOfPosRoot ⟨Finsupp.single k 1, cs.single_mem_posGeometricRoots k⟩).1 by
+      (Subtype.ext (show (cs.reflectionOfPosRoot ⟨γ, hγ⟩).val =
+        (cs.reflectionOfPosRoot ⟨Finsupp.single k 1, cs.single_mem_posGeometricRoots k⟩).val by
         rw [cs.reflectionOfPosRoot_single, hk])))).symm⟩,
     fun ⟨k, hkJ, hk⟩ ↦ hk ▸ ⟨cs.single_mem_posGeometricRoots k, k, hkJ,
       (cs.reflectionOfPosRoot_single k).symm⟩⟩
@@ -157,7 +162,7 @@ theorem mem_posSubRoots_parabolic_iff {J : Set B} {γ : B →₀ ℝ} :
   · have hinv := cs.geometricRepresentation_apply_eq_of_mem_parabolic hγ.2 γ hkJ
     rw [cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨γ, hγ.1⟩ γ,
       cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp hγ.1).1,
-      show γ - (2 * 1 : ℝ) • γ = -γ by module, Finsupp.coe_neg, Pi.neg_apply] at hinv
+      show γ - (2 * 1 : ℝ) • γ = -γ by module, FunLike.coe_neg, Pi.neg_apply] at hinv
     exact hk (by linarith)
   · generalize hd : cs.rootDepth γ = d
     induction d generalizing γ with
@@ -168,7 +173,7 @@ theorem mem_posSubRoots_parabolic_iff {J : Set B} {γ : B →₀ ℝ} :
     | succ d ih =>
       obtain ⟨hγpos, hsupp⟩ := hpair
       obtain ⟨k, hdesc⟩ := cs.exists_leftDescent_of_ne_one
-        (fun h ↦ cs.not_isReflection_one (h ▸ (cs.reflectionOfPosRoot ⟨γ, hγpos⟩).2))
+        (fun h ↦ cs.not_isReflection_one (h ▸ (cs.reflectionOfPosRoot ⟨γ, hγpos⟩).property))
       have hγ_ne_k : γ ≠ Finsupp.single k 1 := fun h ↦ by rw [h, cs.rootDepth_single] at hd; omega
       have hform_pos := (cs.isLeftDescent_reflectionOfPosRoot_iff ⟨γ, hγpos⟩ hγ_ne_k).mp hdesc
       have hkJ : k ∈ J := by_contra fun hkJ ↦ by
@@ -229,19 +234,21 @@ theorem posSubRoots_map_conj_of_minRightCosetReps {H : Subgroup W} {v : W}
           cs.not_mem_rootInversions_of_mem_posSubRoots hv hβ (cs.mem_rootInversions.mpr
             ⟨hβ.1, cs.mem_negGeometricRoots.mpr ⟨by rwa [inv_inv], by rwa [inv_inv]⟩⟩)⟩
   refine ⟨hv_pos, ?_⟩; ext γ; simp only [Set.mem_image]
-  refine ⟨fun hγ ↦ ?_, fun ⟨β, hβ, heq⟩ ↦ heq ▸ ⟨hv_pos β hβ, (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).1,
+  refine ⟨fun hγ ↦ ?_, fun ⟨β, hβ, heq⟩ ↦ heq ▸ ⟨hv_pos β hβ,
+      (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).val,
     hβ.2, (cs.reflectionOfPosRoot_geometricRepresentation_of_pos v ⟨β, hβ.1⟩ (hv_pos β hβ)).symm⟩⟩
   rcases hγ.2 with ⟨t, htH, htconj⟩
-  change v * t * v⁻¹ = (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).1 at htconj
+  change v * t * v⁻¹ = (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).val at htconj
   have htR : cs.IsReflection t := by
-    have h := (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).2.conj v⁻¹
+    have h := (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).property.conj v⁻¹
     rwa [← htconj, show v⁻¹ * (v * t * v⁻¹) * (v⁻¹)⁻¹ = t by group] at h
   let β := cs.reflectionOfPosRoot.symm ⟨t, htR⟩
-  have hβ_coe : (cs.reflectionOfPosRoot β).1 = t := by simp [β]
-  have hβH : β.1 ∈ cs.posSubRoots H := ⟨β.2, hβ_coe.symm ▸ htH⟩
-  exact ⟨β.1, hβH, congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext
-    (show (cs.reflectionOfPosRoot ⟨_, hv_pos β.1 hβH⟩).1 = (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).1 by
-      rw [cs.reflectionOfPosRoot_geometricRepresentation_of_pos v β (hv_pos β.1 hβH),
+  have hβ_coe : (cs.reflectionOfPosRoot β).val = t := by simp [β]
+  have hβH : β.val ∈ cs.posSubRoots H := ⟨β.property, hβ_coe.symm ▸ htH⟩
+  exact ⟨β.val, hβH, congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext
+    (show (cs.reflectionOfPosRoot ⟨_, hv_pos β.val hβH⟩).val =
+        (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).val by
+      rw [cs.reflectionOfPosRoot_geometricRepresentation_of_pos v β (hv_pos β.val hβH),
         hβ_coe, htconj])))⟩
 
 /-- Every rank-`2` standard parabolic subgroup `cs.parabolic {i, j}` (`i ≠ j`) is a maximal
@@ -285,15 +292,15 @@ theorem isMaxDihedralReflectionSubgroup_conj_parabolic {i j : B} (hij : i ≠ j)
 
 private lemma reflectionOfPosRoot_mem_dualStabilizer_iff (χ : Module.Dual ℝ (B →₀ ℝ))
     (γ : cs.posGeometricRoots) :
-    (cs.reflectionOfPosRoot γ).1 ∈ cs.dualStabilizer χ ↔ χ γ.1 = 0 := by
+    (cs.reflectionOfPosRoot γ).val ∈ cs.dualStabilizer χ ↔ χ γ.val = 0 := by
   rw [cs.mem_dualStabilizer_iff]
   refine ⟨fun h ↦ ?_, fun h0 ↦ LinearMap.ext fun x ↦ ?_⟩
-  · have hev := LinearMap.congr_fun h γ.1
-    rw [cs.dualRepresentation_apply, (cs.reflectionOfPosRoot γ).2.inv,
+  · have hev := LinearMap.congr_fun h γ.val
+    rw [cs.dualRepresentation_apply, (cs.reflectionOfPosRoot γ).property.inv,
       cs.geometricRepresentation_reflectionOfPosRoot_apply,
-      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp γ.2).1,
-      show γ.1 - (2 * 1 : ℝ) • γ.1 = -γ.1 by module, map_neg] at hev; linarith
-  · rw [cs.dualRepresentation_apply, (cs.reflectionOfPosRoot γ).2.inv,
+      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp γ.property).1,
+      show γ.val - (2 * 1 : ℝ) • γ.val = -γ.val by module, map_neg] at hev; linarith
+  · rw [cs.dualRepresentation_apply, (cs.reflectionOfPosRoot γ).property.inv,
       cs.geometricRepresentation_reflectionOfPosRoot_apply, map_sub, map_smul, smul_eq_mul, h0,
       mul_zero, sub_zero]
 
@@ -317,7 +324,7 @@ private lemma exists_openFundamentalChamber_forall_ne_zero (S : Finset (B →₀
         Finsupp.linearCombination ℝ c' w = Finsupp.linearCombination ℝ c w + t * w b₀ := fun w ↦ by
       induction w using Finsupp.induction_linear with
       | zero => simp
-      | add _ _ hx hy => simp only [map_add, Finsupp.coe_add, Pi.add_apply, hx, hy]; ring
+      | add _ _ hx hy => simp only [map_add, FunLike.coe_add, Pi.add_apply, hx, hy]; ring
       | single b a =>
         by_cases hbb : b = b₀
         · subst hbb; simp only [Finsupp.linearCombination_single, smul_eq_mul, c',
@@ -338,14 +345,15 @@ private lemma exists_openFundamentalChamber_forall_ne_zero (S : Finset (B →₀
           (fun _ _ ↦ abs_nonneg _) hw)]
 
 private lemma exists_canonicalSimpleRoots_pair_of_isDihedral {H : Subgroup W}
-    (hH : cs.IsDihedralReflectionSubgroup H) : ∃ δ₁ δ₂ : cs.posGeometricRoots, δ₁.1 ≠ δ₂.1 ∧
-      cs.canonicalGenerators H = {(cs.reflectionOfPosRoot δ₁).1, (cs.reflectionOfPosRoot δ₂).1} ∧
-      cs.canonicalSimpleRoots H = {δ₁.1, δ₂.1} := by
+    (hH : cs.IsDihedralReflectionSubgroup H) : ∃ δ₁ δ₂ : cs.posGeometricRoots, δ₁.val ≠ δ₂.val ∧
+      cs.canonicalGenerators H =
+          {(cs.reflectionOfPosRoot δ₁).val, (cs.reflectionOfPosRoot δ₂).val} ∧
+      cs.canonicalSimpleRoots H = {δ₁.val, δ₂.val} := by
   obtain ⟨s₁, s₂, hs12, hcan⟩ := Set.ncard_eq_two.mp hH.2
   let δ₁ := cs.reflectionOfPosRoot.symm ⟨s₁, (cs.mem_canonicalGenerators.mp (by rw [hcan]; simp)).1⟩
   let δ₂ := cs.reflectionOfPosRoot.symm ⟨s₂, (cs.mem_canonicalGenerators.mp (by rw [hcan]; simp)).1⟩
-  have hδ₁ : (cs.reflectionOfPosRoot δ₁).1 = s₁ := by simp [δ₁]
-  have hδ₂ : (cs.reflectionOfPosRoot δ₂).1 = s₂ := by simp [δ₂]
+  have hδ₁ : (cs.reflectionOfPosRoot δ₁).val = s₁ := by simp [δ₁]
+  have hδ₂ : (cs.reflectionOfPosRoot δ₂).val = s₂ := by simp [δ₂]
   refine ⟨δ₁, δ₂, fun h ↦ hs12 (by rw [← hδ₁, ← hδ₂, Subtype.ext h]), by rw [hδ₁, hδ₂, hcan], ?_⟩
   ext γ; simp only [cs.mem_canonicalSimpleRoots, Set.mem_insert_iff, Set.mem_singleton_iff]
   refine ⟨fun ⟨_, hγc⟩ ↦ (hcan ▸ hγc : _ ∈ ({s₁, s₂} : Set W)).elim
@@ -353,7 +361,9 @@ private lemma exists_canonicalSimpleRoots_pair_of_isDihedral {H : Subgroup W}
       (cs.reflectionOfPosRoot.injective (Subtype.ext (h.trans hδ₁.symm)))))
     (fun h ↦ Or.inr (congrArg Subtype.val
       (cs.reflectionOfPosRoot.injective (Subtype.ext (h.trans hδ₂.symm))))), ?_⟩
-  rintro (rfl | rfl); exacts [⟨δ₁.2, by rw [hδ₁, hcan]; simp⟩, ⟨δ₂.2, by rw [hδ₂, hcan]; simp⟩]
+  rintro (rfl | rfl)
+  · exact ⟨δ₁.property, by rw [hδ₁, hcan]; simp⟩
+  · exact ⟨δ₂.property, by rw [hδ₂, hcan]; simp⟩
 
 /-- **Conjugacy of finite maximal dihedral reflection subgroups** (Dyer 2022): every finite
 maximal dihedral reflection subgroup `H` of an arbitrary Coxeter system `cs : CoxeterSystem M W`
@@ -393,7 +403,7 @@ theorem exists_conj_parabolic_of_isMaxDihedral_finite {H : Subgroup W}
       exact P.smul_mem _ (P.sum_mem fun u hu ↦ cs.geometricRepresentation_sub_mem_of_closure
         (U := P) (fun t ht ↦ by
           let δ := cs.reflectionOfPosRoot.symm ⟨t, (cs.mem_canonicalGenerators.mp ht).1⟩
-          have hδ : (cs.reflectionOfPosRoot δ).1 = t := by simp [δ]
+          have hδ : (cs.reflectionOfPosRoot δ).val = t := by simp [δ]
           exact ⟨δ, Submodule.subset_span ((cs.mem_canonicalSimpleRoots_iff δ).mpr (hδ.symm ▸ ht)),
             hδ⟩)
         ((cs.closure_canonicalGenerators_eq hH.1.1).symm ▸ H.inv_mem ((hSH_mem u).mp hu)) γ)
@@ -443,20 +453,21 @@ theorem exists_conj_parabolic_of_isMaxDihedral_finite {H : Subgroup W}
     refine le_antisymm hH_le ?_
     rw [cs.isReflectionSubgroup_iff] at hK_refl; conv_lhs => rw [← hK_refl]
     rw [Subgroup.closure_le]; rintro t ⟨htK, htR⟩
-    let γ := cs.reflectionOfPosRoot.symm ⟨t, htR⟩; have hγt : (cs.reflectionOfPosRoot γ).1 = t := by
-      simp [γ]
-    by_contra htnotH; exact havg_ne_outside γ.1 γ.2 (fun h ↦ htnotH (hγt ▸ h.2))
+    let γ := cs.reflectionOfPosRoot.symm ⟨t, htR⟩
+    have hγt : (cs.reflectionOfPosRoot γ).val = t := by simp [γ]
+    by_contra htnotH; exact havg_ne_outside γ.val γ.property (fun h ↦ htnotH (hγt ▸ h.2))
       ((cs.reflectionOfPosRoot_mem_dualStabilizer_iff (avg φ) γ).mp (hγt.symm ▸ htK))
   obtain ⟨⟨u, w⟩, hv₀inv, -⟩ :=
     cs.existsUnique_mul_mem_minRightCosetReps (cs.isReflectionSubgroup_parabolic I) v₀⁻¹
-  let v : W := w.1⁻¹
+  let v : W := w.val⁻¹
   have hvinv_min : v⁻¹ ∈ cs.minRightCosetReps (cs.parabolic I) := by simp [v]
-  have hv₀_eq : v₀ = v * u.1⁻¹ := by simpa [v, mul_inv_rev] using (congrArg Inv.inv hv₀inv).symm
+  have hv₀_eq : v₀ = v * u.val⁻¹ := by simpa [v, mul_inv_rev] using (congrArg Inv.inv hv₀inv).symm
   have hH_conj : H = (cs.parabolic I).map (MulAut.conj v : W →* W) := by
     rw [hH_eq_stab, hstab_eq, hv₀_eq]; ext g; simp only [Subgroup.mem_map]
-    refine ⟨fun ⟨x, hxI, hx⟩ ↦ ⟨u.1⁻¹ * x * u.1, mul_mem (mul_mem (inv_mem u.2) hxI) u.2, by
-        simpa [MulAut.conj_apply, mul_assoc] using hx⟩,
-      fun ⟨x, hxI, hx⟩ ↦ ⟨u.1 * x * u.1⁻¹, mul_mem (mul_mem u.2 hxI) (inv_mem u.2), by
+    refine ⟨fun ⟨x, hxI, hx⟩ ↦ ⟨u.val⁻¹ * x * u.val,
+        mul_mem (mul_mem (inv_mem u.property) hxI) u.property, by
+          simpa [MulAut.conj_apply, mul_assoc] using hx⟩, fun ⟨x, hxI, hx⟩ ↦
+      ⟨u.val * x * u.val⁻¹, mul_mem (mul_mem u.property hxI) (inv_mem u.property), by
         simpa [MulAut.conj_apply, mul_assoc] using hx⟩⟩
   obtain ⟨hv_pos_all, hpos_img⟩ := cs.posSubRoots_map_conj_of_minRightCosetReps hvinv_min
   have hcan_img := hH_conj ▸ cs.canonicalSimpleRoots_map_conj_of_pos
@@ -545,9 +556,9 @@ theorem domDepth_eq_zero_of_mem_posSubRoots_parabolic_pair {i j : B}
     cs.domDepth γ = 0 := by
   rw [cs.domDepth_def, show {ρ ∈ cs.posGeometricRoots | cs.StrictDominates ρ γ} = ∅ from
     Set.eq_empty_iff_forall_notMem.mpr fun ρ ⟨hρpos, hdom, hne⟩ ↦ by
-      have hself : γ ∈ cs.rootInversions (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).1 :=
+      have hself : γ ∈ cs.rootInversions (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).val :=
         cs.mem_rootInversions.mpr ⟨hγ.1, by
-          rw [(cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).2.inv,
+          rw [(cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).property.inv,
             cs.geometricRepresentation_reflectionOfPosRoot_apply,
             cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp hγ.1).1,
             show γ - (2 * 1 : ℝ) • γ = -γ by module, cs.neg_mem_negGeometricRoots_iff]; exact hγ.1⟩
@@ -612,12 +623,12 @@ theorem domDepth_geometricRepresentation_eq_ncard_le_neg_one {i j : B}
 
 private lemma geometricForm_le_neg_one_of_isDihedral_infinite {H : Subgroup W}
     (hH : cs.IsDihedralReflectionSubgroup H) (hinf : ¬ (H : Set W).Finite)
-    {δ₁ δ₂ : cs.posGeometricRoots} (hne : δ₁.1 ≠ δ₂.1)
+    {δ₁ δ₂ : cs.posGeometricRoots} (hne : δ₁.val ≠ δ₂.val)
     (hcan : cs.canonicalGenerators H =
-      {(cs.reflectionOfPosRoot δ₁).1, (cs.reflectionOfPosRoot δ₂).1}) :
-    M.geometricForm δ₁.1 δ₂.1 ≤ -1 := by
+      {(cs.reflectionOfPosRoot δ₁).val, (cs.reflectionOfPosRoot δ₂).val}) :
+    M.geometricForm δ₁.val δ₂.val ≤ -1 := by
   classical
-  let s₁ : W := (cs.reflectionOfPosRoot δ₁).1; let s₂ : W := (cs.reflectionOfPosRoot δ₂).1
+  let s₁ : W := (cs.reflectionOfPosRoot δ₁).val; let s₂ : W := (cs.reflectionOfPosRoot δ₂).val
   let i₁ : cs.canonicalGenerators H := ⟨s₁, by rw [hcan]; simp [s₁]⟩
   let i₂ : cs.canonicalGenerators H := ⟨s₂, by rw [hcan]; simp [s₂]⟩
   have hi12 : i₁ ≠ i₂ := fun h ↦ hne (congrArg Subtype.val (cs.reflectionOfPosRoot.injective
@@ -627,7 +638,7 @@ private lemma geometricForm_le_neg_one_of_isDihedral_infinite {H : Subgroup W}
     let e : Fin 2 ≃ cs.canonicalGenerators H :=
       { toFun := fun b ↦ if b = 0 then i₁ else i₂, invFun := fun x ↦ if x = i₁ then 0 else 1
         left_inv := fun b ↦ by fin_cases b <;> simp [hi12.symm]
-        right_inv := fun x ↦ (hcan ▸ x.2 : x.1 ∈ ({s₁, s₂} : Set W)).elim
+        right_inv := fun x ↦ (hcan ▸ x.property : x.val ∈ ({s₁, s₂} : Set W)).elim
           (fun h ↦ by simp [show x = i₁ from Subtype.ext h])
           (fun h ↦ by simp [show x = i₂ from Subtype.ext h, hi12.symm]) }
     let M2 := (cs.reflectionSubgroupMatrix H).reindex e.symm; let csH2 := csH.reindex e.symm
@@ -643,22 +654,24 @@ private lemma geometricForm_le_neg_one_of_isDihedral_infinite {H : Subgroup W}
     have : Finite H :=
       (hM2_eq ▸ csH2 : CoxeterSystem (CoxeterMatrix.I (M2 0 1 - 2)) H).finite_dihedral
     exact hinf (Set.toFinite (H : Set W))
-  have hdom : cs.Dominates (-δ₁.1) δ₂.1 := ⟨cs.neg_mem_geometricRoots_iff.mpr
-      (cs.mem_posGeometricRoots.mp δ₁.2).1, (cs.mem_posGeometricRoots.mp δ₂.2).1, fun w hw2 ↦ by
+  have hdom : cs.Dominates (-δ₁.val) δ₂.val :=
+    ⟨cs.neg_mem_geometricRoots_iff.mpr (cs.mem_posGeometricRoots.mp δ₁.property).1,
+      (cs.mem_posGeometricRoots.mp δ₂.property).1, fun w hw2 ↦ by
     rw [map_neg, cs.neg_mem_negGeometricRoots_iff,
       cs.mem_posGeometricRoots_iff_not_mem_negGeometricRoots
         ((cs.geometricRepresentation_apply_mem_geometricRoots_iff w).mpr
-          (cs.mem_posGeometricRoots.mp δ₁.2).1)]
+          (cs.mem_posGeometricRoots.mp δ₁.property).1)]
     intro hw1
     obtain ⟨⟨u, v⟩, huv, -⟩ := cs.existsUnique_mul_mem_minRightCosetReps hH.1 w⁻¹
     have hdesc (δ : cs.posGeometricRoots) (i : cs.canonicalGenerators H)
-        (hi : i.1 = (cs.reflectionOfPosRoot δ).1)
-        (hw : cs.geometricRepresentation w δ.1 ∈ cs.negGeometricRoots) : csH.IsLeftDescent u i := by
-      have hinv : i.1 ∈ cs.subLeftInversions H w⁻¹ := cs.mem_subLeftInversions.mpr
+        (hi : i.val = (cs.reflectionOfPosRoot δ).val)
+        (hw : cs.geometricRepresentation w δ.val ∈ cs.negGeometricRoots) :
+        csH.IsLeftDescent u i := by
+      have hinv : i.val ∈ cs.subLeftInversions H w⁻¹ := cs.mem_subLeftInversions.mpr
         ⟨hi ▸ (cs.mem_leftInversions_reflectionOfPosRoot_iff w⁻¹ δ).mpr
-          (cs.mem_rootInversions.mpr ⟨δ.2, by simpa using hw⟩),
-         (cs.mem_canonicalGenerators.mp i.2).2.1⟩
-      rw [← huv, cs.subLeftInversions_mul_mem_minRightCosetReps u.2 v.2,
+          (cs.mem_rootInversions.mpr ⟨δ.property, by simpa using hw⟩),
+         (cs.mem_canonicalGenerators.mp i.property).2.1⟩
+      rw [← huv, cs.subLeftInversions_mul_mem_minRightCosetReps u.property v.property,
         cs.subLeftInversions_eq_image_reflectionSubgroupSystem hH.1 u] at hinv
       obtain ⟨t, ht, hteq⟩ := hinv
       exact (csH.mem_leftInversions.mp ((Subtype.ext
@@ -666,13 +679,13 @@ private lemma geometricForm_le_neg_one_of_isDihedral_infinite {H : Subgroup W}
     have hd1 := hdesc δ₁ i₁ rfl hw1; have hd2 := hdesc δ₂ i₂ rfl hw2
     have huP : u ∈ csH.parabolic ({i₁, i₂} : Set (cs.canonicalGenerators H)) := by
       rw [show ({i₁, i₂} : Set (cs.canonicalGenerators H)) = Set.univ from Set.eq_univ_of_forall
-        fun x ↦ (hcan ▸ x.2 : x.1 ∈ ({s₁, s₂} : Set W)).elim
+        fun x ↦ (hcan ▸ x.property : x.val ∈ ({s₁, s₂} : Set W)).elim
           (fun h ↦ Or.inl (Subtype.ext h)) (fun h ↦ Or.inr (Subtype.ext h)), csH.parabolic_univ]
       trivial
     have := csH.length_eq_orderOf_of_isLeftDescent_pair huP hd1 hd2
     have := csH.isLeftDescent_iff.mp hd1; omega⟩
   have h1 := (cs.dominates_iff_one_le_geometricForm_of_neg_pos
-    (cs.neg_mem_negGeometricRoots_iff.mpr δ₁.2) δ₂.2).mp hdom
+    (cs.neg_mem_negGeometricRoots_iff.mpr δ₁.property) δ₂.property).mp hdom
   rw [map_neg, LinearMap.neg_apply] at h1; linarith
 
 private lemma domDepth_le_of_dominates {α β : B →₀ ℝ} (hβ : β ∈ cs.posGeometricRoots)
@@ -691,17 +704,18 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
     (hβ : β ∈ cs.posSubRoots H \ cs.canonicalSimpleRoots H) :
     cs.domDepth α ≤ cs.domDepth β := by
   obtain ⟨δ₁, δ₂, hδne, hcan, hΔ⟩ := cs.exists_canonicalSimpleRoots_pair_of_isDihedral hH.1
-  obtain ⟨δ₂', hne, hΔ', hform_le⟩ : ∃ δ₂' : cs.posGeometricRoots, α ≠ δ₂'.1 ∧
-      cs.canonicalSimpleRoots H = {α, δ₂'.1} ∧ M.geometricForm α δ₂'.1 ≤ -1 := by
+  obtain ⟨δ₂', hne, hΔ', hform_le⟩ : ∃ δ₂' : cs.posGeometricRoots, α ≠ δ₂'.val ∧
+      cs.canonicalSimpleRoots H = {α, δ₂'.val} ∧ M.geometricForm α δ₂'.val ≤ -1 := by
     have hform := cs.geometricForm_le_neg_one_of_isDihedral_infinite hH.1 hinf hδne hcan
-    rcases (hΔ ▸ hα : α ∈ ({δ₁.1, δ₂.1} : Set (B →₀ ℝ))) with rfl | rfl
+    rcases (hΔ ▸ hα : α ∈ ({δ₁.val, δ₂.val} : Set (B →₀ ℝ))) with rfl | rfl
     · exact ⟨δ₂, hδne, hΔ, hform⟩
     · exact ⟨δ₁, hδne.symm, by rw [hΔ, Set.pair_comm], by rwa [M.geometricForm_comm]⟩
-  set c : ℝ := -M.geometricForm α δ₂'.1; have hc1 : 1 ≤ c := by linarith
-  have hB12 : M.geometricForm α δ₂'.1 = -c := by simp [c]
-  have hB21 : M.geometricForm δ₂'.1 α = -c := (M.geometricForm_comm _ _).trans hB12
+  set c : ℝ := -M.geometricForm α δ₂'.val; have hc1 : 1 ≤ c := by linarith
+  have hB12 : M.geometricForm α δ₂'.val = -c := by simp [c]
+  have hB21 : M.geometricForm δ₂'.val α = -c := (M.geometricForm_comm _ _).trans hB12
   have hαα := cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp hα.1).1
-  have hδδ := cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp δ₂'.2).1
+  have hδδ := cs.geometricForm_self_of_mem_geometricRoots
+      (cs.mem_posGeometricRoots.mp δ₂'.property).1
   have hββ := cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp hβ.1.1).1
   have hhyp : ∀ {x y : ℝ}, 0 < x → 0 < y → x ^ 2 - 2 * c * x * y + y ^ 2 = 1 →
       y - c * x ≤ -1 → 1 ≤ x - c * y := fun {x y} hx hy hq hneg ↦ by
@@ -715,10 +729,10 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
   have hβcone := cs.posSubRoots_subset_nnrealSpan_canonicalSimpleRoots hH.1 hβ.1
   rw [hΔ', SetLike.mem_coe, Submodule.mem_span_pair] at hβcone
   obtain ⟨a₀, b₀, hab₀⟩ := hβcone; set a : ℝ := (a₀ : ℝ); set b : ℝ := (b₀ : ℝ)
-  have hab : a • α + b • δ₂'.1 = β := hab₀
-  have hδ₂'_can : δ₂'.1 ∈ cs.canonicalSimpleRoots H := by rw [hΔ']; simp
+  have hab : a • α + b • δ₂'.val = β := hab₀
+  have hδ₂'_can : δ₂'.val ∈ cs.canonicalSimpleRoots H := by rw [hΔ']; simp
   have ha_pos : 0 < a := lt_of_le_of_ne (NNReal.coe_nonneg a₀) fun ha0 ↦
-    cs.posGeometricRoots_ne_smul hβ.1.1 δ₂'.2 (fun h ↦ hβ.2 (h ▸ hδ₂'_can))
+    cs.posGeometricRoots_ne_smul hβ.1.1 δ₂'.property (fun h ↦ hβ.2 (h ▸ hδ₂'_can))
       (by rw [← hab, ← ha0, zero_smul, zero_add])
   have hb_pos : 0 < b := lt_of_le_of_ne (NNReal.coe_nonneg b₀) fun hb0 ↦
     cs.posGeometricRoots_ne_smul hβ.1.1 hα.1 (fun h ↦ hβ.2 (h ▸ hα))
@@ -739,27 +753,27 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
          hBαβ.symm ▸ hge1⟩)
   · have hle_neg1 : a - c * b ≤ -1 := by nlinarith
     have hδ₂'_H := cs.canonicalSimpleRoots_subset_posSubRoots H hδ₂'_can
-    set s₂ : W := (cs.reflectionOfPosRoot δ₂').1
-    have hs₂_inv : s₂⁻¹ = s₂ := (cs.reflectionOfPosRoot δ₂').2.inv
+    set s₂ : W := (cs.reflectionOfPosRoot δ₂').val
+    have hs₂_inv : s₂⁻¹ = s₂ := (cs.reflectionOfPosRoot δ₂').property.inv
     have hs₂_idem : ∀ x, cs.geometricRepresentation s₂ (cs.geometricRepresentation s₂ x) = x :=
-      cs.geometricRepresentation_involutive (cs.reflectionOfPosRoot δ₂').2.mul_self
+      cs.geometricRepresentation_involutive (cs.reflectionOfPosRoot δ₂').property.mul_self
     set α' : B →₀ ℝ := cs.geometricRepresentation s₂ α
-    have hα'_eq : α' = α + (2 * c) • δ₂'.1 := by
+    have hα'_eq : α' = α + (2 * c) • δ₂'.val := by
       simp only [α', s₂, cs.geometricRepresentation_reflectionOfPosRoot_apply, hB21]; module
     have hα'_pos : α' ∈ cs.posGeometricRoots := cs.mem_posGeometricRoots.mpr
       ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff s₂).mpr
         (cs.mem_posGeometricRoots.mp hα.1).1, hα'_eq ▸ add_pos (cs.mem_posGeometricRoots.mp hα.1).2
-          (smul_pos (by linarith) (cs.mem_posGeometricRoots.mp δ₂'.2).2)⟩
+          (smul_pos (by linarith) (cs.mem_posGeometricRoots.mp δ₂'.property).2)⟩
     have hα'_H : α' ∈ cs.posSubRoots H := ⟨hα'_pos, by
       rw [cs.reflectionOfPosRoot_geometricRepresentation_of_pos s₂ ⟨α, hα.1⟩ hα'_pos, hs₂_inv]
       exact mul_mem (mul_mem hδ₂'_H.2 (cs.canonicalSimpleRoots_subset_posSubRoots H hα).2) hδ₂'_H.2⟩
     have hα'_not_can : α' ∉ cs.canonicalSimpleRoots H := by
       rw [hΔ']; rintro (heq | heq)
-      · exact (cs.mem_posGeometricRoots.mp δ₂'.2).2.ne' ((smul_eq_zero.mp (by
+      · exact (cs.mem_posGeometricRoots.mp δ₂'.property).2.ne' ((smul_eq_zero.mp (by
           have := sub_eq_zero.mpr (hα'_eq.symm.trans heq)
           rwa [add_sub_cancel_left] at this)).resolve_left (by linarith))
-      · exact cs.posGeometricRoots_ne_smul hα.1 δ₂'.2 hne (r := 1 - 2 * c)
-          (by rw [show α = (α + (2 * c) • δ₂'.1) - (2 * c) • δ₂'.1 by module,
+      · exact cs.posGeometricRoots_ne_smul hα.1 δ₂'.property hne (r := 1 - 2 * c)
+          (by rw [show α = (α + (2 * c) • δ₂'.val) - (2 * c) • δ₂'.val by module,
                 hα'_eq.symm.trans heq]; module)
     have hdep_α' := cs.rootDepth_lt_of_mem_canonicalSimpleRoots_of_notMem hH.1 hα hα'_H hα'_not_can
     have hstepA : cs.domDepth α ≤ cs.domDepth α' := by
@@ -780,7 +794,7 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
       · by_cases hst : cs.StrictDominates γ α' <;> simp only [f, hst, ↓reduceIte]
         · exact ⟨hγpos, hst⟩
         · have hγm := (cs.dominates_iff_rootDepth_le_and_one_le_geometricForm hγpos hα.1).mp hγdom
-          have hγδ_lt : M.geometricForm γ δ₂'.1 < 0 := by_contra fun hge0 ↦ by
+          have hγδ_lt : M.geometricForm γ δ₂'.val < 0 := by_contra fun hge0 ↦ by
             push Not at hge0
             exact hst ⟨(cs.dominates_iff_rootDepth_le_and_one_le_geometricForm hγpos hα'_pos).mpr
               ⟨le_trans hγm.1 hdep_α'.le, by
@@ -790,11 +804,11 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
             ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff s₂).mpr
               (cs.mem_posGeometricRoots.mp hγpos).1, by
               rw [show cs.geometricRepresentation s₂ γ =
-                  γ + (-(2 * M.geometricForm γ δ₂'.1)) • δ₂'.1 by
+                  γ + (-(2 * M.geometricForm γ δ₂'.val)) • δ₂'.val by
                 simp only [s₂, cs.geometricRepresentation_reflectionOfPosRoot_apply,
-                  M.geometricForm_comm δ₂'.1 γ]; module]
+                  M.geometricForm_comm δ₂'.val γ]; module]
               exact add_pos (cs.mem_posGeometricRoots.mp hγpos).2
-                (smul_pos (by linarith) (cs.mem_posGeometricRoots.mp δ₂'.2).2)⟩,
+                (smul_pos (by linarith) (cs.mem_posGeometricRoots.mp δ₂'.property).2)⟩,
             (cs.dominates_geometricRepresentation_iff s₂ γ α).mpr hγdom, fun heq ↦ hγne (by
               have h := congrArg (cs.geometricRepresentation s₂) heq
               rwa [hs₂_idem, show cs.geometricRepresentation s₂ α' = α from hs₂_idem α] at h)⟩
@@ -820,23 +834,23 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
       rw [cs.reflectionOfPosRoot_geometricRepresentation_of_pos s₂ ⟨β, hβ.1.1⟩ hβ'_pos, hs₂_inv]
       exact mul_mem (mul_mem hδ₂'_H.2 hβ.1.2) hδ₂'_H.2⟩
     set b' : ℝ := 2 * c * a - b
-    have hβ'_eq : β' = a • α + b' • δ₂'.1 := by
-      have hsδ : cs.geometricRepresentation s₂ δ₂'.1 = -δ₂'.1 := by
+    have hβ'_eq : β' = a • α + b' • δ₂'.val := by
+      have hsδ : cs.geometricRepresentation s₂ δ₂'.val = -δ₂'.val := by
         simp only [s₂, cs.geometricRepresentation_reflectionOfPosRoot_apply, hδδ]; module
-      rw [show β' = cs.geometricRepresentation s₂ (a • α + b • δ₂'.1) by rw [hab], map_add,
+      rw [show β' = cs.geometricRepresentation s₂ (a • α + b • δ₂'.val) by rw [hab], map_add,
         map_smul, map_smul, hsδ]
-      change a • α' + b • (-δ₂'.1) = _; rw [hα'_eq]; simp only [b']; module
+      change a • α' + b • (-δ₂'.val) = _; rw [hα'_eq]; simp only [b']; module
     have hb'_nn : 0 ≤ b' := by
       have hcone' := cs.posSubRoots_subset_nnrealSpan_canonicalSimpleRoots hH.1 hβ'_H
       rw [hΔ', SetLike.mem_coe, Submodule.mem_span_pair] at hcone'
-      obtain ⟨p, q, hpq⟩ := hcone'; change (p : ℝ) • α + (q : ℝ) • δ₂'.1 = β' at hpq
+      obtain ⟨p, q, hpq⟩ := hcone'; change (p : ℝ) • α + (q : ℝ) • δ₂'.val = β' at hpq
       by_contra hlt; push Not at hlt
       have hbq : b' - (q : ℝ) < 0 := by linarith [NNReal.coe_nonneg q]
-      exact cs.posGeometricRoots_ne_smul δ₂'.2 hα.1 hne.symm (by
+      exact cs.posGeometricRoots_ne_smul δ₂'.property hα.1 hne.symm (by
         simpa [smul_smul, inv_mul_cancel₀ hbq.ne] using congrArg
-          (fun v : B →₀ ℝ ↦ (b' - (q : ℝ))⁻¹ • v) (show (b' - (q : ℝ)) • δ₂'.1 = ((p : ℝ) - a) • α
-            by rw [show (b' - (q : ℝ)) • δ₂'.1 = ((a • α + b' • δ₂'.1) -
-              ((p : ℝ) • α + (q : ℝ) • δ₂'.1)) + ((p : ℝ) - a) • α by module, ← hβ'_eq, hpq,
+          (fun v : B →₀ ℝ ↦ (b' - (q : ℝ))⁻¹ • v) (show (b' - (q : ℝ)) • δ₂'.val = ((p : ℝ) - a) • α
+            by rw [show (b' - (q : ℝ)) • δ₂'.val = ((a • α + b' • δ₂'.val) -
+              ((p : ℝ) • α + (q : ℝ) • δ₂'.val)) + ((p : ℝ) - a) • α by module, ← hβ'_eq, hpq,
               sub_self, zero_add]))
     have hBα'β : 1 ≤ M.geometricForm α' β := by
       have hinv := cs.geometricForm_geometricRepresentation s₂ α β'; rw [hs₂_idem] at hinv
@@ -859,7 +873,7 @@ theorem domDepth_le_of_isMaxDihedral_infinite {H : Subgroup W}
         rwa [show cs.geometricRepresentation s₂ α' = α from hs₂_idem α] at h'
       have hβ'm := (cs.dominates_iff_rootDepth_le_and_one_le_geometricForm hβ'_pos hα.1).mp hdom'
       by_cases hβ'can : β' ∈ cs.canonicalSimpleRoots H
-      · rcases (hΔ' ▸ hβ'can : β' ∈ ({α, δ₂'.1} : Set (B →₀ ℝ))) with heq | heq
+      · rcases (hΔ' ▸ hβ'can : β' ∈ ({α, δ₂'.val} : Set (B →₀ ℝ))) with heq | heq
         · rw [show β = α' by
             have h1 := congrArg (cs.geometricRepresentation s₂) heq; rwa [hs₂_idem] at h1]
           exact cs.dominates_refl (cs.mem_posGeometricRoots.mp hα'_pos).1
@@ -884,24 +898,24 @@ private lemma geometricRepresentation_mem_pos_sdiff_posSubRoots_parabolic {J : S
             ⟨hτpos, cs.mem_negGeometricRoots.mpr ⟨by rwa [inv_inv], by rwa [inv_inv]⟩⟩))⟩
   refine ⟨huτ_pos, fun hmem ↦ hτnotP ⟨hτpos, ?_⟩⟩
   have hconj := cs.reflectionOfPosRoot_geometricRepresentation_of_pos u ⟨τ, hτpos⟩ huτ_pos
-  have : (cs.reflectionOfPosRoot ⟨τ, hτpos⟩).1 =
-      u⁻¹ * (cs.reflectionOfPosRoot ⟨_, huτ_pos⟩).1 * u := by rw [hconj]; group
+  have : (cs.reflectionOfPosRoot ⟨τ, hτpos⟩).val =
+      u⁻¹ * (cs.reflectionOfPosRoot ⟨_, huτ_pos⟩).val * u := by rw [hconj]; group
   exact this ▸ mul_mem (mul_mem (inv_mem hu) hmem.2) hu
 
 private lemma geometricRepresentation_refl_mem_rootInversions {w : W} {δ : cs.posGeometricRoots}
     {τ : B →₀ ℝ} (hτ : τ ∈ cs.rootInversions w)
-    (hwδ : 0 < cs.geometricRepresentation w⁻¹ δ.1) (hB : 0 < M.geometricForm τ δ.1)
-    (hspos : cs.geometricRepresentation (cs.reflectionOfPosRoot δ).1 τ ∈ cs.posGeometricRoots) :
-    cs.geometricRepresentation (cs.reflectionOfPosRoot δ).1 τ ∈ cs.rootInversions w :=
+    (hwδ : 0 < cs.geometricRepresentation w⁻¹ δ.val) (hB : 0 < M.geometricForm τ δ.val)
+    (hspos : cs.geometricRepresentation (cs.reflectionOfPosRoot δ).val τ ∈ cs.posGeometricRoots) :
+    cs.geometricRepresentation (cs.reflectionOfPosRoot δ).val τ ∈ cs.rootInversions w :=
   cs.mem_rootInversions.mpr ⟨hspos, cs.mem_negGeometricRoots.mpr
     ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff w⁻¹).mpr
       (cs.mem_posGeometricRoots.mp hspos).1, by
       rw [cs.geometricRepresentation_reflectionOfPosRoot_apply, map_sub, map_smul,
-        M.geometricForm_comm δ.1 τ,
+        M.geometricForm_comm δ.val τ,
         show cs.geometricRepresentation w⁻¹ τ -
-            (2 * M.geometricForm τ δ.1) • cs.geometricRepresentation w⁻¹ δ.1 =
+            (2 * M.geometricForm τ δ.val) • cs.geometricRepresentation w⁻¹ δ.val =
             cs.geometricRepresentation w⁻¹ τ +
-              (-(2 * M.geometricForm τ δ.1)) • cs.geometricRepresentation w⁻¹ δ.1 by module]
+              (-(2 * M.geometricForm τ δ.val)) • cs.geometricRepresentation w⁻¹ δ.val by module]
       exact add_neg (cs.mem_negGeometricRoots.mp (cs.mem_rootInversions.mp hτ).2).2
         (smul_neg_of_neg_of_pos (by linarith) hwδ)⟩⟩
 
@@ -917,9 +931,9 @@ theorem ncard_le_neg_one_le_of_sub_mem_posSubRoots {J : Set B} {w : W}
     ({τ ∈ cs.rootInversions w | M.geometricForm τ γ₁ ≤ -1}).ncard ≤
       ({τ ∈ cs.rootInversions w | M.geometricForm τ γ₂ ≤ -1}).ncard := by
   classical
-  set sδ : W := (cs.reflectionOfPosRoot ⟨δ, hδ.1⟩).1
+  set sδ : W := (cs.reflectionOfPosRoot ⟨δ, hδ.1⟩).val
   have hsδ_idem : ∀ x, cs.geometricRepresentation sδ (cs.geometricRepresentation sδ x) = x :=
-    cs.geometricRepresentation_involutive (cs.reflectionOfPosRoot ⟨δ, hδ.1⟩).2.mul_self
+    cs.geometricRepresentation_involutive (cs.reflectionOfPosRoot ⟨δ, hδ.1⟩).property.mul_self
   have hγ₂_eq : γ₂ = γ₁ + c • δ := eq_add_of_sub_eq' hdiff
   have hBγ₁δ : 2 * M.geometricForm δ γ₁ = -c := by
     have h2 := cs.geometricForm_self_of_mem_geometricRoots hγ₂
@@ -1103,7 +1117,7 @@ private lemma dihedralRoot_mem_posSubRoots {i j : B} (hij : i ≠ j) (hm : M i j
         (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots j)).2.le))
       (cs.ne_zero_of_mem_geometricRoots hroot).symm⟩
   exact ⟨hpos, by
-    rw [show (cs.reflectionOfPosRoot ⟨_, hpos⟩).1 = u * cs.simple k * u⁻¹ from
+    rw [show (cs.reflectionOfPosRoot ⟨_, hpos⟩).val = u * cs.simple k * u⁻¹ from
       cs.reflectionOfPosRoot_coe_of_eq hu_eq]
     exact mul_mem (mul_mem huP (cs.simple_mem_parabolic hk)) (inv_mem huP)⟩
 
@@ -1138,32 +1152,32 @@ private lemma exists_dihedralRoot_eq_of_mem_posSubRoots {i j : B} (hij : i ≠ j
         · rw [hqeq, map_neg]; exact hS_neg _ (hstep k hk q hq)) hu
   obtain ⟨u, k, huk⟩ := (cs.reflectionSubgroupSystem_isReflection_iff
     (cs.isReflectionSubgroup_parabolic ({i, j} : Set B))
-    ⟨(cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).1, hγ.2⟩).mpr (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).2
-  obtain ⟨b, hb, hbk⟩ : k.1 ∈ cs.simple '' ({i, j} : Set B) := by
-    rw [← cs.canonicalGenerators_parabolic]; exact k.2
-  have hsγ_eq : (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).1 = u.1 * cs.simple b * u.1⁻¹ := by
+    ⟨(cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).val, hγ.2⟩).mpr (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).property
+  obtain ⟨b, hb, hbk⟩ : k.val ∈ cs.simple '' ({i, j} : Set B) := by
+    rw [← cs.canonicalGenerators_parabolic]; exact k.property
+  have hsγ_eq : (cs.reflectionOfPosRoot ⟨γ, hγ.1⟩).val = u.val * cs.simple b * u.val⁻¹ := by
     simpa [cs.reflectionSubgroupSystem_simple, hbk] using congrArg Subtype.val huk
-  have hroot := (cs.geometricRepresentation_apply_mem_geometricRoots_iff u.1).mpr
+  have hroot := (cs.geometricRepresentation_apply_mem_geometricRoots_iff u.val).mpr
     (cs.single_mem_geometricRoots b)
-  have hγ_pm : γ = cs.geometricRepresentation u.1 (Finsupp.single b 1) ∨
-      γ = -cs.geometricRepresentation u.1 (Finsupp.single b 1) := by
+  have hγ_pm : γ = cs.geometricRepresentation u.val (Finsupp.single b 1) ∨
+      γ = -cs.geometricRepresentation u.val (Finsupp.single b 1) := by
     rcases cs.pos_or_neg_of_mem_geometricRoots hroot with hp | hn
     · exact Or.inl (congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext
         (hsγ_eq.trans (cs.reflectionOfPosRoot_coe_of_eq
           (β := ⟨_, cs.mem_posGeometricRoots.mpr ⟨hroot, hp⟩⟩) rfl).symm))))
     · have heq := cs.reflectionOfPosRoot_coe_of_eq (β := ⟨_, cs.mem_posGeometricRoots.mpr
         ⟨cs.neg_mem_geometricRoots_iff.mpr hroot, neg_pos.mpr hn⟩⟩)
-        (cs.geometricRepresentation_mul_simple_single u.1 b)
-      rw [mul_inv_rev, cs.inv_simple, show u.1 * cs.simple b * cs.simple b * (cs.simple b * u.1⁻¹) =
-        u.1 * (cs.simple b * cs.simple b) * cs.simple b * u.1⁻¹ by group,
-        cs.simple_mul_simple_self, mul_one] at heq
+        (cs.geometricRepresentation_mul_simple_single u.val b)
+      rw [mul_inv_rev, cs.inv_simple, mul_assoc u.val, cs.simple_mul_simple_self, mul_one,
+        ← mul_assoc] at heq
       exact Or.inr (congrArg Subtype.val
         (cs.reflectionOfPosRoot.injective (Subtype.ext (hsγ_eq.trans heq.symm))))
   have hbS : Finsupp.single b (1 : ℝ) ∈ S := hb.elim
     (fun h ↦ h ▸ ⟨0, by omega, Or.inl (dihedralRoot_zero (M := M) i j).symm⟩)
     (fun h ↦ h ▸ ⟨M i j - 1, by omega, Or.inl (dihedralRoot_pred (M := M) hij hm).symm⟩)
   obtain ⟨q, hq, hqeq | hqeq⟩ : γ ∈ S :=
-    hγ_pm.elim (fun h ↦ h ▸ hS_inv u.1 u.2 _ hbS) (fun h ↦ h ▸ hS_neg _ (hS_inv u.1 u.2 _ hbS))
+    hγ_pm.elim (fun h ↦ h ▸ hS_inv u.val u.property _ hbS) (fun h ↦ h ▸ hS_neg _
+        (hS_inv u.val u.property _ hbS))
   · exact ⟨q, hq, hqeq.symm⟩
   · exact absurd (hqeq ▸ neg_lt_zero.mpr (cs.mem_posGeometricRoots.mp
       (cs.dihedralRoot_mem_posSubRoots hij hm hq).1).2)
@@ -1233,8 +1247,7 @@ private lemma geometricForm_single_i_dihedralRoot_le_zero {i j : B} (hij : i ≠
 private lemma geometricForm_single_j_dihedralRoot_le_zero {i j : B} (hij : i ≠ j)
     (q : ℕ) (hq : 2 * q + 2 ≤ M i j) :
     M.geometricForm (Finsupp.single j 1) (dihedralRoot (M := M) i j q) ≤ 0 := by
-  have hsym := M.symmetric j i
-  rw [← dihedralRoot_symm (M := M) (by omega) (by omega)]
+  have hsym := M.symmetric j i; rw [← dihedralRoot_symm (M := M) (by omega) (by omega)]
   exact geometricForm_single_i_dihedralRoot_le_zero (M := M) hij.symm
     (by omega) _ (by omega) (by omega)
 
@@ -1395,8 +1408,8 @@ theorem maxDihedralConjugacy_infiniteDihedral_witness :
     CoxeterMatrix.geometricForm_single_self _ 1
   have h01 : CoxeterMatrix.infiniteDihedral.geometricForm α₀ α₁ = -1 := by
     simp [α₀, α₁, CoxeterMatrix.geometricForm_single_single, CoxeterMatrix.infiniteDihedral_apply]
-  have h10 : CoxeterMatrix.infiniteDihedral.geometricForm α₁ α₀ = -1 := by
-    rw [CoxeterMatrix.geometricForm_comm, h01]
+  have h10 : CoxeterMatrix.infiniteDihedral.geometricForm α₁ α₀ = -1 :=
+    (CoxeterMatrix.geometricForm_comm _ α₁ α₀).trans h01
   have hpsd : ∀ v : Fin 2 →₀ ℝ, 0 ≤ CoxeterMatrix.infiniteDihedral.geometricForm v v := fun v ↦ by
     rw [show v = v 0 • α₀ + v 1 • α₁ by ext i; fin_cases i <;> simp [α₀, α₁]]
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h00, h11, h01, h10,

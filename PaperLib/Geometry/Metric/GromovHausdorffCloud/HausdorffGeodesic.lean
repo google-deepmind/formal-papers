@@ -10,7 +10,7 @@ import TauCeti.Topology.MetricSpace.Thickening
 
 This module develops closed $r$-ball thickenings, the Ivanov–Mikhailov–Tuzhilin canonical Hausdorff
 geodesic between nonempty closed subsets of a proper geodesic metric space, coarse surjectivity of
-rough isometric maps $g : \mathbb{R} \to \mathbb{R}$ with optimal radius $\sigma / 2$, the exact
+rough isometric maps $g: \mathbb{R} \to \mathbb{R}$ with optimal radius $\sigma / 2$, the exact
 Gromov–Hausdorff vs. Hausdorff distance identity $d_{\mathrm{GH}}(X, \mathbb{R}) =
 d_{\mathrm{H}}(X, \mathbb{R})$ for arbitrary subsets $X \subseteq \mathbb{R}$, and periodic integer
 interval thickenings $\mathbb{Z}_t = \bigcup_{n \in \mathbb{Z}} [n - t, n + t]$.
@@ -52,21 +52,21 @@ interval thickenings $\mathbb{Z}_t = \bigcup_{n \in \mathbb{Z}} [n - t, n + t]$.
 
 ## Source correspondence
 
-- `\label{def:gh-cloud-hausdorff-geodesic}`:
+-
   `Metric.closedBallUnion`, `Metric.closedBallUnion_def`, `Metric.mem_closedBallUnion_iff`,
   `Metric.self_subset_closedBallUnion`, `Metric.closedBallUnion_mono`,
   `Metric.closedBallUnion_subset_closedBallUnion`, `Metric.closedBallUnion_univ`,
   `Metric.canonicalHausdorffGeodesic`, `Metric.canonicalHausdorffGeodesic_def`,
   `Metric.mem_canonicalHausdorffGeodesic_iff`, `Metric.canonicalHausdorffGeodesicCloseds`,
   `Metric.canonicalHausdorffGeodesicCloseds_def`, `Metric.coe_canonicalHausdorffGeodesicCloseds`
-- `\label{lem:gh-cloud-closed-nbhd}`:
+-
   `Metric.closedBallUnion_eq_cthickening`, `Metric.isClosed_closedBallUnion`,
   `Metric.closedBallUnion_zero`,
   `Metric.hausdorffEDist_le_ofReal_iff_subset_closedBallUnion`,
   `Metric.hausdorffDist_le_iff_subset_closedBallUnion`,
   `Metric.hausdorffEDist_eq_zero_iff_eq_of_isClosed`,
   `Metric.hausdorffDist_eq_zero_iff_eq_of_isClosed`
-- `\label{thm:gh-cloud-hausdorff-geodesic}`:
+-
   `Metric.isClosed_canonicalHausdorffGeodesic`, `Metric.canonicalHausdorffGeodesic_zero`,
   `Metric.canonicalHausdorffGeodesic_self`,
   `Metric.canonicalHausdorffGeodesic_subset_closedBallUnion_right`,
@@ -76,15 +76,15 @@ interval thickenings $\mathbb{Z}_t = \bigcup_{n \in \mathbb{Z}} [n - t, n + t]$.
   `Metric.hausdorffEDist_canonicalHausdorffGeodesic`,
   `Metric.hausdorffDist_canonicalHausdorffGeodesic`,
   `Metric.edist_canonicalHausdorffGeodesicCloseds`
-- `\label{thm:gh-cloud-subset-real}`:
+-
   `Metric.exists_abs_sub_le_half_add_of_abs_sub_le`, `Metric.correspondenceEGHDist_congr_right`,
   `Metric.correspondenceEGHDist_subtype_le_hausdorffEDist`,
   `Metric.correspondenceEGHDist_subtype_real_eq_hausdorffEDist`
-- `\label{cor:gh-cloud-real-geodesic}`:
+-
   `Metric.nonempty_of_correspondenceEGHDist_real_lt_top`,
   `Metric.canonicalHausdorffGeodesic_univ_right`,
   `Metric.correspondenceEGHDist_canonicalHausdorffGeodesic_real`
-- `\label{prop:gh-cloud-int-thickening}`:
+-
   `Metric.intIntervalUnion`, `Metric.intIntervalUnion_def`, `Metric.mem_intIntervalUnion_iff`,
   `Metric.intIntervalUnion_nonempty`, `Metric.isClosed_intIntervalUnion`,
   `Metric.intIntervalUnion_one_half`, `Metric.closedBallUnion_intIntervalUnion`,
@@ -92,6 +92,11 @@ interval thickenings $\mathbb{Z}_t = \bigcup_{n \in \mathbb{Z}} [n - t, n + t]$.
   `Metric.canonicalHausdorffGeodesic_intIntervalUnion_zero`,
   `Metric.correspondenceEGHDist_intIntervalUnion`,
   `Metric.correspondenceEGHDist_intIntervalUnion_real`
+
+## References
+
+* Ivan N. Mikhailov, *Geodesic in the Gromov-Hausdorff class for which the real line is an
+  interior point*, arXiv:2510.22707 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,13 +281,14 @@ parameter interval $[0, \mathrm{d}_{\mathrm{H}}(A, B)]$. -/
 noncomputable def canonicalHausdorffGeodesicCloseds {A B : Set X} (hA : IsClosed A)
     (hB : IsClosed B) (hAne : A.Nonempty) (hBne : B.Nonempty)
     (t : Set.Icc 0 (Metric.hausdorffDist A B)) : TopologicalSpace.Closeds X :=
-  ⟨canonicalHausdorffGeodesic A B t, isClosed_canonicalHausdorffGeodesic hA hB hAne hBne t.2⟩
+  ⟨canonicalHausdorffGeodesic A B t, isClosed_canonicalHausdorffGeodesic hA hB hAne hBne t.property⟩
 
 /-- Equational unfolding of `Metric.canonicalHausdorffGeodesicCloseds`. -/
 theorem canonicalHausdorffGeodesicCloseds_def {A B : Set X} (hA : IsClosed A) (hB : IsClosed B)
     (hAne : A.Nonempty) (hBne : B.Nonempty) (t : Set.Icc 0 (Metric.hausdorffDist A B)) :
     canonicalHausdorffGeodesicCloseds hA hB hAne hBne t =
-      ⟨canonicalHausdorffGeodesic A B t, isClosed_canonicalHausdorffGeodesic hA hB hAne hBne t.2⟩ :=
+      ⟨canonicalHausdorffGeodesic A B t, isClosed_canonicalHausdorffGeodesic hA hB hAne hBne
+          t.property⟩ :=
   rfl
 
 /-- Coercion of `canonicalHausdorffGeodesicCloseds` to `Set X`. -/
@@ -477,7 +483,7 @@ theorem edist_canonicalHausdorffGeodesicCloseds {A B : Set X} (hA : IsClosed A) 
     edist (canonicalHausdorffGeodesicCloseds hA hB hAne hBne s)
       (canonicalHausdorffGeodesicCloseds hA hB hAne hBne t) =
       ENNReal.ofReal |(s : ℝ) - (t : ℝ)| :=
-  hausdorffEDist_canonicalHausdorffGeodesic hA hB hAne hBne hfin s.2 t.2
+  hausdorffEDist_canonicalHausdorffGeodesic hA hB hAne hBne hfin s.property t.property
 
 end ProperGeodesicSpace
 
@@ -622,9 +628,9 @@ theorem correspondenceEGHDist_subtype_le_hausdorffEDist {Z : Type*} [PseudoMetri
     have hR : IsCorrespondence R := by
       rw [isCorrespondence_iff]
       refine ⟨fun a ↦ ?_, fun b ↦ ?_⟩
-      · obtain ⟨y, hyB, hay⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt a.2 hr_gt hfin
+      · obtain ⟨y, hyB, hay⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt a.property hr_gt hfin
         exact ⟨⟨y, hyB⟩, hay.le⟩
-      · obtain ⟨x, hxA, hxb⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt' b.2 hr_gt hfin
+      · obtain ⟨x, hxA, hxb⟩ := Metric.exists_dist_lt_of_hausdorffDist_lt' b.property hr_gt hfin
         exact ⟨⟨x, hxA⟩, hxb.le⟩
     have hed : edistortion R ≤ 2 * ENNReal.ofReal r := by
       rw [edistortion_le_iff]
@@ -695,7 +701,7 @@ theorem correspondenceEGHDist_subtype_real_eq_hausdorffEDist (X : Set ℝ) :
       refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
       obtain ⟨t, ht⟩ := exists_abs_sub_le_half_add_of_abs_sub_le hσ hg z (NNReal.coe_pos.mpr hε)
       calc
-        infEDist z X ≤ edist z (g t) := infEDist_le_edist_of_mem (g₀ t).2
+        infEDist z X ≤ edist z (g t) := infEDist_le_edist_of_mem (g₀ t).property
         _ = ENNReal.ofReal |g t - z| := by rw [edist_dist, Real.dist_eq, abs_sub_comm]
         _ ≤ ENNReal.ofReal (σ / 2 + ε) := ENNReal.ofReal_le_ofReal ht
         _ = ENNReal.ofReal (σ / 2) + ε := by

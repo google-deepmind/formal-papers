@@ -1,8 +1,9 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.FoldedGraph
-public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -14,10 +15,10 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 This module develops the mean distance `SimpleGraph.meanDist` of a finite simple graph, proves the
 sharp inequality `G.diam < 2 * G.meanDist` for finite connected vertex-transitive graphs on at least
 two vertices (reusing `SimpleGraph.IsVertexTransitive` from
-`PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph`), establishes asymptotic tightness
-along even cycles `cycleGraph (2 * n)` and hypercubes `hypercubeGraph n`, and constructs the
-clique-path family `SimpleGraph.cliquePathGraph` exhibiting an $\Omega(\sqrt{n})$ gap
-`diam / meanDist` when vertex-transitivity is dropped.
+`TauCeti.Combinatorics.SimpleGraph.Transitive`), establishes asymptotic tightness along even cycles
+`cycleGraph (2 * n)` and hypercubes `hypercubeGraph n`, and constructs the clique-path family
+`SimpleGraph.cliquePathGraph` exhibiting an $\Omega(\sqrt{n})$ gap `diam / meanDist` when
+vertex-transitivity is dropped.
 
 ## Main declarations
 
@@ -34,10 +35,9 @@ clique-path family `SimpleGraph.cliquePathGraph` exhibiting an $\Omega(\sqrt{n})
   `SimpleGraph.IsVertexTransitive.diam_le_two_mul_uniformAvgDist`,
   `SimpleGraph.IsVertexTransitive.diam_lt_two_mul_meanDist`.
 * **Asymptotic tightness on even cycles and hypercubes**:
-  `SimpleGraph.cycleGraph_isVertexTransitive`, `SimpleGraph.diam_cycleGraph_two_mul`,
-  `SimpleGraph.meanDist_cycleGraph_two_mul`, `SimpleGraph.hypercubeGraph_isVertexTransitive`,
-  `SimpleGraph.diam_hypercubeGraph` (re-exported via `FoldedGraph`),
-  `SimpleGraph.meanDist_hypercubeGraph`.
+  `SimpleGraph.diam_cycleGraph_two_mul`, `SimpleGraph.meanDist_cycleGraph_two_mul`,
+  `SimpleGraph.hypercubeGraph_isVertexTransitive`, `SimpleGraph.diam_hypercubeGraph` (re-exported
+  via `FoldedGraph`), `SimpleGraph.meanDist_hypercubeGraph`.
 * **Clique-path separation construction**: `SimpleGraph.cliquePathGraph`,
   `SimpleGraph.cliquePathGraph_def`, `SimpleGraph.connected_cliquePathGraph`,
   `SimpleGraph.diam_cliquePathGraph`, `SimpleGraph.meanDist_cliquePathGraph_le`,
@@ -46,6 +46,11 @@ clique-path family `SimpleGraph.cliquePathGraph` exhibiting an $\Omega(\sqrt{n})
   `SimpleGraph.diam_lt_two_mul_meanDist_cycleGraph_four`,
   `SimpleGraph.not_connected_bot_fin_two_diam_eq_two_mul_meanDist`,
   `SimpleGraph.not_isVertexTransitive_cliquePathGraph_ten_three_witness`.
+
+## References
+
+* Arturo Merino, Bernardo Subercaseaux, *A Demigod's Number for the Rubik's Cube*,
+  arXiv:2501.00144 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,107 +319,23 @@ end VertexTransitive
 
 section TightnessExamples
 
-/-- Every cycle graph `cycleGraph n` is vertex-transitive. -/
-theorem cycleGraph_isVertexTransitive (n : ℕ) : (cycleGraph n).IsVertexTransitive := by
-  cases n with
-  | zero => intro u; exact u.elim0
-  | succ m => rw [cycleGraph_eq_circulantGraph m]; exact circulantGraph_isVertexTransitive {1}
-
-private def cycleHalfDist {m : ℕ} (v : Fin m) : ℕ := min v.val (m - v.val)
-
-private lemma cycleHalfDist_le_walk_length {m : ℕ} (hm : 2 ≤ m) {u v : Fin m}
-    (w : (cycleGraph m).Walk u v) :
-    cycleHalfDist v ≤ cycleHalfDist u + w.length := by
-  have hstep : ∀ {x y : Fin m}, (cycleGraph m).Adj x y →
-      cycleHalfDist y ≤ cycleHalfDist x + 1 := by
-    intro x y hadj
-    have : NeZero m := ⟨by omega⟩
-    have hval : ∀ z : Fin m, (z + 1).val = if z.val + 1 < m then z.val + 1 else 0 := fun z ↦ by
-      have h1 : (1 : Fin m).val = 1 := by rw [Fin.val_one' m, Nat.mod_eq_of_lt (by omega)]
-      rw [Fin.val_add, h1]
-      split_ifs with h
-      · exact Nat.mod_eq_of_lt h
-      · have : z.val + 1 = m := by omega
-        simp [this]
-    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
-    · dsimp only [cycleHalfDist]; rw [hval x]; split_ifs <;> omega
-    · dsimp only [cycleHalfDist]; rw [hval y]; split_ifs <;> omega
-  induction w with
-  | nil => simp
-  | @cons _ _ _ hab _ ih => rw [Walk.length_cons]; have := hstep hab; omega
-
-private lemma exists_walk_cycleGraph_lt {m : ℕ} (hm : 2 ≤ m) :
-    ∀ k (hk : k < m), ∃ w : (cycleGraph m).Walk ⟨0, by omega⟩ ⟨k, hk⟩, w.length = k
-  | 0, _ => ⟨.nil, rfl⟩
-  | k + 1, hk => by
-    obtain ⟨w', hw'⟩ := exists_walk_cycleGraph_lt hm k (by omega)
-    have hadj : (cycleGraph m).Adj ⟨k, by omega⟩ ⟨k + 1, hk⟩ :=
-      pathGraph_le_cycleGraph (pathGraph_adj.mpr (Or.inl rfl))
-    exact ⟨w'.concat hadj, by simp [hw']⟩
-
-private lemma exists_walk_cycleGraph_to_zero {m : ℕ} (hm : 2 ≤ m) :
-    ∀ d (u : Fin m), 1 ≤ d → u.val + d = m →
-      ∃ w : (cycleGraph m).Walk u ⟨0, by omega⟩, w.length = d
-  | 0, _, h1, _ => by omega
-  | 1, u, _, hu => by
-    obtain ⟨r, rfl⟩ : ∃ r, m = r + 2 := ⟨m - 2, by omega⟩
-    have hadj : (cycleGraph (r + 2)).Adj u ⟨0, by omega⟩ := by
-      rw [cycleGraph_adj]; right; ext
-      change ((0 : Fin (r + 2)) - u).val = (1 : Fin (r + 2)).val
-      rw [zero_sub, Fin.val_neg]
-      have hne : u ≠ 0 := fun h ↦ by
-        have hval := congrArg Fin.val h; simp only [Fin.val_zero] at hval; omega
-      simp [hne]; omega
-    exact ⟨.cons hadj .nil, rfl⟩
-  | d + 2, u, _, hu => by
-    have hadj : (cycleGraph m).Adj u ⟨u.val + 1, by omega⟩ :=
-      pathGraph_le_cycleGraph (pathGraph_adj.mpr (Or.inl rfl))
-    obtain ⟨w', hw'⟩ := exists_walk_cycleGraph_to_zero hm (d + 1) ⟨u.val + 1, by omega⟩
-      (by omega) (by dsimp only; omega)
-    exact ⟨.cons hadj w', by simp [hw']⟩
-
-private lemma dist_cycleGraph_zero {m : ℕ} (hm : 2 ≤ m) (v : Fin m) :
-    (cycleGraph m).dist ⟨0, by omega⟩ v = min v.val (m - v.val) := by
-  have hle1 : (cycleGraph m).dist ⟨0, by omega⟩ v ≤ v.val := by
-    obtain ⟨w, hw⟩ := exists_walk_cycleGraph_lt hm v.val v.isLt
-    exact (dist_le w).trans_eq hw
-  have hle2 : (cycleGraph m).dist ⟨0, by omega⟩ v ≤ m - v.val := by
-    rcases Nat.eq_zero_or_pos v.val with hv0 | hvpos
-    · have hv_eq : v = ⟨0, by omega⟩ := Fin.ext hv0
-      rw [hv_eq, dist_self]; omega
-    · obtain ⟨w, hw⟩ := exists_walk_cycleGraph_to_zero hm (m - v.val) v (by omega) (by omega)
-      rw [dist_comm]
-      exact (dist_le w).trans_eq hw
-  have hge : min v.val (m - v.val) ≤ (cycleGraph m).dist ⟨0, by omega⟩ v := by
-    have hconn : (cycleGraph m).Connected := by
-      obtain ⟨r, hr⟩ : ∃ r, m = r + 1 := ⟨m - 1, by omega⟩
-      rw [hr]; exact connected_cycleGraph_add_one
-    obtain ⟨w, hw⟩ := hconn.exists_walk_length_eq_dist ⟨0, by omega⟩ v
-    have hwalk := cycleHalfDist_le_walk_length hm w
-    have h0' : cycleHalfDist (⟨0, by omega⟩ : Fin m) = 0 := by simp [cycleHalfDist]
-    rw [h0', zero_add, hw] at hwalk; exact hwalk
-  omega
-
 /-- The diameter of the even cycle `cycleGraph (2 * n)` (`1 ≤ n`) is `n`. -/
 theorem diam_cycleGraph_two_mul {n : ℕ} (hn : 1 ≤ n) : (cycleGraph (2 * n)).diam = n := by
-  have hm : 2 ≤ 2 * n := by omega
   have hconn : (cycleGraph (2 * n)).Connected := by
     obtain ⟨r, hr⟩ : ∃ r, 2 * n = r + 1 := ⟨2 * n - 1, by omega⟩
     rw [hr]; exact connected_cycleGraph_add_one
   have : Nonempty (Fin (2 * n)) := hconn.nonempty
   have hed : (cycleGraph (2 * n)).ediam ≤ (n : ENat) := by
     rw [ediam_le_iff]; intro u v
-    obtain ⟨φ, hφ⟩ :=
-      (isVertexTransitive_iff.mp (cycleGraph_isVertexTransitive (2 * n))) u ⟨0, by omega⟩
     have hbound : (cycleGraph (2 * n)).dist u v ≤ n := by
-      rw [← φ.dist_eq u v, hφ, dist_cycleGraph_zero hm]; omega
+      rw [cycleGraph_dist]; omega
     rw [← (hconn u v).coe_dist_eq_edist]; exact_mod_cast hbound
   have hne : (cycleGraph (2 * n)).ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
   have hle : (cycleGraph (2 * n)).diam ≤ n := by
     rw [← ENat.natCast_toNat hne] at hed; exact_mod_cast hed
   have hge : n ≤ (cycleGraph (2 * n)).diam := by
     have hdist : (cycleGraph (2 * n)).dist ⟨0, by omega⟩ ⟨n, by omega⟩ = n := by
-      rw [dist_cycleGraph_zero hm]; dsimp only; omega
+      rw [cycleGraph_dist, Nat.dist_zero_left]; dsimp only; omega
     calc n = (cycleGraph (2 * n)).dist ⟨0, by omega⟩ ⟨n, by omega⟩ := hdist.symm
       _ ≤ (cycleGraph (2 * n)).diam := dist_le_diam hne
   exact le_antisymm hle hge
@@ -446,11 +367,11 @@ theorem meanDist_cycleGraph_two_mul {n : ℕ} (hn : 1 ≤ n) :
   have hm : 2 ≤ 2 * n := by omega
   have hcard : 2 ≤ Fintype.card (Fin (2 * n)) := by simpa using hm
   let z : Fin (2 * n) := ⟨0, by omega⟩
-  rw [(cycleGraph_isVertexTransitive (2 * n)).meanDist_eq_sum_dist_div hcard z]
+  rw [(TauCeti.isVertexTransitive_cycleGraph (2 * n)).meanDist_eq_sum_dist_div hcard z]
   have hsum_nat : ∑ v : Fin (2 * n), (cycleGraph (2 * n)).dist z v = n ^ 2 := by
     calc ∑ v : Fin (2 * n), (cycleGraph (2 * n)).dist z v
         = ∑ v : Fin (2 * n), min v.val (2 * n - v.val) :=
-          Finset.sum_congr rfl fun v _ ↦ dist_cycleGraph_zero hm v
+          Finset.sum_congr rfl fun v _ ↦ by rw [cycleGraph_dist]; simp [z, Nat.dist]
       _ = ∑ k ∈ Finset.range (2 * n), min k (2 * n - k) :=
           Fin.sum_univ_eq_sum_range (fun k ↦ min k (2 * n - k)) (2 * n)
       _ = n ^ 2 := sum_range_min_two_mul n
@@ -460,6 +381,7 @@ theorem meanDist_cycleGraph_two_mul {n : ℕ} (hn : 1 ≤ n) :
 
 /-- Every binary hypercube graph `hypercubeGraph n` is vertex-transitive. -/
 theorem hypercubeGraph_isVertexTransitive (n : ℕ) : (hypercubeGraph n).IsVertexTransitive := by
+  rw [isVertexTransitive_iff]
   intro x y
   let mask : Fin n → Bool := fun i ↦ xor (x i) (y i)
   refine ⟨{
@@ -722,7 +644,7 @@ theorem meanDist_cliquePathGraph_le {k l : ℕ} (hk : 1 ≤ k) (hl : 1 ≤ l) :
       rw [heq]; simp [Finset.card_erase_of_mem (Finset.mem_univ a)]
     have hcast : ∑ a : Fin k, ∑ b : Fin k, ((cliquePathGraph k l).dist (.inl a) (.inl b) : ℝ) ≤
         ((k * (k - 1) : ℕ) : ℝ) := by
-      exact_mod_cast (Finset.sum_le_sum fun a _ ↦ hterm a).trans (by simp [smul_eq_mul])
+      exact_mod_cast (Finset.sum_le_sum fun a _ ↦ hterm a).trans (by simp)
     rwa [Nat.cast_mul, Nat.cast_sub hk, Nat.cast_one] at hcast
   have hkl : ∑ a : Fin k, ∑ i : Fin l, ((cliquePathGraph k l).dist (.inl a) (.inr i) : ℝ) +
       ∑ i : Fin l, ∑ a : Fin k, ((cliquePathGraph k l).dist (.inr i) (.inl a) : ℝ) ≤
@@ -830,7 +752,7 @@ theorem meanDist_cycleGraph_four : (cycleGraph 4).meanDist = 4 / 3 := by
 theorem diam_lt_two_mul_meanDist_cycleGraph_four :
     (cycleGraph 4).Connected ∧ (cycleGraph 4).IsVertexTransitive ∧
       (cycleGraph 4).diam = 2 ∧ ((cycleGraph 4).diam : ℝ) < 2 * (cycleGraph 4).meanDist := by
-  refine ⟨connected_cycleGraph_add_one (n := 3), cycleGraph_four_isVertexTransitive,
+  refine ⟨connected_cycleGraph_add_one (n := 3), TauCeti.isVertexTransitive_cycleGraph 4,
     diam_cycleGraph_two_mul (n := 2) (by decide), ?_⟩
   rw [diam_cycleGraph_two_mul (n := 2) (by decide), meanDist_cycleGraph_four]; norm_num
 
@@ -840,7 +762,9 @@ satisfies `diam = 0 = 2 * meanDist`. -/
 theorem not_connected_bot_fin_two_diam_eq_two_mul_meanDist :
     ¬ (⊥ : SimpleGraph (Fin 2)).Connected ∧ (⊥ : SimpleGraph (Fin 2)).IsVertexTransitive ∧
       ((⊥ : SimpleGraph (Fin 2)).diam : ℝ) = 2 * (⊥ : SimpleGraph (Fin 2)).meanDist := by
-  refine ⟨not_connected_bot, fun u v ↦ ⟨⟨Equiv.swap u v, by simp⟩, Equiv.swap_apply_left u v⟩, ?_⟩
+  refine ⟨not_connected_bot,
+    isVertexTransitive_iff.mpr fun u v ↦ ⟨⟨Equiv.swap u v, by simp⟩, Equiv.swap_apply_left u v⟩,
+    ?_⟩
   simp
 
 /-- Sharpness witness for vertex-transitivity in `IsVertexTransitive.diam_lt_two_mul_meanDist`:

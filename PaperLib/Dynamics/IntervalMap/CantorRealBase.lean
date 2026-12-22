@@ -30,6 +30,11 @@ integer-radix Cantor series and Rényi $\beta$-expansions.
 * `Numeration.greedyDigit_div_baseProd`, `Numeration.greedyDigit_inv_baseProd`,
   `Numeration.exists_Ioo_subset_Ico_with_prefix`.
 * `Numeration.isCantorBase_const_two`, `Numeration.hasDivergentProd_const_two`.
+
+## References
+
+* Zuzana Masáková, Edita Pelantová, *Periodicity and pure periodicity in alternate base
+  systems*, arXiv:2402.01367 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

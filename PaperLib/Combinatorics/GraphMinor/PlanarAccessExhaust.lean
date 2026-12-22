@@ -40,7 +40,7 @@ variable {V : Type u}
 /-- A finite subgraph `(W', H')` extends `(W, H)` if `W ⊆ W'` and every edge of `H` is an edge
 of `H'`. -/
 def SubgraphExtends {W W' : Finset V} (H : SimpleGraph W) (H' : SimpleGraph W') : Prop :=
-  ∃ hsub : W ⊆ W', ∀ (u v : W), H.Adj u v → H'.Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩
+  ∃ hsub : W ⊆ W', ∀ (u v : W), H.Adj u v → H'.Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩
 
 @[simp]
 lemma subgraphExtends_refl {W : Finset V} (H : SimpleGraph W) : SubgraphExtends H H :=
@@ -51,7 +51,8 @@ lemma SubgraphExtends.trans {W₁ W₂ W₃ : Finset V} {H₁ : SimpleGraph W₁
     (h23 : SubgraphExtends H₂ H₃) : SubgraphExtends H₁ H₃ := by
   obtain ⟨s12, e12⟩ := h12
   obtain ⟨s23, e23⟩ := h23
-  exact ⟨s12.trans s23, fun u v huv ↦ e23 ⟨u.1, s12 u.2⟩ ⟨v.1, s12 v.2⟩ (e12 u v huv)⟩
+  exact ⟨s12.trans s23, fun u v huv ↦ e23 ⟨u.val, s12 u.property⟩ ⟨v.val, s12 v.property⟩
+      (e12 u v huv)⟩
 
 /-- Subdividing a single edge `s(a, b)` of an `IsSubdivThreeConn` graph `H` on `W` along the
 internal vertices of a simple `G`-path `p : G.Walk a.1 b.1` whose internal vertices lie outside
@@ -59,31 +60,31 @@ internal vertices of a simple `G`-path `p : G.Walk a.1 b.1` whose internal verti
 theorem exists_subdivEdge_walk {G : SimpleGraph V}
     {W : Finset V} {H : SimpleGraph W} (h : IsSubdivThreeConn H)
     {a b : W} (hab : H.Adj a b)
-    (p : G.Walk a.1 b.1) (hp : p.IsPath)
-    (hint : ∀ z ∈ p.support, z ∈ W → z = a.1 ∨ z = b.1) :
+    (p : G.Walk a.val b.val) (hp : p.IsPath)
+    (hint : ∀ z ∈ p.support, z ∈ W → z = a.val ∨ z = b.val) :
     ∃ (W' : Finset V) (H' : SimpleGraph W') (hsub : W ⊆ W'),
       (∀ z, z ∈ W' ↔ z ∈ W ∨ z ∈ p.support) ∧
       IsSubdivThreeConn H' ∧
       (∀ (u v : W), H.Adj u v → s(u, v) ≠ s(a, b) →
-        H'.Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩) ∧
-      (∀ (u v : W'), s(u.1, v.1) ∈ p.edges → H'.Adj u v) ∧
+        H'.Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩) ∧
+      (∀ (u v : W'), s(u.val, v.val) ∈ p.edges → H'.Adj u v) ∧
       (∀ (u v : W'), H'.Adj u v →
-        (∃ (hu : u.1 ∈ W) (hv : v.1 ∈ W), H.Adj ⟨u.1, hu⟩ ⟨v.1, hv⟩ ∧
-          s(u.1, v.1) ≠ s(a.1, b.1)) ∨ s(u.1, v.1) ∈ p.edges) := by
+        (∃ (hu : u.val ∈ W) (hv : v.val ∈ W), H.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩ ∧
+          s(u.val, v.val) ≠ s(a.val, b.val)) ∨ s(u.val, v.val) ∈ p.edges) := by
   classical
   have hmain : ∀ {x y : V} (q : G.Walk x y), q.IsPath →
       ∀ {W : Finset V} {H : SimpleGraph W}, IsSubdivThreeConn H →
-      ∀ {a b : W}, H.Adj a b → a.1 = x → b.1 = y →
+      ∀ {a b : W}, H.Adj a b → a.val = x → b.val = y →
       (∀ z ∈ q.support, z ∈ W → z = x ∨ z = y) →
       ∃ (W' : Finset V) (H' : SimpleGraph W') (hsub : W ⊆ W'),
         (∀ z, z ∈ W' ↔ z ∈ W ∨ z ∈ q.support) ∧
         IsSubdivThreeConn H' ∧
         (∀ (u v : W), H.Adj u v → s(u, v) ≠ s(a, b) →
-          H'.Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩) ∧
-        (∀ (u v : W'), s(u.1, v.1) ∈ q.edges → H'.Adj u v) ∧
+          H'.Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩) ∧
+        (∀ (u v : W'), s(u.val, v.val) ∈ q.edges → H'.Adj u v) ∧
         (∀ (u v : W'), H'.Adj u v →
-          (∃ (hu : u.1 ∈ W) (hv : v.1 ∈ W), H.Adj ⟨u.1, hu⟩ ⟨v.1, hv⟩ ∧
-            s(u.1, v.1) ≠ s(x, y)) ∨ s(u.1, v.1) ∈ q.edges) := by
+          (∃ (hu : u.val ∈ W) (hv : v.val ∈ W), H.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩ ∧
+            s(u.val, v.val) ≠ s(x, y)) ∨ s(u.val, v.val) ∈ q.edges) := by
     intro x y q
     induction q with
     | nil =>
@@ -98,7 +99,7 @@ theorem exists_subdivEdge_walk {G : SimpleGraph V}
           simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
             or_false]
           exact ⟨Or.inl, fun h' ↦ h'.elim id fun hz ↦
-            hz.elim (fun h1 ↦ h1 ▸ ha ▸ a.2) (fun h2 ↦ h2 ▸ hb ▸ b.2)⟩
+            hz.elim (fun h1 ↦ h1 ▸ ha ▸ a.property) (fun h2 ↦ h2 ▸ hb ▸ b.property)⟩
         · intro u v he
           simp only [Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil,
             or_false, Sym2.eq_iff] at he
@@ -106,9 +107,9 @@ theorem exists_subdivEdge_walk {G : SimpleGraph V}
           · exact Subtype.ext (hu.trans ha.symm) ▸ Subtype.ext (hv.trans hb.symm) ▸ hab
           · exact Subtype.ext (hu.trans hb.symm) ▸ Subtype.ext (hv.trans ha.symm) ▸ hab.symm
         · intro u v huv
-          by_cases he : s(u.1, v.1) = s(x, w)
+          by_cases he : s(u.val, v.val) = s(x, w)
           · exact Or.inr (by simp [he])
-          · exact Or.inl ⟨u.2, v.2, huv, he⟩
+          · exact Or.inl ⟨u.property, v.property, huv, he⟩
       | @cons _ w' _ hadj₂ q'' =>
         have hq'_path : (Walk.cons hadj₂ q'').IsPath := (Walk.cons_isPath_iff hadj _).mp hq |>.1
         have hx_nmem : x ∉ (Walk.cons hadj₂ q'').support :=
@@ -126,8 +127,8 @@ theorem exists_subdivEdge_walk {G : SimpleGraph V}
         let H₁ : SimpleGraph W₁ := subdivEdgeOneGraph H a b w hw_notW
         have hH₁ : IsSubdivThreeConn H₁ := hH.subdivEdgeOne hab hw_notW
         let w₁ : W₁ := ⟨w, Finset.mem_insert_self w W⟩
-        let a₁ : W₁ := ⟨a.1, Finset.mem_insert_of_mem a.2⟩
-        let b₁ : W₁ := ⟨b.1, Finset.mem_insert_of_mem b.2⟩
+        let a₁ : W₁ := ⟨a.val, Finset.mem_insert_of_mem a.property⟩
+        let b₁ : W₁ := ⟨b.val, Finset.mem_insert_of_mem b.property⟩
         have hwb₁ : H₁.Adj w₁ b₁ := Or.inr (Or.inl ⟨rfl, Or.inr rfl⟩)
         have haw₁ : H₁.Adj a₁ w₁ := Or.inr (Or.inr ⟨rfl, Or.inl rfl⟩)
         have hint₁ : ∀ z ∈ (Walk.cons hadj₂ q'').support,
@@ -152,22 +153,22 @@ theorem exists_subdivEdge_walk {G : SimpleGraph V}
             · exact Or.inr (Or.inr hz)
           · rintro (hzW | rfl | hz)
             · exact Or.inl (Or.inr hzW)
-            · exact Or.inl (Or.inr (ha ▸ a.2))
+            · exact Or.inl (Or.inr (ha ▸ a.property))
             · exact Or.inr hz
         · intro u v huv hne
-          have huv₁ : H₁.Adj ⟨u.1, Finset.mem_insert_of_mem u.2⟩
-              ⟨v.1, Finset.mem_insert_of_mem v.2⟩ := by
-            refine Or.inl ⟨u.2, v.2, huv, ?_, ?_⟩
+          have huv₁ : H₁.Adj ⟨u.val, Finset.mem_insert_of_mem u.property⟩
+              ⟨v.val, Finset.mem_insert_of_mem v.property⟩ := by
+            refine Or.inl ⟨u.property, v.property, huv, ?_, ?_⟩
             · rintro ⟨h1, h2⟩
               exact hne (Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩))
             · rintro ⟨h1, h2⟩
               exact hne (Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩))
-          have hne₁ : s((⟨u.1, Finset.mem_insert_of_mem u.2⟩ : W₁),
-              ⟨v.1, Finset.mem_insert_of_mem v.2⟩) ≠ s(w₁, b₁) := by
+          have hne₁ : s((⟨u.val, Finset.mem_insert_of_mem u.property⟩ : W₁),
+              ⟨v.val, Finset.mem_insert_of_mem v.property⟩) ≠ s(w₁, b₁) := by
             intro heq
             rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
-            · exact hw_notW ((by rw [Subtype.ext_iff] at h1; exact h1 : u.1 = w) ▸ u.2)
-            · exact hw_notW ((by rw [Subtype.ext_iff] at h2; exact h2 : v.1 = w) ▸ v.2)
+            · exact hw_notW ((by rw [Subtype.ext_iff] at h1; exact h1 : u.val = w) ▸ u.property)
+            · exact hw_notW ((by rw [Subtype.ext_iff] at h2; exact h2 : v.val = w) ▸ v.property)
           exact hpres' _ _ huv₁ hne₁
         · intro u v he
           rw [Walk.edges_cons, List.mem_cons] at he
@@ -175,15 +176,15 @@ theorem exists_subdivEdge_walk {G : SimpleGraph V}
           · have hne_aw : s(a₁, w₁) ≠ s(w₁, b₁) := by
               intro heq
               rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
-              · exact hw_notW ((by rw [Subtype.ext_iff] at h1; exact h1 : a.1 = w) ▸ a.2)
+              · exact hw_notW ((by rw [Subtype.ext_iff] at h1; exact h1 : a.val = w) ▸ a.property)
               · exact hab.ne (Subtype.ext (by rw [Subtype.ext_iff] at h1; exact h1))
             have h1 := hpres' a₁ w₁ haw₁ hne_aw
             rcases Sym2.eq_iff.mp hxw with ⟨hu, hv⟩ | ⟨hu, hv⟩
-            · have hu' : u = ⟨a₁.1, hsub₁ a₁.2⟩ := Subtype.ext (hu.trans ha.symm)
-              have hv' : v = ⟨w₁.1, hsub₁ w₁.2⟩ := Subtype.ext hv
+            · have hu' : u = ⟨a₁.val, hsub₁ a₁.property⟩ := Subtype.ext (hu.trans ha.symm)
+              have hv' : v = ⟨w₁.val, hsub₁ w₁.property⟩ := Subtype.ext hv
               exact hu'.symm ▸ hv'.symm ▸ h1
-            · have hu' : u = ⟨w₁.1, hsub₁ w₁.2⟩ := Subtype.ext hu
-              have hv' : v = ⟨a₁.1, hsub₁ a₁.2⟩ := Subtype.ext (hv.trans ha.symm)
+            · have hu' : u = ⟨w₁.val, hsub₁ w₁.property⟩ := Subtype.ext hu
+              have hv' : v = ⟨a₁.val, hsub₁ a₁.property⟩ := Subtype.ext (hv.trans ha.symm)
               exact hu'.symm ▸ hv'.symm ▸ h1.symm
           · exact hedges' u v hq'e
         · intro u v huv
@@ -210,17 +211,17 @@ theorem exists_attachPath_of_not_sameBranchPath {G : SimpleGraph V}
     {W : Finset V} {H : SimpleGraph W} (h : IsSubdivThreeConn H)
     (hG : H ≤ G.induce (W : Set V))
     {a b : W} (hab : a ≠ b) (hnsbp : ¬ H.SameBranchPath a b)
-    (p : G.Walk a.1 b.1) (hp : p.IsPath)
-    (hint : ∀ z ∈ p.support, z ∈ W → z = a.1 ∨ z = b.1) :
+    (p : G.Walk a.val b.val) (hp : p.IsPath)
+    (hint : ∀ z ∈ p.support, z ∈ W → z = a.val ∨ z = b.val) :
     ∃ (W' : Finset V) (H' : SimpleGraph W'),
       (∀ z, z ∈ W' ↔ z ∈ W ∨ z ∈ p.support) ∧
       SubgraphExtends H H' ∧
       IsSubdivThreeConn H' ∧
       H' ≤ G.induce (W' : Set V) ∧
-      (∀ (u v : W'), s(u.1, v.1) ∈ p.edges → H'.Adj u v) ∧
+      (∀ (u v : W'), s(u.val, v.val) ∈ p.edges → H'.Adj u v) ∧
       (∀ (u v : W'), H'.Adj u v →
-        (∃ (hu : u.1 ∈ W) (hv : v.1 ∈ W), H.Adj ⟨u.1, hu⟩ ⟨v.1, hv⟩) ∨
-          s(u.1, v.1) ∈ p.edges) := by
+        (∃ (hu : u.val ∈ W) (hv : v.val ∈ W), H.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩) ∨
+          s(u.val, v.val) ∈ p.edges) := by
   classical
   have hH₀ : IsSubdivThreeConn (paAddEdge H a b) :=
     h.addEdge_of_not_sameBranchPath hab hnsbp
@@ -230,8 +231,8 @@ theorem exists_attachPath_of_not_sameBranchPath {G : SimpleGraph V}
     exists_subdivEdge_walk hH₀ hab₀ p hp hint
   have hab_nadj : ¬ H.Adj a b := not_adj_of_not_sameBranchPath hnsbp
   have hback' : ∀ (u v : W'), H'.Adj u v →
-      (∃ (hu : u.1 ∈ W) (hv : v.1 ∈ W), H.Adj ⟨u.1, hu⟩ ⟨v.1, hv⟩) ∨
-        s(u.1, v.1) ∈ p.edges := by
+      (∃ (hu : u.val ∈ W) (hv : v.val ∈ W), H.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩) ∨
+        s(u.val, v.val) ∈ p.edges := by
     intro u v huv
     rcases hback u v huv with ⟨hu, hv, h0, hne⟩ | hpe
     · rw [paAddEdge_adj_iff hab] at h0
@@ -250,7 +251,7 @@ theorem exists_attachPath_of_not_sameBranchPath {G : SimpleGraph V}
   · intro u v huv
     rcases hback' u v huv with ⟨hu, hv, hHuv⟩ | hpe
     · exact hG hHuv
-    · change G.Adj u.1 v.1
+    · change G.Adj u.val v.val
       exact Walk.adj_of_mem_edges p hpe
 
 /-- Attaching a fresh vertex `x ∉ W` to three distinct branch vertices `u₀, u₁, u₂ : W` via
@@ -261,8 +262,8 @@ theorem exists_attachFanThree {G : SimpleGraph V}
     (hG : H ≤ G.induce (W : Set V))
     {x : V} (hx : x ∉ W) {u : Fin 3 → W} (hu_inj : Function.Injective u)
     (hbr : ∀ i, ¬ H.HasDegTwo (u i))
-    (P : ∀ i, G.Walk x (u i).1) (hP : ∀ i, (P i).IsPath)
-    (hPW : ∀ i, ∀ z ∈ (P i).support, z ∈ W → z = (u i).1)
+    (P : ∀ i, G.Walk x (u i).val) (hP : ∀ i, (P i).IsPath)
+    (hPW : ∀ i, ∀ z ∈ (P i).support, z ∈ W → z = (u i).val)
     (hdisj : Pairwise fun i j ↦ ∀ z ∈ (P i).support, z ∈ (P j).support → z = x) :
     ∃ (W' : Finset V) (H' : SimpleGraph W'),
       x ∈ W' ∧ SubgraphExtends H H' ∧ IsSubdivThreeConn H' ∧
@@ -274,13 +275,13 @@ theorem exists_attachFanThree {G : SimpleGraph V}
     h.addVertexThree (hu_inj.ne (by decide)) (hu_inj.ne (by decide)) (hu_inj.ne (by decide))
       (hbr 0) (hbr 1) (hbr 2) hx
   let x₀ : W₀ := ⟨x, Finset.mem_insert_self x W⟩
-  let u₀ : W₀ := ⟨(u 0).1, Finset.mem_insert_of_mem (u 0).2⟩
-  let u₁ : W₀ := ⟨(u 1).1, Finset.mem_insert_of_mem (u 1).2⟩
-  let u₂ : W₀ := ⟨(u 2).1, Finset.mem_insert_of_mem (u 2).2⟩
+  let u₀ : W₀ := ⟨(u 0).val, Finset.mem_insert_of_mem (u 0).property⟩
+  let u₁ : W₀ := ⟨(u 1).val, Finset.mem_insert_of_mem (u 1).property⟩
+  let u₂ : W₀ := ⟨(u 2).val, Finset.mem_insert_of_mem (u 2).property⟩
   have hx0 : H₀.Adj x₀ u₀ := Or.inr (Or.inl ⟨rfl, Or.inl rfl⟩)
   have hx1 : H₀.Adj x₀ u₁ := Or.inr (Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩)
   have hx2 : H₀.Adj x₀ u₂ := Or.inr (Or.inl ⟨rfl, Or.inr (Or.inr rfl)⟩)
-  have hint0 : ∀ z ∈ (P 0).support, z ∈ W₀ → z = x₀.1 ∨ z = u₀.1 := by
+  have hint0 : ∀ z ∈ (P 0).support, z ∈ W₀ → z = x₀.val ∨ z = u₀.val := by
     intro z hz hz0
     rcases Finset.mem_insert.mp hz0 with rfl | hzW
     · exact Or.inl rfl
@@ -292,18 +293,18 @@ theorem exists_attachFanThree {G : SimpleGraph V}
     rcases Sym2.eq_iff.mp heq with ⟨_, h1⟩ | ⟨h1, _⟩
     · exact hu_inj.ne (by decide : (1 : Fin 3) ≠ 0)
         (Subtype.ext (by rw [Subtype.ext_iff] at h1; exact h1))
-    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 0).1) ▸ (u 0).2)
+    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 0).val) ▸ (u 0).property)
   have hne02 : s(x₀, u₂) ≠ s(x₀, u₀) := by
     intro heq
     rcases Sym2.eq_iff.mp heq with ⟨_, h1⟩ | ⟨h1, _⟩
     · exact hu_inj.ne (by decide : (2 : Fin 3) ≠ 0)
         (Subtype.ext (by rw [Subtype.ext_iff] at h1; exact h1))
-    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 0).1) ▸ (u 0).2)
-  have hx1' : H₁.Adj ⟨x₀.1, hsub01 x₀.2⟩ ⟨u₁.1, hsub01 u₁.2⟩ :=
+    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 0).val) ▸ (u 0).property)
+  have hx1' : H₁.Adj ⟨x₀.val, hsub01 x₀.property⟩ ⟨u₁.val, hsub01 u₁.property⟩ :=
     hpres1 x₀ u₁ hx1 hne01
-  have hx2' : H₁.Adj ⟨x₀.1, hsub01 x₀.2⟩ ⟨u₂.1, hsub01 u₂.2⟩ :=
+  have hx2' : H₁.Adj ⟨x₀.val, hsub01 x₀.property⟩ ⟨u₂.val, hsub01 u₂.property⟩ :=
     hpres1 x₀ u₂ hx2 hne02
-  have hint1 : ∀ z ∈ (P 1).support, z ∈ W₁ → z = x₀.1 ∨ z = u₁.1 := by
+  have hint1 : ∀ z ∈ (P 1).support, z ∈ W₁ → z = x₀.val ∨ z = u₁.val := by
     intro z hz hz1
     rw [hmem1] at hz1
     rcases hz1 with hz0 | hzP0
@@ -313,16 +314,16 @@ theorem exists_attachFanThree {G : SimpleGraph V}
     · exact Or.inl (hdisj (by decide : (1 : Fin 3) ≠ 0) z hz hzP0)
   obtain ⟨W₂, H₂, hsub12, hmem2, hH₂, hpres2, _, hback2⟩ :=
     exists_subdivEdge_walk hH₁ hx1' (P 1) (hP 1) hint1
-  have hne12 : s((⟨x₀.1, hsub01 x₀.2⟩ : W₁), ⟨u₂.1, hsub01 u₂.2⟩) ≠
-      s(⟨x₀.1, hsub01 x₀.2⟩, ⟨u₁.1, hsub01 u₁.2⟩) := by
+  have hne12 : s((⟨x₀.val, hsub01 x₀.property⟩ : W₁), ⟨u₂.val, hsub01 u₂.property⟩) ≠
+      s(⟨x₀.val, hsub01 x₀.property⟩, ⟨u₁.val, hsub01 u₁.property⟩) := by
     intro heq
     rcases Sym2.eq_iff.mp heq with ⟨_, h1⟩ | ⟨h1, _⟩
     · exact hu_inj.ne (by decide : (2 : Fin 3) ≠ 1)
         (Subtype.ext (by rw [Subtype.ext_iff] at h1; exact h1))
-    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 1).1) ▸ (u 1).2)
-  have hx2'' : H₂.Adj ⟨x₀.1, hsub12 (hsub01 x₀.2)⟩ ⟨u₂.1, hsub12 (hsub01 u₂.2)⟩ :=
+    · exact hx ((by rw [Subtype.ext_iff] at h1; exact h1 : x = (u 1).val) ▸ (u 1).property)
+  have hx2'' : H₂.Adj ⟨x₀.val, hsub12 (hsub01 x₀.property)⟩ ⟨u₂.val, hsub12 (hsub01 u₂.property)⟩ :=
     hpres2 _ _ hx2' hne12
-  have hint2 : ∀ z ∈ (P 2).support, z ∈ W₂ → z = x₀.1 ∨ z = u₂.1 := by
+  have hint2 : ∀ z ∈ (P 2).support, z ∈ W₂ → z = x₀.val ∨ z = u₂.val := by
     intro z hz hz2
     rw [hmem2, hmem1] at hz2
     rcases hz2 with (hz0 | hzP0) | hzP1
@@ -334,29 +335,29 @@ theorem exists_attachFanThree {G : SimpleGraph V}
   obtain ⟨W₃, H₃, hsub23, _, hH₃, hpres3, _, hback3⟩ :=
     exists_subdivEdge_walk hH₂ hx2'' (P 2) (hP 2) hint2
   have hsubW : W ⊆ W₃ := ((Finset.subset_insert x W).trans hsub01).trans (hsub12.trans hsub23)
-  refine ⟨W₃, H₃, hsub23 (hsub12 (hsub01 x₀.2)),
+  refine ⟨W₃, H₃, hsub23 (hsub12 (hsub01 x₀.property)),
     ⟨hsubW, fun a b hab ↦ ?_⟩, hH₃, ?_⟩
-  · have h0 : H₀.Adj ⟨a.1, Finset.mem_insert_of_mem a.2⟩
-        ⟨b.1, Finset.mem_insert_of_mem b.2⟩ :=
-      Or.inl ⟨a.2, b.2, hab⟩
-    have h1 : H₁.Adj ⟨a.1, hsub01 (Finset.mem_insert_of_mem a.2)⟩
-        ⟨b.1, hsub01 (Finset.mem_insert_of_mem b.2)⟩ := hpres1 _ _ h0 fun heq ↦ by
+  · have h0 : H₀.Adj ⟨a.val, Finset.mem_insert_of_mem a.property⟩
+        ⟨b.val, Finset.mem_insert_of_mem b.property⟩ :=
+      Or.inl ⟨a.property, b.property, hab⟩
+    have h1 : H₁.Adj ⟨a.val, hsub01 (Finset.mem_insert_of_mem a.property)⟩
+        ⟨b.val, hsub01 (Finset.mem_insert_of_mem b.property)⟩ := hpres1 _ _ h0 fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨ha, _⟩ | ⟨_, hb⟩
-      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.1 = x) ▸ a.2)
-      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.1 = x) ▸ b.2)
-    have h2 : H₂.Adj ⟨a.1, hsub12 (hsub01 (Finset.mem_insert_of_mem a.2))⟩
-        ⟨b.1, hsub12 (hsub01 (Finset.mem_insert_of_mem b.2))⟩ := hpres2 _ _ h1 fun heq ↦ by
+      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.val = x) ▸ a.property)
+      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.val = x) ▸ b.property)
+    have h2 : H₂.Adj ⟨a.val, hsub12 (hsub01 (Finset.mem_insert_of_mem a.property))⟩
+        ⟨b.val, hsub12 (hsub01 (Finset.mem_insert_of_mem b.property))⟩ := hpres2 _ _ h1 fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨ha, _⟩ | ⟨_, hb⟩
-      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.1 = x) ▸ a.2)
-      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.1 = x) ▸ b.2)
+      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.val = x) ▸ a.property)
+      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.val = x) ▸ b.property)
     exact hpres3 _ _ h2 fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨ha, _⟩ | ⟨_, hb⟩
-      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.1 = x) ▸ a.2)
-      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.1 = x) ▸ b.2)
+      · exact hx ((by rw [Subtype.ext_iff] at ha; exact ha : a.val = x) ▸ a.property)
+      · exact hx ((by rw [Subtype.ext_iff] at hb; exact hb : b.val = x) ▸ b.property)
   · intro a b hab
     rcases hback3 a b hab with ⟨ha2, hb2, hH2, hne2⟩ | hP2
-    · rcases hback2 ⟨a.1, ha2⟩ ⟨b.1, hb2⟩ hH2 with ⟨ha1, hb1, hH1, hne1⟩ | hP1
-      · rcases hback1 ⟨a.1, ha1⟩ ⟨b.1, hb1⟩ hH1 with ⟨ha0, hb0, hH0, hne0⟩ | hP0
+    · rcases hback2 ⟨a.val, ha2⟩ ⟨b.val, hb2⟩ hH2 with ⟨ha1, hb1, hH1, hne1⟩ | hP1
+      · rcases hback1 ⟨a.val, ha1⟩ ⟨b.val, hb1⟩ hH1 with ⟨ha0, hb0, hH0, hne0⟩ | hP0
         · rcases hH0 with ⟨haW, hbW, hHab⟩ | ⟨hax, hbu⟩ | ⟨hbx, hau⟩
           · exact hG hHab
           · rcases hbu with h0 | h1 | h2
@@ -367,9 +368,9 @@ theorem exists_attachFanThree {G : SimpleGraph V}
             · exact (hne0 (Sym2.eq_iff.mpr (Or.inr ⟨h0, hbx⟩))).elim
             · exact (hne1 (Sym2.eq_iff.mpr (Or.inr ⟨h1, hbx⟩))).elim
             · exact (hne2 (Sym2.eq_iff.mpr (Or.inr ⟨h2, hbx⟩))).elim
-        · change G.Adj a.1 b.1; exact Walk.adj_of_mem_edges (P 0) hP0
-      · change G.Adj a.1 b.1; exact Walk.adj_of_mem_edges (P 1) hP1
-    · change G.Adj a.1 b.1; exact Walk.adj_of_mem_edges (P 2) hP2
+        · change G.Adj a.val b.val; exact Walk.adj_of_mem_edges (P 0) hP0
+      · change G.Adj a.val b.val; exact Walk.adj_of_mem_edges (P 1) hP1
+    · change G.Adj a.val b.val; exact Walk.adj_of_mem_edges (P 2) hP2
 
 /-! ### Maximal Branch Paths and Uniqueness -/
 
@@ -642,13 +643,13 @@ theorem exists_maximal_branchPath {W : Type u} [Finite W] {H : SimpleGraph W}
             obtain ⟨p⟩ := hreach
             have hstep : ∀ {c d : (({s} : Set W)ᶜ : Set W)}
                 (r : (H.induce ({s} : Set W)ᶜ).Walk c d),
-                c.1 ∈ (Walk.cons hxw q').support → d.1 ∈ (Walk.cons hxw q').support := by
+                c.val ∈ (Walk.cons hxw q').support → d.val ∈ (Walk.cons hxw q').support := by
               intro c d r
               induction r with
               | nil => exact id
               | @cons c₁ c₂ c₃ hadj _ ihr =>
                 intro hc1
-                exact ihr (hclosed c₁.1 hc1 c₁.2 c₂.1 hadj)
+                exact ihr (hclosed c₁.val hc1 c₁.property c₂.val hadj)
             exact hv_out (hstep p List.mem_cons_self)
           · obtain ⟨v₁, v₂, hv12, hsv1, hsv2, hm1, hm2⟩ :=
               exists_two_neighbors_mem_support q' hq'.1 hs_q' hsw hsy
@@ -826,9 +827,9 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
     have hmem_of_supp : ∀ {q : H.Walk x y}
         {q' : (contractEdgeSubtype H v w).Walk ⟨x, hxw⟩ ⟨y, hyw⟩},
         q'.support.map Subtype.val = q.support.filter (fun t ↦ decide (t ≠ w)) →
-        ∀ z ∈ q'.support, z.1 ∈ q.support := by
+        ∀ z ∈ q'.support, z.val ∈ q.support := by
       intro q q' hsp z hz
-      have h1 : z.1 ∈ q'.support.map Subtype.val := List.mem_map_of_mem hz
+      have h1 : z.val ∈ q'.support.map Subtype.val := List.mem_map_of_mem hz
       rw [hsp, List.mem_filter] at h1
       exact h1.1
     have hq'_eq : q₁' = q₂' := ih
@@ -836,10 +837,10 @@ theorem IsSubdivThreeConn.branchPath_eq {W : Type u} [hfin : Finite W] {H : Simp
       (fun hd ↦ hy ((hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg _).mp hd))
       hq₁'_path hq₂'_path
       (fun z hz hzx hzy ↦ (hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg z).mpr
-        (hi₁ z.1 (hmem_of_supp hq₁'_supp z hz)
+        (hi₁ z.val (hmem_of_supp hq₁'_supp z hz)
           (fun h' ↦ hzx (Subtype.ext h')) (fun h' ↦ hzy (Subtype.ext h'))))
       (fun z hz hzx hzy ↦ (hasDegTwo_contractVertex_iff hu hv huv_ne huv_nadj hdeg z).mpr
-        (hi₂ z.1 (hmem_of_supp hq₂'_supp z hz)
+        (hi₂ z.val (hmem_of_supp hq₂'_supp z hz)
           (fun h' ↦ hzx (Subtype.ext h')) (fun h' ↦ hzy (Subtype.ext h'))))
     have hfilt : q₁.support.filter (fun t ↦ decide (t ≠ w)) =
         q₂.support.filter (fun t ↦ decide (t ≠ w)) := by
@@ -1008,9 +1009,9 @@ theorem exists_branch_chord {G : SimpleGraph V}
     {x₀ y₀ : W} (hx₀ : ¬ H.HasDegTwo x₀) (hy₀ : ¬ H.HasDegTwo y₀)
     {q : H.Walk x₀ y₀} (hq : q.IsPath) (hlen : 2 ≤ q.length)
     (hq_int : ∀ z ∈ q.support, z ≠ x₀ → z ≠ y₀ → H.HasDegTwo z) :
-    ∃ (a₁ b₁ : W) (R : G.Walk a₁.1 b₁.1),
+    ∃ (a₁ b₁ : W) (R : G.Walk a₁.val b₁.val),
       a₁ ∈ q.support ∧ a₁ ≠ x₀ ∧ a₁ ≠ y₀ ∧ b₁ ∉ q.support ∧
-      R.IsPath ∧ (∀ z ∈ R.support, z ∈ W → z = a₁.1 ∨ z = b₁.1) ∧
+      R.IsPath ∧ (∀ z ∈ R.support, z ∈ W → z = a₁.val ∨ z = b₁.val) ∧
       ¬ H.SameBranchPath a₁ b₁ := by
   classical
   have hex_int : ∃ a₀ : W, a₀ ∈ q.support ∧ a₀ ≠ x₀ ∧ a₀ ≠ y₀ := by
@@ -1046,47 +1047,47 @@ theorem exists_branch_chord {G : SimpleGraph V}
   obtain ⟨w₀, hw₀_out⟩ := hex_out
   have hw₀_x₀ : w₀ ≠ x₀ := fun h' ↦ hw₀_out (h' ▸ Walk.start_mem_support q)
   have hw₀_y₀ : w₀ ≠ y₀ := fun h' ↦ hw₀_out (h' ▸ Walk.end_mem_support q)
-  have hS_card : ({x₀.1, y₀.1} : Set V).encard < 3 := by
-    calc ({x₀.1, y₀.1} : Set V).encard
-        = (({x₀.1, y₀.1} : Finset V) : Set V).encard := by simp
-      _ = (({x₀.1, y₀.1} : Finset V).card : ℕ∞) := Set.encard_coe_eq_coe_finsetCard _
+  have hS_card : ({x₀.val, y₀.val} : Set V).encard < 3 := by
+    calc ({x₀.val, y₀.val} : Set V).encard
+        = (({x₀.val, y₀.val} : Finset V) : Set V).encard := by simp
+      _ = (({x₀.val, y₀.val} : Finset V).card : ℕ∞) := Set.encard_coe_eq_coe_finsetCard _
       _ ≤ (2 : ℕ) := by exact_mod_cast Finset.card_le_two
       _ < 3 := by norm_num
-  have ha₀_S : a₀.1 ∉ ({x₀.1, y₀.1} : Set V) := by
+  have ha₀_S : a₀.val ∉ ({x₀.val, y₀.val} : Set V) := by
     rintro (h1 | h2)
     · exact ha₀_x₀ (Subtype.ext h1)
     · exact ha₀_y₀ (Subtype.ext h2)
-  have hw₀_S : w₀.1 ∉ ({x₀.1, y₀.1} : Set V) := by
+  have hw₀_S : w₀.val ∉ ({x₀.val, y₀.val} : Set V) := by
     rintro (h1 | h2)
     · exact hw₀_x₀ (Subtype.ext h1)
     · exact hw₀_y₀ (Subtype.ext h2)
   obtain ⟨r_ind⟩ :=
-    isVertexReachable_def.mp (h3.isVertexReachable a₀.1 w₀.1) hS_card ha₀_S hw₀_S
-  let r₀ : G.Walk a₀.1 w₀.1 :=
-    r_ind.toPath.1.map (Embedding.induce ({x₀.1, y₀.1} : Set V)ᶜ).toHom
+    isVertexReachable_def.mp (h3.isVertexReachable a₀.val w₀.val) hS_card ha₀_S hw₀_S
+  let r₀ : G.Walk a₀.val w₀.val :=
+    r_ind.toPath.val.map (Embedding.induce ({x₀.val, y₀.val} : Set V)ᶜ).toHom
   have hr₀_path : r₀.IsPath :=
-    r_ind.toPath.2.map (Embedding.induce (G := G) ({x₀.1, y₀.1} : Set V)ᶜ).injective
-  have hr₀_noS : ∀ z ∈ r₀.support, z ≠ x₀.1 ∧ z ≠ y₀.1 := by
+    r_ind.toPath.property.map (Embedding.induce (G := G) ({x₀.val, y₀.val} : Set V)ᶜ).injective
+  have hr₀_noS : ∀ z ∈ r₀.support, z ≠ x₀.val ∧ z ≠ y₀.val := by
     intro z hz
-    have hsup : r₀.support = r_ind.toPath.1.support.map Subtype.val := Walk.support_map _ _
+    have hsup : r₀.support = r_ind.toPath.val.support.map Subtype.val := Walk.support_map _ _
     obtain ⟨t, _, rfl⟩ := List.mem_map.mp (hsup ▸ hz)
-    exact ⟨fun h1 ↦ t.2 (Or.inl h1), fun h2 ↦ t.2 (Or.inr h2)⟩
+    exact ⟨fun h1 ↦ t.property (Or.inl h1), fun h2 ↦ t.property (Or.inr h2)⟩
   let Qset : Finset V := q.support.toFinset.image Subtype.val
   have hQset : ∀ z : V, z ∈ Qset ↔ ∃ hz : z ∈ W, (⟨z, hz⟩ : W) ∈ q.support := by
     intro z
     simp only [Qset, Finset.mem_image, List.mem_toFinset]
     constructor
-    · rintro ⟨w, hw, rfl⟩; exact ⟨w.2, hw⟩
+    · rintro ⟨w, hw, rfl⟩; exact ⟨w.property, hw⟩
     · rintro ⟨hz, hw⟩; exact ⟨⟨z, hz⟩, hw, rfl⟩
-  have hw₀_P1 : w₀.1 ∈ W ∧ w₀.1 ∉ Qset :=
-    ⟨w₀.2, fun hm ↦ hw₀_out ((hQset w₀.1).mp hm).2⟩
+  have hw₀_P1 : w₀.val ∈ W ∧ w₀.val ∉ Qset :=
+    ⟨w₀.property, fun hm ↦ hw₀_out ((hQset w₀.val).mp hm).2⟩
   obtain ⟨b₁v, hb₁v, ⟨hb₁W, hb₁_nQ⟩, hfirst1⟩ :=
     exists_first_mem_walk (P := fun z ↦ z ∈ W ∧ z ∉ Qset) r₀ hr₀_path hw₀_P1
-  let r₁ : G.Walk a₀.1 b₁v := r₀.takeUntil b₁v hb₁v
+  let r₁ : G.Walk a₀.val b₁v := r₀.takeUntil b₁v hb₁v
   have hr₁_path : r₁.IsPath := hr₀_path.takeUntil hb₁v
-  have ha₀_in_rev : a₀.1 ∈ r₁.reverse.support :=
+  have ha₀_in_rev : a₀.val ∈ r₁.reverse.support :=
     Walk.support_reverse r₁ ▸ List.mem_reverse.mpr (Walk.start_mem_support r₁)
-  have ha₀_Q : a₀.1 ∈ Qset := (hQset a₀.1).mpr ⟨a₀.2, ha₀_mem⟩
+  have ha₀_Q : a₀.val ∈ Qset := (hQset a₀.val).mpr ⟨a₀.property, ha₀_mem⟩
   obtain ⟨a₁v, ha₁v, ha₁_Q, hfirst2⟩ :=
     exists_first_mem_walk (P := fun z ↦ z ∈ Qset) r₁.reverse hr₁_path.reverse
       (by exact ha₀_Q)
@@ -1107,7 +1108,7 @@ theorem exists_branch_chord {G : SimpleGraph V}
   have ha₁_y₀ : a₁ ≠ y₀ := fun h' ↦
     (hr₀_noS a₁v (hR_sub_r0 a₁v (Walk.start_mem_support R))).2 (congrArg Subtype.val h')
   have hb₁_out : b₁ ∉ q.support := fun hm ↦ hb₁_nQ ((hQset b₁v).mpr ⟨hb₁W, hm⟩)
-  have hR_int : ∀ z ∈ R.support, z ∈ W → z = a₁.1 ∨ z = b₁.1 := by
+  have hR_int : ∀ z ∈ R.support, z ∈ W → z = a₁.val ∨ z = b₁.val := by
     intro z hz hzW
     have h1 : z ∈ (r₁.reverse.takeUntil a₁v ha₁v).support :=
       List.mem_reverse.mp (Walk.support_reverse _ ▸ hz)
@@ -1133,24 +1134,24 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
     {q : H.Walk x₀ y₀} (hq : q.IsPath)
     (hq_int : ∀ z ∈ q.support, z ≠ x₀ → z ≠ y₀ → H.HasDegTwo z)
     {a₁ b₁ : W} (ha₁ : a₁ ∈ q.support) (ha₁_x₀ : a₁ ≠ x₀) (ha₁_y₀ : a₁ ≠ y₀)
-    (hb₁_out : b₁ ∉ q.support) (R : G.Walk a₁.1 b₁.1) (hR_path : R.IsPath)
-    (hR_int : ∀ z ∈ R.support, z ∈ W → z = a₁.1 ∨ z = b₁.1)
+    (hb₁_out : b₁ ∉ q.support) (R : G.Walk a₁.val b₁.val) (hR_path : R.IsPath)
+    (hR_int : ∀ z ∈ R.support, z ∈ W → z = a₁.val ∨ z = b₁.val)
     (hnsbp : ¬ H.SameBranchPath a₁ b₁) :
     ∃ (W₁ : Finset V) (H₁ : SimpleGraph W₁) (hsub : W ⊆ W₁),
       (∀ z, z ∈ W₁ ↔ z ∈ W ∨ z ∈ R.support) ∧
-      (∀ (u v : W), H.Adj u v → H₁.Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩) ∧
+      (∀ (u v : W), H.Adj u v → H₁.Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩) ∧
       IsSubdivThreeConn H₁ ∧ H₁ ≤ G.induce (W₁ : Set V) ∧
       (∀ (u v : W), u ≠ v → u ∈ q.support → v ∈ q.support →
         ∀ (x₁ y₁ : W₁) (q₁ : H₁.Walk x₁ y₁),
           ¬ H₁.HasDegTwo x₁ → ¬ H₁.HasDegTwo y₁ → q₁.IsPath →
           (∀ z ∈ q₁.support, z ≠ x₁ → z ≠ y₁ → H₁.HasDegTwo z) →
-          ⟨u.1, hsub u.2⟩ ∈ q₁.support → ⟨v.1, hsub v.2⟩ ∈ q₁.support →
+          ⟨u.val, hsub u.property⟩ ∈ q₁.support → ⟨v.val, hsub v.property⟩ ∈ q₁.support →
           q₁.length < q.length) := by
   classical
   have hab_ne : a₁ ≠ b₁ := fun h' ↦ hb₁_out (h' ▸ ha₁)
   obtain ⟨W₁, H₁, hmem, ⟨hsub, hpres⟩, hH₁, hG₁, hRedges, hback⟩ :=
     exists_attachPath_of_not_sameBranchPath h hG hab_ne hnsbp R hR_path hR_int
-  let hom : H →g H₁ := ⟨fun w ↦ ⟨w.1, hsub w.2⟩, fun huv ↦ hpres _ _ huv⟩
+  let hom : H →g H₁ := ⟨fun w ↦ ⟨w.val, hsub w.property⟩, fun huv ↦ hpres _ _ huv⟩
   have hhom_inj : Function.Injective hom :=
     fun _ _ h' ↦ Subtype.ext (by rw [Subtype.ext_iff] at h'; exact h')
   have hndeg_of_H : ∀ w : W, ¬ H.HasDegTwo w → ¬ H₁.HasDegTwo (hom w) := by
@@ -1172,7 +1173,7 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
   have hx₀' : ¬ H₁.HasDegTwo (hom x₀) := hndeg_of_H x₀ hx₀
   have hy₀' : ¬ H₁.HasDegTwo (hom y₀) := hndeg_of_H y₀ hy₀
   have hdeg_ge3_end : ∀ w : W, (∃ t : W₁, H₁.Adj (hom w) t ∧
-      ∀ ht : t.1 ∈ W, ¬ H.Adj w ⟨t.1, ht⟩) → ¬ H₁.HasDegTwo (hom w) := by
+      ∀ ht : t.val ∈ W, ¬ H.Adj w ⟨t.val, ht⟩) → ¬ H₁.HasDegTwo (hom w) := by
     rintro w ⟨t, hwt, hnew⟩ h1
     have h2 := hasDegTwo_iff_degree_eq_two.mp h1
     have h2w := h.two_le_degree w
@@ -1185,9 +1186,9 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
     have ht_not : t ∉ (H.neighborFinset w).image hom := by
       intro hm
       obtain ⟨s, hs, hst⟩ := Finset.mem_image.mp hm
-      have hst' : s.1 = t.1 := by rw [Subtype.ext_iff] at hst; exact hst
-      have htW : t.1 ∈ W := hst' ▸ s.2
-      have hsw : s = ⟨t.1, htW⟩ := Subtype.ext hst'
+      have hst' : s.val = t.val := by rw [Subtype.ext_iff] at hst; exact hst
+      have htW : t.val ∈ W := hst' ▸ s.property
+      have hsw : s = ⟨t.val, htW⟩ := Subtype.ext hst'
       exact hnew htW (hsw ▸ (mem_neighborFinset H _ _).mp hs)
     have hc := Finset.card_le_card hsub_nb
     rw [Finset.card_insert_of_notMem ht_not, Finset.card_image_of_injective _ hhom_inj] at hc
@@ -1213,7 +1214,7 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
       hwalk_first R.reverse (fun h' ↦ hab_ne (Subtype.ext h'.symm))
     have hwR_in : wR ∈ R.support := List.mem_reverse.mp (Walk.support_reverse R ▸ hwR_in_rev)
     have hwR_W₁ : wR ∈ W₁ := (hmem wR).mpr (Or.inr hwR_in)
-    have hedge : s(b₁.1, wR) ∈ R.edges := List.mem_reverse.mp (Walk.edges_reverse R ▸ hedge_rev)
+    have hedge : s(b₁.val, wR) ∈ R.edges := List.mem_reverse.mp (Walk.edges_reverse R ▸ hedge_rev)
     refine hdeg_ge3_end b₁ ⟨⟨wR, hwR_W₁⟩, hRedges _ _ hedge, fun hwRW hadj ↦ ?_⟩
     rcases hR_int wR hwR_in hwRW with h1 | h2
     · have hwa : (⟨wR, hwRW⟩ : W) = a₁ := Subtype.ext h1
@@ -1225,11 +1226,11 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
     refine ⟨hom d₁, hom d₂, hpres w d₁ hd1, hpres w d₂ hd2, hhom_inj.ne hd12,
       fun z hz ↦ ?_⟩
     rcases hback (hom w) z hz with ⟨_, hzW, hHwz⟩ | hRe
-    · rcases honly ⟨z.1, hzW⟩ hHwz with h1 | h2
+    · rcases honly ⟨z.val, hzW⟩ hHwz with h1 | h2
       · exact Or.inl (Subtype.ext (by rw [Subtype.ext_iff] at h1; exact h1))
       · exact Or.inr (Subtype.ext (by rw [Subtype.ext_iff] at h2; exact h2))
-    · have hw_in : w.1 ∈ R.support := Walk.fst_mem_support_of_mem_edges R hRe
-      rcases hR_int w.1 hw_in w.2 with h1 | h2
+    · have hw_in : w.val ∈ R.support := Walk.fst_mem_support_of_mem_edges R hRe
+      rcases hR_int w.val hw_in w.property with h1 | h2
       · exact (hwa (Subtype.ext h1)).elim
       · exact (hwb (Subtype.ext h2)).elim
   let qL : H.Walk x₀ a₁ := q.takeUntil a₁ ha₁
@@ -1331,14 +1332,14 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
     have hx0_b1 : x₀ ≠ b₁ := fun h' ↦ hb₁_out (h' ▸ Walk.start_mem_support q)
     have hy0_b1 : y₀ ≠ b₁ := fun h' ↦ hb₁_out (h' ▸ Walk.end_mem_support q)
     have hno_R : ∀ {z₁ z₂ : W₁}, s(z₁, z₂) ∈ p.edges →
-        ∃ (hz1 : z₁.1 ∈ W) (hz2 : z₂.1 ∈ W),
-          H.Adj ⟨z₁.1, hz1⟩ ⟨z₂.1, hz2⟩ := by
+        ∃ (hz1 : z₁.val ∈ W) (hz2 : z₂.val ∈ W),
+          H.Adj ⟨z₁.val, hz1⟩ ⟨z₂.val, hz2⟩ := by
       intro z₁ z₂ he
       rcases hback z₁ z₂ (Walk.adj_of_mem_edges p he) with hH_e | hR_e
       · exact hH_e
       · exfalso
         have hz1_in : z₁ ∈ p.support := Walk.fst_mem_support_of_mem_edges p he
-        have hz1_R : z₁.1 ∈ R.support := Walk.fst_mem_support_of_mem_edges R hR_e
+        have hz1_R : z₁.val ∈ R.support := Walk.fst_mem_support_of_mem_edges R hR_e
         have hnot_ab : ∀ w : W₁, w ∈ p.support → w ≠ hom a₁ ∧ w ≠ hom b₁ := by
           intro w hw
           refine ⟨fun h1 ↦ ?_, fun h2 ↦ ?_⟩
@@ -1348,34 +1349,34 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
             exact hb₁' (hp_int _ hw (hhom_inj.ne hx0_b1.symm) (hhom_inj.ne hy0_b1.symm))
         have hwalk_out : ∀ {c d : W₁} (r : H₁.Walk c d),
             (∀ w ∈ r.support, w ≠ hom a₁ ∧ w ≠ hom b₁) →
-            c.1 ∈ R.support → d.1 ∈ R.support := by
+            c.val ∈ R.support → d.val ∈ R.support := by
           intro c d r hr hcR
           induction r with
           | nil => exact hcR
           | @cons c₁ c₂ _ hc12 r' ihr =>
             have hc1_ab := hr c₁ List.mem_cons_self
-            have hc1_notW : c₁.1 ∉ W := by
+            have hc1_notW : c₁.val ∉ W := by
               intro hW
-              rcases hR_int c₁.1 hcR hW with h1 | h2
+              rcases hR_int c₁.val hcR hW with h1 | h2
               · exact hc1_ab.1 (Subtype.ext h1)
               · exact hc1_ab.2 (Subtype.ext h2)
-            have hc2_R : c₂.1 ∈ R.support := by
+            have hc2_R : c₂.val ∈ R.support := by
               rcases hback c₁ c₂ hc12 with ⟨hW, _, _⟩ | hRe2
               · exact (hc1_notW hW).elim
               · exact Walk.snd_mem_support_of_mem_edges R hRe2
             exact ihr (fun w hw ↦ hr w (List.mem_cons_of_mem c₁ hw)) hc2_R
-        have hy_R : (hom y₀).1 ∈ R.support :=
+        have hy_R : (hom y₀).val ∈ R.support :=
           hwalk_out (p.dropUntil z₁ hz1_in)
             (fun w hw ↦ hnot_ab w (Walk.support_dropUntil_subset_support p hz1_in hw)) hz1_R
-        rcases hR_int y₀.1 hy_R y₀.2 with h1 | h2
+        rcases hR_int y₀.val hy_R y₀.property with h1 | h2
         · exact ha₁_y₀ (Subtype.ext h1.symm)
         · exact hy0_b1 (Subtype.ext h2)
     have hlift_aux : ∀ {c d : W₁} (r : H₁.Walk c d),
         (∀ {z₁ z₂ : W₁}, s(z₁, z₂) ∈ r.edges →
-          ∃ (hz1 : z₁.1 ∈ W) (hz2 : z₂.1 ∈ W),
-            H.Adj ⟨z₁.1, hz1⟩ ⟨z₂.1, hz2⟩) →
-        ∀ (hc : c.1 ∈ W) (hd : d.1 ∈ W),
-          ∃ rH : H.Walk ⟨c.1, hc⟩ ⟨d.1, hd⟩, rH.support.map hom = r.support := by
+          ∃ (hz1 : z₁.val ∈ W) (hz2 : z₂.val ∈ W),
+            H.Adj ⟨z₁.val, hz1⟩ ⟨z₂.val, hz2⟩) →
+        ∀ (hc : c.val ∈ W) (hd : d.val ∈ W),
+          ∃ rH : H.Walk ⟨c.val, hc⟩ ⟨d.val, hd⟩, rH.support.map hom = r.support := by
       intro c d r
       induction r with
       | nil =>
@@ -1386,7 +1387,7 @@ theorem attach_branch_chord_splits {G : SimpleGraph V}
         obtain ⟨hc1, hc2, hH12⟩ := hedge (z₁ := c₁) (z₂ := c₂) List.mem_cons_self
         obtain ⟨rH', hrH'⟩ := ihr (fun he ↦ hedge (List.mem_cons_of_mem _ he)) hc2 hd
         exact ⟨Walk.cons hH12 rH', by simp only [Walk.support_cons, List.map_cons, hrH']; rfl⟩
-    obtain ⟨pH, hpH⟩ := hlift_aux p (fun he ↦ hno_R he) x₀.2 y₀.2
+    obtain ⟨pH, hpH⟩ := hlift_aux p (fun he ↦ hno_R he) x₀.property y₀.property
     have hpH_path : pH.IsPath := Walk.IsPath.mk'
       (List.Nodup.of_map hom (hpH.symm ▸ hp.support_nodup))
     have hpH_int : ∀ z ∈ pH.support, z ≠ x₀ → z ≠ y₀ → H.HasDegTwo z := by

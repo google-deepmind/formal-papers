@@ -69,6 +69,12 @@ supermartingale and stopping-time bounds used in adaptive matrix completion:
   `PaperLib.ProbabilityTheory.exists_measureReal_seqRun_fail_gt_of_not_budgetFull_fin_two`,
   `PaperLib.ProbabilityTheory.exists_measureReal_seqRun_stoppedFail_eq_fin_two`,
   `PaperLib.ProbabilityTheory.exists_integral_seqRun_eq_fin_two`.
+
+## References
+
+* Cullen Haselby, Santhosh Karnik, Mark Iwen, *Tensor Sandwich: Tensor Completion for Low
+  CP-Rank Tensors via Adaptive Random Sampling*, arXiv:2307.01297 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -616,7 +622,8 @@ lemma seqRun_succ_of_le {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
 private lemma seqRun_eq_foldl_aux {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
     (step : (j : Fin N) → S → α j → S) (k : ℕ) (hk : k ≤ N) (ω : (i : Fin N) → α i) :
     seqRun init step k ω =
-      Fin.foldl k (fun s j ↦ step ⟨j.1, j.2.trans_le hk⟩ s (ω ⟨j.1, j.2.trans_le hk⟩)) init := by
+      Fin.foldl k (fun s j ↦ step ⟨j.val, j.isLt.trans_le hk⟩ s (ω ⟨j.val,
+        j.isLt.trans_le hk⟩)) init := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -634,7 +641,7 @@ theorem seqRun_eq_foldl {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
 `i.1 < k`. -/
 theorem seqRun_eq_of_eq_lt {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
     (step : (j : Fin N) → S → α j → S) {k : ℕ} {ω₁ ω₂ : (i : Fin N) → α i}
-    (h : ∀ i : Fin N, i.1 < k → ω₁ i = ω₂ i) :
+    (h : ∀ i : Fin N, i.val < k → ω₁ i = ω₂ i) :
     seqRun init step k ω₁ = seqRun init step k ω₂ := by
   induction k with
   | zero => simp
@@ -649,7 +656,7 @@ theorem seqRun_eq_of_eq_lt {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : 
 /-- Independence from later coordinates via `Fin.insertNth`: for `k ≤ j.1`, replacing the
 `j`-th coordinate in `j.insertNth · ω` leaves `seqRun init step k` unchanged. -/
 theorem seqRun_insertNth_of_le {n : ℕ} {α : Fin (n + 1) → Type*} {S : Type*} (init : S)
-    (step : (j : Fin (n + 1)) → S → α j → S) {k : ℕ} {j : Fin (n + 1)} (hk : k ≤ j.1)
+    (step : (j : Fin (n + 1)) → S → α j → S) {k : ℕ} {j : Fin (n + 1)} (hk : k ≤ j.val)
     (a b : α j) (ω : ∀ i : Fin n, α (j.succAbove i)) :
     seqRun init step k (j.insertNth a ω) = seqRun init step k (j.insertNth b ω) := by
   refine seqRun_eq_of_eq_lt init step fun i hi ↦ ?_
@@ -660,7 +667,7 @@ theorem seqRun_insertNth_of_le {n : ℕ} {α : Fin (n + 1) → Type*} {S : Type*
 /-- Prefix invariance with `Fin.removeNth`: for `k ≤ j.1`, `seqRun init step k` on
 `j.insertNth a (j.removeNth ω)` equals `seqRun init step k ω`. -/
 theorem seqRun_insertNth_removeNth_of_le {n : ℕ} {α : Fin (n + 1) → Type*} {S : Type*} (init : S)
-    (step : (j : Fin (n + 1)) → S → α j → S) {k : ℕ} {j : Fin (n + 1)} (hk : k ≤ j.1)
+    (step : (j : Fin (n + 1)) → S → α j → S) {k : ℕ} {j : Fin (n + 1)} (hk : k ≤ j.val)
     (a : α j) (ω : ∀ i : Fin (n + 1), α i) :
     seqRun init step k (j.insertNth a (j.removeNth ω)) = seqRun init step k ω := by
   refine seqRun_eq_of_eq_lt init step fun i hi ↦ ?_
@@ -711,11 +718,11 @@ private lemma integral_seqRun_succ_le {N : ℕ} {α : Fin N → Type*} {S : Type
         fun a ↦ Φ (step j s₀ a) := by
       funext a
       rw [seqRun_succ_of_lt init step hk,
-        seqRun_insertNth_of_le init step (le_rfl : k ≤ j.1) a a₀ ω',
+        seqRun_insertNth_of_le init step (le_rfl : k ≤ j.val) a a₀ ω',
         Fin.insertNth_apply_same]
     have h_rhs : (fun a ↦ Φ (seqRun init step k (j.insertNth a ω'))) = fun _ ↦ Φ s₀ := by
       funext a
-      rw [seqRun_insertNth_of_le init step (le_rfl : k ≤ j.1) a a₀ ω']
+      rw [seqRun_insertNth_of_le init step (le_rfl : k ≤ j.val) a a₀ ω']
     rw [h_lhs, h_rhs, integral_const, probReal_univ, one_smul]
     exact h_step s₀
 
@@ -886,13 +893,13 @@ private lemma seqRun_ok_false_mono {N : ℕ} {α : Fin N → Type*} {S : Type*} 
 @[expose] def seqRunFirstFail {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
     (step : (j : Fin N) → S → α j → S) (ok : S → Bool) (j : Fin N) :
     Set ((i : Fin N) → α i) :=
-  {ω | ok (seqRun init step j.1 ω) = true ∧ ok (seqRun init step (j.1 + 1) ω) = false}
+  {ω | ok (seqRun init step j.val ω) = true ∧ ok (seqRun init step (j.val + 1) ω) = false}
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.seqRunFirstFail`. -/
 lemma seqRunFirstFail_def {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
     (step : (j : Fin N) → S → α j → S) (ok : S → Bool) (j : Fin N) :
     seqRunFirstFail init step ok j =
-      {ω | ok (seqRun init step j.1 ω) = true ∧ ok (seqRun init step (j.1 + 1) ω) = false} :=
+      {ω | ok (seqRun init step j.val ω) = true ∧ ok (seqRun init step (j.val + 1) ω) = false} :=
   rfl
 
 /-- Membership characterization for `PaperLib.ProbabilityTheory.seqRunFirstFail`. -/
@@ -901,7 +908,7 @@ lemma mem_seqRunFirstFail_iff {N : ℕ} {α : Fin N → Type*} {S : Type*} {init
     {step : (j : Fin N) → S → α j → S} {ok : S → Bool} {j : Fin N}
     {ω : (i : Fin N) → α i} :
     ω ∈ seqRunFirstFail init step ok j ↔
-      ok (seqRun init step j.1 ω) = true ∧ ok (seqRun init step (j.1 + 1) ω) = false :=
+      ok (seqRun init step j.val ω) = true ∧ ok (seqRun init step (j.val + 1) ω) = false :=
   Iff.rfl
 
 /-- Decomposition of terminal failure into the union of first-failure events across steps
@@ -917,8 +924,8 @@ theorem seqRun_fail_eq_iUnion_firstFail {N : ℕ} {α : Fin N → Type*} {S : Ty
   constructor
   · intro h_fail
     have h_ex : ∀ k ≤ N, ok (seqRun init step k ω) = false →
-        ∃ j : Fin N, j.1 < k ∧ ok (seqRun init step j.1 ω) = true ∧
-          ok (seqRun init step (j.1 + 1) ω) = false := by
+        ∃ j : Fin N, j.val < k ∧ ok (seqRun init step j.val ω) = true ∧
+          ok (seqRun init step (j.val + 1) ω) = false := by
       intro k hk hfk
       induction k with
       | zero => simp [h_init] at hfk
@@ -930,7 +937,7 @@ theorem seqRun_fail_eq_iUnion_firstFail {N : ℕ} {α : Fin N → Type*} {S : Ty
     obtain ⟨j, _, hj⟩ := h_ex N le_rfl h_fail
     exact ⟨j, hj⟩
   · rintro ⟨j, _, hj_fail⟩
-    exact seqRun_ok_false_mono init step ok h_abs j.2 hj_fail
+    exact seqRun_ok_false_mono init step ok h_abs j.isLt hj_fail
 
 /-- The first-failure events across distinct steps `j₁ ≠ j₂` are pairwise disjoint. -/
 theorem pairwise_disjoint_seqRunFirstFail {N : ℕ} {α : Fin N → Type*} {S : Type*} (init : S)
@@ -971,7 +978,7 @@ theorem measureReal_seqRun_firstFail_le {N : ℕ} {α : Fin N → Type*} {S : Ty
     (init : S) (step : (j : Fin N) → S → α j → S) (ok : S → Bool) (j : Fin N) (q : ℝ)
     (h_step : ∀ s : S, ok s = true → (μ j).real {a | ok (step j s a) = false} ≤ q) :
     (Measure.pi μ).real (seqRunFirstFail init step ok j) ≤
-      q * (Measure.pi μ).real {ω | ok (seqRun init step j.1 ω) = true} := by
+      q * (Measure.pi μ).real {ω | ok (seqRun init step j.val ω) = true} := by
   cases N with
   | zero => exact j.elim0
   | succ n =>
@@ -980,7 +987,7 @@ theorem measureReal_seqRun_firstFail_le {N : ℕ} {α : Fin N → Type*} {S : Ty
     have mp := MeasureTheory.measurePreserving_piFinSuccAbove μ j
     obtain ⟨a₀⟩ := nonempty_of_isProbabilityMeasure (μ j)
     let E_j : Set ((i : Fin (n + 1)) → α i) := seqRunFirstFail init step ok j
-    let A_j : Set ((i : Fin (n + 1)) → α i) := {ω | ok (seqRun init step j.1 ω) = true}
+    let A_j : Set ((i : Fin (n + 1)) → α i) := {ω | ok (seqRun init step j.val ω) = true}
     have hL : (Measure.pi μ).real E_j =
         ∫ ω', ∫ a, E_j.indicator (1 : ((i : Fin (n + 1)) → α i) → ℝ)
           (j.insertNth a ω') ∂(μ j) ∂π' := by
@@ -995,41 +1002,41 @@ theorem measureReal_seqRun_firstFail_le {N : ℕ} {α : Fin N → Type*} {S : Ty
       exact integral_prod_symm _ Integrable.of_finite
     rw [hL, hR, ← integral_const_mul]
     refine integral_mono Integrable.of_finite Integrable.of_finite fun ω' ↦ ?_
-    let s₀ : S := seqRun init step j.1 (j.insertNth a₀ ω')
+    let s₀ : S := seqRun init step j.val (j.insertNth a₀ ω')
     have h_inner_R : ∫ a, A_j.indicator (1 : ((i : Fin (n + 1)) → α i) → ℝ)
         (j.insertNth a ω') ∂(μ j) = if ok s₀ = true then 1 else 0 := by
       have h_fun : (fun a ↦ A_j.indicator (1 : ((i : Fin (n + 1)) → α i) → ℝ)
           (j.insertNth a ω')) = fun _ ↦ if ok s₀ = true then 1 else 0 := by
         funext a
-        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.1 ≤ j.1) a a₀ ω'
+        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.val ≤ j.val) a a₀ ω'
         by_cases hs : ok s₀ = true
-        · have hs' : ok (seqRun init step j.1 (j.insertNth a₀ ω')) = true := hs
+        · have hs' : ok (seqRun init step j.val (j.insertNth a₀ ω')) = true := hs
           have ha : j.insertNth a ω' ∈ A_j := by simp [A_j, h_eq, hs']
           simp [ha, hs]
-        · have hs' : ok (seqRun init step j.1 (j.insertNth a₀ ω')) = false :=
+        · have hs' : ok (seqRun init step j.val (j.insertNth a₀ ω')) = false :=
             Bool.eq_false_iff.mpr hs
           have ha : j.insertNth a ω' ∉ A_j := by simp [A_j, h_eq, hs']
           simp [ha, hs]
       rw [h_fun, integral_const, probReal_univ, one_smul]
     rw [h_inner_R]
     cases hs : ok s₀
-    · have hs' : ok (seqRun init step j.1 (j.insertNth a₀ ω')) = false := hs
+    · have hs' : ok (seqRun init step j.val (j.insertNth a₀ ω')) = false := hs
       have h_zero : (fun a ↦ E_j.indicator (1 : ((i : Fin (n + 1)) → α i) → ℝ)
           (j.insertNth a ω')) = fun _ ↦ 0 := by
         funext a
-        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.1 ≤ j.1) a a₀ ω'
+        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.val ≤ j.val) a a₀ ω'
         have ha : j.insertNth a ω' ∉ E_j := by
           simp [E_j, mem_seqRunFirstFail_iff, h_eq, hs']
         simp [ha]
       simp [h_zero]
-    · have hs' : ok (seqRun init step j.1 (j.insertNth a₀ ω')) = true := hs
+    · have hs' : ok (seqRun init step j.val (j.insertNth a₀ ω')) = true := hs
       have h_ind : (fun a ↦ E_j.indicator (1 : ((i : Fin (n + 1)) → α i) → ℝ)
           (j.insertNth a ω')) =
           {a | ok (step j s₀ a) = false}.indicator (1 : α j → ℝ) := by
         funext a
-        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.1 ≤ j.1) a a₀ ω'
-        have h_succ : seqRun init step (j.1 + 1) (j.insertNth a ω') = step j s₀ a := by
-          rw [seqRun_succ_of_lt init step j.2, h_eq, Fin.insertNth_apply_same]
+        have h_eq := seqRun_insertNth_of_le init step (le_rfl : j.val ≤ j.val) a a₀ ω'
+        have h_succ : seqRun init step (j.val + 1) (j.insertNth a ω') = step j s₀ a := by
+          rw [seqRun_succ_of_lt init step j.isLt, h_eq, Fin.insertNth_apply_same]
         by_cases hfail : ok (step j s₀ a) = false
         · have ha : j.insertNth a ω' ∈ E_j := by
             simp [E_j, mem_seqRunFirstFail_iff, h_eq, hs', h_succ, hfail]
@@ -1055,7 +1062,7 @@ theorem measureReal_seqRun_stoppedFail_le {N : ℕ} {α : Fin N → Type*} {S : 
   refine Finset.sum_le_sum fun j _ ↦ ?_
   have hp_nonneg : 0 ≤ p j := measureReal_nonneg.trans (h_step j init h_init)
   have h_le : (Measure.pi μ).real (seqRunFirstFail init step ok j) ≤
-      p j * (Measure.pi μ).real {ω | ok (seqRun init step j.1 ω) = true} :=
+      p j * (Measure.pi μ).real {ω | ok (seqRun init step j.val ω) = true} :=
     measureReal_seqRun_firstFail_le μ init step ok j (p j) (h_step j)
   exact h_le.trans (mul_le_of_le_one_right hp_nonneg measureReal_le_one)
 

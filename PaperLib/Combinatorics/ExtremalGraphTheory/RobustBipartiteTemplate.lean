@@ -44,6 +44,11 @@ API, degree-ratio impossibility bound, and explicit finite witnesses under stand
   `SimpleGraph.instDecidableRelCompleteBipartiteFinSeven`,
   `SimpleGraph.isRobustlyMatchableBipartite_completeBipartiteFinSeven`,
   `SimpleGraph.not_exists_robustlyMatchableBipartite_one_fiftyEight`
+
+## References
+
+* Candida Bowtell, Patrick Morris, Yanitsa Pehova, Katherine Staden, *Universality for
+  transversal Hamilton cycles*, arXiv:2310.04138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ def IsRobustlyMatchableBipartite (B : SimpleGraph V) [DecidableRel B.Adj]
     (∀ u v, B.Adj u v → (u ∈ X ∧ v ∈ Y ∪ Z) ∨ (u ∈ Y ∪ Z ∧ v ∈ X)) ∧
     X.card = 3 * m ∧ Y.card = 2 * m ∧ Z.card = m + r ∧
     2 ≤ B.minDegree ∧ B.maxDegree ≤ 40 ∧
-    ∀ Z' ⊆ Z, Z'.card = r → ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.1 (mat x).1
+    ∀ Z' ⊆ Z, Z'.card = r → ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.val (mat x).val
 
 /-- Definitional unfolding of `SimpleGraph.IsRobustlyMatchableBipartite`. -/
 lemma isRobustlyMatchableBipartite_def (B : SimpleGraph V) [DecidableRel B.Adj]
@@ -76,7 +81,8 @@ lemma isRobustlyMatchableBipartite_def (B : SimpleGraph V) [DecidableRel B.Adj]
         (∀ u v, B.Adj u v → (u ∈ X ∧ v ∈ Y ∪ Z) ∨ (u ∈ Y ∪ Z ∧ v ∈ X)) ∧
         X.card = 3 * m ∧ Y.card = 2 * m ∧ Z.card = m + r ∧
         2 ≤ B.minDegree ∧ B.maxDegree ≤ 40 ∧
-        ∀ Z' ⊆ Z, Z'.card = r → ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.1 (mat x).1 := by
+        ∀ Z' ⊆ Z, Z'.card = r →
+            ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.val (mat x).val := by
   rfl
 
 /-- Characterization of `SimpleGraph.IsRobustlyMatchableBipartite`. -/
@@ -88,7 +94,8 @@ lemma isRobustlyMatchableBipartite_iff (B : SimpleGraph V) [DecidableRel B.Adj]
         (∀ u v, B.Adj u v → (u ∈ X ∧ v ∈ Y ∪ Z) ∨ (u ∈ Y ∪ Z ∧ v ∈ X)) ∧
         X.card = 3 * m ∧ Y.card = 2 * m ∧ Z.card = m + r ∧
         2 ≤ B.minDegree ∧ B.maxDegree ≤ 40 ∧
-        ∀ Z' ⊆ Z, Z'.card = r → ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.1 (mat x).1 := by
+        ∀ Z' ⊆ Z, Z'.card = r →
+            ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.val (mat x).val := by
   rfl
 
 namespace IsRobustlyMatchableBipartite
@@ -157,7 +164,7 @@ lemma maxDegree_le (h : IsRobustlyMatchableBipartite B X Y Z m r) : B.maxDegree 
 /-- Removing any `r`-subset `Z' ⊆ Z` leaves a perfect matching between `X` and `Y ∪ (Z \ Z')`. -/
 lemma exists_matching (h : IsRobustlyMatchableBipartite B X Y Z m r)
     {Z' : Finset V} (hZ'sub : Z' ⊆ Z) (hZ'card : Z'.card = r) :
-    ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.1 (mat x).1 :=
+    ∃ mat : ↥X ≃ ↥(Y ∪ (Z \ Z')), ∀ x : ↥X, B.Adj x.val (mat x).val :=
   h.2.2.2.2.2.2.2.2.2.2 Z' hZ'sub hZ'card
 
 /-- For `x ∈ X`, the degree of `x` equals its cross-degree into `Y ∪ Z`. -/
@@ -250,25 +257,26 @@ private lemma isRobustlyMatchableBipartite_of_iso {V W : Type*} [Fintype V] [Fin
   have hset : Y.map f ∪ (Z.map f \ Z') = (Y ∪ (Z \ Z₀)).map f := by
     rw [hZ'eq, Finset.map_union, Finset.map_sdiff]
   let eX : ↥(X.map f) ≃ ↥X :=
-    { toFun := fun y ↦ ⟨φ.symm y.1, by
-        rcases Finset.mem_map.mp y.2 with ⟨x, hx, hxy⟩
-        exact (φ.injective (by simpa [f] using hxy) : x = φ.symm y.1) ▸ hx⟩
-      invFun := fun x ↦ ⟨φ x.1, Finset.mem_map_of_mem f x.2⟩
-      left_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1)
-      right_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1) }
+    { toFun := fun y ↦ ⟨φ.symm y.val, by
+        rcases Finset.mem_map.mp y.property with ⟨x, hx, hxy⟩
+        exact (φ.injective (by simpa [f] using hxy) : x = φ.symm y.val) ▸ hx⟩
+      invFun := fun x ↦ ⟨φ x.val, Finset.mem_map_of_mem f x.property⟩
+      left_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val)
+      right_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val) }
   let eW : ↥(Y ∪ (Z \ Z₀)) ≃ ↥(Y.map f ∪ (Z.map f \ Z')) :=
-    { toFun := fun u ↦ ⟨φ u.1, hset ▸ Finset.mem_map_of_mem f u.2⟩
-      invFun := fun w ↦ ⟨φ.symm w.1, by
-        have hw : w.1 ∈ (Y ∪ (Z \ Z₀)).map f := hset ▸ (w.2 : w.1 ∈ Y.map f ∪ (Z.map f \ Z'))
+    { toFun := fun u ↦ ⟨φ u.val, hset ▸ Finset.mem_map_of_mem f u.property⟩
+      invFun := fun w ↦ ⟨φ.symm w.val, by
+        have hw : w.val ∈ (Y ∪ (Z \ Z₀)).map f :=
+            hset ▸ (w.property : w.val ∈ Y.map f ∪ (Z.map f \ Z'))
         rcases Finset.mem_map.mp hw with ⟨u, hu, huw⟩
-        have hueq : u = φ.symm w.1 :=
-          φ.injective ((huw : φ u = w.1).trans (φ.apply_symm_apply w.1).symm)
+        have hueq : u = φ.symm w.val :=
+          φ.injective ((huw : φ u = w.val).trans (φ.apply_symm_apply w.val).symm)
         rw [← hueq]; exact hu⟩
-      left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.1) }
+      left_inv := fun u ↦ Subtype.ext (φ.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (φ.apply_symm_apply w.val) }
   refine ⟨(eX.trans mat).trans eW, fun x ↦ ?_⟩
   have hx := φ.map_adj_iff.mpr (hmat (eX x))
-  rwa [show φ (eX x).1 = x.1 from φ.apply_symm_apply x.1] at hx
+  rwa [show φ (eX x).val = x.val from φ.apply_symm_apply x.val] at hx
 
 /-- A graph isomorphism `φ : B ≃g H` transports `SimpleGraph.IsRobustlyMatchableBipartite`. -/
 lemma isRobustlyMatchableBipartite_map {V W : Type*} [Fintype V] [Fintype W]
@@ -386,9 +394,9 @@ theorem isRobustlyMatchableBipartite_completeBipartiteFinSeven :
       Finset.card_sdiff_of_subset hZ'sub, hZ'card]; decide
   let mat : ↥({0, 1, 2} : Finset (Fin 7)) ≃ ↥({3, 4} ∪ ({5, 6} \ Z') : Finset (Fin 7)) :=
     Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hWcard]; decide)
-  refine ⟨mat, fun x ↦ (completeBipartiteFinSeven_adj x.1 (mat x).1).mpr (Or.inl ⟨?_, ?_⟩)⟩
-  · have hx' := x.2; simp only [Finset.mem_insert, Finset.mem_singleton] at hx'; omega
-  · have hy' := (mat x).2
+  refine ⟨mat, fun x ↦ (completeBipartiteFinSeven_adj x.val (mat x).val).mpr (Or.inl ⟨?_, ?_⟩)⟩
+  · have hx' := x.property; simp only [Finset.mem_insert, Finset.mem_singleton] at hx'; omega
+  · have hy' := (mat x).property
     simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton] at hy'
     omega
 

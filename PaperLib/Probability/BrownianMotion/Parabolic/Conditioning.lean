@@ -17,8 +17,13 @@ Schur-complement conditioning, conditioned coefficients, Brownian decompositions
 `IdentDistrib` invariance.
 
 *
-  (`\label{sec:bm-parabolic-conditioning}`): `\label{def:bm-parabolic-conditioning}`,
-  `\label{thm:bm-parabolic-conditioning-gauss}`, `\label{thm:bm-parabolic-conditioning-law}`.
+:
+.
+
+## References
+
+* Josselin Garnier, Laurent Mertz, *A control variate method based on polynomial approximation
+  of Brownian path*, arXiv:2511.08021 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,9 +199,9 @@ theorem IsBrownianReal.covariance_parabolicFineInc_parabolicCoarseInc (hB : IsBr
     (T : ℝ≥0) {N : ℕ} (hN : 0 < N) {q : ℕ} (hq : 0 < q) (i : ℕ) {j : ℕ} (hj : j < q) :
     cov[parabolicFineInc B T N q i j, parabolicCoarseInc B T N i; P] = (T : ℝ) / (N * q) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  rw [show parabolicCoarseInc B T N i = fun ω ↦ ∑ k : Fin q, parabolicFineInc B T N q i k.1 ω from
+  rw [show parabolicCoarseInc B T N i = fun ω ↦ ∑ k : Fin q, parabolicFineInc B T N q i k.val ω from
       funext (parabolicCoarseInc_eq_sum_parabolicFineInc B T hq.ne' i),
-    covariance_fun_sum_right (fun k : Fin q ↦ hB.memLp_parabolicFineInc T N q i k.1)
+    covariance_fun_sum_right (fun k : Fin q ↦ hB.memLp_parabolicFineInc T N q i k.val)
       (hB.memLp_parabolicFineInc T N q i j)]
   simp_rw [hB.covariance_parabolicFineInc T hN hq i j _]
   rw [Finset.sum_eq_single ⟨j, hj⟩
@@ -426,8 +431,8 @@ theorem gaussianCondMean_parabolicCellCov {T : ℝ≥0} (hT : 0 < T) {N : ℕ} (
         else ((T : ℝ) / (N * q)) *
           ∑ j : Fin q, ((q : ℝ) + 1 / 2 - ((j : ℝ) + 1)) * x₂ j) := by
   have hh' : (T : ℝ) / (N * q) ≠ 0 := by positivity
-  have hofLp (M : Matrix (Fin 2) (Fin q) ℝ) : (M.toEuclideanLin x₂).ofLp = M.mulVec x₂.ofLp := by
-    simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) _ x₂
+  have hofLp (M : Matrix (Fin 2) (Fin q) ℝ) : (M.toEuclideanLin x₂).ofLp = M.mulVec x₂.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) M x₂
   rw [EuclideanSpace.gaussianCondMean_of_posDef 0
       (posDef_parabolicCellCov_submatrix_inr hT hN hq),
     parabolicCellCov_submatrix_inr_inv hT hN hq]
@@ -520,8 +525,8 @@ theorem IsBrownianReal.covMatrix_map_parabolicCellVec (hB : IsBrownianReal B P)
     TauCeti.covMatrix (P.map (parabolicCellVec B T N q i)) = parabolicCellCov T N q := by
   have hG := hB.hasGaussianLaw_parabolicCellVec T hN q i
   have h01 := hB.covariance_parabolicCoarseInc_parabolicCoarseInt T hN i
-  have h0j (m : Fin q) := hB.covariance_parabolicFineInc_parabolicCoarseInc T hN hq i m.2
-  have h1j (m : Fin q) := hB.covariance_parabolicFineInc_parabolicCoarseInt hT hN hq i m.2
+  have h0j (m : Fin q) := hB.covariance_parabolicFineInc_parabolicCoarseInc T hN hq i m.isLt
+  have h1j (m : Fin q) := hB.covariance_parabolicFineInc_parabolicCoarseInt hT hN hq i m.isLt
   ext a b
   rw [TauCeti.covMatrix_apply, covariance_map (by fun_prop) (by fun_prop) hG.aemeasurable]
   simp only [Function.comp_def]
@@ -546,7 +551,7 @@ theorem IsBrownianReal.covMatrix_map_parabolicCellVec (hB : IsBrownianReal B P)
     · simpa only [Fin.mk_one, parabolicCellVec_eval_inl_one, parabolicCellVec_eval_inr,
         parabolicCellCov_inr_inl_1] using h1j j
   · simpa only [parabolicCellVec_eval_inr, parabolicCellCov_inr_inr, Fin.ext_iff] using
-      hB.covariance_parabolicFineInc T hN hq i j.1 k.1
+      hB.covariance_parabolicFineInc T hN hq i j.val k.val
 
 /-- `parabolicCellCov T N q` is positive semidefinite whenever `0 < T`, `0 < N`, and `0 < q`. -/
 theorem posSemidef_parabolicCellCov {T : ℝ≥0} (hT : 0 < T) {N : ℕ} (hN : 0 < N)
@@ -586,8 +591,8 @@ theorem IsBrownianReal.hasLaw_parabolicCellVec (hB : IsBrownianReal B P)
       hB.covMatrix_map_parabolicCellVec hT hN hq i,
       covarianceBilin_multivariateGaussian (posSemidef_parabolicCellCov hT hN hq)]
     have hx : ((parabolicCellCov T N q).toEuclideanLin y).ofLp =
-        Matrix.mulVec (parabolicCellCov T N q) y.ofLp := by
-      simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) _ y
+        Matrix.mulVec (parabolicCellCov T N q) y.ofLp :=
+      Matrix.ofLp_toLpLin (p := 2) (q := 2) (parabolicCellCov T N q) y
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, hx, dotProduct, mul_comm]
 
 /-- **Conditional Gaussian distribution of `(ΔW, ΔI)` given `δW`**:
@@ -661,41 +666,41 @@ theorem sum_parabolicCondWeight_sq {q : ℕ} (hq : 0 < q) :
   field_simp [hq_ne]; linarith
 
 /-- Block index bound `i.1 * q + j.1 < N * q` for `i : Fin N` and `j : Fin q`. -/
-theorem parabolicFineBlock_lt {N q : ℕ} (i : Fin N) (j : Fin q) : i.1 * q + j.1 < N * q :=
-  (Nat.add_lt_add_left j.2 (i.1 * q)).trans_le
-    (by simpa only [Nat.succ_mul] using Nat.mul_le_mul_right q i.2)
+theorem parabolicFineBlock_lt {N q : ℕ} (i : Fin N) (j : Fin q) : i.val * q + j.val < N * q :=
+  (Nat.add_lt_add_left j.isLt (i.val * q)).trans_le
+    (by simpa only [Nat.succ_mul] using Nat.mul_le_mul_right q i.isLt)
 
 private lemma fine_block_inj {N q : ℕ} {i₁ i₂ : Fin N} {j₁ j₂ : Fin q}
-    (h : i₁.1 * q + j₁.1 = i₂.1 * q + j₂.1) : i₁ = i₂ ∧ j₁ = j₂ := by
-  have hi : i₁.1 = i₂.1 := by
-    by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt <;> nlinarith [j₁.2, j₂.2]
+    (h : i₁.val * q + j₁.val = i₂.val * q + j₂.val) : i₁ = i₂ ∧ j₁ = j₂ := by
+  have hi : i₁.val = i₂.val := by
+    by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt <;> nlinarith [j₁.isLt, j₂.isLt]
   exact ⟨Fin.ext hi, Fin.ext (by nlinarith)⟩
 
 /-- Conditioned coarse increment coefficient from fine increments `g : Fin (N * q) → Ω → ℝ`. -/
 def parabolicCondInc (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (i : Fin N) (ω : Ω) : ℝ :=
-  (∑ j : Fin q, g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
+  (∑ j : Fin q, g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
 
 /-- Definitional expansion of `parabolicCondInc`. -/
 theorem parabolicCondInc_def (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (i : Fin N) :
     parabolicCondInc N q g i = fun ω ↦
-      (∑ j : Fin q, g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q := by rfl
+      (∑ j : Fin q, g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q := by rfl
 
 /-- Pointwise evaluation of `parabolicCondInc`. -/
 @[simp, grind =] theorem parabolicCondInc_apply (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (i : Fin N)
     (ω : Ω) : parabolicCondInc N q g i ω =
-      (∑ j : Fin q, g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q := by rfl
+      (∑ j : Fin q, g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q := by rfl
 
 /-- Conditioned coarse parabolic tilt coefficient from fine increments `g` and residual `gHat`. -/
 def parabolicCondTilt (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (gHat : Fin N → Ω → ℝ)
     (i : Fin N) (ω : Ω) : ℝ := (Real.sqrt 3 / Real.sqrt q) *
   ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-      g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) + gHat i ω / Real.sqrt (3 * q))
+      g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) + gHat i ω / Real.sqrt (3 * q))
 
 /-- Definitional expansion of `parabolicCondTilt`. -/
 theorem parabolicCondTilt_def (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (gHat : Fin N → Ω → ℝ)
     (i : Fin N) : parabolicCondTilt N q g gHat i = fun ω ↦ (Real.sqrt 3 / Real.sqrt q) *
       ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-          g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) +
+          g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) +
         gHat i ω / Real.sqrt (3 * q)) := by rfl
 
 /-- Pointwise evaluation of `parabolicCondTilt`. -/
@@ -703,35 +708,35 @@ theorem parabolicCondTilt_def (N q : ℕ) (g : Fin (N * q) → Ω → ℝ) (gHat
     (gHat : Fin N → Ω → ℝ) (i : Fin N) (ω : Ω) :
     parabolicCondTilt N q g gHat i ω = (Real.sqrt 3 / Real.sqrt q) *
       ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-          g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) +
+          g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) +
         gHat i ω / Real.sqrt (3 * q)) := by rfl
 
 /-- Conditioned coarse parabolic tilt coefficient from fine increments `g` and fine tilts `f`. -/
 def parabolicCondTiltFull (N q : ℕ) (g f : Fin (N * q) → Ω → ℝ) (i : Fin N) (ω : Ω) : ℝ :=
   (Real.sqrt 3 / Real.sqrt q) * ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-      g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) +
-    (∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / (Real.sqrt 3 * q))
+      g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) +
+    (∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / (Real.sqrt 3 * q))
 
 /-- Definitional expansion of `parabolicCondTiltFull`. -/
 theorem parabolicCondTiltFull_def (N q : ℕ) (g f : Fin (N * q) → Ω → ℝ) (i : Fin N) :
     parabolicCondTiltFull N q g f i = fun ω ↦ (Real.sqrt 3 / Real.sqrt q) *
       ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-          g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) +
-        (∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) /
+          g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) +
+        (∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) /
           (Real.sqrt 3 * q)) := by rfl
 
 /-- Pointwise evaluation of `parabolicCondTiltFull`. -/
 @[simp, grind =] theorem parabolicCondTiltFull_apply (N q : ℕ) (g f : Fin (N * q) → Ω → ℝ)
     (i : Fin N) (ω : Ω) : parabolicCondTiltFull N q g f i ω = (Real.sqrt 3 / Real.sqrt q) *
       ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-          g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) +
-        (∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) /
+          g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) +
+        (∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) /
           (Real.sqrt 3 * q)) := by rfl
 
 /-- `parabolicCondTiltFull` equals `parabolicCondTilt` at the block average of `f`. -/
 theorem parabolicCondTiltFull_eq_parabolicCondTilt (N q : ℕ) (g f : Fin (N * q) → Ω → ℝ)
     (i : Fin N) (ω : Ω) : parabolicCondTiltFull N q g f i ω = parabolicCondTilt N q g
-      (fun i' ω' ↦ (∑ j : Fin q, f ⟨i'.1 * q + j.1, parabolicFineBlock_lt i' j⟩ ω') /
+      (fun i' ω' ↦ (∑ j : Fin q, f ⟨i'.val * q + j.val, parabolicFineBlock_lt i' j⟩ ω') /
         Real.sqrt q) i ω := by
   rw [parabolicCondTiltFull_apply, parabolicCondTilt_apply, div_div,
     ← Real.sqrt_mul (Nat.cast_nonneg q), show (q : ℝ) * (3 * q) = 3 * (q : ℝ) ^ 2 by ring,
@@ -746,9 +751,9 @@ theorem parabolicCondInc_parabolicStdInc (W : ℝ≥0 → Ω → ℝ) {T : ℝ�
     rw [← Real.sqrt_mul (by positivity)]; congr 1; field_simp [(Nat.cast_pos.mpr hq).ne']
   rw [parabolicCondInc_apply]; simp only [parabolicStdInc_def, Nat.cast_mul]
   rw [← Finset.sum_div, Fin.sum_univ_eq_sum_range (fun j : ℕ ↦
-      W (parabolicGridPt T (N * q) (i.1 * q + j + 1)) ω -
-        W (parabolicGridPt T (N * q) (i.1 * q + j)) ω),
-    ← coarseIncrement_eq_sum_fineIncrement W T hq.ne' i.1 ω, div_div, hsqrt]
+      W (parabolicGridPt T (N * q) (i.val * q + j + 1)) ω -
+        W (parabolicGridPt T (N * q) (i.val * q + j)) ω),
+    ← coarseIncrement_eq_sum_fineIncrement W T hq.ne' i.val ω, div_div, hsqrt]
 
 /-- Pathwise Brownian decomposition of `parabolicStdTilt W T N i` via `parabolicCondTiltFull`. -/
 theorem parabolicCondTiltFull_parabolicStdCoeffs {W : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} (hT : 0 < T)
@@ -763,10 +768,10 @@ theorem parabolicCondTiltFull_parabolicStdCoeffs {W : ℝ≥0 → Ω → ℝ} {T
   have hsqrt : Real.sqrt ((T : ℝ) / (N * q)) * Real.sqrt q = Real.sqrt ((T : ℝ) / N) := by
     rw [← Real.sqrt_mul (by positivity)]; congr 1; field_simp [hq_pos.ne']
   rw [parabolicCondTiltFull_apply, parabolicStdTilt_def]; dsimp only
-  rw [coarseTilt_eq_sum_fine hT hN.ne' hq.ne' i.1 hcont, h12, ← hsqrt,
+  rw [coarseTilt_eq_sum_fine hT hN.ne' hq.ne' i.val hcont, h12, ← hsqrt,
     Fin.sum_univ_eq_sum_range (fun j : ℕ ↦
-      (1 + (1 - 2 * ((j : ℝ) + 1)) / q) * parabolicStdInc W T (N * q) (i.1 * q + j) ω),
-    Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ parabolicStdTilt W T (N * q) (i.1 * q + j) ω)]
+      (1 + (1 - 2 * ((j : ℝ) + 1)) / q) * parabolicStdInc W T (N * q) (i.val * q + j) ω),
+    Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ parabolicStdTilt W T (N * q) (i.val * q + j) ω)]
   field_simp [(Real.sqrt_pos.mpr (by positivity : 0 < (T : ℝ) / ((N : ℝ) * q))).ne',
     (Real.sqrt_pos.mpr hq_pos).ne', (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)).ne']
 
@@ -776,34 +781,34 @@ theorem parabolicCondTilt_parabolicStdCoeffs {W : ℝ≥0 → Ω → ℝ} {T : �
     (hcont : Continuous (fun u ↦ W u ω)) :
     parabolicCondTilt N q (fun k ω ↦ parabolicStdInc W T (N * q) k ω)
         (fun i' ω' ↦ (∑ j : Fin q,
-          parabolicStdTilt W T (N * q) (i'.1 * q + j.1) ω') / Real.sqrt q) i ω =
+          parabolicStdTilt W T (N * q) (i'.val * q + j.val) ω') / Real.sqrt q) i ω =
       parabolicStdTilt W T N i ω :=
   (parabolicCondTiltFull_eq_parabolicCondTilt N q _ _ i ω).symm.trans
     (parabolicCondTiltFull_parabolicStdCoeffs hT hN hq i hcont)
 
 private lemma memLp_block_sum {N q : ℕ} {X : Fin (N * q) → Ω → ℝ} (hm : ∀ k, MemLp (X k) 2 P)
     (u : Fin q → ℝ) (i : Fin N) : MemLp
-      (fun ω ↦ ∑ j : Fin q, u j * X ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) 2 P := by
+      (fun ω ↦ ∑ j : Fin q, u j * X ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) 2 P := by
   have h := memLp_finsetSum' (Finset.univ : Finset (Fin q)) fun j _ ↦
-    (hm ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩).const_mul (u j)
-  have h' : (∑ j : Fin q, fun ω ↦ u j * X ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) =
-      fun ω ↦ ∑ j : Fin q, u j * X ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω :=
+    (hm ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩).const_mul (u j)
+  have h' : (∑ j : Fin q, fun ω ↦ u j * X ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) =
+      fun ω ↦ ∑ j : Fin q, u j * X ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω :=
     funext fun ω ↦ Finset.sum_apply ω Finset.univ _
   exact h' ▸ h
 
 private lemma cov_block_sum [IsProbabilityMeasure P] {N q : ℕ} {X : Fin (N * q) → Ω → ℝ}
     (hm : ∀ k, MemLp (X k) 2 P) (hcov : ∀ k₁ k₂, cov[X k₁, X k₂; P] = if k₁ = k₂ then 1 else 0)
     (w₁ w₂ : Fin q → ℝ) (i₁ i₂ : Fin N) :
-    cov[fun ω ↦ ∑ j : Fin q, w₁ j * X ⟨i₁.1 * q + j.1, parabolicFineBlock_lt i₁ j⟩ ω,
-      fun ω ↦ ∑ m : Fin q, w₂ m * X ⟨i₂.1 * q + m.1, parabolicFineBlock_lt i₂ m⟩ ω; P] =
+    cov[fun ω ↦ ∑ j : Fin q, w₁ j * X ⟨i₁.val * q + j.val, parabolicFineBlock_lt i₁ j⟩ ω,
+      fun ω ↦ ∑ m : Fin q, w₂ m * X ⟨i₂.val * q + m.val, parabolicFineBlock_lt i₂ m⟩ ω; P] =
       if i₁ = i₂ then ∑ j : Fin q, w₁ j * w₂ j else 0 := by
   rw [covariance_fun_sum_fun_sum (fun j ↦ (hm _).const_mul _) (fun m ↦ (hm _).const_mul _)]
   have hterm (j m : Fin q) :
-      cov[fun ω ↦ w₁ j * X ⟨i₁.1 * q + j.1, parabolicFineBlock_lt i₁ j⟩ ω,
-        fun ω ↦ w₂ m * X ⟨i₂.1 * q + m.1, parabolicFineBlock_lt i₂ m⟩ ω; P] =
+      cov[fun ω ↦ w₁ j * X ⟨i₁.val * q + j.val, parabolicFineBlock_lt i₁ j⟩ ω,
+        fun ω ↦ w₂ m * X ⟨i₂.val * q + m.val, parabolicFineBlock_lt i₂ m⟩ ω; P] =
         if i₁ = i₂ ∧ j = m then w₁ j * w₂ j else 0 := by
-    have hidx : (⟨i₁.1 * q + j.1, parabolicFineBlock_lt i₁ j⟩ : Fin (N * q)) =
-        ⟨i₂.1 * q + m.1, parabolicFineBlock_lt i₂ m⟩ ↔ i₁ = i₂ ∧ j = m :=
+    have hidx : (⟨i₁.val * q + j.val, parabolicFineBlock_lt i₁ j⟩ : Fin (N * q)) =
+        ⟨i₂.val * q + m.val, parabolicFineBlock_lt i₂ m⟩ ↔ i₁ = i₂ ∧ j = m :=
       ⟨fun h ↦ fine_block_inj (Fin.ext_iff.mp h), by rintro ⟨rfl, rfl⟩; rfl⟩
     rw [covariance_const_mul_left, covariance_const_mul_right, hcov]; simp only [hidx]
     split_ifs with h <;> [obtain ⟨_, rfl⟩ := h; simp]; ring
@@ -837,12 +842,12 @@ private lemma iIndepFun_sumElim_blockAvg [IsProbabilityMeasure P] {N q : ℕ} (h
     (hg : ∀ k, HasLaw (g k) (gaussianReal 0 1) P)
     (hf : ∀ k, HasLaw (f k) (gaussianReal 0 1) P) :
     let fHat : Fin N → Ω → ℝ := fun i ω ↦
-      (∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
+      (∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
     iIndepFun (Sum.elim g fHat) P ∧ ∀ i : Fin N, HasLaw (fHat i) (gaussianReal 0 1) P := by
   intro fHat
   let L : ((Fin (N * q) ⊕ Fin (N * q)) → ℝ) →ₗ[ℝ] ((Fin (N * q) ⊕ Fin N) → ℝ) :=
     { toFun x := Sum.elim (fun k ↦ x (.inl k)) fun i ↦
-        (∑ j : Fin q, x (.inr ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩)) / Real.sqrt q
+        (∑ j : Fin q, x (.inr ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩)) / Real.sqrt q
       map_add' _ _ := by ext (k | i) <;> [rfl; simp [Finset.sum_add_distrib, add_div]]
       map_smul' _ _ := by ext (k | i) <;> [rfl; simp [← Finset.mul_sum, mul_div_assoc]] }
   have hhat_law : HasGaussianLaw (fun ω a ↦ Sum.elim g fHat a ω) P := by
@@ -866,8 +871,8 @@ private lemma iIndepFun_sumElim_blockAvg [IsProbabilityMeasure P] {N q : ℕ} (h
     · rw [covariance_comm]; simpa using hcross k₂ i₁
     · dsimp only [Sum.elim_inr, fHat]
       have h1 (i : Fin N) :
-          (fun ω ↦ ∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) =
-            fun ω ↦ ∑ j : Fin q, (1 : ℝ) * f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω :=
+          (fun ω ↦ ∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) =
+            fun ω ↦ ∑ j : Fin q, (1 : ℝ) * f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω :=
         funext fun ω ↦ Finset.sum_congr rfl fun j _ ↦ (one_mul _).symm
       rw [covariance_fun_div_left, covariance_fun_div_right, h1 i₁, h1 i₂, cov_block_sum hm_f
         (fun k₁ k₂ ↦ by simpa using hcov_in (.inr k₁) (.inr k₂)) (fun _ ↦ 1) (fun _ ↦ 1) i₁ i₂]
@@ -891,7 +896,7 @@ theorem IsBrownianReal.iIndepFun_parabolicStdInc_hatTilt (hB : IsBrownianReal B 
     {T : ℝ≥0} (hT : 0 < T) {N : ℕ} (hN : 0 < N) {q : ℕ} (hq : 0 < q) :
     let gStd : Fin (N * q) → Ω → ℝ := fun k ω ↦ parabolicStdInc B T (N * q) k ω
     let gHatStd : Fin N → Ω → ℝ := fun i ω ↦
-      (∑ j : Fin q, parabolicStdTilt B T (N * q) (i.1 * q + j.1) ω) / Real.sqrt q
+      (∑ j : Fin q, parabolicStdTilt B T (N * q) (i.val * q + j.val) ω) / Real.sqrt q
     iIndepFun (Sum.elim gStd gHatStd) P ∧
       (∀ k : Fin (N * q), HasLaw (gStd k) (gaussianReal 0 1) P) ∧
       (∀ i : Fin N, HasLaw (gHatStd i) (gaussianReal 0 1) P) := by
@@ -907,7 +912,7 @@ theorem IsBrownianReal.ae_parabolicCondTilt_eq_parabolicStdTilt (hB : IsBrownian
     {T : ℝ≥0} (hT : 0 < T) {N : ℕ} (hN : 0 < N) {q : ℕ} (hq : 0 < q) (i : Fin N) :
     ∀ᵐ ω ∂P, parabolicCondTilt N q (fun k ω ↦ parabolicStdInc B T (N * q) k ω)
         (fun i' ω' ↦ (∑ j : Fin q,
-          parabolicStdTilt B T (N * q) (i'.1 * q + j.1) ω') / Real.sqrt q) i ω =
+          parabolicStdTilt B T (N * q) (i'.val * q + j.val) ω') / Real.sqrt q) i ω =
       parabolicStdTilt B T N i ω :=
   hB.cont.mono fun _ h ↦ parabolicCondTilt_parabolicStdCoeffs hT hN hq i h
 
@@ -926,9 +931,9 @@ private lemma hasGaussianLaw_parabolicCondCoeffs {N q : ℕ}
       (if p.2 then parabolicCondInc N q g p.1 else parabolicCondTilt N q g gHat p.1) ω) P := by
   let L : ((Fin (N * q) ⊕ Fin N) → ℝ) →ₗ[ℝ] ((Fin N × Bool) → ℝ) :=
     { toFun x p := if p.2 then
-        (∑ j : Fin q, x (.inl ⟨p.1.1 * q + j.1, parabolicFineBlock_lt p.1 j⟩)) / Real.sqrt q
+        (∑ j : Fin q, x (.inl ⟨p.1.val * q + j.val, parabolicFineBlock_lt p.1 j⟩)) / Real.sqrt q
       else (Real.sqrt 3 / Real.sqrt q) * ((∑ j : Fin q, (1 + (1 - 2 * ((j : ℝ) + 1)) / q) *
-        x (.inl ⟨p.1.1 * q + j.1, parabolicFineBlock_lt p.1 j⟩)) +
+        x (.inl ⟨p.1.val * q + j.val, parabolicFineBlock_lt p.1 j⟩)) +
         x (.inr p.1) / Real.sqrt (3 * q))
       map_add' x y := by
         ext ⟨i, false | true⟩ <;> [simp [Finset.sum_add_distrib, mul_add, add_div];
@@ -951,7 +956,7 @@ theorem isGaussianProcess_parabolicCondCoeffs (N q : ℕ)
     IsGaussianProcess (fun p : Fin N × Bool ↦
       if p.2 then parabolicCondInc N q g p.1 else parabolicCondTilt N q g gHat p.1) P where
   hasGaussianLaw I := (hasGaussianLaw_parabolicCondCoeffs hind hg hgHat).map
-    ({ toFun x p := x p.1, map_add' _ _ := rfl, map_smul' _ _ := rfl } :
+    ({ toFun x p := x p.val, map_add' _ _ := rfl, map_smul' _ _ := rfl } :
       ((Fin N × Bool) → ℝ) →ₗ[ℝ] (I → ℝ)).toContinuousLinearMap
 
 /-- Covariance matrix of conditioned coefficients for independent standard Gaussians `(g, gHat)`.
@@ -972,7 +977,7 @@ theorem covariance_parabolicCondCoeffs [IsProbabilityMeasure P] {N q : ℕ} (hq 
     simpa using hcov_all (.inl k₁) (.inl k₂)
   let w : Fin q → ℝ := fun j ↦ 1 + (1 - 2 * ((j : ℝ) + 1)) / q
   let B (u : Fin q → ℝ) (i : Fin N) : Ω → ℝ := fun ω ↦
-    ∑ j : Fin q, u j * g ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω
+    ∑ j : Fin q, u j * g ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω
   let R (i : Fin N) : Ω → ℝ := fun ω ↦ gHat i ω / Real.sqrt (3 * q)
   have hinc (i) : parabolicCondInc N q g i = fun ω ↦ B (fun _ ↦ 1) i ω / Real.sqrt q := by
     ext ω; simp [B]
@@ -1116,7 +1121,7 @@ theorem iIndepFun_parabolicCondFullCoeffs [IsProbabilityMeasure P] {N q : ℕ} (
         HasLaw (if p.2 then parabolicCondInc N q g p.1 else parabolicCondTiltFull N q g f p.1)
           (gaussianReal 0 1) P := by
   let fHat : Fin N → Ω → ℝ := fun i ω ↦
-    (∑ j : Fin q, f ⟨i.1 * q + j.1, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
+    (∑ j : Fin q, f ⟨i.val * q + j.val, parabolicFineBlock_lt i j⟩ ω) / Real.sqrt q
   have hfHat := iIndepFun_sumElim_blockAvg hq hind hg hf
   have heq (p : Fin N × Bool) : (if p.2 then parabolicCondInc N q g p.1
         else parabolicCondTiltFull N q g f p.1) =
@@ -1164,7 +1169,7 @@ theorem exists_gluedWiener_parabolicConditioning_witness :
     let gStd : Fin 4 → (ℕ → C(unitInterval, ℝ)) → ℝ :=
       fun k ω ↦ parabolicStdInc gluedWienerProcess 1 4 k ω
     let gHatStd : Fin 2 → (ℕ → C(unitInterval, ℝ)) → ℝ := fun i ω ↦
-      (∑ j : Fin 2, parabolicStdTilt gluedWienerProcess 1 4 (i.1 * 2 + j.1) ω) / Real.sqrt 2
+      (∑ j : Fin 2, parabolicStdTilt gluedWienerProcess 1 4 (i.val * 2 + j.val) ω) / Real.sqrt 2
     Nontrivial (ℕ → C(unitInterval, ℝ)) ∧
       HasLaw (parabolicCellVec gluedWienerProcess 1 2 2 0)
         (multivariateGaussian 0 (parabolicCellCov 1 2 2)) stdWienerInfinitePi ∧

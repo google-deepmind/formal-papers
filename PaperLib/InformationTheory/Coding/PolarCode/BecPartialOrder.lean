@@ -42,6 +42,11 @@ BMSC channel-degradation path-reordering bounds by bit counts under standard Lea
   universal BMSC channel-degradation reordering lemmas and count-extremal bounds
   $W^{0^{n_0(\alpha)} 1^{n_1(\alpha)}} \preceq W^\alpha \preceq
   W^{1^{n_1(\alpha)} 0^{n_0(\alpha)}}$.
+
+## References
+
+* Liuquan Yao, Zhichao Liu, Yuan Li, Huazi Zhang, Jun Wang, et al., *New Partial Orders of Polar
+  Codes for BMSC*, arXiv:2404.06736 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

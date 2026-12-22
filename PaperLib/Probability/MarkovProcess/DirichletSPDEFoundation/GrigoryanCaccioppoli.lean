@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Probability.Diffusion.RiemannianBrownian
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 
 /-!
@@ -29,6 +32,11 @@ completeness, proved unconditionally under standard Lean axioms:
    equivalent to $\zeta \le T$, and an exploding Riemannian Brownian motion whose cemetery mass
    vanishes (in particular, under cutoff-exhaustion integral convergence) has almost surely infinite
    explosion time.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,7 +537,7 @@ theorem explosionTime_le_iff_eq_infty_of_cemetery_absorbed
     have hseq_infty : ∀ n : ℕ, ω (seq n) = OnePoint.infty := fun n ↦ by
       have hlt : explosionTime (fun t (_ : Unit) ↦ ω t) () < (seq n : ℝ≥0∞) :=
         hle.trans_lt (ENNReal.coe_lt_coe.mpr (lt_add_of_pos_right T
-          (Subtype.mk_lt_mk.mpr (by positivity))))
+          (NNReal.coe_pos.mp (show (0 : ℝ) < 1 / (n + 1 : ℝ) by positivity))))
       rw [explosionTime_apply] at hlt
       obtain ⟨_, ⟨s, rfl, hs⟩, hslt⟩ := sInf_lt_iff.mp hlt
       exact habs s (seq n) (ENNReal.coe_lt_coe.mp hslt).le hs
@@ -542,7 +550,8 @@ theorem explosionTime_le_iff_eq_infty_of_cemetery_absorbed
     have htend_within : Tendsto seq atTop (𝓝[Ioi T] T) :=
       tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ htend
         (Eventually.of_forall fun n ↦
-          lt_add_of_pos_right T (Subtype.mk_lt_mk.mpr (by positivity)))
+          lt_add_of_pos_right T
+            (NNReal.coe_pos.mp (show (0 : ℝ) < 1 / (n + 1 : ℝ) by positivity)))
     exact OnePoint.isClosed_infty.mem_of_tendsto ((hrc T).tendsto.comp htend_within)
       (Eventually.of_forall hseq_infty)
   · intro hT

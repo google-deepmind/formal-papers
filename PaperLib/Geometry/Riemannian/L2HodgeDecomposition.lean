@@ -46,6 +46,11 @@ On a compact Hausdorff boundaryless oriented smooth Riemannian manifold `(M, g, 
   `DifferentialForm.map_hodgeStarL2_coexactL2Submodule`,
   `DifferentialForm.map_hodgeStarL2_harmonicL2Submodule`,
   `DifferentialForm.mem_coexactL2Submodule_iff_mem_map_hodgeStarL2`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -611,7 +616,7 @@ theorem existsUnique_l2HodgeDecomposition
       ⟨coexactL2Proj o hpq w, coexactL2Proj_mem o hpq w⟩,
       ⟨harmonicL2Proj o hpq w, harmonicL2Proj_mem o hpq w⟩),
     exactL2Proj_add_coexactL2Proj_add_harmonicL2Proj o hpq w, fun t ht ↦ ?_⟩
-  obtain ⟨h1, h2, h3⟩ := l2Hodge_components_eq_of_sum t.1.2 t.2.1.2 t.2.2.2 ht
+  obtain ⟨h1, h2, h3⟩ := l2Hodge_components_eq_of_sum t.1.property t.2.1.property t.2.2.property ht
   exact Prod.ext (Subtype.ext h1) (Prod.ext (Subtype.ext h2) (Subtype.ext h3))
 
 /-- **Pythagorean `L²` Hodge norm identity**. -/

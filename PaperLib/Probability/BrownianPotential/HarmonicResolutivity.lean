@@ -36,6 +36,11 @@ boundary data, proved under standard Lean axioms.
   `ProbabilityTheory.isResolutiveControlled_of_integrable_brownianHarmonicMeasure`,
   `ProbabilityTheory.eqOn_brownianHarmonicOp_of_tendstoControlled`: Cornea–Beznea controlled
   resolutivity and uniqueness.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -119,7 +119,7 @@ private lemma quad_linear_vanish {a c : ℝ} (ha : 0 ≤ a)
 
 private lemma finsupp_abs_apply_aux {X : Type*} (φ : X →₀ ℝ) (x : X) : (|φ| : X → ℝ) x = |φ x| := by
   change (φ ⊔ -φ) x = |φ x|
-  rw [Finsupp.sup_apply, Finsupp.neg_apply, abs_eq_max_neg]
+  rw [Finsupp.sup_apply, neg_apply, abs_eq_max_neg]
 
 /-! ### Core Predicates and Elementary Characterizations -/
 
@@ -619,29 +619,29 @@ private lemma finsupp_sum_apply {ι : Type*} (s : Finset ι) (g : ι → X →�
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finsupp.add_apply, ih, Finset.sum_insert hi]
+  | insert i s hi ih => rw [Finset.sum_insert hi, add_apply, ih, Finset.sum_insert hi]
 
 private lemma finsuppOfFinsetFun_eq_sum (K : Finset X) (f : K → ℝ) :
-    finsuppOfFinsetFun K f = ∑ x : K, f x • Finsupp.single x.1 (1 : ℝ) := by
+    finsuppOfFinsetFun K f = ∑ x : K, f x • Finsupp.single x.val (1 : ℝ) := by
   classical
   ext y; rw [finsupp_sum_apply]
   by_cases hy : y ∈ K
   · rw [finsuppOfFinsetFun_apply_mem K f hy, Finset.sum_eq_single ⟨y, hy⟩]
     · simp
     · intro x _ hxy
-      have hne : x.1 ≠ y := fun h ↦ hxy (Subtype.ext h)
-      rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne' hne, smul_zero]
+      have hne : x.val ≠ y := fun h ↦ hxy (Subtype.ext h)
+      rw [smul_apply, Finsupp.single_eq_of_ne' hne, smul_zero]
     · intro h; exact absurd (Finset.mem_univ _) h
   · rw [finsuppOfFinsetFun_apply_notMem K f hy]
     refine (Finset.sum_eq_zero fun x _ ↦ ?_).symm
-    have hne : x.1 ≠ y := fun h ↦ hy (h ▸ x.2)
-    rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne' hne, smul_zero]
+    have hne : x.val ≠ y := fun h ↦ hy (h ▸ x.property)
+    rw [smul_apply, Finsupp.single_eq_of_ne' hne, smul_zero]
 
 private lemma schrodingerForm_finsuppOfFinsetFun_eq (hb : IsGraphWeight b) (q : X → ℝ)
     (K : Finset X) (f : K → ℝ) :
     schrodingerForm b q (finsuppOfFinsetFun K f) =
       ∑ x : K, ∑ y : K, f x * f y *
-        schrodingerBilin b q (Finsupp.single x.1 1) (Finsupp.single y.1 1) := by
+        schrodingerBilin b q (Finsupp.single x.val 1) (Finsupp.single y.val 1) := by
   classical
   have hlin_l : ∀ (s : Finset K) (g : K → X →₀ ℝ) (ψ : X →₀ ℝ),
       schrodingerBilin b q (∑ x ∈ s, g x) ψ = ∑ x ∈ s, schrodingerBilin b q (g x) ψ := by
@@ -678,13 +678,14 @@ private lemma exists_minimizer_on_finset [Infinite X] (hb : IsGraphWeight b)
       ((continuous_apply x).mul (continuous_apply y)).mul continuous_const
   have hF_pos : ∀ f : K → ℝ, f ≠ 0 → 0 < F f := fun f hf ↦
     schrodingerForm_pos_of_ne_zero hb hconn hnn fun h0 ↦ hf <| funext fun x ↦ by
-      have := DFunLike.congr_fun h0 x.1; simpa [finsuppOfFinsetFun_apply_mem K f x.2] using this
+      have := DFunLike.congr_fun h0 x.val; simpa [finsuppOfFinsetFun_apply_mem K f x.property]
+          using this
   have hF_hom : ∀ (c : ℝ) (f : K → ℝ), F (c • f) = c ^ 2 * F f := fun c f ↦ by
     have hsmul : finsuppOfFinsetFun K (c • f) = c • finsuppOfFinsetFun K f := by
       ext x; by_cases hx : x ∈ K <;>
         simp [finsuppOfFinsetFun_apply_mem, finsuppOfFinsetFun_apply_notMem, hx]
     dsimp only [F]; rw [hsmul, schrodingerForm_smul]
-  let e0 : K → ℝ := fun x ↦ if x.1 = o then 1 else 0
+  let e0 : K → ℝ := fun x ↦ if x.val = o then 1 else 0
   have he0_o : e0 ⟨o, ho⟩ = 1 := by simp [e0]
   have hnorm_e0 : ‖e0‖ = 1 := le_antisymm
     ((pi_norm_le_iff_of_nonneg zero_le_one).mpr fun x ↦ by dsimp only [e0]; split_ifs <;> norm_num)
@@ -743,13 +744,13 @@ private lemma exists_minimizer_on_finset [Infinite X] (hb : IsGraphWeight b)
     rw [hu_apply, finsuppOfFinsetFun_apply_mem K f0 ho, hf0_mem.1, abs_one]
   have hu_min : ∀ φ : X →₀ ℝ, φ.support ⊆ K → φ o = 1 →
       schrodingerForm b q u ≤ schrodingerForm b q φ := fun φ hφ_supp hφ_o ↦ by
-    have hφ_eq : φ = finsuppOfFinsetFun K (fun x ↦ φ x.1) := by
+    have hφ_eq : φ = finsuppOfFinsetFun K (fun x ↦ φ x.val) := by
       ext x; by_cases hx : x ∈ K
       · rw [finsuppOfFinsetFun_apply_mem K _ hx]
       · rw [finsuppOfFinsetFun_apply_notMem K _ hx]
         by_contra hne; exact hx (hφ_supp (Finsupp.mem_support_iff.mpr hne))
     have h2 : F f0 ≤ schrodingerForm b q φ := by
-      have := hf0_global (fun x ↦ φ x.1) hφ_o; dsimp only [F] at this; rwa [← hφ_eq] at this
+      have := hf0_global (fun x ↦ φ x.val) hφ_o; dsimp only [F] at this; rwa [← hφ_eq] at this
     exact (schrodingerForm_abs_le hb q _).trans h2
   have hu_harm : ∀ x ∈ K, x ≠ o → formalSchrodinger b q u x = 0 := fun x hx hxo ↦ by
     have hbilin0 : schrodingerBilin b q u (Finsupp.single x 1) = 0 :=
@@ -760,10 +761,10 @@ private lemma exists_minimizer_on_finset [Infinite X] (hb : IsGraphWeight b)
           · have hyx : y = x := by
               by_contra hne'
               exact Finsupp.mem_support_iff.mp hyt (by
-                rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne hne', smul_zero])
+                rw [smul_apply, Finsupp.single_eq_of_ne hne', smul_zero])
             exact hyx ▸ hx
         have hle := hu_min (u + t • Finsupp.single x 1) hsupp_t (by
-          rw [Finsupp.add_apply, hu_o, Finsupp.smul_apply, Finsupp.single_eq_of_ne hxo.symm,
+          rw [add_apply, hu_o, smul_apply, Finsupp.single_eq_of_ne hxo.symm,
             smul_zero, add_zero])
         rw [schrodingerForm_add hb, schrodingerBilin_smul_right, schrodingerForm_smul] at hle
         linarith
@@ -837,7 +838,7 @@ theorem exists_isGroundState_of_isCriticalForm [Countable X] [Infinite X]
       have := mul_lt_mul_of_pos_left hφ (inv_pos.mpr hφo_sq)
       have hcancel : ((φ o) ^ 2)⁻¹ * (ε * (φ o) ^ 2) = ε := by field_simp [hφo_ne]
       linarith
-    choose idx hidx using fun x : ψ.support ↦ hKcov x.1
+    choose idx hidx using fun x : ψ.support ↦ hKcov x.val
     let N := (Finset.univ : Finset ψ.support).sup idx
     have hN : ψ.support ⊆ K N := fun x hx ↦
       hKmono_le (Finset.le_sup (f := idx) (Finset.mem_univ ⟨x, hx⟩)) (hidx ⟨x, hx⟩)

@@ -25,6 +25,11 @@ and Lemma 3.3.8).
   `vertexFollowerSet_followerSetGraph`, `followerSetGraph_isFollowerSeparated`,
   `presentedShift_followerSetGraph`, `Subshift.isSofic_iff_finite_followerSetVertex`,
   `redundantFullShiftGraph`.
+
+## References
+
+* Klaus Thomsen, *On the future cover of a sofic shift*, arXiv:2512.01368 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ theorem LabeledGraph.toMergedVertex_def (G : LabeledGraph V E A) (v : V) :
     G.toMergedVertex v = ⟨G.vertexFollowerSet v, ⟨v, rfl⟩⟩ := by rfl
 
 @[simp, grind =] theorem LabeledGraph.coe_toMergedVertex (G : LabeledGraph V E A) (v : V) :
-    (G.toMergedVertex v).1 = G.vertexFollowerSet v := by rfl
+    (G.toMergedVertex v).val = G.vertexFollowerSet v := by rfl
 
 @[simp, grind =] theorem LabeledGraph.toMergedVertex_eq_iff {G : LabeledGraph V E A} {u v : V} :
     G.toMergedVertex u = G.toMergedVertex v ↔ G.vertexFollowerSet u = G.vertexFollowerSet v := by
@@ -76,8 +81,8 @@ instance instFiniteMergedVertex (G : LabeledGraph V E A) [Finite V] : Finite (Me
   /-- Target merged vertex. -/
   tgt : MergedVertex G
   /-- Existence of an underlying edge in `G` realizing `(src, label, tgt)`. -/
-  exists_edge : ∃ e : E, G.vertexFollowerSet (G.src e) = src.1 ∧
-    G.label e = label ∧ G.vertexFollowerSet (G.tgt e) = tgt.1
+  exists_edge : ∃ e : E, G.vertexFollowerSet (G.src e) = src.val ∧
+    G.label e = label ∧ G.vertexFollowerSet (G.tgt e) = tgt.val
 
 /-- Discrete topology on `MergedEdge G`. -/
 instance instTopologicalSpaceMergedEdge (G : LabeledGraph V E A) :
@@ -173,7 +178,7 @@ theorem mergedGraph_isEssential {G : LabeledGraph V E A} (hess : G.IsEssential) 
 /-- Target quotient law `e'.tgt.1 = seqLeftQuotient e'.label e'.src.1` when `G` is
 right-resolving. -/
 theorem MergedEdge.coe_tgt_eq_seqLeftQuotient {G : LabeledGraph V E A} (hrr : G.IsRightResolving)
-    (e' : MergedEdge G) : e'.tgt.1 = seqLeftQuotient e'.label e'.src.1 := by
+    (e' : MergedEdge G) : e'.tgt.val = seqLeftQuotient e'.label e'.src.val := by
   obtain ⟨e, hs, hl, ht⟩ := e'.exists_edge
   rw [← ht, ← hrr.seqLeftQuotient_vertexFollowerSet e, hl, hs]
 
@@ -228,13 +233,13 @@ private theorem exists_oneSidedShift_lift_mergedGraph {G : LabeledGraph V E A}
   choose liftEdge hlift_src hlift_map using fun (u : V) (e' : MergedEdge G)
     (h : (mergedGraph G).src e' = G.toMergedVertex u) ↦ exists_edge_of_mergedEdge_src_eq hrr hns h
   let state : ∀ n : ℕ, {u : V // (mergedGraph G).src (γ' n) = G.toMergedVertex u} :=
-    Nat.rec ⟨v, hsrc0⟩ fun n ih ↦ ⟨G.tgt (liftEdge ih.1 (γ' n) ih.2), by
-      have hm := (mergedGraphHom G).map_tgt (liftEdge ih.1 (γ' n) ih.2)
-      rw [hlift_map ih.1 (γ' n) ih.2, mergedGraphHom_vertMap] at hm
+    Nat.rec ⟨v, hsrc0⟩ fun n ih ↦ ⟨G.tgt (liftEdge ih.val (γ' n) ih.property), by
+      have hm := (mergedGraphHom G).map_tgt (liftEdge ih.val (γ' n) ih.property)
+      rw [hlift_map ih.val (γ' n) ih.property, mergedGraphHom_vertMap] at hm
       exact (LabeledGraph.mem_oneSidedShift_iff.mp hγ' n).symm.trans hm⟩
-  let γ : ℕ → E := fun n ↦ liftEdge (state n).1 (γ' n) (state n).2
+  let γ : ℕ → E := fun n ↦ liftEdge (state n).val (γ' n) (state n).property
   exact ⟨γ, LabeledGraph.mem_oneSidedShift_iff.mpr fun n ↦ (hlift_src _ _ _).symm,
-    hlift_src v (γ' 0) hsrc0, fun n ↦ hlift_map (state n).1 (γ' n) (state n).2⟩
+    hlift_src v (γ' 0) hsrc0, fun n ↦ hlift_map (state n).val (γ' n) (state n).property⟩
 
 /-- On a right-resolving sink-free graph `G`, `G.toMergedVertex v` has follower set
 `G.vertexFollowerSet v` in `mergedGraph G`. -/
@@ -251,7 +256,7 @@ private theorem exists_oneSidedShift_lift_mergedGraph {G : LabeledGraph V E A}
 /-- On a right-resolving sink-free graph `G`, `(mergedGraph G).vertexFollowerSet U = U.1`. -/
 @[simp, grind =] theorem vertexFollowerSet_mergedGraph {G : LabeledGraph V E A}
     (hrr : G.IsRightResolving) (hns : G.HasNoSinks) (U : MergedVertex G) :
-    (mergedGraph G).vertexFollowerSet U = U.1 := by
+    (mergedGraph G).vertexFollowerSet U = U.val := by
   obtain ⟨v, rfl⟩ := G.toMergedVertex_surjective U
   exact vertexFollowerSet_mergedGraph_toMergedVertex hrr hns v
 
@@ -309,7 +314,7 @@ theorem isFactorMap_mergedGraphHom_edgeShiftMap {G : LabeledGraph V E A} [Finite
   refine le_antisymm (fun y hy ↦ ?_) (mergedGraphHom G).presentedShift_le
   obtain ⟨z', hz', rfl⟩ := LabeledGraph.mem_presentedShift_iff.mp hy
   obtain ⟨x, hx⟩ := (isFactorMap_mergedGraphHom_edgeShiftMap hrr hns).2 ⟨z', hz'⟩
-  refine LabeledGraph.mem_presentedShift_iff.mpr ⟨x.1, x.2, ?_⟩
+  refine LabeledGraph.mem_presentedShift_iff.mpr ⟨x.val, x.property, ?_⟩
   rw [← (mergedGraphHom G).oneBlockCode_label_edgeShiftMap x, congrArg Subtype.val hx]
 
 /-- `(mergedGraphHom G).vertMap` is injective if and only if `G` is follower-separated. -/
@@ -359,7 +364,7 @@ end MergedGraph
 
 section WordFollowerProperties
 private theorem eq_getElem_of_ofFn_eq {A : Type*} {y : ℤ → A} {w : List A}
-    (h : List.ofFn (fun i : Fin w.length ↦ y (i.1 : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
+    (h : List.ofFn (fun i : Fin w.length ↦ y (i.val : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
     y (k : ℤ) = w[k] := by simpa [hk] using congrArg (fun l : List A ↦ l[k]?) h
 
 /-- For shift-invariant `Y ⊆ ℤ → A`, `twoSidedWordFollowerSet Y (u ++ v)` is contained in
@@ -370,7 +375,7 @@ theorem twoSidedWordFollowerSet_append_subset_right {A : Type u} {Y : Set (ℤ �
   obtain ⟨y, hy, huv, hz_eq⟩ := mem_twoSidedWordFollowerSet_iff.mp hz
   refine mem_twoSidedWordFollowerSet_iff.mpr
     ⟨shift (u.length : ℤ) y, hinv (u.length : ℤ) hy, fun j ↦ ?_, fun m ↦ ?_⟩
-  · have hj := huv ⟨u.length + j.1, by simp⟩
+  · have hj := huv ⟨u.length + j.val, by simp⟩
     rw [List.getElem_append_right (Nat.le_add_right _ _)] at hj; simpa [shift_apply] using hj
   · simpa [shift_apply, List.length_append, Nat.cast_add, Int.add_assoc] using hz_eq m
 
@@ -392,8 +397,8 @@ theorem prefixLanguage_twoSidedWordFollowerSet {A : Type u} (Y : Set (ℤ → A)
         simpa [hju] using congrArg (fun l : List A ↦ l[k - w.length]?) hpre
       rw [getElem_prefixWord] at hup; rw [← hup, ← hz (k - w.length)]
       exact congrArg y (by omega)
-  · have hidx := eq_getElem_of_ofFn_eq hwu i.1 (by simp; omega)
-    rwa [List.getElem_append_left i.2] at hidx
+  · have hidx := eq_getElem_of_ofFn_eq hwu i.val (by simp; omega)
+    rwa [List.getElem_append_left i.isLt] at hidx
   · rw [getElem_prefixWord]; have hjlen : j < u.length := by simpa using hj
     have hidx := eq_getElem_of_ofFn_eq hwu (w.length + j) (by simp [hjlen])
     rw [List.getElem_append_right (Nat.le_add_right _ _)] at hidx
@@ -405,12 +410,12 @@ is closed in `ℕ → A`. -/
 theorem isClosed_twoSidedWordFollowerSet {A : Type u} [TopologicalSpace A] [DiscreteTopology A]
     [Finite A] (Y : Subshift A ℤ) (w : List A) :
     IsClosed (twoSidedWordFollowerSet (Y : Set (ℤ → A)) w) := by
-  let S : Set Y := ⋂ i : Fin w.length, (fun y : Y ↦ y.1 (i.1 : ℤ)) ⁻¹' {w[i.1]}
+  let S : Set Y := ⋂ i : Fin w.length, (fun y : Y ↦ y.val (i.val : ℤ)) ⁻¹' {w[i.val]}
   have hS_closed : IsClosed S := isClosed_iInter fun i ↦
-    (isClosed_discrete _).preimage ((continuous_apply (i.1 : ℤ)).comp continuous_subtype_val)
-  let ρ : Y → (ℕ → A) := fun y n ↦ y.1 ((w.length : ℤ) + (n : ℤ))
+    (isClosed_discrete _).preimage ((continuous_apply (i.val : ℤ)).comp continuous_subtypeVal)
+  let ρ : Y → (ℕ → A) := fun y n ↦ y.val ((w.length : ℤ) + (n : ℤ))
   have hρ_cont : Continuous ρ :=
-    continuous_pi fun n ↦ (continuous_apply _).comp continuous_subtype_val
+    continuous_pi fun n ↦ (continuous_apply _).comp continuous_subtypeVal
   have heq : twoSidedWordFollowerSet (Y : Set (ℤ → A)) w = ρ '' S := Set.ext fun z ↦ by
     simp only [mem_twoSidedWordFollowerSet_iff, mem_image, S, mem_iInter, mem_preimage,
       mem_singleton_iff, Subtype.exists]
@@ -468,9 +473,9 @@ theorem LabeledGraph.IsEssential.twoSidedWordFollowerSet_presentedShift_eq_biUni
     let x : ℤ → E := LabeledGraph.glueRightRay x₀ k γ
     refine ⟨oneBlockCode H.label x, ⟨x, H.glueRightRay_mem_edgeShift hx₀ hγ hcompat, rfl⟩,
       fun i ↦ ?_, fun n ↦ ?_⟩
-    · have hi_le : (i.1 : ℤ) ≤ k := by dsimp [k]; omega
+    · have hi_le : (i.val : ℤ) ≤ k := by dsimp [k]; omega
       simp only [oneBlockCode_apply, x, LabeledGraph.glueRightRay_of_le _ _ hi_le, hx₀_eq i]
-      simpa [i.2] using congrArg (fun l : List A ↦ l[i.1]?) hp_lbl
+      simpa [i.isLt] using congrArg (fun l : List A ↦ l[i.val]?) hp_lbl
     · have hk_add : (w.length : ℤ) + (n : ℤ) = k + 1 + (n : ℤ) := by dsimp [k]; omega
       simp only [oneBlockCode_apply, x, hk_add, LabeledGraph.glueRightRay_add_one_add_nat]
       exact congrFun hγ_lbl n
@@ -502,8 +507,8 @@ theorem followerSetVertex_def {A : Type u} (Y : Set (ℤ → A)) :
 
 /-- Every vertex `U : FollowerSetVertex Y` is a nonempty subset of `ℕ → A`. -/
 theorem FollowerSetVertex.nonempty_coe {A : Type u} {Y : Set (ℤ → A)} (U : FollowerSetVertex Y) :
-    U.1.Nonempty := by
-  obtain ⟨w, hw, _, hw_eq⟩ := U.2; rw [← hw_eq]
+    U.val.Nonempty := by
+  obtain ⟨w, hw, _, hw_eq⟩ := U.property; rw [← hw_eq]
   exact twoSidedWordFollowerSet_nonempty_iff.mpr hw
 
 /-- Directed edge `(src, label, tgt)` of `followerSetGraph Y` satisfying
@@ -516,7 +521,7 @@ theorem FollowerSetVertex.nonempty_coe {A : Type u} {Y : Set (ℤ → A)} (U : F
   /-- Target follower-set vertex. -/
   tgt : FollowerSetVertex Y
   /-- Quotient transition law `tgt.1 = seqLeftQuotient label src.1`. -/
-  tgt_eq : tgt.1 = seqLeftQuotient label src.1
+  tgt_eq : tgt.val = seqLeftQuotient label src.val
 
 /-- Discrete topology on `FollowerSetEdge Y`. -/
 instance instTopologicalSpaceFollowerSetEdge {A : Type u} (Y : Set (ℤ → A)) :
@@ -563,26 +568,26 @@ theorem followerSetGraph_isRightResolving {A : Type u} (Y : Set (ℤ → A)) :
 theorem followerSetGraph_hasNoSinks {A : Type u} (Y : Set (ℤ → A)) :
     (followerSetGraph Y).HasNoSinks := by
   rw [LabeledGraph.hasNoSinks_iff]; intro U
-  obtain ⟨w, _, _, hwU⟩ := U.2; obtain ⟨z, hz⟩ := U.nonempty_coe
-  have hshift : shift 1 z ∈ seqLeftQuotient (z 0) U.1 :=
+  obtain ⟨w, _, _, hwU⟩ := U.property; obtain ⟨z, hz⟩ := U.nonempty_coe
+  have hshift : shift 1 z ∈ seqLeftQuotient (z 0) U.val :=
     mem_seqLeftQuotient_iff_exists_shift.mpr ⟨z, hz, rfl, rfl⟩
-  have hwa_eq : twoSidedWordFollowerSet Y (w ++ [z 0]) = seqLeftQuotient (z 0) U.1 := by
+  have hwa_eq : twoSidedWordFollowerSet Y (w ++ [z 0]) = seqLeftQuotient (z 0) U.val := by
     rw [twoSidedWordFollowerSet_append_singleton, hwU]
   have hwa_mem : w ++ [z 0] ∈ biLanguage Y :=
     twoSidedWordFollowerSet_nonempty_iff.mp ⟨shift 1 z, hwa_eq ▸ hshift⟩
-  let W : FollowerSetVertex Y := ⟨seqLeftQuotient (z 0) U.1, w ++ [z 0], hwa_mem, by simp, hwa_eq⟩
+  let W : FollowerSetVertex Y := ⟨seqLeftQuotient (z 0) U.val, w ++ [z 0], hwa_mem, by simp, hwa_eq⟩
   exact ⟨⟨U, z 0, W, rfl⟩, by simp⟩
 
 /-- Over a finite discrete alphabet `A`, every vertex `U` of `followerSetGraph Y` for a subshift
 `Y : Subshift A ℤ` has vertex follower set equal to `U.1`. -/
 @[simp, grind =] theorem vertexFollowerSet_followerSetGraph {A : Type u} [TopologicalSpace A]
     [DiscreteTopology A] [Finite A] (Y : Subshift A ℤ) (U : FollowerSetVertex (Y : Set (ℤ → A))) :
-    (followerSetGraph (Y : Set (ℤ → A))).vertexFollowerSet U = U.1 := by
-  obtain ⟨w, _, hw_ne, hwU⟩ := U.2
+    (followerSetGraph (Y : Set (ℤ → A))).vertexFollowerSet U = U.val := by
+  obtain ⟨w, _, hw_ne, hwU⟩ := U.property
   refine Subset.antisymm (fun z hz ↦ ?_) (fun z hz ↦ ?_)
   · obtain ⟨γ, hγ, hsrc0, hlbl⟩ := LabeledGraph.mem_vertexFollowerSet_iff.mp hz
-    have hstep : ∀ k : ℕ, ((followerSetGraph (Y : Set (ℤ → A))).src (γ k)).1 =
-        wordSeqLeftQuotient (prefixWord z k) U.1 := fun k ↦ by
+    have hstep : ∀ k : ℕ, ((followerSetGraph (Y : Set (ℤ → A))).src (γ k)).val =
+        wordSeqLeftQuotient (prefixWord z k) U.val := fun k ↦ by
       induction k with
       | zero => rw [hsrc0, prefixWord_zero, wordSeqLeftQuotient_nil]
       | succ k ih =>
@@ -608,7 +613,7 @@ theorem followerSetGraph_hasNoSinks {A : Type u} (Y : Set (ℤ → A)) :
     let Vseq : ℕ → FollowerSetVertex (Y : Set (ℤ → A)) := fun k ↦
       ⟨twoSidedWordFollowerSet (Y : Set (ℤ → A)) (w ++ prefixWord z k), w ++ prefixWord z k,
         twoSidedWordFollowerSet_nonempty_iff.mp ⟨shift k z, hmem_k k⟩, by simp [hw_ne], rfl⟩
-    have htrans : ∀ k : ℕ, (Vseq (k + 1)).1 = seqLeftQuotient (z k) (Vseq k).1 := fun k ↦ by
+    have htrans : ∀ k : ℕ, (Vseq (k + 1)).val = seqLeftQuotient (z k) (Vseq k).val := fun k ↦ by
       dsimp only [Vseq]
       rw [prefixWord_succ, ← List.append_assoc, twoSidedWordFollowerSet_append_singleton]
     let γ : ℕ → FollowerSetEdge (Y : Set (ℤ → A)) := fun k ↦ ⟨Vseq k, z k, Vseq (k + 1), htrans k⟩
@@ -643,11 +648,11 @@ theorem Subshift.IsSofic.finite_followerSetEdge {A : Type u} [TopologicalSpace A
 
 private theorem exists_stabilize_of_antitone_followerSetVertex {A : Type u} {Y : Set (ℤ → A)}
     [Finite (FollowerSetVertex Y)] (f : ℕ → FollowerSetVertex Y)
-    (hanti : Antitone fun n ↦ (f n).1) :
+    (hanti : Antitone fun n ↦ (f n).val) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → f n = f N := by
   by_contra! hnot; choose next hle hne using hnot
   let seq : ℕ → ℕ := fun r ↦ Nat.recOn r 0 fun _ m ↦ next m
-  have hstrict : StrictAnti fun r ↦ (f (seq r)).1 := strictAnti_nat_of_succ_lt fun r ↦
+  have hstrict : StrictAnti fun r ↦ (f (seq r)).val := strictAnti_nat_of_succ_lt fun r ↦
     lt_of_le_of_ne (hanti (hle (seq r))) (mt Subtype.ext (hne (seq r)))
   exact not_injective_infinite_finite (fun r ↦ f (seq r)) fun _ _ heq ↦
     hstrict.injective (congrArg Subtype.val heq)
@@ -663,7 +668,7 @@ subshift `Y : Subshift A ℤ`, `followerSetGraph Y` presents `Y`. -/
   · rcases eq_or_ne u [] with rfl | hu_ne
     · obtain ⟨y₀, hy₀⟩ := nil_mem_biLanguage_iff.mp hu
       obtain ⟨z, _, _⟩ := LabeledGraph.mem_presentedShift_iff.mp hy₀
-      obtain ⟨w, hw, _, _⟩ := (z 0).src.2; obtain ⟨y₁, hy₁, _⟩ := mem_biLanguage_iff.mp hw
+      obtain ⟨w, hw, _, _⟩ := (z 0).src.property; obtain ⟨y₁, hy₁, _⟩ := mem_biLanguage_iff.mp hw
       exact nil_mem_biLanguage_iff.mpr ⟨y₁, hy₁⟩
     · obtain ⟨_, hyu, hzu⟩ := mem_biLanguage_iff.mp hu
       obtain ⟨z, hz, rfl⟩ := LabeledGraph.mem_presentedShift_iff.mp hyu
@@ -674,8 +679,8 @@ subshift `Y : Subshift A ℤ`, `followerSetGraph Y` presents `Y`. -/
       have hquot := (followerSetGraph_isRightResolving S).wordSeqLeftQuotient_vertexFollowerSet ap
       rw [vertexFollowerSet_followerSetGraph Y, vertexFollowerSet_followerSetGraph Y,
         show ap.toWalk.label = u by simpa [ap, p, LabeledGraph.Walk.label_def] using hzu] at hquot
-      obtain ⟨w, _, _, hw_eq⟩ := (p.src hlen).2
-      have hwu_eq : twoSidedWordFollowerSet S (w ++ u) = (p.tgt hlen).1 := by
+      obtain ⟨w, _, _, hw_eq⟩ := (p.src hlen).property
+      have hwu_eq : twoSidedWordFollowerSet S (w ++ u) = (p.tgt hlen).val := by
         rw [twoSidedWordFollowerSet_append, hw_eq, hquot]
       obtain ⟨y₁, hy₁, hwu⟩ := mem_biLanguage_iff.mp <|
         twoSidedWordFollowerSet_nonempty_iff.mp (hwu_eq ▸ (p.tgt hlen).nonempty_coe)
@@ -687,7 +692,7 @@ subshift `Y : Subshift A ℤ`, `followerSetGraph Y` presents `Y`. -/
       simp only [Nat.add_sub_cancel_left] at hidx
       exact (congrArg y₁ (Nat.cast_add w.length i).symm).trans hidx
   · let suffWord : ℤ → ℕ → List A := fun k n ↦
-      List.ofFn fun i : Fin (n + 1) ↦ y (k - ((n + 1 : ℕ) : ℤ) + (i.1 : ℤ))
+      List.ofFn fun i : Fin (n + 1) ↦ y (k - ((n + 1 : ℕ) : ℤ) + (i.val : ℤ))
     have hsuff_mem : ∀ (k : ℤ) (n : ℕ), suffWord k n ∈ biLanguage S := fun k n ↦
       mem_biLanguage_iff.mpr
         ⟨shift (k - ((n + 1 : ℕ) : ℤ)) y, Y.mapsTo _ hy, by simp [suffWord, shift_apply]⟩
@@ -703,7 +708,7 @@ subshift `Y : Subshift A ℤ`, `followerSetGraph Y` presents `Y`. -/
         exact congrArg y (by omega)
       · simp only [suffWord, List.getElem_ofFn, List.singleton_append, List.getElem_cons_succ]
         exact congrArg y (by omega)
-    have hanti : ∀ k : ℤ, Antitone fun n ↦ (Vseq k n).1 := fun k ↦
+    have hanti : ∀ k : ℤ, Antitone fun n ↦ (Vseq k n).val := fun k ↦
       antitone_nat_of_succ_le fun n ↦ by
         dsimp only [Vseq]; rw [hcons k n]
         exact twoSidedWordFollowerSet_append_subset_right Y.mapsTo _ _
@@ -721,7 +726,7 @@ subshift `Y : Subshift A ℤ`, `followerSetGraph Y` presents `Y`. -/
         simp only [suffWord, List.length_ofFn, Nat.sub_self, List.getElem_singleton,
           List.getElem_ofFn]
         exact congrArg y (by omega)
-    have htrans : ∀ k : ℤ, (U (k + 1)).1 = seqLeftQuotient (y k) (U k).1 := fun k ↦ by
+    have htrans : ∀ k : ℤ, (U (k + 1)).val = seqLeftQuotient (y k) (U k).val := fun k ↦ by
       let M : ℕ := max (stab k) (stab (k + 1))
       have hUk : U k = Vseq k M := (hstab k M (le_max_left _ _)).symm
       have hUk1 : U (k + 1) = Vseq (k + 1) (M + 1) :=

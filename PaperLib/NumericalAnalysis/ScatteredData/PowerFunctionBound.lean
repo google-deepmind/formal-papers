@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.ScatteredData.LocalReproduction
 
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -51,6 +52,12 @@ error bounds for reproducing-kernel power functions and native-space interpolant
   `RKHS.exists_abs_sub_le_fillDistance_pow`, `Matrix.IsStrictlyCPD.posSemidef`,
   `RadialBasis.posSemidef_gaussianKernel`, `RadialBasis.contDiff_uncurry_gaussianKernel`,
   `RKHS.exists_powerFunction_le_fillDistance_pow_gaussian_Icc_pi`
+
+## References
+
+* Fabiana Camattari, Sabrina Guastavino, Francesco Marchetti, Emma Perracchione, *Feature
+  Understanding and Sparsity Enhancement via 2-Layered kernel machines (2L-FUSE)*,
+  arXiv:2509.07806 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +81,9 @@ abbrev MultiIndex (d m : ℕ) : Type := {β : Fin d → ℕ // ∑ i : Fin d, β
 /-- Computable `Fintype` structure on `RadialBasis.MultiIndex d m` via subtype embedding into
 `MvPolynomial.PrincipalLattice d m`. -/
 instance instFintypeMultiIndex (d m : ℕ) : Fintype (MultiIndex d m) :=
-  Fintype.ofEquiv {α : MvPolynomial.PrincipalLattice d m // ∑ i : Fin d, α.1 i = m}
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun β ↦ ⟨⟨β.1, β.2.le⟩, β.2⟩,
+  Fintype.ofEquiv {α : MvPolynomial.PrincipalLattice d m // ∑ i : Fin d, α.val i = m}
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun β ↦ ⟨⟨β.val, β.property.le⟩, β.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- For `d ≥ 1`, `RadialBasis.MultiIndex d m` is inhabited by concentrating weight `m` on `0`. -/
@@ -106,24 +114,24 @@ private lemma count_flatMap_replicate {d : ℕ} (α : Fin d → ℕ) (i : Fin d)
 /-- Canonical nondecreasing coordinate word `Fin m → Fin d` realizing `β : MultiIndex d m` by
 repeating each coordinate `i : Fin d` exactly `β.1 i` times. -/
 def multiIndexWord {d m : ℕ} (β : MultiIndex d m) (r : Fin m) : Fin d :=
-  ((List.finRange d).flatMap fun i ↦ List.replicate (β.1 i) i)[r.1]'(by
-    rw [length_flatMap_replicate, β.2]; exact r.2)
+  ((List.finRange d).flatMap fun i ↦ List.replicate (β.val i) i)[r.val]'(by
+    rw [length_flatMap_replicate, β.property]; exact r.isLt)
 
 /-- Definitional unfolding of `RadialBasis.multiIndexWord`. -/
 theorem multiIndexWord_def {d m : ℕ} (β : MultiIndex d m) (r : Fin m) :
-    multiIndexWord β r = ((List.finRange d).flatMap fun i ↦ List.replicate (β.1 i) i)[r.1]'(by
-      rw [length_flatMap_replicate, β.2]; exact r.2) := by rfl
+    multiIndexWord β r = ((List.finRange d).flatMap fun i ↦ List.replicate (β.val i) i)[r.val]'(by
+      rw [length_flatMap_replicate, β.property]; exact r.isLt) := by rfl
 
 private lemma ofFn_multiIndexWord {d m : ℕ} (β : MultiIndex d m) :
-    List.ofFn (multiIndexWord β) = (List.finRange d).flatMap fun i ↦ List.replicate (β.1 i) i :=
-  List.ext_getElem (by rw [List.length_ofFn, length_flatMap_replicate, β.2])
+    List.ofFn (multiIndexWord β) = (List.finRange d).flatMap fun i ↦ List.replicate (β.val i) i :=
+  List.ext_getElem (by rw [List.length_ofFn, length_flatMap_replicate, β.property])
     fun _ _ _ ↦ by simp [multiIndexWord]
 
 /-- Each coordinate `i : Fin d` occurs in `multiIndexWord β` with multiplicity `β.1 i`. -/
 @[simp]
 theorem card_filter_multiIndexWord_eq {d m : ℕ} (β : MultiIndex d m) (i : Fin d) :
-    (Finset.univ.filter fun r : Fin m ↦ multiIndexWord β r = i).card = β.1 i := by
-  have hcnt := count_flatMap_replicate β.1 i
+    (Finset.univ.filter fun r : Fin m ↦ multiIndexWord β r = i).card = β.val i := by
+  have hcnt := count_flatMap_replicate β.val i
   rw [← ofFn_multiIndexWord, List.count_ofFn] at hcnt
   simpa [beq_iff_eq] using hcnt
 
@@ -136,11 +144,11 @@ def wordMultiIndex {d m : ℕ} (w : Fin m → Fin d) : MultiIndex d m :=
 
 /-- Definitional unfolding of `RadialBasis.wordMultiIndex`. -/
 theorem wordMultiIndex_def {d m : ℕ} (w : Fin m → Fin d) :
-    (wordMultiIndex w).1 = fun i ↦ (Finset.univ.filter fun r : Fin m ↦ w r = i).card := by rfl
+    (wordMultiIndex w).val = fun i ↦ (Finset.univ.filter fun r : Fin m ↦ w r = i).card := by rfl
 
 @[simp, grind =]
 theorem wordMultiIndex_apply {d m : ℕ} (w : Fin m → Fin d) (i : Fin d) :
-    (wordMultiIndex w).1 i = (Finset.univ.filter fun r : Fin m ↦ w r = i).card := by rfl
+    (wordMultiIndex w).val i = (Finset.univ.filter fun r : Fin m ↦ w r = i).card := by rfl
 
 /-- `wordMultiIndex` is a left inverse to `multiIndexWord`. -/
 @[simp, grind =]
@@ -161,7 +169,7 @@ theorem exists_perm_word_eq_multiIndexWord_comp {d m : ℕ} (w : Fin m → Fin d
     fun i ↦ Fintype.equivOfCardEq (hcard i)
   refine ⟨(Equiv.sigmaFiberEquiv w).symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv u)), funext fun r ↦ ?_⟩
-  exact ((e (w r) ⟨r, rfl⟩).2).symm
+  exact ((e (w r) ⟨r, rfl⟩).property).symm
 
 /-- Order-`m` partial derivative $D_\Psi^\beta g(x)$ of `g` within `Ψ` for `β : MultiIndex d m`. -/
 noncomputable def multiDerivWithin {d m : ℕ} (Ψ : Set (EuclideanSpace ℝ (Fin d)))
@@ -670,42 +678,42 @@ private lemma powerFunction_sq_le_of_localReproduction {d m : ℕ} (hm : 1 ≤ m
     {Ψ : Set (EuclideanSpace ℝ (Fin d))} (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H Ψ ℝ]
     {κ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ}
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     {ι : Type*} [Fintype ι] (x : ι → Ψ) (y : Ψ) {u : ι → ℝ} {C₁ r : ℝ} (hC₁ : 0 ≤ C₁) (hr : 0 < r)
-    (hrepro : ∀ p ∈ RadialBasis.euclideanPolySubspace d (m - 1), ∑ j, u j * p (x j).1 = p y.1)
-    (hl1 : ∑ j, |u j| ≤ C₁) (hsupp : ∀ j, u j ≠ 0 → (x j).1 ∈ Metric.ball y.1 r)
-    (hκ_sec : ∀ v ∈ Ψ ∩ Metric.ball y.1 r, ContDiffOn ℝ m (κ v) Ψ)
+    (hrepro : ∀ p ∈ RadialBasis.euclideanPolySubspace d (m - 1), ∑ j, u j * p (x j).val = p y.val)
+    (hl1 : ∑ j, |u j| ≤ C₁) (hsupp : ∀ j, u j ≠ 0 → (x j).val ∈ Metric.ball y.val r)
+    (hκ_sec : ∀ v ∈ Ψ ∩ Metric.ball y.val r, ContDiffOn ℝ m (κ v) Ψ)
     (hbdd : ∀ β : RadialBasis.MultiIndex d m,
       BddAbove ((fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
         |RadialBasis.multiDerivWithin Ψ β (κ p.1) p.2|) ''
-        ((Ψ ∩ Metric.ball y.1 r) ×ˢ (Ψ ∩ Metric.ball y.1 r)))) :
+        ((Ψ ∩ Metric.ball y.val r) ×ˢ (Ψ ∩ Metric.ball y.val r)))) :
     (RKHS.powerFunction H x y) ^ 2 ≤ C₁ * (1 + C₁) * (((Real.sqrt d) ^ m / (m.factorial : ℝ)) *
-      r ^ m * RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.1 r) κ) := by
-  let S := Ψ ∩ Metric.ball y.1 r
+      r ^ m * RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.val r) κ) := by
+  let S := Ψ ∩ Metric.ball y.val r
   let Mκ := RadialBasis.secondArgDerivMax m Ψ S κ
   have hMκ_nonneg : 0 ≤ Mκ := RadialBasis.secondArgDerivMax_nonneg m Ψ S κ
   set B : ℝ := ((Real.sqrt d) ^ m / (m.factorial : ℝ)) * r ^ m * Mκ
   have hB_nonneg : 0 ≤ B := by positivity
-  have hκ_symm : ∀ a b : Ψ, κ a.1 b.1 = κ b.1 a.1 := fun a b ↦ by
+  have hκ_symm : ∀ a b : Ψ, κ a.val b.val = κ b.val a.val := fun a b ↦ by
     rw [← hκ_eq a b, ← hκ_eq b a, rkhs_kernel_one_symm]
-  have hy_mem_S : y.1 ∈ S := ⟨y.2, Metric.mem_ball_self hr⟩
-  have hS_conv : Convex ℝ S := hconv.inter (convex_ball y.1 r)
-  have hres_le : ∀ v ∈ S, |κ v y.1 - ∑ j : ι, u j * κ v (x j).1| ≤ C₁ * B := fun v hv ↦ by
-    let P := RadialBasis.taylorPolyWithin (m - 1) Ψ y.1 (κ v)
-    have hP_repro : ∑ j : ι, u j * P (x j).1 = κ v y.1 := by
+  have hy_mem_S : y.val ∈ S := ⟨y.property, Metric.mem_ball_self hr⟩
+  have hS_conv : Convex ℝ S := hconv.inter (convex_ball y.val r)
+  have hres_le : ∀ v ∈ S, |κ v y.val - ∑ j : ι, u j * κ v (x j).val| ≤ C₁ * B := fun v hv ↦ by
+    let P := RadialBasis.taylorPolyWithin (m - 1) Ψ y.val (κ v)
+    have hP_repro : ∑ j : ι, u j * P (x j).val = κ v y.val := by
       rw [hrepro P (RadialBasis.taylorPolyWithin_mem_euclideanPolySubspace _ _ _ _)]
-      exact RadialBasis.taylorPolyWithin_self (m - 1) Ψ y.1 (κ v)
-    have hrewrite : κ v y.1 - ∑ j : ι, u j * κ v (x j).1 =
-        -∑ j : ι, u j * (κ v (x j).1 - P (x j).1) := by
+      exact RadialBasis.taylorPolyWithin_self (m - 1) Ψ y.val (κ v)
+    have hrewrite : κ v y.val - ∑ j : ι, u j * κ v (x j).val =
+        -∑ j : ι, u j * (κ v (x j).val - P (x j).val) := by
       simp_rw [mul_sub, Finset.sum_sub_distrib, hP_repro]; ring
     rw [hrewrite, abs_neg]; refine abs_sum_mul_le_of_support hB_nonneg hl1 fun j huj ↦ ?_
-    have hxj_ball : (x j).1 ∈ Metric.ball y.1 r := hsupp j huj
-    have hxj_norm : ‖(x j).1 - y.1‖ ≤ r := by
+    have hxj_ball : (x j).val ∈ Metric.ball y.val r := hsupp j huj
+    have hxj_norm : ‖(x j).val - y.val‖ ≤ r := by
       rw [Metric.mem_ball, dist_eq_norm] at hxj_ball; exact hxj_ball.le
     have htay := RadialBasis.abs_sub_taylorPolyWithin_le hm hconv hint (hκ_sec v hv)
-      y.2 (x j).2 hMκ_nonneg fun β t ht ↦
+      y.property (x j).property hMκ_nonneg fun β t ht ↦
       RadialBasis.abs_multiDerivWithin_le_secondArgDerivMax hbdd β hv
-        (add_smul_sub_mem_of_convex hS_conv hy_mem_S ⟨(x j).2, hxj_ball⟩ ht)
+        (add_smul_sub_mem_of_convex hS_conv hy_mem_S ⟨(x j).property, hxj_ball⟩ ht)
     exact htay.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (norm_nonneg _) hxj_norm m) (by positivity)) hMκ_nonneg)
   have hp_le_norm : RKHS.powerFunction H x y ≤
@@ -713,30 +721,31 @@ private lemma powerFunction_sq_le_of_localReproduction {d m : ℕ} (hm : 1 ≤ m
     rw [RKHS.powerFunction_def]
     exact csInf_le ⟨0, by rintro _ ⟨_, rfl⟩; exact norm_nonneg _⟩ ⟨u, rfl⟩
   have hnorm_sq : ‖RKHS.kerFun H y 1 - ∑ j : ι, u j • RKHS.kerFun H (x j) 1‖ ^ 2 =
-      (κ y.1 y.1 - ∑ j : ι, u j * κ y.1 (x j).1) -
-        ∑ i : ι, u i * (κ (x i).1 y.1 - ∑ j : ι, u j * κ (x i).1 (x j).1) := by
+      (κ y.val y.val - ∑ j : ι, u j * κ y.val (x j).val) -
+        ∑ i : ι, u i * (κ (x i).val y.val - ∑ j : ι, u j * κ (x i).val (x j).val) := by
     have hq := RKHS.norm_quadratureErrorCLM_sq (RKHS.kerFun H y 1) x u
     rw [RKHS.norm_quadratureErrorCLM_eq, RKHS.quadratureRepresenter_def] at hq
-    have hyy : ‖RKHS.kerFun H y 1‖ ^ 2 = κ y.1 y.1 := by
+    have hyy : ‖RKHS.kerFun H y 1‖ ^ 2 = κ y.val y.val := by
       rw [← real_inner_self_eq_norm_sq]
       have hi := RKHS.kernel_inner H y y (1 : ℝ) (1 : ℝ); rw [hκ_eq y y] at hi; simpa using hi.symm
-    have hyx : ∀ j : ι, (RKHS.kerFun H y 1) (x j) = κ y.1 (x j).1 := fun j ↦ by
+    have hyx : ∀ j : ι, (RKHS.kerFun H y 1) (x j) = κ y.val (x j).val := fun j ↦ by
       rw [RKHS.kerFun_apply, rkhs_kernel_one_symm, hκ_eq]
     simp_rw [hyy, hyx, hκ_eq] at hq
-    have hsym_sum : (∑ i : ι, u i * κ (x i).1 y.1) = ∑ j : ι, u j * κ y.1 (x j).1 :=
+    have hsym_sum : (∑ i : ι, u i * κ (x i).val y.val) = ∑ j : ι, u j * κ y.val (x j).val :=
       Finset.sum_congr rfl fun i _ ↦ by rw [hκ_symm (x i) y]
-    have hsplit : (∑ i : ι, u i * (κ (x i).1 y.1 - ∑ j : ι, u j * κ (x i).1 (x j).1)) =
-        (∑ i : ι, u i * κ (x i).1 y.1) - ∑ i : ι, ∑ j : ι, u i * u j * κ (x i).1 (x j).1 := by
+    have hsplit : (∑ i : ι, u i * (κ (x i).val y.val - ∑ j : ι, u j * κ (x i).val (x j).val)) =
+        (∑ i : ι, u i * κ (x i).val y.val) -
+            ∑ i : ι, ∑ j : ι, u i * u j * κ (x i).val (x j).val := by
       rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [mul_sub, Finset.mul_sum]; congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [hq, hsplit, hsym_sum]; ring
   have hsum2_le := abs_sum_mul_le_of_support (mul_nonneg hC₁ hB_nonneg) hl1 fun i hui ↦
-    hres_le (x i).1 ⟨(x i).2, hsupp i hui⟩
+    hres_le (x i).val ⟨(x i).property, hsupp i hui⟩
   have hsq_le := pow_le_pow_left₀ (RKHS.powerFunction_nonneg x y) hp_le_norm 2
   have hrhs_le : ‖RKHS.kerFun H y 1 - ∑ j : ι, u j • RKHS.kerFun H (x j) 1‖ ^ 2 ≤
       C₁ * B + C₁ * (C₁ * B) := by
     rw [hnorm_sq]
-    exact (le_abs_self _).trans ((abs_sub _ _).trans (add_le_add (hres_le y.1 hy_mem_S) hsum2_le))
+    exact (le_abs_self _).trans ((abs_sub _ _).trans (add_le_add (hres_le y.val hy_mem_S) hsum2_le))
   exact hsq_le.trans (hrhs_le.trans_eq (by ring))
 
 /-- **Kernel-Uniform Power-Function Fill-Distance Bound**: on any compact convex domain
@@ -751,14 +760,14 @@ theorem exists_powerFunction_le_fillDistance_rpow_uniform {d m : ℕ} [NeZero d]
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0,
       ∀ {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
         [RKHS ℝ H Ψ ℝ] {κ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ},
-        (∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1) →
+        (∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val) →
         ContDiffOn ℝ m (Function.uncurry κ) (Ψ ×ˢ Ψ) →
         ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-          Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ → ∀ y : Ψ,
+          Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ → ∀ y : Ψ,
             RKHS.powerFunction H x y ≤
-              C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ ((m : ℝ) / 2) *
-                Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.1
-                  (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ)) κ) := by
+              C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ ((m : ℝ) / 2) *
+                Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.val
+                  (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ)) κ) := by
   obtain ⟨R, hR, θ, hθ, hcone⟩ := hconv.exists_hasInteriorConeCondition hcomp.isBounded hint
   obtain ⟨h₀, hh₀, C₂, hC₂, hrepro_uni⟩ :=
     RadialBasis.exists_localPolyReproduction_uniform_of_interiorCone d (m - 1) hR hθ
@@ -768,18 +777,18 @@ theorem exists_powerFunction_le_fillDistance_rpow_uniform {d m : ℕ} [NeZero d]
   let C : ℝ := Real.sqrt A
   refine ⟨h₀, hh₀, C₂, hC₂, C, Real.sqrt_pos.mpr hA_pos, ?_⟩
   intro H _ _ _ _ κ hκ_eq hκ_smooth ι _ _ x hh_le y
-  set h := Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ
+  set h := Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ
   have hh_pos : 0 < h := Metric.fillDistance_pos_of_hasInteriorConeCondition hcone
-    hcomp.isBounded ⟨y.1, y.2⟩ (fun j ↦ (x j).1)
+    hcomp.isBounded ⟨y.val, y.property⟩ (fun j ↦ (x j).val)
   obtain ⟨u, hrepro, hl1, hsupp⟩ :=
-    hrepro_uni hcone hcomp.isBounded (fun j ↦ (x j).1) hh_le y.1 y.2
-  have hκ_sec : ∀ v ∈ Ψ ∩ Metric.ball y.1 (C₂ * h), ContDiffOn ℝ m (κ v) Ψ := fun v hv ↦
+    hrepro_uni hcone hcomp.isBounded (fun j ↦ (x j).val) hh_le y.val y.property
+  have hκ_sec : ∀ v ∈ Ψ ∩ Metric.ball y.val (C₂ * h), ContDiffOn ℝ m (κ v) Ψ := fun v hv ↦
     hκ_smooth.comp ((contDiff_const.prodMk contDiff_id).contDiffOn) fun w hw ↦ ⟨hv.1, hw⟩
   have hbdd := fun β ↦ RadialBasis.bddAbove_multiDerivWithin_secondArg_of_subset hcomp hconv hint
-    (Set.inter_subset_left : Ψ ∩ Metric.ball y.1 (C₂ * h) ⊆ Ψ) β hκ_smooth
+    (Set.inter_subset_left : Ψ ∩ Metric.ball y.val (C₂ * h) ⊆ Ψ) β hκ_smooth
   have hsq := powerFunction_sq_le_of_localReproduction hm hconv hint hκ_eq x y
     (by norm_num : (0 : ℝ) ≤ 2) (mul_pos hC₂ hh_pos) hrepro hl1 hsupp hκ_sec hbdd
-  set Mκ := RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.1 (C₂ * h)) κ
+  set Mκ := RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.val (C₂ * h)) κ
   have hMκ_nonneg : 0 ≤ Mκ := RadialBasis.secondArgDerivMax_nonneg _ _ _ _
   have hrpow_sq : (h ^ ((m : ℝ) / 2)) ^ 2 = h ^ m := by
     rw [← Real.rpow_natCast (h ^ ((m : ℝ) / 2)) 2, ← Real.rpow_mul hh_pos.le]
@@ -805,14 +814,14 @@ kernel `κ` on a compact convex domain `Ψ` with nonempty interior, there exist 
 and `C > 0` bounding `RKHS.powerFunction H x y` over `Ψ ∩ B(y, C₂ h)` at rate $O(h^{m / 2})$. -/
 theorem exists_powerFunction_le_fillDistance_rpow {m : ℕ} (hm : 1 ≤ m)
     (hcomp : IsCompact Ψ) (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     (hκ_smooth : ContDiffOn ℝ m (Function.uncurry κ) (Ψ ×ˢ Ψ)) :
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ → ∀ y : Ψ,
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ → ∀ y : Ψ,
         RKHS.powerFunction H x y ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ ((m : ℝ) / 2) *
-            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.1
-              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ)) κ) := by
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ ((m : ℝ) / 2) *
+            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.ball y.val
+              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ)) κ) := by
   obtain ⟨h₀, hh₀, C₂, hC₂, C, hC, huni⟩ :=
     exists_powerFunction_le_fillDistance_rpow_uniform hm hcomp hconv hint
   exact ⟨h₀, hh₀, C₂, hC₂, C, hC, fun {ι} _ _ x hh y ↦ huni hκ_eq hκ_smooth x hh y⟩
@@ -822,22 +831,22 @@ theorem exists_powerFunction_le_fillDistance_rpow {m : ℕ} (hm : 1 ≤ m)
 is bounded using `secondArgDerivMax m Ψ (Ψ ∩ closedBall y ρ) κ`. -/
 theorem exists_powerFunction_le_fillDistance_rpow_closedBall {m : ℕ} (hm : 1 ≤ m)
     (hcomp : IsCompact Ψ) (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     (hκ_smooth : ContDiffOn ℝ m (Function.uncurry κ) (Ψ ×ˢ Ψ)) :
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ →
-      ∀ (y : Ψ) {ρ : ℝ}, C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ ρ →
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ →
+      ∀ (y : Ψ) {ρ : ℝ}, C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ ρ →
         RKHS.powerFunction H x y ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ ((m : ℝ) / 2) *
-            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.1 ρ) κ) := by
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ ((m : ℝ) / 2) *
+            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.val ρ) κ) := by
   obtain ⟨h₀, hh₀, C₂, hC₂, C, hC, hopen⟩ :=
     exists_powerFunction_le_fillDistance_rpow hm hcomp hconv hint hκ_eq hκ_smooth
   refine ⟨h₀, hh₀, C₂, hC₂, C, hC, fun {ι} _ _ x hh y {ρ} hρ ↦ (hopen x hh y).trans ?_⟩
-  have hsub : Ψ ∩ Metric.ball y.1 (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ⊆
-      Ψ ∩ Metric.closedBall y.1 ρ := Set.inter_subset_inter_right Ψ
+  have hsub : Ψ ∩ Metric.ball y.val (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ⊆
+      Ψ ∩ Metric.closedBall y.val ρ := Set.inter_subset_inter_right Ψ
     (Metric.ball_subset_closedBall.trans (Metric.closedBall_subset_closedBall hρ))
   have hbdd := fun β ↦ RadialBasis.bddAbove_multiDerivWithin_secondArg_of_subset hcomp hconv hint
-    (Set.inter_subset_left : Ψ ∩ Metric.closedBall y.1 ρ ⊆ Ψ) β hκ_smooth
+    (Set.inter_subset_left : Ψ ∩ Metric.closedBall y.val ρ ⊆ Ψ) β hκ_smooth
   exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (RadialBasis.secondArgDerivMax_mono hsub hbdd))
     (mul_nonneg hC.le (Real.rpow_nonneg (Metric.fillDistance_nonneg _ _) _))
 
@@ -847,18 +856,18 @@ satisfies `|f y - s y| ≤ C * h ^ (m / 2) * √(C_κ(y)) * ‖f - s‖`, and `�
 `s ∈ nodalSubspace H x`. -/
 theorem exists_abs_sub_le_fillDistance_rpow {m : ℕ} (hm : 1 ≤ m)
     (hcomp : IsCompact Ψ) (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     (hκ_smooth : ContDiffOn ℝ m (Function.uncurry κ) (Ψ ×ˢ Ψ)) :
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ →
-      ∀ (y : Ψ) {ρ : ℝ}, C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ ρ →
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ →
+      ∀ (y : Ψ) {ρ : ℝ}, C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ ρ →
         (∀ f s : H, (∀ j, s (x j) = f (x j)) → |f y - s y| ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ ((m : ℝ) / 2) *
-            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.1 ρ) κ) *
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ ((m : ℝ) / 2) *
+            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.val ρ) κ) *
             ‖f - s‖) ∧
         (∀ f s : H, s ∈ RKHS.nodalSubspace H x → (∀ j, s (x j) = f (x j)) → |f y - s y| ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ ((m : ℝ) / 2) *
-            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.1 ρ) κ) *
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ ((m : ℝ) / 2) *
+            Real.sqrt (RadialBasis.secondArgDerivMax m Ψ (Ψ ∩ Metric.closedBall y.val ρ) κ) *
             ‖f‖) := by
   obtain ⟨h₀, hh₀, C₂, hC₂, C, hC, hpow⟩ :=
     exists_powerFunction_le_fillDistance_rpow_closedBall hm hcomp hconv hint hκ_eq hκ_smooth
@@ -874,14 +883,14 @@ kernel `κ` of class $C^{2\gamma}$ on `Ψ ×ˢ Ψ` over a compact convex domain 
 interior, `RKHS.powerFunction H x y` decays at the natural-number rate $O(h^\gamma)$. -/
 theorem exists_powerFunction_le_fillDistance_pow {γ : ℕ} (hγ : 1 ≤ γ)
     (hcomp : IsCompact Ψ) (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     (hκ_smooth : ContDiffOn ℝ (2 * γ : ℕ) (Function.uncurry κ) (Ψ ×ˢ Ψ)) :
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ → ∀ y : Ψ,
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ → ∀ y : Ψ,
         RKHS.powerFunction H x y ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ γ *
-            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.1
-              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ)) κ) := by
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ γ *
+            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.val
+              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ)) κ) := by
   have hm : 1 ≤ 2 * γ := by omega
   obtain ⟨h₀, hh₀, C₂, hC₂, C, hC, hopen⟩ :=
     exists_powerFunction_le_fillDistance_rpow hm hcomp hconv hint hκ_eq hκ_smooth
@@ -895,18 +904,18 @@ hypotheses of `exists_powerFunction_le_fillDistance_pow`, every `s : H` interpol
 `s ∈ nodalSubspace H x`. -/
 theorem exists_abs_sub_le_fillDistance_pow {γ : ℕ} (hγ : 1 ≤ γ)
     (hcomp : IsCompact Ψ) (hconv : Convex ℝ Ψ) (hint : (interior Ψ).Nonempty)
-    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.1 b.1)
+    (hκ_eq : ∀ a b : Ψ, RKHS.kernel H a b 1 = κ a.val b.val)
     (hκ_smooth : ContDiffOn ℝ (2 * γ : ℕ) (Function.uncurry κ) (Ψ ×ˢ Ψ)) :
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ → ∀ y : Ψ,
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ → ∀ y : Ψ,
         (∀ f s : H, (∀ j, s (x j) = f (x j)) → |f y - s y| ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ γ *
-            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.1
-              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ)) κ) * ‖f - s‖) ∧
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ γ *
+            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.val
+              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ)) κ) * ‖f - s‖) ∧
         (∀ f s : H, s ∈ RKHS.nodalSubspace H x → (∀ j, s (x j) = f (x j)) → |f y - s y| ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ γ *
-            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.1
-              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ)) κ) * ‖f‖) := by
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ γ *
+            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.val
+              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ)) κ) * ‖f‖) := by
   obtain ⟨h₀, hh₀, C₂, hC₂, C, hC, hpow⟩ :=
     exists_powerFunction_le_fillDistance_pow hγ hcomp hconv hint hκ_eq hκ_smooth
   refine ⟨h₀, hh₀, C₂, hC₂, C, hC,
@@ -936,7 +945,7 @@ theorem IsStrictlyCPD.posSemidef {Ω : Type*} {Φ : Ω → Ω → ℝ}
   · have hsupp_ne : w.support.Nonempty := Finsupp.support_nonempty_iff.mpr hw
     obtain ⟨N, hN⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr hsupp_ne)
     let e : Fin (N + 1) ≃ w.support := (finCongr hN.symm).trans w.support.equivFin.symm
-    let x : Fin (N + 1) → Ω := fun j ↦ (e j).1
+    let x : Fin (N + 1) → Ω := fun j ↦ (e j).val
     let c : Fin (N + 1) → ℝ := fun j ↦ w (x j)
     have hc_ne : c ≠ 0 := by
       obtain ⟨a, ha⟩ := hsupp_ne; intro hc0
@@ -984,16 +993,16 @@ theorem exists_powerFunction_le_fillDistance_pow_gaussian_Icc_pi (d : ℕ) [NeZe
     {γ : ℕ} (hγ : 1 ≤ γ) {t : ℝ} (ht : 0 < t) :
     let Ψ : Set (EuclideanSpace ℝ (Fin d)) :=
       {x : EuclideanSpace ℝ (Fin d) | ∀ i : Fin d, x i ∈ Set.Icc (0 : ℝ) 1}
-    let hk : Matrix.PosSemidef (fun a b : Ψ ↦ RadialBasis.gaussianKernel t a.1 b.1) :=
+    let hk : Matrix.PosSemidef (fun a b : Ψ ↦ RadialBasis.gaussianKernel t a.val b.val) :=
       (RadialBasis.posSemidef_gaussianKernel (V := EuclideanSpace ℝ (Fin d)) ht).submatrix
         Subtype.val
     let _ : RKHS ℝ hk.KolmogorovSpace Ψ ℝ := hk.rkhs
     ∃ h₀ > 0, ∃ C₂ > 0, ∃ C > 0, ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (x : ι → Ψ),
-      Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ ≤ h₀ → ∀ y : Ψ,
+      Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ ≤ h₀ → ∀ y : Ψ,
         RKHS.powerFunction hk.KolmogorovSpace x y ≤
-          C * (Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ) ^ γ *
-            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.1
-              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).1) Ψ))
+          C * (Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ) ^ γ *
+            Real.sqrt (RadialBasis.secondArgDerivMax (2 * γ) Ψ (Ψ ∩ Metric.ball y.val
+              (C₂ * Metric.fillDistance (Set.range fun j ↦ (x j).val) Ψ))
               (RadialBasis.gaussianKernel t)) := by
   intro Ψ hk _
   exact exists_powerFunction_le_fillDistance_pow hγ (Metric.isCompact_Icc_pi d)

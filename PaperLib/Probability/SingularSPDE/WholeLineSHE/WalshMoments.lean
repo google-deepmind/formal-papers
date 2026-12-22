@@ -464,7 +464,7 @@ theorem walsh_bdg_step_finite_range
     (hJ.whiteNoise.memLp_nat (hψ_lp k j) q).ae_eq (hZ'_ae k j)
   -- Discrete martingale increments d k and partial sums M n
   let d : Fin K → Ω → ℝ := fun k om ↦ ∑ j : Fin r, Y k j om * Z' k j om
-  let M : ℕ → Ω → ℝ := fun n om ↦ ∑ k : Fin K, if k.1 < n then d k om else 0
+  let M : ℕ → Ω → ℝ := fun n om ↦ ∑ k : Fin K, if k.val < n then d k om else 0
   have hd_meas : ∀ k, Measurable[ℱ (t k.succ)] (d k) := fun k ↦
     Finset.measurable_sum Finset.univ fun j _ ↦
       ((hY_meas k j).mono (ℱ.mono (ht_mono k)) le_rfl).mul (hZ'_meas k j)
@@ -481,37 +481,37 @@ theorem walsh_bdg_step_finite_range
   have hM_adp : StronglyAdapted 𝒢 M := fun n ↦ by
     refine Measurable.stronglyMeasurable ?_
     refine Finset.measurable_sum Finset.univ fun k _ ↦ ?_
-    by_cases hkn : k.1 < n
+    by_cases hkn : k.val < n
     · simp only [hkn, ↓reduceIte]
-      have hle : k.succ ≤ idx n := Fin.le_def.mpr (le_min hkn k.2)
+      have hle : k.succ ≤ idx n := Fin.le_def.mpr (le_min hkn k.isLt)
       exact (hd_meas k).mono (ℱ.mono (ht_monotone hle)) le_rfl
     · simp only [hkn, ↓reduceIte]; exact measurable_const
   have hM_lp : ∀ n (q : ℕ), MemLp (M n) (q : ℝ≥0∞) μ := fun n q ↦
     memLp_finset_sum_fun Finset.univ fun k _ ↦ by
-      by_cases hkn : k.1 < n
+      by_cases hkn : k.val < n
       · simp only [hkn, ↓reduceIte]; exact hd_lp k q
       · simp only [hkn, ↓reduceIte]; exact MemLp.zero
   have hM_zero : M 0 = 0 := by ext om; simp [M]
-  have hM_succ : ∀ k : Fin K, ∀ om, M (k.1 + 1) om = M k.1 om + d k om := fun k om ↦ by
+  have hM_succ : ∀ k : Fin K, ∀ om, M (k.val + 1) om = M k.val om + d k om := fun k om ↦ by
     dsimp only [M]
-    have hsplit : ∀ k' : Fin K, (if k'.1 < k.1 + 1 then d k' om else 0) =
-        (if k'.1 < k.1 then d k' om else 0) + (if k' = k then d k' om else 0) := fun k' ↦ by
-      by_cases hlt : k'.1 < k.1
-      · have h1 : k'.1 < k.1 + 1 := Nat.lt_succ_of_lt hlt
+    have hsplit : ∀ k' : Fin K, (if k'.val < k.val + 1 then d k' om else 0) =
+        (if k'.val < k.val then d k' om else 0) + (if k' = k then d k' om else 0) := fun k' ↦ by
+      by_cases hlt : k'.val < k.val
+      · have h1 : k'.val < k.val + 1 := Nat.lt_succ_of_lt hlt
         have hne : k' ≠ k := fun h ↦ by subst h; exact lt_irrefl _ hlt
         simp [hlt, h1, hne]
       · by_cases heq : k' = k
         · subst heq; simp
-        · have hne_val : k'.1 ≠ k.1 := fun h ↦ heq (Fin.ext h)
-          have hnot : ¬ k'.1 < k.1 + 1 := by omega
+        · have hne_val : k'.val ≠ k.val := fun h ↦ heq (Fin.ext h)
+          have hnot : ¬ k'.val < k.val + 1 := by omega
           simp [hlt, heq, hnot]
     simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ]
     simp only [ite_true]
   have hM_eq_after : ∀ n : ℕ, K ≤ n → M (n + 1) = M n := fun n hn ↦ by
     ext om; dsimp only [M]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have h1 : k.1 < n := lt_of_lt_of_le k.2 hn
-    have h2 : k.1 < n + 1 := Nat.lt_succ_of_lt h1
+    have h1 : k.val < n := lt_of_lt_of_le k.isLt hn
+    have h2 : k.val < n + 1 := Nat.lt_succ_of_lt h1
     simp [h1, h2]
   -- Identify M K =ᵐ[μ] J H
   have hMK_ae : M K =ᵐ[μ] J H := by
@@ -538,7 +538,7 @@ theorem walsh_bdg_step_finite_range
     filter_upwards [hsumJ, hall_rect] with om h1 h2
     rw [h1]; dsimp only [M, d]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [k.2, ↓reduceIte]
+    simp only [k.isLt, ↓reduceIte]
     exact Finset.sum_congr rfl fun j _ ↦ (h2 k j).symm
   -- Quadratic variation of step k and total quadratic variation Q
   let v : Fin r → ℝ := fun j ↦ ∫ y, φ j y ^ 2
@@ -778,19 +778,19 @@ theorem walsh_bdg_step_finite_range
       rw [hd0, add_zero]
     · rw [hM_eq_after i (not_lt.mp hi)]
   -- Telescope E[(M K)^(2m)] via binomial expansion
-  have hM_meas_k : ∀ k : Fin K, Measurable[ℱ (t k.castSucc)] (M k.1) := fun k ↦ by
-    have hidx_eq : idx k.1 = k.castSucc := Fin.ext (min_eq_left (Nat.le_of_lt k.2))
-    have h𝒢_eq : 𝒢 k.1 = ℱ (t k.castSucc) := by dsimp only [𝒢]; rw [hidx_eq]
-    rw [← h𝒢_eq]; exact (hM_adp k.1).measurable
+  have hM_meas_k : ∀ k : Fin K, Measurable[ℱ (t k.castSucc)] (M k.val) := fun k ↦ by
+    have hidx_eq : idx k.val = k.castSucc := Fin.ext (min_eq_left (Nat.le_of_lt k.isLt))
+    have h𝒢_eq : 𝒢 k.val = ℱ (t k.castSucc) := by dsimp only [𝒢]; rw [hidx_eq]
+    rw [← h𝒢_eq]; exact (hM_adp k.val).measurable
   have hstep_exp : ∀ k : Fin K,
-      ∫ om, (M (k.1 + 1) om) ^ (2 * m) ∂μ - ∫ om, (M k.1 om) ^ (2 * m) ∂μ =
+      ∫ om, (M (k.val + 1) om) ^ (2 * m) ∂μ - ∫ om, (M k.val om) ^ (2 * m) ∂μ =
         ∑ j ∈ Finset.Icc 1 m, (Nat.choose (2 * m) (2 * j) : ℝ) * gaussEvenMoment j *
-          ∫ om, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ := fun k ↦ by
-    rw [← integral_sub (integrable_pow_of_memLp_nat (hM_lp (k.1 + 1) (2 * m)))
-      (integrable_pow_of_memLp_nat (hM_lp k.1 (2 * m)))]
-    have hbinom : ∀ om, (M (k.1 + 1) om) ^ (2 * m) - (M k.1 om) ^ (2 * m) =
+          ∫ om, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ := fun k ↦ by
+    rw [← integral_sub (integrable_pow_of_memLp_nat (hM_lp (k.val + 1) (2 * m)))
+      (integrable_pow_of_memLp_nat (hM_lp k.val (2 * m)))]
+    have hbinom : ∀ om, (M (k.val + 1) om) ^ (2 * m) - (M k.val om) ^ (2 * m) =
         ∑ q ∈ Finset.Icc 1 (2 * m),
-          ((Nat.choose (2 * m) q : ℝ) * ((M k.1 om) ^ (2 * m - q) * (d k om) ^ q)) := fun om ↦ by
+          ((Nat.choose (2 * m) q : ℝ) * ((M k.val om) ^ (2 * m - q) * (d k om) ^ q)) := fun om ↦ by
       rw [hM_succ k om, add_comm, add_pow, Finset.sum_range_succ']
       simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one,
         add_sub_cancel_right]
@@ -803,14 +803,14 @@ theorem walsh_bdg_step_finite_range
     simp_rw [hbinom]
     have hterm_int : ∀ q ∈ Finset.Icc 1 (2 * m),
         Integrable (fun om ↦ (Nat.choose (2 * m) q : ℝ) *
-          ((M k.1 om) ^ (2 * m - q) * (d k om) ^ q)) μ := fun q _ ↦ by
-      have h1 : MemLp (fun om ↦ (M k.1 om) ^ (2 * m - q)) 2 μ := by
-        have hlp := hM_lp k.1 (2 * (2 * m - q))
-        have hasm : AEStronglyMeasurable (fun om ↦ (M k.1 om) ^ (2 * m - q)) μ :=
+          ((M k.val om) ^ (2 * m - q) * (d k om) ^ q)) μ := fun q _ ↦ by
+      have h1 : MemLp (fun om ↦ (M k.val om) ^ (2 * m - q)) 2 μ := by
+        have hlp := hM_lp k.val (2 * (2 * m - q))
+        have hasm : AEStronglyMeasurable (fun om ↦ (M k.val om) ^ (2 * m - q)) μ :=
           hlp.aestronglyMeasurable.pow (2 * m - q)
         rw [memLp_two_iff_integrable_sq hasm]
-        have hpow : (fun om ↦ ((M k.1 om) ^ (2 * m - q)) ^ 2) =
-            fun om ↦ (M k.1 om) ^ (2 * (2 * m - q)) := by ext om; rw [← pow_mul, mul_comm]
+        have hpow : (fun om ↦ ((M k.val om) ^ (2 * m - q)) ^ 2) =
+            fun om ↦ (M k.val om) ^ (2 * (2 * m - q)) := by ext om; rw [← pow_mul, mul_comm]
         rw [hpow]; exact integrable_pow_of_memLp_nat hlp
       have h2 : MemLp (fun om ↦ (d k om) ^ q) 2 μ := by
         have hlp := hd_lp k (2 * q)
@@ -823,10 +823,10 @@ theorem walsh_bdg_step_finite_range
       exact (h1.integrable_mul h2).const_mul _
     rw [integral_finsetSum _ hterm_int]
     have hterm_eval : ∀ q ∈ Finset.Icc 1 (2 * m),
-        ∫ om, (Nat.choose (2 * m) q : ℝ) * ((M k.1 om) ^ (2 * m - q) * (d k om) ^ q) ∂μ =
+        ∫ om, (Nat.choose (2 * m) q : ℝ) * ((M k.val om) ^ (2 * m - q) * (d k om) ^ q) ∂μ =
           if Even q then
             (Nat.choose (2 * m) q : ℝ) * gaussEvenMoment (q / 2) *
-              ∫ om, (M k.1 om) ^ (2 * m - q) * (σsq k om) ^ (q / 2) ∂μ
+              ∫ om, (M k.val om) ^ (2 * m - q) * (σsq k om) ^ (q / 2) ∂μ
           else 0 := fun q _ ↦ by
       rw [integral_const_mul]
       rcases Nat.even_or_odd q with ⟨l, hl⟩ | ⟨l, hl⟩
@@ -834,13 +834,13 @@ theorem walsh_bdg_step_finite_range
         have hq2 : q = 2 * l := by omega
         have hdiv : q / 2 = l := by omega
         rw [ite_eq_left hev, hdiv, hq2,
-          hcond_even k l (fun om ↦ (M k.1 om) ^ (2 * m - 2 * l))
-            ((hM_meas_k k).pow_const _) (integrable_pow_of_memLp_nat (hM_lp k.1 _))]
+          hcond_even k l (fun om ↦ (M k.val om) ^ (2 * m - 2 * l))
+            ((hM_meas_k k).pow_const _) (integrable_pow_of_memLp_nat (hM_lp k.val _))]
         ring
       · have hnot : ¬ Even q := Nat.not_even_iff_odd.mpr ⟨l, hl⟩
         rw [ite_eq_right hnot, hl,
-          hcond_odd k l (fun om ↦ (M k.1 om) ^ (2 * m - (2 * l + 1)))
-            ((hM_meas_k k).pow_const _) (integrable_pow_of_memLp_nat (hM_lp k.1 _)),
+          hcond_odd k l (fun om ↦ (M k.val om) ^ (2 * m - (2 * l + 1)))
+            ((hM_meas_k k).pow_const _) (integrable_pow_of_memLp_nat (hM_lp k.val _)),
           mul_zero]
     rw [Finset.sum_congr rfl hterm_eval, ← Finset.sum_filter]
     refine (Finset.sum_nbij' (fun j ↦ 2 * j) (fun q ↦ q / 2) ?_ ?_ ?_ ?_ ?_).symm
@@ -855,9 +855,9 @@ theorem walsh_bdg_step_finite_range
   -- Sum hstep_exp over k : Fin K
   have htelesc : ∫ om, (M K om) ^ (2 * m) ∂μ =
       ∑ j ∈ Finset.Icc 1 m, (Nat.choose (2 * m) (2 * j) : ℝ) * gaussEvenMoment j *
-        ∑ k : Fin K, ∫ om, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ := by
+        ∑ k : Fin K, ∫ om, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ := by
     have hsum_k : ∑ k : Fin K,
-        (∫ om, (M (k.1 + 1) om) ^ (2 * m) ∂μ - ∫ om, (M k.1 om) ^ (2 * m) ∂μ) =
+        (∫ om, (M (k.val + 1) om) ^ (2 * m) ∂μ - ∫ om, (M k.val om) ^ (2 * m) ∂μ) =
         ∫ om, (M K om) ^ (2 * m) ∂μ := by
       rw [Fin.sum_univ_eq_sum_range
           (fun i ↦ ∫ om, (M (i + 1) om) ^ (2 * m) ∂μ - ∫ om, (M i om) ^ (2 * m) ∂μ) K,
@@ -874,9 +874,9 @@ theorem walsh_bdg_step_finite_range
     (norm_nonneg (M 0 om)).trans
       (le_partialSups_of_le (f := fun n om ↦ ‖M n om‖) (Nat.zero_le K) om)
   have hQ_nn : ∀ om, 0 ≤ Q om := fun om ↦ Finset.sum_nonneg fun k _ ↦ hσsq_nn k om
-  have hM_le_star : ∀ (k : Fin K) (om : Ω), |M k.1 om| ≤ Mstar om := fun k om ↦ by
+  have hM_le_star : ∀ (k : Fin K) (om : Ω), |M k.val om| ≤ Mstar om := fun k om ↦ by
     rw [← Real.norm_eq_abs]
-    exact le_partialSups_of_le (f := fun n om ↦ ‖M n om‖) (Nat.le_of_lt k.2) om
+    exact le_partialSups_of_le (f := fun n om ↦ ‖M n om‖) (Nat.le_of_lt k.isLt) om
   have hdoob : ∫ om, (Mstar om) ^ (2 * m) ∂μ ≤
       (2 : ℝ) ^ (2 * m) * ∫ om, (M K om) ^ (2 * m) ∂μ := by
     have h2m : (2 * (m : ℝ)) = ((2 * m : ℕ) : ℝ) := by push_cast; rfl
@@ -941,33 +941,33 @@ theorem walsh_bdg_step_finite_range
     have hA1 : (1 : ℝ) ≤ Amax := le_max_right _ _
     nlinarith
   have hj_bound : ∀ j ∈ Finset.Icc 1 m,
-      ∑ k : Fin K, ∫ om, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ ≤
+      ∑ k : Fin K, ∫ om, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ ≤
         ε * ∫ om, (Mstar om) ^ (2 * m) ∂μ + (ε⁻¹) ^ m * ∫ om, (Q om) ^ m ∂μ := fun j hj ↦ by
     rw [Finset.mem_Icc] at hj
     have hint_k : ∀ k : Fin K,
-        Integrable (fun om ↦ (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j) μ := fun k ↦ by
-      have h1 : Integrable (fun om ↦ (M k.1 om) ^ (2 * m - 2 * j)) μ :=
-        integrable_pow_of_memLp_nat (hM_lp k.1 (2 * m - 2 * j))
+        Integrable (fun om ↦ (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j) μ := fun k ↦ by
+      have h1 : Integrable (fun om ↦ (M k.val om) ^ (2 * m - 2 * j)) μ :=
+        integrable_pow_of_memLp_nat (hM_lp k.val (2 * m - 2 * j))
       have hσ_bdd : ∀ om, |(σsq k om) ^ j| ≤ (Bσ k) ^ j := fun om ↦ by
         rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hBσ k om) j
       have hmul := memLp_mul_bdd_left (memLp_one_iff_integrable.mpr h1)
         ((hσsq_m k).pow_const j) hσ_bdd
       exact (memLp_one_iff_integrable.mp hmul).congr (.of_forall fun om ↦ mul_comm _ _)
     rw [← integral_finsetSum _ fun k _ ↦ hint_k k]
-    have hpt : ∀ om, ∑ k : Fin K, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ≤
+    have hpt : ∀ om, ∑ k : Fin K, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ≤
         ε * (Mstar om) ^ (2 * m) + (ε⁻¹) ^ m * (Q om) ^ m := fun om ↦ by
-      have h1 : ∑ k : Fin K, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ≤
+      have h1 : ∑ k : Fin K, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ≤
           (Mstar om) ^ (2 * m - 2 * j) * ∑ k : Fin K, (σsq k om) ^ j := by
         rw [Finset.mul_sum]
         refine Finset.sum_le_sum fun k _ ↦ ?_
-        have hpow_le : (M k.1 om) ^ (2 * m - 2 * j) ≤ (Mstar om) ^ (2 * m - 2 * j) := by
+        have hpow_le : (M k.val om) ^ (2 * m - 2 * j) ≤ (Mstar om) ^ (2 * m - 2 * j) := by
           have hev : 2 * m - 2 * j = 2 * (m - j) := by omega
           rw [hev, pow_mul, ← sq_abs, ← pow_mul]
           exact pow_le_pow_left₀ (abs_nonneg _) (hM_le_star k om) _
         exact mul_le_mul_of_nonneg_right hpow_le (pow_nonneg (hσsq_nn k om) j)
       have h2 : ∑ k : Fin K, (σsq k om) ^ j ≤ (Q om) ^ j :=
         sum_pow_le_pow_sum Finset.univ (fun k _ ↦ hσsq_nn k om) hj.1
-      calc ∑ k : Fin K, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j
+      calc ∑ k : Fin K, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j
           ≤ (Mstar om) ^ (2 * m - 2 * j) * ∑ k : Fin K, (σsq k om) ^ j := h1
         _ ≤ (Mstar om) ^ (2 * m - 2 * j) * (Q om) ^ j :=
             mul_le_mul_of_nonneg_left h2 (pow_nonneg (hMstar_nn om) _)
@@ -984,7 +984,7 @@ theorem walsh_bdg_step_finite_range
         (ε⁻¹) ^ m * ∫ om, (Q om) ^ m ∂μ) := by
     conv_lhs => rw [htelesc]
     calc ∑ j ∈ Finset.Icc 1 m, (Nat.choose (2 * m) (2 * j) : ℝ) * gaussEvenMoment j *
-          ∑ k : Fin K, ∫ om, (M k.1 om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ
+          ∑ k : Fin K, ∫ om, (M k.val om) ^ (2 * m - 2 * j) * (σsq k om) ^ j ∂μ
         ≤ ∑ j ∈ Finset.Icc 1 m, (Nat.choose (2 * m) (2 * j) : ℝ) * gaussEvenMoment j *
           (ε * ∫ om, (Mstar om) ^ (2 * m) ∂μ + (ε⁻¹) ^ m * ∫ om, (Q om) ^ m ∂μ) :=
           Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hj_bound j hj)

@@ -31,6 +31,12 @@ on canonical `Mathlib` types (`Fintype`, `Finset`, `ConcaveOn`, `ℝ`).
 - `equiShare`, `sum_le_card_mul_of_concaveOn`, `sum_speedUp_le_card_mul_equi_of_concaveOn`,
   `concaveOn_of_linear_on_Icc_zero_one`, `concaveOn_Ici_zero_of_linear_on_Icc_zero_one`,
   `concaveOn_Icc_of_linear_on_Icc_zero_one`: concave EQUI optimality and gluing.
+
+## References
+
+* Shreehari Anand Bodas, Jan-Pieter Dorsman, Michel Mandjes, Liron Ravner, *Dynamic Core
+  Allocation for Malleable Jobs with Unknown Speed-up Parameters*, arXiv:2606.19789 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

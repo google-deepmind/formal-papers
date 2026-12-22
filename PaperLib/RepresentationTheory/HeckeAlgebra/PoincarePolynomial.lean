@@ -57,6 +57,8 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
 * M. Geck and G. Pfeiffer, *Characters of Finite Coxeter Groups and Iwahori-Hecke Algebras*,
   Oxford University Press, 2000, doi:10.1093/oso/9780198502500.001.0001.
 * N. Bourbaki, *Lie Groups and Lie Algebras. Chapters 4–6*, Springer, 2002, ISBN 3-540-42650-7.
+* Gennadiy Ilyuta, *The generalized Gassert-Shor formula as combinatorial Stokes theorem*,
+  arXiv:2012.11505 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

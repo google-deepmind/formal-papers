@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.Polynomial.SelfReciprocal
 public import PaperLib.Combinatorics.Derangements.ParametrizedEulerian
+public import PaperLib.Combinatorics.SignedPermutation.Eulerian
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Basic.Real.Basic
 
@@ -15,19 +16,21 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Type B Eulerian Numbers, Type B Eulerian Polynomials, and Real-Rootedness
 
-This module develops the Type B Eulerian numbers $B(m, k)$ and Type B Eulerian polynomials
+This module develops the Type B Eulerian numbers $B(m, k)$ (`Nat.eulerianNumberB :=
+SignedPerm.eulerianB`) and Type B Eulerian polynomials
 $B_m(X) = \sum_{k = 0}^m B(m, k) X^k \in R[X]$ introduced by Brenti (*$q$-Eulerian polynomials
 arising from Coxeter groups*, European J. Combin. 15, 1994, 417–441) and further studied by
 Chen, Tang, and Zhao (*Derangement polynomials and excedances of type B*, Electron. J. Combin.
 16, 2009, #R15).
 
-We establish the boundary values, strict interior positivity, palindromic symmetry, and row-sum
-identity $\sum_{k=0}^m B(m, k) = 2^m m!$ for $B(m, k)$; functoriality, degree, monicity,
-self-reciprocity via `Polynomial.IsSelfReciprocal`, vanishing at $-1$ in odd degrees, the
-differential recurrence, the specialization bridge $B_m(X) = 2^m A_m^{1/2}(X)$ to
-`Polynomial.parametrizedEulerianPoly`, and the odd-integer power-sum generating series
-$(1 - X)^{m + 1} \sum_{k=0}^\infty (2k + 1)^m X^k = B_m(X)$ in `PowerSeries R`; and real-rootedness
-of $B_m(X)$ on $(-\infty, 0)$ with strictly increasing roots and middle root $-1$ for odd $m$.
+We expose the boundary values, strict interior positivity, palindromic symmetry, and row-sum
+identity $\sum_{k=0}^m B(m, k) = 2^m m!$ for $B(m, k)$ via `SignedPerm.eulerianB`; prove
+functoriality, degree, monicity, self-reciprocity via `Polynomial.IsSelfReciprocal`, vanishing at
+$-1$ in odd degrees, the differential recurrence, the specialization bridge
+$B_m(X) = 2^m A_m^{1/2}(X)$ to `Polynomial.parametrizedEulerianPoly`, and the odd-integer power-sum
+generating series $(1 - X)^{m + 1} \sum_{k=0}^\infty (2k + 1)^m X^k = B_m(X)$ in `PowerSeries R`;
+and establish real-rootedness of $B_m(X)$ on $(-\infty, 0)$ with strictly increasing roots and
+middle root $-1$ for odd $m$.
 
 ## Main declarations
 
@@ -35,8 +38,8 @@ of $B_m(X)$ on $(-\infty, 0)$ with strictly increasing roots and middle root $-1
   `Nat.eulerianNumberB_zero_succ`, `Nat.eulerianNumberB_succ_zero`,
   `Nat.eulerianNumberB_zero_right`, `Nat.eulerianNumberB_succ_succ`,
   `Nat.eulerianNumberB_eq_zero_of_lt`, `Nat.eulerianNumberB_self`, `Nat.eulerianNumberB_pos`,
-  `Nat.eulerianNumberB_rev`, `Nat.sum_eulerianNumberB`: recursive definition and combinatorial
-  identities for Type B Eulerian numbers $B(m, k)$.
+  `Nat.eulerianNumberB_rev`, `Nat.sum_eulerianNumberB`: Type B Eulerian numbers $B(m, k)$ factored
+  onto `SignedPerm.eulerianB` and their combinatorial identities.
 * `Polynomial.eulerianPolyB`, `Polynomial.eulerianPolyB_def`, `Polynomial.coeff_eulerianPolyB`,
   `Polynomial.eulerianPolyB_zero`, `Polynomial.eulerianPolyB_one`, `Polynomial.eulerianPolyB_two`,
   `Polynomial.map_eulerianPolyB`, `Polynomial.natDegree_eulerianPolyB_le`,
@@ -55,9 +58,14 @@ of $B_m(X)$ on $(-\infty, 0)$ with strictly increasing roots and middle root $-1
 * `Polynomial.exists_strictMono_roots_eulerianPolyB`, `Polynomial.splits_eulerianPolyB_real`:
   real-rootedness of $B_m(X)$ on $(-\infty, 0)$ with $m$ strictly increasing negative roots,
   complete linear factorization, and middle root $-1$ when $m = 2n + 1$.
+
+## References
+
+* Luc Ramsès Talla Waffo, *Asymptotic zero distribution of the polynomials $\widetildeΞ_n$*,
+  arXiv:2602.20192 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Polynomial PowerSeries
 
@@ -66,15 +74,8 @@ open scoped Polynomial PowerSeries
 namespace Nat
 
 /-- The Type B Eulerian number $B(m, k)$, counting signed permutations in the hyperoctahedral
-group $B_m$ with $k$ Type B descents, defined recursively by $B(0, 0) = 1$, $B(0, k + 1) = 0$,
-$B(m + 1, 0) = 1$, and
-$B(m + 1, k + 1) = (2k + 3) B(m, k + 1) + (2(m - k) + 1) B(m, k)$. -/
-def eulerianNumberB : ℕ → ℕ → ℕ
-  | 0, 0 => 1
-  | 0, _ + 1 => 0
-  | _ + 1, 0 => 1
-  | m + 1, k + 1 =>
-    (2 * k + 3) * eulerianNumberB m (k + 1) + (2 * (m - k) + 1) * eulerianNumberB m k
+group $B_m$ with $k$ Type B descents (`SignedPerm.eulerianB m k`). -/
+@[expose] def eulerianNumberB (m k : ℕ) : ℕ := SignedPerm.eulerianB m k
 
 /-- Definitional pattern-matching unfolding of `Nat.eulerianNumberB`. -/
 theorem eulerianNumberB_def (m k : ℕ) :
@@ -86,124 +87,63 @@ theorem eulerianNumberB_def (m k : ℕ) :
       | m' + 1, k' + 1 =>
         (2 * k' + 3) * eulerianNumberB m' (k' + 1) +
           (2 * (m' - k') + 1) * eulerianNumberB m' k' := by
-  cases m <;> cases k <;> rfl
+  cases m with
+  | zero =>
+    cases k with
+    | zero => exact SignedPerm.eulerianB_zero_zero
+    | succ k' => exact SignedPerm.eulerianB_zero_succ k'
+  | succ m' =>
+    cases k with
+    | zero => exact SignedPerm.eulerianB_zero_right (m' + 1)
+    | succ k' => exact SignedPerm.eulerianB_succ_succ m' k'
 
 /-- Base case $B(0, 0) = 1$. -/
-@[simp, grind =]
-theorem eulerianNumberB_zero_zero : eulerianNumberB 0 0 = 1 := rfl
+@[grind =]
+theorem eulerianNumberB_zero_zero : eulerianNumberB 0 0 = 1 :=
+  SignedPerm.eulerianB_zero_zero
 
 /-- Base case $B(0, k + 1) = 0$. -/
 @[simp, grind =]
-theorem eulerianNumberB_zero_succ (k : ℕ) : eulerianNumberB 0 (k + 1) = 0 := rfl
+theorem eulerianNumberB_zero_succ (k : ℕ) : eulerianNumberB 0 (k + 1) = 0 :=
+  SignedPerm.eulerianB_zero_succ k
 
 /-- Left boundary value $B(m + 1, 0) = 1$. -/
 @[simp, grind =]
-theorem eulerianNumberB_succ_zero (m : ℕ) : eulerianNumberB (m + 1) 0 = 1 := rfl
+theorem eulerianNumberB_succ_zero (m : ℕ) : eulerianNumberB (m + 1) 0 = 1 :=
+  SignedPerm.eulerianB_zero_right (m + 1)
 
 /-- Left boundary value $B(m, 0) = 1$ for every $m \in \mathbb{N}$. -/
-theorem eulerianNumberB_zero_right (m : ℕ) : eulerianNumberB m 0 = 1 := by
-  cases m with
-  | zero => exact eulerianNumberB_zero_zero
-  | succ m => exact eulerianNumberB_succ_zero m
+theorem eulerianNumberB_zero_right (m : ℕ) : eulerianNumberB m 0 = 1 :=
+  SignedPerm.eulerianB_zero_right m
 
 /-- Two-term recurrence $B(m + 1, k + 1) = (2k + 3) B(m, k + 1) + (2(m - k) + 1) B(m, k)$. -/
 theorem eulerianNumberB_succ_succ (m k : ℕ) :
     eulerianNumberB (m + 1) (k + 1) =
-      (2 * k + 3) * eulerianNumberB m (k + 1) + (2 * (m - k) + 1) * eulerianNumberB m k := rfl
+      (2 * k + 3) * eulerianNumberB m (k + 1) + (2 * (m - k) + 1) * eulerianNumberB m k :=
+  SignedPerm.eulerianB_succ_succ m k
 
 /-- Vanishing above the diagonal: $B(m, k) = 0$ whenever $m < k$. -/
-theorem eulerianNumberB_eq_zero_of_lt {m k : ℕ} (h : m < k) : eulerianNumberB m k = 0 := by
-  induction m generalizing k with
-  | zero =>
-    cases k with
-    | zero => omega
-    | succ k => exact eulerianNumberB_zero_succ k
-  | succ m ih =>
-    cases k with
-    | zero => omega
-    | succ k =>
-      rw [eulerianNumberB_succ_succ, ih (by omega), ih (by omega), mul_zero, mul_zero, add_zero]
+theorem eulerianNumberB_eq_zero_of_lt {m k : ℕ} (h : m < k) : eulerianNumberB m k = 0 :=
+  SignedPerm.eulerianB_eq_zero_of_lt h
 
 /-- Diagonal boundary value $B(m, m) = 1$ for every $m \in \mathbb{N}$. -/
 @[simp, grind =]
-theorem eulerianNumberB_self (m : ℕ) : eulerianNumberB m m = 1 := by
-  induction m with
-  | zero => exact eulerianNumberB_zero_zero
-  | succ m ih =>
-    rw [eulerianNumberB_succ_succ, eulerianNumberB_eq_zero_of_lt (Nat.lt_succ_self m),
-      Nat.sub_self, ih]
-    ring
+theorem eulerianNumberB_self (m : ℕ) : eulerianNumberB m m = 1 :=
+  SignedPerm.eulerianB_self m
 
 /-- Strict positivity $B(m, k) > 0$ for all $k \le m$. -/
-theorem eulerianNumberB_pos {m k : ℕ} (hk : k ≤ m) : 0 < eulerianNumberB m k := by
-  induction m generalizing k with
-  | zero =>
-    obtain rfl : k = 0 := by omega
-    exact Nat.one_pos
-  | succ m ih =>
-    cases k with
-    | zero => rw [eulerianNumberB_succ_zero]; exact Nat.one_pos
-    | succ k =>
-      rw [eulerianNumberB_succ_succ]
-      exact Nat.add_pos_right _ (Nat.mul_pos (by omega) (ih (by omega)))
+theorem eulerianNumberB_pos {m k : ℕ} (hk : k ≤ m) : 0 < eulerianNumberB m k :=
+  SignedPerm.eulerianB_pos_of_le hk
 
 /-- Palindromic symmetry $B(m, m - k) = B(m, k)$ for all $k \le m$. -/
 theorem eulerianNumberB_rev {m k : ℕ} (hk : k ≤ m) :
-    eulerianNumberB m (m - k) = eulerianNumberB m k := by
-  induction m generalizing k with
-  | zero =>
-    obtain rfl : k = 0 := by omega
-    rfl
-  | succ m ih =>
-    rcases eq_or_lt_of_le hk with rfl | hlt
-    · rw [Nat.sub_self, eulerianNumberB_self, eulerianNumberB_succ_zero]
-    · cases k with
-      | zero => rw [Nat.sub_zero, eulerianNumberB_self, eulerianNumberB_succ_zero]
-      | succ j =>
-        have hjm : j < m := Nat.lt_of_succ_lt_succ hlt
-        set r : ℕ := m - (j + 1)
-        have hsub1 : m + 1 - (j + 1) = r + 1 := by omega
-        have hsub2 : m - j = r + 1 := by omega
-        have hsub3 : m - (r + 1) = j := by omega
-        have hsub4 : m - r = j + 1 := by omega
-        have hc1 : 2 * r + 3 = 2 * (m - j) + 1 := by omega
-        have hc2 : 2 * (m - r) + 1 = 2 * j + 3 := by omega
-        rw [hsub1, eulerianNumberB_succ_succ, eulerianNumberB_succ_succ,
-          ← ih (by omega : r + 1 ≤ m), hsub3, ← ih (by omega : r ≤ m), hc1, hc2, hsub4]
-        ring
+    eulerianNumberB m (m - k) = eulerianNumberB m k :=
+  SignedPerm.eulerianB_symm hk
 
 /-- Row-sum identity: $\sum_{k = 0}^m B(m, k) = 2^m m!$ for every $m \in \mathbb{N}$. -/
 theorem sum_eulerianNumberB (m : ℕ) :
-    ∑ k ∈ Finset.range (m + 1), eulerianNumberB m k = 2 ^ m * m.factorial := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_range_succ', eulerianNumberB_succ_zero]
-    simp_rw [eulerianNumberB_succ_succ]
-    rw [Finset.sum_add_distrib, add_right_comm]
-    have hfirst :
-        (∑ k ∈ Finset.range (m + 1), (2 * k + 3) * eulerianNumberB m (k + 1)) + 1 =
-          ∑ k ∈ Finset.range (m + 1), (2 * k + 1) * eulerianNumberB m k := by
-      rw [Finset.sum_range_succ, eulerianNumberB_eq_zero_of_lt (Nat.lt_succ_self m), mul_zero,
-        add_zero, Finset.sum_range_succ', eulerianNumberB_zero_right]
-      have hshift :
-          ∑ k ∈ Finset.range m, (2 * (k + 1) + 1) * eulerianNumberB m (k + 1) =
-            ∑ k ∈ Finset.range m, (2 * k + 3) * eulerianNumberB m (k + 1) := by
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        ring
-      rw [hshift]
-    rw [hfirst, ← Finset.sum_add_distrib]
-    have hrow :
-        ∑ k ∈ Finset.range (m + 1),
-            ((2 * k + 1) * eulerianNumberB m k + (2 * (m - k) + 1) * eulerianNumberB m k) =
-          (2 * (m + 1)) * ∑ k ∈ Finset.range (m + 1), eulerianNumberB m k := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hc : (2 * k + 1) + (2 * (m - k) + 1) = 2 * (m + 1) := by omega
-      rw [← add_mul, hc]
-    rw [hrow, ih, pow_succ', Nat.factorial_succ]
-    ring
+    ∑ k ∈ Finset.range (m + 1), eulerianNumberB m k = 2 ^ m * m.factorial :=
+  SignedPerm.sum_eulerianB m
 
 end Nat
 
@@ -217,7 +157,7 @@ variable (R : Type*) [Semiring R]
 
 /-- The $m$-th Type B Eulerian polynomial $B_m(X) = \sum_{k = 0}^m B(m, k) X^k \in R[X]$ over a
 semiring $R$. -/
-noncomputable def eulerianPolyB (m : ℕ) : R[X] :=
+@[expose] noncomputable def eulerianPolyB (m : ℕ) : R[X] :=
   ∑ k ∈ Finset.range (m + 1), C (Nat.eulerianNumberB m k : R) * X ^ k
 
 /-- Definitional finite-sum expansion of `Polynomial.eulerianPolyB`. -/
@@ -693,7 +633,7 @@ private lemma exists_root_lt_first_of_step {m : ℕ} (hm : 1 ≤ m) {r : Fin m �
       one_mul]
     refine Finset.prod_pos fun j hj ↦ ?_
     have hjne : j ≠ i₀ := (Finset.mem_erase.mp hj).1
-    have hij : i₀ < j := lt_of_le_of_ne (Nat.zero_le j.1) (Ne.symm hjne)
+    have hij : i₀ < j := lt_of_le_of_ne (Nat.zero_le j.val) (Ne.symm hjne)
     exact sub_pos.mpr (hr hij)
   have hpos_r₀ : 0 < (-1 : ℝ) ^ m * (eulerianPolyB ℝ (m + 1)).eval r₀ := by
     rw [eulerianPolyB_succ]
@@ -870,15 +810,15 @@ private lemma middle_root_eq_neg_one {n : ℕ} {r : Fin (2 * n + 1) → ℝ}
         exact hj
       · apply hr.injective
         rw [(hinv_root i).choose_spec, hi_eq, inv_inv]
-  have hS_lt_card : S_lt.card = i₀.1 := by
-    have hset : S_lt = Finset.univ.filter fun i : Fin m ↦ i.1 < i₀.1 := by
+  have hS_lt_card : S_lt.card = i₀.val := by
+    have hset : S_lt = Finset.univ.filter fun i : Fin m ↦ i.val < i₀.val := by
       ext i
       simp only [S_lt, Finset.mem_filter, Finset.mem_univ, true_and, ← hri₀, hr.lt_iff_lt,
         Fin.lt_def]
     rw [hset]
     have hbij :
-        (Finset.univ.filter fun i : Fin m ↦ i.1 < i₀.1).card = (Finset.range i₀.1).card := by
-      refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+        (Finset.univ.filter fun i : Fin m ↦ i.val < i₀.val).card = (Finset.range i₀.val).card := by
+      refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
       · intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hi ⊢
         exact hi
@@ -888,16 +828,16 @@ private lemma middle_root_eq_neg_one {n : ℕ} {r : Fin (2 * n + 1) → ℝ}
         rw [Finset.mem_range] at hk
         exact ⟨⟨k, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and, hk], rfl⟩
     rw [hbij, Finset.card_range]
-  have hS_gt_card : S_gt.card = m - 1 - i₀.1 := by
-    have hset : S_gt = Finset.univ.filter fun i : Fin m ↦ i₀.1 < i.1 := by
+  have hS_gt_card : S_gt.card = m - 1 - i₀.val := by
+    have hset : S_gt = Finset.univ.filter fun i : Fin m ↦ i₀.val < i.val := by
       ext i
       simp only [S_gt, Finset.mem_filter, Finset.mem_univ, true_and, ← hri₀, hr.lt_iff_lt,
         Fin.lt_def]
     rw [hset]
     have hbij :
-        (Finset.univ.filter fun i : Fin m ↦ i₀.1 < i.1).card =
-          (Finset.range (m - 1 - i₀.1)).card := by
-      refine Finset.card_bij (fun i _ ↦ i.1 - (i₀.1 + 1)) ?_ ?_ ?_
+        (Finset.univ.filter fun i : Fin m ↦ i₀.val < i.val).card =
+          (Finset.range (m - 1 - i₀.val)).card := by
+      refine Finset.card_bij (fun i _ ↦ i.val - (i₀.val + 1)) ?_ ?_ ?_
       · intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hi ⊢
         omega
@@ -906,11 +846,11 @@ private lemma middle_root_eq_neg_one {n : ℕ} {r : Fin (2 * n + 1) → ℝ}
         exact Fin.ext (by omega)
       · intro k hk
         rw [Finset.mem_range] at hk
-        refine ⟨⟨i₀.1 + 1 + k, by omega⟩, ?_, Nat.add_sub_cancel_left _ _⟩
+        refine ⟨⟨i₀.val + 1 + k, by omega⟩, ?_, Nat.add_sub_cancel_left _ _⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         omega
     rw [hbij, Finset.card_range]
-  have hi₀_val : i₀.1 = n := by omega
+  have hi₀_val : i₀.val = n := by omega
   have hi₀_eq : i₀ = ⟨n, by omega⟩ := Fin.ext hi₀_val
   rwa [← hi₀_eq]
 
@@ -959,21 +899,21 @@ theorem exists_strictMono_roots_eulerianPolyB {m : ℕ} (hm : 1 ≤ m) :
         exists_root_lt_first_of_step (by omega : 1 ≤ m) hr hrneg hprod
       have hmid :
           ∀ j : Fin k, ∃ c : ℝ,
-            r ⟨j.1, by omega⟩ < c ∧ c < r ⟨j.1 + 1, by omega⟩ ∧
+            r ⟨j.val, by omega⟩ < c ∧ c < r ⟨j.val + 1, by omega⟩ ∧
               (eulerianPolyB ℝ (m + 1)).eval c = 0 := by
         intro j
-        let a : ℝ := r ⟨j.1, by omega⟩
-        let b : ℝ := r ⟨j.1 + 1, by omega⟩
-        have hab : a < b := hr (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j.1))
+        let a : ℝ := r ⟨j.val, by omega⟩
+        let b : ℝ := r ⟨j.val + 1, by omega⟩
+        have hab : a < b := hr (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j.val))
         have hfa : eulerianBWeight m a = 0 :=
-          eulerianBWeight_eq_zero_of_eval_eq_zero (hroot ⟨j.1, by omega⟩)
+          eulerianBWeight_eq_zero_of_eval_eq_zero (hroot ⟨j.val, by omega⟩)
         have hfb : eulerianBWeight m b = 0 :=
-          eulerianBWeight_eq_zero_of_eval_eq_zero (hroot ⟨j.1 + 1, by omega⟩)
+          eulerianBWeight_eq_zero_of_eval_eq_zero (hroot ⟨j.val + 1, by omega⟩)
         have hcont : ContinuousOn (eulerianBWeight m) (Set.Icc a b) :=
           (continuousOn_eulerianBWeight m).mono fun x hx ↦
-            Set.mem_Iic.mpr (le_trans hx.2 (le_of_lt (hrneg ⟨j.1 + 1, by omega⟩)))
+            Set.mem_Iic.mpr (le_trans hx.2 (le_of_lt (hrneg ⟨j.val + 1, by omega⟩)))
         obtain ⟨c, hc_mem, hder⟩ := exists_deriv_eq_zero hab hcont (hfa.trans hfb.symm)
-        have hc_neg : c < 0 := lt_trans hc_mem.2 (hrneg ⟨j.1 + 1, by omega⟩)
+        have hc_neg : c < 0 := lt_trans hc_mem.2 (hrneg ⟨j.val + 1, by omega⟩)
         exact ⟨c, hc_mem.1, hc_mem.2,
           eval_succ_eq_zero_of_deriv_eulerianBWeight_eq_zero hc_neg hder⟩
       have hright :
@@ -989,8 +929,8 @@ theorem exists_strictMono_roots_eulerianPolyB {m : ℕ} (hm : 1 ≤ m) :
         exact ⟨c, hc_mem.1, hc_mem.2,
           eval_succ_eq_zero_of_deriv_eulerianBWeight_eq_zero hc_mem.2 hder⟩
       let s : Fin (m + 1) → ℝ := fun i ↦
-        if hi0 : i.1 = 0 then c_left
-        else if him : i.1 < m then (hmid ⟨i.1 - 1, by omega⟩).choose
+        if hi0 : i.val = 0 then c_left
+        else if him : i.val < m then (hmid ⟨i.val - 1, by omega⟩).choose
         else hright.choose
       have hs_lt_r : ∀ (j : ℕ) (hj : j < m), s ⟨j, by omega⟩ < r ⟨j, hj⟩ := by
         intro j hj
@@ -1021,39 +961,39 @@ theorem exists_strictMono_roots_eulerianPolyB {m : ℕ} (hm : 1 ≤ m) :
         intro i₁ i₂ hij
         have hstep : ∀ (a : ℕ) (ha : a < m), s ⟨a, by omega⟩ < s ⟨a + 1, by omega⟩ := fun a ha ↦
           lt_trans (hs_lt_r a ha) (hr_lt_s a ha)
-        obtain ⟨t, ht⟩ : ∃ t : ℕ, i₂.1 = i₁.1 + (t + 1) :=
-          ⟨i₂.1 - i₁.1 - 1, by omega⟩
+        obtain ⟨t, ht⟩ : ∃ t : ℕ, i₂.val = i₁.val + (t + 1) :=
+          ⟨i₂.val - i₁.val - 1, by omega⟩
         have hchain :
-            ∀ (t : ℕ) (hbound : i₁.1 + (t + 1) < m + 1),
-              s i₁ < s ⟨i₁.1 + (t + 1), hbound⟩ := by
+            ∀ (t : ℕ) (hbound : i₁.val + (t + 1) < m + 1),
+              s i₁ < s ⟨i₁.val + (t + 1), hbound⟩ := by
           intro t
           induction t with
           | zero =>
             intro _
-            exact hstep i₁.1 (by omega)
+            exact hstep i₁.val (by omega)
           | succ t ih_t =>
             intro _
-            exact lt_trans (ih_t (by omega)) (hstep (i₁.1 + (t + 1)) (by omega))
+            exact lt_trans (ih_t (by omega)) (hstep (i₁.val + (t + 1)) (by omega))
         have hres := hchain t (by omega)
-        have hi₂_eq : (⟨i₁.1 + (t + 1), by omega⟩ : Fin (m + 1)) = i₂ := Fin.ext ht.symm
+        have hi₂_eq : (⟨i₁.val + (t + 1), by omega⟩ : Fin (m + 1)) = i₂ := Fin.ext ht.symm
         rwa [hi₂_eq] at hres
       have hs_neg : ∀ i : Fin (m + 1), s i < 0 := by
         intro i
-        by_cases him : i.1 < m
-        · have hi_eq : (⟨i.1, by omega⟩ : Fin (m + 1)) = i := Fin.ext rfl
+        by_cases him : i.val < m
+        · have hi_eq : (⟨i.val, by omega⟩ : Fin (m + 1)) = i := Fin.ext rfl
           rw [← hi_eq]
-          exact lt_trans (hs_lt_r i.1 him) (hrneg ⟨i.1, him⟩)
-        · have hcond : ¬ (i.1 = 0) := by omega
+          exact lt_trans (hs_lt_r i.val him) (hrneg ⟨i.val, him⟩)
+        · have hcond : ¬ (i.val = 0) := by omega
           simp only [s, dite_eq_right hcond, dite_eq_right him]
           exact hright.choose_spec.2.1
       have hs_root : ∀ i : Fin (m + 1), (eulerianPolyB ℝ (m + 1)).eval (s i) = 0 := by
         intro i
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · simp only [s, dite_eq_left hi0]
           exact hc_left_root
-        · by_cases him : i.1 < m
+        · by_cases him : i.val < m
           · simp only [s, dite_eq_right hi0, dite_eq_left him]
-            exact (hmid ⟨i.1 - 1, by omega⟩).choose_spec.2.2
+            exact (hmid ⟨i.val - 1, by omega⟩).choose_spec.2.2
           · simp only [s, dite_eq_right hi0, dite_eq_right him]
             exact hright.choose_spec.2.2
       have hs_prod :

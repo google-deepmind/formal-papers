@@ -18,7 +18,9 @@ convex combinations.
   `Metric.ConicalBicombing.IsMonotoneModulus`, `Metric.ConicalBicombing.IsUniformlyConvex`,
   `Metric.ConicalBicombing.IsUCW`: reversible, $W$-hyperbolic, uniformly convex, and
   $\mathrm{UCW}$-conical geodesic bicombings.
-- `Metric.ConicalBicombing.isUCW_ofCATZeroSpace`, `Metric.ConicalBicombing.isUCW_ofNormedSpace`,
+- `Metric.ConicalBicombing.isUCW_ofCATZeroSpace`,
+  `Metric.ConicalBicombing.exists_isModulusOfUniformConvexity_ofNormedSpace`,
+  `Metric.ConicalBicombing.isUCW_ofNormedSpace`,
   `Metric.ConicalBicombing.not_isUniformlyConvex_ofNormedSpace_withLp_top`: canonical
   $\mathrm{UCW}$ models on $\mathrm{CAT}(0)$ and uniformly convex normed spaces, together with the
   $(\mathbb{R}^2, \|\cdot\|_\infty)$ non-uniformly-convex counterexample.
@@ -26,9 +28,15 @@ convex combinations.
   `Metric.ConicalBicombing.tendsto_dist_zero_of_limsup_le`,
   `Metric.tendsto_dist_zero_of_catZeroGeodesic`: equalization lemmas in uniformly convex
   $W$-hyperbolic and $\mathrm{CAT}(0)$ spaces.
+
+## References
+
+* Muhammad Aqeel Ahmad Khan, Hafiza Arham Maqbool, *A multi-step approximant for fixed point
+  problem and convex optimization problem in Hadamard spaces*, arXiv:1802.09717 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Bornology Filter Set
@@ -42,7 +50,7 @@ namespace ConicalBicombing
 /-- A modulus $\eta : \mathbb{R} \to \mathbb{R} \to \mathbb{R}$ is *monotone* (nonincreasing in the
 radius variable) if $\eta(r, \varepsilon) \le \eta(s, \varepsilon)$ whenever
 $\varepsilon \in (0, 2]$ and $0 < s \le r$. -/
-def IsMonotoneModulus (η : ℝ → ℝ → ℝ) : Prop :=
+@[expose] def IsMonotoneModulus (η : ℝ → ℝ → ℝ) : Prop :=
   ∀ ⦃ε : ℝ⦄, ε ∈ Set.Ioc (0 : ℝ) 2 → ∀ ⦃s r : ℝ⦄, 0 < s → s ≤ r → η r ε ≤ η s ε
 
 /-- Definitional equality for `Metric.ConicalBicombing.IsMonotoneModulus`. -/
@@ -62,7 +70,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- A conical geodesic bicombing `σ` on `X` is *reversible* if
 `σ x y t = σ y x (1 - t)` for all `x, y : X` and `t ∈ [0, 1]`. -/
-def IsReversible (σ : ConicalBicombing X) : Prop :=
+@[expose] def IsReversible (σ : ConicalBicombing X) : Prop :=
   ∀ x y : X, ∀ t ∈ Set.Icc (0 : ℝ) 1, σ x y t = σ y x (1 - t)
 
 /-- Definitional equality for `Metric.ConicalBicombing.IsReversible`. -/
@@ -78,7 +86,7 @@ theorem isReversible_iff {σ : ConicalBicombing X} :
 /-- A conical geodesic bicombing `σ` on `X` satisfies Kohlenbach's *$W$-hyperbolic* subsegment
 axiom if `σ (σ x y s) (σ x y u) t = σ x y ((1 - t) * s + t * u)` for all `x, y : X` and
 `s, u, t ∈ [0, 1]`. -/
-def IsWHyperbolic (σ : ConicalBicombing X) : Prop :=
+@[expose] def IsWHyperbolic (σ : ConicalBicombing X) : Prop :=
   ∀ x y : X, ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) 1,
     σ (σ x y s) (σ x y u) t = σ x y ((1 - t) * s + t * u)
 
@@ -108,7 +116,7 @@ theorem IsWHyperbolic.isReversible {σ : ConicalBicombing X} (h : σ.IsWHyperbol
 for every `r > 0` and `ε ∈ (0, 2]`, `0 < η r ε ≤ 1` and any points `a, x, y : X` with
 `dist x a ≤ r`, `dist y a ≤ r`, and `ε * r ≤ dist x y` satisfy
 `dist (σ x y (1 / 2)) a ≤ (1 - η r ε) * r`. -/
-def IsModulusOfUniformConvexity (σ : ConicalBicombing X) (η : ℝ → ℝ → ℝ) : Prop :=
+@[expose] def IsModulusOfUniformConvexity (σ : ConicalBicombing X) (η : ℝ → ℝ → ℝ) : Prop :=
   ∀ ⦃r ε : ℝ⦄, 0 < r → ε ∈ Set.Ioc (0 : ℝ) 2 →
     0 < η r ε ∧ η r ε ≤ 1 ∧
       ∀ ⦃a x y : X⦄, dist x a ≤ r → dist y a ≤ r → ε * r ≤ dist x y →
@@ -132,9 +140,38 @@ theorem isModulusOfUniformConvexity_iff {σ : ConicalBicombing X} {η : ℝ → 
             dist (σ x y (1 / 2)) a ≤ (1 - η r ε) * r :=
   Iff.rfl
 
+/-- Positivity of a modulus of uniform convexity `η r ε` for `r > 0` and `ε ∈ (0, 2]`. -/
+theorem IsModulusOfUniformConvexity.pos {σ : ConicalBicombing X} {η : ℝ → ℝ → ℝ}
+    (hη : σ.IsModulusOfUniformConvexity η) {r ε : ℝ} (hr : 0 < r) (hε : ε ∈ Set.Ioc (0 : ℝ) 2) :
+    0 < η r ε :=
+  (hη hr hε).1
+
+/-- Upper bound `η r ε ≤ 1` for a modulus of uniform convexity. -/
+theorem IsModulusOfUniformConvexity.le_one {σ : ConicalBicombing X} {η : ℝ → ℝ → ℝ}
+    (hη : σ.IsModulusOfUniformConvexity η) {r ε : ℝ} (hr : 0 < r) (hε : ε ∈ Set.Ioc (0 : ℝ) 2) :
+    η r ε ≤ 1 :=
+  (hη hr hε).2.1
+
+/-- Midpoint contraction inequality from `σ.IsModulusOfUniformConvexity η`. -/
+theorem IsModulusOfUniformConvexity.dist_half_le {σ : ConicalBicombing X} {η : ℝ → ℝ → ℝ}
+    (hη : σ.IsModulusOfUniformConvexity η) {r ε : ℝ} (hr : 0 < r) (hε : ε ∈ Set.Ioc (0 : ℝ) 2)
+    {a x y : X} (hx : dist x a ≤ r) (hy : dist y a ≤ r) (hxy : ε * r ≤ dist x y) :
+    dist (σ x y (1 / 2)) a ≤ (1 - η r ε) * r :=
+  (hη hr hε).2.2 hx hy hxy
+
+/-- Pointwise smaller positive moduli also witness `IsModulusOfUniformConvexity`. -/
+theorem IsModulusOfUniformConvexity.mono {σ : ConicalBicombing X} {η η' : ℝ → ℝ → ℝ}
+    (hη : σ.IsModulusOfUniformConvexity η)
+    (hpos : ∀ ⦃r ε : ℝ⦄, 0 < r → ε ∈ Set.Ioc (0 : ℝ) 2 → 0 < η' r ε)
+    (hle : ∀ ⦃r ε : ℝ⦄, 0 < r → ε ∈ Set.Ioc (0 : ℝ) 2 → η' r ε ≤ η r ε) :
+    σ.IsModulusOfUniformConvexity η' := fun _ _ hr hε ↦
+  ⟨hpos hr hε, (hle hr hε).trans (hη.le_one hr hε), fun _ _ _ hx hy hxy ↦
+    (hη.dist_half_le hr hε hx hy hxy).trans <|
+      mul_le_mul_of_nonneg_right (sub_le_sub_left (hle hr hε) 1) hr.le⟩
+
 /-- A conical geodesic bicombing `σ` is *uniformly convex* if it admits a modulus of uniform
 convexity. -/
-def IsUniformlyConvex (σ : ConicalBicombing X) : Prop :=
+@[expose] def IsUniformlyConvex (σ : ConicalBicombing X) : Prop :=
   ∃ η : ℝ → ℝ → ℝ, σ.IsModulusOfUniformConvexity η
 
 /-- Definitional equality for `Metric.ConicalBicombing.IsUniformlyConvex`. -/
@@ -147,9 +184,14 @@ theorem isUniformlyConvex_iff {σ : ConicalBicombing X} :
     σ.IsUniformlyConvex ↔ ∃ η : ℝ → ℝ → ℝ, σ.IsModulusOfUniformConvexity η :=
   Iff.rfl
 
+/-- Every conical bicombing admitting a modulus of uniform convexity is uniformly convex. -/
+theorem IsModulusOfUniformConvexity.isUniformlyConvex {σ : ConicalBicombing X}
+    {η : ℝ → ℝ → ℝ} (hη : σ.IsModulusOfUniformConvexity η) : σ.IsUniformlyConvex :=
+  ⟨η, hη⟩
+
 /-- A conical geodesic bicombing `σ` is a *$\mathrm{UCW}$-bicombing* (in the sense of Kohlenbach
 and Leuştean) if `σ` is $W$-hyperbolic and admits a monotone modulus of uniform convexity. -/
-def IsUCW (σ : ConicalBicombing X) : Prop :=
+@[expose] def IsUCW (σ : ConicalBicombing X) : Prop :=
   σ.IsWHyperbolic ∧ ∃ η : ℝ → ℝ → ℝ, σ.IsModulusOfUniformConvexity η ∧ IsMonotoneModulus η
 
 /-- Definitional equality for `Metric.ConicalBicombing.IsUCW`. -/
@@ -258,11 +300,13 @@ private def normedUCWModulus (E : Type*) [SeminormedAddCommGroup E] [NormedSpace
   if hε : 0 < ε then min 1 ((exists_forall_closed_ball_dist_add_le_two_sub E hε).choose / 2)
   else 1
 
-/-- On any uniformly convex real normed space, the affine bicombing `ofNormedSpace E` is a
-$\mathrm{UCW}$-bicombing admitting a radius-independent modulus of uniform convexity. -/
-theorem isUCW_ofNormedSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [UniformConvexSpace E] : (ofNormedSpace E).IsUCW := by
-  refine ⟨isWHyperbolic_ofNormedSpace, normedUCWModulus E, ?_, fun _ _ _ _ _ _ ↦ le_rfl⟩
+/-- On any uniformly convex real seminormed space, the affine bicombing `ofNormedSpace E` admits a
+radius-independent (hence globally $r$-antitone) modulus of uniform convexity. -/
+theorem exists_isModulusOfUniformConvexity_ofNormedSpace {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [UniformConvexSpace E] :
+    ∃ η : ℝ → ℝ → ℝ,
+      (ofNormedSpace E).IsModulusOfUniformConvexity η ∧ ∀ ε : ℝ, Antitone (fun r ↦ η r ε) := by
+  refine ⟨normedUCWModulus E, ?_, fun _ _ _ _ ↦ le_rfl⟩
   intro r ε hr ⟨hε0, _⟩
   dsimp only [normedUCWModulus]
   rw [dite_eq_left_of_eq_true (eq_true hε0)]
@@ -294,6 +338,13 @@ theorem isUCW_ofNormedSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   rw [hmid, norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ r / 2)]
   have hmin : min 1 (δ / 2) ≤ δ / 2 := min_le_right _ _
   nlinarith
+
+/-- On any uniformly convex real normed space, the affine bicombing `ofNormedSpace E` is a
+$\mathrm{UCW}$-bicombing admitting a radius-independent modulus of uniform convexity. -/
+theorem isUCW_ofNormedSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [UniformConvexSpace E] : (ofNormedSpace E).IsUCW := by
+  obtain ⟨η, hη, hanti⟩ := exists_isModulusOfUniformConvexity_ofNormedSpace (E := E)
+  exact ⟨isWHyperbolic_ofNormedSpace, η, hη, fun ε _ _ _ _ hsr ↦ hanti ε hsr⟩
 
 /-- On $(\mathbb{R}^2, \|\cdot\|_\infty)$, modeled by `WithLp ⊤ (ℝ × ℝ)`, the affine conical
 bicombing `ofNormedSpace` is not uniformly convex. -/

@@ -642,10 +642,10 @@ noncomputable def starSliceZeroRightIso : Over.star (⊥_ A) ⋙ U.sliceZeroRigh
     let isLim : IsLimit (BinaryFan.mk π₁ π₂) :=
       isLimitMapConeBinaryFanEquiv U _ _ (isLimitOfPreserves U (prodIsProd (⊥_ A) Y))
     let lift0 := BinaryFan.IsLimit.lift' isLim 0 (𝟙 (U.obj Y))
-    let l : U.obj Y ⟶ U.obj ((⊥_ A) ⨯ Y) := lift0.1
+    let l : U.obj Y ⟶ U.obj ((⊥_ A) ⨯ Y) := lift0.val
     have hHom : U.map fY = π₁ := congrArg U.map hfY
-    have hl1 : l ≫ π₁ = 0 := lift0.2.1
-    have hl2 : l ≫ π₂ = 𝟙 (U.obj Y) := lift0.2.2
+    have hl1 : l ≫ π₁ = 0 := lift0.property.1
+    have hl2 : l ≫ π₂ = 𝟙 (U.obj Y) := lift0.property.2
     have hlp : l ≫ U.map fY = 0 := by rw [hHom, hl1]
     { hom := Limits.kernel.ι (U.map fY) ≫ π₂
       inv := Limits.kernel.lift (U.map fY) l hlp

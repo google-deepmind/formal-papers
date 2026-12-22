@@ -56,6 +56,12 @@ relaxation of the asymmetric Path Traveling Salesman Problem (Path-TSP) with pre
   `PaperLib.Optimization.TravelingSalesman.not_satisfiesPathOutCutset_fin4PathSubtourMatrix`,
   `PaperLib.Optimization.TravelingSalesman.tourCost_fin4PathSubtourMatrix_lt_of_isPathILPFeasible`,
   `PaperLib.Optimization.TravelingSalesman.exists_isPathILPFeasible_fin4PathBlockCost_eq_five`.
+
+## References
+
+* Xiaotong Guo, Baichuan Mo, Qingyi Wang, *Amazon Last-Mile Delivery Trajectory Prediction Using
+  Hierarchical TSP with Customized Cost Matrix*, arXiv:2302.02102 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -552,7 +558,7 @@ theorem IsPathLPFeasible.isTourLPFeasible_closePath {V R : Type*} [Fintype V] [D
     by_cases hvd : v_d ∈ S
     · by_cases hv₀ : v₀ ∈ S
       · have hcompl_ne : Sᶜ.Nonempty := by
-          obtain ⟨w, hw⟩ := Finset.nonempty_iff_ne_empty.mpr fun hem ↦ by
+          obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp fun hem ↦ by
             apply hSuniv
             ext z
             exact ⟨fun _ ↦ Finset.mem_univ z, fun _ ↦

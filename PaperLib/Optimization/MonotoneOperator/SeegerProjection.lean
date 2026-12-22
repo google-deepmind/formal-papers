@@ -55,6 +55,12 @@ space:
   `MonotoneOperator.exists_seegerSum_tendsto_with_unbounded_iterates`,
   `MonotoneOperator.exists_seegerSum_not_tendsto_nearestPointProj_of_nonconvex`,
   `MonotoneOperator.exists_seegerStep_metricProjSet_empty_of_not_isClosed`.
+
+## References
+
+* Salihah Alwadani, Heinz H. Bauschke, Julian P. Revalski, Xianfu Wang, *The difference vectors
+  for convex sets and a resolution of the geometry conjecture*, arXiv:2012.04784 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,11 @@ Every declaration in this module uses only standard Lean axioms (`propext`, `Cla
   `PaperLib.Rosenberger.r2Graph_degree_of_ne`, `PaperLib.Rosenberger.r2Graph_connected`,
   `PaperLib.Rosenberger.existsUnique_r2Height_lt_adj_of_ne_one`,
   `PaperLib.Rosenberger.r2Graph_isAcyclic`, `PaperLib.Rosenberger.r2Graph_isTree`.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Equable Parallelograms on the Eisenstein Lattice*,
+  arXiv:2401.08827 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -668,12 +673,13 @@ theorem exists_r2Height_r2Phi_lt_of_ne_one {x : ℤ × ℤ × ℤ} (hx : x ∈ r
 of the three Vieta involutions `r2Phi₁`, `r2Phi₂`, or `r2Phi₃`. -/
 @[expose]
 def r2Graph : SimpleGraph r2Solutions :=
-  SimpleGraph.fromRel fun x y ↦ r2Phi₁ x.1 = y.1 ∨ r2Phi₂ x.1 = y.1 ∨ r2Phi₃ x.1 = y.1
+  SimpleGraph.fromRel fun x y ↦ r2Phi₁ x.val = y.val ∨ r2Phi₂ x.val = y.val ∨ r2Phi₃ x.val = y.val
 
 /-- Two vertices `x, y : r2Solutions` are adjacent in `PaperLib.Rosenberger.r2Graph` if and only if
 they are distinct and `y` is obtained from `x` by `r2Phi₁`, `r2Phi₂`, or `r2Phi₃`. -/
 theorem r2Graph_adj {x y : r2Solutions} :
-    r2Graph.Adj x y ↔ x ≠ y ∧ (r2Phi₁ x.1 = y.1 ∨ r2Phi₂ x.1 = y.1 ∨ r2Phi₃ x.1 = y.1) := by
+    r2Graph.Adj x y ↔
+      x ≠ y ∧ (r2Phi₁ x.val = y.val ∨ r2Phi₂ x.val = y.val ∨ r2Phi₃ x.val = y.val) := by
   rw [r2Graph, SimpleGraph.fromRel_adj]
   refine and_congr_right fun _ ↦ or_iff_left_of_imp ?_
   rintro (h | h | h)
@@ -683,9 +689,9 @@ theorem r2Graph_adj {x y : r2Solutions} :
 
 /-- `PaperLib.Rosenberger.r2Graph` is locally finite: every vertex has at most three neighbors. -/
 noncomputable instance instLocallyFiniteR2Graph : r2Graph.LocallyFinite := fun x ↦
-  let v₁ : r2Solutions := ⟨r2Phi₁ x.1, r2Phi₁_mem_r2Solutions_iff.mpr x.2⟩
-  let v₂ : r2Solutions := ⟨r2Phi₂ x.1, r2Phi₂_mem_r2Solutions_iff.mpr x.2⟩
-  let v₃ : r2Solutions := ⟨r2Phi₃ x.1, r2Phi₃_mem_r2Solutions_iff.mpr x.2⟩
+  let v₁ : r2Solutions := ⟨r2Phi₁ x.val, r2Phi₁_mem_r2Solutions_iff.mpr x.property⟩
+  let v₂ : r2Solutions := ⟨r2Phi₂ x.val, r2Phi₂_mem_r2Solutions_iff.mpr x.property⟩
+  let v₃ : r2Solutions := ⟨r2Phi₃ x.val, r2Phi₃_mem_r2Solutions_iff.mpr x.property⟩
   ((Set.Finite.insert v₁ (Set.Finite.insert v₂ (Set.finite_singleton v₃))).subset fun y hy ↦ by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Subtype.ext_iff]
     rcases (r2Graph_adj.mp hy).2 with h1 | h2 | h3
@@ -716,24 +722,24 @@ theorem r2Graph_degree_one : r2Graph.degree ⟨(1, 1, 1), one_mem_r2Solutions⟩
       · exact Or.inr h3.symm
     · rintro (hy | hy)
       · refine ⟨fun h ↦ r2Phi₁_ne_self_of_mem one_mem_r2Solutions ?_, Or.inl hy.symm⟩
-        calc r2Phi₁ (1, 1, 1) = y.1 := hy.symm
+        calc r2Phi₁ (1, 1, 1) = y.val := hy.symm
           _ = (1, 1, 1) := (congrArg Subtype.val h).symm
       · refine ⟨fun h ↦ r2Phi₃_ne_self_of_mem one_mem_r2Solutions ?_, Or.inr (Or.inr hy.symm)⟩
-        calc r2Phi₃ (1, 1, 1) = y.1 := hy.symm
+        calc r2Phi₃ (1, 1, 1) = y.val := hy.symm
           _ = (1, 1, 1) := (congrArg Subtype.val h).symm
   rw [← SimpleGraph.card_neighborFinset_eq_degree, hfin, Finset.card_pair hne₁₃]
 
 /-- Every vertex `x : r2Solutions` other than `(1, 1, 1)` has degree `3` in
 `PaperLib.Rosenberger.r2Graph`. -/
-theorem r2Graph_degree_of_ne {x : r2Solutions} (hx : x.1 ≠ (1, 1, 1)) :
+theorem r2Graph_degree_of_ne {x : r2Solutions} (hx : x.val ≠ (1, 1, 1)) :
     r2Graph.degree x = 3 := by
   classical
-  let v₁ : r2Solutions := ⟨r2Phi₁ x.1, r2Phi₁_mem_r2Solutions_iff.mpr x.2⟩
-  let v₂ : r2Solutions := ⟨r2Phi₂ x.1, r2Phi₂_mem_r2Solutions_iff.mpr x.2⟩
-  let v₃ : r2Solutions := ⟨r2Phi₃ x.1, r2Phi₃_mem_r2Solutions_iff.mpr x.2⟩
-  have hne₁₂ : v₁ ≠ v₂ := fun h ↦ r2Phi₁_ne_r2Phi₂_of_mem x.2 (congrArg Subtype.val h)
-  have hne₁₃ : v₁ ≠ v₃ := fun h ↦ r2Phi₁_ne_r2Phi₃_of_mem x.2 (congrArg Subtype.val h)
-  have hne₂₃ : v₂ ≠ v₃ := fun h ↦ r2Phi₂_ne_r2Phi₃_of_mem x.2 (congrArg Subtype.val h)
+  let v₁ : r2Solutions := ⟨r2Phi₁ x.val, r2Phi₁_mem_r2Solutions_iff.mpr x.property⟩
+  let v₂ : r2Solutions := ⟨r2Phi₂ x.val, r2Phi₂_mem_r2Solutions_iff.mpr x.property⟩
+  let v₃ : r2Solutions := ⟨r2Phi₃ x.val, r2Phi₃_mem_r2Solutions_iff.mpr x.property⟩
+  have hne₁₂ : v₁ ≠ v₂ := fun h ↦ r2Phi₁_ne_r2Phi₂_of_mem x.property (congrArg Subtype.val h)
+  have hne₁₃ : v₁ ≠ v₃ := fun h ↦ r2Phi₁_ne_r2Phi₃_of_mem x.property (congrArg Subtype.val h)
+  have hne₂₃ : v₂ ≠ v₃ := fun h ↦ r2Phi₂_ne_r2Phi₃_of_mem x.property (congrArg Subtype.val h)
   have hfin : r2Graph.neighborFinset x = {v₁, v₂, v₃} := by
     ext y
     simp only [SimpleGraph.mem_neighborFinset, r2Graph_adj, Finset.mem_insert,
@@ -744,11 +750,11 @@ theorem r2Graph_degree_of_ne {x : r2Solutions} (hx : x.1 ≠ (1, 1, 1)) :
       · exact Or.inr (Or.inl h2.symm)
       · exact Or.inr (Or.inr h3.symm)
     · rintro (hy | hy | hy)
-      · refine ⟨fun h ↦ r2Phi₁_ne_self_of_mem x.2 ?_, Or.inl hy.symm⟩
+      · refine ⟨fun h ↦ r2Phi₁_ne_self_of_mem x.property ?_, Or.inl hy.symm⟩
         exact hy.symm.trans (congrArg Subtype.val h).symm
-      · refine ⟨fun h ↦ r2Phi₂_ne_self_of_mem_of_ne x.2 hx ?_, Or.inr (Or.inl hy.symm)⟩
+      · refine ⟨fun h ↦ r2Phi₂_ne_self_of_mem_of_ne x.property hx ?_, Or.inr (Or.inl hy.symm)⟩
         exact hy.symm.trans (congrArg Subtype.val h).symm
-      · refine ⟨fun h ↦ r2Phi₃_ne_self_of_mem x.2 ?_, Or.inr (Or.inr hy.symm)⟩
+      · refine ⟨fun h ↦ r2Phi₃_ne_self_of_mem x.property ?_, Or.inr (Or.inr hy.symm)⟩
         exact hy.symm.trans (congrArg Subtype.val h).symm
   rw [← SimpleGraph.card_neighborFinset_eq_degree, hfin,
     Finset.card_insert_of_notMem (by simp [hne₁₂, hne₁₃]), Finset.card_pair hne₂₃]
@@ -769,49 +775,49 @@ theorem r2Graph_connected : r2Graph.Connected := by
         have hpos' := r2Height_pos_of_mem hx'
         have hn' : (r2Height (r2Phi₁ x)).toNat < n := by omega
         have hadj : r2Graph.Adj ⟨(r2Phi₁ x), hx'⟩ ⟨x, hx⟩ :=
-          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h),
+          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h),
             Or.inl (r2Phi₁_r2Phi₁ x)⟩
         exact (ih _ hn' _ hx' rfl).trans hadj.reachable
       · have hx' := r2Phi₂_mem_r2Solutions_iff.mpr hx
         have hpos' := r2Height_pos_of_mem hx'
         have hn' : (r2Height (r2Phi₂ x)).toNat < n := by omega
         have hadj : r2Graph.Adj ⟨(r2Phi₂ x), hx'⟩ ⟨x, hx⟩ :=
-          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h),
+          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h),
             Or.inr (Or.inl (r2Phi₂_r2Phi₂ x))⟩
         exact (ih _ hn' _ hx' rfl).trans hadj.reachable
       · have hx' := r2Phi₃_mem_r2Solutions_iff.mpr hx
         have hpos' := r2Height_pos_of_mem hx'
         have hn' : (r2Height (r2Phi₃ x)).toNat < n := by omega
         have hadj : r2Graph.Adj ⟨(r2Phi₃ x), hx'⟩ ⟨x, hx⟩ :=
-          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h),
+          r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h),
             Or.inr (Or.inr (r2Phi₃_r2Phi₃ x))⟩
         exact (ih _ hn' _ hx' rfl).trans hadj.reachable
 
 /-- Adjacent vertices in `PaperLib.Rosenberger.r2Graph` have distinct heights. -/
 private lemma r2Height_ne_of_adj {x y : r2Solutions} (h : r2Graph.Adj x y) :
-    r2Height y.1 ≠ r2Height x.1 := by
+    r2Height y.val ≠ r2Height x.val := by
   obtain ⟨hxy, h1 | h2 | h3⟩ := r2Graph_adj.mp h
   · intro heq
-    have h1' : y.1 = r2Phi₁ x.1 := h1.symm
+    have h1' : y.val = r2Phi₁ x.val := h1.symm
     rw [h1', r2Height_def, r2Height_def, r2Phi₁_fst, r2Phi₁_snd_fst, r2Phi₁_snd_snd] at heq
-    have hy1 : y.1.1 = x.1.1 := by
-      have h1_fst : y.1.1 = 6 * x.1.2.1 * x.1.2.2 - x.1.1 := by rw [h1', r2Phi₁_fst]
+    have hy1 : y.val.1 = x.val.1 := by
+      have h1_fst : y.val.1 = 6 * x.val.2.1 * x.val.2.2 - x.val.1 := by rw [h1', r2Phi₁_fst]
       linarith
     exact hxy (Subtype.ext (Prod.ext hy1.symm (Prod.ext (by rw [h1', r2Phi₁_snd_fst])
       (by rw [h1', r2Phi₁_snd_snd]))))
   · intro heq
-    have h2' : y.1 = r2Phi₂ x.1 := h2.symm
+    have h2' : y.val = r2Phi₂ x.val := h2.symm
     rw [h2', r2Height_def, r2Height_def, r2Phi₂_fst, r2Phi₂_snd_fst, r2Phi₂_snd_snd] at heq
-    have hy2 : y.1.2.1 = x.1.2.1 := by
-      have h2_snd : y.1.2.1 = 2 * x.1.1 * x.1.2.2 - x.1.2.1 := by rw [h2', r2Phi₂_snd_fst]
+    have hy2 : y.val.2.1 = x.val.2.1 := by
+      have h2_snd : y.val.2.1 = 2 * x.val.1 * x.val.2.2 - x.val.2.1 := by rw [h2', r2Phi₂_snd_fst]
       linarith
     exact hxy (Subtype.ext (Prod.ext (by rw [h2', r2Phi₂_fst])
       (Prod.ext hy2.symm (by rw [h2', r2Phi₂_snd_snd]))))
   · intro heq
-    have h3' : y.1 = r2Phi₃ x.1 := h3.symm
+    have h3' : y.val = r2Phi₃ x.val := h3.symm
     rw [h3', r2Height_def, r2Height_def, r2Phi₃_fst, r2Phi₃_snd_fst, r2Phi₃_snd_snd] at heq
-    have hy3 : y.1.2.2 = x.1.2.2 := by
-      have h3_thd : y.1.2.2 = 3 * x.1.1 * x.1.2.1 - x.1.2.2 := by rw [h3', r2Phi₃_snd_snd]
+    have hy3 : y.val.2.2 = x.val.2.2 := by
+      have h3_thd : y.val.2.2 = 3 * x.val.1 * x.val.2.1 - x.val.2.2 := by rw [h3', r2Phi₃_snd_snd]
       linarith
     exact hxy (Subtype.ext (Prod.ext (by rw [h3', r2Phi₃_fst])
       (Prod.ext (by rw [h3', r2Phi₃_snd_fst]) hy3.symm)))
@@ -820,53 +826,53 @@ private lemma r2Height_ne_of_adj {x y : r2Solutions} (h : r2Graph.Adj x y) :
 -/
 private lemma r2Graph_adj_height_le_unique {v u w : r2Solutions}
     (hvu : r2Graph.Adj v u) (hvw : r2Graph.Adj v w)
-    (hule : r2Height u.1 ≤ r2Height v.1) (hwle : r2Height w.1 ≤ r2Height v.1) :
+    (hule : r2Height u.val ≤ r2Height v.val) (hwle : r2Height w.val ≤ r2Height v.val) :
     u = w := by
-  have hu_lt : r2Height u.1 < r2Height v.1 := hule.lt_of_ne (r2Height_ne_of_adj hvu)
-  have hw_lt : r2Height w.1 < r2Height v.1 := hwle.lt_of_ne (r2Height_ne_of_adj hvw)
+  have hu_lt : r2Height u.val < r2Height v.val := hule.lt_of_ne (r2Height_ne_of_adj hvu)
+  have hw_lt : r2Height w.val < r2Height v.val := hwle.lt_of_ne (r2Height_ne_of_adj hvw)
   obtain ⟨-, hu1 | hu2 | hu3⟩ := r2Graph_adj.mp hvu
-  · have hdrop_u : 3 * v.1.2.1 ^ 2 + 2 * v.1.2.2 ^ 2 < v.1.1 ^ 2 :=
-      (r2Height_r2Phi₁_lt_iff v.2).mp (hu1 ▸ hu_lt)
+  · have hdrop_u : 3 * v.val.2.1 ^ 2 + 2 * v.val.2.2 ^ 2 < v.val.1 ^ 2 :=
+      (r2Height_r2Phi₁_lt_iff v.property).mp (hu1 ▸ hu_lt)
     obtain ⟨-, hw1 | hw2 | hw3⟩ := r2Graph_adj.mp hvw
     · exact Subtype.ext (hu1.symm.trans hw1)
-    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₂_lt_iff v.2).mp (hw2 ▸ hw_lt)⟩
-        (not_both_r2Height_lt₁₂ v.1)
-    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₃_lt_iff v.2).mp (hw3 ▸ hw_lt)⟩
-        (not_both_r2Height_lt₁₃ v.1)
-  · have hdrop_u : v.1.1 ^ 2 + 2 * v.1.2.2 ^ 2 < 3 * v.1.2.1 ^ 2 :=
-      (r2Height_r2Phi₂_lt_iff v.2).mp (hu2 ▸ hu_lt)
+    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₂_lt_iff v.property).mp (hw2 ▸ hw_lt)⟩
+        (not_both_r2Height_lt₁₂ v.val)
+    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₃_lt_iff v.property).mp (hw3 ▸ hw_lt)⟩
+        (not_both_r2Height_lt₁₃ v.val)
+  · have hdrop_u : v.val.1 ^ 2 + 2 * v.val.2.2 ^ 2 < 3 * v.val.2.1 ^ 2 :=
+      (r2Height_r2Phi₂_lt_iff v.property).mp (hu2 ▸ hu_lt)
     obtain ⟨-, hw1 | hw2 | hw3⟩ := r2Graph_adj.mp hvw
-    · exact absurd ⟨(r2Height_r2Phi₁_lt_iff v.2).mp (hw1 ▸ hw_lt), hdrop_u⟩
-        (not_both_r2Height_lt₁₂ v.1)
+    · exact absurd ⟨(r2Height_r2Phi₁_lt_iff v.property).mp (hw1 ▸ hw_lt), hdrop_u⟩
+        (not_both_r2Height_lt₁₂ v.val)
     · exact Subtype.ext (hu2.symm.trans hw2)
-    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₃_lt_iff v.2).mp (hw3 ▸ hw_lt)⟩
-        (not_both_r2Height_lt₂₃ v.1)
-  · have hdrop_u : v.1.1 ^ 2 + 3 * v.1.2.1 ^ 2 < 2 * v.1.2.2 ^ 2 :=
-      (r2Height_r2Phi₃_lt_iff v.2).mp (hu3 ▸ hu_lt)
+    · exact absurd ⟨hdrop_u, (r2Height_r2Phi₃_lt_iff v.property).mp (hw3 ▸ hw_lt)⟩
+        (not_both_r2Height_lt₂₃ v.val)
+  · have hdrop_u : v.val.1 ^ 2 + 3 * v.val.2.1 ^ 2 < 2 * v.val.2.2 ^ 2 :=
+      (r2Height_r2Phi₃_lt_iff v.property).mp (hu3 ▸ hu_lt)
     obtain ⟨-, hw1 | hw2 | hw3⟩ := r2Graph_adj.mp hvw
-    · exact absurd ⟨(r2Height_r2Phi₁_lt_iff v.2).mp (hw1 ▸ hw_lt), hdrop_u⟩
-        (not_both_r2Height_lt₁₃ v.1)
-    · exact absurd ⟨(r2Height_r2Phi₂_lt_iff v.2).mp (hw2 ▸ hw_lt), hdrop_u⟩
-        (not_both_r2Height_lt₂₃ v.1)
+    · exact absurd ⟨(r2Height_r2Phi₁_lt_iff v.property).mp (hw1 ▸ hw_lt), hdrop_u⟩
+        (not_both_r2Height_lt₁₃ v.val)
+    · exact absurd ⟨(r2Height_r2Phi₂_lt_iff v.property).mp (hw2 ▸ hw_lt), hdrop_u⟩
+        (not_both_r2Height_lt₂₃ v.val)
     · exact Subtype.ext (hu3.symm.trans hw3)
 
 /-- Every vertex `x : r2Solutions` distinct from `(1, 1, 1)` has a unique neighbor `y` in
 `PaperLib.Rosenberger.r2Graph` with strictly smaller height `r2Height y.1 < r2Height x.1`. -/
-theorem existsUnique_r2Height_lt_adj_of_ne_one {x : r2Solutions} (hx : x.1 ≠ (1, 1, 1)) :
-    ∃! y : r2Solutions, r2Graph.Adj x y ∧ r2Height y.1 < r2Height x.1 := by
-  rcases exists_r2Height_r2Phi_lt_of_ne_one x.2 hx with hlt | hlt | hlt
-  · have hadj : r2Graph.Adj x ⟨r2Phi₁ x.1, r2Phi₁_mem_r2Solutions_iff.mpr x.2⟩ :=
-      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h).symm,
+theorem existsUnique_r2Height_lt_adj_of_ne_one {x : r2Solutions} (hx : x.val ≠ (1, 1, 1)) :
+    ∃! y : r2Solutions, r2Graph.Adj x y ∧ r2Height y.val < r2Height x.val := by
+  rcases exists_r2Height_r2Phi_lt_of_ne_one x.property hx with hlt | hlt | hlt
+  · have hadj : r2Graph.Adj x ⟨r2Phi₁ x.val, r2Phi₁_mem_r2Solutions_iff.mpr x.property⟩ :=
+      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h).symm,
         Or.inl rfl⟩
     exact ⟨_, ⟨hadj, hlt⟩, fun y ⟨hy_adj, hy_lt⟩ ↦
       r2Graph_adj_height_le_unique hy_adj hadj hy_lt.le hlt.le⟩
-  · have hadj : r2Graph.Adj x ⟨r2Phi₂ x.1, r2Phi₂_mem_r2Solutions_iff.mpr x.2⟩ :=
-      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h).symm,
+  · have hadj : r2Graph.Adj x ⟨r2Phi₂ x.val, r2Phi₂_mem_r2Solutions_iff.mpr x.property⟩ :=
+      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h).symm,
         Or.inr (Or.inl rfl)⟩
     exact ⟨_, ⟨hadj, hlt⟩, fun y ⟨hy_adj, hy_lt⟩ ↦
       r2Graph_adj_height_le_unique hy_adj hadj hy_lt.le hlt.le⟩
-  · have hadj : r2Graph.Adj x ⟨r2Phi₃ x.1, r2Phi₃_mem_r2Solutions_iff.mpr x.2⟩ :=
-      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.1) h).symm,
+  · have hadj : r2Graph.Adj x ⟨r2Phi₃ x.val, r2Phi₃_mem_r2Solutions_iff.mpr x.property⟩ :=
+      r2Graph_adj.mpr ⟨fun h ↦ hlt.ne (congrArg (fun p : r2Solutions ↦ r2Height p.val) h).symm,
         Or.inr (Or.inr rfl)⟩
     exact ⟨_, ⟨hadj, hlt⟩, fun y ⟨hy_adj, hy_lt⟩ ↦
       r2Graph_adj_height_le_unique hy_adj hadj hy_lt.le hlt.le⟩
@@ -875,7 +881,7 @@ theorem existsUnique_r2Height_lt_adj_of_ne_one {x : r2Solutions} (hx : x.1 ≠ (
 `SimpleGraph.isAcyclic_of_forall_adj_le_eq`, every vertex has at most one neighbor of smaller
 height. -/
 theorem r2Graph_isAcyclic : r2Graph.IsAcyclic :=
-  SimpleGraph.isAcyclic_of_forall_adj_le_eq (fun x : r2Solutions ↦ r2Height x.1)
+  SimpleGraph.isAcyclic_of_forall_adj_le_eq (fun x : r2Solutions ↦ r2Height x.val)
     fun _ _ _ hvu hvw hule hwle ↦ r2Graph_adj_height_le_unique hvu hvw hule hwle
 
 /-- **The $R_2$ graph is a tree.** Its vertices are the positive coprime solutions `(s, t, u)` to

@@ -41,6 +41,11 @@ strict or finite-dimensional) `k`-linear monoidal category `C`.
   `HomogeneousCrossedProduct.ofGroupMulIso`, `HomogeneousCrossedProduct.ofGroupInvIso`,
   `HomogeneousCrossedProduct.ofGroupInvIsoLeft`: morphism embeddings, canonical object and group
   embeddings, and two-sided invertibility isomorphisms for `ofGroup σ`.
+
+## References
+
+* Noah Lanier, *Anomalous Actions of Groups on Tensor Categories*, arXiv:2505.01826 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

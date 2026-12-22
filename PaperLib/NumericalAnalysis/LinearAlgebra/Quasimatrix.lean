@@ -6,8 +6,14 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-import TauCeti.Analysis.InnerProductSpace.Frame
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+import TauCeti.Analysis.InnerProductSpace.Frame.Function
+import TauCeti.Analysis.InnerProductSpace.Frame.Map
+import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
@@ -50,6 +56,11 @@ Hilbert–Schmidt residual contraction:
   `ContinuousLinearMap.hilbertSchmidtNorm_compl_comp_compl_le`,
   `ContinuousLinearMap.IsHilbertSchmidt.hilbertSchmidtNorm_compl_comp_compl_le`.
 - `HilbertQuasimatrix.exists_quasimatrix_hutchPP_witness_fin_two`.
+
+## References
+
+* Jennifer Zvonek, Andrew Horning, Alex Townsend, *ContHutch++: Stochastic trace estimation for
+  implicit integral operators*, arXiv:2311.07035 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -483,16 +494,16 @@ theorem exists_orthonormal_colSpan_le_of_le_rank [CompleteSpace H] {n : ℕ}
     · have hinfB : Infinite B := not_finite_iff_infinite.1 hfinB
       have hinf_c : Infinite {x : B // x ∉ s₀} :=
         (Set.Finite.infinite_compl (Finset.finite_toSet s₀)).to_subtype
-      exact ⟨⟨fun k ↦ Infinite.natEmbedding {x : B // x ∉ s₀} k.1,
+      exact ⟨⟨fun k ↦ Infinite.natEmbedding {x : B // x ∉ s₀} k.val,
         fun i j hij ↦ Fin.ext ((Infinite.natEmbedding _).injective hij)⟩⟩
   obtain ⟨emb⟩ := h_emb
   let idx : Fin n → B := fun j ↦
-    if hj : (j : ℕ) < r then ⟨Q₀ ⟨j.1, hj⟩, hsub ⟨_, rfl⟩⟩
-    else (emb ⟨j.1 - r, by omega⟩).1
+    if hj : (j : ℕ) < r then ⟨Q₀ ⟨j.val, hj⟩, hsub ⟨_, rfl⟩⟩
+    else (emb ⟨j.val - r, by omega⟩).val
   have hidx_inj : Function.Injective idx := fun i j hij ↦ by
     by_cases hi : (i : ℕ) < r <;> by_cases hj : (j : ℕ) < r
     · simp only [idx, hi, hj, ↓reduceDIte] at hij
-      have hfin : (⟨i.1, hi⟩ : Fin r) = ⟨j.1, hj⟩ := hQ₀_inj (congrArg Subtype.val hij)
+      have hfin : (⟨i.val, hi⟩ : Fin r) = ⟨j.val, hj⟩ := hQ₀_inj (congrArg Subtype.val hij)
       exact Fin.ext (congrArg (Fin.val : Fin r → ℕ) hfin)
     · exfalso
       have hm1 : idx i ∈ s₀ := by
@@ -500,7 +511,7 @@ theorem exists_orthonormal_colSpan_le_of_le_rank [CompleteSpace H] {n : ℕ}
         exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
       have hm2 : idx j ∉ s₀ := by
         simp only [idx, hj, ↓reduceDIte]
-        exact (emb ⟨j.1 - r, by omega⟩).2
+        exact (emb ⟨j.val - r, by omega⟩).property
       exact hm2 (hij ▸ hm1)
     · exfalso
       have hm1 : idx j ∈ s₀ := by
@@ -508,7 +519,7 @@ theorem exists_orthonormal_colSpan_le_of_le_rank [CompleteSpace H] {n : ℕ}
         exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
       have hm2 : idx i ∉ s₀ := by
         simp only [idx, hi, ↓reduceDIte]
-        exact (emb ⟨i.1 - r, by omega⟩).2
+        exact (emb ⟨i.val - r, by omega⟩).property
       exact hm2 (hij.symm ▸ hm1)
     · simp only [idx, hi, hj, ↓reduceDIte] at hij
       have h1 := congrArg Fin.val (emb.injective (Subtype.ext hij))
@@ -518,8 +529,8 @@ theorem exists_orthonormal_colSpan_le_of_le_rank [CompleteSpace H] {n : ℕ}
   refine ⟨Q, b.orthonormal.comp _ hidx_inj, ?_⟩
   rw [← hspan, colSpan_def, colSpan_def, Submodule.span_le]
   rintro _ ⟨j, rfl⟩
-  refine Submodule.subset_span ⟨⟨j.1, lt_of_lt_of_le j.2 hr_le⟩, ?_⟩
-  simp [Q, idx, j.2, hb_coe]
+  refine Submodule.subset_span ⟨⟨j.val, lt_of_lt_of_le j.isLt hr_le⟩, ?_⟩
+  simp [Q, idx, j.isLt, hb_coe]
 
 end QR
 

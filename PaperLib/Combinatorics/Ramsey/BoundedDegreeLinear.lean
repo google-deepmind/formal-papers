@@ -46,6 +46,9 @@ Fintype.card V`, across arbitrary universes).
 
 - V. Chvátal, V. Rödl, E. Szemerédi, and W. T. Trotter Jr., *The Ramsey number of a graph with
   bounded maximum degree*, J. Combin. Theory Ser. B **34** (1983), 239–243.
+* Jasmin Katz, Xiaopan Lian, Alexandru Malekshahian, Andrey Shapiro, *A linear upper bound for
+  zero-sum Ramsey numbers of bounded degree graphs*, arXiv:2512.17790 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -306,10 +309,10 @@ section CRST
 
 private def topEdgeLabelingToPairColor {V K : Type*} (C : TopEdgeLabeling V K) :
     TauCeti.PairColorSystem K V where
-  color p := C.get p.1.1 p.1.2 p.2
+  color p := C.get p.val.1 p.val.2 p.property
   rev := id
   rev_involutive _ := rfl
-  color_rev p := C.get_comm p.1.1 p.1.2 p.2.symm
+  color_rev p := C.get_comm p.val.1 p.val.2 p.property.symm
 
 private lemma topEdgeLabelingToPairColor_colorOfPair_eq_some_iff {V K : Type*}
     (C : TopEdgeLabeling V K) (x y : V) (c : K) :
@@ -549,8 +552,8 @@ private lemma extract_regular_dense_clusters {V : Type v} [Fintype V] [Decidable
   obtain ⟨T, hT_pow, hT_reg⟩ := exists_regular_cluster_subset S hε ht2 htP hirr_card hεt
   obtain ⟨hT_sub, hT_card⟩ := mem_powersetCard.mp hT_pow
   let eT : T ≃ Fin t := T.equivFinOfCardEq hT_card
-  let A_part : Fin t → Finset V := fun i ↦ (eT.symm i).1
-  have hA_mem : ∀ i, A_part i ∈ P.parts := fun i ↦ hT_sub (eT.symm i).2
+  let A_part : Fin t → Finset V := fun i ↦ (eT.symm i).val
+  have hA_mem : ∀ i, A_part i ∈ P.parts := fun i ↦ hT_sub (eT.symm i).property
   have hA_inj : Function.Injective A_part := fun _ _ hij ↦ eT.symm.injective (Subtype.ext hij)
   have hex_color : ∀ i j : Fin t, i ≠ j →
       ∃ c : Fin r, (1 : ℚ) / (r : ℚ) ≤ TauCeti.pairColorDensity S c (A_part i) (A_part j) := by
@@ -605,7 +608,7 @@ private lemma extract_regular_dense_clusters {V : Type v} [Fintype V] [Decidable
   have hdens := hCT_dense (φ a) (φ b) hne
   rw [hget] at hdens
   exact ⟨P.disjoint (hA_mem (φ a)) (hA_mem (φ b)) (hA_inj.ne hne),
-    hT_reg _ (eT.symm (φ a)).2 _ (eT.symm (φ b)).2 (hA_inj.ne hne), hdens⟩
+    hT_reg _ (eT.symm (φ a)).property _ (eT.symm (φ b)).property (hA_inj.ne hne), hdens⟩
 
 private lemma embed_into_regular_clusters {V : Type v} {W : Type u} [Fintype W]
     {r Δ : ℕ} (hr : 1 ≤ r) (hΔ : 1 ≤ Δ)

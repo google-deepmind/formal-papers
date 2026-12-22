@@ -6,13 +6,21 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeAmpere
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LocalExactness
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
@@ -44,7 +52,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 the chart target is `z ↦ (v ↦ -(1/2) * D(φ ∘ e⁻¹)(z)(I • v))`. -/
 private lemma realHalfDC_inChartAt_apply (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x₀).target) (v : E) :
-    RoughForm.inChartAt (realHalfDC E φ).1 x₀ z ![v] =
+    RoughForm.inChartAt (realHalfDC E φ).val x₀ z ![v] =
       -(2⁻¹ : ℝ) * fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) z (Complex.I • v) := by
   rw [RoughForm.inChartAt_apply]
   have hv : (fun i : Fin 1 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
@@ -85,7 +93,7 @@ private lemma realHalfDC_inChartAt_apply (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ
 evaluates on `![v, w]` to `2 * (leviForm (φ ∘ e⁻¹) z v w).im`. -/
 theorem realIDelDelBar_inChartAt_eval (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (v w : E) :
-    RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ z ![v, w] =
+    RoughForm.inChartAt (realIDelDelBar E φ).val x₀ z ![v, w] =
       2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v w).im := by
   have _ : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := by
     have htop : (∞ : WithTop ℕ∞) + 1 = ∞ := by simp
@@ -95,11 +103,11 @@ theorem realIDelDelBar_inChartAt_eval (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, �
   have hopen : IsOpen (extChartAt 𝓘(ℝ, E) x₀).target := isOpen_extChartAt_target x₀
   have hz_int : z ∈ interior (extChartAt 𝓘(ℝ, E) x₀).target := by
     rwa [hopen.interior_eq]
-  have hΘ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt (realHalfDC E φ).1 x₀)
+  have hΘ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt (realHalfDC E φ).val x₀)
       (extChartAt 𝓘(ℝ, E) x₀).target := by
     simpa only [hopen.interior_eq] using
       (realHalfDC E φ).isSmoothForm.contDiffOn_inChartAt_interior_target x₀
-  have hΘ_diff : DifferentiableAt ℝ (RoughForm.inChartAt (realHalfDC E φ).1 x₀) z :=
+  have hΘ_diff : DifferentiableAt ℝ (RoughForm.inChartAt (realHalfDC E φ).val x₀) z :=
     (hΘ_sm z hzR).contDiffAt (hopen.mem_nhds hzR) |>.differentiableAt (by simp)
   rw [coe_realIDelDelBar,
     ((realHalfDC E φ).isSmoothForm.of_le (by simp)).inChartAt_mextDeriv_eq_extDeriv x₀ hz_int,
@@ -113,13 +121,13 @@ theorem realIDelDelBar_inChartAt_eval (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, �
   have hφ_c2 : ContDiffAt ℝ 2 (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) z :=
     ((hφ_sm z hzR).contDiffAt (hopen.mem_nhds hzR)).of_le (by simp)
   have heval (u : E) :
-      (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).1 x₀ y (fun _ ↦ u)) =ᶠ[𝓝 z]
+      (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).val x₀ y (fun _ ↦ u)) =ᶠ[𝓝 z]
         fun y ↦ -(2⁻¹ : ℝ) * fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm) y (Complex.I • u) := by
     filter_upwards [hopen.mem_nhds hzR] with y hy
     have hfun : (fun _ : Fin 1 ↦ u) = ![u] := by ext i; fin_cases i; rfl
     rw [hfun, realHalfDC_inChartAt_apply φ x₀ hy u]
   have hder (u a : E) :
-      fderiv ℝ (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).1 x₀ y (fun _ ↦ u)) z a =
+      fderiv ℝ (fun y ↦ RoughForm.inChartAt (realHalfDC E φ).val x₀ y (fun _ ↦ u)) z a =
         -(2⁻¹ : ℝ) *
           fderiv ℝ (fderiv ℝ (φ ∘ (extChartAt 𝓘(ℝ, E) x₀).symm)) z a (Complex.I • u) := by
     rw [(heval u).fderiv_eq]
@@ -147,7 +155,7 @@ theorem realIDelDelBar_inChartAt_eval (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, �
 evaluates on `![v, Complex.I • w]` to `2 * (leviForm (φ ∘ e⁻¹) z v w).re`. -/
 theorem realIDelDelBar_inChartAt_eval_I (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (v w : E) :
-    RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ z ![v, Complex.I • w] =
+    RoughForm.inChartAt (realIDelDelBar E φ).val x₀ z ![v, Complex.I • w] =
       2 * (leviForm (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z v w).re := by
   rw [realIDelDelBar_inChartAt_eval φ x₀ hz v (Complex.I • w), map_smul, smul_eq_mul,
     Complex.mul_im, Complex.I_re, Complex.I_im]
@@ -156,12 +164,12 @@ theorem realIDelDelBar_inChartAt_eval_I (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ,
 /-- On a model space `E`, `realIDelDelBar E φ` evaluates on `![v, w]` to
 `2 * (leviForm φ z v w).im`. -/
 private lemma realIDelDelBar_modelSpace_eval (φ : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℝ), ℝ⟯) (z v w : E) :
-    (realIDelDelBar E φ).1 z ![v, w] = 2 * (leviForm φ z v w).im := by
+    (realIDelDelBar E φ).val z ![v, w] = 2 * (leviForm φ z v w).im := by
   have h := realIDelDelBar_inChartAt_eval (M := E) φ z (mem_extChartAt_target z) v w
   simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, PartialEquiv.refl_symm,
     id_eq, Function.comp_id] at h
-  have hself : RoughForm.inChartAt (realIDelDelBar E φ).1 z z = (realIDelDelBar E φ).1 z :=
-    RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).1 z
+  have hself : RoughForm.inChartAt (realIDelDelBar E φ).val z z = (realIDelDelBar E φ).val z :=
+    RoughForm.inChartAt_extChartAt_self (realIDelDelBar E φ).val z
   rw [hself] at h
   exact h
 
@@ -209,7 +217,7 @@ exterior derivative of `∂ f̄ + ∂̄ f` equals the complexification of `realI
 private lemma mextDeriv_del_conj_add_delBar_eq_realIDelDelBar {n : ℕ}
     (f : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 0)
     (ρ : C^∞⟮𝓘(ℝ, Fin n → ℂ), Fin n → ℂ; 𝓘(ℝ, ℝ), ℝ⟯)
-    (hρ : ∀ y, ρ y = 2 * (f.1 y 0).im) :
+    (hρ : ∀ y, ρ y = 2 * (f.val y 0).im) :
     let J := SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) (Fin n → ℂ)
     mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1
       (J.del (SmoothForm.mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) f) + J.delBar f) =
@@ -222,12 +230,12 @@ private lemma mextDeriv_del_conj_add_delBar_eq_realIDelDelBar {n : ℕ}
     ext w v
     have hv : v = 0 := Subsingleton.elim v 0
     subst hv
-    simp only [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
-      SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply,
+      SmoothForm.smul_toRoughForm, Pi.smul_apply, smul_apply,
       SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, fbar, Complex.ofRealCLM_apply,
       ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
     rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, hρ w]
-    change (f.1 w 0) - starRingEnd ℂ (f.1 w 0) = Complex.I * (2 * (f.1 w 0).im : ℝ)
+    change (f.val w 0) - starRingEnd ℂ (f.val w 0) = Complex.I * (2 * (f.val w 0).im : ℝ)
     apply Complex.ext <;> simp; ring
   rw [map_add, SmoothAlmostComplexStructure.mextDerivₗ_eq_del_add_delBar_ofComplexManifold,
     SmoothAlmostComplexStructure.mextDerivₗ_eq_del_add_delBar_ofComplexManifold,
@@ -249,7 +257,7 @@ private lemma exists_flat_kahlerPotential_on_pi {n : ℕ} {r : ℝ} (hr : 0 < r)
     (hη_inv : ∀ y ∈ ball (0 : Fin n → ℂ) (2 * r), ∀ u w : Fin n → ℂ,
       η y ![Complex.I • u, Complex.I • w] = η y ![u, w]) :
     ∃ ρ : C^∞⟮𝓘(ℝ, Fin n → ℂ), Fin n → ℂ; 𝓘(ℝ, ℝ), ℝ⟯,
-      ∀ y ∈ ball (0 : Fin n → ℂ) r, (realIDelDelBar (Fin n → ℂ) ρ).1 y = η y := by
+      ∀ y ∈ ball (0 : Fin n → ℂ) r, (realIDelDelBar (Fin n → ℂ) ρ).val y = η y := by
   -- Step 1: Real Poincaré lemma on `ball 0 (2 * r)`.
   obtain ⟨α₀, hα₀_sm, -, hα₀_d⟩ :=
     (convex_ball (0 : Fin n → ℂ) (2 * r)).starConvex (Metric.mem_ball_self (by positivity))
@@ -262,7 +270,7 @@ private lemma exists_flat_kahlerPotential_on_pi {n : ℕ} {r : ℝ} (hr : 0 < r)
   let α : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℝ 1 :=
     ⟨α_fun, (isSmoothForm_modelSpace_iff (φ := α_fun)).mpr hα_sm |>.mem_smoothBundleForms⟩
   have hdα_eq : ∀ y ∈ ball (0 : Fin n → ℂ) ((3 / 2) * r),
-      (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 α).1 y = η y := by
+      (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 α).val y = η y := by
     intro y hy
     have heq : α_fun =ᶠ[𝓝 y] α₀ := hα_eq y (ball_subset_closedBall hy)
     rw [mextDerivₗ_apply, mextDeriv_eq_extDeriv]
@@ -299,7 +307,7 @@ private lemma exists_flat_kahlerPotential_on_pi {n : ℕ} {r : ℝ} (hr : 0 < r)
     simp only [Set.mem_univ_pi, Metric.mem_closedBall, dist_zero_right]
     rw [pi_norm_le_iff_of_nonneg hr.le]
   have hdelBar_zero : ∀ y ∈ Set.univ.pi (fun _ : Fin n ↦ ball (0 : ℂ) ((3 / 2) * r)),
-      (J.delBar α01).1 y = 0 := by
+      (J.delBar α01).val y = 0 := by
     intro y hy
     rw [hU_eq] at hy
     have hd_proj : J.typeProjection 0 2 (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ) = J.delBar α01 := by
@@ -308,7 +316,7 @@ private lemma exists_flat_kahlerPotential_on_pi {n : ℕ} {r : ℝ} (hr : 0 < r)
         SmoothAlmostComplexStructure.typeProjection_delBar]
     rw [← hd_proj, SmoothAlmostComplexStructure.coe_typeProjection]
     dsimp only
-    have hdαℂ_y : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).1 y =
+    have hdαℂ_y : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).val y =
         Complex.ofRealCLM.compContinuousAlternatingMap (η y) := by
       have hm := SmoothForm.mextDerivₗ_mapCoeff Complex.ofRealCLM α
       rw [show αℂ = SmoothForm.mapCoeff Complex.ofRealCLM α from rfl, hm]
@@ -324,42 +332,42 @@ private lemma exists_flat_kahlerPotential_on_pi {n : ℕ} {r : ℝ} (hr : 0 < r)
     hdelBar_zero
   -- Step 4: Set `ρ := 2 * Im f` and verify `realIDelDelBar ρ = η` on `ball 0 r`.
   let ρ : C^∞⟮𝓘(ℝ, Fin n → ℂ), Fin n → ℂ; 𝓘(ℝ, ℝ), ℝ⟯ :=
-    ⟨fun y ↦ 2 * (f.1 y 0).im, by
-      have hf_sm : ContDiff ℝ ∞ (fun y ↦ f.1 y 0) :=
+    ⟨fun y ↦ 2 * (f.val y 0).im, by
+      have hf_sm : ContDiff ℝ ∞ (fun y ↦ f.val y 0) :=
         ((ContinuousAlternatingMap.apply ℝ (Fin n → ℂ) ℂ (0 : Fin 0 → Fin n → ℂ)).contDiff).comp
           (isSmoothForm_modelSpace_iff.mp f.isSmoothForm)
       exact (contDiff_const.mul (Complex.imCLM.contDiff.comp hf_sm)).contMDiff⟩
   refine ⟨ρ, fun y hy ↦ ?_⟩
   have hK_mem : y ∈ Set.univ.pi (fun _ : Fin n ↦ closedBall (0 : ℂ) r) := by
     rw [hK_eq]; exact ball_subset_closedBall hy
-  have hnhds : ∀ᶠ w in 𝓝 y, (J.delBar f).1 w = α01.1 w :=
+  have hnhds : ∀ᶠ w in 𝓝 y, (J.delBar f).val w = α01.val w :=
     (eventually_nhdsSet_iff_forall.mp hf_eq) y hK_mem
   let fbar : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 0 :=
     SmoothForm.mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) f
-  have hnhds_conj : ∀ᶠ w in 𝓝 y, (J.del fbar).1 w = α10.1 w := by
+  have hnhds_conj : ∀ᶠ w in 𝓝 y, (J.del fbar).val w = α10.val w := by
     filter_upwards [hnhds] with w hw
     have h1 := J.mapCoeff_delBar_of_map_smul_conj (L := (Complex.conjCLE : ℂ →L[ℝ] ℂ))
       (fun _ _ ↦ by simp) f
-    have h2 := congrArg (fun γ : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 1 ↦ γ.1 w) h1
-    have h3 := congrArg (fun γ : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 1 ↦ γ.1 w) hconj_01
+    have h2 := congrArg (fun γ : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 1 ↦ γ.val w) h1
+    have h3 := congrArg (fun γ : SmoothForm 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ) ℂ 1 ↦ γ.val w) hconj_01
     simp only [SmoothForm.coe_mapCoeff] at h2 h3
     rw [← h2, ← h3]
     ext v
     simp only [RoughForm.mapCoeff_apply, hw]
-  let g1 : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin 1]→L[ℝ] ℂ := (J.del fbar + J.delBar f).1
-  let g2 : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin 1]→L[ℝ] ℂ := αℂ.1
+  let g1 : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin 1]→L[ℝ] ℂ := (J.del fbar + J.delBar f).val
+  let g2 : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin 1]→L[ℝ] ℂ := αℂ.val
   have hnhds_sum : g1 =ᶠ[𝓝 y] g2 := by
     filter_upwards [hnhds_conj, hnhds] with w hw1 hw2
-    change (J.del fbar).1 w + (J.delBar f).1 w = αℂ.1 w
+    change (J.del fbar).val w + (J.delBar f).val w = αℂ.val w
     rw [hα_sum]
-    change (J.del fbar).1 w + (J.delBar f).1 w = α10.1 w + α01.1 w
+    change (J.del fbar).val w + (J.delBar f).val w = α10.val w + α01.val w
     rw [hw1, hw2]
-  have hd_eq : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 (J.del fbar + J.delBar f)).1 y =
-      (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).1 y := by
+  have hd_eq : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 (J.del fbar + J.delBar f)).val y =
+      (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).val y := by
     rw [mextDerivₗ_apply, mextDerivₗ_apply, mextDeriv_eq_extDeriv, mextDeriv_eq_extDeriv]
     exact hnhds_sum.extDeriv_eq
   rw [mextDeriv_del_conj_add_delBar_eq_realIDelDelBar f ρ (fun _ ↦ rfl)] at hd_eq
-  have hrhs : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).1 y =
+  have hrhs : (mextDerivₗ 𝓘(ℝ, Fin n → ℂ) 1 αℂ).val y =
       Complex.ofRealCLM.compContinuousAlternatingMap (η y) := by
     have hm := SmoothForm.mextDerivₗ_mapCoeff Complex.ofRealCLM α
     rw [show αℂ = SmoothForm.mapCoeff Complex.ofRealCLM α from rfl, hm]
@@ -384,7 +392,7 @@ theorem SmoothTwoForm.IsKahler.exists_local_kahlerPotential [FiniteDimensional �
       closedBall (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R) ⊆ (extChartAt 𝓘(ℂ, E) x₀).target ∧
       ContDiff ℝ ∞ ρ ∧
       ∀ z ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R), ∀ v w : E,
-        RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re := by
+        RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have _ : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := by
     have htop : (∞ : WithTop ℕ∞) + 1 = ∞ := by simp
@@ -427,12 +435,12 @@ theorem SmoothTwoForm.IsKahler.exists_local_kahlerPotential [FiniteDimensional �
       (extChartAt 𝓘(ℝ, E) x₀).target :=
     hmaps_big.mono_right hball_tgt
   let ω_flat : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin 2]→L[ℝ] ℝ :=
-    fun y ↦ (RoughForm.inChartAt σ.1 x₀ (φ_aff y)).compContinuousLinearMap eR
-  have hσ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt σ.1 x₀) (extChartAt 𝓘(ℝ, E) x₀).target := by
+    fun y ↦ (RoughForm.inChartAt σ.val x₀ (φ_aff y)).compContinuousLinearMap eR
+  have hσ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt σ.val x₀) (extChartAt 𝓘(ℝ, E) x₀).target := by
     simpa only [hopen_tgt.interior_eq] using
       σ.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
   have hω_sm : ContDiffOn ℝ ∞ ω_flat (ball (0 : Fin n → ℂ) (2 * rPoly)) := by
-    have hcomp : ContDiffOn ℝ ∞ (fun y ↦ RoughForm.inChartAt σ.1 x₀ (φ_aff y))
+    have hcomp : ContDiffOn ℝ ∞ (fun y ↦ RoughForm.inChartAt σ.val x₀ (φ_aff y))
         (ball (0 : Fin n → ℂ) (2 * rPoly)) :=
       hσ_sm.comp (contDiff_const.add eR.contDiff).contDiffOn hmaps_tgt
     exact (ContinuousAlternatingMap.compContinuousLinearMapCLM (F := ℝ) (ι := Fin 2) eR).contDiff
@@ -440,14 +448,14 @@ theorem SmoothTwoForm.IsKahler.exists_local_kahlerPotential [FiniteDimensional �
   have hω_closed : ∀ y ∈ ball (0 : Fin n → ℂ) (2 * rPoly), extDeriv ω_flat y = 0 := by
     intro y hy
     have hφy : φ_aff y ∈ (extChartAt 𝓘(ℝ, E) x₀).target := hmaps_tgt hy
-    have hdiff : DifferentiableAt ℝ (fun w ↦ RoughForm.inChartAt σ.1 x₀ (z₀ + w)) (eR y) := by
-      have h1 : DifferentiableAt ℝ (RoughForm.inChartAt σ.1 x₀) (z₀ + eR y) :=
+    have hdiff : DifferentiableAt ℝ (fun w ↦ RoughForm.inChartAt σ.val x₀ (z₀ + w)) (eR y) := by
+      have h1 : DifferentiableAt ℝ (RoughForm.inChartAt σ.val x₀) (z₀ + eR y) :=
         (hσ_sm (φ_aff y) hφy).contDiffAt (hopen_tgt.mem_nhds hφy) |>.differentiableAt (by simp)
       exact h1.comp (eR y) (differentiableAt_const z₀ |>.add differentiableAt_id)
-    have hshift : extDeriv (fun w ↦ RoughForm.inChartAt σ.1 x₀ (z₀ + w)) (eR y) =
-        extDeriv (RoughForm.inChartAt σ.1 x₀) (z₀ + eR y) := by
+    have hshift : extDeriv (fun w ↦ RoughForm.inChartAt σ.val x₀ (z₀ + w)) (eR y) =
+        extDeriv (RoughForm.inChartAt σ.val x₀) (z₀ + eR y) := by
       simp only [extDeriv, fderiv_comp_add_left]
-    have h0 : extDeriv (RoughForm.inChartAt σ.1 x₀) (φ_aff y) = 0 :=
+    have h0 : extDeriv (RoughForm.inChartAt σ.val x₀) (φ_aff y) = 0 :=
       hσ.isClosed.extDeriv_inChartAt_eq_zero x₀ (by rwa [hopen_tgt.interior_eq])
     exact eR.extDeriv_pullback_eq_zero hdiff (hshift.trans h0)
   have hω_inv : ∀ y ∈ ball (0 : Fin n → ℂ) (2 * rPoly), ∀ u w : Fin n → ℂ,

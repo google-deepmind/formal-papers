@@ -50,6 +50,8 @@ neighborhoods.
   `doi:10.1002/9781118032718`.
 * A. Frieze and M. Karoński, *Introduction to Random Graphs*, Cambridge University Press, 2015,
   `doi:10.1017/cbo9781316339831`.
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,8 +92,8 @@ private lemma binomial_real_Iic_le (n m d r : ℕ) (c_hi : ℝ) (p₁ : unitInte
       (((d + 1 : ℕ) : ℝ) * c_hi ^ d * (2 : ℝ) ^ (d + r)) *
         (Real.log (n : ℝ)) ^ d * (n : ℝ)⁻¹ := by
   set L : ℝ := Real.log (n : ℝ)
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
-  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
+  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
   have hn_pos : (0 : ℝ) < (n : ℝ) := card_pos_of_one_le_log hL1
   have hcL1 : 1 ≤ c_hi * L := by linarith
   have hc_nn : 0 ≤ c_hi := nonneg_of_mul_nonneg_left (by linarith) (by linarith)
@@ -162,7 +164,7 @@ lemma binomialRandom_real_minDegree_lt_two_le {V : Type*} [Fintype V]
   set n : ℕ := Fintype.card V
   set L : ℝ := Real.log (n : ℝ)
   set LL : ℝ := Real.log L
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   have hL_pos : 0 < L := by linarith
   have hc_nn : 0 ≤ c_hi :=
@@ -273,7 +275,7 @@ lemma binomialRandom_real_close_lowDegree_le {V : Type*} [Fintype V]
   classical
   set n : ℕ := Fintype.card V
   set L : ℝ := Real.log (n : ℝ)
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   have hL_pos : 0 < L := by linarith
   have hc_nn : 0 ≤ c_hi :=
@@ -678,8 +680,8 @@ private lemma binomialRandom_real_smallSetBadEvent_le {V : Type*} [Fintype V] [D
   set L : ℝ := Real.log (n : ℝ)
   set x : ℕ := #X
   set y : ℕ := #N
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
-  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
+  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
   have hn_pos : (0 : ℝ) < (n : ℝ) := card_pos_of_one_le_log hL1
   have hL_pos : 0 < L := by linarith
   have hc_pos : 0 < c_hi := by
@@ -841,7 +843,7 @@ private lemma binomialRandom_real_smallSetBadEvent_le {V : Type*} [Fintype V] [D
           _ ≤ (Real.exp (-(p₁ : ℝ))) ^ (x * (n - (x + y))) :=
               pow_le_pow_left₀ h1p0 (by linarith [Real.add_one_le_exp (-(p₁ : ℝ))]) _
           _ = Real.exp (((x * (n - (x + y)) : ℕ) : ℝ) * (-(p₁ : ℝ))) :=
-              (Real.exp_nat_mul (-(p₁ : ℝ)) _).symm
+              (Real.exp_natCast_mul _ (-(p₁ : ℝ))).symm
           _ = Real.exp (-((x * (n - (x + y)) : ℕ) : ℝ) * (p₁ : ℝ)) := by ring_nf
       have hcast : -((x * (n - (x + y)) : ℕ) : ℝ) * (p₁ : ℝ) =
           -(x : ℝ) * (n : ℝ) * (p₁ : ℝ) + (x : ℝ) * ((x + y : ℕ) : ℝ) * (p₁ : ℝ) := by
@@ -856,7 +858,7 @@ private lemma binomialRandom_real_smallSetBadEvent_le {V : Type*} [Fintype V] [D
       calc Real.exp (-(x : ℝ) * (n : ℝ) * (p₁ : ℝ))
         _ ≤ Real.exp (-(x : ℝ) * L) := Real.exp_le_exp.mpr harg
         _ = (Real.exp (-L)) ^ x := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             ring_nf
         _ = ((n : ℝ)⁻¹) ^ x := by rw [Real.exp_neg, Real.exp_log hn_pos]
     have hterm2 : Real.exp ((x : ℝ) * ((x + y : ℕ) : ℝ) * (p₁ : ℝ)) ≤ 2 := by

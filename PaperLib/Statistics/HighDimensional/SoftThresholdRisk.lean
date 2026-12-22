@@ -32,6 +32,11 @@ for $S_\lambda(y) = \max(y - \lambda, 0) - \max(-y - \lambda, 0)$.
   `ProbabilityTheory.softThresholdGaussianRisk_le_zero_right_add_sq`,
   `ProbabilityTheory.softThresholdGaussianRisk_le_exp_add_min_add_min`: scale equivariance and
   Johnstone's univariate Gaussian risk bounds for soft thresholding.
+
+## References
+
+* Reese Pathak, Cong Ma, *On the design-dependent suboptimality of the Lasso*, arXiv:2402.00382
+  (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -212,7 +212,7 @@ theorem exists_posBranching_ruelle_parisi_and_crp_approx_upto (β h : ℝ) {k : 
               ∂ruelleWeightMeasure k B) -
           crpProb k m Finset.univ d| < ε := by
   classical
-  let ι := Option ((r : Finset.Ico 1 (D + 1)) × (Fin r.1 → Fin r.1 → Fin (k + 1)))
+  let ι := Option ((r : Finset.Ico 1 (D + 1)) × (Fin r.val → Fin r.val → Fin (k + 1)))
   let F : ι → (Fin k → ℕ) → ℝ := fun idx B ↦
     match idx with
     | none =>
@@ -744,7 +744,7 @@ lemma ruelle_tree_cavity_poly_bound {k : ℕ} (hk : 1 ≤ k) (β h : ℝ)
           w ωW α = leafWeight m B ωW α / ruelleTotalZ m B ωW := by
         simp [w, hg]
       let eqv : (Fin r → S) ≃ (↥(Finset.univ : Finset (Fin r)) → S) :=
-        ⟨fun τ u ↦ τ u.1, fun α i ↦ α ⟨i, Finset.mem_univ i⟩,
+        ⟨fun τ u ↦ τ u.val, fun α i ↦ α ⟨i, Finset.mem_univ i⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       let fτ : (Fin r → S) → ℝ := fun τ ↦
         if ∀ i j : Fin r, meetDepth (τ i) (τ j) = d i j then
@@ -753,18 +753,18 @@ lemma ruelle_tree_cavity_poly_bound {k : ℕ} (hk : 1 ≤ k) (β h : ℝ)
       change (∑ τ : Fin r → S, if ∀ i j : Fin r, meetDepth (τ i) (τ j) = d i j then
           ∏ i : Fin r, w ωW (τ i) else 0) =
         (∑ α : ↥(Finset.univ : Finset (Fin r)) → S,
-          if ∀ u v : ↥(Finset.univ : Finset (Fin r)), meetDepth (α u) (α v) = d u.1 v.1 then
+          if ∀ u v : ↥(Finset.univ : Finset (Fin r)), meetDepth (α u) (α v) = d u.val v.val then
             ∏ u : ↥(Finset.univ : Finset (Fin r)), leafWeight m B ωW (α u) else 0) /
           (ruelleTotalZ m B ωW) ^ r
       rw [← Fintype.sum_equiv eqv fτ (fun α ↦
-        if ∀ u v : ↥(Finset.univ : Finset (Fin r)), meetDepth (α u) (α v) = d u.1 v.1 then
+        if ∀ u v : ↥(Finset.univ : Finset (Fin r)), meetDepth (α u) (α v) = d u.val v.val then
           ∏ u : ↥(Finset.univ : Finset (Fin r)), leafWeight m B ωW (α u) else 0)
         (fun τ ↦ by
           have hcond :
               (∀ i j : Fin r, meetDepth (τ i) (τ j) = d i j) ↔
                 (∀ u v : ↥(Finset.univ : Finset (Fin r)),
-                  meetDepth (eqv τ u) (eqv τ v) = d u.1 v.1) :=
-            ⟨fun hc u v ↦ hc u.1 v.1,
+                  meetDepth (eqv τ u) (eqv τ v) = d u.val v.val) :=
+            ⟨fun hc u v ↦ hc u.val v.val,
               fun hc i j ↦ hc ⟨i, Finset.mem_univ i⟩ ⟨j, Finset.mem_univ j⟩⟩
           dsimp only [fτ]
           by_cases h1 : ∀ i j : Fin r, meetDepth (τ i) (τ j) = d i j
@@ -776,7 +776,7 @@ lemma ruelle_tree_cavity_poly_bound {k : ℕ} (hk : 1 ≤ k) (β h : ℝ)
               (fun i ↦ leafWeight m B ωW (τ i))
               (fun u ↦ leafWeight m B ωW (eqv τ u)) (fun _ ↦ rfl)
           · have h2 : ¬ ∀ u v : ↥(Finset.univ : Finset (Fin r)),
-                meetDepth (eqv τ u) (eqv τ v) = d u.1 v.1 := fun h ↦ h1 (hcond.mpr h)
+                meetDepth (eqv τ u) (eqv τ v) = d u.val v.val := fun h ↦ h1 (hcond.mpr h)
             simp only [eq_false h1, eq_false h2, ite_false]), Finset.sum_div]
       dsimp only [fτ]
       refine Finset.sum_congr rfl fun τ _ ↦ ?_

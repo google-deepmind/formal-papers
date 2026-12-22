@@ -1,12 +1,13 @@
 module
 
 public import PaperLib.Algebra.OptimalFactorizationsSymplectic.SymplecticStiefel
+public import PaperLib.Dynamics.Hamiltonian.CanonicalTransform
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Geometry.Symplectic.StandardCompatible
+import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.LinearAlgebra.SymplecticGroup
 
@@ -14,10 +15,11 @@ import TauCeti.LinearAlgebra.SymplecticGroup
 # Canonical Euclidean Phase Space, Jacobians, and Symplectic Maps
 
 Canonical Euclidean phase-space calculus on `EuclideanSpace ℝ (Fin n ⊕ Fin n)`, the Poisson matrix
-`poissonMatrix n = -Matrix.J (Fin n) ℝ`, isometric block coordinates `phasePair`/`phaseQ`/`phaseP`,
-Euclidean Jacobian matrices `euclidJacobian`, symplectic immersions and symplectomorphisms
-(`IsSymplecticMapOn`, `IsSymplecticMap`), and the canonical `TauCeti.SymplecticForm` instance on
-`EuclideanSpace ℝ (Fin n ⊕ Fin n)`.
+`poissonMatrix n = Metaplectic.stdSymplecticMatrix (Fin n) = -Matrix.J (Fin n) ℝ`, isometric block
+coordinates `phasePair`/`phaseQ`/`phaseP`, Euclidean Jacobian matrices `euclidJacobian`, symplectic
+immersions and symplectomorphisms (`IsSymplecticMapOn`, `IsSymplecticMap`) bridged to
+`Dynamics.IsCanonicalMapOn`/`Dynamics.IsCanonicalMap`, and the canonical `TauCeti.SymplecticForm`
+instance on `EuclideanSpace ℝ (Fin n ⊕ Fin n)`.
 
 ## Main declarations
 
@@ -30,9 +32,17 @@ Euclidean Jacobian matrices `euclidJacobian`, symplectic immersions and symplect
   and symmetry of Euclidean Hessians of `C²` potentials.
 - `Dynamics.IsSymplecticMapOn`, `Dynamics.IsSymplecticMap`, `Dynamics.canonicalSymplecticForm`,
   `Dynamics.hamiltonianVectorField_canonicalSymplecticForm`,
-  `Dynamics.isSymplecticMap_iff_forall_canonicalSymplecticForm_fderiv`: symplectic maps between
-  Euclidean phase spaces and the canonical `TauCeti.SymplecticForm` on
-  `EuclideanSpace ℝ (Fin n ⊕ Fin n)`.
+  `Dynamics.isSymplecticMap_iff_forall_canonicalSymplecticForm_fderiv`,
+  `Dynamics.isSymplecticMapOn_iff_isCanonicalMapOn`,
+  `Dynamics.isSymplecticMap_iff_isCanonicalMap`: symplectic maps between Euclidean phase spaces,
+  bridges to `Dynamics.IsCanonicalMapOn`/`Dynamics.IsCanonicalMap`, and the canonical
+  `TauCeti.SymplecticForm` on `EuclideanSpace ℝ (Fin n ⊕ Fin n)`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -48,13 +58,18 @@ section PoissonMatrix
 
 /-- The canonical `(Fin n ⊕ Fin n) × (Fin n ⊕ Fin n)` real Poisson matrix
 `poissonMatrix n = -Matrix.J (Fin n) ℝ = Matrix.fromBlocks 0 1 (-1) 0`. -/
-def poissonMatrix (n : ℕ) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ := -Matrix.J (Fin n) ℝ
+def poissonMatrix (n : ℕ) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ :=
+  -Matrix.J (Fin n) ℝ
 
 theorem poissonMatrix_def (n : ℕ) : poissonMatrix n = -Matrix.J (Fin n) ℝ := by rfl
 
+theorem poissonMatrix_eq_stdSymplecticMatrix (n : ℕ) :
+    poissonMatrix n = Metaplectic.stdSymplecticMatrix (Fin n) :=
+  (Metaplectic.stdSymplecticMatrix_def (Fin n)).symm
+
 /-- Block-matrix expansion `poissonMatrix n = Matrix.fromBlocks 0 1 (-1) 0`. -/
 theorem poissonMatrix_eq_fromBlocks (n : ℕ) : poissonMatrix n = Matrix.fromBlocks 0 1 (-1) 0 := by
-  simp [poissonMatrix, Matrix.J, Matrix.fromBlocks_neg]
+  simp [poissonMatrix_def, Matrix.J, Matrix.fromBlocks_neg]
 
 @[simp, grind =]
 theorem poissonMatrix_transpose (n : ℕ) : (poissonMatrix n)ᵀ = -poissonMatrix n := by
@@ -574,28 +589,37 @@ theorem det_euclidJacobian_eq_one_of_isSymplecticMap
     (euclidJacobian Φ z).det = 1 :=
   SymplecticGroup.det_eq_one (mem_symplecticGroup_iff_poissonMatrix.mpr (hΦ z).2)
 
-private noncomputable def phaseProdLinearEquiv (n : ℕ) :
-    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃ₗ[ℝ]
-      EuclideanSpace ℝ (Fin n ⊕ Fin n) where
-  toFun x := phasePair x.1 x.2
-  invFun z := (phaseQ z, phaseP z)
-  map_add' _ _ := (phasePair_add _ _ _ _).symm
-  map_smul' c _ := (phasePair_smul c _ _).symm
-  left_inv _ := Prod.ext (phaseQ_phasePair _ _) (phaseP_phasePair _ _)
-  right_inv := phasePair_phaseQ_phaseP
-
 /-- The canonical symplectic form `ω₀(u, v) = ⟪u, J_{2n} v⟫` on
 `EuclideanSpace ℝ (Fin n ⊕ Fin n)`, transported from `TauCeti.stdSymplecticForm`. -/
 noncomputable def canonicalSymplecticForm (n : ℕ) :
     TauCeti.SymplecticForm (EuclideanSpace ℝ (Fin n ⊕ Fin n)) :=
-  (TauCeti.stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).transport (phaseProdLinearEquiv n)
+  (TauCeti.stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).transport
+    (Metaplectic.phaseSpaceEquiv (Fin n)).symm.toLinearEquiv
+
+theorem canonicalSymplecticForm_eq_stdSymplecticForm
+    (u v : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
+    canonicalSymplecticForm n u v =
+      TauCeti.stdSymplecticForm
+        (Metaplectic.phaseSpaceEquiv (Fin n) u)
+        (Metaplectic.phaseSpaceEquiv (Fin n) v) := by
+  change ((TauCeti.stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).transport
+    (Metaplectic.phaseSpaceEquiv (Fin n)).symm.toLinearEquiv) u v = _
+  rw [TauCeti.SymplecticForm.transport_apply]
+  rfl
+
+private lemma phaseSpacePos_eq_phaseQ {n : ℕ} (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
+    Metaplectic.phaseSpacePos z = phaseQ z := by
+  ext i; simp [phaseQ_apply]
+
+private lemma phaseSpaceFreq_eq_phaseP {n : ℕ} (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
+    Metaplectic.phaseSpaceFreq z = phaseP z := by
+  ext i; simp [phaseP_apply]
 
 theorem canonicalSymplecticForm_eq_inner_phaseQ_phaseP
     (u v : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
     canonicalSymplecticForm n u v = ⟪phaseQ u, phaseP v⟫_ℝ - ⟪phaseP u, phaseQ v⟫_ℝ := by
-  change ((TauCeti.stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).transport
-    (phaseProdLinearEquiv n)) u v = _
-  rw [TauCeti.SymplecticForm.transport_apply, TauCeti.stdSymplecticForm_apply]; rfl
+  rw [canonicalSymplecticForm_eq_stdSymplecticForm, TauCeti.stdSymplecticForm_apply]
+  simp [Metaplectic.phaseSpaceEquiv_apply, phaseSpacePos_eq_phaseQ, phaseSpaceFreq_eq_phaseP]
 
 @[simp, grind =]
 theorem canonicalSymplecticForm_apply (u v : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
@@ -675,6 +699,166 @@ theorem isSymplecticMap_iff_forall_canonicalSymplecticForm_fderiv
   · refine (forall_canonicalSymplecticForm_toEuclideanLin_iff _).mp fun u v ↦ ?_
     rw [toEuclideanLin_euclidJacobian_apply, toEuclideanLin_euclidJacobian_apply]
     exact h z u v
+
+private lemma differentiableAt_conj_phaseSpaceEquiv_iff {n : ℕ}
+    (Φ : EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n))
+    (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
+    DifferentiableAt ℝ
+        (fun w ↦ Metaplectic.phaseSpaceEquiv (Fin n)
+          (Φ ((Metaplectic.phaseSpaceEquiv (Fin n)).symm w)))
+        (Metaplectic.phaseSpaceEquiv (Fin n) z) ↔
+      DifferentiableAt ℝ Φ z := by
+  let e := Metaplectic.phaseSpaceEquiv (Fin n)
+  let φ := fun w ↦ e (Φ (e.symm w))
+  constructor
+  · intro h
+    have hcomp : DifferentiableAt ℝ (fun y ↦ e.symm (φ (e y))) z :=
+      (e.symm.differentiableAt (x := φ (e z))).comp z (h.comp z e.differentiableAt)
+    refine hcomp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
+    dsimp only [φ]
+    rw [e.symm_apply_apply, e.symm_apply_apply]
+  · intro h
+    have h' : DifferentiableAt ℝ Φ (e.symm (e z)) := by rwa [e.symm_apply_apply]
+    exact (e.differentiableAt (x := Φ (e.symm (e z)))).comp (e z)
+      (h'.comp (e z) e.symm.differentiableAt)
+
+/-- Identification of `Dynamics.euclidJacobian` with `Dynamics.phaseJacobian` under
+`Metaplectic.phaseSpaceEquiv (Fin n)`. -/
+theorem euclidJacobian_eq_phaseJacobian {n : ℕ}
+    (Φ : EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n))
+    (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
+    euclidJacobian Φ z =
+      phaseJacobian
+        (fun w ↦ Metaplectic.phaseSpaceEquiv (Fin n)
+          (Φ ((Metaplectic.phaseSpaceEquiv (Fin n)).symm w)))
+        (Metaplectic.phaseSpaceEquiv (Fin n) z) := by
+  let e := Metaplectic.phaseSpaceEquiv (Fin n)
+  let φ := fun w ↦ e (Φ (e.symm w))
+  apply Matrix.toEuclideanLin.injective
+  rw [toEuclideanLin_euclidJacobian]
+  change (fderiv ℝ Φ z).toLinearMap =
+    (Matrix.toEuclideanCLM (𝕜 := ℝ) (phaseJacobian φ (e z))).toLinearMap
+  rw [toEuclideanCLM_phaseJacobian]
+  refine LinearMap.ext fun v ↦ ?_
+  change fderiv ℝ Φ z v = e.symm (fderiv ℝ φ (e z) (e v))
+  by_cases hΦ : DifferentiableAt ℝ Φ z
+  · have hΦ' : DifferentiableAt ℝ Φ (e.symm (e z)) := by rwa [e.symm_apply_apply]
+    have h1 : HasFDerivAt (Φ ∘ e.symm)
+        ((fderiv ℝ Φ (e.symm (e z))).comp e.symm.toContinuousLinearMap) (e z) :=
+      hΦ'.hasFDerivAt.comp (e z) e.symm.hasFDerivAt
+    have hf : fderiv ℝ φ (e z) =
+        e.toContinuousLinearMap.comp
+          ((fderiv ℝ Φ (e.symm (e z))).comp e.symm.toContinuousLinearMap) :=
+      (e.hasFDerivAt.comp (e z) h1).fderiv
+    rw [hf]
+    simp [e]
+  · have hφ : ¬ DifferentiableAt ℝ φ (e z) :=
+      (differentiableAt_conj_phaseSpaceEquiv_iff Φ z).not.mpr hΦ
+    rw [fderiv_zero_of_not_differentiableAt hΦ, fderiv_zero_of_not_differentiableAt hφ]
+    simp
+
+/-- Identification of `Dynamics.phaseJacobian` with `Dynamics.euclidJacobian` under
+`Metaplectic.phaseSpaceEquiv (Fin n)`. -/
+theorem phaseJacobian_eq_euclidJacobian {n : ℕ}
+    (φ : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) →
+      EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+    (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+    phaseJacobian φ w =
+      euclidJacobian
+        (fun z ↦ (Metaplectic.phaseSpaceEquiv (Fin n)).symm
+          (φ (Metaplectic.phaseSpaceEquiv (Fin n) z)))
+        ((Metaplectic.phaseSpaceEquiv (Fin n)).symm w) := by
+  let e := Metaplectic.phaseSpaceEquiv (Fin n)
+  let Φ := fun z ↦ e.symm (φ (e z))
+  have hconj : (fun x ↦ e (Φ (e.symm x))) = φ := funext fun x ↦ by
+    dsimp only [Φ]
+    rw [e.apply_symm_apply, e.apply_symm_apply]
+  have heq := (euclidJacobian_eq_phaseJacobian Φ (e.symm w)).symm
+  change phaseJacobian (fun x ↦ e (Φ (e.symm x))) (e (e.symm w)) =
+    euclidJacobian Φ (e.symm w) at heq
+  rw [hconj, e.apply_symm_apply] at heq
+  exact heq
+
+/-- Bridge from equidimensional `Dynamics.IsSymplecticMapOn` to `Dynamics.IsCanonicalMapOn`. -/
+theorem isSymplecticMapOn_iff_isCanonicalMapOn {n : ℕ}
+    {Φ : EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n ⊕ Fin n))} :
+    IsSymplecticMapOn Φ U ↔
+      IsCanonicalMapOn
+        (fun w ↦ Metaplectic.phaseSpaceEquiv (Fin n)
+          (Φ ((Metaplectic.phaseSpaceEquiv (Fin n)).symm w)))
+        ((Metaplectic.phaseSpaceEquiv (Fin n)).symm ⁻¹' U) := by
+  let e := Metaplectic.phaseSpaceEquiv (Fin n)
+  let φ := fun w ↦ e (Φ (e.symm w))
+  rw [isSymplecticMapOn_iff, isCanonicalMapOn_iff_jacobian_transpose_mul_J_mul]
+  constructor
+  · intro h
+    refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+    · have hΦ := (h (e.symm w) hw).1
+      have hd := (differentiableAt_conj_phaseSpaceEquiv_iff Φ (e.symm w)).mpr hΦ
+      rwa [e.apply_symm_apply] at hd
+    · have heq := (euclidJacobian_eq_phaseJacobian Φ (e.symm w)).symm
+      change phaseJacobian φ (e (e.symm w)) = euclidJacobian Φ (e.symm w) at heq
+      rw [e.apply_symm_apply] at heq
+      change (phaseJacobian φ w)ᵀ * Metaplectic.stdSymplecticMatrix (Fin n) *
+          phaseJacobian φ w =
+        Metaplectic.stdSymplecticMatrix (Fin n)
+      rw [heq, ← poissonMatrix_eq_stdSymplecticMatrix]
+      exact (h (e.symm w) hw).2
+  · intro ⟨hd, hJ⟩ z hz
+    have hmem : e z ∈ e.symm ⁻¹' U := by
+      change e.symm (e z) ∈ U
+      rwa [e.symm_apply_apply]
+    refine ⟨(differentiableAt_conj_phaseSpaceEquiv_iff Φ z).mp (hd (e z) hmem), ?_⟩
+    rw [euclidJacobian_eq_phaseJacobian Φ z, poissonMatrix_eq_stdSymplecticMatrix]
+    exact hJ (e z) hmem
+
+/-- Bridge from equidimensional `Dynamics.IsSymplecticMap` to `Dynamics.IsCanonicalMap`. -/
+theorem isSymplecticMap_iff_isCanonicalMap {n : ℕ}
+    {Φ : EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n)} :
+    IsSymplecticMap Φ ↔
+      IsCanonicalMap
+        (fun w ↦ Metaplectic.phaseSpaceEquiv (Fin n)
+          (Φ ((Metaplectic.phaseSpaceEquiv (Fin n)).symm w))) := by
+  rw [← isSymplecticMapOn_univ_iff, isSymplecticMapOn_iff_isCanonicalMapOn, preimage_univ,
+    isCanonicalMapOn_univ]
+
+/-- Bridge from `Dynamics.IsCanonicalMapOn` on `EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)`
+to `Dynamics.IsSymplecticMapOn`. -/
+theorem isCanonicalMapOn_iff_isSymplecticMapOn {n : ℕ}
+    {φ : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) →
+      EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))} :
+    IsCanonicalMapOn φ U ↔
+      IsSymplecticMapOn
+        (fun z ↦ (Metaplectic.phaseSpaceEquiv (Fin n)).symm
+          (φ (Metaplectic.phaseSpaceEquiv (Fin n) z)))
+        (Metaplectic.phaseSpaceEquiv (Fin n) ⁻¹' U) := by
+  let e := Metaplectic.phaseSpaceEquiv (Fin n)
+  let Φ := fun z ↦ e.symm (φ (e z))
+  have hconj : (fun w ↦ e (Φ (e.symm w))) = φ := funext fun w ↦ by
+    dsimp only [Φ]
+    rw [e.apply_symm_apply, e.apply_symm_apply]
+  have hset : e.symm ⁻¹' (e ⁻¹' U) = U := by
+    ext w
+    simp only [mem_preimage]
+    rw [e.apply_symm_apply]
+  rw [isSymplecticMapOn_iff_isCanonicalMapOn]
+  change IsCanonicalMapOn φ U ↔
+    IsCanonicalMapOn (fun w ↦ e (Φ (e.symm w))) (e.symm ⁻¹' (e ⁻¹' U))
+  rw [hconj, hset]
+
+/-- Bridge from `Dynamics.IsCanonicalMap` on `EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)`
+to `Dynamics.IsSymplecticMap`. -/
+theorem isCanonicalMap_iff_isSymplecticMap {n : ℕ}
+    {φ : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) →
+      EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)} :
+    IsCanonicalMap φ ↔
+      IsSymplecticMap
+        (fun z ↦ (Metaplectic.phaseSpaceEquiv (Fin n)).symm
+          (φ (Metaplectic.phaseSpaceEquiv (Fin n) z))) := by
+  rw [← isCanonicalMapOn_univ, isCanonicalMapOn_iff_isSymplecticMapOn, preimage_univ,
+    isSymplecticMapOn_univ_iff]
 
 end SymplecticMaps
 

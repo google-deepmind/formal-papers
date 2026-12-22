@@ -109,8 +109,8 @@ theorem covDelBar_sub {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → �
 theorem contDiffAt_covDel {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ))
     {X : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
-    (hX : ∀ k c b, ContDiffAt ℝ ∞ (fun u ↦ X u k c b) z.1) (p k c b : Fin n) :
-    ContDiffAt ℝ ∞ (fun w ↦ covDel η X p w k c b) z.1 := by
+    (hX : ∀ k c b, ContDiffAt ℝ ∞ (fun u ↦ X u k c b) z.val) (p k c b : Fin n) :
+    ContDiffAt ℝ ∞ (fun w ↦ covDel η X p w k c b) z.val := by
   unfold covDel
   refine (((contDiffAt_wirtDel (k := ∞) (hX k c b) p).add
     (ContDiffAt.sum fun m _ ↦ (contDiffAt_chrExt hη z k p m).mul (hX m c b))).sub
@@ -125,24 +125,24 @@ theorem contDiffAt_covDelBar {X : (Fin n → ℂ) → Fin n → Fin n → Fin n 
 /-- Matrix identity `∂_p H_{l k} = ∑ m, H_{l m} Γ^m_{p k}`. -/
 theorem wirtDel_extZero_hermMat_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l k p : Fin n) :
-    wirtDel (fun u ↦ extZero (hermMat η) u l k) z.1 p =
-      ∑ m : Fin n, extZero (hermMat η) z.1 l m * chrExt η z.1 m p k := by
-  have hunit : IsUnit (extZero (hermMat η) z.1).det := by
-    rw [extZero_of_mem _ z.2]
+    wirtDel (fun u ↦ extZero (hermMat η) u l k) z.val p =
+      ∑ m : Fin n, extZero (hermMat η) z.val l m * chrExt η z.val m p k := by
+  have hunit : IsUnit (extZero (hermMat η) z.val).det := by
+    rw [extZero_of_mem _ z.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hη z).det_pos.ne'
   simp only [chrExt_def, Finset.mul_sum]
   rw [Finset.sum_comm]
   have hid (a : Fin n) :
-      ∑ m : Fin n, extZero (hermMat η) z.1 l m * (extZero (hermMat η) z.1)⁻¹ m a =
+      ∑ m : Fin n, extZero (hermMat η) z.val l m * (extZero (hermMat η) z.val)⁻¹ m a =
         if l = a then 1 else 0 := by
     have h := congrFun (congrFun (Matrix.mul_nonsing_inv _ hunit) l) a
     simpa [Matrix.mul_apply, Matrix.one_apply] using h
-  calc wirtDel (fun u ↦ extZero (hermMat η) u l k) z.1 p
+  calc wirtDel (fun u ↦ extZero (hermMat η) u l k) z.val p
       = ∑ a : Fin n, (if l = a then (1 : ℂ) else 0) *
-          wirtDel (fun u ↦ extZero (hermMat η) u a k) z.1 p := by simp
-    _ = ∑ a : Fin n, (∑ m : Fin n, extZero (hermMat η) z.1 l m *
-          (extZero (hermMat η) z.1)⁻¹ m a) *
-          wirtDel (fun u ↦ extZero (hermMat η) u a k) z.1 p :=
+          wirtDel (fun u ↦ extZero (hermMat η) u a k) z.val p := by simp
+    _ = ∑ a : Fin n, (∑ m : Fin n, extZero (hermMat η) z.val l m *
+          (extZero (hermMat η) z.val)⁻¹ m a) *
+          wirtDel (fun u ↦ extZero (hermMat η) u a k) z.val p :=
         Finset.sum_congr rfl fun a _ ↦ by rw [hid a]
     _ = _ := by
         refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -152,10 +152,10 @@ theorem wirtDel_extZero_hermMat_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin 
 /-- Inverse matrix identity `∂_p (H⁻¹)_{c c'} = -∑ m, Γ^c_{p m} (H⁻¹)_{m c'}`. -/
 theorem wirtDel_inv_extZero_hermMat_eq_neg_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (c c' p : Fin n) :
-    wirtDel (fun u ↦ (extZero (hermMat η) u)⁻¹ c c') z.1 p =
-      -∑ m : Fin n, chrExt η z.1 c p m * (extZero (hermMat η) z.1)⁻¹ m c' := by
-  have hunit : IsUnit (extZero (hermMat η) z.1).det := by
-    rw [extZero_of_mem _ z.2]
+    wirtDel (fun u ↦ (extZero (hermMat η) u)⁻¹ c c') z.val p =
+      -∑ m : Fin n, chrExt η z.val c p m * (extZero (hermMat η) z.val)⁻¹ m c' := by
+  have hunit : IsUnit (extZero (hermMat η) z.val).det := by
+    rw [extZero_of_mem _ z.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hη z).det_pos.ne'
   rw [wirtDel_matrix_inv_entry
     (fun i j ↦ (contDiffAt_extZero_hermMat_entry η z i j).differentiableAt (by simp))
@@ -328,45 +328,45 @@ private lemma calabiInner_relabel_3 {n : ℕ}
 theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ))
     {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
-    (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.1)
-    (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.1) (p : Fin n) :
-    wirtDel (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) z.1 p =
-      calabiInner (hermMat η z) (covDelBar X p z.1) (Y z.1) +
-        calabiInner (hermMat η z) (X z.1) (covDel η Y p z.1) := by
+    (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.val)
+    (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.val) (p : Fin n) :
+    wirtDel (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) z.val p =
+      calabiInner (hermMat η z) (covDelBar X p z.val) (Y z.val) +
+        calabiInner (hermMat η z) (X z.val) (covDel η Y p z.val) := by
   let H : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := extZero (hermMat η)
-  have hH_at : H z.1 = hermMat η z := extZero_of_mem _ z.2
-  have hdet_ne : (H z.1).det ≠ 0 := by rw [hH_at]; exact (hermMat_posDef hη z).det_pos.ne'
-  have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ H u i j) z.1 :=
+  have hH_at : H z.val = hermMat η z := extZero_of_mem _ z.property
+  have hdet_ne : (H z.val).det ≠ 0 := by rw [hH_at]; exact (hermMat_posDef hη z).det_pos.ne'
+  have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ H u i j) z.val :=
     (contDiffAt_extZero_hermMat_entry η z i j).differentiableAt (by simp)
-  have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (H u)⁻¹ i j) z.1 :=
+  have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (H u)⁻¹ i j) z.val :=
     (contDiffAt_matrix_inv_entry (N := 1)
       (fun r s ↦ (contDiffAt_extZero_hermMat_entry η z r s).of_le (by simp))
       hdet_ne i j).differentiableAt one_ne_zero
-  have hXs_d (l c' b' : Fin n) : DifferentiableAt ℝ (fun u ↦ star (X u l c' b')) z.1 :=
-    Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.1 (hX l c' b')
+  have hXs_d (l c' b' : Fin n) : DifferentiableAt ℝ (fun u ↦ star (X u l c' b')) z.val :=
+    Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.val (hX l c' b')
   have hprod_d (k l c c' b b' : Fin n) :
       DifferentiableAt ℝ (fun u ↦
-        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.1 :=
+        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.val :=
     ((((hH_d l k).mul (hHi_d c c')).mul (hHi_d b b')).mul (hXs_d l c' b')).mul (hY k c b)
   have hterm (k l c c' b b' : Fin n) :
       wirtDel (fun u ↦
-        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.1 p =
-      wirtDel (fun u ↦ H u l k) z.1 p * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * Y z.1 k c b +
-        H z.1 l k * wirtDel (fun u ↦ (H u)⁻¹ c c') z.1 p * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * Y z.1 k c b +
-        H z.1 l k * (H z.1)⁻¹ c c' * wirtDel (fun u ↦ (H u)⁻¹ b b') z.1 p *
-          star (X z.1 l c' b') * Y z.1 k c b +
-        H z.1 l k * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (covDelBar X p z.1 l c' b') * Y z.1 k c b +
-        H z.1 l k * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * wirtDel (fun u ↦ Y u k c b) z.1 p := by
+        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.val p =
+      wirtDel (fun u ↦ H u l k) z.val p * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * Y z.val k c b +
+        H z.val l k * wirtDel (fun u ↦ (H u)⁻¹ c c') z.val p * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * Y z.val k c b +
+        H z.val l k * (H z.val)⁻¹ c c' * wirtDel (fun u ↦ (H u)⁻¹ b b') z.val p *
+          star (X z.val l c' b') * Y z.val k c b +
+        H z.val l k * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (covDelBar X p z.val l c' b') * Y z.val k c b +
+        H z.val l k * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * wirtDel (fun u ↦ Y u k c b) z.val p := by
     have h4 : DifferentiableAt ℝ (fun u ↦
-        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b')) z.1 :=
+        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b')) z.val :=
       (((hH_d l k).mul (hHi_d c c')).mul (hHi_d b b')).mul (hXs_d l c' b')
-    have h3 : DifferentiableAt ℝ (fun u ↦ H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b') z.1 :=
+    have h3 : DifferentiableAt ℝ (fun u ↦ H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b') z.val :=
       ((hH_d l k).mul (hHi_d c c')).mul (hHi_d b b')
-    have h2 : DifferentiableAt ℝ (fun u ↦ H u l k * (H u)⁻¹ c c') z.1 :=
+    have h2 : DifferentiableAt ℝ (fun u ↦ H u l k * (H u)⁻¹ c c') z.val :=
       (hH_d l k).mul (hHi_d c c')
     rw [wirtDel_mul h4 (hY k c b) p, wirtDel_mul h3 (hXs_d l c' b') p,
       wirtDel_mul h2 (hHi_d b b') p, wirtDel_mul (hH_d l k) (hHi_d c c') p,
@@ -384,10 +384,10 @@ theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
       hprod_d k l c c' b b')]
   have hsum_push :
       (∑ k, wirtDel (fun u ↦ ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.1 p) =
+        H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.val p) =
       ∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
         wirtDel (fun u ↦
-          H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.1 p := by
+          H u l k * (H u)⁻¹ c c' * (H u)⁻¹ b b' * star (X u l c' b') * Y u k c b) z.val p := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [wirtDel_sum Finset.univ (fun l _ ↦ DifferentiableAt.fun_sum fun c _ ↦
       DifferentiableAt.fun_sum fun c' _ ↦ DifferentiableAt.fun_sum fun b _ ↦
@@ -407,38 +407,41 @@ theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
   rw [hsum_push]
   simp_rw [hterm, Finset.sum_add_distrib]
   have hw1 (l k : Fin n) :
-      wirtDel (fun u ↦ H u l k) z.1 p = ∑ m, H z.1 l m * chrExt η z.1 m p k :=
+      wirtDel (fun u ↦ H u l k) z.val p = ∑ m, H z.val l m * chrExt η z.val m p k :=
     wirtDel_extZero_hermMat_eq_sum_chrExt hη z l k p
   have hw2 (c c' : Fin n) :
-      wirtDel (fun u ↦ (H u)⁻¹ c c') z.1 p = -∑ m, chrExt η z.1 c p m * (H z.1)⁻¹ m c' :=
+      wirtDel (fun u ↦ (H u)⁻¹ c c') z.val p = -∑ m, chrExt η z.val c p m * (H z.val)⁻¹ m c' :=
     wirtDel_inv_extZero_hermMat_eq_neg_sum_chrExt hη z c c' p
   have hT1 :
       (∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        wirtDel (fun u ↦ H u l k) z.1 p * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * Y z.1 k c b) =
+        wirtDel (fun u ↦ H u l k) z.val p * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * Y z.val k c b) =
       ∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H z.1 l k * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * (∑ m, chrExt η z.1 k p m * Y z.1 m c b) := by
+        H z.val l k * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * (∑ m, chrExt η z.val k p m * Y z.val m c b) := by
     simp_rw [hw1]
-    exact calabiInner_relabel_1 (H z.1) (H z.1)⁻¹ (fun a b ↦ chrExt η z.1 a p b) (X z.1) (Y z.1)
+    exact calabiInner_relabel_1 (H z.val) (H z.val)⁻¹ (fun a b ↦ chrExt η z.val a p b) (X z.val)
+        (Y z.val)
   have hT2 :
       (∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H z.1 l k * wirtDel (fun u ↦ (H u)⁻¹ c c') z.1 p * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * Y z.1 k c b) =
+        H z.val l k * wirtDel (fun u ↦ (H u)⁻¹ c c') z.val p * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * Y z.val k c b) =
       -∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H z.1 l k * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * (∑ m, chrExt η z.1 m p c * Y z.1 k m b) := by
+        H z.val l k * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * (∑ m, chrExt η z.val m p c * Y z.val k m b) := by
     simp_rw [hw2]
-    exact calabiInner_relabel_2 (H z.1) (H z.1)⁻¹ (fun a b ↦ chrExt η z.1 a p b) (X z.1) (Y z.1)
+    exact calabiInner_relabel_2 (H z.val) (H z.val)⁻¹ (fun a b ↦ chrExt η z.val a p b) (X z.val)
+        (Y z.val)
   have hT3 :
       (∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H z.1 l k * (H z.1)⁻¹ c c' * wirtDel (fun u ↦ (H u)⁻¹ b b') z.1 p *
-          star (X z.1 l c' b') * Y z.1 k c b) =
+        H z.val l k * (H z.val)⁻¹ c c' * wirtDel (fun u ↦ (H u)⁻¹ b b') z.val p *
+          star (X z.val l c' b') * Y z.val k c b) =
       -∑ k, ∑ l, ∑ c, ∑ c', ∑ b, ∑ b',
-        H z.1 l k * (H z.1)⁻¹ c c' * (H z.1)⁻¹ b b' *
-          star (X z.1 l c' b') * (∑ m, chrExt η z.1 m p b * Y z.1 k c m) := by
+        H z.val l k * (H z.val)⁻¹ c c' * (H z.val)⁻¹ b b' *
+          star (X z.val l c' b') * (∑ m, chrExt η z.val m p b * Y z.val k c m) := by
     simp_rw [hw2]
-    exact calabiInner_relabel_3 (H z.1) (H z.1)⁻¹ (fun a b ↦ chrExt η z.1 a p b) (X z.1) (Y z.1)
+    exact calabiInner_relabel_3 (H z.val) (H z.val)⁻¹ (fun a b ↦ chrExt η z.val a p b) (X z.val)
+        (Y z.val)
   rw [hT1, hT2, hT3]
   simp only [calabiInner_def, covDel, hH_at, mul_add, mul_sub, Finset.sum_add_distrib,
     Finset.sum_sub_distrib]
@@ -449,23 +452,23 @@ theorem wirtDel_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 theorem wirtDelBar_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ))
     {X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
-    (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.1)
-    (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.1) (q : Fin n) :
-    wirtDelBar (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) z.1 q =
-      calabiInner (hermMat η z) (covDel η X q z.1) (Y z.1) +
-        calabiInner (hermMat η z) (X z.1) (covDelBar Y q z.1) := by
-  have hev : (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) =ᶠ[nhds z.1]
+    (hX : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.val)
+    (hY : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.val) (q : Fin n) :
+    wirtDelBar (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) z.val q =
+      calabiInner (hermMat η z) (covDel η X q z.val) (Y z.val) +
+        calabiInner (hermMat η z) (X z.val) (covDelBar Y q z.val) := by
+  have hev : (fun u ↦ calabiInner (extZero (hermMat η) u) (X u) (Y u)) =ᶠ[nhds z.val]
       fun u ↦ star (calabiInner (extZero (hermMat η) u) (Y u) (X u)) := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     rw [extZero_of_mem _ hu]
     exact (star_calabiInner (hermMat_isHermitian hη.invariant ⟨u, hu⟩) (Y u) (X u)).symm
   have hYX_diff : DifferentiableAt ℝ
-      (fun u ↦ calabiInner (extZero (hermMat η) u) (Y u) (X u)) z.1 := by
-    have hdet_ne : (extZero (hermMat η) z.1).det ≠ 0 := by
-      rw [extZero_of_mem _ z.2]; exact (hermMat_posDef hη z).det_pos.ne'
-    have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u i j) z.1 :=
+      (fun u ↦ calabiInner (extZero (hermMat η) u) (Y u) (X u)) z.val := by
+    have hdet_ne : (extZero (hermMat η) z.val).det ≠ 0 := by
+      rw [extZero_of_mem _ z.property]; exact (hermMat_posDef hη z).det_pos.ne'
+    have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u i j) z.val :=
       (contDiffAt_extZero_hermMat_entry η z i j).differentiableAt (by simp)
-    have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat η) u)⁻¹ i j) z.1 :=
+    have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat η) u)⁻¹ i j) z.val :=
       (contDiffAt_matrix_inv_entry (N := 1)
         (fun r s ↦ (contDiffAt_extZero_hermMat_entry η z r s).of_le (by simp))
         hdet_ne i j).differentiableAt one_ne_zero
@@ -474,7 +477,7 @@ theorem wirtDelBar_calabiInner {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
       DifferentiableAt.fun_sum fun c _ ↦ DifferentiableAt.fun_sum fun c' _ ↦
       DifferentiableAt.fun_sum fun b _ ↦ DifferentiableAt.fun_sum fun b' _ ↦ ?_
     exact ((((hH_d l k).mul (hHi_d c c')).mul (hHi_d b b')).mul
-      (Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.1 (hY l c' b'))).mul
+      (Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.val (hY l c' b'))).mul
       (hX k c b)
   rw [wirtDelBar_congr_of_eventuallyEq hev q, wirtDelBar_conj hYX_diff q,
     wirtDel_calabiInner hη hY hX q, star_add,
@@ -488,17 +491,17 @@ theorem wirtDelBar_wirtDel_calabiS_ge {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n →
     (hσ : σ.IsKahlerForm (Fin n → ℂ)) (hτ : τ.IsKahlerForm (Fin n → ℂ)) (z : U) (p : Fin n) :
     let D : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ := fun u k c b ↦
       chrExt τ u k c b - chrExt σ u k c b
-    (calabiInner (hermMat τ z) (D z.1)
-        (fun k c b ↦ covDel τ (covDelBar D p) p z.1 k c b +
-          covDelBar (covDel τ D p) p z.1 k c b)).re ≤
+    (calabiInner (hermMat τ z) (D z.val)
+        (fun k c b ↦ covDel τ (covDelBar D p) p z.val k c b +
+          covDelBar (covDel τ D p) p z.val k c b)).re ≤
       (wirtDelBar (fun w ↦ wirtDel
-        (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) w p) z.1 p).re := by
+        (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) w p) z.val p).re := by
   intro D
-  have hD_cd (y : U) (k c b : Fin n) : ContDiffAt ℝ ∞ (fun u ↦ D u k c b) y.1 :=
+  have hD_cd (y : U) (k c b : Fin n) : ContDiffAt ℝ ∞ (fun u ↦ D u k c b) y.val :=
     (contDiffAt_chrExt hτ y k c b).sub (contDiffAt_chrExt hσ y k c b)
-  have hS_ev : (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) =ᶠ[nhds z.1]
+  have hS_ev : (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) =ᶠ[nhds z.val]
       fun u ↦ calabiInner (extZero (hermMat τ) u) (D u) (D u) := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     rw [extZero_of_mem _ hu, extZero_of_mem _ hu, calabiSChart_def]
     have hD_eq : calabiTensorD hσ hτ ⟨u, hu⟩ = D u := by
       funext k c b; exact calabiTensorD_eq_chrExt_sub hσ hτ ⟨u, hu⟩ k c b
@@ -511,29 +514,29 @@ theorem wirtDelBar_wirtDel_calabiS_ge {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n →
       simp only [Complex.star_def, Complex.conj_im] at him
       simpa using (by linarith : (0 : ℝ) = (calabiInner (hermMat τ ⟨u, hu⟩) (D u) (D u)).im))
   have hdel_ev : (fun w ↦ wirtDel
-      (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) w p) =ᶠ[nhds z.1]
+      (fun u ↦ (extZero (F := ℝ) (calabiSChart hσ hτ) u : ℂ)) w p) =ᶠ[nhds z.val]
       fun w ↦ calabiInner (extZero (hermMat τ) w) (covDelBar D p w) (D w) +
         calabiInner (extZero (hermMat τ) w) (D w) (covDel τ D p w) := by
-    filter_upwards [hS_ev.eventually_nhds, U.isOpen.mem_nhds z.2] with w hw1 hw2
+    filter_upwards [hS_ev.eventually_nhds, U.isOpen.mem_nhds z.property] with w hw1 hw2
     rw [wirtDel_congr_of_eventuallyEq hw1 p,
       wirtDel_calabiInner hτ (fun k c b ↦ (hD_cd ⟨w, hw2⟩ k c b).differentiableAt (by simp))
         (fun k c b ↦ (hD_cd ⟨w, hw2⟩ k c b).differentiableAt (by simp)) p,
       extZero_of_mem _ hw2]
-  have hD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ D u k c b) z.1 :=
+  have hD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ D u k c b) z.val :=
     (hD_cd z k c b).differentiableAt (by simp)
-  have hdelD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ covDel τ D p u k c b) z.1 :=
+  have hdelD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ covDel τ D p u k c b) z.val :=
     (contDiffAt_covDel hτ (hD_cd z) p k c b).differentiableAt (by simp)
-  have hbarD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ covDelBar D p u k c b) z.1 :=
+  have hbarD_d (k c b : Fin n) : DifferentiableAt ℝ (fun u ↦ covDelBar D p u k c b) z.val :=
     (contDiffAt_covDelBar (hD_cd z) p k c b).differentiableAt (by simp)
   have hinner_d (X Y : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ)
-      (hXd : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.1)
-      (hYd : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.1) :
-      DifferentiableAt ℝ (fun u ↦ calabiInner (extZero (hermMat τ) u) (X u) (Y u)) z.1 := by
-    have hdet_ne : (extZero (hermMat τ) z.1).det ≠ 0 := by
-      rw [extZero_of_mem _ z.2]; exact (hermMat_posDef hτ z).det_pos.ne'
-    have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat τ) u i j) z.1 :=
+      (hXd : ∀ k c b, DifferentiableAt ℝ (fun u ↦ X u k c b) z.val)
+      (hYd : ∀ k c b, DifferentiableAt ℝ (fun u ↦ Y u k c b) z.val) :
+      DifferentiableAt ℝ (fun u ↦ calabiInner (extZero (hermMat τ) u) (X u) (Y u)) z.val := by
+    have hdet_ne : (extZero (hermMat τ) z.val).det ≠ 0 := by
+      rw [extZero_of_mem _ z.property]; exact (hermMat_posDef hτ z).det_pos.ne'
+    have hH_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat τ) u i j) z.val :=
       (contDiffAt_extZero_hermMat_entry τ z i j).differentiableAt (by simp)
-    have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat τ) u)⁻¹ i j) z.1 :=
+    have hHi_d (i j : Fin n) : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat τ) u)⁻¹ i j) z.val :=
       (contDiffAt_matrix_inv_entry (N := 1)
         (fun r s ↦ (contDiffAt_extZero_hermMat_entry τ z r s).of_le (by simp))
         hdet_ne i j).differentiableAt one_ne_zero
@@ -542,26 +545,26 @@ theorem wirtDelBar_wirtDel_calabiS_ge {σ τ : SmoothTwoForm 𝓘(ℝ, Fin n →
       DifferentiableAt.fun_sum fun c _ ↦ DifferentiableAt.fun_sum fun c' _ ↦
       DifferentiableAt.fun_sum fun b _ ↦ DifferentiableAt.fun_sum fun b' _ ↦ ?_
     exact ((((hH_d l k).mul (hHi_d c c')).mul (hHi_d b b')).mul
-      (Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.1 (hXd l c' b'))).mul
+      (Complex.conjCLE.toContinuousLinearMap.differentiableAt.comp z.val (hXd l c' b'))).mul
       (hYd k c b)
   rw [wirtDelBar_congr_of_eventuallyEq hdel_ev p,
     wirtDelBar_add (hinner_d _ _ hbarD_d hD_d) (hinner_d _ _ hD_d hdelD_d) p,
     wirtDelBar_calabiInner hτ hbarD_d hD_d p,
     wirtDelBar_calabiInner hτ hD_d hdelD_d p]
-  have h1_nn : 0 ≤ (calabiInner (hermMat τ z) (covDelBar D p z.1) (covDelBar D p z.1)).re :=
+  have h1_nn : 0 ≤ (calabiInner (hermMat τ z) (covDelBar D p z.val) (covDelBar D p z.val)).re :=
     calabiInner_self_re_nonneg (hermMat_posDef hτ z) _
-  have h2_nn : 0 ≤ (calabiInner (hermMat τ z) (covDel τ D p z.1) (covDel τ D p z.1)).re :=
+  have h2_nn : 0 ≤ (calabiInner (hermMat τ z) (covDel τ D p z.val) (covDel τ D p z.val)).re :=
     calabiInner_self_re_nonneg (hermMat_posDef hτ z) _
-  have hsym : (calabiInner (hermMat τ z) (covDel τ (covDelBar D p) p z.1) (D z.1)).re =
-      (calabiInner (hermMat τ z) (D z.1) (covDel τ (covDelBar D p) p z.1)).re := by
+  have hsym : (calabiInner (hermMat τ z) (covDel τ (covDelBar D p) p z.val) (D z.val)).re =
+      (calabiInner (hermMat τ z) (D z.val) (covDel τ (covDelBar D p) p z.val)).re := by
     have hst := star_calabiInner (hermMat_isHermitian hτ.invariant z)
-      (D z.1) (covDel τ (covDelBar D p) p z.1)
+      (D z.val) (covDel τ (covDelBar D p) p z.val)
     rw [← hst]; exact Complex.conj_re _
-  have hadd : calabiInner (hermMat τ z) (D z.1)
-      (fun k c b ↦ covDel τ (covDelBar D p) p z.1 k c b +
-        covDelBar (covDel τ D p) p z.1 k c b) =
-      calabiInner (hermMat τ z) (D z.1) (covDel τ (covDelBar D p) p z.1) +
-        calabiInner (hermMat τ z) (D z.1) (covDelBar (covDel τ D p) p z.1) :=
+  have hadd : calabiInner (hermMat τ z) (D z.val)
+      (fun k c b ↦ covDel τ (covDelBar D p) p z.val k c b +
+        covDelBar (covDel τ D p) p z.val k c b) =
+      calabiInner (hermMat τ z) (D z.val) (covDel τ (covDelBar D p) p z.val) +
+        calabiInner (hermMat τ z) (D z.val) (covDelBar (covDel τ D p) p z.val) :=
     calabiInner_add_right _ _ _ _
   rw [hadd, Complex.add_re, Complex.add_re, Complex.add_re, Complex.add_re, hsym]
   linarith
@@ -578,22 +581,22 @@ variable {n : ℕ} {U : Opens (Fin n → ℂ)}
 theorem covDelBar_covDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ))
     {X : (Fin n → ℂ) → Fin n → Fin n → Fin n → ℂ} {z : U}
-    (hX : ∀ k c b, ContDiffAt ℝ 2 (fun u ↦ X u k c b) z.1) (p k c b : Fin n) :
-    covDelBar (covDel η X p) p z.1 k c b - covDel η (covDelBar X p) p z.1 k c b =
-      (∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u k p m) z.1 p * X z.1 m c b) -
-        (∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u m p c) z.1 p * X z.1 k m b) -
-        ∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u m p b) z.1 p * X z.1 k c m := by
-  have hXd (a d e : Fin n) : DifferentiableAt ℝ (fun u ↦ X u a d e) z.1 :=
+    (hX : ∀ k c b, ContDiffAt ℝ 2 (fun u ↦ X u k c b) z.val) (p k c b : Fin n) :
+    covDelBar (covDel η X p) p z.val k c b - covDel η (covDelBar X p) p z.val k c b =
+      (∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u k p m) z.val p * X z.val m c b) -
+        (∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u m p c) z.val p * X z.val k m b) -
+        ∑ m : Fin n, wirtDelBar (fun u ↦ chrExt η u m p b) z.val p * X z.val k c m := by
+  have hXd (a d e : Fin n) : DifferentiableAt ℝ (fun u ↦ X u a d e) z.val :=
     (hX a d e).differentiableAt (by simp)
-  have hGd (a d e : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u a d e) z.1 :=
+  have hGd (a d e : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u a d e) z.val :=
     (contDiffAt_chrExt hη z a d e).differentiableAt (by simp)
-  have hdelX_d : DifferentiableAt ℝ (fun u ↦ wirtDel (fun v ↦ X v k c b) u p) z.1 :=
+  have hdelX_d : DifferentiableAt ℝ (fun u ↦ wirtDel (fun v ↦ X v k c b) u p) z.val :=
     (contDiffAt_wirtDel (k := 1) (hX k c b) p).differentiableAt (by simp)
-  have hs1 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u k p m * X u m c b) z.1 :=
+  have hs1 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u k p m * X u m c b) z.val :=
     DifferentiableAt.fun_sum fun m _ ↦ (hGd k p m).mul (hXd m c b)
-  have hs2 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u m p c * X u k m b) z.1 :=
+  have hs2 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u m p c * X u k m b) z.val :=
     DifferentiableAt.fun_sum fun m _ ↦ (hGd m p c).mul (hXd k m b)
-  have hs3 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u m p b * X u k c m) z.1 :=
+  have hs3 : DifferentiableAt ℝ (fun u ↦ ∑ m, chrExt η u m p b * X u k c m) z.val :=
     DifferentiableAt.fun_sum fun m _ ↦ (hGd m p b).mul (hXd k c m)
   dsimp only [covDelBar, covDel]
   rw [wirtDelBar_sub ((hdelX_d.fun_add hs1).fun_sub hs2) hs3 p,
@@ -603,19 +606,19 @@ theorem covDelBar_covDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     wirtDelBar_sum Finset.univ (fun m _ ↦ (hGd m p c).fun_mul (hXd k m b)),
     wirtDelBar_sum Finset.univ (fun m _ ↦ (hGd m p b).fun_mul (hXd k c m)),
     wirtDelBar_wirtDel_comm (hX k c b) p p]
-  have hr1 : (∑ m, wirtDelBar (fun u ↦ chrExt η u k p m * X u m c b) z.1 p) =
-      (∑ m, wirtDelBar (fun u ↦ chrExt η u k p m) z.1 p * X z.1 m c b) +
-        ∑ m, chrExt η z.1 k p m * wirtDelBar (fun u ↦ X u m c b) z.1 p := by
+  have hr1 : (∑ m, wirtDelBar (fun u ↦ chrExt η u k p m * X u m c b) z.val p) =
+      (∑ m, wirtDelBar (fun u ↦ chrExt η u k p m) z.val p * X z.val m c b) +
+        ∑ m, chrExt η z.val k p m * wirtDelBar (fun u ↦ X u m c b) z.val p := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun m _ ↦ wirtDelBar_mul (hGd k p m) (hXd m c b) p
-  have hr2 : (∑ m, wirtDelBar (fun u ↦ chrExt η u m p c * X u k m b) z.1 p) =
-      (∑ m, wirtDelBar (fun u ↦ chrExt η u m p c) z.1 p * X z.1 k m b) +
-        ∑ m, chrExt η z.1 m p c * wirtDelBar (fun u ↦ X u k m b) z.1 p := by
+  have hr2 : (∑ m, wirtDelBar (fun u ↦ chrExt η u m p c * X u k m b) z.val p) =
+      (∑ m, wirtDelBar (fun u ↦ chrExt η u m p c) z.val p * X z.val k m b) +
+        ∑ m, chrExt η z.val m p c * wirtDelBar (fun u ↦ X u k m b) z.val p := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun m _ ↦ wirtDelBar_mul (hGd m p c) (hXd k m b) p
-  have hr3 : (∑ m, wirtDelBar (fun u ↦ chrExt η u m p b * X u k c m) z.1 p) =
-      (∑ m, wirtDelBar (fun u ↦ chrExt η u m p b) z.1 p * X z.1 k c m) +
-        ∑ m, chrExt η z.1 m p b * wirtDelBar (fun u ↦ X u k c m) z.1 p := by
+  have hr3 : (∑ m, wirtDelBar (fun u ↦ chrExt η u m p b * X u k c m) z.val p) =
+      (∑ m, wirtDelBar (fun u ↦ chrExt η u m p b) z.val p * X z.val k c m) +
+        ∑ m, chrExt η z.val m p b * wirtDelBar (fun u ↦ X u k c m) z.val p := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun m _ ↦ wirtDelBar_mul (hGd m p b) (hXd k c m) p
   rw [hr1, hr2, hr3]
@@ -633,7 +636,7 @@ theorem curvT_apply (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (w : Fin n �
 
 theorem contDiffAt_curvT {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahlerForm (Fin n → ℂ))
     (z : U) (l b c q : Fin n) :
-    ContDiffAt ℝ ∞ (fun w ↦ curvT η w l b c q) z.1 :=
+    ContDiffAt ℝ ∞ (fun w ↦ curvT η w l b c q) z.val :=
   ContDiffAt.sum fun k _ ↦
     (contDiffAt_extZero_hermMat_entry η z l k).mul
       (contDiffAt_wirtDelBar (k := ∞) (contDiffAt_chrExt hη z k c b) q)
@@ -641,24 +644,24 @@ theorem contDiffAt_curvT {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : 
 /-- Coordinate formula `curvT η z.1 l b c q = ∂̄_q ∂_c H_{l b} - ∑ s, (∂̄_q H_{l s}) Γ^s_{c b}`. -/
 theorem curvT_eq_wirtDelBar_wirtDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
-    curvT η z.1 l b c q =
-      wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) z.1 q -
-        ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-          chrExt η z.1 s c b := by
-  have hev : (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) =ᶠ[nhds z.1]
+    curvT η z.val l b c q =
+      wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) z.val q -
+        ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+          chrExt η z.val s c b := by
+  have hev : (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) =ᶠ[nhds z.val]
       fun u ↦ ∑ s : Fin n, extZero (hermMat η) u l s * chrExt η u s c b := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     exact wirtDel_extZero_hermMat_eq_sum_chrExt hη ⟨u, hu⟩ l b c
-  have hH_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u l s) z.1 :=
+  have hH_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u l s) z.val :=
     (contDiffAt_extZero_hermMat_entry η z l s).differentiableAt (by simp)
-  have hG_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u s c b) z.1 :=
+  have hG_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u s c b) z.val :=
     (contDiffAt_chrExt hη z s c b).differentiableAt (by simp)
   have hbar := wirtDelBar_congr_of_eventuallyEq hev q
   rw [wirtDelBar_sum Finset.univ (fun s _ ↦ (hH_d s).fun_mul (hG_d s))] at hbar
   have hexp : (∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s * chrExt η u s c b)
-        z.1 q) =
-      (∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q * chrExt η z.1 s c b) +
-        curvT η z.1 l b c q := by
+        z.val q) =
+      (∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q * chrExt η z.val s c b) +
+        curvT η z.val l b c q := by
     rw [curvT, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun s _ ↦ wirtDelBar_mul (hH_d s) (hG_d s) q
   rw [hexp] at hbar
@@ -666,33 +669,33 @@ theorem curvT_eq_wirtDelBar_wirtDel_sub {η : SmoothTwoForm 𝓘(ℝ, Fin n → 
 
 theorem curvT_symm_bc {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
-    curvT η z.1 l b c q = curvT η z.1 l c b q := by
+    curvT η z.val l b c q = curvT η z.val l c b q := by
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   congr 1
   refine wirtDelBar_congr_of_eventuallyEq ?_ q
-  filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+  filter_upwards [U.isOpen.mem_nhds z.property] with u hu
   exact chrExt_comm hη ⟨u, hu⟩ k c b
 
 theorem curvT_symm_lq {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b c q : Fin n) :
-    curvT η z.1 l b c q = curvT η z.1 q b c l := by
+    curvT η z.val l b c q = curvT η z.val q b c l := by
   rw [curvT_eq_wirtDelBar_wirtDel_sub hη z l b c q,
     curvT_eq_wirtDelBar_wirtDel_sub hη z q b c l]
-  have h1 : wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) z.1 q =
-      wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v q b) u c) z.1 l := by
-    have hcd1 : ContDiffAt ℝ 2 (fun v ↦ extZero (hermMat η) v l b) z.1 :=
+  have h1 : wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u c) z.val q =
+      wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v q b) u c) z.val l := by
+    have hcd1 : ContDiffAt ℝ 2 (fun v ↦ extZero (hermMat η) v l b) z.val :=
       (contDiffAt_extZero_hermMat_entry η z l b).of_le (by simp)
-    have hcd2 : ContDiffAt ℝ 2 (fun v ↦ extZero (hermMat η) v q b) z.1 :=
+    have hcd2 : ContDiffAt ℝ 2 (fun v ↦ extZero (hermMat η) v q b) z.val :=
       (contDiffAt_extZero_hermMat_entry η z q b).of_le (by simp)
-    have hev : (fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v l b) u q) =ᶠ[nhds z.1]
+    have hev : (fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v l b) u q) =ᶠ[nhds z.val]
         fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v q b) u l := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+      filter_upwards [U.isOpen.mem_nhds z.property] with u hu
       exact wirtDelBar_hermMat_comm hη ⟨u, hu⟩ l b q
     rw [wirtDelBar_wirtDel_comm hcd1 q c, wirtDel_congr_of_eventuallyEq hev c,
       ← wirtDelBar_wirtDel_comm hcd2 l c]
   have h2 (s : Fin n) :
-      wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q =
-        wirtDelBar (fun u ↦ extZero (hermMat η) u q s) z.1 l :=
+      wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q =
+        wirtDelBar (fun u ↦ extZero (hermMat η) u q s) z.val l :=
     wirtDelBar_hermMat_comm hη z l s q
   rw [h1]
   congr 1
@@ -701,50 +704,51 @@ theorem curvT_symm_lq {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
 /-- Ricci trace of `curvT`: `∑ p q, (H⁻¹)_{p q} curvT_{l b p q} = ∑ p, ∂̄_l Γ^p_{b p}`. -/
 theorem sum_inv_curvT_eq_sum_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (l b : Fin n) :
-    ∑ p : Fin n, ∑ q : Fin n, (extZero (hermMat η) z.1)⁻¹ p q * curvT η z.1 l b p q =
-      ∑ p : Fin n, wirtDelBar (fun u ↦ chrExt η u p b p) z.1 l := by
-  have hunit : IsUnit (extZero (hermMat η) z.1).det := by
-    rw [extZero_of_mem _ z.2]
+    ∑ p : Fin n, ∑ q : Fin n, (extZero (hermMat η) z.val)⁻¹ p q * curvT η z.val l b p q =
+      ∑ p : Fin n, wirtDelBar (fun u ↦ chrExt η u p b p) z.val l := by
+  have hunit : IsUnit (extZero (hermMat η) z.val).det := by
+    rw [extZero_of_mem _ z.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hη z).det_pos.ne'
   have hrew (p q : Fin n) :
-      curvT η z.1 l b p q =
-        ∑ k : Fin n, extZero (hermMat η) z.1 q k * wirtDelBar (fun u ↦ chrExt η u k b p) z.1 l := by
+      curvT η z.val l b p q =
+        ∑ k : Fin n, extZero (hermMat η) z.val q k * wirtDelBar
+            (fun u ↦ chrExt η u k b p) z.val l := by
     rw [curvT_symm_lq hη z l b p q, curvT_symm_bc hη z q b p l, curvT]
   simp_rw [hrew, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [Finset.sum_comm]
   have hid (k : Fin n) :
-      ∑ q : Fin n, (extZero (hermMat η) z.1)⁻¹ p q * extZero (hermMat η) z.1 q k =
+      ∑ q : Fin n, (extZero (hermMat η) z.val)⁻¹ p q * extZero (hermMat η) z.val q k =
         if p = k then 1 else 0 := by
     have h := congrFun (congrFun (Matrix.nonsing_inv_mul _ hunit) p) k
     simpa [Matrix.mul_apply, Matrix.one_apply] using h
-  calc ∑ k : Fin n, ∑ q : Fin n, (extZero (hermMat η) z.1)⁻¹ p q *
-          (extZero (hermMat η) z.1 q k * wirtDelBar (fun u ↦ chrExt η u k b p) z.1 l)
-      = ∑ k : Fin n, (∑ q : Fin n, (extZero (hermMat η) z.1)⁻¹ p q *
-          extZero (hermMat η) z.1 q k) * wirtDelBar (fun u ↦ chrExt η u k b p) z.1 l := by
+  calc ∑ k : Fin n, ∑ q : Fin n, (extZero (hermMat η) z.val)⁻¹ p q *
+          (extZero (hermMat η) z.val q k * wirtDelBar (fun u ↦ chrExt η u k b p) z.val l)
+      = ∑ k : Fin n, (∑ q : Fin n, (extZero (hermMat η) z.val)⁻¹ p q *
+          extZero (hermMat η) z.val q k) * wirtDelBar (fun u ↦ chrExt η u k b p) z.val l := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun q _ ↦ by ring
     _ = ∑ k : Fin n, (if p = k then (1 : ℂ) else 0) *
-          wirtDelBar (fun u ↦ chrExt η u k b p) z.1 l :=
+          wirtDelBar (fun u ↦ chrExt η u k b p) z.val l :=
         Finset.sum_congr rfl fun k _ ↦ by rw [hid k]
-    _ = wirtDelBar (fun u ↦ chrExt η u p b p) z.1 l := by simp
+    _ = wirtDelBar (fun u ↦ chrExt η u p b p) z.val l := by simp
 
 /-- Holomorphic log-determinant identity: `∂_b (log (det H).re) = ∑ p, Γ^p_{b p}`. -/
 private lemma wirtDel_log_det_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (b : Fin n) :
-    wirtDel (fun u ↦ (Real.log (extZero (hermMat η) u).det.re : ℂ)) z.1 b =
-      ∑ p : Fin n, chrExt η z.1 p b p := by
-  have hH_eq : extZero (hermMat η) z.1 = hermMat η z := extZero_of_mem _ z.2
+    wirtDel (fun u ↦ (Real.log (extZero (hermMat η) u).det.re : ℂ)) z.val b =
+      ∑ p : Fin n, chrExt η z.val p b p := by
+  have hH_eq : extZero (hermMat η) z.val = hermMat η z := extZero_of_mem _ z.property
   have hpos := hermMat_posDef hη z
-  have hdet_ne : (extZero (hermMat η) z.1).det ≠ 0 := by rw [hH_eq]; exact hpos.det_pos.ne'
-  have hdet_pos : 0 < (extZero (hermMat η) z.1).det.re := by
+  have hdet_ne : (extZero (hermMat η) z.val).det ≠ 0 := by rw [hH_eq]; exact hpos.det_pos.ne'
+  have hdet_pos : 0 < (extZero (hermMat η) z.val).det.re := by
     rw [hH_eq]; exact (RCLike.pos_iff.mp hpos.det_pos).1
-  have hdet_real : (extZero (hermMat η) z.1).det = ((extZero (hermMat η) z.1).det.re : ℂ) := by
+  have hdet_real : (extZero (hermMat η) z.val).det = ((extZero (hermMat η) z.val).det.re : ℂ) := by
     rw [hH_eq]; exact Complex.ext rfl (RCLike.pos_iff.mp hpos.det_pos).2
-  have hH_diff : DifferentiableAt ℝ (extZero (hermMat η)) z.1 :=
+  have hH_diff : DifferentiableAt ℝ (extZero (hermMat η)) z.val :=
     (contDiffAt_extZero_hermMat η z).differentiableAt (by simp)
-  have hdet_cd : ContDiffAt ℝ 1 (fun u ↦ (extZero (hermMat η) u).det) z.1 := by
+  have hdet_cd : ContDiffAt ℝ 1 (fun u ↦ (extZero (hermMat η) u).det) z.val := by
     have hleib : (fun u ↦ (extZero (hermMat η) u).det) =
         fun u ↦ ∑ p : Equiv.Perm (Fin n),
           (Equiv.Perm.sign p : ℂ) * ∏ i : Fin n, extZero (hermMat η) u (p i) i := by
@@ -752,11 +756,11 @@ private lemma wirtDel_log_det_eq_sum_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n 
     rw [hleib]
     exact ContDiffAt.sum fun p _ ↦ contDiffAt_const.mul
       (contDiffAt_prod fun i _ ↦ (contDiffAt_extZero_hermMat_entry η z (p i) i).of_le (by simp))
-  have hdet_re_diff : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat η) u).det.re) z.1 :=
-    Complex.reCLM.differentiableAt.comp z.1 (hdet_cd.differentiableAt one_ne_zero)
-  have hdet_ev : (fun u ↦ ((extZero (hermMat η) u).det.re : ℂ)) =ᶠ[nhds z.1]
+  have hdet_re_diff : DifferentiableAt ℝ (fun u ↦ (extZero (hermMat η) u).det.re) z.val :=
+    Complex.reCLM.differentiableAt.comp z.val (hdet_cd.differentiableAt one_ne_zero)
+  have hdet_ev : (fun u ↦ ((extZero (hermMat η) u).det.re : ℂ)) =ᶠ[nhds z.val]
       fun u ↦ (extZero (hermMat η) u).det := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     rw [extZero_of_mem _ hu]
     have him := (RCLike.pos_iff.mp (hermMat_posDef hη ⟨u, hu⟩).det_pos).2
     exact Complex.ext rfl (by simpa using him.symm)
@@ -785,21 +789,21 @@ theorem rTarget_apply (σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (F₂ :
 theorem sum_inv_curvT_eq_rTarget {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {F₂ : (Fin n → ℂ) → ℝ}
-    (hMA : ∀ w : U, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re)
+    (hMA : ∀ w : U, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re)
     (z : U) (l b : Fin n) :
-    ∑ p : Fin n, ∑ q : Fin n, (extZero (hermMat τ₂) z.1)⁻¹ p q * curvT τ₂ z.1 l b p q =
-      rTarget σ₂ F₂ z.1 l b := by
+    ∑ p : Fin n, ∑ q : Fin n, (extZero (hermMat τ₂) z.val)⁻¹ p q * curvT τ₂ z.val l b p q =
+      rTarget σ₂ F₂ z.val l b := by
   rw [sum_inv_curvT_eq_sum_wirtDelBar_chrExt hτ₂ z l b, rTarget]
-  have hlog_ev : (fun u ↦ (Real.log (extZero (hermMat τ₂) u).det.re : ℂ)) =ᶠ[nhds z.1]
+  have hlog_ev : (fun u ↦ (Real.log (extZero (hermMat τ₂) u).det.re : ℂ)) =ᶠ[nhds z.val]
       fun u ↦ (F₂ u : ℂ) + (Real.log (extZero (hermMat σ₂) u).det.re : ℂ) := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     rw [extZero_of_mem _ hu, extZero_of_mem _ hu, hMA ⟨u, hu⟩]
     have hpos : 0 < (hermMat σ₂ ⟨u, hu⟩).det.re :=
       (RCLike.pos_iff.mp (hermMat_posDef hσ₂ ⟨u, hu⟩).det_pos).1
     rw [Real.log_mul (Real.exp_pos _).ne' hpos.ne', Real.log_exp, Complex.ofReal_add]
-  have hdel_ev : (fun u ↦ ∑ p : Fin n, chrExt τ₂ u p b p) =ᶠ[nhds z.1]
+  have hdel_ev : (fun u ↦ ∑ p : Fin n, chrExt τ₂ u p b p) =ᶠ[nhds z.val]
       fun u ↦ wirtDel (fun v ↦ (F₂ v : ℂ)) u b + ∑ p : Fin n, chrExt σ₂ u p b p := by
-    filter_upwards [hlog_ev.eventually_nhds, U.isOpen.mem_nhds z.2] with u hu1 hu2
+    filter_upwards [hlog_ev.eventually_nhds, U.isOpen.mem_nhds z.property] with u hu1 hu2
     rw [← wirtDel_log_det_eq_sum_chrExt hτ₂ ⟨u, hu2⟩ b,
       ← wirtDel_log_det_eq_sum_chrExt hσ₂ ⟨u, hu2⟩ b,
       wirtDel_congr_of_eventuallyEq hu1 b]
@@ -849,12 +853,12 @@ theorem sum_inv_curvT_eq_rTarget {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n �
         linear_combination -hv
       exact (hlogτ_d.sub hlogσ_d).congr_of_eventuallyEq hsub
     exact wirtDel_add hF_d hlogσ_d b
-  have hchrσ_d : DifferentiableAt ℝ (fun u ↦ ∑ p : Fin n, chrExt σ₂ u p b p) z.1 :=
+  have hchrσ_d : DifferentiableAt ℝ (fun u ↦ ∑ p : Fin n, chrExt σ₂ u p b p) z.val :=
     DifferentiableAt.fun_sum fun p _ ↦ (contDiffAt_chrExt hσ₂ z p b p).differentiableAt (by simp)
-  have hchrτ_d : DifferentiableAt ℝ (fun u ↦ ∑ p : Fin n, chrExt τ₂ u p b p) z.1 :=
+  have hchrτ_d : DifferentiableAt ℝ (fun u ↦ ∑ p : Fin n, chrExt τ₂ u p b p) z.val :=
     DifferentiableAt.fun_sum fun p _ ↦ (contDiffAt_chrExt hτ₂ z p b p).differentiableAt (by simp)
-  have hdelF_d : DifferentiableAt ℝ (fun u ↦ wirtDel (fun v ↦ (F₂ v : ℂ)) u b) z.1 := by
-    have hsub : (fun u ↦ wirtDel (fun v ↦ (F₂ v : ℂ)) u b) =ᶠ[nhds z.1]
+  have hdelF_d : DifferentiableAt ℝ (fun u ↦ wirtDel (fun v ↦ (F₂ v : ℂ)) u b) z.val := by
+    have hsub : (fun u ↦ wirtDel (fun v ↦ (F₂ v : ℂ)) u b) =ᶠ[nhds z.val]
         fun u ↦ (∑ p : Fin n, chrExt τ₂ u p b p) - ∑ p : Fin n, chrExt σ₂ u p b p := by
       filter_upwards [hdel_ev] with u hu
       linear_combination -hu
@@ -871,45 +875,45 @@ theorem sum_inv_curvT_eq_rTarget {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n �
  - ∑ m, Γ^m_{p b} curvT_{l m c q}`. -/
 theorem sum_hermMat_covDel_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (p q l c b : Fin n) :
-    ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        covDel η (covDelBar (chrExt η) q) p z.1 k c b =
-      wirtDel (fun u ↦ curvT η u l b c q) z.1 p -
-        (∑ m : Fin n, chrExt η z.1 m p c * curvT η z.1 l b m q) -
-        ∑ m : Fin n, chrExt η z.1 m p b * curvT η z.1 l m c q := by
-  have hH_d (k : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u l k) z.1 :=
+    ∑ k : Fin n, extZero (hermMat η) z.val l k *
+        covDel η (covDelBar (chrExt η) q) p z.val k c b =
+      wirtDel (fun u ↦ curvT η u l b c q) z.val p -
+        (∑ m : Fin n, chrExt η z.val m p c * curvT η z.val l b m q) -
+        ∑ m : Fin n, chrExt η z.val m p b * curvT η z.val l m c q := by
+  have hH_d (k : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u l k) z.val :=
     (contDiffAt_extZero_hermMat_entry η z l k).differentiableAt (by simp)
   have hbarG_d (k : Fin n) :
-      DifferentiableAt ℝ (fun u ↦ wirtDelBar (fun v ↦ chrExt η v k c b) u q) z.1 :=
+      DifferentiableAt ℝ (fun u ↦ wirtDelBar (fun v ↦ chrExt η v k c b) u q) z.val :=
     (contDiffAt_wirtDelBar (k := ∞) (contDiffAt_chrExt hη z k c b) q).differentiableAt (by simp)
-  have hdel_curv : wirtDel (fun u ↦ curvT η u l b c q) z.1 p =
-      (∑ k : Fin n, wirtDel (fun u ↦ extZero (hermMat η) u l k) z.1 p *
-          wirtDelBar (fun v ↦ chrExt η v k c b) z.1 q) +
-        ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-          wirtDel (fun u ↦ wirtDelBar (fun v ↦ chrExt η v k c b) u q) z.1 p := by
+  have hdel_curv : wirtDel (fun u ↦ curvT η u l b c q) z.val p =
+      (∑ k : Fin n, wirtDel (fun u ↦ extZero (hermMat η) u l k) z.val p *
+          wirtDelBar (fun v ↦ chrExt η v k c b) z.val q) +
+        ∑ k : Fin n, extZero (hermMat η) z.val l k *
+          wirtDel (fun u ↦ wirtDelBar (fun v ↦ chrExt η v k c b) u q) z.val p := by
     rw [show (fun u ↦ curvT η u l b c q) =
         fun u ↦ ∑ k, extZero (hermMat η) u l k * wirtDelBar (fun v ↦ chrExt η v k c b) u q from
       rfl,
       wirtDel_sum Finset.univ (fun k _ ↦ (hH_d k).fun_mul (hbarG_d k)), ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ wirtDel_mul (hH_d k) (hbarG_d k) p
   have hterm1 :
-      (∑ k : Fin n, wirtDel (fun u ↦ extZero (hermMat η) u l k) z.1 p *
-          wirtDelBar (fun v ↦ chrExt η v k c b) z.1 q) =
-      ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        ∑ m : Fin n, chrExt η z.1 k p m * wirtDelBar (fun v ↦ chrExt η v m c b) z.1 q := by
+      (∑ k : Fin n, wirtDel (fun u ↦ extZero (hermMat η) u l k) z.val p *
+          wirtDelBar (fun v ↦ chrExt η v k c b) z.val q) =
+      ∑ k : Fin n, extZero (hermMat η) z.val l k *
+        ∑ m : Fin n, chrExt η z.val k p m * wirtDelBar (fun v ↦ chrExt η v m c b) z.val q := by
     simp_rw [wirtDel_extZero_hermMat_eq_sum_chrExt hη z, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun m _ ↦ by ring
   have hterm2 :
-      (∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        ∑ m : Fin n, chrExt η z.1 m p c * wirtDelBar (fun v ↦ chrExt η v k m b) z.1 q) =
-      ∑ m : Fin n, chrExt η z.1 m p c * curvT η z.1 l b m q := by
+      (∑ k : Fin n, extZero (hermMat η) z.val l k *
+        ∑ m : Fin n, chrExt η z.val m p c * wirtDelBar (fun v ↦ chrExt η v k m b) z.val q) =
+      ∑ m : Fin n, chrExt η z.val m p c * curvT η z.val l b m q := by
     simp_rw [curvT, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
   have hterm3 :
-      (∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        ∑ m : Fin n, chrExt η z.1 m p b * wirtDelBar (fun v ↦ chrExt η v k c m) z.1 q) =
-      ∑ m : Fin n, chrExt η z.1 m p b * curvT η z.1 l m c q := by
+      (∑ k : Fin n, extZero (hermMat η) z.val l k *
+        ∑ m : Fin n, chrExt η z.val m p b * wirtDelBar (fun v ↦ chrExt η v k c m) z.val q) =
+      ∑ m : Fin n, chrExt η z.val m p b * curvT η z.val l m c q := by
     simp_rw [curvT, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
@@ -921,22 +925,22 @@ theorem sum_hermMat_covDel_wirtDelBar_chrExt {η : SmoothTwoForm 𝓘(ℝ, Fin n
 `∂_p ∂_c H = ∂_c ∂_p H`. -/
 private lemma wirtDel_chrExt_add_sum_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hη : η.IsKahlerForm (Fin n → ℂ)) (z : U) (s b p c : Fin n) :
-    wirtDel (fun u ↦ chrExt η u s c b) z.1 p +
-        ∑ m : Fin n, chrExt η z.1 s p m * chrExt η z.1 m c b =
-      wirtDel (fun u ↦ chrExt η u s p b) z.1 c +
-        ∑ m : Fin n, chrExt η z.1 s c m * chrExt η z.1 m p b := by
+    wirtDel (fun u ↦ chrExt η u s c b) z.val p +
+        ∑ m : Fin n, chrExt η z.val s p m * chrExt η z.val m c b =
+      wirtDel (fun u ↦ chrExt η u s p b) z.val c +
+        ∑ m : Fin n, chrExt η z.val s c m * chrExt η z.val m p b := by
   have hmul (a p' c' : Fin n) :
-      ∑ r : Fin n, extZero (hermMat η) z.1 a r *
-          (wirtDel (fun u ↦ chrExt η u r c' b) z.1 p' +
-            ∑ m : Fin n, chrExt η z.1 r p' m * chrExt η z.1 m c' b) =
-        wirtDel (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') z.1 p' := by
-    have hev : (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') =ᶠ[nhds z.1]
+      ∑ r : Fin n, extZero (hermMat η) z.val a r *
+          (wirtDel (fun u ↦ chrExt η u r c' b) z.val p' +
+            ∑ m : Fin n, chrExt η z.val r p' m * chrExt η z.val m c' b) =
+        wirtDel (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') z.val p' := by
+    have hev : (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') =ᶠ[nhds z.val]
         fun u ↦ ∑ r : Fin n, extZero (hermMat η) u a r * chrExt η u r c' b := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+      filter_upwards [U.isOpen.mem_nhds z.property] with u hu
       exact wirtDel_extZero_hermMat_eq_sum_chrExt hη ⟨u, hu⟩ a b c'
-    have hH_d (r : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u a r) z.1 :=
+    have hH_d (r : Fin n) : DifferentiableAt ℝ (fun u ↦ extZero (hermMat η) u a r) z.val :=
       (contDiffAt_extZero_hermMat_entry η z a r).differentiableAt (by simp)
-    have hG_d (r : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u r c' b) z.1 :=
+    have hG_d (r : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u r c' b) z.val :=
       (contDiffAt_chrExt hη z r c' b).differentiableAt (by simp)
     rw [wirtDel_congr_of_eventuallyEq hev p',
       wirtDel_sum Finset.univ (fun r _ ↦ (hH_d r).fun_mul (hG_d r))]
@@ -946,28 +950,28 @@ private lemma wirtDel_chrExt_add_sum_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n �
     simp_rw [wirtDel_extZero_hermMat_eq_sum_chrExt hη z, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun m _ ↦ by ring
-  have hunit : IsUnit (extZero (hermMat η) z.1).det := by
-    rw [extZero_of_mem _ z.2]
+  have hunit : IsUnit (extZero (hermMat η) z.val).det := by
+    rw [extZero_of_mem _ z.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hη z).det_pos.ne'
   have hid (r : Fin n) :
-      ∑ a : Fin n, (extZero (hermMat η) z.1)⁻¹ s a * extZero (hermMat η) z.1 a r =
+      ∑ a : Fin n, (extZero (hermMat η) z.val)⁻¹ s a * extZero (hermMat η) z.val a r =
         if s = r then 1 else 0 := by
     have h := congrFun (congrFun (Matrix.nonsing_inv_mul _ hunit) s) r
     simpa [Matrix.mul_apply, Matrix.one_apply] using h
   have hrec (p' c' : Fin n) :
-      wirtDel (fun u ↦ chrExt η u s c' b) z.1 p' +
-          ∑ m : Fin n, chrExt η z.1 s p' m * chrExt η z.1 m c' b =
-        ∑ a : Fin n, (extZero (hermMat η) z.1)⁻¹ s a *
-          wirtDel (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') z.1 p' := by
+      wirtDel (fun u ↦ chrExt η u s c' b) z.val p' +
+          ∑ m : Fin n, chrExt η z.val s p' m * chrExt η z.val m c' b =
+        ∑ a : Fin n, (extZero (hermMat η) z.val)⁻¹ s a *
+          wirtDel (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v a b) u c') z.val p' := by
     simp_rw [← hmul _ p' c', Finset.mul_sum]
     rw [Finset.sum_comm]
     calc _ = ∑ r : Fin n, (if s = r then (1 : ℂ) else 0) *
-            (wirtDel (fun u ↦ chrExt η u r c' b) z.1 p' +
-              ∑ m : Fin n, chrExt η z.1 r p' m * chrExt η z.1 m c' b) := by simp
-      _ = ∑ r : Fin n, (∑ a : Fin n, (extZero (hermMat η) z.1)⁻¹ s a *
-            extZero (hermMat η) z.1 a r) *
-            (wirtDel (fun u ↦ chrExt η u r c' b) z.1 p' +
-              ∑ m : Fin n, chrExt η z.1 r p' m * chrExt η z.1 m c' b) :=
+            (wirtDel (fun u ↦ chrExt η u r c' b) z.val p' +
+              ∑ m : Fin n, chrExt η z.val r p' m * chrExt η z.val m c' b) := by simp
+      _ = ∑ r : Fin n, (∑ a : Fin n, (extZero (hermMat η) z.val)⁻¹ s a *
+            extZero (hermMat η) z.val a r) *
+            (wirtDel (fun u ↦ chrExt η u r c' b) z.val p' +
+              ∑ m : Fin n, chrExt η z.val r p' m * chrExt η z.val m c' b) :=
           Finset.sum_congr rfl fun r _ ↦ by rw [hid r]
       _ = _ := Finset.sum_congr rfl fun r _ ↦ by
           rw [Finset.sum_mul]
@@ -980,65 +984,65 @@ private lemma wirtDel_chrExt_add_sum_comm {η : SmoothTwoForm 𝓘(ℝ, Fin n �
 in `(p, c)`. -/
 theorem bianchi_symm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.IsKahlerForm (Fin n → ℂ))
     (z : U) (p q l c b : Fin n) :
-    ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        covDel η (covDelBar (chrExt η) q) p z.1 k c b =
-      ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-        covDel η (covDelBar (chrExt η) q) c z.1 k p b := by
+    ∑ k : Fin n, extZero (hermMat η) z.val l k *
+        covDel η (covDelBar (chrExt η) q) p z.val k c b =
+      ∑ k : Fin n, extZero (hermMat η) z.val l k *
+        covDel η (covDelBar (chrExt η) q) c z.val k p b := by
   have hexpand (p' c' : Fin n) :
-      ∑ k : Fin n, extZero (hermMat η) z.1 l k *
-          covDel η (covDelBar (chrExt η) q) p' z.1 k c' b =
+      ∑ k : Fin n, extZero (hermMat η) z.val l k *
+          covDel η (covDelBar (chrExt η) q) p' z.val k c' b =
         wirtDel (fun w ↦ wirtDelBar (fun u ↦ wirtDel
-            (fun v ↦ extZero (hermMat η) v l b) u c') w q) z.1 p' -
-          (∑ m : Fin n, chrExt η z.1 m p' c' * curvT η z.1 l b m q) -
+            (fun v ↦ extZero (hermMat η) v l b) u c') w q) z.val p' -
+          (∑ m : Fin n, chrExt η z.val m p' c' * curvT η z.val l b m q) -
           (∑ s : Fin n, wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l s) u p')
-              z.1 q * chrExt η z.1 s c' b +
+              z.val q * chrExt η z.val s c' b +
             ∑ s : Fin n, wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l s) u c')
-              z.1 q * chrExt η z.1 s p' b) -
-          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-            (wirtDel (fun u ↦ chrExt η u s c' b) z.1 p' -
-              ∑ m : Fin n, chrExt η z.1 s c' m * chrExt η z.1 m p' b) := by
+              z.val q * chrExt η z.val s p' b) -
+          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+            (wirtDel (fun u ↦ chrExt η u s c' b) z.val p' -
+              ∑ m : Fin n, chrExt η z.val s c' m * chrExt η z.val m p' b) := by
     rw [sum_hermMat_covDel_wirtDelBar_chrExt hη z p' q l c' b]
-    have hev : (fun u ↦ curvT η u l b c' q) =ᶠ[nhds z.1]
+    have hev : (fun u ↦ curvT η u l b c' q) =ᶠ[nhds z.val]
         fun u ↦ wirtDelBar (fun w ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) w c') u q -
           ∑ s : Fin n, wirtDelBar (fun v ↦ extZero (hermMat η) v l s) u q *
             chrExt η u s c' b := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+      filter_upwards [U.isOpen.mem_nhds z.property] with u hu
       exact curvT_eq_wirtDelBar_wirtDel_sub hη ⟨u, hu⟩ l b c' q
     have hd1 : DifferentiableAt ℝ
-        (fun u ↦ wirtDelBar (fun w ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) w c') u q) z.1 :=
+        (fun u ↦ wirtDelBar (fun w ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) w c') u q) z.val :=
       (contDiffAt_wirtDelBar (k := ∞)
         (contDiffAt_wirtDel (k := ∞) (contDiffAt_extZero_hermMat_entry η z l b) c')
         q).differentiableAt (by simp)
     have hbarH_d (s : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v l s) u q) z.1 :=
+        DifferentiableAt ℝ (fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v l s) u q) z.val :=
       (contDiffAt_wirtDelBar (k := ∞)
         (contDiffAt_extZero_hermMat_entry η z l s) q).differentiableAt (by simp)
-    have hG_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u s c' b) z.1 :=
+    have hG_d (s : Fin n) : DifferentiableAt ℝ (fun u ↦ chrExt η u s c' b) z.val :=
       (contDiffAt_chrExt hη z s c' b).differentiableAt (by simp)
     have hd2 : DifferentiableAt ℝ
         (fun u ↦ ∑ s : Fin n, wirtDelBar (fun v ↦ extZero (hermMat η) v l s) u q *
-          chrExt η u s c' b) z.1 :=
+          chrExt η u s c' b) z.val :=
       DifferentiableAt.fun_sum fun s _ ↦ (hbarH_d s).mul (hG_d s)
     rw [wirtDel_congr_of_eventuallyEq hev p', wirtDel_sub hd1 hd2 p',
       wirtDel_sum Finset.univ (fun s _ ↦ (hbarH_d s).fun_mul (hG_d s))]
     have hprod_s :
         (∑ s : Fin n, wirtDel (fun u ↦ wirtDelBar (fun v ↦ extZero (hermMat η) v l s) u q *
-            chrExt η u s c' b) z.1 p') =
+            chrExt η u s c' b) z.val p') =
         (∑ s : Fin n, wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l s) u p')
-            z.1 q * chrExt η z.1 s c' b) +
-          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-            wirtDel (fun u ↦ chrExt η u s c' b) z.1 p' := by
+            z.val q * chrExt η z.val s c' b) +
+          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+            wirtDel (fun u ↦ chrExt η u s c' b) z.val p' := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       rw [wirtDel_mul (hbarH_d s) (hG_d s) p',
         ← wirtDelBar_wirtDel_comm ((contDiffAt_extZero_hermMat_entry η z l s).of_le (by simp))
           q p']
     have hlast :
-        (∑ m : Fin n, chrExt η z.1 m p' b * curvT η z.1 l m c' q) =
+        (∑ m : Fin n, chrExt η z.val m p' b * curvT η z.val l m c' q) =
         (∑ s : Fin n, wirtDelBar (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l s) u c')
-            z.1 q * chrExt η z.1 s p' b) -
-          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-            ∑ m : Fin n, chrExt η z.1 s c' m * chrExt η z.1 m p' b := by
+            z.val q * chrExt η z.val s p' b) -
+          ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+            ∑ m : Fin n, chrExt η z.val s c' m * chrExt η z.val m p' b := by
       simp_rw [curvT_eq_wirtDelBar_wirtDel_sub hη z l _ c' q, mul_sub, Finset.sum_sub_distrib]
       congr 1
       · refine Finset.sum_congr rfl fun s _ ↦ by ring
@@ -1050,30 +1054,30 @@ theorem bianchi_symm {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hη : η.I
     ring
   rw [hexpand p c, hexpand c p]
   have hA : wirtDel (fun w ↦ wirtDelBar (fun u ↦ wirtDel
-        (fun v ↦ extZero (hermMat η) v l b) u c) w q) z.1 p =
+        (fun v ↦ extZero (hermMat η) v l b) u c) w q) z.val p =
       wirtDel (fun w ↦ wirtDelBar (fun u ↦ wirtDel
-        (fun v ↦ extZero (hermMat η) v l b) u p) w q) z.1 c := by
+        (fun v ↦ extZero (hermMat η) v l b) u p) w q) z.val c := by
     have hcd (a : Fin n) : ContDiffAt ℝ 2
-        (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u a) z.1 :=
+        (fun u ↦ wirtDel (fun v ↦ extZero (hermMat η) v l b) u a) z.val :=
       (contDiffAt_wirtDel (k := ∞) (contDiffAt_extZero_hermMat_entry η z l b) a).of_le (by simp)
     have hev : (fun w ↦ wirtDel (fun u ↦ wirtDel
-        (fun v ↦ extZero (hermMat η) v l b) u c) w p) =ᶠ[nhds z.1]
+        (fun v ↦ extZero (hermMat η) v l b) u c) w p) =ᶠ[nhds z.val]
         fun w ↦ wirtDel (fun u ↦ wirtDel
           (fun v ↦ extZero (hermMat η) v l b) u p) w c := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+      filter_upwards [U.isOpen.mem_nhds z.property] with w hw
       exact wirtDel_wirtDel_comm
         ((contDiffAt_extZero_hermMat_entry η ⟨w, hw⟩ l b).of_le (by simp)) p c
     rw [← wirtDelBar_wirtDel_comm (hcd c) q p, wirtDelBar_congr_of_eventuallyEq hev q,
       wirtDelBar_wirtDel_comm (hcd p) q c]
-  have hB : (∑ m : Fin n, chrExt η z.1 m p c * curvT η z.1 l b m q) =
-      ∑ m : Fin n, chrExt η z.1 m c p * curvT η z.1 l b m q :=
+  have hB : (∑ m : Fin n, chrExt η z.val m p c * curvT η z.val l b m q) =
+      ∑ m : Fin n, chrExt η z.val m c p * curvT η z.val l b m q :=
     Finset.sum_congr rfl fun m _ ↦ by rw [chrExt_comm hη z m p c]
-  have hE : (∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-        (wirtDel (fun u ↦ chrExt η u s c b) z.1 p -
-          ∑ m : Fin n, chrExt η z.1 s c m * chrExt η z.1 m p b)) =
-      ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.1 q *
-        (wirtDel (fun u ↦ chrExt η u s p b) z.1 c -
-          ∑ m : Fin n, chrExt η z.1 s p m * chrExt η z.1 m c b) := by
+  have hE : (∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+        (wirtDel (fun u ↦ chrExt η u s c b) z.val p -
+          ∑ m : Fin n, chrExt η z.val s c m * chrExt η z.val m p b)) =
+      ∑ s : Fin n, wirtDelBar (fun u ↦ extZero (hermMat η) u l s) z.val q *
+        (wirtDel (fun u ↦ chrExt η u s p b) z.val c -
+          ∑ m : Fin n, chrExt η z.val s p m * chrExt η z.val m c b) := by
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     congr 1
     have hcomm := wirtDel_chrExt_add_sum_comm hη z s b p c

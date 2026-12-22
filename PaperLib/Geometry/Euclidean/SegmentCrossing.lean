@@ -61,6 +61,8 @@ and Van Leeuwen's line-crossing monotonicity and potential-drop formulas under u
 * J. van Leeuwen and A. A. Schoone, *Untangling a traveling salesman tour in the plane*, in
   *Proceedings of the 7th Conference on Graphtheoretic Concepts in Computer Science (WG '81)*,
   Carl Hanser Verlag, 1981, pp. 87–98.
+* Guilherme D. da Fonseca, Yan Gerard, Bastien Rivier, *On the Longest Flip Sequence to Untangle
+  Segments in the Plane*, arXiv:2210.12036 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

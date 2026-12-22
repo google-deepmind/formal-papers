@@ -44,6 +44,12 @@ develop the Brown–Loday–Conduché–Rodríguez-Fernández **non-abelian exte
 - `exists_isTensorModHom`, `exists_not_isTensorModHom`, `wedgeMod_swap_fin3_ne_one`,
   `diagWedgeMod_two_ofAdd_one_ne_one`, `subsingleton_exteriorSquareMod_zero_of_isCyclic`,
   `exteriorQCenter_two_zmod4_eq_top`, `exteriorQPowerCenter_two_zmod4_ne_top`.
+
+## References
+
+* Ammu E. Antony, Sathasivam K, Viji Z. Thomas, *Invariance of Schur multiplier, Bogomolov
+  multiplier and the minimal number of generators under a variant of isoclinism*,
+  arXiv:2207.06005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

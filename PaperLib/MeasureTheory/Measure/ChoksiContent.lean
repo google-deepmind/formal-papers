@@ -413,16 +413,18 @@ private lemma isSetSemiring_choksiDiffFamily [TopologicalSpace X] (hF : IsCompac
 private lemma choksi_innerContent_union_ge [TopologicalSpace X]
     (hF : IsCompactLattice F) (hl : IsChoksiContent F l) {S T : Set X} (hST : Disjoint S T) :
     choksiInnerContent F l S + choksiInnerContent F l T ≤ choksiInnerContent F l (S ∪ T) := by
-  have heq : ∀ A : Set X, choksiInnerContent F l A = ⨆ K : {K : Set X // K ∈ F ∧ K ⊆ A}, l K.1 :=
+  have heq : ∀ A : Set X, choksiInnerContent F l A = ⨆ K : {K : Set X // K ∈ F ∧ K ⊆ A}, l K.val :=
     fun A ↦ le_antisymm (iSup₂_le fun K hK ↦ iSup_le fun hKA ↦
-      le_iSup (fun K : {K // K ∈ F ∧ K ⊆ A} ↦ l K.1) ⟨K, hK, hKA⟩)
-      (iSup_le fun K ↦ le_choksiInnerContent K.2.1 K.2.2)
+      le_iSup (fun K : {K // K ∈ F ∧ K ⊆ A} ↦ l K.val) ⟨K, hK, hKA⟩)
+      (iSup_le fun K ↦ le_choksiInnerContent K.property.1 K.property.2)
   have : Nonempty {K : Set X // K ∈ F ∧ K ⊆ S} := ⟨⟨∅, hF.1, empty_subset S⟩⟩
   have : Nonempty {K : Set X // K ∈ F ∧ K ⊆ T} := ⟨⟨∅, hF.1, empty_subset T⟩⟩
   rw [heq S, heq T, ENNReal.iSup_add]; refine iSup_le fun K₁ ↦ ?_
   rw [ENNReal.add_iSup]; refine iSup_le fun K₂ ↦ ?_
-  rw [← hl.2.2.2.2.1 K₁.1 K₁.2.1 K₂.1 K₂.2.1 (hST.mono K₁.2.2 K₂.2.2)]
-  exact le_choksiInnerContent (hF.2.2.1 _ K₁.2.1 _ K₂.2.1) (union_subset_union K₁.2.2 K₂.2.2)
+  rw [← hl.2.2.2.2.1 K₁.val K₁.property.1 K₂.val K₂.property.1
+    (hST.mono K₁.property.2 K₂.property.2)]
+  exact le_choksiInnerContent (hF.2.2.1 _ K₁.property.1 _ K₂.property.1)
+    (union_subset_union K₁.property.2 K₂.property.2)
 
 private lemma choksi_split_le [TopologicalSpace X] (hF : IsCompactLattice F)
     (hl : IsChoksiContent F l) {A : Set X} (hA : A ∈ supClosure (choksiDiffFamily F)) :
@@ -813,24 +815,24 @@ def choksiGeneratedMeasure (l : Set X → ℝ≥0∞)
       have hσμ₀ := isSigmaRingMeasure_choksiOuterMeasure isCompactLattice_isCompact hl
       have : Nonempty {K : Set X // IsCompact K} := ⟨⟨∅, isCompact_empty⟩⟩
       have hsup_eq : ∀ B : Set X, (⨆ (K : Set X) (_ : IsCompact K), μ₀ (B ∩ K)) =
-          ⨆ K : {K : Set X // IsCompact K}, μ₀ (B ∩ K.1) := fun B ↦
+          ⨆ K : {K : Set X // IsCompact K}, μ₀ (B ∩ K.val) := fun B ↦
         le_antisymm
-          (iSup₂_le fun K hK ↦ le_iSup (fun K : {K // IsCompact K} ↦ μ₀ (B ∩ K.1)) ⟨K, hK⟩)
-          (iSup_le fun K ↦ le_iSup₂_of_le K.1 K.2 le_rfl)
+          (iSup₂_le fun K hK ↦ le_iSup (fun K : {K // IsCompact K} ↦ μ₀ (B ∩ K.val)) ⟨K, hK⟩)
+          (iSup_le fun K ↦ le_iSup₂_of_le K.val K.property le_rfl)
       have hadd : ∀ A B : Set X, MeasurableSet A → MeasurableSet B → Disjoint A B →
           (⨆ (K : Set X) (_ : IsCompact K), μ₀ (A ∩ K)) +
             (⨆ (K : Set X) (_ : IsCompact K), μ₀ (B ∩ K)) ≤
             ⨆ (K : Set X) (_ : IsCompact K), μ₀ ((A ∪ B) ∩ K) := fun A B hA hB hAB ↦ by
         rw [hsup_eq A, hsup_eq B, ENNReal.iSup_add]; refine iSup_le fun K ↦ ?_
         rw [ENNReal.add_iSup]; refine iSup_le fun L ↦ ?_
-        have hKL : IsCompact (K.1 ∪ L.1) := K.2.union L.2
+        have hKL : IsCompact (K.val ∪ L.val) := K.property.union L.property
         refine (add_le_add
-          (measure_mono (inter_subset_inter_right A (subset_union_left (t := L.1))))
-          (measure_mono (inter_subset_inter_right B (subset_union_right (s := K.1))))).trans ?_
+          (measure_mono (inter_subset_inter_right A (subset_union_left (t := L.val))))
+          (measure_mono (inter_subset_inter_right B (subset_union_right (s := K.val))))).trans ?_
         rw [← hσμ₀.add_of_disjoint hσR (inter_isCompact_mem_generateSigmaRing_isCompact hA hKL)
           (inter_isCompact_mem_generateSigmaRing_isCompact hB hKL)
           (hAB.mono inter_subset_left inter_subset_left), ← union_inter_distrib_right]
-        exact le_iSup₂_of_le (K.1 ∪ L.1) hKL le_rfl
+        exact le_iSup₂_of_le (K.val ∪ L.val) hKL le_rfl
       refine le_antisymm ?_ ?_
       · refine iSup₂_le fun K hK ↦ ?_
         rw [iUnion_inter, hσμ₀.measure_iUnion

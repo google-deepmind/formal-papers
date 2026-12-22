@@ -5,11 +5,12 @@ public import PaperLib.GroupTheory.Geometric.WreathProduct.ICC
 public import TauCeti.GroupTheory.CSA
 public import TauCeti.GroupTheory.LocallyFinite
 
-import PaperLib.GroupTheory.Amenable.BiInvariant
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.GroupTheory.Amenable.Abelian
+import TauCeti.GroupTheory.Amenable.DirectedUnion
+import TauCeti.GroupTheory.Amenable.Finite
 import TauCeti.GroupTheory.Amenable.FreeGroup
-import TauCeti.GroupTheory.FreeGroup.Centralizer
+import TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic
 
 /-!
 # Locally Finite Amenability, Stabilizer Descent, and Inner Amenable Groups
@@ -46,6 +47,11 @@ Duchesne–Tucker-Drob–Wesolek direct product theorem.
   `Group.IsICC.isInnerAmenable_iff_isDiffuseInnerAmenable`, `Group.isInnerAmenable_prod_iff`,
   `Group.IsDiffuseInnerAmenable.of_prod_finite`, `Group.not_isInnerAmenable_freeGroup`, and
   `[Nontrivial]` separating witnesses.
+
+## References
+
+* Isaac Goldbring, *A non-uniformly inner amenable group*, arXiv:2311.15409 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,10 +85,10 @@ section Helpers
 private theorem abs_apply_le_norm_of_map_one {X : Type*} (m : ℓ^∞(X, ℝ) →ₚ[ℝ] ℝ) (hm1 : m 1 = 1)
     (f : ℓ^∞(X, ℝ)) : |m f| ≤ ‖f‖ := by
   have hle : f ≤ ‖f‖ • (1 : ℓ^∞(X, ℝ)) := fun x ↦ by
-    simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+    simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
       mul_one] using (le_abs_self (f x)).trans (lp.norm_apply_le_norm ENNReal.top_ne_zero f x)
   have hge : (-‖f‖) • (1 : ℓ^∞(X, ℝ)) ≤ f := fun x ↦ by
-    simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+    simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
       mul_one] using neg_le.1 ((neg_le_abs (f x)).trans
         (lp.norm_apply_le_norm ENNReal.top_ne_zero f x))
   have h1 := OrderHomClass.mono m hle; have h2 := OrderHomClass.mono m hge
@@ -188,9 +194,9 @@ namespace ConjAct
 /-- Conjugation action of `ConjAct G` restricted to `{x : G // x ≠ 1}`. -/
 instance instMulActionNonOne {G : Type*} [Group G] :
     MulAction (ConjAct G) {x : G // x ≠ 1} where
-  smul g x := ⟨g • x.1, fun h ↦ x.2 ((MulAut.conj (ofConjAct g)).map_eq_one_iff.1 h)⟩
-  one_smul x := Subtype.ext (one_smul (ConjAct G) x.1)
-  mul_smul g h x := Subtype.ext (mul_smul g h x.1)
+  smul g x := ⟨g • x.val, fun h ↦ x.property ((MulAut.conj (ofConjAct g)).map_eq_one_iff.1 h)⟩
+  one_smul x := Subtype.ext (one_smul (ConjAct G) x.val)
+  mul_smul g h x := Subtype.ext (mul_smul g h x.val)
 
 /-- Coercing `g • x` on `{x : G // x ≠ 1}` recovers `g • (x : G)`. -/
 @[simp, grind =]
@@ -307,7 +313,7 @@ theorem isInnerAmenable_iff_exists_addContent :
     · have him : (Subtype.val : {x : G // x ≠ 1} → G) '' (g • B) = g • (Subtype.val '' B) := by
         ext x; simp only [mem_image, mem_smul_set]
         constructor
-        · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩; exact ⟨y.1, ⟨y, hy, rfl⟩, rfl⟩
+        · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩; exact ⟨y.val, ⟨y, hy, rfl⟩, rfl⟩
         · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩; exact ⟨g • y, ⟨y, hy, rfl⟩, rfl⟩
       rw [hν', hν', him, hν g]
 
@@ -344,7 +350,7 @@ theorem isInnerAmenable_iff_cFolner [DecidableEq G] :
     ext y; simp only [Finset.mem_image, Finset.mem_smul_finset]
     constructor
     · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨ConjAct.toConjAct g • x, ⟨x, hx, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hx, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hx, rfl⟩, rfl⟩
   constructor
   · intro h S ε hε
     obtain ⟨F, hFne, hF⟩ := h (S.image ConjAct.toConjAct) ε hε
@@ -379,7 +385,7 @@ theorem isInnerAmenable_iff_reiter :
   classical
   rw [isInnerAmenable_iff, MulAction.isAmenable_iff_reiter]
   have hts_zero {f : G → ℝ} (hf1 : f 1 = 0) :
-      ∑' x : {y : G // y ≠ 1}, f x.1 = ∑' x : G, f x :=
+      ∑' x : {y : G // y ≠ 1}, f x.val = ∑' x : G, f x :=
     tsum_subtype_eq_of_support_subset (s := {x : G | x ≠ 1}) fun x hx h1 ↦ hx (h1 ▸ hf1)
   constructor
   · intro h S ε hε
@@ -396,16 +402,16 @@ theorem isInnerAmenable_iff_reiter :
         have hx1 : x ≠ 1 := fun h1 ↦ hx (h1 ▸ hp1)
         ⟨⟨x, hx1⟩, by simpa [p, hx1] using hx, rfl⟩
     refine ⟨p, hp0, hp1, hpfin,
-      by rw [← hts_zero hp1, ← hq1]; exact tsum_congr fun x ↦ by simp [p, x.2], ?_⟩
+      by rw [← hts_zero hp1, ← hq1]; exact tsum_congr fun x ↦ by simp [p, x.property], ?_⟩
     have hdiff (g : G) : ∑' x : G, |p (g⁻¹ * x * g) - p x| =
         ∑' x : {y : G // y ≠ 1}, |q ((ConjAct.toConjAct g)⁻¹ • x) - q x| := by
       rw [← hts_zero (by simp [hp1])]
       refine tsum_congr fun x ↦ ?_
-      have hgx : g⁻¹ * x.1 * g ≠ 1 := by
-        simpa [ConjAct.smul_def] using ((ConjAct.toConjAct g)⁻¹ • x).2
-      have heq : (⟨g⁻¹ * x.1 * g, hgx⟩ : {y : G // y ≠ 1}) = (ConjAct.toConjAct g)⁻¹ • x :=
+      have hgx : g⁻¹ * x.val * g ≠ 1 := by
+        simpa [ConjAct.smul_def] using ((ConjAct.toConjAct g)⁻¹ • x).property
+      have heq : (⟨g⁻¹ * x.val * g, hgx⟩ : {y : G // y ≠ 1}) = (ConjAct.toConjAct g)⁻¹ • x :=
         Subtype.ext (by simp [ConjAct.smul_def])
-      simp only [p, dite_eq_left hgx, dite_eq_left x.2, heq]
+      simp only [p, dite_eq_left hgx, dite_eq_left x.property, heq]
     calc ∑ g ∈ S, ∑' x, |p (g⁻¹ * x * g) - p x|
         = ∑ γ ∈ S.image ConjAct.toConjAct, ∑' x : {y : G // y ≠ 1}, |q (γ⁻¹ • x) - q x| := by
           rw [Finset.sum_image (fun _ _ _ _ he ↦ ConjAct.toConjAct.injective he)]
@@ -413,15 +419,15 @@ theorem isInnerAmenable_iff_reiter :
       _ < ε := hq
   · intro h K ε hε
     obtain ⟨p, hp0, hp1, hpfin, hpsum, hp⟩ := h (K.image ConjAct.ofConjAct) ε hε
-    refine ⟨fun x ↦ p x.1, fun x ↦ hp0 x.1, hpfin.preimage Subtype.val_injective.injOn,
+    refine ⟨fun x ↦ p x.val, fun x ↦ hp0 x.val, hpfin.preimage Subtype.val_injective.injOn,
       (hts_zero hp1).trans hpsum, ?_⟩
     have hdiff (γ : ConjAct G) :
-        ∑' x : {y : G // y ≠ 1}, |p ((γ⁻¹ • x : {y : G // y ≠ 1}).1) - p x.1| =
+        ∑' x : {y : G // y ≠ 1}, |p ((γ⁻¹ • x : {y : G // y ≠ 1}).val) - p x.val| =
           ∑' x : G, |p ((ConjAct.ofConjAct γ)⁻¹ * x * ConjAct.ofConjAct γ) - p x| := by
       rw [← hts_zero (f := fun x ↦
         |p ((ConjAct.ofConjAct γ)⁻¹ * x * ConjAct.ofConjAct γ) - p x|) (by simp [hp1])]
       exact tsum_congr fun x ↦ by simp [ConjAct.smul_def]
-    calc ∑ γ ∈ K, ∑' x : {y : G // y ≠ 1}, |p ((γ⁻¹ • x : {y : G // y ≠ 1}).1) - p x.1|
+    calc ∑ γ ∈ K, ∑' x : {y : G // y ≠ 1}, |p ((γ⁻¹ • x : {y : G // y ≠ 1}).val) - p x.val|
         = ∑ g ∈ K.image ConjAct.ofConjAct, ∑' x : G, |p (g⁻¹ * x * g) - p x| := by
           rw [Finset.sum_image (fun _ _ _ _ he ↦ ConjAct.ofConjAct.injective he)]
           exact Finset.sum_congr rfl fun γ _ ↦ hdiff γ
@@ -434,15 +440,15 @@ theorem IsInnerAmenable.hasFoelnerSets_of_centralizer (h : IsInnerAmenable G)
     TauCeti.HasFoelnerSets G := by
   have hstab (x : {y : G // y ≠ 1}) :
       TauCeti.HasFoelnerSets (MulAction.stabilizer (ConjAct G) x) := by
-    let e : Subgroup.centralizer ({x.1} : Set G) ≃* MulAction.stabilizer (ConjAct G) x :=
-      { toFun := fun k ↦ ⟨ConjAct.toConjAct k.1, Subtype.ext <| by
-          change ConjAct.toConjAct k.1 • x.1 = x.1
+    let e : Subgroup.centralizer ({x.val} : Set G) ≃* MulAction.stabilizer (ConjAct G) x :=
+      { toFun := fun k ↦ ⟨ConjAct.toConjAct k.val, Subtype.ext <| by
+          change ConjAct.toConjAct k.val • x.val = x.val
           rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul]
-          exact Subgroup.mem_centralizer_singleton_iff.1 k.2⟩
-        invFun := fun k ↦ ⟨ConjAct.ofConjAct k.1, Subgroup.mem_centralizer_singleton_iff.2 <|
-          mul_inv_eq_iff_eq_mul.1 (congrArg Subtype.val k.2)⟩
+          exact Subgroup.mem_centralizer_singleton_iff.1 k.property⟩
+        invFun := fun k ↦ ⟨ConjAct.ofConjAct k.val, Subgroup.mem_centralizer_singleton_iff.2 <|
+          mul_inv_eq_iff_eq_mul.1 (congrArg Subtype.val k.property)⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
-    exact e.hasFoelnerSets_iff.1 (hcen x.1 x.2)
+    exact e.hasFoelnerSets_iff.1 (hcen x.val x.property)
   exact ConjAct.ofConjAct.hasFoelnerSets_iff.1 (h.hasFoelnerSets_of_stabilizer hstab)
 
 /-- Every inner amenable commutative-transitive group admits Følner sets. -/
@@ -465,15 +471,15 @@ theorem isInnerAmenable_iff {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
   let σ : ConjAct G →* ConjAct H :=
     ConjAct.toConjAct.toMonoidHom.comp (e.toMonoidHom.comp ConjAct.ofConjAct.toMonoidHom)
   let e' : {x : G // x ≠ 1} ≃ {y : H // y ≠ 1} :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.map_eq_one_iff.1 h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (e.symm.map_eq_one_iff.1 h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.map_eq_one_iff.1 h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (e.symm.map_eq_one_iff.1 h)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   refine MulAction.isAmenable_iff_of_equiv_surjective (σ := σ)
     (ConjAct.toConjAct.surjective.comp (e.surjective.comp ConjAct.ofConjAct.surjective))
     e' fun g x ↦ Subtype.ext ?_
-  change e (ConjAct.ofConjAct g * x.1 * (ConjAct.ofConjAct g)⁻¹) =
-    e (ConjAct.ofConjAct g) * e x.1 * (e (ConjAct.ofConjAct g))⁻¹
+  change e (ConjAct.ofConjAct g * x.val * (ConjAct.ofConjAct g)⁻¹) =
+    e (ConjAct.ofConjAct g) * e x.val * (e (ConjAct.ofConjAct g))⁻¹
   simp
 end MulEquiv
 
@@ -516,31 +522,89 @@ theorem IsDiffuseInnerAmenable.isInnerAmenable (h : IsDiffuseInnerAmenable G) :
 /-- Every infinite group admitting Følner sets is diffusely inner amenable. -/
 theorem IsDiffuseInnerAmenable.of_hasFoelnerSets [Infinite G] (h : TauCeti.HasFoelnerSets G) :
     IsDiffuseInnerAmenable G := by
-  let _ : TopologicalSpace G := ⊥; have : DiscreteTopology G := ⟨rfl⟩
-  have : TauCeti.Amenable G := TauCeti.Amenable.of_hasFoelnerSets h
-  obtain ⟨m, hm⟩ := TauCeti.Amenable.exists_isBiInvariant (G := G)
-  refine isDiffuseInnerAmenable_iff_singleton.2 ⟨m.toContent, m.toContent_univ, fun g A ↦ ?_,
-    fun x ↦ ?_⟩
-  · rw [TauCeti.Mean.toContent_apply, TauCeti.Mean.toContent_apply]; congr 1
-    have hind : (TauCeti.UCB.discreteAlgEquiv G).symm
-        (BoundedContinuousFunction.indicator (g • A) (isClopen_discrete _)) =
-        TauCeti.UCB.conj (ConjAct.ofConjAct g)
-          ((TauCeti.UCB.discreteAlgEquiv G).symm
-            (BoundedContinuousFunction.indicator A (isClopen_discrete _))) := by
-      apply (TauCeti.UCB.discreteAlgEquiv G).injective; ext y
-      simp only [AlgEquiv.apply_symm_apply, TauCeti.UCB.discreteAlgEquiv_apply,
-        TauCeti.UCB.conj_apply, TauCeti.UCB.coe_discreteAlgEquiv_symm,
-        BoundedContinuousFunction.indicator_apply]
-      have hiff : y ∈ g • A ↔ (ConjAct.ofConjAct g)⁻¹ * y * ConjAct.ofConjAct g ∈ A := by
-        rw [mem_smul_set_iff_inv_smul_mem, ConjAct.smul_def, ConjAct.ofConjAct_inv, inv_inv]
-      by_cases hy : y ∈ g • A <;> [simp [hy, hiff.1 hy]; simp [hy, mt hiff.2 hy]]
-    rw [hind, hm.isConjInvariant.apply_conj]
+  classical
+  obtain ⟨m, hm1, hm⟩ := MulAction.isAmenable_iff_exists_positiveLinearMap.1
+    (MulAction.isAmenable_self_iff_hasFoelnerSets.2 h)
+  let slice (f : ℓ^∞(G, ℝ)) (x : G) : ℓ^∞(G, ℝ) :=
+    lp.compRightInfty (fun y : G ↦ x * y⁻¹) f
+  let Φ (f : ℓ^∞(G, ℝ)) : ℓ^∞(G, ℝ) :=
+    lp.ofForallNormLe (fun x ↦ m (slice f x)) ‖f‖ fun x ↦ by
+      rw [Real.norm_eq_abs]
+      exact (abs_apply_le_norm_of_map_one m hm1 _).trans (lp.norm_compRightInfty_le _ f)
+  let M : ℓ^∞(G, ℝ) →ₚ[ℝ] ℝ :=
+    { toFun := fun f ↦ m (Φ f)
+      map_add' := fun f₁ f₂ ↦ by
+        have hadd : Φ (f₁ + f₂) = Φ f₁ + Φ f₂ := lp.ext <| funext fun x ↦ by
+          simp [Φ, slice, lp.compRightInfty_add]
+        rw [hadd, map_add]
+      map_smul' := fun c f ↦ by
+        have hsmul : Φ (c • f) = c • Φ f := lp.ext <| funext fun x ↦ by
+          simp [Φ, slice, lp.compRightInfty_smul]
+        simp [hsmul]
+      monotone' := fun _ _ hle ↦ OrderHomClass.mono m fun x ↦ by
+        simp only [Φ, lp.ofForallNormLe_apply]
+        exact OrderHomClass.mono m (lp.compRightInfty_mono _ hle) }
+  have hM1 : M 1 = 1 := by
+    have h1 : Φ 1 = 1 := lp.ext <| funext fun x ↦ by simp [Φ, slice, lp.compRightInfty_one, hm1]
+    change m (Φ 1) = 1; rw [h1, hm1]
+  have hM_left (g : G) (f : ℓ^∞(G, ℝ)) : M (lp.compRightInfty (g⁻¹ * ·) f) = M f := by
+    have heq : Φ (lp.compRightInfty (g⁻¹ * ·) f) = lp.compRightInfty (g⁻¹ * ·) (Φ f) := by
+      refine lp.ext <| funext fun x ↦ ?_
+      simp only [Φ, lp.ofForallNormLe_apply, lp.compRightInfty_apply]
+      congr 1; exact lp.ext <| funext fun y ↦ by simp [slice, mul_assoc]
+    change m (Φ (lp.compRightInfty (g⁻¹ * ·) f)) = m (Φ f)
+    rw [heq]; simpa only [smul_eq_mul] using hm g (Φ f)
+  have hM_right (g : G) (f : ℓ^∞(G, ℝ)) : M (lp.compRightInfty (· * g) f) = M f := by
+    have heq : Φ (lp.compRightInfty (· * g) f) = Φ f := by
+      refine lp.ext <| funext fun x ↦ ?_
+      simp only [Φ, lp.ofForallNormLe_apply]
+      have hs : slice (lp.compRightInfty (· * g) f) x =
+          lp.compRightInfty (g⁻¹ • ·) (slice f x) :=
+        lp.ext <| funext fun y ↦ by simp [slice, mul_assoc]
+      rw [hs, hm g (slice f x)]
+    change m (Φ (lp.compRightInfty (· * g) f)) = m (Φ f); rw [heq]
+  let ind (A : Set G) : ℓ^∞(G, ℝ) :=
+    lp.ofForallNormLe (fun y : G ↦ if y ∈ A then (1 : ℝ) else 0) 1 fun y ↦ by
+      split_ifs <;> norm_num
+  have hM_nonneg (A : Set G) : 0 ≤ M (ind A) := by
+    rw [← map_zero M]
+    exact OrderHomClass.mono M fun y ↦ by
+      simp only [ind, lp.ofForallNormLe_apply, FunLike.coe_zero, Pi.zero_apply]
+      split_ifs <;> norm_num
+  let ν : AddContent ℝ≥0∞ (univ : Set (Set G)) :=
+    isSetRing_univ.addContent_of_union (fun A ↦ ENNReal.ofReal (M (ind A)))
+      (by
+        have h0 : ind ∅ = 0 := lp.ext <| funext fun y ↦ by simp [ind]
+        rw [h0, map_zero, ENNReal.ofReal_zero])
+      fun {A B} _ _ hdisj ↦ by
+        have hu : ind (A ∪ B) = ind A + ind B := lp.ext <| funext fun y ↦ by
+          simp only [ind, lp.ofForallNormLe_apply, FunLike.coe_add, Pi.add_apply, mem_union]
+          by_cases hA : y ∈ A
+          · have hB : y ∉ B := disjoint_left.1 hdisj hA
+            simp [hA, hB]
+          · by_cases hB : y ∈ B <;> simp [hA, hB]
+        rw [hu, map_add, ENNReal.ofReal_add (hM_nonneg A) (hM_nonneg B)]
+  have hν_apply (A : Set G) : ν A = ENNReal.ofReal (M (ind A)) := rfl
+  have hν_univ : ν univ = 1 := by
+    have h1 : ind univ = 1 := lp.ext <| funext fun y ↦ by simp [ind]
+    rw [hν_apply, h1, hM1, ENNReal.ofReal_one]
+  have hν_left (g : G) (A : Set G) : ν (g • A) = ν A := by
+    have hind : ind (g • A) = lp.compRightInfty (g⁻¹ * ·) (ind A) := lp.ext <| funext fun y ↦ by
+      simp only [ind, lp.ofForallNormLe_apply, lp.compRightInfty_apply,
+        mem_smul_set_iff_inv_smul_mem, smul_eq_mul]
+    rw [hν_apply, hν_apply, hind, hM_left]
+  refine isDiffuseInnerAmenable_iff_singleton.2 ⟨ν, hν_univ, fun g A ↦ ?_, fun x ↦ ?_⟩
+  · have hind : ind (g • A) =
+        lp.compRightInfty ((ConjAct.ofConjAct g)⁻¹ * ·)
+          (lp.compRightInfty (· * ConjAct.ofConjAct g) (ind A)) := lp.ext <| funext fun y ↦ by
+      simp only [ind, lp.ofForallNormLe_apply, lp.compRightInfty_apply,
+        mem_smul_set_iff_inv_smul_mem, ConjAct.smul_def, ConjAct.ofConjAct_inv, inv_inv]
+    rw [hν_apply, hν_apply, hind, hM_left, hM_right]
   · have horb : (MulAction.orbit G x).Infinite := by
       have : MulAction.orbit G x = univ := by
         ext y; exact ⟨fun _ ↦ mem_univ y, fun _ ↦ ⟨y * x⁻¹, by simp⟩⟩
       rw [this]; exact infinite_univ
-    exact addContent_eq_zero_of_infinite_invariant m.toContent_univ
-      hm.isLeftInvariant.toContent_smul horb
+    exact addContent_eq_zero_of_infinite_invariant hν_univ hν_left horb
 
 /-- Every nontrivial group admitting Følner sets is inner amenable. -/
 theorem IsInnerAmenable.of_hasFoelnerSets [Nontrivial G] (h : TauCeti.HasFoelnerSets G) :
@@ -651,7 +715,7 @@ private theorem exists_disjoint_cFolner {G : Type*} [Group G] [DecidableEq G]
   obtain ⟨m, hm1, hminv, hmF⟩ := exists_diffuse_positiveLinearMap h
   let K : Finset (ConjAct G) := S.image ConjAct.toConjAct
   let v (x : {y : G // y ∉ F}) : K → lp (fun _ : G ↦ ℝ) 1 :=
-    fun γ ↦ lp.single 1 (γ.1 • x.1) 1 - lp.single 1 x.1 1
+    fun γ ↦ lp.single 1 (γ.val • x.val) 1 - lp.single 1 x.val 1
   have hcl : (0 : K → lp (fun _ : G ↦ ℝ) 1) ∈ closure (convexHull ℝ (Set.range v)) := by
     by_contra hnot
     obtain ⟨Λ, u, hΛ0, hΛ⟩ :=
@@ -660,19 +724,19 @@ private theorem exists_disjoint_cFolner {G : Type*} [Group G] [DecidableEq G]
     let f : K → G → ℝ := fun γ y ↦ Λ (Pi.single γ (lp.single 1 y 1))
     have hf (γ : K) (y : G) : ‖f γ y‖ ≤ ‖Λ‖ := by
       simpa [f, Pi.norm_single] using Λ.le_opNorm (Pi.single γ (lp.single 1 y 1))
-    have hv (x : {y : G // y ∉ F}) : Λ (v x) = ∑ γ : K, (f γ (γ.1 • x.1) - f γ x.1) := by
+    have hv (x : {y : G // y ∉ F}) : Λ (v x) = ∑ γ : K, (f γ (γ.val • x.val) - f γ x.val) := by
       conv_lhs => rw [← Finset.univ_sum_single (v x)]
       simp only [v, map_sum, Pi.single_sub, map_sub, Finset.sum_sub_distrib, f]
     let Φ (γ : K) : ℓ^∞(G, ℝ) := lp.ofForallNormLe (f γ) ‖Λ‖ (hf γ)
-    let H : ℓ^∞(G, ℝ) := ∑ γ : K, (lp.compRightInfty (γ.1 • ·) (Φ γ) - Φ γ)
+    let H : ℓ^∞(G, ℝ) := ∑ γ : K, (lp.compRightInfty (γ.val • ·) (Φ γ) - Φ γ)
     have hH0 : m H = 0 := by
-      have hinv (γ : K) : m (lp.compRightInfty (γ.1 • ·) (Φ γ)) = m (Φ γ) := by
-        simpa only [inv_inv] using hminv γ.1⁻¹ (Φ γ)
+      have hinv (γ : K) : m (lp.compRightInfty (γ.val • ·) (Φ γ)) = m (Φ γ) := by
+        simpa only [inv_inv] using hminv γ.val⁻¹ (Φ γ)
       simp only [H, map_sum, map_sub, hinv, sub_self, Finset.sum_const_zero]
     let indF : ℓ^∞(G, ℝ) := lp.ofForallNormLe (fun y : G ↦ if y ∈ F then (1 : ℝ) else 0) 1
       fun y ↦ by split_ifs <;> norm_num
     have hpt : u • (1 : ℓ^∞(G, ℝ)) - (u + ‖H‖) • indF ≤ H := fun y ↦ by
-      simp only [lp.coeFn_sub, lp.coeFn_smul, lp.infty_coeFn_one, Pi.sub_apply, Pi.smul_apply,
+      simp only [FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_one, Pi.sub_apply, Pi.smul_apply,
         Pi.one_apply, smul_eq_mul, mul_one, indF, lp.ofForallNormLe_apply]
       by_cases hy : y ∈ F
       · rw [ite_eq_left hy, mul_one]
@@ -681,7 +745,7 @@ private theorem exists_disjoint_cFolner {G : Type*} [Group G] [DecidableEq G]
       · rw [ite_eq_right hy, mul_zero, sub_zero]
         have hx := (hΛ _ (subset_closure (subset_convexHull ℝ _ ⟨⟨y, hy⟩, rfl⟩))).le
         rw [hv] at hx
-        simpa only [H, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_sub, Pi.sub_apply,
+        simpa only [H, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, Pi.sub_apply,
           lp.compRightInfty_apply, Φ, lp.ofForallNormLe_apply] using hx
     have hle := OrderHomClass.mono m hpt
     rw [map_sub, map_smul, map_smul, hm1, hmF F, hH0, smul_eq_mul, smul_eq_mul, mul_one, mul_zero,
@@ -691,13 +755,13 @@ private theorem exists_disjoint_cFolner {G : Type*} [Group G] [DecidableEq G]
   rw [dist_zero_left] at hcε; rw [convexHull_range_eq_exists_affineCombination] at hc
   obtain ⟨s, w, hw0, hw1, rfl⟩ := hc
   rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1] at hcε
-  let p : G → ℝ := fun y ↦ ∑ x ∈ s, if x.1 = y then w x else 0
+  let p : G → ℝ := fun y ↦ ∑ x ∈ s, if x.val = y then w x else 0
   have hp0 : 0 ≤ p := fun y ↦ Finset.sum_nonneg fun x hx ↦ by
     split_ifs
     · exact hw0 x hx
     · exact le_rfl
   have hpF (y : G) (hy : y ∈ F) : p y = 0 :=
-    Finset.sum_eq_zero fun x _ ↦ ite_eq_right fun (heq : x.1 = y) ↦ x.2 (heq ▸ hy)
+    Finset.sum_eq_zero fun x _ ↦ ite_eq_right fun (heq : x.val = y) ↦ x.property (heq ▸ hy)
   let U : Finset G := s.image Subtype.val
   have hpU (y : G) (hy : y ∉ U) : p y = 0 :=
     Finset.sum_eq_zero fun x hx ↦ ite_eq_right fun heq ↦ hy (Finset.mem_image.2 ⟨x, hx, heq⟩)
@@ -705,26 +769,27 @@ private theorem exists_disjoint_cFolner {G : Type*} [Group G] [DecidableEq G]
     U.finite_toSet.subset fun y hy ↦ by by_contra hnot; exact hy (hpU y hnot)
   have hp1 : ∑' y, p y = 1 := by
     rw [tsum_eq_sum hpU]
-    calc ∑ y ∈ U, ∑ x ∈ s, (if x.1 = y then w x else 0)
-        = ∑ x ∈ s, ∑ y ∈ U, (if x.1 = y then w x else 0) := Finset.sum_comm
+    calc ∑ y ∈ U, ∑ x ∈ s, (if x.val = y then w x else 0)
+        = ∑ x ∈ s, ∑ y ∈ U, (if x.val = y then w x else 0) := Finset.sum_comm
       _ = ∑ x ∈ s, w x := Finset.sum_congr rfl fun x hx ↦ by simp [U, Finset.mem_image_of_mem _ hx]
       _ = 1 := hw1
-  have hcomp (γ : K) : ⇑((∑ x ∈ s, w x • v x) γ) = fun y ↦ p (γ.1⁻¹ • y) - p y := by
-    ext y; rw [Finset.sum_apply, lp.coeFn_sum, Finset.sum_apply]
-    simp only [v, Pi.smul_apply, lp.coeFn_smul, lp.coeFn_sub, lp.coeFn_single, Pi.sub_apply,
+  have hcomp (γ : K) : ⇑((∑ x ∈ s, w x • v x) γ) = fun y ↦ p (γ.val⁻¹ • y) - p y := by
+    ext y; rw [Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
+    simp only [v, Pi.smul_apply, FunLike.coe_smul, FunLike.coe_sub, lp.coeFn_single, Pi.sub_apply,
       Pi.single_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_one, mul_zero, p]
     congr 1
     · refine Finset.sum_congr rfl fun x _ ↦ ?_
-      have hiff : y = γ.1 • x.1 ↔ x.1 = γ.1⁻¹ • y := by rw [eq_comm, eq_inv_smul_iff, eq_comm]
+      have hiff : y = γ.val • x.val ↔ x.val = γ.val⁻¹ • y := by
+          rw [eq_comm, eq_inv_smul_iff, eq_comm]
       simp only [hiff]
     · exact Finset.sum_congr rfl fun x _ ↦ by simp only [eq_comm]
   have hp_shift : ∑ γ ∈ K, ∑' y, |p (γ⁻¹ • y) - p y| < ε * ∑' y, p y := by
-    have hnorm (γ : K) : ∑' y, |p (γ.1⁻¹ • y) - p y| ≤ ‖∑ x ∈ s, w x • v x‖ := by
+    have hnorm (γ : K) : ∑' y, |p (γ.val⁻¹ • y) - p y| ≤ ‖∑ x ∈ s, w x • v x‖ := by
       refine le_of_eq_of_le ?_ (norm_le_pi_norm _ γ)
       rw [lp.norm_eq_tsum_rpow (by simp), hcomp]; simp
     rw [hp1, mul_one]
     calc ∑ γ ∈ K, ∑' y, |p (γ⁻¹ • y) - p y|
-        = ∑ γ : K, ∑' y, |p (γ.1⁻¹ • y) - p y| := (Finset.sum_coe_sort K _).symm
+        = ∑ γ : K, ∑' y, |p (γ.val⁻¹ • y) - p y| := (Finset.sum_coe_sort K _).symm
       _ ≤ ∑ _γ : K, ‖∑ x ∈ s, w x • v x‖ := Finset.sum_le_sum fun γ _ ↦ hnorm γ
       _ = #K * ‖∑ x ∈ s, w x • v x‖ := by simp
       _ ≤ #K * (ε / (#K + 1)) := by gcongr
@@ -829,7 +894,7 @@ private theorem isInnerAmenable_prod_of_left (hG : IsInnerAmenable G) :
     IsInnerAmenable (G × H) := by
   obtain ⟨ν, hν1, hν⟩ := MulAction.isAmenable_iff.1 hG
   let ι : {x : G // x ≠ 1} → {p : G × H // p ≠ 1} :=
-    fun x ↦ ⟨(x.1, 1), fun h ↦ x.2 (congrArg Prod.fst h)⟩
+    fun x ↦ ⟨(x.val, 1), fun h ↦ x.property (congrArg Prod.fst h)⟩
   refine MulAction.isAmenable_iff.2 ⟨ν.map ι fun _ _ ↦ mem_univ _,
     by rw [AddContent.map_apply, preimage_univ, hν1], fun γ A ↦ ?_⟩
   rw [AddContent.map_apply, AddContent.map_apply]
@@ -919,8 +984,14 @@ section Witnesses
 theorem not_isInnerAmenable_freeGroup {α : Type*} [Nontrivial α] :
     ¬ IsInnerAmenable (FreeGroup α) := by
   intro h
-  have hct := (Group.isCommTransitive_iff (FreeGroup α)).2
-    fun _ _ _ hy hxy hyz ↦ IsFreeGroup.commute_of_commute hy hxy hyz
+  have hct : Group.IsCommTransitive (FreeGroup α) := by
+    rw [Group.isCommTransitive_iff_centralizer_isMulCommutative]
+    intro g hg
+    obtain ⟨⟨r, k⟩, ⟨hk, hrk, hnp⟩, -⟩ := IsFreeGroup.exists_maximalRoot hg
+    rw [IsFreeGroup.centralizer_singleton_eq_zpowers hk hnp hrk]
+    exact ⟨⟨fun ⟨_, m, rfl⟩ ⟨_, n, rfl⟩ ↦ Subtype.ext <| by
+      change r ^ m * r ^ n = r ^ n * r ^ m
+      rw [← zpow_add, ← zpow_add, add_comm]⟩⟩
   let _ : TopologicalSpace (FreeGroup α) := ⊥; have : DiscreteTopology (FreeGroup α) := ⟨rfl⟩
   exact TauCeti.not_amenable_freeGroup
     (TauCeti.Amenable.of_hasFoelnerSets (h.hasFoelnerSets_of_isCommTransitive hct))

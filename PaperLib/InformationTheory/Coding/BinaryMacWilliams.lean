@@ -51,6 +51,11 @@ This module develops binary-specific MacWilliams infrastructure on canonical `Ta
   `TauCeti.sum_splitWeightDistribution_mul_sub_two_mul_left_eq_zero`,
   `TauCeti.sum_splitWeightDistribution_mul_sub_two_mul_right_eq_zero`,
   `TauCeti.witness_singleParityCheckCode_fin_three`, `TauCeti.witness_bot_fin_two`.
+
+## References
+
+* Giuseppe Cotardo, Alberto Ravagnani, *Parameters of Codes for the Binary Asymmetric Channel*,
+  arXiv:2011.08101 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -443,28 +448,29 @@ theorem splitWeightDistribution_zero_zero {C : Set (ι → ZMod 2)} (h : 0 ∈ C
   rw [splitWeightDistribution_def, Nat.card_eq_one_iff_exists]
   refine ⟨⟨0, h, by simp, by simp⟩, fun x ↦ Subtype.ext (funext fun i ↦ ?_)⟩
   by_contra hx; by_cases hi : i ∈ S
-  · exact Finset.notMem_empty i (Finset.card_eq_zero.mp x.2.2.1 ▸ Finset.mem_filter.mpr ⟨hi, hx⟩)
+  · exact Finset.notMem_empty i (Finset.card_eq_zero.mp x.property.2.1 ▸ Finset.mem_filter.mpr ⟨hi,
+    hx⟩)
   · exact Finset.notMem_empty i
-      (Finset.card_eq_zero.mp x.2.2.2 ▸ Finset.mem_filter.mpr ⟨Finset.mem_compl.mpr hi, hx⟩)
+      (Finset.card_eq_zero.mp x.property.2.2 ▸ Finset.mem_filter.mpr ⟨Finset.mem_compl.mpr hi, hx⟩)
 
 /-- `splitWeightDistribution` vanishes when the left weight exceeds `S.card`. -/
 theorem splitWeightDistribution_eq_zero_of_lt_left {C : Set (ι → ZMod 2)} (S : Finset ι)
     {u v : ℕ} (hu : S.card < u) : C.splitWeightDistribution S u v = 0 :=
   (splitWeightDistribution_def C S u v).symm ▸ Nat.card_eq_zero.mpr
-    (.inl ⟨fun x ↦ ((Finset.card_filter_le S _).trans_lt hu).ne x.2.2.1⟩)
+    (.inl ⟨fun x ↦ ((Finset.card_filter_le S _).trans_lt hu).ne x.property.2.1⟩)
 
 /-- `splitWeightDistribution` vanishes when the right weight exceeds `Sᶜ.card`. -/
 theorem splitWeightDistribution_eq_zero_of_lt_right {C : Set (ι → ZMod 2)} (S : Finset ι)
     {u v : ℕ} (hv : Sᶜ.card < v) : C.splitWeightDistribution S u v = 0 :=
   (splitWeightDistribution_def C S u v).symm ▸ Nat.card_eq_zero.mpr
-    (.inl ⟨fun x ↦ ((Finset.card_filter_le Sᶜ _).trans_lt hv).ne x.2.2.2⟩)
+    (.inl ⟨fun x ↦ ((Finset.card_filter_le Sᶜ _).trans_lt hv).ne x.property.2.2⟩)
 
 /-- A split weight `(u, v)` occurs with positive multiplicity iff some word in `C` realizes it. -/
 theorem splitWeightDistribution_ne_zero_iff {C : Set (ι → ZMod 2)} (hC : C.Finite)
     (S : Finset ι) {u v : ℕ} : C.splitWeightDistribution S u v ≠ 0 ↔
       ∃ x ∈ C, (S.filter fun i ↦ x i ≠ 0).card = u ∧ (Sᶜ.filter fun i ↦ x i ≠ 0).card = v := by
   rw [splitWeightDistribution_eq_card_filter hC, Ne, Finset.card_eq_zero, ← Ne,
-    ← Finset.nonempty_iff_ne_empty]; simp [Finset.Nonempty]
+    Finset.ne_empty_iff_nonempty]; simp [Finset.Nonempty]
 
 /-- Complementing the coordinate subset `S` swaps the two split weight indices. -/
 theorem splitWeightDistribution_compl (C : Set (ι → ZMod 2)) (S : Finset ι) (u v : ℕ) :
@@ -592,7 +598,7 @@ private theorem coeff_aeval_X_zero_mul_aeval_X_one (p q : Polynomial ℤ) (u v :
       if k = u ∧ l = v then p.coeff k * q.coeff l else 0 := by
     rw [X_pow_eq_monomial, X_pow_eq_monomial, C_mul_monomial, C_mul_monomial,
       monomial_mul_monomial, mul_one, mul_one, coeff_monomial]
-    exact if_congr (single_pair_eq_iff k l u v) rfl rfl
+    exact if_congr (eq_comm.trans (single_pair_eq_iff k l u v)) rfl rfl
   simp_rw [hterm, ← sum_product']; rw [sum_eq_single (u, v)]
   · simp
   · rintro ⟨k, l⟩ _ hne; simp [show ¬ (k = u ∧ l = v) from fun ⟨hk, hl⟩ ↦ hne (Prod.ext hk hl)]
@@ -627,7 +633,7 @@ private theorem card_filter_coe_splitWt {ι : Type*} [Fintype ι] [DecidableEq �
   refine card_bij (fun y _ ↦ (y : ι → ZMod 2)) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · exact fun y hy ↦ by
       simp only [mem_filter, mem_univ, true_and, Set.Finite.mem_toFinset, SetLike.mem_coe] at hy ⊢
-      exact ⟨y.2, hy⟩
+      exact ⟨y.property, hy⟩
   · exact fun y hy ↦ by
       simp only [mem_filter, Set.Finite.mem_toFinset, SetLike.mem_coe] at hy
       exact ⟨⟨y, hy.1⟩, by simpa [splitWt] using hy.2, rfl⟩
@@ -657,7 +663,7 @@ theorem splitMacWilliams_identity {ι : Type*} [Fintype ι] [DecidableEq ι]
           if splitWt S (y : ι → ZMod 2) = u ∧ splitWt Sᶜ (y : ι → ZMod 2) = v
             then (1 : ℤ) else 0 := by
       rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one, coeff_monomial]
-      exact if_congr (single_pair_eq_iff _ _ u v) rfl rfl
+      exact if_congr (eq_comm.trans (single_pair_eq_iff _ _ u v)) rfl rfl
     simp_rw [hterm, sum_boole, card_filter_coe_splitWt, hcardC]
   · rw [coeff_sum]; simp_rw [coeff_split_krawtchouk_term, ← sum_product']
     rw [← sum_fiberwise_of_maps_to (g := fun c : C ↦ (splitWt S c, splitWt Sᶜ c))
@@ -763,8 +769,9 @@ theorem witness_singleParityCheckCode_fin_three :
     rw [euclideanDual_singleParityCheckCode, Set.weightDistribution_def, Nat.card_eq_one_iff_exists]
     refine ⟨⟨Function.const (Fin 3) 1, (mem_repetitionCode _ _).mpr ⟨1, rfl⟩, by decide⟩,
       fun x ↦ Subtype.ext ?_⟩
-    obtain ⟨a, ha⟩ := (mem_repetitionCode (ZMod 2) (Fin 3)).mp x.2.1
-    have hx := x.2.2; rw [← ha] at hx ⊢; fin_cases a <;> first | exact absurd hx (by decide) | rfl
+    obtain ⟨a, ha⟩ := (mem_repetitionCode (ZMod 2) (Fin 3)).mp x.property.1
+    have hx :=
+      x.property.2; rw [← ha] at hx ⊢; fin_cases a <;> first | exact absurd hx (by decide) | rfl
   have hcube : ∑ j ∈ range 4, j ^ 3 * (C : Set (Fin 3 → ZMod 2)).weightDistribution j = 24 := by
     have hz := sum_cube_mul_weightDistribution_of_euclideanDual_one_eq_zero hB1 (by rw [hk])
     rw [hk, hB2, hB3] at hz; norm_num [Fintype.card_fin] at hz; exact_mod_cast hz

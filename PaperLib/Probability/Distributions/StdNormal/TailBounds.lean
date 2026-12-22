@@ -102,6 +102,12 @@ ratio `ProbabilityTheory.stdNormalHazard` ($h(x) = \phi(x) / (1 - \Phi(x))$), br
   `ProbabilityTheory.tendsto_stdNormalHazard_atBot`,
   `ProbabilityTheory.tendsto_stdNormalHazard_sub_self_atTop`: standard normal hazard rate (inverse
   Mills ratio), its derivative bounds, strict monotonicity, strict convexity, and asymptotics.
+
+## References
+
+* Botao Hao, Rahul Jain, Tor Lattimore, Benjamin Van Roy, Zheng Wen, *Leveraging Demonstrations
+  to Improve Online Learning: Quality Matters*, arXiv:2302.03319 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

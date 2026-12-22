@@ -29,6 +29,11 @@ on `Hypergraph V`.
   row-column-box hypergraphs on `Fin n × Fin n` and `Fin (m ^ 2) × Fin (m ^ 2)`, their orders,
   uniformity, chessboard `2`-colorings, weak chromatic numbers `2` for `n, m ≥ 2`, and the
   concrete witness `Hypergraph.sudokuNumber_latinSquareHypergraph_two`.
+
+## References
+
+* Stijn Cambie, *Extremal and monotone behaviour of the Sudoku number and related critical set
+  parameters*, arXiv:2207.14275 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -499,7 +504,7 @@ theorem maxScsK_le_maxLcsK {H : Hypergraph V} {k : ℕ} (hV : V(H).Finite) :
     exact hce ▸ (scs_le_lcs hV hc).trans (lcs_le_maxLcsK hV hc)
   · have h1 : {n : ℕ | ∃ c : V → Fin k, H.IsProperColoring c ∧ H.scs c = n} = ∅ :=
       Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨c, hc, _⟩ ↦ hne ⟨c, hc⟩
-    rw [maxScsK_def, h1, csSup_empty]; exact Nat.zero_le _
+    rw [maxScsK_def, h1, sSup_empty]; exact Nat.zero_le _
 
 /-- When `V(H)` is finite, `H.maxScsK k ≤ H.order`. -/
 theorem maxScsK_le_order {H : Hypergraph V} {k : ℕ} (hV : V(H).Finite) :

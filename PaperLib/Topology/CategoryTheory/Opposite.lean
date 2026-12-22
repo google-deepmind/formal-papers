@@ -166,10 +166,10 @@ variable (C) in
 def composablePairsHomeomorph :
     {p : Quiver.Total Cᵒᵖ × Quiver.Total Cᵒᵖ // p.1.right = p.2.left} ≃ₜ
       {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} where
-  toFun p := ⟨(totalHomeomorph C p.1.2, totalHomeomorph C p.1.1),
-    congrArg Opposite.unop p.2.symm⟩
-  invFun q := ⟨((totalHomeomorph C).symm q.1.2, (totalHomeomorph C).symm q.1.1),
-    congrArg Opposite.op q.2.symm⟩
+  toFun p := ⟨(totalHomeomorph C p.val.2, totalHomeomorph C p.val.1),
+    congrArg Opposite.unop p.property.symm⟩
+  invFun q := ⟨((totalHomeomorph C).symm q.val.2, (totalHomeomorph C).symm q.val.1),
+    congrArg Opposite.op q.property.symm⟩
   left_inv := by
     rintro ⟨⟨a, b⟩, h⟩
     exact Subtype.ext (Prod.ext ((totalHomeomorph C).symm_apply_apply a)
@@ -179,24 +179,25 @@ def composablePairsHomeomorph :
     exact Subtype.ext (Prod.ext ((totalHomeomorph C).apply_symm_apply a)
       ((totalHomeomorph C).apply_symm_apply b))
   continuous_toFun :=
-    (((totalHomeomorph C).continuous.comp (continuous_snd.comp continuous_subtype_val)).prodMk
-      ((totalHomeomorph C).continuous.comp (continuous_fst.comp continuous_subtype_val))).subtype_mk
+    (((totalHomeomorph C).continuous.comp (continuous_snd.comp continuous_subtypeVal)).prodMk
+      ((totalHomeomorph C).continuous.comp (continuous_fst.comp continuous_subtypeVal))).subtype_mk
       _
   continuous_invFun :=
-    (((totalHomeomorph C).symm.continuous.comp (continuous_snd.comp continuous_subtype_val)).prodMk
+    (((totalHomeomorph C).symm.continuous.comp (continuous_snd.comp continuous_subtypeVal)).prodMk
       ((totalHomeomorph C).symm.continuous.comp
-        (continuous_fst.comp continuous_subtype_val))).subtype_mk _
+        (continuous_fst.comp continuous_subtypeVal))).subtype_mk _
 
 @[simp, grind =]
 theorem composablePairsHomeomorph_apply
     (p : {p : Quiver.Total Cᵒᵖ × Quiver.Total Cᵒᵖ // p.1.right = p.2.left}) :
-    (composablePairsHomeomorph C p).1 = (totalHomeomorph C p.1.2, totalHomeomorph C p.1.1) := rfl
+    (composablePairsHomeomorph C p).val =
+        (totalHomeomorph C p.val.2, totalHomeomorph C p.val.1) := rfl
 
 @[simp, grind =]
 theorem composablePairsHomeomorph_symm_apply
     (q : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left}) :
-    ((composablePairsHomeomorph C).symm q).1 =
-      ((totalHomeomorph C).symm q.1.2, (totalHomeomorph C).symm q.1.1) := rfl
+    ((composablePairsHomeomorph C).symm q).val =
+      ((totalHomeomorph C).symm q.val.2, (totalHomeomorph C).symm q.val.1) := rfl
 
 end TotalArrowTopology
 
@@ -322,10 +323,10 @@ variable [TopologicalSpace (Quiver.Total C)]
 
 private lemma comp_op_eq :
     (fun p : {p : Quiver.Total Cᵒᵖ × Quiver.Total Cᵒᵖ // p.1.right = p.2.left} ↦
-        p.1.1.comp p.1.2 p.2) =
+        p.val.1.comp p.val.2 p.property) =
       ⇑(Opposite.totalHomeomorph C).symm ∘
         (fun q : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-          q.1.1.comp q.1.2 q.2) ∘
+          q.val.1.comp q.val.2 q.property) ∘
         ⇑(Opposite.composablePairsHomeomorph C) := by
   funext ⟨⟨a, b⟩, h⟩
   apply (Opposite.totalHomeomorph C).injective
@@ -355,9 +356,9 @@ theorem isTopologicalCategory_op_iff : IsTopologicalCategory Cᵒᵖ ↔ IsTopol
       Continuous (fun x : C ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) := by
     rw [unit_op_eq, Homeomorph.comp_continuous_iff, Homeomorph.comp_continuous_iff']
   have hc : Continuous (fun p : {p : Quiver.Total Cᵒᵖ × Quiver.Total Cᵒᵖ // p.1.right = p.2.left} ↦
-        p.1.1.comp p.1.2 p.2) ↔
+        p.val.1.comp p.val.2 p.property) ↔
       Continuous (fun q : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-        q.1.1.comp q.1.2 q.2) := by
+        q.val.1.comp q.val.2 q.property) := by
     rw [comp_op_eq, Homeomorph.comp_continuous_iff, Homeomorph.comp_continuous_iff']
   rw [hs, ht, hu, hc]
   tauto

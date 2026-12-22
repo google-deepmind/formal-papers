@@ -47,6 +47,11 @@ Knaster–Kuratowski–Mazurkiewicz simplex intersection theorem.
   `Metric.widim_pi_Icc_ge_card`: exact $\ell^\infty$ cube width dimension
   $\mathrm{widim}_\delta([0, \tau]^n) = n$ for $0 < \delta < \tau$ and wide-coordinate lower bounds
   for coordinate boxes.
+
+## References
+
+* Lei Jin, Yixiao Qiao, *The Hilbert cube contains a minimal subshift of full mean dimension*,
+  arXiv:2102.10339 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,7 +370,7 @@ theorem exists_isEpsEmbeddingWith_nontrivial :
   have hxhalf : (1 / 2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have hnt : Nontrivial (Set.Icc (0 : ℝ) 1) :=
     ⟨⟨0, hx0⟩, ⟨1, hx1⟩, fun h ↦ zero_ne_one (congr_arg Subtype.val h)⟩
-  let f : Set.Icc (0 : ℝ) 1 → ℝ := fun x ↦ min x.1 (1 / 2 : ℝ)
+  let f : Set.Icc (0 : ℝ) 1 → ℝ := fun x ↦ min x.val (1 / 2 : ℝ)
   refine ⟨Set.Icc (0 : ℝ) 1, ℝ, inferInstance, inferInstance, hnt, inferInstance, dist, 1, f,
     TopologicalSpace.isCompatibleMetric_dist, zero_lt_one, ?_, ?_⟩
   · intro hinj
@@ -374,22 +379,22 @@ theorem exists_isEpsEmbeddingWith_nontrivial :
       rw [min_self, min_eq_right (by norm_num : (1 / 2 : ℝ) ≤ 1)]
     have heq := congr_arg Subtype.val (hinj hf_eq)
     norm_num at heq
-  · refine ⟨continuous_subtype_val.min continuous_const, fun x x' h ↦ ?_⟩
-    change min x.1 (1 / 2 : ℝ) = min x'.1 (1 / 2 : ℝ) at h
+  · refine ⟨continuous_subtypeVal.min continuous_const, fun x x' h ↦ ?_⟩
+    change min x.val (1 / 2 : ℝ) = min x'.val (1 / 2 : ℝ) at h
     rw [Subtype.dist_eq, Real.dist_eq]
-    by_cases hx : x.1 ≤ 1 / 2
-    · by_cases hx' : x'.1 ≤ 1 / 2
+    by_cases hx : x.val ≤ 1 / 2
+    · by_cases hx' : x'.val ≤ 1 / 2
       · rw [min_eq_left hx, min_eq_left hx'] at h
         simp [h]
       · push Not at hx'
         rw [min_eq_left hx, min_eq_right hx'.le] at h
-        rw [abs_lt]; constructor <;> linarith [x'.2.2]
+        rw [abs_lt]; constructor <;> linarith [x'.property.2]
     · push Not at hx
-      have hx' : 1 / 2 ≤ x'.1 := by
+      have hx' : 1 / 2 ≤ x'.val := by
         by_contra hlt; push Not at hlt
         rw [min_eq_right hx.le, min_eq_left hlt.le] at h
         linarith
-      rw [abs_lt]; constructor <;> linarith [x.2.2, x'.2.2]
+      rw [abs_lt]; constructor <;> linarith [x.property.2, x'.property.2]
 
 /-- Nontrivial negative witness: there exist nontrivial spaces $X, P$, a compatible metric $\rho$
 on $X$, $\varepsilon > 0$, and a continuous map $f : X \to P$ failing
@@ -438,14 +443,14 @@ end Metric
 section PolyhedralSkeletonHelpers
 
 private lemma kkmSimplex_proj_continuous_and_injective (d : ℕ) :
-    Continuous (fun w : kkmSimplex (Fin (d + 1)) ↦ fun i : Fin d ↦ w.1 i.succ) ∧
-      Injective (fun w : kkmSimplex (Fin (d + 1)) ↦ fun i : Fin d ↦ w.1 i.succ) := by
-  refine ⟨continuous_pi fun i ↦ (continuous_apply i.succ).comp continuous_subtype_val,
+    Continuous (fun w : kkmSimplex (Fin (d + 1)) ↦ fun i : Fin d ↦ w.val i.succ) ∧
+      Injective (fun w : kkmSimplex (Fin (d + 1)) ↦ fun i : Fin d ↦ w.val i.succ) := by
+  refine ⟨continuous_pi fun i ↦ (continuous_apply i.succ).comp continuous_subtypeVal,
     fun w₁ w₂ h ↦ Subtype.ext <| funext <| Fin.cases ?_ (congr_fun h)⟩
-  have h1 := (mem_kkmSimplex_iff.mp w₁.2).2
-  have h2 := (mem_kkmSimplex_iff.mp w₂.2).2
+  have h1 := (mem_kkmSimplex_iff.mp w₁.property).2
+  have h2 := (mem_kkmSimplex_iff.mp w₂.property).2
   rw [Fin.sum_univ_succ] at h1 h2
-  have htail : ∑ i : Fin d, w₁.1 i.succ = ∑ i : Fin d, w₂.1 i.succ :=
+  have htail : ∑ i : Fin d, w₁.val i.succ = ∑ i : Fin d, w₂.val i.succ :=
     Finset.sum_congr rfl fun i _ ↦ congr_fun h i
   linarith
 
@@ -454,14 +459,14 @@ private noncomputable def kkmSimplexHomeomorphConvexHull {E : Type*} [NormedAddC
     kkmSimplex (Fin (d + 1)) ≃ₜ convexHull ℝ (range v) := by
   have : CompactSpace (kkmSimplex (Fin (d + 1))) :=
     isCompact_iff_compactSpace.mp (isCompact_kkmSimplex (Fin (d + 1)))
-  let φ : kkmSimplex (Fin (d + 1)) → E := fun w ↦ ∑ i : Fin (d + 1), w.1 i • v i
+  let φ : kkmSimplex (Fin (d + 1)) → E := fun w ↦ ∑ i : Fin (d + 1), w.val i • v i
   have hφ_cont : Continuous φ := continuous_finsetSum _ fun i _ ↦
-    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
+    ((continuous_apply i).comp continuous_subtypeVal).smul continuous_const
   have hφ_range : range φ = convexHull ℝ (range v) := Subset.antisymm
     (by
       rintro _ ⟨w, rfl⟩
-      have hw := mem_kkmSimplex_iff.mp w.2
-      exact mem_convexHull_of_exists_fintype w.1 v hw.1 hw.2 (fun i ↦ mem_range_self i) rfl)
+      have hw := mem_kkmSimplex_iff.mp w.property
+      exact mem_convexHull_of_exists_fintype w.val v hw.1 hw.2 (fun i ↦ mem_range_self i) rfl)
     (fun x hx ↦ by
       rw [convexHull_range_eq_exists_affineCombination] at hx
       rcases hx with ⟨s, w, hw0, hw1, rfl⟩
@@ -476,11 +481,11 @@ private noncomputable def kkmSimplexHomeomorphConvexHull {E : Type*} [NormedAddC
       simp [φ, w', ite_smul])
   rw [affineIndependent_iff_of_fintype] at hv
   have hφ_inj : Injective φ := fun w₁ w₂ heq ↦ Subtype.ext <| funext fun i ↦ by
-    have hsum0 : ∑ j : Fin (d + 1), (w₁.1 j - w₂.1 j) = 0 := by
-      have h1 := (mem_kkmSimplex_iff.mp w₁.2).2
-      have h2 := (mem_kkmSimplex_iff.mp w₂.2).2
+    have hsum0 : ∑ j : Fin (d + 1), (w₁.val j - w₂.val j) = 0 := by
+      have h1 := (mem_kkmSimplex_iff.mp w₁.property).2
+      have h2 := (mem_kkmSimplex_iff.mp w₂.property).2
       simp [Finset.sum_sub_distrib, h1, h2]
-    have hcomb0 : Finset.univ.weightedVSub v (fun j ↦ w₁.1 j - w₂.1 j) = 0 := by
+    have hcomb0 : Finset.univ.weightedVSub v (fun j ↦ w₁.val j - w₂.val j) = 0 := by
       rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hsum0 (0 : E),
         Finset.weightedVSubOfPoint_apply]
       simpa [φ, sub_smul, Finset.sum_sub_distrib, sub_eq_zero] using heq
@@ -513,12 +518,12 @@ private noncomputable def kkmSimplexHomeomorphFinsetConvexHull {k r : ℕ}
   have hpos : 0 < S.card := Finset.card_pos.mpr hSne
   let eqv : Fin (S.card - 1 + 1) ≃ S :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; omega)).symm
-  have hv_aff : AffineIndependent ℝ (fun j : Fin (S.card - 1 + 1) ↦ p (eqv j).1) :=
+  have hv_aff : AffineIndependent ℝ (fun j : Fin (S.card - 1 + 1) ↦ p (eqv j).val) :=
     (hp.affineIndependent (by omega)).comp_embedding eqv.toEmbedding
-  have hrng : convexHull ℝ (range fun j : Fin (S.card - 1 + 1) ↦ p (eqv j).1) =
+  have hrng : convexHull ℝ (range fun j : Fin (S.card - 1 + 1) ↦ p (eqv j).val) =
       convexHull ℝ (p '' (S : Set (Fin r))) := by
     congr 1; ext u; simp only [mem_range, mem_image, Finset.mem_coe]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eqv j).1, (eqv j).2, hj⟩,
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eqv j).val, (eqv j).property, hj⟩,
       fun ⟨i, hi, hiu⟩ ↦ ⟨eqv.symm ⟨i, hi⟩, by simp [hiu]⟩⟩
   exact (kkmSimplexHomeomorphConvexHull hv_aff).trans (Homeomorph.setCongr hrng)
 
@@ -546,7 +551,7 @@ private lemma isCompact_convexHull_finset_of_inGeneralPosition {k r : ℕ}
 private noncomputable def momentSkeletonSet (d r : ℕ) : Set (EuclideanSpace ℝ (Fin (2 * d + 1))) :=
   let p : Fin r → EuclideanSpace ℝ (Fin (2 * d + 1)) :=
     fun i ↦ EuclideanSpace.momentCurve (2 * d + 1) (i.val : ℝ)
-  ⋃ S : {S : Finset (Fin r) // S.card ≤ d + 1}, convexHull ℝ (p '' (S.1 : Set (Fin r)))
+  ⋃ S : {S : Finset (Fin r) // S.card ≤ d + 1}, convexHull ℝ (p '' (S.val : Set (Fin r)))
 
 private lemma inGeneralPosition_momentSkeletonVertices (d r : ℕ) :
     EuclideanSpace.InGeneralPosition
@@ -559,16 +564,16 @@ private lemma isCompact_and_hasCoveringDimLE_momentSkeletonSet (d r : ℕ) :
     fun i ↦ EuclideanSpace.momentCurve (2 * d + 1) (i.val : ℝ)
   have hp := inGeneralPosition_momentSkeletonVertices d r
   let C : {S : Finset (Fin r) // S.card ≤ d + 1} → Set (EuclideanSpace ℝ (Fin (2 * d + 1))) :=
-    fun S ↦ convexHull ℝ (p '' (S.1 : Set (Fin r)))
+    fun S ↦ convexHull ℝ (p '' (S.val : Set (Fin r)))
   have hC : ∀ S, IsCompact (C S) ∧ HasCoveringDimLE (C S) d := fun S ↦
-    isCompact_convexHull_finset_of_inGeneralPosition hp S.2
+    isCompact_convexHull_finset_of_inGeneralPosition hp S.property
   let F : {S : Finset (Fin r) // S.card ≤ d + 1} → Set (momentSkeletonSet d r) :=
     fun S ↦ (Subtype.val : momentSkeletonSet d r → _) ⁻¹' C S
   have hF_cov : (⋃ S, F S) = univ := eq_univ_of_forall fun ⟨_, hu⟩ ↦
     let ⟨S, huS⟩ := mem_iUnion.mp hu; mem_iUnion.mpr ⟨S, huS⟩
   exact ⟨isCompact_iUnion fun S ↦ (hC S).1,
     hasCoveringDimLE_of_finite_closed_cover
-      (fun S ↦ (hC S).1.isClosed.preimage continuous_subtype_val) hF_cov fun S ↦
+      (fun S ↦ (hC S).1.isClosed.preimage continuous_subtypeVal) hF_cov fun S ↦
         ((Set.subtypePreimageHomeomorph (subset_iUnion C S)).hasCoveringDimLE d).mpr (hC S).2⟩
 
 private lemma hasCoveringDimLE_prod_momentSkeletonSet (d₁ r₁ d₂ r₂ : ℕ) :
@@ -582,17 +587,17 @@ private lemma hasCoveringDimLE_prod_momentSkeletonSet (d₁ r₁ d₂ r₂ : ℕ
   let ι₁ := {S : Finset (Fin r₁) // S.card ≤ d₁ + 1}
   let ι₂ := {S : Finset (Fin r₂) // S.card ≤ d₂ + 1}
   let C₁ : ι₁ → Set (EuclideanSpace ℝ (Fin (2 * d₁ + 1))) :=
-    fun S ↦ convexHull ℝ (p₁ '' (S.1 : Set (Fin r₁)))
+    fun S ↦ convexHull ℝ (p₁ '' (S.val : Set (Fin r₁)))
   let C₂ : ι₂ → Set (EuclideanSpace ℝ (Fin (2 * d₂ + 1))) :=
-    fun S ↦ convexHull ℝ (p₂ '' (S.1 : Set (Fin r₂)))
+    fun S ↦ convexHull ℝ (p₂ '' (S.val : Set (Fin r₂)))
   let F : ι₁ × ι₂ → Set (momentSkeletonSet d₁ r₁ × momentSkeletonSet d₂ r₂) := fun q ↦
     ((Subtype.val : momentSkeletonSet d₁ r₁ → _) ⁻¹' C₁ q.1) ×ˢ
       ((Subtype.val : momentSkeletonSet d₂ r₂ → _) ⁻¹' C₂ q.2)
   have hF_closed : ∀ q, IsClosed (F q) := fun q ↦
-    ((isCompact_convexHull_finset_of_inGeneralPosition hp₁ q.1.2).1.isClosed.preimage
-      continuous_subtype_val).prod
-    ((isCompact_convexHull_finset_of_inGeneralPosition hp₂ q.2.2).1.isClosed.preimage
-      continuous_subtype_val)
+    ((isCompact_convexHull_finset_of_inGeneralPosition hp₁ q.1.property).1.isClosed.preimage
+      continuous_subtypeVal).prod
+    ((isCompact_convexHull_finset_of_inGeneralPosition hp₂ q.2.property).1.isClosed.preimage
+      continuous_subtypeVal)
   have hF_cov : (⋃ q, F q) = univ := eq_univ_of_forall fun ⟨⟨_, hu₁⟩, ⟨_, hu₂⟩⟩ ↦ by
     obtain ⟨S₁, hS₁⟩ := mem_iUnion.mp hu₁
     obtain ⟨S₂, hS₂⟩ := mem_iUnion.mp hu₂
@@ -603,17 +608,17 @@ private lemma hasCoveringDimLE_prod_momentSkeletonSet (d₁ r₁ d₂ r₂ : ℕ
       ((Set.subtypePreimageHomeomorph (subset_iUnion C₁ S₁)).prodCongr
         (Set.subtypePreimageHomeomorph (subset_iUnion C₂ S₂)))
   refine (eProd.hasCoveringDimLE (d₁ + d₂)).mpr ?_
-  rcases S₁.1.eq_empty_or_nonempty with hS₁e | hS₁ne
+  rcases S₁.val.eq_empty_or_nonempty with hS₁e | hS₁ne
   · have : IsEmpty (C₁ S₁) := ⟨fun ⟨_, hx⟩ ↦ by simp [C₁, hS₁e] at hx⟩
     exact hasCoveringDimLT_of_isEmpty _ _
-  · rcases S₂.1.eq_empty_or_nonempty with hS₂e | hS₂ne
+  · rcases S₂.val.eq_empty_or_nonempty with hS₂e | hS₂ne
     · have : IsEmpty (C₂ S₂) := ⟨fun ⟨_, hx⟩ ↦ by simp [C₂, hS₂e] at hx⟩
       exact hasCoveringDimLT_of_isEmpty _ _
-    · let a : ℕ := S₁.1.card - 1
-      let b : ℕ := S₂.1.card - 1
+    · let a : ℕ := S₁.val.card - 1
+      let b : ℕ := S₂.val.card - 1
       let eSimp : (kkmSimplex (Fin (a + 1)) × kkmSimplex (Fin (b + 1))) ≃ₜ ↥(C₁ S₁) × ↥(C₂ S₂) :=
-        (kkmSimplexHomeomorphFinsetConvexHull hp₁ hS₁ne S₁.2).prodCongr
-          (kkmSimplexHomeomorphFinsetConvexHull hp₂ hS₂ne S₂.2)
+        (kkmSimplexHomeomorphFinsetConvexHull hp₁ hS₁ne S₁.property).prodCongr
+          (kkmSimplexHomeomorphFinsetConvexHull hp₂ hS₂ne S₂.property)
       have : CompactSpace (kkmSimplex (Fin (a + 1))) :=
         isCompact_iff_compactSpace.mp (isCompact_kkmSimplex (Fin (a + 1)))
       have : CompactSpace (kkmSimplex (Fin (b + 1))) :=
@@ -626,7 +631,7 @@ private lemma hasCoveringDimLE_prod_momentSkeletonSet (d₁ r₁ d₂ r₂ : ℕ
             (kkmSimplex_proj_continuous_and_injective b).2)).hasCoveringDimLE
           (((prodFinArrowHomeomorph a b).hasCoveringDimLE (a + b)).mpr
             (hasCoveringDimLE_pi_real (a + b)))
-      have hab_le : a + b ≤ d₁ + d₂ := by have := S₁.2; have := S₂.2; omega
+      have hab_le : a + b ≤ d₁ + d₂ := by have := S₁.property; have := S₂.property; omega
       exact ((eSimp.hasCoveringDimLE (a + b)).mp hproj_prod).mono hab_le
 
 private lemma exists_momentSkeleton_epsEmbedding {X : Type u} [TopologicalSpace X] [Nonempty X]
@@ -843,7 +848,7 @@ theorem widimWith_lt_top {X : Type u} [TopologicalSpace X] [CompactSpace X] {ρ 
       (fun _ ↦ Metric.isOpen_ball)
       (fun z _ ↦ mem_iUnion.mpr ⟨z, Metric.mem_ball_self (half_pos hε)⟩)
     let eqv := t.equivFin
-    let U : Fin t.card → Set X := fun i ↦ e.symm ⁻¹' Metric.ball (eqv.symm i).1 (ε / 2)
+    let U : Fin t.card → Set X := fun i ↦ e.symm ⁻¹' Metric.ball (eqv.symm i).val (ε / 2)
     have hUo : ∀ i, IsOpen (U i) := fun i ↦ Metric.isOpen_ball.preimage e.symm.continuous
     have hUc : (⋃ i, U i) = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨z, hzt, hxz⟩ := mem_iUnion₂.mp (ht_cov (mem_univ (e.symm x)))
@@ -853,10 +858,10 @@ theorem widimWith_lt_top {X : Type u} [TopologicalSpace X] [CompactSpace X] {ρ 
         (by rw [Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_fin])).trans
         (Nat.le_succ _)
     have hUmesh : ∀ i, ∀ x ∈ U i, ∀ y ∈ U i, ρ x y < ε := fun i x hx y hy ↦ by
-      have hx' : dist (e.symm x) (eqv.symm i).1 < ε / 2 := Metric.mem_ball.mp hx
-      have hy' : dist (eqv.symm i).1 (e.symm y) < ε / 2 := by
+      have hx' : dist (e.symm x) (eqv.symm i).val < ε / 2 := Metric.mem_ball.mp hx
+      have hy' : dist (eqv.symm i).val (e.symm y) < ε / 2 := by
         rw [dist_comm]; exact Metric.mem_ball.mp hy
-      have htri := dist_triangle (e.symm x) (eqv.symm i).1 (e.symm y)
+      have htri := dist_triangle (e.symm x) (eqv.symm i).val (e.symm y)
       change dist (e.symm x) (e.symm y) < ε
       linarith
     exact ((widimWith_le_nat_iff_exists_isOpen_cover hρ).mpr
@@ -1186,14 +1191,14 @@ section CubeAndBoxBounds
 
 private def piIccHomeomorph {m : ℕ} (a b : Fin m → ℝ) :
     (∀ j : Fin m, Set.Icc (a j) (b j)) ≃ₜ Set.Icc a b where
-  toFun x := ⟨fun j ↦ (x j).1, fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩
-  invFun y j := ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+  toFun x := ⟨fun j ↦ (x j).val, fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩
+  invFun y j := ⟨y.val j, y.property.1 j, y.property.2 j⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).subtype_mk _
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j)).subtype_mk _
   continuous_invFun :=
-    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
 
 private lemma dist_piIccHomeomorph {m : ℕ} (a b : Fin m → ℝ)
     (x x' : ∀ j : Fin m, Set.Icc (a j) (b j)) :
@@ -1202,7 +1207,7 @@ private lemma dist_piIccHomeomorph {m : ℕ} (a b : Fin m → ℝ)
     ((Subtype.dist_eq _ _).trans_le ((dist_pi_le_iff dist_nonneg).mpr fun j ↦
       dist_le_pi_dist x x' j))
     ((dist_pi_le_iff dist_nonneg).mpr fun j ↦
-      dist_le_pi_dist (piIccHomeomorph a b x).1 (piIccHomeomorph a b x').1 j)
+      dist_le_pi_dist (piIccHomeomorph a b x).val (piIccHomeomorph a b x').val j)
 
 /-- **Exact Gromov width dimension of the $\ell^\infty$ cube** (`Fin n → Set.Icc 0 τ` form): for
 $0 < \delta < \tau$ and $n \in \mathbb{N}$,
@@ -1232,39 +1237,39 @@ theorem widim_pi_Icc_const {δ τ : ℝ} (hδ : 0 < δ) (hδτ : δ < τ) (n : �
     let Δ := kkmSimplex (Fin (n + 1))
     have : CompactSpace Δ := isCompact_iff_compactSpace.mp (isCompact_kkmSimplex (Fin (n + 1)))
     let g : Δ → (Fin n → Set.Icc (0 : ℝ) τ) := fun w i ↦
-      ⟨min τ ((n : ℝ) * τ * w.1 i.succ),
+      ⟨min τ ((n : ℝ) * τ * w.val i.succ),
         le_min hτ.le (mul_nonneg (mul_nonneg (Nat.cast_nonneg n) hτ.le)
-          ((mem_kkmSimplex_iff.mp w.2).1 i.succ)),
+          ((mem_kkmSimplex_iff.mp w.property).1 i.succ)),
         min_le_left _ _⟩
     have hg_cont : Continuous g := continuous_pi fun i ↦
       (continuous_const.min ((continuous_const.mul
-        ((continuous_apply i.succ).comp continuous_subtype_val)))).subtype_mk _
-    have hface : ∀ m : Fin r, ∃ j : Fin (n + 1), ∀ w : Δ, g w ∈ U m → 0 < w.1 j := by
+        ((continuous_apply i.succ).comp continuous_subtypeVal)))).subtype_mk _
+    have hface : ∀ m : Fin r, ∃ j : Fin (n + 1), ∀ w : Δ, g w ∈ U m → 0 < w.val j := by
       intro m
       by_contra hno
       push Not at hno
-      have hex0 : ∀ j : Fin (n + 1), ∃ w : Δ, g w ∈ U m ∧ w.1 j = 0 := fun j ↦ by
+      have hex0 : ∀ j : Fin (n + 1), ∃ w : Δ, g w ∈ U m ∧ w.val j = 0 := fun j ↦ by
         obtain ⟨w, hwU, hwle⟩ := hno j
-        exact ⟨w, hwU, le_antisymm hwle ((mem_kkmSimplex_iff.mp w.2).1 j)⟩
+        exact ⟨w, hwU, le_antisymm hwle ((mem_kkmSimplex_iff.mp w.property).1 j)⟩
       obtain ⟨w₀, hw₀U, hw₀0⟩ := hex0 0
-      have hsum_tail : ∑ i : Fin n, w₀.1 i.succ = 1 := by
-        have h1 := (mem_kkmSimplex_iff.mp w₀.2).2
+      have hsum_tail : ∑ i : Fin n, w₀.val i.succ = 1 := by
+        have h1 := (mem_kkmSimplex_iff.mp w₀.property).2
         rw [Fin.sum_univ_succ, hw₀0, zero_add] at h1
         exact h1
-      have hex_i : ∃ i : Fin n, 1 ≤ (n : ℝ) * w₀.1 i.succ := by
+      have hex_i : ∃ i : Fin n, 1 ≤ (n : ℝ) * w₀.val i.succ := by
         by_contra hall_lt
         push Not at hall_lt
         have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-        have hsum_lt : ∑ i : Fin n, (n : ℝ) * w₀.1 i.succ < ∑ _i : Fin n, (1 : ℝ) :=
+        have hsum_lt : ∑ i : Fin n, (n : ℝ) * w₀.val i.succ < ∑ _i : Fin n, (1 : ℝ) :=
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ hall_lt i
         rw [← Finset.mul_sum, hsum_tail, mul_one, Finset.sum_const, Finset.card_univ,
           Fintype.card_fin, nsmul_one] at hsum_lt
         exact lt_irrefl _ hsum_lt
       obtain ⟨i₀, hi₀⟩ := hex_i
-      have hgw₀ : (g w₀ i₀).1 = τ := min_eq_left <| by nlinarith
+      have hgw₀ : (g w₀ i₀).val = τ := min_eq_left <| by nlinarith
       obtain ⟨w₁, hw₁U, hw₁0⟩ := hex0 i₀.succ
-      have hgw₁ : (g w₁ i₀).1 = 0 := by
-        change min τ ((n : ℝ) * τ * w₁.1 i₀.succ) = 0
+      have hgw₁ : (g w₁ i₀).val = 0 := by
+        change min τ ((n : ℝ) * τ * w₁.val i₀.succ) = 0
         rw [hw₁0, mul_zero]
         exact min_eq_right hτ.le
       have hcoord : τ ≤ dist (g w₀ i₀) (g w₁ i₀) := by
@@ -1275,7 +1280,7 @@ theorem widim_pi_Icc_const {δ τ : ℝ} (hδ : 0 < δ) (hδτ : δ < τ) (n : �
     let V : Fin (n + 1) → Set Δ := fun j ↦ ⋃ (m : Fin r) (_ : idx m = j), g ⁻¹' U m
     have hVo : ∀ j, IsOpen (V j) := fun j ↦
       isOpen_iUnion fun m ↦ isOpen_iUnion fun _ ↦ (hUo m).preimage hg_cont
-    have hV_sub : ∀ j : Fin (n + 1), ∀ w ∈ V j, 0 < w.1 j := fun j w hw ↦ by
+    have hV_sub : ∀ j : Fin (n + 1), ∀ w ∈ V j, 0 < w.val j := fun j w hw ↦ by
       rcases mem_iUnion₂.mp hw with ⟨m, rfl, hwm⟩
       exact hidx m w hwm
     have hVc : (⋃ j, V j) = univ := eq_univ_of_forall fun w ↦ by
@@ -1295,7 +1300,7 @@ theorem widim_pi_Icc_const {δ τ : ℝ} (hδ : 0 < δ) (hδτ : δ < τ) (n : �
         rw [mem_kkmSimplex_iff]
         refine ⟨fun l ↦ by by_cases hlj : l = j <;> simp [hlj], by simp⟩⟩
       obtain ⟨l, hvl⟩ := mem_iUnion.mp (hW_cov ▸ mem_univ v)
-      have hv_pos : 0 < v.1 l := hV_sub l v (hW_cl l (subset_closure hvl))
+      have hv_pos : 0 < v.val l := hV_sub l v (hW_cl l (subset_closure hvl))
       have hlj : l = j := by by_contra hne; simp [v, hne] at hv_pos
       subst hlj; exact ⟨v, subset_closure hvl⟩
     have hΔ_closed : IsClosed Δ := (isCompact_kkmSimplex (Fin (n + 1))).isClosed
@@ -1357,23 +1362,23 @@ theorem widim_pi_Icc_ge_card {m : ℕ} {a b : Fin m → ℝ} (hab : ∀ j, a j �
   let g : (Fin S.card → Set.Icc (0 : ℝ) τ) → (∀ j : Fin m, Set.Icc (a j) (b j)) :=
     fun x j ↦
       if hj : j ∈ S then
-        ⟨a j + (x (e.symm ⟨j, hj⟩)).1,
-          le_add_of_nonneg_right (x (e.symm ⟨j, hj⟩)).2.1,
+        ⟨a j + (x (e.symm ⟨j, hj⟩)).val,
+          le_add_of_nonneg_right (x (e.symm ⟨j, hj⟩)).property.1,
           by
             have hτj : τ ≤ b j - a j := (Finset.mem_filter.mp hj).2
-            linarith [(x (e.symm ⟨j, hj⟩)).2.2]⟩
+            linarith [(x (e.symm ⟨j, hj⟩)).property.2]⟩
       else
         ⟨a j, le_rfl, hab j⟩
   have hg_cont : Continuous g := continuous_pi fun j ↦ by
     by_cases hj : j ∈ S
     · have hval : Continuous fun x : (Fin S.card → Set.Icc (0 : ℝ) τ) ↦
-          a j + (x (e.symm ⟨j, hj⟩)).1 :=
+          a j + (x (e.symm ⟨j, hj⟩)).val :=
         Continuous.add continuous_const
-          ((continuous_subtype_val.comp (continuous_apply (e.symm ⟨j, hj⟩))).congr fun _ ↦ rfl)
+          ((continuous_subtypeVal.comp (continuous_apply (e.symm ⟨j, hj⟩))).congr fun _ ↦ rfl)
       refine (hval.subtype_mk fun x ↦
-        ⟨le_add_of_nonneg_right (x (e.symm ⟨j, hj⟩)).2.1, by
+        ⟨le_add_of_nonneg_right (x (e.symm ⟨j, hj⟩)).property.1, by
           have hτj : τ ≤ b j - a j := (Finset.mem_filter.mp hj).2
-          linarith [(x (e.symm ⟨j, hj⟩)).2.2]⟩).congr fun x ↦ ?_
+          linarith [(x (e.symm ⟨j, hj⟩)).property.2]⟩).congr fun x ↦ ?_
       simp [g, hj]
     · exact (continuous_const (y := (⟨a j, le_rfl, hab j⟩ : Set.Icc (a j) (b j)))).congr
         fun x ↦ by simp [g, hj]
@@ -1381,10 +1386,10 @@ theorem widim_pi_Icc_ge_card {m : ℕ} {a b : Fin m → ℝ} (hab : ∀ j, a j �
     intro x x'
     rw [dist_pi_le_iff dist_nonneg]
     intro k
-    let j : Fin m := (e k).1
-    have hj : j ∈ S := (e k).2
-    have hgx : (g x j).1 = a j + (x k).1 := by simp [g, j, hj]
-    have hgx' : (g x' j).1 = a j + (x' k).1 := by simp [g, j, hj]
+    let j : Fin m := (e k).val
+    have hj : j ∈ S := (e k).property
+    have hgx : (g x j).val = a j + (x k).val := by simp [g, j, hj]
+    have hgx' : (g x' j).val = a j + (x' k).val := by simp [g, j, hj]
     have heq : dist (x k) (x' k) = dist (g x j) (g x' j) := by
       rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, hgx, hgx']
       ring_nf

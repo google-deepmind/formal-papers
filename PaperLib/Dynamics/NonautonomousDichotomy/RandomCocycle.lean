@@ -225,23 +225,23 @@ end IsZActionInvariant
 /-- Restriction of a `ℤ`-action `θ` to a `θ`-invariant set `s ⊆ Ω`. -/
 def zActionRestrict {θ : ℤ → Ω → Ω} {s : Set Ω} (hs : IsZActionInvariant θ s) (n : ℤ) (ω : ↥s) :
     ↥s :=
-  ⟨θ n ω.1, hs.mem n ω.2⟩
+  ⟨θ n ω.val, hs.mem n ω.property⟩
 
 /-- Definitional unfolding of `zActionRestrict`. -/
 theorem zActionRestrict_def {θ : ℤ → Ω → Ω} {s : Set Ω} (hs : IsZActionInvariant θ s) (n : ℤ)
-    (ω : ↥s) : zActionRestrict hs n ω = ⟨θ n ω.1, hs.mem n ω.2⟩ := by
+    (ω : ↥s) : zActionRestrict hs n ω = ⟨θ n ω.val, hs.mem n ω.property⟩ := by
   rfl
 
 /-- Coercion of `zActionRestrict hs n ω` to the ambient space `Ω`. -/
 @[simp, grind =]
 theorem coe_zActionRestrict {θ : ℤ → Ω → Ω} {s : Set Ω} (hs : IsZActionInvariant θ s) (n : ℤ)
-    (ω : ↥s) : (zActionRestrict hs n ω : Ω) = θ n ω.1 := by
+    (ω : ↥s) : (zActionRestrict hs n ω : Ω) = θ n ω.val := by
   rfl
 
 lemma measurable_zActionRestrict {θ : ℤ → Ω → Ω} {μ : Measure Ω}
     (hθ : IsMeasurePreservingZAction θ μ) {s : Set Ω} (hs : IsZActionInvariant θ s) (n : ℤ) :
     Measurable (zActionRestrict hs n) :=
-  ((hθ.measurable n).comp measurable_subtype_coe).subtype_mk
+  ((hθ.measurable n).comp measurable_subtypeVal).subtype_mk
 
 lemma zActionRestrict_zero {θ : ℤ → Ω → Ω} {μ : Measure Ω} (hθ : IsMeasurePreservingZAction θ μ)
     {s : Set Ω} (hs : IsZActionInvariant θ s) (ω : ↥s) :

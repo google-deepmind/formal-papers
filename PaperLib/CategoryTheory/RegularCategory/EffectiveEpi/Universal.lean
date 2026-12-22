@@ -70,6 +70,11 @@ pullbacks, regular categories, finitary pre-extensive categories, and the catego
   `PaperLib.CategoryTheory.exists_not_universalEffectiveEpi`,
   `PaperLib.CategoryTheory.exists_isRegularEpi_not_universalEffectiveEpi`: `[Nontrivial]`
   non-vacuity and sharp separation witnesses.
+
+## References
+
+* George Janelidze, Manuela Sobral, *Strict monadic topology II: descent for closure spaces*,
+  arXiv:2310.16636 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -4,12 +4,13 @@ public import PaperLib.LinearAlgebra.CliffordAlgebra.BerezinIntegral
 public import PaperLib.LinearAlgebra.Determinant.Pfaffian
 public import PaperLib.LinearAlgebra.ExteriorAlgebra.KunnethIntegration
 public import Mathlib.Data.Finset.NoncommProd
+public import TauCeti.Data.Fin.Sum
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 import PaperLib.LinearAlgebra.ExteriorAlgebra.EulerDerivation
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.LinearAlgebra.Basis.Prod
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Berezin Gaussian Integrals: Pfaffian and Determinant Laws
@@ -41,6 +42,11 @@ Clifford exponentials to Pfaffians and determinants.
   `ExteriorAlgebra.exists_singular_bivariate_topIntegral_eq_zero`
 
 All declarations use standard Lean axioms.
+
+## References
+
+* Masoud Khalkhali, Nathan Pagliaroli, Luuk S. Verhoeven, *Large N limit of fuzzy geometries
+  coupled to fermions*, arXiv:2405.05056 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,19 +56,6 @@ namespace ExteriorAlgebra
 section AlternatingPairExp
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Product of two degree-`1` generators `ι R x * ι R y` lies in `⋀[R]^2 M`. -/
-theorem ι_mul_ι_mem_exteriorPower_two (x y : M) : ι R x * ι R y ∈ ⋀[R]^2 M := by
-  simpa only [Nat.add_eq] using
-    TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower x
-      (TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one y)
-
-/-- Square of a pure quadratic monomial `(ι R x * ι R y)^2 = 0`. -/
-theorem ι_mul_ι_sq_zero (x y : M) : (ι R x * ι R y) * (ι R x * ι R y) = 0 := by
-  have hswap : ι R y * ι R x = -(ι R x * ι R y) :=
-    eq_neg_of_add_eq_zero_left (ι_add_mul_swap y x)
-  rw [mul_assoc, ← mul_assoc (ι R y) (ι R x), hswap, neg_mul, mul_neg, mul_assoc,
-    ← mul_assoc (ι R x) (ι R x), ι_sq_zero, zero_mul, neg_zero]
 
 private lemma commute_of_mem_two (x y : ExteriorAlgebra R M) (hx : x ∈ ⋀[R]^2 M) :
     Commute x y :=
@@ -119,7 +112,7 @@ theorem pairBilinElement_mem_exteriorPower_two {n : ℕ} (b : Module.Basis (Fin 
     (A : Matrix (Fin n) (Fin n) R) :
     pairBilinElement b A ∈ ⋀[R]^2 M :=
   Submodule.sum_mem _ fun _ _ ↦ Submodule.sum_mem _ fun _ _ ↦
-    Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
+    Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
 
 /-- Functoriality of `pairBilinElement` under a linear map sending basis `b₁` to `b₂`. -/
 theorem map_pairBilinElement {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ}
@@ -135,7 +128,7 @@ theorem pairBilinElement_eq_two_smul_sum_of_isAlternating {n : ℕ}
     (hA : A.IsAlternating) :
     pairBilinElement b A =
       (2 : R) • ∑ p : {p : Fin n × Fin n // p.1 < p.2},
-        A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)) := by
+        A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)) := by
   classical
   have hsplit :
       (∑ i : Fin n, ∑ j : Fin n, A i j • (ι R (b i) * ι R (b j))) =
@@ -175,7 +168,7 @@ theorem pairBilinElement_eq_two_smul_sum_of_isAlternating {n : ℕ}
   refine Finset.sum_bij (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun p _ ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩, rfl⟩)
+    (fun p _ ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩, rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- The **characteristic-free Grassmann exponential** `∏_{i < j} (1 + A_{i,j} θ_i θ_j)` of an
@@ -183,11 +176,12 @@ theorem pairBilinElement_eq_two_smul_sum_of_isAlternating {n : ℕ}
 noncomputable def exteriorPairExp {n : ℕ} (b : Module.Basis (Fin n) R M)
     (A : Matrix (Fin n) (Fin n) R) : ExteriorAlgebra R M :=
   (Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}).noncommProd
-    (fun p ↦ 1 + A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)))
+    (fun p ↦ 1 + A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)))
     ((pairwise_commute_one_add_of_mem_exteriorPower_two
       (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-        A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)))
-      fun _p ↦ Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)).mono
+        A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)))
+      fun _p ↦ Submodule.smul_mem _ _
+        (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)).mono
       (Set.subset_univ _))
 
 /-- Definitional unfolding of `ExteriorAlgebra.exteriorPairExp`. -/
@@ -195,11 +189,12 @@ theorem exteriorPairExp_def {n : ℕ} (b : Module.Basis (Fin n) R M)
     (A : Matrix (Fin n) (Fin n) R) :
     exteriorPairExp b A =
       (Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}).noncommProd
-        (fun p ↦ 1 + A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)))
+        (fun p ↦ 1 + A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)))
         ((pairwise_commute_one_add_of_mem_exteriorPower_two
           (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦
-            A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)))
-          fun _p ↦ Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)).mono
+            A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)))
+          fun _p ↦ Submodule.smul_mem _ _
+            (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)).mono
           (Set.subset_univ _)) := by
   rfl
 
@@ -210,7 +205,8 @@ theorem exteriorPairExp_zero {n : ℕ} (b : Module.Basis (Fin n) R M) :
   rw [exteriorPairExp_def]
   have hconst : ∀ p ∈ (Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}),
       (1 : ExteriorAlgebra R M) +
-        (0 : Matrix (Fin n) (Fin n) R) p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)) = 1 := by
+        (0 : Matrix (Fin n) (Fin n) R) p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)) =
+            1 := by
     intro p _; simp
   rw [Finset.noncommProd_eq_pow_card _ _ _ 1 hconst, one_pow]
 
@@ -224,11 +220,11 @@ theorem exteriorPairExp_mem_evenOdd_zero {n : ℕ} (b : Module.Basis (Fin n) R M
   · simpa only [zero_add] using
       CliffordAlgebra.evenOdd_mul_le (0 : QuadraticForm R M) 0 0 (Submodule.mul_mem_mul ha hb)
   · refine add_mem (SetLike.one_mem_graded _) (Submodule.smul_mem _ _ ?_)
-    have h1 : ι R (b p.1.1) ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) 1 :=
-      CliffordAlgebra.ι_mem_evenOdd_one (0 : QuadraticForm R M) (b p.1.1)
-    have h2 : ι R (b p.1.2) ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) 1 :=
-      CliffordAlgebra.ι_mem_evenOdd_one (0 : QuadraticForm R M) (b p.1.2)
-    have hm : ι R (b p.1.1) * ι R (b p.1.2) ∈
+    have h1 : ι R (b p.val.1) ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) 1 :=
+      CliffordAlgebra.ι_mem_evenOdd_one (0 : QuadraticForm R M) (b p.val.1)
+    have h2 : ι R (b p.val.2) ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) 1 :=
+      CliffordAlgebra.ι_mem_evenOdd_one (0 : QuadraticForm R M) (b p.val.2)
+    have hm : ι R (b p.val.1) * ι R (b p.val.2) ∈
         CliffordAlgebra.evenOdd (0 : QuadraticForm R M) (1 + 1) :=
       CliffordAlgebra.evenOdd_mul_le (0 : QuadraticForm R M) 1 1 (Submodule.mul_mem_mul h1 h2)
     have h11 : (1 + 1 : ZMod 2) = 0 := by decide
@@ -242,31 +238,33 @@ theorem exteriorPairExp_add {n : ℕ} (b : Module.Basis (Fin n) R M)
     exteriorPairExp b (A + B) = exteriorPairExp b A * exteriorPairExp b B := by
   rw [exteriorPairExp_def, exteriorPairExp_def, exteriorPairExp_def]
   let f : {p : Fin n × Fin n // p.1 < p.2} → ExteriorAlgebra R M :=
-    fun p ↦ 1 + A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))
+    fun p ↦ 1 + A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))
   let g : {p : Fin n × Fin n // p.1 < p.2} → ExteriorAlgebra R M :=
-    fun p ↦ 1 + B p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))
-  have hfg : ∀ p, (1 + (A + B) p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))) = f p * g p := by
+    fun p ↦ 1 + B p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))
+  have hfg : ∀ p, (1 + (A + B) p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))) =
+      f p * g p := by
     intro p
     dsimp only [f, g]
     have hsq :
-        (A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))) *
-          (B p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))) = 0 := by
-      rw [smul_mul_smul_comm, ι_mul_ι_sq_zero, smul_zero]
+        (A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))) *
+          (B p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))) = 0 := by
+      rw [smul_mul_smul_comm, TauCeti.ExteriorAlgebra.ι_mul_ι_mul_self_eq_zero, smul_zero]
     rw [add_mul, mul_add, mul_add, one_mul, one_mul, mul_one, hsq, add_zero, add_assoc]
     congr 1
     rw [Matrix.add_apply, add_smul, add_comm]
   have hc_ff : (↑(Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}) :
       Set {p : Fin n × Fin n // p.1 < p.2}).Pairwise (Function.onFun Commute f) :=
     (pairwise_commute_one_add_of_mem_exteriorPower_two _ fun _ ↦ Submodule.smul_mem _ _
-      (ι_mul_ι_mem_exteriorPower_two _ _)).mono (Set.subset_univ _)
+      (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)).mono (Set.subset_univ _)
   have hc_gg : (↑(Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}) :
       Set {p : Fin n × Fin n // p.1 < p.2}).Pairwise (Function.onFun Commute g) :=
     (pairwise_commute_one_add_of_mem_exteriorPower_two _ fun _ ↦ Submodule.smul_mem _ _
-      (ι_mul_ι_mem_exteriorPower_two _ _)).mono (Set.subset_univ _)
+      (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)).mono (Set.subset_univ _)
   have hc_gf : (↑(Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}) :
       Set {p : Fin n × Fin n // p.1 < p.2}).Pairwise (fun x y ↦ Commute (g x) (f y)) :=
     fun x _ _ _ _ ↦ (Commute.one_left _).add_left
-      (commute_of_mem_two _ _ (Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)))
+      (commute_of_mem_two _ _ (Submodule.smul_mem _ _
+        (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)))
   rw [Finset.noncommProd_congr rfl (fun p _ ↦ hfg p)]
   exact Finset.noncommProd_mul_distrib f g hc_ff hc_gg hc_gf
 
@@ -315,7 +313,7 @@ private lemma topIntegral_map_of_basis_eq {N : Type*} [AddCommGroup N] [Module R
     have hsc : (sc : Finset (Fin n)) = s := rfl
     have hmem₂ : map f (b₁.ExteriorAlgebra s) ∈ ⋀[R]^s.card N := by
       rw [← hsc, basis_eq_coe_basis b₁ sc, ← exteriorPower.coe_map f]
-      exact (exteriorPower.map s.card f (b₁.exteriorPower s.card sc)).2
+      exact (exteriorPower.map s.card f (b₁.exteriorPower s.card sc)).property
     rw [b₂.topIntegral_eq_zero_of_mem_exteriorPower_lt hmem₂
         (by simpa only [Fintype.card_fin] using hcard),
       b₁.topIntegral_basis_of_ne hs]
@@ -377,7 +375,7 @@ private lemma topIntegral_tail_incl {m : ℕ}
     have hmem_map : map incl (e_sub.ExteriorAlgebra s) ∈
         ⋀[R]^s.card (Fin (2 * (m + 1)) → R) := by
       rw [← hsc, basis_eq_coe_basis e_sub sc, ← exteriorPower.coe_map incl]
-      exact (exteriorPower.map s.card incl (e_sub.exteriorPower s.card sc)).2
+      exact (exteriorPower.map s.card incl (e_sub.exteriorPower s.card sc)).property
     have hmem_tot : ι R (e 0) * ι R (e 1) * map incl (e_sub.ExteriorAlgebra s) ∈
         ⋀[R]^(s.card + 2) (Fin (2 * (m + 1)) → R) := by
       rw [mul_assoc]
@@ -446,18 +444,18 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
     let e_sub := Pi.basisFun R (Fin (2 * m))
     let Pair := {p : Fin (2 * (m + 1)) × Fin (2 * (m + 1)) // p.1 < p.2}
     let u : Pair → ExteriorAlgebra R (Fin (2 * (m + 1)) → R) :=
-      fun p ↦ 1 + A p.1.1 p.1.2 • (ι R (e p.1.1) * ι R (e p.1.2))
+      fun p ↦ 1 + A p.val.1 p.val.2 • (ι R (e p.val.1) * ι R (e p.val.2))
     let hu : (Set.univ : Set Pair).Pairwise (Function.onFun Commute u) :=
       pairwise_commute_one_add_of_mem_exteriorPower_two _ fun _ ↦
-        Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
-    let Sp : Finset Pair := Finset.univ.filter (fun p ↦ 0 < p.1.1)
+        Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
+    let Sp : Finset Pair := Finset.univ.filter (fun p ↦ 0 < p.val.1)
     let fk : Fin (2 * m) → Fin (2 * (m + 1)) := fun j ↦ (k.succAbove j).succ
     e.topIntegral (ι R (e 0) * ι R (e k.succ) * Sp.noncommProd u (hu.mono (Set.subset_univ _))) =
       (-1 : R) ^ (k : ℕ) *
         e_sub.topIntegral (exteriorPairExp e_sub (A.submatrix fk fk)) := by
   intro e e_sub Pair u hu Sp fk
-  let Sh : Finset Pair := Sp.filter (fun p ↦ p.1.1 = k.succ ∨ p.1.2 = k.succ)
-  let Sm : Finset Pair := Sp.filter (fun p ↦ p.1.1 ≠ k.succ ∧ p.1.2 ≠ k.succ)
+  let Sh : Finset Pair := Sp.filter (fun p ↦ p.val.1 = k.succ ∨ p.val.2 = k.succ)
+  let Sm : Finset Pair := Sp.filter (fun p ↦ p.val.1 ≠ k.succ ∧ p.val.2 ≠ k.succ)
   have hdisj_k : Disjoint Sh Sm := by
     rw [Finset.disjoint_filter]
     intro p _ hh hm; rcases hh with h1 | h2 <;> [exact hm.1 h1; exact hm.2 h2]
@@ -476,15 +474,15 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
     | empty => simp
     | @insert p t hp iht =>
       rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hp, ← mul_assoc]
-      have hpk : p.1.1 = k.succ ∨ p.1.2 = k.succ :=
+      have hpk : p.val.1 = k.succ ∨ p.val.2 = k.succ :=
         (Finset.mem_filter.mp (ht (Finset.mem_insert_self p t))).2
       have hιp : ι R (e k.succ) * u p = ι R (e k.succ) := by
         dsimp only [u]
         rw [mul_add (ι R (e k.succ)), mul_one, mul_smul_comm]
-        have hvan : ι R (e k.succ) * (ι R (e p.1.1) * ι R (e p.1.2)) = 0 := by
+        have hvan : ι R (e k.succ) * (ι R (e p.val.1) * ι R (e p.val.2)) = 0 := by
           rcases hpk with h1 | h2
           · rw [h1, ← mul_assoc, ι_sq_zero, zero_mul]
-          · have hswap : ι R (e p.1.1) * ι R (e p.1.2) = -(ι R (e p.1.2) * ι R (e p.1.1)) :=
+          · have hswap : ι R (e p.val.1) * ι R (e p.val.2) = -(ι R (e p.val.2) * ι R (e p.val.1)) :=
               eq_neg_of_add_eq_zero_left (ι_add_mul_swap _ _)
             rw [hswap, mul_neg, ← mul_assoc, h2, ι_sq_zero, zero_mul, neg_zero]
         rw [hvan, smul_zero, add_zero]
@@ -522,8 +520,6 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
       simp only [Module.Basis.toMatrix_apply, Function.comp_apply, Tk,
         Module.Basis.constr_basis, Module.Basis.repr_self, Finsupp.single_apply,
         Matrix.submatrix_apply, id_eq, Matrix.one_apply]
-      congr 1
-      exact propext eq_comm
     rw [hmat, Matrix.det_permute', Matrix.det_one, mul_one]
     have hsign : σ.sign = (-1 : ℤˣ) ^ (k : ℕ) := by
       dsimp only [σ]
@@ -544,10 +540,11 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
       map incl (exteriorPairExp e_sub (A.submatrix fk fk)) =
         (Finset.univ : Finset {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2}).noncommProd
           (fun p : {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ↦
-            1 + (A.submatrix fk fk) p.1.1 p.1.2 •
-              (ι R (incl (e_sub p.1.1)) * ι R (incl (e_sub p.1.2))))
+            1 + (A.submatrix fk fk) p.val.1 p.val.2 •
+              (ι R (incl (e_sub p.val.1)) * ι R (incl (e_sub p.val.2))))
           ((pairwise_commute_one_add_of_mem_exteriorPower_two _ fun _ ↦
-            Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)).mono
+            Submodule.smul_mem _ _
+              (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)).mono
             (Set.subset_univ _)) := by
     rw [exteriorPairExp_def, Finset.map_noncommProd]
     refine Finset.noncommProd_congr rfl (fun p _ ↦ ?_) _
@@ -559,15 +556,15 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
     congr 1
     rw [hmap_incl, Finset.map_noncommProd]
     refine noncommProd_bij_eq Finset.univ Sm _ u _ _
-      (fun p ↦ ⟨(fk p.1.1, fk p.1.2), hfk_strict p.2⟩) ?_ ?_ ?_ ?_
+      (fun p ↦ ⟨(fk p.val.1, fk p.val.2), hfk_strict p.property⟩) ?_ ?_ ?_ ?_
     · intro p _
       have hne : ∀ j : Fin (2 * m), fk j ≠ k.succ := fun j hj ↦
         Fin.succAbove_ne k j (Fin.succ_inj.mp hj)
       exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.succ_pos _⟩,
-        hne p.1.1, hne p.1.2⟩
+        hne p.val.1, hne p.val.2⟩
     · intro p₁ _ p₂ _ h
-      have h1 := congrArg (fun q : Pair ↦ q.1.1) h
-      have h2 := congrArg (fun q : Pair ↦ q.1.2) h
+      have h1 := congrArg (fun q : Pair ↦ q.val.1) h
+      have h2 := congrArg (fun q : Pair ↦ q.val.2) h
       exact Subtype.ext (Prod.ext (hfk_strict.injective h1) (hfk_strict.injective h2))
     · intro q hq
       simp only [Sm, Sp, Finset.mem_filter, Finset.mem_univ, true_and] at hq
@@ -578,9 +575,9 @@ private lemma topIntegral_exteriorPairExp_term {m : ℕ}
         obtain ⟨i', rfl⟩ := Fin.eq_succ_of_ne_zero (ne_of_gt hi0)
         obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq (fun h ↦ hik (congrArg Fin.succ h))
         exact ⟨j, congrArg Fin.succ hj⟩
-      obtain ⟨j1, hj1⟩ := lift_idx q.1.1 hq_pos hq1
-      obtain ⟨j2, hj2⟩ := lift_idx q.1.2 (lt_trans hq_pos q.2) hq2
-      have hj12 : j1 < j2 := hfk_strict.lt_iff_lt.mp (by rw [hj1, hj2]; exact q.2)
+      obtain ⟨j1, hj1⟩ := lift_idx q.val.1 hq_pos hq1
+      obtain ⟨j2, hj2⟩ := lift_idx q.val.2 (lt_trans hq_pos q.property) hq2
+      have hj12 : j1 < j2 := hfk_strict.lt_iff_lt.mp (by rw [hj1, hj2]; exact q.property)
       exact ⟨⟨(j1, j2), hj12⟩, Finset.mem_univ _, by apply Subtype.ext; ext <;> simp [hj1, hj2]⟩
     · intro p _
       dsimp only [u]
@@ -598,7 +595,7 @@ private lemma topIntegral_exteriorPairExp_piBasisFun (m : ℕ) :
     intro A hA
     rw [hA.pfaffian_zero]
     have hempty : IsEmpty {p : Fin (2 * 0) × Fin (2 * 0) // p.1 < p.2} :=
-      ⟨fun p ↦ Fin.elim0 p.1.1⟩
+      ⟨fun p ↦ Fin.elim0 p.val.1⟩
     rw [exteriorPairExp_def, Finset.univ_eq_empty, Finset.noncommProd_empty]
     have huniv : (Finset.univ : Finset (Fin (2 * 0))) = ∅ :=
       Finset.eq_empty_of_forall_notMem fun x ↦ Fin.elim0 x
@@ -610,19 +607,19 @@ private lemma topIntegral_exteriorPairExp_piBasisFun (m : ℕ) :
     let e := Pi.basisFun R (Fin (2 * (m + 1)))
     let Pair := {p : Fin (2 * (m + 1)) × Fin (2 * (m + 1)) // p.1 < p.2}
     let u : Pair → ExteriorAlgebra R (Fin (2 * (m + 1)) → R) :=
-      fun p ↦ 1 + A p.1.1 p.1.2 • (ι R (e p.1.1) * ι R (e p.1.2))
+      fun p ↦ 1 + A p.val.1 p.val.2 • (ι R (e p.val.1) * ι R (e p.val.2))
     have hu_comm : (Set.univ : Set Pair).Pairwise (Function.onFun Commute u) :=
       pairwise_commute_one_add_of_mem_exteriorPower_two _ fun _ ↦ Submodule.smul_mem _ _
-        (ι_mul_ι_mem_exteriorPower_two _ _)
-    let S0 : Finset Pair := Finset.univ.filter (fun p ↦ p.1.1 = 0)
-    let Sp : Finset Pair := Finset.univ.filter (fun p ↦ 0 < p.1.1)
+        (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
+    let S0 : Finset Pair := Finset.univ.filter (fun p ↦ p.val.1 = 0)
+    let Sp : Finset Pair := Finset.univ.filter (fun p ↦ 0 < p.val.1)
     have hdisj : Disjoint S0 Sp := by
       rw [Finset.disjoint_filter]
       intro p _ h0 hp; exact absurd (h0 ▸ hp) (lt_irrefl 0)
     have hunion : S0 ∪ Sp = Finset.univ := by
       ext p
       simp only [S0, Sp, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨fun _ ↦ trivial, fun _ ↦ (eq_or_lt_of_le (Fin.zero_le p.1.1)).imp_left Eq.symm⟩
+      exact ⟨fun _ ↦ trivial, fun _ ↦ (eq_or_lt_of_le (Fin.zero_le p.val.1)).imp_left Eq.symm⟩
     have hexp_split :
         exteriorPairExp e A =
           S0.noncommProd u (hu_comm.mono (Set.subset_univ _)) *
@@ -632,25 +629,25 @@ private lemma topIntegral_exteriorPairExp_piBasisFun (m : ℕ) :
         S0.noncommProd u (hu_comm.mono (Set.subset_univ _)) =
           1 + ∑ k : Fin (2 * m + 1), A 0 k.succ • (ι R (e 0) * ι R (e k.succ)) := by
       let f0 : Pair → ExteriorAlgebra R (Fin (2 * (m + 1)) → R) :=
-        fun p ↦ A p.1.1 p.1.2 • (ι R (e p.1.1) * ι R (e p.1.2))
+        fun p ↦ A p.val.1 p.val.2 • (ι R (e p.val.1) * ι R (e p.val.2))
       have hmul0 : ∀ p ∈ S0, ∀ q ∈ S0, f0 p * f0 q = 0 := by
         intro p hp q hq
-        have hp0 : p.1.1 = 0 := (Finset.mem_filter.mp hp).2
-        have hq0 : q.1.1 = 0 := (Finset.mem_filter.mp hq).2
+        have hp0 : p.val.1 = 0 := (Finset.mem_filter.mp hp).2
+        have hq0 : q.val.1 = 0 := (Finset.mem_filter.mp hq).2
         dsimp only [f0]
         rw [hp0, hq0, smul_mul_smul_comm]
-        have hswap : ι R (e p.1.2) * ι R (e 0) = -(ι R (e 0) * ι R (e p.1.2)) :=
+        have hswap : ι R (e p.val.2) * ι R (e 0) = -(ι R (e 0) * ι R (e p.val.2)) :=
           eq_neg_of_add_eq_zero_left (ι_add_mul_swap _ _)
-        rw [mul_assoc (ι R (e 0)), ← mul_assoc (ι R (e p.1.2)), hswap, neg_mul, mul_neg,
+        rw [mul_assoc (ι R (e 0)), ← mul_assoc (ι R (e p.val.2)), hswap, neg_mul, mul_neg,
           ← mul_assoc, ← mul_assoc, ι_sq_zero, zero_mul, zero_mul, neg_zero, smul_zero]
       rw [noncommProd_one_add_of_mul_eq_zero S0 f0 _ hmul0]
       congr 1
       refine (Finset.sum_bij (fun k _ ↦ ⟨(0, k.succ), Fin.succ_pos k⟩)
         (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-        (fun k₁ _ k₂ _ h ↦ Fin.succ_inj.mp (congrArg (fun p : Pair ↦ p.1.2) h))
+        (fun k₁ _ k₂ _ h ↦ Fin.succ_inj.mp (congrArg (fun p : Pair ↦ p.val.2) h))
         (fun p hp ↦ ?_) (fun _ _ ↦ rfl)).symm
-      have hp0 : p.1.1 = 0 := (Finset.mem_filter.mp hp).2
-      obtain ⟨k, hk⟩ := Fin.eq_succ_of_ne_zero (ne_of_gt (hp0 ▸ p.2))
+      have hp0 : p.val.1 = 0 := (Finset.mem_filter.mp hp).2
+      obtain ⟨k, hk⟩ := Fin.eq_succ_of_ne_zero (ne_of_gt (hp0 ▸ p.property))
       exact ⟨k, Finset.mem_univ _, Subtype.ext (Prod.ext hp0.symm hk.symm)⟩
     let Pplus := Sp.noncommProd u (hu_comm.mono (Set.subset_univ _))
     have hPplus_zero : e.topIntegral Pplus = 0 := by
@@ -664,14 +661,14 @@ private lemma topIntegral_exteriorPairExp_piBasisFun (m : ℕ) :
         dsimp only [Pplus]
         rw [Finset.map_noncommProd]
         refine Finset.noncommProd_congr rfl (fun p hp ↦ ?_) _
-        have hp_pos : 0 < p.1.1 := (Finset.mem_filter.mp hp).2
-        have h1 : p0 (e p.1.1) = e p.1.1 := by
+        have hp_pos : 0 < p.val.1 := (Finset.mem_filter.mp hp).2
+        have h1 : p0 (e p.val.1) = e p.val.1 := by
           dsimp only [p0]
           rw [Module.Basis.constr_basis, ite_eq_right_iff.mpr (fun h ↦ absurd h (ne_of_gt hp_pos))]
-        have h2 : p0 (e p.1.2) = e p.1.2 := by
+        have h2 : p0 (e p.val.2) = e p.val.2 := by
           dsimp only [p0]
           rw [Module.Basis.constr_basis,
-            ite_eq_right_iff.mpr (fun h ↦ absurd h (ne_of_gt (lt_trans hp_pos p.2)))]
+            ite_eq_right_iff.mpr (fun h ↦ absurd h (ne_of_gt (lt_trans hp_pos p.property)))]
         simp only [u, map_add, map_one, map_smul, map_mul, map_apply_ι, h1, h2]
       rw [← hp0_fix, e.topIntegral_map p0 Pplus, hp0_det, zero_mul]
     rw [hexp_split, hS0_eq, add_mul, one_mul, Finset.sum_mul, map_add, hPplus_zero, zero_add,
@@ -908,17 +905,18 @@ theorem truncExp_smul_pairBilinElement_eq_exteriorPairExp {n N : ℕ}
   rw [pairBilinElement_eq_two_smul_sum_of_isAlternating b hA, smul_comm c (2 : R),
     smul_smul, Finset.smul_sum]
   let f : {p : Fin n × Fin n // p.1 < p.2} → ExteriorAlgebra R M :=
-    fun p ↦ ((2 * c) • A) p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2))
+    fun p ↦ ((2 * c) • A) p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2))
   have hf_sum :
       (∑ p : {p : Fin n × Fin n // p.1 < p.2},
-        (2 * c) • (A p.1.1 p.1.2 • (ι R (b p.1.1) * ι R (b p.1.2)))) = ∑ p, f p := by
+        (2 * c) • (A p.val.1 p.val.2 • (ι R (b p.val.1) * ι R (b p.val.2)))) = ∑ p, f p := by
     refine Finset.sum_congr rfl fun p _ ↦ ?_; simp [f, smul_smul]
   have hcomm := pairwise_commute_of_mem_exteriorPower_two f fun _ ↦
-    Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
+    Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
   have hsq : ∀ p ∈ (Finset.univ : Finset {p : Fin n × Fin n // p.1 < p.2}), f p * f p = 0 := by
-    intro p _; dsimp only [f]; rw [smul_mul_smul_comm, ι_mul_ι_sq_zero, smul_zero]
+    intro p _; dsimp only [f]
+    rw [smul_mul_smul_comm, TauCeti.ExteriorAlgebra.ι_mul_ι_mul_self_eq_zero, smul_zero]
   have hcomm1 := pairwise_commute_one_add_of_mem_exteriorPower_two f fun _ ↦
-    Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
+    Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
   rw [hf_sum, truncExp_sum_eq_noncommProd Finset.univ f (hcomm.mono (Set.subset_univ _)) hsq
     (hcomm1.mono (Set.subset_univ _)) (by simpa only [Finset.card_univ] using hN),
     exteriorPairExp_def]
@@ -1036,66 +1034,34 @@ section BivariateGaussian
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- The interleaving equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending `inl i ↦ 2 * i` and
-`inr i ↦ 2 * i + 1`. -/
-def interleaveProdEquiv (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (2 * n) where
-  toFun
-    | .inl i => ⟨2 * i.1, by omega⟩
-    | .inr i => ⟨2 * i.1 + 1, by omega⟩
-  invFun k := if k.1 % 2 = 0 then .inl ⟨k.1 / 2, by omega⟩ else .inr ⟨k.1 / 2, by omega⟩
-  left_inv
-    | .inl i => by
-      have hm : (2 * i.1) % 2 = 0 := by omega
-      dsimp only
-      rw [ite_eq_left_iff.mpr (fun h ↦ absurd hm h)]
-      exact congrArg Sum.inl (Fin.ext (by dsimp only; omega))
-    | .inr i => by
-      have hm : (2 * i.1 + 1) % 2 ≠ 0 := by omega
-      dsimp only
-      rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hm)]
-      exact congrArg Sum.inr (Fin.ext (by dsimp only; omega))
-  right_inv k := by
-    dsimp only
-    split_ifs <;> exact Fin.ext (by dsimp only; omega)
-
-/-- Definitional evaluation of `interleaveProdEquiv` at `.inl i`. -/
-@[simp, grind =]
-theorem interleaveProdEquiv_inl {n : ℕ} (i : Fin n) :
-    interleaveProdEquiv n (.inl i) = ⟨2 * i.1, by omega⟩ := by
-  rfl
-
-/-- Definitional evaluation of `interleaveProdEquiv` at `.inr i`. -/
-@[simp, grind =]
-theorem interleaveProdEquiv_inr {n : ℕ} (i : Fin n) :
-    interleaveProdEquiv n (.inr i) = ⟨2 * i.1 + 1, by omega⟩ := by
-  rfl
-
 /-- The **interleaved product basis** `Fin (2 * n) → M × M` attached to a basis
 `b : Module.Basis (Fin n) R M`, mapping `2 * i ↦ (b i, 0)` and `2 * i + 1 ↦ (0, b i)`. -/
 noncomputable def interleavedProdBasis {n : ℕ} (b : Module.Basis (Fin n) R M) :
     Module.Basis (Fin (2 * n)) R (M × M) :=
-  (b.prod b).reindex (interleaveProdEquiv n)
+  (b.prod b).reindex (TauCeti.finSumFinInterleaveEquiv n)
 
 /-- Definitional unfolding of `ExteriorAlgebra.interleavedProdBasis`. -/
 theorem interleavedProdBasis_def {n : ℕ} (b : Module.Basis (Fin n) R M) :
-    interleavedProdBasis b = (b.prod b).reindex (interleaveProdEquiv n) := by
+    interleavedProdBasis b = (b.prod b).reindex (TauCeti.finSumFinInterleaveEquiv n) := by
   rfl
 
 /-- Evaluation of `interleavedProdBasis b` at an even index `2 * i`. -/
 @[simp, grind =]
 theorem interleavedProdBasis_two_mul {n : ℕ} (b : Module.Basis (Fin n) R M) (i : Fin n) :
-    interleavedProdBasis b ⟨2 * i.1, by omega⟩ = (b i, 0) := by
-  have heq : (interleaveProdEquiv n).symm ⟨2 * i.1, by omega⟩ = .inl i :=
-    (interleaveProdEquiv n).symm_apply_apply (.inl i)
+    interleavedProdBasis b ⟨2 * i.val, by omega⟩ = (b i, 0) := by
+  have heq : (TauCeti.finSumFinInterleaveEquiv n).symm ⟨2 * i.val, by omega⟩ = .inl i := by
+    rw [Equiv.symm_apply_eq]
+    exact (Fin.ext (TauCeti.val_finSumFinInterleaveEquiv_inl i)).symm
   rw [interleavedProdBasis_def, Module.Basis.reindex_apply, heq, Module.Basis.prod_apply]
   rfl
 
 /-- Evaluation of `interleavedProdBasis b` at an odd index `2 * i + 1`. -/
 @[simp, grind =]
 theorem interleavedProdBasis_two_mul_add_one {n : ℕ} (b : Module.Basis (Fin n) R M) (i : Fin n) :
-    interleavedProdBasis b ⟨2 * i.1 + 1, by omega⟩ = (0, b i) := by
-  have heq : (interleaveProdEquiv n).symm ⟨2 * i.1 + 1, by omega⟩ = .inr i :=
-    (interleaveProdEquiv n).symm_apply_apply (.inr i)
+    interleavedProdBasis b ⟨2 * i.val + 1, by omega⟩ = (0, b i) := by
+  have heq : (TauCeti.finSumFinInterleaveEquiv n).symm ⟨2 * i.val + 1, by omega⟩ = .inr i := by
+    rw [Equiv.symm_apply_eq]
+    exact (Fin.ext (TauCeti.val_finSumFinInterleaveEquiv_inr i)).symm
   rw [interleavedProdBasis_def, Module.Basis.reindex_apply, heq, Module.Basis.prod_apply]
   rfl
 
@@ -1139,7 +1105,7 @@ theorem bivariateBilinElement_mem_exteriorPower_two {n : ℕ} (b : Module.Basis 
     (A : Matrix (Fin n) (Fin n) R) :
     bivariateBilinElement b A ∈ ⋀[R]^2 (M × M) :=
   Submodule.sum_mem _ fun _ _ ↦ Submodule.sum_mem _ fun _ _ ↦
-    Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
+    Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
 
 private lemma bivariateBilinElement_eq_sum {n : ℕ} (b : Module.Basis (Fin n) R M)
     (A : Matrix (Fin n) (Fin n) R) :
@@ -1157,7 +1123,7 @@ private lemma bivariate_factor_mem_two {n : ℕ} (b : Module.Basis (Fin n) R M)
   rw [Finset.mul_sum]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   rw [mul_smul_comm]
-  exact Submodule.smul_mem _ _ (ι_mul_ι_mem_exteriorPower_two _ _)
+  exact Submodule.smul_mem _ _ (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _)
 
 private lemma bivariate_factor_sq_zero {n : ℕ} (b : Module.Basis (Fin n) R M)
     (A : Matrix (Fin n) (Fin n) R) (i : Fin n) :
@@ -1174,13 +1140,13 @@ private lemma bivariate_factor_sq_zero {n : ℕ} (b : Module.Basis (Fin n) R M)
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_smul]
   rw [hy]
-  exact ι_mul_ι_sq_zero _ _
+  exact TauCeti.ExteriorAlgebra.ι_mul_ι_mul_self_eq_zero _ _
 
 private lemma list_ofFn_two_mul_prod {G : Type*} [Monoid G] :
     ∀ {n : ℕ} (g : Fin (2 * n) → G),
       (List.ofFn g).prod =
         (List.ofFn fun i : Fin n ↦
-          g ⟨2 * i.1, by omega⟩ * g ⟨2 * i.1 + 1, by omega⟩).prod
+          g ⟨2 * i.val, by omega⟩ * g ⟨2 * i.val + 1, by omega⟩).prod
   | 0, _ => by simp
   | n + 1, g => by
     have hcast :
@@ -1398,8 +1364,8 @@ theorem exists_topIntegral_exteriorPairExp_fin_four_ne_zero (R : Type*) [CommRin
         (Pi.basisFun R (Fin (2 * 2))).topIntegral
           (exteriorPairExp (Pi.basisFun R (Fin (2 * 2))) A) ≠ 0 := by
   let u : {p : Fin (2 * 2) × Fin (2 * 2) // p.1 < p.2} → R := fun p ↦
-    if p.1 = (0, 1) ∨ p.1 = (0, 2) ∨ p.1 = (1, 3) then 1
-    else if p.1 = (2, 3) then 2
+    if p.val = (0, 1) ∨ p.val = (0, 2) ∨ p.val = (1, 3) then 1
+    else if p.val = (2, 3) then 2
     else 0
   let A : Matrix (Fin (2 * 2)) (Fin (2 * 2)) R := Matrix.ofStrictUpper u
   have hA : A.IsAlternating := Matrix.isAlternating_ofStrictUpper u
@@ -1424,7 +1390,7 @@ theorem exists_topIntegral_truncExp_pairBilin_fin_three_eq_zero (R : Type*) [Com
         ∀ (c : R) (K : ℕ),
           (Pi.basisFun R (Fin 3)).topIntegral
             (truncExp K (c • pairBilinElement (Pi.basisFun R (Fin 3)) A)) = 0 := by
-  let u : {p : Fin 3 × Fin 3 // p.1 < p.2} → R := fun p ↦ if p.1 = (0, 1) then 1 else 0
+  let u : {p : Fin 3 × Fin 3 // p.1 < p.2} → R := fun p ↦ if p.val = (0, 1) then 1 else 0
   let A : Matrix (Fin 3) (Fin 3) R := Matrix.ofStrictUpper u
   have hne : A ≠ 0 := by
     intro h

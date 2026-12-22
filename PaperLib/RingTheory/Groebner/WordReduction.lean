@@ -360,7 +360,7 @@ lemma elemReduce_eq_self_of_notMem_support {w : ι → FreeMonoid X}
     have hz : A * w i * C ∉ z.coeff.support := by
       intro hmem
       apply hx
-      rw [Finsupp.mem_support_iff, coeff_add, coeff_single, Finsupp.coe_add, Pi.add_apply]
+      rw [Finsupp.mem_support_iff, coeff_add, coeff_single, FunLike.coe_add, Pi.add_apply]
       classical
       rw [Finsupp.single_eq_of_ne hUV.symm, zero_add]
       exact Finsupp.mem_support_iff.mp hmem
@@ -451,14 +451,14 @@ lemma basisIrreducibleSubmodule_def (w : ι → FreeMonoid X) :
 lemma coe_basisIrreducibleSubmodule_apply (w : ι → FreeMonoid X)
     (u : {U : FreeMonoid X // FreeMonoid.IsIrreducibleWord w U}) :
     ((basisIrreducibleSubmodule R w u : irreducibleSubmodule R w) :
-      MonoidAlgebra R (FreeMonoid X)) = single u.1 1 := by
+      MonoidAlgebra R (FreeMonoid X)) = single u.val 1 := by
   suffices basisIrreducibleSubmodule R w u =
-      ⟨single u.1 1, single_mem_irreducibleSubmodule_of_isIrreducibleWord u.2 1⟩ by
+      ⟨single u.val 1, single_mem_irreducibleSubmodule_of_isIrreducibleWord u.property 1⟩ by
     exact congr_arg Subtype.val this
   rw [Module.Basis.apply_eq_iff, basisIrreducibleSubmodule_def]
   ext v
   classical
-  change (single u.1 (1 : R)).coeff v.1 = _
+  change (single u.val (1 : R)).coeff v.val = _
   simp [Finsupp.single_apply, Subtype.ext_iff]
 
 /-- A single non-trivial elementary reduction step $x \to y$: $A w_i C \in \mathrm{supp}(x)$ and
@@ -675,8 +675,8 @@ theorem wellFounded_flip_strictRedStep [WellFoundedLT (FreeMonoid X)] {w : ι �
   rintro y x ⟨A, i, C, hV, rfl⟩
   classical
   have hVy : A * w i * C ∉ (elemReduce w rhs A i C x).coeff.support := by
-    rw [Finsupp.mem_support_iff, not_not, elemReduce_apply, coeff_add, Finsupp.coe_add,
-      Pi.add_apply, coeff_erase, Finsupp.erase_same, zero_add, coeff_smul, Finsupp.smul_apply]
+    rw [Finsupp.mem_support_iff, not_not, elemReduce_apply, coeff_add, FunLike.coe_add,
+      Pi.add_apply, coeff_erase, Finsupp.erase_same, zero_add, coeff_smul_apply]
     have hcoeff0 : (single A (1 : R) * rhs i * single C 1).coeff (A * w i * C) = 0 := by
       by_contra hne
       exact lt_irrefl (A * w i * C) (hcompat.lt_of_mem_support_mul_rhs_mul A i C
@@ -708,8 +708,8 @@ theorem wellFounded_flip_strictRedStep [WellFoundedLT (FreeMonoid X)] {w : ι �
       · simp [huV]
       · simpa [Finsupp.erase_ne huV] using hux0
     have hyu : (elemReduce w rhs A i C x).coeff u ≠ 0 := Finsupp.mem_support_iff.mp huy
-    rw [elemReduce_apply, coeff_add, Finsupp.coe_add, Pi.add_apply, herase0, zero_add,
-      coeff_smul, Finsupp.smul_apply] at hyu
+    rw [elemReduce_apply, coeff_add, FunLike.coe_add, Pi.add_apply, herase0, zero_add,
+      coeff_smul_apply] at hyu
     have hrhs_ne : (single A (1 : R) * rhs i * single C 1).coeff u ≠ 0 :=
       fun h0 ↦ hyu (by rw [h0, smul_zero])
     exact ⟨A * w i * C, Finset.mem_sdiff.mpr ⟨hV, hVy⟩,

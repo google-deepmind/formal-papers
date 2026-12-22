@@ -689,7 +689,7 @@ theorem join_betaProcessLaw {c : X → ℝ} {Btilde : Measure X} [SigmaFinite Bt
         refine setLIntegral_congr_fun measurableSet_Ioo fun p hp ↦ ?_
         rw [indicator_of_mem (⟨hs, mem_univ _⟩ : (s, p.toNNReal) ∈ A ×ˢ univ),
           Real.toNNReal_of_nonneg hp.1.le, ← ENNReal.ofReal_eq_coe_nnreal hp.1.le,
-          ← ENNReal.ofReal_mul hp.1.le, beta_one_left (hc_pos s), one_div_one_div, sub_self,
+          ← ENNReal.ofReal_mul hp.1.le, beta_one_left (hc_pos s).le, one_div_one_div, sub_self,
           Real.rpow_zero, mul_one]
         congr 1; field_simp [hp.1.ne']
       · rw [indicator_of_notMem hs, setLIntegral_congr_fun measurableSet_Ioo (g := fun _ ↦ 0)

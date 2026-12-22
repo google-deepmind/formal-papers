@@ -53,6 +53,8 @@ such a subset. Direct Knuth invariance reduces `greeneInc w k` to
 * C. Greene, *An extension of Schensted's theorem*, Adv. Math. 14 (1974), 254--265.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 3.1 and Appendix A.1.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Section 3.5.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,22 +72,23 @@ variable {α : Type*} [LE α]
 /-- A subset of positions `S : Finset (Fin w.length)` is a **`k`-increasing subword** of `w` if it
 admits a coloring `c : ↥S → Fin k` weakly increasing on each color class. -/
 def IsKIncreasingSubword (w : List α) (k : ℕ) (S : Finset (Fin w.length)) : Prop :=
-  ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.1 < j.1 → c i = c j → w[i.1] ≤ w[j.1]
+  ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.val < j.val → c i = c j → w[i.val] ≤ w[j.val]
 
 /-- Unfolding characterization of `Plactic.IsKIncreasingSubword`. -/
 theorem isKIncreasingSubword_def (w : List α) (k : ℕ) (S : Finset (Fin w.length)) :
     IsKIncreasingSubword w k S ↔
-      ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.1 < j.1 → c i = c j → w[i.1] ≤ w[j.1] := Iff.rfl
+      ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.val < j.val → c i = c j → w[i.val] ≤ w[j.val] := Iff.rfl
 
 @[simp, grind =]
 theorem isKIncreasingSubword_iff (w : List α) (k : ℕ) (S : Finset (Fin w.length)) :
     IsKIncreasingSubword w k S ↔
-      ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.1 < j.1 → c i = c j → w[i.1] ≤ w[j.1] := Iff.rfl
+      ∃ c : ↥S → Fin k, ∀ i j : ↥S, i.val < j.val → c i = c j → w[i.val] ≤ w[j.val] := Iff.rfl
 
 /-- The empty subset of positions is `k`-increasing in every word. -/
 theorem isKIncreasingSubword_empty (w : List α) (k : ℕ) :
     IsKIncreasingSubword w k (∅ : Finset (Fin w.length)) :=
-  ⟨fun i ↦ (Finset.notMem_empty i.1 i.2).elim, fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+  ⟨fun i ↦ (Finset.notMem_empty i.val i.property).elim,
+    fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
 
 /-- Only the empty set of positions is `0`-increasing. -/
 theorem isKIncreasingSubword_zero_iff (w : List α) (S : Finset (Fin w.length)) :
@@ -158,21 +161,21 @@ section MapTransport
 private theorem greeneInc_le_of_equiv {α β : Type*} [LE α] [LE β]
     {u : List α} {v : List β} (e : Fin u.length ≃ Fin v.length)
     (h1 : ∀ i j : Fin v.length, i < j → e.symm i < e.symm j →
-      u[(e.symm i).1] ≤ u[(e.symm j).1] → v[i.1] ≤ v[j.1])
+      u[(e.symm i).val] ≤ u[(e.symm j).val] → v[i.val] ≤ v[j.val])
     (h2 : ∀ i j : Fin v.length, i < j → e.symm j < e.symm i →
-      u[(e.symm j).1] ≤ u[(e.symm i).1] → v[i.1] ≤ v[j.1])
+      u[(e.symm j).val] ≤ u[(e.symm i).val] → v[i.val] ≤ v[j.val])
     (k : ℕ) : greeneInc u k ≤ greeneInc v k := by
   refine greeneInc_le_iff.mpr fun S hS ↦ ?_
   obtain ⟨c, hc⟩ := (isKIncreasingSubword_iff u k S).mp hS
   rw [← Finset.card_map e.toEmbedding]
   refine card_le_greeneInc ((isKIncreasingSubword_iff v k (S.map e.toEmbedding)).mpr ?_)
-  refine ⟨fun i ↦ c ⟨e.symm i.1, Finset.mem_map_equiv.mp i.2⟩, fun i j hij hcij ↦ ?_⟩
-  rcases lt_trichotomy (e.symm i.1) (e.symm j.1) with hlt | heq | hgt
-  · exact h1 i.1 j.1 hij hlt (hc ⟨_, Finset.mem_map_equiv.mp i.2⟩
-      ⟨_, Finset.mem_map_equiv.mp j.2⟩ hlt hcij)
+  refine ⟨fun i ↦ c ⟨e.symm i.val, Finset.mem_map_equiv.mp i.property⟩, fun i j hij hcij ↦ ?_⟩
+  rcases lt_trichotomy (e.symm i.val) (e.symm j.val) with hlt | heq | hgt
+  · exact h1 i.val j.val hij hlt (hc ⟨_, Finset.mem_map_equiv.mp i.property⟩
+      ⟨_, Finset.mem_map_equiv.mp j.property⟩ hlt hcij)
   · exact absurd (e.symm.injective heq) hij.ne
-  · exact h2 i.1 j.1 hij hgt (hc ⟨_, Finset.mem_map_equiv.mp j.2⟩
-      ⟨_, Finset.mem_map_equiv.mp i.2⟩ hgt hcij.symm)
+  · exact h2 i.val j.val hij hgt (hc ⟨_, Finset.mem_map_equiv.mp j.property⟩
+      ⟨_, Finset.mem_map_equiv.mp i.property⟩ hgt hcij.symm)
 
 /-- Applying `f` satisfying `a ≤ b ↔ f a ≤ f b` on the letters of `w` preserves `greeneInc`. -/
 theorem greeneInc_map_of_le_iff {α β : Type*} [LE α] [LE β]
@@ -205,8 +208,8 @@ theorem greeneInc_reverse_map_of_le_iff {α β : Type*} [LE α] [LE β]
       (fun i j hij hlt _ ↦ absurd (Fin.rev_lt_rev.mpr hij) hlt.not_gt) (fun i j _ _ h ↦ ?_) k
     simp only [Equiv.symm_trans_apply, finCongr_symm, finCongr_apply, Fin.revPerm_symm,
       Fin.revPerm_apply, Fin.val_cast, Fin.val_rev, getElem_reverse, length_map, getElem_map] at h
-    simp only [show w.length - 1 - (w.length - (i.1 + 1)) = i.1 by omega,
-      show w.length - 1 - (w.length - (j.1 + 1)) = j.1 by omega] at h
+    simp only [show w.length - 1 - (w.length - (i.val + 1)) = i.val by omega,
+      show w.length - 1 - (w.length - (j.val + 1)) = j.val by omega] at h
     exact (hf _ (getElem_mem _) _ (getElem_mem _)).mpr h
   · refine greeneInc_le_of_equiv (Fin.revPerm.trans (finCongr hlen.symm))
       (fun i j hij hlt _ ↦ by rw [Fin.lt_def] at hij hlt; simp [Fin.val_rev] at hlt; omega)
@@ -214,8 +217,8 @@ theorem greeneInc_reverse_map_of_le_iff {α β : Type*} [LE α] [LE β]
     simp only [Equiv.symm_trans_apply, finCongr_symm, finCongr_apply, Fin.revPerm_symm,
       Fin.revPerm_apply, Fin.val_rev, Fin.val_cast] at h
     simp only [getElem_reverse, length_map, getElem_map,
-      show w.length - 1 - i.1 = w.length - (i.1 + 1) by omega,
-      show w.length - 1 - j.1 = w.length - (j.1 + 1) by omega]
+      show w.length - 1 - i.val = w.length - (i.val + 1) by omega,
+      show w.length - 1 - j.val = w.length - (j.val + 1) by omega]
     exact (hf _ (getElem_mem _) _ (getElem_mem _)).mp h
 
 /-- Simultaneously reversing `w` and applying a strictly antitone map preserves `greeneInc`. -/
@@ -239,7 +242,7 @@ private def ValidColoring [LE α] {N k : ℕ} (f : Fin N → α) (c : Fin N → 
 private lemma exists_validColoring_of_isKIncreasingSubword [LE α] {w : List α} {k : ℕ}
     {S : Finset (Fin w.length)} (hS : IsKIncreasingSubword w k S) :
     ∃ c : Fin w.length → Option (Fin k),
-      ValidColoring (fun i ↦ w[i.1]) c ∧ (Finset.univ.filter fun i ↦ (c i).isSome) = S := by
+      ValidColoring (fun i ↦ w[i.val]) c ∧ (Finset.univ.filter fun i ↦ (c i).isSome) = S := by
   classical
   obtain ⟨col, hcol⟩ := (isKIncreasingSubword_iff w k S).mp hS
   refine ⟨fun i ↦ if h : i ∈ S then some (col ⟨i, h⟩) else none, fun i j hij t hci hcj ↦ ?_, ?_⟩
@@ -250,15 +253,15 @@ private lemma exists_validColoring_of_isKIncreasingSubword [LE α] {w : List α}
   · ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; split_ifs with h <;> simp [h]
 
 private lemma isKIncreasingSubword_of_validColoring [LE α] {w : List α} {k : ℕ}
-    {c : Fin w.length → Option (Fin k)} (hc : ValidColoring (fun i ↦ w[i.1]) c) :
+    {c : Fin w.length → Option (Fin k)} (hc : ValidColoring (fun i ↦ w[i.val]) c) :
     IsKIncreasingSubword w k (Finset.univ.filter fun i ↦ (c i).isSome) :=
   (isKIncreasingSubword_iff w k _).mpr
-    ⟨fun i ↦ (c i.1).get (Finset.mem_filter.mp i.2).2, fun i j hij hcij ↦
-      hc i.1 j.1 hij _ (Option.some_get _).symm
+    ⟨fun i ↦ (c i.val).get (Finset.mem_filter.mp i.property).2, fun i j hij hcij ↦
+      hc i.val j.val hij _ (Option.some_get _).symm
         ((Option.some_get _).symm.trans (congrArg some hcij.symm))⟩
 
 private lemma validColoring_swap_adj [LE α] {N k : ℕ} {f g : Fin N → α} {p₀ p₁ : Fin N}
-    (hp : p₀.1 + 1 = p₁.1) (hg : ∀ i : Fin N, g i = f (Equiv.swap p₀ p₁ i))
+    (hp : p₀.val + 1 = p₁.val) (hg : ∀ i : Fin N, g i = f (Equiv.swap p₀ p₁ i))
     {c : Fin N → Option (Fin k)} (hc : ValidColoring f c)
     (hdiff : ∀ t : Fin k, ¬ (c p₀ = some t ∧ c p₁ = some t)) :
     ValidColoring g (c ∘ Equiv.swap p₀ p₁) ∧
@@ -279,20 +282,20 @@ private lemma validColoring_swap_adj [LE α] {N k : ℕ} {f g : Fin N → α} {p
   rw [hg i, hg j]; exact hc _ _ hlt t hci hcj
 
 private lemma pos_cases_three {N : ℕ} {p₀ p₁ p₂ : Fin N}
-    (hp01 : p₀.1 + 1 = p₁.1) (hp12 : p₁.1 + 1 = p₂.1) (q : Fin N) :
+    (hp01 : p₀.val + 1 = p₁.val) (hp12 : p₁.val + 1 = p₂.val) (q : Fin N) :
     q < p₀ ∨ q = p₀ ∨ q = p₁ ∨ q = p₂ ∨ p₂ < q := by
-  by_cases h0 : q.1 < p₀.1
+  by_cases h0 : q.val < p₀.val
   · exact Or.inl (Fin.lt_def.mpr h0)
-  by_cases h0e : q.1 = p₀.1
+  by_cases h0e : q.val = p₀.val
   · exact Or.inr (Or.inl (Fin.ext h0e))
-  by_cases h1e : q.1 = p₁.1
+  by_cases h1e : q.val = p₁.val
   · exact Or.inr (Or.inr (Or.inl (Fin.ext h1e)))
-  by_cases h2e : q.1 = p₂.1
+  by_cases h2e : q.val = p₂.val
   · exact Or.inr (Or.inr (Or.inr (Or.inl (Fin.ext h2e))))
   exact Or.inr (Or.inr (Or.inr (Or.inr (Fin.lt_def.mpr (by omega)))))
 
 private lemma validColoring_color_t_patch [Preorder α] {N k : ℕ} {g : Fin N → α}
-    {p₀ p₁ p₂ : Fin N} {a b d : α} (hp01 : p₀.1 + 1 = p₁.1) (hp12 : p₁.1 + 1 = p₂.1)
+    {p₀ p₁ p₂ : Fin N} {a b d : α} (hp01 : p₀.val + 1 = p₁.val) (hp12 : p₁.val + 1 = p₂.val)
     (hab : a ≤ b) (hbd : b ≤ d) (hg1 : g p₁ = a) (hg2 : g p₂ = b)
     {col' : Fin N → Option (Fin k)} {r : Fin k}
     (hne0 : ∀ q : Fin N, col' q = some r → q ≠ p₀)
@@ -301,12 +304,12 @@ private lemma validColoring_color_t_patch [Preorder α] {N k : ℕ} {g : Fin N �
     (hsame : ∀ i j : Fin N, i < j → (j < p₀ ∨ p₂ < i) →
       col' i = some r → col' j = some r → g i ≤ g j)
     {i j : Fin N} (hij : i < j) (hci : col' i = some r) (hcj : col' j = some r) : g i ≤ g j := by
-  have hi0' : i.1 ≠ p₀.1 := fun h ↦ hne0 i hci (Fin.ext h)
+  have hi0' : i.val ≠ p₀.val := fun h ↦ hne0 i hci (Fin.ext h)
   rcases pos_cases_three hp01 hp12 j with hj0 | rfl | rfl | rfl | hj2
   · exact hsame i j hij (Or.inl hj0) hci hcj
   · exact absurd rfl (hne0 j hcj)
   · rw [hg1]; exact hle_a i (Fin.lt_def.mpr (by rw [Fin.lt_def] at hij; omega)) hci
-  · rcases lt_or_eq_of_le (show i.1 ≤ p₁.1 by rw [Fin.lt_def] at hij; omega) with h | h
+  · rcases lt_or_eq_of_le (show i.val ≤ p₁.val by rw [Fin.lt_def] at hij; omega) with h | h
     · rw [hg2]; exact (hle_a i (Fin.lt_def.mpr (by omega)) hci).trans hab
     · rw [Fin.ext h, hg1, hg2]; exact hab
   · rcases pos_cases_three hp01 hp12 i with hi0 | rfl | rfl | rfl | hi2
@@ -317,7 +320,7 @@ private lemma validColoring_color_t_patch [Preorder α] {N k : ℕ} {g : Fin N �
     · exact hsame i j hij (Or.inr hi2) hci hcj
 
 private lemma validColoring_acb_none_case [Preorder α] {N k : ℕ} {f g : Fin N → α}
-    {p₀ p₁ p₂ : Fin N} {a b c : α} (hp01 : p₀.1 + 1 = p₁.1) (hp12 : p₁.1 + 1 = p₂.1)
+    {p₀ p₁ p₂ : Fin N} {a b c : α} (hp01 : p₀.val + 1 = p₁.val) (hp12 : p₁.val + 1 = p₂.val)
     (hab : a ≤ b) (hbc : b < c) (hf0 : f p₀ = a) (hf1 : f p₁ = c) (hg1 : g p₁ = a) (hg2 : g p₂ = b)
     (hother : ∀ i : Fin N, i ≠ p₀ → i ≠ p₁ → i ≠ p₂ → g i = f i)
     {col : Fin N → Option (Fin k)} (hcol : ValidColoring f col)
@@ -375,7 +378,7 @@ private lemma validColoring_acb_none_case [Preorder α] {N k : ℕ} {f g : Fin N
     rw [hother i hi0 hi1 hi2, hother j hj0 hj1 hj2]; exact hcol i j hij r hci0 hcj0
 
 private lemma validColoring_acb_some_case [Preorder α] {N k : ℕ} {f g : Fin N → α}
-    {p₀ p₁ p₂ : Fin N} {a b c : α} (hp01 : p₀.1 + 1 = p₁.1) (hp12 : p₁.1 + 1 = p₂.1)
+    {p₀ p₁ p₂ : Fin N} {a b c : α} (hp01 : p₀.val + 1 = p₁.val) (hp12 : p₁.val + 1 = p₂.val)
     (hab : a ≤ b) (hbc : b < c) (hf0 : f p₀ = a) (hf1 : f p₁ = c) (hf2 : f p₂ = b)
     (hg0 : g p₀ = c) (hg1 : g p₁ = a) (hg2 : g p₂ = b)
     (hother : ∀ i : Fin N, i ≠ p₀ → i ≠ p₁ → i ≠ p₂ → g i = f i)
@@ -477,8 +480,8 @@ private lemma getElem_append_triple_eq (x y : List α) (u v w : α) :
 
 private lemma greeneInc_le_of_cast_transfer [LE α] {u v : List α} {N k : ℕ}
     (hu : u.length = N) (hv : v.length = N)
-    (h : ∀ c : Fin N → Option (Fin k), ValidColoring (fun i ↦ u[i.1]'(hu ▸ i.2)) c →
-      ∃ c' : Fin N → Option (Fin k), ValidColoring (fun i ↦ v[i.1]'(hv ▸ i.2)) c' ∧
+    (h : ∀ c : Fin N → Option (Fin k), ValidColoring (fun i ↦ u[i.val]'(hu ▸ i.isLt)) c →
+      ∃ c' : Fin N → Option (Fin k), ValidColoring (fun i ↦ v[i.val]'(hv ▸ i.isLt)) c' ∧
         (Finset.univ.filter fun i ↦ (c' i).isSome).card =
           (Finset.univ.filter fun i ↦ (c i).isSome).card) :
     greeneInc u k ≤ greeneInc v k := by
@@ -508,16 +511,17 @@ theorem greeneInc_knuth_acb [Preorder α] {a b c : α} (hab : a ≤ b) (hbc : b 
   let N := x.length + 3 + y.length
   let p₀ : Fin N := ⟨x.length, by omega⟩; let p₁ : Fin N := ⟨x.length + 1, by omega⟩
   let p₂ : Fin N := ⟨x.length + 2, by omega⟩
-  let f : Fin N → α := fun i ↦ u[i.1]'(hu ▸ i.2); let g : Fin N → α := fun i ↦ v[i.1]'(hv ▸ i.2)
+  let f : Fin N → α := fun i ↦ u[i.val]'(hu ▸ i.isLt); let g : Fin N → α :=
+    fun i ↦ v[i.val]'(hv ▸ i.isLt)
   have ⟨hf0, hf1, hf2⟩ : f p₀ = a ∧ f p₁ = c ∧ f p₂ = b :=
-    ⟨hu0 (hu ▸ p₀.2), hu1 (hu ▸ p₁.2), hu2 (hu ▸ p₂.2)⟩
+    ⟨hu0 (hu ▸ p₀.isLt), hu1 (hu ▸ p₁.isLt), hu2 (hu ▸ p₂.isLt)⟩
   have ⟨hg0, hg1, hg2⟩ : g p₀ = c ∧ g p₁ = a ∧ g p₂ = b :=
-    ⟨hv0 (hv ▸ p₀.2), hv1 (hv ▸ p₁.2), hv2 (hv ▸ p₂.2)⟩
+    ⟨hv0 (hv ▸ p₀.isLt), hv1 (hv ▸ p₁.isLt), hv2 (hv ▸ p₂.isLt)⟩
   have hother : ∀ i : Fin N, i ≠ p₀ → i ≠ p₁ → i ≠ p₂ → g i = f i := fun i h0 h1 h2 ↦ by
-    have hn0 : i.1 ≠ x.length := fun h ↦ h0 (Fin.ext h)
-    have hn1 : i.1 ≠ x.length + 1 := fun h ↦ h1 (Fin.ext h)
-    have hn2 : i.1 ≠ x.length + 2 := fun h ↦ h2 (Fin.ext h)
-    dsimp only [f, g]; rw [hvo i.1 (hv ▸ i.2) hn0 hn1 hn2, huo i.1 (hu ▸ i.2) hn0 hn1 hn2]
+    have hn0 : i.val ≠ x.length := fun h ↦ h0 (Fin.ext h)
+    have hn1 : i.val ≠ x.length + 1 := fun h ↦ h1 (Fin.ext h)
+    have hn2 : i.val ≠ x.length + 2 := fun h ↦ h2 (Fin.ext h)
+    dsimp only [f, g]; rw [hvo i.val (hv ▸ i.isLt) hn0 hn1 hn2, huo i.val (hu ▸ i.isLt) hn0 hn1 hn2]
   have hswap_fg : ∀ i : Fin N, g i = f (Equiv.swap p₀ p₁ i) := fun i ↦ by
     simp only [Equiv.swap_apply_def]; split_ifs with h0 h1
     · rw [h0, hg0, hf1]
@@ -724,7 +728,7 @@ theorem greeneInc_eq_greeneInc_robinsonSchensted (w : List α) (k : ℕ) :
 
 private lemma sum_rowLen_le_validColoring {T : List (List α)} (hT : T.IsTableauRows) (k : ℕ) :
     ∃ c : Fin T.reverse.flatten.length → Option (Fin k),
-      ValidColoring (fun i ↦ T.reverse.flatten[i.1]) c ∧
+      ValidColoring (fun i ↦ T.reverse.flatten[i.val]) c ∧
         (∑ i ∈ Finset.range k, (T.getD i []).length) ≤
           (Finset.univ.filter fun i ↦ (c i).isSome).card := by
   induction T generalizing k with
@@ -739,19 +743,19 @@ private lemma sum_rowLen_le_validColoring {T : List (List α)} (hT : T.IsTableau
       have hw : (row :: rows).reverse.flatten = rows.reverse.flatten ++ row := by simp
       have hlen : (row :: rows).reverse.flatten.length = m + row.length := by rw [hw, length_append]
       let c : Fin (row :: rows).reverse.flatten.length → Option (Fin (k + 1)) := fun j ↦
-        if h : j.1 < m then (c₀ ⟨j.1, h⟩).map Fin.castSucc else some (Fin.last k)
+        if h : j.val < m then (c₀ ⟨j.val, h⟩).map Fin.castSucc else some (Fin.last k)
       refine ⟨c, fun i j hij r hci hcj ↦ ?_, ?_⟩
-      · dsimp only; by_cases h1 : i.1 < m <;> by_cases h2 : j.1 < m
+      · dsimp only; by_cases h1 : i.val < m <;> by_cases h2 : j.val < m
         · simp only [c, h1, h2, ↓reduceDIte, Option.map_eq_some_iff] at hci hcj
           obtain ⟨r₁, hr₁, rfl⟩ := hci; obtain ⟨r₂, hr₂, heqr⟩ := hcj
           rw [List.getElem_of_eq hw, List.getElem_of_eq hw,
             getElem_append_left h1, getElem_append_left h2]
-          exact hc₀ ⟨i.1, h1⟩ ⟨j.1, h2⟩ hij r₁ hr₁ ((Fin.castSucc_injective k heqr) ▸ hr₂)
+          exact hc₀ ⟨i.val, h1⟩ ⟨j.val, h2⟩ hij r₁ hr₁ ((Fin.castSucc_injective k heqr) ▸ hr₂)
         · simp only [c, h1, h2, ↓reduceDIte, Option.map_eq_some_iff, Option.some.injEq] at hci hcj
           obtain ⟨r₁, -, rfl⟩ := hci; exact absurd hcj.symm (Fin.castSucc_lt_last _).ne
         · exfalso; rw [Fin.lt_def] at hij; omega
-        · have hi0 : i.1 < m + row.length := hlen ▸ i.2
-          have hj0 : j.1 < m + row.length := hlen ▸ j.2
+        · have hi0 : i.val < m + row.length := hlen ▸ i.isLt
+          have hj0 : j.val < m + row.length := hlen ▸ j.isLt
           rw [List.getElem_of_eq hw, List.getElem_of_eq hw,
             getElem_append_right (not_lt.mp h1), getElem_append_right (not_lt.mp h2)]
           exact (List.pairwise_iff_getElem.mp (List.sortedLE_iff_pairwise.mp hrow))
@@ -762,7 +766,7 @@ private lemma sum_rowLen_le_validColoring {T : List (List α)} (hT : T.IsTableau
             (fun j : Fin (m + row.length) ↦ if (c (j.cast hlen.symm)).isSome then 1 else 0)
             (fun _ ↦ by simp), Fin.sum_univ_add]
           congr 1
-          · rw [Finset.card_filter]; exact Finset.sum_congr rfl fun j _ ↦ by simp [c, j.2]
+          · rw [Finset.card_filter]; exact Finset.sum_congr rfl fun j _ ↦ by simp [c, j.isLt]
           · simp [c]
         rw [Finset.sum_range_succ']; simp only [getD_cons_zero, getD_cons_succ]
         exact (Nat.add_le_add_right hcard₀ row.length).trans_eq hsplit.symm
@@ -807,49 +811,52 @@ private lemma greeneInc_tableauReadingWord_le {T : List (List α)} (hT : T.IsTab
     antitone_nat_of_succ_le hT.length_getD_succ_le
   have hhead : T.getD 0 [] = T.headD [] := by cases T <;> rfl
   have hcol_lt : ∀ p : Fin T.reverse.flatten.length,
-      (flattenPos T.reverse p.1).2 < (T.headD []).length := fun p ↦ by
-    obtain ⟨_, hi, hcol, -⟩ := flattenPos_rev_spec p.2
-    have hle := hanti (Nat.zero_le (T.length - 1 - (flattenPos T.reverse p.1).1))
+      (flattenPos T.reverse p.val).2 < (T.headD []).length := fun p ↦ by
+    obtain ⟨_, hi, hcol, -⟩ := flattenPos_rev_spec p.isLt
+    have hle := hanti (Nat.zero_le (T.length - 1 - (flattenPos T.reverse p.val).1))
     dsimp only at hle; rw [List.getD_eq_getElem _ _ hi, hhead] at hle; exact hcol.trans_le hle
   have hdec : ∀ p₁ p₂ : Fin T.reverse.flatten.length, p₁ < p₂ →
-      (flattenPos T.reverse p₁.1).2 = (flattenPos T.reverse p₂.1).2 →
-        T.reverse.flatten[p₂.1] < T.reverse.flatten[p₁.1] := fun p₁ p₂ hp hceq ↦ by
-    obtain ⟨hr₁, hi₁, hc₁, heq₁⟩ := flattenPos_rev_spec p₁.2
-    obtain ⟨hr₂, hi₂, hc₂, heq₂⟩ := flattenPos_rev_spec p₂.2
-    have hr12 := (flattenPos_lt_of_lt p₁.2 p₂.2 hp).resolve_right (fun ⟨_, hclt⟩ ↦ hclt.ne hceq)
+      (flattenPos T.reverse p₁.val).2 = (flattenPos T.reverse p₂.val).2 →
+        T.reverse.flatten[p₂.val] < T.reverse.flatten[p₁.val] := fun p₁ p₂ hp hceq ↦ by
+    obtain ⟨hr₁, hi₁, hc₁, heq₁⟩ := flattenPos_rev_spec p₁.isLt
+    obtain ⟨hr₂, hi₂, hc₂, heq₂⟩ := flattenPos_rev_spec p₂.isLt
+    have hr12 := (flattenPos_lt_of_lt p₁.isLt p₂.isLt hp).resolve_right (fun ⟨_,
+      hclt⟩ ↦ hclt.ne hceq)
     have habove := (List.pairwise_iff_getElem.mp hT.isChain.pairwise) _ _ hi₂ hi₁ (by omega)
     rw [heq₁, heq₂]; simpa only [hceq] using habove.getElem_lt _ (hceq ▸ hc₂) hc₁
   have hfiber_le : ∀ j : ℕ,
-      (S.filter fun p ↦ (flattenPos T.reverse p.1).2 = j).card ≤
+      (S.filter fun p ↦ (flattenPos T.reverse p.val).2 = j).card ≤
         min k ((Finset.range T.length).filter fun i ↦ j < (T.getD i []).length).card := fun j ↦ by
-    let Sj := S.filter fun p ↦ (flattenPos T.reverse p.1).2 = j
-    have hneq : ∀ a b : ↥Sj, a.1 < b.1 →
-        c ⟨a.1, (Finset.mem_filter.mp a.2).1⟩ ≠ c ⟨b.1, (Finset.mem_filter.mp b.2).1⟩ :=
-      fun a b hab hce ↦ (hdec a.1 b.1 hab ((Finset.mem_filter.mp a.2).2.trans
-        (Finset.mem_filter.mp b.2).2.symm)).not_ge (hc ⟨_, (Finset.mem_filter.mp a.2).1⟩
-          ⟨_, (Finset.mem_filter.mp b.2).1⟩ hab hce)
+    let Sj := S.filter fun p ↦ (flattenPos T.reverse p.val).2 = j
+    have hneq : ∀ a b : ↥Sj, a.val < b.val →
+        c ⟨a.val, (Finset.mem_filter.mp a.property).1⟩ ≠
+          c ⟨b.val, (Finset.mem_filter.mp b.property).1⟩ :=
+      fun a b hab hce ↦ (hdec a.val b.val hab ((Finset.mem_filter.mp a.property).2.trans
+        (Finset.mem_filter.mp b.property).2.symm)).not_ge (hc ⟨_,
+          (Finset.mem_filter.mp a.property).1⟩
+          ⟨_, (Finset.mem_filter.mp b.property).1⟩ hab hce)
     refine le_min ?_ (Finset.card_le_card_of_injOn
-      (fun p ↦ T.length - 1 - (flattenPos T.reverse p.1).1) (fun p hp ↦ ?_)
+      (fun p ↦ T.length - 1 - (flattenPos T.reverse p.val).1) (fun p hp ↦ ?_)
       (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_))
     · rw [← Fintype.card_coe Sj]
       simpa using Fintype.card_le_of_injective
-        (fun p : ↥Sj ↦ c ⟨p.1, (Finset.mem_filter.mp p.2).1⟩) fun p₁ p₂ heqc ↦ by
+        (fun p : ↥Sj ↦ c ⟨p.val, (Finset.mem_filter.mp p.property).1⟩) fun p₁ p₂ heqc ↦ by
           by_contra hne; rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h)) with hlt | hlt
           · exact hneq p₁ p₂ hlt heqc
           · exact hneq p₂ p₁ hlt heqc.symm
-    · obtain ⟨_, hi, hcol, -⟩ := flattenPos_rev_spec p.2
+    · obtain ⟨_, hi, hcol, -⟩ := flattenPos_rev_spec p.isLt
       refine Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi, ?_⟩)
       rwa [List.getD_eq_getElem _ _ hi, ← (Finset.mem_filter.mp hp).2]
-    · obtain ⟨hr₁, -⟩ := flattenPos_rev_spec p₁.2; obtain ⟨hr₂, -⟩ := flattenPos_rev_spec p₂.2
-      have hpos_eq : flattenPos T.reverse p₁.1 = flattenPos T.reverse p₂.1 :=
+    · obtain ⟨hr₁, -⟩ := flattenPos_rev_spec p₁.isLt; obtain ⟨hr₂, -⟩ := flattenPos_rev_spec p₂.isLt
+      have hpos_eq : flattenPos T.reverse p₁.val = flattenPos T.reverse p₂.val :=
         Prod.ext (by dsimp only at heq; omega)
           ((Finset.mem_filter.mp hp₁).2.trans (Finset.mem_filter.mp hp₂).2.symm)
       by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hlt
-      · rcases flattenPos_lt_of_lt p₁.2 p₂.2 hlt with h | ⟨-, h⟩ <;> simp [hpos_eq] at h
-      · rcases flattenPos_lt_of_lt p₂.2 p₁.2 hlt with h | ⟨-, h⟩ <;> simp [hpos_eq] at h
+      · rcases flattenPos_lt_of_lt p₁.isLt p₂.isLt hlt with h | ⟨-, h⟩ <;> simp [hpos_eq] at h
+      · rcases flattenPos_lt_of_lt p₂.isLt p₁.isLt hlt with h | ⟨-, h⟩ <;> simp [hpos_eq] at h
   calc S.card
     _ = ∑ j ∈ Finset.range (T.headD []).length,
-        (S.filter fun p ↦ (flattenPos T.reverse p.1).2 = j).card :=
+        (S.filter fun p ↦ (flattenPos T.reverse p.val).2 = j).card :=
       Finset.card_eq_sum_card_fiberwise fun p _ ↦ Finset.mem_range.mpr (hcol_lt p)
     _ ≤ ∑ j ∈ Finset.range (T.headD []).length,
         min k ((Finset.range T.length).filter fun i ↦ j < (T.getD i []).length).card :=

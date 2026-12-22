@@ -38,6 +38,11 @@ All proofs use standard Lean axioms only.
   nonvanishing order-2 generalized Stieltjes function is a pointwise limit on $(0, \infty)$ of
   nonempty finite mixtures $\sum_k p_k (t + a_k)^{-2}$ with $p_k > 0$ and pairwise distinct
   $a_k > 0$.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,24 +377,24 @@ theorem exists_tendsto_fin_sum_inv_add_sq_of_isGenStieltjesFunction_two {f : ℝ
   obtain ⟨c, μ, hrep⟩ := isGenStieltjesFunction_iff.mp hf
   let N : ℕ → ℕ := fun n ↦ (n + 1) * (n + 1)
   let A : ∀ n, Fin (N n + 1) → ℝ := fun n j ↦
-    if h : j.1 < N n then ((j.1 + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) else (n : ℝ) + 2
+    if h : j.val < N n then ((j.val + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) else (n : ℝ) + 2
   let P : ∀ n, Fin (N n + 1) → ℝ := fun n j ↦
-    if h : j.1 < N n then μ.real (partitionInterval n j.1) else (c : ℝ) * ((n : ℝ) + 2) ^ 2
+    if h : j.val < N n then μ.real (partitionInterval n j.val) else (c : ℝ) * ((n : ℝ) + 2) ^ 2
   have hA_strict : ∀ n, StrictMono (A n) := by
     intro n i j hij
-    have hi_lt : i.1 < j.1 := hij
+    have hi_lt : i.val < j.val := hij
     have hMpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-    by_cases hj : j.1 < N n
-    · have hi : i.1 < N n := lt_trans hi_lt hj
+    by_cases hj : j.val < N n
+    · have hi : i.val < N n := lt_trans hi_lt hj
       simp only [A, hi, hj, ↓reduceDIte]
       refine div_lt_div_of_pos_right ?_ hMpos
       exact_mod_cast Nat.succ_lt_succ hi_lt
-    · have hj_eq : j.1 = N n := Nat.le_antisymm (Nat.lt_succ_iff.mp j.2) (Nat.not_lt.mp hj)
-      have hi : i.1 < N n := by omega
+    · have hj_eq : j.val = N n := Nat.le_antisymm (Nat.lt_succ_iff.mp j.isLt) (Nat.not_lt.mp hj)
+      have hi : i.val < N n := by omega
       simp only [A, hi, hj, ↓reduceDIte]
-      have hnum : ((i.1 + 1 : ℕ) : ℝ) ≤ ((N n : ℕ) : ℝ) := by
+      have hnum : ((i.val + 1 : ℕ) : ℝ) ≤ ((N n : ℕ) : ℝ) := by
         exact_mod_cast Nat.succ_le_of_lt hi
-      have hdiv : ((i.1 + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
+      have hdiv : ((i.val + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
         rw [div_le_iff₀ hMpos]
         simpa [N, Nat.cast_mul] using hnum
       have : ((n + 1 : ℕ) : ℝ) < (n : ℝ) + 2 := by push_cast; linarith
@@ -417,7 +422,7 @@ theorem exists_tendsto_fin_sum_inv_add_sq_of_isGenStieltjesFunction_two {f : ℝ
         μ.real (partitionInterval n k) *
           ((t + ((k + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) ^ 2)⁻¹) (N n)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [A, P, Fin.val_castSucc, j.2, ↓reduceDIte]
+      simp only [A, P, Fin.val_castSucc, j.isLt, ↓reduceDIte]
     · simp only [A, P, Fin.val_last, lt_irrefl, ↓reduceDIte]
   have hfull_tend : ∀ t : ℝ, 0 < t →
       Tendsto (fun n : ℕ ↦ ∑ j : Fin (N n + 1), P n j * ((t + A n j) ^ 2)⁻¹)
@@ -458,16 +463,17 @@ theorem exists_tendsto_fin_sum_inv_add_sq_of_isGenStieltjesFunction_two {f : ℝ
     Nat.sub_add_cancel (hcard_pos n)
   let e : ∀ n, Fin (m n + 1) ≃ S (n + N₀) := fun n ↦
     (finCongr (hm_eq n)).trans (S (n + N₀)).equivFin.symm
-  refine ⟨m, fun n k ↦ A (n + N₀) (e n k).1, fun n k ↦ P (n + N₀) (e n k).1, ?_, ?_, ?_, ?_⟩
+  refine ⟨m, fun n k ↦ A (n + N₀) (e n k).val, fun n k ↦ P (n + N₀) (e n k).val,
+    ?_, ?_, ?_, ?_⟩
   · intro n
     exact (hA_strict (n + N₀)).injective.comp (Subtype.val_injective.comp (e n).injective)
   · intro n k
-    exact hA_pos (n + N₀) (e n k).1
+    exact hA_pos (n + N₀) (e n k).val
   · intro n k
-    exact (Finset.mem_filter.mp (e n k).2).2
+    exact (Finset.mem_filter.mp (e n k).property).2
   · intro t ht
     have hreindex : ∀ n : ℕ,
-        (∑ k : Fin (m n + 1), P (n + N₀) (e n k).1 * ((t + A (n + N₀) (e n k).1) ^ 2)⁻¹) =
+        (∑ k : Fin (m n + 1), P (n + N₀) (e n k).val * ((t + A (n + N₀) (e n k).val) ^ 2)⁻¹) =
           ∑ j : Fin (N (n + N₀) + 1), P (n + N₀) j * ((t + A (n + N₀) j) ^ 2)⁻¹ := by
       intro n
       rw [← hfilter_eq (n + N₀) t, ← Finset.sum_attach (S (n + N₀))]

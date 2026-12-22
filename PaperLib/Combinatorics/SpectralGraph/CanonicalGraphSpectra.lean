@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Finset.Powerset
+public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Canonical Orthogonal Eigenbases and Eigenspace Classifications
@@ -52,6 +53,12 @@ characterizations, `finrank` formulas, and `charpoly` roots for three finite sim
   `finrank_adjEuclideanEigenspace_cocktailPartyGraph_*`,
   `mem_roots_charpoly_cocktailPartyGraph_iff`, plus `[Nontrivial]` witnesses on `C₃`, `Q₂`,
   `CP(2)`, and `CP(3)`.
+
+## References
+
+* Takashi Komatsu, Norio Konno, Iwao Sato, *A Characteristic Polynomial for The Transition
+  Probability Matrix of A Correlated Random Walk on A Graph*, arXiv:2012.09619 (2020) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -113,7 +120,7 @@ private lemma finrank_eigenspace_eq_card_of_orthonormalBasis {V ι : Type*} [Fin
       #(Finset.univ.filter fun i : ι ↦ μ i = θ) := by
   classical
   rw [eigenspace_eq_span_of_orthonormalBasis G b μ heig θ]
-  let v : {i : ι // μ i = θ} → EuclideanSpace ℝ V := fun s ↦ b s.1
+  let v : {i : ι // μ i = θ} → EuclideanSpace ℝ V := fun s ↦ b s.val
   have hrange : Set.range v = {x : EuclideanSpace ℝ V | ∃ i : ι, μ i = θ ∧ b i = x} := by
     ext x; simp [v]
   have hv_ortho : Orthonormal ℝ v := b.orthonormal.comp (f := Subtype.val) Subtype.coe_injective
@@ -197,12 +204,6 @@ private lemma mem_roots_charpoly_of_pos_finrank {V : Type*} [Fintype V] [Decidab
 /-! ### 1. Cycle Graphs `SimpleGraph.cycleGraph n` (`3 ≤ n`) -/
 
 section CycleGraphSpectra
-
-/-- Every cycle graph `cycleGraph n` with `3 ≤ n` is `2`-regular. -/
-theorem isRegularOfDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
-    (cycleGraph n).IsRegularOfDegree 2 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  exact fun _ ↦ cycleGraph_degree_three_le
 
 /-- Action of `(cycleGraph n).adjMatrix ℝ` on `u : Fin n → ℝ` for `3 ≤ n`. -/
 theorem adjMatrix_mulVec_cycleGraph_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (u : Fin n → ℝ)
@@ -345,7 +346,7 @@ private lemma sum_cos_sin_root_of_unity {m : ℕ} (hm : 0 < m) (r : ℤ) :
         mul_left_cancel₀ (by positivity : 2 * Real.pi ≠ 0) hθ'⟩
     have hsum0 : ∑ x ∈ Finset.range m, ζ ^ x = 0 := by
       have hpowm : ζ ^ m = 1 := by
-        rw [← Complex.exp_nat_mul, show (m : ℂ) * ((θ : ℂ) * Complex.I) =
+        rw [← Complex.exp_natCast_mul, show (m : ℂ) * ((θ : ℂ) * Complex.I) =
             (r : ℂ) * (2 * Real.pi * Complex.I) by
           have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
           dsimp [θ]; push_cast; field_simp [hmC], Complex.exp_int_mul_two_pi_mul_I]
@@ -353,7 +354,7 @@ private lemma sum_cos_sin_root_of_unity {m : ℕ} (hm : 0 < m) (r : ℤ) :
     have hpow : ∀ x : ℕ,
         (ζ ^ x).re = Real.cos (2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)) ∧
         (ζ ^ x).im = Real.sin (2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ)) := fun x ↦ by
-      rw [← Complex.exp_nat_mul, show (x : ℂ) * ((θ : ℂ) * Complex.I) =
+      rw [← Complex.exp_natCast_mul, show (x : ℂ) * ((θ : ℂ) * Complex.I) =
           ((2 * Real.pi * (r : ℝ) * (x : ℝ) / (m : ℝ) : ℝ) : ℂ) * Complex.I by
         dsimp [θ]; push_cast; ring, Complex.exp_mul_I]
       simp only [Complex.add_re, Complex.mul_re, Complex.add_im, Complex.mul_im, Complex.I_re,

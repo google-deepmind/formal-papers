@@ -47,6 +47,11 @@ spectrum:
 - `Real.volume_mendesFranceSpectrum_eq_zero`, `Real.ae_mendesFranceSpectrum_mul_pow_eq_empty`:
   Lebesgue nullity of $\mathrm{sp}(s)$ for every sequence $s$ and almost-everywhere emptiness of
   $\mathrm{sp}((\xi \alpha^n)_{n \ge 1})$ for $\alpha > 1$.
+
+## References
+
+* Hikmet Burak Özcan, *The spectrum of $(ξα^n)$ can be uncountable*, arXiv:2609.07714 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ theorem isEquidistributedModOne_ae_of_summable {Ω : Type*} [MeasurableSpace Ω]
         ∫ ω, ‖(N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, CircleMethod.stdExp ((h : ℝ) * x ω n)‖ ^ 2 ∂μ) :
     ∀ᵐ ω ∂μ, IsEquidistributedModOne (x ω) := by
   have hall : ∀ᵐ ω ∂μ, ∀ h : {h : ℕ // 1 ≤ h}, Filter.Tendsto
-      (fun N : ℕ ↦ (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, CircleMethod.stdExp ((h.1 : ℝ) * x ω n))
+      (fun N : ℕ ↦ (N : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, CircleMethod.stdExp ((h.val : ℝ) * x ω n))
       Filter.atTop (nhds 0) :=
     MeasureTheory.ae_all_iff.mpr fun ⟨h, hh⟩ ↦
       tendsto_stdExp_avg_zero_ae_of_summable μ (fun n ↦ (hx n).const_mul (h : ℝ)) (hsum h hh)
@@ -904,7 +909,7 @@ for Lebesgue-almost every $\xi \in \mathbb{R}$. -/
 theorem ae_mendesFranceSpectrum_mul_pow_eq_empty {α : ℝ} (hα : 1 < α) :
     ∀ᵐ ξ : ℝ ∂MeasureTheory.volume, mendesFranceSpectrum (fun n : ℕ ↦ ξ * α ^ n) = ∅ := by
   have hall : ∀ᵐ ξ : ℝ ∂MeasureTheory.volume, ∀ d : {d : ℕ // 1 ≤ d},
-      IsEquidistributedModOne (fun n : ℕ ↦ (ξ * (α ^ d.1 - 1)) * α ^ n) := by
+      IsEquidistributedModOne (fun n : ℕ ↦ (ξ * (α ^ d.val - 1)) * α ^ n) := by
     refine MeasureTheory.ae_all_iff.mpr fun ⟨d, hd⟩ ↦ ?_
     have hscale_ne : α ^ d - 1 ≠ 0 := sub_ne_zero.mpr (one_lt_pow₀ hα (by omega)).ne'
     have hqmp := MeasureTheory.Measure.quasiMeasurePreserving_smul

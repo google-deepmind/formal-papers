@@ -77,9 +77,9 @@ private lemma norm_prod_spatialTraceL_le
     {K : ℝ} (hK1 : 1 ≤ K) (hP : ‖P‖ ≤ K) (t : Icc t₀ t₁) :
     ‖P.prod (spatialTraceL t)‖ ≤ K := by
   refine ContinuousLinearMap.opNorm_le_bound _ (zero_le_one.trans hK1) fun u ↦ ?_
-  rw [ContinuousLinearMap.prod_apply, Prod.norm_def, spatialTraceL_apply]
+  rw [ContinuousLinearMap.prod_apply, Prod.norm_def]
   exact max_le (P.le_of_opNorm_le hP u)
-    ((u.norm_spatialTrace_le t).trans (le_mul_of_one_le_left (norm_nonneg u) hK1))
+    ((u.norm_spatialTraceL_le t).trans (le_mul_of_one_le_left (norm_nonneg u) hK1))
 
 private lemma norm_prod_sub_prod_le
     (P P' : ParabolicC2HolderSpace α E F ht →L[ℝ] HolderSpace α (slab (E := E) t₀ t₁) F)
@@ -90,7 +90,7 @@ private lemma norm_prod_sub_prod_le
     Prod.mk_sub_mk, sub_self, Prod.norm_def, norm_zero]
   exact max_le ((P - P').le_of_opNorm_le le_rfl u) (mul_nonneg (norm_nonneg _) (norm_nonneg u))
 
-/-- Bundled forward Cauchy data operator `u ↦ (parabolicOperatorL hα A B C u, u.spatialTrace t₀)`
+/-- Bundled forward Cauchy data operator `u ↦ (parabolicOperatorL hα A B C u, spatialTraceL t₀ u)`
 from `ParabolicC2HolderSpace α E F ht` (`α ≤ 1`, `t₀ < t₁`) to
 `HolderSpace α (slab t₀ t₁) F × CkHolderSpace 2 α E F`. -/
 def cauchyDataL (hα : α ≤ 1)
@@ -102,7 +102,7 @@ def cauchyDataL (hα : α ≤ 1)
   (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩)
 
 /-- Bundled backward terminal-data operator
-`u ↦ (backwardParabolicOperatorL hα A B C u, u.spatialTrace t₁)` from
+`u ↦ (backwardParabolicOperatorL hα A B C u, spatialTraceL t₁ u)` from
 `ParabolicC2HolderSpace α E F ht` (`α ≤ 1`, `t₀ < t₁`) to
 `HolderSpace α (slab t₀ t₁) F × CkHolderSpace 2 α E F`. -/
 def terminalDataL (hα : α ≤ 1)
@@ -123,11 +123,11 @@ variable (hα : α ≤ 1)
 theorem cauchyDataL_def : cauchyDataL (ht := ht) hα A B C =
     (parabolicOperatorL hα A B C).prod (spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩) := by rfl
 
-/-- Applying `cauchyDataL` to `u` yields `(parabolicOperatorL hα A B C u, u.spatialTrace t₀)`. -/
+/-- Applying `cauchyDataL` to `u` yields `(parabolicOperatorL hα A B C u, spatialTraceL t₀ u)`. -/
 @[simp, grind =] theorem cauchyDataL_apply (u : ParabolicC2HolderSpace α E F ht) :
     cauchyDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩) := by
-  rw [cauchyDataL_def, ContinuousLinearMap.prod_apply, spatialTraceL_apply]
+      (parabolicOperatorL hα A B C u, spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u) := by
+  rw [cauchyDataL_def, ContinuousLinearMap.prod_apply]
 
 /-- Composing `cauchyDataL` with the first product projection recovers `parabolicOperatorL`. -/
 @[simp] theorem cauchyDataL_fst :
@@ -146,9 +146,9 @@ theorem cauchyDataL_def : cauchyDataL (ht := ht) hα A B C =
 theorem cauchyDataL_fst_apply (u : ParabolicC2HolderSpace α E F ht) :
     (cauchyDataL hα A B C u).1 = parabolicOperatorL hα A B C u := by rw [cauchyDataL_apply]
 
-/-- The second coordinate of `cauchyDataL hα A B C u` is the initial trace `u.spatialTrace t₀`. -/
+/-- The second coordinate of `cauchyDataL hα A B C u` is the initial trace `spatialTraceL t₀ u`. -/
 theorem cauchyDataL_snd_apply (u : ParabolicC2HolderSpace α E F ht) :
-    (cauchyDataL hα A B C u).2 = u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ := by simp
+    (cauchyDataL hα A B C u).2 = spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u := by simp
 
 /-- Operator norm bound for `cauchyDataL`: `‖cauchyDataL hα A B C‖ ≤ 1 + ‖A‖ + 24 (‖B‖ + ‖C‖)`. -/
 theorem norm_cauchyDataL_le :
@@ -171,11 +171,11 @@ theorem terminalDataL_def : terminalDataL (ht := ht) hα A B C =
   rfl
 
 /-- Applying `terminalDataL` to `u` yields
-`(backwardParabolicOperatorL hα A B C u, u.spatialTrace t₁)`. -/
+`(backwardParabolicOperatorL hα A B C u, spatialTraceL t₁ u)`. -/
 @[simp, grind =] theorem terminalDataL_apply (u : ParabolicC2HolderSpace α E F ht) :
     terminalDataL hα A B C u =
-      (backwardParabolicOperatorL hα A B C u, u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩) := by
-  rw [terminalDataL_def, ContinuousLinearMap.prod_apply, spatialTraceL_apply]
+      (backwardParabolicOperatorL hα A B C u, spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
+  rw [terminalDataL_def, ContinuousLinearMap.prod_apply]
 
 /-- Composing `terminalDataL` with the first product projection recovers
 `backwardParabolicOperatorL`. -/
@@ -197,9 +197,9 @@ theorem terminalDataL_fst_apply (u : ParabolicC2HolderSpace α E F ht) :
     (terminalDataL hα A B C u).1 = backwardParabolicOperatorL hα A B C u := by simp
 
 /-- The second coordinate of `terminalDataL hα A B C u` is the terminal trace
-`u.spatialTrace t₁`. -/
+`spatialTraceL t₁ u`. -/
 theorem terminalDataL_snd_apply (u : ParabolicC2HolderSpace α E F ht) :
-    (terminalDataL hα A B C u).2 = u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ := by simp
+    (terminalDataL hα A B C u).2 = spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u := by simp
 
 /-- Operator norm bound: `‖terminalDataL hα A B C‖ ≤ 1 + ‖A‖ + 24 (‖B‖ + ‖C‖)`. -/
 theorem norm_terminalDataL_le :
@@ -305,7 +305,7 @@ private lemma norm_euclideanCoeff_sub_sum_le
   linarith [norm_euclideanZerothOrderCoeff_le_norm (c - c')]
 
 /-- Bundled forward Cauchy data operator
-`u ↦ (euclideanParabolicOperatorL hα a b c u, u.spatialTrace t₀)` on `ℝⁿ × [t₀, t₁]`. -/
+`u ↦ (euclideanParabolicOperatorL hα a b c u, spatialTraceL t₀ u)` on `ℝⁿ × [t₀, t₁]`. -/
 def euclideanCauchyDataL (hα : α ≤ 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -317,7 +317,7 @@ def euclideanCauchyDataL (hα : α ≤ 1)
     (euclideanZerothOrderCoeff c)
 
 /-- Bundled backward terminal-data operator
-`u ↦ (euclideanBackwardParabolicOperatorL hα a b c u, u.spatialTrace t₁)` on `ℝⁿ × [t₀, t₁]`. -/
+`u ↦ (euclideanBackwardParabolicOperatorL hα a b c u, spatialTraceL t₁ u)` on `ℝⁿ × [t₀, t₁]`. -/
 def euclideanTerminalDataL (hα : α ≤ 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -345,12 +345,12 @@ theorem euclideanCauchyDataL_eq_prod : euclideanCauchyDataL (ht := ht) hα a b c
   rw [euclideanCauchyDataL_def, cauchyDataL_def, ← euclideanParabolicOperatorL_def]
 
 /-- Applying `euclideanCauchyDataL` to `u` yields
-`(euclideanParabolicOperatorL hα a b c u, u.spatialTrace t₀)`. -/
+`(euclideanParabolicOperatorL hα a b c u, spatialTraceL t₀ u)`. -/
 @[simp, grind =] theorem euclideanCauchyDataL_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
     euclideanCauchyDataL hα a b c u =
-      (euclideanParabolicOperatorL hα a b c u, u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩) := by
-  rw [euclideanCauchyDataL_eq_prod, ContinuousLinearMap.prod_apply, spatialTraceL_apply]
+      (euclideanParabolicOperatorL hα a b c u, spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u) := by
+  rw [euclideanCauchyDataL_eq_prod, ContinuousLinearMap.prod_apply]
 
 /-- Composing `euclideanCauchyDataL` with the first product projection recovers
 `euclideanParabolicOperatorL`. -/
@@ -396,13 +396,13 @@ theorem euclideanTerminalDataL_eq_prod : euclideanTerminalDataL (ht := ht) hα a
   rw [euclideanTerminalDataL_def, terminalDataL_def, ← euclideanBackwardParabolicOperatorL_def]
 
 /-- Applying `euclideanTerminalDataL` to `u` yields
-`(euclideanBackwardParabolicOperatorL hα a b c u, u.spatialTrace t₁)`. -/
+`(euclideanBackwardParabolicOperatorL hα a b c u, spatialTraceL t₁ u)`. -/
 @[simp, grind =] theorem euclideanTerminalDataL_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
     euclideanTerminalDataL hα a b c u =
       (euclideanBackwardParabolicOperatorL hα a b c u,
-        u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩) := by
-  rw [euclideanTerminalDataL_eq_prod, ContinuousLinearMap.prod_apply, spatialTraceL_apply]
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
+  rw [euclideanTerminalDataL_eq_prod, ContinuousLinearMap.prod_apply]
 
 /-- Composing `euclideanTerminalDataL` with the first product projection recovers
 `euclideanBackwardParabolicOperatorL`. -/
@@ -442,7 +442,7 @@ theorem injective_euclideanCauchyDataL
     Function.Injective (euclideanCauchyDataL (ht := ht) hα a b c) := fun _ _ huv ↦ by
   rw [euclideanCauchyDataL_apply, euclideanCauchyDataL_apply, Prod.mk.injEq] at huv
   exact eq_of_euclideanParabolicOperatorL_eq hα ha huv.1 fun x ↦ by
-    simpa only [spatialTrace_apply] using congrArg (fun g ↦ g x) huv.2
+    simpa only [spatialTraceL_apply] using congrArg (fun g ↦ g x) huv.2
 
 /-- Degenerate-elliptic uniqueness (`0 ≤ (a p).toQuadraticForm' ξ`) for `euclideanTerminalDataL`. -/
 theorem injective_euclideanTerminalDataL
@@ -450,7 +450,7 @@ theorem injective_euclideanTerminalDataL
     Function.Injective (euclideanTerminalDataL (ht := ht) hα a b c) := fun _ _ huv ↦ by
   rw [euclideanTerminalDataL_apply, euclideanTerminalDataL_apply, Prod.mk.injEq] at huv
   exact eq_of_euclideanBackwardParabolicOperatorL_eq hα ha huv.1 fun x ↦ by
-    simpa only [spatialTrace_apply] using congrArg (fun g ↦ g x) huv.2
+    simpa only [spatialTraceL_apply] using congrArg (fun g ↦ g x) huv.2
 
 end EuclideanDataOperators
 

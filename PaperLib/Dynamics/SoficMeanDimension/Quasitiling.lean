@@ -35,6 +35,11 @@ counting bridges connecting $X^m$ with the approximate orbit space `Dynamics.sof
 - `Dynamics.IsSoficQuasitiling.badCoordFinset`,
   `Dynamics.IsSoficQuasitiling.card_badCoordFinset_le`:
   bad tile coordinates and the Markov bad-coordinate bound on `Dynamics.soficMapSet`.
+
+## References
+
+* Lei Jin, Yixiao Qiao, *Mean dimension of product spaces: a fundamental formula*,
+  arXiv:2102.10358 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

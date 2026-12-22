@@ -56,6 +56,12 @@ sphere `Metric.sphere (0 : ℝ³) 1`.
   `BoundaryElement.doubleLayerKernel3D_unitSphere`,
   `BoundaryElement.adjointDoubleLayerKernel3D_unitSphere`,
   `BoundaryElement.modifiedAdjointKernel3D_unitSphere`.
+
+## References
+
+* J. Thomas Beale, Michael Storm, Svetlana Tlupova, *The adjoint double layer potential on
+  smooth surfaces in $\mathbb{R}^3$ and the Neumann problem*, arXiv:2310.00188 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

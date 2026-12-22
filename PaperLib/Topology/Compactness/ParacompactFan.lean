@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Topology.Compactness.Paracompact
 
-import PaperLib.Topology.Compactness.ParacompactDecomp
+import PaperLib.Topology.Compactness.CountablyParacompact
 
 /-!
 # The Metric Fan and van Douwen's Characterization of Local Compactness
@@ -60,6 +60,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   ISBN 978-3-88538-006-1.
 - A. V. Arkhangel'skii, *Topological Function Spaces*, Kluwer Academic Publishers, Dordrecht,
   1992, doi:10.1007/978-94-011-2598-7.
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -391,10 +393,10 @@ private lemma one_div_mul_add_two_le_abs_sub {b b' : ℕ} (hb : b' ≠ b) :
     linarith
 
 private lemma metricFanLpOne_eq_of_norm_sub_lt {y z : metricFanLpOneSet} {a b : ℕ}
-    (hyab : (1 / ((b : ℝ) + 1)) • lp.single (E := fun _ : ℕ ↦ ℝ) 1 a 1 = y.1)
-    (hdist : ‖z.1 - y.1‖ < 1 / (((b : ℝ) + 1) * ((b : ℝ) + 2))) : z = y := Subtype.ext <| by
-  rcases mem_metricFanLpOneSet_iff.mp z.2 with hz0 | ⟨a', b', hz_eq⟩
-  · have hnorm : ‖z.1 - y.1‖ = 1 / ((b : ℝ) + 1) := by
+    (hyab : (1 / ((b : ℝ) + 1)) • lp.single (E := fun _ : ℕ ↦ ℝ) 1 a 1 = y.val)
+    (hdist : ‖z.val - y.val‖ < 1 / (((b : ℝ) + 1) * ((b : ℝ) + 2))) : z = y := Subtype.ext <| by
+  rcases mem_metricFanLpOneSet_iff.mp z.property with hz0 | ⟨a', b', hz_eq⟩
+  · have hnorm : ‖z.val - y.val‖ = 1 / ((b : ℝ) + 1) := by
       rw [hz0, zero_sub, norm_neg, ← hyab]
       exact norm_lpOne_branch a b
     linarith [one_div_mul_add_two_le_one_div b]
@@ -402,16 +404,16 @@ private lemma metricFanLpOne_eq_of_norm_sub_lt {y z : metricFanLpOneSet} {a b : 
     · subst ha
       by_cases hb : b' = b
       · subst hb; rw [← hz_eq, ← hyab]
-      · have hcoord : ‖(z.1 - y.1) a'‖ ≤ ‖z.1 - y.1‖ :=
-          lp.norm_apply_le_norm one_ne_zero (z.1 - y.1) a'
-        have hval : ‖(z.1 - y.1) a'‖ = |1 / ((b' : ℝ) + 1) - 1 / ((b : ℝ) + 1)| := by
-          rw [lp.coeFn_sub, Pi.sub_apply, ← hz_eq, ← hyab]
-          simp [lp.coeFn_smul, Pi.smul_apply, lp.single_apply]
+      · have hcoord : ‖(z.val - y.val) a'‖ ≤ ‖z.val - y.val‖ :=
+          lp.norm_apply_le_norm one_ne_zero (z.val - y.val) a'
+        have hval : ‖(z.val - y.val) a'‖ = |1 / ((b' : ℝ) + 1) - 1 / ((b : ℝ) + 1)| := by
+          rw [FunLike.coe_sub, Pi.sub_apply, ← hz_eq, ← hyab]
+          simp [lp.single_apply]
         linarith [one_div_mul_add_two_le_abs_sub hb]
-    · have hcoord : ‖(z.1 - y.1) a‖ ≤ ‖z.1 - y.1‖ :=
-        lp.norm_apply_le_norm one_ne_zero (z.1 - y.1) a
-      have hval : ‖(z.1 - y.1) a‖ = 1 / ((b : ℝ) + 1) := by
-        rw [lp.coeFn_sub, Pi.sub_apply, ← hz_eq, ← hyab, lp.coeFn_smul, lp.coeFn_smul,
+    · have hcoord : ‖(z.val - y.val) a‖ ≤ ‖z.val - y.val‖ :=
+        lp.norm_apply_le_norm one_ne_zero (z.val - y.val) a
+      have hval : ‖(z.val - y.val) a‖ = 1 / ((b : ℝ) + 1) := by
+        rw [FunLike.coe_sub, Pi.sub_apply, ← hz_eq, ← hyab, FunLike.coe_smul, FunLike.coe_smul,
           Pi.smul_apply, Pi.smul_apply, lp.single_apply_ne 1 a' 1 (Ne.symm ha),
           lp.single_apply_self, smul_eq_mul, smul_eq_mul, mul_zero, mul_one, zero_sub,
           norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
@@ -449,12 +451,12 @@ private lemma metricFanLpOne_bijective :
         have ha : a₁ = a₂ := by
           by_contra hne
           have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 1 ↦ f a₁) hval
-          simp only [lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+          simp only [FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
             Pi.single_eq_same, smul_eq_mul, mul_one, Pi.single_eq_of_ne hne, mul_zero] at hcoord
           exact (by positivity : (0 : ℝ) < 1 / ((b₁ : ℝ) + 1)).ne' hcoord
         subst ha
         have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 1 ↦ f a₁) hval
-        simp only [lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+        simp only [FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
           Pi.single_eq_same, smul_eq_mul, mul_one] at hcoord
         have hb : (b₁ : ℝ) + 1 = (b₂ : ℝ) + 1 := by
           simpa using congrArg (fun t : ℝ ↦ t⁻¹) hcoord
@@ -512,21 +514,21 @@ private lemma continuous_metricFanLpOne_invFun :
   change Continuous eqv.symm
   rw [continuous_iff_continuousAt]
   intro y
-  rcases mem_metricFanLpOneSet_iff.mp y.2 with hy0 | ⟨a, b, hyab⟩
+  rcases mem_metricFanLpOneSet_iff.mp y.property with hy0 | ⟨a, b, hyab⟩
   · have htop : eqv.symm y = .top := eqv.symm_apply_eq.mpr (Subtype.ext hy0)
     rw [ContinuousAt, htop, MetricFan.hasBasis_nhds_top.tendsto_right_iff]
     intro n _
     refine Filter.eventually_of_mem (Metric.ball_mem_nhds y (by positivity :
       (0 : ℝ) < 1 / ((n : ℝ) + 1))) fun z hz ↦ ?_
-    have hznorm : ‖z.1‖ < 1 / ((n : ℝ) + 1) := by
+    have hznorm : ‖z.val‖ < 1 / ((n : ℝ) + 1) := by
       simpa [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, hy0] using hz
-    rcases mem_metricFanLpOneSet_iff.mp z.2 with hz0 | ⟨a', b', hz_eq⟩
+    rcases mem_metricFanLpOneSet_iff.mp z.property with hz0 | ⟨a', b', hz_eq⟩
     · have hzt : eqv.symm z = .top := eqv.symm_apply_eq.mpr (Subtype.ext hz0)
       rw [hzt]
       exact MetricFan.mem_topNhds_iff.mpr (Or.inl rfl)
     · have hz_br : eqv.symm z = .branch a' b' := eqv.symm_apply_eq.mpr (Subtype.ext hz_eq.symm)
       rw [hz_br]
-      have hnorm_eq : ‖z.1‖ = 1 / ((b' : ℝ) + 1) := by
+      have hnorm_eq : ‖z.val‖ = 1 / ((b' : ℝ) + 1) := by
         rw [← hz_eq]
         exact norm_lpOne_branch a' b'
       rw [hnorm_eq] at hznorm
@@ -535,7 +537,7 @@ private lemma continuous_metricFanLpOne_invFun :
   · have hr_pos : (0 : ℝ) < 1 / (((b : ℝ) + 1) * ((b : ℝ) + 2)) := by positivity
     refine (continuousAt_const (y := eqv.symm y)).congr
       (Filter.eventually_of_mem (Metric.ball_mem_nhds y hr_pos) fun z hz ↦ ?_)
-    have hdist : ‖z.1 - y.1‖ < 1 / (((b : ℝ) + 1) * ((b : ℝ) + 2)) := by
+    have hdist : ‖z.val - y.val‖ < 1 / (((b : ℝ) + 1) * ((b : ℝ) + 2)) := by
       simpa [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] using hz
     rw [metricFanLpOne_eq_of_norm_sub_lt hyab hdist]
 
@@ -560,12 +562,12 @@ of `lp (fun _ : ℕ ↦ ℝ) 1`. -/
 /-- `metricFanHomeomorphLpOne` maps the apex `MetricFan.top` to `0`. -/
 @[simp]
 theorem metricFanHomeomorphLpOne_apply_top :
-    (metricFanHomeomorphLpOne MetricFan.top).1 = 0 := rfl
+    (metricFanHomeomorphLpOne MetricFan.top).val = 0 := rfl
 
 /-- `metricFanHomeomorphLpOne` maps `MetricFan.branch a b` to `(b + 1)⁻¹ • e_a`. -/
 @[simp]
 theorem metricFanHomeomorphLpOne_apply_branch (a b : ℕ) :
-    (metricFanHomeomorphLpOne (MetricFan.branch a b)).1 =
+    (metricFanHomeomorphLpOne (MetricFan.branch a b)).val =
       (1 / ((b : ℝ) + 1)) • lp.single (E := fun _ : ℕ ↦ ℝ) 1 a 1 := rfl
 
 /-- `metricFanHomeomorphLpOne.symm` maps `0` to the apex `MetricFan.top`. -/
@@ -613,23 +615,25 @@ private lemma exists_closure_antitoneBasis {X : Type*} [TopologicalSpace X] [Reg
       (∀ n, closure (U (n + 1)) ⊆ U n) ∧ (𝓝 p).HasAntitoneBasis U := by
   obtain ⟨V, hV⟩ := exists_antitone_basis (𝓝 p)
   let nextOpen : ∀ (n : ℕ) (prev : {W : Set X // IsOpen W ∧ p ∈ W}),
-      {W' : Set X // IsOpen W' ∧ p ∈ W' ∧ closure W' ⊆ prev.1 ∩ V (n + 1)} := fun n prev ↦
+      {W' : Set X // IsOpen W' ∧ p ∈ W' ∧ closure W' ⊆ prev.val ∩ V (n + 1)} := fun n prev ↦
     let h := (hasBasis_opens_closure p).mem_iff.mp
-      (Filter.inter_mem (prev.2.1.mem_nhds prev.2.2) (hV.mem (n + 1)))
+      (Filter.inter_mem (prev.property.1.mem_nhds prev.property.2) (hV.mem (n + 1)))
     ⟨Classical.choose h, (Classical.choose_spec h).1.2, (Classical.choose_spec h).1.1,
       (Classical.choose_spec h).2⟩
   let recU : ℕ → {W : Set X // IsOpen W ∧ p ∈ W} :=
     Nat.rec ⟨interior (V 0), isOpen_interior, mem_interior_iff_mem_nhds.mpr (hV.mem 0)⟩
-      fun n prev ↦ ⟨(nextOpen n prev).1, (nextOpen n prev).2.1, (nextOpen n prev).2.2.1⟩
-  let U : ℕ → Set X := fun n ↦ (recU n).1
-  have hU_open : ∀ n, IsOpen (U n) := fun n ↦ (recU n).2.1
-  have hpU : ∀ n, p ∈ U n := fun n ↦ (recU n).2.2
+      fun n prev ↦
+        ⟨(nextOpen n prev).val, (nextOpen n prev).property.1, (nextOpen n prev).property.2.1⟩
+  let U : ℕ → Set X := fun n ↦ (recU n).val
+  have hU_open : ∀ n, IsOpen (U n) := fun n ↦ (recU n).property.1
+  have hpU : ∀ n, p ∈ U n := fun n ↦ (recU n).property.2
   have hU_cl : ∀ n, closure (U (n + 1)) ⊆ U n := fun n ↦
-    (nextOpen n (recU n)).2.2.2.trans inter_subset_left
+    (nextOpen n (recU n)).property.2.2.trans inter_subset_left
   have hUV : ∀ n, U n ⊆ V n := fun n ↦ by
     cases n with
     | zero => exact interior_subset
-    | succ n => exact subset_closure.trans ((nextOpen n (recU n)).2.2.2.trans inter_subset_right)
+    | succ n =>
+      exact subset_closure.trans ((nextOpen n (recU n)).property.2.2.trans inter_subset_right)
   have hU_anti : Antitone U := antitone_nat_of_succ_le fun n ↦ subset_closure.trans (hU_cl n)
   have hU_basis : (𝓝 p).HasAntitoneBasis U :=
     ⟨⟨fun s ↦ ⟨fun hs ↦ let ⟨n, hn⟩ := hV.mem_iff.mp hs; ⟨n, trivial, (hUV n).trans hn⟩,
@@ -642,10 +646,36 @@ private lemma exists_fanStepData {X : Type*} [TopologicalSpace X] [T2Space X] [P
     (hU_basis : (𝓝 p).HasAntitoneBasis U) (hp_not_comp : ∀ K ∈ 𝓝 p, ¬ IsCompact K) (m : ℕ) :
     Nonempty (FanStepData X U p m) := by
   classical
-  have hF_nhds : closure (U (m + 1)) ∈ 𝓝 p :=
+  let F : Set X := closure (U (m + 1))
+  have hF_nhds : F ∈ 𝓝 p :=
     Filter.mem_of_superset ((hU_open (m + 1)).mem_nhds (hpU (m + 1))) subset_closure
-  obtain ⟨y, hy_inj, hy_sub, -, -, hy_loc⟩ :=
-    exists_closed_discrete_seq_of_isClosed_not_isCompact isClosed_closure (hp_not_comp _ hF_nhds)
+  have : ParacompactSpace ↥F := isClosed_closure.isClosedEmbedding_subtypeVal.paracompactSpace
+  have hnot_cc : ¬ CountablyCompactSpace ↥F := fun hcc ↦
+    hp_not_comp F hF_nhds (isCompact_iff_compactSpace.mpr
+      (((compactSpace_tfae_of_paracompactSpace_t2Space ↥F).out 2 1).mp hcc))
+  rw [← isCountablyCompact_univ_iff, isCountablyCompact_iff_infinite_subset_has_accPt] at hnot_cc
+  push Not at hnot_cc
+  obtain ⟨T, -, hT_inf, hT_no_acc⟩ := hnot_cc
+  let emb : ℕ ↪ ↥T := hT_inf.natEmbedding
+  let y : ℕ → X := fun n ↦ (emb n).val.val
+  have hy_inj : Injective y :=
+    Subtype.val_injective.comp (Subtype.val_injective.comp emb.injective)
+  have hy_sub : Set.range y ⊆ F := by
+    rintro _ ⟨n, rfl⟩
+    exact (emb n).val.property
+  have hy_loc : ∀ z : X, ∃ V ∈ 𝓝 z, V ∩ Set.range y ⊆ {z} := fun z ↦ by
+    by_cases hzF : z ∈ F
+    · have hno : ¬ AccPt (⟨z, hzF⟩ : ↥F) (𝓟 T) := fun hacc ↦ hT_no_acc ⟨z, hzF⟩ (mem_univ _) hacc
+      rw [accPt_iff_nhds] at hno
+      push Not at hno
+      obtain ⟨W, hW_nhds, hW_miss⟩ := hno
+      rw [IsInducing.subtypeVal.nhds_eq_comap, mem_comap] at hW_nhds
+      obtain ⟨V, hVz, hVW⟩ := hW_nhds
+      refine ⟨V, hVz, fun w ⟨hwV, n, hwn⟩ ↦ mem_singleton_iff.mpr ?_⟩
+      subst hwn
+      exact congrArg Subtype.val (hW_miss _ ⟨hVW hwV, (emb n).property⟩)
+    · refine ⟨Fᶜ, isClosed_closure.isOpen_compl.mem_nhds hzF, fun w ⟨hwFc, n, hwn⟩ ↦ ?_⟩
+      exact False.elim (hwFc (hy_sub ⟨n, hwn⟩))
   have hk₀_ex : ∃ k₀ : ℕ, ∀ a : ℕ, y (k₀ + a) ≠ p := by
     by_cases hp_mem : ∃ k : ℕ, y k = p
     · obtain ⟨k, hk⟩ := hp_mem

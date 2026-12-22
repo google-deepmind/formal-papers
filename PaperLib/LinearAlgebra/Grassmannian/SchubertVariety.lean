@@ -60,6 +60,8 @@ sections of the Plücker-embedded Grassmannian under standard Lean axioms.
   Press (1952).
 * S. R. Ghorpade and M. A. Tsfasman, *Schubert varieties, linear codes and enumerative
   combinatorics*, Finite Fields Appl. 11 (2005), 684–699.
+* Mrinmoy Datta, Tiasa Dutta, Trygve Johnsen, *Towards the characterization of minimum weight
+  codewords of Schubert codes*, arXiv:2603.14247 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,13 +463,13 @@ theorem finrank_inf_flag_succ_of_mem_schubertCell {ℓ m : ℕ} {b : Module.Basi
 private def schubertCellSubtypeEquiv {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (α : Fin ℓ ↪o Fin m) :
     schubertCell b α ≃ {W : Submodule K V // b.flagPivots W = Finset.univ.image α} where
-  toFun L := ⟨L.1.submodule, mem_schubertCell_iff.mp L.2⟩
+  toFun L := ⟨L.val.submodule, mem_schubertCell_iff.mp L.property⟩
   invFun W :=
     have : FiniteDimensional K V := Module.Finite.of_basis b
-    have hcard : Module.finrank K W.1 = ℓ := by
-      rw [← b.card_flagPivots W.1, W.2, Finset.card_image_of_injective _ α.injective,
+    have hcard : Module.finrank K W.val = ℓ := by
+      rw [← b.card_flagPivots W.val, W.property, Finset.card_image_of_injective _ α.injective,
         Finset.card_univ, Fintype.card_fin]
-    ⟨⟨W.1, inferInstance, hcard⟩, mem_schubertCell_iff.mpr W.2⟩
+    ⟨⟨W.val, inferInstance, hcard⟩, mem_schubertCell_iff.mpr W.property⟩
   left_inv _ := Subtype.ext (Grassmannian.ext rfl)
   right_inv _ := Subtype.ext rfl
 
@@ -481,14 +483,15 @@ noncomputable def schubertCellEquiv {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
 theorem schubertCellEquiv_def {ℓ m : ℕ} (b : Module.Basis (Fin m) K V) (α : Fin ℓ ↪o Fin m)
     (L : schubertCell b α) :
     schubertCellEquiv b α L =
-      b.flagCellEquiv (Finset.univ.image α) ⟨L.1.submodule, mem_schubertCell_iff.mp L.2⟩ := by
+      b.flagCellEquiv (Finset.univ.image α)
+        ⟨L.val.submodule, mem_schubertCell_iff.mp L.property⟩ := by
   rfl
 
 /-- Forward evaluation of `Grassmannian.schubertCellEquiv` at a free-entry position `x`. -/
 @[simp]
 theorem schubertCellEquiv_apply {ℓ m : ℕ} (b : Module.Basis (Fin m) K V) (α : Fin ℓ ↪o Fin m)
     (L : schubertCell b α) (x : (Finset.univ.image α).echelonFreeEntries) :
-    schubertCellEquiv b α L x = b.repr (b.flagEchelon L.1.submodule x.1.1) x.1.2 := by
+    schubertCellEquiv b α L x = b.repr (b.flagEchelon L.val.submodule x.val.1) x.val.2 := by
   rw [schubertCellEquiv_def, Module.Basis.flagCellEquiv_apply]
 
 /-- Underlying submodule of `(schubertCellEquiv b α).symm a`. -/
@@ -549,8 +552,9 @@ theorem repr_exteriorPower_flagEchelon_self {ℓ m : ℕ} {b : Module.Basis (Fin
       b.repr (b.flagEchelon L.submodule (γ i)) (γ j)) = 1 by rw [this, Matrix.det_one]
   ext i j
   have hj : γ j ∈ b.flagPivots L.submodule := hpiv ▸ Finset.mem_image_of_mem γ (Finset.mem_univ j)
-  simp [Matrix.of_apply, b.repr_flagEchelon (γ i) hj, Matrix.one_apply, Finsupp.single_apply,
-    γ.eq_iff_eq]
+  rw [Matrix.of_apply, b.repr_flagEchelon (γ i) hj, Matrix.one_apply, Finsupp.single_apply]
+  simp only [γ.eq_iff_eq]
+  exact if_congr eq_comm rfl rfl
 
 /-- Plücker triangularity on `schubertCell b γ`: for every `β : Fin ℓ ↪o Fin m` with `¬ β ≤ γ`,
 the `β`-th Plücker coordinate of the reduced echelon basis of `L ∈ schubertCell b γ` vanishes. -/
@@ -700,7 +704,7 @@ theorem finrank_pluckerSchubertSubspace {ℓ m : ℕ} (b : Module.Basis (Fin m) 
     (α : Fin ℓ ↪o Fin m) :
     Module.finrank K (pluckerSchubertSubspace b α) = (Finset.Iic α).card := by
   let f : Finset.Iic α → ⋀[K]^ℓ V :=
-    fun β ↦ b.exteriorPower ℓ (Set.powersetCard.ofFinEmbEquiv β.1)
+    fun β ↦ b.exteriorPower ℓ (Set.powersetCard.ofFinEmbEquiv β.val)
   have hli : LinearIndependent K f :=
     (b.exteriorPower ℓ).linearIndependent.comp _
       (Set.powersetCard.ofFinEmbEquiv.injective.comp Subtype.val_injective)
@@ -775,7 +779,7 @@ theorem coordSubspace_mem_schubertCell {ℓ m : ℕ} (b : Module.Basis (Fin m) K
     (γ : Fin ℓ ↪o Fin m) : coordSubspace b γ ∈ schubertCell b γ := by
   rw [mem_schubertCell_iff, coordSubspace_submodule]
   have hrange : (Set.range fun i : Fin ℓ ↦ b (γ i)) =
-      Set.range fun s : Finset.univ.image γ ↦ b s.1 := by ext x; simp
+      Set.range fun s : Finset.univ.image γ ↦ b s.val := by ext x; simp
   rw [hrange]
   exact b.flagPivots_span_eq (fun s ↦ b.self_mem_flag Fin.castSucc_lt_succ)
     (fun s t _ ↦ by simp [Module.Basis.repr_self])
@@ -839,14 +843,14 @@ theorem projectivizationSpan_pluckerEmbedding_schubertSubvariety {ℓ m : ℕ}
 theorem natCard_schubertSubvariety [Fintype K] {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (α : Fin ℓ ↪o Fin m) :
     Nat.card (schubertSubvariety b α) = ∑ β ∈ Finset.Iic α, Fintype.card K ^ schubertDim β := by
-  let e : schubertSubvariety b α ≃ Σ β : Finset.Iic α, schubertCell b β.1 :=
+  let e : schubertSubvariety b α ≃ Σ β : Finset.Iic α, schubertCell b β.val :=
     { toFun := fun L ↦
-        ⟨⟨schubertIndex b L.1, Finset.mem_Iic.mpr
-          (mem_schubertSubvariety_iff_schubertIndex_le.mp L.2)⟩,
-          ⟨L.1, mem_schubertCell_schubertIndex b L.1⟩⟩
+        ⟨⟨schubertIndex b L.val, Finset.mem_Iic.mpr
+          (mem_schubertSubvariety_iff_schubertIndex_le.mp L.property)⟩,
+          ⟨L.val, mem_schubertCell_schubertIndex b L.val⟩⟩
       invFun := fun p ↦
-        ⟨p.2.1, schubertSubvariety_mono b (Finset.mem_Iic.mp p.1.2)
-          (schubertCell_subset_schubertSubvariety b p.1.1 p.2.2)⟩
+        ⟨p.2.val, schubertSubvariety_mono b (Finset.mem_Iic.mp p.1.property)
+          (schubertCell_subset_schubertSubvariety b p.1.val p.2.property)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun ⟨⟨β, hβ⟩, ⟨L, hL⟩⟩ ↦ by
         have hEq : schubertIndex b L = β := schubertIndex_eq_of_mem_schubertCell hL

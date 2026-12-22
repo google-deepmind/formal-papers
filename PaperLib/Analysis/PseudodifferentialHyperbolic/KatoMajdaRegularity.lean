@@ -888,7 +888,7 @@ theorem km_contDiffOn_one_uncurry {I : Set ℝ} (hI : UniqueDiffOn ℝ I) {s : �
     have h1 : ContinuousOn (fun p : ℝ × CoordinateSpace d ↦
         (ContinuousLinearMap.fst ℝ ℝ (CoordinateSpace d)).smulRight
           (toZeroAtInftyCLM hs1' (dtU p.1 α) p.2)) (I ×ˢ Set.univ) :=
-      ((ContinuousLinearMap.smulRightL ℝ (ℝ × CoordinateSpace d) ℂ
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × CoordinateSpace d) ℂ
         (ContinuousLinearMap.fst ℝ ℝ (CoordinateSpace d))).continuous).comp_continuousOn
         (continuousOn_eval_c0 h1_c0)
     have h2 : ContinuousOn (fun p : ℝ × CoordinateSpace d ↦
@@ -915,7 +915,7 @@ theorem km_contDiffOn_one_uncurry {I : Set ℝ} (hI : UniqueDiffOn ℝ I) {s : �
           (fun t ↦ toZeroAtInftyCLM hs1' (besselLineDerivCLM s (e i) (U t α))) I :=
         ((toZeroAtInftyCLM hs1').continuous.comp
           (besselLineDerivCLM s (e i)).continuous).comp_continuousOn (continuousOn_pi.mp hU α)
-      exact ((ContinuousLinearMap.smulRightL ℝ (ℝ × CoordinateSpace d) ℂ
+      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × CoordinateSpace d) ℂ
         ((innerSL ℝ (e i)).comp
           (ContinuousLinearMap.snd ℝ ℝ (CoordinateSpace d)))).continuous).comp_continuousOn
         (continuousOn_eval_c0 hi_c0)
@@ -1130,11 +1130,11 @@ theorem exists_km_compact_nbhd {𝒪 K₀ : Set (Fin M → ℂ)} (h𝒪 : IsOpen
     rw [Metric.mem_closedBall] at hv
     rw [Metric.mem_ball]
     linarith
-  choose r hr_pos hr_sub using fun w : K₀ ↦ hball w.1 w.2
-  have hcov : K₀ ⊆ ⋃ w : K₀, Metric.ball w.1 (r w) := fun w hw ↦
+  choose r hr_pos hr_sub using fun w : K₀ ↦ hball w.val w.property
+  have hcov : K₀ ⊆ ⋃ w : K₀, Metric.ball w.val (r w) := fun w hw ↦
     Set.mem_iUnion.mpr ⟨⟨w, hw⟩, Metric.mem_ball_self (hr_pos ⟨w, hw⟩)⟩
   obtain ⟨s_fin, hs_cov⟩ := hK₀.elim_finite_subcover
-    (fun w : K₀ ↦ Metric.ball w.1 (r w)) (fun _ ↦ Metric.isOpen_ball) hcov
+    (fun w : K₀ ↦ Metric.ball w.val (r w)) (fun _ ↦ Metric.isOpen_ball) hcov
   have hs_ne : s_fin.Nonempty := by
     obtain ⟨w₀, hw₀⟩ := hne
     have hmem := hs_cov hw₀
@@ -1143,7 +1143,7 @@ theorem exists_km_compact_nbhd {𝒪 K₀ : Set (Fin M → ℂ)} (h𝒪 : IsOpen
     exact ⟨w, hw_s⟩
   let δ : ℝ := s_fin.inf' hs_ne r
   have hδ_pos : 0 < δ := (Finset.lt_inf'_iff hs_ne).mpr fun w _ ↦ hr_pos w
-  let K₁ : Set (Fin M → ℂ) := ⋃ w ∈ s_fin, Metric.closedBall w.1 (2 * r w)
+  let K₁ : Set (Fin M → ℂ) := ⋃ w ∈ s_fin, Metric.closedBall w.val (2 * r w)
   refine ⟨δ, K₁, hδ_pos, s_fin.isCompact_biUnion fun w _ ↦ isCompact_closedBall _ _, ?_, ?_⟩
   · refine Set.iUnion₂_subset fun w _ ↦ hr_sub w
   · intro w hw v hvw
@@ -1154,8 +1154,8 @@ theorem exists_km_compact_nbhd {𝒪 K₀ : Set (Fin M → ℂ)} (h𝒪 : IsOpen
     rw [Metric.mem_closedBall]
     rw [Metric.mem_ball] at hw_ball
     have hδ_le : δ ≤ r w₀ := Finset.inf'_le r hw₀_s
-    calc dist v w₀.1 ≤ dist v w + dist w w₀.1 := dist_triangle v w w₀.1
-      _ = ‖v - w‖ + dist w w₀.1 := by rw [dist_eq_norm]
+    calc dist v w₀.val ≤ dist v w + dist w w₀.val := dist_triangle v w w₀.val
+      _ = ‖v - w‖ + dist w w₀.val := by rw [dist_eq_norm]
       _ ≤ 2 * r w₀ := by linarith
 
 /-- **Local classical `H^s` existence on `[0, T]` (`0 < T`)** for a smooth quasilinear symmetric
@@ -1164,7 +1164,7 @@ in a compact subset `K₀ ⊆ 𝒪`. -/
 theorem exists_km_local_solution {𝒪 : Set (Fin M → ℂ)}
     {𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ}
     {𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ} {ℱ : (Fin M → ℂ) → (Fin M → ℂ)}
-    (hSys : KmQuasilinearData 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)
+    (hSys : IsSmoothQuasilinearSymmetricHyperbolic 𝒪 𝒜₀ 𝒜 ℱ) {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)
     (U₀ : Fin M → H^{s}(CoordinateSpace d, ℂ)) {K₀ : Set (Fin M → ℂ)} (hK₀ : IsCompact K₀)
     (hK₀_sub : K₀ ⊆ 𝒪) (hU₀ : ∀ x, kmRep (by linarith) U₀ x ∈ K₀) :
     ∃ (T : ℝ) (U : ℝ → Fin M → H^{s}(CoordinateSpace d, ℂ))
@@ -1186,7 +1186,7 @@ theorem exists_km_local_solution {𝒪 : Set (Fin M → ℂ)}
     rw [finrank_euclideanSpace_fin]; linarith
   have hK₀_ne : K₀.Nonempty := ⟨kmRep hs0 U₀ 0, hU₀ 0⟩
   obtain ⟨δ, K₁, hδ_pos, hK₁, hK₁_sub, hK₁_nbhd⟩ :=
-    exists_km_compact_nbhd (kmQuasilinearData_isOpen hSys) hK₀ hK₀_sub hK₀_ne
+    exists_km_compact_nbhd hSys.1 hK₀ hK₀_sub hK₀_ne
   obtain ⟨S, hS_eq⟩ := exists_kmGlobalCoeff hSys hK₁ hK₁_sub
   obtain ⟨Tg, U, dtU, hTg, hU0, hU_cont, hdtU_cont, hderiv, hpde⟩ :=
     exists_km_global_solution S hs U₀

@@ -29,6 +29,11 @@ concrete `[Nontrivial]` witnesses.
   `SimpleGraph.exists_degree_eq_maxDegree_sub_mul_of_lt`,
   `SimpleGraph.exists_degreeFinset_eq_image_sub_mul_of_mem_step`) and complete bipartite degrees.
 * Concrete `[Nontrivial]` witnesses on `Fin 3`, `Fin 2 ⊕ Fin 3`, and `Fin 1 ⊕ Fin 2`.
+
+## References
+
+* Yaser Alizadeh, Sandi Klavžar, Javaher Langari, *Extremal results on $k$-stepwise irregular
+  graphs*, arXiv:2411.15765 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

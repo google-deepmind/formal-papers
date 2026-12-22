@@ -49,6 +49,12 @@ Antoulas–Lefteriu–Ionita (2017) tangential Loewner framework inside `namespa
   `Matrix.pencilTransfer_loewnerRealifyMatrix`, `Matrix.tangentialLoewner_realify_eq_map_ofReal`.
 * `Matrix.tangentialLoewner_witness_fin_two`,
   `Matrix.not_tangentialLoewner_interp_at_eigenvalue_witness_fin_two`.
+
+## References
+
+* Quirin Aumann, Steffen W. R. Werner, *Adaptive choice of near-optimal expansion points for
+  interpolation-based structure-preserving model reduction*, arXiv:2305.10806 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

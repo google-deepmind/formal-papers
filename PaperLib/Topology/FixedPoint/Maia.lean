@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Dynamics.FixedPoints.Topology
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -17,6 +18,11 @@ together with Maia's two-metric fixed-point theorem and its incomplete-metric se
   error bounds for geometrically decaying step sequences.
 - `IsMaiaContraction`, `IsMaiaContraction.fixedPoint`, `maiaBrokenMetric`, `maiaWitnessMap`:
   Maia's two-metric fixed-point theorem, error bounds, and incomplete-metric witness.
+
+## References
+
+* Vasile Berinde, Mădălina Păcurar, *Recent developments in the fixed point theory of enriched
+  contractive mappings. A survey*, arXiv:2404.04928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

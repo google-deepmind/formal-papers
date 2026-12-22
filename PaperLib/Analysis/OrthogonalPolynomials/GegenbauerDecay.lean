@@ -72,6 +72,8 @@ and $\lambda = 0$. All results are proved unconditionally under standard Lean ax
   **40** (1984), no. 2, 115–120, `doi:10.1016/0021-9045(84)90020-0`.
 * Y. Chow, L. Gatteschi, and R. Wong, *A Bernstein-type inequality for the Jacobi polynomial*,
   Proc. Amer. Math. Soc. **121** (1994), no. 3, 703–709, `doi:10.1090/s0002-9939-1994-1209419-x`.
+* Stefan Kindermann, *Optimal-order convergence of Nesterov acceleration for linear ill-posed
+  problems*, arXiv:2101.08168 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

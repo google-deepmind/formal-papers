@@ -56,6 +56,11 @@ quantile atomization of compactly supported initial densities.
   `FollowTheLeader.wassersteinL1Dist_piecewise_witness`, and
   `FollowTheLeader.not_strictMono_strictAtomizationPts_of_mass_mismatch`: concrete active and
   negative witnesses.
+
+## References
+
+* Nail Baloul, Amaury Hayat, Thibault Liard, Pierre Lissy, *Traffic Flow Reconstruction from
+  Limited Collected Data*, arXiv:2602.11336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

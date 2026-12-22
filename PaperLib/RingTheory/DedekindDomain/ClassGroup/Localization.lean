@@ -6,7 +6,7 @@ public import TauCeti.RingTheory.ClassGroup.Basic
 
 import Mathlib.RingTheory.DedekindDomain.PID
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.NumberTheory.NumberField.Quadratic.PrimeDecomposition
+import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
 import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.ClassNumber
 import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 
@@ -75,6 +75,11 @@ For a Dedekind domain `R` and a multiplicative submonoid `W ≤ R⁰`, any local
   `PaperLib.QuadraticAlgebra.isPrincipalIdealRing_away_two_sqrtNegFive`,
   `PaperLib.QuadraticAlgebra.subsingleton_classGroup_away_two_sqrtNegFive`,
   `PaperLib.QuadraticAlgebra.not_isPrincipalIdealRing_away_eleven_sqrtNegFive`.
+
+## References
+
+* Konstantin Mischaikow, Charles Weibel, *Computing the Conley Index: a Cautionary Tale*,
+  arXiv:2303.06492 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,15 +316,15 @@ include W in
 nonzero ideals of `R`, bundled as a multiplicative homomorphism `(Ideal B)⁰ →* (Ideal R)⁰`. -/
 noncomputable def idealComap0 [Nontrivial B] : (Ideal B)⁰ →* (Ideal R)⁰ where
   toFun J := ⟨(J : Ideal B).under R, mem_nonZeroDivisors_of_ne_zero
-    (under_ne_bot_of_ne_bot W B (nonZeroDivisors.ne_zero J.2))⟩
+    (under_ne_bot_of_ne_bot W B (nonZeroDivisors.ne_zero J.property))⟩
   map_one' := Subtype.ext (by simp [Ideal.under])
   map_mul' J₁ J₂ := Subtype.ext (under_mul_of_ne_bot W B
-    (nonZeroDivisors.ne_zero J₁.2) (nonZeroDivisors.ne_zero J₂.2))
+    (nonZeroDivisors.ne_zero J₁.property) (nonZeroDivisors.ne_zero J₂.property))
 
 /-- Explicit subtype formula for `IsLocalization.idealComap0`. -/
 theorem idealComap0_def [Nontrivial B] (J : (Ideal B)⁰) :
     idealComap0 W B J = ⟨(J : Ideal B).under R, mem_nonZeroDivisors_of_ne_zero
-      (under_ne_bot_of_ne_bot W B (nonZeroDivisors.ne_zero J.2))⟩ := by
+      (under_ne_bot_of_ne_bot W B (nonZeroDivisors.ne_zero J.property))⟩ := by
   simp only [idealComap0, MonoidHom.coe_mk, OneHom.coe_mk]
 
 /-- The underlying ideal of `idealComap0 W B J` is the contraction `(J : Ideal B).under R`. -/
@@ -338,7 +343,7 @@ nonzero ideal of `B`. -/
 theorem not_idealComap0_le_asIdeal [Nontrivial B] (J : (Ideal B)⁰) {v : HeightOneSpectrum R}
     (hv : v ∈ localizationPrimes W) : ¬ (idealComap0 W B J : Ideal R) ≤ v.asIdeal := by
   rw [coe_idealComap0]
-  exact not_under_le_asIdeal_of_mem W B (nonZeroDivisors.ne_zero J.2) hv
+  exact not_under_le_asIdeal_of_mem W B (nonZeroDivisors.ne_zero J.property) hv
 end IdealComap
 end IsLocalization
 
@@ -419,7 +424,7 @@ private lemma ker_localization_extendedHom_le [IsDomain B] [Module.IsTorsionFree
   rw [MonoidHom.mem_ker, ClassGroup.extendedHom_mk0, ClassGroup.mk0_eq_one_iff] at hc
   obtain ⟨b, hb⟩ := hc.principal
   rw [Ideal.submodule_span_eq] at hb
-  have hIne : (I : Ideal R) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
+  have hIne : (I : Ideal R) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.property
   have hmap_ne : (I : Ideal R).map (algebraMap R B) ≠ ⊥ :=
     (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R B)).not.mpr hIne
   obtain ⟨⟨r, w⟩, hrw⟩ := IsLocalization.surj W b

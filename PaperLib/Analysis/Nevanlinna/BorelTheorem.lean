@@ -8,6 +8,7 @@ public import PaperLib.Analysis.Nevanlinna.RationalFunction
 
 import PaperLib.Analysis.Complex.NevanlinnaLogDeriv
 import PaperLib.Analysis.Meromorphic.CodiscreteAlgebra
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -17,6 +18,7 @@ import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
 import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.Meromorphic.Divisor
 import Mathlib.Analysis.Meromorphic.Order
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -47,6 +49,12 @@ on `ℂ`.
 * `ValueDistribution.borel_witness_exp_poly_independence`,
   `ValueDistribution.not_borel_of_constant_exponent`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Tania Biswas, Sayantan Maity, Abhijit Banerjee, *On transcendental meromorphic solutions of
+  certain types of differential equations*, arXiv:2103.14893 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -1100,7 +1108,7 @@ theorem ratFunc_exp_poly_eq_zero_of_distinct {n : ℕ} {r₀ : RatFunc ℂ} {r :
   obtain ⟨hr₀_cod, hr_cod⟩ := borel_linear_combination_eq_zero_of_meromorphic le_rfl
     (meromorphic_evalRatFunc r₀) (hasOrderLE_evalRatFunc_zero r₀)
     (fun j ↦ meromorphic_evalRatFunc (r j)) (fun j ↦ hasOrderLE_evalRatFunc_zero (r j))
-    (fun j ↦ (α j).differentiable) hg_growth hg_diff heq
+    (fun j ↦ Polynomial.differentiable (α j)) hg_growth hg_diff heq
   have hinj : ∀ s : RatFunc ℂ, evalRatFunc s =ᶠ[codiscrete ℂ] 0 → s = 0 := fun s hs ↦
     evalRatFunc_injective_codiscrete
       (hs.trans (Eventually.of_forall fun z ↦ (evalRatFunc_zero z).symm))
@@ -1135,12 +1143,12 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
       (∀ j, j ∉ Set.range f → q j = 0) := by
   classical
   let ι := Fin k ⊕ {j : Fin m // 1 ≤ (β j).natDegree}
-  let E : ι → ℂ[X] := Sum.elim α (fun j ↦ β j.1)
-  let coeff : ι → RatFunc ℂ := Sum.elim p (fun j ↦ -q j.1)
+  let E : ι → ℂ[X] := Sum.elim α (fun j ↦ β j.val)
+  let coeff : ι → RatFunc ℂ := Sum.elim p (fun j ↦ -q j.val)
   have hE_deg : ∀ u : ι, 1 ≤ (E u).natDegree := by
     rintro (i | j)
     · exact hα_deg i
-    · exact j.2
+    · exact j.property
   let S : Setoid ι :=
     { r := fun u v ↦ (E u - E v).natDegree = 0
       iseqv :=
@@ -1247,14 +1255,14 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
     have hsplit_ι : (∑ u : ι, evalRatFunc (coeff u) z * Complex.exp ((E u).eval z)) =
         (∑ i : Fin k, evalRatFunc (p i) z * Complex.exp ((α i).eval z)) -
           ∑ j : {j : Fin m // 1 ≤ (β j).natDegree},
-            evalRatFunc (q j.1) z * Complex.exp ((β j.1).eval z) := by
+            evalRatFunc (q j.val) z * Complex.exp ((β j.val).eval z) := by
       rw [Fintype.sum_sum_type, sub_eq_add_neg, ← Finset.sum_neg_distrib]
       congr 1; exact Finset.sum_congr rfl fun j _ ↦ by simp [coeff, E, evalRatFunc_neg]
     have hsplit_m : (∑ j : Fin m, evalRatFunc (q j) z * Complex.exp ((β j).eval z)) =
         (∑ j : Fin m, if (β j).natDegree = 0 then
           evalRatFunc (q j) z * Complex.exp ((β j).eval z) else 0) +
         ∑ j : {j : Fin m // 1 ≤ (β j).natDegree},
-          evalRatFunc (q j.1) z * Complex.exp ((β j.1).eval z) := by
+          evalRatFunc (q j.val) z * Complex.exp ((β j.val).eval z) := by
       have hsplit_if : (∑ j : Fin m, evalRatFunc (q j) z * Complex.exp ((β j).eval z)) =
           (∑ j : Fin m, if (β j).natDegree = 0 then
             evalRatFunc (q j) z * Complex.exp ((β j).eval z) else 0) +
@@ -1269,7 +1277,7 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
       rw [hsplit_if]; congr 1; rw [← Finset.sum_filter]
       refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun j _ ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+        (fun j _ ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hsplit_ι, hzeq, hsplit_m]; ring
   obtain ⟨hr₀_zero, hR_zero⟩ := ratFunc_exp_poly_eq_zero_of_distinct hγ_deg hγ_diff hcomb_eq
@@ -1301,9 +1309,9 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
   have h_inr_inj : ∀ {j₁ j₂ : {j : Fin m // 1 ≤ (β j).natDegree}},
       cls (Sum.inr j₁) = cls (Sum.inr j₂) → j₁ = j₂ := by
     intro j₁ j₂ hcls; by_contra hne
-    have hrel : (β j₁.1 - β j₂.1).natDegree = 0 := by
+    have hrel : (β j₁.val - β j₂.val).natDegree = 0 := by
       simpa only [E, Sum.elim_inr] using hdiff0 hcls
-    have hge1 := hβ_diff j₁.1 j₂.1 (fun h ↦ hne (Subtype.ext h)); omega
+    have hge1 := hβ_diff j₁.val j₂.val (fun h ↦ hne (Subtype.ext h)); omega
   have hmatch_ex : ∀ i : Fin k, ∃ j : {j : Fin m // 1 ≤ (β j).natDegree},
       cls (Sum.inl i) = cls (Sum.inr j) := by
     intro i; by_contra! hno
@@ -1319,9 +1327,9 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
     simp only [R, hfilt, Finset.sum_singleton, coeff] at hRt
     exact (mul_ne_zero (hC_exp_ne _) (hp i)) hRt
   choose f_sub hf_sub using hmatch_ex
-  have hf_inj : Function.Injective (fun i ↦ (f_sub i).1) := fun i₁ i₂ h ↦
+  have hf_inj : Function.Injective (fun i ↦ (f_sub i).val) := fun i₁ i₂ h ↦
     h_inl_inj (by rw [hf_sub i₁, Subtype.ext h, ← hf_sub i₂])
-  refine ⟨⟨fun i ↦ (f_sub i).1, hf_inj⟩, ?_, ?_⟩
+  refine ⟨⟨fun i ↦ (f_sub i).val, hf_inj⟩, ?_, ?_⟩
   · intro i
     let t : Fin N := cls (Sum.inl i)
     let j_sub := f_sub i
@@ -1341,15 +1349,15 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
     rw [hfilt, Finset.sum_pair hne_lr] at hRt
     simp only [coeff, Sum.elim_inl, Sum.elim_inr, mul_neg] at hRt
     let c : ℂ := c_shift (Sum.inl i) - c_shift (Sum.inr j_sub)
-    have hα_eq : α i = β j_sub.1 + Polynomial.C c := by
+    have hα_eq : α i = β j_sub.val + Polynomial.C c := by
       have h1 := hE_eq_shift (Sum.inl i)
       have h2 := hE_eq_shift (Sum.inr j_sub)
       change α i = γ (cls (Sum.inl i)) + Polynomial.C (c_shift (Sum.inl i)) at h1
-      change β j_sub.1 = γ (cls (Sum.inr j_sub)) + Polynomial.C (c_shift (Sum.inr j_sub)) at h2
+      change β j_sub.val = γ (cls (Sum.inr j_sub)) + Polynomial.C (c_shift (Sum.inr j_sub)) at h2
       rw [← hf_sub i] at h2; rw [h1, h2]; dsimp only [c]; rw [map_sub]; ring
-    have hp_eq : p i = RatFunc.C (Complex.exp (-c)) * q j_sub.1 := by
+    have hp_eq : p i = RatFunc.C (Complex.exp (-c)) * q j_sub.val := by
       have hlin : RatFunc.C (Complex.exp (c_shift (Sum.inl i))) * p i =
-          RatFunc.C (Complex.exp (c_shift (Sum.inr j_sub))) * q j_sub.1 :=
+          RatFunc.C (Complex.exp (c_shift (Sum.inr j_sub))) * q j_sub.val :=
         sub_eq_zero.mp (by rw [sub_eq_add_neg]; exact hRt)
       have hmul := congr_arg (RatFunc.C (Complex.exp (-c_shift (Sum.inl i))) * ·) hlin
       have hL : RatFunc.C (Complex.exp (-c_shift (Sum.inl i))) *
@@ -1357,12 +1365,12 @@ theorem ratFunc_exp_poly_matching {k m : ℕ} {p : Fin k → RatFunc ℂ} {α : 
         rw [← mul_assoc, ← map_mul, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero,
           map_one, one_mul]
       have hR : RatFunc.C (Complex.exp (-c_shift (Sum.inl i))) *
-          (RatFunc.C (Complex.exp (c_shift (Sum.inr j_sub))) * q j_sub.1) =
-          RatFunc.C (Complex.exp (-c)) * q j_sub.1 := by
+          (RatFunc.C (Complex.exp (c_shift (Sum.inr j_sub))) * q j_sub.val) =
+          RatFunc.C (Complex.exp (-c)) * q j_sub.val := by
         rw [← mul_assoc, ← map_mul, ← Complex.exp_add]
         congr 2; dsimp only [c]; rw [neg_sub, sub_eq_add_neg, add_comm]
       rwa [hL, hR] at hmul
-    have hq_ne : q j_sub.1 ≠ 0 := fun hq0 ↦ by
+    have hq_ne : q j_sub.val ≠ 0 := fun hq0 ↦ by
       rw [hq0, mul_zero] at hp_eq; exact hp i hp_eq
     exact ⟨hq_ne, c, hα_eq, hp_eq⟩
   · intro j hj

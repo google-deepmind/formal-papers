@@ -263,11 +263,11 @@ section ChristoffelWords
 /-- The lower Christoffel word of parameters `(a, b)`, of length `a + b`, whose `i`-th letter is
 `true` (`1`) iff `((i + 1) * b) / (a + b) > (i * b) / (a + b)`. -/
 def lowerChristoffel (a b : ℕ) : List Bool :=
-  ofFn fun i : Fin (a + b) ↦ decide (((i.1 + 1) * b) / (a + b) > (i.1 * b) / (a + b))
+  ofFn fun i : Fin (a + b) ↦ decide (((i.val + 1) * b) / (a + b) > (i.val * b) / (a + b))
 
 lemma lowerChristoffel_def (a b : ℕ) :
     lowerChristoffel a b =
-      ofFn fun i : Fin (a + b) ↦ decide (((i.1 + 1) * b) / (a + b) > (i.1 * b) / (a + b)) := rfl
+      ofFn fun i : Fin (a + b) ↦ decide (((i.val + 1) * b) / (a + b) > (i.val * b) / (a + b)) := rfl
 
 /-- The upper Christoffel word of parameters `(a, b)`, defined as the reversal of
 `lowerChristoffel a b`. -/
@@ -280,12 +280,12 @@ lemma upperChristoffel_def (a b : ℕ) :
 initial and final letters of `lowerChristoffel a b`. -/
 def centralWord (a b : ℕ) : List Bool :=
   ofFn fun i : Fin (a + b - 2) ↦
-    decide (((i.1 + 2) * b) / (a + b) > ((i.1 + 1) * b) / (a + b))
+    decide (((i.val + 2) * b) / (a + b) > ((i.val + 1) * b) / (a + b))
 
 lemma centralWord_def (a b : ℕ) :
     centralWord a b =
       ofFn fun i : Fin (a + b - 2) ↦
-        decide (((i.1 + 2) * b) / (a + b) > ((i.1 + 1) * b) / (a + b)) := rfl
+        decide (((i.val + 2) * b) / (a + b) > ((i.val + 1) * b) / (a + b)) := rfl
 
 @[simp, grind =] lemma length_lowerChristoffel (a b : ℕ) :
     (lowerChristoffel a b).length = a + b := by simp only [lowerChristoffel, length_ofFn]

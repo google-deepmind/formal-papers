@@ -274,12 +274,14 @@ lemma hasLaw_sub_multiWienerCoord {κ : Type*} [Fintype κ] (k : κ) {s t : ℝ�
 theorem isFilteredPreBrownianReal_multiWienerCoord {κ : Type*} [Fintype κ] (k : κ) :
     IsFilteredPreBrownianReal (multiWienerFiltration κ) (multiWienerCoord k)
       (multiWienerMeasure κ) := by
-  refine (adapted_multiWienerCoord k).isFilteredPreBrownianReal
-    (Filter.Eventually.of_forall fun ω ↦ multiWienerCoord_zero k ω)
-    (fun _ _ hst ↦ hasLaw_sub_multiWienerCoord k hst) (fun s t hst ↦ ?_)
-  exact indep_of_indep_of_le_left (indep_iSup_comap_sub_multiWienerFiltration hst)
-    (le_iSup (fun j : κ ↦ MeasurableSpace.comap
-      (multiWienerCoord j t - multiWienerCoord j s) inferInstance) k)
+  refine (adapted_multiWienerCoord k).isFilteredPreBrownianReal (fun t ↦ ?_) (fun s t hst ↦ ?_)
+  · have hsub := hasLaw_sub_multiWienerCoord k (s := 0) (t := t) zero_le
+    rw [show multiWienerCoord k t - multiWienerCoord k 0 = multiWienerCoord k t from by
+      ext ω; simp only [Pi.sub_apply, multiWienerCoord_zero, sub_zero], tsub_zero] at hsub
+    exact hsub
+  · exact indep_of_indep_of_le_left (indep_iSup_comap_sub_multiWienerFiltration hst)
+      (le_iSup (fun j : κ ↦ MeasurableSpace.comap
+        (multiWienerCoord j t - multiWienerCoord j s) inferInstance) k)
 
 /-- The increments `(multiWienerCoord k t - multiWienerCoord k s)_{k ∈ κ}` are mutually
 independent across `k : κ`. -/
@@ -361,7 +363,7 @@ lemma brownianIntegrable_of_local_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
   refine ⟨hpred, fun T ↦ ?_⟩
   obtain ⟨M, hM⟩ := hbdd T
   refine MemLp.of_bound ((hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable) M ?_
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hnull : ((timeMeasure T).prod P) ((Set.Ioc 0 T)ᶜ ×ˢ (Set.univ : Set Ω)) = 0 := by
     rw [Measure.prod_prod, timeMeasure_def, Measure.restrict_apply measurableSet_Ioc.compl,
       Set.compl_inter_self, measure_empty, zero_mul]

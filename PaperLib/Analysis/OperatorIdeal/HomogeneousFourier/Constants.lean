@@ -28,6 +28,11 @@ and $(3, 0)$.
   `MeasureTheory.gradHomogConst_eq_volume_div_two_pi_pow`: sublevel volume formulas.
 - `MeasureTheory.scalarHomogConst_three_one`, `MeasureTheory.gradHomogConst_three_zero`: exact
   evaluations $\mu_{1, 3} = \frac{1}{3}(2/\pi)^{5/4}$ and $\nu_{0, 3} = \frac{4}{3\pi}$.
+
+## References
+
+* Alexander V. Sobolev, *Eigenvalue asymptotics for the one-particle density matrix*,
+  arXiv:2103.11896 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

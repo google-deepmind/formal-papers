@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 
 import Mathlib.GroupTheory.FreeGroup.Reduce
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.GroupTheory.FreeGroup.ConjugateBasis
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.RepresentationTheory.SU2.Adjoint
 
@@ -52,21 +53,21 @@ standard Lean axioms.
 after Stan Wagon,
 *The Banach--Tarski Paradox*, Cambridge University Press, and Wilhelm Magnus, Abraham Karrass, and
 Donald Solitar, *Combinatorial Group Theory*:
-- `\label{sec:unitary_witness_overview}`: module scope.
-- `\label{def:unitary_witness_wagon_rot}`: `Matrix.SpecialOrthogonalGroup.wagonRotZ`,
+- module scope.
+- `Matrix.SpecialOrthogonalGroup.wagonRotZ`,
   `Matrix.SpecialOrthogonalGroup.coe_wagonRotZ`, `Matrix.SpecialOrthogonalGroup.wagonRotX`,
   `Matrix.SpecialOrthogonalGroup.coe_wagonRotX`.
-- `\label{thm:unitary_witness_wagon_so3}`:
+-
   `Matrix.SpecialOrthogonalGroup.wagonRot_lift_injective`,
   `Matrix.SpecialOrthogonalGroup.isFreeGroup_wagonRot_range`.
-- `\label{thm:unitary_witness_rank_two_embed}`: `FreeGroup.isFreeGroup_range_of_injective`,
+- `FreeGroup.isFreeGroup_range_of_injective`,
   `FreeGroup.rankTwoEmbed`, `FreeGroup.rankTwoEmbed_def`, `FreeGroup.rankTwoEmbed_of`,
   `FreeGroup.rankTwoEmbed_injective`, `FreeGroup.exists_injective_lift_fin_two`,
   `FreeGroup.nielsenRightMul`, `FreeGroup.nielsenRightMul_of_zero`,
   `FreeGroup.nielsenRightMul_of_one`, `FreeGroup.lift_fin_two_mul_right`,
   `FreeGroup.nielsenLeftMul`, `FreeGroup.nielsenLeftMul_of_zero`,
   `FreeGroup.nielsenLeftMul_of_one`, `FreeGroup.lift_fin_two_mul_left`.
-- `\label{thm:unitary_witness_su_d}`: `Matrix.SpecialUnitaryGroup.embedLe`,
+- `Matrix.SpecialUnitaryGroup.embedLe`,
   `Matrix.SpecialUnitaryGroup.embedLe_def`, `Matrix.SpecialUnitaryGroup.embedLe_apply_castLE`,
   `Matrix.SpecialUnitaryGroup.embedLe_injective`,
   `Matrix.SpecialUnitaryGroup.eq_smul_one_of_embedLe_eq_smul_one`,
@@ -76,16 +77,21 @@ Donald Solitar, *Combinatorial Group Theory*:
   `Matrix.SpecialUnitaryGroup.exists_injective_freeGroup_lift`,
   `Matrix.SpecialUnitaryGroup.exists_isFreeGroup_subgroup`,
   `Matrix.SpecialUnitaryGroup.exists_diagonal_lift_ne_smul_one`.
-- `\label{thm:unitary_witness_u_d}`: `Matrix.UnitaryGroup.injective_of_lift_ne_smul_one`,
+- `Matrix.UnitaryGroup.injective_of_lift_ne_smul_one`,
   `Matrix.UnitaryGroup.exists_lift_ne_smul_one`,
   `Matrix.UnitaryGroup.exists_injective_freeGroup_lift`,
   `Matrix.UnitaryGroup.exists_isFreeGroup_subgroup`,
   `Matrix.UnitaryGroup.exists_diagonal_exp_lift_ne_smul_one`.
-- `\label{prop:unitary_witness_dim_one}`: `Matrix.SpecialUnitaryGroup.eq_one_fin_one`,
+- `Matrix.SpecialUnitaryGroup.eq_one_fin_one`,
   `Matrix.SpecialUnitaryGroup.subsingleton_fin_one`,
   `Matrix.SpecialUnitaryGroup.not_injective_freeGroup_fin_one`,
   `Matrix.UnitaryGroup.exists_eq_smul_one_fin_one`,
   `Matrix.UnitaryGroup.not_injective_freeGroup_fin_two_fin_one`.
+
+## References
+
+* Alessandro Foligno, Bruno Bertini, *Entanglement of Disjoint Intervals in Dual-Unitary
+  Circuits: Exact Results*, arXiv:2408.16750 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,87 +281,6 @@ theorem isFreeGroup_range_of_injective {ι G : Type*} [Group G] {f : FreeGroup �
     (hf : Function.Injective f) : IsFreeGroup f.range :=
   ((FreeGroupBasis.ofFreeGroup ι).map (MonoidHom.ofInjective hf)).isFreeGroup
 
-private def shiftPerm (G : Type*) : Equiv.Perm (G × ℤ) where
-  toFun p := (p.1, p.2 - 1)
-  invFun p := (p.1, p.2 + 1)
-  left_inv p := by ext <;> simp
-  right_inv p := by ext <;> simp
-
-private theorem shiftPerm_pow_apply {G : Type*} (n : ℕ) (x : G) (m : ℤ) :
-    (shiftPerm G ^ n) (x, m) = (x, m - n) := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, ih]
-    ext <;> simp [shiftPerm]; omega
-
-private theorem shiftPerm_pow_inv_apply {G : Type*} (n : ℕ) (x : G) (m : ℤ) :
-    (shiftPerm G ^ n)⁻¹ (x, m) = (x, m + n) := by
-  apply (shiftPerm G ^ n).injective
-  rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply, shiftPerm_pow_apply]
-  ext <;> simp
-
-private noncomputable def mulAtHeightPerm {ι : Type*} (f : ι → ℕ)
-    [DecidablePred fun m : ℤ => ∃ r : ι, ((f r : ℕ) + 1 : ℤ) = m] :
-    Equiv.Perm (FreeGroup ι × ℤ) where
-  toFun p :=
-    if h : ∃ r : ι, ((f r : ℕ) + 1 : ℤ) = p.2 then (FreeGroup.of h.choose * p.1, p.2) else p
-  invFun p :=
-    if h : ∃ r : ι, ((f r : ℕ) + 1 : ℤ) = p.2 then ((FreeGroup.of h.choose)⁻¹ * p.1, p.2) else p
-  left_inv p := by dsimp only; split_ifs with h <;> simp
-  right_inv p := by dsimp only; split_ifs with h <;> simp
-
-private theorem lift_conj_injective_of_injective {ι : Type*} {f : ι → ℕ}
-    (hf : Function.Injective f) :
-    Function.Injective
-      (FreeGroup.lift fun r : ι ↦
-        (FreeGroup.of (0 : Fin 2)) ^ (f r + 1) * FreeGroup.of (1 : Fin 2) *
-          ((FreeGroup.of (0 : Fin 2)) ^ (f r + 1))⁻¹) := by
-  classical
-  let ψ := FreeGroup.lift fun r : ι ↦
-    (FreeGroup.of (0 : Fin 2)) ^ (f r + 1) * FreeGroup.of (1 : Fin 2) *
-      ((FreeGroup.of (0 : Fin 2)) ^ (f r + 1))⁻¹
-  let Φ : FreeGroup (Fin 2) →* Equiv.Perm (FreeGroup ι × ℤ) :=
-    FreeGroup.lift ![shiftPerm (FreeGroup ι), mulAtHeightPerm f]
-  let H : Subgroup (FreeGroup ι) :=
-    { carrier := { u | ∀ w : FreeGroup ι, Φ (ψ u) (w, 0) = (u * w, 0) }
-      one_mem' := fun w => by simp
-      mul_mem' := fun {u₁ u₂} hu₁ hu₂ w => by
-        change (Φ (ψ (u₁ * u₂))) (w, 0) = (u₁ * u₂ * w, 0)
-        rw [ψ.map_mul, Φ.map_mul, Equiv.Perm.mul_apply, hu₂, hu₁, mul_assoc]
-      inv_mem' := fun {u} hu w => by
-        change (Φ (ψ u⁻¹)) (w, 0) = (u⁻¹ * w, 0)
-        rw [ψ.map_inv, Φ.map_inv]
-        apply (Φ (ψ u)).injective
-        rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply, hu,
-          mul_inv_cancel_left] }
-  have hgen : ∀ r : ι, FreeGroup.of r ∈ H := by
-    intro r w
-    change (FreeGroup.lift ![shiftPerm (FreeGroup ι), mulAtHeightPerm f]
-      ((FreeGroup.lift fun r : ι ↦
-        (FreeGroup.of (0 : Fin 2)) ^ (f r + 1) * FreeGroup.of (1 : Fin 2) *
-          ((FreeGroup.of (0 : Fin 2)) ^ (f r + 1))⁻¹) (FreeGroup.of r))) (w, 0) =
-      (FreeGroup.of r * w, 0)
-    rw [FreeGroup.lift_apply_of, MonoidHom.map_mul, MonoidHom.map_mul, MonoidHom.map_inv,
-      MonoidHom.map_pow, FreeGroup.lift_apply_of, FreeGroup.lift_apply_of,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero, Equiv.Perm.mul_apply,
-      Equiv.Perm.mul_apply, shiftPerm_pow_inv_apply, zero_add]
-    have hm : mulAtHeightPerm f (w, (f r : ℤ) + 1) = (FreeGroup.of r * w, (f r : ℤ) + 1) := by
-      dsimp only [mulAtHeightPerm, Equiv.coe_fn_mk]
-      split_ifs with hex
-      · have hchoose : hex.choose = r := hf (by have := hex.choose_spec; omega)
-        rw [hchoose]
-      · exact False.elim (hex ⟨r, rfl⟩)
-    have harg : (w, ((f r + 1 : ℕ) : ℤ)) = (w, (f r : ℤ) + 1) := by push_cast; rfl
-    rw [harg, hm, shiftPerm_pow_apply]
-    ext <;> simp
-  have hall : ∀ u : FreeGroup ι, u ∈ H := fun u =>
-    FreeGroup.induction_on u H.one_mem hgen (fun r hr => H.inv_mem hr) fun _ _ => H.mul_mem
-  refine Function.LeftInverse.injective (g := fun z => (Φ z (1, 0)).1) fun u => ?_
-  have hu : Φ (ψ u) (1, 0) = (u * 1, 0) := hall u 1
-  change (Φ (ψ u) (1, 0)).1 = u
-  rw [hu, mul_one]
-
 /-- Group homomorphism embedding `FreeGroup (Fin k)` into `FreeGroup (Fin 2)` by sending the
 $r$-th generator to $x_0^{r+1} x_1 x_0^{-(r+1)}$. -/
 def rankTwoEmbed (k : ℕ) : FreeGroup (Fin k) →* FreeGroup (Fin 2) :=
@@ -377,8 +302,14 @@ theorem rankTwoEmbed_of {k : ℕ} (r : Fin k) :
 
 /-- The conjugate generator map `rankTwoEmbed k` injects `FreeGroup (Fin k)` into
 `FreeGroup (Fin 2)` for every `k : ℕ`. -/
-theorem rankTwoEmbed_injective (k : ℕ) : Function.Injective (rankTwoEmbed k) :=
-  lift_conj_injective_of_injective Fin.val_injective
+theorem rankTwoEmbed_injective (k : ℕ) : Function.Injective (rankTwoEmbed k) := by
+  have h : rankTwoEmbed k = FreeGroup.lift fun r : Fin k ↦
+      (FreeGroup.of (0 : Fin 2)) ^ (((r : ℕ) + 1 : ℕ) : ℤ) * FreeGroup.of (1 : Fin 2) *
+        ((FreeGroup.of (0 : Fin 2)) ^ (((r : ℕ) + 1 : ℕ) : ℤ))⁻¹ := by
+    ext r; simp only [rankTwoEmbed_of, FreeGroup.lift_apply_of, zpow_natCast]
+  rw [h]
+  exact (FreeGroup.injective_lift_conj_zpow_iff_of_ne (by decide : (1 : Fin 2) ≠ 0)).mpr
+    fun _ _ hab ↦ Fin.ext (by omega)
 
 /-- Every free group on a finite index type embeds into `FreeGroup (Fin 2)` via an explicit lifted
 generator family. -/
@@ -455,9 +386,9 @@ def embedLe {m d : ℕ} (hm : m ≤ d) :
         (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hm)))
         (Matrix.fromBlocks (A : Matrix (Fin m) (Fin m) α) 0 0 1),
       Matrix.mem_specialUnitaryGroup_iff.mpr
-        ⟨(Matrix.reindex_fromBlocks_zero_zero_mem_unitaryGroup_iff _).mpr ⟨A.2.1, one_mem _⟩,
+        ⟨(Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff _).mpr ⟨A.property.1, one_mem _⟩,
           by rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one]
-             exact A.2.2⟩⟩
+             exact A.property.2⟩⟩
   map_one' := Subtype.ext <| by
     dsimp only
     rw [OneMemClass.coe_one, Matrix.fromBlocks_one, Matrix.reindex_apply,
@@ -648,7 +579,8 @@ theorem exists_isFreeGroup_subgroup {d : ℕ} (hd : 2 ≤ d) (ι : Type*) [Finit
 /-- Every $1 \times 1$ special unitary matrix is equal to the identity. -/
 theorem eq_one_fin_one {R : Type*} [CommRing R] [StarRing R]
     (A : Matrix.specialUnitaryGroup (Fin 1) R) : A = 1 := by
-  have hdet : (A : Matrix (Fin 1) (Fin 1) R) 0 0 = 1 := by simpa [Matrix.det_fin_one] using A.2.2
+  have hdet : (A : Matrix (Fin 1) (Fin 1) R) 0 0 = 1 := by
+    simpa [Matrix.det_fin_one] using A.property.2
   ext i j; fin_cases i; fin_cases j; exact hdet
 
 /-- The group `Matrix.specialUnitaryGroup (Fin 1) R` is trivial (`Subsingleton`), showing that the

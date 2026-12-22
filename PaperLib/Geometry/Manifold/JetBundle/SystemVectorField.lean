@@ -48,6 +48,12 @@ variables `Fin q → ℝ`, following Olver (*Applications of Lie Groups to Diffe
   `SmoothSystemPdeVectorField.instLieAlgebra`.
 - `SystemJet1`, `SystemJet2`, `sysJet1Ext`, `sysJet2Ext`, `IsSymmSysJet2`,
   `isSymmSysJet2_sysJet2Ext`, `exists_contDiff_sysJet2Ext_eq`.
+
+## References
+
+* Ahmed Abbas Jaber Al Furaiji, Ghorbanali Haghighatdoost, Mustafa Bazghandi, *Similarity
+  Solutions for the Flux limited Keller Segel System with Time Varying Chemical Decay Rate*,
+  arXiv:2605.21394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

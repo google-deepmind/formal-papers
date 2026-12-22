@@ -44,6 +44,12 @@ together with non-vacuity and sharpness witnesses under standard Lean axioms:
   witness on $[0, 2]$.
 - `Dynamics.exists_continuous_not_le_coverEntropy_goldenRatio_real`: sharpness witness via the
   identity map on $[0, 2]$.
+
+## References
+
+* Jakub Bielawski, Thiparat Chotibut, Fryderyk Falniowski, Michal Misiurewicz, Georgios
+  Piliouras, *Unpredictable dynamics in congestion games: memory loss can prevent chaos*,
+  arXiv:2201.10992 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,26 +101,26 @@ private def SortedIntervals.mono {a a' b' b : ℝ} (ha : a ≤ a') (hb : b' ≤ 
 private def SortedIntervals.append {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c)
     (S₁ : SortedIntervals a b) (S₂ : SortedIntervals b c) : SortedIntervals a c where
   n := S₁.n + S₂.n
-  lo i := if h : i.1 < S₁.n then S₁.lo ⟨i.1, h⟩ else S₂.lo ⟨i.1 - S₁.n, by omega⟩
-  hi i := if h : i.1 < S₁.n then S₁.hi ⟨i.1, h⟩ else S₂.hi ⟨i.1 - S₁.n, by omega⟩
+  lo i := if h : i.val < S₁.n then S₁.lo ⟨i.val, h⟩ else S₂.lo ⟨i.val - S₁.n, by omega⟩
+  hi i := if h : i.val < S₁.n then S₁.hi ⟨i.val, h⟩ else S₂.hi ⟨i.val - S₁.n, by omega⟩
   le_lo i := by
     split_ifs with h
-    · exact S₁.le_lo ⟨i.1, h⟩
-    · exact hab.trans (S₂.le_lo ⟨i.1 - S₁.n, by omega⟩)
+    · exact S₁.le_lo ⟨i.val, h⟩
+    · exact hab.trans (S₂.le_lo ⟨i.val - S₁.n, by omega⟩)
   lo_lt_hi i := by
     split_ifs with h
-    · exact S₁.lo_lt_hi ⟨i.1, h⟩
-    · exact S₂.lo_lt_hi ⟨i.1 - S₁.n, by omega⟩
+    · exact S₁.lo_lt_hi ⟨i.val, h⟩
+    · exact S₂.lo_lt_hi ⟨i.val - S₁.n, by omega⟩
   hi_le i := by
     split_ifs with h
-    · exact (S₁.hi_le ⟨i.1, h⟩).trans hbc
-    · exact S₂.hi_le ⟨i.1 - S₁.n, by omega⟩
+    · exact (S₁.hi_le ⟨i.val, h⟩).trans hbc
+    · exact S₂.hi_le ⟨i.val - S₁.n, by omega⟩
   hi_le_lo {i j} hij := by
     split_ifs with hi hj hj
-    · exact S₁.hi_le_lo (show (⟨i.1, hi⟩ : Fin S₁.n) < ⟨j.1, hj⟩ from hij)
-    · exact (S₁.hi_le ⟨i.1, hi⟩).trans (S₂.le_lo ⟨j.1 - S₁.n, by omega⟩)
+    · exact S₁.hi_le_lo (show (⟨i.val, hi⟩ : Fin S₁.n) < ⟨j.val, hj⟩ from hij)
+    · exact (S₁.hi_le ⟨i.val, hi⟩).trans (S₂.le_lo ⟨j.val - S₁.n, by omega⟩)
     · exfalso; omega
-    · exact S₂.hi_le_lo (show (⟨i.1 - S₁.n, by omega⟩ : Fin S₂.n) < ⟨j.1 - S₁.n, by omega⟩ from
+    · exact S₂.hi_le_lo (show (⟨i.val - S₁.n, by omega⟩ : Fin S₂.n) < ⟨j.val - S₁.n, by omega⟩ from
         by simp only [Fin.lt_def]; omega)
 
 private lemma SortedIntervals.forall_append {a b c : ℝ} {hab : a ≤ b} {hbc : b ≤ c}
@@ -126,8 +132,8 @@ private lemma SortedIntervals.forall_append {a b c : ℝ} {hab : a ≤ b} {hbc :
   intro i
   dsimp only [SortedIntervals.append]
   split_ifs with h
-  · exact h₁ ⟨i.1, h⟩
-  · exact h₂ ⟨i.1 - S₁.n, by omega⟩
+  · exact h₁ ⟨i.val, h⟩
+  · exact h₂ ⟨i.val - S₁.n, by omega⟩
 
 private lemma exists_pullback_of_eq {f : ℝ → ℝ} (hf : Continuous f) :
     ∀ (m : ℕ) {a' b' c d : ℝ}, a' ≤ b' → f a' = c → f b' = d →
@@ -163,14 +169,14 @@ private lemma exists_pullback_of_eq {f : ℝ → ℝ} (hf : Continuous f) :
       ha'b₀.lt_of_ne fun hEq ↦ by linarith [hEq ▸ hfa', hfb₀, hc₀, hc₀d₀]
     let S_tail : SortedIntervals d₀ d :=
       { n := m
-        lo := fun k ↦ S.lo ⟨k.1 + 1, by omega⟩
-        hi := fun k ↦ S.hi ⟨k.1 + 1, by omega⟩
-        le_lo := fun k ↦ S.hi_le_lo (show i₀ < ⟨k.1 + 1, by omega⟩ from by
+        lo := fun k ↦ S.lo ⟨k.val + 1, by omega⟩
+        hi := fun k ↦ S.hi ⟨k.val + 1, by omega⟩
+        le_lo := fun k ↦ S.hi_le_lo (show i₀ < ⟨k.val + 1, by omega⟩ from by
           simp only [Fin.lt_def, i₀]; omega)
-        lo_lt_hi := fun k ↦ S.lo_lt_hi ⟨k.1 + 1, by omega⟩
-        hi_le := fun k ↦ S.hi_le ⟨k.1 + 1, by omega⟩
-        hi_le_lo := fun {k l} hkl ↦ S.hi_le_lo (show (⟨k.1 + 1, by omega⟩ : Fin S.n) <
-          ⟨l.1 + 1, by omega⟩ from by simp only [Fin.lt_def] at hkl ⊢; omega) }
+        lo_lt_hi := fun k ↦ S.lo_lt_hi ⟨k.val + 1, by omega⟩
+        hi_le := fun k ↦ S.hi_le ⟨k.val + 1, by omega⟩
+        hi_le_lo := fun {k l} hkl ↦ S.hi_le_lo (show (⟨k.val + 1, by omega⟩ : Fin S.n) <
+          ⟨l.val + 1, by omega⟩ from by simp only [Fin.lt_def] at hkl ⊢; omega) }
     obtain ⟨T_tail, hTn, hTcov⟩ := ih hb₀b' hfb₀ hfb' S_tail rfl
     let T_head : SortedIntervals a' b₀' := SortedIntervals.singleton ha'_lt_b₀
     let T_join := T_head.append ha'_lt_b₀.le hb₀b' T_tail
@@ -180,10 +186,10 @@ private lemma exists_pullback_of_eq {f : ℝ → ℝ} (hf : Continuous f) :
     split_ifs with hi0
     · refine ⟨i₀, intervalCovers_of_le_of_le ha'_lt_b₀.le hc₀d₀.le hf.continuousOn
         (hfa' ▸ hc₀) hfb₀.ge⟩
-    · have hi_lt : i.1 < 1 + T_tail.n := hjoin_n ▸ i.2
-      obtain ⟨j', hj'⟩ := hTcov ⟨i.1 - 1, by omega⟩
-      have hj'lt : j'.1 < m := j'.2
-      exact ⟨⟨j'.1 + 1, by omega⟩, hj'⟩
+    · have hi_lt : i.val < 1 + T_tail.n := hjoin_n ▸ i.isLt
+      obtain ⟨j', hj'⟩ := hTcov ⟨i.val - 1, by omega⟩
+      have hj'lt : j'.val < m := j'.isLt
+      exact ⟨⟨j'.val + 1, by omega⟩, hj'⟩
 
 private lemma exists_pullback_of_rev {f : ℝ → ℝ} (hf : Continuous f) {a' b' c d : ℝ}
     (hab' : a' ≤ b') (hfa' : f a' = d) (hfb' : f b' = c) (S : SortedIntervals c d) :
@@ -400,17 +406,17 @@ private lemma le_coverEntropy_goldenRatio_of_cycle_up {f : ℝ → ℝ} (hf : Co
     have hm_def : m = (R_fam.n + 1) / 2 := rfl
     have hm_pos : 1 ≤ m := by omega
     let _ : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
-    let a : Fin m → ℝ := fun i ↦ R_fam.lo ⟨2 * i.1, by have := i.2; omega⟩
-    let b : Fin m → ℝ := fun i ↦ R_fam.hi ⟨2 * i.1, by have := i.2; omega⟩
+    let a : Fin m → ℝ := fun i ↦ R_fam.lo ⟨2 * i.val, by have := i.isLt; omega⟩
+    let b : Fin m → ℝ := fun i ↦ R_fam.hi ⟨2 * i.val, by have := i.isLt; omega⟩
     have hdisj_lt : ∀ {i j : Fin m}, i < j → Disjoint (Icc (a i) (b i)) (Icc (a j) (b j)) := by
       intro i j hlt
-      have hi_lt : i.1 < m := i.2
-      have hj_lt : j.1 < m := j.2
-      have h1 : R_fam.hi ⟨2 * i.1, by omega⟩ ≤ R_fam.lo ⟨2 * i.1 + 1, by omega⟩ :=
+      have hi_lt : i.val < m := i.isLt
+      have hj_lt : j.val < m := j.isLt
+      have h1 : R_fam.hi ⟨2 * i.val, by omega⟩ ≤ R_fam.lo ⟨2 * i.val + 1, by omega⟩ :=
         R_fam.hi_le_lo (by simp only [Fin.lt_def]; omega)
-      have h2 : R_fam.lo ⟨2 * i.1 + 1, by omega⟩ < R_fam.hi ⟨2 * i.1 + 1, by omega⟩ :=
+      have h2 : R_fam.lo ⟨2 * i.val + 1, by omega⟩ < R_fam.hi ⟨2 * i.val + 1, by omega⟩ :=
         R_fam.lo_lt_hi _
-      have h3 : R_fam.hi ⟨2 * i.1 + 1, by omega⟩ ≤ R_fam.lo ⟨2 * j.1, by omega⟩ :=
+      have h3 : R_fam.hi ⟨2 * i.val + 1, by omega⟩ ≤ R_fam.lo ⟨2 * j.val, by omega⟩ :=
         R_fam.hi_le_lo (by simp only [Fin.lt_def] at hlt ⊢; omega)
       exact disjoint_left.mpr fun z hzi hzj ↦ by
         dsimp only [a, b] at hzi hzj
@@ -422,10 +428,10 @@ private lemma le_coverEntropy_goldenRatio_of_cycle_up {f : ℝ → ℝ} (hf : Co
         · exact hdisj_lt hlt
         · exact (hdisj_lt hlt).symm
       · intro i j
-        have hi_lt : i.1 < m := i.2
-        have hj_lt : j.1 < m := j.2
+        have hi_lt : i.val < m := i.isLt
+        have hj_lt : j.val < m := j.isLt
         have hR : R_fam.n = (S (n + 1)).AR.n := rfl
-        exact ((S (n + 1)).covR ⟨2 * i.1, by omega⟩).mono_right
+        exact ((S (n + 1)).covR ⟨2 * i.val, by omega⟩).mono_right
           (R_fam.le_lo _) (R_fam.hi_le _) (R_fam.lo_lt_hi _).le
     have hsub : (⋃ i : Fin m, Icc (a i) (b i)) ⊆ Icc x₁ x₃ := iUnion_subset fun i ↦
       Icc_subset_Icc ((h12.trans h2p).le.trans (R_fam.le_lo _)) (R_fam.hi_le _)
@@ -556,7 +562,7 @@ theorem le_coverEntropy_goldenRatio_of_minimalPeriod_three_of_mapsTo {f : ℝ �
   have hrest : hmaps.restrict f (Icc u w) (Icc u w) =
       hmaps_g.restrict g (Icc u w) (Icc u w) := by
     funext x
-    exact Subtype.ext (by simp [g, hclamp_eq x.1 x.2])
+    exact Subtype.ext (by simp [g, hclamp_eq x.val x.property])
   have hent_eq : coverEntropy g (Icc u w) = coverEntropy f (Icc u w) := by
     rw [← coverEntropy_restrict hmaps_g, ← coverEntropy_restrict hmaps, hrest]
   exact ⟨hent_eq ▸ hent_g, hpos⟩

@@ -55,6 +55,12 @@ differentiability of order $2\kappa$ of the covariance function at the origin:
   `ProbabilityTheory.isMeanSquareDifferentiableAlongAt_iff_covariance`,
   `ProbabilityTheory.isMeanSquareDifferentiable_iff_covariance`,
   `ProbabilityTheory.isMeanSquareDifferentiable_iff_radial_covariance`.
+
+## References
+
+* Alfredo Alegría, Fabián Ramírez, Emilio Porcu, *Hybrid Parametric Classes of Isotropic
+  Covariance Functions for Spatial Random Fields*, arXiv:2301.05602 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -58,6 +58,12 @@ finitely generated graded Lie algebras over arbitrary commutative rings:
   `LieAlgebra.lieSpan_heisenbergX_heisenbergY`,
   `LieAlgebra.isInternal_homogeneousDeltaDerivationSubmodule_heisenberg`,
   `LieAlgebra.heisenbergShiftDeriv`, `LieAlgebra.heisenbergMixedDeriv`.
+
+## References
+
+* Yang Yang, Xiaomin Tang, Abror Khudoyberdiyev, *Transposed Poisson structures on Schrodinger
+  algebra in (n+1)-dimensional space-time*, arXiv:2303.08180 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -155,7 +161,7 @@ theorem mem_homogeneousDeltaDerivationSubmodule_iff {ℒ : G → Submodule R L} 
     {φ : deltaDerivationSubmodule R L δ} :
     φ ∈ homogeneousDeltaDerivationSubmodule R L ℒ δ g ↔
       ∀ ⦃h : G⦄ ⦃x : L⦄, x ∈ ℒ h → (φ : L →ₗ[R] L) x ∈ ℒ (g + h) :=
-  ⟨fun h ↦ h.2, fun h ↦ ⟨mem_deltaDerivationSubmodule_iff.mp φ.2, h⟩⟩
+  ⟨fun h ↦ h.2, fun h ↦ ⟨mem_deltaDerivationSubmodule_iff.mp φ.property, h⟩⟩
 
 /-- Equivalence between membership in `homogeneousDeltaDerivationSubmodule` and
 `IsHomogeneousDeltaDerivation`. -/
@@ -290,14 +296,14 @@ theorem gradeProj_of_mem (ℒ : G → Submodule R L) [DirectSum.Decomposition �
 theorem gradeProj_apply_coe (ℒ : G → Submodule R L) [DirectSum.Decomposition ℒ]
     (φ : L →ₗ[R] L) (g : G) {h : G} (x : ℒ h) :
     gradeProj ℒ φ g (x : L) = (DirectSum.decompose ℒ (φ x) (g + h) : L) :=
-  gradeProj_of_mem ℒ φ g x.2
+  gradeProj_of_mem ℒ φ g x.property
 
 /-- For `x ∈ ℒ h`, `gradeProj ℒ φ g x` lies in `ℒ (g + h)`. -/
 theorem gradeProj_mem (ℒ : G → Submodule R L) [DirectSum.Decomposition ℒ]
     (φ : L →ₗ[R] L) (g : G) {h : G} {x : L} (hx : x ∈ ℒ h) :
     gradeProj ℒ φ g x ∈ ℒ (g + h) := by
   rw [gradeProj_of_mem ℒ φ g hx]
-  exact (DirectSum.decompose ℒ (φ x) (g + h)).2
+  exact (DirectSum.decompose ℒ (φ x) (g + h)).property
 
 /-- Pointwise sum formula for `gradeProj ℒ φ g` over the decomposition support of `x`. -/
 theorem gradeProj_apply (ℒ : G → Submodule R L) [DirectSum.Decomposition ℒ]
@@ -307,7 +313,7 @@ theorem gradeProj_apply (ℒ : G → Submodule R L) [DirectSum.Decomposition ℒ
         (DirectSum.decompose ℒ (φ (DirectSum.decompose ℒ x m : L)) (g + m) : L) := by
   conv_lhs => rw [← DirectSum.sum_support_decompose ℒ x]
   rw [map_sum]
-  exact Finset.sum_congr rfl fun m _ ↦ gradeProj_of_mem ℒ φ g (DirectSum.decompose ℒ x m).2
+  exact Finset.sum_congr rfl fun m _ ↦ gradeProj_of_mem ℒ φ g (DirectSum.decompose ℒ x m).property
 
 /-- `gradeProj` vanishes on the zero endomorphism. -/
 @[simp]
@@ -329,7 +335,7 @@ theorem gradeProj_eq_self_of_mapsTo (ℒ : G → Submodule R L) [DirectSum.Decom
     {g : G} {φ : L →ₗ[R] L} (hφ : ∀ ⦃h : G⦄ ⦃x : L⦄, x ∈ ℒ h → φ x ∈ ℒ (g + h)) :
     gradeProj ℒ φ g = φ := by
   refine DirectSum.decompose_lhom_ext ℒ fun h ↦ LinearMap.ext fun x ↦ ?_
-  simp [DirectSum.decompose_of_mem_same ℒ (hφ x.2)]
+  simp [DirectSum.decompose_of_mem_same ℒ (hφ x.property)]
 
 /-- Under right cancellation on `G`, `gradeProj ℒ φ g₀` annihilates every linear map homogeneous
 of degree `g ≠ g₀`. -/
@@ -339,7 +345,7 @@ theorem gradeProj_eq_zero_of_mapsTo_ne [IsRightCancelAdd G]
     gradeProj ℒ φ g₀ = 0 := by
   refine DirectSum.decompose_lhom_ext ℒ fun h ↦ LinearMap.ext fun x ↦ ?_
   simp only [LinearMap.comp_apply, Submodule.coe_subtype, gradeProj_apply_coe, LinearMap.zero_apply]
-  exact DirectSum.decompose_of_mem_ne ℒ (hφ x.2) fun hc ↦ hne (add_right_cancel hc)
+  exact DirectSum.decompose_of_mem_ne ℒ (hφ x.property) fun hc ↦ hne (add_right_cancel hc)
 
 end GradeProj
 
@@ -386,12 +392,12 @@ private lemma coe_decompose_lie_add_of_right_mem (ℒ : G → Submodule R L) [Gr
   | zero => simp
   | @homogeneous i u =>
     have hmem : ⁅(u : L), y⁆ ∈ ℒ (i + k) := by
-      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem u.2 hy
+      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem u.property hy
     by_cases him : i = m
     · subst him
-      rw [DirectSum.decompose_of_mem_same ℒ hmem, DirectSum.decompose_of_mem_same ℒ u.2]
+      rw [DirectSum.decompose_of_mem_same ℒ hmem, DirectSum.decompose_of_mem_same ℒ u.property]
     · rw [DirectSum.decompose_of_mem_ne ℒ hmem fun hc ↦ him (add_right_cancel hc),
-        DirectSum.decompose_of_mem_ne ℒ u.2 him, zero_lie]
+        DirectSum.decompose_of_mem_ne ℒ u.property him, zero_lie]
   | add a b ha hb => simp [add_lie, ha, hb]
 
 private lemma coe_decompose_lie_add_of_left_mem (ℒ : G → Submodule R L) [GradedLieAlgebra ℒ]
@@ -401,12 +407,12 @@ private lemma coe_decompose_lie_add_of_left_mem (ℒ : G → Submodule R L) [Gra
   | zero => simp
   | @homogeneous j v =>
     have hmem : ⁅x, (v : L)⁆ ∈ ℒ (h + j) := by
-      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem hx v.2
+      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem hx v.property
     by_cases hjm : j = m
     · subst hjm
-      rw [DirectSum.decompose_of_mem_same ℒ hmem, DirectSum.decompose_of_mem_same ℒ v.2]
+      rw [DirectSum.decompose_of_mem_same ℒ hmem, DirectSum.decompose_of_mem_same ℒ v.property]
     · rw [DirectSum.decompose_of_mem_ne ℒ hmem fun hc ↦ hjm (add_left_cancel hc),
-        DirectSum.decompose_of_mem_ne ℒ v.2 hjm, lie_zero]
+        DirectSum.decompose_of_mem_ne ℒ v.property hjm, lie_zero]
   | add a b ha hb => simp [lie_add, ha, hb]
 
 /-- If `φ` is a `δ`-derivation of a graded Lie algebra `L`, then for every degree `g : G`, its
@@ -429,15 +435,15 @@ theorem IsDeltaDerivation.isHomogeneousDeltaDerivation_gradeProj
       abel
     | @homogeneous k y =>
       have hxy : ⁅(x : L), (y : L)⁆ ∈ ℒ (h + k) := by
-        simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem x.2 y.2
+        simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem x.property y.property
       rw [gradeProj_of_mem ℒ φ g hxy, hφ.map_lie (x : L) (y : L), DirectSum.decompose_smul,
         DirectSum.decompose_add, DirectSum.smul_apply, DirectSum.add_apply, SetLike.val_smul,
         Submodule.coe_add]
       congr 1
       rw [show g + (h + k) = (g + h) + k by abel,
-        coe_decompose_lie_add_of_right_mem ℒ y.2, ← gradeProj_apply_coe ℒ φ g x,
+        coe_decompose_lie_add_of_right_mem ℒ y.property, ← gradeProj_apply_coe ℒ φ g x,
         show (g + h) + k = h + (g + k) by abel,
-        coe_decompose_lie_add_of_left_mem ℒ x.2, ← gradeProj_apply_coe ℒ φ g y]
+        coe_decompose_lie_add_of_left_mem ℒ x.property, ← gradeProj_apply_coe ℒ φ g y]
 
 end GradedBracketProj
 
@@ -471,10 +477,10 @@ theorem iSupIndep_homogeneousDeltaDerivationSubmodule
     DirectSum.decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero] at hdec
   rw [← hdec, Finset.sum_eq_single g₀]
   · exact (DirectSum.decompose_of_mem_same ℒ
-      ((mem_homogeneousDeltaDerivationSubmodule_iff.mp (hf g₀ hg₀)) x.2)).symm
+      ((mem_homogeneousDeltaDerivationSubmodule_iff.mp (hf g₀ hg₀)) x.property)).symm
   · intro g hg hne
     exact DirectSum.decompose_of_mem_ne ℒ
-      ((mem_homogeneousDeltaDerivationSubmodule_iff.mp (hf g hg)) x.2)
+      ((mem_homogeneousDeltaDerivationSubmodule_iff.mp (hf g hg)) x.property)
       fun hc ↦ hne (add_right_cancel hc)
   · intro hnot
     exact absurd hg₀ hnot
@@ -539,7 +545,7 @@ theorem IsDeltaDerivation.exists_finset_sum_gradeProj
     refine Finset.sum_congr rfl fun g _ ↦ ?_
     conv_lhs => rw [hy_eq]
     rw [map_sum]
-    exact Finset.sum_congr rfl fun m _ ↦ gradeProj_of_mem ℒ φ g (DirectSum.decompose ℒ y m).2
+    exact Finset.sum_congr rfl fun m _ ↦ gradeProj_of_mem ℒ φ g (DirectSum.decompose ℒ y m).property
   rw [hRHS, Finset.sum_comm]
   conv_lhs => rw [hy_eq, map_sum]
   refine Finset.sum_congr rfl fun m hmQ ↦ ?_
@@ -568,7 +574,7 @@ theorem isInternal_homogeneousDeltaDerivationSubmodule
   rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
   refine ⟨iSupIndep_homogeneousDeltaDerivationSubmodule ℒ δ, eq_top_iff.mpr fun φ _ ↦ ?_⟩
   obtain ⟨S, hS⟩ := hgen
-  have hφ : IsDeltaDerivation δ (φ : L →ₗ[R] L) := mem_deltaDerivationSubmodule_iff.mp φ.2
+  have hφ : IsDeltaDerivation δ (φ : L →ₗ[R] L) := mem_deltaDerivationSubmodule_iff.mp φ.property
   obtain ⟨T, hT⟩ := hφ.exists_finset_sum_gradeProj ℒ hS
   let ψ : G → deltaDerivationSubmodule R L δ := fun g ↦
     ⟨gradeProj ℒ (φ : L →ₗ[R] L) g,
@@ -788,23 +794,23 @@ instance instGradedLieAlgebraHeisenbergParityGrading (R : Type*) [CommRing R] :
     refine DirectSum.linearMap_ext R fun g ↦ LinearMap.ext fun v ↦ ?_
     simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
     rcases zmod_two_eq_zero_or_one g with rfl | rfl
-    · have hv := mem_heisenbergParityGrading_zero_iff.mp v.2
+    · have hv := mem_heisenbergParityGrading_zero_iff.mp v.property
       refine DirectSum.ext fun k ↦ Subtype.ext ?_
       simp only [dec, LinearMap.coe_mk, AddHom.coe_mk, DirectSum.add_apply, Submodule.coe_add,
         DirectSum.lof_eq_of, DirectSum.coe_of_apply]
       rcases zmod_two_eq_zero_or_one k with rfl | rfl
       · simp only [↓reduceIte, show (1 : ZMod 2) ≠ 0 by decide]
-        conv_rhs => rw [TauCeti.eq_smul_heisenbergX_add_smul_heisenbergY_add_smul_heisenbergZ v.1]
+        conv_rhs => rw [TauCeti.eq_smul_heisenbergX_add_smul_heisenbergY_add_smul_heisenbergZ v.val]
         simp [hv.1, hv.2]
       · simp [hv.1, hv.2]
-    · have hv := mem_heisenbergParityGrading_one_iff.mp v.2
+    · have hv := mem_heisenbergParityGrading_one_iff.mp v.property
       refine DirectSum.ext fun k ↦ Subtype.ext ?_
       simp only [dec, LinearMap.coe_mk, AddHom.coe_mk, DirectSum.add_apply, Submodule.coe_add,
         DirectSum.lof_eq_of, DirectSum.coe_of_apply]
       rcases zmod_two_eq_zero_or_one k with rfl | rfl
       · simp [hv]
       · simp only [show (0 : ZMod 2) ≠ 1 by decide, ↓reduceIte]
-        conv_rhs => rw [TauCeti.eq_smul_heisenbergX_add_smul_heisenbergY_add_smul_heisenbergZ v.1]
+        conv_rhs => rw [TauCeti.eq_smul_heisenbergX_add_smul_heisenbergY_add_smul_heisenbergZ v.val]
         simp [hv]
   bracket_mem {i j} gi hj hgi hhj := by
     rw [vadd_eq_add]
@@ -925,7 +931,7 @@ theorem nontrivial_homogeneousDeltaDerivationSubmodule_heisenberg_zero :
   refine ⟨⟨w, 0, fun h ↦ ?_⟩⟩
   have hval := congrArg (fun φ : homogeneousDeltaDerivationSubmodule ℚ (TauCeti.heisenberg ℚ)
       (heisenbergParityGrading ℚ) (2⁻¹ : ℚ) 0 ↦
-    φ.1.1 (TauCeti.heisenbergZ ℚ)) h
+    φ.val.val (TauCeti.heisenbergZ ℚ)) h
   simp only [w, ZeroMemClass.coe_zero, LinearMap.id_apply, LinearMap.zero_apply] at hval
   exact TauCeti.heisenbergZ_ne_zero hval
 
@@ -943,7 +949,7 @@ theorem nontrivial_homogeneousDeltaDerivationSubmodule_heisenberg_one :
   refine ⟨⟨w, 0, fun h ↦ ?_⟩⟩
   have hval := congrArg (fun φ : homogeneousDeltaDerivationSubmodule ℚ (TauCeti.heisenberg ℚ)
       (heisenbergParityGrading ℚ) (2⁻¹ : ℚ) 1 ↦
-    φ.1.1 (TauCeti.heisenbergX ℚ)) h
+    φ.val.val (TauCeti.heisenbergX ℚ)) h
   simp only [w, ZeroMemClass.coe_zero, heisenbergShiftDeriv_apply, TauCeti.coe_heisenbergX,
     Matrix.single_apply, Fin.isValue, and_self, ↓reduceIte, one_smul, LinearMap.zero_apply] at hval
   exact TauCeti.heisenbergZ_ne_zero hval

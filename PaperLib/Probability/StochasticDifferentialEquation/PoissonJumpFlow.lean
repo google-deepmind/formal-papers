@@ -1,10 +1,9 @@
 module
 
 public import PaperLib.Probability.StochasticDifferentialEquation.PoissonJump
-public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Analysis.ODE.Nonautonomous
 
 import Mathlib.Analysis.ODE.Gronwall
-import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Sample-Path Solution Flows for Poisson Jump-Driven SDEs
@@ -13,15 +12,15 @@ This module constructs and analyzes sample-path solution flows for multi-channel
 single-channel stochastic differential equations driven by independent filtered Poisson counting
 processes on real Banach spaces:
 
-1. **Two-sided time-dependent ODE flow bounds** (`ProbabilityTheory.timeDepODEFlow_neg`,
-   `ProbabilityTheory.norm_sub_timeDepODEFlow_le_abs`,
-   `ProbabilityTheory.norm_timeDepODEFlow_le_abs`,
-   `ProbabilityTheory.norm_timeDepODEFlow_sub_self_le`,
-   `ProbabilityTheory.continuous_timeDepODEFlow`): time-reversal, symmetric Gronwall separation,
-   linear-growth trajectory bounds, displacement estimates, and joint continuity in `(t₀, x₀, t)`.
+1. **Two-sided non-autonomous ODE growth and displacement bounds**
+   (`ProbabilityTheory.norm_nonautonomousSolution_le`,
+   `ProbabilityTheory.norm_nonautonomousSolution_sub_self_le`): linear-growth trajectory bounds
+   and displacement estimates for `ODE.nonautonomousSolution` (from
+   `TauCeti.Analysis.ODE.Nonautonomous`, which already provides time-reversal, symmetric Gronwall
+   separation, and joint continuity).
 2. **Multi-channel and single-channel Poisson jump SDE flows**
    (`ProbabilityTheory.multiPoissonJumpSDEFlow`, `ProbabilityTheory.poissonJumpSDEFlow`):
-   pathwise construction interleaving `ProbabilityTheory.timeDepODEFlow` between consecutive
+   pathwise construction interleaving `ODE.nonautonomousSolution` between consecutive
    hitting times `ProbabilityTheory.jumpTimeSeq` of the pooled counting path
    $M(s) = \sum_{k \in \kappa} N_k(s)$ with instantaneous resets $x \mapsto x + g_k(\tau, x)$,
    piecewise-ODE, constant-count, and single-jump characterizations, flow cocycle property,
@@ -29,15 +28,13 @@ processes on real Banach spaces:
 
 ## Main declarations
 
-* `ProbabilityTheory.timeDepODEFlow_neg`, `ProbabilityTheory.norm_sub_timeDepODEFlow_le_abs`,
-  `ProbabilityTheory.norm_timeDepODEFlow_le_abs`,
-  `ProbabilityTheory.norm_timeDepODEFlow_sub_self_le`,
-  `ProbabilityTheory.continuous_timeDepODEFlow`.
+* `ProbabilityTheory.norm_nonautonomousSolution_le`,
+  `ProbabilityTheory.norm_nonautonomousSolution_sub_self_le`.
 * `ProbabilityTheory.multiPoissonJumpSDEFlow`, `ProbabilityTheory.multiPoissonJumpSDEFlow_def`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_self`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_of_lt`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_eq_of_count_eq`,
-  `ProbabilityTheory.multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico`,
+  `ProbabilityTheory.multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_jump_reset`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_eq_single_jump`,
   `ProbabilityTheory.multiPoissonJumpSDEFlow_trans`,
@@ -45,79 +42,44 @@ processes on real Banach spaces:
   `ProbabilityTheory.norm_multiPoissonJumpSDEFlow_le`.
 * `ProbabilityTheory.poissonJumpSDEFlow`, `ProbabilityTheory.poissonJumpSDEFlow_def`,
   `ProbabilityTheory.poissonJumpSDEFlow_self`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory ProbabilityTheory Set Finset Function Metric
-open scoped ENNReal Nat NNReal Topology
+open Filter ProbabilityTheory Set Finset Function
+open scoped NNReal Topology
 
 namespace ProbabilityTheory
 
-/-! ### Two-sided time-dependent ODE flow estimates -/
+/-! ### Two-sided non-autonomous ODE growth and displacement estimates -/
 
 section ODEFlowBounds
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- Time-reversal identity for `ProbabilityTheory.timeDepODEFlow`. -/
-theorem timeDepODEFlow_neg {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ : ℝ) (x₀ : E) (t : ℝ) :
-    timeDepODEFlow f t₀ x₀ t = timeDepODEFlow (fun s x ↦ -f (-s) x) (-t₀) x₀ (-t) := by
-  let fn : ℝ → E → E := fun s x ↦ -f (-s) x
-  have hfc : Continuous (Function.uncurry fn) :=
-    (hf_cont.comp (continuous_neg.prodMap continuous_id)).neg
-  have hfl : ∀ s x y, ‖fn s x - fn s y‖ ≤ L * ‖x - y‖ := fun s x y ↦ by
-    dsimp [fn]; rw [neg_sub_neg, norm_sub_rev]
-    simpa only [norm_sub_rev] using hf_lip (-s) y x
-  have hfz : ∀ s, ‖fn s 0‖ ≤ B := fun s ↦ by dsimp [fn]; rw [norm_neg]; exact hf_zero (-s)
-  let γ : ℝ → E := fun u ↦ timeDepODEFlow f t₀ x₀ (-u)
-  have hinit : γ (-t₀) = x₀ := by dsimp [γ]; rw [neg_neg, timeDepODEFlow_self]
-  have hderiv : ∀ u, HasDerivAt γ (fn u (γ u)) u := fun u ↦ by
-    have hd := (hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ x₀ (-u)).scomp u
-      (hasDerivAt_neg u)
-    have hval : (-1 : ℝ) • f (-u) (timeDepODEFlow f t₀ x₀ (-u)) = fn u (γ u) := by
-      dsimp [fn, γ]; rw [neg_one_smul]
-    rwa [hval] at hd
-  have heq : γ = timeDepODEFlow fn (-t₀) x₀ :=
-    timeDepODEFlow_unique hfc hfl hfz hinit hderiv
-  have ht' := congrFun heq (-t)
-  dsimp [γ] at ht'
-  rwa [neg_neg] at ht'
-
-/-- Two-sided exponential Gronwall separation bound for `ProbabilityTheory.timeDepODEFlow`. -/
-theorem norm_sub_timeDepODEFlow_le_abs {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ t : ℝ) (x y : E) :
-    ‖timeDepODEFlow f t₀ x t - timeDepODEFlow f t₀ y t‖ ≤
-      ‖x - y‖ * Real.exp ((L : ℝ) * |t - t₀|) := by
-  rcases le_total t₀ t with hle | hle
-  · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-    exact norm_sub_timeDepODEFlow_le hf_cont hf_lip hf_zero hle x y
-  · rw [timeDepODEFlow_neg hf_cont hf_lip hf_zero t₀ x t,
-      timeDepODEFlow_neg hf_cont hf_lip hf_zero t₀ y t, abs_of_nonpos (sub_nonpos.mpr hle),
-      neg_sub, sub_eq_add_neg]
-    simpa [sub_eq_add_neg, add_comm] using
-      norm_sub_timeDepODEFlow_le (hf_cont.comp (continuous_neg.prodMap continuous_id)).neg
-        (fun s u v ↦ by rw [neg_sub_neg, norm_sub_rev]; simpa [norm_sub_rev] using hf_lip (-s) v u)
-        (fun s ↦ by rw [norm_neg]; exact hf_zero (-s)) (neg_le_neg hle) x y
-
-private lemma norm_timeDepODEFlow_zero_le_right {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) {t₀ t : ℝ} (ht : t₀ ≤ t) :
-    ‖timeDepODEFlow f t₀ 0 t‖ ≤ (B : ℝ) * (t - t₀) * Real.exp ((L : ℝ) * (t - t₀)) := by
-  let z := timeDepODEFlow f t₀ 0
-  have hzd := hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ 0
+private lemma norm_nonautonomousSolution_zero_le_right {f : ℝ → E → E}
+    (hfc : ∀ x, Continuous fun t ↦ f t x) {L : ℝ≥0} (hf_lip : ∀ t, LipschitzWith L (f t))
+    {B : ℝ≥0} (hf_zero : ∀ t, ‖f t 0‖ ≤ B) {t₀ t : ℝ} (ht : t₀ ≤ t) :
+    ‖ODE.nonautonomousSolution f hfc hf_lip t₀ 0 t‖ ≤
+      (B : ℝ) * (t - t₀) * Real.exp ((L : ℝ) * (t - t₀)) := by
+  let z := ODE.nonautonomousSolution f hfc hf_lip t₀ 0
+  have hzd := ODE.hasDerivAt_nonautonomousSolution f hfc hf_lip t₀ 0
   have hgb := norm_le_gronwallBound_of_norm_deriv_right_le (δ := 0)
     (fun u _ ↦ (hzd u).continuousAt.continuousWithinAt) (fun u _ ↦ (hzd u).hasDerivWithinAt)
-    (by simp) (fun u _ ↦ (norm_le_norm_sub_add _ _).trans
-      (add_le_add (by simpa only [sub_zero] using hf_lip u (z u) 0) (hf_zero u))) t ⟨ht, le_rfl⟩
+    (by simp [ODE.nonautonomousSolution_self])
+    (fun u _ ↦ (norm_le_norm_sub_add _ _).trans
+      (add_le_add
+        (by simpa only [dist_eq_norm, sub_zero] using (hf_lip u).dist_le_mul (z u) 0)
+        (hf_zero u)))
+    t ⟨ht, le_rfl⟩
   refine hgb.trans ?_
   by_cases hL : (L : ℝ) = 0
   · rw [hL, gronwallBound_K0]; simp
@@ -128,37 +90,38 @@ private lemma norm_timeDepODEFlow_zero_le_right {f : ℝ → E → E} {L B : ℝ
         (Real.exp_pos ((L : ℝ) * (t - t₀))).le
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h2
       linarith [show (-((L : ℝ) * (t - t₀)) + 1) * Real.exp ((L : ℝ) * (t - t₀)) =
-        Real.exp ((L : ℝ) * (t - t₀)) - (L : ℝ) * (t - t₀) * Real.exp ((L : ℝ) * (t - t₀)) by ring]
+        Real.exp ((L : ℝ) * (t - t₀)) - (L : ℝ) * (t - t₀) * Real.exp ((L : ℝ) * (t - t₀)) by
+          ring]
     have h3 : (B : ℝ) / (L : ℝ) * (Real.exp ((L : ℝ) * (t - t₀)) - 1) ≤
         (B : ℝ) / (L : ℝ) * ((L : ℝ) * (t - t₀) * Real.exp ((L : ℝ) * (t - t₀))) :=
-      mul_le_mul_of_nonneg_left h1 (div_nonneg B.2 L.2)
+      mul_le_mul_of_nonneg_left h1 (div_nonneg (NNReal.coe_nonneg B) (NNReal.coe_nonneg L))
     refine h3.trans_eq ?_
     field_simp [hL]
 
-/-- Two-sided linear-growth trajectory bound for `ProbabilityTheory.timeDepODEFlow`. -/
-theorem norm_timeDepODEFlow_le_abs {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ t : ℝ) (x : E) :
-    ‖timeDepODEFlow f t₀ x t‖ ≤
+/-- Two-sided linear-growth trajectory bound for `ODE.nonautonomousSolution` under a uniform
+bound on the drift at the origin. -/
+theorem norm_nonautonomousSolution_le {f : ℝ → E → E}
+    (hfc : ∀ x, Continuous fun t ↦ f t x) {L : ℝ≥0} (hf_lip : ∀ t, LipschitzWith L (f t))
+    {B : ℝ≥0} (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ t : ℝ) (x : E) :
+    ‖ODE.nonautonomousSolution f hfc hf_lip t₀ x t‖ ≤
       (‖x‖ + (B : ℝ) * |t - t₀|) * Real.exp ((L : ℝ) * |t - t₀|) := by
-  have h0 : ‖timeDepODEFlow f t₀ 0 t‖ ≤
+  have h0 : ‖ODE.nonautonomousSolution f hfc hf_lip t₀ 0 t‖ ≤
       (B : ℝ) * |t - t₀| * Real.exp ((L : ℝ) * |t - t₀|) := by
     rcases le_total t₀ t with hle | hle
     · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-      exact norm_timeDepODEFlow_zero_le_right hf_cont hf_lip hf_zero hle
-    · rw [timeDepODEFlow_neg hf_cont hf_lip hf_zero t₀ 0 t,
-        abs_of_nonpos (sub_nonpos.mpr hle), neg_sub, sub_eq_add_neg]
+      exact norm_nonautonomousSolution_zero_le_right hfc hf_lip hf_zero hle
+    · have hneg := ODE.nonautonomousSolution_neg f hfc hf_lip t₀ 0 (-t)
+      rw [neg_neg] at hneg
+      rw [hneg, abs_of_nonpos (sub_nonpos.mpr hle), neg_sub, sub_eq_add_neg]
+      have hneg_zero : ∀ s, ‖-f (-s) 0‖ ≤ B := fun s ↦ by rw [norm_neg]; exact hf_zero (-s)
       simpa [sub_eq_add_neg, add_comm] using
-        norm_timeDepODEFlow_zero_le_right (hf_cont.comp (continuous_neg.prodMap continuous_id)).neg
-          (fun s u v ↦ by
-            rw [neg_sub_neg, norm_sub_rev]
-            simpa [norm_sub_rev] using hf_lip (-s) v u)
-          (fun s ↦ by rw [norm_neg]; exact hf_zero (-s)) (neg_le_neg hle)
-  have hsub := norm_sub_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero t₀ t x 0
-  rw [sub_zero] at hsub
-  calc ‖timeDepODEFlow f t₀ x t‖
-    _ ≤ ‖timeDepODEFlow f t₀ x t - timeDepODEFlow f t₀ 0 t‖ + ‖timeDepODEFlow f t₀ 0 t‖ :=
+        norm_nonautonomousSolution_zero_le_right _ _ hneg_zero (neg_le_neg hle)
+  have hsub := ODE.dist_nonautonomousSolution_le f hfc hf_lip t₀ x 0 t
+  rw [dist_eq_norm, dist_eq_norm, sub_zero] at hsub
+  calc ‖ODE.nonautonomousSolution f hfc hf_lip t₀ x t‖
+    _ ≤ ‖ODE.nonautonomousSolution f hfc hf_lip t₀ x t -
+          ODE.nonautonomousSolution f hfc hf_lip t₀ 0 t‖ +
+        ‖ODE.nonautonomousSolution f hfc hf_lip t₀ 0 t‖ :=
         norm_le_norm_sub_add _ _
     _ ≤ (‖x‖ + (B : ℝ) * |t - t₀|) * Real.exp ((L : ℝ) * |t - t₀|) := by
         linarith [hsub, h0, show (‖x‖ + (B : ℝ) * |t - t₀|) * Real.exp ((L : ℝ) * |t - t₀|) =
@@ -166,19 +129,19 @@ theorem norm_timeDepODEFlow_le_abs {f : ℝ → E → E} {L B : ℝ≥0}
             (B : ℝ) * |t - t₀| * Real.exp ((L : ℝ) * |t - t₀|) by ring]
 
 /-- Two-sided displacement bound `‖Φ(t₀, x, t) - x‖ ≤ O(|t - t₀|)` for
-`ProbabilityTheory.timeDepODEFlow`. -/
-theorem norm_timeDepODEFlow_sub_self_le {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ t : ℝ) (x : E) :
-    ‖timeDepODEFlow f t₀ x t - x‖ ≤
+`ODE.nonautonomousSolution` under a uniform bound on the drift at the origin. -/
+theorem norm_nonautonomousSolution_sub_self_le {f : ℝ → E → E}
+    (hfc : ∀ x, Continuous fun t ↦ f t x) {L : ℝ≥0} (hf_lip : ∀ t, LipschitzWith L (f t))
+    {B : ℝ≥0} (hf_zero : ∀ t, ‖f t 0‖ ≤ B) (t₀ t : ℝ) (x : E) :
+    ‖ODE.nonautonomousSolution f hfc hf_lip t₀ x t - x‖ ≤
       ((L : ℝ) * (‖x‖ + (B : ℝ) * |t - t₀|) + (B : ℝ)) * |t - t₀| *
         Real.exp ((L : ℝ) * |t - t₀|) := by
   let C := ((L : ℝ) * (‖x‖ + (B : ℝ) * |t - t₀|) + (B : ℝ)) * Real.exp ((L : ℝ) * |t - t₀|)
   have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (C := C) (f := timeDepODEFlow f t₀ x) (f' := fun u ↦ f u (timeDepODEFlow f t₀ x u))
+    (C := C) (f := ODE.nonautonomousSolution f hfc hf_lip t₀ x)
+    (f' := fun u ↦ f u (ODE.nonautonomousSolution f hfc hf_lip t₀ x u))
     (s := Set.uIcc t₀ t)
-    (fun u _ ↦ (hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ x u).hasDerivWithinAt)
+    (fun u _ ↦ (ODE.hasDerivAt_nonautonomousSolution f hfc hf_lip t₀ x u).hasDerivWithinAt)
     (fun u hu ↦ by
       have hu_abs : |u - t₀| ≤ |t - t₀| := by
         rcases le_total t₀ t with h | h
@@ -188,18 +151,23 @@ theorem norm_timeDepODEFlow_sub_self_le {f : ℝ → E → E} {L B : ℝ≥0}
         · rw [Set.uIcc_of_ge h] at hu
           rw [abs_of_nonpos (sub_nonpos.mpr hu.2), abs_of_nonpos (sub_nonpos.mpr h)]
           linarith [hu.1]
-      have hnu := norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero t₀ u x
-      have hexp := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hu_abs L.2)
-      have hBu := mul_le_mul_of_nonneg_left hu_abs B.2
+      have hnu := norm_nonautonomousSolution_le hfc hf_lip hf_zero t₀ u x
+      have hexp := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hu_abs (NNReal.coe_nonneg L))
+      have hBu := mul_le_mul_of_nonneg_left hu_abs (NNReal.coe_nonneg B)
       have h3 := mul_le_mul (add_le_add_right hBu ‖x‖) hexp (Real.exp_pos _).le
-        (add_nonneg (norm_nonneg x) (mul_nonneg B.2 (abs_nonneg _)))
+        (add_nonneg (norm_nonneg x) (mul_nonneg (NNReal.coe_nonneg B) (abs_nonneg _)))
       have hB_le : (B : ℝ) ≤ (B : ℝ) * Real.exp ((L : ℝ) * |t - t₀|) :=
-        le_mul_of_one_le_right B.2 (Real.one_le_exp (mul_nonneg L.2 (abs_nonneg _)))
-      have h1 : ‖f u (timeDepODEFlow f t₀ x u)‖ ≤ (L : ℝ) * ‖timeDepODEFlow f t₀ x u‖ + (B : ℝ) :=
+        le_mul_of_one_le_right (NNReal.coe_nonneg B)
+          (Real.one_le_exp (mul_nonneg (NNReal.coe_nonneg L) (abs_nonneg _)))
+      have h1 : ‖f u (ODE.nonautonomousSolution f hfc hf_lip t₀ x u)‖ ≤
+          (L : ℝ) * ‖ODE.nonautonomousSolution f hfc hf_lip t₀ x u‖ + (B : ℝ) :=
         (norm_le_norm_sub_add _ _).trans
-          (add_le_add (by simpa only [sub_zero] using hf_lip u (timeDepODEFlow f t₀ x u) 0)
+          (add_le_add
+            (by
+              simpa only [dist_eq_norm, sub_zero] using
+                (hf_lip u).dist_le_mul (ODE.nonautonomousSolution f hfc hf_lip t₀ x u) 0)
             (hf_zero u))
-      have hL3 := mul_le_mul_of_nonneg_left (hnu.trans h3) L.2
+      have hL3 := mul_le_mul_of_nonneg_left (hnu.trans h3) (NNReal.coe_nonneg L)
       have hC : (L : ℝ) * ((‖x‖ + (B : ℝ) * |t - t₀|) * Real.exp ((L : ℝ) * |t - t₀|)) + (B : ℝ) ≤
           C := by
         dsimp [C]
@@ -209,120 +177,49 @@ theorem norm_timeDepODEFlow_sub_self_le {f : ℝ → E → E} {L B : ℝ≥0}
             (B : ℝ) * Real.exp ((L : ℝ) * |t - t₀|) by ring]
       exact h1.trans ((add_le_add hL3 le_rfl).trans hC))
     (convex_uIcc t₀ t) Set.left_mem_uIcc Set.right_mem_uIcc
-  rw [timeDepODEFlow_self, Real.norm_eq_abs] at hmvt
+  rw [ODE.nonautonomousSolution_self, Real.norm_eq_abs] at hmvt
   exact hmvt.trans_eq (by dsimp [C]; ring)
-
-/-- Joint continuity of `(t₀, x₀, t) ↦ ProbabilityTheory.timeDepODEFlow f t₀ x₀ t` on
-`ℝ × E × ℝ`. -/
-theorem continuous_timeDepODEFlow {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B) :
-    Continuous (fun p : ℝ × E × ℝ ↦ timeDepODEFlow f p.1 p.2.1 p.2.2) := by
-  rw [Metric.continuous_iff]
-  rintro ⟨t₀, x₀, t⟩ ε hε
-  let M₁ := ((L : ℝ) * ((‖x₀‖ + 1 + (B : ℝ) * (|t - t₀| + 1)) *
-    Real.exp ((L : ℝ) * (|t - t₀| + 1)) + (B : ℝ) * 1) + (B : ℝ)) * Real.exp ((L : ℝ) * 1) + 1
-  let M₂ := ((L : ℝ) * (‖x₀‖ + (B : ℝ) * 1) + (B : ℝ)) * Real.exp ((L : ℝ) * 1) + 1
-  let M₃ := Real.exp ((L : ℝ) * (|t - t₀| + 2))
-  have hM₁ : 0 < M₁ := by positivity
-  have hM₂ : 0 < M₂ := by positivity
-  have hM₃ : 0 < M₃ := by positivity
-  let δ := min (min 1 (ε / (3 * M₁))) (min (ε / (3 * M₃)) (ε / (3 * M₂ * M₃)))
-  refine ⟨δ, by positivity, ?_⟩
-  rintro ⟨t₀', x₀', t'⟩ hdist
-  rw [Prod.dist_eq, max_lt_iff, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq,
-    dist_eq_norm] at hdist
-  obtain ⟨ht₀_lt, hx₀_lt, ht_lt⟩ := hdist
-  dsimp only at ht₀_lt hx₀_lt ht_lt
-  have hδ1 : δ ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)
-  have ht₀_le1 : |t₀' - t₀| ≤ 1 := (le_of_lt ht₀_lt).trans hδ1
-  have ht_le1 : |t' - t| ≤ 1 := (le_of_lt ht_lt).trans hδ1
-  have hx₀' : ‖x₀'‖ ≤ ‖x₀‖ + 1 := by
-    calc ‖x₀'‖ = ‖(x₀' - x₀) + x₀‖ := by rw [sub_add_cancel]
-      _ ≤ ‖x₀' - x₀‖ + ‖x₀‖ := norm_add_le _ _
-      _ ≤ ‖x₀‖ + 1 := by linarith [(le_of_lt hx₀_lt).trans hδ1]
-  have habs1 : |t - t₀'| ≤ |t - t₀| + 1 := by
-    calc |t - t₀'| = |(t - t₀) - (t₀' - t₀)| := by ring_nf
-      _ ≤ |t - t₀| + |t₀' - t₀| := abs_sub _ _
-      _ ≤ |t - t₀| + 1 := by linarith
-  have hmid : ‖timeDepODEFlow f t₀' x₀' t‖ ≤
-      (‖x₀‖ + 1 + (B : ℝ) * (|t - t₀| + 1)) * Real.exp ((L : ℝ) * (|t - t₀| + 1)) := by
-    refine (norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero t₀' t x₀').trans
-      (mul_le_mul ?_ (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left habs1 L.2))
-        (Real.exp_pos _).le (by positivity))
-    gcongr
-  have h1' : ((L : ℝ) * (‖timeDepODEFlow f t₀' x₀' t‖ + (B : ℝ) * |t' - t|) + (B : ℝ)) *
-      Real.exp ((L : ℝ) * |t' - t|) ≤ M₁ := by
-    have hexp1 : Real.exp ((L : ℝ) * |t' - t|) ≤ Real.exp ((L : ℝ) * 1) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht_le1 L.2)
-    have hp : ((L : ℝ) * (‖timeDepODEFlow f t₀' x₀' t‖ + (B : ℝ) * |t' - t|) + (B : ℝ)) *
-        Real.exp ((L : ℝ) * |t' - t|) ≤
-        ((L : ℝ) * ((‖x₀‖ + 1 + (B : ℝ) * (|t - t₀| + 1)) *
-          Real.exp ((L : ℝ) * (|t - t₀| + 1)) + (B : ℝ) * 1) + (B : ℝ)) *
-          Real.exp ((L : ℝ) * 1) := by gcongr
-    dsimp [M₁]; linarith
-  have hterm1 : ‖timeDepODEFlow f t₀' x₀' t' - timeDepODEFlow f t₀' x₀' t‖ < ε / 3 := by
-    rw [← timeDepODEFlow_trans hf_cont hf_lip hf_zero t₀' t t' x₀']
-    have hb1 := norm_timeDepODEFlow_sub_self_le hf_cont hf_lip hf_zero t t'
-      (timeDepODEFlow f t₀' x₀' t)
-    have hb2 : ((L : ℝ) * (‖timeDepODEFlow f t₀' x₀' t‖ + (B : ℝ) * |t' - t|) + (B : ℝ)) *
-        |t' - t| * Real.exp ((L : ℝ) * |t' - t|) ≤ M₁ * |t' - t| := by
-      rw [mul_right_comm]
-      exact mul_le_mul_of_nonneg_right h1' (abs_nonneg _)
-    have hm := mul_lt_mul_of_pos_left
-      (lt_of_lt_of_le ht_lt ((min_le_left _ _).trans (min_le_right _ _))) hM₁
-    have hc : M₁ * (ε / (3 * M₁)) = ε / 3 := by field_simp [ne_of_gt hM₁]
-    linarith [hb1.trans hb2]
-  have h2' : ((L : ℝ) * (‖x₀‖ + (B : ℝ) * |t₀' - t₀|) + (B : ℝ)) *
-      Real.exp ((L : ℝ) * |t₀' - t₀|) ≤ M₂ := by
-    have hexp1 : Real.exp ((L : ℝ) * |t₀' - t₀|) ≤ Real.exp ((L : ℝ) * 1) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht₀_le1 L.2)
-    have hp : ((L : ℝ) * (‖x₀‖ + (B : ℝ) * |t₀' - t₀|) + (B : ℝ)) *
-        Real.exp ((L : ℝ) * |t₀' - t₀|) ≤
-        ((L : ℝ) * (‖x₀‖ + (B : ℝ) * 1) + (B : ℝ)) * Real.exp ((L : ℝ) * 1) := by gcongr
-    dsimp [M₂]; linarith
-  have hinit : ‖timeDepODEFlow f t₀ x₀ t₀' - x₀‖ ≤ M₂ * |t₀' - t₀| := by
-    have hb1 := norm_timeDepODEFlow_sub_self_le hf_cont hf_lip hf_zero t₀ t₀' x₀
-    have hb2 : ((L : ℝ) * (‖x₀‖ + (B : ℝ) * |t₀' - t₀|) + (B : ℝ)) * |t₀' - t₀| *
-        Real.exp ((L : ℝ) * |t₀' - t₀|) ≤ M₂ * |t₀' - t₀| := by
-      rw [mul_right_comm]
-      exact mul_le_mul_of_nonneg_right h2' (abs_nonneg _)
-    exact hb1.trans hb2
-  have hexp3 : Real.exp ((L : ℝ) * |t - t₀'|) ≤ M₃ :=
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith) L.2)
-  have hdiff : ‖x₀' - timeDepODEFlow f t₀ x₀ t₀'‖ ≤ ‖x₀' - x₀‖ + M₂ * |t₀' - t₀| := by
-    calc ‖x₀' - timeDepODEFlow f t₀ x₀ t₀'‖
-      _ = ‖(x₀' - x₀) - (timeDepODEFlow f t₀ x₀ t₀' - x₀)‖ := by abel_nf
-      _ ≤ ‖x₀' - x₀‖ + ‖timeDepODEFlow f t₀ x₀ t₀' - x₀‖ := norm_sub_le _ _
-      _ ≤ ‖x₀' - x₀‖ + M₂ * |t₀' - t₀| := add_le_add_right hinit _
-  have hsep : ‖timeDepODEFlow f t₀' x₀' t - timeDepODEFlow f t₀ x₀ t‖ ≤
-      (‖x₀' - x₀‖ + M₂ * |t₀' - t₀|) * M₃ := by
-    rw [(timeDepODEFlow_trans hf_cont hf_lip hf_zero t₀ t₀' t x₀).symm]
-    exact (norm_sub_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero t₀' t x₀' _).trans
-      (mul_le_mul hdiff hexp3 (Real.exp_pos _).le (by positivity))
-  have hm3 := mul_lt_mul_of_pos_right
-    (lt_of_lt_of_le hx₀_lt ((min_le_right _ _).trans (min_le_left _ _))) hM₃
-  have hm4 := mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_left
-    (lt_of_lt_of_le ht₀_lt ((min_le_right _ _).trans (min_le_right _ _))) hM₂) hM₃
-  have hc3 : (ε / (3 * M₃)) * M₃ = ε / 3 := by field_simp [ne_of_gt hM₃]
-  have hc4 : M₂ * (ε / (3 * M₂ * M₃)) * M₃ = ε / 3 := by
-    field_simp [ne_of_gt hM₂, ne_of_gt hM₃]
-  rw [dist_eq_norm]
-  calc ‖timeDepODEFlow f t₀' x₀' t' - timeDepODEFlow f t₀ x₀ t‖
-    _ = ‖(timeDepODEFlow f t₀' x₀' t' - timeDepODEFlow f t₀' x₀' t) +
-          (timeDepODEFlow f t₀' x₀' t - timeDepODEFlow f t₀ x₀ t)‖ := by abel_nf
-    _ ≤ ‖timeDepODEFlow f t₀' x₀' t' - timeDepODEFlow f t₀' x₀' t‖ +
-          ‖timeDepODEFlow f t₀' x₀' t - timeDepODEFlow f t₀ x₀ t‖ := norm_add_le _ _
-    _ < ε := by
-        linarith [show (‖x₀' - x₀‖ + M₂ * |t₀' - t₀|) * M₃ =
-          ‖x₀' - x₀‖ * M₃ + M₂ * |t₀' - t₀| * M₃ by ring]
 
 end ODEFlowBounds
 
 /-! ### Multi-channel and single-channel Poisson jump-driven SDE flows -/
 
 section JumpSDEFlow
+
+private def nonautonomousODEFlow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : ℝ → E → E) (t₀ : ℝ) (x₀ : E) (t : ℝ) : E := by
+  classical
+  exact if h : (∀ x, Continuous fun s ↦ f s x) ∧ ∃ K : ℝ≥0, ∀ s, LipschitzWith K (f s) then
+    ODE.nonautonomousSolution f h.1 h.2.choose_spec t₀ x₀ t
+  else x₀
+
+private lemma nonautonomousODEFlow_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {L : ℝ≥0} (hf_lip : ∀ s, LipschitzWith L (f s)) (t₀ : ℝ) (x₀ : E) (t : ℝ) :
+    nonautonomousODEFlow f t₀ x₀ t = ODE.nonautonomousSolution f hfc hf_lip t₀ x₀ t := by
+  classical
+  unfold nonautonomousODEFlow
+  have h : (∀ x, Continuous fun s ↦ f s x) ∧ ∃ K : ℝ≥0, ∀ s, LipschitzWith K (f s) :=
+    ⟨hfc, L, hf_lip⟩
+  rw [dite_eq_left h]
+  exact congrFun (congrFun (congrFun (ODE.nonautonomousSolution_congr f hfc h.2.choose_spec hf_lip)
+    t₀) x₀) t
+
+private lemma nonautonomousODEFlow_self {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : ℝ → E → E) (t₀ : ℝ) (x₀ : E) :
+    nonautonomousODEFlow f t₀ x₀ t₀ = x₀ := by
+  classical
+  unfold nonautonomousODEFlow
+  split_ifs with h
+  · exact ODE.nonautonomousSolution_self f h.1 h.2.choose_spec t₀ x₀
+  · rfl
+
+private lemma nonautonomousODEFlow_trans {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {L : ℝ≥0} (hf_lip : ∀ s, LipschitzWith L (f s)) (r s t : ℝ) (x : E) :
+    nonautonomousODEFlow f s (nonautonomousODEFlow f r x s) t = nonautonomousODEFlow f r x t := by
+  simp only [nonautonomousODEFlow_eq hfc hf_lip]
+  exact ODE.nonautonomousSolution_trans f hfc hf_lip r s t x
 
 private def pooledCount {Ω κ : Type*} [Fintype κ]
     (N : κ → ℝ≥0 → Ω → ℕ) (ω : Ω) (s : ℝ≥0) : ℕ :=
@@ -355,14 +252,14 @@ private def jumpSDEStateAt {Ω E κ : Type*} [NormedAddCommGroup E]
   Nat.rec x₀ (fun j xj ↦
     let M := pooledCount N ω
     let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-    activeJumpStep g N ω τ₂ (timeDepODEFlow f (jumpTimeSeq M t₀ t j : ℝ) xj (τ₂ : ℝ))) m
+    activeJumpStep g N ω τ₂ (nonautonomousODEFlow f (jumpTimeSeq M t₀ t j : ℝ) xj (τ₂ : ℝ))) m
 
 /-- Sample-path solution flow $X(t_0, x_0, t, \omega)$ on a real Banach space $E$ to the
 multi-channel Poisson jump-driven stochastic differential equation
 $\mathrm{d}X_t = f(t, X_{t-})\,\mathrm{d}t + \sum_{k \in \kappa} g_k(t, X_{t-})\,\mathrm{d}N_k(t)$
 with initial value $X(t_0) = x_0$, constructed pathwise from `ProbabilityTheory.jumpTimeSeq`
 on the pooled count $M(s) = \sum_{k \in \kappa} N_k(s, \omega)$ and
-`ProbabilityTheory.timeDepODEFlow`. Returns $x_0$ for $t < t_0$. -/
+`ODE.nonautonomousSolution`. Returns $x_0$ for $t < t_0$. -/
 def multiPoissonJumpSDEFlow {Ω E κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [Finite κ]
     (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
@@ -372,14 +269,16 @@ def multiPoissonJumpSDEFlow {Ω E κ : Type*} [NormedAddCommGroup E] [NormedSpac
   exact if t₀ ≤ t then
     let M := pooledCount N ω
     let m := M t - M t₀
-    timeDepODEFlow f (jumpTimeSeq M t₀ t m : ℝ) (jumpSDEStateAt f g N t₀ t x₀ ω m) (t : ℝ)
+    nonautonomousODEFlow f (jumpTimeSeq M t₀ t m : ℝ) (jumpSDEStateAt f g N t₀ t x₀ ω m) (t : ℝ)
   else x₀
 
 /-- Defining recursion for `ProbabilityTheory.multiPoissonJumpSDEFlow` on a `Fintype` index
 set. -/
 theorem multiPoissonJumpSDEFlow_def {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     (t₀ : ℝ≥0) (x₀ : E) (t : ℝ≥0) (ω : Ω) :
     multiPoissonJumpSDEFlow f g N t₀ x₀ t ω =
       if t₀ ≤ t then
@@ -390,13 +289,13 @@ theorem multiPoissonJumpSDEFlow_def {Ω E κ : Type*} [NormedAddCommGroup E]
           (fun j xj ↦
             let τ₁ := jumpTimeSeq M t₀ t j
             let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-            let xMinus := timeDepODEFlow f (τ₁ : ℝ) xj (τ₂ : ℝ)
+            let xMinus := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) xj (τ₂ : ℝ)
             let _ := Classical.propDecidable
             if h : ∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω then
               xMinus + g h.choose (τ₂ : ℝ) xMinus
             else xMinus)
           m
-        timeDepODEFlow f (τm : ℝ) xm (t : ℝ)
+        ODE.nonautonomousSolution f hfc hf_lip (τm : ℝ) xm (t : ℝ)
       else x₀ := by
   classical
   unfold multiPoissonJumpSDEFlow
@@ -404,29 +303,31 @@ theorem multiPoissonJumpSDEFlow_def {Ω E κ : Type*} [NormedAddCommGroup E]
   rw [hfin]
   split_ifs with ht
   · let m := ∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω
+    rw [nonautonomousODEFlow_eq hfc hf_lip]
     suffices ∀ j : ℕ, jumpSDEStateAt f g N t₀ t x₀ ω j =
         Nat.rec x₀
           (fun j xj ↦
             let M := fun s ↦ ∑ k : κ, N k s ω
             let τ₁ := jumpTimeSeq M t₀ t j
             let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-            let xMinus := timeDepODEFlow f (τ₁ : ℝ) xj (τ₂ : ℝ)
+            let xMinus := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) xj (τ₂ : ℝ)
             let _ := Classical.propDecidable
             if h : ∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω then
               xMinus + g h.choose (τ₂ : ℝ) xMinus
             else xMinus)
           j from congrArg (fun z ↦
-            timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t m : ℝ) z (t : ℝ))
+            ODE.nonautonomousSolution f hfc hf_lip
+              (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t m : ℝ) z (t : ℝ))
             (this m)
     intro j
     induction j with
     | zero => rfl
     | succ j ih =>
       change activeJumpStep g N ω (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t (j + 1))
-          (timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t j : ℝ)
+          (nonautonomousODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t j : ℝ)
             (jumpSDEStateAt f g N t₀ t x₀ ω j)
             (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t (j + 1) : ℝ)) = _
-      rw [ih]
+      rw [ih, nonautonomousODEFlow_eq hfc hf_lip]
       unfold activeJumpStep
       rfl
   · rfl
@@ -438,9 +339,8 @@ theorem multiPoissonJumpSDEFlow_self {Ω E κ : Type*} [NormedAddCommGroup E] [N
     (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     (t₀ : ℝ≥0) (x₀ : E) (ω : Ω) :
     multiPoissonJumpSDEFlow f g N t₀ x₀ t₀ ω = x₀ := by
-  classical
-  let _ : Fintype κ := Fintype.ofFinite κ
-  rw [multiPoissonJumpSDEFlow_def]; simp
+  unfold multiPoissonJumpSDEFlow
+  simp [jumpSDEStateAt, nonautonomousODEFlow_self]
 
 /-- Prior to the initial time ($t < t_0$), `ProbabilityTheory.multiPoissonJumpSDEFlow` returns
 $x_0$. -/
@@ -449,20 +349,22 @@ theorem multiPoissonJumpSDEFlow_of_lt {Ω E κ : Type*} [NormedAddCommGroup E] [
     (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {t₀ t : ℝ≥0} (ht : t < t₀) (x₀ : E) (ω : Ω) :
     multiPoissonJumpSDEFlow f g N t₀ x₀ t ω = x₀ := by
-  classical
-  let _ : Fintype κ := Fintype.ofFinite κ
-  rw [multiPoissonJumpSDEFlow_def, ite_eq_right]
+  unfold multiPoissonJumpSDEFlow
+  rw [ite_eq_right]
   exact fun hle ↦ absurd hle (not_le_of_gt ht)
 
 /-- When no jumps occur on $[t_0, t]$ ($\sum_k N_k(t) = \sum_k N_k(t_0)$),
-`ProbabilityTheory.multiPoissonJumpSDEFlow` coincides with `ProbabilityTheory.timeDepODEFlow`. -/
+`ProbabilityTheory.multiPoissonJumpSDEFlow` coincides with `ODE.nonautonomousSolution`. -/
 theorem multiPoissonJumpSDEFlow_eq_of_count_eq {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {t₀ t : ℝ≥0} (ht : t₀ ≤ t) (x₀ : E) {ω : Ω}
     (hcount : ∑ k : κ, N k t ω = ∑ k : κ, N k t₀ ω) :
-    multiPoissonJumpSDEFlow f g N t₀ x₀ t ω = timeDepODEFlow f (t₀ : ℝ) x₀ (t : ℝ) := by
-  rw [multiPoissonJumpSDEFlow_def, ite_eq_left ht]
+    multiPoissonJumpSDEFlow f g N t₀ x₀ t ω =
+      ODE.nonautonomousSolution f hfc hf_lip (t₀ : ℝ) x₀ (t : ℝ) := by
+  rw [multiPoissonJumpSDEFlow_def hfc hf_lip, ite_eq_left ht]
   have hm : ∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω = 0 := by omega
   simp [hm, jumpTimeSeq_zero _ ht]
 
@@ -566,12 +468,12 @@ private lemma jumpSDEStateAt_eq_of_le {Ω E κ : Type*} [NormedAddCommGroup E]
   | succ j ih =>
     have hstep_l : jumpSDEStateAt f g N t₀ u x₀ ω (j + 1) =
         activeJumpStep g N ω (jumpTimeSeq (pooledCount N ω) t₀ u (j + 1))
-          (timeDepODEFlow f (jumpTimeSeq (pooledCount N ω) t₀ u j : ℝ)
+          (nonautonomousODEFlow f (jumpTimeSeq (pooledCount N ω) t₀ u j : ℝ)
             (jumpSDEStateAt f g N t₀ u x₀ ω j)
             (jumpTimeSeq (pooledCount N ω) t₀ u (j + 1) : ℝ)) := rfl
     have hstep_r : jumpSDEStateAt f g N t₀ T x₀ ω (j + 1) =
         activeJumpStep g N ω (jumpTimeSeq (pooledCount N ω) t₀ T (j + 1))
-          (timeDepODEFlow f (jumpTimeSeq (pooledCount N ω) t₀ T j : ℝ)
+          (nonautonomousODEFlow f (jumpTimeSeq (pooledCount N ω) t₀ T j : ℝ)
             (jumpSDEStateAt f g N t₀ T x₀ ω j)
             (jumpTimeSeq (pooledCount N ω) t₀ T (j + 1) : ℝ)) := rfl
     rw [hstep_l, hstep_r, ih (Nat.le_of_succ_le hj),
@@ -596,21 +498,23 @@ private lemma multiPoissonJumpSDEFlow_at_jumpTimeSeq {Ω E κ : Type*} [NormedAd
   unfold multiPoissonJumpSDEFlow
   rw [Subsingleton.elim (Fintype.ofFinite κ) ‹Fintype κ›, ite_eq_left hτ_mem.1]
   dsimp only
-  change timeDepODEFlow f (jumpTimeSeq M t₀ τ (M τ - M t₀) : ℝ)
+  change nonautonomousODEFlow f (jumpTimeSeq M t₀ τ (M τ - M t₀) : ℝ)
       (jumpSDEStateAt f g N t₀ τ x₀ ω (M τ - M t₀)) (τ : ℝ) =
     jumpSDEStateAt f g N t₀ T x₀ ω j
   have hmτ' : pooledCount N ω (jumpTimeSeq M t₀ T j) - pooledCount N ω t₀ = j := hmτ
   rw [hmτ, jumpTimeSeq_eq_of_le (pooledCount_mono hpath'.2.1) hτ_mem.1 hτ_mem.2
       (Nat.le_of_eq hmτ'.symm),
-    timeDepODEFlow_self,
+    nonautonomousODEFlow_self,
     jumpSDEStateAt_eq_of_le hpath hτ_mem.1 hτ_mem.2 x₀ (Nat.le_of_eq hmτ'.symm)]
 
 /-- Along any simple disjoint counting sample path, `ProbabilityTheory.multiPoissonJumpSDEFlow`
-evolves purely along `ProbabilityTheory.timeDepODEFlow` on every inter-jump interval
+evolves purely along `ODE.nonautonomousSolution` on every inter-jump interval
 $[\tau_j, \tau_{j+1})$ (and $[\tau_m, T]$). -/
-theorem multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico {Ω E κ : Type*}
+theorem multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico {Ω E κ : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ T u : ℝ≥0} (ht₀T : t₀ ≤ T) (x₀ : E) {j : ℕ}
     (hj : j ≤ ∑ k : κ, N k T ω - ∑ k : κ, N k t₀ ω)
@@ -619,7 +523,7 @@ theorem multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico {Ω E κ : Type*}
     (hu_lt : j < ∑ k : κ, N k T ω - ∑ k : κ, N k t₀ ω →
       u < jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ T (j + 1)) :
     multiPoissonJumpSDEFlow f g N t₀ x₀ u ω =
-      timeDepODEFlow f
+      ODE.nonautonomousSolution f hfc hf_lip
         (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ T j : ℝ)
         (multiPoissonJumpSDEFlow f g N t₀ x₀
           (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ T j) ω)
@@ -641,16 +545,18 @@ theorem multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico {Ω E κ : Type*}
   have hmu : M u - M t₀ = j := by omega
   have hmu' : pooledCount N ω u - pooledCount N ω t₀ = j := hmu
   change multiPoissonJumpSDEFlow f g N t₀ x₀ u ω =
-    timeDepODEFlow f (jumpTimeSeq M t₀ T j : ℝ)
+    ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ T j : ℝ)
       (multiPoissonJumpSDEFlow f g N t₀ x₀ (jumpTimeSeq M t₀ T j) ω) (u : ℝ)
   rw [multiPoissonJumpSDEFlow_at_jumpTimeSeq f g N hpath ht₀T x₀ hj]
   unfold multiPoissonJumpSDEFlow
   rw [Subsingleton.elim (Fintype.ofFinite κ) ‹Fintype κ›, ite_eq_left ht₀u]
   dsimp only
-  change timeDepODEFlow f (jumpTimeSeq M t₀ u (M u - M t₀) : ℝ)
+  change nonautonomousODEFlow f (jumpTimeSeq M t₀ u (M u - M t₀) : ℝ)
       (jumpSDEStateAt f g N t₀ u x₀ ω (M u - M t₀)) (u : ℝ) =
-    timeDepODEFlow f (jumpTimeSeq M t₀ T j : ℝ) (jumpSDEStateAt f g N t₀ T x₀ ω j) (u : ℝ)
-  rw [hmu, jumpTimeSeq_eq_of_le hMm ht₀u hut (hmu' ▸ le_rfl),
+    ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ T j : ℝ)
+      (jumpSDEStateAt f g N t₀ T x₀ ω j) (u : ℝ)
+  rw [nonautonomousODEFlow_eq hfc hf_lip, hmu,
+    jumpTimeSeq_eq_of_le hMm ht₀u hut (hmu' ▸ le_rfl),
     jumpSDEStateAt_eq_of_le hpath ht₀u hut x₀ (hmu' ▸ le_rfl)]
 
 /-- At each positive jump time $\tau_{j+1}$ ($j < M(T) - M(t_0)$) of a simple disjoint counting
@@ -659,14 +565,16 @@ path, a unique channel $k \in \kappa$ jumps by $+1$ while all other channels rem
 $X_{\tau_{j+1}-} + g_k(\tau_{j+1}, X_{\tau_{j+1}-})$. -/
 theorem multiPoissonJumpSDEFlow_jump_reset {Ω E κ : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ T : ℝ≥0} (ht₀T : t₀ ≤ T) (x₀ : E) {j : ℕ}
     (hj : j < ∑ k : κ, N k T ω - ∑ k : κ, N k t₀ ω) :
     let M := fun s ↦ ∑ k : κ, N k s ω
     let τ₁ := jumpTimeSeq M t₀ T j
     let τ₂ := jumpTimeSeq M t₀ T (j + 1)
-    let xMinus := timeDepODEFlow f (τ₁ : ℝ)
+    let xMinus := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ)
       (multiPoissonJumpSDEFlow f g N t₀ x₀ τ₁ ω) (τ₂ : ℝ)
     (∃! k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω) ∧
       ∀ k : κ, (∀ s < τ₂, N k s ω < N k τ₂ ω) →
@@ -709,13 +617,15 @@ theorem multiPoissonJumpSDEFlow_jump_reset {Ω E κ : Type*}
     omega
   · intro k hk
     have hstate : multiPoissonJumpSDEFlow f g N t₀ x₀ τ₂ ω =
-        timeDepODEFlow f (τ₁ : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ τ₁ ω) (τ₂ : ℝ) +
+        ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ)
+            (multiPoissonJumpSDEFlow f g N t₀ x₀ τ₁ ω) (τ₂ : ℝ) +
           g k (τ₂ : ℝ)
-            (timeDepODEFlow f (τ₁ : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ τ₁ ω) (τ₂ : ℝ)) := by
+            (ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ)
+              (multiPoissonJumpSDEFlow f g N t₀ x₀ τ₁ ω) (τ₂ : ℝ)) := by
       rw [multiPoissonJumpSDEFlow_at_jumpTimeSeq f g N hpath ht₀T x₀ hj,
         multiPoissonJumpSDEFlow_at_jumpTimeSeq f g N hpath ht₀T x₀ (Nat.le_of_lt hj)]
       simp only [jumpSDEStateAt, activeJumpStep]
-      rw [dite_eq_left hex]
+      rw [dite_eq_left hex, nonautonomousODEFlow_eq hfc hf_lip]
       have hchoose : hex.choose = k := by
         by_contra hne
         obtain ⟨s, hs_lt, hs_eq⟩ := hdisj_path k hex.choose (Ne.symm hne) τ₂ hτ₂_pos hk
@@ -756,20 +666,22 @@ theorem multiPoissonJumpSDEFlow_jump_reset {Ω E κ : Type*}
 /-- Single-jump sample-path characterization: on any simple disjoint counting path where the
 pooled count increases by $+1$ on $[t_0, t]$ due to channel $k_0$, there is a jump time
 $\tau \in (t_0, t]$ such that `ProbabilityTheory.multiPoissonJumpSDEFlow` flows via
-`ProbabilityTheory.timeDepODEFlow` from $t_0$ to $\tau$, jumps by $g_{k_0}(\tau, \cdot)$, and
-flows via `ProbabilityTheory.timeDepODEFlow` from $\tau$ to $t$. -/
+`ODE.nonautonomousSolution` from $t_0$ to $\tau$, jumps by $g_{k_0}(\tau, \cdot)$, and
+flows via `ODE.nonautonomousSolution` from $\tau$ to $t$. -/
 theorem multiPoissonJumpSDEFlow_eq_single_jump {Ω E κ : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ t : ℝ≥0} (ht₀t : t₀ ≤ t) (x₀ : E) (k₀ : κ)
     (hsum : ∑ k : κ, N k t ω = ∑ k : κ, N k t₀ ω + 1)
     (hk₀ : N k₀ t ω = N k₀ t₀ ω + 1) :
     ∃ τ : ℝ≥0, t₀ < τ ∧ τ ≤ t ∧
       multiPoissonJumpSDEFlow f g N t₀ x₀ t ω =
-        timeDepODEFlow f (τ : ℝ)
-          (timeDepODEFlow f (t₀ : ℝ) x₀ (τ : ℝ) +
-            g k₀ (τ : ℝ) (timeDepODEFlow f (t₀ : ℝ) x₀ (τ : ℝ)))
+        ODE.nonautonomousSolution f hfc hf_lip (τ : ℝ)
+          (ODE.nonautonomousSolution f hfc hf_lip (t₀ : ℝ) x₀ (τ : ℝ) +
+            g k₀ (τ : ℝ) (ODE.nonautonomousSolution f hfc hf_lip (t₀ : ℝ) x₀ (τ : ℝ)))
           (t : ℝ) := by
   classical
   have hpath' := hpath
@@ -777,7 +689,7 @@ theorem multiPoissonJumpSDEFlow_eq_single_jump {Ω E κ : Type*}
   obtain ⟨_, hm_path, _, _, _⟩ := hpath'
   have hj : 0 < ∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω := by omega
   obtain ⟨⟨k, hk_jump, _⟩, hk_all⟩ :=
-    multiPoissonJumpSDEFlow_jump_reset f g N hpath ht₀t x₀ hj
+    multiPoissonJumpSDEFlow_jump_reset hfc hf_lip g N hpath ht₀t x₀ hj
   let M := fun s ↦ ∑ i : κ, N i s ω
   let τ : ℝ≥0 := jumpTimeSeq M t₀ t 1
   have hτ0 : jumpTimeSeq M t₀ t 0 = t₀ := jumpTimeSeq_zero M ht₀t
@@ -785,9 +697,9 @@ theorem multiPoissonJumpSDEFlow_eq_single_jump {Ω E κ : Type*}
     multiPoissonJumpSDEFlow_self f g N t₀ x₀ ω
   obtain ⟨hreset, hk_τ, _⟩ := hk_all k hk_jump
   change multiPoissonJumpSDEFlow f g N t₀ x₀ τ ω =
-    timeDepODEFlow f (jumpTimeSeq M t₀ t 0 : ℝ)
+    ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ t 0 : ℝ)
       (multiPoissonJumpSDEFlow f g N t₀ x₀ (jumpTimeSeq M t₀ t 0) ω) (τ : ℝ) +
-    g k (τ : ℝ) (timeDepODEFlow f (jumpTimeSeq M t₀ t 0 : ℝ)
+    g k (τ : ℝ) (ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ t 0 : ℝ)
       (multiPoissonJumpSDEFlow f g N t₀ x₀ (jumpTimeSeq M t₀ t 0) ω) (τ : ℝ)) at hreset
   change N k τ ω = N k (jumpTimeSeq M t₀ t 0) ω + 1 at hk_τ
   rw [hτ0] at hreset hk_τ
@@ -820,10 +732,11 @@ theorem multiPoissonJumpSDEFlow_eq_single_jump {Ω E κ : Type*}
     refine lt_of_le_of_ne hτ_mem.1 ?_
     intro heq
     simp [τ, ← heq] at hk_τ
-  have htail := multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico f g N hpath ht₀t x₀
-    (u := t) (j := 1) (by omega) hτ_mem.2 le_rfl (fun hlt ↦ by omega)
+  have htail := multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico hfc hf_lip g N
+    hpath ht₀t x₀ (u := t) (j := 1) (by omega) hτ_mem.2 le_rfl (fun hlt ↦ by omega)
   change multiPoissonJumpSDEFlow f g N t₀ x₀ t ω =
-    timeDepODEFlow f (τ : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ τ ω) (t : ℝ) at htail
+    ODE.nonautonomousSolution f hfc hf_lip (τ : ℝ)
+      (multiPoissonJumpSDEFlow f g N t₀ x₀ τ ω) (t : ℝ) at htail
   refine ⟨τ, hτ_gt, hτ_mem.2, ?_⟩
   rw [htail, hreset]
 
@@ -832,10 +745,8 @@ $s$ and then from $s$ to $t$ coincides with evolving directly from $t_0$ to $t$ 
 $t_0 \le s \le t$. -/
 theorem multiPoissonJumpSDEFlow_trans {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Finite κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k u ↦ N k u ω))
     {t₀ s t : ℝ≥0} (ht₀s : t₀ ≤ s) (hst : s ≤ t) (x₀ : E) :
@@ -864,30 +775,30 @@ theorem multiPoissonJumpSDEFlow_trans {Ω E κ : Type*} [NormedAddCommGroup E]
     change M t₀ + (j₀ + 1) ≤ M s at h1
     omega
   have hflow_s_ode : multiPoissonJumpSDEFlow f g N t₀ x₀ s ω =
-      timeDepODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
+      nonautonomousODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
         (jumpSDEStateAt f g N t₀ t x₀ ω j₀) (s : ℝ) := by
-    have hflow_s := multiPoissonJumpSDEFlow_eq_timeDepODEFlow_of_mem_Ico f g N
+    have hflow_s := multiPoissonJumpSDEFlow_eq_nonautonomousSolution_of_mem_Ico hfc hf_lip g N
       hpath (ht₀s.trans hst) x₀ (Nat.sub_le_sub_right hMt_ge _) hτj₀_le_s hst hs_lt
     have hat_j₀ := multiPoissonJumpSDEFlow_at_jumpTimeSeq f g N
       hpath (ht₀s.trans hst) x₀ (Nat.sub_le_sub_right hMt_ge _)
-    rw [hflow_s]
-    change timeDepODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
+    rw [hflow_s, nonautonomousODEFlow_eq hfc hf_lip]
+    change ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ t j₀ : ℝ)
       (multiPoissonJumpSDEFlow f g N t₀ x₀ (jumpTimeSeq M t₀ t j₀) ω) (s : ℝ) = _
     rw [hat_j₀]
   rcases Nat.eq_zero_or_pos m with hm0 | hmpos
   · have hcount_eq : ∑ k : κ, N k t ω = ∑ k : κ, N k s ω := by
       change M t = M s; omega
-    rw [multiPoissonJumpSDEFlow_eq_of_count_eq f g N hst _ hcount_eq, hflow_s_ode,
-      timeDepODEFlow_trans hf_cont hf_lip hf_zero]
+    rw [multiPoissonJumpSDEFlow_eq_of_count_eq hfc hf_lip g N hst _ hcount_eq, hflow_s_ode,
+      nonautonomousODEFlow_eq hfc hf_lip, ODE.nonautonomousSolution_trans]
     unfold multiPoissonJumpSDEFlow
     rw [Subsingleton.elim (Fintype.ofFinite κ) ‹Fintype κ›, ite_eq_left (ht₀s.trans hst)]
     dsimp only
     have hjm : M t - M t₀ = j₀ := by omega
-    change timeDepODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
+    change ODE.nonautonomousSolution f hfc hf_lip (jumpTimeSeq M t₀ t j₀ : ℝ)
         (jumpSDEStateAt f g N t₀ t x₀ ω j₀) (t : ℝ) =
-      timeDepODEFlow f (jumpTimeSeq M t₀ t (M t - M t₀) : ℝ)
+      nonautonomousODEFlow f (jumpTimeSeq M t₀ t (M t - M t₀) : ℝ)
         (jumpSDEStateAt f g N t₀ t x₀ ω (M t - M t₀)) (t : ℝ)
-    rw [hjm]
+    rw [hjm, nonautonomousODEFlow_eq hfc hf_lip]
   · have hτ_shift : ∀ i, 1 ≤ i → i ≤ m → jumpTimeSeq M s t i = jumpTimeSeq M t₀ t (j₀ + i) := by
       intro i hi1 hi
       rw [jumpTimeSeq_def, jumpTimeSeq_def]
@@ -911,24 +822,24 @@ theorem multiPoissonJumpSDEFlow_trans {Ω E κ : Type*} [NormedAddCommGroup E]
       | succ i ih =>
         rcases Nat.eq_zero_or_pos i with rfl | hipos
         · change activeJumpStep g N ω (jumpTimeSeq M s t 1)
-              (timeDepODEFlow f (jumpTimeSeq M s t 0 : ℝ)
+              (nonautonomousODEFlow f (jumpTimeSeq M s t 0 : ℝ)
                 (multiPoissonJumpSDEFlow f g N t₀ x₀ s ω)
                 (jumpTimeSeq M s t 1 : ℝ)) =
             activeJumpStep g N ω (jumpTimeSeq M t₀ t (j₀ + 1))
-              (timeDepODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
+              (nonautonomousODEFlow f (jumpTimeSeq M t₀ t j₀ : ℝ)
                 (jumpSDEStateAt f g N t₀ t x₀ ω j₀)
                 (jumpTimeSeq M t₀ t (j₀ + 1) : ℝ))
-          rw [jumpTimeSeq_zero M hst, hflow_s_ode, timeDepODEFlow_trans hf_cont hf_lip hf_zero,
+          rw [jumpTimeSeq_zero M hst, hflow_s_ode, nonautonomousODEFlow_trans hfc hf_lip,
             hτ_shift 1 le_rfl hi]
         · have hstep_l :
               jumpSDEStateAt f g N s t (multiPoissonJumpSDEFlow f g N t₀ x₀ s ω) ω (i + 1) =
               activeJumpStep g N ω (jumpTimeSeq M s t (i + 1))
-                (timeDepODEFlow f (jumpTimeSeq M s t i : ℝ)
+                (nonautonomousODEFlow f (jumpTimeSeq M s t i : ℝ)
                   (jumpSDEStateAt f g N s t (multiPoissonJumpSDEFlow f g N t₀ x₀ s ω) ω i)
                   (jumpTimeSeq M s t (i + 1) : ℝ)) := rfl
           have hstep_r : jumpSDEStateAt f g N t₀ t x₀ ω (j₀ + (i + 1)) =
               activeJumpStep g N ω (jumpTimeSeq M t₀ t (j₀ + i + 1))
-                (timeDepODEFlow f (jumpTimeSeq M t₀ t (j₀ + i) : ℝ)
+                (nonautonomousODEFlow f (jumpTimeSeq M t₀ t (j₀ + i) : ℝ)
                   (jumpSDEStateAt f g N t₀ t x₀ ω (j₀ + i))
                   (jumpTimeSeq M t₀ t (j₀ + i + 1) : ℝ)) := by
             rw [← Nat.add_assoc]; rfl
@@ -940,29 +851,28 @@ theorem multiPoissonJumpSDEFlow_trans {Ω E κ : Type*} [NormedAddCommGroup E]
     rw [Subsingleton.elim (Fintype.ofFinite κ) ‹Fintype κ›, ite_eq_left hst,
       ite_eq_left (ht₀s.trans hst)]
     dsimp only
-    change timeDepODEFlow f (jumpTimeSeq M s t m : ℝ)
+    change nonautonomousODEFlow f (jumpTimeSeq M s t m : ℝ)
         (jumpSDEStateAt f g N s t (multiPoissonJumpSDEFlow f g N t₀ x₀ s ω) ω m) (t : ℝ) =
-      timeDepODEFlow f (jumpTimeSeq M t₀ t (M t - M t₀) : ℝ)
+      nonautonomousODEFlow f (jumpTimeSeq M t₀ t (M t - M t₀) : ℝ)
         (jumpSDEStateAt f g N t₀ t x₀ ω (M t - M t₀)) (t : ℝ)
     have hsum_m : j₀ + m = M t - M t₀ := by omega
     rw [hτ_shift m hmpos le_rfl, hstate_shift m hmpos le_rfl, hsum_m]
 
 /-- If all counting paths are monotone and the pooled count is constant on $[v_1, v_2]$ with
 $t_0 \le v_1 \le v_2$, then on $[v_1, v_2]$ `ProbabilityTheory.multiPoissonJumpSDEFlow`
-coincides with `ProbabilityTheory.timeDepODEFlow` started from the state at $v_1$. -/
+coincides with `ODE.nonautonomousSolution` started from the state at $v_1$. -/
 theorem multiPoissonJumpSDEFlow_eq_on_const_count {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (g : κ → ℝ → E → E) (N : κ → ℝ≥0 → Ω → ℕ)
     {ω : Ω} (hpath : IsSimpleDisjointCounting (fun k s ↦ N k s ω))
     {t₀ v₁ v₂ : ℝ≥0} (ht₀v₁ : t₀ ≤ v₁) (_hv₁₂ : v₁ ≤ v₂) (x₀ : E)
     (hconst : ∑ k : κ, N k v₂ ω = ∑ k : κ, N k v₁ ω) :
     ∀ v ∈ Set.Icc v₁ v₂,
       multiPoissonJumpSDEFlow f g N t₀ x₀ v ω =
-        timeDepODEFlow f (v₁ : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ v₁ ω) (v : ℝ) := by
+        ODE.nonautonomousSolution f hfc hf_lip (v₁ : ℝ)
+          (multiPoissonJumpSDEFlow f g N t₀ x₀ v₁ ω) (v : ℝ) := by
   have hpath' := hpath
   rw [isSimpleDisjointCounting_iff] at hpath'
   obtain ⟨_, hm_path, _, _, _⟩ := hpath'
@@ -972,16 +882,15 @@ theorem multiPoissonJumpSDEFlow_eq_on_const_count {Ω E κ : Type*} [NormedAddCo
   have hle2 : ∑ k : κ, N k v ω ≤ ∑ k : κ, N k v₂ ω :=
     Finset.sum_le_sum fun k _ ↦ hm_path k hv.2
   have hv_count : ∑ k : κ, N k v ω = ∑ k : κ, N k v₁ ω := by omega
-  rw [← multiPoissonJumpSDEFlow_trans hf_cont hf_lip hf_zero g N hpath ht₀v₁ hv.1 x₀,
-    multiPoissonJumpSDEFlow_eq_of_count_eq f g N hv.1 _ hv_count]
+  rw [← multiPoissonJumpSDEFlow_trans hfc hf_lip g N hpath ht₀v₁ hv.1 x₀,
+    multiPoissonJumpSDEFlow_eq_of_count_eq hfc hf_lip g N hv.1 _ hv_count]
 
 /-- Pathwise exponential growth bound for `ProbabilityTheory.multiPoissonJumpSDEFlow` under
 global Lipschitz and linear-growth bounds on $f$ and $(g_k)_{k \in \kappa}$. -/
 theorem norm_multiPoissonJumpSDEFlow_le {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Fintype κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
+    {f : ℝ → E → E} (hfc : ∀ x, Continuous fun s ↦ f s x)
+    {Lf Bf : ℝ≥0} (hf_lip : ∀ s, LipschitzWith Lf (f s))
     (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     {g : κ → ℝ → E → E} {Lg Bg : ℝ≥0}
     (hg_lip : ∀ k t x y, ‖g k t x - g k t y‖ ≤ Lg * ‖x - y‖)
@@ -991,9 +900,11 @@ theorem norm_multiPoissonJumpSDEFlow_le {Ω E κ : Type*} [NormedAddCommGroup E]
       (1 + ‖x₀‖) * Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((t : ℝ) - (t₀ : ℝ))) *
         (1 + (Lg : ℝ) + (Bg : ℝ)) ^ (∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω) := by
   have hode_step : ∀ {a b : ℝ} (hab : a ≤ b) (x : E),
-      1 + ‖timeDepODEFlow f a x b‖ ≤ (1 + ‖x‖) * Real.exp (((Lf : ℝ) + (Bf : ℝ)) * (b - a)) := by
+      1 + ‖nonautonomousODEFlow f a x b‖ ≤
+        (1 + ‖x‖) * Real.exp (((Lf : ℝ) + (Bf : ℝ)) * (b - a)) := by
     intro a b hab x
-    have h1 := norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero a b x
+    rw [nonautonomousODEFlow_eq hfc hf_lip]
+    have h1 := norm_nonautonomousSolution_le hfc hf_lip hf_zero a b x
     rw [abs_of_nonneg (sub_nonneg.mpr hab)] at h1
     have h2 : 1 ≤ Real.exp ((Lf : ℝ) * (b - a)) := Real.one_le_exp (by positivity)
     have h3 : 1 + ‖x‖ + (Bf : ℝ) * (b - a) ≤ (1 + ‖x‖) * (1 + (Bf : ℝ) * (b - a)) := by
@@ -1002,7 +913,7 @@ theorem norm_multiPoissonJumpSDEFlow_le {Ω E κ : Type*} [NormedAddCommGroup E]
       linarith [Real.add_one_le_exp ((Bf : ℝ) * (b - a))]
     have h34 : 1 + ‖x‖ + (Bf : ℝ) * (b - a) ≤ (1 + ‖x‖) * Real.exp ((Bf : ℝ) * (b - a)) :=
       h3.trans (mul_le_mul_of_nonneg_left h4 (by positivity))
-    calc 1 + ‖timeDepODEFlow f a x b‖
+    calc 1 + ‖ODE.nonautonomousSolution f hfc hf_lip a x b‖
       _ ≤ (1 + ‖x‖ + (Bf : ℝ) * (b - a)) * Real.exp ((Lf : ℝ) * (b - a)) := by linarith
       _ ≤ (1 + ‖x‖) * Real.exp ((Bf : ℝ) * (b - a)) * Real.exp ((Lf : ℝ) * (b - a)) := by gcongr
       _ = (1 + ‖x‖) * Real.exp (((Lf : ℝ) + (Bf : ℝ)) * (b - a)) := by
@@ -1021,7 +932,7 @@ theorem norm_multiPoissonJumpSDEFlow_le {Ω E κ : Type*} [NormedAddCommGroup E]
       simp only [jumpSDEStateAt]
       let τ₁ := jumpTimeSeq M t₀ t j
       let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-      let xM := timeDepODEFlow f (τ₁ : ℝ) (jumpSDEStateAt f g N t₀ t x₀ ω j) (τ₂ : ℝ)
+      let xM := nonautonomousODEFlow f (τ₁ : ℝ) (jumpSDEStateAt f g N t₀ t x₀ ω j) (τ₂ : ℝ)
       have hτ₁₂ : (τ₁ : ℝ) ≤ (τ₂ : ℝ) :=
         NNReal.coe_le_coe.mpr (monotone_jumpTimeSeq M t₀ t (Nat.le_succ j))
       have hτ₁₀ : (t₀ : ℝ) ≤ (τ₁ : ℝ) :=
@@ -1070,7 +981,7 @@ theorem norm_multiPoissonJumpSDEFlow_le {Ω E κ : Type*} [NormedAddCommGroup E]
   dsimp only
   have hτm : (jumpTimeSeq M t₀ t m : ℝ) ≤ (t : ℝ) :=
     NNReal.coe_le_coe.mpr (jumpTimeSeq_mem_Icc M ht m).2
-  calc 1 + ‖timeDepODEFlow f (jumpTimeSeq M t₀ t m : ℝ)
+  calc 1 + ‖nonautonomousODEFlow f (jumpTimeSeq M t₀ t m : ℝ)
         (jumpSDEStateAt f g N t₀ t x₀ ω m) (t : ℝ)‖
     _ ≤ (1 + ‖jumpSDEStateAt f g N t₀ t x₀ ω m‖) *
           Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((t : ℝ) - (jumpTimeSeq M t₀ t m : ℝ))) :=

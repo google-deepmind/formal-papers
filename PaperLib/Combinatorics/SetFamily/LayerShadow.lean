@@ -340,21 +340,21 @@ theorem exists_subset_upShadow_of_sized {𝒜 : Finset (Finset α)} {r : ℕ}
       (∀ B ∈ 𝒜', ∃ A ∈ 𝒜, A ⊆ B) ∧
       𝒜'.card ≤ 𝒜.card ∧
       𝒜.card ≤ 𝒜'.card + ((Fintype.card α).choose r - (Fintype.card α).choose (r + 1)) := by
-  let t : 𝒜 → Finset (Finset α) := fun A ↦ ∂⁺ ({A.1} : Finset (Finset α))
+  let t : 𝒜 → Finset (Finset α) := fun A ↦ ∂⁺ ({A.val} : Finset (Finset α))
   have hdef : hallDeficiency t ≤ (Fintype.card α).choose r - (Fintype.card α).choose (r + 1) := by
     rw [hallDeficiency_le_iff]
     intro S
     let 𝒮 : Finset (Finset α) := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have h𝒮_sub : 𝒮 ⊆ 𝒜 := fun A hA ↦ by
       obtain ⟨x, _, rfl⟩ := mem_map.mp hA
-      exact x.2
+      exact x.property
     have h𝒮_sized : (𝒮 : Set (Finset α)).Sized r := fun A hA ↦ h𝒜 (h𝒮_sub hA)
     have h𝒮_card : 𝒮.card = S.card := card_map _
     have hbiUnion : S.biUnion t = ∂⁺ 𝒮 := by
       ext B
       simp only [mem_biUnion, mem_upShadow_iff, t, mem_singleton, exists_eq_left, 𝒮, mem_map,
         Function.Embedding.coeFn_mk]
-      exact ⟨fun ⟨x, hxS, a, ha, hB⟩ ↦ ⟨x.1, ⟨x, hxS, rfl⟩, a, ha, hB⟩,
+      exact ⟨fun ⟨x, hxS, a, ha, hB⟩ ↦ ⟨x.val, ⟨x, hxS, rfl⟩, a, ha, hB⟩,
         fun ⟨_, ⟨x, hxS, rfl⟩, a, ha, hB⟩ ↦ ⟨x, hxS, a, ha, hB⟩⟩
     rw [← h𝒮_card, hbiUnion]
     exact card_le_card_upShadow_add_choose_sub hr h𝒮_sized
@@ -362,12 +362,12 @@ theorem exists_subset_upShadow_of_sized {𝒜 : Finset (Finset α)} {r : ℕ}
   let 𝒜' : Finset (Finset α) := (univ : Finset D).image f
   have h𝒜'_sub : 𝒜' ⊆ ∂⁺ 𝒜 := fun B hB ↦ by
     obtain ⟨i, _, rfl⟩ := mem_image.mp hB
-    exact upShadow_monotone (singleton_subset_iff.mpr i.1.2) (hft i)
+    exact upShadow_monotone (singleton_subset_iff.mpr i.val.property) (hft i)
   have h𝒜'_cover : ∀ B ∈ 𝒜', ∃ A ∈ 𝒜, A ⊆ B := fun B hB ↦ by
     obtain ⟨i, _, rfl⟩ := mem_image.mp hB
     obtain ⟨A, hA, hAB⟩ := exists_subset_of_mem_upShadow (hft i)
     rw [mem_singleton.mp hA] at hAB
-    exact ⟨i.1.1, i.1.2, hAB⟩
+    exact ⟨i.val.val, i.val.property, hAB⟩
   have h𝒜'_card : 𝒜'.card = D.card := by
     rw [card_image_of_injective _ hf, card_univ, Fintype.card_coe]
   have h𝒜_fintype : Fintype.card 𝒜 = 𝒜.card := Fintype.card_coe 𝒜

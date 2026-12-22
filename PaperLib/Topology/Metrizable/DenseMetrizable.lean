@@ -44,7 +44,7 @@ witnesses on $\mathbb{R}$, and non-tautology counterexamples on the uncountable 
 
 ## Source correspondence
 
-- Definition (`\label{def:dense_metrizable_and_d_separable}`):
+- Definition:
   `TopologicalSpace.HasDenseMetrizableSubspace`,
   `TopologicalSpace.hasDenseMetrizableSubspace_iff`,
   `TopologicalSpace.IsSigmaDiscreteSubspace`, `TopologicalSpace.isSigmaDiscreteSubspace_iff`,
@@ -56,7 +56,7 @@ witnesses on $\mathbb{R}$, and non-tautology counterexamples on the uncountable 
   `TopologicalSpace.discreteTopology_intRange_real`,
   `TopologicalSpace.isSigmaDiscreteSubspace_ratRange_real`,
   `TopologicalSpace.isDSeparable_real`
-- Theorem (`\label{thm:has_dense_metrizable_subspace_is_d_separable}`):
+- Theorem:
   `DiscreteTopology.isSigmaDiscreteSubspace`,
   `Homeomorph.discreteTopology_image_iff`,
   `Homeomorph.isSigmaDiscreteSubspace_image`,
@@ -70,14 +70,14 @@ witnesses on $\mathbb{R}$, and non-tautology counterexamples on the uncountable 
   `TopologicalSpace.MetrizableSpace.hasDenseMetrizableSubspace`,
   `TopologicalSpace.MetrizableSpace.isDSeparable`,
   `TopologicalSpace.HasDenseMetrizableSubspace.isDSeparable`
-- Theorem (`\label{thm:white_forward_regular}`):
+- Theorem:
   `TopologicalSpace.maxOpenExtension`, `TopologicalSpace.maxOpenExtension_def`,
   `TopologicalSpace.mem_maxOpenExtension_iff`, `TopologicalSpace.isOpen_maxOpenExtension`,
   `TopologicalSpace.preimage_subtypeVal_maxOpenExtension`,
   `TopologicalSpace.nonempty_maxOpenExtension`, `TopologicalSpace.disjoint_maxOpenExtension`,
   `TopologicalSpace.maxOpenExtension_subset_closure`,
   `TopologicalSpace.HasDenseMetrizableSubspace.hasSigmaDisjointPiBase`
-- Proposition (`\label{prop:cocountable_set_nat_non_tautology}`):
+- Proposition:
   `TopologicalSpace.countable_of_isSigmaDiscreteSubspace_cocountableSetNat`,
   `TopologicalSpace.not_isSigmaDiscreteSubspace_univ_cocountableSetNat`,
   `TopologicalSpace.not_isDSeparable_cocountableSetNat`,
@@ -316,9 +316,9 @@ theorem HasDenseMetrizableSubspace.isDSeparable {X : Type*} [TopologicalSpace X]
     have hUD : (Subtype.val ⁻¹' U : Set D).Nonempty := by
       rcases hDdense.inter_open_nonempty _ hU hUne with ⟨x, hxU, hxD⟩
       exact ⟨⟨x, hxD⟩, hxU⟩
-    have hUopen : IsOpen (Subtype.val ⁻¹' U : Set D) := hU.preimage continuous_subtype_val
+    have hUopen : IsOpen (Subtype.val ⁻¹' U : Set D) := hU.preimage continuous_subtypeVal
     rcases hEdense.inter_open_nonempty _ hUopen hUD with ⟨y, hyU, hyE⟩
-    exact ⟨y.1, hyU, mem_image_of_mem Subtype.val hyE⟩
+    exact ⟨y.val, hyU, mem_image_of_mem Subtype.val hyE⟩
   · have : DiscreteTopology (F n) := hFdisc n
     exact discreteTopology_image_subtypeVal
 
@@ -379,7 +379,7 @@ lemma nonempty_maxOpenExtension {D : Set X} {B : Set D} (hB : IsOpen B) (hne : B
     (maxOpenExtension D B).Nonempty := by
   rcases hne with ⟨x, hxB⟩
   rw [← preimage_subtypeVal_maxOpenExtension hB] at hxB
-  exact ⟨x.1, hxB⟩
+  exact ⟨x.val, hxB⟩
 
 /-- In a topological space $X$, if $D \subseteq X$ is dense in $X$ and $B_1, B_2 \subseteq D$ are
 disjoint open subsets of $D$, then their maximal open extensions $\tilde{B}_1$ and $\tilde{B}_2$
@@ -443,7 +443,7 @@ theorem HasDenseMetrizableSubspace.hasSigmaDisjointPiBase [RegularSpace X]
       rcases hDdense.inter_open_nonempty _ hWopen ⟨x, hxW⟩ with ⟨y, hyW, hyD⟩
       exact ⟨⟨y, hyD⟩, hyW⟩
     have hWDopen : IsOpen (Subtype.val ⁻¹' W : Set D) :=
-      hWopen.preimage continuous_subtype_val
+      hWopen.preimage continuous_subtypeVal
     obtain ⟨B, hBP, hBW⟩ := hPpi.exists_subset hWDopen hWDne
     rcases mem_iUnion.mp hBP with ⟨n, hBF⟩
     refine ⟨maxOpenExtension D B, mem_iUnion.mpr ⟨n, mem_image_of_mem _ hBF⟩, ?_⟩

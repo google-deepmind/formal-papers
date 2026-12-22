@@ -443,18 +443,19 @@ private lemma isPolytope_of_finite_unique_unit_normal_zero {Ω : Set E}
     linarith
   have : Finite Ureg := hfin.to_subtype
   let g : Ureg → (E →ᴬ[ℝ] ℝ) := fun u ↦
-    { toFun := fun x ↦ ⟪x, u.1⟫ - c u.1
-      linear := (innerSL ℝ u.1).toLinearMap
+    { toFun := fun x ↦ ⟪x, u.val⟫ - c u.val
+      linear := (innerSL ℝ u.val).toLinearMap
       map_vadd' := fun p v ↦ by
         simp only [vadd_eq_add, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
-          real_inner_comm u.1]
+          real_inner_comm u.val]
         rw [inner_add_right]
         ring
       cont := (continuous_id.inner continuous_const).sub continuous_const }
   have hPeq : P = {x : E | ∀ u : Ureg, g u x ≤ 0} := by
     ext x
     simp only [P, mem_iInter, mem_ofPred_eq, g, ContinuousAffineMap.coe_mk]
-    exact ⟨fun hx u ↦ sub_nonpos.mpr (hx u.1 u.2), fun hx u hu ↦ sub_nonpos.mp (hx ⟨u, hu⟩)⟩
+    exact ⟨fun hx u ↦ sub_nonpos.mpr (hx u.val u.property),
+      fun hx u hu ↦ sub_nonpos.mp (hx ⟨u, hu⟩)⟩
   have hpoly_P : TauCeti.IsConvexPolyhedron Ω := by
     rw [hΩP, hPeq]; exact TauCeti.isConvexPolyhedron_setOf_forall g
   exact (_root_.Convex.isCompactPolyhedron_iff_nonempty_and_isPolytope.mp
@@ -600,7 +601,7 @@ private lemma disjoint_interior_vadd_of_mem_support_weaklyTilesComplementWith {d
           {y | x - y ∈ Ω}.indicator (fun _ ↦ 1) from funext fun y ↦ by
             by_cases hy : x - y ∈ Ω <;> simp [S, hxΩ, hy],
         lintegral_indicator hm, setLIntegral_one]
-      exact le_zero_iff.mp ((Measure.restrict_le_self _).trans_eq
+      exact nonpos_iff_eq_zero.mp ((Measure.restrict_le_self _).trans_eq
         (hμx.trans (Set.indicator_of_notMem (not_not.mpr hxΩ) _)))
     rw [← hlhs, hswap, hrhs]
   have hmeas_y : Measurable fun y : EuclideanSpace ℝ (Fin d) ↦ volume (Ω ∩ (y +ᵥ Ω)) := by
@@ -893,29 +894,31 @@ theorem isPolytope_of_weaklyTilesComplement {d : ℕ}
       simpa [M] using Nat.lt_floor_add_one (μ (Ω - Ω)).toReal
     exact (ENNReal.ofReal_lt_natCast (hn := Nat.succ_ne_zero _)).mpr hlt
   obtain ⟨F, hF_sub, hF_card⟩ := hU_inf.exists_subset_card_eq M
-  have hchoose : ∀ u : F, ∃ x ∈ frontier Ω, u.1 ∈ _root_.Convex.normalCone Ω {x} ∧
-      ∀ v : EuclideanSpace ℝ (Fin d), ‖v‖ = 1 → v ∈ _root_.Convex.normalCone Ω {x} → v = u.1 :=
-    fun u ↦ (hF_sub u.2).2
+  have hchoose : ∀ u : F, ∃ x ∈ frontier Ω, u.val ∈ _root_.Convex.normalCone Ω {x} ∧
+      ∀ v : EuclideanSpace ℝ (Fin d),
+        ‖v‖ = 1 → v ∈ _root_.Convex.normalCone Ω {x} → v = u.val :=
+    fun u ↦ (hF_sub u.property).2
   choose x hx_fr hu_cone hu_uniq using hchoose
   let A : F → Set (EuclideanSpace ℝ (Fin d)) := fun u ↦
-    x u +ᵥ (-_root_.Convex.supportFaceSet Ω (-u.1))
+    x u +ᵥ (-_root_.Convex.supportFaceSet Ω (-u.val))
   have hA_meas : ∀ u : F, MeasurableSet (A u) := fun u ↦
-    (((_root_.Convex.isCompact_supportFaceSet hcomp (-u.1)).isClosed.neg).vadd (x u)).measurableSet
+    (((_root_.Convex.isCompact_supportFaceSet hcomp (-u.val)).isClosed.neg).vadd
+      (x u)).measurableSet
   have hA_sub : ∀ u : F, A u ⊆ Ω - Ω := fun u y hy ↦ by
     rw [Set.mem_vadd_set_iff_neg_vadd_mem, Set.mem_neg, vadd_eq_add] at hy
     have h1 : x u ∈ Ω := (frontier_subset_iff_isClosed.mpr hcomp.isClosed) (hx_fr u)
-    have h2 : -(-x u + y) ∈ Ω := _root_.Convex.supportFaceSet_subset Ω (-u.1) hy
+    have h2 : -(-x u + y) ∈ Ω := _root_.Convex.supportFaceSet_subset Ω (-u.val) hy
     refine ⟨x u, h1, -(-x u + y), h2, ?_⟩
     abel_nf
   have hA_disj : Pairwise fun u₁ u₂ : F ↦ Disjoint (A u₁) (A u₂) := fun u₁ u₂ hne ↦ by
-    have hne' : u₁.1 ≠ u₂.1 := fun heq ↦ hne (Subtype.ext heq)
+    have hne' : u₁.val ≠ u₂.val := fun heq ↦ hne (Subtype.ext heq)
     exact disjoint_vadd_neg_supportFaceSet_of_unique_normal
       ((frontier_subset_iff_isClosed.mpr hcomp.isClosed) (hx_fr u₁))
       ((frontier_subset_iff_isClosed.mpr hcomp.isClosed) (hx_fr u₂))
-      (hF_sub u₁.2).1 (hu_cone u₁) (hu_uniq u₂) hne'
+      (hF_sub u₁.property).1 (hu_cone u₁) (hu_uniq u₂) hne'
   have hA_ge : ∀ u : F, 1 ≤ μ (A u) := fun u ↦
     one_le_measure_vadd_neg_supportFaceSet_of_weaklyTilesComplementWith hconv hcomp hint hμ
-      (hx_fr u) (hF_sub u.2).1 (hu_cone u) (hu_uniq u)
+      (hx_fr u) (hF_sub u.property).1 (hu_cone u) (hu_uniq u)
   have hsum : (M : ℝ≥0∞) ≤ μ (Ω - Ω) := by
     have hdisj' : Set.PairwiseDisjoint (Finset.univ : Finset F) A :=
       fun u₁ _ u₂ _ hne ↦ hA_disj hne

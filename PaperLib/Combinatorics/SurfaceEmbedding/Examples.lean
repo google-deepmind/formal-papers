@@ -97,8 +97,8 @@ def completeGraphFin4SurfaceEmbedding : (⊤ : SimpleGraph (Fin 4)).SurfaceEmbed
     refine ⟨inferInstance, ?_, .inl fun e _ ↦ by
       rw [k4Complex.linkDegree_eq_sideCount_rev_add_sideCount, hsc, hsc]⟩
     have step {x : Fin 4} {a b : (k4Complex.vertexLink x).V} (f : Fin 4) (k : Fin 3)
-        (hc : (k4Complex.side f k).fst = x) (ha : a.1 = k4Complex.side f k)
-        (hb : b.1 = (k4Complex.side f ((finRotate 3).symm k)).symm) :
+        (hc : (k4Complex.side f k).fst = x) (ha : a.val = k4Complex.side f k)
+        (hb : b.val = (k4Complex.side f ((finRotate 3).symm k)).symm) :
         Nonempty ((k4Complex.vertexLink x).Path a b) :=
       k4Complex.nonempty_vertexLink_path
         ⟨⟨f, k⟩, (k4Complex.src_outgoing ⟨f, k⟩).symm.trans

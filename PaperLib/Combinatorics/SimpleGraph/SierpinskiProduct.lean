@@ -63,6 +63,11 @@ to $(g_2, f(g_1))$ when $g_1 \sim_G g_2$.
   `SimpleGraph.edist_sierpinskiProduct_top_pathGraph_three_cross`,
   `SimpleGraph.dist_sierpinskiProduct_top_pathGraph_three_cross`,
   `SimpleGraph.not_connected_sierpinskiProduct_bot_witness`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *General position sets, colinear sets, and Sierpiński product
+  graphs*, arXiv:2404.05481 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,14 +210,14 @@ theorem sierpinskiFiber_isInduced (g : V) : (G.sierpinskiFiber H f g).IsInduced 
 
 /-- Canonical graph isomorphism identifying `(G.sierpinskiFiber H f g).coe` with `H`. -/
 def sierpinskiFiberIso (g : V) : (G.sierpinskiFiber H f g).coe ≃g H where
-  toFun p := p.1.2
+  toFun p := p.val.2
   invFun h := ⟨(g, h), by simp⟩
-  left_inv p := Subtype.ext (Prod.ext p.2.symm rfl)
+  left_inv p := Subtype.ext (Prod.ext p.property.symm rfl)
   right_inv _ := rfl
-  map_rel_iff' {p q} := by simp [show p.1.1 = g from p.2, show q.1.1 = g from q.2]
+  map_rel_iff' {p q} := by simp [show p.val.1 = g from p.property, show q.val.1 = g from q.property]
 
 @[simp] theorem sierpinskiFiberIso_apply (g : V) (p : (G.sierpinskiFiber H f g).verts) :
-    G.sierpinskiFiberIso H f g p = p.1.2 := rfl
+    G.sierpinskiFiberIso H f g p = p.val.2 := rfl
 
 @[simp] theorem sierpinskiFiberIso_symm_apply (g : V) (h : W) :
     (G.sierpinskiFiberIso H f g).symm h = ⟨(g, h), by simp⟩ := rfl
@@ -669,15 +674,16 @@ theorem sierpinskiProduct_dist_fiber (G : SimpleGraph V) (H : SimpleGraph W) (f 
 /-- Every coerced fiber `(G.sierpinskiFiber H f g).coe` is isometrically embedded for `edist`. -/
 theorem sierpinskiFiber_coe_edist (G : SimpleGraph V) (H : SimpleGraph W) (f : V → W)
     (g : V) (u v : (G.sierpinskiFiber H f g).verts) :
-    (G.sierpinskiFiber H f g).coe.edist u v = (G.sierpinskiProduct H f).edist u.1 v.1 := by
-  have hu : u.1 = (g, u.1.2) := Prod.ext u.2 rfl; have hv : v.1 = (g, v.1.2) := Prod.ext v.2 rfl
+    (G.sierpinskiFiber H f g).coe.edist u v = (G.sierpinskiProduct H f).edist u.val v.val := by
+  have hu : u.val = (g, u.val.2) := Prod.ext u.property rfl; have hv : v.val = (g, v.val.2) :=
+      Prod.ext v.property rfl
   rw [hu, hv, sierpinskiProduct_edist_fiber, ← (G.sierpinskiFiberIso H f g).edist_eq u v,
     sierpinskiFiberIso_apply, sierpinskiFiberIso_apply]
 
 /-- Every coerced fiber `(G.sierpinskiFiber H f g).coe` is isometrically embedded for `dist`. -/
 theorem sierpinskiFiber_coe_dist (G : SimpleGraph V) (H : SimpleGraph W) (f : V → W)
     (g : V) (u v : (G.sierpinskiFiber H f g).verts) :
-    (G.sierpinskiFiber H f g).coe.dist u v = (G.sierpinskiProduct H f).dist u.1 v.1 := by
+    (G.sierpinskiFiber H f g).coe.dist u v = (G.sierpinskiProduct H f).dist u.val v.val := by
   rw [dist, sierpinskiFiber_coe_edist, ← dist]
 
 /-- Fiber convexity (Henning–Klavžar–Yero): any shortest walk in `G.sierpinskiProduct H f`
@@ -721,7 +727,7 @@ theorem Walk.support_subset_sierpinskiFiber_of_shortest_fiber {g : V} {h y : W}
       (G.sierpinskiProduct H f).Walk (g, h) (g, y)) = p from hq)
   rw [← hsupp, Walk.support_map, List.mem_map] at hz
   obtain ⟨u, -, rfl⟩ := hz
-  exact u.2
+  exact u.property
 
 /-- Upper bound on cross-fiber extended distance across an adjacent pair `G.Adj g g'`. -/
 theorem edist_sierpinskiProduct_le_of_adj {g g' : V} (hgg' : G.Adj g g') (h y : W) :
@@ -863,7 +869,7 @@ theorem sierpinskiProduct_generalPositionNumber_le [Fintype V] [Finite W]
       ≤ ∑ g : V, (G.sierpinskiFiber H f g).coe.generalPositionNumber :=
         (sierpinskiFiber_isIsometricCover G H f).generalPositionNumber_le_sum
     _ = ∑ _g : V, H.generalPositionNumber := by simp_rw [generalPositionNumber_sierpinskiFiber]
-    _ = Fintype.card V * H.generalPositionNumber := by simp [Finset.sum_const, smul_eq_mul]
+    _ = Fintype.card V * H.generalPositionNumber := by simp [Finset.sum_const]
 
 end GeneralPositionBridge
 

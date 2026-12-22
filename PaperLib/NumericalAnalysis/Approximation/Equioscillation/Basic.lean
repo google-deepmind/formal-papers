@@ -22,6 +22,11 @@ non-degenerate positive and negative equioscillation witnesses on `Set.Icc (-1 :
 * `Polynomial.isEquioscillatingOn_zero_X_Icc` and `Polynomial.not_isEquioscillatingOn_one_X_Icc`:
   non-degenerate positive and negative witnesses for `Polynomial.IsEquioscillatingOn` on
   `Set.Icc (-1 : ℝ) 1`.
+
+## References
+
+* Lloyd N. Trefethen, *Spectacularly large expansion coefficients in M\"untz's theorem*,
+  arXiv:2208.04176 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,8 +179,8 @@ theorem isEquioscillatingOn_zero_X_Icc :
       (Polynomial.toContinuousMapOnAlgHom (Set.Icc (-1 : ℝ) 1)).map_zero
     rw [hzero, sub_zero]
     refine le_antisymm ((ContinuousMap.norm_le _ zero_le_one).mpr fun t ↦ ?_) ?_
-    · have heval : (Polynomial.X.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) t = t.1 := by simp
-      rw [heval, Real.norm_eq_abs, abs_le]; exact t.2
+    · have heval : (Polynomial.X.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) t = t.val := by simp
+      rw [heval, Real.norm_eq_abs, abs_le]; exact t.property
     · simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm
         (Polynomial.X.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) ⟨1, by norm_num⟩
   refine ⟨zero_mem _, ![(-1 : ℝ), 1], fun k ↦ by fin_cases k <;> simp, -1,

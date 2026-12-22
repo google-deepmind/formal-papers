@@ -66,6 +66,12 @@ Steinhaus random multiplicative functions on the countable polytorus $\mathbb{T}
   `SteinhausMultiplicative.tendsto_omegaShell_log_scale_ratio_atTop`
 - `SteinhausMultiplicative.dirichletSidonConstant_bounds_of_nonempty`,
   `SteinhausMultiplicative.dirichletSidonConstant_omegaShell_one`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,24 +435,24 @@ theorem dirichletSidonConstant_mono {J₁ J₂ : Finset ℕ} (h : J₁ ⊆ J₂)
 
 /-- Coordinate projection $\mathbb{T}^{\mathbb{N}} \to \mathbb{T}^r$ onto the first `r` prime
 coordinates. -/
-def truncTorus (r : ℕ) (z : ℕ → Circle) : Fin r → Circle := fun j ↦ z j.1
+def truncTorus (r : ℕ) (z : ℕ → Circle) : Fin r → Circle := fun j ↦ z j.val
 
 /-- Defining formula for `truncTorus`. -/
-theorem truncTorus_def (r : ℕ) (z : ℕ → Circle) : truncTorus r z = fun j ↦ z j.1 := by rfl
+theorem truncTorus_def (r : ℕ) (z : ℕ → Circle) : truncTorus r z = fun j ↦ z j.val := by rfl
 
 /-- Coordinate evaluation of `truncTorus r z`. -/
 @[simp, grind =]
-theorem truncTorus_apply (r : ℕ) (z : ℕ → Circle) (j : Fin r) : truncTorus r z j = z j.1 := by rfl
+theorem truncTorus_apply (r : ℕ) (z : ℕ → Circle) (j : Fin r) : truncTorus r z j = z j.val := by rfl
 
 /-- Continuity of the coordinate truncation `truncTorus r`. -/
 theorem continuous_truncTorus (r : ℕ) : Continuous (truncTorus r) :=
-  continuous_pi fun j ↦ continuous_apply j.1
+  continuous_pi fun j ↦ continuous_apply j.val
 
 private def extendTorus (r : ℕ) (w : Fin r → Circle) : ℕ → Circle :=
   fun k ↦ if hk : k < r then w ⟨k, hk⟩ else 1
 
 private lemma truncTorus_extendTorus (r : ℕ) (w : Fin r → Circle) :
-    truncTorus r (extendTorus r w) = w := by ext j; simp [extendTorus, j.2]
+    truncTorus r (extendTorus r w) = w := by ext j; simp [extendTorus, j.isLt]
 
 /-- Surjectivity of `truncTorus r`. -/
 theorem truncTorus_surjective (r : ℕ) : Function.Surjective (truncTorus r) :=
@@ -479,7 +485,7 @@ theorem map_truncTorus_haarProb (r : ℕ) :
       (continuous_const.mul continuous_id).measurable
     have hcomm : ((fun w : Fin r → Circle ↦ w₀ * w) ∘ truncTorus r) =
         (truncTorus r ∘ fun z : ℕ → Circle ↦ z₀ * z) := by
-      funext z j; simp [z₀, extendTorus, j.2]
+      funext z j; simp [z₀, extendTorus, j.isLt]
     calc μ.map (w₀ * ·)
         = (TauCeti.haarProb (ℕ → Circle)).map ((w₀ * ·) ∘ truncTorus r) :=
           Measure.map_map hmeas_w hmeas
@@ -492,15 +498,16 @@ theorem map_truncTorus_haarProb (r : ℕ) :
   exact isMulLeftInvariant_eq_of_measure_univ_eq μ (TauCeti.haarProb (Fin r → Circle)) huniv
 
 /-- Truncation of `primeExpFinsupp n` to its first `r` prime-index coordinates in `Fin r → ℤ`. -/
-def truncExpVec (r : ℕ) (n : ℕ) : Fin r → ℤ := fun j ↦ primeExpFinsupp n j.1
+def truncExpVec (r : ℕ) (n : ℕ) : Fin r → ℤ := fun j ↦ primeExpFinsupp n j.val
 
 /-- Defining formula for `truncExpVec`. -/
-theorem truncExpVec_def (r : ℕ) (n : ℕ) : truncExpVec r n = fun j ↦ primeExpFinsupp n j.1 := by rfl
+theorem truncExpVec_def (r : ℕ) (n : ℕ) : truncExpVec r n = fun j ↦ primeExpFinsupp n j.val := by
+    rfl
 
 /-- Coordinate evaluation of `truncExpVec r n`. -/
 @[simp, grind =]
 theorem truncExpVec_apply (r : ℕ) (n : ℕ) (j : Fin r) :
-    truncExpVec r n j = primeExpFinsupp n j.1 := by rfl
+    truncExpVec r n j = primeExpFinsupp n j.val := by rfl
 
 /-- For every natural number `n ≤ N`, all prime-exponent coordinates at indices
 `k ≥ Nat.primeCounting N` vanish. -/
@@ -598,12 +605,12 @@ private lemma sidonConstant_map_surjective {G H : Type*}
   classical
   let emb : PontryaginDual H ↪ PontryaginDual G := ⟨PontryaginDual.map φ, hinj⟩
   set Γ' : Finset (PontryaginDual G) := Γ.map emb
-  have hnorm_comp : ∀ f : C(H, ℂ), ‖f.comp (φ : C(G, H))‖ = ‖f‖ := fun f ↦
+  have hnorm_comp : ∀ f : C(H, ℂ), ‖f.comp φ.toContinuousMap‖ = ‖f‖ := fun f ↦
     le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg f)).2 fun x ↦ f.norm_coe_le_norm (φ x))
       ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun y ↦ by
-        obtain ⟨x, rfl⟩ := hsurj y; exact (f.comp (φ : C(G, H))).norm_coe_le_norm x)
+        obtain ⟨x, rfl⟩ := hsurj y; exact (f.comp φ.toContinuousMap).norm_coe_le_norm x)
   have hchar_comp : ∀ γ : PontryaginDual H,
-      (PontryaginDual.toContinuousMap γ).comp (φ : C(G, H)) =
+      (PontryaginDual.toContinuousMap γ).comp φ.toContinuousMap =
         PontryaginDual.toContinuousMap (emb γ) := fun γ ↦ by ext x; simp [emb]
   refine le_antisymm ?_ ?_
   · rw [PontryaginDual.sidonConstant_le_iff (PontryaginDual.sidonConstant_nonneg Γ)]
@@ -612,14 +619,15 @@ private lemma sidonConstant_map_surjective {G H : Type*}
     let q_fun : C(H, ℂ) := ∑ γ ∈ Γ, c γ • PontryaginDual.toContinuousMap γ
     let q : PaperLib.PontryaginDual.trigPolySubmodule Γ :=
       ⟨q_fun, PaperLib.PontryaginDual.sum_smul_toContinuousMap_mem_trigPolySubmodule Γ c⟩
-    have hcomp_eq : q_fun.comp (φ : C(G, H)) = (p' : C(G, ℂ)) := by
-      conv_rhs => rw [PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule p'.2]
+    have hcomp_eq : q_fun.comp φ.toContinuousMap = (p' : C(G, ℂ)) := by
+      conv_rhs => rw [PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule
+          p'.property]
       rw [Finset.sum_map]
       ext x
-      simp only [q_fun, ContinuousMap.comp_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-        ContinuousMap.smul_apply]
+      simp only [q_fun, ContinuousMap.comp_apply, FunLike.coe_sum, Finset.sum_apply,
+        smul_apply]
       exact Finset.sum_congr rfl fun γ _ ↦ by
-        rw [← ContinuousMap.comp_apply (PontryaginDual.toContinuousMap γ) (φ : C(G, H)),
+        rw [← ContinuousMap.comp_apply (PontryaginDual.toContinuousMap γ) φ.toContinuousMap,
           hchar_comp γ]
     have hq_norm : ‖q‖ = ‖p'‖ := by
       change ‖q_fun‖ = ‖(p' : C(G, ℂ))‖; rw [← hnorm_comp q_fun, hcomp_eq]
@@ -641,12 +649,12 @@ private lemma sidonConstant_map_surjective {G H : Type*}
     let p'_fun : C(G, ℂ) := ∑ χ ∈ Γ', c' χ • PontryaginDual.toContinuousMap χ
     let p' : PaperLib.PontryaginDual.trigPolySubmodule Γ' :=
       ⟨p'_fun, PaperLib.PontryaginDual.sum_smul_toContinuousMap_mem_trigPolySubmodule Γ' c'⟩
-    have hp'_eq_comp : p'_fun = (q : C(H, ℂ)).comp (φ : C(G, H)) := by
+    have hp'_eq_comp : p'_fun = (q : C(H, ℂ)).comp φ.toContinuousMap := by
       dsimp only [p'_fun]; rw [Finset.sum_map]; ext x
       conv_rhs =>
         rw [ContinuousMap.comp_apply,
-          PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule q.2]
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply]
+          PaperLib.PontryaginDual.eq_sum_fourierCoeff_of_mem_trigPolySubmodule q.property]
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
       exact Finset.sum_congr rfl fun γ _ ↦ by
         rw [hc' γ, ← hchar_comp γ, ContinuousMap.comp_apply]
     have hp'_norm : ‖p'‖ = ‖q‖ := by
@@ -709,7 +717,7 @@ theorem image_truncExpVec_omegaShell_one (x : ℝ) :
     rw [Finset.sum_eq_single ⟨k, hk_lt⟩]
     · simp [truncExpVec_apply, primeExpFinsupp_prime]
     · intro j _ hj
-      have hjk : j.1 ≠ k := fun h ↦ hj (Fin.ext h)
+      have hjk : j.val ≠ k := fun h ↦ hj (Fin.ext h)
       simp [truncExpVec_apply, primeExpFinsupp_prime, hjk]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
   · rintro ⟨hpos, hsum⟩
@@ -729,14 +737,14 @@ theorem image_truncExpVec_omegaShell_one (x : ℝ) :
             (Finset.subset_univ ({j, j₀} : Finset (Fin r)))
           rwa [Finset.sum_pair hj] at hs
         exact Int.natAbs_eq_zero.mp (by omega)
-    refine ⟨nthPrime j₀.1, ?_, ?_⟩
+    refine ⟨nthPrime j₀.val, ?_, ?_⟩
     · rw [omegaShell_one_eq_primesLE, Nat.mem_primesLE]
-      exact ⟨nthPrime_le_iff_lt_primeCounting.mpr j₀.2, prime_nthPrime j₀.1⟩
+      exact ⟨nthPrime_le_iff_lt_primeCounting.mpr j₀.isLt, prime_nthPrime j₀.val⟩
     · ext j
       rw [truncExpVec_apply, primeExpFinsupp_prime, Finsupp.single_apply, hα_eq j]
       by_cases hj : j = j₀
       · subst hj; simp
-      · have hval : j₀.1 ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+      · have hval : j.val ≠ j₀.val := fun h ↦ hj (Fin.ext h)
         simp [hj, hval]
 
 /-! ### 3. Second Moment, Exact Small-$x$ Evaluations, and Weissler Bounded-$\Omega$ Bounds -/
@@ -857,7 +865,7 @@ theorem steinhausFirstMoment_pair_one_two :
     simp [truncExpVec_apply, h2]
   simp_rw [himg_sum]
   have hcont : Continuous fun z : Fin 1 → Circle ↦ ‖1 + (z 0 : ℂ)‖ :=
-    (continuous_const.add (continuous_subtype_val.comp (continuous_apply 0))).norm
+    (continuous_const.add (continuous_subtypeVal.comp (continuous_apply 0))).norm
   have h1d : (∫ z : Fin 1 → Circle, ‖1 + (z 0 : ℂ)‖ ∂TauCeti.haarProb (Fin 1 → Circle)) =
       ∫ w : Circle, ‖1 + (w : ℂ)‖ ∂TauCeti.haarProb Circle := by
     rw [Circle.integral_haarProb_pi_fin_succ
@@ -921,11 +929,11 @@ theorem steinhausFirstMoment_bounds_of_cardFactors_le {m : ℕ} {J : Finset ℕ}
     intro α hα
     obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hα
     rw [mem_torusAnalyticL1Ball_iff_natAbs]
-    refine ⟨fun j ↦ primeExpFinsupp_nonneg n j.1, ?_⟩
-    have hmap : (∑ j : Fin r, (primeExpFinsupp n j.1).natAbs) =
+    refine ⟨fun j ↦ primeExpFinsupp_nonneg n j.val, ?_⟩
+    have hmap : (∑ j : Fin r, (primeExpFinsupp n j.val).natAbs) =
         ∑ k ∈ Finset.univ.map Fin.valEmbedding, (primeExpFinsupp n k).natAbs :=
       (Finset.sum_map Finset.univ Fin.valEmbedding fun k ↦ (primeExpFinsupp n k).natAbs).symm
-    have hsum_le : (∑ j : Fin r, (primeExpFinsupp n j.1).natAbs) ≤
+    have hsum_le : (∑ j : Fin r, (primeExpFinsupp n j.val).natAbs) ≤
         ∑ k ∈ (primeExpFinsupp n).support, (primeExpFinsupp n k).natAbs := by
       rw [hmap]
       exact Finset.sum_le_sum_of_ne_zero fun k _ hk0 ↦
@@ -1068,7 +1076,7 @@ theorem tendsto_satheSelberg_scale_two_pow_zero :
       linarith
     have hstirling : ((k : ℝ) / Real.exp 1) ^ k ≤ (k.factorial : ℝ) := by
       have hexp := Real.pow_div_factorial_le_exp (k : ℝ) hk_pos.le k
-      have hexp_pow : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by rw [← Real.exp_nat_mul, mul_one]
+      have hexp_pow : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by rw [← Real.exp_natCast_mul, mul_one]
       rw [hexp_pow, div_le_iff₀ (Nat.cast_pos.mpr k.factorial_pos)] at hexp
       rw [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) k)]
       linarith
@@ -1227,7 +1235,7 @@ theorem tendsto_omegaShell_log_scale_ratio_atTop :
     dsimp only [D, xSeq]; rw [Real.log_exp, Real.log_exp]
     have hexp_st := Real.pow_div_factorial_le_exp ((8 * k : ℕ) : ℝ) (Nat.cast_nonneg _) (8 * k)
     have hexp_pow : Real.exp ((8 * k : ℕ) : ℝ) = (Real.exp 1) ^ (8 * k) := by
-      rw [← Real.exp_nat_mul, mul_one]
+      rw [← Real.exp_natCast_mul, mul_one]
     rw [hexp_pow] at hexp_st
     have hrew : (Real.exp (Real.exp (k : ℝ)) / Real.exp (k : ℝ)) *
         (k : ℝ) ^ (8 * k) / ((8 * k).factorial : ℝ) =

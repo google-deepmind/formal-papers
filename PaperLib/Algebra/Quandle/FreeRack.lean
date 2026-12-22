@@ -56,6 +56,8 @@ unconditionally under standard Lean axioms.
   J. Knot Theory Ramifications 1 (1992), no. 4, 343–406, doi:10.1142/S0218216592000203.
 * David Joyce, *A classifying invariant of knots, the knot quandle*,
   J. Pure Appl. Algebra 23 (1982), no. 1, 37–65, doi:10.1016/0022-4049(82)90077-9.
+* Selçuk Kayacan, *Presentations of Racks*, arXiv:2502.08401 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

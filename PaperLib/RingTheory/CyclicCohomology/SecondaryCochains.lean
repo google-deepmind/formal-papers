@@ -17,6 +17,11 @@ Theory of algebra triples `(R, A, B, ε)`, matrix tensor products
 simplicial cofaces, cyclic rotation, extra degeneracy, `Homology.CocyclicCochainComplex`
 instantiation, low-degree (`n = 0, 1, 2`) formulas, and the `B = R` reduction to ordinary
 Hochschild and cyclic cochains.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,11 +116,11 @@ instance instFintypeUpperTriIdx (n : ℕ) : Fintype (UpperTriIdx n) :=
 
 /-- Extensionality for strictly upper-triangular index pairs. -/
 @[ext] theorem UpperTriIdx.ext {n : ℕ} {p q : UpperTriIdx n}
-    (h1 : p.1.1 = q.1.1) (h2 : p.1.2 = q.1.2) : p = q := Subtype.ext (Prod.ext h1 h2)
+    (h1 : p.val.1 = q.val.1) (h2 : p.val.2 = q.val.2) : p = q := Subtype.ext (Prod.ext h1 h2)
 
 /-- There are no strictly upper-triangular pairs in degree `0`. -/
 theorem isEmpty_upperTriIdx_zero : IsEmpty (UpperTriIdx 0) :=
-  ⟨fun p ↦ by have h : (p.1.1 : ℕ) < p.1.2 := p.2; have := p.1.2.isLt; omega⟩
+  ⟨fun p ↦ by have h : (p.val.1 : ℕ) < p.val.2 := p.property; have := p.val.2.isLt; omega⟩
 
 instance instIsEmptyUpperTriIdxZero : IsEmpty (UpperTriIdx 0) := isEmpty_upperTriIdx_zero
 
@@ -130,7 +135,8 @@ instance instUniqueUpperTriIdxOne : Unique (UpperTriIdx 1) := upperTriIdxOneUniq
 /-- The number of strictly upper-triangular index pairs in degree `n` is `n * (n + 1) / 2`. -/
 theorem card_upperTriIdx (n : ℕ) : Fintype.card (UpperTriIdx n) = n * (n + 1) / 2 := by
   let e (m : ℕ) : UpperTriIdx m ≃ Σ j : Fin (m + 1), Fin j :=
-    ⟨fun p ↦ ⟨p.1.2, ⟨p.1.1, p.2⟩⟩, fun q ↦ ⟨(⟨q.2, q.2.isLt.trans q.1.isLt⟩, q.1), q.2.isLt⟩,
+    ⟨fun p ↦ ⟨p.val.2, ⟨p.val.1, p.property⟩⟩, fun q ↦ ⟨(⟨q.2, q.2.isLt.trans q.1.isLt⟩, q.1),
+        q.2.isLt⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr (e n), Fintype.card_sigma]; simp_rw [Fintype.card_fin]
   induction n with | zero => simp | succ n ih =>
@@ -141,8 +147,8 @@ private def upperTriLexFinset (n : ℕ) : Finset (Lex (Fin (n + 1) × Fin (n + 1
   Finset.univ.filter fun p ↦ (ofLex p).1 < (ofLex p).2
 
 private def upperTriEquivFinset (n : ℕ) : UpperTriIdx n ≃ upperTriLexFinset n :=
-  ⟨fun p ↦ ⟨toLex p.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, p.2⟩⟩,
-   fun p ↦ ⟨ofLex p.1, (Finset.mem_filter.1 p.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun p ↦ ⟨toLex p.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, p.property⟩⟩,
+   fun p ↦ ⟨ofLex p.val, (Finset.mem_filter.1 p.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma card_upperTriLexFinset (n : ℕ) : (upperTriLexFinset n).card = n * (n + 1) / 2 :=
   (Fintype.card_coe _).symm.trans <|
@@ -154,7 +160,7 @@ def upperTriEquiv (n : ℕ) : UpperTriIdx n ≃ Fin (n * (n + 1) / 2) := (upperT
 
 /-- `upperTriEquiv n` preserves the strict lexicographic order on index pairs. -/
 theorem upperTriEquiv_lt_iff {n : ℕ} (p q : UpperTriIdx n) :
-    upperTriEquiv n p < upperTriEquiv n q ↔ toLex p.1 < toLex q.1 :=
+    upperTriEquiv n p < upperTriEquiv n q ↔ toLex p.val < toLex q.val :=
   (Finset.orderIsoOfFin (upperTriLexFinset n) (card_upperTriLexFinset n)).symm.lt_iff_lt
 
 /-- The degree-`n` matrix tensor space `A^{⊗(n+1)} ⊗_R B^{⊗ n(n+1)/2}` of an algebra triple. -/
@@ -247,11 +253,11 @@ theorem collapseIdx_comp_collapseIdx {i j : Fin (n + 1)} (hij : i ≤ j) (x : Fi
 /-- The fiber of `UpperTriIdx (n + 1)` pairs collapsing onto `p : UpperTriIdx n` under
 `collapseIdx i`. -/
 def upperTriFiber (i : Fin (n + 1)) (p : UpperTriIdx n) : Finset (UpperTriIdx (n + 1)) :=
-  Finset.univ.filter fun q ↦ collapseIdx i q.1.1 = p.1.1 ∧ collapseIdx i q.1.2 = p.1.2
+  Finset.univ.filter fun q ↦ collapseIdx i q.val.1 = p.val.1 ∧ collapseIdx i q.val.2 = p.val.2
 
 @[simp] theorem mem_upperTriFiber_iff {i : Fin (n + 1)} {p : UpperTriIdx n}
     {q : UpperTriIdx (n + 1)} :
-    q ∈ upperTriFiber i p ↔ collapseIdx i q.1.1 = p.1.1 ∧ collapseIdx i q.1.2 = p.1.2 := by
+    q ∈ upperTriFiber i p ↔ collapseIdx i q.val.1 = p.val.1 ∧ collapseIdx i q.val.2 = p.val.2 := by
   simp [upperTriFiber]
 
 private abbrev diagIdx (i : Fin (n + 1)) : UpperTriIdx (n + 1) :=
@@ -290,13 +296,13 @@ private def innerContractMultilinear {n : ℕ} (i : Fin (n + 1)) (z : A) :
 
 private def collapsePair {n : ℕ} (i : Fin (n + 1)) (q : UpperTriIdx (n + 1))
     (hq : q ≠ diagIdx i) : UpperTriIdx n :=
-  ⟨(collapseIdx i q.1.1, collapseIdx i q.1.2), collapseIdx_lt_of_ne q.2
+  ⟨(collapseIdx i q.val.1, collapseIdx i q.val.2), collapseIdx_lt_of_ne q.property
     fun h ↦ hq (UpperTriIdx.ext (congrArg Prod.fst h) (congrArg Prod.snd h))⟩
 
 private lemma prod_fiber_update_diag {n : ℕ} (i : Fin (n + 1)) (b : UpperTriIdx (n + 1) → B)
     (z : B) (p : UpperTriIdx n) : ∏ q ∈ upperTriFiber i p, Function.update b (diagIdx i) z q =
       ∏ q ∈ upperTriFiber i p, b q := Finset.prod_congr rfl fun _ hq ↦
-  Function.update_of_ne (fun h ↦ p.2.ne <| by
+  Function.update_of_ne (fun h ↦ p.property.ne <| by
     subst h; have hq' := mem_upperTriFiber_iff.1 hq
     simp only [collapseIdx_castSucc_self, collapseIdx_succ_self] at hq'
     exact hq'.1.symm.trans hq'.2) _ _
@@ -380,14 +386,14 @@ theorem UpperTriIdx.sortedPair_of_lt {x y : Fin (n + 1)} (h : x < y) :
   UpperTriIdx.ext (min_eq_left h.le) (max_eq_right h.le)
 
 private def upperTriPermFun (σ : Equiv.Perm (Fin (n + 1))) (p : UpperTriIdx n) : UpperTriIdx n :=
-  UpperTriIdx.sortedPair (σ.injective.ne p.2.ne)
+  UpperTriIdx.sortedPair (σ.injective.ne p.property.ne)
 
 private lemma upperTriPermFun_one (p : UpperTriIdx n) : upperTriPermFun 1 p = p :=
-  UpperTriIdx.ext (min_eq_left p.2.le) (max_eq_right p.2.le)
+  UpperTriIdx.ext (min_eq_left p.property.le) (max_eq_right p.property.le)
 
 private lemma upperTriPermFun_mul (σ τ : Equiv.Perm (Fin (n + 1))) (p : UpperTriIdx n) :
     upperTriPermFun (σ * τ) p = upperTriPermFun σ (upperTriPermFun τ p) := by
-  rcases lt_or_gt_of_ne (τ.injective.ne p.2.ne) with h | h <;> apply UpperTriIdx.ext <;>
+  rcases lt_or_gt_of_ne (τ.injective.ne p.property.ne) with h | h <;> apply UpperTriIdx.ext <;>
     simp [upperTriPermFun, UpperTriIdx.sortedPair, h.le, min_comm, max_comm]
 
 /-- Action of a permutation of `Fin (n + 1)` on `UpperTriIdx n` by sorting unordered pairs. -/
@@ -397,7 +403,7 @@ def UpperTriIdx.permEquiv (σ : Equiv.Perm (Fin (n + 1))) : Equiv.Perm (UpperTri
   right_inv p := by rw [← upperTriPermFun_mul, mul_inv_cancel, upperTriPermFun_one]
 
 theorem UpperTriIdx.permEquiv_apply (σ : Equiv.Perm (Fin (n + 1))) (p : UpperTriIdx n) :
-    UpperTriIdx.permEquiv σ p = UpperTriIdx.sortedPair (σ.injective.ne p.2.ne) := by rfl
+    UpperTriIdx.permEquiv σ p = UpperTriIdx.sortedPair (σ.injective.ne p.property.ne) := by rfl
 
 @[simp] theorem UpperTriIdx.permEquiv_one :
     UpperTriIdx.permEquiv (1 : Equiv.Perm (Fin (n + 1))) = 1 := Equiv.ext upperTriPermFun_one
@@ -473,19 +479,19 @@ private def degenA (n : ℕ) : (⨂[R] (_ : Fin (n + 1)), A) →ₗ[R] (⨂[R] (
         obtain rfl := Subsingleton.elim ‹_› (instDecidableEqFin (n + 1))
         simp only [Fin.cons_update, (PiTensorProduct.tprod R).map_update_smul] }
 end FaceDef
-private abbrev degenIdxPred {n : ℕ} (q : UpperTriIdx (n + 1)) (h : q.1.1 ≠ 0) : UpperTriIdx n :=
-  ⟨(q.1.1.pred h, q.1.2.pred ((Fin.zero_le q.1.1).trans_lt q.2).ne'),
-    Nat.sub_lt_sub_right (Fin.pos_iff_ne_zero.2 h) q.2⟩
+private abbrev degenIdxPred {n : ℕ} (q : UpperTriIdx (n + 1)) (h : q.val.1 ≠ 0) : UpperTriIdx n :=
+  ⟨(q.val.1.pred h, q.val.2.pred ((Fin.zero_le q.val.1).trans_lt q.property).ne'),
+    Nat.sub_lt_sub_right (Fin.pos_iff_ne_zero.2 h) q.property⟩
 
 private def degenB {B : Type*} [One B] {n : ℕ} (b : UpperTriIdx n → B)
-    (q : UpperTriIdx (n + 1)) : B := if h : q.1.1 = 0 then 1 else b (degenIdxPred q h)
+    (q : UpperTriIdx (n + 1)) : B := if h : q.val.1 = 0 then 1 else b (degenIdxPred q h)
 
 private def liftUpperTriIdx {n : ℕ} (p : UpperTriIdx n) : UpperTriIdx (n + 1) :=
-  ⟨(p.1.1.succ, p.1.2.succ), Fin.succ_lt_succ_iff.2 p.2⟩
+  ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.2 p.property⟩
 
-private lemma eq_liftUpperTriIdx {n : ℕ} {q : UpperTriIdx (n + 1)} (h : q.1.1 ≠ 0) :
-    q = liftUpperTriIdx (degenIdxPred q h) := UpperTriIdx.ext (Fin.succ_pred q.1.1 h).symm
-  (Fin.succ_pred q.1.2 ((Fin.zero_le _).trans_lt q.2).ne').symm
+private lemma eq_liftUpperTriIdx {n : ℕ} {q : UpperTriIdx (n + 1)} (h : q.val.1 ≠ 0) :
+    q = liftUpperTriIdx (degenIdxPred q h) := UpperTriIdx.ext (Fin.succ_pred q.val.1 h).symm
+  (Fin.succ_pred q.val.2 ((Fin.zero_le _).trans_lt q.property).ne').symm
 
 private lemma degenB_lift {B : Type*} [One B] {n : ℕ} (b : UpperTriIdx n → B)
     (p : UpperTriIdx n) : degenB b (liftUpperTriIdx p) = b p := by
@@ -496,7 +502,7 @@ private lemma degenB_update {B : Type*} [One B] {n : ℕ} (b : UpperTriIdx n →
     degenB (Function.update b p₀ x) = Function.update (degenB b) (liftUpperTriIdx p₀) x := by
   funext q; by_cases hq : q = liftUpperTriIdx p₀
   · subst hq; simp [degenB_lift]
-  · rw [Function.update_of_ne hq]; by_cases h0 : q.1.1 = 0 <;> simp only [degenB, h0, ↓reduceDIte]
+  · rw [Function.update_of_ne hq]; by_cases h0 : q.val.1 = 0 <;> simp only [degenB, h0, ↓reduceDIte]
     exact Function.update_of_ne (fun h ↦ hq ((eq_liftUpperTriIdx h0).trans (congrArg _ h))) _ _
 
 private def degenBMap {R B : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B] (n : ℕ) :
@@ -521,9 +527,9 @@ def secondaryDegeneracy (R A B : Type*) [CommSemiring R] [Semiring A] [Algebra R
     [Algebra R A] [CommSemiring B] [Algebra R B] (n : ℕ) (a : Fin (n + 1) → A)
     (b : UpperTriIdx n → B) : secondaryDegeneracy R A B n ((⨂ₜ[R] i, a i) ⊗ₜ[R] (⨂ₜ[R] p, b p)) =
       (⨂ₜ[R] j, Fin.cons (α := fun _ ↦ A) 1 a j) ⊗ₜ[R]
-        (⨂ₜ[R] (q : UpperTriIdx (n + 1)), if h : q.1.1 = 0 then (1 : B) else
-          b ⟨(q.1.1.pred h, q.1.2.pred ((Fin.zero_le q.1.1).trans_lt q.2).ne'),
-            Nat.sub_lt_sub_right (Fin.pos_iff_ne_zero.2 h) q.2⟩) := by
+        (⨂ₜ[R] (q : UpperTriIdx (n + 1)), if h : q.val.1 = 0 then (1 : B) else
+          b ⟨(q.val.1.pred h, q.val.2.pred ((Fin.zero_le q.val.1).trans_lt q.property).ne'),
+            Nat.sub_lt_sub_right (Fin.pos_iff_ne_zero.2 h) q.property⟩) := by
   simp [secondaryDegeneracy, degenA, degenBMap, degenB, degenIdxPred]
 
 section Identities
@@ -640,14 +646,14 @@ theorem secondaryFace_succ_comp_secondaryRotate (ε : AlgebraTriple R A B) (n : 
 
 private lemma biUnion_upperTriFiber_eq_filter {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1))
     (r : UpperTriIdx n) : (upperTriFiber j r).biUnion (upperTriFiber i) = Finset.univ.filter
-      fun q : UpperTriIdx (n + 2) ↦ collapseIdx j (collapseIdx i q.1.1) = r.1.1 ∧
-        collapseIdx j (collapseIdx i q.1.2) = r.1.2 := by
+      fun q : UpperTriIdx (n + 2) ↦ collapseIdx j (collapseIdx i q.val.1) = r.val.1 ∧
+        collapseIdx j (collapseIdx i q.val.2) = r.val.2 := by
   ext q; simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     mem_upperTriFiber_iff]
   exact ⟨fun ⟨_, ⟨h1, h2⟩, hq1, hq2⟩ ↦ ⟨hq1 ▸ h1, hq2 ▸ h2⟩,
-    fun ⟨h1, h2⟩ ↦ ⟨⟨(collapseIdx i q.1.1, collapseIdx i q.1.2), lt_of_le_of_ne
-      (collapseIdx_monotone i q.2.le)
-      fun heq ↦ r.2.ne (h1.symm.trans (congrArg _ heq |>.trans h2))⟩, ⟨h1, h2⟩, rfl, rfl⟩⟩
+    fun ⟨h1, h2⟩ ↦ ⟨⟨(collapseIdx i q.val.1, collapseIdx i q.val.2), lt_of_le_of_ne
+      (collapseIdx_monotone i q.property.le)
+      fun heq ↦ r.property.ne (h1.symm.trans (congrArg _ heq |>.trans h2))⟩, ⟨h1, h2⟩, rfl, rfl⟩⟩
 
 private lemma secondaryInnerFace_comp_secondaryInnerFace (ε : AlgebraTriple R A B) {n : ℕ}
     {i j : Fin (n + 1)} (hij : i ≤ j) :
@@ -679,7 +685,7 @@ private lemma secondaryInnerFace_comp_secondaryInnerFace (ε : AlgebraTriple R A
     · let p₁ : UpperTriIdx (n + 2) := ⟨(i.castSucc.castSucc, i.succ.succ), Fin.lt_def.2 (by simp)⟩
       have hf : upperTriFiber i.succ (diagIdx i) = {diagIdx i.castSucc, p₁} ∧
           upperTriFiber i.castSucc (diagIdx i) = {p₁, diagIdx i.succ} := by
-        refine ⟨?_, ?_⟩ <;> ext q <;> have hq : (q.1.1 : ℕ) < q.1.2 := q.2 <;>
+        refine ⟨?_, ?_⟩ <;> ext q <;> have hq : (q.val.1 : ℕ) < q.val.2 := q.property <;>
           simp only [mem_upperTriFiber_iff, Finset.mem_insert, Finset.mem_singleton, p₁,
           UpperTriIdx.ext_iff, Fin.ext_iff, collapseIdx_val, Fin.val_castSucc, Fin.val_succ] <;>
           exact ⟨fun ⟨h1, h2⟩ ↦ by split_ifs at h1 h2 <;> omega,
@@ -745,7 +751,7 @@ theorem secondaryFace_zero_comp_secondaryDegeneracy (ε : AlgebraTriple R A B) (
   · funext p; refine (Finset.prod_eq_single (liftUpperTriIdx p) (fun q hq hne ↦ ?_) fun h ↦
       (h (mem_upperTriFiber_iff.2 ⟨collapseIdx_zero_succ _, collapseIdx_zero_succ _⟩)).elim).trans
       (degenB_lift b p)
-    by_cases h0 : q.1.1 = 0; · simp [degenB, h0]
+    by_cases h0 : q.val.1 = 0; · simp [degenB, h0]
     have hqp := eq_liftUpperTriIdx h0; rcases mem_upperTriFiber_iff.1 hq with ⟨h1, h2⟩
     rw [hqp] at h1 h2; simp only [liftUpperTriIdx, collapseIdx_zero_succ] at h1 h2
     exact absurd (hqp.trans (congrArg liftUpperTriIdx (UpperTriIdx.ext h1 h2))) hne
@@ -763,18 +769,18 @@ theorem secondaryFace_succ_comp_secondaryDegeneracy (ε : AlgebraTriple R A B) (
     funext k; cases k using Fin.cases with | zero => simp [Fin.contractNth] | succ k' =>
       simp only [Fin.cons_succ, Fin.contractNth, Fin.val_castSucc, Fin.val_succ]
       split_ifs <;> first | omega | rfl
-  · funext q; by_cases h0 : q.1.1 = 0
+  · funext q; by_cases h0 : q.val.1 = 0
     · simp only [degenB, h0, ↓reduceDIte]; refine Finset.prod_eq_one fun r hr ↦ ?_
       have hc := (mem_upperTriFiber_iff.1 hr).1
       rw [h0, Fin.ext_iff, collapseIdx_val, Fin.val_zero, Fin.val_succ] at hc
-      simp [show r.1.1 = 0 from Fin.ext (by simp only [Fin.val_zero]; split_ifs at hc <;> omega)]
+      simp [show r.val.1 = 0 from Fin.ext (by simp only [Fin.val_zero]; split_ifs at hc <;> omega)]
     · rw [eq_liftUpperTriIdx h0, degenB_lift]; symm
       refine Finset.prod_bij (fun r _ ↦ liftUpperTriIdx r) (fun r hr ↦ ?_)
         (fun _ _ _ _ h ↦ ?_) (fun s hs ↦ ?_) fun r _ ↦ (degenB_lift b r).symm
       · simp [liftUpperTriIdx, collapseIdx_succ_succ, mem_upperTriFiber_iff.1 hr]
       · simp only [liftUpperTriIdx, UpperTriIdx.ext_iff, Fin.succ_inj] at h
         exact UpperTriIdx.ext h.1 h.2
-      · have hs0 : s.1.1 ≠ 0 := fun h ↦ h0 <| by simpa [h, collapseIdx_succ_zero,
+      · have hs0 : s.val.1 ≠ 0 := fun h ↦ h0 <| by simpa [h, collapseIdx_succ_zero,
           liftUpperTriIdx] using (mem_upperTriFiber_iff.1 hs).1.symm
         rcases mem_upperTriFiber_iff.1 hs with ⟨hc1, hc2⟩
         rw [eq_liftUpperTriIdx hs0] at hc1 hc2

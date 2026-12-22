@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.ENNReal.Holder
@@ -35,11 +37,12 @@ convexity of the squared-norm potential $V_q(x) = \frac{1}{2} \|x - x_0\|_q^2$ f
    differentiability (`hasGradientAt_lpSqPotential`) for all $1 < q$, the dual-norm gradient
    identity (`lpNorm_lpSqGrad`), the diameter-Lipschitz increment bound
    (`lpSqPotential_sub_le_mul_lpNorm`), and $(q - 1)$-strong convexity with respect to
-   $\|\cdot\|_q$ for $1 < q \le 2$ (`strongConvex_lpSqPotential`, `lpSqPotential_convex_comb_le`).
-3. **Non-vacuity and exponent sharpness witnesses**:
-   Active `[Nontrivial]` witnesses on `EuclideanSpace ℝ (Fin 2)` at $q = 3/2$ and $d = 2$, together
-   with sharpness counterexamples showing that $(q - 1)$-strong convexity (and indeed $\mu$-strong
-   convexity for every $\mu > 0$) fails for $q > 2$.
+   $\|\cdot\|_q$ for $1 < q \le 2$ (`strongConvex_lpSqPotential`, `lpSqPotential_convex_comb_le`),
+   together with Mathlib `StrongConvexOn` on `PiLp` and the scalar and `PiLp` Ball–Carlen–Lieb
+   2-point inequalities (`ballCarlenLieb_real`, `ballCarlenLieb_piLp`).
+3. **Exponent sharpness**:
+   Proves that $\mu$-strong convexity fails for every $q > 2$ and $\mu > 0$
+   (`not_strongConvex_lpSqPotential_of_two_lt`).
 
 ## Main declarations
 
@@ -54,13 +57,25 @@ convexity of the squared-norm potential $V_q(x) = \frac{1}{2} \|x - x_0\|_q^2$ f
   `Convex.lpSqPotential_self`, `Convex.lpSqGrad`, `Convex.lpSqGrad_def`, `Convex.lpSqGrad_apply`,
   `Convex.lpSqGrad_self`, `Convex.hasGradientAt_lpSqPotential`, `Convex.lpNorm_lpSqGrad`,
   `Convex.lpSqPotential_sub_le_mul_lpNorm`, `Convex.strongConvex_lpSqPotential`,
-  `Convex.lpSqPotential_convex_comb_le`.
-* `Convex.strongConvex_lpSqPotential_three_halves_witness`,
-  `Convex.not_strongConvex_lpSqPotential_four_witness`,
-  `Convex.not_strongConvex_lpSqPotential_of_two_lt`.
+  `Convex.lpSqPotential_convex_comb_le`, `Convex.strongConvexOn_piLp_half_norm_sq`,
+  `Convex.strongConvexOn_piLp_half_norm_sq_of_ennreal`, `Convex.ballCarlenLieb_real`,
+  `Convex.ballCarlenLieb_piLp`.
+* `Convex.not_strongConvex_lpSqPotential_of_two_lt`.
+
+## References
+
+* K. Ball, E. A. Carlen, and E. H. Lieb, *Sharp uniform convexity and smoothness inequalities
+  for trace norms*, Invent. Math. 115 (1994), 463–482.
+* A. Ben-Tal, T. Margalit, and A. Nemirovski, *The ordered subsets mirror descent optimization
+  method with applications to tomography*, SIAM J. Optim. 12 (2001), 79–108.
+* A. Beck and M. Teboulle, *Smoothing and first order methods: A unified framework*,
+  SIAM J. Optim. 22 (2012), 557–580.
+* Hongcheng Liu, Jindong Tong, *Metric Entropy-Free Sample Complexity Bounds for Sample Average
+  Approximation in Convex Stochastic Programming*, arXiv:2401.00664 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -77,7 +92,7 @@ variable {d : ℕ}
 
 /-- Canonical $\ell_q$ norm on `EuclideanSpace ℝ (Fin d)`, defined via `PiLp` as
 `‖WithLp.toLp q x.ofLp‖`. -/
-def lpNorm (q : ℝ≥0∞) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+@[expose] def lpNorm (q : ℝ≥0∞) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ‖WithLp.toLp q x.ofLp‖
 
 /-- Definitional formula for `Convex.lpNorm`. -/
@@ -245,7 +260,7 @@ theorem lpNorm_le_of_le {q₁ q₂ : ℝ≥0∞} (hq₁ : 1 ≤ q₁) (hq₁₂ 
     rw [lpNorm_def, lpNorm_def, PiLp.norm_eq_sum (hq₁real.trans_le hle),
       PiLp.norm_eq_sum hq₁real]
     simpa [PiLp.toLp_apply, Real.norm_eq_abs] using
-      Real.Lq_le_Lp_of_nonneg (univ : Finset (Fin d)) (fun i _ ↦ abs_nonneg (x i)) hq₁real hle
+      Real.rpow_sum_rpow_le (univ : Finset (Fin d)) (fun i _ ↦ abs_nonneg (x i)) hq₁real hle
 
 /-- Finite-dimensional Hölder norm comparison: for `1 ≤ q₁ ≤ q₂`,
 `lpNorm (ENNReal.ofReal q₁) x ≤ (d : ℝ) ^ (1 / q₁ - 1 / q₂) * lpNorm (ENNReal.ofReal q₂) x`. -/
@@ -373,7 +388,7 @@ variable {d : ℕ}
 
 /-- The squared $\ell_q$ potential $V_q(x) = \frac{1}{2} \|x - x_0\|_q^2$ on
 `EuclideanSpace ℝ (Fin d)`. -/
-def lpSqPotential (q : ℝ) (x₀ x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+@[expose] def lpSqPotential (q : ℝ) (x₀ x : EuclideanSpace ℝ (Fin d)) : ℝ :=
   (1 / 2 : ℝ) * lpNorm (ENNReal.ofReal q) (x - x₀) ^ 2
 
 /-- Definitional formula for `Convex.lpSqPotential`. -/
@@ -400,7 +415,7 @@ theorem lpSqPotential_two (x₀ x : EuclideanSpace ℝ (Fin d)) :
 /-- Explicit gradient $\nabla V_q(x)$ of `Convex.lpSqPotential q x₀`: coordinate `i` is
 `lpNorm (ENNReal.ofReal q) (x - x₀) ^ (2 - q) * |(x - x₀) i| ^ (q - 2) * (x - x₀) i`
 (which vanishes automatically when `x = x₀` or `(x - x₀) i = 0`). -/
-def lpSqGrad (q : ℝ) (x₀ x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
+@[expose] def lpSqGrad (q : ℝ) (x₀ x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 fun i ↦
     lpNorm (ENNReal.ofReal q) (x - x₀) ^ (2 - q) * |(x - x₀) i| ^ (q - 2) * (x - x₀) i
 
@@ -676,7 +691,7 @@ private lemma le_of_continuousOn_of_hasDerivAt_nonneg_of_card_le
   | succ n ih =>
     by_cases h_empty : (B.filter fun t ↦ a < t ∧ t < b) = ∅
     · refine ih hab (by simp [h_empty]) hcont hderiv
-    · obtain ⟨c, hc⟩ := Finset.nonempty_iff_ne_empty.mpr h_empty
+    · obtain ⟨c, hc⟩ := Finset.ne_empty_iff_nonempty.mp h_empty
       obtain ⟨hcB, hac, hcb⟩ := Finset.mem_filter.mp hc
       have hsub_left : B.filter (fun t ↦ a < t ∧ t < c) ⊆
           (B.filter fun t ↦ a < t ∧ t < b).erase c := by
@@ -1133,6 +1148,172 @@ theorem lpSqPotential_convex_comb_le {q : ℝ} (hq₁ : 1 < q) (hq₂ : q ≤ 2)
   rw [hlin, hrhs, hab, one_mul, mul_one] at hcomb
   linarith
 
+/-- **Strong convexity of $v \mapsto \|v\|_r^2 / 2$ on `PiLp (ENNReal.ofReal r)`**
+for `1 < r ≤ 2` (Ball–Carlen–Lieb 1994). -/
+theorem strongConvexOn_piLp_half_norm_sq {ι : Type*} [Fintype ι] {r : ℝ}
+    [Fact (1 ≤ ENNReal.ofReal r)] (hr1 : 1 < r) (hr2 : r ≤ 2) :
+    StrongConvexOn Set.univ (r - 1)
+      (fun v : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
+  have hrpos : 0 < r := zero_lt_one.trans hr1
+  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  let toEuclid :
+      PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ) → EuclideanSpace ℝ (Fin (Fintype.card ι)) :=
+    fun v ↦ WithLp.toLp 2 (v.ofLp ∘ e.symm)
+  have hnorm : ∀ v : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ),
+      lpNorm (ENNReal.ofReal r) (toEuclid v) = ‖v‖ := fun v ↦ by
+    have htoReal : (ENNReal.ofReal r).toReal = r := ENNReal.toReal_ofReal hrpos.le
+    rw [lpNorm_ofReal_eq_sum hrpos, PiLp.norm_eq_sum (by rw [htoReal]; exact hrpos)]
+    simp only [toEuclid, Function.comp_apply, htoReal, Real.norm_eq_abs]
+    rw [e.symm.sum_comp fun i ↦ |v i| ^ r]
+  refine ⟨convex_univ, fun u _ v _ a b ha hb hab ↦ ?_⟩
+  have hineq := lpSqPotential_convex_comb_le hr1 hr2
+    (0 : EuclideanSpace ℝ (Fin (Fintype.card ι))) (toEuclid u) (toEuclid v) ha hb hab
+  have hcomb : toEuclid (a • u + b • v) = a • toEuclid u + b • toEuclid v := by
+    ext j; simp [toEuclid]
+  have hsub : toEuclid (u - v) = toEuclid u - toEuclid v := by ext j; simp [toEuclid]
+  simp only [lpSqPotential_def, sub_zero] at hineq
+  rw [← hcomb, ← hsub, hnorm, hnorm, hnorm, hnorm] at hineq
+  simp only [smul_eq_mul]; linarith
+
+/-- `ENNReal`-indexed version of `Convex.strongConvexOn_piLp_half_norm_sq` for `1 < p ≤ 2`. -/
+theorem strongConvexOn_piLp_half_norm_sq_of_ennreal {ι : Type*} [Fintype ι] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp1 : 1 < p) (hp2 : p ≤ 2) :
+    StrongConvexOn Set.univ (p.toReal - 1)
+      (fun v : PiLp p (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
+  have hp_top : p ≠ ∞ := (lt_of_le_of_lt hp2 (by norm_num : (2 : ℝ≥0∞) < ∞)).ne
+  have hp_ofReal : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp_top
+  have hr1 : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp1
+  have hr2 : p.toReal ≤ 2 := by simpa using ENNReal.toReal_mono (by norm_num) hp2
+  have haux : ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], q = ENNReal.ofReal p.toReal →
+      StrongConvexOn Set.univ (p.toReal - 1)
+        (fun v : PiLp q (fun _ : ι ↦ ℝ) ↦ ‖v‖ ^ 2 / 2) := by
+    rintro q hq rfl; exact strongConvexOn_piLp_half_norm_sq hr1 hr2
+  exact haux p hp_ofReal.symm
+
+/-- **Scalar Ball–Carlen–Lieb 2-point inequality** (1994): for `1 < r ≤ 2` and `a, b : ℝ`,
+`(((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ^ (r / 2) ≤ (|a| ^ r + |b| ^ r) / 2`. -/
+theorem ballCarlenLieb_real {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2) (a b : ℝ) :
+    (((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ^ (r / 2) ≤
+      (|a| ^ r + |b| ^ r) / 2 := by
+  have hrpos : 0 < r := zero_lt_one.trans hr1
+  let u : EuclideanSpace ℝ (Fin 2) := !₂[a, b]
+  let v : EuclideanSpace ℝ (Fin 2) := !₂[b, a]
+  have hineq := lpSqPotential_convex_comb_le hr1 hr2 (0 : EuclideanSpace ℝ (Fin 2)) u v
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  have hpair : ∀ x y : ℝ,
+      lpNorm (ENNReal.ofReal r) (!₂[x, y] : EuclideanSpace ℝ (Fin 2)) ^ 2 =
+        (|x| ^ r + |y| ^ r) ^ (2 / r) := fun x y ↦ by
+    rw [lpNorm_ofReal_eq_sum hrpos, Fin.sum_univ_two, ← Real.rpow_two,
+      ← Real.rpow_mul (by positivity), show (1 / r) * (2 : ℝ) = 2 / r by ring]; simp
+  have hsame : ∀ x : ℝ,
+      lpNorm (ENNReal.ofReal r) (!₂[x, x] : EuclideanSpace ℝ (Fin 2)) ^ 2 =
+        (2 : ℝ) ^ (2 / r) * x ^ 2 := fun x ↦ by
+    rw [hpair, show |x| ^ r + |x| ^ r = 2 * |x| ^ r by ring,
+      Real.mul_rpow zero_le_two (Real.rpow_nonneg (abs_nonneg _) r),
+      ← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hrpos.ne', Real.rpow_two, sq_abs]
+  have hw : (1 / 2 : ℝ) • u + (1 / 2 : ℝ) • v = !₂[(a + b) / 2, (a + b) / 2] := by
+    ext i; fin_cases i <;> simp [u, v] <;> ring
+  have hsub : u - v = !₂[a - b, -(a - b)] := by ext i; fin_cases i <;> simp [u, v]
+  simp only [lpSqPotential_def, sub_zero] at hineq
+  rw [hw, hsame, show u = !₂[a, b] from rfl, hpair, show v = !₂[b, a] from rfl, hpair,
+    add_comm (|b| ^ r), hsub, hpair, abs_neg,
+    show |a - b| ^ r + |a - b| ^ r = 2 * |a - b| ^ r by ring,
+    Real.mul_rpow zero_le_two (Real.rpow_nonneg (abs_nonneg _) r),
+    ← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hrpos.ne', Real.rpow_two, sq_abs] at hineq
+  have hquad : (2 : ℝ) ^ (2 / r) * (((a + b) / 2) ^ 2 + (r - 1) * ((a - b) / 2) ^ 2) ≤
+      (|a| ^ r + |b| ^ r) ^ (2 / r) := by linarith
+  have hpow := Real.rpow_le_rpow
+    (mul_nonneg (Real.rpow_nonneg zero_le_two _) (by positivity)) hquad
+    (div_nonneg hrpos.le zero_le_two)
+  rw [Real.mul_rpow (Real.rpow_nonneg zero_le_two _) (by positivity),
+    ← Real.rpow_mul zero_le_two, ← Real.rpow_mul (by positivity),
+    show (2 / r) * (r / 2) = 1 by field_simp [hrpos.ne'], Real.rpow_one, Real.rpow_one] at hpow
+  linarith
+
+/-- **`PiLp` Ball–Carlen–Lieb 2-point inequality** (1994; `1 < r ≤ 2`). -/
+theorem ballCarlenLieb_piLp {ι : Type*} [Fintype ι] {r : ℝ} (hr1 : 1 < r) (hr2 : r ≤ 2)
+    (u v : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ)) :
+    (‖(1 / 2 : ℝ) • (u + v)‖ ^ 2 + (r - 1) * ‖(1 / 2 : ℝ) • (u - v)‖ ^ 2) ^ (r / 2) ≤
+      (‖u‖ ^ r + ‖v‖ ^ r) / 2 := by
+  have hrpos : 0 < r := zero_lt_one.trans hr1
+  have : Fact (1 ≤ ENNReal.ofReal r) :=
+    ⟨by simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hr1.le⟩
+  have htoReal : (ENNReal.ofReal r).toReal = r := ENNReal.toReal_ofReal hrpos.le
+  have hnorm_rpow : ∀ w : PiLp (ENNReal.ofReal r) (fun _ : ι ↦ ℝ),
+      ‖w‖ ^ r = ∑ i : ι, |w i| ^ r := fun w ↦ by
+    rw [PiLp.norm_eq_sum (by rw [htoReal]; exact hrpos), htoReal, one_div,
+      Real.rpow_inv_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) hrpos.ne']
+    simp [Real.norm_eq_abs]
+  set q : ℝ := r / 2
+  have hq0 : 0 < q := div_pos hrpos zero_lt_two
+  have hq1 : q ≤ 1 := div_le_one_of_le₀ hr2 zero_le_two
+  set x : ι → ℝ := fun i ↦ ((u i + v i) / 2) ^ 2
+  set y : ι → ℝ := fun i ↦ (r - 1) * ((u i - v i) / 2) ^ 2
+  have hx_nn : ∀ i, 0 ≤ x i := fun i ↦ sq_nonneg _
+  have hy_nn : ∀ i, 0 ≤ y i := fun i ↦ mul_nonneg (sub_pos.mpr hr1).le (sq_nonneg _)
+  set X : ℝ := ‖(1 / 2 : ℝ) • (u + v)‖ ^ 2
+  set Y : ℝ := (r - 1) * ‖(1 / 2 : ℝ) • (u - v)‖ ^ 2
+  have hXq : X ^ q = ∑ i : ι, x i ^ q := by
+    dsimp [X, q]
+    rw [← Real.rpow_natCast ‖(1 / 2 : ℝ) • (u + v)‖ 2, Nat.cast_ofNat,
+      ← Real.rpow_mul (norm_nonneg ((1 / 2 : ℝ) • (u + v))),
+      show (2 : ℝ) * (r / 2) = r by ring, hnorm_rpow]
+    refine sum_congr rfl fun i _ ↦ ?_
+    dsimp [x]
+    rw [← sq_abs, ← Real.rpow_natCast |((u i + v i) / 2)| 2, Nat.cast_ofNat,
+      ← Real.rpow_mul (abs_nonneg ((u i + v i) / 2)), show (2 : ℝ) * q = r by dsimp [q]; ring]
+    simp [div_eq_inv_mul]
+  have hYq : Y ^ q = ∑ i : ι, y i ^ q := by
+    dsimp [Y, q]
+    rw [Real.mul_rpow (sub_pos.mpr hr1).le (sq_nonneg _),
+      ← Real.rpow_natCast ‖(1 / 2 : ℝ) • (u - v)‖ 2, Nat.cast_ofNat,
+      ← Real.rpow_mul (norm_nonneg ((1 / 2 : ℝ) • (u - v))),
+      show (2 : ℝ) * (r / 2) = r by ring, hnorm_rpow, mul_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    dsimp [y]
+    rw [Real.mul_rpow (sub_pos.mpr hr1).le (sq_nonneg _), ← sq_abs,
+      ← Real.rpow_natCast |((u i - v i) / 2)| 2, Nat.cast_ofNat,
+      ← Real.rpow_mul (abs_nonneg ((u i - v i) / 2)), show (2 : ℝ) * q = r by dsimp [q]; ring]
+    simp [div_eq_inv_mul]
+  have hrev : (X + Y) ^ q ≤ ∑ i : ι, (x i + y i) ^ q := by
+    by_cases hX : X = 0
+    · rw [hX, zero_add, hYq]
+      exact sum_le_sum fun i _ ↦
+        Real.rpow_le_rpow (hy_nn i) (le_add_of_nonneg_left (hx_nn i)) hq0.le
+    by_cases hY : Y = 0
+    · rw [hY, add_zero, hXq]
+      exact sum_le_sum fun i _ ↦
+        Real.rpow_le_rpow (hx_nn i) (le_add_of_nonneg_right (hy_nn i)) hq0.le
+    have hXpos : 0 < X := lt_of_le_of_ne (sq_nonneg _) (Ne.symm hX)
+    have hYpos : 0 < Y :=
+      lt_of_le_of_ne (mul_nonneg (sub_pos.mpr hr1).le (sq_nonneg _)) (Ne.symm hY)
+    have hXYpos : 0 < X + Y := add_pos hXpos hYpos
+    have hconc := Real.concaveOn_rpow hq0.le hq1
+    have hsum_le : ∀ i : ι, X / (X + Y) * (x i / X) ^ q + Y / (X + Y) * (y i / Y) ^ q ≤
+        ((x i + y i) / (X + Y)) ^ q := fun i ↦ by
+      have hcomb := hconc.2 (mem_Ici.mpr (div_nonneg (hx_nn i) hXpos.le))
+        (mem_Ici.mpr (div_nonneg (hy_nn i) hYpos.le))
+        (div_nonneg hXpos.le hXYpos.le) (div_nonneg hYpos.le hXYpos.le)
+        (by field_simp [hXYpos.ne'])
+      have hid : X / (X + Y) * (x i / X) + Y / (X + Y) * (y i / Y) =
+          (x i + y i) / (X + Y) := by field_simp [hXpos.ne', hYpos.ne', hXYpos.ne']
+      simpa only [smul_eq_mul, hid] using hcomb
+    have hsum_all := sum_le_sum fun i (_ : i ∈ (univ : Finset ι)) ↦ hsum_le i
+    rw [sum_add_distrib, ← mul_sum, ← mul_sum,
+      show (∑ i : ι, (x i / X) ^ q) = 1 by
+        simp_rw [Real.div_rpow (hx_nn _) hXpos.le, ← sum_div, ← hXq,
+          div_self (Real.rpow_pos_of_pos hXpos q).ne'],
+      show (∑ i : ι, (y i / Y) ^ q) = 1 by
+        simp_rw [Real.div_rpow (hy_nn _) hYpos.le, ← sum_div, ← hYq,
+          div_self (Real.rpow_pos_of_pos hYpos q).ne'],
+      mul_one, mul_one, ← add_div, div_self hXYpos.ne'] at hsum_all
+    simp_rw [Real.div_rpow (add_nonneg (hx_nn _) (hy_nn _)) hXYpos.le, ← sum_div] at hsum_all
+    rwa [one_le_div (Real.rpow_pos_of_pos hXYpos q)] at hsum_all
+  have hpoint : ∑ i : ι, (x i + y i) ^ q ≤ (‖u‖ ^ r + ‖v‖ ^ r) / 2 := by
+    rw [hnorm_rpow u, hnorm_rpow v, ← sum_add_distrib, sum_div]
+    exact sum_le_sum fun i _ ↦ ballCarlenLieb_real hr1 hr2 (u i) (v i)
+  exact hrev.trans hpoint
+
 end StrongConvexity
 
 /-! ### 5. Non-vacuity and sharpness witnesses -/
@@ -1142,7 +1323,7 @@ section Witnesses
 /-- Active `[Nontrivial]` witness on `EuclideanSpace ℝ (Fin 2)` at `q = 3 / 2`:
 evaluates `lpNorm`, `HasGradientAt`, the logarithmic $\ell_1$-to-$\ell_{1 + 1 / \log 2}$ comparison,
 Hölder's inequality, and strict $(q - 1)$-strong convexity at `x = !₂[1, 0]` and `y = !₂[1, 1]`. -/
-theorem strongConvex_lpSqPotential_three_halves_witness :
+private theorem strongConvex_lpSqPotential_three_halves_witness :
     let x₀ : EuclideanSpace ℝ (Fin 2) := 0
     let x : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
     let y : EuclideanSpace ℝ (Fin 2) := !₂[1, 1]
@@ -1154,17 +1335,13 @@ theorem strongConvex_lpSqPotential_three_halves_witness :
         lpSqPotential (3 / 2) x₀ y - lpSqPotential (3 / 2) x₀ x -
           ⟪lpSqGrad (3 / 2) x₀ x, y - x⟫_ℝ := by
   intro x₀ x y
-  have hq₁ : (1 : ℝ) < 3 / 2 := by norm_num
+  have hNx : lpNorm (ENNReal.ofReal (3 / 2)) (x - x₀) = 1 := by
+    rw [lpNorm_ofReal_eq_sum (by norm_num)]
+    simp [x, x₀, Fin.sum_univ_two, Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0)]
   have hgrad : lpSqGrad (3 / 2) x₀ x = !₂[1, 0] := by
-    have hNx : lpNorm (ENNReal.ofReal (3 / 2)) (x - x₀) = 1 := by
-      rw [lpNorm_ofReal_eq_sum (by norm_num)]
-      simp [x, x₀, Fin.sum_univ_two, Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0)]
-    ext i
-    fin_cases i
+    ext i; fin_cases i
     · simp only [lpSqGrad_apply, x, x₀, sub_zero]
-      rw [sub_zero] at hNx
-      rw [hNx, Real.one_rpow, one_mul]
-      simp [Real.one_rpow]
+      rw [sub_zero] at hNx; rw [hNx, Real.one_rpow, one_mul]; simp [Real.one_rpow]
     · simp [lpSqGrad_apply, x, x₀]
   have hNy : lpNorm (ENNReal.ofReal (3 / 2)) y = (2 : ℝ) ^ (2 / 3 : ℝ) := by
     rw [lpNorm_ofReal_eq_sum (by norm_num)]
@@ -1174,39 +1351,27 @@ theorem strongConvex_lpSqPotential_three_halves_witness :
   have hdiff : lpNorm (ENNReal.ofReal (3 / 2)) (y - x) = 1 := by
     rw [lpNorm_ofReal_eq_sum (by norm_num)]
     simp [x, y, Fin.sum_univ_two, Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0)]
-  have hpot_x : lpSqPotential (3 / 2) x₀ x = 1 / 2 := by
-    rw [lpSqPotential_def]
-    have hNx : lpNorm (ENNReal.ofReal (3 / 2)) (x - x₀) = 1 := by
-      rw [lpNorm_ofReal_eq_sum (by norm_num)]
-      simp [x, x₀, Fin.sum_univ_two, Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0)]
-    rw [hNx]
-    norm_num
+  have hpot_x : lpSqPotential (3 / 2) x₀ x = 1 / 2 := by rw [lpSqPotential_def, hNx]; norm_num
   have hpot_y : lpSqPotential (3 / 2) x₀ y = (2 : ℝ) ^ (1 / 3 : ℝ) := by
-    rw [lpSqPotential_def, sub_zero, hNy, ← Real.rpow_two, ← Real.rpow_mul zero_le_two]
-    rw [show (1 / 2 : ℝ) * (2 : ℝ) ^ (2 / 3 * 2 : ℝ) = (2 : ℝ) ^ (-1 : ℝ) * (2 : ℝ) ^ (4 / 3 : ℝ) by
-      norm_num]
-    rw [← Real.rpow_add zero_lt_two]
+    rw [lpSqPotential_def, sub_zero, hNy, ← Real.rpow_two, ← Real.rpow_mul zero_le_two,
+      show (1 / 2 : ℝ) * (2 : ℝ) ^ (2 / 3 * 2 : ℝ) = (2 : ℝ) ^ (-1 : ℝ) * (2 : ℝ) ^ (4 / 3 : ℝ)
+        by norm_num, ← Real.rpow_add zero_lt_two]
     norm_num
   have hinner : ⟪lpSqGrad (3 / 2) x₀ x, y - x⟫_ℝ = 0 := by
-    rw [hgrad]
-    simp [x, y, PiLp.inner_apply, Fin.sum_univ_two]
-  refine ⟨hgrad ▸ hasGradientAt_lpSqPotential hq₁ x₀ x, hNy,
+    rw [hgrad]; simp [x, y, PiLp.inner_apply, Fin.sum_univ_two]
+  refine ⟨hgrad ▸ hasGradientAt_lpSqPotential (by norm_num) x₀ x, hNy,
     lpNorm_one_add_inv_log_le (by norm_num) y,
     lpNorm_one_le_exp_mul_one_add_inv_log (by norm_num) y, ?_⟩
   rw [hdiff, hpot_y, hpot_x, hinner]
   have hpow3 : (3 / 4 : ℝ) ^ 3 < ((2 : ℝ) ^ (1 / 3 : ℝ)) ^ 3 := by
-    rw [← Real.rpow_natCast ((2 : ℝ) ^ (1 / 3 : ℝ)) 3, ← Real.rpow_mul zero_le_two]
-    norm_num
-  have h34 : (3 / 4 : ℝ) < (2 : ℝ) ^ (1 / 3 : ℝ) := by
-    by_contra hle
-    push Not at hle
-    have := pow_le_pow_left₀ (by positivity) hle 3
-    linarith
-  linarith
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ (1 / 3 : ℝ)) 3, ← Real.rpow_mul zero_le_two]; norm_num
+  by_contra hle; push Not at hle
+  have h23 : (2 : ℝ) ^ (1 / 3 : ℝ) ≤ 3 / 4 := by linarith
+  have := pow_le_pow_left₀ (by positivity) h23 3; linarith
 
 /-- Concrete sharpness witness at `q = 4` on `EuclideanSpace ℝ (Fin 2)`: near `(1, 0)` in the
 direction `(0, 1)`, the $(q - 1)$-strong convexity lower bound fails strictly. -/
-theorem not_strongConvex_lpSqPotential_four_witness :
+private theorem not_strongConvex_lpSqPotential_four_witness :
     let x₀ : EuclideanSpace ℝ (Fin 2) := 0
     let x : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
     let y : EuclideanSpace ℝ (Fin 2) := !₂[1, 1]
@@ -1214,8 +1379,7 @@ theorem not_strongConvex_lpSqPotential_four_witness :
       ((4 - 1) / 2 : ℝ) * lpNorm (ENNReal.ofReal 4) (y - x) ^ 2 := by
   intro x₀ x y
   have hpot_x : lpSqPotential 4 x₀ x = 1 / 2 := by
-    rw [lpSqPotential_def, lpNorm_ofReal_eq_sum (by norm_num)]
-    simp [x, x₀, Fin.sum_univ_two]
+    rw [lpSqPotential_def, lpNorm_ofReal_eq_sum (by norm_num)]; simp [x, x₀, Fin.sum_univ_two]
   have hpot_y : lpSqPotential 4 x₀ y = √2 / 2 := by
     rw [lpSqPotential_def, lpNorm_ofReal_eq_sum (by norm_num)]
     simp only [y, x₀, sub_zero, Fin.sum_univ_two, Matrix.cons_val_zero,
@@ -1225,25 +1389,17 @@ theorem not_strongConvex_lpSqPotential_four_witness :
     ring
   have hgrad : lpSqGrad 4 x₀ x = !₂[1, 0] := by
     have hNx : lpNorm (ENNReal.ofReal 4) (x - x₀) = 1 := by
-      rw [lpNorm_ofReal_eq_sum (by norm_num)]
-      simp [x, x₀, Fin.sum_univ_two]
-    ext i
-    fin_cases i
+      rw [lpNorm_ofReal_eq_sum (by norm_num)]; simp [x, x₀, Fin.sum_univ_two]
+    ext i; fin_cases i
     · simp only [lpSqGrad_apply, x, x₀, sub_zero]
-      rw [sub_zero] at hNx
-      rw [hNx, Real.one_rpow, one_mul]
-      simp [Real.one_rpow]
+      rw [sub_zero] at hNx; rw [hNx, Real.one_rpow, one_mul]; simp [Real.one_rpow]
     · simp [lpSqGrad_apply, x, x₀]
   have hinner : ⟪lpSqGrad 4 x₀ x, y - x⟫_ℝ = 0 := by
-    rw [hgrad]
-    simp [x, y, PiLp.inner_apply, Fin.sum_univ_two]
+    rw [hgrad]; simp [x, y, PiLp.inner_apply, Fin.sum_univ_two]
   have hdiff : lpNorm (ENNReal.ofReal 4) (y - x) = 1 := by
-    rw [lpNorm_ofReal_eq_sum (by norm_num)]
-    simp [x, y, Fin.sum_univ_two]
+    rw [lpNorm_ofReal_eq_sum (by norm_num)]; simp [x, y, Fin.sum_univ_two]
   rw [hpot_y, hpot_x, hinner, hdiff]
-  have hsqrt2 : √2 < 2 := by
-    rw [Real.sqrt_lt' (by norm_num)]
-    norm_num
+  have hsqrt2 : √2 < 2 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
   linarith
 
 /-- Sharpness of `q ≤ 2`: for every `q > 2` and every modulus `μ > 0`, `lpSqPotential q 0` on

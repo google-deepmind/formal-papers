@@ -45,6 +45,12 @@ the exponential-factor Dini monotonicity theorem for `t ↦ exp (c * t) * upperR
   `Real.locallySemiconvexOn_of_monotoneOn_exp_upperRightDini`,
   `Real.convexOn_of_monotoneOn_exp_upperRightDini_of_antitoneOn`:
   exponential-factor Dini monotonicity and local semiconvexity theorems (plus `Set.Ioi` forms).
+
+## References
+
+* Yevgeniy Kovchegov, Alex Negrón, Clarice Pertel, Christopher Wang, *Extensions of true
+  skewness for unimodal distributions*, arXiv:2209.11139 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -306,10 +312,10 @@ private lemma sub_le_intervalIntegral_of_continuous {f φ : ℝ → ℝ} {a b : 
 
 private lemma upperSemicontinuous_subtype_Icc {g : ℝ → ℝ} {a b : ℝ}
     (hg : UpperSemicontinuousOn g (Set.Icc a b)) :
-    UpperSemicontinuous (fun x : Set.Icc a b ↦ g x.1) := by
+    UpperSemicontinuous (fun x : Set.Icc a b ↦ g x.val) := by
   intro x y hxy
-  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhdsWithin_iff.mp (hg x.1 x.2 y hxy)
-  exact Metric.mem_nhds_iff.mpr ⟨δ, hδ, fun z hz ↦ hsub ⟨hz, z.2⟩⟩
+  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhdsWithin_iff.mp (hg x.val x.property y hxy)
+  exact Metric.mem_nhds_iff.mpr ⟨δ, hδ, fun z hz ↦ hsub ⟨hz, z.property⟩⟩
 
 private lemma sub_le_intervalIntegral_of_bddBelow_usc {f g : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
     (hf : LowerSemicontinuousOn f (Set.Icc a b)) (hg : UpperSemicontinuousOn g (Set.Icc a b))
@@ -317,13 +323,13 @@ private lemma sub_le_intervalIntegral_of_bddBelow_usc {f g : ℝ → ℝ} {a b m
     (hd : ∀ t ∈ Set.Ico a b, lowerRightDini f t ≤ (g t : EReal)) :
     f b - f a ≤ ∫ t in a..b, g t := by
   let _ : Fact (a ≤ b) := ⟨hab⟩
-  let gSub : Set.Icc a b → ℝ := fun x ↦ g x.1
+  let gSub : Set.Icc a b → ℝ := fun x ↦ g x.val
   have husc : UpperSemicontinuous gSub := upperSemicontinuous_subtype_Icc hg
   have habove : BddAbove (Set.range gSub) := husc.bddAbove_range
   obtain ⟨M, hM⟩ := husc.bddAbove_range
   let C : ℝ := max |m| |M|
   have h_abs : ∀ x : Set.Icc a b, |gSub x| ≤ C := fun x ↦ abs_le.mpr
-    ⟨(neg_le_neg (le_max_left |m| |M|)).trans ((neg_abs_le m).trans (hm x.1 x.2)),
+    ⟨(neg_le_neg (le_max_left |m| |M|)).trans ((neg_abs_le m).trans (hm x.val x.property)),
      (hM ⟨x, rfl⟩).trans ((le_abs_self M).trans (le_max_right |m| |M|))⟩
   let φ : ℕ → ℝ → ℝ := fun n t ↦ baireSupApprox gSub n (Set.projIcc a b hab t)
   have hφ_cont : ∀ n, Continuous (φ n) := fun n ↦

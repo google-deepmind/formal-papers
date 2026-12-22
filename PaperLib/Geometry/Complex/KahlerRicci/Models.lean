@@ -72,6 +72,8 @@ Complex-curve conformal curvature sign obstructions and canonical compact Kähle
   Birkhäuser, Basel, 2000, doi:10.1007/978-3-0348-8389-4.
 - G. Székelyhidi, *An Introduction to Extremal Kähler Metrics*, Graduate Studies in Mathematics
   **152**, American Mathematical Society, Providence, RI, 2014, doi:10.1090/gsm/152.
+* Simion Filip, Valentino Tosatti, *Canonical currents and heights for K3 surfaces*,
+  arXiv:2103.02095 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,13 +433,13 @@ theorem OnePoint.ricciClass_fubiniStudyForm_ne_zero :
   let o := (complexManifoldOrientation ℂ (_root_.OnePoint ℂ)).reindex
     (finCongr (congrArg (2 * ·) (Module.finrank_self ℂ)))
   have hstokes :
-      integralTopForm o _root_.OnePoint.isKahler_fubiniStudyForm.ricciForm.1 = 0 := by
-    rw [(congrArg (fun η : SmoothForm 𝓘(ℝ, ℂ) (_root_.OnePoint ℂ) ℝ 2 ↦ η.1) hα).symm.trans
+      integralTopForm o _root_.OnePoint.isKahler_fubiniStudyForm.ricciForm.val = 0 := by
+    rw [(congrArg (fun η : SmoothForm 𝓘(ℝ, ℂ) (_root_.OnePoint ℂ) ℝ 2 ↦ η.val) hα).symm.trans
       (mextDerivₗ_apply 𝓘(ℝ, ℂ) 1 α)]
     exact integralTopForm_mextDeriv_eq_zero o (α.isSmoothForm.of_le (by simp))
       (IsClosed.isCompact (isClosed_tsupport _))
   have hpos :
-      0 < integralTopForm o _root_.OnePoint.isKahler_fubiniStudyForm.ricciForm.1 := by
+      0 < integralTopForm o _root_.OnePoint.isKahler_fubiniStudyForm.ricciForm.val := by
     rw [(isKahlerEinstein_iff _ _).mp OnePoint.isKahlerEinstein_fubiniStudyForm,
       SmoothForm.smul_toRoughForm, integralTopForm_smul]
     have hvol := _root_.OnePoint.mongeAmpereTotalVolume_fubiniStudyForm_pos.1

@@ -220,23 +220,23 @@ theorem HasGlobalProductSplit.nonempty_stableSet_homeomorph (hf : HasGlobalProdu
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨hz, h⟩⟩
     rw [heq]
     exact (((hhchart (q (k * M₀))).1.isOpen_range).preimage
-      (f ^ ((k * M₀ : ℕ) : ℤ)).continuous).preimage continuous_subtype_val
+      (f ^ ((k * M₀ : ℕ) : ℤ)).continuous).preimage continuous_subtypeVal
   have hV_cell (k : ℕ) : Nonempty (↥(V k) ≃ₜ EuclideanSpace ℝ (Fin r)) := by
     let n := k * M₀; let fn : X ≃ₜ X := f ^ (n : ℤ); have hpre := hP_pre n
-    have hfn_fwd (z : ↥(P n)) : fn z.1 ∈ stableSet f (q n) ∩ Set.range (hchart (q n)) :=
-      mem_preimage.mp (hpre ▸ z.2)
-    have hfn_bwd (w : ↥(stableSet f (q n) ∩ Set.range (hchart (q n)))) : fn.symm w.1 ∈ P n := by
-      rw [hpre]; change fn (fn.symm w.1) ∈ stableSet f (q n) ∩ Set.range (hchart (q n))
-      rw [fn.apply_symm_apply]; exact w.2
+    have hfn_fwd (z : ↥(P n)) : fn z.val ∈ stableSet f (q n) ∩ Set.range (hchart (q n)) :=
+      mem_preimage.mp (hpre ▸ z.property)
+    have hfn_bwd (w : ↥(stableSet f (q n) ∩ Set.range (hchart (q n)))) : fn.symm w.val ∈ P n := by
+      rw [hpre]; change fn (fn.symm w.val) ∈ stableSet f (q n) ∩ Set.range (hchart (q n))
+      rw [fn.apply_symm_apply]; exact w.property
     let e_pre : ↥(P n) ≃ₜ ↥(stableSet f (q n) ∩ Set.range (hchart (q n))) :=
-      { toFun := fun z ↦ ⟨fn z.1, hfn_fwd z⟩
-        invFun := fun w ↦ ⟨fn.symm w.1, hfn_bwd w⟩
-        left_inv := fun z ↦ Subtype.ext (fn.symm_apply_apply z.1)
-        right_inv := fun w ↦ Subtype.ext (fn.apply_symm_apply w.1)
+      { toFun := fun z ↦ ⟨fn z.val, hfn_fwd z⟩
+        invFun := fun w ↦ ⟨fn.symm w.val, hfn_bwd w⟩
+        left_inv := fun z ↦ Subtype.ext (fn.symm_apply_apply z.val)
+        right_inv := fun w ↦ Subtype.ext (fn.apply_symm_apply w.val)
         continuous_toFun :=
-          Continuous.subtype_mk (fn.continuous.comp continuous_subtype_val) hfn_fwd
+          Continuous.subtype_mk (fn.continuous.comp continuous_subtypeVal) hfn_fwd
         continuous_invFun :=
-          Continuous.subtype_mk (fn.symm.continuous.comp continuous_subtype_val) hfn_bwd }
+          Continuous.subtype_mk (fn.symm.continuous.comp continuous_subtypeVal) hfn_bwd }
     exact ⟨e_pre.trans
       (hf.stableChartSliceHomeomorph (hhchart (q n)) (hchart0 (q n)) hs_sub hu_sub)⟩
   exact TopologicalSpace.nonempty_homeomorph_euclideanSpace_of_monotone_subspace_iUnion
@@ -374,13 +374,13 @@ theorem HasGlobalProductSplit.subsingleton_fixedPoints (hf : HasGlobalProductSpl
 theorem HasGlobalProductSplit.deck_eq_one_of_commute (hf : HasGlobalProductSplit r u f)
     {M : Type*} [TopologicalSpace M] {P : X → M} (hP : IsCoveringMap P) {p₀ : X} {k : ℕ}
     (hk : 0 < k) (hp₀ : (f ^ k) p₀ = p₀) (γ : deck P)
-    (hcomm : ∀ x : X, γ.1 ((f ^ k) x) = (f ^ k) (γ.1 x)) : γ = 1 := by
+    (hcomm : ∀ x : X, γ.val ((f ^ k) x) = (f ^ k) (γ.val x)) : γ = 1 := by
   have : Nonempty X := ⟨p₀⟩; have : PathConnectedSpace X := hf.pathConnectedSpace
   have hp₀_per : p₀ ∈ Function.periodicPts ⇑f :=
     ⟨k, hk, (homeomorph_pow_eq_iterate f k p₀).symm.trans hp₀⟩
-  have hγp₀_per : γ.1 p₀ ∈ Function.periodicPts ⇑f :=
-    ⟨k, hk, (homeomorph_pow_eq_iterate f k (γ.1 p₀)).symm.trans
-      ((hcomm p₀).symm.trans (congrArg γ.1 hp₀))⟩
+  have hγp₀_per : γ.val p₀ ∈ Function.periodicPts ⇑f :=
+    ⟨k, hk, (homeomorph_pow_eq_iterate f k (γ.val p₀)).symm.trans
+      ((hcomm p₀).symm.trans (congrArg γ.val hp₀))⟩
   exact TauCeti.Deck.eq_of_apply_eq hP γ 1 (hf.eq_of_mem_periodicPts hγp₀_per hp₀_per)
 
 /-- **Universal-cover promotion**: if `X` is nonempty, `f : X ≃ₜ X` has global product structure

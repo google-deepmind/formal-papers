@@ -52,6 +52,11 @@ without Lipschitz assumptions on the vertical perturbations $V_i$:
   `Dynamics.contractingWith_shearedFIFBranch_of_two_le`,
   `Dynamics.isHyperbolicIFS_shearedFIFBranch_of_two_le`,
   `Dynamics.shearedBanachFIFAttractor_eq`.
+
+## References
+
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,13 +295,13 @@ variable {M : ℕ} [NeZero M] {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 /-- Barnsley's Banach-valued univariate fractal interpolation function $\psi : \mathbb{R} \to E$,
 clamping `Dynamics.IsRBCompatible.fixedPoint` to $[p_0, p_M]$ via $\min(\max(x, p_0), p_M)$. -/
 noncomputable def univariateBanachFIF (x : ℝ) : E :=
-  ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).1
+  ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).val
     ⟨min (max x (p 0)) (p (Fin.last M)),
       le_min (le_max_right x (p 0)) (hp.monotone (Fin.zero_le _)), min_le_right _ _⟩
 
 lemma univariateBanachFIF_def (x : ℝ) :
     univariateBanachFIF hp hα hV hjoin x =
-      ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).1
+      ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).val
         ⟨min (max x (p 0)) (p (Fin.last M)),
           le_min (le_max_right x (p 0)) (hp.monotone (Fin.zero_le _)),
           min_le_right _ _⟩ := rfl
@@ -316,7 +321,7 @@ theorem univariateBanachFIF_eq_fif {x : ℝ} (hx : x ∈ Icc (p 0) (p (Fin.last 
 /-- Global continuity of `Dynamics.univariateBanachFIF` on $\mathbb{R}$. -/
 @[fun_prop] theorem continuous_univariateBanachFIF :
     Continuous (univariateBanachFIF hp hα hV hjoin) :=
-  ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).1.continuous.comp
+  ((isRBCompatible_univariateBanachFIF hp hV hjoin).fixedPoint hα).val.continuous.comp
     (((continuous_id.max continuous_const).min continuous_const).subtype_mk _)
 
 /-- Continuity of `Dynamics.univariateBanachFIF` on $[p_0, p_M]$. -/
@@ -840,7 +845,7 @@ lemma toProdHomeomorph_def [NormedAddCommGroup E] (hh : Continuous h) :
 /-- Sharpness witness for `Dynamics.ShearedGraphSpace.toProdHomeomorph`: when $h$ has a jump
 discontinuity at $0$ on $[0, 1]$, `toProd` is not continuous. -/
 theorem not_continuous_toProd_of_jump :
-    let hJump : Set.Icc (0 : ℝ) 1 → ℝ := fun t ↦ if t.1 = 0 then 1 else 0
+    let hJump : Set.Icc (0 : ℝ) 1 → ℝ := fun t ↦ if t.val = 0 then 1 else 0
     ¬ Continuous (toProd (E := ℝ) (a := 0) (b := 1) (h := hJump)) := by
   intro hJump hc
   have hmem : ∀ n : ℕ, (1 : ℝ) / (n + 1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := fun n ↦
@@ -990,23 +995,23 @@ noncomputable def shearedFIFBranch {M : ℕ} {E : Type*} [Add E] [SMul ℝ E]
     (h : Icc (p 0) (p (Fin.last M)) → E) (i : Fin M)
     (q : ShearedGraphSpace (p 0) (p (Fin.last M)) h) :
     ShearedGraphSpace (p 0) (p (Fin.last M)) h :=
-  ⟨(⟨fifSubMap p i q.toProd.1.1, fifSubMap_mem_domain hp i q.toProd.1.2⟩,
-    α i • q.toProd.2 + V i q.toProd.1.1)⟩
+  ⟨(⟨fifSubMap p i q.toProd.1.val, fifSubMap_mem_domain hp i q.toProd.1.property⟩,
+    α i • q.toProd.2 + V i q.toProd.1.val)⟩
 
 lemma shearedFIFBranch_def {M : ℕ} {E : Type*} [Add E] [SMul ℝ E]
     {p : Fin (M + 1) → ℝ} (hp : StrictMono p) (α : Fin M → ℝ) (V : Fin M → ℝ → E)
     (h : Icc (p 0) (p (Fin.last M)) → E) (i : Fin M) :
     shearedFIFBranch hp α V h i =
-      fun q ↦ ⟨(⟨fifSubMap p i q.toProd.1.1, fifSubMap_mem_domain hp i q.toProd.1.2⟩,
-        α i • q.toProd.2 + V i q.toProd.1.1)⟩ := rfl
+      fun q ↦ ⟨(⟨fifSubMap p i q.toProd.1.val, fifSubMap_mem_domain hp i q.toProd.1.property⟩,
+        α i • q.toProd.2 + V i q.toProd.1.val)⟩ := rfl
 
 @[simp, grind =] lemma shearedFIFBranch_apply {M : ℕ} {E : Type*} [Add E] [SMul ℝ E]
     {p : Fin (M + 1) → ℝ} (hp : StrictMono p) (α : Fin M → ℝ) (V : Fin M → ℝ → E)
     (h : Icc (p 0) (p (Fin.last M)) → E) (i : Fin M)
     (q : ShearedGraphSpace (p 0) (p (Fin.last M)) h) :
     shearedFIFBranch hp α V h i q =
-      ⟨(⟨fifSubMap p i q.toProd.1.1, fifSubMap_mem_domain hp i q.toProd.1.2⟩,
-        α i • q.toProd.2 + V i q.toProd.1.1)⟩ := rfl
+      ⟨(⟨fifSubMap p i q.toProd.1.val, fifSubMap_mem_domain hp i q.toProd.1.property⟩,
+        α i • q.toProd.2 + V i q.toProd.1.val)⟩ := rfl
 
 /-- Lipschitz bound on `Dynamics.ShearedGraphSpace (p 0) (p (Fin.last M)) h`: whenever $h$
 satisfies $h(S_i(t)) = \alpha_i \cdot h(t) + V_i(t)$ on $[p_0, p_M]$, `Dynamics.shearedFIFBranch`
@@ -1016,7 +1021,7 @@ theorem lipschitzWith_shearedFIFBranch {M : ℕ} {E : Type*} [NormedAddCommGroup
     [NormedSpace ℝ E] {p : Fin (M + 1) → ℝ} (hp : StrictMono p) {α : Fin M → ℝ}
     {V : Fin M → ℝ → E} {h : Icc (p 0) (p (Fin.last M)) → E} {i : Fin M}
     (hfunc : ∀ t : Icc (p 0) (p (Fin.last M)),
-      h ⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩ = α i • h t + V i t.1) :
+      h ⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩ = α i • h t + V i t.val) :
     LipschitzWith (Real.toNNReal (max (fifScaleCoeff p i) |α i|))
       (shearedFIFBranch hp α V h i) := by
   refine LipschitzWith.of_dist_le_mul fun q₁ q₂ ↦ ?_
@@ -1028,7 +1033,7 @@ theorem lipschitzWith_shearedFIFBranch {M : ℕ} {E : Type*} [NormedAddCommGroup
       (shearedFIFBranch hp α V h i q₂).toProd.1 =
       fifScaleCoeff p i * dist q₁.toProd.1 q₂.toProd.1 := by
     simpa only [shearedFIFBranch_apply, Subtype.dist_eq] using
-      dist_fifSubMap hp i q₁.toProd.1.1 q₂.toProd.1.1
+      dist_fifSubMap hp i q₁.toProd.1.val q₂.toProd.1.val
   have hsub (q : ShearedGraphSpace (p 0) (p (Fin.last M)) h) :
       (shearedFIFBranch hp α V h i q).toProd.2 -
         h (shearedFIFBranch hp α V h i q).toProd.1 =
@@ -1063,7 +1068,7 @@ theorem contractingWith_shearedFIFBranch {M : ℕ} {E : Type*} [NormedAddCommGro
     {V : Fin M → ℝ → E} {h : Icc (p 0) (p (Fin.last M)) → E} {i : Fin M}
     (hscale : fifScaleCoeff p i < 1) (hα : |α i| < 1)
     (hfunc : ∀ t : Icc (p 0) (p (Fin.last M)),
-      h ⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩ = α i • h t + V i t.1) :
+      h ⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩ = α i • h t + V i t.val) :
     ContractingWith (Real.toNNReal (max (fifScaleCoeff p i) |α i|))
       (shearedFIFBranch hp α V h i) :=
   ⟨Real.toNNReal_lt_one.mpr (max_lt hscale hα), lipschitzWith_shearedFIFBranch hp hfunc⟩
@@ -1073,7 +1078,7 @@ theorem contractingWith_shearedFIFBranch_of_two_le {M : ℕ} {E : Type*} [Normed
     [NormedSpace ℝ E] (hM : 2 ≤ M) {p : Fin (M + 1) → ℝ} (hp : StrictMono p) {α : Fin M → ℝ}
     {V : Fin M → ℝ → E} {h : Icc (p 0) (p (Fin.last M)) → E} {i : Fin M} (hα : |α i| < 1)
     (hfunc : ∀ t : Icc (p 0) (p (Fin.last M)),
-      h ⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩ = α i • h t + V i t.1) :
+      h ⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩ = α i • h t + V i t.val) :
     ContractingWith (Real.toNNReal (max (fifScaleCoeff p i) |α i|))
       (shearedFIFBranch hp α V h i) :=
   contractingWith_shearedFIFBranch hp (fifScaleCoeff_lt_one_of_two_le hM hp i) hα hfunc
@@ -1085,7 +1090,7 @@ theorem isHyperbolicIFSWith_shearedFIFBranch {M : ℕ} {E : Type*} [NormedAddCom
     {V : Fin M → ℝ → E} {h : Icc (p 0) (p (Fin.last M)) → E}
     (hscale : ∀ i : Fin M, fifScaleCoeff p i < 1) (hα : IsRBVerticallyContractive α)
     (hfunc : ∀ i : Fin M, ∀ t : Icc (p 0) (p (Fin.last M)),
-      h ⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩ = α i • h t + V i t.1) :
+      h ⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩ = α i • h t + V i t.val) :
     IsHyperbolicIFSWith
       (Finset.univ.sup fun i : Fin M ↦ Real.toNNReal (max (fifScaleCoeff p i) |α i|))
       (shearedFIFBranch hp α V h) := by
@@ -1103,7 +1108,7 @@ theorem isHyperbolicIFS_shearedFIFBranch_of_two_le {M : ℕ} {E : Type*} [Normed
     {V : Fin M → ℝ → E} {h : Icc (p 0) (p (Fin.last M)) → E}
     (hα : IsRBVerticallyContractive α)
     (hfunc : ∀ i : Fin M, ∀ t : Icc (p 0) (p (Fin.last M)),
-      h ⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩ = α i • h t + V i t.1) :
+      h ⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩ = α i • h t + V i t.val) :
     IsHyperbolicIFS (shearedFIFBranch hp α V h) :=
   (isHyperbolicIFSWith_shearedFIFBranch hp (fun i ↦ fifScaleCoeff_lt_one_of_two_le hM hp i) hα
     hfunc).isHyperbolicIFS
@@ -1119,18 +1124,18 @@ theorem shearedBanachFIFAttractor_eq {M : ℕ} [NeZero M] {E : Type*} [NormedAdd
     (hjoin : IsBanachFIFEndpointJoined p q α V)
     [Nonempty (Icc (p 0) (p (Fin.last M)))]
     (hw : IsHyperbolicIFS (shearedFIFBranch hp α V
-      (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.1))) :
+      (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.val))) :
     (hw.attractor : Set (ShearedGraphSpace (p 0) (p (Fin.last M))
-        (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.1))) =
+        (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.val))) =
       (fun t : Icc (p 0) (p (Fin.last M)) ↦
-        ShearedGraphSpace.ofProd (t, univariateBanachFIF hp hα hV hjoin t.1)) '' univ ∧
+        ShearedGraphSpace.ofProd (t, univariateBanachFIF hp hα hV hjoin t.val)) '' univ ∧
       (fun r : ShearedGraphSpace (p 0) (p (Fin.last M))
-          (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.1) ↦
-          (r.toProd.1.1, r.toProd.2)) '' (hw.attractor : Set _) =
+          (fun t : Icc (p 0) (p (Fin.last M)) ↦ univariateBanachFIF hp hα hV hjoin t.val) ↦
+          (r.toProd.1.val, r.toProd.2)) '' (hw.attractor : Set _) =
         univariateBanachFIFGraph hp hα hV hjoin := by
-  let h : Icc (p 0) (p (Fin.last M)) → E := fun t ↦ univariateBanachFIF hp hα hV hjoin t.1
+  let h : Icc (p 0) (p (Fin.last M)) → E := fun t ↦ univariateBanachFIF hp hα hV hjoin t.val
   have hh_cont : Continuous h :=
-    (continuous_univariateBanachFIF hp hα hV hjoin).comp continuous_subtype_val
+    (continuous_univariateBanachFIF hp hα hV hjoin).comp continuous_subtypeVal
   let G : Set (ShearedGraphSpace (p 0) (p (Fin.last M)) h) :=
     (fun t : Icc (p 0) (p (Fin.last M)) ↦ ShearedGraphSpace.ofProd (t, h t)) '' univ
   have hG_comp : IsCompact G := by
@@ -1147,20 +1152,20 @@ theorem shearedBanachFIFAttractor_eq {M : ℕ} [NeZero M] {E : Type*} [NormedAdd
     simp only [mem_iUnion, mem_image, mem_univ, true_and, G]
     refine ⟨?_, ?_⟩
     · rintro ⟨i, _, ⟨t, rfl⟩, rfl⟩
-      refine ⟨⟨fifSubMap p i t.1, fifSubMap_mem_domain hp i t.2⟩, ?_⟩
+      refine ⟨⟨fifSubMap p i t.val, fifSubMap_mem_domain hp i t.property⟩, ?_⟩
       apply ShearedGraphSpace.ext
       refine Prod.ext rfl ?_
-      exact univariateBanachFIF_fifSubMap_eq hp hα hV hjoin i t.2
+      exact univariateBanachFIF_fifSubMap_eq hp hα hV hjoin i t.property
     · rintro ⟨t, rfl⟩
-      have ht_u : t.1 ∈ ⋃ i : Fin M, Icc (p i.castSucc) (p i.succ) :=
-        (iUnion_Icc_eq_Icc hp.monotone).symm ▸ t.2
+      have ht_u : t.val ∈ ⋃ i : Fin M, Icc (p i.castSucc) (p i.succ) :=
+        (iUnion_Icc_eq_Icc hp.monotone).symm ▸ t.property
       obtain ⟨i, hi⟩ := mem_iUnion.mp ht_u
       obtain ⟨s, hs, hst⟩ := (image_fifSubMap_Icc hp i).symm ▸ hi
       refine ⟨i, ShearedGraphSpace.ofProd (⟨s, hs⟩, h ⟨s, hs⟩), ⟨⟨s, hs⟩, rfl⟩, ?_⟩
       apply ShearedGraphSpace.ext
       refine Prod.ext (Subtype.ext hst) ?_
       change α i • univariateBanachFIF hp hα hV hjoin s + V i s =
-        univariateBanachFIF hp hα hV hjoin t.1
+        univariateBanachFIF hp hα hV hjoin t.val
       rw [← hst]
       exact (univariateBanachFIF_fifSubMap_eq hp hα hV hjoin i hs).symm
   have hattr : K = hw.attractor := eq_attractor_of_iUnion_image_eq hw hinv
@@ -1174,7 +1179,7 @@ theorem shearedBanachFIFAttractor_eq {M : ℕ} [NeZero M] {E : Type*} [NormedAdd
     Prod.mk.injEq, h]
   refine ⟨?_, ?_⟩
   · rintro ⟨_, ⟨t, rfl⟩, rfl, rfl⟩
-    exact ⟨t.1, t.2, rfl, rfl⟩
+    exact ⟨t.val, t.property, rfl, rfl⟩
   · rintro ⟨t, ht, rfl, rfl⟩
     exact ⟨ShearedGraphSpace.ofProd (⟨t, ht⟩, univariateBanachFIF hp hα hV hjoin t),
       ⟨⟨t, ht⟩, rfl⟩, rfl, rfl⟩
@@ -1325,25 +1330,26 @@ theorem exists_contractingWith_shearedFIFBranch :
       EuclideanSpace ℝ (Fin 2) :=
     fun t ↦ univariateBanachFIF strictMono_parabolicFIFNodes
       isRBVerticallyContractive_parabolicFIFScale continuousOn_parabolicFIFPerturb
-      isBanachFIFEndpointJoined_twoSubinterval t.1
+      isBanachFIFEndpointJoined_twoSubinterval t.val
   have hh_eq (t : Icc (parabolicFIFNodes 0) (parabolicFIFNodes (Fin.last 2))) :
-      h t = WithLp.toLp 2 ![t.1, t.1 * (2 - t.1)] :=
-    univariateBanachFIF_twoSubinterval_eq t.2
+      h t = WithLp.toLp 2 ![t.val, t.val * (2 - t.val)] :=
+    univariateBanachFIF_twoSubinterval_eq t.property
   have hh_lip : LipschitzWith 3 h := by
     refine LipschitzWith.of_dist_le_mul fun t₁ t₂ ↦ ?_
     rw [← sq_le_sq₀ dist_nonneg (by positivity), hh_eq t₁, hh_eq t₂,
       EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, mul_pow, NNReal.coe_ofNat, Subtype.dist_eq,
       Real.dist_eq, Real.dist_eq, Real.dist_eq, sq_abs, sq_abs, sq_abs]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    have ht1 : 0 ≤ t₁.1 ∧ t₁.1 ≤ 2 := by simpa [parabolicFIFNodes, Fin.last] using t₁.2
-    have ht2 : 0 ≤ t₂.1 ∧ t₂.1 ≤ 2 := by simpa [parabolicFIFNodes, Fin.last] using t₂.2
-    have hsum_abs : |2 - (t₁.1 + t₂.1)| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
-    have hsum_sq : (2 - (t₁.1 + t₂.1)) ^ 2 ≤ 4 := by
-      nlinarith [sq_abs (2 - (t₁.1 + t₂.1))]
-    have hfac : t₁.1 * (2 - t₁.1) - t₂.1 * (2 - t₂.1) = (t₁.1 - t₂.1) * (2 - (t₁.1 + t₂.1)) := by
+    have ht1 : 0 ≤ t₁.val ∧ t₁.val ≤ 2 := by simpa [parabolicFIFNodes, Fin.last] using t₁.property
+    have ht2 : 0 ≤ t₂.val ∧ t₂.val ≤ 2 := by simpa [parabolicFIFNodes, Fin.last] using t₂.property
+    have hsum_abs : |2 - (t₁.val + t₂.val)| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+    have hsum_sq : (2 - (t₁.val + t₂.val)) ^ 2 ≤ 4 := by
+      nlinarith [sq_abs (2 - (t₁.val + t₂.val))]
+    have hfac : t₁.val * (2 - t₁.val) - t₂.val * (2 - t₂.val) =
+        (t₁.val - t₂.val) * (2 - (t₁.val + t₂.val)) := by
       ring
     rw [hfac, mul_pow]
-    nlinarith [sq_nonneg (t₁.1 - t₂.1)]
+    nlinarith [sq_nonneg (t₁.val - t₂.val)]
   have hb : BiLipschitzWith 5 3 (ShearedGraphSpace.toProd (E := EuclideanSpace ℝ (Fin 2))
       (a := parabolicFIFNodes 0) (b := parabolicFIFNodes (Fin.last 2)) (h := h)) := by
     convert ShearedGraphSpace.biLipschitzWith_toProd hh_lip <;> norm_num
@@ -1354,7 +1360,7 @@ theorem exists_contractingWith_shearedFIFBranch :
     (h := h) (i := i) (isRBVerticallyContractive_parabolicFIFScale.abs_lt_one i) fun t ↦
       univariateBanachFIF_fifSubMap_eq strictMono_parabolicFIFNodes
         isRBVerticallyContractive_parabolicFIFScale continuousOn_parabolicFIFPerturb
-        isBanachFIFEndpointJoined_twoSubinterval i t.2
+        isBanachFIFEndpointJoined_twoSubinterval i t.property
   have hconst : Real.toNNReal (max (fifScaleCoeff parabolicFIFNodes i)
       |parabolicFIFScale i|) = (1 / 2 : ℝ≥0) := by
     ext

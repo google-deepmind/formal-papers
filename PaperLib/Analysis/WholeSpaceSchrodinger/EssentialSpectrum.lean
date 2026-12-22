@@ -59,6 +59,11 @@ bridges its kernel back to the real `H²(E)` Fredholm theory.
 * `TauCeti.zero_mem_realNonDiscreteSpectrum_schrodingerPMap_zero`,
   `TauCeti.zero_notMem_realNonDiscreteSpectrum_schrodingerPMap_of_pos`: `δ = 0` vs `δ > 0`
   threshold witnesses.
+
+## References
+
+* Vitali Vougalter, *Persistence of pulses for certain reaction-diffusion equations in
+  dimensions two and three*, arXiv:2412.16831 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -100,20 +105,20 @@ private theorem hasTemperateGrowth_ofReal_freeSymbol (δ : ℝ) :
 `(2π)² ‖ξ‖² + δ`. -/
 def freeSchrodingerPMap (δ : ℝ) :
     Lp ℂ 2 (volume : Measure E) →ₗ.[ℂ] Lp ℂ 2 (volume : Measure E) :=
-  LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-    (mulRealLp (volume : Measure E) (fun ξ : E => (2 * π) ^ 2 * ‖ξ‖ ^ 2 + δ))
+  LinearPMap.conj (mulRealLp (volume : Measure E) (fun ξ : E => (2 * π) ^ 2 * ‖ξ‖ ^ 2 + δ))
+    (Lp.fourierTransformₗᵢ E ℂ).symm.toLinearEquiv
 
 /-- Defining Fourier-conjugation formula for `TauCeti.freeSchrodingerPMap`. -/
 theorem freeSchrodingerPMap_def (δ : ℝ) : freeSchrodingerPMap (E := E) δ =
-    LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-      (mulRealLp (volume : Measure E) (fun ξ : E => (2 * π) ^ 2 * ‖ξ‖ ^ 2 + δ)) := by rfl
+    LinearPMap.conj (mulRealLp (volume : Measure E) (fun ξ : E => (2 * π) ^ 2 * ‖ξ‖ ^ 2 + δ))
+      (Lp.fourierTransformₗᵢ E ℂ).symm.toLinearEquiv := by rfl
 
 /-- `TauCeti.freeSchrodingerPMap δ` is self-adjoint on `Lp ℂ 2 (volume : Measure E)`. -/
 theorem isSelfAdjoint_freeSchrodingerPMap (δ : ℝ) :
     IsSelfAdjoint (freeSchrodingerPMap (E := E) δ) := by
   rw [freeSchrodingerPMap_def]
-  exact LinearPMap.isSelfAdjoint_unitaryConj
-    (isSelfAdjoint_mulRealLp (volume : Measure E) _ (continuous_freeSymbol δ).aemeasurable)
+  exact (isSelfAdjoint_mulRealLp (volume : Measure E) _ (continuous_freeSymbol δ).aemeasurable).conj
+    (Lp.fourierTransformₗᵢ E ℂ).symm
 
 private theorem memLp_freeSymbol_iff_memLp_one_add_norm_sq (δ : ℝ)
     (g : Lp ℂ 2 (volume : Measure E)) :
@@ -143,8 +148,7 @@ only if `(u : 𝓢'(E, ℂ))` belongs to the Bessel-potential Sobolev space `H²
 theorem mem_freeSchrodingerPMap_domain_iff (δ : ℝ) (u : Lp ℂ 2 (volume : Measure E)) :
     u ∈ (freeSchrodingerPMap (E := E) δ).domain ↔
       TemperedDistribution.MemSobolev 2 2 (u : 𝓢'(E, ℂ)) := by
-  rw [freeSchrodingerPMap_def, LinearPMap.mem_unitaryConj_domain_iff,
-    LinearIsometryEquiv.symm_symm, mem_mulRealLp_domain_iff]
+  rw [freeSchrodingerPMap_def, LinearPMap.mem_conj_domain_iff, mem_mulRealLp_domain_iff]
   change MemLp (fun ξ : E => ((freeSymbol δ ξ : ℝ) : ℂ) * ((𝓕 u : Lp ℂ 2 volume) : E → ℂ) ξ)
       2 volume ↔ _
   rw [memLp_freeSymbol_iff_memLp_one_add_norm_sq δ (𝓕 u),
@@ -181,14 +185,13 @@ theorem freeSchrodingerPMap_toTemperedDistribution_apply {δ : ℝ}
       -Δ (u : 𝓢'(E, ℂ)) + δ • (u : 𝓢'(E, ℂ)) := by
   have hu' : (Lp.fourierTransformₗᵢ E ℂ) u ∈
       (mulRealLp (volume : Measure E) (freeSymbol δ)).domain := by
-    rw [freeSchrodingerPMap_def, LinearPMap.mem_unitaryConj_domain_iff,
-      LinearIsometryEquiv.symm_symm] at hu; exact hu
+    rw [freeSchrodingerPMap_def, LinearPMap.mem_conj_domain_iff] at hu; exact hu
   let v : Lp ℂ 2 (volume : Measure E) :=
     mulRealLp (volume : Measure E) (freeSymbol δ) ⟨(Lp.fourierTransformₗᵢ E ℂ) u, hu'⟩
   have hfree : freeSchrodingerPMap δ ⟨u, hu⟩ = (Lp.fourierTransformₗᵢ E ℂ).symm v := by
-    change LinearPMap.unitaryConj (Lp.fourierTransformₗᵢ E ℂ).symm
-      (mulRealLp (volume : Measure E) (freeSymbol δ)) ⟨u, hu⟩ = _
-    rw [LinearPMap.unitaryConj_apply]; rfl
+    change LinearPMap.conj (mulRealLp (volume : Measure E) (freeSymbol δ))
+      (Lp.fourierTransformₗᵢ E ℂ).symm.toLinearEquiv ⟨u, hu⟩ = _
+    rw [LinearPMap.conj_apply]; rfl
   have hfv : 𝓕 (freeSchrodingerPMap δ ⟨u, hu⟩) = v := by
     change (Lp.fourierTransformₗᵢ E ℂ) (freeSchrodingerPMap δ ⟨u, hu⟩) = v
     rw [hfree, LinearIsometryEquiv.apply_symm_apply]
@@ -441,7 +444,9 @@ theorem nonDiscreteSpectrum_freeSchrodingerPMap [Nontrivial E] (δ : ℝ) :
         (continuous_freeSymbol δ).continuousOn
     rw [hess, Set.image_univ, range_freeSymbol δ, isClosed_Ici.closure_eq]
   have hM_pt : ∀ r : ℝ, (r : ℂ) ∉ M.pointSpectrum := by
-    rintro r ⟨g, hg0, hMg⟩
+    intro r hr
+    rw [LinearPMap.mem_pointSpectrum_iff_exists] at hr
+    rcases hr with ⟨g, hg0, hMg⟩
     have hnull : (volume : Measure E) (freeSymbol (E := E) δ ⁻¹' {r}) = 0 := by
       by_cases hr : δ ≤ r
       · rw [preimage_freeSymbol_eq_sphere δ r hr]
@@ -460,7 +465,9 @@ theorem nonDiscreteSpectrum_freeSchrodingerPMap [Nontrivial E] (δ : ℝ) :
     exact hM_pt r (LinearPMap.discreteSpectrum_subset_pointSpectrum M hz)
   have hM_ndisc : M.nonDiscreteSpectrum = Complex.ofReal '' Set.Ici δ := by
     rw [LinearPMap.nonDiscreteSpectrum_def, hM_disc, Set.sdiff_empty, hM_spec]
-  rw [freeSchrodingerPMap_def, LinearPMap.nonDiscreteSpectrum_unitaryConj]; exact hM_ndisc
+  rw [freeSchrodingerPMap_def]
+  exact (LinearPMap.nonDiscreteSpectrum_unitaryConj
+    (Lp.fourierTransformₗᵢ E ℂ).symm M).trans hM_ndisc
 
 /-- **Real essential spectrum of the free shifted Laplacian.** On any nontrivial finite-dimensional
 real inner product space `E`, `(freeSchrodingerPMap δ).realNonDiscreteSpectrum = Set.Ici δ`. -/
@@ -524,7 +531,7 @@ private lemma toTemperedDistribution_neg_laplacian_add_one_re (u h : Lp ℂ 2 (v
       (-Δ (Z : 𝓢'(E, ℂ)) + (1 : ℝ) • (Z : 𝓢'(E, ℂ))) (φ.postcompCLM Complex.ofRealCLM) =
         (Z : 𝓢'(E, ℂ)) (ψ.postcompCLM Complex.ofRealCLM) := by
     simp only [ψ, map_add, map_neg, map_smul, add_apply, neg_apply, smul_apply,
-      TemperedDistribution.laplacian_apply_apply, TauCeti.laplacian_postcompCLM,
+      TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
       RCLike.real_smul_eq_coe_smul (K := ℂ)]
   have hre_eval (Z : Lp ℂ 2 (volume : Measure E)) (χ : 𝓢(E, ℝ)) :
       ((Complex.ofRealCLM.compLp (Complex.reCLM.compLp Z) : Lp ℂ 2 volume) : 𝓢'(E, ℂ))
@@ -533,7 +540,7 @@ private lemma toTemperedDistribution_neg_laplacian_add_one_re (u h : Lp ℂ 2 (v
     rw [Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM]
     congr 1
     have hInt : Integrable (fun x : E => (χ x : ℂ) * Z x) (volume : Measure E) :=
-      ((χ.memLp 2 volume).ofReal).integrable_mul (Lp.memLp Z)
+      ((χ.memLp 2 two_ne_zero volume).ofReal).integrable_mul (Lp.memLp Z)
     simp only [Lp.toTemperedDistribution_apply, SchwartzMap.postcompCLM_apply,
       Complex.ofRealCLM_apply, smul_eq_mul]
     change _ = Complex.reCLM (∫ x : E, (χ x : ℂ) * Z x)
@@ -644,7 +651,7 @@ private lemma freeResolvent_neg_laplacian_add_one (δ : ℝ) (f : Lp ℂ 2 (volu
           (freeSchrodingerPMap (E := E) δ).resolvent Complex.I f - f : Lp ℂ 2 volume) :
         𝓢'(E, ℂ)) := by
   let u := (freeSchrodingerPMap (E := E) δ).resolvent Complex.I f
-  have hres := (isSelfAdjoint_freeSchrodingerPMap (E := E) δ).I_mem_resolventSet
+  have hres := (isSelfAdjoint_freeSchrodingerPMap (E := E) δ).I_mem_continuousResolventSet
   have hu_mem := LinearPMap.resolvent_mem_domain hres f
   have hfree : ((freeSchrodingerPMap δ ⟨u, hu_mem⟩ : Lp ℂ 2 volume) : 𝓢'(E, ℂ)) =
       (Complex.I • u - f : Lp ℂ 2 volume) := by
@@ -661,8 +668,8 @@ private lemma second_resolvent_identity_I (δ : ℝ) (V : C₀(E, ℝ))
         (freeSchrodingerPMap (E := E) δ).resolvent Complex.I) f =
       (schrodingerPMap (E := E) δ V).resolvent Complex.I
         (mulC0ComplexLpCLM V ((freeSchrodingerPMap (E := E) δ).resolvent Complex.I f)) := by
-  have hresA := (isSelfAdjoint_freeSchrodingerPMap (E := E) δ).I_mem_resolventSet
-  have hresB := (isSelfAdjoint_schrodingerPMap (E := E) δ V).I_mem_resolventSet
+  have hresA := (isSelfAdjoint_freeSchrodingerPMap (E := E) δ).I_mem_continuousResolventSet
+  have hresB := (isSelfAdjoint_schrodingerPMap (E := E) δ V).I_mem_continuousResolventSet
   let y := (freeSchrodingerPMap (E := E) δ).resolvent Complex.I f
   have hyA := LinearPMap.resolvent_mem_domain hresA f
   have hyB : y ∈ (schrodingerPMap (E := E) δ V).domain := (schrodingerPMap_domain_eq δ V).symm ▸ hyA
@@ -674,7 +681,7 @@ private lemma second_resolvent_identity_I (δ : ℝ) (V : C₀(E, ℝ))
   have hRB := LinearPMap.resolvent_smul_sub_apply hresB ⟨y, hyB⟩
   rw [hBy, map_sub] at hRB
   change (schrodingerPMap δ V).resolvent Complex.I f - y = _
-  rw [show (⟨y, hyB⟩ : (schrodingerPMap δ V).domain).1 = y from rfl] at hRB
+  rw [show (⟨y, hyB⟩ : (schrodingerPMap δ V).domain).val = y from rfl] at hRB
   rw [← hRB]; abel
 
 private lemma mulC0ComplexLpCLM_eq_split_mulC0CLM (δ : ℝ) (V : C₀(E, ℝ))
@@ -767,8 +774,9 @@ theorem nonDiscreteSpectrum_schrodingerPMap [Nontrivial E] (δ : ℝ) (V : C₀(
     (schrodingerPMap (E := E) δ V).nonDiscreteSpectrum = Complex.ofReal '' Set.Ici δ := by
   have hSA1 := isSelfAdjoint_schrodingerPMap (E := E) δ V
   have hSA0 := isSelfAdjoint_freeSchrodingerPMap (E := E) δ
-  rw [hSA1.nonDiscreteSpectrum_eq_of_isCompactOperator_resolvent_sub hSA0 hSA1.I_mem_resolventSet
-      hSA0.I_mem_resolventSet (isCompactOperator_resolvent_I_sub_freeSchrodingerPMap δ V),
+  rw [hSA1.nonDiscreteSpectrum_eq_of_isCompactOperator_resolvent_sub hSA0
+      hSA1.I_mem_continuousResolventSet hSA0.I_mem_continuousResolventSet
+      (isCompactOperator_resolvent_I_sub_freeSchrodingerPMap δ V),
     nonDiscreteSpectrum_freeSchrodingerPMap]
 
 /-- **Real essential spectrum of whole-space Schrödinger operators.** For `[Nontrivial E]`,

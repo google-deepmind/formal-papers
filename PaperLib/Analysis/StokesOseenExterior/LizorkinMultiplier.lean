@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.StokesOseenExterior.EuclideanMultiplier
 import PaperLib.Analysis.StokesOseenExterior.BoxIntegralRepresentation
-import PaperLib.Analysis.StokesOseenExterior.MarcinkiewiczMultiplier
+import PaperLib.Analysis.StokesOseenExterior.KyedMarcinkiewicz
 import PaperLib.Analysis.StokesOseenExterior.RieszSubordination
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -18,7 +18,7 @@ multiplier theorem on $\mathbb{R}^d$ (`TauCeti.PDE.lizorkin_fourier_multiplier_p
    $\tilde m(\xi) = (\prod_{j=0}^{d-1} |\xi_j|^\beta) m(\xi)$ satisfies the $\beta = 0$
    Marcinkiewicz symbol condition `SatisfiesLizorkinSymbolBound d 0 (2 ^ d * B) m0`, proved via an
    exact forward Leibniz expansion for `multiIndexPartialDerivEuc (indMultiIndex S)`.
-2. **Final assembly**: for $q = s$ ($\beta = 0$), `marcinkiewicz_multiplier_proved` applies
+2. **Final assembly**: for $q = s$ ($\beta = 0$), `marcinkiewicz_fourier_multiplier_pure` applies
    directly; for $1 < q < s$ with $\beta = 1/q - 1/s \in (0, 1)$, combining the Marcinkiewicz $L^q$
    bound on $T_{\tilde m}$ with pointwise product Riesz domination
    (`enorm_euclideanFourierMultiplierOp_le_prodRieszPot`) and the iterated 1D
@@ -488,13 +488,13 @@ theorem lizorkin_fourier_multiplier_proved {d : ℕ} (_hd : 1 ≤ d) {q s : ℝ}
       SatisfiesLizorkinSymbolBound d (1 / q - 1 / s) B m →
       IsEuclideanLpMultiplier d q s (C * B) m := by
   rcases eq_or_lt_of_le hqs with rfl | hlt
-  · obtain ⟨C, hC, hmul⟩ := marcinkiewicz_multiplier_proved (d := d) hq
+  · obtain ⟨C, hC, hmul⟩ := marcinkiewicz_fourier_multiplier_pure d hq
     exact ⟨C, hC, fun B m hm ↦ hmul B m (by simpa only [sub_self] using hm)⟩
   · set β : ℝ := 1 / q - 1 / s
     have hq0 : 0 < q := zero_lt_one.trans hq
     have hβ0 : 0 < β := sub_pos.2 (one_div_lt_one_div_of_lt hq0 hlt)
     have hβ1 : β < 1 := hβ
-    obtain ⟨Cm, hCm_pos, hCm⟩ := marcinkiewicz_multiplier_proved (d := d) hq
+    obtain ⟨Cm, hCm_pos, hCm⟩ := marcinkiewicz_fourier_multiplier_pure d hq
     obtain ⟨Cr, hCr⟩ := exists_eLpNorm_prodRieszPot_le (d := d) hq hlt
     have hsub_pos : 0 < subordConst β := subordConst_pos hβ0 hβ1
     let C : ℝ := max 1 (subordConst β ^ d * (Cr : ℝ) * (Cm * (2 : ℝ) ^ d))
@@ -553,7 +553,8 @@ theorem lizorkin_fourier_multiplier_proved {d : ℕ} (_hd : 1 ≤ d) {q s : ℝ}
         (ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.ofReal_lt_top) ENNReal.coe_lt_top)
         hm0_mem.eLpNorm_lt_top
     have hmem : MemLp (euclideanFourierMultiplierOp m φ) (ENNReal.ofReal s) volume :=
-      lt_of_le_of_lt hstep2 hfin
+      (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 (hq0.trans hlt))).2
+        (lt_of_le_of_lt hstep2 hfin)
     refine ⟨hmφ, hmem, ?_⟩
     have hlp_le : lpNorm (euclideanFourierMultiplierOp m φ) (ENNReal.ofReal s) volume ≤
         subordConst β ^ d * (Cr : ℝ) *

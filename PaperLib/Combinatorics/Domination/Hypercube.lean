@@ -36,6 +36,11 @@ hypercube graphs `SimpleGraph.hypercubeGraph`, proved under standard Lean axioms
   `SimpleGraph.dominationNumber_hypercubeGraph_four`,
   `SimpleGraph.not_two_pow_le_mul_dominationNumber_hypercubeGraph_three`,
   `SimpleGraph.not_two_pow_le_mul_dominationNumber_hypercubeGraph_zero`.
+
+## References
+
+* Aleksandra Tepeh, *On $k$-limited domination: complexity and Cartesian products*,
+  arXiv:2606.22428 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +202,7 @@ private lemma cubeWordEquivZModTwo_update_not {m : ℕ} (y : Fin m → Bool) (i 
   · simp [cubeWordEquivZModTwo, hki]
 
 private def hammingCol (r : ℕ) (i : Fin (2 ^ r - 1)) (j : Fin r) : ZMod 2 :=
-  if Nat.testBit (i.1 + 1) j.1 then 1 else 0
+  if Nat.testBit (i.val + 1) j.val then 1 else 0
 
 private def hammingSyndrome (r : ℕ) : (Fin (2 ^ r - 1) → ZMod 2) →+ (Fin r → ZMod 2) where
   toFun v j := ∑ i : Fin (2 ^ r - 1), v i * hammingCol r i j
@@ -214,24 +219,24 @@ private lemma hammingSyndrome_single (r : ℕ) (i : Fin (2 ^ r - 1)) (c : ZMod 2
     simp [hi']
 
 private lemma hammingCol_pow_two_sub_one {r : ℕ} (j : Fin r) :
-    hammingCol r ⟨2 ^ j.1 - 1, by
-      have hlt : 2 ^ j.1 < 2 ^ r := Nat.pow_lt_pow_right (by decide) j.2
-      have hpos : 1 ≤ 2 ^ j.1 := Nat.one_le_pow j.1 2 (by decide)
+    hammingCol r ⟨2 ^ j.val - 1, by
+      have hlt : 2 ^ j.val < 2 ^ r := Nat.pow_lt_pow_right (by decide) j.isLt
+      have hpos : 1 ≤ 2 ^ j.val := Nat.one_le_pow j.val 2 (by decide)
       omega⟩ = Pi.single j 1 := by
-  have hpos : 1 ≤ 2 ^ j.1 := Nat.one_le_pow j.1 2 (by decide)
+  have hpos : 1 ≤ 2 ^ j.val := Nat.one_le_pow j.val 2 (by decide)
   ext k
   simp only [hammingCol, Nat.sub_add_cancel hpos, Nat.testBit_two_pow]
   by_cases hjk : j = k
   · subst hjk; simp
-  · have hval : j.1 ≠ k.1 := fun h ↦ hjk (Fin.ext h)
+  · have hval : j.val ≠ k.val := fun h ↦ hjk (Fin.ext h)
     simp [hval, Ne.symm hjk]
 
 private lemma hammingSyndrome_surjective (r : ℕ) : Function.Surjective (hammingSyndrome r) := by
   intro s
   let idx : Fin r → Fin (2 ^ r - 1) := fun j ↦
-    ⟨2 ^ j.1 - 1, by
-      have hlt : 2 ^ j.1 < 2 ^ r := Nat.pow_lt_pow_right (by decide) j.2
-      have hpos : 1 ≤ 2 ^ j.1 := Nat.one_le_pow j.1 2 (by decide)
+    ⟨2 ^ j.val - 1, by
+      have hlt : 2 ^ j.val < 2 ^ r := Nat.pow_lt_pow_right (by decide) j.isLt
+      have hpos : 1 ≤ 2 ^ j.val := Nat.one_le_pow j.val 2 (by decide)
       omega⟩
   refine ⟨∑ j : Fin r, Pi.single (idx j) (s j), ?_⟩
   rw [map_sum]
@@ -300,7 +305,7 @@ private lemma bitsToNat_eq_zero_iff : ∀ {r : ℕ} (s : Fin r → ZMod 2), bits
 
 private lemma testBit_bitsToNat :
     ∀ {r : ℕ} (s : Fin r → ZMod 2) (j : Fin r),
-      Nat.testBit (bitsToNat s) j.1 = decide (s j = 1)
+      Nat.testBit (bitsToNat s) j.val = decide (s j = 1)
   | 0, _, j => Fin.elim0 j
   | r + 1, s, j => by
     refine Fin.cases ?_ (fun j' ↦ ?_) j

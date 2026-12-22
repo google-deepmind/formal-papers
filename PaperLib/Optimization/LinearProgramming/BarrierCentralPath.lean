@@ -20,7 +20,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Topology.MetricSpace.ProperSpace
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Logarithmic-Barrier Central Path for Inequality Linear Programs
@@ -66,6 +66,12 @@ $\min_{z \in \mathbb{R}^n} \{c^\top z \mid A z \le b\}$:
 - `LinearProgramming.centralPathKKTMatrix`, `LinearProgramming.isUnit_centralPathKKTMatrix`,
   `LinearProgramming.centralPathKKTMap`, `LinearProgramming.contDiffOn_centralPath`.
 - Non-vacuity and sharpness witnesses on `Fin 2 → ℝ`.
+
+## References
+
+* Christian Dietz, Sebastian Albrecht, Gianluca Frison, Moritz Diehl, Armin Nurkanović, *Robust
+  Rigid Body Assembly via Contact-Implicit Optimal Control with Exact Second-Order Derivatives*,
+  arXiv:2601.22849 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1139,16 +1145,16 @@ lemma centralPathKKTMap_def [Fintype m] [Fintype n] (A : Matrix m n ℝ) (b : m 
 
 /-- Exact Fréchet derivative of `centralPathKKTMap A b c τ` wrt `γ`, given by the linear map
 induced by `centralPathKKTMatrix`. -/
-theorem hasFDerivAt_centralPathKKTMap [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+theorem hasFDerivAt_centralPathKKTMap [Fintype m] [Fintype n] [DecidableEq m]
     (A : Matrix m n ℝ) (b : m → ℝ) (c : n → ℝ) (τ : ℝ) (γ : n ⊕ m → ℝ) :
     HasFDerivAt (centralPathKKTMap A b c τ)
       (LinearMap.toContinuousLinearMap
-        (Matrix.toLin' (centralPathKKTMatrix A (fun i ↦ γ (Sum.inr i))
+        (Matrix.mulVecLin (centralPathKKTMatrix A (fun i ↦ γ (Sum.inr i))
           (fun i ↦ b i - (A *ᵥ fun j ↦ γ (Sum.inl j)) i)))) γ := by
   let proj : (r : n ⊕ m) → (n ⊕ m → ℝ) →L[ℝ] ℝ :=
     fun r ↦ ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : n ⊕ m ↦ ℝ) r
   let L := LinearMap.toContinuousLinearMap
-    (Matrix.toLin' (centralPathKKTMatrix A (fun i ↦ γ (Sum.inr i))
+    (Matrix.mulVecLin (centralPathKKTMatrix A (fun i ↦ γ (Sum.inr i))
       (fun i ↦ b i - (A *ᵥ fun j ↦ γ (Sum.inl j)) i)))
   have hpi : ∀ r : n ⊕ m,
       HasFDerivAt (fun x : n ⊕ m → ℝ ↦ centralPathKKTMap A b c τ x r) ((proj r).comp L) γ := by
@@ -1160,7 +1166,7 @@ theorem hasFDerivAt_centralPathKKTMap [Fintype m] [Fintype n] [DecidableEq m] [D
       · simp [Lj, proj, Matrix.mulVec, dotProduct]
       · ext dγ
         rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-          LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply,
+          LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
           centralPathKKTMatrix_mulVec_inl]
         simp [Lj, proj, Matrix.mulVec, dotProduct]
     · let rowL : (n ⊕ m → ℝ) →L[ℝ] ℝ := ∑ j : n, A i j • proj (Sum.inl j)
@@ -1176,7 +1182,7 @@ theorem hasFDerivAt_centralPathKKTMap [Fintype m] [Fintype n] [DecidableEq m] [D
       · simp [rowL, proj, Matrix.mulVec, dotProduct]
       · ext dγ
         simp only [L, proj, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-          LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+          LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
         rw [centralPathKKTMatrix_mulVec_inr]
         simp [rowL, proj, Matrix.mulVec, dotProduct]
   exact hasFDerivAt_pi.mpr hpi
@@ -1186,9 +1192,9 @@ private noncomputable def matrixToCLE {κ : Type*} [Fintype κ] [DecidableEq κ]
     (κ → ℝ) ≃L[ℝ] (κ → ℝ) :=
   let hdet : IsUnit M.det := (Matrix.isUnit_iff_isUnit_det M).mp hM
   LinearEquiv.toContinuousLinearEquiv <|
-    LinearEquiv.ofLinearMap (Matrix.toLin' M) (Matrix.toLin' M⁻¹)
-      (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ hdet, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ hdet, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (Matrix.mulVecLin M) (Matrix.mulVecLin M⁻¹)
+      (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ hdet, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ hdet, Matrix.mulVecLin_one])
 
 /-- **Parametric $C^k$ smoothness of the central path**: if `q ↦ A q` and `q ↦ b q` are
 entrywise $C^k$ (`1 ≤ k`) on an open set `U` in a real Banach space `Q` and each `A q` is
@@ -1253,7 +1259,8 @@ theorem contDiffOn_centralPath [Fintype m] [Fintype n]
     isUnit_centralPathKKTMatrix (hInj q₀ hq₀) hcp₀.lam_pos fun i ↦ sub_pos.mpr (hcp₀.mulVec_lt i)
   have hslice_eq : fderiv ℝ G (q₀, γ₀) ∘L ContinuousLinearMap.inr ℝ Q (n ⊕ m → ℝ) =
       LinearMap.toContinuousLinearMap
-        (Matrix.toLin' (centralPathKKTMatrix (A q₀) lam₀ (fun i ↦ b q₀ i - (A q₀ *ᵥ z₀) i))) := by
+        (Matrix.mulVecLin
+          (centralPathKKTMatrix (A q₀) lam₀ (fun i ↦ b q₀ i - (A q₀ *ᵥ z₀) i))) := by
     have hG_diff : DifferentiableAt ℝ G (q₀, γ₀) := hG_at.differentiableAt hk0
     have hmk : HasFDerivAt (fun γ : n ⊕ m → ℝ ↦ (q₀, γ))
         (ContinuousLinearMap.inr ℝ Q (n ⊕ m → ℝ)) γ₀ := by

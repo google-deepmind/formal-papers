@@ -29,6 +29,12 @@ and positive semi-definite / positive-definite Jacobian criteria for gradient ve
   `Elasticity.isSymm_fderivMatrix_of_hasFDerivAt_dot`,
   `Elasticity.isVectorMonotone_iff_posSemidef_of_hasFDerivAt_dot`,
   `Elasticity.isStrongVectorMonotone_iff_posDef_of_hasFDerivAt_dot`.
+
+## References
+
+* Ionel-Dumitrel Ghiba, Franz Gmeineder, Sebastian Holthausen, Robert J. Martin, Patrizio Neff,
+  *The Biot stress -- right stretch relation for the compressible Neo-Hooke-Ciarlet-Geymonat
+  model and Rivlin's cube problem*, arXiv:2408.03821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +51,7 @@ local instance instContinuousSMulSelfAdjointPotential {n : ℕ} :
     ContinuousSMul ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) where
   continuous_smul := by
     rw [Topology.IsInducing.subtypeVal.continuous_iff]
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
 
 /-! ### Convex-Segment Strict Monotonicity and Derivative Nonnegativity -/
 

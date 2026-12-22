@@ -1,9 +1,9 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Topology.MetricSpace.Defs
 
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -21,23 +21,30 @@ Taking the $C^*$-norm $(x, y) \mapsto \|d(x, y)\|$ induces a canonical real-valu
 structure (`CStarMetricSpace.toMetricSpace`) whose sequential convergence, Cauchy sequences, and
 completeness coincide with convergence, Cauchyness, and completeness in the norm topology of $A$.
 Conversely, every ordinary metric space embeds into any nontrivial unital $C^*$-algebra via the
-scalar unit map (`CStarMetricSpace.ofMetricSpace`). We also establish the geometric contraction
-Cauchy criterion for sequences satisfying $d(x_{n+1}, x_{n+2}) \le \delta \cdot d(x_n, x_{n+1})$
-with $\delta \in [0, 1)$, together with noncommutative matrix and commutative product witnesses.
+scalar unit map (`CStarMetricSpace.ofMetricSpace`), and any nonzero positive element $c \in A_+$
+defines a discrete $C^*$-algebra-valued metric (`CStarMetricSpace.discreteMetric`). We also
+establish the geometric contraction Cauchy criterion for sequences satisfying
+$d(x_{n+1}, x_{n+2}) \le \delta \cdot d(x_n, x_{n+1})$ with $\delta \in [0, 1)$, as well as
+operator-valued circles (`CStarMetricSpace.circle`) and fixed circles
+(`CStarMetricSpace.IsFixedCircle`). All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 - `CStarAlgebra.CStarMetricSpace`: structure bundling a $C^*$-algebra-valued metric
   $d : U \to U \to A$.
 - `CStarAlgebra.CStarMetricSpace.dist_self`, `CStarAlgebra.CStarMetricSpace.dist_eq_zero_iff`,
-  `CStarAlgebra.CStarMetricSpace.dist_comm`, `CStarAlgebra.CStarMetricSpace.norm_dist_nonneg`,
+  `CStarAlgebra.CStarMetricSpace.dist_comm`, `CStarAlgebra.CStarMetricSpace.isSelfAdjoint_dist`,
+  `CStarAlgebra.CStarMetricSpace.norm_dist_nonneg`,
   `CStarAlgebra.CStarMetricSpace.norm_dist_eq_zero_iff`,
   `CStarAlgebra.CStarMetricSpace.norm_dist_comm`,
   `CStarAlgebra.CStarMetricSpace.norm_dist_triangle`,
+  `CStarAlgebra.CStarMetricSpace.norm_dist_sub_dist_le`,
   `CStarAlgebra.CStarMetricSpace.norm_dist_le_of_dist_le`,
-  `CStarAlgebra.CStarMetricSpace.norm_dist_le_one_of_dist_le_one`: basic order and norm API.
-- `CStarAlgebra.CStarMetricSpace.toMetricSpace`, `CStarAlgebra.CStarMetricSpace.ofMetricSpace`:
-  induced real-valued `MetricSpace` and canonical embedding of ordinary metric spaces.
+  `CStarAlgebra.CStarMetricSpace.norm_dist_le_one_of_dist_le_one`: basic order, self-adjointness,
+  and norm API.
+- `CStarAlgebra.CStarMetricSpace.toMetricSpace`, `CStarAlgebra.CStarMetricSpace.ofMetricSpace`,
+  `CStarAlgebra.CStarMetricSpace.discreteMetric`: induced real-valued `MetricSpace`, canonical
+  embedding of ordinary metric spaces, and discrete positive-element $C^*$-metric.
 - `CStarAlgebra.CStarMetricSpace.Tendsto`, `CStarAlgebra.CStarMetricSpace.CauchySeq`,
   `CStarAlgebra.CStarMetricSpace.IsComplete`,
   `CStarAlgebra.CStarMetricSpace.tendsto_iff_norm_tendsto`,
@@ -51,12 +58,24 @@ with $\delta \in [0, 1)$, together with noncommutative matrix and commutative pr
 - `CStarAlgebra.CStarMetricSpace.dist_iterate_le_smul`,
   `CStarAlgebra.CStarMetricSpace.cauchySeq_of_dist_succ_le_smul`: geometric-rate sequential Cauchy
   criterion in $C^*$-algebra-valued metric spaces.
-- `CStarAlgebra.CStarMetricSpace.matrixTwoWitness`,
-  `CStarAlgebra.CStarMetricSpace.prodComplexWitness`: noncommutative $M_2(\mathbb{C})$ and
-  commutative $\mathbb{C} \times \mathbb{C}$ $C^*$-algebra-valued metric space witnesses.
+- `CStarAlgebra.CStarMetricSpace.circle`, `CStarAlgebra.CStarMetricSpace.isClosed_circle`,
+  `CStarAlgebra.CStarMetricSpace.IsFixedCircle`, `CStarAlgebra.CStarMetricSpace.isFixedCircle_id`,
+  `CStarAlgebra.CStarMetricSpace.isFixedCircle_zero`: operator-valued circles and fixed circles.
+
+## References
+
+- Z. Ma, L. Jiang, and H. Sun, *$C^*$-algebra-valued metric spaces and related fixed point
+  theorems*, Fixed Point Theory Appl. **2014**, 206, `doi:10.1186/1687-1812-2014-206`.
+- Z. Kadelburg and S. Radenović, *Fixed point results in $C^*$-algebra-valued metric spaces are
+  direct consequences of their standard metric counterparts*, Fixed Point Theory Appl. **2016**,
+  53, `doi:10.1186/s13663-016-0544-1`.
+- P. Banerjee and P. Paul (2018), discrete $C^*$-algebra valued metric spaces and fixed circles.
+* Hafida Massit, Mohamed Rossafi, Choonkil Park, *Some Fixed Point Results for Interpolative
+  Contractive Mappings in $C^{\ast}$-algebra valued metric spaces*, arXiv:2410.03990 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 
@@ -103,6 +122,10 @@ lemma dist_eq_zero_iff {x y : U} : d.dist x y = 0 ↔ x = y :=
 lemma dist_comm (x y : U) : d.dist x y = d.dist y x :=
   d.dist_symm x y
 
+/-- Every $A$-valued distance `d.dist x y` is self-adjoint in $A$. -/
+lemma isSelfAdjoint_dist (x y : U) : IsSelfAdjoint (d.dist x y) :=
+  (d.dist_nonneg x y).isSelfAdjoint
+
 /-- The $C^*$-norm of an $A$-valued distance is nonnegative. -/
 lemma norm_dist_nonneg (x y : U) : 0 ≤ ‖d.dist x y‖ :=
   norm_nonneg _
@@ -122,6 +145,21 @@ lemma norm_dist_triangle (x y z : U) : ‖d.dist x z‖ ≤ ‖d.dist x y‖ + �
     CStarAlgebra.norm_le_norm_of_le_of_nonneg (d.dist_triangle x y z) (d.dist_nonneg x z)
   exact h1.trans (norm_add_le _ _)
 
+/-- Reverse-triangle operator-norm bound: `‖d.dist x y₁ - d.dist x y₂‖ ≤ ‖d.dist y₁ y₂‖`. -/
+lemma norm_dist_sub_dist_le (x y₁ y₂ : U) :
+    ‖d.dist x y₁ - d.dist x y₂‖ ≤ ‖d.dist y₁ y₂‖ := by
+  have h₁ : d.dist x y₁ - d.dist x y₂ ≤ d.dist y₁ y₂ := by
+    have htri := d.dist_triangle x y₂ y₁
+    rw [d.dist_comm y₂ y₁] at htri
+    exact sub_le_iff_le_add'.mpr htri
+  have h₂ : -(d.dist y₁ y₂) ≤ d.dist x y₁ - d.dist x y₂ := by
+    have htri := d.dist_triangle x y₁ y₂
+    have hsub : d.dist x y₂ - d.dist x y₁ ≤ d.dist y₁ y₂ := sub_le_iff_le_add'.mpr htri
+    simpa [neg_sub] using neg_le_neg hsub
+  have hsa : IsSelfAdjoint (d.dist x y₁ - d.dist x y₂) :=
+    (d.isSelfAdjoint_dist x y₁).sub (d.isSelfAdjoint_dist x y₂)
+  exact hsa.norm_le_max_of_le_of_le h₂ h₁ |>.trans (by simp)
+
 /-- Monotonicity bound: if `d.dist x y ≤ b`, then `‖d.dist x y‖ ≤ ‖b‖`. -/
 lemma norm_dist_le_of_dist_le {x y : U} {b : A} (hb : d.dist x y ≤ b) :
     ‖d.dist x y‖ ≤ ‖b‖ :=
@@ -135,7 +173,7 @@ lemma norm_dist_le_one_of_dist_le_one {x y : U} (h1 : d.dist x y ≤ 1) :
 /-! ### Induced Scalar Metric Space and Scalar Embedding -/
 
 /-- The canonical real-valued `MetricSpace` on $U$ with distance $(x, y) \mapsto \|d(x, y)\|$. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def toMetricSpace : MetricSpace U where
   dist x y := ‖d.dist x y‖
   dist_self x := by simp
@@ -157,6 +195,7 @@ variable (U : Type u) (A : Type v) [MetricSpace U] [CStarAlgebra A] [PartialOrde
 
 /-- Every ordinary metric space $U$ carries a canonical $C^*$-algebra-valued metric taking
 values in the scalar multiples $\mathbb{R} \cdot 1_A \subseteq A$. -/
+@[expose]
 noncomputable def ofMetricSpace : CStarMetricSpace U A where
   dist x y := algebraMap ℝ A (Dist.dist x y)
   dist_nonneg x y := algebraMap_nonneg A _root_.dist_nonneg
@@ -189,6 +228,7 @@ variable (d : CStarMetricSpace U A)
 
 /-- A sequence $(x_n)$ in $(U, A, d)$ converges to $z \in U$ with respect to $A$ if
 $d(x_n, z) \to 0$ in the norm topology of $A$. -/
+@[expose]
 def Tendsto (x : ℕ → U) (z : U) : Prop :=
   Filter.Tendsto (fun n ↦ d.dist (x n) z) atTop (nhds 0)
 
@@ -218,6 +258,7 @@ lemma tendsto_unique {x : ℕ → U} {z₁ z₂ : U} (h₁ : d.Tendsto x z₁) (
 
 /-- A sequence $(x_n)$ in $(U, A, d)$ is Cauchy with respect to $A$ if
 $\lim_{m, n \to \infty} \|d(x_m, x_n)\| = 0$. -/
+@[expose]
 def CauchySeq (x : ℕ → U) : Prop :=
   ∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, ‖d.dist (x m) (x n)‖ < ε
 
@@ -230,6 +271,7 @@ lemma cauchySeq_iff_cauchySeq_toMetricSpace {x : ℕ → U} :
 
 /-- A $C^*$-algebra-valued metric space $(U, A, d)$ is complete if every Cauchy sequence in
 $(U, A, d)$ converges to a point of $U$. -/
+@[expose]
 def IsComplete : Prop :=
   ∀ x : ℕ → U, d.CauchySeq x → ∃ z : U, d.Tendsto x z
 
@@ -371,31 +413,151 @@ theorem cauchySeq_of_dist_succ_le_smul {x : ℕ → U} {δ : ℝ} (hδ0 : 0 ≤ 
 
 end GeometricCauchy
 
+/-! ### Operator-Valued Circles and Fixed Circles -/
+
+section Circles
+
+variable {U : Type u} {A : Type v} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable (d : CStarMetricSpace U A)
+
+/-- The $A$-valued circle $\{x \in U \mid d(x, x_0) = r\}$ centered at $x_0$ of radius $r$. -/
+@[expose]
+def circle (x₀ : U) (r : A) : Set U :=
+  {x : U | d.dist x x₀ = r}
+
+/-- Definitional unfolding of `CStarMetricSpace.circle`. -/
+lemma circle_def (x₀ : U) (r : A) :
+    d.circle x₀ r = {x : U | d.dist x x₀ = r} := rfl
+
+/-- Membership characterization for an $A$-valued circle. -/
+@[simp, grind =]
+lemma mem_circle_iff {x₀ x : U} {r : A} :
+    x ∈ d.circle x₀ r ↔ d.dist x x₀ = r := Iff.rfl
+
+/-- The circle of zero radius around $x_0$ reduces to the singleton $\{x_0\}$. -/
+@[simp]
+lemma circle_zero (x₀ : U) : d.circle x₀ 0 = {x₀} := by
+  ext x
+  simp
+
+/-- Every $A$-valued circle is closed in the topology induced by `d.toMetricSpace`. -/
+lemma isClosed_circle (x₀ : U) (r : A) :
+    @IsClosed U d.toMetricSpace.toUniformSpace.toTopologicalSpace (d.circle x₀ r) := by
+  let _ : MetricSpace U := d.toMetricSpace
+  have hcont : Continuous fun x : U ↦ d.dist x x₀ := by
+    rw [Metric.continuous_iff]
+    intro x ε hε
+    refine ⟨ε, hε, fun y hy ↦ ?_⟩
+    rw [dist_eq_norm]
+    calc
+      ‖d.dist y x₀ - d.dist x x₀‖ = ‖d.dist x₀ y - d.dist x₀ x‖ := by
+        rw [d.dist_comm y x₀, d.dist_comm x x₀]
+      _ ≤ ‖d.dist y x‖ := d.norm_dist_sub_dist_le x₀ y x
+      _ = @Dist.dist U d.toMetricSpace.toDist y x := rfl
+      _ < ε := hy
+  exact isClosed_singleton.preimage hcont
+
+/-- A circle `d.circle x₀ r` is a *fixed circle* of a self-mapping `T : U → U` if `T x = x`
+for every `x ∈ d.circle x₀ r`. -/
+@[expose]
+def IsFixedCircle (T : U → U) (x₀ : U) (r : A) : Prop :=
+  ∀ x ∈ d.circle x₀ r, T x = x
+
+/-- Definitional unfolding of `CStarMetricSpace.IsFixedCircle`. -/
+lemma isFixedCircle_def (T : U → U) (x₀ : U) (r : A) :
+    d.IsFixedCircle T x₀ r = (∀ x ∈ d.circle x₀ r, T x = x) := rfl
+
+/-- Characterization of `CStarMetricSpace.IsFixedCircle` in terms of pointwise equality on
+the circle. -/
+@[simp, grind =]
+lemma isFixedCircle_iff {T : U → U} {x₀ : U} {r : A} :
+    d.IsFixedCircle T x₀ r ↔ ∀ x ∈ d.circle x₀ r, T x = x := Iff.rfl
+
+/-- The identity mapping fixes every circle in `(U, A, d)`. -/
+lemma isFixedCircle_id (x₀ : U) (r : A) :
+    d.IsFixedCircle id x₀ r := fun _ _ ↦ rfl
+
+/-- Fixing the zero-radius circle around $x_0$ is equivalent to `T x₀ = x₀`. -/
+lemma isFixedCircle_zero (T : U → U) (x₀ : U) :
+    d.IsFixedCircle T x₀ 0 ↔ T x₀ = x₀ := by
+  simp [IsFixedCircle]
+
+end Circles
+
+/-! ### Discrete Positive-Element C*-Metric -/
+
+section Discrete
+
+variable (U : Type u) {A : Type v} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- The discrete $A$-valued metric on `U` associated to any nonzero positive element
+`c : A` with `0 ≤ c` and `c ≠ 0`, taking value `0` on the diagonal and `c` off the diagonal. -/
+@[expose]
+def discreteMetric [DecidableEq U] (c : A) (hc₀ : 0 ≤ c) (hc : c ≠ 0) :
+    CStarMetricSpace U A where
+  dist x y := if x = y then 0 else c
+  dist_nonneg x y := by
+    split_ifs
+    · exact le_rfl
+    · exact hc₀
+  dist_eq_zero {x y} := by
+    constructor
+    · intro h
+      by_contra hne
+      simp [hne, hc] at h
+    · rintro rfl
+      simp
+  dist_symm x y := by
+    by_cases h : x = y
+    · subst h; simp
+    · simp [h, Ne.symm h]
+  dist_triangle x y z := by
+    by_cases hxz : x = z
+    · subst hxz
+      simp only [↓reduceIte]
+      split_ifs <;> simp [hc₀, add_nonneg]
+    · simp only [hxz, ↓reduceIte]
+      by_cases hxy : x = y
+      · subst hxy
+        simp [hxz]
+      · simp only [hxy, ↓reduceIte]
+        split_ifs
+        · simp
+        · exact le_add_of_nonneg_right hc₀
+
+/-- Evaluation formula for `CStarMetricSpace.discreteMetric`. -/
+@[simp]
+lemma discreteMetric_dist [DecidableEq U] (c : A) (hc₀ : 0 ≤ c) (hc : c ≠ 0) (x y : U) :
+    (discreteMetric U c hc₀ hc).dist x y = if x = y then 0 else c := rfl
+
+end Discrete
+
 /-! ### Noncommutative and Commutative Witnesses -/
 
 section Witnesses
 
 open scoped Matrix.Norms.L2Operator ComplexOrder
 
-/-- Noncommutative $C^*$-algebra-valued metric space witness on $\mathbb{R}$ taking values in
+/- Noncommutative $C^*$-algebra-valued metric space witness on $\mathbb{R}$ taking values in
 $M_2(\mathbb{C})$ equipped with its operator norm and spectral order. -/
-noncomputable def matrixTwoWitness :
-    @CStarMetricSpace ℝ (Matrix (Fin 2) (Fin 2) ℂ) (@Matrix.instCStarAlgebra (Fin 2) _ _)
+example :
+    Nonempty (@CStarMetricSpace ℝ (Matrix (Fin 2) (Fin 2) ℂ)
+      (@Matrix.instCStarAlgebra (Fin 2) _ _)
       (@CStarAlgebra.spectralOrder (Matrix (Fin 2) (Fin 2) ℂ)
         (@Matrix.instCStarAlgebra (Fin 2) _ _).toNonUnitalCStarAlgebra)
       (@CStarAlgebra.spectralOrderedRing (Matrix (Fin 2) (Fin 2) ℂ)
-        (@Matrix.instCStarAlgebra (Fin 2) _ _).toNonUnitalCStarAlgebra) :=
+        (@Matrix.instCStarAlgebra (Fin 2) _ _).toNonUnitalCStarAlgebra)) :=
   let _ := @Matrix.instCStarAlgebra (Fin 2) _ _
   let _ := @CStarAlgebra.spectralOrder (Matrix (Fin 2) (Fin 2) ℂ)
     (@Matrix.instCStarAlgebra (Fin 2) _ _).toNonUnitalCStarAlgebra
   have _ := @CStarAlgebra.spectralOrderedRing (Matrix (Fin 2) (Fin 2) ℂ)
     (@Matrix.instCStarAlgebra (Fin 2) _ _).toNonUnitalCStarAlgebra
-  ofMetricSpace ℝ (Matrix (Fin 2) (Fin 2) ℂ)
+  ⟨ofMetricSpace ℝ (Matrix (Fin 2) (Fin 2) ℂ)⟩
 
-/-- Commutative $C^*$-algebra-valued metric space witness on $\mathbb{R}$ taking values in
+/- Commutative $C^*$-algebra-valued metric space witness on $\mathbb{R}$ taking values in
 $\mathbb{C} \times \mathbb{C}$. -/
-noncomputable def prodComplexWitness : CStarMetricSpace ℝ (ℂ × ℂ) :=
-  ofMetricSpace ℝ (ℂ × ℂ)
+example : Nonempty (CStarMetricSpace ℝ (ℂ × ℂ)) :=
+  ⟨ofMetricSpace ℝ (ℂ × ℂ)⟩
 
 end Witnesses
 

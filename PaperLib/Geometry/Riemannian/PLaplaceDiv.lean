@@ -6,12 +6,16 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.Riemannian.PLaplaceBochner
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Regularity
@@ -60,6 +64,12 @@ manifolds:
   `TauCeti.Manifold.hessianSqNorm_ge_norm_mgradient_sq_add_trace_sq`,
   `TauCeti.Manifold.div_two_mul_alpha_linearizedPLaplaceDiv_ge`
 * `TauCeti.Manifold.integral_mul_linearizedPLaplaceDiv`
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -311,14 +321,6 @@ theorem linearizedPLaplaceFlux_eq_of_mgradient_ne_zero (p : ℝ) {w : M → ℝ}
   congr 2
   linear_combination (p - 2) * inner ℝ (mgradient I ψ x) (mgradient I w x) * hrpow
 
-private lemma mgradient_add_at {f g : M → ℝ} {y : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ) f y) (hg : MDifferentiableAt I 𝓘(ℝ) g y) :
-    mgradient I (f + g) y = mgradient I f y + mgradient I g y := by
-  apply ext_inner_right ℝ
-  intro v
-  rw [inner_mgradient, inner_add_left, inner_mgradient, inner_mgradient,
-    mvfderiv_add hf hg, add_apply]
-
 /-- Smoothness of `linearizedPLaplaceFlux` at a point where `w` and `ψ` are `C^(n + 1)` and
 `∇w(x) ≠ 0`. -/
 theorem contMDiffAt_linearizedPLaplaceFlux {n : ℕ∞ω} [IsManifold I (n + 1) M]
@@ -434,7 +436,7 @@ theorem linearizedPLaplaceDiv_add (p : ℝ) {w ψ₁ ψ₂ : M → ℝ} {x : M}
       hψ₂.eventually_mdifferentiableAt (by norm_num)] with y hd₁ hd₂
     change linearizedPLaplaceFlux I p w (ψ₁ + ψ₂) y =
       linearizedPLaplaceFlux I p w ψ₁ y + linearizedPLaplaceFlux I p w ψ₂ y
-    rw [linearizedPLaplaceFlux, mgradient_add_at I hd₁ hd₂, linearizedPLaplaceTensor_add,
+    rw [linearizedPLaplaceFlux, mgradient_add_apply hd₁ hd₂, linearizedPLaplaceTensor_add,
       smul_add, ← linearizedPLaplaceFlux, ← linearizedPLaplaceFlux]
   have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv
   have hdiv : divergence I (linearizedPLaplaceFlux I p w (ψ₁ + ψ₂)) x =
@@ -493,7 +495,8 @@ theorem linearizedPLaplaceDiv_self (p : ℝ) {w : M → ℝ} {x : M}
     have hmc := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
       (FiberBundle.extend E (g x)) hg_md hg_md
     dsimp only at hmc
-    rw [FiberBundle.extend_apply_self, ← real_inner_comm (g x), ← hessian_def] at hmc
+    rw [FiberBundle.extend_apply_self, ← real_inner_comm (g x),
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hmc
     linarith
   have hdh : mvfderiv I h x (g x) = (p / 2 - 1) * f x ^ (p / 2 - 2) * mvfderiv I f x (g x) := by
     have hcomp := mvfderiv_comp_apply_of_differentiableAt hh_d.differentiableAt hf_md (g x)
@@ -606,15 +609,15 @@ theorem mgradient_norm_sq_eq {I : ModelWithCorners ℝ E H} [IsManifold I 2 M]
   dsimp only at hmc
   rw [FiberBundle.extend_apply_self,
     ← real_inner_comm (mgradient I w x) (leviCivitaConnection I M (mgradient I w) x v),
-    ← hessian_def] at hmc
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hmc
   have hmv : mvfderiv I (fun y ↦ ‖mgradient I w y‖ ^ 2) x v =
       2 * hessian I w x v (mgradient I w x) := by
     rw [show (fun y ↦ ‖mgradient I w y‖ ^ 2) =
       fun y ↦ inner ℝ (mgradient I w y) (mgradient I w y) from
         funext fun y ↦ (real_inner_self_eq_norm_sq _).symm]
     linarith
-  rw [inner_mgradient, hmv, hessian_symm x hw v (mgradient I w x), hessian_def,
-    real_inner_smul_left]
+  rw [inner_mgradient, hmv, hessian_symm x hw v (mgradient I w x),
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_smul_left]
 
 /-- Inner product `⟪∇(‖∇w‖²)(x), ∇w(x)⟫ = 2 ‖∇w(x)‖² A_w(x)` at a `C²` point with `∇w(x) ≠ 0`. -/
 theorem inner_mgradient_norm_sq_mgradient {I : ModelWithCorners ℝ E H} [IsManifold I 2 M]
@@ -624,7 +627,8 @@ theorem inner_mgradient_norm_sq_mgradient {I : ModelWithCorners ℝ E H} [IsMani
     inner ℝ (mgradient I (fun y ↦ ‖mgradient I w y‖ ^ 2) x) (mgradient I w x) =
       2 * ‖mgradient I w x‖ ^ 2 * normalizedHessianGrad I w x := by
   have hgn : ‖mgradient I w x‖ ≠ 0 := norm_ne_zero_iff.mpr hgrad
-  rw [mgradient_norm_sq_eq hw, real_inner_smul_left, ← hessian_def, normalizedHessianGrad_def]
+  rw [mgradient_norm_sq_eq hw, real_inner_smul_left,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient, normalizedHessianGrad_def]
   field_simp [hgn]
 
 /-- **Pointwise `p`-Bochner identity for the divergence-form linearized `p`-Laplacian.**
@@ -817,7 +821,8 @@ theorem linearizedPLaplaceDiv_norm_sq_rpow {I : ModelWithCorners ℝ E H}
         (mgradient I w) hgm hgm
       dsimp only at hmc
       rw [← real_inner_comm (mgradient I w y)
-        (leviCivitaConnection I M (mgradient I w) y (mgradient I w y)), ← hessian_def] at hmc
+        (leviCivitaConnection I M (mgradient I w) y (mgradient I w y)),
+        ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hmc
       linarith
     have h2 : mvfderiv I (fun y ↦ mvfderiv I f y (mgradient I w y)) x g =
         2 * mvfderiv I (fun y ↦ hessian I w y (mgradient I w y) (mgradient I w y)) x g := by
@@ -1031,7 +1036,7 @@ theorem hessianSqNorm_ge_norm_mgradient_sq_add_trace_sq
       congr 1; ring_nf
     have hsum_b : ∑ j, hessian I w x ν (b j) ^ 2 =
         ‖leviCivitaConnection I M (mgradient I w) x ν‖ ^ 2 := by
-      simpa only [hessian_def] using b.sum_sq_inner_left
+      simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient] using b.sum_sq_inner_left
         (leviCivitaConnection I M (mgradient I w) x ν)
     rw [hsum_b, hcov_ν, norm_smul, Real.norm_eq_abs,
       abs_of_pos (inv_pos.mpr (mul_pos (by norm_num) hgn)), mul_pow, inv_pow,

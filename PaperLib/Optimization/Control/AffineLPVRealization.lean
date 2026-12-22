@@ -35,6 +35,12 @@ for discrete-time affine linear parameter-varying (AF-LPV) state-space systems b
 - `Dynamics.AffineLPV.exists_minimal_fin_two_rat_witness`,
   `Dynamics.AffineLPV.exists_nonminimal_reducible_rat_witness`,
   `Dynamics.AffineLPV.exists_sharpness_non_linearIndependent_witness`.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +363,7 @@ private lemma reachRestriction_markovParam_and_reach {X : Type*} [Fintype X] [De
     rw [Matrix.mulVecLin_mul, hC i, LinearMap.comp_assoc, hWB v j, ← Matrix.mulVecLin_mul]
   · rw [AffineLPV.isReachable_iff, Submodule.eq_top_iff']
     intro z
-    have hz : inclR z ∈ sys.reachSubmodule := (ΦR z).2
+    have hz : inclR z ∈ sys.reachSubmodule := (ΦR z).property
     have hmap :
         Submodule.map inclR (reachRestriction sys).reachSubmodule = sys.reachSubmodule := by
       rw [AffineLPV.reachSubmodule_def, Submodule.map_iSup]

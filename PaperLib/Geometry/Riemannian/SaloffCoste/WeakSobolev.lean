@@ -38,6 +38,12 @@ derivative bound `|deriv mazyaRamp t| ≤ 8`.
   `(1, 1)`-Poincaré and relative volume decay.
 * `weakSobolevConst`, `weak_sobolev_one_of_poincare`: weak-type `(1, ν/(ν - 1))` Sobolev
   inequality.
+
+## References
+
+* Zhen Qiu, Youde Wang, Jun Yang, *Gradient estimates for $p$-Laplacian equation with cubic
+  polynomial nonlinearity on Riemannian manifolds*, arXiv:2603.00933 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,17 +338,17 @@ theorem measure_ball_inter_lt_dyadicMaximal_le [SecondCountableTopology X] [Bore
         linarith [dist_triangle z y o, mem_ball.mp hz, mem_ball.mp (hUE hy).1, hrad_half y (hUE hy)]
     calc t * μ E ≤ t * μ (⋃ y ∈ U, Metric.ball y (4 * rad y)) :=
           mul_le_mul_of_nonneg_left (measure_mono hE_cov) bot_le
-      _ ≤ t * ∑' y : U, μ (Metric.ball y.1 (4 * rad y.1)) := by
+      _ ≤ t * ∑' y : U, μ (Metric.ball y.val (4 * rad y.val)) := by
           refine mul_le_mul_of_nonneg_left ?_ bot_le
           have : Countable U := hU_count.to_subtype
           rw [biUnion_eq_iUnion]; exact measure_iUnion_le _
-      _ = ∑' y : U, t * μ (Metric.ball y.1 (4 * rad y.1)) := ENNReal.tsum_mul_left.symm
-      _ ≤ ∑' y : U, ENNReal.ofReal (C_D ^ 3) * (t * μ (Metric.ball y.1 (rad y.1))) :=
+      _ = ∑' y : U, t * μ (Metric.ball y.val (4 * rad y.val)) := ENNReal.tsum_mul_left.symm
+      _ ≤ ∑' y : U, ENNReal.ofReal (C_D ^ 3) * (t * μ (Metric.ball y.val (rad y.val))) :=
           tsum_le_tsum fun y ↦
-            (mul_le_mul_of_nonneg_left (hdoub4 y.1 y.2) bot_le).trans_eq (by ring)
-      _ ≤ ∑' y : U, ENNReal.ofReal (C_D ^ 3) * ∫⁻ z in Metric.ball y.1 (rad y.1), f z ∂μ :=
-          tsum_le_tsum fun y ↦ mul_le_mul_of_nonneg_left (hrad_spec y.1 (hUE y.2)) bot_le
-      _ = ENNReal.ofReal (C_D ^ 3) * ∑' y : U, ∫⁻ z in Metric.ball y.1 (rad y.1), f z ∂μ :=
+            (mul_le_mul_of_nonneg_left (hdoub4 y.val y.property) bot_le).trans_eq (by ring)
+      _ ≤ ∑' y : U, ENNReal.ofReal (C_D ^ 3) * ∫⁻ z in Metric.ball y.val (rad y.val), f z ∂μ :=
+          tsum_le_tsum fun y ↦ mul_le_mul_of_nonneg_left (hrad_spec y.val (hUE y.property)) bot_le
+      _ = ENNReal.ofReal (C_D ^ 3) * ∑' y : U, ∫⁻ z in Metric.ball y.val (rad y.val), f z ∂μ :=
           ENNReal.tsum_mul_left
       _ = ENNReal.ofReal (C_D ^ 3) * ∫⁻ z in ⋃ y ∈ U, Metric.ball y (rad y), f z ∂μ := by
           congr 1

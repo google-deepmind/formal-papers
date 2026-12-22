@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Independence.Basic
@@ -17,17 +18,20 @@ import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
-# Product-Space Reduction, Entry Truncation, and Complex Hanson--Wright Bounds
+# Canonical Hermitian Coordinate Model, Product-Space Reduction, and Hanson--Wright Bounds
 
-Under standard Lean axioms, reduction toolkit for real symmetric asymptotic generalized Wigner
-matrices:
+Under standard Lean axioms, canonical real/complex Hermitian coordinate model and reduction toolkit
+for generalized Wigner matrices:
 
-1. **Upper-triangular parametrization and product-space pushforward**: `symMatrixOfUpper` and
-   `realUpperCoord` identify real symmetric `N × N` Hermitian matrices with real vectors indexed by
-   `{ij : Fin N × Fin N // ij.1 ≤ ij.2}`. Pushing forward any real symmetric asymptotic Wigner
-   ensemble `(Ω, P, H)` in any universe `u` yields a `Type 0` product probability space
-   `Measure.pi ν` preserving `IsAsymptoticWignerMatrix`, `IsRealSymmetricEnsemble`, uniform
-   moments, and expectations of continuous bounded spectral observables.
+1. **Canonical complex Hermitian and real symmetric coordinate model**:
+   `hermitianMatrixOfCoords` / `coordsOfHermitianMatrix` identify `Fin N × Fin N → ℝ` with
+   complex Hermitian `N × N` matrices, while `upperToHermitianCoords` / `hermitianToUpperCoords`,
+   `realSymMatrixOfUpper` / `realUpperCoordOfReal`, and `symMatrixOfUpper` / `realUpperCoord`
+   restrict to upper-triangular real vectors `{ij : Fin N × Fin N // ij.1 ≤ ij.2}`. Pushing forward
+   any real symmetric asymptotic Wigner ensemble `(Ω, P, H)` in any universe `u` yields a `Type 0`
+   product probability space `Measure.pi ν` preserving `IsAsymptoticWignerMatrix`,
+   `IsRealSymmetricEnsemble`, uniform moments, and expectations of continuous bounded spectral
+   observables.
 2. **Entrywise truncation and recentering**: `bggTruncR`, `truncCentered`, and `truncSymMatrix`
    truncate entries at scale `R = K / √N` and recenter them, producing bounded zero-mean
    independent entries with explicit Hoeffding sub-Gaussian parameter `R ^ 2`, `O(K^{-(k-2)} / N)`
@@ -38,6 +42,9 @@ matrices:
 
 ## Main declarations
 
+* `ProbabilityTheory.hermitianMatrixOfCoords`, `ProbabilityTheory.coordsOfHermitianMatrix`,
+  `ProbabilityTheory.upperToHermitianCoords`, `ProbabilityTheory.hermitianToUpperCoords`,
+  `ProbabilityTheory.realSymMatrixOfUpper`, `ProbabilityTheory.realUpperCoordOfReal`.
 * `ProbabilityTheory.symMatrixOfUpper`, `ProbabilityTheory.realUpperCoord`,
   `ProbabilityTheory.map_realUpperCoord_eq_pi`,
   `ProbabilityTheory.integral_eq_integral_pi_symMatrixOfUpper`,
@@ -63,70 +70,397 @@ open scoped ENNReal Matrix Matrix.Norms.L2Operator NNReal Topology
 
 namespace ProbabilityTheory
 
-/-! ### 1. Upper-triangular coordinates and real symmetric matrix builder -/
+/-! ### 1. Canonical real/complex Hermitian coordinate model -/
+
+section HermitianCoords
+
+/-- Canonical complex Hermitian `N × N` matrix reconstructed from real coordinates
+`x : Fin N × Fin N → ℝ`, using `x (i, j)` for the real part (`i ≤ j`) and `x (j, i)` for the
+imaginary part (`i < j`). -/
+def hermitianMatrixOfCoords {N : ℕ} (x : Fin N × Fin N → ℝ) : Matrix (Fin N) (Fin N) ℂ :=
+  Matrix.of fun i j ↦
+    if i = j then (x (i, i) : ℂ)
+    else if i < j then (x (i, j) : ℂ) + (x (j, i) : ℂ) * Complex.I
+    else (x (j, i) : ℂ) - (x (i, j) : ℂ) * Complex.I
+
+/-- Definitional expansion of `ProbabilityTheory.hermitianMatrixOfCoords`. -/
+theorem hermitianMatrixOfCoords_def {N : ℕ} (x : Fin N × Fin N → ℝ) :
+    hermitianMatrixOfCoords x = Matrix.of fun i j ↦
+      if i = j then (x (i, i) : ℂ)
+      else if i < j then (x (i, j) : ℂ) + (x (j, i) : ℂ) * Complex.I
+      else (x (j, i) : ℂ) - (x (i, j) : ℂ) * Complex.I := (rfl)
+
+@[simp] theorem hermitianMatrixOfCoords_zero {N : ℕ} :
+    hermitianMatrixOfCoords (0 : Fin N × Fin N → ℝ) = 0 := by
+  ext i j; simp [hermitianMatrixOfCoords_def]
+
+@[simp, grind =] theorem hermitianMatrixOfCoords_apply_self {N : ℕ} (x : Fin N × Fin N → ℝ)
+    (i : Fin N) : hermitianMatrixOfCoords x i i = (x (i, i) : ℂ) := by
+  simp [hermitianMatrixOfCoords_def]
+
+@[simp, grind =] theorem hermitianMatrixOfCoords_apply_of_lt {N : ℕ} (x : Fin N × Fin N → ℝ)
+    {i j : Fin N} (hij : i < j) :
+    hermitianMatrixOfCoords x i j = (x (i, j) : ℂ) + (x (j, i) : ℂ) * Complex.I := by
+  simp [hermitianMatrixOfCoords_def, hij.ne, hij]
+
+@[simp, grind =] theorem hermitianMatrixOfCoords_apply_of_gt {N : ℕ} (x : Fin N × Fin N → ℝ)
+    {i j : Fin N} (hji : j < i) :
+    hermitianMatrixOfCoords x i j = (x (j, i) : ℂ) - (x (i, j) : ℂ) * Complex.I := by
+  simp [hermitianMatrixOfCoords_def, hji.ne', not_lt.mpr hji.le]
+
+theorem hermitianMatrixOfCoords_apply_re_of_le {N : ℕ} (x : Fin N × Fin N → ℝ) {i j : Fin N}
+    (hij : i ≤ j) : (hermitianMatrixOfCoords x i j).re = x (i, j) := by
+  rcases eq_or_lt_of_le hij with rfl | hlt <;> simp [*]
+
+theorem hermitianMatrixOfCoords_apply_im_of_le {N : ℕ} (x : Fin N × Fin N → ℝ) {i j : Fin N}
+    (hij : i ≤ j) : (hermitianMatrixOfCoords x i j).im = if i = j then 0 else x (j, i) := by
+  rcases eq_or_lt_of_le hij with rfl | hlt
+  · simp
+  · simp [hlt, hlt.ne]
+
+theorem norm_sq_hermitianMatrixOfCoords_of_lt {N : ℕ} (x : Fin N × Fin N → ℝ) {i j : Fin N}
+    (hij : i < j) : ‖hermitianMatrixOfCoords x i j‖ ^ 2 = x (i, j) ^ 2 + x (j, i) ^ 2 := by
+  rw [hermitianMatrixOfCoords_apply_of_lt x hij, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp [pow_two]
+
+theorem norm_sq_hermitianMatrixOfCoords_of_gt {N : ℕ} (x : Fin N × Fin N → ℝ) {i j : Fin N}
+    (hji : j < i) : ‖hermitianMatrixOfCoords x i j‖ ^ 2 = x (j, i) ^ 2 + x (i, j) ^ 2 := by
+  rw [hermitianMatrixOfCoords_apply_of_gt x hji, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp [pow_two]
+
+/-- Every matrix constructed by `hermitianMatrixOfCoords` is Hermitian. -/
+theorem isHermitian_hermitianMatrixOfCoords {N : ℕ} (x : Fin N × Fin N → ℝ) :
+    (hermitianMatrixOfCoords x).IsHermitian := by
+  ext i j; simp only [Matrix.conjTranspose_apply]
+  rcases lt_trichotomy i j with hij | rfl | hji <;> simp [*, sub_eq_add_neg]
+
+/-- `hermitianMatrixOfCoords` is additive. -/
+theorem hermitianMatrixOfCoords_add {N : ℕ} (x y : Fin N × Fin N → ℝ) :
+    hermitianMatrixOfCoords (x + y) = hermitianMatrixOfCoords x + hermitianMatrixOfCoords y := by
+  ext i j; rcases lt_trichotomy i j with hij | rfl | hji <;> simp [*] <;> ring
+
+/-- `hermitianMatrixOfCoords` commutes with real scalar multiplication. -/
+theorem hermitianMatrixOfCoords_smul {N : ℕ} (r : ℝ) (x : Fin N × Fin N → ℝ) :
+    hermitianMatrixOfCoords (r • x) = (r : ℂ) • hermitianMatrixOfCoords x := by
+  ext i j; rcases lt_trichotomy i j with hij | rfl | hji <;> simp [*] <;> ring
+
+/-- Entrywise continuity of `hermitianMatrixOfCoords`. -/
+@[fun_prop] theorem continuous_hermitianMatrixOfCoords_apply {N : ℕ} (i j : Fin N) :
+    Continuous fun x : Fin N × Fin N → ℝ ↦ hermitianMatrixOfCoords x i j := by
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · simp_rw [hermitianMatrixOfCoords_apply_of_lt _ hij]; fun_prop
+  · simp_rw [hermitianMatrixOfCoords_apply_self]; fun_prop
+  · simp_rw [hermitianMatrixOfCoords_apply_of_gt _ hji]; fun_prop
+
+/-- Continuity of `hermitianMatrixOfCoords` into `Matrix (Fin N) (Fin N) ℂ`. -/
+@[fun_prop] theorem continuous_hermitianMatrixOfCoords (N : ℕ) :
+    Continuous (hermitianMatrixOfCoords (N := N)) :=
+  continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_hermitianMatrixOfCoords_apply i j
+
+/-- Continuity of `hermitianMatrixOfCoords` into the Hermitian matrix subtype. -/
+@[fun_prop] theorem continuous_hermitianMatrixOfCoords_hermitian (N : ℕ) :
+    Continuous fun x : Fin N × Fin N → ℝ ↦
+      (⟨hermitianMatrixOfCoords x, isHermitian_hermitianMatrixOfCoords x⟩ :
+        {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian}) :=
+  (continuous_hermitianMatrixOfCoords N).subtype_mk _
+
+/-- Entrywise measurability of `hermitianMatrixOfCoords`. -/
+theorem measurable_hermitianMatrixOfCoords_apply {N : ℕ} (i j : Fin N) :
+    Measurable fun x : Fin N × Fin N → ℝ ↦ hermitianMatrixOfCoords x i j :=
+  (continuous_hermitianMatrixOfCoords_apply i j).measurable
+
+/-- Extract canonical real coordinates `Fin N × Fin N → ℝ` from a complex matrix:
+`(A p.1 p.2).re` for `p.1 ≤ p.2` and `(A p.2 p.1).im` for `p.2 < p.1`. -/
+def coordsOfHermitianMatrix {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (p : Fin N × Fin N) : ℝ :=
+  if p.1 ≤ p.2 then (A p.1 p.2).re else (A p.2 p.1).im
+
+/-- Definitional expansion of `ProbabilityTheory.coordsOfHermitianMatrix`. -/
+theorem coordsOfHermitianMatrix_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (p : Fin N × Fin N) :
+    coordsOfHermitianMatrix A p = if p.1 ≤ p.2 then (A p.1 p.2).re else (A p.2 p.1).im := (rfl)
+
+@[simp, grind =] theorem coordsOfHermitianMatrix_of_le {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
+    {p : Fin N × Fin N} (h : p.1 ≤ p.2) : coordsOfHermitianMatrix A p = (A p.1 p.2).re := by
+  simp [coordsOfHermitianMatrix_def, h]
+
+@[simp, grind =] theorem coordsOfHermitianMatrix_of_gt {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
+    {p : Fin N × Fin N} (h : p.2 < p.1) : coordsOfHermitianMatrix A p = (A p.2 p.1).im := by
+  simp [coordsOfHermitianMatrix_def, not_le.mpr h]
+
+/-- Left-inverse reconstruction for Hermitian complex matrices. -/
+theorem hermitianMatrixOfCoords_coordsOfHermitianMatrix {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
+    (hA : A.IsHermitian) : hermitianMatrixOfCoords (coordsOfHermitianMatrix A) = A := by
+  ext i j; rcases lt_trichotomy i j with hlt | rfl | hgt
+  · rw [hermitianMatrixOfCoords_apply_of_lt _ hlt, coordsOfHermitianMatrix_of_le _ hlt.le,
+      coordsOfHermitianMatrix_of_gt _ hlt, Complex.re_add_im]
+  · rw [hermitianMatrixOfCoords_apply_self, coordsOfHermitianMatrix_of_le _ le_rfl]
+    have him : (A i i).im = 0 := by
+      have hc := congr_fun (congr_fun hA.eq i) i
+      simp only [Matrix.conjTranspose_apply, Complex.star_def, Complex.conj_im, Complex.ext_iff]
+        at hc
+      linarith
+    exact Complex.ext rfl (by simp [him])
+  · rw [hermitianMatrixOfCoords_apply_of_gt _ hgt, coordsOfHermitianMatrix_of_le _ hgt.le,
+      coordsOfHermitianMatrix_of_gt _ hgt]
+    have hc := congr_fun (congr_fun hA.eq i) j
+    have hre : (A j i).re = (A i j).re := by
+      simpa [Matrix.conjTranspose_apply] using congr_arg Complex.re hc
+    have him : -(A j i).im = (A i j).im := by
+      simpa [Matrix.conjTranspose_apply] using congr_arg Complex.im hc
+    exact Complex.ext (by simp [hre]) (by simp [him])
+
+/-- Right-inverse coordinate extraction on `hermitianMatrixOfCoords`. -/
+theorem coordsOfHermitianMatrix_hermitianMatrixOfCoords {N : ℕ} (x : Fin N × Fin N → ℝ) :
+    coordsOfHermitianMatrix (hermitianMatrixOfCoords x) = x := by
+  ext p; by_cases h : p.1 ≤ p.2
+  · rw [coordsOfHermitianMatrix_of_le _ h, hermitianMatrixOfCoords_apply_re_of_le x h]
+  · have hlt : p.2 < p.1 := lt_of_not_ge h
+    rw [coordsOfHermitianMatrix_of_gt _ hlt, hermitianMatrixOfCoords_apply_im_of_le x hlt.le]
+    simp [hlt.ne]
+
+/-- Measurability of extracting a coordinate `coordsOfHermitianMatrix (H ω) p`. -/
+theorem measurable_coordsOfHermitianMatrix_apply {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
+    {H : Ω → Matrix (Fin N) (Fin N) ℂ} (hH : ∀ i j : Fin N, Measurable fun ω ↦ H ω i j)
+    (p : Fin N × Fin N) : Measurable fun ω ↦ coordsOfHermitianMatrix (H ω) p := by
+  by_cases h : p.1 ≤ p.2
+  · simp_rw [coordsOfHermitianMatrix_of_le _ h]
+    exact Complex.continuous_re.measurable.comp (hH _ _)
+  · simp_rw [coordsOfHermitianMatrix_of_gt _ (lt_of_not_ge h)]
+    exact Complex.continuous_im.measurable.comp (hH _ _)
+
+end HermitianCoords
 
 section UpperTri
 
+/-- Embed upper-triangular real coordinates `{ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ` into
+full Hermitian coordinates `Fin N × Fin N → ℝ` by zero-padding the strict lower triangle. -/
+def upperToHermitianCoords {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    Fin N × Fin N → ℝ := fun p ↦ if h : p.1 ≤ p.2 then x ⟨p, h⟩ else 0
+
+/-- Definitional expansion of `ProbabilityTheory.upperToHermitianCoords`. -/
+theorem upperToHermitianCoords_def {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    upperToHermitianCoords x = fun p ↦ if h : p.1 ≤ p.2 then x ⟨p, h⟩ else 0 := (rfl)
+
+@[simp] theorem upperToHermitianCoords_of_le {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ)
+    {p : Fin N × Fin N} (h : p.1 ≤ p.2) : upperToHermitianCoords x p = x ⟨p, h⟩ := by
+  simp [upperToHermitianCoords_def, h]
+
+@[simp] theorem upperToHermitianCoords_of_gt {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ)
+    {p : Fin N × Fin N} (h : p.2 < p.1) : upperToHermitianCoords x p = 0 := by
+  simp [upperToHermitianCoords_def, not_le.mpr h]
+
+/-- `upperToHermitianCoords` is additive. -/
+theorem upperToHermitianCoords_add {N : ℕ} (x y : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    upperToHermitianCoords (x + y) = upperToHermitianCoords x + upperToHermitianCoords y := by
+  ext p; by_cases h : p.1 ≤ p.2 <;> simp [upperToHermitianCoords_def, h]
+
+/-- `upperToHermitianCoords` commutes with scalar multiplication. -/
+theorem upperToHermitianCoords_smul {N : ℕ} (r : ℝ)
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    upperToHermitianCoords (r • x) = r • upperToHermitianCoords x := by
+  ext p; by_cases h : p.1 ≤ p.2 <;> simp [upperToHermitianCoords_def, h]
+
+/-- Continuity of `upperToHermitianCoords`. -/
+@[fun_prop] theorem continuous_upperToHermitianCoords (N : ℕ) :
+    Continuous (upperToHermitianCoords (N := N)) :=
+  continuous_pi fun p ↦ by
+    by_cases h : p.1 ≤ p.2
+    · simp_rw [upperToHermitianCoords_of_le _ h]
+      exact continuous_apply (⟨p, h⟩ : {ij : Fin N × Fin N // ij.1 ≤ ij.2})
+    · simp_rw [upperToHermitianCoords_of_gt _ (lt_of_not_ge h)]; exact continuous_const
+
+/-- Restrict full Hermitian coordinates `Fin N × Fin N → ℝ` to upper-triangular indices. -/
+def hermitianToUpperCoords {N : ℕ} (x : Fin N × Fin N → ℝ) :
+    {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ := fun p ↦ x p.val
+
+/-- Definitional expansion of `ProbabilityTheory.hermitianToUpperCoords`. -/
+theorem hermitianToUpperCoords_def {N : ℕ} (x : Fin N × Fin N → ℝ) :
+    hermitianToUpperCoords x = fun p ↦ x p.val := (rfl)
+
+@[simp] theorem hermitianToUpperCoords_upperToHermitianCoords {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    hermitianToUpperCoords (upperToHermitianCoords x) = x := by
+  ext p; simp [hermitianToUpperCoords_def, p.property]
+
+/-- Canonical real symmetric `N × N` matrix built from upper-triangular real coordinates. -/
+def realSymMatrixOfUpper {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    Matrix (Fin N) (Fin N) ℝ :=
+  (hermitianMatrixOfCoords (upperToHermitianCoords x)).map Complex.re
+
+/-- Definitional expansion of `ProbabilityTheory.realSymMatrixOfUpper`. -/
+theorem realSymMatrixOfUpper_def {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    realSymMatrixOfUpper x = Matrix.of fun i j ↦
+      if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), le_of_not_ge h⟩ := by
+  ext i j; rw [realSymMatrixOfUpper, Matrix.map_apply, Matrix.of_apply]
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · simp [hermitianMatrixOfCoords_apply_of_lt _ hij, hij.le]
+  · simp [hermitianMatrixOfCoords_apply_self]
+  · simp [hermitianMatrixOfCoords_apply_of_gt _ hji, not_le.mpr hji, hji.le]
+
+@[simp, grind =] theorem realSymMatrixOfUpper_apply_of_le {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) {i j : Fin N} (hij : i ≤ j) :
+    realSymMatrixOfUpper x i j = x ⟨(i, j), hij⟩ := by simp [realSymMatrixOfUpper_def, hij]
+
+@[simp, grind =] theorem realSymMatrixOfUpper_apply_of_gt {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) {i j : Fin N} (hji : j < i) :
+    realSymMatrixOfUpper x i j = x ⟨(j, i), hji.le⟩ := by
+  simp [realSymMatrixOfUpper_def, not_le.mpr hji]
+
+/-- Every matrix constructed by `realSymMatrixOfUpper` is symmetric (`IsHermitian` over `ℝ`). -/
+theorem isHermitian_realSymMatrixOfUpper {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) : (realSymMatrixOfUpper x).IsHermitian := by
+  ext i j
+  have hc := congr_fun (congr_fun (isHermitian_hermitianMatrixOfCoords
+    (upperToHermitianCoords x)).eq i) j
+  simpa [realSymMatrixOfUpper, Matrix.conjTranspose_apply, star_trivial] using
+    congr_arg Complex.re hc
+
+/-- `realSymMatrixOfUpper` is additive. -/
+theorem realSymMatrixOfUpper_add {N : ℕ} (x y : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    realSymMatrixOfUpper (x + y) = realSymMatrixOfUpper x + realSymMatrixOfUpper y := by
+  ext i j; simp [realSymMatrixOfUpper, upperToHermitianCoords_add, hermitianMatrixOfCoords_add]
+
+/-- `realSymMatrixOfUpper` commutes with scalar multiplication. -/
+theorem realSymMatrixOfUpper_smul {N : ℕ} (r : ℝ)
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    realSymMatrixOfUpper (r • x) = r • realSymMatrixOfUpper x := by
+  ext i j; simp [realSymMatrixOfUpper, upperToHermitianCoords_smul, hermitianMatrixOfCoords_smul]
+
+/-- Continuity of `realSymMatrixOfUpper` into `Matrix (Fin N) (Fin N) ℝ`. -/
+@[fun_prop] theorem continuous_realSymMatrixOfUpper (N : ℕ) :
+    Continuous (realSymMatrixOfUpper (N := N)) := by
+  change Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
+    fun i j ↦ (hermitianMatrixOfCoords (upperToHermitianCoords x) i j).re
+  exact continuous_pi fun i ↦ continuous_pi fun j ↦ Complex.continuous_re.comp
+    ((continuous_hermitianMatrixOfCoords_apply i j).comp (continuous_upperToHermitianCoords N))
+
+/-- Extract the upper-triangular entries of a real `N × N` matrix. -/
+def realUpperCoordOfReal {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) :
+    {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ :=
+  hermitianToUpperCoords (coordsOfHermitianMatrix (A.map Complex.ofReal))
+
+/-- Definitional expansion of `ProbabilityTheory.realUpperCoordOfReal`. -/
+theorem realUpperCoordOfReal_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) :
+    realUpperCoordOfReal A = fun p ↦ A p.val.1 p.val.2 := by
+  ext p; simp [realUpperCoordOfReal, hermitianToUpperCoords_def, p.property]
+
+/-- `realUpperCoordOfReal` is a left inverse of `realSymMatrixOfUpper`. -/
+@[simp] theorem realUpperCoordOfReal_realSymMatrixOfUpper {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    realUpperCoordOfReal (realSymMatrixOfUpper x) = x := by
+  ext p; rw [realUpperCoordOfReal_def]; exact realSymMatrixOfUpper_apply_of_le _ p.property
+
+/-- `realSymMatrixOfUpper` is a left inverse of `realUpperCoordOfReal` on symmetric matrices. -/
+theorem realSymMatrixOfUpper_realUpperCoordOfReal {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
+    (hA : A.IsHermitian) : realSymMatrixOfUpper (realUpperCoordOfReal A) = A := by
+  ext i j; rcases le_total i j with hij | hji
+  · rw [realSymMatrixOfUpper_apply_of_le _ hij, realUpperCoordOfReal_def]
+  · rcases eq_or_lt_of_le hji with rfl | hlt
+    · rw [realSymMatrixOfUpper_apply_of_le _ le_rfl, realUpperCoordOfReal_def]
+    · rw [realSymMatrixOfUpper_apply_of_gt _ hlt, realUpperCoordOfReal_def]
+      simpa [Matrix.conjTranspose_apply, star_trivial] using congr_fun (congr_fun hA.eq i) j
+
+/-- Exact trace of the product of two real symmetric matrices in upper-triangular coordinates. -/
+theorem trace_mul_realSymMatrixOfUpper {N : ℕ}
+    (a b : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    (realSymMatrixOfUpper a * realSymMatrixOfUpper b).trace =
+      (∑ i : Fin N, a ⟨(i, i), le_rfl⟩ * b ⟨(i, i), le_rfl⟩) +
+      2 * ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, a ⟨p.val, p.property.le⟩ * b ⟨p.val,
+          p.property.le⟩ := by
+  let f : Fin N × Fin N → ℝ := fun p ↦
+    realSymMatrixOfUpper a p.1 p.2 * realSymMatrixOfUpper b p.2 p.1
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+  rw [← Fintype.sum_prod_type (f := f)]
+  let D := (Finset.univ : Finset (Fin N × Fin N)).filter (fun p ↦ p.1 = p.2)
+  let U := (Finset.univ : Finset (Fin N × Fin N)).filter (fun p ↦ p.1 < p.2)
+  let L := (Finset.univ : Finset (Fin N × Fin N)).filter (fun p ↦ p.2 < p.1)
+  have hpart : (Finset.univ : Finset (Fin N × Fin N)) = D ∪ (U ∪ L) := by
+    ext ⟨i, j⟩
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [D, U, L, h, h.ne]
+    · simp [D, U, L]
+    · simp [D, U, L, h, h.ne']
+  have hd1 : Disjoint D (U ∪ L) := Finset.disjoint_union_right.mpr
+    ⟨Finset.disjoint_filter.mpr fun p _ heq hlt ↦ ne_of_lt hlt heq,
+     Finset.disjoint_filter.mpr fun p _ heq hgt ↦ ne_of_gt hgt heq⟩
+  have hd2 : Disjoint U L := Finset.disjoint_filter.mpr fun p _ h1 h2 ↦ lt_asymm h1 h2
+  rw [hpart, Finset.sum_union hd1, Finset.sum_union hd2]
+  have hdiag : ∑ p ∈ D, f p = ∑ i : Fin N, a ⟨(i, i), le_rfl⟩ * b ⟨(i, i), le_rfl⟩ := by
+    refine Finset.sum_bij (fun p _ ↦ p.1) (fun _ _ ↦ Finset.mem_univ _)
+      (fun ⟨i₁, j₁⟩ h1 ⟨i₂, j₂⟩ h2 h ↦ ?_) (fun i _ ↦ ⟨(i, i), by simp [D], rfl⟩)
+      (fun ⟨i, j⟩ h ↦ ?_)
+    · have hij1 : i₁ = j₁ := (Finset.mem_filter.mp h1).2
+      have hij2 : i₂ = j₂ := (Finset.mem_filter.mp h2).2
+      subst hij1; subst hij2; cases h; rfl
+    · have hij : i = j := (Finset.mem_filter.mp h).2; subst hij; simp [f]
+  have hupper : ∑ p ∈ U, f p =
+      ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, a ⟨p.val, p.property.le⟩ * b ⟨p.val,
+          p.property.le⟩ := by
+    rw [← Finset.sum_coe_sort]
+    refine Fintype.sum_equiv (Equiv.subtypeEquivRight (by simp [U])) _ _ fun p ↦ ?_
+    have hlt : p.val.1 < p.val.2 := (Finset.mem_filter.mp p.property).2
+    simp [f, realSymMatrixOfUpper_apply_of_le _ hlt.le, realSymMatrixOfUpper_apply_of_gt _ hlt]
+  have hlower : ∑ p ∈ L, f p = ∑ p ∈ U, f p := by
+    refine Finset.sum_bij (fun p _ ↦ Prod.swap p)
+      (fun ⟨i, j⟩ h ↦ by simpa [U] using (Finset.mem_filter.mp h).2)
+      (fun _ _ _ _ h ↦ Prod.swap_injective h)
+      (fun ⟨i, j⟩ h ↦ ⟨(j, i), by simpa [L] using (Finset.mem_filter.mp h).2, rfl⟩)
+      (fun ⟨i, j⟩ h ↦ ?_)
+    have hgt : j < i := (Finset.mem_filter.mp h).2
+    simp [f, realSymMatrixOfUpper_apply_of_le _ hgt.le, realSymMatrixOfUpper_apply_of_gt _ hgt]
+  rw [hdiag, hlower, hupper]; ring
+
 /-- Build a real symmetric `N × N` complex matrix from its upper-triangular real coordinates. -/
 def symMatrixOfUpper {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-    Matrix (Fin N) (Fin N) ℂ :=
-  Matrix.of fun i j ↦
-    if h : i ≤ j then (x ⟨(i, j), h⟩ : ℂ) else (x ⟨(j, i), le_of_not_ge h⟩ : ℂ)
+    Matrix (Fin N) (Fin N) ℂ := hermitianMatrixOfCoords (upperToHermitianCoords x)
+
+/-- Casting `realSymMatrixOfUpper x` to `ℂ` yields `symMatrixOfUpper x`. -/
+theorem map_ofReal_realSymMatrixOfUpper {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    (realSymMatrixOfUpper x).map Complex.ofReal = symMatrixOfUpper x := by
+  ext i j; rcases lt_trichotomy i j with hij | rfl | hji
+  · simp [symMatrixOfUpper, hij, hij.le]
+  · simp [symMatrixOfUpper]
+  · simp [symMatrixOfUpper, hji, hji.le]
 
 /-- Definitional expansion of `ProbabilityTheory.symMatrixOfUpper`. -/
 theorem symMatrixOfUpper_def {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
     symMatrixOfUpper x = Matrix.of fun i j ↦
-      if h : i ≤ j then (x ⟨(i, j), h⟩ : ℂ) else (x ⟨(j, i), le_of_not_ge h⟩ : ℂ) := (rfl)
+      if h : i ≤ j then (x ⟨(i, j), h⟩ : ℂ) else (x ⟨(j, i), le_of_not_ge h⟩ : ℂ) := by
+  rw [← map_ofReal_realSymMatrixOfUpper]; ext i j
+  rw [Matrix.map_apply, realSymMatrixOfUpper_def, Matrix.of_apply, Matrix.of_apply]
+  split_ifs <;> rfl
 
-@[simp, grind =]
-theorem symMatrixOfUpper_apply_of_le {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ)
-    {i j : Fin N} (hij : i ≤ j) :
-    symMatrixOfUpper x i j = (x ⟨(i, j), hij⟩ : ℂ) := by
-  simp [symMatrixOfUpper_def, hij]
+@[simp, grind =] theorem symMatrixOfUpper_apply_of_le {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) {i j : Fin N} (hij : i ≤ j) :
+    symMatrixOfUpper x i j = (x ⟨(i, j), hij⟩ : ℂ) := by simp [symMatrixOfUpper_def, hij]
 
-@[simp, grind =]
-theorem symMatrixOfUpper_apply_of_gt {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ)
-    {i j : Fin N} (hji : j < i) :
+@[simp, grind =] theorem symMatrixOfUpper_apply_of_gt {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) {i j : Fin N} (hji : j < i) :
     symMatrixOfUpper x i j = (x ⟨(j, i), hji.le⟩ : ℂ) := by
   simp [symMatrixOfUpper_def, not_le.mpr hji]
 
 /-- Every matrix constructed by `symMatrixOfUpper` is Hermitian. -/
 theorem isHermitian_symMatrixOfUpper {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-    (symMatrixOfUpper x).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, symMatrixOfUpper_def, Matrix.of_apply]
-  rcases lt_trichotomy i j with hij | rfl | hji
-  · simp [hij.le, not_le.mpr hij]
-  · simp
-  · simp [hji.le, not_le.mpr hji]
+    (symMatrixOfUpper x).IsHermitian :=
+  isHermitian_hermitianMatrixOfCoords (upperToHermitianCoords x)
 
 /-- Every matrix constructed by `symMatrixOfUpper` has vanishing imaginary parts. -/
 theorem isRealSymmetricEnsemble_symMatrixOfUpper (N : ℕ) :
     IsRealSymmetricEnsemble (symMatrixOfUpper (N := N)) :=
   (isRealSymmetricEnsemble_def _).mpr fun x i j ↦ by
-    rw [symMatrixOfUpper_def, Matrix.of_apply]
-    split_ifs <;> simp
+    rw [symMatrixOfUpper_def, Matrix.of_apply]; split_ifs <;> simp
 
 /-- Entrywise continuity of `symMatrixOfUpper`. -/
-@[fun_prop]
-theorem continuous_symMatrixOfUpper_apply {N : ℕ} (i j : Fin N) :
-    Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦ symMatrixOfUpper x i j := by
-  simp only [symMatrixOfUpper_def, Matrix.of_apply]
-  split_ifs with h
-  · exact Complex.continuous_ofReal.comp
-      (continuous_apply (⟨(i, j), h⟩ : {ij : Fin N × Fin N // ij.1 ≤ ij.2}))
-  · exact Complex.continuous_ofReal.comp
-      (continuous_apply (⟨(j, i), le_of_not_ge h⟩ : {ij : Fin N × Fin N // ij.1 ≤ ij.2}))
+@[fun_prop] theorem continuous_symMatrixOfUpper_apply {N : ℕ} (i j : Fin N) :
+    Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦ symMatrixOfUpper x i j :=
+  (continuous_hermitianMatrixOfCoords_apply i j).comp (continuous_upperToHermitianCoords N)
 
 /-- Continuity of `symMatrixOfUpper` into `Matrix (Fin N) (Fin N) ℂ`. -/
-@[fun_prop]
-theorem continuous_symMatrixOfUpper (N : ℕ) :
-    Continuous (symMatrixOfUpper (N := N)) :=
+@[fun_prop] theorem continuous_symMatrixOfUpper (N : ℕ) : Continuous (symMatrixOfUpper (N := N)) :=
   continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_symMatrixOfUpper_apply i j
 
 /-- Continuity of `symMatrixOfUpper` into the Hermitian matrix subtype. -/
-@[fun_prop]
-theorem continuous_symMatrixOfUpper_hermitian (N : ℕ) :
+@[fun_prop] theorem continuous_symMatrixOfUpper_hermitian (N : ℕ) :
     Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
       (⟨symMatrixOfUpper x, isHermitian_symMatrixOfUpper x⟩ :
         {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian}) :=
@@ -135,28 +469,23 @@ theorem continuous_symMatrixOfUpper_hermitian (N : ℕ) :
 /-- Extract the real parts of the upper-triangular entries of an `N × N` complex matrix. -/
 def realUpperCoord {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
     {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ :=
-  fun p ↦ (A p.1.1 p.1.2).re
+  hermitianToUpperCoords (coordsOfHermitianMatrix A)
 
 /-- Definitional expansion of `ProbabilityTheory.realUpperCoord`. -/
 theorem realUpperCoord_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
-    realUpperCoord A = fun p ↦ (A p.1.1 p.1.2).re := (rfl)
+    realUpperCoord A = fun p ↦ (A p.val.1 p.val.2).re := by
+  ext p; simp [realUpperCoord, hermitianToUpperCoords_def, p.property]
 
 /-- Reconstruction of a real symmetric Hermitian matrix from its upper-triangular real entries. -/
 theorem symMatrixOfUpper_realUpperCoord {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) (hR : ∀ i j, (A i j).im = 0) :
     symMatrixOfUpper (realUpperCoord A) = A := by
-  ext i j
-  rcases le_total i j with hij | hji
-  · rw [symMatrixOfUpper_apply_of_le _ hij, realUpperCoord_def]
-    exact Complex.ext rfl (by simp [hR i j])
-  · rcases eq_or_lt_of_le hji with rfl | hlt
-    · rw [symMatrixOfUpper_apply_of_le _ le_rfl, realUpperCoord_def]
-      exact Complex.ext rfl (by simp [hR j j])
-    · rw [symMatrixOfUpper_apply_of_gt _ hlt, realUpperCoord_def]
-      have hsym : A i j = star (A j i) := by
-        simpa [Matrix.conjTranspose_apply] using (congr_fun (congr_fun hA.eq i) j).symm
-      rw [hsym]
-      exact Complex.ext (by simp) (by simp [hR j i])
+  have hcoord : upperToHermitianCoords (realUpperCoord A) = coordsOfHermitianMatrix A := by
+    ext p; by_cases h : p.1 ≤ p.2
+    · simp [realUpperCoord_def, h]
+    · have hlt : p.2 < p.1 := lt_of_not_ge h; simp [hlt, hR p.2 p.1]
+  rw [symMatrixOfUpper, hcoord]
+  exact hermitianMatrixOfCoords_coordsOfHermitianMatrix hA
 
 end UpperTri
 
@@ -173,14 +502,16 @@ theorem map_realUpperCoord_eq_pi {c₁ c₂ c₃ : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) :
     P.map (fun ω ↦ realUpperCoord (H ω)) =
       Measure.pi fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-        P.map fun ω ↦ (H ω p.1.1 p.1.2).re := by
+        P.map fun ω ↦ (H ω p.val.1 p.val.2).re := by
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨_, _, _, _, hmeas, hindep, _, _, _, _, _⟩
   have hindep_re :
-      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ (H ω p.1.1 p.1.2).re) P :=
+      iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤
+          ij.2} ↦ fun ω ↦ (H ω p.val.1 p.val.2).re) P :=
     hindep.comp (fun _ z ↦ z.re) (fun _ ↦ Complex.continuous_re.measurable)
-  exact (iIndepFun_iff_map_fun_eq_pi_map (fun (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) ↦
-    (Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)).aemeasurable)).mp hindep_re
+  simpa only [realUpperCoord_def, Function.comp_def] using
+    (iIndepFun_iff_map_fun_eq_pi_map (fun (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) ↦
+      (Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)).aemeasurable)).mp hindep_re
 
 /-- Spectral expectations of a real symmetric asymptotic Wigner matrix equal the corresponding
 product-measure expectations of `symMatrixOfUpper` in `Type 0`. -/
@@ -189,11 +520,12 @@ theorem integral_eq_integral_pi_symMatrixOfUpper {c₁ c₂ c₃ : ℝ}
     {F : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} → ℝ} (hF : Continuous F) :
     ∫ ω, F ⟨H ω, hW.isHermitian ω⟩ ∂P =
       ∫ x, F ⟨symMatrixOfUpper x, isHermitian_symMatrixOfUpper x⟩ ∂(Measure.pi
-        fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ P.map fun ω ↦ (H ω p.1.1 p.1.2).re) := by
+        fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ P.map fun ω ↦ (H ω p.val.1 p.val.2).re) := by
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨_, _, _, hherm, hmeas, _, _, _, _, _, _⟩
-  have hcoord_meas : Measurable fun ω ↦ realUpperCoord (H ω) :=
-    Measurable.of_eval fun p ↦ Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
+  have hcoord_meas : Measurable fun ω ↦ realUpperCoord (H ω) := by
+    simp only [realUpperCoord_def]
+    exact Measurable.of_eval fun p ↦ Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
   have hcomp_meas : Measurable fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
       F ⟨symMatrixOfUpper x, isHermitian_symMatrixOfUpper x⟩ :=
     (hF.comp (continuous_symMatrixOfUpper_hermitian N)).measurable
@@ -210,13 +542,14 @@ theorem isAsymptoticWignerMatrix_pi_symMatrixOfUpper {c₁ c₂ c₃ : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hR : IsRealSymmetricEnsemble H) :
     IsAsymptoticWignerMatrix (symMatrixOfUpper (N := N))
       (Measure.pi fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-        P.map fun ω ↦ (H ω p.1.1 p.1.2).re) c₁ c₂ c₃ := by
+        P.map fun ω ↦ (H ω p.val.1 p.val.2).re) c₁ c₂ c₃ := by
   set ν : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Measure ℝ :=
-    fun p ↦ P.map fun ω ↦ (H ω p.1.1 p.1.2).re
+    fun p ↦ P.map fun ω ↦ (H ω p.val.1 p.val.2).re
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨hc₁, hc₂, hc₃, hherm, hmeas, _, hlp, hmean, hrow, hlo, hhi⟩
-  have hcoord_meas : Measurable fun ω ↦ realUpperCoord (H ω) :=
-    Measurable.of_eval fun p ↦ Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
+  have hcoord_meas : Measurable fun ω ↦ realUpperCoord (H ω) := by
+    simp only [realUpperCoord_def]
+    exact Measurable.of_eval fun p ↦ Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
   have hmp : MeasurePreserving (fun ω ↦ realUpperCoord (H ω)) P (Measure.pi ν) :=
     ⟨hcoord_meas, map_realUpperCoord_eq_pi hW⟩
   have hrec (ω : Ω) : symMatrixOfUpper (realUpperCoord (H ω)) = H ω :=
@@ -233,7 +566,7 @@ theorem isAsymptoticWignerMatrix_pi_symMatrixOfUpper {c₁ c₂ c₃ : ℝ}
     fun i j ↦ (continuous_symMatrixOfUpper_apply i j).measurable, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hpi := iIndepFun_pi (μ := ν) (X := fun _ (t : ℝ) ↦ (t : ℂ))
       (fun _ ↦ Complex.continuous_ofReal.measurable.aemeasurable)
-    exact hpi.congr fun p ↦ .of_forall fun x ↦ (symMatrixOfUpper_apply_of_le x p.2).symm
+    exact hpi.congr fun p ↦ .of_forall fun x ↦ (symMatrixOfUpper_apply_of_le x p.property).symm
   · intro i j
     have hcomp : MemLp ((fun x ↦ symMatrixOfUpper x i j) ∘ fun ω ↦ realUpperCoord (H ω)) 2 P := by
       simpa only [Function.comp_def, hrec] using hlp i j
@@ -254,42 +587,43 @@ theorem isAsymptoticWignerMatrix_pi_symMatrixOfUpper {c₁ c₂ c₃ : ℝ}
 theorem marginal_moments_of_wigner {c₁ c₂ c₃ : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hR : IsRealSymmetricEnsemble H)
     (p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
-    let νp := P.map fun ω ↦ (H ω p.1.1 p.1.2).re
+    let νp := P.map fun ω ↦ (H ω p.val.1 p.val.2).re
     IsProbabilityMeasure νp ∧
     (∫ y, y ∂νp = 0) ∧
-    (∫ y, y ^ 2 ∂νp = ∫ ω, ‖H ω p.1.1 p.1.2‖ ^ 2 ∂P) ∧
-    (∀ q : ℕ, MemLp (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω p.1.1 p.1.2) q P →
+    (∫ y, y ^ 2 ∂νp = ∫ ω, ‖H ω p.val.1 p.val.2‖ ^ 2 ∂P) ∧
+    (∀ q : ℕ, MemLp (fun ω ↦ ((Real.sqrt N : ℝ) : ℂ) * H ω p.val.1 p.val.2) q P →
       MemLp (fun y : ℝ ↦ Real.sqrt N * y) q νp ∧
       ∫ y, |Real.sqrt N * y| ^ q ∂νp =
-        ∫ ω, ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.1.1 p.1.2‖ ^ q ∂P) := by
+        ∫ ω, ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.val.1 p.val.2‖ ^ q ∂P) := by
   rcases (isAsymptoticWignerMatrix_def _ _ _ _ _).mp hW with
     ⟨_, _, _, _, hmeas, _, hlp2, hmean, _, _, _⟩
-  have hmp : Measurable fun ω ↦ (H ω p.1.1 p.1.2).re :=
-    Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
-  have hre (ω : Ω) : ((H ω p.1.1 p.1.2).re : ℂ) = H ω p.1.1 p.1.2 :=
-    Complex.ext rfl (by simp [(isRealSymmetricEnsemble_def _).mp hR ω p.1.1 p.1.2])
-  have hnorm (ω : Ω) : ‖H ω p.1.1 p.1.2‖ = |(H ω p.1.1 p.1.2).re| := by
+  have hmp : Measurable fun ω ↦ (H ω p.val.1 p.val.2).re :=
+    Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
+  have hre (ω : Ω) : ((H ω p.val.1 p.val.2).re : ℂ) = H ω p.val.1 p.val.2 :=
+    Complex.ext rfl (by simp [(isRealSymmetricEnsemble_def _).mp hR ω p.val.1 p.val.2])
+  have hnorm (ω : Ω) : ‖H ω p.val.1 p.val.2‖ = |(H ω p.val.1 p.val.2).re| := by
     conv_lhs => rw [← hre ω]
     rw [Complex.norm_real, Real.norm_eq_abs]
   refine ⟨inferInstance, ?_, ?_, fun q hq ↦ ?_⟩
   · rw [integral_map (f := fun y : ℝ ↦ y) hmp.aemeasurable aestronglyMeasurable_id]
-    have h0 := congr_arg Complex.re (hmean p.1.1 p.1.2)
-    have hre_int : (∫ ω, H ω p.1.1 p.1.2 ∂P).re = ∫ ω, (H ω p.1.1 p.1.2).re ∂P := by
-      simpa using (Complex.reCLM.integral_comp_comm ((hlp2 p.1.1 p.1.2).integrable one_le_two)).symm
+    have h0 := congr_arg Complex.re (hmean p.val.1 p.val.2)
+    have hre_int : (∫ ω, H ω p.val.1 p.val.2 ∂P).re = ∫ ω, (H ω p.val.1 p.val.2).re ∂P := by
+      simpa using (Complex.reCLM.integral_comp_comm
+          ((hlp2 p.val.1 p.val.2).integrable one_le_two)).symm
     linarith [h0, hre_int, Complex.zero_re]
   · rw [integral_map (f := fun y : ℝ ↦ y ^ 2) hmp.aemeasurable
       (continuous_pow 2).aestronglyMeasurable]
     exact integral_congr_ae (.of_forall fun ω ↦ by dsimp only; rw [hnorm ω, sq_abs])
-  · have hscaled (ω : Ω) : ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.1.1 p.1.2‖ =
-        |Real.sqrt N * (H ω p.1.1 p.1.2).re| := by
+  · have hscaled (ω : Ω) : ‖((Real.sqrt N : ℝ) : ℂ) * H ω p.val.1 p.val.2‖ =
+        |Real.sqrt N * (H ω p.val.1 p.val.2).re| := by
       conv_lhs => rw [← hre ω]
       rw [← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs]
-    have hlp_real : MemLp (fun ω ↦ Real.sqrt N * (H ω p.1.1 p.1.2).re) q P := by
+    have hlp_real : MemLp (fun ω ↦ Real.sqrt N * (H ω p.val.1 p.val.2).re) q P := by
       refine MemLp.of_le_mul (c := 1) hq (measurable_const.mul hmp).aestronglyMeasurable
         (.of_forall fun ω ↦ ?_)
       rw [one_mul, Real.norm_eq_abs, hscaled ω]
     have hlp_map : MemLp (fun y : ℝ ↦ Real.sqrt N * y) q
-        (P.map fun ω ↦ (H ω p.1.1 p.1.2).re) :=
+        (P.map fun ω ↦ (H ω p.val.1 p.val.2).re) :=
       (memLp_map_measure_iff (measurable_const.mul measurable_id).aestronglyMeasurable
         hmp.aemeasurable).mpr hlp_real
     refine ⟨hlp_map, ?_⟩
@@ -700,7 +1034,7 @@ theorem abs_integral_sub_truncSymMatrix_le {N k : ℕ} (hN : 1 ≤ N) (hk : 1 �
     {F : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} → ℝ}
     (hF_cont : Continuous F)
     (hF_bd : ∀ A, |F A| ≤ M_F)
-    (hF_lip : ∀ A B, ∀ ε : ℝ, 0 ≤ ε → (∀ i j, ‖A.1 i j - B.1 i j‖ ≤ ε) →
+    (hF_lip : ∀ A B, ∀ ε : ℝ, 0 ≤ ε → (∀ i j, ‖A.val i j - B.val i j‖ ≤ ε) →
       |F A - F B| ≤ L_F * ε) :
     |∫ x, F ⟨symMatrixOfUpper x, isHermitian_symMatrixOfUpper x⟩ ∂(Measure.pi ν) -
       ∫ x, F ⟨truncSymMatrix (K / Real.sqrt N) ν x,

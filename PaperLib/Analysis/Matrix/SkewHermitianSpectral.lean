@@ -5,7 +5,9 @@ public import Mathlib.Analysis.Matrix.Order
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Spectral Theory of Skew-Hermitian Shifts, Trace-Rayleigh Bounds, and Orthogonal Completion
@@ -30,7 +32,7 @@ nontrivial `Fin 2` positive and negative witnesses.
   `Matrix.IsHermitian.isLeast_spectrum_real_minEigenvalue`,
   `Matrix.IsHermitian.isGreatest_spectrum_real_maxEigenvalue`,
   `Matrix.IsHermitian.add_smul_one`, `Matrix.IsHermitian.smul_one_add`,
-  `Matrix.IsHermitian.sub_smul_one`, `Matrix.IsHermitian.eigenvalues₀_add_smul_one`,
+  `Matrix.IsHermitian.sub_smul_one`,
   `Matrix.IsHermitian.eigenvalues_add_smul_one`, `Matrix.IsHermitian.eigenvalues₀_sub_smul_one`,
   `Matrix.IsHermitian.eigenvalues_sub_smul_one`, `Matrix.IsHermitian.minEigenvalue_add_smul_one`,
   `Matrix.IsHermitian.minEigenvalue_smul_one_add`, `Matrix.IsHermitian.minEigenvalue_sub_smul_one`,
@@ -51,7 +53,6 @@ nontrivial `Fin 2` positive and negative witnesses.
   `Matrix.IsHermitian.re_trace_conjTranspose_mul_eq_minEigenvalue_mul_iff`,
   `Matrix.PosSemidef.re_trace_mul_eq_re_trace_sqrt_mul_sqrt`,
   `Matrix.PosSemidef.re_trace_mul_nonneg`, `Matrix.PosSemidef.re_trace_mul_eq_zero_iff`,
-  `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`,
   `Matrix.PosSemidef.re_trace_mul_eq_zero_iff_range_le_ker`.
 - **Skew-symmetric `Ω` and Hermitian `i • Ω`**:
   `Matrix.isHermitian_I_smul_ofReal_of_skew`,
@@ -67,6 +68,12 @@ nontrivial `Fin 2` positive and negative witnesses.
 - **Witnesses**:
   `Matrix.exists_skew_hermitian_spectral_witness_fin_two`,
   `Matrix.exists_non_skew_non_hermitian_I_smul_fin_two`.
+
+## References
+
+* Jemima M. Tabeart, Sarah L. Dance, Amos S. Lawless, Nancy K. Nichols, Joanne A. Waller, *New
+  bounds on the condition number of the Hessian of the preconditioned variational data
+  assimilation problem*, arXiv:2010.08416 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,45 +111,26 @@ section ShiftEigenvalues
 
 variable {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
 
-/-- Adding `c • 1` shifts every decreasing eigenvalue of a Hermitian matrix by `c`. -/
-theorem IsHermitian.eigenvalues₀_add_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ)
-    (i : Fin (Fintype.card m)) :
-    (hA.add_smul_one c).eigenvalues₀ i = hA.eigenvalues₀ i + c := by
-  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
-  set b := hT.eigenvectorBasis finrank_euclideanSpace
-  have heig : ∀ k, (A + (c : 𝕜) • 1).toEuclideanLin (b k) =
-      ((hA.eigenvalues₀ k + c : ℝ) : 𝕜) • b k := fun k ↦ by
-    have hbk := hT.apply_eigenvectorBasis finrank_euclideanSpace k
-    have h1 : (1 : Matrix m m 𝕜).toEuclideanLin (b k) = b k := by
-      simp [toEuclideanLin]
-    rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h1]
-    rw [show A.toEuclideanLin (b k) = (hA.eigenvalues₀ k : 𝕜) • b k from hbk]
-    rw [← add_smul]
-    push_cast
-    rfl
-  have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr (hA.add_smul_one c)) finrank_euclideanSpace b
-    (μ := fun k ↦ hA.eigenvalues₀ k + c)
-    (fun _ _ hrs ↦ by have := hA.eigenvalues₀_antitone hrs; linarith) heig
-  exact congrFun heq i
-
 /-- Adding `c • 1` shifts every matrix-indexed eigenvalue of a Hermitian matrix by `c`. -/
 theorem IsHermitian.eigenvalues_add_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ)
     (i : m) : (hA.add_smul_one c).eigenvalues i = hA.eigenvalues i + c := by
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card m))
+  have hsmul : A + (c : 𝕜) • (1 : Matrix m m 𝕜) = A + c • (1 : Matrix m m 𝕜) := by
+    ext a b; simp [RCLike.real_smul_eq_coe_mul]
+  have hAt : (A + c • (1 : Matrix m m 𝕜)).IsHermitian := hsmul ▸ hA.add_smul_one c
   rw [← Equiv.apply_symm_apply e i, (hA.add_smul_one c).eigenvalues_apply_equivOfCardEq,
-    hA.eigenvalues_apply_equivOfCardEq, hA.eigenvalues₀_add_smul_one c]
+    hA.eigenvalues_apply_equivOfCardEq, (hA.add_smul_one c).eigenvalues₀_congr hsmul hAt,
+    congrFun (hA.eigenvalues₀_add_smul_one c hAt) (e.symm i), Pi.add_apply]
 
 /-- Subtracting `c • 1` shifts every decreasing eigenvalue of a Hermitian matrix by `-c`. -/
 theorem IsHermitian.eigenvalues₀_sub_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ)
     (i : Fin (Fintype.card m)) :
     (hA.sub_smul_one c).eigenvalues₀ i = hA.eigenvalues₀ i - c := by
-  have hsub : A - (c : 𝕜) • (1 : Matrix m m 𝕜) = A + ((-c : ℝ) : 𝕜) • 1 := by
-    simp [sub_eq_add_neg]
-  have h := hA.eigenvalues₀_add_smul_one (-c) i
-  have hcongr : (hA.sub_smul_one c).eigenvalues₀ i = (hA.add_smul_one (-c)).eigenvalues₀ i := by
-    congr 1
-  rw [hcongr, h, ← sub_eq_add_neg]
+  have hsub : A - (c : 𝕜) • (1 : Matrix m m 𝕜) = A + (-c) • (1 : Matrix m m 𝕜) := by
+    ext a b; simp [sub_eq_add_neg, RCLike.real_smul_eq_coe_mul]
+  have hAt : (A + (-c) • (1 : Matrix m m 𝕜)).IsHermitian := hsub ▸ hA.sub_smul_one c
+  rw [(hA.sub_smul_one c).eigenvalues₀_congr hsub hAt,
+    congrFun (hA.eigenvalues₀_add_smul_one (-c) hAt) i, Pi.add_apply, ← sub_eq_add_neg]
 
 /-- Subtracting `c • 1` shifts every matrix-indexed eigenvalue of a Hermitian matrix by `-c`. -/
 theorem IsHermitian.eigenvalues_sub_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ)
@@ -169,8 +157,12 @@ theorem IsHermitian.isGreatest_spectrum_real_maxEigenvalue {A : Matrix m m 𝕜}
 /-- Shifting a Hermitian matrix by `c • 1` shifts `minEigenvalue` by `c`. -/
 theorem IsHermitian.minEigenvalue_add_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ) :
     (hA.add_smul_one c).minEigenvalue = hA.minEigenvalue + c := by
+  have hsmul : A + (c : 𝕜) • (1 : Matrix m m 𝕜) = A + c • (1 : Matrix m m 𝕜) := by
+    ext a b; simp [RCLike.real_smul_eq_coe_mul]
+  have hAt : (A + c • (1 : Matrix m m 𝕜)).IsHermitian := hsmul ▸ hA.add_smul_one c
   rw [minEigenvalue_eq_eigenvalues₀_last, minEigenvalue_eq_eigenvalues₀_last,
-    hA.eigenvalues₀_add_smul_one]
+    (hA.add_smul_one c).eigenvalues₀_congr hsmul hAt,
+    congrFun (hA.eigenvalues₀_add_smul_one c hAt) _, Pi.add_apply]
 
 /-- Shifting a Hermitian matrix by `c • 1` on the left shifts `minEigenvalue` by `c`. -/
 theorem IsHermitian.minEigenvalue_smul_one_add {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ) :
@@ -187,7 +179,12 @@ theorem IsHermitian.minEigenvalue_sub_smul_one {A : Matrix m m 𝕜} (hA : A.IsH
 /-- Shifting a Hermitian matrix by `c • 1` shifts `maxEigenvalue` by `c`. -/
 theorem IsHermitian.maxEigenvalue_add_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ) :
     (hA.add_smul_one c).maxEigenvalue = hA.maxEigenvalue + c := by
-  rw [maxEigenvalue_def, maxEigenvalue_def, hA.eigenvalues₀_add_smul_one]
+  have hsmul : A + (c : 𝕜) • (1 : Matrix m m 𝕜) = A + c • (1 : Matrix m m 𝕜) := by
+    ext a b; simp [RCLike.real_smul_eq_coe_mul]
+  have hAt : (A + c • (1 : Matrix m m 𝕜)).IsHermitian := hsmul ▸ hA.add_smul_one c
+  rw [maxEigenvalue_def, maxEigenvalue_def,
+    (hA.add_smul_one c).eigenvalues₀_congr hsmul hAt,
+    congrFun (hA.eigenvalues₀_add_smul_one c hAt) _, Pi.add_apply]
 
 /-- Subtracting `c • 1` from a Hermitian matrix shifts `maxEigenvalue` by `-c`. -/
 theorem IsHermitian.maxEigenvalue_sub_smul_one {A : Matrix m m 𝕜} (hA : A.IsHermitian) (c : ℝ) :
@@ -202,23 +199,6 @@ theorem IsHermitian.posSemidef_sub_minEigenvalue_smul_one {A : Matrix m m 𝕜}
     (by rw [hA.minEigenvalue_sub_smul_one, sub_self])
 
 end ShiftEigenvalues
-
-/-- For matrices `K` and `S`, `K * S = 0` iff the column space `range S.mulVecLin` is contained in
-`ker K.mulVecLin`. -/
-theorem mul_eq_zero_iff_range_mulVecLin_le_ker {R m n p : Type*} [CommRing R] [Fintype m]
-    [Fintype p] (K : Matrix n m R) (S : Matrix m p R) :
-    K * S = 0 ↔ LinearMap.range S.mulVecLin ≤ LinearMap.ker K.mulVecLin := by
-  classical
-  constructor
-  · rintro hKS _ ⟨v, rfl⟩
-    change K *ᵥ (S *ᵥ v) = 0
-    rw [mulVec_mulVec, hKS, zero_mulVec]
-  · intro hle
-    apply Matrix.ext_of_mulVec_single
-    intro j
-    have hmem : S.mulVecLin (Pi.single j 1) ∈ LinearMap.ker K.mulVecLin :=
-      hle ⟨Pi.single j 1, rfl⟩
-    simpa only [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec, zero_mulVec] using hmem
 
 section GramTrace
 
@@ -475,8 +455,7 @@ theorem IsHermitian.finrank_minEigenspace_eq_card_eigenvalues_eq {H : Matrix m m
   rw [Module.finrank_pi] at hrn
   have hrank : Module.finrank 𝕜 (LinearMap.range P.mulVecLin) =
       (Finset.univ.filter fun i : m ↦ hH.eigenvalues i ≠ hH.minEigenvalue).card := by
-    change P.rank = _
-    rw [hP.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
+    rw [Matrix.finrank_range_mulVecLin, hP.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
     congr 1
     ext i
     have hi : hP.eigenvalues i = hH.eigenvalues i - hH.minEigenvalue :=
@@ -992,7 +971,7 @@ theorem exists_skew_hermitian_spectral_witness_fin_two :
       have hΩe0 : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Ω e0‖ = 1 := by
         apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
         rw [EuclideanSpace.norm_sq_eq]
-        simp [Ω, e0, Matrix.toEuclideanCLM_apply, Fin.sum_univ_two, mulVec, dotProduct]
+        simp [Ω, e0, Matrix.toEuclideanCLM_apply, mulVec, dotProduct]
       have hle := (Matrix.toEuclideanCLM (𝕜 := ℝ) Ω).le_opNorm e0
       rw [hΩe0, he0, mul_one] at hle
       exact hle

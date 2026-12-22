@@ -59,6 +59,12 @@ hub-subdivisions, and `1`-subdivisions on canonical Mathlib `SimpleGraph` carrie
 - `SimpleGraph.isBalancedRooted_completeGraph_fin_two`,
   `SimpleGraph.unbalancedRootedWitnessGraph`,
   `SimpleGraph.not_isBalancedRooted_unbalancedRootedWitnessGraph`.
+
+## References
+
+* Rao Tabish, Muhammad Kamran Jamil, Muhammad Waheed, *Further Results on Topological Indices of
+  Two Corona Variants of Graph Products*, arXiv:2111.11006 (2021) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -377,10 +383,10 @@ obtained by gluing $\ell$ copies of `H` along `R`. -/
 def rootedPower (H : SimpleGraph V) (R : Finset V) (ℓ : ℕ) :
     SimpleGraph (RootedPowerVertex R ℓ) where
   Adj
-    | .inl u, .inl v => H.Adj u.1 v.1
-    | .inl u, .inr (_, v) => H.Adj u.1 v.1
-    | .inr (_, u), .inl v => H.Adj u.1 v.1
-    | .inr (i, u), .inr (j, v) => i = j ∧ H.Adj u.1 v.1
+    | .inl u, .inl v => H.Adj u.val v.val
+    | .inl u, .inr (_, v) => H.Adj u.val v.val
+    | .inr (_, u), .inl v => H.Adj u.val v.val
+    | .inr (i, u), .inr (j, v) => i = j ∧ H.Adj u.val v.val
   symm := ⟨fun x y h ↦ by
     cases x <;> cases y
     · exact h.symm
@@ -389,45 +395,45 @@ def rootedPower (H : SimpleGraph V) (R : Finset V) (ℓ : ℕ) :
     · exact ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun x h ↦ by
     cases x with
-    | inl u => exact H.loopless.irrefl u.1 h
-    | inr iu => exact H.loopless.irrefl iu.2.1 h.2⟩
+    | inl u => exact H.loopless.irrefl u.val h
+    | inr iu => exact H.loopless.irrefl iu.2.val h.2⟩
 
 lemma rootedPower_def (H : SimpleGraph V) (R : Finset V) (ℓ : ℕ) (x y : RootedPowerVertex R ℓ) :
     (H.rootedPower R ℓ).Adj x y ↔
       match x, y with
-      | .inl u, .inl v => H.Adj u.1 v.1
-      | .inl u, .inr (_, v) => H.Adj u.1 v.1
-      | .inr (_, u), .inl v => H.Adj u.1 v.1
-      | .inr (i, u), .inr (j, v) => i = j ∧ H.Adj u.1 v.1 := by
+      | .inl u, .inl v => H.Adj u.val v.val
+      | .inl u, .inr (_, v) => H.Adj u.val v.val
+      | .inr (_, u), .inl v => H.Adj u.val v.val
+      | .inr (i, u), .inr (j, v) => i = j ∧ H.Adj u.val v.val := by
   cases x <;> cases y <;> rfl
 
 /-- Decidability of adjacency in `H.rootedPower R ℓ`. -/
 instance instDecidableRelRootedPower (H : SimpleGraph V) [DecidableRel H.Adj] (R : Finset V)
     (ℓ : ℕ) : DecidableRel (H.rootedPower R ℓ).Adj
-  | .inl u, .inl v => inferInstanceAs (Decidable (H.Adj u.1 v.1))
-  | .inl u, .inr (_, v) => inferInstanceAs (Decidable (H.Adj u.1 v.1))
-  | .inr (_, u), .inl v => inferInstanceAs (Decidable (H.Adj u.1 v.1))
-  | .inr (i, u), .inr (j, v) => inferInstanceAs (Decidable (i = j ∧ H.Adj u.1 v.1))
+  | .inl u, .inl v => inferInstanceAs (Decidable (H.Adj u.val v.val))
+  | .inl u, .inr (_, v) => inferInstanceAs (Decidable (H.Adj u.val v.val))
+  | .inr (_, u), .inl v => inferInstanceAs (Decidable (H.Adj u.val v.val))
+  | .inr (i, u), .inr (j, v) => inferInstanceAs (Decidable (i = j ∧ H.Adj u.val v.val))
 
 @[simp, grind =]
 lemma rootedPower_adj_inl_inl {H : SimpleGraph V} {R : Finset V} {ℓ : ℕ}
     {u v : {x : V // x ∈ R}} :
-    (H.rootedPower R ℓ).Adj (.inl u) (.inl v) ↔ H.Adj u.1 v.1 := Iff.rfl
+    (H.rootedPower R ℓ).Adj (.inl u) (.inl v) ↔ H.Adj u.val v.val := Iff.rfl
 
 @[simp, grind =]
 lemma rootedPower_adj_inl_inr {H : SimpleGraph V} {R : Finset V} {ℓ : ℕ}
     {u : {x : V // x ∈ R}} {i : Fin ℓ} {v : {x : V // x ∉ R}} :
-    (H.rootedPower R ℓ).Adj (.inl u) (.inr (i, v)) ↔ H.Adj u.1 v.1 := Iff.rfl
+    (H.rootedPower R ℓ).Adj (.inl u) (.inr (i, v)) ↔ H.Adj u.val v.val := Iff.rfl
 
 @[simp, grind =]
 lemma rootedPower_adj_inr_inl {H : SimpleGraph V} {R : Finset V} {ℓ : ℕ}
     {i : Fin ℓ} {u : {x : V // x ∉ R}} {v : {x : V // x ∈ R}} :
-    (H.rootedPower R ℓ).Adj (.inr (i, u)) (.inl v) ↔ H.Adj u.1 v.1 := Iff.rfl
+    (H.rootedPower R ℓ).Adj (.inr (i, u)) (.inl v) ↔ H.Adj u.val v.val := Iff.rfl
 
 @[simp, grind =]
 lemma rootedPower_adj_inr_inr {H : SimpleGraph V} {R : Finset V} {ℓ : ℕ}
     {i j : Fin ℓ} {u v : {x : V // x ∉ R}} :
-    (H.rootedPower R ℓ).Adj (.inr (i, u)) (.inr (j, v)) ↔ i = j ∧ H.Adj u.1 v.1 := Iff.rfl
+    (H.rootedPower R ℓ).Adj (.inr (i, u)) (.inr (j, v)) ↔ i = j ∧ H.Adj u.val v.val := Iff.rfl
 
 /-- Subgraph monotonicity of `rootedPower` on the identical vertex type. -/
 theorem rootedPower_mono {H' H : SimpleGraph V} (h : H' ≤ H) (R : Finset V) (ℓ : ℕ) :
@@ -455,16 +461,16 @@ def Iso.rootedPowerMap {H : SimpleGraph V} {H' : SimpleGraph W}
     (φ : H ≃g H') (R : Finset V) (ℓ : ℕ) :
     H.rootedPower R ℓ ≃g H'.rootedPower (R.map φ.toEquiv.toEmbedding) ℓ where
   toFun
-    | .inl u => .inl ⟨φ u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-    | .inr (i, u) => .inr (i, ⟨φ u.1, fun hmem ↦ by
+    | .inl u => .inl ⟨φ u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+    | .inr (i, u) => .inr (i, ⟨φ u.val, fun hmem ↦ by
         obtain ⟨v, hv, heq⟩ := Finset.mem_map.mp hmem
-        exact u.2 (φ.injective heq ▸ hv)⟩)
+        exact u.property (φ.injective heq ▸ hv)⟩)
   invFun
-    | .inl w => .inl ⟨φ.symm w.1, by
-        obtain ⟨u, hu, heq⟩ := Finset.mem_map.mp w.2
+    | .inl w => .inl ⟨φ.symm w.val, by
+        obtain ⟨u, hu, heq⟩ := Finset.mem_map.mp w.property
         simpa [← heq] using hu⟩
-    | .inr (i, w) => .inr (i, ⟨φ.symm w.1, fun hu ↦
-        w.2 (Finset.mem_map.mpr ⟨φ.symm w.1, hu, φ.apply_symm_apply w.1⟩)⟩)
+    | .inr (i, w) => .inr (i, ⟨φ.symm w.val, fun hu ↦
+        w.property (Finset.mem_map.mpr ⟨φ.symm w.val, hu, φ.apply_symm_apply w.val⟩)⟩)
   left_inv x := by
     rcases x with u | ⟨i, u⟩ <;> simp
   right_inv y := by
@@ -477,8 +483,8 @@ def rootedPowerColoring {α : Type*} {H : SimpleGraph V} (c : H.Coloring α) (R 
     (ℓ : ℕ) : (H.rootedPower R ℓ).Coloring α :=
   Coloring.mk
     (fun
-      | .inl u => c u.1
-      | .inr (_, u) => c u.1)
+      | .inl u => c u.val
+      | .inr (_, u) => c u.val)
     (fun {x y} hadj ↦ by
       rcases x with u | ⟨i, u⟩ <;> rcases y with v | ⟨j, v⟩
       · exact c.valid hadj
@@ -489,12 +495,12 @@ def rootedPowerColoring {α : Type*} {H : SimpleGraph V} (c : H.Coloring α) (R 
 @[simp]
 lemma rootedPowerColoring_apply_inl {α : Type*} {H : SimpleGraph V} (c : H.Coloring α)
     (R : Finset V) (ℓ : ℕ) (u : {x : V // x ∈ R}) :
-    rootedPowerColoring c R ℓ (.inl u) = c u.1 := rfl
+    rootedPowerColoring c R ℓ (.inl u) = c u.val := rfl
 
 @[simp]
 lemma rootedPowerColoring_apply_inr {α : Type*} {H : SimpleGraph V} (c : H.Coloring α)
     (R : Finset V) (ℓ : ℕ) (i : Fin ℓ) (u : {x : V // x ∉ R}) :
-    rootedPowerColoring c R ℓ (.inr (i, u)) = c u.1 := rfl
+    rootedPowerColoring c R ℓ (.inr (i, u)) = c u.val := rfl
 
 /-- If `H` is bipartite, then every rooted power `H.rootedPower R ℓ` is bipartite. -/
 theorem rootedPower_isBipartite {H : SimpleGraph V} (hH : H.IsBipartite) (R : Finset V) (ℓ : ℕ) :
@@ -520,15 +526,15 @@ theorem rootedPower_connected {H : SimpleGraph V} (hH : H.Connected) {R : Finset
   | inl u =>
     let f := rootedPowerSheetHom H R ⟨0, hℓ⟩
     have hr : f r₀ = .inl ⟨r₀, hr₀⟩ := by simp [f, rootedPowerSheetHom, hr₀]
-    have hu : f u.1 = .inl u := by simp [f, rootedPowerSheetHom, u.2]
+    have hu : f u.val = .inl u := by simp [f, rootedPowerSheetHom, u.property]
     rw [← hr, ← hu]
-    exact (hH.preconnected r₀ u.1).map f
+    exact (hH.preconnected r₀ u.val).map f
   | inr iu =>
     let f := rootedPowerSheetHom H R iu.1
     have hr : f r₀ = .inl ⟨r₀, hr₀⟩ := by simp [f, rootedPowerSheetHom, hr₀]
-    have hu : f iu.2.1 = .inr iu := by simp [f, rootedPowerSheetHom, iu.2.2]
+    have hu : f iu.2.val = .inr iu := by simp [f, rootedPowerSheetHom, iu.2.property]
     rw [← hr, ← hu]
-    exact (hH.preconnected r₀ iu.2.1).map f
+    exact (hH.preconnected r₀ iu.2.val).map f
 
 /-- For $H = K_2$ (`completeGraph (Fin 2)`) rooted at `R = {0}`, the $\ell$-th rooted power is
 isomorphic to the star $K_{1, \ell}$ (`completeBipartiteGraph (Fin 1) (Fin ℓ)`). -/
@@ -650,11 +656,11 @@ def hubSubdivision (H : SimpleGraph V) (c : H.Coloring (Fin 2)) (k : ℕ) :
     | .inr (.inl v), .inl b => c v = b
     | .inr (.inl u), .inr (.inl v) => k = 1 ∧ H.Adj u v
     | .inr (.inl u), .inr (.inr (e, j)) =>
-        (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)
+        (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)
     | .inr (.inr (e, j)), .inr (.inl u) =>
-        (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)
+        (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)
     | .inr (.inr (e₁, j₁)), .inr (.inr (e₂, j₂)) =>
-        e₁ = e₂ ∧ (j₁.1 + 1 = j₂.1 ∨ j₂.1 + 1 = j₁.1)
+        e₁ = e₂ ∧ (j₁.val + 1 = j₂.val ∨ j₂.val + 1 = j₁.val)
     | _, _ => False
   symm := ⟨fun x y h ↦ by
     rcases x with b₁ | (u₁ | ⟨e₁, j₁⟩) <;> rcases y with b₂ | (u₂ | ⟨e₂, j₂⟩)
@@ -673,11 +679,11 @@ lemma hubSubdivision_def (H : SimpleGraph V) (c : H.Coloring (Fin 2)) (k : ℕ)
       | .inr (.inl v), .inl b => c v = b
       | .inr (.inl u), .inr (.inl v) => k = 1 ∧ H.Adj u v
       | .inr (.inl u), .inr (.inr (e, j)) =>
-          (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)
+          (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)
       | .inr (.inr (e, j)), .inr (.inl u) =>
-          (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)
+          (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)
       | .inr (.inr (e₁, j₁)), .inr (.inr (e₂, j₂)) =>
-          e₁ = e₂ ∧ (j₁.1 + 1 = j₂.1 ∨ j₂.1 + 1 = j₁.1)
+          e₁ = e₂ ∧ (j₁.val + 1 = j₂.val ∨ j₂.val + 1 = j₁.val)
       | _, _ => False := by
   rcases x with b₁ | (u₁ | ⟨e₁, j₁⟩) <;> rcases y with b₂ | (u₂ | ⟨e₂, j₂⟩) <;> rfl
 
@@ -689,11 +695,11 @@ instance instDecidableRelHubSubdivision [DecidableEq V] (H : SimpleGraph V)
   | .inr (.inl v), .inl b => inferInstanceAs (Decidable (c v = b))
   | .inr (.inl u), .inr (.inl v) => inferInstanceAs (Decidable (k = 1 ∧ H.Adj u v))
   | .inr (.inl u), .inr (.inr (e, j)) =>
-      inferInstanceAs (Decidable ((u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)))
+      inferInstanceAs (Decidable ((u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)))
   | .inr (.inr (e, j)), .inr (.inl u) =>
-      inferInstanceAs (Decidable ((u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k)))
+      inferInstanceAs (Decidable ((u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k)))
   | .inr (.inr (e₁, j₁)), .inr (.inr (e₂, j₂)) =>
-      inferInstanceAs (Decidable (e₁ = e₂ ∧ (j₁.1 + 1 = j₂.1 ∨ j₂.1 + 1 = j₁.1)))
+      inferInstanceAs (Decidable (e₁ = e₂ ∧ (j₁.val + 1 = j₂.val ∨ j₂.val + 1 = j₁.val)))
   | .inl _, .inl _ => inferInstanceAs (Decidable False)
   | .inl _, .inr (.inr _) => inferInstanceAs (Decidable False)
   | .inr (.inr _), .inl _ => inferInstanceAs (Decidable False)
@@ -732,19 +738,19 @@ lemma hubSubdivision_adj_inr_inl_inr_inl {H : SimpleGraph V} {c : H.Coloring (Fi
 lemma hubSubdivision_adj_inr_inl_inr_inr {H : SimpleGraph V} {c : H.Coloring (Fin 2)} {k : ℕ}
     {u : V} {e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}} {j : Fin (k - 1)} :
     (H.hubSubdivision c k).Adj (.inr (.inl u)) (.inr (.inr (e, j))) ↔
-      (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k) := Iff.rfl
+      (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k) := Iff.rfl
 
 @[simp]
 lemma hubSubdivision_adj_inr_inr_inr_inl {H : SimpleGraph V} {c : H.Coloring (Fin 2)} {k : ℕ}
     {e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}} {j : Fin (k - 1)} {u : V} :
     (H.hubSubdivision c k).Adj (.inr (.inr (e, j))) (.inr (.inl u)) ↔
-      (u = e.1.1 ∧ j.1 = 0) ∨ (u = e.1.2 ∧ j.1 + 2 = k) := Iff.rfl
+      (u = e.val.1 ∧ j.val = 0) ∨ (u = e.val.2 ∧ j.val + 2 = k) := Iff.rfl
 
 @[simp]
 lemma hubSubdivision_adj_inr_inr_inr_inr {H : SimpleGraph V} {c : H.Coloring (Fin 2)} {k : ℕ}
     {e₁ e₂ : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}} {j₁ j₂ : Fin (k - 1)} :
     (H.hubSubdivision c k).Adj (.inr (.inr (e₁, j₁))) (.inr (.inr (e₂, j₂))) ↔
-      e₁ = e₂ ∧ (j₁.1 + 1 = j₂.1 ∨ j₂.1 + 1 = j₁.1) := Iff.rfl
+      e₁ = e₂ ∧ (j₁.val + 1 = j₂.val ∨ j₂.val + 1 = j₁.val) := Iff.rfl
 
 private lemma fin_two_dichotomy (a : Fin 2) : a = 0 ∨ a = 1 := by
   fin_cases a <;> simp
@@ -760,9 +766,9 @@ private lemma fin_two_eq_zero_of_ne_one {a : Fin 2} (ha : a ≠ 1) : a = 0 := by
   · exact False.elim (ha rfl)
 
 private lemma coloring_snd_eq_one {H : SimpleGraph V} (c : H.Coloring (Fin 2))
-    (e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}) : c e.1.2 = 1 := by
-  have hne : c e.1.1 ≠ c e.1.2 := c.valid e.2.1
-  rw [e.2.2] at hne
+    (e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}) : c e.val.2 = 1 := by
+  have hne : c e.val.1 ≠ c e.val.2 := c.valid e.property.1
+  rw [e.property.2] at hne
   exact fin_two_eq_one_of_ne_zero hne.symm
 
 /-- Explicit proper `2`-coloring of `H.hubSubdivision c k` for every `k : ℕ`, handling both odd
@@ -774,7 +780,7 @@ def hubSubdivisionColoring (H : SimpleGraph V) (c : H.Coloring (Fin 2)) (k : ℕ
     (fun
       | .inl b => if k % 2 = 1 then 1 - b else 1
       | .inr (.inl v) => if k % 2 = 1 then c v else 0
-      | .inr (.inr (_, j)) => ⟨(j.1 + 1) % 2, Nat.mod_lt _ zero_lt_two⟩)
+      | .inr (.inr (_, j)) => ⟨(j.val + 1) % 2, Nat.mod_lt _ zero_lt_two⟩)
     (fun {x y} hadj ↦ by
       rcases x with b₁ | (u₁ | ⟨e₁, j₁⟩) <;> rcases y with b₂ | (u₂ | ⟨e₂, j₂⟩)
       · exact False.elim hadj
@@ -792,27 +798,27 @@ def hubSubdivisionColoring (H : SimpleGraph V) (c : H.Coloring (Fin 2)) (k : ℕ
       · rcases hadj with ⟨rfl, hadj⟩
         simpa using c.valid hadj
       · rcases hadj with ⟨rfl, hj0⟩ | ⟨rfl, hjk⟩
-        · have hc0 := e₂.2.2
+        · have hc0 := e₂.property.2
           by_cases hodd : k % 2 = 1 <;> simp [hodd, hc0, hj0]
         · have hc1 := coloring_snd_eq_one c e₂
           by_cases hodd : k % 2 = 1
-          · have hmod : (j₂.1 + 1) % 2 = 0 := by omega
+          · have hmod : (j₂.val + 1) % 2 = 0 := by omega
             simp [hodd, hc1, hmod]
-          · have hmod : (j₂.1 + 1) % 2 = 1 := by omega
+          · have hmod : (j₂.val + 1) % 2 = 1 := by omega
             simp [hodd, hmod]
       · exact False.elim hadj
       · rcases hadj with ⟨rfl, hj0⟩ | ⟨rfl, hjk⟩
-        · have hc0 := e₁.2.2
+        · have hc0 := e₁.property.2
           by_cases hodd : k % 2 = 1 <;> simp [hodd, hc0, hj0]
         · have hc1 := coloring_snd_eq_one c e₁
           by_cases hodd : k % 2 = 1
-          · have hmod : (j₁.1 + 1) % 2 = 0 := by omega
+          · have hmod : (j₁.val + 1) % 2 = 0 := by omega
             simp [hodd, hc1, hmod]
-          · have hmod : (j₁.1 + 1) % 2 = 1 := by omega
+          · have hmod : (j₁.val + 1) % 2 = 1 := by omega
             simp [hodd, hmod]
       · rcases hadj with ⟨_, hstep | hstep⟩ <;>
         · intro heq
-          have hval : (j₁.1 + 1) % 2 = (j₂.1 + 1) % 2 := congrArg Fin.val heq
+          have hval : (j₁.val + 1) % 2 = (j₂.val + 1) % 2 := congrArg Fin.val heq
           omega)
 
 /-- For every `k : ℕ`, the hub-subdivision `H.hubSubdivision c k` is bipartite. -/
@@ -822,7 +828,7 @@ theorem isBipartite_hubSubdivision (H : SimpleGraph V) (c : H.Coloring (Fin 2)) 
 
 private lemma reachable_inr_inl_inr_inr_of_le {H : SimpleGraph V} {c : H.Coloring (Fin 2)}
     {k : ℕ} (e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}) (m : ℕ) (hm : m < k - 1) :
-    (H.hubSubdivision c k).Reachable (.inr (.inl e.1.1)) (.inr (.inr (e, ⟨m, hm⟩))) := by
+    (H.hubSubdivision c k).Reachable (.inr (.inl e.val.1)) (.inr (.inr (e, ⟨m, hm⟩))) := by
   induction m with
   | zero =>
     exact Adj.reachable (hubSubdivision_adj_inr_inl_inr_inr.mpr (Or.inl ⟨rfl, rfl⟩))
@@ -833,13 +839,13 @@ private lemma reachable_inr_inl_inr_inr_of_le {H : SimpleGraph V} {c : H.Colorin
 
 private lemma reachable_inr_inl_of_oriented_edge {H : SimpleGraph V} {c : H.Coloring (Fin 2)}
     {k : ℕ} (hk : 1 ≤ k) (e : {e : V × V // H.Adj e.1 e.2 ∧ c e.1 = 0}) :
-    (H.hubSubdivision c k).Reachable (.inr (.inl e.1.1)) (.inr (.inl e.1.2)) := by
+    (H.hubSubdivision c k).Reachable (.inr (.inl e.val.1)) (.inr (.inl e.val.2)) := by
   by_cases hk1 : k = 1
-  · exact Adj.reachable (hubSubdivision_adj_inr_inl_inr_inl.mpr ⟨hk1, e.2.1⟩)
+  · exact Adj.reachable (hubSubdivision_adj_inr_inl_inr_inl.mpr ⟨hk1, e.property.1⟩)
   · have hlast_lt : k - 2 < k - 1 := by omega
     have h1 := reachable_inr_inl_inr_inr_of_le (k := k) e (k - 2) hlast_lt
     have h2 : (H.hubSubdivision c k).Adj (.inr (.inr (e, ⟨k - 2, hlast_lt⟩)))
-        (.inr (.inl e.1.2)) := by
+        (.inr (.inl e.val.2)) := by
       rw [hubSubdivision_adj_inr_inr_inr_inl]
       refine Or.inr ⟨rfl, ?_⟩
       change (k - 2) + 2 = k
@@ -887,8 +893,8 @@ theorem connected_hubSubdivision [Nontrivial V] {H : SimpleGraph V} (hH : H.Conn
       exact (reachable_inr_inl_of_adj hk hadj₀).trans
         (Adj.reachable (hubSubdivision_adj_inr_inl_inl.mpr hu₀b))
   · exact reachable_inr_inl_of_reachable hk (hH.preconnected v₀ v)
-  · exact (reachable_inr_inl_of_reachable hk (hH.preconnected v₀ e.1.1)).trans
-      (reachable_inr_inl_inr_inr_of_le e j.1 j.2)
+  · exact (reachable_inr_inl_of_reachable hk (hH.preconnected v₀ e.val.1)).trans
+      (reachable_inr_inl_inr_inr_of_le e j.val j.isLt)
 
 /-- The opposite `2`-coloring `1 - c` obtained by swapping colors `0` and `1` in `Fin 2`. -/
 def swapColoring {H : SimpleGraph V} (c : H.Coloring (Fin 2)) : H.Coloring (Fin 2) :=
@@ -916,31 +922,31 @@ def hubSubdivisionIsoOfColoringSwap (H : SimpleGraph V) (c : H.Coloring (Fin 2))
     | .inl b => .inl (1 - b)
     | .inr (.inl v) => .inr (.inl v)
     | .inr (.inr (e, j)) =>
-        .inr (.inr (⟨(e.1.2, e.1.1), e.2.1.symm, by
+        .inr (.inr (⟨(e.val.2, e.val.1), e.property.1.symm, by
           have hc1 := coloring_snd_eq_one c e
           simp [hc1]⟩,
-          ⟨k - 2 - j.1, by omega⟩))
+          ⟨k - 2 - j.val, by omega⟩))
   invFun
     | .inl b => .inl (1 - b)
     | .inr (.inl v) => .inr (.inl v)
     | .inr (.inr (e, j)) =>
-        .inr (.inr (⟨(e.1.2, e.1.1), e.2.1.symm, by
+        .inr (.inr (⟨(e.val.2, e.val.1), e.property.1.symm, by
           have hc1 := coloring_snd_eq_one (swapColoring c) e
           rw [swapColoring_apply] at hc1
-          rcases fin_two_dichotomy (c e.1.2) with h2 | h2 <;> simp_all⟩,
-          ⟨k - 2 - j.1, by omega⟩))
+          rcases fin_two_dichotomy (c e.val.2) with h2 | h2 <;> simp_all⟩,
+          ⟨k - 2 - j.val, by omega⟩))
   left_inv x := by
     rcases x with b | (v | ⟨e, j⟩)
     · rcases fin_two_dichotomy b with rfl | rfl <;> rfl
     · rfl
-    · have hj : j.1 < k - 1 := j.2
+    · have hj : j.val < k - 1 := j.isLt
       simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff, true_and]
       omega
   right_inv y := by
     rcases y with b | (v | ⟨e, j⟩)
     · rcases fin_two_dichotomy b with rfl | rfl <;> rfl
     · rfl
-    · have hj : j.1 < k - 1 := j.2
+    · have hj : j.val < k - 1 := j.isLt
       simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff, true_and]
       omega
   map_rel_iff' {x y} := by
@@ -956,9 +962,9 @@ def hubSubdivisionIsoOfColoringSwap (H : SimpleGraph V) (c : H.Coloring (Fin 2))
         rcases fin_two_dichotomy (c u₁) with hu₁ | hu₁ <;> simp [hu₁]
     · exact Iff.rfl
     · rw [hubSubdivision_adj_inr_inl_inr_inr, hubSubdivision_adj_inr_inl_inr_inr]
-      have hj₂ : j₂.1 < k - 1 := j₂.2
-      change (u₁ = e₂.1.2 ∧ k - 2 - j₂.1 = 0 ∨ u₁ = e₂.1.1 ∧ (k - 2 - j₂.1) + 2 = k) ↔
-        (u₁ = e₂.1.1 ∧ j₂.1 = 0 ∨ u₁ = e₂.1.2 ∧ j₂.1 + 2 = k)
+      have hj₂ : j₂.val < k - 1 := j₂.isLt
+      change (u₁ = e₂.val.2 ∧ k - 2 - j₂.val = 0 ∨ u₁ = e₂.val.1 ∧ (k - 2 - j₂.val) + 2 = k) ↔
+        (u₁ = e₂.val.1 ∧ j₂.val = 0 ∨ u₁ = e₂.val.2 ∧ j₂.val + 2 = k)
       constructor <;> rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
       · exact Or.inr ⟨rfl, by omega⟩
       · exact Or.inl ⟨rfl, by omega⟩
@@ -966,17 +972,17 @@ def hubSubdivisionIsoOfColoringSwap (H : SimpleGraph V) (c : H.Coloring (Fin 2))
       · exact Or.inl ⟨rfl, by omega⟩
     · exact iff_of_false hubSubdivision_adj_inr_inr_inl hubSubdivision_adj_inr_inr_inl
     · rw [hubSubdivision_adj_inr_inr_inr_inl, hubSubdivision_adj_inr_inr_inr_inl]
-      have hj₁ : j₁.1 < k - 1 := j₁.2
-      change (u₂ = e₁.1.2 ∧ k - 2 - j₁.1 = 0 ∨ u₂ = e₁.1.1 ∧ (k - 2 - j₁.1) + 2 = k) ↔
-        (u₂ = e₁.1.1 ∧ j₁.1 = 0 ∨ u₂ = e₁.1.2 ∧ j₁.1 + 2 = k)
+      have hj₁ : j₁.val < k - 1 := j₁.isLt
+      change (u₂ = e₁.val.2 ∧ k - 2 - j₁.val = 0 ∨ u₂ = e₁.val.1 ∧ (k - 2 - j₁.val) + 2 = k) ↔
+        (u₂ = e₁.val.1 ∧ j₁.val = 0 ∨ u₂ = e₁.val.2 ∧ j₁.val + 2 = k)
       constructor <;> rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
       · exact Or.inr ⟨rfl, by omega⟩
       · exact Or.inl ⟨rfl, by omega⟩
       · exact Or.inr ⟨rfl, by omega⟩
       · exact Or.inl ⟨rfl, by omega⟩
     · rw [hubSubdivision_adj_inr_inr_inr_inr, hubSubdivision_adj_inr_inr_inr_inr]
-      have hj₁ : j₁.1 < k - 1 := j₁.2
-      have hj₂ : j₂.1 < k - 1 := j₂.2
+      have hj₁ : j₁.val < k - 1 := j₁.isLt
+      have hj₂ : j₂.val < k - 1 := j₂.isLt
       rcases e₁ with ⟨⟨a₁, b₁⟩, ha₁⟩
       rcases e₂ with ⟨⟨a₂, b₂⟩, ha₂⟩
       constructor
@@ -984,13 +990,14 @@ def hubSubdivisionIsoOfColoringSwap (H : SimpleGraph V) (c : H.Coloring (Fin 2))
         have hab : b₁ = b₂ ∧ a₁ = a₂ := Prod.mk.inj (Subtype.mk.inj heq)
         rcases hab with ⟨rfl, rfl⟩
         refine ⟨rfl, ?_⟩
-        change (k - 2 - j₁.1) + 1 = k - 2 - j₂.1 ∨ (k - 2 - j₂.1) + 1 = k - 2 - j₁.1 at hstep
+        change (k - 2 - j₁.val) + 1 = k - 2 - j₂.val ∨
+            (k - 2 - j₂.val) + 1 = k - 2 - j₁.val at hstep
         omega
       · rintro ⟨heq, hstep⟩
         have hab : a₁ = a₂ ∧ b₁ = b₂ := Prod.mk.inj (Subtype.mk.inj heq)
         rcases hab with ⟨rfl, rfl⟩
         refine ⟨rfl, ?_⟩
-        change (k - 2 - j₁.1) + 1 = k - 2 - j₂.1 ∨ (k - 2 - j₂.1) + 1 = k - 2 - j₁.1
+        change (k - 2 - j₁.val) + 1 = k - 2 - j₂.val ∨ (k - 2 - j₂.val) + 1 = k - 2 - j₁.val
         omega
 
 /-- Equal `2`-colorings yield canonically isomorphic hub-subdivisions. -/
@@ -1055,8 +1062,8 @@ noncomputable instance instFintypeOneSubdivVertex [Fintype V] (H : SimpleGraph V
 `e ∈ H.edgeSet` with a path of length `2` through a midpoint vertex `Sum.inr e`. -/
 def oneSubdivision (H : SimpleGraph V) : SimpleGraph (OneSubdivVertex H) where
   Adj
-    | .inl v, .inr e => v ∈ e.1
-    | .inr e, .inl v => v ∈ e.1
+    | .inl v, .inr e => v ∈ e.val
+    | .inr e, .inl v => v ∈ e.val
     | _, _ => False
   symm := ⟨fun x y h ↦ by cases x <;> cases y <;> exact h⟩
   loopless := ⟨fun x h ↦ by cases x <;> exact h⟩
@@ -1064,16 +1071,16 @@ def oneSubdivision (H : SimpleGraph V) : SimpleGraph (OneSubdivVertex H) where
 lemma oneSubdivision_def (H : SimpleGraph V) (x y : OneSubdivVertex H) :
     H.oneSubdivision.Adj x y ↔
       match x, y with
-      | .inl v, .inr e => v ∈ e.1
-      | .inr e, .inl v => v ∈ e.1
+      | .inl v, .inr e => v ∈ e.val
+      | .inr e, .inl v => v ∈ e.val
       | _, _ => False := by
   cases x <;> cases y <;> rfl
 
 /-- Decidability of adjacency in `H.oneSubdivision`. -/
 instance instDecidableRelOneSubdivision [DecidableEq V] (H : SimpleGraph V) :
     DecidableRel H.oneSubdivision.Adj
-  | .inl v, .inr e => inferInstanceAs (Decidable (v ∈ e.1))
-  | .inr e, .inl v => inferInstanceAs (Decidable (v ∈ e.1))
+  | .inl v, .inr e => inferInstanceAs (Decidable (v ∈ e.val))
+  | .inr e, .inl v => inferInstanceAs (Decidable (v ∈ e.val))
   | .inl _, .inl _ => inferInstanceAs (Decidable False)
   | .inr _, .inr _ => inferInstanceAs (Decidable False)
 
@@ -1088,12 +1095,12 @@ lemma oneSubdivision_adj_inr_inr {H : SimpleGraph V} {e₁ e₂ : {e : Sym2 V //
 @[simp, grind =]
 lemma oneSubdivision_adj_inl_inr {H : SimpleGraph V} {v : V}
     {e : {e : Sym2 V // e ∈ H.edgeSet}} :
-    H.oneSubdivision.Adj (.inl v) (.inr e) ↔ v ∈ e.1 := Iff.rfl
+    H.oneSubdivision.Adj (.inl v) (.inr e) ↔ v ∈ e.val := Iff.rfl
 
 @[simp, grind =]
 lemma oneSubdivision_adj_inr_inl {H : SimpleGraph V} {e : {e : Sym2 V // e ∈ H.edgeSet}}
     {v : V} :
-    H.oneSubdivision.Adj (.inr e) (.inl v) ↔ v ∈ e.1 := Iff.rfl
+    H.oneSubdivision.Adj (.inr e) (.inl v) ↔ v ∈ e.val := Iff.rfl
 
 /-- Every `1`-subdivision `H.oneSubdivision` is bipartite, with original vertices in color `0`
 and edge-midpoint vertices in color `1`. -/

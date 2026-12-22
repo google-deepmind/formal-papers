@@ -74,6 +74,8 @@ a complex Hilbert space `H`:
   413–416.
 * L. A. Harris, *Banach algebras with involution and Möbius transformations*, J. Funct. Anal.
   11 (1972), 1–16.
+* Jor-Ting Chan, Chi-Kwong Li, *Unitarily invariant Norms on Operators*, arXiv:2112.13656 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +183,7 @@ noncomputable def unilateralShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun
           {n : ℕ | 1 ≤ n}.indicator (x ∘ fun n ↦ n - 1) n +
             {n : ℕ | 1 ≤ n}.indicator (y ∘ fun n ↦ n - 1) n
         by_cases hn : 1 ≤ n
-        · simp [hn]; rfl
+        · simp [hn]
         · simp [hn]
       map_smul' := fun c x ↦ by
         ext n
@@ -821,7 +823,7 @@ theorem mem_closure_convexHull_unitary_of_norm_lt_one {T : H →L[ℂ] H} (hT : 
     set ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / (N : ℂ))
     have hω_pow : ∀ k : ℕ,
         Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) = ω ^ k := fun k ↦ by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       ring
     have hω_norm : ‖ω‖ = 1 := by
@@ -831,7 +833,7 @@ theorem mem_closure_convexHull_unitary_of_norm_lt_one {T : H →L[ℂ] H} (hT : 
       rw [show ω = Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) from rfl, harg,
         Complex.norm_exp_ofReal_mul_I]
     have hω_pow_N : ω ^ N = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (N : ℂ) * (2 * Real.pi * Complex.I / (N : ℂ)) = 2 * Real.pi * Complex.I := by
         field_simp [hN_ne]
       rw [harg, Complex.exp_two_pi_mul_I]
@@ -839,7 +841,7 @@ theorem mem_closure_convexHull_unitary_of_norm_lt_one {T : H →L[ℂ] H} (hT : 
         fun d hd1 hdN ↦ by
       have hne : ω ^ d ≠ 1 := by
         intro h1
-        rw [← Complex.exp_nat_mul] at h1
+        rw [← Complex.exp_natCast_mul] at h1
         rw [Complex.exp_eq_one_iff] at h1
         obtain ⟨m, hm⟩ := h1
         have hre : ((d : ℝ) / (N : ℝ)) = (m : ℝ) := by
@@ -1063,7 +1065,7 @@ theorem opNorm_eq_of_maps_unitary_to_closedBall (Ψ : (H →L[ℂ] H) ≃ₗ[ℝ
   refine le_antisymm
     (opNorm_le_of_maps_unitary_to_closedBall Ψ.toLinearMap hcont hunit A) ?_
   have hback := opNorm_le_of_maps_unitary_to_closedBall Ψ.symm.toLinearMap hcont_inv hunit_inv (Ψ A)
-  simpa only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using hback
+  simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using hback
 
 /-- Any bicontinuous `ℝ`-linear bijection `Ψ : (H →L[ℂ] H) ≃ₗ[ℝ] (H →L[ℂ] H)` preserving maximal
 partial isometries (`(Ψ U).IsMaximalPartialIsometry ↔ U.IsMaximalPartialIsometry`) is an

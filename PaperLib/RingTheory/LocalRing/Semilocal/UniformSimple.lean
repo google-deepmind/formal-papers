@@ -84,6 +84,11 @@ and finite Goldie dimension:
   `PaperLib.not_hasFiniteGoldieDim_mulOpposite_dyadicMatrixDirectLimit`,
   `PaperLib.not_isRightGoldieRing_dyadicMatrixDirectLimit`,
   `PaperLib.not_exists_isUniform_rightIdeal_dyadicMatrixDirectLimit`
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ private lemma eq_of_le_of_isLeftAnnihilatorIdeal (hns : Ring.IsLeftNonsingular R
   refine (Module.isNonsingular_iff_forall_ne_zero.mp ((Ring.isLeftNonsingular_iff R).mp hns))
     (x * s) (TauCeti.isEssential_iff.mpr fun L hL_inf ↦ ?_)
   by_contra hL_ne
-  let B : Submodule R R := L.map (LinearMap.mulRight R x)
+  let B : Submodule R R := Submodule.map (LinearMap.mulRight R x) L
   have hB_le : B ≤ A₂ := by
     rintro _ ⟨r, -, rfl⟩
     exact A₂.smul_mem r hxA₂
@@ -164,21 +169,21 @@ theorem Ring.IsLeftNonsingular.hasLeftAnnihilatorACC_of_hasFiniteGoldieDim
     HasLeftAnnihilatorACC R := by
   rw [hasLeftAnnihilatorACC_iff, WellFoundedGT, RelEmbedding.wellFounded_iff_isEmpty]
   refine ⟨fun a ↦ ?_⟩
-  have hlt : ∀ n : ℕ, (a n).1 < (a (n + 1)).1 := fun n ↦
+  have hlt : ∀ n : ℕ, (a n).val < (a (n + 1)).val := fun n ↦
     Subtype.coe_lt_coe.mpr (a.map_rel_iff.mpr (Nat.lt_succ_self n))
-  have hmono : Monotone (fun n : ℕ ↦ (a n).1) :=
+  have hmono : Monotone (fun n : ℕ ↦ (a n).val) :=
     monotone_nat_of_le_succ fun n ↦ (hlt n).le
-  have hex : ∀ n : ℕ, ∃ B : Submodule R R, B ≤ (a (n + 1)).1 ∧ B ≠ ⊥ ∧ (a n).1 ⊓ B = ⊥ := by
+  have hex : ∀ n : ℕ, ∃ B : Submodule R R, B ≤ (a (n + 1)).val ∧ B ≠ ⊥ ∧ (a n).val ⊓ B = ⊥ := by
     intro n
     by_contra! hall
-    exact (hlt n).ne (eq_of_le_of_isLeftAnnihilatorIdeal hns (hlt n).le (a n).2 hall)
+    exact (hlt n).ne (eq_of_le_of_isLeftAnnihilatorIdeal hns (hlt n).le (a n).property hall)
   choose B hB_le hB_ne hB_inf using hex
   refine (Module.hasFiniteGoldieDim_iff_not_exists_inf_biSup_lt_eq_bot.mp hdim)
     ⟨B, hB_ne, fun n ↦ le_bot_iff.mp ?_⟩
   calc
-    B n ⊓ (⨆ k < n, B k) ≤ B n ⊓ (a n).1 :=
+    B n ⊓ (⨆ k < n, B k) ≤ B n ⊓ (a n).val :=
       inf_le_inf_left (B n) (iSup₂_le fun k hk ↦ (hB_le k).trans (hmono (Nat.succ_le_of_lt hk)))
-    _ = (a n).1 ⊓ B n := inf_comm _ _
+    _ = (a n).val ⊓ B n := inf_comm _ _
     _ = ⊥ := hB_inf n
 
 /-- **Johnson–Lam Criterion (left form)**: a left nonsingular ring $R$ whose left regular module
@@ -278,7 +283,7 @@ theorem Submodule.isUniform_iff_ne_bot_and_forall_le_inf_ne_bot {U : Submodule R
   · rintro ⟨hnt, hunif⟩
     refine ⟨?_, fun J₁ J₂ hJ₁ hJ₂ h₁ h₂ ↦ ?_⟩
     · obtain ⟨u, hu0⟩ := exists_ne (0 : U)
-      exact (Submodule.ne_bot_iff U).mpr ⟨u.1, u.2, Subtype.coe_ne_coe.mpr hu0⟩
+      exact (Submodule.ne_bot_iff U).mpr ⟨u.val, u.property, Subtype.coe_ne_coe.mpr hu0⟩
     · have hI₁ : J₁.comap U.subtype ≠ ⊥ := by
         obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff J₁).mp h₁
         exact (Submodule.ne_bot_iff _).mpr ⟨⟨x, hJ₁ hx⟩, hx, Subtype.coe_ne_coe.mp hx0⟩
@@ -286,7 +291,7 @@ theorem Submodule.isUniform_iff_ne_bot_and_forall_le_inf_ne_bot {U : Submodule R
         obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff J₂).mp h₂
         exact (Submodule.ne_bot_iff _).mpr ⟨⟨x, hJ₂ hx⟩, hx, Subtype.coe_ne_coe.mp hx0⟩
       obtain ⟨u, ⟨hu₁, hu₂⟩, hu0⟩ := (Submodule.ne_bot_iff _).mp (hunif hI₁ hI₂)
-      exact (Submodule.ne_bot_iff _).mpr ⟨u.1, ⟨hu₁, hu₂⟩, Subtype.coe_ne_coe.mpr hu0⟩
+      exact (Submodule.ne_bot_iff _).mpr ⟨u.val, ⟨hu₁, hu₂⟩, Subtype.coe_ne_coe.mpr hu0⟩
   · rintro ⟨hU, hunif⟩
     obtain ⟨x, hxU, hx0⟩ := (Submodule.ne_bot_iff U).mp hU
     refine ⟨⟨⟨⟨x, hxU⟩, 0, Subtype.coe_ne_coe.mp hx0⟩⟩, fun I₁ I₂ h₁ h₂ ↦ ?_⟩
@@ -295,11 +300,11 @@ theorem Submodule.isUniform_iff_ne_bot_and_forall_le_inf_ne_bot {U : Submodule R
     have hJ₁ : I₁.map U.subtype ≠ ⊥ := by
       obtain ⟨u, hu, hu0⟩ := (Submodule.ne_bot_iff I₁).mp h₁
       exact (Submodule.ne_bot_iff _).mpr
-        ⟨u.1, Submodule.mem_map_of_mem hu, Subtype.coe_ne_coe.mpr hu0⟩
+        ⟨u.val, Submodule.mem_map_of_mem hu, Subtype.coe_ne_coe.mpr hu0⟩
     have hJ₂ : I₂.map U.subtype ≠ ⊥ := by
       obtain ⟨u, hu, hu0⟩ := (Submodule.ne_bot_iff I₂).mp h₂
       exact (Submodule.ne_bot_iff _).mpr
-        ⟨u.1, Submodule.mem_map_of_mem hu, Subtype.coe_ne_coe.mpr hu0⟩
+        ⟨u.val, Submodule.mem_map_of_mem hu, Subtype.coe_ne_coe.mpr hu0⟩
     obtain ⟨y, ⟨⟨u₁, hu₁, rfl⟩, ⟨u₂, hu₂, h12⟩⟩, hy0⟩ :=
       (Submodule.ne_bot_iff _).mp (hunif _ _ hJ₁_le hJ₂_le hJ₁ hJ₂)
     have hu12 : u₁ = u₂ := U.injective_subtype h12.symm
@@ -407,7 +412,7 @@ theorem Module.HasFiniteGoldieDim.prod_of_isUniform
   let S : Set ℕ := {n : ℕ | (A n).comap inl ≠ ⊥}
   by_cases hS : S.Infinite
   · let g : ℕ ↪ S := hS.natEmbedding
-    refine hP ⟨fun k ↦ (A (g k).1).comap inl, fun k ↦ (g k).2, ?_⟩
+    refine hP ⟨fun k ↦ (A (g k).val).comap inl, fun k ↦ (g k).property, ?_⟩
     exact iSupIndep_comap_of_injective hinl
       (hA_ind.comp (Subtype.val_injective.comp g.injective))
   · have hfin : S.Finite := Set.not_infinite.mp hS
@@ -473,21 +478,22 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 private noncomputable def supProdEquivOfInfEqBot {W U : Submodule R M} (hinf : W ⊓ U = ⊥) :
     (W × U) ≃ₗ[R] ↥(W ⊔ U) := by
   let f : W × U →ₗ[R] ↥(W ⊔ U) :=
-    { toFun := fun p ↦ ⟨p.1.1 + p.2.1, Submodule.add_mem_sup p.1.2 p.2.2⟩
+    { toFun := fun p ↦ ⟨p.1.val + p.2.val, Submodule.add_mem_sup p.1.property p.2.property⟩
       map_add' := fun p q ↦ Subtype.ext (by simp [add_add_add_comm])
       map_smul' := fun r p ↦ Subtype.ext (by simp [smul_add]) }
   refine LinearEquiv.ofBijective f ⟨fun ⟨w₁, u₁⟩ ⟨w₂, u₂⟩ h ↦ ?_, fun z ↦ ?_⟩
-  · have heq : w₁.1 + u₁.1 = w₂.1 + u₂.1 := congrArg Subtype.val h
-    have hsub : w₁.1 - w₂.1 = u₂.1 - u₁.1 := by
+  · have heq : w₁.val + u₁.val = w₂.val + u₂.val := congrArg Subtype.val h
+    have hsub : w₁.val - w₂.val = u₂.val - u₁.val := by
       calc
-        w₁.1 - w₂.1 = (w₁.1 + u₁.1) - w₂.1 - u₁.1 := by abel
-        _ = (w₂.1 + u₂.1) - w₂.1 - u₁.1 := by rw [heq]
-        _ = u₂.1 - u₁.1 := by abel
-    have hmem : w₁.1 - w₂.1 ∈ W ⊓ U := ⟨W.sub_mem w₁.2 w₂.2, hsub ▸ U.sub_mem u₂.2 u₁.2⟩
-    have hw0 : w₁.1 - w₂.1 = 0 := (Submodule.mem_bot R).mp (hinf ▸ hmem)
-    have hu0 : u₂.1 - u₁.1 = 0 := hsub ▸ hw0
+        w₁.val - w₂.val = (w₁.val + u₁.val) - w₂.val - u₁.val := by abel
+        _ = (w₂.val + u₂.val) - w₂.val - u₁.val := by rw [heq]
+        _ = u₂.val - u₁.val := by abel
+    have hmem : w₁.val - w₂.val ∈ W ⊓ U :=
+        ⟨W.sub_mem w₁.property w₂.property, hsub ▸ U.sub_mem u₂.property u₁.property⟩
+    have hw0 : w₁.val - w₂.val = 0 := (Submodule.mem_bot R).mp (hinf ▸ hmem)
+    have hu0 : u₂.val - u₁.val = 0 := hsub ▸ hw0
     exact Prod.ext (Subtype.ext (sub_eq_zero.mp hw0)) (Subtype.ext (sub_eq_zero.mp hu0).symm)
-  · obtain ⟨w, hw, u, hu, hwu⟩ := Submodule.mem_sup.mp z.2
+  · obtain ⟨w, hw, u, hu, hwu⟩ := Submodule.mem_sup.mp z.property
     exact ⟨(⟨w, hw⟩, ⟨u, hu⟩), Subtype.ext hwu⟩
 
 private lemma isEssential_range_inclusion_sup_of_inf_ne_bot (hns : Module.IsNonsingular R M)
@@ -495,7 +501,7 @@ private lemma isEssential_range_inclusion_sup_of_inf_ne_bot (hns : Module.IsNons
     TauCeti.IsEssential (LinearMap.range (Submodule.inclusion (le_sup_left : W ≤ W ⊔ U))) := by
   rw [TauCeti.isEssential_iff_forall_exists_smul]
   intro z hz0
-  obtain ⟨w, hw, u, hu, hwu⟩ := Submodule.mem_sup.mp z.2
+  obtain ⟨w, hw, u, hu, hwu⟩ := Submodule.mem_sup.mp z.property
   have hI_ne : W.comap U.subtype ≠ ⊥ := by
     obtain ⟨y, ⟨hyW, hyU⟩, hy0⟩ := (Submodule.ne_bot_iff (W ⊓ U)).mp hinf
     exact (Submodule.ne_bot_iff _).mpr ⟨⟨y, hyU⟩, hyW, Subtype.coe_ne_coe.mp hy0⟩
@@ -505,19 +511,19 @@ private lemma isEssential_range_inclusion_sup_of_inf_ne_bot (hns : Module.IsNons
     (W.comap U.subtype).comap (LinearMap.toSpanSingleton R U ⟨u, hu⟩)
   have hL_ess : TauCeti.IsEssential L :=
     hI_ess.comap (LinearMap.toSpanSingleton R U ⟨u, hu⟩)
-  have hex_r : ∃ r ∈ L, r • z.1 ≠ 0 := by
+  have hex_r : ∃ r ∈ L, r • z.val ≠ 0 := by
     by_contra! hall
-    have hle_tor : L ≤ Ideal.torsionOf R M z.1 := fun r hr ↦ by
+    have hle_tor : L ≤ Ideal.torsionOf R M z.val := fun r hr ↦ by
       rw [Ideal.mem_torsionOf_iff]
       exact hall r hr
-    have hz_zero : z.1 = 0 :=
-      (Module.isNonsingular_iff_forall_ne_zero.mp hns) z.1 (hL_ess.mono hle_tor)
+    have hz_zero : z.val = 0 :=
+      (Module.isNonsingular_iff_forall_ne_zero.mp hns) z.val (hL_ess.mono hle_tor)
     exact hz0 (Subtype.ext hz_zero)
   obtain ⟨r, hrL, hrz0⟩ := hex_r
-  have hrzW : r • z.1 ∈ W := by
+  have hrzW : r • z.val ∈ W := by
     rw [← hwu, smul_add]
     exact W.add_mem (W.smul_mem r hw) hrL
-  exact ⟨r, ⟨⟨r • z.1, hrzW⟩, rfl⟩, fun h0 ↦ hrz0 (congrArg Subtype.val h0)⟩
+  exact ⟨r, ⟨⟨r • z.val, hrzW⟩, rfl⟩, fun h0 ↦ hrz0 (congrArg Subtype.val h0)⟩
 
 /-- In a nonsingular left $R$-module $M$, for any submodule $W \le M$ and any uniform submodule
 $U \le M$, the Goldie uniform dimension of $W \sqcup U$ satisfies
@@ -557,8 +563,8 @@ theorem Module.IsNonsingular.uniformDim_biSup_le_card_of_isUniform {ι : Type*}
   | empty =>
     have hsub : Subsingleton ↥(⨆ i ∈ (∅ : Finset ι), V i) := by
       refine ⟨fun x y ↦ Subtype.ext ?_⟩
-      have hx := x.2
-      have hy := y.2
+      have hx := x.property
+      have hy := y.property
       simp only [Finset.notMem_empty, iSup_false, iSup_bot, Submodule.mem_bot] at hx hy
       rw [hx, hy]
     simp
@@ -799,7 +805,7 @@ theorem exists_isUniform_rightIdeal_matrix_two_rat :
   exact hU_ne
 
 private def dyadicOrthIdx (n : ℕ) : Fin (n + 1) → Bool :=
-  fun k ↦ decide (k.1 = n)
+  fun k ↦ decide (k.val = n)
 
 private noncomputable def dyadicOrthIdem (n : ℕ) : DyadicMatrixDirectLimit :=
   DirectLimit.Ring.of (fun m : ℕ ↦ Matrix (Fin m → Bool) (Fin m → Bool) ℚ) dyadicMatrixHom (n + 1)

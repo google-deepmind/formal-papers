@@ -194,9 +194,9 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
     ∃ (S : Set (EuclideanSpace ℝ (Fin n))) (K : ℝ), IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
       ∀ t ∈ Icc (0 : ℝ) 1,
         ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-          lpNorm (Wkp.iteratedGradient 1 u.1) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
+          lpNorm (Wkp.iteratedGradient 1 u.val) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
             K * (‖homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
   obtain ⟨C_cz, δ_cz, hδ_cz, hCZ⟩ :=
     exists_lpNorm_smul_iteratedGradient_le_of_sum_mul_inner_eq_of_abs_sub_le
       (n := n) (p := p) hp hp_top
@@ -255,7 +255,7 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
       simp [toM, EuclideanSpace.inner_single_right, matrixToCLM_apply, PiLp.single_apply]
     exact heq ▸ htoM_cont.comp_aestronglyMeasurable hclm_m
   have hF_meas : AEStronglyMeasurable (fun x ↦ ∑ i : Fin n, ∑ j : Fin n,
-      homotopyA a t x i j * ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+      homotopyA a t x i j * ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
         EuclideanSpace.single j 1⟫_ℝ) (volume.restrict (Omega : Set _)) :=
     Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
@@ -264,37 +264,37 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
             Omega.isOpen.measurableSet).mul
           (((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin n))
             (EuclideanSpace.single i 1)).continuous.comp_aestronglyMeasurable
-            (Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 u.1))).inner
+            (Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 u.val))).inner
             aestronglyMeasurable_const)
   have hF_pt : ∀ᵐ x ∂volume.restrict (Omega : Set _),
       ‖∑ i : Fin n, ∑ j : Fin n, homotopyA a t x i j *
-          ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+          ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ‖ ≤
         1 * ‖(L_t u : EuclideanSpace ℝ (Fin n) → ℝ) x‖ +
-          max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x‖ +
-          max γ 0 * ‖Wkp.value 2 u.1 x‖ := by
+          max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x‖ +
+          max γ 0 * ‖Wkp.value 2 u.val x‖ := by
     filter_upwards [homotopyOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ t u,
       homotopyB_norm_le hbβ ht, homotopyC_abs_le hcγ ht] with x hL hbx hcx
     rw [strongNonDivergenceOp_apply] at hL
     have heq : ∑ i : Fin n, ∑ j : Fin n, homotopyA a t x i j *
-        ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+        ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
           EuclideanSpace.single j 1⟫_ℝ =
         (L_t u : EuclideanSpace ℝ (Fin n) → ℝ) x -
-          ⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x⟫_ℝ -
-          homotopyC c t x * Wkp.value 2 u.1 x := by linarith
+          ⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x⟫_ℝ -
+          homotopyC c t x * Wkp.value 2 u.val x := by linarith
     rw [heq, Real.norm_eq_abs]
-    have h1 : |⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x⟫_ℝ| ≤
-        max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x‖ :=
+    have h1 : |⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x⟫_ℝ| ≤
+        max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x‖ :=
       (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hbx (norm_nonneg _))
-    have h2 : |homotopyC c t x * Wkp.value 2 u.1 x| ≤ max γ 0 * ‖Wkp.value 2 u.1 x‖ := by
+    have h2 : |homotopyC c t x * Wkp.value 2 u.val x| ≤ max γ 0 * ‖Wkp.value 2 u.val x‖ := by
       rw [abs_mul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_right hcx (abs_nonneg _)
     have htri : |(L_t u : EuclideanSpace ℝ (Fin n) → ℝ) x -
-        ⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x⟫_ℝ -
-        homotopyC c t x * Wkp.value 2 u.1 x| ≤
+        ⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x⟫_ℝ -
+        homotopyC c t x * Wkp.value 2 u.val x| ≤
         |(L_t u : EuclideanSpace ℝ (Fin n) → ℝ) x| +
-        |⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1) x⟫_ℝ| +
-        |homotopyC c t x * Wkp.value 2 u.1 x| :=
+        |⟪homotopyB b t x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val) x⟫_ℝ| +
+        |homotopyC c t x * Wkp.value 2 u.val x| :=
       (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)
     rw [Real.norm_eq_abs, one_mul]
     linarith
@@ -308,7 +308,7 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
         hosc x (lt_of_lt_of_le (mem_ball.1 hxb) (min_le_right _ _)) i j
       exact (homotopyA_abs_sub_le ht x x₀ i j).trans hij.le)
     hLam' (Eventually.of_forall fun x hx i j ↦ homotopyA_abs_le ha_ell ht (hballΩ (hζ_supp hx)) i j)
-    u.1 F (hF_ae.mono fun _ h ↦ h.symm)
+    u.val F (hF_ae.mono fun _ h ↦ h.symm)
   have hζF : lpNorm (fun x ↦ ζ x * F x) p (volume.restrict Omega) ≤ ‖F‖ := by
     rw [← toReal_eLpNorm, Lp.norm_def]
     refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top F)
@@ -316,18 +316,18 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
         (Eventually.of_forall fun x ↦ ?_))
     rw [norm_mul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) (hζ_abs x)
-  have hlhs : lpNorm (Wkp.iteratedGradient 1 u.1) p
+  have hlhs : lpNorm (Wkp.iteratedGradient 1 u.val) p
       (volume.restrict ((Omega : Set _) ∩ ball x₀ (r / 2))) ≤
-      lpNorm (fun x ↦ ζ x • Wkp.iteratedGradient 1 u.1 x) p (volume.restrict Omega) := by
-    have hae : (Wkp.iteratedGradient 1 u.1 : _ → _)
+      lpNorm (fun x ↦ ζ x • Wkp.iteratedGradient 1 u.val x) p (volume.restrict Omega) := by
+    have hae : (Wkp.iteratedGradient 1 u.val : _ → _)
         =ᵐ[volume.restrict ((Omega : Set _) ∩ ball x₀ (r / 2))]
-        fun x ↦ ζ x • Wkp.iteratedGradient 1 u.1 x := by
+        fun x ↦ ζ x • Wkp.iteratedGradient 1 u.val x := by
       filter_upwards [ae_restrict_mem (Omega.isOpen.inter isOpen_ball).measurableSet] with x hx
       have hζ1 : ζ x = 1 := interior_subset (hζ_one (ball_subset_closedBall hx.2))
       rw [hζ1, one_smul]
     rw [lpNorm_congr_ae hae, ← toReal_eLpNorm, ← toReal_eLpNorm]
-    have hmem : MemLp (fun x ↦ ζ x • Wkp.iteratedGradient 1 u.1 x) p (volume.restrict Omega) :=
-      ((Lp.memLp (Wkp.iteratedGradient 1 u.1)).norm).of_le
+    have hmem : MemLp (fun x ↦ ζ x • Wkp.iteratedGradient 1 u.val x) p (volume.restrict Omega) :=
+      ((Lp.memLp (Wkp.iteratedGradient 1 u.val)).norm).of_le
         (hζ_cd.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _))
         (Eventually.of_forall fun x ↦ by
           rw [norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (norm_nonneg _)]
@@ -335,8 +335,8 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
     exact ENNReal.toReal_mono hmem.eLpNorm_ne_top
       (eLpNorm_mono_measure _ (Measure.restrict_mono inter_subset_left le_rfl))
   have h1 : C_op * lpNorm (fun x ↦ ζ x * F x) p (volume.restrict Omega) ≤
-      C_op * (‖L_t u‖ + max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-        max γ 0 * ‖Wkp.value 2 u.1‖) :=
+      C_op * (‖L_t u‖ + max β 0 * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+        max γ 0 * ‖Wkp.value 2 u.val‖) :=
     mul_le_mul_of_nonneg_left (hζF.trans (by simpa only [one_mul] using hF_norm)) hC_op0
   have hK1 : C_op ≤ K := le_max_left _ _
   have hK2 : C_op * max β 0 + C_lo * (2 * M₁) ≤ K :=
@@ -344,8 +344,8 @@ private lemma exists_local_apriori_interior {n : ℕ} (hn : 0 < n)
   have hK3 : C_op * max γ 0 + C_lo * M₂ ≤ K :=
     (le_max_right _ _).trans (le_max_right _ _)
   have hnn1 := norm_nonneg (L_t u)
-  have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1))
-  have hnn3 := norm_nonneg (Wkp.value 2 u.1)
+  have hnn2 := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val))
+  have hnn3 := norm_nonneg (Wkp.value 2 u.val)
   have hm1 := mul_le_mul_of_nonneg_right hK1 hnn1
   have hm2 := mul_le_mul_of_nonneg_right hK2 hnn2
   have hm3 := mul_le_mul_of_nonneg_right hK3 hnn3
@@ -369,7 +369,7 @@ private lemma exists_boundary_flat_rhs {n : ℕ} {hn : 0 < n}
     (u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p)
     (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin n))) ch.flatSlice p 2)
     (hv_u : (Wkp.value 2 v : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict ch.flatSlice]
-      fun y ↦ Wkp.value 2 u.1 (ch.Ψ y)) :
+      fun y ↦ Wkp.value 2 u.val (ch.Ψ y)) :
     ∃ F_flat : Lp ℝ p (volume.restrict (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n)))),
       ((F_flat : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict (ch.flatSlice : Set _)]
         fun y ↦ ∑ k : Fin n, ∑ l : Fin n, pushedMatrix ch (homotopyA a t) y k l *
@@ -406,20 +406,20 @@ private lemma exists_boundary_flat_rhs {n : ℕ} {hn : 0 < n}
       (pushedDrift ch (homotopyA a t) (homotopyB b t)) (homotopyC c t ∘ ch.Ψ) v
       =ᵐ[volume.restrict ch.flatSlice] fun y ↦ (L_t u : EuclideanSpace ℝ (Fin n) → ℝ) (ch.Ψ y) := by
     let hdom : ch.domainSlice ≤ Omega := inf_le_left
-    let u_dom := Wkp.restrictL hdom 2 u.1
-    have hlo : Wkp.lowerOrder 1 u_dom = Wkp.restrictL hdom 1 (Wkp.lowerOrder 1 u.1) :=
-      Wkp.lowerOrder_restrictL hdom 1 u.1
+    let u_dom := Wkp.restrictL hdom 2 u.val
+    have hlo : Wkp.lowerOrder 1 u_dom = Wkp.restrictL hdom 1 (Wkp.lowerOrder 1 u.val) :=
+      Wkp.lowerOrder_restrictL hdom 1 u.val
     have hv_dom : (Wkp.value 2 v : _ → ℝ) =ᵐ[volume.restrict ch.flatSlice]
         fun y ↦ Wkp.value 2 u_dom (ch.Ψ y) := by
       filter_upwards [hv_u, ae_comp_of_map_absolutelyContinuous hΨ_aem
-        (Measure.absolutelyContinuous_of_le_smul hmapΨ) (Wkp.value_restrictL_ae hdom 2 u.1)]
+        (Measure.absolutelyContinuous_of_le_smul hmapΨ) (Wkp.value_restrictL_ae hdom 2 u.val)]
         with y h1 h2
       rw [h1, h2]
     have hop_dom : strongNonDivergenceOp (homotopyA a t) (homotopyB b t) (homotopyC c t) u_dom
         =ᵐ[volume.restrict ch.domainSlice] (L_t u : EuclideanSpace ℝ (Fin n) → ℝ) := by
-      filter_upwards [Wkp.value_restrictL_ae hdom 2 u.1,
-        hlo ▸ Wkp.iteratedGradient_restrictL_ae hdom 0 (Wkp.lowerOrder 1 u.1),
-        Wkp.iteratedGradient_restrictL_ae hdom 1 u.1,
+      filter_upwards [Wkp.value_restrictL_ae hdom 2 u.val,
+        hlo ▸ Wkp.iteratedGradient_restrictL_ae hdom 0 (Wkp.lowerOrder 1 u.val),
+        Wkp.iteratedGradient_restrictL_ae hdom 1 u.val,
         ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hdom)
           (homotopyOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ t u)]
         with x h1 h2 h3 h4
@@ -447,9 +447,10 @@ private lemma exists_boundary_flat_rhs {n : ℕ} {hn : 0 < n}
     have h1 := (Lp.memLp (L_t u)).mono_measure
       (Measure.restrict_mono (SetLike.coe_subset_coe.mpr (inf_le_left : ch.domainSlice ≤ Omega))
         le_rfl)
-    exact (eLpNorm_comp_le_of_map_le_smul (g := (L_t u : _ → ℝ)) hΨ_aem hmapΨ p).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-        (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) h1.eLpNorm_lt_top)
+    exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2 <|
+      (eLpNorm_comp_le_of_map_le_smul (g := (L_t u : _ → ℝ)) hΨ_aem hmapΨ p).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) h1.eLpNorm_lt_top)
   have hF_flat_pt : ∀ᵐ y ∂volume.restrict (ch.flatSlice : Set _),
       ‖∑ k : Fin n, ∑ l : Fin n, pushedMatrix ch (homotopyA a t) y k l *
           ⟪Wkp.iteratedGradient 1 v y (EuclideanSpace.single k 1),
@@ -802,7 +803,7 @@ private lemma boundary_zero_trace_H {n : ℕ} (hn : 0 < n)
     (w_flat : W1p volume ch.flatSlice p)
   have hwH0 : wH ∈ w1p0Submodule volume Omega_H p :=
     (W1p.compAffineIsometryEquivL_mem_w1p0Submodule_iff e.symm.toAffineIsometryEquiv hF_eq).2
-      w_flat.2
+      w_flat.property
   refine ⟨⟨wH, hwH0⟩, ?_⟩
   filter_upwards [W1p.value_compAffineIsometryEquivL_ae e.symm.toAffineIsometryEquiv hF_eq
       (w_flat : W1p volume ch.flatSlice p),
@@ -829,9 +830,9 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
     ∃ (S : Set (EuclideanSpace ℝ (Fin n))) (K : ℝ), IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
       ∀ t ∈ Icc (0 : ℝ) 1,
         ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-          lpNorm (Wkp.iteratedGradient 1 u.1) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
+          lpNorm (Wkp.iteratedGradient 1 u.val) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
             K * (‖homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u‖ +
-              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
+              ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
   obtain ⟨ch⟩ := exists_c11Chart hn hΩ hx₀_fr
   let y₀ := ch.Φ x₀
   have hy₀V : y₀ ∈ (ch.V : Set (EuclideanSpace ℝ (Fin n))) := ch.mapsTo_Φ ch.mem_U
@@ -938,7 +939,7 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
   refine ⟨S, K, hS_open, hx₀S, hK_nn, fun t ht u ↦ ?_⟩
   let L_t := homotopyOpL (p := p) ha_cont ha_ell hb hbβ hc hcγ t
   obtain ⟨v, hv_u, hv_val_n, hv_grad_n, -, hrev⟩ :=
-    c11Chart_pullback_wkp2_bounds ch hp hp_top u.1
+    c11Chart_pullback_wkp2_bounds ch hp hp_top u.val
   have hF_eq : (Omega_H : Set H_sp) = e.symm ⁻¹' (ch.flatSlice : Set _) := rfl
   let vH := wkp2CompLinearIsometry e.symm hF_eq v
   have hmp : MeasurePreserving e.symm (volume.restrict (Omega_H : Set H_sp))
@@ -973,7 +974,7 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
   have hzero_H : ∃ w : W1p0 volume Omega_H p,
       (W1p.value (w : W1p volume Omega_H p) : H_sp → ℝ) =ᵐ[volume.restrict (Omega_H : Set H_sp)]
         fun z ↦ ζ_H z * Wkp.value 2 vH z :=
-    boundary_zero_trace_H hn hp_top ch u.1 (mem_zeroTraceW2pSubmodule.1 u.2) v hv_u
+    boundary_zero_trace_H hn hp_top ch u.val (mem_zeroTraceW2pSubmodule.1 u.property) v hv_u
       hζ_cd hζ_cpt (hζ_supp.trans hball_sub_V)
   -- Apply the half-space Calderón–Zygmund estimate on `Omega_H`.
   have hcz_H := hCZ 0 hlam' hA_ell hΩU_H hζH_cd hζH_cpt hζH_supp hζH_g hζH_h
@@ -1017,7 +1018,7 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
     dsimp only [C_op, C_lo] at *
     linarith
   have hC_rev0 : 0 ≤ C_rev := by positivity
-  have hstep1 : lpNorm (Wkp.iteratedGradient 1 u.1) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
+  have hstep1 : lpNorm (Wkp.iteratedGradient 1 u.val) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
       C_rev * (ch.L ^ 2 * (C_op * fac * ‖L_t u‖ +
           (C_op * C_drift + C_lo * (2 * M₁)) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v)‖ +
           (C_op * max γ 0 + C_lo * M₂) * ‖Wkp.value 2 v‖) +
@@ -1025,9 +1026,9 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
     refine hrev_h.trans ?_
     dsimp only [C_rev, fac]
     gcongr
-  have hstep2 : lpNorm (Wkp.iteratedGradient 1 u.1) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
-      A_f * ‖L_t u‖ + A_g * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-        A_v * ‖Wkp.value 2 u.1‖ := by
+  have hstep2 : lpNorm (Wkp.iteratedGradient 1 u.val) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
+      A_f * ‖L_t u‖ + A_g * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+        A_v * ‖Wkp.value 2 u.val‖ := by
     have hg_coef : 0 ≤ C_rev * (ch.L ^ 2 * (C_op * C_drift + C_lo * (2 * M₁)) + (ch.K : ℝ)) := by
       positivity
     have hv_coef : 0 ≤ C_rev * ch.L ^ 2 * (C_op * max γ 0 + C_lo * M₂) := by
@@ -1042,8 +1043,8 @@ private lemma exists_local_apriori_boundary {n : ℕ} (hn : 0 < n)
   have hKv : A_v ≤ K := (le_max_right _ _).trans (le_max_right _ _)
   have h1 := mul_le_mul_of_nonneg_right hKf (norm_nonneg (L_t u))
   have h2 := mul_le_mul_of_nonneg_right hKg
-    (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)))
-  have h3 := mul_le_mul_of_nonneg_right hKv (norm_nonneg (Wkp.value 2 u.1))
+    (norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)))
+  have h3 := mul_le_mul_of_nonneg_right hKv (norm_nonneg (Wkp.value 2 u.val))
   linarith
 
 /-- **Uniform global `W^{2,p}` a priori estimate along the homotopy from `Δ` to `L`.**
@@ -1064,14 +1065,14 @@ theorem exists_uniform_apriori_w2p_homotopy {n : ℕ} (hn : 0 < n)
     (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))), |c x| ≤ γ) :
     ∃ C : ℝ, 0 < C ∧ ∀ t ∈ Icc (0 : ℝ) 1,
       ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-        ‖u‖ ≤ C * (‖homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u‖ + ‖Wkp.value 2 u.1‖) := by
+        ‖u‖ ≤ C * (‖homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u‖ + ‖Wkp.value 2 u.val‖) := by
   have hloc : ∀ x₀ ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin n))),
       ∃ (S : Set (EuclideanSpace ℝ (Fin n))) (K : ℝ), IsOpen S ∧ x₀ ∈ S ∧ 0 ≤ K ∧
         ∀ t ∈ Icc (0 : ℝ) 1,
           ∀ u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p,
-            lpNorm (Wkp.iteratedGradient 1 u.1) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
+            lpNorm (Wkp.iteratedGradient 1 u.val) p (volume.restrict ((Omega : Set _) ∩ S)) ≤
               K * (‖homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u‖ +
-                ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
+                ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) := by
     intro x₀ hx₀_cl
     by_cases hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ (Fin n)))
     · exact exists_local_apriori_interior hn hp hp_top ha_cont ha_ell hb hbβ hc hcγ hx₀
@@ -1083,12 +1084,12 @@ theorem exists_uniform_apriori_w2p_homotopy {n : ℕ} (hn : 0 < n)
   have hcomp : IsCompact (closure (Omega : Set (EuclideanSpace ℝ (Fin n)))) :=
     hΩ.isBounded.isCompact_closure
   obtain ⟨d, hd_cov⟩ := hcomp.elim_finite_subcover
-    (fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦ S x.1 x.2)
-    (fun x ↦ hS_open x.1 x.2)
+    (fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦ S x.val x.property)
+    (fun x ↦ hS_open x.val x.property)
     (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hx₀S x hx⟩)
-  let K_tot : ℝ := 1 + ∑ x ∈ d, K x.1 x.2
+  let K_tot : ℝ := 1 + ∑ x ∈ d, K x.val x.property
   have hK_tot_pos : 0 < K_tot := by
-    have hnn : 0 ≤ ∑ x ∈ d, K x.1 x.2 := Finset.sum_nonneg fun x _ ↦ hK_nn x.1 x.2
+    have hnn : 0 ≤ ∑ x ∈ d, K x.val x.property := Finset.sum_nonneg fun x _ ↦ hK_nn x.val x.property
     linarith
   obtain ⟨C_g1, hC_g1, hinterp1⟩ :=
     exists_grad_interp_zeroTrace hn hp hp_top hΩ (1 / (2 * K_tot)) (by positivity)
@@ -1099,78 +1100,81 @@ theorem exists_uniform_apriori_w2p_homotopy {n : ℕ} (hn : 0 < n)
   have hC : 0 < C := by positivity
   refine ⟨C, hC, fun t ht u ↦ ?_⟩
   let L_t := homotopyOpL (p := p) ha_cont ha_ell hb hbβ hc hcγ t
-  have hcov : (Omega : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ x ∈ d, S x.1 x.2 :=
+  have hcov : (Omega : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ x ∈ d, S x.val x.property :=
     subset_closure.trans hd_cov
-  have hsum_lp : ‖Wkp.iteratedGradient 1 u.1‖ ≤
-      ∑ x ∈ d, lpNorm (Wkp.iteratedGradient 1 u.1) p
-        (volume.restrict ((Omega : Set _) ∩ S x.1 x.2)) := by
+  have hsum_lp : ‖Wkp.iteratedGradient 1 u.val‖ ≤
+      ∑ x ∈ d, lpNorm (Wkp.iteratedGradient 1 u.val) p
+        (volume.restrict ((Omega : Set _) ∩ S x.val x.property)) := by
     rw [Lp.norm_def, toReal_eLpNorm]
     exact lpNorm_le_sum_restrict_of_subset_biUnion d Omega.isOpen.measurableSet
-      (fun x _ ↦ (hS_open x.1 x.2).measurableSet) hcov (Lp.memLp (Wkp.iteratedGradient 1 u.1))
-  have hsum_K : ∑ x ∈ d, K x.1 x.2 ≤ K_tot := by
+      (fun x _ ↦ (hS_open x.val x.property).measurableSet) hcov (Lp.memLp
+          (Wkp.iteratedGradient 1 u.val))
+  have hsum_K : ∑ x ∈ d, K x.val x.property ≤ K_tot := by
     dsimp only [K_tot]
     linarith
-  have hH_raw : ‖Wkp.iteratedGradient 1 u.1‖ ≤
-      K_tot * (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
-    calc ‖Wkp.iteratedGradient 1 u.1‖
-        ≤ ∑ x ∈ d, K x.1 x.2 *
-            (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) :=
-          hsum_lp.trans (Finset.sum_le_sum fun x _ ↦ hK_est x.1 x.2 t ht u)
-      _ = (∑ x ∈ d, K x.1 x.2) *
-            (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ + ‖Wkp.value 2 u.1‖) := by
+  have hH_raw : ‖Wkp.iteratedGradient 1 u.val‖ ≤
+      K_tot * (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+          ‖Wkp.value 2 u.val‖) := by
+    calc ‖Wkp.iteratedGradient 1 u.val‖
+        ≤ ∑ x ∈ d, K x.val x.property *
+            (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ + ‖Wkp.value 2 u.val‖) :=
+          hsum_lp.trans (Finset.sum_le_sum fun x _ ↦ hK_est x.val x.property t ht u)
+      _ = (∑ x ∈ d, K x.val x.property) *
+            (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+                ‖Wkp.value 2 u.val‖) := by
           rw [← Finset.sum_mul]
       _ ≤ _ := mul_le_mul_of_nonneg_right hsum_K (by positivity)
   have hgi1 := hinterp1 u
   have hgi2 := hinterp2 u
-  have hK_grad : K_tot * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ ≤
-      (1 / 2) * ‖Wkp.iteratedGradient 1 u.1‖ + (K_tot * C_g1) * ‖Wkp.value 2 u.1‖ := by
+  have hK_grad : K_tot * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ ≤
+      (1 / 2) * ‖Wkp.iteratedGradient 1 u.val‖ + (K_tot * C_g1) * ‖Wkp.value 2 u.val‖ := by
     have hm := mul_le_mul_of_nonneg_left hgi1 hK_tot_pos.le
-    have heq : K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.1‖) =
-        (1 / 2) * ‖Wkp.iteratedGradient 1 u.1‖ := by field_simp [hK_tot_pos.ne']
-    have hexp : K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.1‖ +
-        C_g1 * ‖Wkp.value 2 u.1‖) =
-        K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.1‖) +
-          (K_tot * C_g1) * ‖Wkp.value 2 u.1‖ := by ring
+    have heq : K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.val‖) =
+        (1 / 2) * ‖Wkp.iteratedGradient 1 u.val‖ := by field_simp [hK_tot_pos.ne']
+    have hexp : K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.val‖ +
+        C_g1 * ‖Wkp.value 2 u.val‖) =
+        K_tot * (1 / (2 * K_tot) * ‖Wkp.iteratedGradient 1 u.val‖) +
+          (K_tot * C_g1) * ‖Wkp.value 2 u.val‖ := by ring
     linarith
-  have hH_est : ‖Wkp.iteratedGradient 1 u.1‖ ≤ C_H * (‖L_t u‖ + ‖Wkp.value 2 u.1‖) := by
+  have hH_est : ‖Wkp.iteratedGradient 1 u.val‖ ≤ C_H * (‖L_t u‖ + ‖Wkp.value 2 u.val‖) := by
     have hnnL := norm_nonneg (L_t u)
-    have hnnV := norm_nonneg (Wkp.value 2 u.1)
-    have hhalf : (1 / 2) * ‖Wkp.iteratedGradient 1 u.1‖ ≤
-        K_tot * ‖L_t u‖ + K_tot * (1 + C_g1) * ‖Wkp.value 2 u.1‖ := by
-      have hexp : K_tot * (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-          ‖Wkp.value 2 u.1‖) =
-          K_tot * ‖L_t u‖ + K_tot * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-            K_tot * ‖Wkp.value 2 u.1‖ := by ring
+    have hnnV := norm_nonneg (Wkp.value 2 u.val)
+    have hhalf : (1 / 2) * ‖Wkp.iteratedGradient 1 u.val‖ ≤
+        K_tot * ‖L_t u‖ + K_tot * (1 + C_g1) * ‖Wkp.value 2 u.val‖ := by
+      have hexp : K_tot * (‖L_t u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+          ‖Wkp.value 2 u.val‖) =
+          K_tot * ‖L_t u‖ + K_tot * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+            K_tot * ‖Wkp.value 2 u.val‖ := by ring
       linarith
-    have h2 : ‖Wkp.iteratedGradient 1 u.1‖ ≤
-        2 * K_tot * ‖L_t u‖ + 2 * K_tot * (1 + C_g1) * ‖Wkp.value 2 u.1‖ := by linarith
+    have h2 : ‖Wkp.iteratedGradient 1 u.val‖ ≤
+        2 * K_tot * ‖L_t u‖ + 2 * K_tot * (1 + C_g1) * ‖Wkp.value 2 u.val‖ := by linarith
     have hLle : 2 * K_tot * ‖L_t u‖ ≤ 2 * K_tot * (1 + C_g1) * ‖L_t u‖ := by
       have h1le : (1 : ℝ) ≤ 1 + C_g1 := by linarith
       have : 2 * K_tot ≤ 2 * K_tot * (1 + C_g1) := by nlinarith
       exact mul_le_mul_of_nonneg_right this hnnL
-    have hexpC : C_H * (‖L_t u‖ + ‖Wkp.value 2 u.1‖) =
-        2 * K_tot * (1 + C_g1) * ‖L_t u‖ + 2 * K_tot * (1 + C_g1) * ‖Wkp.value 2 u.1‖ := by
+    have hexpC : C_H * (‖L_t u‖ + ‖Wkp.value 2 u.val‖) =
+        2 * K_tot * (1 + C_g1) * ‖L_t u‖ + 2 * K_tot * (1 + C_g1) * ‖Wkp.value 2 u.val‖ := by
       dsimp only [C_H]; ring
     linarith
-  have hnorm_u : ‖u‖ = ‖u.1‖ := rfl
-  have hsum_u := norm_wkp2_le_sum u.1
+  have hnorm_u : ‖u‖ = ‖u.val‖ := rfl
+  have hsum_u := norm_wkp2_le_sum u.val
   have hnnL := norm_nonneg (L_t u)
-  have hnnV := norm_nonneg (Wkp.value 2 u.1)
+  have hnnV := norm_nonneg (Wkp.value 2 u.val)
   have hC_H_nn : 0 ≤ C_H := by positivity
-  calc ‖u‖ = ‖u.1‖ := hnorm_u
-    _ ≤ ‖Wkp.value 2 u.1‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.1)‖ +
-          ‖Wkp.iteratedGradient 1 u.1‖ := by linarith [hsum_u]
-    _ ≤ 2 * ‖Wkp.iteratedGradient 1 u.1‖ + (C_g2 + 1) * ‖Wkp.value 2 u.1‖ := by linarith
-    _ ≤ 2 * (C_H * (‖L_t u‖ + ‖Wkp.value 2 u.1‖)) +
-          (C_g2 + 1) * (‖L_t u‖ + ‖Wkp.value 2 u.1‖) := by
-        have h1 : 2 * ‖Wkp.iteratedGradient 1 u.1‖ ≤
-            2 * (C_H * (‖L_t u‖ + ‖Wkp.value 2 u.1‖)) := by linarith
-        have h2 : (C_g2 + 1) * ‖Wkp.value 2 u.1‖ ≤
-            (C_g2 + 1) * (‖L_t u‖ + ‖Wkp.value 2 u.1‖) := by
+  calc ‖u‖ = ‖u.val‖ := hnorm_u
+    _ ≤ ‖Wkp.value 2 u.val‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u.val)‖ +
+          ‖Wkp.iteratedGradient 1 u.val‖ := by linarith [hsum_u]
+    _ ≤ 2 * ‖Wkp.iteratedGradient 1 u.val‖ + (C_g2 + 1) * ‖Wkp.value 2 u.val‖ := by linarith
+    _ ≤ 2 * (C_H * (‖L_t u‖ + ‖Wkp.value 2 u.val‖)) +
+          (C_g2 + 1) * (‖L_t u‖ + ‖Wkp.value 2 u.val‖) := by
+        have h1 : 2 * ‖Wkp.iteratedGradient 1 u.val‖ ≤
+            2 * (C_H * (‖L_t u‖ + ‖Wkp.value 2 u.val‖)) := by linarith
+        have h2 : (C_g2 + 1) * ‖Wkp.value 2 u.val‖ ≤
+            (C_g2 + 1) * (‖L_t u‖ + ‖Wkp.value 2 u.val‖) := by
           have : 0 ≤ C_g2 + 1 := by linarith
           nlinarith
         linarith
-    _ = C * (‖L_t u‖ + ‖Wkp.value 2 u.1‖) := by dsimp only [C]; ring
+    _ = C * (‖L_t u‖ + ‖Wkp.value 2 u.val‖) := by dsimp only [C]; ring
 
 end UniformAprioriHomotopy
 
@@ -1226,16 +1230,16 @@ theorem exists_uniform_coercive_w2p_homotopy {n : ℕ} (hn : 0 < n)
   obtain ⟨t_star, ht_star, φ, hφ_mono, ht_tend⟩ := isCompact_Icc.tendsto_subseq ht_mem
   -- Rellich–Kondrachov compactness gives a convergent subsequence in `Lᵖ(Ω)`.
   let w_seq : ℕ → W1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p :=
-    fun k ↦ ⟨Wkp.firstOrder 1 (u_seq (φ k)).1, mem_zeroTraceW2pSubmodule.1 (u_seq (φ k)).2⟩
+    fun k ↦ ⟨Wkp.firstOrder 1 (u_seq (φ k)).val, mem_zeroTraceW2pSubmodule.1 (u_seq (φ k)).property⟩
   have hw_ball : ∀ k, w_seq k ∈ ball (0 : W1p0 volume Omega p) 2 := fun k ↦ by
     rw [mem_ball_zero_iff]
     have hle : ‖w_seq k‖ ≤ 1 := by
-      have h1 : ‖w_seq k‖ = ‖Wkp.lowerOrder 1 (u_seq (φ k)).1‖ := by
-        change ‖Wkp.firstOrder 1 (u_seq (φ k)).1‖ = _
+      have h1 : ‖w_seq k‖ = ‖Wkp.lowerOrder 1 (u_seq (φ k)).val‖ := by
+        change ‖Wkp.firstOrder 1 (u_seq (φ k)).val‖ = _
         rw [Wkp.firstOrder_one]
         rfl
       rw [h1]
-      exact (Wkp.norm_lowerOrder_le 1 (u_seq (φ k)).1).trans (le_of_eq (hu_norm (φ k)))
+      exact (Wkp.norm_lowerOrder_le 1 (u_seq (φ k)).val).trans (le_of_eq (hu_norm (φ k)))
     linarith
   have hcomp_img : IsCompact (closure (W1p0.valueL ''
       ball (0 : W1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p) 2)) :=
@@ -1249,11 +1253,11 @@ theorem exists_uniform_coercive_w2p_homotopy {n : ℕ} (hn : 0 < n)
   let z_seq : ℕ → ZeroTraceW2p volume Omega p := fun k ↦ u_seq (idx k)
   let s_seq : ℕ → ℝ := fun k ↦ t_seq (idx k)
   have hs_tend : Tendsto s_seq atTop (nhds t_star) := ht_tend.comp hψ_mono.tendsto_atTop
-  have hval_tend : Tendsto (fun k ↦ Wkp.value 2 (z_seq k).1) atTop (nhds g_star) := by
+  have hval_tend : Tendsto (fun k ↦ Wkp.value 2 (z_seq k).val) atTop (nhds g_star) := by
     convert hg_tend using 1
     funext k
     simp only [Function.comp_apply, W1p0.valueL_apply, w_seq, z_seq, idx]
-    exact (Wkp.value_firstOrder 1 (u_seq (φ (ψ k))).1).symm
+    exact (Wkp.value_firstOrder 1 (u_seq (φ (ψ k))).val).symm
   -- Show `L_op t_star (z_seq k) → 0`.
   have hLstar_tend : Tendsto (fun k ↦ L_op t_star (z_seq k)) atTop (nhds 0) := by
     have hnorm_tend : Tendsto (fun k ↦ ‖L_op t_star (z_seq k)‖) atTop (nhds 0) := by
@@ -1292,21 +1296,21 @@ theorem exists_uniform_coercive_w2p_homotopy {n : ℕ} (hn : 0 < n)
       simpa [dist_zero_right] using hN₁ j hj1
     have hLk : ‖L_op t_star (z_seq k)‖ < ε / (3 * C_ap) := by
       simpa [dist_zero_right] using hN₁ k hk1
-    have hVjk : ‖Wkp.value 2 (z_seq j).1 - Wkp.value 2 (z_seq k).1‖ < ε / (3 * C_ap) := by
+    have hVjk : ‖Wkp.value 2 (z_seq j).val - Wkp.value 2 (z_seq k).val‖ < ε / (3 * C_ap) := by
       simpa [dist_eq_norm] using hN₂ j hj2 k hk2
-    have hsub_val : Wkp.value 2 (z_seq j - z_seq k).1 =
-        Wkp.value 2 (z_seq j).1 - Wkp.value 2 (z_seq k).1 := by
-      change Wkp.value 2 ((z_seq j).1 - (z_seq k).1) = _
+    have hsub_val : Wkp.value 2 (z_seq j - z_seq k).val =
+        Wkp.value 2 (z_seq j).val - Wkp.value 2 (z_seq k).val := by
+      change Wkp.value 2 ((z_seq j).val - (z_seq k).val) = _
       rw [← Wkp.valueL_apply, map_sub, Wkp.valueL_apply, Wkp.valueL_apply]
     have hsub_L : L_op t_star (z_seq j - z_seq k) =
         L_op t_star (z_seq j) - L_op t_star (z_seq k) :=
       map_sub _ _ _
     rw [dist_eq_norm]
     calc ‖z_seq j - z_seq k‖
-        ≤ C_ap * (‖L_op t_star (z_seq j - z_seq k)‖ + ‖Wkp.value 2 (z_seq j - z_seq k).1‖) :=
+        ≤ C_ap * (‖L_op t_star (z_seq j - z_seq k)‖ + ‖Wkp.value 2 (z_seq j - z_seq k).val‖) :=
           hap t_star ht_star (z_seq j - z_seq k)
       _ ≤ C_ap * (‖L_op t_star (z_seq j)‖ + ‖L_op t_star (z_seq k)‖ +
-            ‖Wkp.value 2 (z_seq j).1 - Wkp.value 2 (z_seq k).1‖) := by
+            ‖Wkp.value 2 (z_seq j).val - Wkp.value 2 (z_seq k).val‖) := by
           rw [hsub_L, hsub_val]
           gcongr
           exact norm_sub_le _ _
@@ -1319,16 +1323,17 @@ theorem exists_uniform_coercive_w2p_homotopy {n : ℕ} (hn : 0 < n)
   have hz_L : L_op t_star z_star = 0 :=
     tendsto_nhds_unique ((L_op t_star).continuous.continuousAt.tendsto.comp hz_tend) hLstar_tend
   have hz_PDE : strongNonDivergenceOp (homotopyA a t_star) (homotopyB b t_star)
-      (homotopyC c t_star) z_star.1 =ᵐ[volume.restrict (Omega : Set _)] 0 := by
+      (homotopyC c t_star) z_star.val =ᵐ[volume.restrict (Omega : Set _)] 0 := by
     filter_upwards [(homotopyOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ t_star z_star).symm,
       Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))))] with x h1 h0
     rw [h1, hz_L, h0]
-  have hz_zero : z_star.1 = 0 :=
+  have hz_zero : z_star.val = 0 :=
     calderonZygmund_dirichlet_w2p_uniqueness hn hp hp_top hΩ
       (homotopyA_continuousOn ha_cont t_star) (homotopyA_uniformlyEllipticOn ha_ell ht_star)
       (homotopyB_aestronglyMeasurable hb t_star) (homotopyB_norm_le hbβ ht_star)
       (homotopyC_aestronglyMeasurable hc t_star) (homotopyC_abs_le hcγ ht_star)
-      (homotopyC_nonpos hc_nonpos ht_star) z_star.1 (mem_zeroTraceW2pSubmodule.1 z_star.2) hz_PDE
+      (homotopyC_nonpos hc_nonpos ht_star) z_star.val
+          (mem_zeroTraceW2pSubmodule.1 z_star.property) hz_PDE
   have hz_eq0 : z_star = 0 := Subtype.ext hz_zero
   rw [hz_eq0, norm_zero] at hz_norm
   exact zero_ne_one hz_norm

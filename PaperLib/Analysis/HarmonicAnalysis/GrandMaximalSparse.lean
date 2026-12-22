@@ -179,12 +179,11 @@ private lemma setLIntegral_fiveCube_le {H : Type*} [NormedAddCommGroup H]
     ∫⁻ y in fiveCube ω k m, ‖h y‖ₑ ≤
       (8 : ℝ≥0∞) ^ Fintype.card ι * volume (shiftedDyadicCube ω k m) *
         TauCeti.maximalFunction volume h x := by
-  have hk : (0 : ℝ) < 4 * (2 : ℝ) ^ k := by positivity
   calc ∫⁻ y in fiveCube ω k m, ‖h y‖ₑ
       ≤ ∫⁻ y in ball x (4 * (2 : ℝ) ^ k), ‖h y‖ₑ :=
         lintegral_mono_set (fiveCube_subset_ball_four hx)
     _ ≤ volume (ball x (4 * (2 : ℝ) ^ k)) * TauCeti.maximalFunction volume h x :=
-        TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hk measure_ball_lt_top.ne
+        TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
     _ = (8 : ℝ≥0∞) ^ Fintype.card ι * volume (shiftedDyadicCube ω k m) *
           TauCeti.maximalFunction volume h x := by rw [volume_ball_four_eq ω k m x]
 
@@ -563,8 +562,7 @@ private lemma ae_oscillation_fiveCube_compl
             (volume (ball x ((2 : ℝ) ^ (j + 3) * (2 : ℝ) ^ k)) *
               TauCeti.maximalFunction volume h x) :=
           mul_le_mul_right
-            (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-              (by positivity) measure_ball_lt_top.ne) _
+            (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne) _
       _ = ENNReal.ofReal ((C₁ : ℝ) * (2 : ℝ) ^ (4 * Fintype.card ι)) *
             (ENNReal.ofReal ((2 : ℝ) ^ (-δ))) ^ j * TauCeti.maximalFunction volume h x := by
           rw [← mul_assoc, hprod]
@@ -1109,12 +1107,12 @@ theorem ae_enorm_le_grandMaximalOp_add_maximalFunction
   -- Lebesgue differentiation for `1_{S q}` simultaneously for all positive `q : ℚ`
   have hdiff : ∀ q : {q : ℚ // 0 < q}, ∀ᵐ x,
       Tendsto (fun k => ⨍⁻ y in shiftedDyadicCube ω k (shiftedDyadicIndex ω k x),
-        (S q.1).indicator (1 : (ι → ℝ) → ℝ≥0∞) y ∂volume)
-        atBot (𝓝 ((S q.1).indicator (1 : (ι → ℝ) → ℝ≥0∞) x)) := fun q => by
+        (S q.val).indicator (1 : (ι → ℝ) → ℝ≥0∞) y ∂volume)
+        atBot (𝓝 ((S q.val).indicator (1 : (ι → ℝ) → ℝ≥0∞) x)) := fun q => by
     refine ae_tendsto_setLAverage_shiftedDyadicCube ω
-      (aemeasurable_const.indicator (hS_meas q.1)) ?_
-    rw [lintegral_indicator_one (hS_meas q.1)]
-    exact (hS_fin q.1 q.2).ne
+      (aemeasurable_const.indicator (hS_meas q.val)) ?_
+    rw [lintegral_indicator_one (hS_meas q.val)]
+    exact (hS_fin q.val q.property).ne
   filter_upwards [hg_ae, ae_all_iff.mpr hdiff] with x hx_eq hx_diff
   rw [hx_eq]
   by_contra hnot

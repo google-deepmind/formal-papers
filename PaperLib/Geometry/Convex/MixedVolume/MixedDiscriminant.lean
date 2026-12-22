@@ -88,7 +88,8 @@ private lemma sum_powerset_neg_one_pow_card {α : Type*} [DecidableEq α] (s : F
         refine Finset.sum_congr rfl fun t ht ↦ ?_
         rw [Finset.card_insert_of_notMem (fun h ↦ ha (Finset.mem_powerset.mp ht h)), pow_succ]
         ring
-      rw [hneg, add_neg_cancel, ite_eq_right_iff.mpr (fun h ↦ (Finset.insert_ne_empty a s h).elim)]
+      rw [hneg, add_neg_cancel,
+        ite_eq_right_iff.mpr (fun h ↦ ((Finset.insert_nonempty a s).ne_empty h).elim)]
     · intro x hx y hy hxy
       have hx' : a ∉ x := fun h ↦ ha (Finset.mem_powerset.mp hx h)
       have hy' : a ∉ y := fun h ↦ ha (Finset.mem_powerset.mp hy h)
@@ -142,11 +143,11 @@ theorem mixedDiscriminant_eq_sum_perm {m : ℕ} (A : Fin m → Matrix (Fin m) (F
     congr 1
     have hprod_eq :
         ∏ i : Fin m, (∑ r ∈ I, A r) (σ i) i =
-          ∏ i : Fin m, ∑ r : {r : Fin m // r ∈ I}, A r.1 (σ i) i :=
+          ∏ i : Fin m, ∑ r : {r : Fin m // r ∈ I}, A r.val (σ i) i :=
       Finset.prod_congr rfl fun i _ ↦ by rw [Matrix.sum_apply, ← Finset.sum_coe_sort I]
     rw [hprod_eq, Fintype.prod_sum]
-    refine Finset.sum_bij (fun x _ i ↦ (x i).1)
-      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ (x i).2⟩)
+    refine Finset.sum_bij (fun x _ i ↦ (x i).val)
+      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ (x i).property⟩)
       (fun _ _ _ _ h ↦ funext fun i ↦ Subtype.ext (congrFun h i))
       (fun f hf ↦ ⟨fun i ↦ ⟨f i, (Finset.mem_filter.mp hf).2 i⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)

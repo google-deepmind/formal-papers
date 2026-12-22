@@ -29,6 +29,12 @@ extremal edge bound `|E(G)| ≤ ⌊3(|V| - 1)/2⌋`.
 ## Formalization notes
 
 None.
+
+## References
+
+* René Brandenberg, Paul Stursberg, *Extremal solutions for Network Flow with Differential
+  Constraints -- A Generalization of Spanning Trees*, arXiv:2308.07396 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

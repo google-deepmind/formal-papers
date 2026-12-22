@@ -32,6 +32,12 @@ uniform vertical-line integral bound on the scalar RKCQ transfer error.
   convergence bound on `∫ y, ‖rkcqTransferError ... (σ₁ + i y)‖ / ‖σ₁ + i y‖ ^ (r + 1)`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Metric Set TopologicalSpace Topology
@@ -199,8 +205,8 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_norm_and_spectrum
     (continuous_matrix_adjugate s).continuousOn
   have hC_adj_nn : 0 ≤ C_adj := (norm_nonneg _).trans (hC_adj 0 h0_mem)
   let Rres : ℝ := (δ_box ^ s)⁻¹ * C_adj
-  let LΓ : ℝ := ∑ γ ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
+  let LΓ : ℝ := ∑ γ ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
   have hLΓ_nn : 0 ≤ LΓ := Finset.sum_nonneg fun _ _ ↦
     mul_nonneg (abs_nonneg _) (MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)
   let h₀ : ℝ := c₁ / (4 * σ₀); let M_end : ℝ := max ((c₁ / 2) ^ μ) ((2 * Rbox) ^ μ)
@@ -212,7 +218,7 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_norm_and_spectrum
     linarith
   have hwind_eq : ∀ p : ℂ, TauCeti.Contour.Cycle.windingNumber p Γ =
       TauCeti.Contour.windingNumber (Complex.rectBoundary z₀ w₀) 0 4 p := fun p ↦ by
-    rw [show Γ = FreeAbelianGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
+    rw [show Γ = FreeAddCommGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
       Polygon.contourCurve_def, TauCeti.Contour.Cycle.windingNumber_of_raw]
     simp only [Nat.cast_ofNat]; rw [← Complex.rectBoundary_def]
   refine ⟨h₀, div_pos hc₁ (by positivity), C, hC_pos, fun h hh M hM_norm hM_spec hsp ↦ ?_⟩
@@ -240,7 +246,7 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_norm_and_spectrum
       ⟨hrect_sub_Uh (htrace_sub_rect hζ), fun hmem ↦ (htrace ▸ hζ).2
         ((Complex.interior_rectangle hz₀w₀_re hz₀w₀_im).symm ▸ hspec_int ζ hmem)⟩
   have hΓ_null : Γ.IsNullHomologous (Uh : Set ℂ) := by
-    rw [show Γ = FreeAbelianGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
+    rw [show Γ = FreeAddCommGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
       Polygon.contourCurve_def, TauCeti.Contour.Cycle.isNullHomologous_of_raw_iff]
     simp only [Nat.cast_ofNat]; rw [← Complex.rectBoundary_def]
     exact TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub_Uh

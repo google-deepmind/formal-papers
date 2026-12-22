@@ -43,6 +43,10 @@ product expansion for `PaperLib.PowerSeries.elemSymmSeries`.
   `PaperLib.Nat.Partition.elemSymmSeries_oddPartMultSeries`: identification of `A_k(X)` and
   `C_k(X)` as elementary symmetric series.
 
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,33 +456,34 @@ $A_k(X) = \sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k X^{s_i} (1 - X^{s_i})^{-2
 theorem hasSum_partMultSeries (R : Type*) [CommRing R] [TopologicalSpace R] (k : ℕ) :
     HasSum
       (fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-        ∏ i, (X : R⟦X⟧) ^ s.1 i * Ring.inverse (1 - X ^ s.1 i) ^ 2)
+        ∏ i, (X : R⟦X⟧) ^ s.val i * Ring.inverse (1 - X ^ s.val i) ^ 2)
       (partMultSeries R k) := by
   rw [PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff]
   intro n
   let emb : {s // s ∈ strictChains k n} ↪ {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} :=
-    ⟨fun s ↦ ⟨s.1, (mem_strictChains.mp s.2).1, fun i ↦ ((mem_strictChains.mp s.2).2 i).1⟩,
+    ⟨fun s ↦ ⟨s.val, (mem_strictChains.mp s.property).1, fun i ↦
+        ((mem_strictChains.mp s.property).2 i).1⟩,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let S : Finset {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} :=
     (strictChains k n).attach.map emb
   have hzero : ∀ s ∉ S,
-      PowerSeries.coeff n (∏ i, (X : R⟦X⟧) ^ s.1 i * Ring.inverse (1 - X ^ s.1 i) ^ 2) = 0 := by
+      PowerSeries.coeff n (∏ i, (X : R⟦X⟧) ^ s.val i * Ring.inverse (1 - X ^ s.val i) ^ 2) = 0 := by
     intro s hs
-    have hnot : s.1 ∉ strictChains k n := fun hmem ↦
-      hs (Finset.mem_map.mpr ⟨⟨s.1, hmem⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
+    have hnot : s.val ∉ strictChains k n := fun hmem ↦
+      hs (Finset.mem_map.mpr ⟨⟨s.val, hmem⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
     rw [mem_strictChains, not_and_or] at hnot
     rcases hnot with hm | hbound
-    · exact absurd s.2.1 hm
+    · exact absurd s.property.1 hm
     · push Not at hbound
       obtain ⟨i₀, hi₀⟩ := hbound
-      exact coeff_prod_X_pow_eq_zero_of_lt R s.1 s.2.2 i₀ (hi₀ (s.2.2 i₀))
+      exact coeff_prod_X_pow_eq_zero_of_lt R s.val s.property.2 i₀ (hi₀ (s.property.2 i₀))
   have hsum :
       (∑ s ∈ S, PowerSeries.coeff n
-          (∏ i, (X : R⟦X⟧) ^ s.1 i * Ring.inverse (1 - X ^ s.1 i) ^ 2)) =
+          (∏ i, (X : R⟦X⟧) ^ s.val i * Ring.inverse (1 - X ^ s.val i) ^ 2)) =
         (partMultSeries R k).coeff n := by
     rw [Finset.sum_map]
     change (∑ s ∈ (strictChains k n).attach,
-      PowerSeries.coeff n (∏ i, (X : R⟦X⟧) ^ s.1 i * Ring.inverse (1 - X ^ s.1 i) ^ 2)) = _
+      PowerSeries.coeff n (∏ i, (X : R⟦X⟧) ^ s.val i * Ring.inverse (1 - X ^ s.val i) ^ 2)) = _
     rw [Finset.sum_attach (strictChains k n) (fun s ↦
       PowerSeries.coeff n (∏ i, (X : R⟦X⟧) ^ s i * Ring.inverse (1 - X ^ s i) ^ 2)),
       coeff_partMultSeries, partMultSum_eq_sum_strictChains (le_rfl : n ≤ n), Nat.cast_sum]
@@ -493,7 +498,7 @@ commutative ring `R`. -/
 theorem partMultSeries_eq_tsum (R : Type*) [CommRing R] [TopologicalSpace R] [T2Space R] (k : ℕ) :
     partMultSeries R k =
       ∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-        ∏ i, (X : R⟦X⟧) ^ s.1 i * Ring.inverse (1 - X ^ s.1 i) ^ 2 :=
+        ∏ i, (X : R⟦X⟧) ^ s.val i * Ring.inverse (1 - X ^ s.val i) ^ 2 :=
   (hasSum_partMultSeries R k).tsum_eq.symm
 
 private theorem prod_inv_eq_inv_prod {K ι : Type*} [Field K] (t : Finset ι) (g : ι → K⟦X⟧) :
@@ -511,15 +516,15 @@ $X^{\sum_i s_i} \bigl(\prod_i (1 - X^{s_i})^2\bigr)^{-1}$. -/
 theorem partMultSeries_eq_tsum_mul_inv (K : Type*) [Field K] [TopologicalSpace K] [T2Space K]
     (k : ℕ) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-        (X : K⟦X⟧) ^ (∑ i, s.1 i) * (∏ i, ((1 : K⟦X⟧) - X ^ s.1 i) ^ 2)⁻¹) =
+        (X : K⟦X⟧) ^ (∑ i, s.val i) * (∏ i, ((1 : K⟦X⟧) - X ^ s.val i) ^ 2)⁻¹) =
       partMultSeries K k := by
   rw [partMultSeries_eq_tsum K k]
   refine tsum_congr fun s ↦ ?_
   rw [← prod_inv_eq_inv_prod, ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have h0 : constantCoeff ((1 : K⟦X⟧) - (X : K⟦X⟧) ^ s.1 i) ≠ 0 := by
+  have h0 : constantCoeff ((1 : K⟦X⟧) - (X : K⟦X⟧) ^ s.val i) ≠ 0 := by
     rw [map_sub, map_one, map_pow, PowerSeries.constantCoeff_X,
-      zero_pow (by have := s.2.2 i; omega), sub_zero]
+      zero_pow (by have := s.property.2 i; omega), sub_zero]
     exact one_ne_zero
   rw [ringInverse_eq_inv_of_constantCoeff_ne_zero h0, PowerSeries.inv_pow]
 
@@ -529,35 +534,36 @@ $C_k(X) = \sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k X^{2 s_i - 1} (1 - X^{2 s
 theorem hasSum_oddPartMultSeries (R : Type*) [CommRing R] [TopologicalSpace R] (k : ℕ) :
     HasSum
       (fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-        ∏ i, (X : R⟦X⟧) ^ (2 * s.1 i - 1) * Ring.inverse (1 - X ^ (2 * s.1 i - 1)) ^ 2)
+        ∏ i, (X : R⟦X⟧) ^ (2 * s.val i - 1) * Ring.inverse (1 - X ^ (2 * s.val i - 1)) ^ 2)
       (oddPartMultSeries R k) := by
   rw [PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff]
   intro n
   let emb : {s // s ∈ strictChains k n} ↪ {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} :=
-    ⟨fun s ↦ ⟨s.1, (mem_strictChains.mp s.2).1, fun i ↦ ((mem_strictChains.mp s.2).2 i).1⟩,
+    ⟨fun s ↦ ⟨s.val, (mem_strictChains.mp s.property).1, fun i ↦
+        ((mem_strictChains.mp s.property).2 i).1⟩,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let S : Finset {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} :=
     (strictChains k n).attach.map emb
   have hzero : ∀ s ∉ S, PowerSeries.coeff n
-      (∏ i, (X : R⟦X⟧) ^ (2 * s.1 i - 1) * Ring.inverse (1 - X ^ (2 * s.1 i - 1)) ^ 2) = 0 := by
+      (∏ i, (X : R⟦X⟧) ^ (2 * s.val i - 1) * Ring.inverse (1 - X ^ (2 * s.val i - 1)) ^ 2) = 0 := by
     intro s hs
-    have hnot : s.1 ∉ strictChains k n := fun hmem ↦
-      hs (Finset.mem_map.mpr ⟨⟨s.1, hmem⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
+    have hnot : s.val ∉ strictChains k n := fun hmem ↦
+      hs (Finset.mem_map.mpr ⟨⟨s.val, hmem⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩)
     rw [mem_strictChains, not_and_or] at hnot
     rcases hnot with hm | hbound
-    · exact absurd s.2.1 hm
+    · exact absurd s.property.1 hm
     · push Not at hbound
       obtain ⟨i₀, hi₀⟩ := hbound
-      have hgt : n < s.1 i₀ := hi₀ (s.2.2 i₀)
-      exact coeff_prod_X_pow_eq_zero_of_lt R (fun i ↦ 2 * s.1 i - 1)
-        (fun i ↦ by have := s.2.2 i; omega) i₀ (by omega)
+      have hgt : n < s.val i₀ := hi₀ (s.property.2 i₀)
+      exact coeff_prod_X_pow_eq_zero_of_lt R (fun i ↦ 2 * s.val i - 1)
+        (fun i ↦ by have := s.property.2 i; omega) i₀ (by omega)
   have hsum :
       (∑ s ∈ S, PowerSeries.coeff n
-          (∏ i, (X : R⟦X⟧) ^ (2 * s.1 i - 1) * Ring.inverse (1 - X ^ (2 * s.1 i - 1)) ^ 2)) =
+          (∏ i, (X : R⟦X⟧) ^ (2 * s.val i - 1) * Ring.inverse (1 - X ^ (2 * s.val i - 1)) ^ 2)) =
         (oddPartMultSeries R k).coeff n := by
     rw [Finset.sum_map]
     change (∑ s ∈ (strictChains k n).attach, PowerSeries.coeff n
-      (∏ i, (X : R⟦X⟧) ^ (2 * s.1 i - 1) * Ring.inverse (1 - X ^ (2 * s.1 i - 1)) ^ 2)) = _
+      (∏ i, (X : R⟦X⟧) ^ (2 * s.val i - 1) * Ring.inverse (1 - X ^ (2 * s.val i - 1)) ^ 2)) = _
     rw [Finset.sum_attach (strictChains k n) (fun s ↦
       PowerSeries.coeff n
         (∏ i, (X : R⟦X⟧) ^ (2 * s i - 1) * Ring.inverse (1 - X ^ (2 * s i - 1)) ^ 2)),
@@ -575,7 +581,7 @@ theorem oddPartMultSeries_eq_tsum (R : Type*) [CommRing R] [TopologicalSpace R] 
     (k : ℕ) :
     oddPartMultSeries R k =
       ∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-        ∏ i, (X : R⟦X⟧) ^ (2 * s.1 i - 1) * Ring.inverse (1 - X ^ (2 * s.1 i - 1)) ^ 2 :=
+        ∏ i, (X : R⟦X⟧) ^ (2 * s.val i - 1) * Ring.inverse (1 - X ^ (2 * s.val i - 1)) ^ 2 :=
   (hasSum_oddPartMultSeries R k).tsum_eq.symm
 
 /-- Over a Hausdorff field `K`, `oddPartMultSeries K k` as a `tsum` of rational fractions
@@ -583,24 +589,24 @@ $X^{(\sum_i 2 s_i) - k} \bigl(\prod_i (1 - X^{2 s_i - 1})^2\bigr)^{-1}$. -/
 theorem oddPartMultSeries_eq_tsum_mul_inv (K : Type*) [Field K] [TopologicalSpace K] [T2Space K]
     (k : ℕ) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-        (X : K⟦X⟧) ^ ((∑ i, 2 * s.1 i) - k) *
-          (∏ i, ((1 : K⟦X⟧) - X ^ (2 * s.1 i - 1)) ^ 2)⁻¹) =
+        (X : K⟦X⟧) ^ ((∑ i, 2 * s.val i) - k) *
+          (∏ i, ((1 : K⟦X⟧) - X ^ (2 * s.val i - 1)) ^ 2)⁻¹) =
       oddPartMultSeries K k := by
   rw [oddPartMultSeries_eq_tsum K k]
   refine tsum_congr fun s ↦ ?_
-  have hexp : (∑ i : Fin k, 2 * s.1 i) - k = ∑ i : Fin k, (2 * s.1 i - 1) := by
-    have hadd : (∑ i : Fin k, (2 * s.1 i - 1)) + ∑ _i : Fin k, 1 = ∑ i : Fin k, 2 * s.1 i := by
+  have hexp : (∑ i : Fin k, 2 * s.val i) - k = ∑ i : Fin k, (2 * s.val i - 1) := by
+    have hadd : (∑ i : Fin k, (2 * s.val i - 1)) + ∑ _i : Fin k, 1 = ∑ i : Fin k, 2 * s.val i := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have := s.2.2 i
+      have := s.property.2 i
       omega
     rw [Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_one] at hadd
     omega
   rw [hexp, ← prod_inv_eq_inv_prod, ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have h0 : constantCoeff ((1 : K⟦X⟧) - (X : K⟦X⟧) ^ (2 * s.1 i - 1)) ≠ 0 := by
+  have h0 : constantCoeff ((1 : K⟦X⟧) - (X : K⟦X⟧) ^ (2 * s.val i - 1)) ≠ 0 := by
     rw [map_sub, map_one, map_pow, PowerSeries.constantCoeff_X,
-      zero_pow (by have := s.2.2 i; omega), sub_zero]
+      zero_pow (by have := s.property.2 i; omega), sub_zero]
     exact one_ne_zero
   rw [ringInverse_eq_inv_of_constantCoeff_ne_zero h0, PowerSeries.inv_pow]
 
@@ -619,18 +625,18 @@ section ElemSymm
 /-- The $k$-th formal elementary symmetric series $e_k(u) = \sum_{|I| = k} \prod_{m \in I} u_m$
 attached to a sequence `u : ℕ → R⟦X⟧`, defined coefficientwise via `finsum` (`∑ᶠ`). -/
 noncomputable def elemSymmSeries {R : Type*} [CommRing R] (u : ℕ → R⟦X⟧) (k : ℕ) : R⟦X⟧ :=
-  mk fun n ↦ ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.1, u m)
+  mk fun n ↦ ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.val, u m)
 
 /-- Definitional unfolding of `PaperLib.PowerSeries.elemSymmSeries`. -/
 theorem elemSymmSeries_def {R : Type*} [CommRing R] (u : ℕ → R⟦X⟧) (k : ℕ) :
     elemSymmSeries u k =
-      mk fun n ↦ ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.1, u m) := by
+      mk fun n ↦ ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.val, u m) := by
   rfl
 
 @[simp, grind =]
 theorem coeff_elemSymmSeries {R : Type*} [CommRing R] (u : ℕ → R⟦X⟧) (k n : ℕ) :
     coeff n (elemSymmSeries u k) =
-      ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.1, u m) := by
+      ∑ᶠ I : {I : Finset ℕ // I.card = k}, coeff n (∏ m ∈ I.val, u m) := by
   exact coeff_mk n _
 
 @[simp, grind =]
@@ -640,7 +646,7 @@ theorem elemSymmSeries_zero {R : Type*} [CommRing R] (u : ℕ → R⟦X⟧) :
   rw [coeff_elemSymmSeries, finsum_eq_single _ ⟨∅, rfl⟩]
   · simp
   · intro I hne
-    exact absurd (Subtype.ext (Finset.card_eq_zero.mp I.2)) hne
+    exact absurd (Subtype.ext (Finset.card_eq_zero.mp I.property)) hne
 
 private theorem coeff_prod_eq_zero_of_not_subset_range {R : Type*} [CommRing R] {u : ℕ → R⟦X⟧}
     {n N : ℕ} (hN : ∀ m ≥ N, (X : R⟦X⟧) ^ (n + 1) ∣ u m) {I : Finset ℕ}
@@ -662,21 +668,22 @@ theorem coeff_elemSymmSeries_eq_sum_powersetCard {R : Type*} [CommRing R] {u : �
       coeff j (∑ I ∈ (Finset.range N).powersetCard k, ∏ m ∈ I, u m) := by
   rw [coeff_elemSymmSeries, map_sum]
   let emb : {I // I ∈ (Finset.range N).powersetCard k} ↪ {I : Finset ℕ // I.card = k} :=
-    ⟨fun I ↦ ⟨I.1, (Finset.mem_powersetCard.mp I.2).2⟩,
+    ⟨fun I ↦ ⟨I.val, (Finset.mem_powersetCard.mp I.property).2⟩,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let S : Finset {I : Finset ℕ // I.card = k} := ((Finset.range N).powersetCard k).attach.map emb
   rw [finsum_eq_sum_of_support_subset _ (s := S)]
   · rw [Finset.sum_map]
-    change (∑ I ∈ ((Finset.range N).powersetCard k).attach, coeff j (∏ m ∈ I.1, u m)) = _
+    change (∑ I ∈ ((Finset.range N).powersetCard k).attach, coeff j (∏ m ∈ I.val, u m)) = _
     rw [Finset.sum_attach ((Finset.range N).powersetCard k)
       (fun I ↦ coeff j (∏ m ∈ I, u m))]
   · intro I hsupp
     rw [Function.mem_support] at hsupp
     rw [Finset.mem_coe, Finset.mem_map]
-    have hsub : I.1 ⊆ Finset.range N := by
+    have hsub : I.val ⊆ Finset.range N := by
       by_contra hnot
       exact hsupp (coeff_prod_eq_zero_of_not_subset_range hN hnot hj)
-    exact ⟨⟨I.1, Finset.mem_powersetCard.mpr ⟨hsub, I.2⟩⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+    exact ⟨⟨I.val, Finset.mem_powersetCard.mpr ⟨hsub, I.property⟩⟩, Finset.mem_attach _ _,
+        Subtype.ext rfl⟩
 
 /-- Divisibility cutoff: if `X ^ (n + 1) ∣ u m` for all `m ≥ N`, then `elemSymmSeries u k` is
 congruent modulo `X ^ (n + 1)` to the finite sum over `(Finset.range N).powersetCard k`. -/
@@ -717,23 +724,23 @@ theorem map_elemSymmSeries {R S : Type*} [CommRing R] [CommRing S] (f : R →+* 
 `elemSymmSeries u k` in `PowerSeries.WithPiTopology` for any topology on `R`. -/
 theorem hasSum_elemSymmSeries {R : Type*} [CommRing R] [TopologicalSpace R] {u : ℕ → R⟦X⟧}
     (hu : ∀ n : ℕ, ∃ N : ℕ, ∀ m ≥ N, (X : R⟦X⟧) ^ (n + 1) ∣ u m) (k : ℕ) :
-    HasSum (fun I : {I : Finset ℕ // I.card = k} ↦ ∏ m ∈ I.1, u m) (elemSymmSeries u k) := by
+    HasSum (fun I : {I : Finset ℕ // I.card = k} ↦ ∏ m ∈ I.val, u m) (elemSymmSeries u k) := by
   rw [WithPiTopology.hasSum_iff_hasSum_coeff]
   intro n
   obtain ⟨N, hN⟩ := hu n
   let emb : {I // I ∈ (Finset.range N).powersetCard k} ↪ {I : Finset ℕ // I.card = k} :=
-    ⟨fun I ↦ ⟨I.1, (Finset.mem_powersetCard.mp I.2).2⟩,
+    ⟨fun I ↦ ⟨I.val, (Finset.mem_powersetCard.mp I.property).2⟩,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let S : Finset {I : Finset ℕ // I.card = k} := ((Finset.range N).powersetCard k).attach.map emb
-  have hzero : ∀ I ∉ S, coeff n (∏ m ∈ I.1, u m) = 0 := fun I hI ↦ by
-    have hnot : ¬ I.1 ⊆ Finset.range N := fun hsub ↦ hI <|
-      Finset.mem_map.mpr ⟨⟨I.1, Finset.mem_powersetCard.mpr ⟨hsub, I.2⟩⟩,
+  have hzero : ∀ I ∉ S, coeff n (∏ m ∈ I.val, u m) = 0 := fun I hI ↦ by
+    have hnot : ¬ I.val ⊆ Finset.range N := fun hsub ↦ hI <|
+      Finset.mem_map.mpr ⟨⟨I.val, Finset.mem_powersetCard.mpr ⟨hsub, I.property⟩⟩,
         Finset.mem_attach _ _, Subtype.ext rfl⟩
     exact coeff_prod_eq_zero_of_not_subset_range hN hnot le_rfl
   have hsum :
-      (∑ I ∈ S, coeff n (∏ m ∈ I.1, u m)) = coeff n (elemSymmSeries u k) := by
+      (∑ I ∈ S, coeff n (∏ m ∈ I.val, u m)) = coeff n (elemSymmSeries u k) := by
     rw [Finset.sum_map]
-    change (∑ I ∈ ((Finset.range N).powersetCard k).attach, coeff n (∏ m ∈ I.1, u m)) = _
+    change (∑ I ∈ ((Finset.range N).powersetCard k).attach, coeff n (∏ m ∈ I.val, u m)) = _
     rw [Finset.sum_attach ((Finset.range N).powersetCard k) (fun I ↦ coeff n (∏ m ∈ I, u m)),
       coeff_elemSymmSeries_eq_sum_powersetCard hN k le_rfl, map_sum]
   rw [← hsum]
@@ -742,7 +749,7 @@ theorem hasSum_elemSymmSeries {R : Type*} [CommRing R] [TopologicalSpace R] {u :
 /-- `tsum` representation of `elemSymmSeries u k` over any Hausdorff commutative ring `R`. -/
 theorem elemSymmSeries_eq_tsum {R : Type*} [CommRing R] [TopologicalSpace R] [T2Space R]
     {u : ℕ → R⟦X⟧} (hu : ∀ n : ℕ, ∃ N : ℕ, ∀ m ≥ N, (X : R⟦X⟧) ^ (n + 1) ∣ u m) (k : ℕ) :
-    elemSymmSeries u k = ∑' I : {I : Finset ℕ // I.card = k}, ∏ m ∈ I.1, u m :=
+    elemSymmSeries u k = ∑' I : {I : Finset ℕ // I.card = k}, ∏ m ∈ I.val, u m :=
   (hasSum_elemSymmSeries hu k).tsum_eq.symm
 
 private theorem prod_range_one_add_mul_eq_sum_powersetCard {A : Type*} [CommSemiring A]
@@ -854,52 +861,52 @@ namespace PaperLib.Nat.Partition
 private noncomputable def powersetCardStrictChainEquiv (k : ℕ) :
     {I : Finset ℕ // I.card = k} ≃ {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} where
   toFun I :=
-    ⟨fun i ↦ I.1.orderEmbOfFin I.2 i + 1,
-      fun _ _ hab ↦ Nat.add_lt_add_right ((I.1.orderEmbOfFin I.2).strictMono hab) 1,
+    ⟨fun i ↦ I.val.orderEmbOfFin I.property i + 1,
+      fun _ _ hab ↦ Nat.add_lt_add_right ((I.val.orderEmbOfFin I.property).strictMono hab) 1,
       fun _ ↦ Nat.succ_pos _⟩
   invFun s :=
     ⟨Finset.univ.map
-        ⟨fun i ↦ s.1 i - 1, fun a b h ↦ s.2.1.injective (by
-          dsimp only at h; have := s.2.2 a; have := s.2.2 b; omega)⟩,
+        ⟨fun i ↦ s.val i - 1, fun a b h ↦ s.property.1.injective (by
+          dsimp only at h; have := s.property.2 a; have := s.property.2 b; omega)⟩,
       by simp⟩
   left_inv I := by
     apply Subtype.ext
     ext m
     simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
       Nat.add_sub_cancel]
-    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ Finset.orderEmbOfFin_mem I.1 I.2 i, fun hm ↦ ?_⟩
-    have hm' : m ∈ Finset.map (I.1.orderEmbOfFin I.2).toEmbedding Finset.univ := by
+    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ Finset.orderEmbOfFin_mem I.val I.property i, fun hm ↦ ?_⟩
+    have hm' : m ∈ Finset.map (I.val.orderEmbOfFin I.property).toEmbedding Finset.univ := by
       rwa [Finset.map_orderEmbOfFin_univ]
     rcases Finset.mem_map.mp hm' with ⟨i, _, hi⟩
     exact ⟨i, hi⟩
   right_inv s := by
     apply Subtype.ext
     let emb : Fin k ↪ ℕ :=
-      ⟨fun i ↦ s.1 i - 1, fun a b h ↦ s.2.1.injective (by
-        dsimp only at h; have := s.2.2 a; have := s.2.2 b; omega)⟩
+      ⟨fun i ↦ s.val i - 1, fun a b h ↦ s.property.1.injective (by
+        dsimp only at h; have := s.property.2 a; have := s.property.2 b; omega)⟩
     let J : Finset ℕ := Finset.univ.map emb
     have hJ : J.card = k := by simp [J]
-    have hmem : ∀ i : Fin k, s.1 i - 1 ∈ J := fun i ↦
+    have hmem : ∀ i : Fin k, s.val i - 1 ∈ J := fun i ↦
       Finset.mem_map.mpr ⟨i, Finset.mem_univ i, rfl⟩
-    have hmono : StrictMono (fun i : Fin k ↦ s.1 i - 1) := fun a b hab ↦ by
-      have := s.2.1 hab; have := s.2.2 a; have := s.2.2 b; dsimp only; omega
+    have hmono : StrictMono (fun i : Fin k ↦ s.val i - 1) := fun a b hab ↦ by
+      have := s.property.1 hab; have := s.property.2 a; have := s.property.2 b; dsimp only; omega
     have huniq := (Finset.orderEmbOfFin_unique hJ hmem hmono).symm
     funext i
     have hi := congrFun huniq i
-    change J.orderEmbOfFin hJ i + 1 = s.1 i
+    change J.orderEmbOfFin hJ i + 1 = s.val i
     rw [hi]
-    have := s.2.2 i
+    have := s.property.2 i
     omega
 
 private theorem prod_powersetCard_eq_prod_strictChain {M : Type*} [CommMonoid M] (k : ℕ)
     (g : ℕ → M) (I : {I : Finset ℕ // I.card = k}) :
-    ∏ m ∈ I.1, g m = ∏ i : Fin k, g ((powersetCardStrictChainEquiv k I).1 i - 1) := by
-  let e := I.1.orderEmbOfFin I.2
-  calc ∏ m ∈ I.1, g m
+    ∏ m ∈ I.val, g m = ∏ i : Fin k, g ((powersetCardStrictChainEquiv k I).val i - 1) := by
+  let e := I.val.orderEmbOfFin I.property
+  calc ∏ m ∈ I.val, g m
       = ∏ m ∈ Finset.map e.toEmbedding Finset.univ, g m := by
           rw [Finset.map_orderEmbOfFin_univ]
     _ = ∏ i : Fin k, g (e i) := Finset.prod_map Finset.univ e.toEmbedding g
-    _ = ∏ i : Fin k, g ((powersetCardStrictChainEquiv k I).1 i - 1) := by
+    _ = ∏ i : Fin k, g ((powersetCardStrictChainEquiv k I).val i - 1) := by
           refine Finset.prod_congr rfl fun i _ ↦ ?_
           change g (e i) = g (e i + 1 - 1)
           rw [Nat.add_sub_cancel]
@@ -920,8 +927,8 @@ theorem elemSymmSeries_partMultSeries (R : Type*) [CommRing R] (k : ℕ) :
   refine h1.unique (h2.congr_fun fun I ↦ ?_)
   rw [prod_powersetCard_eq_prod_strictChain k u I]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hs : 1 ≤ (powersetCardStrictChainEquiv k I).1 i :=
-    (powersetCardStrictChainEquiv k I).2.2 i
+  have hs : 1 ≤ (powersetCardStrictChainEquiv k I).val i :=
+    (powersetCardStrictChainEquiv k I).property.2 i
   dsimp only [u]
   rw [Nat.sub_add_cancel hs]
 
@@ -942,10 +949,10 @@ theorem elemSymmSeries_oddPartMultSeries (R : Type*) [CommRing R] (k : ℕ) :
   refine h1.unique (h2.congr_fun fun I ↦ ?_)
   rw [prod_powersetCard_eq_prod_strictChain k u I]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hs : 1 ≤ (powersetCardStrictChainEquiv k I).1 i :=
-    (powersetCardStrictChainEquiv k I).2.2 i
-  have hodd : 2 * ((powersetCardStrictChainEquiv k I).1 i - 1) + 1 =
-      2 * (powersetCardStrictChainEquiv k I).1 i - 1 := by omega
+  have hs : 1 ≤ (powersetCardStrictChainEquiv k I).val i :=
+    (powersetCardStrictChainEquiv k I).property.2 i
+  have hodd : 2 * ((powersetCardStrictChainEquiv k I).val i - 1) + 1 =
+      2 * (powersetCardStrictChainEquiv k I).val i - 1 := by omega
   dsimp only [u]
   rw [hodd]
 

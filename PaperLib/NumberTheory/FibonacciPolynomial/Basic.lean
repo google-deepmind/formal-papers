@@ -47,6 +47,11 @@ $\sum_{i=0}^{\lfloor (n-1)/2 \rfloor} (n - i - 1)! / i!$ for every $n \ge 1$.
   `Polynomial.integral_exp_neg_mul_fibonacciPoly_Ioi_eq_sum_div`: evaluation of
   $\int_0^\infty e^{-t} F_n(t)\,dt$ as an exact natural-number sum and as a real sum of factorial
   ratios.
+
+## References
+
+* Robert Frontczak, Taras Goy, *Chebyshev-Fibonacci polynomial relations using generating
+  functions*, arXiv:2103.08015 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

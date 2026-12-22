@@ -53,6 +53,12 @@ governing linear fractional differential equations $D_{0^+, \mathrm{MC}}^\alpha 
   `MeasureTheory.marchaudCaputoDeriv_mittagLeffler_add_conv`: variation-of-constants solution of the
   linear Marchaud–Caputo fractional differential equation on $(0, T)$.
 * `MeasureTheory.mittagLefflerConv_one_neg_one_const_one`: concrete exponential benchmark witness.
+
+## References
+
+* Pauliina Ilmonen, Milla Laurikkala, Enrica Pirozzi, Luigia Caputo, Lauri Viitasaari,
+  *Parameter estimation in generalized fractional neuronal models*, arXiv:2606.09328 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

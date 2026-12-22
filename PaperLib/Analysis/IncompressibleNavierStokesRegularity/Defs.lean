@@ -37,6 +37,12 @@ $\mathrm{div}\, u = 0$ on $\mathbb{R}^3$, bridged to `TauCeti.HasWeakFDerivOn` a
   `scaledPressureD`, `scaledDirichletE`, and origin specializations.
 * `prop:ins-scaled-functional-api` — `scaledEnergyA_nonneg`, `scaledEnergyA_le_iff`,
   `ae_setIntegral_ball_norm_sq_le_scaledEnergyA`, `scaledDirichletE_eq_of_hasWeakVelGradOn`.
+
+## References
+
+* Yuhang Wang, Guiyu Cao, Liang Pan, *Multiple-GPU accelerated high-order gas-kinetic scheme for
+  direct numerical simulation of compressible turbulence*, arXiv:2207.01173 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ binary cotree enumeration and `⊕` (`0`-decoration) invariance:
   `SimpleGraph.cographZeroCount_eq_sub_des`, `SimpleGraph.incCotreeCount`,
   `SimpleGraph.incCotreeCount_pos_iff_isCograph`,
   `SimpleGraph.sum_incBinTreeCount_inversionGraph_iso`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -483,7 +488,7 @@ private lemma induce_evalGraphRaw_iso :
         left_inv := fun (a : Fin 1) ↦ Subsingleton.elim (0 : Fin 1) a
         right_inv := fun ⟨a, _⟩ ↦ Subtype.ext (Subsingleton.elim (α := Fin 1) _ a) }
     refine ⟨{ toEquiv := eS, map_rel_iff' := fun {a b} ↦ ?_ }⟩
-    change (⊥ : SimpleGraph (Fin 1)).Adj (eS a).1 (eS b).1 ↔
+    change (⊥ : SimpleGraph (Fin 1)).Adj (eS a).val (eS b).val ↔
       (⊥ : SimpleGraph (Fin 1)).Adj a b
     have hab : (a : Fin 1) = b := Subsingleton.elim (α := Fin 1) a b
     rw [hab]
@@ -500,8 +505,8 @@ private lemma induce_evalGraphRaw_iso :
       obtain ⟨eR⟩ := induce_evalGraphRaw_iso r SR hR
       let eType : (l.induce SL hL).evalGraphType ⊕ (r.induce SR hR).evalGraphType ≃ S :=
         { toFun := fun x ↦ match x with
-            | .inl u => ⟨.inl (eL u).1, (eL u).2⟩
-            | .inr v => ⟨.inr (eR v).1, (eR v).2⟩
+            | .inl u => ⟨.inl (eL u).val, (eL u).property⟩
+            | .inr v => ⟨.inr (eR v).val, (eR v).property⟩
           invFun := fun z ↦ match z with
             | ⟨.inl u, hu⟩ => .inl (eL.symm ⟨u, hu⟩)
             | ⟨.inr v, hv⟩ => .inr (eR.symm ⟨v, hv⟩)
@@ -515,18 +520,18 @@ private lemma induce_evalGraphRaw_iso :
       · exact eR.map_rel_iff
       · exact eL.map_rel_iff
       · exact iff_of_false (SimpleGraph.not_adj_sum_inl_inr (G := l.evalGraphRaw)
-            (H := r.evalGraphRaw) (eL u).1 (eR v).1)
+            (H := r.evalGraphRaw) (eL u).val (eR v).val)
           (SimpleGraph.not_adj_sum_inl_inr (G := (l.induce SL hL).evalGraphRaw)
             (H := (r.induce SR hR).evalGraphRaw) u v)
       · exact iff_of_false (fun h ↦ SimpleGraph.not_adj_sum_inl_inr (G := l.evalGraphRaw)
-            (H := r.evalGraphRaw) (eL v).1 (eR u).1 h.symm)
+            (H := r.evalGraphRaw) (eL v).val (eR u).val h.symm)
           (fun h ↦ SimpleGraph.not_adj_sum_inl_inr (G := (l.induce SL hL).evalGraphRaw)
             (H := (r.induce SR hR).evalGraphRaw) v u h.symm)
       · exact eR.map_rel_iff
     · rw [dite_eq_left hL, dite_eq_right hR]
       obtain ⟨eL⟩ := induce_evalGraphRaw_iso l SL hL
       let eType : (l.induce SL hL).evalGraphType ≃ S :=
-        { toFun := fun u ↦ ⟨.inl (eL u).1, (eL u).2⟩
+        { toFun := fun u ↦ ⟨.inl (eL u).val, (eL u).property⟩
           invFun := fun z ↦ match z with
             | ⟨.inl u, hu⟩ => eL.symm ⟨u, hu⟩
             | ⟨.inr v, hv⟩ => False.elim (hR ⟨v, hv⟩)
@@ -540,7 +545,7 @@ private lemma induce_evalGraphRaw_iso :
     · rw [dite_eq_right hL, dite_eq_left hR]
       obtain ⟨eR⟩ := induce_evalGraphRaw_iso r SR hR
       let eType : (r.induce SR hR).evalGraphType ≃ S :=
-        { toFun := fun v ↦ ⟨.inr (eR v).1, (eR v).2⟩
+        { toFun := fun v ↦ ⟨.inr (eR v).val, (eR v).property⟩
           invFun := fun z ↦ match z with
             | ⟨.inl u, hu⟩ => False.elim (hL ⟨u, hu⟩)
             | ⟨.inr v, hv⟩ => eR.symm ⟨v, hv⟩
@@ -705,14 +710,15 @@ private lemma optPlus_eq_of_embedding_iso {N : ℕ}
         { toFun := f₀
           invFun := g₀
           left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| f.injective <| e.injective <|
-            ((hey (f₀ ⟨x, hx⟩).1 (f₀ ⟨x, hx⟩).2).choose_spec).trans
+            ((hey (f₀ ⟨x, hx⟩).val (f₀ ⟨x, hx⟩).property).choose_spec).trans
               ((hex x hx).choose_spec).symm
           right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext <| g.injective <|
-            ((hex (g₀ ⟨y, hy⟩).1 (g₀ ⟨y, hy⟩).2).choose_spec).symm.trans
+            ((hex (g₀ ⟨y, hy⟩).val (g₀ ⟨y, hy⟩).property).choose_spec).symm.trans
               ((hey y hy).choose_spec) }
       map_rel_iff' := fun {a b} ↦ by
-        change t₂.evalGraphRaw.Adj (f₀ a).1 (f₀ b).1 ↔ t₁.evalGraphRaw.Adj a.1 b.1
-        rw [← g.map_adj_iff, ← (hex a.1 a.2).choose_spec, ← (hex b.1 b.2).choose_spec,
+        change t₂.evalGraphRaw.Adj (f₀ a).val (f₀ b).val ↔ t₁.evalGraphRaw.Adj a.val b.val
+        rw [← g.map_adj_iff, ← (hex a.val a.property).choose_spec, ←
+            (hex b.val b.property).choose_spec,
           e.map_adj_iff, f.map_adj_iff] }⟩
 
 private lemma plusCount_node_true_eq {N : ℕ}

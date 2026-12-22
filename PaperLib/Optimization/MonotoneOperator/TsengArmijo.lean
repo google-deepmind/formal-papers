@@ -70,6 +70,9 @@ backtracking line search, proved unconditionally under standard Lean axioms
   Problems*, Springer-Verlag, New York, 2004, doi:10.1007/b97544.
 * E. K. Ryu and W. Yin, *Large-Scale Convex Optimization: Algorithms & Analyses via Monotone
   Operators*, Cambridge University Press, 2022, doi:10.1017/9781009160865.
+* Younes Belkouchi, Jean-Christophe Pesquet, Audrey Repetti, Hugues Talbot, *Learning truly
+  monotone operators with applications to nonlinear inverse problems*, arXiv:2404.00390 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

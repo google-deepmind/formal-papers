@@ -218,9 +218,9 @@ noncomputable def boxProdSubsingletonRightIso {A B : Type*} (GA : SimpleGraph A)
 `(G i) □ SimpleGraph.piBoxProd (fun j : {j : ι // j ≠ i} ↦ G j.1)`. -/
 def piBoxProdSplitIso {ι : Type*} [DecidableEq ι] {V : ι → Type*}
     (G : ∀ k : ι, SimpleGraph (V k)) (i : ι) :
-    piBoxProd G ≃g (G i) □ piBoxProd (fun j : {j : ι // j ≠ i} ↦ G j.1) where
+    piBoxProd G ≃g (G i) □ piBoxProd (fun j : {j : ι // j ≠ i} ↦ G j.val) where
   toEquiv :=
-    { toFun := fun x ↦ (x i, fun j ↦ x j.1)
+    { toFun := fun x ↦ (x i, fun j ↦ x j.val)
       invFun := fun p k ↦ if h : k = i then h ▸ p.1 else p.2 ⟨k, h⟩
       left_inv := fun x ↦ funext fun k ↦ by
         by_cases hk : k = i
@@ -233,15 +233,15 @@ def piBoxProdSplitIso {ι : Type*} [DecidableEq ι] {V : ι → Type*}
     constructor
     · rintro (⟨hadj_i, hr_eq⟩ | ⟨⟨j, hadj_j, hrest⟩, hxi_eq⟩)
       · refine ⟨i, hadj_i, fun k hk ↦ congrFun hr_eq ⟨k, hk⟩⟩
-      · refine ⟨j.1, hadj_j, fun k hk ↦ ?_⟩
+      · refine ⟨j.val, hadj_j, fun k hk ↦ ?_⟩
         by_cases hki : k = i
         · subst hki; exact hxi_eq
         · exact hrest ⟨k, hki⟩ (fun h ↦ hk (congrArg Subtype.val h))
     · rintro ⟨k, hadj_k, hrest⟩
       by_cases hki : k = i
       · subst hki
-        exact Or.inl ⟨hadj_k, funext fun j ↦ hrest j.1 j.2⟩
-      · exact Or.inr ⟨⟨⟨k, hki⟩, hadj_k, fun j hj ↦ hrest j.1 (fun h ↦ hj (Subtype.ext h))⟩,
+        exact Or.inl ⟨hadj_k, funext fun j ↦ hrest j.val j.property⟩
+      · exact Or.inr ⟨⟨⟨k, hki⟩, hadj_k, fun j hj ↦ hrest j.val (fun h ↦ hj (Subtype.ext h))⟩,
           hrest i (Ne.symm hki)⟩
 
 /-- Two vertices `⟨i, u⟩` and `⟨j, v⟩` in `SimpleGraph.disjointUnion G` of connected graphs are
@@ -466,15 +466,15 @@ private lemma coordinate_dichotomy_of_prime {ι κ : Type*} [Finite ι]
         @Function.update ι V (Classical.decEq ι) x i u' |> fun x' ↦ φ x' k = φ x k) ∨
       ∃ ψ : G i ≃g H k, ∀ x : ∀ j, V j, φ x k = ψ (x i) := by
   classical
-  let RG : SimpleGraph (∀ j : {j : ι // j ≠ i}, V j.1) := piBoxProd fun j ↦ G j.1
-  let RH : SimpleGraph (∀ m : {m : κ // m ≠ k}, W m.1) := piBoxProd fun m ↦ H m.1
-  have hRG : RG.Connected := Connected.piBoxProd fun j ↦ hGconn j.1
+  let RG : SimpleGraph (∀ j : {j : ι // j ≠ i}, V j.val) := piBoxProd fun j ↦ G j.val
+  let RH : SimpleGraph (∀ m : {m : κ // m ≠ k}, W m.val) := piBoxProd fun m ↦ H m.val
+  have hRG : RG.Connected := Connected.piBoxProd fun j ↦ hGconn j.val
   let sG := piBoxProdSplitIso G i
   let sH := piBoxProdSplitIso H k
   let Φ : (G i) □ RG ≃g (H k) □ RH := (sG.symm.trans φ).trans sH
   obtain ⟨A, B, C, D, GA, GB, GC, GD, eG₁, eH₁, eG₂, _, _, hGB, hGC, _, hinter⟩ :=
     boxProduct_common_refinement (hGconn i) hRG Φ
-  have hΦ_fst : ∀ (u : V i) (r : ∀ j : {j : ι // j ≠ i}, V j.1),
+  have hΦ_fst : ∀ (u : V i) (r : ∀ j : {j : ι // j ≠ i}, V j.val),
       (Φ (u, r)).1 = eG₂.symm ((eG₁ u).1, (eH₁ r).1) := by
     intro u r
     have h1 := hinter (eG₁ u).1 (eG₁ u).2 (eH₁ r).1 (eH₁ r).2

@@ -31,6 +31,11 @@ their order, finiteness, and basic algebraic instances.
   `ReducedFinAddPowerMonoid.toReducedAddPowerMonoid`, and canonical equivalences
   `ReducedFinPowerMonoid.equivReducedPowerMonoid` and
   `ReducedFinAddPowerMonoid.equivReducedAddPowerMonoid` on finite carriers.
+
+## References
+
+* Laura Cossu, *Some applications of a new approach to factorization*, arXiv:2312.08145 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,7 @@ lemma ext {X Y : PowerSemigroup S} (h : ∀ x : S, x ∈ X ↔ x ∈ Y) : X = Y 
 /-- The underlying subset of any element of `PowerSemigroup S` is non-empty. -/
 @[to_additive /-- The underlying subset of any element of `AddPowerSemigroup S` is non-empty. -/]
 lemma coe_nonempty (X : PowerSemigroup S) : (X : Set S).Nonempty :=
-  X.2
+  X.property
 
 /-- The singleton subset $\{a\}$ as an element of `PowerSemigroup`. -/
 @[to_additive /-- The singleton subset $\{a\}$ as an element of `AddPowerSemigroup`. -/]
@@ -233,13 +238,13 @@ lemma ext {X Y : FinPowerSemigroup S} (h : ∀ x : S, x ∈ X ↔ x ∈ Y) : X =
 /-- The underlying subset of any element of `FinPowerSemigroup S` is finite. -/
 @[to_additive /-- The underlying subset of any element of `FinAddPowerSemigroup S` is finite. -/]
 lemma coe_finite (X : FinPowerSemigroup S) : (X : Set S).Finite :=
-  X.2.1
+  X.property.1
 
 /-- The underlying subset of any element of `FinPowerSemigroup S` is non-empty. -/
 @[to_additive
 /-- The underlying subset of any element of `FinAddPowerSemigroup S` is non-empty. -/]
 lemma coe_nonempty (X : FinPowerSemigroup S) : (X : Set S).Nonempty :=
-  X.2.2
+  X.property.2
 
 /-- The singleton subset $\{a\}$ as an element of `FinPowerSemigroup`. -/
 @[to_additive /-- The singleton subset $\{a\}$ as an element of `FinAddPowerSemigroup`. -/]
@@ -352,14 +357,14 @@ forgetting finiteness. -/
 /-- Canonical additive homomorphism from `FinAddPowerSemigroup` into `AddPowerSemigroup`
 forgetting finiteness. -/]
 def toPowerSemigroup {S : Type*} [Mul S] : FinPowerSemigroup S →ₙ* PowerSemigroup S where
-  toFun X := ⟨X.1, X.2.2⟩
+  toFun X := ⟨X.val, X.property.2⟩
   map_mul' _ _ := rfl
 
 /-- Definitional unfolding of `FinPowerSemigroup.toPowerSemigroup`. -/
 @[to_additive toAddPowerSemigroup_def
 /-- Definitional unfolding of `FinAddPowerSemigroup.toAddPowerSemigroup`. -/]
 lemma toPowerSemigroup_def {S : Type*} [Mul S] (X : FinPowerSemigroup S) :
-    toPowerSemigroup X = ⟨X.1, X.2.2⟩ := rfl
+    toPowerSemigroup X = ⟨X.val, X.property.2⟩ := rfl
 
 /-- The underlying set of `toPowerSemigroup X` equals the underlying set of `X`. -/
 @[to_additive (attr := simp, grind =) coe_toAddPowerSemigroup
@@ -387,7 +392,7 @@ lemma toPowerSemigroup_injective {S : Type*} [Mul S] :
 def equivPowerSemigroup {S : Type*} [Mul S] [Finite S] :
     FinPowerSemigroup S ≃* PowerSemigroup S where
   toFun := toPowerSemigroup
-  invFun X := ⟨X.1, Set.toFinite X.1, X.2⟩
+  invFun X := ⟨X.val, Set.toFinite X.val, X.property⟩
   left_inv _ := SetLike.coe_injective rfl
   right_inv _ := SetLike.coe_injective rfl
   map_mul' _ _ := rfl
@@ -396,7 +401,7 @@ def equivPowerSemigroup {S : Type*} [Mul S] [Finite S] :
 @[to_additive equivAddPowerSemigroup_def
 /-- Definitional unfolding of `FinAddPowerSemigroup.equivAddPowerSemigroup`. -/]
 lemma equivPowerSemigroup_def {S : Type*} [Mul S] [Finite S] (X : FinPowerSemigroup S) :
-    equivPowerSemigroup X = ⟨X.1, X.2.2⟩ := rfl
+    equivPowerSemigroup X = ⟨X.val, X.property.2⟩ := rfl
 
 /-- Applying `FinPowerSemigroup.equivPowerSemigroup` agrees with `toPowerSemigroup`. -/
 @[to_additive (attr := simp, grind =) equivAddPowerSemigroup_apply
@@ -465,7 +470,7 @@ lemma ext {X Y : ReducedPowerMonoid M} (h : ∀ x : M, x ∈ X ↔ x ∈ Y) : X 
 @[to_additive (attr := simp)
 /-- The distinguished element `0` belongs to every element of `ReducedAddPowerMonoid M`. -/]
 lemma one_mem (X : ReducedPowerMonoid M) : (1 : M) ∈ X :=
-  X.2
+  X.property
 
 /-- The underlying subset of any element of `ReducedPowerMonoid M` is non-empty. -/
 @[to_additive
@@ -608,14 +613,14 @@ lemma coe_pow {M : Type*} [Monoid M] (X : ReducedPowerMonoid M) (n : ℕ) :
 @[to_additive toAddPowerSemigroup
 /-- Canonical additive homomorphism from `ReducedAddPowerMonoid` into `AddPowerSemigroup`. -/]
 def toPowerSemigroup {M : Type*} [MulOneClass M] : ReducedPowerMonoid M →ₙ* PowerSemigroup M where
-  toFun X := ⟨X.1, X.coe_nonempty⟩
+  toFun X := ⟨X.val, X.coe_nonempty⟩
   map_mul' _ _ := rfl
 
 /-- Definitional unfolding of `ReducedPowerMonoid.toPowerSemigroup`. -/
 @[to_additive toAddPowerSemigroup_def
 /-- Definitional unfolding of `ReducedAddPowerMonoid.toAddPowerSemigroup`. -/]
 lemma toPowerSemigroup_def {M : Type*} [MulOneClass M] (X : ReducedPowerMonoid M) :
-    toPowerSemigroup X = ⟨X.1, X.coe_nonempty⟩ := rfl
+    toPowerSemigroup X = ⟨X.val, X.coe_nonempty⟩ := rfl
 
 /-- The underlying set of `toPowerSemigroup X` equals `(X : Set M)`. -/
 @[to_additive (attr := simp, grind =) coe_toAddPowerSemigroup
@@ -685,13 +690,13 @@ lemma ext {X Y : ReducedFinPowerMonoid M} (h : ∀ x : M, x ∈ X ↔ x ∈ Y) :
 @[to_additive
 /-- The underlying subset of any element of `ReducedFinAddPowerMonoid M` is finite. -/]
 lemma coe_finite (X : ReducedFinPowerMonoid M) : (X : Set M).Finite :=
-  X.2.1
+  X.property.1
 
 /-- The distinguished element `1` belongs to every element of `ReducedFinPowerMonoid M`. -/
 @[to_additive (attr := simp)
 /-- The distinguished element `0` belongs to every element of `ReducedFinAddPowerMonoid M`. -/]
 lemma one_mem (X : ReducedFinPowerMonoid M) : (1 : M) ∈ X :=
-  X.2.2
+  X.property.2
 
 /-- The underlying subset of any element of `ReducedFinPowerMonoid M` is non-empty. -/
 @[to_additive
@@ -869,7 +874,7 @@ forgetting finiteness. -/
 `ReducedAddPowerMonoid` forgetting finiteness. -/]
 def toReducedPowerMonoid {M : Type*} [MulOneClass M] :
     ReducedFinPowerMonoid M →* ReducedPowerMonoid M where
-  toFun X := ⟨X.1, X.2.2⟩
+  toFun X := ⟨X.val, X.property.2⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -877,7 +882,7 @@ def toReducedPowerMonoid {M : Type*} [MulOneClass M] :
 @[to_additive toReducedAddPowerMonoid_def
 /-- Definitional unfolding of `ReducedFinAddPowerMonoid.toReducedAddPowerMonoid`. -/]
 lemma toReducedPowerMonoid_def {M : Type*} [MulOneClass M] (X : ReducedFinPowerMonoid M) :
-    toReducedPowerMonoid X = ⟨X.1, X.2.2⟩ := rfl
+    toReducedPowerMonoid X = ⟨X.val, X.property.2⟩ := rfl
 
 /-- The underlying set of `toReducedPowerMonoid X` equals `(X : Set M)`. -/
 @[to_additive (attr := simp, grind =) coe_toReducedAddPowerMonoid
@@ -915,7 +920,7 @@ lemma toReducedPowerMonoid_inj {M : Type*} [MulOneClass M] {X Y : ReducedFinPowe
 def equivReducedPowerMonoid {M : Type*} [MulOneClass M] [Finite M] :
     ReducedFinPowerMonoid M ≃* ReducedPowerMonoid M where
   toFun := toReducedPowerMonoid
-  invFun X := ⟨X.1, Set.toFinite X.1, X.2⟩
+  invFun X := ⟨X.val, Set.toFinite X.val, X.property⟩
   left_inv _ := SetLike.coe_injective rfl
   right_inv _ := SetLike.coe_injective rfl
   map_mul' _ _ := rfl
@@ -925,7 +930,7 @@ def equivReducedPowerMonoid {M : Type*} [MulOneClass M] [Finite M] :
 /-- Definitional unfolding of `ReducedFinAddPowerMonoid.equivReducedAddPowerMonoid`. -/]
 lemma equivReducedPowerMonoid_def {M : Type*} [MulOneClass M] [Finite M]
     (X : ReducedFinPowerMonoid M) :
-    equivReducedPowerMonoid X = ⟨X.1, X.2.2⟩ := rfl
+    equivReducedPowerMonoid X = ⟨X.val, X.property.2⟩ := rfl
 
 /-- Applying `ReducedFinPowerMonoid.equivReducedPowerMonoid` agrees with
 `toReducedPowerMonoid`. -/
@@ -957,14 +962,14 @@ lemma mem_equivReducedPowerMonoid_symm_apply {M : Type*} [MulOneClass M] [Finite
 `FinAddPowerSemigroup`. -/]
 def toFinPowerSemigroup {M : Type*} [MulOneClass M] :
     ReducedFinPowerMonoid M →ₙ* FinPowerSemigroup M where
-  toFun X := ⟨X.1, X.coe_finite, X.coe_nonempty⟩
+  toFun X := ⟨X.val, X.coe_finite, X.coe_nonempty⟩
   map_mul' _ _ := rfl
 
 /-- Definitional unfolding of `ReducedFinPowerMonoid.toFinPowerSemigroup`. -/
 @[to_additive toFinAddPowerSemigroup_def
 /-- Definitional unfolding of `ReducedFinAddPowerMonoid.toFinAddPowerSemigroup`. -/]
 lemma toFinPowerSemigroup_def {M : Type*} [MulOneClass M] (X : ReducedFinPowerMonoid M) :
-    toFinPowerSemigroup X = ⟨X.1, X.coe_finite, X.coe_nonempty⟩ := rfl
+    toFinPowerSemigroup X = ⟨X.val, X.coe_finite, X.coe_nonempty⟩ := rfl
 
 /-- The underlying set of `toFinPowerSemigroup X` equals `(X : Set M)`. -/
 @[to_additive (attr := simp, grind =) coe_toFinAddPowerSemigroup

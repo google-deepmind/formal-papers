@@ -9,29 +9,29 @@ public import PaperLib.RingTheory.Polynomial.IntValued
 Given a commutative semiring `R`, an arbitrary variable index type `σ`, and a commutative
 `R`-algebra `S`, this module defines the `R`-subalgebra `MvPolynomial.mvIntValued R σ S` of
 `MvPolynomial σ S` consisting of all multivariate polynomials mapping `(algebraMap R S) ∘ x` into
-`Set.range (algebraMap R S)` for every `x : σ → R`, together with its classical specialization
-`MvPolynomial.mvIntValuedInt σ := MvPolynomial.mvIntValued ℤ σ ℚ`.
+`Set.range (algebraMap R S)` for every `x: σ → R`, together with its classical specialization
+`MvPolynomial.mvIntValuedInt σ:= MvPolynomial.mvIntValued ℤ σ ℚ`.
 
 Building on `PaperLib.RingTheory.Polynomial.IntValued` and
 `PaperLib.Algebra.MvPolynomial.Taylor`, we establish:
 
-1. **Scalar extension and point evaluation (`\label{def:mvpoly-int-valued}`,
-   `\label{prop:mvpoly-int-valued-basic}`(a))**: scalar polynomial extension
+1. **Scalar extension and point evaluation (
+ (a))**: scalar polynomial extension
    `MvPolynomial.toMvIntValuedAlgHom` and surjective `R`-algebra point evaluation
    `MvPolynomial.mvIntValuedEvalAlgHom` under `Function.Injective (algebraMap R S)`.
 2. **Multivariate substitution, variable renaming, and univariate retracts
-   (`\label{prop:mvpoly-int-valued-basic}`(b))**: closure under multivariate polynomial substitution
+   ( (b))**: closure under multivariate polynomial substitution
    `MvPolynomial.aeval_mem_mvIntValued`, functorial variable renaming
    `MvPolynomial.mvIntValuedRenameAlgHom`, and split coordinate embedding and retraction
    `MvPolynomial.coordEmbedIntValuedAlgHom` and `MvPolynomial.coordRetractIntValuedAlgHom` with
    univariate `Polynomial.intValued R S`.
 3. **Taylor shifts and multi-index coordinate forward differences
-   (`\label{prop:mvpoly-int-valued-basic}`(c))**: invariance under `MvPolynomial.taylor` and
+   ( (c))**: invariance under `MvPolynomial.taylor` and
    `MvPolynomial.fwdDiff`, the multi-index iterated unit coordinate forward-difference operator
    `MvPolynomial.iterCoordFwdDiff`, additivity in the multi-index, total-degree drop, stability of
    `mvIntValued R σ S`, and non-negative integer grid preservation.
-4. **Non-vacuity witnesses (`\label{def:mvpoly-int-valued}`)**: concrete positive and negative
-   membership witnesses in `mvIntValuedInt σ` (`C (2⁻¹ : ℚ) ∉ mvIntValuedInt σ`).
+4. **Non-vacuity witnesses**: concrete positive and negative
+   membership witnesses in `mvIntValuedInt σ` (`C (2⁻¹: ℚ) ∉ mvIntValuedInt σ`).
 
 ## Main declarations
 
@@ -143,21 +143,22 @@ theorem existsUnique_algebraMap_eq_eval_of_mem_mvIntValued
 noncomputable def mvIntValuedEvalAlgHom (hinj : Function.Injective (algebraMap R S))
     (x : σ → R) :
     mvIntValued R σ S →ₐ[R] R where
-  toFun f := Classical.choose (f.2 x)
+  toFun f := Classical.choose (f.property x)
   map_one' := hinj <| by
-    rw [Classical.choose_spec ((1 : mvIntValued R σ S).2 x), map_one, Subalgebra.coe_one, map_one]
+    rw [Classical.choose_spec ((1 : mvIntValued R σ S).property x), map_one, Subalgebra.coe_one,
+      map_one]
   map_mul' f g := hinj <| by
-    rw [Classical.choose_spec ((f * g).2 x), map_mul, Classical.choose_spec (f.2 x),
-      Classical.choose_spec (g.2 x), Subalgebra.coe_mul, map_mul]
+    rw [Classical.choose_spec ((f * g).property x), map_mul, Classical.choose_spec (f.property x),
+      Classical.choose_spec (g.property x), Subalgebra.coe_mul, map_mul]
   map_zero' := hinj <| by
-    rw [Classical.choose_spec ((0 : mvIntValued R σ S).2 x), map_zero, Subalgebra.coe_zero,
+    rw [Classical.choose_spec ((0 : mvIntValued R σ S).property x), map_zero, Subalgebra.coe_zero,
       map_zero]
   map_add' f g := hinj <| by
-    rw [Classical.choose_spec ((f + g).2 x), map_add, Classical.choose_spec (f.2 x),
-      Classical.choose_spec (g.2 x), Subalgebra.coe_add, map_add]
+    rw [Classical.choose_spec ((f + g).property x), map_add, Classical.choose_spec (f.property x),
+      Classical.choose_spec (g.property x), Subalgebra.coe_add, map_add]
   commutes' c := hinj <| by
-    rw [Classical.choose_spec ((algebraMap R (mvIntValued R σ S) c).2 x), Algebra.algebraMap_self,
-      RingHom.id_apply]
+    rw [Classical.choose_spec ((algebraMap R (mvIntValued R σ S) c).property x),
+      Algebra.algebraMap_self, RingHom.id_apply]
     have hc : ((algebraMap R (mvIntValued R σ S) c : mvIntValued R σ S) : MvPolynomial σ S) =
         C (algebraMap R S c) := rfl
     rw [hc, eval_C]
@@ -165,7 +166,7 @@ noncomputable def mvIntValuedEvalAlgHom (hinj : Function.Injective (algebraMap R
 /-- Definitional unfolding of `MvPolynomial.mvIntValuedEvalAlgHom`. -/
 theorem mvIntValuedEvalAlgHom_def (hinj : Function.Injective (algebraMap R S)) (x : σ → R)
     (f : mvIntValued R σ S) :
-    mvIntValuedEvalAlgHom hinj x f = Classical.choose (f.2 x) :=
+    mvIntValuedEvalAlgHom hinj x f = Classical.choose (f.property x) :=
   rfl
 
 /-- Applying `algebraMap R S` to `mvIntValuedEvalAlgHom hinj x f` recovers
@@ -175,7 +176,7 @@ theorem algebraMap_mvIntValuedEvalAlgHom (hinj : Function.Injective (algebraMap 
     (f : mvIntValued R σ S) :
     algebraMap R S (mvIntValuedEvalAlgHom hinj x f) =
       eval (algebraMap R S ∘ x) (f : MvPolynomial σ S) :=
-  Classical.choose_spec (f.2 x)
+  Classical.choose_spec (f.property x)
 
 /-- Point evaluation of `toMvIntValuedAlgHom R σ S p` at `x : σ → R` equals `eval x p`. -/
 @[simp, grind =]
@@ -216,7 +217,7 @@ variable (R S) in
 /-- Variable renaming `R`-algebra homomorphism `mvIntValued R τ S →ₐ[R] mvIntValued R σ S`. -/
 noncomputable def mvIntValuedRenameAlgHom {τ : Type*} (e : τ → σ) :
     mvIntValued R τ S →ₐ[R] mvIntValued R σ S where
-  toFun f := ⟨rename e (f : MvPolynomial τ S), rename_mem_mvIntValued e f.2⟩
+  toFun f := ⟨rename e (f : MvPolynomial τ S), rename_mem_mvIntValued e f.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -228,7 +229,7 @@ noncomputable def mvIntValuedRenameAlgHom {τ : Type*} (e : τ → σ) :
 /-- Definitional unfolding of `MvPolynomial.mvIntValuedRenameAlgHom`. -/
 theorem mvIntValuedRenameAlgHom_def {τ : Type*} (e : τ → σ) (f : mvIntValued R τ S) :
     mvIntValuedRenameAlgHom R S e f =
-      ⟨rename e (f : MvPolynomial τ S), rename_mem_mvIntValued e f.2⟩ :=
+      ⟨rename e (f : MvPolynomial τ S), rename_mem_mvIntValued e f.property⟩ :=
   rfl
 
 /-- Coercion of `mvIntValuedRenameAlgHom R S e f` to `MvPolynomial σ S` is `rename e f`. -/
@@ -281,7 +282,7 @@ variable (R S) in
 noncomputable def coordEmbedIntValuedAlgHom (i : σ) :
     Polynomial.intValued R S →ₐ[R] mvIntValued R σ S where
   toFun p := ⟨Polynomial.aeval (X i : MvPolynomial σ S) (p : Polynomial S),
-    aeval_X_mem_mvIntValued i p.2⟩
+    aeval_X_mem_mvIntValued i p.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -295,7 +296,7 @@ noncomputable def coordEmbedIntValuedAlgHom (i : σ) :
 theorem coordEmbedIntValuedAlgHom_def (i : σ) (p : Polynomial.intValued R S) :
     coordEmbedIntValuedAlgHom R S i p =
       ⟨Polynomial.aeval (X i : MvPolynomial σ S) (p : Polynomial S),
-        aeval_X_mem_mvIntValued i p.2⟩ :=
+        aeval_X_mem_mvIntValued i p.property⟩ :=
   rfl
 
 /-- Coercion of `coordEmbedIntValuedAlgHom R S i p` to `MvPolynomial σ S` is
@@ -314,7 +315,7 @@ noncomputable def coordRetractIntValuedAlgHom (i : σ) :
   classical
   exact
     { toFun := fun f ↦ ⟨aeval (Pi.single i (Polynomial.X : Polynomial S)) (f : MvPolynomial σ S),
-        aeval_single_X_mem_intValued i f.2⟩
+        aeval_single_X_mem_intValued i f.property⟩
       map_one' := Subtype.ext (map_one _)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _)
@@ -359,7 +360,7 @@ theorem coordRetract_comp_coordEmbed (i : σ) :
 theorem coordRetractIntValuedAlgHom_def [DecidableEq σ] (i : σ) (f : mvIntValued R σ S) :
     coordRetractIntValuedAlgHom R S i f =
       ⟨aeval (Pi.single i (Polynomial.X : Polynomial S)) (f : MvPolynomial σ S),
-        aeval_single_X_mem_intValued i f.2⟩ :=
+        aeval_single_X_mem_intValued i f.property⟩ :=
   Subtype.ext (coe_coordRetractIntValuedAlgHom i f)
 
 /-- Coordinate embedding `coordEmbedIntValuedAlgHom R S i` is injective for every `i : σ`. -/
@@ -568,7 +569,7 @@ theorem iterCoordFwdDiff_add (m₁ m₂ : σ →₀ ℕ) :
     ← Module.End.mul_eq_comp]
   have hfun : (⇑(m₁ + m₂) : σ → ℕ) = fun i ↦ m₁ i + m₂ i := by
     funext i
-    exact Finsupp.add_apply m₁ m₂ i
+    exact add_apply m₁ m₂ i
   rw [hfun]
   exact finsetCoordProd_add s m₁ m₂
 

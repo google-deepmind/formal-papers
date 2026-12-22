@@ -74,6 +74,12 @@ duality building on `PaperLib.Optimization.Convex.TikhonovSpectral`:
   `PaperLib.Optimization.isMinOn_ball_frobeniusTikhonovRightSol`,
   `PaperLib.Optimization.eq_frobeniusTikhonovRightSol_of_isMinOn_ball`,
   `PaperLib.Optimization.frobeniusTikhonovLeftSol_eq_conjTranspose_mul_inv`.
+
+## References
+
+* Meng Hua, Chenghong Bian, Haotian Wu, Deniz Gündüz, *Realizing Fully-Connected Layers Over the
+  Air via Reconfigurable Intelligent Surfaces*, arXiv:2505.01170 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

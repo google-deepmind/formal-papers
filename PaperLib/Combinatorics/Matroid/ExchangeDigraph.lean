@@ -74,6 +74,11 @@ difference, and concrete positive and negative separation witnesses on `Fin 2` a
   `Matroid.exists_exchangeMatching_and_not_unique_unif_two_four`,
   `Matroid.exists_rankTwo_parallel_exchangeMatching_dep`,
   `Matroid.exists_rankTwo_nontrivial_unique_exchangeMatching`
+
+## References
+
+* Hannaneh Akrami, Siyue Liu, Roshan Raj, László A. Végh, *Matroids are Equitable*,
+  arXiv:2507.12100 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,24 +193,24 @@ variable {α : Type*}
 /-- A bijection `f : ↑(I \ J) ≃ ↑(J \ I)` is an exchange matching for `(I, J)` in `M` if every
 `x : ↑(I \ J)` has an arc `x.1 → (f x).1` in `M.exchangeDigraph I`. -/
 def IsExchangeMatching (M : Matroid α) (I J : Set α) (f : ↑(I \ J) ≃ ↑(J \ I)) : Prop :=
-  ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.1 (f x).1
+  ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.val (f x).val
 
 /-- Unfolded definition of `Matroid.IsExchangeMatching`. -/
 theorem isExchangeMatching_def (M : Matroid α) (I J : Set α) (f : ↑(I \ J) ≃ ↑(J \ I)) :
-    M.IsExchangeMatching I J f = ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.1 (f x).1 := by
+    M.IsExchangeMatching I J f = ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.val (f x).val := by
   rfl
 
 /-- Characterization of `Matroid.IsExchangeMatching`. -/
 @[simp, grind =]
 theorem isExchangeMatching_iff {M : Matroid α} {I J : Set α} {f : ↑(I \ J) ≃ ↑(J \ I)} :
-    M.IsExchangeMatching I J f ↔ ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.1 (f x).1 :=
+    M.IsExchangeMatching I J f ↔ ∀ x : ↑(I \ J), (M.exchangeDigraph I).Adj x.val (f x).val :=
   Iff.rfl
 
 /-- Every exchange matching `f` sends `x : ↑(I \ J)` to an out-neighbor `(f x).1` of `x.1` in
 `M.exchangeDigraph I`. -/
 theorem IsExchangeMatching.adj {M : Matroid α} {I J : Set α} {f : ↑(I \ J) ≃ ↑(J \ I)}
     (hf : M.IsExchangeMatching I J f) (x : ↑(I \ J)) :
-    (M.exchangeDigraph I).Adj x.1 (f x).1 :=
+    (M.exchangeDigraph I).Adj x.val (f x).val :=
   hf x
 
 /-- Predicate asserting that `M.exchangeDigraph I` admits a unique exchange matching between
@@ -245,15 +250,15 @@ theorem Indep.exists_exchangeMatching_of_indep (hI : M.Indep I) (hJ : M.Indep J)
   let _ : Fintype ↑(I \ J) := hfin₁.fintype
   let _ : Fintype ↑(J \ I) := hfin₂.fintype
   let t : ↑(I \ J) → Finset ↑(J \ I) :=
-    fun x ↦ Finset.univ.filter fun y ↦ (M.exchangeDigraph I).Adj x.1 y.1
+    fun x ↦ Finset.univ.filter fun y ↦ (M.exchangeDigraph I).Adj x.val y.val
   have hHall : ∀ s : Finset ↑(I \ J), s.card ≤ (s.biUnion t).card := by
     intro s
     rcases s.eq_empty_or_nonempty with rfl | hsne
     · simp
     let S : Set α := Subtype.val '' (s : Set ↑(I \ J))
     let T : Set α := Subtype.val '' ((s.biUnion t : Finset ↑(J \ I)) : Set ↑(J \ I))
-    have hSI : S ⊆ I := by rintro _ ⟨x, _, rfl⟩; exact x.2.1
-    have hSJ : Disjoint S J := Set.disjoint_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.2.2)
+    have hSI : S ⊆ I := by rintro _ ⟨x, _, rfl⟩; exact x.property.1
+    have hSJ : Disjoint S J := Set.disjoint_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.property.2)
     have hcl : J ⊆ M.closure ((I \ S) ∪ T) := by
       intro y hyJ
       by_cases hyI : y ∈ I
@@ -265,12 +270,12 @@ theorem Indep.exists_exchangeMatching_of_indep (hI : M.Indep I) (hJ : M.Indep J)
       have hycl : y ∈ M.closure I := by
         by_contra hyncl
         obtain ⟨x₀, hx₀s⟩ := hsne
-        have hyncl' : y ∉ M.closure (I \ {x₀.1}) :=
+        have hyncl' : y ∉ M.closure (I \ {x₀.val}) :=
           fun h ↦ hyncl (M.closure_subset_closure sdiff_subset h)
-        have hInd : M.Indep (insert y (I \ {x₀.1})) :=
+        have hInd : M.Indep (insert y (I \ {x₀.val})) :=
           (hI.subset sdiff_subset).insert_indep_iff_of_notMem (fun h ↦ hyI h.1) |>.mpr
             ⟨hyE, hyncl'⟩
-        have hadj : (M.exchangeDigraph I).Adj x₀.1 y := ⟨x₀.2.1, ⟨hyE, hyI⟩, hInd⟩
+        have hadj : (M.exchangeDigraph I).Adj x₀.val y := ⟨x₀.property.1, ⟨hyE, hyI⟩, hInd⟩
         apply hyT
         refine ⟨⟨y, hyJ, hyI⟩, ?_, rfl⟩
         simp only [Finset.coe_biUnion, mem_iUnion, Finset.mem_coe]
@@ -282,10 +287,10 @@ theorem Indep.exists_exchangeMatching_of_indep (hI : M.Indep I) (hJ : M.Indep J)
       have hzI : z ∈ I := (M.fundCircuit_subset_insert y I hz.1).resolve_left hz.2
       refine Or.inl ⟨hzI, ?_⟩
       rintro ⟨x, hxs, rfl⟩
-      have hInd : M.Indep (insert y (I \ {x.1})) := by
+      have hInd : M.Indep (insert y (I \ {x.val})) := by
         rw [insert_sdiff_singleton_comm (Ne.symm hz.2)]
         exact (hI.mem_fundCircuit_iff hycl hyI).mp hz.1
-      have hadj : (M.exchangeDigraph I).Adj x.1 y := ⟨x.2.1, ⟨hyE, hyI⟩, hInd⟩
+      have hadj : (M.exchangeDigraph I).Adj x.val y := ⟨x.property.1, ⟨hyE, hyI⟩, hInd⟩
       apply hyT
       refine ⟨⟨y, hyJ, hyI⟩, ?_, rfl⟩
       simp only [Finset.coe_biUnion, mem_iUnion, Finset.mem_coe]
@@ -383,7 +388,7 @@ private lemma exists_directedCycle_of_transGen_self {V : Type*} {D : Digraph V} 
   have hnd : w.Nodup := by
     by_contra hdup
     rw [List.nodup_iff_injective_getElem] at hdup
-    have hex_dup : ∃ i j : Fin w.length, w[i.1] = w[j.1] ∧ i ≠ j := by
+    have hex_dup : ∃ i j : Fin w.length, w[i.val] = w[j.val] ∧ i ≠ j := by
       by_contra hall
       push Not at hall
       exact hdup fun i j h ↦ hall i j h
@@ -419,7 +424,7 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
   classical
   obtain ⟨f, hf, hf_uniq⟩ := huniq
   let V := ↑(I \ J)
-  let H : Digraph V := ⟨fun u v ↦ u ≠ v ∧ (M.exchangeDigraph I).Adj u.1 (f v).1⟩
+  let H : Digraph V := ⟨fun u v ↦ u ≠ v ∧ (M.exchangeDigraph I).Adj u.val (f v).val⟩
   have hHloop : H.IsLoopless := Digraph.isLoopless_iff.mpr fun _ h ↦ h.1 rfl
   have hHacyc : H.IsAcyclic := by
     intro v hvv
@@ -456,7 +461,7 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
         have hadj_H : H.Adj u (π u) := hπu ▸ hadj_C
         exact hadj_H.2
       · have hπu : π u = u := List.formPerm_apply_of_notMem huC
-        change (M.exchangeDigraph I).Adj u.1 (f (π u)).1
+        change (M.exchangeDigraph I).Adj u.val (f (π u)).val
         rw [hπu]
         exact hf u
     have hfeq : f' = f := hf_uniq f' hf'
@@ -468,10 +473,10 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
   let _ : Fintype V := hfin.fintype
   let k : ℕ := Fintype.card V
   obtain ⟨σ, hσ⟩ := Digraph.isAcyclic_iff_exists_equiv_fin.mp hHacyc
-  let x : Fin k → α := fun j ↦ (σ.symm j).1
-  let y : Fin k → α := fun j ↦ (f (σ.symm j)).1
-  let X : ℕ → Set α := fun m ↦ (I ∩ J) ∪ {z : α | ∃ j : Fin k, j.1 < m ∧ x j = z}
-  let Y : ℕ → Set α := fun m ↦ (I ∩ J) ∪ {z : α | ∃ j : Fin k, j.1 < m ∧ y j = z}
+  let x : Fin k → α := fun j ↦ (σ.symm j).val
+  let y : Fin k → α := fun j ↦ (f (σ.symm j)).val
+  let X : ℕ → Set α := fun m ↦ (I ∩ J) ∪ {z : α | ∃ j : Fin k, j.val < m ∧ x j = z}
+  let Y : ℕ → Set α := fun m ↦ (I ∩ J) ∪ {z : α | ∃ j : Fin k, j.val < m ∧ y j = z}
   have hX0 : X 0 = I ∩ J := by ext z; simp [X]
   have hY0 : Y 0 = I ∩ J := by ext z; simp [Y]
   have hX_succ : ∀ (m : ℕ) (hm : m < k), X (m + 1) = insert (x ⟨m, hm⟩) (X m) := by
@@ -506,17 +511,17 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
     intro m hm z hz
     rcases hz with hzIJ | ⟨j, hj, rfl⟩
     · refine ⟨hzIJ.1, fun hzx ↦ ?_⟩
-      have hzx' : z = (σ.symm ⟨m, hm⟩).1 := mem_singleton_iff.mp hzx
-      exact (σ.symm ⟨m, hm⟩).2.2 (hzx' ▸ hzIJ.2)
-    · refine ⟨(σ.symm j).2.1, fun hzx ↦ ?_⟩
+      have hzx' : z = (σ.symm ⟨m, hm⟩).val := mem_singleton_iff.mp hzx
+      exact (σ.symm ⟨m, hm⟩).property.2 (hzx' ▸ hzIJ.2)
+    · refine ⟨(σ.symm j).property.1, fun hzx ↦ ?_⟩
       have hjeq : j = ⟨m, hm⟩ := σ.symm.injective (Subtype.ext (mem_singleton_iff.mp hzx))
-      have : j.1 = m := congrArg Fin.val hjeq
+      have : j.val = m := congrArg Fin.val hjeq
       omega
   have hX_sub_I : ∀ m : ℕ, X m ⊆ I := by
     intro m z hz
     rcases hz with hzIJ | ⟨j, -, rfl⟩
     · exact hzIJ.1
-    · exact (σ.symm j).2.1
+    · exact (σ.symm j).property.1
   have hY_sub_ground : ∀ m : ℕ, Y m ⊆ M.E := by
     intro m z hz
     rcases hz with hzIJ | ⟨j, -, rfl⟩
@@ -541,7 +546,7 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
       have hInd : M.Indep (insert (y jm) (I \ {x jm1})) :=
         (hI.subset sdiff_subset).insert_indep_iff_of_notMem (fun h ↦ hyI h.1) |>.mpr
           ⟨hyE, hyncl'⟩
-      exact ⟨(σ.symm jm1).2.1, ⟨hyE, hyI⟩, hInd⟩
+      exact ⟨(σ.symm jm1).property.1, ⟨hyE, hyI⟩, hInd⟩
     have hlt : σ (σ.symm jm1) < σ (σ.symm jm) := hσ ⟨hne_idx, hadj_I⟩
     simp [jm, jm1] at hlt
   have hind_inv : ∀ m : ℕ, m ≤ k →
@@ -580,11 +585,11 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
         · by_contra hyncl_I
           have := hy_last_of_notMem_closure m hm hyncl_I
           omega
-        · exact hall (y jm) (f (σ.symm jm)).2
+        · exact hall (y jm) (f (σ.symm jm)).property
       have hC : M.IsCircuit (M.fundCircuit (y jm) I) := hI.fundCircuit_isCircuit hycl_I hyI
       have hxm_mem : x jm ∈ M.fundCircuit (y jm) I := by
         rw [hI.mem_fundCircuit_iff hycl_I hyI,
-          ← insert_sdiff_singleton_comm (fun h : y jm = x jm ↦ hyI (h ▸ (σ.symm jm).2.1))]
+          ← insert_sdiff_singleton_comm (fun h : y jm = x jm ↦ hyI (h ▸ (σ.symm jm).property.1))]
         exact hadj_m.2.2
       have hC_sdiff_y : M.fundCircuit (y jm) I \ {y jm} ⊆ insert (x jm) (X m) := by
         intro z hz
@@ -599,8 +604,8 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
             have hInd : M.Indep (insert (y jm) (I \ {z})) := by
               rw [insert_sdiff_singleton_comm (Ne.symm hz.2)]
               exact (hI.mem_fundCircuit_iff hycl_I hyI).mp hz.1
-            have hadj_u : (M.exchangeDigraph I).Adj u.1 (y jm) := ⟨hzI, ⟨hyE, hyI⟩, hInd⟩
-            have hlt : (σ u).1 < m := by
+            have hadj_u : (M.exchangeDigraph I).Adj u.val (y jm) := ⟨hzI, ⟨hyE, hyI⟩, hInd⟩
+            have hlt : (σ u).val < m := by
               have h := hσ ⟨hu_ne, hadj_u⟩
               rw [σ.apply_symm_apply] at h
               exact h
@@ -644,7 +649,7 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
     constructor
     · rintro (⟨_, hzJ⟩ | ⟨j, -, rfl⟩)
       · exact hzJ
-      · exact (f (σ.symm j)).2.1
+      · exact (f (σ.symm j)).property.1
     · intro hzJ
       by_cases hzI : z ∈ I
       · exact Or.inl ⟨hzI, hzJ⟩
@@ -656,7 +661,7 @@ private lemma indep_and_closure_of_unique_exchangeMatching {α : Type*} {M : Mat
     constructor
     · rintro (⟨hzI, _⟩ | ⟨j, -, rfl⟩)
       · exact hzI
-      · exact (σ.symm j).2.1
+      · exact (σ.symm j).property.1
     · intro hzI
       by_cases hzJ : z ∈ J
       · exact Or.inl ⟨hzI, hzJ⟩
@@ -690,7 +695,7 @@ theorem IsBase.exists_exchangeMatching_of_isBase (hB₁ : M.IsBase B₁) (hB₂ 
     ∃ f : ↑(B₁ \ B₂) ≃ ↑(B₂ \ B₁), M.IsExchangeMatching B₁ B₂ f := by
   obtain ⟨φ, hφ⟩ := hB₁.exists_exchange_equiv hB₂ hfin
   refine ⟨φ, fun x ↦ ?_⟩
-  exact ⟨x.2.1, ⟨hB₂.subset_ground (φ x).2.1, (φ x).2.2⟩, (hφ x).indep⟩
+  exact ⟨x.property.1, ⟨hB₂.subset_ground (φ x).property.1, (φ x).property.2⟩, (hφ x).indep⟩
 
 /-- Base specialization of uniqueness: if `B` is a base of `M` (possibly infinite),
 `(B \ B').Finite`, and `M.exchangeDigraph B` has a unique exchange matching between `B \ B'` and
@@ -725,8 +730,8 @@ private lemma fin4_card_sdiff_one_equiv_unique {A B : Set (Fin 4)}
   obtain ⟨b, rfl⟩ := hB
   refine ⟨fun f g ↦ ?_⟩
   ext ⟨x, hx⟩
-  have hfx : (f ⟨x, hx⟩).1 = b := mem_singleton_iff.mp (f ⟨x, hx⟩).2
-  have hgx : (g ⟨x, hx⟩).1 = b := mem_singleton_iff.mp (g ⟨x, hx⟩).2
+  have hfx : (f ⟨x, hx⟩).val = b := mem_singleton_iff.mp (f ⟨x, hx⟩).property
+  have hgx : (g ⟨x, hx⟩).val = b := mem_singleton_iff.mp (g ⟨x, hx⟩).property
   rw [hfx, hgx]
 
 /-- Positive arc and looplessness witness in `U_{1,2} = unifOn Set.univ 1` on `Fin 2`. -/
@@ -790,7 +795,7 @@ theorem exists_exchangeMatching_and_not_unique_unif_two_four :
     Equiv.swap ⟨0, by decide⟩ ⟨1, by decide⟩
   let g := τ.trans f
   have hg : (unif 2 4).IsExchangeMatching ({0, 1} : Set (Fin 4)) {2, 3} g :=
-    fun x ↦ hInd x.1 x.2.1 (g x).1 (g x).2.1
+    fun x ↦ hInd x.val x.property.1 (g x).val (g x).property.1
   have hgf : g = f := hf_uniq g hg
   have h01 : (⟨1, by decide⟩ : ↑(({0, 1} : Set (Fin 4)) \ {2, 3})) = ⟨0, by decide⟩ := by
     apply f.injective
@@ -867,9 +872,9 @@ theorem exists_rankTwo_parallel_exchangeMatching_dep :
       · intro u hu v hv huv
         rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> simp_all
   let fFun : ↑(I \ J) → ↑(J \ I) := fun x ↦
-    if x.1 = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩
+    if x.val = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩
   let gFun : ↑(I \ J) → ↑(J \ I) := fun x ↦
-    if x.1 = 0 then ⟨3, by decide⟩ else ⟨2, by decide⟩
+    if x.val = 0 then ⟨3, by decide⟩ else ⟨2, by decide⟩
   have hf_bij : Function.Bijective fFun := by
     refine ⟨fun a b h ↦ ?_, fun b ↦ ?_⟩
     · rcases a with ⟨a, ha⟩; rcases b with ⟨b, hb⟩
@@ -894,12 +899,14 @@ theorem exists_rankTwo_parallel_exchangeMatching_dep :
       · exact ⟨⟨0, by decide⟩, by simp [gFun]⟩
   let f : ↑(I \ J) ≃ ↑(J \ I) := Equiv.ofBijective fFun hf_bij
   let g : ↑(I \ J) ≃ ↑(J \ I) := Equiv.ofBijective gFun hg_bij
-  have hf_match : M.IsExchangeMatching I J f := fun x ↦ hadj_all x.1 x.2.1 (f x).1 (f x).2.1
-  have hg_match : M.IsExchangeMatching I J g := fun x ↦ hadj_all x.1 x.2.1 (g x).1 (g x).2.1
+  have hf_match : M.IsExchangeMatching I J f :=
+      fun x ↦ hadj_all x.val x.property.1 (f x).val (f x).property.1
+  have hg_match : M.IsExchangeMatching I J g :=
+      fun x ↦ hadj_all x.val x.property.1 (g x).val (g x).property.1
   refine ⟨M, I, J, hI_base, hJ_dep, hcard, ⟨f, hf_match⟩, ?_⟩
   rintro ⟨h, -, hh_uniq⟩
   have heq : f = g := (hh_uniq f hf_match).trans (hh_uniq g hg_match).symm
-  have hval : (f ⟨0, by decide⟩).1 = (g ⟨0, by decide⟩).1 :=
+  have hval : (f ⟨0, by decide⟩).val = (g ⟨0, by decide⟩).val :=
     congrArg Subtype.val (congrFun (congrArg DFunLike.coe heq) ⟨0, by decide⟩)
   simp [f, g, fFun, gFun] at hval
 
@@ -947,7 +954,7 @@ theorem exists_rankTwo_nontrivial_unique_exchangeMatching :
   have hsdiff_eq : I \ J = I := by ext z; fin_cases z <;> simp [I, J]
   have hcard : (I \ J).ncard = 2 := by rw [hsdiff_eq, ncard_pair (by decide)]
   let fFun : ↑(I \ J) → ↑(J \ I) := fun x ↦
-    if x.1 = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩
+    if x.val = 0 then ⟨2, by decide⟩ else ⟨3, by decide⟩
   have hf_bij : Function.Bijective fFun := by
     refine ⟨fun a b h ↦ ?_, fun b ↦ ?_⟩
     · rcases a with ⟨a, ha⟩; rcases b with ⟨b, hb⟩
@@ -960,14 +967,14 @@ theorem exists_rankTwo_nontrivial_unique_exchangeMatching :
       · exact ⟨⟨0, by decide⟩, by simp [fFun]⟩
       · exact ⟨⟨1, by decide⟩, by simp [fFun]⟩
   let f : ↑(I \ J) ≃ ↑(J \ I) := Equiv.ofBijective fFun hf_bij
-  have hf0 : (f ⟨0, by decide⟩).1 = 2 := by simp [f, fFun]
-  have hf1 : (f ⟨1, by decide⟩).1 = 3 := by simp [f, fFun]
+  have hf0 : (f ⟨0, by decide⟩).val = 2 := by simp [f, fFun]
+  have hf1 : (f ⟨1, by decide⟩).val = 3 := by simp [f, fFun]
   have hf_match : M.IsExchangeMatching I J f := by
     intro x
     rcases x with ⟨x, hx⟩
     have hx01 : x = 0 ∨ x = 1 := hx.1
     rcases hx01 with rfl | rfl
-    · have hfx : (f ⟨0, hx⟩).1 = 2 := hf0
+    · have hfx : (f ⟨0, hx⟩).val = 2 := hf0
       refine ⟨hx.1, ⟨by simp [M, comap_ground_eq], ?_⟩, ?_⟩
       · rw [hfx]; decide
       · rw [hfx]
@@ -975,7 +982,7 @@ theorem exists_rankTwo_nontrivial_unique_exchangeMatching :
           ext z; fin_cases z <;> simp [I]
         rw [hset]
         exact (hpair_base (a := 2) (b := 1) (by decide)).indep
-    · have hfx : (f ⟨1, hx⟩).1 = 3 := hf1
+    · have hfx : (f ⟨1, hx⟩).val = 3 := hf1
       refine ⟨hx.1, ⟨by simp [M, comap_ground_eq], ?_⟩, ?_⟩
       · rw [hfx]; decide
       · rw [hfx]
@@ -992,13 +999,15 @@ theorem exists_rankTwo_nontrivial_unique_exchangeMatching :
   refine ⟨M, I, J, hI_base, hJ_base, hcard, f, hf_match, fun g hg ↦ ?_⟩
   ext ⟨x, hx⟩
   have hx01 : x = 0 ∨ x = 1 := hx.1
-  have hg1_ne2 : (g ⟨1, by decide⟩).1 ≠ 2 := fun heq ↦
+  have hg1_ne2 : (g ⟨1, by decide⟩).val ≠ 2 := fun heq ↦
     hno_arc_12 (heq ▸ hg ⟨1, by decide⟩)
-  have hg1_eq3 : (g ⟨1, by decide⟩).1 = 3 := by
-    have h23 : (g ⟨1, by decide⟩).1 = 2 ∨ (g ⟨1, by decide⟩).1 = 3 := (g ⟨1, by decide⟩).2.1
+  have hg1_eq3 : (g ⟨1, by decide⟩).val = 3 := by
+    have h23 : (g ⟨1, by decide⟩).val = 2 ∨ (g ⟨1, by decide⟩).val = 3 :=
+        (g ⟨1, by decide⟩).property.1
     exact h23.resolve_left hg1_ne2
-  have hg0_eq2 : (g ⟨0, by decide⟩).1 = 2 := by
-    have h23 : (g ⟨0, by decide⟩).1 = 2 ∨ (g ⟨0, by decide⟩).1 = 3 := (g ⟨0, by decide⟩).2.1
+  have hg0_eq2 : (g ⟨0, by decide⟩).val = 2 := by
+    have h23 : (g ⟨0, by decide⟩).val = 2 ∨ (g ⟨0, by decide⟩).val = 3 :=
+        (g ⟨0, by decide⟩).property.1
     refine h23.resolve_right fun hg0_eq3 ↦ ?_
     have heq : (⟨0, by decide⟩ : ↑(I \ J)) = ⟨1, by decide⟩ :=
       g.injective (Subtype.ext (hg0_eq3.trans hg1_eq3.symm))

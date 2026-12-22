@@ -76,6 +76,8 @@ results hold over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike 𝕜]`), while the coordinate 
   Mathematics (SIAM), Philadelphia, PA, 1996, `doi:10.1137/1.9781611971484`.
 - C. L. Lawson and R. J. Hanson, *Solving Least Squares Problems*, Society for Industrial and
   Applied Mathematics (SIAM), Philadelphia, PA, 1995, `doi:10.1137/1.9781611971217`.
+* Emma Hart, Bas Peters, Julianne Chung, Matthias Chung, *Latent Space Inference via Paired
+  Autoencoders*, arXiv:2601.11397 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

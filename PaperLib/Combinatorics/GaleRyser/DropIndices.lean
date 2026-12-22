@@ -39,6 +39,11 @@ realizability criterion on `{0, 1}`-valued matrices with an antitone row-sum vec
   `Matrix.exists_monotoneLineSum_isZeroOneValued_iff_drop_indices`
 * `Matrix.exists_realizable_dropIndices_fin3`, `Matrix.exists_realizable_dropIndices_fin4`,
   `Matrix.exists_nonrealizable_dropIndices_fin3`, `Matrix.exists_endpoint_dropIndex_sharp_fin2`
+
+## References
+
+* Péter L. Erdős, Gábor Lippner, Na'ama Nevo, Lajos Soukup, *P-stable degree sequence regions
+  for bipartite and directed graphs*, arXiv:2610.35777 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,19 +89,19 @@ end DropIndices
 section DropIndexSufficiency
 
 private lemma card_filter_lt_eq {m t : ℕ} (ht : t ≤ m) :
-    (univ.filter fun i : Fin m ↦ i.1 < t).card = t := by
-  have hbij : (univ.filter fun i : Fin m ↦ i.1 < t) = univ.map (Fin.castLEEmb ht) := by
+    (univ.filter fun i : Fin m ↦ i.val < t).card = t := by
+  have hbij : (univ.filter fun i : Fin m ↦ i.val < t) = univ.map (Fin.castLEEmb ht) := by
     ext i
     simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hbij, card_map, card_fin]
 
 private lemma prefixSum_eq_add_mul_of_const_on_Ico {m a t b v : ℕ} {r : Fin m → ℕ}
     (hat : a ≤ t) (htb : t ≤ b) (hbm : b ≤ m)
-    (hconst : ∀ i : Fin m, a ≤ i.1 → i.1 < b → r i = v) :
+    (hconst : ∀ i : Fin m, a ≤ i.val → i.val < b → r i = v) :
     TauCeti.prefixSum t r = TauCeti.prefixSum a r + (t - a) * v := by
-  let A : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.1 < a
-  let T : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.1 < t
+  let A : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.val < a
+  let T : Finset (Fin m) := univ.filter fun i : Fin m ↦ i.val < t
   have hsub : A ⊆ T := fun i hi ↦ by
     simp only [A, T, mem_filter, mem_univ, true_and] at hi ⊢; omega
   have hsplit := Finset.sum_sdiff hsub (f := r)
@@ -151,9 +156,9 @@ theorem prefixSum_le_sum_min_of_drop_indices {m n : ℕ} {r : Fin m → ℕ} (hr
   set v : ℕ := r ⟨k - 1, by omega⟩
   set a : ℕ := (univ.filter fun i : Fin m ↦ v < r i).card
   set b : ℕ := (univ.filter fun i : Fin m ↦ v ≤ r i).card
-  have ha_iff : ∀ i : Fin m, i.1 < a ↔ v < r i := fun _ ↦
+  have ha_iff : ∀ i : Fin m, i.val < a ↔ v < r i := fun _ ↦
     Tuple.lt_card_gt_iff_apply_gt_of_antitone hr
-  have hb_iff : ∀ i : Fin m, i.1 < b ↔ v ≤ r i := fun _ ↦
+  have hb_iff : ∀ i : Fin m, i.val < b ↔ v ≤ r i := fun _ ↦
     Tuple.lt_card_ge_iff_apply_ge_of_antitone hr
   have hak : a < k := by
     have hnot : ¬ (k - 1 < a) := fun hlt ↦ lt_irrefl v ((ha_iff ⟨k - 1, by omega⟩).mp hlt)
@@ -168,7 +173,7 @@ theorem prefixSum_le_sum_min_of_drop_indices {m n : ℕ} {r : Fin m → ℕ} (hr
     · apply hdrop a
       refine ⟨hapos, by omega, Or.inr ⟨by omega, ?_⟩⟩
       have hhi : v < r ⟨a - 1, by omega⟩ :=
-        (ha_iff ⟨a - 1, by omega⟩).mp (show (⟨a - 1, by omega⟩ : Fin m).1 < a by dsimp; omega)
+        (ha_iff ⟨a - 1, by omega⟩).mp (show (⟨a - 1, by omega⟩ : Fin m).val < a by dsimp; omega)
       have hlo : r ⟨a, by omega⟩ ≤ v := by
         have hnot := (ha_iff ⟨a, by omega⟩).not.mp (lt_irrefl a)
         omega
@@ -180,15 +185,15 @@ theorem prefixSum_le_sum_min_of_drop_indices {m n : ℕ} {r : Fin m → ℕ} (hr
     · exact Or.inl hbeq
     · refine Or.inr ⟨hb_lt, ?_⟩
       have hhi : v ≤ r ⟨b - 1, by omega⟩ :=
-        (hb_iff ⟨b - 1, by omega⟩).mp (show (⟨b - 1, by omega⟩ : Fin m).1 < b by dsimp; omega)
+        (hb_iff ⟨b - 1, by omega⟩).mp (show (⟨b - 1, by omega⟩ : Fin m).val < b by dsimp; omega)
       have hlo : r ⟨b, hb_lt⟩ < v := by
         have hnot := (hb_iff ⟨b, hb_lt⟩).not.mp (lt_irrefl b)
         omega
       exact lt_of_lt_of_le hlo hhi
-  have hconst : ∀ i : Fin m, a ≤ i.1 → i.1 < b → r i = v := fun i hai hib ↦ by
+  have hconst : ∀ i : Fin m, a ≤ i.val → i.val < b → r i = v := fun i hai hib ↦ by
     have hge : v ≤ r i := (hb_iff i).mp hib
     have hle : r i ≤ v := by
-      have hnot := (ha_iff i).not.mp (by omega : ¬ i.1 < a)
+      have hnot := (ha_iff i).not.mp (by omega : ¬ i.val < a)
       omega
     omega
   have hk_eq : TauCeti.prefixSum k r = TauCeti.prefixSum a r + (k - a) * v :=

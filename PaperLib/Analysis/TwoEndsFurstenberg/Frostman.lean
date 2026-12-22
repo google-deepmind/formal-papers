@@ -21,7 +21,7 @@ domain-authentic nontrivial positive and negative Frostman witnesses on `ℝ`.
 ## Main declarations
 
 - `MeasureTheory.IsFrostmanMeasure`: predicate asserting that `μ` satisfies the `(s, C, r₀)`
-  ball-growth bound `μ (Metric.closedEBall x r) ≤ C * r ^ s` for all `x : X` and `r ≤ r₀`
+  ball-growth bound `μ (Metric.closedEBall x r) ≤ C * r ^ s` for all `x: X` and `r ≤ r₀`
   with `0 < r₀` and `C ≠ ⊤`.
 - `MeasureTheory.isFrostmanMeasure_zero`, `MeasureTheory.IsFrostmanMeasure.mono_const`,
   `MeasureTheory.IsFrostmanMeasure.anti_radius`, `MeasureTheory.IsFrostmanMeasure.restrict`,
@@ -49,13 +49,13 @@ domain-authentic nontrivial positive and negative Frostman witnesses on `ℝ`.
 
 ## Source correspondence
 
-- `\label{sec:frostman_riesz}`:
+-
   `MeasureTheory.IsFrostmanMeasure`,
   `MeasureTheory.IsFrostmanMeasure.measure_le_mul_hausdorffMeasure`,
   `MeasureTheory.IsFrostmanMeasure.ofReal_le_dimH`,
   `MeasureTheory.hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top`,
   `MeasureTheory.ofReal_le_dimH_of_lintegral_edist_rpow_lt_top`
-- `\label{def:frostman_measure}`:
+-
   `MeasureTheory.IsFrostmanMeasure`,
   `MeasureTheory.isFrostmanMeasure_def`,
   `MeasureTheory.isFrostmanMeasure_iff`,
@@ -68,7 +68,7 @@ domain-authentic nontrivial positive and negative Frostman witnesses on `ℝ`.
   `MeasureTheory.IsFrostmanMeasure.restrict`,
   `MeasureTheory.IsFrostmanMeasure.smul`,
   `MeasureTheory.isFrostmanMeasure_of_closedBall_le`
-- `\label{thm:mass_distribution_principle}`:
+-
   `MeasureTheory.IsFrostmanMeasure.ediam_bound`,
   `MeasureTheory.IsFrostmanMeasure.measure_le_mul_hausdorffMeasure`,
   `MeasureTheory.IsFrostmanMeasure.measure_eq_zero_of_isSeparable_of_eq_zero`,
@@ -77,10 +77,10 @@ domain-authentic nontrivial positive and negative Frostman witnesses on `ℝ`.
   `MeasureTheory.IsFrostmanMeasure.ofReal_le_dimH`,
   `MeasureTheory.IsFrostmanMeasure.measure_le_externalCoveringNumber_mul`,
   `MeasureTheory.IsFrostmanMeasure.measure_le_coveringNumber_mul`
-- `\label{thm:riesz_energy_hausdorff_dim}`:
+-
   `MeasureTheory.hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top`,
   `MeasureTheory.ofReal_le_dimH_of_lintegral_edist_rpow_lt_top`
-- `\label{prop:frostman_witnesses}`:
+-
   `MeasureTheory.isFrostmanMeasure_volume_restrict_Icc`,
   `MeasureTheory.volume_restrict_Icc_ne_zero`,
   `MeasureTheory.not_isFrostmanMeasure_dirac_one`,
@@ -371,7 +371,7 @@ theorem hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top {μ : Measure X}
   have : SecondCountableTopology ↥F := UniformSpace.secondCountable_of_separable ↥F
   let ν : Measure ↥F := μ.comap Subtype.val
   have hν_univ : ν univ = μ F := by
-    simpa using comap_subtype_coe_apply hF μ univ
+    simpa using comap_subtypeVal_apply hF μ univ
   have hν0 : ν univ ≠ 0 := hν_univ.symm ▸ hμ0
   have hνtop : ν univ ≠ ⊤ := hν_univ.symm ▸ hμtop
   have : IsFiniteMeasure ν := ⟨hνtop.lt_top⟩
@@ -391,8 +391,8 @@ theorem hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top {μ : Measure X}
   let E : Set X := Subtype.val '' E_sub
   have hE_sub_F : E ⊆ F := Subtype.coe_image_subset F E_sub
   have hE_meas : MeasurableSet E :=
-    (MeasurableEmbedding.subtype_coe hF).measurableSet_image.mpr hE_sub_meas
-  have hμE_ne_zero : μ E ≠ 0 := (comap_subtype_coe_apply hF μ E_sub).symm ▸ hM_pos
+    (MeasurableEmbedding.subtypeVal hF).measurableSet_image.mpr hE_sub_meas
+  have hμE_ne_zero : μ E ≠ 0 := (comap_subtypeVal_apply hF μ E_sub).symm ▸ hM_pos
   let μ' : Measure X := μ.restrict E
   have hμ'_F : μ' F ≠ 0 := by
     rw [Measure.restrict_apply' hE_meas, inter_eq_right.mpr hE_sub_F]
@@ -411,7 +411,7 @@ theorem hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top {μ : Measure X}
           rw [Metric.closedEBall_zero, Measure.restrict_apply (measurableSet_singleton z), ← hz]
           have hinter : {(u₀ : X)} ∩ E = Subtype.val '' ({u₀} : Set ↥F) := by
             rw [image_singleton, inter_eq_left.mpr (singleton_subset_iff.mpr hu₀E)]
-          rw [hinter, comap_subtype_coe_apply hF μ]
+          rw [hinter, comap_subtypeVal_apply hF μ]
         rcases eq_or_lt_of_le hs with rfl | hs_pos
         · simp only [ENNReal.rpow_zero, mul_one]
           refine hsingleton.trans ((?_ : ν {u₀} ≤ φ u₀).trans hu₀)
@@ -437,10 +437,10 @@ theorem hausdorffMeasure_ne_zero_of_lintegral_edist_rpow_lt_top {μ : Measure X}
           exact hM_top (top_unique (hphi_top ▸ hu₀))
       · let B_sub : Set ↥F := E_sub ∩ (Subtype.val ⁻¹' Metric.closedEBall z r)
         have hB_sub_meas : MeasurableSet B_sub :=
-          hE_sub_meas.inter (measurable_subtype_coe Metric.isClosed_closedEBall.measurableSet)
+          hE_sub_meas.inter (measurable_subtypeVal Metric.isClosed_closedEBall.measurableSet)
         have hμ'_eq : μ' (Metric.closedEBall z r) = ν B_sub := by
           rw [Measure.restrict_apply Metric.isClosed_closedEBall.measurableSet,
-            comap_subtype_coe_apply hF μ B_sub]
+            comap_subtypeVal_apply hF μ B_sub]
           congr 1
           ext y
           simp only [B_sub, E, mem_inter_iff, mem_image, mem_preimage]

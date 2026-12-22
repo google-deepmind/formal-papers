@@ -36,6 +36,11 @@ Zhao (2015):
   `UniformHypergraphon.ProperSubIdx`
 * `UniformHypergraphon.Hypergraphon`, `UniformHypergraphon.Hypergraphon.homDensity`
 * `UniformHypergraphon.toHypergraphon`, `UniformHypergraphon.homDensity_toHypergraphon`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,13 +69,13 @@ abbrev ProperSubIdx (k : ℕ) : Type :=
 /-- Action of a permutation `σ : Equiv.Perm (Fin k)` on `ProperSubIdx k → ℝ`. -/
 def permAct {k : ℕ} (σ : Equiv.Perm (Fin k)) (x : ProperSubIdx k → ℝ) :
     ProperSubIdx k → ℝ :=
-  fun S ↦ x ⟨S.1.map σ.toEmbedding, by simpa using S.2⟩
+  fun S ↦ x ⟨S.val.map σ.toEmbedding, by simpa using S.property⟩
 
 /-- Pointwise evaluation of `permAct`. -/
 @[simp]
 lemma permAct_apply {k : ℕ} (σ : Equiv.Perm (Fin k)) (x : ProperSubIdx k → ℝ)
     (S : ProperSubIdx k) :
-    permAct σ x S = x ⟨S.1.map σ.toEmbedding, by simpa using S.2⟩ := rfl
+    permAct σ x S = x ⟨S.val.map σ.toEmbedding, by simpa using S.property⟩ := rfl
 
 /-- `permAct` of the identity permutation is the identity. -/
 @[simp]
@@ -94,16 +99,16 @@ lemma permAct_mul {k : ℕ} (σ τ : Equiv.Perm (Fin k)) (x : ProperSubIdx k →
 `e : Finset V` along an enumeration `φ : Fin k ≃ e`. -/
 def restrictEdge {V : Type*} {k : ℕ} (e : Finset V) (φ : Fin k ≃ e)
     (x : BoundedSubIdx V (k - 1) → ℝ) : ProperSubIdx k → ℝ :=
-  fun S ↦ x ⟨S.1.map (φ.toEmbedding.trans (Function.Embedding.subtype _)), by
-    simpa using S.2⟩
+  fun S ↦ x ⟨S.val.map (φ.toEmbedding.trans (Function.Embedding.subtype _)), by
+    simpa using S.property⟩
 
 /-- Pointwise evaluation of `restrictEdge`. -/
 @[simp]
 lemma restrictEdge_apply {V : Type*} {k : ℕ} (e : Finset V) (φ : Fin k ≃ e)
     (x : BoundedSubIdx V (k - 1) → ℝ) (S : ProperSubIdx k) :
     restrictEdge e φ x S =
-      x ⟨S.1.map (φ.toEmbedding.trans (Function.Embedding.subtype _)), by
-        simpa using S.2⟩ := rfl
+      x ⟨S.val.map (φ.toEmbedding.trans (Function.Embedding.subtype _)), by
+        simpa using S.property⟩ := rfl
 
 /-- Precomposing `φ` with `σ : Equiv.Perm (Fin k)` acts on `restrictEdge` by `permAct σ`. -/
 lemma restrictEdge_comp_perm {V : Type*} {k : ℕ} (e : Finset V)
@@ -134,8 +139,8 @@ lemma measurePreserving_permAct {k : ℕ} (σ : Equiv.Perm (Fin k)) :
       (Measure.pi fun _ : ProperSubIdx k ↦ unitIntervalMeasure)
       (Measure.pi fun _ : ProperSubIdx k ↦ unitIntervalMeasure) := by
   let eIdx : ProperSubIdx k ≃ ProperSubIdx k :=
-    { toFun := fun S ↦ ⟨S.1.map σ.toEmbedding, by simpa using S.2⟩
-      invFun := fun S ↦ ⟨S.1.map σ.symm.toEmbedding, by simpa using S.2⟩
+    { toFun := fun S ↦ ⟨S.val.map σ.toEmbedding, by simpa using S.property⟩
+      invFun := fun S ↦ ⟨S.val.map σ.symm.toEmbedding, by simpa using S.property⟩
       left_inv := fun S ↦ by ext i; simp
       right_inv := fun S ↦ by ext i; simp }
   refine ⟨measurable_permAct σ, ?_⟩
@@ -149,7 +154,7 @@ lemma measurePreserving_permAct {k : ℕ} (σ : Equiv.Perm (Fin k)) :
     · intro hx S
       have h1 : eIdx (eIdx.symm S) = S := eIdx.apply_symm_apply S
       have h2 := hx (eIdx.symm S)
-      rwa [show (⟨(eIdx.symm S).1.map σ.toEmbedding, _⟩ : ProperSubIdx k) =
+      rwa [show (⟨(eIdx.symm S).val.map σ.toEmbedding, _⟩ : ProperSubIdx k) =
         eIdx (eIdx.symm S) from rfl, h1] at h2
     · intro hx S
       have h1 : eIdx.symm (eIdx S) = S := eIdx.symm_apply_apply S
@@ -316,7 +321,7 @@ lemma Hypergraphon.edgeEval_mem_Icc {k : ℕ} (W : Hypergraphon k) {V : Type*}
 noncomputable def Hypergraphon.homDensity {k : ℕ} (W : Hypergraphon k) {V : Type*} [Fintype V]
     (F : UniformHypergraph k V) : ℝ :=
   ∫ x : BoundedSubIdx V (k - 1) → ℝ,
-    ∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x
+    ∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x
     ∂(Measure.pi fun _ : BoundedSubIdx V (k - 1) ↦ unitIntervalMeasure)
 
 /-- Definitional unfolding of `W.homDensity F`. -/
@@ -324,7 +329,7 @@ lemma Hypergraphon.homDensity_def {k : ℕ} (W : Hypergraphon k) {V : Type*} [Fi
     (F : UniformHypergraph k V) :
     W.homDensity F =
       ∫ x : BoundedSubIdx V (k - 1) → ℝ,
-        ∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x
+        ∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x
         ∂(Measure.pi fun _ : BoundedSubIdx V (k - 1) ↦ unitIntervalMeasure) := rfl
 
 /-- `W.homDensity F` is always nonnegative. -/
@@ -332,7 +337,7 @@ lemma Hypergraphon.homDensity_nonneg {k : ℕ} (W : Hypergraphon k) {V : Type*} 
     (F : UniformHypergraph k V) :
     0 ≤ W.homDensity F := by
   refine integral_nonneg fun x ↦ Finset.prod_nonneg fun e _ ↦ ?_
-  exact (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1
+  exact (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1
 
 /-- `W.homDensity F` is always at most `1`. -/
 lemma Hypergraphon.homDensity_le_one {k : ℕ} (W : Hypergraphon k) {V : Type*} [Fintype V]
@@ -340,10 +345,11 @@ lemma Hypergraphon.homDensity_le_one {k : ℕ} (W : Hypergraphon k) {V : Type*} 
     W.homDensity F ≤ 1 := by
   let μ := Measure.pi fun _ : BoundedSubIdx V (k - 1) ↦ unitIntervalMeasure
   have hle : ∀ x : BoundedSubIdx V (k - 1) → ℝ,
-      (∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x) ≤ 1 := fun x ↦
-    prod_Icc_le_one F.edges.attach _ fun e _ ↦ W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x
+      (∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x) ≤ 1 := fun x ↦
+    prod_Icc_le_one F.edges.attach _ fun e _ ↦
+      W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x
   have hint_le := integral_mono_of_nonneg (μ := μ)
-    (Eventually.of_forall fun x ↦ Finset.prod_nonneg fun e _ ↦ (W.edgeEval_mem_Icc e.1 _ x).1)
+    (Eventually.of_forall fun x ↦ Finset.prod_nonneg fun e _ ↦ (W.edgeEval_mem_Icc e.val _ x).1)
     (integrable_const (1 : ℝ)) (Eventually.of_forall hle)
   exact hint_le.trans (by simp [μ, Measure.real_def])
 
@@ -366,8 +372,8 @@ lemma Hypergraphon.homDensity_congr {k : ℕ} (W : Hypergraphon k) {U V : Type*}
   rcases isIso_iff.mp h with ⟨ψ⟩
   let σV : U ≃ V := ψ.toEquiv
   let eIdx : BoundedSubIdx U (k - 1) ≃ BoundedSubIdx V (k - 1) :=
-    { toFun := fun S ↦ ⟨S.1.map σV.toEmbedding, by simpa using S.2⟩
-      invFun := fun S ↦ ⟨S.1.map σV.symm.toEmbedding, by simpa using S.2⟩
+    { toFun := fun S ↦ ⟨S.val.map σV.toEmbedding, by simpa using S.property⟩
+      invFun := fun S ↦ ⟨S.val.map σV.symm.toEmbedding, by simpa using S.property⟩
       left_inv := fun S ↦ by ext u; simp
       right_inv := fun S ↦ by ext v; simp }
   let pull : (BoundedSubIdx V (k - 1) → ℝ) → (BoundedSubIdx U (k - 1) → ℝ) :=
@@ -401,37 +407,38 @@ lemma Hypergraphon.homDensity_congr {k : ℕ} (W : Hypergraphon k) {U V : Type*}
     rw [hEq]
     exact (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) eIdx.symm).measurableEmbedding
   have hint :
-      (∫ y, (∏ e ∈ F₁.edges.attach, W.edgeEval e.1 (F₁.edge_card e.1 e.2) (pull y))
+      (∫ y, (∏ e ∈ F₁.edges.attach, W.edgeEval e.val (F₁.edge_card e.val e.property) (pull y))
         ∂(Measure.pi fun _ : BoundedSubIdx V (k - 1) ↦ unitIntervalMeasure)) =
-      ∫ x, ∏ e ∈ F₁.edges.attach, W.edgeEval e.1 (F₁.edge_card e.1 e.2) x
+      ∫ x, ∏ e ∈ F₁.edges.attach, W.edgeEval e.val (F₁.edge_card e.val e.property) x
         ∂(Measure.pi fun _ : BoundedSubIdx U (k - 1) ↦ unitIntervalMeasure) :=
     hmp.integral_comp hemb
       (fun x : BoundedSubIdx U (k - 1) → ℝ ↦
-        ∏ e ∈ F₁.edges.attach, W.edgeEval e.1 (F₁.edge_card e.1 e.2) x)
+        ∏ e ∈ F₁.edges.attach, W.edgeEval e.val (F₁.edge_card e.val e.property) x)
   rw [Hypergraphon.homDensity_def, ← hint, Hypergraphon.homDensity_def]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   refine Finset.prod_bij (fun e _ ↦
-      ⟨e.1.map σV.toEmbedding, ψ.map_mem_edges_iff.mpr e.2⟩)
+      ⟨e.val.map σV.toEmbedding, ψ.map_mem_edges_iff.mpr e.property⟩)
     (fun _ _ ↦ Finset.mem_attach _ _) ?_ ?_ ?_
   · intro e₁ _ e₂ _ hEq
-    have h1 : e₁.1.map σV.toEmbedding = e₂.1.map σV.toEmbedding :=
+    have h1 : e₁.val.map σV.toEmbedding = e₂.val.map σV.toEmbedding :=
       congrArg Subtype.val hEq
     exact Subtype.ext (Finset.map_injective σV.toEmbedding h1)
   · intro e₂ _
-    have hback : (e₂.1.map σV.symm.toEmbedding).map σV.toEmbedding = e₂.1 := by
+    have hback : (e₂.val.map σV.symm.toEmbedding).map σV.toEmbedding = e₂.val := by
       ext v; simp
-    refine ⟨⟨e₂.1.map σV.symm.toEmbedding,
-        ψ.map_mem_edges_iff.mp (hback.symm ▸ e₂.2)⟩, Finset.mem_attach _ _, ?_⟩
+    refine ⟨⟨e₂.val.map σV.symm.toEmbedding,
+        ψ.map_mem_edges_iff.mp (hback.symm ▸ e₂.property)⟩, Finset.mem_attach _ _, ?_⟩
     exact Subtype.ext hback
   · intro e _
-    let φ₁ : Fin k ≃ e.1 :=
-      (Fintype.equivFinOfCardEq ((Fintype.card_coe e.1).trans (F₁.edge_card e.1 e.2))).symm
-    let e₂ := e.1.map σV.toEmbedding
-    have he₂ : #e₂ = k := by simp [e₂, F₁.edge_card e.1 e.2]
+    let φ₁ : Fin k ≃ e.val :=
+      (Fintype.equivFinOfCardEq
+        ((Fintype.card_coe e.val).trans (F₁.edge_card e.val e.property))).symm
+    let e₂ := e.val.map σV.toEmbedding
+    have he₂ : #e₂ = k := by simp [e₂, F₁.edge_card e.val e.property]
     let φ₂ : Fin k ≃ e₂ := φ₁.trans
-      { toFun := fun u ↦ ⟨σV u.1, Finset.mem_map_of_mem _ u.2⟩
-        invFun := fun v ↦ ⟨σV.symm v.1, by
-          rcases Finset.mem_map.mp v.2 with ⟨u, hu, hEq⟩
+      { toFun := fun u ↦ ⟨σV u.val, Finset.mem_map_of_mem _ u.property⟩
+        invFun := fun v ↦ ⟨σV.symm v.val, by
+          rcases Finset.mem_map.mp v.property with ⟨u, hu, hEq⟩
           rw [← hEq]
           simpa using hu⟩
         left_inv := fun u ↦ by ext; simp
@@ -449,7 +456,7 @@ lemma Hypergraphon.homDensity_congr {k : ℕ} (W : Hypergraphon k) {U V : Type*}
     · rintro ⟨_, ⟨a, ha, rfl⟩, hEq⟩
       exact ⟨a, ha, hEq⟩
     · rintro ⟨a, ha, hEq⟩
-      exact ⟨(φ₁ a).1, ⟨a, ha, rfl⟩, hEq⟩
+      exact ⟨(φ₁ a).val, ⟨a, ha, rfl⟩, hEq⟩
 
 end HypergraphonDefs
 
@@ -464,7 +471,7 @@ noncomputable def cellIndexFin {n : ℕ} (hn : 0 < n) (t : ℝ) : Fin n :=
 private lemma measurableSet_preimage_cellIndexFin_singleton {n : ℕ} (hn : 0 < n) (i : Fin n) :
     MeasurableSet (cellIndexFin hn ⁻¹' ({i} : Set (Fin n))) := by
   have hpre : cellIndexFin hn ⁻¹' ({i} : Set (Fin n)) =
-      {t : ℝ | min (n - 1) ⌊t * (n : ℝ)⌋₊ = i.1} := by
+      {t : ℝ | min (n - 1) ⌊t * (n : ℝ)⌋₊ = i.val} := by
     ext t
     simp [cellIndexFin, Fin.ext_iff]
   rw [hpre]
@@ -482,7 +489,7 @@ lemma unitIntervalMeasure_preimage_cellIndexFin {n : ℕ} (hn : 0 < n) (i : Fin 
       ENNReal.ofReal (1 / (n : ℝ)) := by
   have hnpos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
   have hset : cellIndexFin hn ⁻¹' ({i} : Set (Fin n)) ∩ Set.Ico (0 : ℝ) 1 =
-      Set.Ico ((i.1 : ℝ) / (n : ℝ)) (((i.1 : ℝ) + 1) / (n : ℝ)) := by
+      Set.Ico ((i.val : ℝ) / (n : ℝ)) (((i.val : ℝ) + 1) / (n : ℝ)) := by
     ext t
     simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff, cellIndexFin,
       Fin.ext_iff, Set.mem_Ico]
@@ -490,7 +497,7 @@ lemma unitIntervalMeasure_preimage_cellIndexFin {n : ℕ} (hn : 0 < n) (i : Fin 
     · rintro ⟨hmin, ht0, ht1⟩
       have hfl_lt : ⌊t * (n : ℝ)⌋₊ < n :=
         (Nat.floor_lt (mul_nonneg ht0 hnpos.le)).mpr (by nlinarith)
-      have hfl_eq : ⌊t * (n : ℝ)⌋₊ = i.1 := by omega
+      have hfl_eq : ⌊t * (n : ℝ)⌋₊ = i.val := by omega
       refine ⟨?_, ?_⟩
       · rw [div_le_iff₀ hnpos, ← hfl_eq]
         exact Nat.floor_le (mul_nonneg ht0 hnpos.le)
@@ -498,13 +505,13 @@ lemma unitIntervalMeasure_preimage_cellIndexFin {n : ℕ} (hn : 0 < n) (i : Fin 
         exact Nat.lt_floor_add_one _
     · rintro ⟨hlo, hhi⟩
       have ht0 : 0 ≤ t := le_trans (by positivity) hlo
-      have h1 : (i.1 : ℝ) ≤ t * (n : ℝ) := (div_le_iff₀ hnpos).mp hlo
-      have h2 : t * (n : ℝ) < (i.1 : ℝ) + 1 := (lt_div_iff₀ hnpos).mp hhi
-      have hfl : ⌊t * (n : ℝ)⌋₊ = i.1 :=
+      have h1 : (i.val : ℝ) ≤ t * (n : ℝ) := (div_le_iff₀ hnpos).mp hlo
+      have h2 : t * (n : ℝ) < (i.val : ℝ) + 1 := (lt_div_iff₀ hnpos).mp hhi
+      have hfl : ⌊t * (n : ℝ)⌋₊ = i.val :=
         (Nat.floor_eq_iff (mul_nonneg ht0 hnpos.le)).mpr ⟨h1, h2⟩
       have ht1 : t < 1 := by
-        have hi1 : ((i.1 : ℝ) + 1) ≤ (n : ℝ) := by exact_mod_cast Nat.succ_le_of_lt i.2
-        have hdiv : ((i.1 : ℝ) + 1) / (n : ℝ) ≤ 1 := (div_le_one hnpos).mpr hi1
+        have hi1 : ((i.val : ℝ) + 1) ≤ (n : ℝ) := by exact_mod_cast Nat.succ_le_of_lt i.isLt
+        have hdiv : ((i.val : ℝ) + 1) / (n : ℝ) ≤ 1 := (div_le_one hnpos).mpr hi1
         exact lt_of_lt_of_le hhi hdiv
       refine ⟨?_, ht0, ht1⟩
       omega
@@ -683,56 +690,59 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
       rw [← ENNReal.ofReal_pow (by positivity)]
     have hconst_on_cell : ∀ (f : V → Fin n) (x : BoundedSubIdx V (k - 1) → ℝ),
         x ∈ cellOf f →
-        (∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x) =
+        (∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x) =
           if F.IsHom G f then 1 else 0 := by
       intro f x hx
       have hxv : ∀ u : V, cellIndexFin hn (x (singIdx u)) = f u := fun u ↦ by
         simpa [cellOf] using Set.mem_iInter.mp hx u
       have hterm : ∀ e : F.edges,
-          (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x =
-            if Function.Injective (fun u : e.1 ↦ f u.1) ∧ (e.1.image f) ∈ G.edges then 1
+          (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x =
+            if Function.Injective (fun u : e.val ↦ f u.val) ∧ (e.val.image f) ∈ G.edges then 1
             else 0 := by
         intro e
         dsimp only [Hypergraphon.edgeEval, toHypergraphon]
         simp only [hk2, ↓reduceDIte, hn]
-        let φ : Fin k ≃ e.1 :=
-          (Fintype.equivFinOfCardEq ((Fintype.card_coe e.1).trans (F.edge_card e.1 e.2))).symm
+        let φ : Fin k ≃ e.val :=
+          (Fintype.equivFinOfCardEq
+            ((Fintype.card_coe e.val).trans (F.edge_card e.val e.property))).symm
         let v : Fin k → Fin n := fun i ↦
-          cellIndexFin hn ((restrictEdge e.1 φ x) ⟨{i}, by simp; omega⟩)
-        have hv_eq : v = fun i ↦ f (φ i).1 := by
+          cellIndexFin hn ((restrictEdge e.val φ x) ⟨{i}, by simp; omega⟩)
+        have hv_eq : v = fun i ↦ f (φ i).val := by
           ext i
           have hsub :
               ({i} : Finset (Fin k)).map (φ.toEmbedding.trans (Function.Embedding.subtype _)) =
-                {(φ i).1} := by ext w; simp
+                {(φ i).val} := by ext w; simp
           have hidx :
               (⟨({i} : Finset (Fin k)).map (φ.toEmbedding.trans (Function.Embedding.subtype _)),
-                by simp; omega⟩ : BoundedSubIdx V (k - 1)) = singIdx (φ i).1 :=
+                by simp; omega⟩ : BoundedSubIdx V (k - 1)) = singIdx (φ i).val :=
             Subtype.ext hsub
           simp only [v, restrictEdge_apply, hidx, hxv]
-        have hinj_eq : Function.Injective v ↔ Function.Injective (fun u : e.1 ↦ f u.1) := by
+        have hinj_eq : Function.Injective v ↔ Function.Injective (fun u : e.val ↦ f u.val) := by
           rw [hv_eq]
           exact ⟨fun h a b hab ↦ φ.symm.injective (h (by simpa using hab)),
             fun h a b hab ↦ φ.injective (h hab)⟩
-        have himg_eq : Finset.univ.image v = e.1.image f := by
+        have himg_eq : Finset.univ.image v = e.val.image f := by
           rw [hv_eq]
           ext w
           simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          exact ⟨fun ⟨i, hi⟩ ↦ ⟨(φ i).1, (φ i).2, hi⟩,
+          exact ⟨fun ⟨i, hi⟩ ↦ ⟨(φ i).val, (φ i).property, hi⟩,
             fun ⟨u, hu, hfu⟩ ↦ ⟨φ.symm ⟨u, hu⟩, by simpa using hfu⟩⟩
         simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_ofPred_eq]
         change (if Function.Injective v ∧ (Finset.univ.image v) ∈ G.edges then (1 : ℝ) else 0) = _
         simp only [hinj_eq, himg_eq]
       have hprod_iff :
-          (∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x) =
-            if ∀ e ∈ F.edges, Function.Injective (fun u : e ↦ f u.1) ∧ (e.image f) ∈ G.edges then 1
+          (∏ e ∈ F.edges.attach,
+              (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x) =
+            if ∀ e ∈ F.edges,
+                Function.Injective (fun u : e ↦ f u.val) ∧ (e.image f) ∈ G.edges then 1
             else 0 := by
         simp_rw [hterm]
         split_ifs with hall
-        · exact Finset.prod_eq_one fun e _ ↦ by simp [hall e.1 e.2]
+        · exact Finset.prod_eq_one fun e _ ↦ by simp [hall e.val e.property]
         · push Not at hall
           rcases hall with ⟨e₀, he₀, hnot⟩
           refine Finset.prod_eq_zero (Finset.mem_attach _ ⟨e₀, he₀⟩) ?_
-          by_cases hinj0 : Function.Injective (fun u : e₀ ↦ f u.1)
+          by_cases hinj0 : Function.Injective (fun u : e₀ ↦ f u.val)
           · simp [hinj0, hnot hinj0]
           · simp [hinj0]
       rw [hprod_iff]
@@ -744,23 +754,26 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
         rw [G.edge_card _ hedge, F.edge_card _ he]
       have hinj_on := Finset.injOn_of_card_image_eq hcard_eq
       intro a b hab
-      exact Subtype.ext (hinj_on a.2 b.2 hab)
+      exact Subtype.ext (hinj_on a.property b.property hab)
     rw [Hypergraphon.homDensity_def]
     have hsplit_int :
-        (∫ x, ∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x ∂μ) =
+        (∫ x, ∏ e ∈ F.edges.attach,
+            (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x ∂μ) =
         ∑ f : V → Fin n, ∫ x in cellOf f,
-          ∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x ∂μ := by
+          ∏ e ∈ F.edges.attach,
+            (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x ∂μ := by
       have hint_all : Integrable
           (fun x : BoundedSubIdx V (k - 1) → ℝ ↦
-            ∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x) μ :=
+            ∏ e ∈ F.edges.attach,
+              (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x) μ :=
         Integrable.of_bound
           (Finset.aestronglyMeasurable_fun_prod Finset.univ fun e _ ↦
-            ((toHypergraphon G).measurable_edgeEval e.1 _).aestronglyMeasurable) 1
+            ((toHypergraphon G).measurable_edgeEval e.val _).aestronglyMeasurable) 1
           (Eventually.of_forall fun x ↦ by
             rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun e _ ↦
-              ((toHypergraphon G).edgeEval_mem_Icc e.1 _ x).1)]
+              ((toHypergraphon G).edgeEval_mem_Icc e.val _ x).1)]
             exact prod_Icc_le_one F.edges.attach _ fun e _ ↦
-              (toHypergraphon G).edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x)
+              (toHypergraphon G).edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x)
       have huniv_fin : (⋃ f ∈ (Finset.univ : Finset (V → Fin n)), cellOf f) = Set.univ := by
         simpa using hcell_union
       rw [← integral_biUnion_finset Finset.univ (fun f _ ↦ hcell_meas f)
@@ -769,7 +782,8 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
     rw [hsplit_int]
     have hcell_int : ∀ f : V → Fin n,
         (∫ x in cellOf f,
-          ∏ e ∈ F.edges.attach, (toHypergraphon G).edgeEval e.1 (F.edge_card e.1 e.2) x ∂μ) =
+          ∏ e ∈ F.edges.attach,
+            (toHypergraphon G).edgeEval e.val (F.edge_card e.val e.property) x ∂μ) =
         (if F.IsHom G f then 1 else 0) * ((1 / (n : ℝ)) ^ Fintype.card V) := fun f ↦ by
       rw [setIntegral_congr_fun (hcell_meas f) (hconst_on_cell f), setIntegral_const,
         Measure.real_def, hcell_meas_val f, ENNReal.toReal_ofReal (by positivity), smul_eq_mul,
@@ -796,8 +810,8 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
       rw [hG_eq, Hypergraphon.homDensity_def]
       have hprod_const : ∀ x : BoundedSubIdx V 0 → ℝ,
           (∏ e ∈ F.edges.attach,
-            (Hypergraphon.const 1 ((#G.edges : ℝ) / (n : ℝ)) (by positivity) hc1).edgeEval e.1
-              (F.edge_card e.1 e.2) x) =
+            (Hypergraphon.const 1 ((#G.edges : ℝ) / (n : ℝ)) (by positivity) hc1).edgeEval e.val
+              (F.edge_card e.val e.property) x) =
           ((#G.edges : ℝ) / (n : ℝ)) ^ #F.edges := fun x ↦ by
         simp [Hypergraphon.edgeEval, div_pow]
       simp_rw [hprod_const, integral_const, Measure.real_def, measure_univ, ENNReal.toReal_one,
@@ -849,15 +863,15 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
         rw [homCount_def]
         let splitF : (V → Fin n) ≃
             (actVerts → Fin n) × ((Finset.univ \ actVerts : Finset V) → Fin n) :=
-          { toFun := fun f ↦ (fun u ↦ f u.1, fun u ↦ f u.1)
+          { toFun := fun f ↦ (fun u ↦ f u.val, fun u ↦ f u.val)
             invFun := fun p v ↦
               if hv : v ∈ actVerts then p.1 ⟨v, hv⟩
               else p.2 ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hv⟩⟩
             left_inv := fun f ↦ by funext v; by_cases hv : v ∈ actVerts <;> simp [hv]
             right_inv := fun p ↦ Prod.ext
-              (funext fun u ↦ by simp [u.2])
+              (funext fun u ↦ by simp [u.property])
               (funext fun u ↦ by
-                have hnot : u.1 ∉ actVerts := (Finset.mem_sdiff.mp u.2).2
+                have hnot : u.val ∉ actVerts := (Finset.mem_sdiff.mp u.property).2
                 simp [hnot]) }
         have hbij_cnt : #{f : V → Fin n | F.IsHom G f} =
             #((Finset.univ.filter fun g : actVerts → Fin n ↦ ∀ u, g u ∈ goodVerts) ×ˢ
@@ -867,7 +881,7 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
             have hh := (hhom_iff f).mp (Finset.mem_filter.mp hf).2
             simp only [splitF, Equiv.coe_fn_mk, Finset.mem_product, Finset.mem_filter,
               Finset.mem_univ, true_and, goodVerts]
-            exact ⟨fun u ↦ hh u.1 u.2, trivial⟩
+            exact ⟨fun u ↦ hh u.val u.property, trivial⟩
           · rintro ⟨g, h⟩ hgh
             simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and,
               goodVerts] at hgh
@@ -909,8 +923,8 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
       rw [hG_eq, Hypergraphon.homDensity_def]
       have hprod_const : ∀ x : BoundedSubIdx V 0 → ℝ,
           (∏ e ∈ F.edges.attach,
-            (Hypergraphon.const 0 (#G.edges : ℝ) (Nat.cast_nonneg _) hc1).edgeEval e.1
-              (F.edge_card e.1 e.2) x) =
+            (Hypergraphon.const 0 (#G.edges : ℝ) (Nat.cast_nonneg _) hc1).edgeEval e.val
+              (F.edge_card e.val e.property) x) =
           (#G.edges : ℝ) ^ #F.edges := fun x ↦ by
         simp [Hypergraphon.edgeEval]
       simp_rw [hprod_const, integral_const, Measure.real_def, measure_univ, ENNReal.toReal_one,
@@ -922,7 +936,7 @@ theorem homDensity_toHypergraphon {k n : ℕ} (hn : 0 < n) (G : UniformHypergrap
           simp [isHom_iff, hFemp]
         rw [hall, Nat.cast_pow, div_self (pow_ne_zero _ hnpos.ne')]
         simp
-      · have hFne : F.edges.Nonempty := Finset.nonempty_iff_ne_empty.mpr hFemp
+      · have hFne : F.edges.Nonempty := Finset.ne_empty_iff_nonempty.mp hFemp
         have hF_edges : F.edges = {∅} := by
           ext e
           refine ⟨fun he ↦ Finset.mem_singleton.mpr (Finset.card_eq_zero.mp (F.edge_card e he)),

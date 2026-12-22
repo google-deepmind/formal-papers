@@ -54,6 +54,11 @@ All declarations are proved under standard Lean axioms.
   `Nat.modChooseSum_sub_one_lt_iff`, `Nat.modChooseSum_sub_one_lt_of_le`,
   `Nat.modChooseSum_sub_one_le`, `Nat.modChooseSum_le_half`,
   `Nat.modChooseSum_half_eq_succ_half`.
+
+## References
+
+* Yaël Dillies, Matthew Johnson, Aleksandra Kowalska, *A Generalisation of Sperner's Theorem
+  Using Weighted Chains*, arXiv:2509.26493 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +321,7 @@ theorem modChooseSum_pos_iff {q n : ℕ} {m : ℤ} :
 theorem modChooseSum_eq_zero_iff {q n : ℕ} {m : ℤ} :
     modChooseSum q n m = 0 ↔ modChooseIndices q n m = ∅ := by
   rw [← not_iff_not, ← ne_eq, ← Nat.pos_iff_ne_zero, modChooseSum_pos_iff,
-    Finset.nonempty_iff_ne_empty]
+    ← Finset.ne_empty_iff_nonempty]
 
 /-- When `1 ≤ q` and `q - 1 ≤ n`, every modular binomial sum is strictly positive. -/
 theorem modChooseSum_pos_of_le {q n : ℕ} (hq : 1 ≤ q) (hqn : q - 1 ≤ n) (m : ℤ) :
@@ -366,7 +371,7 @@ theorem modChooseDist_eq_top_iff {q n : ℕ} {m : ℤ} :
 nonempty. -/
 theorem modChooseDist_lt_top_iff {q n : ℕ} {m : ℤ} :
     modChooseDist q n m < ⊤ ↔ (modChooseIndices q n m).Nonempty := by
-  rw [lt_top_iff_ne_top, Ne, modChooseDist_eq_top_iff, Finset.nonempty_iff_ne_empty]
+  rw [lt_top_iff_ne_top, Ne, modChooseDist_eq_top_iff, ← Finset.ne_empty_iff_nonempty]
 
 /-- Residue-class congruence invariance of `Nat.modChooseDist`. -/
 theorem modChooseDist_congr {q n : ℕ} {m₁ m₂ : ℤ} (h : m₁ ≡ m₂ [ZMOD (q : ℤ)]) :

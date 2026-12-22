@@ -16,8 +16,8 @@ import Mathlib.Analysis.Complex.Order
 Euclidean tensor-product and Frobenius operator-vector infrastructure for finite-dimensional
 bipartite complex inner product spaces:
 
-1. **Middle-factor tensor swap and Euclidean flattening** (`\label{def:sd_tensor_swap}`,
-   `\label{prop:sd_tensor_swap_natural}`):
+1. **Middle-factor tensor swap and Euclidean flattening** (
+ ):
    - `InnerProductSpace.tensorSwapMid`: the canonical linear isometric equivalence
      `(H₁ ⊗[ℂ] K₁) ⊗[ℂ] (H₂ ⊗[ℂ] K₂) ≃ₗᵢ[ℂ] (H₁ ⊗[ℂ] H₂) ⊗[ℂ] (K₁ ⊗[ℂ] K₂)` rearranging
      fourfold tensor products and commuting naturally with `TensorProduct.mapL` and
@@ -25,21 +25,21 @@ bipartite complex inner product spaces:
    - `InnerProductSpace.tensorEuclideanEquiv`: the canonical linear isometric equivalence
      `EuclideanSpace ℂ (Fin d₁) ⊗[ℂ] EuclideanSpace ℂ (Fin d₂) ≃ₗᵢ[ℂ]
      EuclideanSpace ℂ (Fin (d₁ * d₂))`.
-2. **Operator-vector correspondence** (`\label{def:sd_opvec}`,
-   `\label{prop:sd_opvec_intertwine}`):
+2. **Operator-vector correspondence** (
+ ):
    - `InnerProductSpace.opVec`: the Frobenius-to-Hilbert-tensor linear isometric equivalence
      `Matrix (Fin dA) (Fin dB) ℂ ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin dA) ⊗[ℂ] EuclideanSpace ℂ (Fin dB)`
      sending `M` to `∑ i, ∑ j, M i j • (eᵢ ⊗ₜ eⱼ)`, preserving the Hilbert-Schmidt inner product
      `⟪opVec X, opVec Y⟫ = tr(Xᴴ Y)` (`InnerProductSpace.inner_opVec`) and intertwining tensor
      operators `(X ⊗ Y) opVec(D) = opVec(X D Yᵀ)` (`InnerProductSpace.tensor_opVec`).
-3. **Maximally entangled states** (`\label{def:sd_opvec}`, `\label{prop:sd_opvec_intertwine}`):
+3. **Maximally entangled states**:
    - `InnerProductSpace.maxEntangledState`: the canonical vector `d⁻¹/² ∑ i, eᵢ ⊗ₜ eᵢ` in
      `EuclideanSpace ℂ (Fin d) ⊗[ℂ] EuclideanSpace ℂ (Fin d)`, which has unit norm for `0 < d`
      (`InnerProductSpace.norm_maxEntangledState`) and satisfies the trace-pairing identity
      `⟪maxEntangledState d, (X ⊗ Y) maxEntangledState d⟫ = d⁻¹ tr(X Yᵀ)`
      (`InnerProductSpace.inner_maxEntangledState_tensor`).
-4. **Reduced density matrices and two-qubit Bell witness** (`\label{def:sd_reduced_density}`,
-   `\label{prop:sd_reduced_density}`, `\label{prop:sd_bell_witness}`):
+4. **Reduced density matrices and two-qubit Bell witness** (
+  ):
    - `InnerProductSpace.reducedDensityLeft`, `InnerProductSpace.reducedDensityRight`: positive
      semidefinite marginals `D Dᴴ` and `Dᵀ conj(D)` of `D = opVec⁻¹(ψ)`, with trace equal to
      `‖ψ‖²` and weighted trace identities recovering `‖(X ⊗ 1) ψ‖²` and `‖(1 ⊗ Y) ψ‖²`.
@@ -78,6 +78,12 @@ bipartite complex inner product spaces:
   `InnerProductSpace.reducedDensityLeft_maxEntangledState`,
   `InnerProductSpace.reducedDensityRight_maxEntangledState`,
   `InnerProductSpace.maxEntangledState_two_ne_tmul`.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section

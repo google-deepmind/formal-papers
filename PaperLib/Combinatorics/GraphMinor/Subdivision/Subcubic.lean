@@ -40,6 +40,11 @@ Petersen graph:
   `SimpleGraph.isTopologicalMinorModel_id_completeGraph_fin5`,
   `SimpleGraph.isTopologicalMinor_completeGraph_fin5_self`: the Petersen graph, its degree-`4`
   separation between minors and topological minors, and positive separation witnesses on $K_5$.
+
+## References
+
+* Daniel Cizma, Nati Linial, *Irreducible Non-Metrizable Path Systems in Graphs*,
+  arXiv:2104.08770 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ private lemma exists_first_hit [DecidableEq V] {G : SimpleGraph V} {a b : V} (p 
 private lemma mem_support_map_induce {G : SimpleGraph V} {B : Set V}
     {a b : ↥B} (p : (G.induce B).Walk a b) {z : V}
     (hz : z ∈ (p.map (Embedding.induce B).toHom).support) :
-    ∃ y : ↥B, y ∈ p.support ∧ y.1 = z := by
+    ∃ y : ↥B, y ∈ p.support ∧ y.val = z := by
   rw [Walk.support_map] at hz
   exact List.mem_map.mp hz
 
@@ -135,12 +140,12 @@ private lemma exists_center_paths_fin3 {G : SimpleGraph V} {B : Set V}
     intro a ha₁ ha₂
     rw [Walk.support_reverse, List.mem_reverse] at ha₂
     exact hfirst a ha₂ (p₀₁.support_dropUntil_subset_support hc₀_p₀₁ ha₁)
-  refine ⟨(Embedding.induce B).toHom c₀, c₀.2,
+  refine ⟨(Embedding.induce B).toHom c₀, c₀.property,
     fun i ↦ (r i).map (Embedding.induce B).toHom,
     fun i ↦ (hr_path i).map hι_inj, ?_, ?_⟩
   · intro i z hz
     rcases mem_support_map_induce (r i) hz with ⟨a, _, rfl⟩
-    exact a.2
+    exact a.property
   · intro i j hij z hzi hzj
     rcases mem_support_map_induce (r i) hzi with ⟨a₁, ha₁, rfl⟩
     rcases mem_support_map_induce (r j) hzj with ⟨a₂, ha₂, heq⟩
@@ -222,12 +227,12 @@ private lemma exists_symmetric_witness_endpoints {H : SimpleGraph W} {G : Simple
       ∀ ⦃u v : W⦄ (h : H.Adj u v), G.Adj (x h) (x h.symm) := by
   classical
   have hex_edge : ∀ e : H.edgeSet,
-      ∃ x₁ ∈ B (Quot.out e.1).1, ∃ x₂ ∈ B (Quot.out e.1).2, G.Adj x₁ x₂ := by
+      ∃ x₁ ∈ B (Quot.out e.val).1, ∃ x₂ ∈ B (Quot.out e.val).2, G.Adj x₁ x₂ := by
     intro e
-    have hmk : s((Quot.out e.1).1, (Quot.out e.1).2) = e.1 := Quot.out_eq e.1
-    have hadj : H.Adj (Quot.out e.1).1 (Quot.out e.1).2 := by
+    have hmk : s((Quot.out e.val).1, (Quot.out e.val).2) = e.val := Quot.out_eq e.val
+    have hadj : H.Adj (Quot.out e.val).1 (Quot.out e.val).2 := by
       rw [← mem_edgeSet, hmk]
-      exact e.2
+      exact e.property
     exact hB.exists_adj hadj
   let x₁ : H.edgeSet → V := fun e ↦ (hex_edge e).choose
   let x₂ : H.edgeSet → V := fun e ↦ (hex_edge e).choose_spec.2.choose
@@ -278,15 +283,15 @@ theorem isMinor_iff_isTopologicalMinor_of_forall_ncard_neighborSet_le_three
   rcases hmin with ⟨B, hB⟩
   obtain ⟨x, hx_mem, hx_adj⟩ := exists_symmetric_witness_endpoints hB
   have hstar : ∀ w : W, ∃ (c : V), c ∈ B w ∧
-      ∃ q : ∀ u : H.neighborSet w, G.Walk c (x u.2),
+      ∃ q : ∀ u : H.neighborSet w, G.Walk c (x u.property),
         (∀ u, (q u).IsPath) ∧
         (∀ u z, z ∈ (q u).support → z ∈ B w) ∧
         ∀ u₁ u₂, u₁ ≠ u₂ → ∀ z, z ∈ (q u₁).support → z ∈ (q u₂).support → z = c :=
     fun w ↦ exists_center_paths_of_ncard_le_three (hB.nonempty w) (hB.connected w)
-      (hfin w) (hdeg w) (fun u ↦ x u.2) (fun u ↦ hx_mem u.2)
+      (hfin w) (hdeg w) (fun u ↦ x u.property) (fun u ↦ hx_mem u.property)
   let c : W → V := fun w ↦ (hstar w).choose
   have hc_mem : ∀ w : W, c w ∈ B w := fun w ↦ (hstar w).choose_spec.1
-  let q : ∀ (w : W) (u : H.neighborSet w), G.Walk (c w) (x u.2) :=
+  let q : ∀ (w : W) (u : H.neighborSet w), G.Walk (c w) (x u.property) :=
     fun w ↦ (hstar w).choose_spec.2.choose
   have hq_path : ∀ (w : W) (u : H.neighborSet w), (q w u).IsPath :=
     fun w ↦ (hstar w).choose_spec.2.choose_spec.1

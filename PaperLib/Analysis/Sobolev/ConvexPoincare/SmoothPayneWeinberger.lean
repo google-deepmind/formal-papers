@@ -37,6 +37,9 @@ whenever `‖x - y‖ ≤ D` for all `x, y ∈ V`, and `g` is `C¹` on an open n
   Arch. Rational Mech. Anal. 5 (1960), 286–292.
 * M. Bebendorf, *A note on the Poincaré inequality for convex domains*,
   Arch. Math. 80 (2003), 394–398.
+* Mats K. Brun, Elyes Ahmed, Jan Martin Nordbotten, Nils Christian Stenseth, *Modeling the
+  process of speciation using a multi-scale framework including error estimates*,
+  arXiv:2102.04746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +221,7 @@ private lemma needle_slice_integral_eq {d : ℕ}
           simpa [St, eqv, TauCeti.orthogonalLineEquiv_apply] using hy
         simp [indicator_of_notMem hy, indicator_of_notMem hy']
     have hSt_meas : MeasurableSet St :=
-      (hS_open.preimage (continuous_subtype_val.add continuous_const)).measurableSet
+      (hS_open.preimage (continuous_subtypeVal.add continuous_const)).measurableSet
     rw [heq_f, MeasureTheory.integral_indicator hSt_meas, setIntegral_const, smul_eq_mul,
       Measure.real_def]
     by_cases ht : t ∈ Ioo a b
@@ -311,7 +314,7 @@ private lemma needle_cell_wirtinger_eps {d : ℕ}
       { toFun := fun q ↦ (q.2 : EuclideanSpace ℝ (Fin d)) + q.1 • e
         map_add' := fun q₁ q₂ ↦ by simp [add_smul]; abel
         map_smul' := fun c q ↦ by simp [smul_smul, smul_add]
-        cont := (continuous_subtype_val.comp continuous_snd).add
+        cont := (continuous_subtypeVal.comp continuous_snd).add
           (continuous_fst.smul continuous_const) }
     exact Convex.logConcave_measure_preimage_prodMk
       (fun θ hθ₀ hθ₁ ↦ TauCeti.hasPrekopaLeindler_volume (↥(ℝ ∙ e)ᗮ) hθ₀ hθ₁)

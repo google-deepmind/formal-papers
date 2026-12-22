@@ -71,6 +71,11 @@ operators, convex orbits, convex-cyclicity, and convex-transitivity:
 - `Dynamics.not_isConvexCyclic_of_norm_le`, `Dynamics.not_isConvexCyclic_id_complex`,
   `Dynamics.exists_isConvexCyclic_scalar_complex`: contraction obstruction and complex scalar
   witnesses.
+
+## References
+
+* M. R. Azimi, I. Akbarbaglu, M. Asadipour, *Convex-Cyclic Weighted Translations On Locally
+  Compact Groups*, arXiv:2211.01623 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -630,7 +635,7 @@ private lemma convexCyclicVectors_eq_iInter_countableBasis [SecondCountableTopol
     (T : X →L[𝕜] X) :
     {x : X | IsConvexCyclicVector T x} =
       ⋂ b : {U : Set X | U ∈ TopologicalSpace.countableBasis X ∧ U.Nonempty},
-        ⋃ P : {P : ℝ[X] // IsConvexPolynomial P}, ⇑(evalRealPoly P.1 T) ⁻¹' b.1 := by
+        ⋃ P : {P : ℝ[X] // IsConvexPolynomial P}, ⇑(evalRealPoly P.val T) ⁻¹' b.val := by
   ext x
   rw [Set.mem_ofPred_eq, isConvexCyclicVector_iff,
     (TopologicalSpace.isBasis_countableBasis X).dense_iff, Set.mem_iInter]
@@ -649,8 +654,8 @@ theorem isGδ_convexCyclicVectors [SecondCountableTopology X] (T : X →L[𝕜] 
   have : Countable B := hB.to_subtype
   rw [convexCyclicVectors_eq_iInter_countableBasis T]
   exact IsGδ.iInter_of_isOpen fun b ↦ isOpen_iUnion fun P ↦
-    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1).preimage
-      (evalRealPoly P.1 T).continuous
+    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1).preimage
+      (evalRealPoly P.val T).continuous
 
 /-- On a second-countable topological $\mathbb{K}$-module $X$, if $T : X \to_L[\mathbb{K}] X$ is
 convex-transitive, then the set of convex-cyclic vectors of $T$ is residual in $X$. -/
@@ -663,12 +668,12 @@ theorem IsConvexTransitive.residual_convexCyclicVectors [SecondCountableTopology
   rw [convexCyclicVectors_eq_iInter_countableBasis T]
   refine countable_iInter_mem.mpr fun b ↦ residual_of_dense_open
     (isOpen_iUnion fun P ↦
-      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1).preimage
-        (evalRealPoly P.1 T).continuous)
+      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1).preimage
+        (evalRealPoly P.val T).continuous)
     ((TopologicalSpace.isBasis_countableBasis X).dense_iff.mpr fun V hV hVne ↦ ?_)
-  obtain ⟨P, hP, _, ⟨y, hyV, rfl⟩, hyU⟩ := (isConvexTransitive_iff).mp hT V b.1
+  obtain ⟨P, hP, _, ⟨y, hyV, rfl⟩, hyU⟩ := (isConvexTransitive_iff).mp hT V b.val
     ((TopologicalSpace.isBasis_countableBasis X).isOpen hV) hVne
-    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1) b.2.2
+    ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1) b.property.2
   exact ⟨y, hyV, Set.mem_iUnion.mpr ⟨⟨P, hP⟩, hyU⟩⟩
 
 /-- On a second-countable Baire topological $\mathbb{K}$-module $X$, if $T$ is convex-transitive,
@@ -1320,8 +1325,8 @@ theorem isConvexCyclic_two_mul_I_smul_id_complex :
     refine ⟨fun j ↦ ?_, ?_⟩
     · have h01 : ∀ n : ℕ, (0 : ℝ) ≤ if j = n then 1 else 0 := fun n ↦ by
         split_ifs <;> norm_num
-      dsimp [P]
-      simp only [Polynomial.coeff_X_pow]
+      simp only [P, Polynomial.coeff_add, AddMonoidAlgebra.coeff_smul_apply,
+        Polynomial.coeff_X_pow, smul_eq_mul]
       positivity
     · dsimp [P]
       simp only [Polynomial.eval_add, Polynomial.eval_smul, Polynomial.eval_pow, Polynomial.eval_X,

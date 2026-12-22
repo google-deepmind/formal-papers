@@ -41,6 +41,11 @@ derives the Liouville–Laurent partial-fraction decomposition under polynomial 
   `TauCeti.Contour.sum_residue_add_residueAtInfty_eq_zero`,
   `TauCeti.Contour.existsUnique_polynomial_add_meromorphicPolarPartTotal`: exterior circle
   integral, global zero-sum of residues, and Liouville–Laurent partial fractions.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -66,8 +71,8 @@ def MeromorphicAtInfty (f : ℂ → E) : Prop :=
   rfl
 
 /-- The **analytic residue at infinity** of `f : ℂ → E`: the negative of the residue at `0` of the
-pulled-back differential coefficient `w ↦ (w ^ (-2 : ℤ)) • f w⁻¹`. When `f` is not meromorphic at
-infinity or `E` is incomplete, this takes the value `0`. -/
+pulled-back differential coefficient `w ↦ (w ^ (-2 : ℤ)) • f w⁻¹`. When `f` is not differentiable
+eventually along `cobounded ℂ` or `E` is incomplete, this takes the value `0`. -/
 def residueAtInfty (f : ℂ → E) : E :=
   -residue (fun w : ℂ ↦ (w ^ (-2 : ℤ)) • f w⁻¹) 0
 
@@ -97,10 +102,39 @@ private lemma meromorphicAt_inv_sq_smul_iff {f : ℂ → E} :
     rw [smul_smul, ← zpow_add₀ hw]; simp
   · exact fun hf ↦ ((MeromorphicAt.id 0).zpow (-2)).smul hf
 
-/-- If `f` is not meromorphic at infinity, its residue at infinity is `0`. -/
-@[simp] theorem residueAtInfty_of_not_meromorphicAtInfty {f : ℂ → E} (hf : ¬ MeromorphicAtInfty f) :
+private lemma eventually_differentiableAt_inv_sq_smul_iff {f : ℂ → E} :
+    (∀ᶠ w in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ (fun u ↦ (u ^ (-2 : ℤ)) • f u⁻¹) w) ↔
+      (∀ᶠ z in cobounded ℂ, DifferentiableAt ℂ f z) := by
+  constructor
+  · intro hq
+    have hinv : Tendsto Inv.inv (cobounded ℂ) (𝓝[≠] 0) :=
+      tendsto_nhdsWithin_iff.mpr ⟨tendsto_inv₀_cobounded,
+        (tendsto_norm_cobounded_atTop.eventually_gt_atTop 0).mono fun z hz ↦
+          inv_ne_zero (norm_pos_iff.mp hz)⟩
+    filter_upwards [hinv.eventually hq, tendsto_norm_cobounded_atTop.eventually_gt_atTop 0]
+      with z hz hz0
+    have hzne : z ≠ 0 := norm_pos_iff.mp hz0
+    have hdiff : DifferentiableAt ℂ
+        (fun u : ℂ ↦ (u ^ (2 : ℕ))⁻¹ • ((u⁻¹ ^ (-2 : ℤ)) • f (u⁻¹)⁻¹)) z :=
+      ((differentiableAt_id.pow 2).inv (pow_ne_zero 2 hzne)).smul
+        (hz.comp z (differentiableAt_inv hzne))
+    refine hdiff.congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_ne.mem_nhds hzne] with u (hu : u ≠ 0)
+    simp [zpow_neg, inv_pow, inv_inv, smul_smul, inv_mul_cancel₀ (pow_ne_zero 2 hu)]
+  · intro hf
+    filter_upwards [tendsto_inv₀_nhdsNE_zero.eventually hf, self_mem_nhdsWithin]
+      with w hw (hw_ne : w ≠ 0)
+    exact (((differentiableAt_id.pow 2).inv (pow_ne_zero 2 hw_ne)).smul
+      (hw.comp w (differentiableAt_inv hw_ne))).congr_of_eventuallyEq
+      (Eventually.of_forall fun u ↦ by simp [zpow_neg])
+
+/-- If `f` is not differentiable eventually along `cobounded ℂ`, its residue at infinity is `0`. -/
+@[simp] theorem residueAtInfty_of_not_eventually_differentiableAt {f : ℂ → E}
+    (hf : ¬ ∀ᶠ z in cobounded ℂ, DifferentiableAt ℂ f z) :
     residueAtInfty f = 0 := by
-  rw [residueAtInfty_def, residue_of_not_meromorphicAt (meromorphicAt_inv_sq_smul_iff.not.mpr hf),
+  rw [residueAtInfty_def,
+    residue_of_not_eventually_differentiableAt
+      (eventually_differentiableAt_inv_sq_smul_iff.not.mpr hf),
     neg_zero]
 
 end Defs
@@ -248,12 +282,18 @@ theorem meromorphicAtInfty_polynomial_eval (P : ℂ[X]) :
 @[simp] theorem residueAtInfty_add {f g : ℂ → E} (hf : MeromorphicAtInfty f)
     (hg : MeromorphicAtInfty g) :
     residueAtInfty (f + g) = residueAtInfty f + residueAtInfty g := by
-  have hadd : (fun w : ℂ ↦ (w ^ (-2 : ℤ)) • (f + g) w⁻¹) =
-      (fun w : ℂ ↦ (w ^ (-2 : ℤ)) • f w⁻¹) + fun w : ℂ ↦ (w ^ (-2 : ℤ)) • g w⁻¹ :=
-    funext fun _ ↦ by simp [smul_add]
-  rw [residueAtInfty_def, residueAtInfty_def, residueAtInfty_def, hadd,
-    residue_add (meromorphicAt_inv_sq_smul_iff.mpr hf) (meromorphicAt_inv_sq_smul_iff.mpr hg)]
-  abel
+  by_cases hE : CompleteSpace E
+  · have hadd : (fun w : ℂ ↦ (w ^ (-2 : ℤ)) • (f + g) w⁻¹) =
+        (fun w : ℂ ↦ (w ^ (-2 : ℤ)) • f w⁻¹) + fun w : ℂ ↦ (w ^ (-2 : ℤ)) • g w⁻¹ :=
+      funext fun _ ↦ by simp [smul_add]
+    rw [residueAtInfty_def, residueAtInfty_def, residueAtInfty_def, hadd,
+      residue_add
+        ((meromorphicAt_inv_sq_smul_iff.mpr hf).eventually_analyticAt.mono fun _ h ↦
+          h.differentiableAt)
+        ((meromorphicAt_inv_sq_smul_iff.mpr hg).eventually_analyticAt.mono fun _ h ↦
+          h.differentiableAt)]
+    abel
+  · simp [residueAtInfty_of_not_completeSpace hE]
 
 /-- Subtractivity of `residueAtInfty` for maps meromorphic at infinity. -/
 @[simp] theorem residueAtInfty_sub {f g : ℂ → E} (hf : MeromorphicAtInfty f)
@@ -757,21 +797,23 @@ theorem existsUnique_polynomial_add_meromorphicPolarPartTotal {f : ℂ → ℂ} 
   have hg_diff : Differentiable ℂ decomp.analyticRemainder :=
     differentiableOn_univ.mp decomp.analyticRemainder_differentiableOn
   have hpolar_tendsto : Tendsto (meromorphicPolarPartTotal hmero) (cobounded ℂ) (𝓝 0) := by
-    have hterm : ∀ s : S, Tendsto (meromorphicPolarPartAt (hmero s.1 s.2)) (cobounded ℂ) (𝓝 0) := by
+    have hterm : ∀ s : S,
+      Tendsto (meromorphicPolarPartAt (hmero s.val s.property)) (cobounded ℂ) (𝓝 0) := by
       intro s
-      have heq : meromorphicPolarPartAt (hmero s.1 s.2) = fun z ↦
-          ∑ k : Fin (meromorphicPolarOrderAt f s.1),
-            meromorphicPolarCoeffAt (hmero s.1 s.2) k / (z - s.1) ^ (k.val + 1) :=
-        funext (meromorphicPolarPartAt_eq_sum (hmero s.1 s.2))
+      have heq : meromorphicPolarPartAt (hmero s.val s.property) = fun z ↦
+          ∑ k : Fin (meromorphicPolarOrderAt f s.val),
+            meromorphicPolarCoeffAt (hmero s.val s.property) k / (z - s.val) ^ (k.val + 1) :=
+        funext (meromorphicPolarPartAt_eq_sum (hmero s.val s.property))
       rw [heq]
-      have hs0 := tendsto_finsetSum (Finset.univ : Finset (Fin (meromorphicPolarOrderAt f s.1)))
-        (f := fun k z ↦ meromorphicPolarCoeffAt (hmero s.1 s.2) k / (z - s.1) ^ (k.val + 1))
+      have hs0 := tendsto_finsetSum (Finset.univ : Finset (Fin (meromorphicPolarOrderAt f s.val)))
+        (f := fun k z ↦ meromorphicPolarCoeffAt (hmero s.val s.property) k / (z - s.val) ^ (k.val +
+          1))
         fun k _ ↦ by
-          have h1 : Tendsto (fun z : ℂ ↦ (z - s.1)⁻¹) (cobounded ℂ) (𝓝 0) :=
-            tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded s.1)
-          have h2 : Tendsto (fun z : ℂ ↦ ((z - s.1)⁻¹) ^ (k.val + 1)) (cobounded ℂ) (𝓝 0) := by
+          have h1 : Tendsto (fun z : ℂ ↦ (z - s.val)⁻¹) (cobounded ℂ) (𝓝 0) :=
+            tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded s.val)
+          have h2 : Tendsto (fun z : ℂ ↦ ((z - s.val)⁻¹) ^ (k.val + 1)) (cobounded ℂ) (𝓝 0) := by
             simpa [zero_pow (Nat.succ_ne_zero _)] using h1.pow (k.val + 1)
-          have h3 := h2.const_mul (meromorphicPolarCoeffAt (hmero s.1 s.2) k)
+          have h3 := h2.const_mul (meromorphicPolarCoeffAt (hmero s.val s.property) k)
           rw [mul_zero] at h3
           exact h3.congr fun z ↦ by rw [inv_pow, div_eq_mul_inv]
       rwa [Finset.sum_const_zero] at hs0

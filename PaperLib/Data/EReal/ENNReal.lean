@@ -12,9 +12,6 @@ laws for both maps and binary/finite lattice preservation for `WithTop.toEReal`.
 
 ## Main declarations
 
-* `EReal.toENNReal_le_iff`: adjunction inequality `x.toENNReal ≤ y ↔ x ≤ (y : EReal)`.
-* `EReal.galoisConnection_toENNReal_coe`: Galois connection between `EReal.toENNReal` and
-  `ENNReal.toEReal`.
 * `EReal.galoisInsertionToENNReal`, `EReal.galoisInsertionToENNReal_def`,
   `EReal.galoisInsertionToENNReal_gc`, `EReal.galoisInsertionToENNReal_choice`: Galois insertion of
   `ℝ≥0∞` into `EReal`.
@@ -33,6 +30,11 @@ laws for both maps and binary/finite lattice preservation for `WithTop.toEReal`.
   `WithTop.toEReal_finsetSup'`, `WithTop.toEReal_finsetSup'_eq_biSup`,
   `WithTop.toEReal_finsetInf`, `WithTop.toEReal_finsetInf_eq_biInf`: range, constants, and finite
   lattice preservation for `WithTop.toEReal`.
+
+## References
+
+* Ivan Y. Tyukin, Bogdan Grechuk, Evgeny M. Mirkes, Alexander N. Gorban, *When fractional quasi
+  p-norms concentrate*, arXiv:2505.19635 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,19 +42,6 @@ laws for both maps and binary/finite lattice preservation for `WithTop.toEReal`.
 open scoped ENNReal
 
 namespace EReal
-
-/-- Nonnegative truncation `EReal.toENNReal` is left adjoint to the coercion `ℝ≥0∞ → EReal`. -/
-@[simp, grind =]
-theorem toENNReal_le_iff {x : EReal} {y : ℝ≥0∞} :
-    x.toENNReal ≤ y ↔ x ≤ (y : EReal) := by
-  rcases le_total 0 x with hx | hx
-  · rw [← coe_ennreal_le_coe_ennreal_iff, coe_toENNReal hx]
-  · simp [toENNReal_of_nonpos hx, hx.trans (coe_ennreal_nonneg y)]
-
-/-- `EReal.toENNReal` and `ENNReal.toEReal` form a Galois connection. -/
-theorem galoisConnection_toENNReal_coe :
-    GaloisConnection EReal.toENNReal ENNReal.toEReal :=
-  fun _ _ ↦ toENNReal_le_iff
 
 /-- `EReal.toENNReal` and `ENNReal.toEReal` form a Galois insertion. -/
 noncomputable def galoisInsertionToENNReal :
@@ -75,7 +64,7 @@ theorem galoisInsertionToENNReal_def :
 
 /-- Underlying Galois connection of `EReal.galoisInsertionToENNReal`. -/
 theorem galoisInsertionToENNReal_gc :
-    galoisInsertionToENNReal.gc = galoisConnection_toENNReal_coe :=
+    galoisInsertionToENNReal.gc = gc_toENNReal_coe :=
   rfl
 
 /-- Choice component of `EReal.galoisInsertionToENNReal`. -/
@@ -87,22 +76,22 @@ theorem galoisInsertionToENNReal_choice (x : EReal) (hx : (x.toENNReal : EReal) 
 /-- `EReal.toENNReal` commutes with arbitrary indexed suprema. -/
 theorem toENNReal_iSup {ι : Sort*} (f : ι → EReal) :
     (⨆ i, f i).toENNReal = ⨆ i, (f i).toENNReal :=
-  galoisConnection_toENNReal_coe.l_iSup
+  gc_toENNReal_coe.l_iSup
 
 /-- `EReal.toENNReal` carries set suprema to bounded indexed suprema. -/
 theorem toENNReal_sSup (s : Set EReal) :
     (sSup s).toENNReal = ⨆ x ∈ s, x.toENNReal :=
-  galoisConnection_toENNReal_coe.l_sSup
+  gc_toENNReal_coe.l_sSup
 
 /-- `EReal.toENNReal` commutes with `sSup` via direct image. -/
 theorem toENNReal_sSup_image (s : Set EReal) :
     (sSup s).toENNReal = sSup (EReal.toENNReal '' s) :=
-  galoisConnection_toENNReal_coe.l_sSup_eq_sSup_image
+  gc_toENNReal_coe.l_sSup_eq_sSup_image
 
 /-- `EReal.toENNReal` preserves binary suprema. -/
 theorem toENNReal_sup (x y : EReal) :
     (x ⊔ y).toENNReal = x.toENNReal ⊔ y.toENNReal :=
-  galoisConnection_toENNReal_coe.l_sup
+  gc_toENNReal_coe.l_sup
 
 /-- `EReal.toENNReal` commutes with arbitrary indexed infima. -/
 theorem toENNReal_iInf {ι : Sort*} (f : ι → EReal) :

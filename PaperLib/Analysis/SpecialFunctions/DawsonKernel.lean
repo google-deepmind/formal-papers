@@ -1,15 +1,18 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ComplexErfi
+public import TauCeti.Analysis.SpecialFunctions.Dawson
 
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 
 /-!
 # Complex Dawson Integral and Scaled Real Dawson Kernel
 
-This module defines the complex Dawson integral
-`Complex.dawson z = exp (-(z ^ 2)) * (√π / 2) * Complex.erfi z` and the regular scaled real Dawson
-kernel `Real.dawsonKernel z = ∫ u in 0..1, exp (-z * (1 - u ^ 2))`.
+This module bridges the complex Dawson integral `Complex.dawson` (defined via `TauCeti.dawson`,
+`exp (-(z ^ 2)) * ∫ t in 0..1, z * exp ((t * z) ^ 2)`) to `Complex.erfi` via
+`Complex.dawson z = exp (-(z ^ 2)) * (√π / 2) * Complex.erfi z`, and develops the regular scaled
+real Dawson kernel `Real.dawsonKernel z = ∫ u in 0..1, exp (-z * (1 - u ^ 2))`.
 
 On `ℂ`, `Complex.dawson` is an entire odd function satisfying the linear ODE
 `F'(z) = 1 - 2 * z * F(z)` with `F(0) = 0`, the segment integral representation
@@ -24,8 +27,8 @@ as `z → +∞`.
 
 * `Complex.dawson`, `Complex.dawson_def`, `Complex.dawson_eq_integral_segment`,
   `Complex.dawson_zero`, `Complex.dawson_neg`, `Complex.dawson_ofReal_eq_exp_mul_integral`:
-  complex Dawson integral, segment representation, origin value, oddness, and real-axis integral
-  formula.
+  complex Dawson integral, `erfi` formula, segment representation, origin value, oddness, and
+  real-axis integral formula.
 * `Complex.hasDerivAt_dawson`, `Complex.deriv_dawson`, `Complex.differentiable_dawson`,
   `Complex.analyticAt_dawson`, `Complex.analyticOnNhd_dawson`, `Complex.continuous_dawson`:
   differential equation `F'(z) = 1 - 2 * z * F(z)` and entireness on `ℂ`.
@@ -36,6 +39,11 @@ as `z → +∞`.
   `Real.dawsonKernel_one_pos`, `Real.dawsonKernel_one_lt_one`:
   regular scaled Dawson kernel, relation to the classical Dawson integral, smoothness, derivative,
   strict antitonicity, limit at `+∞`, and quantitative unit witnesses.
+
+## References
+
+* André M. Sonnet, Epifanio G. Virga, *Model for Photoresponsive Nematic Elastomers*,
+  arXiv:2208.13914 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,16 +57,17 @@ namespace Complex
 
 /-! ### Complex Dawson integral -/
 
-/-- The complex Dawson integral,
-`dawson z = exp (-(z ^ 2)) * (√π / 2) * erfi z`. -/
+/-- The complex Dawson integral, defined via `TauCeti.dawson`. -/
+@[expose]
 def dawson (z : ℂ) : ℂ :=
-  Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * Complex.erfi z
+  TauCeti.dawson z
 
-/-- Defining formula for `Complex.dawson`. -/
-theorem dawson_def (z : ℂ) :
+/-- Segment integral representation of `Complex.dawson`:
+`dawson z = exp (-(z ^ 2)) * ∫ t in 0..1, z * exp ((t * z) ^ 2)`. -/
+theorem dawson_eq_integral_segment (z : ℂ) :
     dawson z =
-      Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * Complex.erfi z := by
-  rw [dawson]
+      Complex.exp (-(z ^ 2)) * ∫ t in (0 : ℝ)..1, z * Complex.exp (((t : ℂ) * z) ^ 2) :=
+  TauCeti.dawson_def z
 
 private theorem sqrt_pi_div_two_mul_two_div_sqrt_pi_complex :
     ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * (2 / Real.sqrt Real.pi : ℂ) = 1 := by
@@ -67,87 +76,44 @@ private theorem sqrt_pi_div_two_mul_two_div_sqrt_pi_complex :
   push_cast
   field_simp [hpi]
 
-private theorem sqrt_pi_div_two_mul_two_div_sqrt_pi_real :
-    (Real.sqrt Real.pi / 2) * (2 / Real.sqrt Real.pi) = 1 := by
-  have hpi : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  field_simp [hpi]
-
-/-- Segment integral representation of `Complex.dawson`:
-`dawson z = exp (-(z ^ 2)) * ∫ t in 0..1, z * exp ((t * z) ^ 2)`. -/
-theorem dawson_eq_integral_segment (z : ℂ) :
+/-- Defining formula for `Complex.dawson` in terms of `Complex.erfi`. -/
+theorem dawson_def (z : ℂ) :
     dawson z =
-      Complex.exp (-(z ^ 2)) * ∫ t in (0 : ℝ)..1, z * Complex.exp (((t : ℂ) * z) ^ 2) := by
-  rw [dawson_def, erfi_eq_integral_segment z, mul_assoc,
+      Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * Complex.erfi z := by
+  rw [dawson_eq_integral_segment z, erfi_eq_integral_segment z, mul_assoc,
     ← mul_assoc ((Real.sqrt Real.pi / 2 : ℝ) : ℂ),
     sqrt_pi_div_two_mul_two_div_sqrt_pi_complex, one_mul]
 
 /-- `Complex.dawson` vanishes at the origin. -/
 @[simp, grind =]
-theorem dawson_zero : dawson 0 = 0 := by
-  simp [dawson_def]
+theorem dawson_zero : dawson 0 = 0 :=
+  TauCeti.dawson_zero
 
 /-- `Complex.dawson` is odd on `ℂ`. -/
 @[simp, grind =]
-theorem dawson_neg (z : ℂ) : dawson (-z) = -dawson z := by
-  rw [dawson_def, dawson_def, neg_sq, erfi_neg]
-  ring
+theorem dawson_neg (z : ℂ) : dawson (-z) = -dawson z :=
+  TauCeti.dawson_neg z
 
 /-- Complex derivative of `Complex.dawson`: `(d/dz) dawson z = 1 - 2 * z * dawson z`. -/
-theorem hasDerivAt_dawson (z : ℂ) : HasDerivAt dawson (1 - 2 * z * dawson z) z := by
-  have hexp :
-      HasDerivAt (fun w : ℂ ↦ Complex.exp (-(w ^ 2)))
-        (Complex.exp (-(z ^ 2)) * (-(2 * z))) z := by
-    have hsq : HasDerivAt (fun w : ℂ ↦ -(w ^ 2)) (-(2 * z)) z := by
-      simpa using (hasDerivAt_pow 2 z).fun_neg
-    exact hsq.cexp
-  have hmul :
-      HasDerivAt
-        (fun w : ℂ ↦
-          Complex.exp (-(w ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * Complex.erfi w)
-        (1 - 2 * z * dawson z) z := by
-    refine ((hexp.mul_const ((Real.sqrt Real.pi / 2 : ℝ) : ℂ)).mul
-      (hasDerivAt_erfi z)).congr_deriv ?_
-    have hcancel :
-        Complex.exp (-(z ^ 2)) *
-            (((Real.sqrt Real.pi / 2 : ℝ) : ℂ) *
-              ((2 / Real.sqrt Real.pi : ℂ) * Complex.exp (z ^ 2))) =
-          1 := by
-      rw [← mul_assoc ((Real.sqrt Real.pi / 2 : ℝ) : ℂ),
-        sqrt_pi_div_two_mul_two_div_sqrt_pi_complex, one_mul, ← Complex.exp_add, neg_add_cancel,
-        Complex.exp_zero]
-    rw [dawson_def]
-    calc
-      Complex.exp (-(z ^ 2)) * (-(2 * z)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * erfi z +
-          Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) *
-            ((2 / Real.sqrt Real.pi : ℂ) * Complex.exp (z ^ 2))
-          = Complex.exp (-(z ^ 2)) *
-              (((Real.sqrt Real.pi / 2 : ℝ) : ℂ) *
-                ((2 / Real.sqrt Real.pi : ℂ) * Complex.exp (z ^ 2))) -
-            2 * z * (Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * erfi z) := by
-            ring
-      _ = 1 -
-            2 * z *
-              (Complex.exp (-(z ^ 2)) * ((Real.sqrt Real.pi / 2 : ℝ) : ℂ) * erfi z) := by
-            rw [hcancel]
-  rwa [← funext dawson_def] at hmul
+theorem hasDerivAt_dawson (z : ℂ) : HasDerivAt dawson (1 - 2 * z * dawson z) z :=
+  TauCeti.hasDerivAt_dawson z
 
 /-- `deriv` form of the complex derivative of `Complex.dawson`. -/
 @[simp]
 theorem deriv_dawson : deriv dawson = fun z : ℂ ↦ 1 - 2 * z * dawson z :=
-  funext fun z ↦ (hasDerivAt_dawson z).deriv
+  funext TauCeti.deriv_dawson
 
 /-- `Complex.dawson` is complex differentiable on all of `ℂ`. -/
 theorem differentiable_dawson : Differentiable ℂ dawson :=
-  fun z ↦ (hasDerivAt_dawson z).differentiableAt
-
-/-- `Complex.dawson` is complex analytic at every point `z : ℂ`. -/
-theorem analyticAt_dawson (z : ℂ) : AnalyticAt ℂ dawson z := by
-  rw [funext dawson_def]
-  exact (((analyticAt_id.pow 2).neg.cexp').mul analyticAt_const).mul (analyticAt_erfi z)
+  TauCeti.differentiable_dawson
 
 /-- `Complex.dawson` is entire (`AnalyticOnNhd ℂ dawson Set.univ`). -/
 theorem analyticOnNhd_dawson : AnalyticOnNhd ℂ dawson Set.univ :=
-  fun z _ ↦ analyticAt_dawson z
+  differentiable_dawson.differentiableOn.analyticOnNhd isOpen_univ
+
+/-- `Complex.dawson` is complex analytic at every point `z : ℂ`. -/
+theorem analyticAt_dawson (z : ℂ) : AnalyticAt ℂ dawson z :=
+  analyticOnNhd_dawson z (Set.mem_univ z)
 
 /-- `Complex.dawson` is continuous on all of `ℂ`. -/
 @[fun_prop]
@@ -158,14 +124,18 @@ theorem continuous_dawson : Continuous dawson :=
 `exp (-(x ^ 2)) * ∫ t in 0..x, exp (t ^ 2)`. -/
 theorem dawson_ofReal_eq_exp_mul_integral (x : ℝ) :
     dawson (x : ℂ) = ((Real.exp (-(x ^ 2)) * ∫ t in (0 : ℝ)..x, Real.exp (t ^ 2) : ℝ) : ℂ) := by
-  rw [dawson_def, erfi_ofReal, Real.erfi_def]
-  have hreal :
-      Real.exp (-(x ^ 2)) * (Real.sqrt Real.pi / 2) *
-          (2 / Real.sqrt Real.pi * ∫ t in (0 : ℝ)..x, Real.exp (t ^ 2)) =
-        Real.exp (-(x ^ 2)) * ∫ t in (0 : ℝ)..x, Real.exp (t ^ 2) := by
-    rw [mul_assoc (Real.exp (-(x ^ 2))), ← mul_assoc (Real.sqrt Real.pi / 2),
-      sqrt_pi_div_two_mul_two_div_sqrt_pi_real, one_mul]
-  rw [← hreal]
+  have hint : (∫ t in (0 : ℝ)..1, (x : ℂ) * Complex.exp (((t : ℂ) * x) ^ 2)) =
+      ((∫ t in (0 : ℝ)..x, Real.exp (t ^ 2) : ℝ) : ℂ) := by
+    have hpt : ∀ t : ℝ, (x : ℂ) * Complex.exp (((t : ℂ) * x) ^ 2) =
+        ((x * Real.exp ((t * x) ^ 2) : ℝ) : ℂ) := fun t ↦ by
+      rw [← Complex.ofReal_mul, ← Complex.ofReal_pow, ← Complex.ofReal_exp,
+        ← Complex.ofReal_mul]
+    simp_rw [hpt, intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul]
+    congr 1
+    simpa only [smul_eq_mul, zero_mul, one_mul] using
+      intervalIntegral.smul_integral_comp_mul_right (fun t : ℝ ↦ Real.exp (t ^ 2)) x
+        (a := (0 : ℝ)) (b := 1)
+  rw [dawson_eq_integral_segment (x : ℂ), hint]
   push_cast
   rfl
 

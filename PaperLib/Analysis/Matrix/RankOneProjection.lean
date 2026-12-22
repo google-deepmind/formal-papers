@@ -49,6 +49,12 @@ witnesses demonstrate non-vacuity and sharpness at zero trace pairing.
 * `Matrix.rankOneCompress_witness_fin_two`,
   `Matrix.rankOneCompress_zero_sharpness_witness_fin_two`: concrete `Fin 2` non-vacuity and
   zero-trace sharpness witnesses.
+
+## References
+
+* Thanh-Nha To, Trung Quang Pham, Dang Y Hoang, Hoang-Lai Pham, Tuan Anh Pham, *Max-Min Secrecy
+  Rate Optimization for Secure ISAC Networks: Global Optimization and Low-Complexity Algorithm*,
+  arXiv:2606.13582 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +232,7 @@ theorem rank_rankOneCompress_eq_one {V G : Matrix n n ℂ} (hV : V.PosSemidef) {
   by_contra hlt
   have hr0 : (vecMulVec u (star u)).rank = 0 := by omega
   have hbot : LinearMap.range (vecMulVec u (star u)).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp hr0
+    Submodule.finrank_eq_zero.mp ((Matrix.finrank_range_mulVecLin _).trans hr0)
   have hmem : vecMulVec u (star u) *ᵥ h ∈ LinearMap.range (vecMulVec u (star u)).mulVecLin :=
     ⟨h, rfl⟩
   rw [hbot, Submodule.mem_bot] at hmem
@@ -512,7 +518,8 @@ theorem rankOneCompress_zero_sharpness_witness_fin_two :
       simp [G, h, mulVec, dotProduct, Fin.sum_univ_two] at h00
     by_contra hlt
     have hr0 : G.rank = 0 := by omega
-    have hbot : LinearMap.range G.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hr0
+    have hbot : LinearMap.range G.mulVecLin = ⊥ :=
+      Submodule.finrank_eq_zero.mp ((Matrix.finrank_range_mulVecLin G).trans hr0)
     have hmem : G *ᵥ h ∈ LinearMap.range G.mulVecLin := ⟨h, rfl⟩
     rw [hbot, Submodule.mem_bot] at hmem
     exact hmul hmem

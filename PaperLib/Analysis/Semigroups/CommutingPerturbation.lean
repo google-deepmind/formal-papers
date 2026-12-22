@@ -34,6 +34,12 @@ and non-commuting witnesses on `WithLp 2 (ℝ × ℝ)`.
   `commPerturb_prodL2_scalarMatrix_hilbertAdjoint`: $2 \times 2$ scalar block perturbations.
 * `exists_commPerturb_witness_withLp`, `exists_noncommuting_exp_ne_comp_withLp`: commuting and
   non-commuting operator witnesses on `WithLp 2 (ℝ × ℝ)`.
+
+## References
+
+* Amritam Das, Sachin Shivakumar, Siep Weiland, Matthew Peet, *Representation and Stability
+  Analysis of PDE-ODE Coupled Systems*, arXiv:1812.07186 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -142,12 +148,13 @@ theorem mem_hilbertAdjoint_domain_iff (S : StronglyContinuousSemigroup X) (y : X
       S.dualSemigroup_generator_eq_dualGenerator hrefl, S.dualGenerator_domain]
   rw [hilbertAdjoint, mem_similar_domain_iff, hdom, mem_dualDomain_iff]
   change (∃ ψ : StrongDual ℝ X, ∀ x : S.domain,
-      (InnerProductSpace.toDual ℝ X y) (S.generator ⟨x, S.generator_domain.symm ▸ x.2⟩) = ψ x) ↔ _
+      (InnerProductSpace.toDual ℝ X y) (S.generator ⟨x, S.generator_domain.symm ▸ x.property⟩) =
+          ψ x) ↔ _
   refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨(InnerProductSpace.toDual ℝ X).symm ψ, fun x hx ↦ ?_⟩,
     fun ⟨z, hz⟩ ↦ ⟨InnerProductSpace.toDual ℝ X z, fun x ↦ ?_⟩⟩
   · rw [real_inner_comm, ← InnerProductSpace.toDual_apply_apply, hψ ⟨x, hx⟩,
       real_inner_comm, InnerProductSpace.toDual_symm_apply]
-  · rw [InnerProductSpace.toDual_apply_apply, real_inner_comm, hz x.1 x.2,
+  · rw [InnerProductSpace.toDual_apply_apply, real_inner_comm, hz x.val x.property,
       real_inner_comm, InnerProductSpace.toDual_apply_apply]
 
 /-- **Hilbert-space adjoint generator pairing.** For `x ∈ S.domain` and
@@ -327,10 +334,11 @@ theorem prodL2_generator_apply (S : StronglyContinuousSemigroup X)
     (T : StronglyContinuousSemigroup Y) (p : (S.prodL2 T).generator.domain) :
     (S.prodL2 T).generator p = WithLp.toLp 2
       (S.generator ⟨(p : WithLp 2 (X × Y)).fst, S.generator_domain.symm ▸
-        ((S.mem_prodL2_domain_iff T p).mp ((S.prodL2 T).generator_domain ▸ p.2)).1⟩,
+        ((S.mem_prodL2_domain_iff T p).mp ((S.prodL2 T).generator_domain ▸ p.property)).1⟩,
       T.generator ⟨(p : WithLp 2 (X × Y)).snd, T.generator_domain.symm ▸
-        ((S.mem_prodL2_domain_iff T p).mp ((S.prodL2 T).generator_domain ▸ p.2)).2⟩) := by
-  have hp : (p : WithLp 2 (X × Y)) ∈ (S.prodL2 T).domain := (S.prodL2 T).generator_domain ▸ p.2
+        ((S.mem_prodL2_domain_iff T p).mp ((S.prodL2 T).generator_domain ▸ p.property)).2⟩) := by
+  have hp : (p : WithLp 2 (X × Y)) ∈ (S.prodL2 T).domain :=
+      (S.prodL2 T).generator_domain ▸ p.property
   have hsim := (S.prod T).similar_generator_apply
     (WithLp.prodContinuousLinearEquiv 2 ℝ X Y).symm hp
   have hgen : (S.prodL2 T).generator p =

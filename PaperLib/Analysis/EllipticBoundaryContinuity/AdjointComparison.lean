@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.EllipticBoundaryContinuity.ContinuousRepresentative
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -195,7 +196,7 @@ private lemma exists_eLpNorm_six_le_mul_enorm_gradient [Nontrivial E]
       ⟨_, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
         (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hδn.le) hOmega), fun v ↦
         W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-          ENNReal.ofNat_ne_top hOmega (by norm_num) rfl hδn v.2⟩
+          hOmega (by norm_num) rfl hδn v.property⟩
     exact ⟨C.toNNReal, fun v ↦ (ENNReal.coe_toNNReal hC).symm ▸ hle v⟩
   · have hexp : (6 : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ := by
       rw [heq3, show (6 : ℝ≥0∞) = (6 : ℝ≥0) by rfl, show ((3 : ℕ) : ℝ≥0∞) = (3 : ℝ≥0) by rfl,
@@ -203,7 +204,7 @@ private lemma exists_eLpNorm_six_le_mul_enorm_gradient [Nontrivial E]
         ← ENNReal.coe_inv (by norm_num), ← ENNReal.coe_inv (by norm_num), ← ENNReal.coe_add]
       exact_mod_cast (by norm_num : (6 : ℝ≥0)⁻¹ + (3 : ℝ≥0)⁻¹ = (2 : ℝ≥0)⁻¹)
     exact ⟨SNormLESNormFDerivOfEqConst ℝ mu (2 : ℝ≥0∞).toReal, fun v ↦
-      W1p.eLpNorm_value_le_mul_enorm_gradient (by norm_num) hexp v.2⟩
+      W1p.eLpNorm_value_le_mul_enorm_gradient (by norm_num) hexp v.property⟩
 
 private def setIntegralValueCLM (f : E → ℝ) (B : ℝ)
     (hint : ∀ v : W1p0 mu Omega 2,
@@ -255,7 +256,8 @@ private lemma exists_strongDual_of_memLp_six_div_five_le [Nontrivial E]
     have htr := ENNReal.toReal_mono hne hle
     rwa [ENNReal.toReal_mul, mul_comm] at htr
   have hv6 : ∀ v : W1p0 mu Omega 2, MemLp (W1p.value (v : W1p mu Omega 2)) (6 : ℝ≥0) ν :=
-    fun v ↦ memLp_iff.2 ((hS v).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+    fun v ↦ (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+      ((hS v).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
   have hint : ∀ v : W1p0 mu Omega 2,
       Integrable (fun x ↦ f x * W1p.value (v : W1p mu Omega 2) x) ν := fun v ↦
     (hf65.integrable_mul (hv6 v)).congr (Eventually.of_forall fun _ ↦ rfl)
@@ -315,8 +317,8 @@ private lemma exists_poincare_coercive_zero_drift {ι : Type*} [Fintype ι] [Dec
         P * ‖W1p.gradient (v : W1p mu Omega 2)‖ₑ :=
     ⟨_, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by rw [hfin, sub_zero]; positivity) hOmega), fun v ↦
-      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt ENNReal.ofNat_ne_top hOmega
-        le_rfl (by simp) (by rw [hfin]; positivity) v.2⟩
+      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (p := (2 : ℝ≥0∞)) hOmega
+        (q := (2 : ℝ≥0)) (by norm_num) (by simp) (by rw [hfin]; positivity) v.property⟩
   have hPR : ∀ v : W1p0 mu Omega 2,
       ‖W1p.value (v : W1p mu Omega 2)‖ ≤ P.toReal * ‖W1p.gradient (v : W1p mu Omega 2)‖ :=
     fun v ↦ by
@@ -520,14 +522,14 @@ private def intervalEnergyFormRightₗ {Lam gamma : ℝ} {a c : ℝ → ℝ}
       (integrable_intervalEnergyIntegrand ha hc ha_bound hc_bound u w)]
     refine integral_congr_ae ?_
     have hg : ⇑(W1p.gradient (v + w)) =ᵐ[volume.restrict (Ioo a₀ b₀)]
-        ⇑(W1p.gradient v) + ⇑(W1p.gradient w) := by
-      simpa only [← W1p.gradientL_apply, map_add] using Lp.coeFn_add _ _
+        ⇑(W1p.gradient v) + ⇑(W1p.gradient w) :=
+      W1p.gradient_add_ae v w
     filter_upwards [hg, W1p.value_add_ae v w] with x hxg hxv
     rw [hxg, hxv, Pi.add_apply, Pi.add_apply]; ring
   map_smul' r v := by
     simp only [RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-    have hg : ⇑(W1p.gradient (r • v)) =ᵐ[volume.restrict (Ioo a₀ b₀)] r • ⇑(W1p.gradient v) := by
-      simpa only [← W1p.gradientL_apply, map_smul] using Lp.coeFn_smul r _
+    have hg : ⇑(W1p.gradient (r • v)) =ᵐ[volume.restrict (Ioo a₀ b₀)] r • ⇑(W1p.gradient v) :=
+      W1p.gradient_smul_ae r v
     refine integral_congr_ae ?_
     filter_upwards [hg, W1p.value_smul_ae r v] with x hxg hxv
     rw [hxg, hxv, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]; ring
@@ -930,10 +932,11 @@ theorem UniformlyEllipticOn.isContinuousRepresentative_le_of_ae_le_memLp
   have hτn' : 2⁻¹ - (t : ℝ)⁻¹ < (finrank ℝ (EuclideanSpace ℝ ι) : ℝ)⁻¹ := hfin.symm ▸ hτn
   have hmemt : ∀ v : W1p0 mu Omega 2,
       MemLp (W1p.value (v : W1p mu Omega 2)) t (mu.restrict Omega) :=
-    fun v ↦ memLp_iff.2 ((W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-      ENNReal.ofNat_ne_top hOmega h2t (by rw [ENNReal.toReal_ofNat]) hτn' v.2).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hτn'.le) hOmega)).lt_top eNorm_lt_top))
+    fun v ↦ (memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 ht0.ne')).2
+      ((W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
+        hOmega h2t (by rw [ENNReal.toReal_ofNat]) hτn' v.property).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+          (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hτn'.le) hOmega)).lt_top eNorm_lt_top))
   have hq1 : (1 : ℝ≥0∞) ≤ ((r : ℝ≥0∞)⁻¹ + (t : ℝ≥0∞)⁻¹)⁻¹ := by
     rw [ENNReal.one_le_inv, ← ENNReal.coe_inv (zero_lt_one.trans hr).ne', ← ENNReal.coe_inv ht0.ne',
       ← ENNReal.coe_add]

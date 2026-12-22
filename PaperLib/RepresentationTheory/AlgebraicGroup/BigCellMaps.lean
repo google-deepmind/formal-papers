@@ -136,7 +136,7 @@ private lemma counitAlgHom_comp_comulAlgHom {C H : Type u} [CommRing C] [CommRin
   rw [AlgHom.comp_apply, counitAlgHom_apply, counitAlgHom_apply, comulAlgHom_apply]
   have h1 := LinearMap.congr_fun hL (Coalgebra.comul (R := C) b)
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
-    LinearEquiv.coe_coe, TensorProduct.lid_tmul, one_smul] at h1
+    LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, one_smul] at h1
 
 /-- Composing `bigCellMulHom` with the counit of `U⁻ ⊗[C] (Z₀ ⊗[C] U⁺)` recovers the counit of
 `H`. -/

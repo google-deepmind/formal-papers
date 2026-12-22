@@ -30,6 +30,11 @@ enabling completely algebraic manipulation of nested conformal `λ`-products suc
   `ConformalAlgebra.ConformalEquiv.mapLinear_evalAt`: operator-valued conformal evaluation, left
   and right operator pullout laws, conformal transpose bridge, parameter congruence, pure-spectral
   compatibility, and derivation/isomorphism transport.
+
+## References
+
+* Lamei Yuan, Hao Fang, *On transposed Poisson conformal algebras*, arXiv:2603.14735 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -875,7 +880,7 @@ theorem ConformalProd.evalAt_zero_ofVal (c : ConformalProd R A) (a b : A) :
     induction q using PolynomialModule.induction_linear with
     | zero => simp
     | add x y hx hy =>
-      rw [map_add, PolynomialModule.coeff_add, Finsupp.add_apply, map_add, hx, hy]
+      rw [map_add, PolynomialModule.coeff_add, _root_.add_apply, map_add, hx, hy]
     | single n w =>
       cases n with
       | zero => simp

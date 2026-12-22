@@ -45,6 +45,11 @@ inner-automorphism-order powers of generators in enveloping groups of finite rac
   `Quandle.abelianizationEnvelGroupDihedralFourEquiv`,
   `Quandle.nontrivial_abelianization_envelGroup_dihedral_four`: concrete `Dihedral 4`
   computations and two-orbit abelianization witnesses.
+
+## References
+
+* Adrien Clément, *Structure groups and second homology groups of linear Alexander quandles*,
+  arXiv:2510.00830 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,8 +204,9 @@ noncomputable def abelianizationEnvelGroupEquiv :
           rw [toAdd_zpow, toAdd_ofAdd, toAdd_ofAdd]
           classical
           ext 𝒪'
-          change Finsupp.applyAddHom 𝒪' (k • Finsupp.single 𝒪 (1 : ℤ)) = Finsupp.single 𝒪 k 𝒪'
-          rw [map_zsmul, Finsupp.applyAddHom_apply]
+          change FunLike.evalAddMonoidHom _ 𝒪' (k • Finsupp.single 𝒪 (1 : ℤ)) =
+            Finsupp.single 𝒪 k 𝒪'
+          rw [map_zsmul, FunLike.evalAddMonoidHom_apply]
           by_cases h𝒪 : 𝒪 = 𝒪' <;> simp [h𝒪] }
 
 /-- Evaluation of `Rack.abelianizationEnvelGroupEquiv R` on the abelianized generator

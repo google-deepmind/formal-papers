@@ -225,7 +225,7 @@ theorem isModelCountable_univ_iff {x : ZFSet.{u}} :
     obtain ⟨g⟩ := (Cardinal.le_def _ _).mp hle'
     let f : ZFSet.{u} :=
       (x.prod Ordinal.omega0.toZFSet).sep fun p ↦
-        ∃ a : x, p = ZFSet.pair a.1 ((g a).down : Ordinal.{u}).toZFSet
+        ∃ a : x, p = ZFSet.pair a.val ((g a).down : Ordinal.{u}).toZFSet
     refine ⟨trivial, f, trivial, ⟨ZFSet.sep_subset, fun a ha ↦ ?_⟩, ?_⟩
     · refine ⟨((g ⟨a, ha⟩).down : Ordinal.{u}).toZFSet, ZFSet.mem_sep.mpr ⟨?_, ⟨a, ha⟩, rfl⟩, ?_⟩
       · exact ZFSet.pair_mem_prod.mpr ⟨ha, Ordinal.toZFSet_mem_toZFSet_iff.mpr
@@ -267,34 +267,37 @@ theorem exists_isGenericFilter_of_countable {M : ZFClass.{u}} (hMcnt : M.Countab
     have henum_mem : ∀ n : ℕ, enum n ∈ 𝒟 := fun n ↦ by
       rw [henum]; exact ⟨n, rfl⟩
     let step : ℕ → {p : ZFSet.{u} // p ∈ pSet} → {p : ZFSet.{u} // p ∈ pSet} := fun n p ↦
-      let hex := (henum_mem n).2.2 p.1 p.2
+      let hex := (henum_mem n).2.2 p.val p.property
       ⟨Classical.choose hex, (henum_mem n).2.1 (Classical.choose_spec hex).1⟩
     let seq : ℕ → {p : ZFSet.{u} // p ∈ pSet} :=
       Nat.rec ⟨p₀, hp₀⟩ fun n cur ↦ step n cur
-    have hseq_step : ∀ n : ℕ, ZFSet.pair (seq (n + 1)).1 (seq n).1 ∈ leSet := fun n ↦
-      (Classical.choose_spec ((henum_mem n).2.2 (seq n).1 (seq n).2)).2
-    have hseq_memD : ∀ n : ℕ, (seq (n + 1)).1 ∈ enum n := fun n ↦
-      (Classical.choose_spec ((henum_mem n).2.2 (seq n).1 (seq n).2)).1
-    have hseq_mono : ∀ {m n : ℕ}, m ≤ n → ZFSet.pair (seq n).1 (seq m).1 ∈ leSet := by
+    have hseq_step : ∀ n : ℕ, ZFSet.pair (seq (n + 1)).val (seq n).val ∈ leSet := fun n ↦
+      (Classical.choose_spec ((henum_mem n).2.2 (seq n).val (seq n).property)).2
+    have hseq_memD : ∀ n : ℕ, (seq (n + 1)).val ∈ enum n := fun n ↦
+      (Classical.choose_spec ((henum_mem n).2.2 (seq n).val (seq n).property)).1
+    have hseq_mono : ∀ {m n : ℕ}, m ≤ n → ZFSet.pair (seq n).val (seq m).val ∈ leSet := by
       intro m n hmn
       induction hmn with
-      | refl => exact hrefl (seq m).1 (seq m).2
-      | @step k hmk ih => exact htrans _ (seq (k + 1)).2 _ (seq k).2 _ (seq m).2 (hseq_step k) ih
-    let G : Set ZFSet.{u} := {q : ZFSet.{u} | q ∈ pSet ∧ ∃ n : ℕ, ZFSet.pair (seq n).1 q ∈ leSet}
-    refine ⟨G, ⟨hp₀, 0, hrefl p₀ hp₀⟩, fun _ hq ↦ hq.1, ⟨hone, 0, htop _ (seq 0).2⟩,
+      | refl => exact hrefl (seq m).val (seq m).property
+      | @step k hmk ih =>
+        exact htrans _ (seq (k + 1)).property _ (seq k).property _ (seq m).property
+          (hseq_step k) ih
+    let G : Set ZFSet.{u} := {q : ZFSet.{u} | q ∈ pSet ∧ ∃ n : ℕ, ZFSet.pair (seq n).val q ∈ leSet}
+    refine ⟨G, ⟨hp₀, 0, hrefl p₀ hp₀⟩, fun _ hq ↦ hq.1, ⟨hone, 0, htop _ (seq 0).property⟩,
       fun p hp q hq hpq ↦ ?_, fun p hp q hq ↦ ?_, fun D hDM hDsub hDdense ↦ ?_⟩
     · obtain ⟨hp1, n, hnp⟩ := hp
-      exact ⟨hq, n, htrans _ (seq n).2 p hp1 q hq hnp hpq⟩
+      exact ⟨hq, n, htrans _ (seq n).property p hp1 q hq hnp hpq⟩
     · obtain ⟨hp1, m, hmp⟩ := hp
       obtain ⟨hq1, n, hnq⟩ := hq
       let k := max m n
-      refine ⟨(seq k).1, ⟨(seq k).2, k, hrefl _ (seq k).2⟩,
-        htrans _ (seq k).2 _ (seq m).2 p hp1 (hseq_mono (le_max_left m n)) hmp,
-        htrans _ (seq k).2 _ (seq n).2 q hq1 (hseq_mono (le_max_right m n)) hnq⟩
+      refine ⟨(seq k).val, ⟨(seq k).property, k, hrefl _ (seq k).property⟩,
+        htrans _ (seq k).property _ (seq m).property p hp1 (hseq_mono (le_max_left m n)) hmp,
+        htrans _ (seq k).property _ (seq n).property q hq1 (hseq_mono (le_max_right m n)) hnq⟩
     · have hD : D ∈ 𝒟 := ⟨hDM, hDsub, hDdense⟩
       rw [henum] at hD
       obtain ⟨n, rfl⟩ := hD
-      exact ⟨(seq (n + 1)).1, ⟨(seq (n + 1)).2, n + 1, hrefl _ (seq (n + 1)).2⟩, hseq_memD n⟩
+      exact ⟨(seq (n + 1)).val, ⟨(seq (n + 1)).property, n + 1, hrefl _ (seq (n + 1)).property⟩,
+        hseq_memD n⟩
   · let G : Set ZFSet.{u} := {q : ZFSet.{u} | q ∈ pSet ∧ ZFSet.pair p₀ q ∈ leSet}
     refine ⟨G, ⟨hp₀, hrefl p₀ hp₀⟩, fun _ hq ↦ hq.1, ⟨hone, htop p₀ hp₀⟩,
       fun p hp q hq hpq ↦ ⟨hq, htrans p₀ hp₀ p hp.1 q hq hp.2 hpq⟩,

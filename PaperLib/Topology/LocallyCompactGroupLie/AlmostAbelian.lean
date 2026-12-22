@@ -43,6 +43,11 @@ abelian rank invariants, a compiling counterexample to the unrestricted generato
   `TopologicalGroup.exists_not_isAlmostCommensurated_of_closure_eq_top`:
   commensurated and almost commensurated subgroups, abelian rank invariants, the shear semidirect
   counterexample to unrestricted generator commensurability, and sharp repaired criteria.
+
+## References
+
+* Nicola Cavallucci, *GH-convergence of CAT$(0)$-spaces: stability of the Euclidean factor*,
+  arXiv:2309.14762 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +237,7 @@ private lemma torsionFreeRank_subgroup_le_and_eq_iff {k : ℕ}
           exact Multiplicative.toAdd.injective (Int.cast_injective hcast)
         refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨d, hd_pos, Additive.toMul.injective ?_⟩
         rw [toMul_nsmul, toMul_zero, ← hx, ← map_pow]
-        exact (QuotientGroup.eq_one_iff (x ^ d)).mpr (hxd ▸ (eB'.symm _).2)
+        exact (QuotientGroup.eq_one_iff (x ^ d)).mpr (hxd ▸ (eB'.symm _).property)
     exact Subgroup.finiteIndex_of_finite_quotient
   · have : B.FiniteIndex := hFI
     have : Finite ((Fin k → Multiplicative ℤ) ⧸ B.subtype.range) := by
@@ -248,16 +253,17 @@ theorem isFGVirtuallyAbelian_iff_exists_rank (G : Type*) [Group G] :
   · have : Group.FG G := hfg
     have : B.FiniteIndex := hB_fi
     have : Group.FG B := (fg_iff_fg_of_finiteIndex B).mp hfg
-    let instComm : CommGroup B := { (inferInstance : Group B) with mul_comm := hB_comm.1.1 }
+    let instComm : CommGroup B := { (inferInstance : Group B) with mul_comm :=
+        hB_comm.is_comm.comm }
     obtain ⟨T, _, _, ⟨eB⟩⟩ := @exists_mulEquiv_pi_int_prod_finite B instComm inferInstance
     let r := @mulTorsionFreeRank B instComm
     let π₂ : B →* T := (MonoidHom.snd (Fin r → Multiplicative ℤ) T).comp eB.toMonoidHom
     let A₀ : Subgroup B := π₂.ker
     let e₀ : A₀ ≃* (Fin r → Multiplicative ℤ) :=
-      { toFun := fun a ↦ (eB a.1).1
+      { toFun := fun a ↦ (eB a.val).1
         invFun := fun f ↦ ⟨eB.symm (f, 1), MonoidHom.mem_ker.mpr (by simp [π₂])⟩
         left_inv := fun a ↦ Subtype.ext <| eB.injective <| Prod.ext (by simp) <| by
-          have ha : (eB a.1).2 = 1 := MonoidHom.mem_ker.mp a.2
+          have ha : (eB a.val).2 = 1 := MonoidHom.mem_ker.mp a.property
           simp [ha]
         right_inv := fun _ ↦ by simp, map_mul' := fun _ _ ↦ by simp }
     exact ⟨r, A₀.map B.subtype, PaperLib.Subgroup.finiteIndex_map_subtype B A₀,
@@ -344,15 +350,15 @@ theorem isFGVirtuallyAbelianOfRank_quotient_iff_of_finite {G : Type*} [Group G]
     have : B.FiniteIndex := inferInstance
     let FB : Subgroup B := F.subgroupOf B
     have : FB.Normal := Subgroup.normal_subgroupOf
-    have : Finite FB := Finite.of_injective (fun x : FB ↦ (⟨x.1.1, x.2⟩ : F))
+    have : Finite FB := Finite.of_injective (fun x : FB ↦ (⟨x.val.val, x.property⟩ : F))
       fun x y h ↦ Subtype.ext (Subtype.ext (congrArg (fun u : F ↦ (u : G)) h))
     let ψ : B →* AQ :=
-      { toFun := fun b ↦ ⟨π b.1, b.2⟩
+      { toFun := fun b ↦ ⟨π b.val, b.property⟩
         map_one' := Subtype.ext (map_one π)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul π x.1 y.1) }
+        map_mul' := fun x y ↦ Subtype.ext (map_mul π x.val y.val) }
     have hψ_surj : Surjective ψ := fun y ↦ by
-      obtain ⟨g, hg⟩ := hπ y.1
-      exact ⟨⟨g, by change π g ∈ AQ; rw [hg]; exact y.2⟩, Subtype.ext hg⟩
+      obtain ⟨g, hg⟩ := hπ y.val
+      exact ⟨⟨g, by change π g ∈ AQ; rw [hg]; exact y.property⟩, Subtype.ext hg⟩
     have hker : ψ.ker = FB := by
       ext b; simp [ψ, FB, MonoidHom.mem_ker, Subgroup.mem_subgroupOf, π, QuotientGroup.eq_one_iff]
     have : IsPolycyclic (Fin k → Multiplicative ℤ) := isPolycyclic_pi_multiplicative_int k
@@ -390,11 +396,11 @@ theorem isFGVirtuallyAbelianOfRank_quotient_iff_of_finite {G : Type*} [Group G]
     have : A₀.FiniteIndex := hA₀_fi
     let φA : A₀ →* Fin k → Multiplicative ℤ := eAQ.toMonoidHom.comp (ψ.comp A₀.subtype)
     have hφA_inj : Injective φA := (MonoidHom.ker_eq_bot_iff φA).mp <| eq_bot_iff.mpr fun a ha ↦ by
-      have haFB : a.1 ∈ FB := hker ▸ MonoidHom.mem_ker.mpr
+      have haFB : a.val ∈ FB := hker ▸ MonoidHom.mem_ker.mpr
         (eAQ.injective (by simpa [φA] using MonoidHom.mem_ker.mp ha))
-      have hpowFB : (⟨a.1, haFB⟩ : FB) ^ Nat.card FB = 1 := pow_card_eq_one'
+      have hpowFB : (⟨a.val, haFB⟩ : FB) ^ Nat.card FB = 1 := pow_card_eq_one'
       have hpowa : a ^ Nat.card FB = 1 :=
-        Subtype.ext (Subtype.ext (congrArg (fun u : FB ↦ (u.1 : G)) hpowFB))
+        Subtype.ext (Subtype.ext (congrArg (fun u : FB ↦ (u.val : G)) hpowFB))
       exact Subgroup.mem_bot.mpr <| eA₀.injective <| (pi_int_eq_one_of_pow_eq_one Nat.card_pos
         (by rw [← map_pow, hpowa, map_one])).trans (map_one eA₀).symm
     have hφA_fi : φA.range.FiniteIndex := by
@@ -402,7 +408,7 @@ theorem isFGVirtuallyAbelianOfRank_quotient_iff_of_finite {G : Type*} [Group G]
       rw [show φA.range = (A₀.map ψ).map eAQ.toMonoidHom by
         ext v; simp only [φA, MonoidHom.mem_range, Subgroup.mem_map, MonoidHom.coe_comp,
           Function.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom]
-        exact ⟨fun ⟨a, ha⟩ ↦ ⟨ψ a.1, ⟨a.1, a.2, rfl⟩, ha⟩,
+        exact ⟨fun ⟨a, ha⟩ ↦ ⟨ψ a.val, ⟨a.val, a.property, rfl⟩, ha⟩,
           fun ⟨y, ⟨b, hb, hy⟩, hv⟩ ↦ ⟨⟨b, hb⟩, by rw [hy, hv]⟩⟩]
       exact Subgroup.FiniteIndex.map_of_surjective (A₀.map ψ) eAQ.surjective
     obtain ⟨s, ⟨eRange⟩, _, hs_iff⟩ := torsionFreeRank_subgroup_le_and_eq_iff φA.range
@@ -413,7 +419,7 @@ theorem isFGVirtuallyAbelianOfRank_quotient_iff_of_finite {G : Type*} [Group G]
   · have : A.FiniteIndex := hA_fi
     let AQ : Subgroup (G ⧸ F) := A.map π
     have hAF_bot : F.subgroupOf A = ⊥ := eq_bot_iff.mpr fun a ha ↦ by
-      have hpowF : (⟨a.1, ha⟩ : F) ^ Nat.card F = 1 := pow_card_eq_one'
+      have hpowF : (⟨a.val, ha⟩ : F) ^ Nat.card F = 1 := pow_card_eq_one'
       have hpowa : a ^ Nat.card F = 1 := Subtype.ext (congrArg (fun u : F ↦ (u : G)) hpowF)
       exact Subgroup.mem_bot.mpr <| eA.injective <| (pi_int_eq_one_of_pow_eq_one Nat.card_pos
         (by rw [← map_pow, hpowa, map_one])).trans (map_one eA).symm
@@ -616,7 +622,7 @@ private lemma exists_open_compact_normal_comm_sup {G : Type*} [Group G] [Topolog
     rw [(QuotientGroup.eq_one_iff x).mpr hx]; exact one_mem K
   exact ⟨M, inferInstance, fun x hx ↦ ⟨x, hx, rfl⟩, hM_set ▸ hU_comp.mul hC_comp,
     (QuotientGroup.isOpenMap_coe _ hU_open).preimage QuotientGroup.continuous_mk,
-    ⟨⟨fun x y ↦ Quotient.inductionOn₂' x y fun a b ↦ Quotient.sound' <|
+    ⟨⟨fun x y ↦ Quotient.inductionOn₂ x y fun a b ↦ Quotient.sound' <|
       QuotientGroup.leftRel_apply.mpr <| hCM <| Subgroup.le_topologicalClosure _ <| by
         rw [show (a * b)⁻¹ * (b * a) = ⁅b⁻¹, a⁻¹⁆ by group]
         exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩⟩⟩
@@ -635,7 +641,7 @@ theorem IsAlmostAbelianOfRank.le_of_dense_closure_fin {G : Type*} [Group G] [Top
   have hQM_rank : Group.IsFGVirtuallyAbelianOfRank (G ⧸ M) r :=
     (isFGVirtuallyAbelianOfRank_quotient_of_le hNM hN_open hM_comp).mp hQ
   let instCommQM : CommGroup (G ⧸ M) :=
-    { (inferInstance : Group (G ⧸ M)) with mul_comm := hM_comm.1.1 }
+    { (inferInstance : Group (G ⧸ M)) with mul_comm := hM_comm.is_comm.comm }
   have : DiscreteTopology (G ⧸ M) := QuotientGroup.discreteTopology hM_open
   let πM := QuotientGroup.mk' M
   have hmap_top : (Subgroup.closure (Set.range v)).map πM = ⊤ := eq_top_iff.mpr fun q _ ↦ by
@@ -665,11 +671,11 @@ theorem IsAlmostAbelianOfRank.le_of_dense_closure_fin {G : Type*} [Group G] [Top
   obtain ⟨s, ⟨eK⟩, _, hs_iff⟩ := Group.torsionFreeRank_subgroup_le_and_eq_iff K
   obtain rfl : s = k := hs_iff.mpr inferInstance
   let ψ : K →* Fin r → Multiplicative ℤ := eAQ.toMonoidHom.comp
-    { toFun := fun x ↦ ⟨Φ x.1, x.2⟩, map_one' := Subtype.ext (map_one Φ),
-      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ x.1 y.1) }
+    { toFun := fun x ↦ ⟨Φ x.val, x.property⟩, map_one' := Subtype.ext (map_one Φ),
+      map_mul' := fun x y ↦ Subtype.ext (map_mul Φ x.val y.val) }
   have hψ_surj : Surjective ψ := fun w ↦ by
-    obtain ⟨x, hx⟩ := hΦ_surj (eAQ.symm w).1
-    exact ⟨⟨x, by change Φ x ∈ AQ; rw [hx]; exact (eAQ.symm w).2⟩, by simp [ψ, hx]⟩
+    obtain ⟨x, hx⟩ := hΦ_surj (eAQ.symm w).val
+    exact ⟨⟨x, by change Φ x ∈ AQ; rw [hx]; exact (eAQ.symm w).property⟩, by simp [ψ, hx]⟩
   have hψ'_surj : Surjective (ψ.comp eK.symm.toMonoidHom) := hψ_surj.comp eK.symm.surjective
   have hL_surj : Surjective (Group.ratLinearOfPiIntHom (ψ.comp eK.symm.toMonoidHom)) := fun u ↦ by
     obtain ⟨d, w_u, hd_pos, hw_u⟩ := Group.clearDenoms u
@@ -701,7 +707,7 @@ theorem IsAlmostAbelianOfRank.exists_rank_of_isClosed {G : Type*} [Group G] [Top
     ((QuotientGroup.quotientKerEquivRange φ).trans (MulEquiv.subgroupCongr (by ext q; simp [φ])))
   obtain ⟨r, hr_map, hr_le, hr_fi_iff⟩ := hQ.subgroup_le (H.map π)
   refine ⟨r, ⟨NH, inferInstance, hH_closed.isClosedEmbedding_subtypeVal.isCompact_preimage hN_comp,
-    hN_open.preimage continuous_subtype_val, hr_map.of_mulEquiv eQH.symm⟩, hr_le, ?_⟩
+    hN_open.preimage continuous_subtypeVal, hr_map.of_mulEquiv eQH.symm⟩, hr_le, ?_⟩
   rw [hr_fi_iff]
   let HN : Subgroup G := (H.map π).comap π
   have hH_le_HN : H ≤ HN := fun x hx ↦ ⟨x, hx, rfl⟩
@@ -1095,23 +1101,23 @@ private lemma isClosed_shearSubgroupH : IsClosed (shearSubgroupH : Set CounterG)
 
 private noncomputable def shearSubgroupHEquiv :
     shearSubgroupH ≃ₜ* Multiplicative ℤ × Multiplicative ℤ_[2] where
-  toFun h := (Multiplicative.ofAdd (Multiplicative.toAdd h.1.left).1,
-    Multiplicative.ofAdd (Multiplicative.toAdd h.1.left).2.1)
+  toFun h := (Multiplicative.ofAdd (Multiplicative.toAdd h.val.left).1,
+    Multiplicative.ofAdd (Multiplicative.toAdd h.val.left).2.1)
   invFun p := ⟨SemidirectProduct.inl (Multiplicative.ofAdd
     (Multiplicative.toAdd p.1, Multiplicative.toAdd p.2, 0)),
     (mem_shearSubgroupH_iff _).mpr ⟨rfl, rfl⟩⟩
   left_inv h := by
-    obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff h.1).mp h.2
+    obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff h.val).mp h.property
     exact Subtype.ext (SemidirectProduct.ext
       (Multiplicative.toAdd.injective (Prod.ext rfl (Prod.ext rfl h0.symm))) hr.symm)
   right_inv _ := Prod.ext rfl rfl
   map_mul' a _ := by
-    obtain ⟨_, ha⟩ := (mem_shearSubgroupH_iff a.1).mp a.2
+    obtain ⟨_, ha⟩ := (mem_shearSubgroupH_iff a.val).mp a.property
     ext <;> simp [SemidirectProduct.mul_left, ha]
   continuous_toFun :=
-    (continuous_fst.comp (continuous_left_toAdd.comp continuous_subtype_val)).prodMk
+    (continuous_fst.comp (continuous_left_toAdd.comp continuous_subtypeVal)).prodMk
       (continuous_fst.comp
-        (continuous_snd.comp (continuous_left_toAdd.comp continuous_subtype_val)))
+        (continuous_snd.comp (continuous_left_toAdd.comp continuous_subtypeVal)))
   continuous_invFun := Continuous.subtype_mk
     ((continuous_mk_const_right 1).comp
       (continuous_fst.prodMk (continuous_snd.prodMk continuous_const))) _
@@ -1146,18 +1152,18 @@ private lemma closure_shearGenSet_eq_top : Subgroup.closure shearGenSet = ⊤ :=
 
 private noncomputable def conjSubgroupContinuousMulEquiv {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (H : Subgroup G) (g : G) : H ≃ₜ* ↥(MulAut.conj g • H) where
-  toFun x := ⟨g * x.1 * g⁻¹, Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mpr <| by
+  toFun x := ⟨g * x.val * g⁻¹, Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mpr <| by
     simp [MulAut.smul_def, mul_assoc]⟩
-  invFun y := ⟨g⁻¹ * y.1 * g, by
+  invFun y := ⟨g⁻¹ * y.val * g, by
     simpa [MulAut.smul_def, MulAut.conj_inv_apply, mul_assoc] using
-      Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp y.2⟩
+      Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp y.property⟩
   left_inv _ := Subtype.ext (by group)
   right_inv _ := Subtype.ext (by group)
   map_mul' _ _ := Subtype.ext (by simp [mul_assoc])
   continuous_toFun := Continuous.subtype_mk
-    ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+    ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
   continuous_invFun := Continuous.subtype_mk
-    ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+    ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
 
 private lemma isCocompact_conj_inter_symm {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (H : Subgroup G) (g : G)
@@ -1195,13 +1201,13 @@ private lemma isCocompact_inter_of_gen (s : CounterG) (hs : s ∈ shearGenSet) :
         (⟨SemidirectProduct.inl (Multiplicative.ofAdd (0, x, 0)), hmk_mem 0 x⟩ : shearSubgroupH))
       (isCompact_range <| Continuous.subtype_mk ((continuous_mk_const_right 1).comp
         (continuous_const.prodMk (continuous_id.prodMk continuous_const))) _) ?_
-    ext h; obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff h.1).mp h.2
-    let n := (Multiplicative.toAdd h.1.left).1
-    let x := (Multiplicative.toAdd h.1.left).2.1
+    ext h; obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff h.val).mp h.property
+    let n := (Multiplicative.toAdd h.val.left).1
+    let x := (Multiplicative.toAdd h.val.left).2.1
     simp only [Set.mem_univ, iff_true, Set.mem_mul, Set.mem_range]
     refine ⟨⟨_, hmk_mem 0 (x - c n)⟩, ⟨x - c n, rfl⟩, _, hL n, Subtype.ext ?_⟩
     change SemidirectProduct.inl (Multiplicative.ofAdd ((0 : ℤ), x - c n, (0 : ℤ_[2]))) *
-      SemidirectProduct.inl (Multiplicative.ofAdd (n, c n, (0 : ℤ_[2]))) = h.1
+      SemidirectProduct.inl (Multiplicative.ofAdd (n, c n, (0 : ℤ_[2]))) = h.val
     rw [← map_mul, ← ofAdd_add, show ((0 : ℤ), x - c n, (0 : ℤ_[2])) + (n, c n, 0) = (n, x, 0) by
       ext <;> simp]
     exact SemidirectProduct.ext (Multiplicative.toAdd.injective
@@ -1255,24 +1261,24 @@ private lemma not_isAlmostCommensurated_shearSubgroupH :
   let w : FreeGroup (Fin 2) := FreeGroup.of 0 * FreeGroup.of 1
   let g : CounterG := SemidirectProduct.inr w
   have hL_n0 : ∀ x ∈ (shearSubgroupH ⊓ (MulAut.conj g • shearSubgroupH)).subgroupOf shearSubgroupH,
-      (Multiplicative.toAdd x.1.left).1 = 0 := fun x ⟨hxH, hxg⟩ ↦ by
-    obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff x.1).mp hxH
-    have hinl : x.1 = SemidirectProduct.inl x.1.left := SemidirectProduct.ext rfl hr
-    have hg' : g⁻¹ * x.1 * g ∈ shearSubgroupH := by
+      (Multiplicative.toAdd x.val.left).1 = 0 := fun x ⟨hxH, hxg⟩ ↦ by
+    obtain ⟨h0, hr⟩ := (mem_shearSubgroupH_iff x.val).mp hxH
+    have hinl : x.val = SemidirectProduct.inl x.val.left := SemidirectProduct.ext rfl hr
+    have hg' : g⁻¹ * x.val * g ∈ shearSubgroupH := by
       simpa [MulAut.smul_def, MulAut.conj_inv_apply, mul_assoc] using
         Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp hxg
-    have hinv : g⁻¹ * SemidirectProduct.inl x.1.left * g =
-        SemidirectProduct.inl (freeActHom w⁻¹ x.1.left) := by
+    have hinv : g⁻¹ * SemidirectProduct.inl x.val.left * g =
+        SemidirectProduct.inl (freeActHom w⁻¹ x.val.left) := by
       dsimp only [g]; rw [← map_inv SemidirectProduct.inr, SemidirectProduct.inl_aut w⁻¹, inv_inv]
     rw [hinl, hinv, mem_shearSubgroupH_iff] at hg'
-    have hx_left : x.1.left = Multiplicative.ofAdd
-        ((Multiplicative.toAdd x.1.left).1, (Multiplicative.toAdd x.1.left).2.1, (0 : ℤ_[2])) :=
+    have hx_left : x.val.left = Multiplicative.ofAdd
+        ((Multiplicative.toAdd x.val.left).1, (Multiplicative.toAdd x.val.left).2.1, (0 : ℤ_[2])) :=
       Multiplicative.toAdd.injective (Prod.ext rfl (Prod.ext rfl h0))
-    have h0' : (Multiplicative.toAdd (freeActHom w⁻¹ x.1.left)).2.2 = 0 := hg'.1
+    have h0' : (Multiplicative.toAdd (freeActHom w⁻¹ x.val.left)).2.2 = 0 := hg'.1
     rw [hx_left] at h0'
     have hcalc : (Multiplicative.toAdd (freeActHom w⁻¹ (Multiplicative.ofAdd
-        ((Multiplicative.toAdd x.1.left).1, (Multiplicative.toAdd x.1.left).2.1,
-          (0 : ℤ_[2]))))).2.2 = -((Multiplicative.toAdd x.1.left).1 : ℤ_[2]) := by
+        ((Multiplicative.toAdd x.val.left).1, (Multiplicative.toAdd x.val.left).2.1,
+          (0 : ℤ_[2]))))).2.2 = -((Multiplicative.toAdd x.val.left).1 : ℤ_[2]) := by
       simp [w, freeActHom, FreeGroup.lift_apply_of, shear0AddEquiv, shear1AddEquiv]
     exact Int.cast_eq_zero.mp (neg_eq_zero.mp (hcalc ▸ h0'))
   let πZ : shearSubgroupH →* Multiplicative ℤ :=
@@ -1341,7 +1347,7 @@ theorem abRank_multiplicative_int : abRank (Multiplicative ℤ) = 1 := by
       (hH_rk.eq_of_t2 hr).trans_le hr_le) ?_
   let eTop : (⊤ : Subgroup (Multiplicative ℤ)) ≃ₜ* Multiplicative ℤ :=
     { Subgroup.topEquiv with
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk continuous_id _ }
   exact le_csSup hasBoundedAbRank_multiplicative_int
     ⟨⊤, (Subgroup.IsCommensurated.of_normal ⊤).isAlmostCommensurated isClosed_univ,

@@ -224,7 +224,7 @@ private lemma exists_nontrivial_unipotent_eigenvector {k E V : Type*}
     let f_x : Module.End E W₀ := (ρ (u x)).restrict (hW₀_inv x)
     obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue f_x
     let E_c : Submodule E V := (Module.End.eigenspace f_x c).map W₀.subtype
-    have hEc_le : E_c ≤ W₀ := by rintro _ ⟨w, _, rfl⟩; exact w.2
+    have hEc_le : E_c ≤ W₀ := by rintro _ ⟨w, _, rfl⟩; exact w.property
     have hEc_ne : E_c ≠ ⊥ := by
       rw [Module.End.HasEigenvalue] at hc
       intro hbot; apply hc; ext w
@@ -236,15 +236,15 @@ private lemma exists_nontrivial_unipotent_eigenvector {k E V : Type*}
       · intro hw; rw [Submodule.mem_bot] at hw; subst hw; exact Submodule.zero_mem _
     have hEc_inv : ∀ y : k, ∀ w ∈ E_c, ρ (u y) w ∈ E_c := by
       rintro y _ ⟨w, hw, rfl⟩
-      refine ⟨⟨ρ (u y) w.1, hW₀_inv y w.1 w.2⟩, ?_, rfl⟩
+      refine ⟨⟨ρ (u y) w.val, hW₀_inv y w.val w.property⟩, ?_, rfl⟩
       rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff]
       apply Subtype.ext
-      have hcomm_lin : ρ (u x) (ρ (u y) w.1) = ρ (u y) (ρ (u x) w.1) := by
-        change (ρ (u x) * ρ (u y)) w.1 = (ρ (u y) * ρ (u x)) w.1
+      have hcomm_lin : ρ (u x) (ρ (u y) w.val) = ρ (u y) (ρ (u x) w.val) := by
+        change (ρ (u x) * ρ (u y)) w.val = (ρ (u y) * ρ (u x)) w.val
         rw [← map_mul, ← map_mul, hu_comm]
       have hw_eig : f_x w = c • w := (Module.End.mem_eigenspace_iff).mp hw
-      have hw' : ρ (u x) w.1 = c • w.1 := congrArg Subtype.val hw_eig
-      change ρ (u x) (ρ (u y) w.1) = c • ρ (u y) w.1
+      have hw' : ρ (u x) w.val = c • w.val := congrArg Subtype.val hw_eig
+      change ρ (u x) (ρ (u y) w.val) = c • ρ (u y) w.val
       rw [hcomm_lin, hw', map_smul]
     have hEc_eq : E_c = W₀ := hW₀_min E_c hEc_le hEc_ne hEc_inv
     refine ⟨c, fun w hw ↦ ?_⟩
@@ -320,9 +320,9 @@ theorem finrank_ge_of_nontrivial_representation {k E V : Type*}
       exact Nat.card_congr (QuotientGroup.quotientKerEquivRange sqHom).toEquiv
     rw [hidx, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_units] at hlag
     omega
-  choose lift hlift using fun s : S ↦ s.2
+  choose lift hlift using fun s : S ↦ s.property
   let vec : S → V := fun s ↦ ρ (diag2nUnit (zero_ne_one' (Fin 2)) (lift s)) v₀
-  let charS : S → k → E := fun s x ↦ χ (((s.1⁻¹ : kˣ) : k) * x)
+  let charS : S → k → E := fun s x ↦ χ (((s.val⁻¹ : kˣ) : k) * x)
   have hvec_ne : ∀ s : S, vec s ≠ 0 := by
     intro s h0; apply hv₀_ne
     have h1 := congrArg (ρ (diag2nUnit (zero_ne_one' (Fin 2)) (lift s))⁻¹) h0
@@ -335,37 +335,37 @@ theorem finrank_ge_of_nontrivial_representation {k E V : Type*}
   have hvec_eig : ∀ (s : S) (x : k), ρ (u x) (vec s) = charS s x • vec s := by
     intro s x
     let d := diag2nUnit (zero_ne_one' (Fin 2)) (lift s)
-    have hconj : u x * d = d * u (((s.1⁻¹ : kˣ) : k) * x) := by
-      have hsq : ((lift s : k) ^ 2) = (s.1 : k) := congrArg Units.val (hlift s)
-      have hc := diag2nUnit_mul_transvection_mul_inv (lift s) (((s.1⁻¹ : kˣ) : k) * x)
+    have hconj : u x * d = d * u (((s.val⁻¹ : kˣ) : k) * x) := by
+      have hsq : ((lift s : k) ^ 2) = (s.val : k) := congrArg Units.val (hlift s)
+      have hc := diag2nUnit_mul_transvection_mul_inv (lift s) (((s.val⁻¹ : kˣ) : k) * x)
       rw [hsq, ← mul_assoc, Units.mul_inv, one_mul] at hc
       exact (mul_inv_eq_iff_eq_mul.mp hc).symm
     calc ρ (u x) (vec s) = (ρ (u x) * ρ d) v₀ := rfl
       _ = ρ (u x * d) v₀ := by rw [map_mul]
-      _ = ρ (d * u (((s.1⁻¹ : kˣ) : k) * x)) v₀ := by rw [hconj]
-      _ = ρ d (ρ (u (((s.1⁻¹ : kˣ) : k) * x)) v₀) := by rw [map_mul]; rfl
+      _ = ρ (d * u (((s.val⁻¹ : kˣ) : k) * x)) v₀ := by rw [hconj]
+      _ = ρ d (ρ (u (((s.val⁻¹ : kˣ) : k) * x)) v₀) := by rw [map_mul]; rfl
       _ = ρ d (charS s x • v₀) := by rw [hχ]
       _ = charS s x • vec s := map_smul _ _ _
   have hcharS_inj : Function.Injective charS := by
     intro s₁ s₂ hEq
     by_contra hne
-    set a : k := ((s₁.1⁻¹ : kˣ) : k) - ((s₂.1⁻¹ : kˣ) : k)
+    set a : k := ((s₁.val⁻¹ : kˣ) : k) - ((s₂.val⁻¹ : kˣ) : k)
     have hdiff : a ≠ 0 := by
       intro h0; apply hne; apply Subtype.ext
       exact inv_injective (Units.ext (sub_eq_zero.mp h0))
     have hEq_at := congrFun hEq (a⁻¹ * x₀)
-    have hsub : χ (((s₁.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) =
-        χ x₀ * χ (((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) := by
+    have hsub : χ (((s₁.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) =
+        χ x₀ * χ (((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) := by
       rw [← hχ_add]; congr 1
       have ha1 : a * (a⁻¹ * x₀) = x₀ := by rw [← mul_assoc, mul_inv_cancel₀ hdiff, one_mul]
       linear_combination ha1
-    have hχ_ne0 : χ (((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) ≠ 0 := by
+    have hχ_ne0 : χ (((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) ≠ 0 := by
       intro h0
-      have h1 := hχ_add (((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) (-(((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)))
+      have h1 := hχ_add (((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) (-(((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)))
       rw [add_neg_cancel, hχ_zero, h0, zero_mul] at h1
       exact one_ne_zero h1
-    have h1 : χ x₀ * χ (((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) =
-        1 * χ (((s₂.1⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) := by
+    have h1 : χ x₀ * χ (((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) =
+        1 * χ (((s₂.val⁻¹ : kˣ) : k) * (a⁻¹ * x₀)) := by
       rw [← hsub, one_mul]; exact hEq_at
     exact hχ_x₀ (mul_right_cancel₀ hχ_ne0 h1)
   have hli : LinearIndependent E vec :=

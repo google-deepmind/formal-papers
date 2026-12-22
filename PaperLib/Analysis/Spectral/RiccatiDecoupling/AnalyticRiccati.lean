@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.Spectral.RiccatiDecoupling.MatrixPencil
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.Spectral.RiccatiDecoupling.NilpotentSylvester
 import TauCeti.Analysis.Complex.ImplicitFunction
 
@@ -40,6 +41,11 @@ Holomorphic implicit-function decoupling theorems and concrete witnesses built o
   nilpotent--unit--nilpotent pencil deflating decoupling and first-order Sylvester equations.
 * `Matrix.analyticRiccati_positive_witness_finTwo`: concrete positive `Fin 2` witness.
 * `Matrix.analyticRiccati_nonCoprime_sharpness_witness`: concrete non-coprime sharpness witness.
+
+## References
+
+* Hongguo Xu, *Invariant subspace perturbation of a matrix with Jordan blocks*, arXiv:2311.12219
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -598,7 +604,7 @@ theorem analyticRiccati_positive_witness_finTwo :
     rw [analyticAt_iff]; intro i j; fin_cases i <;> fin_cases j <;> simp only [M, Matrix.of_apply]
     exacts [analyticAt_const, analyticAt_const, analyticAt_id, analyticAt_const]
   have hΦ₀ : Φ₀.rank = Fintype.card (Fin 1) := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj (fun u v huv ↦ by
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj (fun u v huv ↦ by
       ext i; rw [Fin.eq_zero i]; simpa [Φ₀, Matrix.mulVec, dotProduct] using congrFun huv 0),
       Module.finrank_fintype_fun_eq_card]
   have hMΦ₀ : M 0 * Φ₀ = Φ₀ * Ω₀ := by

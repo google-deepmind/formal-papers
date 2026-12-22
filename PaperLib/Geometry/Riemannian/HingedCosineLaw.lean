@@ -52,6 +52,12 @@ sectional curvature bounds `K_min ≤ K ≤ K_max`, and proves:
 * `Riemannian.euclideanSpace_hingedCosine_witness`,
   `Riemannian.curved_hingedCosine_logDistortion_strict_witness`:
   concrete flat Euclidean triangle and curved strict-inequality witnesses.
+
+## References
+
+* Duc Toan Nguyen, César A. Uribe, *Intrinsic Decentralized Stochastic Riemannian Optimization
+  on Manifolds with Bounded Sectional Curvature*, arXiv:2603.17096 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section

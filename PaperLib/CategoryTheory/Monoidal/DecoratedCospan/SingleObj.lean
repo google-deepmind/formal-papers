@@ -93,6 +93,12 @@ monoidal structures fails already on `Discrete Unit ⥤ SingleObj (Multiplicativ
   `PaperLib.CategoryTheory.not_subsingleton_monoidal_singleObj_zmod_two`: reducedness of
   `Multiplicative ℕ` and non-uniqueness of strong monoidal structures into
   `SingleObj (Multiplicative (ZMod 2))`.
+
+## References
+
+* Benjamin Merlin Bumpus, Sophie Libkind, Jordy Lopez Garcia, Layla Sorkatti, Samuel Tenka,
+  *Additive Invariants of Open Petri Nets*, arXiv:2303.01643 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

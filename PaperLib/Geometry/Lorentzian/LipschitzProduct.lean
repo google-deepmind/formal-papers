@@ -34,6 +34,11 @@ non-vacuity witnesses in `2`-dimensional Minkowski space and on `Circle`.
   a complete Lorentzian product spacetime is a Lipschitz Cauchy surface.
 * `TauCeti.Manifold.exists_lorentzian_lipGloballyHyperbolic_witness`,
   `TauCeti.Manifold.exists_lorentzian_not_lipCausal_witness`: positive and negative witnesses.
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

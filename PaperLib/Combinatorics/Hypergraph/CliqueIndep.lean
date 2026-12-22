@@ -34,7 +34,8 @@ with lexicographic first-difference combinatorics on `TauCeti.UniformHypergraph`
 
 - `TauCeti.UniformHypergraph.IsClique`, `IsNClique`, `IsNWeakIndep`, `cliqueNum`
 - `TauCeti.UniformHypergraph.IsWeakIndep.card_le_indepNum`, `indepNum_le_iff`,
-  `exists_isNWeakIndep_indepNum`, `min_card_sub_one_le_indepNum`, `indepNum_mapEquiv`
+  `exists_isNWeakIndep_indepNum`, `min_card_sub_one_le_indepNum`, `indepNum_anti_edges`,
+  `indepNum_mapEquiv`
 - `TauCeti.UniformHypergraph.isClique_compl_iff_isWeakIndep`,
   `isWeakIndep_compl_iff_isClique`, `cliqueNum_compl`, `indepNum_compl`
 - `SimpleGraph.isClique_toUniformHypergraph_iff`,
@@ -43,10 +44,15 @@ with lexicographic first-difference combinatorics on `TauCeti.UniformHypergraph`
 - `Pi.firstDiff`, `Pi.lex_lt_iff_ofLex_lt_firstDiff`, `Pi.min_firstDiff_le`,
   `Pi.firstDiff_ne_of_lt_of_lt`, `Pi.firstDiff_eq_min_of_lt_of_lt`,
   `Pi.firstDiff_strictMono_eq_inf'`, `Pi.existsUnique_mem_Ico_firstDiff_eq_inf'`
-- `TauCeti.UniformHypergraph.singleEdgeFin2`, `exists_nontrivial_cliqueIndep_witnesses`
+- `TauCeti.UniformHypergraph.singleEdgeFin2`
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -60,7 +66,7 @@ variable {r : ℕ} {U V : Type*}
 
 /-- A finite vertex subset `C : Finset V` is a **clique** of an `r`-uniform hypergraph `H` if every
 `r`-element subset `e ⊆ C` belongs to `H.edges`. -/
-def IsClique (H : UniformHypergraph r V) (C : Finset V) : Prop :=
+@[expose] def IsClique (H : UniformHypergraph r V) (C : Finset V) : Prop :=
   ∀ ⦃e : Finset V⦄, #e = r → e ⊆ C → e ∈ H.edges
 
 /-- Definitional unfolding of `H.IsClique C`. -/
@@ -78,7 +84,7 @@ instance [DecidableEq V] (H : UniformHypergraph r V) : DecidablePred H.IsClique 
 
 /-- A finite vertex subset `C : Finset V` is an **`s`-clique** of `H` if `C` is a clique of `H` of
 cardinality `s`. -/
-def IsNClique (H : UniformHypergraph r V) (s : ℕ) (C : Finset V) : Prop :=
+@[expose] def IsNClique (H : UniformHypergraph r V) (s : ℕ) (C : Finset V) : Prop :=
   H.IsClique C ∧ #C = s
 
 /-- Definitional unfolding of `H.IsNClique s C`. -/
@@ -97,7 +103,7 @@ lemma IsNClique.card_eq {H : UniformHypergraph r V} {s : ℕ} {C : Finset V}
 
 /-- A finite vertex subset `I : Finset V` is a **weak `s`-independent set** of `H` if `I` is a
 weak independent set of `H` of cardinality `s`. -/
-def IsNWeakIndep (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) : Prop :=
+@[expose] def IsNWeakIndep (H : UniformHypergraph r V) (s : ℕ) (I : Finset V) : Prop :=
   H.IsWeakIndep I ∧ #I = s
 
 /-- Definitional unfolding of `H.IsNWeakIndep s I`. -/
@@ -357,6 +363,14 @@ theorem Iso.cliqueNum_eq [Finite U] [Finite V] {F : UniformHypergraph r U}
     (φ : U ≃ V) (F : UniformHypergraph r U) : (F.mapEquiv φ).indepNum = F.indepNum :=
   (F.isoMapEquiv φ).symm.indepNum_eq
 
+/-- Adding hyperedges cannot increase the weak independence number: if
+`H₁.edges ⊆ H₂.edges`, then `H₂.indepNum ≤ H₁.indepNum`. -/
+theorem indepNum_anti_edges [Fintype V] [DecidableEq V]
+    {H₁ H₂ : UniformHypergraph r V} (h : H₁.edges ⊆ H₂.edges) :
+    H₂.indepNum ≤ H₁.indepNum :=
+  indepNum_le_iff.mpr fun _ hI ↦
+    (isWeakIndep_iff.mpr fun e he ↦ isWeakIndep_iff.mp hI e (h he)).card_le_indepNum
+
 end CliqueAndIndep
 
 end TauCeti.UniformHypergraph
@@ -446,7 +460,7 @@ variable [LinearOrder I]
 
 /-- The **first-difference index** `δ(α, β) = min {i : I | α i ≠ β i}` of two distinct elements
 `α ≠ β` in the lexicographic product `Lex (I → B)` over a finite linearly ordered index type `I`. -/
-def firstDiff [DecidableEq B] {α β : Lex (I → B)} (h : α ≠ β) : I :=
+@[expose] def firstDiff [DecidableEq B] {α β : Lex (I → B)} (h : α ≠ β) : I :=
   (univ.filter fun i : I ↦ ofLex α i ≠ ofLex β i).min' (nonempty_filter_ofLex_ne h)
 
 /-- Definitional unfolding of `Pi.firstDiff`. -/
@@ -553,16 +567,16 @@ theorem firstDiff_strictMono_eq_inf' {m : ℕ} {α : Fin (m + 1) → Lex (I → 
     (hα : StrictMono α) {a b : ℕ} (hab : a < b) (hbm : b ≤ m) :
     firstDiff (hα (by exact_mod_cast hab : (⟨a, by omega⟩ : Fin (m + 1)) < ⟨b, by omega⟩)).ne =
       (Ico a b).attach.inf' (by simp [nonempty_Ico, hab]) fun t ↦
-        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.1) :
-          (⟨t.1, by have := mem_Ico.mp t.2; omega⟩ : Fin (m + 1)) <
-          ⟨t.1 + 1, by have := mem_Ico.mp t.2; omega⟩)).ne := by
+        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.val) :
+          (⟨t.val, by have := mem_Ico.mp t.property; omega⟩ : Fin (m + 1)) <
+          ⟨t.val + 1, by have := mem_Ico.mp t.property; omega⟩)).ne := by
   suffices h : ∀ d a (hb : a + (d + 1) ≤ m),
       firstDiff (hα (Fin.mk_lt_mk.mpr (by omega : a < a + (d + 1)) :
         (⟨a, by omega⟩ : Fin (m + 1)) < ⟨a + (d + 1), by omega⟩)).ne =
       (Ico a (a + (d + 1))).attach.inf' (by simp [nonempty_Ico]) fun t ↦
-        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.1) :
-          (⟨t.1, by have := mem_Ico.mp t.2; omega⟩ : Fin (m + 1)) <
-          ⟨t.1 + 1, by have := mem_Ico.mp t.2; omega⟩)).ne by
+        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.val) :
+          (⟨t.val, by have := mem_Ico.mp t.property; omega⟩ : Fin (m + 1)) <
+          ⟨t.val + 1, by have := mem_Ico.mp t.property; omega⟩)).ne by
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hab
     subst hd
     exact h d a hbm
@@ -577,9 +591,9 @@ theorem firstDiff_strictMono_eq_inf' {m : ℕ} {α : Fin (m + 1) → Lex (I → 
       omega
     have hne : (Ico a (a + 1)).attach.Nonempty := by simp
     have hin : (Ico a (a + 1)).attach.inf' hne (fun t ↦
-        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.1) :
-          (⟨t.1, by have := mem_Ico.mp t.2; omega⟩ : Fin (m + 1)) <
-          ⟨t.1 + 1, by have := mem_Ico.mp t.2; omega⟩)).ne) =
+        firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.val) :
+          (⟨t.val, by have := mem_Ico.mp t.property; omega⟩ : Fin (m + 1)) <
+          ⟨t.val + 1, by have := mem_Ico.mp t.property; omega⟩)).ne) =
         firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a) :
           (⟨a, by omega⟩ : Fin (m + 1)) < ⟨a + 1, by omega⟩)).ne := by
       refine le_antisymm ?_ ?_
@@ -623,12 +637,12 @@ theorem existsUnique_mem_Ico_firstDiff_eq_inf' {m : ℕ} {α : Fin (m + 1) → L
       firstDiff (hα (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t) :
         (⟨t, by omega⟩ : Fin (m + 1)) < ⟨t + 1, by omega⟩)).ne
     let μ : I := (Ico a b).attach.inf' (by simp [nonempty_Ico, hab])
-      fun t ↦ δ t.1 (lt_of_lt_of_le (mem_Ico.mp t.2).2 hbm)
+      fun t ↦ δ t.val (lt_of_lt_of_le (mem_Ico.mp t.property).2 hbm)
     ∃! p : ℕ, ∃ hp : p ∈ Ico a b, δ p (lt_of_lt_of_le (mem_Ico.mp hp).2 hbm) = μ := by
   intro δ μ
   obtain ⟨⟨p, hp⟩, -, hp_eq⟩ := exists_mem_eq_inf'
     (s := (Ico a b).attach) (by simp [nonempty_Ico, hab])
-    (fun t ↦ δ t.1 (lt_of_lt_of_le (mem_Ico.mp t.2).2 hbm))
+    (fun t ↦ δ t.val (lt_of_lt_of_le (mem_Ico.mp t.property).2 hbm))
   have huniq : ∀ {p₁ p₂ : ℕ} (hp₁ : p₁ ∈ Ico a b) (hp₂ : p₂ ∈ Ico a b),
       p₁ < p₂ →
       δ p₁ (lt_of_lt_of_le (mem_Ico.mp hp₁).2 hbm) = μ →
@@ -669,7 +683,7 @@ namespace TauCeti.UniformHypergraph
 section Witnesses
 
 /-- The single-edge `2`-uniform hypergraph `K₂` (`edges = {{0, 1}}`) on `Fin 2`. -/
-def singleEdgeFin2 : UniformHypergraph 2 (Fin 2) where
+@[expose] def singleEdgeFin2 : UniformHypergraph 2 (Fin 2) where
   edges := {{0, 1}}
   edge_card e he := by rw [mem_singleton.mp he]; decide
 
@@ -700,7 +714,7 @@ private lemma lt_b00_b01 : b00 < b01 :=
 private lemma lt_b01_b10 : b01 < b10 := ⟨0, fun _ hj ↦ absurd hj (Fin.not_lt_zero _), by decide⟩
 
 /-- Concrete non-vacuity witness for `cliqueNum`, `indepNum`, and `Pi.firstDiff` on `Fin 2`. -/
-theorem exists_nontrivial_cliqueIndep_witnesses :
+private theorem exists_nontrivial_cliqueIndep_witnesses :
     singleEdgeFin2.cliqueNum = 2 ∧ singleEdgeFin2.indepNum = 1 ∧
       (empty 2 (Fin 2)).cliqueNum = 1 ∧ (empty 2 (Fin 2)).indepNum = 2 ∧
       ∃ (α β γ : Lex (Fin 2 → Fin 2)) (hab : α < β) (hbc : β < γ),

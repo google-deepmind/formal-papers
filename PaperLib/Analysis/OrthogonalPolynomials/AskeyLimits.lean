@@ -60,6 +60,11 @@ parameter regimes with arbitrary real parameter shifts:
   `Polynomial.tendsto_monicJacobi_symm_neg_to_monicHermite_two_witness`,
   `Polynomial.tendsto_monicLaguerre_to_monicHermite_two_witness`,
   `Polynomial.tendsto_monicLaguerre_neg_to_monicHermite_two_witness`.
+
+## References
+
+* Christiane Quesne, *Connecting Exceptional Orthogonal Polynomials of Different Kind*,
+  arXiv:2310.16674 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

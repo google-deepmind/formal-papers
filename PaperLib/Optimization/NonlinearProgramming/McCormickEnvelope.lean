@@ -62,6 +62,12 @@ Convex-hull theory for bounded continuous bilinear products `y = x₁ * x₂` ov
   `Optimization.convex_mccormickGraphSet`,
   `Optimization.bilinearMultigraph_subset_mccormickGraphSet`,
   `Optimization.convexHull_bilinearMultigraph_subset_mccormickGraphSet`.
+
+## References
+
+* Gabor Riccardi, Ambrogio Maria Bernardelli, Stefano Gualandi, *Theoretical Perspectives on
+  Jabr-Type Convex Relaxations for AC Optimal Power Flow*, arXiv:2604.00664 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,19 +434,19 @@ theorem edgeBilinearEval_mk {V : Type*} (x : V → ℝ) (i j : V) :
 `e = s(i, j) ∈ G.edgeSet`. -/
 def bilinearMultigraph {V : Type*} (G : SimpleGraph V) (l u : V → ℝ) :
     Set ((V → ℝ) × (G.edgeSet → ℝ)) :=
-  {p | p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.1}
+  {p | p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.val}
 
 /-- Definitional unfolding of `Optimization.bilinearMultigraph`. -/
 theorem bilinearMultigraph_def {V : Type*} (G : SimpleGraph V) (l u : V → ℝ) :
     bilinearMultigraph G l u =
-      {p | p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.1} := by
+      {p | p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.val} := by
   rfl
 
 @[simp, grind =]
 theorem mem_bilinearMultigraph_iff {V : Type*} {G : SimpleGraph V} {l u : V → ℝ}
     {p : (V → ℝ) × (G.edgeSet → ℝ)} :
     p ∈ bilinearMultigraph G l u ↔
-      p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.1 := by
+      p.1 ∈ Set.Icc l u ∧ ∀ e : G.edgeSet, p.2 e = edgeBilinearEval p.1 e.val := by
   rfl
 
 /-- Finitely supported convex-combination representation of `(x, y)` over hyperbox corner lifts
@@ -451,7 +457,7 @@ def HasMultigraphVertexWeights {V : Type*} (G : SimpleGraph V) (l u : V → ℝ)
     (x : V → ℝ) (y : G.edgeSet → ℝ) : Prop :=
   ∃ lam : (V → Bool) → ℝ, (∀ w, 0 ≤ lam w) ∧ (∑ᶠ w, lam w = 1) ∧
     (∀ i, x i = ∑ᶠ w, lam w * (if w i then u i else l i)) ∧
-    (∀ e : G.edgeSet, y e = ∑ᶠ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.1)
+    (∀ e : G.edgeSet, y e = ∑ᶠ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.val)
 
 /-- Definitional unfolding of `Optimization.HasMultigraphVertexWeights`. -/
 theorem hasMultigraphVertexWeights_def {V : Type*} (G : SimpleGraph V) (l u : V → ℝ)
@@ -460,7 +466,7 @@ theorem hasMultigraphVertexWeights_def {V : Type*} (G : SimpleGraph V) (l u : V 
       (∃ lam : (V → Bool) → ℝ, (∀ w, 0 ≤ lam w) ∧ (∑ᶠ w, lam w = 1) ∧
         (∀ i, x i = ∑ᶠ w, lam w * (if w i then u i else l i)) ∧
         (∀ e : G.edgeSet,
-          y e = ∑ᶠ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.1)) := by
+          y e = ∑ᶠ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.val)) := by
   rfl
 
 /-- Finite-sum characterization of `Optimization.HasMultigraphVertexWeights` over a finite
@@ -471,7 +477,7 @@ theorem hasMultigraphVertexWeights_iff {V : Type*} [Fintype V] [DecidableEq V]
       ∃ lam : (V → Bool) → ℝ, (∀ w, 0 ≤ lam w) ∧ (∑ w, lam w = 1) ∧
         (∀ i, x i = ∑ w, lam w * (if w i then u i else l i)) ∧
         (∀ e : G.edgeSet,
-          y e = ∑ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.1) := by
+          y e = ∑ w, lam w * edgeBilinearEval (fun i ↦ if w i then u i else l i) e.val) := by
   simp only [hasMultigraphVertexWeights_def, finsum_eq_sum_of_fintype]
 
 private lemma convex_hasMultigraphVertexWeights_set {V : Type*} [Finite V]
@@ -598,7 +604,7 @@ theorem mem_convexHull_bilinearMultigraph_iff_hasMultigraphVertexWeights
   rcases h with ⟨lam, hnn, hsum, hx, hy⟩
   let corner : (V → Bool) → (V → ℝ) × (G.edgeSet → ℝ) := fun w ↦
     (fun i ↦ if w i then u i else l i,
-      fun e ↦ edgeBilinearEval (fun i ↦ if w i then u i else l i) e.1)
+      fun e ↦ edgeBilinearEval (fun i ↦ if w i then u i else l i) e.val)
   have hcorner : ∀ w, corner w ∈ convexHull ℝ (bilinearMultigraph G l u) := fun w ↦
     subset_convexHull ℝ _ ⟨⟨fun i ↦ by dsimp [corner]; cases w i <;> simp [hlu i],
       fun i ↦ by dsimp [corner]; cases w i <;> simp [hlu i]⟩, fun _ ↦ rfl⟩

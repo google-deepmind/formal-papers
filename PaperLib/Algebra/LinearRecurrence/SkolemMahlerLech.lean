@@ -70,6 +70,12 @@ zero set is $\{2^k : k \in \mathbb{N}\}$, proving sharpness of the characteristi
 * `LinearRecurrence.alternating_isCFinite_and_zeroSet_eq_arithProg`: positive witness over `ℚ`.
 * `LinearRecurrence.exists_isCFinite_ratFunc_zmod_two_not_isSkolemZeroSet`: positive-characteristic
   sharpness counterexample over `(ZMod 2)⟮X⟯`.
+
+## References
+
+* Olivier Carton, Jean-Michel Couvreur, Martin Delacourt, Nicolas Ollinger, *Linear Recurrence
+  Sequence Automata and the Addition of Abstract Numeration Systems*, arXiv:2406.09868 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,38 +313,40 @@ theorem IsSolution.isSkolemZeroSet_zeroSet {K : Type*} [Field K] [CharZero K]
         (Finset.mem_union_left R (Finset.mem_union_right R
           (Finset.mem_biUnion.mpr ⟨θ, hθ, Finset.mem_image.mpr ⟨j, hj, rfl⟩⟩))))
     · rw [Polynomial.notMem_support_iff.mp hj]; exact zero_mem F_sub
-  let θ_sub : R → F_sub := fun θ ↦ ⟨θ.1, hθ_mem θ.1 θ.2⟩
+  let θ_sub : R → F_sub := fun θ ↦ ⟨θ.val, hθ_mem θ.val θ.property⟩
   let z : R → ℚ_[p] := fun θ ↦ ψ (θ_sub θ)
   let M : ℕ := p - 1
   have hM_pos : 0 < M := by omega
   have hconv : ∀ θ : R, Padic.IsLogExpConvergent (z θ ^ M - 1) := fun θ ↦
-    padic_isLogExpConvergent_pow_sub_one hp2 (hψR θ.1 θ.2)
+    padic_isLogExpConvergent_pow_sub_one hp2 (hψR θ.val θ.property)
   let P_sub : R → Polynomial F_sub := fun θ ↦
-    ∑ j ∈ (P θ.1).support, Polynomial.monomial j ⟨(P θ.1).coeff j, hcoeff_mem θ.1 θ.2 j⟩
-  have hP_sub_map : ∀ θ : R, (P_sub θ).map (algebraMap F_sub L) = P θ.1 := fun θ ↦ by
+    ∑ j ∈ (P θ.val).support, Polynomial.monomial j ⟨(P θ.val).coeff j, hcoeff_mem θ.val θ.property
+        j⟩
+  have hP_sub_map : ∀ θ : R, (P_sub θ).map (algebraMap F_sub L) = P θ.val := fun θ ↦ by
     ext j; simp only [P_sub, Polynomial.coeff_map, Polynomial.finsetSum_coeff,
       Polynomial.coeff_monomial]
-    by_cases hj : j ∈ (P θ.1).support
+    by_cases hj : j ∈ (P θ.val).support
     · rw [Finset.sum_eq_single j (fun b _ hbj ↦ by simp [hbj]) (fun h ↦ (h hj).elim)]; simp
     · rw [Finset.sum_eq_zero (fun b hb ↦ by simp [show b ≠ j from fun h ↦ hj (h ▸ hb)]),
         map_zero, Polynomial.notMem_support_iff.mp hj]
   let P_ψ : R → Polynomial ℚ_[p] := fun θ ↦ (P_sub θ).map ψ
   have hP_eval_coe : ∀ (θ : R) (n : ℕ),
-      (P θ.1).eval (n : L) = algebraMap F_sub L ((P_sub θ).eval (n : F_sub)) := fun θ n ↦ by
+      (P θ.val).eval (n : L) = algebraMap F_sub L ((P_sub θ).eval (n : F_sub)) := fun θ n ↦ by
     rw [← hP_sub_map θ, Polynomial.eval_map, ← map_natCast (algebraMap F_sub L) n]
     exact (Polynomial.hom_eval₂ (P_sub θ) (RingHom.id F_sub)
       (algebraMap F_sub L) (n : F_sub)).symm
   have h_u_mem : ∀ n ≥ m₀, u_L n ∈ F_sub := fun n hn ↦ by
     rw [hPeq n hn]
-    exact sum_mem fun θ hθ ↦ mul_mem (by rw [hP_eval_coe ⟨θ, hθ⟩ n]; exact ((P_sub _).eval _).2)
+    exact sum_mem fun θ hθ ↦ mul_mem (by rw [hP_eval_coe ⟨θ, hθ⟩ n]; exact
+        ((P_sub _).eval _).property)
       (pow_mem (hθ_mem θ hθ) n)
   have hψ_eval : ∀ (n : ℕ) (hn : m₀ ≤ n),
       ψ ⟨u_L n, h_u_mem n hn⟩ = ∑ θ : R, (P_ψ θ).eval (n : ℚ_[p]) * z θ ^ n := fun n hn ↦ by
     have hval : (⟨u_L n, h_u_mem n hn⟩ : F_sub) =
         ∑ θ : R, (P_sub θ).eval (n : F_sub) * θ_sub θ ^ n := by
       apply Subtype.ext
-      rw [show (⟨u_L n, h_u_mem n hn⟩ : F_sub).1 = u_L n from rfl,
-        show (∑ θ : R, (P_sub θ).eval (n : F_sub) * θ_sub θ ^ n : F_sub).1 =
+      rw [show (⟨u_L n, h_u_mem n hn⟩ : F_sub).val = u_L n from rfl,
+        show (∑ θ : R, (P_sub θ).eval (n : F_sub) * θ_sub θ ^ n : F_sub).val =
           algebraMap F_sub L (∑ θ : R, (P_sub θ).eval (n : F_sub) * θ_sub θ ^ n) from rfl,
         map_sum, hPeq n hn, ← Finset.sum_coe_sort R]
       refine Finset.sum_congr rfl fun θ _ ↦ ?_
@@ -490,7 +498,7 @@ private lemma not_isSkolemZeroSet_powers_of_two :
       rw [hEq]
       simp
     exact hinf hfin
-  · obtain ⟨p, hp⟩ := Finset.nonempty_iff_ne_empty.mpr hP_empty
+  · obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.mp hP_empty
     have hd_pos : 0 < p.2 := hP p hp
     have hmem : ∀ m : ℕ, ∃ k : ℕ, p.1 + p.2 * m = 2 ^ k := fun m ↦ by
       have : p.1 + p.2 * m ∈ ({n : ℕ | ∃ k : ℕ, n = 2 ^ k} : Set ℕ) := by

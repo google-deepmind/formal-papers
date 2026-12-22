@@ -42,6 +42,11 @@ history as a genuine rooted binary tree-child phylogenetic network under standar
 * `PhylogeneticTree.forwardMeasure`, `PhylogeneticTree.instIsProbabilityMeasureForwardMeasure`,
   `PhylogeneticTree.integral_forwardMeasure_eq_sum`: uniform probability measure on
   `ForwardHistory n.1` for `2 ≤ n.1`.
+
+## References
+
+* Michael Fuchs, Hexuan Liu, Tsan-Cheng Yu, *Limit Theorems for Patterns in Ranked Tree-Child
+  Networks*, arXiv:2204.07676 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -593,7 +598,7 @@ instance instDecidableRelRawEdge {n : ℕ} (h : ForwardHistory n) : DecidableRel
 /-- Whether a vertex `v : ForwardVertex h` consumes the lineage `l` (either as a leaf or as a
 parent input of an event). -/
 @[expose] def consumes {n : ℕ} (h : ForwardHistory n) (l : Lineage) (v : ForwardVertex h) : Prop :=
-  match v.1 with
+  match v.val with
   | .leaf i => h.extLineages i = l
   | .branchNode e => h.events e = .branch l
   | .reticLeft e => ∃ p2, h.events e = .retic l p2
@@ -881,13 +886,13 @@ theorem rawEdge_rank_lt {n : ℕ} (h : ForwardHistory n) {u v : RawVertex n}
   | reticMid e => rcases he with ⟨_, rfl | rfl⟩ <;> simp [rawVertexRank]
 
 private theorem rawEdge_from_iff {n : ℕ} (h : ForwardHistory n) (u v : ForwardVertex h) :
-    h.rawEdge u.1 v.1 ↔
-      match u.1 with
-      | .root => v.1 = .branchNode ⟨0, by have := h.two_le; omega⟩
+    h.rawEdge u.val v.val ↔
+      match u.val with
+      | .root => v.val = .branchNode ⟨0, by have := h.two_le; omega⟩
       | .leaf _ => False
       | .branchNode e => h.consumes (e.val, .b0) v ∨ h.consumes (e.val, .b1) v
-      | .reticLeft e => v.1 = .reticMid e ∨ h.consumes (e.val, .o0) v
-      | .reticRight e => v.1 = .reticMid e ∨ h.consumes (e.val, .o1) v
+      | .reticLeft e => v.val = .reticMid e ∨ h.consumes (e.val, .o0) v
+      | .reticRight e => v.val = .reticMid e ∨ h.consumes (e.val, .o1) v
       | .reticMid e => h.consumes (e.val, .mid) v := by
   rcases u with ⟨ur, hur⟩; rcases v with ⟨vr, _⟩
   cases ur with
@@ -953,21 +958,21 @@ private theorem card_filter_eq_two_of_pair {α : Type*} [Fintype α]
 
 private theorem card_srcRaw_eq_one {n : ℕ} (h : ForwardHistory n) (l : Lineage)
     (hl : l.1 < n - 1) (hs : (h.events ⟨l.1, hl⟩).validSlot l.2 = true) :
-    (Finset.univ.filter (fun u : ForwardVertex h ↦ srcRaw n l = some u.1)).card = 1 := by
+    (Finset.univ.filter (fun u : ForwardVertex h ↦ srcRaw n l = some u.val)).card = 1 := by
   let u0 := h.srcVertex l hl hs
-  have hsrc : srcRaw n l = some u0.1 := by
+  have hsrc : srcRaw n l = some u0.val := by
     rcases l with ⟨k, s⟩; cases s <;> simp [srcRaw, u0, srcVertex, hl]
   exact card_filter_eq_one_of_unique u0 fun u ↦ by simp [hsrc, Subtype.ext_iff, eq_comm]
 
 private theorem forward_inDeg {n : ℕ} (h : ForwardHistory n) (v : ForwardVertex h) :
-    ({ Adj := fun u w : ForwardVertex h ↦ h.rawEdge u.1 w.1 } :
+    ({ Adj := fun u w : ForwardVertex h ↦ h.rawEdge u.val w.val } :
       Digraph (ForwardVertex h)).inDegree v =
-      match v.1 with
+      match v.val with
       | .root => 0
       | .leaf _ | .branchNode _ | .reticLeft _ | .reticRight _ => 1
       | .reticMid _ => 2 := by
-  let D : Digraph (ForwardVertex h) := { Adj u w := h.rawEdge u.1 w.1 }
-  have _ : DecidableRel D.Adj := fun u w ↦ h.instDecidableRelRawEdge u.1 w.1
+  let D : Digraph (ForwardVertex h) := { Adj u w := h.rawEdge u.val w.val }
+  have _ : DecidableRel D.Adj := fun u w ↦ h.instDecidableRelRawEdge u.val w.val
   rw [D.inDegree_eq_card_filter v]
   rcases v with ⟨vr, hvr⟩
   cases vr with
@@ -975,7 +980,7 @@ private theorem forward_inDeg {n : ℕ} (h : ForwardHistory n) (v : ForwardVerte
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro u _; simp [D, rawEdge]
   | leaf i =>
     have hf : Finset.univ.filter (fun u : ForwardVertex h ↦ D.Adj u ⟨.leaf i, hvr⟩) =
-        Finset.univ.filter (fun u : ForwardVertex h ↦ srcRaw n (h.extLineages i) = some u.1) := by
+        Finset.univ.filter (fun u : ForwardVertex h ↦ srcRaw n (h.extLineages i) = some u.val) := by
       ext u; rw [Finset.mem_filter, Finset.mem_filter]; simp [D, rawEdge]
     rw [hf]
     exact h.card_srcRaw_eq_one (h.extLineages i)
@@ -1015,14 +1020,14 @@ private theorem forward_inDeg {n : ℕ} (h : ForwardHistory n) (v : ForwardVerte
     exact card_filter_eq_two_of_pair hne fun u ↦ by simp [D, rawEdge, hvr, uL, uR, Subtype.ext_iff]
 
 private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVertex h) :
-    ({ Adj := fun x w : ForwardVertex h ↦ h.rawEdge x.1 w.1 } :
+    ({ Adj := fun x w : ForwardVertex h ↦ h.rawEdge x.val w.val } :
       Digraph (ForwardVertex h)).outDegree u =
-      match u.1 with
+      match u.val with
       | .root | .reticMid _ => 1
       | .leaf _ => 0
       | .branchNode _ | .reticLeft _ | .reticRight _ => 2 := by
-  let D : Digraph (ForwardVertex h) := { Adj x w := h.rawEdge x.1 w.1 }
-  have _ : DecidableRel D.Adj := fun x w ↦ h.instDecidableRelRawEdge x.1 w.1
+  let D : Digraph (ForwardVertex h) := { Adj x w := h.rawEdge x.val w.val }
+  have _ : DecidableRel D.Adj := fun x w ↦ h.instDecidableRelRawEdge x.val w.val
   rw [D.outDegree_eq_card_filter u]
   rcases u with ⟨ur, hur⟩
   cases ur with
@@ -1031,11 +1036,11 @@ private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVert
     have hv0 : h.isValidVertex (.branchNode ⟨0, h0⟩) = true := by
       simp [isValidVertex, (h.events_eq_initBranch_iff ⟨0, h0⟩).mpr rfl]
     exact card_filter_eq_one_of_unique ⟨.branchNode ⟨0, h0⟩, hv0⟩ fun w ↦ by
-      change h.rawEdge RawVertex.root w.1 ↔ _
+      change h.rawEdge RawVertex.root w.val ↔ _
       rw [h.rawEdge_from_iff ⟨.root, hur⟩ w, Subtype.ext_iff]
   | leaf i =>
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro w _; change ¬ h.rawEdge (RawVertex.leaf i) w.1
+    intro w _; change ¬ h.rawEdge (RawVertex.leaf i) w.val
     rw [h.rawEdge_from_iff ⟨.leaf i, hur⟩ w]; exact id
   | branchNode e =>
     obtain ⟨w0, hw0, huniq0⟩ := h.lineage_unique_consumer e .b0
@@ -1045,7 +1050,7 @@ private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVert
     have hne : w0 ≠ w1 := fun hEq ↦ by
       subst hEq; have := h.consumes_unique_lineage hw0 hw1; simp at this
     exact card_filter_eq_two_of_pair hne fun w ↦ by
-      change h.rawEdge (RawVertex.branchNode e) w.1 ↔ _
+      change h.rawEdge (RawVertex.branchNode e) w.val ↔ _
       rw [h.rawEdge_from_iff ⟨.branchNode e, hur⟩ w]
       exact ⟨fun hw ↦ hw.elim (fun h' ↦ Or.inl (huniq0 w h')) (fun h' ↦ Or.inr (huniq1 w h')),
         fun hw ↦ hw.elim (fun h' ↦ Or.inl (h' ▸ hw0)) (fun h' ↦ Or.inr (h' ▸ hw1))⟩
@@ -1055,7 +1060,7 @@ private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVert
     let wm : ForwardVertex h := ⟨.reticMid e, hur⟩
     have hne : wm ≠ w0 := fun hEq ↦ by rw [← hEq] at hw0; exact h.not_consumes_reticMid _ e hur hw0
     exact card_filter_eq_two_of_pair hne fun w ↦ by
-      change h.rawEdge (RawVertex.reticLeft e) w.1 ↔ _
+      change h.rawEdge (RawVertex.reticLeft e) w.val ↔ _
       rw [h.rawEdge_from_iff ⟨.reticLeft e, hur⟩ w]
       exact ⟨fun hw ↦ hw.elim (fun h' ↦ Or.inl (Subtype.ext h')) (fun h' ↦ Or.inr (huniq0 w h')),
         fun hw ↦ hw.elim (fun h' ↦ Or.inl (congrArg Subtype.val h')) (fun h' ↦ Or.inr (h' ▸ hw0))⟩
@@ -1065,7 +1070,7 @@ private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVert
     let wm : ForwardVertex h := ⟨.reticMid e, hur⟩
     have hne : wm ≠ w1 := fun hEq ↦ by rw [← hEq] at hw1; exact h.not_consumes_reticMid _ e hur hw1
     exact card_filter_eq_two_of_pair hne fun w ↦ by
-      change h.rawEdge (RawVertex.reticRight e) w.1 ↔ _
+      change h.rawEdge (RawVertex.reticRight e) w.val ↔ _
       rw [h.rawEdge_from_iff ⟨.reticRight e, hur⟩ w]
       exact ⟨fun hw ↦ hw.elim (fun h' ↦ Or.inl (Subtype.ext h')) (fun h' ↦ Or.inr (huniq1 w h')),
         fun hw ↦ hw.elim (fun h' ↦ Or.inl (congrArg Subtype.val h')) (fun h' ↦ Or.inr (h' ▸ hw1))⟩
@@ -1073,19 +1078,19 @@ private theorem forward_outDeg {n : ℕ} (h : ForwardHistory n) (u : ForwardVert
     obtain ⟨wm, hwm, huniqm⟩ := h.lineage_unique_consumer e .mid
       (EventRecord.validSlot_of_isRetic hur (Or.inr (Or.inl rfl)))
     exact card_filter_eq_one_of_unique wm fun w ↦ by
-      change h.rawEdge (RawVertex.reticMid e) w.1 ↔ _
+      change h.rawEdge (RawVertex.reticMid e) w.val ↔ _
       rw [h.rawEdge_from_iff ⟨.reticMid e, hur⟩ w]; exact ⟨huniqm w, fun h' ↦ h' ▸ hwm⟩
 
 /-- Canonical realization of a forward-construction history `h : ForwardHistory n` as a genuine
 rooted binary `PhylogeneticNetwork` on `ForwardVertex h` with `n` labeled leaves. -/
 def toPhylogeneticNetwork {n : ℕ} (h : ForwardHistory n) :
     PhylogeneticNetwork (ForwardVertex h) n where
-  digraph := { Adj u v := h.rawEdge u.1 v.1 }
-  decAdj u v := h.instDecidableRelRawEdge u.1 v.1
+  digraph := { Adj u v := h.rawEdge u.val v.val }
+  decAdj u v := h.instDecidableRelRawEdge u.val v.val
   acyclic := Digraph.isAcyclic_iff.mpr fun v hpath ↦ by
     have hlt : ∀ {a b : ForwardVertex h},
-        Relation.TransGen (fun u w : ForwardVertex h ↦ h.rawEdge u.1 w.1) a b →
-        rawVertexRank n a.1 < rawVertexRank n b.1 := by
+        Relation.TransGen (fun u w : ForwardVertex h ↦ h.rawEdge u.val w.val) a b →
+        rawVertexRank n a.val < rawVertexRank n b.val := by
       intro a b hab
       induction hab with
       | single h1 => exact h.rawEdge_rank_lt h1
@@ -1097,13 +1102,14 @@ def toPhylogeneticNetwork {n : ℕ} (h : ForwardHistory n) :
     rw [h.forward_inDeg v, h.forward_outDeg v] at hv
     rcases v with ⟨vr, _⟩; cases vr <;> simp_all
   deg_dichotomy v := by
-    rw [h.forward_inDeg v, h.forward_outDeg v]; cases v.1 <;> simp
+    rw [h.forward_inDeg v, h.forward_outDeg v]; cases v.val <;> simp
   leafEquiv :=
     { toFun := fun v ↦
-        match hv : v.1.1 with
+        match hv : v.val.val with
         | .leaf i => i
         | .root | .branchNode _ | .reticLeft _ | .reticRight _ | .reticMid _ =>
-          False.elim (by have hout := v.2.2; rw [h.forward_outDeg v.1, hv] at hout; cases hout)
+          False.elim (by have hout :=
+              v.property.2; rw [h.forward_outDeg v.val, hv] at hout; cases hout)
       invFun := fun i ↦
         ⟨⟨.leaf i, rfl⟩, h.forward_inDeg ⟨.leaf i, rfl⟩, h.forward_outDeg ⟨.leaf i, rfl⟩⟩
       left_inv := fun ⟨⟨vr, hvr⟩, hin, hout⟩ ↦ by
@@ -1112,11 +1118,11 @@ def toPhylogeneticNetwork {n : ℕ} (h : ForwardHistory n) :
 
 /-- Underlying directed graph of `ForwardHistory.toPhylogeneticNetwork`. -/
 theorem toPhylogeneticNetwork_digraph {n : ℕ} (h : ForwardHistory n) :
-    h.toPhylogeneticNetwork.digraph = { Adj u v := h.rawEdge u.1 v.1 } := by rfl
+    h.toPhylogeneticNetwork.digraph = { Adj u v := h.rawEdge u.val v.val } := by rfl
 
 @[simp]
 theorem toPhylogeneticNetwork_adj {n : ℕ} (h : ForwardHistory n) (u v : ForwardVertex h) :
-    h.toPhylogeneticNetwork.digraph.Adj u v ↔ h.rawEdge u.1 v.1 := by rfl
+    h.toPhylogeneticNetwork.digraph.Adj u v ↔ h.rawEdge u.val v.val := by rfl
 
 @[simp]
 theorem toPhylogeneticNetwork_root {n : ℕ} (h : ForwardHistory n) :
@@ -1128,11 +1134,11 @@ theorem toPhylogeneticNetwork_isTreeChild {n : ℕ} (h : ForwardHistory n) :
   rw [PhylogeneticNetwork.isTreeChild_iff]
   intro v hnotleaf
   have hretic_iff : ∀ w : ForwardVertex h,
-      h.toPhylogeneticNetwork.IsReticNode w ↔ ∃ e, w.1 = .reticMid e := by
+      h.toPhylogeneticNetwork.IsReticNode w ↔ ∃ e, w.val = .reticMid e := by
     intro w
     rw [PhylogeneticNetwork.isReticNode_iff, toPhylogeneticNetwork_digraph,
       h.forward_inDeg w, h.forward_outDeg w]
-    cases w.1 <;> simp
+    cases w.val <;> simp
   have hnr : ∀ {l : Lineage} {w : ForwardVertex h},
       h.consumes l w → ¬ h.toPhylogeneticNetwork.IsReticNode w := by
     intro l w hw hr
@@ -1180,20 +1186,20 @@ instance ForwardHistory.instMeasurableSingletonClass (n : ℕ) :
     MeasurableSingletonClass (ForwardHistory n) := ⟨fun _ ↦ trivial⟩
 
 /-- Uniform probability measure on `ForwardHistory n.1` for `n : {m : ℕ // 2 ≤ m}`. -/
-noncomputable def forwardMeasure (n : {m : ℕ // 2 ≤ m}) : Measure (ForwardHistory n.1) :=
-  Measure.uniformOfFinset (Finset.univ : Finset (ForwardHistory n.1))
+noncomputable def forwardMeasure (n : {m : ℕ // 2 ≤ m}) : Measure (ForwardHistory n.val) :=
+  Measure.uniformOfFinset (Finset.univ : Finset (ForwardHistory n.val))
 
 /-- Unfolding characterization of `forwardMeasure`. -/
 theorem forwardMeasure_def (n : {m : ℕ // 2 ≤ m}) :
-    forwardMeasure n = Measure.uniformOfFinset (Finset.univ : Finset (ForwardHistory n.1)) := by
+    forwardMeasure n = Measure.uniformOfFinset (Finset.univ : Finset (ForwardHistory n.val)) := by
   rfl
 
 /-- `forwardMeasure n` is a probability measure for every `n : {m : ℕ // 2 ≤ m}`. -/
 instance instIsProbabilityMeasureForwardMeasure (n : {m : ℕ // 2 ≤ m}) :
     IsProbabilityMeasure (forwardMeasure n) where
   measure_univ := by
-    have hne : Nonempty (ForwardHistory n.1) := ForwardHistory.nonempty_of_two_le n.2
-    have hcard : (Fintype.card (ForwardHistory n.1) : ℝ≥0∞) ≠ 0 := by
+    have hne : Nonempty (ForwardHistory n.val) := ForwardHistory.nonempty_of_two_le n.property
+    have hcard : (Fintype.card (ForwardHistory n.val) : ℝ≥0∞) ≠ 0 := by
       exact_mod_cast Fintype.card_ne_zero
     rw [forwardMeasure_def, Measure.uniformOfFinset_apply]
     simp only [Set.mem_univ, Finset.filter_true, Finset.card_univ]
@@ -1201,9 +1207,9 @@ instance instIsProbabilityMeasureForwardMeasure (n : {m : ℕ // 2 ≤ m}) :
 
 /-- Expectation of a real-valued function under `forwardMeasure n` as the uniform finite average
 over `ForwardHistory n.1`. -/
-theorem integral_forwardMeasure_eq_sum (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.1 → ℝ) :
+theorem integral_forwardMeasure_eq_sum (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.val → ℝ) :
     ∫ h, f h ∂(forwardMeasure n) =
-      (∑ h : ForwardHistory n.1, f h) / (Fintype.card (ForwardHistory n.1) : ℝ) := by
+      (∑ h : ForwardHistory n.val, f h) / (Fintype.card (ForwardHistory n.val) : ℝ) := by
   rw [integral_fintype Integrable.of_finite]
   simp only [Measure.real, forwardMeasure_def,
     Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ _), Finset.card_univ,

@@ -28,6 +28,12 @@ the Peng--Wu continuation method on coupled Lipschitz monotone FBSDEs under both
   successive continuation iterates for `0 ≤ δ ≤ min 1 β₂ / (2 * (β₁ + 1))`.
 * `ProbabilityTheory.monotoneContinuation_residual_tendsto_zero`: $L^2(\mu_T)$ and $L^2(\mathbb{P})$
   vanishing of the drift, diffusion, and terminal residuals along convergent continuation iterates.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

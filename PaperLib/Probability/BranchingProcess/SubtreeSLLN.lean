@@ -38,6 +38,11 @@ standard Lean axioms:
 - `ProbabilityTheory.ae_tendsto_genShiftSum_div_genSize_of_llogl`
 - `ProbabilityTheory.ae_tendsto_ballShiftSum_div_ballSize_of_llogl`
 - `ProbabilityTheory.exists_nontrivial_subtreeSLLN_witness`
+
+## References
+
+* Rajat Subhra Hazra, Frank den Hollander, Nelly Litvak, Azadeh Parvaneh, *The friendship
+  paradox for trees*, arXiv:2505.21774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,14 +187,14 @@ private lemma measurable_ulamHarrisGenFinset :
         fun s ω ↦ s.biUnion fun u ↦ (Finset.range (ω u)).image (fun i ↦ u ++ [i])
       have hstep_meas (s : Finset (List ℕ)) : Measurable (step s) := by
         let g : (s → ℕ) → Finset (List ℕ) := fun f ↦
-          s.attach.biUnion fun u ↦ (Finset.range (f u)).image (fun i ↦ u.1 ++ [i])
+          s.attach.biUnion fun u ↦ (Finset.range (f u)).image (fun i ↦ u.val ++ [i])
         have hg : Measurable g := measurable_of_countable g
-        have hcomp : step s = g ∘ (fun (ω : List ℕ → ℕ) (u : s) ↦ ω u.1) := by
+        have hcomp : step s = g ∘ (fun (ω : List ℕ → ℕ) (u : s) ↦ ω u.val) := by
           ext ω w
           simp only [step, g, Function.comp_apply, Finset.mem_biUnion, Finset.mem_attach,
             true_and, Subtype.exists, exists_prop]
         rw [hcomp]
-        exact hg.comp (measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.1)
+        exact hg.comp (measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.val)
       intro B _
       have heq : (fun ω : List ℕ → ℕ ↦ ulamHarrisGenFinset ω (n + 1)) ⁻¹' B =
           ⋃ s : Finset (List ℕ),
@@ -211,13 +216,13 @@ private lemma iIndepFun_coordGenLT_and_shifts (μ : Measure ℕ) [IsProbabilityM
     iIndepFun (fun (k : Option {v : List ℕ // v.length = n}) (ω : List ℕ → ℕ) ↦
       match k with
       | none => coordGenLT n ω
-      | some v => ulamHarrisShift v.1 ω) (gwTreeMeasure μ) := by
+      | some v => ulamHarrisShift v.val ω) (gwTreeMeasure μ) := by
   let α : Option {v : List ℕ // v.length = n} → Type := fun
     | none => {u : List ℕ // u.length < n}
     | some _ => List ℕ
   let φ : ∀ k, α k → List ℕ := fun
-    | none, u => u.1
-    | some v, w => v.1 ++ w
+    | none, u => u.val
+    | some v, w => v.val ++ w
   have hφ_inj : ∀ k, Function.Injective (φ k) := by
     intro k
     cases k with
@@ -232,28 +237,30 @@ private lemma iIndepFun_coordGenLT_and_shifts (μ : Measure ℕ) [IsProbabilityM
       cases k₂ with
       | none => exact hne rfl
       | some v₂ =>
-        have hlen1 : a₁.1.length < n := a₁.2
-        have hlen2 : (v₂.1 ++ a₂).length = n + a₂.length := by
-          rw [List.length_append, v₂.2]
-        have heq : a₁.1 = v₂.1 ++ a₂ := ha₁.trans ha₂.symm
+        have hlen1 : a₁.val.length < n := a₁.property
+        have hlen2 : (v₂.val ++ a₂).length = n + a₂.length := by
+          rw [List.length_append, v₂.property]
+        have heq : a₁.val = v₂.val ++ a₂ := ha₁.trans ha₂.symm
         have := congrArg List.length heq
         omega
     | some v₁ =>
       cases k₂ with
       | none =>
-        have hlen2 : a₂.1.length < n := a₂.2
-        have hlen1 : (v₁.1 ++ a₁).length = n + a₁.length := by
-          rw [List.length_append, v₁.2]
-        have heq : v₁.1 ++ a₁ = a₂.1 := ha₁.trans ha₂.symm
+        have hlen2 : a₂.val.length < n := a₂.property
+        have hlen1 : (v₁.val ++ a₁).length = n + a₁.length := by
+          rw [List.length_append, v₁.property]
+        have heq : v₁.val ++ a₁ = a₂.val := ha₁.trans ha₂.symm
         have := congrArg List.length heq
         omega
       | some v₂ =>
-        have heq : v₁.1 ++ a₁ = v₂.1 ++ a₂ := ha₁.trans ha₂.symm
+        have heq : v₁.val ++ a₁ = v₂.val ++ a₂ := ha₁.trans ha₂.symm
         have htake := congrArg (List.take n) heq
-        have h1 : (v₁.1 ++ a₁).take n = v₁.1 := by
-          rw [List.take_append_of_le_length v₁.2.ge, List.take_of_length_le v₁.2.le]
-        have h2 : (v₂.1 ++ a₂).take n = v₂.1 := by
-          rw [List.take_append_of_le_length v₂.2.ge, List.take_of_length_le v₂.2.le]
+        have h1 : (v₁.val ++ a₁).take n = v₁.val := by
+          rw [List.take_append_of_le_length v₁.property.ge,
+            List.take_of_length_le v₁.property.le]
+        have h2 : (v₂.val ++ a₂).take n = v₂.val := by
+          rw [List.take_append_of_le_length v₂.property.ge,
+            List.take_of_length_le v₂.property.le]
         rw [h1, h2] at htake
         exact hne (congrArg some (Subtype.ext htake))
   have h := iIndepFun_infinitePi_comp_of_pairwiseDisjoint (fun _ : List ℕ ↦ μ) φ hφ_inj hφ_disj
@@ -432,8 +439,8 @@ private lemma measure_badA_le (μ : Measure ℕ) [IsProbabilityMeasure μ] {g : 
   let 𝒮A := {S : Finset (List ℕ) // (∀ v ∈ S, v.length = n) ∧ (S.card : ℝ) ≤ M * m ^ n}
   have hA_sub : {ω | (ulamHarrisGenSize ω n : ℝ) ≤ M * m ^ n ∧
       ∃ v ∈ ulamHarrisGenFinset ω n, m ^ n < |g (ulamHarrisShift v ω)|} ⊆
-      ⋃ S : 𝒮A, ⋃ v : S.1,
-        (Fset S.1 ∩ {ω | m ^ n < |g (ulamHarrisShift v.1 ω)|}) := by
+      ⋃ S : 𝒮A, ⋃ v : S.val,
+        (Fset S.val ∩ {ω | m ^ n < |g (ulamHarrisShift v.val ω)|}) := by
     intro ω ⟨hZ, v, hv, hgt⟩
     have hlen : ∀ w ∈ ulamHarrisGenFinset ω n, w.length = n := fun w hw ↦
       (mem_ulamHarrisGenFinset.mp hw).1
@@ -443,12 +450,12 @@ private lemma measure_badA_le (μ : Measure ℕ) [IsProbabilityMeasure μ] {g : 
       mem_iUnion.mpr ⟨⟨v, hv⟩, rfl, hgt⟩⟩
   refine (measure_mono hA_sub).trans ((measure_iUnion_le _).trans ?_)
   have hterm_A : ∀ S : 𝒮A,
-      P (⋃ v : S.1, Fset S.1 ∩ {ω | m ^ n < |g (ulamHarrisShift v.1 ω)|}) ≤
-        P (Fset S.1) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) := by
+      P (⋃ v : S.val, Fset S.val ∩ {ω | m ^ n < |g (ulamHarrisShift v.val ω)|}) ≤
+        P (Fset S.val) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) := by
     intro ⟨S, hlen, hcard⟩
     refine (measure_iUnion_le _).trans ?_
     have h_each : ∀ v : S,
-        P (Fset S ∩ {ω | m ^ n < |g (ulamHarrisShift v.1 ω)|}) =
+        P (Fset S ∩ {ω | m ^ n < |g (ulamHarrisShift v.val ω)|}) =
           P (Fset S) * P {ω' | m ^ n < |g ω'|} := fun ⟨v, hv⟩ ↦ by
       have hind := hψ.indepFun (show (none : Option {w : List ℕ // w.length = n}) ≠
         some ⟨v, hlen v hv⟩ by simp)
@@ -478,16 +485,16 @@ private lemma measure_badA_le (μ : Measure ℕ) [IsProbabilityMeasure μ] {g : 
         gcongr
         rw [← ENNReal.ofReal_natCast]
         exact ENNReal.ofReal_le_ofReal hcard
-  have htsum_A : ∑' S : 𝒮A, P (Fset S.1) ≤ 1 := by
-    have hinj : Function.Injective (fun S : 𝒮A ↦ S.1) := fun _ _ h ↦ Subtype.ext h
-    calc ∑' S : 𝒮A, P (Fset S.1)
+  have htsum_A : ∑' S : 𝒮A, P (Fset S.val) ≤ 1 := by
+    have hinj : Function.Injective (fun S : 𝒮A ↦ S.val) := fun _ _ h ↦ Subtype.ext h
+    calc ∑' S : 𝒮A, P (Fset S.val)
         ≤ ∑' S : Finset (List ℕ), P (Fset S) :=
           tsum_comp_le_tsum_of_injective hinj (fun S ↦ P (Fset S))
       _ = 1 := hsum_F
-  calc ∑' S : 𝒮A, P (⋃ v : S.1, Fset S.1 ∩ {ω | m ^ n < |g (ulamHarrisShift v.1 ω)|})
-      ≤ ∑' S : 𝒮A, P (Fset S.1) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) :=
+  calc ∑' S : 𝒮A, P (⋃ v : S.val, Fset S.val ∩ {ω | m ^ n < |g (ulamHarrisShift v.val ω)|})
+      ≤ ∑' S : 𝒮A, P (Fset S.val) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) :=
         tsum_le_tsum hterm_A
-    _ = (∑' S : 𝒮A, P (Fset S.1)) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) :=
+    _ = (∑' S : 𝒮A, P (Fset S.val)) * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) :=
         ENNReal.tsum_mul_right
     _ ≤ 1 * (ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|}) := by gcongr
     _ = ENNReal.ofReal (M * m ^ n) * P {ω' | m ^ n < |g ω'|} := one_mul _
@@ -507,13 +514,13 @@ private lemma measure_badB_term_le (μ : Measure ℕ) [IsProbabilityMeasure μ]
   have hψ := iIndepFun_coordGenLT_and_shifts μ n
   let S' : Finset {v : List ℕ // v.length = n} := S.subtype (fun v ↦ v.length = n)
   have hS'_card : S'.card = S.card :=
-    Finset.card_bij (fun v _ ↦ v.1) (fun _ hv ↦ Finset.mem_subtype.mp hv)
+    Finset.card_bij (fun v _ ↦ v.val) (fun _ hv ↦ Finset.mem_subtype.mp hv)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, hlen v hv⟩, Finset.mem_subtype.mpr hv, rfl⟩)
   let X : {v : List ℕ // v.length = n} → (List ℕ → ℕ) → ℝ :=
-    fun v ω ↦ g_n (ulamHarrisShift v.1 ω) - L_n
+    fun v ω ↦ g_n (ulamHarrisShift v.val ω) - L_n
   have hsum_X : ∀ ω, ∑ v ∈ S, (g_n (ulamHarrisShift v ω) - L_n) = ∑ v ∈ S', X v ω :=
-    fun ω ↦ (Finset.sum_bij (fun v _ ↦ v.1) (fun _ hv ↦ Finset.mem_subtype.mp hv)
+    fun ω ↦ (Finset.sum_bij (fun v _ ↦ v.val) (fun _ hv ↦ Finset.mem_subtype.mp hv)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, hlen v hv⟩, Finset.mem_subtype.mpr hv, rfl⟩)
       (fun _ _ ↦ rfl)).symm
@@ -522,15 +529,15 @@ private lemma measure_badB_term_le (μ : Measure ℕ) [IsProbabilityMeasure μ]
   have hdisj : Disjoint idx₀ idx₁ := by simp [idx₀, idx₁]
   have hmeas_branch : ∀ k : Option {v : List ℕ // v.length = n},
       Measurable (fun ω : List ℕ → ℕ ↦
-        match k with | none => coordGenLT n ω | some v => ulamHarrisShift v.1 ω) := fun k ↦ by
+        match k with | none => coordGenLT n ω | some v => ulamHarrisShift v.val ω) := fun k ↦ by
     cases k with
     | none => exact measurable_coordGenLT n
-    | some v => exact measurable_ulamHarrisShift v.1
+    | some v => exact measurable_ulamHarrisShift v.val
   have hind_block := hψ.indepFun_finset idx₀ idx₁ hdisj hmeas_branch
   let ψ₀ : (idx₀ → List ℕ → ℕ) → Finset (List ℕ) :=
     fun y ↦ ulamHarrisGenFinset (y ⟨none, Finset.mem_singleton_self none⟩) n
   let ψ₁ : (idx₁ → List ℕ → ℕ) → ℝ := fun y ↦
-    ∑ v ∈ S'.attach, (g_n (y ⟨some v.1, Finset.mem_image_of_mem some v.2⟩) - L_n)
+    ∑ v ∈ S'.attach, (g_n (y ⟨some v.val, Finset.mem_image_of_mem some v.property⟩) - L_n)
   have hψ₀_meas : Measurable ψ₀ := (measurable_ulamHarrisGenFinset n).comp (measurable_pi_apply _)
   have hψ₁_meas : Measurable ψ₁ := Finset.measurable_sum S'.attach fun v _ ↦
     (hg_meas.comp (measurable_pi_apply _)).sub_const _
@@ -539,7 +546,7 @@ private lemma measure_badB_term_le (μ : Measure ℕ) [IsProbabilityMeasure μ]
       (ae_of_all _ fun ω ↦ ?_)
     · exact (ulamHarrisGenFinset_congr_of_length_lt fun u hu ↦ by simp [coordGenLT_def, hu]).symm
     · dsimp [ψ₁, X]
-      exact Finset.sum_attach S' fun v ↦ g_n (ulamHarrisShift v.1 ω) - L_n
+      exact Finset.sum_attach S' fun v ↦ g_n (ulamHarrisShift v.val ω) - L_n
   have hm1 : MeasurableSet ({S} : Set (Finset (List ℕ))) := .of_discrete
   have hm2 : MeasurableSet {r : ℝ | (ε / 2) * (S.card : ℝ) < |r|} :=
     measurableSet_lt measurable_const continuous_abs.measurable
@@ -553,7 +560,7 @@ private lemma measure_badB_term_le (μ : Measure ℕ) [IsProbabilityMeasure μ]
   have hc_pos : 0 < (ε / 2) * (S.card : ℝ) := mul_pos (half_pos hε) hS_card_pos
   have hBnd_nn : 0 ≤ Bnd := (abs_nonneg _).trans (hBnd fun _ ↦ 0)
   have hX_meas : ∀ v, Measurable (X v) := fun v ↦
-    (hg_meas.comp (measurable_ulamHarrisShift v.1)).sub_const _
+    (hg_meas.comp (measurable_ulamHarrisShift v.val)).sub_const _
   have hX_bd : ∀ v ω, |X v ω| ≤ Bnd + |L_n| := fun v ω ↦
     (abs_sub _ _).trans (add_le_add (hBnd _) le_rfl)
   have hX_int : ∀ v, Integrable (X v) P := fun v ↦
@@ -569,19 +576,21 @@ private lemma measure_badB_term_le (μ : Measure ℕ) [IsProbabilityMeasure μ]
         exact pow_le_pow_left₀ (abs_nonneg _) (hBnd ω) 2)
   have hX_mean0 : ∀ v, ∫ ω, X v ω ∂P = 0 := fun v ↦ by
     dsimp [X]
-    have hg_shift_int : Integrable (fun ω ↦ g_n (ulamHarrisShift v.1 ω)) P :=
-      (measurePreserving_ulamHarrisShift_gwTreeMeasure μ v.1).integrable_comp_of_integrable hg_int
-    have hcomp_int : ∫ ω, g_n (ulamHarrisShift v.1 ω) ∂P = L_n := by
-      rw [← integral_map (measurable_ulamHarrisShift v.1).aemeasurable hg_meas.aestronglyMeasurable,
-        gwTreeMeasure_map_ulamHarrisShift μ v.1]
+    have hg_shift_int : Integrable (fun ω ↦ g_n (ulamHarrisShift v.val ω)) P :=
+      (measurePreserving_ulamHarrisShift_gwTreeMeasure μ
+        v.val).integrable_comp_of_integrable hg_int
+    have hcomp_int : ∫ ω, g_n (ulamHarrisShift v.val ω) ∂P = L_n := by
+      rw [← integral_map (measurable_ulamHarrisShift v.val).aemeasurable
+          hg_meas.aestronglyMeasurable,
+        gwTreeMeasure_map_ulamHarrisShift μ v.val]
     rw [integral_sub hg_shift_int (integrable_const _), integral_const, probReal_univ, one_smul,
       hcomp_int, sub_self]
   have hX_sq_le : ∀ v, ∫ ω, (X v ω) ^ 2 ∂P ≤ ∫ ω', (g_n ω') ^ 2 ∂P := fun v ↦ by
     have hcomp_sq : ∫ ω, (X v ω) ^ 2 ∂P = ∫ ω', (g_n ω' - L_n) ^ 2 ∂P := by
       dsimp [X]
-      rw [← integral_map (measurable_ulamHarrisShift v.1).aemeasurable
+      rw [← integral_map (measurable_ulamHarrisShift v.val).aemeasurable
         ((hg_meas.sub_const L_n).pow_const 2).aestronglyMeasurable,
-        gwTreeMeasure_map_ulamHarrisShift μ v.1]
+        gwTreeMeasure_map_ulamHarrisShift μ v.val]
     calc ∫ ω, (X v ω) ^ 2 ∂P
         = ∫ ω', (g_n ω' - L_n) ^ 2 ∂P := hcomp_sq
       _ = (∫ ω', (g_n ω') ^ 2 ∂P) - L_n ^ 2 := by
@@ -694,8 +703,8 @@ private lemma measure_badB_le (μ : Measure ℕ) [IsProbabilityMeasure μ] {g_n 
   have hB_sub : {ω | δ * m_n ≤ (ulamHarrisGenSize ω n : ℝ) ∧
       (ε / 2) * (ulamHarrisGenSize ω n : ℝ) <
         |∑ v ∈ ulamHarrisGenFinset ω n, (g_n (ulamHarrisShift v ω) - L_n)|} ⊆
-      ⋃ S : 𝒮B, (Fset S.1 ∩ {ω | (ε / 2) * S.1.card <
-        |∑ v ∈ S.1, (g_n (ulamHarrisShift v ω) - L_n)|}) := by
+      ⋃ S : 𝒮B, (Fset S.val ∩ {ω | (ε / 2) * S.val.card <
+        |∑ v ∈ S.val, (g_n (ulamHarrisShift v ω) - L_n)|}) := by
     intro ω ⟨hZ, hsum⟩
     have hlen : ∀ w ∈ ulamHarrisGenFinset ω n, w.length = n := fun w hw ↦
       (mem_ulamHarrisGenFinset.mp hw).1
@@ -704,18 +713,19 @@ private lemma measure_badB_le (μ : Measure ℕ) [IsProbabilityMeasure μ] {g_n 
     refine mem_iUnion.mpr ⟨⟨ulamHarrisGenFinset ω n, hlen, hcard⟩, rfl, ?_⟩
     simpa [ulamHarrisGenSize_apply] using hsum
   refine (measure_mono hB_sub).trans ((measure_iUnion_le _).trans ?_)
-  have htsum_B : ∑' S : 𝒮B, P (Fset S.1) ≤ 1 := by
-    have hinj : Function.Injective (fun S : 𝒮B ↦ S.1) := fun _ _ h ↦ Subtype.ext h
-    calc ∑' S : 𝒮B, P (Fset S.1)
+  have htsum_B : ∑' S : 𝒮B, P (Fset S.val) ≤ 1 := by
+    have hinj : Function.Injective (fun S : 𝒮B ↦ S.val) := fun _ _ h ↦ Subtype.ext h
+    calc ∑' S : 𝒮B, P (Fset S.val)
         ≤ ∑' S : Finset (List ℕ), P (Fset S) :=
           tsum_comp_le_tsum_of_injective hinj (fun S ↦ P (Fset S))
       _ = 1 := hsum_F
-  calc ∑' S : 𝒮B, P (Fset S.1 ∩ {ω | (ε / 2) * S.1.card <
-          |∑ v ∈ S.1, (g_n (ulamHarrisShift v ω) - L_n)|})
-      ≤ ∑' S : 𝒮B, P (Fset S.1) *
+  calc ∑' S : 𝒮B, P (Fset S.val ∩ {ω | (ε / 2) * S.val.card <
+          |∑ v ∈ S.val, (g_n (ulamHarrisShift v ω) - L_n)|})
+      ≤ ∑' S : 𝒮B, P (Fset S.val) *
           ENNReal.ofReal ((4 / (ε ^ 2 * δ * m_n)) * ∫ ω', (g_n ω') ^ 2 ∂P) :=
-        tsum_le_tsum fun S ↦ measure_badB_term_le μ hg_meas hBnd hδ hε hm_pos n S.1 S.2.1 S.2.2
-    _ = (∑' S : 𝒮B, P (Fset S.1)) *
+        tsum_le_tsum fun S ↦
+          measure_badB_term_le μ hg_meas hBnd hδ hε hm_pos n S.val S.property.1 S.property.2
+    _ = (∑' S : 𝒮B, P (Fset S.val)) *
           ENNReal.ofReal ((4 / (ε ^ 2 * δ * m_n)) * ∫ ω', (g_n ω') ^ 2 ∂P) :=
         ENNReal.tsum_mul_right
     _ ≤ 1 * ENNReal.ofReal ((4 / (ε ^ 2 * δ * m_n)) * ∫ ω', (g_n ω') ^ 2 ∂P) := by gcongr

@@ -8,6 +8,7 @@ import PaperLib.Analysis.Contour.HigherOrderPole
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -33,12 +34,17 @@ explicit residue formulas at squared simple zeros of the denominator, under stan
 - `Complex.integrable_horizontalLine_of_strip_exp_decay`,
   `Complex.two_pi_I_mul_sum_residue_mul_id_periodic_strip`,
   `Complex.integral_periodic_strip_eq_neg_div_mul_sum_residue`.
-- `Complex.residue_comp_mul_add`, `Complex.residue_comp_add_right`, `Complex.residue_comp_neg`,
+- `Complex.residue_comp_mul_add`, `Complex.residue_comp_neg`,
   `Complex.residue_even_add_neg_eq_zero`, `Complex.residue_even_zero_eq_zero`,
   `Complex.residue_mul_id_even_neg`, `Complex.residue_div_sq_of_simple_zero`,
   `Complex.residue_inv_sq_of_simple_zero`, `Complex.residue_id_div_sinh_sq_zero`,
   `Complex.residue_one_div_sinh_sq_zero`, `Complex.residue_id_div_cosh_sq_pi_div_two_I`,
   `Complex.integral_one_div_cosh_sq_eq_two`.
+
+## References
+
+* Francisco Correa, Andreas Fring, Takanobu Taira, *Moduli spaces for PT-regularized solitons*,
+  arXiv:2208.03199 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,10 +86,12 @@ theorem contourIntegral_rectBoundary_eq_two_pi_I_sum_residue
       2 * Real.pi * I * ∑ s ∈ @Finset.filter ℂ (· ∈ Rectangle z w) (Classical.decPred _) S,
         TauCeti.Contour.residue f s := by
   classical
-  rw [TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hf hmero
-    (isPiecewiseC1On_rectBoundary z w) (fun t _ ↦ hRU (rectBoundary_mem_rectangle t)) (by simp)
+  let _ := hmero
+  rw [TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hf
+    (isPiecewiseC1On_rectBoundary z w).absolutelyContinuousOnInterval
+    (fun t _ ↦ hRU (rectBoundary_mem_rectangle t)) (by simp)
     (fun _ _ hs ↦ hS _ (Finset.mem_coe.mp hs) (rectBoundary_mem_frontier _))
-    (TauCeti.Contour.isNullHomologous_rectBoundary hRU), Finset.sum_filter]
+    (TauCeti.Contour.isNullHomologous_rectBoundary hRU), smul_eq_mul, Finset.sum_filter]
   refine congrArg _ (Finset.sum_congr rfl fun s hs ↦ ?_)
   rw [windingNumber_rectBoundary_eq_ite hre him (hS s hs)]; split_ifs <;> simp
 
@@ -435,11 +443,6 @@ theorem residue_comp_mul_add (f : ℂ → ℂ) (a b z₀ : ℂ) :
   simpa only [TauCeti.Contour.residue_comp_add_const] using
     TauCeti.Contour.residue_comp_const_mul (fun w ↦ f (w + b)) a z₀
 
-/-- **Translation invariance of residues.** -/
-theorem residue_comp_add_right (f : ℂ → ℂ) (b z₀ : ℂ) :
-    TauCeti.Contour.residue (fun z ↦ f (z + b)) z₀ = TauCeti.Contour.residue f (z₀ + b) :=
-  TauCeti.Contour.residue_comp_add_const f b z₀
-
 /-- **Reflection rule for residues:** `residue (fun z ↦ f (-z)) z₀ = -residue f (-z₀)`. -/
 theorem residue_comp_neg (f : ℂ → ℂ) (z₀ : ℂ) :
     TauCeti.Contour.residue (fun z ↦ f (-z)) z₀ = -TauCeti.Contour.residue f (-z₀) := by
@@ -612,7 +615,7 @@ private lemma norm_inv_cosh_sq_le_of_one_le_abs {x y : ℝ} (hx : 1 ≤ |x|) :
   rw [norm_div, norm_one, norm_pow]
   refine (one_div_le_one_div_of_le (by positivity) hlb_sq).trans (le_of_eq ?_)
   have : 1 / (Real.exp |x| / 4) ^ 2 = 16 / (Real.exp |x|) ^ 2 := by ring
-  rw [this, div_eq_mul_inv, ← Real.exp_nat_mul, ← Real.exp_neg]; ring_nf
+  rw [this, div_eq_mul_inv, ← Real.exp_natCast_mul, ← Real.exp_neg]; ring_nf
 
 /-- **Strip-integral sanity witness:** `∫ x : ℝ, 1 / cosh(x) ^ 2 = 2`. -/
 theorem integral_one_div_cosh_sq_eq_two :

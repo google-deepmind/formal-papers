@@ -39,7 +39,7 @@ to the union, which vanishes when the union equals `X`. Building on this princip
   `TopCat.singularCupProd_eq_zero_of_open_cover_restrict_eq_zero`,
   `TopCat.singularCupPow_succ_eq_zero_of_open_cover_restrict_eq_zero`: finite open-cover lifting,
   iterated cup vanishing, and cup-power nilpotency.
-- `TauCeti.lsCupLength_le_of_isZero_singularCohomology_gt`,
+- `TauCeti.lsCupLength_le_div_of_isZero_singularCohomology`,
   `TauCeti.mul_lsCupLength_le_of_isZero_singularCohomology`,
   `TauCeti.lsCupLength_le_of_compactSpace_manifold`: cohomological vanishing, gap-degree, and
   compact-manifold upper bounds on `TauCeti.lsCupLength`.
@@ -48,6 +48,11 @@ to the union, which vanishes when the union equals `X`. Building on this princip
   `TauCeti.singularCohomologyMap_diskBoundaryNeg`: cohomological mapping degree on spheres.
 - `TauCeti.lsCupLength_pi_two_circle_int`, `TauCeti.lsCupLength_prod_topCatSphere_one_int`,
   `TauCeti.lsCupLength_two_sphere_int`: two-torus versus two-sphere cup-length witnesses.
+
+## References
+
+* Jaesung Kwon, *Non-vanishing mod $p$ of derived Hecke algebras of multiplicative groups over
+  number fields, II*, arXiv:2610.21278 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem exists_singularCohomologyπ_eq_singularCup_of_isOpen_restrict_eq_zero
       (TopPair.ofSubset (U ∪ V)).singularCohomologyπ T k L n z =
         X.singularCup k u μ p q n h α β :=
   exists_singularCohomologyπ_eq_singularCup_of_restrict_eq_zero k u μ
-    (hU.preimage continuous_subtype_val) (hV.preimage continuous_subtype_val) p q n h hα hβ
+    (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal) p q n h hα hβ
 
 /-- **Binary open-cover vanishing of cup products.** If `U, V ⊆ X` are open in `U ∪ V` with
 `U ∪ V = Set.univ`, and `α ∈ H^p(X; R, M)` and `β ∈ H^q(X; S, N)` restrict to `0` on `U` and `V`
@@ -155,7 +160,7 @@ theorem singularCup_eq_zero_of_isOpen_cover_restrict_eq_zero
     (hβ : TopCat.singularCohomologyMap (TopPair.ofSubset V).map q β = 0) :
     X.singularCup k u μ p q n h α β = 0 :=
   singularCup_eq_zero_of_open_cover_restrict_eq_zero k u μ
-    (hU.preimage continuous_subtype_val) (hV.preimage continuous_subtype_val) hUV p q n h hα hβ
+    (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal) hUV p q n h hα hβ
 
 end BinaryOpenCover
 
@@ -431,9 +436,9 @@ theorem exists_singularCohomologyπ_eq {m : ℕ} {U : Fin m → Set X} {d : ℕ}
     obtain ⟨zy, rfl⟩ := ih fun i ↦ hU i.succ
     let V : Set X := ⋃ i : Fin m, U i.succ
     have hU0 : IsOpen ((↑) ⁻¹' U 0 : Set ↥(U 0 ∪ V)) :=
-      (hU 0).preimage continuous_subtype_val
+      (hU 0).preimage continuous_subtypeVal
     have hV : IsOpen ((↑) ⁻¹' V : Set ↥(U 0 ∪ V)) :=
-      (isOpen_iUnion fun i : Fin m ↦ hU i.succ).preimage continuous_subtype_val
+      (isOpen_iUnion fun i : Fin m ↦ hU i.succ).preimage continuous_subtypeVal
     rw [← TopCat.singularCohomologyπ_singularRelativeCup (X := X) k (λ_ _).inv
       (λ_ _).hom (U 0) V hU0 hV p q d h za zy]
     refine restrict (iUnion_subset fun i ↦ ?_) _
@@ -630,17 +635,6 @@ theorem mul_lsCupLength_le_of_isZero_singularCohomology {X : Type u} [Topologica
     _ = ((r * (N / r) : ℕ) : ℕ∞) := by norm_cast
     _ ≤ N := by exact_mod_cast Nat.mul_div_le N r
 
-/-- **Cohomological vanishing upper bound on cup length.** If `H^d(X; k) = 0` for every degree
-`d > N`, then `lsCupLength X k ≤ N`. -/
-theorem lsCupLength_le_of_isZero_singularCohomology_gt {X : Type u} [TopologicalSpace X]
-    {k : Type u} [CommRing k] {N : ℕ}
-    (hvan : ∀ d > N,
-      IsZero ((TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{u} k)) k
-        (𝟙_ (ModuleCat.{u} k)) d)) :
-    lsCupLength X k ≤ N := by
-  simpa using mul_lsCupLength_le_of_isZero_singularCohomology Nat.one_pos
-    (fun d hd hlt ↦ by omega) hvan
-
 /-- **Cup-length upper bound for compact topological manifolds (hereditary coefficients).** For any
 compact Hausdorff space `M` modelled on a real normed space `E` of finite dimension `n` over a
 commutative ring `k` of global projective dimension at most `1`, `lsCupLength M k ≤ n`. -/
@@ -651,9 +645,9 @@ theorem lsCupLength_le_of_compactSpace_manifold {k : Type w} [CommRing k]
     {n : ℕ} (hn : finrank ℝ E = n) :
     lsCupLength M k ≤ n := by
   have : Module.Projective k (𝟙_ (ModuleCat.{w} k)) := inferInstanceAs (Module.Projective k k)
-  exact lsCupLength_le_of_isZero_singularCohomology_gt fun d hd ↦
-    isZero_singularCohomology_of_compactSpace (M := M) (𝟙_ (ModuleCat.{w} k))
-      (𝟙_ (ModuleCat.{w} k)) hn hd
+  exact lsCupLength_le_of_subsingleton fun d hd ↦
+    ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_compactSpace (M := M)
+      (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) hn hd)
 
 /-- **Cup-length upper bound for compact topological manifolds over a principal ideal domain.**
 For any compact Hausdorff topological `n`-manifold `M` modelled on `E` (`finrank ℝ E = n`) and any
@@ -800,8 +794,9 @@ theorem lsCupLength_prod_topCatSphere_one_int :
       (fun _ ↦ by simp) ℤ
   rw [piTwoCircleHomeomorphProdTopCatSphere.toHomotopyEquiv.lsCupLength_eq] at hge
   exact le_antisymm
-    (lsCupLength_le_of_isZero_singularCohomology_gt fun _ hd ↦
-      isZero_singularCohomology_sphere_one_prod_sphere_one_of_gt_two ℤ hd)
+    (lsCupLength_le_of_subsingleton fun _ hd ↦
+      ModuleCat.subsingleton_of_isZero
+        (isZero_singularCohomology_sphere_one_prod_sphere_one_of_gt_two ℤ hd))
     hge
 
 /-- **Exact integral cup length of the two-torus `Fin 2 → S^1`.** The Cartesian product of two
@@ -858,8 +853,12 @@ private lemma exists_singularCupPow_two_ne_zero_prod_topCatSphere_two_of_two_ne_
     rw [hstep, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, ha2, hb2, zero_add,
       add_zero, hcomm, two_smul]
   rw [hpow] at h0
-  obtain ⟨z, hz⟩ := TopCat.exists_singularKronecker_singularCup_fst_snd_eq_mul (k := k) S2 S2
-    (p := 2) (q := 2) (n := 4) rfl θ θ γ γ
+  let z := ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) 4).map
+    (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (S2 ⊗ S2)
+    (TopCat.singularHomologyCross S2 S2 (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) 2 2 4 rfl
+      (γ ⊗ₜ γ))
+  have hz := TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross
+    (k := k) (X := S2) (Y := S2) (p := 2) (q := 2) (n := 4) rfl θ θ γ γ
   rw [singularKronecker_singularCohomologyTopCatSphereGenerator, mul_one] at hz
   rw [two_smul] at h0
   let ab := (S2 ⊗ S2).singularCup k (λ_ _).inv (λ_ _).hom 2 2 4 rfl a b
@@ -919,16 +918,16 @@ private lemma exists_isOpenCoverRestrictedCupProduct_of_nontrivial (k : Type w) 
     have hnull : (TopPair.ofSubset ({x₀}ᶜ : Set (TopCat.sphere.{w} 1))).map.hom.Nullhomotopic := by
       let Punc : Type w := ↥({q}ᶜ : Set (sphere (0 : EuclideanSpace ℝ (ULift.{w} (Fin 2))) 1))
       let f₁ : C((TopPair.ofSubset ({x₀}ᶜ : Set (TopCat.sphere.{w} 1))).snd, Punc) :=
-        ⟨fun y ↦ ⟨hS y.1, fun hq ↦
-          y.2 ((hS.symm_apply_apply y.1).symm.trans (congrArg hS.symm hq))⟩,
-          (hS.continuous.comp continuous_subtype_val).subtype_mk _⟩
+        ⟨fun y ↦ ⟨hS y.val, fun hq ↦
+          y.property ((hS.symm_apply_apply y.val).symm.trans (congrArg hS.symm hq))⟩,
+          (hS.continuous.comp continuous_subtypeVal).subtype_mk _⟩
       let hS_inv : C(sphere (0 : EuclideanSpace ℝ (ULift.{w} (Fin 2))) 1, TopCat.sphere.{w} 1) :=
         ⟨fun z ↦ hS.symm z, hS.symm.continuous⟩
       obtain ⟨c, ⟨H⟩⟩ := nullhomotopic_inclusion_sphere_compl_singleton q
       refine ⟨hS_inv c, ⟨?_⟩⟩
       have heq : (TopPair.ofSubset ({x₀}ᶜ : Set (TopCat.sphere.{w} 1))).map.hom =
           (hS_inv.comp (ContinuousMap.subtypeVal ({q}ᶜ : Set _))).comp f₁ :=
-        ContinuousMap.ext fun y ↦ (hS.symm_apply_apply y.1).symm
+        ContinuousMap.ext fun y ↦ (hS.symm_apply_apply y.val).symm
       rw [heq]
       exact ((ContinuousMap.Homotopy.refl hS_inv).comp H).comp (ContinuousMap.Homotopy.refl f₁)
     rw [TopCat.singularCohomologyMap_eq_zero_of_nullhomotopic hnull one_ne_zero]

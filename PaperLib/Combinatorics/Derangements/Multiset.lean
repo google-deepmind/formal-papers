@@ -61,6 +61,11 @@ witnesses:
   `PaperLib.Equiv.Perm.exists_orbitCount_eq_half_sum_of_forall_two_mul_le`,
   `PaperLib.Equiv.Perm.nonempty_multisetDerangements_iff`,
   `PaperLib.Equiv.Perm.natDegree_multisetDerangementPoly_of_forall_two_mul_le`.
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Efficient Weighted Counting of Multiset Derangements*,
+  arXiv:2501.04189 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,11 +112,11 @@ partitions (`c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y)`). -/
 @[expose] def colorDerangementsCongr {β₁ β₂ ι₁ ι₂ : Type*} (e : β₁ ≃ β₂)
     {c₁ : β₁ → ι₁} {c₂ : β₂ → ι₂} (hc : ∀ x y, c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y)) :
     PaperLib.Equiv.Perm.colorDerangements c₁ ≃ PaperLib.Equiv.Perm.colorDerangements c₂ where
-  toFun σ := ⟨_root_.Equiv.permCongr e σ.1, fun y ↦ by
+  toFun σ := ⟨_root_.Equiv.permCongr e σ.val, fun y ↦ by
     simpa [_root_.Equiv.permCongr_apply] using
-      (hc (σ.1 (e.symm y)) (e.symm y)).not.mp (σ.2 (e.symm y))⟩
-  invFun τ := ⟨_root_.Equiv.permCongr e.symm τ.1, fun x ↦ by
-    simpa [_root_.Equiv.permCongr_apply, hc] using τ.2 (e x)⟩
+      (hc (σ.val (e.symm y)) (e.symm y)).not.mp (σ.property (e.symm y))⟩
+  invFun τ := ⟨_root_.Equiv.permCongr e.symm τ.val, fun x ↦ by
+    simpa [_root_.Equiv.permCongr_apply, hc] using τ.property (e x)⟩
   left_inv σ := Subtype.ext (by ext x; simp)
   right_inv τ := Subtype.ext (by ext y; simp)
 
@@ -119,21 +124,21 @@ partitions (`c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y)`). -/
 @[simp] theorem colorDerangementsCongr_apply_coe {β₁ β₂ ι₁ ι₂ : Type*} (e : β₁ ≃ β₂)
     {c₁ : β₁ → ι₁} {c₂ : β₂ → ι₂} (hc : ∀ x y, c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y))
     (σ : PaperLib.Equiv.Perm.colorDerangements c₁) :
-    ((colorDerangementsCongr e hc σ : _root_.Equiv.Perm β₂)) = _root_.Equiv.permCongr e σ.1 := rfl
+    ((colorDerangementsCongr e hc σ : _root_.Equiv.Perm β₂)) = _root_.Equiv.permCongr e σ.val := rfl
 
 /-- Underlying permutation of the inverse of `PaperLib.Equiv.colorDerangementsCongr`. -/
 @[simp] theorem colorDerangementsCongr_symm_apply_coe {β₁ β₂ ι₁ ι₂ : Type*} (e : β₁ ≃ β₂)
     {c₁ : β₁ → ι₁} {c₂ : β₂ → ι₂} (hc : ∀ x y, c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y))
     (τ : PaperLib.Equiv.Perm.colorDerangements c₂) :
     (((colorDerangementsCongr e hc).symm τ : _root_.Equiv.Perm β₁)) =
-      _root_.Equiv.permCongr e.symm τ.1 := rfl
+      _root_.Equiv.permCongr e.symm τ.val := rfl
 
 /-- `PaperLib.Equiv.colorDerangementsCongr` preserves `TauCeti.orbitCount`. -/
 theorem orbitCount_colorDerangementsCongr {β₁ β₂ ι₁ ι₂ : Type*} (e : β₁ ≃ β₂)
     {c₁ : β₁ → ι₁} {c₂ : β₂ → ι₂} (hc : ∀ x y, c₁ x = c₁ y ↔ c₂ (e x) = c₂ (e y))
     (σ : PaperLib.Equiv.Perm.colorDerangements c₁) :
     TauCeti.orbitCount (colorDerangementsCongr e hc σ : _root_.Equiv.Perm β₂) =
-      TauCeti.orbitCount σ.1 := by
+      TauCeti.orbitCount σ.val := by
   rw [colorDerangementsCongr_apply_coe, _root_.Equiv.orbitCount_permCongr]
 
 end PaperLib.Equiv
@@ -149,18 +154,18 @@ section MultisetDerangements
 `Finset.univ.biUnion A` moving every element out of every block `A i` containing it. -/
 @[expose] def multisetDerangementsOn {α ι : Type*} [DecidableEq α] [Fintype ι] (A : ι → Finset α) :
     Set (Perm (Finset.univ.biUnion A)) :=
-  {σ | ∀ i (x : Finset.univ.biUnion A), x.1 ∈ A i → (σ x).1 ∉ A i}
+  {σ | ∀ i (x : Finset.univ.biUnion A), x.val ∈ A i → (σ x).val ∉ A i}
 
 /-- Definitional unfolding of `PaperLib.Equiv.Perm.multisetDerangementsOn`. -/
 theorem multisetDerangementsOn_def {α ι : Type*} [DecidableEq α] [Fintype ι] (A : ι → Finset α) :
     multisetDerangementsOn A =
-      {σ | ∀ i (x : Finset.univ.biUnion A), x.1 ∈ A i → (σ x).1 ∉ A i} := rfl
+      {σ | ∀ i (x : Finset.univ.biUnion A), x.val ∈ A i → (σ x).val ∉ A i} := rfl
 
 /-- Membership characterization of `PaperLib.Equiv.Perm.multisetDerangementsOn`. -/
 @[grind =] theorem mem_multisetDerangementsOn_iff {α ι : Type*} [DecidableEq α] [Fintype ι]
     {A : ι → Finset α} {σ : Perm (Finset.univ.biUnion A)} :
     σ ∈ multisetDerangementsOn A ↔
-      ∀ i (x : Finset.univ.biUnion A), x.1 ∈ A i → (σ x).1 ∉ A i := Iff.rfl
+      ∀ i (x : Finset.univ.biUnion A), x.val ∈ A i → (σ x).val ∉ A i := Iff.rfl
 
 /-- Decidability of membership in `PaperLib.Equiv.Perm.multisetDerangementsOn A`. -/
 instance instDecidablePredMemMultisetDerangementsOn {α ι : Type*} [DecidableEq α] [Fintype ι]
@@ -190,7 +195,7 @@ noncomputable def biUnionEquivSigmaCard {α ι : Type*} [DecidableEq α] [Fintyp
     {A : ι → Finset α} (hA : Pairwise (_root_.Disjoint on A)) :
     ↥(Finset.univ.biUnion A) ≃ Σ i : ι, Fin (A i).card :=
   let e1 : (Σ i : ι, ↥(A i)) ≃ ↥(Finset.univ.biUnion A) :=
-    _root_.Equiv.ofBijective (fun p ↦ ⟨p.2.1, mem_biUnion.mpr ⟨p.1, mem_univ p.1, p.2.2⟩⟩)
+    _root_.Equiv.ofBijective (fun p ↦ ⟨p.2.val, mem_biUnion.mpr ⟨p.1, mem_univ p.1, p.2.property⟩⟩)
       ⟨by
         rintro ⟨i, ⟨a, ha⟩⟩ ⟨j, ⟨b, hb⟩⟩ h; obtain rfl : a = b := congrArg Subtype.val h
         have hij : i = j := by by_contra hne; exact Finset.disjoint_left.mp (hA hne) ha hb
@@ -202,12 +207,13 @@ noncomputable def biUnionEquivSigmaCard {α ι : Type*} [DecidableEq α] [Fintyp
 private theorem biUnionEquivSigmaCard_fst_eq_iff {α ι : Type*} [DecidableEq α] [Fintype ι]
     {A : ι → Finset α} (hA : Pairwise (_root_.Disjoint on A))
     (x : ↥(Finset.univ.biUnion A)) (i : ι) :
-    (biUnionEquivSigmaCard hA x).1 = i ↔ x.1 ∈ A i := by
+    (biUnionEquivSigmaCard hA x).1 = i ↔ x.val ∈ A i := by
   have hx := (biUnionEquivSigmaCard hA).symm_apply_apply x
   set p := biUnionEquivSigmaCard hA x
-  have hmem : ((biUnionEquivSigmaCard hA).symm p).1 ∈ A p.1 := by
+  have hmem : ((biUnionEquivSigmaCard hA).symm p).val ∈ A p.1 := by
     dsimp [biUnionEquivSigmaCard]
-    exact ((Fintype.equivFin (A p.1)).symm ((finCongr (Fintype.card_coe (A p.1))).symm p.2)).2
+    exact ((Fintype.equivFin (A p.1)).symm ((finCongr (Fintype.card_coe
+        (A p.1))).symm p.2)).property
   rw [hx] at hmem
   exact ⟨by rintro rfl; exact hmem,
     fun hi ↦ by by_contra hne; exact Finset.disjoint_left.mp (hA hne) hmem hi⟩
@@ -235,13 +241,13 @@ private theorem biUnionEquivSigmaCard_fst_eq_iff {α ι : Type*} [DecidableEq α
 @[simp] theorem multisetDerangementsOnEquiv_apply_coe {α ι : Type*} [DecidableEq α] [Fintype ι]
     {A : ι → Finset α} (hA : Pairwise (_root_.Disjoint on A)) (σ : multisetDerangementsOn A) :
     ((multisetDerangementsOnEquiv hA σ : Perm (Σ i : ι, Fin (A i).card))) =
-      (biUnionEquivSigmaCard hA).permCongr σ.1 := rfl
+      (biUnionEquivSigmaCard hA).permCongr σ.val := rfl
 
 /-- `PaperLib.Equiv.Perm.multisetDerangementsOnEquiv` preserves `TauCeti.orbitCount`. -/
 theorem orbitCount_multisetDerangementsOnEquiv {α ι : Type*} [DecidableEq α] [Fintype ι]
     {A : ι → Finset α} (hA : Pairwise (_root_.Disjoint on A)) (σ : multisetDerangementsOn A) :
     TauCeti.orbitCount (multisetDerangementsOnEquiv hA σ : Perm (Σ i : ι, Fin (A i).card)) =
-      TauCeti.orbitCount σ.1 := by
+      TauCeti.orbitCount σ.val := by
   rw [multisetDerangementsOnEquiv_apply_coe, _root_.Equiv.orbitCount_permCongr]
 
 /-- Cardinality equality between `multisetDerangementsOn A` and
@@ -337,20 +343,20 @@ private noncomputable def fiberPermSplitEquiv {ι : Type*} [Fintype ι]
     {σ : Perm (Σ i, Fin (k i)) // ∀ v ∈ Finset.univ.sigma f, (σ v).1 = v.1} ≃
       Σ ψ : ((i : ι) → (↥(f i) ↪ Fin (k i))),
         {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥(Finset.univ.sigma f),
-          σ v.1 = ⟨v.1.1, ψ v.1.1 ⟨v.1.2, (mem_sigma.mp v.2).2⟩⟩} :=
+          σ v.val = ⟨v.val.1, ψ v.val.1 ⟨v.val.2, (mem_sigma.mp v.property).2⟩⟩} :=
   { toFun := fun ⟨σ, hσ⟩ ↦
       ⟨fiberInj f σ hσ, ⟨σ, fun ⟨⟨i, a⟩, ha⟩ ↦ by
         have hc := hσ ⟨i, a⟩ ha
         refine Sigma.ext hc ?_
         rw [Fin.heq_ext_iff (congrArg k hc)]
         rfl⟩⟩
-    invFun := fun ⟨_, σ⟩ ↦ ⟨σ.1, fun v hv ↦ by rw [σ.2 ⟨v, hv⟩]⟩
+    invFun := fun ⟨_, σ⟩ ↦ ⟨σ.val, fun v hv ↦ by rw [σ.property ⟨v, hv⟩]⟩
     left_inv := fun ⟨_, _⟩ ↦ rfl
     right_inv := fun ⟨ψ, σ⟩ ↦ by
-      have hψ : fiberInj f σ.1 (fun v hv ↦ by rw [σ.2 ⟨v, hv⟩]) = ψ := by
+      have hψ : fiberInj f σ.val (fun v hv ↦ by rw [σ.property ⟨v, hv⟩]) = ψ := by
         ext i ⟨a, ha⟩
-        have h := σ.2 ⟨⟨i, a⟩, mem_sigma.mpr ⟨mem_univ i, ha⟩⟩
-        change (σ.1 ⟨i, a⟩).2.val = (ψ i ⟨a, ha⟩).val
+        have h := σ.property ⟨⟨i, a⟩, mem_sigma.mpr ⟨mem_univ i, ha⟩⟩
+        change (σ.val ⟨i, a⟩).2.val = (ψ i ⟨a, ha⟩).val
         rw [h]
       refine Sigma.ext hψ ((Subtype.heq_iff_coe_eq ?_).mpr rfl)
       intro τ; simp only [hψ] }
@@ -425,7 +431,7 @@ theorem multisetDerangementPoly_eq_pochhammerEval {ι : Type*} [Fintype ι] [Dec
           x ^ TauCeti.orbitCount σ) =
         (-1 : ℤ[X]) ^ (∑ i, (k i - (g i).card)) *
           ∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v ∈ s, (σ v).1 = v.1},
-            x ^ TauCeti.orbitCount σ.1 := by
+            x ^ TauCeti.orbitCount σ.val := by
       have hite : ∀ σ : Perm (Σ i, Fin (k i)),
           (-1 : ℤ[X]) ^ (eCompl.symm g).card *
             (if ∀ v ∈ eCompl.symm g, (σ v).1 = v.1 then (1 : ℤ[X]) else 0) *
@@ -445,19 +451,19 @@ theorem multisetDerangementPoly_eq_pochhammerEval {ι : Type*} [Fintype ι] [Dec
     dsimp [fiberPermSplitEquiv]
     have hsplit : ∀ ψ : (i : ι) → (↥(f i) ↪ Fin (k i)),
         (∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s,
-            σ v.1 = ⟨v.1.1, ψ v.1.1 ⟨v.1.2, (mem_sigma.mp v.2).2⟩⟩},
-          x ^ TauCeti.orbitCount σ.1) =
+            σ v.val = ⟨v.val.1, ψ v.val.1 ⟨v.val.2, (mem_sigma.mp v.property).2⟩⟩},
+          x ^ TauCeti.orbitCount σ.val) =
         (∏ i, x ^ closedCycleCount (f i) (ψ i)) *
           (ascPochhammer ℤ[X] (∑ i, (g i).card)).eval x := by
       intro ψ
       let Φ : ↥s ↪ (Σ i, Fin (k i)) :=
-        ⟨fun v ↦ ⟨v.1.1, ψ v.1.1 ⟨v.1.2, (mem_sigma.mp v.2).2⟩⟩, by
+        ⟨fun v ↦ ⟨v.val.1, ψ v.val.1 ⟨v.val.2, (mem_sigma.mp v.property).2⟩⟩, by
           rintro ⟨⟨i, a⟩, ha⟩ ⟨⟨j, b⟩, hb⟩ h; dsimp at h
           obtain rfl : i = j := congrArg Sigma.fst h
           exact Subtype.ext (Sigma.ext rfl (heq_of_eq (congrArg (Subtype.val : ↥(f i) → Fin (k i))
             ((ψ i).injective (eq_of_heq (Sigma.ext_iff.mp h).2)))))⟩
-      have heqσ : ∀ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.1 = Φ v},
-          TauCeti.orbitCount σ.1 = (∑ i, closedCycleCount (f i) (ψ i)) +
+      have heqσ : ∀ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.val = Φ v},
+          TauCeti.orbitCount σ.val = (∑ i, closedCycleCount (f i) (ψ i)) +
             TauCeti.orbitCount (permExtendInjEquiv s Φ σ) := fun σ ↦ by
         rw [orbitCount_permExtendInjEquiv s Φ σ, closedCycleCount_sigma f ψ]
       have hcard_compl : Fintype.card {v : Σ i, Fin (k i) // v ∉ s} = ∑ i, (g i).card := by
@@ -468,8 +474,8 @@ theorem multisetDerangementPoly_eq_pochhammerEval {ι : Type*} [Fintype ι] [Dec
           exact Finset.sum_congr rfl fun i _ ↦
             Nat.sub_add_cancel (by simpa using (g i).card_le_univ)
         omega
-      have h1 : (∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.1 = Φ v},
-            x ^ TauCeti.orbitCount σ.1) = (∏ i, x ^ closedCycleCount (f i) (ψ i)) *
+      have h1 : (∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.val = Φ v},
+            x ^ TauCeti.orbitCount σ.val) = (∏ i, x ^ closedCycleCount (f i) (ψ i)) *
             ∑ τ : Perm {v : Σ i, Fin (k i) // v ∉ s}, x ^ TauCeti.orbitCount τ := by
         simp_rw [heqσ, pow_add, ← Finset.mul_sum, Finset.prod_pow_eq_pow_sum]; congr 1
         exact (permExtendInjEquiv s Φ).sum_comp
@@ -480,15 +486,15 @@ theorem multisetDerangementPoly_eq_pochhammerEval {ι : Type*} [Fintype ι] [Dec
         | succ n ih =>
           rw [ascPochhammer_succ_right, Polynomial.eval_mul, Polynomial.eval_add,
             Polynomial.eval_X, Polynomial.eval_natCast, ih, ascPochhammer_succ_right]
-      change ∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.1 = Φ v},
-        x ^ TauCeti.orbitCount σ.1 = _
+      change ∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s, σ v.val = Φ v},
+        x ^ TauCeti.orbitCount σ.val = _
       rw [h1, show (∑ τ : Perm {v : Σ i, Fin (k i) // v ∉ s}, x ^ TauCeti.orbitCount τ) =
           ascPochhammer ℤ (Fintype.card {v : Σ i, Fin (k i) // v ∉ s}) from
         sum_X_pow_orbitCount ℤ, hcard_compl, hev_poch]
     rw [show (∑ ψ : (i : ι) → (↥(f i) ↪ Fin (k i)),
           ∑ σ : {σ : Perm (Σ i, Fin (k i)) // ∀ v : ↥s,
-            σ v.1 = ⟨v.1.1, ψ v.1.1 ⟨v.1.2, (mem_sigma.mp v.2).2⟩⟩},
-          x ^ TauCeti.orbitCount σ.1) =
+            σ v.val = ⟨v.val.1, ψ v.val.1 ⟨v.val.2, (mem_sigma.mp v.property).2⟩⟩},
+          x ^ TauCeti.orbitCount σ.val) =
         ∑ ψ : (i : ι) → (↥(f i) ↪ Fin (k i)),
           (∏ i, x ^ closedCycleCount (f i) (ψ i)) *
             (ascPochhammer ℤ[X] (∑ i, (g i).card)).eval x from
@@ -667,8 +673,8 @@ theorem two_mul_orbitCount_le_card_of_mem_colorDerangements {β ι : Type*} [Fin
     2 * TauCeti.orbitCount σ ≤ Fintype.card β := by
   classical
   rw [orbitCount_eq_card_parts_partition]
-  have hsupp : σ.support = Finset.univ :=
-    Finset.eq_univ_iff_forall.mpr fun x ↦ mem_support.mpr fun h ↦ hσ x (congrArg c h)
+  have hsupp : σ.supportFinset = Finset.univ :=
+    Finset.eq_univ_iff_forall.mpr fun x ↦ mem_supportFinset_iff.mpr fun h ↦ hσ x (congrArg c h)
   rw [parts_partition_eq_cycleType hsupp]
   have hle : σ.cycleType.card • 2 ≤ σ.cycleType.sum :=
     Multiset.card_nsmul_le_sum fun _ hn ↦ two_le_of_mem_cycleType hn

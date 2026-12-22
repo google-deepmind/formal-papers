@@ -253,12 +253,6 @@ theorem integral_cexp_neg_mul_rpow_Ioi {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 
 
 /-! ### Right-half-plane ray asymptotic for `Complex.besselI` (all `ν : ℝ`, `0 < w.re`) -/
 
-private lemma ofReal_mul_cpow {a : ℝ} (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) (s : ℂ) :
-    ((a : ℂ) * z) ^ s = (a : ℂ) ^ s * z ^ s := by
-  have ha' : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr ha.ne'
-  rw [cpow_def_of_ne_zero (mul_ne_zero ha' hz), log_ofReal_mul ha hz, ofReal_log ha.le,
-    add_mul, exp_add, ← cpow_def_of_ne_zero ha', ← cpow_def_of_ne_zero hz]
-
 private lemma integrableOn_exp_neg_mul_rpow_Ioi {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     IntegrableOn (fun u : ℝ ↦ Real.exp (-b * u) * u ^ (a - 1)) (Ioi 0) := by
   have hG := Real.GammaIntegral_convergent ha
@@ -376,10 +370,10 @@ private lemma scaled_besselI_eq_laplace_integral {ν r : ℝ} (hν : -1 / 2 < ν
   have h2pirw : ((2 * (Real.pi : ℂ) * ((r : ℂ) * w)) ^ ((1 / 2 : ℝ) : ℂ)) =
       (((2 * Real.pi * r) ^ (1 / 2 : ℝ) : ℝ) : ℂ) * w ^ ((1 / 2 : ℝ) : ℂ) := by
     rw [show (2 : ℂ) * (Real.pi : ℂ) * ((r : ℂ) * w) = ((2 * Real.pi * r : ℝ) : ℂ) * w by
-      push_cast; ring, ofReal_mul_cpow (by positivity) hw0, ofReal_cpow (by positivity)]
+      push_cast; ring, ofReal_mul_cpow (by positivity), ofReal_cpow (by positivity)]
   have hrw2 : (((r : ℂ) * w / 2) ^ (ν : ℂ)) = (((r / 2) ^ ν : ℝ) : ℂ) * w ^ (ν : ℂ) := by
     rw [show (r : ℂ) * w / 2 = ((r / 2 : ℝ) : ℂ) * w by push_cast; ring,
-      ofReal_mul_cpow (by positivity) hw0, ofReal_cpow (by positivity)]
+      ofReal_mul_cpow (by positivity), ofReal_cpow (by positivity)]
   have hreal_pref :
       (2 * Real.pi * r) ^ (1 / 2 : ℝ) * (r / 2) ^ ν * r⁻¹ * (2 / r) ^ (ν - 1 / 2) /
         Real.sqrt Real.pi = 1 := by
@@ -1026,7 +1020,7 @@ theorem cpow_half_mul_cexp_neg_mul_besselI_one_half {z : ℂ} (hz : z ≠ 0) :
     have hhalf_pos : (0 : ℝ) < 1 / 2 := by norm_num
     rw [show 2 * (Real.pi : ℂ) * z = ((2 * Real.pi : ℝ) : ℂ) * z by push_cast; ring,
       show z / 2 = ((1 / 2 : ℝ) : ℂ) * z by push_cast; ring,
-      ofReal_mul_cpow h2pi_pos hz, ofReal_mul_cpow hhalf_pos hz,
+      ofReal_mul_cpow h2pi_pos.le, ofReal_mul_cpow hhalf_pos.le,
       ← ofReal_cpow h2pi_pos.le, ← ofReal_cpow hhalf_pos.le]
     have hreal : (2 * Real.pi) ^ (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ (1 / 2 : ℝ) = Real.sqrt Real.pi := by
       rw [← Real.mul_rpow h2pi_pos.le hhalf_pos.le,

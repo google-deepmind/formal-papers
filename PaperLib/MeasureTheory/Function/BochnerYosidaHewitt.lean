@@ -36,6 +36,11 @@ Univ. Comenian. (N.S.)* **66**(1) (1997), Section 5; Diestel--Uhl, *Vector Measu
   `bochnerL1BidualCA E μ` with `MeasureTheory.norm_bochnerL1BidualCAProj_le`,
   `MeasureTheory.bochnerL1BidualCAProj_eq_of_decomp`, and
   `MeasureTheory.isLProjection_bochnerL1BidualCAProj`.
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -177,8 +182,8 @@ theorem bochnerL1Indicator_disjoint_union {A B : Set Ω} (hA : MeasurableSet A)
 /-- Every measurable indicator multiplier `bochnerL1Indicator E μ B` is an $L$-projection on
 `Lp E 1 μ`. -/
 theorem isLProjection_bochnerL1Indicator {B : Set Ω} (hB : MeasurableSet B) :
-    NormedSpace.IsLProjection (Lp E 1 μ) (bochnerL1Indicator E μ B) := by
-  refine NormedSpace.isLProjection_def.mpr
+    IsLprojection (Lp E 1 μ) (bochnerL1Indicator E μ B) := by
+  refine
     ⟨by rw [IsIdempotentElem, bochnerL1Indicator_mul E μ hB hB, Set.inter_self], fun f ↦ ?_⟩
   rw [show ((1 - bochnerL1Indicator E μ B) • f : Lp E 1 μ) = bochnerL1Indicator E μ Bᶜ f by
     rw [bochnerL1Indicator_one_sub E μ hB]; rfl]
@@ -257,7 +262,7 @@ theorem bochnerL1BidualMul_disjoint_union {A B : Set Ω} (hA : MeasurableSet A)
 /-- Every bitranspose indicator multiplier `bochnerL1BidualMul E μ B` is an $L$-projection on
 `StrongDual ℝ (StrongDual ℝ (Lp E 1 μ))`. -/
 theorem isLProjection_bochnerL1BidualMul {B : Set Ω} (hB : MeasurableSet B) :
-    NormedSpace.IsLProjection (StrongDual ℝ (StrongDual ℝ (Lp E 1 μ)))
+    IsLprojection (StrongDual ℝ (StrongDual ℝ (Lp E 1 μ)))
       (bochnerL1BidualMul E μ B) :=
   (isLProjection_bochnerL1Indicator E μ hB).precomp.precomp
 
@@ -267,7 +272,7 @@ theorem norm_bochnerL1BidualMul_union (Φ : StrongDual ℝ (StrongDual ℝ (Lp E
     ‖bochnerL1BidualMul E μ (A ∪ B) Φ‖ =
       ‖bochnerL1BidualMul E μ A Φ‖ + ‖bochnerL1BidualMul E μ B Φ‖ := by
   have hL := isLProjection_bochnerL1BidualMul E μ hA
-  have hdecomp := hL.norm_eq (bochnerL1BidualMul E μ (A ∪ B) Φ)
+  have hdecomp := hL.Lnorm (bochnerL1BidualMul E μ (A ∪ B) Φ)
   have hp1 : bochnerL1BidualMul E μ A (bochnerL1BidualMul E μ (A ∪ B) Φ) =
       bochnerL1BidualMul E μ A Φ := by
     have hm : bochnerL1BidualMul E μ A * bochnerL1BidualMul E μ (A ∪ B) =
@@ -395,7 +400,7 @@ theorem norm_add_of_bochnerL1BidualCA_of_singular
   have hΘBc' : ‖bochnerL1BidualMul E μ Bᶜ Θ‖ < η := hΘBc.trans_le (min_le_right _ _)
   have hsplit (Ψ : StrongDual ℝ (StrongDual ℝ (Lp E 1 μ))) :
       ‖Ψ‖ = ‖bochnerL1BidualMul E μ B Ψ‖ + ‖bochnerL1BidualMul E μ Bᶜ Ψ‖ := by
-    have hL := (isLProjection_bochnerL1BidualMul E μ hB).norm_eq Ψ
+    have hL := (isLProjection_bochnerL1BidualMul E μ hB).Lnorm Ψ
     have hp2 : (1 - bochnerL1BidualMul E μ B) • Ψ = bochnerL1BidualMul E μ Bᶜ Ψ := by
       change (1 - bochnerL1BidualMul E μ B) Ψ = _
       rw [bochnerL1BidualMul_one_sub E μ hB]
@@ -640,9 +645,9 @@ theorem bochnerL1BidualCAProj_eq_of_decomp
 /-- `bochnerL1BidualCAProj E μ` is an $L$-projection on
 `StrongDual ℝ (StrongDual ℝ (Lp E 1 μ))`. -/
 theorem isLProjection_bochnerL1BidualCAProj :
-    NormedSpace.IsLProjection (StrongDual ℝ (StrongDual ℝ (Lp E 1 μ)))
+    IsLprojection (StrongDual ℝ (StrongDual ℝ (Lp E 1 μ)))
       (bochnerL1BidualCAProj E μ) := by
-  refine NormedSpace.isLProjection_def.mpr ⟨ContinuousLinearMap.ext fun Φ ↦ ?_, fun Φ ↦ ?_⟩
+  refine ⟨ContinuousLinearMap.ext fun Φ ↦ ?_, fun Φ ↦ ?_⟩
   · change bochnerL1BidualCAProj E μ (bochnerL1BidualCAProj E μ Φ) =
       bochnerL1BidualCAProj E μ Φ
     exact bochnerL1BidualCAProj_eq_of_decomp E μ (bochnerL1BidualCAProj_mem E μ Φ)

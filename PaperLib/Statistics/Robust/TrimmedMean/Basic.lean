@@ -30,6 +30,11 @@ under strong and Huber contamination.
   `ProbabilityTheory.abs_trimmedMeanSC_sub_le_of_mem_trimSCGoodSet`,
   `ProbabilityTheory.abs_trimmedMeanHuber_sub_le_of_mem_trimHuberGoodSet`: measurable good-inlier
   sets and deterministic adversarial robustness guarantees.
+
+## References
+
+* Sreejeet Maity, Aritra Mitra, *Corruption-Tolerant Asynchronous Q-Learning with Near-Optimal
+  Rates*, arXiv:2509.08933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,29 +134,29 @@ theorem Measurable.clipInterval {Ω : Type*} [MeasurableSpace Ω] {a b x : Ω �
 
 /-- First half of a finite sample `x : Fin M → ℝ`. -/
 def firstHalfSample {M : ℕ} (x : Fin M → ℝ) : Fin (M / 2) → ℝ :=
-  fun i ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩
+  fun i ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.firstHalfSample`. -/
 theorem firstHalfSample_def {M : ℕ} (x : Fin M → ℝ) :
-    firstHalfSample x = fun i ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩ := (rfl)
+    firstHalfSample x = fun i ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩ := (rfl)
 
 /-- Coordinate evaluation of `ProbabilityTheory.firstHalfSample`. -/
 @[simp, grind =]
 theorem firstHalfSample_apply {M : ℕ} (x : Fin M → ℝ) (i : Fin (M / 2)) :
-    firstHalfSample x i = x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩ := (rfl)
+    firstHalfSample x i = x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩ := (rfl)
 
 /-- Second half of a finite sample `x : Fin M → ℝ`. -/
 def secondHalfSample {M : ℕ} (x : Fin M → ℝ) : Fin (M - M / 2) → ℝ :=
-  fun j ↦ x ⟨M / 2 + j.1, by omega⟩
+  fun j ↦ x ⟨M / 2 + j.val, by omega⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.secondHalfSample`. -/
 theorem secondHalfSample_def {M : ℕ} (x : Fin M → ℝ) :
-    secondHalfSample x = fun j ↦ x ⟨M / 2 + j.1, by omega⟩ := (rfl)
+    secondHalfSample x = fun j ↦ x ⟨M / 2 + j.val, by omega⟩ := (rfl)
 
 /-- Coordinate evaluation of `ProbabilityTheory.secondHalfSample`. -/
 @[simp, grind =]
 theorem secondHalfSample_apply {M : ℕ} (x : Fin M → ℝ) (j : Fin (M - M / 2)) :
-    secondHalfSample x j = x ⟨M / 2 + j.1, by omega⟩ := (rfl)
+    secondHalfSample x j = x ⟨M / 2 + j.val, by omega⟩ := (rfl)
 
 /-- Measurability of `ProbabilityTheory.firstHalfSample`. -/
 @[fun_prop]
@@ -175,15 +180,15 @@ theorem trimLowerIdx_def (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) :
 
 /-- Complementary upper order-statistic index `K₁ - 1 - trimLowerIdx K₁ hK ζ`. -/
 noncomputable def trimUpperIdx (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) : Fin K₁ :=
-  ⟨K₁ - 1 - (trimLowerIdx K₁ hK ζ).1, by omega⟩
+  ⟨K₁ - 1 - (trimLowerIdx K₁ hK ζ).val, by omega⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.trimUpperIdx`. -/
 theorem trimUpperIdx_def (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) :
-    trimUpperIdx K₁ hK ζ = ⟨K₁ - 1 - (trimLowerIdx K₁ hK ζ).1, by omega⟩ := (rfl)
+    trimUpperIdx K₁ hK ζ = ⟨K₁ - 1 - (trimLowerIdx K₁ hK ζ).val, by omega⟩ := (rfl)
 
 /-- Natural-number value of `ProbabilityTheory.trimUpperIdx`. -/
 theorem trimUpperIdx_val (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) :
-    (trimUpperIdx K₁ hK ζ).1 = K₁ - 1 - (trimLowerIdx K₁ hK ζ).1 := (rfl)
+    (trimUpperIdx K₁ hK ζ).val = K₁ - 1 - (trimLowerIdx K₁ hK ζ).val := (rfl)
 
 /-- The lower trimming index is always at most the upper trimming index. -/
 theorem trimLowerIdx_le_trimUpperIdx (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) :
@@ -195,7 +200,7 @@ theorem trimLowerIdx_le_trimUpperIdx (K₁ : ℕ) (hK : 0 < K₁) (ζ : ℝ) :
 /-- When `0 ≤ ζ < 1 / 2`, the lower trimming index equals `Nat.floor (ζ * K₁)`. -/
 theorem trimLowerIdx_val_eq_floor {K₁ : ℕ} (hK : 0 < K₁) {ζ : ℝ} (h0 : 0 ≤ ζ)
     (h1 : ζ < 1 / 2) :
-    (trimLowerIdx K₁ hK ζ).1 = Nat.floor (ζ * K₁) := by
+    (trimLowerIdx K₁ hK ζ).val = Nat.floor (ζ * K₁) := by
   rw [trimLowerIdx_def]
   dsimp only
   rw [max_eq_left h0]
@@ -214,7 +219,7 @@ theorem trimLowerIdx_margin_bounds {M : ℕ} (hM : 2 ≤ M) {η ζ : ℝ}
     (hη : 0 ≤ η) (h12η : 12 * η ≤ ζ) (hζ : ζ ≤ 1 / 4) :
     let K₁ := M / 2
     let hK₁ : 0 < K₁ := Nat.div_pos hM (by norm_num)
-    let m := (trimLowerIdx K₁ hK₁ ζ).1
+    let m := (trimLowerIdx K₁ hK₁ ζ).val
     let k := Nat.floor (η * M)
     k ≤ m ∧ m + k ≤ K₁ - 1 ∧ m + k ≤ K₁ - 1 - m - k ∧ K₁ - 1 - m + k ≤ K₁ - 1 := by
   intro K₁ hK₁ m k
@@ -324,7 +329,7 @@ theorem measurable_trimUpperQuantile {M : ℕ} (ζ : ℝ) :
 
 private lemma orderStatistic_neg {K₁ : ℕ} (y : Fin K₁ → ℝ) (k : Fin K₁) :
     TauCeti.orderStatistic k (-y) =
-      -TauCeti.orderStatistic ⟨K₁ - 1 - k.1, by omega⟩ y := by
+      -TauCeti.orderStatistic ⟨K₁ - 1 - k.val, by omega⟩ y := by
   refine eq_of_forall_ge_iff fun t ↦ ?_
   rw [TauCeti.orderStatistic_le_iff, neg_le, ← not_lt, TauCeti.orderStatistic_lt_iff]
   dsimp only
@@ -535,7 +540,7 @@ noncomputable def trimSCGoodSet (M : ℕ) (η δ μ σ : ℝ) : Set (Fin M → �
     let ζ := 12 * η + 128 * Real.log (4 / δ) / M
     let K₁ := M / 2; let K₂ := M - M / 2; let hK₁ : 0 < K₁ := Nat.div_pos hM (by norm_num)
     let y := firstHalfSample x; let z := secondHalfSample x
-    let m := (trimLowerIdx K₁ hK₁ ζ).1; let k := Nat.floor (η * M)
+    let m := (trimLowerIdx K₁ hK₁ ζ).val; let k := Nat.floor (η * M)
     let aL := TauCeti.orderStatistic ⟨m - k, by omega⟩ y
     let aU := TauCeti.orderStatistic ⟨min (m + k) (K₁ - 1), by omega⟩ y
     let bL := TauCeti.orderStatistic ⟨K₁ - 1 - m - k, by omega⟩ y
@@ -554,7 +559,7 @@ theorem trimSCGoodSet_def (M : ℕ) (η δ μ σ : ℝ) :
         let ζ := 12 * η + 128 * Real.log (4 / δ) / M
         let K₁ := M / 2; let K₂ := M - M / 2; let hK₁ : 0 < K₁ := Nat.div_pos hM (by norm_num)
         let y := firstHalfSample x; let z := secondHalfSample x
-        let m := (trimLowerIdx K₁ hK₁ ζ).1; let k := Nat.floor (η * M)
+        let m := (trimLowerIdx K₁ hK₁ ζ).val; let k := Nat.floor (η * M)
         let aL := TauCeti.orderStatistic ⟨m - k, by omega⟩ y
         let aU := TauCeti.orderStatistic ⟨min (m + k) (K₁ - 1), by omega⟩ y
         let bL := TauCeti.orderStatistic ⟨K₁ - 1 - m - k, by omega⟩ y
@@ -574,7 +579,7 @@ theorem mem_trimSCGoodSet_iff {M : ℕ} {η δ μ σ : ℝ} {x : Fin M → ℝ} 
         let ζ := 12 * η + 128 * Real.log (4 / δ) / M
         let K₁ := M / 2; let K₂ := M - M / 2; let hK₁ : 0 < K₁ := Nat.div_pos hM (by norm_num)
         let y := firstHalfSample x; let z := secondHalfSample x
-        let m := (trimLowerIdx K₁ hK₁ ζ).1; let k := Nat.floor (η * M)
+        let m := (trimLowerIdx K₁ hK₁ ζ).val; let k := Nat.floor (η * M)
         let aL := TauCeti.orderStatistic ⟨m - k, by omega⟩ y
         let aU := TauCeti.orderStatistic ⟨min (m + k) (K₁ - 1), by omega⟩ y
         let bL := TauCeti.orderStatistic ⟨K₁ - 1 - m - k, by omega⟩ y
@@ -592,7 +597,7 @@ theorem measurableSet_trimSCGoodSet (M : ℕ) (η δ μ σ : ℝ) :
   · have hK₁ : 0 < M / 2 := Nat.div_pos hM (by norm_num)
     set ζ := 12 * η + 128 * Real.log (4 / δ) / M
     set K₁ := M / 2; set K₂ := M - M / 2
-    set m := (trimLowerIdx K₁ hK₁ ζ).1; set k := Nat.floor (η * M)
+    set m := (trimLowerIdx K₁ hK₁ ζ).val; set k := Nat.floor (η * M)
     let aL : (Fin M → ℝ) → ℝ :=
       fun x ↦ TauCeti.orderStatistic ⟨m - k, by omega⟩ (firstHalfSample x)
     let aU : (Fin M → ℝ) → ℝ :=
@@ -693,7 +698,7 @@ private lemma card_filter_firstHalfSample_ne_le {M : ℕ} (x xTilde : Fin M → 
       firstHalfSample xTilde i ≠ firstHalfSample x i).card ≤
     (Finset.univ.filter fun k : Fin M ↦ xTilde k ≠ x k).card :=
   Finset.card_le_card_of_injOn
-    (fun i ↦ ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩)
+    (fun i ↦ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩)
     (fun _ hi ↦ by
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
       exact hi)
@@ -703,15 +708,15 @@ private lemma card_filter_secondHalfSample_ne_le {M : ℕ} (x xTilde : Fin M →
     (Finset.univ.filter fun j : Fin (M - M / 2) ↦
       secondHalfSample xTilde j ≠ secondHalfSample x j).card ≤
     (Finset.univ.filter fun k : Fin M ↦ xTilde k ≠ x k).card :=
-  Finset.card_le_card_of_injOn (fun j ↦ ⟨M / 2 + j.1, by omega⟩)
+  Finset.card_le_card_of_injOn (fun j ↦ ⟨M / 2 + j.val, by omega⟩)
     (fun _ hj ↦ by
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       exact hj)
     (fun _ _ _ _ h ↦ Fin.ext (by have h1 := congrArg Fin.val h; dsimp only at h1; omega))
 
 private lemma orderStatistic_sub_le_of_card_ne_le {n : ℕ} {x y : Fin n → ℝ} {k : ℕ}
-    (hk : (Finset.univ.filter fun i ↦ y i ≠ x i).card ≤ k) (r : Fin n) (hkr : k ≤ r.1) :
-    TauCeti.orderStatistic ⟨r.1 - k, by omega⟩ x ≤ TauCeti.orderStatistic r y := by
+    (hk : (Finset.univ.filter fun i ↦ y i ≠ x i).card ≤ k) (r : Fin n) (hkr : k ≤ r.val) :
+    TauCeti.orderStatistic ⟨r.val - k, by omega⟩ x ≤ TauCeti.orderStatistic r y := by
   set t := TauCeti.orderStatistic r y
   rw [TauCeti.orderStatistic_le_iff]; dsimp only
   have hry := (TauCeti.orderStatistic_le_iff r y t).mp le_rfl
@@ -723,11 +728,11 @@ private lemma orderStatistic_sub_le_of_card_ne_le {n : ℕ} {x y : Fin n → ℝ
   have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _); omega
 
 private lemma orderStatistic_le_add_of_card_ne_le {n : ℕ} {x y : Fin n → ℝ} {k : ℕ}
-    (hk : (Finset.univ.filter fun i ↦ y i ≠ x i).card ≤ k) (r : Fin n) (hrk : r.1 + k < n) :
-    TauCeti.orderStatistic r y ≤ TauCeti.orderStatistic ⟨r.1 + k, hrk⟩ x := by
-  set t := TauCeti.orderStatistic ⟨r.1 + k, hrk⟩ x
+    (hk : (Finset.univ.filter fun i ↦ y i ≠ x i).card ≤ k) (r : Fin n) (hrk : r.val + k < n) :
+    TauCeti.orderStatistic r y ≤ TauCeti.orderStatistic ⟨r.val + k, hrk⟩ x := by
+  set t := TauCeti.orderStatistic ⟨r.val + k, hrk⟩ x
   rw [TauCeti.orderStatistic_le_iff]
-  have hrx := (TauCeti.orderStatistic_le_iff ⟨r.1 + k, hrk⟩ x t).mp le_rfl
+  have hrx := (TauCeti.orderStatistic_le_iff ⟨r.val + k, hrk⟩ x t).mp le_rfl
   dsimp only at hrx
   have hsub : (Finset.univ.filter fun i ↦ x i ≤ t) ⊆
       (Finset.univ.filter fun i ↦ y i ≤ t) ∪ (Finset.univ.filter fun i ↦ y i ≠ x i) := by
@@ -756,7 +761,7 @@ theorem abs_trimmedMeanSC_sub_le_of_mem_trimSCGoodSet
   have hK₂ : 0 < M - M / 2 := by omega
   set y := firstHalfSample x; set z := secondHalfSample x
   set yTilde := firstHalfSample xTilde; set zTilde := secondHalfSample xTilde
-  set m := (trimLowerIdx (M / 2) hK₁ ζ).1; set k := Nat.floor (η * M)
+  set m := (trimLowerIdx (M / 2) hK₁ ζ).val; set k := Nat.floor (η * M)
   have hk_card : (Finset.univ.filter fun i ↦ xTilde i ≠ x i).card ≤ k := Nat.le_floor hdiff
   have hk_y : (Finset.univ.filter fun i ↦ yTilde i ≠ y i).card ≤ k :=
     (card_filter_firstHalfSample_ne_le x xTilde).trans hk_card
@@ -783,20 +788,20 @@ theorem abs_trimmedMeanSC_sub_le_of_mem_trimSCGoodSet
     rw [haHat_eq]; exact orderStatistic_sub_le_of_card_ne_le hk_y ⟨m, by omega⟩ hkm
   have haHat_le : aHat ≤ aU := by
     rw [haHat_eq]
-    have hrk1 : (⟨m, by omega⟩ : Fin (M / 2)).1 + k < M / 2 := by dsimp only; omega
-    have haU_eq : TauCeti.orderStatistic ⟨(⟨m, by omega⟩ : Fin (M / 2)).1 + k, hrk1⟩ y = aU := by
+    have hrk1 : (⟨m, by omega⟩ : Fin (M / 2)).val + k < M / 2 := by dsimp only; omega
+    have haU_eq : TauCeti.orderStatistic ⟨(⟨m, by omega⟩ : Fin (M / 2)).val + k, hrk1⟩ y = aU := by
       congr 1; ext; dsimp only; rw [hmin1]
     exact (orderStatistic_le_add_of_card_ne_le hk_y ⟨m, by omega⟩ hrk1).trans_eq haU_eq
   have hbL_le : bL ≤ bHat := by
     rw [hbHat_eq]
-    have hkr2 : k ≤ (⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).1 := by dsimp only; omega
+    have hkr2 : k ≤ (⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).val := by dsimp only; omega
     exact orderStatistic_sub_le_of_card_ne_le hk_y ⟨M / 2 - 1 - m, by omega⟩ hkr2
   have hbHat_le : bHat ≤ bU := by
     rw [hbHat_eq]
-    have hrk2 : (⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).1 + k < M / 2 := by
+    have hrk2 : (⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).val + k < M / 2 := by
       dsimp only; omega
     have hbU_eq :
-        TauCeti.orderStatistic ⟨(⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).1 + k, hrk2⟩ y =
+        TauCeti.orderStatistic ⟨(⟨M / 2 - 1 - m, by omega⟩ : Fin (M / 2)).val + k, hrk2⟩ y =
           bU := by
       congr 1; ext; dsimp only; rw [hmin2]
     exact (orderStatistic_le_add_of_card_ne_le hk_y ⟨M / 2 - 1 - m, by omega⟩ hrk2).trans_eq hbU_eq

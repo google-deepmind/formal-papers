@@ -43,6 +43,11 @@ one-sided infinite words $w : \mathbb{N} \to \alpha$ over an arbitrary alphabet 
   `InfiniteWord.oneSidedComplexity_add_sub_one_le_appearance_of_ne_top`,
   `InfiniteWord.oneSidedComplexity_add_sub_one_le_appearance`,
   `InfiniteWord.startAppearance_comp_of_injective`, `InfiniteWord.appearance_comp_of_injective`.
+
+## References
+
+* Rob Burns, *The appearance function for paper-folding words*, arXiv:2210.14719 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,10 +241,10 @@ theorem oneSidedLanguageOfLength_finite_of_finite_range {w : ℕ → α} (hw : (
     (n : ℕ) : (oneSidedLanguageOfLength w n).Finite := by
   have : Finite (Set.range w) := hw.to_subtype
   have hsub : oneSidedLanguageOfLength w n ⊆
-      Set.range (fun g : Fin n → Set.range w ↦ List.ofFn fun j ↦ (g j).1) := by
+      Set.range (fun g : Fin n → Set.range w ↦ List.ofFn fun j ↦ (g j).val) := by
     rintro u ⟨i, rfl⟩
     refine ⟨fun j : Fin n ↦ ⟨w (i + j), Set.mem_range_self _⟩, rfl⟩
-  exact (Set.finite_range (fun g : Fin n → Set.range w ↦ List.ofFn fun j ↦ (g j).1)).subset hsub
+  exact (Set.finite_range (fun g : Fin n → Set.range w ↦ List.ofFn fun j ↦ (g j).val)).subset hsub
 
 /-- If `w` has finite range, then `startAppearanceENat w n ≠ ⊤` for every `n : ℕ`. -/
 theorem startAppearanceENat_ne_top_of_finite_range {w : ℕ → α} (hw : (Set.range w).Finite)

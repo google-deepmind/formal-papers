@@ -60,6 +60,11 @@ operator $T : E \to F$ between Hilbert spaces:
 - `ContinuousLinearMap.schattenQuasiGauge_rpow_eq_modulus_rpow`
 - `ContinuousLinearMap.tsum_singularValue_rpow_eq_of_memSchatten`
 - `lp.exists_ne_zero_memSchatten_modulus_rpow`
+
+## References
+
+* Shyam Swarup Mondal, *Boundedness and Nuclearity of pseudo-differential operators on
+  Homogeneous Trees*, arXiv:2111.11685 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,12 +142,9 @@ theorem isCompactOperator_of_isCompactOperator_modulus_rpow {T : E →L[𝕜] F}
     have ht_rest : t ∈ spectrum ℝ (B.restrictScalars ℝ) := by
       rwa [spectrum_restrictScalars]
     have hbd : |t| ≤ ‖B.restrictScalars ℝ‖ := by
-      have h1 : |t| ≤ ‖B.restrictScalars ℝ‖ * ‖(1 : E →L[ℝ] E)‖ := by
-        simpa [Real.norm_eq_abs] using
-          mem_closedBall_zero_iff.mp
-            (spectrum.subset_closedBall_norm_mul (B.restrictScalars ℝ) ht_rest)
-      exact h1.trans (mul_le_of_le_one_right (norm_nonneg _)
-        (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp))
+      simpa [Real.norm_eq_abs] using
+        mem_closedBall_zero_iff.mp
+          (spectrum.subset_closedBall_norm (B.restrictScalars ℝ) ht_rest)
     exact (le_abs_self t).trans (hbd.trans_eq hrest_norm)
   have hcont_f : ContinuousOn (fun t : ℝ ↦ t ^ α⁻¹) (Set.Icc 0 ‖B‖) :=
     continuousOn_id.rpow_const fun _ _ ↦ Or.inr (inv_nonneg.mpr hα.le)

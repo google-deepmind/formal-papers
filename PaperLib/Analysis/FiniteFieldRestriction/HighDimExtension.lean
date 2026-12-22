@@ -56,6 +56,11 @@ axioms:
 * Literature: G. Mockenhaupt and T. Tao (2004), *Duke Math. J.* 121(1), 35--74; A. Iosevich,
   D. Koh, and M. Lewko (2020), *J. Funct. Anal.* 278(11), 108450; D. Koh, T. Pham, and L. A.
   Vinh (2021), *J. Funct. Anal.* 281(8), 109137.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

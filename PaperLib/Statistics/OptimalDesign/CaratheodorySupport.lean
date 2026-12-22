@@ -30,6 +30,11 @@ realize the Fisher information matrix of a discrete design under standard Lean a
 * `ProbabilityTheory.exists_isLocallyDOptimal_card_le_fin`.
 * `ProbabilityTheory.exists_isLocallyDOptimal_card_le`.
 * `ProbabilityTheory.exists_isLocallyDOptimal_card_le_three`.
+
+## References
+
+* Elvis Han Cui, *D-optimal Approximate Design for Binary Regression and Quantal Response in
+  Toxicology Studies*, arXiv:2209.13191 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

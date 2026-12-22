@@ -69,22 +69,22 @@ private theorem extend_extend_eq_self {α : Type*} {A : Set α} (P : SetPartitio
 step $i < n_T$ and every node $t \in V(T)$, $|\beta_{i+1}(t)| \le |\beta_i(t)|$. -/
 theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k q : ℕ}
     (S : StrategyTree G k q) (bfs : BfsOrder S.hT S.r) (i : Fin bfs.n) (t : S.I) :
-    (exactSeqBags S bfs (i.1 + 1) t).ncard ≤ (exactSeqBags S bfs i.1 t).ncard := by
+    (exactSeqBags S bfs (i.val + 1) t).ncard ≤ (exactSeqBags S bfs i.val t).ncard := by
   classical
   let _ : Finite S.I := S.finiteI
-  let γ₀ := exactSeqCones S bfs i.1
-  let γ₁ := exactSeqCones S bfs (i.1 + 1)
-  have hPre₀ : IsPreTreeDecomp (loopClosure G) S.hT S.r (exactSeqBags S bfs i.1) γ₀ :=
-    isPreTreeDecomp_exactSeq S bfs (le_of_lt i.2)
-  have hPre₁ : IsPreTreeDecomp (loopClosure G) S.hT S.r (exactSeqBags S bfs (i.1 + 1)) γ₁ :=
-    isPreTreeDecomp_exactSeq S bfs (Nat.succ_le_of_lt i.2)
+  let γ₀ := exactSeqCones S bfs i.val
+  let γ₁ := exactSeqCones S bfs (i.val + 1)
+  have hPre₀ : IsPreTreeDecomp (loopClosure G) S.hT S.r (exactSeqBags S bfs i.val) γ₀ :=
+    isPreTreeDecomp_exactSeq S bfs (le_of_lt i.isLt)
+  have hPre₁ : IsPreTreeDecomp (loopClosure G) S.hT S.r (exactSeqBags S bfs (i.val + 1)) γ₁ :=
+    isPreTreeDecomp_exactSeq S bfs (Nat.succ_le_of_lt i.isLt)
   let s := bfs.equiv i
   by_cases hch_emp : S.hT.children S.r s = ∅
   · rw [exactSeqBags_succ S bfs i, exactStepBags_of_children_empty G bfs i hch_emp]
-  · by_cases ht_curr : t ∈ bfsSubtreeVerts bfs (i.1 + 1)
-    · rw [exactSeqBags_eq_nodePartBoundary S bfs (Nat.succ_le_of_lt i.2) ht_curr]
+  · by_cases ht_curr : t ∈ bfsSubtreeVerts bfs (i.val + 1)
+    · rw [exactSeqBags_eq_nodePartBoundary S bfs (Nat.succ_le_of_lt i.isLt) ht_curr]
       change (nodePartBoundary (loopClosure G) S.hT S.r γ₁ t).ncard ≤
-        (exactSeqBags S bfs i.1 t).ncard
+        (exactSeqBags S bfs i.val t).ncard
       let F_fam := optStepChoice G S.hT S.r γ₀ s
       have hvalid : IsStepChoice G S.hT S.r γ₀ s F_fam :=
         optStepChoice_valid G S.hT S.r γ₀ s
@@ -112,26 +112,26 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
       · rw [bfsSubtreeVerts_succ] at ht_curr
         rcases ht_curr with ht_prev | ht_ch
         · -- Case $t \in V(T_i) \setminus \{s_i\}$: push submodularity along geodesic to $s_i$
-          rw [exactSeqBags_eq_nodePartBoundary S bfs (le_of_lt i.2) ht_prev]
+          rw [exactSeqBags_eq_nodePartBoundary S bfs (le_of_lt i.isLt) ht_prev]
           change (nodePartBoundary (loopClosure G) S.hT S.r γ₁ t).ncard ≤
             (nodePartBoundary (loopClosure G) S.hT S.r γ₀ t).ncard
           by_contra hgt
           push Not at hgt
           let x₁ := S.hT.treeParent s t
           have htx₁ : S.T.Adj t x₁ := (S.hT.adj_treeParent hts).symm
-          have hx₁_prev : x₁ ∈ bfsSubtreeVerts bfs i.1 :=
+          have hx₁_prev : x₁ ∈ bfsSubtreeVerts bfs i.val :=
             mem_uniquePath_bfsSubtreeVerts bfs (s_mem_bfsSubtreeVerts bfs i) ht_prev
               (S.hT.treeParent_isAncestor hts)
-          have hγ₁_prev_par : ∀ u ∈ bfsSubtreeVerts bfs i.1, u ≠ s →
+          have hγ₁_prev_par : ∀ u ∈ bfsSubtreeVerts bfs i.val, u ≠ s →
               γ₁ u (S.hT.treeParent s u) = γ₀ u (S.hT.treeParent s u) ∪ F := by
             intro u hu hus; rw [hγ₁_eq]
             exact exactStepCones_prev_par G bfs i hch_emp γ₀ hu hus
-          have hγ₁_prev_other : ∀ u ∈ bfsSubtreeVerts bfs i.1, u ≠ s →
+          have hγ₁_prev_other : ∀ u ∈ bfsSubtreeVerts bfs i.val, u ≠ s →
               ∀ w, S.T.Adj u w → w ≠ S.hT.treeParent s u → γ₁ u w = γ₀ u w \ F := by
             intro u hu hus w hadj hw; rw [hγ₁_eq]
             exact exactStepCones_prev_other G bfs i hch_emp γ₀ hu hus hadj hw
-          have hγ₁_away : ∀ p c : S.I, p ∈ bfsSubtreeVerts bfs i.1 →
-              c ∈ bfsSubtreeVerts bfs i.1 → S.hT.IsChild s p c → γ₁ p c = γ₀ p c \ F := by
+          have hγ₁_away : ∀ p c : S.I, p ∈ bfsSubtreeVerts bfs i.val →
+              c ∈ bfsSubtreeVerts bfs i.val → S.hT.IsChild s p c → γ₁ p c = γ₀ p c \ F := by
             intro p c hp hc hspc
             by_cases hps : p = s
             · subst hps
@@ -149,7 +149,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
           have hX₀_eq : γ₁ x₁ t = (E(loopClosure G) \ Y) \ F := by
             rw [hγ₁_away x₁ t hx₁_prev ht_prev hx₁t_child,
               hPre₀.cone_eq_sdiff_of_isExactEdge htx₁
-                (isExactEdge_exactSeq S bfs (le_of_lt i.2) ht_prev hx₁_prev htx₁)]
+                (isExactEdge_exactSeq S bfs (le_of_lt i.isLt) ht_prev hx₁_prev htx₁)]
           let Pt₀ := nodeEdgePartition (loopClosure G) S.hT S.r γ₀ t (hPre₀.node_partition t)
           let idx_tx₁ :=
             nodeEdgePartitionIdx (loopClosure G) S.hT S.r γ₀ t (hPre₀.node_partition t) htx₁
@@ -215,7 +215,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
           -- Propagate strict inequality along `(T, s)` from `x₁` down to `s`
           have hpush : ∀ d : ℕ, ∀ x u : S.I,
               S.T.vertexLength s x = d →
-              x ∈ bfsSubtreeVerts bfs i.1 → u ∈ bfsSubtreeVerts bfs i.1 →
+              x ∈ bfsSubtreeVerts bfs i.val → u ∈ bfsSubtreeVerts bfs i.val →
               S.hT.IsChild s x u →
               (∀ hex_adj : S.T.Adj x u,
                 partWidth (loopClosure G)
@@ -226,7 +226,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
                 partWidth (loopClosure G)
                   (nodeEdgePartition (loopClosure G) S.hT S.r γ₁ x
                     (hPre₁.node_partition x))) →
-              ∃ (v : S.I) (hsv : S.hT.IsChild s s v), v ∈ bfsSubtreeVerts bfs i.1 ∧
+              ∃ (v : S.I) (hsv : S.hT.IsChild s s v), v ∈ bfsSubtreeVerts bfs i.val ∧
                 partWidth (loopClosure G)
                   ((nodeEdgePartition (loopClosure G) S.hT S.r γ₁ s
                     (hPre₁.node_partition s)).extend
@@ -246,7 +246,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
               have hxs : x ≠ s := fun h ↦ by simp [h] at hx
               let p := S.hT.treeParent s x
               have hspx : S.hT.IsChild s p x := S.hT.isChild_treeParent hxs
-              have hp_in : p ∈ bfsSubtreeVerts bfs i.1 :=
+              have hp_in : p ∈ bfsSubtreeVerts bfs i.val :=
                 mem_uniquePath_bfsSubtreeVerts bfs (s_mem_bfsSubtreeVerts bfs i) hx_in
                   hspx.isAncestor
               have hpu : p ≠ u := fun hpu ↦ by
@@ -266,12 +266,12 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
                   (hPre₁.node_partition x) hspx.adj.symm hsxu.adj hpu
               have hZ_eq : γ₁ x p = γ₀ x p ∪ F := hγ₁_prev_par x hx_in hxs
               have hF'_sub_Z : F' ⊆ γ₁ x p := hZ_eq ▸ hF'_sub_F.trans subset_union_right
-              have hx_prev_curr : x ∈ bfsSubtreeVerts bfs (i.1 + 1) :=
+              have hx_prev_curr : x ∈ bfsSubtreeVerts bfs (i.val + 1) :=
                 bfsSubtreeVerts_mono bfs (Nat.le_succ _) hx_in
-              have hp_prev_curr : p ∈ bfsSubtreeVerts bfs (i.1 + 1) :=
+              have hp_prev_curr : p ∈ bfsSubtreeVerts bfs (i.val + 1) :=
                 bfsSubtreeVerts_mono bfs (Nat.le_succ _) hp_in
               have hex_px₁ : IsExactEdge (loopClosure G) γ₁ p x :=
-                isExactEdge_exactSeq S bfs (Nat.succ_le_of_lt i.2) hp_prev_curr hx_prev_curr
+                isExactEdge_exactSeq S bfs (Nat.succ_le_of_lt i.isLt) hp_prev_curr hx_prev_curr
                   hspx.adj
               have hZ_sdiff : γ₁ x p = E(loopClosure G) \ γ₁ p x :=
                 hPre₁.cone_eq_sdiff_of_isExactEdge hspx.adj hex_px₁
@@ -353,7 +353,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
             let pen := (S.hT.uniquePath t s).penultimate
             have hadj_pen : S.T.Adj s pen :=
               ((S.hT.uniquePath t s).adj_penultimate (Walk.not_nil_of_ne hts)).symm
-            have hpen_prev : pen ∈ bfsSubtreeVerts bfs i.1 :=
+            have hpen_prev : pen ∈ bfsSubtreeVerts bfs i.val :=
               mem_uniquePath_bfsSubtreeVerts bfs ht_prev (s_mem_bfsSubtreeVerts bfs i)
                 ((S.hT.uniquePath t s).getVert_mem_support _)
             have hnpen_ch : ¬ S.hT.IsChild S.r s pen :=
@@ -363,7 +363,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
             · exact (S.hT.isAncestor_treeParent_of_isChild hpens).symm.trans hv_eq_par.symm
           have hex_ts : ∀ ⦃a b : S.I⦄, s(a, b) ∈ (S.hT.uniquePath t s).edges →
               IsExactEdge (loopClosure G) γ₀ a b := fun a b hab ↦
-            isExactEdge_exactSeq S bfs (le_of_lt i.2)
+            isExactEdge_exactSeq S bfs (le_of_lt i.isLt)
               (mem_uniquePath_bfsSubtreeVerts bfs ht_prev (s_mem_bfsSubtreeVerts bfs i)
                 (Walk.fst_mem_support_of_mem_edges _ hab))
               (mem_uniquePath_bfsSubtreeVerts bfs ht_prev (s_mem_bfsSubtreeVerts bfs i)
@@ -375,7 +375,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
             rwa [hv_pen, hpath_ts_snd] at h
           have hF'_sub_sv : F' ⊆ γ₀ s v := by
             have hex_sv := isExactEdge_iff.mp
-              (isExactEdge_exactSeq S bfs (le_of_lt i.2) (s_mem_bfsSubtreeVerts bfs i) hv_prev
+              (isExactEdge_exactSeq S bfs (le_of_lt i.isLt) (s_mem_bfsSubtreeVerts bfs i) hv_prev
                 hsv.adj)
             intro e ⟨heF, hnY⟩
             have heU : e ∈ γ₀ s v ∪ γ₀ v s := hex_sv ▸ hFE heF
@@ -447,7 +447,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
             intro w hadj hws; rw [hγ₁_eq]
             exact exactStepCones_child_other G bfs i hch_emp γ₀ hsc hadj hws
           have hex_st₁ : IsExactEdge (loopClosure G) γ₁ s t :=
-            isExactEdge_exactSeq S bfs (Nat.succ_le_of_lt i.2)
+            isExactEdge_exactSeq S bfs (Nat.succ_le_of_lt i.isLt)
               (bfsSubtreeVerts_mono bfs (Nat.le_succ _) (s_mem_bfsSubtreeVerts bfs i))
               ((bfsSubtreeVerts_succ bfs i).symm ▸ Or.inr ht_ch) hsc.adj
           have hts₁_eq : γ₁ t s = E(loopClosure G) \ X :=
@@ -587,7 +587,7 @@ theorem ncard_exactSeqBags_step_le {V : Type*} [Finite V] {G : SimpleGraph V} {k
           have hopt := optStepChoice_boundary_le G S.hT S.r γ₀ s hvalid_tilde
           change candBoundaryCard G S.hT S.r γ₀ s F_fam ≤ _ at hopt
           have hbd_sub : (nodePartBoundary (loopClosure G) S.hT S.r γ₀ t).ncard ≤
-              (exactSeqBags S bfs i.1 t).ncard :=
+              (exactSeqBags S bfs i.val t).ncard :=
             ncard_le_ncard (hPre₀.boundary_subset t) (Set.toFinite _)
           omega
     · rw [exactSeqBags_succ S bfs i, exactStepBags_of_notMem_succ G bfs i _ _ ht_curr]

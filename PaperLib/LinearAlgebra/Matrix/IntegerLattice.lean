@@ -145,8 +145,7 @@ theorem index_intLatticeSubgroup [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A
   have _ := hA
   have h := LinearMap.index_range_eq_natAbs_det_toMatrix (Pi.basisFun ℤ ι)
     (Pi.basisFun ℤ ι) A.mulVecLin
-  rw [intLatticeSubgroup_def, h, LinearMap.det_toMatrix, ← Matrix.toLin'_apply',
-    LinearMap.det_toLin']
+  rw [intLatticeSubgroup_def, h, LinearMap.det_toMatrix, Matrix.det_mulVecLin]
 
 /-- The quotient `(ι → ℤ) ⧸ Matrix.intLatticeSubgroup A` is finite whenever `A.det ≠ 0`. -/
 theorem finite_quotient_intLatticeSubgroup [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
@@ -236,7 +235,7 @@ theorem exists_matrix_intLatticeSubgroup_eq (H : AddSubgroup (ι → ℤ)) :
         ext i
         simp [A, Matrix.col, h]
       rw [hcol]
-      exact (b ⟨(e j).val, h⟩).2
+      exact (b ⟨(e j).val, h⟩).property
     · have hcol : A.col j = 0 := by
         ext i
         simp [A, Matrix.col, h]

@@ -83,6 +83,12 @@ product spaces `X` and `Y` (reusing `ProperCone.primalFeasible`, `ProperCone.Has
   `ProperCone.not_surjective_nonunique_dual_and_unbounded_sublevel_fin_two`,
   `ProperCone.not_hasPrimalSlater_unbounded_sublevel_fin_two`,
   `ProperCone.not_hasPrimalSlater_unattained_conicDualPhi_socp`.
+
+## References
+
+* Heng Yang, Ling Liang, Luca Carlone, Kim-Chuan Toh, *An inexact projected gradient method with
+  rounding and lifting by nonlinear programming for solving rank-one semidefinite relaxation of
+  polynomial optimization*, arXiv:2105.14033 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

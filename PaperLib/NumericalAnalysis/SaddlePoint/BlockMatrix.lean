@@ -69,6 +69,11 @@ Reusable block-matrix and saddle-point infrastructure for numerical linear algeb
   `Matrix.isUnit_doubleSaddleMatrix_of_posDef`,
   `Matrix.existsUnique_doubleSaddleMatrix_mulVec_of_posDef`,
   `Matrix.exists_doubleSaddleMatrix_posDef_witness`.
+
+## References
+
+* Filippo Zanetti, Jacek Gondzio, *A new stopping criterion for Krylov solvers applied in
+  Interior Point Methods*, arXiv:2106.16090 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

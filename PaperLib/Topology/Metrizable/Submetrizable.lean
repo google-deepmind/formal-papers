@@ -66,11 +66,11 @@ metrizability.
 
 ## Source correspondence
 
-- `\label{sec:submetrizable}`:
+-
   `TopologicalSpace.openDiagonalNhds`, `TopologicalSpace.HasGDeltaDiagonal`,
   `TopologicalSpace.HasRegularGDeltaDiagonal`, `TopologicalSpace.HasZeroSetDiagonal`,
   `TopologicalSpace.IsSubmetrizableSpace`.
-- `\label{def:open_diagonal_nhds_and_hierarchy}`:
+-
   `TopologicalSpace.openDiagonalNhds`, `TopologicalSpace.openDiagonalNhds_def`,
   `TopologicalSpace.mem_openDiagonalNhds_iff`, `TopologicalSpace.HasGDeltaDiagonal`,
   `TopologicalSpace.hasGDeltaDiagonal_iff`,
@@ -84,13 +84,13 @@ metrizability.
   `TopologicalSpace.not_hasGDeltaDiagonal_prod_induced_snd`,
   `TopologicalSpace.not_hasRegularGDeltaDiagonal_prod_induced_snd`,
   `TopologicalSpace.not_hasZeroSetDiagonal_prod_induced_snd`.
-- `\label{lem:diagonal_intersection_separation}`:
+-
   `TopologicalSpace.diagonal_subset_biInter_openDiagonalNhds`,
   `TopologicalSpace.biInter_openDiagonalNhds_eq_diagonal`,
   `TopologicalSpace.t1Space_iff_biInter_openDiagonalNhds_eq_diagonal`,
   `TopologicalSpace.biInter_closure_openDiagonalNhds_eq_diagonal`,
   `TopologicalSpace.t25Space_iff_biInter_closure_openDiagonalNhds`.
-- `\label{thm:diagonal_hierarchy_implications}`:
+-
   `TopologicalSpace.HasZeroSetDiagonal.hasRegularGDeltaDiagonal`,
   `TopologicalSpace.HasRegularGDeltaDiagonal.hasGDeltaDiagonal`,
   `TopologicalSpace.HasRegularGDeltaDiagonal.t25Space`,
@@ -102,7 +102,7 @@ metrizability.
   `TopologicalSpace.hasZeroSetDiagonal_congr`,
   `TopologicalSpace.hasRegularGDeltaDiagonal_congr`,
   `TopologicalSpace.hasGDeltaDiagonal_congr`.
-- `\label{def:submetrizable_and_functionally_hausdorff}`:
+-
   `TopologicalSpace.IsSubmetrizableSpace`, `TopologicalSpace.isSubmetrizableSpace_iff`,
   `TopologicalSpace.IsContinuousPseudometric`, `TopologicalSpace.isContinuousPseudometric_iff`,
   `TopologicalSpace.IsFunctionallyHausdorff`, `TopologicalSpace.isFunctionallyHausdorff_iff`,
@@ -112,7 +112,7 @@ metrizability.
   `TopologicalSpace.not_isSubmetrizableSpace_prod_induced_snd`,
   `TopologicalSpace.not_isFunctionallyHausdorff_prod_induced_snd`,
   `TopologicalSpace.not_isContinuousPseudometric_induced_indicator_Ioi_real`.
-- `\label{thm:submetrizable_characterizations_and_implications}`:
+-
   `TopologicalSpace.isContinuousPseudometric_iff_le`,
   `TopologicalSpace.IsFunctionallyHausdorff.t25Space`,
   `TopologicalSpace.IsFunctionallyHausdorff.t2Space`,
@@ -133,6 +133,11 @@ metrizability.
   `TopologicalSpace.IsSubmetrizableSpace.t25Space`,
   `TopologicalSpace.IsSubmetrizableSpace.t2Space`,
   `TopologicalSpace.IsSubmetrizableSpace.metrizableSpace_of_compactSpace`.
+
+## References
+
+* Meng Bao, Xiaoyuan Zhang, Xiaoquan Xu, *Topological gyrogroups with Frechet-Urysohn property
+  and omega^{omega}-base*, arXiv:2104.11875 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

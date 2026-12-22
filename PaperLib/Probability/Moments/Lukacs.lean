@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
@@ -82,6 +83,8 @@ function admits a complex-differentiable extension to an open disk $B(0, r)$ aro
   `doi:10.1007/978-1-4757-2539-1`, ISBN `9781475725414`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   `doi:10.1007/978-3-030-61871-1`, ISBN `9783030618711`.
+* Jobst Ziebell, *$\theta$-splitting Densities and Reflection Positivity*, arXiv:2308.01051
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -417,7 +420,9 @@ private lemma memLp_id_of_integrable_pow_two_mul {ν : Measure ℝ}
     {k : ℕ} (hk : Integrable (fun x : ℝ ↦ x ^ (2 * k)) ν) :
     MemLp (id : ℝ → ℝ) (2 * k : ℕ) ν := by
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-  · simpa using (memLp_zero_iff_aestronglyMeasurable.mpr aestronglyMeasurable_id)
+  · have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) ν := by simpa using hk
+    have : IsFiniteMeasure ν := (integrable_const_iff.mp h1).resolve_left one_ne_zero
+    simpa using (memLp_zero_iff.mpr ⟨aestronglyMeasurable_id, measure_lt_top ν _⟩)
   · have hp_ne_zero : ((2 * k : ℕ) : ℝ≥0∞) ≠ 0 := by
       exact_mod_cast (by omega : 2 * k ≠ 0)
     have hp_ne_top : ((2 * k : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
@@ -521,7 +526,7 @@ theorem memLp_id_nat_of_charFun_analytic {ν : Measure ℝ} [IsFiniteMeasure ν]
     (hchar : ∀ t : ℝ, t ∈ Set.Ioo (-r) r → charFun ν t = f t) (n : ℕ) :
     MemLp id n ν := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa using (memLp_zero_iff_aestronglyMeasurable.mpr aestronglyMeasurable_id)
+  · simpa using (memLp_zero_iff.mpr ⟨aestronglyMeasurable_id, measure_lt_top ν _⟩)
   · have hn0 : ((n : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
     have hnt : ((n : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top n
     refine (integrable_norm_rpow_iff aestronglyMeasurable_id hn0 hnt).mp ?_

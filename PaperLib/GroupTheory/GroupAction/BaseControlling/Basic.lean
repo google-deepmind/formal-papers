@@ -64,6 +64,8 @@ base-size formulae.
   `doi:10.1017/cbo9780511623677`.
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, Springer-Verlag (1996),
   `doi:10.1007/978-1-4612-0731-3`.
+* Coen del Valle, *A character theoretic formula for base size*, arXiv:2409.15153 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,25 +79,25 @@ section ClassFunctionOps
 /-- Pointwise $l$-th power of a class function over a commutative semiring. -/
 def pow {k G : Type*} [CommSemiring k] [Group G] (f : TauCeti.ClassFunction k G) (l : ℕ) :
     TauCeti.ClassFunction k G where
-  val g := f.1 g ^ l
+  val g := f.val g ^ l
   property := by
     rw [TauCeti.ClassFunction.mem_iff]
     intro x y
-    rw [TauCeti.ClassFunction.mem_iff.mp f.2 x y]
+    rw [TauCeti.ClassFunction.mem_iff.mp f.property x y]
 
 theorem pow_def {k G : Type*} [CommSemiring k] [Group G] (f : TauCeti.ClassFunction k G) (l : ℕ) :
-    (pow f l).1 = fun g ↦ f.1 g ^ l := by
+    (pow f l).val = fun g ↦ f.val g ^ l := by
   rfl
 
 @[simp, grind =]
 theorem pow_apply {k G : Type*} [CommSemiring k] [Group G] (f : TauCeti.ClassFunction k G)
     (l : ℕ) (g : G) :
-    (pow f l).1 g = f.1 g ^ l := by
+    (pow f l).val g = f.val g ^ l := by
   rfl
 
 theorem pow_zero_apply {k G : Type*} [CommSemiring k] [Group G] (f : TauCeti.ClassFunction k G)
     (g : G) :
-    (pow f 0).1 g = 1 := by
+    (pow f 0).val g = 1 := by
   simp
 
 /-- Standard normalized Hermitian scalar product
@@ -103,17 +105,17 @@ $\langle \varphi_1, \varphi_2 \rangle = |G|^{-1} \sum_{g \in G} \varphi_1(g)\ove
 of complex-valued class functions on a finite group `G`. -/
 noncomputable def hermitianPairing {G : Type*} [Group G] [Fintype G]
     (φ₁ φ₂ : TauCeti.ClassFunction ℂ G) : ℂ :=
-  (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.1 g * star (φ₂.1 g)
+  (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.val g * star (φ₂.val g)
 
 theorem hermitianPairing_def {G : Type*} [Group G] [Fintype G]
     (φ₁ φ₂ : TauCeti.ClassFunction ℂ G) :
-    hermitianPairing φ₁ φ₂ = (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.1 g * star (φ₂.1 g) := by
+    hermitianPairing φ₁ φ₂ = (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.val g * star (φ₂.val g) := by
   rfl
 
 @[grind =]
 theorem hermitianPairing_apply {G : Type*} [Group G] [Fintype G]
     (φ₁ φ₂ : TauCeti.ClassFunction ℂ G) :
-    hermitianPairing φ₁ φ₂ = (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.1 g * star (φ₂.1 g) := by
+    hermitianPairing φ₁ φ₂ = (Nat.card G : ℂ)⁻¹ * ∑ g : G, φ₁.val g * star (φ₂.val g) := by
   rfl
 
 end ClassFunctionOps
@@ -196,7 +198,7 @@ theorem permClassFunction_def (k G Ω : Type*) [Field k] [Group G] [MulAction G 
 @[simp, grind =]
 theorem permClassFunction_apply (k G Ω : Type*) [Field k] [Group G] [MulAction G Ω] [Finite Ω]
     (g : G) :
-    (permClassFunction k G Ω).1 g = (Nat.card {x : Ω // g • x = x} : k) := by
+    (permClassFunction k G Ω).val g = (Nat.card {x : Ω // g • x = x} : k) := by
   rw [permClassFunction_def, TauCeti.ClassFunction.ofCharacter_apply, TauCeti.char_ofMulAction]
 
 /-- Class function `g ↦ ((ϕ g : ℤ) : k)` associated to a sign-valued homomorphism `ϕ : G →* ℤˣ`. -/
@@ -213,13 +215,13 @@ def pmOneClassFunction (k : Type*) {G : Type*} [Ring k] [Group G] (ϕ : G →* �
     simp [hcomm]
 
 theorem pmOneClassFunction_def (k : Type*) {G : Type*} [Ring k] [Group G] (ϕ : G →* ℤˣ) :
-    (pmOneClassFunction k ϕ).1 = fun g ↦ ((ϕ g : ℤ) : k) :=
+    (pmOneClassFunction k ϕ).val = fun g ↦ ((ϕ g : ℤ) : k) :=
   rfl
 
 @[simp, grind =]
 theorem pmOneClassFunction_apply (k : Type*) {G : Type*} [Ring k] [Group G] (ϕ : G →* ℤˣ)
     (g : G) :
-    (pmOneClassFunction k ϕ).1 g = ((ϕ g : ℤ) : k) :=
+    (pmOneClassFunction k ϕ).val g = ((ϕ g : ℤ) : k) :=
   rfl
 
 /-- One-dimensional `k`-linear representation attached to `ϕ : G →* ℤˣ`, whose character is
@@ -291,8 +293,8 @@ private lemma natCard_fixedBy_tuple {G Ω : Type*} [Group G] [MulAction G Ω]
     (l : ℕ) (g : G) :
     Nat.card (fixedBy (Fin l → Ω) g) = Nat.card {x : Ω // g • x = x} ^ l := by
   let e : fixedBy (Fin l → Ω) g ≃ (Fin l → {x : Ω // g • x = x}) :=
-    { toFun := fun f i ↦ ⟨f.1 i, congr_fun f.2 i⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f i).1, funext fun i ↦ (f i).2⟩
+    { toFun := fun f i ↦ ⟨f.val i, congr_fun f.property i⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f i).val, funext fun i ↦ (f i).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_fun, Nat.card_fin]
@@ -355,8 +357,8 @@ theorem hermitianPairing_eq_sub_tupleOrbitCount {G Ω : Type*} [Group G] [Fintyp
   have hsumK : (∑ k : ↥K, Nat.card {x : Ω // (k : G) • x = x} ^ l : ℂ) =
       ∑ g : G with g ∈ K, (Nat.card {x : Ω // g • x = x} : ℂ) ^ l := by
     let eK : ↥K ≃ ↥(Finset.univ.filter (· ∈ K)) :=
-      { toFun := fun k ↦ ⟨k.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩⟩
-        invFun := fun k ↦ ⟨k.1, (Finset.mem_filter.mp k.2).2⟩
+      { toFun := fun k ↦ ⟨k.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.property⟩⟩
+        invFun := fun k ↦ ⟨k.val, (Finset.mem_filter.mp k.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     refine (Fintype.sum_equiv eK
@@ -374,21 +376,21 @@ theorem hermitianPairing_eq_sub_tupleOrbitCount {G Ω : Type*} [Group G] [Fintyp
       (∑ g : G with g ∉ K, (Nat.card {x : Ω // g • x = x} : ℂ) ^ l) := by
     rw [Finset.sum_filter_add_sum_filter_not]
     exact_mod_cast hburnG
-  have hpair_sum : ∑ g : G, (pmOneClassFunction ℂ ϕ).1 g *
-      star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).1 g) =
+  have hpair_sum : ∑ g : G, (pmOneClassFunction ℂ ϕ).val g *
+      star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).val g) =
       (∑ g : G with g ∈ K, (Nat.card {x : Ω // g • x = x} : ℂ) ^ l) -
       (∑ g : G with g ∉ K, (Nat.card {x : Ω // g • x = x} : ℂ) ^ l) := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ K)]
     have hpos : ∑ g ∈ Finset.univ.filter (· ∈ K),
-        (pmOneClassFunction ℂ ϕ).1 g *
-          star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).1 g) =
+        (pmOneClassFunction ℂ ϕ).val g *
+          star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).val g) =
         ∑ g ∈ Finset.univ.filter (· ∈ K), (Nat.card {x : Ω // g • x = x} : ℂ) ^ l := by
       refine Finset.sum_congr rfl fun g hg ↦ ?_
       have hg1 : ϕ g = 1 := (Finset.mem_filter.mp hg).2
       simp [hg1]
     have hneg : ∑ g ∈ Finset.univ.filter (· ∉ K),
-        (pmOneClassFunction ℂ ϕ).1 g *
-          star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).1 g) =
+        (pmOneClassFunction ℂ ϕ).val g *
+          star ((ClassFunction.pow (permClassFunction ℂ G Ω) l).val g) =
         - ∑ g ∈ Finset.univ.filter (· ∉ K), (Nat.card {x : Ω // g • x = x} : ℂ) ^ l := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun g hg ↦ ?_
@@ -418,9 +420,9 @@ theorem tupleOrbitCount_le_of_subgroup {G Ω : Type*} [Group G] [MulAction G Ω]
   classical
   cases nonempty_fintype Ω
   let π : orbitRel.Quotient ↥H (Fin l → Ω) → orbitRel.Quotient G (Fin l → Ω) :=
-    Quotient.map' id fun a b ⟨h, hh⟩ ↦ ⟨h.1, hh⟩
+    Quotient.map' id fun a b ⟨h, hh⟩ ↦ ⟨h.val, hh⟩
   have hsurj : Function.Surjective π := fun q ↦ by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x => exact ⟨⟦x⟧, rfl⟩
   rw [tupleOrbitCount_def, tupleOrbitCount_def, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card]
@@ -448,19 +450,19 @@ theorem sub_tupleOrbitCount_eq_regularOrbitCount {G Ω : Type*} [Group G] [Finit
     · exact absurd h hg₀_not
     · exact h
   let π : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω) → orbitRel.Quotient G (Fin l → Ω) :=
-    Quotient.map' id fun a b ⟨k, hk⟩ ↦ ⟨k.1, hk⟩
+    Quotient.map' id fun a b ⟨k, hk⟩ ↦ ⟨k.val, hk⟩
   have hfiber_card : ∀ q : orbitRel.Quotient G (Fin l → Ω),
       Fintype.card {p : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω) // π p = q} =
         if q ∈ regularOrbits G Ω l then 2 else 1 := by
     intro q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x =>
       let p₀ : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω) := ⟦x⟧
       let p₁ : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω) := ⟦g₀ • x⟧
       have hcov : ∀ p : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω),
           π p = ⟦x⟧ → p = p₀ ∨ p = p₁ := by
         intro p hp
-        induction p using Quotient.inductionOn' with
+        induction p using Quotient.inductionOn with
         | h y =>
           obtain ⟨g, rfl⟩ : ∃ g : G, g • x = y := Quotient.exact' hp
           by_cases hgK : g ∈ ϕ.ker
@@ -482,13 +484,13 @@ theorem sub_tupleOrbitCount_eq_regularOrbitCount {G Ω : Type*} [Group G] [Finit
       have heq_iff : p₀ = p₁ ↔ ¬ IsRegularTuple G x := by
         refine ⟨fun heq hreg ↦ ?_, fun hnot_reg ↦ ?_⟩
         · obtain ⟨k, hk⟩ : ∃ k : ↥ϕ.ker, k • (g₀ • x) = x := Quotient.exact' heq
-          have hstab : k.1 * g₀ ∈ stabilizer G x := by
+          have hstab : k.val * g₀ ∈ stabilizer G x := by
             rw [mem_stabilizer_iff, mul_smul]
             exact hk
           rw [isRegularTuple_def] at hreg
           rw [hreg, Subgroup.mem_bot] at hstab
-          have hg0_eq : g₀ = k.1⁻¹ := eq_inv_of_mul_eq_one_right hstab
-          exact hg₀_not (hg0_eq ▸ ϕ.ker.inv_mem k.2)
+          have hg0_eq : g₀ = k.val⁻¹ := eq_inv_of_mul_eq_one_right hstab
+          exact hg₀_not (hg0_eq ▸ ϕ.ker.inv_mem k.property)
         · have hnot_le : ¬ stabilizer G x ≤ ϕ.ker :=
             mt (isBaseControlling_iff_stabilizer_le_ker.mp hϕ l x).mpr hnot_reg
           obtain ⟨h, hh_stab, hh_notK⟩ := Set.not_subset.mp hnot_le
@@ -514,7 +516,7 @@ theorem sub_tupleOrbitCount_eq_regularOrbitCount {G Ω : Type*} [Group G] [Finit
         have hne : p₀ ≠ p₁ := fun h ↦ (heq_iff.mp h) hreg
         let e2 : Bool ≃ {p : orbitRel.Quotient ↥ϕ.ker (Fin l → Ω) // π p = ⟦x⟧} :=
           { toFun := fun b ↦ if b then ⟨p₁, hp₁⟩ else ⟨p₀, hp₀⟩
-            invFun := fun p ↦ decide (p.1 = p₁)
+            invFun := fun p ↦ decide (p.val = p₁)
             left_inv := fun b ↦ by cases b <;> simp [hne]
             right_inv := fun ⟨p, hp⟩ ↦ by
               rcases hcov p hp with rfl | rfl <;> simp [hne] }
@@ -612,7 +614,7 @@ theorem hermitianPairing_eq_regularOrbitCount {G Ω : Type*} [Group G] [Fintype 
       let e : (Fin l → Ω) ≃ regularOrbits G Ω l :=
         { toFun := fun f ↦ ⟨⟦f⟧, (mk_mem_regularOrbits_iff f).mpr <|
             (isRegularTuple_iff_forall_smul_eq G f).mpr fun g _ ↦ Subsingleton.elim g 1⟩
-          invFun := fun q ↦ Quotient.out q.1
+          invFun := fun q ↦ Quotient.out q.val
           left_inv := fun f ↦ by
             obtain ⟨g, hg⟩ := Quotient.mk_out (s := orbitRel G (Fin l → Ω)) f
             have hg1 : g = 1 := Subsingleton.elim g 1
@@ -725,9 +727,9 @@ theorem isBaseControlling_of_distinct_base {G Ω : Type*} [Group G] [MulAction G
     · have hle : t ≤ s.card := not_lt.mp hlt
       obtain ⟨t_sub, ht_sub, ht_card⟩ := Finset.exists_subset_card_eq hle
       let e : Fin t ≃ t_sub := (Fintype.equivFinOfCardEq (by simp [ht_card])).symm
-      have hex : ∀ i : Fin t, ∃ j : Fin l, 𝒜 j = (e i).1 := by
+      have hex : ∀ i : Fin t, ∃ j : Fin l, 𝒜 j = (e i).val := by
         intro i
-        have hmem : (e i).1 ∈ s := ht_sub (e i).2
+        have hmem : (e i).val ∈ s := ht_sub (e i).property
         simpa [s] using hmem
       choose idx hidx using hex
       have hinj : Function.Injective (fun i ↦ 𝒜 (idx i)) := by
@@ -826,7 +828,7 @@ theorem perm_fin_four_not_abstract_invariant :
       apply (c₃ ^ (k + 1)).injective
       simp [hstep (k + 1)]
   have htrans : IsPretransitive (Equiv.Perm (Fin 4)) (Equiv.Perm (Fin 4) ⧸ H) :=
-    ⟨fun x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+    ⟨fun x y ↦ Quotient.inductionOn₂ x y fun a b ↦
       ⟨b * a⁻¹, by change QuotientGroup.mk (b * a⁻¹ * a) = QuotientGroup.mk b; simp⟩⟩
   have hfaith : FaithfulSMul (Equiv.Perm (Fin 4)) (Equiv.Perm (Fin 4) ⧸ H) :=
     { eq_of_smul_eq_smul := fun {g₁ g₂} h ↦ by

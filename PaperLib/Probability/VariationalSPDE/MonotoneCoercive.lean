@@ -37,6 +37,11 @@ focusing and non-nuclear counterexamples.
   `ProbabilityTheory.not_isVariationalMonotone_cubicAllenCahnDrift_of_neg`,
   `ProbabilityTheory.not_isVariationalCoercive_cubicAllenCahnDrift_of_neg`,
   `ProbabilityTheory.not_isHilbertSchmidt_id_lp_real`
+
+## References
+
+* Jian Wang, Hao Yang, Jianliang Zhai, Tusheng Zhang, *Accessibility of SPDEs driven by pure
+  jump noise and its applications*, arXiv:2209.04875 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,11 @@ witnesses.
   `EuclideanGeometry.not_isPlanarPennyGraph_completeBipartiteGraph_fin3`,
   `EuclideanGeometry.exists_nontrivial_isPlanarPennyGraph`,
   `EuclideanGeometry.exists_nontrivial_not_isPlanarPennyGraph`.
+
+## References
+
+* Cédric Lorand, *K5 and K3,3 are Toroidal Penny Graphs*, arXiv:2410.10673 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem IsPennyEmbedding.edgeSet_ncard_eq_contactNumber {G : SimpleGraph V} {r :
     ⟨Sym2.map Subtype.val e, by
       induction e using Sym2.ind with | _ a b =>
       simp only [mem_edgeSet, induce_adj, sphereContactGraph_adj] at he
-      exact ⟨a.1, a.2, b.1, b.2, he.2.2.1, he.2.2.2, rfl⟩⟩
+      exact ⟨a.val, a.property, b.val, b.property, he.2.2.1, he.2.2.2, rfl⟩⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun ⟨e₁, _⟩ ⟨e₂, _⟩ hEq ↦ Subtype.ext ?_, fun ⟨e, he⟩ ↦ ?_⟩
     · exact Sym2.map.injective Subtype.val_injective (congrArg Subtype.val hEq)
@@ -149,7 +154,7 @@ theorem IsPennyEmbedding.edgeSet_ncard_eq_contactNumber {G : SimpleGraph V} {r :
 /-- Restriction of a penny embedding to an induced subgraph `G.induce s`. -/
 theorem IsPennyEmbedding.induce {G : SimpleGraph V} {r : ℝ} {f : V → E}
     (h : IsPennyEmbedding G r f) (s : Set V) :
-    IsPennyEmbedding (G.induce s) r (fun x : s ↦ f x.1) :=
+    IsPennyEmbedding (G.induce s) r (fun x : s ↦ f x.val) :=
   ⟨h.pos, h.injective.comp Subtype.val_injective,
     fun _ _ hne ↦ h.two_mul_le_dist (mt Subtype.ext hne),
     fun _ _ ↦ (h.adj_iff).trans (and_congr Subtype.val_injective.ne_iff Iff.rfl)⟩

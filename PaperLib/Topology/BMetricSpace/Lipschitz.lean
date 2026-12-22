@@ -34,6 +34,11 @@ metric-bridge, and discrete-metric infrastructure for Bakhtin–Czerwik $b$-metr
   `BMetric.DiscreteMetric`, `BMetric.instMetricSpaceDiscreteMetric`,
   `BMetric.instDiscreteTopologyDiscreteMetric`, `BMetric.instCompleteSpaceDiscreteMetric`,
   `BMetric.isLipschitzWith_sqDist_mul`, `BMetric.not_isLipschitzWith_sqDist_discontStepMap`.
+
+## References
+
+* Nicola Fabiano, *Fixed Point Theorem for Path-Averaged Contractions in Complete b-Metric
+  Spaces*, arXiv:2510.03820 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

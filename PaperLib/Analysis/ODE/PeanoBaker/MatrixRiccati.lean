@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.ODE.MatrixRiccati
 public import PaperLib.Analysis.ODE.PeanoBaker.LinearSystem
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
@@ -15,7 +16,9 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 Carathéodory and classical $C^1$ theory for the rectangular `n × m` matrix Riccati equation
 `W'(x) + W(x) * P(x) * W(x) + W(x) * B(x) - A(x) * W(x) - Q(x) = 0` with `W(0) = W₀` over
-`RCLike 𝕜` (`ℝ` or `ℂ`) via Radon's dual block linearization.
+`RCLike 𝕜` (`ℝ` or `ℂ`) via Radon's dual block linearization, together with equivalence bridges to
+the canonical `ODE.IsMatrixRiccatiSolOnOver`, `ODE.IsMatrixRiccatiSolOn`, and
+`ODE.IsRadonLinearSolOn` predicates from `PaperLib.Analysis.ODE.MatrixRiccati`.
 
 ## Main declarations
 
@@ -57,6 +60,16 @@ Carathéodory and classical $C^1$ theory for the rectangular `n × m` matrix Ric
   `Matrix.isClassicalMatrixRiccatiSolOn_radonQuotient`,
   `Matrix.eqOn_radonQuotient_of_isMatrixRiccatiSolOn`,
   `Matrix.exists_isMatrixRiccatiSolOn_iff_forall_isUnit`.
+* **Canonical `ODE` unification bridges**: `Matrix.isClassicalMatrixRiccatiSolOn_iff_odeOver`,
+  `Matrix.isClassicalMatrixRiccatiSolOn_iff_ode`,
+  `Matrix.isMatrixRiccatiSolOn_iff_odeOver_of_continuousOn`,
+  `Matrix.isMatrixRiccatiSolOn_iff_ode_of_continuousOn`,
+  `Matrix.isRadonLinearSolOn_radonRight_of_continuousOn`.
+
+## References
+
+* Yimin Yan, *The General Solutions of Linear ODE and Riccati Equation*, arXiv:1006.4804 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -1284,6 +1297,102 @@ theorem exists_isMatrixRiccatiSolOn_iff_forall_isUnit {A : ℝ → Matrix n n �
       (isMatrixRiccatiSolOn_radonQuotient W₀ hA hB hP hQ hx₀ hunit).2⟩⟩
 
 end RadonEquivalence
+
+/-! ### Unification Bridges to `PaperLib.Analysis.ODE.MatrixRiccati` -/
+
+section ClassicalODEBridge
+
+/-- **Classical Riccati unification over `[RCLike 𝕜]`**: `Matrix.IsClassicalMatrixRiccatiSolOn`
+on `[0, x₀]` coincides with `0 ≤ x₀ ∧ ODE.IsMatrixRiccatiSolOnOver B P Q A W (Icc 0 x₀)`. -/
+theorem isClassicalMatrixRiccatiSolOn_iff_odeOver {n m 𝕜 : Type*}
+    [Fintype n] [Fintype m] [RCLike 𝕜]
+    (A : ℝ → Matrix n n 𝕜) (B : ℝ → Matrix m m 𝕜)
+    (P : ℝ → Matrix m n 𝕜) (Q : ℝ → Matrix n m 𝕜)
+    (W : ℝ → Matrix n m 𝕜) (x₀ : ℝ) :
+    IsClassicalMatrixRiccatiSolOn A B P Q W x₀ ↔
+      0 ≤ x₀ ∧ ODE.IsMatrixRiccatiSolOnOver B P Q A W (Icc 0 x₀) := by
+  constructor
+  · rintro ⟨hx₀, hW⟩
+    refine ⟨hx₀, fun t ht ↦ ?_⟩
+    have hd : HasDerivWithinAt W
+        (Q t + A t * W t - W t * B t - W t * P t * W t) (Icc 0 x₀) t :=
+      (hW t ht).congr_deriv (by simp only [sub_eq_add_neg]; abel)
+    convert hd
+    exact (Matrix.linftyOpTopologicalSpace_eq n m 𝕜).symm
+  · rintro ⟨hx₀, hW⟩
+    refine ⟨hx₀, fun t ht ↦ ?_⟩
+    have hd : HasDerivWithinAt W
+        (A t * W t - W t * B t - W t * P t * W t + Q t) (Icc 0 x₀) t := by
+      convert hW t ht using 1
+      · exact Matrix.linftyOpTopologicalSpace_eq n m 𝕜
+      · simp only [sub_eq_add_neg]; abel
+    exact hd
+
+/-- **Classical Riccati unification over `ℝ`**: `Matrix.IsClassicalMatrixRiccatiSolOn` on
+`[0, x₀]` coincides with `0 ≤ x₀ ∧ ODE.IsMatrixRiccatiSolOn B P Q A W (Icc 0 x₀)`. -/
+theorem isClassicalMatrixRiccatiSolOn_iff_ode {n m : Type*} [Fintype n] [Fintype m]
+    (A : ℝ → Matrix n n ℝ) (B : ℝ → Matrix m m ℝ)
+    (P : ℝ → Matrix m n ℝ) (Q : ℝ → Matrix n m ℝ)
+    (W : ℝ → Matrix n m ℝ) (x₀ : ℝ) :
+    IsClassicalMatrixRiccatiSolOn A B P Q W x₀ ↔
+      0 ≤ x₀ ∧ ODE.IsMatrixRiccatiSolOn B P Q A W (Icc 0 x₀) :=
+  isClassicalMatrixRiccatiSolOn_iff_odeOver A B P Q W x₀
+
+/-- **Carathéodory–classical–`ODE` unification over `[RCLike 𝕜]`**: when `A, B, P, Q` are
+continuous on `[0, x₀]` (`0 ≤ x₀`), Carathéodory solutions `Matrix.IsMatrixRiccatiSolOn` coincide
+with `ODE.IsMatrixRiccatiSolOnOver B P Q A W (Icc 0 x₀)`. -/
+theorem isMatrixRiccatiSolOn_iff_odeOver_of_continuousOn {n m 𝕜 : Type*}
+    [Fintype n] [Fintype m] [RCLike 𝕜]
+    {A : ℝ → Matrix n n 𝕜} {B : ℝ → Matrix m m 𝕜}
+    {P : ℝ → Matrix m n 𝕜} {Q : ℝ → Matrix n m 𝕜}
+    {W : ℝ → Matrix n m 𝕜} {x₀ : ℝ} (hx₀ : 0 ≤ x₀)
+    (hA : ContinuousOn A (Icc 0 x₀)) (hB : ContinuousOn B (Icc 0 x₀))
+    (hP : ContinuousOn P (Icc 0 x₀)) (hQ : ContinuousOn Q (Icc 0 x₀)) :
+    IsMatrixRiccatiSolOn A B P Q W x₀ ↔ ODE.IsMatrixRiccatiSolOnOver B P Q A W (Icc 0 x₀) := by
+  refine ⟨fun hW ↦ (isClassicalMatrixRiccatiSolOn_iff_odeOver A B P Q W x₀).mp
+      (hW.isClassicalMatrixRiccatiSolOn_of_continuousOn hA hB hP hQ) |>.2,
+    fun hW ↦ ((isClassicalMatrixRiccatiSolOn_iff_odeOver A B P Q W x₀).mpr
+      ⟨hx₀, hW⟩).isMatrixRiccatiSolOn
+      (PeanoBaker.isBoundedIntegrableOn_of_continuousOn hx₀ hA)
+      (PeanoBaker.isBoundedIntegrableOn_of_continuousOn hx₀ hB)
+      (PeanoBaker.isBoundedIntegrableOn_of_continuousOn hx₀ hP)
+      (PeanoBaker.isBoundedIntegrableOn_of_continuousOn hx₀ hQ)⟩
+
+/-- **Carathéodory–classical–`ODE` unification over `ℝ`**: when `A, B, P, Q` are continuous on
+`[0, x₀]` (`0 ≤ x₀`), `Matrix.IsMatrixRiccatiSolOn A B P Q W x₀` holds if and only if
+`ODE.IsMatrixRiccatiSolOn B P Q A W (Icc 0 x₀)`. -/
+theorem isMatrixRiccatiSolOn_iff_ode_of_continuousOn {n m : Type*} [Fintype n] [Fintype m]
+    {A : ℝ → Matrix n n ℝ} {B : ℝ → Matrix m m ℝ}
+    {P : ℝ → Matrix m n ℝ} {Q : ℝ → Matrix n m ℝ}
+    {W : ℝ → Matrix n m ℝ} {x₀ : ℝ} (hx₀ : 0 ≤ x₀)
+    (hA : ContinuousOn A (Icc 0 x₀)) (hB : ContinuousOn B (Icc 0 x₀))
+    (hP : ContinuousOn P (Icc 0 x₀)) (hQ : ContinuousOn Q (Icc 0 x₀)) :
+    IsMatrixRiccatiSolOn A B P Q W x₀ ↔ ODE.IsMatrixRiccatiSolOn B P Q A W (Icc 0 x₀) :=
+  isMatrixRiccatiSolOn_iff_odeOver_of_continuousOn hx₀ hA hB hP hQ
+
+/-- **Radon linear system bridge**: for continuous real coefficients `A, B, P, Q` on `[0, x₀]`,
+`(radonRightBot A B P Q W₀, radonRightTop A B P Q W₀)` solves `ODE.IsRadonLinearSolOn B P Q A`
+on `Icc 0 x₀`. -/
+theorem isRadonLinearSolOn_radonRight_of_continuousOn {n m : Type*}
+    [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m]
+    {A : ℝ → Matrix n n ℝ} {B : ℝ → Matrix m m ℝ}
+    {P : ℝ → Matrix m n ℝ} {Q : ℝ → Matrix n m ℝ}
+    (W₀ : Matrix n m ℝ) {x₀ : ℝ}
+    (hA : ContinuousOn A (Icc 0 x₀)) (hB : ContinuousOn B (Icc 0 x₀))
+    (hP : ContinuousOn P (Icc 0 x₀)) (hQ : ContinuousOn Q (Icc 0 x₀)) :
+    ODE.IsRadonLinearSolOn B P Q A (radonRightBot A B P Q W₀) (radonRightTop A B P Q W₀)
+      (Icc 0 x₀) := by
+  refine ⟨fun t ht ↦ ?_, fun t ht ↦ ?_⟩
+  · have hd := (hasDerivWithinAt_radonRightBot_of_continuousOn W₀ hA hB hP hQ ht).congr_deriv
+      (add_comm _ _)
+    convert hd
+    exact (Matrix.linftyOpTopologicalSpace_eq m m ℝ).symm
+  · have hd := (hasDerivWithinAt_radonRightTop_of_continuousOn W₀ hA hB hP hQ ht).congr_deriv
+      (add_comm _ _)
+    convert hd
+    exact (Matrix.linftyOpTopologicalSpace_eq n m ℝ).symm
+
+end ClassicalODEBridge
 
 end Matrix
 

@@ -333,11 +333,11 @@ theorem numMarked_eq_numElliptic_add (σ : RiemannSurfaceSignature) :
 /-- List of `BranchOrder` values associated to the elliptic branch periods of $\sigma$. -/
 def branchOrderList (σ : RiemannSurfaceSignature) (h : ∀ m ∈ σ.branchPeriods, 2 ≤ m) :
     List BranchOrder :=
-  σ.branchPeriods.attach.map (fun x ↦ BranchOrder.ofFinite x.1 (h x.1 x.2))
+  σ.branchPeriods.attach.map (fun x ↦ BranchOrder.ofFinite x.val (h x.val x.property))
 
 lemma branchOrderList_def (σ : RiemannSurfaceSignature) (h : ∀ m ∈ σ.branchPeriods, 2 ≤ m) :
     σ.branchOrderList h =
-      σ.branchPeriods.attach.map (fun x ↦ BranchOrder.ofFinite x.1 (h x.1 x.2)) := (rfl)
+      σ.branchPeriods.attach.map (fun x ↦ BranchOrder.ofFinite x.val (h x.val x.property)) := (rfl)
 
 @[simp, grind =] lemma length_branchOrderList (σ : RiemannSurfaceSignature)
     (h : ∀ m ∈ σ.branchPeriods, 2 ≤ m) : (σ.branchOrderList h).length = σ.branchPeriods.length := by
@@ -345,7 +345,7 @@ lemma branchOrderList_def (σ : RiemannSurfaceSignature) (h : ∀ m ∈ σ.branc
 
 private lemma sum_attach_ramificationDefect :
     ∀ (l : List ℕ) (h : ∀ m ∈ l, 2 ≤ m),
-      ((l.attach.map (fun x ↦ BranchOrder.ofFinite x.1 (h x.1 x.2))).map
+      ((l.attach.map (fun x ↦ BranchOrder.ofFinite x.val (h x.val x.property))).map
         BranchOrder.ramificationDefect).sum =
         (l.map FuchsianSignature.ramificationDefect).sum
   | [], _ => by simp
@@ -886,9 +886,9 @@ relation-satisfying `OrbifoldGeneratingVector G σ`. -/
 def homEquiv (G : Type*) [Group G] (σ : RiemannSurfaceSignature) :
     (OrbifoldSurfaceGroup σ →* G) ≃ { v : OrbifoldGeneratingVector G σ // v.SatisfiesRel } where
   toFun f := ⟨(canonicalVector σ).map f, (satisfiesRel_canonicalVector σ).map f⟩
-  invFun v := lift v.1 v.2
+  invFun v := lift v.val v.property
   left_inv f := by ext <;> simp
-  right_inv v := Subtype.ext (map_lift_canonicalVector v.1 v.2)
+  right_inv v := Subtype.ext (map_lift_canonicalVector v.val v.property)
 
 @[simp, grind =] lemma homEquiv_apply_coe {G : Type*} [Group G] {σ : RiemannSurfaceSignature}
     (f : OrbifoldSurfaceGroup σ →* G) :
@@ -896,7 +896,7 @@ def homEquiv (G : Type*) [Group G] (σ : RiemannSurfaceSignature) :
 
 @[simp, grind =] lemma homEquiv_symm_apply {G : Type*} [Group G] {σ : RiemannSurfaceSignature}
     (v : { v : OrbifoldGeneratingVector G σ // v.SatisfiesRel }) :
-    (homEquiv G σ).symm v = lift v.1 v.2 := (rfl)
+    (homEquiv G σ).symm v = lift v.val v.property := (rfl)
 
 private lemma cuspProd_eq_one_of_numCusps_eq_zero {G : Type*} [Group G]
     {σ : RiemannSurfaceSignature} (h : σ.numCusps = 0) (v : OrbifoldGeneratingVector G σ) :

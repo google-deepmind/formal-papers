@@ -2,6 +2,8 @@ module
 
 public import PaperLib.CategoryTheory.RegularCategory.NormalSubobject
 
+import Mathlib.CategoryTheory.Limits.Constructions.Pullbacks
+
 /-!
 # Smith--Pedicchio Commutators and Centralizing Double Equivalence Relations
 
@@ -128,8 +130,8 @@ theorem effEqRelOrderIsoNormalSubobject_mk_eq_kernel_comp [HasZeroMorphisms C]
   let hk := IsKernelPair.isLimitKernelFork_comp hkp
   exact le_antisymm
     ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨(KernelFork.IsLimit.lift' hk
-      (kernel.ι (coequalizer.π r₁ r₂)) (kernel.condition _)).1,
-      (KernelFork.IsLimit.lift' hk _ _).2⟩)
+      (kernel.ι (coequalizer.π r₁ r₂)) (kernel.condition _)).val,
+      (KernelFork.IsLimit.lift' hk _ _).property⟩)
     ((NormalSubobject.mk_le_mk_iff _ _).mpr ⟨kernel.lift (coequalizer.π r₁ r₂) (kernel.ι r₁ ≫ r₂)
       (by rw [assoc, ← hkp.w, ← assoc, kernel.condition, zero_comp]), kernel.lift_ι _ _ _⟩)
 
@@ -304,7 +306,8 @@ structure IsCentralizingDoubleRel {D R S A : C} (ρ₁ ρ₂ : D ⟶ R) (π₁ �
     IsCentralizingDoubleRel ρ₁ ρ₂ π₁ π₂ r₁ r₂ s₁ s₂ ↔
       IsInternalEqRel ρ₁ ρ₂ ∧ IsInternalEqRel π₁ π₂ ∧ ρ₁ ≫ r₁ = π₁ ≫ s₁ ∧
         ρ₁ ≫ r₂ = π₂ ≫ s₁ ∧ ρ₂ ≫ r₁ = π₁ ≫ s₂ ∧ ρ₂ ≫ r₂ = π₂ ≫ s₂ ∧ IsPullback ρ₁ π₁ r₁ s₁ :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩,
+  ⟨fun h ↦ ⟨h.isInternalEqRel_ρ, h.isInternalEqRel_π, h.w₁₁, h.w₁₂, h.w₂₁, h.w₂₂,
+      h.isPullback_ρ₁_π₁⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 namespace IsCentralizingDoubleRel
@@ -555,10 +558,10 @@ theorem IsCentralizingDoubleRel.uniqueUpToIso [HasFiniteLimits C] (hB : IsBournP
 
 private lemma smithCentralize_wd {A : C} (r₁ r₂ s₁ s₂ : EffEqRelRep A)
     (hr : AntisymmRel (· ≤ ·) r₁ r₂) (hs : AntisymmRel (· ≤ ·) s₁ s₂) :
-    SmithCentralize r₁.1.fst r₁.1.snd s₁.1.fst s₁.1.snd =
-      SmithCentralize r₂.1.fst r₂.1.snd s₂.1.fst s₂.1.snd := by
-  obtain ⟨eR, heR₁, heR₂⟩ := (EffEqRel.mk_eq_mk_iff r₁.2 r₂.2).mp (Quotient.sound hr)
-  obtain ⟨eS, heS₁, heS₂⟩ := (EffEqRel.mk_eq_mk_iff s₁.2 s₂.2).mp (Quotient.sound hs)
+    SmithCentralize r₁.val.fst r₁.val.snd s₁.val.fst s₁.val.snd =
+      SmithCentralize r₂.val.fst r₂.val.snd s₂.val.fst s₂.val.snd := by
+  obtain ⟨eR, heR₁, heR₂⟩ := (EffEqRel.mk_eq_mk_iff r₁.property r₂.property).mp (Quotient.sound hr)
+  obtain ⟨eS, heS₁, heS₂⟩ := (EffEqRel.mk_eq_mk_iff s₁.property s₂.property).mp (Quotient.sound hs)
   exact propext ⟨fun ⟨D, ρ₁, ρ₂, π₁, π₂, hD⟩ ↦ ⟨D, ρ₁ ≫ eR.hom, ρ₂ ≫ eR.hom, π₁ ≫ eS.hom,
       π₂ ≫ eS.hom, hD.of_iso eR heR₁ heR₂ eS heS₁ heS₂⟩,
     fun ⟨D, ρ₁, ρ₂, π₁, π₂, hD⟩ ↦ ⟨D, ρ₁ ≫ eR.inv, ρ₂ ≫ eR.inv, π₁ ≫ eS.inv, π₂ ≫ eS.inv,
@@ -568,13 +571,13 @@ private lemma smithCentralize_wd {A : C} (r₁ r₂ s₁ s₂ : EffEqRelRep A)
 /-- Two effective equivalence relations `R, S : EffEqRel A` centralize each other in the sense of
 Smith if their representatives satisfy `SmithCentralize`. -/
 def EffEqRel.SmithCentralize {A : C} (R S : EffEqRel A) : Prop :=
-  Quotient.lift₂ (fun r s : EffEqRelRep A ↦ CategoryTheory.SmithCentralize r.1.fst r.1.snd
-    s.1.fst s.1.snd) (fun r₁ s₁ r₂ s₂ hr hs ↦ by exact smithCentralize_wd r₁ r₂ s₁ s₂ hr hs) R S
+  Quotient.lift₂ (fun r s : EffEqRelRep A ↦ CategoryTheory.SmithCentralize r.val.fst r.val.snd
+    s.val.fst s.val.snd) (fun r₁ s₁ r₂ s₂ hr hs ↦ by exact smithCentralize_wd r₁ r₂ s₁ s₂ hr hs) R S
 
 /-- Definitional unfolding of `CategoryTheory.EffEqRel.SmithCentralize`. -/
 lemma EffEqRel.smithCentralize_def {A : C} (R S : EffEqRel A) :
     R.SmithCentralize S = Quotient.lift₂ (fun r s : EffEqRelRep A ↦
-      CategoryTheory.SmithCentralize r.1.fst r.1.snd s.1.fst s.1.snd)
+      CategoryTheory.SmithCentralize r.val.fst r.val.snd s.val.fst s.val.snd)
       (fun r₁ s₁ r₂ s₂ hr hs ↦ by exact smithCentralize_wd r₁ r₂ s₁ s₂ hr hs) R S := rfl
 
 /-- Evaluation of `EffEqRel.SmithCentralize` on representatives. -/
@@ -895,22 +898,26 @@ private lemma smithCommQuot_le_ofKernelPair_iff (hC : IsSemiAbelian C) {R S A B 
 private lemma smithCommQuot_mono (hC : IsSemiAbelian C) {A : C}
     {r₁ r₂ s₁ s₂ : EffEqRelRep A} (hr : r₁ ≤ r₂) (hs : s₁ ≤ s₂) :
     have : Regular C := hC.regular
-    EffEqRel.ofKernelPair (smithCommQuot hC r₁.1.fst r₁.1.snd r₁.2 s₁.1.fst s₁.1.snd s₁.2).2 ≤
-      EffEqRel.ofKernelPair (smithCommQuot hC r₂.1.fst r₂.1.snd r₂.2 s₂.1.fst s₂.1.snd s₂.2).2 := by
+    EffEqRel.ofKernelPair
+        (smithCommQuot hC r₁.val.fst r₁.val.snd r₁.property
+          s₁.val.fst s₁.val.snd s₁.property).2 ≤
+      EffEqRel.ofKernelPair
+        (smithCommQuot hC r₂.val.fst r₂.val.snd r₂.property
+          s₂.val.fst s₂.val.snd s₂.property).2 := by
   have : Regular C := hC.regular; obtain ⟨u, hu₁, hu₂⟩ := hr; obtain ⟨v, hv₁, hv₂⟩ := hs
-  let q₂ := (smithCommQuot hC r₂.1.fst r₂.1.snd r₂.2 s₂.1.fst s₂.1.snd s₂.2).2
-  have : IsRegularEpi q₂ := smithCommQuot_isRegularEpi hC _ _ r₂.2 _ _ s₂.2
-  exact (smithCommQuot_le_ofKernelPair_iff hC _ _ r₁.2 _ _ s₁.2 q₂).mpr
-    (hasRelativeSmithConnector_mono r₁.2.isInternalEqRel r₂.2.isInternalEqRel
-      s₁.2.isInternalEqRel s₂.2.isInternalEqRel hu₁ hu₂ hv₁ hv₂
-      ((smithCommQuot_le_ofKernelPair_iff hC _ _ r₂.2 _ _ s₂.2 q₂).mp le_rfl))
+  let q₂ := (smithCommQuot hC r₂.val.fst r₂.val.snd r₂.property s₂.val.fst s₂.val.snd s₂.property).2
+  have : IsRegularEpi q₂ := smithCommQuot_isRegularEpi hC _ _ r₂.property _ _ s₂.property
+  exact (smithCommQuot_le_ofKernelPair_iff hC _ _ r₁.property _ _ s₁.property q₂).mpr
+    (hasRelativeSmithConnector_mono r₁.property.isInternalEqRel r₂.property.isInternalEqRel
+      s₁.property.isInternalEqRel s₂.property.isInternalEqRel hu₁ hu₂ hv₁ hv₂
+      ((smithCommQuot_le_ofKernelPair_iff hC _ _ r₂.property _ _ s₂.property q₂).mp le_rfl))
 
 /-- **Smith--Pedicchio commutator** `[R, S]_Smith` of two effective equivalence relations on `A`
 in a semi-abelian category, constructed via Pedicchio's universal connector quotient. -/
 noncomputable def smithComm (hC : IsSemiAbelian C) {A : C} (R S : EffEqRel A) : EffEqRel A :=
   have : Regular C := hC.regular
   Quotient.lift₂ (fun r s : EffEqRelRep A ↦ EffEqRel.ofKernelPair
-      (smithCommQuot hC r.1.fst r.1.snd r.2 s.1.fst s.1.snd s.2).2)
+      (smithCommQuot hC r.val.fst r.val.snd r.property s.val.fst s.val.snd s.property).2)
     (fun r₁ s₁ r₂ s₂ hr hs ↦ by
       exact le_antisymm (smithCommQuot_mono hC hr.1 hs.1) (smithCommQuot_mono hC hr.2 hs.2)) R S
 
@@ -918,7 +925,7 @@ noncomputable def smithComm (hC : IsSemiAbelian C) {A : C} (R S : EffEqRel A) : 
 lemma smithComm_def (hC : IsSemiAbelian C) {A : C} (R S : EffEqRel A) :
     smithComm hC R S = (have : Regular C := hC.regular
       Quotient.lift₂ (fun r s : EffEqRelRep A ↦ EffEqRel.ofKernelPair
-          (smithCommQuot hC r.1.fst r.1.snd r.2 s.1.fst s.1.snd s.2).2)
+          (smithCommQuot hC r.val.fst r.val.snd r.property s.val.fst s.val.snd s.property).2)
         (fun r₁ s₁ r₂ s₂ hr hs ↦ by
           exact le_antisymm (smithCommQuot_mono hC hr.1 hs.1) (smithCommQuot_mono hC hr.2 hs.2))
         R S) := rfl

@@ -10,7 +10,13 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Sobolev.Leibniz
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -763,15 +769,15 @@ theorem exists_hasComplexSobolevJetScalarOn_two_of_wkp {Ω : Set Euclid3} (hΩ :
       sobolevHmNormOn Ω 2 Φ ≤ 4 * (‖W_re‖ + ‖W_im‖) := by
   have hreal_entry : ∀ (W : TauCeti.Wkp volume ⟨Ω, hΩ⟩ 2 2) (α : multiIndicesLe 3 2),
       ∃ g : Euclid3 → ℝ,
-        HasMultiIndexWeakDeriv Ω α.1 (TauCeti.Wkp.value 2 W) g ∧
+        HasMultiIndexWeakDeriv Ω α.val (TauCeti.Wkp.value 2 W) g ∧
         MemLp g 2 (volume.restrict Ω) ∧
         lpNorm g 2 (volume.restrict Ω) ≤ ‖W‖ ∧
-        (α.1 = 0 → g =ᵐ[volume.restrict Ω] TauCeti.Wkp.value 2 W) := fun W α ↦ by
-    have hle : multiIndexAbs α.1 ≤ 2 := (mem_multiIndicesLe.mp α.2)
-    have hcases : multiIndexAbs α.1 = 0 ∨ multiIndexAbs α.1 = 1 ∨ multiIndexAbs α.1 = 2 := by
+        (α.val = 0 → g =ᵐ[volume.restrict Ω] TauCeti.Wkp.value 2 W) := fun W α ↦ by
+    have hle : multiIndexAbs α.val ≤ 2 := (mem_multiIndicesLe.mp α.property)
+    have hcases : multiIndexAbs α.val = 0 ∨ multiIndexAbs α.val = 1 ∨ multiIndexAbs α.val = 2 := by
       omega
     rcases hcases with h0 | h1 | h2
-    · have hα0 : α.1 = 0 := funext fun k ↦ Nat.eq_zero_of_le_zero
+    · have hα0 : α.val = 0 := funext fun k ↦ Nat.eq_zero_of_le_zero
         ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)).trans h0.le)
       refine ⟨TauCeti.Wkp.value 2 W, ?_, Lp.memLp _, ?_, fun _ ↦ EventuallyEq.rfl⟩
       · rw [hα0]
@@ -782,7 +788,7 @@ theorem exists_hasComplexSobolevJetScalarOn_two_of_wkp {Ω : Set Euclid3} (hΩ :
       let ei : Euclid3 := EuclideanSpace.single i 1
       let g : Euclid3 → ℝ := fun x ↦
         ⟪TauCeti.W1p.gradient (TauCeti.Wkp.lowerOrder 1 W) x, ei⟫_ℝ
-      have hg_wd : HasMultiIndexWeakDeriv Ω α.1 (TauCeti.Wkp.value 2 W) g := by
+      have hg_wd : HasMultiIndexWeakDeriv Ω α.val (TauCeti.Wkp.value 2 W) g := by
         rw [hi]
         refine (hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn hΩ i).mpr ?_
         have h := (TauCeti.W1p.hasWeakFDerivOn
@@ -813,7 +819,7 @@ theorem exists_hasComplexSobolevJetScalarOn_two_of_wkp {Ω : Set Euclid3} (hΩ :
       let ei : Euclid3 := EuclideanSpace.single i 1
       let ej : Euclid3 := EuclideanSpace.single j 1
       let g : Euclid3 → ℝ := fun x ↦ ⟪TauCeti.Wkp.iteratedGradient 1 W x ei, ej⟫_ℝ
-      have hg_wd : HasMultiIndexWeakDeriv Ω α.1 (TauCeti.Wkp.value 2 W) g := by
+      have hg_wd : HasMultiIndexWeakDeriv Ω α.val (TauCeti.Wkp.value 2 W) g := by
         rw [hij]
         exact hasMultiIndexWeakDeriv_two_of_wkp hΩ W i j
       have hg_lp : MemLp g 2 (volume.restrict Ω) := by

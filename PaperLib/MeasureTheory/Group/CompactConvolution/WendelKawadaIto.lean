@@ -29,6 +29,11 @@ support subgroups.
 * `MeasureTheory.RegularProbabilityMeasure.eq_haarProb_of_isIdempotentElem_of_support_eq_univ`
   and `eq_dirac_one_of_isIdempotentElem_of_support_subset_singleton`: full-support and
   singleton-support specializations.
+
+## References
+
+* M. N. N. Namboodiri, *Regularity Of The Semi-group Of Regular Probability Measures On Compact
+  Hausdorff Topological Groups*, arXiv:2204.09478 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +248,7 @@ theorem eq_map_haarProbMeasure_of_isIdempotentElem {μ : RegularProbabilityMeasu
   let μH : Measure H := μ.toMeasure.comap Subtype.val
   have hH_meas : MeasurableSet (H : Set G) := μ.isClosed_support.measurableSet
   have h_emb : MeasurableEmbedding (Subtype.val : H → G) :=
-    MeasurableEmbedding.subtype_coe hH_meas
+    MeasurableEmbedding.subtypeVal hH_meas
   have h_map_μH : μH.map Subtype.val = μ.toMeasure := by
     rw [show μH = μ.toMeasure.comap Subtype.val from rfl, h_emb.map_comap, Subtype.range_coe]
     ext s hs
@@ -267,7 +272,7 @@ theorem eq_map_haarProbMeasure_of_isIdempotentElem {μ : RegularProbabilityMeasu
         ∫ x, f.toContinuousMap x ∂μ.toMeasure
       rw [integral_map (continuous_const_mul (h : G)).aemeasurable
         f.continuous.aestronglyMeasurable]
-      exact integral_left_mul_eq_self_of_isIdempotentElem hμ h.2 f.toContinuousMap
+      exact integral_left_mul_eq_self_of_isIdempotentElem hμ h.property f.toContinuousMap
     ext B hB
     rw [Measure.map_apply (continuous_const_mul h).measurable hB]
     have h_eq1 : μH ((h * ·) ⁻¹' B) = μ.toMeasure (Subtype.val '' ((h * ·) ⁻¹' B)) := by
@@ -277,7 +282,8 @@ theorem eq_map_haarProbMeasure_of_isIdempotentElem {μ : RegularProbabilityMeasu
     have h_set : Subtype.val '' ((h * ·) ⁻¹' B) = ((h : G) * ·) ⁻¹' (Subtype.val '' B) := by
       ext x
       refine ⟨fun ⟨a, ha, hax⟩ ↦ ⟨h * a, ha, by simpa using hax⟩, fun ⟨b, hb, hbx⟩ ↦ ?_⟩
-      have hxH : x ∈ H := (eq_inv_mul_of_mul_eq hbx.symm) ▸ H.mul_mem (H.inv_mem h.2) b.2
+      have hxH : x ∈ H :=
+          (eq_inv_mul_of_mul_eq hbx.symm) ▸ H.mul_mem (H.inv_mem h.property) b.property
       have hx_eq : h * ⟨x, hxH⟩ = b := Subtype.ext hbx.symm
       exact ⟨⟨x, hxH⟩, by simpa [Set.mem_preimage, hx_eq] using hb, rfl⟩
     rw [h_eq1, h_set, ← Measure.map_apply (continuous_const_mul (h : G)).measurable

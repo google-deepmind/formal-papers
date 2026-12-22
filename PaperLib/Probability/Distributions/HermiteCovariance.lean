@@ -47,6 +47,11 @@ Hermite coefficients.
   `HasLaw.abs_covariance_self_le_sq_mul_var_of_even`,
   `covariance_hermite_two_bivariateStdGaussian`, `exists_even_covariance_eq_sq_mul_var`,
   `exists_even_covariance_lt_abs_mul_var`, `exists_non_even_covariance_gt_sq_mul_var`.
+
+## References
+
+* Percy S. Zhai, Maggie Cheng, Wei Biao Wu, *Valid and Efficient Split Conformal Regression for
+  Time Series*, arXiv:2609.33866 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ theorem gaussianHermiteCoeff_add {f g : ℝ → ℝ} {k : ℕ}
 private lemma memLp_two_aeval_hermite (k : ℕ) :
     MemLp (fun x : ℝ ↦ aeval x (Polynomial.hermite k)) 2 (gaussianReal 0 1) := by
   simpa only [TauCeti.eval_hermiteℝ] using
-    TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ k)
+    TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ k) ENNReal.ofNat_ne_top
 
 /-- Additivity of `gaussianHermiteCoeff` for square-integrable functions. -/
 theorem gaussianHermiteCoeff_add_of_memLp {f g : ℝ → ℝ}

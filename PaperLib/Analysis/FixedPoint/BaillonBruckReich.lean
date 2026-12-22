@@ -5,15 +5,22 @@ public import PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
-import TauCeti.Analysis.InnerProductSpace.Contraction
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import PaperLib.Analysis.Normed.BestApproximation
+import TauCeti.Analysis.InnerProductSpace.Contraction.Basic
+import TauCeti.Analysis.InnerProductSpace.Contraction.Dilation
+import TauCeti.Analysis.InnerProductSpace.Contraction.VonNeumann
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Reich Weak Convergence, Baillon--Bruck--Reich Strong Convergence, and Hilbert Metric Projection
 
 This module develops Hilbert-space fixed-point convergence infrastructure and metric projection
-geometry over `Mathlib`, `TauCeti`, `PaperLib.Analysis.FixedPoint.KrasnoselskiiAveraging`, and
-`PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive`:
+geometry over `Mathlib`, `TauCeti`, `PaperLib.Analysis.FixedPoint.KrasnoselskiiAveraging`,
+`PaperLib.Analysis.FormalizedPaper.FirmlyNonexpansive`, and
+`PaperLib.Analysis.Normed.BestApproximation`:
 
 - **Reich's weak convergence theorem** (`reich_krasnoselskiiMann_weak`) for nonexpansive
   Krasnosel'skii--Mann iterations under `∀ n, μ n ∈ Set.Icc 0 1` and
@@ -28,15 +35,14 @@ geometry over `Mathlib`, `TauCeti`, `PaperLib.Analysis.FixedPoint.KrasnoselskiiA
   `baillon_bruck_reich_tendsto_krasnoselskiiAvg`): for any linear contraction `R : E →L[ℝ] E`,
   `λ ∈ (0, 1)`, and `x₀ : E`, the averaged iterates `((1 - λ) • id + λ • R)^[n] x₀` converge
   strongly in `E` to `((R : E →ₗ[ℝ] E).eqLocus 1).starProjection x₀`.
-- **Hilbert metric projection onto closed convex sets** (`convexProjection`,
-  `convexProjection_mem`, `convexProjection_norm_sub_eq_iInf`,
+- **Hilbert metric projection onto closed convex sets** (`convexProjection`, factored onto
+  `NormedSpace.chebyshevProj`, with `convexProjection_mem`, `convexProjection_norm_sub_eq_iInf`,
   `convexProjection_inner_le_zero`, `convexProjection_eq_iff_inner_le_zero`,
   `convexProjection_submodule_eq_starProjection`, `convexProjection_vadd`), proving existence,
   uniqueness, variational characterization, agreement with `Submodule.starProjection` on closed
   subspaces, and translation covariance `P_{a + K}(x) = a + P_K(x - a)`.
-- **Positive and sharpness witnesses** (`baillon_bruck_reich_neg_id_witness`,
-  `not_baillon_bruck_reich_neg_id_one`) demonstrating convergence at `λ = 1 / 2` and nonconvergence
-  at the endpoint `λ = 1` on any nontrivial real Hilbert space.
+- **Endpoint sharpness witness** (`not_baillon_bruck_reich_neg_id_one`) demonstrating
+  nonconvergence at the endpoint `λ = 1` on any nontrivial real Hilbert space.
 
 ## Main declarations
 
@@ -52,10 +58,15 @@ geometry over `Mathlib`, `TauCeti`, `PaperLib.Analysis.FixedPoint.KrasnoselskiiA
   `convexProjection_norm_sub_eq_iInf`, `convexProjection_inner_le_zero`,
   `convexProjection_unique`, `convexProjection_eq_iff_inner_le_zero`,
   `convexProjection_submodule_eq_starProjection`, `convexProjection_vadd`
-- `baillon_bruck_reich_neg_id_witness`, `not_baillon_bruck_reich_neg_id_one`
+- `not_baillon_bruck_reich_neg_id_one`
+
+## References
+
+* Heinz H. Bauschke, Yuan Gao, *On a result by Baillon, Bruck, and Reich*, arXiv:2404.04402
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology ContinuousLinearMap
 open scoped InnerProductSpace
@@ -186,6 +197,7 @@ section BaillonBruckReich
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The Krasnosel'skii averaged continuous linear operator `(1 - lam) • 1 + lam • R`. -/
+@[expose]
 def krasnoselskiiAvgCLM (lam : ℝ) (R : E →L[ℝ] E) : E →L[ℝ] E :=
   (1 - lam) • (1 : E →L[ℝ] E) + lam • R
 
@@ -399,13 +411,19 @@ theorem existsUnique_convexProjection {K : Set E} (hKne : K.Nonempty) (hKcl : Is
     (norm_eq_iInf_iff_real_inner_le_zero hKconv huK).mp humin
   exact (convexProjection_unique hvK huK hvin huin).symm
 
+private theorem isChebyshev_of_convex {K : Set E} (hKne : K.Nonempty) (hKcl : IsClosed K)
+    (hKconv : Convex ℝ K) : NormedSpace.IsChebyshev K := fun x ↦ by
+  simpa only [NormedSpace.mem_metricProjSet_iff, Metric.infDist_eq_iInf, dist_eq_norm] using
+    existsUnique_convexProjection hKne hKcl hKconv x
+
 /-- The Hilbert metric projection `P_K(x)` of `x` onto a nonempty, closed, convex subset `K ⊆ E`
-in a real Hilbert space. Returns `0` when `K` is empty, not closed, or not convex; all API theorems
-require `K.Nonempty`, `IsClosed K`, and `Convex ℝ K`. -/
+in a real Hilbert space, factored onto `NormedSpace.chebyshevProj`. Returns `0` when `K` is empty,
+not closed, or not convex; all API theorems require `K.Nonempty`, `IsClosed K`, and
+`Convex ℝ K`. -/
 noncomputable def convexProjection (K : Set E) (x : E) : E := by
   classical
   exact if h : K.Nonempty ∧ IsClosed K ∧ Convex ℝ K then
-    (existsUnique_convexProjection h.1 h.2.1 h.2.2 x).choose
+    NormedSpace.chebyshevProj (isChebyshev_of_convex h.1 h.2.1 h.2.2) x
   else 0
 
 /-- Definitional equality for `convexProjection`. -/
@@ -414,7 +432,16 @@ theorem convexProjection_def (K : Set E) (x : E) :
       classical
       exact if h : K.Nonempty ∧ IsClosed K ∧ Convex ℝ K then
         (existsUnique_convexProjection h.1 h.2.1 h.2.2 x).choose
-      else 0 := rfl
+      else 0 := by
+  classical
+  unfold convexProjection
+  refine dite_congr rfl (fun h ↦ ?_) (fun _ ↦ rfl)
+  refine (existsUnique_convexProjection h.1 h.2.1 h.2.2 x).unique ?_
+    (existsUnique_convexProjection h.1 h.2.1 h.2.2 x).choose_spec.1
+  refine ⟨NormedSpace.chebyshevProj_mem _ x, ?_⟩
+  have hdist := NormedSpace.dist_chebyshevProj_eq_infDist
+    (isChebyshev_of_convex h.1 h.2.1 h.2.2) x
+  simpa only [dist_eq_norm, Metric.infDist_eq_iInf] using hdist
 
 /-- When `K` is nonempty, closed, and convex, `convexProjection K x ∈ K`. -/
 @[simp]
@@ -423,9 +450,9 @@ theorem convexProjection_mem {K : Set E} (hKne : K.Nonempty) (hKcl : IsClosed K)
     convexProjection K x ∈ K := by
   classical
   change (if h' : K.Nonempty ∧ IsClosed K ∧ Convex ℝ K then
-    (existsUnique_convexProjection h'.1 h'.2.1 h'.2.2 x).choose else 0) ∈ K
+    NormedSpace.chebyshevProj (isChebyshev_of_convex h'.1 h'.2.1 h'.2.2) x else 0) ∈ K
   rw [dite_eq_left ⟨hKne, hKcl, hKconv⟩]
-  exact (existsUnique_convexProjection hKne hKcl hKconv x).choose_spec.1.1
+  exact NormedSpace.chebyshevProj_mem _ x
 
 /-- When `K` is nonempty, closed, and convex, `convexProjection K x` minimizes `‖x - w‖` over
 `K`. -/
@@ -434,9 +461,12 @@ theorem convexProjection_norm_sub_eq_iInf {K : Set E} (hKne : K.Nonempty) (hKcl 
     ‖x - convexProjection K x‖ = ⨅ w : K, ‖x - w‖ := by
   classical
   change ‖x - (if h' : K.Nonempty ∧ IsClosed K ∧ Convex ℝ K then
-    (existsUnique_convexProjection h'.1 h'.2.1 h'.2.2 x).choose else 0)‖ = ⨅ w : K, ‖x - w‖
+    NormedSpace.chebyshevProj (isChebyshev_of_convex h'.1 h'.2.1 h'.2.2) x else 0)‖ =
+      ⨅ w : K, ‖x - w‖
   rw [dite_eq_left ⟨hKne, hKcl, hKconv⟩]
-  exact (existsUnique_convexProjection hKne hKcl hKconv x).choose_spec.1.2
+  have hdist := NormedSpace.dist_chebyshevProj_eq_infDist
+    (isChebyshev_of_convex hKne hKcl hKconv) x
+  simpa only [dist_eq_norm, Metric.infDist_eq_iInf] using hdist
 
 /-- Variational inequality for `convexProjection`:
 `⟪x - convexProjection K x, w - convexProjection K x⟫_ℝ ≤ 0` for all `w ∈ K`. -/
@@ -465,16 +495,16 @@ coincides with `Submodule.starProjection`. -/
 theorem convexProjection_submodule_eq_starProjection (K : Submodule ℝ E)
     [K.HasOrthogonalProjection] (x : E) :
     convexProjection (K : Set E) x = K.starProjection x := by
+  classical
   have hKne : (K : Set E).Nonempty := ⟨0, K.zero_mem⟩
   have hKcl : IsClosed (K : Set E) := by
     rw [← K.orthogonal_orthogonal]
     exact Kᗮ.isClosed_orthogonal
-  refine (convexProjection_eq_iff_inner_le_zero hKne hKcl K.convex x (K.starProjection x)).mpr ?_
-  refine ⟨K.starProjection_apply_mem x, fun w hw ↦ ?_⟩
-  have horth : ⟪x - K.starProjection x, w - K.starProjection x⟫_ℝ = 0 :=
-    K.starProjection_inner_eq_zero x (w - K.starProjection x)
-      (K.sub_mem hw (K.starProjection_apply_mem x))
-  exact horth.le
+  change (if h' : (K : Set E).Nonempty ∧ IsClosed (K : Set E) ∧ Convex ℝ (K : Set E) then
+    NormedSpace.chebyshevProj (isChebyshev_of_convex h'.1 h'.2.1 h'.2.2) x else 0) =
+      K.starProjection x
+  rw [dite_eq_left ⟨hKne, hKcl, K.convex⟩]
+  exact Submodule.chebyshevProj_eq_starProjection K _ x
 
 /-- Translation covariance of `convexProjection`: `P_{(fun w ↦ a + w) '' K}(x) = a + P_K(x - a)`
 for every `a : E` and nonempty closed convex `K ⊆ E`. -/
@@ -505,7 +535,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- Concrete nontrivial witness for Baillon--Bruck--Reich convergence: for `R = -(1 : E →L[ℝ] E)`
 on a real Hilbert space and `lam = 1 / 2`, the iterates converge strongly to
 `0 = ((R : E →ₗ[ℝ] E).eqLocus 1).starProjection x₀`. -/
-theorem baillon_bruck_reich_neg_id_witness (x₀ : E) :
+private theorem baillon_bruck_reich_neg_id_witness (x₀ : E) :
     have _ := hasOrthogonalProjection_eqLocus_one (-(1 : E →L[ℝ] E))
     Tendsto (fun n ↦ (krasnoselskiiAvgCLM (1 / 2 : ℝ) (-(1 : E →L[ℝ] E)))^[n] x₀) atTop
       (𝓝 (((-(1 : E →L[ℝ] E) : E →ₗ[ℝ] E).eqLocus 1).starProjection x₀)) := by

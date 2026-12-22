@@ -50,6 +50,11 @@ consequence (Smirnov and Vershynin, 2026, *Discrepancy and Fisher information*):
 * `Discrepancy.fullColoringLogConst`, `Discrepancy.fullColoringLogConst_pos`,
   `Discrepancy.exists_fullColoring_kernel_zero`, `Discrepancy.exists_fullColoring_kernel`:
   full-coloring constant $2\pi / \log 2$ and Markov kernel construction.
+
+## References
+
+* Gleb Smirnov, Roman Vershynin, *Random sets are close to low-discrepancy sets*,
+  arXiv:2607.12263 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,7 +263,7 @@ def OnlineFisherPartialColoring : Prop :=
       ProbabilityTheory.IsMarkovKernel κ ∧
       (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
         ∀ r ≤ m, ∀ j : Fin D,
-          |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+          |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
       (∀ i : Fin m,
         (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖)
 
@@ -270,7 +275,7 @@ theorem onlineFisherPartialColoring_def :
           ProbabilityTheory.IsMarkovKernel κ ∧
           (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
             ∀ r ≤ m, ∀ j : Fin D,
-              |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+              |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
           (∀ i : Fin m,
             (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖)) :=
   rfl
@@ -284,7 +289,7 @@ theorem onlineFisherPartialColoring_iff :
           ProbabilityTheory.IsMarkovKernel κ ∧
           (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
             ∀ r ≤ m, ∀ j : Fin D,
-              |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+              |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
           (∀ i : Fin m,
             (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖) :=
   Iff.rfl
@@ -297,7 +302,7 @@ theorem onlineFisherPartialColoring_zero_left (D : ℕ) (v : Fin 0 → Euclidean
       ProbabilityTheory.IsMarkovKernel κ ∧
       (∀ ε : Fin 0 → ℤˣ, ∀ᵐ A ∂(κ ε),
         ∀ r ≤ 0, ∀ j : Fin D,
-          |∑ i ∈ A.filter (fun i : Fin 0 ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+          |∑ i ∈ A.filter (fun i : Fin 0 ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
       (∀ i : Fin 0,
         (rademacherUnitsPi 0 ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖) := by
   refine ⟨Kernel.deterministic (fun _ ↦ (∅ : Finset (Fin 0))) Measurable.of_discrete,
@@ -316,7 +321,7 @@ theorem onlineFisherPartialColoring_zero_right (m : ℕ) (v : Fin m → Euclidea
       ProbabilityTheory.IsMarkovKernel κ ∧
       (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
         ∀ r ≤ m, ∀ j : Fin 0,
-          |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+          |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
       (∀ i : Fin m,
         (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖) := by
   classical
@@ -344,7 +349,7 @@ theorem onlineFisherPartialColoring_zero_vec (m D : ℕ) {T : ℝ} (hT : 0 < T) 
       ProbabilityTheory.IsMarkovKernel κ ∧
       (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
         ∀ r ≤ m, ∀ j : Fin D,
-          |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r),
+          |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r),
             ((ε i : ℤ) : ℝ) * (0 : Fin m → EuclideanSpace ℝ (Fin D)) i j| ≤ T) ∧
       (∀ i : Fin m,
         (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤
@@ -377,7 +382,7 @@ theorem onlineFisherPartialColoring_of_le_pi_mul_norm {m D : ℕ}
       ProbabilityTheory.IsMarkovKernel κ ∧
       (∀ ε : Fin m → ℤˣ, ∀ᵐ A ∂(κ ε),
         ∀ r ≤ m, ∀ j : Fin D,
-          |∑ i ∈ A.filter (fun i : Fin m ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
+          |∑ i ∈ A.filter (fun i : Fin m ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ T) ∧
       (∀ i : Fin m,
         (rademacherUnitsPi m ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / T * ‖v i‖) := by
   let κ : Kernel (Fin m → ℤˣ) (Finset (Fin m)) :=
@@ -442,14 +447,14 @@ private lemma exists_deterministic_halving_step (hfisher : OnlineFisherPartialCo
   classical
   let u : ℕ := U.card
   let e : Fin u ≃o U := U.orderIsoOfFin rfl
-  let w : Fin u → EuclideanSpace ℝ (Fin D) := fun idx ↦ v (e idx).1
+  let w : Fin u → EuclideanSpace ℝ (Fin D) := fun idx ↦ v (e idx).val
   obtain ⟨κ₀, _, hae₀, hdisc₀⟩ := hfisher u D w (2 * Real.pi) (mul_pos two_pos Real.pi_pos)
   let ν : Measure ((Fin u → ℤˣ) × Finset (Fin u)) := rademacherUnitsPi u ⊗ₘ κ₀
   have hdisc_half : ∀ idx : Fin u, ν.real {p | idx ∉ p.2} ≤ 1 / 2 := by
     intro idx
     have hdiv : Real.pi / (2 * Real.pi) = 1 / 2 := by field_simp [Real.pi_ne_zero]
     have h2 : Real.pi / (2 * Real.pi) * ‖w idx‖ ≤ 1 / 2 := by
-      rw [hdiv]; nlinarith [hv (e idx).1, norm_nonneg (w idx)]
+      rw [hdiv]; nlinarith [hv (e idx).val, norm_nonneg (w idx)]
     exact (hdisc₀ idx).trans h2
   have hexp :
       ∑ p : (Fin u → ℤˣ) × Finset (Fin u),
@@ -515,11 +520,11 @@ private lemma exists_deterministic_halving_step (hfisher : OnlineFisherPartialCo
     have h0 : (κ₀ η₀).real {B} = 0 := le_antisymm (not_lt.mp hle) measureReal_nonneg
     simp [h0] at hp_pos
   have hgood := ae_pointwise_of_real_singleton_pos (hae₀ η₀) hκ_pos
-  let A : Finset (Fin m) := B.map ⟨fun idx : Fin u ↦ (e idx).1, fun a b hab ↦
+  let A : Finset (Fin m) := B.map ⟨fun idx : Fin u ↦ (e idx).val, fun a b hab ↦
     e.injective (Subtype.ext hab)⟩
   let η : Fin m → ℤˣ := fun i ↦ if hi : i ∈ U then η₀ (e.symm ⟨i, hi⟩) else 1
   have hsub : A ⊆ U := by
-    intro i hi; rcases Finset.mem_map.mp hi with ⟨idx, _, rfl⟩; exact (e idx).2
+    intro i hi; rcases Finset.mem_map.mp hi with ⟨idx, _, rfl⟩; exact (e idx).property
   refine ⟨A, η, hsub, ?_, ?_⟩
   · have hcardA : A.card = B.card := Finset.card_map _
     have hcard_diff1 : (U \ A).card = u - B.card := by
@@ -530,12 +535,12 @@ private lemma exists_deterministic_halving_step (hfisher : OnlineFisherPartialCo
   · intro j
     have hsum_eq :
         ∑ i ∈ A, ((η i : ℤ) : ℝ) * v i j =
-          ∑ idx ∈ B.filter (fun idx : Fin u ↦ idx.1 < u), ((η₀ idx : ℤ) : ℝ) * w idx j := by
-      have hfilt_eq : B.filter (fun idx : Fin u ↦ idx.1 < u) = B := by ext idx; simp
+          ∑ idx ∈ B.filter (fun idx : Fin u ↦ idx.val < u), ((η₀ idx : ℤ) : ℝ) * w idx j := by
+      have hfilt_eq : B.filter (fun idx : Fin u ↦ idx.val < u) = B := by ext idx; simp
       rw [hfilt_eq, Finset.sum_map]
       refine Finset.sum_congr rfl fun idx _ ↦ ?_
-      have hiU : (e idx).1 ∈ U := (e idx).2
-      change ((η (e idx).1 : ℤ) : ℝ) * v (e idx).1 j = ((η₀ idx : ℤ) : ℝ) * w idx j
+      have hiU : (e idx).val ∈ U := (e idx).property
+      change ((η (e idx).val : ℤ) : ℝ) * v (e idx).val j = ((η₀ idx : ℤ) : ℝ) * w idx j
       simp [η, hiU, w]
     rw [hsum_eq]
     exact hgood u le_rfl j
@@ -660,7 +665,7 @@ theorem exists_fullColoring_kernel (hfisher : OnlineFisherPartialColoring)
       · exact Finset.sum_congr rfl fun i hi ↦ by simp [patch, hi]
       · exact Finset.sum_congr rfl fun i hi ↦ by simp [patch, (Finset.mem_sdiff.mp hi).2]
     have hA_full : |∑ i ∈ A, ((ε i : ℤ) : ℝ) * v i j| ≤ T := by
-      have hfilt : A.filter (fun i : Fin m ↦ i.1 < m) = A := by ext i; simp
+      have hfilt : A.filter (fun i : Fin m ↦ i.val < m) = A := by ext i; simp
       simpa [hfilt] using hA m le_rfl j
     rw [hsplit]
     exact (abs_add_le _ _).trans (add_le_add hA_full (hσ (Finset.univ \ A) j))

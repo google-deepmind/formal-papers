@@ -84,20 +84,21 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
   let fLp : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) := hg_memLp.toLp g
   have hcoeff_lim : ∀ n : ℤ,
       Tendsto (fun r : ℝ ↦ ∫ t : UnitAddCircle,
-        @fourier 1 (-n) t • G ((r : ℂ) * (AddCircle.toCircle t : ℂ)) ∂AddCircle.haarAddCircle)
-        (𝓝[<] 1) (𝓝 (fourierCoeff fLp n)) := by
+        @AddCircle.fourier 1 (-n) t • G ((r : ℂ) *
+            (AddCircle.toCircle t : ℂ)) ∂AddCircle.haarAddCircle)
+        (𝓝[<] 1) (𝓝 (AddCircle.fourierCoeff fLp n)) := by
     intro n
-    have hfn : fourierCoeff fLp n =
-        ∫ t : UnitAddCircle, @fourier 1 (-n) t • g t ∂AddCircle.haarAddCircle := by
-      rw [fourierCoeff_congr_ae hg_memLp.coeFn_toLp]; rfl
+    have hfn : AddCircle.fourierCoeff fLp n =
+        ∫ t : UnitAddCircle, @AddCircle.fourier 1 (-n) t • g t ∂AddCircle.haarAddCircle := by
+      rw [AddCircle.fourierCoeff_congr_ae hg_memLp.coeFn_toLp]; rfl
     rw [hfn]
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ M) ?_ ?_
       (integrable_const M) ?_
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
       have hcont : Continuous (fun t : UnitAddCircle ↦
-          @fourier 1 (-n) t • G ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
-        refine (fourier (-n)).continuous.smul (hG_anal.continuousOn.comp_continuous
-          (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+          @AddCircle.fourier 1 (-n) t • G ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
+        refine (AddCircle.fourier (-n)).continuous.smul (hG_anal.continuousOn.comp_continuous
+          (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
           fun t ↦ ?_)
         rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
           abs_of_pos hr.1, Circle.norm_coe, mul_one]
@@ -105,7 +106,7 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
       exact hcont.aestronglyMeasurable
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
       refine .of_forall fun t ↦ ?_
-      rw [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+      rw [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       refine hG_le _ ?_
       rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_pos hr.1, Circle.norm_coe, mul_one]
@@ -114,7 +115,8 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
       exact tendsto_const_nhds.smul ht
   have hrad_circle : ∀ (r : ℝ), 0 < r → r < 1 → ∀ n : ℤ,
       (∫ t : UnitAddCircle,
-        @fourier 1 (-n) t • G ((r : ℂ) * (AddCircle.toCircle t : ℂ)) ∂AddCircle.haarAddCircle) =
+        @AddCircle.fourier 1 (-n) t • G ((r : ℂ) *
+            (AddCircle.toCircle t : ℂ)) ∂AddCircle.haarAddCircle) =
         (r : ℂ) ^ n * ((2 * π * I : ℂ)⁻¹ * ∮ z in C(0, r), z ^ (-n - 1) * G z) := by
     intro r hr0 _ n
     rw [AddCircle.integral_haarAddCircle, inv_one, one_smul,
@@ -125,19 +127,19 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
       (c := 2 * π) Real.two_pi_pos.ne' (a := 0) (b := 1)
     simp only [mul_zero, mul_one] at hchg
     have hlhs : (∫ a in (0 : ℝ)..1,
-        @fourier 1 (-n) (a : UnitAddCircle) •
+        @AddCircle.fourier 1 (-n) (a : UnitAddCircle) •
           G ((r : ℂ) * (AddCircle.toCircle (a : UnitAddCircle) : ℂ))) =
         (2 * (π : ℂ))⁻¹ * ∫ θ in (0 : ℝ)..(2 * π),
           Complex.exp (-(n : ℂ) * (θ : ℂ) * I) *
             G ((r : ℂ) * Complex.exp ((θ : ℂ) * I)) := by
       have hlhs1 : (∫ a in (0 : ℝ)..1,
-          @fourier 1 (-n) (a : UnitAddCircle) •
+          @AddCircle.fourier 1 (-n) (a : UnitAddCircle) •
             G ((r : ℂ) * (AddCircle.toCircle (a : UnitAddCircle) : ℂ))) =
           ∫ a in (0 : ℝ)..1,
             Complex.exp (-(n : ℂ) * ((2 * π * a : ℝ) : ℂ) * I) *
               G ((r : ℂ) * Complex.exp (((2 * π * a : ℝ) : ℂ) * I)) := by
         refine intervalIntegral.integral_congr fun a _ ↦ ?_
-        rw [smul_eq_mul, fourier_coe_apply, AddCircle.toCircle_apply_mk, Circle.coe_exp]
+        rw [smul_eq_mul, AddCircle.fourier_coe_apply, AddCircle.toCircle_apply_mk, Circle.coe_exp]
         congr 1
         · congr 1; push_cast; ring
         · congr 3; push_cast; ring
@@ -167,7 +169,7 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
         have h1 : Complex.exp ((θ : ℂ) * I) * (Complex.exp ((θ : ℂ) * I)) ^ (-n - 1) =
             (Complex.exp ((θ : ℂ) * I)) ^ (1 + (-n - 1)) := by
           rw [zpow_add₀ hexp_ne, zpow_one]
-        rw [h1, (by omega : 1 + (-n - 1) = -n), ← Complex.exp_int_mul]
+        rw [h1, (by omega : 1 + (-n - 1) = -n), ← exp_intCast_mul]
         congr 1; push_cast; ring
       calc (r : ℂ) * Complex.exp ((θ : ℂ) * I) * I *
             (((r : ℂ) * Complex.exp ((θ : ℂ) * I)) ^ (-n - 1) *
@@ -212,7 +214,7 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
     (hG_diff.mono (Metric.closedBall_subset_ball (by norm_num : (1 / 2 : ℝ) < 1)))
       |>.hasFPowerSeriesOnBall (by norm_num : (0 : NNReal) < 1 / 2)
   have hcoeff_pos : ∀ k : ℕ,
-      fourierCoeff fLp (k : ℤ) = cauchyPowerSeries G 0 (1 / 2 : ℝ) k (fun _ ↦ 1) := by
+      AddCircle.fourierCoeff fLp (k : ℤ) = cauchyPowerSeries G 0 (1 / 2 : ℝ) k (fun _ ↦ 1) := by
     intro k
     have hcauchy_const : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
         (2 * π * I : ℂ)⁻¹ * (∮ z in C(0, r), z ^ (-(k : ℤ) - 1) * G z) =
@@ -235,7 +237,8 @@ private lemma exists_hardySpace_of_bounded_analytic_radial_limit
         fun_prop
       simpa [zpow_natCast] using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
     have hlim2 : Tendsto (fun r : ℝ ↦
-        ∫ t : UnitAddCircle, @fourier 1 (-(k : ℤ)) t • G ((r : ℂ) * (AddCircle.toCircle t : ℂ))
+        ∫ t : UnitAddCircle, @AddCircle.fourier 1 (-(k : ℤ)) t • G ((r : ℂ) *
+            (AddCircle.toCircle t : ℂ))
           ∂AddCircle.haarAddCircle) (𝓝[<] 1)
         (𝓝 ((2 * π * I : ℂ)⁻¹ * ((2 * π * I / k.factorial) • iteratedDeriv k G 0))) := by
       refine hlim1.congr' ?_
@@ -284,7 +287,7 @@ private def cayleyAngle (u : UnitAddCircle) : ℝ :=
 private lemma measurableEmbedding_cayleyAngle : MeasurableEmbedding cayleyAngle := by
   have hemb1 : MeasurableEmbedding (fun u : UnitAddCircle ↦
       (AddCircle.equivIco (1 : ℝ) (-(1 / 2)) u : ℝ)) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ico).comp
+    (MeasurableEmbedding.subtypeVal measurableSet_Ico).comp
       (AddCircle.measurableEquivIco (1 : ℝ) (-(1 / 2))).measurableEmbedding
   have hemb2 : MeasurableEmbedding (fun x : ℝ ↦ 2 * π * x) :=
     (Homeomorph.mulLeft₀ (2 * π) Real.two_pi_pos.ne').measurableEmbedding
@@ -303,7 +306,7 @@ private lemma map_cayleyAngle_haarAddCircle :
     norm_num
   have hm1 : Measurable (fun u : UnitAddCircle ↦
       (AddCircle.equivIco (1 : ℝ) (-(1 / 2)) u : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) (-(1 / 2))).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) (-(1 / 2))).measurable
   have hcomp : cayleyAngle = (fun x : ℝ ↦ 2 * π * x) ∘
       (fun u : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) (-(1 / 2)) u : ℝ)) := rfl
   rw [hcomp, ← Measure.map_map (measurable_const_mul (2 * π)) hm1, hmap1,
@@ -803,12 +806,12 @@ private lemma tendsto_integral_norm_sub_sq_mul_poissonKernelRight
 
 namespace IsRightHalfPlaneHardy
 
-/-- **Cayley pullback to the unit-disk Hardy space (`\label{thm:cayley-pullback-hardy}`).**
+/-- **Cayley pullback to the unit-disk Hardy space.**
 For any right-half-plane Hardy pair `(F, f)` at abscissa `σ₀` and any `D > 0`, there exists
-`h : TauCeti.HardySpace` such that:
+`h: TauCeti.HardySpace` such that:
 1. `h.diskFunction z = F (rightHalfPlaneCayley σ₀ D z)` for every `z ∈ Metric.ball 0 1`; and
 2. for almost every `θ ∈ Set.Ioo (-π) π`,
-   `(h : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ((θ / (2 * π) : ℝ) : UnitAddCircle) =
+   `(h: Lp ℂ 2 (AddCircle.haarAddCircle (T:= 1))) ((θ / (2 * π): ℝ): UnitAddCircle) =
      f (-D * Real.tan (θ / 2))`. -/
 theorem exists_hardySpace_pullback {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ D : ℝ}
     (hF : IsRightHalfPlaneHardy F f σ₀) (hD : 0 < D) :
@@ -931,7 +934,7 @@ theorem exists_hardySpace_pullback {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ D 
       simp only [smul_eq_mul, mul_comm]
     simpa only [Real.sqrt_zero, Real.sqrt_sq (norm_nonneg _)] using hsq_lim.sqrt
   have hgLp_mem : gLp ∈ TauCeti.hardySubmodule :=
-    TauCeti.isClosed_hardySubmodule.mem_of_tendsto hL2_lim (.of_forall fun n ↦ (hn n).2)
+    TauCeti.isClosed_hardySubmodule.mem_of_tendsto hL2_lim (.of_forall fun n ↦ (hn n).property)
   let h : TauCeti.HardySpace := ⟨gLp, hgLp_mem⟩
   have hh_lim : Tendsto hn atTop (𝓝 h) := tendsto_subtype_rng.mpr hL2_lim
   refine ⟨h, fun z hz ↦ ?_, ?_⟩
@@ -975,9 +978,9 @@ theorem exists_hardySpace_pullback {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ D 
           f (-D * Real.tan (θ / 2)))).mp hae_u
 
 /-- **Almost-everywhere boundary nonvanishing
-(`\label{thm:half-plane-hardy-uniqueness-szego}`(ii)).**
+( (ii)).**
 If `(F, f)` belongs to `IsRightHalfPlaneHardy` at abscissa `σ₀` and `F` does not vanish identically
-on `{s : ℂ | σ₀ < s.re}`, then `f t ≠ 0` for Lebesgue-almost every `t : ℝ`. -/
+on `{s: ℂ | σ₀ < s.re}`, then `f t ≠ 0` for Lebesgue-almost every `t: ℝ`. -/
 theorem ae_ne_zero {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ : ℝ}
     (hF : IsRightHalfPlaneHardy F f σ₀) (hne : ∃ s₀ : ℂ, σ₀ < s₀.re ∧ F s₀ ≠ 0) :
     ∀ᵐ t : ℝ ∂volume, f t ≠ 0 := by
@@ -1007,10 +1010,10 @@ theorem ae_ne_zero {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ : ℝ}
     rwa [← h2]
   exact (ae_comp_neg_mul_tan_iff zero_lt_one (P := fun t : ℝ ↦ f t ≠ 0)).mp hae_f
 
-/-- **Half-plane boundary uniqueness (`\label{thm:half-plane-hardy-uniqueness-szego}`(i)).**
+/-- **Half-plane boundary uniqueness ( (i)).**
 If `(F, f)` belongs to `IsRightHalfPlaneHardy` at abscissa `σ₀` and `f` vanishes almost everywhere
 on a set `E ⊆ ℝ` of positive Lebesgue measure, then `F` vanishes identically on
-`{s : ℂ | σ₀ < s.re}` and `f = 0` almost everywhere on `ℝ`. -/
+`{s: ℂ | σ₀ < s.re}` and `f = 0` almost everywhere on `ℝ`. -/
 theorem eqOn_zero_of_ae_eq_zero_on_pos_measure {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ : ℝ}
     (hF : IsRightHalfPlaneHardy F f σ₀) {E : Set ℝ} (hE : volume E ≠ 0)
     (hfE : ∀ᵐ t ∂volume.restrict E, f t = 0) :
@@ -1048,9 +1051,9 @@ theorem eqOn_zero_of_ae_eq_zero_on_pos_measure {F : ℂ → ℂ} {f : ℝ → �
     rw [← h2, h1]
   exact (ae_comp_neg_mul_tan_iff zero_lt_one (P := fun t : ℝ ↦ f t = 0)).mp hae_f
 
-/-- **Interval boundary uniqueness (`\label{thm:half-plane-hardy-uniqueness-szego}`(i)).**
+/-- **Interval boundary uniqueness ( (i)).**
 If `(F, f)` belongs to `IsRightHalfPlaneHardy` at abscissa `σ₀` and `f` vanishes on a nonempty open
-interval `(a, b)`, then `F` vanishes identically on `{s : ℂ | σ₀ < s.re}` and `f = 0` almost
+interval `(a, b)`, then `F` vanishes identically on `{s: ℂ | σ₀ < s.re}` and `f = 0` almost
 everywhere on `ℝ`. -/
 theorem eqOn_zero_of_eq_zero_on_Ioo {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ a b : ℝ}
     (hF : IsRightHalfPlaneHardy F f σ₀) (hab : a < b)
@@ -1082,7 +1085,7 @@ private lemma integrable_comp_toCircle_of_circleIntegrable {g : ℂ → ℝ} {r 
     rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
   have hemb : MeasurableEmbedding (fun u : UnitAddCircle ↦
       (AddCircle.equivIco (1 : ℝ) 0 u : ℝ)) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ico).comp
+    (MeasurableEmbedding.subtypeVal measurableSet_Ico).comp
       (AddCircle.measurableEquivIco (1 : ℝ) 0).measurableEmbedding
   have hmap : (AddCircle.haarAddCircle (T := 1)).map
       (fun u : UnitAddCircle ↦ (AddCircle.equivIco (1 : ℝ) 0 u : ℝ)) =
@@ -1252,7 +1255,7 @@ private lemma hardySpace_szego_jensen (h : TauCeti.HardySpace) (h0 : h.diskFunct
     h.diskFunction ((ρ n : ℂ) * (AddCircle.toCircle u : ℂ))
   have hFn_cont : ∀ n : ℕ, Continuous (Fn n) := fun n ↦ by
     refine h.analyticOnNhd_diskFunction.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)) fun u ↦ ?_
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)) fun u ↦ ?_
     rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (by linarith [(hρ_mem n).1]), Circle.norm_coe, mul_one]
     exact (hρ_mem n).2
@@ -1349,14 +1352,14 @@ private lemma hardySpace_szego_jensen (h : TauCeti.HardySpace) (h0 : h.diskFunct
 namespace IsRightHalfPlaneHardy
 
 /-- **Szegő--Jensen logarithmic integral inequality on open right half-planes
-(`\label{thm:half-plane-hardy-uniqueness-szego}`(iii)).**
-For any right-half-plane Hardy pair `(F, f)` at abscissa `σ₀`, any `D > 0`, and any `y₀ : ℝ` with
-`F ((σ₀ + D : ℝ) + y₀ * I) ≠ 0`, the functions
+( (iii)).**
+For any right-half-plane Hardy pair `(F, f)` at abscissa `σ₀`, any `D > 0`, and any `y₀: ℝ` with
+`F ((σ₀ + D: ℝ) + y₀ * I) ≠ 0`, the functions
 `t ↦ Real.log ‖f t‖ * Real.poissonKernelRight D (t - y₀)`,
 `t ↦ Real.posLog ‖f t‖ * Real.poissonKernelRight D (t - y₀)`, and
 `t ↦ Real.negLog ‖f t‖ * Real.poissonKernelRight D (t - y₀)` are integrable on `ℝ`, and
-`Real.log ‖F ((σ₀ + D : ℝ) + y₀ * I)‖ ≤
-  ∫ t : ℝ, Real.log ‖f t‖ * Real.poissonKernelRight D (t - y₀)`. -/
+`Real.log ‖F ((σ₀ + D: ℝ) + y₀ * I)‖ ≤
+  ∫ t: ℝ, Real.log ‖f t‖ * Real.poissonKernelRight D (t - y₀)`. -/
 theorem szego_jensen_inequality {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ D : ℝ}
     (hF : IsRightHalfPlaneHardy F f σ₀) (hD : 0 < D) (y₀ : ℝ)
     (hval : F ((σ₀ + D : ℝ) + (y₀ : ℂ) * I) ≠ 0) :

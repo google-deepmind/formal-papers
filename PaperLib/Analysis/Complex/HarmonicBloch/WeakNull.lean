@@ -48,6 +48,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `Complex.HarmonicBlochSpace.bloWeightRatio_le_of_littleCompCLM`:
   analytic rational test functions in $\mathcal{HB}_0(\alpha)$ and the necessary weight-ratio
   bound for boundedness of composition operators.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -45,6 +45,11 @@ rigidity.
   `TauCeti.not_isEuclideanKillingTwoTensorOnBall_one_add_norm_sq_smul`,
   `TauCeti.not_isHyperbolicKillingTwoTensorOnBall_one_add_norm_sq_smul`:
   non-vacuity and sharpness witnesses on nontrivial inner product spaces.
+
+## References
+
+* Ben Lowe, Andre Neves, *Minimal Surface Entropy and Average Area Ratio*, arXiv:2110.09451
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

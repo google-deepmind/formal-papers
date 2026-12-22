@@ -61,6 +61,11 @@ exponential-kernel determinants.
 - `Real.signChanges_linear_witness`, `Real.twoSignChangesOnReal_quadratic_witness`,
   `Real.power_poly_signChanges_pos_witness`, `Real.power_poly_signChanges_neg_witness`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,7 +244,7 @@ theorem exists_mem_signChangeInterval {k : ℕ} {x : Fin k → ℝ} (hx_mono : S
       have hfilt : (Finset.univ.filter (fun b : Fin k ↦ b.val ≤ i.val)).card = i.val + 1 := by
         have himg : Finset.univ.filter (fun b : Fin k ↦ b.val ≤ i.val) =
             (Finset.range (i.val + 1)).attach.image
-              (fun r ↦ ⟨r.1, lt_of_lt_of_le (Finset.mem_range.mp r.2) i.isLt⟩) := by
+              (fun r ↦ ⟨r.val, lt_of_lt_of_le (Finset.mem_range.mp r.property) i.isLt⟩) := by
           ext b
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
             Finset.mem_attach, Subtype.exists, Finset.mem_range]
@@ -260,7 +265,7 @@ theorem exists_mem_signChangeInterval {k : ℕ} {x : Fin k → ℝ} (hx_mono : S
       have hfilt : (Finset.univ.filter (fun b : Fin k ↦ b.val < i.val)).card = i.val := by
         have himg : Finset.univ.filter (fun b : Fin k ↦ b.val < i.val) =
             (Finset.range i.val).attach.image
-              (fun r ↦ ⟨r.1, lt_trans (Finset.mem_range.mp r.2) i.isLt⟩) := by
+              (fun r ↦ ⟨r.val, lt_trans (Finset.mem_range.mp r.property) i.isLt⟩) := by
           ext b
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
             Finset.mem_attach, Subtype.exists, Finset.mem_range]

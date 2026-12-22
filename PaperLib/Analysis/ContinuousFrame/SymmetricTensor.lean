@@ -26,11 +26,11 @@ pure symmetric tensor powers:
    `TensorPower.SymmetricHilbertTensor 𝕜 H m`, and provides canonical `𝕜`-linear equivalences to
    `TensorPower.symmetricTensors 𝕜 H m` and `Sym[𝕜]^m H`.
 3. **Exact dimension formulas**: proves
-   `Module.finrank K (Sym[K]^m V) = (Module.finrank K V + m - 1).choose m` over any field `K`,
    `Module.finrank K (TensorPower.symmetricTensors K V m) = (Module.finrank K V + m - 1).choose m`
-   in characteristic zero, and
+   in characteristic zero and
    `Module.finrank 𝕜 (TensorPower.SymmetricHilbertTensor 𝕜 H m) =
-   (Module.finrank 𝕜 H + m - 1).choose m`.
+   (Module.finrank 𝕜 H + m - 1).choose m` (building on `TauCeti`'s
+   `SymmetricPower.finrank_eq` / `SymmetricPower.finrank_eq_choose`).
 4. **Pure symmetric power map, spanning, measurability, and Bessel lifting**: defines
    `TensorPower.pureSymHilbertTensor 𝕜 m v`, proves inner product (`⟪u, v⟫_𝕜 ^ m`), norm
    (`‖v‖ ^ m`), homogeneity (`c ^ m • ...`), and pure-power spanning, lifts weak measurability of
@@ -46,8 +46,7 @@ pure symmetric tensor powers:
 - `TensorPower.HilbertTensorPower`, `TensorPower.symmetricHilbertSubmodule`,
   `TensorPower.SymmetricHilbertTensor`, `TensorPower.symmetricHilbertTensorEquivSymmetricTensors`,
   `TensorPower.symmetricHilbertTensorEquivSymmetricPower`
-- `SymmetricPower.finrank_eq_choose`, `TensorPower.finrank_symmetricTensors`,
-  `TensorPower.finrank_symmetricHilbertTensor`
+- `TensorPower.finrank_symmetricTensors`, `TensorPower.finrank_symmetricHilbertTensor`
 - `TensorPower.pureSymHilbertTensor`, `TensorPower.inner_pureSymHilbertTensor`,
   `TensorPower.norm_pureSymHilbertTensor`, `TensorPower.norm_inner_pureSymHilbertTensor`,
   `TensorPower.pureSymHilbertTensor_smul`, `TensorPower.span_range_pureSymHilbertTensor_eq_top`
@@ -55,6 +54,11 @@ pure symmetric tensor powers:
   `TensorPower.measurable_inner_pureSymHilbertTensor_left`,
   `TensorPower.integrable_norm_inner_pureSymHilbertTensor_sq`,
   `TensorPower.integral_norm_inner_pureSymHilbertTensor_sq_le`
+
+## References
+
+* K. Mahesh Krishna, *Continuous Welch bounds with Applications*, arXiv:2109.09296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -529,8 +533,8 @@ end SymmetricHilbertTensor
 `TensorPower.symmetricTensors 𝕜 H m`. -/
 def symmetricHilbertTensorEquivSymmetricTensors :
     SymmetricHilbertTensor 𝕜 H m ≃ₗ[𝕜] TensorPower.symmetricTensors 𝕜 H m where
-  toFun x := ⟨x.1.toTensor, x.2⟩
-  invFun y := ⟨HilbertTensorPower.ofTensor y.1, y.2⟩
+  toFun x := ⟨x.val.toTensor, x.property⟩
+  invFun y := ⟨HilbertTensorPower.ofTensor y.val, y.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -571,18 +575,6 @@ theorem symmetricHilbertTensorEquivSymmetricPower_def :
 end TensorPower
 
 /-! ### 4. Exact Dimension Formulas -/
-
-namespace SymmetricPower
-
-/-- The dimension of `Sym[K]^m V` over any field `K` equals `(Module.finrank K V + m - 1).choose m`
-(equivalently `Nat.multichoose (Module.finrank K V) m`), including the zero-dimensional cases
-`m = 0` (dimension `1`) and `m ≥ 1` (dimension `0`). -/
-theorem finrank_eq_choose {K : Type} {V : Type v} [Field K] [AddCommGroup V] [Module K V]
-    (m : ℕ) :
-    Module.finrank K (Sym[K]^m V) = (Module.finrank K V + m - 1).choose m := by
-  rw [SymmetricPower.finrank_eq, Nat.multichoose_eq]
-
-end SymmetricPower
 
 namespace TensorPower
 

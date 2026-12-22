@@ -58,6 +58,8 @@ specializations), and proves three unmarked theorems strictly under standard Lea
   Topology **23** (1984), 37–44, DOI `10.1016/0040-9383(84)90023-5`.
 * W. Menasco and M. Thistlethwaite, *The classification of alternating links*,
   Ann. of Math. (2) **138** (1993), 113–171, DOI `10.2307/2946636`.
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

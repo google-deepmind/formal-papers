@@ -3,7 +3,6 @@ module
 public import PaperLib.NumberTheory.GlobalBrauerAdmissibility.SchacherSonnProof.IdeleClassHom
 
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Units.SUnit.FundamentalSystem
@@ -60,11 +59,13 @@ noncomputable section
 
 open CategoryTheory IntermediateField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
   NumberField
-open scoped NumberField AdeleGaloisAction AdicCompletionExtension Pointwise TensorProduct
+open scoped NumberField AdeleGaloisAction AdicCompletionExtension Pointwise
 
 namespace TauCeti.Algebra.SchacherSonnProof
 
 open TauCeti.ClassFieldTheory TauCeti.GlobalNumberFields
+
+attribute [local instance high] Algebra.toModule
 
 /-! ### 1. `S`-unit finiteness and class-group generation -/
 
@@ -104,7 +105,7 @@ theorem finite_sUnit_hom
   have hfg : Group.FG (S_K.unit K) := inferInstance
   obtain ⟨G, hG, hG_fin⟩ := Group.fg_iff.mp hfg
   let _ : Finite G := hG_fin.to_subtype
-  refine Finite.of_injective (fun (f : S_K.unit K →* M) (g : G) ↦ f g.1) fun f₁ f₂ h ↦ ?_
+  refine Finite.of_injective (fun (f : S_K.unit K →* M) (g : G) ↦ f g.val) fun f₁ f₂ h ↦ ?_
   have hle : Subgroup.closure G ≤ f₁.eqLocus f₂ :=
     (Subgroup.closure_le (f₁.eqLocus f₂)).mpr fun g hg ↦ congrFun h ⟨g, hg⟩
   rw [hG] at hle
@@ -210,19 +211,19 @@ def adicCompletionIntegersCongr (σ : K ≃ₐ[ℚ] K) {w w' : HeightOneSpectrum
     (h : w'.asIdeal = σ • w.asIdeal) :
     w.adicCompletionIntegers K ≃+* w'.adicCompletionIntegers K :=
   let f := adicCompletionCongr w w' σ.toRingEquiv (valuation_apply_eq_of_asIdeal_eq_smul σ h)
-  { toFun := fun x ↦ ⟨f x.1, by
+  { toFun := fun x ↦ ⟨f x.val, by
       rw [w'.mem_adicCompletionIntegers (𝓞 K) K, valued_adicCompletionCongr]
-      exact (w.mem_adicCompletionIntegers (𝓞 K) K).mp x.2⟩
-    invFun := fun y ↦ ⟨f.symm y.1, by
+      exact (w.mem_adicCompletionIntegers (𝓞 K) K).mp x.property⟩
+    invFun := fun y ↦ ⟨f.symm y.val, by
       have hsymm : f.symm = adicCompletionCongr w' w σ.symm.toRingEquiv
           (valuation_apply_eq_of_asIdeal_eq_smul σ⁻¹ (by rw [h, inv_smul_smul])) :=
         adicCompletionCongr_symm _
       rw [w.mem_adicCompletionIntegers (𝓞 K) K, hsymm, valued_adicCompletionCongr]
-      exact (w'.mem_adicCompletionIntegers (𝓞 K) K).mp y.2⟩
-    left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.1)
-    map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1)
-    map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1) }
+      exact (w'.mem_adicCompletionIntegers (𝓞 K) K).mp y.property⟩
+    left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.val)
+    map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val)
+    map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val) }
 
 /-- Isomorphism `(w.adicCompletionIntegers K)ˣ ≃* (w'.adicCompletionIntegers K)ˣ` induced by an
 automorphism `σ : K ≃ₐ[ℚ] K` carrying `w` to `w'` (`w'.asIdeal = σ • w.asIdeal`). -/
@@ -282,7 +283,7 @@ private theorem continuous_adicCompletionIntegersUnitsCongr (σ : K ≃ₐ[ℚ] 
       (w.adicCompletionIntegers K)ˣ → (w'.adicCompletionIntegers K)ˣ) := by
   have hf : Continuous (adicCompletionIntegersCongr σ h :
       w.adicCompletionIntegers K → w'.adicCompletionIntegers K) :=
-    ((continuous_adicCompletionCongr _).comp continuous_subtype_val).subtype_mk _
+    ((continuous_adicCompletionCongr _).comp continuous_subtypeVal).subtype_mk _
   exact Units.continuous_iff.mpr ⟨hf.comp Units.continuous_val,
     (hf.comp Units.continuous_coe_inv).congr fun u ↦ by
       change (adicCompletionIntegersCongr σ h) (u⁻¹ : (w.adicCompletionIntegers K)ˣ) =
@@ -296,8 +297,8 @@ not lying above `S`. -/
 def sUnitToLocalUnits {S : Set (HeightOneSpectrum (𝓞 ℚ))} {w : HeightOneSpectrum (𝓞 K)}
     (hw : w.under (𝓞 ℚ) ∉ S) :
     (primesAbove (𝓞 ℚ) (𝓞 K) S).unit K →* (w.adicCompletionIntegers K)ˣ where
-  toFun a := unitOfValuedEqOne (w.ideleFiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K a.1))
-    (mem_sIdeles_iff.mp ((unitEmbedding_mem_sIdeles_iff S a.1).mpr a.2) w hw)
+  toFun a := unitOfValuedEqOne (w.ideleFiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K a.val))
+    (mem_sIdeles_iff.mp ((unitEmbedding_mem_sIdeles_iff S a.val).mpr a.property) w hw)
   map_one' := Units.ext (Subtype.ext (by simp))
   map_mul' a b := Units.ext (Subtype.ext (by simp))
 
@@ -306,7 +307,7 @@ theorem sUnitToLocalUnits_def {S : Set (HeightOneSpectrum (𝓞 ℚ))}
     {w : HeightOneSpectrum (𝓞 K)}
     (hw : w.under (𝓞 ℚ) ∉ S) (a : (primesAbove (𝓞 ℚ) (𝓞 K) S).unit K) :
     ((sUnitToLocalUnits hw a : w.adicCompletionIntegers K) : w.adicCompletion K) =
-      algebraMap K (w.adicCompletion K) (a.1 : K) := by
+      algebraMap K (w.adicCompletion K) (a.val : K) := by
   rw [sUnitToLocalUnits, MonoidHom.coe_mk, OneHom.coe_mk, coe_unitOfValuedEqOne,
     HeightOneSpectrum.ideleFiniteCoord_unitEmbedding, Units.coe_map]
   rfl
@@ -317,7 +318,7 @@ theorem coe_sUnitToLocalUnits {S : Set (HeightOneSpectrum (𝓞 ℚ))}
     {w : HeightOneSpectrum (𝓞 K)}
     (hw : w.under (𝓞 ℚ) ∉ S) (a : (primesAbove (𝓞 ℚ) (𝓞 K) S).unit K) :
     ((sUnitToLocalUnits hw a : w.adicCompletionIntegers K) : w.adicCompletion K) =
-      algebraMap K (w.adicCompletion K) (a.1 : K) :=
+      algebraMap K (w.adicCompletion K) (a.val : K) :=
   sUnitToLocalUnits_def hw a
 
 end LocalUnitsAPI
@@ -422,9 +423,9 @@ private def toSUnitTerm {S : Finset (HeightOneSpectrum (𝓞 ℚ))} (hST : Disjo
     (φ : EquivariantLocalUnitsHom K T M)
     (w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ)))) :
     (primesAbove (𝓞 ℚ) (𝓞 K) (S : Set (HeightOneSpectrum (𝓞 ℚ)))).unit K →* M :=
-  (φ.toLocalHom w.1 w.2).comp
+  (φ.toLocalHom w.val w.property).comp
     (sUnitToLocalUnits
-      (Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)))
+      (Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)))
 
 /-- Restriction of `φ : EquivariantLocalUnitsHom K T M` to the `S`-units of `K` when
 `Disjoint S T`, given by the product over all primes `w` above `T`. -/
@@ -445,9 +446,9 @@ theorem toSUnitHom_def {S : Finset (HeightOneSpectrum (𝓞 ℚ))} (hST : Disjoi
     (a : (primesAbove (𝓞 ℚ) (𝓞 K) (S : Set (HeightOneSpectrum (𝓞 ℚ)))).unit K) :
     φ.toSUnitHom hST a =
       ∏ᶠ w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ))),
-        φ.toLocalHom w.1 w.2 (sUnitToLocalUnits
+        φ.toLocalHom w.val w.property (sUnitToLocalUnits
           (Finset.disjoint_right.mp hST
-            ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)) a) := (rfl)
+            ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)) a) := (rfl)
 
 /-- Evaluation of `toSUnitHom` on an `S`-unit `a`. -/
 @[simp, grind =]
@@ -456,9 +457,9 @@ theorem toSUnitHom_apply {S : Finset (HeightOneSpectrum (𝓞 ℚ))} (hST : Disj
     (a : (primesAbove (𝓞 ℚ) (𝓞 K) (S : Set (HeightOneSpectrum (𝓞 ℚ)))).unit K) :
     φ.toSUnitHom hST a =
       ∏ᶠ w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ))),
-        φ.toLocalHom w.1 w.2 (sUnitToLocalUnits
+        φ.toLocalHom w.val w.property (sUnitToLocalUnits
           (Finset.disjoint_right.mp hST
-            ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)) a) := (rfl)
+            ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)) a) := (rfl)
 
 /-- `toSUnitHom` respects pointwise multiplication. -/
 @[simp]
@@ -518,7 +519,7 @@ private theorem coindOfStabilizerToLocalHom_apply_congr [IsGalois ℚ K]
     (hstab : ∀ (d : MulAction.stabilizer (K ≃ₐ[ℚ] K) w₀.asIdeal)
       (u : (w₀.adicCompletionIntegers K)ˣ),
       φ₀ (adicCompletionIntegersUnitsCongr (d : K ≃ₐ[ℚ] K)
-        (MulAction.mem_stabilizer_iff.mp d.2).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
+        (MulAction.mem_stabilizer_iff.mp d.property).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
     {w : HeightOneSpectrum (𝓞 K)}
     (hw : w ∈ primesAbove (𝓞 ℚ) (𝓞 K)
       (({v} : Finset _) : Set (HeightOneSpectrum (𝓞 ℚ))))
@@ -578,7 +579,7 @@ private theorem map_smul_coindOfStabilizerToLocalHom [IsGalois ℚ K]
     (hstab : ∀ (d : MulAction.stabilizer (K ≃ₐ[ℚ] K) w₀.asIdeal)
       (u : (w₀.adicCompletionIntegers K)ˣ),
       φ₀ (adicCompletionIntegersUnitsCongr (d : K ≃ₐ[ℚ] K)
-        (MulAction.mem_stabilizer_iff.mp d.2).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
+        (MulAction.mem_stabilizer_iff.mp d.property).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
     (σ : K ≃ₐ[ℚ] K) {w w' : HeightOneSpectrum (𝓞 K)}
     (hw : w ∈ primesAbove (𝓞 ℚ) (𝓞 K)
       (({v} : Finset _) : Set (HeightOneSpectrum (𝓞 ℚ))))
@@ -605,7 +606,7 @@ def coindOfStabilizer [IsGalois ℚ K] {v : HeightOneSpectrum (𝓞 ℚ)}
     (hstab : ∀ (d : MulAction.stabilizer (K ≃ₐ[ℚ] K) w₀.asIdeal)
       (u : (w₀.adicCompletionIntegers K)ˣ),
       φ₀ (adicCompletionIntegersUnitsCongr (d : K ≃ₐ[ℚ] K)
-        (MulAction.mem_stabilizer_iff.mp d.2).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u) :
+        (MulAction.mem_stabilizer_iff.mp d.property).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u) :
     EquivariantLocalUnitsHom K {v} M where
   toLocalHom := coindOfStabilizerToLocalHom w₀ hw₀ φ₀
   isOpen_ker := isOpen_ker_coindOfStabilizerToLocalHom w₀ hw₀ φ₀ hopen₀
@@ -620,7 +621,7 @@ theorem coindOfStabilizer_apply_self [IsGalois ℚ K] {v : HeightOneSpectrum (�
     (hstab : ∀ (d : MulAction.stabilizer (K ≃ₐ[ℚ] K) w₀.asIdeal)
       (u : (w₀.adicCompletionIntegers K)ˣ),
       φ₀ (adicCompletionIntegersUnitsCongr (d : K ≃ₐ[ℚ] K)
-        (MulAction.mem_stabilizer_iff.mp d.2).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
+        (MulAction.mem_stabilizer_iff.mp d.property).symm u) = (d : K ≃ₐ[ℚ] K) • φ₀ u)
     (hw₀_mem : w₀ ∈ primesAbove (𝓞 ℚ) (𝓞 K)
       (({v} : Finset _) : Set (HeightOneSpectrum (𝓞 ℚ))))
     (u : (w₀.adicCompletionIntegers K)ˣ) :
@@ -681,29 +682,6 @@ private theorem under_eq_of_asIdeal_eq_smul
     NumberField.RingOfIntegers.ext (σ⁻¹.commutes _)
   rw [hq]
 
-private theorem finiteAdeleEquiv_coord_eq_adicCompletionCongr
-    {E : Type} [Field E] [NumberField E]
-    (e : E ≃+* E) {w w' : HeightOneSpectrum (𝓞 E)}
-    (hv : ∀ x : E, w.valuation E (e x) = w'.valuation E x)
-    (a : FiniteAdeleRing (𝓞 E) E) :
-    finiteAdeleEquiv E E e a w = adicCompletionCongr w' w e hv (a w') := by
-  have hf := congrFun ((FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).equalizer
-    ((FiniteAdeleRing.proj E w).continuous.comp (continuous_finiteAdeleEquiv E E e))
-    ((continuous_adicCompletionCongr hv).comp (FiniteAdeleRing.proj E w').continuous)
-    (funext fun y ↦ by
-      change FiniteAdeleRing.proj E w
-          (finiteAdeleEquiv E E e (algebraMap E (FiniteAdeleRing (𝓞 E) E) y)) =
-        adicCompletionCongr w' w e hv
-          (FiniteAdeleRing.proj E w' (algebraMap E (FiniteAdeleRing (𝓞 E) E) y))
-      rw [finiteAdeleEquiv_algebraMap, FiniteAdeleRing.proj_apply, FiniteAdeleRing.proj_apply,
-        FiniteAdeleRing.algebraMap_apply, FiniteAdeleRing.algebraMap_apply]
-      change algebraMap E (w.adicCompletion E) (e y) =
-        adicCompletionCongr w' w e hv (algebraMap E (w'.adicCompletion E) y)
-      exact (adicCompletionCongr_algebraMap hv y).symm)) a
-  rw [Function.comp_apply, Function.comp_apply, FiniteAdeleRing.proj_apply,
-    FiniteAdeleRing.proj_apply] at hf
-  exact hf
-
 private theorem ideleFiniteCoord_smul_eq_adicCompletionCongr
     (σ : K ≃ₐ[ℚ] K) {w w' : HeightOneSpectrum (𝓞 K)} (h : w.asIdeal = σ • w'.asIdeal)
     (x : IdeleGroup (𝓞 K) K) :
@@ -712,7 +690,7 @@ private theorem ideleFiniteCoord_smul_eq_adicCompletionCongr
         ((w'.ideleFiniteCoord x : (w'.adicCompletion K)ˣ) : w'.adicCompletion K) := by
   rw [HeightOneSpectrum.coe_ideleFiniteCoord, coe_idele_smul,
     adeleGaloisAction_apply, adeleEquiv_snd,
-    finiteAdeleEquiv_coord_eq_adicCompletionCongr σ.toRingEquiv
+    finiteAdeleEquiv_apply_eq_adicCompletionCongr σ.toRingEquiv
       (valuation_apply_eq_of_asIdeal_eq_smul σ h),
     HeightOneSpectrum.coe_ideleFiniteCoord]
 
@@ -723,16 +701,16 @@ private def primesAbovePerm
   let T_set : Set (HeightOneSpectrum (𝓞 ℚ)) := (T : Set (HeightOneSpectrum (𝓞 ℚ)))
   let perm (τ : K ≃ₐ[ℚ] K) (w : primesAbove (𝓞 ℚ) (𝓞 K) T_set) :
       primesAbove (𝓞 ℚ) (𝓞 K) T_set :=
-    let v := w.1.under (𝓞 ℚ)
+    let v := w.val.under (𝓞 ℚ)
     let w₀ : {u : HeightOneSpectrum (𝓞 K) // u.asIdeal.LiesOver v.asIdeal} :=
-      ⟨w.1, inferInstance⟩
+      ⟨w.val, inferInstance⟩
     let w' := (liesOverEquivPrimesOver (𝓞 K) v).symm
       (τ • liesOverEquivPrimesOver (𝓞 K) v w₀)
-    ⟨w'.1, by
-      rw [mem_primesAbove_iff, under_eq_iff_liesOver.mpr w'.2]
-      exact (mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) T_set w.1).mp w.2⟩
+    ⟨w'.val, by
+      rw [mem_primesAbove_iff, under_eq_iff_liesOver.mpr w'.property]
+      exact (mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) T_set w.val).mp w.property⟩
   have hperm_ideal (τ : K ≃ₐ[ℚ] K) (w : primesAbove (𝓞 ℚ) (𝓞 K) T_set) :
-      (perm τ w).1.asIdeal = τ • w.1.asIdeal := by
+      (perm τ w).val.asIdeal = τ • w.val.asIdeal := by
     simp [perm, liesOverEquivPrimesOver_symm_apply, coe_smul_primesOver_ringOfIntegers,
       liesOverEquivPrimesOver_apply]
   exact
@@ -746,7 +724,7 @@ private def primesAbovePerm
 private theorem primesAbovePerm_asIdeal
     (T : Finset (HeightOneSpectrum (𝓞 ℚ))) (σ : K ≃ₐ[ℚ] K)
     (w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ)))) :
-    w.1.asIdeal = σ • (primesAbovePerm T σ w).1.asIdeal := by
+    w.val.asIdeal = σ • (primesAbovePerm T σ w).val.asIdeal := by
   simp [primesAbovePerm, liesOverEquivPrimesOver_symm_apply,
     coe_smul_primesOver_ringOfIntegers, liesOverEquivPrimesOver_apply, smul_inv_smul]
 
@@ -754,17 +732,17 @@ private def sIdelesUnitAt
     {S T : Finset (HeightOneSpectrum (𝓞 ℚ))} (hST : Disjoint S T)
     (x : sIdeles K (S : Set (HeightOneSpectrum (𝓞 ℚ))))
     (w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ)))) :
-    (w.1.adicCompletionIntegers K)ˣ :=
-  unitOfValuedEqOne (w.1.ideleFiniteCoord x.1)
-    (mem_sIdeles_iff.mp x.2 w.1
-      (Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)))
+    (w.val.adicCompletionIntegers K)ˣ :=
+  unitOfValuedEqOne (w.val.ideleFiniteCoord x.val)
+    (mem_sIdeles_iff.mp x.property w.val
+      (Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)))
 
 private theorem coe_sIdelesUnitAt
     {S T : Finset (HeightOneSpectrum (𝓞 ℚ))} (hST : Disjoint S T)
     (x : sIdeles K (S : Set (HeightOneSpectrum (𝓞 ℚ))))
     (w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ)))) :
-    ((sIdelesUnitAt hST x w : w.1.adicCompletionIntegers K) : w.1.adicCompletion K) =
-      (w.1.ideleFiniteCoord x.1 : w.1.adicCompletion K) := (rfl)
+    ((sIdelesUnitAt hST x w : w.val.adicCompletionIntegers K) : w.val.adicCompletion K) =
+      (w.val.ideleFiniteCoord x.val : w.val.adicCompletion K) := (rfl)
 
 section SIdelesHom
 
@@ -774,7 +752,7 @@ variable {M : Type} [CommGroup M] [MulDistribMulAction (K ≃ₐ[ℚ] K) M]
 private def sIdelesLocalUnitsTerm (φ : EquivariantLocalUnitsHom K T M)
     (w : primesAbove (𝓞 ℚ) (𝓞 K) (T : Set (HeightOneSpectrum (𝓞 ℚ)))) :
     sIdeles K (S : Set (HeightOneSpectrum (𝓞 ℚ))) →* M where
-  toFun x := φ.toLocalHom w.1 w.2 (sIdelesUnitAt hST x w)
+  toFun x := φ.toLocalHom w.val w.property (sIdelesUnitAt hST x w)
   map_one' := by
     have h1 : sIdelesUnitAt hST 1 w = 1 :=
       Units.ext (Subtype.ext (by simp [coe_sIdelesUnitAt]))
@@ -806,23 +784,23 @@ private theorem sIdelesUnitAt_smul (σ : K ≃ₐ[ℚ] K) (x : IdeleGroup (𝓞 
       adicCompletionIntegersUnitsCongr σ (primesAbovePerm_asIdeal T σ w)
         (sIdelesUnitAt hST ⟨x, hx⟩ (primesAbovePerm T σ w)) := by
   let w' := primesAbovePerm T σ w
-  have hw' : w.1.asIdeal = σ • w'.1.asIdeal := primesAbovePerm_asIdeal T σ w
+  have hw' : w.val.asIdeal = σ • w'.val.asIdeal := primesAbovePerm_asIdeal T σ w
   have h1 : ((sIdelesUnitAt hST ⟨σ • x, smul_mem_sIdeles σ hx⟩ w :
-      w.1.adicCompletionIntegers K) : w.1.adicCompletion K) =
-      (w.1.ideleFiniteCoord (σ • x) : w.1.adicCompletion K) :=
+      w.val.adicCompletionIntegers K) : w.val.adicCompletion K) =
+      (w.val.ideleFiniteCoord (σ • x) : w.val.adicCompletion K) :=
     coe_sIdelesUnitAt hST ⟨σ • x, smul_mem_sIdeles σ hx⟩ w
   have h2 : ((adicCompletionIntegersUnitsCongr σ hw'
-      (sIdelesUnitAt hST ⟨x, hx⟩ w') : w.1.adicCompletionIntegers K) : w.1.adicCompletion K) =
-      adicCompletionCongr w'.1 w.1 σ.toRingEquiv (valuation_apply_eq_of_asIdeal_eq_smul σ hw')
-        ((sIdelesUnitAt hST ⟨x, hx⟩ w' : w'.1.adicCompletionIntegers K) :
-          w'.1.adicCompletion K) :=
+      (sIdelesUnitAt hST ⟨x, hx⟩ w') : w.val.adicCompletionIntegers K) : w.val.adicCompletion K) =
+      adicCompletionCongr w'.val w.val σ.toRingEquiv (valuation_apply_eq_of_asIdeal_eq_smul σ hw')
+        ((sIdelesUnitAt hST ⟨x, hx⟩ w' : w'.val.adicCompletionIntegers K) :
+          w'.val.adicCompletion K) :=
     coe_adicCompletionIntegersUnitsCongr σ hw' (sIdelesUnitAt hST ⟨x, hx⟩ w')
-  have h3 : ((sIdelesUnitAt hST ⟨x, hx⟩ w' : w'.1.adicCompletionIntegers K) :
-      w'.1.adicCompletion K) = (w'.1.ideleFiniteCoord x : w'.1.adicCompletion K) :=
+  have h3 : ((sIdelesUnitAt hST ⟨x, hx⟩ w' : w'.val.adicCompletionIntegers K) :
+      w'.val.adicCompletion K) = (w'.val.ideleFiniteCoord x : w'.val.adicCompletion K) :=
     coe_sIdelesUnitAt hST ⟨x, hx⟩ w'
   have h4 := ideleFiniteCoord_smul_eq_adicCompletionCongr σ hw' x
   refine Units.ext (Subtype.ext ?_)
-  exact h1.trans (h4.trans ((congrArg (adicCompletionCongr w'.1 w.1 σ.toRingEquiv
+  exact h1.trans (h4.trans ((congrArg (adicCompletionCongr w'.val w.val σ.toRingEquiv
     (valuation_apply_eq_of_asIdeal_eq_smul σ hw')) h3.symm).trans h2.symm))
 
 private theorem sIdelesLocalUnitsTerm_smul
@@ -832,8 +810,8 @@ private theorem sIdelesLocalUnitsTerm_smul
     sIdelesLocalUnitsTerm hST φ w ⟨σ • x, smul_mem_sIdeles σ hx⟩ =
       σ • sIdelesLocalUnitsTerm hST φ (primesAbovePerm T σ w) ⟨x, hx⟩ := by
   have hu := sIdelesUnitAt_smul hST σ x hx w
-  exact (congrArg (φ.toLocalHom w.1 w.2) hu).trans
-    (φ.map_smul σ (primesAbovePerm T σ w).2 w.2 (primesAbovePerm_asIdeal T σ w)
+  exact (congrArg (φ.toLocalHom w.val w.property) hu).trans
+    (φ.map_smul σ (primesAbovePerm T σ w).property w.property (primesAbovePerm_asIdeal T σ w)
       (sIdelesUnitAt hST ⟨x, hx⟩ (primesAbovePerm T σ w)))
 
 private theorem sIdelesLocalUnitsHom_smul
@@ -867,14 +845,14 @@ private theorem isOpen_ker_of_sIdelesLocalUnitsHom (φ : EquivariantLocalUnitsHo
     (primesAbove_finite (𝓞 ℚ) (𝓞 K) T.finite_toSet).to_subtype
   let _ := Fintype.ofFinite (primesAbove (𝓞 ℚ) (𝓞 K) T_set)
   choose n _ hn_le using fun w : primesAbove (𝓞 ℚ) (𝓞 K) T_set ↦
-    exists_unitFiltration_le_map_open_subgroup w.1 (φ.toLocalHom w.1 w.2).ker
-      (φ.isOpen_ker w.1 w.2)
+    exists_unitFiltration_le_map_open_subgroup w.val (φ.toLocalHom w.val w.property).ker
+      (φ.isOpen_ker w.val w.property)
   let 𝔪 : Modulus K :=
-    { finitePart := ∏ w : primesAbove (𝓞 ℚ) (𝓞 K) T_set, w.1.asIdeal ^ n w
+    { finitePart := ∏ w : primesAbove (𝓞 ℚ) (𝓞 K) T_set, w.val.asIdeal ^ n w
       finitePart_ne_bot := by
         rw [ne_eq, ← Ideal.zero_eq_bot]
         exact Finset.prod_ne_zero_iff.mpr fun w _ ↦
-          pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact w.1.ne_bot)
+          pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact w.val.ne_bot)
       infinitePart := ∅ }
   refine Subgroup.isOpen_mono (H₁ := raySubgroup 𝔪) (fun c hc ↦ ?_) (isOpen_raySubgroup 𝔪)
   obtain ⟨x, hx, rfl⟩ := mem_raySubgroup_iff.mp hc
@@ -882,29 +860,29 @@ private theorem isOpen_ker_of_sIdelesLocalUnitsHom (φ : EquivariantLocalUnitsHo
     mem_sIdeles_iff.mpr fun w _ ↦ ideleCongruenceSubgroup.valued_ideleFiniteCoord_eq_one hx w
   rw [MonoidHom.mem_ker, QuotientGroup.mk'_apply, hf_mk x hx_s, sIdelesLocalUnitsHom_apply]
   refine finprod_eq_one_of_forall_eq_one fun w ↦ ?_
-  have hdvd : w.1.asIdeal ^ n w ∣ 𝔪.finitePart := Finset.dvd_prod_of_mem _ (Finset.mem_univ w)
-  have hle_exp : n w ≤ 𝔪.exponent w.1 := (𝔪.pow_dvd_finitePart_iff_le_exponent w.1).mp hdvd
-  have hcoord_fil : w.1.ideleFiniteCoord x ∈
-      TauCeti.unitFiltration (w.1.adicCompletion K) (n w) :=
+  have hdvd : w.val.asIdeal ^ n w ∣ 𝔪.finitePart := Finset.dvd_prod_of_mem _ (Finset.mem_univ w)
+  have hle_exp : n w ≤ 𝔪.exponent w.val := (𝔪.pow_dvd_finitePart_iff_le_exponent w.val).mp hdvd
+  have hcoord_fil : w.val.ideleFiniteCoord x ∈
+      TauCeti.unitFiltration (w.val.adicCompletion K) (n w) :=
     TauCeti.unitFiltration_antitone hle_exp
-      (ideleCongruenceSubgroup.ideleFiniteCoord_mem_unitFiltration hx w.1)
+      (ideleCongruenceSubgroup.ideleFiniteCoord_mem_unitFiltration hx w.val)
   obtain ⟨u₀, hu₀_ker, hu₀_eq⟩ := hn_le w hcoord_fil
   have hu_eq : sIdelesUnitAt hST ⟨x, hx_s⟩ w = u₀ := by
     apply Units.ext; apply Subtype.ext
     rw [coe_sIdelesUnitAt, ← hu₀_eq]; rfl
-  exact (congrArg (φ.toLocalHom w.1 w.2) hu_eq).trans hu₀_ker
+  exact (congrArg (φ.toLocalHom w.val w.property) hu_eq).trans hu₀_ker
 
 private theorem sIdelesLocalUnitsHom_eq_toSUnitHom_of_unitEmbedding
     (φ : EquivariantLocalUnitsHom K T M)
     (x : sIdeles K (S : Set (HeightOneSpectrum (𝓞 ℚ)))) (a : Kˣ)
     (ha : a ∈ (primesAbove (𝓞 ℚ) (𝓞 K) (S : Set (HeightOneSpectrum (𝓞 ℚ)))).unit K)
-    (hax : IdeleGroup.unitEmbedding (𝓞 K) K a = x.1) :
+    (hax : IdeleGroup.unitEmbedding (𝓞 K) K a = x.val) :
     sIdelesLocalUnitsHom hST φ x = φ.toSUnitHom hST ⟨a, ha⟩ := by
   rw [sIdelesLocalUnitsHom_apply, EquivariantLocalUnitsHom.toSUnitHom_apply]
-  refine finprod_congr fun w ↦ congrArg (φ.toLocalHom w.1 w.2) ?_
+  refine finprod_congr fun w ↦ congrArg (φ.toLocalHom w.val w.property) ?_
   apply Units.ext; apply Subtype.ext
-  have hw : w.1.under (𝓞 ℚ) ∉ (S : Set (HeightOneSpectrum (𝓞 ℚ))) :=
-    Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)
+  have hw : w.val.under (𝓞 ℚ) ∉ (S : Set (HeightOneSpectrum (𝓞 ℚ))) :=
+    Finset.disjoint_right.mp hST ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)
   rw [coe_sIdelesUnitAt, ← hax, coe_sUnitToLocalUnits hw ⟨a, ha⟩,
     HeightOneSpectrum.ideleFiniteCoord_unitEmbedding, Units.coe_map]
   rfl
@@ -921,7 +899,7 @@ private theorem sIdelesLocalUnitsHom_ofInfiniteIdele (φ : EquivariantLocalUnits
     rw [coe_sIdelesUnitAt, HeightOneSpectrum.coe_ideleFiniteCoord,
       IdeleGroup.coe_ofInfiniteIdele]
     rfl
-  exact (congrArg (φ.toLocalHom w.1 w.2) h1).trans (map_one _)
+  exact (congrArg (φ.toLocalHom w.val w.property) h1).trans (map_one _)
 
 private theorem sIdelesLocalUnitsHom_ofAdicCompletion_eq_one_of_not_mem
     (φ : EquivariantLocalUnitsHom K T M) (w : HeightOneSpectrum (𝓞 K))
@@ -932,13 +910,13 @@ private theorem sIdelesLocalUnitsHom_ofAdicCompletion_eq_one_of_not_mem
     sIdelesLocalUnitsHom hST φ ⟨IdeleGroup.ofAdicCompletion (𝓞 K) K w u, hx_s⟩ = 1 := by
   rw [sIdelesLocalUnitsHom_apply]
   refine finprod_eq_one_of_forall_eq_one fun w₁ ↦ ?_
-  have hne : w₁.1 ≠ w := fun heq ↦ hwT (heq ▸ w₁.2)
+  have hne : w₁.val ≠ w := fun heq ↦ hwT (heq ▸ w₁.property)
   have h1 : sIdelesUnitAt hST ⟨IdeleGroup.ofAdicCompletion (𝓞 K) K w u, hx_s⟩ w₁ = 1 := by
     apply Units.ext; apply Subtype.ext
     rw [coe_sIdelesUnitAt,
-      HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w₁.1 hne]
+      HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w₁.val hne]
     rfl
-  exact (congrArg (φ.toLocalHom w₁.1 w₁.2) h1).trans (map_one _)
+  exact (congrArg (φ.toLocalHom w₁.val w₁.property) h1).trans (map_one _)
 
 private theorem sIdelesLocalUnitsHom_ofAdicCompletion_mem (φ : EquivariantLocalUnitsHom K T M)
     (w : HeightOneSpectrum (𝓞 K))
@@ -956,15 +934,15 @@ private theorem sIdelesLocalUnitsHom_ofAdicCompletion_mem (φ : EquivariantLocal
     rw [coe_sIdelesUnitAt, HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_self]
     rfl
   · intro w₁ hne
-    have hne' : w₁.1 ≠ w := fun heq ↦ hne (Subtype.ext heq)
+    have hne' : w₁.val ≠ w := fun heq ↦ hne (Subtype.ext heq)
     have h1 : sIdelesUnitAt hST
         ⟨IdeleGroup.ofAdicCompletion (𝓞 K) K w
           (adicCompletionIntegersUnitToUnit w u), hx_s⟩ w₁ = 1 := by
       apply Units.ext; apply Subtype.ext
       rw [coe_sIdelesUnitAt,
-        HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w₁.1 hne']
+        HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w₁.val hne']
       rfl
-    exact (congrArg (φ.toLocalHom w₁.1 w₁.2) h1).trans (map_one _)
+    exact (congrArg (φ.toLocalHom w₁.val w₁.property) h1).trans (map_one _)
 
 end SIdelesHom
 
@@ -1009,8 +987,8 @@ theorem exists_equivariantIdeleClassHom_of_localUnits
     intro x hx
     rw [MonoidHom.mem_ker] at hx ⊢
     obtain ⟨a, ha, hax⟩ :=
-      (mem_principalSubgroup_iff_exists_mem_unit_of_mem_sIdeles x.2).mp
-        ((QuotientGroup.eq_one_iff x.1).mp hx)
+      (mem_principalSubgroup_iff_exists_mem_unit_of_mem_sIdeles x.property).mp
+        ((QuotientGroup.eq_one_iff x.val).mp hx)
     rw [sIdelesLocalUnitsHom_eq_toSUnitHom_of_unitEmbedding hST φ x a ha hax,
       hSUnit, MonoidHom.one_apply]
   let f : IdeleClassGroup (𝓞 K) K →* M :=
@@ -1151,26 +1129,26 @@ private def primesAbovePairSumEquiv
       primesAbove (𝓞 ℚ) (𝓞 K)
         (({v₁, v₂} : Finset _) : Set (HeightOneSpectrum (𝓞 ℚ))) where
   toFun := Sum.elim
-    (fun w ↦ ⟨w.1, by
-      have hw : w.1.under (𝓞 ℚ) = v₁ := by simpa [mem_primesAbove_iff] using w.2
+    (fun w ↦ ⟨w.val, by
+      have hw : w.val.under (𝓞 ℚ) = v₁ := by simpa [mem_primesAbove_iff] using w.property
       simp [mem_primesAbove_iff, hw]⟩)
-    (fun w ↦ ⟨w.1, by
-      have hw : w.1.under (𝓞 ℚ) = v₂ := by simpa [mem_primesAbove_iff] using w.2
+    (fun w ↦ ⟨w.val, by
+      have hw : w.val.under (𝓞 ℚ) = v₂ := by simpa [mem_primesAbove_iff] using w.property
       simp [mem_primesAbove_iff, hw]⟩)
   invFun w :=
-    if hw₁ : w.1.under (𝓞 ℚ) = v₁ then
-      Sum.inl ⟨w.1, by simpa [mem_primesAbove_iff] using hw₁⟩
+    if hw₁ : w.val.under (𝓞 ℚ) = v₁ then
+      Sum.inl ⟨w.val, by simpa [mem_primesAbove_iff] using hw₁⟩
     else
-      Sum.inr ⟨w.1, by
-        have hw : w.1.under (𝓞 ℚ) = v₁ ∨ w.1.under (𝓞 ℚ) = v₂ := by
-          simpa [mem_primesAbove_iff] using w.2
+      Sum.inr ⟨w.val, by
+        have hw : w.val.under (𝓞 ℚ) = v₁ ∨ w.val.under (𝓞 ℚ) = v₂ := by
+          simpa [mem_primesAbove_iff] using w.property
         simpa [mem_primesAbove_iff] using hw.resolve_left hw₁⟩
   left_inv := by
     rintro (w | w)
-    · have hw₁ : w.1.under (𝓞 ℚ) = v₁ := by simpa [mem_primesAbove_iff] using w.2
+    · have hw₁ : w.val.under (𝓞 ℚ) = v₁ := by simpa [mem_primesAbove_iff] using w.property
       simp [hw₁]
-    · have hw₂ : w.1.under (𝓞 ℚ) = v₂ := by simpa [mem_primesAbove_iff] using w.2
-      have hw₁ : w.1.under (𝓞 ℚ) ≠ v₁ := fun hc ↦ hne (hc.symm.trans hw₂)
+    · have hw₂ : w.val.under (𝓞 ℚ) = v₂ := by simpa [mem_primesAbove_iff] using w.property
+      have hw₁ : w.val.under (𝓞 ℚ) ≠ v₁ := fun hc ↦ hne (hc.symm.trans hw₂)
       simp [hw₁]
   right_inv w := by dsimp only; split_ifs <;> rfl
 
@@ -1196,34 +1174,34 @@ private theorem pairEquivariantLocalUnitsHom_toSUnitHom
     EquivariantLocalUnitsHom.toSUnitHom_apply, EquivariantLocalUnitsHom.toSUnitHom_apply]
   let term : primesAbove (𝓞 ℚ) (𝓞 K)
       (({v₁, v₂} : Finset _) : Set (HeightOneSpectrum (𝓞 ℚ))) → M :=
-    fun w ↦ (pairEquivariantLocalUnitsHom ψ₁ ψ₂).toLocalHom w.1 w.2
+    fun w ↦ (pairEquivariantLocalUnitsHom ψ₁ ψ₂).toLocalHom w.val w.property
       (sUnitToLocalUnits
-        (Finset.disjoint_right.mp h₁₂ ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)) u)
+        (Finset.disjoint_right.mp h₁₂ ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)) u)
   change (∏ᶠ w, term w) = _
   refine (finprod_comp_equiv (primesAbovePairSumEquiv K hne) (f := term)).symm.trans
     ((TauCeti.finprod_sum_type (term ∘ primesAbovePairSumEquiv K hne) (Set.toFinite _)
       (Set.toFinite _)).trans (congrArg₂ (· * ·)
       (finprod_congr fun w ↦ ?_) (finprod_congr fun w ↦ ?_)))
-  · have hl := pairEquivariantLocalUnitsHom_toLocalHom_left ψ₁ ψ₂ w.2
-      (primesAbovePairSumEquiv K hne (Sum.inl w)).2
-    have hsu : sUnitToLocalUnits (w := w.1)
+  · have hl := pairEquivariantLocalUnitsHom_toLocalHom_left ψ₁ ψ₂ w.property
+      (primesAbovePairSumEquiv K hne (Sum.inl w)).property
+    have hsu : sUnitToLocalUnits (w := w.val)
         (Finset.disjoint_right.mp h₁₂
           ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp
-            (primesAbovePairSumEquiv K hne (Sum.inl w)).2)) u =
+            (primesAbovePairSumEquiv K hne (Sum.inl w)).property)) u =
         sUnitToLocalUnits (Finset.disjoint_right.mp h₁
-          ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)) u :=
+          ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)) u :=
       Units.ext (Subtype.ext rfl)
-    exact (DFunLike.congr_fun hl _).trans (congrArg (ψ₁.toLocalHom w.1 w.2) hsu)
-  · have hr := pairEquivariantLocalUnitsHom_toLocalHom_right hne ψ₁ ψ₂ w.2
-      (primesAbovePairSumEquiv K hne (Sum.inr w)).2
-    have hsu : sUnitToLocalUnits (w := w.1)
+    exact (DFunLike.congr_fun hl _).trans (congrArg (ψ₁.toLocalHom w.val w.property) hsu)
+  · have hr := pairEquivariantLocalUnitsHom_toLocalHom_right hne ψ₁ ψ₂ w.property
+      (primesAbovePairSumEquiv K hne (Sum.inr w)).property
+    have hsu : sUnitToLocalUnits (w := w.val)
         (Finset.disjoint_right.mp h₁₂
           ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp
-            (primesAbovePairSumEquiv K hne (Sum.inr w)).2)) u =
+            (primesAbovePairSumEquiv K hne (Sum.inr w)).property)) u =
         sUnitToLocalUnits (Finset.disjoint_right.mp h₂
-          ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.2)) u :=
+          ((mem_primesAbove_iff (𝓞 ℚ) (𝓞 K) _ _).mp w.property)) u :=
       Units.ext (Subtype.ext rfl)
-    exact (DFunLike.congr_fun hr _).trans (congrArg (ψ₂.toLocalHom w.1 w.2) hsu)
+    exact (DFunLike.congr_fun hr _).trans (congrArg (ψ₂.toLocalHom w.val w.property) hsu)
 
 /-- **Two-prime `S`-unit pigeonhole descent**: given `S` generating `ClassGroup (𝓞 K)`, pairwise
 distinct rational primes `v : ℕ → HeightOneSpectrum (𝓞 ℚ)` disjoint from `S`, and

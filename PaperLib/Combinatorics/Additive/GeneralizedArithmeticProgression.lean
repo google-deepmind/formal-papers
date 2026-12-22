@@ -1,8 +1,10 @@
 module
 
+public import PaperLib.Combinatorics.Additive.GeneralizedProgression.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Image
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Tactic.Ring
@@ -11,19 +13,22 @@ import Mathlib.Tactic.Ring
 # Finite and Generalized Arithmetic Progressions
 
 This module develops finite one-dimensional arithmetic progressions and multi-dimensional
-generalized arithmetic progressions in `ℕ`, together with their formal Cartesian-sum evaluation
-lists, underlying finite sets, properness characterization, singleton-component shift
-decomposition, and geometric prefix-product complexity bounds, following Tao and Vu,
-*Additive Combinatorics* (Chapter 3), proved under standard Lean axioms.
+generalized arithmetic progressions in `ℕ`, factored onto the canonical carrier
+`AddCommGroup.GeneralizedProgression` from
+`PaperLib.Combinatorics.Additive.GeneralizedProgression.Basic`, together with their formal
+Cartesian-sum evaluation lists, underlying finite sets, properness characterization,
+singleton-component shift decomposition, and geometric prefix-product complexity bounds, following
+Tao and Vu, *Additive Combinatorics* (Chapter 3), proved under standard Lean axioms.
 
 ## Main definitions
 
 * `PaperLib.Nat.ArithProg`: finite one-dimensional arithmetic progression
-  `{ start + j * step | 0 ≤ j ≤ bound }` in `ℕ`, with ordered term list `toList` and underlying
-  finite set `toFinset`.
+  `{ start + j * step | 0 ≤ j ≤ bound }` in `ℕ`, with canonical embedding
+  `toGeneralizedProgression`, ordered term list `toList`, and underlying finite set `toFinset`.
 * `PaperLib.Nat.GeneralizedAP`: multi-dimensional generalized arithmetic progression given as a
-  formal Minkowski sum of one-dimensional `ArithProg` components, with `dim`, `prodSize`,
-  `listSum`, `toList`, `toFinset`, `IsProper`, `singletonShift`, and `nontrivialComponents`.
+  formal Minkowski sum of one-dimensional `ArithProg` components, with canonical embedding
+  `toGeneralizedProgression`, `dim`, `prodSize`, `listSum`, `toList`, `toFinset`, `IsProper`,
+  `singletonShift`, and `nontrivialComponents`.
 
 ## Main results
 
@@ -44,6 +49,9 @@ decomposition, and geometric prefix-product complexity bounds, following Tao and
 
 * Terence Tao and Van H. Vu, *Additive Combinatorics*, Cambridge Studies in Advanced Mathematics,
   vol. 105, Cambridge University Press, 2006, ISBN 978-0-521-85386-6, Chapter 3.
+* Chris Umans, Siki Wang, *A number-theoretic conjecture implying faster algorithms for
+  polynomial factorization and integer factorization*, arXiv:2511.10851 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -71,6 +79,16 @@ instance instInhabitedArithProg : Inhabited ArithProg := ⟨⟨0, 0, 0⟩⟩
 
 namespace ArithProg
 
+/-- Canonical embedding of a one-dimensional `ArithProg` as an
+`AddCommGroup.GeneralizedProgression ℕ`. -/
+@[expose] def toGeneralizedProgression (p : ArithProg) :
+    AddCommGroup.GeneralizedProgression ℕ :=
+  ⟨1, p.start, fun _ ↦ p.step, fun _ ↦ p.bound⟩
+
+/-- Definitional unfolding of `ArithProg.toGeneralizedProgression`. -/
+theorem toGeneralizedProgression_def (p : ArithProg) :
+    p.toGeneralizedProgression = ⟨1, p.start, fun _ ↦ p.step, fun _ ↦ p.bound⟩ := by rfl
+
 /-- Ordered list `[start, start + step, ..., start + bound * step]` of formal terms. -/
 def toList (p : ArithProg) : List ℕ :=
   (List.range (p.bound + 1)).map fun j ↦ p.start + j * p.step
@@ -92,21 +110,25 @@ theorem mem_toList {p : ArithProg} {x : ℕ} :
     x ∈ p.toList ↔ ∃ j ≤ p.bound, p.start + j * p.step = x := by
   simp only [toList, List.mem_map, List.mem_range, _root_.Nat.lt_succ_iff]
 
-/-- Finite set of values `{ start + j * step | 0 ≤ j ≤ bound }` of an arithmetic progression. -/
-def toFinset (p : ArithProg) : Finset ℕ :=
-  (Finset.range (p.bound + 1)).image fun j ↦ p.start + j * p.step
+/-- Finite set of values `{ start + j * step | 0 ≤ j ≤ bound }` of an arithmetic progression,
+realized via `AddCommGroup.GeneralizedProgression.toFinset`. -/
+noncomputable def toFinset (p : ArithProg) : Finset ℕ :=
+  p.toGeneralizedProgression.toFinset
 
 /-- Membership characterization for `ArithProg.toFinset`. -/
 theorem mem_toFinset {p : ArithProg} {x : ℕ} :
     x ∈ p.toFinset ↔ ∃ j ≤ p.bound, p.start + j * p.step = x := by
-  simp only [toFinset, Finset.mem_image, Finset.mem_range, _root_.Nat.lt_succ_iff]
+  rw [toFinset, AddCommGroup.GeneralizedProgression.mem_toFinset]
+  simp only [toGeneralizedProgression, AddCommGroup.GeneralizedProgression.eval_def,
+    Fin.sum_univ_one, nsmul_eq_mul]
+  exact ⟨fun ⟨ℓ, hℓ, h⟩ ↦ ⟨ℓ 0, hℓ 0, h⟩, fun ⟨j, hj, h⟩ ↦ ⟨fun _ ↦ j, fun _ ↦ hj, h⟩⟩
 
 @[simp] theorem toFinset_toList (p : ArithProg) : p.toList.toFinset = p.toFinset := by
   ext x; simp [mem_toList, mem_toFinset]
 
 /-- The initial term `p.start` belongs to `p.toFinset`. -/
 theorem start_mem_toFinset (p : ArithProg) : p.start ∈ p.toFinset :=
-  mem_toFinset.mpr ⟨0, _root_.Nat.zero_le _, by simp⟩
+  p.toGeneralizedProgression.base_mem_toFinset
 
 /-- The final term `p.start + p.bound * p.step` belongs to `p.toFinset`. -/
 theorem end_mem_toFinset (p : ArithProg) : p.start + p.bound * p.step ∈ p.toFinset :=
@@ -119,16 +141,27 @@ theorem toFinset_of_bound_eq_zero {p : ArithProg} (h : p.bound = 0) :
 
 /-- The cardinality of `p.toFinset` is at most `p.bound + 1`. -/
 theorem card_toFinset_le (p : ArithProg) : p.toFinset.card ≤ p.bound + 1 := by
-  rw [toFinset]
-  exact Finset.card_image_le.trans (by simp)
+  simpa [toFinset, toGeneralizedProgression, AddCommGroup.GeneralizedProgression.volume_def] using
+    p.toGeneralizedProgression.card_toFinset_le_volume
 
 /-- When `0 < p.step`, the progression map is injective and `p.toFinset` has cardinality
 `p.bound + 1`. -/
 theorem card_toFinset_of_step_pos {p : ArithProg} (h : 0 < p.step) :
     p.toFinset.card = p.bound + 1 := by
-  rw [toFinset, Finset.card_image_of_injective, Finset.card_range]
-  intro i j hij
-  exact _root_.Nat.eq_of_mul_eq_mul_right h (_root_.Nat.add_left_cancel hij)
+  have hprop : p.toGeneralizedProgression.IsProper := by
+    rw [AddCommGroup.GeneralizedProgression.isProper_def]
+    dsimp only [toGeneralizedProgression]
+    intro ℓ₁ _ ℓ₂ _ heq
+    have heq' : p.start + ℓ₁ 0 * p.step = p.start + ℓ₂ 0 * p.step := by
+      simpa [AddCommGroup.GeneralizedProgression.eval_def, Fin.sum_univ_one, nsmul_eq_mul] using
+        heq
+    have h0 : ℓ₁ 0 = ℓ₂ 0 :=
+      _root_.Nat.eq_of_mul_eq_mul_right h (_root_.Nat.add_left_cancel heq')
+    ext i
+    rw [Fin.eq_zero i]
+    exact h0
+  simpa [toFinset, toGeneralizedProgression, AddCommGroup.GeneralizedProgression.volume_def] using
+    hprop.card_toFinset_eq_volume
 
 end ArithProg
 
@@ -147,8 +180,23 @@ instance instInhabitedGeneralizedAP : Inhabited GeneralizedAP := ⟨⟨[]⟩⟩
 
 namespace GeneralizedAP
 
+/-- Canonical embedding of a `GeneralizedAP` as an
+`AddCommGroup.GeneralizedProgression ℕ`. -/
+@[expose] def toGeneralizedProgression (g : GeneralizedAP) :
+    AddCommGroup.GeneralizedProgression ℕ :=
+  ⟨g.components.length,
+   (g.components.map ArithProg.start).sum,
+   fun i ↦ g.components[i].step,
+   fun i ↦ g.components[i].bound⟩
+
+/-- Definitional unfolding of `GeneralizedAP.toGeneralizedProgression`. -/
+theorem toGeneralizedProgression_def (g : GeneralizedAP) :
+    g.toGeneralizedProgression =
+      ⟨g.components.length, (g.components.map ArithProg.start).sum,
+        fun i ↦ g.components[i].step, fun i ↦ g.components[i].bound⟩ := by rfl
+
 /-- Dimension (number of component progressions) of a generalized arithmetic progression. -/
-def dim (g : GeneralizedAP) : ℕ := g.components.length
+def dim (g : GeneralizedAP) : ℕ := g.toGeneralizedProgression.dim
 
 /-- Component-length characterization of `GeneralizedAP.dim`. -/
 theorem dim_eq_length (g : GeneralizedAP) : g.dim = g.components.length := by rfl
@@ -157,29 +205,38 @@ theorem dim_eq_length (g : GeneralizedAP) : g.dim = g.components.length := by rf
     (GeneralizedAP.mk cs).dim = cs.length := by rfl
 
 /-- Formal product size `∏ (p.bound + 1)` across all component progressions. -/
-def prodSize (g : GeneralizedAP) : ℕ := (g.components.map fun p ↦ p.bound + 1).prod
+def prodSize (g : GeneralizedAP) : ℕ := g.toGeneralizedProgression.volume
 
 /-- Product-of-bounds characterization of `GeneralizedAP.prodSize`. -/
 theorem prodSize_eq_prod (g : GeneralizedAP) :
-    g.prodSize = (g.components.map fun p ↦ p.bound + 1).prod := by rfl
+    g.prodSize = (g.components.map fun p ↦ p.bound + 1).prod := by
+  rcases g with ⟨cs⟩
+  rw [prodSize, toGeneralizedProgression, AddCommGroup.GeneralizedProgression.volume_def]
+  dsimp only
+  induction cs with
+  | nil => simp
+  | cons p cs ih =>
+    have hprod : (∏ j : Fin (p :: cs).length, ((p :: cs)[j].bound + 1)) =
+        (p.bound + 1) * ∏ j : Fin cs.length, (cs[j].bound + 1) :=
+      Fin.prod_univ_succ (fun j : Fin (cs.length + 1) ↦ ((p :: cs)[j].bound + 1))
+    rw [hprod, ih]
+    simp
 
-@[simp, grind =] theorem prodSize_nil : (GeneralizedAP.mk []).prodSize = 1 := by rfl
+@[simp, grind =] theorem prodSize_nil : (GeneralizedAP.mk []).prodSize = 1 := by
+  simp [prodSize_eq_prod]
 
 @[simp, grind =] theorem prodSize_cons (p : ArithProg) (cs : List ArithProg) :
     (GeneralizedAP.mk (p :: cs)).prodSize = (p.bound + 1) * (GeneralizedAP.mk cs).prodSize := by
-  simp [prodSize]
+  simp [prodSize_eq_prod]
 
 @[simp, grind =] theorem prodSize_append (cs₁ cs₂ : List ArithProg) :
     (GeneralizedAP.mk (cs₁ ++ cs₂)).prodSize =
       (GeneralizedAP.mk cs₁).prodSize * (GeneralizedAP.mk cs₂).prodSize := by
-  simp [prodSize]
+  simp [prodSize_eq_prod]
 
 /-- The formal product size of any generalized arithmetic progression is strictly positive. -/
-theorem prodSize_pos (g : GeneralizedAP) : 0 < g.prodSize := by
-  rcases g with ⟨cs⟩
-  induction cs with
-  | nil => simp
-  | cons p cs ih => rw [prodSize_cons]; exact _root_.Nat.mul_pos (_root_.Nat.succ_pos _) ih
+theorem prodSize_pos (g : GeneralizedAP) : 0 < g.prodSize :=
+  g.toGeneralizedProgression.volume_pos
 
 /-- Ordered Cartesian-sum list of a list of one-dimensional arithmetic progressions. -/
 def listSum : List ArithProg → List ℕ
@@ -200,27 +257,69 @@ theorem toList_eq_listSum (g : GeneralizedAP) : g.toList = listSum g.components 
 @[simp, grind =] theorem length_toList (g : GeneralizedAP) : g.toList.length = g.prodSize := by
   rcases g with ⟨cs⟩
   induction cs with
-  | nil => rfl
+  | nil => simp [toList]
   | cons p cs ih =>
     have hih : (listSum cs).length = (GeneralizedAP.mk cs).prodSize := ih
     simp [toList, List.length_flatMap, List.map_const', hih]
 
 /-- Underlying finite set of natural numbers represented by a generalized arithmetic
-progression. -/
-def toFinset (g : GeneralizedAP) : Finset ℕ := g.toList.toFinset
+progression, realized via `AddCommGroup.GeneralizedProgression.toFinset`. -/
+noncomputable def toFinset (g : GeneralizedAP) : Finset ℕ :=
+  g.toGeneralizedProgression.toFinset
 
-/-- Characterization of `GeneralizedAP.toFinset` as `g.toList.toFinset`. -/
-theorem toFinset_eq_toList_toFinset (g : GeneralizedAP) : g.toFinset = g.toList.toFinset := by rfl
-
-@[simp, grind =] theorem toFinset_nil : (GeneralizedAP.mk []).toFinset = {0} := by rfl
+@[simp, grind =] theorem toFinset_nil : (GeneralizedAP.mk []).toFinset = {0} := by
+  ext x
+  simp [toFinset, toGeneralizedProgression, AddCommGroup.GeneralizedProgression.mem_toFinset,
+    AddCommGroup.GeneralizedProgression.eval_def, eq_comm]
 
 /-- Minkowski-sum membership characterization for `(GeneralizedAP.mk (p :: cs)).toFinset`. -/
 theorem mem_toFinset_cons {p : ArithProg} {cs : List ArithProg} {x : ℕ} :
     x ∈ (GeneralizedAP.mk (p :: cs)).toFinset ↔
       ∃ u ∈ p.toFinset, ∃ v ∈ (GeneralizedAP.mk cs).toFinset, u + v = x := by
-  simp only [toFinset, toList, listSum_cons, List.mem_toFinset, List.mem_flatMap, List.mem_map]
-  exact ⟨fun ⟨u, hu, v, hv, h⟩ ↦ ⟨u, p.mem_toFinset.mpr (p.mem_toList.mp hu), v, hv, h⟩,
-    fun ⟨u, hu, v, hv, h⟩ ↦ ⟨u, p.mem_toList.mpr (p.mem_toFinset.mp hu), v, hv, h⟩⟩
+  simp only [toFinset, AddCommGroup.GeneralizedProgression.mem_toFinset, toGeneralizedProgression,
+    AddCommGroup.GeneralizedProgression.eval_def, nsmul_eq_mul, Nat.cast_id,
+    List.map_cons, List.sum_cons]
+  constructor
+  · rintro ⟨ℓ, hℓ, rfl⟩
+    refine ⟨p.start + ℓ 0 * p.step, ArithProg.mem_toFinset.mpr ⟨ℓ 0, hℓ 0, rfl⟩,
+      (cs.map ArithProg.start).sum + ∑ i : Fin cs.length, ℓ i.succ * cs[i].step,
+      ⟨fun i ↦ ℓ i.succ, fun i ↦ hℓ i.succ, rfl⟩, ?_⟩
+    have hsum : (∑ x : Fin (p :: cs).length, ℓ x * (p :: cs)[x].step) =
+        ℓ 0 * p.step + ∑ i : Fin cs.length, ℓ i.succ * cs[i].step :=
+      Fin.sum_univ_succ (fun x : Fin (cs.length + 1) ↦ ℓ x * (p :: cs)[x].step)
+    rw [hsum]
+    ring
+  · rintro ⟨u, hu, v, hv, rfl⟩
+    obtain ⟨j₀, hj₀, rfl⟩ := ArithProg.mem_toFinset.mp hu
+    obtain ⟨ℓ', hℓ', rfl⟩ := hv
+    let ℓ : Fin (p :: cs).length → ℕ := Fin.cons j₀ ℓ'
+    refine ⟨ℓ, Fin.cases hj₀ hℓ', ?_⟩
+    have hsum : (∑ x : Fin (p :: cs).length, ℓ x * (p :: cs)[x].step) =
+        j₀ * p.step + ∑ i : Fin cs.length, ℓ' i * cs[i].step :=
+      (Fin.sum_univ_succ (fun x : Fin (cs.length + 1) ↦ ℓ x * (p :: cs)[x].step)).trans
+        (by simp [ℓ])
+    rw [hsum]
+    ring
+
+/-- Characterization of `GeneralizedAP.toFinset` as `g.toList.toFinset`. -/
+theorem toFinset_eq_toList_toFinset (g : GeneralizedAP) : g.toFinset = g.toList.toFinset := by
+  rcases g with ⟨cs⟩
+  induction cs with
+  | nil => rw [toFinset_nil]; rfl
+  | cons p cs ih =>
+    dsimp only [toList] at ih
+    ext x
+    rw [mem_toFinset_cons, toList, listSum_cons]
+    simp only [List.mem_toFinset, List.mem_flatMap, List.mem_map, ArithProg.mem_toList,
+      ArithProg.mem_toFinset]
+    constructor
+    · rintro ⟨u, ⟨j, hj, rfl⟩, v, hv, rfl⟩
+      have hv' : v ∈ (listSum cs).toFinset := by rwa [← ih]
+      exact ⟨p.start + j * p.step, ⟨j, hj, rfl⟩, v, List.mem_toFinset.mp hv', rfl⟩
+    · rintro ⟨u, ⟨j, hj, rfl⟩, v, hv, rfl⟩
+      have hv' : v ∈ (GeneralizedAP.mk cs).toFinset := by
+        rw [ih]; exact List.mem_toFinset.mpr hv
+      exact ⟨p.start + j * p.step, ⟨j, hj, rfl⟩, v, hv', rfl⟩
 
 @[simp, grind =] theorem toFinset_singleton (p : ArithProg) :
     (GeneralizedAP.mk [p]).toFinset = p.toFinset := by
@@ -228,21 +327,16 @@ theorem mem_toFinset_cons {p : ArithProg} {cs : List ArithProg} {x : ℕ} :
 
 /-- The cardinality of `g.toFinset` never exceeds the formal product size `g.prodSize`. -/
 theorem card_toFinset_le_prodSize (g : GeneralizedAP) : g.toFinset.card ≤ g.prodSize :=
-  (List.toFinset_card_le g.toList).trans_eq g.length_toList
+  g.toGeneralizedProgression.card_toFinset_le_volume
 
 /-- The sum of component initial terms belongs to `g.toFinset`. -/
 theorem sum_start_mem_toFinset (g : GeneralizedAP) :
-    (g.components.map ArithProg.start).sum ∈ g.toFinset := by
-  rcases g with ⟨cs⟩
-  induction cs with
-  | nil => simp
-  | cons p cs ih =>
-    rw [List.map_cons, List.sum_cons, mem_toFinset_cons]
-    exact ⟨p.start, p.start_mem_toFinset, (cs.map ArithProg.start).sum, ih, rfl⟩
+    (g.components.map ArithProg.start).sum ∈ g.toFinset :=
+  g.toGeneralizedProgression.base_mem_toFinset
 
 /-- Every generalized arithmetic progression represents a nonempty finite set. -/
 theorem toFinset_nonempty (g : GeneralizedAP) : g.toFinset.Nonempty :=
-  ⟨(g.components.map ArithProg.start).sum, g.sum_start_mem_toFinset⟩
+  g.toGeneralizedProgression.toFinset_nonempty
 
 /-- If every element of `g.toFinset` is bounded above by `M`, then every component initial term
 `p.start` is also bounded above by `M`. -/
@@ -250,13 +344,15 @@ theorem start_le_of_forall_le {g : GeneralizedAP} {M : ℕ} (hM : ∀ x ∈ g.to
     {p : ArithProg} (hp : p ∈ g.components) : p.start ≤ M :=
   (List.le_sum_of_mem (List.mem_map_of_mem hp)).trans (hM _ g.sum_start_mem_toFinset)
 
-/-- A generalized arithmetic progression is proper if all `g.prodSize` formal index tuples yield
-distinct sums, i.e., `g.toFinset.card = g.prodSize`. -/
-def IsProper (g : GeneralizedAP) : Prop := g.toFinset.card = g.prodSize
+/-- A generalized arithmetic progression is proper if its canonical
+`AddCommGroup.GeneralizedProgression ℕ` realization is proper, equivalently
+`g.toFinset.card = g.prodSize`. -/
+def IsProper (g : GeneralizedAP) : Prop := g.toGeneralizedProgression.IsProper
 
 /-- Cardinality characterization of `GeneralizedAP.IsProper`. -/
 theorem isProper_iff {g : GeneralizedAP} :
-    g.IsProper ↔ g.toFinset.card = g.prodSize := by rfl
+    g.IsProper ↔ g.toFinset.card = g.prodSize :=
+  g.toGeneralizedProgression.isProper_iff_card_toFinset_eq_volume
 
 /-- Properness is equivalent to duplicate-freeness of the formal sum list `g.toList`. -/
 theorem isProper_iff_nodup_toList {g : GeneralizedAP} : g.IsProper ↔ g.toList.Nodup := by

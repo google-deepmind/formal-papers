@@ -32,6 +32,11 @@ For the resulting Weyl--Hardy--Littlewood vertical-strip subconvexity bound for 
 * `RiemannZeta.exists_norm_sum_Ioc_cpow_neg_I_weyl_le`: Weyl's exponential sum bound
   $\|\sum_{M < n \le N} n^{-i t}\| \le C_\ell M^{1 - 2^{-\ell}} |t|^{1/((\ell + 2) 2^\ell)}
   (\log(M + 2))^\ell$ for $1 \le M \le N \le 2 M$ and $M \le |t|^{1 + 1 / (\ell + 2)}$.
+
+## References
+
+* Janos Pintz, *A remark on density theorems for Riemann's zeta-function*, arXiv:2310.04544
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

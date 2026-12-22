@@ -34,6 +34,11 @@ algebra `A : FormalVertexAxioms K V` over a characteristic-zero field `K`:
 - `VertexAlgebra.{singularSubmodule,moduleZeroMode,zhuActionHom}`: singular subspace $\Omega(M)$ and
   its canonical `ZhuAlgebra hgr`-module action.
 - Witnesses on $(\mathbb{C}, 0)$ and $(\mathbb{C}[X], 0)$ with Euler grading.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,8 @@ private lemma extendByWeight_of_mem {K V P : Type*} [Field K] [AddCommGroup V] [
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap weight) h).injective <| by
       rw [LinearEquiv.apply_symm_apply]
       exact (DirectSum.coeLinearMap_lof (fun i ↦ weight i) k ⟨a, ha⟩).symm
-  rw [extendByWeight, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm, DirectSum.toModule_lof]
+  rw [extendByWeight, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm,
+      DirectSum.toModule_lof]
 
 private lemma forall_mem_of_linear_weight {K V P : Type*} [Field K] [AddCommGroup V] [Module K V]
     [AddCommGroup P] [Module K P] {weight : ℤ → Submodule K V} (h : DirectSum.IsInternal weight)
@@ -1117,7 +1123,8 @@ theorem moduleZeroMode_of_mem_weight (W : FormalVertexModule A M)
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap weight) hgr.isInternal).injective <| by
       rw [LinearEquiv.apply_symm_apply]
       exact (DirectSum.coeLinearMap_lof (fun i ↦ weight i) k ⟨v, hv⟩).symm
-  rw [moduleZeroMode, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm, DirectSum.toModule_lof]; rfl
+  rw [moduleZeroMode, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm,
+      DirectSum.toModule_lof]; rfl
 
 @[simp] theorem moduleZeroMode_vacuum (W : FormalVertexModule A M)
     (hgr : A.IsGradingRestricted L0 weight) : moduleZeroMode W hgr A.vacuum = 1 := by

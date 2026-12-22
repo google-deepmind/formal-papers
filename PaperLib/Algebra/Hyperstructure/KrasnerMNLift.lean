@@ -52,6 +52,11 @@ multivalued) witnesses.
   `Hyperstructure.CommKrasnerMNHyperring.exists_nonSingleValued_commKrasnerMNHyperring`:
   nontrivial single-valued (`ℤ`) and genuinely multivalued (`ℚ / ℚˣ`) witnesses for all
   `m ≥ 2, n ≥ 2`.
+
+## References
+
+* Mahdi Anbarloei, *$\phi$-$(k,n)$-absorbing and $\phi$-$(k,n)$-absorbing primary hyperideals in
+  a krasner $(m,n)$-hyperring*, arXiv:2305.00364 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,18 +84,18 @@ private lemma ofFn_pairPad {m : ℕ} (hm : 2 ≤ m) {α : Type*} (c a b : α) :
 
 private lemma ofFn_slice_decomp {m : ℕ} (hm : 2 ≤ m) {α : Type*} (x : Fin (2 * m - 1) → α)
     (i : Fin m) :
-    (List.ofFn x).take i.1 ++ List.ofFn (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩) ++
-        (List.ofFn x).drop (i.1 + m) =
+    (List.ofFn x).take i.val ++ List.ofFn (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩) ++
+        (List.ofFn x).drop (i.val + m) =
       List.ofFn x := by
-  have hlen₁ : ((List.ofFn x).take i.1).length = i.1 := by simp; omega
-  have hlen₁₂ : ((List.ofFn x).take i.1 ++
-      List.ofFn (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩)).length = i.1 + m := by
+  have hlen₁ : ((List.ofFn x).take i.val).length = i.val := by simp; omega
+  have hlen₁₂ : ((List.ofFn x).take i.val ++
+      List.ofFn (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩)).length = i.val + m := by
     simp [hlen₁]
   refine List.ext_getElem (by simp; omega) fun k h₁ h₂ ↦ ?_
   simp only [List.getElem_ofFn]
-  by_cases hk₂ : k < i.1 + m
+  by_cases hk₂ : k < i.val + m
   · rw [List.getElem_append_left (by omega)]
-    by_cases hk₁ : k < i.1
+    by_cases hk₁ : k < i.val
     · rw [List.getElem_append_left (by omega), List.getElem_take, List.getElem_ofFn]
     · rw [List.getElem_append_right (by omega), List.getElem_ofFn]
       congr 1; exact Fin.ext (by dsimp; omega)
@@ -100,19 +105,19 @@ private lemma ofFn_slice_decomp {m : ℕ} (hm : 2 ≤ m) {α : Type*} (x : Fin (
 private lemma ofFn_slice_outer {m : ℕ} (hm : 2 ≤ m) {α : Type*} (x : Fin (2 * m - 1) → α)
     (i : Fin m) (y : α) :
     List.ofFn (fun k : Fin m ↦
-      if k.1 < i.1 then x ⟨k.1, by omega⟩
-      else if k.1 = i.1 then y
-      else x ⟨k.1 + m - 1, by omega⟩) =
-      (List.ofFn x).take i.1 ++ [y] ++ (List.ofFn x).drop (i.1 + m) := by
-  have hlen₁ : ((List.ofFn x).take i.1).length = i.1 := by simp; omega
-  have hlen₁₂ : ((List.ofFn x).take i.1 ++ [y]).length = i.1 + 1 := by simp [hlen₁]
+      if k.val < i.val then x ⟨k.val, by omega⟩
+      else if k.val = i.val then y
+      else x ⟨k.val + m - 1, by omega⟩) =
+      (List.ofFn x).take i.val ++ [y] ++ (List.ofFn x).drop (i.val + m) := by
+  have hlen₁ : ((List.ofFn x).take i.val).length = i.val := by simp; omega
+  have hlen₁₂ : ((List.ofFn x).take i.val ++ [y]).length = i.val + 1 := by simp [hlen₁]
   refine List.ext_getElem (by simp; omega) fun k h₁ h₂ ↦ ?_
   simp only [List.getElem_ofFn]
-  by_cases hk₁ : k < i.1
+  by_cases hk₁ : k < i.val
   · simp only [hk₁, ↓reduceIte]
     rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega),
       List.getElem_take, List.getElem_ofFn]
-  · by_cases hkeq : k = i.1
+  · by_cases hkeq : k = i.val
     · simp only [hkeq, ↓reduceIte]
       rw [List.getElem_append_left (by omega), List.getElem_append_right (by omega)]
       simp [hlen₁]
@@ -130,7 +135,7 @@ private lemma ofFn_comp_perm {m : ℕ} {α : Type*} (x : Fin m → α) (σ : Equ
   exact ⟨σ.symm a, σ.apply_symm_apply a⟩
 
 private lemma ofFn_cons_tail {m : ℕ} (hm : 1 ≤ m) {α : Type*} (x : Fin m → α) :
-    List.ofFn x = x ⟨0, by omega⟩ :: List.ofFn (fun k : Fin (m - 1) ↦ x ⟨k.1 + 1, by omega⟩) := by
+    List.ofFn x = x ⟨0, by omega⟩ :: List.ofFn (fun k : Fin (m - 1) ↦ x ⟨k.val + 1, by omega⟩) := by
   refine List.ext_getElem (by simp; omega) fun k h₁ h₂ ↦ ?_
   cases k with
   | zero => simp
@@ -139,7 +144,7 @@ private lemma ofFn_cons_tail {m : ℕ} (hm : 1 ≤ m) {α : Type*} (x : Fin m �
 private lemma ofFn_update_zero {m : ℕ} (hm : 1 ≤ m) {α : Type*} (x : Fin m → α) (f : α → α)
     (a : α) :
     List.ofFn (Function.update (fun j ↦ f (x j)) ⟨0, by omega⟩ a) =
-      a :: (List.ofFn (fun k : Fin (m - 1) ↦ x ⟨k.1 + 1, by omega⟩)).map f := by
+      a :: (List.ofFn (fun k : Fin (m - 1) ↦ x ⟨k.val + 1, by omega⟩)).map f := by
   refine List.ext_getElem (by simp; omega) fun k h₁ h₂ ↦ ?_
   cases k with
   | zero => simp
@@ -260,9 +265,9 @@ private lemma haddList_sliceApply {H : Type*} [Polygroup H] {m : ℕ} (hm : 2 �
     sliceApply (fun u : Fin m → H ↦ haddList (List.ofFn u)) x i = haddList (List.ofFn x) := by
   rw [sliceApply_def]
   have hdecomp : haddList (List.ofFn x) =
-      _root_.haddSet (_root_.haddSet (haddList ((List.ofFn x).take i.1))
-        (haddList (List.ofFn (fun r : Fin m ↦ x ⟨i.1 + r.1, by omega⟩))))
-        (haddList ((List.ofFn x).drop (i.1 + m))) := by
+      _root_.haddSet (_root_.haddSet (haddList ((List.ofFn x).take i.val))
+        (haddList (List.ofFn (fun r : Fin m ↦ x ⟨i.val + r.val, by omega⟩))))
+        (haddList ((List.ofFn x).drop (i.val + m))) := by
     conv_lhs => rw [← ofFn_slice_decomp hm x i]
     rw [haddList_append, haddList_append]
   rw [hdecomp]

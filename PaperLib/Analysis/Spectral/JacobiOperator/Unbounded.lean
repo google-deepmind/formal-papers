@@ -42,7 +42,7 @@ Carleman-failing witness.
   `isSelfAdjoint_maximalHalfLineJacobi_of_not_summable_sq`,
   `closure_eq_maximalHalfLineJacobi_of_le_of_isFormalAdjoint`: half-line limit-point criterion
   from a non-$\ell^2$ real formal solution and uniqueness of symmetric extensions.
-* `eq_unitaryConj_minimalHalfLineJacobi`, `isEssentiallySelfAdjoint_of_hilbertBasis_jacobi`,
+* `eq_conj_minimalHalfLineJacobi`, `isEssentiallySelfAdjoint_of_hilbertBasis_jacobi`,
   `closure_eq_of_hilbertBasis_jacobi_of_le_of_isFormalAdjoint`: unitary transfer to any complex
   Hilbert space equipped with a `HilbertBasis ℕ ℂ H`.
 * `isEssentiallySelfAdjoint_carlemanFailing`, `summable_inv_carlemanFailingA`,
@@ -56,6 +56,8 @@ Carleman-failing witness.
 * B. Simon, *The Classical Moment Problem as a Self-Adjoint Finite Difference Operator*,
   Adv. Math. 137 (1998), 82–203.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I–II*, Academic Press.
+* Hongrui Yuan, *The Casimir on the $K$-fixed tensor square of the minimal representation of
+  $G_{2(2)}$*, arXiv:2610.24656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +227,7 @@ theorem mem_finiteSupportSubmodule_iff (f : lp (fun _ : ℕ ↦ ℂ) 2) :
   · intro hf
     have hsum : ∑ n ∈ hf.toFinset, (f n) • lp.single 2 n (1 : ℂ) = f := by
       ext k
-      simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       by_cases hk : k ∈ hf.toFinset
       · rw [Finset.sum_eq_single k]
         · simp
@@ -298,7 +300,7 @@ def minimalHalfLineJacobi (a b : ℕ → ℝ) :
   domain := finiteSupportSubmodule
   toFun :=
     { toFun := fun f ↦ ⟨halfLineFormalDiff a b (f : ℕ → ℂ),
-        memℓp_halfLineFormalDiff_of_mem_finiteSupport a b f.2⟩
+        memℓp_halfLineFormalDiff_of_mem_finiteSupport a b f.property⟩
       map_add' := fun f g ↦ by
         ext n
         exact halfLineFormalDiff_add a b (f : ℕ → ℂ) (g : ℕ → ℂ) n
@@ -330,7 +332,7 @@ lemma minimalHalfLineJacobi_apply_single (a b : ℕ → ℝ) (n : ℕ)
             (a k : ℂ) • lp.single 2 k (1 : ℂ) := by
   cases n <;> ext m <;> cases m <;>
     simp only [minimalHalfLineJacobi_apply, halfLineFormalDiff_zero, halfLineFormalDiff_succ,
-      lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, lp.single_apply,
       Pi.single_apply] <;>
     split_ifs <;>
     simp only [mul_one, mul_zero, add_zero, zero_add] <;>
@@ -347,7 +349,7 @@ def maximalHalfLineJacobi (a b : ℕ → ℝ) :
         have h : halfLineFormalDiff a b ((0 : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ) = 0 := by
           ext n; exact halfLineFormalDiff_zero_fun a b n
         rw [Set.mem_ofPred_eq, h]
-        exact (0 : lp (fun _ : ℕ ↦ ℂ) 2).2
+        exact zero_memℓp
       add_mem' := fun {f g} hf hg ↦ by
         have h : halfLineFormalDiff a b ((f + g : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ) =
             halfLineFormalDiff a b (f : ℕ → ℂ) +
@@ -362,7 +364,7 @@ def maximalHalfLineJacobi (a b : ℕ → ℝ) :
         rw [Set.mem_ofPred_eq, h]
         exact hf.const_smul c }
   toFun :=
-    { toFun := fun f ↦ ⟨halfLineFormalDiff a b (f : ℕ → ℂ), f.2⟩
+    { toFun := fun f ↦ ⟨halfLineFormalDiff a b (f : ℕ → ℂ), f.property⟩
       map_add' := fun f g ↦ by
         ext n
         exact halfLineFormalDiff_add a b (f : ℕ → ℂ) (g : ℕ → ℂ) n
@@ -441,7 +443,7 @@ private lemma isFormalAdjoint_minimal_maximal (a b : ℕ → ℝ) :
             c • minimalHalfLineJacobi a b ⟨x₁, hmem _ hx₁⟩ :=
         (minimalHalfLineJacobi a b).map_smul c ⟨x₁, hmem _ hx₁⟩
       rw [hsmul, inner_smul_left, inner_smul_left, ih₁]
-  exact hmain f f.2
+  exact hmain f f.property
 
 /-- The minimal half-line Jacobi operator is symmetric (formally self-adjoint). -/
 theorem isFormalAdjoint_minimalHalfLineJacobi (a b : ℕ → ℝ) :
@@ -474,7 +476,7 @@ theorem adjoint_minimalHalfLineJacobi (a b : ℕ → ℝ) :
           lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ) := by
       ext n; exact (hcoord ⟨g, hg⟩ n).symm
     rw [hfun]
-    exact ((minimalHalfLineJacobi a b)† ⟨g, hg⟩).2
+    exact ((minimalHalfLineJacobi a b)† ⟨g, hg⟩).memℓp
   · ext n
     rw [hcoord x n, maximalHalfLineJacobi_apply, hxy]
 
@@ -509,8 +511,8 @@ theorem isEssentiallySelfAdjoint_of_ker_adjoint_eq_bot {H : Type*} [NormedAddCom
           ⟪y, c • (x : H) - T.closure x⟫_ℂ = 0 := fun x ↦
         (Submodule.mem_orthogonal' _ y).mp hy _
           (LinearMap.mem_range.mpr ⟨x, T.closure.smulSub_apply c x⟩)
-      obtain ⟨hyA, hAy⟩ := LinearPMap.exists_adjoint_apply_eq_of_inner_smul_sub_eq_zero
-        hAdense hortho
+      obtain ⟨hyA, hAy⟩ :=
+        (LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hAdense).mp hortho
       have hyT : y ∈ T†.domain := by rw [← hAadj]; exact hyA
       have hTy : T† ⟨y, hyT⟩ = star c • y := by
         rw [← pmap_congr_fun hAadj hyA hyT, hAy]
@@ -757,17 +759,17 @@ theorem isEssentiallySelfAdjoint_minimalHalfLineJacobi_of_not_summable_sq {a b :
   refine isEssentiallySelfAdjoint_of_ker_adjoint_eq_bot dense_finiteSupportSubmodule
     (isFormalAdjoint_minimalHalfLineJacobi a b) ?_ ?_
   · intro u hu
-    have hu' : u.1 ∈ (maximalHalfLineJacobi a b).domain := by
-      rw [← hadj]; exact u.2
-    have happly : maximalHalfLineJacobi a b ⟨u.1, hu'⟩ = Complex.I • u.1 := by
-      rw [← pmap_congr_fun hadj u.2 hu', hu]
-    exact eq_zero_of_maximalHalfLineJacobi_apply_eq_smul ha hv hnot (by simp) ⟨u.1, hu'⟩ happly
+    have hu' : u.val ∈ (maximalHalfLineJacobi a b).domain := by
+      rw [← hadj]; exact u.property
+    have happly : maximalHalfLineJacobi a b ⟨u.val, hu'⟩ = Complex.I • u.val := by
+      rw [← pmap_congr_fun hadj u.property hu', hu]
+    exact eq_zero_of_maximalHalfLineJacobi_apply_eq_smul ha hv hnot (by simp) ⟨u.val, hu'⟩ happly
   · intro u hu
-    have hu' : u.1 ∈ (maximalHalfLineJacobi a b).domain := by
-      rw [← hadj]; exact u.2
-    have happly : maximalHalfLineJacobi a b ⟨u.1, hu'⟩ = (-Complex.I) • u.1 := by
-      rw [← pmap_congr_fun hadj u.2 hu', hu]
-    exact eq_zero_of_maximalHalfLineJacobi_apply_eq_smul ha hv hnot (by simp) ⟨u.1, hu'⟩ happly
+    have hu' : u.val ∈ (maximalHalfLineJacobi a b).domain := by
+      rw [← hadj]; exact u.property
+    have happly : maximalHalfLineJacobi a b ⟨u.val, hu'⟩ = (-Complex.I) • u.val := by
+      rw [← pmap_congr_fun hadj u.property hu', hu]
+    exact eq_zero_of_maximalHalfLineJacobi_apply_eq_smul ha hv hnot (by simp) ⟨u.val, hu'⟩ happly
 
 /-- Under the limit-point criterion, the closure of `minimalHalfLineJacobi a b` equals
 `maximalHalfLineJacobi a b`. -/
@@ -808,22 +810,25 @@ theorem closure_eq_maximalHalfLineJacobi_of_le_of_isFormalAdjoint {a b : ℕ →
 $\mathrm{span}_{\mathbb{C}}\{\Phi_n\}_{n \in \mathbb{N}}$ for a `HilbertBasis ℕ ℂ H` that
 satisfies the half-line Jacobi three-term recurrence on $\Phi_n$ equals the unitary conjugate of
 `minimalHalfLineJacobi a b` by `Φ.repr.symm`. -/
-theorem eq_unitaryConj_minimalHalfLineJacobi {H : Type*} [NormedAddCommGroup H]
+theorem eq_conj_minimalHalfLineJacobi {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (Φ : HilbertBasis ℕ ℂ H) {a b : ℕ → ℝ}
     {T : H →ₗ.[ℂ] H} (hdom : T.domain = Submodule.span ℂ (Set.range Φ))
     (h0 : T ⟨Φ 0, hdom ▸ Submodule.subset_span ⟨0, rfl⟩⟩ =
       (a 0 : ℂ) • Φ 1 + (b 0 : ℂ) • Φ 0)
     (hsucc : ∀ n, T ⟨Φ (n + 1), hdom ▸ Submodule.subset_span ⟨n + 1, rfl⟩⟩ =
       (a (n + 1) : ℂ) • Φ (n + 2) + (b (n + 1) : ℂ) • Φ (n + 1) + (a n : ℂ) • Φ n) :
-    T = LinearPMap.unitaryConj Φ.repr.symm (minimalHalfLineJacobi a b) := by
-  let U := LinearPMap.unitaryConj Φ.repr.symm (minimalHalfLineJacobi a b)
+    T = (minimalHalfLineJacobi a b).conj
+      ((Φ.repr.symm : lp (fun _ : ℕ ↦ ℂ) 2 ≃L[ℂ] H) : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗ[ℂ] H) := by
+  let e : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗ[ℂ] H :=
+    ((Φ.repr.symm : lp (fun _ : ℕ ↦ ℂ) 2 ≃L[ℂ] H) : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗ[ℂ] H)
+  let U := (minimalHalfLineJacobi a b).conj e
   have hrepr_symm : ∀ n : ℕ, Φ.repr.symm (lp.single 2 n (1 : ℂ)) = Φ n := fun n ↦ by
     rw [← Φ.repr_self n, Φ.repr.symm_apply_apply]
+  have he_symm : ∀ x : H, e.symm x = Φ.repr x := fun _ ↦ rfl
   have hdom_eq : T.domain = U.domain := by
     rw [hdom]
     ext x
-    rw [LinearPMap.mem_unitaryConj_domain_iff, LinearIsometryEquiv.symm_symm,
-      minimalHalfLineJacobi_domain]
+    rw [LinearPMap.mem_conj_domain_iff, he_symm, minimalHalfLineJacobi_domain]
     have hmap : finiteSupportSubmodule.map Φ.repr.symm.toLinearMap =
         Submodule.span ℂ (Set.range Φ) := by
       rw [finiteSupportSubmodule_def, Submodule.map_span]
@@ -842,7 +847,7 @@ theorem eq_unitaryConj_minimalHalfLineJacobi {H : Type*} [NormedAddCommGroup H]
       (p := fun w hw ↦ T ⟨w, hdom.symm ▸ hw⟩ = U ⟨w, hdom_eq ▸ (hdom.symm ▸ hw)⟩)
       ?_ ?_ ?_ ?_ (hdom ▸ hy)
     · rintro _ ⟨n, rfl⟩
-      rw [LinearPMap.unitaryConj_apply]
+      rw [LinearPMap.conj_apply]
       have hn : lp.single 2 n (1 : ℂ) ∈ (minimalHalfLineJacobi a b).domain :=
         (minimalHalfLineJacobi_domain a b).symm ▸ single_mem_finiteSupportSubmodule n
       have harg : (⟨Φ.repr (Φ n), by rw [Φ.repr_self]; exact hn⟩ :
@@ -879,8 +884,7 @@ theorem isEssentiallySelfAdjoint_of_hilbertBasis_jacobi {H : Type*} [NormedAddCo
     (hsucc : ∀ n, T ⟨Φ (n + 1), hdom ▸ Submodule.subset_span ⟨n + 1, rfl⟩⟩ =
       (a (n + 1) : ℂ) • Φ (n + 2) + (b (n + 1) : ℂ) • Φ (n + 1) + (a n : ℂ) • Φ n) :
     T.IsEssentiallySelfAdjoint := by
-  rw [eq_unitaryConj_minimalHalfLineJacobi Φ hdom h0 hsucc,
-    LinearPMap.isEssentiallySelfAdjoint_unitaryConj_iff]
+  rw [eq_conj_minimalHalfLineJacobi Φ hdom h0 hsucc, LinearPMap.isEssentiallySelfAdjoint_conj_iff]
   exact isEssentiallySelfAdjoint_minimalHalfLineJacobi_of_not_summable_sq ha hv hnot
 
 /-- Any symmetric extension $S \ge T$ of a half-line Jacobi operator on a `HilbertBasis ℕ ℂ H`

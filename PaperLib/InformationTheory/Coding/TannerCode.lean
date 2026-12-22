@@ -6,7 +6,6 @@ public import Mathlib.InformationTheory.Hamming
 public import TauCeti.InformationTheory.Coding.Matrix
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 
-import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 import Mathlib.Tactic.FinCases
 import TauCeti.InformationTheory.Coding.Binary.Basic
 
@@ -48,8 +47,6 @@ Breuckmann–Eberhardt code-expansion bound, and provides non-vacuity and sharpn
   `InformationTheory.TannerCode.hammingNorm_ge_of_mem_checkedBy_of_adjEigenvalues_le`,
   `InformationTheory.TannerCode.hammingNorm_ge_of_mem_checkedBy`.
 - **Witnesses on `K_8`**:
-  `SimpleGraph.adjEigenvalues_top_fin_eight_zero`,
-  `SimpleGraph.adjEigenvalues_top_fin_eight_of_pos`,
   `SimpleGraph.isSpectralExpander_top_fin_eight`,
   `InformationTheory.TannerCode.hamming743Matrix`,
   `InformationTheory.TannerCode.hamming743Matrix_apply`,
@@ -69,6 +66,13 @@ Breuckmann–Eberhardt code-expansion bound, and provides non-vacuity and sharpn
   `InformationTheory.TannerCode.not_isCodeExpanding_hammingK8_of_le`,
   `InformationTheory.TannerCode.not_isCodeExpanding_hammingK8_three_fourteenth`,
   `InformationTheory.TannerCode.isCodeExpanding_hammingK8_iff_lt_three_fourteenth`.
+
+## References
+
+* Benedikt Placke, Grace M. Sommers, Nikolas P. Breuckmann, Tibor Rakovszky, Vedika Khemani,
+  *Expansion creates spin-glass order in finite-connectivity models: a rigorous and intuitive
+  approach from the theory of LDPC codes*, arXiv:2507.13342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -305,25 +309,25 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {s mL 
 
 /-- The graph edge incident to `v` at local port `j : Fin s`. -/
 def portEdge (T : TannerCode G s mL) (v : V) (j : Fin s) : G.edgeSet :=
-  ⟨s(v, (T.port v j).1), G.mem_edgeSet.mpr ((G.mem_neighborFinset v _).mp (T.port v j).2)⟩
+  ⟨s(v, (T.port v j).val), G.mem_edgeSet.mpr ((G.mem_neighborFinset v _).mp (T.port v j).property)⟩
 
 private lemma portEdge_injective (T : TannerCode G s mL) (v : V) :
     Function.Injective (T.portEdge v) := by
   intro j₁ j₂ hj
   rcases Sym2.eq_iff.mp (congrArg Subtype.val hj) with ⟨_, h12⟩ | ⟨hv2, _⟩
   · exact (T.port v).injective (Subtype.ext h12)
-  · have hmem : (T.port v j₂).1 ∈ G.neighborFinset v := (T.port v j₂).2
+  · have hmem : (T.port v j₂).val ∈ G.neighborFinset v := (T.port v j₂).property
     rw [← hv2] at hmem
     exact absurd hmem (G.notMem_neighborFinset_self v)
 
 private lemma mem_range_portEdge_iff (T : TannerCode G s mL) (v : V) (e : G.edgeSet) :
-    (∃ j : Fin s, T.portEdge v j = e) ↔ v ∈ e.1 := by
+    (∃ j : Fin s, T.portEdge v j = e) ↔ v ∈ e.val := by
   constructor
   · rintro ⟨j, rfl⟩; exact Sym2.mem_mk_left v _
   · intro hv
-    have hsym : s(v, Sym2.Mem.other hv) = e.1 := Sym2.other_spec hv
+    have hsym : s(v, Sym2.Mem.other hv) = e.val := Sym2.other_spec hv
     have hw : Sym2.Mem.other hv ∈ G.neighborFinset v :=
-      (G.mem_neighborFinset v _).mpr (G.mem_edgeSet.mp (hsym.symm ▸ e.2))
+      (G.mem_neighborFinset v _).mpr (G.mem_edgeSet.mp (hsym.symm ▸ e.property))
     refine ⟨(T.port v).symm ⟨_, hw⟩, Subtype.ext ?_⟩
     simp only [portEdge, Equiv.apply_symm_apply]; exact hsym
 
@@ -505,18 +509,18 @@ private lemma sum_hammingNorm_localRestrict (T : TannerCode G s mL) [Fintype G.e
       ∑ v : V, ∑ j : Fin s, (x (T.portEdge v j)).val :=
     Finset.sum_congr rfl fun v _ ↦ (TauCeti.sum_val_eq_hammingNorm _).symm
   have h2 : ∀ v : V, (∑ j : Fin s, (x (T.portEdge v j)).val) =
-      ∑ e : G.edgeSet, if v ∈ e.1 then (x e).val else 0 := fun v ↦ by
+      ∑ e : G.edgeSet, if v ∈ e.val then (x e).val else 0 := fun v ↦ by
     have him : (Finset.univ.image (T.portEdge v)).sum (fun e : G.edgeSet ↦ (x e).val) =
-        ∑ e : G.edgeSet, if v ∈ e.1 then (x e).val else 0 := by
+        ∑ e : G.edgeSet, if v ∈ e.val then (x e).val else 0 := by
       rw [← Finset.sum_filter]
       refine Finset.sum_congr (by ext e; simp [T.mem_range_portEdge_iff]) fun _ _ ↦ rfl
     rw [← him, Finset.sum_image (fun j₁ _ j₂ _ h ↦ T.portEdge_injective v h)]
   simp_rw [h1, h2]; rw [Finset.sum_comm]
-  have h3 : ∀ e : G.edgeSet, (∑ v : V, if v ∈ e.1 then (x e).val else 0) =
+  have h3 : ∀ e : G.edgeSet, (∑ v : V, if v ∈ e.val then (x e).val else 0) =
       2 * (x e).val := fun e ↦ by
-    have hfilt : (Finset.univ.filter fun v : V ↦ v ∈ e.1) = e.1.toFinset := by ext v; simp
-    have hcard : #(e.1.toFinset) = 2 :=
-      Sym2.card_toFinset_of_not_isDiag e.1 (G.not_isDiag_of_mem_edgeSet e.2)
+    have hfilt : (Finset.univ.filter fun v : V ↦ v ∈ e.val) = e.val.toFinset := by ext v; simp
+    have hcard : #(e.val.toFinset) = 2 :=
+      Sym2.card_toFinset_of_not_isDiag e.val (G.not_isDiag_of_mem_edgeSet e.property)
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, hfilt, Finset.sum_const, hcard,
       smul_eq_mul]
   simp_rw [h3, ← Finset.mul_sum, TauCeti.sum_val_eq_hammingNorm]
@@ -540,7 +544,7 @@ private lemma hammingNorm_le_card_edgeFinset_induce (T : TannerCode G s mL) [Fin
   refine Finset.card_le_card_of_injOn Subtype.val (fun e he ↦ ?_)
     (fun _ _ _ _ h ↦ Subtype.ext h)
   simp only [Finset.mem_coe, Finset.mem_filter, SimpleGraph.mem_edgeFinset]
-  refine ⟨e.2, fun v hv ↦ ?_⟩
+  refine ⟨e.property, fun v hv ↦ ?_⟩
   obtain ⟨j, hj⟩ := (T.mem_range_portEdge_iff v e).mpr (Sym2.mem_toFinset.mp hv)
   refine Finset.mem_filter.mpr
     ⟨Finset.mem_univ v, fun hloc ↦ (Finset.mem_filter.mp (Finset.mem_coe.mp he)).2 ?_⟩
@@ -902,94 +906,12 @@ end InformationTheory
 
 namespace SimpleGraph
 
-/-- The top real adjacency eigenvalue of `K_8` on `Fin 8` equals `7`. -/
-theorem adjEigenvalues_top_fin_eight_zero :
-    (⊤ : SimpleGraph (Fin 8)).adjEigenvalues 0 = 7 := by
-  have hrad := (⊤ : SimpleGraph (Fin 8)).adjSpectralRadius_eq_adjEigenvalues_zero
-  rw [adjSpectralRadius_top] at hrad
-  have hcard : (Fintype.card (Fin 8) : ℝ) - 1 = 7 := by norm_num
-  rw [hcard] at hrad
-  exact hrad.symm
-
-/-- Every nontrivial real adjacency eigenvalue (`0 < i`) of `K_8` on `Fin 8` equals `-1`. -/
-theorem adjEigenvalues_top_fin_eight_of_pos {i : Fin (Fintype.card (Fin 8))} (hi : 0 < (i : ℕ)) :
-    (⊤ : SimpleGraph (Fin 8)).adjEigenvalues i = -1 := by
-  let G : SimpleGraph (Fin 8) := ⊤
-  let hH := G.isHermitian_adjMatrix_real
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin 8)))
-  have heig_mem : ∀ j : Fin (Fintype.card (Fin 8)),
-      G.adjEigenvalues j = 7 ∨ G.adjEigenvalues j = -1 := fun j ↦ by
-    by_cases hneg1 : G.adjEigenvalues j = -1
-    · exact Or.inr hneg1
-    · left
-      let lam : ℝ := G.adjEigenvalues j
-      let b : Fin 8 → ℝ := hH.eigenvectorBasis (e j)
-      have hlam_eq : hH.eigenvalues (e j) = lam := by
-        dsimp only [lam]; rw [adjEigenvalues_def, Matrix.IsHermitian.eigenvalues,
-          Equiv.symm_apply_apply]
-      have hmul : G.adjMatrix ℝ *ᵥ b = lam • b := by
-        simpa [b, hlam_eq] using hH.mulVec_eigenvectorBasis (e j)
-      let S : ℝ := ∑ w : Fin 8, b w
-      have hpt : ∀ u : Fin 8, (lam + 1) * b u = S := fun u ↦ by
-        have hu := congrFun hmul u
-        rw [Matrix.mulVec, dotProduct] at hu
-        have hrow : (∑ w : Fin 8, (G.adjMatrix ℝ) u w * b w) = S - b u := by
-          have hsplit : (∑ w : Fin 8, (G.adjMatrix ℝ) u w * b w) + b u = ∑ w : Fin 8, b w := by
-            rw [← Finset.sum_erase_add Finset.univ (fun w ↦ (G.adjMatrix ℝ) u w * b w)
-              (Finset.mem_univ u), ← Finset.sum_erase_add Finset.univ b (Finset.mem_univ u)]
-            simp only [G, adjMatrix_apply, top_adj, ne_eq, not_true_eq_false, ↓reduceIte, zero_mul,
-              add_zero]
-            congr 1
-            exact Finset.sum_congr rfl fun w hw ↦ by
-              simp [(Finset.mem_erase.mp hw).1.symm]
-          linarith
-        have hlam_u : lam * b u = S - b u := by
-          simpa [Pi.smul_apply, smul_eq_mul] using hu.symm.trans hrow
-        linarith
-      have hlam1 : lam + 1 ≠ 0 := fun h ↦ hneg1 (by linarith)
-      let c : ℝ := S / (lam + 1)
-      have hb_const : ∀ u : Fin 8, b u = c := fun u ↦ by
-        dsimp only [c]; rw [eq_div_iff hlam1]; linarith [hpt u]
-      have hc_ne : c ≠ 0 := fun hc0 ↦ by
-        have hb0 : hH.eigenvectorBasis (e j) = 0 := by ext u; exact (hb_const u).trans hc0
-        have hnorm : ‖hH.eigenvectorBasis (e j)‖ = 1 := hH.eigenvectorBasis.orthonormal.1 (e j)
-        rw [hb0, norm_zero] at hnorm; norm_num at hnorm
-      have hS : S = 8 * c := by
-        calc S = ∑ _u : Fin 8, c := Finset.sum_congr rfl fun u _ ↦ hb_const u
-          _ = 8 * c := by simp
-      have h0 := hpt 0; rw [hb_const 0, hS] at h0
-      exact sub_eq_zero.mp ((mul_eq_zero.mp (by linarith : (lam - 7) * c = 0)).resolve_right hc_ne)
-  rcases heig_mem i with h7 | hneg1
-  · exfalso
-    have h0 : G.adjEigenvalues 0 = 7 := adjEigenvalues_top_fin_eight_zero
-    have hsum := G.sum_adjEigenvalues_eq_zero
-    have hne0 : i ≠ 0 := fun h ↦ by simp [h] at hi
-    have hge : ∀ j : Fin (Fintype.card (Fin 8)), -1 ≤ G.adjEigenvalues j := fun j ↦ by
-      rcases heig_mem j with h | h <;> linarith
-    have hsplit : ∑ j : Fin (Fintype.card (Fin 8)), G.adjEigenvalues j =
-        G.adjEigenvalues 0 + G.adjEigenvalues i +
-          ∑ j ∈ (Finset.univ.erase 0).erase i, G.adjEigenvalues j := by
-      rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ 0),
-        ← Finset.add_sum_erase (Finset.univ.erase 0) _
-          (Finset.mem_erase.mpr ⟨hne0, Finset.mem_univ i⟩), add_assoc]
-    have hrest : (-6 : ℝ) ≤ ∑ j ∈ (Finset.univ.erase 0).erase i,
-        G.adjEigenvalues j := by
-      have hcard : #((Finset.univ.erase 0).erase i) = 6 := by
-        rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hne0, Finset.mem_univ i⟩),
-          Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
-          Fintype.card_fin]
-      calc (-6 : ℝ) = ∑ _j ∈ (Finset.univ.erase 0).erase i, (-1 : ℝ) := by
-            rw [Finset.sum_const, hcard]; norm_num
-        _ ≤ _ := Finset.sum_le_sum fun j _ ↦ hge j
-    linarith
-  · exact hneg1
-
 /-- The complete graph `K_8` on `Fin 8` is a `(7, 1)`-spectral expander. -/
 theorem isSpectralExpander_top_fin_eight :
     (⊤ : SimpleGraph (Fin 8)).IsSpectralExpander 7 1 := by
   rw [isSpectralExpander_iff]
   refine ⟨by norm_num, IsRegularOfDegree.top, connected_top, fun i hi ↦ ?_⟩
-  rw [adjEigenvalues_top_fin_eight_of_pos hi]
+  rw [adjEigenvalues_top_of_ne_zero hi.ne']
   norm_num
 
 end SimpleGraph
@@ -1001,12 +923,12 @@ namespace TannerCode
 /-- Parity-check matrix of the `[7, 4, 3]` binary Hamming code, whose columns are the `7`
 nonzero vectors of `Fin 3 → ZMod 2`. -/
 def hamming743Matrix : Matrix (Fin 3) (Fin 7) (ZMod 2) :=
-  Matrix.of fun i j ↦ if Nat.testBit (j.1 + 1) i.1 then 1 else 0
+  Matrix.of fun i j ↦ if Nat.testBit (j.val + 1) i.val then 1 else 0
 
 /-- Entry evaluation of `TannerCode.hamming743Matrix`. -/
 @[simp]
 theorem hamming743Matrix_apply (i : Fin 3) (j : Fin 7) :
-    hamming743Matrix i j = if Nat.testBit (j.1 + 1) i.1 then 1 else 0 :=
+    hamming743Matrix i j = if Nat.testBit (j.val + 1) i.val then 1 else 0 :=
   rfl
 
 private lemma hamming743Matrix_col_inj {j₁ j₂ : Fin 7}
@@ -1075,7 +997,7 @@ theorem finrank_checkedBy_hamming743Matrix :
   have hrank : hamming743Matrix.rank = 3 := by
     refine le_antisymm ?_ ?_
     · exact hamming743Matrix.rank_le_card_height.trans_eq (Fintype.card_fin 3)
-    · rw [hamming743Matrix.rank_eq_finrank_span_cols]
+    · rw [← hamming743Matrix.finrank_span_range_col]
       let f : Fin 3 → Fin 7 := ![0, 1, 3]
       have hcol : ∀ i m : Fin 3, hamming743Matrix i (f m) = if i = m then 1 else 0 := by
         intro i m; fin_cases i <;> fin_cases m <;> decide
@@ -1119,12 +1041,12 @@ def hammingK8 : TannerCode (⊤ : SimpleGraph (Fin 8)) 7 3 where
     { toFun := fun j ↦ ⟨v.succAbove j,
         ((⊤ : SimpleGraph (Fin 8)).mem_neighborFinset v _).mpr (Fin.succAbove_ne v j).symm⟩
       invFun := fun w ↦
-        if h : w.1 < v then ⟨w.1.1, by have : w.1.1 < v.1 := h; have := v.2; omega⟩
-        else ⟨w.1.1 - 1, by
-          have hne : w.1 ≠ v :=
-            (((⊤ : SimpleGraph (Fin 8)).mem_neighborFinset v w.1).mp w.2).symm
-          have hge : v.1 < w.1.1 := lt_of_le_of_ne (not_lt.mp h) (Fin.val_ne_of_ne hne).symm
-          have := w.1.2; omega⟩
+        if h : w.val < v then ⟨w.val.val, by have : w.val.val < v.val := h; have := v.isLt; omega⟩
+        else ⟨w.val.val - 1, by
+          have hne : w.val ≠ v :=
+            (((⊤ : SimpleGraph (Fin 8)).mem_neighborFinset v w.val).mp w.property).symm
+          have hge : v.val < w.val.val := lt_of_le_of_ne (not_lt.mp h) (Fin.val_ne_of_ne hne).symm
+          have := w.val.isLt; omega⟩
       left_inv := fun j ↦ by
         ext; dsimp only
         by_cases h : j.castSucc < v
@@ -1139,15 +1061,16 @@ def hammingK8 : TannerCode (⊤ : SimpleGraph (Fin 8)) 7 3 where
         ext; dsimp only
         by_cases h : w < v
         · simp only [h, ↓reduceDIte]
-          have hlt : Fin.castSucc ⟨w.1, by have : w.1 < v.1 := h; have := v.2; omega⟩ < v := h
+          have hw7 : w.val < 7 := by have : w.val < v.val := h; have := v.isLt; omega
+          have hlt : Fin.castSucc ⟨w.val, hw7⟩ < v := h
           rw [Fin.succAbove_of_castSucc_lt _ _ hlt]
           rfl
         · simp only [h, ↓reduceDIte]
-          have hge : v.1 < w.1 := lt_of_le_of_ne (not_lt.mp h) (Fin.val_ne_of_ne hne).symm
-          have hle : v ≤ Fin.castSucc ⟨w.1 - 1, by have := w.2; omega⟩ := by
-            rw [Fin.le_def, Fin.val_castSucc]; change v.1 ≤ w.1 - 1; omega
+          have hge : v.val < w.val := lt_of_le_of_ne (not_lt.mp h) (Fin.val_ne_of_ne hne).symm
+          have hle : v ≤ Fin.castSucc ⟨w.val - 1, by have := w.isLt; omega⟩ := by
+            rw [Fin.le_def, Fin.val_castSucc]; change v.val ≤ w.val - 1; omega
           rw [Fin.succAbove_of_le_castSucc _ _ hle, Fin.val_succ]
-          change w.1 - 1 + 1 = w.1; omega }
+          change w.val - 1 + 1 = w.val; omega }
   localMatrix := hamming743Matrix
 
 private lemma card_edgeSet_top_fin_eight :
@@ -1180,7 +1103,7 @@ theorem six_le_hammingNorm_of_mem_checkedBy_hammingK8
     6 ≤ hammingNorm x := by
   have hreal := hammingK8.hammingNorm_ge_of_mem_checkedBy_of_adjEigenvalues_le (μ := -1) (dL := 3)
     SimpleGraph.IsRegularOfDegree.top
-    (fun i hi ↦ (SimpleGraph.adjEigenvalues_top_fin_eight_of_pos hi).le)
+    (fun i hi ↦ (SimpleGraph.adjEigenvalues_top_of_ne_zero hi.ne').le)
     (by decide) (by decide) (by norm_num)
     (fun _ hy hy0 ↦ three_le_hammingNorm_of_mem_checkedBy_hamming743Matrix hy hy0) hx hx0
   rw [card_edgeSet_top_fin_eight] at hreal
@@ -1201,7 +1124,7 @@ theorem isCodeExpanding_hammingK8 :
 on `{0, 1, 2, 3} ⊆ Fin 8`. -/
 noncomputable def kFourCodeword : (⊤ : SimpleGraph (Fin 8)).edgeSet → ZMod 2 := by
   classical
-  exact fun e ↦ if ∀ v ∈ e.1, (v : ℕ) < 4 then 1 else 0
+  exact fun e ↦ if ∀ v ∈ e.val, (v : ℕ) < 4 then 1 else 0
 
 private lemma kFourCodeword_apply_mk {u w : Fin 8}
     (h : s(u, w) ∈ (⊤ : SimpleGraph (Fin 8)).edgeSet) :
@@ -1316,7 +1239,7 @@ theorem isCodeExpanding_hammingK8_iff_lt_three_fourteenth {δ : ℝ} :
           have hwt3 : 3 ≤ hammingNorm (hammingK8.localRestrict x v₀) :=
             three_le_hammingNorm_of_mem_checkedBy_hamming743Matrix
               ((hammingK8.mem_checkedBy_iff.mp hx_mem) v₀) (Finset.mem_filter.mp hv₀).2
-          let f : Fin 7 → Fin 8 := fun j ↦ (hammingK8.port v₀ j).1
+          let f : Fin 7 → Fin 8 := fun j ↦ (hammingK8.port v₀ j).val
           have hf_inj : Function.Injective f := fun _ _ h ↦
             (hammingK8.port v₀).injective (Subtype.ext h)
           have hsub : (Finset.univ.filter fun j : Fin 7 ↦
@@ -1325,7 +1248,7 @@ theorem isCodeExpanding_hammingK8_iff_lt_three_fourteenth {δ : ℝ} :
             obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hw
             have hw_ne_v₀ : f j ≠ v₀ :=
               (((⊤ : SimpleGraph (Fin 8)).mem_neighborFinset v₀ (f j)).mp
-                (hammingK8.port v₀ j).2).symm
+                (hammingK8.port v₀ j).property).symm
             refine Finset.mem_erase.mpr ⟨hw_ne_v₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
             obtain ⟨j', hj'⟩ := (hammingK8.mem_range_portEdge_iff (f j)
               (hammingK8.portEdge v₀ j)).mpr (Sym2.mem_mk_right v₀ (f j))

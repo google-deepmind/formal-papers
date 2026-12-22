@@ -56,7 +56,7 @@ noncomputable section
 open Finset Filter Function NormedSpace Set Topology
 open scoped BigOperators ENNReal NNReal lp ZeroAtInfty
 
-/-! ### Section 1: Coordinate decay into `C₀(β, 𝕜)` (`\label{lem:ubr-coord-zero-at-infty}`) -/
+/-! ### Section 1: Coordinate decay into `C₀(β, 𝕜)` -/
 
 namespace UnconditionalSchauderBasis
 
@@ -236,7 +236,7 @@ private lemma norm_sum_smul_basis_le (b : UnconditionalSchauderBasis β 𝕜 C�
       have hM_pos : 0 < M := (b.norm_pos i₀).trans_le (hupp i₀)
       positivity
   refine (norm_le (mul_nonneg hK0 hC0)).2 fun η ↦ ?_
-  rw [coe_sum]
+  rw [FunLike.coe_sum]
   calc ‖(∑ i ∈ B, ⇑(a i • b i)) η‖
       = ‖∑ i ∈ B, a i * b i η‖ := by simp [Finset.sum_apply, smul_eq_mul]
     _ ≤ ∑ i ∈ B, ‖a i * b i η‖ := norm_sum_le _ _
@@ -314,13 +314,17 @@ def coordEquivZeroAtInfty (b : UnconditionalSchauderBasis β 𝕜 C₀(γ, 𝕜)
           simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
           exact (summable_smul_basis b hupp a).tsum_const_smul c }
       (256 * √2 * M * (b.nnNormProjBound : ℝ) ^ 2) (fun a ↦ norm_tsum_smul_basis_le b hupp a)
-  refine ContinuousLinearEquiv.equivOfInverse Θ Ψ (fun f ↦ ?_) (fun a ↦ ?_)
+  refine ContinuousLinearEquiv.ofContinuousLinearMap Θ Ψ
+    (ContinuousLinearMap.ext fun a ↦ ?_) (ContinuousLinearMap.ext fun f ↦ ?_)
+  · ext j
+    change Θ (Ψ a) j = a j
+    rw [UnconditionalSchauderBasis.coordToZeroAtInfty_apply]
+    exact b.coord_eq_of_hasSum (summable_smul_basis b hupp a).hasSum j
+      (by simp [SummationFilter.support_eq_univ])
   · have hΘ : (fun i ↦ (Θ f) i • b i) = fun i ↦ b.coord i f • b i := by
       ext i η; rw [UnconditionalSchauderBasis.coordToZeroAtInfty_apply]
     change ∑' i, (Θ f) i • b i = f
     exact (summable_smul_basis b hupp (Θ f)).hasSum.unique (hΘ.symm ▸ b.expansion f)
-  · ext j; rw [UnconditionalSchauderBasis.coordToZeroAtInfty_apply]
-    exact b.coord_eq_of_hasSum (summable_smul_basis b hupp a).hasSum j
 
 /-- Evaluating `coordEquivZeroAtInfty b hb f` at index `i` equals `b.coord i f`. -/
 @[simp, grind =]
@@ -382,7 +386,7 @@ end LindenstraussPelczynskiZeroAtInfty
 
 end ZeroAtInftyContinuousMap
 
-/-! ### Section 3: Isomorphic transport and non-isomorphism (`\label{thm:ubr-classical-triad}`) -/
+/-! ### Section 3: Isomorphic transport and non-isomorphism -/
 
 namespace lp
 

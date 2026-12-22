@@ -59,6 +59,11 @@ lower bound:
 - `Matrix.card_add_card_sub_gcd_le_ncard_entrySupport`
 - `Matrix.fin34ExtremalLeft`, `Matrix.fin34ExtremalRight`, `Matrix.fin22AllOnes`,
   `Matrix.fin34Extremal_witnesses`, `Matrix.fin22AllOnes_not_mem_extremePoints`
+
+## References
+
+* Maria Loukaki, *Doubly stochastic arrays with small support*, arXiv:2202.00639 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem ncard_edgeSet_bipartiteOfRel (r : α → β → Prop) :
       (bipartiteOfRel r).edgeSet =
         (fun p : α × β ↦ s(Sum.inl p.1, Sum.inr p.2)) '' {p : α × β | r p.1 p.2} := by
     ext e
-    induction e with | h x y =>
+    induction e with | mk x y =>
       cases x <;> cases y
       · simp
       · refine ⟨fun h ↦ ⟨(_, _), h, rfl⟩, ?_⟩
@@ -149,14 +154,14 @@ theorem ncard_edgeSet_bipartiteOfRel (r : α → β → Prop) :
   rw [himg, Set.ncard_image_of_injective _ hinj]
 
 private def finPredMod {s : ℕ} (k : Fin s) : Fin s :=
-  ⟨(k.1 + (s - 1)) % s, Nat.mod_lt _ (Nat.zero_lt_of_lt k.2)⟩
+  ⟨(k.val + (s - 1)) % s, Nat.mod_lt _ (Nat.zero_lt_of_lt k.isLt)⟩
 
 private lemma finPredMod_add_one {s : ℕ} (hs : 2 ≤ s) (k : Fin s) :
     finPredMod k + ⟨1, by omega⟩ = k := by
   ext
-  change ((k.1 + (s - 1)) % s + 1) % s = k.1
-  rw [Nat.mod_add_mod, show k.1 + (s - 1) + 1 = k.1 + s by omega, Nat.add_mod_right,
-    Nat.mod_eq_of_lt k.2]
+  change ((k.val + (s - 1)) % s + 1) % s = k.val
+  rw [Nat.mod_add_mod, show k.val + (s - 1) + 1 = k.val + s by omega, Nat.add_mod_right,
+    Nat.mod_eq_of_lt k.isLt]
 
 private lemma bipartiteOfRel_walk_getVert_parity {r : α → β → Prop} :
     ∀ {u v : α ⊕ β} (p : (bipartiteOfRel r).Walk u v) (m : ℕ),
@@ -217,7 +222,7 @@ private lemma alternatingCycleWalk_support_tail {r : α → β → Prop} {s : �
     ∀ (d : ℕ) (hd : d ≤ s),
       (alternatingCycleWalk hs rows cols hr d hd).support.tail =
         (List.finRange d).flatMap fun i ↦
-          let k : Fin s := ⟨s - d + i.1, by omega⟩
+          let k : Fin s := ⟨s - d + i.val, by omega⟩
           [Sum.inr (cols k), Sum.inl (rows (k + ⟨1, by omega⟩))]
   | 0, _ => by simp [alternatingCycleWalk]
   | d + 1, hd => by
@@ -240,7 +245,7 @@ private lemma alternatingCycleWalk_support_tail {r : α → β → Prop} {s : �
       true_and]
     rw [List.flatMap_map]
     refine List.flatMap_congr fun i _ ↦ ?_
-    simp [show s - (d + 1) + (i.1 + 1) = s - d + i.1 by omega]
+    simp [show s - (d + 1) + (i.val + 1) = s - d + i.val by omega]
 
 /-- A bipartite relation graph `SimpleGraph.bipartiteOfRel r` is acyclic if and only if it
 contains no alternating cycle `(rows k, cols k)` and `(rows (k + 1), cols k)` of length `2 * s`
@@ -306,17 +311,17 @@ theorem isAcyclic_bipartiteOfRel_iff_no_cycle (r : α → β → Prop) :
       · omega
     obtain ⟨s, hs_eq⟩ : ∃ s, c.length = 2 * s := ⟨c.length / 2, by omega⟩
     have hs : 2 ≤ s := by omega
-    have hleft : ∀ k : Fin s, (c.getVert (2 * k.1)).isLeft = true := fun k ↦ by
-      simpa [Nat.mul_mod_right] using bipartiteOfRel_walk_getVert_parity c (2 * k.1) (by omega)
-    have hright : ∀ k : Fin s, (c.getVert (2 * k.1 + 1)).isRight = true := fun k ↦ by
-      have hpar := bipartiteOfRel_walk_getVert_parity c (2 * k.1 + 1) (by omega)
-      rw [show (2 * k.1 + 1) % 2 = 1 by omega] at hpar
-      cases hget : c.getVert (2 * k.1 + 1) <;> simp_all
-    let rows : Fin s → α := fun k ↦ (c.getVert (2 * k.1)).getLeft (hleft k)
-    let cols : Fin s → β := fun k ↦ (c.getVert (2 * k.1 + 1)).getRight (hright k)
-    have hrows_eq : ∀ k : Fin s, c.getVert (2 * k.1) = .inl (rows k) := fun k ↦
+    have hleft : ∀ k : Fin s, (c.getVert (2 * k.val)).isLeft = true := fun k ↦ by
+      simpa [Nat.mul_mod_right] using bipartiteOfRel_walk_getVert_parity c (2 * k.val) (by omega)
+    have hright : ∀ k : Fin s, (c.getVert (2 * k.val + 1)).isRight = true := fun k ↦ by
+      have hpar := bipartiteOfRel_walk_getVert_parity c (2 * k.val + 1) (by omega)
+      rw [show (2 * k.val + 1) % 2 = 1 by omega] at hpar
+      cases hget : c.getVert (2 * k.val + 1) <;> simp_all
+    let rows : Fin s → α := fun k ↦ (c.getVert (2 * k.val)).getLeft (hleft k)
+    let cols : Fin s → β := fun k ↦ (c.getVert (2 * k.val + 1)).getRight (hright k)
+    have hrows_eq : ∀ k : Fin s, c.getVert (2 * k.val) = .inl (rows k) := fun k ↦
       (Sum.inl_getLeft _ _).symm
-    have hcols_eq : ∀ k : Fin s, c.getVert (2 * k.1 + 1) = .inr (cols k) := fun k ↦
+    have hcols_eq : ∀ k : Fin s, c.getVert (2 * k.val + 1) = .inr (cols k) := fun k ↦
       (Sum.inr_getRight _ _).symm
     have hdrop : c.support.dropLast.Nodup := hc.nodup_dropLast_support
     have hgetVert_inj : ∀ {m₁ m₂ : ℕ}, m₁ < c.length → m₂ < c.length →
@@ -330,27 +335,27 @@ theorem isAcyclic_bipartiteOfRel_iff_no_cycle (r : α → β → Prop) :
         rw [List.getElem_dropLast, Walk.getVert_eq_support_getElem _ (by omega)]
       exact hdrop.getElem_inj_iff.mp (by rw [hget1, hget2, heq])
     have hrows_inj : Function.Injective rows := fun k₁ k₂ heq ↦ Fin.ext <| by
-      have hgv := hgetVert_inj (m₁ := 2 * k₁.1) (m₂ := 2 * k₂.1) (by omega) (by omega)
+      have hgv := hgetVert_inj (m₁ := 2 * k₁.val) (m₂ := 2 * k₂.val) (by omega) (by omega)
         (by rw [hrows_eq, hrows_eq, heq])
       omega
     have hcols_inj : Function.Injective cols := fun k₁ k₂ heq ↦ Fin.ext <| by
-      have hgv := hgetVert_inj (m₁ := 2 * k₁.1 + 1) (m₂ := 2 * k₂.1 + 1)
+      have hgv := hgetVert_inj (m₁ := 2 * k₁.val + 1) (m₂ := 2 * k₂.val + 1)
         (by omega) (by omega) (by rw [hcols_eq, hcols_eq, heq])
       omega
     refine hno ⟨s, hs, rows, cols, hrows_inj, hcols_inj, fun k ↦ ⟨?_, ?_⟩⟩
-    · have hadj := c.adj_getVert_succ (by omega : 2 * k.1 < c.length)
+    · have hadj := c.adj_getVert_succ (by omega : 2 * k.val < c.length)
       rwa [hrows_eq, hcols_eq] at hadj
-    · have hadj := c.adj_getVert_succ (by omega : 2 * k.1 + 1 < c.length)
+    · have hadj := c.adj_getVert_succ (by omega : 2 * k.val + 1 < c.length)
       rw [hcols_eq] at hadj
-      have hnext : c.getVert (2 * k.1 + 1 + 1) = .inl (rows (k + ⟨1, by omega⟩)) := by
-        by_cases hlast : k.1 + 1 < s
-        · have hk1 : (k + ⟨1, by omega⟩).1 = k.1 + 1 := by
+      have hnext : c.getVert (2 * k.val + 1 + 1) = .inl (rows (k + ⟨1, by omega⟩)) := by
+        by_cases hlast : k.val + 1 < s
+        · have hk1 : (k + ⟨1, by omega⟩).val = k.val + 1 := by
             simp [Fin.val_add, Nat.mod_eq_of_lt hlast]
           rw [← hrows_eq (k + ⟨1, by omega⟩), hk1,
-            show 2 * (k.1 + 1) = 2 * k.1 + 1 + 1 by omega]
+            show 2 * (k.val + 1) = 2 * k.val + 1 + 1 by omega]
         · have hk0 : k + ⟨1, by omega⟩ = ⟨0, by omega⟩ := by
-            ext; simp [Fin.val_add, show k.1 + 1 = s by omega, Nat.mod_self]
-          rw [show 2 * k.1 + 1 + 1 = c.length by omega, Walk.getVert_length, hk0, ← hrows_eq]
+            ext; simp [Fin.val_add, show k.val + 1 = s by omega, Nat.mod_self]
+          rw [show 2 * k.val + 1 + 1 = c.length by omega, Walk.getVert_length, hk0, ← hrows_eq]
           simp
       rwa [hnext, bipartiteOfRel_adj_inr_inl] at hadj
 
@@ -619,7 +624,7 @@ private lemma exists_degree_one_of_isAcyclic_ne_bot {V : Type*} [Fintype V]
     ∃ v : V, G.degree v = 1 := by
   classical
   obtain ⟨e, he⟩ := hne
-  induction e with | h u v =>
+  induction e with | mk u v =>
     rw [SimpleGraph.mem_edgeSet] at he
     let c := G.connectedComponentMk u
     let T := c.toSimpleGraph
@@ -630,18 +635,18 @@ private lemma exists_degree_one_of_isAcyclic_ne_bot {V : Type*} [Fintype V]
       fun h ↦ he.ne (congrArg Subtype.val h)
     have : Nontrivial c.supp := ⟨⟨⟨u, rfl⟩, ⟨v, hv⟩, hne_uv⟩⟩
     obtain ⟨x, hx⟩ := hT.exists_vert_degree_one_of_nontrivial
-    refine ⟨x.1, ?_⟩
+    refine ⟨x.val, ?_⟩
     rw [← SimpleGraph.card_neighborFinset_eq_degree] at hx
     rw [← SimpleGraph.card_neighborFinset_eq_degree]
-    have hcard : (G.neighborFinset x.1).card = (T.neighborFinset x).card :=
+    have hcard : (G.neighborFinset x.val).card = (T.neighborFinset x).card :=
       Finset.card_bij
         (fun y hy ↦ ⟨y, (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
-          ((G.mem_neighborFinset x.1 y).mp hy)).symm.trans x.2⟩)
+          ((G.mem_neighborFinset x.val y).mp hy)).symm.trans x.property⟩)
         (fun y hy ↦ (T.mem_neighborFinset x _).mpr
-          (show c.toSimpleGraph.Adj x ⟨y, _⟩ from (G.mem_neighborFinset x.1 y).mp hy))
+          (show c.toSimpleGraph.Adj x ⟨y, _⟩ from (G.mem_neighborFinset x.val y).mp hy))
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun y hy ↦ ⟨y.1, (G.mem_neighborFinset x.1 y.1).mpr
-          (show G.Adj x.1 y.1 from (T.mem_neighborFinset x y).mp hy), rfl⟩)
+        (fun y hy ↦ ⟨y.val, (G.mem_neighborFinset x.val y.val).mpr
+          (show G.Adj x.val y.val from (T.mem_neighborFinset x y).mp hy), rfl⟩)
     omega
 
 private lemma eq_zero_of_isAcyclic_supportGraph_sum_zero {D : Matrix α β ℝ}
@@ -767,13 +772,13 @@ theorem mem_extremePoints_doublyStochasticArray_iff_isAcyclic {A : Matrix α β 
         { toFun := fun t ↦ t + (⟨1, by omega⟩ : Fin s)
           invFun := fun t ↦ t + (⟨s - 1, by omega⟩ : Fin s)
           left_inv := fun t ↦ Fin.ext <| by
-            change ((t.1 + 1) % s + (s - 1)) % s = t.1
-            rw [Nat.mod_add_mod, show t.1 + 1 + (s - 1) = t.1 + s by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt t.2]
+            change ((t.val + 1) % s + (s - 1)) % s = t.val
+            rw [Nat.mod_add_mod, show t.val + 1 + (s - 1) = t.val + s by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt t.isLt]
           right_inv := fun t ↦ Fin.ext <| by
-            change ((t.1 + (s - 1)) % s + 1) % s = t.1
-            rw [Nat.mod_add_mod, show t.1 + (s - 1) + 1 = t.1 + s by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt t.2] }
+            change ((t.val + (s - 1)) % s + 1) % s = t.val
+            rw [Nat.mod_add_mod, show t.val + (s - 1) + 1 = t.val + s by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt t.isLt] }
       have heq_sum : (∑ k : Fin s, if rows (k + ⟨1, by omega⟩) = i then ε else 0) =
           ∑ k : Fin s, if rows k = i then ε else 0 :=
         Equiv.sum_comp eShift (fun k ↦ if rows k = i then ε else 0)
@@ -996,45 +1001,45 @@ private lemma int_mul_gcd_of_row_col_sum {A : Matrix α β ℝ} (hacyc : A.suppo
     cases w with
     | inl a' => exact hadj.elim
     | inr b =>
-      have hmo : ∀ b' : {b' : β // b' ≠ b}, isMult (A a b'.1) := fun b' ↦ by
-        by_cases h0 : A a b'.1 = 0
+      have hmo : ∀ b' : {b' : β // b' ≠ b}, isMult (A a b'.val) := fun b' ↦ by
+        by_cases h0 : A a b'.val = 0
         · exact ⟨0, by simp [h0]⟩
-        · by_contra hnm; exact b'.2 (Sum.inr.inj (hw _ ⟨h0, hnm⟩))
+        · by_contra hnm; exact b'.property (Sum.inr.inj (hw _ ⟨h0, hnm⟩))
       choose z hz using hmo
       obtain ⟨q, hq⟩ := hd_row a
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ b)] at hq
       have hsum_other : ∑ b' ∈ Finset.univ.erase b, A a b' =
           (∑ b' ∈ (Finset.univ.erase b).attach,
-            (z ⟨b'.1, Finset.ne_of_mem_erase b'.2⟩ : ℝ)) * d := by
+            (z ⟨b'.val, Finset.ne_of_mem_erase b'.property⟩ : ℝ)) * d := by
         rw [← Finset.sum_attach (Finset.univ.erase b) (fun b' ↦ A a b')]
         have hcongr : ∀ b' ∈ (Finset.univ.erase b).attach,
-            A a b'.1 = (z ⟨b'.1, Finset.ne_of_mem_erase b'.2⟩ : ℝ) * d :=
-          fun b' _ ↦ (hz ⟨b'.1, Finset.ne_of_mem_erase b'.2⟩).symm
+            A a b'.val = (z ⟨b'.val, Finset.ne_of_mem_erase b'.property⟩ : ℝ) * d :=
+          fun b' _ ↦ (hz ⟨b'.val, Finset.ne_of_mem_erase b'.property⟩).symm
         rw [Finset.sum_congr rfl hcongr, Finset.sum_mul]
       refine hadj.2 ⟨q - ∑ b' ∈ (Finset.univ.erase b).attach,
-        z ⟨b'.1, Finset.ne_of_mem_erase b'.2⟩, ?_⟩
+        z ⟨b'.val, Finset.ne_of_mem_erase b'.property⟩, ?_⟩
       push_cast; linarith
   | inr b =>
     cases w with
     | inr b' => exact hadj.elim
     | inl a =>
-      have hmo : ∀ a' : {a' : α // a' ≠ a}, isMult (A a'.1 b) := fun a' ↦ by
-        by_cases h0 : A a'.1 b = 0
+      have hmo : ∀ a' : {a' : α // a' ≠ a}, isMult (A a'.val b) := fun a' ↦ by
+        by_cases h0 : A a'.val b = 0
         · exact ⟨0, by simp [h0]⟩
-        · by_contra hnm; exact a'.2 (Sum.inl.inj (hw _ ⟨h0, hnm⟩))
+        · by_contra hnm; exact a'.property (Sum.inl.inj (hw _ ⟨h0, hnm⟩))
       choose z hz using hmo
       obtain ⟨p, hp⟩ := hd_col b
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a)] at hp
       have hsum_other : ∑ a' ∈ Finset.univ.erase a, A a' b =
           (∑ a' ∈ (Finset.univ.erase a).attach,
-            (z ⟨a'.1, Finset.ne_of_mem_erase a'.2⟩ : ℝ)) * d := by
+            (z ⟨a'.val, Finset.ne_of_mem_erase a'.property⟩ : ℝ)) * d := by
         rw [← Finset.sum_attach (Finset.univ.erase a) (fun a' ↦ A a' b)]
         have hcongr : ∀ a' ∈ (Finset.univ.erase a).attach,
-            A a'.1 b = (z ⟨a'.1, Finset.ne_of_mem_erase a'.2⟩ : ℝ) * d :=
-          fun a' _ ↦ (hz ⟨a'.1, Finset.ne_of_mem_erase a'.2⟩).symm
+            A a'.val b = (z ⟨a'.val, Finset.ne_of_mem_erase a'.property⟩ : ℝ) * d :=
+          fun a' _ ↦ (hz ⟨a'.val, Finset.ne_of_mem_erase a'.property⟩).symm
         rw [Finset.sum_congr rfl hcongr, Finset.sum_mul]
       refine hadj.2 ⟨p - ∑ a' ∈ (Finset.univ.erase a).attach,
-        z ⟨a'.1, Finset.ne_of_mem_erase a'.2⟩, ?_⟩
+        z ⟨a'.val, Finset.ne_of_mem_erase a'.property⟩, ?_⟩
       push_cast; linarith
 
 /-- Every entry of an extremal `α × β` doubly stochastic array over `ℝ` is a natural-number
@@ -1367,11 +1372,11 @@ section Witnesses
 
 /-- Concrete `3 × 4` doubly stochastic array with diagonal `3`s and last column `1`s. -/
 def fin34ExtremalLeft : Matrix (Fin 3) (Fin 4) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = j.1 then 3 else if j.1 = 3 then 1 else 0
+  Matrix.of fun i j ↦ if i.val = j.val then 3 else if j.val = 3 then 1 else 0
 
 /-- Concrete `3 × 4` doubly stochastic array non-equivalent to `Matrix.fin34ExtremalLeft`. -/
 def fin34ExtremalRight : Matrix (Fin 3) (Fin 4) ℝ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 1 | 0, 3 => 3 | 1, 0 => 2 | 1, 1 => 2 | 2, 1 => 1 | 2, 2 => 3 | _, _ => 0
 
 /-- All-ones `2 × 2` doubly stochastic array, providing a non-extremal witness. -/

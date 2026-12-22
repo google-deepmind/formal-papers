@@ -46,11 +46,11 @@ therefore K-trivial.
   Theory and Applications of Computability, Springer, Theorem 11.4.2,
   DOI `10.1007/978-0-387-68441-3`.
 
-- `\label{sec:argrand-base-for-randomness}`: module overview.
-- `\label{subsec:argrand-hungry-sets}`, `\label{def:argrand-base-for-mlr}`:
+- module overview.
+-:
   `PaperLib.Computability.IsBaseForMartinLofRandom`,
   `PaperLib.Computability.isBaseForMartinLofRandom_iff`.
-- `\label{thm:argrand-hns-base-ktrivial}`:
+-
   `PaperLib.Computability.isKTrivial_of_isBaseForMartinLofRandom`,
   `PaperLib.Computability.isBaseForMartinLofRandom_of_isLowForMartinLofRandom`,
   `PaperLib.Computability.isKTrivial_of_isLowForMartinLofRandom`.
@@ -1222,7 +1222,7 @@ theorem isKTrivial_of_isBaseForMartinLofRandom {X : ℕ → Bool}
       let domU : Set (List Bool) := {p : List Bool | (univPrefixMachine p []).Dom}
       have hdomU_pf : InformationTheory.IsPrefixFree domU :=
         isPrefixFreeMachine_univPrefixMachine.2 []
-      have hdomU_kraft : (∑' p : domU, (2 : ℝ≥0∞)⁻¹ ^ p.1.length) ≤ 1 := by
+      have hdomU_kraft : (∑' p : domU, (2 : ℝ≥0∞)⁻¹ ^ p.val.length) ≤ 1 := by
         rw [← fairCoinMeasure_biUnion_of_isPrefixFree hdomU_pf]
         exact (MeasureTheory.measure_mono (Set.subset_univ _)).trans fairCoinMeasure_univ.le
       let F : Finset (List Bool × ℕ) := (haltingProgs uCode s).toFinset
@@ -1256,24 +1256,25 @@ theorem isKTrivial_of_isBaseForMartinLofRandom {X : ℕ → Bool}
         _ = (2 : ℝ≥0∞)⁻¹ ^ d * ∑ pn ∈ F, (2 : ℝ≥0∞)⁻¹ ^ pn.1.length := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun pn _ ↦ by rw [pow_add, mul_comm]
-        _ ≤ (2 : ℝ≥0∞)⁻¹ ^ d * ∑' p : domU, (2 : ℝ≥0∞)⁻¹ ^ p.1.length := by
+        _ ≤ (2 : ℝ≥0∞)⁻¹ ^ d * ∑' p : domU, (2 : ℝ≥0∞)⁻¹ ^ p.val.length := by
             gcongr
             have hFsub : ∀ pn ∈ F, pn.1 ∈ domU := fun pn hpn ↦
               Part.dom_iff_mem.mpr ⟨List.replicate pn.2 false,
                 hhalt_sound (List.mem_toFinset.mp hpn)⟩
             have hFinj : Function.Injective (fun pn : {x // x ∈ F} ↦
-                (⟨pn.1.1, hFsub pn.1 pn.2⟩ : domU)) := by
+                (⟨pn.val.1, hFsub pn.val pn.property⟩ : domU)) := by
               intro a b h
-              have hpEq : a.1.1 = b.1.1 := congr_arg Subtype.val h
-              have h1 := hhalt_sound (List.mem_toFinset.mp a.2)
-              have h2 := hhalt_sound (List.mem_toFinset.mp b.2)
+              have hpEq : a.val.1 = b.val.1 := congr_arg Subtype.val h
+              have h1 := hhalt_sound (List.mem_toFinset.mp a.property)
+              have h2 := hhalt_sound (List.mem_toFinset.mp b.property)
               rw [← hpEq] at h2
-              have hnEq : a.1.2 = b.1.2 := by
+              have hnEq : a.val.2 = b.val.2 := by
                 simpa using congr_arg List.length (Part.mem_unique h1 h2)
               exact Subtype.ext (Prod.ext hpEq hnEq)
-            let Fsub : Finset domU := F.attach.map ⟨fun pn ↦ ⟨pn.1.1, hFsub pn.1 pn.2⟩, hFinj⟩
+            let Fsub : Finset domU :=
+                F.attach.map ⟨fun pn ↦ ⟨pn.val.1, hFsub pn.val pn.property⟩, hFinj⟩
             have hsumEq : (∑ pn ∈ F, (2 : ℝ≥0∞)⁻¹ ^ pn.1.length) =
-                ∑ p ∈ Fsub, (2 : ℝ≥0∞)⁻¹ ^ p.1.length := by
+                ∑ p ∈ Fsub, (2 : ℝ≥0∞)⁻¹ ^ p.val.length := by
               simp [Fsub, Finset.sum_attach
                 (f := fun pn : List Bool × ℕ ↦ (2 : ℝ≥0∞)⁻¹ ^ pn.1.length)]
             rw [hsumEq]
@@ -1333,45 +1334,45 @@ theorem isKTrivial_of_isBaseForMartinLofRandom {X : ℕ → Bool}
     · rintro ⟨s, p, hpn, hlen, hfull⟩
       exact ⟨s, (p, q.2.length), hpn, rfl, hlen, hfull⟩
   -- Prove the Kraft sum of S is ≤ 1 using pairwise disjointness of all buckets!
-  have hS_kraft : (∑' q : S, (2 : ℝ≥0∞)⁻¹ ^ q.1.1) ≤ 1 := by
+  have hS_kraft : (∑' q : S, (2 : ℝ≥0∞)⁻¹ ^ q.val.1) ≤ 1 := by
     let witness : S → ℕ × List Bool := fun q ↦
-      let s := Classical.choose q.2
-      let p := Classical.choose (Classical.choose_spec q.2)
+      let s := Classical.choose q.property
+      let p := Classical.choose (Classical.choose_spec q.property)
       (s, p)
     have hwit_spec : ∀ q : S,
         let s := (witness q).1
         let p := (witness q).2
-        (p, q.1.2.length) ∈ haltingProgs uCode s ∧
-        p.length + d = q.1.1 ∧
-        fairCoinMeasure (⋃ u ∈ bucketOf (stageEntries c uCode d s) p q.1.2,
-          PiNat.wordCylinder u) = (2 : ℝ≥0∞)⁻¹ ^ q.1.1 := by
+        (p, q.val.2.length) ∈ haltingProgs uCode s ∧
+        p.length + d = q.val.1 ∧
+        fairCoinMeasure (⋃ u ∈ bucketOf (stageEntries c uCode d s) p q.val.2,
+          PiNat.wordCylinder u) = (2 : ℝ≥0∞)⁻¹ ^ q.val.1 := by
       intro q
       dsimp only [witness]
-      set s := Classical.choose q.2
-      have hs := Classical.choose_spec q.2
+      set s := Classical.choose q.property
+      have hs := Classical.choose_spec q.property
       set p := Classical.choose hs
       have hp := Classical.choose_spec hs
       refine ⟨hp.1, hp.2.1, ?_⟩
       have hinv := stageEntries_invariants c uCode d s
-      have hdisj_b : (bucketOf (stageEntries c uCode d s) p q.1.2).Pairwise
+      have hdisj_b : (bucketOf (stageEntries c uCode d s) p q.val.2).Pairwise
           fun u v ↦ Disjoint (PiNat.wordCylinder u) (PiNat.wordCylinder v) := by
         rw [bucketOf, List.pairwise_map]
         exact hinv.1.filter _
       rw [fairCoinMeasure_biUnion_pairwise_disjoint hdisj_b]
-      set B := bucketOf (stageEntries c uCode d s) p q.1.2
+      set B := bucketOf (stageEntries c uCode d s) p q.val.2
       set M := max (p.length + d) (maxLenList B)
       have hBM : ∀ u ∈ B, u.length ≤ M := fun u hu ↦
         (length_le_maxLenList hu).trans (le_max_right _ _)
       rw [sum_two_inv_pow_eq_scaledSum hBM, hp.2.2, two_pow_mul_inv_pow (le_max_left _ _), hp.2.1]
     let Bset : S → Set (ℕ → Bool) := fun q ↦
-      ⋃ u ∈ bucketOf (stageEntries c uCode d (witness q).1) (witness q).2 q.1.2,
+      ⋃ u ∈ bucketOf (stageEntries c uCode d (witness q).1) (witness q).2 q.val.2,
         PiNat.wordCylinder u
     have hBset_disj : Pairwise fun q₁ q₂ : S ↦ Disjoint (Bset q₁) (Bset q₂) := by
       intro q₁ q₂ hne
-      have hkey_ne : ((witness q₁).2, q₁.1.2) ≠ ((witness q₂).2, q₂.1.2) := by
+      have hkey_ne : ((witness q₁).2, q₁.val.2) ≠ ((witness q₂).2, q₂.val.2) := by
         intro hEq
         rcases Prod.mk.inj hEq with ⟨hpEq, hσEq⟩
-        have hdEq : q₁.1.1 = q₂.1.1 := by
+        have hdEq : q₁.val.1 = q₂.val.1 := by
           rw [← (hwit_spec q₁).2.1, ← (hwit_spec q₂).2.1, hpEq]
         exact hne (Subtype.ext (Prod.ext hdEq hσEq))
       rw [Set.disjoint_left]
@@ -1382,8 +1383,8 @@ theorem isKTrivial_of_isBaseForMartinLofRandom {X : ℕ → Bool}
       rcases List.mem_map.mp hu₂ with ⟨e₂, he₂, rfl⟩
       rcases List.mem_filter.mp he₁ with ⟨he₁_mem, he₁_key⟩
       rcases List.mem_filter.mp he₂ with ⟨he₂_mem, he₂_key⟩
-      have hk₁ : e₁.1 = ((witness q₁).2, q₁.1.2) := of_decide_eq_true he₁_key
-      have hk₂ : e₂.1 = ((witness q₂).2, q₂.1.2) := of_decide_eq_true he₂_key
+      have hk₁ : e₁.1 = ((witness q₁).2, q₁.val.2) := of_decide_eq_true he₁_key
+      have hk₂ : e₂.1 = ((witness q₂).2, q₂.val.2) := of_decide_eq_true he₂_key
       have he_ne : e₁ ≠ e₂ := fun hEq ↦
         hkey_ne (hk₁.symm.trans ((congr_arg Prod.fst hEq).trans hk₂))
       let sMax := max (witness q₁).1 (witness q₂).1
@@ -1403,7 +1404,7 @@ theorem isKTrivial_of_isBaseForMartinLofRandom {X : ℕ → Bool}
     have hBset_meas : ∀ q : S, MeasurableSet (Bset q) := fun q ↦
       MeasurableSet.iUnion fun u ↦ MeasurableSet.iUnion fun _ ↦ PiNat.measurableSet_wordCylinder u
     have hcount : Countable S := S.to_countable
-    calc (∑' q : S, (2 : ℝ≥0∞)⁻¹ ^ q.1.1)
+    calc (∑' q : S, (2 : ℝ≥0∞)⁻¹ ^ q.val.1)
         = ∑' q : S, fairCoinMeasure (Bset q) :=
           tsum_congr fun q ↦ (hwit_spec q).2.2.symm
       _ = fairCoinMeasure (⋃ q : S, Bset q) :=

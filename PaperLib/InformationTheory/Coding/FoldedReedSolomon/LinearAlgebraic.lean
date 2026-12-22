@@ -48,6 +48,11 @@ dimension extension and finite-field list-size bounds:
   `InformationTheory.finrank_ker_frsListEvalMap_sharpness_zmod_seven`: concrete non-vacuity and
   sharpness witnesses over `ZMod 37` (beyond unique decoding) and `ZMod 7` (exact dimension
   `k - 1`).
+
+## References
+
+* Shashank Srivastava, *Improved List Size for Folded Reed-Solomon Codes*, arXiv:2410.09031
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ theorem mem_frsOpenList [DecidableEq F] {γ : F} {m N K : ℕ} {g : Fin N → Fi
 `∑ r : Fin k, A r * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)`. -/
 def frsListEvalMap (γ : F) (K k : ℕ) (A : Fin k → F[X]) :
     Polynomial.degreeLT F K →ₗ[F] F[X] where
-  toFun f := ∑ r : Fin k, A r * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
+  toFun f := ∑ r : Fin k, A r * f.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
   map_add' f₁ f₂ := by
     simp only [Submodule.coe_add, Polynomial.add_comp, mul_add, Finset.sum_add_distrib]
   map_smul' c f := by
@@ -101,7 +106,7 @@ def frsListEvalMap (γ : F) (K k : ℕ) (A : Fin k → F[X]) :
 theorem frsListEvalMap_def (γ : F) (K k : ℕ) (A : Fin k → F[X]) :
     frsListEvalMap γ K k A =
       { toFun := fun f ↦
-          ∑ r : Fin k, A r * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
+          ∑ r : Fin k, A r * f.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
         map_add' := fun f₁ f₂ ↦ by
           simp only [Submodule.coe_add, Polynomial.add_comp, mul_add, Finset.sum_add_distrib]
         map_smul' := fun c f ↦ by
@@ -115,7 +120,7 @@ theorem frsListEvalMap_def (γ : F) (K k : ℕ) (A : Fin k → F[X]) :
 theorem frsListEvalMap_apply (γ : F) (K k : ℕ) (A : Fin k → F[X])
     (f : Polynomial.degreeLT F K) :
     frsListEvalMap γ K k A f =
-      ∑ r : Fin k, A r * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X) := (rfl)
+      ∑ r : Fin k, A r * f.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X) := (rfl)
 
 end ListDefinition
 
@@ -155,8 +160,8 @@ private theorem injective_block_shift_eval {F : Type*} [Field F] {γ : F} {m N d
   rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hp
   have hj₁m : (j₁ : ℕ) < m := by have := j₁.isLt; omega
   have hj₂m : (j₂ : ℕ) < m := by have := j₂.isLt; omega
-  have hlt₁ : (i₁ : ℕ) * m + (j₁ : ℕ) < m * N := by nlinarith [i₁.2, hj₁m]
-  have hlt₂ : (i₂ : ℕ) * m + (j₂ : ℕ) < m * N := by nlinarith [i₂.2, hj₂m]
+  have hlt₁ : (i₁ : ℕ) * m + (j₁ : ℕ) < m * N := by nlinarith [i₁.isLt, hj₁m]
+  have hlt₂ : (i₂ : ℕ) * m + (j₂ : ℕ) < m * N := by nlinarith [i₂.isLt, hj₂m]
   have heq : (i₁ : ℕ) * m + (j₁ : ℕ) = (i₂ : ℕ) * m + (j₂ : ℕ) :=
     Fin.mk.inj (hinj (by simpa using hp :
       γ ^ ((⟨(i₁ : ℕ) * m + (j₁ : ℕ), hlt₁⟩ : Fin (m * N)) : ℕ) =
@@ -182,8 +187,8 @@ private theorem exists_interpolation_ker_ne_zero {F : Type*} [Field F]
       (A : Fin k → Polynomial.degreeLT F (((m - k + 1) * N - K + 1) / (k + 1) + 1)),
       (A₀ ≠ 0 ∨ A ≠ 0) ∧
       ∀ (i : Fin N) (j : Fin (m - k + 1)),
-        A₀.1.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) +
-          ∑ r : Fin k, (A r).1.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
+        A₀.val.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) +
+          ∑ r : Fin k, (A r).val.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
             g i ⟨(j : ℕ) + (r : ℕ), by omega⟩ = 0 := by
   let M : ℕ := (m - k + 1) * N - K
   let D₁ : ℕ := (M + 1) / (k + 1) + 1
@@ -191,8 +196,8 @@ private theorem exists_interpolation_ker_ne_zero {F : Type*} [Field F]
   let Φ : Polynomial.degreeLT F D₀ × (Fin k → Polynomial.degreeLT F D₁) →ₗ[F]
       (Fin N × Fin (m - k + 1) → F) :=
     { toFun := fun p x ↦
-        p.1.1.eval (γ ^ ((x.1 : ℕ) * m + (x.2 : ℕ))) +
-          ∑ r : Fin k, (p.2 r).1.eval (γ ^ ((x.1 : ℕ) * m + (x.2 : ℕ))) *
+        p.1.val.eval (γ ^ ((x.1 : ℕ) * m + (x.2 : ℕ))) +
+          ∑ r : Fin k, (p.2 r).val.eval (γ ^ ((x.1 : ℕ) * m + (x.2 : ℕ))) *
             g x.1 ⟨(x.2 : ℕ) + (r : ℕ), by omega⟩
       map_add' := fun p q ↦ by
         ext ⟨i, j⟩
@@ -241,29 +246,30 @@ private theorem frsListEvalMap_eq_neg_of_mem_frsOpenList
     (A₀ : Polynomial.degreeLT F (((m - k + 1) * N - K + 1) / (k + 1) + 1 + K - 1))
     (A : Fin k → Polynomial.degreeLT F (((m - k + 1) * N - K + 1) / (k + 1) + 1))
     (hΦ : ∀ (i : Fin N) (j : Fin (m - k + 1)),
-      A₀.1.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) +
-        ∑ r : Fin k, (A r).1.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
+      A₀.val.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) +
+        ∑ r : Fin k, (A r).val.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
           g i ⟨(j : ℕ) + (r : ℕ), by omega⟩ = 0)
     {f : Polynomial.degreeLT F K}
     (hf : f ∈ frsOpenList γ m N K g
       ((k : ℝ) / (k + 1) * (1 - (m : ℝ) / (m - k + 1) * ((K : ℝ) / ((m : ℝ) * N))))) :
-    frsListEvalMap γ K k (fun r ↦ (A r).1) f = -A₀.1 := by
+    frsListEvalMap γ K k (fun r ↦ (A r).val) f = -A₀.val := by
   let M : ℕ := (m - k + 1) * N - K
   let d : ℕ := (M + 1) / (k + 1)
   let D₁ : ℕ := d + 1
-  let P : F[X] := A₀.1 + frsListEvalMap γ K k (fun r ↦ (A r).1) f
+  let P : F[X] := A₀.val + frsListEvalMap γ K k (fun r ↦ (A r).val) f
   have hD₁ : 1 ≤ D₁ := Nat.succ_pos d
   have hP_deg : P.natDegree < D₁ + K - 1 := by
-    have hA₀_deg : A₀.1.natDegree ≤ D₁ + K - 2 := by
-      have h1 := natDegree_le_sub_one_of_mem_degreeLT A₀.2
+    have hA₀_deg : A₀.val.natDegree ≤ D₁ + K - 2 := by
+      have h1 := natDegree_le_sub_one_of_mem_degreeLT A₀.property
       omega
     have hsum_deg :
-        (∑ r : Fin k, (A r).1 * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).natDegree ≤
+        (∑ r : Fin k, (A r).val * f.val.comp (Polynomial.C (γ ^
+            (r : ℕ)) * Polynomial.X)).natDegree ≤
           D₁ + K - 2 := by
       refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun r _ ↦ ?_)
-      have hAr : (A r).1.natDegree ≤ D₁ - 1 := natDegree_le_sub_one_of_mem_degreeLT (A r).2
-      have hfcomp : (f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).natDegree ≤ K - 1 :=
-        (natDegree_comp_C_mul_X_le _ _).trans (natDegree_le_sub_one_of_mem_degreeLT f.2)
+      have hAr : (A r).val.natDegree ≤ D₁ - 1 := natDegree_le_sub_one_of_mem_degreeLT (A r).property
+      have hfcomp : (f.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).natDegree ≤ K - 1 :=
+        (natDegree_comp_C_mul_X_le _ _).trans (natDegree_le_sub_one_of_mem_degreeLT f.property)
       refine Polynomial.natDegree_mul_le.trans ?_
       omega
     have hle : P.natDegree ≤ D₁ + K - 2 :=
@@ -344,9 +350,9 @@ private theorem frsListEvalMap_eq_neg_of_mem_frsOpenList
         dsimp [P, frsListEvalMap, φ]
         rw [Polynomial.eval_add, Polynomial.eval_finsetSum]
         have hterm :
-            (∑ r : Fin k, ((A r).1 * f.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).eval
+            (∑ r : Fin k, ((A r).val * f.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).eval
               (γ ^ ((i : ℕ) * m + (j : ℕ)))) =
-            ∑ r : Fin k, (A r).1.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
+            ∑ r : Fin k, (A r).val.eval (γ ^ ((i : ℕ) * m + (j : ℕ))) *
               g i ⟨(j : ℕ) + (r : ℕ), by omega⟩ := by
           refine Finset.sum_congr rfl fun r _ ↦ ?_
           rw [Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
@@ -453,40 +459,43 @@ private theorem finrank_ker_frsListEvalMap_le {F : Type*} [Field F]
       _ ≤ B.natDegree := Polynomial.card_roots' B
       _ ≤ k - 1 := hB_deg
   let Θ : LinearMap.ker (frsListEvalMap γ K k A) →ₗ[F] (S → F) :=
-    { toFun := fun f d ↦ f.1.1.coeff (d : ℕ)
+    { toFun := fun f d ↦ f.val.val.coeff (d : ℕ)
       map_add' := fun f₁ f₂ ↦ by ext d; simp
       map_smul' := fun c f ↦ by ext d; simp }
   have hΘ_inj : Function.Injective Θ := by
     rw [injective_iff_map_eq_zero]
     intro f hf
     by_contra hf0
-    have hf1 : f.1.1 ≠ 0 := Subtype.coe_injective.ne (Subtype.coe_injective.ne hf0)
-    let n : ℕ := f.1.1.natTrailingDegree
+    have hf1 : f.val.val ≠ 0 := Subtype.coe_injective.ne (Subtype.coe_injective.ne hf0)
+    let n : ℕ := f.val.val.natTrailingDegree
     have hn_lt : n < K :=
       lt_of_le_of_lt (Polynomial.natTrailingDegree_le_natDegree _)
-        ((Polynomial.natDegree_lt_iff_degree_lt hf1).mpr (Polynomial.mem_degreeLT.mp f.1.2))
+        ((Polynomial.natDegree_lt_iff_degree_lt hf1).mpr
+            (Polynomial.mem_degreeLT.mp f.val.property))
     have hBeval : B.eval (γ ^ n) = 0 := by
-      have hker : frsListEvalMap γ K k A f.1 = 0 := LinearMap.mem_ker.mp f.2
+      have hker : frsListEvalMap γ K k A f.val = 0 := LinearMap.mem_ker.mp f.property
       rw [frsListEvalMap_apply] at hker
       have hsum_X :
           Polynomial.X ^ s * ∑ r : Fin k,
-            A_tilde r * f.1.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X) = 0 := by
+            A_tilde r * f.val.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X) = 0 := by
         rw [Finset.mul_sum]
         refine Eq.trans (Finset.sum_congr rfl fun r _ ↦ ?_) hker
         rw [← mul_assoc, ← hA_eq r]
       have hsum_zero :
-          (∑ r : Fin k, A_tilde r * f.1.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)) = 0 :=
+          (∑ r : Fin k, A_tilde r * f.val.val.comp (Polynomial.C (γ ^
+              (r : ℕ)) * Polynomial.X)) = 0 :=
         (mul_eq_zero.mp hsum_X).resolve_left (pow_ne_zero s Polynomial.X_ne_zero)
       have hcoeff_n :
           (∑ r : Fin k,
-            A_tilde r * f.1.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).coeff n = 0 := by
+            A_tilde r * f.val.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).coeff n =
+                0 := by
         rw [hsum_zero, Polynomial.coeff_zero]
       rw [Polynomial.finsetSum_coeff] at hcoeff_n
       have hterm_n : ∀ r : Fin k,
-          (A_tilde r * f.1.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).coeff n =
-            f.1.1.coeff n * ((A_tilde r).coeff 0 * (γ ^ n) ^ (r : ℕ)) := by
+          (A_tilde r * f.val.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)).coeff n =
+            f.val.val.coeff n * ((A_tilde r).coeff 0 * (γ ^ n) ^ (r : ℕ)) := by
         intro r
-        let q := f.1.1.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
+        let q := f.val.val.comp (Polynomial.C (γ ^ (r : ℕ)) * Polynomial.X)
         rw [Polynomial.coeff_mul]
         have hsingle :
             (∑ x ∈ Finset.antidiagonal n, (A_tilde r).coeff x.1 * q.coeff x.2) =
@@ -513,7 +522,7 @@ private theorem finrank_ker_frsListEvalMap_le {F : Type*} [Field F]
       exact (mul_eq_zero.mp hcoeff_n).resolve_left
         (Polynomial.coeff_natTrailingDegree_ne_zero.mpr hf1)
     have hn_mem : (⟨n, hn_lt⟩ : Fin K) ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hBeval⟩
-    have hzero : f.1.1.coeff n = 0 := congr_fun hf ⟨⟨n, hn_lt⟩, hn_mem⟩
+    have hzero : f.val.val.coeff n = 0 := congr_fun hf ⟨⟨n, hn_lt⟩, hn_mem⟩
     exact Polynomial.coeff_natTrailingDegree_ne_zero.mpr hf1 hzero
   calc Module.finrank F (LinearMap.ker (frsListEvalMap γ K k A))
       ≤ Module.finrank F (S → F) := LinearMap.finrank_le_finrank_of_injective hΘ_inj
@@ -613,9 +622,9 @@ theorem exists_affineSubspace_frsOpenList_subset {F : Type*} [Field F] [Decidabl
         exact Nat.zero_le _
       · rw [SetLike.mem_coe, Submodule.mem_toAffineSubspace, Submodule.mem_bot]
         ext1
-        have hfdeg := Polynomial.mem_degreeLT.mp f.2
+        have hfdeg := Polynomial.mem_degreeLT.mp f.property
         rw [Nat.cast_zero] at hfdeg
-        cases hdeg : f.1.degree with
+        cases hdeg : f.val.degree with
         | bot => exact Polynomial.degree_eq_bot.mp hdeg
         | coe d =>
           rw [hdeg] at hfdeg
@@ -623,27 +632,27 @@ theorem exists_affineSubspace_frsOpenList_subset {F : Type*} [Field F] [Decidabl
     · obtain ⟨A₀, A, hne, hΦ⟩ :=
         exists_interpolation_ker_ne_zero γ m N K k hkm hK_ge g
       let Ψ : Polynomial.degreeLT F K →ₗ[F] F[X] :=
-        frsListEvalMap γ K k (fun r ↦ (A r).1)
-      have hsol : ∀ f ∈ frsOpenList γ m N K g η, Ψ f = -A₀.1 := fun f hf ↦
+        frsListEvalMap γ K k (fun r ↦ (A r).val)
+      have hsol : ∀ f ∈ frsOpenList γ m N K g η, Ψ f = -A₀.val := fun f hf ↦
         frsListEvalMap_eq_neg_of_mem_frsOpenList γ m N K k hk1 hkm hN hK1 hK_ge hinj g
           A₀ A hΦ hf
       by_cases hlist : (frsOpenList γ m N K g η).Nonempty
       · obtain ⟨f₀, hf₀⟩ := hlist
-        have hA_ne : ∃ r : Fin k, (A r).1 ≠ 0 := by
+        have hA_ne : ∃ r : Fin k, (A r).val ≠ 0 := by
           by_contra hA0
           push Not at hA0
           have hΨ0 : Ψ f₀ = 0 := by
             simp [Ψ, frsListEvalMap, hA0]
-          have hsol_f₀ : Ψ f₀ = -A₀.1 := hsol f₀ hf₀
+          have hsol_f₀ : Ψ f₀ = -A₀.val := hsol f₀ hf₀
           rw [hΨ0] at hsol_f₀
-          have hA₀0 : A₀.1 = 0 := neg_eq_zero.mp hsol_f₀.symm
+          have hA₀0 : A₀.val = 0 := neg_eq_zero.mp hsol_f₀.symm
           rcases hne with hne₀ | hneA
           · exact hne₀ (Subtype.ext hA₀0)
           · exact hneA (funext fun r ↦ Subtype.ext (hA0 r))
         refine ⟨AffineSubspace.mk' f₀ (LinearMap.ker Ψ),
           AffineSubspace.mk'_nonempty f₀ (LinearMap.ker Ψ), ?_, fun f hf ↦ ?_⟩
         · rw [AffineSubspace.direction_mk']
-          exact finrank_ker_frsListEvalMap_le γ m N K k hk1 hK hinj (fun r ↦ (A r).1) hA_ne
+          exact finrank_ker_frsListEvalMap_le γ m N K k hk1 hK hinj (fun r ↦ (A r).val) hA_ne
         · rw [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, LinearMap.mem_ker,
             map_sub, hsol f hf, hsol f₀ hf₀, sub_self]
       · refine ⟨(⊥ : Submodule F (Polynomial.degreeLT F K)).toAffineSubspace,
@@ -776,8 +785,8 @@ private noncomputable def affineSubspaceEquivFinFun {F V : Type*} [Field F]
   let p : V := hH.some
   have hp : p ∈ H := hH.some_mem
   let e₁ : ↥H ≃ H.direction :=
-    { toFun := fun q ↦ ⟨q.1 -ᵥ p, AffineSubspace.vsub_mem_direction q.2 hp⟩
-      invFun := fun v ↦ ⟨v.1 +ᵥ p, AffineSubspace.vadd_mem_of_mem_direction v.2 hp⟩
+    { toFun := fun q ↦ ⟨q.val -ᵥ p, AffineSubspace.vsub_mem_direction q.property hp⟩
+      invFun := fun v ↦ ⟨v.val +ᵥ p, AffineSubspace.vadd_mem_of_mem_direction v.property hp⟩
       left_inv := fun q ↦ by ext; simp
       right_inv := fun v ↦ by ext; simp }
   let b : Module.Basis (Fin (Module.finrank F H.direction)) F H.direction :=
@@ -911,7 +920,7 @@ theorem natCard_frsOpenList_le
     Module.Finite.equiv (Polynomial.degreeLTEquiv F K).symm
   have hfinH : Finite ↥H := Finite.of_equiv _ (affineSubspaceEquivFinFun hH_ne).symm
   have hinj_inc :
-      Function.Injective (fun x : ↥(frsOpenList γ m N K g _) ↦ (⟨x.1, hH_sub x.2⟩ : ↥H)) :=
+      Function.Injective (fun x : ↥(frsOpenList γ m N K g _) ↦ (⟨x.val, hH_sub x.property⟩ : ↥H)) :=
     fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥H ↦ (z : Polynomial.degreeLT F K)) h)
   exact (Nat.card_le_card_of_injective _ hinj_inc).trans hH_card
 
@@ -940,7 +949,7 @@ theorem natCard_frsCode_list_le
     have hinj_inc :
         Function.Injective
           (fun x : ↥{c ∈ (frsCode γ m N K : Set (Fin N → Fin m → F)) |
-            (hammingDist c g : ℝ) / N < η} ↦ (⟨x.1, hH_sub x.2⟩ : ↥H)) :=
+            (hammingDist c g : ℝ) / N < η} ↦ (⟨x.val, hH_sub x.property⟩ : ↥H)) :=
       fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥H ↦ (z : Fin N → Fin m → F)) h)
     exact (Nat.card_le_card_of_injective _ hinj_inc).trans hH_card.le
   · rw [min_eq_right hKk]
@@ -951,7 +960,7 @@ theorem natCard_frsCode_list_le
     have hinj_inc :
         Function.Injective
           (fun x : ↥{c ∈ (frsCode γ m N K : Set (Fin N → Fin m → F)) |
-            (hammingDist c g : ℝ) / N < η} ↦ (⟨x.1, x.2.1⟩ : ↥(frsCode γ m N K))) :=
+            (hammingDist c g : ℝ) / N < η} ↦ (⟨x.val, x.property.1⟩ : ↥(frsCode γ m N K))) :=
       fun _ _ h ↦
         Subtype.ext (congrArg (fun z : ↥(frsCode γ m N K) ↦ (z : Fin N → Fin m → F)) h)
     have hcard_code := Nat.card_le_card_of_injective _ hinj_inc
@@ -1058,10 +1067,10 @@ theorem finrank_ker_frsListEvalMap_sharpness_zmod_seven :
     rw [Fintype.linearIndependent_iff]
     intro c hc s
     have h0 : c 0 = 0 := by
-      have hc0 := congrArg (fun x : LinearMap.ker _ ↦ x.1.1.coeff 0) hc
+      have hc0 := congrArg (fun x : LinearMap.ker _ ↦ x.val.val.coeff 0) hc
       simpa [v, f₀, f₁, Fin.sum_univ_two] using hc0
     have h1 : c 1 = 0 := by
-      have hc1 := congrArg (fun x : LinearMap.ker _ ↦ x.1.1.coeff 1) hc
+      have hc1 := congrArg (fun x : LinearMap.ker _ ↦ x.val.val.coeff 1) hc
       simpa [v, f₀, f₁, Fin.sum_univ_two, Polynomial.coeff_one] using hc1
     fin_cases s <;> assumption
   have hfin : Module.Finite (ZMod 7) (Polynomial.degreeLT (ZMod 7) 4) :=

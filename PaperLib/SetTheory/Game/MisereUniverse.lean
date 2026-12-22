@@ -40,6 +40,11 @@ Comparison Theorem characterizing $G \ge_{\mathcal{U}} H$ over any misère unive
 - `SetTheory.AugGame.misereLE_of_maintained_and_strong`,
   `SetTheory.AugGame.maintained_and_strong_of_misereLE`, `SetTheory.AugGame.misereLE_iff`: Siegel's
   Comparison Theorem.
+
+## References
+
+* Alfie Davies, Vishal Yadav, *Invertibility in the Misère Multiverse*, arXiv:2410.06924 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1081,9 +1086,9 @@ theorem isLeftMaintained_of_misereLE {U : MisereUniverse} {G H : AugGame}
   push Not at hnone
   obtain ⟨hnoH, hnoG⟩ := hnone
   choose W hWU hWg' hWh using fun (h' : {h' // h' ∈ H.rightOpts}) ↦
-    exists_right_separator (hnoH h'.1 h'.2)
+    exists_right_separator (hnoH h'.val h'.property)
   choose Z hZU hZH hZg'' using fun (g'' : {g'' // g'' ∈ g'.leftOpts}) ↦
-    exists_left_separator (hnoG g''.1 g''.2)
+    exists_left_separator (hnoG g''.val g''.property)
   let mL := H.rightOpts.attach.sup (fun h' ↦ (g' + W h').formalBirthday)
   let mR := g'.leftOpts.attach.sup (fun g'' ↦ (g' + Z g'').formalBirthday)
   let m := 2 * max (max g'.formalBirthday H.formalBirthday) (max mL mR) + 2
@@ -1123,7 +1128,7 @@ theorem isLeftMaintained_of_misereLE {U : MisereUniverse} {G H : AugGame}
         intro hEnd
         have hTL := hEnd.2
         simp only [T, isLeftEndLike_mk, Bool.false_eq_true, or_false] at hTL
-        exact Finset.insert_ne_empty _ _ hTL
+        exact (Finset.insert_nonempty _ _).ne_empty hTL
       · intro u hu
         rw [leftOpts_add, Finset.mem_union] at hu
         rcases hu with hu | hu
@@ -1165,7 +1170,7 @@ theorem isLeftMaintained_of_misereLE {U : MisereUniverse} {G H : AugGame}
       intro hEnd
       have hTR := hEnd.2
       simp only [T, isRightEndLike_mk, Bool.false_eq_true, or_false] at hTR
-      exact Finset.insert_ne_empty _ _ hTR
+      exact (Finset.insert_nonempty _ _).ne_empty hTR
     · intro u hu
       rw [rightOpts_add, Finset.mem_union] at hu
       rcases hu with hu | hu

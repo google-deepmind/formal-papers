@@ -72,6 +72,11 @@ with `orderOf (g b) = 0`, projection onto the other coordinate `a ≠ b` is inje
   `PresentedGroup.isPrincipal_relationAbelianization_commutator_finTwo`,
   `MonoidAlgebra.mul_single_sub_one_not_injective_zmodTwo`:
   concrete `[Nontrivial]` witnesses and a torsion sharpness counterexample.
+
+## References
+
+* Laurent Bartholdi, Martin R. Bridson, Roman Mikhailov, John Nicholson, *Two-generator
+  presentations with a relation gap*, arXiv:2610.23637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ theorem single_one_smul_of {S : Set (FreeGroup α)} (w : FreeGroup α)
         MonoidAlgebra ℤ (PresentedGroup S)) •
       MonoidHom.RelationAbelianization.of (PresentedGroup.mk S) n =
       MonoidHom.RelationAbelianization.of (PresentedGroup.mk S)
-        ⟨w * n * w⁻¹, (PresentedGroup.mk S).normal_ker.conj_mem n.1 n.2 w⟩ := by
+        ⟨w * n * w⁻¹, (PresentedGroup.mk S).normal_ker.conj_mem n.val n.property w⟩ := by
   rw [MonoidHom.RelationAbelianization.single_one_smul_of]
   rfl
 
@@ -570,7 +575,7 @@ private noncomputable def wordToKer (w : FreeGroup α) : (PresentedGroup.mk S).k
     rw [MonoidHom.mem_ker, map_mul, map_inv, mk_normalizedSection, mul_inv_cancel]⟩
 
 private theorem foxDerivVec_schreierGen (g : PresentedGroup S) (a : α) :
-    foxDerivVec S (schreierGen S g a).1 =
+    foxDerivVec S (schreierGen S g a).val =
       foxDerivVec S (normalizedSection S g) +
         (MonoidAlgebra.single g (1 : ℤ) : MonoidAlgebra ℤ (PresentedGroup S)) •
           foxDerivVec S (FreeGroup.of a) -
@@ -656,8 +661,8 @@ noncomputable def foxRelationModuleHom :
         TauCeti.MonoidAlgebra.relationModule ℤ (PresentedGroup S)
           (PresentedGroup.of : α → PresentedGroup S) :=
     MonoidHom.RelationAbelianization.liftAdd
-      (fun n ↦ ⟨foxDerivVec S n.1, foxDerivVec_mem_relationModule S n.2⟩)
-      (fun x y ↦ Subtype.ext (foxDerivVec_mul_of_mem_ker S x.2 y.1))
+      (fun n ↦ ⟨foxDerivVec S n.val, foxDerivVec_mem_relationModule S n.property⟩)
+      (fun x y ↦ Subtype.ext (foxDerivVec_mul_of_mem_ker S x.property y.val))
   { toFun := toAdd
     map_add' := toAdd.map_add
     map_smul' := fun r x ↦ by
@@ -678,9 +683,9 @@ noncomputable def foxRelationModuleHom :
           congr 1
           rw [RelationAbelianization.single_one_smul_of]
           apply Subtype.ext
-          change foxDerivVec S (w * n.1 * w⁻¹) =
-            (MonoidAlgebra.single (PresentedGroup.mk S w) (1 : ℤ)) • foxDerivVec S n.1
-          exact foxDerivVec_conj_of_mem_ker S w n.2 }
+          change foxDerivVec S (w * n.val * w⁻¹) =
+            (MonoidAlgebra.single (PresentedGroup.mk S w) (1 : ℤ)) • foxDerivVec S n.val
+          exact foxDerivVec_conj_of_mem_ker S w n.property }
 
 /-- Evaluating `PresentedGroup.foxRelationModuleHom S` on the class of `n ∈ ker (mk S)` yields
 `foxDerivVec S n`. -/
@@ -689,7 +694,7 @@ theorem coe_foxRelationModuleHom_of (n : (PresentedGroup.mk S).ker) :
     (foxRelationModuleHom S
         (MonoidHom.RelationAbelianization.of (PresentedGroup.mk S) n) :
         α → MonoidAlgebra ℤ (PresentedGroup S)) =
-      foxDerivVec S n.1 := by rfl
+      foxDerivVec S n.val := by rfl
 
 section SchreierInverse
 
@@ -797,13 +802,13 @@ private theorem schreierInvMap_foxDerivVec (w : FreeGroup α) :
   rw [normalizedSection_one, one_mul, one_mul]
 
 private theorem schreierInvMap_foxDerivVec_of_mem_ker (n : (PresentedGroup.mk S).ker) :
-    schreierInvMap S (foxDerivVec S n.1) =
+    schreierInvMap S (foxDerivVec S n.val) =
       MonoidHom.RelationAbelianization.of (PresentedGroup.mk S) n := by
   rw [schreierInvMap_foxDerivVec]
   congr 1
   apply Subtype.ext
-  change n.1 * (normalizedSection S (PresentedGroup.mk S n.1))⁻¹ = n.1
-  rw [MonoidHom.mem_ker.mp n.2, normalizedSection_one, inv_one, mul_one]
+  change n.val * (normalizedSection S (PresentedGroup.mk S n.val))⁻¹ = n.val
+  rw [MonoidHom.mem_ker.mp n.property, normalizedSection_one, inv_one, mul_one]
 
 private theorem foxRelationModuleHom_schreierInvMap_apply
     (v : α → MonoidAlgebra ℤ (PresentedGroup S)) :
@@ -882,7 +887,7 @@ theorem coe_foxRelationModuleEquiv_of (n : (PresentedGroup.mk S).ker) :
     (foxRelationModuleEquiv S
         (MonoidHom.RelationAbelianization.of (PresentedGroup.mk S) n) :
         α → MonoidAlgebra ℤ (PresentedGroup S)) =
-      foxDerivVec S n.1 := by rfl
+      foxDerivVec S n.val := by rfl
 
 /-- `PresentedGroup.RelationAbelianization S` is a principal (cyclic) left
 `MonoidAlgebra ℤ (PresentedGroup S)`-module if and only if
@@ -928,8 +933,8 @@ theorem mul_single_sub_one_injective_of_orderOf_eq_zero {t : G} (ht : orderOf t 
     have hcoeff : ∀ g : G, f.coeff (g * t⁻¹) = f.coeff g := by
       intro g
       have h0 := congrArg (fun u : MonoidAlgebra R G ↦ u.coeff g) hf
-      rw [mul_sub, mul_one, coeff_sub, coeff_zero, Finsupp.coe_sub, Pi.sub_apply,
-        Finsupp.coe_zero, Pi.zero_apply, sub_eq_zero, coeff_mul_single_apply, mul_one] at h0
+      rw [mul_sub, mul_one, coeff_sub, coeff_zero, FunLike.coe_sub, Pi.sub_apply,
+        FunLike.coe_zero, Pi.zero_apply, sub_eq_zero, coeff_mul_single_apply, mul_one] at h0
       exact h0
     have hpow : ∀ (g : G) (n : ℕ), f.coeff (g * (t⁻¹) ^ n) = f.coeff g := by
       intro g n
@@ -938,7 +943,7 @@ theorem mul_single_sub_one_injective_of_orderOf_eq_zero {t : G} (ht : orderOf t 
       | succ n ih =>
         rw [pow_succ, ← mul_assoc, hcoeff, ih]
     ext g
-    rw [coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_contra hfg
     have hmem : ∀ n : ℕ, g * (t⁻¹) ^ n ∈ f.coeff.support := fun n ↦ by
       rw [Finsupp.mem_support_iff, hpow]
@@ -989,7 +994,7 @@ theorem relationModuleProj_def (g : α → G) (a : α) :
 @[simp, grind =]
 theorem relationModuleProj_apply (g : α → G) (a : α)
     (v : TauCeti.MonoidAlgebra.relationModule R G g) :
-    relationModuleProj g a v = v.1 a := by rfl
+    relationModuleProj g a v = v.val a := by rfl
 
 /-- For a two-element generating index type `α` (`Fintype.card α = 2`) with distinct indices
 `a ≠ b`, if `g b` has infinite order (`orderOf (g b) = 0`), then projection onto coordinate `a` is
@@ -1003,16 +1008,16 @@ theorem relationModule_proj_injective_of_orderOf_eq_zero {g : α → G} {a b : �
     rw [Finset.card_pair hab, hcard]
   intro v₁ v₂ hEq
   apply Subtype.ext
-  have hEq' : v₁.1 a = v₂.1 a := hEq
-  have hsum₁ := TauCeti.MonoidAlgebra.mem_relationModule_iff.mp v₁.2
-  have hsum₂ := TauCeti.MonoidAlgebra.mem_relationModule_iff.mp v₂.2
+  have hEq' : v₁.val a = v₂.val a := hEq
+  have hsum₁ := TauCeti.MonoidAlgebra.mem_relationModule_iff.mp v₁.property
+  have hsum₂ := TauCeti.MonoidAlgebra.mem_relationModule_iff.mp v₂.property
   rw [huniv, Finset.sum_pair hab] at hsum₁ hsum₂
   have hb_mul :
-      v₁.1 b * (single (g b) (1 : R) - 1) = v₂.1 b * (single (g b) (1 : R) - 1) := by
+      v₁.val b * (single (g b) (1 : R) - 1) = v₂.val b * (single (g b) (1 : R) - 1) := by
     have h1 := eq_neg_of_add_eq_zero_right hsum₁
     have h2 := eq_neg_of_add_eq_zero_right hsum₂
     rw [h1, h2, hEq']
-  have hb_eq : v₁.1 b = v₂.1 b :=
+  have hb_eq : v₁.val b = v₂.val b :=
     mul_single_sub_one_injective_of_orderOf_eq_zero hb hb_mul
   funext i
   have hi : i ∈ ({a, b} : Finset α) := huniv ▸ Finset.mem_univ i
@@ -1036,7 +1041,7 @@ noncomputable def relationModuleProjEquivRange {g : α → G} {a b : α}
 theorem coe_relationModuleProjEquivRange_apply {g : α → G} {a b : α}
     (hcard : Fintype.card α = 2) (hab : a ≠ b) (hb : orderOf (g b) = 0)
     (v : TauCeti.MonoidAlgebra.relationModule R G g) :
-    (relationModuleProjEquivRange (R := R) hcard hab hb v : MonoidAlgebra R G) = v.1 a := by rfl
+    (relationModuleProjEquivRange (R := R) hcard hab hb v : MonoidAlgebra R G) = v.val a := by rfl
 
 /-- Under the hypotheses of `MonoidAlgebra.relationModule_proj_injective_of_orderOf_eq_zero`,
 `TauCeti.MonoidAlgebra.relationModule R G g` is a principal (cyclic) left `MonoidAlgebra R G`-module
@@ -1163,8 +1168,8 @@ theorem mul_single_sub_one_not_injective_zmodTwo :
     change Multiplicative.ofAdd (0 : ZMod 2) ≠ Multiplicative.ofAdd 1
     decide
   have hcoeff := congrArg (fun u : MonoidAlgebra ℤ (Multiplicative (ZMod 2)) ↦ u.coeff 1) hf0
-  simp only [f, coeff_add, coeff_zero, one_def, coeff_single, Finsupp.coe_add, Pi.add_apply,
-    Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h1ne,
+  simp only [f, coeff_add, coeff_zero, one_def, coeff_single, FunLike.coe_add, Pi.add_apply,
+    FunLike.coe_zero, Pi.zero_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne h1ne,
     add_zero] at hcoeff
   omega
 

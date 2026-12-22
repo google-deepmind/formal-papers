@@ -693,7 +693,7 @@ theorem re_airyKernel_eq_integral_Ioi (x y : ℝ) :
           have h := hAi (x + L)
           have h2 : |Real.airyAi (x + L)| ^ 2 ≤ (C₀ * Real.exp (-1 * (x + L))) ^ 2 :=
             pow_le_pow_left₀ (abs_nonneg _) h 2
-          rw [sq_abs, mul_pow, ← Real.exp_nat_mul] at h2
+          rw [sq_abs, mul_pow, ← Real.exp_natCast_mul] at h2
           exact h2.trans_eq (by rw [mul_assoc, ← Real.exp_add]; congr 2; ring)
         calc (x + L) * Real.airyAi (x + L) ^ 2
             ≤ (x + L) * (C₀ ^ 2 * Real.exp (-2 * x) * Real.exp (-2 * L)) :=

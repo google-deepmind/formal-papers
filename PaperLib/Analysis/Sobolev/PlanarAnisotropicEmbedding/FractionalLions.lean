@@ -20,7 +20,11 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -44,6 +48,12 @@ theorem showing that the uniform local `L²`-vanishing hypothesis cannot be omit
 * `PaperLib.Analysis.Sobolev.exists_bounded_translate_not_tendsto_eLpNorm`: sharpness theorem
   showing via translating a smooth bump function that boundedness in `H^s(E) ∩ L^p(E)` without
   uniform local `L²` vanishing does not imply `L^q(E)` convergence to `0`.
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -276,21 +286,23 @@ private lemma fourier_convolutionLp_lionsKernel {E : Type*} [NormedAddCommGroup 
           ((𝓕 (φ.toLp 2 volume) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ := by
     let ψ : 𝓢(E, ℂ) :=
       SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) (lionsKernelSchwartz E hδ) φ
-    have htoLp : φ.toLp 2 volume = (φ.memLp 2 volume).toLp φ :=
-      Lp.ext ((φ.coeFn_toLp 2 volume).trans (φ.memLp 2 volume).coeFn_toLp.symm)
+    have htoLp : φ.toLp 2 volume = (φ.memLp 2 two_ne_zero volume).toLp φ :=
+      Lp.ext ((φ.coeFn_toLp (p := 2) two_ne_zero volume).trans
+        (φ.memLp 2 two_ne_zero volume).coeFn_toLp.symm)
     have hconv_eq :
         convolutionLp ENNReal.ofNat_ne_top (lionsKernel E δ) volume (φ.toLp 2 volume) =
           ψ.toLp 2 volume := by
       refine Lp.ext ?_
       rw [htoLp]
       have h1 := convolutionLp_ae_eq_convolution (F := ℂ) ENNReal.ofNat_ne_top
-        (lionsKernel_integrable hδ) (φ.memLp 2 volume)
-      filter_upwards [h1, ψ.coeFn_toLp 2 volume] with x hx1 hx2
+        (lionsKernel_integrable hδ) (φ.memLp 2 two_ne_zero volume)
+      filter_upwards [h1, ψ.coeFn_toLp (p := 2) two_ne_zero volume] with x hx1 hx2
       rw [hx1, hx2, SchwartzMap.convolution_apply]
       simp only [MeasureTheory.convolution_def, lionsKernelSchwartz_apply,
         ContinuousLinearMap.lsmul_apply, Complex.real_smul, smul_eq_mul]
     rw [hconv_eq, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
-    filter_upwards [(𝓕 ψ).coeFn_toLp 2 volume, (𝓕 φ).coeFn_toLp 2 volume] with ξ hξ1 hξ2
+    filter_upwards [(𝓕 ψ).coeFn_toLp (p := 2) two_ne_zero volume,
+      (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume] with ξ hξ1 hξ2
     rw [hξ1, hξ2, SchwartzMap.fourier_coe]
     change 𝓕 ψ ξ = 𝓕 (lionsKernelSchwartz E hδ : E → ℂ) ξ * 𝓕 φ ξ
     rw [SchwartzMap.fourier_convolution_apply,

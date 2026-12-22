@@ -21,9 +21,11 @@ results are proved unconditionally under standard Lean axioms:
    algebraic connectivity by at most $|U|$, i.e. $a(G) \le a(G[V \setminus U]) + |U|$, both under
    `[Nontrivial ↑(Uᶜ : Set V)]` and under the cardinality condition `U.card + 2 ≤ Fintype.card V`,
    as well as the single-vertex specialization `U = {v}` when `3 ≤ Fintype.card V`.
-3. **Cut-set and vertex-connectivity bounds**: if deleting `U` with `U.card + 2 ≤ Fintype.card V`
-   disconnects the remaining subgraph `G.induce (Uᶜ : Set V)`, then $a(G) \le |U|$; in particular,
-   if `4 ≤ Fintype.card V` and `¬ G.IsVertexConnected 3`, then $a(G) \le 2$.
+3. **Vertex-connectivity bound**: building on the vertex-deletion bound (while the general
+   vertex-cut bound $a(G) \le |U|$ is superseded upstream by
+   `SimpleGraph.algebraicConnectivity_le_card` in
+   `TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity`), if
+   `4 ≤ Fintype.card V` and `¬ G.IsVertexConnected 3`, then $a(G) \le 2$.
 4. **Concrete witnesses**: $a(K_3) = 3$, the sharpness counterexample on $K_2$ showing that
    deleting a vertex when `U.card + 2 > Fintype.card V` can fail the vertex-deletion bound, and
    $a(C_4) \le 2$ via the vertex cut `{0, 2}`.
@@ -34,7 +36,6 @@ results are proved unconditionally under standard Lean axioms:
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_induce_compl_add_card_of_nontrivial`
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_induce_compl_add_card`
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_induce_compl_singleton_add_one`
-- `PaperLib.SimpleGraph.algebraicConnectivity_le_card_of_not_connected_induce_compl`
 - `PaperLib.SimpleGraph.algebraicConnectivity_le_two_of_not_isVertexConnected_three`
 - `PaperLib.SimpleGraph.algebraicConnectivity_top_fin_three`
 - `PaperLib.SimpleGraph.not_algebraicConnectivity_le_induce_compl_singleton_fin_two`
@@ -52,6 +53,8 @@ results are proved unconditionally under standard Lean axioms:
   doi:10.1007/978-1-4612-0619-4.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   doi:10.1017/cbo9781139020411.
+* Cheng Chi, Junjie Wang, Jiaxin Zheng, *On a conjecture of Kolokolnikov on algebraic
+  connectivity*, arXiv:2608.09822 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -89,9 +92,8 @@ private lemma sum_sum_sq_sub_eq {V : Type*} [Fintype V] (u : V → ℝ) :
 
 /-- The algebraic connectivity of the complete graph on a finite nontrivial vertex type `V` equals
 `Fintype.card V`. -/
-theorem algebraicConnectivity_top {V : Type*} [Fintype V] [Nontrivial V] :
+theorem algebraicConnectivity_top {V : Type*} [Fintype V] [Nontrivial V] [DecidableEq V] :
     (⊤ : SimpleGraph V).algebraicConnectivity = (Fintype.card V : ℝ) := by
-  classical
   obtain ⟨u, hu1, hu0, heq⟩ := (isLeast_algebraicConnectivity (⊤ : SimpleGraph V)).1
   rw [heq]
   have htop :
@@ -116,7 +118,8 @@ private lemma card_coe_compl_finset {V : Type*} [Fintype V] [DecidableEq V] (U :
   simp
 
 private lemma algebraicConnectivity_induce_congr {V : Type*} (G : SimpleGraph V)
-    {S T : Set V} [Fintype S] [Fintype T] (h : S = T) :
+    {S T : Set V} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
+    [DecidableRel (G.induce S).Adj] [DecidableRel (G.induce T).Adj] (h : S = T) :
     (G.induce S).algebraicConnectivity = (G.induce T).algebraicConnectivity := by
   subst h
   congr!
@@ -125,11 +128,10 @@ private lemma algebraicConnectivity_induce_congr {V : Type*} (G : SimpleGraph V)
 at most `U.card`:
 `G.algebraicConnectivity ≤ (G.induce (Uᶜ : Set V)).algebraicConnectivity + U.card`. -/
 theorem algebraicConnectivity_le_induce_compl_add_card_of_nontrivial
-    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (U : Finset V)
-    [Nontrivial ↑(Uᶜ : Set V)] :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (U : Finset V) [Nontrivial ↑(Uᶜ : Set V)] :
     G.algebraicConnectivity ≤
       (G.induce (Uᶜ : Set V)).algebraicConnectivity + (U.card : ℝ) := by
-  classical
   let S : Set V := (Uᶜ : Set V)
   obtain ⟨y, hy1, hy0, heig⟩ := (isLeast_algebraicConnectivity (G.induce S)).1
   let x : V → ℝ := fun v ↦ if hv : v ∈ S then y ⟨v, hv⟩ else 0
@@ -144,7 +146,7 @@ theorem algebraicConnectivity_le_induce_compl_add_card_of_nontrivial
     refine Finset.sum_bij (fun (v : V) hv ↦ ⟨v, hv_mem.mp hv⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun z _ ↦ ⟨z.1, hv_mem.mpr z.2, Subtype.ext rfl⟩)
+      (fun z _ ↦ ⟨z.val, hv_mem.mpr z.property, Subtype.ext rfl⟩)
       (fun v hv ↦ by
         have hvs : v ∈ S := hv_mem.mp hv
         simp [hvs])
@@ -193,13 +195,13 @@ theorem algebraicConnectivity_le_induce_compl_add_card_of_nontrivial
     refine Finset.sum_bij (fun (u : V) hu ↦ ⟨u, hv_mem.mp hu⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun z₁ _ ↦ ⟨z₁.1, hv_mem.mpr z₁.2, Subtype.ext rfl⟩)
+      (fun z₁ _ ↦ ⟨z₁.val, hv_mem.mpr z₁.property, Subtype.ext rfl⟩)
       (fun u hu ↦ ?_)
     have hus : u ∈ S := hv_mem.mp hu
     refine Finset.sum_bij (fun (v : V) hv ↦ ⟨v, hv_mem.mp hv⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun z₂ _ ↦ ⟨z₂.1, hv_mem.mpr z₂.2, Subtype.ext rfl⟩)
+      (fun z₂ _ ↦ ⟨z₂.val, hv_mem.mpr z₂.property, Subtype.ext rfl⟩)
       (fun v hv ↦ ?_)
     have hvs : v ∈ S := hv_mem.mp hv
     simp [F, hx_mem u hus, hx_mem v hvs]
@@ -252,8 +254,8 @@ theorem algebraicConnectivity_le_induce_compl_add_card_of_nontrivial
 connectivity by at most `U.card`:
 `G.algebraicConnectivity ≤ (G.induce (Uᶜ : Set V)).algebraicConnectivity + U.card`. -/
 theorem algebraicConnectivity_le_induce_compl_add_card
-    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (U : Finset V)
-    (hU : U.card + 2 ≤ Fintype.card V) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (U : Finset V) (hU : U.card + 2 ≤ Fintype.card V) :
     G.algebraicConnectivity ≤
       (G.induce (Uᶜ : Set V)).algebraicConnectivity + (U.card : ℝ) := by
   have hcard : Fintype.card ↑(Uᶜ : Set V) = Fintype.card V - U.card :=
@@ -265,8 +267,8 @@ theorem algebraicConnectivity_le_induce_compl_add_card
 /-- Deleting a single vertex `v` from a graph on at least `3` vertices decreases algebraic
 connectivity by at most `1`. -/
 theorem algebraicConnectivity_le_induce_compl_singleton_add_one
-    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (v : V)
-    (hn : 3 ≤ Fintype.card V) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (v : V) (hn : 3 ≤ Fintype.card V) :
     G.algebraicConnectivity ≤ (G.induce ({v}ᶜ : Set V)).algebraicConnectivity + 1 := by
   have h := algebraicConnectivity_le_induce_compl_add_card G {v} (by simpa using hn)
   have hcongr :
@@ -276,37 +278,29 @@ theorem algebraicConnectivity_le_induce_compl_singleton_add_one
   rw [hcongr] at h
   simpa using h
 
-/-- If deleting a vertex subset `U` with `U.card + 2 ≤ Fintype.card V` disconnects `G`, then
-`G.algebraicConnectivity ≤ U.card`. -/
-theorem algebraicConnectivity_le_card_of_not_connected_induce_compl
-    {V : Type*} [Fintype V] (G : SimpleGraph V) (U : Finset V)
-    (hU : U.card + 2 ≤ Fintype.card V)
+/-- Private helper for the vertex-cut bound (superseded publicly by
+`SimpleGraph.algebraicConnectivity_le_card` in
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity`). -/
+private lemma algebraicConnectivity_le_card_of_not_connected_induce_compl
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (U : Finset V) (hU : U.card + 2 ≤ Fintype.card V)
     (hdisc : ¬ (G.induce (Uᶜ : Set V)).Connected) :
     G.algebraicConnectivity ≤ (U.card : ℝ) := by
-  classical
   have hcard : Fintype.card ↑(Uᶜ : Set V) = Fintype.card V - U.card :=
     card_coe_compl_finset U
-  have hnontriv : Nontrivial ↑(Uᶜ : Set V) :=
-    Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   have hzero : (G.induce (Uᶜ : Set V)).algebraicConnectivity = 0 := by
     have hnpos : ¬ 0 < (G.induce (Uᶜ : Set V)).algebraicConnectivity := by
-      rwa [algebraicConnectivity_pos_iff_connected]
+      rwa [algebraicConnectivity_pos_iff_connected _ (by omega)]
     exact le_antisymm (not_lt.mp hnpos) (algebraicConnectivity_nonneg _)
   have hle := algebraicConnectivity_le_induce_compl_add_card G U hU
-  have hcongr :
-      (G.induce (Uᶜ : Set V)).algebraicConnectivity =
-        (let _ := Classical.decEq V; (G.induce (Uᶜ : Set V)).algebraicConnectivity) := by
-    congr!
-  rw [← hcongr, hzero, zero_add] at hle
-  exact hle
+  rwa [hzero, zero_add] at hle
 
 /-- Every finite graph on at least `4` vertices that is not `3`-vertex-connected satisfies
 `G.algebraicConnectivity ≤ 2`. -/
 theorem algebraicConnectivity_le_two_of_not_isVertexConnected_three
-    {V : Type*} [Fintype V] (G : SimpleGraph V) (hn : 4 ≤ Fintype.card V)
-    (hnc : ¬ G.IsVertexConnected 3) :
+    {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (hn : 4 ≤ Fintype.card V) (hnc : ¬ G.IsVertexConnected 3) :
     G.algebraicConnectivity ≤ 2 := by
-  classical
   rw [isVertexConnected_iff] at hnc
   have hcard : (3 : ℕ∞) + 1 ≤ ENat.card V := by
     rw [ENat.card_eq_coe_fintype_card]
@@ -337,11 +331,10 @@ theorem not_algebraicConnectivity_le_induce_compl_singleton_fin_two :
     ¬ ((⊤ : SimpleGraph (Fin 2)).algebraicConnectivity ≤
       ((⊤ : SimpleGraph (Fin 2)).induce
         ({(0 : Fin 2)}ᶜ : Set (Fin 2))).algebraicConnectivity + 1) := by
-  classical
   have hsub : Subsingleton ↑({(0 : Fin 2)}ᶜ : Set (Fin 2)) := by
     refine ⟨fun x y ↦ Subtype.ext ?_⟩
-    have hx : x.1 ≠ 0 := x.2
-    have hy : y.1 ≠ 0 := y.2
+    have hx : x.val ≠ 0 := x.property
+    have hy : y.val ≠ 0 := y.property
     ext
     omega
   rw [algebraicConnectivity_top_fin_two, algebraicConnectivity_of_subsingleton]
@@ -351,7 +344,6 @@ theorem not_algebraicConnectivity_le_induce_compl_singleton_fin_two :
 vertex cut `{0, 2}`. -/
 theorem algebraicConnectivity_cycleGraph_four_le_two :
     (cycleGraph 4).algebraicConnectivity ≤ 2 := by
-  classical
   let U : Finset (Fin 4) := {0, 2}
   have hU : U.card + 2 ≤ Fintype.card (Fin 4) := by decide
   have hdisc : ¬ ((cycleGraph 4).induce (Uᶜ : Set (Fin 4))).Connected := by

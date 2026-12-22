@@ -71,6 +71,9 @@ foundations on bounded domains `Ω ⊆ ℝ^N` (`EuclideanSpace ℝ (Fin N)`, `1 
   solutions of elliptic differential equations*, Math. Scand. **21** (1967), 17–37.
 * M. Marcus, V. J. Mizel, and Y. Pinchover, *On the best constant for Hardy's inequality in
   `ℝⁿ`*, Trans. Amer. Math. Soc. **350** (1998), 3237–3255.
+* Huyuan Chen, Ying Wang, Feng Zhou, *On semi-linear elliptic equation arising from
+  Micro-Electromechanical Systems with contacting elastic membrane*, arXiv:1512.03180 (2015)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -832,8 +835,8 @@ private lemma exists_c2_chart_cover_with_biLipschitz {N : ℕ} {hN : 1 ≤ N}
       (∀ i, ∀ x ∈ U' i, Φ i x - (Φ i x ⟨0, hN⟩) • EuclideanSpace.single ⟨0, hN⟩ 1 ∈ V i) ∧
       (frontier Ω ⊆ ⋃ i, U' i) := by
   have hC2a : IsC2AlphaDomain hN Ω 0 := hΩ.isC2AlphaDomain_zero
-  have hchart_ex : ∀ x : frontier Ω, ∃ c : C2AlphaChart hN Ω 0, c.x₀ = x.1 :=
-    fun x ↦ exists_c2AlphaChart hC2a x.2
+  have hchart_ex : ∀ x : frontier Ω, ∃ c : C2AlphaChart hN Ω 0, c.x₀ = x.val :=
+    fun x ↦ exists_c2AlphaChart hC2a x.property
   choose ch hch using hchart_ex
   have hcover0 : frontier Ω ⊆ ⋃ x : frontier Ω, (ch x).subDomain ((ch x).ρ / 4) := by
     intro x hx
@@ -846,7 +849,7 @@ private lemma exists_c2_chart_cover_with_biLipschitz {N : ℕ} {hN : 1 ≤ N}
     (fun x ↦ (ch x).isOpen_subDomain _) hcover0
   let e : Fin (Fintype.card ↥t) ≃ ↥t := (Fintype.equivFin ↥t).symm
   let k : ℕ := Fintype.card ↥t
-  let charts : Fin k → C2AlphaChart hN Ω 0 := fun i ↦ ch (e i).1
+  let charts : Fin k → C2AlphaChart hN Ω 0 := fun i ↦ ch (e i).val
   have hfr_sub : frontier Ω ⊆ ⋃ i, (charts i).subDomain ((charts i).ρ / 4) := fun x hx ↦ by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (ht hx)
     refine mem_iUnion.mpr ⟨e.symm ⟨y, hy⟩, ?_⟩
@@ -987,7 +990,7 @@ private lemma exists_c2_chart_cover_with_biLipschitz {N : ℕ} {hN : 1 ≤ N}
     have hk_eq : k = 0 := by omega
     obtain ⟨x₀, hx₀⟩ := hΩ.frontier_nonempty
     obtain ⟨i, -⟩ := mem_iUnion.mp (hfr_sub hx₀)
-    exact Nat.not_lt_zero i.1 (hk_eq ▸ i.2)
+    exact Nat.not_lt_zero i.val (hk_eq ▸ i.isLt)
   have : Nonempty (Fin k) := Fin.pos_iff_nonempty.mp hk_pos
   let c_J : ℝ := Finset.univ.inf' Finset.univ_nonempty c_arr
   have hK_pos : 0 < K := by

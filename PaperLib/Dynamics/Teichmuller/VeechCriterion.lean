@@ -32,6 +32,11 @@ witnesses on `Fin 2`.
   `ietSubtypeNormalizedVolume ℓ` as the unique invariant Borel probability measure.
 * `Dynamics.exists_fin_two_isUniquelyErgodic_ietRestrictedMap_and_not`: `[Nontrivial]` positive and
   negative witnesses for unique ergodicity of `ietRestrictedMap` on `Fin 2`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ lemma ietSubtypeNormalizedVolume_def (ℓ : 𝒜 → ℝ) :
   have hemb := measurableEmbedding_subtype_ietInterval ℓ
   rw [ietSubtypeNormalizedVolume_def, hemb.comap_apply,
     ietNormalizedVolume_apply ℓ (hemb.measurableSet_image.mpr hs),
-    Set.inter_eq_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.2)]
+    Set.inter_eq_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.property)]
 
 /-- `Dynamics.ietNormalizedVolume ℓ` assigns measure zero to the complement of `ietInterval ℓ`. -/
 @[simp, grind =] lemma ietNormalizedVolume_compl_eq_zero (ℓ : 𝒜 → ℝ) :
@@ -107,9 +112,9 @@ theorem measurePreserving_ietSubtypeNormalizedVolume (π : PermPair 𝒜) {ℓ :
   refine ⟨measurable_ietRestrictedMap π hℓ, hemb.map_injective ?_⟩
   have hconj : Semiconj (Subtype.val : ietInterval ℓ → ℝ) (ietRestrictedMap π hℓ) (ietMap π ℓ) :=
     fun _ ↦ rfl
-  rw [Measure.map_map measurable_subtype_coe (measurable_ietRestrictedMap π hℓ),
+  rw [Measure.map_map measurable_subtypeVal (measurable_ietRestrictedMap π hℓ),
     show Subtype.val ∘ ietRestrictedMap π hℓ = ietMap π ℓ ∘ Subtype.val from funext hconj,
-    ← Measure.map_map (measurable_ietMap π hℓ) measurable_subtype_coe,
+    ← Measure.map_map (measurable_ietMap π hℓ) measurable_subtypeVal,
     map_subtype_ietSubtypeNormalizedVolume, (measurePreserving_ietNormalizedVolume π hℓ).map_eq]
 
 private lemma two_mul_totalLength_le_pos_matrix_mulVec (hm : 2 ≤ Fintype.card 𝒜)
@@ -144,7 +149,7 @@ theorem isProbabilityMeasure_ietNormalizedVolume {ℓ : 𝒜 → ℝ} (hℓ : Is
 theorem isProbabilityMeasure_ietSubtypeNormalizedVolume {ℓ : 𝒜 → ℝ} (hℓ : IsPosLengthVec ℓ) :
     IsProbabilityMeasure (ietSubtypeNormalizedVolume ℓ) := by
   have hp := isProbabilityMeasure_ietNormalizedVolume hℓ
-  rwa [← Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable,
+  rwa [← Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable,
     map_subtype_ietSubtypeNormalizedVolume]
 
 /-- Top-subinterval measure vector of `ietNormalizedVolume ℓ` equals `|λ|⁻¹ • ℓ`. -/
@@ -407,7 +412,7 @@ theorem isUniquelyErgodic_ietRestrictedMap_of_pos_cocycle {π : PermPair 𝒜}
       isProbabilityMeasure_ietSubtypeNormalizedVolume hind.1⟩, ?_⟩
   rintro ν ⟨hmp_ν, hprob_ν⟩
   have hp_map : IsProbabilityMeasure (ν.map Subtype.val) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr hprob_ν
+    (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr hprob_ν
   have hmap_eq : ν.map Subtype.val = (ietSubtypeNormalizedVolume ℓ).map Subtype.val := by
     rw [map_subtype_ietSubtypeNormalizedVolume]
     exact eq_ietNormalizedVolume_of_pos_cocycle hπ hm hind hM hlt hstep hcoc
@@ -518,7 +523,7 @@ theorem exists_fin_two_isUniquelyErgodic_ietRestrictedMap_and_not :
   obtain ⟨hmp_q, hpr_q⟩ := hpair_mp q₀ q₁ hfq₀ hfq₁
   have happ := congrArg (fun ν : Measure (ietInterval ℓ_eq) ↦ ν {p₀})
     (hue.measure_eq hmp_p hpr_p hmp_q hpr_q)
-  have hdirac_zero : ∀ z : ietInterval ℓ_eq, z.1 ≠ 0 →
+  have hdirac_zero : ∀ z : ietInterval ℓ_eq, z.val ≠ 0 →
       Measure.dirac z ({p₀} : Set (ietInterval ℓ_eq)) = 0 := fun z hz ↦ by
     have hnot : p₀ ∉ ({z} : Set (ietInterval ℓ_eq)) := fun h ↦
       hz (congrArg Subtype.val (mem_singleton_iff.mp h).symm)

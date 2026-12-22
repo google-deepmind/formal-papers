@@ -27,6 +27,11 @@ exponent doubling and continuity, and Kronecker identity scaling over `RCLike` f
   `Matrix.continuousOn_schattenNorm`, `Matrix.schattenNorm_kronecker_one`:
   diagonal functional calculus, exponent doubling, continuity on `(0, ∞)`, and Kronecker scaling
   `‖Z ⊗ Iₙ‖_q = |n|^(1/q) ‖Z‖_q`.
+
+## References
+
+* Jakub Czartowski, Adam Sawicki, Karol Życzkowski, *Approximate pushforward designs and image
+  bounds on approximations*, arXiv:2512.01858 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

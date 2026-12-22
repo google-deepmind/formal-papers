@@ -45,6 +45,12 @@ conditioning for continuous-path multi-output Gaussian processes on compact metr
    `ProbabilityTheory.isCondMeanCovGaussianProcess_step` (deterministic query specialization).
 4. **Non-Vacuity Witness**:
    `ProbabilityTheory.exists_multiOutput_continuousPath_gp_witness`.
+
+## References
+
+* Jack M. Buckingham, Sebastian Rojas Gonzalez, Juergen Branke, *Knowledge Gradient for
+  Multi-Objective Bayesian Optimization with Decoupled Evaluations*, arXiv:2302.01310 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -600,7 +606,7 @@ private lemma condDistrib_gpStep_measure {X ι : Type*} [MetricSpace X] [Compact
       exact isGaussian_map_add_const_aux (Q.map L_R) (y • g_vec)
     refine ⟨⟨fun I ↦ ?_⟩, ?_, ?_⟩
     · classical
-      let L_I : E →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun p : I ↦ evalCoordCLM p.1.1 p.1.2
+      let L_I : E →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun p : I ↦ evalCoordCLM p.val.1 p.val.2
       refine ⟨L_I.continuous.measurable.aemeasurable, ?_⟩
       rw [show (fun γ : E ↦ I.restrict (flattenMultiProcess (fun x γ ↦ γ x) · γ)) = L_I from by
           ext γ p; rfl, Measure.map_map L_I.continuous.measurable (by fun_prop)]
@@ -1125,7 +1131,7 @@ theorem exists_multiOutput_continuousPath_gp_witness :
       gpStepCov K ⟨0, by norm_num⟩ 0 1 ⟨0, by norm_num⟩ ⟨0, by norm_num⟩ 0 0 <
         K ⟨0, by norm_num⟩ ⟨0, by norm_num⟩ 0 0 := by
   let X := Set.Icc (0 : ℝ) 1; let Ω := EuclideanSpace ℝ (Fin 2); let P : Measure Ω := stdGaussian Ω
-  let φ : X → ℝ := fun x ↦ Real.exp (-(x.1 ^ 2) / 2)
+  let φ : X → ℝ := fun x ↦ Real.exp (-(x.val ^ 2) / 2)
   have hφ_cont : Continuous φ := by dsimp [φ]; fun_prop
   let L : Ω →L[ℝ] C(X, EuclideanSpace ℝ (Fin 2)) :=
     { toFun := fun ω ↦
@@ -1155,9 +1161,9 @@ theorem exists_multiOutput_continuousPath_gp_witness :
     refine ⟨⟨fun I ↦ ?_⟩, ?_, ?_⟩
     · classical
       let L_I : Ω →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun p : I ↦
-        (evalCoordCLM p.1.1 p.1.2).comp L
+        (evalCoordCLM p.val.1 p.val.2).comp L
       rw [show (fun ω : Ω ↦ I.restrict (flattenMultiProcess (fun x ω ↦ L ω x) · ω)) = L_I from by
-        ext ω p; change L ω p.1.1 p.1.2 = L_I ω p; rfl]
+        ext ω p; change L ω p.val.1 p.val.2 = L_I ω p; rfl]
       exact (IsGaussian.hasGaussianLaw_id (μ := P)).map L_I
     · rintro ⟨x, i⟩; change ∫ ω : Ω, φ x * ω i ∂P = 0
       rw [integral_const_mul,

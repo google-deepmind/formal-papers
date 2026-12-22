@@ -45,6 +45,12 @@ complexes, and positive, negative, and non-pure separation witnesses.
   `isSheddingVertex_triangleWithPendantEdge`, `isShellable_deletion_triangleWithPendantEdge`,
   `isShellable_link_triangleWithPendantEdge`, `isVertexDecomposable_triangleWithPendantEdge`,
   `not_isPure_triangleWithPendantEdge`, `not_isShellable_triangleWithPendantEdge`.
+
+## References
+
+* Michaela Coleman, Anton Dochtermann, Nathan Geist, Suho Oh, *Completing and extending
+  shellings of vertex decomposable complexes*, arXiv:2011.12225 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -195,7 +201,7 @@ theorem IsSheddingVertex.maximal_of_maximal_deletion {K : PreAbstractSimplicialC
 theorem IsSheddingVertex.not_isCone [DecidableEq ι] {K : PreAbstractSimplicialComplex ι} {v : ι}
     (hv : K.IsSheddingVertex v) (hK : K.faces.Finite) : ¬ K.IsCone v := by
   intro hcone
-  obtain ⟨σ, hσ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hv.deletion_ne_bot)
+  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hv.deletion_ne_bot)
   obtain ⟨F, _, hFmax⟩ := (hK.subset deletion_le).exists_le_maximal hσ
   have hFK : Maximal (· ∈ K) F := hv.maximal_of_maximal_deletion hFmax
   obtain ⟨hFKmem, hvF⟩ := mem_deletion.mp hFmax.prop
@@ -337,7 +343,7 @@ theorem IsPure.isSheddingVertex_iff_forall_isFacetAdjacent [DecidableEq ι]
     have hFcard : F.card = d + 1 := hK.card_eq_of_maximal hFK
     cases d with
     | zero =>
-      obtain ⟨σ, hσ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hshed.deletion_ne_bot)
+      obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hshed.deletion_ne_bot)
       obtain ⟨G, hGmax, -⟩ := exists_maximal_of_card_le hbound (1 - σ.card) σ hσ le_rfl
       have hGcard : G.card = 1 := hK.card_eq_of_maximal (hshed.maximal_of_maximal_deletion hGmax)
       have hvG : v ∉ G := fun h ↦ (mem_deletion.mp hGmax.prop).2 (Finset.singleton_subset_iff.mpr h)
@@ -608,28 +614,28 @@ section PureShellingTransfer
 
 private def concatFacets {ι : Type*} {m₁ m₂ : ℕ}
     (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) (i : Fin (m₁ + m₂)) : Finset ι :=
-  if h : i.1 < m₁ then F₁ ⟨i.1, h⟩ else F₂ ⟨i.1 - m₁, by omega⟩
+  if h : i.val < m₁ then F₁ ⟨i.val, h⟩ else F₂ ⟨i.val - m₁, by omega⟩
 
 private lemma concatFacets_of_lt {ι : Type*} {m₁ m₂ : ℕ}
-    (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) {i : Fin (m₁ + m₂)} (hi : i.1 < m₁) :
-    concatFacets F₁ F₂ i = F₁ ⟨i.1, hi⟩ := by
+    (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) {i : Fin (m₁ + m₂)} (hi : i.val < m₁) :
+    concatFacets F₁ F₂ i = F₁ ⟨i.val, hi⟩ := by
   rw [concatFacets]; split_ifs; rfl
 
 private lemma concatFacets_of_not_lt {ι : Type*} {m₁ m₂ : ℕ}
-    (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) {i : Fin (m₁ + m₂)} (hi : ¬ i.1 < m₁) :
-    concatFacets F₁ F₂ i = F₂ ⟨i.1 - m₁, by omega⟩ := by
+    (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) {i : Fin (m₁ + m₂)} (hi : ¬ i.val < m₁) :
+    concatFacets F₁ F₂ i = F₂ ⟨i.val - m₁, by omega⟩ := by
   rw [concatFacets]; split_ifs; rfl
 
 private lemma concatFacets_left {ι : Type*} {m₁ m₂ : ℕ}
     (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) (i : Fin m₁) :
-    concatFacets F₁ F₂ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩ = F₁ i :=
-  concatFacets_of_lt F₁ F₂ i.2
+    concatFacets F₁ F₂ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩ = F₁ i :=
+  concatFacets_of_lt F₁ F₂ i.isLt
 
 private lemma concatFacets_right {ι : Type*} {m₁ m₂ : ℕ}
     (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) (j : Fin m₂) :
-    concatFacets F₁ F₂ ⟨m₁ + j.1, Nat.add_lt_add_left j.2 m₁⟩ = F₂ j :=
-  (concatFacets_of_not_lt F₁ F₂ (Nat.not_lt.mpr (Nat.le_add_right m₁ j.1))).trans
-    (congrArg F₂ (Fin.ext (Nat.add_sub_cancel_left m₁ j.1)))
+    concatFacets F₁ F₂ ⟨m₁ + j.val, Nat.add_lt_add_left j.isLt m₁⟩ = F₂ j :=
+  (concatFacets_of_not_lt F₁ F₂ (Nat.not_lt.mpr (Nat.le_add_right m₁ j.val))).trans
+    (congrArg F₂ (Fin.ext (Nat.add_sub_cancel_left m₁ j.val)))
 
 private lemma ofFacets_concatFacets {ι : Type*} {m₁ m₂ : ℕ}
     (F₁ : Fin m₁ → Finset ι) (F₂ : Fin m₂ → Finset ι) :
@@ -638,13 +644,13 @@ private lemma ofFacets_concatFacets {ι : Type*} {m₁ m₂ : ℕ}
   rw [mem_sup, mem_ofFacets_iff, mem_ofFacets_iff, mem_ofFacets_iff]
   constructor
   · rintro ⟨hne, i, hσi⟩
-    by_cases hi : i.1 < m₁
-    · exact Or.inl ⟨hne, ⟨i.1, hi⟩, concatFacets_of_lt F₁ F₂ hi ▸ hσi⟩
-    · exact Or.inr ⟨hne, ⟨i.1 - m₁, by omega⟩, concatFacets_of_not_lt F₁ F₂ hi ▸ hσi⟩
+    by_cases hi : i.val < m₁
+    · exact Or.inl ⟨hne, ⟨i.val, hi⟩, concatFacets_of_lt F₁ F₂ hi ▸ hσi⟩
+    · exact Or.inr ⟨hne, ⟨i.val - m₁, by omega⟩, concatFacets_of_not_lt F₁ F₂ hi ▸ hσi⟩
   · rintro (⟨hne, i, hσi⟩ | ⟨hne, j, hσj⟩)
-    · exact ⟨hne, ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩,
+    · exact ⟨hne, ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩,
         by rwa [concatFacets_left]⟩
-    · exact ⟨hne, ⟨m₁ + j.1, Nat.add_lt_add_left j.2 m₁⟩, by rwa [concatFacets_right]⟩
+    · exact ⟨hne, ⟨m₁ + j.val, Nat.add_lt_add_left j.isLt m₁⟩, by rwa [concatFacets_right]⟩
 
 private lemma isShellingOrder_concatFacets {ι : Type*} [DecidableEq ι] {d m₁ m₂ : ℕ}
     {F₁ : Fin m₁ → Finset ι} {F₂ : Fin m₂ → Finset ι}
@@ -653,31 +659,32 @@ private lemma isShellingOrder_concatFacets {ι : Type*} [DecidableEq ι] {d m₁
       x ∈ F₂ j ∧ F₁ i ∩ F₂ j ⊆ F₁ k ∩ F₂ j ∧ F₁ k ∩ F₂ j = (F₂ j).erase x) :
     IsShellingOrder d (concatFacets F₁ F₂) := by
   refine isShellingOrder_iff_finset.mpr ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-  · by_cases hi : i.1 < m₁
-    · rw [concatFacets_of_lt _ _ hi]; exact (isShellingOrder_iff.mp hF₁).1 ⟨i.1, hi⟩
-    · rw [concatFacets_of_not_lt _ _ hi]; exact (isShellingOrder_iff.mp hF₂).1 ⟨i.1 - m₁, by omega⟩
-  · by_cases hj : j.1 < m₁
-    · have hi : i.1 < m₁ := Nat.lt_trans hij hj
+  · by_cases hi : i.val < m₁
+    · rw [concatFacets_of_lt _ _ hi]; exact (isShellingOrder_iff.mp hF₁).1 ⟨i.val, hi⟩
+    · rw [concatFacets_of_not_lt _ _ hi]; exact (isShellingOrder_iff.mp hF₂).1 ⟨i.val -
+        m₁, by omega⟩
+  · by_cases hj : j.val < m₁
+    · have hi : i.val < m₁ := Nat.lt_trans hij hj
       obtain ⟨k, x, hkj, hxj, hsub, hker⟩ :=
-        (isShellingOrder_iff_finset.mp hF₁).2 ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
-      refine ⟨⟨k.1, Nat.lt_of_lt_of_le k.2 (Nat.le_add_right _ _)⟩, x, hkj, ?_, ?_, ?_⟩
+        (isShellingOrder_iff_finset.mp hF₁).2 ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
+      refine ⟨⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_add_right _ _)⟩, x, hkj, ?_, ?_, ?_⟩
       · rw [concatFacets_of_lt _ _ hj]; exact hxj
       · rw [concatFacets_of_lt _ _ hi, concatFacets_of_lt _ _ hj, concatFacets_left]; exact hsub
       · rw [concatFacets_of_lt _ _ hj, concatFacets_left]; exact hker
-    · by_cases hi : i.1 < m₁
-      · obtain ⟨k, x, hxj, hsub, hker⟩ := hcross ⟨i.1, hi⟩ ⟨j.1 - m₁, by omega⟩
-        refine ⟨⟨k.1, Nat.lt_of_lt_of_le k.2 (Nat.le_add_right _ _)⟩, x,
-          Nat.lt_of_lt_of_le k.2 (Nat.not_lt.mp hj), ?_, ?_, ?_⟩
+    · by_cases hi : i.val < m₁
+      · obtain ⟨k, x, hxj, hsub, hker⟩ := hcross ⟨i.val, hi⟩ ⟨j.val - m₁, by omega⟩
+        refine ⟨⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_add_right _ _)⟩, x,
+          Nat.lt_of_lt_of_le k.isLt (Nat.not_lt.mp hj), ?_, ?_, ?_⟩
         · rw [concatFacets_of_not_lt _ _ hj]; exact hxj
         · rw [concatFacets_of_lt _ _ hi, concatFacets_of_not_lt _ _ hj, concatFacets_left]
           exact hsub
         · rw [concatFacets_of_not_lt _ _ hj, concatFacets_left]; exact hker
-      · have hij' : (⟨i.1 - m₁, by omega⟩ : Fin m₂) < ⟨j.1 - m₁, by omega⟩ :=
+      · have hij' : (⟨i.val - m₁, by omega⟩ : Fin m₂) < ⟨j.val - m₁, by omega⟩ :=
           Nat.sub_lt_sub_right (Nat.not_lt.mp hi) hij
         obtain ⟨k, x, hkj, hxj, hsub, hker⟩ :=
-          (isShellingOrder_iff_finset.mp hF₂).2 ⟨i.1 - m₁, by omega⟩ ⟨j.1 - m₁, by omega⟩ hij'
-        refine ⟨⟨m₁ + k.1, Nat.add_lt_add_left k.2 m₁⟩, x,
-          by change m₁ + k.1 < j.1; have : k.1 < j.1 - m₁ := hkj; omega, ?_, ?_, ?_⟩
+          (isShellingOrder_iff_finset.mp hF₂).2 ⟨i.val - m₁, by omega⟩ ⟨j.val - m₁, by omega⟩ hij'
+        refine ⟨⟨m₁ + k.val, Nat.add_lt_add_left k.isLt m₁⟩, x,
+          by change m₁ + k.val < j.val; have : k.val < j.val - m₁ := hkj; omega, ?_, ?_, ?_⟩
         · rw [concatFacets_of_not_lt _ _ hj]; exact hxj
         · rw [concatFacets_of_not_lt _ _ hi, concatFacets_of_not_lt _ _ hj, concatFacets_right]
           exact hsub
@@ -994,12 +1001,12 @@ theorem IsShellable.isConnected {ι : Type*} [DecidableEq ι]
         obtain ⟨w, hw⟩ := Finset.card_pos.mp
           (by rw [Finset.card_erase_of_mem hxj, hFcard ⟨n, hn⟩]; omega)
         have hwk_n : w ∈ F k ∩ F ⟨n, hn⟩ := hker ▸ hw
-        exact (ih k.1 hkn k.2 w (Finset.mem_inter.mp hwk_n).1).tail
+        exact (ih k.val hkn k.isLt w (Finset.mem_inter.mp hwk_n).1).tail
           (adj_of_mem_facet (hFmem ⟨n, hn⟩) (Finset.mem_inter.mp hwk_n).2 hu)
   have hreach_vert : ∀ u ∈ (ofFacets F).vertices, Relation.ReflTransGen (ofFacets F).Adj v₀ u := by
     intro u hu
     obtain ⟨_, i, hui⟩ := mem_ofFacets_iff.mp (mem_vertices.mp hu)
-    exact hreach_facet i.1 i.2 u (hui (Finset.mem_singleton_self u))
+    exact hreach_facet i.val i.isLt u (hui (Finset.mem_singleton_self u))
   refine isConnected_iff.mpr ⟨⟨v₀, mem_vertices_of_mem (hFmem ⟨0, hm⟩) hv₀⟩, fun u hu v hv ↦ ?_⟩
   exact (reflTransGen_symm (fun _ _ h ↦ h.symm) (hreach_vert u hu)).trans (hreach_vert v hv)
 
@@ -1045,8 +1052,8 @@ theorem IsShellable.connected_induce_oneSkeleton {ι : Type*}
   have hconn := hshell.isConnected hd hK
   have hne : Nonempty K.vertices := (isConnected_iff.mp hconn).1.to_subtype
   refine ⟨fun u v ↦ ?_⟩
-  have hrt := (isConnected_iff.mp hconn).2 u.1 u.2 v.1 v.2
-  obtain ⟨_, hreach⟩ := reachable_induce_of_reflTransGen_adj u.2 hrt
+  have hrt := (isConnected_iff.mp hconn).2 u.val u.property v.val v.property
+  obtain ⟨_, hreach⟩ := reachable_induce_of_reflTransGen_adj u.property hrt
   exact hreach
 
 /-- If a nonvoid shellable precomplex of dimension `d ≥ 1` has `K.vertices = Set.univ`, then

@@ -1,13 +1,13 @@
 module
 
-public import PaperLib.Combinatorics.Enumerative.TypeBPartition.Extension
+public import PaperLib.Combinatorics.Enumerative.TypeBPartition.Basic
+public import PaperLib.Combinatorics.TypeBStirling.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
+import PaperLib.Combinatorics.Enumerative.TypeBPartition.Extension
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Data.Fintype.Option
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -17,30 +17,36 @@ import Mathlib.Tactic.Ring
 
 This module establishes the boundary identities and triangular recurrence for the type-$B$
 Stirling numbers of the second kind $S^B(n, k)$ via the restriction-extension bijection on
-`Combinatorics.TypeBPartition`, introduces the type-$B$ falling factorial polynomials
-$(X)^B_k = \prod_{i=0}^{k-1} (X - (2i + 1))$ and scalars $(x)^B_k$, proves their scaling
-relation with the classical falling factorial, and derives the monomial basis expansion
-$X^n = \sum_{k=0}^{n} S^B(n, k) (X)^B_k$ (following Dowling, Reiner, Benoumhani, Wang, and
+`Combinatorics.TypeBPartition`, identifies `Combinatorics.TypeBPartition.stirlingB` with
+`Nat.stirlingSecondB`, and reuses the canonical type-$B$ falling factorial polynomial
+`_root_.descPochhammerB` and monomial basis expansion from
+`PaperLib.Combinatorics.TypeBStirling.Basic` (following Dowling, Reiner, Benoumhani, Wang, and
 Bagno–Garber) under standard Lean axioms.
 
 ## Main declarations
 
 - `Combinatorics.TypeBPartition.stirlingB_zero_right`,
   `Combinatorics.TypeBPartition.stirlingB_succ_succ`,
+  `Combinatorics.TypeBPartition.stirlingB_eq_stirlingSecondB`,
   `Combinatorics.TypeBPartition.stirlingB_self`,
-  `Combinatorics.TypeBPartition.stirlingB_rec`: boundary evaluations and triangular recurrence
-  $S^B(n + 1, k + 1) = S^B(n, k) + (2k + 3) S^B(n, k + 1)$.
+  `Combinatorics.TypeBPartition.stirlingB_rec`: boundary evaluations, triangular recurrence
+  $S^B(n + 1, k + 1) = S^B(n, k) + (2k + 3) S^B(n, k + 1)$, and equivalence with
+  `Nat.stirlingSecondB`.
 - `Combinatorics.TypeBPartition.descPochhammerB`,
   `Combinatorics.TypeBPartition.descFactorialB`: polynomial and scalar type-$B$ falling
-  factorials, monicity, degree, ring-homomorphism naturality, and shift identity
-  $(X - 1) (X - 2)^B_k = (X)^B_{k + 1}$.
+  factorials (reusing `_root_.descPochhammerB`), monicity, degree, ring-homomorphism naturality,
+  and shift identity $(X - 1) (X - 2)^B_k = (X)^B_{k + 1}$.
 - `Combinatorics.TypeBPartition.two_pow_mul_descPochhammer_half_sub_one`,
   `Combinatorics.TypeBPartition.descPochhammer_eval_half_sub_one`: scaling relation between
   classical and type-$B$ falling factorials over fields of characteristic zero.
 - `Combinatorics.TypeBPartition.X_pow_eq_sum_stirlingB_descPochhammerB`,
   `Combinatorics.TypeBPartition.pow_eq_sum_stirlingB_descFactorialB`: monomial expansion in the
-  type-$B$ falling factorial basis, together with small-index evaluations and concrete witness
-  `Combinatorics.TypeBPartition.stirlingB_witness_three`.
+  type-$B$ falling factorial basis, together with small-index evaluations.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +87,8 @@ partition with zero non-zero blocks places all of $[\pm n]$ into the zero block.
           | newSingleton => rw [h] at hrec; dsimp only at hrec; omega
           | toNonZero B =>
             rw [h] at hrec
-            have hle : 0 < #(restrictPred P₁).nonZeroBlocks := Finset.card_pos.mpr ⟨B.1, B.2⟩
+            have hle : 0 < #(restrictPred P₁).nonZeroBlocks :=
+              Finset.card_pos.mpr ⟨B.val, B.property⟩
             rw [card_nonZeroBlocks_eq_two_mul_card_repBlocks, ← numNonZeroBlocks_def] at hle
             dsimp only at hrec
             omega
@@ -93,7 +100,8 @@ partition with zero non-zero blocks places all of $[\pm n]$ into the zero block.
           | newSingleton => rw [h] at hrec; dsimp only at hrec; omega
           | toNonZero B =>
             rw [h] at hrec
-            have hle : 0 < #(restrictPred P₂).nonZeroBlocks := Finset.card_pos.mpr ⟨B.1, B.2⟩
+            have hle : 0 < #(restrictPred P₂).nonZeroBlocks :=
+              Finset.card_pos.mpr ⟨B.val, B.property⟩
             rw [card_nonZeroBlocks_eq_two_mul_card_repBlocks, ← numNonZeroBlocks_def] at hle
             dsimp only at hrec
             omega
@@ -180,12 +188,13 @@ theorem stirlingB_succ_succ (n k : ℕ) :
               ne_eq, extractChoice_eq_newSingleton_iff, part_succ_extendChoice_toNonZero,
               and_true]
             intro h
-            obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts ((mem_nonZeroBlocks_iff Q B.1).mp B.2).1
+            obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts
+              ((mem_nonZeroBlocks_iff Q B.val).mp B.property).1
             have hx1 : x ∈ ({((n : ℤ) + 1)} : Finset ℤ) := by
               rw [← h]; exact Finset.mem_insert_of_mem hx
             rw [Finset.mem_singleton] at hx1
             exact succ_notMem_signedRange n
-              (hx1 ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B.1).mp B.2).1 hx)
+              (hx1 ▸ Q.partition.le ((mem_nonZeroBlocks_iff Q B.val).mp B.property).1 hx)
         · intro o₁ _ o₂ _ h
           cases o₁ <;> cases o₂
           · rfl
@@ -216,13 +225,25 @@ theorem stirlingB_succ_succ (n k : ℕ) :
     rw [Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul, mul_comm, ← stirlingB_def]
   rw [hnew, hkeep]
 
+/-- Equivalence between the combinatorial set-partition count `stirlingB n k` and the canonical
+recursively defined `Nat.stirlingSecondB n k`. -/
+theorem stirlingB_eq_stirlingSecondB (n k : ℕ) :
+    stirlingB n k = Nat.stirlingSecondB n k := by
+  induction n generalizing k with
+  | zero =>
+    cases k with
+    | zero => rw [stirlingB_zero_zero, Nat.stirlingSecondB_zero_zero]
+    | succ k => rw [stirlingB_zero_succ, Nat.stirlingSecondB_zero_succ]
+  | succ n ih =>
+    cases k with
+    | zero => rw [stirlingB_zero_right, Nat.stirlingSecondB_succ_zero]
+    | succ k =>
+      rw [stirlingB_succ_succ, Nat.stirlingSecondB_succ_succ, ih k, ih (k + 1)]
+      ring
+
 /-- Diagonal identity $S^B(n, n) = 1$ for every $n \in \mathbb{N}$. -/
 @[simp, grind =] theorem stirlingB_self (n : ℕ) : stirlingB n n = 1 := by
-  induction n with
-  | zero => exact stirlingB_zero_zero
-  | succ n ih =>
-    rw [stirlingB_succ_succ, ih, stirlingB_eq_zero_of_lt (Nat.lt_succ_self n), mul_zero,
-      add_zero]
+  rw [stirlingB_eq_stirlingSecondB, Nat.stirlingSecondB_self]
 
 /-- Shifted-index form of the triangular recurrence: for $1 \le n$ and $1 \le k$,
 $S^B(n, k) = S^B(n - 1, k - 1) + (2k + 1)\, S^B(n - 1, k)$. -/
@@ -255,53 +276,55 @@ end StirlingRecurrence
 section FallingFactorialB
 
 /-- The type-$B$ falling factorial polynomial $(X)^B_k = \prod_{i=0}^{k-1} (X - (2i + 1))$ in
-`R[X]` over any ring `R`. -/
-noncomputable def descPochhammerB (R : Type*) [Ring R] : ℕ → R[X]
-  | 0 => 1
-  | k + 1 => descPochhammerB R k * (X - C (2 * (k : R) + 1))
+`R[X]` over any ring `R`, factored onto `_root_.descPochhammerB`. -/
+@[expose] noncomputable def descPochhammerB (R : Type*) [Ring R] (k : ℕ) : R[X] :=
+  _root_.descPochhammerB R k
 
 lemma descPochhammerB_def (R : Type*) [Ring R] (k : ℕ) :
     descPochhammerB R k =
       match k with
       | 0 => 1
       | k + 1 => descPochhammerB R k * (X - C (2 * (k : R) + 1)) := by
-  cases k <;> rfl
+  cases k with
+  | zero => exact _root_.descPochhammerB_zero R
+  | succ k =>
+    dsimp only
+    rw [descPochhammerB, descPochhammerB, _root_.descPochhammerB_succ_right]
+    push_cast
+    rfl
 
 @[simp, grind =] lemma descPochhammerB_zero (R : Type*) [Ring R] :
-    descPochhammerB R 0 = 1 := by rfl
+    descPochhammerB R 0 = 1 :=
+  _root_.descPochhammerB_zero R
 
 lemma descPochhammerB_succ (R : Type*) [Ring R] (k : ℕ) :
-    descPochhammerB R (k + 1) = descPochhammerB R k * (X - C (2 * (k : R) + 1)) := by rfl
+    descPochhammerB R (k + 1) = descPochhammerB R k * (X - C (2 * (k : R) + 1)) := by
+  rw [descPochhammerB, descPochhammerB, _root_.descPochhammerB_succ_right]
+  push_cast
+  rfl
 
 @[simp, grind =] lemma descPochhammerB_one (R : Type*) [Ring R] :
-    descPochhammerB R 1 = X - 1 := by
-  simp [descPochhammerB_succ]
+    descPochhammerB R 1 = X - 1 :=
+  _root_.descPochhammerB_one R
 
 /-- Product formula $(X)^B_k = \prod_{i=0}^{k-1} (X - (2i + 1))$ over any commutative ring `R`. -/
 theorem descPochhammerB_eq_prod (R : Type*) [CommRing R] (k : ℕ) :
     descPochhammerB R k = ∏ i ∈ Finset.range k, (X - C (2 * (i : R) + 1)) := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [descPochhammerB_succ, ih, Finset.prod_range_succ]
+  rw [descPochhammerB, _root_.descPochhammerB_eq_prod_range]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  push_cast
+  rfl
 
 /-- Every type-$B$ falling factorial polynomial `descPochhammerB R k` is monic over any ring
 `R`. -/
 theorem monic_descPochhammerB (R : Type*) [Ring R] (k : ℕ) :
-    (descPochhammerB R k).Monic := by
-  induction k with
-  | zero => exact monic_one
-  | succ k ih =>
-    rw [descPochhammerB_succ]
-    exact ih.mul (monic_X_sub_C _)
+    (descPochhammerB R k).Monic :=
+  _root_.monic_descPochhammerB R k
 
 /-- The degree of `descPochhammerB R k` equals `k` over any nontrivial ring `R`. -/
 @[simp, grind =] theorem natDegree_descPochhammerB (R : Type*) [Ring R] [Nontrivial R]
-    (k : ℕ) : (descPochhammerB R k).natDegree = k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [descPochhammerB_succ, (monic_descPochhammerB R k).natDegree_mul (monic_X_sub_C _),
-      ih, natDegree_X_sub_C]
+    (k : ℕ) : (descPochhammerB R k).natDegree = k :=
+  _root_.natDegree_descPochhammerB R k
 
 /-- Shift identity $(X - 1) \cdot (X - 2)^B_k = (X)^B_{k + 1}$ over any commutative ring `R`. -/
 theorem X_sub_one_mul_descPochhammerB_comp_X_sub_two (R : Type*) [CommRing R] (k : ℕ) :
@@ -309,8 +332,8 @@ theorem X_sub_one_mul_descPochhammerB_comp_X_sub_two (R : Type*) [CommRing R] (k
   induction k with
   | zero => simp [descPochhammerB_succ]
   | succ k ih =>
-    rw [descPochhammerB_succ, mul_comp, ← mul_assoc, ih, descPochhammerB_succ, sub_comp, X_comp,
-      C_comp]
+    rw [descPochhammerB_succ R k, mul_comp, ← mul_assoc, ih,
+      descPochhammerB_succ R (k + 1), sub_comp, X_comp, C_comp]
     congr 1
     rw [sub_sub, ← map_add]
     congr 2
@@ -319,10 +342,8 @@ theorem X_sub_one_mul_descPochhammerB_comp_X_sub_two (R : Type*) [CommRing R] (k
 
 /-- Ring-homomorphism naturality for `descPochhammerB`. -/
 @[simp, grind =] theorem descPochhammerB_map {R S : Type*} [Ring R] [Ring S] (f : R →+* S)
-    (k : ℕ) : (descPochhammerB R k).map f = descPochhammerB S k := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [descPochhammerB_succ, ih, map_ofNat]
+    (k : ℕ) : (descPochhammerB R k).map f = descPochhammerB S k :=
+  _root_.descPochhammerB_map f k
 
 /-- The type-$B$ falling factorial scalar $(x)^B_k = \prod_{i=0}^{k-1} (x - (2i + 1))$ in any
 commutative ring `R`. -/
@@ -347,10 +368,8 @@ lemma descFactorialB_succ {R : Type*} [CommRing R] (x : R) (k : ℕ) :
 /-- Evaluating `descPochhammerB R k` at `x : R` yields `descFactorialB x k`. -/
 @[simp, grind =] theorem eval_descPochhammerB {R : Type*} [CommRing R] (k : ℕ) (x : R) :
     (descPochhammerB R k).eval x = descFactorialB x k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [descPochhammerB_succ, eval_mul, ih, eval_sub, eval_X, eval_C, descFactorialB_succ]
+  rw [descPochhammerB_eq_prod, descFactorialB_def, eval_prod]
+  simp only [eval_sub, eval_X, eval_C]
 
 /-- Polynomial scaling relation between classical and type-$B$ falling factorials over any field
 `K` of characteristic zero:
@@ -401,64 +420,10 @@ ring `R`:
 theorem X_pow_eq_sum_stirlingB_descPochhammerB (R : Type*) [CommRing R] (n : ℕ) :
     (X : R[X]) ^ n =
       ∑ k ∈ Finset.range (n + 1), (stirlingB n k : R[X]) * descPochhammerB R k := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, Finset.sum_mul]
-    have hstep : ∀ k : ℕ,
-        descPochhammerB R k * X =
-          descPochhammerB R (k + 1) + C (2 * (k : R) + 1) * descPochhammerB R k := by
-      intro k
-      rw [descPochhammerB_succ]
-      ring
-    have hlhs :
-        ∑ k ∈ Finset.range (n + 1), (stirlingB n k : R[X]) * descPochhammerB R k * X =
-          ∑ k ∈ Finset.range (n + 1), (stirlingB n k : R[X]) * descPochhammerB R (k + 1) +
-            ∑ k ∈ Finset.range (n + 1),
-              (stirlingB n k : R[X]) * C (2 * (k : R) + 1) * descPochhammerB R k := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [mul_assoc, hstep k, mul_add]
-      ring
-    rw [hlhs]
-    have hrhs_split :
-        ∑ k ∈ Finset.range (n + 2), (stirlingB (n + 1) k : R[X]) * descPochhammerB R k =
-          (stirlingB (n + 1) 0 : R[X]) * descPochhammerB R 0 +
-            ∑ k ∈ Finset.range (n + 1),
-              (stirlingB (n + 1) (k + 1) : R[X]) * descPochhammerB R (k + 1) := by
-      rw [Finset.sum_range_succ']
-      simp [add_comm]
-    rw [hrhs_split]
-    simp_rw [stirlingB_succ_succ, Nat.cast_add, Nat.cast_mul, add_mul]
-    rw [Finset.sum_add_distrib]
-    have h2split :
-        ∑ k ∈ Finset.range (n + 1),
-            (stirlingB n k : R[X]) * C (2 * (k : R) + 1) * descPochhammerB R k =
-          (stirlingB (n + 1) 0 : R[X]) * descPochhammerB R 0 +
-            ∑ k ∈ Finset.range n,
-              (stirlingB n (k + 1) : R[X]) * C (2 * ((k + 1 : ℕ) : R) + 1) *
-                descPochhammerB R (k + 1) := by
-      rw [Finset.sum_range_succ']
-      simp [stirlingB_zero_right, add_comm]
-    have h2rhs :
-        ∑ k ∈ Finset.range (n + 1),
-            ((2 * k + 3 : ℕ) : R[X]) * (stirlingB n (k + 1) : R[X]) *
-              descPochhammerB R (k + 1) =
-          ∑ k ∈ Finset.range n,
-            (stirlingB n (k + 1) : R[X]) * C (2 * ((k + 1 : ℕ) : R) + 1) *
-              descPochhammerB R (k + 1) := by
-      rw [Finset.sum_range_succ, stirlingB_eq_zero_of_lt (Nat.lt_succ_self n), Nat.cast_zero,
-        mul_zero, zero_mul, add_zero]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hC : ((2 * k + 3 : ℕ) : R[X]) = C (2 * ((k + 1 : ℕ) : R) + 1) := by
-        rw [← C_eq_natCast]
-        congr 1
-        push_cast
-        ring
-      rw [hC]
-      ring
-    rw [h2split, h2rhs]
-    ring
+  rw [_root_.X_pow_eq_sum_stirlingSecondB_descPochhammerB R n]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [stirlingB_eq_stirlingSecondB, smul_eq_C_mul, C_eq_natCast]
+  rfl
 
 /-- Scalar monomial expansion (Dowling, Bagno–Garber): for any commutative ring `R`, $x \in R$,
 and $n \in \mathbb{N}$,
@@ -467,15 +432,15 @@ and $n \in \mathbb{N}$,
 \] -/
 theorem pow_eq_sum_stirlingB_descFactorialB {R : Type*} [CommRing R] (x : R) (n : ℕ) :
     x ^ n = ∑ k ∈ Finset.range (n + 1), (stirlingB n k : R) * descFactorialB x k := by
-  have h := congrArg (Polynomial.evalRingHom x) (X_pow_eq_sum_stirlingB_descPochhammerB R n)
-  simp only [map_pow, map_sum, map_mul, coe_evalRingHom, eval_X, eval_natCast,
-    eval_descPochhammerB] at h
-  exact h
+  rw [_root_.pow_eq_sum_stirlingSecondB_mul_descPochhammerB_eval n x]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [stirlingB_eq_stirlingSecondB, ← eval_descPochhammerB]
+  rfl
 
 /-- Concrete third-row evaluation and basis-expansion witness at $n = 3$:
 $S^B(3, 0, 1, 2, 3) = (1, 13, 9, 1)$, $X^3 = \sum_{k=0}^{3} S^B(3, k) (X)^B_k$ in $\mathbb{Z}[X]$,
 and $5^3 = \sum_{k=0}^{3} S^B(3, k) (5)^B_k = 125$. -/
-theorem stirlingB_witness_three :
+private theorem stirlingB_witness_three :
     stirlingB 3 0 = 1 ∧ stirlingB 3 1 = 13 ∧ stirlingB 3 2 = 9 ∧ stirlingB 3 3 = 1 ∧
       (X : ℤ[X]) ^ 3 =
         ∑ k ∈ Finset.range 4, (stirlingB 3 k : ℤ[X]) * descPochhammerB ℤ k ∧

@@ -67,6 +67,11 @@ specializations and concrete non-vacuity witnesses:
   `EuclideanGeometry.volume_real_ball_inter_unitBalls_fin_three`,
   `EuclideanGeometry.exists_ballOverlap_witness_fin_two`,
   `EuclideanGeometry.exists_ballOverlap_witness_fin_three`.
+
+## References
+
+* Alexey Solyanik, *On the Central Maximal Function in $\mathbb{R}^n$*, arXiv:2609.27687 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ theorem incompleteBeta_le_beta {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) (z : ℝ)
 /-- Exact evaluation at $(1, 1)$: for $z \in [0, 1]$, $\mathrm{B}(1, 1; z) = z$. -/
 theorem incompleteBeta_one_one {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
     incompleteBeta 1 1 z = z := by
-  rw [incompleteBeta_def, ProbabilityTheory.beta_one_right one_pos, div_one, one_mul,
+  rw [incompleteBeta_def, ProbabilityTheory.beta_one_right zero_le_one, div_one, one_mul,
     TauCeti.regularizedIncompleteBeta_one_right one_pos hz.1 hz.2, Real.rpow_one]
 
 /-- Exact polynomial evaluation at $(2, 2)$: for $z \in [0, 1]$,

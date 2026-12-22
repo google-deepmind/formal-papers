@@ -45,6 +45,12 @@ Hilbert-space operators and finite-dimensional matrices over `𝕜 ∈ {ℝ, ℂ
   matrix-level `L2Operator` BKS and Gram square-root perturbation inequalities.
 * `Matrix.exists_cfcSqrt_bks_sharp_noncommuting_finTwo`: `Fin 2` equality-attainment,
   strict constant-`1` sharpness, and non-commuting PSD witness.
+
+## References
+
+* Frank E. Curtis, Shima Dezfulian, Andreas Waechter, *An Interior-Point Algorithm for
+  Continuous Nonlinearly Constrained Optimization with Noisy Function and Derivative
+  Evaluations*, arXiv:2502.11302 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

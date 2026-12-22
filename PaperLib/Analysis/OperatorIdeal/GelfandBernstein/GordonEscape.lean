@@ -17,7 +17,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 This module proves Gordon's escape-through-a-mesh theorem (1988) from `gordon_gaussian_minmax`
 and derives the Low $M^*$-estimate upper bound for finite-dimensional Gelfand numbers
-$c_m(\mathrm{id} : \ell_p^N(\mathbb{R}) \to \ell_2^N(\mathbb{R}))$ ($1 < p \le 2$), under
+$c_m(\mathrm{id}: \ell_p^N(\mathbb{R}) \to \ell_2^N(\mathbb{R}))$ ($1 < p \le 2$), under
 standard Lean axioms.
 
 ## Main results
@@ -27,7 +27,7 @@ standard Lean axioms.
   `m × N` matrix whose kernel obeys `‖x‖₂ ≤ C_p min(1, N^(1 - 1/p) m^(-1/2)) ‖x‖_p`.
 
 *:
-  * `\label{thm:oi-gb-gordon-escape}`: `gordon_escape_through_mesh`,
+  * `gordon_escape_through_mesh`,
     `gelfandNumber_lpFin_two_real_le`.
 
 ## References
@@ -196,7 +196,8 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
     have : Nonempty T := hTne.to_subtype
     have : Nonempty U := hUne.to_subtype
     have hgordon := gordon_gaussian_minmax (ι := T) (κ := U)
-      (fun y ↦ y.1) (fun u ↦ u.1) (fun y ↦ hS_sphere y.1 (hTS y.1 y.2)) (fun u ↦ hUsph u.1 u.2)
+      (fun y ↦ y.val) (fun u ↦ u.val) (fun y ↦ hS_sphere y.val (hTS y.val y.property))
+          (fun u ↦ hUsph u.val u.property)
     -- Bound the left-hand side of Gordon from below by gap
     have hint_hnorm : Integrable (fun h : Fin m → ℝ ↦ √(∑ s : Fin m, (h s) ^ 2))
         (stdGaussianPi (Fin m)) := by
@@ -216,7 +217,7 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
           linarith
       exact hsq_le Finset.univ
     have hcont_sup_T : Continuous (fun g : Fin N → ℝ ↦
-        Finset.univ.sup' Finset.univ_nonempty fun y : T ↦ ∑ r : Fin N, g r * y.1 r) := by
+        Finset.univ.sup' Finset.univ_nonempty fun y : T ↦ ∑ r : Fin N, g r * y.val r) := by
       have hsup : ∀ {γ : Type} (s : Finset γ) (hs : s.Nonempty) (F : γ → (Fin N → ℝ) → ℝ),
           (∀ c ∈ s, Continuous (F c)) → Continuous (fun g ↦ s.sup' hs fun c ↦ F c g) := by
         intro γ s hs F hF
@@ -226,36 +227,36 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
           simpa [Finset.sup'_cons ht _] using (hF a (Finset.mem_cons_self a t)).max
             (ih fun c hc ↦ hF c (Finset.mem_cons_of_mem hc))
       exact hsup Finset.univ Finset.univ_nonempty
-        (fun (y : T) (g : Fin N → ℝ) ↦ ∑ r : Fin N, g r * y.1 r) fun y _ ↦ by fun_prop
+        (fun (y : T) (g : Fin N → ℝ) ↦ ∑ r : Fin N, g r * y.val r) fun y _ ↦ by fun_prop
     have hint_supT : Integrable (fun g : Fin N → ℝ ↦
-        Finset.univ.sup' Finset.univ_nonempty fun y : T ↦ ∑ r : Fin N, g r * y.1 r)
+        Finset.univ.sup' Finset.univ_nonempty fun y : T ↦ ∑ r : Fin N, g r * y.val r)
         (stdGaussianPi (Fin N)) := by
-      let C : ℝ := ∑ y : T, ∑ r : Fin N, |y.1 r|
+      let C : ℝ := ∑ y : T, ∑ r : Fin N, |y.val r|
       refine ((integrable_sum_abs_stdGaussianPi (Fin N)).const_mul C).mono'
         hcont_sup_T.aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
       rw [Real.norm_eq_abs]
       obtain ⟨y₀, _, hy₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-        (fun y : T ↦ ∑ r : Fin N, g r * y.1 r)
+        (fun y : T ↦ ∑ r : Fin N, g r * y.val r)
       rw [hy₀]
-      calc |∑ r : Fin N, g r * y₀.1 r|
-          ≤ ∑ r : Fin N, |y₀.1 r| * |g r| := by
-            simpa [abs_mul, mul_comm] using Finset.abs_sum_le_sum_abs (fun r ↦ g r * y₀.1 r) _
-        _ ≤ ∑ r : Fin N, |y₀.1 r| * (∑ r' : Fin N, |g r'|) :=
+      calc |∑ r : Fin N, g r * y₀.val r|
+          ≤ ∑ r : Fin N, |y₀.val r| * |g r| := by
+            simpa [abs_mul, mul_comm] using Finset.abs_sum_le_sum_abs (fun r ↦ g r * y₀.val r) _
+        _ ≤ ∑ r : Fin N, |y₀.val r| * (∑ r' : Fin N, |g r'|) :=
             Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left
               (Finset.single_le_sum (f := fun r' : Fin N ↦ |g r'|)
                 (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ r)) (abs_nonneg _)
         _ ≤ C * ∑ r' : Fin N, |g r'| := by
             rw [← Finset.sum_mul]
             exact mul_le_mul_of_nonneg_right
-              (Finset.single_le_sum (f := fun y : T ↦ ∑ r : Fin N, |y.1 r|)
+              (Finset.single_le_sum (f := fun y : T ↦ ∑ r : Fin N, |y.val r|)
                 (fun y _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ y₀))
               (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
     have hint_supU : Integrable (fun h : Fin m → ℝ ↦
-        Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ∑ s : Fin m, h s * u.1 s)
+        Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ∑ s : Fin m, h s * u.val s)
         (stdGaussianPi (Fin m)) := by
-      let C : ℝ := ∑ u : U, ∑ s : Fin m, |u.1 s|
+      let C : ℝ := ∑ u : U, ∑ s : Fin m, |u.val s|
       have hcont : Continuous (fun h : Fin m → ℝ ↦
-          Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ∑ s : Fin m, h s * u.1 s) := by
+          Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ∑ s : Fin m, h s * u.val s) := by
         have hsup : ∀ {γ : Type} (s : Finset γ) (hs : s.Nonempty) (F : γ → (Fin m → ℝ) → ℝ),
             (∀ c ∈ s, Continuous (F c)) → Continuous (fun h ↦ s.sup' hs fun c ↦ F c h) := by
           intro γ s hs F hF
@@ -265,62 +266,62 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
             simpa [Finset.sup'_cons ht _] using (hF a (Finset.mem_cons_self a t)).max
               (ih fun c hc ↦ hF c (Finset.mem_cons_of_mem hc))
         exact hsup Finset.univ Finset.univ_nonempty
-          (fun (u : U) (h : Fin m → ℝ) ↦ ∑ s : Fin m, h s * u.1 s) fun u _ ↦ by fun_prop
+          (fun (u : U) (h : Fin m → ℝ) ↦ ∑ s : Fin m, h s * u.val s) fun u _ ↦ by fun_prop
       refine ((integrable_sum_abs_stdGaussianPi (Fin m)).const_mul C).mono'
         hcont.aestronglyMeasurable (ae_of_all _ fun h ↦ ?_)
       rw [Real.norm_eq_abs]
       obtain ⟨u₀, _, hu₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-        (fun u : U ↦ ∑ s : Fin m, h s * u.1 s)
+        (fun u : U ↦ ∑ s : Fin m, h s * u.val s)
       rw [hu₀]
-      calc |∑ s : Fin m, h s * u₀.1 s|
-          ≤ ∑ s : Fin m, |u₀.1 s| * |h s| := by
-            simpa [abs_mul, mul_comm] using Finset.abs_sum_le_sum_abs (fun s ↦ h s * u₀.1 s) _
-        _ ≤ ∑ s : Fin m, |u₀.1 s| * (∑ s' : Fin m, |h s'|) :=
+      calc |∑ s : Fin m, h s * u₀.val s|
+          ≤ ∑ s : Fin m, |u₀.val s| * |h s| := by
+            simpa [abs_mul, mul_comm] using Finset.abs_sum_le_sum_abs (fun s ↦ h s * u₀.val s) _
+        _ ≤ ∑ s : Fin m, |u₀.val s| * (∑ s' : Fin m, |h s'|) :=
             Finset.sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left
               (Finset.single_le_sum (f := fun s' : Fin m ↦ |h s'|)
                 (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ s)) (abs_nonneg _)
         _ ≤ C * ∑ s' : Fin m, |h s'| := by
             rw [← Finset.sum_mul]
             exact mul_le_mul_of_nonneg_right
-              (Finset.single_le_sum (f := fun u : U ↦ ∑ s : Fin m, |u.1 s|)
+              (Finset.single_le_sum (f := fun u : U ↦ ∑ s : Fin m, |u.val s|)
                 (fun u _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ u₀))
               (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
     have hsupT_le : ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun y : T ↦
-        ∑ r : Fin N, g r * y.1 r) ∂(stdGaussianPi (Fin N)) ≤
+        ∑ r : Fin N, g r * y.val r) ∂(stdGaussianPi (Fin N)) ≤
         ∫ g, f g ∂(stdGaussianPi (Fin N)) :=
       integral_mono hint_supT hf_int fun g ↦
-        Finset.sup'_le _ _ fun y _ ↦ hf_dom y.1 (hTS y.1 y.2) g
+        Finset.sup'_le _ _ fun y _ ↦ hf_dom y.val (hTS y.val y.property) g
     have hsupU_ge : (1 / 2 : ℝ) * ∫ h, √(∑ s : Fin m, (h s) ^ 2) ∂(stdGaussianPi (Fin m)) ≤
-        ∫ h, Finset.univ.sup' Finset.univ_nonempty (fun u : U ↦ ∑ s : Fin m, h s * u.1 s)
+        ∫ h, Finset.univ.sup' Finset.univ_nonempty (fun u : U ↦ ∑ s : Fin m, h s * u.val s)
           ∂(stdGaussianPi (Fin m)) := by
       rw [← integral_const_mul]
       refine integral_mono (hint_hnorm.const_mul _) hint_supU fun h ↦ ?_
       refine (hU_lb h).trans ?_
       exact Finset.sup'_le _ _ fun u hu ↦
-        Finset.le_sup' (f := fun u' : U ↦ ∑ s : Fin m, h s * u'.1 s) (Finset.mem_univ ⟨u, hu⟩)
+        Finset.le_sup' (f := fun u' : U ↦ ∑ s : Fin m, h s * u'.val s) (Finset.mem_univ ⟨u, hu⟩)
     -- Bound the RHS of Gordon above by 𝔼[min_{y ∈ T} ‖G y‖₂]
     let minG : (Fin m × Fin N → ℝ) → ℝ := fun G ↦
       Finset.univ.inf' Finset.univ_nonempty fun y : T ↦
-        √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.1 r) ^ 2)
+        √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.val r) ^ 2)
     have hpt_le : ∀ G : Fin m × Fin N → ℝ,
         (Finset.univ.inf' Finset.univ_nonempty fun y : T ↦
           Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r) ≤ minG G := by
+            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r) ≤ minG G := by
       intro G
       refine Finset.le_inf' _ _ fun y _ ↦ ?_
       refine (Finset.inf'_le (fun y' : T ↦
         Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-          ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y'.1 r) (Finset.mem_univ y)).trans ?_
+          ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y'.val r) (Finset.mem_univ y)).trans ?_
       refine Finset.sup'_le _ _ fun u _ ↦ ?_
-      have heq : ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r =
-          ∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.1 r) * u.1 s := by
+      have heq : ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r =
+          ∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.val r) * u.val s := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun r _ ↦ by ring
       rw [heq]
       have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-        (fun s : Fin m ↦ ∑ r : Fin N, G (s, r) * y.1 r) (fun s : Fin m ↦ u.1 s)
-      rw [hUsph u.1 u.2, mul_one] at hcs
+        (fun s : Fin m ↦ ∑ r : Fin N, G (s, r) * y.val r) (fun s : Fin m ↦ u.val s)
+      rw [hUsph u.val u.property, mul_one] at hcs
       exact (le_abs_self _).trans (Real.abs_le_sqrt hcs)
     have hminG_int : Integrable minG (stdGaussianPi (Fin m × Fin N)) := by
       have hcont : Continuous minG := by
@@ -335,10 +336,10 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
               (ih fun c hc ↦ hF c (Finset.mem_cons_of_mem hc))
         exact hinf Finset.univ Finset.univ_nonempty
           (fun (y : T) (G : Fin m × Fin N → ℝ) ↦
-            √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.1 r) ^ 2)) fun y _ ↦ by fun_prop
+            √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.val r) ^ 2)) fun y _ ↦ by fun_prop
       refine hnormF_int.mono' hcont.aestronglyMeasurable (ae_of_all _ fun G ↦ ?_)
       obtain ⟨y₀, _, hy₀⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-        (fun y : T ↦ √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.1 r) ^ 2))
+        (fun y : T ↦ √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y.val r) ^ 2))
       rw [Real.norm_eq_abs,
         abs_of_nonneg (by dsimp only [minG]; rw [hy₀]; exact Real.sqrt_nonneg _)]
       dsimp only [minG]; rw [hy₀]
@@ -346,12 +347,12 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
       rw [Fintype.sum_prod_type]
       refine Finset.sum_le_sum fun s _ ↦ ?_
       have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-        (fun r : Fin N ↦ G (s, r)) (fun r : Fin N ↦ y₀.1 r)
-      rwa [hS_sphere y₀.1 (hTS y₀.1 y₀.2), mul_one] at hcs
+        (fun r : Fin N ↦ G (s, r)) (fun r : Fin N ↦ y₀.val r)
+      rwa [hS_sphere y₀.val (hTS y₀.val y₀.property), mul_one] at hcs
     have hRHS_int : Integrable (fun G : Fin m × Fin N → ℝ ↦
         Finset.univ.inf' Finset.univ_nonempty fun y : T ↦
           Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r)
+            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r)
         (stdGaussianPi (Fin m × Fin N)) := by
       refine hnormF_int.mono' ?_ (ae_of_all _ fun G ↦ ?_)
       · have hsup : ∀ {γ : Type} (s : Finset γ) (hs : s.Nonempty)
@@ -375,31 +376,32 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
         exact (hinf Finset.univ Finset.univ_nonempty
           (fun (y : T) (G : Fin m × Fin N → ℝ) ↦
             Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-              ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r) fun y _ ↦
+              ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r) fun y _ ↦
           hsup Finset.univ Finset.univ_nonempty
             (fun (u : U) (G : Fin m × Fin N → ℝ) ↦
-              ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r)
+              ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r)
             fun u _ ↦ by fun_prop).aestronglyMeasurable
       · rw [Real.norm_eq_abs, abs_le]
         obtain ⟨y₀, _, hy₀⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
           (fun y : T ↦ Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y.1 r)
+            ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y.val r)
         obtain ⟨u₀, _, hu₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-          (fun u : U ↦ ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.1 s * y₀.1 r)
+          (fun u : U ↦ ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u.val s * y₀.val r)
         rw [hy₀, hu₀]
-        have hbd : |∑ s : Fin m, ∑ r : Fin N, G (s, r) * u₀.1 s * y₀.1 r| ≤
+        have hbd : |∑ s : Fin m, ∑ r : Fin N, G (s, r) * u₀.val s * y₀.val r| ≤
             √(∑ sr : Fin m × Fin N, (G sr) ^ 2) := by
-          have heq : ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u₀.1 s * y₀.1 r =
-              ∑ sr : Fin m × Fin N, G sr * (u₀.1 sr.1 * y₀.1 sr.2) := by
+          have heq : ∑ s : Fin m, ∑ r : Fin N, G (s, r) * u₀.val s * y₀.val r =
+              ∑ sr : Fin m × Fin N, G sr * (u₀.val sr.1 * y₀.val sr.2) := by
             rw [Fintype.sum_prod_type]
             refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun r _ ↦ by ring
           rw [heq]
           have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-            (fun sr : Fin m × Fin N ↦ G sr) (fun sr : Fin m × Fin N ↦ u₀.1 sr.1 * y₀.1 sr.2)
-          have hunit : ∑ sr : Fin m × Fin N, (u₀.1 sr.1 * y₀.1 sr.2) ^ 2 = 1 := by
+            (fun sr : Fin m × Fin N ↦ G sr) (fun sr : Fin m × Fin N ↦ u₀.val sr.1 * y₀.val sr.2)
+          have hunit : ∑ sr : Fin m × Fin N, (u₀.val sr.1 * y₀.val sr.2) ^ 2 = 1 := by
             rw [Fintype.sum_prod_type]
-            simp only [mul_pow, ← Finset.mul_sum, hS_sphere y₀.1 (hTS y₀.1 y₀.2), mul_one,
-              hUsph u₀.1 u₀.2]
+            simp only [mul_pow, ← Finset.mul_sum, hS_sphere y₀.val
+                (hTS y₀.val y₀.property), mul_one,
+              hUsph u₀.val u₀.property]
           rw [hunit, mul_one] at hcs
           exact Real.abs_le_sqrt hcs
         exact abs_le.mp hbd
@@ -432,7 +434,7 @@ theorem gordon_escape_through_mesh {m N : ℕ} (hm : 1 ≤ m)
     have hle_y : minG G ≤ √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y r) ^ 2) := by
       let ySub : T := ⟨y, hTfin.mem_toFinset.mpr hyT⟩
       exact Finset.inf'_le
-        (f := fun y' : T ↦ √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y'.1 r) ^ 2))
+        (f := fun y' : T ↦ √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y'.val r) ^ 2))
         (Finset.mem_univ ySub)
     have hy_gt : δ * √(∑ sr : Fin m × Fin N, (G sr) ^ 2) <
         √(∑ s : Fin m, (∑ r : Fin N, G (s, r) * y r) ^ 2) :=

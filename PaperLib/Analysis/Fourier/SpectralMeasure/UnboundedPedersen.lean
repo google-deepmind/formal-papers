@@ -39,6 +39,11 @@ subsets $\Omega \subseteq \mathbb{R}^d$:
 * `MeasureTheory.hasMomentumExtensionProperty_iff_isUnboundedSpectralSet_of_isConnected`
 * `MeasureTheory.hasMomentumExtensionProperty_univ`
 * `MeasureTheory.not_isUnboundedSpectralSet_halfLineSet`
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -498,9 +503,9 @@ private abbrev CcBall (x₀ : EuclideanSpace ℝ (Fin d)) (r₀ : ℝ) :=
   {φ : EuclideanSpace ℝ (Fin d) → ℂ // Continuous φ ∧ tsupport φ ⊆ ball x₀ r₀}
 
 private theorem memLp_ccBall {Ω : Set (EuclideanSpace ℝ (Fin d))} {x₀ : EuclideanSpace ℝ (Fin d)}
-    {r₀ : ℝ} (φ : CcBall x₀ r₀) : MemLp φ.1 2 (volume.restrict Ω) :=
-  (φ.2.1.memLp_of_hasCompactSupport ((isCompact_closedBall x₀ r₀).of_isClosed_subset
-    (isClosed_tsupport _) (φ.2.2.trans ball_subset_closedBall))).mono_measure
+    {r₀ : ℝ} (φ : CcBall x₀ r₀) : MemLp φ.val 2 (volume.restrict Ω) :=
+  (φ.property.1.memLp_of_hasCompactSupport ((isCompact_closedBall x₀ r₀).of_isClosed_subset
+    (isClosed_tsupport _) (φ.property.2.trans ball_subset_closedBall))).mono_measure
     Measure.restrict_le_self
 
 private lemma subset_local_ball_of_isConnected {Ω : Set (EuclideanSpace ℝ (Fin d))}
@@ -561,17 +566,18 @@ private lemma forall_cc_of_local_ball {Ω : Set (EuclideanSpace ℝ (Fin d))} (h
     ∀ φ, Continuous φ → HasCompactSupport φ → tsupport φ ⊆ Ω → Q φ := by
   have hloc := subset_local_ball_of_isConnected hopen hconn hr₀ hx₀ hball₀ Q hQ_base hQ_shift
   intro φ hφc hφk hφs
-  have hcov : ∀ x : tsupport φ, ∃ ε > 0, ball x.1 ε ⊆ Ω ∧
-      ∀ ψ, Continuous ψ → tsupport ψ ⊆ ball x.1 ε → Q ψ := fun x ↦ hloc x.1 (hφs x.2)
+  have hcov : ∀ x : tsupport φ, ∃ ε > 0, ball x.val ε ⊆ Ω ∧
+      ∀ ψ, Continuous ψ → tsupport ψ ⊆ ball x.val ε → Q ψ := fun x ↦ hloc x.val (hφs x.property)
   choose ε hε_pos hε_Ω hε_Q using hcov
-  obtain ⟨fin, hfin⟩ := hφk.isCompact.elim_finite_subcover (fun x : tsupport φ ↦ ball x.1 (ε x))
+  obtain ⟨fin, hfin⟩ := hφk.isCompact.elim_finite_subcover (fun x : tsupport φ ↦ ball x.val (ε x))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hε_pos _)⟩)
   let e : Fin fin.card ≃ fin := fin.equivFin.symm
-  let Ucov : Fin fin.card → Set (EuclideanSpace ℝ (Fin d)) := fun i ↦ ball (e i).1.1 (ε (e i).1)
+  let Ucov : Fin fin.card → Set (EuclideanSpace ℝ (Fin d)) :=
+    fun i ↦ ball (e i).val.val (ε (e i).val)
   have hUcov_sub : tsupport φ ⊆ ⋃ i, Ucov i := fun x hx ↦ by
     obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp (hfin hx)
     refine mem_iUnion.mpr ⟨fin.equivFin ⟨a, ha⟩, ?_⟩
-    change x ∈ ball (e (fin.equivFin ⟨a, ha⟩)).1.1 (ε (e (fin.equivFin ⟨a, ha⟩)).1)
+    change x ∈ ball (e (fin.equivFin ⟨a, ha⟩)).val.val (ε (e (fin.equivFin ⟨a, ha⟩)).val)
     have heq : e (fin.equivFin ⟨a, ha⟩) = ⟨a, ha⟩ := fin.equivFin.symm_apply_apply _
     rw [heq]; exact hxa
   obtain ⟨χ, hχ_supp, hχ_sum, _, _⟩ :=
@@ -579,11 +585,11 @@ private lemma forall_cc_of_local_ball {Ω : Set (EuclideanSpace ℝ (Fin d))} (h
   let piece : Fin fin.card → EuclideanSpace ℝ (Fin d) → ℂ := fun i x ↦ (χ i x : ℂ) * φ x
   have hpiece (i : Fin fin.card) : Continuous (piece i) ∧ HasCompactSupport (piece i) ∧
       tsupport (piece i) ⊆ Ω ∧ Q (piece i) := by
-    have hs : tsupport (piece i) ⊆ ball (e i).1.1 (ε (e i).1) :=
+    have hs : tsupport (piece i) ⊆ ball (e i).val.val (ε (e i).val) :=
       tsupport_mul_subset_left.trans ((tsupport_comp_subset Complex.ofReal_zero (χ i)).trans
         (hχ_supp i))
     have hc : Continuous (piece i) := (Complex.ofRealCLM.continuous.comp (χ i).continuous).mul hφc
-    exact ⟨hc, hφk.mul_left, hs.trans (hε_Ω (e i).1), hε_Q (e i).1 (piece i) hc hs⟩
+    exact ⟨hc, hφk.mul_left, hs.trans (hε_Ω (e i).val), hε_Q (e i).val (piece i) hc hs⟩
   have hsum_eq : φ = fun x ↦ ∑ i : Fin fin.card, piece i x := funext fun x ↦ by
     dsimp only [piece]; rw [← Finset.sum_mul]
     by_cases hxT : x ∈ tsupport φ
@@ -617,11 +623,11 @@ private lemma denseRange_unitaryBall_linearCombination {Ω : Set (EuclideanSpace
     (hH : IsCommutingMomentumExtension Ω H) {x₀ : EuclideanSpace ℝ (Fin d)} {r₀ : ℝ} (hr₀ : 0 < r₀)
     (hx₀ : x₀ ∈ Ω) (hball₀ : ball x₀ r₀ ⊆ Ω) :
     DenseRange (Finsupp.linearCombination ℂ (fun p : EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀ ↦
-      unitaryRepOfMomentumExtension hH p.1 ((memLp_ccBall p.2).toLp p.2.1))) := by
+      unitaryRepOfMomentumExtension hH p.1 ((memLp_ccBall p.2).toLp p.2.val))) := by
   let U := unitaryRepOfMomentumExtension hH
   let hU := isEuclideanUnitaryRep_unitaryRepOfMomentumExtension hH
   let v : EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀ → Lp ℂ 2 (volume.restrict Ω) :=
-    fun p ↦ U p.1 ((memLp_ccBall p.2).toLp p.2.1)
+    fun p ↦ U p.1 ((memLp_ccBall p.2).toLp p.2.val)
   let K : Submodule ℂ (Lp ℂ 2 (volume.restrict Ω)) :=
     (Submodule.span ℂ (Set.range v)).topologicalClosure
   have hK_closed : IsClosed (K : Set (Lp ℂ 2 (volume.restrict Ω))) :=
@@ -691,24 +697,25 @@ theorem hasSpectralPairMeasure_of_isCommutingMomentumExtension_of_isConnected
   have hball₀ : ball x₀ r₀ ⊆ Ω := fun x hx ↦
     hball3 (mem_closedBall.mpr ((mem_ball.mp hx).le.trans (by linarith)))
   obtain ⟨μ, hμ_loc, hconstruct⟩ := local_spectralMeasure_construct_pos hopen hH hr₀ hball3
-  have hF_mem (φ : CcBall x₀ r₀) : MemLp (𝓕 φ.1) 2 μ :=
-    memLp_fourier_of_ball φ.2.1 φ.2.2 (memLp_ccBall φ)
-      (hconstruct φ.1 φ.2.1 φ.2.2 (memLp_ccBall φ))
+  have hF_mem (φ : CcBall x₀ r₀) : MemLp (𝓕 φ.val) 2 μ :=
+    memLp_fourier_of_ball φ.property.1 φ.property.2 (memLp_ccBall φ)
+      (hconstruct φ.val φ.property.1 φ.property.2 (memLp_ccBall φ))
   let v : EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀ → Lp ℂ 2 (volume.restrict Ω) :=
-    fun p ↦ U p.1 ((memLp_ccBall p.2).toLp p.2.1)
+    fun p ↦ U p.1 ((memLp_ccBall p.2).toLp p.2.val)
   let w : EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀ → Lp ℂ 2 μ :=
-    fun p ↦ multPosExpChar μ p.1 ((hF_mem p.2).toLp (𝓕 p.2.1))
+    fun p ↦ multPosExpChar μ p.1 ((hF_mem p.2).toLp (𝓕 p.2.val))
   let e := Finsupp.linearCombination ℂ v
   let f := Finsupp.linearCombination ℂ w
   have h_dense : DenseRange e :=
     denseRange_unitaryBall_linearCombination hopen hconn hH hr₀ hx₀ hball₀
   have hinner_vw (p₁ p₂ : EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀) :
       ⟪v p₁, v p₂⟫_ℂ = ⟪w p₁, w p₂⟫_ℂ := by
-    rw [inner_unitary_eq_integral_ball hH hconstruct p₁.2.2.1 p₁.2.2.2 (memLp_ccBall p₁.2)
-      p₂.2.2.1 p₂.2.2.2 (memLp_ccBall p₂.2) p₁.1 p₂.1, L2.inner_def]
+    rw [inner_unitary_eq_integral_ball hH hconstruct p₁.2.property.1 p₁.2.property.2
+      (memLp_ccBall p₁.2) p₂.2.property.1 p₂.2.property.2 (memLp_ccBall p₂.2) p₁.1 p₂.1,
+      L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [multPosExpChar_coeFn μ p₁.1 ((hF_mem p₁.2).toLp (𝓕 p₁.2.1)),
-      multPosExpChar_coeFn μ p₂.1 ((hF_mem p₂.2).toLp (𝓕 p₂.2.1)),
+    filter_upwards [multPosExpChar_coeFn μ p₁.1 ((hF_mem p₁.2).toLp (𝓕 p₁.2.val)),
+      multPosExpChar_coeFn μ p₂.1 ((hF_mem p₂.2).toLp (𝓕 p₂.2.val)),
       (hF_mem p₁.2).coeFn_toLp, (hF_mem p₂.2).coeFn_toLp] with ξ h1 h2 h3 h4
     rw [RCLike.inner_apply, h1, h2, h3, h4, mul_comm, Complex.star_def]
   have h_norm (c : (EuclideanSpace ℝ (Fin d) × CcBall x₀ r₀) →₀ ℂ) : ‖f c‖ = ‖e c‖ := by
@@ -724,8 +731,9 @@ theorem hasSpectralPairMeasure_of_isCommutingMomentumExtension_of_isConnected
     rw [show v p = e (Finsupp.single p 1) from by simp [e, Finsupp.linearCombination_single],
       show w p = f (Finsupp.single p 1) from by simp [f, Finsupp.linearCombination_single]]
     exact f.extendOfIsometry_eq h_dense h_norm _
-  have hW_ball (φ : CcBall x₀ r₀) : W ((memLp_ccBall φ).toLp φ.1) = (hF_mem φ).toLp (𝓕 φ.1) := by
-    have hv0 : v (0, φ) = (memLp_ccBall φ).toLp φ.1 := by
+  have hW_ball (φ : CcBall x₀ r₀) :
+      W ((memLp_ccBall φ).toLp φ.val) = (hF_mem φ).toLp (𝓕 φ.val) := by
+    have hv0 : v (0, φ) = (memLp_ccBall φ).toLp φ.val := by
       change unitaryRepOfMomentumExtension hH 0 _ = _
       rw [hU.map_zero, one_apply_eq_self]
     rw [← hv0, hW_v (0, φ)]; dsimp only [w]; rw [multPosExpChar_zero]
@@ -773,10 +781,10 @@ theorem hasSpectralPairMeasure_of_isCommutingMomentumExtension_of_isConnected
         have h0 : ⟪W (U t ((memLp_ccBall φn).toLp (η n))), g⟫_ℂ = 0 :=
           (Submodule.mem_orthogonal _ _).mp hg _ ⟨U t ((memLp_ccBall φn).toLp (η n)), rfl⟩
         rw [hW_U, hW_ball φn, L2.inner_def] at h0
-        have heq : (fun ξ ↦ ⟪(multPosExpChar μ t ((hF_mem φn).toLp (𝓕 φn.1)) : _ → ℂ) ξ,
+        have heq : (fun ξ ↦ ⟪(multPosExpChar μ t ((hF_mem φn).toLp (𝓕 φn.val)) : _ → ℂ) ξ,
             (g : _ → ℂ) ξ⟫_ℂ) =ᵐ[μ]
             fun ξ ↦ expChar t ξ * (star (𝓕 (η n) ξ) * (g : _ → ℂ) ξ) := by
-          filter_upwards [multPosExpChar_coeFn μ t ((hF_mem φn).toLp (𝓕 φn.1)),
+          filter_upwards [multPosExpChar_coeFn μ t ((hF_mem φn).toLp (𝓕 φn.val)),
             (hF_mem φn).coeFn_toLp] with ξ h1 h2
           rw [h1, h2, RCLike.inner_apply, map_mul, ← Complex.star_def, star_posExpChar]
           ring
@@ -819,7 +827,7 @@ theorem hasSpectralPairMeasure_of_isCommutingMomentumExtension_of_isConnected
       rfl
     · intro φ hφc hφs hφm
       let φc : CcBall x₀ r₀ := ⟨φ, hφc, hφs⟩
-      change (W ((memLp_ccBall φc).toLp φc.1) : _ → ℂ) =ᵐ[μ] 𝓕 φ
+      change (W ((memLp_ccBall φc).toLp φc.val) : _ → ℂ) =ᵐ[μ] 𝓕 φ
       rw [hW_ball φc]; exact (hF_mem φc).coeFn_toLp
     · intro y z r ρ hball4 hz _ hρr hψQ φ hφc hφs hφm
       obtain ⟨hψ_mem, hψc, hψs, htrans⟩ := local_translate_toLp hopen hH hball4 hz hρr hφc hφs hφm

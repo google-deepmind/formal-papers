@@ -65,6 +65,11 @@ inequality for real symmetric matrices:
   `ProbabilityTheory.one_le_integral_symmetrizedGaussianMatrix_pow_two_mul`.
 * `ProbabilityTheory.symmetrizedGaussianMatrix_witness_fin_two`,
   `ProbabilityTheory.symmetrizedGaussianMatrix_boundary_zero`.
+
+## References
+
+* Alessio Catanzaro, Rajat Subhra Hazra, Diego Garlaschelli, *Spectra of random graphs with
+  discrete scale invariance*, arXiv:2509.12407 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,8 +499,8 @@ theorem integral_lambdaMax_symmetrizedGaussianMatrix_le (M : ℕ) :
         exact ⟨u, Finset.mem_coe.mp hu⟩
       let I := ↥U
       have : Nonempty I := hU_ne.coe_sort
-      let A : I → Fin M × Fin M → ℝ := fun u q ↦ Real.sqrt 2 * (u.1 q.1 * u.1 q.2)
-      let B : I → Fin M → ℝ := fun u i ↦ 2 * u.1 i
+      let A : I → Fin M × Fin M → ℝ := fun u q ↦ Real.sqrt 2 * (u.val q.1 * u.val q.2)
+      let B : I → Fin M → ℝ := fun u i ↦ 2 * u.val i
       have hpt (W : Matrix (Fin M) (Fin M) ℝ) :
           (symmetrizedGaussianMatrix W).lambdaMax ≤
             (Finset.univ.sup' Finset.univ_nonempty fun u : I ↦
@@ -577,20 +582,20 @@ theorem integral_lambdaMax_symmetrizedGaussianMatrix_le (M : ℕ) :
                 integral_map hmp.measurable.aemeasurable hcontA.aestronglyMeasurable]
       have hSF := integral_sup'_le_of_sq_sub_le_pi_gaussianReal A B fun p₁ p₂ ↦
         symmetrizedGaussianMatrix_sudakov_fernique_sq_le
-          (mem_sphere_zero_iff_norm.mp (hU_sub p₁.2))
-          (mem_sphere_zero_iff_norm.mp (hU_sub p₂.2))
+          (mem_sphere_zero_iff_norm.mp (hU_sub p₁.property))
+          (mem_sphere_zero_iff_norm.mp (hU_sub p₂.property))
       have hB_pt (g : Fin M → ℝ) :
           (Finset.univ.sup' Finset.univ_nonempty fun p : I ↦ ∑ i : Fin M, B p i * g i) ≤
             2 * ‖WithLp.toLp 2 g‖ := by
         refine Finset.sup'_le Finset.univ_nonempty _ fun p _ ↦ ?_
-        have hp1 : ‖p.1‖ = 1 := mem_sphere_zero_iff_norm.mp (hU_sub p.2)
-        have hinner : ∑ i : Fin M, B p i * g i = 2 * ⟪p.1, WithLp.toLp 2 g⟫ := by
+        have hp1 : ‖p.val‖ = 1 := mem_sphere_zero_iff_norm.mp (hU_sub p.property)
+        have hinner : ∑ i : Fin M, B p i * g i = 2 * ⟪p.val, WithLp.toLp 2 g⟫ := by
           rw [PiLp.inner_apply, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           simp only [B, RCLike.inner_apply, conj_trivial]; ring
         rw [hinner]
         exact mul_le_mul_of_nonneg_left
-          ((real_inner_le_norm p.1 (WithLp.toLp 2 g)).trans_eq (by rw [hp1, one_mul])) zero_le_two
+          ((real_inner_le_norm p.val (WithLp.toLp 2 g)).trans_eq (by rw [hp1, one_mul])) zero_le_two
       have hstep2 : ∫ g, (Finset.univ.sup' Finset.univ_nonempty fun p : I ↦
             ∑ i : Fin M, B p i * g i) ∂(Measure.pi fun _ : Fin M ↦ gaussianReal 0 1) ≤
           2 * Real.sqrt M := by

@@ -373,17 +373,17 @@ theorem toIcc_ofIcc (t : Set.Icc (0 : ℝ) 1) : (ofIcc (hf := hf) t).toIcc = t :
 theorem ofIcc_toIcc (x : ContourDomain f hf) : ofIcc x.toIcc = x := rfl
 
 /-- The real value of a point in `Metric.ContourDomain f hf`. -/
-def val (x : ContourDomain f hf) : ℝ := x.toIcc.1
+def val (x : ContourDomain f hf) : ℝ := x.toIcc.val
 
 /-- Definitional unfolding of `Metric.ContourDomain.val`. -/
-theorem val_def (x : ContourDomain f hf) : x.val = x.toIcc.1 := rfl
+theorem val_def (x : ContourDomain f hf) : x.val = x.toIcc.val := rfl
 
 /-- The real value of `Metric.ContourDomain.ofIcc t` equals `t.1`. -/
 @[simp, grind =]
-theorem val_ofIcc (t : Set.Icc (0 : ℝ) 1) : (ofIcc (hf := hf) t).val = t.1 := rfl
+theorem val_ofIcc (t : Set.Icc (0 : ℝ) 1) : (ofIcc (hf := hf) t).val = t.val := rfl
 
 /-- Every point of `Metric.ContourDomain f hf` has real coordinate in $[0, 1]$. -/
-theorem val_mem_Icc (x : ContourDomain f hf) : x.val ∈ Set.Icc (0 : ℝ) 1 := x.toIcc.2
+theorem val_mem_Icc (x : ContourDomain f hf) : x.val ∈ Set.Icc (0 : ℝ) 1 := x.toIcc.property
 
 end ContourDomain
 
@@ -452,14 +452,14 @@ $\mathrm{dist}(p_f(s), p_f(t)) = d_f(s, t)$. -/
 @[simp, grind =]
 theorem dist_contourTreeMk {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
     (s t : Set.Icc (0 : ℝ) 1) :
-    dist (contourTreeMk hf s) (contourTreeMk hf t) = contourDist f s.1 t.1 := rfl
+    dist (contourTreeMk hf s) (contourTreeMk hf t) = contourDist f s.val t.val := rfl
 
 /-- Equality criterion in `Metric.ContourTree f hf`: $p_f(s) = p_f(t)$ if and only if
 $d_f(s, t) = 0$. -/
 @[simp, grind =]
 theorem contourTreeMk_eq_iff {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
     {s t : Set.Icc (0 : ℝ) 1} :
-    contourTreeMk hf s = contourTreeMk hf t ↔ contourDist f s.1 t.1 = 0 := by
+    contourTreeMk hf s = contourTreeMk hf t ↔ contourDist f s.val t.val = 0 := by
   rw [← dist_eq_zero, dist_contourTreeMk]
 
 /-! ### 4. Geodesic Segments, $0$-Hyperbolicity, and `Metric.IsRealTree` -/
@@ -584,32 +584,33 @@ private lemma exists_contour_descent_point (hf : ContinuousOn f (Set.Icc (0 : �
     exact ⟨r, hr_ab, hfr, h_ar, h_rb⟩
 
 private lemma exists_contour_geodesic_point (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
-    {a b : Set.Icc (0 : ℝ) 1} {d : ℝ} (hd0 : 0 ≤ d) (hd1 : d ≤ contourDist f a.1 b.1) :
+    {a b : Set.Icc (0 : ℝ) 1} {d : ℝ} (hd0 : 0 ≤ d) (hd1 : d ≤ contourDist f a.val b.val) :
     ∃ r : Set.Icc (0 : ℝ) 1,
-      contourDist f a.1 r.1 = d ∧ contourDist f r.1 b.1 = contourDist f a.1 b.1 - d := by
-  have hml : contourInf f a.1 b.1 ≤ f a.1 := contourInf_le_left hf a.2 b.2
-  have hmr : contourInf f a.1 b.1 ≤ f b.1 := contourInf_le_right hf a.2 b.2
-  have hdef : contourDist f a.1 b.1 = (f a.1 - contourInf f a.1 b.1) +
-      (f b.1 - contourInf f a.1 b.1) := by rw [contourDist_def]; ring
-  by_cases hbranch : d ≤ f a.1 - contourInf f a.1 b.1
-  · obtain ⟨r, hr_ab, hfr, har, hrb⟩ := exists_contour_descent_point hf a.2 b.2
-      (h := f a.1 - d) (by linarith) (by linarith)
+      contourDist f a.val r.val = d ∧
+          contourDist f r.val b.val = contourDist f a.val b.val - d := by
+  have hml : contourInf f a.val b.val ≤ f a.val := contourInf_le_left hf a.property b.property
+  have hmr : contourInf f a.val b.val ≤ f b.val := contourInf_le_right hf a.property b.property
+  have hdef : contourDist f a.val b.val = (f a.val - contourInf f a.val b.val) +
+      (f b.val - contourInf f a.val b.val) := by rw [contourDist_def]; ring
+  by_cases hbranch : d ≤ f a.val - contourInf f a.val b.val
+  · obtain ⟨r, hr_ab, hfr, har, hrb⟩ := exists_contour_descent_point hf a.property b.property
+      (h := f a.val - d) (by linarith) (by linarith)
     have hr01 : r ∈ Set.Icc (0 : ℝ) 1 :=
-      Set.Icc_subset_Icc (le_min a.2.1 b.2.1) (max_le a.2.2 b.2.2) hr_ab
+      Set.Icc_subset_Icc (le_min a.property.1 b.property.1) (max_le a.property.2 b.property.2) hr_ab
     refine ⟨⟨r, hr01⟩, ?_, ?_⟩
     · rw [contourDist_def, hfr, har]; ring
     · rw [contourDist_def, contourDist_def, hfr, hrb]; ring
-  · have hstep : contourDist f a.1 b.1 - d ≤ f b.1 - contourInf f a.1 b.1 := by linarith
-    obtain ⟨r, hr_ba, hfr, hbr, hra⟩ := exists_contour_descent_point hf b.2 a.2
-      (h := f b.1 - (contourDist f a.1 b.1 - d))
-      (by linarith [contourInf_comm f b.1 a.1]) (by linarith)
+  · have hstep : contourDist f a.val b.val - d ≤ f b.val - contourInf f a.val b.val := by linarith
+    obtain ⟨r, hr_ba, hfr, hbr, hra⟩ := exists_contour_descent_point hf b.property a.property
+      (h := f b.val - (contourDist f a.val b.val - d))
+      (by linarith [contourInf_comm f b.val a.val]) (by linarith)
     have hr01 : r ∈ Set.Icc (0 : ℝ) 1 :=
-      Set.Icc_subset_Icc (le_min b.2.1 a.2.1) (max_le b.2.2 a.2.2) hr_ba
+      Set.Icc_subset_Icc (le_min b.property.1 a.property.1) (max_le b.property.2 a.property.2) hr_ba
     refine ⟨⟨r, hr01⟩, ?_, ?_⟩
-    · rw [contourDist_def, contourInf_comm f a.1 r, hra, contourInf_comm f b.1 a.1, hfr,
+    · rw [contourDist_def, contourInf_comm f a.val r, hra, contourInf_comm f b.val a.val, hfr,
         contourDist_def]
       ring
-    · rw [contourDist_def, contourInf_comm f r b.1, hbr, hfr]; ring
+    · rw [contourDist_def, contourInf_comm f r b.val, hbr, hfr]; ring
 
 variable (hf : ContinuousOn f (Set.Icc (0 : ℝ) 1))
 
@@ -623,7 +624,7 @@ theorem isGromovHyperbolicWith_zero_contourTree :
   obtain ⟨u, rfl⟩ := surjective_contourTreeMk hf z
   obtain ⟨v, rfl⟩ := surjective_contourTreeMk hf w
   simpa only [dist_contourTreeMk, mul_zero, add_zero] using
-    contourDist_four_point hf s.2 t.2 u.2 v.2
+    contourDist_four_point hf s.property t.property u.property v.property
 
 /-- Every contour tree `Metric.ContourTree f hf` is a geodesic metric space
 (`TauCeti.IsGeodesicSpace`), with explicit geodesic segments built via intermediate values and
@@ -633,8 +634,8 @@ instance instIsGeodesicSpaceContourTree : TauCeti.IsGeodesicSpace (ContourTree f
     classical
     obtain ⟨a, rfl⟩ := surjective_contourTreeMk hf x
     obtain ⟨b, rfl⟩ := surjective_contourTreeMk hf y
-    let D : ℝ := contourDist f a.1 b.1
-    have hD_nonneg : 0 ≤ D := contourDist_nonneg hf a.2 b.2
+    let D : ℝ := contourDist f a.val b.val
+    have hD_nonneg : 0 ≤ D := contourDist_nonneg hf a.property b.property
     let γ : ℝ → ContourTree f hf := fun t ↦
       if h : t ∈ Set.Icc (0 : ℝ) 1 then
         contourTreeMk hf (exists_contour_geodesic_point hf
@@ -708,25 +709,26 @@ theorem continuous_contourTreeMk : Continuous (contourTreeMk hf) := by
   rw [Metric.continuous_iff]
   intro s ε hε
   obtain ⟨δ, hδ, hball⟩ :=
-    Metric.continuousWithinAt_iff.mp (hf s.1 s.2) (ε / 3) (by linarith)
+    Metric.continuousWithinAt_iff.mp (hf s.val s.property) (ε / 3) (by linarith)
   refine ⟨δ, hδ, fun t hst ↦ ?_⟩
-  rw [dist_contourTreeMk, contourDist_def, contourInf_comm f t.1 s.1]
-  have hst' : dist t.1 s.1 < δ := hst
-  have hft : dist (f t.1) (f s.1) < ε / 3 := hball t.2 hst'
-  have hinf : f s.1 - ε / 3 ≤ contourInf f s.1 t.1 := by
+  rw [dist_contourTreeMk, contourDist_def, contourInf_comm f t.val s.val]
+  have hst' : dist t.val s.val < δ := hst
+  have hft : dist (f t.val) (f s.val) < ε / 3 := hball t.property hst'
+  have hinf : f s.val - ε / 3 ≤ contourInf f s.val t.val := by
     refine le_contourInf fun r hr ↦ ?_
-    have hrs : dist r s.1 < δ := by
+    have hrs : dist r s.val < δ := by
       rw [Real.dist_eq] at hst' ⊢
       refine (abs_le.mpr ⟨?_, ?_⟩).trans_lt hst'
-      · rcases le_total s.1 t.1 with h | h
-        · rw [min_eq_left h] at hr; linarith [abs_nonneg (t.1 - s.1), hr.1]
-        · rw [min_eq_right h] at hr; linarith [neg_le_abs (t.1 - s.1), hr.1]
-      · rcases le_total s.1 t.1 with h | h
-        · rw [max_eq_right h] at hr; linarith [le_abs_self (t.1 - s.1), hr.2]
-        · rw [max_eq_left h] at hr; linarith [abs_nonneg (t.1 - s.1), hr.2]
-    have hfr := hball (Set.Icc_subset_Icc (le_min s.2.1 t.2.1) (max_le s.2.2 t.2.2) hr) hrs
-    rw [Real.dist_eq] at hfr; linarith [neg_le_abs (f r - f s.1)]
-  rw [Real.dist_eq] at hft; linarith [le_abs_self (f t.1 - f s.1)]
+      · rcases le_total s.val t.val with h | h
+        · rw [min_eq_left h] at hr; linarith [abs_nonneg (t.val - s.val), hr.1]
+        · rw [min_eq_right h] at hr; linarith [neg_le_abs (t.val - s.val), hr.1]
+      · rcases le_total s.val t.val with h | h
+        · rw [max_eq_right h] at hr; linarith [le_abs_self (t.val - s.val), hr.2]
+        · rw [max_eq_left h] at hr; linarith [abs_nonneg (t.val - s.val), hr.2]
+    have hfr := hball (Set.Icc_subset_Icc (le_min s.property.1 t.property.1)
+        (max_le s.property.2 t.property.2) hr) hrs
+    rw [Real.dist_eq] at hfr; linarith [neg_le_abs (f r - f s.val)]
+  rw [Real.dist_eq] at hft; linarith [le_abs_self (f t.val - f s.val)]
 
 /-- Every contour real tree `Metric.ContourTree f hf` is compact. -/
 theorem compactSpace_contourTree : CompactSpace (ContourTree f hf) :=
@@ -801,8 +803,9 @@ theorem subsingleton_contourTree_const (c : ℝ) :
   obtain ⟨s, rfl⟩ := surjective_contourTreeMk continuousOn_const x
   obtain ⟨t, rfl⟩ := surjective_contourTreeMk continuousOn_const y
   rw [contourTreeMk_eq_iff, contourDist_def]
-  have hinf : contourInf (fun _ : ℝ ↦ c) s.1 t.1 = c :=
-    le_antisymm (contourInf_le_left continuousOn_const s.2 t.2) (le_contourInf fun _ _ ↦ le_rfl)
+  have hinf : contourInf (fun _ : ℝ ↦ c) s.val t.val = c :=
+    le_antisymm (contourInf_le_left continuousOn_const s.property t.property)
+        (le_contourInf fun _ _ ↦ le_rfl)
   rw [hinf]
   ring
 

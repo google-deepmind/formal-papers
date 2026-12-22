@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.InformationTheory.Coding.CoveringRate
-public import PaperLib.InformationTheory.Coding.KrawtchoukPositivity
+public import PaperLib.InformationTheory.Coding.JohnsonElias
+public import PaperLib.InformationTheory.Coding.LinearProgrammingBound.RealKrawtchouk
 
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Data.Finset.SymmDiff
@@ -9,37 +10,39 @@ import Mathlib.Data.Finset.SymmDiff
 /-!
 # Delsarte's Linear Programming Bound, Walsh–Fourier Covering, and the First MRRW Bound
 
-This module develops Delsarte's general $q$-ary linear programming bound via Krawtchouk positivity,
-the Navon–Samorodnitsky Walsh–Fourier spectral covering bound on the binary hypercube, and the
-First McEliece–Rodemich–Rumsey–Welch (MRRW) asymptotic upper bound for binary error-correcting
-codes:
+This module develops Delsarte's general $q$-ary linear programming bound via Krawtchouk positivity
+and `TauCeti.hammingLPBound`, the Navon–Samorodnitsky Walsh–Fourier spectral covering bound on the
+binary hypercube, and the First McEliece–Rodemich–Rumsey–Welch (MRRW) asymptotic upper bound for
+binary error-correcting codes:
 
-1. **General $q$-ary Delsarte linear programming bound (`CodingTheory.delsarte_lp_bound`)**: bounds
-   `|B|` for any finite code `B ⊆ ι → Ω` (`Nonempty Ω`) of minimum Hamming distance `≥ d` from any
-   nonnegative Krawtchouk expansion `P(w) = ∑ j, α j * K_j(w)` with `α 0 > 0` and `P(w) ≤ 0` for
-   `d ≤ w ≤ |ι|`, together with an equality witness (`4 = 4`) for the length-`3` even-weight code
-   in `Fin 3 → ZMod 2`.
+1. **General $q$-ary Delsarte linear programming bound (`CodingTheory.delsarte_lp_bound`)**: proves
+   weak duality `CodingTheory.hammingLPBound_le_of_krawtchouk_le` against `TauCeti.hammingLPBound`,
+   bounds `|B|` for any finite code `B ⊆ ι → Ω` (`Nonempty Ω`) of minimum Hamming distance `≥ d`
+   from any nonnegative Krawtchouk expansion `P(w) = ∑ j, α j * K_j(w)` with `α 0 > 0` and
+   `P(w) ≤ 0` for `d ≤ w ≤ |ι|`, and includes an equality witness (`4 = 4`) for the length-`3`
+   even-weight code in `Fin 3 → ZMod 2`.
 2. **Walsh–Fourier spectral covering bound on the hypercube
    (`CodingTheory.hypercube_spectral_code_bound` and
    `CodingTheory.hypercube_spectral_code_bound_supp`)**: introduces the hypercube adjacency
    operator `CodingTheory.hypercubeAdjSum` on `(ι → ZMod 2) → ℝ` and proves
    Navon–Samorodnitsky's upper bound on codes of minimum distance `≥ d` from nonnegative
    functions satisfying `μ * f ≤ hypercubeAdjSum f` on their support.
-3. **First MRRW rate, entropy tangent bound, and First MRRW Theorem**: defines `Real.mrrwFirstRate`,
-   proves the weighted AM–GM binary entropy tangent bound `Real.rpow_two_qaryEntropyBase_le`,
-   constructs the $k$-layer spherical test function `CodingTheory.sphericalLayerTestFn`, and proves
-   `CodingTheory.mrrw_first_bound_zmod_two`, `CodingTheory.mrrw_first_bound`, and
-   `Finset.mrrw_first_bound_symmDiff`.
+3. **First MRRW rate, entropy tangent bound, and First MRRW Theorem**: defines `Real.mrrwFirstRate`
+   as `Real.lp1Bound 2`, proves the weighted AM–GM binary entropy tangent bound
+   `Real.rpow_two_qaryEntropyBase_le`, constructs the $k$-layer spherical test function
+   `CodingTheory.sphericalLayerTestFn`, and proves `CodingTheory.mrrw_first_bound_zmod_two`,
+   `CodingTheory.mrrw_first_bound`, and `Finset.mrrw_first_bound_symmDiff`.
 
 ## Main declarations
 
-- `CodingTheory.delsarte_lp_bound`, `CodingTheory.delsarte_lp_bound_evenWeight_fin_three`
+- `CodingTheory.hammingLPBound_le_of_krawtchouk_le`, `CodingTheory.delsarte_lp_bound`,
+  `CodingTheory.delsarte_lp_bound_evenWeight_fin_three`
 - `CodingTheory.hypercubeAdjSum`, `CodingTheory.hypercubeAdjSum_def`,
   `CodingTheory.hypercubeAdjSum_apply`, `CodingTheory.hypercube_spectral_code_bound`,
   `CodingTheory.hypercube_spectral_code_bound_supp`
-- `Real.mrrwFirstRate`, `Real.mrrwFirstRate_def`, `Real.mrrwFirstRate_zero`,
-  `Real.mrrwFirstRate_inv_two`, `Real.mrrwFirstRate_half`, `Real.mrrwFirstRate_nonneg`,
-  `Real.mrrwFirstRate_le_one`, `Real.mrrwFirstRate_continuousOn`,
+- `Real.mrrwFirstRate`, `Real.mrrwFirstRate_eq_lp1Bound`, `Real.mrrwFirstRate_def`,
+  `Real.mrrwFirstRate_zero`, `Real.mrrwFirstRate_inv_two`, `Real.mrrwFirstRate_half`,
+  `Real.mrrwFirstRate_nonneg`, `Real.mrrwFirstRate_le_one`, `Real.mrrwFirstRate_continuousOn`,
   `Real.mrrwFirstRate_strictAntiOn`, `Real.rpow_two_qaryEntropyBase_le`
 - `CodingTheory.sphericalLayerTestFn`, `CodingTheory.sphericalLayerTestFn_def`,
   `CodingTheory.sphericalLayerTestFn_apply`, `CodingTheory.sphericalLayerTestFn_nonneg`,
@@ -47,9 +50,22 @@ codes:
   `CodingTheory.mul_cos_le_hypercubeAdjSum_sphericalLayerTestFn`
 - `CodingTheory.mrrw_first_bound_zmod_two`, `CodingTheory.mrrw_first_bound`,
   `Finset.mrrw_first_bound_symmDiff`
+
+## References
+
+* Philippe Delsarte, *An algebraic approach to the association schemes of coding theory*,
+  Philips Res. Rep. Suppl. (1973).
+* Robert J. McEliece, Eugene R. Rodemich, Howard Rumsey, and Lloyd R. Welch,
+  *New upper bounds on the rate of a code via the Delsarte–MacWilliams inequalities*,
+  IEEE Trans. Inform. Theory 23 (1977), 157–166.
+* Michael Navon and Alex Samorodnitsky,
+  *Linear programming bounds for codes via a covering argument*,
+  Discrete Comput. Geom. 41 (2009), 199–209.
+* Florence J. MacWilliams and Neil J. A. Sloane,
+  *The Theory of Error-Correcting Codes*, North-Holland, 1977.
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset
 open scoped Topology symmDiff
@@ -62,15 +78,62 @@ open TauCeti
 
 section DelsarteLP
 
-private lemma krawtchouk_zero_right_nonneg {m n j : ℕ} (hm : 1 ≤ m) :
-    (0 : ℤ) ≤ krawtchouk m n j 0 := by
-  rw [krawtchouk_def]
-  refine Finset.sum_nonneg fun a _ ↦ ?_
-  rcases a with _ | a
-  · simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
-    have hm1 : (0 : ℤ) ≤ (m : ℤ) - 1 := by omega
-    exact mul_nonneg (pow_nonneg hm1 j) (Nat.cast_nonneg _)
-  · simp
+/-- **Weak duality for the Hamming linear program with Krawtchouk multipliers**: for `1 ≤ q`,
+any Krawtchouk coefficients `α : ℕ → ℝ` with `0 < α 0`, `∀ j ∈ Finset.Icc 1 n, 0 ≤ α j`, and
+`P(w) = ∑ j ≤ n, α j * K_j(w) ≤ 0` for `d ≤ w ≤ n` satisfy `hammingLPBound q n d ≤ P(0) / α 0`. -/
+theorem hammingLPBound_le_of_krawtchouk_le {q n d : ℕ} (hq : 1 ≤ q) {α : ℕ → ℝ}
+    (hα0 : 0 < α 0) (hα_nonneg : ∀ j ∈ Finset.Icc 1 n, 0 ≤ α j)
+    (hpoly : ∀ w ∈ Finset.Icc d n,
+      ∑ j ∈ Finset.range (n + 1), α j * (krawtchouk q n j w : ℝ) ≤ 0) :
+    hammingLPBound q n d ≤
+      (∑ j ∈ Finset.range (n + 1), α j * (krawtchouk q n j 0 : ℝ)) / α 0 := by
+  obtain ⟨B₀, hB₀, -⟩ := exists_sum_eq_hammingLPBound hq n d
+  rw [hammingLPBound_def]
+  refine csSup_le ⟨∑ i, B₀ i, B₀, hB₀, rfl⟩ ?_
+  rintro _ ⟨B, hB, rfl⟩
+  obtain ⟨hB0, hBvan, hBnn, hBdual⟩ := isHammingLPFeasible_iff.mp hB
+  let P : ℕ → ℝ := fun w ↦ ∑ j ∈ Finset.range (n + 1), α j * (krawtchouk q n j w : ℝ)
+  let S : ℝ :=
+    ∑ j ∈ Finset.range (n + 1), α j * ∑ i : Fin (n + 1), B i * (krawtchouk q n j i.val : ℝ)
+  have hS_lower : α 0 * ∑ i : Fin (n + 1), B i ≤ S := by
+    have hsplit :
+        S = α 0 * ∑ i : Fin (n + 1), B i * (krawtchouk q n 0 i.val : ℝ) +
+          ∑ j ∈ Finset.Ico 1 (n + 1),
+            α j * ∑ i : Fin (n + 1), B i * (krawtchouk q n j i.val : ℝ) := by
+      dsimp [S]
+      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos n)]
+    have hj0 :
+        α 0 * ∑ i : Fin (n + 1), B i * (krawtchouk q n 0 i.val : ℝ) =
+          α 0 * ∑ i : Fin (n + 1), B i := by
+      simp [krawtchouk_zero]
+    have hrest :
+        0 ≤ ∑ j ∈ Finset.Ico 1 (n + 1),
+          α j * ∑ i : Fin (n + 1), B i * (krawtchouk q n j i.val : ℝ) := by
+      refine Finset.sum_nonneg fun j hj ↦ ?_
+      rw [Finset.mem_Ico] at hj
+      have hj_mem : j ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hj.1, Nat.lt_succ_iff.mp hj.2⟩
+      exact mul_nonneg (hα_nonneg j hj_mem) (hBdual ⟨j, hj.2⟩)
+    rw [hsplit, hj0]
+    linarith
+  have hS_eq : S = ∑ i : Fin (n + 1), B i * P i.val := by
+    dsimp [S, P]
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hS_upper : S ≤ P 0 := by
+    rw [hS_eq, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (0 : Fin (n + 1))),
+      Fin.val_zero, hB0, one_mul]
+    have hrest : ∑ i ∈ Finset.univ.erase (0 : Fin (n + 1)), B i * P i.val ≤ 0 := by
+      refine Finset.sum_nonpos fun i hi ↦ ?_
+      have hi_ne : i ≠ 0 := Finset.ne_of_mem_erase hi
+      have hi1 : 1 ≤ i.val := Nat.one_le_iff_ne_zero.mpr (Fin.val_ne_zero_iff.mpr hi_ne)
+      rcases lt_or_ge i.val d with hid | hdi
+      · simp [hBvan i hi1 hid]
+      · exact mul_nonpos_of_nonneg_of_nonpos (hBnn i)
+          (hpoly i.val (Finset.mem_Icc.mpr ⟨hdi, Nat.lt_succ_iff.mp i.isLt⟩))
+    linarith
+  rw [mul_comm] at hS_lower
+  exact (le_div_iff₀ hα0).mpr (hS_lower.trans hS_upper)
 
 /-- **General $q$-ary Delsarte linear programming bound**: for any finite code `B ⊆ ι → Ω` over a
 nonempty finite alphabet `Ω` with pairwise Hamming distance at least `d` between distinct codewords,
@@ -88,92 +151,11 @@ theorem delsarte_lp_bound {ι Ω : Type*} [Fintype ι] [Fintype Ω] [Nonempty Ω
     (B.card : ℝ) ≤
       (∑ j ∈ Finset.range (Fintype.card ι + 1),
         α j * (krawtchouk (Fintype.card Ω) (Fintype.card ι) j 0 : ℝ)) / α 0 := by
-  set n : ℕ := Fintype.card ι
-  set m : ℕ := Fintype.card Ω
-  have hm : 1 ≤ m := Fintype.card_pos
-  let P : ℕ → ℝ := fun w ↦
-    ∑ j ∈ Finset.range (n + 1), α j * (krawtchouk m n j w : ℝ)
-  have hP0_nonneg : 0 ≤ P 0 := by
-    refine Finset.sum_nonneg fun j hj ↦ ?_
-    rcases Nat.eq_zero_or_pos j with rfl | hjpos
-    · simpa [krawtchouk_zero] using hα0.le
-    · have hj_mem : j ∈ Finset.Icc 1 n :=
-        Finset.mem_Icc.mpr ⟨hjpos, Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)⟩
-      exact mul_nonneg (hα_nonneg j hj_mem)
-        (by exact_mod_cast krawtchouk_zero_right_nonneg hm)
-  by_cases hBne : B.Nonempty
-  · have hBpos : (0 : ℝ) < B.card := Nat.cast_pos.mpr hBne.card_pos
-    let S : ℝ :=
-      ∑ j ∈ Finset.range (n + 1), α j *
-        ∑ w ∈ Finset.range (n + 1),
-          (codeDistCount B w : ℝ) * (krawtchouk m n j w : ℝ)
-    have hS_lower : α 0 * (B.card : ℝ) ^ 2 ≤ S := by
-      have hsplit :
-          S = α 0 * ∑ w ∈ Finset.range (n + 1),
-              (codeDistCount B w : ℝ) * (krawtchouk m n 0 w : ℝ) +
-            ∑ j ∈ Finset.Ico 1 (n + 1), α j *
-              ∑ w ∈ Finset.range (n + 1),
-                (codeDistCount B w : ℝ) * (krawtchouk m n j w : ℝ) := by
-        dsimp [S]
-        rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos n)]
-      have hj0 :
-          α 0 * ∑ w ∈ Finset.range (n + 1),
-              (codeDistCount B w : ℝ) * (krawtchouk m n 0 w : ℝ) =
-            α 0 * (B.card : ℝ) ^ 2 := by
-        have hsum :
-            ∑ w ∈ Finset.range (n + 1),
-                (codeDistCount B w : ℝ) * (krawtchouk m n 0 w : ℝ) =
-              (B.card : ℝ) ^ 2 := by
-          simp only [krawtchouk_zero, Int.cast_one, mul_one]
-          exact_mod_cast sum_codeDistCount_eq_sq B
-        rw [hsum]
-      have hrest :
-          0 ≤ ∑ j ∈ Finset.Ico 1 (n + 1), α j *
-            ∑ w ∈ Finset.range (n + 1),
-              (codeDistCount B w : ℝ) * (krawtchouk m n j w : ℝ) := by
-        refine Finset.sum_nonneg fun j hj ↦ ?_
-        have hj_mem : j ∈ Finset.Icc 1 n := by
-          rw [Finset.mem_Ico] at hj
-          exact Finset.mem_Icc.mpr ⟨hj.1, Nat.lt_succ_iff.mp hj.2⟩
-        refine mul_nonneg (hα_nonneg j hj_mem) ?_
-        exact_mod_cast sum_codeDistCount_mul_krawtchouk_nonneg B j
-      rw [hsplit, hj0]
-      linarith
-    have hS_eq : S = ∑ w ∈ Finset.range (n + 1), (codeDistCount B w : ℝ) * P w := by
-      dsimp [S, P]
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    have hS_upper : S ≤ (B.card : ℝ) * P 0 := by
-      rw [hS_eq, Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos n),
-        codeDistCount_zero]
-      have hrest :
-          ∑ w ∈ Finset.Ico 1 (n + 1), (codeDistCount B w : ℝ) * P w ≤ 0 := by
-        refine Finset.sum_nonpos fun w hw ↦ ?_
-        rw [Finset.mem_Ico] at hw
-        by_cases hwd : w < d
-        · have hzero : codeDistCount B w = 0 := by
-            rw [codeDistCount_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-            rintro ⟨x, y⟩ hxy hdist
-            rcases Finset.mem_product.mp hxy with ⟨hx, hy⟩
-            dsimp only at hdist
-            have hne : x ≠ y := by
-              intro heq
-              rw [heq, hammingDist_self] at hdist
-              omega
-            have hle := hB x hx y hy hne
-            omega
-          simp [hzero]
-        · have hw_mem : w ∈ Finset.Icc d n :=
-            Finset.mem_Icc.mpr ⟨Nat.le_of_not_lt hwd, Nat.lt_succ_iff.mp hw.2⟩
-          exact mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (hpoly w hw_mem)
-      linarith
-    have hmul : α 0 * (B.card : ℝ) ^ 2 ≤ (B.card : ℝ) * P 0 := hS_lower.trans hS_upper
-    rw [le_div_iff₀ hα0]
-    nlinarith
-  · rw [Finset.not_nonempty_iff_eq_empty] at hBne
-    simp only [hBne, Finset.card_empty, Nat.cast_zero]
-    exact div_nonneg hP0_nonneg hα0.le
+  have hcard_le :
+      (B.card : ℝ) ≤ (maxHammingCodeCard (Fintype.card Ω) (Fintype.card ι) d : ℝ) := by
+    exact_mod_cast card_le_maxHammingCodeCard hB rfl rfl
+  exact hcard_le.trans ((maxHammingCodeCard_le_hammingLPBound Fintype.card_pos _ _).trans
+    (hammingLPBound_le_of_krawtchouk_le Fintype.card_pos hα0 hα_nonneg hpoly))
 
 /-- **Sharpness witness for `CodingTheory.delsarte_lp_bound`**: on `Fin 3 → ZMod 2`, the even-weight
 binary parity-check code `B = {x | ∑ i, x i = 0}` has size `4`, minimum distance `≥ 2`, and
@@ -232,6 +214,7 @@ end DelsarteLP
 section SpectralCovering
 
 /-- The hypercube adjacency operator `(A f)(x) = ∑ i, f (x + e_i)` on `(ι → ZMod 2) → ℝ`. -/
+@[expose]
 def hypercubeAdjSum {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) : ℝ :=
   ∑ i : ι, f (x + Pi.single i 1)
@@ -607,72 +590,66 @@ namespace Real
 section MRRWRate
 
 /-- The First McEliece–Rodemich–Rumsey–Welch (MRRW) asymptotic rate function
-`R_MRRW(δ) = H_2(1 / 2 - √(δ (1 - δ)))`. -/
-@[pp_nodot]
+`R_MRRW(δ) = H_2(1 / 2 - √(δ (1 - δ)))`, defined canonically via `Real.lp1Bound 2 δ`. -/
+@[expose, pp_nodot]
 noncomputable def mrrwFirstRate (δ : ℝ) : ℝ :=
-  qaryEntropyBase 2 (1 / 2 - sqrt (δ * (1 - δ)))
+  lp1Bound 2 δ
+
+/-- Bridge to the general real-parameter first LP bound `Real.lp1Bound 2`. -/
+theorem mrrwFirstRate_eq_lp1Bound (δ : ℝ) :
+    mrrwFirstRate δ = lp1Bound 2 δ :=
+  rfl
 
 /-- Definitional expansion of `Real.mrrwFirstRate`. -/
 theorem mrrwFirstRate_def (δ : ℝ) :
-    mrrwFirstRate δ = qaryEntropyBase 2 (1 / 2 - sqrt (δ * (1 - δ))) :=
-  rfl
+    mrrwFirstRate δ = qaryEntropyBase 2 (1 / 2 - sqrt (δ * (1 - δ))) := by
+  rw [mrrwFirstRate_eq_lp1Bound, lp1Bound_def, lp1Arg_def, ← qaryEntropyReal_natCast 2]
+  have harg :
+      ((2 : ℝ) - 1 - (2 - 2) * δ - 2 * sqrt ((2 - 1) * δ * (1 - δ))) / 2 =
+        1 / 2 - sqrt (δ * (1 - δ)) := by
+    have hrad : ((2 : ℝ) - 1) * δ * (1 - δ) = δ * (1 - δ) := by ring
+    rw [hrad]; ring
+  rw [harg]
+  simp
 
 /-- At relative distance `δ = 0`, `mrrwFirstRate 0 = 1`. -/
 @[simp, grind =]
 theorem mrrwFirstRate_zero : mrrwFirstRate 0 = 1 := by
-  rw [mrrwFirstRate_def]
-  norm_num
-  exact qaryEntropyBase_two_half
+  rw [mrrwFirstRate_eq_lp1Bound]
+  exact lp1Bound_zero (by norm_num)
 
 /-- At relative distance `δ = 2⁻¹`, `mrrwFirstRate 2⁻¹ = 0`. -/
 @[simp, grind =]
 theorem mrrwFirstRate_inv_two : mrrwFirstRate 2⁻¹ = 0 := by
-  have h : (2⁻¹ : ℝ) * (1 - 2⁻¹) = (1 / 2) ^ 2 := by norm_num
-  rw [mrrwFirstRate_def, h, sqrt_sq (by norm_num), sub_self, qaryEntropyBase_zero]
+  rw [mrrwFirstRate_eq_lp1Bound, show (2⁻¹ : ℝ) = (2 - 1) / 2 by norm_num]
+  exact lp1Bound_plotkinThreshold (by norm_num)
 
 /-- At relative distance `δ = 1 / 2`, `mrrwFirstRate (1 / 2) = 0`. -/
 @[grind =]
 theorem mrrwFirstRate_half : mrrwFirstRate (1 / 2) = 0 := by simp
 
-private lemma mrrw_arg_mem_Icc {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2) :
-    1 / 2 - sqrt (δ * (1 - δ)) ∈ Set.Icc (0 : ℝ) (1 / 2) := by
-  have h1 : 0 ≤ δ * (1 - δ) := mul_nonneg hδ0 (by linarith)
-  have h2 : δ * (1 - δ) ≤ (1 / 2) ^ 2 := by nlinarith [sq_nonneg (1 / 2 - δ)]
-  have hsq : sqrt (δ * (1 - δ)) ≤ 1 / 2 := (sqrt_le_iff.mpr ⟨by norm_num, h2⟩)
-  exact ⟨by linarith, by linarith [sqrt_nonneg (δ * (1 - δ))]⟩
-
 /-- On `[0, 1 / 2]`, `mrrwFirstRate` is nonnegative. -/
 theorem mrrwFirstRate_nonneg {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2) :
     0 ≤ mrrwFirstRate δ := by
-  have hmem := mrrw_arg_mem_Icc hδ0 hδ1
-  exact qaryEntropyBase_nonneg 2 hmem.1 (hmem.2.trans (by norm_num))
+  rw [mrrwFirstRate_eq_lp1Bound]
+  exact lp1Bound_nonneg (by norm_num) ⟨hδ0, hδ1.trans_eq (by norm_num)⟩
 
 /-- On `[0, 1 / 2]`, `mrrwFirstRate` is at most `1`. -/
 theorem mrrwFirstRate_le_one {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2) :
     mrrwFirstRate δ ≤ 1 := by
-  have hmem := mrrw_arg_mem_Icc hδ0 hδ1
-  exact qaryEntropyBase_le_one (by decide) hmem.1 (hmem.2.trans (by norm_num))
+  rw [mrrwFirstRate_eq_lp1Bound]
+  exact lp1Bound_le_one (by norm_num) ⟨hδ0, hδ1.trans_eq (by norm_num)⟩
 
 /-- On `[0, 1 / 2]`, `mrrwFirstRate` is continuous. -/
-theorem mrrwFirstRate_continuousOn : ContinuousOn mrrwFirstRate (Set.Icc 0 (1 / 2)) := by
-  have hc : Continuous mrrwFirstRate := by
-    rw [show mrrwFirstRate = fun δ ↦ qaryEntropyBase 2 (1 / 2 - sqrt (δ * (1 - δ))) from
-      funext mrrwFirstRate_def]
-    fun_prop
-  exact hc.continuousOn
+theorem mrrwFirstRate_continuousOn : ContinuousOn mrrwFirstRate (Set.Icc 0 (1 / 2)) :=
+  (lp1Bound_continuousOn 2 (Set.Icc 0 (1 / 2))).congr fun _ _ ↦ rfl
 
 /-- On `[0, 1 / 2]`, `mrrwFirstRate` is strictly decreasing. -/
 theorem mrrwFirstRate_strictAntiOn : StrictAntiOn mrrwFirstRate (Set.Icc 0 (1 / 2)) := by
   intro δ₁ hδ₁ δ₂ hδ₂ hlt
-  have hmul : δ₁ * (1 - δ₁) < δ₂ * (1 - δ₂) := by
-    nlinarith [hδ₁.1, hδ₁.2, hδ₂.1, hδ₂.2]
-  have harg : 1 / 2 - sqrt (δ₂ * (1 - δ₂)) < 1 / 2 - sqrt (δ₁ * (1 - δ₁)) := by
-    linarith [sqrt_lt_sqrt (mul_nonneg hδ₁.1 (by linarith [hδ₁.2])) hmul]
-  have hm₁ := mrrw_arg_mem_Icc hδ₁.1 hδ₁.2
-  have hm₂ := mrrw_arg_mem_Icc hδ₂.1 hδ₂.2
-  have hq : (1 : ℝ) - 1 / (2 : ℕ) = 1 / 2 := by norm_num
-  exact qaryEntropyBase_strictMonoOn (q := 2) (by decide)
-    ⟨hm₂.1, hm₂.2.trans_eq hq.symm⟩ ⟨hm₁.1, hm₁.2.trans_eq hq.symm⟩ harg
+  have hq : (1 : ℝ) / 2 = (2 - 1) / 2 := by norm_num
+  exact lp1Bound_strictAntiOn (by norm_num)
+    ⟨hδ₁.1, hδ₁.2.trans_eq hq⟩ ⟨hδ₂.1, hδ₂.2.trans_eq hq⟩ hlt
 
 /-- **Weighted AM–GM binary entropy tangent bound**: for all `x ∈ (0, 1)` and `z > 0`,
 `2 ^ H_2(x) ≤ (1 + z) * z ^ (-x)`. -/
@@ -723,6 +700,7 @@ section MRRWFirstBound
 /-- The $k$-layer spherical test function on `ι → ZMod 2`, supported on Hamming weights
 `a + 1 ≤ hammingNorm x ≤ a + k` with binomial inverse square-root normalization and discrete
 Dirichlet sine profile. -/
+@[expose]
 noncomputable def sphericalLayerTestFn {ι : Type*} [Fintype ι] (a k : ℕ)
     (x : ι → ZMod 2) : ℝ :=
   if a + 1 ≤ hammingNorm x ∧ hammingNorm x ≤ a + k then
@@ -1075,6 +1053,7 @@ theorem mrrw_first_bound_zmod_two {δ ε : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 /
       linarith
     have hdist2 := hη hdist
     rw [Real.dist_eq, abs_lt] at hdist2
+    rw [Real.mrrwFirstRate_def]
     change Real.qaryEntropyBase 2 ρ < Real.qaryEntropyBase 2 ρ₀ + ε / 2
     linarith
   have hprod_lt : ρ₀ * (1 - ρ₀) < ρ * (1 - ρ) := by nlinarith

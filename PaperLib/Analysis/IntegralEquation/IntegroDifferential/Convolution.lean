@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Analysis.Fourier.BochnerPlancherel
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Convolution.Young
 
 /-!
@@ -80,6 +84,8 @@ conclude with explicit positive and negative non-vacuity benchmarks on `Euclidea
   Cambridge University Press, 1990, DOI `10.1017/cbo9780511662805`.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, Springer, 2003,
   DOI `10.1007/978-3-642-61497-2`.
+* Yuming Chen, Vitali Vougalter, *Stability and instability of constant stationary solutions to
+  some integro-differential equations*, arXiv:2409.03191 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ theorem eLpNorm_convolution_mul_two_le {φ g : E → ℂ}
 theorem Integrable.memLp_convolution_mul_two {φ g : E → ℂ}
     (hφ : Integrable φ volume) (hg : MemLp g 2 volume) :
     MemLp (φ ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] g) 2 volume :=
-  memLp_iff.mpr <|
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
     (eLpNorm_convolution_mul_two_le hφ.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
       (ENNReal.mul_lt_top (memLp_one_iff_integrable.mpr hφ).eLpNorm_lt_top hg.eLpNorm_lt_top)
 
@@ -262,7 +268,7 @@ belongs to `MemLp (𝓕 φ) ∞ volume`. -/
 theorem memLp_top_fourier_of_integrable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {φ : E → F} (hφ : Integrable φ volume) :
     MemLp (𝓕 φ) ∞ volume :=
-  memLp_iff.mpr <|
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).mpr <|
     (TauCeti.eLpNorm_fourier_top_le φ).trans_lt (memLp_one_iff_integrable.mpr hφ).eLpNorm_lt_top
 
 /-- **Exact Fourier Multiplier Identification**: on $L^2(E; \mathbb{C})$, the $L^1$ convolution
@@ -283,22 +289,24 @@ theorem l1ConvolutionCLM_eq_fourierMultiplierCLM (φ : E → ℂ) (hφ : Integra
   let ψ : E → ℂ := φ ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (g : E → ℂ)
   have hψ₁ : Integrable ψ volume :=
     hφ.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) g.integrable
-  have hψ₂ : MemLp ψ 2 volume := Integrable.memLp_convolution_mul_two hφ (g.memLp 2 volume)
-  have htoLp_g : g.toLp 2 = (g.memLp 2 volume).toLp (g : E → ℂ) :=
-    Lp.ext ((g.coeFn_toLp 2 volume).trans (g.memLp 2 volume).coeFn_toLp.symm)
+  have hψ₂ : MemLp ψ 2 volume :=
+    Integrable.memLp_convolution_mul_two hφ (g.memLp 2 (by norm_num) volume)
+  have htoLp_g : g.toLp 2 = (g.memLp 2 (by norm_num) volume).toLp (g : E → ℂ) :=
+    Lp.ext ((g.coeFn_toLp (p := 2) (by norm_num) volume).trans
+      (g.memLp 2 (by norm_num) volume).coeFn_toLp.symm)
   have hconv_g : l1ConvolutionCLM φ hφ (g.toLp 2) = hψ₂.toLp ψ := by
     apply Lp.ext
     have hcongr := convolution_congr (ContinuousLinearMap.mul ℂ ℂ)
-      (EventuallyEq.refl (ae volume) φ) (g.coeFn_toLp 2 volume)
+      (EventuallyEq.refl (ae volume) φ) (g.coeFn_toLp (p := 2) (by norm_num) volume)
     filter_upwards [coeFn_l1ConvolutionCLM_eq_convolution φ hφ (g.toLp 2),
       hψ₂.coeFn_toLp] with x hx1 hx2
     rw [hx1, hcongr, hx2]
   rw [hconv_g, htoLp_g]
   apply Lp.ext
   filter_upwards [hψ₁.coeFn_fourier_toLp hψ₂,
-    Lp.coeFn_lpSMul (r := 2) m (𝓕 ((g.memLp 2 volume).toLp (g : E → ℂ))),
+    Lp.coeFn_lpSMul (r := 2) m (𝓕 ((g.memLp 2 (by norm_num) volume).toLp (g : E → ℂ))),
     (memLp_top_fourier_of_integrable hφ).coeFn_toLp,
-    g.integrable.coeFn_fourier_toLp (g.memLp 2 volume)] with ξ hξ1 hξ2 hξ3 hξ4
+    g.integrable.coeFn_fourier_toLp (g.memLp 2 (by norm_num) volume)] with ξ hξ1 hξ2 hξ3 hξ4
   rw [hξ1, hξ2, Pi.smul_apply', hξ3, hξ4]
   exact Real.fourier_mul_convolution_eq hφ g.integrable ξ
 

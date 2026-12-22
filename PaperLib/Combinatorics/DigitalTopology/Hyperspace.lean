@@ -45,6 +45,11 @@ hyperspaces `K(X, \kappa')` over arbitrary simple graphs `SimpleGraph V`:
   `IsDigitalRetract.connectedHyperspace`, `IsDigitalRetraction.hyperspaceMap_fix`,
   `IsDigitalRetraction.connectedHyperspaceMap_fix`.
 - `nonemptyFinset_fin_three_card_witness`, `hyperspaceGraph_pathGraph_three_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,22 +304,22 @@ theorem card_insert_of_notMem {x : V} {A : NonemptyFinset V} (hx : x ∉ A) :
 def subtype (p : V → Prop) (A : NonemptyFinset V) (hA : ∀ x ∈ A, p x) :
     NonemptyFinset (Subtype p) :=
   ⟨A.val.attach.map
-    ⟨fun x ↦ ⟨x.1, hA x.1 x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩,
+    ⟨fun x ↦ ⟨x.val, hA x.val x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩,
     by
       obtain ⟨x, hx⟩ := A.nonempty
       exact ⟨⟨x, hA x hx⟩, Finset.mem_map.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩⟩⟩
 
 @[simp, grind =] theorem mem_subtype {p : V → Prop} {A : NonemptyFinset V}
     {hA : ∀ x ∈ A, p x} {y : Subtype p} :
-    y ∈ A.subtype p hA ↔ y.1 ∈ A := by
+    y ∈ A.subtype p hA ↔ y.val ∈ A := by
   simp only [subtype, mem_mk, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
   exact ⟨fun ⟨x, hx, hxy⟩ ↦ (congrArg Subtype.val hxy) ▸ hx,
-    fun hy ↦ ⟨y.1, hy, Subtype.ext rfl⟩⟩
+    fun hy ↦ ⟨y.val, hy, Subtype.ext rfl⟩⟩
 
 /-- Canonical equivalence between `NonemptyFinset V` and `{ s : Finset V // s.Nonempty }`. -/
 def subtypeEquiv : NonemptyFinset V ≃ { s : Finset V // s.Nonempty } where
   toFun A := ⟨A.val, A.nonempty⟩
-  invFun s := ⟨s.1, s.2⟩
+  invFun s := ⟨s.val, s.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -347,7 +352,7 @@ theorem card_nonemptyFinset {V : Type*} [Fintype V] :
   have h1 : Fintype.card (NonemptyFinset V) = Fintype.card { s : Finset V // s.Nonempty } :=
     Fintype.card_congr NonemptyFinset.subtypeEquiv
   have h2 : Fintype.card { s : Finset V // s.Nonempty } = Fintype.card { s : Finset V // s ≠ ∅ } :=
-    Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Finset.nonempty_iff_ne_empty)
+    Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Finset.ne_empty_iff_nonempty.symm)
   have h3 : Fintype.card { s : Finset V // s ≠ ∅ } =
       ((Finset.univ : Finset (Finset V)).erase ∅).card := by
     rw [Fintype.card_subtype]; congr 1; ext s; simp
@@ -469,9 +474,9 @@ theorem union_mem_connectedSubset_of_adjOrEq {G : SimpleGraph V} {A B : Nonempty
   obtain ⟨a₀, ha₀⟩ := A.exists_mem
   obtain ⟨b₀, hb₀, hab₀⟩ := (hyperspaceGraph_adjOrEq_iff.mp hadj).1 a₀ ha₀
   let iA : G.induce A.toSet →g G.induce (A ∪ B).toSet :=
-    ⟨fun x ↦ ⟨x.1, by simp [x.2]⟩, fun h ↦ h⟩
+    ⟨fun x ↦ ⟨x.val, by simp [x.property]⟩, fun h ↦ h⟩
   let iB : G.induce B.toSet →g G.induce (A ∪ B).toSet :=
-    ⟨fun y ↦ ⟨y.1, by simp [y.2]⟩, fun h ↦ h⟩
+    ⟨fun y ↦ ⟨y.val, by simp [y.property]⟩, fun h ↦ h⟩
   have ha₀_mem : a₀ ∈ (A ∪ B).toSet := by simp [ha₀]
   have hb₀_mem : b₀ ∈ (A ∪ B).toSet := by simp [hb₀]
   have hbridge : (G.induce (A ∪ B).toSet).Reachable ⟨a₀, ha₀_mem⟩ ⟨b₀, hb₀_mem⟩ := by
@@ -497,13 +502,13 @@ theorem connectedHyperspace_def (G : SimpleGraph V) :
     G.connectedHyperspace = G.hyperspaceGraph.induce G.connectedSubset := rfl
 
 @[simp, grind =] theorem connectedHyperspace_adj {G : SimpleGraph V}
-    {A B : G.connectedSubset} : G.connectedHyperspace.Adj A B ↔ G.hyperspaceGraph.Adj A.1 B.1 :=
+    {A B : G.connectedSubset} : G.connectedHyperspace.Adj A B ↔ G.hyperspaceGraph.Adj A.val B.val :=
   Iff.rfl
 
 /-- Characterization of reflexive adjacency `AdjOrEq` in `G.connectedHyperspace`. -/
 theorem connectedHyperspace_adjOrEq_iff {G : SimpleGraph V} {A B : G.connectedSubset} :
     G.connectedHyperspace.AdjOrEq A B ↔
-      (∀ a ∈ A.1, ∃ b ∈ B.1, G.AdjOrEq a b) ∧ (∀ b ∈ B.1, ∃ a ∈ A.1, G.AdjOrEq b a) := by
+      (∀ a ∈ A.val, ∃ b ∈ B.val, G.AdjOrEq a b) ∧ (∀ b ∈ B.val, ∃ a ∈ A.val, G.AdjOrEq b a) := by
   rw [← hyperspaceGraph_adjOrEq_iff, adjOrEq_iff, adjOrEq_iff, connectedHyperspace_adj,
     Subtype.ext_iff]
 
@@ -594,7 +599,7 @@ theorem isDigitalContinuous_connectedHyperspaceMapFun_iff {f : V → W}
     have himg := hcont hadj
     rw [connectedHyperspace_adjOrEq_iff] at himg
     have hfx : f x ∈ (hf.restrict (hyperspaceMapFun f) G.connectedSubset H.connectedSubset
-        ⟨{x}, singleton_mem_connectedSubset G x⟩).1 :=
+        ⟨{x}, singleton_mem_connectedSubset G x⟩).val :=
       NonemptyFinset.mem_image.mpr ⟨x, NonemptyFinset.mem_singleton.mpr rfl, rfl⟩
     obtain ⟨z, hz, hxz⟩ := himg.1 (f x) hfx
     obtain ⟨a, ha, rfl⟩ := NonemptyFinset.mem_image.mp hz
@@ -622,7 +627,8 @@ noncomputable def DigitalMap.connectedHyperspaceMap (f : DigitalMap G H) :
 
 @[simp] theorem DigitalMap.connectedHyperspaceMap_apply (f : DigitalMap G H)
     (A : G.connectedSubset) :
-    f.connectedHyperspaceMap A = ⟨A.1.image f, f.hyperspaceMapFun_mem_connectedSubset A.2⟩ := rfl
+    f.connectedHyperspaceMap A =
+        ⟨A.val.image f, f.hyperspaceMapFun_mem_connectedSubset A.property⟩ := rfl
 
 @[simp] theorem hyperspaceMap_id (G : SimpleGraph V) :
     (DigitalMap.id G).hyperspaceMap = DigitalMap.id G.hyperspaceGraph := by ext A; simp
@@ -684,19 +690,21 @@ noncomputable def Iso.hyperspace (e : G ≃g H) : G.hyperspaceGraph ≃g H.hyper
 `e : G ≃g H`. -/
 noncomputable def Iso.connectedHyperspace (e : G ≃g H) :
     G.connectedHyperspace ≃g H.connectedHyperspace where
-  toFun A := ⟨A.1.image e, e.toDigitalMap.hyperspaceMapFun_mem_connectedSubset A.2⟩
-  invFun B := ⟨B.1.image e.symm, e.symm.toDigitalMap.hyperspaceMapFun_mem_connectedSubset B.2⟩
+  toFun A := ⟨A.val.image e, e.toDigitalMap.hyperspaceMapFun_mem_connectedSubset A.property⟩
+  invFun B := ⟨B.val.image e.symm, e.symm.toDigitalMap.hyperspaceMapFun_mem_connectedSubset
+      B.property⟩
   left_inv A := Subtype.ext (by ext x; simp)
   right_inv B := Subtype.ext (by ext y; simp)
-  map_rel_iff' {A B} := e.hyperspace.map_rel_iff (a := A.1) (b := B.1)
+  map_rel_iff' {A B} := e.hyperspace.map_rel_iff (a := A.val) (b := B.val)
 
 @[simp] theorem Iso.connectedHyperspace_apply (e : G ≃g H) (A : G.connectedSubset) :
     e.connectedHyperspace A =
-      ⟨A.1.image e, e.toDigitalMap.hyperspaceMapFun_mem_connectedSubset A.2⟩ := rfl
+      ⟨A.val.image e, e.toDigitalMap.hyperspaceMapFun_mem_connectedSubset A.property⟩ := rfl
 
 @[simp] theorem Iso.connectedHyperspace_symm_apply (e : G ≃g H) (B : H.connectedSubset) :
     e.connectedHyperspace.symm B =
-      ⟨B.1.image e.symm, e.symm.toDigitalMap.hyperspaceMapFun_mem_connectedSubset B.2⟩ := rfl
+      ⟨B.val.image e.symm, e.symm.toDigitalMap.hyperspaceMapFun_mem_connectedSubset B.property⟩ :=
+          rfl
 
 /-- A map `f : V → W` is a digital isomorphism from `G` to `H` if and only if `hyperspaceMapFun f`
 is a digital isomorphism from `G.hyperspaceGraph` to `H.hyperspaceGraph`. -/
@@ -739,7 +747,7 @@ theorem isDigitalIso_connectedHyperspaceMapFun_iff {f : V → W}
       exact NonemptyFinset.singleton_inj.mp (congrArg Subtype.val (hbij.1 hEq))
     · intro w
       obtain ⟨A, hA⟩ := hbij.2 ⟨{w}, singleton_mem_connectedSubset H w⟩
-      obtain ⟨v, hv⟩ := A.1.exists_mem
+      obtain ⟨v, hv⟩ := A.val.exists_mem
       have hfw : f v ∈ ({w} : NonemptyFinset W) := by
         have hval := congrArg Subtype.val hA
         dsimp only [Set.MapsTo.restrict] at hval; rw [← hval]
@@ -748,11 +756,11 @@ theorem isDigitalIso_connectedHyperspaceMapFun_iff {f : V → W}
     · intro g hgL hgR
       have hg_mem : Set.MapsTo (hyperspaceMapFun g) H.connectedSubset G.connectedSubset := by
         intro B hB; obtain ⟨A, hA⟩ := hbij.2 ⟨B, hB⟩
-        have hval : hyperspaceMapFun f A.1 = B := congrArg Subtype.val hA
-        have hcomp : hyperspaceMapFun g B = A.1 := by
+        have hval : hyperspaceMapFun f A.val = B := congrArg Subtype.val hA
+        have hcomp : hyperspaceMapFun g B = A.val := by
           rw [← hval, hyperspaceMapFun_apply, hyperspaceMapFun_apply, NonemptyFinset.image_image,
             hgL.comp_eq_id, NonemptyFinset.image_id]
-        exact hcomp ▸ A.2
+        exact hcomp ▸ A.property
       have hL' : Function.LeftInverse
           (hg_mem.restrict (hyperspaceMapFun g) H.connectedSubset G.connectedSubset)
           (hf.restrict (hyperspaceMapFun f) G.connectedSubset H.connectedSubset) := by
@@ -779,39 +787,41 @@ noncomputable def hyperspaceInduceIso (G : SimpleGraph V) (Y : Set V) :
     (G.induce Y).hyperspaceGraph ≃g
       G.hyperspaceGraph.induce { A : NonemptyFinset V | A.toSet ⊆ Y } where
   toFun A := ⟨A.image Subtype.val, fun x hx ↦ by
-    obtain ⟨y, _, rfl⟩ := NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp hx); exact y.2⟩
-  invFun B := B.1.subtype (· ∈ Y) (fun _ hx ↦ B.2 hx)
+    obtain ⟨y, _, rfl⟩ :=
+        NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp hx); exact y.property⟩
+  invFun B := B.val.subtype (· ∈ Y) (fun _ hx ↦ B.property hx)
   left_inv A := by ext y; rw [NonemptyFinset.mem_subtype]; simp [NonemptyFinset.mem_image]
   right_inv B := by
     apply Subtype.ext; ext x
     simp only [NonemptyFinset.mem_image, NonemptyFinset.mem_subtype]
-    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.2 hx⟩, hx, rfl⟩⟩
+    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.property hx⟩, hx, rfl⟩⟩
   map_rel_iff' {A B} := by
     simp only [Equiv.coe_fn_mk, induce_adj, hyperspaceGraph_adj]
     exact hyperspaceAdj_image_iff Subtype.val_injective
       (fun a b ↦ by simp only [adjOrEq_iff, induce_adj, Subtype.ext_iff])
 
 @[simp] theorem hyperspaceInduceIso_apply (G : SimpleGraph V) (Y : Set V)
-    (A : NonemptyFinset Y) : (G.hyperspaceInduceIso Y A).1 = A.image Subtype.val := rfl
+    (A : NonemptyFinset Y) : (G.hyperspaceInduceIso Y A).val = A.image Subtype.val := rfl
 
 @[simp] theorem hyperspaceInduceIso_symm_apply (G : SimpleGraph V) (Y : Set V)
     (B : { A : NonemptyFinset V | A.toSet ⊆ Y }) :
-    (G.hyperspaceInduceIso Y).symm B = B.1.subtype (· ∈ Y) (fun _ hx ↦ B.2 hx) := rfl
+    (G.hyperspaceInduceIso Y).symm B = B.val.subtype (· ∈ Y) (fun _ hx ↦ B.property hx) := rfl
 
 /-- An induced-subgraph subset `A : NonemptyFinset Y` is connected in `G.induce Y` if and only
 if its embedded image `A.image Subtype.val` is connected in `G`. -/
 theorem image_subtypeVal_mem_connectedSubset_iff {Y : Set V} {A : NonemptyFinset Y} :
     A.image Subtype.val ∈ G.connectedSubset ↔ A ∈ (G.induce Y).connectedSubset := by
   let e : (G.induce Y).induce A.toSet ≃g G.induce (A.image Subtype.val).toSet :=
-    { toFun := fun u ↦ ⟨u.1.1, NonemptyFinset.mem_toSet.mpr (NonemptyFinset.mem_image.mpr
-        ⟨u.1, NonemptyFinset.mem_toSet.mp u.2, rfl⟩)⟩
+    { toFun := fun u ↦ ⟨u.val.val, NonemptyFinset.mem_toSet.mpr (NonemptyFinset.mem_image.mpr
+        ⟨u.val, NonemptyFinset.mem_toSet.mp u.property, rfl⟩)⟩
       invFun := fun v ↦
-        ⟨⟨v.1, by
-            obtain ⟨y, _, hy⟩ := NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp v.2)
-            exact hy ▸ y.2⟩,
+        ⟨⟨v.val, by
+            obtain ⟨y, _, hy⟩ :=
+                NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp v.property)
+            exact hy ▸ y.property⟩,
           by
             obtain ⟨⟨y, hyY⟩, hy, hyx⟩ :=
-              NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp v.2)
+              NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp v.property)
             dsimp only at hyx; subst hyx; exact NonemptyFinset.mem_toSet.mpr hy⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
@@ -822,34 +832,35 @@ theorem image_subtypeVal_mem_connectedSubset_iff {Y : Set V} {A : NonemptyFinset
 subgraph of `G.connectedHyperspace` on connected subsets contained in `Y`. -/
 noncomputable def connectedHyperspaceInduceIso (G : SimpleGraph V) (Y : Set V) :
     (G.induce Y).connectedHyperspace ≃g
-      G.connectedHyperspace.induce { A : G.connectedSubset | A.1.toSet ⊆ Y } where
+      G.connectedHyperspace.induce { A : G.connectedSubset | A.val.toSet ⊆ Y } where
   toFun A :=
-    ⟨⟨A.1.image Subtype.val, image_subtypeVal_mem_connectedSubset_iff.mpr A.2⟩,
+    ⟨⟨A.val.image Subtype.val, image_subtypeVal_mem_connectedSubset_iff.mpr A.property⟩,
       fun _ hx ↦ by
         obtain ⟨y, _, rfl⟩ := NonemptyFinset.mem_image.mp (NonemptyFinset.mem_toSet.mp hx)
-        exact y.2⟩
+        exact y.property⟩
   invFun B :=
-    ⟨B.1.1.subtype (· ∈ Y) (fun _ hx ↦ B.2 hx), by
+    ⟨B.val.val.subtype (· ∈ Y) (fun _ hx ↦ B.property hx), by
       rw [← image_subtypeVal_mem_connectedSubset_iff]
-      have heq : (B.1.1.subtype (· ∈ Y) (fun _ hx ↦ B.2 hx)).image Subtype.val = B.1.1 := by
+      have heq : (B.val.val.subtype (· ∈ Y) (fun _ hx ↦ B.property hx)).image Subtype.val =
+          B.val.val := by
         ext x; simp only [NonemptyFinset.mem_image, NonemptyFinset.mem_subtype]
-        exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.2 hx⟩, hx, rfl⟩⟩
-      rw [heq]; exact B.1.2⟩
+        exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.property hx⟩, hx, rfl⟩⟩
+      rw [heq]; exact B.val.property⟩
   left_inv A := Subtype.ext (by
     ext y; rw [NonemptyFinset.mem_subtype]; simp [NonemptyFinset.mem_image])
   right_inv B := Subtype.ext (Subtype.ext (by
     ext x; simp only [NonemptyFinset.mem_image, NonemptyFinset.mem_subtype]
-    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.2 hx⟩, hx, rfl⟩⟩))
-  map_rel_iff' {A B} := (G.hyperspaceInduceIso Y).map_rel_iff (a := A.1) (b := B.1)
+    exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, B.property hx⟩, hx, rfl⟩⟩))
+  map_rel_iff' {A B} := (G.hyperspaceInduceIso Y).map_rel_iff (a := A.val) (b := B.val)
 
 @[simp] theorem connectedHyperspaceInduceIso_apply_val (G : SimpleGraph V) (Y : Set V)
     (A : (G.induce Y).connectedSubset) :
-    (G.connectedHyperspaceInduceIso Y A).1.1 = A.1.image Subtype.val := rfl
+    (G.connectedHyperspaceInduceIso Y A).val.val = A.val.image Subtype.val := rfl
 
 @[simp] theorem connectedHyperspaceInduceIso_symm_apply_val (G : SimpleGraph V) (Y : Set V)
-    (B : { A : G.connectedSubset | A.1.toSet ⊆ Y }) :
-    ((G.connectedHyperspaceInduceIso Y).symm B).1 =
-      B.1.1.subtype (· ∈ Y) (fun _ hx ↦ B.2 hx) := rfl
+    (B : { A : G.connectedSubset | A.val.toSet ⊆ Y }) :
+    ((G.connectedHyperspaceInduceIso Y).symm B).val =
+      B.val.val.subtype (· ∈ Y) (fun _ hx ↦ B.property hx) := rfl
 
 /-- Induced `DigitalMap` from `G.hyperspaceGraph` onto the induced subgraph on subsets contained in
 `Y`. -/
@@ -861,19 +872,19 @@ noncomputable def DigitalMap.hyperspaceRetraction {Y : Set V}
 
 @[simp] theorem DigitalMap.hyperspaceRetraction_apply {Y : Set V}
     (r : DigitalMap G (G.induce Y)) (A : NonemptyFinset V) :
-    (r.hyperspaceRetraction A).1 = (A.image r).image Subtype.val := rfl
+    (r.hyperspaceRetraction A).val = (A.image r).image Subtype.val := rfl
 
 /-- Induced `DigitalMap` from `G.connectedHyperspace` onto the induced subgraph on connected
 subsets contained in `Y`. -/
 noncomputable def DigitalMap.connectedHyperspaceRetraction {Y : Set V}
     (r : DigitalMap G (G.induce Y)) :
     DigitalMap G.connectedHyperspace
-      (G.connectedHyperspace.induce { A : G.connectedSubset | A.1.toSet ⊆ Y }) :=
+      (G.connectedHyperspace.induce { A : G.connectedSubset | A.val.toSet ⊆ Y }) :=
   (G.connectedHyperspaceInduceIso Y).toDigitalMap.comp r.connectedHyperspaceMap
 
 @[simp] theorem DigitalMap.connectedHyperspaceRetraction_apply {Y : Set V}
     (r : DigitalMap G (G.induce Y)) (A : G.connectedSubset) :
-    (r.connectedHyperspaceRetraction A).1.1 = (A.1.image r).image Subtype.val := rfl
+    (r.connectedHyperspaceRetraction A).val.val = (A.val.image r).image Subtype.val := rfl
 
 /-- The direct induced map
 `r.hyperspaceMap : DigitalMap G.hyperspaceGraph (G.induce Y).hyperspaceGraph` acts as the identity
@@ -884,15 +895,15 @@ theorem IsDigitalRetraction.hyperspaceMap_fix {Y : Set V} {r : DigitalMap G (G.i
   ext y; simp only [DigitalMap.hyperspaceMap_apply, NonemptyFinset.mem_image]
   constructor
   · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩; simpa [hr z] using hz
-  · intro hy; exact ⟨y.1, ⟨y, hy, rfl⟩, hr y⟩
+  · intro hy; exact ⟨y.val, ⟨y, hy, rfl⟩, hr y⟩
 
 /-- The direct induced map `r.connectedHyperspaceMap` acts as the identity on connected subsets
 embedded from `Y`. -/
 theorem IsDigitalRetraction.connectedHyperspaceMap_fix {Y : Set V}
     {r : DigitalMap G (G.induce Y)} (hr : G.IsDigitalRetraction Y r)
     (A : (G.induce Y).connectedSubset) :
-    r.connectedHyperspaceMap (G.connectedHyperspaceInduceIso Y A).1 = A :=
-  Subtype.ext (hr.hyperspaceMap_fix A.1)
+    r.connectedHyperspaceMap (G.connectedHyperspaceInduceIso Y A).val = A :=
+  Subtype.ext (hr.hyperspaceMap_fix A.val)
 
 /-- A digital retraction `r` of `G` onto `Y` induces a digital retraction
 `r.hyperspaceRetraction` of `G.hyperspaceGraph` onto `{A : NonemptyFinset V | A.toSet ⊆ Y}`. -/
@@ -903,8 +914,8 @@ theorem IsDigitalRetraction.hyperspace {Y : Set V} {r : DigitalMap G (G.induce Y
   rw [isDigitalRetraction_iff]; intro A; apply Subtype.ext; ext x
   simp only [DigitalMap.hyperspaceRetraction_apply, NonemptyFinset.mem_image]
   constructor
-  · rintro ⟨b, ⟨a, ha, rfl⟩, rfl⟩; rw [congrArg Subtype.val (hr ⟨a, A.2 ha⟩)]; exact ha
-  · intro hx; exact ⟨⟨x, A.2 hx⟩, ⟨x, hx, hr ⟨x, A.2 hx⟩⟩, rfl⟩
+  · rintro ⟨b, ⟨a, ha, rfl⟩, rfl⟩; rw [congrArg Subtype.val (hr ⟨a, A.property ha⟩)]; exact ha
+  · intro hx; exact ⟨⟨x, A.property hx⟩, ⟨x, hx, hr ⟨x, A.property hx⟩⟩, rfl⟩
 
 /-- If `Y` is a digital retract of `G`, then `{A : NonemptyFinset V | A.toSet ⊆ Y}` is a digital
 retract of `G.hyperspaceGraph`. -/
@@ -918,19 +929,19 @@ theorem IsDigitalRetract.hyperspace {G : SimpleGraph V} {Y : Set V}
 `{A : G.connectedSubset | A.1.toSet ⊆ Y}`. -/
 theorem IsDigitalRetraction.connectedHyperspace {Y : Set V} {r : DigitalMap G (G.induce Y)}
     (hr : G.IsDigitalRetraction Y r) :
-    G.connectedHyperspace.IsDigitalRetraction { A : G.connectedSubset | A.1.toSet ⊆ Y }
+    G.connectedHyperspace.IsDigitalRetraction { A : G.connectedSubset | A.val.toSet ⊆ Y }
       r.connectedHyperspaceRetraction := by
   rw [isDigitalRetraction_iff]; intro A
   exact Subtype.ext (Subtype.ext (by
     simpa only [DigitalMap.connectedHyperspaceRetraction_apply,
       DigitalMap.hyperspaceRetraction_apply] using
-      congrArg Subtype.val (hr.hyperspace ⟨A.1.1, A.2⟩)))
+      congrArg Subtype.val (hr.hyperspace ⟨A.val.val, A.property⟩)))
 
 /-- If `Y` is a digital retract of `G`, then `{A : G.connectedSubset | A.1.toSet ⊆ Y}` is a
 digital retract of `G.connectedHyperspace`. -/
 theorem IsDigitalRetract.connectedHyperspace {G : SimpleGraph V} {Y : Set V}
     (hY : G.IsDigitalRetract Y) :
-    G.connectedHyperspace.IsDigitalRetract { A : G.connectedSubset | A.1.toSet ⊆ Y } := by
+    G.connectedHyperspace.IsDigitalRetract { A : G.connectedSubset | A.val.toSet ⊆ Y } := by
   obtain ⟨r, hr⟩ := isDigitalRetract_iff.mp hY; exact hr.connectedHyperspace.isDigitalRetract
 
 end HyperspaceMaps
@@ -975,7 +986,7 @@ theorem hyperspaceGraph_pathGraph_three_witness :
     have hne : p0 ≠ p2 := fun h ↦
       absurd (congrArg Subtype.val h : (0 : Fin 3) = 2) (by decide)
     obtain ⟨z, hadj, _⟩ := Walk.exists_eq_cons_of_ne hne w
-    have hz := z.2
+    have hz := z.property
     simp only [NonemptyFinset.mem_toSet, NonemptyFinset.mem_insert,
       NonemptyFinset.mem_singleton] at hz
     rcases hz with hz | hz

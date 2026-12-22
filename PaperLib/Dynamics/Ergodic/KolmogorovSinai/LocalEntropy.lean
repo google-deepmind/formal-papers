@@ -59,6 +59,11 @@ from `PaperLib.Dynamics.Ergodic.BrinKatok.Basic` with:
   `PaperLib.MeasureTheory.brinKatokLowerEntropy_comp_le`,
   `PaperLib.MeasureTheory.ae_brinKatokUpperEntropy_comp_eq`,
   `PaperLib.MeasureTheory.ae_brinKatokLowerEntropy_comp_eq`.
+
+## References
+
+* Maria Carvalho, Sebastián A. Pérez, *A formula for the local metric pressure*,
+  arXiv:1901.07198 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

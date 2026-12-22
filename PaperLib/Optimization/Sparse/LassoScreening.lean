@@ -55,6 +55,12 @@ $F_0(z) = \frac{1}{2}\|y - A z\|_2^2 + \sum_{j \in n} w_j |z_j|$ (`Optimization.
   `Optimization.existsUnique_isWeightedLassoMin_support_eq`.
 * `Optimization.exists_isWeightedLassoMin_support_recovery_fin2`,
   `Optimization.exists_not_isWeightedLassoKKT_fin2`.
+
+## References
+
+* Lin Kong, Wei Sun, Fanhua Shang, Yuanyuan Liu, Hongying Liu, *Learned Interpretable Residual
+  Extragradient ISTA for Sparse Coding*, arXiv:2106.11970 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

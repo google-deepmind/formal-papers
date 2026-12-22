@@ -49,6 +49,11 @@ indexed by `J` is homotopy equivalent to `⋁_{j : J} S^d`.
   `TopCat.nonempty_homotopyEquiv_sphere_sphereBouquet_one`,
   `TopCat.not_contractibleSpace_sphereBouquet_of_pos`,
   `TopCat.sphereTwoProd_not_homotopyEquiv_sphereBouquet_two`.
+
+## References
+
+* Raju Kumar Gupta, Sourav Sarkar, Samir Shukla, *On the Vietoris-Rips Complexes of Integer
+  Lattices*, arXiv:2511.04238 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,20 +156,20 @@ private lemma spherePoleLinearIsometry_pole (d : ℕ) :
 /-- Involutive orthogonal reflection homeomorphism on `TopCat.sphere.{w} d` exchanging the CW pole
 `TauCeti.spherePole (Fintype.card_fin (d + 1))` and `TopCat.sphereBasepoint.{w} d`. -/
 def spherePoleHomeomorph (d : ℕ) : TopCat.sphere.{w} d ≃ₜ TopCat.sphere.{w} d where
-  toFun x := ULift.up ⟨spherePoleLinearIsometry d x.down.1, by
+  toFun x := ULift.up ⟨spherePoleLinearIsometry d x.down.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
-    exact mem_sphere_zero_iff_norm.1 x.down.2⟩
-  invFun x := ULift.up ⟨spherePoleLinearIsometry d x.down.1, by
+    exact mem_sphere_zero_iff_norm.1 x.down.property⟩
+  invFun x := ULift.up ⟨spherePoleLinearIsometry d x.down.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
-    exact mem_sphere_zero_iff_norm.1 x.down.2⟩
-  left_inv x := ULift.ext (Subtype.ext (spherePoleLinearIsometry_involutive d x.down.1))
-  right_inv x := ULift.ext (Subtype.ext (spherePoleLinearIsometry_involutive d x.down.1))
+    exact mem_sphere_zero_iff_norm.1 x.down.property⟩
+  left_inv x := ULift.ext (Subtype.ext (spherePoleLinearIsometry_involutive d x.down.val))
+  right_inv x := ULift.ext (Subtype.ext (spherePoleLinearIsometry_involutive d x.down.val))
   continuous_toFun := continuous_uliftUp.comp
     (((spherePoleLinearIsometry d).continuous.comp
-      (continuous_subtype_val.comp continuous_uliftDown)).subtype_mk _)
+      (continuous_subtypeVal.comp continuous_uliftDown)).subtype_mk _)
   continuous_invFun := continuous_uliftUp.comp
     (((spherePoleLinearIsometry d).continuous.comp
-      (continuous_subtype_val.comp continuous_uliftDown)).subtype_mk _)
+      (continuous_subtypeVal.comp continuous_uliftDown)).subtype_mk _)
 
 /-- `TopCat.spherePoleHomeomorph` is involutive, so its inverse equals itself. -/
 @[simp, grind =]
@@ -214,7 +219,7 @@ private def sphereTopCell (d : ℕ) : PartialEquiv (Fin d → ℝ) (TopCat.spher
         EuclideanSpace ℝ (Fin (d + 1))) ∈
         (TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).target := by
       rw [TauCeti.sphereTopCellMap_target]
-      refine ⟨(spherePoleHomeomorph.{w} d y).down.2, fun hpole ↦ hy ?_⟩
+      refine ⟨(spherePoleHomeomorph.{w} d y).down.property, fun hpole ↦ hy ?_⟩
       have hu : spherePoleHomeomorph.{w} d y =
           ULift.up ⟨TauCeti.spherePole (Fintype.card_fin (d + 1)),
             TauCeti.spherePole_mem_sphere (Fintype.card_fin (d + 1))⟩ :=
@@ -238,7 +243,7 @@ private def sphereTopCell (d : ℕ) : PartialEquiv (Fin d → ℝ) (TopCat.spher
         EuclideanSpace ℝ (Fin (d + 1))) ∈
         (TauCeti.sphereTopCellMap (Fintype.card_fin (d + 1))).target := by
       rw [TauCeti.sphereTopCellMap_target]
-      refine ⟨(spherePoleHomeomorph.{w} d y).down.2, fun hpole ↦ hy ?_⟩
+      refine ⟨(spherePoleHomeomorph.{w} d y).down.property, fun hpole ↦ hy ?_⟩
       have hu : spherePoleHomeomorph.{w} d y =
           ULift.up ⟨TauCeti.spherePole (Fintype.card_fin (d + 1)),
             TauCeti.spherePole_mem_sphere (Fintype.card_fin (d + 1))⟩ :=
@@ -271,12 +276,12 @@ private lemma continuousOn_sphereTopCell_symm (d : ℕ) :
   have hcont : Continuous fun y : TopCat.sphere.{w} d ↦
       (((spherePoleHomeomorph.{w} d y).down : Metric.sphere _ 1) :
         EuclideanSpace ℝ (Fin (d + 1))) :=
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       (continuous_uliftDown.comp (spherePoleHomeomorph.{w} d).continuous)
   refine (TauCeti.continuousOn_sphereTopCellMap_symm (Fintype.card_fin (d + 1))).comp
     hcont.continuousOn fun y hy ↦ ?_
   rw [TauCeti.sphereTopCellMap_target]
-  refine ⟨(spherePoleHomeomorph.{w} d y).down.2, fun hpole ↦ hy ?_⟩
+  refine ⟨(spherePoleHomeomorph.{w} d y).down.property, fun hpole ↦ hy ?_⟩
   have hu : spherePoleHomeomorph.{w} d y =
       ULift.up ⟨TauCeti.spherePole (Fintype.card_fin (d + 1)),
         TauCeti.spherePole_mem_sphere (Fintype.card_fin (d + 1))⟩ :=
@@ -770,13 +775,13 @@ section Recognition
 private def sphereBasepointToNorthPoleHomeomorph (n : ℕ) :
     TopCat.sphere.{0} (n + 2) ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1 where
   toFun x := ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
-      (Equiv.swap (0 : Fin (n + 3)) (Fin.last (n + 2))) x.down.1, by
+      (Equiv.swap (0 : Fin (n + 3)) (Fin.last (n + 2))) x.down.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
-    exact mem_sphere_zero_iff_norm.1 x.down.2⟩
+    exact mem_sphere_zero_iff_norm.1 x.down.property⟩
   invFun y := ULift.up ⟨LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
-      (Equiv.swap (0 : Fin (n + 3)) (Fin.last (n + 2))) y.1, by
+      (Equiv.swap (0 : Fin (n + 3)) (Fin.last (n + 2))) y.val, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
-    exact mem_sphere_zero_iff_norm.1 y.2⟩
+    exact mem_sphere_zero_iff_norm.1 y.property⟩
   left_inv x := by
     apply ULift.ext ∘ Subtype.ext
     ext i
@@ -787,10 +792,10 @@ private def sphereBasepointToNorthPoleHomeomorph (n : ℕ) :
     simp [Equiv.swap_apply_self]
   continuous_toFun :=
     ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ _).continuous.comp
-      (continuous_subtype_val.comp continuous_uliftDown)).subtype_mk _
+      (continuous_subtypeVal.comp continuous_uliftDown)).subtype_mk _
   continuous_invFun := continuous_uliftUp.comp
     (((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ _).continuous.comp
-      continuous_subtype_val).subtype_mk _)
+      continuous_subtypeVal).subtype_mk _)
 
 private lemma sphereBasepointToNorthPoleHomeomorph_basepoint (n : ℕ) :
     sphereBasepointToNorthPoleHomeomorph n (sphereBasepoint.{0} (n + 2)) =
@@ -844,11 +849,11 @@ private lemma exists_pointed_sphere_map_homology {X : Type} [TopologicalSpace X]
   have ha' : (GenLoop.hurewicz ZZ p).hom 1 = δ_inv • c :=
     (congrArg (fun k ↦ ModuleCat.Hom.hom k (1 : ℤ))
       (HomotopyGroup.hurewicz_mk ZZ (n + 1) p)).symm.trans ha
-  let g : C(TopCat.sphere.{0} (n + 2), X) := (GenLoop.toSphere p).comp (ψ : C(_, S))
+  let g : C(TopCat.sphere.{0} (n + 2), X) := (GenLoop.toSphere p).comp ψ.toContinuousMap
   refine ⟨g, ?_, ?_⟩
   · change GenLoop.toSphere p (ψ (sphereBasepoint.{0} (n + 2))) = x₀
     rw [sphereBasepointToNorthPoleHomeomorph_basepoint, GenLoop.toSphere_sphereNorthPole]
-  · have hψ_gen : (H.map (TopCat.ofHom (ψ : C(TopCat.sphere.{0} (n + 2), S)))).hom
+  · have hψ_gen : (H.map (TopCat.ofHom ψ.toContinuousMap)).hom
         ((TauCeti.reducedSingularHomologyι ZZ (n + 2)).app (TopCat.sphere.{0} (n + 2))
           ((TauCeti.reducedSingularHomologyTopCatSphereIso ZZ (n + 2)).inv 1)) =
         δ • h₀.hom 1 := by
@@ -864,7 +869,7 @@ private lemma exists_pointed_sphere_map_homology {X : Type} [TopologicalSpace X]
         simpa using map_zsmul h₀.hom δ (1 : ℤ)
       exact h2.symm.trans h3
     have hcomp : TopCat.ofHom g =
-        TopCat.ofHom (ψ : C(TopCat.sphere.{0} (n + 2), S)) ≫ TopCat.ofHom (GenLoop.toSphere p) :=
+        TopCat.ofHom ψ.toContinuousMap ≫ TopCat.ofHom (GenLoop.toSphere p) :=
       rfl
     rw [hcomp, Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, hψ_gen, map_zsmul]
     have hp_hur : (H.map (TopCat.ofHom (GenLoop.toSphere p))).hom (h₀.hom 1) =

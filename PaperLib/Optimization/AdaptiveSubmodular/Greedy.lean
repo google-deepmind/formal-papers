@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Optimization.AdaptiveSubmodular.GreedyCore
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import PaperLib.Optimization.AdaptiveSubmodular.Telescoping
 
 /-!
@@ -36,6 +37,12 @@ inequality:
   `AdaptiveSubmodular.div_le_step_div_of_notMem_selected_union_rejected`,
   `AdaptiveSubmodular.antitone_step_score`,
   `AdaptiveSubmodular.expectedUtility_concat_hereditaryGreedySampled_sub_le`.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1092,7 +1099,7 @@ theorem div_le_step_div_of_notMem_selected_union_rejected [DecidableEq E]
 
 private lemma pool_step_score_antitone_nat [DecidableEq E]
     {f : Finset E → (E → O) → ℝ} {p : PMF (E → O)} (hf : IsAdaptiveSubmodular f p)
-    {ℱ : Set (Finset E)} (hℱ : IsHereditaryFamily ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
+    {ℱ : Set (Finset E)} (hℱ : IsLowerSet ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
     (U S : Finset E) {ψ : PartialRealization E O} {φ : E → O} (hφ : φ ∈ p.support)
     (hψ : ψ.ConsistentWith φ) (hdisj : Disjoint U ψ.dom) :
     ∀ (i j : ℕ) (hi : i < (deferredPoolSel f p ℱ w U S ψ φ).length)
@@ -1156,7 +1163,7 @@ private lemma pool_step_score_antitone_nat [DecidableEq E]
           (probConsistent_pos_iff.mpr
             ⟨φ, hφ, PartialRealization.ofRestrict_consistentWith_self _ φ⟩) hx_not_dom
         have hx_ins0 : insert x ψ.dom ∈ ℱ :=
-          hℱ.subset (Finset.insert_subset_insert x (PartialRealization.dom_mono hψ_le_obs)) hx_memℱ
+          hℱ (Finset.insert_subset_insert x (PartialRealization.dom_mono hψ_le_obs)) hx_memℱ
         have hx_cand : x ∈ greedyCandidates f p ℱ U ψ :=
           mem_greedyCandidates_iff.mpr ⟨hxU, hx_ins0, hx_pos.trans_le hcm_le⟩
         have hsc : condMarginal f p x obs_j / w x ≤ condMarginal f p e ψ / w e :=
@@ -1184,7 +1191,7 @@ private lemma pool_step_score_antitone_nat [DecidableEq E]
 
 private lemma pool_step_score_antitone [DecidableEq E]
     {f : Finset E → (E → O) → ℝ} {p : PMF (E → O)} (hf : IsAdaptiveSubmodular f p)
-    {ℱ : Set (Finset E)} (hℱ : IsHereditaryFamily ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
+    {ℱ : Set (Finset E)} (hℱ : IsLowerSet ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
     (U S : Finset E) {ψ : PartialRealization E O} {φ : E → O} (hφ : φ ∈ p.support)
     (hψ : ψ.ConsistentWith φ) (hdisj : Disjoint U ψ.dom) :
     Antitone (fun i : Fin (deferredPoolSel f p ℱ w U S ψ φ).length ↦
@@ -1195,11 +1202,11 @@ private lemma pool_step_score_antitone [DecidableEq E]
   simpa only [List.get_eq_getElem] using
     pool_step_score_antitone_nat hf hℱ hw U S hφ hψ hdisj i.val j.val i.isLt j.isLt hij
 
-/-- **Step-Score Antitonicity**: for a hereditary independence family `ℱ`, positive weights `w`,
+/-- **Step-Score Antitonicity**: for a downward-closed family `ℱ`, positive weights `w`,
 and `φ ∈ p.support`, the greedy density sequence along `deferredSelectedList` is antitone. -/
 theorem antitone_step_score
     {f : Finset E → (E → O) → ℝ} {p : PMF (E → O)} (hf : IsAdaptiveSubmodular f p)
-    {ℱ : Set (Finset E)} (hℱ : IsHereditaryFamily ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
+    {ℱ : Set (Finset E)} (hℱ : IsLowerSet ℱ) {w : E → ℝ} (hw : ∀ e, 0 < w e)
     (S : Finset E) {φ : E → O} (hφ : φ ∈ p.support) :
     Antitone (fun i : Fin (deferredSelectedList f p ℱ w S φ).length ↦
       condMarginal f p (deferredStepItem f p ℱ w S φ i)

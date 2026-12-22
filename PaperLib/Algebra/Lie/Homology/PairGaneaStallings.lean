@@ -42,6 +42,11 @@ pair Schur multiplier `LieAlgebra.PairMultiplier R L N` constructed in
 * `LieAlgebra.finrank_secondHomology_le_pairMultiplier_add`,
   `LieAlgebra.finrank_pairMultiplier_le_secondHomology_add`: dimension inequalities deduced from
   exactness of the Ganea--Stallings sequence.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ noncomputable def pairChainSubmoduleMap (f : L →ₗ⁅R⁆ L') {N : LieIdeal R
 @[simp, grind =]
 theorem coe_pairChainSubmoduleMap (f : L →ₗ⁅R⁆ L') {N : LieIdeal R L} {N' : LieIdeal R L'}
     (hN : N.map f ≤ N') (n : ℕ) (w : pairChainSubmodule R L N n) :
-    (pairChainSubmoduleMap f hN n w : ⋀[R]^n L') = exteriorPower.map n f.toLinearMap w.1 := by
+    (pairChainSubmoduleMap f hN n w : ⋀[R]^n L') = exteriorPower.map n f.toLinearMap w.val := by
   rfl
 
 /-- Induced `R`-linear map `pairExterior R L N →ₗ[R] pairExterior R L' N'` on relative exterior
@@ -99,7 +104,7 @@ noncomputable def pairExteriorMap (f : L →ₗ⁅R⁆ L') {N : LieIdeal R L} {N
     rintro _ ⟨z, rfl⟩
     rw [Submodule.mem_comap]
     refine ⟨pairChainSubmoduleMap f hN 3 z, Subtype.ext ?_⟩
-    simp [ceChainDiff_map f 2 z.1]
+    simp [ceChainDiff_map f 2 z.val]
 
 /-- Evaluation of `pairExteriorMap` on a quotient class in `pairExterior R L N`. -/
 @[simp, grind =]
@@ -120,7 +125,7 @@ theorem pairExteriorMap_id (N : LieIdeal R L) :
   simp only [LinearMap.comp_apply, Submodule.mkQ_apply, pairExteriorMap_mk]
   congr 1
   ext1
-  change exteriorPower.map 2 (LinearMap.id : L →ₗ[R] L) w.1 = w.1
+  change exteriorPower.map 2 (LinearMap.id : L →ₗ[R] L) w.val = w.val
   rw [exteriorPower.map_id, LinearMap.id_apply]
 
 /-- Composition functoriality law for `LieAlgebra.pairExteriorMap`. -/
@@ -134,8 +139,8 @@ theorem pairExteriorMap_comp (f : L →ₗ⁅R⁆ L') (g : L' →ₗ⁅R⁆ L'')
   simp only [LinearMap.comp_apply, Submodule.mkQ_apply, pairExteriorMap_mk]
   congr 1
   ext1
-  change exteriorPower.map 2 (g.comp f).toLinearMap w.1 =
-    exteriorPower.map 2 g.toLinearMap (exteriorPower.map 2 f.toLinearMap w.1)
+  change exteriorPower.map 2 (g.comp f).toLinearMap w.val =
+    exteriorPower.map 2 g.toLinearMap (exteriorPower.map 2 f.toLinearMap w.val)
   rw [show (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap from rfl,
     exteriorPower.map_comp, LinearMap.comp_apply]
 
@@ -149,7 +154,7 @@ theorem pairExteriorMap_surjective {f : L →ₗ⁅R⁆ L'} (hf : Function.Surje
     rintro ⟨w', hw'⟩ _
     rw [pairChainSubmodule_two_eq_span] at hw'
     have hgen :
-        ∀ u ∈ ({w | ∃ (n' : N') (x' : L'), w = exteriorPower.ιMulti R 2 ![n'.1, x']} :
+        ∀ u ∈ ({w | ∃ (n' : N') (x' : L'), w = exteriorPower.ιMulti R 2 ![n'.val, x']} :
           Set (⋀[R]^2 L')),
         u ∈ Submodule.map (pairChainSubmodule R L' N' 2).subtype
           (LinearMap.range (pairChainSubmoduleMap f hN.le 2)) := by
@@ -197,9 +202,9 @@ noncomputable def pairChainComplexMap (f : L →ₗ⁅R⁆ L') {N : LieIdeal R L
   ChainComplex.ofHom (fun n ↦ ModuleCat.ofHom (pairChainSubmoduleMap f hN n)) fun n ↦ by
     rw [pairChainComplex_d R L' N' n, pairChainComplex_d R L N n]
     refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext ?_
-    change ceChainDiff R L' n (exteriorPower.map (n + 1) f.toLinearMap w.1) =
-      exteriorPower.map n f.toLinearMap (ceChainDiff R L n w.1)
-    exact ceChainDiff_map f n w.1
+    change ceChainDiff R L' n (exteriorPower.map (n + 1) f.toLinearMap w.val) =
+      exteriorPower.map n f.toLinearMap (ceChainDiff R L n w.val)
+    exact ceChainDiff_map f n w.val
 
 /-- In degree `n`, `pairChainComplexMap f hN` is `pairChainSubmoduleMap f hN n`. -/
 @[simp]
@@ -218,7 +223,7 @@ theorem pairChainComplexMap_id (N : LieIdeal R L) :
   ext n : 1
   rw [pairChainComplexMap_f, HomologicalComplex.id_f]
   refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext ?_
-  change exteriorPower.map n (LinearMap.id : L →ₗ[R] L) w.1 = w.1
+  change exteriorPower.map n (LinearMap.id : L →ₗ[R] L) w.val = w.val
   rw [exteriorPower.map_id, LinearMap.id_apply]
 
 /-- Composition functoriality law for `LieAlgebra.pairChainComplexMap`. -/
@@ -233,8 +238,8 @@ theorem pairChainComplexMap_comp (f : L →ₗ⁅R⁆ L') (g : L' →ₗ⁅R⁆ 
   rw [pairChainComplexMap_f, HomologicalComplex.comp_f, pairChainComplexMap_f,
     pairChainComplexMap_f]
   refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext ?_
-  change exteriorPower.map n (g.comp f).toLinearMap w.1 =
-    exteriorPower.map n g.toLinearMap (exteriorPower.map n f.toLinearMap w.1)
+  change exteriorPower.map n (g.comp f).toLinearMap w.val =
+    exteriorPower.map n g.toLinearMap (exteriorPower.map n f.toLinearMap w.val)
   rw [show (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap from rfl,
     exteriorPower.map_comp, LinearMap.comp_apply]
 
@@ -647,7 +652,7 @@ noncomputable def pairBracketQuotToAbelianization :
 @[simp]
 theorem pairBracketQuotToAbelianization_mk (n : N) :
     pairBracketQuotToAbelianization R L N (Submodule.Quotient.mk n) =
-      Abelianization.mk R L n.1 := by
+      Abelianization.mk R L n.val := by
   rw [Abelianization.mk_def]
   rfl
 
@@ -722,7 +727,7 @@ theorem exact_secondHomologyToPairBracketQuot_pairBracketQuotToAbelianization :
         ((HomologicalComplex.cyclesMap (pairChainComplexIncl R L N) 1) c) at hnat
     have hcyc : ((ceChainComplex R L).iCycles 1)
           ((HomologicalComplex.cyclesMap (pairChainComplexIncl R L N) 1) c) =
-        ((pairChainComplex R L N).iCycles 1 c).1 := by
+        ((pairChainComplex R L N).iCycles 1 c).val := by
       have hc := congrArg (· c) (ModuleCat.hom_ext_iff.mp
         (HomologicalComplex.cyclesMap_i (pairChainComplexIncl R L N) 1))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pairChainComplexIncl_f] at hc
@@ -730,7 +735,7 @@ theorem exact_secondHomologyToPairBracketQuot_pairBracketQuotToAbelianization :
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, pairHomologyOneEquiv_homologyπ,
       pairBracketQuotToAbelianization_mk]
     change Abelianization.mk R L (exteriorPower.oneEquiv R L
-        ((pairChainComplex R L N).iCycles 1 c).1) =
+        ((pairChainComplex R L N).iCycles 1 c).val) =
       ceHomologyOneEquiv R L
         ((HomologicalComplex.homologyMap (pairChainComplexIncl R L N) 1)
           ((pairChainComplex R L N).homologyπ 1 c))
@@ -773,8 +778,8 @@ theorem exact_pairBracketQuotToAbelianization_abelianizationMap :
     obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     rw [pairBracketQuotToAbelianization_mk] at hu
     rw [← hu]
-    change N.mkQ.abelianizationMap (Abelianization.mk R L n.1) = 0
-    rw [LieHom.abelianizationMap_mk, N.mkQ_eq_zero.mpr n.2, map_zero]
+    change N.mkQ.abelianizationMap (Abelianization.mk R L n.val) = 0
+    rw [LieHom.abelianizationMap_mk, N.mkQ_eq_zero.mpr n.property, map_zero]
 
 end LongExactSequence
 

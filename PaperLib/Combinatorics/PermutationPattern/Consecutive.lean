@@ -39,6 +39,12 @@ window-invariant statistics (in particular, sums over disjoint windows), and exp
   `Equiv.Perm.integral_distinctConsecutiveCountOfLength_uniformMeasure`,
   `Equiv.Perm.integral_distinctConsecutiveCount_uniformMeasure`: expected occurrence count and
   expected distinct consecutive pattern counts under `Equiv.Perm.uniformMeasure (Fin n)`.
+
+## References
+
+* Anant Godbole, Hannah Swickheimer, *An Alternative Proof for the Expected Number of Distinct
+  Consecutive Patterns in a Random Permutation*, arXiv:2310.14071 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -574,7 +574,7 @@ private lemma nonempty_biInter_birkhoffSum_nonneg (τ : C(X, X)) (g : C(X, ℝ))
     rw [ContinuousMap.le_def]
     intro x
     rw [birkhoffAverage_koopman_apply, birkhoffAverage]
-    simp only [smul_eq_mul, coe_smul, coe_one, Pi.smul_apply, Pi.one_apply, mul_one]
+    simp only [smul_eq_mul, FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, mul_one]
     have hgx := birkhoffSum_le_of_forall_exists_le_neg τ g hε hstep n x
     have hmul := mul_le_mul_of_nonneg_left hgx (inv_nonneg.mpr hn_pos.le)
     have halg : (n : ℝ)⁻¹ * ((L - (n : ℝ)) / L * ε + L * ‖g‖) =
@@ -666,7 +666,7 @@ theorem exists_forall_birkhoffAverage_le_and_tendsto (τ : C(X, X)) (f : C(X, �
         (nhds (PositiveLinearMap.ergodicLowerEnvelope (koopman τ) 1 f)) := by
   obtain ⟨x_flat, hx_cal, hx_tendsto⟩ := exists_forall_le_birkhoffAverage_and_tendsto τ (-f)
   have hneg_avg : ∀ n : ℕ, birkhoffAverage ℝ τ (⇑(-f)) n x_flat =
-      -birkhoffAverage ℝ τ f n x_flat := fun n ↦ by rw [coe_neg, birkhoffAverage_neg_apply]
+      -birkhoffAverage ℝ τ f n x_flat := fun n ↦ by rw [FunLike.coe_neg, birkhoffAverage_neg_apply]
   refine ⟨x_flat, fun n hn ↦ ?_, ?_⟩
   · rw [PositiveLinearMap.ergodicLowerEnvelope_eq_neg_ergodicUpperEnvelope_neg]
     linarith [hx_cal n hn, hneg_avg n]
@@ -711,7 +711,7 @@ theorem ergodicUpperEnvelope_koopman_eq_sSup_limsup_birkhoffAverage (τ : C(X, X
   obtain ⟨x_star, -, hx_tendsto⟩ := exists_forall_le_birkhoffAverage_and_tendsto τ f
   have hsup_tendsto := tendsto_ciSup_birkhoffAverage τ f
   symm
-  refine IsLUB.csSup_eq ⟨?_, ?_⟩ ⟨_, x_star, Set.mem_univ x_star, rfl⟩
+  refine IsLUB.sSup_eq ⟨?_, ?_⟩
   · rintro _ ⟨x, -, rfl⟩
     have hle_sup : ∀ n : ℕ, birkhoffAverage ℝ τ f n x ≤ ⨆ z : X, birkhoffAverage ℝ τ f n z := by
       intro n
@@ -768,7 +768,7 @@ theorem ergodicLowerEnvelope_koopman_eq_sInf_liminf_birkhoffAverage (τ : C(X, X
   obtain ⟨x_flat, -, hx_tendsto⟩ := exists_forall_birkhoffAverage_le_and_tendsto τ f
   have hinf_tendsto := tendsto_ciInf_birkhoffAverage τ f
   symm
-  refine IsGLB.csInf_eq ⟨?_, ?_⟩ ⟨_, x_flat, Set.mem_univ x_flat, rfl⟩
+  refine IsGLB.sInf_eq ⟨?_, ?_⟩
   · rintro _ ⟨x, -, rfl⟩
     have hinf_le : ∀ n : ℕ, (⨅ z : X, birkhoffAverage ℝ τ f n z) ≤ birkhoffAverage ℝ τ f n x := by
       intro n
@@ -868,13 +868,15 @@ theorem tendstoUniformly_birkhoffAverage_iff_forall_coboundary_approx (τ : C(X,
       obtain ⟨g, hg⟩ := happrox ε hε
       have hle_lo : (c - ε) • (1 : C(X, ℝ)) ≤ f + koopman τ g - g := by
         rw [ContinuousMap.le_def]; intro x
-        simp only [coe_smul, coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
-          coe_sub, coe_add, Pi.sub_apply, Pi.add_apply, koopman_apply]
+        simp only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+            mul_one,
+          FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, koopman_apply]
         linarith [(abs_le.mp (hg x)).1]
       have hle_hi : f + koopman τ g - g ≤ (c + ε) • (1 : C(X, ℝ)) := by
         rw [ContinuousMap.le_def]; intro x
-        simp only [coe_smul, coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
-          coe_sub, coe_add, Pi.sub_apply, Pi.add_apply, koopman_apply]
+        simp only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+            mul_one,
+          FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, koopman_apply]
         linarith [(abs_le.mp (hg x)).2]
       exact ⟨PositiveLinearMap.le_ergodicLowerEnvelope_of_le_add_map_sub
           isOrderUnit_one (koopman_one τ) hle_lo,

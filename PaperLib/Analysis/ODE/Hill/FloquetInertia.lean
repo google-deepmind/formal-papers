@@ -25,6 +25,12 @@ simple zeros in `[0, L)`, together with a constant-potential spectral benchmark 
   `HillOperator.floquetInertia_of_zero_shift`.
 * **Constant-potential benchmark**:
   `HillOperator.benchmark_negOne_twoPi`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,7 +74,7 @@ private theorem hillNullity_eq_of_two_zeros_aux {L : ℝ} [hL : Fact (0 < L)] {Q
     ext x
     have h1 := AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo L hp_cd hperp x
     change pH2.toContinuousMap L (by decide) (x : AddCircle L) = p x at h1
-    rw [h0, map_zero, ContinuousMap.zero_apply] at h1; exact h1.symm
+    rw [h0, map_zero, zero_apply] at h1; exact h1.symm
   have h1_le_null : 1 ≤ hillNullity L Q := by
     by_contra hlt
     have h0 : hillNullity L Q = 0 := by omega
@@ -134,7 +140,7 @@ private theorem hillNullity_eq_of_two_zeros_aux {L : ℝ} [hL : Fact (0 < L)] {Q
       refine congrArg AddCircle.PeriodicH.val ?_
       apply AddCircle.PeriodicH.toContinuousMap_injective L (by decide)
       ext z; obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
-      rw [map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+      rw [map_smul, smul_apply, smul_eq_mul,
         AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo]
       exact congrFun hqc x
     have hdp0 : deriv p 0 ≠ 0 := deriv_zero_ne_zero_of_isHillSol hQr hp hp_ne hp0
@@ -195,11 +201,11 @@ private theorem hillNullity_eq_of_two_zeros_aux {L : ℝ} [hL : Fact (0 < L)] {Q
       rw [Fintype.linearIndependent_iff]; intro c hc i
       have hfun : ∀ x : ℝ, c 0 * p x + c 1 * yBar x = 0 := fun x ↦ by
         have hval := congrArg (fun z : LinearMap.ker (hillOp L Q).toLinearMap ↦
-          z.1.toContinuousMap L (by decide) (x : AddCircle L)) hc
+          z.val.toContinuousMap L (by decide) (x : AddCircle L)) hc
         rw [Fin.sum_univ_two] at hval
         simp only [v, Matrix.cons_val_zero, Matrix.cons_val_one, AddMemClass.coe_add,
-          SetLike.val_smul, map_add, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-          smul_eq_mul, ZeroMemClass.coe_zero, map_zero, ContinuousMap.zero_apply] at hval
+          SetLike.val_smul, map_add, map_smul, add_apply, smul_apply,
+          smul_eq_mul, ZeroMemClass.coe_zero, map_zero, zero_apply] at hval
         rwa [AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo,
           AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo] at hval
       have hc1 : c 1 = 0 := by
@@ -331,7 +337,7 @@ theorem floquetInertia_of_pos_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r p : ℝ
       have hper : Function.Periodic (fun s : ℝ ↦ (s : AddCircle L)) L := fun s ↦ by simp
       rw [show t = x + (k : ℤ) • L by dsimp [x]; rw [zsmul_eq_mul]; ring]
       exact hper.zsmul k x
-    rw [map_add, ContinuousMap.add_apply, hcircle]
+    rw [map_add, add_apply, hcircle]
     rcases le_or_gt x z₂ with hxz₂ | hz₂x
     · have hu₂_x : u₂.toContinuousMap L le_rfl (x : AddCircle L) = 0 := by
         rcases eq_or_lt_of_le hxz₂ with rfl | hxz₂_lt
@@ -454,8 +460,8 @@ theorem floquetInertia_of_pos_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r p : ℝ
   have hw₂_vanish : ∀ x ∈ Set.Ioo z₃ (z₁ + L),
       w₂.toContinuousMap L (by decide) (x : AddCircle L) = 0 := fun x hx ↦ by
     rw [hw₂_eq_w]; dsimp [w]
-    rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul]
+    rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul]
     have hu₁_0 : u₁.toContinuousMap L le_rfl (x : AddCircle L) = 0 :=
       AddCircle.PeriodicH.toContinuousMap_periodicGlue_of_mem_Ioo L hz₁z₂ hz₁z₂_L
         hyBar_cont.continuousOn hdyBar_cont.continuousOn
@@ -482,8 +488,8 @@ theorem floquetInertia_of_pos_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r p : ℝ
   have hc₁0 : c₁ = 0 := by
     have h1 := hw₂_zero p₁
     rw [hw₂_eq_w] at h1; dsimp [w] at h1
-    rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul] at h1
+    rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul] at h1
     have hu₁_p₁ : u₁.toContinuousMap L le_rfl (p₁ : AddCircle L) = yBar p₁ :=
       AddCircle.PeriodicH.toContinuousMap_periodicGlue_of_mem_Icc L hz₁z₂ hz₁z₂_L
         hyBar_cont.continuousOn hdyBar_cont.continuousOn
@@ -501,8 +507,8 @@ theorem floquetInertia_of_pos_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r p : ℝ
   have hc₂0 : c₂ = 0 := by
     have h2 := hw₂_zero p₂
     rw [hw₂_eq_w] at h2; dsimp [w] at h2
-    rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul, hc₁0, zero_mul, zero_add] at h2
+    rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+      smul_apply, smul_eq_mul, smul_eq_mul, hc₁0, zero_mul, zero_add] at h2
     have hu₂_p₂ : u₂.toContinuousMap L le_rfl (p₂ : AddCircle L) = yBar p₂ :=
       AddCircle.PeriodicH.toContinuousMap_periodicGlue_of_mem_Icc L hz₂z₃ hz₂z₃_L
         hyBar_cont.continuousOn hdyBar_cont.continuousOn
@@ -710,8 +716,8 @@ private theorem neg_index_neg_or_zero_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r
   have hu_det : p zstar * u_fn z₂ - p z₂ * u_fn zstar = 0 := by
     have hu_eval : ∀ x, u_fn x = c₀ * e₀_fn x + c₁ * e₁_fn x := fun x ↦ by
       dsimp [u_fn, uH2, e₀_fn, e₁_fn]
-      rw [map_add, map_smul, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul]
+      rw [map_add, map_smul, map_smul, add_apply, smul_apply,
+        smul_apply, smul_eq_mul, smul_eq_mul]
     rw [hu_eval z₂, hu_eval zstar]
     by_cases h0 : A₀ = 0 ∧ A₁ = 0
     · have hA0 : p zstar * e₀_fn z₂ - p z₂ * e₀_fn zstar = 0 := h0.1
@@ -742,9 +748,8 @@ private theorem neg_index_neg_or_zero_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r
   have hw_cd : ContDiff ℝ 2 w_fn := by
     have heq : w_fn = fun x ↦ c₀ * e₀_fn x + c₁ * e₁_fn x - d * p x := by
       ext x; dsimp [w_fn, wH2, uH2, e₀_fn, e₁_fn, pH2]
-      rw [map_sub, map_add, map_smul, map_smul, map_smul, ContinuousMap.sub_apply,
-        ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.smul_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+      rw [map_sub, map_add, map_smul, map_smul, map_smul, sub_apply,
+        add_apply, smul_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul,
         AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo]
     rw [heq]
     exact ((contDiff_const.mul ((isHillSol_iff _ _).1 (isHillSol_hillEigenfunction L Q 0)).1).add
@@ -754,12 +759,12 @@ private theorem neg_index_neg_or_zero_shift {L a : ℝ} [hL : Fact (0 < L)] {Q_r
     AddCircle.PeriodicH.periodic_toContinuousMap_coe L wH2 (by decide)
   have hw_z2 : w_fn z₂ = 0 := by
     dsimp [w_fn, wH2, u_fn, pH2]
-    rw [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
       AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo]
     dsimp [d]; rw [div_mul_cancel₀ _ hpz₂_ne, sub_self]
   have hw_zstar : w_fn zstar = 0 := by
     dsimp [w_fn, wH2, u_fn, pH2]
-    rw [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
       AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo]
     have h : (p zstar * u_fn z₂ - p z₂ * u_fn zstar) / p z₂ = 0 := by rw [hu_det, zero_div]
     rw [sub_div, mul_div_assoc, mul_div_cancel_left₀ _ hpz₂_ne] at h

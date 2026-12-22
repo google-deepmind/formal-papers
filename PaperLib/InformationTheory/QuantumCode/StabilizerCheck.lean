@@ -36,6 +36,12 @@ $H = [H_X \mid H_Z]$ with $H_X, H_Z \in \mathbb{F}_2^{r \times \iota}$:
 * `QuantumCode.mem_normalizer_checkStabilizerSubgroup_iff`,
   `QuantumCode.mem_center_sup_checkStabilizerSubgroup_iff`,
   `QuantumCode.le_stabilizerMinDist_checkStabilizerSubgroup_iff`
+
+## References
+
+* Harsh Gupta, Mainak Bhattacharyya, Ritik Jain, Ankur Raina, *Bare-ancilla fault-tolerant
+  syndrome extraction: General extensions of distance-three codes and structural criteria for
+  graph codes*, arXiv:2501.12072 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,7 +340,7 @@ theorem pauliSymplecticRepr_mem_checkRowSpace {HX HZ : Matrix r ι (ZMod 2)}
         simpa [hrepr] using hV }
   have hle : S' ≤ H := by
     intro V hV
-    change V.1 ∈ checkStabilizerSubgroup HX HZ at hV
+    change V.val ∈ checkStabilizerSubgroup HX HZ at hV
     refine Subgroup.closure_induction (p := fun W (hW : W ∈ checkStabilizerSubgroup HX HZ) ↦
         (⟨W, checkStabilizerSubgroup_le_pauliGroup HX HZ hW⟩ : pauliGroup ι) ∈ H)
       ?_ ?_ ?_ ?_ hV
@@ -601,7 +607,7 @@ theorem natCard_checkStabilizerSubgroup [Fintype r]
       (fun c ↦ ⟨checkWordOp HX HZ c, checkWordOp_mem_checkStabilizerSubgroup HX HZ c⟩)
       ⟨fun c₁ c₂ h12 ↦ checkWordOp_injective hli (congrArg Subtype.val h12),
        fun U ↦ by
-         obtain ⟨c, hc⟩ := checkStabilizerSubgroup_eq_range_checkWordOp h U.2
+         obtain ⟨c, hc⟩ := checkStabilizerSubgroup_eq_range_checkWordOp h U.property
          exact ⟨c, Subtype.ext hc.symm⟩⟩
   rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fun, ZMod.card]
 
@@ -688,12 +694,12 @@ theorem mem_center_sup_checkStabilizerSubgroup_iff [Finite r]
     let V' : pauliGroup ι := ⟨V, checkStabilizerSubgroup_le_pauliGroup HX HZ hV⟩
     have hrepr : pauliSymplecticRepr U = pauliSymplecticRepr V' := by
       rw [hc, checkWordOp_symplecticRepr]
-    have hphase_eq : ∃ r' : ZMod 4, U.1.1 = (Complex.I ^ r'.val) • V.1 := by
+    have hphase_eq : ∃ r' : ZMod 4, U.val.val = (Complex.I ^ r'.val) • V.val := by
       refine ⟨pauliPhase U - pauliPhase V', ?_⟩
       have hU := pauliGroup_coe_eq_phase_smul_pauliOp U
       have hV' := pauliGroup_coe_eq_phase_smul_pauliOp V'
       rw [← hrepr] at hV'
-      change U.1.1 = (Complex.I ^ (pauliPhase U - pauliPhase V').val) • V'.1.1
+      change U.val.val = (Complex.I ^ (pauliPhase U - pauliPhase V').val) • V'.val.val
       rw [hU, hV', smul_smul, complex_I_pow_val_add, sub_add_cancel]
     obtain ⟨ph, hUV⟩ := hphase_eq
     exact ⟨ph, V, hV, hUV⟩

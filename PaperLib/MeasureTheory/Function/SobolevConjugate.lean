@@ -41,6 +41,9 @@ comparison estimates. All results are proved under standard Lean axioms.
   with critical Orlicz–Sobolev nonlinearity on $\mathbb{R}^N$*, Funkcial. Ekvac. **49** (2006),
   235–267.
 * M. M. Rao and Z. D. Ren, *Theory of Orlicz Spaces*, Marcel Dekker, New York, 1991.
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public noncomputable section

@@ -50,6 +50,11 @@ integral identity and uniform bound.
   `Gevrey.integral_exp_mul_gevreySieveKernel_eq`,
   `Gevrey.norm_integral_exp_mul_gevreySieveKernel_le`, `Gevrey.integral_gevreySieveKernel_eq`:
   Selberg sieve constant, bivariate kernel, shifted integral identity, and uniform bound.
+
+## References
+
+* Cheuk Fung (Joshua) Lau, *On the number of prime factors of consecutive integers*,
+  arXiv:2604.15042 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -681,7 +686,7 @@ theorem exists_gevreyAutoconvFourier_decay :
       exact h1.trans h2
     have hpow_le : (A * (m : ℝ) ^ 2 / |t|) ^ m ≤ Real.exp (-(m : ℝ)) :=
       (pow_le_pow_left₀ (by positivity) hratio m).trans
-        (by rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by ring_nf; rfl))
+        (by rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by ring_nf; rfl))
     have hfac2 : (m.factorial : ℝ) ^ 2 ≤ ((m : ℝ) ^ 2) ^ m := by
       have hfac : (m.factorial : ℝ) ≤ (m : ℝ) ^ m := by exact_mod_cast Nat.factorial_le_pow m
       calc

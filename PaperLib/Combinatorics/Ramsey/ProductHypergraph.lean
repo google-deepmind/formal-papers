@@ -46,6 +46,8 @@ requiring `DecidableEq` or `Fintype` on the host vertex types.
   427–489.
 * R. L. Graham, B. L. Rothschild, and J. H. Spencer, *Ramsey Theory*, 2nd ed., Wiley, New York,
   1990, Chapter 5.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,8 +103,8 @@ theorem IsProdMono₂.map {V₁ V₁' V₂ V₂' κ : Type*} {r₁ r₂ : ℕ}
     {i : κ} {S₁ : Finset V₁'} {S₂ : Finset V₂'} (f₁ : V₁' ↪ V₁) (f₂ : V₂' ↪ V₂)
     (h : IsProdMono₂ r₁ r₂ c i (S₁.map f₁) (S₂.map f₂)) :
     IsProdMono₂ r₁ r₂
-      (fun p ↦ c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-        ⟨p.2.1.map f₂, (card_map f₂).trans p.2.2⟩)) i S₁ S₂ :=
+      (fun p ↦ c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+        ⟨p.2.val.map f₂, (card_map f₂).trans p.2.property⟩)) i S₁ S₂ :=
   fun e₁ he₁ he₁S e₂ he₂ he₂S ↦
     h (e₁.map f₁) ((card_map f₁).trans he₁) (map_subset_map.mpr he₁S)
       (e₂.map f₂) ((card_map f₂).trans he₂) (map_subset_map.mpr he₂S)
@@ -113,8 +115,8 @@ theorem IsProdMono₂.of_map {V₁ V₁' V₂ V₂' κ : Type*} {r₁ r₂ : ℕ
     {c : {e₁ : Finset V₁ // e₁.card = r₁} × {e₂ : Finset V₂ // e₂.card = r₂} → κ}
     {i : κ} {S₁ : Finset V₁'} {S₂ : Finset V₂'} (f₁ : V₁' ↪ V₁) (f₂ : V₂' ↪ V₂)
     (h : IsProdMono₂ r₁ r₂
-      (fun p ↦ c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-        ⟨p.2.1.map f₂, (card_map f₂).trans p.2.2⟩)) i S₁ S₂) :
+      (fun p ↦ c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+        ⟨p.2.val.map f₂, (card_map f₂).trans p.2.property⟩)) i S₁ S₂) :
     IsProdMono₂ r₁ r₂ c i (S₁.map f₁) (S₂.map f₂) := by
   classical
   intro e₁ he₁ he₁S e₂ he₂ he₂S
@@ -154,8 +156,8 @@ theorem IsProdHypergraphRamsey₂.of_embedding {r₁ r₂ : ℕ} {V₁ V₁' V�
   rw [isProdHypergraphRamsey₂_iff] at h ⊢
   intro c
   obtain ⟨i, S₁, S₂, h₁, h₂, hm⟩ := h fun p ↦
-    c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-      ⟨p.2.1.map f₂, (card_map f₂).trans p.2.2⟩)
+    c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+      ⟨p.2.val.map f₂, (card_map f₂).trans p.2.property⟩)
   exact ⟨i, S₁.map f₁, S₂.map f₂, (card_map f₁).trans h₁, (card_map f₂).trans h₂,
     hm.of_map f₁ f₂⟩
 
@@ -245,9 +247,9 @@ theorem IsProdMono₃.map {V₁ V₁' V₂ V₂' V₃ V₃' κ : Type*} {r₁ r�
     (f₁ : V₁' ↪ V₁) (f₂ : V₂' ↪ V₂) (f₃ : V₃' ↪ V₃)
     (h : IsProdMono₃ r₁ r₂ r₃ c i (S₁.map f₁) (S₂.map f₂) (S₃.map f₃)) :
     IsProdMono₃ r₁ r₂ r₃
-      (fun p ↦ c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-        ⟨p.2.1.1.map f₂, (card_map f₂).trans p.2.1.2⟩,
-        ⟨p.2.2.1.map f₃, (card_map f₃).trans p.2.2.2⟩)) i S₁ S₂ S₃ :=
+      (fun p ↦ c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+        ⟨p.2.1.val.map f₂, (card_map f₂).trans p.2.1.property⟩,
+        ⟨p.2.2.val.map f₃, (card_map f₃).trans p.2.2.property⟩)) i S₁ S₂ S₃ :=
   fun e₁ he₁ he₁S e₂ he₂ he₂S e₃ he₃ he₃S ↦
     h (e₁.map f₁) ((card_map f₁).trans he₁) (map_subset_map.mpr he₁S)
       (e₂.map f₂) ((card_map f₂).trans he₂) (map_subset_map.mpr he₂S)
@@ -260,9 +262,9 @@ theorem IsProdMono₃.of_map {V₁ V₁' V₂ V₂' V₃ V₃' κ : Type*} {r₁
     {i : κ} {S₁ : Finset V₁'} {S₂ : Finset V₂'} {S₃ : Finset V₃'}
     (f₁ : V₁' ↪ V₁) (f₂ : V₂' ↪ V₂) (f₃ : V₃' ↪ V₃)
     (h : IsProdMono₃ r₁ r₂ r₃
-      (fun p ↦ c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-        ⟨p.2.1.1.map f₂, (card_map f₂).trans p.2.1.2⟩,
-        ⟨p.2.2.1.map f₃, (card_map f₃).trans p.2.2.2⟩)) i S₁ S₂ S₃) :
+      (fun p ↦ c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+        ⟨p.2.1.val.map f₂, (card_map f₂).trans p.2.1.property⟩,
+        ⟨p.2.2.val.map f₃, (card_map f₃).trans p.2.2.property⟩)) i S₁ S₂ S₃) :
     IsProdMono₃ r₁ r₂ r₃ c i (S₁.map f₁) (S₂.map f₂) (S₃.map f₃) := by
   classical
   intro e₁ he₁ he₁S e₂ he₂ he₂S e₃ he₃ he₃S
@@ -308,9 +310,9 @@ theorem IsProdHypergraphRamsey₃.of_embedding {r₁ r₂ r₃ : ℕ}
   rw [isProdHypergraphRamsey₃_iff] at h ⊢
   intro c
   obtain ⟨i, S₁, S₂, S₃, h₁, h₂, h₃, hm⟩ := h fun p ↦
-    c (⟨p.1.1.map f₁, (card_map f₁).trans p.1.2⟩,
-      ⟨p.2.1.1.map f₂, (card_map f₂).trans p.2.1.2⟩,
-      ⟨p.2.2.1.map f₃, (card_map f₃).trans p.2.2.2⟩)
+    c (⟨p.1.val.map f₁, (card_map f₁).trans p.1.property⟩,
+      ⟨p.2.1.val.map f₂, (card_map f₂).trans p.2.1.property⟩,
+      ⟨p.2.2.val.map f₃, (card_map f₃).trans p.2.2.property⟩)
   exact ⟨i, S₁.map f₁, S₂.map f₂, S₃.map f₃,
     (card_map f₁).trans h₁, (card_map f₂).trans h₂, (card_map f₃).trans h₃,
     hm.of_map f₁ f₂ f₃⟩

@@ -46,6 +46,11 @@ for rotation-minimizing (normal-parallel) frames in $\mathbb{R}^{n+1}$:
   `InnerProductGeometry.exists_isBishopFrameOn_with_init`,
   `InnerProductGeometry.IsRegularCurveOn.admitsBishopFrameOn`,
   `InnerProductGeometry.isBishopFrameOn_iff_exists_orthogonal`.
+
+## References
+
+* Hiraku Nozawa, Subaru Nomoto, *Generalized Bishop frames on curves on E^4*, arXiv:2201.03022
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

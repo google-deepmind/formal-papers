@@ -24,6 +24,12 @@ $\Omega \subseteq E$ with horizon $\delta > 0$ and normalized diffusive kernel
 
 * `NonlocalPDE.nonlocalExtEnergy_poincare`, `NonlocalPDE.nonlocalEnergyPoincare`,
   `NonlocalPDE.nonlocalEnergyForm_self_eq_zero_iff`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

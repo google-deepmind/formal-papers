@@ -43,6 +43,12 @@ open subsets of real normed spaces:
 - `Manifold.contDiffOn_lieBracket_mem_range_fderiv`,
   `Manifold.IsHormanderLocalSection.mem_range_fderiv`,
   `Manifold.bracketGeneratedSubmodule_le_range_fderiv`.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -387,9 +393,9 @@ theorem contDiffOn_lieBracket_mem_range_fderiv
     VectorField.lieBracket ℝ X Y (φ z₀) ∈ LinearMap.range (fderiv ℝ φ z₀).toLinearMap := by
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   let Ω' := TopologicalSpace.Opens.mk Ω hΩ
-  let φ' : Ω' → E := fun z ↦ φ z.1
+  let φ' : Ω' → E := fun z ↦ φ z.val
   have hφ'_smooth : ContMDiff 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) s φ' :=
-    (contMDiffOn_iff_contDiffOn.mpr hφ).comp_contMDiff contMDiff_subtype_val fun z ↦ z.2
+    (contMDiffOn_iff_contDiffOn.mpr hφ).comp_contMDiff contMDiff_subtypeVal fun z ↦ z.property
   let z₀' : Ω' := ⟨z₀, hz₀Ω⟩
   have hs_ne : (s : ℕ∞ω) ≠ 0 := by
     have h1 : (1 : ℕ∞) ≤ s := le_trans (by norm_num) hs
@@ -401,29 +407,29 @@ theorem contDiffOn_lieBracket_mem_range_fderiv
     fun z ↦ TauCeti.Manifold.mfderiv_subtype_val z
   have hmf_apply : ∀ (z : Ω') (v : TangentSpace 𝓘(ℝ, Fin m → ℝ) z),
       (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z v : E) =
-        fderiv ℝ φ z.1
+        fderiv ℝ φ z.val
           (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin m → ℝ)) z v : Fin m → ℝ) :=
     fun z v ↦ by
-      have hmd : MDifferentiableAt 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ z.1 :=
+      have hmd : MDifferentiableAt 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ z.val :=
         ((contMDiffOn_iff_contDiffOn.mpr hφ).mdifferentiableOn hs_ne).mdifferentiableAt
-          (hΩ.mem_nhds z.2)
+          (hΩ.mem_nhds z.property)
       have hcomp := DFunLike.congr_fun
         (mfderiv_comp (I := 𝓘(ℝ, Fin m → ℝ)) (I' := 𝓘(ℝ, Fin m → ℝ)) (I'' := 𝓘(ℝ, E))
-          z hmd (contMDiff_subtype_val.mdifferentiableAt (x := z) one_ne_zero)) v
+          z hmd (contMDiff_subtypeVal.mdifferentiableAt (x := z) one_ne_zero)) v
       rw [ContinuousLinearMap.comp_apply, hsub_mf z, mfderiv_eq_fderiv] at hcomp
       exact hcomp
   have hrange_eq : ∀ (z : Ω') (w : TangentSpace 𝓘(ℝ, E) (φ' z)),
       w ∈ (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z).range ↔
-        (w : E) ∈ LinearMap.range (fderiv ℝ φ z.1).toLinearMap := fun z w ↦ by
+        (w : E) ∈ LinearMap.range (fderiv ℝ φ z.val).toLinearMap := fun z w ↦ by
     change (∃ v, (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z v : E) = (w : E)) ↔
-      ∃ u, fderiv ℝ φ z.1 u = (w : E)
+      ∃ u, fderiv ℝ φ z.val u = (w : E)
     simp_rw [hmf_apply z]
     exact ⟨fun ⟨v, hv⟩ ↦ ⟨_, hv⟩, fun ⟨u, hu⟩ ↦
       ⟨(TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin m → ℝ)) z).symm
-          (u : TangentSpace 𝓘(ℝ, Fin m → ℝ) z.1),
-        (congrArg (fderiv ℝ φ z.1)
+          (u : TangentSpace 𝓘(ℝ, Fin m → ℝ) z.val),
+        (congrArg (fderiv ℝ φ z.val)
           ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin m → ℝ)) z).apply_symm_apply
-            (u : TangentSpace 𝓘(ℝ, Fin m → ℝ) z.1))).trans hu⟩⟩
+            (u : TangentSpace 𝓘(ℝ, Fin m → ℝ) z.val))).trans hu⟩⟩
   have hφ'_inj : Function.Injective (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z₀') := by
     intro v₁ v₂ hv
     have hv' : (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z₀' v₁ : E) =
@@ -444,16 +450,16 @@ theorem contDiffOn_lieBracket_mem_range_fderiv
   have hY_at : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1 (T% Y') (φ' z₀') :=
     ((contMDiffOn_vectorSpace_iff_contDiffOn.mpr hY).contMDiffAt (hW.mem_nhds hz₀W)).of_le h1s
   have hnhds' : (Subtype.val : Ω' → Fin m → ℝ) ⁻¹' (Ω ∩ φ ⁻¹' W) ∈ 𝓝 z₀' :=
-    continuous_subtype_val.continuousAt.preimage_mem_nhds
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds
       ((hφ.continuousOn.isOpen_inter_preimage hΩ hW).mem_nhds ⟨hz₀Ω, hz₀W⟩)
   have hXtan' : ∀ᶠ z in 𝓝 z₀', X' (φ' z) ∈ (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z).range := by
     filter_upwards [hnhds'] with z hz
     rw [hrange_eq z]
-    exact hXtan z.1 hz.1 hz.2
+    exact hXtan z.val hz.1 hz.2
   have hYtan' : ∀ᶠ z in 𝓝 z₀', Y' (φ' z) ∈ (mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, E) φ' z).range := by
     filter_upwards [hnhds'] with z hz
     rw [hrange_eq z]
-    exact hYtan z.1 hz.1 hz.2
+    exact hYtan z.val hz.1 hz.2
   have : IsManifold 𝓘(ℝ, Fin m → ℝ) (minSmoothness ℝ 2) Ω' := by
     simpa using (inferInstance : IsManifold 𝓘(ℝ, Fin m → ℝ) 2 Ω')
   have : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) E := by

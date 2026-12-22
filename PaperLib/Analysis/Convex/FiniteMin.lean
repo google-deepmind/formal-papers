@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Analysis.GibbsMeasuresAs.LogSumExp
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # Finite-Family Minimum Envelopes, Concave Superdifferentials, and Log-Sum-Exp Subgradients
@@ -55,7 +55,7 @@ Demyanov–Danskin active-branch supergradient theorems, weighted-sum and `Finse
   `PaperLib.Convex.convexHull_iUnion_concaveSuperdiff_subset`,
   `PaperLib.Convex.mem_concaveSuperdiff_finsetMinEnvelope_inner_affine`,
   `PaperLib.Convex.sum_smul_mem_concaveSuperdiff_finsetMinEnvelope_inner_affine`.
-* `PaperLib.Convex.sum_smul_mem_concaveSuperdiff`, `PaperLib.Convex.add_mem_subdifferential_coe`,
+* `PaperLib.Convex.sum_smul_mem_concaveSuperdiff`,
   `PaperLib.Convex.neg_sum_smul_mem_subdifferential`,
   `PaperLib.Convex.sum_softmax_mul_sub_le_logSumExp_sub`,
   `PaperLib.Convex.convexOn_logSumExp_neg_comp`,
@@ -91,6 +91,9 @@ Demyanov–Danskin active-branch supergradient theorems, weighted-sum and `Finse
   Mathematics, 1990, DOI `10.1137/1.9781611971309`.
 * Jean-Baptiste Hiriart-Urruty and Claude Lemaréchal, *Convex Analysis and Minimization Algorithms
   I*, Springer, 1993, DOI `10.1007/978-3-662-02796-7`.
+* Ekaterina Kotliarova, Alexander Gasnikov, Evgenia Gasnikova, Demyan Yarmoshik, *Finding
+  equilibrium in two-stage traffic assignment model*, arXiv:2012.04516 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -365,14 +368,6 @@ theorem sum_smul_mem_concaveSuperdiff {α : Type*} {B : E →ₗ[ℝ] F →ₗ[�
     _ = ∑ k ∈ S, d k * T k x + ∑ k ∈ S, B (x' - x) (d k • g k) := by
         simp_rw [mul_add, Finset.sum_add_distrib, map_smul, smul_eq_mul]
 
-/-- Binary sum rule for `TauCeti.subdifferential` of real-valued functions. -/
-theorem add_mem_subdifferential_coe {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {φ₁ φ₂ : E → ℝ} {x : E}
-    {v₁ v₂ : F} (h₁ : v₁ ∈ TauCeti.subdifferential B (fun z ↦ (φ₁ z : EReal)) x)
-    (h₂ : v₂ ∈ TauCeti.subdifferential B (fun z ↦ (φ₂ z : EReal)) x) :
-    v₁ + v₂ ∈ TauCeti.subdifferential B (fun z ↦ ((φ₁ z + φ₂ z : ℝ) : EReal)) x := by
-  rw [TauCeti.mem_subdifferential_coe_iff] at h₁ h₂ ⊢
-  intro x'; rw [map_add]; linarith [h₁ x', h₂ x']
-
 end ConcaveSuperdiffMonoid
 
 section ConcaveSuperdiffBridge
@@ -616,7 +611,7 @@ theorem continuousOn_logSumExp_neg_comp {E : Type*} [TopologicalSpace E]
     continuousOn_finsetSum S fun k hk ↦
       Real.continuous_exp.comp_continuousOn (((hT k hk).neg.add continuousOn_const).div_const γ)
   have hne : ∀ z ∈ Ω, ∑ k ∈ S, Real.exp ((-T k z + c k) / γ) ≠ 0 :=
-    fun z _ ↦ (Finset.sum_exp_pos hS fun k ↦ (-T k z + c k) / γ).ne'
+    fun z _ ↦ (S.sum_exp_pos hS fun k ↦ (-T k z + c k) / γ).ne'
   exact continuousOn_const.mul (hsum.log hne)
 
 /-- Continuity of `z ↦ γ * S.logSumExp (fun k ↦ (-T k z + c k) / γ)` when `S` is nonempty and
@@ -683,8 +678,11 @@ theorem neg_sum_softmax_smul_add_mem_subdifferential_logSumExp_add
     (hv : v ∈ TauCeti.subdifferential B (fun z ↦ (φ z : EReal)) x) :
     -(∑ k ∈ S, S.softmax (fun j ↦ (-T j x + c j) / γ) k • g k) + v ∈
       TauCeti.subdifferential B
-        (fun z ↦ (((γ * S.logSumExp fun k ↦ (-T k z + c k) / γ) + φ z : ℝ) : EReal)) x :=
-  add_mem_subdifferential_coe (neg_sum_softmax_smul_mem_subdifferential_logSumExp hS hγ c hg) hv
+        (fun z ↦ (((γ * S.logSumExp fun k ↦ (-T k z + c k) / γ) + φ z : ℝ) : EReal)) x := by
+  rw [TauCeti.mem_subdifferential_coe_iff] at hv ⊢
+  intro z
+  rw [map_add, map_neg]
+  linarith [le_logSumExp_neg_comp_add hS hγ c hg z, hv z]
 
 end PairedGroup
 

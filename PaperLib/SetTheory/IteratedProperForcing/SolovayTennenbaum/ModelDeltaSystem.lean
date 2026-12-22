@@ -73,7 +73,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
     · -- Case 1: Some element `x` occurs in unboundedly many `F(α)`.
       obtain ⟨x, hxU, hxUnb⟩ := hCase
       have hxM := htr.mem_of_mem hUM hxU
-      let W₁ := W₀.sep fun α ↦ ∃ s : M, ZFSet.pair α s.1 ∈ F ∧ x ∈ s.1
+      let W₁ := W₀.sep fun α ↦ ∃ s : M, ZFSet.pair α s.val ∈ F ∧ x ∈ s.val
       have hW₁M : W₁ ∈ M := (StDef.ex ((stDef_pairMem_const htr ⟨F, hFM⟩ 1 0).and
         (StDef.of_const_mem ⟨x, hxM⟩ 0))).sep_mem htr hcomp hW₀M
       have hW₁Unb : ∀ β ∈ M.modelOmegaOne.toZFSet, ∃ α ∈ W₁, β ∈ α := fun β hβ ↦ by
@@ -85,7 +85,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
       let sx : ZFSet.{u} := {x}
       have hsxM : sx ∈ M := hrud.singleton_mem hxM
       let F' := (W₁.prod PU).sep fun q ↦ ∃ α s t : M,
-        α.1 ∈ W₁ ∧ ZFSet.pair α.1 s.1 ∈ F ∧ t.1 = s.1 \ sx ∧ q = ZFSet.pair α.1 t.1
+        α.val ∈ W₁ ∧ ZFSet.pair α.val s.val ∈ F ∧ t.val = s.val \ sx ∧ q = ZFSet.pair α.val t.val
       have hF'M : F' ∈ M :=
         (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -97,7 +97,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
           α ∈ W₁ ∧ ∃ s, ZFSet.pair α s ∈ F ∧ t = s \ sx := fun α t ↦ by
         simp only [F', ZFSet.mem_sep, ZFSet.pair_mem_prod]
         refine ⟨fun ⟨_, _, s, _, hα, hαs, htEq, hpEq⟩ ↦ ?_, fun ⟨hα, s, hαs, htEq⟩ ↦ ?_⟩
-        · obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective hpEq; exact ⟨hα, s.1, hαs, htEq⟩
+        · obtain ⟨rfl, rfl⟩ := ZFSet.pair_injective hpEq; exact ⟨hα, s.val, hαs, htEq⟩
         · have hsM := pair_right_mem htr (htr.mem_of_mem hFM hαs)
           have htM : t ∈ M := htEq ▸ hrud.sdiff_mem hsM hsxM
           have htPU : t ∈ PU := mem_powersetIn_iff.mpr ⟨fun z hz ↦
@@ -167,12 +167,12 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
           · exact (hnone ⟨α, hαW₀, hαEq ▸ hβEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt,
               s, hαs, hxs⟩).elim
       let Good : M → M → M → Prop := fun ξ g α ↦
-        α.1 ∈ W₀ ∧ ξ.1 ∈ α.1 ∧
-        ∀ ζ β : M, ζ.1 ∈ ξ.1 → ZFSet.pair ζ.1 β.1 ∈ g.1 →
-          β.1 ∈ α.1 ∧ ∀ s t : M, ZFSet.pair β.1 s.1 ∈ F → ZFSet.pair α.1 t.1 ∈ F →
-            ∀ z : M, z.1 ∈ s.1 → z.1 ∉ t.1
+        α.val ∈ W₀ ∧ ξ.val ∈ α.val ∧
+        ∀ ζ β : M, ζ.val ∈ ξ.val → ZFSet.pair ζ.val β.val ∈ g.val →
+          β.val ∈ α.val ∧ ∀ s t : M, ZFSet.pair β.val s.val ∈ F → ZFSet.pair α.val t.val ∈ F →
+            ∀ z : M, z.val ∈ s.val → z.val ∉ t.val
       let Step : M → M → M → Prop := fun ξ g α ↦
-        Good ξ g α ∧ ∀ α' : M, α'.1 ∈ α.1 → ¬ Good ξ g α'
+        Good ξ g α ∧ ∀ α' : M, α'.val ∈ α.val → ¬ Good ξ g α'
       have hGoodDef : M.StDef 3 (fun xs ↦ Good (xs 0) (xs 1) (xs 2)) :=
         (StDef.of_mem_const 2 ⟨W₀, hW₀M⟩).and <| (StDef.of_mem 0 2).and <|
         StDef.all (StDef.all ((StDef.of_mem 1 2).imp (((isDef_pairMem htr).relabel ![1, 0, 3]).imp
@@ -189,36 +189,38 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         have hξM := hZF.stToZFSet_mm_ofle hξ.le hω1M
         have hξω1 := Ordinal.toZFSet_mem_toZFSet_iff.mpr hξ
         -- Bound `g.ran` below `γ₁ < ω₁^M` using regularity of `ω₁^M`.
-        have hgd : g.1.dom = ξ.toZFSet := hg.2.2.1
-        have hgFunc : ZFSet.IsFunc ξ.toZFSet M.modelOmegaOne.toZFSet g.1 := by
+        have hgd : g.val.dom = ξ.toZFSet := hg.2.2.1
+        have hgFunc : ZFSet.IsFunc ξ.toZFSet M.modelOmegaOne.toZFSet g.val := by
           refine ⟨fun q hq ↦ ?_, fun ζ hζ ↦ ?_⟩
           · obtain ⟨ζ, α, rfl⟩ := hg.2.1.1 q hq
             have hζξ : ζ ∈ ξ.toZFSet := by
               rw [← hgd]; exact ZFSet.mem_dom_iff.mpr ⟨α, hq⟩
             have hst := hg.2.2.2 ⟨ζ, htr.mem_of_mem hξM hζξ⟩ hζξ
-              ⟨_, hZF.funcRestrict_mem g.2 (htr.mem_of_mem hξM hζξ)⟩
-              ⟨α, pair_right_mem htr (htr.mem_of_mem g.2 hq)⟩ rfl hq
+              ⟨_, hZF.funcRestrict_mem g.property (htr.mem_of_mem hξM hζξ)⟩
+              ⟨α, pair_right_mem htr (htr.mem_of_mem g.property hq)⟩ rfl hq
             exact ZFSet.pair_mem_prod.mpr ⟨hζξ, hW₀Sub hst.1.1⟩
-          · have hζDom : ζ ∈ g.1.dom := by rw [hg.2.2.1]; exact hζ
+          · have hζDom : ζ ∈ g.val.dom := by rw [hg.2.2.1]; exact hζ
             obtain ⟨α, hζα⟩ := ZFSet.mem_dom_iff.mp hζDom
             exact ⟨α, hζα, fun α' hα' ↦ hg.2.1.2 ζ α' α hα' hζα⟩
         obtain ⟨γ₁, hγ₁ω1, hγ₁Bnd⟩ :=
-          hZF.bdd_of_isInnerModelRegularCardinal hω1Reg hξ g.2 hgFunc
+          hZF.bdd_of_isInnerModelRegularCardinal hω1Reg hξ g.property hgFunc
         -- Collect `B = ⋃_{ζ < ξ} F(g(ζ))`, show `B` is `M`-countable, and bound `bnd''B`.
         let ℱ := F.ran.sep fun s ↦ ∃ ζ β : M,
-          ζ.1 ∈ ξ.toZFSet ∧ ZFSet.pair ζ.1 β.1 ∈ g.1 ∧ ZFSet.pair β.1 s ∈ F
+          ζ.val ∈ ξ.toZFSet ∧ ZFSet.pair ζ.val β.val ∈ g.val ∧ ZFSet.pair β.val s ∈ F
         have hℱM : ℱ ∈ M :=
           (StDef.ex (StDef.ex ((StDef.of_mem_const 1 ⟨_, hξM⟩).and <|
-            (stDef_pairMem_const htr ⟨g.1, g.2⟩ 1 0).and <|
+            (stDef_pairMem_const htr ⟨g.val, g.property⟩ 1 0).and <|
             (stDef_pairMem_const htr ⟨F, hFM⟩ 0 2)))).sep_mem htr hcomp (hZF.ran_mem hFM)
         let embℱ := (ℱ.prod ξ.toZFSet).sep fun q ↦ ∃ s ζ : M,
-          s.1 ∈ ℱ ∧ ζ.1 ∈ ξ.toZFSet ∧ (∃ β : M, ZFSet.pair ζ.1 β.1 ∈ g.1 ∧ ZFSet.pair β.1 s.1 ∈ F) ∧
-          (∀ ζ' : M, ζ'.1 ∈ ζ.1 → ¬ ∃ β : M, ZFSet.pair ζ'.1 β.1 ∈ g.1 ∧ ZFSet.pair β.1 s.1 ∈ F) ∧
-          q = ZFSet.pair s.1 ζ.1
+          s.val ∈ ℱ ∧ ζ.val ∈ ξ.toZFSet ∧ (∃ β : M, ZFSet.pair ζ.val β.val ∈ g.val ∧
+              ZFSet.pair β.val s.val ∈ F) ∧
+          (∀ ζ' : M, ζ'.val ∈ ζ.val →
+              ¬ ∃ β : M, ZFSet.pair ζ'.val β.val ∈ g.val ∧ ZFSet.pair β.val s.val ∈ F) ∧
+          q = ZFSet.pair s.val ζ.val
         have hembℱM : embℱ ∈ M := by
-          have hhit : M.StDef 2 (fun xs ↦ ∃ β : M, ZFSet.pair (xs 0).1 β.1 ∈ g.1 ∧
-              ZFSet.pair β.1 (xs 1).1 ∈ F) :=
-            StDef.ex ((stDef_pairMem_const htr ⟨g.1, g.2⟩ 1 0).and
+          have hhit : M.StDef 2 (fun xs ↦ ∃ β : M, ZFSet.pair (xs 0).val β.val ∈ g.val ∧
+              ZFSet.pair β.val (xs 1).val ∈ F) :=
+            StDef.ex ((stDef_pairMem_const htr ⟨g.val, g.property⟩ 1 0).and
               (stDef_pairMem_const htr ⟨F, hFM⟩ 0 2))
           exact (StDef.congr (fun xs ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero,
               Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -232,21 +234,21 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
           · obtain ⟨_, ζ₀, β₀, hζ₀, hζ₀β, hβ₀s⟩ := ZFSet.mem_sep.mp hs
             obtain ⟨ζo, hζo, hζ₀Eq⟩ := Ordinal.mem_toZFSet_iff.mp hζ₀
             let S : Set Ordinal.{u} :=
-              {α : Ordinal.{u} | α < ξ ∧ ∃ β, ZFSet.pair α.toZFSet β ∈ g.1 ∧ ZFSet.pair β s ∈ F}
-            have hSne : S.Nonempty := ⟨ζo, hζo, β₀.1, hζ₀Eq ▸ hζ₀β, hβ₀s⟩
+              {α : Ordinal.{u} | α < ξ ∧ ∃ β, ZFSet.pair α.toZFSet β ∈ g.val ∧ ZFSet.pair β s ∈ F}
+            have hSne : S.Nonempty := ⟨ζo, hζo, β₀.val, hζ₀Eq ▸ hζ₀β, hβ₀s⟩
             let ζ := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) S hSne
             obtain ⟨hζξ, β, hζβ, hβs⟩ :=
               WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) S hSne
             have hζMem := Ordinal.toZFSet_mem_toZFSet_iff.mpr hζξ
-            have hmin : ∀ ζ' : M, ζ'.1 ∈ ζ.toZFSet →
-                ¬ ∃ β' : M, ZFSet.pair ζ'.1 β'.1 ∈ g.1 ∧ ZFSet.pair β'.1 s ∈ F :=
+            have hmin : ∀ ζ' : M, ζ'.val ∈ ζ.toZFSet →
+                ¬ ∃ β' : M, ZFSet.pair ζ'.val β'.val ∈ g.val ∧ ZFSet.pair β'.val s ∈ F :=
               fun ζ' hlt ⟨β', h1', h2'⟩ ↦ by
                 obtain ⟨η, hηζ, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
                 exact WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
-                  ⟨hηζ.trans hζξ, β'.1, hEq ▸ h1', h2'⟩ hηζ
+                  ⟨hηζ.trans hζξ, β'.val, hEq ▸ h1', h2'⟩ hηζ
             refine ⟨ζ.toZFSet, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hs, hζMem⟩,
                 ⟨s, htr.mem_of_mem hℱM hs⟩, ⟨_, htr.mem_of_mem hξM hζMem⟩, hs, hζMem,
-                ⟨⟨β, pair_right_mem htr (htr.mem_of_mem g.2 hζβ)⟩, hζβ, hβs⟩, hmin, rfl⟩,
+                ⟨⟨β, pair_right_mem htr (htr.mem_of_mem g.property hζβ)⟩, hζβ, hβs⟩, hmin, rfl⟩,
               fun ζ' hζ' ↦ ?_⟩
             obtain ⟨_, s', ζ'', _, hζ''ξ, ⟨β', h1', h2'⟩, hmin', hpEq⟩ := ZFSet.mem_sep.mp hζ'
             obtain ⟨es, eζ⟩ := ZFSet.pair_injective hpEq
@@ -258,13 +260,13 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
             · rfl
             · exact (hmin' ⟨_, htr.mem_of_mem hξM hζMem⟩
                 (hζ''Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt)
-                ⟨⟨β, pair_right_mem htr (htr.mem_of_mem g.2 hζβ)⟩, hζβ, es.symm ▸ hβs⟩).elim
+                ⟨⟨β, pair_right_mem htr (htr.mem_of_mem g.property hζβ)⟩, hζβ, es.symm ▸ hβs⟩).elim
           · obtain ⟨_, s₁', ζ₁, _, _, ⟨β₁, h1g, h1F⟩, _, hp1⟩ := ZFSet.mem_sep.mp h1
             obtain ⟨_, s₂', ζ₂, _, _, ⟨β₂, h2g, h2F⟩, _, hp2⟩ := ZFSet.mem_sep.mp h2
             obtain ⟨es1, eζ1⟩ := ZFSet.pair_injective hp1
             obtain ⟨es2, eζ2⟩ := ZFSet.pair_injective hp2
-            have eβ := hg.2.1.2 ζ₁.1 β₁.1 β₂.1 h1g (eζ1.symm.trans eζ2 ▸ h2g)
-            rw [es1, es2]; exact hFPF.2 β₁.1 s₁'.1 s₂'.1 h1F (eβ ▸ h2F)
+            have eβ := hg.2.1.2 ζ₁.val β₁.val β₂.val h1g (eζ1.symm.trans eζ2 ▸ h2g)
+            rw [es1, es2]; exact hFPF.2 β₁.val s₁'.val s₂'.val h1F (eβ ▸ h2F)
         have hξCnt : M.IsModelCountable ξ.toZFSet := hM.isModelCountable_iff_lt_modelOmegaOne.mpr
           ⟨hξM, ξ, hξ, ZFSet.funcId _, hZF.funcId_mem hξM,
             (ZFSet.isZFBijection_funcId _).isZFInjection⟩
@@ -273,23 +275,24 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         have hBM : B ∈ M := hrud.sUnion_mem hℱM
         have hBCnt : M.IsModelCountable B := hM.isModelCountable_sUnion hℱCnt fun s hs ↦ by
           obtain ⟨_, ζ, β, hζ, hζβ, hβs⟩ := ZFSet.mem_sep.mp hs
-          have hβW₀ : β.1 ∈ W₀ :=
-            (hg.2.2.2 ζ hζ ⟨_, hZF.funcRestrict_mem g.2 ζ.2⟩ β rfl hζβ).1.1
+          have hβW₀ : β.val ∈ W₀ :=
+            (hg.2.2.2 ζ hζ ⟨_, hZF.funcRestrict_mem g.property ζ.property⟩ β rfl hζβ).1.1
           exact hZF.isModelFinite_isModelCountable <|
             hZF.isModelFinite_iff_card_lt_aleph0.mpr ⟨htr.mem_of_mem hℱM hs,
-              hsz β.1 hβW₀ s hβs ▸ Cardinal.natCast_lt_aleph0⟩
+              hsz β.val hβW₀ s hβs ▸ Cardinal.natCast_lt_aleph0⟩
         obtain ⟨_, injB, hinjBM, hinjB⟩ := hBCnt
         -- Function `bndω : ω → ω₁^M` bounding occurrences of each `x ∈ B`.
         let bndω := (Ordinal.omega0.toZFSet.prod M.modelOmegaOne.toZFSet).sep fun q ↦ ∃ k δ : M,
-          k.1 ∈ Ordinal.omega0.toZFSet ∧ δ.1 ∈ M.modelOmegaOne.toZFSet ∧ q = ZFSet.pair k.1 δ.1 ∧
-          ((∃ x : M, x.1 ∈ B ∧ ZFSet.pair x.1 k.1 ∈ injB ∧
-              (∀ α s : M, α.1 ∈ W₀ → ZFSet.pair α.1 s.1 ∈ F → x.1 ∈ s.1 → α.1 ∈ δ.1) ∧
-              (∀ δ' : M, δ'.1 ∈ δ.1 → ¬ ∀ α s : M, α.1 ∈ W₀ → ZFSet.pair α.1 s.1 ∈ F →
-                x.1 ∈ s.1 → α.1 ∈ δ'.1)) ∨
-            ((¬ ∃ x : M, x.1 ∈ B ∧ ZFSet.pair x.1 k.1 ∈ injB) ∧ δ.1 = ∅))
+          k.val ∈ Ordinal.omega0.toZFSet ∧ δ.val ∈ M.modelOmegaOne.toZFSet ∧
+              q = ZFSet.pair k.val δ.val ∧
+          ((∃ x : M, x.val ∈ B ∧ ZFSet.pair x.val k.val ∈ injB ∧
+              (∀ α s : M, α.val ∈ W₀ → ZFSet.pair α.val s.val ∈ F → x.val ∈ s.val → α.val ∈ δ.val) ∧
+              (∀ δ' : M, δ'.val ∈ δ.val → ¬ ∀ α s : M, α.val ∈ W₀ → ZFSet.pair α.val s.val ∈ F →
+                x.val ∈ s.val → α.val ∈ δ'.val)) ∨
+            ((¬ ∃ x : M, x.val ∈ B ∧ ZFSet.pair x.val k.val ∈ injB) ∧ δ.val = ∅))
         have hbndωM : bndω ∈ M := by
-          have hcov : M.StDef 2 (fun xs ↦ ∀ α s : M, α.1 ∈ W₀ → ZFSet.pair α.1 s.1 ∈ F →
-              (xs 0).1 ∈ s.1 → α.1 ∈ (xs 1).1) :=
+          have hcov : M.StDef 2 (fun xs ↦ ∀ α s : M, α.val ∈ W₀ → ZFSet.pair α.val s.val ∈ F →
+              (xs 0).val ∈ s.val → α.val ∈ (xs 1).val) :=
             StDef.all (StDef.all ((StDef.of_mem_const 1 ⟨W₀, hW₀M⟩).imp
               ((stDef_pairMem_const htr ⟨F, hFM⟩ 1 0).imp
                 ((StDef.of_mem 2 0).imp (StDef.of_mem 1 3)))))
@@ -320,8 +323,8 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
             let δ := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) S hSne
             obtain ⟨hδω1, hδCov⟩ := WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) S hSne
             have hδMem := Ordinal.toZFSet_mem_toZFSet_iff.mpr hδω1
-            have hδMin : ∀ δ' : M, δ'.1 ∈ δ.toZFSet → ¬ ∀ α s : M, α.1 ∈ W₀ →
-                ZFSet.pair α.1 s.1 ∈ F → x ∈ s.1 → α.1 ∈ δ'.1 := fun δ' hlt hcov' ↦ by
+            have hδMin : ∀ δ' : M, δ'.val ∈ δ.toZFSet → ¬ ∀ α s : M, α.val ∈ W₀ →
+                ZFSet.pair α.val s.val ∈ F → x ∈ s.val → α.val ∈ δ'.val := fun δ' hlt hcov' ↦ by
               obtain ⟨η, hηδ, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
               exact WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
                 ⟨hηδ.trans hδω1, fun α hα s hαs hxs ↦ hEq ▸ hcov' ⟨α, htr.mem_of_mem hW₀M hα⟩
@@ -329,11 +332,11 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
             refine ⟨δ.toZFSet, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hkω, hδMem⟩,
                 ⟨k, hkM⟩, ⟨_, htr.mem_of_mem hω1M hδMem⟩, hkω, hδMem, rfl,
                 .inl ⟨⟨x, htr.mem_of_mem hBM hxB⟩, hxB, hxk,
-                  fun α s hα hαs hxs ↦ hδCov α.1 hα s.1 hαs hxs, hδMin⟩⟩, fun δ' hδ' ↦ ?_⟩
+                  fun α s hα hαs hxs ↦ hδCov α.val hα s.val hαs hxs, hδMin⟩⟩, fun δ' hδ' ↦ ?_⟩
             obtain ⟨_, k', δ'', _, hδ''ω1, hpEq, hdisj⟩ := ZFSet.mem_sep.mp hδ'
             obtain ⟨ek, eδ⟩ := ZFSet.pair_injective hpEq
             rcases hdisj with ⟨x', hx'B, hx'k, hcov', hmin'⟩ | ⟨hno, _⟩
-            · have ex := hinjB.2 x'.1 hx'B x hxB k (ek ▸ hx'k) hxk
+            · have ex := hinjB.2 x'.val hx'B x hxB k (ek ▸ hx'k) hxk
               obtain ⟨η, _, hδ''Eq⟩ := Ordinal.mem_toZFSet_iff.mp hδ''ω1
               rw [eδ, ← hδ''Eq]
               rcases lt_trichotomy η δ with hlt | rfl | hgt
@@ -342,18 +345,18 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
               · rfl
               · exact (hmin' ⟨_, htr.mem_of_mem hω1M hδMem⟩
                   (hδ''Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt)
-                  fun α s hα hαs hxs ↦ hδCov α.1 hα s.1 hαs (ex ▸ hxs)).elim
+                  fun α s hα hαs hxs ↦ hδCov α.val hα s.val hαs (ex ▸ hxs)).elim
             · exact (hno ⟨⟨x, htr.mem_of_mem hBM hxB⟩, hxB, ek.symm ▸ hxk⟩).elim
           · have h0ω1 : (∅ : ZFSet.{u}) ∈ M.modelOmegaOne.toZFSet :=
               Ordinal.toZFSet_zero ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr
                 (Ordinal.omega0_pos.trans hω1Spec.1)
             refine ⟨∅, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hkω, h0ω1⟩,
                 ⟨k, hkM⟩, ⟨∅, hrud.empty_mem⟩, hkω, h0ω1, rfl,
-                .inr ⟨fun ⟨x, hxB, hxk⟩ ↦ hex ⟨x.1, hxB, hxk⟩, rfl⟩⟩, fun δ' hδ' ↦ ?_⟩
+                .inr ⟨fun ⟨x, hxB, hxk⟩ ↦ hex ⟨x.val, hxB, hxk⟩, rfl⟩⟩, fun δ' hδ' ↦ ?_⟩
             obtain ⟨_, k', δ'', _, _, hpEq, hdisj⟩ := ZFSet.mem_sep.mp hδ'
             obtain ⟨ek, eδ⟩ := ZFSet.pair_injective hpEq
             rcases hdisj with ⟨x', hx'B, hx'k, _, _⟩ | ⟨_, hδ0⟩
-            · exact (hex ⟨x'.1, hx'B, ek ▸ hx'k⟩).elim
+            · exact (hex ⟨x'.val, hx'B, ek ▸ hx'k⟩).elim
             · exact eδ.trans hδ0
         obtain ⟨γ₂, hγ₂ω1, hγ₂Bnd⟩ :=
           hZF.bdd_of_isInnerModelRegularCardinal hω1Reg hω1Spec.1 hbndωM hbndωFunc
@@ -365,16 +368,16 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         have hGoodα₀ : Good ⟨ξ.toZFSet, hξM⟩ g ⟨α₀, htr.mem_of_mem hW₀M hα₀W₀⟩ := by
           refine ⟨hα₀W₀, hα₀Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr
             ((le_max_left ξ _).trans_lt hγα₀'), fun ζ β hζξ hζβ ↦ ?_⟩
-          have hβγ₁ := hγ₁Bnd ζ.1 hζξ β.1 hζβ
+          have hβγ₁ := hγ₁Bnd ζ.val hζξ β.val hζβ
           obtain ⟨βo, hβγ₁', hβEq⟩ := Ordinal.mem_toZFSet_iff.mp hβγ₁
           refine ⟨(by
-            change β.1 ∈ α₀; rw [← hα₀Eq, ← hβEq]
+            change β.val ∈ α₀; rw [← hα₀Eq, ← hβEq]
             exact Ordinal.toZFSet_mem_toZFSet_iff.mpr
               (hβγ₁'.trans (((le_max_left γ₁ γ₂).trans (le_max_right ξ _)).trans_lt hγα₀'))),
             fun s t hβs hαt z hzs hzt ↦ ?_⟩
-          have hzB : z.1 ∈ B := ZFSet.mem_sUnion.mpr ⟨s.1, ZFSet.mem_sep.mpr
-            ⟨ZFSet.mem_ran_iff.mpr ⟨β.1, hβs⟩, ζ, β, hζξ, hζβ, hβs⟩, hzs⟩
-          obtain ⟨k, hzk, _⟩ := hinjB.1.2 z.1 hzB
+          have hzB : z.val ∈ B := ZFSet.mem_sUnion.mpr ⟨s.val, ZFSet.mem_sep.mpr
+            ⟨ZFSet.mem_ran_iff.mpr ⟨β.val, hβs⟩, ζ, β, hζξ, hζβ, hβs⟩, hzs⟩
+          obtain ⟨k, hzk, _⟩ := hinjB.1.2 z.val hzB
           have hkω := (ZFSet.pair_mem_prod.mp (hinjB.1.1 hzk)).2
           obtain ⟨δ, hkδ, _⟩ := hbndωFunc.2 k hkω
           have hδγ₂ := hγ₂Bnd k hkω δ hkδ
@@ -382,8 +385,8 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
           obtain ⟨_, k', δ', _, _, hpEq, hdisj⟩ := ZFSet.mem_sep.mp hkδ
           obtain ⟨ek, eδ⟩ := ZFSet.pair_injective hpEq
           rcases hdisj with ⟨z', hz'B, hz'k, hcov', _⟩ | ⟨hno, _⟩
-          · have ez := hinjB.2 z'.1 hz'B z.1 hzB k (ek ▸ hz'k) hzk
-            have hα₀δ : α₀ ∈ δ'.1 :=
+          · have ez := hinjB.2 z'.val hz'B z.val hzB k (ek ▸ hz'k) hzk
+            have hα₀δ : α₀ ∈ δ'.val :=
               hcov' ⟨α₀, htr.mem_of_mem hW₀M hα₀W₀⟩ t hα₀W₀ hαt (ez ▸ hzt)
             have hα₀lt : α₀o < δo := Ordinal.toZFSet_mem_toZFSet_iff.mp
               (by rw [hα₀Eq, hδEq, eδ]; exact hα₀δ)
@@ -398,7 +401,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         let α := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) T hTne
         obtain ⟨hαω1, hGoodα⟩ := WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) T hTne
         have hαM := hZF.stToZFSet_mm_ofle hαω1.le hω1M
-        have hminα : ∀ α' : M, α'.1 ∈ α.toZFSet → ¬ Good ⟨ξ.toZFSet, hξM⟩ g α' :=
+        have hminα : ∀ α' : M, α'.val ∈ α.toZFSet → ¬ Good ⟨ξ.toZFSet, hξM⟩ g α' :=
           fun α' hlt hG' ↦ by
             obtain ⟨η, hηα, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
             exact WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) T
@@ -412,22 +415,22 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         · exact (hα'.2 ⟨α.toZFSet, hαM⟩
             (hα'Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt) hGoodα).elim
       obtain ⟨G, hGrec, _⟩ := hZF.transfiniteRecursion hω1M hStepDef hStepTot
-      have hGd : G.1.dom = M.modelOmegaOne.toZFSet := hGrec.2.2.1
-      let W := G.1.ran
-      have hWM : W ∈ M := hZF.ran_mem G.2
+      have hGd : G.val.dom = M.modelOmegaOne.toZFSet := hGrec.2.2.1
+      let W := G.val.ran
+      have hWM : W ∈ M := hZF.ran_mem G.property
       have hWSub : W ⊆ W₀ := fun α hα ↦ by
         obtain ⟨ξ, hξα⟩ := ZFSet.mem_ran_iff.mp hα
         have hξω1 : ξ ∈ M.modelOmegaOne.toZFSet := by
           rw [← hGd]; exact ZFSet.mem_dom_iff.mpr ⟨α, hξα⟩
         exact (hGrec.2.2.2 ⟨ξ, htr.mem_of_mem hω1M hξω1⟩ hξω1
-          ⟨_, hZF.funcRestrict_mem G.2 (htr.mem_of_mem hω1M hξω1)⟩
+          ⟨_, hZF.funcRestrict_mem G.property (htr.mem_of_mem hω1M hξω1)⟩
           ⟨α, htr.mem_of_mem hWM hα⟩ rfl hξα).1.1
       have hWUnb : ∀ β ∈ M.modelOmegaOne.toZFSet, ∃ α ∈ W, β ∈ α := fun β hβ ↦ by
-        have hβDom : β ∈ G.1.dom := by rw [hGd]; exact hβ
+        have hβDom : β ∈ G.val.dom := by rw [hGd]; exact hβ
         obtain ⟨α, hβα⟩ := ZFSet.mem_dom_iff.mp hβDom
         have hst := hGrec.2.2.2 ⟨β, htr.mem_of_mem hω1M hβ⟩ hβ
-          ⟨_, hZF.funcRestrict_mem G.2 (htr.mem_of_mem hω1M hβ)⟩
-          ⟨α, pair_right_mem htr (htr.mem_of_mem G.2 hβα)⟩ rfl hβα
+          ⟨_, hZF.funcRestrict_mem G.property (htr.mem_of_mem hω1M hβ)⟩
+          ⟨α, pair_right_mem htr (htr.mem_of_mem G.property hβα)⟩ rfl hβα
         exact ⟨α, ZFSet.mem_ran_iff.mpr ⟨β, hβα⟩, hst.1.2.1⟩
       refine ⟨W, hWM, ∅, hrud.empty_mem, hWSub, hWUnb, fun α₁ hα₁ α₂ hα₂ hne s₁ s₂ h1 h2 ↦ ?_⟩
       obtain ⟨ξ₁, hξ₁⟩ := ZFSet.mem_ran_iff.mp hα₁
@@ -442,7 +445,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         rcases lt_trichotomy o₁ o₂ with hlt | rfl | hgt
         · have h12 : ξ₁ ∈ ξ₂ := ho₁ ▸ ho₂ ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt
           have hst := hGrec.2.2.2 ⟨ξ₂, htr.mem_of_mem hω1M hξ₂ω1⟩ hξ₂ω1
-            ⟨_, hZF.funcRestrict_mem G.2 (htr.mem_of_mem hω1M hξ₂ω1)⟩
+            ⟨_, hZF.funcRestrict_mem G.property (htr.mem_of_mem hω1M hξ₂ω1)⟩
             ⟨α₂, htr.mem_of_mem hWM hα₂⟩ rfl hξ₂
           have hdisj' := (hst.1.2.2 ⟨ξ₁, htr.mem_of_mem hω1M hξ₁ω1⟩
             ⟨α₁, htr.mem_of_mem hWM hα₁⟩ h12 (ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hξ₁, h12⟩)).2
@@ -453,7 +456,7 @@ private theorem deltaSystem_modelOmegaOne_const (hM : M.IsZFCModel) :
         · exact (hne (hGrec.2.1.2 ξ₁ α₁ α₂ hξ₁ (ho₁.symm.trans ho₂ ▸ hξ₂))).elim
         · have h21 : ξ₂ ∈ ξ₁ := ho₁ ▸ ho₂ ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt
           have hst := hGrec.2.2.2 ⟨ξ₁, htr.mem_of_mem hω1M hξ₁ω1⟩ hξ₁ω1
-            ⟨_, hZF.funcRestrict_mem G.2 (htr.mem_of_mem hω1M hξ₁ω1)⟩
+            ⟨_, hZF.funcRestrict_mem G.property (htr.mem_of_mem hω1M hξ₁ω1)⟩
             ⟨α₁, htr.mem_of_mem hWM hα₁⟩ rfl hξ₁
           have hdisj' := (hst.1.2.2 ⟨ξ₂, htr.mem_of_mem hω1M hξ₂ω1⟩
             ⟨α₂, htr.mem_of_mem hWM hα₂⟩ h21 (ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hξ₂, h21⟩)).2
@@ -507,14 +510,16 @@ theorem IsZFCModel.deltaSystem_modelOmegaOne (hM : M.IsZFCModel) {F : ZFSet.{u}}
         hnoβ ⟨αo.toZFSet, hαω1, Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt, s, hαs, hsc⟩
       exact Ordinal.toZFSet_mem_toZFSet_iff.mpr (Order.lt_add_one_iff.mpr hle)
     let bnd := (Ordinal.omega0.toZFSet.prod M.modelOmegaOne.toZFSet).sep fun q ↦ ∃ k δ : M,
-      k.1 ∈ Ordinal.omega0.toZFSet ∧ δ.1 ∈ M.modelOmegaOne.toZFSet ∧ q = ZFSet.pair k.1 δ.1 ∧
-      (∀ α s b : M, α.1 ∈ M.modelOmegaOne.toZFSet → ZFSet.pair α.1 s.1 ∈ F →
-        ZFSet.IsZFBijection s.1 k.1 b.1 → α.1 ∈ δ.1) ∧
-      (∀ δ' : M, δ'.1 ∈ δ.1 → ¬ ∀ α s b : M, α.1 ∈ M.modelOmegaOne.toZFSet →
-        ZFSet.pair α.1 s.1 ∈ F → ZFSet.IsZFBijection s.1 k.1 b.1 → α.1 ∈ δ'.1)
+      k.val ∈ Ordinal.omega0.toZFSet ∧ δ.val ∈ M.modelOmegaOne.toZFSet ∧
+          q = ZFSet.pair k.val δ.val ∧
+      (∀ α s b : M, α.val ∈ M.modelOmegaOne.toZFSet → ZFSet.pair α.val s.val ∈ F →
+        ZFSet.IsZFBijection s.val k.val b.val → α.val ∈ δ.val) ∧
+      (∀ δ' : M, δ'.val ∈ δ.val → ¬ ∀ α s b : M, α.val ∈ M.modelOmegaOne.toZFSet →
+        ZFSet.pair α.val s.val ∈ F → ZFSet.IsZFBijection s.val k.val b.val → α.val ∈ δ'.val)
     have hbndM : bnd ∈ M := by
-      have hcov : M.StDef 2 (fun xs ↦ ∀ α s b : M, α.1 ∈ M.modelOmegaOne.toZFSet →
-          ZFSet.pair α.1 s.1 ∈ F → ZFSet.IsZFBijection s.1 (xs 0).1 b.1 → α.1 ∈ (xs 1).1) :=
+      have hcov : M.StDef 2 (fun xs ↦ ∀ α s b : M, α.val ∈ M.modelOmegaOne.toZFSet →
+          ZFSet.pair α.val s.val ∈ F → ZFSet.IsZFBijection s.val (xs 0).val b.val →
+              α.val ∈ (xs 1).val) :=
         StDef.all (StDef.all (StDef.all ((StDef.of_mem_const 2 ⟨_, hω1M⟩).imp
           ((stDef_pairMem_const htr ⟨F, hFM⟩ 2 1).imp
             (((isDef_isBij htr).relabel ![1, 3, 0]).imp (StDef.of_mem 2 4))))))
@@ -535,8 +540,8 @@ theorem IsZFCModel.deltaSystem_modelOmegaOne (hM : M.IsZFCModel) {F : ZFSet.{u}}
       let δ := WellFounded.min (wellFounded_lt (α := Ordinal.{u})) S hSne
       obtain ⟨hδω1, hδCov⟩ := WellFounded.min_mem (wellFounded_lt (α := Ordinal.{u})) S hSne
       have hδMem := Ordinal.toZFSet_mem_toZFSet_iff.mpr hδω1
-      have hδMin : ∀ δ' : M, δ'.1 ∈ δ.toZFSet → ¬ ∀ α s b : M, α.1 ∈ M.modelOmegaOne.toZFSet →
-          ZFSet.pair α.1 s.1 ∈ F → ZFSet.IsZFBijection s.1 k b.1 → α.1 ∈ δ'.1 :=
+      have hδMin : ∀ δ' : M, δ'.val ∈ δ.toZFSet → ¬ ∀ α s b : M, α.val ∈ M.modelOmegaOne.toZFSet →
+          ZFSet.pair α.val s.val ∈ F → ZFSet.IsZFBijection s.val k b.val → α.val ∈ δ'.val :=
         fun δ' hlt hcov' ↦ by
           obtain ⟨η, hηδ, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hlt
           exact WellFounded.not_lt_min (wellFounded_lt (α := Ordinal.{u})) S
@@ -545,7 +550,8 @@ theorem IsZFCModel.deltaSystem_modelOmegaOne (hM : M.IsZFCModel) {F : ZFSet.{u}}
                 ⟨s, pair_right_mem htr (htr.mem_of_mem hFM hαs)⟩ ⟨b, hbM⟩ hα hαs hb⟩ hηδ
       refine ⟨δ.toZFSet, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨hkω, hδMem⟩,
           ⟨k, htr.mem_of_mem hωM hkω⟩, ⟨_, htr.mem_of_mem hω1M hδMem⟩, hkω, hδMem, rfl,
-          fun α s b hα hαs hb ↦ hδCov α.1 s.1 hα hαs ⟨b.1, b.2, hb⟩, hδMin⟩, fun δ' hδ' ↦ ?_⟩
+          fun α s b hα hαs hb ↦ hδCov α.val s.val hα hαs ⟨b.val, b.property, hb⟩, hδMin⟩, fun δ'
+              hδ' ↦ ?_⟩
       obtain ⟨_, k', δ'', _, hδ''ω1, hpEq, hcov', hmin'⟩ := ZFSet.mem_sep.mp hδ'
       obtain ⟨ek, eδ⟩ := ZFSet.pair_injective hpEq
       obtain ⟨η, _, hδ''Eq⟩ := Ordinal.mem_toZFSet_iff.mp hδ''ω1
@@ -555,7 +561,7 @@ theorem IsZFCModel.deltaSystem_modelOmegaOne (hM : M.IsZFCModel) {F : ZFSet.{u}}
       · rfl
       · exact (hmin' ⟨_, htr.mem_of_mem hω1M hδMem⟩
           (hδ''Eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt)
-          fun α s b hα hαs hb ↦ hδCov α.1 s.1 hα hαs ⟨b.1, b.2, ek ▸ hb⟩).elim
+          fun α s b hα hαs hb ↦ hδCov α.val s.val hα hαs ⟨b.val, b.property, ek ▸ hb⟩).elim
     obtain ⟨γ, hγω1, hγBnd⟩ :=
       hZF.bdd_of_isInnerModelRegularCardinal hω1Reg hω1Spec.1 hbndM hbndFunc
     have hγMem := Ordinal.toZFSet_mem_toZFSet_iff.mpr hγω1
@@ -565,14 +571,14 @@ theorem IsZFCModel.deltaSystem_modelOmegaOne (hM : M.IsZFCModel) {F : ZFSet.{u}}
     have hδγ := hγBnd k hkω δ hkδ
     obtain ⟨_, k', δ', _, _, hpEq, hcov, _⟩ := ZFSet.mem_sep.mp hkδ
     obtain ⟨ek, eδ⟩ := ZFSet.pair_injective hpEq
-    have hγδ : γ.toZFSet ∈ δ'.1 := hcov ⟨_, htr.mem_of_mem hω1M hγMem⟩
+    have hγδ : γ.toZFSet ∈ δ'.val := hcov ⟨_, htr.mem_of_mem hω1M hγMem⟩
       ⟨s, pair_right_mem htr (htr.mem_of_mem hFM hγs)⟩ ⟨b, hbM⟩ hγMem hγs (ek.symm ▸ hb)
     exact ZFSet.mem_asymm (eδ ▸ hγδ) hδγ
   obtain ⟨n, hnUnb⟩ := hHasSize
   let nZ : ZFSet.{u} := (n : Ordinal.{u}).toZFSet
   have hnM : nZ ∈ M := hrud.natCast_toZFSet_mem n
   let W₀ := M.modelOmegaOne.toZFSet.sep fun α ↦ ∃ s b : M,
-    ZFSet.pair α s.1 ∈ F ∧ ZFSet.IsZFBijection s.1 nZ b.1
+    ZFSet.pair α s.val ∈ F ∧ ZFSet.IsZFBijection s.val nZ b.val
   have hW₀M : W₀ ∈ M :=
     (StDef.ex (StDef.ex ((stDef_pairMem_const htr ⟨F, hFM⟩ 2 1).and
       ((((isDef_isBij htr).relabel ![1, 0, 2]).fix ⟨nZ, hnM⟩).relabel ![1, 0])))).sep_mem htr hcomp
@@ -616,22 +622,22 @@ theorem IsZFCModel.exists_maximal_antichain (hM : M.IsZFCModel) {pSet leSet one 
     rw [← h] at hmem
     exact ZFSet.notMem_empty ∅ hmem
   let Compat : M → M → Prop := fun p q ↦
-    ∃ r : M, r.1 ∈ pSet ∧ ZFSet.pair r.1 p.1 ∈ leSet ∧ ZFSet.pair r.1 q.1 ∈ leSet
+    ∃ r : M, r.val ∈ pSet ∧ ZFSet.pair r.val p.val ∈ leSet ∧ ZFSet.pair r.val q.val ∈ leSet
   have hCompatDef : M.StDef 2 (fun xs ↦ Compat (xs 0) (xs 1)) :=
     StDef.ex ((StDef.of_mem_const 0 ⟨pSet, hpM⟩).and <|
       (stDef_pairMem_const htr ⟨leSet, hleM⟩ 0 1).and
         (stDef_pairMem_const htr ⟨leSet, hleM⟩ 0 2))
   let Step : M → M → M → Prop := fun α g y ↦
-    ((∃ s : M, ZFSet.pair α.1 s.1 ∈ enum ∧
-        ∀ β t : M, β.1 ∈ α.1 → ZFSet.pair β.1 oneZ ∈ g.1 → ZFSet.pair β.1 t.1 ∈ enum →
-          ¬ Compat s t) ∧ y.1 = oneZ) ∨
-    ((¬ ∃ s : M, ZFSet.pair α.1 s.1 ∈ enum ∧
-        ∀ β t : M, β.1 ∈ α.1 → ZFSet.pair β.1 oneZ ∈ g.1 → ZFSet.pair β.1 t.1 ∈ enum →
-          ¬ Compat s t) ∧ y.1 = ∅)
+    ((∃ s : M, ZFSet.pair α.val s.val ∈ enum ∧
+        ∀ β t : M, β.val ∈ α.val → ZFSet.pair β.val oneZ ∈ g.val → ZFSet.pair β.val t.val ∈ enum →
+          ¬ Compat s t) ∧ y.val = oneZ) ∨
+    ((¬ ∃ s : M, ZFSet.pair α.val s.val ∈ enum ∧
+        ∀ β t : M, β.val ∈ α.val → ZFSet.pair β.val oneZ ∈ g.val → ZFSet.pair β.val t.val ∈ enum →
+          ¬ Compat s t) ∧ y.val = ∅)
   have hStepDef : M.StDef 3 (fun xs ↦ Step (xs 0) (xs 1) (xs 2)) := by
-    have hPick : M.StDef 3 (fun xs ↦ ∃ s : M, ZFSet.pair (xs 0).1 s.1 ∈ enum ∧
-        ∀ β t : M, β.1 ∈ (xs 0).1 → ZFSet.pair β.1 oneZ ∈ (xs 1).1 →
-          ZFSet.pair β.1 t.1 ∈ enum → ¬ Compat s t) :=
+    have hPick : M.StDef 3 (fun xs ↦ ∃ s : M, ZFSet.pair (xs 0).val s.val ∈ enum ∧
+        ∀ β t : M, β.val ∈ (xs 0).val → ZFSet.pair β.val oneZ ∈ (xs 1).val →
+          ZFSet.pair β.val t.val ∈ enum → ¬ Compat s t) :=
       StDef.ex ((stDef_pairMem_const htr ⟨enum, henumM⟩ 1 0).and <|
         StDef.all (StDef.all ((StDef.of_mem 1 3).imp
           (((((isDef_pairMem htr).relabel ![1, 0, 2]).fix ⟨oneZ, h1M⟩).relabel ![1, 4]).imp
@@ -644,20 +650,22 @@ theorem IsZFCModel.exists_maximal_antichain (hM : M.IsZFCModel) {pSet leSet one 
       M.IsRecSeq Step ⟨α.toZFSet, hZF.stToZFSet_mm_ofle hα.le hθM⟩ g →
       ∃! y : M, Step ⟨α.toZFSet, hZF.stToZFSet_mm_ofle hα.le hθM⟩ g y := by
     intro α hα g _
-    by_cases h : ∃ s : M, ZFSet.pair α.toZFSet s.1 ∈ enum ∧
-        ∀ β t : M, β.1 ∈ α.toZFSet → ZFSet.pair β.1 oneZ ∈ g.1 → ZFSet.pair β.1 t.1 ∈ enum →
+    by_cases h : ∃ s : M, ZFSet.pair α.toZFSet s.val ∈ enum ∧
+        ∀ β t : M, β.val ∈ α.toZFSet → ZFSet.pair β.val oneZ ∈ g.val →
+            ZFSet.pair β.val t.val ∈ enum →
           ¬ Compat s t
     · exact ⟨⟨oneZ, h1M⟩, .inl ⟨h, rfl⟩, fun y hy ↦ Subtype.ext
         (hy.elim And.right fun ⟨hno, _⟩ ↦ (hno h).elim)⟩
     · exact ⟨⟨∅, hrud.empty_mem⟩, .inr ⟨h, rfl⟩, fun y hy ↦ Subtype.ext
         (hy.elim (fun ⟨hyes, _⟩ ↦ (h hyes).elim) And.right)⟩
   obtain ⟨H, hHrec, _⟩ := hZF.transfiniteRecursion hθM hStepDef hStepTot
-  let A := S.sep fun s ↦ ∃ α : M, α.1 ∈ θ.toZFSet ∧ ZFSet.pair α.1 s ∈ enum ∧
-    ZFSet.pair α.1 oneZ ∈ H.1
+  let A := S.sep fun s ↦ ∃ α : M, α.val ∈ θ.toZFSet ∧ ZFSet.pair α.val s ∈ enum ∧
+    ZFSet.pair α.val oneZ ∈ H.val
   have hAM : A ∈ M :=
     (StDef.ex ((StDef.of_mem_const 0 ⟨_, hθM⟩).and <|
       (stDef_pairMem_const htr ⟨enum, henumM⟩ 0 1).and <|
-      (((stDef_pairMem_const htr ⟨H.1, H.2⟩ 1 0).fix ⟨oneZ, h1M⟩).relabel ![0]))).sep_mem htr hcomp
+      (((stDef_pairMem_const htr ⟨H.val, H.property⟩ 1 0).fix ⟨oneZ, h1M⟩).relabel ![0]))).sep_mem
+          htr hcomp
       hSM
   refine ⟨A, hAM, ZFSet.sep_subset, fun p hp q hq hne ⟨r, hrp, hrpLe, hrqLe⟩ ↦ ?_,
     fun s hs ↦ ?_⟩
@@ -666,41 +674,44 @@ theorem IsZFCModel.exists_maximal_antichain (hM : M.IsZFCModel) {pSet leSet one 
     obtain ⟨αo, _, hαEq⟩ := Ordinal.mem_toZFSet_iff.mp hαθ
     obtain ⟨βo, _, hβEq⟩ := Ordinal.mem_toZFSet_iff.mp hβθ
     rcases lt_trichotomy αo βo with hlt | rfl | hgt
-    · have hαβ : α.1 ∈ β.1 := hαEq ▸ hβEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt
-      have hst := hHrec.2.2.2 β hβθ ⟨_, hZF.funcRestrict_mem H.2 β.2⟩ ⟨oneZ, h1M⟩ rfl hβ1
+    · have hαβ : α.val ∈ β.val := hαEq ▸ hβEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt
+      have hst := hHrec.2.2.2 β hβθ ⟨_, hZF.funcRestrict_mem H.property β.property⟩ ⟨oneZ, h1M⟩
+          rfl hβ1
       obtain ⟨s, hβs, hinc⟩ := hst.elim And.left fun ⟨_, h01'⟩ ↦ (h01 h01'.symm).elim
-      have hsq : s.1 = q := (henum.1.2 β.1 hβθ).unique hβs hβq
+      have hsq : s.val = q := (henum.1.2 β.val hβθ).unique hβs hβq
       exact hinc α ⟨p, htr.mem_of_mem hAM hp⟩ hαβ
         (ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hα1, hαβ⟩) hαp
         ⟨⟨r, htr.mem_of_mem hpM hrp⟩, hrp, hsq ▸ hrqLe, hrpLe⟩
-    · exact hne ((henum.1.2 α.1 hαθ).unique hαp (hαEq.symm.trans hβEq ▸ hβq))
-    · have hβα : β.1 ∈ α.1 := hαEq ▸ hβEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt
-      have hst := hHrec.2.2.2 α hαθ ⟨_, hZF.funcRestrict_mem H.2 α.2⟩ ⟨oneZ, h1M⟩ rfl hα1
+    · exact hne ((henum.1.2 α.val hαθ).unique hαp (hαEq.symm.trans hβEq ▸ hβq))
+    · have hβα : β.val ∈ α.val := hαEq ▸ hβEq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hgt
+      have hst := hHrec.2.2.2 α hαθ ⟨_, hZF.funcRestrict_mem H.property α.property⟩ ⟨oneZ, h1M⟩
+          rfl hα1
       obtain ⟨t, hαt, hinc⟩ := hst.elim And.left fun ⟨_, h01'⟩ ↦ (h01 h01'.symm).elim
-      have htp : t.1 = p := (henum.1.2 α.1 hαθ).unique hαt hαp
+      have htp : t.val = p := (henum.1.2 α.val hαθ).unique hαt hαp
       exact hinc β ⟨q, htr.mem_of_mem hAM hq⟩ hβα
         (ZFSet.pair_mem_funcRestrict_iff.mpr ⟨hβ1, hβα⟩) hβq
         ⟨⟨r, htr.mem_of_mem hpM hrp⟩, hrp, htp ▸ hrpLe, hrqLe⟩
   · obtain ⟨α, hαθ, hαs⟩ := henum.2.2 s hs
-    have hHd : H.1.dom = θ.toZFSet := hHrec.2.2.1
-    have hαDom : α ∈ H.1.dom := by rw [hHd]; exact hαθ
+    have hHd : H.val.dom = θ.toZFSet := hHrec.2.2.1
+    have hαDom : α ∈ H.val.dom := by rw [hHd]; exact hαθ
     obtain ⟨y, hαy⟩ := ZFSet.mem_dom_iff.mp hαDom
     have hst := hHrec.2.2.2 ⟨α, htr.mem_of_mem hθM hαθ⟩ hαθ
-      ⟨_, hZF.funcRestrict_mem H.2 (htr.mem_of_mem hθM hαθ)⟩
-      ⟨y, pair_right_mem htr (htr.mem_of_mem H.2 hαy)⟩ rfl hαy
+      ⟨_, hZF.funcRestrict_mem H.property (htr.mem_of_mem hθM hαθ)⟩
+      ⟨y, pair_right_mem htr (htr.mem_of_mem H.property hαy)⟩ rfl hαy
     rcases hst with ⟨_, rfl⟩ | ⟨hno, _⟩
     · exact ⟨s, ZFSet.mem_sep.mpr ⟨hs, ⟨α, htr.mem_of_mem hθM hαθ⟩, hαθ, hαs, hαy⟩,
         s, hSp hs, hP.2.2.1 s (hSp hs), hP.2.2.1 s (hSp hs)⟩
-    · have hex : ∃ β t : M, β.1 ∈ α ∧ ZFSet.pair β.1 oneZ ∈ ZFSet.funcRestrict H.1 α ∧
-          ZFSet.pair β.1 t.1 ∈ enum ∧ Compat ⟨s, htr.mem_of_mem hSM hs⟩ t := by
+    · have hex : ∃ β t : M, β.val ∈ α ∧ ZFSet.pair β.val oneZ ∈ ZFSet.funcRestrict H.val α ∧
+          ZFSet.pair β.val t.val ∈ enum ∧ Compat ⟨s, htr.mem_of_mem hSM hs⟩ t := by
         by_contra h
         exact hno ⟨⟨s, htr.mem_of_mem hSM hs⟩, hαs, fun β t hβα hβ1 hβt hc ↦
           h ⟨β, t, hβα, hβ1, hβt, hc⟩⟩
       obtain ⟨β, t, hβα, hβ1, hβt, r, hrp, hrs, hrt⟩ := hex
-      have hβθ : β.1 ∈ θ.toZFSet := (ZFSet.isOrdinal_toZFSet θ).isTransitive.mem_trans hβα hαθ
-      have htS : t.1 ∈ S := (ZFSet.pair_mem_prod.mp (henum.1.1 hβt)).2
-      exact ⟨t.1, ZFSet.mem_sep.mpr ⟨htS, β, hβθ, hβt, (ZFSet.pair_mem_funcRestrict_iff.mp hβ1).1⟩,
-        r.1, hrp, hrs, hrt⟩
+      have hβθ : β.val ∈ θ.toZFSet := (ZFSet.isOrdinal_toZFSet θ).isTransitive.mem_trans hβα hαθ
+      have htS : t.val ∈ S := (ZFSet.pair_mem_prod.mp (henum.1.1 hβt)).2
+      exact ⟨t.val, ZFSet.mem_sep.mpr ⟨htS, β, hβθ, hβt,
+          (ZFSet.pair_mem_funcRestrict_iff.mp hβ1).1⟩,
+        r.val, hrp, hrs, hrt⟩
 
 end MaximalAntichains
 

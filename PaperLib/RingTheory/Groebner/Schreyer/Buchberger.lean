@@ -92,7 +92,7 @@ theorem isModuleRemainder_iff_withBotDegree_smul_le (hμ : IsModuleMonomialOrder
   refine and_congr_left fun _ ↦ exists_congr fun g ↦ and_congr_right fun _ ↦ forall_congr' fun b ↦
     ?_
   by_cases hb : (b : ι →₀ Poly σ R) = 0; · simp [hb]
-  · rw [moduleWithBotDegree_smul_eq_sup hμ (g b) hb (hB b b.2 hb), Finset.sup_le_iff]
+  · rw [moduleWithBotDegree_smul_eq_sup hμ (g b) hb (hB b b.property hb), Finset.sup_le_iff]
     exact ⟨fun h γ hγ ↦ h γ hγ hb, fun h γ hγ _ ↦ h γ hγ⟩
 
 /-- The only remainder of `0` on module division by `B` is `0`. -/
@@ -121,7 +121,7 @@ private lemma exists_deg_dvd_of_mem_span_lt {p : ι →₀ Poly σ R} (hp : p �
   | zero => simp at hq
   | add _ _ _ _ hx hy => exact (mem_moduleSupport_add hq).elim hx hy
   | smul a x _ hx =>
-    rw [mem_moduleSupport_iff, moduleCoeff_def, Finsupp.smul_apply, smul_eq_mul, coeff_mul] at hq
+    rw [mem_moduleSupport_iff, moduleCoeff_def, smul_apply, smul_eq_mul, coeff_mul] at hq
     obtain ⟨de, hde, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hq
     rw [Finset.mem_antidiagonal] at hde
     have hx_mem : (de.2, q.2) ∈ moduleSupport x := mem_moduleSupport_iff.2 (right_ne_zero_of_mul
@@ -145,7 +145,7 @@ private lemma coeff_mem_span_lc {p : ι →₀ Poly σ R} (hp : p ∈ span (Poly
   | zero => simp
   | add _ _ _ _ hx hy => simpa only [moduleCoeff_add] using add_mem (hx D) (hy D)
   | smul a x _ hx =>
-    rw [moduleCoeff_def, Finsupp.smul_apply, smul_eq_mul, coeff_mul]
+    rw [moduleCoeff_def, smul_apply, smul_eq_mul, coeff_mul]
     refine Submodule.sum_mem _ fun de hde ↦ Ideal.mul_mem_left _ _ <| Ideal.span_mono
       (Set.image_mono ?_) (hx (de.2, D.2))
     rw [Finset.mem_antidiagonal] at hde
@@ -194,12 +194,12 @@ private lemma monomial_smul_sub_eq_sVector {γ : σ →₀ ℕ} {b b₀ : ι →
   have e₁ : γ + (moduleDegree μ hb).1 - ((moduleDegree μ hb).1 ⊔ (moduleDegree μ hb₀).1) +
     ((moduleDegree μ hb₀).1 - (moduleDegree μ hb).1) = γ := by
     ext x; have hx := hb₀_le x
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.sup_apply] at hx ⊢; omega
+    simp only [add_apply, Finsupp.tsub_apply, Finsupp.sup_apply] at hx ⊢; omega
   have e₂ : γ + (moduleDegree μ hb).1 - ((moduleDegree μ hb).1 ⊔ (moduleDegree μ hb₀).1) +
     ((moduleDegree μ hb).1 - (moduleDegree μ hb₀).1) = γ + (moduleDegree μ hb).1 - (moduleDegree μ
     hb₀).1 := by
     ext x; have hx := hb₀_le x
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.sup_apply] at hx ⊢; omega
+    simp only [add_apply, Finsupp.tsub_apply, Finsupp.sup_apply] at hx ⊢; omega
   have hc : ((u₀⁻¹ : Rˣ) : R) * moduleLeadingCoeff μ b₀ = 1 := by rw [← hu₀, Units.inv_mul]
   have hsmul : moduleLeadingCoeff μ b • (monomial (γ + (moduleDegree μ hb).1 - (moduleDegree μ
     hb₀).1) ((u₀⁻¹ : Rˣ) : R) • b₀) = monomial (γ + (moduleDegree μ hb).1 - (moduleDegree μ hb₀).1)
@@ -213,7 +213,7 @@ private lemma monomial_smul_sub_eq_sVector {γ : σ →₀ ℕ} {b b₀ : ι →
 lemma IsModuleRemainder.sub_mem_span (h : IsModuleRemainder μ f B r) : f - r ∈ span (MvPolynomial σ
     R) B := by
   obtain ⟨g, hf, -⟩ := h.1; rw [hf, add_sub_cancel_right, linearCombination_apply]
-  exact Submodule.sum_mem _ fun b _ ↦ smul_mem _ _ (subset_span b.2)
+  exact Submodule.sum_mem _ fun b _ ↦ smul_mem _ _ (subset_span b.property)
 
 /-- **Module division algorithm** for divisors with unit leading coefficients. -/
 theorem exists_isModuleRemainder [WellFoundedLT Λ] (hμ : IsModuleMonomialOrder μ) (hB : ∀ b ∈ B, b
@@ -482,7 +482,7 @@ private lemma mem_modDegSpan_Iio_of_coeff_eq_zero (hμ : IsModuleMonomialOrder �
         rw [smul_as_sum (g b') (b' : ι →₀ Poly σ R)]; refine Submodule.sum_mem _ fun δ hδ ↦ ?_
         have h1 : monomial δ ((g b').coeff δ) • (b' : ι →₀ Poly σ R) = (g b').coeff δ • (monomial δ
           (1 : R) • (b' : _)) := by rw [← smul_assoc, smul_monomial, smul_eq_mul, mul_one]
-        rw [h1]; exact smul_mem _ _ (monomial_one_smul_mem_modDegSpan b'.2 hb'0
+        rw [h1]; exact smul_mem _ _ (monomial_one_smul_mem_modDegSpan b'.property hb'0
           (WithBot.coe_le_coe.1 ((coe_apply_moduleDegree (μ := μ) hS0).symm ▸ hdeg b' δ hδ hb'0)))
       refine modDegSpan_mono (Set.Iic_subset_Iio.2 ?_) (monomial_smul_mem_modDegSpan hμ hmemS (γ +
         (moduleDegree μ hb0).1 - L) _)

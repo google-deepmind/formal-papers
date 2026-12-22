@@ -47,6 +47,11 @@ continuous random vectors on $\mathbb{R}^\iota$ together with the uniform unit-c
   `ProbabilityTheory.exists_not_isExchangeable`: uniform unit-cube probability measure on
   $[0, 1]^\iota$ and nontrivial positive and negative witnesses for
   `ProbabilityTheory.IsExchangeable`.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Validity, consonant plausibility measures, and conformal
+  prediction*, arXiv:2001.09225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -567,10 +572,10 @@ theorem quasiMeasurePreserving_comp_embedding_volume [Fintype ι] [Fintype κ] (
   let p : ι → Prop := fun i ↦ i ∈ (Finset.univ.map e : Finset ι)
   let eqRange : κ ≃ Subtype p :=
     { toFun := fun j ↦ ⟨e j, Finset.mem_map_of_mem e (Finset.mem_univ j)⟩
-      invFun := fun i ↦ (Finset.mem_map.mp i.2).choose
+      invFun := fun i ↦ (Finset.mem_map.mp i.property).choose
       left_inv := fun j ↦ e.injective (Finset.mem_map.mp
         (Finset.mem_map_of_mem e (Finset.mem_univ j))).choose_spec.2
-      right_inv := fun i ↦ Subtype.ext (Finset.mem_map.mp i.2).choose_spec.2 }
+      right_inv := fun i ↦ Subtype.ext (Finset.mem_map.mp i.property).choose_spec.2 }
   have h1 := volume_preserving_piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) p
   have h3 := volume_measurePreserving_piCongrLeft (fun _ : κ ↦ ℝ) eqRange.symm
   have h_comp := (h3.quasiMeasurePreserving.comp Measure.quasiMeasurePreserving_fst).comp

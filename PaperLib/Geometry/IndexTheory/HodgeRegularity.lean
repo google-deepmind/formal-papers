@@ -10,7 +10,13 @@ import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.Sobolev.Wkp.ContDiffRepresentative
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 /-!
@@ -440,24 +446,24 @@ private theorem dirichletForm_testForm_eq {o : Manifold.Orientation (𝓡 m) M (
       ∫ x in (ballOpen m R : Set (Euc m)),
         (c.coeffB hkl x I J q * φ x) *
           ⟪W1p.gradient (chartCoordH1 hkl c hR J u) x, stdBasis m q⟫_ℝ =
-      ⟪gB J q, W1p.gradientL (chartCoordH1 hkl c hR J u)⟫_ℝ := fun u J q ↦ by
-    rw [W1p.gradientL_apply, L2.inner_def]
+      ⟪gB J q, W1p.gradient (chartCoordH1 hkl c hR J u)⟫_ℝ := fun u J q ↦ by
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [(memLp_coeffB_testFun hkl c R I J q φ).coeFn_toLp] with x hx
     rw [hx, inner_smul_left, RCLike.conj_to_real, real_inner_comm]
   have hC_eq : ∀ (u : FormH1 o hkl) (J : MultiIdx m k),
       ∫ x in (ballOpen m R : Set (Euc m)),
         (c.coeffC hkl x I J * φ x) * W1p.value (chartCoordH1 hkl c hR J u) x =
-      ⟪gC J, W1p.valueL (chartCoordH1 hkl c hR J u)⟫_ℝ := fun u J ↦ by
-    rw [W1p.valueL_apply, L2.inner_def]
+      ⟪gC J, W1p.value (chartCoordH1 hkl c hR J u)⟫_ℝ := fun u J ↦ by
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [(memLp_coeffC_testFun hkl c R I J φ).coeFn_toLp] with x hx
     rw [hx, RCLike.inner_apply, conj_trivial, mul_comm]
   suffices h : dirichletForm o hkl w vTest =
       PDE.energyFormH1L hcoeff (chartCoordH1 hkl c hR I w) φW +
       (∑ J : MultiIdx m k, ∑ q : Fin m,
-        ⟪gB J q, W1p.gradientL (chartCoordH1 hkl c hR J w)⟫_ℝ) +
-      (∑ J : MultiIdx m k, ⟪gC J, W1p.valueL (chartCoordH1 hkl c hR J w)⟫_ℝ) by
+        ⟪gB J q, W1p.gradient (chartCoordH1 hkl c hR J w)⟫_ℝ) +
+      (∑ J : MultiIdx m k, ⟪gC J, W1p.value (chartCoordH1 hkl c hR J w)⟫_ℝ) by
     rw [PDE.energyFormH1L_apply] at h
     simpa only [hB_eq, hC_eq] using h
   refine induction_on_H1 w (isClosed_eq
@@ -465,10 +471,10 @@ private theorem dirichletForm_testForm_eq {o : Manifold.Orientation (𝓡 m) M (
     (((((PDE.energyFormH1L hcoeff).flip φW).comp (chartCoordH1 hkl c hR I)).continuous.add
       (continuous_finsetSum _ fun J _ ↦ continuous_finsetSum _ fun q _ ↦
         ((innerSL ℝ (gB J q)).comp
-          (W1p.gradientL.comp (chartCoordH1 hkl c hR J))).continuous)).add
+          (W1p.gradient.comp (chartCoordH1 hkl c hR J))).continuous)).add
       (continuous_finsetSum _ fun J _ ↦
         ((innerSL ℝ (gC J)).comp
-          (W1p.valueL.comp (chartCoordH1 hkl c hR J))).continuous))) fun α ↦ ?_
+          (W1p.value.comp (chartCoordH1 hkl c hR J))).continuous))) fun α ↦ ?_
   rw [PDE.energyFormH1L_apply]
   simp_rw [← hB_eq, ← hC_eq]
   exact dirichletForm_testForm_ofSmoothH1 hkl c hR α I φ
@@ -722,9 +728,9 @@ private theorem exists_wkp_of_weak_laplacian {o : Manifold.Orientation (𝓡 m) 
       (PDE.forall_energyFormH1_eq_setIntegral_iff_forall_testFunction
         (memLp_energyIntegrand_aMat c (shrinkRadius n)) (Wkp.value n F) (u I)).mpr htest
     obtain ⟨lam, Lam, ha⟩ := uniformlyEllipticOn_aMat c (shrinkRadius n)
-    obtain ⟨Unext, hUnext⟩ := ha.exists_value_eq_value_restrictL_of_contDiffOn
-      (fun r s ↦ (contDiff_aMat c r s).contDiffOn) contDiffOn_const contDiffOn_const
-      n hu0 hΩnext_cpt hΩnext_sub
+    obtain ⟨Unext, hUnext⟩ := ha.exists_value_eq_value_restrictL_of_contDiffOn n
+      (fun r s ↦ ((contDiff_aMat c r s).of_le (by simp)).contDiffOn)
+      contDiffOn_const contDiffOn_const hu0 hΩnext_cpt hΩnext_sub
     refine ⟨Unext, ?_⟩
     rw [hUnext, restrictL_chartCoordH1 hkl c (shrinkRadius_pos (n + 1)) (shrinkRadius_pos n)
       (shrinkRadius_succ_lt n).le I w]
@@ -768,7 +774,7 @@ chart coordinates on `ball 0 (1 / 2)`. -/
 private theorem inner_ofSmoothL2_eq_integral_chartCoordL2
     {o : Manifold.Orientation (𝓡 m) M (Fin m)} {k l : ℕ} (hkl : k + l = m)
     {p : M} (c : HodgeChart o p) (z : FormL2 o hkl) (γ : SmoothForm (𝓡 m) M ℝ k)
-    (hγ : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.1 ⊆
+    (hγ : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.val ⊆
       c.e '' Metric.ball (0 : Euc m) (1 / 4)) :
     ⟪z, ofSmoothL2 o hkl γ⟫_ℝ =
       ∫ x in Metric.ball (0 : Euc m) (1 / 2),
@@ -825,9 +831,9 @@ private theorem inner_ofSmoothL2_eq_integral_chartCoordL2
       continuous_inner.comp ((chartCoordL2 hkl c hhalf I).continuous.prodMk continuous_const)))
     fun δ ↦ ?_
   rw [← hsum_eq (ofSmoothL2 o hkl δ), inner_ofSmoothL2]
-  have hcomp_γ : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.1) :=
+  have hcomp_γ : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.val) :=
     isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)
-  have hrange_γ : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.1 ⊆ Set.range c.e :=
+  have hrange_γ : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.val ⊆ Set.range c.e :=
     hγ.trans (image_subset_range _ _)
   rw [c.integral_inner_eq_integral_formWeight hm hkl δ γ (.inr ⟨hcomp_γ, hrange_γ⟩)]
   have hres :
@@ -837,13 +843,13 @@ private theorem inner_ofSmoothL2_eq_integral_chartCoordL2
         c.formWeight k x I J * c.coord δ I x * c.coord γ J x := by
     refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_).symm
     have hγ0 : ∀ J : MultiIdx m k, c.coord γ J x = 0 := fun J ↦ by
-      have hnot : c.e x ∉ _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.1 := by
+      have hnot : c.e x ∉ _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) γ.val := by
         intro hmem
         obtain ⟨y, hy, hyx⟩ := hγ hmem
         have hxy : y = x := c.openEmbedding.injective hyx
         exact hx (Metric.ball_subset_ball (by norm_num : (1 / 4 : ℝ) ≤ 1 / 2) (hxy ▸ hy))
-      have hval0 : γ.1 (c.e x) = 0 := image_eq_zero_of_notMem_tsupport hnot
-      have hpull0 : (c.pullForm k γ).1 x = 0 := by
+      have hval0 : γ.val (c.e x) = 0 := image_eq_zero_of_notMem_tsupport hnot
+      have hpull0 : (c.pullForm k γ).val x = 0 := by
         ext v
         rw [c.coe_pullForm, mpullback_apply, hval0]
         rfl
@@ -884,14 +890,14 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover UAll hUAll_open hUAll_cover
   let N : ℕ := Fintype.card t
   let eFin : Fin N ≃ t := (Fintype.equivFin t).symm
-  let c : Fin N → (p : M) × HodgeChart o p := fun i ↦ ⟨(eFin i).1, cAll (eFin i).1⟩
+  let c : Fin N → (p : M) × HodgeChart o p := fun i ↦ ⟨(eFin i).val, cAll (eFin i).val⟩
   let U : Fin N → Set M := fun i ↦ (c i).2.e '' Metric.ball (0 : Euc m) (1 / 4)
   have hU_open : ∀ i, IsOpen (U i) := fun i ↦ (c i).2.openEmbedding.isOpenMap _ isOpen_ball
   have hU_cover : (Set.univ : Set M) ⊆ ⋃ i : Fin N, U i := by
     intro x hx
     obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.mp (ht hx)
     refine mem_iUnion.mpr ⟨eFin.symm ⟨p, hp⟩, ?_⟩
-    change x ∈ UAll (eFin (eFin.symm ⟨p, hp⟩)).1
+    change x ∈ UAll (eFin (eFin.symm ⟨p, hp⟩)).val
     rw [Equiv.apply_symm_apply]
     exact hxp
   obtain ⟨ρ, hρ_sub⟩ := SmoothPartitionOfUnity.exists_isSubordinate (I := 𝓡 m)
@@ -938,7 +944,7 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
   let βLoc : Fin N → SmoothForm (𝓡 m) (Euc m) ℝ k := fun i ↦
     ∑ I : MultiIdx m k, SmoothForm.funSMulₗ (hSmooth i I) (stdBasisSmoothForm m k I)
   have hβLoc_tsupp : ∀ i : Fin N,
-      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (βLoc i).1 ⊆
+      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (βLoc i).val ⊆
         Metric.closedBall (0 : Euc m) (1 / 4) := fun i ↦ by
     refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
     by_contra hx_not
@@ -948,15 +954,15 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
       split_ifs with hxb
       · rw [hρ_zero i x (fun h ↦ hx_not (ball_subset_closedBall h)), zero_mul]
       · rfl
-    change (∑ I : MultiIdx m k, SmoothForm.funSMulₗ (hSmooth i I) (stdBasisSmoothForm m k I)).1 x
+    change (∑ I : MultiIdx m k, SmoothForm.funSMulₗ (hSmooth i I) (stdBasisSmoothForm m k I)).val x
       = 0
     rw [Submodule.coe_sum, Finset.sum_apply]
     refine Finset.sum_eq_zero fun I _ ↦ ?_
     rw [congrFun (SmoothForm.coe_funSMulₗ (hSmooth i I) (stdBasisSmoothForm m k I)) x]
-    change hFun i I x • (stdBasisSmoothForm m k I).1 x = 0
+    change hFun i I x • (stdBasisSmoothForm m k I).val x = 0
     rw [h0 I, zero_smul]
   have hβLoc_comp : ∀ i : Fin N,
-      IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (βLoc i).1) := fun i ↦
+      IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (βLoc i).val) := fun i ↦
     (isCompact_closedBall (0 : Euc m) (1 / 4)).of_isClosed_subset
       (isClosed_tsupport _) (hβLoc_tsupp i)
   let αPart : Fin N → SmoothForm (𝓡 m) M ℝ k := fun i ↦
@@ -975,10 +981,10 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
       have h1 : ∑ i : Fin N, ρ i y = 1 := by
         have h := ρ.sum_eq_one (mem_univ y)
         rwa [finsum_eq_sum_of_fintype] at h
-      calc β.1 y = (1 : ℝ) • β.1 y := (one_smul ℝ _).symm
-        _ = (∑ i : Fin N, ρ i y) • β.1 y := by rw [h1]
-        _ = ∑ i : Fin N, ρ i y • β.1 y := Finset.sum_smul
-        _ = ∑ i : Fin N, (SmoothForm.funSMulₗ (ρ i) β).1 y :=
+      calc β.val y = (1 : ℝ) • β.val y := (one_smul ℝ _).symm
+        _ = (∑ i : Fin N, ρ i y) • β.val y := by rw [h1]
+        _ = ∑ i : Fin N, ρ i y • β.val y := Finset.sum_smul
+        _ = ∑ i : Fin N, (SmoothForm.funSMulₗ (ρ i) β).val y :=
           Finset.sum_congr rfl fun i _ ↦ (congrFun (SmoothForm.coe_funSMulₗ (ρ i) β) y).symm
     have hLHS : ⟪ofSmoothL2 o hkl α, ofSmoothL2 o hkl β⟫_ℝ =
         ∑ i : Fin N, ⟪ofSmoothL2 o hkl (αPart i), ofSmoothL2 o hkl β⟫_ℝ := by
@@ -990,22 +996,23 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
     rw [hLHS, hRHS]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     -- Compute the `i`-th term on both sides in chart `(c i).2`.
-    have hcomp_αi : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (αPart i).1) :=
+    have hcomp_αi : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (αPart i).val) :=
       (c i).2.isCompact_tsupport_pushForm (βLoc i) (hβLoc_comp i)
-    have hrange_αi : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (αPart i).1 ⊆
+    have hrange_αi : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (αPart i).val ⊆
         Set.range (c i).2.e :=
       ((c i).2.tsupport_pushForm_subset (βLoc i) (hβLoc_comp i)).trans (image_subset_range _ _)
     have hcoord_αi : ∀ (I : MultiIdx m k) (x : Euc m),
         (c i).2.coord (αPart i) I x = hFun i I x := fun I x ↦ by
       rw [(c i).2.coord_eq, (c i).2.pullForm_pushForm (βLoc i) (hβLoc_comp i)]
       change tangentFormCoord ((∑ J : MultiIdx m k,
-        SmoothForm.funSMulₗ (hSmooth i J) (stdBasisSmoothForm m k J)).1 x) I = hFun i I x
+        SmoothForm.funSMulₗ (hSmooth i J) (stdBasisSmoothForm m k J)).val x) I = hFun i I x
       rw [Submodule.coe_sum, Finset.sum_apply, tangentFormCoord_sum]
       have hterm : ∀ J : MultiIdx m k,
-          tangentFormCoord ((SmoothForm.funSMulₗ (hSmooth i J) (stdBasisSmoothForm m k J)).1 x) I =
+          tangentFormCoord ((SmoothForm.funSMulₗ (hSmooth i J)
+              (stdBasisSmoothForm m k J)).val x) I =
             if J = I then hFun i I x else 0 := fun J ↦ by
         rw [congrFun (SmoothForm.coe_funSMulₗ (hSmooth i J) (stdBasisSmoothForm m k J)) x]
-        change tangentFormCoord (hFun i J x • (stdBasisSmoothForm m k J).1 x) I = _
+        change tangentFormCoord (hFun i J x • (stdBasisSmoothForm m k J).val x) I = _
         rw [tangentFormCoord_smul, tangentFormCoord_stdBasisSmoothForm]
         split_ifs with hJI
         · subst hJI; simp
@@ -1013,12 +1020,12 @@ theorem exists_smooth_of_weak_laplacian (o : Manifold.Orientation (𝓡 m) M (Fi
       simp_rw [hterm]
       simp
     have hsupp_ρβ : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ)
-        (SmoothForm.funSMulₗ (ρ i) β).1 ⊆ U i := by
+        (SmoothForm.funSMulₗ (ρ i) β).val ⊆ U i := by
       have h1 : _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ)
-          (SmoothForm.funSMulₗ (ρ i) β).1 ⊆ tsupport (ρ i : M → ℝ) :=
+          (SmoothForm.funSMulₗ (ρ i) β).val ⊆ tsupport (ρ i : M → ℝ) :=
         closure_minimal (fun y hy ↦ subset_closure fun h0 ↦ hy (by
           rw [congrFun (SmoothForm.coe_funSMulₗ (ρ i) β) y]
-          change (ρ i y) • β.1 y = 0
+          change (ρ i y) • β.val y = 0
           rw [h0, zero_smul])) (isClosed_tsupport _)
       exact h1.trans (hρ_sub i)
     rw [inner_ofSmoothL2, (c i).2.integral_inner_eq_integral_formWeight hm hkl (αPart i) β

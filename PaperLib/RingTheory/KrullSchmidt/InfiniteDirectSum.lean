@@ -53,6 +53,11 @@ Crawley–Jónsson–Warfield theorem, see `PaperLib.RingTheory.KrullSchmidt.Cra
   `Module.exists_equiv_linearEquiv_of_infinite_directSum_of_isLocalRing_end`,
   `Module.exists_equiv_linearEquiv_of_infinite_iSupIndep_of_isLocalRing_end`: Azumaya's
   decomposition theorem (AF 12.6) for arbitrary direct sums.
+
+## References
+
+* Jesús Efrén Pérez Terrazas, Luis Fernando Tzec Poot, *A second note on homological systems*,
+  arXiv:2401.10069 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,8 +115,8 @@ theorem exists_isUnit_projection_of_directSum {ι : Type w} [DecidableEq ι] {G 
     have hp : N.projectionOnto S hNS (∑ i ∈ F, eM.symm (DirectSum.lof A ι G i
         (DirectSum.component A ι G i (eM (x₀ : M))))) = x₀ := by
       rw [hsum, Submodule.projectionOnto_apply_left]
-    simpa only [map_sum, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply, f]
-      using hp
+    simpa only [map_sum, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Submodule.subtype_apply, f] using hp
   have hzero : ((1 : Module.End A N) - g) x₀ = 0 := by
     rw [LinearMap.sub_apply, one_apply_eq_self, hgx₀, sub_self]
   have hinj : Function.Injective ((1 : Module.End A N) - g) :=
@@ -184,7 +189,7 @@ theorem exists_isCompl_directSummand_of_directSum {ι : Type w} [DecidableEq ι]
     have hmem2 : (m - q₀ y) - ((n : M) - q₀ (α n)) ∈ S₂ := (LinearMap.ker π₀).sub_mem hm1 hn1
     have hmem12 : q₀ (y - α n) + ((m - q₀ y) - ((n : M) - q₀ (α n))) ∈ S₁ ⊔ S₂ :=
       Submodule.add_mem_sup hmem1 hmem2
-    exact Submodule.add_mem_sup n.2 hmem12
+    exact Submodule.add_mem_sup n.property hmem12
 
 /-- **Azumaya's exchange lemma** for an arbitrary direct sum of indecomposable modules: if
 `eM : M ≃ₗ[A] ⨁ i, G i`, `∀ i, TauCeti.IsIndecomposableModule A (G i)`, `IsCompl N S`, and
@@ -218,7 +223,7 @@ private lemma ker_component_comp_eq_biSup_ne {ι : Type w} [DecidableEq ι] {G :
   classical
   refine le_antisymm ?_ ?_
   · intro m hm
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe] at hm
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm
     rw [← directSum_sum_support_apply eM m]
     refine Submodule.sum_mem _ fun j hj ↦ ?_
     have hne : j ≠ i₀ := by
@@ -228,7 +233,7 @@ private lemma ker_component_comp_eq_biSup_ne {ι : Type w} [DecidableEq ι] {G :
       ⟨DirectSum.lof A ι G j (DirectSum.component A ι G j (eM m)), ⟨_, rfl⟩, rfl⟩
   · refine iSup_le fun j ↦ iSup_le fun hj y hy ↦ ?_
     rcases hy with ⟨_, ⟨x, rfl⟩, rfl⟩
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, ← DirectSum.apply_eq_component, DirectSum.lof_eq_of]
     exact DirectSum.of_eq_of_ne _ _ _ hj.symm
 
@@ -255,7 +260,7 @@ theorem exists_linearEquiv_and_isCompl_biSup_ne_of_iSupIndep {ι : Type w}
     · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
       change DirectSum.coeLinearMap Q (DirectSum.lof A ι (fun i ↦ Q i) j y) ∈ Q j
       rw [DirectSum.coeLinearMap_lof]
-      exact y.2
+      exact y.property
     · intro hm
       refine ⟨DirectSum.lof A ι (fun i ↦ Q i) j ⟨m, hm⟩, ⟨⟨m, hm⟩, rfl⟩, ?_⟩
       change DirectSum.coeLinearMap Q (DirectSum.lof A ι (fun i ↦ Q i) j ⟨m, hm⟩) = m
@@ -271,15 +276,15 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_iSupIndep {ι : Type w} {κ 
     (hPloc : ∀ i, IsLocalRing (Module.End A (P i)))
     {Q : κ → Submodule A M} (hQi : iSupIndep Q) (hQt : ⨆ k, Q k = ⊤)
     (hQind : ∀ k, TauCeti.IsIndecomposableModule A (Q k)) (F : Finset ι) :
-    ∃ σ : F ↪ κ, (∀ i : F, Nonempty (P i.1 ≃ₗ[A] Q (σ i))) ∧
+    ∃ σ : F ↪ κ, (∀ i : F, Nonempty (P i.val ≃ₗ[A] Q (σ i))) ∧
       IsCompl (⨆ i ∈ F, P i) (⨆ k ∉ Set.range σ, Q k) := by
   classical
   induction F using Finset.induction_on with
   | empty =>
     let σ₀ : (∅ : Finset ι) ↪ κ :=
-      ⟨fun i ↦ False.elim (Finset.notMem_empty i.1 i.2),
-        fun a ↦ False.elim (Finset.notMem_empty a.1 a.2)⟩
-    refine ⟨σ₀, fun i ↦ False.elim (Finset.notMem_empty i.1 i.2), ?_⟩
+      ⟨fun i ↦ False.elim (Finset.notMem_empty i.val i.property),
+        fun a ↦ False.elim (Finset.notMem_empty a.val a.property)⟩
+    refine ⟨σ₀, fun i ↦ False.elim (Finset.notMem_empty i.val i.property), ?_⟩
     have hU : (⨆ i ∈ (∅ : Finset ι), P i) = ⊥ := by simp
     have hV : (⨆ k ∉ Set.range σ₀, Q k) = ⊤ := by
       rw [← hQt]
@@ -306,7 +311,7 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_iSupIndep {ι : Type w} {κ 
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro p hp
       have hpU : (p : M) ∈ U := hkerπV ▸ LinearMap.mem_ker.mp hp
-      exact Subtype.ext (Submodule.disjoint_def.mp hPR.disjoint p p.2 (hUR hpU))
+      exact Subtype.ext (Submodule.disjoint_def.mp hPR.disjoint p p.property (hUR hpU))
     have heP' : P i₀ ≃ₗ[A] P'₀ :=
       (LinearEquiv.ofInjective _ hinjP').trans (LinearEquiv.ofEq _ _ (by ext v; simp [P'₀]))
     have : IsLocalRing (Module.End A P'₀) :=
@@ -328,38 +333,39 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_iSupIndep {ι : Type w} {κ 
           rw [← map_add, hpr, Submodule.projectionOnto_apply_left]
         exact hv ▸ Submodule.add_mem_sup ⟨p, hp, rfl⟩ ⟨r, hr, rfl⟩
     let sκ : Set κ := (Set.range σ')ᶜ
-    have hVint : DirectSum.IsInternal fun k : sκ ↦ (Q k.1).comap V.subtype :=
+    have hVint : DirectSum.IsInternal fun k : sκ ↦ (Q k.val).comap V.subtype :=
       DirectSum.isInternal_biSup_submodule_of_iSupIndep sκ (hQi.comp Subtype.val_injective)
     have hVi := hVint.submodule_iSupIndep
     have hVt := hVint.submodule_iSup_eq_top
-    let Q' : sκ → Submodule A V := fun k ↦ (Q k.1).comap V.subtype
-    have hQle : ∀ k : sκ, Q k.1 ≤ V := fun k ↦ le_iSup_of_le k.1 (le_iSup_of_le k.2 le_rfl)
-    have hQQ' : ∀ k : sκ, Q k.1 ≃ₗ[A] Q' k := fun k ↦
+    let Q' : sκ → Submodule A V := fun k ↦ (Q k.val).comap V.subtype
+    have hQle : ∀ k : sκ, Q k.val ≤ V := fun k ↦
+      le_iSup_of_le k.val (le_iSup_of_le k.property le_rfl)
+    have hQQ' : ∀ k : sκ, Q k.val ≃ₗ[A] Q' k := fun k ↦
       (Submodule.comapSubtypeEquivOfLe (hQle k)).symm
     have hQ'ind : ∀ k : sκ, TauCeti.IsIndecomposableModule A (Q' k) := fun k ↦
-      (hQind k.1).of_linearEquiv (hQQ' k)
+      (hQind k.val).of_linearEquiv (hQQ' k)
     obtain ⟨k₀, ⟨heV⟩, hcomplV⟩ :=
       exists_linearEquiv_and_isCompl_biSup_ne_of_iSupIndep hVi hVt hQ'ind hPR'
     let σFun : ↥(insert i₀ F') → κ := fun i ↦
-      if hi : i.1 = i₀ then k₀.1
-      else σ' ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hi⟩
+      if hi : i.val = i₀ then k₀.val
+      else σ' ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hi⟩
     have hσInj : Function.Injective σFun := by
       intro a b hab
       dsimp only [σFun] at hab
       split_ifs at hab with ha hb hb
       · exact Subtype.ext (ha.trans hb.symm)
-      · exact False.elim (k₀.2 ⟨_, hab.symm⟩)
-      · exact False.elim (k₀.2 ⟨_, hab⟩)
-      · have hinj : (⟨a.1, (Finset.mem_insert.mp a.2).resolve_left ha⟩ : ↥F') =
-            ⟨b.1, (Finset.mem_insert.mp b.2).resolve_left hb⟩ := σ'.injective hab
+      · exact False.elim (k₀.property ⟨_, hab.symm⟩)
+      · exact False.elim (k₀.property ⟨_, hab⟩)
+      · have hinj : (⟨a.val, (Finset.mem_insert.mp a.property).resolve_left ha⟩ : ↥F') =
+            ⟨b.val, (Finset.mem_insert.mp b.property).resolve_left hb⟩ := σ'.injective hab
         exact Subtype.ext (congrArg (Subtype.val : ↥F' → ι) hinj)
     let σ : ↥(insert i₀ F') ↪ κ := ⟨σFun, hσInj⟩
-    have hrangeσ : Set.range σ = insert k₀.1 (Set.range σ') := by
+    have hrangeσ : Set.range σ = insert k₀.val (Set.range σ') := by
       ext k
       simp only [Set.mem_range, Set.mem_insert_iff]
       constructor
       · rintro ⟨⟨i, hi⟩, rfl⟩
-        change σFun ⟨i, hi⟩ = k₀.1 ∨ _
+        change σFun ⟨i, hi⟩ = k₀.val ∨ _
         dsimp only [σFun]
         split_ifs with h
         · exact Or.inl rfl
@@ -377,13 +383,13 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_iSupIndep {ι : Type w} {κ 
       refine le_antisymm (iSup_le fun j ↦ ?_) (iSup_le fun k ↦ iSup_le fun hk ↦ ?_)
       · rw [Submodule.map_iSup]
         refine iSup_le fun hj ↦ ?_
-        have hjk : j.1 ∉ Set.range σ := by
+        have hjk : j.val ∉ Set.range σ := by
           rw [hrangeσ, Set.mem_insert_iff, not_or]
-          exact ⟨fun heq ↦ hj (Subtype.ext heq), j.2⟩
+          exact ⟨fun heq ↦ hj (Subtype.ext heq), j.property⟩
         refine le_trans (Submodule.map_comap_le _ _)
-          (le_iSup_of_le j.1 (le_iSup_of_le hjk le_rfl))
+          (le_iSup_of_le j.val (le_iSup_of_le hjk le_rfl))
       · have hks : k ∉ Set.range σ' := fun h ↦
-          hk (hrangeσ ▸ Set.mem_insert_of_mem k₀.1 h)
+          hk (hrangeσ ▸ Set.mem_insert_of_mem k₀.val h)
         have hkne : (⟨k, hks⟩ : sκ) ≠ k₀ := fun h ↦
           hk (hrangeσ ▸ Set.mem_insert_iff.mpr (Or.inl (congrArg Subtype.val h)))
         refine le_iSup_of_le ⟨k, hks⟩ ?_
@@ -400,7 +406,7 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_iSupIndep {ι : Type w} {κ 
     · rintro ⟨i, hi⟩
       dsimp only
       by_cases h : i = i₀
-      · have hσ : σ ⟨i, hi⟩ = k₀.1 := by simp [σ, σFun, h]
+      · have hσ : σ ⟨i, hi⟩ = k₀.val := by simp [σ, σFun, h]
         rw [hσ]
         exact ⟨(LinearEquiv.ofEq _ _ (congrArg P h)).trans
           (heP'.trans (heV.trans (hQQ' k₀).symm))⟩
@@ -482,7 +488,7 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_directSum {ι : Type w} {κ 
     (eG : M ≃ₗ[A] ⨁ i, G i) (eH : M ≃ₗ[A] ⨁ k, H k)
     (hGloc : ∀ i, IsLocalRing (Module.End A (G i)))
     (hHind : ∀ k, TauCeti.IsIndecomposableModule A (H k)) (F : Finset ι) :
-    ∃ σ : F ↪ κ, (∀ i : F, Nonempty (G i.1 ≃ₗ[A] H (σ i))) ∧
+    ∃ σ : F ↪ κ, (∀ i : F, Nonempty (G i.val ≃ₗ[A] H (σ i))) ∧
       IsCompl (⨆ i ∈ F, (LinearMap.range (DirectSum.lof A ι G i)).map eG.symm.toLinearMap)
         (⨆ k ∉ Set.range σ, (LinearMap.range (DirectSum.lof A κ H k)).map eH.symm.toLinearMap) := by
   let P : ι → Submodule A M := fun i ↦
@@ -506,7 +512,7 @@ theorem exists_embedding_linearEquiv_and_isCompl_of_directSum {ι : Type w} {κ 
     (hHind k).of_linearEquiv (hHQ k)
   obtain ⟨σ, hσ, hcompl⟩ :=
     exists_embedding_linearEquiv_and_isCompl_of_iSupIndep hPi hPt hPloc hQi hQt hQind F
-  exact ⟨σ, fun i ↦ ⟨(hGP i.1).trans ((hσ i).some.trans (hHQ (σ i)).symm)⟩, hcompl⟩
+  exact ⟨σ, fun i ↦ ⟨(hGP i.val).trans ((hσ i).some.trans (hHQ (σ i)).symm)⟩, hcompl⟩
 
 end InfiniteExchange
 
@@ -550,7 +556,7 @@ theorem exists_linearEquiv_of_infinite_directSum {ι : Type w} {κ : Type x}
   obtain ⟨i, hi⟩ := hk_range
   obtain ⟨e_i⟩ := hσ i
   rw [hi] at e_i
-  exact ⟨i.1, ⟨e_i.symm⟩⟩
+  exact ⟨i.val, ⟨e_i.symm⟩⟩
 
 /-- In the situation of `Module.exists_linearEquiv_of_infinite_directSum`, every summand `H k` also
 has a local endomorphism ring. -/
@@ -626,50 +632,55 @@ private lemma equiv_of_finite_directSum_subtype {ι : Type w} {κ : Type x}
     intro k ⟨hkX⟩
     by_contra hk
     let sκ : Set κ := (Set.range σ)ᶜ
-    have hVint : DirectSum.IsInternal fun k' : sκ ↦ (Q k'.1).comap V.subtype :=
+    have hVint : DirectSum.IsInternal fun k' : sκ ↦ (Q k'.val).comap V.subtype :=
       DirectSum.isInternal_biSup_submodule_of_iSupIndep sκ <|
         (LinearMap.iSupIndep_map _ e.symm.injective iSupIndep_range_lof).comp
           Subtype.val_injective
     let sι : Set ι := (F : Set ι)ᶜ
-    have hU'int : DirectSum.IsInternal fun i : sι ↦ (P i.1).comap U'.subtype :=
+    have hU'int : DirectSum.IsInternal fun i : sι ↦ (P i.val).comap U'.subtype :=
       DirectSum.isInternal_biSup_submodule_of_iSupIndep sι (hPi.comp Subtype.val_injective)
-    let eV : V ≃ₗ[A] ⨁ k' : sκ, (Q k'.1).comap V.subtype :=
+    let eV : V ≃ₗ[A] ⨁ k' : sκ, (Q k'.val).comap V.subtype :=
       (LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hVint).symm
-    let eU' : U' ≃ₗ[A] ⨁ i : sι, (P i.1).comap U'.subtype :=
+    let eU' : U' ≃ₗ[A] ⨁ i : sι, (P i.val).comap U'.subtype :=
       (LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hU'int).symm
-    have hQle : ∀ k' : sκ, Q k'.1 ≤ V := fun k' ↦ le_iSup_of_le k'.1 (le_iSup_of_le k'.2 le_rfl)
-    have hPle : ∀ i : sι, P i.1 ≤ U' := fun i ↦ le_iSup_of_le i.1 (le_iSup_of_le i.2 le_rfl)
+    have hQle : ∀ k' : sκ, Q k'.val ≤ V := fun k' ↦
+      le_iSup_of_le k'.val (le_iSup_of_le k'.property le_rfl)
+    have hPle : ∀ i : sι, P i.val ≤ U' := fun i ↦
+      le_iSup_of_le i.val (le_iSup_of_le i.property le_rfl)
     let hQkEquiv : H k ≃ₗ[A] (Q k).comap V.subtype :=
       ((LinearEquiv.ofInjective (DirectSum.lof A κ H k) DFinsupp.single_injective).trans
         (Submodule.equivMapOfInjective _ e.symm.injective _)).trans
         (Submodule.comapSubtypeEquivOfLe (hQle ⟨k, hk⟩)).symm
-    have hPiEquiv : ∀ i : sι, G i.1 ≃ₗ[A] (P i.1).comap U'.subtype := fun i ↦
-      ((LinearEquiv.ofInjective (DirectSum.lof A ι G i.1) DFinsupp.single_injective).trans
+    have hPiEquiv : ∀ i : sι, G i.val ≃ₗ[A] (P i.val).comap U'.subtype := fun i ↦
+      ((LinearEquiv.ofInjective (DirectSum.lof A ι G i.val) DFinsupp.single_injective).trans
         (Submodule.equivMapOfInjective _ (LinearEquiv.refl A _).injective _)).trans
         (Submodule.comapSubtypeEquivOfLe (hPle i)).symm
-    have hP'loc : ∀ i : sι, IsLocalRing (Module.End A ((P i.1).comap U'.subtype)) := fun i ↦
-      have := hGloc i.1
+    have hP'loc : ∀ i : sι, IsLocalRing (Module.End A ((P i.val).comap U'.subtype)) := fun i ↦
+      have := hGloc i.val
       (hPiEquiv i).conjRingEquiv.isLocalRing
-    have hVind : ∀ k' : sκ, TauCeti.IsIndecomposableModule A ((Q k'.1).comap V.subtype) := by
+    have hVind : ∀ k' : sκ, TauCeti.IsIndecomposableModule A ((Q k'.val).comap V.subtype) := by
       intro k'
-      have hQ' : H k'.1 ≃ₗ[A] (Q k'.1).comap V.subtype :=
-        ((LinearEquiv.ofInjective (DirectSum.lof A κ H k'.1) DFinsupp.single_injective).trans
+      have hQ' : H k'.val ≃ₗ[A] (Q k'.val).comap V.subtype :=
+        ((LinearEquiv.ofInjective (DirectSum.lof A κ H k'.val) DFinsupp.single_injective).trans
           (Submodule.equivMapOfInjective _ e.symm.injective _)).trans
           (Submodule.comapSubtypeEquivOfLe (hQle k')).symm
-      exact (hHind k'.1).of_linearEquiv hQ'
-    let eComp : (⨁ i : sι, ↥((P i.1).comap U'.subtype)) ≃ₗ[A]
-        ⨁ k' : sκ, ↥((Q k'.1).comap V.subtype) :=
+      exact (hHind k'.val).of_linearEquiv hQ'
+    let eComp : (⨁ i : sι, ↥((P i.val).comap U'.subtype)) ≃ₗ[A]
+        ⨁ k' : sκ, ↥((Q k'.val).comap V.subtype) :=
       eU'.symm.trans (hVU'.symm.trans eV)
     obtain ⟨i₀, ⟨hi₀⟩⟩ := exists_linearEquiv_of_infinite_directSum (A := A)
-      (G := fun i : sι ↦ ↥((P i.1).comap U'.subtype))
-      (H := fun k' : sκ ↦ ↥((Q k'.1).comap V.subtype))
+      (G := fun i : sι ↦ ↥((P i.val).comap U'.subtype))
+      (H := fun k' : sκ ↦ ↥((Q k'.val).comap V.subtype))
       eComp hP'loc (fun k' ↦ hVind k') (⟨k, hk⟩ : sκ)
-    exact i₀.2 ((hF_mem i₀.1).mpr ⟨(hPiEquiv i₀).trans (hi₀.symm.trans (hQkEquiv.symm.trans hkX))⟩)
+    exact i₀.property
+      ((hF_mem i₀.val).mpr ⟨(hPiEquiv i₀).trans (hi₀.symm.trans (hQkEquiv.symm.trans hkX))⟩)
   refine ⟨Equiv.ofBijective
     (fun i : {i : ι // Nonempty (G i ≃ₗ[A] X)} ↦
-      ⟨σ ⟨i.1, (hF_mem i.1).mpr i.2⟩, ⟨(hσ ⟨i.1, (hF_mem i.1).mpr i.2⟩).some.symm.trans i.2.some⟩⟩)
+      ⟨σ ⟨i.val, (hF_mem i.val).mpr i.property⟩,
+        ⟨(hσ ⟨i.val, (hF_mem i.val).mpr i.property⟩).some.symm.trans i.property.some⟩⟩)
     ⟨fun a b hab ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩⟩
-  · have hσeq : (⟨a.1, (hF_mem a.1).mpr a.2⟩ : ↥F) = ⟨b.1, (hF_mem b.1).mpr b.2⟩ :=
+  · have hσeq : (⟨a.val, (hF_mem a.val).mpr a.property⟩ : ↥F) =
+        ⟨b.val, (hF_mem b.val).mpr b.property⟩ :=
       σ.injective (congrArg Subtype.val hab)
     exact Subtype.ext (congrArg (Subtype.val : ↥F → ι) hσeq)
   · obtain ⟨⟨i, hi⟩, hσi⟩ := hK_range k hk
@@ -691,31 +702,31 @@ private lemma cardinal_le_of_infinite {ι : Type w} {κ : Type x}
   let K_X := {k : κ // Nonempty (H k ≃ₗ[A] X)}
   obtain ⟨i_ref⟩ := (inferInstance : Nonempty I_X)
   have : IsLocalRing (Module.End A X) :=
-    have := hGloc i_ref.1
-    i_ref.2.some.conjRingEquiv.isLocalRing
+    have := hGloc i_ref.val
+    i_ref.property.some.conjRingEquiv.isLocalRing
   have : Nontrivial X := TauCeti.nontrivial_of_nontrivial_end (R := A)
   obtain ⟨x₀, hx₀⟩ := exists_ne (0 : X)
-  let φ : ∀ i : I_X, X ≃ₗ[A] G i.1 := fun i ↦ i.2.some.symm
+  let φ : ∀ i : I_X, X ≃ₗ[A] G i.val := fun i ↦ i.property.some.symm
   let S : I_X → Set K_X := fun i ↦
-    {k : K_X | DirectSum.component A κ H k.1 (e (DirectSum.lof A ι G i.1 (φ i x₀))) ≠ 0}
+    {k : K_X | DirectSum.component A κ H k.val (e (DirectSum.lof A ι G i.val (φ i x₀))) ≠ 0}
   have hSfin : ∀ i : I_X, (S i).Finite := by
     intro i
-    let z := e (DirectSum.lof A ι G i.1 (φ i x₀))
-    have hsub : S i ⊆ {k : K_X | k.1 ∈ z.support} := fun k hk ↦
+    let z := e (DirectSum.lof A ι G i.val (φ i x₀))
+    have hsub : S i ⊆ {k : K_X | k.val ∈ z.support} := fun k hk ↦
       DFinsupp.mem_support_iff.mpr hk
     exact ((z.support.finite_toSet).preimage Subtype.val_injective.injOn).subset hsub
   have hcover : (⋃ i : I_X, S i) = Set.univ := by
     refine Set.eq_univ_iff_forall.mpr fun k ↦ Set.mem_iUnion.mpr ?_
-    have hHloc : IsLocalRing (Module.End A (H k.1)) :=
-      isLocalRing_end_of_infinite_directSum e hGloc hHind k.1
+    have hHloc : IsLocalRing (Module.End A (H k.val)) :=
+      isLocalRing_end_of_infinite_directSum e hGloc hHind k.val
     have hGind : ∀ i, TauCeti.IsIndecomposableModule A (G i) := fun i ↦
       have := hGloc i
       TauCeti.isIndecomposableModule_of_isLocalRing_end
-    let qk : H k.1 →ₗ[A] ⨁ i, G i := e.symm.toLinearMap ∘ₗ DirectSum.lof A κ H k.1
-    let πk : (⨁ i, G i) →ₗ[A] H k.1 := DirectSum.component A κ H k.1 ∘ₗ e.toLinearMap
+    let qk : H k.val →ₗ[A] ⨁ i, G i := e.symm.toLinearMap ∘ₗ DirectSum.lof A κ H k.val
+    let πk : (⨁ i, G i) →ₗ[A] H k.val := DirectSum.component A κ H k.val ∘ₗ e.toLinearMap
     let N : Submodule A (⨁ i, G i) := LinearMap.range qk
     let S_sub : Submodule A (⨁ i, G i) := LinearMap.ker πk
-    have hπqk : ∀ y : H k.1, πk (qk y) = y := fun y ↦ by simp [πk, qk]
+    have hπqk : ∀ y : H k.val, πk (qk y) = y := fun y ↦ by simp [πk, qk]
     have hNS : IsCompl N S_sub := by
       refine ⟨Submodule.disjoint_def.mpr ?_,
         codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun v ↦ ?_)⟩
@@ -725,15 +736,15 @@ private lemma cardinal_le_of_infinite {ι : Type w} {κ : Type x}
           rw [LinearMap.mem_ker, map_sub, hπqk, sub_self]
         simpa only [add_sub_cancel] using
           Submodule.add_mem_sup (LinearMap.mem_range_self qk (πk v)) hv
-    let eN : H k.1 ≃ₗ[A] N := LinearEquiv.ofInjective qk (Function.LeftInverse.injective hπqk)
+    let eN : H k.val ≃ₗ[A] N := LinearEquiv.ofInjective qk (Function.LeftInverse.injective hπqk)
     have : IsLocalRing (Module.End A N) := eN.conjRingEquiv.isLocalRing
     obtain ⟨i, hu⟩ := exists_isUnit_projection_of_directSum (LinearEquiv.refl A (⨁ i, G i)) hNS
     let pN := N.projectionOnto S_sub hNS
     let fN : Module.End A N :=
       (pN ∘ₗ DirectSum.lof A ι G i) ∘ₗ (DirectSum.component A ι G i ∘ₗ N.subtype)
-    let fH : Module.End A (H k.1) :=
+    let fH : Module.End A (H k.val) :=
       (πk ∘ₗ DirectSum.lof A ι G i) ∘ₗ (DirectSum.component A ι G i ∘ₗ qk)
-    have hconj : ∀ y : H k.1, eN (fH y) = fN (eN y) := by
+    have hconj : ∀ y : H k.val, eN (fH y) = fN (eN y) := by
       intro y
       apply Subtype.ext
       let w : ⨁ i, G i := DirectSum.lof A ι G i (DirectSum.component A ι G i (qk y))
@@ -748,11 +759,11 @@ private lemma cardinal_le_of_infinite {ι : Type w} {κ : Type x}
     have hcomp_bij : Function.Bijective fH := by
       have hfN_bij : Function.Bijective fN := (Module.End.isUnit_iff _).mp hu
       have hcomp : Function.Bijective (eN.toLinearMap ∘ₗ fH) := by
-        rw [show (eN.toLinearMap ∘ₗ fH : H k.1 →ₗ[A] N) = fN ∘ₗ eN.toLinearMap from
+        rw [show (eN.toLinearMap ∘ₗ fH : H k.val →ₗ[A] N) = fN ∘ₗ eN.toLinearMap from
           LinearMap.ext hconj]
         exact hfN_bij.comp eN.bijective
       exact (eN.bijective.of_comp_iff' _).mp hcomp
-    have : Nontrivial (H k.1) := TauCeti.nontrivial_of_nontrivial_end (R := A) (M := H k.1)
+    have : Nontrivial (H k.val) := TauCeti.nontrivial_of_nontrivial_end (R := A) (M := H k.val)
     have hbij1 : Function.Bijective (DirectSum.component A ι G i ∘ₗ qk) :=
       (hGind i).bijective_of_bijective_comp hcomp_bij
     have hbij2 : Function.Bijective (πk ∘ₗ DirectSum.lof A ι G i) :=
@@ -768,7 +779,7 @@ private lemma cardinal_le_of_infinite {ι : Type w} {κ : Type x}
         obtain ⟨y, hy⟩ := hcomp_bij.2 z
         exact ⟨(DirectSum.component A ι G i ∘ₗ qk) y, hy⟩⟩
     have hi_mem : Nonempty (G i ≃ₗ[A] X) :=
-      ⟨(LinearEquiv.ofBijective _ hbij1).symm.trans k.2.some⟩
+      ⟨(LinearEquiv.ofBijective _ hbij1).symm.trans k.property.some⟩
     refine ⟨⟨i, hi_mem⟩, ?_⟩
     change (πk ∘ₗ DirectSum.lof A ι G i) (φ ⟨i, hi_mem⟩ x₀) ≠ 0
     intro hzero
@@ -784,7 +795,7 @@ private lemma cardinal_le_of_infinite {ι : Type w} {κ : Type x}
   have hsup_le : (⨆ i : I_X, Cardinal.lift.{w, x} (Cardinal.mk (S i))) ≤ ℵ₀ := by
     refine ciSup_le' fun i ↦ ?_
     have : Finite (S i) := hSfin i
-    exact (Cardinal.lift_lt_aleph0.mpr (Cardinal.lt_aleph0_of_finite (S i))).le
+    exact (Cardinal.lift_lt_aleph0.mpr (Cardinal.mk_lt_aleph0 (S i))).le
   have hmul_le : Cardinal.lift.{x, w} (Cardinal.mk I_X) *
       (⨆ i : I_X, Cardinal.lift.{w, x} (Cardinal.mk (S i))) ≤
       Cardinal.lift.{x, w} (Cardinal.mk I_X) * ℵ₀ :=
@@ -890,38 +901,42 @@ theorem exists_equiv_linearEquiv_of_infinite_directSumEquiv {ι : Type w} {κ : 
     rcases h : Quot.out c with i₀ | k₀
     · rw [h] at hout
       exact azumaya_fiber_equiv e hGloc hHind (G i₀)
-        ⟨fun i ↦ ⟨i.1, show rel (Sum.inl i.1) (Sum.inl i₀) from
-            h ▸ Quotient.exact (i.2.trans hout.symm)⟩,
-          fun i ↦ ⟨i.1, (Quotient.sound (show rel (Sum.inl i.1) (Sum.inl i₀) from i.2)).trans
-            hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-        ⟨fun k ↦ ⟨k.1, show rel (Sum.inr k.1) (Sum.inl i₀) from
-            h ▸ Quotient.exact (k.2.trans hout.symm)⟩,
-          fun k ↦ ⟨k.1, (Quotient.sound (show rel (Sum.inr k.1) (Sum.inl i₀) from k.2)).trans
-            hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun i ↦ ⟨i.val, show rel (Sum.inl i.val) (Sum.inl i₀) from
+            h ▸ Quotient.exact (i.property.trans hout.symm)⟩,
+          fun i ↦ ⟨i.val,
+            (Quotient.sound (show rel (Sum.inl i.val) (Sum.inl i₀) from i.property)).trans
+              hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun k ↦ ⟨k.val, show rel (Sum.inr k.val) (Sum.inl i₀) from
+            h ▸ Quotient.exact (k.property.trans hout.symm)⟩,
+          fun k ↦ ⟨k.val,
+            (Quotient.sound (show rel (Sum.inr k.val) (Sum.inl i₀) from k.property)).trans
+              hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     · rw [h] at hout
       exact azumaya_fiber_equiv e hGloc hHind (H k₀)
-        ⟨fun i ↦ ⟨i.1, show rel (Sum.inl i.1) (Sum.inr k₀) from
-            h ▸ Quotient.exact (i.2.trans hout.symm)⟩,
-          fun i ↦ ⟨i.1, (Quotient.sound (show rel (Sum.inl i.1) (Sum.inr k₀) from i.2)).trans
-            hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-        ⟨fun k ↦ ⟨k.1, show rel (Sum.inr k.1) (Sum.inr k₀) from
-            h ▸ Quotient.exact (k.2.trans hout.symm)⟩,
-          fun k ↦ ⟨k.1, (Quotient.sound (show rel (Sum.inr k.1) (Sum.inr k₀) from k.2)).trans
-            hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun i ↦ ⟨i.val, show rel (Sum.inl i.val) (Sum.inr k₀) from
+            h ▸ Quotient.exact (i.property.trans hout.symm)⟩,
+          fun i ↦ ⟨i.val,
+            (Quotient.sound (show rel (Sum.inl i.val) (Sum.inr k₀) from i.property)).trans
+              hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun k ↦ ⟨k.val, show rel (Sum.inr k.val) (Sum.inr k₀) from
+            h ▸ Quotient.exact (k.property.trans hout.symm)⟩,
+          fun k ↦ ⟨k.val,
+            (Quotient.sound (show rel (Sum.inr k.val) (Sum.inr k₀) from k.property)).trans
+              hout⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let eqI : ι ≃ Σ c : Q, I_c c :=
     { toFun := fun i ↦ ⟨Quotient.mk S (Sum.inl i), ⟨i, rfl⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl }
   let eqK : (Σ c : Q, K_c c) ≃ κ :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun k ↦ ⟨Quotient.mk S (Sum.inr k), ⟨k, rfl⟩⟩
       left_inv := fun ⟨_, ⟨_, h⟩⟩ ↦ by subst h; rfl
       right_inv := fun _ ↦ rfl }
   let σ : ι ≃ κ := (eqI.trans (Equiv.sigmaCongrRight fun c ↦ (hfiber c).some)).trans eqK
   refine ⟨σ, fun i ↦ ?_⟩
   have hmk : Quotient.mk S (Sum.inl i) = Quotient.mk S (Sum.inr (σ i)) :=
-    ((hfiber (Quotient.mk S (Sum.inl i))).some ⟨i, rfl⟩).2.symm
+    ((hfiber (Quotient.mk S (Sum.inl i))).some ⟨i, rfl⟩).property.symm
   exact Quotient.exact hmk
 
 /-- **Azumaya's Decomposition Theorem (ambient module form)**: if `M ≃ₗ[A] ⨁ i : ι, G i` and

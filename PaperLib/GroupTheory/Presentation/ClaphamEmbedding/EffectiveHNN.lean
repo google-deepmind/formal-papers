@@ -9,7 +9,13 @@ import PaperLib.Computability.EffectiveAlgebra.Basic
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.RE
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Effective HNN Extensions: Finite Presentability, Britton Reduction, and Center Preservation
@@ -261,8 +267,8 @@ theorem isFinitelyPresented_hnnExtension {G : Type*} [Group G] [hG : Group.IsFin
     Group.IsFinitelyPresented (HNNExtension G A B e) := by
   obtain ⟨n, φG, hφG, R, hRfin, hR⟩ := hG.out
   obtain ⟨S, hScl, hSfin⟩ := Group.fg_iff.mp hA
-  choose u hu using fun a : S ↦ hφG (a.1 : G)
-  choose v hv using fun a : S ↦ hφG (e a.1 : G)
+  choose u hu using fun a : S ↦ hφG (a.val : G)
+  choose v hv using fun a : S ↦ hφG (e a.val : G)
   let Φ : FreeGroup (Option (Fin n)) →* HNNExtension G A B e := hnnWordHom φG e
   let ι : FreeGroup (Fin n) →* FreeGroup (Option (Fin n)) := FreeGroup.map Option.some
   let t₀ : FreeGroup (Option (Fin n)) := FreeGroup.of none
@@ -280,7 +286,7 @@ theorem isFinitelyPresented_hnnExtension {G : Type*} [Group G] [hG : Group.IsFin
       simp [Φ, ι, hrk]
     · change Φ (t₀ * ι (u a) * t₀⁻¹ * (ι (v a))⁻¹) = 1
       simp only [Φ, ι, t₀, map_mul, map_inv, hnnWordHom_of_none, hnnWordHom_map_some, hu, hv]
-      rw [← HNNExtension.equiv_eq_conj (φ := e) a.1, mul_inv_cancel]
+      rw [← HNNExtension.equiv_eq_conj (φ := e) a.val, mul_inv_cancel]
   · intro w hw
     let Q := FreeGroup (Option (Fin n)) ⧸ K
     let π : FreeGroup (Option (Fin n)) →* Q := QuotientGroup.mk' K

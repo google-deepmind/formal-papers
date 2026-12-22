@@ -71,6 +71,8 @@ This module develops Curry's $\{B, C, K, W\}$ basis for total combinatory logic 
 - J. R. Hindley and J. P. Seldin, *Lambda-Calculus and Combinators: An Introduction*, Cambridge
   University Press, Cambridge, 2008, Ch. 2 and Ch. 4, ISBN 978-0-521-89885-0.
 - E. Engeler, *Algebras and combinators*, Algebra Universalis 13 (1981), 389–392.
+* Marius Buliga, *Chemical concrete machine*, arXiv:1309.6914 (2013) (source licensed under CC
+  BY 3.0).
 
 ## Tags
 

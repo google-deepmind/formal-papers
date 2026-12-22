@@ -237,7 +237,7 @@ theorem exists_finset_disjoint_closedBall_measure_diff_le (μ : Measure X) [IsFi
   · refine ⟨∅, by simp, by simp, ?_⟩
     simp only [hμs, mul_zero, nonpos_iff_eq_zero]
     exact measure_mono_null sdiff_subset hμs
-  have hs_ne : s.Nonempty := nonempty_iff_ne_empty.2 fun h ↦ hμs (by simp [h])
+  have hs_ne : s.Nonempty := ne_empty_iff_nonempty.1 fun h ↦ hμs (by simp [h])
   let I : Set (X × ℝ) := {p | p.1 ∈ s ∧ p.2 ∈ f p.1 ∧ 0 < p.2}
   have hI_open : ∀ p ∈ I, IsOpen (closedBall p.1 p.2) := fun p hp ↦
     isOpen_closedBall p.1 hp.2.2.ne'
@@ -736,7 +736,7 @@ quantitative satellite bound $N$. -/
 instance hasBesicovitchCoveringWith {α : Type*} [MetricSpace α] {N : ℕ}
     [HasBesicovitchCoveringWith α N] (p : α → Prop) :
     HasBesicovitchCoveringWith (Subtype p) N :=
-  isometry_subtype_coe.hasBesicovitchCoveringWith
+  isometry_subtypeVal.hasBesicovitchCoveringWith
 
 end Subtype
 

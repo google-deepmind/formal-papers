@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 
 import PaperLib.Analysis.ConvexPolyhedronSobolev.ConvexLipschitzDomain
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -43,6 +44,12 @@ Equations*, §3.5).
   `SobolevDiv.HDiv.const_not_mem_hDiv0Submodule`, `SobolevDiv.hDiv0Submodule_lt_top`,
   `SobolevDiv.exists_sobolevH10VecToHDiv0L_norm_div_pos`,
   `SobolevDiv.hDiv_witnesses_planarUnitSquare`, `SobolevDiv.hDiv_witnesses_planarUnitBall`
+
+## References
+
+* Xiaorong Wang, Xiaodi Zhang, *Decoupled, linear, unconditionally energy stable and
+  charge-conservative finite element method for a inductionless magnetohydrodynamic phase-field
+  model*, arXiv:2201.13167 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +101,7 @@ private lemma w1p_test_lineDeriv_eq_zero (u : W1p mu Ω 2) (φ : 𝓓(Ω, ℝ)) 
     (memLp_testFunction (mu := mu) 2 φ).integrable_mul ((Lp.memLp (W1p.gradient u)).const_inner v)
   rw [← integral_add h1 h2]
   simpa only [W1p.value_coe, W1p.gradient_coe, Sobolev1JetLp.candidateWeakFDeriv_apply] using
-    (mem_w1pSubmodule_iff (u : Sobolev1JetLp mu Ω 2)).mp u.2 φ v
+    (mem_w1pSubmodule_iff (u : Sobolev1JetLp mu Ω 2)).mp u.property φ v
 
 /-- Continuous linear interior divergence test pairing `HDivJet mu Ω →L[ℝ] ℝ` sending `z = (F, g)`
 to `⟪F, ∇φ⟫_{L²(Ω)} + ⟪g, φ⟫_{L²(Ω)}`. -/
@@ -131,7 +138,7 @@ theorem hDivSubmodule_def (mu : Measure E) [mu.IsAddHaarMeasure] (Ω : Opens E) 
 theorem isClosed_hDivSubmodule : IsClosed (hDivSubmodule mu Ω : Set (HDivJet mu Ω)) := by
   have h : (hDivSubmodule mu Ω : Set (HDivJet mu Ω)) =
       ⋂ φ : 𝓓(Ω, ℝ), (hDivTestPairingL mu Ω φ) ⁻¹' {0} := by ext z; simp
-  rw [h]; exact isClosed_iInter fun φ ↦ isClosed_singleton.preimage (hDivTestPairingL mu Ω φ).2
+  rw [h]; exact isClosed_iInter fun φ ↦ isClosed_singleton.preimage (hDivTestPairingL mu Ω φ).cont
 
 /-- The Hilbert divergence space `H(div, Ω; μ)` of `L²` vector fields with `L²` weak divergence. -/
 abbrev HDiv (mu : Measure E) [mu.IsAddHaarMeasure] (Ω : Opens E) := ↥(hDivSubmodule mu Ω)
@@ -194,9 +201,9 @@ satisfy `⟪HDiv.field J, ∇u⟫_{L²} + ⟪HDiv.div J, u⟫_{L²} = 0`. -/
 theorem HDiv.green_w1p0 (J : HDiv mu Ω) (u : W1p0 mu Ω 2) :
     ⟪HDiv.field J, W1p.gradient (u : W1p mu Ω 2)⟫_ℝ + ⟪HDiv.div J, W1p0.valueL u⟫_ℝ = 0 := by
   let Λ : W1p mu Ω 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (HDiv.field J)).comp W1p.gradientL + (innerSL ℝ (HDiv.div J)).comp W1p.valueL
+    (innerSL ℝ (HDiv.field J)).comp W1p.gradient + (innerSL ℝ (HDiv.div J)).comp W1p.value
   simpa [Λ] using w1p0Submodule_subset_of_isClosed (isClosed_singleton.preimage Λ.continuous)
-    (fun φ ↦ by simpa [Λ] using (mem_hDivSubmodule_iff.mp J.2) φ) u.2
+    (fun φ ↦ by simpa [Λ] using (mem_hDivSubmodule_iff.mp J.property) φ) u.property
 
 /-- Bochner set-integral form of `HDiv.green_w1p0`. -/
 theorem HDiv.setIntegral_green_w1p0 (J : HDiv mu Ω) (u : W1p0 mu Ω 2) :
@@ -336,7 +343,8 @@ theorem hDiv0Submodule_def (mu : Measure E) [mu.IsAddHaarMeasure] (Ω : Opens E)
 theorem isClosed_hDiv0Submodule : IsClosed (hDiv0Submodule mu Ω : Set (HDiv mu Ω)) := by
   have h : (hDiv0Submodule mu Ω : Set (HDiv mu Ω)) =
       ⋂ u : W1p mu Ω 2, (hDivBoundaryPairingL mu Ω u) ⁻¹' {0} := by ext J; simp
-  rw [h]; exact isClosed_iInter fun u ↦ isClosed_singleton.preimage (hDivBoundaryPairingL mu Ω u).2
+  rw [h]; exact isClosed_iInter fun u ↦ isClosed_singleton.preimage
+      (hDivBoundaryPairingL mu Ω u).cont
 
 /-- The vanishing-normal-trace Hilbert divergence space `H_0(div, Ω; μ)`. -/
 abbrev HDiv0 (mu : Measure E) [mu.IsAddHaarMeasure] (Ω : Opens E) := ↥(hDiv0Submodule mu Ω)
@@ -405,7 +413,7 @@ theorem HDiv0.norm_div_le (J : HDiv0 mu Ω) : ‖HDiv0.div J‖ ≤ ‖J‖ :=
 `⟪HDiv0.field J, ∇u⟫_{L²} + ⟪HDiv0.div J, u⟫_{L²} = 0`. -/
 theorem HDiv0.green_w1p (J : HDiv0 mu Ω) (u : W1p mu Ω 2) :
     ⟪HDiv0.field J, W1p.gradient u⟫_ℝ + ⟪HDiv0.div J, W1p.value u⟫_ℝ = 0 :=
-  (mem_hDiv0Submodule_iff.mp J.2) u
+  (mem_hDiv0Submodule_iff.mp J.property) u
 
 /-- Bochner set-integral form of `HDiv0.green_w1p`. -/
 theorem HDiv0.setIntegral_green_w1p (J : HDiv0 mu Ω) (u : W1p mu Ω 2) :
@@ -517,11 +525,8 @@ private lemma mem_hDiv0Submodule_iff_of_denseRange
   · rw [← hDivBoundaryPairingL_restrictL_ofTestFunctionₗ_top]
     exact (mem_hDiv0Submodule_iff.mp hJ) _
   · let Λ : W1p mu Ω 2 →L[ℝ] ℝ :=
-      (innerSL ℝ (HDiv.field J)).comp W1p.gradientL + (innerSL ℝ (HDiv.div J)).comp W1p.valueL
-    have hΛ : ∀ u : W1p mu Ω 2, Λ u = hDivBoundaryPairingL mu Ω u J := fun u ↦ by
-      change ⟪HDiv.field J, W1p.gradientL u⟫_ℝ + ⟪HDiv.div J, W1p.valueL u⟫_ℝ =
-        ⟪HDiv.field J, W1p.gradient u⟫_ℝ + ⟪HDiv.div J, W1p.value u⟫_ℝ
-      rw [W1p.gradientL_apply, W1p.valueL_apply]
+      (innerSL ℝ (HDiv.field J)).comp W1p.gradient + (innerSL ℝ (HDiv.div J)).comp W1p.value
+    have hΛ : ∀ u : W1p mu Ω 2, Λ u = hDivBoundaryPairingL mu Ω u J := fun _ ↦ rfl
     have hEq := hdense.equalizer Λ.continuous continuous_const <| funext fun φ ↦ by
       dsimp only [Function.comp_apply]
       rw [hΛ, hDivBoundaryPairingL_restrictL_ofTestFunctionₗ_top]; exact htop φ
@@ -642,14 +647,13 @@ private def sobolevH1VecFieldL :
     SobolevH1Vec Ω →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
   ∑ i : Fin d,
-    (coordLiftL i).comp (W1p.valueL.comp (PiLp.proj 2 (fun _ : Fin d ↦ W1p volume Ω 2) i))
+    (coordLiftL i).comp (W1p.value.comp (PiLp.proj 2 (fun _ : Fin d ↦ W1p volume Ω 2) i))
 
 private lemma sobolevH1VecFieldL_eq_sum (u : SobolevH1Vec Ω) :
     sobolevH1VecFieldL u = ∑ i : Fin d, coordLiftL i (W1p.value (u i)) := by
   rw [sobolevH1VecFieldL, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, PiLp.proj_apply,
-    W1p.valueL_apply]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, PiLp.proj_apply]
 
 private lemma sum_smul_euclideanSingle_eq_toLp (c : Fin d → ℝ) :
     (∑ i : Fin d, c i • EuclideanSpace.single i (1 : ℝ)) = WithLp.toLp 2 c := by
@@ -791,20 +795,18 @@ private lemma w1p0_partialDeriv_green (i : Fin d) (v : W1p0 volume Ω 2) (w : W1
   let Φ : W1p volume Ω 2 →L[ℝ] ℝ :=
     ((innerSL ℝ (E := Lp (EuclideanSpace ℝ (Fin d)) 2
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))).flip (W1p.gradient w)).comp
-        ((coordLiftL i).comp W1p.valueL) +
+        ((coordLiftL i).comp W1p.value) +
     ((innerSL ℝ (E := Lp ℝ 2
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))).flip (W1p.value w)).comp
         (w1pPartialDerivL i)
   have hmem : (v : W1p volume Ω 2) ∈ Φ ⁻¹' {0} :=
     w1p0Submodule_subset_of_isClosed (isClosed_singleton.preimage Φ.continuous)
       (fun φ ↦ by
-        change ⟪coordLiftL i (W1p.valueL (W1p.ofTestFunctionₗ volume Ω 2 φ)), W1p.gradient w⟫_ℝ +
+        change ⟪coordLiftL i (W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ)), W1p.gradient w⟫_ℝ +
           ⟪w1pPartialDerivL i (W1p.ofTestFunctionₗ volume Ω 2 φ), W1p.value w⟫_ℝ = 0
-        rw [W1p.valueL_apply, inner_coordLiftL_gradient_eq, add_comm]
-        exact inner_w1pPartialDerivL_ofTestFunction_add i w φ) v.2
-  change ⟪coordLiftL i (W1p.valueL (v : W1p volume Ω 2)), W1p.gradient w⟫_ℝ +
-    ⟪w1pPartialDerivL i (v : W1p volume Ω 2), W1p.value w⟫_ℝ = 0 at hmem
-  rwa [W1p.valueL_apply] at hmem
+        rw [inner_coordLiftL_gradient_eq, add_comm]
+        exact inner_w1pPartialDerivL_ofTestFunction_add i w φ) v.property
+  exact hmem
 
 private lemma sobolevH10Vec_mem_hDiv0Submodule (u : SobolevH10Vec Ω) :
     sobolevH1VecToHDivL (sobolevH10VecInclL u) ∈ hDiv0Submodule volume Ω := by

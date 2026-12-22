@@ -45,6 +45,11 @@ in two-sample permutation graph tests:
   `ProbabilityTheory.graphUpperTri_mul_transpose_apply`,
   `ProbabilityTheory.graphWeightSum2_upperTri_mul_transpose_le`,
   `ProbabilityTheory.tendsto_upperTri_mul_transpose_doubleCentered`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

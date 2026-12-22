@@ -1217,7 +1217,7 @@ private lemma variance_le_mul_totalInf {X : Type*} [Fintype X] {p : ℝ} (hp0 : 
     (Finset.sum_le_sum_of_subset_of_nonneg hSub fun S _ _ ↦ by positivity)
   have hCard : (1 : ℝ) ≤ (S.card : ℝ) := by
     have hNe : S ≠ ∅ := (Finset.mem_erase.mp hS).1
-    exact Nat.one_le_cast.mpr (Finset.nonempty_iff_ne_empty.mpr hNe).card_pos
+    exact Nat.one_le_cast.mpr (Finset.ne_empty_iff_nonempty.mp hNe).card_pos
   nlinarith [sq_nonneg (pBiasedFourier p Finset.univ f S)]
 
 /-- **Friedgut's $p$-Biased Junta Theorem** (complete proof under standard Lean axioms engine). -/

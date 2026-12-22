@@ -4,6 +4,8 @@ public import PaperLib.LinearAlgebra.QuantumInformation.PauliGroup
 public import PaperLib.LinearAlgebra.SesquilinearForm.Adjoint
 public import Mathlib.Algebra.Field.ZMod
 
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+
 /-!
 # Pseudo-Hermitian, Quasi-Hermitian, and Weakly Pseudo-Hermitian Matrices
 
@@ -53,6 +55,11 @@ Albeverio–Günther–Kuzhel (2009, 2010):
   `PaperLib.Matrix.IsQuasiHermitian.not_isExceptionalPoint2`, `PaperLib.Matrix.pauliZKreinMetric`,
   `PaperLib.Matrix.pauliZRealRegimeWitness`, `PaperLib.Matrix.pauliZComplexRegimeWitness`,
   `PaperLib.Matrix.pauliZExceptionalWitness`, `PaperLib.Matrix.solombrinoMetric`.
+
+## References
+
+* Bijan Bagchi, Sauvik Sen, *Artificial Hawking radiation, weak pseudo-Hermiticity and Weyl
+  semimetal blackhole analogy*, arXiv:2208.00599 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -596,10 +603,10 @@ variable [DecidableEq n]
 theorem isSesqSelfAdjoint_kreinSesqForm_toLin'_iff {A η : Matrix n n R} :
     LinearMap.IsSesqSelfAdjoint (kreinSesqForm η) ⇑A.toLin' ↔ Aᴴ * η = η * A := by
   have hL (u v : n → R) : kreinSesqForm η (A.toLin' u) v = kreinSesqForm (Aᴴ * η) u v := by
-    rw [toLin'_apply, kreinSesqForm_apply, kreinSesqForm_apply, star_mulVec, dotProduct_mulVec,
-      vecMul_vecMul, ← dotProduct_mulVec]
+    rw [toLin'_apply', mulVecLin_apply, kreinSesqForm_apply, kreinSesqForm_apply, star_mulVec,
+      dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec]
   have hR (u v : n → R) : kreinSesqForm η u (A.toLin' v) = kreinSesqForm (η * A) u v := by
-    rw [toLin'_apply, kreinSesqForm_apply, kreinSesqForm_apply, mulVec_mulVec]
+    rw [toLin'_apply', mulVecLin_apply, kreinSesqForm_apply, kreinSesqForm_apply, mulVec_mulVec]
   rw [LinearMap.isSesqSelfAdjoint_iff]
   refine ⟨fun h ↦ Matrix.ext fun i j ↦ ?_, fun h u v ↦ by rw [hL, hR, h]⟩
   have hij := h (Pi.single i 1) (Pi.single j 1)
@@ -711,21 +718,13 @@ end ConjugateSpectrum
 section ConjugateEigenvaluesField
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [StarRing K]
 
-omit [StarRing K] in
-private lemma exists_eigenvector_iff_isRoot_charpoly (A : Matrix n n K) (μ : K) :
-    (∃ v ≠ 0, A *ᵥ v = μ • v) ↔ Polynomial.IsRoot A.charpoly μ := by
-  rw [Polynomial.IsRoot.def, eval_charpoly, ← exists_mulVec_eq_zero_iff]
-  refine exists_congr fun v ↦ and_congr_right fun _ ↦ ?_
-  have hsc : (Matrix.scalar n μ - A) *ᵥ v = μ • v - A *ᵥ v := by
-    ext i; simp [sub_mulVec, scalar_apply]
-  rw [hsc, sub_eq_zero, eq_comm]
-
 /-- Over a star field $K$, if $A$ is weakly pseudo-Hermitian with respect to $\eta$, then
 $\mu^\star$ is a vector eigenvalue of $A$ if and only if $\mu$ is a vector eigenvalue of $A$. -/
 theorem IsWeaklyPseudoHermitianWith.exists_eigenvector_star_iff {A η : Matrix n n K}
     (h : IsWeaklyPseudoHermitianWith A η) (μ : K) :
     (∃ v ≠ 0, A *ᵥ v = (star μ) • v) ↔ ∃ v ≠ 0, A *ᵥ v = μ • v := by
-  rw [exists_eigenvector_iff_isRoot_charpoly, exists_eigenvector_iff_isRoot_charpoly]
+  rw [← Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul,
+    ← Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]
   exact h.isRoot_charpoly_star_iff μ
 
 /-- Over a star field $K$, if $A$ is weakly pseudo-Hermitian, then $\mu^\star$ is a vector
@@ -751,7 +750,7 @@ theorem IsQuasiHermitianWith.star_eigenvalue_eq_self {A η : Matrix n n 𝕜}
   have hself : LinearMap.IsSesqSelfAdjoint (kreinSesqForm η) ⇑A.toLin' :=
     (isQuasiHermitianWith_iff_isSesqSelfAdjoint_kreinSesqForm hA.posDef_metric).mp hA
   have hvv : kreinSesqForm η v v ≠ 0 := ne_of_gt (hA.posDef_metric.dotProduct_mulVec_pos hv)
-  exact hself.map_eigenvalue_eq_self (by simpa [toLin'_apply] using heig) hvv
+  exact hself.map_eigenvalue_eq_self (by simpa [toLin'_apply', mulVecLin_apply] using heig) hvv
 
 /-- Over `[RCLike 𝕜]`, every vector eigenvalue of a quasi-Hermitian matrix satisfies
 $\mu^\star = \mu$. -/
@@ -793,7 +792,8 @@ theorem IsQuasiHermitianWith.sub_smul_one_mulVec_eq_zero_of_sq {A η : Matrix n 
     (isQuasiHermitianWith_iff_isSesqSelfAdjoint_kreinSesqForm hA.posDef_metric).mp hB
   have hzero : star (B *ᵥ v) ⬝ᵥ (η *ᵥ (B *ᵥ v)) = 0 := by
     have h1 := hself v (B *ᵥ v)
-    rw [toLin'_apply, toLin'_apply, mulVec_mulVec, ← sq, hv, map_zero] at h1
+    simp only [toLin'_apply', mulVecLin_apply] at h1
+    rw [mulVec_mulVec, ← sq, hv, map_zero] at h1
     simpa only [kreinSesqForm_apply] using h1
   by_contra hw
   exact lt_irrefl (0 : 𝕜) (hzero ▸ hA.posDef_metric.dotProduct_mulVec_pos hw)
@@ -873,7 +873,8 @@ private lemma finrank_ker_toLin'_fin_two_eq_one_iff_ne_zero {B : Matrix (Fin 2) 
   have hle : d ≤ 2 := by simpa [d, Module.finrank_fin_fun] using Submodule.finrank_le W
   obtain ⟨v, hv_ne, hv0⟩ := exists_mulVec_eq_zero_iff.mpr hdet
   have hne_bot : W ≠ ⊥ := fun hbot ↦ hv_ne <| by
-    have hvW : v ∈ W := LinearMap.mem_ker.mpr (by simpa [toLin'_apply] using hv0)
+    have hvW : v ∈ W :=
+      LinearMap.mem_ker.mpr (by simpa [toLin'_apply', mulVecLin_apply] using hv0)
     rwa [hbot, Submodule.mem_bot] at hvW
   have hpos : d ≠ 0 := fun h0 ↦
     hne_bot ((Submodule.finrank_eq_zero (R := K) (M := Fin 2 → K)).mp h0)
@@ -1028,14 +1029,15 @@ theorem IsQuasiHermitian.not_isExceptionalPoint2 {𝕜 : Type*} [RCLike 𝕜]
   obtain ⟨u, hu_mem, hu_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
   have heig : A *ᵥ u = μ • u := by
     have hu0 : A *ᵥ u - μ • u = 0 := by
-      simpa [toLin'_apply, sub_mulVec] using LinearMap.mem_ker.mp hu_mem
+      simpa [toLin'_apply', mulVecLin_apply, sub_mulVec] using LinearMap.mem_ker.mp hu_mem
     exact sub_eq_zero.mp hu0
   have hμ_real : star μ = μ := hA.star_eigenvalue_eq_self hu_ne heig
   have hsq : (A - μ • 1) ^ 2 = 0 := by
     have h := aeval_self_charpoly A
     rwa [hch, map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one] at h
   have hker_top : LinearMap.ker (A - μ • 1).toLin' = ⊤ := by
-    ext v; simp only [LinearMap.mem_ker, Submodule.mem_top, iff_true, toLin'_apply]
+    ext v
+    simp only [LinearMap.mem_ker, Submodule.mem_top, iff_true, toLin'_apply', mulVecLin_apply]
     exact hA.sub_smul_one_mulVec_eq_zero_of_sq hμ_real (by rw [hsq, zero_mulVec])
   rw [hker_top, finrank_top, Module.finrank_fin_fun] at hker; norm_num at hker
 

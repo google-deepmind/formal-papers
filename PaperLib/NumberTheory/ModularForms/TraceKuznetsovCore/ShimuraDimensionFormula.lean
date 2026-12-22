@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gam
 import Mathlib.Tactic.LinearCombination
 import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Shimura's Dimension Formula for $S_{2k}(\Gamma_0(N))$
@@ -54,12 +55,12 @@ private def cuspPlaceSet (N : ℕ) [NeZero N] :
 private def ell2PlaceSet (N : ℕ) [NeZero N] :
     Set (TauCeti.Place ℂ (MeromorphicFunction (X0 N))) :=
   Set.range fun q : {q : orbitRel.Quotient (gamma0PSL N) ℍ //
-      TauCeti.cardStabilizerOnOrbit q = 2} ↦ placeEquivX0 N (.ofQuotient q.1)
+      TauCeti.cardStabilizerOnOrbit q = 2} ↦ placeEquivX0 N (.ofQuotient q.val)
 
 private def ell3PlaceSet (N : ℕ) [NeZero N] :
     Set (TauCeti.Place ℂ (MeromorphicFunction (X0 N))) :=
   Set.range fun q : {q : orbitRel.Quotient (gamma0PSL N) ℍ //
-      TauCeti.cardStabilizerOnOrbit q = 3} ↦ placeEquivX0 N (.ofQuotient q.1)
+      TauCeti.cardStabilizerOnOrbit q = 3} ↦ placeEquivX0 N (.ofQuotient q.val)
 
 private lemma finite_cuspPlaceSet (N : ℕ) [NeZero N] : (cuspPlaceSet N).Finite :=
   Set.finite_range _
@@ -97,12 +98,12 @@ private lemma cuspPlaceMap_injective (N : ℕ) [NeZero N] :
 
 private lemma ell2PlaceMap_injective (N : ℕ) [NeZero N] :
     Function.Injective (fun q : {q : orbitRel.Quotient (gamma0PSL N) ℍ //
-        TauCeti.cardStabilizerOnOrbit q = 2} ↦ placeEquivX0 N (.ofQuotient q.1)) :=
+        TauCeti.cardStabilizerOnOrbit q = 2} ↦ placeEquivX0 N (.ofQuotient q.val)) :=
   fun _ _ h ↦ Subtype.ext (ofQuotient_injective ((placeEquivX0 N).injective h))
 
 private lemma ell3PlaceMap_injective (N : ℕ) [NeZero N] :
     Function.Injective (fun q : {q : orbitRel.Quotient (gamma0PSL N) ℍ //
-        TauCeti.cardStabilizerOnOrbit q = 3} ↦ placeEquivX0 N (.ofQuotient q.1)) :=
+        TauCeti.cardStabilizerOnOrbit q = 3} ↦ placeEquivX0 N (.ofQuotient q.val)) :=
   fun _ _ h ↦ Subtype.ext (ofQuotient_injective ((placeEquivX0 N).injective h))
 
 private lemma cuspDivisorX0_eq (N k : ℕ) [NeZero N] :
@@ -138,7 +139,7 @@ private lemma cuspDivisorX0_eq (N k : ℕ) [NeZero N] :
     push_cast
     ring
   | ofQuotient q =>
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h z =>
       have h1 : placeEquivX0 N (.ofQuotient (Quotient.mk'' z)) ∉
           (finite_cuspPlaceSet N).toFinset := by

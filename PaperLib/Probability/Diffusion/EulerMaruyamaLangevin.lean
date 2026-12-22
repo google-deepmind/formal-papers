@@ -49,6 +49,11 @@ approximations for overdamped Langevin diffusions on $\mathbb{R}^d$ under standa
    `ProbabilityTheory.integral_norm_emState_sub_overdampedLangevinStep_sq_le`): exact law
    identification $(P_{\mathrm{ULA}, 1/N})^k(x_0, \cdot)$ on `euclideanWienerMeasure d` and
    $O(1/N)$ strong $L^2$ convergence to `overdampedLangevinStep`.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Weak convergence of adaptive Markov chain Monte Carlo*,
+  arXiv:2406.00820 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,9 +235,9 @@ lemma ulaGaussianNoise_eq_map_sqrt {d : ℕ} {h : ℝ} (hh : 0 ≤ h) :
         fun x i ↦ (fun (_ : Fin d) (y : ℝ) ↦ Real.sqrt (2 * h) * y) i (x i) from rfl,
       Measure.pi_map_pi (fun _ ↦ (measurable_const_mul _).aemeasurable)]
     congr 1; ext i; rw [gaussianReal_map_const_mul (Real.sqrt (2 * h)), mul_zero, mul_one,
-      show ulaNoiseVar h = NNReal.mk (Real.sqrt (2 * h) ^ 2) (sq_nonneg _) from Subtype.ext (by
-        change max 0 (2 * h) = Real.sqrt (2 * h) ^ 2
-        rw [max_eq_right (by linarith), Real.sq_sqrt (by linarith)])]
+      show ulaNoiseVar h = NNReal.mk (Real.sqrt (2 * h) ^ 2) (sq_nonneg _) from by
+        ext; change max 0 (2 * h) = Real.sqrt (2 * h) ^ 2
+        rw [max_eq_right (by linarith), Real.sq_sqrt (by linarith)]]
   rw [ulaGaussianNoise_def, hpi,
     Measure.map_map (PiLp.continuous_toLp 2 _).measurable (by fun_prop),
     show ((WithLp.toLp 2 : (Fin d → ℝ) → EuclideanSpace ℝ (Fin d)) ∘
@@ -556,7 +561,7 @@ private lemma measurable_emState_evalFinset {d : ℕ} (N : ℕ)
     rcases ih with ⟨J, Φ, hΦ_meas, hJk, hΦ_eq⟩
     let J' := insert (emGridTime N (k + 1)) (insert (emGridTime N k) J)
     let projJ : (Fin d → (J' → ℝ)) → (Fin d → (J → ℝ)) := fun g i u ↦
-      g i ⟨u.1, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem u.2)⟩
+      g i ⟨u.val, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem u.property)⟩
     let inc : (Fin d → (J' → ℝ)) → EuclideanSpace ℝ (Fin d) := fun g ↦ Real.sqrt 2 •
       WithLp.toLp 2 (fun i ↦ g i ⟨emGridTime N (k + 1), Finset.mem_insert_self _ _⟩ -
         g i ⟨emGridTime N k, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩)
@@ -1058,7 +1063,7 @@ private lemma integrable_norm_sq_overdamped {d : ℕ}
       one_smul, integral_norm_sq_euclideanWienerPath_sub_zero]
     nlinarith [mul_le_of_le_one_right (by positivity : 0 ≤ 3 * σ ^ 2 * (d : ℝ))
       (unitInterval.le_one (clampUnitInterval r))]
-  have hFub := (wiener_fubini_intervalIntegral_eq (fun w r ↦ A r w) t.2.1
+  have hFub := (wiener_fubini_intervalIntegral_eq (fun w r ↦ A r w) t.property.1
     (continuous_const.add (continuous_const.mul ((continuous_wiener_inc_sq_uncurry d 0).comp
       (continuous_fst.prodMk continuous_snd))))
     (fun _ _ ↦ by dsimp [A]; positivity) fun r _ ↦ ⟨hA_int r, hA_le r⟩).1
@@ -1093,7 +1098,7 @@ private lemma integrable_norm_sq_overdamped {d : ℕ}
     dsimp [u, A, K']; rw [htr]; linarith
   simpa [u, clampUnitInterval_coe] using gronwall_unit_exp (by dsimp [u]; fun_prop)
     (by dsimp [A]; fun_prop) (fun _ ↦ by dsimp [A]; positivity)
-    (by dsimp [K']; positivity) hu_le t.2
+    (by dsimp [K']; positivity) hu_le t.property
 
 private lemma em_step_err_eq {d N : ℕ} (hN : 1 ≤ N)
     {gradU : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} {K : ℝ≥0}

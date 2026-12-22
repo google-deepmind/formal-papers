@@ -35,6 +35,11 @@ Bohr–Wheeler binary fission threshold `ballFissionMass` (Frank–Nam 2021, The
 - `PaperLib.LiquidDrop.exists_subseq_translate_isLiquidDropMinimizer_of_strict_binding`
 - `PaperLib.LiquidDrop.exists_isLiquidDropMinimizer_of_le_ballFissionMass`
 - `PaperLib.LiquidDrop.subfission_compactness_mod_translation`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

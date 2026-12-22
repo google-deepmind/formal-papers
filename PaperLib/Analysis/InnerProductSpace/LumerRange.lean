@@ -7,7 +7,10 @@ public import PaperLib.Geometry.Convex.SupportFunction
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Lumer's Numerical-Range Theorems, Support-Function Characterization, and Compactness
@@ -82,6 +85,11 @@ $\mathbb{C}$:
   `ContinuousLinearMap.numericalRange_invSuccDiagLp_complex`,
   `ContinuousLinearMap.transposeCLMFinTwo`, `ContinuousLinearMap.diagPiTwoAlgHom`: concrete
   positive and sharpness witnesses.
+
+## References
+
+* Thomas Ransford, Nathan Walsh, *Norms of polynomials of the Volterra operator*,
+  arXiv:2206.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1408,7 +1416,7 @@ theorem exists_algEquiv_not_norm_le_not_closure_numericalRange_subset_finTwo :
       right_inv := fun B ↦ by ext x i; simp
       map_mul' := fun A B ↦ by ext x i; simp [mul_def]
       map_add' := fun A B ↦ by ext x i; simp
-      commutes' := fun c ↦ by ext x i; simp }
+      map_smul' := fun c A ↦ by ext x i; simp }
   let J : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) := jordanShiftFinTwo
   have hΦJ : Φ J = (2 : ℂ) • J := by
     let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1

@@ -71,6 +71,12 @@ concrete Gaussian AR(1) and two-state lazy flip chain witnesses:
   `ProbabilityTheory.Kernel.hasTransportEntropy_twoStateFlipKernel`,
   `ProbabilityTheory.Kernel.wassersteinEDist_one_twoStateFlipKernel_le`,
   `ProbabilityTheory.Kernel.abs_covariance_markovChainLaw_twoStateFlipKernel_le`.
+
+## References
+
+* Muhammad Abdullah Naeem, Miroslav Pajic, *Transportation-Inequalities, Lyapunov Stability and
+  Sampling for Dynamical Systems on Continuous State Space*, arXiv:2205.12448 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +161,7 @@ private lemma hasSubgaussianMGF_compProd {α β : Type*} [MeasurableSpace α] [M
       rw [memLp_two_iff_integrable_sq hm2.aestronglyMeasurable]
       have hsq_eq : (fun p : α × β ↦ Real.exp (t * Y p.1 p.2) ^ 2) =
           Function.uncurry (fun a b ↦ Real.exp ((2 * t) * Y a b)) := by
-        funext p; rw [Function.uncurry_apply_pair, ← Real.exp_nat_mul]; congr 1; ring
+        funext p; rw [Function.uncurry_apply_pair, ← exp_natCast_mul]; congr 1; ring
       have hm_sq : Measurable (Function.uncurry (fun a b ↦ Real.exp ((2 * t) * Y a b))) :=
         Real.measurable_exp.comp (measurable_const.mul hY_meas)
       rw [hsq_eq, Measure.integrable_compProd_iff hm_sq.aestronglyMeasurable]
@@ -234,20 +240,20 @@ theorem hasTransportEntropy_pow (κ : Kernel X X) [IsMarkovKernel κ] {c γ : �
     have hproj_meas :
         Measurable (fun w : PiLp 1 (fun _ : Fin (N + 1) ↦ X) ↦ (w (Fin.last N) : X)) :=
       (measurable_pi_apply (Fin.last N)).comp (WithLp.measurable_ofLp 1 _)
-    have hpref_meas : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.1 + 1)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (i.1 + 1)
+    have hpref_meas : Measurable (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.val + 1)) :=
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (i.val + 1)
     have hmap : ((TauCeti.Probability.markovChainLaw (Measure.dirac x) κ).map
-        (fun ω ↦ WithLp.toLp 1 (fun i : Fin (N + 1) ↦ ω (i.1 + 1)))).map
+        (fun ω ↦ WithLp.toLp 1 (fun i : Fin (N + 1) ↦ ω (i.val + 1)))).map
         (fun w : PiLp 1 (fun _ : Fin (N + 1) ↦ X) ↦ (w (Fin.last N) : X)) = (κ ^ (N + 1)) x := by
-      have hcomp_lp : (fun ω : ℕ → X ↦ WithLp.toLp 1 (fun i : Fin (N + 1) ↦ ω (i.1 + 1))) =
-          (WithLp.toLp 1) ∘ (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.1 + 1)) := rfl
+      have hcomp_lp : (fun ω : ℕ → X ↦ WithLp.toLp 1 (fun i : Fin (N + 1) ↦ ω (i.val + 1))) =
+          (WithLp.toLp 1) ∘ (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.val + 1)) := rfl
       rw [hcomp_lp, Measure.map_map hproj_meas ((WithLp.measurable_toLp 1 _).comp hpref_meas)]
       have hκN : (κ ^ (N + 1)) x =
           (TauCeti.Probability.markovChainLaw (Measure.dirac x) κ).map (fun ω ↦ ω (N + 1)) :=
         ((Measure.markovChainLaw_map_eval (Measure.dirac x) κ (N + 1)).trans
           (comp_dirac_eq (κ ^ (N + 1)) x)).symm
       have hfun_eq : ((fun w : PiLp 1 (fun _ : Fin (N + 1) ↦ X) ↦ (w (Fin.last N) : X)) ∘
-          (WithLp.toLp 1) ∘ (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.1 + 1))) =
+          (WithLp.toLp 1) ∘ (fun ω : ℕ → X ↦ fun i : Fin (N + 1) ↦ ω (i.val + 1))) =
           fun ω : ℕ → X ↦ ω (N + 1) := by
         ext ω; simp [Fin.last]
       rw [hκN, hfun_eq]
@@ -310,12 +316,12 @@ theorem lipschitzWith_integral_pow (κ : Kernel X X) [IsMarkovKernel κ] {c γ :
   have hint_x := (hasTransportEntropy_pow κ hT hW x n).integrable_of_lipschitzWith hg
   have hint_y := (hasTransportEntropy_pow κ hT hW y n).integrable_of_lipschitzWith hg
   have hW_xy : TauCeti.wassersteinEDist 1 ((κ ^ n) x) ((κ ^ n) y) ≤
-      ((γ ^ n * nndist x y : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.coe_mul, coe_nnreal_ennreal_nndist]
+      ((γ ^ n * nnDist x y : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_mul, coe_nnreal_ennreal_nnDist]
     exact wassersteinEDist_one_pow_le κ hT hW n x y
   refine (abs_integral_sub_integral_le_of_wassersteinEDist_one_le hg hint_x hint_y hW_xy).trans_eq
     ?_
-  simp only [NNReal.coe_mul, NNReal.coe_pow, coe_nndist]; ring
+  simp only [NNReal.coe_mul, NNReal.coe_pow, coe_nnDist]; ring
 
 private lemma hasSubgaussianMGF_congr_ae {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X Y : Ω → ℝ} {c : ℝ≥0} (hX : ProbabilityTheory.HasSubgaussianMGF X c μ) (hXY : X =ᵐ[μ] Y) :
@@ -634,7 +640,7 @@ private lemma invariant_mgf_le_of_bdd (κ : Kernel X X) [IsMarkovKernel κ] {c �
         have h1 :=
           ((hasTransportEntropy_pow_le_geom κ hT hW hγ x n).hasSubgaussianMGF_of_lipschitzWith'
             hh).mgf_le t
-        exact h1.trans_eq (by congr 3; rw [one_pow]; exact congrArg Subtype.val (one_mul _))
+        exact h1.trans_eq (by congr 3; rw [one_pow]; exact congrArg NNReal.toReal (one_mul _))
       have heq_z : (fun z ↦ Real.exp (t * (h z - m))) =
           fun z ↦ Real.exp (t * (h z - Pn n x)) * Real.exp (t * (Pn n x - m)) := by
         funext z; rw [← Real.exp_add]; congr 1; ring
@@ -1149,18 +1155,18 @@ private instance instStandardBorelSpaceRademacherSupport : StandardBorelSpace Ra
 
 /-- Negation involution on `RademacherSupport = {-1, 1}`. -/
 @[expose] def RademacherSupport.negPoint (x : RademacherSupport) : RademacherSupport :=
-  ⟨-x.1, by
-    rcases x.2 with h | h
+  ⟨-x.val, by
+    rcases x.property with h | h
     · right; linarith
     · left; linarith⟩
 
 /-- Underlying real value of `RademacherSupport.negPoint`. -/
 @[simp] theorem RademacherSupport.negPoint_val (x : RademacherSupport) :
-    x.negPoint.1 = -x.1 := rfl
+    x.negPoint.val = -x.val := rfl
 
 private lemma RademacherSupport.eq_or_eq_negPoint (x y : RademacherSupport) :
     y = x ∨ y = x.negPoint := by
-  rcases x.2 with hx | hx <;> rcases y.2 with hy | hy
+  rcases x.property with hx | hx <;> rcases y.property with hy | hy
   · left; exact Subtype.ext (by linarith)
   · right; exact Subtype.ext (by simp only [negPoint_val]; linarith)
   · right; exact Subtype.ext (by simp only [negPoint_val]; linarith)
@@ -1168,7 +1174,7 @@ private lemma RademacherSupport.eq_or_eq_negPoint (x y : RademacherSupport) :
 
 private lemma RademacherSupport.dist_le_two (x y : RademacherSupport) : dist x y ≤ 2 := by
   rw [Subtype.dist_eq, Real.dist_eq]
-  rcases x.2 with hx | hx <;> rcases y.2 with hy | hy <;> (rw [hx, hy]; norm_num)
+  rcases x.property with hx | hx <;> rcases y.property with hy | hy <;> (rw [hx, hy]; norm_num)
 
 /-- Lazy two-state Markov kernel on `RademacherSupport = {-1, 1}` that flips sign with
 probability `p ∈ [0, 1]` and stays put with probability `1 - p`. -/
@@ -1183,7 +1189,7 @@ probability `p ∈ [0, 1]` and stays put with probability `1 - p`. -/
         · exact Set.mem_insert_of_mem _ (Set.mem_singleton _)
       exact ((Set.Finite.insert _ (Set.finite_singleton _)).subset hsub).measurableSet⟩
     have _ : Countable RademacherSupport :=
-      ⟨⟨fun x ↦ if x.1 = -1 then 0 else 1, by
+      ⟨⟨fun x ↦ if x.val = -1 then 0 else 1, by
         rintro ⟨x, rfl | rfl⟩ ⟨y, rfl | rfl⟩ hxy
         · rfl
         · norm_num at hxy

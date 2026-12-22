@@ -57,6 +57,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1093/oso/9780198511946.001.0001, ISBN 0-19-851194-9.
 - J. Almeida, *Finite Semigroups and Universal Algebra*, World Scientific, Singapore, 1995,
   doi:10.1142/2481, ISBN 978-981-02-1895-9.
+* Mark V. Lawson, Alina Vdovina, *Generalizations of free monoids*, arXiv:2403.18449 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -295,11 +297,11 @@ private lemma exists_irreducible_factorization {M : Type u} [Monoid M]
 
 private lemma lift_irreducible_ne_one {M : Type u} [Monoid M]
     (θ : M →* Multiplicative ℕ)
-    (hpos : ∀ a : {x : M // Irreducible x}, 0 < Multiplicative.toAdd (θ a.1))
+    (hpos : ∀ a : {x : M // Irreducible x}, 0 < Multiplicative.toAdd (θ a.val))
     (a : {x : M // Irreducible x}) (u : FreeMonoid {x : M // Irreducible x}) :
-    a.1 * FreeMonoid.lift Subtype.val u ≠ 1 := by
+    a.val * FreeMonoid.lift Subtype.val u ≠ 1 := by
   intro h1
-  have h0 : Multiplicative.toAdd (θ a.1) +
+  have h0 : Multiplicative.toAdd (θ a.val) +
       Multiplicative.toAdd (θ (FreeMonoid.lift Subtype.val u)) = 0 := by
     have hm := congrArg (fun z ↦ Multiplicative.toAdd (θ z)) h1
     simpa [map_mul] using hm
@@ -308,11 +310,11 @@ private lemma lift_irreducible_ne_one {M : Type u} [Monoid M]
 
 private lemma irreducible_head_eq_of_factor {M : Type u} [Monoid M]
     (hunit_eq : ∀ x : M, IsUnit x → x = 1)
-    {a b : {x : M // Irreducible x}} {t : M} (hfac : b.1 = a.1 * t) :
+    {a b : {x : M // Irreducible x}} {t : M} (hfac : b.val = a.val * t) :
     a = b ∧ t = 1 := by
   have htU : IsUnit t := by
-    rcases b.2.isUnit_or_isUnit hfac with haU | htU
-    · exact absurd haU a.2.not_isUnit
+    rcases b.property.isUnit_or_isUnit hfac with haU | htU
+    · exact absurd haU a.property.not_isUnit
     · exact htU
   have ht1 : t = 1 := hunit_eq t htU
   exact ⟨Subtype.ext (by rw [hfac, ht1, mul_one]), ht1⟩
@@ -322,10 +324,10 @@ private lemma lift_irreducible_injective {M : Type u} [Monoid M]
     Function.Injective (FreeMonoid.lift (Subtype.val : {a : M // Irreducible a} → M)) := by
   have hcon := isConical_of_hom_eq_one θ hθ
   have hunit_eq : ∀ x : M, IsUnit x → x = 1 := (isConical_iff_isUnit_eq_one M).mp hcon
-  have hpos : ∀ a : {x : M // Irreducible x}, 0 < Multiplicative.toAdd (θ a.1) := by
+  have hpos : ∀ a : {x : M // Irreducible x}, 0 < Multiplicative.toAdd (θ a.val) := by
     intro a
-    refine Nat.pos_of_ne_zero fun ha0 ↦ a.2.not_isUnit ?_
-    rw [hθ a.1 (congrArg Multiplicative.ofAdd ha0)]
+    refine Nat.pos_of_ne_zero fun ha0 ↦ a.property.not_isUnit ?_
+    rw [hθ a.val (congrArg Multiplicative.ofAdd ha0)]
     exact isUnit_one
   intro w₁
   induction w₁ using FreeMonoid.mulRecOn with
@@ -343,8 +345,8 @@ private lemma lift_irreducible_injective {M : Type u} [Monoid M]
       simp only [map_one, map_mul, FreeMonoid.lift_eval_of] at hw
       exact absurd hw (lift_irreducible_ne_one θ hpos a u₁)
     | of_mul b u₂ =>
-      have hmul : a.1 * FreeMonoid.lift Subtype.val u₁ =
-          b.1 * FreeMonoid.lift Subtype.val u₂ := by
+      have hmul : a.val * FreeMonoid.lift Subtype.val u₁ =
+          b.val * FreeMonoid.lift Subtype.val u₂ := by
         simpa [map_mul, FreeMonoid.lift_eval_of] using hw
       obtain ⟨t, ⟨hbt, hut⟩ | ⟨hat, hut⟩⟩ := hEq _ _ _ _ hmul
       · obtain ⟨hab, ht1⟩ := irreducible_head_eq_of_factor hunit_eq hbt

@@ -41,6 +41,11 @@ concrete separation witnesses on finite posets. All results are proved under sta
   `Order.exists_isMultiUtility_not_isRichterPelegMultiUtility_fin_two`:
   concrete multi-utility and width separation witnesses on $\mathrm{Unit} \oplus \mathrm{Unit}$ and
   $\mathrm{Fin}\,2$.
+
+## References
+
+* Asier Estevan Muguerza, *A new approach on distributed systems: orderings and
+  representability*, arXiv:2306.16888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,10 +212,12 @@ private noncomputable def rankUtilityOfLinearExtension [PartialOrder X] [Fintype
     Fintype.card_of_bijective eqv.bijective
   let lo : LinearOrder (LinCarrier X s) :=
     { le := fun a b ↦ s a.val b.val
-      le_refl := fun a ↦ hs.1.1.1.1 a.val
-      le_trans := fun a b c hab hbc ↦ hs.1.1.2.1 a.val b.val c.val hab hbc
-      le_antisymm := fun a b hab hba ↦ congrArg LinCarrier.ofVal (hs.1.2.1 a.val b.val hab hba)
-      le_total := fun a b ↦ hs.2.1 a.val b.val
+      le_refl := fun a ↦ hs.toIsPartialOrder.toIsPreorder.toRefl.refl a.val
+      le_trans := fun a b c hab hbc ↦
+        hs.toIsPartialOrder.toIsPreorder.toIsTrans.trans a.val b.val c.val hab hbc
+      le_antisymm := fun a b hab hba ↦
+        congrArg LinCarrier.ofVal (hs.toIsPartialOrder.toAntisymm.antisymm a.val b.val hab hba)
+      le_total := fun a b ↦ hs.toTotal.total a.val b.val
       toDecidableLE := Classical.decRel _ }
   let iso : @OrderIso (LinCarrier X s) (Fin (Fintype.card X)) lo.toLE _ :=
     (@Fintype.orderIsoFinOfCardEq (LinCarrier X s) lo ft (Fintype.card X) hcard).symm
@@ -223,7 +230,8 @@ private noncomputable def rankUtilityOfLinearExtension [PartialOrder X] [Fintype
     refine isRichterPelegUtility_iff.mpr
       ⟨isIsotonic_iff.mpr fun x y hxy ↦ (hs_iff x y).mp (hle hxy), fun x y ⟨hxy, hnyx⟩ ↦ ?_⟩
     have hsxy : s x y := hle hxy
-    have hnsyx : ¬ s y x := fun hsyx ↦ hnyx (by rw [hs.1.2.1 x y hsxy hsyx])
+    have hnsyx : ¬ s y x := fun hsyx ↦
+      hnyx (by rw [hs.toIsPartialOrder.toAntisymm.antisymm x y hsxy hsyx])
     exact lt_iff_le_not_ge.mpr ⟨(hs_iff x y).mp hsxy, fun huyx ↦ hnsyx ((hs_iff y x).mpr huyx)⟩
   have hbij : Set.BijOn u Set.univ ((Nat.cast : ℕ → ℝ) '' Set.Icc 1 (Nat.card X)) := by
     rw [Nat.card_eq_fintype_card]
@@ -279,8 +287,8 @@ theorem exists_finite_bijectiveRichterPelegMultiUtility_card_le (X : Type*) [Par
     have hemb : Function.Injective emb := by
       rintro (x | p) (y | q) h
       · exact congrArg Sum.inl (Prod.mk.inj h).1
-      · exact False.elim (q.2 ((Prod.mk.inj h).1 ▸ (Prod.mk.inj h).2 ▸ le_refl x))
-      · exact False.elim (p.2 ((Prod.mk.inj h).1 ▸ (Prod.mk.inj h).2 ▸ le_refl y))
+      · exact False.elim (q.property ((Prod.mk.inj h).1 ▸ (Prod.mk.inj h).2 ▸ le_refl x))
+      · exact False.elim (p.property ((Prod.mk.inj h).1 ▸ (Prod.mk.inj h).2 ▸ le_refl y))
       · exact congrArg Sum.inr (Subtype.ext h)
     have hsum_le : Fintype.card X + Fintype.card Incomp ≤ Fintype.card X * Fintype.card X := by
       simpa [Fintype.card_sum, Fintype.card_prod] using Fintype.card_le_of_injective emb hemb
@@ -290,19 +298,19 @@ theorem exists_finite_bijectiveRichterPelegMultiUtility_card_le (X : Type*) [Par
     rw [Fintype.card_option, Nat.card_eq_fintype_card]
     omega
   obtain ⟨s₀, hs₀, hle₀⟩ := extend_partialOrder ((· ≤ ·) : X → X → Prop)
-  choose sSep hsSep hleSep hbaSep using fun p : Incomp ↦ exists_linearOrder_separating p.2
+  choose sSep hsSep hleSep hbaSep using fun p : Incomp ↦ exists_linearOrder_separating p.property
   let g : Idx → X → ℝ := fun
-    | none => (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).1
-    | some p => (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).1
+    | none => (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).val
+    | some p => (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).val
   have hg_rp : ∀ idx : Idx, IsRichterPelegUtility (· ≤ ·) (g idx) := by
     rintro (_ | p)
-    · exact (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).2.2.1
-    · exact (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).2.2.1
+    · exact (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).property.2.1
+    · exact (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).property.2.1
   have hg_bij : ∀ idx : Idx,
       Set.BijOn (g idx) Set.univ ((Nat.cast : ℕ → ℝ) '' Set.Icc 1 (Nat.card X)) := by
     rintro (_ | p)
-    · exact (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).2.2.2
-    · exact (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).2.2.2
+    · exact (rankUtilityOfLinearExtension s₀ hs₀ fun _ _ h ↦ hle₀ _ _ h).property.2.2
+    · exact (rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).property.2.2
   let u : Fin k → X → ℝ := fun i ↦ g (eIdx i)
   refine ⟨k, Fintype.card_pos, hk_le, u, ⟨IsMultiUtility.of_forall_iff fun x y ↦ ⟨?_, ?_⟩, ?_⟩, ?_⟩
   · rintro hxy _ ⟨i, rfl⟩; exact (hg_rp (eIdx i)).le_of_rel hxy
@@ -314,8 +322,8 @@ theorem exists_finite_bijectiveRichterPelegMultiUtility_card_le (X : Type*) [Par
       have hi_eq : u i = g (some p) := by simp [u, i]
       exact hi_eq ▸ hle (u i) ⟨i, rfl⟩
     have hsxy : sSep p x y :=
-      ((rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).2.1 x y).mpr hxy_le
-    exact hxy ((hsSep p).1.2.1 x y hsxy (hbaSep p) ▸ le_refl x)
+      ((rankUtilityOfLinearExtension (sSep p) (hsSep p) (hleSep p)).property.1 x y).mpr hxy_le
+    exact hxy ((hsSep p).toIsPartialOrder.toAntisymm.antisymm x y hsxy (hbaSep p) ▸ le_refl x)
   · rintro _ ⟨i, rfl⟩; exact hg_rp (eIdx i)
   · rintro _ ⟨i, rfl⟩; exact hg_bij (eIdx i)
 
@@ -398,15 +406,15 @@ theorem antichain_finite_and_ncard_le_of_chain_cover {R : X → X → Prop} {m :
     {C : Fin m → Set X} (hcov : (⋃ i : Fin m, C i) = Set.univ)
     (hchain : ∀ i : Fin m, (C i).Pairwise fun x y ↦ R x y ∨ R y x)
     {s : Set X} (hs : IsAntichain R s) : s.Finite ∧ s.ncard ≤ m := by
-  have hmem : ∀ x : s, ∃ i : Fin m, x.1 ∈ C i :=
-    fun x ↦ Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ x.1)
+  have hmem : ∀ x : s, ∃ i : Fin m, x.val ∈ C i :=
+    fun x ↦ Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ x.val)
   choose idx hidx using hmem
   have hinj : Function.Injective idx := by
     intro x y hxy
     by_contra hne
-    have hval_ne : x.1 ≠ y.1 := Subtype.coe_ne_coe.mpr hne
-    have hcomp : R x.1 y.1 ∨ R y.1 x.1 := hchain (idx x) (hidx x) (hxy ▸ hidx y) hval_ne
-    exact hcomp.elim (hs x.2 y.2 hval_ne) (hs y.2 x.2 hval_ne.symm)
+    have hval_ne : x.val ≠ y.val := Subtype.coe_ne_coe.mpr hne
+    have hcomp : R x.val y.val ∨ R y.val x.val := hchain (idx x) (hidx x) (hxy ▸ hidx y) hval_ne
+    exact hcomp.elim (hs x.property y.property hval_ne) (hs y.property x.property hval_ne.symm)
   have _ : Finite s := Finite.of_injective idx hinj
   refine ⟨Set.toFinite s, ?_⟩
   rw [Set.ncard_def, ← Nat.card_fin m]

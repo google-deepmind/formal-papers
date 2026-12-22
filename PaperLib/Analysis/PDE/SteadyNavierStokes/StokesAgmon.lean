@@ -145,24 +145,24 @@ end Helpers
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- High-priority local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instStokesNormedAddCommGroup :
+/-- Local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instStokesNormedAddCommGroup :
     NormedAddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instStokesInnerProductSpace :
+/-- Local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instStokesInnerProductSpace :
     InnerProductSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instStokesNormedSpace :
+/-- Local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instStokesNormedSpace :
     NormedSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instStokesAddCommGroup :
+/-- Local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instStokesAddCommGroup :
     AddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `Module` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instStokesModule :
+/-- Local `Module` shortcut on `SobolevH10Vec Ω`. -/
+local instance instStokesModule :
     Module ℝ (SobolevH10Vec Ω) := inferInstance
 
 private def restrictMeas (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
@@ -216,11 +216,11 @@ theorem galerkinGradForm_def (Vh : Submodule ℝ (SobolevH10Vec Ω)) :
 
 @[simp, grind =]
 theorem galerkinGradForm_apply (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v : Vh) :
-    galerkinGradForm Vh u v = velocityGradForm Ω u.1 v.1 := by rfl
+    galerkinGradForm Vh u v = velocityGradForm Ω u.val v.val := by rfl
 
 @[simp, grind =]
 theorem formNorm_galerkinGradForm_eq (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u : Vh) :
-    formNorm (galerkinGradForm Vh) u = formNorm (velocityGradForm Ω) u.1 := by
+    formNorm (galerkinGradForm Vh) u = formNorm (velocityGradForm Ω) u.val := by
   rw [galerkinGradForm_def, formNorm_compl₁₂]; rfl
 
 theorem isInnerProductForm_galerkinGradForm (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
@@ -236,11 +236,11 @@ theorem galerkinL2Form_def (Vh : Submodule ℝ (SobolevH10Vec Ω)) :
 
 @[simp, grind =]
 theorem galerkinL2Form_apply (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v : Vh) :
-    galerkinL2Form Vh u v = velocityL2Form Ω u.1 v.1 := by rfl
+    galerkinL2Form Vh u v = velocityL2Form Ω u.val v.val := by rfl
 
 @[simp, grind =]
 theorem formNorm_galerkinL2Form_eq (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u : Vh) :
-    formNorm (galerkinL2Form Vh) u = formNorm (velocityL2Form Ω) u.1 := by
+    formNorm (galerkinL2Form Vh) u = formNorm (velocityL2Form Ω) u.val := by
   rw [galerkinL2Form_def, formNorm_compl₁₂]; rfl
 
 theorem isInnerProductForm_galerkinL2Form (Vh : Submodule ℝ (SobolevH10Vec Ω)) :
@@ -269,14 +269,14 @@ theorem velocityDiscreteStokesOp_spec (Vh : Submodule ℝ (SobolevH10Vec Ω))
 def SatisfiesDiscreteStokesAgmon (Vh : Submodule ℝ (SobolevH10Vec Ω)) [FiniteDimensional ℝ Vh]
     (Cag : ℝ) : Prop :=
   0 ≤ Cag ∧ ∀ (w : Vh) (i j : Fin d),
-    MemLp (w1pPartialDerivL i (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) 3
+    MemLp (w1pPartialDerivL i (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) 3
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
-    MemLp (W1p.value (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
+    MemLp (W1p.value (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
-    (eLpNorm (w1pPartialDerivL i (w.1 j : W1p volume Ω 2) :
+    (eLpNorm (w1pPartialDerivL i (w.val j : W1p volume Ω 2) :
       EuclideanSpace ℝ (Fin d) → ℝ) 3
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).toReal +
-    (eLpNorm (W1p.value (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
+    (eLpNorm (W1p.value (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).toReal ≤
       Cag * Real.sqrt (formNorm (galerkinGradForm Vh) w) *
         Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w))
@@ -284,14 +284,14 @@ def SatisfiesDiscreteStokesAgmon (Vh : Submodule ℝ (SobolevH10Vec Ω)) [Finite
 theorem satisfiesDiscreteStokesAgmon_iff (Vh : Submodule ℝ (SobolevH10Vec Ω))
     [FiniteDimensional ℝ Vh] (Cag : ℝ) :
     SatisfiesDiscreteStokesAgmon Vh Cag ↔ 0 ≤ Cag ∧ ∀ (w : Vh) (i j : Fin d),
-      MemLp (w1pPartialDerivL i (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) 3
+      MemLp (w1pPartialDerivL i (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) 3
         (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
-      MemLp (W1p.value (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
+      MemLp (W1p.value (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
         (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
-      (eLpNorm (w1pPartialDerivL i (w.1 j : W1p volume Ω 2) :
+      (eLpNorm (w1pPartialDerivL i (w.val j : W1p volume Ω 2) :
         EuclideanSpace ℝ (Fin d) → ℝ) 3
         (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).toReal +
-      (eLpNorm (W1p.value (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
+      (eLpNorm (W1p.value (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
         (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).toReal ≤
         Cag * Real.sqrt (formNorm (galerkinGradForm Vh) w) *
           Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w)) := by rfl
@@ -349,7 +349,7 @@ private theorem bumpSingleVec_memLp (hb : IsBounded (Ω : Set (EuclideanSpace �
       dsimp only [pderivAt, restrictMeas]; rw [hu, map_zero]; exact Lp.coeFn_zero _ _ _
     have hae_v : valAt (bumpSingleVec i₀ φ) j =ᵐ[restrictMeas Ω] 0 := by
       dsimp only [valAt, restrictMeas]
-      rw [← W1p.valueL_apply, hu, map_zero]
+      rw [hu, map_zero]
       exact Lp.coeFn_zero _ _ _
     exact ⟨(MemLp.zero (p := 3)).ae_eq hae_d.symm, (MemLp.zero (p := ⊤)).ae_eq hae_v.symm⟩
 
@@ -411,12 +411,12 @@ theorem exists_nontrivial_satisfiesDiscreteStokesAgmon
     div_pos (add_pos_of_nonneg_of_pos hS₀_nn zero_lt_one) hR₀
   refine ⟨Vh, inferInstance, Submodule.nontrivial_span_singleton hu₀_ne, _,
     hCag_pos, hCag_pos.le, fun w i j ↦ ?_⟩
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.2
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.property
   have hw : w = c • b₀ := Subtype.ext hc.symm
   have hmem := bumpSingleVec_memLp hb i₀ φ i j
-  have hae_d : pderivAt w.1 i j =ᵐ[restrictMeas Ω] c • pderivAt (bumpSingleVec i₀ φ) i j := by
+  have hae_d : pderivAt w.val i j =ᵐ[restrictMeas Ω] c • pderivAt (bumpSingleVec i₀ φ) i j := by
     rw [← hc]; exact (w1pPartialDerivL_smul_ae c (bumpSingleVec i₀ φ) i j).mono fun _ hx ↦ hx
-  have hae_v : valAt w.1 j =ᵐ[restrictMeas Ω] c • valAt (bumpSingleVec i₀ φ) j := by
+  have hae_v : valAt w.val j =ᵐ[restrictMeas Ω] c • valAt (bumpSingleVec i₀ φ) j := by
     rw [← hc]; exact (w1p_value_smul_ae c (bumpSingleVec i₀ φ) j).mono fun _ hx ↦ hx
   refine ⟨(hmem.1.const_smul c).ae_eq hae_d.symm, (hmem.2.const_smul c).ae_eq hae_v.symm, ?_⟩
   have hle_S₀ : term i j ≤ S₀ :=
@@ -424,8 +424,8 @@ theorem exists_nontrivial_satisfiesDiscreteStokesAgmon
       (Finset.mem_univ j)).trans
       (Finset.single_le_sum (f := fun i' ↦ ∑ j' : Fin d, term i' j')
         (fun i' _ ↦ Finset.sum_nonneg fun j' _ ↦ hterm_nn i' j') (Finset.mem_univ i))
-  have hlhs : (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal +
-      (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal ≤ |c| * S₀ := by
+  have hlhs : (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal +
+      (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal ≤ |c| * S₀ := by
     rw [eLpNorm_congr_ae hae_d, eLpNorm_congr_ae hae_v, eLpNorm_const_smul, eLpNorm_const_smul,
       ENNReal.toReal_mul, ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs, ← mul_add]
     exact mul_le_mul_of_nonneg_left hle_S₀ (abs_nonneg c)
@@ -435,8 +435,8 @@ theorem exists_nontrivial_satisfiesDiscreteStokesAgmon
       |c| * formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh b₀) := by
     rw [hw, LinearMap.map_smul, formNorm_smul]
   have hrhs := stokesAgmon_scale_rhs S₀ hR₀ hfg hfd
-  change (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal +
-      (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal ≤ _
+  change (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal +
+      (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal ≤ _
   exact hlhs.trans ((mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one)
     (abs_nonneg c)).trans_eq hrhs.symm)
 
@@ -446,12 +446,12 @@ theorem not_satisfiesDiscreteStokesAgmon_zero_of_nontrivial (hd1 : 1 ≤ d)
     (Vh : Submodule ℝ (SobolevH10Vec Ω)) [FiniteDimensional ℝ Vh] [Nontrivial Vh] :
     ¬ SatisfiesDiscreteStokesAgmon Vh 0 := fun ⟨_, hAg⟩ ↦ by
   obtain ⟨w, hw⟩ := exists_ne (0 : Vh)
-  have hval0 : sobolevH10VecValueL w.1 = 0 := PiLp.ext fun j ↦ Lp.ext <| by
+  have hval0 : sobolevH10VecValueL w.val = 0 := PiLp.ext fun j ↦ Lp.ext <| by
     have hle := (hAg w ⟨0, hd1⟩ j).2.2
     rw [zero_mul, zero_mul] at hle
-    have htop0 : (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal = 0 :=
+    have htop0 : (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal = 0 :=
       le_antisymm ((le_add_of_nonneg_left ENNReal.toReal_nonneg).trans hle) ENNReal.toReal_nonneg
-    have he0 : eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω) = 0 :=
+    have he0 : eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω) = 0 :=
       (ENNReal.toReal_eq_zero_iff _).mp htop0 |>.resolve_right (hAg w ⟨0, hd1⟩ j).2.1.eLpNorm_ne_top
     rw [sobolevH10VecValueL_apply]
     exact ((eLpNorm_eq_zero_iff ENNReal.top_ne_zero).mp he0).trans (Lp.coeFn_zero _ _ _).symm
@@ -480,7 +480,7 @@ theorem exists_abs_temamTrilinearForm_le_higherOrder
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
     (Vh : Submodule ℝ (SobolevH10Vec Ω)) [FiniteDimensional ℝ Vh] {Cag : ℝ}
     (hAg : SatisfiesDiscreteStokesAgmon Vh Cag) :
-    ∃ c > 0, ∀ (v z : SobolevH10Vec Ω) (w : Vh), |temamTrilinearForm hb hd1 hd3 v w.1 z| ≤
+    ∃ c > 0, ∀ (v z : SobolevH10Vec Ω) (w : Vh), |temamTrilinearForm hb hd1 hd3 v w.val z| ≤
       c * formNorm (velocityL2Form Ω) v * Real.sqrt (formNorm (galerkinGradForm Vh) w) *
         Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w)) *
         formNorm (velocityGradForm Ω) z :=
@@ -497,31 +497,31 @@ theorem exists_abs_temamTrilinearForm_le_higherOrder
       Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w))
     have hRw : 0 ≤ Rw := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     have hAg_le (i j : Fin d) :
-        (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal ≤ Cag * Rw ∧
-          (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
-      have hsum : (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal +
-          (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
+        (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal ≤ Cag * Rw ∧
+          (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
+      have hsum : (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal +
+          (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
         simpa only [pderivAt, valAt, restrictMeas, mul_assoc] using (hAg.2 w i j).2.2
       exact ⟨le_trans (le_add_of_nonneg_right ENNReal.toReal_nonneg) hsum,
         le_trans (le_add_of_nonneg_left ENNReal.toReal_nonneg) hsum⟩
-    have h1 : |sobolevConvectiveForm hb hd1 hd3 v w.1 z| ≤
+    have h1 : |sobolevConvectiveForm hb hd1 hd3 v w.val z| ≤
         (d : ℝ) ^ 2 * C6 * Cag * formNorm (velocityL2Form Ω) v * Rw *
           formNorm (velocityGradForm Ω) z := by
       rw [sobolevConvectiveForm_apply]
       change |∑ i : Fin d, ∑ j : Fin d, ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-        valAt v i x * pderivAt w.1 i j x * valAt z j x| ≤ _
+        valAt v i x * pderivAt w.val i j x * valAt z j x| ≤ _
       have hsum_le := abs_sum_sum_le (fun i j : Fin d ↦
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-          valAt v i x * pderivAt w.1 i j x * valAt z j x)
+          valAt v i x * pderivAt w.val i j x * valAt z j x)
         (C6 * (Cag * Rw) * formNorm (velocityL2Form Ω) v * formNorm (velocityGradForm Ω) z)
         fun i j ↦ by
           have hcongr : (∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-              valAt v i x * pderivAt w.1 i j x * valAt z j x) =
+              valAt v i x * pderivAt w.val i j x * valAt z j x) =
               ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-                pderivAt w.1 i j x * valAt z j x * valAt v i x :=
+                pderivAt w.val i j x * valAt z j x * valAt v i x :=
             integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by dsimp only; ring)
           rw [hcongr]
-          have hmem3 : MemLp (pderivAt w.1 i j) 3 (restrictMeas Ω) := (hAg.2 w i j).1
+          have hmem3 : MemLp (pderivAt w.val i j) 3 (restrictMeas Ω) := (hAg.2 w i j).1
           have hhold := (integrable_and_abs_integral_mul_mul_le (s := 2) hmem3
             (component_memLp_six hd1 hd3 hb z j) (Lp.memLp (W1p.value (v i : W1p volume Ω 2)))).2
           have hz6 : (eLpNorm (valAt z j) 6 (restrictMeas Ω)).toReal ≤
@@ -534,18 +534,18 @@ theorem exists_abs_temamTrilinearForm_le_higherOrder
             (eLpNorm_value_two_le_formNorm_L2 v i) hhold
       rw [Fintype.card_fin] at hsum_le
       exact hsum_le.trans_eq (by ring)
-    have h2 : |sobolevConvectiveForm hb hd1 hd3 v z w.1| ≤
+    have h2 : |sobolevConvectiveForm hb hd1 hd3 v z w.val| ≤
         (d : ℝ) ^ 2 * Cag * formNorm (velocityL2Form Ω) v * Rw *
           formNorm (velocityGradForm Ω) z := by
       rw [sobolevConvectiveForm_apply]
       change |∑ i : Fin d, ∑ j : Fin d, ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-        valAt v i x * pderivAt z i j x * valAt w.1 j x| ≤ _
+        valAt v i x * pderivAt z i j x * valAt w.val j x| ≤ _
       have hsum_le := abs_sum_sum_le (fun i j : Fin d ↦
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-          valAt v i x * pderivAt z i j x * valAt w.1 j x)
+          valAt v i x * pderivAt z i j x * valAt w.val j x)
         ((Cag * Rw) * formNorm (velocityL2Form Ω) v * formNorm (velocityGradForm Ω) z)
         fun i j ↦ by
-          have hmem_top : MemLp (valAt w.1 j) ⊤ (restrictMeas Ω) := (hAg.2 w i j).2.1
+          have hmem_top : MemLp (valAt w.val j) ⊤ (restrictMeas Ω) := (hAg.2 w i j).2.1
           have hhold := (integrable_and_abs_integral_mul_mul_le_mid (s := 2)
             (Lp.memLp (W1p.value (v i : W1p volume Ω 2)))
             (Lp.memLp (w1pPartialDerivL i (z j : W1p volume Ω 2))) hmem_top).2
@@ -608,7 +608,7 @@ theorem exists_abs_temamTrilinearForm_le_stokesAgmon_L2
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
     (Vh : Submodule ℝ (SobolevH10Vec Ω)) [FiniteDimensional ℝ Vh] {Cag : ℝ}
     (hAg : SatisfiesDiscreteStokesAgmon Vh Cag) :
-    ∃ Cs > 0, ∀ (v z : SobolevH10Vec Ω) (w : Vh), |temamTrilinearForm hb hd1 hd3 v w.1 z| ≤
+    ∃ Cs > 0, ∀ (v z : SobolevH10Vec Ω) (w : Vh), |temamTrilinearForm hb hd1 hd3 v w.val z| ≤
       Cs * formNorm (velocityGradForm Ω) v * Real.sqrt (formNorm (galerkinGradForm Vh) w) *
         Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w)) *
         formNorm (velocityL2Form Ω) z :=
@@ -624,33 +624,33 @@ theorem exists_abs_temamTrilinearForm_le_stokesAgmon_L2
     set Rw : ℝ := Real.sqrt (formNorm (galerkinGradForm Vh) w) *
       Real.sqrt (formNorm (galerkinL2Form Vh) (velocityDiscreteStokesOp Vh w))
     have hRw : 0 ≤ Rw := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    have h1 : |sobolevConvectiveForm hb hd1 hd3 v w.1 z| ≤
+    have h1 : |sobolevConvectiveForm hb hd1 hd3 v w.val z| ≤
         (d : ℝ) ^ 2 * C6 * Cag * formNorm (velocityGradForm Ω) v * Rw *
           formNorm (velocityL2Form Ω) z := by
       rw [sobolevConvectiveForm_apply]
       change |∑ i : Fin d, ∑ j : Fin d, ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-        valAt v i x * pderivAt w.1 i j x * valAt z j x| ≤ _
+        valAt v i x * pderivAt w.val i j x * valAt z j x| ≤ _
       have hsum_le := abs_sum_sum_le (fun i j : Fin d ↦
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-          valAt v i x * pderivAt w.1 i j x * valAt z j x)
+          valAt v i x * pderivAt w.val i j x * valAt z j x)
         (C6 * (Cag * Rw) * formNorm (velocityL2Form Ω) z * formNorm (velocityGradForm Ω) v)
         fun i j ↦ by
           have hcongr : (∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-              valAt v i x * pderivAt w.1 i j x * valAt z j x) =
+              valAt v i x * pderivAt w.val i j x * valAt z j x) =
               ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
-                pderivAt w.1 i j x * valAt v i x * valAt z j x :=
+                pderivAt w.val i j x * valAt v i x * valAt z j x :=
             integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by dsimp only; ring)
           rw [hcongr]
-          have hmem3 : MemLp (pderivAt w.1 i j) 3 (restrictMeas Ω) := (hAg.2 w i j).1
+          have hmem3 : MemLp (pderivAt w.val i j) 3 (restrictMeas Ω) := (hAg.2 w i j).1
           have hhold := (integrable_and_abs_integral_mul_mul_le (s := 2) hmem3
             (component_memLp_six hd1 hd3 hb v i) (Lp.memLp (W1p.value (z j : W1p volume Ω 2)))).2
           have hv6 : (eLpNorm (valAt v i) 6 (restrictMeas Ω)).toReal ≤
               C6 * formNorm (velocityGradForm Ω) v :=
             (eLpNorm_component_six_le_velocityL6Norm
               (memLp_six_velocityValFun hd1 hd3 hb v) i).trans (hL6 v)
-          have hw3 : (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal ≤ Cag * Rw := by
-            have hsum : (eLpNorm (pderivAt w.1 i j) 3 (restrictMeas Ω)).toReal +
-                (eLpNorm (valAt w.1 j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
+          have hw3 : (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal ≤ Cag * Rw := by
+            have hsum : (eLpNorm (pderivAt w.val i j) 3 (restrictMeas Ω)).toReal +
+                (eLpNorm (valAt w.val j) ⊤ (restrictMeas Ω)).toReal ≤ Cag * Rw := by
               simpa only [pderivAt, valAt, restrictMeas, mul_assoc] using (hAg.2 w i j).2.2
             exact le_trans (le_add_of_nonneg_right ENNReal.toReal_nonneg) hsum
           exact prod3_le_reassoc1 ENNReal.toReal_nonneg
@@ -659,10 +659,10 @@ theorem exists_abs_temamTrilinearForm_le_stokesAgmon_L2
             (eLpNorm_value_two_le_formNorm_L2 z j) hhold
       rw [Fintype.card_fin] at hsum_le
       exact hsum_le.trans_eq (by ring)
-    have hw_top (j : Fin d) : MemLp (W1p.value (w.1 j : W1p volume Ω 2) :
+    have hw_top (j : Fin d) : MemLp (W1p.value (w.val j : W1p volume Ω 2) :
           EuclideanSpace ℝ (Fin d) → ℝ) ⊤
           (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) ∧
-        (eLpNorm (W1p.value (w.1 j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
+        (eLpNorm (W1p.value (w.val j : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) ⊤
           (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).toReal ≤ Cag * Rw := by
       have hsum := (hAg.2 w ⟨0, hd1⟩ j).2.2; rw [mul_assoc] at hsum
       exact ⟨(hAg.2 w ⟨0, hd1⟩ j).2.1, le_trans (le_add_of_nonneg_left ENNReal.toReal_nonneg) hsum⟩
@@ -687,7 +687,7 @@ theorem exists_abs_temamTrilinearForm_discreteStokes_le
   (exists_abs_temamTrilinearForm_le_stokesAgmon_L2 hb hd1 hd3 Vh hAg).elim fun Cs ⟨hCs, hbd⟩ ↦
     ⟨Cs, hCs, fun v w ↦ by
       simpa only [galerkinTemamForm_apply, formNorm_galerkinGradForm_eq,
-        formNorm_galerkinL2Form_eq] using hbd v.1 (velocityDiscreteStokesOp Vh w).1 w⟩
+        formNorm_galerkinL2Form_eq] using hbd v.val (velocityDiscreteStokesOp Vh w).val w⟩
 
 end GalerkinFormsAndStokesAgmon
 

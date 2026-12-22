@@ -42,6 +42,11 @@ factorizations for $1 < a < 2$.
   `TauCeti.integralRowSquare`, `TauCeti.integral_colSquare_quartic_energy`,
   `TauCeti.integral_rowSquare_quartic_energy`, `TauCeti.exists_finiteRank_colSquare_factorization`,
   `TauCeti.exists_finiteRank_rowSquare_factorization`.
+
+## References
+
+* Longfa Sun, Zhendong Xu, Hao Zhang, *Hypercontractivity for a family of quantum
+  Ornstein-Uhlenbeck semigroups*, arXiv:2602.16329 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,9 +334,9 @@ theorem exists_finiteRank_norm_sub_lt {p : ℝ} {hp : 1 ≤ p} (A : SchattenSpac
     tsum_nonneg fun i ↦ by dsimp [tail]; split_ifs <;> positivity
   have htail_lt : (∑' i : s, tail i) < ε ^ p := by
     let U : Set ↑s := (↑F₀ : Set ↑s)ᶜ
-    have h2 : (∑' i : U, ‖T (b i.1)‖ ^ p) = ∑' i : s, tail i := by
+    have h2 : (∑' i : U, ‖T (b i.val)‖ ^ p) = ∑' i : s, tail i := by
       rw [← tsum_subtype_eq_of_support_subset (s := U)]
-      · exact tsum_congr fun i ↦ by simp [tail, show i.1 ∉ F₀ from i.2]
+      · exact tsum_congr fun i ↦ by simp [tail, show i.val ∉ F₀ from i.property]
       · intro i hi hmem; exact hi (by simp [tail, show i ∈ F₀ from by simpa [U] using hmem])
     have hdist := hF₀ F₀ le_rfl
     rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.2
@@ -1079,9 +1084,9 @@ private lemma exists_finite_support_eigenbasis (S : H →L[ℂ] H)
     rw [hb]; exact Module.End.mem_eigenspace_iff.mp (hev k).1
   refine ⟨s, b, ν, hSb, ?_⟩
   let g : {k : s | ν k ≠ 0} → LinearMap.range (S : H →ₗ[ℂ] H) := fun k ↦
-    ⟨b k.1, ⟨(ν k.1)⁻¹ • b k.1, by
-      change S ((ν k.1)⁻¹ • b k.1) = b k.1
-      rw [map_smul, hSb k.1, smul_smul, inv_mul_cancel₀ k.2, one_smul]⟩⟩
+    ⟨b k.val, ⟨(ν k.val)⁻¹ • b k.val, by
+      change S ((ν k.val)⁻¹ • b k.val) = b k.val
+      rw [map_smul, hSb k.val, smul_smul, inv_mul_cancel₀ k.property, one_smul]⟩⟩
   exact Set.finite_coe_iff.mp (LinearIndependent.of_comp (v := g)
     (LinearMap.range (S : H →ₗ[ℂ] H)).subtype
     (b.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective)).finite
@@ -1112,11 +1117,11 @@ private lemma colSquare_factorization_of_eigenbasis {ι s : Type*} [Fintype ι]
     sum_rankOne_basis_apply b J (fun j ↦ (d j : ℂ)) b k
   have hdiag_gauge (d : s → ℝ) (p : ℝ) (hp : 1 ≤ p) (hd : ∀ k ∈ J, 0 ≤ d k) :
       ((schatten ℂ p hp).gauge (diagOp d)).toReal = (∑ k ∈ J, d k ^ p) ^ (1 / p) := by
-    have hJo : Orthonormal ℂ (fun k : J ↦ b k.1) :=
+    have hJo : Orthonormal ℂ (fun k : J ↦ b k.val) :=
       b.orthonormal.comp Subtype.val Subtype.val_injective
-    rw [show diagOp d = ∑ k : J, (d k.1 : ℂ) • rankOne ℂ (b k.1) (b k.1) from
+    rw [show diagOp d = ∑ k : J, (d k.val : ℂ) • rankOne ℂ (b k.val) (b k.val) from
         (Finset.sum_coe_sort J (fun k ↦ (d k : ℂ) • rankOne ℂ (b k) (b k))).symm,
-      toReal_gauge_schatten_sum_rankOne_nonneg p hp hJo hJo (fun k ↦ hd k.1 k.2),
+      toReal_gauge_schatten_sum_rankOne_nonneg p hp hJo hJo (fun k ↦ hd k.val k.property),
       Finset.sum_coe_sort J (fun k ↦ d k ^ p)]
   let B := diagOp (fun k ↦ lam k ^ (1 - a / 2))
   let Mpinv := diagOp (fun k ↦ lam k ^ (a / 2 - 1))

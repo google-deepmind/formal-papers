@@ -48,6 +48,11 @@ closed intervals `Set.Icc a b`.
 - `Filter.exists_liminf_lt_limsup_mul_of_tendsto_nonpos_real`: non-vacuity witness on
   $\mathbb{N} \to \mathbb{R}$ along `Filter.atTop` exhibiting strict oscillation and reversal of
   `Filter.liminf` and `Filter.limsup` under a non-constant negative-limit factor.
+
+## References
+
+* Grahame Erskine, Terry Griggs, Jozef Širáň, *Fragments in symmetric configurations with block
+  size 3*, arXiv:2108.06795 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

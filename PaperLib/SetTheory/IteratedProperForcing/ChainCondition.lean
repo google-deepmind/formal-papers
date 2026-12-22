@@ -50,7 +50,8 @@ private def funcUniqForm : Language.set.Formula (Fin 1) :=
 
 private theorem realize_funcUniqForm {M : ZFClass.{u}} (hM : M.IsZFModel) (f : M) :
     funcUniqForm.Realize (fun _ ↦ f) ↔
-      ∀ a b₁ b₂ : M, ZFSet.pair a.1 b₁.1 ∈ f.1 → ZFSet.pair a.1 b₂.1 ∈ f.1 → b₁ = b₂ := by
+      ∀ a b₁ b₂ : M, ZFSet.pair a.val b₁.val ∈ f.val → ZFSet.pair a.val b₂.val ∈ f.val →
+          b₁ = b₂ := by
   let hrud := hM.isRudimentaryClosed
   rw [Formula.Realize]
   simp only [funcUniqForm, BoundedFormula.realize_all, BoundedFormula.realize_imp,
@@ -58,15 +59,15 @@ private theorem realize_funcUniqForm {M : ZFClass.{u}} (hM : M.IsZFModel) (f : M
     Term.realize_var, Sum.elim_inl, Sum.elim_inr]
   constructor
   · intro h a b₁ b₂ h1 h2
-    have hres := h a b₁ b₂ ⟨ZFSet.pair a.1 b₁.1, hrud.pair_mem a.2 b₁.2⟩
-      ⟨ZFSet.pair a.1 b₂.1, hrud.pair_mem a.2 b₂.2⟩ (by simp [Fin.snoc])
+    have hres := h a b₁ b₂ ⟨ZFSet.pair a.val b₁.val, hrud.pair_mem a.property b₁.property⟩
+      ⟨ZFSet.pair a.val b₂.val, hrud.pair_mem a.property b₂.property⟩ (by simp [Fin.snoc])
       (by simpa [Fin.snoc] using h1) (by simp [Fin.snoc]) (by simpa [Fin.snoc] using h2)
     simpa [Fin.snoc] using hres
   · intro h a b₁ b₂ w₁ w₂ hw₁ h1 hw₂ h2
-    have hw₁' : w₁.1 = ZFSet.pair a.1 b₁.1 := by simpa [Fin.snoc] using hw₁
-    have hw₂' : w₂.1 = ZFSet.pair a.1 b₂.1 := by simpa [Fin.snoc] using hw₂
-    have h1' : w₁.1 ∈ f.1 := by simpa [Fin.snoc] using h1
-    have h2' : w₂.1 ∈ f.1 := by simpa [Fin.snoc] using h2
+    have hw₁' : w₁.val = ZFSet.pair a.val b₁.val := by simpa [Fin.snoc] using hw₁
+    have hw₂' : w₂.val = ZFSet.pair a.val b₂.val := by simpa [Fin.snoc] using hw₂
+    have h1' : w₁.val ∈ f.val := by simpa [Fin.snoc] using h1
+    have h2' : w₂.val ∈ f.val := by simpa [Fin.snoc] using h2
     simpa [Fin.snoc] using h a b₁ b₂ (hw₁' ▸ h1') (hw₂' ▸ h2')
 
 private theorem forces_funcUniqForm_apply {M : ZFClass.{u}} (hM : M.IsZFModel)
@@ -139,14 +140,14 @@ theorem IsZFCModel.cc_exists_covering {M : ZFClass.{u}} (hM : M.IsZFCModel)
       (fun _ : Fin 1 ↦ (⟨ZFSet.nameVal G τ, ⟨τ, hτM, rfl⟩⟩ : M.genericExtension G)) := by
     rw [realize_funcUniqForm hMGzf]
     intro a b₁ b₂ h1 h2
-    exact Subtype.ext (hfFunc.isZFPartialFunc.2 a.1 b₁.1 b₂.1 h1 h2)
+    exact Subtype.ext (hfFunc.isZFPartialFunc.2 a.val b₁.val b₂.val h1 h2)
   obtain ⟨p₀, hp₀G, hp₀for⟩ :=
     (forces_formula_truth_iff hzf hP hpSet hleSet hG (fun _ : Fin 1 ↦ ⟨τ, hτM⟩)
       funcUniqForm).mp hreal
   have hp₀ : p₀ ∈ pSet := hG.1 p₀ hp₀G
   have hp₀M : p₀ ∈ M := htr.mem_of_mem hpSet hp₀
   obtain ⟨cf, hcfM, hcfpf, _, hcfval⟩ := hzf.exists_checkName_func hone (hrud.prod_mem hAM hBM)
-  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).1 (xs 1).1 τ :=
+  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).val (xs 1).val τ :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
@@ -155,16 +156,16 @@ theorem IsZFCModel.cc_exists_covering {M : ZFClass.{u}} (hM : M.IsZFCModel)
   let QRel : ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → Prop := fun a b q ↦
     q ∈ pSet ∧ ZFSet.pair q p₀ ∈ leSet ∧ ∃ w, w = ZFSet.pair a b ∧
       ∃ c, ZFSet.pair w c ∈ cf ∧ ForcesMem pSet leSet q c τ
-  have hQRelDef : ModelDef M 3 fun xs ↦ QRel (xs 0).1 (xs 1).1 (xs 2).1 :=
+  have hQRelDef : ModelDef M 3 fun xs ↦ QRel (xs 0).val (xs 1).val (xs 2).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [QRel, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       constructor
       · rintro ⟨hq, hqp, w, hw, c, hwc, hf⟩
-        exact ⟨hq, hqp, ⟨w, hw ▸ hrud.pair_mem (xs 0).2 (xs 1).2⟩, hw,
+        exact ⟨hq, hqp, ⟨w, hw ▸ hrud.pair_mem (xs 0).property (xs 1).property⟩, hw,
           ⟨c, pfa_pairR_mem htr (htr.mem_of_mem hcfM hwc)⟩, hwc, hf⟩
       · rintro ⟨hq, hqp, w, hw, c, hwc, hf⟩
-        exact ⟨hq, hqp, w.1, hw, c.1, hwc, hf⟩) <|
+        exact ⟨hq, hqp, w.val, hw, c.val, hwc, hf⟩) <|
       (ModelDef.of_mem_const 2 ⟨pSet, hpSet⟩).and <|
       (((mDef_pairMem_const htr ⟨leSet, hleSet⟩ 1 0).fix ⟨p₀, hp₀M⟩).relabel ![2]).and <|
       ModelDef.ex <| ((uDef_isPair.toModelDef htr).relabel ![1, 2, 0]).and <|
@@ -180,11 +181,11 @@ theorem IsZFCModel.cc_exists_covering {M : ZFClass.{u}} (hM : M.IsZFCModel)
     · intro hf
       exact ⟨ZFSet.pair a b, rfl, ZFSet.checkName one (ZFSet.pair a b), hcfval _ hab, hf⟩
   let Possible : ZFSet.{u} → ZFSet.{u} → Prop := fun a b ↦ ∃ q, QRel a b q
-  have hPossDef : ModelDef M 2 fun xs ↦ Possible (xs 0).1 (xs 1).1 :=
+  have hPossDef : ModelDef M 2 fun xs ↦ Possible (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [Possible, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
-      exact ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, htr.mem_of_mem hpSet hq.1⟩, hq⟩, fun ⟨q, hq⟩ ↦ ⟨q.1, hq⟩⟩) <|
+      exact ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, htr.mem_of_mem hpSet hq.1⟩, hq⟩, fun ⟨q, hq⟩ ↦ ⟨q.val, hq⟩⟩) <|
       ModelDef.ex (hQRelDef.relabel ![1, 2, 0])
   let SOf : ZFSet.{u} → ZFSet.{u} := fun a ↦ B.sep (Possible a)
   have hSOfM : ∀ a ∈ M, SOf a ∈ M := fun a haM ↦
@@ -199,9 +200,9 @@ theorem IsZFCModel.cc_exists_covering {M : ZFClass.{u}} (hM : M.IsZFCModel)
       constructor
       · rintro ⟨a, ha, S, hS, hz, hiff⟩
         exact ⟨⟨a, htr.mem_of_mem hAM ha⟩, ha, ⟨S, htr.mem_of_mem hPBM hS⟩, hS, hz,
-          fun b hb ↦ hiff b.1 hb⟩
+          fun b hb ↦ hiff b.val hb⟩
       · rintro ⟨a, ha, S, hS, hz, hiff⟩
-        exact ⟨a.1, ha, S.1, hS, hz, fun b hb ↦ hiff ⟨b, htr.mem_of_mem hBM hb⟩ hb⟩) <|
+        exact ⟨a.val, ha, S.val, hS, hz, fun b hb ↦ hiff ⟨b, htr.mem_of_mem hBM hb⟩ hb⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨PB, hPBM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -342,10 +343,10 @@ theorem IsZFCModel.cc_preserves_regular_cardinals {M : ZFClass.{u}} (hM : M.IsZF
       hM.cc_exists_covering hcc hG hγM hlamM hfMG hfFunc
     let R : ZFSet.{u} → ZFSet.{u} → Prop := fun α β ↦
       ∀ S, ZFSet.pair α S ∈ F → ∀ c ∈ S, c ∈ β
-    have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).1 (xs 1).1 :=
+    have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).val (xs 1).val :=
       ModelDef.congr (fun xs ↦ by
         simp only [R, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        exact ⟨fun h S hS c hc ↦ h S.1 hS c.1 hc,
+        exact ⟨fun h S hS c hc ↦ h S.val hS c.val hc,
           fun h S hS c hc ↦
             have hSM : S ∈ M := pfa_pairR_mem htr (htr.mem_of_mem hFM hS)
             h ⟨S, hSM⟩ hS ⟨c, htr.mem_of_mem hSM hc⟩ hc⟩) <|
@@ -490,13 +491,13 @@ theorem IsZFCModel.modelCard_funcSpaceM_le_of_isModelSupercompact {M : ZFClass.{
       constructor
       · rintro ⟨f, hf, g, hg, hw, hiff⟩
         refine ⟨⟨f, htr.mem_of_mem hFS_AB hf⟩, hf, ⟨g, htr.mem_of_mem hFS_Aκ hg⟩, hg, hw,
-          fun a ha c hc ↦ (hiff a.1 ha c.1 hc).trans
+          fun a ha c hc ↦ (hiff a.val ha c.val hc).trans
             ⟨fun ⟨b, hb, h1, h2⟩ ↦ ⟨⟨b, htr.mem_of_mem hBM hb⟩, hb, h1, h2⟩,
-             fun ⟨b, hb, h1, h2⟩ ↦ ⟨b.1, hb, h1, h2⟩⟩⟩
+             fun ⟨b, hb, h1, h2⟩ ↦ ⟨b.val, hb, h1, h2⟩⟩⟩
       · rintro ⟨f, hf, g, hg, hw, hiff⟩
-        refine ⟨f.1, hf, g.1, hg, hw, fun a ha c hc ↦
+        refine ⟨f.val, hf, g.val, hg, hw, fun a ha c hc ↦
           (hiff ⟨a, htr.mem_of_mem hAM ha⟩ ha ⟨c, htr.mem_of_mem hκM hc⟩ hc).trans
-            ⟨fun ⟨b, hb, h1, h2⟩ ↦ ⟨b.1, hb, h1, h2⟩,
+            ⟨fun ⟨b, hb, h1, h2⟩ ↦ ⟨b.val, hb, h1, h2⟩,
              fun ⟨b, hb, h1, h2⟩ ↦ ⟨⟨b, htr.mem_of_mem hBM hb⟩, hb, h1, h2⟩⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨funcSpaceM M A B, hFS_AB⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨funcSpaceM M A κ.toZFSet, hFS_Aκ⟩).and <|
@@ -564,19 +565,19 @@ theorem IsZFCModel.modelCard_funcSpaceM_le_of_isModelSupercompact {M : ZFClass.{
     (hM.modelCard_le_iff_exists_injection hFS_AB hFS_Aκ).mpr ⟨φ, hφM, hφInj⟩
   -- Step 2: `funcSpaceM M A κ.toZFSet ⊆ ⋃_{γ < κ} funcSpaceM M A γ.toZFSet` has `modelCard ≤ κ`.
   let RFS : M → M → Prop := fun γ X ↦
-    ∀ f : M, f.1 ∈ X.1 ↔ ZFSet.IsFunc A γ.1 f.1
+    ∀ f : M, f.val ∈ X.val ↔ ZFSet.IsFunc A γ.val f.val
   have hRFSdef : ModelDef M 2 fun xs ↦ RFS (xs 0) (xs 1) :=
     ModelDef.congr (fun xs ↦ by
       simp only [RFS, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
       ModelDef.all <| (ModelDef.of_mem 0 2).iff
         (((uDef_isFunc.toModelDef htr).fix ⟨A, hAM⟩).relabel ![1, 0])
-  have hRFStot : ∀ γ : M, γ.1 ∈ κ.toZFSet → ∃! X : M, RFS γ X := fun γ _ ↦
-    ⟨⟨funcSpaceM M A γ.1, hzf.funcSpaceM_mem hAM γ.2⟩,
-      fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩,
+  have hRFStot : ∀ γ : M, γ.val ∈ κ.toZFSet → ∃! X : M, RFS γ X := fun γ _ ↦
+    ⟨⟨funcSpaceM M A γ.val, hzf.funcSpaceM_mem hAM γ.property⟩,
+      fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩,
       fun X hX ↦ Subtype.ext <| ZFSet.ext fun f ↦
         ⟨fun hf ↦ mem_funcSpaceM_iff.mpr
-            ⟨(hX ⟨f, htr.mem_of_mem X.2 hf⟩).mp hf, htr.mem_of_mem X.2 hf⟩,
+            ⟨(hX ⟨f, htr.mem_of_mem X.property hf⟩).mp hf, htr.mem_of_mem X.property hf⟩,
          fun hf ↦ let ⟨hfFunc, hfM⟩ := mem_funcSpaceM_iff.mp hf
             (hX ⟨f, hfM⟩).mpr hfFunc⟩⟩
   obtain ⟨Fam, hFamM, hFamIff⟩ := hRFSdef.replacement hzf.satisfiesReplacement hκM hRFStot
@@ -587,14 +588,14 @@ theorem IsZFCModel.modelCard_funcSpaceM_le_of_isModelSupercompact {M : ZFClass.{
       obtain ⟨o, ho, hγEq⟩ := Ordinal.mem_toZFSet_iff.mp hγκ
       refine ⟨o, ho, ?_⟩
       have hEq := (hRFStot γ hγκ).choose_spec.2 ⟨X, hXM⟩ hR |>.trans
-        ((hRFStot γ hγκ).choose_spec.2 ⟨funcSpaceM M A γ.1, hzf.funcSpaceM_mem hAM γ.2⟩
-          (fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩)).symm
+        ((hRFStot γ hγκ).choose_spec.2 ⟨funcSpaceM M A γ.val, hzf.funcSpaceM_mem hAM γ.property⟩
+          (fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩)).symm
       exact (congrArg Subtype.val hEq).trans (by rw [hγEq])
     · rintro ⟨γ, hγκ, rfl⟩
       have hγM : γ.toZFSet ∈ M := hzf.ord_mem_of_lt hγκ hκM
       exact ⟨hzf.funcSpaceM_mem hAM hγM, ⟨γ.toZFSet, hγM⟩,
         Ordinal.toZFSet_mem_toZFSet_iff.mpr hγκ,
-        fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩⟩
+        fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩⟩
   let surjSet := (κ.toZFSet.prod Fam).sep fun w ↦
     ∃ γ ∈ κ.toZFSet, ∃ X ∈ Fam, w = ZFSet.pair γ X ∧
       ∀ f ∈ M, f ∈ X ↔ ZFSet.IsFunc A γ f
@@ -604,9 +605,9 @@ theorem IsZFCModel.modelCard_funcSpaceM_le_of_isModelSupercompact {M : ZFClass.{
       constructor
       · rintro ⟨γ, hγ, X, hX, hw, hiff⟩
         exact ⟨⟨γ, htr.mem_of_mem hκM hγ⟩, hγ, ⟨X, htr.mem_of_mem hFamM hX⟩, hX, hw,
-          fun f ↦ hiff f.1 f.2⟩
+          fun f ↦ hiff f.val f.property⟩
       · rintro ⟨γ, hγ, X, hX, hw, hiff⟩
-        exact ⟨γ.1, hγ, X.1, hX, hw, fun f hf ↦ hiff ⟨f, hf⟩⟩) <|
+        exact ⟨γ.val, hγ, X.val, hX, hw, fun f hf ↦ hiff ⟨f, hf⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨κ.toZFSet, hκM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Fam, hFamM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (hRFSdef.relabel ![1, 0])).sep_mem
@@ -675,19 +676,19 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
   have hpSet := hcc.2.1; have hleSet := hcc.2.2.1; have hκM : κ.toZFSet ∈ M := hκ.2.1.1
   have hAM : antichainsM M pSet leSet ∈ M := hzf.antichainsM_mem hpSet hleSet
   -- Build `Fam = {funcSpaceM M α.toZFSet pSet | α < κ}` and `S = ⋃ Fam`.
-  let RFS : M → M → Prop := fun α X ↦ ∀ f : M, f.1 ∈ X.1 ↔ ZFSet.IsFunc α.1 pSet f.1
+  let RFS : M → M → Prop := fun α X ↦ ∀ f : M, f.val ∈ X.val ↔ ZFSet.IsFunc α.val pSet f.val
   have hRFSdef : ModelDef M 2 fun xs ↦ RFS (xs 0) (xs 1) :=
     ModelDef.congr (fun xs ↦ by
       simp only [RFS, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]) <|
       ModelDef.all <| (ModelDef.of_mem 0 2).iff
         ((((uDef_isFunc.toModelDef htr).relabel ![1, 0, 2]).fix ⟨pSet, hpSet⟩).relabel ![1, 0])
-  have hRFStot : ∀ α : M, α.1 ∈ κ.toZFSet → ∃! X : M, RFS α X := fun α _ ↦
-    ⟨⟨funcSpaceM M α.1 pSet, hzf.funcSpaceM_mem α.2 hpSet⟩,
-      fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩,
+  have hRFStot : ∀ α : M, α.val ∈ κ.toZFSet → ∃! X : M, RFS α X := fun α _ ↦
+    ⟨⟨funcSpaceM M α.val pSet, hzf.funcSpaceM_mem α.property hpSet⟩,
+      fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩,
       fun X hX ↦ Subtype.ext <| ZFSet.ext fun f ↦
         ⟨fun hf ↦ mem_funcSpaceM_iff.mpr
-            ⟨(hX ⟨f, htr.mem_of_mem X.2 hf⟩).mp hf, htr.mem_of_mem X.2 hf⟩,
+            ⟨(hX ⟨f, htr.mem_of_mem X.property hf⟩).mp hf, htr.mem_of_mem X.property hf⟩,
          fun hf ↦ let ⟨hfFunc, hfM⟩ := mem_funcSpaceM_iff.mp hf
             (hX ⟨f, hfM⟩).mpr hfFunc⟩⟩
   obtain ⟨Fam, hFamM, hFamIff⟩ := hRFSdef.replacement hzf.satisfiesReplacement hκM hRFStot
@@ -698,14 +699,15 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
       obtain ⟨o, ho, hαEq⟩ := Ordinal.mem_toZFSet_iff.mp hακ
       refine ⟨o, ho, ?_⟩
       have hEq := (hRFStot α hακ).choose_spec.2 ⟨X, hXM⟩ hR |>.trans
-        ((hRFStot α hακ).choose_spec.2 ⟨funcSpaceM M α.1 pSet, hzf.funcSpaceM_mem α.2 hpSet⟩
-          (fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩)).symm
+        ((hRFStot α hακ).choose_spec.2 ⟨funcSpaceM M α.val pSet, hzf.funcSpaceM_mem α.property
+            hpSet⟩
+          (fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩)).symm
       exact (congrArg Subtype.val hEq).trans (by rw [hαEq])
     · rintro ⟨α, hακ, rfl⟩
       have hαM : α.toZFSet ∈ M := hzf.ord_mem_of_lt hακ hκM
       exact ⟨hzf.funcSpaceM_mem hαM hpSet, ⟨α.toZFSet, hαM⟩,
         Ordinal.toZFSet_mem_toZFSet_iff.mpr hακ,
-        fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.2⟩⟩⟩
+        fun f ↦ by rw [mem_funcSpaceM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, f.property⟩⟩⟩
   let surjSet := (κ.toZFSet.prod Fam).sep fun w ↦
     ∃ α ∈ κ.toZFSet, ∃ X ∈ Fam, w = ZFSet.pair α X ∧ ∀ f ∈ M, f ∈ X ↔ ZFSet.IsFunc α pSet f
   have hsurjM : surjSet ∈ M :=
@@ -714,9 +716,9 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
       constructor
       · rintro ⟨α, hα, X, hX, hw, hiff⟩
         exact ⟨⟨α, htr.mem_of_mem hκM hα⟩, hα, ⟨X, htr.mem_of_mem hFamM hX⟩, hX, hw,
-          fun f ↦ hiff f.1 f.2⟩
+          fun f ↦ hiff f.val f.property⟩
       · rintro ⟨α, hα, X, hX, hw, hiff⟩
-        exact ⟨α.1, hα, X.1, hX, hw, fun f hf ↦ hiff ⟨f, hf⟩⟩) <|
+        exact ⟨α.val, hα, X.val, hX, hw, fun f hf ↦ hiff ⟨f, hf⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨κ.toZFSet, hκM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Fam, hFamM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (hRFSdef.relabel ![1, 0])).sep_mem
@@ -755,30 +757,31 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
       ((hM.modelCard_toZFSet_le hαM).trans_lt hακ) hpCard
   -- Restrict `S` to functions whose range is an antichain, and map `g ↦ pfaRn g`.
   let S' := S.sep fun g ↦ ZFSet.pfaRn g ∈ antichainsM M pSet leSet
-  have hRanDef : ModelDef M 2 fun xs ↦ (xs 1).1 = ZFSet.pfaRn (xs 0).1 :=
+  have hRanDef : ModelDef M 2 fun xs ↦ (xs 1).val = ZFSet.pfaRn (xs 0).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h y
         rw [h, ZFSet.pfa_mem_ran_i]
-        exact ⟨fun ⟨a, hay⟩ ↦ ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem (xs 0).2 hay)⟩, hay⟩,
-          fun ⟨a, hay⟩ ↦ ⟨a.1, hay⟩⟩
+        exact ⟨fun ⟨a, hay⟩ ↦ ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem (xs 0).property hay)⟩, hay⟩,
+          fun ⟨a, hay⟩ ↦ ⟨a.val, hay⟩⟩
       · intro h
         refine ZFSet.ext fun y ↦ ?_
         rw [ZFSet.pfa_mem_ran_i]
         constructor
         · intro hy
-          obtain ⟨a, hay⟩ := (h ⟨y, htr.mem_of_mem (xs 1).2 hy⟩).mp hy
-          exact ⟨a.1, hay⟩
+          obtain ⟨a, hay⟩ := (h ⟨y, htr.mem_of_mem (xs 1).property hy⟩).mp hy
+          exact ⟨a.val, hay⟩
         · rintro ⟨a, hay⟩
-          have hyM : y ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hay)
-          exact (h ⟨y, hyM⟩).mpr ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem (xs 0).2 hay)⟩, hay⟩) <|
+          have hyM : y ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hay)
+          exact (h ⟨y, hyM⟩).mpr ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem
+              (xs 0).property hay)⟩, hay⟩) <|
       ModelDef.all <| (ModelDef.of_mem 0 2).iff
         (ModelDef.ex ((uDef_pairMem.toModelDef htr).relabel ![0, 1, 2]))
   have hS'M : S' ∈ M :=
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-      exact ⟨fun h ↦ ⟨⟨ZFSet.pfaRn (xs 0).1, hzf.zfRan_mem (xs 0).2⟩, rfl, h⟩,
+      exact ⟨fun h ↦ ⟨⟨ZFSet.pfaRn (xs 0).val, hzf.zfRan_mem (xs 0).property⟩, rfl, h⟩,
         fun ⟨A, hA, hmem⟩ ↦ hA ▸ hmem⟩) <|
       ModelDef.ex <| (hRanDef.relabel ![1, 0]).and
         (ModelDef.of_mem_const 0 ⟨antichainsM M pSet leSet, hAM⟩)).sep_mem
@@ -792,7 +795,7 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
       · rintro ⟨g, hg, A, hA, hw, hEq⟩
         exact ⟨⟨g, htr.mem_of_mem hS'M hg⟩, hg, ⟨A, htr.mem_of_mem hAM hA⟩, hA, hw, hEq⟩
       · rintro ⟨g, hg, A, hA, hw, hEq⟩
-        exact ⟨g.1, hg, A.1, hA, hw, hEq⟩) <|
+        exact ⟨g.val, hg, A.val, hA, hw, hEq⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨S', hS'M⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨antichainsM M pSet leSet, hAM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (hRanDef.relabel ![1, 0])).sep_mem
@@ -829,9 +832,9 @@ theorem IsZFCModel.cc_modelCard_antichainsM_le {M : ZFClass.{u}} (hM : M.IsZFCMo
           constructor
           · rintro ⟨ξ, hξ, a, ha, hw, hcase⟩
             refine ⟨⟨ξ, htr.mem_of_mem hαM hξ⟩, hξ, ⟨a, htr.mem_of_mem hpSet ha⟩, ha, hw,
-              hcase.imp id fun ⟨hno, ha0⟩ ↦ ⟨fun a' ha' ↦ hno a'.1 ha', ha0⟩⟩
+              hcase.imp id fun ⟨hno, ha0⟩ ↦ ⟨fun a' ha' ↦ hno a'.val ha', ha0⟩⟩
           · rintro ⟨ξ, hξ, a, ha, hw, hcase⟩
-            refine ⟨ξ.1, hξ, a.1, ha, hw, hcase.imp id fun ⟨hno, ha0⟩ ↦
+            refine ⟨ξ.val, hξ, a.val, ha, hw, hcase.imp id fun ⟨hno, ha0⟩ ↦
               ⟨fun a' ha' ↦ hno ⟨a', htr.mem_of_mem hAM' ha'⟩ ha', ha0⟩⟩) <|
           ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨α.toZFSet, hαM⟩).and <|
           ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨pSet, hpSet⟩).and <|
@@ -928,7 +931,7 @@ theorem IsZFCModel.cc_modelCard_powersetM_omega_le {M : ZFClass.{u}} (hM : M.IsZ
   -- Build the nice-name assignment `psi : FS → Names` inside `M`.
   obtain ⟨cf, hcfM, hcfpf, _, hcfval⟩ := hzf.exists_checkName_func hone hωM
   let Rnice : M → M → Prop := fun F σ ↦
-    σ.1 = niceSubName one Ordinal.omega0.toZFSet pSet F.1
+    σ.val = niceSubName one Ordinal.omega0.toZFSet pSet F.val
   have hRniceDef : ModelDef M 2 fun xs ↦ Rnice (xs 0) (xs 1) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Rnice, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -941,26 +944,28 @@ theorem IsZFCModel.cc_modelCard_powersetM_omega_le {M : ZFClass.{u}} (hM : M.IsZ
           have hxM : x ∈ M := htr.mem_of_mem hωM hx
           have hcM : ZFSet.checkName one x ∈ M := hzf.pfa_check_mem hone hxM
           have hpM : p ∈ M := htr.mem_of_mem hpSet hp
-          have hAM' : A ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hxA)
+          have hAM' : A ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hxA)
           exact ⟨⟨x, hxM⟩, hx, ⟨ZFSet.checkName one x, hcM⟩, hcfval x hx, ⟨p, hpM⟩, hp, hz,
             ⟨A, hAM'⟩, hxA, hpA⟩
         · rintro ⟨x, hx, c, hxc, p, hp, hz, A, hxA, hpA⟩
-          have hcEq : c.1 = ZFSet.checkName one x.1 := hcfpf.2 x.1 c.1 _ hxc (hcfval x.1 hx)
-          exact ⟨x.1, hx, p.1, hp, hcEq ▸ hz, A.1, hxA, hpA⟩
+          have hcEq : c.val = ZFSet.checkName one x.val :=
+              hcfpf.2 x.val c.val _ hxc (hcfval x.val hx)
+          exact ⟨x.val, hx, p.val, hp, hcEq ▸ hz, A.val, hxA, hpA⟩
       · intro h
         refine ZFSet.ext fun z ↦ ?_
         rw [mem_niceSubName_iff]
         constructor
         · intro hz
           obtain ⟨x, hx, c, hxc, p, hp, hzEq, A, hxA, hpA⟩ :=
-            (h ⟨z, htr.mem_of_mem (xs 1).2 hz⟩).mp hz
-          have hcEq : c.1 = ZFSet.checkName one x.1 := hcfpf.2 x.1 c.1 _ hxc (hcfval x.1 hx)
-          exact ⟨x.1, hx, p.1, hp, hcEq ▸ hzEq, A.1, hxA, hpA⟩
+            (h ⟨z, htr.mem_of_mem (xs 1).property hz⟩).mp hz
+          have hcEq : c.val = ZFSet.checkName one x.val :=
+              hcfpf.2 x.val c.val _ hxc (hcfval x.val hx)
+          exact ⟨x.val, hx, p.val, hp, hcEq ▸ hzEq, A.val, hxA, hpA⟩
         · rintro ⟨x, hx, p, hp, rfl, A, hxA, hpA⟩
           have hxM : x ∈ M := htr.mem_of_mem hωM hx
           have hcM : ZFSet.checkName one x ∈ M := hzf.pfa_check_mem hone hxM
           have hpM : p ∈ M := htr.mem_of_mem hpSet hp
-          have hAM' : A ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).2 hxA)
+          have hAM' : A ∈ M := pfa_pairR_mem htr (htr.mem_of_mem (xs 0).property hxA)
           exact (h ⟨ZFSet.pair (ZFSet.checkName one x) p, hrud.pair_mem hcM hpM⟩).mpr
             ⟨⟨x, hxM⟩, hx, ⟨ZFSet.checkName one x, hcM⟩, hcfval x hx, ⟨p, hpM⟩, hp, rfl,
               ⟨A, hAM'⟩, hxA, hpA⟩) <|
@@ -970,8 +975,9 @@ theorem IsZFCModel.cc_modelCard_powersetM_omega_le {M : ZFClass.{u}} (hM : M.IsZ
         ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨pSet, hpSet⟩).and <|
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 3]).and <|
         ModelDef.ex <| ((uDef_pairMem.toModelDef htr).relabel ![3, 0, 5]).and (ModelDef.of_mem 1 0)
-  have hRniceTot : ∀ F : M, F.1 ∈ FS → ∃! σ : M, Rnice F σ := fun F _ ↦
-    ⟨⟨niceSubName one Ordinal.omega0.toZFSet pSet F.1, hzf.niceSubName_mem hone hωM hpSet F.2⟩,
+  have hRniceTot : ∀ F : M, F.val ∈ FS → ∃! σ : M, Rnice F σ := fun F _ ↦
+    ⟨⟨niceSubName one Ordinal.omega0.toZFSet pSet F.val, hzf.niceSubName_mem hone hωM hpSet
+        F.property⟩,
       rfl, fun σ hσ ↦ Subtype.ext hσ⟩
   obtain ⟨Names, hNamesM, hNamesIff⟩ :=
     hRniceDef.replacement hzf.satisfiesReplacement hFSM hRniceTot
@@ -984,7 +990,7 @@ theorem IsZFCModel.cc_modelCard_powersetM_omega_le {M : ZFClass.{u}} (hM : M.IsZ
       · rintro ⟨F, hF, σ, hσ, hw, hEq⟩
         exact ⟨⟨F, htr.mem_of_mem hFSM hF⟩, hF, ⟨σ, htr.mem_of_mem hNamesM hσ⟩, hσ, hw, hEq⟩
       · rintro ⟨F, hF, σ, hσ, hw, hEq⟩
-        exact ⟨F.1, hF, σ.1, hσ, hw, hEq⟩) <|
+        exact ⟨F.val, hF, σ.val, hσ, hw, hEq⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨FS, hFSM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Names, hNamesM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (hRniceDef.relabel ![1, 0])).sep_mem
@@ -1021,7 +1027,7 @@ theorem IsZFCModel.cc_modelCard_powersetM_omega_le {M : ZFClass.{u}} (hM : M.IsZ
         exact ⟨⟨F, hMGtr.mem_of_mem hFSMG hF⟩, hF, ⟨Y, hMGtr.mem_of_mem hPWMG hY⟩, hY, hw,
           ⟨σ, hMGtr.mem_of_mem hNamesMG hσ⟩, hσ, h1, h2⟩
       · rintro ⟨F, hF, Y, hY, hw, σ, hσ, h1, h2⟩
-        exact ⟨F.1, hF, Y.1, hY, hw, σ.1, hσ, h1, h2⟩) <|
+        exact ⟨F.val, hF, Y.val, hY, hw, σ.val, hσ, h1, h2⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨FS, hFSMG⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨PW, hPWMG⟩).and <|
       ((uDef_isPair.toModelDef hMGtr).relabel ![1, 0, 2]).and <|

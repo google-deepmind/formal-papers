@@ -60,6 +60,12 @@ bridged to `Matrix.IsMarkovGenerator`, `Matrix.uniformizedChain`,
 * `ProbabilityTheory.stdRateMatrix_const_one_fin_two`,
   `ProbabilityTheory.exists_isStronglyLumpable_markovGenerator_fin_three`,
   `ProbabilityTheory.exists_not_isStronglyLumpable_markovGenerator_fin_three`.
+
+## References
+
+* Marie Siew, Kun Guo, Desmond Cai, Lingxiang Li, Tony Q. S. Quek, *Let's Share VMs: Optimal
+  Placement and Pricing across Base Stations in MEC Systems*, arXiv:2101.06129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1152,27 +1158,27 @@ to `1`. -/
 theorem sum_productDist_coord {π : ∀ i, S i → ℝ} (hπ : ∀ i, ∑ v : S i, π i v = 1) (i : ι)
     (v : S i) :
     ∑ s ∈ Finset.univ.filter (fun s : ∀ j, S j ↦ s i = v), productDist π s = π i v := by
-  let e : (∀ j : {j // j ≠ i}, S j.1) → ∀ j, S j :=
+  let e : (∀ j : {j // j ≠ i}, S j.val) → ∀ j, S j :=
     fun r j ↦ if hj : j = i then hj ▸ v else r ⟨j, hj⟩
   have he_inj : Function.Injective e := fun r₁ r₂ h ↦ funext fun ⟨j, hj⟩ ↦ by
     simpa [e, hj] using congr_fun h j
   have himg : Finset.univ.filter (fun s : ∀ j, S j ↦ s i = v) = Finset.univ.image e := by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    refine ⟨fun hsi ↦ ⟨fun j ↦ s j.1, funext fun j ↦ ?_⟩, fun ⟨r, hr⟩ ↦ by subst hr; simp [e]⟩
+    refine ⟨fun hsi ↦ ⟨fun j ↦ s j.val, funext fun j ↦ ?_⟩, fun ⟨r, hr⟩ ↦ by subst hr; simp [e]⟩
     by_cases hj : j = i
     · subst hj; simpa [e] using hsi.symm
     · simp [e, hj]
   rw [himg, Finset.sum_image (fun _ _ _ _ h ↦ he_inj h)]
-  have hterm (r : ∀ j : {j // j ≠ i}, S j.1) :
-      productDist π (e r) = π i v * ∏ j : {j // j ≠ i}, π j.1 (r j) := by
+  have hterm (r : ∀ j : {j // j ≠ i}, S j.val) :
+      productDist π (e r) = π i v * ∏ j : {j // j ≠ i}, π j.val (r j) := by
     rw [productDist_apply, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
     congr 1
     · simp [e]
     · rw [Finset.prod_subtype (Finset.univ.erase i) (p := fun j ↦ j ≠ i) (fun j ↦ by simp)
         (fun j ↦ π j (e r j))]
-      exact Finset.prod_congr rfl fun j _ ↦ by simp [e, j.2]
+      exact Finset.prod_congr rfl fun j _ ↦ by simp [e, j.property]
   simp_rw [hterm, ← Finset.mul_sum, ← Fintype.prod_sum]
-  rw [Finset.prod_eq_one (fun j _ ↦ hπ j.1), mul_one]
+  rw [Finset.prod_eq_one (fun j _ ↦ hπ j.val), mul_one]
 
 /-- Lumping `productDist π` along the `i`-th coordinate projection recovers `π i`. -/
 theorem lumpedDist_productDist_eval {π : ∀ i, S i → ℝ} (hπ : ∀ i, ∑ v : S i, π i v = 1) (i : ι) :

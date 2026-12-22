@@ -23,6 +23,11 @@ finite tree `T` having no vertex of degree `2`, its `1`-subdivision `T.oneSubdiv
   `SimpleGraph.IsAcyclic.oneSubdivision`, `SimpleGraph.IsTree.oneSubdivision`.
 - **Liang–Wong–Zhu subdivision theorem**:
   `SimpleGraph.IsTree.isAntimagic_oneSubdivision_of_forall_degree_ne_two`.
+
+## References
+
+* Johnny Sierra, Daphne Der-Fen Liu, Jessica Toy, *Antimagic Labelings of Forests*,
+  arXiv:2307.16836 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -36,7 +41,7 @@ section StructuralProperties
 /-- Canonical bijection between edges of `H.oneSubdivision` and incident edge-vertex pairs
 `⟨e, ⟨v, hv⟩⟩` (`e : H.edgeSet`, `v ∈ e.1`), sending `s(.inl v, .inr e)` to `⟨e, ⟨v, hv⟩⟩`. -/
 def oneSubdivisionEdgeEquiv {V : Type*} (H : SimpleGraph V) :
-    H.oneSubdivision.edgeSet ≃ Σ e : H.edgeSet, {v : V // v ∈ e.1} where
+    H.oneSubdivision.edgeSet ≃ Σ e : H.edgeSet, {v : V // v ∈ e.val} where
   toFun s :=
     let pair : Sym2 (OneSubdivVertex H) → Option (V × H.edgeSet) :=
       Sym2.lift ⟨fun x y ↦ match x, y with
@@ -44,7 +49,7 @@ def oneSubdivisionEdgeEquiv {V : Type*} (H : SimpleGraph V) :
         | .inr e, .inl v => some (v, e)
         | _, _ => none,
         fun x y ↦ by cases x <;> cases y <;> rfl⟩
-    match h : pair s.1 with
+    match h : pair s.val with
     | some (v, e) => ⟨e, ⟨v, by
         rcases s with ⟨q, hq⟩
         induction q using Sym2.ind with
@@ -66,8 +71,8 @@ def oneSubdivisionEdgeEquiv {V : Type*} (H : SimpleGraph V) :
           · simp [pair] at h
           · exact oneSubdivision_adj_inr_inr (H.oneSubdivision.mem_edgeSet.mp hq))
   invFun p :=
-    ⟨s(.inl p.2.1, .inr p.1),
-      H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr p.2.2)⟩
+    ⟨s(.inl p.2.val, .inr p.1),
+      H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr p.2.property)⟩
   left_inv s := by
     apply Subtype.ext
     dsimp only
@@ -98,9 +103,9 @@ def oneSubdivisionEdgeEquiv {V : Type*} (H : SimpleGraph V) :
 
 @[simp]
 lemma oneSubdivisionEdgeEquiv_symm_apply_coe {V : Type*} (H : SimpleGraph V)
-    (p : Σ e : H.edgeSet, {v : V // v ∈ e.1}) :
+    (p : Σ e : H.edgeSet, {v : V // v ∈ e.val}) :
     ((H.oneSubdivisionEdgeEquiv.symm p : H.oneSubdivision.edgeSet) :
-      Sym2 (OneSubdivVertex H)) = s(.inl p.2.1, .inr p.1) := rfl
+      Sym2 (OneSubdivVertex H)) = s(.inl p.2.val, .inr p.1) := rfl
 
 @[simp]
 lemma oneSubdivisionEdgeEquiv_apply_inl_inr {V : Type*} (H : SimpleGraph V)
@@ -115,7 +120,7 @@ lemma oneSubdivisionEdgeEquiv_apply_inr_inl {V : Type*} (H : SimpleGraph V)
       ⟨e, ⟨v, oneSubdivision_adj_inr_inl.mp (H.oneSubdivision.mem_edgeSet.mp h)⟩⟩ := rfl
 
 private lemma finite_and_natCard_mem_edge {V : Type*} (H : SimpleGraph V) (e : H.edgeSet) :
-    Finite {v : V // v ∈ e.1} ∧ Nat.card {v : V // v ∈ e.1} = 2 := by
+    Finite {v : V // v ∈ e.val} ∧ Nat.card {v : V // v ∈ e.val} = 2 := by
   rcases e with ⟨q, hq⟩
   induction q using Sym2.ind with
   | _ a b =>
@@ -140,7 +145,7 @@ instance instFiniteOneSubdivVertex {V : Type*} [Finite V] (H : SimpleGraph V) :
 /-- Finiteness of `H.oneSubdivision.edgeSet` whenever `H.edgeSet` is finite. -/
 instance instFiniteOneSubdivisionEdgeSet {V : Type*} (H : SimpleGraph V) [Finite H.edgeSet] :
     Finite H.oneSubdivision.edgeSet := by
-  have _ : ∀ e : H.edgeSet, Finite {v : V // v ∈ e.1} :=
+  have _ : ∀ e : H.edgeSet, Finite {v : V // v ∈ e.val} :=
     fun e ↦ (finite_and_natCard_mem_edge H e).1
   exact Finite.of_equiv _ H.oneSubdivisionEdgeEquiv.symm
 
@@ -149,13 +154,13 @@ instance instFiniteOneSubdivisionEdgeSet {V : Type*} (H : SimpleGraph V) [Finite
 theorem ncard_edgeSet_oneSubdivision {V : Type*} (H : SimpleGraph V) [Finite H.edgeSet] :
     H.oneSubdivision.edgeSet.ncard = 2 * H.edgeSet.ncard := by
   classical
-  have _ : ∀ e : H.edgeSet, Finite {v : V // v ∈ e.1} :=
+  have _ : ∀ e : H.edgeSet, Finite {v : V // v ∈ e.val} :=
     fun e ↦ (finite_and_natCard_mem_edge H e).1
   let _ : Fintype H.edgeSet := Fintype.ofFinite H.edgeSet
-  let _ : ∀ e : H.edgeSet, Fintype {v : V // v ∈ e.1} := fun _ ↦ Fintype.ofFinite _
+  let _ : ∀ e : H.edgeSet, Fintype {v : V // v ∈ e.val} := fun _ ↦ Fintype.ofFinite _
   rw [← Nat.card_coe_set_eq, Nat.card_congr H.oneSubdivisionEdgeEquiv,
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have h2 : ∀ e : H.edgeSet, Fintype.card {v : V // v ∈ e.1} = 2 := fun e ↦ by
+  have h2 : ∀ e : H.edgeSet, Fintype.card {v : V // v ∈ e.val} = 2 := fun e ↦ by
     rw [← Nat.card_eq_fintype_card]
     exact (finite_and_natCard_mem_edge H e).2
   simp_rw [h2, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm _ 2,
@@ -166,14 +171,14 @@ theorem ncard_edgeSet_oneSubdivision {V : Type*} (H : SimpleGraph V) [Finite H.e
 theorem ncard_neighborSet_oneSubdivision_inl {V : Type*} (H : SimpleGraph V) (v : V) :
     (H.oneSubdivision.neighborSet (.inl v)).ncard = (H.neighborSet v).ncard := by
   let f : H.neighborSet v → H.oneSubdivision.neighborSet (.inl v) :=
-    fun w ↦ ⟨.inr ⟨s(v, w.1), H.mem_edgeSet.mpr w.2⟩, Sym2.mem_mk_left v w.1⟩
+    fun w ↦ ⟨.inr ⟨s(v, w.val), H.mem_edgeSet.mpr w.property⟩, Sym2.mem_mk_left v w.val⟩
   have hbij : Function.Bijective f := by
     refine ⟨fun w₁ w₂ h ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
-    · have hs : s(v, w₁.1) = s(v, w₂.1) := by
+    · have hs : s(v, w₁.val) = s(v, w₂.val) := by
         simpa [f] using congrArg Subtype.val h
       rcases Sym2.eq_iff.mp hs with ⟨_, h12⟩ | ⟨hvw₂, _⟩
       · exact Subtype.ext h12
-      · exact False.elim (H.ne_of_adj w₂.2 hvw₂)
+      · exact False.elim (H.ne_of_adj w₂.property hvw₂)
     · rcases y with u | ⟨q, hq⟩
       · exact False.elim hy
       · obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hy
@@ -243,7 +248,7 @@ private lemma exists_contracted_trail {V : Type*} {F : SimpleGraph V} :
       x = .inl u → y = .inl v → w.length ≤ 2 * k → w.IsTrail →
       ∃ q : F.Walk u v,
         2 * q.length = w.length ∧
-        q.edges = w.support.tail.filterMap (fun | .inl _ => none | .inr e => some e.1) ∧
+        q.edges = w.support.tail.filterMap (fun | .inl _ => none | .inr e => some e.val) ∧
         q.support.tail = w.support.tail.filterMap (fun | .inl z => some z | .inr _ => none)
   | 0, _, _, u, v, w, hx, hy, hlen, _ => by
     cases w with
@@ -275,8 +280,8 @@ private lemma exists_contracted_trail {V : Type*} {F : SimpleGraph V} :
             rw [h] at hnodup
             exact (List.nodup_cons.mp hnodup).1 List.mem_cons_self
           have huu' : u ≠ u' := fun h ↦ hne_edge (h ▸ Sym2.eq_swap)
-          have he_eq : e.1 = s(u, u') := sym2_eq_of_mem_of_mem_of_ne h1 h2 huu'
-          have hadj : F.Adj u u' := F.mem_edgeSet.mp (he_eq ▸ e.2)
+          have he_eq : e.val = s(u, u') := sym2_eq_of_mem_of_mem_of_ne h1 h2 huu'
+          have hadj : F.Adj u u' := F.mem_edgeSet.mp (he_eq ▸ e.property)
           have ht₂ : w₂.IsTrail := ⟨(List.nodup_cons.mp (List.nodup_cons.mp hnodup).2).2⟩
           have hlen₂ : w₂.length ≤ 2 * k := by
             simp only [Walk.length_cons] at hlen
@@ -350,7 +355,7 @@ private noncomputable def subdivEdgeLabeling {V : Type*} {T : SimpleGraph V}
   classical
   exact fun E ↦
     let p := T.oneSubdivisionEdgeEquiv E
-    if p.1 ∈ hT.outEdgeSet r p.2.1 then T.edgeSet.ncard + a p.1 else a p.1
+    if p.1 ∈ hT.outEdgeSet r p.2.val then T.edgeSet.ncard + a p.1 else a p.1
 
 private lemma subdivEdgeLabeling_of_mem_outEdgeSet {V : Type*} {T : SimpleGraph V}
     (hT : T.IsTree) (r : V) (a : T.EdgeLabeling ℕ) {e : T.edgeSet} {w : V}
@@ -389,7 +394,7 @@ private lemma isBijectiveEdgeLabeling_subdivEdgeLabeling {V : Type*} {T : Simple
   refine ⟨fun E _ ↦ ?_, fun E₁ _ E₂ _ hfeq ↦ ?_, fun y hy ↦ ?_⟩
   · have h1 : 1 ≤ a (T.oneSubdivisionEdgeEquiv E).1 := ha.one_le _
     have h2 : a (T.oneSubdivisionEdgeEquiv E).1 ≤ T.edgeSet.ncard := ha.le_ncard_edgeSet _
-    change (if (T.oneSubdivisionEdgeEquiv E).1 ∈ hT.outEdgeSet r (T.oneSubdivisionEdgeEquiv E).2.1
+    change (if (T.oneSubdivisionEdgeEquiv E).1 ∈ hT.outEdgeSet r (T.oneSubdivisionEdgeEquiv E).2.val
       then T.edgeSet.ncard + a (T.oneSubdivisionEdgeEquiv E).1
       else a (T.oneSubdivisionEdgeEquiv E).1) ∈ Set.Icc 1 (2 * T.edgeSet.ncard)
     split_ifs <;> exact ⟨by omega, by omega⟩
@@ -399,12 +404,12 @@ private lemma isBijectiveEdgeLabeling_subdivEdgeLabeling {V : Type*} {T : Simple
     have ha₁_hi : a p₁.1 ≤ T.edgeSet.ncard := ha.le_ncard_edgeSet _
     have ha₂_lo : 1 ≤ a p₂.1 := ha.one_le _
     have ha₂_hi : a p₂.1 ≤ T.edgeSet.ncard := ha.le_ncard_edgeSet _
-    change (if p₁.1 ∈ hT.outEdgeSet r p₁.2.1
+    change (if p₁.1 ∈ hT.outEdgeSet r p₁.2.val
       then T.edgeSet.ncard + a p₁.1 else a p₁.1) =
-      (if p₂.1 ∈ hT.outEdgeSet r p₂.2.1
+      (if p₂.1 ∈ hT.outEdgeSet r p₂.2.val
       then T.edgeSet.ncard + a p₂.1 else a p₂.1) at hfeq
     have hiff_and_eq :
-        (p₁.1 ∈ hT.outEdgeSet r p₁.2.1 ↔ p₂.1 ∈ hT.outEdgeSet r p₂.2.1) ∧ a p₁.1 = a p₂.1 := by
+        (p₁.1 ∈ hT.outEdgeSet r p₁.2.val ↔ p₂.1 ∈ hT.outEdgeSet r p₂.2.val) ∧ a p₁.1 = a p₂.1 := by
       split_ifs at hfeq with h₁ h₂ h₂
       · exact ⟨iff_of_true h₁ h₂, by omega⟩
       · omega
@@ -416,13 +421,13 @@ private lemma isBijectiveEdgeLabeling_subdivEdgeLabeling {V : Type*} {T : Simple
     obtain ⟨c, huc, hs⟩ := (hT.mem_outEdgeSet_iff).mp hc_mem
     have hc_not : p₁.1 ∉ hT.outEdgeSet r c := fun h ↦
       Set.disjoint_left.mp (hT.pairwiseDisjoint_outEdgeSet r trivial trivial huc.ne) hc_mem h
-    have hw₁_or : p₁.2.1 = u ∨ p₁.2.1 = c := Sym2.mem_iff.mp (hs ▸ p₁.2.2)
-    have hp₂_mem : p₂.2.1 ∈ s(u, c) := by
+    have hw₁_or : p₁.2.val = u ∨ p₁.2.val = c := Sym2.mem_iff.mp (hs ▸ p₁.2.property)
+    have hp₂_mem : p₂.2.val ∈ s(u, c) := by
       rw [← hs, he_eq]
-      exact p₂.2.2
-    have hw₂_or : p₂.2.1 = u ∨ p₂.2.1 = c := Sym2.mem_iff.mp hp₂_mem
-    have hw_eq : p₁.2.1 = p₂.2.1 := by
-      have hiff' : p₁.1 ∈ hT.outEdgeSet r p₁.2.1 ↔ p₁.1 ∈ hT.outEdgeSet r p₂.2.1 := by
+      exact p₂.2.property
+    have hw₂_or : p₂.2.val = u ∨ p₂.2.val = c := Sym2.mem_iff.mp hp₂_mem
+    have hw_eq : p₁.2.val = p₂.2.val := by
+      have hiff' : p₁.1 ∈ hT.outEdgeSet r p₁.2.val ↔ p₁.1 ∈ hT.outEdgeSet r p₂.2.val := by
         simpa [← he_eq] using hiff_and_eq.1
       rcases hw₁_or with hw₁ | hw₁ <;> rcases hw₂_or with hw₂ | hw₂
       · exact hw₁.trans hw₂.symm
@@ -446,7 +451,7 @@ private lemma isBijectiveEdgeLabeling_subdivEdgeLabeling {V : Type*} {T : Simple
       obtain ⟨c, huc, hs⟩ := (hT.mem_outEdgeSet_iff).mp hc_mem
       have hc_not : e ∉ hT.outEdgeSet r c := fun h ↦
         Set.disjoint_left.mp (hT.pairwiseDisjoint_outEdgeSet r trivial trivial huc.ne) hc_mem h
-      have hce : c ∈ e.1 := hs ▸ Sym2.mem_mk_right u c
+      have hce : c ∈ e.val := hs ▸ Sym2.mem_mk_right u c
       refine ⟨⟨s(.inl c, .inr e),
         T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hce)⟩,
         Set.mem_univ _, ?_⟩
@@ -455,7 +460,7 @@ private lemma isBijectiveEdgeLabeling_subdivEdgeLabeling {V : Type*} {T : Simple
       obtain ⟨u, hc_mem⟩ := Set.mem_iUnion.mp (show e ∈ ⋃ u : V, hT.outEdgeSet r u by
         rw [hT.iUnion_outEdgeSet_eq_univ r]; trivial)
       obtain ⟨c, _, hs⟩ := (hT.mem_outEdgeSet_iff).mp hc_mem
-      have hue : u ∈ e.1 := hs ▸ Sym2.mem_mk_left u c
+      have hue : u ∈ e.val := hs ▸ Sym2.mem_mk_left u c
       refine ⟨⟨s(.inl u, .inr e),
         T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hue)⟩,
         Set.mem_univ _, ?_⟩
@@ -468,13 +473,13 @@ private lemma inducedWeight_oneSubdivision_inl_eq {V : Type*} {H : SimpleGraph V
       H.inducedWeight
         ((fun e ↦ by
           classical
-          exact if hv : v ∈ e.1 then
+          exact if hv : v ∈ e.val then
             f ⟨s(.inl v, .inr e),
               H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv)⟩
           else 0) : H.EdgeLabeling ℕ) v := by
   classical
   let b : H.EdgeLabeling ℕ := fun e ↦
-    if hv : v ∈ e.1 then
+    if hv : v ∈ e.val then
       f ⟨s(.inl v, .inr e),
         H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv)⟩
     else 0
@@ -482,16 +487,16 @@ private lemma inducedWeight_oneSubdivision_inl_eq {V : Type*} {H : SimpleGraph V
   rw [inducedWeight_def (G := H.oneSubdivision), inducedWeight_def (G := H)]
   refine (Finset.sum_bij
     (fun (e : H.edgeSet) he ↦
-      have hv : v ∈ e.1 :=
+      have hv : v ∈ e.val :=
         (by simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using he :
-          e.1 ∈ H.incidenceSet v).2
+          e.val ∈ H.incidenceSet v).2
       (⟨s(.inl v, .inr e),
         H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv)⟩ :
         H.oneSubdivision.edgeSet))
     (fun e he ↦ by
-      have hv : v ∈ e.1 :=
+      have hv : v ∈ e.val :=
         (by simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using he :
-          e.1 ∈ H.incidenceSet v).2
+          e.val ∈ H.incidenceSet v).2
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
       exact ⟨H.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv),
         Sym2.mem_mk_left (Sum.inl v) (Sum.inr e)⟩)
@@ -503,23 +508,23 @@ private lemma inducedWeight_oneSubdivision_inl_eq {V : Type*} {H : SimpleGraph V
       let p := H.oneSubdivisionEdgeEquiv E
       have hE_eq : E = H.oneSubdivisionEdgeEquiv.symm p :=
         (H.oneSubdivisionEdgeEquiv.symm_apply_apply E).symm
-      have hmem : (.inl v : OneSubdivVertex H) ∈ s(.inl p.2.1, .inr p.1) := by
+      have hmem : (.inl v : OneSubdivVertex H) ∈ s(.inl p.2.val, .inr p.1) := by
         simpa [← H.oneSubdivisionEdgeEquiv_symm_apply_coe p, ← hE_eq] using hE.2
-      have hpv : v = p.2.1 := by
+      have hpv : v = p.2.val := by
         rcases Sym2.mem_iff.mp hmem with h | h
         · exact Sum.inl.inj h
         · cases h
-      have hv_mem : v ∈ p.1.1 := hpv ▸ p.2.2
+      have hv_mem : v ∈ p.1.val := hpv ▸ p.2.property
       refine ⟨p.1, ?_, ?_⟩
       · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-        exact ⟨p.1.2, hv_mem⟩
+        exact ⟨p.1.property, hv_mem⟩
       · apply Subtype.ext
         rw [hE_eq, H.oneSubdivisionEdgeEquiv_symm_apply_coe]
         simp [hpv])
     (fun e he ↦ by
-      have hv : v ∈ e.1 :=
+      have hv : v ∈ e.val :=
         (by simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using he :
-          e.1 ∈ H.incidenceSet v).2
+          e.val ∈ H.incidenceSet v).2
       change b e = _
       simp [b, hv])).symm
 
@@ -530,7 +535,7 @@ private lemma inducedWeight_subdivEdgeLabeling_inl_root {V : Type*} [Finite V] {
   classical
   let a₀ : T.edgeSet → ℕ := a
   let b : T.EdgeLabeling ℕ := fun e ↦
-    if hv : r ∈ e.1 then
+    if hv : r ∈ e.val then
       subdivEdgeLabeling hT r a
         ⟨s(.inl r, .inr e),
           T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv)⟩
@@ -543,8 +548,8 @@ private lemma inducedWeight_subdivEdgeLabeling_inl_root {V : Type*} [Finite V] {
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have he' : e ∈ hT.outEdgeSet r r := (hT.mem_outEdgeFinset_iff).mp he
     obtain ⟨c, _, hs⟩ := (hT.mem_outEdgeSet_iff).mp he'
-    have hre : r ∈ e.1 := hs ▸ Sym2.mem_mk_left r c
-    change (if hv : r ∈ e.1 then subdivEdgeLabeling hT r a
+    have hre : r ∈ e.val := hs ▸ Sym2.mem_mk_left r c
+    change (if hv : r ∈ e.val then subdivEdgeLabeling hT r a
       ⟨s(.inl r, .inr e),
         T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hv)⟩ else 0) = _
     rw [dite_eq_left hre]
@@ -562,7 +567,7 @@ private lemma inducedWeight_subdivEdgeLabeling_inl_ne_root {V : Type*} [Finite V
   classical
   let a₀ : T.edgeSet → ℕ := a
   let b : T.EdgeLabeling ℕ := fun e ↦
-    if h : v ∈ e.1 then
+    if h : v ∈ e.val then
       subdivEdgeLabeling hT r a
         ⟨s(.inl v, .inr e),
           T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr h)⟩
@@ -570,11 +575,11 @@ private lemma inducedWeight_subdivEdgeLabeling_inl_ne_root {V : Type*} [Finite V
   have h1 : T.oneSubdivision.inducedWeight (subdivEdgeLabeling hT r a) (.inl v) =
       T.inducedWeight b v := inducedWeight_oneSubdivision_inl_eq _ v
   rw [h1, hT.inducedWeight_ne_root_eq_parentEdge_add_sum_outEdgeFinset hv b]
-  have hvp : v ∈ (hT.parentEdge r hv).1 := by
+  have hvp : v ∈ (hT.parentEdge r hv).val := by
     rw [IsTree.parentEdge_coe]
     exact Sym2.mem_mk_right _ v
   have hp_val : (b : T.edgeSet → ℕ) (hT.parentEdge r hv) = a₀ (hT.parentEdge r hv) := by
-    change (if h : v ∈ (hT.parentEdge r hv).1 then subdivEdgeLabeling hT r a
+    change (if h : v ∈ (hT.parentEdge r hv).val then subdivEdgeLabeling hT r a
       ⟨s(.inl v, .inr (hT.parentEdge r hv)),
         T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr h)⟩ else 0) = _
     rw [dite_eq_left hvp]
@@ -584,8 +589,8 @@ private lemma inducedWeight_subdivEdgeLabeling_inl_ne_root {V : Type*} [Finite V
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have he' : e ∈ hT.outEdgeSet r v := (hT.mem_outEdgeFinset_iff).mp he
     obtain ⟨c, _, hs⟩ := (hT.mem_outEdgeSet_iff).mp he'
-    have hve : v ∈ e.1 := hs ▸ Sym2.mem_mk_left v c
-    change (if h : v ∈ e.1 then subdivEdgeLabeling hT r a
+    have hve : v ∈ e.val := hs ▸ Sym2.mem_mk_left v c
+    change (if h : v ∈ e.val then subdivEdgeLabeling hT r a
       ⟨s(.inl v, .inr e),
         T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr h)⟩ else 0) = _
     rw [dite_eq_left hve]
@@ -607,8 +612,8 @@ private lemma inducedWeight_subdivEdgeLabeling_inr {V : Type*} {T : SimpleGraph 
   obtain ⟨c, huc, hs⟩ := (hT.mem_outEdgeSet_iff).mp hc_mem
   have hc_not : e ∉ hT.outEdgeSet r c := fun h ↦
     Set.disjoint_left.mp (hT.pairwiseDisjoint_outEdgeSet r trivial trivial huc.ne) hc_mem h
-  have hue : u ∈ e.1 := hs ▸ Sym2.mem_mk_left u c
-  have hce : c ∈ e.1 := hs ▸ Sym2.mem_mk_right u c
+  have hue : u ∈ e.val := hs ▸ Sym2.mem_mk_left u c
+  have hce : c ∈ e.val := hs ▸ Sym2.mem_mk_right u c
   let Eu : T.oneSubdivision.edgeSet :=
     ⟨s(.inl u, .inr e), T.oneSubdivision.mem_edgeSet.mpr (oneSubdivision_adj_inl_inr.mpr hue)⟩
   let Ec : T.oneSubdivision.edgeSet :=
@@ -618,7 +623,7 @@ private lemma inducedWeight_subdivEdgeLabeling_inr {V : Type*} {T : SimpleGraph 
     · exact huc.ne (Sum.inl.inj h1)
     · cases h1
   have hinc : (Set.toFinite
-      {E : T.oneSubdivision.edgeSet | E.1 ∈ T.oneSubdivision.incidenceSet (.inr e)}).toFinset =
+      {E : T.oneSubdivision.edgeSet | E.val ∈ T.oneSubdivision.incidenceSet (.inr e)}).toFinset =
       {Eu, Ec} := by
     ext E
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
@@ -639,8 +644,8 @@ private lemma inducedWeight_subdivEdgeLabeling_inr {V : Type*} {T : SimpleGraph 
       · exact Or.inl (Subtype.ext (by rw [hE_eq]; rfl))
       · exact Or.inr (Subtype.ext (by rw [hE_eq]; rfl))
     · rcases hE with rfl | rfl
-      · exact ⟨Eu.2, Sym2.mem_mk_right (Sum.inl u) (Sum.inr e)⟩
-      · exact ⟨Ec.2, Sym2.mem_mk_right (Sum.inl c) (Sum.inr e)⟩
+      · exact ⟨Eu.property, Sym2.mem_mk_right (Sum.inl u) (Sum.inr e)⟩
+      · exact ⟨Ec.property, Sym2.mem_mk_right (Sum.inl c) (Sum.inr e)⟩
   rw [inducedWeight_def, hinc,
     Finset.sum_pair (f := (subdivEdgeLabeling hT r a : T.oneSubdivision.edgeSet → ℕ)) hne]
   have hfu : subdivEdgeLabeling hT r a Eu = T.edgeSet.ncard + a e :=
@@ -888,40 +893,40 @@ private lemma exists_odd_root_and_leaf_edge {V : Type*} [Finite V] {T : SimpleGr
     obtain ⟨w₀⟩ := hT'.connected.nonempty
     obtain ⟨p₁, _, hp₁_leaf⟩ := exists_isLeaf_ne hT' w₀
     obtain ⟨p₂, hp₂_ne, _⟩ := exists_isLeaf_ne hT' p₁
-    have hp₁_nl : T.IsNonLeaf p₁.1 := (isNonLeaf_iff_not_isLeaf hT.connected).mpr p₁.2
-    have hp₂_nl : T.IsNonLeaf p₂.1 := (isNonLeaf_iff_not_isLeaf hT.connected).mpr p₂.2
-    have hp₁_deg : 3 ≤ (T.neighborSet p₁.1).ncard := hdeg_nl p₁.1 hp₁_nl
-    have hp₂_deg : 3 ≤ (T.neighborSet p₂.1).ncard := hdeg_nl p₂.1 hp₂_nl
+    have hp₁_nl : T.IsNonLeaf p₁.val := (isNonLeaf_iff_not_isLeaf hT.connected).mpr p₁.property
+    have hp₂_nl : T.IsNonLeaf p₂.val := (isNonLeaf_iff_not_isLeaf hT.connected).mpr p₂.property
+    have hp₁_deg : 3 ≤ (T.neighborSet p₁.val).ncard := hdeg_nl p₁.val hp₁_nl
+    have hp₂_deg : 3 ≤ (T.neighborSet p₂.val).ncard := hdeg_nl p₂.val hp₂_nl
     obtain ⟨q₁, _, hq₁_uniq⟩ := hp₁_leaf
-    have hex_leaf : ∃ ℓ : V, T.Adj p₁.1 ℓ ∧ T.IsLeaf ℓ := by
+    have hex_leaf : ∃ ℓ : V, T.Adj p₁.val ℓ ∧ T.IsLeaf ℓ := by
       by_contra! hall
-      have hsub : T.neighborSet p₁.1 ⊆ {q₁.1} := fun w hw ↦
+      have hsub : T.neighborSet p₁.val ⊆ {q₁.val} := fun w hw ↦
         congrArg Subtype.val (hq₁_uniq ⟨w, hall w hw⟩ hw)
       have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
       rw [Set.ncard_singleton] at hle
       omega
     obtain ⟨ℓ, hadj₁, hℓ_leaf⟩ := hex_leaf
-    by_cases hodd₁ : Odd (T.neighborSet p₁.1).ncard
-    · refine ⟨p₁.1, p₁.1, ℓ, hp₁_deg, ?_, hℓ_leaf, ⟨hadj₁, hT.isAncestor_root p₁.1 ℓ⟩⟩
+    by_cases hodd₁ : Odd (T.neighborSet p₁.val).ncard
+    · refine ⟨p₁.val, p₁.val, ℓ, hp₁_deg, ?_, hℓ_leaf, ⟨hadj₁, hT.isAncestor_root p₁.val ℓ⟩⟩
       rwa [hT.outDegree_root_eq_ncard_neighborSet]
-    · have hp₁₂_ne : p₁.1 ≠ p₂.1 := fun h ↦ hp₂_ne (Subtype.ext h.symm)
-      have hout₁ : Odd (hT.outDegree p₂.1 p₁.1) := by
+    · have hp₁₂_ne : p₁.val ≠ p₂.val := fun h ↦ hp₂_ne (Subtype.ext h.symm)
+      have hout₁ : Odd (hT.outDegree p₂.val p₁.val) := by
         have h1 := hT.outDegree_add_one_eq_ncard_neighborSet hp₁₂_ne
         obtain ⟨k, hk⟩ := Nat.not_odd_iff_even.mp hodd₁
         refine ⟨k - 1, ?_⟩
         omega
-      have hchild : hT.IsChild p₂.1 p₁.1 ℓ := by
-        rcases (hT.adj_iff_isChild_or_isChild (o := p₂.1)).mp hadj₁ with hc | hc
+      have hchild : hT.IsChild p₂.val p₁.val ℓ := by
+        rcases (hT.adj_iff_isChild_or_isChild (o := p₂.val)).mp hadj₁ with hc | hc
         · exact hc
         · exfalso
-          have hℓ_ne_p₂ : ℓ ≠ p₂.1 := fun h ↦ hp₂_nl.not_isLeaf (h ▸ hℓ_leaf)
-          have hadj_par : T.Adj ℓ (hT.treeParent p₂.1 ℓ) := (hT.adj_treeParent hℓ_ne_p₂).symm
-          have heq_par : hT.treeParent p₂.1 ℓ = p₁.1 := hℓ_leaf.eq_of_adj hadj_par hadj₁.symm
+          have hℓ_ne_p₂ : ℓ ≠ p₂.val := fun h ↦ hp₂_nl.not_isLeaf (h ▸ hℓ_leaf)
+          have hadj_par : T.Adj ℓ (hT.treeParent p₂.val ℓ) := (hT.adj_treeParent hℓ_ne_p₂).symm
+          have heq_par : hT.treeParent p₂.val ℓ = p₁.val := hℓ_leaf.eq_of_adj hadj_par hadj₁.symm
           have hl1 := hc.vertexLength_eq
           have hl2 := hT.vertexLength_treeParent_add_one hℓ_ne_p₂
           rw [heq_par] at hl2
           omega
-      exact ⟨p₂.1, p₁.1, ℓ, hp₂_deg, hout₁, hℓ_leaf, hchild⟩
+      exact ⟨p₂.val, p₁.val, ℓ, hp₂_deg, hout₁, hℓ_leaf, hchild⟩
 
 private lemma isAntimagic_oneSubdivision_of_odd {V : Type*} [Finite V] {T : SimpleGraph V}
     (hT : T.IsTree) (hdeg2 : ∀ v : V, (T.neighborSet v).ncard ≠ 2)
@@ -1217,7 +1222,7 @@ theorem IsTree.isAntimagic_oneSubdivision_of_forall_degree_ne_two {V : Type*} [F
     have _ : Subsingleton V := Finite.card_le_one_iff_subsingleton.mp (by omega)
     have hempty : T.edgeSet = ∅ := (Set.ncard_eq_zero (Set.toFinite _)).mp hm₀
     have hnot_edge : ∀ e : T.edgeSet, False := fun e ↦
-      Set.notMem_empty e.1 (hempty ▸ e.2)
+      Set.notMem_empty e.val (hempty ▸ e.property)
     have hsub : Subsingleton (OneSubdivVertex T) := ⟨fun x y ↦ by
       rcases x with v₁ | e₁ <;> rcases y with v₂ | e₂
       · exact congrArg Sum.inl (Subsingleton.elim v₁ v₂)
@@ -1235,7 +1240,7 @@ theorem IsTree.isAntimagic_oneSubdivision_of_forall_degree_ne_two {V : Type*} [F
     have he₀_mem : q₀ ∈ T.edgeSet := hq₀.symm ▸ Set.mem_singleton q₀
     let e₀ : T.edgeSet := ⟨q₀, he₀_mem⟩
     have he_uniq : ∀ e : T.edgeSet, e = e₀ := fun e ↦
-      Subtype.ext (Set.mem_singleton_iff.mp (hq₀ ▸ e.2))
+      Subtype.ext (Set.mem_singleton_iff.mp (hq₀ ▸ e.property))
     let a : T.EdgeLabeling ℕ := fun _ ↦ 1
     have ha_bij : T.IsBijectiveEdgeLabeling a := by
       rw [isBijectiveEdgeLabeling_iff, hm₀]

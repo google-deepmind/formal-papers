@@ -43,6 +43,11 @@ $\ell^2(\mathbb{R}, \mathbb{C})$.
   representations on `lp (fun _ : ℝ ↦ ℂ) 2` admitting simultaneous position (`b = 0`) and
   momentum (`a = 0`) eigenvector bases (`positionWeyl_hasSimultaneousEigenvectorBasis`,
   `momentumWeyl_hasSimultaneousEigenvectorBasis`).
+
+## References
+
+* Miguel Gallego, *Hilbert space separability and the Einstein-Podolsky-Rosen state*,
+  arXiv:2412.01897 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +293,7 @@ theorem HasEigenvectorBasis.exists_hilbertBasis [CompleteSpace H] {T : H →L[�
   let b : HilbertBasis s ℂ H := HilbertBasis.mkOfOrthogonalEqBot hs_orth hbot
   refine ⟨s, b, HilbertBasis.coe_mkOfOrthogonalEqBot hs_orth hbot, fun v ↦ ?_⟩
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact hs_eig v.1 v.2
+  exact hs_eig v.val v.property
 
 /-- From `HasSimultaneousEigenvectorBasis T` on a complete Hilbert space `H`, extract a bundled
 `HilbertBasis s ℂ H` of simultaneous eigenvectors of `T`. -/
@@ -304,7 +309,7 @@ theorem HasSimultaneousEigenvectorBasis.exists_hilbertBasis [CompleteSpace H] {�
   let b : HilbertBasis s ℂ H := HilbertBasis.mkOfOrthogonalEqBot hs_orth hbot
   refine ⟨s, b, HilbertBasis.coe_mkOfOrthogonalEqBot hs_orth hbot, fun v i ↦ ?_⟩
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact hs_eig v.1 v.2 i
+  exact hs_eig v.val v.property i
 
 end EigenvectorBasis
 
@@ -485,7 +490,7 @@ theorem no_eigenvector_of_braiding
     have hfin := Finite.of_summable_const hpos hconst
     exact not_finite ℕ
   have hψ0 : ψ = 0 := by
-    have hparseval := b.tsum_norm_sq_inner ψ
+    have hparseval := b.tsum_norm_inner_sq ψ
     simp only [hb_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
       tsum_zero] at hparseval
     have hnorm0 : ‖ψ‖ = 0 := by nlinarith [norm_nonneg ψ]
@@ -598,7 +603,7 @@ theorem no_simultaneous_eigenvector_of_hasEigenvectorBasis (W : WeylRepresentati
       rw [hVψ]
       exact smul_ne_zero hμ_ne hψ
     have hparseval : ∑' j : s, ‖⟪b j, V ψ⟫_ℂ‖ ^ 2 = ‖V ψ‖ ^ 2 :=
-      b.tsum_norm_sq_inner (V ψ)
+      b.tsum_norm_inner_sq (V ψ)
     have hex_j : ∃ j : s, ⟪b j, V ψ⟫_ℂ ≠ 0 := by
       by_contra h_all
       push Not at h_all
@@ -698,7 +703,7 @@ theorem no_eigenvector_of_hasEigenvectorBasis_of_irrational (W : WeylRepresentat
     simpa [one_mul] using W.polar_mul_apply_comm 1 1 θ θ'
   have hζ : ∀ k : ℕ, 0 < k → (Complex.exp (Complex.I * Real.sin (θ' - θ))) ^ k ≠ 1 := by
     intro k hk hpow
-    rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at hpow
+    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at hpow
     obtain ⟨n, hn⟩ := hpow
     have him := congrArg Complex.im hn
     simp only [Complex.mul_im, Complex.natCast_re, Complex.natCast_im, zero_mul, sub_zero,
@@ -743,7 +748,7 @@ theorem no_eigenvector_of_hasSimultaneousEigenvectorBasis (W : WeylRepresentatio
     exact hpol
   have hζ : ∀ k : ℕ, 0 < k → (Complex.exp Complex.I) ^ k ≠ 1 := by
     intro k hk hpow
-    rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at hpow
+    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at hpow
     obtain ⟨n, hn⟩ := hpow
     have him := congrArg Complex.im hn
     simp only [Complex.mul_im, Complex.natCast_re, Complex.natCast_im, Complex.I_re,
@@ -851,7 +856,7 @@ private lemma unitaryPhaseShiftLIE_single (c : ℝ → ℂ) (hc : ∀ y : ℝ, �
     unitaryPhaseShiftLIE c hc b (lp.single 2 x a) =
       (c (x + b)) • lp.single 2 (x + b) a := by
   ext y
-  rw [unitaryPhaseShiftLIE_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+  rw [unitaryPhaseShiftLIE_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
     lp.single_apply]
   by_cases hy : y = x + b
   · subst hy

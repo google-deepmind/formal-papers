@@ -46,6 +46,11 @@ branchings `F_{i+1} \ F_i` need not stay inside `{r}`, as witnessed explicitly o
 * `Combinatorics.Network.lovaszCounterexampleArcs_szeszler_witness`,
   `Combinatorics.Network.parallelTwoArcs_szeszler_witness`: concrete decompositions on
   `lovaszCounterexampleArcs` (`Fin 5`, `m = 2`) and `parallelTwoArcs` (`Fin 2`, `m = 2`).
+
+## References
+
+* Zsuzsanna Jankó, Attila Joó, *Well-order a flame*, arXiv:2602.01184 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ theorem exists_chain_isBranching_sdiff_of_isFlame [∀ u v, DecidableEq (Q u v)]
       (∀ i : Fin (k + 1), IsFlame r (F i)) ∧
       (∀ i : Fin (k + 1), inDegree (F i) r = 0) ∧
       (∀ i : Fin (k + 1), ∀ v ∈ (Finset.univ : Finset V).erase r,
-        localEdgeConn (F i) r v = min (localEdgeConn M r v) i.1) ∧
+        localEdgeConn (F i) r v = min (localEdgeConn M r v) i.val) ∧
       (∀ i : Fin k, TauCeti.IsBranching (F i.succ \ F i.castSucc)) := by
   induction k generalizing M with
   | zero =>
@@ -336,8 +341,8 @@ theorem exists_chain_isBranching_sdiff_of_isFlame [∀ u v, DecidableEq (Q u v)]
         revert hij
         refine Fin.lastCases (fun h ↦ ?_) (fun i' h ↦ ?_) i
         · exfalso
-          have h1 : (n + 1 : ℕ) ≤ j'.1 := h
-          have h2 : j'.1 < n + 1 := j'.isLt
+          have h1 : (n + 1 : ℕ) ≤ j'.val := h
+          have h2 : j'.val < n + 1 := j'.isLt
           omega
         · rw [Fin.snoc_castSucc]
           exact hF'mono h
@@ -378,7 +383,7 @@ theorem exists_chain_isFlame_isBranching_sdiff [∀ u v, DecidableEq (Q u v)]
       (∀ i : Fin ((Finset.univ.erase r).sup (localEdgeConn E r)), inDegree (F i.succ) r = 0) ∧
       (∀ i : Fin ((Finset.univ.erase r).sup (localEdgeConn E r)),
         ∀ v ∈ (Finset.univ : Finset V).erase r,
-          localEdgeConn (F i.succ) r v = min (localEdgeConn E r v) (i.1 + 1)) ∧
+          localEdgeConn (F i.succ) r v = min (localEdgeConn E r v) (i.val + 1)) ∧
       (∀ i : Fin ((Finset.univ.erase r).sup (localEdgeConn E r)),
         TauCeti.IsBranching (F i.succ \ F i.castSucc)) := by
   obtain ⟨M, hM, hMroot⟩ := exists_isMaximalFlame E r
@@ -394,15 +399,15 @@ theorem exists_chain_isFlame_isBranching_sdiff [∀ u v, DecidableEq (Q u v)]
 
 private lemma biUnion_sdiff_prefix_eq {α : Type*} [DecidableEq α] {k : ℕ}
     (F : Fin (k + 1) → Finset α) (h0 : F 0 = ∅) (hmono : Monotone F) (j : Fin (k + 1)) :
-    (Finset.univ.filter fun i : Fin k ↦ i.1 < j.1).biUnion (fun i ↦ F i.succ \ F i.castSucc) =
+    (Finset.univ.filter fun i : Fin k ↦ i.val < j.val).biUnion (fun i ↦ F i.succ \ F i.castSucc) =
       F j := by
   induction j using Fin.induction with
   | zero =>
     rw [h0]
     simp
   | succ j ih =>
-    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.1 < j.succ.1) =
-        insert j (Finset.univ.filter fun i : Fin k ↦ i.1 < j.castSucc.1) := by
+    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.val < j.succ.val) =
+        insert j (Finset.univ.filter fun i : Fin k ↦ i.val < j.castSucc.val) := by
       ext i
       simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.val_succ, Fin.val_castSucc]
       exact ⟨fun h ↦ (Nat.lt_succ_iff_lt_or_eq.mp h).elim Or.inr (fun heq ↦
@@ -425,7 +430,7 @@ theorem exists_disjoint_isBranching_biUnion_eq_of_isFlame [∀ u v, DecidableEq 
       (∀ j : Fin ((Finset.univ.erase r).sup (localEdgeConn M r)),
         ∀ v ∈ (Finset.univ : Finset V).erase r,
           localEdgeConn (Finset.biUnion (Finset.Iic j) B) r v =
-            min (localEdgeConn M r v) (j.1 + 1)) := by
+            min (localEdgeConn M r v) (j.val + 1)) := by
   let m : ℕ := (Finset.univ.erase r).sup (localEdgeConn M r)
   have hmax : ∀ v ∈ (Finset.univ : Finset V).erase r, localEdgeConn M r v ≤ m :=
     fun v hv ↦ Finset.le_sup hv
@@ -440,7 +445,7 @@ theorem exists_disjoint_isBranching_biUnion_eq_of_isFlame [∀ u v, DecidableEq 
     (lt_or_gt_of_ne hij).elim hdisj_lt fun hlt ↦ (hdisj_lt hlt).symm
   have hpref : ∀ j : Fin m, Finset.biUnion (Finset.Iic j) B = F j.succ := by
     intro j
-    have hfilt : Finset.Iic j = Finset.univ.filter (fun i : Fin m ↦ i.1 < j.succ.1) := by
+    have hfilt : Finset.Iic j = Finset.univ.filter (fun i : Fin m ↦ i.val < j.succ.val) := by
       ext i
       simp only [Finset.mem_Iic, mem_filter, mem_univ, true_and, Fin.val_succ]
       exact Nat.lt_succ_iff.symm
@@ -448,7 +453,7 @@ theorem exists_disjoint_isBranching_biUnion_eq_of_isFlame [∀ u v, DecidableEq 
     exact biUnion_sdiff_prefix_eq F hF0 hFmono j.succ
   have hunion : Finset.univ.biUnion B = M := by
     have hfilt : (Finset.univ : Finset (Fin m)) =
-        Finset.univ.filter (fun i : Fin m ↦ i.1 < (Fin.last m).1) := by
+        Finset.univ.filter (fun i : Fin m ↦ i.val < (Fin.last m).val) := by
       ext i
       simp
     rw [hfilt, biUnion_sdiff_prefix_eq F hF0 hFmono (Fin.last m), hFlast]
@@ -501,7 +506,7 @@ theorem lovaszCounterexampleArcs_szeszler_witness :
         (∀ i : Fin 2, inDegree (F i.succ) (0 : Fin 5) = 0) ∧
         (∀ i : Fin 2, ∀ v ∈ (Finset.univ : Finset (Fin 5)).erase 0,
           localEdgeConn (F i.succ) 0 v =
-            min (localEdgeConn lovaszCounterexampleArcs 0 v) (i.1 + 1)) ∧
+            min (localEdgeConn lovaszCounterexampleArcs 0 v) (i.val + 1)) ∧
         (∀ i : Fin 2, TauCeti.IsBranching (F i.succ \ F i.castSucc)) ∧
         (1 : Fin 5) ∈ TauCeti.rootSet (F 2 \ F 1) ∧
         ¬ TauCeti.rootSet (F 2 \ F 1) ⊆ {0}) ∧
@@ -612,7 +617,7 @@ theorem parallelTwoArcs_szeszler_witness :
         (∀ i : Fin 2, IsFlame (0 : Fin 2) (F i.succ)) ∧
         (∀ i : Fin 2, inDegree (F i.succ) (0 : Fin 2) = 0) ∧
         (∀ i : Fin 2, ∀ v ∈ (Finset.univ : Finset (Fin 2)).erase 0,
-          localEdgeConn (F i.succ) 0 v = min (localEdgeConn parallelTwoArcs 0 v) (i.1 + 1)) ∧
+          localEdgeConn (F i.succ) 0 v = min (localEdgeConn parallelTwoArcs 0 v) (i.val + 1)) ∧
         (∀ i : Fin 2, TauCeti.IsBranching (F i.succ \ F i.castSucc)) := by
   have hconn := localEdgeConn_parallelTwoArcs.2.1
   have hsup : ((Finset.univ : Finset (Fin 2)).erase 0).sup

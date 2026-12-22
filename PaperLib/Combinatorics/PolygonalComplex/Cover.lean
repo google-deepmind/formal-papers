@@ -26,6 +26,12 @@ canonically identified with `PresentedGroup`.
   `relatorWordToFreeGroup`, `presentationComplex`, `presentationCochain1Equiv`,
   `presentationCocycleEquiv`, `presentationCocycleEquivPresentedGroupHom`,
   `presentationFundamentalGroupMulEquiv`, `isCoboundary1_presentationComplex_iff`.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -76,8 +82,8 @@ theorem rawCoverV_ext (α : Cochain1 C (Equiv.Perm (Fin n))) {v₁ v₂ : C.grap
 def rawLiftHom (α : Cochain1 C (Equiv.Perm (Fin n))) {v t : C.graph.V}
     (e : @Quiver.Hom C.graph.V C.graph.toQuiver v t) (k : Fin n) :
     @Quiver.Hom (C.coverGraph α).V (C.coverGraph α).toQuiver
-      (C.rawCoverV α v k) (C.rawCoverV α t ((α e.1)⁻¹ k)) :=
-  ⟨(e.1, k), Prod.ext e.2.1 rfl, Prod.ext e.2.2 rfl⟩
+      (C.rawCoverV α v k) (C.rawCoverV α t ((α e.val)⁻¹ k)) :=
+  ⟨(e.val, k), Prod.ext e.property.1 rfl, Prod.ext e.property.2 rfl⟩
 
 /-- Lift a base path `p` starting at `(u, i)` into `C.coverGraph α`. -/
 def rawLiftPath (α : Cochain1 C (Equiv.Perm (Fin n))) {u : C.graph.V} (i : Fin n) :
@@ -196,8 +202,9 @@ def permCoverFaceEquiv (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCocycle1 
 def liftCoverHom (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCocycle1 α) {v t : C.graph.V}
     (e : @Quiver.Hom C.graph.V C.graph.toQuiver v t) (k : Fin n) :
     @Quiver.Hom (C.permCover α hα).graph.V (C.permCover α hα).graph.toQuiver
-      (C.coverVert α hα v k) (C.coverVert α hα t ((α e.1)⁻¹ k)) :=
-  ⟨C.coverDart α hα e.1 k, C.coverVert_ext α hα e.2.1 rfl, C.coverVert_ext α hα e.2.2 rfl⟩
+      (C.coverVert α hα v k) (C.coverVert α hα t ((α e.val)⁻¹ k)) :=
+  ⟨C.coverDart α hα e.val k, C.coverVert_ext α hα e.property.1 rfl, C.coverVert_ext α hα
+      e.property.2 rfl⟩
 
 theorem liftCoverPath_nil_idx (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCocycle1 α)
     (u : C.graph.V) (i : Fin n) :
@@ -207,7 +214,7 @@ theorem liftCoverPath_nil_idx (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCo
 theorem liftCoverPath_cons_idx (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCocycle1 α)
     {u v t : C.graph.V} (i : Fin n) (p : C.graph.Path u v)
     (e : @Quiver.Hom C.graph.V C.graph.toQuiver v t) :
-    C.coverVert α hα t ((α e.1)⁻¹ ((evalPath α p)⁻¹ i)) =
+    C.coverVert α hα t ((α e.val)⁻¹ ((evalPath α p)⁻¹ i)) =
       C.coverVert α hα t ((evalPath α (p.cons e))⁻¹ i) :=
   C.coverVert_ext α hα rfl (by simp [evalPath_cons, mul_inv_rev, Equiv.Perm.mul_apply])
 
@@ -253,8 +260,8 @@ private theorem darts_liftCoverPath_comp (α : Cochain1 C (Equiv.Perm (Fin n)))
       rw [Quiver.Path.comp_cons, liftCoverPath_cons, liftCoverPath_cons,
         SerreGraph.Path.darts_cast, SerreGraph.Path.darts_cast, SerreGraph.Path.darts_cons,
         SerreGraph.Path.darts_cons, ih, List.append_assoc]
-      have hd : (C.liftCoverHom α hα e ((evalPath α (p.comp q))⁻¹ i)).1 =
-          (C.liftCoverHom α hα e ((evalPath α q)⁻¹ ((evalPath α p)⁻¹ i))).1 :=
+      have hd : (C.liftCoverHom α hα e ((evalPath α (p.comp q))⁻¹ i)).val =
+          (C.liftCoverHom α hα e ((evalPath α q)⁻¹ ((evalPath α p)⁻¹ i))).val :=
         C.coverDart_ext α hα rfl (by simp [evalPath_comp, mul_inv_rev, Equiv.Perm.mul_apply])
       exact congrArg₂ List.append rfl (congrArg₂ List.append rfl (congrArg List.singleton hd))
 
@@ -286,7 +293,7 @@ def permCoverProj (α : Cochain1 C (Equiv.Perm (Fin n))) (hα : IsCocycle1 α) :
   induction P with
   | nil => simp
   | cons P d ih =>
-      rw [(C.permCoverProj α hα).mapPath_cons_some P d (permCoverProj_mapE C α hα d.1),
+      rw [(C.permCoverProj α hα).mapPath_cons_some P d (permCoverProj_mapE C α hα d.val),
         SerreGraph.Path.darts_cons, SerreGraph.Path.darts_cons, List.map_append,
         List.map_singleton, ih]
 
@@ -320,18 +327,18 @@ theorem permCover_path_snd_and_eq_lift (α : Cochain1 C (Equiv.Perm (Fin n)))
           SerreGraph.Path.darts_cast, SerreGraph.Path.darts_nil, SerreGraph.Path.darts_nil]
   | @cons b c P d ih =>
       obtain ⟨hb, hP⟩ := ih
-      let e : C.graph.E := (C.permCoverDartEquiv α hα d.1).1
-      let k : Fin n := (C.permCoverDartEquiv α hα d.1).2
-      have hd1 : d.1 = C.coverDart α hα e k := (C.coverDart_permCoverDartEquiv α hα d.1).symm
+      let e : C.graph.E := (C.permCoverDartEquiv α hα d.val).1
+      let k : Fin n := (C.permCoverDartEquiv α hα d.val).2
+      have hd1 : d.val = C.coverDart α hα e k := (C.coverDart_permCoverDartEquiv α hα d.val).symm
       have hk : k = (C.permCoverVertEquiv α hα b).2 := by
-        have hs := congrArg (fun v ↦ (C.permCoverVertEquiv α hα v).2) d.2.1
+        have hs := congrArg (fun v ↦ (C.permCoverVertEquiv α hα v).2) d.property.1
         rw [hd1, permCover_src, permCoverVertEquiv_coverVert] at hs
         exact hs
-      have hmap : (C.permCoverProj α hα).mapE d.1 = some e := rfl
+      have hmap : (C.permCoverProj α hα).mapE d.val = some e := rfl
       have hc2 : (C.permCoverVertEquiv α hα c).2 =
           (evalPath α ((C.permCoverProj α hα).mapPath (P.cons d)))⁻¹
             (C.permCoverVertEquiv α hα x).2 := by
-        have ht := congrArg (fun v ↦ (C.permCoverVertEquiv α hα v).2) d.2.2
+        have ht := congrArg (fun v ↦ (C.permCoverVertEquiv α hα v).2) d.property.2
         rw [hd1, permCover_tgt, permCoverVertEquiv_coverVert] at ht
         rw [(C.permCoverProj α hα).mapPath_cons_some P d hmap, evalPath_cons, mul_inv_rev,
           Equiv.Perm.mul_apply, ← hb, ← hk]
@@ -468,10 +475,10 @@ private theorem liftCoverPath_homotopic (α : Cochain1 C (Equiv.Perm (Fin n)))
           SerreGraph.Path.darts_cons, C.darts_liftCoverPath_comp, liftCoverPath_cons,
           SerreGraph.Path.darts_cast, SerreGraph.Path.darts_cons, liftCoverPath_cons,
           SerreGraph.Path.darts_cast, SerreGraph.Path.darts_cons, hidx]
-        have hd_rev : (Quiver.reverse earr).1 =
+        have hd_rev : (Quiver.reverse earr).val =
             (C.liftCoverHom α hα (Quiver.reverse e)
-              ((evalPath α (p.cons e))⁻¹ i)).1 := by
-          have he1 : earr.1 = C.coverDart α hα e.1 ((evalPath α p)⁻¹ i) := rfl
+              ((evalPath α (p.cons e))⁻¹ i)).val := by
+          have he1 : earr.val = C.coverDart α hα e.val ((evalPath α p)⁻¹ i) := rfl
           rw [(C.permCover α hα).graph.reverse_val, he1, C.permCover_rev α hα]
           exact C.coverDart_ext α hα (C.graph.reverse_val e).symm
             (by rw [evalPath_cons, mul_inv_rev, Equiv.Perm.mul_apply])
@@ -915,7 +922,7 @@ def presentationComplex (R : I → List (S ⊕ S)) (hR : ∀ i : I, R i ≠ []) 
   Face := I
   sides i := (R i).length
   sides_pos i := List.length_pos_iff.mpr (hR i)
-  side i k := (R i)[k.1]'k.2
+  side i k := (R i)[k.val]'k.isLt
   tgt_side _ _ := rfl
 
 /-- Base vertex `()` typed in `(presentationComplex S R hR).graph.V`. -/
@@ -994,15 +1001,16 @@ def presentationCocycleEquiv (R : I → List (S ⊕ S)) (hR : ∀ i, R i ≠ [])
     (G : Type z) [Group G] :
     {α : Cochain1 (presentationComplex S R hR) G // IsCocycle1 α} ≃
       {f : S → G // ∀ i : I, evalRelatorWord S f (R i) = 1} where
-  toFun α := ⟨presentationCochain1Equiv S R hR G α.1, fun i ↦ by
-    have h : coboundary1 α.1 (presentationFace S R hR i) = 1 := α.2 (presentationFace S R hR i)
-    rw [← (presentationCochain1Equiv S R hR G).symm_apply_apply α.1,
+  toFun α := ⟨presentationCochain1Equiv S R hR G α.val, fun i ↦ by
+    have h : coboundary1 α.val (presentationFace S R hR i) = 1 :=
+        α.property (presentationFace S R hR i)
+    rw [← (presentationCochain1Equiv S R hR G).symm_apply_apply α.val,
       coboundary1_presentationComplex, presentationFaceEquiv_face] at h
     exact h⟩
-  invFun f := ⟨(presentationCochain1Equiv S R hR G).symm f.1, fun i ↦ by
-    rw [coboundary1_presentationComplex]; exact f.2 (presentationFaceEquiv S R hR i)⟩
-  left_inv α := Subtype.ext ((presentationCochain1Equiv S R hR G).symm_apply_apply α.1)
-  right_inv f := Subtype.ext ((presentationCochain1Equiv S R hR G).apply_symm_apply f.1)
+  invFun f := ⟨(presentationCochain1Equiv S R hR G).symm f.val, fun i ↦ by
+    rw [coboundary1_presentationComplex]; exact f.property (presentationFaceEquiv S R hR i)⟩
+  left_inv α := Subtype.ext ((presentationCochain1Equiv S R hR G).symm_apply_apply α.val)
+  right_inv f := Subtype.ext ((presentationCochain1Equiv S R hR G).apply_symm_apply f.val)
 
 /-- Canonical bijection between $1$-cocycles on `presentationComplex S R hR` into `G` and group
 homomorphisms `PresentedGroup (Set.range (fun i ↦ relatorWordToFreeGroup S (R i))) →* G`. -/
@@ -1014,7 +1022,7 @@ def presentationCocycleEquivPresentedGroupHom (R : I → List (S ⊕ S)) (hR : �
     { toFun f := PresentedGroup.toGroup fun r hr ↦ by
         obtain ⟨i, rfl⟩ := hr
         rw [lift_relatorWordToFreeGroup]
-        exact f.2 i
+        exact f.property i
       invFun φ := ⟨fun s ↦ φ (PresentedGroup.of s), fun i ↦ by
         have h1 : FreeGroup.lift (fun s ↦ φ (PresentedGroup.of s)) =
             φ.comp (PresentedGroup.mk (Set.range fun j ↦ relatorWordToFreeGroup S (R j))) :=
@@ -1030,14 +1038,14 @@ def presentationCocycleEquivPresentedGroupHom (R : I → List (S ⊕ S)) (hR : �
     (hR : ∀ i, R i ≠ []) {G : Type z} [Group G]
     (α : {α : Cochain1 (presentationComplex S R hR) G // IsCocycle1 α}) (s : S) :
     presentationCocycleEquivPresentedGroupHom S R hR G α (PresentedGroup.of s) =
-      α.1 (presentationGenDart S R hR s) := by
+      α.val (presentationGenDart S R hR s) := by
   simp [presentationCocycleEquivPresentedGroupHom, presentationCocycleEquiv]
   rfl
 
 @[simp] theorem presentationCocycleEquivPresentedGroupHom_symm_apply_gen (R : I → List (S ⊕ S))
     (hR : ∀ i, R i ≠ []) {G : Type z} [Group G]
     (φ : PresentedGroup (Set.range fun i ↦ relatorWordToFreeGroup S (R i)) →* G) (s : S) :
-    ((presentationCocycleEquivPresentedGroupHom S R hR G).symm φ).1
+    ((presentationCocycleEquivPresentedGroupHom S R hR G).symm φ).val
       (presentationGenDart S R hR s) = φ (PresentedGroup.of s) := rfl
 
 /-- Arrow at `()` in `presentationComplex S R hR` associated to a dart `d`. -/
@@ -1050,7 +1058,7 @@ def presentationDartArrow (R : I → List (S ⊕ S)) (hR : ∀ i, R i ≠ [])
 
 @[simp] theorem presentationDartArrow_val (R : I → List (S ⊕ S)) (hR : ∀ i, R i ≠ [])
     (d : (presentationComplex S R hR).graph.E) :
-    (presentationDartArrow S R hR d).1 = d := rfl
+    (presentationDartArrow S R hR d).val = d := rfl
 
 /-- Closed path at `()` in `presentationComplex S R hR` spelled by a word `w : List (S ⊕ S)`. -/
 def wordToPresentationPath (R : I → List (S ⊕ S)) (hR : ∀ i, R i ≠ []) :
@@ -1084,7 +1092,7 @@ noncomputable def presentationFundamentalGroupMulEquiv (R : I → List (S ⊕ S)
   let forwardHom :
       (presentationComplex S R hR).FundamentalGroup (presentationBase S R hR) →*
         PresentedGroup rels :=
-    ω.2.fundamentalGroupHom (presentationBase S R hR)
+    ω.property.fundamentalGroupHom (presentationBase S R hR)
   let genToPi1 : S → (presentationComplex S R hR).FundamentalGroup (presentationBase S R hR) :=
     fun s ↦ PathClass.mk (presentationDartArrow S R hR (presentationGenDart S R hR s)).toPath
   have hword : ∀ w : List (S ⊕ S),
@@ -1144,7 +1152,7 @@ noncomputable def presentationFundamentalGroupMulEquiv (R : I → List (S ⊕ S)
       IsCocycle1.fundamentalGroupHom_mk]
     have hpath : ∀ {u v : (presentationComplex S R hR).graph.V}
         (q : (presentationComplex S R hR).graph.Path u v),
-        backwardHom (evalPath ω.1 q) =
+        backwardHom (evalPath ω.val q) =
           PathClass.mk (q.cast (Subsingleton.elim u _) (Subsingleton.elim v _)) := by
       intro u v q
       induction q with
@@ -1158,25 +1166,25 @@ noncomputable def presentationFundamentalGroupMulEquiv (R : I → List (S ⊕ S)
           subst hu hb hc
           rw [evalPath_cons, map_mul, ih, Quiver.Path.cast_rfl_rfl, Quiver.Path.cast_rfl_rfl,
             ← Quiver.Path.comp_toPath_eq_cons]
-          change PathClass.mk q * backwardHom (ω.1 e.1) =
+          change PathClass.mk q * backwardHom (ω.val e.val) =
             PathClass.comp (PathClass.mk q) (PathClass.mk e.toPath)
           rw [PathClass.comp_mk]
-          change PathClass.mk q * backwardHom (ω.1 e.1) =
+          change PathClass.mk q * backwardHom (ω.val e.val) =
             (PathClass.mk q : (presentationComplex S R hR).FundamentalGroup _) *
               PathClass.mk e.toPath
           refine congrArg (fun x ↦ PathClass.mk q * x) ?_
-          rcases hd : presentationDartEquiv S R hR e.1 with s | s
-          · have he1 : e.1 = presentationGenDart S R hR s :=
+          rcases hd : presentationDartEquiv S R hR e.val with s | s
+          · have he1 : e.val = presentationGenDart S R hR s :=
               (presentationDartEquiv S R hR).injective hd
             rw [he1]
             simp only [ω, rels, presentationCocycleEquivPresentedGroupHom_symm_apply_gen,
               MonoidHom.id_apply, backwardHom, PresentedGroup.toGroup.of, genToPi1]
             exact congrArg PathClass.mk (serrePath_eq_of_darts_eq
               (by simp [presentationDartArrow, he1]))
-          · have he1 : e.1 = (presentationComplex S R hR).graph.rev
+          · have he1 : e.val = (presentationComplex S R hR).graph.rev
                 (presentationGenDart S R hR s) :=
               (presentationDartEquiv S R hR).injective hd
-            rw [he1, ω.1.map_rev, map_inv]
+            rw [he1, ω.val.map_rev, map_inv]
             simp only [ω, rels, presentationCocycleEquivPresentedGroupHom_symm_apply_gen,
               MonoidHom.id_apply, backwardHom, PresentedGroup.toGroup.of]
             change PathClass.inv (genToPi1 s) = _

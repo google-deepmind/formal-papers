@@ -54,6 +54,11 @@ Developing the Braconnier topology from `PaperLib.Topology.Algebra.Group.Braconn
   `ContinuousMulEquiv.invMultiplicativeReal`, `ContinuousMulEquiv.invMultiplicativeReal_apply`,
   `ContinuousMulEquiv.invMultiplicativeReal_witness`,
   `ContinuousAddEquiv.shear_fin_two_real_gl_witness`
+
+## References
+
+* A. R. Mirotin, *Boundedness of Hausdorff-type operators with two-variable kernels on Lebesgue
+  spaces*, arXiv:2506.14333 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

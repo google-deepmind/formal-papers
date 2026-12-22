@@ -51,6 +51,9 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `doi:10.1007/0-8176-4515-2`, ISBN `978-0-8176-4480-2`.
 * A. Granville and K. Soundararajan, *The distribution of values of $L(1, \chi_d)$*,
   Geom. Funct. Anal. **13** (2003), 992–1028, `doi:10.1007/s00039-003-0438-3`.
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

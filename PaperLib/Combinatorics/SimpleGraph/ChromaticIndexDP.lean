@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Powerset
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Regular
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
@@ -59,6 +60,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Letters 5 (1976), no. 3, 66–67, doi:10.1016/0020-0190(76)90065-X.
 * A. Björklund, T. Husfeldt, M. Koivisto, *Set partitioning via inclusion-exclusion*, SIAM Journal
   on Computing 39 (2009), no. 2, 546–563, doi:10.1137/070683933.
+* Alexander S. Kulikov, Ivan Mihajlin, *If Edge Coloring is Hard under SETH, then SETH is
+  False*, arXiv:2607.21276 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,8 +115,8 @@ theorem IsMatchingEdgeSet.subset {G : SimpleGraph V} {M N : Finset (Sym2 V)}
 /-- A proper edge-coloring induces a matching on each color class. -/
 theorem isMatchingEdgeSet_colorClass [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (c : G.EdgeColoring (Fin k)) (i : Fin k) :
-    IsMatchingEdgeSet G ((G.edgeFinset.attach).filter (fun e => c ⟨e.1,
-      G.mem_edgeFinset.mp e.2⟩ = i) |>.map ⟨Subtype.val, Subtype.val_injective⟩) := by
+    IsMatchingEdgeSet G ((G.edgeFinset.attach).filter (fun e => c ⟨e.val,
+      G.mem_edgeFinset.mp e.property⟩ = i) |>.map ⟨Subtype.val, Subtype.val_injective⟩) := by
   refine ⟨fun e he => ?_, fun e he f hf hne v hv hf' => ?_⟩
   · obtain ⟨⟨e, heG⟩, -, rfl⟩ := Finset.mem_map.mp he
     exact G.mem_edgeFinset.mp heG
@@ -134,18 +137,18 @@ theorem edgeColorable_iff_exists_matching_cover [Fintype V]
   classical
   constructor
   · rintro ⟨c⟩
-    refine ⟨fun i => (G.edgeFinset.attach.filter (fun e => c ⟨e.1,
-        G.mem_edgeFinset.mp e.2⟩ = i)).map ⟨Subtype.val, Subtype.val_injective⟩,
+    refine ⟨fun i => (G.edgeFinset.attach.filter (fun e => c ⟨e.val,
+        G.mem_edgeFinset.mp e.property⟩ = i)).map ⟨Subtype.val, Subtype.val_injective⟩,
       fun i => isMatchingEdgeSet_colorClass c i, fun e he => ?_⟩
     refine ⟨c ⟨e, G.mem_edgeFinset.mp he⟩, Finset.mem_map.mpr ⟨⟨e, he⟩, ?_, rfl⟩⟩
     exact Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, rfl⟩
   · rintro ⟨M, hM, hcov⟩
-    let col : G.edgeSet → Fin k := fun e => (hcov e.1 (G.mem_edgeFinset.mpr e.2)).choose
-    have hcol : ∀ e : G.edgeSet, e.1 ∈ M (col e) :=
-      fun e => (hcov e.1 (G.mem_edgeFinset.mpr e.2)).choose_spec
+    let col : G.edgeSet → Fin k := fun e => (hcov e.val (G.mem_edgeFinset.mpr e.property)).choose
+    have hcol : ∀ e : G.edgeSet, e.val ∈ M (col e) :=
+      fun e => (hcov e.val (G.mem_edgeFinset.mpr e.property)).choose_spec
     refine ⟨EdgeColoring.mk col fun e f v hef hve hvf hceq => ?_⟩
-    have hf : f.1 ∈ M (col e) := hceq ▸ hcol f
-    exact (hM (col e)).2 e.1 (hcol e) f.1 hf (fun h => hef (Subtype.ext h)) v hve hvf
+    have hf : f.val ∈ M (col e) := hceq ▸ hcol f
+    exact (hM (col e)).2 e.val (hcol e) f.val hf (fun h => hef (Subtype.ext h)) v hve hvf
 
 /-- The filtered powerset of nonempty matching subsets of `S`. -/
 @[expose] def nonemptyMatchings [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -174,12 +177,12 @@ def matchingCoverDP [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
   else if hne : (nonemptyMatchings G S).Nonempty then
     1 + (nonemptyMatchings G S).attach.inf'
       (hne.elim fun M hM => ⟨⟨M, hM⟩, Finset.mem_attach _ _⟩) (fun M =>
-      have : (S \ M.1).card < S.card := by
-        have hM := (Finset.mem_filter.mp M.2).2.1
-        have hsub := Finset.mem_powerset.mp (Finset.mem_filter.mp M.2).1
+      have : (S \ M.val).card < S.card := by
+        have hM := (Finset.mem_filter.mp M.property).2.1
+        have hsub := Finset.mem_powerset.mp (Finset.mem_filter.mp M.property).1
         obtain ⟨e, he⟩ := hM
         exact Finset.card_lt_card (Finset.sdiff_ssubset hsub ⟨e, he⟩)
-      matchingCoverDP G (S \ M.1))
+      matchingCoverDP G (S \ M.val))
   else S.card
 termination_by S.card
 
@@ -196,7 +199,7 @@ theorem matchingCoverDP_eq_succ_inf' [Fintype V] [DecidableEq V] (G : SimpleGrap
     matchingCoverDP G S =
       1 + (nonemptyMatchings G S).inf' (nonemptyMatchings_nonempty hSG hS)
         (fun M => matchingCoverDP G (S \ M)) := by
-  have hne : S ≠ ∅ := Finset.nonempty_iff_ne_empty.mp hS
+  have hne : S ≠ ∅ := Finset.ne_empty_iff_nonempty.mpr hS
   have hM : (nonemptyMatchings G S).Nonempty := nonemptyMatchings_nonempty hSG hS
   rw [matchingCoverDP]
   simp only [hne, hM, ↓reduceDIte]
@@ -204,9 +207,9 @@ theorem matchingCoverDP_eq_succ_inf' [Fintype V] [DecidableEq V] (G : SimpleGrap
   apply le_antisymm
   · exact Finset.le_inf' _ _ fun M hM =>
       Finset.inf'_le (f := fun x : {x // x ∈ nonemptyMatchings G S} =>
-        matchingCoverDP G (S \ x.1)) (Finset.mem_attach _ ⟨M, hM⟩)
+        matchingCoverDP G (S \ x.val)) (Finset.mem_attach _ ⟨M, hM⟩)
   · exact Finset.le_inf' _ _ fun M _ =>
-      Finset.inf'_le (f := fun M => matchingCoverDP G (S \ M)) M.2
+      Finset.inf'_le (f := fun M => matchingCoverDP G (S \ M)) M.property
 
 /-- A subset `S ⊆ G.edgeFinset` has `matchingCoverDP G S ≤ k` if and only if `S` can be covered by
 `k` matchings of `G`. -/
@@ -300,7 +303,8 @@ theorem matchingCoverDP_edgeFinset_le_card [Fintype V] [DecidableEq V]
   rw [matchingCoverDP_le_iff G (Finset.Subset.refl _)]
   let e : Fin G.edgeFinset.card ≃ G.edgeFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe G.edgeFinset)).symm
-  refine ⟨fun i => {(e i).1}, fun i => isMatchingEdgeSet_singleton (G.mem_edgeFinset.mp (e i).2),
+  refine ⟨fun i => {(e i).val},
+    fun i => isMatchingEdgeSet_singleton (G.mem_edgeFinset.mp (e i).property),
     fun x hx => ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
 
 /-- Every finite simple graph is edge-colorable with `G.edgeFinset.card` colors. -/
@@ -370,7 +374,7 @@ private theorem sum_powerset_neg_one_pow_sub [DecidableEq V] (R : Finset (Sym2 V
         have haT : a ∉ T := fun h => ha (Finset.mem_powerset.mp hT h)
         rw [hcard, Finset.card_insert_of_notMem haT, Nat.add_sub_add_right]
       rw [h1, h2, neg_add_cancel]
-      simp only [Finset.insert_ne_empty, ↓reduceIte]
+      simp only [(Finset.insert_nonempty a R).ne_empty, ↓reduceIte]
     · rw [Finset.disjoint_left]
       intro S hS1 hS2
       obtain ⟨T, -, rfl⟩ := Finset.mem_image.mp hS2

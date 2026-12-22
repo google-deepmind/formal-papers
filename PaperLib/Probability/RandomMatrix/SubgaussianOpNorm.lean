@@ -35,6 +35,11 @@ standard $M \times M$ Gaussian Wigner matrix, and the Wigner $2p$-th trace momen
   with symmetric zero-diagonal Rademacher entries and expected operator norm equal to `1`.
 * `ProbabilityTheory.integral_l2_opNorm_hadamard_subgaussian_zero_profile`: degenerate-profile
   tightness check verifying that `b = 0` achieves equality `0 = 0` in the bound.
+
+## References
+
+* Wei-Kuo Chen, Arnab Sen, Qiang Wu, *Joint parameter estimations for spin glasses*,
+  arXiv:2406.10760 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,8 +106,8 @@ private lemma integral_l2_opNorm_hadamard_subgaussian_fin_le
     {g : Ω → Matrix (Fin N) (Fin N) ℝ} {κ : ℝ≥0}
     (hg_symm : ∀ ω, (g ω).IsSymm)
     (hg_meas : ∀ i j, Measurable (fun ω ↦ g ω i j))
-    (hg_indep : iIndepFun (fun (e : UpperIdx N) ω ↦ g ω e.1.1 e.1.2) P)
-    (hg_subG : ∀ e : UpperIdx N, HasSubgaussianMGF (fun ω ↦ g ω e.1.1 e.1.2) (κ ^ 2) P) :
+    (hg_indep : iIndepFun (fun (e : UpperIdx N) ω ↦ g ω e.val.1 e.val.2) P)
+    (hg_subG : ∀ e : UpperIdx N, HasSubgaussianMGF (fun ω ↦ g ω e.val.1 e.val.2) (κ ^ 2) P) :
     Integrable (fun ω ↦ ‖Matrix.hadamard b (g ω)‖) P ∧
       ∫ ω, ‖Matrix.hadamard b (g ω)‖ ∂P ≤
         9216 * (κ : ℝ) *
@@ -223,7 +228,7 @@ private lemma integral_l2_opNorm_hadamard_subgaussian_fin_le
         have he4 : Real.exp 1 ≤ 4 := by linarith [Real.exp_one_lt_d9]
         calc (N : ℝ) = Real.exp (Real.log (N : ℝ)) := (Real.exp_log (by linarith)).symm
           _ ≤ Real.exp (p : ℝ) := Real.exp_le_exp.mpr hp_ge_log
-          _ = (Real.exp 1) ^ p := by rw [← Real.exp_nat_mul, mul_one]
+          _ = (Real.exp 1) ^ p := by rw [← exp_natCast_mul, mul_one]
           _ ≤ 4 ^ p := pow_le_pow_left₀ (Real.exp_pos 1).le he4 p
           _ = 2 ^ (2 * p) := by rw [pow_mul]; norm_num
       have hM_ne : (M : ℝ) ≠ 0 := by positivity
@@ -295,70 +300,71 @@ private lemma iIndepFun_upperTri_of_strictUpperTri_zeroDiag
     {Ω V : Type*} [MeasurableSpace Ω] [LinearOrder V]
     {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → Matrix V V ℝ}
     (hg_diag : ∀ ω i, g ω i i = 0)
-    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 < p.2}) ω ↦ g ω p.1.1 p.1.2) P) :
-    iIndepFun (fun (p : {p : V × V // p.1 ≤ p.2}) ω ↦ g ω p.1.1 p.1.2) P := by
+    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 < p.2}) ω ↦ g ω p.val.1 p.val.2) P) :
+    iIndepFun (fun (p : {p : V × V // p.1 ≤ p.2}) ω ↦ g ω p.val.1 p.val.2) P := by
   classical
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at hg_indep ⊢
   intro S sets hsets
-  let Slt : Finset {p : V × V // p.1 ≤ p.2} := S.filter (fun p ↦ p.1.1 < p.1.2)
-  let Seq : Finset {p : V × V // p.1 ≤ p.2} := S.filter (fun p ↦ ¬p.1.1 < p.1.2)
-  have hdiag_eq (p : {p : V × V // p.1 ≤ p.2}) (hp : p ∈ Seq) : p.1.1 = p.1.2 :=
-    le_antisymm p.2 (not_lt.mp (Finset.mem_filter.mp hp).2)
+  let Slt : Finset {p : V × V // p.1 ≤ p.2} := S.filter (fun p ↦ p.val.1 < p.val.2)
+  let Seq : Finset {p : V × V // p.1 ≤ p.2} := S.filter (fun p ↦ ¬p.val.1 < p.val.2)
+  have hdiag_eq (p : {p : V × V // p.1 ≤ p.2}) (hp : p ∈ Seq) : p.val.1 = p.val.2 :=
+    le_antisymm p.property (not_lt.mp (Finset.mem_filter.mp hp).2)
   by_cases hzero : ∃ p ∈ Seq, (0 : ℝ) ∉ sets p
   · obtain ⟨p₀, hp₀, h0⟩ := hzero
     have hp₀S : p₀ ∈ S := (Finset.mem_filter.mp hp₀).1
-    have hpre_empty : (fun ω ↦ g ω p₀.1.1 p₀.1.2) ⁻¹' sets p₀ = ∅ := by
+    have hpre_empty : (fun ω ↦ g ω p₀.val.1 p₀.val.2) ⁻¹' sets p₀ = ∅ := by
       ext ω; simp [hdiag_eq p₀ hp₀, hg_diag, h0]
-    have hlhs : ⋂ p ∈ S, (fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p = ∅ :=
+    have hlhs : ⋂ p ∈ S, (fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p = ∅ :=
       Set.eq_empty_of_subset_empty ((Set.biInter_subset_of_mem hp₀S).trans hpre_empty.subset)
     rw [hlhs, measure_empty, Finset.prod_eq_zero hp₀S (by rw [hpre_empty, measure_empty])]
   · push Not at hzero
     have hpre_univ (p : {p : V × V // p.1 ≤ p.2}) (hp : p ∈ Seq) :
-        (fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p = Set.univ := by
+        (fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p = Set.univ := by
       ext ω; simp [hdiag_eq p hp, hg_diag, hzero p hp]
-    have hinter : ⋂ p ∈ S, (fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p =
-        ⋂ p ∈ Slt, (fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p := by
+    have hinter : ⋂ p ∈ S, (fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p =
+        ⋂ p ∈ Slt, (fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p := by
       ext ω; simp only [Set.mem_iInter, Set.mem_preimage]
       refine ⟨fun h p hp ↦ h p (Finset.mem_filter.mp hp).1, fun h p hp ↦ ?_⟩
-      by_cases hlt : p.1.1 < p.1.2
+      by_cases hlt : p.val.1 < p.val.2
       · exact h p (Finset.mem_filter.mpr ⟨hp, hlt⟩)
       · have hpq : p ∈ Seq := Finset.mem_filter.mpr ⟨hp, hlt⟩
         rw [hdiag_eq p hpq, hg_diag]; exact hzero p hpq
-    have hprod_eq : ∏ p ∈ Seq, P ((fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p) = 1 :=
+    have hprod_eq : ∏ p ∈ Seq, P ((fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p) = 1 :=
       Finset.prod_eq_one fun p hp ↦ by rw [hpre_univ p hp, measure_univ]
-    have hprod : ∏ p ∈ S, P ((fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p) =
-        ∏ p ∈ Slt, P ((fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p) := by
+    have hprod : ∏ p ∈ S, P ((fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p) =
+        ∏ p ∈ Slt, P ((fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p) := by
       rw [← Finset.prod_filter_mul_prod_filter_not S
-        (fun p : {p : V × V // p.1 ≤ p.2} ↦ p.1.1 < p.1.2)]
-      exact (congrArg (fun x ↦ (∏ p ∈ Slt, P ((fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p)) * x)
+        (fun p : {p : V × V // p.1 ≤ p.2} ↦ p.val.1 < p.val.2)]
+      exact (congrArg (fun x ↦ (∏ p ∈ Slt, P ((fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p)) * x)
         hprod_eq).trans (mul_one _)
-    let lift : {p : V × V // p.1 < p.2} → {p : V × V // p.1 ≤ p.2} := fun p ↦ ⟨p.1, p.2.le⟩
+    let lift : {p : V × V // p.1 < p.2} → {p : V × V // p.1 ≤ p.2} := fun p ↦ ⟨p.val, p.property.le⟩
     have hlift_inj : Function.Injective lift := by
       intro p₁ p₂ h
-      have hv : p₁.1 = p₂.1 := congrArg (fun x : {p : V × V // p.1 ≤ p.2} ↦ x.1) h
+      have hv : p₁.val = p₂.val := congrArg (fun x : {p : V × V // p.1 ≤ p.2} ↦ x.val) h
       exact Subtype.ext hv
     let S' : Finset {p : V × V // p.1 < p.2} :=
       Slt.attach.image fun p ↦
-        ⟨p.1.1, ((Finset.mem_filter (p := fun q : {p : V × V // p.1 ≤ p.2} ↦ q.1.1 < q.1.2)).mp
-          p.2).2⟩
+        ⟨p.val.val, ((Finset.mem_filter (p :=
+            fun q : {p : V × V // p.1 ≤ p.2} ↦ q.val.1 < q.val.2)).mp
+          p.property).2⟩
     have hSlt_eq : Slt = S'.image lift := by
       ext p
       constructor
       · intro hp
-        have hlt : p.1.1 < p.1.2 := (Finset.mem_filter.mp hp).2
-        refine Finset.mem_image.mpr ⟨⟨p.1, hlt⟩, ?_, rfl⟩
+        have hlt : p.val.1 < p.val.2 := (Finset.mem_filter.mp hp).2
+        refine Finset.mem_image.mpr ⟨⟨p.val, hlt⟩, ?_, rfl⟩
         exact Finset.mem_image.mpr ⟨⟨p, hp⟩, Finset.mem_attach _ _, rfl⟩
       · intro hp
         obtain ⟨q, hq, hqp⟩ := Finset.mem_image.mp hp
         obtain ⟨r, _, hrq⟩ := Finset.mem_image.mp hq
-        have hrp : r.1 = p := Subtype.ext (by
-          have h1 : r.1.1 = q.1 := congrArg Subtype.val hrq
-          have h2 : q.1 = p.1 := congrArg Subtype.val hqp
+        have hrp : r.val = p := Subtype.ext (by
+          have h1 : r.val.val = q.val := congrArg Subtype.val hrq
+          have h2 : q.val = p.val := congrArg Subtype.val hqp
           exact h1.trans h2)
-        exact hrp ▸ r.2
+        exact hrp ▸ r.property
     rw [hinter, hprod, hSlt_eq, Finset.prod_image (fun _ _ _ _ h ↦ hlift_inj h)]
-    have hinter' : ⋂ p ∈ S'.image lift, (fun ω ↦ g ω p.1.1 p.1.2) ⁻¹' sets p =
-        ⋂ q ∈ S', (fun ω ↦ g ω q.1.1 q.1.2) ⁻¹' sets (lift q) := by
+    have hinter' : ⋂ p ∈ S'.image lift, (fun ω ↦ g ω p.val.1 p.val.2) ⁻¹' sets p =
+        ⋂ q ∈ S', (fun ω ↦ g ω q.val.1 q.val.2) ⁻¹' sets (lift q) := by
       ext ω
       simp only [Set.mem_iInter, Set.mem_preimage, Finset.mem_image]
       exact ⟨fun h q hq ↦ h (lift q) ⟨q, hq, rfl⟩,
@@ -389,9 +395,9 @@ theorem integral_l2_opNorm_hadamard_subgaussian_le
     (hV : 2 ≤ Fintype.card V)
     (hg_symm : ∀ ω, (g ω).IsSymm)
     (hg_meas : ∀ i j, Measurable (fun ω ↦ g ω i j))
-    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 ≤ p.2}) ω ↦ g ω p.1.1 p.1.2) P)
+    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 ≤ p.2}) ω ↦ g ω p.val.1 p.val.2) P)
     (hg_subG : ∀ p : {p : V × V // p.1 ≤ p.2},
-      HasSubgaussianMGF (fun ω ↦ g ω p.1.1 p.1.2) (κ ^ 2) P) :
+      HasSubgaussianMGF (fun ω ↦ g ω p.val.1 p.val.2) (κ ^ 2) P) :
     Integrable (fun ω ↦ ‖Matrix.hadamard b (g ω)‖) P ∧
       ∫ ω, ‖Matrix.hadamard b (g ω)‖ ∂P ≤
         9216 * (κ : ℝ) *
@@ -412,14 +418,14 @@ theorem integral_l2_opNorm_hadamard_subgaussian_le
   have hg'_meas (i j : Fin (Fintype.card V)) : Measurable (fun ω ↦ g' ω i j) :=
     hg_meas (e i) (e j)
   let mapIdx : UpperIdx (Fintype.card V) → {p : V × V // p.1 ≤ p.2} :=
-    fun p ↦ ⟨(e p.1.1, e p.1.2), e.monotone p.2⟩
+    fun p ↦ ⟨(e p.val.1, e p.val.2), e.monotone p.property⟩
   have hmapIdx_inj : Function.Injective mapIdx := fun p₁ p₂ h ↦ by
     simp only [mapIdx, Subtype.mk.injEq, Prod.mk.injEq] at h
     exact Subtype.ext (Prod.ext (e.injective h.1) (e.injective h.2))
-  have hg'_indep : iIndepFun (fun (p : UpperIdx (Fintype.card V)) ω ↦ g' ω p.1.1 p.1.2) P :=
+  have hg'_indep : iIndepFun (fun (p : UpperIdx (Fintype.card V)) ω ↦ g' ω p.val.1 p.val.2) P :=
     hg_indep.precomp hmapIdx_inj
   have hg'_subG (p : UpperIdx (Fintype.card V)) :
-      HasSubgaussianMGF (fun ω ↦ g' ω p.1.1 p.1.2) (κ ^ 2) P :=
+      HasSubgaussianMGF (fun ω ↦ g' ω p.val.1 p.val.2) (κ ^ 2) P :=
     hg_subG (mapIdx p)
   have hfin := integral_l2_opNorm_hadamard_subgaussian_fin_le hV hb' hg'_symm hg'_meas hg'_indep
     hg'_subG
@@ -475,9 +481,9 @@ theorem integral_l2_opNorm_hadamard_subgaussian_zeroDiag_le
     (hg_symm : ∀ ω, (g ω).IsSymm)
     (hg_diag : ∀ ω i, g ω i i = 0)
     (hg_meas : ∀ i j, Measurable (fun ω ↦ g ω i j))
-    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 < p.2}) ω ↦ g ω p.1.1 p.1.2) P)
+    (hg_indep : iIndepFun (fun (p : {p : V × V // p.1 < p.2}) ω ↦ g ω p.val.1 p.val.2) P)
     (hg_subG : ∀ p : {p : V × V // p.1 < p.2},
-      HasSubgaussianMGF (fun ω ↦ g ω p.1.1 p.1.2) (κ ^ 2) P) :
+      HasSubgaussianMGF (fun ω ↦ g ω p.val.1 p.val.2) (κ ^ 2) P) :
     Integrable (fun ω ↦ ‖Matrix.hadamard b (g ω)‖) P ∧
       ∫ ω, ‖Matrix.hadamard b (g ω)‖ ∂P ≤
         9216 * (κ : ℝ) *
@@ -491,14 +497,14 @@ theorem integral_l2_opNorm_hadamard_subgaussian_zeroDiag_le
               Real.sqrt (Real.log (Fintype.card V : ℝ))) := by
   refine integral_l2_opNorm_hadamard_subgaussian_le hb hV hg_symm hg_meas
     (iIndepFun_upperTri_of_strictUpperTri_zeroDiag hg_diag hg_indep) fun p ↦ ?_
-  rcases eq_or_lt_of_le p.2 with heq | hlt
-  · have hzero : (fun ω ↦ g ω p.1.1 p.1.2) = fun _ ↦ (0 : ℝ) :=
+  rcases eq_or_lt_of_le p.property with heq | hlt
+  · have hzero : (fun ω ↦ g ω p.val.1 p.val.2) = fun _ ↦ (0 : ℝ) :=
       funext fun ω ↦ by rw [heq, hg_diag]
     rw [hzero]
     exact ⟨fun _ ↦ by simp, fun t ↦ by
       simp only [mgf, mul_zero, Real.exp_zero, integral_const, probReal_univ, one_smul]
       exact Real.one_le_exp (by positivity)⟩
-  · exact hg_subG ⟨p.1, hlt⟩
+  · exact hg_subG ⟨p.val, hlt⟩
 
 /-- **Concrete non-vacuity witness on `Fin 2`.** A $2 \times 2$ symmetric zero-diagonal Rademacher
 matrix with off-diagonal profile $b_{ij} = \mathbf{1}_{i \ne j}$ satisfies every hypothesis of both
@@ -511,10 +517,10 @@ theorem exists_subgaussian_opNorm_witness :
       (∀ ω, (g ω).IsSymm) ∧
       (∀ ω i, g ω i i = 0) ∧
       (∀ i j, Measurable (fun ω ↦ g ω i j)) ∧
-      iIndepFun (fun (p : {p : Fin 2 × Fin 2 // p.1 < p.2}) ω ↦ g ω p.1.1 p.1.2)
+      iIndepFun (fun (p : {p : Fin 2 × Fin 2 // p.1 < p.2}) ω ↦ g ω p.val.1 p.val.2)
         TauCeti.Probability.rademacherMeasure ∧
       (∀ p : {p : Fin 2 × Fin 2 // p.1 < p.2},
-        HasSubgaussianMGF (fun ω ↦ g ω p.1.1 p.1.2) ((1 : ℝ≥0) ^ 2)
+        HasSubgaussianMGF (fun ω ↦ g ω p.val.1 p.val.2) ((1 : ℝ≥0) ^ 2)
           TauCeti.Probability.rademacherMeasure) ∧
       ∫ ω, ‖Matrix.hadamard b (g ω)‖ ∂TauCeti.Probability.rademacherMeasure = 1 := by
   let b : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 0 else 1
@@ -547,7 +553,7 @@ theorem exists_subgaussian_opNorm_witness :
     have ha' : a' = 0 := Fin.ext (by omega)
     have hc' : c' = 1 := Fin.ext (by omega)
     subst ha; subst hc; subst ha'; subst hc'; rfl⟩
-  have hg_indep : iIndepFun (fun (p : {p : Fin 2 × Fin 2 // p.1 < p.2}) ω ↦ g ω p.1.1 p.1.2)
+  have hg_indep : iIndepFun (fun (p : {p : Fin 2 × Fin 2 // p.1 < p.2}) ω ↦ g ω p.val.1 p.val.2)
       TauCeti.Probability.rademacherMeasure := by
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
     intro S sets _
@@ -558,10 +564,10 @@ theorem exists_subgaussian_opNorm_witness :
           fun h ↦ (Finset.mem_singleton.mp h) ▸ hp⟩
       rw [hS]; simp
   have hg_subG (p : {p : Fin 2 × Fin 2 // p.1 < p.2}) :
-      HasSubgaussianMGF (fun ω ↦ g ω p.1.1 p.1.2) ((1 : ℝ≥0) ^ 2)
+      HasSubgaussianMGF (fun ω ↦ g ω p.val.1 p.val.2) ((1 : ℝ≥0) ^ 2)
         TauCeti.Probability.rademacherMeasure := by
-    have hne : p.1.1 ≠ p.1.2 := ne_of_lt p.2
-    have hfun : (fun ω : ℝ ↦ g ω p.1.1 p.1.2) = fun ω ↦ ω := by
+    have hne : p.val.1 ≠ p.val.2 := ne_of_lt p.property
+    have hfun : (fun ω : ℝ ↦ g ω p.val.1 p.val.2) = fun ω ↦ ω := by
       ext ω; simp [g, hne]
     rw [hfun]; exact hrad_subG
   have hae_norm :

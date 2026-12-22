@@ -62,6 +62,12 @@ $L^2((a, b), \mathbb{C})$ under uniform separation and reciprocal summability:
 * `MeasureTheory.luxemburgKorevaar_dist_sub_ge`, `MeasureTheory.luxemburgKorevaar_dist_ge`,
   `MeasureTheory.luxemburgKorevaar_dist_sq_witness`,
   `MeasureTheory.not_luxemburgKorevaar_dist_repeated_mode`
+
+## References
+
+* Elias Zikkos, Gajath Gunatillake, *Hereditary completeness of Exponential systems
+  $\{e^{\lambda_n t}\}_{n=1}^{\infty}$ in their closed span in $L^2 (a, b)$ and Spectral
+  Synthesis*, arXiv:2401.01132 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +154,7 @@ theorem IsMuntzExpCondition.summable_exp_neg_mul {Λ : ℕ → ℝ} (hΛ : IsMun
     _ = Real.exp (-δ * Λ 0 + (k : ℝ) * (-δ * c)) := by congr 1; ring
     _ = Real.exp (-δ * Λ 0) * Real.exp ((k : ℝ) * (-δ * c)) := Real.exp_add _ _
     _ = Real.exp (-δ * Λ 0) * (Real.exp (-δ * c)) ^ k := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
 
 /-- The real-exponent exponential function `t ↦ (Real.exp (lam * t) : ℂ)`. -/
 def expIntervalFun (lam t : ℝ) : ℂ := ((Real.exp (lam * t) : ℝ) : ℂ)
@@ -221,7 +227,7 @@ theorem norm_expIntervalLp_le {a b : ℝ} (hab : a ≤ b) {lam : ℝ} (hlam : 0 
     calc ∫ t in a..b, Real.exp (2 * lam * t)
         ≤ (b - a) * Real.exp (2 * lam * b) := hle
       _ = (Real.sqrt (b - a)) ^ 2 * (Real.exp (lam * b)) ^ 2 := by
-          rw [Real.sq_sqrt (sub_nonneg.mpr hab), ← Real.exp_nat_mul]
+          rw [Real.sq_sqrt (sub_nonneg.mpr hab), ← Real.exp_natCast_mul]
           congr 2; ring
       _ = (Real.sqrt (b - a) * Real.exp (lam * b)) ^ 2 := by ring
   rw [← Real.sqrt_sq (norm_nonneg _),
@@ -257,7 +263,7 @@ theorem norm_expIntervalLp_lt_exp_of_half_le {a b : ℝ} (hab : a < b) {lam : �
       _ < Real.exp (2 * lam * b) / (2 * lam) :=
           div_lt_div_of_pos_right hnum_lt h2lam_pos
       _ ≤ Real.exp (2 * lam * b) := hdiv_le
-      _ = (Real.exp (lam * b)) ^ 2 := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = (Real.exp (lam * b)) ^ 2 := by rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_sq (Real.exp_pos _).le]
   exact Real.sqrt_lt_sqrt (sq_nonneg _) hsq_lt
 
@@ -722,7 +728,8 @@ theorem luxemburgKorevaar_dist_sub_ge {a b : ℝ} (hab : a < b) {Λ : ℕ → �
       have hinv : 𝓕 φ_n = h_n := FourierInvPair.fourier_fourierInv_eq h_n
       rw [← hinv, hpl]
     have hh_int : Integrable (fun ξ : ℝ ↦ ‖h_n ξ‖ ^ 2) volume :=
-      (memLp_two_iff_integrable_sq_norm h_n.continuous.aestronglyMeasurable).mp (h_n.memLp 2)
+      (memLp_two_iff_integrable_sq_norm h_n.continuous.aestronglyMeasurable).mp
+        (h_n.memLp 2 (by norm_num))
     have hdom_int : Integrable (fun ξ : ℝ ↦ C₀ ^ 2 * Real.exp (-(2 * c_ing) * |ξ| ^ ((1 : ℝ) / 2)))
         volume := hint_env.const_mul (C₀ ^ 2)
     have hφ_le_K₀ : ∫ x : ℝ, ‖φ_n x‖ ^ 2 ≤ K₀ ^ 2 := by
@@ -734,7 +741,7 @@ theorem luxemburgKorevaar_dist_sub_ge {a b : ℝ} (hab : a < b) {Λ : ℕ → �
         calc ‖h_n ξ‖ ^ 2 ≤ (C₀ * Real.exp (-c_ing * |ξ| ^ ((1 : ℝ) / 2))) ^ 2 :=
               pow_le_pow_left₀ (norm_nonneg _) hξ 2
           _ = C₀ ^ 2 * Real.exp (-(2 * c_ing) * |ξ| ^ ((1 : ℝ) / 2)) := by
-              rw [mul_pow, ← Real.exp_nat_mul]
+              rw [mul_pow, ← Real.exp_natCast_mul]
               congr 2; ring
       have hle := integral_mono hh_int hdom_int hpt
       rw [integral_const_mul] at hle

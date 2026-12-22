@@ -42,7 +42,8 @@ higher-order open morphisms:
 - `PaperLib.CategoryTheory.ConcreteLens`, `PaperLib.CategoryTheory.cartesianOpticEquivLens`,
   `PaperLib.CategoryTheory.cartesianOpticEquivProd`,
   `PaperLib.CategoryTheory.fstCoordOptic_ne_sndCoordOptic`.
-- `PaperLib.CategoryTheory.ConcretePrism`, `PaperLib.CategoryTheory.cocartesianOpticEquivPrism`,
+- `PaperLib.CategoryTheory.ConcretePrism`, `PaperLib.CategoryTheory.ConcretePrism.IsLawful`,
+  `PaperLib.CategoryTheory.cocartesianOpticEquivPrism`,
   `PaperLib.CategoryTheory.cocartesianOpticEquivProd`,
   `PaperLib.CategoryTheory.opticEquivDualCartesianLens`.
 - `PaperLib.CategoryTheory.rightTensorOpticEquivIhom`,
@@ -552,6 +553,74 @@ lemma ConcretePrism.comp_def [HasBinaryCoproducts C] {S T A B U V : C}
     (p₁ : ConcretePrism C S T A B) (p₂ : ConcretePrism C A B U V) :
     (ConcretePrism.comp p₁ p₂).matchHom =
       p₁.matchHom ≫ coprod.desc coprod.inl (p₂.matchHom ≫ coprod.map p₁.build (𝟙 U)) := rfl
+
+/-- Left unitality of sequential composition of concrete prisms. -/
+@[simp] lemma ConcretePrism.id_comp [HasBinaryCoproducts C] {S T A B : C}
+    (p : ConcretePrism C S T A B) :
+    ConcretePrism.comp (ConcretePrism.id S T) p = p := by
+  ext <;> simp
+
+/-- Right unitality of sequential composition of concrete prisms. -/
+@[simp] lemma ConcretePrism.comp_id [HasBinaryCoproducts C] {S T A B : C}
+    (p : ConcretePrism C S T A B) :
+    ConcretePrism.comp p (ConcretePrism.id A B) = p := by
+  ext <;> simp
+
+/-- Associativity of sequential composition of concrete prisms. -/
+lemma ConcretePrism.comp_assoc [HasBinaryCoproducts C] {S T A B U V W Z : C}
+    (p₁ : ConcretePrism C S T A B) (p₂ : ConcretePrism C A B U V)
+    (p₃ : ConcretePrism C U V W Z) :
+    ConcretePrism.comp (ConcretePrism.comp p₁ p₂) p₃ =
+      ConcretePrism.comp p₁ (ConcretePrism.comp p₂ p₃) := by
+  ext
+  · simp
+  · simp only [ConcretePrism.comp_matchHom, ConcretePrism.comp_build, Category.assoc]
+    congr 1; apply coprod.hom_ext <;> simp
+
+/-- Lawfulness of a monomorphic concrete prism `p : ConcretePrism C S S A A`:
+building and matching recovers `coprod.inr` (`build_matchHom`), while matching and rebuilding
+(leaving the residual branch unchanged) recovers `𝟙 S` (`matchHom_desc`). -/
+structure ConcretePrism.IsLawful [HasBinaryCoproducts C] {S A : C}
+    (p : ConcretePrism C S S A A) : Prop where
+  /-- Match-build law: `p.build ≫ p.matchHom = coprod.inr`. -/
+  build_matchHom : p.build ≫ p.matchHom = coprod.inr
+  /-- Build-match and constant-residual law: `p.matchHom ≫ coprod.desc (𝟙 S) p.build = 𝟙 S`. -/
+  matchHom_desc : p.matchHom ≫ coprod.desc (𝟙 S) p.build = 𝟙 S
+
+/-- Characterization of `ConcretePrism.IsLawful p`. -/
+lemma ConcretePrism.isLawful_iff [HasBinaryCoproducts C] {S A : C}
+    (p : ConcretePrism C S S A A) :
+    p.IsLawful ↔
+      p.build ≫ p.matchHom = coprod.inr ∧
+      p.matchHom ≫ coprod.desc (𝟙 S) p.build = 𝟙 S :=
+  ⟨fun hp ↦ ⟨hp.build_matchHom, hp.matchHom_desc⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+
+/-- The identity concrete prism is lawful. -/
+@[simp] theorem ConcretePrism.IsLawful.id [HasBinaryCoproducts C] (S : C) :
+    (ConcretePrism.id S S).IsLawful where
+  build_matchHom := by simp
+  matchHom_desc := by simp
+
+/-- Sequential composition of lawful monomorphic concrete prisms is lawful. -/
+theorem ConcretePrism.IsLawful.comp [HasBinaryCoproducts C] {S A B : C}
+    {p : ConcretePrism C S S A A} {q : ConcretePrism C A A B B}
+    (hp : p.IsLawful) (hq : q.IsLawful) : (p.comp q).IsLawful where
+  build_matchHom := by
+    simp only [ConcretePrism.comp_build, ConcretePrism.comp_matchHom, Category.assoc]
+    rw [reassoc_of% hp.build_matchHom, coprod.inr_desc, ← Category.assoc,
+      hq.build_matchHom, coprod.inr_map, Category.id_comp]
+  matchHom_desc := by
+    simp only [ConcretePrism.comp_matchHom, ConcretePrism.comp_build]
+    have hmid : coprod.desc coprod.inl (q.matchHom ≫ coprod.map p.build (𝟙 B)) ≫
+        coprod.desc (𝟙 S) (q.build ≫ p.build) = coprod.desc (𝟙 S) p.build := by
+      apply coprod.hom_ext
+      · simp
+      · rw [coprod.inr_desc_assoc, Category.assoc]
+        have hmap : coprod.map p.build (𝟙 B) ≫ coprod.desc (𝟙 S) (q.build ≫ p.build) =
+            coprod.desc (𝟙 A) q.build ≫ p.build := by
+          apply coprod.hom_ext <;> simp
+        rw [hmap, reassoc_of% hq.matchHom_desc, coprod.inr_desc]
+    rw [Category.assoc, hmid, hp.matchHom_desc]
 
 section CocartesianMonoidal
 variable [HasInitial C] [HasBinaryCoproducts C]

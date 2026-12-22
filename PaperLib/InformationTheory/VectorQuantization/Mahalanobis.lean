@@ -62,6 +62,8 @@ $n^{1/d} e_{r,n}(\mathcal{U}([A, B]^d), |\cdot|_S) \to (B - A) Q_r([0,1]^d, \|\c
 
 - S. Graf and H. Luschgy, *Foundations of Quantization for Probability Distributions*,
   Lecture Notes in Math. **1730**, Springer, 2000, Section 6.2.
+* Guillaume Boutoille, Gilles Pagès, *Zador Theorem for optimal quantization with respect to
+  Bregman divergences*, arXiv:2604.02354 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

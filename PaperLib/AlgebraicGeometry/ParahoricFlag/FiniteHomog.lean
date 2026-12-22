@@ -3,8 +3,11 @@ module
 public import PaperLib.AlgebraicGeometry.ParahoricFlag.CompleteIntersection
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.NoetherNormalization
 public import TauCeti.RingTheory.KrullDimension.Integral
+public import TauCeti.RingTheory.MvPolynomial.Homogenization
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
 # Ideal Homogenization, Point Counting, and Homogeneous Jet Interpolation
@@ -13,9 +16,9 @@ This module builds the homogenization, finite-field point-counting, degree-filtr
 jet-interpolation infrastructure used in Poonen's Bertini theorem over finite fields
 (`FiniteBertini.lean`):
 
-1. **Homogenization of ideals** (`homogIdeal`): pulling back an affine ideal `I ⊆ k[Y₀, …, Y_{M-1}]`
-   componentwise along `TauCeti.dehomogenize i`, preserving primality, raising Krull dimension by
-   at least `1`, and rendering distinct closed points pairwise incomparable.
+1. **Homogenization properties** (`isPrime_homogIdeal`, `ringKrullDim_quotient_homogIdeal_ge`,
+   `eq_of_homogIdeal_le_homogIdeal_of_isMaximal`): primality, Krull dimension bound, and
+   incomparability for closed points over `Ideal.homogenization`.
 2. **Effective point counting** (`card_algHom_le_of_ringKrullDim_le`, `card_maxIdeal_finrank_le`):
    via Noether normalization and `card_algHom_le_finrank`, bounding the number of closed points of
    degree `e` on a `d`-dimensional finite-type `k`-scheme by `N * q^{d e}` with `N` independent of
@@ -96,108 +99,34 @@ private theorem homogeneousComponent_mul_eq_sum {σ : Type*} (d : ℕ)
     simp only [Finset.mem_filter, Finset.mem_range]
     omega
 
-/-- The homogenization of an affine ideal `I ⊆ k[Y₀, …, Y_{M-1}]` in chart `i`: the homogeneous
-ideal of all polynomials whose homogeneous components dehomogenize into `I`. -/
-def homogIdeal {M : ℕ} (i : Fin (M + 1)) (I : Ideal (MvPolynomial (Fin M) k)) :
-    HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k) where
-  carrier := {F | ∀ d, TauCeti.dehomogenize i (homogeneousComponent d F) ∈ I}
-  zero_mem' d := by simp
-  add_mem' {F G} hF hG d := by
-    rw [map_add, map_add]
-    exact I.add_mem (hF d) (hG d)
-  smul_mem' F {G} hG d := by
-    change TauCeti.dehomogenize i (homogeneousComponent d (F * G)) ∈ I
-    rw [homogeneousComponent_mul_eq_sum, map_sum]
-    refine I.sum_mem fun a _ => ?_
-    rw [map_mul]
-    exact I.mul_mem_left _ (hG (d - a))
-  is_homogeneous' d F hF := by
-    intro e
-    change TauCeti.dehomogenize i
-      (homogeneousComponent e (GradedRing.proj (homogeneousSubmodule (Fin (M + 1)) k) d F)) ∈ I
-    have hproj : GradedRing.proj (homogeneousSubmodule (Fin (M + 1)) k) d F =
-        homogeneousComponent d F := by
-      rw [GradedRing.proj_apply]
-      exact MvPolynomial.decomposition.decompose'_apply F d
-    rw [hproj, homogeneousComponent_of_mem (homogeneousComponent_isHomogeneous d F)]
-    split_ifs with hed
-    · subst hed; exact hF e
-    · simp
-
-@[simp]
-theorem mem_homogIdeal_iff {M : ℕ} (i : Fin (M + 1)) (I : Ideal (MvPolynomial (Fin M) k))
-    (F : MvPolynomial (Fin (M + 1)) k) :
-    F ∈ homogIdeal i I ↔
-      ∀ d, TauCeti.dehomogenize i (homogeneousComponent d F) ∈ I :=
-  Iff.rfl
-
-theorem mem_homogIdeal_iff_of_isHomogeneous {M : ℕ} (i : Fin (M + 1))
-    (I : Ideal (MvPolynomial (Fin M) k)) {F : MvPolynomial (Fin (M + 1)) k} {d : ℕ}
-    (hF : F.IsHomogeneous d) :
-    F ∈ (homogIdeal i I).toIdeal ↔ TauCeti.dehomogenize i F ∈ I := by
-  rw [HomogeneousIdeal.mem_iff, mem_homogIdeal_iff]
-  constructor
-  · intro h
-    simpa [homogeneousComponent_eq_self hF] using h d
-  · intro h e
-    rw [homogeneousComponent_of_mem hF]
-    split_ifs with he
-    · exact h
-    · simp
-
 theorem X_notMem_homogIdeal {M : ℕ} (i : Fin (M + 1)) {I : Ideal (MvPolynomial (Fin M) k)}
     (hI : I ≠ ⊤) :
-    X i ∉ (homogIdeal i I).toIdeal := by
-  rw [mem_homogIdeal_iff_of_isHomogeneous i I (isHomogeneous_X k i)]
+    X i ∉ (Ideal.homogenization I i).toIdeal := by
+  rw [HomogeneousIdeal.mem_iff, Ideal.mem_homogenization_iff_of_isHomogeneous (isHomogeneous_X k i)]
   simpa using mt (Ideal.eq_top_iff_one I).mpr hI
 
 theorem homogIdeal_mono {M : ℕ} (i : Fin (M + 1)) {I J : Ideal (MvPolynomial (Fin M) k)}
     (h : I ≤ J) :
-    (homogIdeal i I).toIdeal ≤ (homogIdeal i J).toIdeal :=
-  fun _ hF d => h (hF d)
-
-@[simp]
-theorem map_dehomogenize_homogIdeal {M : ℕ} (i : Fin (M + 1))
-    (I : Ideal (MvPolynomial (Fin M) k)) :
-    (homogIdeal i I).toIdeal.map (TauCeti.dehomogenize i) = I := by
-  apply le_antisymm
-  · rw [Ideal.map_le_iff_le_comap]
-    intro F hF
-    rw [Ideal.mem_comap, ← sum_homogeneousComponent F, map_sum]
-    exact I.sum_mem fun d _ => hF d
-  · intro p hp
-    obtain ⟨q, hq_hom, hq_eq⟩ := TauCeti.exists_isHomogeneous_dehomogenize_eq i
-      (le_refl p.totalDegree)
-    rw [← hq_eq]
-    exact Ideal.mem_map_of_mem _ ((mem_homogIdeal_iff_of_isHomogeneous i I hq_hom).mpr (hq_eq ▸ hp))
+    (Ideal.homogenization I i).toIdeal ≤ (Ideal.homogenization J i).toIdeal :=
+  fun _ hF => Ideal.mem_homogenization_iff.mpr fun d =>
+    h (Ideal.mem_homogenization_iff.mp hF d)
 
 theorem homogIdeal_injective {M : ℕ} (i : Fin (M + 1)) :
-    Function.Injective (fun I : Ideal (MvPolynomial (Fin M) k) => (homogIdeal i I).toIdeal) := by
+    Function.Injective
+      (fun I : Ideal (MvPolynomial (Fin M) k) => (Ideal.homogenization I i).toIdeal) := by
   intro I J h
-  have := congrArg (Ideal.map (TauCeti.dehomogenize i)) h
-  simpa only [map_dehomogenize_homogIdeal] using this
-
-theorem homogIdeal_le_iff {M : ℕ} (i : Fin (M + 1))
-    (J : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
-    (I : Ideal (MvPolynomial (Fin M) k)) :
-    J.toIdeal ≤ (homogIdeal i I).toIdeal ↔ J.toIdeal.map (TauCeti.dehomogenize i) ≤ I := by
-  constructor
-  · intro h
-    calc J.toIdeal.map (TauCeti.dehomogenize i)
-        ≤ (homogIdeal i I).toIdeal.map (TauCeti.dehomogenize i) := Ideal.map_mono h
-      _ = I := map_dehomogenize_homogIdeal i I
-  · intro h F hF d
-    exact h (Ideal.mem_map_of_mem _ (homogeneousComponent_mem_of_mem J.isHomogeneous hF d))
+  have := congrArg (Ideal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) h
+  simpa only [Ideal.map_dehomogenize_homogenization] using this
 
 theorem isPrime_homogIdeal {M : ℕ} (i : Fin (M + 1)) (P : Ideal (MvPolynomial (Fin M) k))
-    [hP : P.IsPrime] : (homogIdeal i P).toIdeal.IsPrime := by
+    [hP : P.IsPrime] : (Ideal.homogenization P i).toIdeal.IsPrime := by
   classical
   refine ⟨fun htop => ?_, fun {F G} hFG => ?_⟩
   · exact X_notMem_homogIdeal i hP.ne_top (htop.symm ▸ Submodule.mem_top)
   · by_contra hnot
     push Not at hnot
     obtain ⟨hF, hG⟩ := hnot
-    rw [HomogeneousIdeal.mem_iff, mem_homogIdeal_iff] at hF hG
+    rw [HomogeneousIdeal.mem_iff, Ideal.mem_homogenization_iff] at hF hG
     push Not at hF hG
     let a := Nat.find hF
     let b := Nat.find hG
@@ -207,7 +136,8 @@ theorem isPrime_homogIdeal {M : ℕ} (i : Fin (M + 1)) (P : Ideal (MvPolynomial 
       by_contra (Nat.find_min hF hc)
     have hb_min : ∀ e < b, TauCeti.dehomogenize i (homogeneousComponent e G) ∈ P := fun e he =>
       by_contra (Nat.find_min hG he)
-    have hsum : TauCeti.dehomogenize i (homogeneousComponent (a + b) (F * G)) ∈ P := hFG (a + b)
+    have hsum : TauCeti.dehomogenize i (homogeneousComponent (a + b) (F * G)) ∈ P :=
+      Ideal.mem_homogenization_iff.mp hFG (a + b)
     rw [homogeneousComponent_mul_eq_sum, map_sum] at hsum
     have hrest : ∑ c ∈ (Finset.range (a + b + 1)).erase a,
         TauCeti.dehomogenize i
@@ -246,11 +176,12 @@ private theorem map_C_eq_ker_mapRingHom' {A : Type u} [CommRing A] (r : Ideal A)
 theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
     (P : Ideal (MvPolynomial (Fin M) k)) :
     ringKrullDim (MvPolynomial (Fin M) k ⧸ P) + 1 ≤
-      ringKrullDim (MvPolynomial (Fin (M + 1)) k ⧸ (homogIdeal i P).toIdeal) := by
-  let H := homogIdeal i P
-  let A := MvPolynomial (Fin M) k ⧸ H.toIdeal.map (TauCeti.dehomogenize i)
+      ringKrullDim (MvPolynomial (Fin (M + 1)) k ⧸ (Ideal.homogenization P i).toIdeal) := by
+  let H := Ideal.homogenization P i
+  let A := MvPolynomial (Fin M) k ⧸
+    H.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))
   have hAe : A ≃+* MvPolynomial (Fin M) k ⧸ P :=
-    (Ideal.quotientEquivAlgOfEq k (map_dehomogenize_homogIdeal i P)).toRingEquiv
+    (Ideal.quotientEquivAlgOfEq k Ideal.map_dehomogenize_homogenization).toRingEquiv
   rw [← ringKrullDim_eq_of_ringEquiv hAe]
   let S := MvPolynomial (Fin (M + 1)) k ⧸ H.toIdeal
   let L := Localization.Away (Polynomial.X : Polynomial A)
@@ -271,14 +202,14 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
       ((l.length + 1 : ℕ) : WithBot ℕ∞) ≤ Order.krullDim (PrimeSpectrum L) := by
     intro l
     let q : Fin (l.length + 2) → Ideal (Polynomial A) := fun idx =>
-      if h : idx.1 < l.length + 1 then
-        (l ⟨idx.1, h⟩).asIdeal.map Polynomial.C
+      if h : idx.val < l.length + 1 then
+        (l ⟨idx.val, h⟩).asIdeal.map Polynomial.C
       else
         RingHom.ker ((Ideal.Quotient.mk l.last.asIdeal).comp (Polynomial.evalRingHom (1 : A)))
     have hq_prime : ∀ idx, (q idx).IsPrime := fun idx => by
       dsimp only [q]
       split_ifs with h
-      · have _ : (l ⟨idx.1, h⟩).asIdeal.IsPrime := (l ⟨idx.1, h⟩).isPrime
+      · have _ : (l ⟨idx.val, h⟩).asIdeal.IsPrime := (l ⟨idx.val, h⟩).isPrime
         rw [map_C_eq_ker_mapRingHom']
         exact RingHom.ker_isPrime _
       · have _ : l.last.asIdeal.IsPrime := l.last.isPrime
@@ -291,7 +222,7 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
         intro h0
         have hc := congrArg (fun p : Polynomial _ => p.coeff 1) h0
         simp only [Polynomial.coeff_X_one, Polynomial.coeff_zero] at hc
-        exact (l ⟨idx.1, h⟩).isPrime.ne_top
+        exact (l ⟨idx.val, h⟩).isPrime.ne_top
           ((Ideal.eq_top_iff_one _).mpr (Ideal.Quotient.eq_zero_iff_mem.mp hc))
       · rw [RingHom.mem_ker, RingHom.comp_apply, Polynomial.coe_evalRingHom,
           Polynomial.eval_X]
@@ -300,12 +231,12 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
           ((Ideal.eq_top_iff_one _).mpr (Ideal.Quotient.eq_zero_iff_mem.mp h1))
     have hq_strict : StrictMono q := by
       intro a b hab
-      have hlt_a : a.1 < l.length + 1 := by omega
-      by_cases hlt_b : b.1 < l.length + 1
+      have hlt_a : a.val < l.length + 1 := by omega
+      by_cases hlt_b : b.val < l.length + 1
       · dsimp only [q]
         simp only [hlt_a, hlt_b, ↓reduceDIte]
-        have hlab : (l ⟨a.1, hlt_a⟩).asIdeal < (l ⟨b.1, hlt_b⟩).asIdeal :=
-          l.strictMono (show (⟨a.1, hlt_a⟩ : Fin (l.length + 1)) < ⟨b.1, hlt_b⟩ from hab)
+        have hlab : (l ⟨a.val, hlt_a⟩).asIdeal < (l ⟨b.val, hlt_b⟩).asIdeal :=
+          l.strictMono (show (⟨a.val, hlt_a⟩ : Fin (l.length + 1)) < ⟨b.val, hlt_b⟩ from hab)
         refine lt_of_le_of_ne (Ideal.map_mono hlab.le) fun heq => hlab.ne ?_
         ext x
         have hx := congrArg (fun I : Ideal (Polynomial A) => Polynomial.C x ∈ I) heq
@@ -313,15 +244,15 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
           Ideal.Quotient.eq_zero_iff_mem] using hx
       · dsimp only [q]
         simp only [hlt_a, hlt_b, ↓reduceDIte]
-        have hle_last : (l ⟨a.1, hlt_a⟩).asIdeal ≤ l.last.asIdeal := by
-          by_cases hae : a.1 = l.length
-          · change (l ⟨a.1, hlt_a⟩).asIdeal ≤ (l (Fin.last l.length)).asIdeal
-            have heq_fin : (⟨a.1, hlt_a⟩ : Fin (l.length + 1)) = Fin.last l.length :=
+        have hle_last : (l ⟨a.val, hlt_a⟩).asIdeal ≤ l.last.asIdeal := by
+          by_cases hae : a.val = l.length
+          · change (l ⟨a.val, hlt_a⟩).asIdeal ≤ (l (Fin.last l.length)).asIdeal
+            have heq_fin : (⟨a.val, hlt_a⟩ : Fin (l.length + 1)) = Fin.last l.length :=
               Fin.ext hae
             rw [heq_fin]
-          · exact (l.strictMono (show (⟨a.1, hlt_a⟩ : Fin (l.length + 1)) < Fin.last l.length by
+          · exact (l.strictMono (show (⟨a.val, hlt_a⟩ : Fin (l.length + 1)) < Fin.last l.length by
               exact Fin.mk_lt_mk.mpr (by omega))).le
-        have hle_map : (l ⟨a.1, hlt_a⟩).asIdeal.map Polynomial.C ≤
+        have hle_map : (l ⟨a.val, hlt_a⟩).asIdeal.map Polynomial.C ≤
             RingHom.ker ((Ideal.Quotient.mk l.last.asIdeal).comp
               (Polynomial.evalRingHom (1 : A))) := by
           rw [Ideal.map_le_iff_le_comap]
@@ -339,7 +270,7 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
         have hc := congrArg (fun p : Polynomial _ => p.coeff 1) hX1
         simp only [Polynomial.coeff_sub, Polynomial.coeff_X_one, Polynomial.coeff_one,
           show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, sub_zero, Polynomial.coeff_zero] at hc
-        exact (l ⟨a.1, hlt_a⟩).isPrime.ne_top
+        exact (l ⟨a.val, hlt_a⟩).isPrime.ne_top
           ((Ideal.eq_top_iff_one _).mpr (Ideal.Quotient.eq_zero_iff_mem.mp hc))
     let lL : LTSeries (PrimeSpectrum L) :=
       { length := l.length + 1
@@ -365,7 +296,7 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
           rw [← h1, ← h2, heq] }
     exact Order.LTSeries.length_le_krullDim lL
   rcases isEmpty_or_nonempty (LTSeries (PrimeSpectrum A)) with hE | ⟨⟨l₀⟩⟩
-  · rw [Order.krullDim, ciSup_of_empty]
+  · rw [Order.krullDim, iSup_of_empty]
     exact bot_le
   · cases hL : Order.krullDim (PrimeSpectrum L) with
     | bot =>
@@ -392,46 +323,29 @@ theorem ringKrullDim_quotient_homogIdeal_ge {M : ℕ} (i : Fin (M + 1))
               have : (n - 1) + 1 = n := Nat.sub_add_cancel hpos
               exact_mod_cast this
 
-/-- **Zariski's lemma** via Noether normalization: the residue field of any maximal ideal of a
-finite-type `k`-algebra is finite-dimensional over `k`. -/
+/-- **Zariski's lemma** via Mathlib's `finite_of_finite_type_of_isJacobsonRing`: the residue field
+of any maximal ideal of a finite-type `k`-algebra is finite-dimensional over `k`. -/
 theorem finite_quotient_of_isMaximal {A : Type u} [CommRing A] [Algebra k A]
     [Algebra.FiniteType k A] (m : Ideal A) [hm : m.IsMaximal] :
     Module.Finite k (A ⧸ m) := by
   let _ : Field (A ⧸ m) := Ideal.Quotient.field m
   have _ : Algebra.FiniteType k (A ⧸ m) :=
     Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ k m) Ideal.Quotient.mk_surjective
-  obtain ⟨s, g, hg_inj, hg_fin⟩ := exists_finite_inj_algHom_of_fg k (A ⧸ m)
-  let _ : Algebra (MvPolynomial (Fin s) k) (A ⧸ m) := g.toRingHom.toAlgebra
-  have _ : FaithfulSMul (MvPolynomial (Fin s) k) (A ⧸ m) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr hg_inj
-  have _ : Module.Finite (MvPolynomial (Fin s) k) (A ⧸ m) := hg_fin
-  have _ : Algebra.IsIntegral (MvPolynomial (Fin s) k) (A ⧸ m) := Algebra.IsIntegral.of_finite _ _
-  have hdim : ringKrullDim (MvPolynomial (Fin s) k) = 0 := by
-    rw [← TauCeti.ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := MvPolynomial (Fin s) k)
-      (S := A ⧸ m), ringKrullDim_eq_zero_of_field]
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-    zero_add, Nat.card_fin] at hdim
-  have hs0 : s = 0 := by exact_mod_cast hdim
-  subst hs0
-  have _ : IsScalarTower k (MvPolynomial (Fin 0) k) (A ⧸ m) :=
-    IsScalarTower.of_algebraMap_eq fun r => (g.commutes r).symm
-  have _ : Module.Finite k (MvPolynomial (Fin 0) k) :=
-    Module.Finite.equiv (MvPolynomial.isEmptyAlgEquiv k (Fin 0)).symm.toLinearEquiv
-  exact Module.Finite.trans (MvPolynomial (Fin 0) k) (A ⧸ m)
+  exact finite_of_finite_type_of_isJacobsonRing k (A ⧸ m)
 
 /-- Homogenizations of maximal ideals (closed points of `ℙ^M_k`) are pairwise incomparable: an
 inclusion forces equality. -/
 theorem eq_of_homogIdeal_le_homogIdeal_of_isMaximal {M : ℕ} {r₁ r₂ : Fin (M + 1)}
     {m₁ m₂ : Ideal (MvPolynomial (Fin M) k)} [hm₁ : m₁.IsMaximal] [hm₂ : m₂.IsMaximal]
-    (hle : (homogIdeal r₁ m₁).toIdeal ≤ (homogIdeal r₂ m₂).toIdeal) :
-    (homogIdeal r₁ m₁).toIdeal = (homogIdeal r₂ m₂).toIdeal := by
-  have _ : (homogIdeal r₂ m₂).toIdeal.IsPrime := isPrime_homogIdeal r₂ m₂
-  by_cases hx : X r₁ ∈ (homogIdeal r₂ m₂).toIdeal
+    (hle : (Ideal.homogenization m₁ r₁).toIdeal ≤ (Ideal.homogenization m₂ r₂).toIdeal) :
+    (Ideal.homogenization m₁ r₁).toIdeal = (Ideal.homogenization m₂ r₂).toIdeal := by
+  have _ : (Ideal.homogenization m₂ r₂).toIdeal.IsPrime := isPrime_homogIdeal r₂ m₂
+  by_cases hx : X r₁ ∈ (Ideal.homogenization m₂ r₂).toIdeal
   · exfalso
     have _ : Module.Finite k (MvPolynomial (Fin M) k ⧸ m₁) := finite_quotient_of_isMaximal m₁
     have _ : Algebra.IsIntegral k (MvPolynomial (Fin M) k ⧸ m₁) :=
       Algebra.IsIntegral.of_finite k _
-    have hall : ∀ l : Fin (M + 1), X l ∈ (homogIdeal r₂ m₂).toIdeal := by
+    have hall : ∀ l : Fin (M + 1), X l ∈ (Ideal.homogenization m₂ r₂).toIdeal := by
       intro l
       refine Fin.succAboveCases r₁ hx (fun j => ?_) l
       obtain ⟨p, hp_monic, hp_eval⟩ :=
@@ -462,20 +376,21 @@ theorem eq_of_homogIdeal_le_homogIdeal_of_isMaximal {M : ℕ} {r₁ r₂ : Fin (
         rw [Polynomial.aeval_eq_sum_range]
         refine Finset.sum_congr rfl fun n _ => ?_
         rw [Algebra.smul_def, ← MvPolynomial.algebraMap_eq, AlgHom.commutes]
-      have hH_mem : H ∈ (homogIdeal r₂ m₂).toIdeal :=
-        hle ((mem_homogIdeal_iff_of_isHomogeneous r₁ m₁ hH_hom).mpr (hH_dehom.symm ▸ hpeval_mem))
+      have hH_mem : H ∈ (Ideal.homogenization m₂ r₂).toIdeal :=
+        hle ((Ideal.mem_homogenization_iff_of_isHomogeneous hH_hom).mpr
+          (hH_dehom.symm ▸ hpeval_mem))
       have hlow : ∑ n ∈ Finset.range d,
           C (p.coeff n) * X (r₁.succAbove j) ^ n * X r₁ ^ (d - n) ∈
-          (homogIdeal r₂ m₂).toIdeal := by
+          (Ideal.homogenization m₂ r₂).toIdeal := by
         refine Ideal.sum_mem _ fun n hn => ?_
         have hlt : n < d := Finset.mem_range.mp hn
-        have hpow : X r₁ ^ (d - n) ∈ (homogIdeal r₂ m₂).toIdeal := by
+        have hpow : X r₁ ^ (d - n) ∈ (Ideal.homogenization m₂ r₂).toIdeal := by
           have : d - n = (d - n - 1) + 1 := by omega
           rw [this, pow_succ]
           exact Ideal.mul_mem_left _ _ hx
         exact Ideal.mul_mem_left _ _ hpow
       have htop_mem : C (p.coeff d) * X (r₁.succAbove j) ^ d * X r₁ ^ (d - d) ∈
-          (homogIdeal r₂ m₂).toIdeal := by
+          (Ideal.homogenization m₂ r₂).toIdeal := by
         have hsplit : H = (∑ n ∈ Finset.range d,
             C (p.coeff n) * X (r₁.succAbove j) ^ n * X r₁ ^ (d - n)) +
             C (p.coeff d) * X (r₁.succAbove j) ^ d * X r₁ ^ (d - d) :=
@@ -486,13 +401,17 @@ theorem eq_of_homogIdeal_le_homogIdeal_of_isMaximal {M : ℕ} {r₁ r₂ : Fin (
       simp only [hcoeff, map_one, one_mul, Nat.sub_self, pow_zero, mul_one] at htop_mem
       exact (isPrime_homogIdeal r₂ m₂).mem_of_pow_mem d htop_mem
     exact X_notMem_homogIdeal r₂ hm₂.ne_top (hall r₂)
-  · have hmap_ne_top : (homogIdeal r₂ m₂).toIdeal.map (TauCeti.dehomogenize r₁) ≠ ⊤ := by
+  · have hmap_ne_top : (Ideal.homogenization m₂ r₂).toIdeal.map
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) r₁)) ≠ ⊤ := by
       intro htop
       rw [Ideal.eq_top_iff_one] at htop
       have h1_mem : (1 : MvPolynomial (Fin M) k) ∈
-          (homogIdeal r₂ m₂).toIdeal.map (TauCeti.dehomogenize r₁) := htop
-      rw [Ideal.mem_map_iff_of_surjective _ (fun p => ⟨rename r₁.succAbove p,
-        TauCeti.dehomogenize_rename_succAbove r₁ p⟩)] at h1_mem
+          (Ideal.homogenization m₂ r₂).toIdeal.map
+            (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) r₁)) := htop
+      rw [Ideal.mem_map_iff_of_surjective
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) r₁))
+        (fun p => ⟨rename r₁.succAbove p,
+          TauCeti.dehomogenize_rename_succAbove r₁ p⟩)] at h1_mem
       obtain ⟨F, hF_mem, hF_eq⟩ := h1_mem
       let N := F.totalDegree
       let G : MvPolynomial (Fin (M + 1)) k :=
@@ -502,25 +421,29 @@ theorem eq_of_homogIdeal_le_homogIdeal_of_isMaximal {M : ℕ} {r₁ r₂ : Fin (
         have hle_d : d ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)
         have h := (homogeneousComponent_isHomogeneous d F).mul (isHomogeneous_X_pow r₁ (N - d))
         rwa [Nat.add_sub_of_le hle_d] at h
-      have hG_mem : G ∈ (homogIdeal r₂ m₂).toIdeal :=
+      have hG_mem : G ∈ (Ideal.homogenization m₂ r₂).toIdeal :=
         Ideal.sum_mem _ fun d _ => Ideal.mul_mem_right _ _
-          (homogeneousComponent_mem_of_mem (homogIdeal r₂ m₂).isHomogeneous hF_mem d)
+          (homogeneousComponent_mem_of_mem (Ideal.homogenization m₂ r₂).isHomogeneous hF_mem d)
       have hG_dehom : TauCeti.dehomogenize r₁ G = 1 := by
         simp only [G, map_sum, map_mul, map_pow, TauCeti.dehomogenize_X,
           Fin.insertNth_apply_same, one_pow, mul_one]
-        rw [← map_sum, sum_homogeneousComponent F, hF_eq]
+        rw [← map_sum, sum_homogeneousComponent F]
+        exact hF_eq
       have hG_eq : G = X r₁ ^ N :=
         TauCeti.dehomogenize_injOn r₁ N hG_hom (isHomogeneous_X_pow r₁ N) (by
           rw [hG_dehom, map_pow, TauCeti.dehomogenize_X, Fin.insertNth_apply_same, one_pow])
       rw [hG_eq] at hG_mem
       exact hx ((isPrime_homogIdeal r₂ m₂).mem_of_pow_mem N hG_mem)
-    have hm1_le : m₁ ≤ (homogIdeal r₂ m₂).toIdeal.map (TauCeti.dehomogenize r₁) := by
-      rw [← map_dehomogenize_homogIdeal r₁ m₁]
+    have hm1_le : m₁ ≤ (Ideal.homogenization m₂ r₂).toIdeal.map
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) r₁)) := by
+      rw [← Ideal.map_dehomogenize_homogenization (J := m₁) (i := r₁)]
       exact Ideal.map_mono hle
-    have hm1_eq : m₁ = (homogIdeal r₂ m₂).toIdeal.map (TauCeti.dehomogenize r₁) :=
+    have hm1_eq : m₁ = (Ideal.homogenization m₂ r₂).toIdeal.map
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) r₁)) :=
       hm₁.eq_of_le hmap_ne_top hm1_le
     apply le_antisymm hle
-    rw [homogIdeal_le_iff, hm1_eq]
+    change Ideal.homogenization m₂ r₂ ≤ Ideal.homogenization m₁ r₁
+    rw [Ideal.le_homogenization_iff, hm1_eq]
 
 end HomogIdeal
 
@@ -715,30 +638,14 @@ end PointCounting
 
 section FiltrationAndInterpolation
 
-/-- The `k`-subspace of `MvPolynomial (Fin M) k` consisting of polynomials of total degree `≤ t`. -/
-def degreeLE (M : ℕ) (k : Type u) [Field k] (t : ℕ) : Submodule k (MvPolynomial (Fin M) k) where
-  carrier := {p | p.totalDegree ≤ t}
-  zero_mem' := by simp
-  add_mem' {a b} ha hb := (totalDegree_add a b).trans (max_le ha hb)
-  smul_mem' c {a} ha := by
-    rw [smul_eq_C_mul]
-    exact (totalDegree_mul (C c) a).trans (by simpa using ha)
-
 variable {k : Type u} [Field k]
 
-@[simp]
-theorem mem_degreeLE_iff {M t : ℕ} (p : MvPolynomial (Fin M) k) :
-    p ∈ degreeLE M k t ↔ p.totalDegree ≤ t :=
-  Iff.rfl
-
-theorem degreeLE_mono {M : ℕ} {t₁ t₂ : ℕ} (h : t₁ ≤ t₂) :
-    degreeLE M k t₁ ≤ degreeLE M k t₂ :=
-  fun _ hp => hp.trans h
-
-theorem degreeLE_eq_sup_homogeneousSubmodule (M t : ℕ) :
-    degreeLE M k t = ⨆ d ∈ Finset.range (t + 1), homogeneousSubmodule (Fin M) k d := by
+theorem restrictTotalDegree_eq_sup_homogeneousSubmodule (M t : ℕ) :
+    restrictTotalDegree (Fin M) k t =
+      ⨆ d ∈ Finset.range (t + 1), homogeneousSubmodule (Fin M) k d := by
   apply le_antisymm
   · intro p hp
+    rw [mem_restrictTotalDegree] at hp
     rw [← sum_homogeneousComponent p]
     refine Submodule.sum_mem _ fun d hd => ?_
     have hle : d ≤ t := by
@@ -749,25 +656,16 @@ theorem degreeLE_eq_sup_homogeneousSubmodule (M t : ℕ) :
   · refine iSup₂_le fun d hd => ?_
     intro p hp
     have hdt : d ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp hd)
+    rw [mem_restrictTotalDegree]
     exact (hp.totalDegree_le).trans hdt
-
-theorem finite_degreeLE (M t : ℕ) : Module.Finite k (degreeLE M k t) := by
-  rw [degreeLE_eq_sup_homogeneousSubmodule]
-  have hfg : (⨆ d ∈ Finset.range (t + 1), homogeneousSubmodule (Fin M) k d).FG := by
-    induction (Finset.range (t + 1)) using Finset.induction_on with
-    | empty => simp [Submodule.fg_bot]
-    | insert a s _ ih =>
-      rw [Finset.iSup_insert]
-      exact (MvPolynomial.homogeneousSubmodule_fg (R := k) (σ := Fin M) a).sup ih
-  exact Module.Finite.iff_fg.mpr hfg
 
 private theorem filtration_eq_top_of_eq_succ {M : ℕ} (Q : Ideal (MvPolynomial (Fin M) k))
     (t : ℕ)
-    (heq : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap =
-      (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :
-    (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap = ⊤ := by
+    (heq : (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap =
+      (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :
+    (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap = ⊤ := by
   let W : ℕ → Submodule k (MvPolynomial (Fin M) k ⧸ Q) :=
-    fun s => (degreeLE M k s).map (Ideal.Quotient.mkₐ k Q).toLinearMap
+    fun s => (restrictTotalDegree (Fin M) k s).map (Ideal.Quotient.mkₐ k Q).toLinearMap
   have hmulX : ∀ (i : Fin M) (x : MvPolynomial (Fin M) k ⧸ Q), x ∈ W t →
       Ideal.Quotient.mk Q (X i) * x ∈ W t := by
     intro i x hx
@@ -775,17 +673,18 @@ private theorem filtration_eq_top_of_eq_succ {M : ℕ} (Q : Ideal (MvPolynomial 
     change Ideal.Quotient.mk Q (X i) * Ideal.Quotient.mk Q p ∈ W t
     rw [← map_mul]
     change Ideal.Quotient.mk Q (X i * p) ∈
-      (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap
+      (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap
     rw [heq]
     refine Submodule.mem_map.mpr ⟨X i * p, ?_, rfl⟩
-    rw [mem_degreeLE_iff] at hp ⊢
+    rw [mem_restrictTotalDegree] at hp ⊢
     exact (totalDegree_mul (X i) p).trans (by rw [totalDegree_X]; omega)
   have hle : ∀ n : ℕ, W n ≤ W t := by
     intro n
     induction n with
-    | zero => exact Submodule.map_mono (degreeLE_mono (Nat.zero_le t))
+    | zero => exact Submodule.map_mono (restrictTotalDegree_mono (Fin M) k (Nat.zero_le t))
     | succ n ih =>
       rintro _ ⟨p, hp, rfl⟩
+      rw [SetLike.mem_coe, mem_restrictTotalDegree] at hp
       rw [p.as_sum, map_sum]
       refine Submodule.sum_mem _ fun s hs => ?_
       have hs_deg : s.degree ≤ n + 1 := (le_totalDegree hs).trans hp
@@ -793,7 +692,7 @@ private theorem filtration_eq_top_of_eq_succ {M : ℕ} (Q : Ideal (MvPolynomial 
       · subst h0
         rw [monomial_zero']
         refine Submodule.mem_map.mpr ⟨C (p.coeff 0), ?_, rfl⟩
-        rw [mem_degreeLE_iff, totalDegree_C]; exact Nat.zero_le t
+        rw [mem_restrictTotalDegree, totalDegree_C]; exact Nat.zero_le t
       · obtain ⟨i, hi⟩ : ∃ i, 0 < s i := by
           by_contra hall
           push Not at hall
@@ -815,41 +714,44 @@ private theorem filtration_eq_top_of_eq_succ {M : ℕ} (Q : Ideal (MvPolynomial 
         change Ideal.Quotient.mk Q (monomial s (p.coeff s)) ∈ W t
         rw [hmon, map_mul]
         exact hmulX i _ (ih (Submodule.mem_map.mpr ⟨monomial s' (p.coeff s),
-          (totalDegree_monomial_le s' _).trans hs'_deg, rfl⟩))
+          (mem_restrictTotalDegree (Fin M) n _).mpr ((totalDegree_monomial_le s' _).trans hs'_deg),
+          rfl⟩))
   rw [eq_top_iff]
   intro y _
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact hle p.totalDegree (Submodule.mem_map.mpr ⟨p, (mem_degreeLE_iff p).mpr (le_refl _), rfl⟩)
+  exact hle p.totalDegree
+    (Submodule.mem_map.mpr ⟨p, (mem_restrictTotalDegree (Fin M) _ p).mpr (le_refl _), rfl⟩)
 
 /-- If `k[Y₀, …, Y_{M-1}] ⧸ Q` is infinite-dimensional over `k` and `Q` is proper, the image of
 polynomials of total degree `≤ t` has dimension at least `t + 1`. -/
 theorem finrank_filtration_ge_of_not_finite {M : ℕ} {Q : Ideal (MvPolynomial (Fin M) k)}
     (hQ : Q ≠ ⊤) (hinf : ¬ Module.Finite k (MvPolynomial (Fin M) k ⧸ Q)) (t : ℕ) :
-    t + 1 ≤ Module.finrank k ((degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap) := by
+    t + 1 ≤ Module.finrank k
+      ((restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap) := by
   induction t with
   | zero =>
     have h1 : (1 : MvPolynomial (Fin M) k ⧸ Q) ∈
-        (degreeLE M k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
-      Submodule.mem_map.mpr ⟨1, by simp, map_one (Ideal.Quotient.mkₐ k Q)⟩
+        (restrictTotalDegree (Fin M) k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
+      Submodule.mem_map.mpr ⟨1, by simp [mem_restrictTotalDegree], map_one (Ideal.Quotient.mkₐ k Q)⟩
     have hne : (1 : MvPolynomial (Fin M) k ⧸ Q) ≠ 0 := fun h =>
       hQ ((Ideal.eq_top_iff_one Q).mpr (Ideal.Quotient.eq_zero_iff_mem.mp h))
-    have hnt : Nontrivial ((degreeLE M k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
+    have hnt : Nontrivial
+        ((restrictTotalDegree (Fin M) k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
       ⟨⟨1, h1⟩, 0, fun h => hne (congrArg Subtype.val h)⟩
-    have _ : Module.Finite k (degreeLE M k 0) := finite_degreeLE M 0
     exact Module.finrank_pos
   | succ t ih =>
-    have hle : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap ≤
-        (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
-      Submodule.map_mono (degreeLE_mono (Nat.le_succ t))
-    have hlt : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap <
-        (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap := by
+    have hle : (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap ≤
+        (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
+      Submodule.map_mono (restrictTotalDegree_mono (Fin M) k (Nat.le_succ t))
+    have hlt : (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap <
+        (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap := by
       refine lt_of_le_of_ne hle fun heq => hinf ?_
       have htop := filtration_eq_top_of_eq_succ Q t heq
-      have _ : Module.Finite k (degreeLE M k t) := finite_degreeLE M t
-      have hfg : ((degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap).FG :=
-        (Module.Finite.iff_fg.mp (finite_degreeLE M t)).map _
+      have hfg :
+          ((restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap).FG :=
+        (Module.Finite.iff_fg.mp
+          (inferInstance : Module.Finite k (restrictTotalDegree (Fin M) k t))).map _
       exact Module.Finite.of_fg_top (htop ▸ hfg)
-    have _ : Module.Finite k (degreeLE M k (t + 1)) := finite_degreeLE M (t + 1)
     have hlt_rk := Submodule.finrank_lt_finrank_of_lt hlt
     omega
 
@@ -858,36 +760,38 @@ polynomials of total degree `≤ t` has dimension at least `min (t + 1) (finrank
 theorem finrank_filtration_ge_of_finite {M : ℕ} {Q : Ideal (MvPolynomial (Fin M) k)}
     (hQ : Q ≠ ⊤) [Module.Finite k (MvPolynomial (Fin M) k ⧸ Q)] (t : ℕ) :
     min (t + 1) (Module.finrank k (MvPolynomial (Fin M) k ⧸ Q)) ≤
-      Module.finrank k ((degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap) := by
+      Module.finrank k
+        ((restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap) := by
   induction t with
   | zero =>
     have h1 : (1 : MvPolynomial (Fin M) k ⧸ Q) ∈
-        (degreeLE M k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
-      Submodule.mem_map.mpr ⟨1, by simp, map_one (Ideal.Quotient.mkₐ k Q)⟩
+        (restrictTotalDegree (Fin M) k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
+      Submodule.mem_map.mpr ⟨1, by simp [mem_restrictTotalDegree], map_one (Ideal.Quotient.mkₐ k Q)⟩
     have hne : (1 : MvPolynomial (Fin M) k ⧸ Q) ≠ 0 := fun h =>
       hQ ((Ideal.eq_top_iff_one Q).mpr (Ideal.Quotient.eq_zero_iff_mem.mp h))
-    have hnt : Nontrivial ((degreeLE M k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
+    have hnt : Nontrivial
+        ((restrictTotalDegree (Fin M) k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
       ⟨⟨1, h1⟩, 0, fun h => hne (congrArg Subtype.val h)⟩
-    have _ : Module.Finite k (degreeLE M k 0) := finite_degreeLE M 0
-    have hpos : 0 < Module.finrank k ((degreeLE M k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
+    have hpos : 0 < Module.finrank k
+        ((restrictTotalDegree (Fin M) k 0).map (Ideal.Quotient.mkₐ k Q).toLinearMap) :=
       Module.finrank_pos
     exact le_trans (min_le_left 1 _) hpos
   | succ t ih =>
-    have hle : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap ≤
-        (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
-      Submodule.map_mono (degreeLE_mono (Nat.le_succ t))
-    by_cases heq : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap =
-        (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap
+    have hle : (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap ≤
+        (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
+      Submodule.map_mono (restrictTotalDegree_mono (Fin M) k (Nat.le_succ t))
+    by_cases heq :
+        (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap =
+          (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap
     · have htop := filtration_eq_top_of_eq_succ Q t heq
       rw [← heq, htop, finrank_top]
       exact min_le_right _ _
-    · have hlt : (degreeLE M k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap <
-          (degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
+    · have hlt : (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k Q).toLinearMap <
+          (restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap :=
         lt_of_le_of_ne hle heq
-      have _ : Module.Finite k (degreeLE M k (t + 1)) := finite_degreeLE M (t + 1)
       have hlt_rk := Submodule.finrank_lt_finrank_of_lt hlt
       have hle_tot := Submodule.finrank_le
-        ((degreeLE M k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap)
+        ((restrictTotalDegree (Fin M) k (t + 1)).map (Ideal.Quotient.mkₐ k Q).toLinearMap)
       omega
 
 /-- Every residue class modulo a maximal ideal `m` of degree `≤ t + 1` is represented by a
@@ -895,7 +799,7 @@ polynomial of total degree `≤ t`. -/
 theorem surjective_mk_degreeLE_of_finrank_le {M : ℕ} {m : Ideal (MvPolynomial (Fin M) k)}
     [hm : m.IsMaximal] {t : ℕ}
     (hdeg : Module.finrank k (MvPolynomial (Fin M) k ⧸ m) ≤ t + 1) :
-    (degreeLE M k t).map (Ideal.Quotient.mkₐ k m).toLinearMap = ⊤ := by
+    (restrictTotalDegree (Fin M) k t).map (Ideal.Quotient.mkₐ k m).toLinearMap = ⊤ := by
   have _ : Module.Finite k (MvPolynomial (Fin M) k ⧸ m) := finite_quotient_of_isMaximal m
   have hge := finrank_filtration_ge_of_finite hm.ne_top t
   rw [min_eq_right hdeg] at hge
@@ -974,7 +878,7 @@ theorem exists_homogeneous_notMem_finset {M : ℕ}
               H.IsHomogeneous eQ ∧ H ∈ Q.toIdeal ∧ H ∉ P.toIdeal := by
             intro Q hQ
             have hnotle := hge Q hQ
-            rw [IsConcreteLE.not_le_iff_exists] at hnotle
+            rw [not_le_iff_exists_mem_notMem] at hnotle
             obtain ⟨f, hfQ, hfP⟩ := hnotle
             have hex : ∃ d, homogeneousComponent d f ∉ P.toIdeal := by
               by_contra hall
@@ -987,19 +891,20 @@ theorem exists_homogeneous_notMem_finset {M : ℕ}
               homogeneousComponent_mem_of_mem Q.isHomogeneous hfQ d, hdP⟩
           choose eQ HQ hHQ_hom hHQ_Q hHQ_P using hpick
           obtain ⟨rP, hrP⟩ := hmiss P hP
-          let dG := 1 + ∑ Q ∈ S'.attach, eQ Q.1 Q.2
-          let G := X rP * ∏ Q ∈ S'.attach, HQ Q.1 Q.2
+          let dG := 1 + ∑ Q ∈ S'.attach, eQ Q.val Q.property
+          let G := X rP * ∏ Q ∈ S'.attach, HQ Q.val Q.property
           have hdG : 0 < dG := by omega
           have hG_hom : G.IsHomogeneous dG :=
-            (isHomogeneous_X k rP).mul (IsHomogeneous.prod _ _ _ fun Q _ => hHQ_hom Q.1 Q.2)
+            (isHomogeneous_X k rP).mul
+                (IsHomogeneous.prod _ _ _ fun Q _ => hHQ_hom Q.val Q.property)
           have hG_notP : G ∉ P.toIdeal := by
-            have hprod_not : ∏ Q ∈ S'.attach, HQ Q.1 Q.2 ∉ P.toIdeal := fun hmem => by
+            have hprod_not : ∏ Q ∈ S'.attach, HQ Q.val Q.property ∉ P.toIdeal := fun hmem => by
               obtain ⟨Q, _, hQmem⟩ := ((hprime P hP).prod_mem_iff).mp hmem
-              exact hHQ_P Q.1 Q.2 hQmem
+              exact hHQ_P Q.val Q.property hQmem
             exact (hprime P hP).mul_notMem hrP hprod_not
           have hG_Q : ∀ Q ∈ S', G ∈ Q.toIdeal := fun Q hQ => by
             have hmem : ⟨Q, hQ⟩ ∈ S'.attach := Finset.mem_attach _ _
-            rw [show G = X rP * (HQ Q hQ * ∏ R ∈ S'.attach.erase ⟨Q, hQ⟩, HQ R.1 R.2) by
+            rw [show G = X rP * (HQ Q hQ * ∏ R ∈ S'.attach.erase ⟨Q, hQ⟩, HQ R.val R.property) by
               dsimp only [G]; rw [← Finset.mul_prod_erase _ _ hmem]]
             exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ (hHQ_Q Q hQ))
           let L := F ^ dG + G ^ dF
@@ -1036,24 +941,25 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
     (IZ : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
     (r : Fin A → Fin (M + 1)) (m : Fin A → Ideal (MvPolynomial (Fin M) k))
     (hm : ∀ a, (m a).IsMaximal)
-    (hdist : ∀ a b, a ≠ b → (homogIdeal (r a) (m a)).toIdeal ≠ (homogIdeal (r b) (m b)).toIdeal)
+    (hdist : ∀ a b, a ≠ b →
+      (Ideal.homogenization (m a) (r a)).toIdeal ≠ (Ideal.homogenization (m b) (r b)).toIdeal)
     (isSmooth : Fin A → Prop)
     (dG : ∀ a, isSmooth a → ℕ)
     (G : ∀ a, isSmooth a → MvPolynomial (Fin (M + 1)) k)
     (hG_hom : ∀ a ha, (G a ha).IsHomogeneous (dG a ha))
     (hG_IZ : ∀ a ha, G a ha ∈ IZ.toIdeal)
-    (hG_mem : ∀ a ha, G a ha ∈ (homogIdeal (r a) (m a)).toIdeal)
-    (hout : ∀ a, ¬ isSmooth a → ¬ IZ.toIdeal ≤ (homogIdeal (r a) (m a)).toIdeal) :
+    (hG_mem : ∀ a ha, G a ha ∈ (Ideal.homogenization (m a) (r a)).toIdeal)
+    (hout : ∀ a, ¬ isSmooth a → ¬ IZ.toIdeal ≤ (Ideal.homogenization (m a) (r a)).toIdeal) :
     ∃ (K : ℕ) (H₁ : MvPolynomial (Fin (M + 1)) k),
       0 < K ∧ H₁.IsHomogeneous (p * K) ∧ H₁ ∈ IZ.toIdeal ∧
-      (∀ a, ¬ isSmooth a → H₁ ∉ (homogIdeal (r a) (m a)).toIdeal) ∧
-      (∀ a (ha : isSmooth a), H₁ ∈ (homogIdeal (r a) (m a)).toIdeal ∧
+      (∀ a, ¬ isSmooth a → H₁ ∉ (Ideal.homogenization (m a) (r a)).toIdeal) ∧
+      (∀ a (ha : isSmooth a), H₁ ∈ (Ideal.homogenization (m a) (r a)).toIdeal ∧
         ∃ c : MvPolynomial (Fin M) k, c ∉ m a ∧
           ∀ j : Fin M, pderiv j (TauCeti.dehomogenize (r a) H₁) -
             c * pderiv j (TauCeti.dehomogenize (r a) (G a ha)) ∈ m a) := by
   classical
   let P : Fin A → HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k) :=
-    fun a => homogIdeal (r a) (m a)
+    fun a => Ideal.homogenization (m a) (r a)
   have hP_prime : ∀ a, (P a).toIdeal.IsPrime := fun a => by
     have _ := hm a
     exact isPrime_homogIdeal (r a) (m a)
@@ -1066,7 +972,7 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
     · exact ⟨dG a ha, G a ha, hG_hom a ha, hG_IZ a ha, fun _ => ⟨rfl, rfl⟩,
         fun h => absurd ha h⟩
     · have hnotle := hout a ha
-      rw [IsConcreteLE.not_le_iff_exists] at hnotle
+      rw [not_le_iff_exists_mem_notMem] at hnotle
       obtain ⟨f, hfIZ, hfPa⟩ := hnotle
       have hex : ∃ d, homogeneousComponent d f ∉ (P a).toIdeal := by
         by_contra hall
@@ -1086,7 +992,7 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
       have _ := hm a
       have _ := hm b
       exact hdist b a hba (eq_of_homogIdeal_le_homogIdeal_of_isMaximal hle)
-    rw [IsConcreteLE.not_le_iff_exists] at hnotle
+    rw [not_le_iff_exists_mem_notMem] at hnotle
     obtain ⟨f, hfPb, hfPa⟩ := hnotle
     have hex : ∃ d, homogeneousComponent d f ∉ (P a).toIdeal := by
       by_contra hall
@@ -1099,20 +1005,20 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
       homogeneousComponent_mem_of_mem (P b).isHomogeneous hfPb d, hd⟩
   choose uDeg U hU_hom hU_Pb hU_notPa using hsep
   let vDeg : Fin A → ℕ := fun a =>
-    2 * ∑ b ∈ (Finset.univ.erase a).attach, uDeg a b.1 (Finset.mem_erase.mp b.2).1
+    2 * ∑ b ∈ (Finset.univ.erase a).attach, uDeg a b.val (Finset.mem_erase.mp b.property).1
   let V : Fin A → MvPolynomial (Fin (M + 1)) k := fun a =>
-    (∏ b ∈ (Finset.univ.erase a).attach, U a b.1 (Finset.mem_erase.mp b.2).1) ^ 2
+    (∏ b ∈ (Finset.univ.erase a).attach, U a b.val (Finset.mem_erase.mp b.property).1) ^ 2
   have hV_hom : ∀ a, (V a).IsHomogeneous (vDeg a) := fun a => by
     have hprod : (∏ b ∈ (Finset.univ.erase a).attach,
-        U a b.1 (Finset.mem_erase.mp b.2).1).IsHomogeneous
-        (∑ b ∈ (Finset.univ.erase a).attach, uDeg a b.1 (Finset.mem_erase.mp b.2).1) :=
-      IsHomogeneous.prod _ _ _ fun b _ => hU_hom a b.1 (Finset.mem_erase.mp b.2).1
+        U a b.val (Finset.mem_erase.mp b.property).1).IsHomogeneous
+        (∑ b ∈ (Finset.univ.erase a).attach, uDeg a b.val (Finset.mem_erase.mp b.property).1) :=
+      IsHomogeneous.prod _ _ _ fun b _ => hU_hom a b.val (Finset.mem_erase.mp b.property).1
     have hpow := hprod.pow 2
     rwa [mul_comm] at hpow
   have hV_notPa : ∀ a, V a ∉ (P a).toIdeal := fun a hmem => by
     have hprod := (hP_prime a).mem_of_pow_mem 2 hmem
     obtain ⟨b, _, hb⟩ := ((hP_prime a).prod_mem_iff).mp hprod
-    exact hU_notPa a b.1 (Finset.mem_erase.mp b.2).1 hb
+    exact hU_notPa a b.val (Finset.mem_erase.mp b.property).1 hb
   let maxDeg := Finset.univ.sup fun a : Fin A => ea a + vDeg a
   let K := maxDeg + 1
   have hK_pos : 0 < K := Nat.succ_pos maxDeg
@@ -1169,7 +1075,8 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
         (Ideal.sum_mem _ fun b hb => hterm_mem_Pb b a (Finset.mem_erase.mp hb).1.symm)
     refine ⟨hH₁_mem, TauCeti.dehomogenize (r a) (V a), ?_, ?_⟩
     · intro hc
-      exact hV_notPa a ((mem_homogIdeal_iff_of_isHomogeneous (r a) (m a) (hV_hom a)).mpr hc)
+      exact hV_notPa a
+        ((Ideal.mem_homogenization_iff_of_isHomogeneous (hV_hom a)).mpr hc)
     · intro j
       have hsum_dehom : TauCeti.dehomogenize (r a) H₁ =
           TauCeti.dehomogenize (r a) (term a) +
@@ -1185,11 +1092,11 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
             (Finset.univ.erase b).attach := Finset.mem_attach _ _
         let u0 := TauCeti.dehomogenize (r a) (U b a hab)
         have hu0 : u0 ∈ m a :=
-          (mem_homogIdeal_iff_of_isHomogeneous (r a) (m a) (hU_hom b a hab)).mp (hU_Pb b a hab)
+          (Ideal.mem_homogenization_iff_of_isHomogeneous (hU_hom b a hab)).mp (hU_Pb b a hab)
         let w0 := TauCeti.dehomogenize (r a)
           (X (r b) ^ (p * K - (ea b + vDeg b)) *
             (∏ c ∈ (Finset.univ.erase b).attach.erase ⟨a, Finset.mem_erase.mpr
-              ⟨hab, Finset.mem_univ a⟩⟩, U b c.1 (Finset.mem_erase.mp c.2).1) ^ 2 * Ga b)
+              ⟨hab, Finset.mem_univ a⟩⟩, U b c.val (Finset.mem_erase.mp c.property).1) ^ 2 * Ga b)
         have hfac : TauCeti.dehomogenize (r a) (term b) = u0 ^ 2 * w0 := by
           dsimp only [term, V, u0, w0]
           rw [← Finset.mul_prod_erase _ _ ha_mem, mul_pow]
@@ -1210,7 +1117,7 @@ theorem exists_homogeneous_jet_interpolation {M A p : ℕ} (hp : 0 < p)
           Fin.insertNth_apply_same, one_pow, one_mul]
       rw [hta_dehom, pderiv_mul]
       have hga_mem : TauCeti.dehomogenize (r a) (G a ha) ∈ m a :=
-        (mem_homogIdeal_iff_of_isHomogeneous (r a) (m a) (hG_hom a ha)).mp (hG_mem a ha)
+        (Ideal.mem_homogenization_iff_of_isHomogeneous (hG_hom a ha)).mp (hG_mem a ha)
       have hterm1 : pderiv j (TauCeti.dehomogenize (r a) (V a)) *
           TauCeti.dehomogenize (r a) (G a ha) ∈ m a :=
         Ideal.mul_mem_left _ _ hga_mem

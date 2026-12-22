@@ -52,6 +52,12 @@ harmonic conjugate operator.
   `Field.harmonicConjugate_involutive`: affine harmonic conjugate and its involution property.
 * `Field.exists_isHarmonicQuadruple_rat`, `Field.exists_not_isHarmonicQuadruple_rat`:
   non-vacuity and non-tautology witnesses over `ℚ`.
+
+## References
+
+* Keisuke Taga, Hiroya Nakao, *Watanabe-Strogatz Invariants in the Liouvillian Dynamics of
+  Coupled Phase Oscillators via the Koopman Framework*, arXiv:2603.18809 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

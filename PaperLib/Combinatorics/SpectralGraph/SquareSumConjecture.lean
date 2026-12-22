@@ -71,6 +71,11 @@ standard Lean axioms.
   `SimpleGraph.adjNormalizedSqSum_completeBipartite_fin_two_two_two`,
   `SimpleGraph.bollobasNikiforovAt_completeBipartite_fin_two_two`,
   `SimpleGraph.elphickLinzWocjanAt_completeBipartite_fin_two_two`.
+
+## References
+
+* Hitesh Kumar, Shivaramakrishna Pragada, *Bollob\'as-Nikiforov Conjecture for graphs with not
+  so many triangles*, arXiv:2407.19341 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,11 +124,11 @@ private lemma adjEigenvalues_eq_of_roots_eq {V : Type*} [Fintype V] [DecidableEq
 private lemma adjEigenvalues_top_formula {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     [DecidableRel (⊤ : SimpleGraph V).Adj] (i : Fin (Fintype.card V)) :
     (⊤ : SimpleGraph V).adjEigenvalues i =
-      if i.1 = 0 then (Fintype.card V : ℝ) - 1 else -1 := by
+      if i.val = 0 then (Fintype.card V : ℝ) - 1 else -1 := by
   have hn : 1 ≤ Fintype.card V := Fintype.card_pos
-  let f : Fin (Fintype.card V) → ℝ := fun k ↦ if k.1 = 0 then (Fintype.card V : ℝ) - 1 else -1
+  let f : Fin (Fintype.card V) → ℝ := fun k ↦ if k.val = 0 then (Fintype.card V : ℝ) - 1 else -1
   have hf_anti : Antitone f := by
-    intro a b (hab : a.1 ≤ b.1)
+    intro a b (hab : a.val ≤ b.val)
     have hcard_ge : (0 : ℝ) ≤ (Fintype.card V : ℝ) - 1 := by
       have : (1 : ℝ) ≤ Fintype.card V := by exact_mod_cast hn
       linarith
@@ -160,7 +165,7 @@ private lemma adjEigenvalues_top_formula {V : Type*} [Fintype V] [DecidableEq V]
       refine ⟨by simp, fun x hx ↦ ?_⟩
       obtain ⟨k, hk, rfl⟩ := Multiset.mem_map.mp hx
       have hne : k ≠ i₀ := Finset.ne_of_mem_erase (Finset.mem_val.mp hk)
-      have hk0 : k.1 ≠ 0 := fun h ↦ hne (Fin.ext h)
+      have hk0 : k.val ≠ 0 := fun h ↦ hne (Fin.ext h)
       dsimp only [f]
       split_ifs with h0
       · exact absurd h0 hk0
@@ -394,7 +399,7 @@ theorem adjNegEigenvalueCount_pos_iff_card_edgeFinset_pos (G : SimpleGraph V)
 `i.1 < G.adjPosEigenvalueCount ↔ 0 < G.adjEigenvalues i`. -/
 theorem lt_adjPosEigenvalueCount_iff (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (Fintype.card V)) :
-    i.1 < G.adjPosEigenvalueCount ↔ 0 < G.adjEigenvalues i := by
+    i.val < G.adjPosEigenvalueCount ↔ 0 < G.adjEigenvalues i := by
   rw [adjPosEigenvalueCount_def]
   exact Tuple.lt_card_gt_iff_apply_gt_of_antitone G.adjEigenvalues_antitone
     (j := i) (a := (0 : ℝ))
@@ -403,7 +408,7 @@ theorem lt_adjPosEigenvalueCount_iff (G : SimpleGraph V) [DecidableRel G.Adj]
 `Fintype.card V - G.adjNegEigenvalueCount ≤ i.1 ↔ G.adjEigenvalues i < 0`. -/
 theorem sub_adjNegEigenvalueCount_le_iff (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (Fintype.card V)) :
-    Fintype.card V - G.adjNegEigenvalueCount ≤ i.1 ↔ G.adjEigenvalues i < 0 := by
+    Fintype.card V - G.adjNegEigenvalueCount ≤ i.val ↔ G.adjEigenvalues i < 0 := by
   let g : Fin (Fintype.card V) → ℝ := fun k ↦ -G.adjEigenvalues k.rev
   have hg : Antitone g := fun a b hab ↦
     neg_le_neg (G.adjEigenvalues_antitone (Fin.rev_le_rev.mpr hab))
@@ -416,8 +421,8 @@ theorem sub_adjNegEigenvalueCount_le_iff (G : SimpleGraph V) [DecidableRel G.Adj
   have hneg_le : G.adjNegEigenvalueCount ≤ Fintype.card V := by
     rw [adjNegEigenvalueCount_def]
     simpa using Finset.card_le_univ (Finset.univ.filter fun k ↦ G.adjEigenvalues k < 0)
-  have hidx : i.rev.1 < G.adjNegEigenvalueCount ↔
-      Fintype.card V - G.adjNegEigenvalueCount ≤ i.1 := by
+  have hidx : i.rev.val < G.adjNegEigenvalueCount ↔
+      Fintype.card V - G.adjNegEigenvalueCount ≤ i.val := by
     simp only [Fin.val_rev]
     have hi := i.isLt
     omega
@@ -434,7 +439,7 @@ theorem adjEigenvalues_top_zero [Nonempty V] [DecidableRel (⊤ : SimpleGraph V)
 
 /-- Every non-leading adjacency eigenvalue of the complete graph `⊤` equals `-1`. -/
 theorem adjEigenvalues_top_of_pos [DecidableRel (⊤ : SimpleGraph V).Adj]
-    {i : Fin (Fintype.card V)} (hi : 0 < i.1) :
+    {i : Fin (Fintype.card V)} (hi : 0 < i.val) :
     (⊤ : SimpleGraph V).adjEigenvalues i = -1 := by
   have : Nonempty V := Fintype.card_pos_iff.mp (lt_trans hi i.isLt)
   simp [adjEigenvalues_top_formula, hi.ne']
@@ -452,7 +457,7 @@ theorem adjPosEigenvalueCount_top [DecidableRel (⊤ : SimpleGraph V).Adj] :
       constructor
       · intro hpos
         by_contra hne
-        have hi : 0 < i.1 := Nat.pos_of_ne_zero fun h0 ↦ hne (Fin.ext h0)
+        have hi : 0 < i.val := Nat.pos_of_ne_zero fun h0 ↦ hne (Fin.ext h0)
         rw [adjEigenvalues_top_of_pos hi] at hpos
         linarith
       · rintro rfl
@@ -465,7 +470,7 @@ theorem adjPosEigenvalueCount_top [DecidableRel (⊤ : SimpleGraph V).Adj] :
     intro i _
     have hlt2 : Fintype.card V < 2 := Nat.lt_of_not_ge h2
     have hcard1 : Fintype.card V = 1 := by have := i.isLt; omega
-    have hi0 : i.1 = 0 := by omega
+    have hi0 : i.val = 0 := by omega
     have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
     have hieq : i = ⟨0, Fintype.card_pos⟩ := Fin.ext hi0
     rw [hieq, adjEigenvalues_top_zero, hcard1]
@@ -491,7 +496,7 @@ theorem adjNegEigenvalueCount_top [DecidableRel (⊤ : SimpleGraph V).Adj] :
         have h1 : (1 : ℝ) ≤ Fintype.card V := by exact_mod_cast hpos
         linarith
       · intro hne
-        have hi : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
+        have hi : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
         rw [adjEigenvalues_top_of_pos hi]
         norm_num
     rw [hfilt, Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ, Fintype.card_fin]
@@ -550,12 +555,12 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- The sum of squares of the `k` largest real adjacency eigenvalues of a finite simple graph `G`:
 `S_k(G) = ∑_{i < k} λ_i(G)^2`. -/
 noncomputable def adjSqSum (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) : ℝ :=
-  ∑ i : Fin (Fintype.card V) with i.1 < k, G.adjEigenvalues i ^ 2
+  ∑ i : Fin (Fintype.card V) with i.val < k, G.adjEigenvalues i ^ 2
 
 /-- Definitional unfolding of `SimpleGraph.adjSqSum`. -/
 theorem adjSqSum_def (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) :
     G.adjSqSum k =
-      ∑ i : Fin (Fintype.card V) with i.1 < k, G.adjEigenvalues i ^ 2 :=
+      ∑ i : Fin (Fintype.card V) with i.val < k, G.adjEigenvalues i ^ 2 :=
   rfl
 
 /-- The edge-normalized top-`k` adjacency eigenvalue square sum of a finite simple graph `G`:
@@ -625,7 +630,7 @@ theorem adjNormalizedSqSum_mono (G : SimpleGraph V) [DecidableRel G.Adj] :
 /-- On a nonempty finite vertex type, `G.adjSqSum 1 = G.adjSpectralRadius ^ 2`. -/
 theorem adjSqSum_one [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.adjSqSum 1 = G.adjSpectralRadius ^ 2 := by
-  have hfilt : Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ i.1 < 1) =
+  have hfilt : Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ i.val < 1) =
       {⟨0, Fintype.card_pos⟩} := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
@@ -637,7 +642,7 @@ theorem adjSqSum_one [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
 theorem adjSqSum_two (G : SimpleGraph V) [DecidableRel G.Adj] (h : 2 ≤ Fintype.card V) :
     G.adjSqSum 2 =
       G.adjEigenvalues ⟨0, by omega⟩ ^ 2 + G.adjEigenvalues ⟨1, by omega⟩ ^ 2 := by
-  have hfilt : Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ i.1 < 2) =
+  have hfilt : Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ i.val < 2) =
       {⟨0, by omega⟩, ⟨1, by omega⟩} := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
@@ -1009,7 +1014,7 @@ private lemma adjEigenvalues_completeBipartite_fin_two_two_one
         G.adjEigenvalues ⟨2, by decide⟩ ^ 2 + G.adjEigenvalues ⟨3, by decide⟩ ^ 2 := by
     have heqv := Fintype.sum_equiv (finCongr (show Fintype.card (Fin 2 ⊕ Fin 2) = 4 by decide))
       (fun i ↦ G.adjEigenvalues i ^ 2)
-      (fun i ↦ G.adjEigenvalues ⟨i.1, by simp [i.isLt]⟩ ^ 2)
+      (fun i ↦ G.adjEigenvalues ⟨i.val, by simp [i.isLt]⟩ ^ 2)
       (fun _ ↦ rfl)
     rw [heqv, Fin.sum_univ_four]
     rfl

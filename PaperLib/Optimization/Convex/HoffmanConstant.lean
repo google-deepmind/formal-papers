@@ -58,23 +58,23 @@ variable {m n : Type*} [Fintype n]
 the restricted linear inequality system `(A *ᵥ x) j ≤ y j` (`j ∈ J`) is feasible for every
 right-hand side `y : J → ℝ`. -/
 def IsHoffmanSurjectiveIndexSet (A : Matrix m n ℝ) (J : Finset m) : Prop :=
-  ∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.1 ≤ y j
+  ∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.val ≤ y j
 
 /-- Definitional unfolding of `LinearProgramming.IsHoffmanSurjectiveIndexSet`. -/
 lemma isHoffmanSurjectiveIndexSet_def (A : Matrix m n ℝ) (J : Finset m) :
     IsHoffmanSurjectiveIndexSet A J =
-      (∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.1 ≤ y j) := rfl
+      (∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.val ≤ y j) := rfl
 
 /-- Equivalence form of `LinearProgramming.IsHoffmanSurjectiveIndexSet`. -/
 @[simp, grind =]
 lemma isHoffmanSurjectiveIndexSet_iff {A : Matrix m n ℝ} {J : Finset m} :
     IsHoffmanSurjectiveIndexSet A J ↔
-      ∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.1 ≤ y j := Iff.rfl
+      ∀ y : J → ℝ, ∃ x : n → ℝ, ∀ j : J, (A *ᵥ x) j.val ≤ y j := Iff.rfl
 
 /-- The empty row-index subset always belongs to `𝒥(A)`. -/
 theorem isHoffmanSurjectiveIndexSet_empty (A : Matrix m n ℝ) :
     IsHoffmanSurjectiveIndexSet A ∅ :=
-  fun _ ↦ ⟨0, fun j ↦ False.elim (Finset.notMem_empty j.1 j.2)⟩
+  fun _ ↦ ⟨0, fun j ↦ False.elim (Finset.notMem_empty j.val j.property)⟩
 
 /-- Passing to a subset preserves Hoffman surjectivity. -/
 theorem isHoffmanSurjectiveIndexSet_mono {A : Matrix m n ℝ} {I J : Finset m}
@@ -82,18 +82,18 @@ theorem isHoffmanSurjectiveIndexSet_mono {A : Matrix m n ℝ} {I J : Finset m}
     IsHoffmanSurjectiveIndexSet A I := by
   classical
   intro y
-  let y' : J → ℝ := fun j ↦ if h : j.1 ∈ I then y ⟨j.1, h⟩ else 0
+  let y' : J → ℝ := fun j ↦ if h : j.val ∈ I then y ⟨j.val, h⟩ else 0
   obtain ⟨x, hx⟩ := hJ y'
-  exact ⟨x, fun i ↦ by simpa [y', i.2] using hx ⟨i.1, hIJ i.2⟩⟩
+  exact ⟨x, fun i ↦ by simpa [y', i.property] using hx ⟨i.val, hIJ i.property⟩⟩
 
 /-- **Dual characterization of Hoffman's surjective index sets.** A finite row subset `J` satisfies
 `IsHoffmanSurjectiveIndexSet A J` if and only if no nonzero nonnegative combination of the rows
 indexed by `J` vanishes. -/
 theorem isHoffmanSurjectiveIndexSet_iff_not_exists_dual (A : Matrix m n ℝ) (J : Finset m) :
     IsHoffmanSurjectiveIndexSet A J ↔
-      ¬ ∃ v : J → ℝ, (∀ j, 0 ≤ v j) ∧ v ≠ 0 ∧ (∑ j : J, v j • A j.1) = 0 := by
-  let D : Matrix J n ℝ := Matrix.of fun j k ↦ A j.1 k
-  have hD_tr (w : J → ℝ) : Dᵀ *ᵥ w = ∑ j : J, w j • A j.1 := by
+      ¬ ∃ v : J → ℝ, (∀ j, 0 ≤ v j) ∧ v ≠ 0 ∧ (∑ j : J, v j • A j.val) = 0 := by
+  let D : Matrix J n ℝ := Matrix.of fun j k ↦ A j.val k
+  have hD_tr (w : J → ℝ) : Dᵀ *ᵥ w = ∑ j : J, w j • A j.val := by
     ext k
     simp only [D, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.of_apply,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
@@ -122,7 +122,7 @@ theorem isHoffmanSurjectiveIndexSet_iff_not_exists_dual (A : Matrix m n ℝ) (J 
 
 /-- Any finite subset of linearly independent rows of `A` lies in `𝒥(A)`. -/
 theorem isHoffmanSurjectiveIndexSet_of_linearIndependent {A : Matrix m n ℝ} {J : Finset m}
-    (hli : LinearIndependent ℝ (fun j : J ↦ A j.1)) :
+    (hli : LinearIndependent ℝ (fun j : J ↦ A j.val)) :
     IsHoffmanSurjectiveIndexSet A J := by
   rw [isHoffmanSurjectiveIndexSet_iff_not_exists_dual]
   rintro ⟨v, _, hvne, hvsum⟩
@@ -153,7 +153,7 @@ section SubsetModulus
 variable {m n : Type*} [Fintype n]
 
 private lemma bddBelow_modulusImage (A : Matrix m n ℝ) (J : Finset m) :
-    BddBelow ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2)) ''
+    BddBelow ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2)) ''
       {v : J → ℝ | (∀ j, 0 ≤ v j) ∧ ∑ j : J, (v j) ^ 2 = 1}) :=
   ⟨0, by rintro _ ⟨_, _, h⟩; rw [← h]; exact Real.sqrt_nonneg _⟩
 
@@ -162,7 +162,7 @@ private lemma bddBelow_modulusImage (A : Matrix m n ℝ) (J : Finset m) :
 Hoffman-surjective, and `0` otherwise. -/
 noncomputable def hoffmanSubsetModulus (A : Matrix m n ℝ) (J : Finset m) : ℝ :=
   @ite ℝ (J.Nonempty ∧ IsHoffmanSurjectiveIndexSet A J) (Classical.propDecidable _)
-    (sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2)) ''
+    (sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2)) ''
       {v : J → ℝ | (∀ j, 0 ≤ v j) ∧ ∑ j : J, (v j) ^ 2 = 1}))
     0
 
@@ -170,7 +170,7 @@ noncomputable def hoffmanSubsetModulus (A : Matrix m n ℝ) (J : Finset m) : ℝ
 lemma hoffmanSubsetModulus_def (A : Matrix m n ℝ) (J : Finset m) :
     hoffmanSubsetModulus A J =
       @ite ℝ (J.Nonempty ∧ IsHoffmanSurjectiveIndexSet A J) (Classical.propDecidable _)
-        (sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2)) ''
+        (sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2)) ''
           {v : J → ℝ | (∀ j, 0 ≤ v j) ∧ ∑ j : J, (v j) ^ 2 = 1}))
         0 := rfl
 
@@ -179,7 +179,7 @@ over nonnegative `ℓ²`-unit vectors on `J`. -/
 theorem hoffmanSubsetModulus_eq_sInf {A : Matrix m n ℝ} {J : Finset m}
     (hne : J.Nonempty) (hJ : IsHoffmanSurjectiveIndexSet A J) :
     hoffmanSubsetModulus A J =
-      sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2)) ''
+      sInf ((fun v : J → ℝ ↦ Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2)) ''
         {v : J → ℝ | (∀ j, 0 ≤ v j) ∧ ∑ j : J, (v j) ^ 2 = 1}) := by
   rw [hoffmanSubsetModulus_def]
   exact (@ite_eq_left_iff _ _ (Classical.propDecidable _) _ _).mpr fun h ↦ absurd ⟨hne, hJ⟩ h
@@ -214,7 +214,7 @@ theorem hoffmanSubsetModulus_singleton (A : Matrix m n ℝ) (i : m) :
     have hmem :
         Real.sqrt (∑ k : n, (A i k) ^ 2) ∈
           (fun v : ({i} : Finset m) → ℝ ↦
-            Real.sqrt (∑ k : n, (∑ j : ({i} : Finset m), v j * A j.1 k) ^ 2)) ''
+            Real.sqrt (∑ k : n, (∑ j : ({i} : Finset m), v j * A j.val k) ^ 2)) ''
             {v : ({i} : Finset m) → ℝ |
               (∀ j, 0 ≤ v j) ∧ ∑ j : ({i} : Finset m), (v j) ^ 2 = 1} :=
       ⟨fun _ ↦ 1, ⟨fun _ ↦ zero_le_one, by simp⟩, by simp⟩
@@ -230,25 +230,25 @@ nonnegative `ℓ²`-unit vector `v : J → ℝ`. -/
 theorem exists_unit_nonneg_eq_hoffmanSubsetModulus (A : Matrix m n ℝ) {J : Finset m}
     (hne : J.Nonempty) (hJ : IsHoffmanSurjectiveIndexSet A J) :
     ∃ v : J → ℝ, (∀ j, 0 ≤ v j) ∧ ∑ j : J, (v j) ^ 2 = 1 ∧
-      Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2) = hoffmanSubsetModulus A J := by
+      Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2) = hoffmanSubsetModulus A J := by
   classical
   let E := EuclideanSpace ℝ J
   let F := EuclideanSpace ℝ n
   let S : Set E := {w : E | (∀ j : J, 0 ≤ w j) ∧ ‖w‖ = 1}
   let T : E →L[ℝ] F := LinearMap.toContinuousLinearMap
-    { toFun := fun w ↦ (WithLp.equiv 2 (n → ℝ)).symm fun k ↦ ∑ j : J, w j * A j.1 k
+    { toFun := fun w ↦ (WithLp.equiv 2 (n → ℝ)).symm fun k ↦ ∑ j : J, w j * A j.val k
       map_add' := fun u w ↦ by
         apply WithLp.ofLp_injective
         ext k
-        change ∑ j : J, (u j + w j) * A j.1 k =
-          (∑ j : J, u j * A j.1 k) + (∑ j : J, w j * A j.1 k)
+        change ∑ j : J, (u j + w j) * A j.val k =
+          (∑ j : J, u j * A j.val k) + (∑ j : J, w j * A j.val k)
         simp only [add_mul, Finset.sum_add_distrib]
       map_smul' := fun r w ↦ by
         apply WithLp.ofLp_injective
         ext k
-        change ∑ j : J, (r * w j) * A j.1 k = r * ∑ j : J, w j * A j.1 k
+        change ∑ j : J, (r * w j) * A j.val k = r * ∑ j : J, w j * A j.val k
         simp only [mul_assoc, Finset.mul_sum] }
-  have hT_norm (w : E) : ‖T w‖ = Real.sqrt (∑ k : n, (∑ j : J, w j * A j.1 k) ^ 2) := by
+  have hT_norm (w : E) : ‖T w‖ = Real.sqrt (∑ k : n, (∑ j : J, w j * A j.val k) ^ 2) := by
     rw [EuclideanSpace.norm_eq]
     refine congrArg Real.sqrt (Finset.sum_congr rfl fun k _ ↦ ?_)
     simp [T, Real.norm_eq_abs, sq_abs]
@@ -293,11 +293,11 @@ theorem hoffmanSubsetModulus_pos {A : Matrix m n ℝ} {J : Finset m}
     0 < hoffmanSubsetModulus A J := by
   obtain ⟨v, hv0, hv1, hveq⟩ := exists_unit_nonneg_eq_hoffmanSubsetModulus A hne hJ
   refine lt_of_le_of_ne (hoffmanSubsetModulus_nonneg A J) fun hz ↦ ?_
-  have hsqrt0 : Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2) = 0 := hveq.trans hz.symm
-  have hsum0 : ∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2 = 0 :=
+  have hsqrt0 : Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2) = 0 := hveq.trans hz.symm
+  have hsum0 : ∑ k : n, (∑ j : J, v j * A j.val k) ^ 2 = 0 :=
     (Real.sqrt_eq_zero (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).mp hsqrt0
   have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsum0
-  have hv_sum : (∑ j : J, v j • A j.1) = 0 := by
+  have hv_sum : (∑ j : J, v j • A j.val) = 0 := by
     ext k
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
     exact sq_eq_zero_iff.mp (hterm0 k (Finset.mem_univ k))
@@ -310,7 +310,7 @@ theorem hoffmanSubsetModulus_le_mul (A : Matrix m n ℝ) (J : Finset m)
     (hne : J.Nonempty) (hJ : IsHoffmanSurjectiveIndexSet A J)
     (v : J → ℝ) (hv : ∀ j, 0 ≤ v j) :
     hoffmanSubsetModulus A J * Real.sqrt (∑ j : J, (v j) ^ 2) ≤
-      Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2) := by
+      Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2) := by
   let r : ℝ := Real.sqrt (∑ j : J, (v j) ^ 2)
   change hoffmanSubsetModulus A J * r ≤ _
   by_cases hr0 : r = 0
@@ -327,15 +327,15 @@ theorem hoffmanSubsetModulus_le_mul (A : Matrix m n ℝ) (J : Finset m)
         _ = (r ^ 2)⁻¹ * r ^ 2 := by rw [hr_sq]
         _ = 1 := inv_mul_cancel₀ (pow_ne_zero 2 hr_pos.ne')
     have hinf_le :
-        hoffmanSubsetModulus A J ≤ Real.sqrt (∑ k : n, (∑ j : J, u j * A j.1 k) ^ 2) := by
+        hoffmanSubsetModulus A J ≤ Real.sqrt (∑ k : n, (∑ j : J, u j * A j.val k) ^ 2) := by
       rw [hoffmanSubsetModulus_eq_sInf hne hJ]
       exact csInf_le (bddBelow_modulusImage A J) ⟨u, ⟨hu0, hu1⟩, rfl⟩
     have hscale :
-        Real.sqrt (∑ k : n, (∑ j : J, u j * A j.1 k) ^ 2) =
-          r⁻¹ * Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2) := by
+        Real.sqrt (∑ k : n, (∑ j : J, u j * A j.val k) ^ 2) =
+          r⁻¹ * Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2) := by
       have hinner :
-          ∑ k : n, (∑ j : J, u j * A j.1 k) ^ 2 =
-            (r⁻¹) ^ 2 * ∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2 := by
+          ∑ k : n, (∑ j : J, u j * A j.val k) ^ 2 =
+            (r⁻¹) ^ 2 * ∑ k : n, (∑ j : J, v j * A j.val k) ^ 2 := by
         simp only [u, mul_assoc, ← Finset.mul_sum, mul_pow]
       rw [hinner, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.mpr hr_pos.le)]
     rw [hscale] at hinf_le
@@ -434,7 +434,7 @@ theorem hoffmanConstant_zero : hoffmanConstant (0 : Matrix m n ℝ) = 0 := by
   · intro hz
     have h1 : (1 : ℝ) = 0 := by simpa using congrFun hz ⟨j₀, hj₀⟩
     norm_num at h1
-  · ext k; have hrow : ∀ j : J, (0 : Matrix m n ℝ) j.1 = 0 := fun _ ↦ rfl; simp [hrow]
+  · ext k; have hrow : ∀ j : J, (0 : Matrix m n ℝ) j.val = 0 := fun _ ↦ rfl; simp [hrow]
 
 /-- Whenever `A ≠ 0`, its Hoffman constant is strictly positive. -/
 theorem hoffmanConstant_pos_of_ne_zero {A : Matrix m n ℝ} (hA : A ≠ 0) :
@@ -498,7 +498,7 @@ theorem hoffman_error_bound_euclidean (A : Matrix m n ℝ) (b : m → ℝ)
   obtain ⟨J, μ, hJli, hμ_nonneg, _hμJ, hμ_supp, hvμ⟩ :=
     TauCeti.exists_linearIndependent_nonneg_sum_eq hc₀_nonneg hv_sum
   by_cases hJne : J.Nonempty
-  · have hJli_rows : LinearIndependent ℝ (fun j : J ↦ A j.1) := by
+  · have hJli_rows : LinearIndependent ℝ (fun j : J ↦ A j.val) := by
       rw [Fintype.linearIndependent_iff] at hJli ⊢
       intro c hc
       apply hJli c
@@ -511,16 +511,16 @@ theorem hoffman_error_bound_euclidean (A : Matrix m n ℝ) (b : m → ℝ)
     have hJ_surj : IsHoffmanSurjectiveIndexSet A J :=
       isHoffmanSurjectiveIndexSet_of_linearIndependent hJli_rows
     have hmod_pos : 0 < hoffmanSubsetModulus A J := hoffmanSubsetModulus_pos hJne hJ_surj
-    let v : J → ℝ := fun j ↦ μ j.1
-    have hv0 : ∀ j : J, 0 ≤ v j := fun j ↦ hμ_nonneg j.1
-    have hcoord (k : n) : (xHat - p) k = ∑ j : J, v j * A j.1 k := by
+    let v : J → ℝ := fun j ↦ μ j.val
+    have hv0 : ∀ j : J, 0 ≤ v j := fun j ↦ hμ_nonneg j.val
+    have hcoord (k : n) : (xHat - p) k = ∑ j : J, v j * A j.val k := by
       have hk := congrArg WithLp.ofLp hvμ
       rw [WithLp.ofLp_sum] at hk
       have hkc := congrFun hk k
       rw [Finset.sum_apply, ← Finset.sum_coe_sort J (fun j ↦ (μ j • a j).ofLp k)] at hkc
       exact hkc
     have hnorm_eq :
-        ‖xHat - p‖ = Real.sqrt (∑ k : n, (∑ j : J, v j * A j.1 k) ^ 2) := by
+        ‖xHat - p‖ = Real.sqrt (∑ k : n, (∑ j : J, v j * A j.val k) ^ 2) := by
       rw [EuclideanSpace.norm_eq]
       refine congrArg Real.sqrt (Finset.sum_congr rfl fun k _ ↦ ?_)
       rw [Real.norm_eq_abs, sq_abs, hcoord k]
@@ -554,13 +554,13 @@ theorem hoffman_error_bound_euclidean (A : Matrix m n ℝ) (b : m → ℝ)
       calc ‖xHat - p‖ ^ 2 = ∑ j ∈ J, μ j * (⟪a j, xHat⟫ - b j) := hinner
         _ ≤ ∑ j ∈ J, μ j * max 0 (⟪a j, xHat⟫ - b j) :=
             Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (le_max_right 0 _) (hμ_nonneg j)
-        _ = ∑ j : J, v j * max 0 ((A *ᵥ xHat.ofLp) j.1 - b j.1) := by
+        _ = ∑ j : J, v j * max 0 ((A *ᵥ xHat.ofLp) j.val - b j.val) := by
             rw [← Finset.sum_coe_sort J (fun j ↦ μ j * max 0 (⟪a j, xHat⟫ - b j))]
             exact Finset.sum_congr rfl fun j _ ↦ by simp [v, ha_inner]
         _ ≤ Real.sqrt (∑ j : J, (v j) ^ 2) *
-              Real.sqrt (∑ j : J, (max 0 ((A *ᵥ xHat.ofLp) j.1 - b j.1)) ^ 2) :=
+              Real.sqrt (∑ j : J, (max 0 ((A *ᵥ xHat.ofLp) j.val - b j.val)) ^ 2) :=
             Real.sum_mul_le_sqrt_mul_sqrt Finset.univ v
-              (fun j ↦ max 0 ((A *ᵥ xHat.ofLp) j.1 - b j.1))
+              (fun j ↦ max 0 ((A *ᵥ xHat.ofLp) j.val - b j.val))
         _ ≤ (hoffmanConstant A * ‖xHat - p‖) *
               Real.sqrt (∑ i : m, (max 0 ((A *ᵥ xHat.ofLp) i - b i)) ^ 2) := by
             refine mul_le_mul hv_le_norm (Real.sqrt_le_sqrt ?_) (Real.sqrt_nonneg _)
@@ -698,26 +698,27 @@ theorem hoffman_error_bound_sharp_finOne {c : ℝ} (hc : 0 < c) :
 
 private lemma sum_diagonal_sq_eq {n : Type*} [Fintype n] [DecidableEq n] (d : n → ℝ)
     (J : Finset n) (v : J → ℝ) :
-    ∑ k : n, (∑ j : J, v j * Matrix.diagonal d j.1 k) ^ 2 = ∑ j : J, (v j * d j.1) ^ 2 := by
+    ∑ k : n, (∑ j : J, v j * Matrix.diagonal d j.val k) ^ 2 = ∑ j : J, (v j * d j.val) ^ 2 := by
   have hterm (k : n) :
-      (∑ j : J, v j * Matrix.diagonal d j.1 k) ^ 2 =
-        ∑ j : J, if k = j.1 then (v j * d j.1) ^ 2 else 0 := by
+      (∑ j : J, v j * Matrix.diagonal d j.val k) ^ 2 =
+        ∑ j : J, if k = j.val then (v j * d j.val) ^ 2 else 0 := by
     by_cases hk : k ∈ J
-    · have hL : ∑ j : J, v j * Matrix.diagonal d j.1 k = v ⟨k, hk⟩ * d k := by
+    · have hL : ∑ j : J, v j * Matrix.diagonal d j.val k = v ⟨k, hk⟩ * d k := by
         rw [Finset.sum_eq_single ⟨k, hk⟩ (fun j _ hjne ↦ by
           rw [Matrix.diagonal_apply_ne d (fun h ↦ hjne (Subtype.ext h)), mul_zero])
           (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
-      have hR : (∑ j : J, if k = j.1 then (v j * d j.1) ^ 2 else 0) =
+      have hR : (∑ j : J, if k = j.val then (v j * d j.val) ^ 2 else 0) =
           (v ⟨k, hk⟩ * d k) ^ 2 := by
         rw [Finset.sum_eq_single ⟨k, hk⟩
           (fun j _ hjne ↦ ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h.symm) hjne)
           (fun h ↦ absurd (Finset.mem_univ _) h)]; exact ite_eq_left_iff.mpr fun h ↦ absurd rfl h
       rw [hL, hR]
-    · have hL : ∑ j : J, v j * Matrix.diagonal d j.1 k = 0 :=
+    · have hL : ∑ j : J, v j * Matrix.diagonal d j.val k = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by
-          rw [Matrix.diagonal_apply_ne d (fun h ↦ by subst h; exact hk j.2), mul_zero]
-      have hR : ∑ j : J, (if k = j.1 then (v j * d j.1) ^ 2 else 0) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd (by subst h; exact j.2) hk
+          rw [Matrix.diagonal_apply_ne d (fun h ↦ by subst h; exact hk j.property), mul_zero]
+      have hR : ∑ j : J, (if k = j.val then (v j * d j.val) ^ 2 else 0) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd
+            (by subst h; exact j.property) hk
       rw [hL, hR, zero_pow two_ne_zero]
   simp_rw [hterm]
   rw [Finset.sum_comm]
@@ -749,7 +750,7 @@ theorem hoffmanConstant_diagonal {n : Type*} [Fintype n] [DecidableEq n] [Nonemp
       rw [hoffmanSubsetModulus_eq_sInf hJne hJ]
       refine le_csInf ?_ ?_
       · obtain ⟨i₀, hi₀⟩ := hJne
-        let v₀ : J → ℝ := fun j ↦ if j.1 = i₀ then 1 else 0
+        let v₀ : J → ℝ := fun j ↦ if j.val = i₀ then 1 else 0
         have hv₀_0 : ∀ j : J, 0 ≤ v₀ j := fun j ↦ by dsimp [v₀]; split_ifs <;> norm_num
         have hv₀_1 : ∑ j : J, (v₀ j) ^ 2 = 1 := by
           rw [Finset.sum_eq_single ⟨i₀, hi₀⟩ (fun j _ hjne ↦ by
@@ -757,15 +758,15 @@ theorem hoffmanConstant_diagonal {n : Type*} [Fintype n] [DecidableEq n] [Nonemp
             (fun h ↦ absurd (Finset.mem_univ _) h)]; simp [v₀]
         exact ⟨_, ⟨v₀, ⟨hv₀_0, hv₀_1⟩, rfl⟩⟩
       · rintro _ ⟨v, ⟨hv0, hv1⟩, rfl⟩
-        have hsum_sq : minAbs ^ 2 ≤ ∑ k : n, (∑ j : J, v j * D j.1 k) ^ 2 := by
+        have hsum_sq : minAbs ^ 2 ≤ ∑ k : n, (∑ j : J, v j * D j.val k) ^ 2 := by
           rw [show D = Matrix.diagonal d from rfl, sum_diagonal_sq_eq d J v]
           calc minAbs ^ 2 = ∑ j : J, (v j) ^ 2 * minAbs ^ 2 := by
                 rw [← Finset.sum_mul, hv1, one_mul]
-            _ ≤ ∑ j : J, (v j * d j.1) ^ 2 :=
+            _ ≤ ∑ j : J, (v j * d j.val) ^ 2 :=
                 Finset.sum_le_sum fun j _ ↦ by
-                  rw [mul_pow, show (d j.1) ^ 2 = |d j.1| ^ 2 from (sq_abs _).symm]
+                  rw [mul_pow, show (d j.val) ^ 2 = |d j.val| ^ 2 from (sq_abs _).symm]
                   exact mul_le_mul_of_nonneg_left
-                    (pow_le_pow_left₀ hmin_pos.le (Finset.inf'_le (fun i ↦ |d i|) j.2) 2)
+                    (pow_le_pow_left₀ hmin_pos.le (Finset.inf'_le (fun i ↦ |d i|) j.property) 2)
                     (sq_nonneg _)
         rw [← Real.sqrt_sq hmin_pos.le]
         exact Real.sqrt_le_sqrt hsum_sq
@@ -797,7 +798,7 @@ of linearly independent row subsets. For `A = [1; 2] ∈ ℝ^{2 × 1}`, `J = Fin
 Hoffman-surjective yet linearly dependent. -/
 theorem exists_isHoffmanSurjectiveIndexSet_not_linearIndependent :
     ∃ (A : Matrix (Fin 2) (Fin 1) ℝ) (J : Finset (Fin 2)),
-      IsHoffmanSurjectiveIndexSet A J ∧ ¬ LinearIndependent ℝ (fun j : J ↦ A j.1) := by
+      IsHoffmanSurjectiveIndexSet A J ∧ ¬ LinearIndependent ℝ (fun j : J ↦ A j.val) := by
   let A : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i = 0 then 1 else 2
   have hA0 : A 0 0 = 1 := rfl
   have hA1 : A 1 0 = 2 := rfl
@@ -816,8 +817,8 @@ theorem exists_isHoffmanSurjectiveIndexSet_not_linearIndependent :
     obtain ⟨jval, _⟩ := j
     fin_cases jval <;> assumption
   · intro hli
-    let c : ↥(Finset.univ : Finset (Fin 2)) → ℝ := fun j ↦ if j.1 = 0 then 2 else -1
-    have hsum : (∑ j : (Finset.univ : Finset (Fin 2)), c j • A j.1) = 0 := by
+    let c : ↥(Finset.univ : Finset (Fin 2)) → ℝ := fun j ↦ if j.val = 0 then 2 else -1
+    have hsum : (∑ j : (Finset.univ : Finset (Fin 2)), c j • A j.val) = 0 := by
       ext k
       have hk : k = 0 := Subsingleton.elim k 0
       subst hk

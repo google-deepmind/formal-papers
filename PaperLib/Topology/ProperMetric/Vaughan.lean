@@ -83,6 +83,11 @@ construction via the Alexandroff one-point compactification `OnePoint E`:
   `TopologicalSpace.not_exists_proper_metricSpace_rat`,
   `TopologicalSpace.not_exists_proper_metricSpace_discrete_cantor`: positive and sharpness
   witnesses.
+
+## References
+
+* Dietmar Ferger, *Epi-convergence in distribution of normal integrands with applications to
+  sets of epsilon-optimal solutions*, arXiv:2507.16297 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,7 +505,7 @@ theorem not_properSpace_Ioo_zero_one : ¬ ProperSpace (Set.Ioo (0 : ℝ) 1) := b
   have hcomp_img : IsCompact (Set.Ioo (0 : ℝ) 1) := by
     have himg : ((↑) : Set.Ioo (0 : ℝ) 1 → ℝ) '' univ = Set.Ioo (0 : ℝ) 1 := by
       rw [image_univ, Subtype.range_coe]
-    exact himg ▸ hcomp_univ.image continuous_subtype_val
+    exact himg ▸ hcomp_univ.image continuous_subtypeVal
   have h0_mem : (0 : ℝ) ∈ closure (Set.Ioo (0 : ℝ) 1) := by
     rw [closure_Ioo (zero_ne_one' ℝ)]
     exact left_mem_Icc.mpr zero_le_one

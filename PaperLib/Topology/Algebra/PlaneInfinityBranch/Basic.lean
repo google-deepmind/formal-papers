@@ -74,6 +74,12 @@ and geometric hyperplane curve degree over `ℂ`:
   `AlgebraicGeometry.IsPlaneInfinityBranchOf`, `AlgebraicGeometry.BranchesConverge`,
   `AlgebraicGeometry.ApproachesAt`, `AlgebraicGeometry.CurvesApproach`,
   `AlgebraicGeometry.IsAffineHyperplane`, `AlgebraicGeometry.curveDegree`.
+
+## References
+
+* Sonia Pérez-Díaz, Li-Yong Shen, Xin-Yu Wang, R. Magdalena-Benedicto, *Infinity Branches and
+  Asymptotic Analysis of Algebraic Space Curves: New Techniques and Applications*,
+  arXiv:2503.03390 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,14 +110,14 @@ theorem invRoot_ne_zero (N : ℕ+) (z : ℂ) : invRoot N z ≠ 0 := by
 /-- Raising `invRoot N z` to the `N`-th power recovers `z⁻¹` for every `z ≠ 0`. -/
 theorem invRoot_pow (N : ℕ+) {z : ℂ} (hz : z ≠ 0) :
     invRoot N z ^ (N : ℕ) = z⁻¹ := by
-  rw [invRoot_def, ← Complex.exp_nat_mul]
+  rw [invRoot_def, ← Complex.exp_natCast_mul]
   have hN : ((N : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr N.ne_zero
   rw [mul_div_cancel₀ _ hN, Complex.exp_log (inv_ne_zero hz)]
 
 /-- Compatibility across ramification towers: `(invRoot (N * d) z) ^ d = invRoot N z`. -/
 theorem invRoot_mul_pow (N d : ℕ+) (z : ℂ) :
     invRoot (N * d) z ^ (d : ℕ) = invRoot N z := by
-  rw [invRoot_def, invRoot_def, ← Complex.exp_nat_mul]
+  rw [invRoot_def, invRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   have hd : ((d : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr d.ne_zero
   simp only [PNat.mul_coe, Nat.cast_mul]
@@ -194,7 +200,7 @@ theorem puiseuxCoeff_algebraMap {K : Type*} [Field K] (c : K) (q : ℚ) :
     puiseuxCoeff (algebraMap K (TauCeti.puiseuxField K) c) q = if q = 0 then c else 0 := by
   have h1 : TauCeti.puiseuxField.single K 0 1 = 1 := by
     apply Subtype.ext
-    simp [TauCeti.puiseuxField.coe_single, HahnSeries.single_zero_one]
+    simp
   have h2 : algebraMap K (TauCeti.puiseuxField K) c = TauCeti.puiseuxField.single K 0 c := by
     simpa [h1] using TauCeti.puiseuxField.algebraMap_mul_single c 0 1
   rw [h2, puiseuxCoeff_single]
@@ -215,7 +221,7 @@ private lemma exists_level_nat {K : Type*} [Field K] (φ : TauCeti.puiseuxField 
     ∃ n : ℕ, ∃ h : 0 < n,
       φ ∈ (TauCeti.puiseuxField.levelEmbedding K ⟨n, h⟩).range := by
   obtain ⟨N, hN⟩ := TauCeti.puiseuxField.exists_mem_range_levelEmbedding φ
-  exact ⟨N.1, N.2, hN⟩
+  exact ⟨N.val, N.property, hN⟩
 
 /-- Minimal ramification index `ν(φ) : ℕ+` of a Puiseux series `φ`: the least positive integer `N`
 such that `φ` lies in the level-`N` embedding of `K⸨X⸩`. -/
@@ -249,11 +255,11 @@ theorem mem_range_levelEmbedding_iff_ramificationIndex_dvd {K : Type*} [Field K]
     have hle : (ramificationIndex φ : ℕ) ≤ ((ramificationIndex φ).gcd N : ℕ) := by
       classical
       change Nat.find (exists_level_nat φ) ≤ ((ramificationIndex φ).gcd N : ℕ)
-      exact Nat.find_min' (exists_level_nat φ) ⟨((ramificationIndex φ).gcd N).2, hg⟩
+      exact Nat.find_min' (exists_level_nat φ) ⟨((ramificationIndex φ).gcd N).property, hg⟩
     have hdvd_left : ((ramificationIndex φ).gcd N : ℕ) ∣ (ramificationIndex φ : ℕ) :=
       Nat.gcd_dvd_left _ _
     have heq : ((ramificationIndex φ).gcd N : ℕ) = (ramificationIndex φ : ℕ) :=
-      le_antisymm (Nat.le_of_dvd (ramificationIndex φ).2 hdvd_left) hle
+      le_antisymm (Nat.le_of_dvd (ramificationIndex φ).property hdvd_left) hle
     exact PNat.dvd_iff.mpr (heq ▸ Nat.gcd_dvd_right _ _)
   · intro hdvd
     exact TauCeti.puiseuxField.range_levelEmbedding_le_of_dvd hdvd
@@ -277,7 +283,7 @@ noncomputable def truncNonneg {K : Type*} [Field K]
     simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hq
     exact hq.2
   · rw [TauCeti.mem_puiseuxField_iff_exists_den_dvd]
-    obtain ⟨N, hN⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp φ.2
+    obtain ⟨N, hN⟩ := TauCeti.mem_puiseuxField_iff_exists_den_dvd.mp φ.property
     refine ⟨N, fun q hq ↦ hN q ?_⟩
     change (if q ≤ 1 then (φ : HahnSeries ℚ K).coeff q else 0) ≠ 0 at hq
     by_cases hle : q ≤ 1
@@ -375,7 +381,7 @@ theorem puiseuxCoeff_eq_zero_of_lt_zero {φ : TauCeti.puiseuxField ℂ}
       ring
     rw [← hk, puiseuxCoeff_levelEmbedding_intCast_div]
     have hkneg : k < 0 := by
-      have hNpos : (0 : ℚ) < (N : ℕ) := Nat.cast_pos.mpr N.2
+      have hNpos : (0 : ℚ) < (N : ℕ) := Nat.cast_pos.mpr N.property
       rw [← hk, div_lt_iff₀ hNpos, zero_mul] at hq
       exact_mod_cast hq
     exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mp ⟨g, rfl⟩ k hkneg
@@ -604,7 +610,7 @@ theorem planeInfinityPoint_def (Bp : PlaneInfinityBranch) :
 /-- Minimal common ramification index `ν(B) = lcm(N₂, N₃)` of a space infinity branch `B`. -/
 noncomputable def branchRamificationIndex (B : SpaceInfinityBranch) : ℕ+ :=
   ⟨Nat.lcm (ramificationIndex B.φ₂) (ramificationIndex B.φ₃),
-    Nat.lcm_pos (ramificationIndex B.φ₂).2 (ramificationIndex B.φ₃).2⟩
+    Nat.lcm_pos (ramificationIndex B.φ₂).property (ramificationIndex B.φ₃).property⟩
 
 theorem branchRamificationIndex_def (B : SpaceInfinityBranch) :
     (branchRamificationIndex B : ℕ) =
@@ -615,8 +621,8 @@ theorem branchRamificationIndex_def (B : SpaceInfinityBranch) :
 denominator of the non-negative-exponent terms of `r_k(z)`. -/
 noncomputable def branchDegree (B : SpaceInfinityBranch) : ℕ+ :=
   ⟨Nat.lcm (ramificationIndex (truncNonneg B.φ₂)) (ramificationIndex (truncNonneg B.φ₃)),
-    Nat.lcm_pos (ramificationIndex (truncNonneg B.φ₂)).2
-      (ramificationIndex (truncNonneg B.φ₃)).2⟩
+    Nat.lcm_pos (ramificationIndex (truncNonneg B.φ₂)).property
+      (ramificationIndex (truncNonneg B.φ₃)).property⟩
 
 theorem branchDegree_def (B : SpaceInfinityBranch) :
     (branchDegree B : ℕ) =
@@ -643,7 +649,7 @@ theorem branchDegree_dvd_ramificationIndex (B : SpaceInfinityBranch) :
 /-- `deg(B) ≤ ν(B)`. -/
 theorem branchDegree_le_ramificationIndex (B : SpaceInfinityBranch) :
     (branchDegree B : ℕ) ≤ (branchRamificationIndex B : ℕ) :=
-  Nat.le_of_dvd (branchRamificationIndex B).2
+  Nat.le_of_dvd (branchRamificationIndex B).property
     (PNat.dvd_iff.mp (branchDegree_dvd_ramificationIndex B))
 
 /-! ### Algebraic Curve Loci, Branch Membership, Convergence, and Hyperplane Degree -/

@@ -74,6 +74,12 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `PaperLib.SimpleGraph.not_isBypassOverVisible_thetaGraph_one_four`,
   `PaperLib.SimpleGraph.totalMutualVisibilityNumber_thetaGraph_two_two_four_eq_one`,
   `PaperLib.SimpleGraph.isBypassOverVisible_thetaGraph_two_two_four`
+
+## References
+
+* Jing Tian, Sandi Klavžar, *Graphs with total mutual-visibility number zero and total
+  mutual-visibility in Cartesian products*, arXiv:2212.07193 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -117,7 +123,7 @@ theorem thetaGraph_adj_inl_inl {k : ℕ} (p : Fin k → ℕ) (u v : Fin 2) :
 theorem thetaGraph_adj_inl_inr {k : ℕ} (p : Fin k → ℕ) (u : Fin 2)
     (q : Σ e : Fin k, Fin (p e - 1)) :
     (thetaGraph p).Adj (Sum.inl u) (Sum.inr q) ↔
-      (u = 0 ∧ q.2.1 = 0) ∨ (u = 1 ∧ q.2.1 + 1 = p q.1 - 1) := by
+      (u = 0 ∧ q.2.val = 0) ∨ (u = 1 ∧ q.2.val + 1 = p q.1 - 1) := by
   rw [thetaGraph_def, chainGraph_adj_inl_inr]
 
 /-- Adjacency between an internal vertex `Sum.inr q` and a branch vertex `Sum.inl u` in
@@ -126,7 +132,7 @@ theorem thetaGraph_adj_inl_inr {k : ℕ} (p : Fin k → ℕ) (u : Fin 2)
 theorem thetaGraph_adj_inr_inl {k : ℕ} (p : Fin k → ℕ) (q : Σ e : Fin k, Fin (p e - 1))
     (u : Fin 2) :
     (thetaGraph p).Adj (Sum.inr q) (Sum.inl u) ↔
-      (u = 0 ∧ q.2.1 = 0) ∨ (u = 1 ∧ q.2.1 + 1 = p q.1 - 1) := by
+      (u = 0 ∧ q.2.val = 0) ∨ (u = 1 ∧ q.2.val + 1 = p q.1 - 1) := by
   rw [thetaGraph_def, chainGraph_adj_inr_inl]
 
 /-- Adjacency between two internal vertices in `PaperLib.SimpleGraph.thetaGraph`. -/
@@ -134,7 +140,7 @@ theorem thetaGraph_adj_inr_inl {k : ℕ} (p : Fin k → ℕ) (q : Σ e : Fin k, 
 theorem thetaGraph_adj_inr_inr {k : ℕ} (p : Fin k → ℕ)
     (q₁ q₂ : Σ e : Fin k, Fin (p e - 1)) :
     (thetaGraph p).Adj (Sum.inr q₁) (Sum.inr q₂) ↔
-      q₁.1 = q₂.1 ∧ (q₁.2.1 + 1 = q₂.2.1 ∨ q₂.2.1 + 1 = q₁.2.1) := by
+      q₁.1 = q₂.1 ∧ (q₁.2.val + 1 = q₂.2.val ∨ q₂.2.val + 1 = q₁.2.val) := by
   rw [thetaGraph_def, chainGraph_adj_inr_inr]
 
 /-- Decidable adjacency on `PaperLib.SimpleGraph.thetaGraph`. -/
@@ -181,10 +187,10 @@ theorem isThetaParams_iff_of_two_le {k : ℕ} {p : Fin k → ℕ} (hk : 2 ≤ k)
     rcases htwo ⟨0, by omega⟩ ⟨1, by omega⟩ h01 with h0 | h1
     · exact h0.trans (hmono (Fin.le_def.mpr (by simp)))
     · exact h1
-  · refine ⟨hk, hmono, fun e ↦ hp0.trans (hmono (Fin.le_def.mpr (Nat.zero_le e.1))), ?_⟩
+  · refine ⟨hk, hmono, fun e ↦ hp0.trans (hmono (Fin.le_def.mpr (Nat.zero_le e.val))), ?_⟩
     intro e₁ e₂ hne
-    by_cases h1 : e₁.1 = 0
-    · have h2 : 1 ≤ e₂.1 := Nat.pos_of_ne_zero fun h20 ↦ hne (Fin.ext (h1.trans h20.symm))
+    by_cases h1 : e₁.val = 0
+    · have h2 : 1 ≤ e₂.val := Nat.pos_of_ne_zero fun h20 ↦ hne (Fin.ext (h1.trans h20.symm))
       exact Or.inr (hp1.trans (hmono (Fin.le_def.mpr h2)))
     · exact Or.inl (hp1.trans (hmono (Fin.le_def.mpr (Nat.pos_of_ne_zero h1))))
 
@@ -240,16 +246,16 @@ end ThetaGraphCore
 section BypassAndZeroClassification
 
 private lemma sum_inr_eq_of_val_eq {k : ℕ} {p : Fin k → ℕ} {e : Fin k}
-    {i j : Fin (p e - 1)} (h : i.1 = j.1) :
+    {i j : Fin (p e - 1)} (h : i.val = j.val) :
     (Sum.inr ⟨e, i⟩ : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1)) = Sum.inr ⟨e, j⟩ :=
   congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Fin.ext h)))
 
 private lemma thetaGraph_adj_inr_iff_mem {k : ℕ} {p : Fin k → ℕ} (e : Fin k)
     (i : Fin (p e - 1)) (w : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1)) :
     (thetaGraph p).Adj (Sum.inr ⟨e, i⟩) w ↔
-      w = (if i.1 = 0 then Sum.inl 0 else Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩) ∨
-      w = (if h1 : i.1 + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩) := by
-  have hi := i.2
+      w = (if i.val = 0 then Sum.inl 0 else Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩) ∨
+      w = (if h1 : i.val + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩) := by
+  have hi := i.isLt
   rcases w with b | ⟨e', j⟩
   · rw [thetaGraph_adj_inr_inl]; dsimp only
     constructor
@@ -257,25 +263,25 @@ private lemma thetaGraph_adj_inr_iff_mem {k : ℕ} {p : Fin k → ℕ} (e : Fin 
       · left; simp only [hi0, ↓reduceIte]
       · right; rw [dite_eq_left hi1]
     · rintro (h | h)
-      · by_cases h0 : i.1 = 0 <;> simp only [h0, ↓reduceIte] at h <;> cases h
+      · by_cases h0 : i.val = 0 <;> simp only [h0, ↓reduceIte] at h <;> cases h
         exact Or.inl ⟨rfl, h0⟩
-      · by_cases h1 : i.1 + 1 = p e - 1
+      · by_cases h1 : i.val + 1 = p e - 1
         · rw [dite_eq_left h1] at h; cases h; exact Or.inr ⟨rfl, h1⟩
         · rw [dite_eq_right h1] at h; cases h
   · rw [thetaGraph_adj_inr_inr]; dsimp only
     constructor
     · rintro ⟨heq, hij | hji⟩
-      · cases heq; have hj := j.2; have h1 : i.1 + 1 ≠ p e - 1 := by omega
+      · cases heq; have hj := j.isLt; have h1 : i.val + 1 ≠ p e - 1 := by omega
         right; rw [dite_eq_right h1]; exact sum_inr_eq_of_val_eq (by dsimp; omega)
-      · cases heq; have h0 : i.1 ≠ 0 := by omega
+      · cases heq; have h0 : i.val ≠ 0 := by omega
         left; simp only [h0, ↓reduceIte]; exact sum_inr_eq_of_val_eq (by dsimp; omega)
     · rintro (h | h)
-      · by_cases h0 : i.1 = 0 <;> simp only [h0, ↓reduceIte] at h
+      · by_cases h0 : i.val = 0 <;> simp only [h0, ↓reduceIte] at h
         · cases h
         · obtain ⟨rfl, hj⟩ := Sigma.mk.inj_iff.mp (Sum.inr.inj h)
           have hv := congrArg Fin.val (eq_of_heq hj); dsimp only at hv
           exact ⟨rfl, Or.inr (by omega)⟩
-      · by_cases h1 : i.1 + 1 = p e - 1
+      · by_cases h1 : i.val + 1 = p e - 1
         · rw [dite_eq_left h1] at h; cases h
         · rw [dite_eq_right h1] at h
           obtain ⟨rfl, hj⟩ := Sigma.mk.inj_iff.mp (Sum.inr.inj h)
@@ -284,21 +290,21 @@ private lemma thetaGraph_adj_inr_iff_mem {k : ℕ} {p : Fin k → ℕ} (e : Fin 
 
 private lemma thetaGraph_adj_leftNbr {k : ℕ} {p : Fin k → ℕ} (e : Fin k) (i : Fin (p e - 1)) :
     (thetaGraph p).Adj
-      (if i.1 = 0 then Sum.inl 0 else Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩)
+      (if i.val = 0 then Sum.inl 0 else Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩)
       (Sum.inr ⟨e, i⟩) :=
   ((thetaGraph_adj_inr_iff_mem e i _).mpr (Or.inl rfl)).symm
 
 private lemma thetaGraph_adj_rightNbr {k : ℕ} {p : Fin k → ℕ} (e : Fin k) (i : Fin (p e - 1)) :
     (thetaGraph p).Adj (Sum.inr ⟨e, i⟩)
-      (if h1 : i.1 + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩) :=
+      (if h1 : i.val + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩) :=
   (thetaGraph_adj_inr_iff_mem e i _).mpr (Or.inr rfl)
 
 private lemma thetaGraph_leftNbr_ne_rightNbr {k : ℕ} {p : Fin k → ℕ} (e : Fin k)
     (i : Fin (p e - 1)) :
-    (if i.1 = 0 then (Sum.inl 0 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
-      else Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩) ≠
-    (if h1 : i.1 + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩) := by
-  by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = p e - 1
+    (if i.val = 0 then (Sum.inl 0 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
+      else Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩) ≠
+    (if h1 : i.val + 1 = p e - 1 then Sum.inl 1 else Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩) := by
+  by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = p e - 1
   · rw [dite_eq_left h1]; simp only [h0, ↓reduceIte]; intro h; cases h
   · rw [dite_eq_right h1]; simp only [h0, ↓reduceIte]; intro h; cases h
   · rw [dite_eq_left h1]; simp only [h0, ↓reduceIte]; intro h; cases h
@@ -309,8 +315,8 @@ private lemma thetaGraph_leftNbr_ne_rightNbr {k : ℕ} {p : Fin k → ℕ} (e : 
 private lemma thetaGraph_adj_inr_of_eq_two {k : ℕ} {p : Fin k → ℕ} {e : Fin k} (he : p e = 2)
     (i : Fin (p e - 1)) (w : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1)) :
     (thetaGraph p).Adj (Sum.inr ⟨e, i⟩) w ↔ w = Sum.inl 0 ∨ w = Sum.inl 1 := by
-  have hi0 : i.1 = 0 := by have := i.2; omega
-  have hi1 : i.1 + 1 = p e - 1 := by omega
+  have hi0 : i.val = 0 := by have := i.isLt; omega
+  have hi1 : i.val + 1 = p e - 1 := by omega
   rw [thetaGraph_adj_inr_iff_mem, dite_eq_left hi1]; simp only [hi0, ↓reduceIte]
 
 /-- Any internal vertex on an arm of length at least `4` in `thetaGraph p` is not a bypass
@@ -319,20 +325,20 @@ theorem not_isBypassVertex_thetaGraph_inr_of_four_le {k : ℕ} {p : Fin k → �
     (he : 4 ≤ p e) (i : Fin (p e - 1)) :
     ¬ IsBypassVertex (thetaGraph p) (Sum.inr ⟨e, i⟩) := by
   rw [isBypassVertex_iff]; push Not
-  let x := if i.1 = 0 then (Sum.inl 0 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
-    else Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩
-  let y := if h1 : i.1 + 1 = p e - 1 then (Sum.inl 1 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
-    else Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩
+  let x := if i.val = 0 then (Sum.inl 0 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
+    else Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩
+  let y := if h1 : i.val + 1 = p e - 1 then (Sum.inl 1 : Fin 2 ⊕ Σ e' : Fin k, Fin (p e' - 1))
+    else Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩
   refine ⟨x, y, thetaGraph_leftNbr_ne_rightNbr e i, thetaGraph_adj_leftNbr e i,
     thetaGraph_adj_rightNbr e i, ?_, ?_⟩
-  · by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = p e - 1
-    · have := i.2; omega
+  · by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = p e - 1
+    · have := i.isLt; omega
     · simp only [x, y, h0, ↓reduceIte, dite_eq_right h1, thetaGraph_adj_inl_inr]; omega
     · simp only [x, y, h0, ↓reduceIte, dite_eq_left h1, thetaGraph_adj_inr_inl]; omega
     · simp only [x, y, h0, ↓reduceIte, dite_eq_right h1, thetaGraph_adj_inr_inr]; omega
   · intro u' hu' hxu' hu'y
-    by_cases h0 : i.1 = 0
-    · have h1 : i.1 + 1 ≠ p e - 1 := by omega
+    by_cases h0 : i.val = 0
+    · have h1 : i.val + 1 ≠ p e - 1 := by omega
       have hy : y = Sum.inr ⟨e, ⟨1, by omega⟩⟩ := by
         simp only [y, dite_eq_right h1]; exact sum_inr_eq_of_val_eq (by dsimp; omega)
       rw [show x = Sum.inl 0 by simp [x, h0]] at hxu'; rw [hy] at hu'y
@@ -340,7 +346,7 @@ theorem not_isBypassVertex_thetaGraph_inr_of_four_le {k : ℕ} {p : Fin k → �
       · exact hu' (sum_inr_eq_of_val_eq (by dsimp; omega))
       · have hlt : (1 : ℕ) + 1 ≠ p e - 1 := by omega
         rw [dite_eq_right hlt, thetaGraph_adj_inl_inr] at hxu'; dsimp only at hxu'; omega
-    · by_cases h1 : i.1 + 1 = p e - 1
+    · by_cases h1 : i.val + 1 = p e - 1
       · have hx : x = Sum.inr ⟨e, ⟨p e - 3, by omega⟩⟩ := by
           simp only [x, h0, ↓reduceIte]; exact sum_inr_eq_of_val_eq (by dsimp; omega)
         rw [hx] at hxu'; rw [show y = Sum.inl 1 by simp [y, h1]] at hu'y
@@ -349,14 +355,14 @@ theorem not_isBypassVertex_thetaGraph_inr_of_four_le {k : ℕ} {p : Fin k → �
           simp only [hne0, ↓reduceIte, thetaGraph_adj_inr_inl] at hu'y; omega
         · have h1' : p e - 3 + 1 ≠ p e - 1 := by omega
           rw [dite_eq_right h1'] at hu'; exact hu' (sum_inr_eq_of_val_eq (by dsimp; omega))
-      · have hx : x = Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩ := by simp [x, h0]
-        have hy : y = Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩ := by simp [y, h1]
+      · have hx : x = Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩ := by simp [x, h0]
+        have hy : y = Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩ := by simp [y, h1]
         rw [hx] at hxu'; rw [hy] at hu'y
         rcases (thetaGraph_adj_inr_iff_mem e _ u').mp hxu' with rfl | rfl
-        · by_cases hi1 : i.1 - 1 = 0
+        · by_cases hi1 : i.val - 1 = 0
           · simp only [hi1, ↓reduceIte, thetaGraph_adj_inl_inr] at hu'y; omega
           · simp only [hi1, ↓reduceIte, thetaGraph_adj_inr_inr] at hu'y; omega
-        · have h1' : i.1 - 1 + 1 ≠ p e - 1 := by omega
+        · have h1' : i.val - 1 + 1 ≠ p e - 1 := by omega
           rw [dite_eq_right h1'] at hu'; exact hu' (sum_inr_eq_of_val_eq (by dsimp; omega))
 
 /-- When no arm has length `1` (`2 ≤ p 0` under `IsThetaParams p`), any internal vertex on an arm
@@ -371,9 +377,9 @@ theorem not_isBypassVertex_thetaGraph_inr_of_three_le {k : ℕ} {p : Fin k → �
   · exact not_isBypassVertex_thetaGraph_inr_of_four_le e he4 i
   · have he3 : p e = 3 := by omega
     have hno1 : ∀ e' : Fin k, p e' ≠ 1 := fun e' h1 ↦ by
-      have := h0.trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.1))); omega
+      have := h0.trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.val))); omega
     rw [isBypassVertex_iff]; push Not
-    rcases (by have := i.2; omega : i.1 = 0 ∨ i.1 = 1) with hi0 | hi1
+    rcases (by have := i.isLt; omega : i.val = 0 ∨ i.val = 1) with hi0 | hi1
     · refine ⟨Sum.inl 0, Sum.inr ⟨e, ⟨1, by omega⟩⟩, by simp, ?_, ?_, ?_, ?_⟩
       · simp [thetaGraph_adj_inl_inr, hi0]
       · simp [thetaGraph_adj_inr_inr, hi0]
@@ -415,11 +421,11 @@ theorem not_isBypassVertex_thetaGraph_inr_of_two_unique {k : ℕ} {p : Fin k →
       · have := hother e' hee'; omega
     · rw [thetaGraph_adj_inl_inr] at h0u'; rw [thetaGraph_adj_inr_inl] at hu'1
       dsimp only at h0u' hu'1
-      have hj0 : j.1 = 0 := by rcases h0u' with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact h; cases h]
-      have hj1 : j.1 + 1 = p e' - 1 := by rcases hu'1 with ⟨h, _⟩ | ⟨_, h⟩ <;> [cases h; exact h]
+      have hj0 : j.val = 0 := by rcases h0u' with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact h; cases h]
+      have hj1 : j.val + 1 = p e' - 1 := by rcases hu'1 with ⟨h, _⟩ | ⟨_, h⟩ <;> [cases h; exact h]
       have he'2 : p e' = 2 := by omega
       by_cases hee' : e' = e
-      · subst hee'; have hi0 : i.1 = 0 := by have := i.2; omega
+      · subst hee'; have hi0 : i.val = 0 := by have := i.isLt; omega
         exact hu' (sum_inr_eq_of_val_eq (hj0.trans hi0.symm))
       · have := hother e' hee'; omega
 
@@ -442,10 +448,10 @@ theorem isBypassVertex_thetaGraph_inr_of_one_three {k : ℕ} {p : Fin k → ℕ}
     (h1 : p e₀ = 1) (h3 : p e = 3) (i : Fin (p e - 1)) :
     IsBypassVertex (thetaGraph p) (Sum.inr ⟨e, i⟩) := by
   intro x y hxy hxu huy; right
-  rcases (by have := i.2; omega : i.1 = 0 ∨ i.1 = 1) with hi0 | hi1
+  rcases (by have := i.isLt; omega : i.val = 0 ∨ i.val = 1) with hi0 | hi1
   · have hadj : ∀ z, (thetaGraph p).Adj (Sum.inr ⟨e, i⟩) z ↔
         z = Sum.inl 0 ∨ z = Sum.inr ⟨e, ⟨1, by omega⟩⟩ := fun z ↦ by
-      have h1' : i.1 + 1 ≠ p e - 1 := by omega
+      have h1' : i.val + 1 ≠ p e - 1 := by omega
       rw [thetaGraph_adj_inr_iff_mem, dite_eq_right h1']; simp [hi0]
     rcases (hadj x).mp hxu.symm with rfl | rfl <;> rcases (hadj y).mp huy with rfl | rfl
     · exact absurd rfl hxy
@@ -456,8 +462,8 @@ theorem isBypassVertex_thetaGraph_inr_of_one_three {k : ℕ} {p : Fin k → ℕ}
     · exact absurd rfl hxy
   · have hadj : ∀ z, (thetaGraph p).Adj (Sum.inr ⟨e, i⟩) z ↔
         z = Sum.inr ⟨e, ⟨0, by omega⟩⟩ ∨ z = Sum.inl 1 := fun z ↦ by
-      have h1' : i.1 + 1 = p e - 1 := by omega
-      have hne0 : i.1 ≠ 0 := by omega
+      have h1' : i.val + 1 = p e - 1 := by omega
+      have hne0 : i.val ≠ 0 := by omega
       rw [thetaGraph_adj_inr_iff_mem, dite_eq_left h1']; simp [hi1]
     rcases (hadj x).mp hxu.symm with rfl | rfl <;> rcases (hadj y).mp huy with rfl | rfl
     · exact absurd rfl hxy
@@ -517,7 +523,7 @@ at least `3`, then neither branch vertex `Sum.inl b` is a bypass vertex. -/
 theorem not_isBypassVertex_thetaGraph_inl_of_two_le_three_le {k : ℕ} {p : Fin k → ℕ}
     (hk : 2 ≤ k) (hge2 : ∀ e' : Fin k, 2 ≤ p e') {e : Fin k} (h3 : 3 ≤ p e) (b : Fin 2) :
     ¬ IsBypassVertex (thetaGraph p) (Sum.inl b) := by
-  let e' : Fin k := if e.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  let e' : Fin k := if e.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
   have hee' : e' ≠ e := fun h ↦ by
     have hv := congrArg Fin.val h; dsimp [e'] at hv; split_ifs at hv <;> simp_all
   have he'2 : 2 ≤ p e' := hge2 e'
@@ -557,19 +563,19 @@ theorem bypassVerts_thetaGraph_eq_empty_of_zero_regime {k : ℕ} {p : Fin k → 
     rcases hreg with ⟨h01, h14⟩ | ⟨h02, h13⟩ | h03
     · exact not_isBypassVertex_thetaGraph_inl_of_one_four h01 h14 b hb
     · have hge2 : ∀ e' : Fin k, 2 ≤ p e' := fun e' ↦
-        h02 ▸ hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.1))
+        h02 ▸ hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.val))
       exact not_isBypassVertex_thetaGraph_inl_of_two_le_three_le hk hge2 h13 b hb
     · have hge2 : ∀ e' : Fin k, 2 ≤ p e' := fun e' ↦
-        (by omega : 2 ≤ p ⟨0, by omega⟩).trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.1)))
+        (by omega : 2 ≤ p ⟨0, by omega⟩).trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e'.val)))
       exact not_isBypassVertex_thetaGraph_inl_of_two_le_three_le hk hge2 h03 b hb
   · rw [mem_bypassVerts_iff] at hb
     rcases hreg with ⟨h01, h14⟩ | ⟨h02, h13⟩ | h03
-    · have he1 : 1 ≤ e.1 := Nat.pos_of_ne_zero fun he0_val ↦ by
+    · have he1 : 1 ≤ e.val := Nat.pos_of_ne_zero fun he0_val ↦ by
         have hpe1 : p e = 1 := (congrArg p (Fin.ext he0_val)).trans h01
-        have := i.2; omega
+        have := i.isLt; omega
       exact not_isBypassVertex_thetaGraph_inr_of_four_le e
         (h14.trans (hp.2.1 (Fin.le_def.mpr he1))) i hb
-    · by_cases he0 : e.1 = 0
+    · by_cases he0 : e.val = 0
       · have he2 : p e = 2 := (Fin.ext he0 : e = ⟨0, by omega⟩) ▸ h02
         have hother : ∀ e' : Fin k, e' ≠ e → 3 ≤ p e' := fun e' hee' ↦ h13.trans (hp.2.1
           (Fin.le_def.mpr (Nat.pos_of_ne_zero fun h ↦ hee' (Fin.ext (h.trans he0.symm)))))
@@ -577,7 +583,7 @@ theorem bypassVerts_thetaGraph_eq_empty_of_zero_regime {k : ℕ} {p : Fin k → 
       · exact not_isBypassVertex_thetaGraph_inr_of_three_le hp (by omega)
           (h13.trans (hp.2.1 (Fin.le_def.mpr (Nat.pos_of_ne_zero he0)))) i hb
     · exact not_isBypassVertex_thetaGraph_inr_of_three_le hp (by omega)
-        (h03.trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e.1)))) i hb
+        (h03.trans (hp.2.1 (Fin.le_def.mpr (Nat.zero_le e.val)))) i hb
 
 /-- Exact classification of theta graphs with $\mu_{\mathrm{t}} = 0$: for an admissible parameter
 vector `p : Fin k → ℕ`, `totalMutualVisibilityNumber (thetaGraph p) = 0` if and only if
@@ -620,12 +626,12 @@ section OverVisibleThetaFamily
 /-- In the theta family $\Theta_i$ (`2 ≤ i < k` with `p e = 2` for `e < i` and `3 ≤ p e` for
 `i ≤ e`), the bypass vertices are precisely the `i` internal vertices of the length-`2` arms. -/
 theorem bypassVerts_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ} (hp : IsThetaParams p)
-    (hi2 : 2 ≤ i) (hik : i < k) (hpref : ∀ e : Fin k, e.1 < i → p e = 2)
-    (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hi2 : 2 ≤ i) (hik : i < k) (hpref : ∀ e : Fin k, e.val < i → p e = 2)
+    (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     bypassVerts (thetaGraph p) =
-      {v | ∃ e : Fin k, e.1 < i ∧ ∃ h : 0 < p e - 1, v = Sum.inr ⟨e, ⟨0, h⟩⟩} := by
+      {v | ∃ e : Fin k, e.val < i ∧ ∃ h : 0 < p e - 1, v = Sum.inr ⟨e, ⟨0, h⟩⟩} := by
   have hge2 : ∀ e' : Fin k, 2 ≤ p e' := fun e' ↦ by
-    by_cases hlt : e'.1 < i
+    by_cases hlt : e'.val < i
     · have := hpref e' hlt; omega
     · have := hsuff e' (by omega); omega
   have hp0 : 2 ≤ p ⟨0, by omega⟩ := hge2 ⟨0, by omega⟩
@@ -636,38 +642,38 @@ theorem bypassVerts_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ} (hp
     rcases v with b | ⟨e, j⟩
     · exact absurd hv (not_isBypassVertex_thetaGraph_inl_of_two_le_three_le (by omega) hge2
         (hsuff ⟨i, hik⟩ le_rfl) b)
-    · by_cases he : e.1 < i
+    · by_cases he : e.val < i
       · have hpe : p e = 2 := hpref e he
-        have hj0 : j.1 = 0 := by have := j.2; omega
+        have hj0 : j.val = 0 := by have := j.isLt; omega
         exact ⟨e, he, by omega, sum_inr_eq_of_val_eq hj0⟩
       · exact absurd hv
           (not_isBypassVertex_thetaGraph_inr_of_three_le hp hp0 (hsuff e (by omega)) j)
   · rintro ⟨e, he, hpos, rfl⟩
-    let e' : Fin k := if e.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    let e' : Fin k := if e.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
     have hee' : e ≠ e' := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp [e'] at hv; split_ifs at hv <;> simp_all
-    have he' : e'.1 < i := by
-      by_cases he0 : e.1 = 0
+    have he' : e'.val < i := by
+      by_cases he0 : e.val = 0
       · simp only [e', he0, ↓reduceIte, Fin.val_mk]; omega
       · simp only [e', he0, ↓reduceIte]; omega
     exact isBypassVertex_thetaGraph_inr_of_two_two hee' (hpref e he) (hpref e' he') ⟨0, hpos⟩
 
 /-- In the theta family $\Theta_i$ (`2 ≤ i < k`), the bypass number equals `i`. -/
 theorem bypassNumber_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ} (hp : IsThetaParams p)
-    (hi2 : 2 ≤ i) (hik : i < k) (hpref : ∀ e : Fin k, e.1 < i → p e = 2)
-    (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hi2 : 2 ≤ i) (hik : i < k) (hpref : ∀ e : Fin k, e.val < i → p e = 2)
+    (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     bypassNumber (thetaGraph p) = i := by
   rw [bypassNumber_def, bypassVerts_thetaGraph_of_prefix_two hp hi2 hik hpref hsuff]
   let f : Fin i → Fin 2 ⊕ Σ e : Fin k, Fin (p e - 1) := fun j ↦
-    Sum.inr ⟨⟨j.1, by omega⟩, ⟨0, by have := hpref ⟨j.1, by omega⟩ j.2; omega⟩⟩
+    Sum.inr ⟨⟨j.val, by omega⟩, ⟨0, by have := hpref ⟨j.val, by omega⟩ j.isLt; omega⟩⟩
   have hinj : Function.Injective f := fun j₁ j₂ h ↦
-    Fin.ext (congrArg (fun x : Fin k ↦ x.1) (congrArg Sigma.fst (Sum.inr.inj h)))
+    Fin.ext (congrArg (fun x : Fin k ↦ x.val) (congrArg Sigma.fst (Sum.inr.inj h)))
   have hrange : Set.range f =
-      {v | ∃ e : Fin k, e.1 < i ∧ ∃ h : 0 < p e - 1, v = Sum.inr ⟨e, ⟨0, h⟩⟩} := by
+      {v | ∃ e : Fin k, e.val < i ∧ ∃ h : 0 < p e - 1, v = Sum.inr ⟨e, ⟨0, h⟩⟩} := by
     ext v; simp only [Set.mem_range, Set.mem_ofPred_eq]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.1, by omega⟩, j.2, by have := hpref ⟨j.1, by omega⟩ j.2; omega,
-        hj.symm⟩,
-      fun ⟨e, he, _, heq⟩ ↦ ⟨⟨e.1, he⟩, heq.symm⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.val, by omega⟩, j.isLt,
+        by have := hpref ⟨j.val, by omega⟩ j.isLt; omega, hj.symm⟩,
+      fun ⟨e, he, _, heq⟩ ↦ ⟨⟨e.val, he⟩, heq.symm⟩⟩
   rw [← hrange, ← Set.image_univ, Set.ncard_image_of_injective _ hinj, Set.ncard_univ,
     Nat.card_fin]
 
@@ -675,7 +681,7 @@ theorem bypassNumber_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ} (h
 an independent set. -/
 theorem isIndepSet_bypassVerts_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ}
     (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     (thetaGraph p).IsIndepSet (bypassVerts (thetaGraph p)) := by
   rw [bypassVerts_thetaGraph_of_prefix_two hp hi2 hik hpref hsuff]
   rintro u ⟨e₁, _, _, rfl⟩ v ⟨e₂, _, _, rfl⟩ huv hadj
@@ -736,11 +742,11 @@ private lemma thetaGraph_inl_mem_support_of_deg2_internal {k : ℕ} {p : Fin k �
   · exact absurd (ha1.trans hb1.symm) hne
 
 /-- In the theta family $\Theta_i$ (`2 ≤ i < k`), removing any single bypass vertex
-`Sum.inr ⟨e₀, ⟨0, _⟩⟩` (`e₀.1 < i`) yields a total mutual-visibility set. -/
+`Sum.inr ⟨e₀, ⟨0, _⟩⟩` (`e₀.val < i`) yields a total mutual-visibility set. -/
 theorem isTotalMutualVisibilitySet_bypassVerts_sdiff_singleton_of_prefix_two
     {k i : ℕ} {p : Fin k → ℕ} (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e)
-    (e₀ : Fin k) (he₀ : e₀.1 < i) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e)
+    (e₀ : Fin k) (he₀ : e₀.val < i) :
     IsTotalMutualVisibilitySet (thetaGraph p)
       (bypassVerts (thetaGraph p) \
         {Sum.inr ⟨e₀, ⟨0, by have := hpref e₀ he₀; omega⟩⟩}) := by
@@ -838,12 +844,12 @@ theorem isTotalMutualVisibilitySet_bypassVerts_sdiff_singleton_of_prefix_two
   · push Not at hhit
     exact ⟨p₀, hlen₀, hhit⟩
 
-/-- Removing a single bypass vertex `Sum.inr ⟨e₀, ⟨0, _⟩⟩` (`e₀.1 < i`) from
+/-- Removing a single bypass vertex `Sum.inr ⟨e₀, ⟨0, _⟩⟩` (`e₀.val < i`) from
 `bypassVerts (thetaGraph p)` in the theta family $\Theta_i$ leaves a set of cardinality `i - 1`. -/
 theorem ncard_bypassVerts_sdiff_singleton_of_prefix_two
     {k i : ℕ} {p : Fin k → ℕ} (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e)
-    (e₀ : Fin k) (he₀ : e₀.1 < i) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e)
+    (e₀ : Fin k) (he₀ : e₀.val < i) :
     (bypassVerts (thetaGraph p) \
       {Sum.inr ⟨e₀, ⟨0, by have := hpref e₀ he₀; omega⟩⟩}).ncard = i - 1 := by
   let v₀ : Fin 2 ⊕ Σ e : Fin k, Fin (p e - 1) :=
@@ -864,16 +870,16 @@ theorem ncard_bypassVerts_sdiff_singleton_of_prefix_two
 is not a total mutual-visibility set. -/
 theorem not_isTotalMutualVisibilitySet_bypassVerts_of_prefix_two {k i : ℕ} {p : Fin k → ℕ}
     (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     ¬ IsTotalMutualVisibilitySet (thetaGraph p) (bypassVerts (thetaGraph p)) := by
   intro htot
   have hnadj : ¬ (thetaGraph p).Adj (Sum.inl 0) (Sum.inl 1) := by
     rw [thetaGraph_adj_inl_inl]
     rintro ⟨_, e, he⟩
-    by_cases hlt : e.1 < i
+    by_cases hlt : e.val < i
     · have := hpref e hlt; omega
     · have := hsuff e (by omega); omega
-  have h0i : (⟨0, by omega⟩ : Fin k).1 < i := by dsimp; omega
+  have h0i : (⟨0, by omega⟩ : Fin k).val < i := by dsimp; omega
   have hp0 : p ⟨0, by omega⟩ = 2 := hpref ⟨0, by omega⟩ h0i
   let m₀ : Fin 2 ⊕ Σ e : Fin k, Fin (p e - 1) :=
     Sum.inr ⟨⟨0, by omega⟩, ⟨0, by omega⟩⟩
@@ -896,10 +902,10 @@ theorem not_isTotalMutualVisibilitySet_bypassVerts_of_prefix_two {k i : ℕ} {p 
       · exact hnadj h0b
     · have h0e := hmem.1; have h1e := hmem.2
       rw [hget, thetaGraph_adj_inl_inr] at h0e h1e; dsimp only at h0e h1e
-      have hj0 : j.1 = 0 := by rcases h0e with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact h; cases h]
-      have hj1 : j.1 + 1 = p e - 1 := by rcases h1e with ⟨h, _⟩ | ⟨_, h⟩ <;> [cases h; exact h]
+      have hj0 : j.val = 0 := by rcases h0e with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact h; cases h]
+      have hj1 : j.val + 1 = p e - 1 := by rcases h1e with ⟨h, _⟩ | ⟨_, h⟩ <;> [cases h; exact h]
       have he2 : p e = 2 := by omega
-      have hei : e.1 < i := by by_contra hge; have := hsuff e (by omega); omega
+      have hei : e.val < i := by by_contra hge; have := hsuff e (by omega); omega
       exact ⟨e, hei, by omega, sum_inr_eq_of_val_eq hj0⟩
   exact hint (w.getVert 1) (hlist ▸ List.mem_singleton_self _) hm_bp
 
@@ -907,10 +913,10 @@ theorem not_isTotalMutualVisibilitySet_bypassVerts_of_prefix_two {k i : ℕ} {p 
 `i - 1`. -/
 theorem totalMutualVisibilityNumber_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ}
     (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     totalMutualVisibilityNumber (thetaGraph p) = i - 1 := by
   let e₀ : Fin k := ⟨0, by omega⟩
-  have he₀ : e₀.1 < i := by dsimp [e₀]; omega
+  have he₀ : e₀.val < i := by dsimp [e₀]; omega
   have hS := isTotalMutualVisibilitySet_bypassVerts_sdiff_singleton_of_prefix_two
     hp hi2 hik hpref hsuff e₀ he₀
   have hcardS := ncard_bypassVerts_sdiff_singleton_of_prefix_two
@@ -937,10 +943,10 @@ theorem totalMutualVisibilityNumber_thetaGraph_of_prefix_two {k i : ℕ} {p : Fi
 `i ≤ e`) is bypass over-visible. -/
 theorem isBypassOverVisible_thetaGraph_of_prefix_two {k i : ℕ} {p : Fin k → ℕ}
     (hp : IsThetaParams p) (hi2 : 2 ≤ i) (hik : i < k)
-    (hpref : ∀ e : Fin k, e.1 < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.1 → 3 ≤ p e) :
+    (hpref : ∀ e : Fin k, e.val < i → p e = 2) (hsuff : ∀ e : Fin k, i ≤ e.val → 3 ≤ p e) :
     IsBypassOverVisible (thetaGraph p) := by
   let e₀ : Fin k := ⟨0, by omega⟩
-  have he₀ : e₀.1 < i := by dsimp [e₀]; omega
+  have he₀ : e₀.val < i := by dsimp [e₀]; omega
   let v₀ : Fin 2 ⊕ Σ e : Fin k, Fin (p e - 1) :=
     Sum.inr ⟨e₀, ⟨0, by have := hpref e₀ he₀; omega⟩⟩
   refine ⟨bypassVerts (thetaGraph p), bypassVerts (thetaGraph p) \ {v₀},

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Digraph.CycleCover
 public import PaperLib.Combinatorics.Digraph.Eulerian
 public import PaperLib.Combinatorics.HypergraphRegularity.AbsorbingHamiltonicity
 
@@ -42,6 +43,11 @@ turning a closed directed Eulerian trail in `D` into a directed Hamilton cycle i
 - `Digraph.hasDirectedHamiltonCycle_lineDigraph_directedCycle_fin3`,
   `Digraph.not_hasDirectedHamiltonCycle_lineDigraph_bot_fin3`,
   `Digraph.not_hasDirectedHamiltonCycle_lineDigraph_singleArc_fin3`
+
+## References
+
+* Sergey Kitaev, Dun Qiu, *On a family of universal cycles for multi-dimensional permutations*,
+  arXiv:2408.05984 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,10 +66,10 @@ def LineVertex (D : Digraph V) : Type _ := { e : V × V // D.Adj e.1 e.2 }
 lemma lineVertex_def (D : Digraph V) : LineVertex D = { e : V × V // D.Adj e.1 e.2 } := rfl
 
 /-- The tail (source vertex) of an arc viewed as a vertex of the line digraph. -/
-def LineVertex.tail {D : Digraph V} (e : LineVertex D) : V := e.1.1
+def LineVertex.tail {D : Digraph V} (e : LineVertex D) : V := e.val.1
 
 /-- The head (target vertex) of an arc viewed as a vertex of the line digraph. -/
-def LineVertex.head {D : Digraph V} (e : LineVertex D) : V := e.1.2
+def LineVertex.head {D : Digraph V} (e : LineVertex D) : V := e.val.2
 
 /-- The tail of a line-digraph vertex constructed from a pair `p` is `p.1`. -/
 @[simp] lemma LineVertex.tail_mk {D : Digraph V} (p : V × V) (h : D.Adj p.1 p.2) :
@@ -75,7 +81,7 @@ def LineVertex.head {D : Digraph V} (e : LineVertex D) : V := e.1.2
 
 /-- Every vertex `e : LineVertex D` witnesses adjacency `D.Adj e.tail e.head`. -/
 @[simp] lemma LineVertex.adj {D : Digraph V} (e : LineVertex D) :
-    D.Adj e.tail e.head := e.2
+    D.Adj e.tail e.head := e.property
 
 /-- Two vertices of the line digraph are equal if and only if they have the same tail and head. -/
 @[ext] lemma LineVertex.ext {D : Digraph V} {e₁ e₂ : LineVertex D}
@@ -353,10 +359,6 @@ theorem hasDirectedHamiltonCycle_lineDigraph_of_isBalanced [Fintype V] (D : Digr
 end EulerToHamilton
 
 section LineDigraphWitnesses
-
-/-- Decidability of adjacency in `directedCycle n` for concrete cycle witnesses. -/
-local instance instDecidableRelDirectedCycleAdj (n : ℕ) : DecidableRel (directedCycle n).Adj :=
-  fun i j ↦ decidable_of_iff' _ (directedCycle_adj i j)
 
 /-- Positive non-vacuity witness on `Fin 3`: the line digraph of the directed `3`-cycle
 `directedCycle 3` contains a directed Hamilton cycle. -/

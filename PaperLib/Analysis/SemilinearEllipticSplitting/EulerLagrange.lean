@@ -220,16 +220,6 @@ private lemma isAutonomousLimitSol_top_of_eq {N : ℕ} {p lam : ℝ} {u : H₀¹
         have h2 := (h v).2
         linarith⟩
 
-private lemma value_h1_add_smul {N : ℕ} (u v : H¹(⊤Ω[N])) (t : ℝ) :
-    W1p.value (u + t • v) = W1p.value u + t • W1p.value v := by
-  rw [W1p.value_add (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-    W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2)]
-
-private lemma gradient_h1_add_smul {N : ℕ} (u v : H¹(⊤Ω[N])) (t : ℝ) :
-    W1p.gradient (u + t • v) = W1p.gradient u + t • W1p.gradient v := by
-  rw [W1p.gradient_add (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-    W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2)]
-
 private lemma exists_w1p0_lincomb {N : ℕ} (s t : ℝ) (u v : H₀¹(⊤Ω[N])) :
     ∃ w : H₀¹(⊤Ω[N]),
       W1p.value (w : H¹(⊤Ω[N])) =
@@ -237,11 +227,12 @@ private lemma exists_w1p0_lincomb {N : ℕ} (s t : ℝ) (u v : H₀¹(⊤Ω[N]))
       W1p.gradient (w : H¹(⊤Ω[N])) =
         s • (W1p.gradient (u : H¹(⊤Ω[N])) + t • W1p.gradient (v : H¹(⊤Ω[N]))) := by
   refine ⟨⟨s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N]))),
-    Submodule.smul_mem _ s (Submodule.add_mem _ u.2 (Submodule.smul_mem _ t v.2))⟩, ?_, ?_⟩
+    Submodule.smul_mem _ s (Submodule.add_mem _ u.property
+        (Submodule.smul_mem _ t v.property))⟩, ?_, ?_⟩
   · change W1p.value (s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2), value_h1_add_smul]
+    rw [map_smul, map_add, map_smul]
   · change W1p.gradient (s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2), gradient_h1_add_smul]
+    rw [map_smul, map_add, map_smul]
 
 private lemma value_ae_of_eq_lincomb {N : ℕ} {s t : ℝ} {w u v : H₀¹(⊤Ω[N])}
     (hval : W1p.value (w : H¹(⊤Ω[N])) =
@@ -454,35 +445,20 @@ end EulerLagrange
 
 section ModulusSymmetry
 
-private lemma max_zero_add_max_neg_zero (a : ℝ) : max a 0 + max (-a) 0 = |a| := by
-  rcases le_total 0 a with h | h
-  · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), add_zero, abs_of_nonneg h]
-  · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), zero_add, abs_of_nonpos h]
-
 /-- Pointwise absolute value $|u| = u^+ + (-u)^+ \in H^1(\mathbb{R}^N)$. -/
 def absW1p0 {N : ℕ} (u : H₀¹(⊤Ω[N])) : H₀¹(⊤Ω[N]) :=
   ⟨W1p.posPart ENNReal.ofNat_ne_top (u : H¹(⊤Ω[N])) +
       W1p.posPart ENNReal.ofNat_ne_top (-(u : H¹(⊤Ω[N]))),
     Submodule.add_mem _
-      (W1p.posPart_mem_w1p0Submodule ENNReal.ofNat_ne_top u.2)
-      (W1p.posPart_mem_w1p0Submodule ENNReal.ofNat_ne_top (Submodule.neg_mem _ u.2))⟩
+      (W1p.posPart_mem_w1p0Submodule ENNReal.ofNat_ne_top u.property)
+      (W1p.posPart_mem_w1p0Submodule ENNReal.ofNat_ne_top (Submodule.neg_mem _ u.property))⟩
 
 /-- Almost-everywhere value formula for `absW1p0 u`: $|u|(x) = |u(x)|$. -/
 theorem value_absW1p0_ae {N : ℕ} (u : H₀¹(⊤Ω[N])) :
     (W1p.value (absW1p0 u : H¹(⊤Ω[N])) : ℝ^[N] → ℝ) =ᵐ[volume]
       fun x ↦ |W1p.value (u : H¹(⊤Ω[N])) x| := by
-  have hval : W1p.value (absW1p0 u : H¹(⊤Ω[N])) =
-      Lp.posPart (W1p.value (u : H¹(⊤Ω[N]))) + Lp.posPart (-W1p.value (u : H¹(⊤Ω[N]))) := by
-    simp only [absW1p0, W1p.value_add, W1p.value_posPart, W1p.value_neg]
-  rw [hval]
-  have hadd := Lp.coeFn_add (Lp.posPart (W1p.value (u : H¹(⊤Ω[N]))))
-    (Lp.posPart (-W1p.value (u : H¹(⊤Ω[N]))))
-  have hp1 := Lp.coeFn_posPart (W1p.value (u : H¹(⊤Ω[N])))
-  have hp2 := Lp.coeFn_posPart (-W1p.value (u : H¹(⊤Ω[N])))
-  have hneg := Lp.coeFn_neg (W1p.value (u : H¹(⊤Ω[N])))
-  simp only [Opens.coe_top, Measure.restrict_univ] at hadd hp1 hp2 hneg
-  filter_upwards [hadd, hp1, hp2, hneg] with x h1 h2 h3 h4
-  rw [h1, Pi.add_apply, h2, h3, h4, Pi.neg_apply, max_zero_add_max_neg_zero]
+  simpa only [absW1p0, Opens.coe_top, Measure.restrict_univ] using
+    W1p.value_posPart_add_posPart_neg_ae ENNReal.ofNat_ne_top (u : H¹(⊤Ω[N]))
 
 /-- Preservation of the $L^2$ norm under `absW1p0`. -/
 theorem norm_value_absW1p0 {N : ℕ} (u : H₀¹(⊤Ω[N])) :
@@ -517,8 +493,8 @@ private lemma norm_gradient_absW1p0_ae_sq_le {N : ℕ} (u : H₀¹(⊤Ω[N])) :
       ‖W1p.gradient (u : H¹(⊤Ω[N])) x‖ ^ 2 := by
   have hg_add : W1p.gradient (absW1p0 u : H¹(⊤Ω[N])) =
       W1p.gradient (W1p.posPart ENNReal.ofNat_ne_top (u : H¹(⊤Ω[N]))) +
-      W1p.gradient (W1p.posPart ENNReal.ofNat_ne_top (-(u : H¹(⊤Ω[N])))) := by
-    simp only [absW1p0, W1p.gradient_add]
+      W1p.gradient (W1p.posPart ENNReal.ofNat_ne_top (-(u : H¹(⊤Ω[N])))) :=
+    map_add W1p.gradient _ _
   have ha := Lp.coeFn_add
     (W1p.gradient (W1p.posPart ENNReal.ofNat_ne_top (u : H¹(⊤Ω[N]))))
     (W1p.gradient (W1p.posPart ENNReal.ofNat_ne_top (-(u : H¹(⊤Ω[N])))))
@@ -527,7 +503,7 @@ private lemma norm_gradient_absW1p0_ae_sq_le {N : ℕ} (u : H₀¹(⊤Ω[N])) :
   have hvn := Lp.coeFn_neg (W1p.value (u : H¹(⊤Ω[N])))
   have hgn := Lp.coeFn_neg (W1p.gradient (u : H¹(⊤Ω[N])))
   simp only [Opens.coe_top, Measure.restrict_univ] at ha hp1 hp2 hvn hgn
-  rw [W1p.value_neg, W1p.gradient_neg] at hp2
+  rw [map_neg, map_neg] at hp2
   rw [hg_add]
   filter_upwards [ha, hp1, hp2, hvn, hgn] with x hax h1x h2x hvnx hgnx
   rw [hax, Pi.add_apply, h1x, h2x]

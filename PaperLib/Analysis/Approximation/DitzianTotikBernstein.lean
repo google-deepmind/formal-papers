@@ -33,6 +33,12 @@ quadratic saturation on $[0, 1]$.
   `Approximation.iteratedBernsteinMatrix_two_pow`, `Approximation.iteratedBernsteinOp_two_pow`,
   `Approximation.row_abs_sum_iteratedBernsteinMatrix_le`,
   `Approximation.iteratedBernsteinOp_unit_sq`.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -484,7 +490,7 @@ theorem bernsteinGridNode_mem_Icc {a b : ℝ} (hab : a ≤ b) (m : ℕ) (i : Fin
   split_ifs with hm
   · exact Set.left_mem_Icc.mpr hab
   · have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
-    have hi_le : (i : ℝ) ≤ m := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)
+    have hi_le : (i : ℝ) ≤ m := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)
     refine ⟨by nlinarith [show (0 : ℝ) ≤ (i : ℝ) / m by positivity], ?_⟩
     have hdiv : (i : ℝ) / m ≤ 1 := (div_le_one hm_pos).mpr hi_le
     nlinarith

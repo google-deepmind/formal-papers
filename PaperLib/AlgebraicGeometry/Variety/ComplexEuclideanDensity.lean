@@ -20,6 +20,7 @@ import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.Topology.Sequences
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
+import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 import TauCeti.Topology.Constructible.Basic
 import TauCeti.Topology.NoetherianSpace.Decomposition
 
@@ -33,8 +34,6 @@ standard Lean axioms.
 
 ## Main results
 
-* `AlgebraicGeometry.isClosed_euclidean_zeroLocus_complex`: every complex affine Zariski zero locus
-  `MvPolynomial.zeroLocus ℂ I` is closed in the product (Euclidean) topology on `σ → ℂ`.
 * `AlgebraicGeometry.subset_closure_inter_basicOpen_of_isIrreducible_affineZariski`,
   `AlgebraicGeometry.subset_closure_inter_of_isIrreducible_affineZariski`,
   `AlgebraicGeometry.closure_inter_eq_of_isIrreducible_affineZariski`: Mumford's theorem — for a
@@ -59,6 +58,8 @@ standard Lean axioms.
 * I. R. Shafarevich, *Basic Algebraic Geometry 2: Schemes and Complex Manifolds*, Springer, 1994.
 * P. Griffiths and J. Harris, *Principles of Algebraic Geometry*, Wiley, 1994.
 * R. Hartshorne, *Algebraic Geometry*, Graduate Texts in Mathematics 52, Springer, 1977.
+* Matthew M. Lin, Bing-Ze Lu, *Optimizing Mixed Quantum Channels via Projected Gradient
+  Dynamics*, arXiv:2506.21830 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -76,22 +77,10 @@ namespace AlgebraicGeometry
 
 section EuclideanClosed
 
-/-- Every complex affine Zariski zero locus `MvPolynomial.zeroLocus ℂ I` is closed in the product
-(Euclidean) topology on `σ → ℂ`. -/
-theorem isClosed_euclidean_zeroLocus_complex {σ : Type*} (I : Ideal (MvPolynomial σ ℂ)) :
-    IsClosed (MvPolynomial.zeroLocus ℂ I : Set (σ → ℂ)) := by
-  have hEq : (MvPolynomial.zeroLocus ℂ I : Set (σ → ℂ)) =
-      ⋂ p ∈ (I : Set (MvPolynomial σ ℂ)), {x : σ → ℂ | MvPolynomial.eval x p = 0} := by
-    ext x
-    simp [MvPolynomial.mem_zeroLocus_iff]
-  rw [hEq]
-  refine isClosed_biInter fun p _ ↦ ?_
-  exact isClosed_singleton.preimage (continuous_aeval (k := ℂ) (K := ℂ) p)
-
 private lemma isClosed_euclidean_of_isClosed_affineZariski {σ : Type*} {Z : Set (σ → ℂ)}
     (hZ : @IsClosed (σ → ℂ) (affineZariskiTopology ℂ σ) Z) : IsClosed Z := by
   obtain ⟨I, rfl⟩ := isClosed_affineZariski_iff.1 hZ
-  exact isClosed_euclidean_zeroLocus_complex I
+  exact MvPolynomial.isClosed_zeroLocus I
 
 end EuclideanClosed
 
@@ -200,7 +189,7 @@ private lemma exists_linear_separator_finset {m : ℕ} (T : Finset (Fin m → �
       rw [mul_comm, MvPolynomial.coeff_C_mul]
       by_cases hi : i = i₀
       · subst hi; simp [MvPolynomial.coeff_X]
-      · simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hi]
+      · simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, hi, Ne.symm hi]
     rw [Finset.sum_congr rfl fun i _ ↦ hsingle i, Finset.sum_ite_eq'] at hcoeff
     simp only [Finset.mem_univ, ↓reduceIte] at hcoeff
     have hzero_coeff : ((0 : MvPolynomial (Fin m) ℂ).coeff (Finsupp.single i₀ 1)) = 0 := rfl
@@ -338,7 +327,7 @@ private lemma exists_lift_point_of_root {m s : ℕ} {V : Set (Fin m → ℂ)}
     change MvPolynomial.eval x p = 0 ↔ p ∈ I_pt
     rw [hxI, MvPolynomial.mem_vanishingIdeal_singleton_iff]
     rfl
-  have h_res_eq : ∀ u : Algebra.adjoin R ({z} : Set A), φ u.1 = ψ₁ u := by
+  have h_res_eq : ∀ u : Algebra.adjoin R ({z} : Set A), φ u.val = ψ₁ u := by
     intro u
     let w : ℂ := ψ₁ u
     let wc : Algebra.adjoin R ({z} : Set A) := ⟨g (MvPolynomial.C w),
@@ -855,7 +844,7 @@ private lemma exists_zariskiOpen_inter_subset_of_component {σ : Type*} [Finite 
   have hCW_cons : Topology.IsConstructible (C ∩ W) :=
     hC.inter (isConstructible_affineZariski_of_isOpen hW_open)
   have hS₀_cons : Topology.IsConstructible (Subtype.val ⁻¹' (C ∩ W) : Set V) :=
-    hCW_cons.preimage continuous_subtype_val fun _ _ _ _ _ _ ↦ NoetherianSpace.isCompact _
+    hCW_cons.preimage continuous_subtypeVal fun _ _ _ _ _ _ ↦ NoetherianSpace.isCompact _
   have hS₀_int_dense : Dense (interior (Subtype.val ⁻¹' (C ∩ W) : Set V)) :=
     hS₀_cons.dense_interior hCVW_dense
   have : Nonempty V := (hS_irr V hVS).nonempty.to_subtype

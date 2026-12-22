@@ -46,6 +46,11 @@ differential fields:
   `HahnSeries.NatOrderedFieldChain.liftDerivation`,
   `HahnSeries.NatOrderedFieldChain.constEndo`,
   `HahnSeries.NatOrderedFieldChain.liftTwistedDerivation`
+
+## References
+
+* Stéphane Fischler, *Linear independence of odd zeta values using Siegel's lemma*,
+  arXiv:2109.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,20 +581,9 @@ noncomputable def lexUncurryAlgEquiv [CommRing R] :
       exact ⟨(⟨a₁, a₂⟩, ⟨b₁, b₂⟩),
         Finset.mem_antidiagonal.mpr ⟨ha₂, hb₂, LexAddPair.ext hsum₁ hsum₂⟩, rfl⟩
     · intro _ _; rfl
-  commutes' r := by
+  map_smul' r f := by
     ext g₁ g₂
-    change (single (0 : LexAddPair Γ₁ Γ₂) r).coeff ⟨g₁, g₂⟩ =
-      ((single (0 : Γ₁) (single (0 : Γ₂) r)).coeff g₁).coeff g₂
-    by_cases h₁ : g₁ = 0 <;> by_cases h₂ : g₂ = 0
-    · subst h₁; subst h₂
-      rw [show (⟨0, 0⟩ : LexAddPair Γ₁ Γ₂) = 0 from rfl]; simp
-    · subst h₁
-      have hp : (⟨0, g₂⟩ : LexAddPair Γ₁ Γ₂) ≠ 0 := fun h ↦ h₂ (congrArg LexAddPair.snd h)
-      rw [coeff_single_of_ne hp, coeff_single_same, coeff_single_of_ne h₂]
-    · have hp : (⟨g₁, g₂⟩ : LexAddPair Γ₁ Γ₂) ≠ 0 := fun h ↦ h₁ (congrArg LexAddPair.fst h)
-      rw [coeff_single_of_ne hp, coeff_single_of_ne h₁, coeff_zero]
-    · have hp : (⟨g₁, g₂⟩ : LexAddPair Γ₁ Γ₂) ≠ 0 := fun h ↦ h₁ (congrArg LexAddPair.fst h)
-      rw [coeff_single_of_ne hp, coeff_single_of_ne h₁, coeff_zero]
+    simp [coeff_lexUncurry]
 
 @[simp]
 theorem coeff_lexUncurryAlgEquiv [CommRing R] (f : R⟦LexAddPair Γ₁ Γ₂⟧) (g₁ : Γ₁) (g₂ : Γ₂) :
@@ -634,7 +628,9 @@ theorem orderTop_and_leadingCoeff_of_lexUncurry [CommRing R] {f : R⟦LexAddPair
     let f₀ : R⟦Γ₂⟧ := F.coeff β₀
     f.orderTop = WithTop.some ⟨β₀, f₀.order⟩ ∧ f.leadingCoeff = f₀.leadingCoeff := by
   intro F β₀ f₀
-  have hF : F ≠ 0 := fun h0 ↦ hf (lexUncurryAlgEquiv.injective (by simpa [F] using h0))
+  have h0eq : lexUncurryAlgEquiv (0 : R⟦LexAddPair Γ₁ Γ₂⟧) = 0 := by
+    ext g₁ g₂; rw [coeff_lexUncurryAlgEquiv, coeff_zero, coeff_zero, coeff_zero]
+  have hF : F ≠ 0 := fun h0 ↦ hf (lexUncurryAlgEquiv.injective (h0.trans h0eq.symm))
   have hf₀ : f₀ ≠ 0 := coeff_order_eq_zero.not.mpr hF
   have hord : f.orderTop = WithTop.some ⟨β₀, f₀.order⟩ := by
     refine orderTop_eq_of_le ?_ fun q hq ↦ ?_
@@ -671,7 +667,8 @@ theorem lex_pos_iff_of_lexUncurry [CommRing R] [LinearOrder R] {f : R⟦LexAddPa
   rw [← leadingCoeff_pos_iff, ← leadingCoeff_pos_iff]
   simp only [ofLex_toLex]
   by_cases hf : f = 0
-  · simp [hf]
+  · subst hf
+    simp only [leadingCoeff_zero, lt_self_iff_false, ne_eq, not_true_eq_false, false_and]
   · rw [(orderTop_and_leadingCoeff_of_lexUncurry hf).2]
     simp [hf]
 
@@ -842,10 +839,14 @@ noncomputable def lexExtDerivation [CommRing R]
     lexUncurryAlgEquiv.symm.toLinearMap.comp (D.comp lexUncurryAlgEquiv.toLinearMap)
   { toLinearMap := L
     map_one_eq_zero' := by
+      have h0eq : lexUncurryAlgEquiv (0 : R⟦LexAddPair Γ₁ Γ₂⟧) = 0 := by
+        ext g₁ g₂; rw [coeff_lexUncurryAlgEquiv, coeff_zero, coeff_zero, coeff_zero]
+      have h1eq : lexUncurryAlgEquiv (1 : R⟦LexAddPair Γ₁ Γ₂⟧) = 1 :=
+        map_one (lexUncurryAlgEquiv (Γ₁ := Γ₁) (Γ₂ := Γ₂) (R := R)).toRingEquiv
       apply lexUncurryAlgEquiv.injective
       change lexUncurryAlgEquiv (lexUncurryAlgEquiv.symm
         (twistedSeriesDerivation d w (lexUncurryAlgEquiv 1))) = lexUncurryAlgEquiv 0
-      rw [lexUncurryAlgEquiv.apply_symm_apply, map_one, Derivation.map_one_eq_zero, map_zero]
+      rw [lexUncurryAlgEquiv.apply_symm_apply, h1eq, Derivation.map_one_eq_zero, h0eq]
     leibniz' f g := by
       apply lexUncurryAlgEquiv.injective
       change lexUncurryAlgEquiv (lexUncurryAlgEquiv.symm

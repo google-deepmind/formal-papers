@@ -31,6 +31,12 @@ bridging to `TauCeti.densityLength`.
   `MeasureTheory.curveELIntegral_eq_of_absolutelyContinuousOnInterval`,
   `MeasureTheory.curveLIntegral_affineSubcurve_eq_ofReal_densityLength`: Euclidean parametric
   line-integral formulas and the bridge to `TauCeti.densityLength`.
+
+## References
+
+* Anders Björn, Jana Björn, *Quasicontinuity of $N^{1,\infty}$ functions and the
+  Vitali-Carathéodory property on general metric spaces*, arXiv:2605.22674 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

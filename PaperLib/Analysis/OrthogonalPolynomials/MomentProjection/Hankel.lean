@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.FormalMoment
 public import PaperLib.Analysis.OrthogonalPolynomials.SemiClassical.MonicOrthogonal
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -12,7 +13,8 @@ import Mathlib.Topology.Algebra.Polynomial
 # Hankel Moment Matrices, Hankel--Hadamard Positivity, and Determinantal Projections
 
 This module develops the determinantal theory of monic orthogonal polynomial systems under
-standard Lean axioms: Hankel moment matrices `H_i^{(j)} = (m_{i + r + c})_{0 \le r, c < j}`,
+standard Lean axioms: Hankel moment matrices `H_i^{(j)} = (m_{i + r + c})_{0 \le r, c < j}`
+(factored onto `PaperLib.Polynomial.hankelMatrix`),
 Hankel--Hadamard determinants `\Delta_i^{(j)} = \det H_i^{(j)}`, quadratic form representations,
 Heine's determinantal representations for monic orthogonal polynomials and their squared norms,
 strict positivity of `\Delta_0^{(j)}` and `\Delta_1^{(j)}`, and the determinantal formula for
@@ -20,8 +22,11 @@ orthonormal projections `\langle P_j / \sqrt{h_j}, \Psi \rangle`.
 
 ## Main declarations
 
-* `Polynomial.hankelMomentMatrix`, `Polynomial.hankelDet`, `Polynomial.hankelMomentMatrix_quadForm`:
-  the shifted `j × j` Hankel moment matrix, its determinant, and its quadratic form identity.
+* `Polynomial.hankelMomentMatrix`, `Polynomial.hankelMomentMatrix_eq_hankelMatrix`,
+  `Polynomial.hankelMomentMatrix_zero_eq_hankelMatrix`, `Polynomial.hankelDet`,
+  `Polynomial.hankelMomentMatrix_quadForm`:
+  the shifted `j × j` Hankel moment matrix, its bridge to `PaperLib.Polynomial.hankelMatrix`,
+  its determinant, and its quadratic form identity.
 * `Polynomial.hankelPolyMatrix`, `Polynomial.hankelProjMatrix`: bordered `(j + 1) × (j + 1)`
   Hankel matrices for monic orthogonal polynomials and moment projections.
 * `Polynomial.IsMonicOrthogonalOn.hankelPolyMatrix_det_eq`,
@@ -35,13 +40,19 @@ orthonormal projections `\langle P_j / \sqrt{h_j}, \Psi \rangle`.
   determinants `\Delta_1^{(j)}` for nonnegative weights on `Set.Ioi 0`.
 * `Polynomial.IsMonicOrthogonalOn.orthonormal_integral_eq_hankelProjMatrix_det_div`: determinantal
   representation of orthonormal projection integrals.
-* `Polynomial.hankelDet_uniform_values`, `Polynomial.hankelDet_uniform_witness`,
+* `Polynomial.hankelDet_uniform_values`,
   `Polynomial.not_hankelDet_pos_of_zero_moments`,
   `Polynomial.not_hankelDet_one_pos_of_signed_weight`: positive non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Carlos R. Handy, Daniel Vrinceanu, Rahul Gupta, *A Moments' Analysis of Quasi-Exactly Solvable
+  Systems: A New Perspective on the Sextic Anharmonic and Bender-Dunne Potentials*,
+  arXiv:1402.5868 (2014) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset MeasureTheory
 open scoped Polynomial
@@ -50,21 +61,40 @@ namespace Polynomial
 
 /-! ### Hankel moment matrices and Hankel--Hadamard determinants -/
 
-/-- The `j × j` Hankel moment matrix `(m (i + r + c))_{0 ≤ r, c < j}` with index shift `i`. -/
-def hankelMomentMatrix (m : ℕ → ℝ) (i j : ℕ) : Matrix (Fin j) (Fin j) ℝ :=
-  Matrix.of fun r c ↦ m (i + r.1 + c.1)
+/-- The `j × j` Hankel moment matrix `(m (i + r + c))_{0 ≤ r, c < j}` with index shift `i`,
+factored onto `PaperLib.Polynomial.hankelMatrix` via the shifted `momentFunctional`. -/
+@[expose] noncomputable def hankelMomentMatrix (m : ℕ → ℝ) (i j : ℕ) :
+    Matrix (Fin j) (Fin j) ℝ :=
+  PaperLib.Polynomial.hankelMatrix
+    (PaperLib.Polynomial.momentFunctional fun k ↦ m (i + k)) j
+
+/-- Bridge theorem: `hankelMomentMatrix m i j` coincides with `PaperLib.Polynomial.hankelMatrix`
+of the `i`-shifted moment functional. -/
+theorem hankelMomentMatrix_eq_hankelMatrix (m : ℕ → ℝ) (i j : ℕ) :
+    hankelMomentMatrix m i j =
+      PaperLib.Polynomial.hankelMatrix
+        (PaperLib.Polynomial.momentFunctional fun k ↦ m (i + k)) j :=
+  rfl
+
+/-- Unshifted specialization: `hankelMomentMatrix m 0 j` coincides with
+`PaperLib.Polynomial.hankelMatrix (PaperLib.Polynomial.momentFunctional m) j`. -/
+theorem hankelMomentMatrix_zero_eq_hankelMatrix (m : ℕ → ℝ) (j : ℕ) :
+    hankelMomentMatrix m 0 j =
+      PaperLib.Polynomial.hankelMatrix (PaperLib.Polynomial.momentFunctional m) j := by
+  simp [hankelMomentMatrix]
 
 theorem hankelMomentMatrix_def (m : ℕ → ℝ) (i j : ℕ) :
-    hankelMomentMatrix m i j = Matrix.of fun r c ↦ m (i + r.1 + c.1) :=
-  rfl
+    hankelMomentMatrix m i j = Matrix.of fun r c ↦ m (i + r.val + c.val) := by
+  ext r c
+  simp [hankelMomentMatrix, add_assoc]
 
 @[simp, grind =]
 theorem hankelMomentMatrix_apply (m : ℕ → ℝ) (i j : ℕ) (r c : Fin j) :
-    hankelMomentMatrix m i j r c = m (i + r.1 + c.1) :=
-  rfl
+    hankelMomentMatrix m i j r c = m (i + r.val + c.val) := by
+  simp [hankelMomentMatrix, add_assoc]
 
 /-- The `j × j` Hankel--Hadamard determinant `\det (m (i + r + c))_{0 ≤ r, c < j}`. -/
-noncomputable def hankelDet (m : ℕ → ℝ) (i j : ℕ) : ℝ :=
+@[expose] noncomputable def hankelDet (m : ℕ → ℝ) (i j : ℕ) : ℝ :=
   (hankelMomentMatrix m i j).det
 
 theorem hankelDet_def (m : ℕ → ℝ) (i j : ℕ) :
@@ -88,85 +118,85 @@ theorem hankelMomentMatrix_quadForm {s : Set ℝ} {w : ℝ → ℝ} {m : ℕ →
     (hInt : ∀ k, IntegrableOn (fun x ↦ x ^ k * w x) s)
     (hm : ∀ k, m k = ∫ x in s, x ^ k * w x) (i j : ℕ) (v : Fin j → ℝ) :
     ∑ r : Fin j, ∑ c : Fin j, v r * hankelMomentMatrix m i j r c * v c =
-      ∫ x in s, (∑ r : Fin j, v r * x ^ r.1) ^ 2 * (x ^ i * w x) := by
+      ∫ x in s, (∑ r : Fin j, v r * x ^ r.val) ^ 2 * (x ^ i * w x) := by
   have hterm : ∀ r c : Fin j,
       v r * hankelMomentMatrix m i j r c * v c =
-        ∫ x in s, (v r * v c) * (x ^ (i + r.1 + c.1) * w x) := by
+        ∫ x in s, (v r * v c) * (x ^ (i + r.val + c.val) * w x) := by
     intro r c
-    rw [hankelMomentMatrix_apply, hm (i + r.1 + c.1), mul_right_comm, ← integral_const_mul]
+    rw [hankelMomentMatrix_apply, hm (i + r.val + c.val), mul_right_comm, ← integral_const_mul]
   simp_rw [hterm]
   have hsum_c : ∀ r : Fin j,
-      ∑ c : Fin j, ∫ x in s, (v r * v c) * (x ^ (i + r.1 + c.1) * w x) =
-        ∫ x in s, ∑ c : Fin j, (v r * v c) * (x ^ (i + r.1 + c.1) * w x) := by
+      ∑ c : Fin j, ∫ x in s, (v r * v c) * (x ^ (i + r.val + c.val) * w x) =
+        ∫ x in s, ∑ c : Fin j, (v r * v c) * (x ^ (i + r.val + c.val) * w x) := by
     intro r
     exact (integral_finsetSum Finset.univ fun c _ ↦
-      (hInt (i + r.1 + c.1)).const_mul (v r * v c)).symm
+      (hInt (i + r.val + c.val)).const_mul (v r * v c)).symm
   simp_rw [hsum_c]
   rw [← integral_finsetSum Finset.univ fun r _ ↦
-    integrable_finsetSum Finset.univ fun c _ ↦ (hInt (i + r.1 + c.1)).const_mul (v r * v c)]
+    integrable_finsetSum Finset.univ fun c _ ↦ (hInt (i + r.val + c.val)).const_mul (v r * v c)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   calc
-    ∑ r : Fin j, ∑ c : Fin j, (v r * v c) * (x ^ (i + r.1 + c.1) * w x)
-        = (∑ r : Fin j, ∑ c : Fin j, (v r * x ^ r.1) * (v c * x ^ c.1)) * (x ^ i * w x) := by
+    ∑ r : Fin j, ∑ c : Fin j, (v r * v c) * (x ^ (i + r.val + c.val) * w x)
+        = (∑ r : Fin j, ∑ c : Fin j, (v r * x ^ r.val) * (v c * x ^ c.val)) * (x ^ i * w x) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [pow_add, pow_add]
       ring
-    _ = ((∑ r : Fin j, v r * x ^ r.1) * (∑ c : Fin j, v c * x ^ c.1)) * (x ^ i * w x) := by
+    _ = ((∑ r : Fin j, v r * x ^ r.val) * (∑ c : Fin j, v c * x ^ c.val)) * (x ^ i * w x) := by
       rw [Finset.sum_mul_sum]
-    _ = (∑ r : Fin j, v r * x ^ r.1) ^ 2 * (x ^ i * w x) := by
+    _ = (∑ r : Fin j, v r * x ^ r.val) ^ 2 * (x ^ i * w x) := by
       rw [sq]
 
 /-! ### Bordered Hankel polynomial and projection matrices -/
 
 /-- The `(j + 1) × (j + 1)` bordered Hankel polynomial matrix whose first `j` rows are the moments
 `m (r + c)` and whose last row is the monomial basis `x ^ c`. -/
-def hankelPolyMatrix (m : ℕ → ℝ) (j : ℕ) (x : ℝ) : Matrix (Fin (j + 1)) (Fin (j + 1)) ℝ :=
-  Matrix.of fun r c ↦ if r.1 < j then m (r.1 + c.1) else x ^ c.1
+@[expose] def hankelPolyMatrix (m : ℕ → ℝ) (j : ℕ) (x : ℝ) : Matrix (Fin (j + 1)) (Fin (j + 1)) ℝ :=
+  Matrix.of fun r c ↦ if r.val < j then m (r.val + c.val) else x ^ c.val
 
 theorem hankelPolyMatrix_def (m : ℕ → ℝ) (j : ℕ) (x : ℝ) :
     hankelPolyMatrix m j x =
-      Matrix.of fun r c ↦ if r.1 < j then m (r.1 + c.1) else x ^ c.1 :=
+      Matrix.of fun r c ↦ if r.val < j then m (r.val + c.val) else x ^ c.val :=
   rfl
 
 @[simp, grind =]
 theorem hankelPolyMatrix_apply_lt (m : ℕ → ℝ) (j : ℕ) (x : ℝ)
-    {r : Fin (j + 1)} (hr : r.1 < j) (c : Fin (j + 1)) :
-    hankelPolyMatrix m j x r c = m (r.1 + c.1) := by
+    {r : Fin (j + 1)} (hr : r.val < j) (c : Fin (j + 1)) :
+    hankelPolyMatrix m j x r c = m (r.val + c.val) := by
   simp [hankelPolyMatrix, hr]
 
 @[simp, grind =]
 theorem hankelPolyMatrix_apply_last (m : ℕ → ℝ) (j : ℕ) (x : ℝ) (c : Fin (j + 1)) :
-    hankelPolyMatrix m j x (Fin.last j) c = x ^ c.1 := by
+    hankelPolyMatrix m j x (Fin.last j) c = x ^ c.val := by
   simp [hankelPolyMatrix]
 
 /-- The `(j + 1) × (j + 1)` bordered Hankel projection matrix whose first `j` rows are the moments
 `m (r + c)` and whose last row is the target moment sequence `μ c`. -/
-def hankelProjMatrix (m μ : ℕ → ℝ) (j : ℕ) : Matrix (Fin (j + 1)) (Fin (j + 1)) ℝ :=
-  Matrix.of fun r c ↦ if r.1 < j then m (r.1 + c.1) else μ c.1
+@[expose] def hankelProjMatrix (m μ : ℕ → ℝ) (j : ℕ) : Matrix (Fin (j + 1)) (Fin (j + 1)) ℝ :=
+  Matrix.of fun r c ↦ if r.val < j then m (r.val + c.val) else μ c.val
 
 theorem hankelProjMatrix_def (m μ : ℕ → ℝ) (j : ℕ) :
     hankelProjMatrix m μ j =
-      Matrix.of fun r c ↦ if r.1 < j then m (r.1 + c.1) else μ c.1 :=
+      Matrix.of fun r c ↦ if r.val < j then m (r.val + c.val) else μ c.val :=
   rfl
 
 @[simp, grind =]
 theorem hankelProjMatrix_apply_lt (m μ : ℕ → ℝ) (j : ℕ)
-    {r : Fin (j + 1)} (hr : r.1 < j) (c : Fin (j + 1)) :
-    hankelProjMatrix m μ j r c = m (r.1 + c.1) := by
+    {r : Fin (j + 1)} (hr : r.val < j) (c : Fin (j + 1)) :
+    hankelProjMatrix m μ j r c = m (r.val + c.val) := by
   simp [hankelProjMatrix, hr]
 
 @[simp, grind =]
 theorem hankelProjMatrix_apply_last (m μ : ℕ → ℝ) (j : ℕ) (c : Fin (j + 1)) :
-    hankelProjMatrix m μ j (Fin.last j) c = μ c.1 := by
+    hankelProjMatrix m μ j (Fin.last j) c = μ c.val := by
   simp [hankelProjMatrix]
 
 /-! ### Private determinantal and polynomial helpers -/
 
 private noncomputable def hankelMinorCoeff (m : ℕ → ℝ) (j : ℕ) (c : Fin (j + 1)) : ℝ :=
-  (-1) ^ (j + c.1) *
+  (-1) ^ (j + c.val) *
     ((hankelPolyMatrix m j 0).submatrix (Fin.last j).succAbove c.succAbove).det
 
 private lemma hankelPolyMatrix_submatrix_eq (m : ℕ → ℝ) (j : ℕ) (x : ℝ) (c : Fin (j + 1)) :
@@ -178,7 +208,7 @@ private lemma hankelPolyMatrix_submatrix_eq (m : ℕ → ℝ) (j : ℕ) (x : ℝ
 
 private lemma hankelPolyMatrix_det_eq_sum (m : ℕ → ℝ) (j : ℕ) (x : ℝ) :
     (hankelPolyMatrix m j x).det =
-      ∑ c : Fin (j + 1), hankelMinorCoeff m j c * x ^ c.1 := by
+      ∑ c : Fin (j + 1), hankelMinorCoeff m j c * x ^ c.val := by
   rw [Matrix.det_succ_row (hankelPolyMatrix m j x) (Fin.last j)]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   simp only [Fin.val_last, hankelPolyMatrix_apply_last, hankelPolyMatrix_submatrix_eq,
@@ -213,7 +243,7 @@ private lemma hankelMinorCoeff_last (m : ℕ → ℝ) (j : ℕ) :
   rw [hankelMinorCoeff, hsign, one_mul, hsub, hankelDet_def]
 
 private noncomputable def hankelBorderPoly (m : ℕ → ℝ) (j : ℕ) : ℝ[X] :=
-  ∑ c : Fin (j + 1), C (hankelMinorCoeff m j c) * X ^ c.1
+  ∑ c : Fin (j + 1), C (hankelMinorCoeff m j c) * X ^ c.val
 
 private lemma hankelBorderPoly_eval (m : ℕ → ℝ) (j : ℕ) (x : ℝ) :
     (hankelBorderPoly m j).eval x = (hankelPolyMatrix m j x).det := by
@@ -228,7 +258,7 @@ private lemma hankelBorderPoly_natDegree_le (m : ℕ → ℝ) (j : ℕ) :
   rw [hankelBorderPoly, ← lcoeff_apply (R := ℝ), map_sum]
   simp only [lcoeff_apply, coeff_C_mul, coeff_X_pow]
   refine Finset.sum_eq_zero fun c _ ↦ ?_
-  have hc : k ≠ c.1 := by omega
+  have hc : k ≠ c.val := by omega
   simp [hc]
 
 private lemma hankelBorderPoly_coeff_self (m : ℕ → ℝ) (j : ℕ) :
@@ -238,19 +268,19 @@ private lemma hankelBorderPoly_coeff_self (m : ℕ → ℝ) (j : ℕ) :
   rw [Finset.sum_eq_single (Fin.last j)]
   · simp [hankelMinorCoeff_last]
   · intro c _ hc
-    have hne : j ≠ c.1 := fun h ↦ hc (Fin.ext h.symm)
+    have hne : j ≠ c.val := fun h ↦ hc (Fin.ext h.symm)
     simp [hne]
   · intro hmem
     exact absurd (Finset.mem_univ (Fin.last j)) hmem
 
 private lemma integral_hankelPolyMatrix_det_mul {s : Set ℝ} (m : ℕ → ℝ) (j : ℕ)
     {g : ℝ → ℝ} {ν : Fin (j + 1) → ℝ}
-    (hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.1 * g x) s)
-    (hν : ∀ c : Fin (j + 1), ν c = ∫ x in s, x ^ c.1 * g x) :
+    (hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.val * g x) s)
+    (hν : ∀ c : Fin (j + 1), ν c = ∫ x in s, x ^ c.val * g x) :
     ∫ x in s, (hankelPolyMatrix m j x).det * g x =
       ((hankelPolyMatrix m j 0).updateRow (Fin.last j) ν).det := by
   have hfun : (fun x ↦ (hankelPolyMatrix m j x).det * g x) =
-      fun x ↦ ∑ c : Fin (j + 1), hankelMinorCoeff m j c * (x ^ c.1 * g x) := by
+      fun x ↦ ∑ c : Fin (j + 1), hankelMinorCoeff m j c * (x ^ c.val * g x) := by
     ext x
     rw [hankelPolyMatrix_det_eq_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
@@ -260,22 +290,22 @@ private lemma integral_hankelPolyMatrix_det_mul {s : Set ℝ} (m : ℕ → ℝ) 
   exact (hankelPolyMatrix_updateRow_last_det_eq_sum m j ν).symm
 
 private lemma hankelPolyMatrix_updateRow_last_eq_momentMatrix (m : ℕ → ℝ) (j : ℕ) :
-    (hankelPolyMatrix m j 0).updateRow (Fin.last j) (fun c ↦ m (j + c.1)) =
+    (hankelPolyMatrix m j 0).updateRow (Fin.last j) (fun c ↦ m (j + c.val)) =
       hankelMomentMatrix m 0 (j + 1) := by
   ext r c
   rw [hankelMomentMatrix_apply, zero_add]
   rcases eq_or_ne r (Fin.last j) with rfl | hr
   · simp
-  · have hlt : r.1 < j := lt_of_le_of_ne (Nat.le_of_lt_succ r.2) (fun h ↦ hr (Fin.ext h))
+  · have hlt : r.val < j := lt_of_le_of_ne (Nat.le_of_lt_succ r.isLt) (fun h ↦ hr (Fin.ext h))
     rw [Matrix.updateRow_ne hr, hankelPolyMatrix_apply_lt m j 0 hlt]
 
 private lemma hankelPolyMatrix_updateRow_last_eq_projMatrix (m μ : ℕ → ℝ) (j : ℕ) :
-    (hankelPolyMatrix m j 0).updateRow (Fin.last j) (fun c ↦ μ c.1) =
+    (hankelPolyMatrix m j 0).updateRow (Fin.last j) (fun c ↦ μ c.val) =
       hankelProjMatrix m μ j := by
   ext r c
   rcases eq_or_ne r (Fin.last j) with rfl | hr
   · simp
-  · have hlt : r.1 < j := lt_of_le_of_ne (Nat.le_of_lt_succ r.2) (fun h ↦ hr (Fin.ext h))
+  · have hlt : r.val < j := lt_of_le_of_ne (Nat.le_of_lt_succ r.isLt) (fun h ↦ hr (Fin.ext h))
     rw [Matrix.updateRow_ne hr, hankelPolyMatrix_apply_lt m j 0 hlt,
       hankelProjMatrix_apply_lt m μ j hlt]
 
@@ -298,21 +328,21 @@ private lemma integral_pow_mul_hankelPolyMatrix_det_eq_zero {m : ℕ → ℝ}
     ext x
     ring
   rw [hcomm]
-  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.1 * (x ^ r * w x)) s := by
+  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.val * (x ^ r * w x)) s := by
     intro c
-    have heq : (fun x ↦ x ^ c.1 * (x ^ r * w x)) = fun x ↦ x ^ (r + c.1) * w x := by
+    have heq : (fun x ↦ x ^ c.val * (x ^ r * w x)) = fun x ↦ x ^ (r + c.val) * w x := by
       ext x
       rw [pow_add]
       ring
     rw [heq]
-    exact hO.integrableOn_pow_mul_weight (r + c.1)
-  have hν : ∀ c : Fin (j + 1), m (r + c.1) = ∫ x in s, x ^ c.1 * (x ^ r * w x) := by
+    exact hO.integrableOn_pow_mul_weight (r + c.val)
+  have hν : ∀ c : Fin (j + 1), m (r + c.val) = ∫ x in s, x ^ c.val * (x ^ r * w x) := by
     intro c
-    have heq : (fun x ↦ x ^ c.1 * (x ^ r * w x)) = fun x ↦ x ^ (r + c.1) * w x := by
+    have heq : (fun x ↦ x ^ c.val * (x ^ r * w x)) = fun x ↦ x ^ (r + c.val) * w x := by
       ext x
       rw [pow_add]
       ring
-    rw [heq, hm (r + c.1)]
+    rw [heq, hm (r + c.val)]
   rw [integral_hankelPolyMatrix_det_mul m j hg hν]
   let r' : Fin (j + 1) := ⟨r, Nat.lt_succ_of_lt hrj⟩
   have hr'_ne : r' ≠ Fin.last j := fun heq ↦ hrj.ne (congrArg Fin.val heq)
@@ -405,21 +435,21 @@ theorem hankelPolyMatrix_det_eq {m : ℕ → ℝ} (hm : ∀ k, m k = ∫ x in s,
 /-- Recursive determinant identity: `hankelDet m 0 (j + 1) = hankelDet m 0 j * h j`. -/
 theorem hankelDet_zero_succ_eq {m : ℕ → ℝ} (hm : ∀ k, m k = ∫ x in s, x ^ k * w x) (j : ℕ) :
     hankelDet m 0 (j + 1) = hankelDet m 0 j * h j := by
-  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.1 * (x ^ j * w x)) s := by
+  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.val * (x ^ j * w x)) s := by
     intro c
-    have heq : (fun x ↦ x ^ c.1 * (x ^ j * w x)) = fun x ↦ x ^ (j + c.1) * w x := by
+    have heq : (fun x ↦ x ^ c.val * (x ^ j * w x)) = fun x ↦ x ^ (j + c.val) * w x := by
       ext x
       rw [pow_add]
       ring
     rw [heq]
-    exact hO.integrableOn_pow_mul_weight (j + c.1)
-  have hν : ∀ c : Fin (j + 1), m (j + c.1) = ∫ x in s, x ^ c.1 * (x ^ j * w x) := by
+    exact hO.integrableOn_pow_mul_weight (j + c.val)
+  have hν : ∀ c : Fin (j + 1), m (j + c.val) = ∫ x in s, x ^ c.val * (x ^ j * w x) := by
     intro c
-    have heq : (fun x ↦ x ^ c.1 * (x ^ j * w x)) = fun x ↦ x ^ (j + c.1) * w x := by
+    have heq : (fun x ↦ x ^ c.val * (x ^ j * w x)) = fun x ↦ x ^ (j + c.val) * w x := by
       ext x
       rw [pow_add]
       ring
-    rw [heq, hm (j + c.1)]
+    rw [heq, hm (j + c.val)]
   have h1 : ∫ x in s, (hankelPolyMatrix m j x).det * (x ^ j * w x) = hankelDet m 0 (j + 1) := by
     rw [integral_hankelPolyMatrix_det_mul m j hg hν,
       hankelPolyMatrix_updateRow_last_eq_momentMatrix, hankelDet_def]
@@ -587,10 +617,10 @@ theorem orthonormal_integral_eq_hankelProjMatrix_det_div {m μ : ℕ → ℝ} {�
     (Real.sqrt (h j))⁻¹ * ∫ x in s, (P j).eval x * Ψ x =
       (hankelProjMatrix m μ j).det /
         Real.sqrt (hankelDet m 0 j * hankelDet m 0 (j + 1)) := by
-  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.1 * Ψ x) s :=
-    fun c ↦ hΨ c.1 (Nat.le_of_lt_succ c.2)
-  have hν : ∀ c : Fin (j + 1), μ c.1 = ∫ x in s, x ^ c.1 * Ψ x :=
-    fun c ↦ hμ c.1 (Nat.le_of_lt_succ c.2)
+  have hg : ∀ c : Fin (j + 1), IntegrableOn (fun x ↦ x ^ c.val * Ψ x) s :=
+    fun c ↦ hΨ c.val (Nat.le_of_lt_succ c.isLt)
+  have hν : ∀ c : Fin (j + 1), μ c.val = ∫ x in s, x ^ c.val * Ψ x :=
+    fun c ↦ hμ c.val (Nat.le_of_lt_succ c.isLt)
   have h1 : ∫ x in s, (hankelPolyMatrix m j x).det * Ψ x = (hankelProjMatrix m μ j).det := by
     rw [integral_hankelPolyMatrix_det_mul m j hg hν,
       hankelPolyMatrix_updateRow_last_eq_projMatrix]
@@ -651,7 +681,7 @@ theorem hankelDet_uniform_values :
 /-- Positive non-vacuity witness: for the uniform weight `w = 1` on `Set.Ioo (0 : ℝ) 1`, the
 principal Hankel--Hadamard determinants `hankelDet m 0 j` for `j = 0, 1, 2` are strictly
 positive. -/
-theorem hankelDet_uniform_witness :
+example :
     let m : ℕ → ℝ := fun k ↦ ∫ x in Set.Ioo (0 : ℝ) 1, x ^ k * (1 : ℝ)
     0 < hankelDet m 0 0 ∧ 0 < hankelDet m 0 1 ∧ 0 < hankelDet m 0 2 := by
   rcases hankelDet_uniform_values with ⟨h0, h1, h2⟩

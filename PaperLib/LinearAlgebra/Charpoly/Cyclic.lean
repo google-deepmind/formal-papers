@@ -73,6 +73,11 @@ polynomials, and supplies concrete nilpotent shift and zero separation witnesses
   `Module.End.not_isCyclicVector_prodShift_zero_one`, `Module.End.minpoly_prodShift`,
   `Module.End.charpoly_prodShift`, `Module.End.isCyclicWithPoly_prodShift`,
   `Module.End.not_isCyclicWithPoly_prodShift_X`: nilpotent shift and zero witnesses on $F \times F$.
+
+## References
+
+* Sergiy Koshkin, Daniel Rodriguez, *Linear recurrent cryptography: golden-like cryptography for
+  higher order linear recurrences*, arXiv:2206.11411 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ $e : V \simeq_R W$. -/
 @[simp, grind =]
 theorem aeval_conj_apply (e : V ≃ₗ[R] W) (u : End R V) (q : R[X]) (x : V) :
     aeval (e.conj u) q (e x) = e (aeval u q x) := by
-  simpa only [krylovEval_apply, LinearMap.comp_apply, LinearEquiv.coe_coe] using
+  simpa only [krylovEval_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
     LinearMap.congr_fun (u.krylovEval_conj e x) q
 
 end CommSemiring
@@ -530,15 +535,15 @@ private lemma aeval_toLin'_mulVec {R : Type*} [CommRing R] {n : Type*} [Fintype 
   | add f g hf hg =>
     rw [map_add, map_add, LinearMap.add_apply, hf, hg, Matrix.add_mulVec]
   | monomial k a =>
-    rw [aeval_monomial, aeval_monomial, Algebra.algebraMap_eq_smul_one,
+    rw [Matrix.toLin'_apply', aeval_monomial, aeval_monomial, Algebra.algebraMap_eq_smul_one,
       Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_mul_assoc, one_mul,
-      LinearMap.smul_apply, ← Matrix.toLin'_pow, Matrix.toLin'_apply, Matrix.smul_mulVec]
+      LinearMap.smul_apply, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply, Matrix.smul_mulVec]
 
 private lemma conj_equivFun_eq_toLin' {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     {n : Type*} [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (u : Module.End R M) :
     b.equivFun.conj u = Matrix.toLin' (LinearMap.toMatrix b b u) := by
   refine LinearMap.ext fun v ↦ ?_
-  rw [LinearEquiv.conj_apply_apply, b.equivFun_apply, Matrix.toLin'_apply,
+  rw [LinearEquiv.conj_apply_apply, b.equivFun_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
     ← LinearMap.toMatrix_mulVec_repr b b u]
   congr 1
   ext j
@@ -554,7 +559,7 @@ theorem isCyclicVector_of_krylov_basis {R M : Type*} [Semiring R] [AddCommMonoid
     u.IsCyclicVector (b 0) := by
   rw [isCyclicVector_iff_span_eq_top, eq_top_iff, ← b.span_eq, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
-  exact Submodule.subset_span ⟨i.1, pow_basis_zero_of_shift hshift i.1 i.2⟩
+  exact Submodule.subset_span ⟨i.val, pow_basis_zero_of_shift hshift i.val i.isLt⟩
 
 /-- Over any commutative ring $R$, the initial standard basis vector `Pi.single 0 1` is cyclic for
 `Matrix.toLin' (Matrix.companion (d + 1) p)`. -/
@@ -577,7 +582,6 @@ theorem isCyclicVector_of_toMatrix_eq_companion {R M : Type*} [CommRing R] [AddC
   have hb0 : b.equivFun (b 0) = Pi.single 0 1 := by
     ext i
     rw [b.equivFun_apply, b.repr_self, Finsupp.single_apply, Pi.single_apply]
-    simp only [eq_comm]
   rw [← LinearEquiv.isCyclicVector_conj_iff b.equivFun, conj_equivFun_eq_toLin', hb, hb0]
   exact isCyclicVector_toLin'_companion d p
 
@@ -597,21 +601,21 @@ theorem toMatrix_eq_companion_of_krylov_coeff {d : ℕ} (b : Module.Basis (Fin (
     (u : Module.End R M) {p : R[X]} (hc : p.coeff (d + 1) = 1) (hdeg : p.degree ≤ (d + 1 : ℕ))
     (hshift : ∀ j : Fin d, u (b j.castSucc) = b j.succ) (hp0 : aeval u p (b 0) = 0) :
     toMatrix b b u = Matrix.companion (d + 1) p := by
-  have hp_sum : p = X ^ (d + 1) + ∑ k : Fin (d + 1), C (p.coeff k.1) * X ^ k.1 :=
+  have hp_sum : p = X ^ (d + 1) + ∑ k : Fin (d + 1), C (p.coeff k.val) * X ^ k.val :=
     (Matrix.charpoly_companion_of_coeff hc hdeg).symm.trans
       (Matrix.charpoly_companion_eq (d + 1) p)
-  have hub_last : u (b (Fin.last d)) = ∑ k : Fin (d + 1), (-p.coeff k.1) • b k := by
+  have hub_last : u (b (Fin.last d)) = ∑ k : Fin (d + 1), (-p.coeff k.val) • b k := by
     have heval := hp0
     conv_lhs at heval => rw [hp_sum]
     rw [map_add, map_pow, aeval_X, map_sum, LinearMap.add_apply, LinearMap.sum_apply] at heval
     have hpow_d1 : (u ^ (d + 1)) (b 0) = u (b (Fin.last d)) := by
       rw [pow_succ', mul_apply_eq_comp, pow_basis_zero_of_shift hshift d (Nat.lt_succ_self d)]
       rfl
-    have hsum_eq : (∑ x : Fin (d + 1), (aeval u (C (p.coeff x.1) * X ^ x.1)) (b 0)) =
-        ∑ k : Fin (d + 1), p.coeff k.1 • b k := by
+    have hsum_eq : (∑ x : Fin (d + 1), (aeval u (C (p.coeff x.val) * X ^ x.val)) (b 0)) =
+        ∑ k : Fin (d + 1), p.coeff k.val • b k := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [map_mul, aeval_C, map_pow, aeval_X, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-        one_mul, LinearMap.smul_apply, pow_basis_zero_of_shift hshift k.1 k.2]
+        one_mul, LinearMap.smul_apply, pow_basis_zero_of_shift hshift k.val k.isLt]
     rw [hpow_d1, hsum_eq] at heval
     rw [eq_neg_of_add_eq_zero_left heval, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -623,11 +627,6 @@ theorem toMatrix_eq_companion_of_krylov_coeff {d : ℕ} (b : Module.Basis (Fin (
       LinearEquiv.apply_symm_apply]
   · rw [Matrix.companion_castSucc_apply, hshift m, b.equivFun_apply, b.repr_self,
       Finsupp.single_apply]
-    by_cases him : i = m.succ
-    · subst him
-      simp
-    · have hmi : m.succ ≠ i := Ne.symm him
-      simp [him, hmi]
 
 /-- Over any commutative ring $R$, if $b = (b_0, \dots, b_d)$ is an $R$-basis of $M$, $p \in R[X]$
 is monic of `natDegree` $d + 1$, $u(b_j) = b_{j+1}$ for $0 \le j < d$, and $p(u)(b_0) = 0$, then
@@ -705,7 +704,7 @@ theorem exists_isCyclicWithPoly_iff [FiniteDimensional F V] {p : F[X]} :
       rw [Polynomial.degree_eq_natDegree hmon.ne_zero, hdeg, hdim]
     have hL : L.IsCyclicWithPoly p :=
       ⟨(isCyclicVector_toLin'_companion d p).isCyclicEnd,
-        (Matrix.minpoly_toLin' _).trans (Matrix.minpoly_companion hmon hp_deg)⟩
+        (Matrix.minpoly_mulVecLin _).trans (Matrix.minpoly_companion hmon hp_deg)⟩
     exact ⟨e.conj L, hL.conj e⟩
 
 /-- Over a field $F$ with $\dim_F V = d + 1$, the coordinate matrix of $u \in \mathrm{End}_F(V)$ in

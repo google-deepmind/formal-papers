@@ -5,12 +5,14 @@ public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Sobolev.W1p.Interval.Basic
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
@@ -20,18 +22,17 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 This module builds reusable one-dimensional `L²` / `H¹` / `H²` Sobolev and weak elliptic
 regularity infrastructure on a bounded open interval `(a, b)` (`a < b`), directly on top of
-`Lp ℝ 2 (volume.restrict (Ioo a b))`, `TauCeti.W1p`, `TauCeti.w1p0Submodule`, and `TauCeti.Wkp`:
+`Lp ℝ 2 (volume.restrict (Ioo a b))`, `MeasureTheory.Measure.meanZeroL2`, `TauCeti.W1p`,
+`TauCeti.w1p0Submodule`, and `TauCeti.Wkp`:
 
-1. **Zero-mean Hilbert subspaces `L_*^2(a, b)` and `H_*^1(a, b)`**: the continuous linear integral
-   functional `intervalIntegralL2L`, its closed kernels `zeroMeanL2Submodule` and
-   `zeroMeanH1Submodule`, and the continuous mean-subtraction operator `subMeanH1L` preserving weak
-   gradients and `L²` pairings against zero-mean functions.
-2. **One-dimensional `L²` integration by parts, primitive operator, and explicit Poincaré
-   inequalities**: direct `L²` inner-product integration by parts `inner_value_gradient_eq_sub`
+1. **Zero-mean Hilbert subspace `H_*^1(a, b)`**: the closed kernel `zeroMeanH1Submodule` of
+   `TauCeti.W1p.integralL` and the continuous mean-subtraction operator `subMeanH1L` preserving
+   weak gradients and `L²` pairings against `MeasureTheory.Measure.meanZeroL2`.
+2. **One-dimensional `L²` integration by parts, primitive operator, and explicit zero-mean Poincaré
+   inequality**: direct `L²` inner-product integration by parts `inner_value_gradient_eq_sub`
    with zero-boundary corollaries, the bounded linear primitive operator `primitiveL` inverting
    weak differentiation with explicit `L²` bound `‖W1p.value (primitiveL hab f)‖ ≤ (b - a) * ‖f‖`,
-   and explicit Poincaré inequalities `‖u‖_{L²} ≤ (b - a) ‖u'‖_{L²}` on both `H₀¹(a, b)` and
-   `H_*¹(a, b)`.
+   and the explicit zero-mean Poincaré inequality `‖u‖_{L²} ≤ (b - a) ‖u'‖_{L²}` on `H_*¹(a, b)`.
 3. **One-dimensional weak Dirichlet and Neumann elliptic regularity**: any weak Dirichlet solution
    `u ∈ H¹(a, b)` of `-u'' = g` (`g ∈ L²(a, b)`) lifts to `U ∈ H²(a, b)` with `U'' = -g` a.e.
    (`exists_of_weak_dirichlet_Ioo`); any weak Neumann solution `φ ∈ H¹(a, b)` against
@@ -48,11 +49,11 @@ All declarations in this module use only standard Lean axioms.
 
 ## Main declarations
 
-* `IntervalSobolev.intervalIntegralL2L`, `IntervalSobolev.zeroMeanL2Submodule`,
-  `IntervalSobolev.zeroMeanH1Submodule`, `IntervalSobolev.subMeanH1L`,
+* `IntervalSobolev.zeroMeanH1Submodule`, `IntervalSobolev.mem_zeroMeanH1Submodule_iff`,
+  `IntervalSobolev.subMeanH1L`, `IntervalSobolev.subMeanH1L_apply`,
   `IntervalSobolev.subMeanH1L_mem_zeroMeanH1Submodule`, `IntervalSobolev.gradient_subMeanH1L`,
-  `IntervalSobolev.inner_value_subMeanH1L_of_mem_zeroMeanL2`: zero-mean `L²` and `H¹` subspaces
-  and mean subtraction.
+  `IntervalSobolev.inner_value_subMeanH1L_of_mem_zeroMeanL2`: zero-mean `H¹` subspace and mean
+  subtraction.
 * `IntervalSobolev.integral_value_mul_gradient_eq_sub`,
   `IntervalSobolev.inner_value_gradient_eq_sub`,
   `IntervalSobolev.inner_value_gradient_eq_neg_of_mem_w1p0_left`,
@@ -62,8 +63,8 @@ All declarations in this module use only standard Lean axioms.
   `IntervalSobolev.intervalTraceL_primitiveL`,
   `IntervalSobolev.primitiveL_mem_w1p0Submodule_iff`,
   `IntervalSobolev.norm_value_primitiveL_le`: bounded primitive operator on `L²(a, b)`.
-* `IntervalSobolev.norm_value_le_of_mem_w1p0Submodule_Ioo`,
-  `IntervalSobolev.norm_value_le_of_mem_zeroMeanH1Submodule`: explicit 1D Poincaré inequalities.
+* `IntervalSobolev.norm_value_le_of_mem_zeroMeanH1Submodule`: explicit 1D zero-mean Poincaré
+  inequality.
 * `IntervalSobolev.exists_of_weak_dirichlet_Ioo`, `IntervalSobolev.exists_of_weak_neumann_Ioo`,
   `IntervalSobolev.inner_secondDeriv_value_eq_sub`,
   `IntervalSobolev.inner_secondDeriv_value_eq_neg_of_mem_w1p0`,
@@ -71,6 +72,12 @@ All declarations in this module use only standard Lean axioms.
   Neumann elliptic regularity and second-order integration by parts.
 * `IntervalSobolev.exists_dirichlet_sin_Ioo_pi`, `IntervalSobolev.exists_neumann_cos_Ioo_pi`,
   `IntervalSobolev.not_exists_weak_neumann_const_one_Ioo`: positive and negative witnesses.
+
+## References
+
+* Afaf Ahmima, Abdelfeteh Fareh, *On the time behavior of a porous thermoelastic system with
+  only thermal dissipation given by Gurtin–Pipkin law*, arXiv:2307.04697 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +89,7 @@ open scoped ENNReal InnerProductSpace Real
 
 namespace IntervalSobolev
 
-/-! ### Section 1: Zero-Mean Subspaces `L_*^2(a, b)` and `H_*^1(a, b)` -/
+/-! ### Section 1: Zero-Mean Subspace `H_*^1(a, b)` -/
 
 section ZeroMean
 
@@ -93,68 +100,26 @@ local instance instIsFiniteMeasureRestrictOpensIooZeroMean (a b : ℝ) :
     IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
   Real.isFiniteMeasure_restrict_Ioo a b
 
-/-- The continuous linear functional `f ↦ ∫ x in Ioo a b, f x` on `L²(a, b)`, realized via the
-`L²` inner product against the constant function `1`. -/
-def intervalIntegralL2L (a b : ℝ) : Lp ℝ 2 (volume.restrict (Ioo a b)) →L[ℝ] ℝ :=
-  innerSL ℝ (Lp.const 2 (volume.restrict (Ioo a b)) (1 : ℝ))
-
-/-- Evaluation of `intervalIntegralL2L a b` is the set integral over `(a, b)`. -/
-@[simp, grind =]
-theorem intervalIntegralL2L_apply (a b : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
-    intervalIntegralL2L a b f = ∫ x in Ioo a b, f x := by
-  change ⟪Lp.const 2 (volume.restrict (Ioo a b)) (1 : ℝ), f⟫_ℝ = ∫ x in Ioo a b, f x
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_const 2 (volume.restrict (Ioo a b)) (1 : ℝ)] with x hx
-  simp only [hx, Function.const_apply, RCLike.inner_apply, conj_trivial, mul_one]
-
-/-- The `L²` inner product of a constant function `c` with `f ∈ L²(a, b)` equals
-`c * ∫ x in Ioo a b, f x`. -/
-theorem inner_lpConst_left (a b c : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
-    ⟪Lp.const 2 (volume.restrict (Ioo a b)) c, f⟫_ℝ = c * ∫ x in Ioo a b, f x := by
-  rw [L2.inner_def, ← MeasureTheory.integral_const_mul]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_const 2 (volume.restrict (Ioo a b)) c] with x hx
-  simp only [hx, Function.const_apply, RCLike.inner_apply, conj_trivial, mul_comm]
-
-/-- The `L²` inner product of `f ∈ L²(a, b)` with a constant function `c` equals
-`c * ∫ x in Ioo a b, f x`. -/
-theorem inner_lpConst_right (a b c : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
-    ⟪f, Lp.const 2 (volume.restrict (Ioo a b)) c⟫_ℝ = c * ∫ x in Ioo a b, f x := by
-  rw [real_inner_comm, inner_lpConst_left]
-
-/-- The closed subspace `L_*²(a, b)` of zero-mean `L²(a, b)` functions. -/
-def zeroMeanL2Submodule (a b : ℝ) :
-    ClosedSubmodule ℝ (Lp ℝ 2 (volume.restrict (Ioo a b))) :=
-  (⊥ : ClosedSubmodule ℝ ℝ).comap (intervalIntegralL2L a b)
-
-/-- Membership in `zeroMeanL2Submodule a b` is equivalent to having zero integral on `(a, b)`. -/
-@[simp, grind =]
-theorem mem_zeroMeanL2Submodule_iff (a b : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
-    f ∈ zeroMeanL2Submodule a b ↔ ∫ x in Ioo a b, f x = 0 := by
-  change intervalIntegralL2L a b f ∈ (⊥ : ClosedSubmodule ℝ ℝ) ↔ _
-  simp only [ClosedSubmodule.mem_bot, intervalIntegralL2L_apply]
-
 /-- The closed subspace `H_*¹(a, b)` of zero-mean `H¹(a, b)` functions. -/
 def zeroMeanH1Submodule (a b : ℝ) :
     ClosedSubmodule ℝ (W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :=
-  (⊥ : ClosedSubmodule ℝ ℝ).comap ((intervalIntegralL2L a b).comp W1p.valueL)
+  (⊥ : ClosedSubmodule ℝ ℝ).comap W1p.integralL
 
 /-- Membership in `zeroMeanH1Submodule a b` is equivalent to having zero value integral on
 `(a, b)`. -/
 @[simp, grind =]
 theorem mem_zeroMeanH1Submodule_iff (a b : ℝ) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     u ∈ zeroMeanH1Submodule a b ↔ ∫ x in Ioo a b, W1p.value u x = 0 := by
-  change ((intervalIntegralL2L a b).comp W1p.valueL) u ∈ (⊥ : ClosedSubmodule ℝ ℝ) ↔ _
-  simp only [ClosedSubmodule.mem_bot, ContinuousLinearMap.comp_apply, intervalIntegralL2L_apply]
-  rw [W1p.valueL_apply]
+  change W1p.integralL u ∈ (⊥ : ClosedSubmodule ℝ ℝ) ↔ _
+  rw [ClosedSubmodule.mem_bot, W1p.integralL_apply]
+  rfl
 
 /-- The continuous linear mean-subtraction projection on `H¹(a, b)` sending `u` to
 `u - ((b - a)⁻¹ * ∫ x in Ioo a b, W1p.value u x) • W1p.const 1`. -/
 def subMeanH1L (_hab : a < b) :
     W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 →L[ℝ] W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
   ContinuousLinearMap.id ℝ _ -
-    (((b - a)⁻¹ • ((intervalIntegralL2L a b).comp W1p.valueL)).smulRight
+    (((b - a)⁻¹ • W1p.integralL).smulRight
       (W1p.const (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) 1))
 
 /-- Explicit evaluation formula for `subMeanH1L`. -/
@@ -164,46 +129,44 @@ theorem subMeanH1L_apply (hab : a < b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩
       u - ((b - a)⁻¹ * ∫ x in Ioo a b, W1p.value u x) •
         (W1p.const (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) 1) := by
   simp only [subMeanH1L, sub_apply, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.smulRight_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    intervalIntegralL2L_apply, smul_eq_mul]
-  rw [W1p.valueL_apply]
+    ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul]
+  rw [W1p.integralL_apply]
+  rfl
 
 /-- Subtracting the mean maps every `u ∈ H¹(a, b)` into the zero-mean subspace `H_*¹(a, b)`. -/
 theorem subMeanH1L_mem_zeroMeanH1Submodule (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     subMeanH1L hab u ∈ zeroMeanH1Submodule a b := by
-  rw [mem_zeroMeanH1Submodule_iff, subMeanH1L_apply, ← W1p.valueL_apply, map_sub, map_smul,
-    W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
-  simp only [Opens.coe_mk]
-  rw [← intervalIntegralL2L_apply, map_sub, map_smul, intervalIntegralL2L_apply,
-    intervalIntegralL2L_apply, smul_eq_mul]
-  have hconst : ∫ x in Ioo a b, (Lp.const 2 (volume.restrict (Ioo a b)) (1 : ℝ)) x = b - a := by
-    rw [integral_congr_ae (Lp.coeFn_const 2 (volume.restrict (Ioo a b)) (1 : ℝ))]
-    change ∫ _ in Ioo a b, (1 : ℝ) = b - a
-    rw [setIntegral_const, smul_eq_mul, mul_one, measureReal_def, Real.volume_Ioo,
-      ENNReal.toReal_ofReal (sub_nonneg.2 hab.le)]
-  rw [hconst]
-  have hne : b - a ≠ 0 := sub_ne_zero.2 hab.ne'
-  field_simp [hne]
-  ring
+  rw [mem_zeroMeanH1Submodule_iff]
+  have h : W1p.integralL (subMeanH1L hab u) = 0 := by
+    rw [subMeanH1L_apply, map_sub, map_smul, W1p.integralL_apply, W1p.integralL_const,
+      smul_eq_mul, mul_one, measureReal_def]
+    change (∫ x in Ioo a b, W1p.value u x) -
+      ((b - a)⁻¹ * ∫ x in Ioo a b, W1p.value u x) * (volume (Ioo a b)).toReal = 0
+    rw [Real.volume_Ioo, ENNReal.toReal_ofReal (sub_nonneg.2 hab.le)]
+    have hne : b - a ≠ 0 := sub_ne_zero.2 hab.ne'
+    field_simp [hne]
+    ring
+  rw [W1p.integralL_apply] at h
+  exact h
 
 /-- Mean subtraction leaves the weak gradient unchanged. -/
 @[grind =]
 theorem gradient_subMeanH1L (hab : a < b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     W1p.gradient (subMeanH1L hab u) = W1p.gradient u := by
-  rw [subMeanH1L_apply, ← W1p.gradientL_apply, map_sub, map_smul, W1p.gradientL_apply,
-    W1p.gradientL_apply, W1p.gradient_const, smul_zero, sub_zero]
+  rw [subMeanH1L_apply, map_sub, map_smul, W1p.gradient_const, smul_zero, sub_zero]
 
-/-- Pairing a zero-mean `g ∈ L_*²(a, b)` against `W1p.value (subMeanH1L hab u)` recovers
-`⟪g, W1p.value u⟫_ℝ`. -/
+/-- Pairing a zero-mean `g ∈ Measure.meanZeroL2 (volume.restrict (Ioo a b)) ℝ` against
+`W1p.value (subMeanH1L hab u)` recovers `⟪g, W1p.value u⟫_ℝ`. -/
 theorem inner_value_subMeanH1L_of_mem_zeroMeanL2 (hab : a < b)
-    {g : Lp ℝ 2 (volume.restrict (Ioo a b))} (hg : g ∈ zeroMeanL2Submodule a b)
+    {g : Lp ℝ 2 (volume.restrict (Ioo a b))}
+    (hg : g ∈ Measure.meanZeroL2 (volume.restrict (Ioo a b)) ℝ)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     ⟪g, W1p.value (subMeanH1L hab u)⟫_ℝ = ⟪g, W1p.value u⟫_ℝ := by
-  rw [subMeanH1L_apply, ← W1p.valueL_apply, map_sub, map_smul, W1p.valueL_apply,
-    W1p.valueL_apply, W1p.value_const, inner_sub_right, inner_smul_right]
+  rw [subMeanH1L_apply, map_sub, map_smul, W1p.value_const, inner_sub_right, inner_smul_right]
   simp only [Opens.coe_mk]
-  rw [inner_lpConst_right, (mem_zeroMeanL2Submodule_iff a b g).mp hg, mul_zero, mul_zero, sub_zero]
+  rw [L2.inner_const_right, Measure.mem_meanZeroL2_iff.mp hg, inner_zero_left,
+    mul_zero, sub_zero]
 
 end ZeroMean
 
@@ -253,12 +216,14 @@ theorem inner_value_gradient_eq_sub (hab : a < b)
       ∫ x in Ioo a b, W1p.value u x * W1p.gradient v x := by
     rw [L2.inner_def]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ by
-      simp [RCLike.inner_apply, mul_comm])
+      dsimp only
+      rw [RCLike.inner_apply, conj_trivial, mul_comm])
   have hR : ⟪W1p.gradient u, W1p.value v⟫_ℝ =
       ∫ x in Ioo a b, W1p.gradient u x * W1p.value v x := by
     rw [L2.inner_def]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ by
-      simp [RCLike.inner_apply, mul_comm])
+      dsimp only
+      rw [RCLike.inner_apply, conj_trivial, mul_comm])
   rw [hL, hR]
   exact integral_value_mul_gradient_eq_sub hab u v
 
@@ -412,7 +377,7 @@ def primitiveL (hab : a < b) :
         have hval_add : W1p.value (primitiveFun hab f + primitiveFun hab g) =ᵐ[
             volume.restrict (Ioo a b)]
             fun x ↦ W1p.value (primitiveFun hab f) x + W1p.value (primitiveFun hab g) x := by
-          rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+          rw [map_add]
           exact Lp.coeFn_add _ _
         filter_upwards [value_primitiveFun_ae hab (f + g), hval_add,
           value_primitiveFun_ae hab f, value_primitiveFun_ae hab g,
@@ -430,7 +395,7 @@ def primitiveL (hab : a < b) :
           (ae_restrict_iff' measurableSet_Ioo).1 (Lp.coeFn_smul c f)
         have hval_smul : W1p.value (c • primitiveFun hab f) =ᵐ[volume.restrict (Ioo a b)]
             fun x ↦ c * W1p.value (primitiveFun hab f) x := by
-          rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]; exact Lp.coeFn_smul c _
+          rw [map_smul]; exact Lp.coeFn_smul c _
         filter_upwards [value_primitiveFun_ae hab (c • f), hval_smul,
           value_primitiveFun_ae hab f, ae_restrict_mem measurableSet_Ioo] with x hx hsmulv hxf hxI
         have hcongr : ∫ s in a..x, (⇑(c • f) : ℝ → ℝ) s = ∫ s in a..x, c * f s :=
@@ -492,9 +457,9 @@ theorem intervalTraceL_primitiveL (hab : a < b) (f : Lp ℝ 2 (volume.restrict (
 theorem primitiveL_mem_w1p0Submodule_iff (hab : a < b)
     (f : Lp ℝ 2 (volume.restrict (Ioo a b))) :
     primitiveL hab f ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2 ↔
-      f ∈ zeroMeanL2Submodule a b := by
+      f ∈ Measure.meanZeroL2 (volume.restrict (Ioo a b)) ℝ := by
   rw [W1p.mem_w1p0Submodule_iff_intervalTraceL_eq_zero (by norm_num) hab,
-    intervalTraceL_primitiveL hab f, mem_zeroMeanL2Submodule_iff]
+    intervalTraceL_primitiveL hab f, Measure.mem_meanZeroL2_iff]
   simp [Prod.ext_iff]
 
 /-- Explicit `L²` bound for the primitive operator:
@@ -513,19 +478,6 @@ variable {a b : ℝ}
 local instance instIsFiniteMeasureRestrictOpensIooPoincare (a b : ℝ) :
     IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
   Real.isFiniteMeasure_restrict_Ioo a b
-
-/-- **Explicit 1D Dirichlet Poincaré inequality on `(a, b)`**: for every `u ∈ H₀¹(a, b)`,
-`‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖`. -/
-theorem norm_value_le_of_mem_w1p0Submodule_Ioo (hab : a < b)
-    {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
-    (hu : u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    ‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖ := by
-  have heq : W1p.value u = W1p.value (primitiveL hab (W1p.gradient u)) := by
-    apply Lp.ext
-    exact (W1p.value_ae_eq_intervalIntegral_gradient_of_mem_w1p0Submodule hu).trans
-      (value_primitiveL_ae hab (W1p.gradient u)).symm
-  rw [heq]
-  exact norm_value_primitiveL_le hab (W1p.gradient u)
 
 /-- **Explicit 1D Neumann (zero-mean) Poincaré inequality on `(a, b)`**: for every `u ∈ H_*¹(a, b)`,
 `‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖`. -/
@@ -642,20 +594,11 @@ theorem exists_of_weak_dirichlet_Ioo (hab : a < b)
   let c : ℝ := (b - a)⁻¹ * ∫ x in Ioo a b, w x
   let w₀ : Lp ℝ 2 (volume.restrict (Ioo a b)) :=
     w - Lp.const 2 (volume.restrict (Ioo a b)) c
-  have hw₀_mem : w₀ ∈ zeroMeanL2Submodule a b := by
-    rw [mem_zeroMeanL2Submodule_iff, ← intervalIntegralL2L_apply]
-    simp only [w₀, map_sub, intervalIntegralL2L_apply]
-    have hconst : ∫ x in Ioo a b, (Lp.const 2 (volume.restrict (Ioo a b)) c) x = (b - a) * c := by
-      have hcongr : ∫ x in Ioo a b, (Lp.const 2 (volume.restrict (Ioo a b)) c) x =
-          ∫ _ in Ioo a b, c :=
-        integral_congr_ae (Lp.coeFn_const 2 (volume.restrict (Ioo a b)) c)
-      rw [hcongr, setIntegral_const, smul_eq_mul, measureReal_def, Real.volume_Ioo,
-        ENNReal.toReal_ofReal hL.le]
-    rw [hconst]
-    have hne : b - a ≠ 0 := hL.ne'
-    dsimp only [c]
-    field_simp [hne]
-    ring
+  have hw₀_mem : w₀ ∈ Measure.meanZeroL2 (volume.restrict (Ioo a b)) ℝ := by
+    have hc_avg : c = ⨍ x, w x ∂(volume.restrict (Ioo a b)) := by
+      rw [average_eq, measureReal_restrict_apply_univ, measureReal_def, Real.volume_Ioo,
+        ENNReal.toReal_ofReal hL.le, smul_eq_mul]
+    simpa only [w₀, hc_avg] using Measure.sub_const_average_mem_meanZeroL2 (𝕜 := ℝ) w
   let v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := primitiveL hab w₀
   have hv_mem : v ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
     (primitiveL_mem_w1p0Submodule_iff hab w₀).2 hw₀_mem
@@ -674,8 +617,8 @@ theorem exists_of_weak_dirichlet_Ioo (hab : a < b)
     calc
       ⟪w₀, w₀⟫_ℝ = ⟪w, w₀⟫_ℝ - ⟪Lp.const 2 (volume.restrict (Ioo a b)) c, w₀⟫_ℝ :=
         inner_sub_left _ _ _
-      _ = 0 - c * ∫ x in Ioo a b, w₀ x := by rw [hinner_w, inner_lpConst_left]
-      _ = 0 := by rw [(mem_zeroMeanL2Submodule_iff a b w₀).mp hw₀_mem, mul_zero, sub_zero]
+      _ = 0 - ⟪c, ∫ x in Ioo a b, w₀ x⟫_ℝ := by rw [hinner_w, L2.inner_const_left]
+      _ = 0 := by rw [Measure.mem_meanZeroL2_iff.mp hw₀_mem, inner_zero_right, sub_zero]
   have hw₀_zero : w₀ = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm_w₀)
   have hgrad_eq : W1p.gradient u = Lp.const 2 (volume.restrict (Ioo a b)) c - W1p.value G := by
     have hw_eq : w = Lp.const 2 (volume.restrict (Ioo a b)) c := sub_eq_zero.mp hw₀_zero
@@ -753,7 +696,8 @@ derivative `-g` almost everywhere on `(a, b)`, and vanishing endpoint derivative
 `W1p.intervalTraceL hab (Wkp.derivW1pL a b 2 Φ) = (0, 0)`. -/
 theorem exists_of_weak_neumann_Ioo (hab : a < b)
     (φ : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
-    {g : Lp ℝ 2 (volume.restrict (Ioo a b))} (hg : g ∈ zeroMeanL2Submodule a b)
+    {g : Lp ℝ 2 (volume.restrict (Ioo a b))}
+    (hg : g ∈ Measure.meanZeroL2 (volume.restrict (Ioo a b)) ℝ)
     (hweak : ∀ ψ ∈ zeroMeanH1Submodule a b,
       ⟪W1p.gradient φ, W1p.gradient ψ⟫_ℝ = ⟪g, W1p.value ψ⟫_ℝ) :
     ∃ Φ : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ 2 2,
@@ -829,7 +773,7 @@ theorem exists_dirichlet_sin_Ioo_pi :
   let u : W1p volume ⟨Ioo (0 : ℝ) π, isOpen_Ioo⟩ 2 := Wkp.lowerOrder 1 U
   have hU_rep : W1p.intervalRepresentativeL hpi u =
       ⟨fun t : Icc (0 : ℝ) π ↦ Real.sin t.val,
-        Real.continuous_sin.comp continuous_subtype_val⟩ := by
+        Real.continuous_sin.comp continuous_subtypeVal⟩ := by
     apply (W1p.intervalRepresentativeL_eq_iff hpi u _).2
     have hval : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) π)] Real.sin := by
       simpa only [u, Wkp.value_lowerOrder_one] using hU0
@@ -868,7 +812,7 @@ theorem exists_neumann_cos_Ioo_pi :
       Φ ≠ 0 ∧
       Wkp.value 2 Φ =ᵐ[volume.restrict (Ioo (0 : ℝ) π)] Real.cos ∧
       (g : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) π)] Real.cos ∧
-      g ∈ zeroMeanL2Submodule 0 π ∧
+      g ∈ Measure.meanZeroL2 (volume.restrict (Ioo (0 : ℝ) π)) ℝ ∧
       Wkp.lowerOrder 1 Φ ∈ zeroMeanH1Submodule 0 π ∧
       W1p.intervalTraceL Real.pi_pos (Wkp.derivW1pL 0 π 2 Φ) = 0 ∧
       (fun x ↦ Wkp.iteratedGradient 1 Φ x 1) =ᵐ[volume.restrict (Ioo (0 : ℝ) π)] (-g : ℝ → ℝ) ∧
@@ -895,14 +839,14 @@ theorem exists_neumann_cos_Ioo_pi :
   have hint_cos : ∫ x in Ioo (0 : ℝ) π, Real.cos x = 0 := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hpi.le, integral_cos,
       Real.sin_pi, Real.sin_zero, sub_self]
-  have hg_mem : g ∈ zeroMeanL2Submodule 0 π := by
-    rw [mem_zeroMeanL2Submodule_iff, integral_congr_ae hg_ae]; exact hint_cos
+  have hg_mem : g ∈ Measure.meanZeroL2 (volume.restrict (Ioo (0 : ℝ) π)) ℝ := by
+    rw [Measure.mem_meanZeroL2_iff, integral_congr_ae hg_ae]; exact hint_cos
   have hΦ_mem : Wkp.lowerOrder 1 Φ ∈ zeroMeanH1Submodule 0 π := by
     refine (mem_zeroMeanH1Submodule_iff 0 π (Wkp.lowerOrder 1 Φ)).2 ?_
     rw [Wkp.value_lowerOrder_one, integral_congr_ae hΦ0]; exact hint_cos
   have hdΦ_rep : W1p.intervalRepresentativeL hpi (Wkp.derivW1pL 0 π 2 Φ) =
       ⟨fun t : Icc (0 : ℝ) π ↦ -Real.sin t.val,
-        Real.continuous_sin.neg.comp continuous_subtype_val⟩ := by
+        Real.continuous_sin.neg.comp continuous_subtypeVal⟩ := by
     apply (W1p.intervalRepresentativeL_eq_iff hpi _ _).2
     rw [Wkp.value_derivW1pL]
     filter_upwards [hΦ1, ae_restrict_mem measurableSet_Ioo] with x hx hxI
@@ -942,12 +886,12 @@ local instance instIsFiniteMeasureRestrictOpensIooZeroOne :
   Real.isFiniteMeasure_restrict_Ioo 0 1
 
 /-- **Negative sharpness witness for the Neumann compatibility condition**: on `(0, 1)`, the
-constant function `1` does not belong to `zeroMeanL2Submodule 0 1`, and there is no
-`φ ∈ H¹(0, 1)` satisfying `⟪φ', w'⟫_{L²} = ⟪1, w⟫_{L²}` for all `w ∈ H¹(0, 1)`. -/
+constant function `1` does not belong to `Measure.meanZeroL2 (volume.restrict (Ioo 0 1)) ℝ`, and
+there is no `φ ∈ H¹(0, 1)` satisfying `⟪φ', w'⟫_{L²} = ⟪1, w⟫_{L²}` for all `w ∈ H¹(0, 1)`. -/
 theorem not_exists_weak_neumann_const_one_Ioo :
     let g : Lp ℝ 2 (volume.restrict (Ioo (0 : ℝ) 1)) :=
       Lp.const 2 (volume.restrict (Ioo (0 : ℝ) 1)) (1 : ℝ)
-    g ∉ zeroMeanL2Submodule 0 1 ∧
+    g ∉ Measure.meanZeroL2 (volume.restrict (Ioo (0 : ℝ) 1)) ℝ ∧
       ¬ ∃ φ : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2,
         ∀ w : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2,
           ⟪W1p.gradient φ, W1p.gradient w⟫_ℝ = ⟪g, W1p.value w⟫_ℝ := by
@@ -960,14 +904,14 @@ theorem not_exists_weak_neumann_const_one_Ioo :
     rw [hcongr, setIntegral_const, smul_eq_mul, mul_one, measureReal_def, Real.volume_Ioo]
     norm_num
   refine ⟨?_, ?_⟩
-  · rw [mem_zeroMeanL2Submodule_iff, hint]
+  · rw [Measure.mem_meanZeroL2_iff, hint]
     norm_num
   · rintro ⟨φ, hφ⟩
     have h1 := hφ (W1p.const (mu := volume) (Omega := ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩) (p := 2) 1)
     rw [W1p.gradient_const, inner_zero_right, W1p.value_const] at h1
     change (0 : ℝ) = ⟪g, Lp.const 2 (volume.restrict (Ioo (0 : ℝ) 1)) (1 : ℝ)⟫_ℝ at h1
-    rw [inner_lpConst_right, hint, one_mul] at h1
-    norm_num at h1
+    rw [L2.inner_const_right, hint] at h1
+    simp at h1
 
 end Witnesses
 

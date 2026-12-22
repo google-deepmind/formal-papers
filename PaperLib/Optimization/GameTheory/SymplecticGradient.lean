@@ -110,6 +110,9 @@ antisymmetric part:
   Processing Systems 30 (NeurIPS 2017), 1825--1835.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, Cambridge,
   2012, ISBN 978-0-521-54823-6.
+* Katherine Rossella Foglia, Francesco Sergio Pisani, Vittorio Colao, *Limited-Memory LRSGA: An
+  Iterative Method for Computing Nash Equilibria in Competitive Optimization Problems*,
+  arXiv:2510.26983 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -875,7 +878,7 @@ theorem spectralRadius_one_sub_smul_skew_precond_lt_one {H S A K : Matrix d d �
         have hle : c ≤ ‖G‖ := le_l2_opNorm_of_dotProduct_le hG_lower
         linarith
       have hsub : Subsingleton (Matrix d d ℂ) := inferInstance
-      rw [spectrum.SpectralRadius.of_subsingleton]
+      rw [spectralRadius_of_subsingleton]
       exact zero_lt_one
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hG0] at hη_lt
       have hG_pos : 0 < ‖G‖ := lt_of_le_of_ne (norm_nonneg G) (Ne.symm hG0)
@@ -885,7 +888,7 @@ theorem spectralRadius_one_sub_smul_skew_precond_lt_one {H S A K : Matrix d d �
         (l2_opNorm_map_complex_le (1 - η • G)).trans_lt hop_lt
       have hnn_lt : (‖(1 - η • G).map Complex.ofReal‖₊ : ℝ≥0∞) < 1 := by
         exact_mod_cast hC_lt
-      exact (spectralRadius_le_nnNorm ((1 - η • G).map Complex.ofReal)).trans_lt hnn_lt
+      exact (spectralRadius_le_eNorm ℂ ((1 - η • G).map Complex.ofReal)).trans_lt hnn_lt
 
 /-- Equivalence between `τ * denom < 2 * lamMin` and `τ < 2 * lamMin / denom` when `denom ≥ 0`
 and `denom ≠ 0`. -/

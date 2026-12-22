@@ -16,7 +16,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Seco
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -60,7 +63,8 @@ private theorem mgradient_eq_zero_of_isLocalMin
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     {f : M → ℝ} {x : M} (hmin : IsLocalMin f x) :
     mgradient I f x = 0 := by
-  have hcrit : mvfderiv I f x = 0 := mem_criticalPoints.1 (hmin.mem_criticalPoints (I := I))
+  have hcrit : mvfderiv I f x = 0 :=
+    mem_criticalPoints.1 (hmin.mem_criticalPoints (I := I) BoundarylessManifold.isInteriorPoint)
   have hinner : inner ℝ (mgradient I f x) (mgradient I f x) = 0 := by
     rw [inner_mgradient, hcrit]
     rfl
@@ -131,12 +135,12 @@ theorem parabolic_lower_bound_of_ge_laplaceBeltrami
     let Z : Set (ℝ × M) := S ∩ {p | w p ≤ 0}
     have hS_comp : IsCompact S := isCompact_Icc.prod isCompact_univ
     let _ : CompactSpace S := isCompact_iff_compactSpace.mp hS_comp
-    have hZ_eq : Z = Subtype.val '' {p : S | w p.1 ≤ 0} := by
+    have hZ_eq : Z = Subtype.val '' {p : S | w p.val ≤ 0} := by
       ext p; simp [Z, and_comm]
     have hZ_comp : IsCompact Z := by
       rw [hZ_eq]
       exact (isClosed_le (continuousOn_iff_continuous_domRestrict.mp hw_cont)
-        continuous_const).isCompact.image continuous_subtype_val
+        continuous_const).isCompact.image continuous_subtypeVal
     have hT_comp : IsCompact (Prod.fst '' Z) := hZ_comp.image continuous_fst
     have hT_ne : (Prod.fst '' Z).Nonempty :=
       ⟨t₁, ⟨(t₁, x₁), ⟨⟨ht₁, mem_univ x₁⟩, sub_nonpos.mpr hx₁⟩, rfl⟩⟩
@@ -182,7 +186,8 @@ theorem parabolic_lower_bound_of_ge_laplaceBeltrami
       linarith
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t₀').toRiemannianMetric⟩
     have hlap : 0 ≤ laplaceBeltrami I (u t₀') x₀ :=
-      laplaceBeltrami_nonneg_of_isLocalMin (hu_space t₀' ht₀_Ioc x₀) hmin_x₀
+      laplaceBeltrami_nonneg_of_isLocalMin (hu_space t₀' ht₀_Ioc x₀)
+        BoundarylessManifold.isInteriorPoint hmin_x₀
     have hgrad : mgradient I (u t₀') x₀ = 0 := mgradient_eq_zero_of_isLocalMin hmin_x₀
     have hψ_deriv : HasDerivWithinAt ψ
         (φ' t₀' - ε * (Real.exp (K * (t₀' - a)) * K)) (Icc a b) t₀' := by
@@ -608,8 +613,8 @@ theorem covTensorInner_succ_eq_sum {ι : Type*} [Fintype ι] (m : ℕ) {x : M}
       (fun c u v ↦ by rw [map_smul, covTensorInner_smul_right]; rfl)
   change ∑ i, B (stdOrthonormalBasis ℝ (TangentSpace I x) i)
       (stdOrthonormalBasis ℝ (TangentSpace I x) i) = ∑ i, B (b i) (b i)
-  rw [← TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x)),
-    TauCeti.bilinFormTrace_eq_sum B b]
+  rw [← LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x)),
+    LinearMap.BilinMap.metricTrace_eq_sum B b]
 
 theorem covTensorInner_two_eq_sum {ι : Type*} [Fintype ι] {x : M}
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (T S : CovTensor I M 2 x) :
@@ -734,7 +739,7 @@ theorem mdifferentiableAt_covTensorInner :
     MDifferentiableAt I (I.prod 𝓘(ℝ, CovTensorModel E m)) (covTensorSection I M m S) x →
     MDiffAt (fun y ↦ covTensorInner I M m (T y) (S y)) x
   | 0, T, S, x, hT, hS => by
-    rw [mdifferentiableAt_totalSpace] at hT hS
+    rw [mdifferentiableAt_totalSpace_iff] at hT hS
     exact hT.2.mul hS.2
   | m + 1, T, S, x, hT, hS => by
     obtain ⟨U, hU, hxU, u, hu_frame, hu_ortho⟩ :=
@@ -762,7 +767,7 @@ theorem mvfderiv_covTensorInner : ∀ (m : ℕ) {T S : Π x : M, CovTensor I M m
       covTensorInner I M m (covTensorConn I M m T x v) (S x) +
         covTensorInner I M m (T x) (covTensorConn I M m S x v)
   | 0, T, S, x, hT, hS, v => by
-    rw [mdifferentiableAt_totalSpace] at hT hS
+    rw [mdifferentiableAt_totalSpace_iff] at hT hS
     have hT' : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ (T y : ℝ)) x := hT.2
     have hS' : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ (S y : ℝ)) x := hS.2
     have hm := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L v) (mvfderiv_fun_mul hT' hS')
@@ -800,7 +805,8 @@ theorem mvfderiv_covTensorInner : ∀ (m : ℕ) {T S : Π x : M, CovTensor I M m
         HasMFDerivAt.sum fun i _ ↦
           (mdifferentiableAt_covTensorInner I M m (hT.clm_bundle_apply (hu_at i))
             (hS.clm_bundle_apply (hu_at i))).hasMFDerivAt
-      rw [hfun, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+      rw [hfun, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hH.mfderiv,
+        NormedSpace.fromTangentSpace_apply]
       exact _root_.sum_apply ..
     have hskew (i j : Fin (finrank ℝ E)) :
         inner ℝ (leviCivitaConnection I M (u i) x v) (u j x) +
@@ -1001,7 +1007,7 @@ theorem bilinTensorInner_eq_sum {ι : Type*} [Fintype ι] {x : M}
         (fun _ _ _ ↦ by rw [map_add, add_mul]) (fun _ _ _ ↦ by rw [map_smul]; simp [mul_assoc])
         (fun _ _ _ ↦ by rw [map_add, mul_add]) (fun _ _ _ ↦ by simp [mul_left_comm])
     change ∑ j, B (e j) (e j) = ∑ j, B (b j) (b j)
-    rw [← TauCeti.bilinFormTrace_eq_sum B e, TauCeti.bilinFormTrace_eq_sum B b]
+    rw [← LinearMap.BilinMap.metricTrace_eq_sum B e, LinearMap.BilinMap.metricTrace_eq_sum B b]
   change ∑ i, ∑ j, T (e i) (e j) * S (e i) (e j) = _
   simp_rw [hrow]; rw [Finset.sum_comm]; conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1010,7 +1016,7 @@ theorem bilinTensorInner_eq_sum {ι : Type*} [Fintype ι] {x : M}
       (fun _ _ _ ↦ by simp [add_mul]) (fun _ _ _ ↦ by simp [mul_assoc])
       (fun _ _ _ ↦ by simp [mul_add]) (fun _ _ _ ↦ by simp [mul_left_comm])
   change ∑ i, C (e i) (e i) = ∑ i, C (b i) (b i)
-  rw [← TauCeti.bilinFormTrace_eq_sum C e, TauCeti.bilinFormTrace_eq_sum C b]
+  rw [← LinearMap.BilinMap.metricTrace_eq_sum C e, LinearMap.BilinMap.metricTrace_eq_sum C b]
 
 theorem bilinTensorNormSq_nonneg {x : M}
     (T : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) :
@@ -1070,7 +1076,7 @@ theorem bilinTensorConn_eq_derivBilinearTensor
       MDiffAt (T% σ) x → MDiffAt (T% τ) x → MDiffAt (fun y ↦ b y (σ y) (τ y)) x := by
     intro σ τ hσ hτ
     have h := hb.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) hσ hτ
-    rw [mdifferentiableAt_totalSpace] at h
+    rw [mdifferentiableAt_totalSpace_iff] at h
     exact h.2
   have h1 := bilinTensorConn_apply I M hb hY hZ v
   have h2 := (leviCivitaConnection I M).derivBilinearTensor_apply hdiff hY hZ v
@@ -1164,17 +1170,17 @@ theorem hessian_bilinFormTrace_eq_sum_secondCovariantDerivative {ι : Type*} [Fi
     (hh : CMDiff ∞ (bilinTensorSection I M h)) (x : M)
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (u v : TangentSpace I x) :
     hessian I
-        (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x u v =
+        (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x u v =
       ∑ i, (bilinTensorConn I M).secondCovariantDerivative
         (leviCivitaConnection I M) h x u v (b i) (b i) := by
   let f : M → ℝ := fun y ↦
-    TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))
+    LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))
   have hdiff_h (y : M) : ∀ ⦃σ τ : Π z : M, TangentSpace I z⦄,
       MDiffAt (T% σ) y → MDiffAt (T% τ) y → MDiffAt (fun z ↦ h z (σ z) (τ z)) y := by
     intro σ τ hσ hτ
     have hd := ((hh y).mdifferentiableAt (by simp)).clm_bundle_apply₂
       (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) hσ hτ
-    rw [mdifferentiableAt_totalSpace] at hd
+    rw [mdifferentiableAt_totalSpace_iff] at hd
     exact hd.2
   have hf_smooth : ContMDiff I 𝓘(ℝ) ∞ f := by
     intro y
@@ -1192,7 +1198,7 @@ theorem hessian_bilinFormTrace_eq_sum_secondCovariantDerivative {ι : Type*} [Fi
         ((he_ortho z hz).linearIndependent.span_eq_top_of_card_eq_finrank'
           (by simp only [Fintype.card_fin]; rfl)).ge
     dsimp only [f]
-    rw [TauCeti.bilinFormTrace_eq_sum _ bz]
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ bz]
     refine Finset.sum_congr rfl fun i _ ↦ by simp [bz, OrthonormalBasis.coe_mk]
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   let β : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ :=
@@ -1203,14 +1209,15 @@ theorem hessian_bilinFormTrace_eq_sum_secondCovariantDerivative {ι : Type*} [Fi
     intro σ τ hσ hτ
     have hd := ((hβ y).mdifferentiableAt (by simp)).clm_bundle_apply₂
       (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) hσ hτ
-    rw [mdifferentiableAt_totalSpace] at hd
+    rw [mdifferentiableAt_totalSpace_iff] at hd
     exact hd.2
   have htr_β : (fun y ↦ mvfderiv I f y (Y y)) =
-      fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (β y)) := by
+      fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (β y)) := by
     funext y
     let by_ := stdOrthonormalBasis ℝ (TangentSpace I y)
-    rw [(isMetricCompatible_leviCivitaConnection I).mvfderiv_bilinFormTrace (hdiff_h y) by_ (Y y),
-      TauCeti.bilinFormTrace_eq_sum _ by_]
+    rw [(isMetricCompatible_leviCivitaConnection I).mvfderiv_metricTrace_apply_eq_sum
+        (hdiff_h y) by_ (Y y),
+      LinearMap.BilinMap.metricTrace_eq_sum _ by_]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simpa only [β, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
       (bilinTensorConn_eq_derivBilinearTensor I M ((hh y).mdifferentiableAt (by simp))
@@ -1218,8 +1225,9 @@ theorem hessian_bilinFormTrace_eq_sum_secondCovariantDerivative {ι : Type*} [Fi
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   rw [hessian_apply_eq_mvfderiv_sub x ((hf_smooth.of_le (by simp)) x) X Y
     (hY.mdifferentiableAt (by simp)), htr_β,
-    (isMetricCompatible_leviCivitaConnection I).mvfderiv_bilinFormTrace (hdiff_β x) b (X x),
-    (isMetricCompatible_leviCivitaConnection I).mvfderiv_bilinFormTrace (hdiff_h x) b
+    (isMetricCompatible_leviCivitaConnection I).mvfderiv_metricTrace_apply_eq_sum
+      (hdiff_β x) b (X x),
+    (isMetricCompatible_leviCivitaConnection I).mvfderiv_metricTrace_apply_eq_sum (hdiff_h x) b
       (leviCivitaConnection I M Y x (X x)),
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1236,7 +1244,7 @@ theorem sum_bilinTensorLaplacian_eq_laplaceBeltrami_trace {ι : Type*} [Fintype 
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     ∑ i, bilinTensorLaplacian I M h x (b i) (b i) =
       laplaceBeltrami I
-        (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x := by
+        (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x := by
   rw [laplaceBeltrami_eq_sum_hessian I _ x b, bilinTensorLaplacian_eq_sum I M h x b]
   simp only [FunLike.coe_sum, Finset.sum_apply,
     hessian_bilinFormTrace_eq_sum_secondCovariantDerivative I M hh x b]

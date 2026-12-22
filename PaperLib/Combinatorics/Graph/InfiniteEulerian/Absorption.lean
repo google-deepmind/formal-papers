@@ -39,6 +39,12 @@ trails on connected multigraphs `Graph α β`:
   `Graph.exists_even_eulerianCircuit_step`: absorbing finite components of `G - F₀`, pairing
   boundary odd-degree vertices along paths in one-ended complements, and extracting closed Eulerian
   circuits capturing prescribed edges.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -354,8 +360,8 @@ theorem exists_connected_edgeInduce_superset {C : Graph α β} (hC : C.Connected
   classical
   obtain ⟨e₀, he₀F⟩ := hne
   obtain ⟨u₀, _, hu₀⟩ := C.exists_isLink_of_mem_edgeSet (hF₀E he₀F)
-  have hex (e : F₀) : ∃ (x y : α) (_ : C.IsLink e.1 x y) (_ : C.Walk u₀ x), True := by
-    obtain ⟨x, y, hl⟩ := C.exists_isLink_of_mem_edgeSet (hF₀E e.2)
+  have hex (e : F₀) : ∃ (x y : α) (_ : C.IsLink e.val x y) (_ : C.Walk u₀ x), True := by
+    obtain ⟨x, y, hl⟩ := C.exists_isLink_of_mem_edgeSet (hF₀E e.property)
     obtain ⟨_, ⟨p⟩⟩ := reachable_def.mp (hC.reachable hu₀.left_mem hl.left_mem)
     exact ⟨x, y, hl, p, trivial⟩
   let xOf (e : F₀) := (hex e).choose
@@ -387,7 +393,7 @@ theorem exists_connected_edgeInduce_superset {C : Graph α β} (hC : C.Connected
 /-- Adjoining to `F₀` the edge sets of all finite-edge connected components of
 `C.deleteEdges F₀`. -/
 def absorbFiniteSet (C : Graph α β) (F₀ : Set β) : Set β :=
-  F₀ ∪ ⋃ (D : (C.deleteEdges F₀).ConnectedComponent) (_ : E(D.1).Finite), E(D.1)
+  F₀ ∪ ⋃ (D : (C.deleteEdges F₀).ConnectedComponent) (_ : E(D.val).Finite), E(D.val)
 
 /-- Structural properties of `C.absorbFiniteSet F₀` on a connected multigraph `C` when `F₀ ⊆ E(C)`
 is finite with connected induced subgraph `C.edgeInduce F₀`. -/
@@ -395,20 +401,20 @@ theorem absorbFiniteSet_props {C : Graph α β} (hC : C.Connected) {F₀ : Set �
     (hF₀E : F₀ ⊆ E(C)) (hF₀ : F₀.Finite) (hConn₀ : (C.edgeInduce F₀).Connected) :
     let F₁ := absorbFiniteSet C F₀
     F₀ ⊆ F₁ ∧ F₁ ⊆ E(C) ∧ F₁.Finite ∧ (C.edgeInduce F₁).Connected ∧
-      (∀ U : (C.deleteEdges F₀).ConnectedComponent, E(U.1).Infinite →
-        ∀ z ∈ V(U.1), ∀ e ∈ F₁, C.Inc e z → e ∈ F₀) ∧
+      (∀ U : (C.deleteEdges F₀).ConnectedComponent, E(U.val).Infinite →
+        ∀ z ∈ V(U.val), ∀ e ∈ F₁, C.Inc e z → e ∈ F₀) ∧
       E(C) \ F₁ =
-        ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.1).Infinite}, E(U.1.1) ∧
+        ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.val).Infinite}, E(U.val.val) ∧
       V(C.edgeCompl F₁) =
-        ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.1).Infinite}, V(U.1.1) := by
+        ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.val).Infinite}, V(U.val.val) := by
   classical
   let F₁ := absorbFiniteSet C F₀
   have _ : Finite (C.deleteEdges F₀).ConnectedComponent :=
     hC.finite_connectedComponent_deleteEdges hF₀
   have hF₁_fin : F₁.Finite :=
-    hF₀.union <| finite_iUnion fun D ↦ by by_cases hD : E(D.1).Finite <;> simp [hD]
+    hF₀.union <| finite_iUnion fun D ↦ by by_cases hD : E(D.val).Finite <;> simp [hD]
   have hF₁_sub : F₁ ⊆ E(C) :=
-    union_subset hF₀E <| iUnion₂_subset fun D _ ↦ D.2.le.edgeSet_mono.trans sdiff_subset
+    union_subset hF₀E <| iUnion₂_subset fun D _ ↦ D.property.le.edgeSet_mono.trans sdiff_subset
   have hConn₁ : (C.edgeInduce F₁).Connected := by
     obtain ⟨u₀, hu₀⟩ := hConn₀.nonempty
     have hle₀₁ : C.edgeInduce F₀ ≤ C.edgeInduce F₁ := edgeInduce_mono_of_subset subset_union_left
@@ -427,8 +433,8 @@ theorem absorbFiniteSet_props {C : Graph α β} (hC : C.Connected) {F₀ : Set �
           rcases hfF₁ with hf₀ | hfU
           · exact (hv₀ ((C.mem_vertexSet_edgeInduce_iff F₀).mpr ⟨f, hf₀, hfv⟩)).elim
           · obtain ⟨D, hDfin, hfD⟩ := mem_iUnion₂.mp hfU
-            have hvD := (inc_of_inc_super (D.2.le.trans deleteEdges_le) hfD hfv).vertex_mem
-            have heD := D.2.isClosedSubgraph.closed
+            have hvD := (inc_of_inc_super (D.property.le.trans deleteEdges_le) hfD hfv).vertex_mem
+            have heD := D.property.isClosedSubgraph.closed
               ((deleteEdges_inc ..).mpr ⟨he.inc_left, he_not₀⟩) hvD
             have hl₁ :=
               (C.edgeInduce_isLink F₁).mpr
@@ -442,40 +448,42 @@ theorem absorbFiniteSet_props {C : Graph α β} (hC : C.Connected) {F₀ : Set �
       exact (hConn₀.reachable hu₀ hz₀ |>.mono hle₀₁).trans hrz.symm
     exact connected_iff_forall_reachable.mpr
       ⟨⟨u₀, hu₀₁⟩, fun x y hx hy ↦ (hreach x hx).symm.trans (hreach y hy)⟩
-  have hincU (U : (C.deleteEdges F₀).ConnectedComponent) (hUinf : E(U.1).Infinite)
-      (z : α) (hzU : z ∈ V(U.1)) (e : β) (heF₁ : e ∈ F₁) (hinc : C.Inc e z) : e ∈ F₀ := by
+  have hincU (U : (C.deleteEdges F₀).ConnectedComponent) (hUinf : E(U.val).Infinite)
+      (z : α) (hzU : z ∈ V(U.val)) (e : β) (heF₁ : e ∈ F₁) (hinc : C.Inc e z) : e ∈ F₀ := by
     rcases heF₁ with he₀ | heU
     · exact he₀
     · obtain ⟨D, hDfin, heD⟩ := mem_iUnion₂.mp heU
-      have hzD := (inc_of_inc_super (D.2.le.trans deleteEdges_le) heD hinc).vertex_mem
+      have hzD := (inc_of_inc_super (D.property.le.trans deleteEdges_le) heD hinc).vertex_mem
       exact (hUinf ((ConnectedComponent.eq_of_mem_of_mem hzD hzU) ▸ hDfin)).elim
   have hEdges : E(C) \ F₁ =
-      ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.1).Infinite}, E(U.1.1) := by
+      ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.val).Infinite}, E(U.val.val) := by
     ext e; simp only [mem_sdiff, mem_iUnion]
     refine ⟨fun ⟨heC, heNot⟩ ↦ ?_, fun ⟨⟨U, hUinf⟩, heU⟩ ↦ ?_⟩
     · have heDel : e ∈ E(C.deleteEdges F₀) :=
         (edgeSet_deleteEdges C F₀).symm ▸ ⟨heC, fun h ↦ heNot (subset_union_left h)⟩
       obtain ⟨x, _, hxy⟩ := (C.deleteEdges F₀).exists_isLink_of_mem_edgeSet heDel
       let D := (C.deleteEdges F₀).connectedComponentOf x hxy.left_mem
-      have heD := D.2.isClosedSubgraph.closed hxy.inc_left
+      have heD := D.property.isClosedSubgraph.closed hxy.inc_left
         ((C.deleteEdges F₀).mem_vertexSet_connectedComponentOf_self hxy.left_mem)
       exact ⟨⟨D, fun hfin ↦ heNot (mem_union_right _ (mem_iUnion₂.mpr ⟨D, hfin, heD⟩))⟩, heD⟩
-    · have heDel := (edgeSet_deleteEdges C F₀) ▸ U.2.le.edgeSet_mono heU
-      obtain ⟨x, _, hxyU⟩ := U.1.exists_isLink_of_mem_edgeSet heU
+    · have heDel := (edgeSet_deleteEdges C F₀) ▸ U.property.le.edgeSet_mono heU
+      obtain ⟨x, _, hxyU⟩ := U.val.exists_isLink_of_mem_edgeSet heU
       exact ⟨heDel.1, fun heF₁ ↦ heDel.2 (hincU U hUinf x hxyU.left_mem e heF₁
-        ((hxyU.mono (U.2.le.trans deleteEdges_le)).inc_left))⟩
+        ((hxyU.mono (U.property.le.trans deleteEdges_le)).inc_left))⟩
   have hVerts : V(C.edgeCompl F₁) =
-      ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.1).Infinite}, V(U.1.1) := by
+      ⋃ U : {U : (C.deleteEdges F₀).ConnectedComponent // E(U.val).Infinite}, V(U.val.val) := by
     ext v; simp only [vertexSet_edgeCompl, mem_ofPred_eq, mem_iUnion]
     refine ⟨fun ⟨_, e, hinc, heNot⟩ ↦ ?_, fun ⟨⟨U, hUinf⟩, hvU⟩ ↦ ?_⟩
     · obtain ⟨⟨U, hUinf⟩, heU⟩ :=
         mem_iUnion.mp ((Set.ext_iff.mp hEdges e).mp ⟨hinc.edge_mem, heNot⟩)
-      exact ⟨⟨U, hUinf⟩, (inc_of_inc_super (U.2.le.trans deleteEdges_le) heU hinc).vertex_mem⟩
+      exact ⟨⟨U, hUinf⟩, (inc_of_inc_super
+          (U.property.le.trans deleteEdges_le) heU hinc).vertex_mem⟩
     · obtain ⟨e, heInc⟩ := mem_activeVertexSet_iff.mp
-        ((U.2.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hUinf.nonempty) ▸ hvU)
+        ((U.property.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet hUinf.nonempty) ▸
+            hvU)
       have heSdiff : e ∈ E(C) \ F₁ := hEdges.symm ▸ mem_iUnion.mpr ⟨⟨U, hUinf⟩, heInc.edge_mem⟩
-      exact ⟨(U.2.le.trans deleteEdges_le).vertexSet_mono hvU, e,
-        heInc.mono (U.2.le.trans deleteEdges_le), heSdiff.2⟩
+      exact ⟨(U.property.le.trans deleteEdges_le).vertexSet_mono hvU, e,
+        heInc.mono (U.property.le.trans deleteEdges_le), heSdiff.2⟩
   exact ⟨subset_union_left, hF₁_sub, hF₁_fin, hConn₁, hincU, hEdges, hVerts⟩
 
 /-- When `C` is one-ended, `C.edgeCompl (absorbFiniteSet C F₀)` equals the unique infinite-edge
@@ -484,30 +492,32 @@ theorem edgeCompl_absorbFiniteSet_of_oneEnded {C : Graph α β} (hC : C.Connecte
     (hE : E(C).Infinite) (hend : C.edgeEndCount = 1) {F₀ : Set β}
     (hF₀E : F₀ ⊆ E(C)) (hF₀ : F₀.Finite) (hConn₀ : (C.edgeInduce F₀).Connected) :
     let F₁ := absorbFiniteSet C F₀
-    ∃ U : (C.deleteEdges F₀).ConnectedComponent, E(U.1).Infinite ∧ C.edgeCompl F₁ = U.1 ∧
+    ∃ U : (C.deleteEdges F₀).ConnectedComponent, E(U.val).Infinite ∧ C.edgeCompl F₁ = U.val ∧
       (C.edgeCompl F₁).Connected ∧ E(C.edgeCompl F₁).Infinite ∧
       (C.edgeCompl F₁).edgeEndCount = 1 := by
   obtain ⟨_, _, hF₁_fin, _, _, hEdges, hVerts⟩ := absorbFiniteSet_props hC hF₀E hF₀ hConn₀
   let F₁ := absorbFiniteSet C F₀
   have _ : Finite (C.deleteEdges F₀).ConnectedComponent :=
     hC.finite_connectedComponent_deleteEdges hF₀
-  have hcard1 : ENat.card {D : (C.deleteEdges F₀).ConnectedComponent // E(D.1).Infinite} = 1 := by
+  have hcard1 : ENat.card {D : (C.deleteEdges F₀).ConnectedComponent // E(D.val).Infinite} = 1 := by
     rw [← infCompCount_def]
     exact le_antisymm (hend ▸ C.infCompCount_le_edgeEndCount hF₀) (hC.one_le_infCompCount hE hF₀)
   obtain ⟨⟨U, hUinf⟩⟩ := (ENat.one_le_card_iff_nonempty _).mp (by rw [hcard1])
-  have hnat1 : Nat.card {D : (C.deleteEdges F₀).ConnectedComponent // E(D.1).Infinite} = 1 := by
+  have hnat1 : Nat.card {D : (C.deleteEdges F₀).ConnectedComponent // E(D.val).Infinite} = 1 := by
     rw [ENat.card_eq_coe_natCard] at hcard1; exact_mod_cast hcard1
-  have _ : Subsingleton {D : (C.deleteEdges F₀).ConnectedComponent // E(D.1).Infinite} :=
+  have _ : Subsingleton {D : (C.deleteEdges F₀).ConnectedComponent // E(D.val).Infinite} :=
     Finite.card_le_one_iff_subsingleton.mp (by omega)
-  have hEqU : C.edgeCompl F₁ = U.1 := by
-    refine (Compatible.of_le_le (C.edgeCompl_le F₁) (U.2.le.trans deleteEdges_le)).ext ?_ ?_
+  have hEqU : C.edgeCompl F₁ = U.val := by
+    refine (Compatible.of_le_le (C.edgeCompl_le F₁) (U.property.le.trans deleteEdges_le)).ext ?_ ?_
     · rw [hVerts]; ext v; simp only [mem_iUnion]
-      exact ⟨fun ⟨D, hv⟩ ↦ (congrArg (fun X ↦ v ∈ V(X.1.1)) (Subsingleton.elim D ⟨U, hUinf⟩)) ▸ hv,
+      exact ⟨fun ⟨D, hv⟩ ↦ (congrArg (fun X ↦ v ∈ V(X.val.val))
+          (Subsingleton.elim D ⟨U, hUinf⟩)) ▸ hv,
         fun hv ↦ ⟨⟨U, hUinf⟩, hv⟩⟩
     · rw [edgeSet_edgeCompl, hEdges]; ext e; simp only [mem_iUnion]
-      exact ⟨fun ⟨D, he⟩ ↦ (congrArg (fun X ↦ e ∈ E(X.1.1)) (Subsingleton.elim D ⟨U, hUinf⟩)) ▸ he,
+      exact ⟨fun ⟨D, he⟩ ↦ (congrArg (fun X ↦ e ∈ E(X.val.val))
+          (Subsingleton.elim D ⟨U, hUinf⟩)) ▸ he,
         fun he ↦ ⟨⟨U, hUinf⟩, he⟩⟩
-  exact ⟨U, hUinf, hEqU, hEqU ▸ U.2.connected, hEqU ▸ hUinf,
+  exact ⟨U, hUinf, hEqU, hEqU ▸ U.property.connected, hEqU ▸ hUinf,
     (C.edgeEndCount_edgeCompl hF₁_fin).trans hend⟩
 
 /-- Additivity `(C.edgeCompl F).degree x + (C.edgeInduce F).degree x = C.degree x` for finite
@@ -642,7 +652,7 @@ private theorem pair_step_in_oneEnded {G : Graph α β} {F : Set β} (hF : F.Fin
         ⟨e, (U.edgeCompl_inc A).mpr ⟨hi, hnA⟩⟩
   have hOddSub : {z ∈ V(U.edgeCompl A) | Odd ((G.edgeInduce (F ∪ A)).degree z)} ⊆
       OddU \ {z₁, z₂} := fun z ⟨hzU', hoddFA⟩ ↦ by
-    have hzW : z ∈ V(W.1) := hEqW ▸ hzU'
+    have hzW : z ∈ V(W.val) := hEqW ▸ hzU'
     have hzU : z ∈ V(U) := (U.edgeCompl_le A).vertexSet_mono hzU'
     have hdegA_eq_EP : (G.edgeInduce A).degree z = (G.edgeInduce EP).degree z := by
       refine degree_eq_of_incidenceSet_eq (G.edgeInduce_le A) (G.edgeInduce_le EP) ?_

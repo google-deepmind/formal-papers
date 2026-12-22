@@ -47,6 +47,11 @@ conditional variance formulas as well as optimal `L²` prediction bounds.
 * `ProbabilityTheory.condVar_fin_zero_ae_eq`, `ProbabilityTheory.condVar_fin_one_self_ae_eq_zero`,
   and `ProbabilityTheory.condVar_gaussianReal_std_witness`: base-case (`n = 0`), sharpness
   (`n = 1`, `Y 0 = X`), and standard Gaussian non-vacuity witnesses.
+
+## References
+
+* Xiaohong Lan, Yimin Xiao, *Strong Local Nondeterminism of Spherical Fractional Brownian
+  Motion*, arXiv:1707.05021 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -69,7 +69,7 @@ lemma coe_linearIsometryEquivToUnitary (e : H ≃ₗᵢ[ℂ] H) :
 lemma star_linearIsometryEquivToUnitary (e : H ≃ₗᵢ[ℂ] H) :
     star (linearIsometryEquivToUnitary e) = linearIsometryEquivToUnitary e.symm := by
   ext1
-  change (linearIsometryEquivToUnitary e).1.adjoint = (linearIsometryEquivToUnitary e.symm).1
+  change (linearIsometryEquivToUnitary e).val.adjoint = (linearIsometryEquivToUnitary e.symm).val
   rw [coe_linearIsometryEquivToUnitary, coe_linearIsometryEquivToUnitary]
   exact LinearIsometryEquiv.adjoint_toLinearMap_eq_symm e
 

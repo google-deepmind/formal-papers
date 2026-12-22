@@ -225,7 +225,7 @@ theorem exists_bounded_pieces {a b k : ℕ} (L : TwoStepLaw a b)
             ((∑ q : Fin l.length, if p < q then (l.get q).2 • L.ω (e c) (e (l.get q).1) else 0) -
              (∑ q : Fin l.length, if q < p then (l.get q).2 • L.ω (e c) (e (l.get q).1) else 0))
         let F : (J → ℝ) →ₗ[ℝ] (ℝ × (Fin b → ℝ)) :=
-          { toFun := fun v ↦ (∑ p : J, v p, ∑ p : J, v p • coeff p.1)
+          { toFun := fun v ↦ (∑ p : J, v p, ∑ p : J, v p • coeff p.val)
             map_add' := fun u v ↦ by
               apply Prod.ext
               · simp [Finset.sum_add_distrib]
@@ -244,7 +244,8 @@ theorem exists_bounded_pieces {a b k : ℕ} (L : TwoStepLaw a b)
           omega
         obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
         have hv_sum0 : ∑ p : J, v p = 0 := congrArg Prod.fst (LinearMap.mem_ker.mp hv_ker)
-        have hv_z0 : ∑ p : J, v p • coeff p.1 = 0 := congrArg Prod.snd (LinearMap.mem_ker.mp hv_ker)
+        have hv_z0 : ∑ p : J, v p • coeff p.val = 0 :=
+            congrArg Prod.snd (LinearMap.mem_ker.mp hv_ker)
         -- Since ∑ v_p = 0 and v ≠ 0, some v_p < 0
         have hex_neg : ∃ p : J, v p < 0 := by
           by_contra! hall
@@ -255,10 +256,10 @@ theorem exists_bounded_pieces {a b k : ℕ} (L : TwoStepLaw a b)
         have hnegJ_ne : negJ.Nonempty := by
           obtain ⟨p, hp⟩ := hex_neg; exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩⟩
         obtain ⟨p₀, hp₀_mem, hp₀_min⟩ :=
-          negJ.exists_min_image (fun p : J ↦ -(l.get p.1).2 / v p) hnegJ_ne
+          negJ.exists_min_image (fun p : J ↦ -(l.get p.val).2 / v p) hnegJ_ne
         have hvp₀_neg : v p₀ < 0 := (Finset.mem_filter.mp hp₀_mem).2
-        let α : ℝ := -(l.get p₀.1).2 / v p₀
-        have hα_pos : 0 < α := div_pos_of_neg_of_neg (neg_lt_zero.mpr (hpos p₀.1)) hvp₀_neg
+        let α : ℝ := -(l.get p₀.val).2 / v p₀
+        have hα_pos : 0 < α := div_pos_of_neg_of_neg (neg_lt_zero.mpr (hpos p₀.val)) hvp₀_neg
         let vExt (p : Fin l.length) : ℝ := if h : p ∈ J then v ⟨p, h⟩ else 0
         have hvExt_sum0 : ∑ p : Fin l.length, vExt p = 0 := by
           have : ∑ p : Fin l.length, vExt p = ∑ p ∈ J, vExt p := by
@@ -290,9 +291,9 @@ theorem exists_bounded_pieces {a b k : ℕ} (L : TwoStepLaw a b)
           · simp only [vExt, hpJ, ↓reduceDIte, mul_zero, add_zero]
             exact (hpos p).le
         have hl₂_zero : ∃ x ∈ l₂, x.2 = 0 := by
-          refine ⟨((l.get p₀.1).1, (l.get p₀.1).2 + α * vExt p₀.1),
-            List.mem_ofFn.mpr ⟨p₀.1, rfl⟩, ?_⟩
-          simp only [vExt, p₀.2, ↓reduceDIte, α]
+          refine ⟨((l.get p₀.val).1, (l.get p₀.val).2 + α * vExt p₀.val),
+            List.mem_ofFn.mpr ⟨p₀.val, rfl⟩, ?_⟩
+          simp only [vExt, p₀.property, ↓reduceDIte, α]
           rw [div_mul_cancel₀ _ hvp₀_neg.ne]
           ring
         have hl₂_cost : contCost l₂ = contCost l := by
@@ -443,7 +444,7 @@ theorem exists_bounded_pieces {a b k : ℕ} (L : TwoStepLaw a b)
                 · simp only [vExt, hpJ, ↓reduceDIte, mul_zero, zero_mul, zero_smul, ite_self,
                     Finset.sum_const_zero, sub_self, smul_zero, add_zero]
               rw [hcombine]
-              have hsumJ : ∑ p : Fin l.length, vExt p • coeff p = ∑ p : J, v p • coeff p.1 := by
+              have hsumJ : ∑ p : Fin l.length, vExt p • coeff p = ∑ p : J, v p • coeff p.val := by
                 have : ∑ p : Fin l.length, vExt p • coeff p = ∑ p ∈ J, vExt p • coeff p := by
                   symm; exact Finset.sum_subset (Finset.subset_univ J) fun p _ hp ↦ by
                     simp [vExt, hp]
@@ -766,7 +767,7 @@ radius `n`. -/
 theorem mem_contBall_of_mem_wordBall {G : Type*} [Group G] [DecidableEq G]
     (E : TwoStepEmbedding G) {S : Finset G} {k : ℕ}
     (τ : Fin k ≃ Group.symmUnitFinset S) {n : ℕ} {g : G} (hg : g ∈ Group.wordBall S n) :
-    E.Φ g ∈ contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2) (n : ℝ) := by
+    E.Φ g ∈ contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2) (n : ℝ) := by
   induction n generalizing g with
   | zero =>
     rw [Group.wordBall_zero, Finset.mem_singleton] at hg
@@ -787,7 +788,7 @@ theorem mem_contBall_of_mem_wordBall {G : Type*} [Group G] [DecidableEq G]
       linarith
     · rw [evalCont_append, hl_eval, E.map_mul]
       congr 1
-      have hτ : (τ idx).1 = s := by simp [idx]
+      have hτ : (τ idx).val = s := by simp [idx]
       simp [evalCont_cons, evalCont_nil, E.law.mul_zero, hτ]
 
 private lemma prod_wordBall_of_forall {G : Type*} [Group G] [DecidableEq G] {S : Finset G}
@@ -837,9 +838,9 @@ theorem exists_wordBall_of_contBall {G : Type*} [Group G] [DecidableEq G]
     (E : TwoStepEmbedding G) {S : Finset G} (hS : Subgroup.closure (S : Set G) = ⊤)
     {k : ℕ} (τ : Fin k ≃ Group.symmUnitFinset S) :
     ∃ C_sand : ℕ, ∀ (n : ℕ) (g : G),
-      E.Φ g ∈ contBall E.law (fun i ↦ (E.Φ (τ i).1).1) (fun i ↦ (E.Φ (τ i).1).2) (n : ℝ) →
+      E.Φ g ∈ contBall E.law (fun i ↦ (E.Φ (τ i).val).1) (fun i ↦ (E.Φ (τ i).val).2) (n : ℝ) →
       g ∈ Group.wordBall S (n + C_sand) := by
-  let gGen : Fin k → G := fun i ↦ (τ i).1
+  let gGen : Fin k → G := fun i ↦ (τ i).val
   let e : Fin k → (Fin E.a → ℝ) := fun i ↦ (E.Φ (gGen i)).1
   let z : Fin k → (Fin E.b → ℝ) := fun i ↦ (E.Φ (gGen i)).2
   let N₀ : ℕ := k * (E.b + 1)
@@ -936,8 +937,9 @@ theorem exists_wordBall_of_contBall {G : Type*} [Group G] [DecidableEq G]
       intro x hx
       have hx' : x ∈ raw := hperm.subset hx
       obtain ⟨r, _, rfl⟩ := List.mem_map.mp hx'
-      exact ⟨(τ (idx r)).2, Nat.sub_le _ _⟩
-    obtain ⟨w, hw_ball, hw_eq⟩ := exists_block_insert_word h2 (τ (idx s)).2 sorted (m s) hpw hmem_s
+      exact ⟨(τ (idx r)).property, Nat.sub_le _ _⟩
+    obtain ⟨w, hw_ball, hw_eq⟩ :=
+        exists_block_insert_word h2 (τ (idx s)).property sorted (m s) hpw hmem_s
     have hlen_le : sorted.length ≤ L := by
       rw [hperm.length_eq]
       calc raw.length = ((List.finRange L).filter fun r ↦ r < s).length := List.length_map _

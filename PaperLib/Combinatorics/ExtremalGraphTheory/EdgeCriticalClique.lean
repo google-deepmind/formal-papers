@@ -5,15 +5,16 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.ExtremalGraphTheory.BookGraph
 public import PaperLib.Combinatorics.ExtremalGraphTheory.EdgeCriticalStability
 public import PaperLib.Combinatorics.ExtremalGraphTheory.GeneralizedTuran
 public import PaperLib.Combinatorics.ExtremalGraphTheory.TuranGood
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 
+import PaperLib.Combinatorics.ExtremalGraphTheory.BookGraph
 import PaperLib.Combinatorics.ExtremalGraphTheory.CompleteMultipartiteTuran
 import PaperLib.Combinatorics.ExtremalGraphTheory.GraphRemovalTuran
 import PaperLib.Combinatorics.ExtremalGraphTheory.ZykovMultipartite
+import PaperLib.Combinatorics.ExtremalGraphTheory.ZykovSymmetrization
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
@@ -29,7 +30,8 @@ import TauCeti.Combinatorics.SimpleGraph.Counting
 
 This module develops lower bounds for copies of colorable patterns in Turán graphs, Gerbner's
 clique-count stability theorem for non-`ℓ`-colorable graphs avoiding an edge-critical
-`(ℓ + 1)`-chromatic graph `F`, and the exact Ma–Qiu theorem for `ex(n, K_r, F)` (`1 ≤ r ≤ ℓ`):
+`(ℓ + 1)`-chromatic graph `F`, and the exact Ma–Qiu theorem (including uniqueness of `T_ℓ(n)`)
+for `ex(n, K_r, F)` (`1 ≤ r ≤ ℓ`):
 
 1. `SimpleGraph.exists_mul_pow_le_copyCount_turanGraph`: every `r`-colorable finite pattern `H`
    (`1 ≤ r`) appears at least `c * n ^ |V(H)|` times in `turanGraph n r` for all large `n`.
@@ -38,9 +40,10 @@ clique-count stability theorem for non-`ℓ`-colorable graphs avoiding an edge-c
    `F`-free graph `G` with `¬ G.Colorable ℓ` has at least `c * n ^ (r - 1)` fewer `K_r` copies
    than `turanGraph n ℓ` for all large `n`.
 3. `SimpleGraph.eventually_generalizedExtremalNumber_top_of_isEdgeCritical`,
-   `SimpleGraph.isTuranGood_top_of_isEdgeCritical`: Ma–Qiu's exact clique Turán theorem for
-   edge-critical forbidden graphs (`1 ≤ r ≤ ℓ`).
-4. Concrete witnesses on `C_5` and `B_2`.
+   `SimpleGraph.isTuranGood_top_of_isEdgeCritical`,
+   `SimpleGraph.eventually_isIso_turanGraph_of_isEdgeCritical`: Ma–Qiu's exact clique Turán theorem
+   and uniqueness of `turanGraph n ℓ` for edge-critical forbidden graphs (`1 ≤ r ≤ ℓ`, uniqueness
+   for `2 ≤ r ≤ ℓ`).
 
 ## Main declarations
 
@@ -48,8 +51,15 @@ clique-count stability theorem for non-`ℓ`-colorable graphs avoiding an edge-c
 * `SimpleGraph.exists_copyCount_top_sub_ge_of_isEdgeCritical`
 * `SimpleGraph.eventually_generalizedExtremalNumber_top_of_isEdgeCritical`
 * `SimpleGraph.isTuranGood_top_of_isEdgeCritical`
-* `SimpleGraph.cycleGraph_five_edgeCritical_clique_witness`
-* `SimpleGraph.bookGraph_two_edgeCritical_clique_witness`
+* `SimpleGraph.eventually_isIso_turanGraph_of_isEdgeCritical`
+
+## References
+
+* J. Ma and Y. Qiu, *Some sharp results on the generalized Turán numbers*, European J. Combin.
+  **84** (2020), 103026.
+* D. Gerbner and C. Palmer, *Counting copies of a fixed subgraph in F-free graphs*, European J.
+  Combin. **82** (2019), 103001.
+* Dániel Gerbner, *On Turán-good graphs*, arXiv:2012.12646 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,19 +95,19 @@ private lemma card_turanClass_ge {n r : ℕ} (hr : 1 ≤ r) (i : Fin r) :
 private lemma card_turanClass_le {n r : ℕ} (hr : 1 ≤ r) (i : Fin r) :
     (Finset.univ.filter fun v : Fin n ↦ v.val % r = i.val).card ≤ n / r + 1 := by
   let S := Finset.univ.filter fun v : Fin n ↦ v.val % r = i.val
-  have hinj : Function.Injective (fun v : S ↦ (⟨v.1.val / r, by
+  have hinj : Function.Injective (fun v : S ↦ (⟨v.val.val / r, by
       have hdiv := Nat.div_add_mod n r
-      have hlt : v.1.val < n := v.1.isLt
+      have hlt : v.val.val < n := v.val.isLt
       have hmod : n % r < r := Nat.mod_lt n hr
       rw [Nat.div_lt_iff_lt_mul hr]
       nlinarith⟩ : Fin (n / r + 1))) := fun v₁ v₂ hEq ↦ by
-    have hv₁ := (Finset.mem_filter.mp v₁.2).2
-    have hv₂ := (Finset.mem_filter.mp v₂.2).2
-    have hdiv : v₁.1.val / r = v₂.1.val / r := congrArg Fin.val hEq
+    have hv₁ := (Finset.mem_filter.mp v₁.property).2
+    have hv₂ := (Finset.mem_filter.mp v₂.property).2
+    have hdiv : v₁.val.val / r = v₂.val.val / r := congrArg Fin.val hEq
     exact Subtype.ext (Fin.ext (by
-      calc v₁.1.val = r * (v₁.1.val / r) + v₁.1.val % r := (Nat.div_add_mod _ _).symm
-        _ = r * (v₂.1.val / r) + v₂.1.val % r := by rw [hdiv, hv₁, hv₂]
-        _ = v₂.1.val := Nat.div_add_mod _ _))
+      calc v₁.val.val = r * (v₁.val.val / r) + v₁.val.val % r := (Nat.div_add_mod _ _).symm
+        _ = r * (v₂.val.val / r) + v₂.val.val % r := by rw [hdiv, hv₁, hv₂]
+        _ = v₂.val.val := Nat.div_add_mod _ _))
   simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
 
 /-- For every `r`-colorable finite pattern `H` (`1 ≤ r`), `turanGraph n r` contains at least
@@ -127,35 +137,35 @@ theorem exists_mul_pow_le_copyCount_turanGraph {W : Type*} [Fintype W]
   let F := ∀ i : Fin r, partH i ↪ partT i
   let mkCopy : F → H.Copy (turanGraph n r) := fun f ↦
     { toHom :=
-        { toFun := fun w ↦ (f (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).1
+        { toFun := fun w ↦ (f (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).val
           map_rel' := by
             intro u v huv
             rw [turanGraph_adj]
-            have hu_mem := (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).2
-            have hv_mem := (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).2
+            have hu_mem := (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).property
+            have hv_mem := (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).property
             rw [(Finset.mem_filter.mp hu_mem).2, (Finset.mem_filter.mp hv_mem).2]
             exact Fin.val_ne_of_ne (C.valid huv) }
       injective' := fun u v hEq ↦ by
-        have hEq' : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).1 =
-            (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).1 := hEq
-        have hu_mem := (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).2
-        have hv_mem := (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).2
-        have hu_val : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).1.1 % r =
-            (C u).1 := (Finset.mem_filter.mp hu_mem).2
-        have hv_val : (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).1.1 % r =
-            (C v).1 := (Finset.mem_filter.mp hv_mem).2
+        have hEq' : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).val =
+            (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).val := hEq
+        have hu_mem := (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).property
+        have hv_mem := (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).property
+        have hu_val : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).val.val % r =
+            (C u).val := (Finset.mem_filter.mp hu_mem).2
+        have hv_val : (f (C v) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).val.val % r =
+            (C v).val := (Finset.mem_filter.mp hv_mem).2
         have hmod : (C u).val = (C v).val := by
           calc (C u).val = (f (C u) ⟨u, Finset.mem_filter.mpr
-                ⟨Finset.mem_univ u, rfl⟩⟩).1.1 % r := hu_val.symm
+                ⟨Finset.mem_univ u, rfl⟩⟩).val.val % r := hu_val.symm
             _ = (f (C v) ⟨v, Finset.mem_filter.mpr
-                ⟨Finset.mem_univ v, rfl⟩⟩).1.1 % r := by rw [congrArg Fin.val hEq']
+                ⟨Finset.mem_univ v, rfl⟩⟩).val.val % r := by rw [congrArg Fin.val hEq']
             _ = (C v).val := hv_val
         have hC : C u = C v := Fin.ext hmod
         have hf_congr : ∀ {i₁ i₂ : Fin r}, i₁ = i₂ → ∀ (h₁ : v ∈ partH i₁) (h₂ : v ∈ partH i₂),
-            (f i₁ ⟨v, h₁⟩).1 = (f i₂ ⟨v, h₂⟩).1 := by
+            (f i₁ ⟨v, h₁⟩).val = (f i₂ ⟨v, h₂⟩).val := by
           rintro i₁ _ rfl h₁ h₂; rfl
-        have hEq'' : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).1 =
-            (f (C u) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hC.symm⟩⟩).1 :=
+        have hEq'' : (f (C u) ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, rfl⟩⟩).val =
+            (f (C u) ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hC.symm⟩⟩).val :=
           hEq'.trans (hf_congr hC.symm _ _)
         exact congrArg Subtype.val ((f (C u)).injective (Subtype.ext hEq'')) }
   have hmk_inj : Function.Injective mkCopy := fun f₁ f₂ hEq ↦ by
@@ -166,14 +176,14 @@ theorem exists_mul_pow_le_copyCount_turanGraph {W : Type*} [Fintype W]
     dsimp only [mkCopy] at hval
     have hf₁_congr : ∀ {i₁ i₂ : Fin r}, i₁ = i₂ →
         ∀ (h₁ : w ∈ partH i₁) (h₂ : w ∈ partH i₂),
-        (f₁ i₁ ⟨w, h₁⟩).1 = (f₁ i₂ ⟨w, h₂⟩).1 := by
+        (f₁ i₁ ⟨w, h₁⟩).val = (f₁ i₂ ⟨w, h₂⟩).val := by
       rintro i₁ _ rfl h₁ h₂; rfl
     have hf₂_congr : ∀ {i₁ i₂ : Fin r}, i₁ = i₂ →
         ∀ (h₁ : w ∈ partH i₁) (h₂ : w ∈ partH i₂),
-        (f₂ i₁ ⟨w, h₁⟩).1 = (f₂ i₂ ⟨w, h₂⟩).1 := by
+        (f₂ i₁ ⟨w, h₁⟩).val = (f₂ i₂ ⟨w, h₂⟩).val := by
       rintro i₁ _ rfl h₁ h₂; rfl
-    have h1 : (f₁ (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).1 =
-        (f₂ (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).1 := hval
+    have h1 : (f₁ (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).val =
+        (f₂ (C w) ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩).val := hval
     exact (hf₁_congr hCi.symm hw _).trans (h1.trans (hf₂_congr hCi _ hw))
   have hcard_F : Fintype.card F = ∏ i : Fin r, (partT i).card.descFactorial (partH i).card := by
     rw [Fintype.card_pi]
@@ -184,7 +194,7 @@ theorem exists_mul_pow_le_copyCount_turanGraph {W : Type*} [Fintype W]
       rw [← card_injective_hom_eq_labelledCopyCount, Fintype.card_eq_nat_card]
       exact Nat.card_le_card_of_injective
         (fun f : F ↦ ⟨(mkCopy f).toHom, (mkCopy f).injective⟩)
-        (fun _ _ hEq ↦ hmk_inj (Copy.ext fun w ↦ congrArg (fun p ↦ p.1 w) hEq))
+        (fun _ _ hEq ↦ hmk_inj (Copy.ext fun w ↦ congrArg (fun p ↦ p.val w) hEq))
     exact_mod_cast hnat
   have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast hr
   have hterm_ge : ∀ i : Fin r,
@@ -279,7 +289,7 @@ private lemma card_cliqueFinset_eq_add_induce_compl {V : Type*} [Fintype V] [Dec
           refine ⟨fun a ha b hb hab ↦ hScl.isClique (Finset.mem_subtype.mp ha)
             (Finset.mem_subtype.mp hb) (fun h ↦ hab (Subtype.ext h)), ?_⟩
           rw [← hScl.card_eq]
-          exact Finset.card_bij (fun a _ ↦ a.1) (fun a ha ↦ Finset.mem_subtype.mp ha)
+          exact Finset.card_bij (fun a _ ↦ a.val) (fun a ha ↦ Finset.mem_subtype.mp ha)
             (fun _ _ _ _ h ↦ Subtype.ext h) (fun b hb ↦
               ⟨⟨b, fun hbx ↦ hnot (hbx ▸ hb)⟩, Finset.mem_subtype.mpr hb, rfl⟩)⟩
       invFun := fun ⟨T, hT⟩ ↦
@@ -292,7 +302,7 @@ private lemma card_cliqueFinset_eq_add_induce_compl {V : Type*} [Fintype V] [Dec
             by rw [Finset.card_map, (mem_cliqueFinset_iff.mp hT).card_eq]⟩,
             fun hx ↦ by
               rcases Finset.mem_map.mp hx with ⟨a, _, ha⟩
-              exact a.2 ha⟩⟩
+              exact a.property ha⟩⟩
       left_inv := fun ⟨S, hS⟩ ↦ Subtype.ext (Finset.ext fun v ↦ by
         simp only [Finset.mem_map, Finset.mem_subtype, Function.Embedding.coeFn_mk, Subtype.exists]
         exact ⟨fun ⟨_, _, hvS, rfl⟩ ↦ hvS,
@@ -301,7 +311,7 @@ private lemma card_cliqueFinset_eq_add_induce_compl {V : Type*} [Fintype V] [Dec
         simp only [Finset.mem_subtype, Finset.mem_map, Function.Embedding.coeFn_mk, Subtype.exists]
         exact ⟨fun ⟨a, ha, hvT, hvEq⟩ ↦ (show (⟨a, ha⟩ : ({x}ᶜ : Set V)) = v from
             Subtype.ext hvEq) ▸ hvT,
-          fun hvT ↦ ⟨v.1, v.2, hvT, rfl⟩⟩) }
+          fun hvT ↦ ⟨v.val, v.property, hvT, rfl⟩⟩) }
   exact Fintype.card_congr φ
 
 private lemma card_filter_mem_cliqueFinset_le_neighbor {V : Type*} [Fintype V] [DecidableEq V]
@@ -310,7 +320,7 @@ private lemma card_filter_mem_cliqueFinset_le_neighbor {V : Type*} [Fintype V] [
       #((G.induce (G.neighborSet x)).cliqueFinset (r - 1)) := by
   classical
   let φ (S : Finset V) : Finset (G.neighborSet x) :=
-    Finset.univ.filter fun v : G.neighborSet x ↦ v.1 ∈ S
+    Finset.univ.filter fun v : G.neighborSet x ↦ v.val ∈ S
   refine Finset.card_le_card_of_injOn φ ?_ ?_
   · intro S hS
     obtain ⟨hScl, hxS⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hS)
@@ -320,10 +330,10 @@ private lemma card_filter_mem_cliqueFinset_le_neighbor {V : Type*} [Fintype V] [
     · simp only [Finset.mem_coe, φ, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
       exact hSN.isClique ha hb fun h ↦ hab (Subtype.ext h)
     · have hbij : #(φ S) = #(S.erase x) := by
-        refine Finset.card_bij (fun v _ ↦ v.1) (fun v hv ↦ ?_)
+        refine Finset.card_bij (fun v _ ↦ v.val) (fun v hv ↦ ?_)
           (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_)
-        · have hvS : v.1 ∈ S := (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
-          exact Finset.mem_erase.mpr ⟨(G.ne_of_adj v.2).symm, hvS⟩
+        · have hvS : v.val ∈ S := (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
+          exact Finset.mem_erase.mpr ⟨(G.ne_of_adj v.property).symm, hvS⟩
         · obtain ⟨hwne, hwS⟩ := Finset.mem_erase.mp hw
           exact ⟨⟨w, hSN.isClique hxS hwS hwne.symm⟩,
             Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwS⟩), rfl⟩
@@ -350,7 +360,7 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
     #((turanGraph n k).cliqueFinset s) ≤ k.choose s * (n / k + 1) ^ s := by
   classical
   let part (S : Finset (Fin n)) : Finset (Fin k) :=
-    S.image fun v : Fin n ↦ ⟨v.1 % k, Nat.mod_lt v.1 hk⟩
+    S.image fun v : Fin n ↦ ⟨v.val % k, Nat.mod_lt v.val hk⟩
   have hpart_mem : ∀ S ∈ (turanGraph n k).cliqueFinset s,
       part S ∈ (Finset.univ : Finset (Fin k)).powersetCard s := fun S hS ↦ by
     have hSN := mem_cliqueFinset_iff.mp hS
@@ -368,21 +378,21 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
     intro I hI
     have hIcard : #I = s := (Finset.mem_powersetCard.mp hI).2
     let bucket (i : Fin k) : Finset (Fin n) :=
-      Finset.univ.filter fun v : Fin n ↦ v.1 % k = i.1
-    let F := ∀ i : I, bucket i.1
+      Finset.univ.filter fun v : Fin n ↦ v.val % k = i.val
+    let F := ∀ i : I, bucket i.val
     have hfib_le :
         #(((turanGraph n k).cliqueFinset s).filter fun S ↦ part S = I) ≤ Fintype.card F := by
       have hmap_ex : ∀ {S : Finset (Fin n)},
           S ∈ ((turanGraph n k).cliqueFinset s).filter (fun S ↦ part S = I) →
-          ∀ i : I, ∃ v ∈ S, v.1 % k = i.1.1 := by
+          ∀ i : I, ∃ v ∈ S, v.val % k = i.val.val := by
         intro S hS i
         have hpart : part S = I := (Finset.mem_filter.mp hS).2
-        have hi_mem : i.1 ∈ part S := hpart ▸ i.2
+        have hi_mem : i.val ∈ part S := hpart ▸ i.property
         obtain ⟨v, hvS, hvEq⟩ := Finset.mem_image.mp hi_mem
         exact ⟨v, hvS, congrArg Fin.val hvEq⟩
       let g (S : ((turanGraph n k).cliqueFinset s).filter (fun S ↦ part S = I)) : F := fun i ↦
-        ⟨(hmap_ex S.2 i).choose, Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, (hmap_ex S.2 i).choose_spec.2⟩⟩
+        ⟨(hmap_ex S.property i).choose, Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, (hmap_ex S.property i).choose_spec.2⟩⟩
       rw [← Fintype.card_coe]
       refine Fintype.card_le_of_injective g ?_
       intro ⟨S₁, hS₁⟩ ⟨S₂, hS₂⟩ hEq
@@ -391,10 +401,10 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
       have hp₁ : part S₁ = I := (Finset.mem_filter.mp hS₁).2
       have hp₂ : part S₂ = I := (Finset.mem_filter.mp hS₂).2
       refine Subtype.ext (Finset.ext fun v ↦ ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩)
-      · have hi_mem : (⟨v.1 % k, Nat.mod_lt v.1 hk⟩ : Fin k) ∈ I :=
+      · have hi_mem : (⟨v.val % k, Nat.mod_lt v.val hk⟩ : Fin k) ∈ I :=
           hp₁ ▸ Finset.mem_image_of_mem _ hv
-        let i : I := ⟨⟨v.1 % k, Nat.mod_lt v.1 hk⟩, hi_mem⟩
-        have hgi := congrArg (fun f : F ↦ (f i).1) hEq
+        let i : I := ⟨⟨v.val % k, Nat.mod_lt v.val hk⟩, hi_mem⟩
+        have hgi := congrArg (fun f : F ↦ (f i).val) hEq
         dsimp only [g] at hgi
         have hw₁_mem := (hmap_ex hS₁ i).choose_spec.1
         have hw₁_mod := (hmap_ex hS₁ i).choose_spec.2
@@ -403,10 +413,10 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
           by_contra hne
           exact (hcl₁.isClique hv hw₁_mem hne) hw₁_mod.symm
         exact hv_eq_w₁ ▸ hgi ▸ hw₂_mem
-      · have hi_mem : (⟨v.1 % k, Nat.mod_lt v.1 hk⟩ : Fin k) ∈ I :=
+      · have hi_mem : (⟨v.val % k, Nat.mod_lt v.val hk⟩ : Fin k) ∈ I :=
           hp₂ ▸ Finset.mem_image_of_mem _ hv
-        let i : I := ⟨⟨v.1 % k, Nat.mod_lt v.1 hk⟩, hi_mem⟩
-        have hgi := congrArg (fun f : F ↦ (f i).1) hEq
+        let i : I := ⟨⟨v.val % k, Nat.mod_lt v.val hk⟩, hi_mem⟩
+        have hgi := congrArg (fun f : F ↦ (f i).val) hEq
         dsimp only [g] at hgi
         have hw₁_mem := (hmap_ex hS₁ i).choose_spec.1
         have hw₂_mem := (hmap_ex hS₂ i).choose_spec.1
@@ -417,11 +427,11 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
         exact hv_eq_w₂ ▸ hgi.symm ▸ hw₁_mem
     have hF_card : Fintype.card F ≤ (n / k + 1) ^ s := by
       rw [Fintype.card_pi]
-      calc ∏ i : I, Fintype.card (bucket i.1)
-          = ∏ i : I, #(bucket i.1) := by
+      calc ∏ i : I, Fintype.card (bucket i.val)
+          = ∏ i : I, #(bucket i.val) := by
             refine Finset.prod_congr rfl fun i _ ↦ Fintype.card_coe _
         _ ≤ ∏ _i : I, (n / k + 1) :=
-            Finset.prod_le_prod fun i _ ↦ card_turanClass_le hk i.1
+            Finset.prod_le_prod fun i _ ↦ card_turanClass_le hk i.val
         _ = (n / k + 1) ^ s := by
             rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe, hIcard]
     exact hfib_le.trans hF_card
@@ -435,9 +445,9 @@ private lemma card_cliqueFinset_turanGraph_le {n k s : ℕ} (hk : 1 ≤ k) :
 
 private def turanGraph_induce_compl_last_iso (m ℓ : ℕ) :
     (turanGraph (m + 1) ℓ).induce ({Fin.last m}ᶜ : Set (Fin (m + 1))) ≃g turanGraph m ℓ where
-  toFun v := ⟨v.1.1, by
-    have hlt := v.1.2
-    have hne : v.1.1 ≠ m := fun h ↦ v.2 (Fin.ext h)
+  toFun v := ⟨v.val.val, by
+    have hlt := v.val.isLt
+    have hne : v.val.val ≠ m := fun h ↦ v.property (Fin.ext h)
     omega⟩
   invFun w := ⟨w.castSucc, fun h ↦ by
     have := congrArg Fin.val h
@@ -458,7 +468,7 @@ private lemma choose_mul_pow_le_card_cliqueFinset_turanGraph_sub {m ℓ r : ℕ}
   have hcompl_card :
       #(((turanGraph (m + 1) ℓ).induce ({x}ᶜ : Set (Fin (m + 1)))).cliqueFinset r) =
         #((turanGraph m ℓ).cliqueFinset r) := by
-    rw [← copyCount_top_fin, ← copyCount_top_fin]
+    rw [← copyCount_top_eq_card_cliqueFinset, ← copyCount_top_eq_card_cliqueFinset]
     exact copyCount_iso_congr hiso .refl
   have hsplit := card_cliqueFinset_eq_add_induce_compl (turanGraph (m + 1) ℓ) r x
   rw [hcompl_card] at hsplit
@@ -468,61 +478,61 @@ private lemma choose_mul_pow_le_card_cliqueFinset_turanGraph_sub {m ℓ r : ℕ}
   rw [hdiff_eq]
   let i₀ : Fin ℓ := ⟨m % ℓ, Nat.mod_lt m hℓ⟩
   let bucket (j : Fin ℓ) : Finset (Fin (m + 1)) :=
-    Finset.univ.filter fun v : Fin (m + 1) ↦ v.1 % ℓ = j.1
+    Finset.univ.filter fun v : Fin (m + 1) ↦ v.val % ℓ = j.val
   let P := (Finset.univ.erase i₀).powersetCard (r - 1)
-  let Dom := Σ I : P, ∀ j : I.1, bucket j.1
+  let Dom := Σ I : P, ∀ j : I.val, bucket j.val
   have hDom_ge : (ℓ - 1).choose (r - 1) * (m / ℓ) ^ (r - 1) ≤ Fintype.card Dom := by
     rw [Fintype.card_sigma]
     have hPcard : #P = (ℓ - 1).choose (r - 1) := by
       rw [Finset.card_powersetCard, Finset.card_erase_of_mem (Finset.mem_univ i₀),
         Finset.card_univ, Fintype.card_fin]
-    have hterm : ∀ I : P, (m / ℓ) ^ (r - 1) ≤ Fintype.card (∀ j : I.1, bucket j.1) := by
+    have hterm : ∀ I : P, (m / ℓ) ^ (r - 1) ≤ Fintype.card (∀ j : I.val, bucket j.val) := by
       intro I
-      have hIcard : #I.1 = r - 1 := (Finset.mem_powersetCard.mp I.2).2
+      have hIcard : #I.val = r - 1 := (Finset.mem_powersetCard.mp I.property).2
       rw [Fintype.card_pi]
       calc (m / ℓ) ^ (r - 1)
-          = ∏ _j : I.1, (m / ℓ) := by
+          = ∏ _j : I.val, (m / ℓ) := by
             rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe, hIcard]
-        _ ≤ ∏ j : I.1, #(bucket j.1) := by
+        _ ≤ ∏ j : I.val, #(bucket j.val) := by
             refine Finset.prod_le_prod fun j _ ↦ ?_
-            exact (Nat.div_le_div_right (Nat.le_succ m)).trans (card_turanClass_ge hℓ j.1)
-        _ = ∏ j : I.1, Fintype.card (bucket j.1) := by
+            exact (Nat.div_le_div_right (Nat.le_succ m)).trans (card_turanClass_ge hℓ j.val)
+        _ = ∏ j : I.val, Fintype.card (bucket j.val) := by
             refine Finset.prod_congr rfl fun j _ ↦ (Fintype.card_coe _).symm
     calc (ℓ - 1).choose (r - 1) * (m / ℓ) ^ (r - 1)
         = ∑ _I : P, (m / ℓ) ^ (r - 1) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, hPcard, smul_eq_mul]
-      _ ≤ ∑ I : P, Fintype.card (∀ j : I.1, bucket j.1) := Finset.sum_le_sum fun I _ ↦ hterm I
+      _ ≤ ∑ I : P, Fintype.card (∀ j : I.val, bucket j.val) := Finset.sum_le_sum fun I _ ↦ hterm I
   refine hDom_ge.trans ?_
   let mkS : Dom → ((turanGraph (m + 1) ℓ).cliqueFinset r).filter (x ∈ ·) := fun ⟨I, f⟩ ↦
-    let img := Finset.univ.image fun j : I.1 ↦ (f j).1
-    have hf_mod : ∀ j : I.1, (f j).1.1 % ℓ = j.1.1 := fun j ↦
-      (Finset.mem_filter.mp (f j).2).2
-    have hI_sub : I.1 ⊆ Finset.univ.erase i₀ := (Finset.mem_powersetCard.mp I.2).1
-    have hf_inj : Function.Injective (fun j : I.1 ↦ (f j).1) := fun j₁ j₂ hEq ↦ by
-      have hmod : j₁.1.1 = j₂.1.1 := by
+    let img := Finset.univ.image fun j : I.val ↦ (f j).val
+    have hf_mod : ∀ j : I.val, (f j).val.val % ℓ = j.val.val := fun j ↦
+      (Finset.mem_filter.mp (f j).property).2
+    have hI_sub : I.val ⊆ Finset.univ.erase i₀ := (Finset.mem_powersetCard.mp I.property).1
+    have hf_inj : Function.Injective (fun j : I.val ↦ (f j).val) := fun j₁ j₂ hEq ↦ by
+      have hmod : j₁.val.val = j₂.val.val := by
         rw [← hf_mod j₁, ← hf_mod j₂, congrArg Fin.val hEq]
       exact Subtype.ext (Fin.ext hmod)
     have hx_not : x ∉ img := by
       intro hmem
       obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem
-      have hmod : j.1.1 = m % ℓ := by
+      have hmod : j.val.val = m % ℓ := by
         rw [← hf_mod j, hj]; simp [x]
-      have hj_ne : j.1 ≠ i₀ := (Finset.mem_erase.mp (hI_sub j.2)).1
+      have hj_ne : j.val ≠ i₀ := (Finset.mem_erase.mp (hI_sub j.property)).1
       exact hj_ne (Fin.ext hmod)
     have himg_card : #img = r - 1 := by
       rw [Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_coe,
-        (Finset.mem_powersetCard.mp I.2).2]
+        (Finset.mem_powersetCard.mp I.property).2]
     ⟨insert x img, Finset.mem_filter.mpr ⟨mem_cliqueFinset_iff.mpr ⟨fun a ha b hb hab ↦ by
       simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe, img,
         Finset.mem_image, Finset.mem_univ, true_and] at ha hb
       rw [turanGraph_adj]
       rcases ha with rfl | ⟨j₁, rfl⟩ <;> rcases hb with rfl | ⟨j₂, rfl⟩
       · exact (hab rfl).elim
-      · have hj₂_ne : j₂.1 ≠ i₀ := (Finset.mem_erase.mp (hI_sub j₂.2)).1
+      · have hj₂_ne : j₂.val ≠ i₀ := (Finset.mem_erase.mp (hI_sub j₂.property)).1
         rw [hf_mod j₂]
         intro hEq
         exact hj₂_ne (Fin.ext (by dsimp [i₀]; simp [x, ← hEq]))
-      · have hj₁_ne : j₁.1 ≠ i₀ := (Finset.mem_erase.mp (hI_sub j₁.2)).1
+      · have hj₁_ne : j₁.val ≠ i₀ := (Finset.mem_erase.mp (hI_sub j₁.property)).1
         rw [hf_mod j₁]
         intro hEq
         exact hj₁_ne (Fin.ext (by dsimp [i₀]; simp [x, hEq]))
@@ -534,52 +544,52 @@ private lemma choose_mul_pow_le_card_cliqueFinset_turanGraph_sub {m ℓ r : ℕ}
   rw [← Fintype.card_coe]
   refine Fintype.card_le_of_injective mkS ?_
   rintro ⟨⟨I₁, hI₁⟩, f₁⟩ ⟨⟨I₂, hI₂⟩, f₂⟩ hEq
-  have hS_eq : insert x (Finset.univ.image fun j : I₁ ↦ (f₁ j).1) =
-      insert x (Finset.univ.image fun j : I₂ ↦ (f₂ j).1) :=
+  have hS_eq : insert x (Finset.univ.image fun j : I₁ ↦ (f₁ j).val) =
+      insert x (Finset.univ.image fun j : I₂ ↦ (f₂ j).val) :=
     congrArg Subtype.val hEq
-  have hf₁_mod : ∀ j : I₁, (f₁ j).1.1 % ℓ = j.1.1 := fun j ↦
-    (Finset.mem_filter.mp (f₁ j).2).2
-  have hf₂_mod : ∀ j : I₂, (f₂ j).1.1 % ℓ = j.1.1 := fun j ↦
-    (Finset.mem_filter.mp (f₂ j).2).2
-  have hx_not₁ : x ∉ Finset.univ.image fun j : I₁ ↦ (f₁ j).1 := by
+  have hf₁_mod : ∀ j : I₁, (f₁ j).val.val % ℓ = j.val.val := fun j ↦
+    (Finset.mem_filter.mp (f₁ j).property).2
+  have hf₂_mod : ∀ j : I₂, (f₂ j).val.val % ℓ = j.val.val := fun j ↦
+    (Finset.mem_filter.mp (f₂ j).property).2
+  have hx_not₁ : x ∉ Finset.univ.image fun j : I₁ ↦ (f₁ j).val := by
     intro hmem
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem
-    exact (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp hI₁).1 j.2)).1
+    exact (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp hI₁).1 j.property)).1
       (Fin.ext (by dsimp [i₀]; rw [← hf₁_mod j, hj]; simp [x]))
-  have hx_not₂ : x ∉ Finset.univ.image fun j : I₂ ↦ (f₂ j).1 := by
+  have hx_not₂ : x ∉ Finset.univ.image fun j : I₂ ↦ (f₂ j).val := by
     intro hmem
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem
-    exact (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp hI₂).1 j.2)).1
+    exact (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp hI₂).1 j.property)).1
       (Fin.ext (by dsimp [i₀]; rw [← hf₂_mod j, hj]; simp [x]))
-  have himg_eq : Finset.univ.image (fun j : I₁ ↦ (f₁ j).1) =
-      Finset.univ.image (fun j : I₂ ↦ (f₂ j).1) := by
+  have himg_eq : Finset.univ.image (fun j : I₁ ↦ (f₁ j).val) =
+      Finset.univ.image (fun j : I₂ ↦ (f₂ j).val) := by
     rw [← Finset.erase_insert hx_not₁, hS_eq, Finset.erase_insert hx_not₂]
   have hI_eq : I₁ = I₂ := by
     ext j
     have him := congrArg
-      (Finset.image fun v : Fin (m + 1) ↦ (⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩ : Fin ℓ)) himg_eq
-    have him_eq1 : (Finset.univ.image (fun j : I₁ ↦ (f₁ j).1)).image
-        (fun v : Fin (m + 1) ↦ ⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩) = I₁ := by
+      (Finset.image fun v : Fin (m + 1) ↦ (⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩ : Fin ℓ)) himg_eq
+    have him_eq1 : (Finset.univ.image (fun j : I₁ ↦ (f₁ j).val)).image
+        (fun v : Fin (m + 1) ↦ ⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩) = I₁ := by
       ext k
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       refine ⟨fun ⟨v, ⟨j, hjv⟩, hvk⟩ ↦ ?_, fun hk ↦
-        ⟨(f₁ ⟨k, hk⟩).1, ⟨⟨k, hk⟩, rfl⟩, Fin.ext (hf₁_mod ⟨k, hk⟩)⟩⟩
-      have hjEq : j.1 = k := Fin.ext (by rw [← hf₁_mod j, hjv]; exact congrArg Fin.val hvk)
-      exact hjEq ▸ j.2
-    have him_eq2 : (Finset.univ.image (fun j : I₂ ↦ (f₂ j).1)).image
-        (fun v : Fin (m + 1) ↦ ⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩) = I₂ := by
+        ⟨(f₁ ⟨k, hk⟩).val, ⟨⟨k, hk⟩, rfl⟩, Fin.ext (hf₁_mod ⟨k, hk⟩)⟩⟩
+      have hjEq : j.val = k := Fin.ext (by rw [← hf₁_mod j, hjv]; exact congrArg Fin.val hvk)
+      exact hjEq ▸ j.property
+    have him_eq2 : (Finset.univ.image (fun j : I₂ ↦ (f₂ j).val)).image
+        (fun v : Fin (m + 1) ↦ ⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩) = I₂ := by
       ext k
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       refine ⟨fun ⟨v, ⟨j, hjv⟩, hvk⟩ ↦ ?_, fun hk ↦
-        ⟨(f₂ ⟨k, hk⟩).1, ⟨⟨k, hk⟩, rfl⟩, Fin.ext (hf₂_mod ⟨k, hk⟩)⟩⟩
-      have hjEq : j.1 = k := Fin.ext (by rw [← hf₂_mod j, hjv]; exact congrArg Fin.val hvk)
-      exact hjEq ▸ j.2
+        ⟨(f₂ ⟨k, hk⟩).val, ⟨⟨k, hk⟩, rfl⟩, Fin.ext (hf₂_mod ⟨k, hk⟩)⟩⟩
+      have hjEq : j.val = k := Fin.ext (by rw [← hf₂_mod j, hjv]; exact congrArg Fin.val hvk)
+      exact hjEq ▸ j.property
     rw [him_eq1, him_eq2] at him
     rw [him]
   subst hI_eq
   congr 1
   funext j
-  have hmem : (f₁ j).1 ∈ Finset.univ.image fun j' : I₁ ↦ (f₂ j').1 :=
+  have hmem : (f₁ j).val ∈ Finset.univ.image fun j' : I₁ ↦ (f₂ j').val :=
     himg_eq ▸ Finset.mem_image_of_mem _ (Finset.mem_univ j)
   obtain ⟨j', -, hj'⟩ := Finset.mem_image.mp hmem
   have hj_eq : j = j' := Subtype.ext (Fin.ext (by
@@ -598,13 +608,13 @@ private lemma induce_compl_edgeCrit_prop {U : Type*} (F : SimpleGraph U)
   let F₀ := F.induce ({u₀}ᶜ : Set U)
   have hF₀_col : F₀.Colorable ℓ := by
     obtain ⟨C⟩ := hdel_col
-    refine ⟨Coloring.mk (fun w ↦ C w.1) fun {a b} hab ↦ C.valid ?_⟩
+    refine ⟨Coloring.mk (fun w ↦ C w.val) fun {a b} hab ↦ C.valid ?_⟩
     rw [deleteEdges_adj]
     refine ⟨hab, fun hpair ↦ ?_⟩
     rw [Set.mem_singleton_iff, Sym2.eq_iff] at hpair
     rcases hpair with ⟨ha, _⟩ | ⟨_, hb⟩
-    · exact a.2 ha
-    · exact b.2 hb
+    · exact a.property ha
+    · exact b.property hb
   have hF₀_not1 : ¬ F₀.Colorable 1 := by
     intro h1
     have hbot : F₀ = ⊥ := colorable_one_iff.mp h1
@@ -637,15 +647,15 @@ private lemma induce_compl_edgeCrit_prop {U : Type*} (F : SimpleGraph U)
     exact hF₀_not1 hcol1
   refine ⟨u₀, hc_ge, hc_le, hc_cast.symm, fun H hfree x ⟨f⟩ ↦ ?_⟩
   classical
-  let g : U → _ := fun u ↦ if hu : u = u₀ then x else (f ⟨u, hu⟩).1
+  let g : U → _ := fun u ↦ if hu : u = u₀ then x else (f ⟨u, hu⟩).val
   have hg_inj : Function.Injective g := fun a b hEq ↦ by
     by_cases ha : a = u₀ <;> by_cases hb : b = u₀
     · exact ha.trans hb.symm
     · simp only [g, ha, hb, ↓reduceDIte] at hEq
-      have hadj : H.Adj x (f ⟨b, hb⟩).1 := (f ⟨b, hb⟩).2
+      have hadj : H.Adj x (f ⟨b, hb⟩).val := (f ⟨b, hb⟩).property
       exact absurd hEq.symm (H.ne_of_adj hadj).symm
     · simp only [g, ha, hb, ↓reduceDIte] at hEq
-      have hadj : H.Adj x (f ⟨a, ha⟩).1 := (f ⟨a, ha⟩).2
+      have hadj : H.Adj x (f ⟨a, ha⟩).val := (f ⟨a, ha⟩).property
       exact absurd hEq (H.ne_of_adj hadj).symm
     · simp only [g, ha, hb, ↓reduceDIte] at hEq
       exact congrArg Subtype.val (f.injective (Subtype.ext hEq))
@@ -653,10 +663,10 @@ private lemma induce_compl_edgeCrit_prop {U : Type*} (F : SimpleGraph U)
   by_cases ha : a = u₀
   · have hb : b ≠ u₀ := fun h ↦ by subst ha h; exact F.loopless.irrefl _ hab
     simp only [g, ha, hb, ↓reduceDIte]
-    exact (f ⟨b, hb⟩).2
+    exact (f ⟨b, hb⟩).property
   · by_cases hb : b = u₀
     · simp only [g, ha, hb, ↓reduceDIte]
-      exact ((f ⟨a, ha⟩).2).symm
+      exact ((f ⟨a, ha⟩).property).symm
     · simp only [g, ha, hb, ↓reduceDIte]
       exact f.toHom.map_adj hab
 
@@ -718,7 +728,7 @@ private lemma card_cliqueFinset_neighbor_bound {U : Type*} [Finite U] (F : Simpl
     have hfree_N : F₀.Free (H.induce (H.neighborSet x)) := hNfree H hfree x
     have hcount_le_ex : #((H.induce (H.neighborSet x)).cliqueFinset (r - 1)) ≤
         generalizedExtremalNumber d (⊤ : SimpleGraph (Fin (r - 1))) F₀ := by
-      rw [← copyCount_top_fin]
+      rw [← copyCount_top_eq_card_cliqueFinset]
       exact copyCount_le_generalizedExtremalNumber hd_card hfree_N
     by_cases hd_ge : D₀ ≤ d
     · have hex_F₀ : (generalizedExtremalNumber d (⊤ : SimpleGraph (Fin (r - 1))) F₀ : ℝ) ≤
@@ -762,7 +772,7 @@ private lemma card_cliqueFinset_neighbor_bound {U : Type*} [Finite U] (F : Simpl
       have htur_le :
           ((turanGraph d (ℓ - 1)).copyCount (⊤ : SimpleGraph (Fin (r - 1))) : ℝ) ≤
             ((ℓ - 1).choose (r - 1) : ℝ) * ((d : ℝ) / ((ℓ : ℝ) - 1) + 1) ^ (r - 1) := by
-        rw [copyCount_top_fin]
+        rw [copyCount_top_eq_card_cliqueFinset]
         have hnat := card_cliqueFinset_turanGraph_le (n := d) (k := ℓ - 1) (s := r - 1) (by omega)
         have hreal : (#((turanGraph d (ℓ - 1)).cliqueFinset (r - 1)) : ℝ) ≤
             ((ℓ - 1).choose (r - 1) : ℝ) * (((d / (ℓ - 1) : ℕ) : ℝ) + 1) ^ (r - 1) := by
@@ -822,11 +832,11 @@ private lemma card_cliqueFinset_neighbor_bound {U : Type*} [Finite U] (F : Simpl
 
 private def induceSubsetEraseIso {V : Type*} [DecidableEq V] (G : SimpleGraph V) (S : Finset V)
     (x : (S : Set V)) :
-    G.induce ((S.erase x.1 : Finset V) : Set V) ≃g
+    G.induce ((S.erase x.val : Finset V) : Set V) ≃g
       (G.induce (S : Set V)).induce ({x}ᶜ : Set (S : Set V)) where
-  toFun v := ⟨⟨v.1, Finset.mem_of_mem_erase v.2⟩,
-    fun h ↦ (Finset.mem_erase.mp v.2).1 (congrArg Subtype.val h)⟩
-  invFun v := ⟨v.1.1, Finset.mem_erase.mpr ⟨fun h ↦ v.2 (Subtype.ext h), v.1.2⟩⟩
+  toFun v := ⟨⟨v.val, Finset.mem_of_mem_erase v.property⟩,
+    fun h ↦ (Finset.mem_erase.mp v.property).1 (congrArg Subtype.val h)⟩
+  invFun v := ⟨v.val.val, Finset.mem_erase.mpr ⟨fun h ↦ v.property (Subtype.ext h), v.val.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -1020,11 +1030,13 @@ theorem exists_copyCount_top_sub_ge_of_isEdgeCritical
       dsimp only [gap]; linarith
     have h1_le_sub : (1 : ℝ) ≤ ((n - S.card : ℕ) : ℝ) := by
       exact_mod_cast (by omega : 1 ≤ n - S.card)
-    have hstep_le : step ≤ ((n - S.card : ℕ) : ℝ) * step := by nlinarith
+    have hstep_le : step ≤ ((n - S.card : ℕ) : ℝ) * step :=
+      le_mul_of_one_le_left hstep_nonneg h1_le_sub
     have hfinal : (η / 8) * ((n / 2 : ℕ) : ℝ) ^ s ≤ gap Finset.univ := by
-      have h1 : step ≤ gap Finset.univ := by linarith
+      have h1 : step ≤ gap Finset.univ := by linarith only [hS_gap, hgapS_nonneg, hstep_le]
       dsimp only [step, stepCoeff] at h1
-      nlinarith [show (0 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) ^ s by positivity]
+      exact (mul_le_mul_of_nonneg_right (by linarith only [hη_pos] : η / 8 ≤ η / 4)
+        (by positivity : (0 : ℝ) ≤ ((n / 2 : ℕ) : ℝ) ^ s)).trans h1
     rw [← hgap_univ]
     exact hc_le_half.trans hfinal
   · by_cases hS_eq_half : S.card = n / 2
@@ -1095,21 +1107,21 @@ theorem exists_copyCount_top_sub_ge_of_isEdgeCritical
         have h2 : (1 - 1 / (ℓ : ℝ) - ζ) * (m' : ℝ) ≤ (1 - 1 / (ℓ : ℝ) - ζ') * (m' : ℝ) := by
           gcongr
         exact hmin_lt.trans_le h2
-      let S' := S.erase x.1
-      have hS'_card : S'.card = m' := Finset.card_erase_of_mem x.2
+      let S' := S.erase x.val
+      have hS'_card : S'.card = m' := Finset.card_erase_of_mem x.property
       have hG_split := card_cliqueFinset_eq_add_induce_compl (G.induce (S : Set (Fin n))) r x
       have hiso_S' := induceSubsetEraseIso G S x
       have hS'_compl_eq :
           #(((G.induce (S : Set (Fin n))).induce ({x}ᶜ : Set (S : Set (Fin n)))).cliqueFinset r) =
             #((G.induce (S' : Set (Fin n))).cliqueFinset r) := by
-        rw [← copyCount_top_fin, ← copyCount_top_fin]
+        rw [← copyCount_top_eq_card_cliqueFinset, ← copyCount_top_eq_card_cliqueFinset]
         exact copyCount_iso_congr hiso_S'.symm .refl
       have hG_diff :
           ((G.induce (S : Set (Fin n))).copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) -
             ((G.induce (S' : Set (Fin n))).copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) ≤
           (#(((G.induce (S : Set (Fin n))).induce
             ((G.induce (S : Set (Fin n))).neighborSet x)).cliqueFinset (r - 1)) : ℝ) := by
-        rw [copyCount_top_fin, copyCount_top_fin]
+        rw [copyCount_top_eq_card_cliqueFinset, copyCount_top_eq_card_cliqueFinset]
         have hnat1 := hG_split
         rw [hS'_compl_eq] at hnat1
         have hnat2 := card_filter_mem_cliqueFinset_le_neighbor (G.induce (S : Set (Fin n))) r x
@@ -1190,13 +1202,14 @@ theorem exists_copyCount_top_sub_ge_of_isEdgeCritical
           have hc_eq : #(((turanGraph (m' + 1) ℓ).induce
               ({Fin.last m'}ᶜ : Set (Fin (m' + 1)))).cliqueFinset r) =
               #((turanGraph m' ℓ).cliqueFinset r) := by
-            rw [← copyCount_top_fin, ← copyCount_top_fin]
+            rw [← copyCount_top_eq_card_cliqueFinset, ← copyCount_top_eq_card_cliqueFinset]
             exact copyCount_iso_congr hiso' .refl
           omega
         have hreal : C * ((m' / ℓ : ℕ) : ℝ) ^ s ≤
             ((turanGraph (m' + 1) ℓ).copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) -
               ((turanGraph m' ℓ).copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) := by
-          rw [copyCount_top_fin, copyCount_top_fin, ← Nat.cast_sub hle_tur]
+          rw [copyCount_top_eq_card_cliqueFinset, copyCount_top_eq_card_cliqueFinset,
+            ← Nat.cast_sub hle_tur]
           dsimp only [C, s]
           rw [← Nat.cast_pow, ← Nat.cast_mul]
           exact_mod_cast hnat
@@ -1253,8 +1266,8 @@ theorem eventually_generalizedExtremalNumber_top_of_isEdgeCritical
   · refine Eventually.of_forall fun n ↦ le_antisymm ?_ ?_
     · rw [generalizedExtremalNumber_le_iff]
       intro G _
-      rw [copyCount_top_fin, copyCount_top_fin, card_cliqueFinset_fin_one_eq,
-        card_cliqueFinset_fin_one_eq]
+      rw [copyCount_top_eq_card_cliqueFinset, copyCount_top_eq_card_cliqueFinset,
+        card_cliqueFinset_fin_one_eq, card_cliqueFinset_fin_one_eq]
     · exact copyCount_le_generalizedExtremalNumber (Fintype.card_fin n)
         (free_turanGraph_of_chromaticNumber_eq (by omega) hχ n)
   · obtain ⟨c, hc_pos, N₀, hstab⟩ :=
@@ -1289,23 +1302,68 @@ theorem isTuranGood_top_of_isEdgeCritical
   (isTuranGood_iff_of_chromaticNumber_eq hχ).mpr
     (eventually_generalizedExtremalNumber_top_of_isEdgeCritical F hcrit hℓ hχ hr1 hrℓ)
 
+/-- **Ma–Qiu uniqueness theorem (2020).** For every finite edge-critical graph `F` with
+`F.chromaticNumber = ℓ + 1` (`2 ≤ ℓ`) and every `2 ≤ r ≤ ℓ`, for all sufficiently large `n`,
+every `F`-free graph `G` on `Fin n` with at least as many copies of `K_r` as `turanGraph n ℓ`
+(in particular, every extremal `F`-free graph attaining `ex(n, K_r, F)`) is isomorphic to
+`turanGraph n ℓ`. -/
+theorem eventually_isIso_turanGraph_of_isEdgeCritical
+    {U : Type*} [Finite U] (F : SimpleGraph U) (hcrit : F.IsEdgeCritical)
+    {ℓ r : ℕ} (hℓ : 2 ≤ ℓ) (hχ : F.chromaticNumber = (ℓ + 1 : ℕ))
+    (hr2 : 2 ≤ r) (hrℓ : r ≤ ℓ) :
+    ∀ᶠ n : ℕ in atTop,
+      ∀ G : SimpleGraph (Fin n), F.Free G →
+        (turanGraph n ℓ).copyCount (⊤ : SimpleGraph (Fin r)) ≤
+          G.copyCount (⊤ : SimpleGraph (Fin r)) →
+        Nonempty (G ≃g turanGraph n ℓ) := by
+  classical
+  obtain ⟨c, hc_pos, N₀, hstab⟩ :=
+    exists_copyCount_top_sub_ge_of_isEdgeCritical F hcrit hℓ hχ hr2 hrℓ
+  filter_upwards [eventually_ge_atTop (max N₀ ℓ)] with n hn G hG_free hle
+  have hN₀ : N₀ ≤ n := (le_max_left N₀ ℓ).trans hn
+  have hℓn : ℓ ≤ n := (le_max_right N₀ ℓ).trans hn
+  have hG_col : G.Colorable ℓ := by
+    by_contra hnotCol
+    have hdiff := hstab n hN₀ G hG_free hnotCol
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+    have hcn_pos : 0 < c * (n : ℝ) ^ (r - 1) := by positivity
+    have hleR : ((turanGraph n ℓ).copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) ≤
+        (G.copyCount (⊤ : SimpleGraph (Fin r)) : ℝ) := by exact_mod_cast hle
+    linarith
+  have hle_tur : G.copyCount (⊤ : SimpleGraph (Fin r)) ≤
+      (turanGraph n ℓ).copyCount (⊤ : SimpleGraph (Fin r)) := by
+    have h1 := hG_col.copyCount_top_le_turanGraph r
+    rwa [Fintype.card_fin] at h1
+  have heq : G.copyCount (⊤ : SimpleGraph (Fin r)) =
+      (turanGraph n ℓ).copyCount (⊤ : SimpleGraph (Fin r)) :=
+    le_antisymm hle_tur hle
+  have hiso := hG_col.exists_isIso_turanGraph_of_copyCount_top_eq hr2 hrℓ
+    (by rw [Fintype.card_fin]; exact hℓn) (by rw [Fintype.card_fin]; exact heq)
+  rwa [Fintype.card_fin] at hiso
+
 end EdgeCriticalCliqueStability
+
+end SimpleGraph
+
+end
 
 /-! ### 3. Concrete Witnesses -/
 
 section Witnesses
 
-/-- Positive witness: `C₅` (`cycleGraph 5`) is `3`-chromatic and edge-critical, so `K₂` is
-`C₅`-Turán-good. -/
-theorem cycleGraph_five_edgeCritical_clique_witness :
+open SimpleGraph
+
+-- Positive witness: `C₅` (`cycleGraph 5`) is `3`-chromatic and edge-critical, so `K₂` is
+-- `C₅`-Turán-good.
+example :
     (cycleGraph 5).chromaticNumber = 3 ∧
       (cycleGraph 5).IsEdgeCritical ∧
       (⊤ : SimpleGraph (Fin 2)).IsTuranGood (cycleGraph 5) := by
   have hχ : (cycleGraph 5).chromaticNumber = (2 + 1 : ℕ) := by
     simpa using chromaticNumber_cycleGraph_of_odd 5 (by decide) (by decide)
   have hcol : ((cycleGraph 5).deleteEdges {s(0, 1)}).Colorable 2 := by
-    refine ⟨Coloring.mk (fun i : Fin 5 ↦ if i.1 = 0 then (0 : Fin 2)
-      else ⟨(i.1 + 1) % 2, Nat.mod_lt _ (by omega)⟩) ?_⟩
+    refine ⟨Coloring.mk (fun i : Fin 5 ↦ if i.val = 0 then (0 : Fin 2)
+      else ⟨(i.val + 1) % 2, Nat.mod_lt _ (by omega)⟩) ?_⟩
     intro a b hab
     rw [deleteEdges_adj] at hab
     revert a b hab
@@ -1315,9 +1373,9 @@ theorem cycleGraph_five_edgeCritical_clique_witness :
   exact ⟨by simpa using hχ, hcrit,
     isTuranGood_top_of_isEdgeCritical (cycleGraph 5) hcrit (by omega) hχ (by omega) (by omega)⟩
 
-/-- Positive witness: the `2`-page book `B₂` (`bookGraph 2`) is `3`-chromatic and edge-critical,
-so `K₂` is `B₂`-Turán-good. -/
-theorem bookGraph_two_edgeCritical_clique_witness :
+-- Positive witness: the `2`-page book `B₂` (`bookGraph 2`) is `3`-chromatic and edge-critical,
+-- so `K₂` is `B₂`-Turán-good.
+example :
     (bookGraph 2).chromaticNumber = 3 ∧
       (bookGraph 2).IsEdgeCritical ∧
       (⊤ : SimpleGraph (Fin 2)).IsTuranGood (bookGraph 2) := by
@@ -1336,5 +1394,3 @@ theorem bookGraph_two_edgeCritical_clique_witness :
     isTuranGood_top_of_isEdgeCritical (bookGraph 2) hcrit (by omega) hχ (by omega) (by omega)⟩
 
 end Witnesses
-
-end SimpleGraph

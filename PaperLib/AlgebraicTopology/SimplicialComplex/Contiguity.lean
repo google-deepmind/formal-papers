@@ -44,6 +44,11 @@ complexes and simplicial maps, yielding coordinatewise contiguity characterizati
   `PreAbstractSimplicialComplex.SameStrongHomotopyType`,
   `PreAbstractSimplicialComplex.IsStronglyCollapsible`,
   `PreAbstractSimplicialComplex.isStronglyCollapsible_iff_sameStrongHomotopyType_ofVertex`.
+
+## References
+
+* Ameneh Babaee, Hanieh Mirebrahimi, Hamid Torabi, Soheila Fahimi, *On Targeted Complexity of
+  Discrete Motion*, arXiv:2508.07052 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ theorem vertices_eq_empty_iff : K.vertices = ∅ ↔ K = ⊥ := by
 
 /-- A complex has an active vertex iff it is nonempty (`K ≠ ⊥`). -/
 theorem vertices_nonempty_iff : K.vertices.Nonempty ↔ K ≠ ⊥ := by
-  rw [Set.nonempty_iff_ne_empty, not_iff_not, vertices_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, not_iff_not, vertices_eq_empty_iff]
 
 /-- A simplicial map sends active vertices of its domain to active vertices of its codomain. -/
 theorem SimplicialMap.map_mem_vertices [DecidableEq β] {M : PreAbstractSimplicialComplex β}
@@ -270,7 +275,7 @@ theorem AreContiguous.symm {f g : SimplicialMap K L} (h : AreContiguous f g) :
 
 theorem AreContiguous.of_eqOn {f g : SimplicialMap K L} (h : Set.EqOn f g K.vertices) :
     AreContiguous f g := fun _ hσ ↦ by
-  rw [SimplicialMap.image_eq_of_eqOn h hσ, Finset.union_idempotent]; exact g.map_face hσ
+  rw [SimplicialMap.image_eq_of_eqOn h hσ, Finset.union_self]; exact g.map_face hσ
 
 theorem AreContiguous.congr_eqOn {f₁ f₂ g₁ g₂ : SimplicialMap K L}
     (hf : Set.EqOn f₁ f₂ K.vertices) (hg : Set.EqOn g₁ g₂ K.vertices)
@@ -724,17 +729,17 @@ def pullbackSnd : SimplicialMap (pullback f p) E := ⟨Prod.snd ∘ Subtype.val,
 @[simp] theorem coe_pullbackFst : ⇑(pullbackFst f p) = Prod.fst ∘ Subtype.val := rfl
 
 @[simp] theorem pullbackFst_apply (q : {q : α' × γ // f q.1 = p q.2}) :
-    pullbackFst f p q = q.1.1 := rfl
+    pullbackFst f p q = q.val.1 := rfl
 
 @[simp] theorem coe_pullbackSnd : ⇑(pullbackSnd f p) = Prod.snd ∘ Subtype.val := rfl
 
 @[simp] theorem pullbackSnd_apply (q : {q : α' × γ // f q.1 = p q.2}) :
-    pullbackSnd f p q = q.1.2 := rfl
+    pullbackSnd f p q = q.val.2 := rfl
 
 /-- The pullback square commutes strictly. -/
 theorem comp_pullbackFst_eq_comp_pullbackSnd :
     f.comp (pullbackFst f p) = p.comp (pullbackSnd f p) :=
-  DFunLike.ext _ _ fun q ↦ by simpa using q.2
+  DFunLike.ext _ _ fun q ↦ by simpa using q.property
 
 variable (g₁ : SimplicialMap M K') (g₂ : SimplicialMap M E)
 

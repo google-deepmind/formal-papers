@@ -8,6 +8,7 @@ public import TauCeti.RepresentationTheory.FrobeniusGroup.Basic
 import PaperLib.GroupTheory.Finite.MinimalNonAbelian
 import PaperLib.GroupTheory.SpecificGroups.Dihedral
 import PaperLib.GroupTheory.Subgroup.TrivialIntersection
+import Mathlib.GroupTheory.IndexNormal
 
 /-!
 # Centralizer Counting Formulas: Frobenius Quotients, Semidirect, Dihedral, and Quaternion
@@ -38,6 +39,11 @@ Explicit centralizer counting formulas for finite and infinite groups:
   `Group.isCAGroup_and_hasCentralizerCount_of_quotient_center_dihedral`,
   `QuaternionGroup.isCAGroup_and_hasCentralizerCount`: prime-square, semidirect, dihedral, and
   generalized quaternion centralizer counts.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,7 @@ theorem Subgroup.natCard_eq_natCard_commutator_mul_inf_center {G : Type*} [Group
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hz
     exact ⟨k, hk, m, rfl⟩
   have hcomm_mem : ∀ k : K, ⁅g, (k : G)⁆ ∈ K := fun k ↦
-    K.mul_mem (‹K.Normal›.conj_mem (k : G) k.2 g) (K.inv_mem k.2)
+    K.mul_mem (‹K.Normal›.conj_mem (k : G) k.property g) (K.inv_mem k.property)
   let φ : K →* K :=
     { toFun := fun k ↦ ⟨⁅g, (k : G)⁆, hcomm_mem k⟩
       map_one' := Subtype.ext (commutatorElement_one_right g)
@@ -94,7 +100,7 @@ theorem Subgroup.natCard_eq_natCard_commutator_mul_inf_center {G : Type*} [Group
         have hid : ⁅g, (a : G) * (b : G)⁆ =
             ⁅g, (a : G)⁆ * ((a : G) * ⁅g, (b : G)⁆ * (a : G)⁻¹) := by
           simp only [commutatorElement_def]; group
-        have hc := subgroup_mul_comm hK_comm a.2 (hcomm_mem b)
+        have hc := subgroup_mul_comm hK_comm a.property (hcomm_mem b)
         rw [hid, hc, mul_assoc, mul_inv_cancel, mul_one] }
   let N : Subgroup G := φ.range.map K.subtype
   have hN_le_K : N ≤ K := Subgroup.map_subtype_le _
@@ -115,7 +121,7 @@ theorem Subgroup.natCard_eq_natCard_commutator_mul_inf_center {G : Type*} [Group
       exact hn_eq ▸ hkn
     · have hmap_le : N.map (MulAut.conj g).toMonoidHom ≤ N := by
         rintro _ ⟨_, ⟨_, ⟨k, rfl⟩, rfl⟩, rfl⟩
-        refine ⟨φ ⟨g * (k : G) * g⁻¹, ‹K.Normal›.conj_mem (k : G) k.2 g⟩, ⟨_, rfl⟩, ?_⟩
+        refine ⟨φ ⟨g * (k : G) * g⁻¹, ‹K.Normal›.conj_mem (k : G) k.property g⟩, ⟨_, rfl⟩, ?_⟩
         change ⁅g, g * (k : G) * g⁻¹⁆ = g * ⁅g, (k : G)⁆ * g⁻¹
         simp only [commutatorElement_def]; group
       have hcard_map : Nat.card ↥(N.map (MulAut.conj g).toMonoidHom) = Nat.card N :=
@@ -344,7 +350,7 @@ theorem Group.isCAGroup_and_hasCentralizerCount_of_abelian_normal_prime_index
         · exact Or.inr (Or.inr ⟨x, hxK, rfl⟩)
     · rintro (rfl | rfl | ⟨x, _, rfl⟩)
       · exact Group.top_mem_centSet
-      · obtain ⟨x₀, hx₀K, hx₀Z⟩ := IsConcreteLE.exists_of_lt hZK
+      · obtain ⟨x₀, hx₀K, hx₀Z⟩ := exists_mem_notMem_of_lt hZK
         exact ⟨x₀, hCK x₀ hx₀K hx₀Z⟩
       · exact ⟨x, rfl⟩
   have htop_ne_K : (⊤ : Subgroup G) ≠ K := hK_coatom.ne_top.symm
@@ -369,19 +375,19 @@ theorem Group.isCAGroup_and_hasCentralizerCount_of_abelian_normal_prime_index
     calc diffK.card = Nat.card Kbar * p - Nat.card Kbar := by omega
       _ = Nat.card Kbar * (p - 1) := by rw [Nat.mul_sub, mul_one]
       _ = (p - 1) * Nat.card Kbar := Nat.mul_comm _ _
-  let fib (C : extCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.1.map π ∧ q ≠ 1
+  let fib (C : extCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.val.map π ∧ q ≠ 1
   have hfib_sub : ∀ C : extCent, fib C ⊆ diffK := fun C q hq ↦ by
     obtain ⟨hqC, hq1⟩ := (Finset.mem_filter.mp hq).2
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun hqK ↦ hq1 ?_⟩
-    obtain ⟨x, hxK, hxC⟩ := C.2
+    obtain ⟨x, hxK, hxC⟩ := C.property
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     have hgC : g ∈ Subgroup.centralizer ({x} : Set G) :=
       hxC.symm ▸ lift_mem_of_center_le (hxC ▸ Subgroup.center_le_centralizer _) hqC
     have hgK : g ∈ K := lift_mem_of_center_le hZK.le hqK
     exact (QuotientGroup.eq_one_iff g).mpr ((hdisj x hxK) ▸ ⟨hgC, hgK⟩)
   have hfib_card : ∀ C : extCent, (fib C).card = p - 1 := fun C ↦ by
-    obtain ⟨x, hxK, hxC⟩ := C.2
-    exact card_filter_mem_subgroup_ne_one (C.1.map π)
+    obtain ⟨x, hxK, hxC⟩ := C.property
+    exact card_filter_mem_subgroup_ne_one (C.val.map π)
       ((natCard_map_quotientCenter _).trans (hxC ▸ (hCx_outside x hxK).2.1))
   have hfib_disj : Set.PairwiseDisjoint (Finset.univ : Finset extCent) fib := fun C₁ _ C₂ _ hne ↦
     Finset.disjoint_left.mpr fun q hq₁ hq₂ ↦ by
@@ -389,8 +395,8 @@ theorem Group.isCAGroup_and_hasCentralizerCount_of_abelian_normal_prime_index
       obtain ⟨hqC₂, _⟩ := (Finset.mem_filter.mp hq₂).2
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
       have hgZ : g ∉ Subgroup.center G := fun hz ↦ hq1 ((QuotientGroup.eq_one_iff g).mpr hz)
-      obtain ⟨x₁, hx₁K, hx₁C⟩ := C₁.2
-      obtain ⟨x₂, hx₂K, hx₂C⟩ := C₂.2
+      obtain ⟨x₁, hx₁K, hx₁C⟩ := C₁.property
+      obtain ⟨x₂, hx₂K, hx₂C⟩ := C₂.property
       have hgC₁ : g ∈ Subgroup.centralizer ({x₁} : Set G) :=
         hx₁C.symm ▸ lift_mem_of_center_le (hx₁C ▸ Subgroup.center_le_centralizer _) hqC₁
       have hgC₂ : g ∈ Subgroup.centralizer ({x₂} : Set G) :=
@@ -532,7 +538,7 @@ theorem Group.hasCentralizerCount_commutator_add_two_of_frobenius_quotient_cente
         · exact Or.inr (Or.inr (hC_out x hxK))
     · rintro (rfl | rfl | ⟨g, rfl⟩)
       · exact Group.top_mem_centSet
-      · obtain ⟨x₀, hx₀K, hx₀Z⟩ := IsConcreteLE.exists_of_lt hZK_lt
+      · obtain ⟨x₀, hx₀K, hx₀Z⟩ := exists_mem_notMem_of_lt hZK_lt
         exact ⟨x₀, hCK x₀ hx₀K hx₀Z⟩
       · obtain ⟨⟨h₀, hh₀H⟩, hh₀1⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hFrob.ne_bot
         obtain ⟨h, hhH, hh_eq⟩ := Subgroup.mem_map.mp hh₀H
@@ -678,7 +684,7 @@ theorem Group.isCAGroup_and_hasCentralizerCount_of_quotient_center_semidirect_cy
         map_one' := by simp
         map_mul' := fun m₁ m₂ ↦ by
           rw [Subgroup.coe_mul, map_mul, map_mul, SemidirectProduct.mul_left,
-            hmem_N_sub m₁.2, map_one, MulAut.one_apply] }
+            hmem_N_sub m₁.property, map_one, MulAut.one_apply] }
     have hφ_surj : Function.Surjective φ := fun u ↦ by
       obtain ⟨m, hm⟩ := QuotientGroup.mk'_surjective (Subgroup.center G)
         (eQ.symm (SemidirectProduct.inl u))
@@ -833,11 +839,11 @@ theorem Group.isCAGroup_and_hasCentralizerCount_of_natCard_quotient_center_eq_pr
   have hprop_fin : propCent.Finite := hcent_fin.sdiff
   let _ : Fintype propCent := hprop_fin.fintype
   have hprop_witness : ∀ C : propCent,
-      ∃ x : G, x ∉ Subgroup.center G ∧ Subgroup.centralizer {x} = C.1 := by
+      ∃ x : G, x ∉ Subgroup.center G ∧ Subgroup.centralizer {x} = C.val := by
     rintro ⟨C, ⟨x, hx⟩, hne⟩
     refine ⟨x, fun hz ↦ hne ?_, hx⟩
     exact hx ▸ Subgroup.centralizer_eq_top_iff_subset.mpr (Set.singleton_subset_iff.mpr hz)
-  let fib (C : propCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.1.map π ∧ q ≠ 1
+  let fib (C : propCent) : Finset Q := Finset.univ.filter fun q : Q ↦ q ∈ C.val.map π ∧ q ≠ 1
   have hfib_card : ∀ C : propCent, (fib C).card = p - 1 := fun C ↦ by
     obtain ⟨x, hxZ, hxC⟩ := hprop_witness C
     exact card_filter_mem_subgroup_ne_one _ (hxC ▸ (hcent_prop x hxZ).2.1)

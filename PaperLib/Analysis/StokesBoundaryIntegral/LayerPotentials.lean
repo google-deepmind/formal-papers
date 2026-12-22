@@ -49,6 +49,12 @@ Stokeslet pairing identity:
   `lorentzReciprocalFlux_ofLp_apply`, `lorentzReciprocalFlux_self`, `lorentzReciprocalFlux_swap`.
 * `TauCeti.PDE.integrable_stokesSingleLayer_mul`, `TauCeti.PDE.integrable_stokesDoubleLayer_mul`,
   `TauCeti.PDE.integrable_and_integral_lorentz_stokeslet_frontier`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

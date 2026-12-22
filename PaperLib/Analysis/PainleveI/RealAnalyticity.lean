@@ -37,9 +37,9 @@ private noncomputable def painleveITaylorCoeff (x₀ a₀ a₁ : ℝ) : ℕ → 
   | m + 2 =>
     (1 / (((m + 1 : ℕ) : ℝ) * ((m + 2 : ℕ) : ℝ))) *
       (6 * (∑ j ∈ (Finset.range (m + 1)).attach,
-          have : j.1 < m + 2 := by have := Finset.mem_range.mp j.2; omega
-          have : m - j.1 < m + 2 := by omega
-          painleveITaylorCoeff x₀ a₀ a₁ j.1 * painleveITaylorCoeff x₀ a₀ a₁ (m - j.1)) -
+          have : j.val < m + 2 := by have := Finset.mem_range.mp j.property; omega
+          have : m - j.val < m + 2 := by omega
+          painleveITaylorCoeff x₀ a₀ a₁ j.val * painleveITaylorCoeff x₀ a₀ a₁ (m - j.val)) -
         if m = 0 then x₀ else if m = 1 then 1 else 0)
 termination_by n => n
 
@@ -294,7 +294,7 @@ private lemma painleveIPowerSeries_solves (x₀ a₀ a₁ : ℝ) :
     rw [FormalMultilinearSeries.ofScalars_norm, Real.norm_eq_abs]
     calc |c n| * (rnn : ℝ) ^ n
       _ ≤ R ^ (n + 1) * (1 / R) ^ n :=
-        mul_le_mul (hc n) (pow_le_pow_left₀ rnn.2 hrnn n) (by positivity) (by positivity)
+        mul_le_mul (hc n) (pow_le_pow_left₀ rnn.val_nonneg hrnn n) (by positivity) (by positivity)
       _ = R * (R ^ n * (R⁻¹) ^ n) := by rw [pow_succ', one_div]; ring
       _ = R := by rw [← mul_pow R R⁻¹, mul_inv_cancel₀ hR_pos.ne', one_pow, mul_one]
   let r_nn : ℝ≥0 := ⟨r, hr_pos.le⟩

@@ -48,6 +48,11 @@ recoloring-quotient graphs, and the exact median-dispersion shortest-path distan
   `Combinatorics.Grid.recoloringQuotientGraph_connected`,
   `Combinatorics.Grid.two_mul_dist_recoloringQuotientGraph`: connectedness and exact shortest-path
   metric formulas, together with a $3 \times 3$ distance-$8$ witness.
+
+## References
+
+* Chakshu Gupta, *Height functions on the $m \times n$ Miura-ori flip graph: degree sequence and
+  diameter*, arXiv:2606.22614 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

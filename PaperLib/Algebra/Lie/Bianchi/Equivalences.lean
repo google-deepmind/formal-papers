@@ -37,6 +37,12 @@ well as Bianchi's Table 2 Jordan-normal-form family `BianchiTable2Algebra S`.
   `LieAlgebra.exists_bianchiType_lieEquiv_table2`: explicit bidirectional equivalence between the
   Bianchi--Behr classification (`BianchiType`) and Bianchi's Table 2 parameterization
   (`BianchiTable2Type`).
+
+## References
+
+* Robbert W. Scholtens, Marcello Seri, Holger Waalkens, Rien van de Weygaert, *Fundamental
+  Cosmic Anisotropy and its Ramifications I: Killing vector fields and constructing their
+  metric*, arXiv:2408.04938 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ the uniform cube measure, extremal densities, and the canonical open Simonovits�
   `Finset.exists_isAPIntersecting_three_card_eq_pow`,
   `Finset.exists_isAPIntersecting_two_fin_four_sharp`,
   `Finset.exists_not_isAPIntersecting_three_fin_three`.
+
+## References
+
+* Andrey Kupavskii, Fedor Noskov, Georgy Sokolov, Nikolai Terekhov, *Families that intersect in
+  an arithmetic progression*, arXiv:2610.26243 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,15 +138,15 @@ theorem subset_Icc_of_mem_arithProgs {n k : ℕ} {Q : Finset ℕ} (hQ : Q ∈ ar
 
 /-- The `k`-term arithmetic progression `{⟨a, _⟩, ..., ⟨a + (k - 1) * d, _⟩}` inside `Fin n`. -/
 def arithProgFin (n a d k : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun i : Fin n ↦ ∃ t < k, i.1 = a + t * d)
+  Finset.univ.filter (fun i : Fin n ↦ ∃ t < k, i.val = a + t * d)
 
 /-- Definitional unfolding of `Finset.arithProgFin`. -/
 theorem arithProgFin_def (n a d k : ℕ) :
-    arithProgFin n a d k = Finset.univ.filter (fun i : Fin n ↦ ∃ t < k, i.1 = a + t * d) := rfl
+    arithProgFin n a d k = Finset.univ.filter (fun i : Fin n ↦ ∃ t < k, i.val = a + t * d) := rfl
 
 /-- Membership characterization for `Finset.arithProgFin`. -/
 @[simp, grind =] theorem mem_arithProgFin {n a d k : ℕ} {i : Fin n} :
-    i ∈ arithProgFin n a d k ↔ ∃ t < k, i.1 = a + t * d := by simp [arithProgFin_def]
+    i ∈ arithProgFin n a d k ↔ ∃ t < k, i.val = a + t * d := by simp [arithProgFin_def]
 
 /-- A zero-length progression in `Fin n` is empty. -/
 @[simp] theorem arithProgFin_zero (n a d : ℕ) : arithProgFin n a d 0 = ∅ := by ext; simp
@@ -156,13 +161,13 @@ theorem card_arithProgFin {n a d k : ℕ} (hd : 0 < d) (han : a + (k - 1) * d < 
   cases k with
   | zero => simp
   | succ k' =>
-    let f : Fin (k' + 1) → Fin n := fun t ↦ ⟨a + t.1 * d, lt_of_le_of_lt
+    let f : Fin (k' + 1) → Fin n := fun t ↦ ⟨a + t.val * d, lt_of_le_of_lt
       (Nat.add_le_add_left (Nat.mul_le_mul_right d (Nat.le_of_lt_succ t.isLt)) a)
       (by simpa using han)⟩
     have heq : arithProgFin n a d (k' + 1) = Finset.univ.image f := by
       ext i; simp only [mem_arithProgFin, mem_image, mem_univ, true_and]
       exact ⟨fun ⟨t, ht, hit⟩ ↦ ⟨⟨t, ht⟩, Fin.ext hit.symm⟩,
-        fun ⟨t, hti⟩ ↦ ⟨t.1, t.isLt, congrArg Fin.val hti.symm⟩⟩
+        fun ⟨t, hti⟩ ↦ ⟨t.val, t.isLt, congrArg Fin.val hti.symm⟩⟩
     rw [heq, card_image_of_injective _ fun t₁ t₂ h ↦ Fin.ext
       (Nat.mul_right_cancel hd (Nat.add_left_cancel (congrArg Fin.val h))),
       card_univ, Fintype.card_fin]
@@ -221,34 +226,34 @@ section IccFinBridge
 
 /-- Maps `S : Finset ℕ` to `{i : Fin n | i.1 + 1 ∈ S}`. -/
 def finSubsetOfIccOne (n : ℕ) (S : Finset ℕ) : Finset (Fin n) :=
-  Finset.univ.filter (fun i : Fin n ↦ i.1 + 1 ∈ S)
+  Finset.univ.filter (fun i : Fin n ↦ i.val + 1 ∈ S)
 
 /-- Definitional unfolding of `Finset.finSubsetOfIccOne`. -/
 theorem finSubsetOfIccOne_def (n : ℕ) (S : Finset ℕ) :
-    finSubsetOfIccOne n S = Finset.univ.filter (fun i : Fin n ↦ i.1 + 1 ∈ S) := rfl
+    finSubsetOfIccOne n S = Finset.univ.filter (fun i : Fin n ↦ i.val + 1 ∈ S) := rfl
 
 /-- Membership characterization for `Finset.finSubsetOfIccOne`. -/
 @[simp, grind =] theorem mem_finSubsetOfIccOne {n : ℕ} {S : Finset ℕ} {i : Fin n} :
-    i ∈ finSubsetOfIccOne n S ↔ i.1 + 1 ∈ S := by simp [finSubsetOfIccOne_def]
+    i ∈ finSubsetOfIccOne n S ↔ i.val + 1 ∈ S := by simp [finSubsetOfIccOne_def]
 
 /-- Maps `S : Finset (Fin n)` to `{i.1 + 1 | i ∈ S} ⊆ Icc 1 n`. -/
 def iccOneOfFinSubset (n : ℕ) (S : Finset (Fin n)) : Finset ℕ :=
-  S.image (fun i : Fin n ↦ i.1 + 1)
+  S.image (fun i : Fin n ↦ i.val + 1)
 
 /-- Definitional unfolding of `Finset.iccOneOfFinSubset`. -/
 theorem iccOneOfFinSubset_def (n : ℕ) (S : Finset (Fin n)) :
-    iccOneOfFinSubset n S = S.image (fun i : Fin n ↦ i.1 + 1) := rfl
+    iccOneOfFinSubset n S = S.image (fun i : Fin n ↦ i.val + 1) := rfl
 
 /-- Membership characterization for `Finset.iccOneOfFinSubset`. -/
 @[simp, grind =] theorem mem_iccOneOfFinSubset {n : ℕ} {S : Finset (Fin n)} {x : ℕ} :
-    x ∈ iccOneOfFinSubset n S ↔ ∃ i : Fin n, i ∈ S ∧ i.1 + 1 = x := by
+    x ∈ iccOneOfFinSubset n S ↔ ∃ i : Fin n, i ∈ S ∧ i.val + 1 = x := by
   simp [iccOneOfFinSubset_def]
 
 /-- Every image of `Finset.iccOneOfFinSubset n` lies in `Icc 1 n`. -/
 theorem iccOneOfFinSubset_subset_Icc (n : ℕ) (S : Finset (Fin n)) :
     iccOneOfFinSubset n S ⊆ Icc 1 n := fun _ hx ↦ by
   rcases mem_iccOneOfFinSubset.mp hx with ⟨i, _, rfl⟩
-  exact mem_Icc.mpr ⟨Nat.succ_pos i.1, i.isLt⟩
+  exact mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩
 
 /-- Left inverse: `finSubsetOfIccOne n (iccOneOfFinSubset n S) = S`. -/
 @[simp] theorem finSubsetOfIccOne_iccOneOfFinSubset (n : ℕ) (S : Finset (Fin n)) :
@@ -275,7 +280,7 @@ theorem finSubsetOfIccOne_subset_iff {n : ℕ} {S T : Finset ℕ} (hS : S ⊆ Ic
   refine ⟨fun h x hx ↦ ?_, finSubsetOfIccOne_mono⟩
   have hxIcc := mem_Icc.mp (hS hx)
   have hmem := mem_finSubsetOfIccOne.mp (h (mem_finSubsetOfIccOne.mpr (by
-    rw [Nat.sub_add_cancel hxIcc.1]; exact hx : (⟨x - 1, by omega⟩ : Fin n).1 + 1 ∈ S)))
+    rw [Nat.sub_add_cancel hxIcc.1]; exact hx : (⟨x - 1, by omega⟩ : Fin n).val + 1 ∈ S)))
   rwa [Nat.sub_add_cancel hxIcc.1] at hmem
 
 /-- Subset characterization for `Finset.iccOneOfFinSubset`. -/
@@ -329,15 +334,15 @@ theorem card_finSubsetOfIccOne {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
 /-- Canonical order isomorphism `{S : Finset ℕ // S ⊆ Icc 1 n} ≃o Finset (Fin n)`. -/
 def powersetIccOneEquivFin (n : ℕ) :
     {S : Finset ℕ // S ⊆ Icc 1 n} ≃o Finset (Fin n) where
-  toFun S := finSubsetOfIccOne n S.1
+  toFun S := finSubsetOfIccOne n S.val
   invFun T := ⟨iccOneOfFinSubset n T, iccOneOfFinSubset_subset_Icc n T⟩
-  left_inv S := Subtype.ext (iccOneOfFinSubset_finSubsetOfIccOne S.2)
+  left_inv S := Subtype.ext (iccOneOfFinSubset_finSubsetOfIccOne S.property)
   right_inv T := finSubsetOfIccOne_iccOneOfFinSubset n T
-  map_rel_iff' {S _} := finSubsetOfIccOne_subset_iff S.2
+  map_rel_iff' {S _} := finSubsetOfIccOne_subset_iff S.property
 
 /-- Forward evaluation of `Finset.powersetIccOneEquivFin`. -/
 @[simp] theorem powersetIccOneEquivFin_apply (n : ℕ) (S : {S : Finset ℕ // S ⊆ Icc 1 n}) :
-    powersetIccOneEquivFin n S = finSubsetOfIccOne n S.1 := rfl
+    powersetIccOneEquivFin n S = finSubsetOfIccOne n S.val := rfl
 
 /-- Inverse evaluation of `Finset.powersetIccOneEquivFin`. -/
 @[simp] theorem powersetIccOneEquivFin_symm_apply (n : ℕ) (T : Finset (Fin n)) :
@@ -345,7 +350,7 @@ def powersetIccOneEquivFin (n : ℕ) :
 
 /-- `Finset.powersetIccOneEquivFin` preserves cardinality. -/
 theorem card_powersetIccOneEquivFin (n : ℕ) (S : {S : Finset ℕ // S ⊆ Icc 1 n}) :
-    #(powersetIccOneEquivFin n S) = #S.1 := card_finSubsetOfIccOne S.2
+    #(powersetIccOneEquivFin n S) = #S.val := card_finSubsetOfIccOne S.property
 
 /-- `finSubsetOfIccOne` maps `arithProg a d k` (`1 ≤ a`) to `arithProgFin n (a - 1) d k`. -/
 theorem finSubsetOfIccOne_arithProg {n a d k : ℕ} (ha : 1 ≤ a) :
@@ -419,7 +424,7 @@ private lemma min'_arithProgFin {n a d k : ℕ} (hk : 1 ≤ k) (han : a + (k - 1
     (arithProgFin n a d k).min' h = ⟨a, lt_of_le_of_lt (Nat.le_add_right _ _) han⟩ := by
   refine le_antisymm (min'_le _ _ (mem_arithProgFin.mpr ⟨0, hk, by simp⟩))
     (le_min' _ _ _ fun i hi ↦ ?_)
-  rcases mem_arithProgFin.mp hi with ⟨t, _, hit⟩; change a ≤ i.1; omega
+  rcases mem_arithProgFin.mp hi with ⟨t, _, hit⟩; change a ≤ i.val; omega
 
 private lemma second_min'_arithProgFin {n a d k : ℕ} (hd : 1 ≤ d) (hk : 2 ≤ k)
     (han : a + (k - 1) * d < n) (h₁ : (arithProgFin n a d k).Nonempty)
@@ -432,7 +437,7 @@ private lemma second_min'_arithProgFin {n a d k : ℕ} (hd : 1 ≤ d) (hk : 2 �
     mem_arithProgFin.mpr ⟨1, hk, by simp⟩⟩)) (le_min' _ _ _ fun i hi ↦ ?_)
   rw [mem_erase, mem_arithProgFin] at hi; rcases hi with ⟨hne, t, _, hit⟩
   have ht0 : t ≠ 0 := fun h ↦ hne (Fin.ext (by simp [hx1, hit, h]))
-  change a + d ≤ i.1
+  change a + d ≤ i.val
   exact ((Nat.add_le_add_left (Nat.mul_le_mul_right d (by omega : 1 ≤ t)) a).trans_eq'
     (by simp)).trans_eq hit.symm
 
@@ -441,7 +446,7 @@ private lemma max'_arithProgFin {n a d k : ℕ} (hk : 1 ≤ k) (han : a + (k - 1
     (arithProgFin n a d k).max' h = ⟨a + (k - 1) * d, han⟩ := by
   refine le_antisymm (max'_le _ _ _ fun i hi ↦ ?_)
     (le_max' _ _ (mem_arithProgFin.mpr ⟨k - 1, by omega, rfl⟩))
-  rcases mem_arithProgFin.mp hi with ⟨t, ht, hit⟩; change i.1 ≤ a + (k - 1) * d
+  rcases mem_arithProgFin.mp hi with ⟨t, ht, hit⟩; change i.val ≤ a + (k - 1) * d
   have hle := Nat.mul_le_mul_right d (by omega : t ≤ k - 1); omega
 
 /-- Parameter uniqueness for `arithProgFin`: for `2 ≤ k`, a nonconstant `k`-AP uniquely
@@ -488,10 +493,10 @@ theorem firstFourAP_arithProgFin {n a d k : ℕ} (hk : 4 ≤ k) (hd : 1 ≤ d)
     (han : a + (k - 1) * d < n) :
     firstFourAP n (arithProgFin n a d k) = arithProgFin n a d 4 := by
   have hcard : #(arithProgFin n a d k) = k := card_arithProgFin hd han
-  let f : Fin k → Fin n := fun t ↦ ⟨a + t.1 * d, lt_of_le_of_lt
+  let f : Fin k → Fin n := fun t ↦ ⟨a + t.val * d, lt_of_le_of_lt
     (Nat.add_le_add_left (Nat.mul_le_mul_right d (Nat.le_pred_of_lt t.isLt)) a) han⟩
   have hEmb : f = (arithProgFin n a d k).orderEmbOfFin hcard :=
-    orderEmbOfFin_unique hcard (fun t ↦ mem_arithProgFin.mpr ⟨t.1, t.isLt, rfl⟩)
+    orderEmbOfFin_unique hcard (fun t ↦ mem_arithProgFin.mpr ⟨t.val, t.isLt, rfl⟩)
       fun t₁ t₂ ht ↦ Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_right ht hd) a
   have hsort : (arithProgFin n a d k).sort (· ≤ ·) = (List.finRange k).map f := by
     rw [← listMap_orderEmbOfFin_finRange (arithProgFin n a d k) hcard, ← hEmb]
@@ -569,7 +574,7 @@ private lemma second_max'_arithProgFin {n a d : ℕ} (hd : 1 ≤ d) (han : a + 3
   rw [mem_erase, mem_arithProgFin] at hi; rcases hi with ⟨hne', t, _, hit⟩
   have ht3 : t ≠ 3 := fun h ↦ by
     subst h; rw [hx4] at hne'; exact hne' (Fin.ext (by simpa using hit))
-  change i.1 ≤ a + 2 * d
+  change i.val ≤ a + 2 * d
   exact hit ▸ Nat.add_le_add_left (Nat.mul_le_mul_right d (by omega : t ≤ 2)) a
 
 private lemma firstPairAP_arithProgFin {n a d : ℕ} [NeZero n] (hd : 1 ≤ d)
@@ -633,8 +638,8 @@ theorem firstPairAP_injOn (n : ℕ) [NeZero n] :
   rcases mem_arithProgsFin.mp (mem_coe.mp hR₁) with ⟨_, a₁, d₁, hd₁, han₁, rfl⟩
   rcases mem_arithProgsFin.mp (mem_coe.mp hR₂) with ⟨_, a₂, d₂, hd₂, han₂, rfl⟩
   rw [firstPairAP_arithProgFin hd₁ han₁, firstPairAP_arithProgFin hd₂ han₂] at hEq
-  have ha : a₁ = a₂ := congrArg (fun p ↦ p.1.1) hEq
-  have hsum : a₁ + d₁ = a₂ + d₂ := congrArg (fun p ↦ p.2.1) hEq
+  have ha : a₁ = a₂ := congrArg (fun p ↦ p.1.val) hEq
+  have hsum : a₁ + d₁ = a₂ + d₂ := congrArg (fun p ↦ p.2.val) hEq
   have hd : d₁ = d₂ := by omega
   subst ha hd; rfl
 
@@ -645,8 +650,8 @@ theorem lastPairAP_injOn (n : ℕ) [NeZero n] :
   rcases mem_arithProgsFin.mp (mem_coe.mp hR₁) with ⟨_, a₁, d₁, hd₁, han₁, rfl⟩
   rcases mem_arithProgsFin.mp (mem_coe.mp hR₂) with ⟨_, a₂, d₂, hd₂, han₂, rfl⟩
   rw [lastPairAP_arithProgFin hd₁ han₁, lastPairAP_arithProgFin hd₂ han₂] at hEq
-  have h2 : a₁ + 2 * d₁ = a₂ + 2 * d₂ := congrArg (fun p ↦ p.1.1) hEq
-  have h3 : a₁ + 3 * d₁ = a₂ + 3 * d₂ := congrArg (fun p ↦ p.2.1) hEq
+  have h2 : a₁ + 2 * d₁ = a₂ + 2 * d₂ := congrArg (fun p ↦ p.1.val) hEq
+  have h3 : a₁ + 3 * d₁ = a₂ + 3 * d₂ := congrArg (fun p ↦ p.2.val) hEq
   have hd : d₁ = d₂ := by omega
   have ha : a₁ = a₂ := by omega
   subst ha hd; rfl
@@ -865,7 +870,7 @@ theorem isCrossAPIntersectingIcc_iff_image_finSubsetOfIccOne {k n : ℕ} {𝒜 �
   · intro h A hA B hB
     rcases h (mem_image_of_mem _ hA) (mem_image_of_mem _ hB) with ⟨Q, hQ, hQsub⟩
     refine ⟨Finset.iccOneOfFinSubset n Q, Finset.mem_arithProgs_iccOneOfFinSubset_iff.mpr hQ, ?_⟩
-    have himg := Finset.image_subset_image (f := fun i : Fin n ↦ i.1 + 1) hQsub
+    have himg := Finset.image_subset_image (f := fun i : Fin n ↦ i.val + 1) hQsub
     change Finset.iccOneOfFinSubset n Q ⊆ Finset.iccOneOfFinSubset n _ at himg
     rwa [Finset.iccOneOfFinSubset_inter, Finset.iccOneOfFinSubset_finSubsetOfIccOne (h𝒜 A hA),
       Finset.iccOneOfFinSubset_finSubsetOfIccOne (hℬ B hB)] at himg
@@ -1026,16 +1031,16 @@ theorem apIntersectingMaxDensity_mono (k : ℕ) {m n : ℕ} (hmn : m ≤ n) :
     refine ⟨arithProgFin n a d k,
       mem_arithProgsFin.mpr ⟨hk, a, d, hd, lt_of_lt_of_le ham hmn, rfl⟩, fun j hj ↦ ?_⟩
     rcases mem_arithProgFin.mp hj with ⟨t, ht, hjt⟩
-    have hjm : j.1 < m := lt_of_le_of_lt (hjt ▸ Nat.add_le_add_left
+    have hjm : j.val < m := lt_of_le_of_lt (hjt ▸ Nat.add_le_add_left
       (Nat.mul_le_mul_right d (by omega)) a) ham
     have hiAB := mem_inter.mp (hQsub (mem_arithProgFin.mpr ⟨t, ht, hjt⟩ :
-      (⟨j.1, hjm⟩ : Fin m) ∈ arithProgFin m a d k))
+      (⟨j.val, hjm⟩ : Fin m) ∈ arithProgFin m a d k))
     exact mem_inter.mpr ⟨(mem_filter.mp hiAB.1).2, (mem_filter.mp hiAB.2).2⟩
-  let T : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ m ≤ j.1)
+  let T : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ m ≤ j.val)
   have hT_compl : T = ((Finset.univ : Finset (Fin m)).map (Fin.castLEEmb hmn))ᶜ := by
     ext j; simp only [T, mem_filter, mem_univ, true_and, mem_compl, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hjm ⟨i, hij⟩ ↦ absurd (hij ▸ i.isLt : j.1 < m) (by omega), fun hnot ↦ by
-      by_contra hlt; push Not at hlt; exact hnot ⟨⟨j.1, hlt⟩, Fin.ext rfl⟩⟩
+    exact ⟨fun hjm ⟨i, hij⟩ ↦ absurd (hij ▸ i.isLt : j.val < m) (by omega), fun hnot ↦ by
+      by_contra hlt; push Not at hlt; exact hnot ⟨⟨j.val, hlt⟩, Fin.ext rfl⟩⟩
   have hTcard : #T = n - m := by
     rw [hT_compl, card_compl, card_map, card_univ, Fintype.card_fin, Fintype.card_fin]
   have hres : ∀ (B : Finset (Fin m)) (C : Finset (Fin n)), C ⊆ T →
@@ -1058,9 +1063,9 @@ theorem apIntersectingMaxDensity_mono (k : ℕ) {m n : ℕ} (hmn : m ≤ n) :
       (fun A _ ↦ by
         ext j; simp only [restrict, mem_union, mem_map, Fin.castLEEmb_apply, mem_filter,
           mem_univ, true_and, mem_inter, T]
-        by_cases hjm : j.1 < m
+        by_cases hjm : j.val < m
         · exact ⟨fun h ↦ h.elim (fun ⟨_, hi, hij⟩ ↦ hij ▸ hi) (fun h ↦ absurd hjm (by omega)),
-            fun hjA ↦ Or.inl ⟨⟨j.1, hjm⟩, hjA, rfl⟩⟩
+            fun hjA ↦ Or.inl ⟨⟨j.val, hjm⟩, hjA, rfl⟩⟩
         · exact ⟨fun h ↦ h.elim (fun ⟨i, _, hij⟩ ↦ absurd (by rw [← hij]; exact i.isLt) hjm)
             (fun h ↦ h.1), fun hjA ↦ Or.inr ⟨hjA, by omega⟩⟩)
       (fun p hp ↦ by
@@ -1069,7 +1074,7 @@ theorem apIntersectingMaxDensity_mono (k : ℕ) {m n : ℕ} (hmn : m ≤ n) :
         refine Prod.ext (hres p.1 p.2 hC) ?_
         ext j; simp only [mem_inter, mem_union, mem_map, Fin.castLEEmb_apply]
         exact ⟨fun ⟨h, hjT⟩ ↦ h.elim (fun ⟨i, _, hij⟩ ↦ by
-          have := (mem_filter.mp hjT).2; have hlt : j.1 < m := by rw [← hij]; exact i.isLt
+          have := (mem_filter.mp hjT).2; have hlt : j.val < m := by rw [← hij]; exact i.isLt
           omega) id, fun hj ↦ ⟨Or.inr hj, hC hj⟩⟩)
   have hcard : #ℱ' = #ℱ * 2 ^ (n - m) := by rw [hbij, card_product, card_powerset, hTcard]
   have hmeas : uniformCubeMeasure n ℱ' = uniformCubeMeasure m ℱ := by
@@ -1175,15 +1180,15 @@ theorem crossAPIntersectingMaxDensity_le_one (k n : ℕ) :
 
 /-- The supremum `\widetilde{m}_k := ⨆ n ≥ 1, \widetilde{m}_{k, n}`. -/
 noncomputable def crossAPIntersectingSupDensity (k : ℕ) : ℝ :=
-  ⨆ n : {n : ℕ // 1 ≤ n}, crossAPIntersectingMaxDensity k n.1
+  ⨆ n : {n : ℕ // 1 ≤ n}, crossAPIntersectingMaxDensity k n.val
 
 /-- Definitional unfolding of `Finset.crossAPIntersectingSupDensity`. -/
 theorem crossAPIntersectingSupDensity_def (k : ℕ) : crossAPIntersectingSupDensity k =
-    ⨆ n : {n : ℕ // 1 ≤ n}, crossAPIntersectingMaxDensity k n.1 := rfl
+    ⨆ n : {n : ℕ // 1 ≤ n}, crossAPIntersectingMaxDensity k n.val := rfl
 
 private lemma bddAbove_range_crossAPIntersectingMaxDensity (k : ℕ) :
-    BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ crossAPIntersectingMaxDensity k n.1) :=
-  ⟨1, by rintro _ ⟨n, rfl⟩; exact crossAPIntersectingMaxDensity_le_one k n.1⟩
+    BddAbove (Set.range fun n : {n : ℕ // 1 ≤ n} ↦ crossAPIntersectingMaxDensity k n.val) :=
+  ⟨1, by rintro _ ⟨n, rfl⟩; exact crossAPIntersectingMaxDensity_le_one k n.val⟩
 
 /-- Every `\widetilde{m}_{k, n}` (`1 ≤ n`) is at most `\widetilde{m}_k`. -/
 theorem crossAPIntersectingMaxDensity_le_crossAPIntersectingSupDensity (k : ℕ) {n : ℕ}
@@ -1197,7 +1202,8 @@ theorem crossAPIntersectingSupDensity_nonneg (k : ℕ) : 0 ≤ crossAPIntersecti
 
 /-- `Finset.crossAPIntersectingSupDensity` is at most `1`. -/
 theorem crossAPIntersectingSupDensity_le_one (k : ℕ) : crossAPIntersectingSupDensity k ≤ 1 :=
-  ciSup_le fun n ↦ crossAPIntersectingMaxDensity_le_one k n.1
+  have : Nonempty {n : ℕ // 1 ≤ n} := ⟨⟨1, le_rfl⟩⟩
+  ciSup_le fun n ↦ crossAPIntersectingMaxDensity_le_one k n.val
 
 /-- `apIntersectingMaxDensity k n ^ 2 ≤ crossAPIntersectingMaxDensity k n`. -/
 theorem apIntersectingMaxDensity_sq_le_crossAPIntersectingMaxDensity (k n : ℕ) :
@@ -1315,7 +1321,7 @@ theorem simonovitsSos_three {ℱ : Finset (Finset (Fin 3))}
     have hd1 : d = 1 := by omega
     subst ha0 hd1
     have huniv : Finset.univ ⊆ arithProgFin 3 0 1 3 := fun i _ ↦
-      mem_arithProgFin.mpr ⟨i.1, i.isLt, by simp⟩
+      mem_arithProgFin.mpr ⟨i.val, i.isLt, by simp⟩
     exact mem_singleton.mpr (Subset.antisymm (subset_univ A)
       (huniv.trans (hQsub.trans inter_subset_left)))
   exact (card_le_card hsub).trans_eq (card_singleton _)

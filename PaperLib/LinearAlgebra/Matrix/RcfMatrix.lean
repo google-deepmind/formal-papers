@@ -996,12 +996,12 @@ variable {X : Type u} {A : Type v}
 
 /-- Restricting a row- and column-finite matrix on `X` to a principal submatrix on `Ω : Set X`. -/
 def restrict [Zero A] (Ω : Set X) (M : RcfMatrix X A) : RcfMatrix Ω A where
-  entry x y := M.entry x.1 y.1
-  finite_row x := (M.finite_row x.1).preimage Subtype.val_injective.injOn
-  finite_col y := (M.finite_col y.1).preimage Subtype.val_injective.injOn
+  entry x y := M.entry x.val y.val
+  finite_row x := (M.finite_row x.val).preimage Subtype.val_injective.injOn
+  finite_col y := (M.finite_col y.val).preimage Subtype.val_injective.injOn
 
 @[simp, grind =] theorem entry_restrict [Zero A] (Ω : Set X) (M : RcfMatrix X A) (x y : Ω) :
-    (restrict Ω M).entry x y = M.entry x.1 y.1 := rfl
+    (restrict Ω M).entry x y = M.entry x.val y.val := rfl
 
 private lemma mul_entry_of_extend [NonUnitalSemiring A] {Ω : Set X}
     {M' N' : RcfMatrix Ω A} {M N : RcfMatrix X A}
@@ -1022,7 +1022,7 @@ private lemma mul_entry_of_extend [NonUnitalSemiring A] {Ω : Set X}
       rw [entry_mul_eq_sum_of_subset (F := (M'.rowSupport ⟨x, hx⟩).map e)]
       · rw [Finset.sum_map, entry_mul_eq_sum_rowSupport]
         exact Finset.sum_congr rfl fun z _ ↦ by
-          rw [hM, hN]; simp only [e, Function.Embedding.coeFn_mk, hx, hy, z.2, ↓reduceDIte]
+          rw [hM, hN]; simp only [e, Function.Embedding.coeFn_mk, hx, hy, z.property, ↓reduceDIte]
       · intro z hz
         by_cases hzΩ : z ∈ Ω
         · refine Finset.mem_map.mpr ⟨⟨z, hzΩ⟩, mem_rowSupport_iff.mpr fun h0 ↦ hz ?_, rfl⟩
@@ -1092,7 +1092,7 @@ theorem entry_extendByZero {k : Type*} [Semiring k] [NonUnitalSemiring A] [Modul
 /-- Restricting an extended matrix back to `Ω` recovers the original matrix. -/
 @[simp] theorem restrict_extendByZero (k : Type*) [Semiring k] [NonUnitalSemiring A] [Module k A]
     (Ω : Set X) (M : RcfMatrix Ω A) : restrict Ω (extendByZero k Ω M) = M :=
-  ext fun x y ↦ entry_extendByZero_of_mem (k := k) M x.2 y.2
+  ext fun x y ↦ entry_extendByZero_of_mem (k := k) M x.property y.property
 
 /-- `extendByZero k Ω` is injective. -/
 theorem extendByZero_injective (k : Type*) [Semiring k] [NonUnitalSemiring A] [Module k A]
@@ -1101,14 +1101,14 @@ theorem extendByZero_injective (k : Type*) [Semiring k] [NonUnitalSemiring A] [M
 
 @[simp] theorem extendByZero_single {k : Type*} [Semiring k] [NonUnitalSemiring A] [Module k A]
     (Ω : Set X) (x y : Ω) (a : A) :
-    extendByZero k Ω (single x y a) = single x.1 y.1 a := by
+    extendByZero k Ω (single x y a) = single x.val y.val a := by
   classical
   ext i j; rw [entry_extendByZero, entry_single]
   by_cases hi : i ∈ Ω
   · by_cases hj : j ∈ Ω
     · simp [hi, hj, entry_single, Subtype.ext_iff]
-    · simp [hi, hj, show y.1 ≠ j from fun h ↦ hj (h ▸ y.2)]
-  · simp [hi, show x.1 ≠ i from fun h ↦ hi (h ▸ x.2)]
+    · simp [hi, hj, show y.val ≠ j from fun h ↦ hj (h ▸ y.property)]
+  · simp [hi, show x.val ≠ i from fun h ↦ hi (h ▸ x.property)]
 
 /-- Extension by zero preserves and reflects finite support. -/
 theorem extendByZero_isFinSupp_iff {k : Type*} [Semiring k] [NonUnitalSemiring A] [Module k A]
@@ -1119,7 +1119,8 @@ theorem extendByZero_isFinSupp_iff {k : Type*} [Semiring k] [NonUnitalSemiring A
     ext ⟨x, y⟩
     simp only [Set.mem_ofPred_eq, Set.mem_image, Prod.exists, Prod.map_apply, Prod.mk.injEq]
     refine ⟨fun h ↦ ?_, fun ⟨a, b, hab, ha, hb⟩ ↦ by
-      subst ha; subst hb; simpa only [entry_extendByZero_of_mem (k := k) M a.2 b.2] using hab⟩
+      subst ha; subst hb; simpa only [entry_extendByZero_of_mem (k :=
+          k) M a.property b.property] using hab⟩
     by_cases hx : x ∈ Ω
     · by_cases hy : y ∈ Ω
       · exact ⟨⟨x, hx⟩, ⟨y, hy⟩,
@@ -1310,9 +1311,7 @@ noncomputable def toMatrixAlgEquiv (k : Type*) [CommSemiring k] [Semiring A] [Al
   right_inv _ := by ext _ _; rfl
   map_mul' M N := by ext x y; exact entry_mul_eq_sum_of_subset fun _ _ ↦ Finset.mem_univ _
   map_add' _ _ := by ext _ _; rfl
-  commutes' r := by
-    ext x y; change (algebraMap k (RcfMatrix X A) r).entry x y = _
-    rw [entry_algebraMap, Matrix.algebraMap_matrix_apply]
+  map_smul' _ _ := by ext _ _; rfl
 
 @[simp, grind =] theorem toMatrixAlgEquiv_apply {k : Type*} [CommSemiring k] [Semiring A]
     [Algebra k A] [Fintype X] [DecidableEq X] (M : RcfMatrix X A) (x y : X) :

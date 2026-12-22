@@ -47,6 +47,12 @@ hysteresis operator driven by locally absolutely continuous inputs on $[0, \inft
   `DuhemHysteresis.rightShift_duhemOp`: causality and semigroup identities.
 * `DuhemHysteresis.duhemOp_comp_of_monotoneOn`: rate-independence under monotone time
   reparameterizations.
+
+## References
+
+* M. A. Vasquez-Beltran, B. Jayawardhana, R. Peletier, *Modeling and analysis of Duhem
+  hysteresis operators with butterfly loops*, arXiv:2107.10101 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -99,26 +105,27 @@ private lemma exists_lipschitz_approx_on_box {f : ℝ → ℝ → ℝ}
   obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
   set M : ℝ := max M₀ 0
   have hM : 0 ≤ M := le_max_right M₀ 0
-  have hfbdd : ∀ p : K, |f p.1.1 p.1.2| ≤ M := fun p ↦ (hM₀ p.1 p.2).trans (le_max_left M₀ 0)
+  have hfbdd : ∀ p : K, |f p.val.1 p.val.2| ≤ M :=
+      fun p ↦ (hM₀ p.val p.property).trans (le_max_left M₀ 0)
   obtain ⟨δ, hδ, hunif⟩ := Metric.uniformContinuousOn_iff.mp
     (hK.uniformContinuousOn_of_continuous hf.continuousOn) ε hε
   set ℓ : ℝ := max 1 (2 * M / δ)
   have hℓ : 0 < ℓ := zero_lt_one.trans_le (le_max_left 1 _)
-  have hflip : ∀ p q : K, |f p.1.1 p.1.2 - f q.1.1 q.1.2| ≤ ℓ * dist p.1 q.1 + ε := by
+  have hflip : ∀ p q : K, |f p.val.1 p.val.2 - f q.val.1 q.val.2| ≤ ℓ * dist p.val q.val + ε := by
     intro p q
-    by_cases hpq : dist p.1 q.1 < δ
-    · have hlt : |f p.1.1 p.1.2 - f q.1.1 q.1.2| < ε := by
-        have h := hunif p.1 p.2 q.1 q.2 hpq
+    by_cases hpq : dist p.val q.val < δ
+    · have hlt : |f p.val.1 p.val.2 - f q.val.1 q.val.2| < ε := by
+        have h := hunif p.val p.property q.val q.property hpq
         rw [Real.dist_eq] at h
         exact h
-      linarith [mul_nonneg hℓ.le (dist_nonneg (x := p.1) (y := q.1))]
-    · have hle : δ ≤ dist p.1 q.1 := not_lt.mp hpq
-      have habs : |f p.1.1 p.1.2 - f q.1.1 q.1.2| ≤ 2 * M :=
+      linarith [mul_nonneg hℓ.le (dist_nonneg (x := p.val) (y := q.val))]
+    · have hle : δ ≤ dist p.val q.val := not_lt.mp hpq
+      have habs : |f p.val.1 p.val.2 - f q.val.1 q.val.2| ≤ 2 * M :=
         (abs_sub _ _).trans (by linarith [hfbdd p, hfbdd q])
-      have hmul : 2 * M ≤ ℓ * dist p.1 q.1 :=
+      have hmul : 2 * M ≤ ℓ * dist p.val q.val :=
         calc 2 * M = (2 * M / δ) * δ := (div_mul_cancel₀ (2 * M) hδ.ne').symm
           _ ≤ ℓ * δ := mul_le_mul_of_nonneg_right (le_max_right 1 _) hδ.le
-          _ ≤ ℓ * dist p.1 q.1 := mul_le_mul_of_nonneg_left hle hℓ.le
+          _ ≤ ℓ * dist p.val q.val := mul_le_mul_of_nonneg_left hle hℓ.le
       linarith
   obtain ⟨F, hF, happrox⟩ := Metric.exists_lipschitzBoundedBySet_approx_of_abs_le
     (Subtype.val : K → ℝ × ℝ) hℓ.le hM hε.le hfbdd hflip
@@ -709,7 +716,7 @@ theorem abs_duhemOp_sub_le {f₁ f₂ : ℝ → ℝ → ℝ} {μ₁ μ₂ : ℝ 
   simp only [mul_zero, zero_mul, add_zero] at h
   have hrhs_sq : (|γ₁ - γ₂| * Real.exp (Λ * ∫ s in 0..t, |deriv u s|)) ^ 2 =
       (γ₁ - γ₂) ^ 2 * Real.exp (2 * Λ * ∫ s in 0..t, |deriv u s|) := by
-    rw [mul_pow, sq_abs, ← Real.exp_nat_mul]; ring_nf
+    rw [mul_pow, sq_abs, ← Real.exp_natCast_mul]; ring_nf
   rw [← hrhs_sq] at h
   exact abs_le.mpr (abs_le_of_sq_le_sq' h (by positivity))
 

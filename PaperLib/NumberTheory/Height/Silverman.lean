@@ -18,15 +18,15 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 This module formalizes Silverman's fundamental lower bound on the absolute multiplicative Weil
 height of a primitive generator of a number field extension $K / F$ in terms of the relative
 discriminant $\mathfrak{d}_{K/F}$ (`NumberField.silverman_absMulHeight₁_ge`) and the simplified
-universal form covering the trivial case $[K : F] = 1$
+universal form covering the trivial case $[K: F] = 1$
 (`NumberField.half_mul_rpow_absNorm_relDiscr_le_absMulHeight₁`).
 
-For $\alpha \in K$ with $K = F(\alpha)$ and $d = [K : F] \ge 2$, writing $\alpha = \omega_1 /
+For $\alpha \in K$ with $K = F(\alpha)$ and $d = [K: F] \ge 2$, writing $\alpha = \omega_1 /
 \omega_0$ with $\omega_0, \omega_1 \in \mathcal{O}_K$ ($\omega_0 \ne 0$), setting $z_j =
 \omega_0^{d - 1 - j} \omega_1^j$ ($0 \le j < d$) and $\mathfrak{A} = \sum_j z_j \mathcal{O}_K$,
 combining the product formula for heights (`NumberField.mulHeight_mul_absNorm_span_range`) with
 Hadamard's determinant inequality (`Matrix.norm_det_le_prod_col_l2`) over each embedding
-$\tau : F \hookrightarrow \mathbb{C}$ and the ideal-discriminant divisibility
+$\tau: F \hookrightarrow \mathbb{C}$ and the ideal-discriminant divisibility
 $\mathfrak{d}_{K/F} \cdot \mathrm{N}_{K/F}(\mathfrak{A})^2 \mid D_{K/F}(z_0, \dots, z_{d-1})$
 (`NumberField.exists_mem_ringOfIntegers_discr_eq_det_embeddingsMatrixReindex_sq`) yields
 \[
@@ -50,14 +50,19 @@ follows the simplified bound $H(\alpha) \ge \frac{1}{2}
   $\mathbb{Q}(i)$ over $\mathbb{Q}$ verifying sharpness of Silverman's bound.
 
 *:
-  * `\label{lem:height-silverman}` (Silverman, *Duke Math. J.* 51 (1984), Theorem 2; Roy–Thunder):
+  * (Silverman, *Duke Math. J.* 51 (1984), Theorem 2; Roy–Thunder):
     `NumberField.silverman_absMulHeight₁_ge`,
     `NumberField.silverman_absMulHeight₁_ge_of_notMem_range`,
     `NumberField.silverman_absMulHeight₁_ge_adjoin`.
-  * `\label{prop:height-silverman-simplified}`:
+  *
     `NumberField.half_mul_rpow_absNorm_relDiscr_le_absMulHeight₁`,
     `NumberField.half_mul_rpow_absNorm_relDiscr_le_absMulHeight₁_adjoin`.
-  * `\label{prop:height-silverman-witness}`: `NumberField.silverman_cyclotomicField_four_witness`.
+  * `NumberField.silverman_cyclotomicField_four_witness`.
+
+## References
+
+* Martin Widmer, *On the Northcott property for infinite extensions*, arXiv:2310.11337 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,16 +168,16 @@ private lemma prod_ringHom_discr_le_prod_iSup_sq
     let _ : Algebra F ℂ := τ.toAlgebra
     let e : (K →ₐ[F] ℂ) ≃ {φ : K →+* ℂ // φ.comp (algebraMap F K) = τ} :=
       { toFun := fun σ ↦ ⟨σ.toRingHom, RingHom.ext fun r ↦ σ.commutes r⟩
-        invFun := fun φ ↦ ⟨φ.1, fun r ↦ RingHom.congr_fun φ.2 r⟩
+        invFun := fun φ ↦ { φ.val with commutes' := fun r ↦ RingHom.congr_fun φ.property r }
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hfib_eq :
         ∏ σ : K →ₐ[F] ℂ, (⨆ j, ‖σ (z j)‖) ^ 2 =
           ∏ φ ∈ Finset.univ.filter (fun φ : K →+* ℂ ↦ φ.comp (algebraMap F K) = τ),
             (⨆ j, ‖φ (z j)‖) ^ 2 := by
-      change (∏ σ : K →ₐ[F] ℂ, (⨆ j, ‖(e σ).1 (z j)‖) ^ 2) = _
+      change (∏ σ : K →ₐ[F] ℂ, (⨆ j, ‖(e σ).val (z j)‖) ^ 2) = _
       rw [Equiv.prod_comp e (fun φ : {φ : K →+* ℂ // φ.comp (algebraMap F K) = τ} ↦
-        (⨆ j, ‖φ.1 (z j)‖) ^ 2)]
+        (⨆ j, ‖φ.val (z j)‖) ^ 2)]
       exact (Finset.prod_subtype
         (p := fun φ : K →+* ℂ ↦ φ.comp (algebraMap F K) = τ)
         (Finset.univ.filter fun φ : K →+* ℂ ↦ φ.comp (algebraMap F K) = τ)
@@ -414,14 +419,14 @@ theorem silverman_absMulHeight₁_ge_adjoin
       change (x : Ω) ∈ F⟮(γ : Ω)⟯
       have hγ_coe : (γ : Ω) = α := rfl
       rw [hγ_coe]
-      exact x.2
+      exact x.property
     obtain ⟨y, hy, hyx⟩ := hx_mem
     rwa [Subtype.ext hyx] at hy
   have hγ_not : γ ∉ (algebraMap F ↥F⟮α⟯).range := by
     rintro ⟨c, hc⟩
     have hc' : (c : Ω) = α := by
       simpa [γ] using congrArg Subtype.val hc
-    exact hnot (hc' ▸ c.2)
+    exact hnot (hc' ▸ c.property)
   have hH : absMulHeight₁ γ = absMulHeight₁ α := by
     simpa [γ] using (NumberField.absMulHeight₁_map (F⟮α⟯.val : ↥F⟮α⟯ →+* Ω) γ).symm
   rw [← hH]
@@ -523,7 +528,7 @@ theorem half_mul_rpow_absNorm_relDiscr_le_absMulHeight₁_adjoin
       change (x : Ω) ∈ F⟮(γ : Ω)⟯
       have hγ_coe : (γ : Ω) = α := rfl
       rw [hγ_coe]
-      exact x.2
+      exact x.property
     obtain ⟨y, hy, hyx⟩ := hx_mem
     rwa [Subtype.ext hyx] at hy
   have hH : absMulHeight₁ γ = absMulHeight₁ α := by

@@ -37,6 +37,11 @@ complements, and smooth-number limits for norm-summable coprime-multiplicative s
   `EulerProduct.tsum_mul_moebius_eq_tprod`, `EulerProduct.hasSum_smoothNumbers_succ_eq_prod`,
   `EulerProduct.tendsto_tsum_smoothNumbers_succ`,
   `EulerProduct.tendsto_prod_primesBelow_tsum_prime_pow`.
+
+## References
+
+* Mohammed Seddik, *Index, Prime Ideal Factorization in simplest Quartic Fields and counting
+  their discriminants*, arXiv:1801.02232 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,8 +147,8 @@ theorem isCoprimeFactorization_primeSupportSet_compl (P : Set ℕ) :
     IsCoprimeFactorization (primeSupportSet P) (primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P}) := by
   intro q hq
   let sp := (primeSupportSetEquiv P).symm ⟨q, hq⟩
-  refine ⟨(sp.1.1, sp.2.1),
-    ⟨sp.1.2, sp.2.2, coprime_of_mem_primeSupportSet sp.1.2 sp.2.2,
+  refine ⟨(sp.1.val, sp.2.val),
+    ⟨sp.1.property, sp.2.property, coprime_of_mem_primeSupportSet sp.1.property sp.2.property,
       primeSupportSetEquiv_symm_mul P ⟨q, hq⟩⟩, ?_⟩
   rintro ⟨s, r⟩ ⟨hs, hr, _, hmul⟩
   exact Prod.ext
@@ -187,9 +192,9 @@ theorem isCoprimeFactorization_primeSupportSet_iff {P₁ P₂ : Set ℕ}
 def primeSupportOrderIso :
     {P : Set ℕ // P ⊆ {p : ℕ | p.Prime}} ≃o
       {S : Set ℕ // ∃ P ⊆ {p : ℕ | p.Prime}, S = primeSupportSet P} where
-  toFun P := ⟨primeSupportSet P.1, ⟨P.1, P.2, rfl⟩⟩
-  invFun S := ⟨supportPrimes S.1, fun _ hp ↦ (mem_supportPrimes_iff.mp hp).1⟩
-  left_inv P := Subtype.ext (supportPrimes_primeSupportSet P.2)
+  toFun P := ⟨primeSupportSet P.val, ⟨P.val, P.property, rfl⟩⟩
+  invFun S := ⟨supportPrimes S.val, fun _ hp ↦ (mem_supportPrimes_iff.mp hp).1⟩
+  left_inv P := Subtype.ext (supportPrimes_primeSupportSet P.property)
   right_inv := by
     rintro ⟨S, ⟨P, hP, rfl⟩⟩
     exact Subtype.ext (congrArg primeSupportSet (supportPrimes_primeSupportSet hP))
@@ -203,12 +208,12 @@ def primeSupportOrderIso :
 
 @[simp]
 theorem primeSupportOrderIso_apply_coe (P : {P : Set ℕ // P ⊆ {p : ℕ | p.Prime}}) :
-    (primeSupportOrderIso P : Set ℕ) = primeSupportSet P.1 := rfl
+    (primeSupportOrderIso P : Set ℕ) = primeSupportSet P.val := rfl
 
 @[simp]
 theorem primeSupportOrderIso_symm_apply_coe
     (S : {S : Set ℕ // ∃ P ⊆ {p : ℕ | p.Prime}, S = primeSupportSet P}) :
-    (primeSupportOrderIso.symm S : Set ℕ) = supportPrimes S.1 := rfl
+    (primeSupportOrderIso.symm S : Set ℕ) = supportPrimes S.val := rfl
 
 /-- Positive witness: `Nat.primeSupportSet {2}` and its prime complement form a coprime
 factorization. -/
@@ -246,14 +251,15 @@ theorem summable_norm_primes_of_summable_mul_moebius {G : ℕ → ℂ}
   have hsub : Summable (fun p : Nat.Primes ↦ ‖G (p : ℕ) * (μ (p : ℕ) : ℂ)‖) :=
     hsum.comp_injective Subtype.val_injective
   refine hsub.congr fun p ↦ ?_
-  rw [ArithmeticFunction.moebius_apply_prime p.2, Int.cast_neg, Int.cast_one, mul_neg, mul_one,
+  rw [ArithmeticFunction.moebius_apply_prime p.property, Int.cast_neg, Int.cast_one, mul_neg,
+      mul_one,
     norm_neg]
 
 /-- For any `P : Set ℕ` and `G : ℕ → ℂ` with `q ↦ ‖G q * μ q‖` summable, `p ↦ ‖G p‖` is summable
 over primes `p ∉ P`. -/
 theorem summable_norm_primes_compl_of_summable_mul_moebius {G : ℕ → ℂ}
     (hsum : Summable (fun q : ℕ ↦ ‖G q * (μ q : ℂ)‖)) (P : Set ℕ) :
-    Summable (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ ‖G p.1‖) :=
+    Summable (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ ‖G p.val‖) :=
   (summable_norm_primes_of_summable_mul_moebius hsum).comp_injective Subtype.val_injective
 
 /-- Variant of `EulerProduct.summable_norm_primes_of_summable_mul_moebius` starting from
@@ -269,7 +275,7 @@ theorem summable_norm_primes_of_summable_mul_moebius_sq {G : ℕ → ℂ}
 `∏' p : {p : Nat.Primes // (p : ℕ) ∉ P}, (1 - G p)` converges unconditionally. -/
 theorem multipliable_one_sub_primes_compl {G : ℕ → ℂ}
     (hsum : Summable (fun q : ℕ ↦ ‖G q * (μ q : ℂ)‖)) (P : Set ℕ) :
-    Multipliable (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ 1 - G p.1) :=
+    Multipliable (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ 1 - G p.val) :=
   multipliable_one_sub_of_summable (summable_norm_primes_compl_of_summable_mul_moebius hsum P)
 
 /-- For any `G : ℕ → ℂ` with `q ↦ ‖G q * μ q‖` summable, the infinite product
@@ -300,10 +306,10 @@ private lemma tsum_mul_moebius_prime_pow {G : ℕ → ℂ} (hG₁ : G 1 = 1) (p 
     intro k hk
     have hk0 : k ≠ 0 := fun h ↦ hk (by simp [h])
     have hk1 : k ≠ 1 := fun h ↦ hk (by simp [h])
-    rw [ArithmeticFunction.moebius_apply_prime_pow p.2 hk0, ite_eq_right hk1, Int.cast_zero,
+    rw [ArithmeticFunction.moebius_apply_prime_pow p.property hk0, ite_eq_right hk1, Int.cast_zero,
       mul_zero]
   rw [tsum_eq_sum hzero, Finset.sum_pair (by decide : (0 : ℕ) ≠ 1), pow_zero, pow_one, hG₁,
-    ArithmeticFunction.moebius_apply_one, ArithmeticFunction.moebius_apply_prime p.2]
+    ArithmeticFunction.moebius_apply_one, ArithmeticFunction.moebius_apply_prime p.property]
   simp [sub_eq_add_neg]
 
 private lemma mul_moebius_coprime {G : ℕ → ℂ}
@@ -323,12 +329,12 @@ theorem hasProd_one_sub_compl_of_summable_mul_moebius {G : ℕ → ℂ}
     (hG₁ : G 1 = 1)
     (hGmul : ∀ {m n : ℕ}, 0 < m → 0 < n → m.Coprime n → G (m * n) = G m * G n)
     (hsum : Summable (fun q : ℕ ↦ ‖G q * (μ q : ℂ)‖)) (P : Set ℕ) :
-    HasProd (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ 1 - G p.1)
+    HasProd (fun p : {p : Nat.Primes // (p : ℕ) ∉ P} ↦ 1 - G p.val)
       (∑' r : Nat.primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P}, G r * (μ r : ℂ)) := by
   have hf₁ : G 1 * (μ 1 : ℂ) = 1 := by simp [hG₁]
   have hep := hasProd_compl_primeSupportSet_of_summable
     (f := fun q : ℕ ↦ G q * (μ q : ℂ)) hf₁ (mul_moebius_coprime hGmul) hsum P
-  exact hep.congr_fun fun p ↦ (tsum_mul_moebius_prime_pow hG₁ p.1).symm
+  exact hep.congr_fun fun p ↦ (tsum_mul_moebius_prime_pow hG₁ p.val).symm
 
 /-- Möbius Euler product (`tsum = tprod` form) over the prime complement of an arbitrary
 `P : Set ℕ`. -/
@@ -337,7 +343,7 @@ theorem tsum_mul_moebius_primeSupportSet_compl_eq_tprod {G : ℕ → ℂ}
     (hGmul : ∀ {m n : ℕ}, 0 < m → 0 < n → m.Coprime n → G (m * n) = G m * G n)
     (hsum : Summable (fun q : ℕ ↦ ‖G q * (μ q : ℂ)‖)) (P : Set ℕ) :
     (∑' r : Nat.primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P}, G r * (μ r : ℂ)) =
-      ∏' p : {p : Nat.Primes // (p : ℕ) ∉ P}, (1 - G p.1) :=
+      ∏' p : {p : Nat.Primes // (p : ℕ) ∉ P}, (1 - G p.val) :=
   (hasProd_one_sub_compl_of_summable_mul_moebius hG₁ hGmul hsum P).tprod_eq.symm
 
 /-- Full-`ℕ` Möbius Euler product identity:

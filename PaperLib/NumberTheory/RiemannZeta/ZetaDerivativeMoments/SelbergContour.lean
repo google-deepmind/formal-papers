@@ -15,7 +15,8 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.PerronSquared
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Selberg Contour and MVT Toolbox for `deriv riemannZeta`
@@ -47,10 +48,12 @@ integrated Selberg zero kernel.
   zeta-function*, *Mathematika* 66(2), 475–497, DOI: `10.1112/mtk.12008`, Lemma 5.1.
 
 *:
-  `\label{sec:zdm-sc}`,
-  `\label{prop:zdm-sc-right-edge}` (`norm_right_edge_perron_sq_sub_le`),
-  `\label{prop:zdm-sc-mvt}` (`exists_norm_deriv_le_log_mul_norm_riemannZeta`),
-  `\label{prop:zdm-sc-zero-kernel}` (`integral_zero_kernel_re_le`).
+
+ (`norm_right_edge_perron_sq_sub_le`),
+ (`exists_norm_deriv_le_log_mul_norm_riemannZeta`),
+ (`integral_zero_kernel_re_le`).
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,7 +27,7 @@ for Step 2 of the nonautonomous Sternberg smooth linearization theorem (`NormalF
   multilinear polynomials at `0`.
 - `Dynamics.hasDerivAt_multilinear_diag_comp`: product-rule differentiation of
   `s ↦ P s (w s, ..., w s)`.
-- `Dynamics.continuous_multilinear_diag_uncurry`, `Dynamics.continuous_multilinear_eval_pair`,
+- `Dynamics.continuous_multilinear_diag_uncurry`,
   `Dynamics.continuous_fderiv_multilinear_diag_comp`: joint continuity helpers for Carathéodory
   measurability.
 - `Dynamics.absolutelyContinuousOnInterval_of_dist_le_add`,
@@ -207,110 +207,8 @@ lemma hasDerivAt_multilinear_diag_comp {m : ℕ} {P : ℝ → E [×m]→L[ℝ] E
 
 lemma continuous_multilinear_diag_uncurry {m : ℕ} {H : ℝ → E [×m]→L[ℝ] E}
     (hH : Continuous H) :
-    Continuous (Function.uncurry fun t (y : E) ↦ H t (fun _ : Fin m ↦ y)) := by
-  rw [Metric.continuous_iff]
-  rintro ⟨t₀, y₀⟩ ε hε
-  set R := ‖y₀‖ + 1
-  obtain ⟨δ₁, hδ₁, hH_cont⟩ := Metric.continuous_iff.mp hH t₀
-    (ε / (2 * (R ^ m + 1))) (by positivity)
-  set C_y := (m : ℝ) * (‖H t₀‖ + 1) * R ^ (m - 1) + 1
-  have hCy_pos : 0 < C_y := by positivity
-  set δ₂ := min 1 (ε / (2 * C_y))
-  set δ := min δ₁ δ₂
-  have hδ : 0 < δ := lt_min hδ₁ (lt_min one_pos (by positivity))
-  refine ⟨δ, hδ, fun ⟨t, y⟩ hdist ↦ ?_⟩
-  rw [Prod.dist_eq] at hdist
-  have ht_lt : dist t t₀ < δ₁ := (le_max_left _ _).trans_lt (hdist.trans_le (min_le_left _ _))
-  have hy_lt : ‖y - y₀‖ < δ₂ := by
-    simpa [dist_eq_norm] using (le_max_right _ _).trans_lt (hdist.trans_le (min_le_right _ _))
-  have hy_leR : ‖y‖ ≤ R := by
-    have h1 : ‖y - y₀‖ < 1 := hy_lt.trans_le (min_le_left _ _)
-    have := norm_sub_norm_le y y₀; dsimp only [R]; linarith
-  have hy₀_leR : ‖y₀‖ ≤ R := by dsimp only [R]; linarith
-  have hterm1 : ‖(H t - H t₀) (fun _ : Fin m ↦ y)‖ < ε / 2 := by
-    have hH_lt : ‖H t - H t₀‖ < ε / (2 * (R ^ m + 1)) := by
-      simpa [dist_eq_norm] using hH_cont t ht_lt
-    have hle : ‖(H t - H t₀) (fun _ : Fin m ↦ y)‖ ≤ ‖H t - H t₀‖ * R ^ m := by
-      calc ‖(H t - H t₀) (fun _ : Fin m ↦ y)‖
-        _ ≤ ‖H t - H t₀‖ * ∏ _ : Fin m, ‖y‖ := ContinuousMultilinearMap.le_opNorm _ _
-        _ = ‖H t - H t₀‖ * ‖y‖ ^ m := by rw [Finset.prod_const, Finset.card_fin]
-        _ ≤ ‖H t - H t₀‖ * R ^ m := by gcongr
-    have hden : (0 : ℝ) < 2 * (R ^ m + 1) := by positivity
-    calc ‖(H t - H t₀) (fun _ : Fin m ↦ y)‖
-      _ ≤ ‖H t - H t₀‖ * R ^ m := hle
-      _ ≤ (ε / (2 * (R ^ m + 1))) * R ^ m := by gcongr
-      _ < ε / 2 := by
-          rw [div_mul_eq_mul_div, div_lt_div_iff₀ hden two_pos]
-          nlinarith [pow_nonneg (by positivity : (0 : ℝ) ≤ R) m]
-  have hterm2 : ‖H t₀ (fun _ : Fin m ↦ y) - H t₀ (fun _ : Fin m ↦ y₀)‖ < ε / 2 := by
-    have hconv : Convex ℝ (Metric.closedBall (0 : E) R) := convex_closedBall 0 R
-    have hfd_le : ∀ z ∈ Metric.closedBall (0 : E) R,
-        ‖∑ p : Fin m, (H t₀).toContinuousLinearMap (fun _ ↦ z) p‖ ≤
-          (m : ℝ) * ‖H t₀‖ * R ^ (m - 1) := fun z hz ↦ by
-      have hz_le : ‖z‖ ≤ R := by simpa [mem_closedBall_zero_iff] using hz
-      have h1 := norm_iteratedFDeriv_multilinear_diag_le (H t₀) 1 z
-      rw [norm_iteratedFDeriv_one, fderiv_multilinear_diag, Nat.descFactorial_one] at h1
-      exact h1.trans (by gcongr)
-    have hmv := hconv.norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (fun z _ ↦ (fderiv_multilinear_diag (H t₀) z ▸
-        ((contDiff_multilinear_diag (H t₀)).differentiable
-          (by simp) z).hasFDerivAt).hasFDerivWithinAt)
-      hfd_le (mem_closedBall_zero_iff.mpr hy₀_leR) (mem_closedBall_zero_iff.mpr hy_leR)
-    have hhy_lt : ‖y - y₀‖ < ε / (2 * C_y) := hy_lt.trans_le (min_le_right _ _)
-    have hc_le : (m : ℝ) * ‖H t₀‖ * R ^ (m - 1) ≤ C_y := by
-      dsimp only [C_y]
-      have : (0 : ℝ) ≤ (m : ℝ) * R ^ (m - 1) := by positivity
-      nlinarith
-    calc ‖H t₀ (fun _ : Fin m ↦ y) - H t₀ (fun _ : Fin m ↦ y₀)‖
-      _ ≤ ((m : ℝ) * ‖H t₀‖ * R ^ (m - 1)) * ‖y - y₀‖ := hmv
-      _ ≤ C_y * ‖y - y₀‖ := mul_le_mul_of_nonneg_right hc_le (norm_nonneg _)
-      _ < C_y * (ε / (2 * C_y)) := mul_lt_mul_of_pos_left hhy_lt hCy_pos
-      _ = ε / 2 := by field_simp
-  rw [dist_eq_norm, Function.uncurry_apply_pair, Function.uncurry_apply_pair]
-  have hsplit : H t (fun _ : Fin m ↦ y) - H t₀ (fun _ : Fin m ↦ y₀) =
-      (H t - H t₀) (fun _ : Fin m ↦ y) +
-        (H t₀ (fun _ : Fin m ↦ y) - H t₀ (fun _ : Fin m ↦ y₀)) := by
-    simp only [sub_apply]; abel
-  rw [hsplit]
-  exact (norm_add_le _ _).trans_lt (by linarith)
-
-lemma continuous_multilinear_eval_pair {m : ℕ} :
-    Continuous (fun q : (E [×m]→L[ℝ] E) × (Fin m → E) ↦ q.1 q.2) := by
-  rw [Metric.continuous_iff]
-  rintro ⟨M₀, v₀⟩ ε hε
-  set R := ‖v₀‖ + 1
-  obtain ⟨δ₁, hδ₁, hM0_cont⟩ := Metric.continuous_iff.mp M₀.coe_continuous v₀
-    (ε / 2) (half_pos hε)
-  set δ := min (min δ₁ 1) (ε / (2 * (R ^ m + 1)))
-  refine ⟨δ, lt_min (lt_min hδ₁ one_pos) (by positivity), fun ⟨M, v⟩ hdist ↦ ?_⟩
-  rw [Prod.dist_eq] at hdist
-  have hM_lt : ‖M - M₀‖ < ε / (2 * (R ^ m + 1)) := by
-    simpa [dist_eq_norm] using (le_max_left _ _).trans_lt (hdist.trans_le (min_le_right _ _))
-  have hv_lt : dist v v₀ < min δ₁ 1 :=
-    (le_max_right _ _).trans_lt (hdist.trans_le (min_le_left _ _))
-  have hv_leR : ‖v‖ ≤ R := by
-    have h1 : ‖v - v₀‖ < 1 := by
-      simpa [dist_eq_norm] using hv_lt.trans_le (min_le_right _ _)
-    have := norm_sub_norm_le v v₀; dsimp only [R]; linarith
-  have h1 : ‖(M - M₀) v‖ < ε / 2 := by
-    have hle : ‖(M - M₀) v‖ ≤ ‖M - M₀‖ * R ^ m := by
-      calc ‖(M - M₀) v‖ ≤ ‖M - M₀‖ * ∏ p : Fin m, ‖v p‖ :=
-            ContinuousMultilinearMap.le_opNorm _ _
-        _ ≤ ‖M - M₀‖ * ∏ _ : Fin m, R := by
-            gcongr with p; exact (norm_le_pi_norm v p).trans hv_leR
-        _ = ‖M - M₀‖ * R ^ m := by rw [Finset.prod_const, Finset.card_fin]
-    have hden : (0 : ℝ) < 2 * (R ^ m + 1) := by positivity
-    calc ‖(M - M₀) v‖ ≤ ‖M - M₀‖ * R ^ m := hle
-      _ ≤ (ε / (2 * (R ^ m + 1))) * R ^ m := by gcongr
-      _ < ε / 2 := by
-          rw [div_mul_eq_mul_div, div_lt_div_iff₀ hden two_pos]
-          nlinarith [pow_nonneg (by positivity : (0 : ℝ) ≤ R) m]
-  have h2 : ‖M₀ v - M₀ v₀‖ < ε / 2 := by
-    simpa [dist_eq_norm] using hM0_cont v (hv_lt.trans_le (min_le_left _ _))
-  rw [dist_eq_norm]
-  have hsp : M v - M₀ v₀ = (M - M₀) v + (M₀ v - M₀ v₀) := by simp only [sub_apply]; abel
-  rw [hsp]
-  exact (norm_add_le _ _).trans_lt (by linarith)
+    Continuous (Function.uncurry fun t (y : E) ↦ H t (fun _ : Fin m ↦ y)) :=
+  continuous_eval.comp (hH.prodMap (continuous_pi fun _ ↦ continuous_id))
 
 lemma continuous_fderiv_multilinear_diag_comp {m : ℕ} {H : ℝ → E [×m]→L[ℝ] E}
     (hH : Continuous H) {γ : ℝ → E} (hγ : Continuous γ) :
@@ -633,7 +531,7 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
     have h2 : AEStronglyMeasurable (fun t ↦ R_m t (fun _ : Fin m ↦ γ t)) volume := by
       have hpi : AEStronglyMeasurable (fun t ↦ (R_m t, fun _ : Fin m ↦ γ t)) volume :=
         hR_meas.prodMk (continuous_pi fun _ ↦ hγ).aestronglyMeasurable
-      exact continuous_multilinear_eval_pair.comp_aestronglyMeasurable hpi
+      exact continuous_eval.comp_aestronglyMeasurable hpi
     have hfd_cont : Continuous (fun t ↦ fderiv ℝ (h_m t) (γ t)) := by
       have hrew : (fun t ↦ fderiv ℝ (h_m t) (γ t)) =
           fun t ↦ fderiv ℝ (fun y : E ↦ H_tot t (fun _ : Fin m ↦ y)) (γ t) := by
@@ -656,8 +554,8 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
         ‖y‖ ≤ ρ_m → ‖iteratedFDeriv ℝ j (g_raw t) y‖ ≤ B_raw := by
       have hB_hfd : ∃ B_fh > 0, ∀ t : ℝ, ∀ y : E, ∀ i ≤ r, ‖y‖ ≤ 1 →
           ‖iteratedFDeriv ℝ i (fun w : E ↦ fderiv ℝ (h_m t) w) y‖ ≤ B_fh := by
-        refine ⟨1 + ∑ i : Fin (r + 1), (m.descFactorial (i.1 + 1) : ℝ) * B_H, by
-          have : 0 ≤ ∑ i : Fin (r + 1), (m.descFactorial (i.1 + 1) : ℝ) * B_H :=
+        refine ⟨1 + ∑ i : Fin (r + 1), (m.descFactorial (i.val + 1) : ℝ) * B_H, by
+          have : 0 ≤ ∑ i : Fin (r + 1), (m.descFactorial (i.val + 1) : ℝ) * B_H :=
             Finset.sum_nonneg fun i _ ↦ mul_nonneg (Nat.cast_nonneg _) hBH_pos.le
           linarith, fun t y i hir hy1 ↦ ?_⟩
         rw [norm_iteratedFDeriv_fderiv]
@@ -668,15 +566,15 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
           simpa using mul_le_mul_of_nonneg_left hpow1
             (by positivity : 0 ≤ (m.descFactorial (i + 1) : ℝ) * B_H)
         have hs := Finset.single_le_sum
-          (f := fun j : Fin (r + 1) ↦ (m.descFactorial (j.1 + 1) : ℝ) * B_H)
+          (f := fun j : Fin (r + 1) ↦ (m.descFactorial (j.val + 1) : ℝ) * B_H)
           (fun j _ ↦ mul_nonneg (Nat.cast_nonneg _) hBH_pos.le)
           (Finset.mem_univ (⟨i, Nat.lt_succ_of_le hir⟩ : Fin (r + 1)))
         exact (h1.trans h2).trans (by linarith)
       obtain ⟨B_fh, hBfh_pos, hBfh_le⟩ := hB_hfd
       have hB_R : ∃ B_R > 0, ∀ᵐ t ∂volume, ∀ y : E, ∀ j ≤ r, ‖y‖ ≤ 1 →
           ‖iteratedFDeriv ℝ j (fun w : E ↦ R_m t (fun _ : Fin m ↦ w)) y‖ ≤ B_R := by
-        refine ⟨1 + ∑ j : Fin (r + 1), (m.descFactorial j.1 : ℝ) * M_g, by
-          have : 0 ≤ ∑ j : Fin (r + 1), (m.descFactorial j.1 : ℝ) * M_g :=
+        refine ⟨1 + ∑ j : Fin (r + 1), (m.descFactorial j.val : ℝ) * M_g, by
+          have : 0 ≤ ∑ j : Fin (r + 1), (m.descFactorial j.val : ℝ) * M_g :=
             Finset.sum_nonneg fun j _ ↦ mul_nonneg (Nat.cast_nonneg _) hMg_pos.le
           linarith, ?_⟩
         filter_upwards [hR_bound] with t hRt y j hjr hy1
@@ -688,7 +586,7 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
             _ ≤ (m.descFactorial j : ℝ) * M_g * 1 := by gcongr
             _ = (m.descFactorial j : ℝ) * M_g := mul_one _
         have hs := Finset.single_le_sum
-          (f := fun k : Fin (r + 1) ↦ (m.descFactorial k.1 : ℝ) * M_g)
+          (f := fun k : Fin (r + 1) ↦ (m.descFactorial k.val : ℝ) * M_g)
           (fun k _ ↦ mul_nonneg (Nat.cast_nonneg _) hMg_pos.le)
           (Finset.mem_univ (⟨j, Nat.lt_succ_of_le hjr⟩ : Fin (r + 1)))
         exact (h1.trans h2).trans (by linarith)
@@ -763,10 +661,10 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
       dsimp only [B_raw]; linarith
     obtain ⟨B_raw, hBraw_pos, hBraw_le⟩ := hB_raw_ex
     choose Cχo hCχo_pos hCχo_le using fun i : Fin (r + 1) ↦
-      normFormRadialBump_exists_iteratedFDeriv_bound (E := E) i.1
-    set Bχo := 1 + ∑ i : Fin (r + 1), Cχo i * ((ρ_m / 2)⁻¹) ^ i.1
+      normFormRadialBump_exists_iteratedFDeriv_bound (E := E) i.val
+    set Bχo := 1 + ∑ i : Fin (r + 1), Cχo i * ((ρ_m / 2)⁻¹) ^ i.val
     have hBχo_pos : 0 < Bχo := by
-      have : 0 ≤ ∑ i : Fin (r + 1), Cχo i * ((ρ_m / 2)⁻¹) ^ i.1 :=
+      have : 0 ≤ ∑ i : Fin (r + 1), Cχo i * ((ρ_m / 2)⁻¹) ^ i.val :=
         Finset.sum_nonneg fun i _ ↦
           mul_nonneg (hCχo_pos i).le (pow_nonneg (inv_nonneg.mpr (half_pos hρm_pos).le) _)
       linarith
@@ -779,7 +677,8 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
         filter_upwards [hopen] with w hw
         rw [hgnew_eq]
         simp [normFormRadialBump_zero_of_le_norm (half_pos hρm_pos) hw.le]
-      rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+      rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_fun_zero]
+      simp only [norm_zero]
       positivity
     · have hz_le : ‖z‖ ≤ ρ_m / 2 := not_lt.mp hz
       have hy_le : ‖Φ_inv t z‖ ≤ ρ_m := by
@@ -811,7 +710,7 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
             · have hi_lt : i < r + 1 := (Finset.mem_range.mp hi).trans_le (Nat.succ_le_succ hjr)
               have h1 := hCχo_le ⟨i, hi_lt⟩ (ρ_m / 2) (half_pos hρm_pos) z
               have hs := Finset.single_le_sum
-                (f := fun k : Fin (r + 1) ↦ Cχo k * ((ρ_m / 2)⁻¹) ^ k.1)
+                (f := fun k : Fin (r + 1) ↦ Cχo k * ((ρ_m / 2)⁻¹) ^ k.val)
                 (fun k _ ↦ mul_nonneg (hCχo_pos k).le
                   (pow_nonneg (inv_nonneg.mpr (half_pos hρm_pos).le) _))
                 (Finset.mem_univ (⟨i, hi_lt⟩ : Fin (r + 1)))
@@ -844,15 +743,15 @@ lemma normalForm_step_gnew_mem [FiniteDimensional ℝ E] {m r : ℕ} (hm2 : 2 �
       rw [fderiv_multilinear_diag]
       ext v; simp only [sum_apply, zero_apply]
       refine Finset.sum_eq_zero fun p _ ↦ ?_
-      have hm_lt : (if p.1 = 0 then 1 else 0) < m := by split_ifs <;> omega
-      have hne : (⟨if p.1 = 0 then 1 else 0, hm_lt⟩ : Fin m) ≠ p := by
+      have hm_lt : (if p.val = 0 then 1 else 0) < m := by split_ifs <;> omega
+      have hne : (⟨if p.val = 0 then 1 else 0, hm_lt⟩ : Fin m) ≠ p := by
         intro heq
         have h1 := congrArg Fin.val heq
         dsimp only at h1
         split_ifs at h1 with hp0
         · simp [hp0] at h1
         · exact hp0 h1.symm
-      exact (R_m t).map_coord_zero ⟨if p.1 = 0 then 1 else 0, hm_lt⟩
+      exact (R_m t).map_coord_zero ⟨if p.val = 0 then 1 else 0, hm_lt⟩
         (by simp [Function.update_of_ne hne])
     have hA_cd :
         ContDiffAt ℝ 1 (fun y : E ↦ ContinuousLinearMap.id ℝ E + fderiv ℝ (h_m t) y) 0 :=

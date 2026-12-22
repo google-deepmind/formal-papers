@@ -20,7 +20,7 @@ any nonnegative càdlàg Markov family solving the Stroock–Varadhan martingale
 nonnegative global forward Riccati ODE solutions, and hence forms a conservative CBI family.
 
 *:
-  `\label{sec:ats-rl-feynman-kac}`, `\label{thm:ats-rl-feynman-kac}`:
+:
   `ProbabilityTheory.laplacePricing_of_martingaleProblem`,
   `ProbabilityTheory.isConservativeCBIFamily_of_expNegTest_martingale`.
 -/
@@ -960,7 +960,7 @@ private theorem laplacePricing_of_pos_lam
       tendsto_nhds_unique (tendsto_const_nhds.congr hint_diff_eq) hlim_zero
     have hYt_eq_Y0 : ∫ ω, Y t ω ∂(P x) = ∫ ω, Y 0 ω ∂(P x) :=
       sub_eq_zero.mp ((integral_sub (hY_int t le_rfl)
-        (hY_int 0 (Subtype.coe_le_coe.mp t.coe_nonneg))).symm.trans hdiff_zero)
+        (hY_int 0 zero_le)).symm.trans hdiff_zero)
     have hYt_eval : ∫ ω, Y t ω ∂(P x) =
         ∫ ω, Real.exp (-(κ * ∫ s in (0 : ℝ)..(t : ℝ), R s.toNNReal ω) - lam * R t ω) ∂(P x) := by
       refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)

@@ -52,6 +52,11 @@ Bernstein parity-triple witnesses.
   `InformationTheory.isPairwiseIndepCodebook_xorTriple`,
   `InformationTheory.exists_gallager_expurgation_xorTriple`: $\mathrm{BSC}(1/5)$ and Bernstein
   parity-triple non-vacuity and separation witnesses.
+
+## References
+
+* Giuseppe Cocco, Albert Guillén i Fàbregas, Josep Font-Segura, *A Refinement of Expurgation*,
+  arXiv:2307.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

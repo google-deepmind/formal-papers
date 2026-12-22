@@ -44,6 +44,11 @@ families on finite ground sets:
   `Finset.exists_isCoverFree_alon_asodi_witness`,
   `Finset.exists_isCoverFree_one_not_alon_asodi`: the Alon–Asodi lower bound and boundary
   sharpness witnesses.
+
+## References
+
+* Matěj Trödler, Jan Volec, Jan Vybíral, *A tight lower bound on the minimal dispersion*,
+  arXiv:2311.10666 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,9 +358,9 @@ theorem IsCoverFree.card_le_sum_choose_of_card_le_mul {Y : Finset α} {𝒢 : Fi
       hno T (h𝒞union ▸ Finset.subset_biUnion_of_mem id hT)
         (Finset.card_pos.mpr (h𝒞mem T hT).1) (h𝒞mem T hT).2
     choose f hf_mem hf_sub using hall
-    let ℬ := 𝒞.attach.image (fun T ↦ f T.1 T.2)
+    let ℬ := 𝒞.attach.image (fun T ↦ f T.val T.property)
     have hℬ_sub : ℬ ⊆ 𝒢.erase G := fun H hH ↦ by
-      obtain ⟨T, _, rfl⟩ := Finset.mem_image.mp hH; exact hf_mem T.1 T.2
+      obtain ⟨T, _, rfl⟩ := Finset.mem_image.mp hH; exact hf_mem T.val T.property
     have hℬ_card : ℬ.card ≤ r₁ :=
       Finset.card_image_le.trans (Finset.card_attach.trans_le h𝒞card)
     have hcov : G ⊆ ℬ.biUnion id := fun x hx ↦ by
@@ -364,16 +369,17 @@ theorem IsCoverFree.card_le_sum_choose_of_card_le_mul {Y : Finset α} {𝒢 : Fi
         ⟨f T hT, Finset.mem_image.mpr ⟨⟨T, hT⟩, Finset.mem_attach _ _, rfl⟩, hf_sub T hT hxT⟩
     exact (isCoverFree_iff.mp h𝒢).2 G hG ℬ hℬ_sub hℬ_card hcov
   choose τ hτ_sub hτ_lo hτ_hi hτ_priv using hex
-  let imgs := 𝒢.attach.image (fun G ↦ τ G.1 G.2)
-  have hinj : Set.InjOn (fun G : {G // G ∈ 𝒢} ↦ τ G.1 G.2) (𝒢.attach : Set {G // G ∈ 𝒢}) := by
+  let imgs := 𝒢.attach.image (fun G ↦ τ G.val G.property)
+  have hinj : Set.InjOn (fun G : {G // G ∈ 𝒢} ↦ τ G.val G.property)
+      (𝒢.attach : Set {G // G ∈ 𝒢}) := by
     intro G₁ _ G₂ _ heq; dsimp only at heq; ext1; by_contra hne
-    have hsub₂ : τ G₁.1 G₁.2 ⊆ G₂.1 := by rw [heq]; exact hτ_sub G₂.1 G₂.2
-    exact hτ_priv G₁.1 G₁.2 G₂.1 (Finset.mem_erase.mpr ⟨Ne.symm hne, G₂.2⟩) hsub₂
+    have hsub₂ : τ G₁.val G₁.property ⊆ G₂.val := by rw [heq]; exact hτ_sub G₂.val G₂.property
+    exact hτ_priv G₁.val G₁.property G₂.val (Finset.mem_erase.mpr ⟨Ne.symm hne, G₂.property⟩) hsub₂
   have himg_sub : imgs ⊆ (Finset.Icc 1 p).biUnion Y.powersetCard := fun T hT ↦ by
     obtain ⟨G, _, rfl⟩ := Finset.mem_image.mp hT
-    exact Finset.mem_biUnion.mpr ⟨(τ G.1 G.2).card,
-      Finset.mem_Icc.mpr ⟨hτ_lo G.1 G.2, hτ_hi G.1 G.2⟩,
-      Finset.mem_powersetCard.mpr ⟨(hτ_sub G.1 G.2).trans (hsub G.1 G.2), rfl⟩⟩
+    exact Finset.mem_biUnion.mpr ⟨(τ G.val G.property).card,
+      Finset.mem_Icc.mpr ⟨hτ_lo G.val G.property, hτ_hi G.val G.property⟩,
+      Finset.mem_powersetCard.mpr ⟨(hτ_sub G.val G.property).trans (hsub G.val G.property), rfl⟩⟩
   calc 𝒢.card = imgs.card := by rw [Finset.card_image_of_injOn hinj, Finset.card_attach]
     _ ≤ ((Finset.Icc 1 p).biUnion Y.powersetCard).card := Finset.card_le_card himg_sub
     _ ≤ ∑ j ∈ Finset.Icc 1 p, (Y.powersetCard j).card := Finset.card_biUnion_le
@@ -475,23 +481,24 @@ theorem IsCoverFree.card_le_or_card_mul_choose_le_choose {Y : Finset α} {𝒢 :
   let 𝒢₂ := 𝒢.filter (fun G ↦ ¬ p_priv G)
   have hsplit_card : 𝒢₁.card + 𝒢₂.card = 𝒢.card :=
     Finset.card_filter_add_card_filter_not (s := 𝒢) (p := p_priv)
-  choose π hπ_mem hπ_out using fun G : {G // G ∈ 𝒢₁} ↦ (Finset.mem_filter.mp G.2).2
+  choose π hπ_mem hπ_out using fun G : {G // G ∈ 𝒢₁} ↦ (Finset.mem_filter.mp G.property).2
   let P := 𝒢₁.attach.image π
   have hπ_inj : Set.InjOn π (𝒢₁.attach : Set {G // G ∈ 𝒢₁}) := by
     intro G₁ _ G₂ _ heq; ext1; by_contra hne
-    exact hπ_out G₁ G₂.1 (Finset.mem_erase.mpr ⟨Ne.symm hne, (Finset.mem_filter.mp G₂.2).1⟩)
-      (heq ▸ hS_sub G₂.1 (hπ_mem G₂))
+    exact hπ_out G₁ G₂.val (Finset.mem_erase.mpr ⟨Ne.symm hne,
+        (Finset.mem_filter.mp G₂.property).1⟩)
+      (heq ▸ hS_sub G₂.val (hπ_mem G₂))
   have hP_card : P.card = 𝒢₁.card := by rw [Finset.card_image_of_injOn hπ_inj, Finset.card_attach]
   have hP_sub : P ⊆ Y := fun x hx ↦ by
     obtain ⟨G, _, rfl⟩ := Finset.mem_image.mp hx
-    exact hsub G.1 (Finset.mem_filter.mp G.2).1 (hS_sub G.1 (hπ_mem G))
+    exact hsub G.val (Finset.mem_filter.mp G.property).1 (hS_sub G.val (hπ_mem G))
   have hk₁_le : 𝒢₁.card ≤ n := by have := Finset.card_le_card hP_sub; omega
   set R := r₁ - k / t + 1
   have hS_sub_sdiff : ∀ G ∈ 𝒢₂, S G ⊆ Y \ P := fun G hG x hxS ↦ by
     obtain ⟨hG_mem, hG_not⟩ := Finset.mem_filter.mp hG
     refine Finset.mem_sdiff.mpr ⟨hsub G hG_mem (hS_sub G hxS), fun hxP ↦ ?_⟩
     obtain ⟨G₁, _, rfl⟩ := Finset.mem_image.mp hxP
-    have hne : G ≠ G₁.1 := fun heq ↦ hG_not (heq ▸ (Finset.mem_filter.mp G₁.2).2)
+    have hne : G ≠ G₁.val := fun heq ↦ hG_not (heq ▸ (Finset.mem_filter.mp G₁.property).2)
     exact hπ_out G₁ G (Finset.mem_erase.mpr ⟨hne, hG_mem⟩) (hS_sub G hxS)
   have hR_le_S : ∀ G ∈ 𝒢₂, R ≤ (S G).card := fun G hG ↦ by
     obtain ⟨hG_mem, hG_not⟩ := Finset.mem_filter.mp hG
@@ -501,13 +508,13 @@ theorem IsCoverFree.card_le_or_card_mul_choose_le_choose {Y : Finset α} {𝒢 :
     by_contra hlt
     have hC_le : (𝒞 G).card ≤ k / t := (Nat.le_div_iff_mul_le (by omega : 0 < t)).mpr
       (by have := hk G hG_mem; have := hcard_peel G; omega)
-    let ℬ := 𝒞 G ∪ (S G).attach.image (fun x ↦ f x.1 x.2)
+    let ℬ := 𝒞 G ∪ (S G).attach.image (fun x ↦ f x.val x.property)
     have hℬ_sub : ℬ ⊆ 𝒢.erase G := Finset.union_subset (h𝒞_sub G) fun H hH ↦ by
-      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hH; exact hf_mem x.1 x.2
+      obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hH; exact hf_mem x.val x.property
     have hℬ_card : ℬ.card ≤ r₁ := by
       dsimp only [ℬ]
-      have h1 := Finset.card_union_le (𝒞 G) ((S G).attach.image (fun x ↦ f x.1 x.2))
-      have h2 : ((S G).attach.image (fun x ↦ f x.1 x.2)).card ≤ (S G).card :=
+      have h1 := Finset.card_union_le (𝒞 G) ((S G).attach.image (fun x ↦ f x.val x.property))
+      have h2 : ((S G).attach.image (fun x ↦ f x.val x.property)).card ≤ (S G).card :=
         Finset.card_image_le.trans (by simp)
       omega
     have hcov : G ⊆ ℬ.biUnion id := fun x hxG ↦ by
@@ -583,7 +590,7 @@ theorem sum_range_choose_le_exp_mul_div_pow {N p : ℕ} (hp : 1 ≤ p) (hpN : p 
     rw [add_pow]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hexp : (x + 1) ^ N ≤ (Real.exp 1) ^ p := by
     refine (pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp x) N).trans ?_
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
     exact le_of_eq (congrArg Real.exp (by
       dsimp only [x]; have : (N : ℝ) ≠ 0 := hN_pos.ne'; field_simp))
   exact ((Finset.sum_le_sum hterm).trans hsub_sum).trans (hbinom.le.trans hexp)

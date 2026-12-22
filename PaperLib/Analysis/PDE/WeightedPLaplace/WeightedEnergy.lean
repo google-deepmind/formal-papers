@@ -5,11 +5,13 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 
 import PaperLib.Analysis.Sobolev.Duality.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Convex.Quasiconvex
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
+import TauCeti.Analysis.Variational.DirectMethod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -33,7 +35,7 @@ two-sided monotonicity inequalities.
 * `PaperLib.PDE.exists_supportsPPoincare_of_isBounded`,
   `PaperLib.PDE.admissibleZeroGradOn`, `PaperLib.PDE.isClosed_admissibleZeroGradOn`,
   `PaperLib.PDE.convex_admissibleZeroGradOn`, `PaperLib.PDE.IsWeakWeightedPLaplaceDirichletSol`,
-  `PaperLib.PDE.isNormCoerciveOn_weightedPEnergy_zeroGradOn`,
+  `PaperLib.PDE.hasBoundedSublevelsOn_weightedPEnergy_zeroGradOn`,
   `PaperLib.PDE.isMinOn_weightedPEnergy_iff_pairing_eq_zero`,
   `PaperLib.PDE.eq_of_isMinOn_weightedPEnergy_zeroGradOn`,
   `PaperLib.PDE.existsUnique_isMinOn_weightedPEnergy_zeroGradOn`,
@@ -101,13 +103,6 @@ def ennWeightedPEnergy (σ : E → ℝ≥0∞) (u : W1p m Ω p) : ℝ≥0∞ :=
 theorem ennWeightedPEnergy_def (σ : E → ℝ≥0∞) (u : W1p m Ω p) :
     ennWeightedPEnergy σ u = ∫⁻ x, σ x * ‖W1p.gradient u x‖ₑ ^ p.toReal ∂m.restrict Ω := by rfl
 
-private lemma w1p_gradient_zero : W1p.gradient (0 : W1p m Ω p) = 0 := by
-  rw [← W1p.gradientL_apply, map_zero]
-
-private lemma w1p_gradient_smul (c : ℝ) (u : W1p m Ω p) :
-    W1p.gradient (c • u) = c • W1p.gradient u := by
-  rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
-
 /-- Nonnegativity of `weightedPEnergy σ u` whenever `σ ≥ 0` a.e. on `Ω`. -/
 theorem weightedPEnergy_nonneg {σ : E → ℝ} (hσ : ∀ᵐ x ∂m.restrict Ω, 0 ≤ σ x) (u : W1p m Ω p) :
     0 ≤ weightedPEnergy σ u :=
@@ -137,51 +132,51 @@ theorem weightedPLaplacePairing_const_one (u v : W1p m Ω p) :
 @[simp, grind =] theorem weightedPEnergy_zero (hp_top : p ≠ ∞) (σ : E → ℝ) :
     weightedPEnergy σ (0 : W1p m Ω p) = 0 := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  rw [weightedPEnergy, w1p_gradient_zero]
+  rw [weightedPEnergy, map_zero]
   exact integral_eq_zero_of_ae <| (Lp.coeFn_zero E p (m.restrict Ω)).mono fun _ hx ↦ by
     dsimp only [Pi.zero_apply] at hx ⊢
     rw [hx, norm_zero, Real.zero_rpow (ENNReal.toReal_pos hp0 hp_top).ne', mul_zero]
 
 @[simp, grind =] theorem weightedPEnergy_neg (σ : E → ℝ) (u : W1p m Ω p) :
     weightedPEnergy σ (-u) = weightedPEnergy σ u := by
-  rw [weightedPEnergy, weightedPEnergy, W1p.gradient_neg]
+  rw [weightedPEnergy, weightedPEnergy, map_neg]
   exact integral_congr_ae <| (Lp.coeFn_neg (W1p.gradient u)).mono fun _ hx ↦ by
     dsimp only [Pi.neg_apply] at hx ⊢; rw [hx, norm_neg]
 
 @[simp, grind =] theorem weightedPEnergy_smul (σ : E → ℝ) (c : ℝ) (u : W1p m Ω p) :
     weightedPEnergy σ (c • u) = |c| ^ p.toReal * weightedPEnergy σ u := by
-  rw [weightedPEnergy, weightedPEnergy, w1p_gradient_smul, ← integral_const_mul]
+  rw [weightedPEnergy, weightedPEnergy, map_smul, ← integral_const_mul]
   exact integral_congr_ae <| (Lp.coeFn_smul c (W1p.gradient u)).mono fun _ hx ↦ by
     dsimp only [Pi.smul_apply] at hx ⊢
     rw [hx, norm_smul, Real.norm_eq_abs, Real.mul_rpow (abs_nonneg c) (norm_nonneg _)]; ring
 
 @[simp, grind =] theorem weightedPLaplacePairing_zero_left (σ : E → ℝ) (v : W1p m Ω p) :
     weightedPLaplacePairing σ 0 v = 0 := by
-  rw [weightedPLaplacePairing, w1p_gradient_zero]
+  rw [weightedPLaplacePairing, map_zero]
   exact integral_eq_zero_of_ae <| (Lp.coeFn_zero E p (m.restrict Ω)).mono fun _ hx ↦ by
     dsimp only [Pi.zero_apply] at hx ⊢; rw [hx, pLaplaceVec_zero, inner_zero_left, mul_zero]
 
 @[simp, grind =] theorem weightedPLaplacePairing_zero_right (σ : E → ℝ) (u : W1p m Ω p) :
     weightedPLaplacePairing σ u 0 = 0 := by
-  rw [weightedPLaplacePairing, w1p_gradient_zero]
+  rw [weightedPLaplacePairing, map_zero]
   exact integral_eq_zero_of_ae <| (Lp.coeFn_zero E p (m.restrict Ω)).mono fun _ hx ↦ by
     dsimp only [Pi.zero_apply] at hx ⊢; rw [hx, inner_zero_right, mul_zero]
 
 @[simp, grind =] theorem weightedPLaplacePairing_neg_left (σ : E → ℝ) (u v : W1p m Ω p) :
     weightedPLaplacePairing σ (-u) v = -weightedPLaplacePairing σ u v := by
-  rw [weightedPLaplacePairing, weightedPLaplacePairing, W1p.gradient_neg, ← integral_neg]
+  rw [weightedPLaplacePairing, weightedPLaplacePairing, map_neg, ← integral_neg]
   exact integral_congr_ae <| (Lp.coeFn_neg (W1p.gradient u)).mono fun _ hx ↦ by
     dsimp only [Pi.neg_apply] at hx ⊢; rw [hx, pLaplaceVec_neg, inner_neg_left, mul_neg]
 
 @[simp, grind =] theorem weightedPLaplacePairing_neg_right (σ : E → ℝ) (u v : W1p m Ω p) :
     weightedPLaplacePairing σ u (-v) = -weightedPLaplacePairing σ u v := by
-  rw [weightedPLaplacePairing, weightedPLaplacePairing, W1p.gradient_neg, ← integral_neg]
+  rw [weightedPLaplacePairing, weightedPLaplacePairing, map_neg, ← integral_neg]
   exact integral_congr_ae <| (Lp.coeFn_neg (W1p.gradient v)).mono fun _ hx ↦ by
     dsimp only [Pi.neg_apply] at hx ⊢; rw [hx, inner_neg_right, mul_neg]
 
 @[simp, grind =] theorem weightedPLaplacePairing_smul_right (σ : E → ℝ) (c : ℝ) (u v : W1p m Ω p) :
     weightedPLaplacePairing σ u (c • v) = c * weightedPLaplacePairing σ u v := by
-  rw [weightedPLaplacePairing, weightedPLaplacePairing, w1p_gradient_smul, ← integral_const_mul]
+  rw [weightedPLaplacePairing, weightedPLaplacePairing, map_smul, ← integral_const_mul]
   exact integral_congr_ae <| (Lp.coeFn_smul c (W1p.gradient v)).mono fun _ hx ↦ by
     dsimp only [Pi.smul_apply] at hx ⊢; rw [hx, real_inner_smul_right]; ring
 
@@ -190,7 +185,7 @@ theorem weightedPLaplacePairing_smul_left (hp1 : 1 < p) (hp_top : p ≠ ∞) (σ
     (hc : 0 ≤ c) (u v : W1p m Ω p) :
     weightedPLaplacePairing σ (c • u) v = c ^ (p.toReal - 1) * weightedPLaplacePairing σ u v := by
   have hp_gt : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp1
-  rw [weightedPLaplacePairing, weightedPLaplacePairing, w1p_gradient_smul, ← integral_const_mul]
+  rw [weightedPLaplacePairing, weightedPLaplacePairing, map_smul, ← integral_const_mul]
   exact integral_congr_ae <| (Lp.coeFn_smul c (W1p.gradient u)).mono fun _ hx ↦ by
     dsimp only [Pi.smul_apply] at hx ⊢
     rw [hx, pLaplaceVec_smul_of_nonneg hp_gt hc, real_inner_smul_left]; ring
@@ -227,7 +222,7 @@ theorem weightedPLaplacePairing_add_right (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ
       weightedPLaplacePairing σ u v₁ + weightedPLaplacePairing σ u v₂ := by
   rw [weightedPLaplacePairing, weightedPLaplacePairing, weightedPLaplacePairing,
     ← integral_add (integrable_weighted_inner_pLaplaceVec hp1 hp_top hσ_meas hσ_bdd u v₁)
-      (integrable_weighted_inner_pLaplaceVec hp1 hp_top hσ_meas hσ_bdd u v₂), W1p.gradient_add]
+      (integrable_weighted_inner_pLaplaceVec hp1 hp_top hσ_meas hσ_bdd u v₂), map_add]
   exact integral_congr_ae <| (Lp.coeFn_add (W1p.gradient v₁) (W1p.gradient v₂)).mono fun _ hx ↦ by
     dsimp only [Pi.add_apply] at hx ⊢; rw [hx, inner_add_right, mul_add]
 
@@ -255,7 +250,7 @@ theorem weightedPDirichletEnergy_add_pairing_sub_le (hp1 : 1 < p) (hp_top : p �
   refine integral_mono_ae (hint_u.add hint_pair)
     ((integrable_weighted_norm_rpow hp_top hσ_meas hnorm v).div_const p.toReal) ?_
   filter_upwards [hσ_bdd,
-    W1p.gradient_sub v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)] with x hσx hx
+    map_sub W1p.gradient v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)] with x hσx hx
   have hpt := mul_le_mul_of_nonneg_left
     (rpow_div_add_inner_pLaplaceVec_le hp_gt (W1p.gradient u x) (W1p.gradient v x)) hσx.1
   rw [mul_add, mul_div_assoc', mul_div_assoc'] at hpt; simpa only [hx, Pi.sub_apply] using hpt
@@ -308,7 +303,7 @@ theorem continuous_weightedPEnergy (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E �
   have hdist : ‖v - u‖ < min 1 (ε / (K + 1)) := by simpa [dist_eq_norm] using hv
   have hgrad_v : ‖W1p.gradient v‖ ≤ ‖W1p.gradient u‖ + 1 := by
     have : ‖W1p.gradient v - W1p.gradient u‖ ≤ 1 := by
-      rw [← W1p.gradient_sub]
+      rw [← map_sub]
       exact (W1p.norm_gradient_le _).trans (lt_of_lt_of_le hdist (min_le_left _ _)).le
     linarith [norm_sub_norm_le (W1p.gradient v) (W1p.gradient u)]
   have hstep : ∀ a b : W1p m Ω p, ‖W1p.gradient a‖ ≤ ‖W1p.gradient u‖ + 1 →
@@ -326,7 +321,7 @@ theorem continuous_weightedPEnergy (hp1 : 1 < p) (hp_top : p ≠ ∞) {σ : E �
     nlinarith [neg_abs_le (weightedPLaplacePairing σ a (b - a))]
   have h1 := hstep u v (by linarith) (W1p.norm_gradient_le _)
   have h2 := hstep v u hgrad_v (by
-    rw [← neg_sub v u, W1p.gradient_neg, norm_neg]; exact W1p.norm_gradient_le _)
+    rw [← neg_sub v u, map_neg, norm_neg]; exact W1p.norm_gradient_le _)
   rw [Real.dist_eq]
   exact ((abs_le.mpr ⟨by linarith, by linarith⟩).trans
     (mul_le_mul_of_nonneg_right (by linarith : K ≤ K + 1) (norm_nonneg _))).trans_lt
@@ -349,7 +344,7 @@ theorem convexOn_univ_weightedPEnergy (hp_top : p ≠ ∞) {σ : E → ℝ} {M :
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hu.const_mul a) (hv.const_mul b)]
   refine integral_mono_ae (integrable_weighted_norm_rpow hp_top hσ_meas hnorm (a • u + b • v))
     ((hu.const_mul a).add (hv.const_mul b)) ?_
-  rw [W1p.gradient_add, w1p_gradient_smul, w1p_gradient_smul]
+  rw [map_add, map_smul, map_smul]
   filter_upwards [hσ_bdd, Lp.coeFn_add (a • W1p.gradient u) (b • W1p.gradient v),
     Lp.coeFn_smul a (W1p.gradient u), Lp.coeFn_smul b (W1p.gradient v)] with x hσx hadd hsa hsb
   rw [hadd, Pi.add_apply, hsa, hsb, Pi.smul_apply, Pi.smul_apply]
@@ -379,8 +374,7 @@ theorem hasDerivAt_weightedPDirichletEnergy_line (hp1 : 1 < p) (hp_top : p ≠ �
   let bound : E → ℝ := fun x ↦ max M 0 * ((‖a x‖ + ‖b x‖) ^ (p.toReal - 1) * ‖b x‖)
   have hline_eq : (fun t : ℝ ↦ weightedPDirichletEnergy σ (u + t • w)) =
       fun t : ℝ ↦ ∫ x, F t x ∂m.restrict Ω := funext fun t ↦ by
-    rw [weightedPDirichletEnergy, weightedPEnergy, ← integral_div, W1p.gradient_add,
-      w1p_gradient_smul]
+    rw [weightedPDirichletEnergy, weightedPEnergy, ← integral_div, map_add, map_smul]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_add a (t • b), Lp.coeFn_smul t b] with x hx1 hx2
     dsimp only [F]; rw [hx1, Pi.add_apply, hx2, Pi.smul_apply, mul_div_assoc]
@@ -517,9 +511,8 @@ theorem isClosed_admissibleZeroGradOn (g : W1p m Ω p) (D_inf : Set E) :
   change IsClosed ({v : W1p m Ω p | v - g ∈ w1p0Submodule m Ω p} ∩
     {v : W1p m Ω p | ∀ᵐ x ∂m.restrict Ω, x ∈ D_inf → W1p.gradient v x = 0})
   refine (isClosed_affineDirichletSet g).inter (isSeqClosed_iff_isClosed.mp fun u v hu hlim ↦ ?_)
-  have hgrad_lim : Tendsto (fun n ↦ W1p.gradient (u n)) atTop (𝓝 (W1p.gradient v)) := by
-    have h := ((W1p.gradientL (mu := m) (Omega := Ω) (p := p)).continuous.tendsto v).comp hlim
-    simpa only [Function.comp_def, W1p.gradientL_apply] using h
+  have hgrad_lim : Tendsto (fun n ↦ W1p.gradient (u n)) atTop (𝓝 (W1p.gradient v)) :=
+    ((W1p.gradient (mu := m) (Omega := Ω) (p := p)).continuous.tendsto v).comp hlim
   obtain ⟨ns, -, hns_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hgrad_lim).exists_seq_tendsto_ae
   filter_upwards [hns_ae, ae_all_iff.mpr fun k ↦ hu (ns k)] with x hlim_x hall_x hxD
   exact tendsto_nhds_unique hlim_x (by simpa only [hall_x _ hxD] using tendsto_const_nhds)
@@ -529,7 +522,7 @@ theorem convex_admissibleZeroGradOn (g : W1p m Ω p) (D_inf : Set E) :
     Convex ℝ (admissibleZeroGradOn g D_inf) := by
   intro v₁ hv₁ v₂ hv₂ a b ha hb hab
   refine ⟨convex_affineDirichletSet g hv₁.1 hv₂.1 ha hb hab, ?_⟩
-  rw [W1p.gradient_add, w1p_gradient_smul, w1p_gradient_smul]
+  rw [map_add, map_smul, map_smul]
   filter_upwards [hv₁.2, hv₂.2, Lp.coeFn_add (a • W1p.gradient v₁) (b • W1p.gradient v₂),
     Lp.coeFn_smul a (W1p.gradient v₁), Lp.coeFn_smul b (W1p.gradient v₂)] with
     x h1 h2 hadd hsa hsb hxD
@@ -550,19 +543,18 @@ theorem exists_value_ae_eq_const_on_open_subset_of_admissibleZeroGradOn {g : W1p
   obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hUconn hgrad_zero
   exact ⟨c, (W1p.value_restrictL_ae hUΩ v).symm.trans hc⟩
 
-/-- **Norm coercivity of `weightedPEnergy σ` on `admissibleZeroGradOn g D_inf`.** -/
-theorem isNormCoerciveOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : p ≠ ∞) {C_P : ℝ}
+/-- **Bounded sublevels of `weightedPEnergy σ` on `admissibleZeroGradOn g D_inf`.** -/
+theorem hasBoundedSublevelsOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : p ≠ ∞) {C_P : ℝ}
     (hP : SupportsPPoincare m Ω p C_P) {σ : E → ℝ} {c M : ℝ} (hc : 0 < c)
     (hσ_meas : AEStronglyMeasurable σ (m.restrict Ω))
     (hσ_bdd : ∀ᵐ x ∂m.restrict Ω, 0 ≤ σ x ∧ σ x ≤ M) {D_inf : Set E}
     (hσ_low : ∀ᵐ x ∂m.restrict Ω, x ∉ D_inf → c ≤ σ x) (g : W1p m Ω p) :
-    IsNormCoerciveOn (fun v ↦ (weightedPEnergy σ v : EReal)) (admissibleZeroGradOn g D_inf) := by
+    HasBoundedSublevelsOn (weightedPEnergy σ : W1p m Ω p → ℝ) (admissibleZeroGradOn g D_inf) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
   have hC1_pos : 0 < 1 + C_P := by linarith [(supportsPPoincare_iff.mp hP).1]
-  refine isNormCoerciveOn_iff.mpr fun t ↦ isBounded_iff_forall_norm_le.mpr
+  refine hasBoundedSublevelsOn_iff.mpr fun t ↦ isBounded_iff_forall_norm_le.mpr
     ⟨‖g‖ + (1 + C_P) * ((max t 0 / c) ^ (1 / p.toReal) + ‖W1p.gradient g‖), fun v ⟨hv, hvt⟩ ↦ ?_⟩
-  have hvt' : weightedPEnergy σ v ≤ t := EReal.coe_le_coe_iff.mp hvt
   have hlow : c * ‖W1p.gradient v‖ ^ p.toReal ≤ weightedPEnergy σ v := by
     rw [weightedPEnergy, ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top, ← integral_const_mul]
     refine integral_mono_ae
@@ -577,7 +569,7 @@ theorem isNormCoerciveOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : p �
     exact Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _)
       ((le_div_iff₀ hc).mpr (by linarith [le_max_left t 0])) (by positivity)
   have hgrad_diff : ‖W1p.gradient (v - g)‖ ≤ (max t 0 / c) ^ (1 / p.toReal) + ‖W1p.gradient g‖ := by
-    rw [W1p.gradient_sub]; exact (norm_sub_le _ _).trans (add_le_add_left hgrad_v _)
+    rw [map_sub]; exact (norm_sub_le _ _).trans (add_le_add_left hgrad_v _)
   have hdiff_norm : ‖v - g‖ ≤ (1 + C_P) * ((max t 0 / c) ^ (1 / p.toReal) + ‖W1p.gradient g‖) :=
     (hP.norm_le_one_add_mul_norm_gradient hv.1).trans
       (mul_le_mul_of_nonneg_left hgrad_diff hC1_pos.le)
@@ -589,7 +581,7 @@ private lemma sub_mem_w1p0_and_zeroGradOn {g v₁ v₂ : W1p m Ω p} {D_inf : Se
     v₁ - v₂ ∈ w1p0Submodule m Ω p ∧
       ∀ᵐ x ∂m.restrict Ω, x ∈ D_inf → W1p.gradient (v₁ - v₂) x = 0 := by
   refine ⟨(show v₁ - v₂ = (v₁ - g) - (v₂ - g) by abel) ▸ Submodule.sub_mem _ hv₁.1 hv₂.1, ?_⟩
-  rw [W1p.gradient_sub]
+  rw [map_sub]
   filter_upwards [hv₁.2, hv₂.2, Lp.coeFn_sub (W1p.gradient v₁) (W1p.gradient v₂)] with
     x h1 h2 hs hxD
   rw [hs, Pi.sub_apply, h1 hxD, h2 hxD, sub_self]
@@ -608,8 +600,8 @@ theorem isMinOn_weightedPEnergy_iff_pairing_eq_zero (hp1 : 1 < p) (hp_top : p �
         0 := Eventually.of_forall fun t ↦ by
       have hmem : u + t • (φ : W1p m Ω p) ∈ admissibleZeroGradOn g D_inf := by
         refine ⟨(show u + t • (φ : W1p m Ω p) - g = (u - g) + t • (φ : W1p m Ω p) by abel) ▸
-          Submodule.add_mem _ hu.1 (Submodule.smul_mem _ t φ.2), ?_⟩
-        rw [W1p.gradient_add, w1p_gradient_smul]
+          Submodule.add_mem _ hu.1 (Submodule.smul_mem _ t φ.property), ?_⟩
+        rw [map_add, map_smul]
         filter_upwards [hu.2, hφD,
           Lp.coeFn_add (W1p.gradient u) (t • W1p.gradient (φ : W1p m Ω p)),
           Lp.coeFn_smul t (W1p.gradient (φ : W1p m Ω p))] with x hux hφx hadd hsm hxD
@@ -652,8 +644,8 @@ theorem ae_gradient_eq_outside_of_isMinOn_weightedPEnergy (hp1 : 1 < p) (hp_top 
       σ x * ⟪pLaplaceVec p.toReal (W1p.gradient u₁ x), W1p.gradient (u₁ - u₂) x⟫_ℝ -
       σ x * ⟪pLaplaceVec p.toReal (W1p.gradient u₂ x), W1p.gradient (u₁ - u₂) x⟫_ℝ)
       =ᵐ[m.restrict Ω] φ :=
-    (W1p.gradient_sub u₁ u₂ ▸ Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₂)).mono fun _ hx ↦ by
-      dsimp only [φ]; rw [hx, Pi.sub_apply, ← mul_sub, inner_sub_left]
+    (map_sub W1p.gradient u₁ u₂ ▸ Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₂)).mono
+      fun _ hx ↦ by dsimp only [φ]; rw [hx, Pi.sub_apply, ← mul_sub, inner_sub_left]
   have hφ_zero : φ =ᵐ[m.restrict Ω] 0 :=
     (integral_eq_zero_iff_of_nonneg_ae
       (hσ_bdd.mono fun _ hσx ↦ mul_nonneg hσx.1 (inner_pLaplaceVec_sub_nonneg hp_gt _ _))
@@ -679,7 +671,7 @@ theorem eq_of_isMinOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : p ≠ �
   obtain ⟨hdiff_mem, hgrad_ae⟩ := ae_gradient_eq_outside_of_isMinOn_weightedPEnergy hp1 hp_top hc
     hσ_meas hσ_bdd (D_0 := ∅) (hσ_low.mono fun _ h _ ↦ h) hu₁ hu₂ hmin₁ hmin₂
   exact sub_eq_zero.mp <| hP.eq_zero_of_gradient_eq_zero hdiff_mem <| by
-    rw [W1p.gradient_sub, Lp.ext (hgrad_ae.mono fun _ h ↦ h (notMem_empty _)), sub_self]
+    rw [map_sub, Lp.ext (hgrad_ae.mono fun _ h ↦ h (notMem_empty _)), sub_self]
 
 /-- **Direct Method Existence & Uniqueness with `D_∞` constraint (`1 < p < ∞`).** -/
 theorem existsUnique_isMinOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : p ≠ ∞) {C_P : ℝ}
@@ -693,18 +685,14 @@ theorem existsUnique_isMinOn_weightedPEnergy_zeroGradOn (hp1 : 1 < p) (hp_top : 
   let A := admissibleZeroGradOn g D_inf
   have hA_closed := isClosed_admissibleZeroGradOn g D_inf
   have hA_conv := convex_admissibleZeroGradOn g D_inf
-  have hJ_weak : IsWeakSeqLowerSemicontinuousOn (fun v ↦ (weightedPEnergy σ v : EReal)) A :=
+  have hqconv : QuasiconvexOn ℝ A (weightedPEnergy σ : W1p m Ω p → ℝ) :=
     ((convexOn_univ_weightedPEnergy hp_top hσ_meas hσ_bdd).subset (subset_univ A)
-      hA_conv).isWeakSeqLowerSemicontinuousOn_coe hA_closed
+      hA_conv).quasiconvexOn
+  obtain ⟨u₀, hu₀A, hmin₀⟩ :=
+    hqconv.exists_isMinOn_of_isClosed (W1p.surjective_inclusionInDoubleDual hp1 hp_top)
       (continuous_weightedPEnergy hp1 hp_top hσ_meas hσ_bdd).continuousOn.lowerSemicontinuousOn
-  obtain ⟨u₀, hu₀A, hmin_ereal, -⟩ :=
-    TauCeti.exists_isMinOn_of_isWeakSeqLowerSemicontinuousOn (E := W1p m Ω p)
-      (W1p.surjective_inclusionInDoubleDual hp1 hp_top) ⟨g, hg⟩
-      (hA_closed.isWeakSeqClosed_of_convex hA_conv) hJ_weak
-      (Or.inr (isNormCoerciveOn_weightedPEnergy_zeroGradOn hp1 hp_top hP hc hσ_meas hσ_bdd
-        hσ_low g))
-  have hmin₀ : IsMinOn (weightedPEnergy σ) A u₀ :=
-    isMinOn_iff.mpr fun v hv ↦ EReal.coe_le_coe_iff.mp (isMinOn_iff.mp hmin_ereal v hv)
+      ⟨g, hg⟩ hA_conv hA_closed
+      (hasBoundedSublevelsOn_weightedPEnergy_zeroGradOn hp1 hp_top hP hc hσ_meas hσ_bdd hσ_low g)
   exact ⟨u₀, ⟨hu₀A, hmin₀⟩, fun u₁ ⟨hu₁A, hmin₁⟩ ↦
     eq_of_isMinOn_weightedPEnergy_zeroGradOn hp1 hp_top hP hc hσ_meas hσ_bdd hσ_low hu₁A hu₀A
       hmin₁ hmin₀⟩
@@ -923,7 +911,7 @@ theorem weightedPEnergy_monotonicity_bounds {E : Type*} [MeasurableSpace E] [Nor
     hσ₁_bdd.mono fun _ h ↦ ⟨hc.le.trans h.1, h.2⟩
   have hsub : ⇑(W1p.gradient (u₁ - u₀)) =ᵐ[m.restrict Ω]
       ⇑(W1p.gradient u₁) - ⇑(W1p.gradient u₀) :=
-    W1p.gradient_sub u₁ u₀ ▸ Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₀)
+    map_sub W1p.gradient u₁ u₀ ▸ Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₀)
   have horth : ∫ x, σ₀ x * ⟪pLaplaceVec p.toReal (W1p.gradient u₀ x),
       W1p.gradient u₁ x - W1p.gradient u₀ x⟫_ℝ ∂m.restrict Ω = 0 := by
     rw [← hu₀ ⟨u₁ - u₀, hdiff_mem⟩, weightedPLaplacePairing]
@@ -1064,7 +1052,7 @@ theorem exists_weightedPEnergy_witnesses_unitBallR2 :
     ⟨w, fun h ↦ hnot_harm <| isWeakPHarmonic_iff.mpr fun φ ↦ by
       simpa only [weightedPLaplacePairing_const_one] using h.2 φ⟩,
     ⟨0, ⟨by rw [sub_self]; exact Submodule.zero_mem _,
-      (w1p_gradient_zero (m := volume) (Ω := unitBallR2) (p := 2)) ▸
+      (map_zero (W1p.gradient (mu := volume) (Omega := unitBallR2) (p := 2))) ▸
         (Lp.coeFn_zero _ _ _).mono fun _ hx _ ↦ hx⟩⟩,
     ⟨w, fun h ↦ hw_grad <| Lp.eq_zero_iff_ae_eq_zero.mpr <| ?_⟩⟩
   filter_upwards [h.2, ae_restrict_mem unitBallR2.isOpen.measurableSet] with x hx hm using hx hm

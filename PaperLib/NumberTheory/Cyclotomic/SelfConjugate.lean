@@ -30,6 +30,12 @@ and the arithmetic theory of self-conjugate moduli:
    self-conjugacy modulo $k$, even $p$-adic valuations for unramified self-conjugate primes,
    ideal equalities $(y) = (\overline{y})$ and $(y^2) = (n)$ with root-of-unity quotients,
    self-conjugacy of $4 p^2$ for $p \equiv 3 \pmod 8$, and concrete witnesses.
+
+## References
+
+* José Andrés Armario, Ronan Egan, Hadi Kharaghani, Padraig Ó Catháin, *A generalisation of bent
+  vectors for Butson Hadamard matrices*, arXiv:2412.16579 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -450,7 +456,7 @@ theorem stabilizer_iff_exists_apply_pow_prime_pow (k : ℕ) [NeZero k] (K : Type
   have hm_not : ¬ p ∣ m := Nat.not_dvd_ordCompl hp.out (NeZero.ne k)
   have hm_cop : p.Coprime m := hp.out.coprime_iff_not_dvd.mpr hm_not
   let Fₘ := IntermediateField.adjoin ℚ ({ζₘ} : Set K)
-  have : IsCyclotomicExtension {m} ℚ Fₘ := hζₘ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {m} ℚ Fₘ := hζₘ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : NumberField Fₘ := IsCyclotomicExtension.numberField {m} ℚ Fₘ
   have : IsGalois ℚ Fₘ := IsCyclotomicExtension.isGalois {m} ℚ Fₘ
   have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {k} ℚ K

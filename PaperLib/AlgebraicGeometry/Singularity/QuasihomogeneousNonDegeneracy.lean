@@ -56,6 +56,11 @@ multivariate and weighted-homogeneous polynomials:
 - `MvPolynomial.cuspWitnessPoly`, `MvPolynomial.hkDegenerateWitnessPoly`,
   `MvPolynomial.not_satisfiesC1At_hkDegenerateWitnessPoly`,
   `MvPolynomial.not_isNonDegenerateAtOrigin_hkDegenerateWitnessPoly`.
+
+## References
+
+* Anton Rarovskii, *Non-invertible quasihomogeneous singularities and their Landau-Ginzburg
+  orbifolds*, arXiv:2405.17091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,7 @@ theorem fixedLocusRestrict_def [CommSemiring K] (g : σ → K) [DecidablePred fu
 
 @[simp, grind =] theorem pderiv_fixedLocusRestrict [CommSemiring K] (g : σ → K)
     (f : MvPolynomial σ K) (j : {i : σ // g i = 1}) :
-    pderiv j (fixedLocusRestrict g f) = fixedLocusRestrict g (pderiv j.1 f) := by
+    pderiv j (fixedLocusRestrict g f) = fixedLocusRestrict g (pderiv j.val f) := by
   classical
   induction f using MvPolynomial.induction_on with
   | C _ => simp
@@ -190,11 +195,11 @@ theorem fixedLocusRestrict_def [CommSemiring K] (g : σ → K) [DecidablePred fu
       fixedLocusRestrict_mul, fixedLocusRestrict_mul, ih]
     by_cases hk : g k = 1
     · rw [fixedLocusRestrict_X_of_eq_one hk, pderiv_X, pderiv_X]
-      by_cases hjk : j.1 = k
+      by_cases hjk : j.val = k
       · have hjk' : j = ⟨k, hk⟩ := Subtype.ext hjk; subst hjk'; simp
       · have hjk' : (⟨k, hk⟩ : {i // g i = 1}) ≠ j := fun h ↦ hjk (congrArg Subtype.val h.symm)
         simp [Pi.single_eq_of_ne (Ne.symm hjk), Pi.single_eq_of_ne hjk']
-    · have hjk : k ≠ j.1 := fun h ↦ hk (h ▸ j.2)
+    · have hjk : k ≠ j.val := fun h ↦ hk (h ▸ j.property)
       rw [fixedLocusRestrict_X_of_ne_one hk, pderiv_X, Pi.single_eq_of_ne hjk]; simp
 
 /-- **Ebeling--Takahashi fixed-locus non-degeneracy preservation**: over a field `K`, if a diagonal
@@ -226,11 +231,11 @@ theorem IsNonDegenerateAtOrigin.fixedLocusRestrict [Field K] {f : MvPolynomial �
         exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (inv_ne_one.mpr hj))
     have hx0 : x = 0 := hf.eq_zero_of_pderiv hx_crit
     exact _root_.funext fun j ↦ by
-      have hj := congrFun hx0 j.1
-      rwa [show x j.1 = y j from Subtype.val_injective.extend_apply y (0 : σ → K) j,
+      have hj := congrFun hx0 j.val
+      rwa [show x j.val = y j from Subtype.val_injective.extend_apply y (0 : σ → K) j,
         Pi.zero_apply] at hj
   · subst hy0; rw [pderiv_fixedLocusRestrict, eval_fixedLocusRestrict, extend_subtype_zero σ K]
-    exact hf.eval_zero_pderiv j.1
+    exact hf.eval_zero_pderiv j.val
 end OriginNonDegeneracy
 
 /-! ### 2. Hertling--Kurbel combinatorial conditions `(C1)`, `(C1)'`, `(C2)`, `(C2)'` -/
@@ -445,7 +450,7 @@ private lemma satisfiesC2_of_satisfiesC1 [Finite ι] {v : ι → ℕ} {d : ℕ} 
         have hβJ : β ∈ supportedIn J := fun i hi ↦ by
           simp [β, supportedIn_mono Finset.sdiff_subset hα_supp i hi,
             Finsupp.single_eq_of_ne (fun heq : i = k ↦ hi (heq ▸ hkJ))]
-        have hβj : β j ≠ 0 := by rw [Finsupp.add_apply]; omega
+        have hβj : β j ≠ 0 := by rw [add_apply]; omega
         exact (Finset.mem_sdiff.mp hj_bad).2 (hput_in_Kmax β hα_shift hβJ j hβj)
       have hdisj_inter : Disjoint (J ∩ K_max) K_bad :=
         Finset.disjoint_of_subset_left Finset.inter_subset_left hK_disj_J.symm
@@ -588,7 +593,7 @@ theorem satisfiesC1_of_isNonDegenerateAtOrigin {f : MvPolynomial ι K}
     · rw [hpderiv_zero_outside k hk, map_zero]
   have hx0 : Function.extend Subtype.val y 0 = 0 := hf_nd.eq_zero_of_pderiv hx_crit
   exact hy_ne (_root_.funext fun j ↦ by
-    have hj := congrFun hx0 j.1
+    have hj := congrFun hx0 j.val
     rwa [Subtype.val_injective.extend_apply y (0 : ι → K) j, Pi.zero_apply] at hj)
 
 /-- Over an algebraically closed field, if `f` is weighted homogeneous of degree `d` with
@@ -608,11 +613,11 @@ section SufficiencyOfC1
 /-- The polynomial `∑ α : R, monomial α.1 (c α)` formed from a finite exponent set
 `R : Finset (ι →₀ ℕ)` and a coefficient vector `c : R → K`. -/
 noncomputable def polyOfCoeff {ι K : Type*} [CommSemiring K] (R : Finset (ι →₀ ℕ)) (c : R → K) :
-    MvPolynomial ι K := ∑ α : R, monomial α.1 (c α)
+    MvPolynomial ι K := ∑ α : R, monomial α.val (c α)
 
 /-- Definitional expansion of `MvPolynomial.polyOfCoeff`. -/
 theorem polyOfCoeff_def {ι K : Type*} [CommSemiring K] (R : Finset (ι →₀ ℕ)) (c : R → K) :
-    polyOfCoeff R c = ∑ α : R, monomial α.1 (c α) := by rfl
+    polyOfCoeff R c = ∑ α : R, monomial α.val (c α) := by rfl
 
 @[simp, grind =] theorem coeff_polyOfCoeff {ι K : Type*} [CommSemiring K] [DecidableEq ι]
     (R : Finset (ι →₀ ℕ)) (c : R → K) (β : ι →₀ ℕ) :
@@ -624,12 +629,12 @@ theorem polyOfCoeff_def {ι K : Type*} [CommSemiring K] (R : Finset (ι →₀ �
     · simp
     · rintro ⟨α, hα⟩ _ hne
       rw [coeff_monomial]; dsimp only
-      exact ite_eq_right_iff.mpr fun (heq : α = β) ↦ (hne (Subtype.ext heq)).elim
+      exact ite_eq_right_iff.mpr fun (heq : β = α) ↦ (hne (Subtype.ext heq.symm)).elim
     · exact fun hnot ↦ (hnot (Finset.mem_univ _)).elim
   · simp only [h, ↓reduceDIte]
     refine Finset.sum_eq_zero fun ⟨α, hα⟩ _ ↦ ?_
     rw [coeff_monomial]; dsimp only
-    exact ite_eq_right_iff.mpr fun (heq : α = β) ↦ (h (heq ▸ hα)).elim
+    exact ite_eq_right_iff.mpr fun (heq : β = α) ↦ (h (heq.symm ▸ hα)).elim
 
 /-- Every monomial in the support of `polyOfCoeff R c` belongs to `R`. -/
 theorem support_polyOfCoeff_subset {ι K : Type*} [CommSemiring K] (R : Finset (ι →₀ ℕ))
@@ -649,7 +654,8 @@ theorem support_polyOfCoeff_eq_of_forall_ne_zero {ι K : Type*} [CommSemiring K]
 theorem isWeightedHomogeneous_polyOfCoeff {ι K : Type*} [CommSemiring K] {v : ι → ℕ} {d : ℕ}
     {R : Finset (ι →₀ ℕ)} (hR : ∀ α ∈ R, Finsupp.weight v α = d) (c : R → K) :
     (polyOfCoeff R c).IsWeightedHomogeneous v d :=
-  IsWeightedHomogeneous.sum _ _ _ fun α _ ↦ isWeightedHomogeneous_monomial v α.1 (c α) (hR α.1 α.2)
+  IsWeightedHomogeneous.sum _ _ _ fun α _ ↦ isWeightedHomogeneous_monomial v α.val (c α)
+      (hR α.val α.property)
 
 /-- Any degree-`d` weighted exponent set `R` satisfying `SatisfiesC1` with `∀ i, v i < d` forces
 strict positivity `0 < v i` on every variable weight. -/
@@ -678,7 +684,7 @@ theorem weight_pos_of_satisfiesC1 {ι : Type*} {v : ι → ℕ} {d : ℕ} {R : S
 section JacobianRankHelper
 
 private lemma sum_weight_supportedIn {ι : Type*} {v : ι → ℕ} {J : Finset ι} {γ : ι →₀ ℕ}
-    (hγ : γ ∈ supportedIn J) : ∑ j : J, γ j.1 * v j.1 = Finsupp.weight v γ := by
+    (hγ : γ ∈ supportedIn J) : ∑ j : J, γ j.val * v j.val = Finsupp.weight v γ := by
   classical
   rw [Finset.sum_coe_sort J (fun j ↦ γ j * v j), Finsupp.weight_apply, Finsupp.sum]
   refine (Finset.sum_subset (fun i hi ↦ ?_) (fun j _ hj ↦ ?_)).symm
@@ -694,17 +700,17 @@ private noncomputable def critMatrixOn {ι K : Type*} [Field K] (R : Finset (ι 
     (J : Finset ι) : Matrix ι R K := by
   classical
   exact Matrix.of fun k α ↦
-    if α.1 k ≠ 0 ∧ α.1 - Finsupp.single k 1 ∈ supportedIn J then (α.1 k : K) else 0
+    if α.val k ≠ 0 ∧ α.val - Finsupp.single k 1 ∈ supportedIn J then (α.val k : K) else 0
 
 private lemma critMatrixOn_apply {ι K : Type*} [Field K] (R : Finset (ι →₀ ℕ)) (J : Finset ι)
     [DecidablePred fun γ : ι →₀ ℕ ↦ γ ∈ supportedIn J] (k : ι) (α : R) :
     critMatrixOn (K := K) R J k α =
-      if α.1 k ≠ 0 ∧ α.1 - Finsupp.single k 1 ∈ supportedIn J then (α.1 k : K) else 0 := by
+      if α.val k ≠ 0 ∧ α.val - Finsupp.single k 1 ∈ supportedIn J then (α.val k : K) else 0 := by
   unfold critMatrixOn; simp only [Matrix.of_apply]; split_ifs <;> rfl
 
 private lemma critMatrixOn_eq_zero_of_mem_of_notMem {ι K : Type*} [Field K]
     {R : Finset (ι →₀ ℕ)} {J : Finset ι} {k : ι} (hk : k ∈ J) {α : R}
-    (hα : α.1 ∉ supportedIn J) : critMatrixOn (K := K) R J k α = 0 := by
+    (hα : α.val ∉ supportedIn J) : critMatrixOn (K := K) R J k α = 0 := by
   classical
   rw [critMatrixOn_apply]; split_ifs with h
   · exfalso; refine hα fun i hi ↦ ?_
@@ -712,36 +718,36 @@ private lemma critMatrixOn_eq_zero_of_mem_of_notMem {ι K : Type*} [Field K]
   · rfl
 
 private lemma critMatrixOn_eq_cast_of_mem {ι K : Type*} [Field K] [DecidableEq ι]
-    {R : Finset (ι →₀ ℕ)} {J : Finset ι} {k : ι} {α : R} (hα : α.1 ∈ supportedIn J) :
-    critMatrixOn (K := K) R J k α = if k ∈ J then (α.1 k : K) else 0 := by
+    {R : Finset (ι →₀ ℕ)} {J : Finset ι} {k : ι} {α : R} (hα : α.val ∈ supportedIn J) :
+    critMatrixOn (K := K) R J k α = if k ∈ J then (α.val k : K) else 0 := by
   classical
   rw [critMatrixOn_apply]
   by_cases hk : k ∈ J
   · simp only [hk, ↓reduceIte]
-    by_cases hαk : α.1 k = 0
+    by_cases hαk : α.val k = 0
     · simp [hαk]
-    · simp [hαk, show α.1 - Finsupp.single k 1 ∈ supportedIn J from fun i hi ↦ by simp [hα i hi]]
+    · simp [hαk, show α.val - Finsupp.single k 1 ∈ supportedIn J from fun i hi ↦ by simp [hα i hi]]
   · simp [hk, hα k hk]
 
 private lemma eval_pderiv_monomial_on_support {ι K : Type*} [Field K] [DecidableEq ι]
     {R : Finset (ι →₀ ℕ)} {J : Finset ι} {x : ι → K} (hx : ∀ i, x i ≠ 0 ↔ i ∈ J) (k : ι)
     (α : R) :
-    eval x (pderiv k (monomial α.1 (1 : K))) =
+    eval x (pderiv k (monomial α.val (1 : K))) =
       (if k ∈ J then (x k)⁻¹ else 1) *
-        (critMatrixOn (K := K) R J k α * ∏ j ∈ J, x j ^ α.1 j) := by
+        (critMatrixOn (K := K) R J k α * ∏ j ∈ J, x j ^ α.val j) := by
   classical
   rw [pderiv_monomial, one_mul]
-  by_cases hαk : α.1 k = 0
+  by_cases hαk : α.val k = 0
   · have hM0 : critMatrixOn (K := K) R J k α = 0 := by rw [critMatrixOn_apply]; simp [hαk]
     simp [hαk, hM0]
-  · set γ := α.1 - Finsupp.single k 1
-    have hle : Finsupp.single k 1 ≤ α.1 := fun i ↦ by
+  · set γ := α.val - Finsupp.single k 1
+    have hle : Finsupp.single k 1 ≤ α.val := fun i ↦ by
       by_cases hik : i = k
       · subst hik; simp; omega
       · simp [Ne.symm hik]
-    have hαγ : α.1 = γ + Finsupp.single k 1 := (tsub_add_cancel_of_le hle).symm
+    have hαγ : α.val = γ + Finsupp.single k 1 := (tsub_add_cancel_of_le hle).symm
     by_cases hγ : γ ∈ supportedIn J
-    · have hM : critMatrixOn (K := K) R J k α = (α.1 k : K) := by
+    · have hM : critMatrixOn (K := K) R J k α = (α.val k : K) := by
         rw [critMatrixOn_apply, ite_eq_left_iff.mpr fun h ↦ (h ⟨hαk, hγ⟩).elim]
       rw [hM, eval_monomial]
       have hprod_γ : (γ.prod fun i e ↦ x i ^ e) = ∏ j ∈ J, x j ^ γ j := by
@@ -753,9 +759,9 @@ private lemma eval_pderiv_monomial_on_support {ι K : Type*} [Field K] [Decidabl
       by_cases hkJ : k ∈ J
       · simp only [hkJ, ↓reduceIte]
         have hxk : x k ≠ 0 := (hx k).mpr hkJ
-        have hprod_α : ∏ j ∈ J, x j ^ α.1 j = x k * ∏ j ∈ J, x j ^ γ j := by
+        have hprod_α : ∏ j ∈ J, x j ^ α.val j = x k * ∏ j ∈ J, x j ^ γ j := by
           rw [← Finset.mul_prod_erase J _ hkJ, ← Finset.mul_prod_erase J (fun j ↦ x j ^ γ j) hkJ]
-          have hk_pow : x k ^ α.1 k = x k * x k ^ γ k := by
+          have hk_pow : x k ^ α.val k = x k * x k ^ γ k := by
             rw [hαγ]; simp [pow_add, pow_one, mul_comm]
           rw [hk_pow, mul_assoc]; congr 2; refine Finset.prod_congr rfl fun j hj ↦ ?_
           rw [hαγ]; simp [Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj)]
@@ -774,17 +780,17 @@ private lemma eval_pderiv_monomial_on_support {ι K : Type*} [Field K] [Decidabl
 private lemma sum_weight_critMatrixOn_mul_cast {ι K : Type*} [Field K] {v : ι → ℕ} {d : ℕ}
     {R : Finset (ι →₀ ℕ)} (hR : ∀ α ∈ R, Finsupp.weight v α = d) {J : Finset ι} (α : R)
     (k : J) :
-    (∑ j : J, (v j.1 : K) * critMatrixOn (K := K) R J j.1 α) * (α.1 k.1 : K) =
-      (d : K) * critMatrixOn (K := K) R J k.1 α := by
+    (∑ j : J, (v j.val : K) * critMatrixOn (K := K) R J j.val α) * (α.val k.val : K) =
+      (d : K) * critMatrixOn (K := K) R J k.val α := by
   classical
-  by_cases hα : α.1 ∈ supportedIn J
-  · have hcast : ∀ j : J, critMatrixOn (K := K) R J j.1 α = (α.1 j.1 : K) := fun j ↦ by
-      rw [critMatrixOn_eq_cast_of_mem hα, ite_eq_left_iff.mpr fun h ↦ (h j.2).elim]
+  by_cases hα : α.val ∈ supportedIn J
+  · have hcast : ∀ j : J, critMatrixOn (K := K) R J j.val α = (α.val j.val : K) := fun j ↦ by
+      rw [critMatrixOn_eq_cast_of_mem hα, ite_eq_left_iff.mpr fun h ↦ (h j.property).elim]
     simp_rw [hcast]; congr 1
     simpa [mul_comm] using
-      congrArg (Nat.cast (R := K)) ((sum_weight_supportedIn hα).trans (hR α.1 α.2))
-  · have hzero : ∀ j : J, critMatrixOn (K := K) R J j.1 α = 0 :=
-      fun j ↦ critMatrixOn_eq_zero_of_mem_of_notMem j.2 hα
+      congrArg (Nat.cast (R := K)) ((sum_weight_supportedIn hα).trans (hR α.val α.property))
+  · have hzero : ∀ j : J, critMatrixOn (K := K) R J j.val α = 0 :=
+      fun j ↦ critMatrixOn_eq_zero_of_mem_of_notMem j.property hα
     simp_rw [hzero]; simp
 
 private lemma rank_critMatrixOn_mul_lt_of_mem {ι K : Type*} [Finite ι] [Field K] [CharZero K]
@@ -794,12 +800,12 @@ private lemma rank_critMatrixOn_mul_lt_of_mem {ι K : Type*} [Finite ι] [Field 
     (hu : (critMatrixOn (K := K) R J).mulVec u = 0) :
     Module.finrank K
         (LinearMap.range (critMatrixOn (K := K) R J *
-          Matrix.of fun (α : R) (j : J) ↦ (α.1 j.1 : K) * u α).mulVecLin) <
+          Matrix.of fun (α : R) (j : J) ↦ (α.val j.val : K) * u α).mulVecLin) <
       Module.finrank K (LinearMap.range (critMatrixOn (K := K) R J).mulVecLin) := by
   classical
   have := Fintype.ofFinite ι
   set M := critMatrixOn (K := K) R J
-  set W : Matrix R J K := Matrix.of fun α j ↦ (α.1 j.1 : K) * u α
+  set W : Matrix R J K := Matrix.of fun α j ↦ (α.val j.val : K) * u α
   obtain ⟨j₀, _⟩ := hJ
   have hd_pos : 0 < d := Nat.lt_of_le_of_lt (Nat.zero_le _) (hv_lt j₀)
   let π₁ : (ι → K) →ₗ[K] (J → K) := LinearMap.funLeft K K Subtype.val
@@ -812,8 +818,8 @@ private lemma rank_critMatrixOn_mul_lt_of_mem {ι K : Type*} [Finite ι] [Field 
   have hsplit : Module.finrank K (LinearMap.range (M * W).mulVecLin) ≤
       Module.finrank K L₁ + Module.finrank K Im₂ := by
     let ψ : LinearMap.range (M * W).mulVecLin →ₗ[K] L₁ × Im₂ :=
-      { toFun := fun x ↦ (⟨π₁ x.1, Submodule.mem_map_of_mem x.2⟩,
-          ⟨π₂ x.1, Submodule.mem_map_of_mem (hMW_le_M x.2)⟩)
+      { toFun := fun x ↦ (⟨π₁ x.val, Submodule.mem_map_of_mem x.property⟩,
+          ⟨π₂ x.val, Submodule.mem_map_of_mem (hMW_le_M x.property)⟩)
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hψ_inj : Function.Injective ψ := fun x y hxy ↦ Subtype.ext <| _root_.funext fun i ↦ by
       by_cases hi : i ∈ J
@@ -823,8 +829,8 @@ private lemma rank_critMatrixOn_mul_lt_of_mem {ι K : Type*} [Finite ι] [Field 
   have hM_eq : Module.finrank K (LinearMap.range M.mulVecLin) =
       Module.finrank K Im₁ + Module.finrank K Im₂ := by
     let ψ : LinearMap.range M.mulVecLin →ₗ[K] Im₁ × Im₂ :=
-      { toFun := fun x ↦ (⟨π₁ x.1, Submodule.mem_map_of_mem x.2⟩,
-          ⟨π₂ x.1, Submodule.mem_map_of_mem x.2⟩)
+      { toFun := fun x ↦ (⟨π₁ x.val, Submodule.mem_map_of_mem x.property⟩,
+          ⟨π₂ x.val, Submodule.mem_map_of_mem x.property⟩)
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hψ_bij : Function.Bijective ψ := by
       refine ⟨fun x y hxy ↦ Subtype.ext <| _root_.funext fun i ↦ ?_, ?_⟩
@@ -832,55 +838,56 @@ private lemma rank_critMatrixOn_mul_lt_of_mem {ι K : Type*} [Finite ι] [Field 
         · exact congrFun (congrArg Subtype.val (congrArg Prod.fst hxy)) ⟨i, hi⟩
         · exact congrFun (congrArg Subtype.val (congrArg Prod.snd hxy)) ⟨i, hi⟩
       · rintro ⟨⟨_, _, ⟨a, rfl⟩, rfl⟩, ⟨_, _, ⟨b, rfl⟩, rfl⟩⟩
-        let c : R → K := fun α ↦ if α.1 ∈ supportedIn J then a α else b α
+        let c : R → K := fun α ↦ if α.val ∈ supportedIn J then a α else b α
         refine ⟨⟨M.mulVec c, ⟨c, rfl⟩⟩, Prod.ext (Subtype.ext <| _root_.funext fun j ↦ ?_)
           (Subtype.ext <| _root_.funext fun k ↦ ?_)⟩
-        · change (M.mulVec c) j.1 = (M.mulVec a) j.1; simp only [Matrix.mulVec, dotProduct]
+        · change (M.mulVec c) j.val = (M.mulVec a) j.val; simp only [Matrix.mulVec, dotProduct]
           refine Finset.sum_congr rfl fun α _ ↦ ?_
-          by_cases hα : α.1 ∈ supportedIn J
+          by_cases hα : α.val ∈ supportedIn J
           · dsimp only [c]; rw [ite_eq_left_iff.mpr fun h ↦ (h hα).elim]
-          · rw [show M j.1 α = 0 from critMatrixOn_eq_zero_of_mem_of_notMem j.2 hα]; ring
-        · change (M.mulVec c) k.1 = (M.mulVec b) k.1; simp only [Matrix.mulVec, dotProduct]
+          · rw [show M j.val α = 0 from critMatrixOn_eq_zero_of_mem_of_notMem j.property hα]; ring
+        · change (M.mulVec c) k.val = (M.mulVec b) k.val; simp only [Matrix.mulVec, dotProduct]
           refine Finset.sum_congr rfl fun α _ ↦ ?_
-          by_cases hα : α.1 ∈ supportedIn J
-          · rw [show M k.1 α = if k.1 ∈ J then (α.1 k.1 : K) else 0 from
-              critMatrixOn_eq_cast_of_mem hα]; simp [k.2]
+          by_cases hα : α.val ∈ supportedIn J
+          · rw [show M k.val α = if k.val ∈ J then (α.val k.val : K) else 0 from
+              critMatrixOn_eq_cast_of_mem hα]; simp [k.property]
           · dsimp only [c]; rw [ite_eq_right_iff.mpr fun h ↦ (hα h).elim]
     rw [(LinearEquiv.ofBijective ψ hψ_bij).finrank_eq, Module.finrank_prod]
   let φ : (J → K) →ₗ[K] K :=
-    { toFun := fun z ↦ ∑ j : J, (v j.1 : K) * z j
+    { toFun := fun z ↦ ∑ j : J, (v j.val : K) * z j
       map_add' := fun _ _ ↦ by simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring }
   have hφ_L₁ : ∀ z ∈ L₁, φ z = 0 := by
     rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
-    change ∑ j : J, (v j.1 : K) * ((M * W).mulVec y) j.1 = 0
-    have hexp : (∑ j : J, (v j.1 : K) * ((M * W).mulVec y) j.1) =
-        ∑ k : J, y k * ∑ α : R, ((∑ j : J, (v j.1 : K) * M j.1 α) * (α.1 k.1 : K)) * u α := by
+    change ∑ j : J, (v j.val : K) * ((M * W).mulVec y) j.val = 0
+    have hexp : (∑ j : J, (v j.val : K) * ((M * W).mulVec y) j.val) =
+        ∑ k : J, y k * ∑ α : R, ((∑ j : J, (v j.val : K) * M j.val α) *
+            (α.val k.val : K)) * u α := by
       simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, W, Matrix.of_apply,
         Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun _ _ ↦ ?_
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [hexp]; refine Finset.sum_eq_zero fun k _ ↦ ?_
-    have hinner : (∑ α : R, ((∑ j : J, (v j.1 : K) * M j.1 α) * (α.1 k.1 : K)) * u α) =
-        (d : K) * (M.mulVec u) k.1 := by
-      simp_rw [show ∀ α : R, (∑ j : J, (v j.1 : K) * M j.1 α) * (α.1 k.1 : K) =
-        (d : K) * M k.1 α from fun α ↦ sum_weight_critMatrixOn_mul_cast hR α k]
+    have hinner : (∑ α : R, ((∑ j : J, (v j.val : K) * M j.val α) * (α.val k.val : K)) * u α) =
+        (d : K) * (M.mulVec u) k.val := by
+      simp_rw [show ∀ α : R, (∑ j : J, (v j.val : K) * M j.val α) * (α.val k.val : K) =
+        (d : K) * M k.val α from fun α ↦ sum_weight_critMatrixOn_mul_cast hR α k]
       simp [Matrix.mulVec, dotProduct, Finset.mul_sum, mul_assoc]
-    have huk : (M.mulVec u) k.1 = 0 := congrFun hu k.1
+    have huk : (M.mulVec u) k.val = 0 := congrFun hu k.val
     rw [hinner, huk, mul_zero, mul_zero]
   let α' : R := ⟨α₀, hα₀R⟩
   let z₀ : J → K := π₁ (M.mulVec (Pi.single α' 1))
   have hz₀_mem : z₀ ∈ Im₁ := Submodule.mem_map_of_mem ⟨Pi.single α' 1, rfl⟩
   have hφ_z₀ : φ z₀ = (d : K) := by
-    change ∑ j : J, (v j.1 : K) * (M.mulVec (Pi.single α' 1)) j.1 = (d : K)
-    have hcol : ∀ j : J, (M.mulVec (Pi.single α' 1)) j.1 = (α₀ j.1 : K) := fun j ↦ by
+    change ∑ j : J, (v j.val : K) * (M.mulVec (Pi.single α' 1)) j.val = (d : K)
+    have hcol : ∀ j : J, (M.mulVec (Pi.single α' 1)) j.val = (α₀ j.val : K) := fun j ↦ by
       rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single α'
         (fun b _ hb ↦ by simp [Pi.single_eq_of_ne hb]) (fun h ↦ (h (Finset.mem_univ _)).elim)]
       simp only [Pi.single_eq_same, mul_one, M]
-      rw [critMatrixOn_eq_cast_of_mem (α := α') hα₀J]; simp [j.2, α']
+      rw [critMatrixOn_eq_cast_of_mem (α := α') hα₀J]; simp [j.property, α']
     simp_rw [hcol]
     simpa [mul_comm] using
       congrArg (Nat.cast (R := K)) ((sum_weight_supportedIn hα₀J).trans (hR α₀ hα₀R))
@@ -898,7 +905,7 @@ private lemma rank_critMatrixOn_mul_lt_rank {ι K : Type*} [Finite ι] [Field K]
     (hu : (critMatrixOn (K := K) R J).mulVec u = 0) :
     Module.finrank K
         (LinearMap.range (critMatrixOn (K := K) R J *
-          Matrix.of fun (α : R) (j : J) ↦ (α.1 j.1 : K) * u α).mulVecLin) <
+          Matrix.of fun (α : R) (j : J) ↦ (α.val j.val : K) * u α).mulVecLin) <
       Module.finrank K (LinearMap.range (critMatrixOn (K := K) R J).mulVecLin) := by
   classical
   by_cases hin : ∃ α₀ ∈ R, α₀ ∈ supportedIn J
@@ -906,12 +913,12 @@ private lemma rank_critMatrixOn_mul_lt_rank {ι K : Type*} [Finite ι] [Field K]
     exact rank_critMatrixOn_mul_lt_of_mem hv_lt hR hJ hα₀R hα₀J hu
   · have := Fintype.ofFinite ι
     set M := critMatrixOn (K := K) R J
-    set W : Matrix R J K := Matrix.of fun α j ↦ (α.1 j.1 : K) * u α
+    set W : Matrix R J K := Matrix.of fun α j ↦ (α.val j.val : K) * u α
     have hv_pos : ∀ i, 0 < v i := weight_pos_of_satisfiesC1 hv_lt hR hC1
     have ⟨j₀, hj₀⟩ := hJ
     rcases hC1 J hJ with hin' | ⟨K_set, hdisj, hK_card, hK⟩
     · exact (hin hin').elim
-    · let v_J : J → K := fun j ↦ (v j.1 : K)
+    · let v_J : J → K := fun j ↦ (v j.val : K)
       have hvJ_ne : v_J ≠ 0 := fun h0 ↦
         (Nat.cast_ne_zero.mpr (hv_pos j₀).ne') (congrFun h0 ⟨j₀, hj₀⟩)
       have hvJ_ker : v_J ∈ LinearMap.ker (M * W).mulVecLin := by
@@ -919,38 +926,39 @@ private lemma rank_critMatrixOn_mul_lt_rank {ι K : Type*} [Finite ι] [Field K]
         simp only [Pi.zero_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply, W, Matrix.of_apply,
           v_J, Finset.sum_mul]
         rw [Finset.sum_comm]
-        have hrw : (∑ α : R, ∑ j : J, M k α * ((α.1 j.1 : K) * u α) * (v j.1 : K)) =
-            ∑ α : R, M k α * u α * ∑ j : J, (α.1 j.1 : K) * (v j.1 : K) :=
+        have hrw : (∑ α : R, ∑ j : J, M k α * ((α.val j.val : K) * u α) * (v j.val : K)) =
+            ∑ α : R, M k α * u α * ∑ j : J, (α.val j.val : K) * (v j.val : K) :=
           Finset.sum_congr rfl fun _ _ ↦ by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
         rw [hrw]
         by_cases hkJ : k ∈ J
         · refine Finset.sum_eq_zero fun α _ ↦ ?_
-          have hα_not : α.1 ∉ supportedIn J := fun hαJ ↦ hin ⟨α.1, α.2, hαJ⟩
+          have hα_not : α.val ∉ supportedIn J := fun hαJ ↦ hin ⟨α.val, α.property, hαJ⟩
           rw [show M k α = 0 from critMatrixOn_eq_zero_of_mem_of_notMem hkJ hα_not]; ring
-        · have hterm : ∀ α : R, M k α * u α * (∑ j : J, (α.1 j.1 : K) * (v j.1 : K)) =
+        · have hterm : ∀ α : R, M k α * u α * (∑ j : J, (α.val j.val : K) * (v j.val : K)) =
               ((d - v k : ℕ) : K) * (M k α * u α) := fun α ↦ by
             by_cases hMkα : M k α = 0
             · simp [hMkα]
-            · have hcond : α.1 k ≠ 0 ∧ α.1 - Finsupp.single k 1 ∈ supportedIn J := by
+            · have hcond : α.val k ≠ 0 ∧ α.val - Finsupp.single k 1 ∈ supportedIn J := by
                 by_contra hc
                 exact hMkα (by
                   rw [show M k α = _ from critMatrixOn_apply R J k α,
                     ite_eq_right_iff.mpr fun h ↦ (hc h).elim])
-              set γ := α.1 - Finsupp.single k 1
-              have hle : Finsupp.single k 1 ≤ α.1 := fun i ↦ by
+              set γ := α.val - Finsupp.single k 1
+              have hle : Finsupp.single k 1 ≤ α.val := fun i ↦ by
                 by_cases hik : i = k
                 · subst hik; simp; have := hcond.1; omega
                 · simp [Ne.symm hik]
-              have hαγ : α.1 = γ + Finsupp.single k 1 := (tsub_add_cancel_of_le hle).symm
-              have hw : Finsupp.weight v α.1 = d := hR α.1 α.2
+              have hαγ : α.val = γ + Finsupp.single k 1 := (tsub_add_cancel_of_le hle).symm
+              have hw : Finsupp.weight v α.val = d := hR α.val α.property
               rw [hαγ, map_add, Finsupp.weight_single, one_smul] at hw
-              have hnat : ∑ j : J, α.1 j.1 * v j.1 = d - v k := by
-                have heq_J : ∑ j : J, α.1 j.1 * v j.1 = ∑ j : J, γ j.1 * v j.1 :=
+              have hnat : ∑ j : J, α.val j.val * v j.val = d - v k := by
+                have heq_J : ∑ j : J, α.val j.val * v j.val = ∑ j : J, γ j.val * v j.val :=
                   Finset.sum_congr rfl fun j _ ↦ by
-                    rw [hαγ]; simp [Finsupp.single_eq_of_ne (fun heq : j.1 = k ↦ hkJ (heq ▸ j.2))]
+                    rw [hαγ]; simp [Finsupp.single_eq_of_ne (fun heq : j.val =
+                        k ↦ hkJ (heq ▸ j.property))]
                 rw [heq_J, sum_weight_supportedIn hcond.2]; omega
-              have hcast_J : ∑ j : J, (α.1 j.1 : K) * (v j.1 : K) = ((d - v k : ℕ) : K) := by
+              have hcast_J : ∑ j : J, (α.val j.val : K) * (v j.val : K) = ((d - v k : ℕ) : K) := by
                 simpa using congrArg (Nat.cast (R := K)) hnat
               rw [hcast_J]; ring
           simp_rw [hterm, ← Finset.mul_sum]
@@ -973,22 +981,22 @@ private lemma rank_critMatrixOn_mul_lt_rank {ι K : Type*} [Finite ι] [Field K]
               (fun h ↦ (h (Finset.mem_univ k)).elim)]
             simp
         rw [hz_eq]; refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
-        obtain ⟨β, hβ_shift, hβJ⟩ := hK k.1 k.2
-        let α_k : R := ⟨β + Finsupp.single k.1 1, hβ_shift⟩
+        obtain ⟨β, hβ_shift, hβJ⟩ := hK k.val k.property
+        let α_k : R := ⟨β + Finsupp.single k.val 1, hβ_shift⟩
         refine ⟨⟨M.mulVec (Pi.single α_k 1), ⟨Pi.single α_k 1, rfl⟩⟩, _root_.funext fun k' ↦ ?_⟩
-        change (M.mulVec (Pi.single α_k 1)) k'.1 = (Pi.single k (1 : K) : K_set → K) k'
+        change (M.mulVec (Pi.single α_k 1)) k'.val = (Pi.single k (1 : K) : K_set → K) k'
         rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single α_k
           (fun b _ hb ↦ by simp [Pi.single_eq_of_ne hb]) (fun h ↦ (h (Finset.mem_univ _)).elim)]
         simp only [Pi.single_eq_same, mul_one, M]; rw [critMatrixOn_apply]
-        have hk'_notJ : k'.1 ∉ J := Finset.disjoint_left.mp hdisj k'.2
+        have hk'_notJ : k'.val ∉ J := Finset.disjoint_left.mp hdisj k'.property
         by_cases hkk' : k' = k
         · subst hkk'
-          have hαk : α_k.1 k'.1 = 1 := by simp [α_k, hβJ k'.1 hk'_notJ]
-          have hsub : α_k.1 - Finsupp.single k'.1 1 = β := add_tsub_cancel_right _ _
+          have hαk : α_k.val k'.val = 1 := by simp [α_k, hβJ k'.val hk'_notJ]
+          have hsub : α_k.val - Finsupp.single k'.val 1 = β := add_tsub_cancel_right _ _
           simp [hαk, hsub, hβJ]
-        · have hval_ne : k'.1 ≠ k.1 := fun heq ↦ hkk' (Subtype.ext heq)
-          have hαk' : α_k.1 k'.1 = 0 := by
-            simp [α_k, hβJ k'.1 hk'_notJ, Finsupp.single_eq_of_ne hval_ne]
+        · have hval_ne : k'.val ≠ k.val := fun heq ↦ hkk' (Subtype.ext heq)
+          have hαk' : α_k.val k'.val = 0 := by
+            simp [α_k, hβJ k'.val hk'_notJ, Finsupp.single_eq_of_ne hval_ne]
           simp [hαk', Pi.single_eq_of_ne hkk']
       have hle_rk := LinearMap.finrank_range_le ρ
       rw [LinearMap.range_eq_top.mpr hρ_surj, finrank_top, Module.finrank_pi,
@@ -1028,7 +1036,7 @@ private lemma mul_pderiv_prod_X_pow {σ K ι : Type*} [CommSemiring K] (s : Fins
 
 private noncomputable def critPolyMap {ι K : Type*} [Field K] (R : Finset (ι →₀ ℕ))
     (J : Finset ι) {m : ℕ} (b : Fin m → (R → K)) : R → MvPolynomial (J ⊕ Fin m) K :=
-  fun α ↦ (∑ r : Fin m, C (b r α) * X (Sum.inr r)) * ∏ j : J, X (Sum.inl j) ^ α.1 j.1
+  fun α ↦ (∑ r : Fin m, C (b r α) * X (Sum.inr r)) * ∏ j : J, X (Sum.inl j) ^ α.val j.val
 
 private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Field K] [CharZero K]
     {v : ι → ℕ} {d : ℕ} (hv_lt : ∀ i, v i < d) {R : Finset (ι →₀ ℕ)}
@@ -1043,7 +1051,7 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
   set V : Submodule K (R → K) := LinearMap.ker M.mulVecLin
   set u : R → K := ∑ r : Fin m, t r • b r
   have hu_mem : u ∈ V := Submodule.sum_mem V fun r _ ↦ Submodule.smul_mem V (t r) (hb r)
-  let s : R → K := fun α ↦ ∏ j : J, y j ^ α.1 j.1
+  let s : R → K := fun α ↦ ∏ j : J, y j ^ α.val j.val
   have hs_ne : ∀ α : R, s α ≠ 0 :=
     fun α ↦ Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (hy j)
   let Dinv : (R → K) ≃ₗ[K] (R → K) :=
@@ -1057,7 +1065,7 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
         change s α * ((s α)⁻¹ * z α) = z α; rw [← mul_assoc, mul_inv_cancel₀ (hs_ne α), one_mul]
       right_inv := fun z ↦ _root_.funext fun α ↦ by
         change (s α)⁻¹ * (s α * z α) = z α; rw [← mul_assoc, inv_mul_cancel₀ (hs_ne α), one_mul] }
-  set W : Matrix R J K := Matrix.of fun α j ↦ (α.1 j.1 : K) * u α
+  set W : Matrix R J K := Matrix.of fun α j ↦ (α.val j.val : K) * u α
   let U : Submodule K (R → K) := V ⊔ LinearMap.range W.mulVecLin
   let Ψ := critPolyMap R J b
   have him_le : Submodule.map Dinv.toLinearMap
@@ -1072,7 +1080,7 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
     · simp_rw [Matrix.mulVec_sum, Matrix.mulVec_smul, map_sum, map_smul]
       refine Submodule.sum_mem U fun j _ ↦ Submodule.smul_mem U _ (Submodule.mem_sup_right ?_)
       refine ⟨Pi.single j (y j)⁻¹, _root_.funext fun α ↦ ?_⟩
-      have hW_col : (W.mulVec (Pi.single j (y j)⁻¹)) α = (y j)⁻¹ * ((α.1 j.1 : K) * u α) := by
+      have hW_col : (W.mulVec (Pi.single j (y j)⁻¹)) α = (y j)⁻¹ * ((α.val j.val : K) * u α) := by
         rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single j
           (fun c _ hc ↦ by simp [Pi.single_eq_of_ne hc]) (fun h ↦ (h (Finset.mem_univ _)).elim)]
         simp [W, mul_comm]
@@ -1086,7 +1094,7 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
       rw [hW_col, hJ_col]
       have hpderiv_inl : pderiv (Sum.inl j) (Ψ α) =
           (∑ r : Fin m, C (b r α) * X (Sum.inr r)) *
-            pderiv (Sum.inl j) (∏ j' : J, X (Sum.inl j') ^ α.1 j'.1) := by
+            pderiv (Sum.inl j) (∏ j' : J, X (Sum.inl j') ^ α.val j'.val) := by
         dsimp only [Ψ, critPolyMap]; rw [pderiv_mul]
         have h0 : pderiv (Sum.inl j)
             (∑ r : Fin m, C (b r α) * (X (Sum.inr r) : MvPolynomial (J ⊕ Fin m) K)) = 0 := by
@@ -1096,20 +1104,21 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
           (∑ r : Fin m, C (b r α) * (X (Sum.inr r) : MvPolynomial (J ⊕ Fin m) K)) = u α := by
         simp [u, Finset.sum_apply, mul_comm]
       have hev_s : eval (Sum.elim y t)
-          (∏ j' : J, (X (Sum.inl j') : MvPolynomial (J ⊕ Fin m) K) ^ α.1 j'.1) = s α := by simp [s]
+          (∏ j' : J, (X (Sum.inl j') : MvPolynomial (J ⊕ Fin m) K) ^ α.val j'.val) = s α := by
+              simp [s]
       have hmul_prod := congrArg (eval (Sum.elim y t))
         (mul_pderiv_prod_X_pow (K := K) Finset.univ Sum.inl Sum.inl_injective
-          (fun j' : J ↦ α.1 j'.1) j (Finset.mem_univ j))
+          (fun j' : J ↦ α.val j'.val) j (Finset.mem_univ j))
       rw [map_mul, map_mul, eval_X, Sum.elim_inl, eval_C, hev_s] at hmul_prod
       rw [hpderiv_inl, map_mul, hev_u]
       refine mul_left_cancel₀ (hy j) ?_
-      calc y j * ((y j)⁻¹ * ((α.1 j.1 : K) * u α))
-          = (α.1 j.1 : K) * u α := by rw [← mul_assoc, mul_inv_cancel₀ (hy j), one_mul]
-        _ = (s α)⁻¹ * (s α * ((α.1 j.1 : K) * u α)) := by
+      calc y j * ((y j)⁻¹ * ((α.val j.val : K) * u α))
+          = (α.val j.val : K) * u α := by rw [← mul_assoc, mul_inv_cancel₀ (hy j), one_mul]
+        _ = (s α)⁻¹ * (s α * ((α.val j.val : K) * u α)) := by
             rw [← mul_assoc, inv_mul_cancel₀ (hs_ne α), one_mul]
-        _ = (s α)⁻¹ * (u α * ((α.1 j.1 : K) * s α)) := by ring
+        _ = (s α)⁻¹ * (u α * ((α.val j.val : K) * s α)) := by ring
         _ = y j * ((s α)⁻¹ * (u α * eval (Sum.elim y t)
-              (pderiv (Sum.inl j) (∏ j' : J, X (Sum.inl j') ^ α.1 j'.1)))) := by
+              (pderiv (Sum.inl j) (∏ j' : J, X (Sum.inl j') ^ α.val j'.val)))) := by
             rw [← hmul_prod]; ring
     · simp_rw [Matrix.mulVec_sum, Matrix.mulVec_smul, map_sum, map_smul]
       refine Submodule.sum_mem U fun r _ ↦ Submodule.smul_mem U _ (Submodule.mem_sup_left ?_)
@@ -1125,10 +1134,10 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
           (Pi.single (Sum.inr r) 1)) α = b r α
         rw [hcol]
         have hpderiv_inr : pderiv (Sum.inr r) (Ψ α) =
-            C (b r α) * ∏ j : J, X (Sum.inl j) ^ α.1 j.1 := by
+            C (b r α) * ∏ j : J, X (Sum.inl j) ^ α.val j.val := by
           dsimp only [Ψ, critPolyMap]; rw [pderiv_mul]
           have h0 : pderiv (Sum.inr r)
-              (∏ j : J, (X (Sum.inl j) : MvPolynomial (J ⊕ Fin m) K) ^ α.1 j.1) = 0 :=
+              (∏ j : J, (X (Sum.inl j) : MvPolynomial (J ⊕ Fin m) K) ^ α.val j.val) = 0 :=
             pderiv_prod_eq_zero _ _ _ fun _ _ ↦ by simp [Derivation.leibniz_pow, pderiv_X]
           have h1 : pderiv (Sum.inr r) (∑ r' : Fin m, C (b r' α) *
               (X (Sum.inr r') : MvPolynomial (J ⊕ Fin m) K)) = C (b r α) := by
@@ -1138,18 +1147,19 @@ private lemma rank_jacobiMatrixAt_critPolyMap_lt {ι K : Type*} [Finite ι] [Fie
             simp
           rw [h0, mul_zero, add_zero, h1]
         have hev_s : eval (Sum.elim y t)
-            (∏ j : J, (X (Sum.inl j) : MvPolynomial (J ⊕ Fin m) K) ^ α.1 j.1) = s α := by simp [s]
+            (∏ j : J, (X (Sum.inl j) : MvPolynomial (J ⊕ Fin m) K) ^ α.val j.val) = s α := by
+                simp [s]
         rw [hpderiv_inr, map_mul, eval_C, hev_s, mul_comm (b r α), ← mul_assoc,
           inv_mul_cancel₀ (hs_ne α), one_mul]
       rw [heq_br]; exact hb r
   have hrk_le_U : (TauCeti.jacobiMatrixAt Ψ (Sum.elim y t)).rank ≤ Module.finrank K U := by
-    rw [Matrix.rank, ← Dinv.finrank_map_eq]
+    rw [← Matrix.finrank_range_mulVecLin, ← Dinv.finrank_map_eq]
     exact Submodule.finrank_mono him_le
   let fU : U →ₗ[K] (ι → K) := M.mulVecLin.comp U.subtype
   have hker_fU : Module.finrank K (LinearMap.ker fU) = Module.finrank K V := by
     let eqv : LinearMap.ker fU ≃ₗ[K] V :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun v₀ ↦ ⟨⟨v₀.1, Submodule.mem_sup_left v₀.2⟩, v₀.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun v₀ ↦ ⟨⟨v₀.val, Submodule.mem_sup_left v₀.property⟩, v₀.property⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact eqv.finrank_eq
@@ -1190,7 +1200,7 @@ theorem exists_ne_zero_isNonDegenerateAtOrigin_of_satisfiesC1 {ι K : Type*} [Fi
       by_cases hm : m = 0
       · subst hm; simp
       · obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by by_contra h; push Not at h; exact hm (Finsupp.ext h)
-        rw [ite_eq_right_iff.mpr fun h ↦ (hm h).elim, Finsupp.prod,
+        rw [ite_eq_right_iff.mpr fun h ↦ (hm h.symm).elim, Finsupp.prod,
           Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hi), mul_zero]
         simp [zero_pow hi]
     rw [hev0, coeff_pderiv, zero_add]
@@ -1207,15 +1217,15 @@ theorem exists_ne_zero_isNonDegenerateAtOrigin_of_satisfiesC1 {ι K : Type*} [Fi
     have hmem_image : ∀ (c : R → K) (x : ι → K), (∀ i, x i ≠ 0 ↔ i ∈ J) →
         (∀ k : ι, eval x (pderiv k (polyOfCoeff R c)) = 0) → c ∈ polyImage Ψ :=
       fun c x hx hcrit ↦ by
-        let u : R → K := fun α ↦ c α * ∏ j ∈ J, x j ^ α.1 j
+        let u : R → K := fun α ↦ c α * ∏ j ∈ J, x j ^ α.val j
         have hu_ker : u ∈ V := by
           rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]; ext k
           have hk := hcrit k; rw [polyOfCoeff_def, map_sum, map_sum] at hk
-          have hrw : (∑ α : R, eval x (pderiv k (monomial α.1 (c α)))) =
+          have hrw : (∑ α : R, eval x (pderiv k (monomial α.val (c α)))) =
               (if k ∈ J then (x k)⁻¹ else 1) * (M.mulVec u) k := by
             simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, u]
             refine Finset.sum_congr rfl fun α _ ↦ ?_
-            rw [show monomial α.1 (c α) = C (c α) * monomial α.1 (1 : K) by
+            rw [show monomial α.val (c α) = C (c α) * monomial α.val (1 : K) by
               rw [C_mul_monomial, mul_one], pderiv_C_mul, map_mul, eval_C,
               eval_pderiv_monomial_on_support hx]
             ring
@@ -1223,17 +1233,17 @@ theorem exists_ne_zero_isNonDegenerateAtOrigin_of_satisfiesC1 {ι K : Type*} [Fi
           exact (mul_eq_zero.mp hk).resolve_left
             (if hkJ : k ∈ J then by simp [hkJ, (hx k).mpr hkJ] else by simp [hkJ])
         rw [mem_polyImage_iff]
-        refine ⟨Sum.elim (fun j : J ↦ (x j.1)⁻¹) (b.repr ⟨u, hu_ker⟩), _root_.funext fun α ↦ ?_⟩
+        refine ⟨Sum.elim (fun j : J ↦ (x j.val)⁻¹) (b.repr ⟨u, hu_ker⟩), _root_.funext fun α ↦ ?_⟩
         simp only [Ψ, critPolyMap, map_mul, map_sum, eval_C, eval_X, Sum.elim_inr, map_prod,
           map_pow, Sum.elim_inl]
         have hu_sum : ∑ r, (b r : R → K) α * b.repr ⟨u, hu_ker⟩ r = u α := by
           have hrepr := congrFun (congrArg Subtype.val (b.sum_repr ⟨u, hu_ker⟩)) α
           rw [Submodule.coe_sum, Finset.sum_apply] at hrepr
           exact (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _).trans hrepr
-        have hprod_inv : (∏ j : J, (x j.1)⁻¹ ^ α.1 j.1) = (∏ j ∈ J, x j ^ α.1 j)⁻¹ := by
-          rw [Finset.prod_coe_sort J (fun j ↦ (x j)⁻¹ ^ α.1 j), ← Finset.prod_inv_distrib]
+        have hprod_inv : (∏ j : J, (x j.val)⁻¹ ^ α.val j.val) = (∏ j ∈ J, x j ^ α.val j)⁻¹ := by
+          rw [Finset.prod_coe_sort J (fun j ↦ (x j)⁻¹ ^ α.val j), ← Finset.prod_inv_distrib]
           exact Finset.prod_congr rfl fun _ _ ↦ inv_pow _ _
-        have hprod_ne : (∏ j ∈ J, x j ^ α.1 j) ≠ 0 :=
+        have hprod_ne : (∏ j ∈ J, x j ^ α.val j) ≠ 0 :=
           Finset.prod_ne_zero_iff.mpr fun j hj ↦ pow_ne_zero _ ((hx j).mpr hj)
         rw [hu_sum, hprod_inv]
         exact mul_inv_cancel_right₀ hprod_ne (c α)
@@ -1246,7 +1256,7 @@ theorem exists_ne_zero_isNonDegenerateAtOrigin_of_satisfiesC1 {ι K : Type*} [Fi
         ext o; cases o <;> rfl
       rw [← hq_rk p₀ (left_ne_zero_of_mul hp₀), ← hp₀_eq]
       have hprod_p₀ : ∏ j : J, p₀ (Sum.inl j) ≠ 0 := by simpa using right_ne_zero_of_mul hp₀
-      exact rank_jacobiMatrixAt_critPolyMap_lt hv_lt hR hC1 hJ _ (fun r ↦ (b r).2) _ _
+      exact rank_jacobiMatrixAt_critPolyMap_lt hv_lt hR hC1 hJ _ (fun r ↦ (b r).property) _ _
         fun j ↦ (Finset.prod_ne_zero_iff.mp hprod_p₀) j (Finset.mem_univ j)
     have hvan_ne_bot : vanishingIdeal K (polyImage Ψ) ≠ ⊥ := fun hbot ↦ by
       have hdim := ringKrullDim_quotient_vanishingIdeal_polyImage_eq_maxJacobianRank Ψ
@@ -1258,7 +1268,8 @@ theorem exists_ne_zero_isNonDegenerateAtOrigin_of_satisfiesC1 {ι K : Type*} [Fi
     exact ⟨HJ, hHJ_ne, fun c x hx hcrit ↦ by
       simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp hHJ_mem c (hmem_image c x hx hcrit)⟩
   let J_nonempty := Finset.univ.filter (Finset.Nonempty (α := ι))
-  choose HJ hHJ_ne hHJ_van using fun J : J_nonempty ↦ hex_HJ J.1 (Finset.mem_filter.mp J.2).2
+  choose HJ hHJ_ne hHJ_van using fun J : J_nonempty ↦ hex_HJ J.val
+      (Finset.mem_filter.mp J.property).2
   refine ⟨∏ J : J_nonempty, HJ J, Finset.prod_ne_zero_iff.mpr fun J _ ↦ hHJ_ne J,
     fun c hc x ↦ ⟨fun hx_crit ↦ ?_, fun hx0 ↦ hx0 ▸ horigin c⟩⟩
   by_contra hx_ne
@@ -1371,12 +1382,12 @@ theorem satisfiesC1_support_cuspWitnessPoly (K : Type*) [Field K] :
   intro J ⟨j, hj⟩
   have hmem0 : Finsupp.single (0 : Fin 2) 3 ∈ (cuspWitnessPoly K).support := by
     rw [mem_support_iff, cuspWitnessPoly_def]
-    have hne : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 3 := fun heq ↦ by
+    have hne : Finsupp.single (0 : Fin 2) 3 ≠ Finsupp.single 1 2 := fun heq ↦ by
       have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simp at this
     simp [coeff_X_pow, hne]
   have hmem1 : Finsupp.single (1 : Fin 2) 2 ∈ (cuspWitnessPoly K).support := by
     rw [mem_support_iff, cuspWitnessPoly_def]
-    have hne : Finsupp.single (0 : Fin 2) 3 ≠ Finsupp.single 1 2 := fun heq ↦ by
+    have hne : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 3 := fun heq ↦ by
       have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq; simp at this
     simp [coeff_X_pow, hne]
   fin_cases j

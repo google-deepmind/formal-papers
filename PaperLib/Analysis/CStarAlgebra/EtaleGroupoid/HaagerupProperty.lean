@@ -56,6 +56,8 @@ Kwaśniewski–Li–Skalski:
   Proposition 5.4.
 * P.-A. Cherix, M. Cowling, P. Jolissaint, P. Julg, and A. Valette, *Groups with the Haagerup
   Property*, Progress in Mathematics 197, Birkhäuser, 2001.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,10 +404,12 @@ theorem HasSequentialGroupoidHaagerupProperty.exists_isLocallyProperNegativeType
       fun x n γ c hc ↦ ?_⟩
     have hpart : ∀ N : ℕ, ∑ i : Fin n, ∑ j : Fin n, c i * c j *
         (∑ m ∈ Finset.range N, (1 - (k (n_seq m)
-          (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))).re)) ≤ 0 :=
+          (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property]))).re)) ≤ 0 :=
       fun N ↦ by
         let P : ℕ → Matrix (Fin n) (Fin n) ℂ := fun m ↦ Matrix.of fun i j : Fin n ↦
-          k (n_seq m) (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))
+          k (n_seq m) (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property]))
         have hK_cnd : TauCeti.IsConditionallyNegDef
             (fun i j : Fin n ↦ ∑ m ∈ Finset.range N, (1 - (P m i j).re)) :=
           TauCeti.IsConditionallyNegDef.sum fun m _ ↦
@@ -413,9 +417,11 @@ theorem HasSequentialGroupoidHaagerupProperty.exists_isLocallyProperNegativeType
         exact hK_cnd.fin_sum_nonpos id hc
     have htends : Tendsto (fun N : ℕ ↦ ∑ i : Fin n, ∑ j : Fin n, c i * c j *
         (∑ m ∈ Finset.range N, (1 - (k (n_seq m)
-          (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]))).re)))
+          (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property]))).re)))
         atTop (𝓝 (∑ i : Fin n, ∑ j : Fin n, c i * c j *
-          ψ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])))) :=
+          ψ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property])))) :=
       tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
         ((hsumm _).hasSum.tendsto_sum_nat).const_mul (c i * c j)
     exact le_of_tendsto' htends hpart
@@ -533,23 +539,25 @@ theorem IsLocallyProperNegativeType.exists_ne_zero {ψ : Quiver.Total G → ℝ}
         · rintro ⟨y, rfl⟩; exact ⟨y, (ginv_gunit y).symm⟩
       dsimp only [ψ₀]; exact ite_cond_congr (propext hiff)
     · have hprod_unit : ∀ i j : Fin n,
-          gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2]) ∈ unitSpace G ↔
+          gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property]) ∈ unitSpace G ↔
             γ i = γ j := fun i j ↦ by
         constructor
         · rintro ⟨y, hy⟩
           apply Subtype.ext
           have hcancel := gmul_eq_cancel_right hy.symm
-          have hy_eq : y = (γ j).1.right := by
+          have hy_eq : y = (γ j).val.right := by
             have := congrArg Quiver.Total.left hy
             simpa [gunit_left, gmul_left, ginv_left] using this
           subst hy_eq
-          calc (γ i).1 = gmul (gunit (γ j).1.right) (ginv (ginv (γ j).1)) _ := hcancel
-            _ = gmul (gunit (γ j).1.right) (γ j).1 rfl := gmul_congr rfl (ginv_ginv _) _ rfl
-            _ = (γ j).1 := gunit_gmul (γ j).1 rfl
-        · intro hij; rw [hij]; exact ⟨(γ j).1.right, (gmul_ginv_cancel _).symm⟩
+          calc (γ i).val = gmul (gunit (γ j).val.right) (ginv (ginv (γ j).val)) _ := hcancel
+            _ = gmul (gunit (γ j).val.right) (γ j).val rfl := gmul_congr rfl (ginv_ginv _) _ rfl
+            _ = (γ j).val := gunit_gmul (γ j).val rfl
+        · intro hij; rw [hij]; exact ⟨(γ j).val.right, (gmul_ginv_cancel _).symm⟩
       let S : Finset (SourceFiber G x) := Finset.univ.image γ
       have hval : ∀ i j : Fin n,
-          ψ₀ (gmul (γ i).1 (ginv (γ j).1) (by rw [ginv_right, (γ i).2, (γ j).2])) =
+          ψ₀ (gmul (γ i).val (ginv (γ j).val) (by rw [ginv_right, (γ i).property,
+              (γ j).property])) =
             1 - ∑ η ∈ S, (if γ i = η then (1 : ℝ) else 0) * (if γ j = η then 1 else 0) :=
         fun i j ↦ by
           rw [Finset.sum_eq_single (γ i)]

@@ -228,23 +228,23 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
     {h : Fin M → ℝ}
     (hh_bounds : ∀ m : Fin M, (ρ_lo / 2) * t ≤ h m ∧ h m ≤ 2 * ρ_hi * t)
     (hh_step0 : h ⟨1, by omega⟩ = h ⟨0, by omega⟩)
-    (hh_width : ∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M → xGrid m.succ - xGrid m.castSucc ≤ δ / 36)
-    (hh_jump : ∀ m m' : Fin M, m'.1 = m.1 + 1 →
+    (hh_width : ∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M → xGrid m.succ - xGrid m.castSucc ≤ δ / 36)
+    (hh_jump : ∀ m m' : Fin M, m'.val = m.val + 1 →
       |h m' - h m| ≤ 9 * (xGrid m.succ - xGrid m.castSucc))
     (hsep_slab : ∀ m : Fin M, ∀ z : ℂ, z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) →
       |z.im| = h m → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖)
-    (hsep_step : ∀ m m' : Fin M, m'.1 = m.1 + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
+    (hsep_step : ∀ m m' : Fin M, m'.val = m.val + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
       |z.im| ∈ uIcc (h m) (h m') → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖)
     (hsep_end : ∀ z : ℂ, |z.re| = R → |z.im| ≤ 2 * ρ_hi * t → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖)
-    (hphase_int : ∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M → ∀ z : ℂ,
+    (hphase_int : ∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M → ∀ z : ℂ,
       z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) → |z.im| = h m →
       (1 / (18 * t)) * (z.re - x₀) ^ 2 - (4 / t) * δ ^ 2 ≤
         bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩)
-    (hphase_step : ∀ m m' : Fin M, m'.1 = m.1 + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
+    (hphase_step : ∀ m m' : Fin M, m'.val = m.val + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
       |z.im| ∈ uIcc (h m) (h m') →
       (1 / (18 * t)) * (z.re - x₀) ^ 2 - (4 / t) * δ ^ 2 ≤
         bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩)
-    (hphase_wing : ∀ m : Fin M, (m.1 = 0 ∨ m.1 = M - 1) → ∀ z : ℂ,
+    (hphase_wing : ∀ m : Fin M, (m.val = 0 ∨ m.val = M - 1) → ∀ z : ℂ,
       z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) → |z.im| = h m →
       (z.re - E) ^ 2 / (4 * t) ≤ bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩)
     (hphase_end : ∀ z : ℂ, |z.re| = R → |z.im| ≤ 2 * ρ_hi * t →
@@ -265,12 +265,12 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
   set Bw : ℝ := Real.exp 1 * (128 * t ^ 2 / ((N : ℝ) ^ 2 * η₀ ^ 4))
   have hBw_nn : 0 ≤ Bw := by positivity
   let Bh_base : Fin M → ℝ := fun m ↦
-    if 1 ≤ m.1 ∧ m.1 + 1 < M then
+    if 1 ≤ m.val ∧ m.val + 1 < M then
       Real.exp 6 * (xGrid m.succ - xGrid m.castSucc)⁻¹ *
         ∫ x' in xGrid m.castSucc..xGrid m.succ, gx x'
     else Bw
   let Bs_base : Fin (M - 1) → ℝ := fun j ↦
-    if 1 ≤ j.1 then Bh_base ⟨j.1, by omega⟩ else Real.exp 5
+    if 1 ≤ j.val then Bh_base ⟨j.val, by omega⟩ else Real.exp 5
   have hint_norm (w : ℂ) (hwa : ∀ j : Fin N, w ≠ (a j : ℂ))
       (hsep : δ / 36 ≤ ‖w - (⟨x₀, y⟩ : ℂ)‖) :
       ‖bhIntegrand a E t x₀ u' v' w ⟨x₀, y⟩‖ ≤
@@ -374,7 +374,7 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
           (hphase_int m hint.1 hint.2 z hz hzim))).trans ?_
         exact exp_interior_avg_bound hN ht (hstrict (Fin.castSucc_lt_succ (i := m)))
           (hh_width m hint.1 hint.2) hδ_sq hz
-      · have hw_case : m.1 = 0 ∨ m.1 = M - 1 := by omega
+      · have hw_case : m.val = 0 ∨ m.val = M - 1 := by omega
         have hzE : η₀ ≤ |z.re - E| := by
           rcases hw_case with hm0 | hmM
           · have h2 := hz.2
@@ -385,9 +385,9 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
             rw [abs_of_nonneg (by linarith)]; linarith
         exact hint_exp_wing z hzE (hphase_wing m hw_case z hz hzim))
     (fun j z hzre hzim ↦ by
-      let m : Fin M := ⟨j.1, by omega⟩
-      let m' : Fin M := ⟨j.1 + 1, by omega⟩
-      have hmm' : m'.1 = m.1 + 1 := rfl
+      let m : Fin M := ⟨j.val, by omega⟩
+      let m' : Fin M := ⟨j.val + 1, by omega⟩
+      have hmm' : m'.val = m.val + 1 := rfl
       have hlo_im : (ρ_lo / 2) * t ≤ |z.im| := by
         rw [mem_uIcc] at hzim
         rcases hzim with ⟨h1, _⟩ | ⟨h1, _⟩
@@ -397,9 +397,9 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
       refine mul_le_mul_of_nonneg_left ?_ hpy_pos.le
       have hexp := hint_exp_int z (hphase_step m m' hmm' z hzre hzim)
       dsimp only [Bs_base]; split_ifs with hj1
-      · have hint_j : 1 ≤ j.1 ∧ j.1 + 1 < M := ⟨hj1, by omega⟩
+      · have hint_j : 1 ≤ j.val ∧ j.val + 1 < M := ⟨hj1, by omega⟩
         have hz_mem : z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) := by
-          rw [hzre, show (⟨j.1 + 1, by omega⟩ : Fin (M + 1)) = m.succ by ext; rfl]
+          rw [hzre, show (⟨j.val + 1, by omega⟩ : Fin (M + 1)) = m.succ by ext; rfl]
           exact ⟨(hstrict (Fin.castSucc_lt_succ (i := m))).le, le_rfl⟩
         simp only [Bh_base, hint_j, and_self, ↓reduceIte]
         exact (Real.exp_le_exp.mpr hexp).trans (exp_interior_avg_bound hN ht
@@ -443,7 +443,7 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
       Real.exp 6 * (∑ m : Fin M, ∫ x' in xGrid m.castSucc..xGrid m.succ, gx x') +
         2 * R * Bw := by
     let wingTerm : Fin M → ℝ := fun m ↦
-      if m.1 = 0 ∨ m.1 = M - 1 then Bw * (xGrid m.succ - xGrid m.castSucc) else 0
+      if m.val = 0 ∨ m.val = M - 1 then Bw * (xGrid m.succ - xGrid m.castSucc) else 0
     have hle_m (m : Fin M) : Bh_base m * (xGrid m.succ - xGrid m.castSucc) ≤
         Real.exp 6 * (∫ x' in xGrid m.castSucc..xGrid m.succ, gx x') + wingTerm m := by
       have hlen : 0 < xGrid m.succ - xGrid m.castSucc :=
@@ -483,20 +483,20 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
     exact (Finset.sum_le_sum fun m _ ↦ hle_m m).trans (by
       rw [Finset.sum_add_distrib, ← Finset.mul_sum]; linarith)
   have hsum_Bs : (∑ j : Fin (M - 1), Bs_base j *
-        |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩|) ≤
+        |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩|) ≤
       9 * Real.exp 6 * (∑ m : Fin M, ∫ x' in xGrid m.castSucc..xGrid m.succ, gx x') := by
     let emb : Fin (M - 1) ↪ Fin M := Fin.castLEEmb (by omega)
     have h9e6 : 0 ≤ 9 * Real.exp 6 := by positivity
     let F : Fin M → ℝ := fun m ↦ 9 * Real.exp 6 * ∫ x' in xGrid m.castSucc..xGrid m.succ, gx x'
     have hle_j (j : Fin (M - 1)) :
-        Bs_base j * |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩| ≤ F (emb j) := by
-      by_cases hj0 : j.1 = 0
-      · have hzero : h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩ = 0 := by
-          rw [show (⟨j.1 + 1, by omega⟩ : Fin M) = ⟨1, by omega⟩ by ext; simp [hj0],
-            show (⟨j.1, by omega⟩ : Fin M) = ⟨0, by omega⟩ by ext; simp [hj0], hh_step0, sub_self]
+        Bs_base j * |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩| ≤ F (emb j) := by
+      by_cases hj0 : j.val = 0
+      · have hzero : h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩ = 0 := by
+          rw [show (⟨j.val + 1, by omega⟩ : Fin M) = ⟨1, by omega⟩ by ext; simp [hj0],
+            show (⟨j.val, by omega⟩ : Fin M) = ⟨0, by omega⟩ by ext; simp [hj0], hh_step0, sub_self]
         rw [hzero, abs_zero, mul_zero]; exact mul_nonneg h9e6 (hgx_int_nn _)
-      · have hj1 : 1 ≤ j.1 := by omega
-        have hj_lt : j.1 + 1 < M := by omega
+      · have hj1 : 1 ≤ j.val := by omega
+        have hj_lt : j.val + 1 < M := by omega
         have hlen : 0 < xGrid (emb j).succ - xGrid (emb j).castSucc :=
           sub_pos.mpr (hstrict (Fin.castSucc_lt_succ (i := emb j)))
         have hBs_eq : Bs_base j =
@@ -505,7 +505,7 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
           simp only [Bs_base, hj1, ↓reduceIte, Bh_base, hj_lt, and_self]; rfl
         have hBs_nn : 0 ≤ Bs_base j := by
           rw [hBs_eq]; exact mul_nonneg (by positivity) (hgx_int_nn _)
-        have hjp := hh_jump (emb j) ⟨j.1 + 1, by omega⟩ (by simp [emb])
+        have hjp := hh_jump (emb j) ⟨j.val + 1, by omega⟩ (by simp [emb])
         refine (mul_le_mul_of_nonneg_left hjp hBs_nn).trans_eq ?_
         rw [hBs_eq]; dsimp only [F]; field_simp [hlen.ne']
     have hmap : (∑ j : Fin (M - 1), F (emb j)) = ∑ m ∈ Finset.univ.map emb, F m :=
@@ -525,11 +525,11 @@ private lemma norm_staircase_bhIntegrand_le {N M : ℕ} (hN : 0 < N) (hM3 : 3 �
       2 * (∑ m : Fin M, py * Bh_base m * (xGrid m.succ - xGrid m.castSucc)) +
         2 * (py * Bw) * (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ + h ⟨0, hM⟩) +
         2 * (∑ j : Fin (M - 1), py * Bs_base j *
-          |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩|) =
+          |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩|) =
       py * (2 * (∑ m : Fin M, Bh_base m * (xGrid m.succ - xGrid m.castSucc)) +
         2 * Bw * (h ⟨M - 1, Nat.sub_lt hM zero_lt_one⟩ + h ⟨0, hM⟩) +
         2 * (∑ j : Fin (M - 1), Bs_base j *
-          |h ⟨j.1 + 1, by omega⟩ - h ⟨j.1, by omega⟩|)) := by
+          |h ⟨j.val + 1, by omega⟩ - h ⟨j.val, by omega⟩|)) := by
     simp_rw [mul_assoc py, ← Finset.mul_sum]; ring
   refine hmain.trans ?_
   rw [hfactor]
@@ -584,7 +584,7 @@ private lemma bh_rem_bound_le {N : ℕ} (hN : 0 < N) {E t ρ η₀ R_a δ s : �
   refine hstep1.trans ?_
   have hexp1 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hexp6 : Real.exp 6 ≤ 729 := by
-    have h6 : Real.exp 6 = Real.exp 1 ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+    have h6 : Real.exp 6 = Real.exp 1 ^ 6 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [h6]
     exact (pow_le_pow_left₀ (Real.exp_pos 1).le hexp1.le 6).trans_eq (by norm_num)
   have hsqrt72 : Real.sqrt (72 * Real.pi) ≤ 17 := by
@@ -722,18 +722,18 @@ theorem abs_bhKernelConj_rescaled_sub_sineKernel_le
     exact ⟨by linarith [hx₀_q.1, neg_abs_le E], by linarith [hx₀_q.2, le_abs_self E]⟩
   have hh_y₀ : ∀ m : Fin M, x₀ ∈ Icc (xGrid m.castSucc) (xGrid m.succ) →
       hIn m < y₀ ∧ y₀ < hOut m := fun m hm ↦ by
-    have hm1 : 1 ≤ m.1 := by
-      by_contra h0; have hm0 : m.1 = 0 := by omega
+    have hm1 : 1 ≤ m.val := by
+      by_contra h0; have hm0 : m.val = 0 := by omega
       have h2 := hm.2
       rw [show m.succ = ⟨1, by omega⟩ by ext; simp [hm0], hx1] at h2; linarith [hx₀_q.1]
-    have hm2 : m.1 + 1 < M := by
-      by_contra hL'; have hmM : m.1 = M - 1 := by omega
+    have hm2 : m.val + 1 < M := by
+      by_contra hL'; have hmM : m.val = M - 1 := by omega
       have h1 := hm.1
       rw [show m.castSucc = ⟨M - 1, by omega⟩ by ext; simp [hmM], hxM1] at h1; linarith [hx₀_q.2]
     have hb := (hint_slab m hm1 hm2).2.2.2 x₀ hm
     exact ⟨by linarith [hb.2.2.2], by linarith [hb.1]⟩
   let m1 : Fin M := ⟨1, by omega⟩
-  have hm1_val : m1.1 = 1 := rfl
+  have hm1_val : m1.val = 1 := rfl
   have hm1_slab := hint_slab m1 (by rw [hm1_val]) (by rw [hm1_val]; omega)
   have hm0_wing := hleft_wing ⟨0, by omega⟩ rfl
   have hhOut_step0 : hOut ⟨1, by omega⟩ = hOut ⟨0, by omega⟩ := by
@@ -974,9 +974,9 @@ private lemma eigenvalues₀_diagonal_of_strictAnti {N : ℕ} {b : Fin N → ℝ
       induction n with
       | zero => exact Nat.zero_le _
       | succ n ih =>
-        have h1 : n ≤ (τ ⟨n, by omega⟩).1 := ih (by omega)
-        have h2 : (τ ⟨n, by omega⟩).1 < (τ ⟨n + 1, hn⟩).1 := hτ (by simp [Fin.lt_def])
-        change n + 1 ≤ (τ ⟨n + 1, hn⟩).1; omega
+        have h1 : n ≤ (τ ⟨n, by omega⟩).val := ih (by omega)
+        have h2 : (τ ⟨n, by omega⟩).val < (τ ⟨n + 1, hn⟩).val := hτ (by simp [Fin.lt_def])
+        change n + 1 ≤ (τ ⟨n + 1, hn⟩).val; omega
   have hσ_id : ∀ j : Fin N, σ j = j := fun j ↦
     le_antisymm (by simpa using hle_apply σ.symm hmono_inv (σ j))
       (hle_apply σ hmono j)
@@ -1055,7 +1055,7 @@ private lemma tendsto_integral_empiricalCorrelationSum_perturb
     simpa only [empiricalCorrelationSum_def, f, a] using h1
   rw [hdiag_lim]
   have hcont_ec : Continuous (fun B : {M : Matrix (Fin N) (Fin N) ℂ // M.IsHermitian} ↦
-      empiricalCorrelationSum B.1 B.2 k E ρ O) := by
+      empiricalCorrelationSum B.val B.property k E ρ O) := by
     simp_rw [empiricalCorrelationSum_def]; fun_prop
   have hcont_G : Continuous (fun g : Fin N × Fin N → ℝ ↦ gaussianEnsemble 2 N g) := by
     refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_

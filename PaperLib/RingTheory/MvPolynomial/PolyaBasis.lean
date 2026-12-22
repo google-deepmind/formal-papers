@@ -17,19 +17,19 @@ Pólya–Ostrowski characterization of integer-valued polynomials over nontrivia
 `ℚ`-algebras and the non-UFD / non-Noetherian structure of `mvIntValuedInt σ`:
 
 1. **Coordinate difference biorthogonality and five-way Pólya–Ostrowski characterization
-   (`\label{thm:mvpoly-polya-basis}`(a)–(b))**: over any commutative `ℚ`-algebra `K`, unit
+   ( (a)–(b))**: over any commutative `ℚ`-algebra `K`, unit
    coordinate differences `fwdDiff (Pi.single i 1)` lower toral binomial products
    `n.prod (fun j k ↦ Ring.choose (X j) k)` and `iterCoordFwdDiff σ K m` extracts Newton–Gregory
    coordinates at `0`, yielding the five-way equivalence `MvPolynomial.mem_mvIntValued_int_tfae`
    and subalgebra generation `MvPolynomial.mvIntValued_int_eq_adjoin` when `K` is nontrivial.
-2. **Free `ℤ`-bases and bounded-total-degree filtration (`\label{thm:mvpoly-polya-basis}`(c))**:
+2. **Free `ℤ`-bases and bounded-total-degree filtration ( (c))**:
    the toral binomial products form a free `ℤ`-basis `MvPolynomial.mvIntValuedIntBasis K σ` of
-   `mvIntValued ℤ σ K`, and restricting to `{n : σ →₀ ℕ // n.degree ≤ d}` gives a free `ℤ`-basis
+   `mvIntValued ℤ σ K`, and restricting to `{n: σ →₀ ℕ // n.degree ≤ d}` gives a free `ℤ`-basis
    `MvPolynomial.mvIntValuedTotalDegreeLEBasis K σ d` of `mvIntValuedTotalDegreeLE K σ d`, of
    rank `(d + Fintype.card σ).choose (Fintype.card σ)` when `σ` is finite.
 3. **Failure of unique factorization and Noetherianity
-   (`\label{thm:mvpoly-int-valued-nonnoetherian}`)**: for any variable set `σ`,
-   `2 : mvIntValuedInt σ` is irreducible (`irreducible_two_mvIntValued`); when `[Nonempty σ]`, `2`
+**: for any variable set `σ`,
+   `2: mvIntValuedInt σ` is irreducible (`irreducible_two_mvIntValued`); when `[Nonempty σ]`, `2`
    is not prime (`not_prime_two_mvIntValued`), so `mvIntValuedInt σ` is not a unique factorization
    domain (`not_uniqueFactorizationMonoid_mvIntValued`), and the evaluation-at-zero kernel
    `mvIntValuedKerEvalZero σ` is not finitely generated (`not_fg_mvIntValuedKerEvalZero`), so
@@ -546,7 +546,7 @@ theorem mem_restrictTotalDegree_iff_support_repr_mvBinomial {σ : Type*} (d : �
 theorem mvIntValuedTotalDegreeLE_eq_span (σ : Type*) (d : ℕ) :
     mvIntValuedTotalDegreeLE K σ d =
       Submodule.span ℤ (Set.range fun n : {n : σ →₀ ℕ // n.degree ≤ d} ↦
-        mvIntValuedIntBasis K σ n.1) := by
+        mvIntValuedIntBasis K σ n.val) := by
   have : CharZero K := algebraRat.charZero K
   refine le_antisymm ?_ ?_
   · intro f hf
@@ -565,7 +565,7 @@ theorem mvIntValuedTotalDegreeLE_eq_span (σ : Type*) (d : ℕ) :
   · rw [Submodule.span_le]
     rintro _ ⟨n, rfl⟩
     rw [SetLike.mem_coe, mem_mvIntValuedTotalDegreeLE_iff, coe_mvIntValuedIntBasis_apply]
-    exact (totalDegree_prod_ringChoose_X_le K n.1).trans n.2
+    exact (totalDegree_prod_ringChoose_X_le K n.val).trans n.property
 
 /-- Free `ℤ`-module basis of `mvIntValuedTotalDegreeLE K σ d` indexed by
 `{n : σ →₀ ℕ // n.degree ≤ d}`. -/
@@ -589,7 +589,7 @@ theorem coe_mvIntValuedTotalDegreeLEBasis_apply (σ : Type*) (d : ℕ)
     (n : {n : σ →₀ ℕ // n.degree ≤ d}) :
     (((mvIntValuedTotalDegreeLEBasis K σ d n : mvIntValuedTotalDegreeLE K σ d) :
       mvIntValued ℤ σ K) : MvPolynomial σ K) =
-      n.1.prod (fun i k ↦ Ring.choose (X i) k) := by
+      n.val.prod (fun i k ↦ Ring.choose (X i) k) := by
   simp [mvIntValuedTotalDegreeLEBasis]
 
 /-- Every bounded-total-degree stage `mvIntValuedTotalDegreeLE K σ d` is a free `ℤ`-module. -/

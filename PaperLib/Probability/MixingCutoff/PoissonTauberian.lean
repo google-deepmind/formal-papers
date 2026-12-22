@@ -61,6 +61,8 @@ subsets of $\mathbb{R}$, all proved under standard Lean axioms.
   (`doi:10.1002/9780470316962`).
 * G.-Y. Chen and L. Saloff-Coste, *Comparison of cutoffs between lazy walks and Markovian
   semigroups*, J. Appl. Probab. **50** (2013), no. 4, 943–959 (`doi:10.1239/jap/1389370092`).
+* Kazuki Okamura, *Cutoff on non-negatively curved chains without symmetric support condition*,
+  arXiv:2609.28518 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -791,7 +793,7 @@ theorem exists_subseq_tendstoUniformlyOn_isCompact {g : ℕ → ℝ → ℝ} {L 
   let K (N : ℕ) : Set ℝ := Set.Icc (-(N : ℝ) - 1) ((N : ℝ) + 1)
   have hK_comp (N : ℕ) : CompactSpace (K N) := isCompact_iff_compactSpace.mp isCompact_Icc
   let restr (N : ℕ) (n : ℕ) : C(K N, ℝ) :=
-    ⟨fun x : K N ↦ g n (x : ℝ), (hg_lip n).continuous.comp continuous_subtype_val⟩
+    ⟨fun x : K N ↦ g n (x : ℝ), (hg_lip n).continuous.comp continuous_subtypeVal⟩
   have hextract : ∀ (N : ℕ) (a : ℕ → ℕ),
       ∃ b : ℕ → ℕ, StrictMono b ∧ ∃ F : C(K N, ℝ),
         Tendsto (fun j ↦ restr N (a (b j))) atTop (𝓝 F) := by

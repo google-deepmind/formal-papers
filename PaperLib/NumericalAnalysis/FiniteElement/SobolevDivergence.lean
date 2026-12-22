@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Sobolev.W1p.ContDiff
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -59,6 +60,11 @@ This module develops vector-valued first-order `L^2` Sobolev calculus on `TauCet
   `TauCeti.unitSquareBubbleFun`, `TauCeti.unitSquareBubbleVec`, `TauCeti.unitSquareBubbleInf`,
   `TauCeti.unitSquareBubbleVec_mem_w1p0Submodule`,
   `TauCeti.w1pVecGradNorm_unitSquareBubbleVec_pos`, `TauCeti.norm_unitSquareBubbleInf_pos`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,14 +92,13 @@ theorem w1p_integrable_inner_gradient_mul (u z : W1p mu Ω 2) (v w : E) :
 
 private def w1pDirGradL (mu : Measure E) [mu.IsAddHaarMeasure] (Ω : Opens E) (v : E) :
     W1p mu Ω 2 →L[ℝ] Lp ℝ 2 (mu.restrict Ω) :=
-  ((innerSL ℝ v).compLpL 2 (mu.restrict Ω)).comp W1p.gradientL
+  ((innerSL ℝ v).compLpL 2 (mu.restrict Ω)).comp W1p.gradient
 
 private theorem w1pDirGradL_apply_ae (v : E) (u : W1p mu Ω 2) :
     ∀ᵐ x ∂mu.restrict Ω, w1pDirGradL mu Ω v u x = ⟪v, W1p.gradient u x⟫_ℝ := by
   filter_upwards [(innerSL ℝ v).coeFn_compLpL (μ := mu.restrict Ω) (p := 2) (W1p.gradient u)]
     with x hx
-  simpa only [w1pDirGradL, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
-    innerSL_apply_apply] using hx
+  simpa only [w1pDirGradL, ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hx
 
 private theorem inner_w1pDirGradL_eq_setIntegral (u z : W1p mu Ω 2) (v w : E) :
     ⟪w1pDirGradL mu Ω v u, w1pDirGradL mu Ω w z⟫_ℝ =
@@ -101,7 +106,7 @@ private theorem inner_w1pDirGradL_eq_setIntegral (u z : W1p mu Ω 2) (v w : E) :
   rw [L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [w1pDirGradL_apply_ae v u, w1pDirGradL_apply_ae w z] with x hu hz
-  simp only [RCLike.inner_apply, conj_trivial, hu, hz, mul_comm]
+  rw [RCLike.inner_apply, conj_trivial, hu, hz, mul_comm]
 
 end W1pIntegrable
 
@@ -175,7 +180,7 @@ theorem w1p0_integral_inner_gradient_comm {u z : W1p mu Ω 2}
     rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [htest_grad φ y₁, htest_grad ψ y₂] with x h₁ h₂
-    simp only [RCLike.inner_apply, conj_trivial, h₁, h₂, mul_comm]
+    rw [RCLike.inner_apply, conj_trivial, h₁, h₂, mul_comm]
   have hstep1 : ∀ ψ : 𝓓(Ω, ℝ),
       ⟪w1pDirGradL mu Ω v u, w1pDirGradL mu Ω w (W1p.ofTestFunctionₗ mu Ω 2 ψ)⟫_ℝ =
         ⟪w1pDirGradL mu Ω w u, w1pDirGradL mu Ω v (W1p.ofTestFunctionₗ mu Ω 2 ψ)⟫_ℝ := fun ψ ↦ by
@@ -209,12 +214,12 @@ def w1pPartialL (mu : Measure (EuclideanSpace ℝ (Fin d))) [mu.IsAddHaarMeasure
     (Ω : Opens (EuclideanSpace ℝ (Fin d))) (j : Fin d) :
     W1p mu Ω 2 →L[ℝ] Lp ℝ 2 (mu.restrict Ω) :=
   ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))
-    (EuclideanSpace.single j (1 : ℝ))).compLpL 2 (mu.restrict Ω)).comp W1p.gradientL
+    (EuclideanSpace.single j (1 : ℝ))).compLpL 2 (mu.restrict Ω)).comp W1p.gradient
 
 theorem w1pPartialL_def (j : Fin d) :
     w1pPartialL mu Ω j =
       ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))
-        (EuclideanSpace.single j (1 : ℝ))).compLpL 2 (mu.restrict Ω)).comp W1p.gradientL := rfl
+        (EuclideanSpace.single j (1 : ℝ))).compLpL 2 (mu.restrict Ω)).comp W1p.gradient := rfl
 
 /-- Almost everywhere on `Ω`, `w1pPartialL mu Ω j u` pairs `EuclideanSpace.single j 1` with `∇u`. -/
 theorem w1pPartialL_apply_ae_inner (j : Fin d) (u : W1p mu Ω 2) :
@@ -223,7 +228,7 @@ theorem w1pPartialL_apply_ae_inner (j : Fin d) (u : W1p mu Ω 2) :
   filter_upwards [(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))
     (EuclideanSpace.single j (1 : ℝ))).coeFn_compLpL (μ := mu.restrict Ω) (p := 2)
     (W1p.gradient u)] with x hx
-  simpa only [w1pPartialL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
+  simpa only [w1pPartialL_def, ContinuousLinearMap.comp_apply,
     InnerProductSpace.toDual_apply_apply] using hx
 
 /-- Almost everywhere on `Ω`, `w1pPartialL mu Ω j u` evaluates coordinate `j` of `∇u`. -/
@@ -257,7 +262,7 @@ theorem w1p0_inner_w1pPartialL_comm {u z : W1p mu Ω 2}
     rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [w1pPartialL_apply_ae_inner a u, w1pPartialL_apply_ae_inner b z] with x ha hb
-    simp only [RCLike.inner_apply, conj_trivial, ha, hb, mul_comm]
+    rw [RCLike.inner_apply, conj_trivial, ha, hb, mul_comm]
   rw [hpair i j, hpair j i]
   exact w1p0_integral_inner_gradient_comm hu hz
     (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j (1 : ℝ))
@@ -308,35 +313,36 @@ theorem w1pVecL2Inner_def (u v : Fin d → W1p mu Ω 2) :
 
 /-- Symmetry of `TauCeti.w1pVecL2Inner`. -/
 theorem w1pVecL2Inner_comm (u v : Fin d → W1p mu Ω 2) :
-    w1pVecL2Inner u v = w1pVecL2Inner v u := by simp only [w1pVecL2Inner_def, real_inner_comm]
+    w1pVecL2Inner u v = w1pVecL2Inner v u :=
+  Finset.sum_congr rfl fun _ _ ↦ real_inner_comm _ _
 
 @[simp, grind =]
 theorem w1pVecL2Inner_zero_left (v : Fin d → W1p mu Ω 2) :
-    w1pVecL2Inner (0 : Fin d → W1p mu Ω 2) v = 0 := by simp [w1pVecL2Inner_def, ← W1p.valueL_apply]
+    w1pVecL2Inner (0 : Fin d → W1p mu Ω 2) v = 0 := by simp [w1pVecL2Inner_def]
 
 @[simp, grind =]
 theorem w1pVecL2Inner_zero_right (u : Fin d → W1p mu Ω 2) :
-    w1pVecL2Inner u (0 : Fin d → W1p mu Ω 2) = 0 := by simp [w1pVecL2Inner_def, ← W1p.valueL_apply]
+    w1pVecL2Inner u (0 : Fin d → W1p mu Ω 2) = 0 := by simp [w1pVecL2Inner_def]
 
 @[simp, grind =]
 theorem w1pVecL2Inner_add_left (u₁ u₂ v : Fin d → W1p mu Ω 2) :
     w1pVecL2Inner (u₁ + u₂) v = w1pVecL2Inner u₁ v + w1pVecL2Inner u₂ v := by
-  simp [w1pVecL2Inner_def, ← W1p.valueL_apply, inner_add_left, Finset.sum_add_distrib]
+  simp [w1pVecL2Inner_def, inner_add_left, Finset.sum_add_distrib]
 
 @[simp, grind =]
 theorem w1pVecL2Inner_add_right (u v₁ v₂ : Fin d → W1p mu Ω 2) :
     w1pVecL2Inner u (v₁ + v₂) = w1pVecL2Inner u v₁ + w1pVecL2Inner u v₂ := by
-  simp [w1pVecL2Inner_def, ← W1p.valueL_apply, inner_add_right, Finset.sum_add_distrib]
+  simp [w1pVecL2Inner_def, inner_add_right, Finset.sum_add_distrib]
 
 @[simp, grind =]
 theorem w1pVecL2Inner_smul_left (c : ℝ) (u v : Fin d → W1p mu Ω 2) :
     w1pVecL2Inner (c • u) v = c * w1pVecL2Inner u v := by
-  simp [w1pVecL2Inner_def, ← W1p.valueL_apply, inner_smul_left, Finset.mul_sum]
+  simp [w1pVecL2Inner_def, inner_smul_left, Finset.mul_sum]
 
 @[simp, grind =]
 theorem w1pVecL2Inner_smul_right (c : ℝ) (u v : Fin d → W1p mu Ω 2) :
     w1pVecL2Inner u (c • v) = c * w1pVecL2Inner u v := by
-  simp [w1pVecL2Inner_def, ← W1p.valueL_apply, inner_smul_right, Finset.mul_sum]
+  simp [w1pVecL2Inner_def, inner_smul_right, Finset.mul_sum]
 
 /-- Diagonal evaluation of `TauCeti.w1pVecL2Inner` as the sum of squared component `L^2` norms. -/
 theorem w1pVecL2Inner_self (u : Fin d → W1p mu Ω 2) :
@@ -355,17 +361,18 @@ theorem w1pVecGradInner_def (u v : Fin d → W1p mu Ω 2) :
 
 /-- Symmetry of `TauCeti.w1pVecGradInner`. -/
 theorem w1pVecGradInner_comm (u v : Fin d → W1p mu Ω 2) :
-    w1pVecGradInner u v = w1pVecGradInner v u := by simp only [w1pVecGradInner_def, real_inner_comm]
+    w1pVecGradInner u v = w1pVecGradInner v u :=
+  Finset.sum_congr rfl fun _ _ ↦ real_inner_comm _ _
 
 @[simp, grind =]
 theorem w1pVecGradInner_zero_left (v : Fin d → W1p mu Ω 2) :
     w1pVecGradInner (0 : Fin d → W1p mu Ω 2) v = 0 := by
-  simp [w1pVecGradInner_def, ← W1p.gradientL_apply]
+  simp [w1pVecGradInner_def]
 
 @[simp, grind =]
 theorem w1pVecGradInner_zero_right (u : Fin d → W1p mu Ω 2) :
     w1pVecGradInner u (0 : Fin d → W1p mu Ω 2) = 0 := by
-  simp [w1pVecGradInner_def, ← W1p.gradientL_apply]
+  simp [w1pVecGradInner_def]
 
 @[simp, grind =]
 theorem w1pVecGradInner_add_left (u₁ u₂ v : Fin d → W1p mu Ω 2) :
@@ -380,12 +387,12 @@ theorem w1pVecGradInner_add_right (u v₁ v₂ : Fin d → W1p mu Ω 2) :
 @[simp, grind =]
 theorem w1pVecGradInner_smul_left (c : ℝ) (u v : Fin d → W1p mu Ω 2) :
     w1pVecGradInner (c • u) v = c * w1pVecGradInner u v := by
-  simp [w1pVecGradInner_def, ← W1p.gradientL_apply, inner_smul_left, Finset.mul_sum]
+  simp [w1pVecGradInner_def, inner_smul_left, Finset.mul_sum]
 
 @[simp, grind =]
 theorem w1pVecGradInner_smul_right (c : ℝ) (u v : Fin d → W1p mu Ω 2) :
     w1pVecGradInner u (c • v) = c * w1pVecGradInner u v := by
-  simp [w1pVecGradInner_def, ← W1p.gradientL_apply, inner_smul_right, Finset.mul_sum]
+  simp [w1pVecGradInner_def, inner_smul_right, Finset.mul_sum]
 
 /-- Diagonal evaluation of `TauCeti.w1pVecGradInner` as the sum of squared gradient norms. -/
 theorem w1pVecGradInner_self (u : Fin d → W1p mu Ω 2) :
@@ -413,7 +420,7 @@ theorem w1pVecGradNorm_sq (u : Fin d → W1p mu Ω 2) :
 
 @[simp, grind =]
 theorem w1pVecGradNorm_zero : w1pVecGradNorm (0 : Fin d → W1p mu Ω 2) = 0 := by
-  simp [w1pVecGradNorm_def, ← W1p.gradientL_apply]
+  simp [w1pVecGradNorm_def]
 
 @[simp, grind =]
 theorem w1pVecGradNorm_neg (u : Fin d → W1p mu Ω 2) : w1pVecGradNorm (-u) = w1pVecGradNorm u := by
@@ -426,8 +433,7 @@ theorem w1pVecGradNorm_smul (c : ℝ) (u : Fin d → W1p mu Ω 2) :
       c ^ 2 * ∑ i : Fin d, ‖W1p.gradient (u i)‖ ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [Pi.smul_apply, ← W1p.gradientL_apply, map_smul, norm_smul, Real.norm_eq_abs,
-      mul_pow, sq_abs]
+    simp only [Pi.smul_apply, map_smul, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   rw [w1pVecGradNorm_def, w1pVecGradNorm_def, hsum, Real.sqrt_mul (sq_nonneg c),
     Real.sqrt_sq_eq_abs]
 
@@ -585,7 +591,7 @@ theorem norm_toLp_top_le_of_continuousOn_closure (mu : Measure E) {Ω : Opens E}
     (hC : ∀ x ∈ closure (Ω : Set E), ‖g x‖ ≤ C) :
     0 ≤ ‖(memLp_top_of_continuousOn_closure mu hΩ hg).toLp g‖ ∧
       ‖(memLp_top_of_continuousOn_closure mu hΩ hg).toLp g‖ ≤ C := by
-  refine ⟨norm_nonneg _, Lp.norm_top_le_of_ae_bound hC0 ?_⟩
+  refine ⟨norm_nonneg _, Lp.norm_le_of_ae_bound_top hC0 ?_⟩
   filter_upwards [(memLp_top_of_continuousOn_closure mu hΩ hg).coeFn_toLp,
     ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
   rw [hx]; exact hC x (subset_closure hxΩ)
@@ -738,7 +744,7 @@ theorem w1pSkewConvectiveGradForm_zero_right (u : Fin d → W1p mu Ω 2)
     (uInf : Lp (EuclideanSpace ℝ (Fin d)) ⊤ (mu.restrict Ω)) :
     w1pSkewConvectiveGradForm u uInf 0 = 0 := by
   rw [w1pSkewConvectiveGradForm_def]
-  have hzero : W1p.gradient (0 : W1p mu Ω 2) = 0 := by simp [← W1p.gradientL_apply]
+  have hzero : W1p.gradient (0 : W1p mu Ω 2) = 0 := map_zero W1p.gradient
   rw [hzero]
   refine integral_eq_zero_of_ae ?_
   filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin d)) 2 (mu.restrict (Ω : Set _))] with x hx
@@ -758,7 +764,7 @@ theorem w1pSkewConvectiveGradForm_add_right (u : Fin d → W1p mu Ω 2)
     ← integral_add (integrable_w1pSkewConvectiveGradForm_integrand u uInf q₁)
       (integrable_w1pSkewConvectiveGradForm_integrand u uInf q₂)]
   refine integral_congr_ae ?_
-  rw [W1p.gradient_add]
+  rw [map_add W1p.gradient]
   filter_upwards [Lp.coeFn_add (W1p.gradient q₁) (W1p.gradient q₂)] with x hx
   simp only [Pi.add_apply, hx, PiLp.add_apply, ← Finset.sum_add_distrib, mul_add]
 
@@ -768,7 +774,7 @@ theorem w1pSkewConvectiveGradForm_smul_right (u : Fin d → W1p mu Ω 2)
     w1pSkewConvectiveGradForm u uInf (c • q) = c * w1pSkewConvectiveGradForm u uInf q := by
   rw [w1pSkewConvectiveGradForm_def, w1pSkewConvectiveGradForm_def, ← integral_const_mul]
   refine integral_congr_ae ?_
-  have hsmul : W1p.gradient (c • q) = c • W1p.gradient q := by simp [← W1p.gradientL_apply]
+  have hsmul : W1p.gradient (c • q) = c • W1p.gradient q := map_smul W1p.gradient c q
   rw [hsmul]
   filter_upwards [Lp.coeFn_smul c (W1p.gradient q)] with x hx
   simp only [Pi.smul_apply, hx, PiLp.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -856,7 +862,7 @@ theorem abs_w1pSkewConvectiveGradForm_le (u : Fin d → W1p mu Ω 2)
         rw [L2.inner_def]
         refine integral_congr_ae ?_
         filter_upwards [hQ_memLp.coeFn_toLp, hG_memLp.coeFn_toLp] with x hQ hG
-        simp only [RCLike.inner_apply, conj_trivial, hQ, hG, mul_comm]
+        rw [RCLike.inner_apply, conj_trivial, hQ, hG, mul_comm]
       rw [hinner, ← hQ_norm, ← hG_norm]
       exact real_inner_le_norm _ _
     rw [← Real.norm_eq_abs]
@@ -898,7 +904,7 @@ theorem abs_w1pSkewConvectiveGradForm_le (u : Fin d → W1p mu Ω 2)
         rw [L2.inner_def]
         refine integral_congr_ae ?_
         filter_upwards [hQ_memLp.coeFn_toLp, hD_memLp.coeFn_toLp] with x hQ hD
-        simp only [RCLike.inner_apply, conj_trivial, hQ, hD, mul_comm]
+        rw [RCLike.inner_apply, conj_trivial, hQ, hD, mul_comm]
       rw [hinner, ← hQ_norm, ← hD_norm]
       exact real_inner_le_norm _ _
     rw [← Real.norm_eq_abs]
@@ -1236,7 +1242,7 @@ theorem unitSquareBubbleInf_ae_eq_value :
     value_unitSquareBubbleScalar_ae
   have h1 : W1p.value (unitSquareBubbleVec 1) =ᵐ[volume.restrict unitSquare] 0 := by
     have hz : W1p.value (unitSquareBubbleVec 1) = 0 := by
-      simp [unitSquareBubbleVec, ← W1p.valueL_apply]
+      simp [unitSquareBubbleVec]
     rw [hz]
     exact Lp.coeFn_zero ℝ 2 (volume.restrict (unitSquare : Set (EuclideanSpace ℝ (Fin 2))))
   filter_upwards [hInf, h0, h1] with x hx hx0 hx1 i

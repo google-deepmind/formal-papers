@@ -32,6 +32,8 @@ polynomial `e_r(a_1, …, a_t)` of nonnegative elements in an ordered commutativ
 
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, 2nd ed., Cambridge University Press
   (1952), Chapter II (Maclaurin's and Newton's inequalities for elementary symmetric functions).
+* Pratik Shastri, *A Quadratic Lower Bound for Noncommutative Circuits*, arXiv:2604.20575 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,18 +53,18 @@ theorem factorial_mul_esymm_le_sum_pow (s : Finset ι) (a : ι → R)
   let injFun : Finset (Fin r → s) :=
     Finset.univ.filter fun f : Fin r → s ↦ Function.Injective f
   have hle_sum :
-      ∑ f ∈ injFun, ∏ j : Fin r, a (f j).1 ≤
-        ∑ f ∈ (Finset.univ : Finset (Fin r → s)), ∏ j : Fin r, a (f j).1 := by
+      ∑ f ∈ injFun, ∏ j : Fin r, a (f j).val ≤
+        ∑ f ∈ (Finset.univ : Finset (Fin r → s)), ∏ j : Fin r, a (f j).val := by
     apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
     intro f _ _
-    exact Finset.prod_nonneg fun j _ ↦ ha (f j).1 (f j).2
+    exact Finset.prod_nonneg fun j _ ↦ ha (f j).val (f j).property
   have hrew : (∑ i ∈ s, a i) ^ r =
-      ∑ f ∈ (Finset.univ : Finset (Fin r → s)), ∏ j : Fin r, a (f j).1 := by
+      ∑ f ∈ (Finset.univ : Finset (Fin r → s)), ∏ j : Fin r, a (f j).val := by
     rw [Finset.sum_pow']
     symm
-    refine Finset.sum_bij (fun f _ ↦ fun j ↦ (f j).1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun f _ ↦ fun j ↦ (f j).val) ?_ ?_ ?_ ?_
     · intro f _
-      exact Fintype.mem_piFinset.mpr fun j ↦ (f j).2
+      exact Fintype.mem_piFinset.mpr fun j ↦ (f j).property
     · intro f₁ _ f₂ _ h
       funext j
       exact Subtype.ext (congrFun h j)
@@ -73,66 +75,66 @@ theorem factorial_mul_esymm_le_sum_pow (s : Finset ι) (a : ι → R)
   rw [← hrew] at hle_sum
   refine le_trans (le_of_eq ?_) hle_sum
   have hfib :
-      ∑ f ∈ injFun, ∏ j : Fin r, a (f j).1 =
+      ∑ f ∈ injFun, ∏ j : Fin r, a (f j).val =
         ∑ t ∈ s.powersetCard r,
-          ∑ f ∈ injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).1) = t),
-            ∏ j : Fin r, a (f j).1 := by
+          ∑ f ∈ injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).val) = t),
+            ∏ j : Fin r, a (f j).val := by
     rw [← Finset.sum_fiberwise_of_maps_to (g := fun f : Fin r → s ↦
-      Finset.univ.image (fun j ↦ (f j).1))]
+      Finset.univ.image (fun j ↦ (f j).val))]
     intro f hf
     rw [Finset.mem_powersetCard]
     refine ⟨?_, ?_⟩
     · intro x hx
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
-      exact (f j).2
+      exact (f j).property
     · rw [Finset.card_image_of_injective]
       · exact Fintype.card_fin r
       · intro j₁ j₂ h
         exact (Finset.mem_filter.mp hf).2 (Subtype.ext h)
   rw [hfib]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
-  have hconst : ∀ f ∈ injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).1) = t),
-      ∏ j : Fin r, a (f j).1 = ∏ i ∈ t, a i := by
+  have hconst : ∀ f ∈ injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).val) = t),
+      ∏ j : Fin r, a (f j).val = ∏ i ∈ t, a i := by
     intro f hf
     have hmem := Finset.mem_filter.mp hf
-    have hinj : Function.Injective (fun j : Fin r ↦ (f j).1) := fun j₁ j₂ h ↦
+    have hinj : Function.Injective (fun j : Fin r ↦ (f j).val) := fun j₁ j₂ h ↦
       (Finset.mem_filter.mp hmem.1).2 (Subtype.ext h)
     rw [← hmem.2, Finset.prod_image (fun j₁ _ j₂ _ h ↦ hinj h)]
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
   congr 1
   have hcard :
-      (injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).1) = t)).card =
+      (injFun.filter (fun f ↦ Finset.univ.image (fun j ↦ (f j).val) = t)).card =
         Fintype.card (Fin r ≃ t) := by
     refine Finset.card_bij
       (fun f hf ↦ Equiv.ofBijective
-        (fun j ↦ ⟨(f j).1, by
+        (fun j ↦ ⟨(f j).val, by
           rw [← (Finset.mem_filter.mp hf).2]
           exact Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩)
         ?_) ?_ ?_ ?_
     · have hmem := Finset.mem_filter.mp hf
-      have hinj : Function.Injective (fun j : Fin r ↦ (f j).1) := fun j₁ j₂ h ↦
+      have hinj : Function.Injective (fun j : Fin r ↦ (f j).val) := fun j₁ j₂ h ↦
         (Finset.mem_filter.mp hmem.1).2 (Subtype.ext h)
       have hcard_eq : Fintype.card (Fin r) = Fintype.card t := by
         rw [Fintype.card_fin, Fintype.card_coe, (Finset.mem_powersetCard.mp ht).2]
       refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, hcard_eq⟩
       intro j₁ j₂ h
-      exact hinj (congrArg (fun x : t ↦ x.1) h)
+      exact hinj (congrArg (fun x : t ↦ x.val) h)
     · intro _ _
       exact Finset.mem_univ _
     · intro f₁ _ f₂ _ h
       funext j
-      exact Subtype.ext (congrArg (fun x : t ↦ x.1) (Equiv.ext_iff.mp h j))
+      exact Subtype.ext (congrArg (fun x : t ↦ x.val) (Equiv.ext_iff.mp h j))
     · intro e _
       have ht_sub := (Finset.mem_powersetCard.mp ht).1
-      refine ⟨fun j ↦ ⟨(e j).1, ht_sub (e j).2⟩, ?_, ?_⟩
+      refine ⟨fun j ↦ ⟨(e j).val, ht_sub (e j).property⟩, ?_, ?_⟩
       · rw [Finset.mem_filter, Finset.mem_filter]
         refine ⟨⟨Finset.mem_univ _, fun j₁ j₂ h ↦
-          e.injective (Subtype.ext (congrArg (fun x : s ↦ x.1) h))⟩, ?_⟩
+          e.injective (Subtype.ext (congrArg (fun x : s ↦ x.val) h))⟩, ?_⟩
         ext x
         simp only [Finset.mem_image, Finset.mem_univ, true_and]
         constructor
         · rintro ⟨j, rfl⟩
-          exact (e j).2
+          exact (e j).property
         · intro hx
           exact ⟨e.symm ⟨x, hx⟩, by simp⟩
       · ext j
@@ -176,7 +178,7 @@ theorem eval_esymm_le_sum_pow_div_factorial [Fintype σ] (a : σ → R)
           ∑ t ∈ (Finset.univ : Finset σ).powersetCard r, ∏ i ∈ t, a i := by
       refine Finset.sum_bij (fun t _ ↦ (t : Finset σ)) ?_ ?_ ?_ ?_
       · intro t _
-        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, t.2⟩
+        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, t.property⟩
       · intro t₁ _ t₂ _ h
         exact Subtype.ext h
       · intro t ht

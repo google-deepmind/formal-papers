@@ -40,6 +40,11 @@ spherical graphs equipped with a distinguished outer face):
   `CombinatorialMap.PlanarGraph.OverturnReachable`,
   `CombinatorialMap.PlanarGraph.overturnReachable_iff_toSpherical_eq`:
   overturning boundary edges through infinity and transitivity on all faces.
+
+## References
+
+* Oleksandr Pryshliak, *Planar graphs as distinguished graph of Morse flows on the 2-disk*,
+  arXiv:2305.00519 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -528,7 +533,7 @@ theorem overturnReachable_iff_toSpherical_eq (P Q : PlanarGraph.{u}) :
     obtain ⟨w', hw_mem, hw⟩ :
         ∃ w' ∈ Subgroup.closure ({M.facePerm, M.edgeRev} : Set (Perm M.D)), w' d₁ = d₂ := by
       obtain ⟨w, hw⟩ := (M.dual.isConnected_iff.mp hdual).2.exists_smul_eq d₁ d₂
-      exact ⟨w.1, dual_monodromy_mem w.1 w.2, hw⟩
+      exact ⟨w.val, dual_monodromy_mem w.val w.property, hw⟩
     rw [← hw]
     clear hw
     induction hw_mem using Subgroup.closure_induction generalizing d₁ with

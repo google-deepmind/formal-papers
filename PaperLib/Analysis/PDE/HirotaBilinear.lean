@@ -8,6 +8,9 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
@@ -21,34 +24,52 @@ differential operators over normed commutative algebras under standard Lean axio
 
 1. The one-variable Hirota bilinear operator `Hirota.hirotaD1` over normed commutative algebras,
    its explicit expansions up to fourth order, graded exchange symmetry, odd self-bilinear
-   vanishing, and shift-difference Leibniz representation
-   `iteratedDeriv m (fun y ↦ f (x + y) * g (x - y)) 0 = hirotaD1 m f g x`.
+   vanishing, constant-one reductions, bilinearity, shift-difference Leibniz representation
+   `iteratedDeriv m (fun y ↦ f (x + y) * g (x - y)) 0 = hirotaD1 m f g x`, and rational quotient
+   logarithmic-derivative formulas up to order three.
 2. Mixed space-time partial derivatives `Hirota.partialST` and the two-variable Hirota bilinear
    operator `Hirota.hirotaD2`, together with low-order expansions, Schwarz symmetry, smoothness and
-   differentiation rules, bilinearity (`hirotaD2_add_left`, `hirotaD2_add_right`,
-   `hirotaD2_const_mul_left`, `hirotaD2_const_mul_right`, etc.), graded exchange symmetry, odd
-   total-order self-bilinear vanishing, shift-difference characterization, and exact eigenfunction
-   action on exponential plane waves `exp(k₁ s + ω₁ t + δ₁)` and `exp(k₂ s + ω₂ t + δ₂)`.
-3. Concrete positive plane-wave and negative non-vanishing witnesses.
+   differentiation rules, bilinearity, graded exchange symmetry, odd total-order self-bilinear
+   vanishing, shift-difference characterization, and exact eigenfunction action on exponential plane
+   waves `exp(k₁ s + ω₁ t + δ₁)` and `exp(k₂ s + ω₂ t + δ₂)`.
+3. Complex exponential phase gauge invariance for `hirotaD1` (orders `1, 2, 3`) and `hirotaD2`
+   (orders `(1, 1)` and `(1, 2)`).
 
 ## Main declarations
 
 * `Hirota.hirotaD1`, `Hirota.hirotaD1_def`, `Hirota.hirotaD1_apply`, `Hirota.hirotaD1_zero`,
   `Hirota.hirotaD1_one`, `Hirota.hirotaD1_two`, `Hirota.hirotaD1_three`, `Hirota.hirotaD1_four`,
-  `Hirota.hirotaD1_swap`, `Hirota.hirotaD1_self_odd`, `Hirota.hirotaD1_eq_iteratedDeriv_shift`
-* `Hirota.partialST`, `Hirota.partialST_def`, `Hirota.partialST_apply`, `Hirota.partialST_zero`,
-  `Hirota.partialST_neg`, `Hirota.partialST_const_mul`, `Hirota.partialST_add`,
-  `Hirota.partialST_sub`, `Hirota.partialST_comm`, `Hirota.contDiffAt_partialST`,
-  `Hirota.hasDerivAt_partialST_fst`, `Hirota.hasDerivAt_partialST_snd`
+  `Hirota.hirotaD1_two_self`, `Hirota.hirotaD1_swap`, `Hirota.hirotaD1_self_odd`,
+  `Hirota.hirotaD1_const_one_right`, `Hirota.hirotaD1_const_one_left`,
+  `Hirota.hirotaD1_zero_left`, `Hirota.hirotaD1_zero_right`, `Hirota.hirotaD1_neg_left`,
+  `Hirota.hirotaD1_neg_right`, `Hirota.hirotaD1_smul_left`, `Hirota.hirotaD1_smul_right`,
+  `Hirota.hirotaD1_const_mul_left`, `Hirota.hirotaD1_const_mul_right`,
+  `Hirota.hirotaD1_add_left`, `Hirota.hirotaD1_add_right`,
+  `Hirota.hirotaD1_eq_iteratedDeriv_shift`, `Hirota.deriv_div_eq_hirotaD1`,
+  `Hirota.iteratedDeriv_two_div_eq_hirotaD1`, `Hirota.iteratedDeriv_three_div_eq_hirotaD1`
+* `Hirota.partialST`, `Hirota.partialST_def`, `Hirota.partialST_apply`,
+  `Hirota.partialST_zero_zero`, `Hirota.partialST_zero_left`, `Hirota.partialST_zero_right`,
+  `Hirota.partialST_zero_one`, `Hirota.partialST_one_zero`, `Hirota.partialST_one_one`,
+  `Hirota.partialST_succ_left`, `Hirota.partialST_zero`, `Hirota.partialST_neg`,
+  `Hirota.contDiffAt_partialST`, `Hirota.partialST_const_mul`, `Hirota.partialST_add`,
+  `Hirota.partialST_sub`, `Hirota.partialST_comm`, `Hirota.hasDerivAt_partialST_fst`,
+  `Hirota.hasDerivAt_partialST_snd`
 * `Hirota.hirotaD2`, `Hirota.hirotaD2_def`, `Hirota.hirotaD2_apply`,
   `Hirota.hirotaD2_zero_zero`, `Hirota.hirotaD2_zero_one`, `Hirota.hirotaD2_one_zero`,
-  `Hirota.hirotaD2_one_one`, `Hirota.hirotaD2_two_zero`, `Hirota.hirotaD2_three_zero`,
-  `Hirota.hirotaD2_four_zero`, `Hirota.hirotaD2_swap`, `Hirota.hirotaD2_self_odd`,
-  `Hirota.hirotaD2_zero_left`, `Hirota.hirotaD2_zero_right`, `Hirota.hirotaD2_neg_left`,
-  `Hirota.hirotaD2_neg_right`, `Hirota.hirotaD2_const_mul_left`, `Hirota.hirotaD2_const_mul_right`,
-  `Hirota.hirotaD2_add_left`, `Hirota.hirotaD2_add_right`, `Hirota.hirotaD2_sub_left`,
-  `Hirota.hirotaD2_sub_right`, `Hirota.hirotaD2_eq_iteratedDeriv_shift`,
-  `Hirota.hirotaD2_exp_linear`, `Hirota.hirotaD2_exp_linear_witness`
+  `Hirota.hirotaD2_one_one`, `Hirota.hirotaD2_one_two`, `Hirota.hirotaD2_two_zero`,
+  `Hirota.hirotaD2_three_zero`, `Hirota.hirotaD2_four_zero`, `Hirota.hirotaD2_swap`,
+  `Hirota.hirotaD2_self_odd`, `Hirota.hirotaD2_zero_left`, `Hirota.hirotaD2_zero_right`,
+  `Hirota.hirotaD2_neg_left`, `Hirota.hirotaD2_neg_right`, `Hirota.hirotaD2_const_mul_left`,
+  `Hirota.hirotaD2_const_mul_right`, `Hirota.hirotaD2_add_left`, `Hirota.hirotaD2_add_right`,
+  `Hirota.hirotaD2_sub_left`, `Hirota.hirotaD2_sub_right`,
+  `Hirota.hirotaD2_eq_iteratedDeriv_shift`, `Hirota.hirotaD2_exp_linear`,
+  `Hirota.hirotaD1_one_exp_mul`, `Hirota.hirotaD1_two_exp_mul`, `Hirota.hirotaD1_three_exp_mul`,
+  `Hirota.hirotaD2_one_one_exp_mul`, `Hirota.hirotaD2_one_two_exp_mul`
+
+## References
+
+* Metin Gürses, Asli Pekcan, *Moving null curves and integrability*, arXiv:2401.12841 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,7 +214,230 @@ theorem hirotaD1_eq_iteratedDeriv_shift {m : ℕ} {f g : 𝕜 → 𝕜'} {x : �
   rw [Nat.sub_sub_self hle, Nat.choose_symm hle, hfk, hgk]
   ring
 
+/-- Second-order diagonal identity: $D_x^2 \{f \cdot f\}(x) = 2 (f''(x) f(x) - f'(x)^2)$. -/
+theorem hirotaD1_two_self (f : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 2 f f x = 2 * (iteratedDeriv 2 f x * f x - deriv f x ^ 2) := by
+  rw [hirotaD1_two]
+  ring
+
+/-- Constant-one right reduction: $D_x^m \{f \cdot 1\}(x) = f^{(m)}(x)$. -/
+theorem hirotaD1_const_one_right (m : ℕ) (f : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m f (fun _ ↦ 1) x = iteratedDeriv m f x := by
+  rw [hirotaD1_apply, Finset.sum_eq_single 0]
+  · simp
+  · intro k _ hk0
+    simp [iteratedDeriv_const, hk0]
+  · intro h0
+    exact False.elim (h0 (Finset.mem_range.mpr (Nat.zero_lt_succ m)))
+
+/-- Constant-one left reduction: $D_x^m \{1 \cdot g\}(x) = (-1)^m g^{(m)}(x)$. -/
+theorem hirotaD1_const_one_left (m : ℕ) (g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m (fun _ ↦ 1) g x = (-1 : 𝕜') ^ m * iteratedDeriv m g x := by
+  rw [hirotaD1_swap, hirotaD1_const_one_right]
+
+/-- Left zero annihilation of `Hirota.hirotaD1`. -/
+theorem hirotaD1_zero_left (m : ℕ) (g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m (fun _ : 𝕜 ↦ (0 : 𝕜')) g x = 0 := by
+  simp [hirotaD1_apply]
+
+/-- Right zero annihilation of `Hirota.hirotaD1`. -/
+theorem hirotaD1_zero_right (m : ℕ) (f : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m f (fun _ : 𝕜 ↦ (0 : 𝕜')) x = 0 := by
+  simp [hirotaD1_apply]
+
+/-- Left negation equivariance of `Hirota.hirotaD1`. -/
+theorem hirotaD1_neg_left (m : ℕ) (f g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m (fun y ↦ -f y) g x = -hirotaD1 m f g x := by
+  simp [hirotaD1_apply, iteratedDeriv_fun_neg, ← Finset.sum_neg_distrib]
+
+/-- Right negation equivariance of `Hirota.hirotaD1`. -/
+theorem hirotaD1_neg_right (m : ℕ) (f g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m f (fun y ↦ -g y) x = -hirotaD1 m f g x := by
+  simp [hirotaD1_apply, iteratedDeriv_fun_neg, ← Finset.sum_neg_distrib]
+
+/-- Left `𝕜`-scalar homogeneity of `Hirota.hirotaD1`. -/
+theorem hirotaD1_smul_left (m : ℕ) (c : 𝕜) (f g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m (fun y ↦ c • f y) g x = c • hirotaD1 m f g x := by
+  simp only [hirotaD1_apply, iteratedDeriv_fun_const_smul_field, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [mul_smul_comm, smul_mul_assoc]
+
+/-- Right `𝕜`-scalar homogeneity of `Hirota.hirotaD1`. -/
+theorem hirotaD1_smul_right (m : ℕ) (c : 𝕜) (f g : 𝕜 → 𝕜') (x : 𝕜) :
+    hirotaD1 m f (fun y ↦ c • g y) x = c • hirotaD1 m f g x := by
+  simp only [hirotaD1_apply, iteratedDeriv_fun_const_smul_field, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [mul_smul_comm]
+
+/-- Left constant multiplication compatibility of `Hirota.hirotaD1` under $C^m$ regularity. -/
+theorem hirotaD1_const_mul_left {m : ℕ} (c : 𝕜') {f : 𝕜 → 𝕜'} (g : 𝕜 → 𝕜') {x : 𝕜}
+    (hf : ContDiffAt 𝕜 m f x) :
+    hirotaD1 m (fun y ↦ c * f y) g x = c * hirotaD1 m f g x := by
+  rw [hirotaD1_apply, hirotaD1_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hle : ((m - k : ℕ) : WithTop ℕ∞) ≤ (m : WithTop ℕ∞) := by
+    exact_mod_cast Nat.sub_le m k
+  rw [iteratedDeriv_const_mul c (hf.of_le hle)]
+  ring
+
+/-- Right constant multiplication compatibility of `Hirota.hirotaD1` under $C^m$ regularity. -/
+theorem hirotaD1_const_mul_right {m : ℕ} (c : 𝕜') (f : 𝕜 → 𝕜') {g : 𝕜 → 𝕜'} {x : 𝕜}
+    (hg : ContDiffAt 𝕜 m g x) :
+    hirotaD1 m f (fun y ↦ c * g y) x = c * hirotaD1 m f g x := by
+  rw [hirotaD1_swap, hirotaD1_const_mul_left c f hg, mul_left_comm, ← hirotaD1_swap]
+
+/-- Left additivity of `Hirota.hirotaD1` under $C^m$ regularity at `x`. -/
+theorem hirotaD1_add_left {m : ℕ} {f₁ f₂ : 𝕜 → 𝕜'} (g : 𝕜 → 𝕜') {x : 𝕜}
+    (hf₁ : ContDiffAt 𝕜 m f₁ x) (hf₂ : ContDiffAt 𝕜 m f₂ x) :
+    hirotaD1 m (fun y ↦ f₁ y + f₂ y) g x = hirotaD1 m f₁ g x + hirotaD1 m f₂ g x := by
+  rw [hirotaD1_apply, hirotaD1_apply, hirotaD1_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  have hle : ((m - k : ℕ) : WithTop ℕ∞) ≤ (m : WithTop ℕ∞) := by
+    exact_mod_cast Nat.sub_le m k
+  rw [iteratedDeriv_fun_add (hf₁.of_le hle) (hf₂.of_le hle)]
+  ring
+
+/-- Right additivity of `Hirota.hirotaD1` under $C^m$ regularity at `x`. -/
+theorem hirotaD1_add_right {m : ℕ} (f : 𝕜 → 𝕜') {g₁ g₂ : 𝕜 → 𝕜'} {x : 𝕜}
+    (hg₁ : ContDiffAt 𝕜 m g₁ x) (hg₂ : ContDiffAt 𝕜 m g₂ x) :
+    hirotaD1 m f (fun y ↦ g₁ y + g₂ y) x = hirotaD1 m f g₁ x + hirotaD1 m f g₂ x := by
+  rw [hirotaD1_swap, hirotaD1_add_left f hg₁ hg₂, mul_add, ← hirotaD1_swap, ← hirotaD1_swap]
+
 end OneVariable
+
+section QuotientDerivatives
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+private lemma differentiableAt_iteratedDeriv_of_contDiffAt {m : ℕ} {n : WithTop ℕ∞}
+    {f : 𝕜 → 𝕜} {x : 𝕜} (hf : ContDiffAt 𝕜 n f x) (hmn : (m : WithTop ℕ∞) < n) :
+    DifferentiableAt 𝕜 (iteratedDeriv m f) x := by
+  rw [iteratedDeriv_eq_equiv_comp]
+  exact ((ContinuousMultilinearMap.piFieldEquiv 𝕜 (Fin m) 𝕜).symm.differentiableAt).comp x
+    (hf.differentiableAt_iteratedFDeriv hmn)
+
+private lemma differentiableAt_deriv_of_contDiffAt_two {f : 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f x) : DifferentiableAt 𝕜 (deriv f) x := by
+  rw [← iteratedDeriv_one]
+  exact differentiableAt_iteratedDeriv_of_contDiffAt hf (by decide)
+
+private lemma differentiableAt_iteratedDeriv_two_of_contDiffAt_three {f : 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ContDiffAt 𝕜 3 f x) : DifferentiableAt 𝕜 (iteratedDeriv 2 f) x :=
+  differentiableAt_iteratedDeriv_of_contDiffAt hf (by decide)
+
+/-- First derivative of a quotient expressed via `Hirota.hirotaD1`:
+$(g / f)'(x) = D_x^1 \{g \cdot f\}(x) / f(x)^2$. -/
+theorem deriv_div_eq_hirotaD1 {f g : 𝕜 → 𝕜} {x : 𝕜}
+    (hg : DifferentiableAt 𝕜 g x) (hf : DifferentiableAt 𝕜 f x) (hfx : f x ≠ 0) :
+    deriv (fun y ↦ g y / f y) x = hirotaD1 1 g f x / f x ^ 2 := by
+  rw [deriv_fun_div hg hf hfx, hirotaD1_one]
+
+/-- Second derivative of a quotient expressed via `Hirota.hirotaD1`:
+$(g / f)''(x) = D_x^2 \{g \cdot f\}(x) / f(x)^2 - g(x) D_x^2 \{f \cdot f\}(x) / f(x)^3$. -/
+theorem iteratedDeriv_two_div_eq_hirotaD1 {f g : 𝕜 → 𝕜} {x : 𝕜}
+    (hg : ContDiffAt 𝕜 2 g x) (hf : ContDiffAt 𝕜 2 f x) (hfx : f x ≠ 0) :
+    iteratedDeriv 2 (fun y ↦ g y / f y) x =
+      hirotaD1 2 g f x / f x ^ 2 - g x * hirotaD1 2 f f x / f x ^ 3 := by
+  have hev :
+      deriv (fun y ↦ g y / f y) =ᶠ[𝓝 x] fun y ↦ (deriv g y * f y - g y * deriv f y) / f y ^ 2 := by
+    filter_upwards [hg.eventually (by decide), hf.eventually (by decide),
+      hf.continuousAt.eventually_ne hfx] with y hgy hfy hfy0
+    rw [deriv_div_eq_hirotaD1 (hgy.differentiableAt (by decide))
+      (hfy.differentiableAt (by decide)) hfy0, hirotaD1_one]
+  have h1 : iteratedDeriv 2 (fun y ↦ g y / f y) x =
+      deriv (fun y ↦ (deriv g y * f y - g y * deriv f y) / f y ^ 2) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact hev.deriv_eq
+  have hg0 : DifferentiableAt 𝕜 g x := hg.differentiableAt (by decide)
+  have hf0 : DifferentiableAt 𝕜 f x := hf.differentiableAt (by decide)
+  have hg1 : DifferentiableAt 𝕜 (deriv g) x := differentiableAt_deriv_of_contDiffAt_two hg
+  have hf1 : DifferentiableAt 𝕜 (deriv f) x := differentiableAt_deriv_of_contDiffAt_two hf
+  have hnum : DifferentiableAt 𝕜 (fun y ↦ deriv g y * f y - g y * deriv f y) x :=
+    (hg1.mul hf0).sub (hg0.mul hf1)
+  have hden : DifferentiableAt 𝕜 (fun y ↦ f y ^ 2) x := hf0.pow 2
+  rw [h1, deriv_fun_div hnum hden (pow_ne_zero 2 hfx),
+    deriv_fun_sub (hg1.fun_mul hf0) (hg0.fun_mul hf1),
+    deriv_fun_mul hg1 hf0, deriv_fun_mul hg0 hf1, deriv_fun_pow hf0 2]
+  have hg2 : deriv (deriv g) x = iteratedDeriv 2 g x := by
+    rw [← iteratedDeriv_one, ← iteratedDeriv_succ' (n := 1)]
+  have hf2 : deriv (deriv f) x = iteratedDeriv 2 f x := by
+    rw [← iteratedDeriv_one, ← iteratedDeriv_succ' (n := 1)]
+  rw [hg2, hf2, hirotaD1_two, hirotaD1_two_self]
+  norm_num
+  field_simp [hfx]
+  ring
+
+private lemma hasDerivAt_hirotaD1_two {f g : 𝕜 → 𝕜} {x : 𝕜}
+    (hg : ContDiffAt 𝕜 3 g x) (hf : ContDiffAt 𝕜 3 f x) :
+    HasDerivAt (fun y ↦ hirotaD1 2 g f y)
+      (iteratedDeriv 3 g x * f x - iteratedDeriv 2 g x * deriv f x -
+        deriv g x * iteratedDeriv 2 f x + g x * iteratedDeriv 3 f x) x := by
+  have hg0 : HasDerivAt g (deriv g x) x := (hg.differentiableAt (by decide)).hasDerivAt
+  have hf0 : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by decide)).hasDerivAt
+  have hg1 : HasDerivAt (deriv g) (iteratedDeriv 2 g x) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact (differentiableAt_deriv_of_contDiffAt_two (hg.of_le (by decide))).hasDerivAt
+  have hf1 : HasDerivAt (deriv f) (iteratedDeriv 2 f x) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact (differentiableAt_deriv_of_contDiffAt_two (hf.of_le (by decide))).hasDerivAt
+  have hg2 : HasDerivAt (iteratedDeriv 2 g) (iteratedDeriv 3 g x) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact (differentiableAt_iteratedDeriv_two_of_contDiffAt_three hg).hasDerivAt
+  have hf2 : HasDerivAt (iteratedDeriv 2 f) (iteratedDeriv 3 f x) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact (differentiableAt_iteratedDeriv_two_of_contDiffAt_three hf).hasDerivAt
+  have heq : (fun y ↦ hirotaD1 2 g f y) = fun y ↦
+      iteratedDeriv 2 g y * f y - 2 * deriv g y * deriv f y +
+        g y * iteratedDeriv 2 f y := by
+    ext y
+    exact hirotaD1_two g f y
+  rw [heq]
+  have hcomb := ((hg2.fun_mul hf0).fun_sub ((hg1.const_mul 2).fun_mul hf1)).fun_add
+    (hg0.fun_mul hf2)
+  convert hcomb using 1
+  ring
+
+/-- Third derivative of a quotient expressed via `Hirota.hirotaD1` of orders $1, 2, 3$:
+$(g / f)'''(x) = D_x^3 \{g \cdot f\}(x) / f(x)^2
+  - 3 D_x^1 \{g \cdot f\}(x) D_x^2 \{f \cdot f\}(x) / f(x)^4$. -/
+theorem iteratedDeriv_three_div_eq_hirotaD1 {f g : 𝕜 → 𝕜} {x : 𝕜}
+    (hg : ContDiffAt 𝕜 3 g x) (hf : ContDiffAt 𝕜 3 f x) (hfx : f x ≠ 0) :
+    iteratedDeriv 3 (fun y ↦ g y / f y) x =
+      hirotaD1 3 g f x / f x ^ 2 -
+        3 * hirotaD1 1 g f x * hirotaD1 2 f f x / f x ^ 4 := by
+  have hev : iteratedDeriv 2 (fun y ↦ g y / f y) =ᶠ[𝓝 x]
+      fun y ↦ hirotaD1 2 g f y / f y ^ 2 - g y * hirotaD1 2 f f y / f y ^ 3 := by
+    filter_upwards [hg.eventually (by decide), hf.eventually (by decide),
+      hf.continuousAt.eventually_ne hfx] with y hgy hfy hfy0
+    exact iteratedDeriv_two_div_eq_hirotaD1 (hgy.of_le (by decide)) (hfy.of_le (by decide)) hfy0
+  have hstep : iteratedDeriv 3 (fun y ↦ g y / f y) x =
+      deriv (fun y ↦ hirotaD1 2 g f y / f y ^ 2 - g y * hirotaD1 2 f f y / f y ^ 3) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact hev.deriv_eq
+  have hg0 : HasDerivAt g (deriv g x) x := (hg.differentiableAt (by decide)).hasDerivAt
+  have hf0 : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by decide)).hasDerivAt
+  have hd_gf := hasDerivAt_hirotaD1_two hg hf
+  have hd_ff := hasDerivAt_hirotaD1_two hf hf
+  have hf2 : HasDerivAt (fun y ↦ f y ^ 2) (2 * f x * deriv f x) x := by
+    convert hf0.fun_pow 2 using 1
+    ring
+  have hf3 : HasDerivAt (fun y ↦ f y ^ 3) (3 * f x ^ 2 * deriv f x) x := by
+    convert hf0.fun_pow 3 using 1
+  have hq1 : HasDerivAt (fun y ↦ hirotaD1 2 g f y / f y ^ 2)
+      (((iteratedDeriv 3 g x * f x - iteratedDeriv 2 g x * deriv f x -
+          deriv g x * iteratedDeriv 2 f x + g x * iteratedDeriv 3 f x) * f x ^ 2 -
+        hirotaD1 2 g f x * (2 * f x * deriv f x)) / (f x ^ 2) ^ 2) x :=
+    hd_gf.fun_div hf2 (pow_ne_zero 2 hfx)
+  have hq2 : HasDerivAt (fun y ↦ g y * hirotaD1 2 f f y / f y ^ 3)
+      (((deriv g x * hirotaD1 2 f f x +
+          g x * (iteratedDeriv 3 f x * f x - iteratedDeriv 2 f x * deriv f x -
+            deriv f x * iteratedDeriv 2 f x + f x * iteratedDeriv 3 f x)) * f x ^ 3 -
+        g x * hirotaD1 2 f f x * (3 * f x ^ 2 * deriv f x)) / (f x ^ 3) ^ 2) x :=
+    (hg0.fun_mul hd_ff).fun_div hf3 (pow_ne_zero 3 hfx)
+  rw [hstep, (hq1.fun_sub hq2).deriv, hirotaD1_one, hirotaD1_two, hirotaD1_two_self,
+    hirotaD1_three]
+  field_simp [hfx]
+  ring
+
+end QuotientDerivatives
 
 /-! ### 2. Two-Variable Hirota Bilinear Operator -/
 
@@ -604,6 +848,23 @@ theorem hirotaD2_one_one (f g : 𝕜 → 𝕜 → 𝕜') (s t : 𝕜) :
     partialST_zero_zero, partialST_zero_one, partialST_one_zero]
   ring
 
+/-- Mixed third-order Hirota operator:
+$D_s D_t^2 \{f \cdot g\} = (\partial_s \partial_t^2 f) g - 2 (\partial_s \partial_t f) g_t +
+f_s g_{tt} - f_{tt} g_s + 2 f_t (\partial_s \partial_t g) - f (\partial_s \partial_t^2 g)$. -/
+theorem hirotaD2_one_two (f g : 𝕜 → 𝕜 → 𝕜') (s t : 𝕜) :
+    hirotaD2 1 2 f g s t =
+      partialST 1 2 f s t * g s t -
+        2 * partialST 1 1 f s t * deriv (fun r ↦ g s r) t +
+        deriv (fun y ↦ f y t) s * iteratedDeriv 2 (fun r ↦ g s r) t -
+        iteratedDeriv 2 (fun r ↦ f s r) t * deriv (fun y ↦ g y t) s +
+        2 * deriv (fun r ↦ f s r) t * partialST 1 1 g s t -
+        f s t * partialST 1 2 g s t := by
+  rw [hirotaD2_apply]
+  simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, Nat.sub_zero,
+    Nat.sub_self, Nat.choose_zero_right, Nat.choose_self, Nat.cast_one, mul_one,
+    partialST_one_zero, partialST_zero_left]
+  norm_num [Nat.choose]; ring
+
 /-- Pure second $s$-order Hirota operator:
 $D_s^2 \{f \cdot g\} = f_{ss} g - 2 f_s g_s + f g_{ss}$. -/
 theorem hirotaD2_two_zero (f g : 𝕜 → 𝕜 → 𝕜') (s t : 𝕜) :
@@ -755,11 +1016,9 @@ theorem hirotaD2_sub_left {m n : ℕ} {f₁ f₂ g : 𝕜 → 𝕜 → 𝕜'} {s
     (hf₂ : ContDiffAt 𝕜 (m + n : ℕ) (Function.uncurry f₂) (s, t)) :
     hirotaD2 m n (fun u v ↦ f₁ u v - f₂ u v) g s t =
       hirotaD2 m n f₁ g s t - hirotaD2 m n f₂ g s t := by
-  have heq : (fun u v ↦ f₁ u v - f₂ u v) = fun u v ↦ f₁ u v + -f₂ u v := by
-    ext u v
-    exact sub_eq_add_neg _ _
   have hnf₂ : ContDiffAt 𝕜 (m + n : ℕ) (Function.uncurry fun u v ↦ -f₂ u v) (s, t) := hf₂.neg
-  rw [heq, hirotaD2_add_left hf₁ hnf₂, hirotaD2_neg_left, sub_eq_add_neg]
+  simp_rw [sub_eq_add_neg]
+  rw [hirotaD2_add_left hf₁ hnf₂, hirotaD2_neg_left]
 
 /-- Right subtractivity of `Hirota.hirotaD2` under joint $C^{m + n}$ regularity. -/
 theorem hirotaD2_sub_right {m n : ℕ} {f g₁ g₂ : 𝕜 → 𝕜 → 𝕜'} {s t : 𝕜}
@@ -767,11 +1026,9 @@ theorem hirotaD2_sub_right {m n : ℕ} {f g₁ g₂ : 𝕜 → 𝕜 → 𝕜'} {
     (hg₂ : ContDiffAt 𝕜 (m + n : ℕ) (Function.uncurry g₂) (s, t)) :
     hirotaD2 m n f (fun u v ↦ g₁ u v - g₂ u v) s t =
       hirotaD2 m n f g₁ s t - hirotaD2 m n f g₂ s t := by
-  have heq : (fun u v ↦ g₁ u v - g₂ u v) = fun u v ↦ g₁ u v + -g₂ u v := by
-    ext u v
-    exact sub_eq_add_neg _ _
   have hng₂ : ContDiffAt 𝕜 (m + n : ℕ) (Function.uncurry fun u v ↦ -g₂ u v) (s, t) := hg₂.neg
-  rw [heq, hirotaD2_add_right hg₁ hng₂, hirotaD2_neg_right, sub_eq_add_neg]
+  simp_rw [sub_eq_add_neg]
+  rw [hirotaD2_add_right hg₁ hng₂, hirotaD2_neg_right]
 
 /-- Shift-difference Leibniz representation of `Hirota.hirotaD2`: when $f$ and $g$ are jointly
 $C^{m+n}$ at $(s, t)$, iterated differentiation at $(y, z) = (0, 0)$ of
@@ -962,27 +1219,277 @@ theorem hirotaD2_exp_linear (m n : ℕ) (k₁ w₁ δ₁ k₂ w₂ δ₂ s t : �
 
 end TwoVariable
 
-/-! ### 3. Non-Vanishing Plane-Wave Witness -/
+/-! ### 3. Exponential Phase Gauge Invariance -/
 
-section Witnesses
+section ExponentialGauge
 
-/-- Positive and negative plane-wave witness for `Hirota.hirotaD2`:
-$D_s^2 D_t^1 \{\mathrm{e}^{2s + 3t} \cdot \mathrm{e}^{s + t}\}(0, 0) = 2 \neq 0$, while
-$D_s^2 D_t^1 \{\mathrm{e}^{s + t} \cdot \mathrm{e}^{s + t}\}(0, 0) = 0$. -/
-theorem hirotaD2_exp_linear_witness :
+private lemma hasDerivAt_cexp_linear (p η x : ℂ) :
+    HasDerivAt (fun y ↦ Complex.exp (p * y + η)) (p * Complex.exp (p * x + η)) x := by
+  have hlin : HasDerivAt (fun y ↦ p * y + η) p x := by
+    simpa using ((hasDerivAt_id x).const_mul p).add_const η
+  simpa [mul_comm] using hlin.cexp
+
+private lemma deriv_cexp_mul (p η : ℂ) {f : ℂ → ℂ} {x : ℂ} (hf : DifferentiableAt ℂ f x) :
+    deriv (fun y ↦ Complex.exp (p * y + η) * f y) x =
+      Complex.exp (p * x + η) * (p * f x + deriv f x) := by
+  rw [((hasDerivAt_cexp_linear p η x).fun_mul hf.hasDerivAt).deriv]
+  ring
+
+private lemma iteratedDeriv_two_cexp_mul (p η : ℂ) {f : ℂ → ℂ} {x : ℂ} (hf : ContDiffAt ℂ 2 f x) :
+    iteratedDeriv 2 (fun y ↦ Complex.exp (p * y + η) * f y) x =
+      Complex.exp (p * x + η) * (p ^ 2 * f x + 2 * p * deriv f x + iteratedDeriv 2 f x) := by
+  have hev : deriv (fun y ↦ Complex.exp (p * y + η) * f y) =ᶠ[𝓝 x]
+      fun y ↦ Complex.exp (p * y + η) * (p * f y + deriv f y) := by
+    filter_upwards [hf.eventually (by decide)] with y hfy
+    exact deriv_cexp_mul p η (hfy.differentiableAt (by decide))
+  have hstep : iteratedDeriv 2 (fun y ↦ Complex.exp (p * y + η) * f y) x =
+      deriv (fun y ↦ Complex.exp (p * y + η) * (p * f y + deriv f y)) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact hev.deriv_eq
+  have hf0 : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by decide)).hasDerivAt
+  have hf1 : HasDerivAt (deriv f) (iteratedDeriv 2 f x) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact (differentiableAt_deriv_of_contDiffAt_two hf).hasDerivAt
+  rw [hstep, ((hasDerivAt_cexp_linear p η x).fun_mul ((hf0.const_mul p).fun_add hf1)).deriv]
+  ring
+
+private lemma iteratedDeriv_three_cexp_mul (p η : ℂ) {f : ℂ → ℂ} {x : ℂ}
+    (hf : ContDiffAt ℂ 3 f x) :
+    iteratedDeriv 3 (fun y ↦ Complex.exp (p * y + η) * f y) x =
+      Complex.exp (p * x + η) *
+        (p ^ 3 * f x + 3 * p ^ 2 * deriv f x + 3 * p * iteratedDeriv 2 f x +
+          iteratedDeriv 3 f x) := by
+  have hev : iteratedDeriv 2 (fun y ↦ Complex.exp (p * y + η) * f y) =ᶠ[𝓝 x]
+      fun y ↦ Complex.exp (p * y + η) *
+        (p ^ 2 * f y + 2 * p * deriv f y + iteratedDeriv 2 f y) := by
+    filter_upwards [hf.eventually (by decide)] with y hfy
+    exact iteratedDeriv_two_cexp_mul p η (hfy.of_le (by decide))
+  have hstep : iteratedDeriv 3 (fun y ↦ Complex.exp (p * y + η) * f y) x =
+      deriv (fun y ↦ Complex.exp (p * y + η) *
+        (p ^ 2 * f y + 2 * p * deriv f y + iteratedDeriv 2 f y)) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact hev.deriv_eq
+  have hf0 : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by decide)).hasDerivAt
+  have hf1 : HasDerivAt (deriv f) (iteratedDeriv 2 f x) x := by
+    rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+    exact (differentiableAt_deriv_of_contDiffAt_two (hf.of_le (by decide))).hasDerivAt
+  have hf2 : HasDerivAt (iteratedDeriv 2 f) (iteratedDeriv 3 f x) x := by
+    rw [iteratedDeriv_succ (n := 2)]
+    exact (differentiableAt_iteratedDeriv_two_of_contDiffAt_three hf).hasDerivAt
+  have hinner : HasDerivAt (fun y ↦ p ^ 2 * f y + 2 * p * deriv f y + iteratedDeriv 2 f y)
+      (p ^ 2 * deriv f x + 2 * p * iteratedDeriv 2 f x + iteratedDeriv 3 f x) x :=
+    ((hf0.const_mul (p ^ 2)).fun_add (hf1.const_mul (2 * p))).fun_add hf2
+  rw [hstep, ((hasDerivAt_cexp_linear p η x).fun_mul hinner).deriv]
+  ring
+
+/-- First-order exponential phase gauge invariance for `Hirota.hirotaD1`: multiplying both
+arguments by $y \mapsto \exp(p y + \eta)$ pulls out $\exp(p x + \eta)^2$. -/
+theorem hirotaD1_one_exp_mul (p η : ℂ) {f g : ℂ → ℂ} {x : ℂ}
+    (hf : DifferentiableAt ℂ f x) (hg : DifferentiableAt ℂ g x) :
+    hirotaD1 1 (fun y ↦ Complex.exp (p * y + η) * f y)
+      (fun y ↦ Complex.exp (p * y + η) * g y) x =
+      Complex.exp (p * x + η) ^ 2 * hirotaD1 1 f g x := by
+  rw [hirotaD1_one, hirotaD1_one, deriv_cexp_mul p η hf, deriv_cexp_mul p η hg]
+  ring
+
+/-- Second-order exponential phase gauge invariance for `Hirota.hirotaD1`: multiplying both
+arguments by $y \mapsto \exp(p y + \eta)$ pulls out $\exp(p x + \eta)^2$. -/
+theorem hirotaD1_two_exp_mul (p η : ℂ) {f g : ℂ → ℂ} {x : ℂ}
+    (hf : ContDiffAt ℂ 2 f x) (hg : ContDiffAt ℂ 2 g x) :
+    hirotaD1 2 (fun y ↦ Complex.exp (p * y + η) * f y)
+      (fun y ↦ Complex.exp (p * y + η) * g y) x =
+      Complex.exp (p * x + η) ^ 2 * hirotaD1 2 f g x := by
+  rw [hirotaD1_two, hirotaD1_two,
+    deriv_cexp_mul p η (hf.differentiableAt (by decide)),
+    deriv_cexp_mul p η (hg.differentiableAt (by decide)),
+    iteratedDeriv_two_cexp_mul p η hf, iteratedDeriv_two_cexp_mul p η hg]
+  ring
+
+/-- Third-order exponential phase gauge invariance for `Hirota.hirotaD1`: multiplying both
+arguments by $y \mapsto \exp(p y + \eta)$ pulls out $\exp(p x + \eta)^2$. -/
+theorem hirotaD1_three_exp_mul (p η : ℂ) {f g : ℂ → ℂ} {x : ℂ}
+    (hf : ContDiffAt ℂ 3 f x) (hg : ContDiffAt ℂ 3 g x) :
+    hirotaD1 3 (fun y ↦ Complex.exp (p * y + η) * f y)
+      (fun y ↦ Complex.exp (p * y + η) * g y) x =
+      Complex.exp (p * x + η) ^ 2 * hirotaD1 3 f g x := by
+  rw [hirotaD1_three, hirotaD1_three,
+    deriv_cexp_mul p η (hf.differentiableAt (by decide)),
+    deriv_cexp_mul p η (hg.differentiableAt (by decide)),
+    iteratedDeriv_two_cexp_mul p η (hf.of_le (by decide)),
+    iteratedDeriv_two_cexp_mul p η (hg.of_le (by decide)),
+    iteratedDeriv_three_cexp_mul p η hf, iteratedDeriv_three_cexp_mul p η hg]
+  ring
+
+private lemma contDiffAt_slice_snd {k : WithTop ℕ∞} {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ k (Function.uncurry f) (r, x)) :
+    ContDiffAt ℂ k (fun x' ↦ f r x') x :=
+  hf.comp x ((contDiff_const.prodMk contDiff_id).contDiffAt)
+
+private lemma contDiffAt_slice_fst {k : WithTop ℕ∞} {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ k (Function.uncurry f) (r, x)) :
+    ContDiffAt ℂ k (fun r' ↦ f r' x) r :=
+  hf.comp r ((contDiff_id.prodMk contDiff_const).contDiffAt)
+
+private lemma differentiableAt_partialST_fst {f : ℂ → ℂ → ℂ} {n : ℕ} {r x : ℂ}
+    (hf : ContDiffAt ℂ (1 + 0 + n : ℕ) (Function.uncurry f) (r, x)) :
+    DifferentiableAt ℂ (fun r' ↦ partialST 0 n f r' x) r := by
+  have hcd := (contDiffAt_partialST hf).comp r (contDiffAt_id.prodMk contDiffAt_const)
+  exact hcd.differentiableAt one_ne_zero
+
+private lemma partialST_one_one_cexp_mul (c p η : ℂ) {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 2 (Function.uncurry f) (r, x)) :
+    partialST 1 1 (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') r x =
+      Complex.exp (c * r + p * x + η) *
+        (c * p * f r x + c * deriv (fun x' ↦ f r x') x +
+          p * deriv (fun r' ↦ f r' x) r + partialST 1 1 f r x) := by
+  have hev : (fun r' ↦ deriv (fun x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') x) =ᶠ[𝓝 r]
+      fun r' ↦ Complex.exp (c * r' + (p * x + η)) *
+        (p * f r' x + deriv (fun x' ↦ f r' x') x) := by
+    have hcont : ContinuousAt (fun r' : ℂ ↦ (r', x)) r :=
+      continuousAt_id.prodMk continuousAt_const
+    filter_upwards [hcont.eventually (hf.eventually (by decide))] with r' hfr'
+    have hslice : DifferentiableAt ℂ (fun x' ↦ f r' x') x :=
+      (contDiffAt_slice_snd (hfr'.of_le (by decide : (1 : WithTop ℕ∞) ≤ 2))).differentiableAt
+        (by decide)
+    have hrw : (fun x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') =
+        fun x' ↦ Complex.exp (p * x' + (c * r' + η)) * f r' x' := by ext x'; ring_nf
+    rw [hrw, deriv_cexp_mul p (c * r' + η) hslice]
+    ring_nf
+  have hd_r : DifferentiableAt ℂ (fun r' ↦ f r' x) r :=
+    (contDiffAt_slice_fst hf).differentiableAt (by decide)
+  have hd_rx : DifferentiableAt ℂ (fun r' ↦ deriv (fun x' ↦ f r' x') x) r := by
+    simpa [partialST_zero_one] using differentiableAt_partialST_fst (n := 1) hf
+  have hinner : DifferentiableAt ℂ (fun r' ↦ p * f r' x + deriv (fun x' ↦ f r' x') x) r :=
+    (hd_r.const_mul p).fun_add hd_rx
+  rw [partialST_one_one, hev.deriv_eq, deriv_cexp_mul c (p * x + η) hinner,
+    deriv_fun_add (hd_r.const_mul p) hd_rx, deriv_const_mul p hd_r, ← partialST_one_one]
+  have hexp : Complex.exp (c * r + (p * x + η)) = Complex.exp (c * r + p * x + η) := by
+    ring_nf
+  rw [hexp]
+  ring
+
+private lemma partialST_one_two_cexp_mul (c p η : ℂ) {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 3 (Function.uncurry f) (r, x)) :
+    partialST 1 2 (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') r x =
+      Complex.exp (c * r + p * x + η) *
+        (c * p ^ 2 * f r x + 2 * c * p * deriv (fun x' ↦ f r x') x +
+          c * iteratedDeriv 2 (fun x' ↦ f r x') x + p ^ 2 * deriv (fun r' ↦ f r' x) r +
+          2 * p * partialST 1 1 f r x + partialST 1 2 f r x) := by
+  have hev : (fun r' ↦
+        iteratedDeriv 2 (fun x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') x) =ᶠ[𝓝 r]
+      fun r' ↦ Complex.exp (c * r' + (p * x + η)) *
+        (p ^ 2 * f r' x + 2 * p * deriv (fun x' ↦ f r' x') x +
+          iteratedDeriv 2 (fun x' ↦ f r' x') x) := by
+    have hcont : ContinuousAt (fun r' : ℂ ↦ (r', x)) r :=
+      continuousAt_id.prodMk continuousAt_const
+    filter_upwards [hcont.eventually (hf.eventually (by decide))] with r' hfr'
+    have hslice : ContDiffAt ℂ 2 (fun x' ↦ f r' x') x :=
+      contDiffAt_slice_snd (hfr'.of_le (by decide))
+    have hrw : (fun x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x') =
+        fun x' ↦ Complex.exp (p * x' + (c * r' + η)) * f r' x' := by ext x'; ring_nf
+    rw [hrw, iteratedDeriv_two_cexp_mul p (c * r' + η) hslice]
+    ring_nf
+  have hd_r : DifferentiableAt ℂ (fun r' ↦ f r' x) r :=
+    (contDiffAt_slice_fst hf).differentiableAt (by decide)
+  have hd_rx : DifferentiableAt ℂ (fun r' ↦ deriv (fun x' ↦ f r' x') x) r := by
+    simpa [partialST_zero_one] using differentiableAt_partialST_fst (n := 1) (hf.of_le (by decide))
+  have hd_rxx : DifferentiableAt ℂ (fun r' ↦ iteratedDeriv 2 (fun x' ↦ f r' x') x) r := by
+    simpa [partialST_zero_left] using differentiableAt_partialST_fst (n := 2) hf
+  have hinner : DifferentiableAt ℂ
+      (fun r' ↦ p ^ 2 * f r' x + 2 * p * deriv (fun x' ↦ f r' x') x +
+        iteratedDeriv 2 (fun x' ↦ f r' x') x) r :=
+    ((hd_r.const_mul (p ^ 2)).fun_add (hd_rx.const_mul (2 * p))).fun_add hd_rxx
+  have hp12 : partialST 1 2 f r x =
+      deriv (fun r' ↦ iteratedDeriv 2 (fun x' ↦ f r' x') x) r := by
+    rw [partialST_apply, iteratedDeriv_one]
+  rw [partialST_apply, iteratedDeriv_one, hev.deriv_eq, deriv_cexp_mul c (p * x + η) hinner,
+    deriv_fun_add ((hd_r.const_mul (p ^ 2)).fun_add (hd_rx.const_mul (2 * p))) hd_rxx,
+    deriv_fun_add (hd_r.const_mul (p ^ 2)) (hd_rx.const_mul (2 * p)),
+    deriv_const_mul (p ^ 2) hd_r, deriv_const_mul (2 * p) hd_rx, ← partialST_one_one, ← hp12]
+  have hexp : Complex.exp (c * r + (p * x + η)) = Complex.exp (c * r + p * x + η) := by
+    ring_nf
+  rw [hexp]
+  ring
+
+private lemma deriv_snd_cexp_mul (c p η : ℂ) {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 1 (Function.uncurry f) (r, x)) :
+    deriv (fun x' ↦ Complex.exp (c * r + p * x' + η) * f r x') x =
+      Complex.exp (c * r + p * x + η) * (p * f r x + deriv (fun x' ↦ f r x') x) := by
+  have hrw : (fun x' ↦ Complex.exp (c * r + p * x' + η) * f r x') =
+      fun x' ↦ Complex.exp (p * x' + (c * r + η)) * f r x' := by ext x'; ring_nf
+  rw [hrw, deriv_cexp_mul p (c * r + η) ((contDiffAt_slice_snd hf).differentiableAt (by decide))]
+  ring_nf
+
+private lemma deriv_fst_cexp_mul (c p η : ℂ) {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 1 (Function.uncurry f) (r, x)) :
+    deriv (fun r' ↦ Complex.exp (c * r' + p * x + η) * f r' x) r =
+      Complex.exp (c * r + p * x + η) * (c * f r x + deriv (fun r' ↦ f r' x) r) := by
+  have hrw : (fun r' ↦ Complex.exp (c * r' + p * x + η) * f r' x) =
+      fun r' ↦ Complex.exp (c * r' + (p * x + η)) * f r' x := by ext r'; ring_nf
+  rw [hrw, deriv_cexp_mul c (p * x + η) ((contDiffAt_slice_fst hf).differentiableAt (by decide))]
+  ring_nf
+
+private lemma iteratedDeriv_two_snd_cexp_mul (c p η : ℂ) {f : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 2 (Function.uncurry f) (r, x)) :
+    iteratedDeriv 2 (fun x' ↦ Complex.exp (c * r + p * x' + η) * f r x') x =
+      Complex.exp (c * r + p * x + η) *
+        (p ^ 2 * f r x + 2 * p * deriv (fun x' ↦ f r x') x +
+          iteratedDeriv 2 (fun x' ↦ f r x') x) := by
+  have hrw : (fun x' ↦ Complex.exp (c * r + p * x' + η) * f r x') =
+      fun x' ↦ Complex.exp (p * x' + (c * r + η)) * f r x' := by ext x'; ring_nf
+  rw [hrw, iteratedDeriv_two_cexp_mul p (c * r + η) (contDiffAt_slice_snd hf)]
+  ring_nf
+
+/-- Exponential phase gauge invariance for `Hirota.hirotaD2 1 1`: multiplying both arguments by
+$(r', x') \mapsto \exp(c r' + p x' + \eta)$ pulls out $\exp(c r + p x + \eta)^2$. -/
+theorem hirotaD2_one_one_exp_mul (c p η : ℂ) {f g : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 2 (Function.uncurry f) (r, x))
+    (hg : ContDiffAt ℂ 2 (Function.uncurry g) (r, x)) :
+    hirotaD2 1 1 (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x')
+      (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * g r' x') r x =
+      Complex.exp (c * r + p * x + η) ^ 2 * hirotaD2 1 1 f g r x := by
+  simp only [hirotaD2_one_one]
+  rw [partialST_one_one_cexp_mul c p η hf, partialST_one_one_cexp_mul c p η hg,
+    deriv_snd_cexp_mul c p η (hf.of_le (by decide)),
+    deriv_snd_cexp_mul c p η (hg.of_le (by decide)),
+    deriv_fst_cexp_mul c p η (hf.of_le (by decide)),
+    deriv_fst_cexp_mul c p η (hg.of_le (by decide))]
+  ring
+
+/-- Exponential phase gauge invariance for `Hirota.hirotaD2 1 2`: multiplying both arguments by
+$(r', x') \mapsto \exp(c r' + p x' + \eta)$ pulls out $\exp(c r + p x + \eta)^2$. -/
+theorem hirotaD2_one_two_exp_mul (c p η : ℂ) {f g : ℂ → ℂ → ℂ} {r x : ℂ}
+    (hf : ContDiffAt ℂ 3 (Function.uncurry f) (r, x))
+    (hg : ContDiffAt ℂ 3 (Function.uncurry g) (r, x)) :
+    hirotaD2 1 2 (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * f r' x')
+      (fun r' x' ↦ Complex.exp (c * r' + p * x' + η) * g r' x') r x =
+      Complex.exp (c * r + p * x + η) ^ 2 * hirotaD2 1 2 f g r x := by
+  simp only [hirotaD2_one_two]
+  rw [partialST_one_two_cexp_mul c p η hf, partialST_one_two_cexp_mul c p η hg,
+    partialST_one_one_cexp_mul c p η (hf.of_le (by decide)),
+    partialST_one_one_cexp_mul c p η (hg.of_le (by decide)),
+    deriv_snd_cexp_mul c p η (hf.of_le (by decide)),
+    deriv_snd_cexp_mul c p η (hg.of_le (by decide)),
+    iteratedDeriv_two_snd_cexp_mul c p η (hf.of_le (by decide)),
+    iteratedDeriv_two_snd_cexp_mul c p η (hg.of_le (by decide)),
+    deriv_fst_cexp_mul c p η (hf.of_le (by decide)),
+    deriv_fst_cexp_mul c p η (hg.of_le (by decide))]
+  ring
+
+end ExponentialGauge
+
+/-! ### 4. Non-Vanishing Plane-Wave Witness -/
+
+-- Positive and negative plane-wave witness for `Hirota.hirotaD2`.
+example :
     hirotaD2 2 1 (fun u v : ℝ ↦ Real.exp (2 * u + 3 * v + 0))
         (fun u v : ℝ ↦ Real.exp (1 * u + 1 * v + 0)) 0 0 = 2 ∧
       hirotaD2 2 1 (fun u v : ℝ ↦ Real.exp (2 * u + 3 * v + 0))
         (fun u v : ℝ ↦ Real.exp (1 * u + 1 * v + 0)) 0 0 ≠ 0 ∧
       hirotaD2 2 1 (fun u v : ℝ ↦ Real.exp (1 * u + 1 * v + 0))
         (fun u v : ℝ ↦ Real.exp (1 * u + 1 * v + 0)) 0 0 = 0 := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hirotaD2_exp_linear]
-    norm_num
-  · rw [hirotaD2_exp_linear]
-    norm_num
-  · exact hirotaD2_self_odd (m := 2) (n := 1) (by decide) _ 0 0
-
-end Witnesses
+  refine ⟨?_, ?_, hirotaD2_self_odd (m := 2) (n := 1) (by decide) _ 0 0⟩
+  · rw [hirotaD2_exp_linear]; norm_num
+  · rw [hirotaD2_exp_linear]; norm_num
 
 end Hirota

@@ -38,6 +38,11 @@ modeled on `UnitAddTorus (Fin d)` with `UnitAddTorus.periodicBoxMeasure d L`.
 * `IsPeriodicDivFree`, `PeriodicSolenoidalL2`, `PeriodicSolenoidalSobolev`,
   `PeriodicSolenoidalH1`: closed solenoidal subspaces and the homogeneous $H^1$ Hilbert space,
   Poincaré bounds (`poincare_le`, `norm_toL2_le`), `toSobolevEquiv`, and `CompleteSpace`.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -572,7 +577,7 @@ theorem isPeriodicDivFree_iff_smoothPeriodicDiv_eq_zero {d : ℕ} {L : ℝ} (hL 
   have hmean_iff (i : Fin d) :
       IsPeriodicZeroMean (uLp.ofLp i) ↔ ∫ z, u z i ∂(periodicBoxMeasure d L) = 0 := by
     rw [isPeriodicZeroMean_iff, hcos_eq i 0, torusCosCoeff_def]
-    simp only [neg_zero, mFourier_zero, ContinuousMap.coe_one, Pi.one_apply, Complex.one_re,
+    simp only [neg_zero, mFourier_zero, FunLike.coe_one, Pi.one_apply, Complex.one_re,
       one_smul]
     rw [integral_periodicBoxMeasure_real hL.le]
     exact ⟨fun h ↦ by rw [h, mul_zero],
@@ -821,12 +826,12 @@ instance instCompleteSpacePeriodicSolenoidalL2 (d : ℕ) (L : ℝ) [Fact (0 < L)
 /-- Component extraction on `PeriodicSolenoidalL2 d L`. -/
 def PeriodicSolenoidalL2.comp {d : ℕ} {L : ℝ} [Fact (0 < L)] (u : PeriodicSolenoidalL2 d L)
     (i : Fin d) : Lp ℝ 2 (periodicBoxMeasure d L) :=
-  u.1.ofLp i
+  u.val.ofLp i
 
 /-- Definitional unfolding of `PeriodicSolenoidalL2.comp`. -/
 theorem PeriodicSolenoidalL2.comp_def {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u : PeriodicSolenoidalL2 d L) (i : Fin d) :
-    PeriodicSolenoidalL2.comp u i = u.1.ofLp i := by rfl
+    PeriodicSolenoidalL2.comp u i = u.val.ofLp i := by rfl
 
 @[simp, grind =]
 theorem PeriodicSolenoidalL2.comp_zero {d : ℕ} {L : ℝ} [Fact (0 < L)] (i : Fin d) :
@@ -861,13 +866,13 @@ theorem PeriodicSolenoidalL2.ext_comp {d : ℕ} {L : ℝ} [Fact (0 < L)]
 theorem PeriodicSolenoidalL2.inner_eq {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u v : PeriodicSolenoidalL2 d L) :
     ⟪u, v⟫_ℝ = ∑ i : Fin d, ⟪u.comp i, v.comp i⟫_ℝ :=
-  PiLp.inner_apply u.1 v.1
+  PiLp.inner_apply u.val v.val
 
 /-- Squared-norm formula on `PeriodicSolenoidalL2 d L`. -/
 theorem PeriodicSolenoidalL2.norm_sq_eq {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u : PeriodicSolenoidalL2 d L) :
     ‖u‖ ^ 2 = ∑ i : Fin d, ‖u.comp i‖ ^ 2 :=
-  PiLp.norm_sq_eq_of_L2 _ u.1
+  PiLp.norm_sq_eq_of_L2 _ u.val
 
 /-- Closed linear subspace of solenoidal vector fields in `PeriodicVecSobolev d L s`. -/
 def periodicSolenoidalSobolevSubmodule (d : ℕ) (L : ℝ) [Fact (0 < L)] (s : ℕ) :
@@ -902,12 +907,12 @@ instance instCompleteSpacePeriodicSolenoidalSobolev (d : ℕ) (L : ℝ) [Fact (0
 /-- Component extraction on `PeriodicSolenoidalSobolev d L s`. -/
 def PeriodicSolenoidalSobolev.comp {d : ℕ} {L : ℝ} [Fact (0 < L)] {s : ℕ}
     (u : PeriodicSolenoidalSobolev d L s) (i : Fin d) : PeriodicSobolev d L s :=
-  u.1.ofLp i
+  u.val.ofLp i
 
 /-- Definitional unfolding of `PeriodicSolenoidalSobolev.comp`. -/
 theorem PeriodicSolenoidalSobolev.comp_def {d : ℕ} {L : ℝ} [Fact (0 < L)] {s : ℕ}
     (u : PeriodicSolenoidalSobolev d L s) (i : Fin d) :
-    PeriodicSolenoidalSobolev.comp u i = u.1.ofLp i := by rfl
+    PeriodicSolenoidalSobolev.comp u i = u.val.ofLp i := by rfl
 
 @[simp, grind =]
 theorem PeriodicSolenoidalSobolev.comp_zero {d : ℕ} {L : ℝ} [Fact (0 < L)] {s : ℕ} (i : Fin d) :
@@ -929,7 +934,7 @@ def PeriodicSolenoidalSobolev.toL2 {d : ℕ} {L : ℝ} [Fact (0 < L)] {s : ℕ} 
     PeriodicSolenoidalSobolev d L s →L[ℝ] PeriodicSolenoidalL2 d L :=
   (periodicVecSobolevToL2.comp (periodicSolenoidalSobolevSubmodule d L s).subtypeL).codRestrict
     (periodicSolenoidalL2Submodule d L)
-    fun u ↦ (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.2
+    fun u ↦ (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.property
 
 @[simp, grind =]
 theorem PeriodicSolenoidalSobolev.toL2_comp {d : ℕ} {L : ℝ} [Fact (0 < L)] {s : ℕ}
@@ -1057,22 +1062,24 @@ def toGradSeq :
   map_add' u v := by
     ext i k
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
-    · simp only [PiLp.add_apply, lp.coeFn_add, Pi.add_apply,
-        WithLp.ofLp_add, Prod.fst_add, comp_add, PeriodicSobolev.val_add,
-        torusCosCoeff_add_periodic hL.out, mul_add]
-    · simp only [PiLp.add_apply, lp.coeFn_add, Pi.add_apply,
-        WithLp.ofLp_add, Prod.snd_add, comp_add, PeriodicSobolev.val_add,
-        torusSinCoeff_add_periodic hL.out, mul_add]
+    · change Real.sqrt (L ^ d * periodicFreqSq L k) * torusCosCoeff ((u + v).comp i).val k =
+        Real.sqrt (L ^ d * periodicFreqSq L k) * torusCosCoeff (u.comp i).val k +
+          Real.sqrt (L ^ d * periodicFreqSq L k) * torusCosCoeff (v.comp i).val k
+      rw [comp_add, PeriodicSobolev.val_add, torusCosCoeff_add_periodic hL.out, mul_add]
+    · change Real.sqrt (L ^ d * periodicFreqSq L k) * torusSinCoeff ((u + v).comp i).val k =
+        Real.sqrt (L ^ d * periodicFreqSq L k) * torusSinCoeff (u.comp i).val k +
+          Real.sqrt (L ^ d * periodicFreqSq L k) * torusSinCoeff (v.comp i).val k
+      rw [comp_add, PeriodicSobolev.val_add, torusSinCoeff_add_periodic hL.out, mul_add]
   map_smul' c u := by
     ext i k
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
-    · simp only [RingHom.id_apply, PiLp.smul_apply, lp.coeFn_smul,
-        Pi.smul_apply, WithLp.ofLp_smul, Prod.smul_fst, smul_eq_mul, comp_smul,
-        PeriodicSobolev.val_smul, torusCosCoeff_smul_periodic hL.out]
+    · change Real.sqrt (L ^ d * periodicFreqSq L k) * torusCosCoeff ((c • u).comp i).val k =
+        c * (Real.sqrt (L ^ d * periodicFreqSq L k) * torusCosCoeff (u.comp i).val k)
+      rw [comp_smul, PeriodicSobolev.val_smul, torusCosCoeff_smul_periodic hL.out]
       ring
-    · simp only [RingHom.id_apply, PiLp.smul_apply, lp.coeFn_smul,
-        Pi.smul_apply, WithLp.ofLp_smul, Prod.smul_snd, smul_eq_mul, comp_smul,
-        PeriodicSobolev.val_smul, torusSinCoeff_smul_periodic hL.out]
+    · change Real.sqrt (L ^ d * periodicFreqSq L k) * torusSinCoeff ((c • u).comp i).val k =
+        c * (Real.sqrt (L ^ d * periodicFreqSq L k) * torusSinCoeff (u.comp i).val k)
+      rw [comp_smul, PeriodicSobolev.val_smul, torusSinCoeff_smul_periodic hL.out]
       ring
 
 private theorem toGradSeq_apply_ofLp_apply (u : PeriodicSolenoidalH1 d L) (i : Fin d)
@@ -1259,31 +1266,33 @@ def toSobolevEquiv : PeriodicSolenoidalH1 d L ≃L[ℝ] PeriodicSolenoidalSobole
   let inv : PeriodicSolenoidalSobolev d L 1 →L[ℝ] PeriodicSolenoidalH1 d L :=
     LinearMap.mkContinuous
       ({ toFun := fun (u : PeriodicSolenoidalSobolev d L 1) ↦
-            ⟨u.1, (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.2⟩
+            ⟨u.val, (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.property⟩
          map_add' := fun _ _ ↦ PeriodicSolenoidalH1.ext rfl
          map_smul' := fun _ _ ↦ PeriodicSolenoidalH1.ext rfl } :
         PeriodicSolenoidalSobolev d L 1 →ₗ[ℝ] PeriodicSolenoidalH1 d L)
       1 fun u ↦ by
         dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
         rw [one_mul]
-        have hsq : ‖(⟨u.1, (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.2⟩ :
+        have hsq : ‖(⟨u.val, (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.property⟩ :
             PeriodicSolenoidalH1 d L)‖ ^ 2 ≤ ‖u‖ ^ 2 := by
           rw [norm_sq_eq_periodicVecGradEnergy, periodicVecGradEnergy_def]
-          change _ ≤ ‖u.1‖ ^ 2
+          change _ ≤ ‖u.val‖ ^ 2
           rw [PiLp.norm_sq_eq_of_L2]
           refine Finset.sum_le_sum fun i _ ↦ ?_
-          linarith [norm_sq_one_eq_L2_add_periodicGradEnergy (u.1.ofLp i),
-            sq_nonneg ‖PeriodicSobolev.toL2 (u.1.ofLp i)‖]
-        nlinarith [norm_nonneg (⟨u.1, (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.2⟩ :
+          linarith [norm_sq_one_eq_L2_add_periodicGradEnergy (u.val.ofLp i),
+            sq_nonneg ‖PeriodicSobolev.toL2 (u.val.ofLp i)‖]
+        nlinarith [norm_nonneg (⟨u.val,
+            (mem_periodicSolenoidalSobolevSubmodule_iff _).1 u.property⟩ :
             PeriodicSolenoidalH1 d L), norm_nonneg u]
-  ContinuousLinearEquiv.equivOfInverse fwd inv (fun u ↦ PeriodicSolenoidalH1.ext rfl)
-    (fun v ↦ Subtype.ext rfl)
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl)
+    (ContinuousLinearMap.ext fun _ ↦ PeriodicSolenoidalH1.ext rfl)
 
 /-- Norm identity `‖toSobolevEquiv u‖² = ‖u.toL2‖² + ‖u‖²`. -/
 theorem norm_toSobolevEquiv_sq (u : PeriodicSolenoidalH1 d L) :
     ‖toSobolevEquiv u‖ ^ 2 = ‖u.toL2‖ ^ 2 + ‖u‖ ^ 2 := by
-  have hval : (toSobolevEquiv u).1 = u.val := rfl
-  change ‖(toSobolevEquiv u).1‖ ^ 2 = _
+  have hval : (toSobolevEquiv u).val = u.val := rfl
+  change ‖(toSobolevEquiv u).val‖ ^ 2 = _
   rw [hval, PiLp.norm_sq_eq_of_L2]
   simp_rw [norm_sq_one_eq_L2_add_periodicGradEnergy]
   rw [Finset.sum_add_distrib, ← periodicVecGradEnergy_def, ← norm_sq_eq_periodicVecGradEnergy]

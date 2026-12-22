@@ -49,8 +49,12 @@ $\lim_{n \to \infty} \frac{E_n}{n \, E_{n - 1}} = \frac{2}{\pi}$.
 * `Nat.tendsto_eulerZigzag_div_mul_pred`, `Nat.tendsto_mul_eulerZigzag_pred_div`,
   `Nat.tendsto_mul_eulerZigzag_sub_two_div`: ratio limits $E_n / (n E_{n - 1}) \to 2 / \pi$,
   $n E_{n - 1} / E_n \to \pi / 2$, and $n (n - 1) E_{n - 2} / E_n \to (\pi / 2)^2$.
-* `Nat.eulerZigzag_div_factorial_zero_ne`, `Nat.exists_eulerZigzag_ratio_witness`:
-  sharpness and non-vacuity witnesses.
+* `Nat.eulerZigzag_div_factorial_zero_ne`: sharpness witness at `n = 0`.
+
+## References
+
+* Ran Pan, Jeffrey Remmel, *Counting alternating permutations with restricted prefix and
+  suffix*, arXiv:2502.10727 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,9 +595,9 @@ theorem eulerZigzag_div_factorial_zero_ne :
     simpa using hlt
   exact hgt.ne
 
-/-- Non-vacuity witness for the Euler zigzag ratio at `n = 3`:
-`1 ≤ 3` and `E_3 / (3 * E_2) = 2 / 3 < 1`. -/
-theorem exists_eulerZigzag_ratio_witness :
+-- Non-vacuity witness for the Euler zigzag ratio at `n = 3`:
+-- `1 ≤ 3` and `E_3 / (3 * E_2) = 2 / 3 < 1`.
+example :
     ∃ n : ℕ, 1 ≤ n ∧
       (eulerZigzag n : ℝ) / ((n : ℝ) * (eulerZigzag (n - 1) : ℝ)) < 1 :=
   ⟨3, by omega, by norm_num [eulerZigzag_three, eulerZigzag_two]⟩

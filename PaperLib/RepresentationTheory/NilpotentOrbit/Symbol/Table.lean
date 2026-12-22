@@ -42,6 +42,11 @@ closed column-by-column additive table formula.
   `Nat.Partition.tableSymbol_zero`, `Nat.Partition.tableSymbol_top_length`,
   `Nat.Partition.tableSymbol_bot_length`, `Nat.Partition.classicalSymbolB_eq_tableSymbol`,
   `Nat.Partition.classicalSymbolC_eq_tableSymbol`, `Nat.Partition.classicalSymbolD_eq_tableSymbol`.
+
+## References
+
+* Bao Shou, Qiao Wu, *Construction of the Symbol Invariant of Partition*, arXiv:1708.07090
+  (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

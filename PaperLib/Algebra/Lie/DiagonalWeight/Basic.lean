@@ -52,6 +52,12 @@ series, center, and concrete witnesses.
   `DiagonalWeight.not_isLieAbelian_real_one_two_two_zero`,
   `DiagonalWeight.not_isNilpotent_real_one_two_two_zero`,
   `DiagonalWeight.center_real_one_two_two_zero_toSubmodule`.
+
+## References
+
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -455,10 +461,10 @@ theorem mem_derivedSeries_one_iff_of_ne_zero {K : Type*} [Field K] {w : Fin n �
 isomorphic to `Fin n → R`. -/
 def derivedSeriesOneEquivFunOfIsUnit {w : Fin n → R} (hw : ∀ i, IsUnit (w i)) :
     (derivedSeries R (DiagonalWeight R w) 1) ≃ₗ[R] (Fin n → R) where
-  toFun x := x.1.ab
+  toFun x := x.val.ab
   invFun v := ⟨⟨v, 0⟩, (mem_derivedSeries_one_iff_of_isUnit hw _).mpr rfl⟩
   left_inv x := Subtype.ext (by
-    have hscale : x.1.scale = 0 := (mem_derivedSeries_one_iff_of_isUnit hw x.1).mp x.2
+    have hscale : x.val.scale = 0 := (mem_derivedSeries_one_iff_of_isUnit hw x.val).mp x.property
     ext i <;> simp [hscale])
   right_inv _ := rfl
   map_add' _ _ := rfl

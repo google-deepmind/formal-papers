@@ -58,6 +58,12 @@ and `PaperLib.Combinatorics.Digraph.RobustExpander`:
 ## Formalization notes
 
 None.
+
+## References
+
+* Jiangdong Ai, Gregory Gutin, Xiangzhou Liu, Anders Yeo, Yacong Zhou, *Feedback vertex sets of
+  digraphs with bounded maximum degree*, arXiv:2512.01676 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -79,9 +85,9 @@ variable {V W : Type*}
 
 /-- Every induced subdigraph has vertex total degree bounded by that of the ambient digraph. -/
 theorem totalDegree_induce_le [Fintype V] (D : Digraph V) (S : Set V) [Fintype S] (v : S) :
-    (D.induce S).totalDegree v ≤ D.totalDegree v.1 := by
+    (D.induce S).totalDegree v ≤ D.totalDegree v.val := by
   classical
-  have hout : (D.induce S).outDegree v ≤ D.outDegree v.1 := by
+  have hout : (D.induce S).outDegree v ≤ D.outDegree v.val := by
     rw [outDegree_eq_card_filter, outDegree_eq_card_filter]
     refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
     · intro w hw
@@ -89,7 +95,7 @@ theorem totalDegree_induce_le [Fintype V] (D : Digraph V) (S : Set V) [Fintype S
         induce_adj] at hw ⊢
       exact hw
     · intro a _ b _ h; exact Subtype.ext h
-  have hin : (D.induce S).inDegree v ≤ D.inDegree v.1 := by
+  have hin : (D.induce S).inDegree v ≤ D.inDegree v.val := by
     rw [inDegree_eq_card_filter, inDegree_eq_card_filter]
     refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
     · intro u hu
@@ -104,7 +110,7 @@ theorem totalDegree_induce_le [Fintype V] (D : Digraph V) (S : Set V) [Fintype S
 theorem maxTotalDegree_induce_le [Fintype V] (D : Digraph V) (S : Set V) [Fintype S] :
     (D.induce S).maxTotalDegree ≤ D.maxTotalDegree :=
   maxTotalDegree_le_iff.mpr fun v ↦
-    (D.totalDegree_induce_le S v).trans (D.totalDegree_le_maxTotalDegree v.1)
+    (D.totalDegree_induce_le S v).trans (D.totalDegree_le_maxTotalDegree v.val)
 
 /-- Twice the arc count of a finite digraph equals the sum of total degrees. -/
 theorem sum_totalDegree_eq_two_mul_arcCount [Fintype V] (D : Digraph V) :
@@ -174,7 +180,7 @@ theorem IsFeedbackVertexSet.subset {D : Digraph V} {S T : Set V}
     (hST : S ⊆ T) (hS : D.IsFeedbackVertexSet S) : D.IsFeedbackVertexSet T := by
   rw [isFeedbackVertexSet_iff] at hS ⊢
   let φ : (D.induce Tᶜ).Hom (D.induce Sᶜ) :=
-    { toFun := fun v ↦ ⟨v.1, fun hv ↦ v.2 (hST hv)⟩
+    { toFun := fun v ↦ ⟨v.val, fun hv ↦ v.property (hST hv)⟩
       map_rel' := fun hadj ↦ by
         rw [induce_adj] at hadj ⊢
         exact hadj }
@@ -196,7 +202,7 @@ theorem Hom.isFeedbackVertexSet_preimage {D : Digraph V} {E : Digraph W} (φ : D
     {S : Set W} (hS : E.IsFeedbackVertexSet S) : D.IsFeedbackVertexSet (φ ⁻¹' S) := by
   rw [isFeedbackVertexSet_iff] at hS ⊢
   let ψ : (D.induce (φ ⁻¹' S)ᶜ).Hom (E.induce Sᶜ) :=
-    { toFun := fun v ↦ ⟨φ v.1, v.2⟩
+    { toFun := fun v ↦ ⟨φ v.val, v.property⟩
       map_rel' := fun hadj ↦ by
         rw [induce_adj] at hadj ⊢
         exact φ.map_rel hadj }
@@ -230,12 +236,12 @@ theorem IsFeedbackVertexSet.of_feedbackArcSet_vertexCover {D : Digraph V} (hD : 
     refine ⟨hab, ?_⟩
     rw [ofArcSet_adj]
     intro hmem
-    have hne : a.1 ≠ b.1 := hD.ne_of_adj hab
-    have hadj : (ofArcSet E).toSimpleGraphInclusive.Adj a.1 b.1 :=
+    have hne : a.val ≠ b.val := hD.ne_of_adj hab
+    have hadj : (ofArcSet E).toSimpleGraphInclusive.Adj a.val b.val :=
       ⟨hne, Or.inl hmem⟩
     rcases hS hadj with ha | hb
-    · exact a.2 ha
-    · exact b.2 hb
+    · exact a.property ha
+    · exact b.property hb
   exact (hE.isAcyclic_sdiff.induce Sᶜ).anti hle
 
 /-- If `D.IsFeedbackVertexSet S` and `T` is a set of vertices, then `S ∪ T` is a feedback vertex
@@ -245,8 +251,8 @@ theorem isFeedbackVertexSet_union_iff_induce {D : Digraph V} {S T : Set V} :
       (D.induce Tᶜ).IsFeedbackVertexSet (Subtype.val ⁻¹' S) := by
   rw [isFeedbackVertexSet_iff, isFeedbackVertexSet_iff]
   let φ : (D.induce (S ∪ T)ᶜ).Iso ((D.induce Tᶜ).induce (Subtype.val ⁻¹' S)ᶜ) :=
-    { toFun := fun v ↦ ⟨⟨v.1, fun hT ↦ v.2 (Or.inr hT)⟩, fun hS ↦ v.2 (Or.inl hS)⟩
-      invFun := fun v ↦ ⟨v.1.1, fun hST ↦ hST.elim v.2 v.1.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val, fun hT ↦ v.property (Or.inr hT)⟩, fun hS ↦ v.property (Or.inl hS)⟩
+      invFun := fun v ↦ ⟨v.val.val, fun hST ↦ hST.elim v.property v.val.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       map_rel_iff' := by intro a b; simp [induce_adj] }
@@ -261,7 +267,7 @@ theorem isFeedbackVertexSet_iff_forall_wcc {D : Digraph V} {S : Set V} :
   · intro hS W
     rw [isFeedbackVertexSet_iff] at hS ⊢
     let φ : ((D.induce W.carrier).induce (Subtype.val ⁻¹' S)ᶜ).Hom (D.induce Sᶜ) :=
-      { toFun := fun v ↦ ⟨v.1.1, v.2⟩
+      { toFun := fun v ↦ ⟨v.val.val, v.property⟩
         map_rel' := fun hadj ↦ by
           rw [induce_adj, induce_adj] at hadj
           exact induce_adj.mpr hadj }
@@ -270,36 +276,37 @@ theorem isFeedbackVertexSet_iff_forall_wcc {D : Digraph V} {S : Set V} :
     rw [isFeedbackVertexSet_iff]
     intro v hvv
     have hlift_base : ∀ {a b : (Sᶜ : Set V)},
-        TransGen (D.induce Sᶜ).Adj a b → TransGen D.Adj a.1 b.1 := by
+        TransGen (D.induce Sᶜ).Adj a b → TransGen D.Adj a.val b.val := by
       intro a b hab
       induction hab with
       | single h => exact .single (induce_adj.mp h)
       | tail _ h ih => exact ih.tail (induce_adj.mp h)
     have hlift : ∀ {a b : (Sᶜ : Set V)},
         (hab : TransGen (D.induce Sᶜ).Adj a b) →
-        (ha : a.1 ∈ (D.toWCC v.1).carrier) →
-        TransGen ((D.induce (D.toWCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-          ⟨⟨a.1, ha⟩, a.2⟩
-          ⟨⟨b.1, (toWCC_eq_of_reflTransGen (hlift_base hab).to_reflTransGen).symm.trans ha⟩,
-            b.2⟩ := by
+        (ha : a.val ∈ (D.toWCC v.val).carrier) →
+        TransGen ((D.induce (D.toWCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+          ⟨⟨a.val, ha⟩, a.property⟩
+          ⟨⟨b.val, (toWCC_eq_of_reflTransGen (hlift_base hab).to_reflTransGen).symm.trans ha⟩,
+            b.property⟩ := by
       intro a b hab ha
       induction hab with
       | @single y h =>
-        have hadj : ((D.induce (D.toWCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-            ⟨⟨a.1, ha⟩, a.2⟩
-            ⟨⟨y.1, (toWCC_eq_of_adj (induce_adj.mp h)).symm.trans ha⟩, y.2⟩ := by
+        have hadj : ((D.induce (D.toWCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+            ⟨⟨a.val, ha⟩, a.property⟩
+            ⟨⟨y.val, (toWCC_eq_of_adj (induce_adj.mp h)).symm.trans ha⟩, y.property⟩ := by
           rw [induce_adj, induce_adj]
           exact induce_adj (D := D) (S := Sᶜ) |>.mp h
         exact .single hadj
       | @tail y z h1 h2 ih =>
-        have hadj : ((D.induce (D.toWCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-            ⟨⟨y.1, (toWCC_eq_of_reflTransGen (hlift_base h1).to_reflTransGen).symm.trans ha⟩, y.2⟩
-            ⟨⟨z.1, (toWCC_eq_of_reflTransGen
-              (hlift_base (h1.tail h2)).to_reflTransGen).symm.trans ha⟩, z.2⟩ := by
+        have hadj : ((D.induce (D.toWCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+            ⟨⟨y.val, (toWCC_eq_of_reflTransGen
+                (hlift_base h1).to_reflTransGen).symm.trans ha⟩, y.property⟩
+            ⟨⟨z.val, (toWCC_eq_of_reflTransGen
+              (hlift_base (h1.tail h2)).to_reflTransGen).symm.trans ha⟩, z.property⟩ := by
           rw [induce_adj, induce_adj]
           exact induce_adj (D := D) (S := Sᶜ) |>.mp h2
         exact ih.tail hadj
-    exact hW (D.toWCC v.1) ⟨⟨v.1, rfl⟩, v.2⟩ (hlift hvv rfl)
+    exact hW (D.toWCC v.val) ⟨⟨v.val, rfl⟩, v.property⟩ (hlift hvv rfl)
 
 /-- A vertex set `S` is a feedback vertex set of `D` if and only if its restriction to every
 strongly connected component of `D` is a feedback vertex set of that component. -/
@@ -310,7 +317,7 @@ theorem isFeedbackVertexSet_iff_forall_scc {D : Digraph V} {S : Set V} :
   · intro hS C
     rw [isFeedbackVertexSet_iff] at hS ⊢
     let φ : ((D.induce C.carrier).induce (Subtype.val ⁻¹' S)ᶜ).Hom (D.induce Sᶜ) :=
-      { toFun := fun v ↦ ⟨v.1.1, v.2⟩
+      { toFun := fun v ↦ ⟨v.val.val, v.property⟩
         map_rel' := fun hadj ↦ by
           rw [induce_adj, induce_adj] at hadj
           exact induce_adj.mpr hadj }
@@ -319,43 +326,43 @@ theorem isFeedbackVertexSet_iff_forall_scc {D : Digraph V} {S : Set V} :
     rw [isFeedbackVertexSet_iff]
     intro v hvv
     have hlift_base : ∀ {a b : (Sᶜ : Set V)},
-        TransGen (D.induce Sᶜ).Adj a b → TransGen D.Adj a.1 b.1 := by
+        TransGen (D.induce Sᶜ).Adj a b → TransGen D.Adj a.val b.val := by
       intro a b hab
       induction hab with
       | single h => exact .single (induce_adj.mp h)
       | tail _ h ih => exact ih.tail (induce_adj.mp h)
     have hpath : ∀ {a b : (Sᶜ : Set V)},
         (hab : TransGen (D.induce Sᶜ).Adj a b) →
-        (ha : a.1 ∈ (D.toSCC v.1).carrier) →
-        (hbv : ReflTransGen D.Adj b.1 v.1) →
-        TransGen ((D.induce (D.toSCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-          ⟨⟨a.1, ha⟩, a.2⟩
-          ⟨⟨b.1, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.1)
-            (hlift_base hab).to_reflTransGen hbv⟩, b.2⟩ := by
+        (ha : a.val ∈ (D.toSCC v.val).carrier) →
+        (hbv : ReflTransGen D.Adj b.val v.val) →
+        TransGen ((D.induce (D.toSCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+          ⟨⟨a.val, ha⟩, a.property⟩
+          ⟨⟨b.val, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.val)
+            (hlift_base hab).to_reflTransGen hbv⟩, b.property⟩ := by
       intro a b hab
       induction hab with
       | @single y h =>
         intro ha hyv
-        have hadj : ((D.induce (D.toSCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-            ⟨⟨a.1, ha⟩, a.2⟩
-            ⟨⟨y.1, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.1)
-              (hlift_base (.single h)).to_reflTransGen hyv⟩, y.2⟩ := by
+        have hadj : ((D.induce (D.toSCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+            ⟨⟨a.val, ha⟩, a.property⟩
+            ⟨⟨y.val, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.val)
+              (hlift_base (.single h)).to_reflTransGen hyv⟩, y.property⟩ := by
           rw [induce_adj, induce_adj]
           exact induce_adj (D := D) (S := Sᶜ) |>.mp h
         exact .single hadj
       | @tail y z h1 h2 ih =>
         intro ha hzv
-        have hyv : ReflTransGen D.Adj y.1 v.1 := ReflTransGen.head (induce_adj.mp h2) hzv
-        have hadj : ((D.induce (D.toSCC v.1).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
-            ⟨⟨y.1, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.1)
-              (hlift_base h1).to_reflTransGen hyv⟩, y.2⟩
-            ⟨⟨z.1, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.1)
-              (hlift_base (h1.tail h2)).to_reflTransGen hzv⟩, z.2⟩ := by
+        have hyv : ReflTransGen D.Adj y.val v.val := ReflTransGen.head (induce_adj.mp h2) hzv
+        have hadj : ((D.induce (D.toSCC v.val).carrier).induce (Subtype.val ⁻¹' S)ᶜ).Adj
+            ⟨⟨y.val, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.val)
+              (hlift_base h1).to_reflTransGen hyv⟩, y.property⟩
+            ⟨⟨z.val, SCC.mem_carrier_of_reflTransGen_between ha (SCC.mem_carrier_self D v.val)
+              (hlift_base (h1.tail h2)).to_reflTransGen hzv⟩, z.property⟩ := by
           rw [induce_adj, induce_adj]
           exact induce_adj (D := D) (S := Sᶜ) |>.mp h2
         exact (ih ha hyv).tail hadj
-    exact hC (D.toSCC v.1) ⟨⟨v.1, SCC.mem_carrier_self D v.1⟩, v.2⟩
-      (hpath hvv (SCC.mem_carrier_self D v.1) .refl)
+    exact hC (D.toSCC v.val) ⟨⟨v.val, SCC.mem_carrier_self D v.val⟩, v.property⟩
+      (hpath hvv (SCC.mem_carrier_self D v.val) .refl)
 
 end FeedbackVertexSet
 
@@ -763,14 +770,14 @@ theorem feedbackVertexNumber_cycle_fin_three :
       rw [isFeedbackVertexSet_iff]
       intro v hvv
       have hstep : ∀ {a b : ({0}ᶜ : Set (Fin 3))},
-          (C.induce {0}ᶜ).Adj a b → a.1.val < b.1.val := by
+          (C.induce {0}ᶜ).Adj a b → a.val.val < b.val.val := by
         intro a b hab
         rw [induce_adj, hC_adj] at hab
-        have ha : a.1 ≠ 0 := a.2
-        have hb : b.1 ≠ 0 := b.2
+        have ha : a.val ≠ 0 := a.property
+        have hb : b.val ≠ 0 := b.property
         omega
       have htrans : ∀ {a b : ({0}ᶜ : Set (Fin 3))},
-          TransGen (C.induce {0}ᶜ).Adj a b → a.1.val < b.1.val := by
+          TransGen (C.induce {0}ᶜ).Adj a b → a.val.val < b.val.val := by
         intro a b hab
         induction hab with
         | single h => exact hstep h

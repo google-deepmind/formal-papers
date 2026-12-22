@@ -116,8 +116,8 @@ def regularSurfaceSideParam {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k : Fin (4 * g)
         extGeodesicSegment_inl_inl, geodesicSegment_eq_image_geodesicBetween,
         regularSurfacePolygon_dist_side hg k]
       exact ⟨(t : ℝ) * regularSurfaceSideLen hg,
-        ⟨mul_nonneg t.2.1 (regularSurfaceSideLen_pos hg).le,
-          (mul_le_of_le_one_left (regularSurfaceSideLen_pos hg).le t.2.2)⟩, rfl⟩
+        ⟨mul_nonneg t.property.1 (regularSurfaceSideLen_pos hg).le,
+          (mul_le_of_le_one_left (regularSurfaceSideLen_pos hg).le t.property.2)⟩, rfl⟩
     rw [← CompactConvexPolygon.carrier_toConvexPolygon]
     exact P.toConvexPolygon.side_subset_carrier k
       (CompactConvexPolygon.side_toConvexPolygon P k ▸ hmem)⟩
@@ -140,8 +140,8 @@ theorem regularSurfaceSideParam_mem_side {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k 
     CompactConvexPolygon.vertex_toConvexPolygon, extGeodesicSegment_inl_inl,
     geodesicSegment_eq_image_geodesicBetween, regularSurfacePolygon_dist_side hg k]
   exact ⟨(t : ℝ) * regularSurfaceSideLen hg,
-    ⟨mul_nonneg t.2.1 (regularSurfaceSideLen_pos hg).le,
-      mul_le_of_le_one_left (regularSurfaceSideLen_pos hg).le t.2.2⟩, rfl⟩
+    ⟨mul_nonneg t.property.1 (regularSurfaceSideLen_pos hg).le,
+      mul_le_of_le_one_left (regularSurfaceSideLen_pos hg).le t.property.2⟩, rfl⟩
 
 /-- At `t = 0`, `regularSurfaceSideParam hg k` equals `vertex k`. -/
 @[simp]
@@ -199,7 +199,7 @@ private def boundaryPieceFun {g : ℕ} [NeZero g] (hg : 2 ≤ g) (x : ℝ) :
 private theorem boundaryPieceFun_eq_sideParam {g : ℕ} [NeZero g] (hg : 2 ≤ g) (k : Fin (4 * g))
     (t : Icc (0 : ℝ) 1) :
     boundaryPieceFun hg ((k : ℝ) + (t : ℝ)) = regularSurfaceSideParam hg k t := by
-  have hk0 : 0 ≤ (k : ℝ) + (t : ℝ) := add_nonneg (Nat.cast_nonneg _) t.2.1
+  have hk0 : 0 ≤ (k : ℝ) + (t : ℝ) := add_nonneg (Nat.cast_nonneg _) t.property.1
   have h1val : (1 : Fin (4 * g)).val = 1 := by
     change 1 % (4 * g) = 1; exact Nat.mod_eq_of_lt (by have := NeZero.pos g; omega)
   by_cases ht1 : (t : ℝ) = 1
@@ -228,11 +228,11 @@ private theorem boundaryPieceFun_eq_sideParam {g : ℕ} [NeZero g] (hg : 2 ≤ g
       rw [regularSurfaceSideParam_zero, regularSurfaceSideParam_one]
       congr 1; ext
       simp only [Fin.val_add, h1val, hkmax, Nat.mod_self]
-  · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht1
+  · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
     have hfl : ⌊(k : ℝ) + (t : ℝ)⌋₊ = k.val := by
       rw [Nat.floor_eq_iff hk0]
-      exact ⟨by linarith [t.2.1], by linarith⟩
-    have hfl_lt : ⌊(k : ℝ) + (t : ℝ)⌋₊ < 4 * g := hfl.symm ▸ k.2
+      exact ⟨by linarith [t.property.1], by linarith⟩
+    have hfl_lt : ⌊(k : ℝ) + (t : ℝ)⌋₊ < 4 * g := hfl.symm ▸ k.isLt
     simp only [boundaryPieceFun, hk0, hfl_lt, ↓reduceDIte]
     congr 1
     · exact Fin.ext hfl
@@ -251,7 +251,7 @@ private theorem continuousOn_boundaryPieceFun {g : ℕ} [NeZero g] (hg : 2 ≤ g
       (isometry_geodesicLine _).continuous.comp
         ((continuous_id.sub continuous_const).mul continuous_const)
     rw [continuousOn_iff_continuous_domRestrict]
-    refine Continuous.subtype_mk (hcont.comp continuous_subtype_val |>.congr fun ⟨x, hx⟩ ↦ ?_) _
+    refine Continuous.subtype_mk (hcont.comp continuous_subtypeVal |>.congr fun ⟨x, hx⟩ ↦ ?_) _
     have ht_mem : x - (k : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hx.1, by linarith [hx.2]⟩
     have h1 := boundaryPieceFun_eq_sideParam hg k ⟨x - (k : ℝ), ht_mem⟩
     have hx_eq : (k : ℝ) + (x - (k : ℝ)) = x := by ring
@@ -332,8 +332,8 @@ private def regularSurfaceBoundaryCircleHomeo {g : ℕ} [NeZero g] (hg : 2 ≤ g
       (β u : ℍ) ∈ (regularSurfacePolygon hg).side k := by
     intro u
     set a := (AddCircle.homeomorphCircle hT_pos.ne').symm u
-    set x : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a).1
-    have hx : x ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a).2
+    set x : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a).val
+    have hx : x ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a).property
     have ha : (x : AddCircle (4 * g : ℝ)) = a := AddCircle.coe_equivIco
     have hx_lt : ⌊x⌋₊ < 4 * g := by
       have : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le hx.1
@@ -359,18 +359,18 @@ private def regularSurfaceBoundaryCircleHomeo {g : ℕ} [NeZero g] (hg : 2 ≤ g
       simpa only [Submonoid.unitSphere, Submonoid.mem_mk, Subsemigroup.mem_mk] using hm⟩
   have hψ_cont : Continuous ψFun :=
     Continuous.subtype_mk
-      (continuous_subtype_val.comp (e₀.continuous.comp
+      (continuous_subtypeVal.comp (e₀.continuous.comp
         (hβ_cont.comp (AddCircle.homeomorphCircle hT_pos.ne').symm.continuous))) _
   have hβ_inj : Function.Injective β := by
     intro u₁ u₂ hu
     apply (AddCircle.homeomorphCircle hT_pos.ne').symm.injective
     set a₁ := (AddCircle.homeomorphCircle hT_pos.ne').symm u₁
     set a₂ := (AddCircle.homeomorphCircle hT_pos.ne').symm u₂
-    set x₁ : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a₁).1
-    have hx₁ : x₁ ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a₁).2
+    set x₁ : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a₁).val
+    have hx₁ : x₁ ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a₁).property
     have ha₁ : (x₁ : AddCircle (4 * g : ℝ)) = a₁ := AddCircle.coe_equivIco
-    set x₂ : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a₂).1
-    have hx₂ : x₂ ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a₂).2
+    set x₂ : ℝ := (AddCircle.equivIco (4 * g : ℝ) 0 a₂).val
+    have hx₂ : x₂ ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := (AddCircle.equivIco (4 * g : ℝ) 0 a₂).property
     have ha₂ : (x₂ : AddCircle (4 * g : ℝ)) = a₂ := AddCircle.coe_equivIco
     change β_add a₁ = β_add a₂ at hu
     dsimp only [β_add] at hu
@@ -420,7 +420,7 @@ private def regularSurfaceBoundaryCircleHomeo {g : ℕ} [NeZero g] (hg : 2 ≤ g
           have hts := geodesicLine_injective _ (heq_end.trans hgeod)
           have : (t₂ : ℝ) = 1 := by nlinarith
           linarith
-      · have ht1_pos : 0 < (t₁ : ℝ) := lt_of_le_of_ne t₁.2.1 (Ne.symm ht10)
+      · have ht1_pos : 0 < (t₁ : ℝ) := lt_of_le_of_ne t₁.property.1 (Ne.symm ht10)
         have ht1_lt : (t₁ : ℝ) < 1 := sub_lt_iff_lt_add'.2 (Nat.lt_floor_add_one x₁)
         have hne0 :
             P.toConvexPolygon.vertex k₁ ≠ .inl (regularSurfaceSideParam hg k₁ t₁ : ℍ) := by
@@ -497,10 +497,10 @@ private def regularSurfaceBoundaryCircleHomeo {g : ℕ} [NeZero g] (hg : 2 ≤ g
           ← hlast, boundaryPieceFun_eq_sideParam hg k t, ← hz_eq]
       · have hmem : (k : ℝ) + (t : ℝ) ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := by
           rw [zero_add]
-          refine ⟨add_nonneg (Nat.cast_nonneg _) t.2.1, lt_of_le_of_ne ?_ hlast⟩
-          have : (k.val + 1 : ℕ) ≤ 4 * g := k.2
+          refine ⟨add_nonneg (Nat.cast_nonneg _) t.property.1, lt_of_le_of_ne ?_ hlast⟩
+          have : (k.val + 1 : ℕ) ≤ 4 * g := k.isLt
           have : (k : ℝ) + 1 ≤ (4 * g : ℝ) := by exact_mod_cast this
-          linarith [t.2.2]
+          linarith [t.property.2]
         dsimp only [β_add]
         rw [AddCircle.liftIco_coe_apply hmem, boundaryPieceFun_eq_sideParam hg k t, ← hz_eq]
     rw [hβu]; simp [z]
@@ -532,10 +532,10 @@ private theorem regularSurfaceBoundaryCircleHomeo_apply {g : ℕ} [NeZero g] (hg
       ← boundaryPieceFun_period hg, zero_add, ← hlast, boundaryPieceFun_eq_sideParam hg k t]
   · have hmem : x ∈ Ico (0 : ℝ) (0 + (4 * g : ℝ)) := by
       rw [zero_add]
-      refine ⟨add_nonneg (Nat.cast_nonneg _) t.2.1, lt_of_le_of_ne ?_ hlast⟩
-      have : (k.val + 1 : ℕ) ≤ 4 * g := k.2
+      refine ⟨add_nonneg (Nat.cast_nonneg _) t.property.1, lt_of_le_of_ne ?_ hlast⟩
+      have : (k.val + 1 : ℕ) ≤ 4 * g := k.isLt
       have : (k : ℝ) + 1 ≤ (4 * g : ℝ) := by exact_mod_cast this
-      linarith [t.2.2]
+      linarith [t.property.2]
     rw [AddCircle.liftIco_coe_apply hmem, boundaryPieceFun_eq_sideParam hg k t]
 
 /-- Explicit homeomorphism `closedBall (0 : ℂ) 1 ≃ₜ (regularSurfacePolygon hg).carrier` carrying
@@ -622,7 +622,7 @@ theorem regularSurfacePolygonHomeomorphClosedBall_mem_interior_iff {g : ℕ} [Ne
   have hmem_ball : ∀ z : closedBall (0 : ℂ) 1,
       (z : ℂ) ∈ ball (0 : ℂ) 1 ↔ (z : ℂ) ∉ sphere (0 : ℂ) 1 := fun z ↦ by
     rw [mem_ball_zero_iff, mem_sphere_zero_iff_norm]
-    exact ⟨ne_of_lt, lt_of_le_of_ne (mem_closedBall_zero_iff.1 z.2)⟩
+    exact ⟨ne_of_lt, lt_of_le_of_ne (mem_closedBall_zero_iff.1 z.property)⟩
   rw [hmem_ball, hmem_ball, hsph]
 
 /-- **Side-pairing compatibility on `polygonArc`**: the side-pairing map `σ.map k` identifies the
@@ -644,7 +644,7 @@ theorem regularSurfacePolygonHomeomorphClosedBall_pair_compatibility {g : ℕ} [
 /-- Helper identifying the `k`-th entry of `orientableWord g`. -/
 private theorem orientableWord_getElem (g : ℕ) (k : Fin (4 * g)) :
     (Homeomorph.MappingClassGroup.orientableWord g)[k.val]'(by
-      rw [Homeomorph.MappingClassGroup.orientableWord_length]; exact k.2) =
+      rw [Homeomorph.MappingClassGroup.orientableWord_length]; exact k.isLt) =
       if k.val % 4 = 0 then (2 * (k.val / 4), true)
       else if k.val % 4 = 1 then (2 * (k.val / 4) + 1, true)
       else if k.val % 4 = 2 then (2 * (k.val / 4), false)
@@ -658,7 +658,7 @@ private theorem orientableWord_getElem (g : ℕ) (k : Fin (4 * g)) :
   have haux : ∀ (m : ℕ) (j : Fin (4 * m)),
       ((List.range m).flatMap fun i ↦
         [(2 * i, true), (2 * i + 1, true), (2 * i, false), (2 * i + 1, false)])[j.val]'(by
-          rw [hlen m]; exact j.2) =
+          rw [hlen m]; exact j.isLt) =
         if j.val % 4 = 0 then (2 * (j.val / 4), true)
         else if j.val % 4 = 1 then (2 * (j.val / 4) + 1, true)
         else if j.val % 4 = 2 then (2 * (j.val / 4), false)
@@ -674,7 +674,7 @@ private theorem orientableWord_getElem (g : ℕ) (k : Fin (4 * g)) :
             [(2 * i, true), (2 * i + 1, true), (2 * i, false), (2 * i + 1, false)]) ++
           [(2 * m, true), (2 * m + 1, true), (2 * m, false), (2 * m + 1, false)] := by
         rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-      refine (hget hflat j.val (by rw [hlen (m + 1)]; exact j.2)).trans ?_
+      refine (hget hflat j.val (by rw [hlen (m + 1)]; exact j.isLt)).trans ?_
       by_cases hlt : j.val < 4 * m
       · rw [List.getElem_append_left (by rw [hlen m]; exact hlt)]
         exact ih ⟨j.val, hlt⟩
@@ -686,7 +686,7 @@ private theorem orientableWord_getElem (g : ℕ) (k : Fin (4 * g)) :
         rcases hmod with h | h | h | h <;>
           simp [h, hq, show j.val % 4 = j.val - 4 * m by omega]
   exact (hget (Homeomorph.MappingClassGroup.orientableWord_def g) k.val
-    (by rw [Homeomorph.MappingClassGroup.orientableWord_length]; exact k.2)).trans (haux g k)
+    (by rw [Homeomorph.MappingClassGroup.orientableWord_length]; exact k.isLt)).trans (haux g k)
 
 /-- **Topological identification with `PolygonQuotient (orientableWord g)`**: the hyperbolic
 surface `HyperbolicSurface hg` is explicitly homeomorphic to `PolygonQuotient (orientableWord g)`.
@@ -723,9 +723,9 @@ def polygonQuotientOrientableHomeomorphHyperbolicSurface {g : ℕ} [NeZero g] (h
       have hi_ne : i₁ ≠ i₂ := fun h ↦ hne (Fin.ext (by simpa [i₁, i₂] using congrArg Fin.val h))
       have he1 := orientableWord_getElem g i₁
       have he2 := orientableWord_getElem g i₂
-      have hpair_eq : i₂ = commutatorPair g i₁ ∧ w[k₁.1].2 ≠ w[k₂.1].2 := by
-        have hval1 : w[k₁.1] = w[i₁.val]'(by rw [hwlen]; exact i₁.2) := rfl
-        have hval2 : w[k₂.1] = w[i₂.val]'(by rw [hwlen]; exact i₂.2) := rfl
+      have hpair_eq : i₂ = commutatorPair g i₁ ∧ w[k₁.val].2 ≠ w[k₂.val].2 := by
+        have hval1 : w[k₁.val] = w[i₁.val]'(by rw [hwlen]; exact i₁.isLt) := rfl
+        have hval2 : w[k₂.val] = w[i₂.val]'(by rw [hwlen]; exact i₂.isLt) := rfl
         rw [hval1, hval2, he1, he2] at hlab ⊢
         have hm1 : i₁.val % 4 = 0 ∨ i₁.val % 4 = 1 ∨ i₁.val % 4 = 2 ∨ i₁.val % 4 = 3 := by omega
         have hm2 : i₂.val % 4 = 0 ∨ i₂.val % 4 = 1 ∨ i₂.val % 4 = 2 ∨ i₂.val % 4 = 3 := by omega
@@ -778,14 +778,14 @@ def polygonQuotientOrientableHomeomorphHyperbolicSurface {g : ℕ} [NeZero g] (h
           rw [commutatorPair_def]; dsimp only; omega
         have hr : (commutatorPair g i).val % 4 = (i.val % 4 + 2) % 4 := by
           rw [commutatorPair_def]; dsimp only; omega
-        change (w[i.val]'(by rw [hwlen]; exact i.2)).1 =
-          (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).2)).1
+        change (w[i.val]'(by rw [hwlen]; exact i.isLt)).1 =
+          (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).isLt)).1
         rw [he1, he2, hq, hr]
         have hm : i.val % 4 = 0 ∨ i.val % 4 = 1 ∨ i.val % 4 = 2 ∨ i.val % 4 = 3 := by omega
         rcases hm with h | h | h | h <;> simp [h]
       · rw [ha, Homeomorph.MappingClassGroup.polygonArc_cast hwlen]; rfl
-      · have hbool : (w[i.val]'(by rw [hwlen]; exact i.2)).2 ≠
-            (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).2)).2 := by
+      · have hbool : (w[i.val]'(by rw [hwlen]; exact i.isLt)).2 ≠
+            (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).isLt)).2 := by
           have he1 := orientableWord_getElem g i
           have he2 := orientableWord_getElem g (commutatorPair g i)
           have hr : (commutatorPair g i).val % 4 = (i.val % 4 + 2) % 4 := by
@@ -793,8 +793,8 @@ def polygonQuotientOrientableHomeomorphHyperbolicSurface {g : ℕ} [NeZero g] (h
           rw [he1, he2, hr]
           have hm : i.val % 4 = 0 ∨ i.val % 4 = 1 ∨ i.val % 4 = 2 ∨ i.val % 4 = 3 := by omega
           rcases hm with h | h | h | h <;> simp [h]
-        change b = if (w[i.val]'(by rw [hwlen]; exact i.2)).2 =
-            (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).2)).2 then _
+        change b = if (w[i.val]'(by rw [hwlen]; exact i.isLt)).2 =
+            (w[(commutatorPair g i).val]'(by rw [hwlen]; exact (commutatorPair g i).isLt)).2 then _
           else _
         rw [ite_eq_right_iff.2 fun h ↦ absurd h hbool, hb,
           Homeomorph.MappingClassGroup.polygonArc_cast hwlen]; rfl
@@ -836,7 +836,7 @@ def polygonQuotientOrientableHomeomorphHyperbolicSurface {g : ℕ} [NeZero g] (h
           exact Relation.EqvGen.symm _ _ (ih b a hb ha)
         | trans u v z huv hvz ih1 ih2 =>
           intro a b ha hb
-          have hv_mem : v ∈ P.toConvexPolygon.carrier := (hclosed u v huv).1 (ha ▸ (e a).2)
+          have hv_mem : v ∈ P.toConvexPolygon.carrier := (hclosed u v huv).1 (ha ▸ (e a).property)
           exact Relation.EqvGen.trans _ (e.symm ⟨v, hv_mem⟩) _
             (ih1 a _ ha (by simp)) (ih2 _ b (by simp) hb)
       exact hgeneral _ _ h x y rfl rfl

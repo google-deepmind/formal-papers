@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Topology.Defs.Sequences
 public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Topology.UnitInterval
@@ -44,6 +45,11 @@ and orbit convergence, and separating witnesses on $\mathbb{R}$ and $[0, 1]$.
   `IsTContractive.existsUnique_fixedPt_of_iterate_of_compactSpace`, `isTContractionWith_id_half`,
   `not_isTContraction_id`, `tContractionWitnessT`, `tContractionWitnessS`,
   `exists_nontrivial_isTContraction`, `exists_not_isTContraction`: iterate lifting and witnesses.
+
+## References
+
+* A. Beiranvand, S. Moradi, M. Omid, H. Pazandeh, *Two Fixed-Point Theorems For Special
+  Mappings*, arXiv:0903.1504 (2009) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -751,8 +757,8 @@ theorem Function.tendsto_iterate_of_iterate {X : Type*} [TopologicalSpace X] {S 
     (x₀ : X) : Tendsto (fun m ↦ S^[m] x₀) atTop (𝓝 x) := by
   rw [tendsto_atTop']
   intro U hU
-  have hrem : ∀ r : Fin n, ∃ K : ℕ, ∀ k ≥ K, (S^[n])^[k] (S^[r.1] x₀) ∈ U := fun r ↦
-    (tendsto_atTop'.mp (hconv (S^[r.1] x₀))) U hU
+  have hrem : ∀ r : Fin n, ∃ K : ℕ, ∀ k ≥ K, (S^[n])^[k] (S^[r.val] x₀) ∈ U := fun r ↦
+    (tendsto_atTop'.mp (hconv (S^[r.val] x₀))) U hU
   choose K hK using hrem
   refine ⟨n * Finset.univ.sup K, fun m hm ↦ ?_⟩
   have hdiv : Finset.univ.sup K ≤ m / n :=

@@ -18,7 +18,13 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -50,6 +56,11 @@ and `MemComplexCkHolderLoc`, and builds directional and coordinate-list weak der
   `HigherOrderElliptic.memComplexWkpLoc_iff_forall_ball`,
   `HigherOrderElliptic.memComplexCkHolderLoc_iff_isCompactlyContained`.
 * `HigherOrderElliptic.weakLineDerivWkpL`, `HigherOrderElliptic.weakCoordDerivWkpAddL`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,12 +235,10 @@ theorem toLp_injective : Function.Injective (toLp (μ := μ) (Ω := Ω) (p := p)
 
 theorem toLp_ofRealWkp_ae (u : TauCeti.Wkp μ Ω p k) :
     (toLp (ofRealWkp μ Ω p k u) : E → ℂ) =ᵐ[μ.restrict Ω] fun x ↦ (Wkp.value k u x : ℂ) := by
-  have hz : (Wkp.value k (0 : TauCeti.Wkp μ Ω p k) : E → ℝ) =ᵐ[μ.restrict Ω] 0 := by
-    rw [← Wkp.valueL_apply, map_zero]
-    exact Lp.coeFn_zero ℝ p _
+  have hz : ((0 : Lp ℝ p (μ.restrict Ω)) : E → ℝ) =ᵐ[μ.restrict Ω] 0 := Lp.coeFn_zero ℝ p _
   filter_upwards [toLp_ae_eq (ofRealWkp μ Ω p k u), hz] with x hx hz'
   rw [hx]
-  simp [ofRealWkp, hz']
+  simpa [ofRealWkp] using hz'
 
 /-- Canonical `ℂ`-linear lowering map `W^{k+1, p}(Ω, μ; ℂ) →L[ℂ] W^{k, p}(Ω, μ; ℂ)`. -/
 @[expose] def lowerOrderL (k : ℕ) : ComplexWkp μ Ω p (k + 1) →L[ℂ] ComplexWkp μ Ω p k :=
@@ -738,7 +747,7 @@ theorem memComplexLpLoc_iff_forall_ball :
     (t := fun x : s ↦ Metric.ball (x : EuclideanSpace ℝ (Fin N)) (rad x))
     (hs.trans (Set.iUnion₂_subset fun x hx ↦ Set.subset_iUnion
       (fun y : s ↦ Metric.ball (y : EuclideanSpace ℝ (Fin N)) (rad y)) ⟨x, hx⟩))
-    fun x ↦ h x (rad x) (hs_ball x x.2).1 (hs_ball x x.2).2
+    fun x ↦ h x (rad x) (hs_ball x x.property).1 (hs_ball x x.property).2
 
 theorem MemComplexWkpLoc.memComplexLpLoc [Fact (1 ≤ p)] (hu : MemComplexWkpLoc Ω p k u) :
     MemComplexLpLoc Ω p u := fun U hU ↦ by
@@ -776,7 +785,7 @@ theorem memComplexWkpLoc_iff_forall_ball [Fact (1 ≤ p)] :
     intro y hy
     obtain ⟨x, hx, hyx⟩ := Set.mem_iUnion₂.1 (hs hy)
     exact Opens.mem_iSup.2 ⟨⟨x, hx⟩, hy, hyx⟩
-  choose wB hwB using fun x : s ↦ h x (rad x) (hs_ball x x.2).1 (hs_ball x x.2).2
+  choose wB hwB using fun x : s ↦ h x (rad x) (hs_ball x x.property).1 (hs_ball x x.property).2
   let wV : ∀ x : s, ComplexWkp volume (V x) p k := fun x ↦
     ComplexWkp.restrictL inf_le_right k (wB x)
   have hwV_ae : ∀ x : s,

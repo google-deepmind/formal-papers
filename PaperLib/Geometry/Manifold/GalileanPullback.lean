@@ -25,6 +25,11 @@ orientation-preserving diffeomorphisms:
    `symm`) and self-pullback invariance (`GalileanManifold.pullback_eq_self`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marián Fecko, *Galilean and Carrollian Hodge star operators*, arXiv:2206.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,9 +60,9 @@ private lemma covectorOfOneForm_apply {V : Type*} [AddCommGroup V] [Module ℝ V
 
 private def tangentDerivEquiv (f : M ≃ₘ^∞⟮I, I'⟯ M') (x : M) :
     TangentSpace I x ≃L[ℝ] TangentSpace I' (f x) :=
-  ContinuousLinearEquiv.equivOfInverse (mfderiv I I' f x) (mfderiv I' I f.symm (f x))
-    (f.mfderiv_symm_apply_mfderiv_apply (by simp) x)
-    (f.mfderiv_apply_mfderiv_symm_apply (by simp) x)
+  ContinuousLinearEquiv.ofContinuousLinearMap (mfderiv I I' f x) (mfderiv I' I f.symm (f x))
+    (ContinuousLinearMap.ext (f.mfderiv_apply_mfderiv_symm_apply (by simp) x))
+    (ContinuousLinearMap.ext (f.mfderiv_symm_apply_mfderiv_apply (by simp) x))
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [IsManifold I' ∞ M'] in
 private lemma coe_tangentDerivEquiv (f : M ≃ₘ^∞⟮I, I'⟯ M') (x : M) :
@@ -285,9 +290,9 @@ private lemma isGalileanAdaptedBasisAt_map_iff {n : ℕ}
     rw [Module.Basis.orientation_map, ← hD_or,
       (_root_.Orientation.map (Fin (n + 1)) D.toLinearEquiv).injective.eq_iff]
   have hxi_iff :
-      (∀ a : Fin (n + 1), xi'.1 (f x) ![(e.map D.toLinearEquiv) a] = if a = 0 then 1 else 0) ↔
+      (∀ a : Fin (n + 1), xi'.val (f x) ![(e.map D.toLinearEquiv) a] = if a = 0 then 1 else 0) ↔
         (∀ a : Fin (n + 1),
-          (SmoothForm.mpullback f f.contMDiff xi').1 x ![e a] = if a = 0 then 1 else 0) := by
+          (SmoothForm.mpullback f f.contMDiff xi').val x ![e a] = if a = 0 then 1 else 0) := by
     refine forall_congr' fun a ↦ ?_
     rw [SmoothForm.mpullback_apply,
       show (fun i : Fin 1 ↦ mfderiv I I' f x ((![e a] : Fin 1 → _) i)) =
@@ -314,7 +319,7 @@ def GalileanManifold.pullback {n : ℕ}
   xi := SmoothForm.mpullback f f.contMDiff G'.xi
   xi_ne_zero x h0 := by
     apply G'.xi_ne_zero (f x); ext w
-    have h1 : (SmoothForm.mpullback f f.contMDiff G'.xi).1 x
+    have h1 : (SmoothForm.mpullback f f.contMDiff G'.xi).val x
         (fun i ↦ (tangentDerivEquiv f x).symm (w i)) = 0 := by
       rw [h0]; rfl
     rw [SmoothForm.mpullback_apply] at h1
@@ -325,15 +330,15 @@ def GalileanManifold.pullback {n : ℕ}
   h_symm x _ _ := G'.h_symm (f x) _ _
   h_smooth := contMDiffAt_pullbackCotensor G'.h_smooth f
   h_ker_xi x α := by
-    have hxi_eq : (covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).1 x)).comp
-        (mfderiv I' I f.symm (f x)) = covectorOfOneForm (G'.xi.1 (f x)) := by
+    have hxi_eq : (covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).val x)).comp
+        (mfderiv I' I f.symm (f x)) = covectorOfOneForm (G'.xi.val (f x)) := by
       ext w
-      change covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).1 x)
-        ((tangentDerivEquiv f x).symm w) = covectorOfOneForm (G'.xi.1 (f x)) w
+      change covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).val x)
+        ((tangentDerivEquiv f x).symm w) = covectorOfOneForm (G'.xi.val (f x)) w
       rw [covectorOfOneForm_apply, covectorOfOneForm_apply, SmoothForm.mpullback_apply]
       congr 1; ext i; fin_cases i; exact (tangentDerivEquiv f x).apply_symm_apply w
     rw [pullbackCotensorAt_apply]
-    change G'.h (f x) ((covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).1 x)).comp
+    change G'.h (f x) ((covectorOfOneForm ((SmoothForm.mpullback f f.contMDiff G'.xi).val x)).comp
       (mfderiv I' I f.symm (f x))) _ = 0
     rw [hxi_eq]; exact G'.h_ker_xi (f x) _
   exists_adaptedBasis x := by

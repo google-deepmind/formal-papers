@@ -46,13 +46,18 @@ results over finite fields:
 * `PaperLib.Projectivization.affine_coset_preserving_of_ne`
 * `PaperLib.FiniteField.not_exists_semilinear_qLinearized_pow_rel`
 * `PaperLib.FiniteField.not_gcd_pow_sub_one_composite`
+
+## References
+
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib
 
-open Projectivization FiniteField
+open Projectivization _root_.FiniteField
 open scoped LinearAlgebra.Projectivization Projectivization
 
 namespace FiniteField
@@ -262,36 +267,37 @@ theorem affine_coset_preserving_of_qFrob_quot_linear {F E : Type*} [Field F] [Fi
   have hsub_ne : ∀ {c : E}, c ≠ k → c - k ≠ 0 := fun hc ↦ sub_ne_zero.mpr hc
   have hfc_ne : ∀ {c : E}, c ≠ k → f c - f k ≠ 0 := fun hc ↦ sub_ne_zero.mpr (f.injective.ne hc)
   let yk : {c : E // c ≠ k} → Eˣ := fun c ↦
-    Units.mk0 ((f c.1 - f k) / (c.1 - k)) (div_ne_zero (hfc_ne c.2) (hsub_ne c.2))
+    Units.mk0 ((f c.val - f k) / (c.val - k)) (div_ne_zero (hfc_ne c.property) (hsub_ne c.property))
   have hyk_bij : Function.Bijective yk := (Fintype.bijective_iff_injective_and_card yk).mpr
-    ⟨fun c₁ c₂ h12 ↦ Subtype.ext (hinj c₁.2 c₂.2 (congrArg Units.val h12)), Fintype.card_congr
-      { toFun := fun c ↦ Units.mk0 (c.1 - k) (hsub_ne c.2)
+    ⟨fun c₁ c₂ h12 ↦ Subtype.ext (hinj c₁.property c₂.property
+        (congrArg Units.val h12)), Fintype.card_congr
+      { toFun := fun c ↦ Units.mk0 (c.val - k) (hsub_ne c.property)
         invFun := fun z ↦ ⟨k + (z : E), fun h ↦ z.ne_zero (by linear_combination h)⟩
         left_inv := fun _ ↦ Subtype.ext (by simp)
         right_inv := fun _ ↦ Units.ext (by simp) }⟩
   have hΘ_ne : ∀ y : Eˣ, Θk (y : E) ≠ 0 := fun y ↦ by
     obtain ⟨c, hc⟩ := hyk_bij.2 y
-    have hrel_c := hrel c.1 c.2
-    rw [show (f c.1 - f k) / (c.1 - k) = (y : E) from congrArg Units.val hc] at hrel_c
-    rw [← hrel_c]; exact div_ne_zero (pow_ne_zero _ (hfc_ne c.2)) (hsub_ne c.2)
+    have hrel_c := hrel c.val c.property
+    rw [show (f c.val - f k) / (c.val - k) = (y : E) from congrArg Units.val hc] at hrel_c
+    rw [← hrel_c]; exact div_ne_zero (pow_ne_zero _ (hfc_ne c.property)) (hsub_ne c.property)
   let Φk : Eˣ → Eˣ := fun y ↦
     Units.mk0 (Θk (y : E) / (y : E) ^ (q ^ s)) (div_ne_zero (hΘ_ne y) (pow_ne_zero _ y.ne_zero))
   let p : Eˣ →* Eˣ :=
     { toFun := fun z ↦ z ^ (q ^ s - 1), map_one' := one_pow _, map_mul' := fun a b ↦ mul_pow a b _ }
-  have hΦ_yk : ∀ c : {c : E // c ≠ k}, Φk (yk c) = p (Units.mk0 (c.1 - k) (hsub_ne c.2)) :=
+  have hΦ_yk : ∀ c : {c : E // c ≠ k}, Φk (yk c) = p (Units.mk0 (c.val - k) (hsub_ne c.property)) :=
     fun c ↦ Units.ext <| by
       simp only [Φk, p, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_mk0, Units.val_pow_eq_pow_val]
-      have hrel_c : (f c.1 - f k) ^ (q ^ s) / (c.1 - k) = Θk (yk c : E) := hrel c.1 c.2
-      have hpow_split : (c.1 - k) ^ (q ^ s) = (c.1 - k) ^ (q ^ s - 1) * (c.1 - k) := by
+      have hrel_c : (f c.val - f k) ^ (q ^ s) / (c.val - k) = Θk (yk c : E) := hrel c.val c.property
+      have hpow_split : (c.val - k) ^ (q ^ s) = (c.val - k) ^ (q ^ s - 1) * (c.val - k) := by
         rw [← pow_succ, Nat.sub_add_cancel hqs_pos]
-      rw [← hrel_c, show (yk c : E) = (f c.1 - f k) / (c.1 - k) from rfl, div_pow, hpow_split]
-      field_simp [hfc_ne c.2, hsub_ne c.2]
+      rw [← hrel_c, show (yk c : E) = (f c.val - f k) / (c.val - k) from rfl, div_pow, hpow_split]
+      field_simp [hfc_ne c.property, hsub_ne c.property]
   let H : Subgroup Eˣ := (Units.map (algebraMap F E : F →* E)).range
   have hker_eq : p.ker = H := by
     ext z
     have h1 : (p z = 1) ↔ (z ^ (q ^ s - 1) = (1 : Eˣ) ^ (q ^ s - 1)) := by simp [p]
     rw [MonoidHom.mem_ker, h1, pow_sub_one_eq_iff_mem_subfield_units hcop z 1]
-    simp [H, MonoidHom.mem_range, eq_comm]
+    simp [H, eq_comm]
   have hΦ_H : ∀ (a : Fˣ) (y : Eˣ), Φk (Units.map (algebraMap F E : F →* E) a * y) = Φk y :=
     fun a y ↦ Units.ext <| by
       simp only [Φk, Units.val_mk0, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass]

@@ -37,6 +37,11 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.torusDoubleSrw1D_two_le_one`,
   `ProbabilityTheory.torusDoubleSrw1D_quad_diff_le`,
   `ProbabilityTheory.torusDoubleSrw1D_two_one_lt_two`.
+
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

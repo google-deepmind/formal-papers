@@ -100,6 +100,8 @@ space $(\iota \to \mathrm{Bool}) \to R$:
   Cambridge University Press, 2011, `doi:10.1017/cbo9780511852008`.
 - George L. Nemhauser and Laurence A. Wolsey, *Integer and Combinatorial Optimization*,
   John Wiley & Sons, 1988, `doi:10.1002/9781118627372`.
+* Liding Xu, Leo Liberti, *Relaxations for binary polynomial optimization via signed
+  certificates*, arXiv:2405.13447 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -502,7 +504,8 @@ of polynomials whose support monomials have degree at most $1$ in every coordina
     · exact hp m hpm i
     · exact hq m hqm i
   smul_mem' c {p} hp m hm i := by
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_smul, smul_eq_mul] at hm
+    rw [MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul] at hm
     exact hp m (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hm)) i
 
 /-- Membership in `multilinearSubmodule` holds iff every support monomial has coordinate degree at
@@ -567,7 +570,7 @@ lemma coeff_toMvPolynomial_boolExp (f : (ι → Bool) → R) (α : ι → Bool) 
   simp_rw [MvPolynomial.coeff_monomial]
   rw [Finset.sum_eq_single α]
   · simp
-  · exact fun β _ hne ↦ ite_eq_right_iff.mpr fun h ↦ False.elim (hne (boolExp_injective h))
+  · exact fun β _ hne ↦ ite_eq_right_iff.mpr fun h ↦ False.elim (hne (boolExp_injective h.symm))
   · exact fun h ↦ False.elim (h (Finset.mem_univ α))
 
 /-- Every polynomial produced by `toMvPolynomial` belongs to `multilinearSubmodule`. -/
@@ -600,7 +603,7 @@ lemma toMvPolynomial_mem_multilinearSubmodule (f : (ι → Bool) → R) :
     dsimp only
     by_cases hm : ∀ i : ι, m i ≤ 1
     · rw [← boolExp_decide_eq_one hm, coeff_toMvPolynomial_boolExp]
-    · have hnot : m ∉ (p : MvPolynomial ι R).support := fun hmem ↦ hm (p.2 m hmem)
+    · have hnot : m ∉ (p : MvPolynomial ι R).support := fun hmem ↦ hm (p.property m hmem)
       rw [MvPolynomial.notMem_support_iff.mp hnot, toMvPolynomial_def, MvPolynomial.coeff_sum]
       refine Finset.sum_eq_zero fun α _ ↦ ?_
       rw [MvPolynomial.coeff_monomial, ite_eq_right_iff]
@@ -1240,7 +1243,7 @@ lemma exists_not_isBinaryNonneg_fin_two : ∃ f : (Fin 2 → Bool) → ℝ, ¬ I
   smul_mem' c {f} hf x := by
     change 0 ≤ evalCube ((c : ℝ) • f) x
     rw [evalCube_smul]
-    exact mul_nonneg c.2 (hf x)
+    exact mul_nonneg c.val_nonneg (hf x)
 
 /-- Membership in `binaryNonnegCone` is equivalent to `IsBinaryNonneg`. -/
 @[simp, grind =]

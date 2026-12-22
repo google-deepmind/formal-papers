@@ -1,22 +1,16 @@
 module
 
 public import PaperLib.Analysis.Matrix.BlockSVD
-public import TauCeti.Analysis.InnerProductSpace.SingularValues
-public import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
-# Rectangular Singular Value Decomposition and Symmetric Linear Matrix Equations
+# Symmetric Linear Matrix Equations via Block SVD
 
-Establishes the full rectangular singular value decomposition over `[RCLike 𝕜]` and Hua's
-solvability, complete parametrization, and full-column-rank uniqueness criteria for symmetric
-solutions `X = Xᵀ` to the real linear matrix equation `A * X = C` built on
+Establishes Hua's solvability, complete parametrization, and full-column-rank uniqueness criteria
+for symmetric solutions `X = Xᵀ` to the real linear matrix equation `A * X = C` built on
 `Matrix.IsBlockSVD` (`PaperLib.Analysis.Matrix.BlockSVD`).
 
 ## Main declarations
 
-* `Matrix.exists_unitary_mul_rectDiagonal_mul_unitary`: Existence of unitary factors
-  `U ∈ unitaryGroup (Fin m) 𝕜` and `V ∈ unitaryGroup (Fin n) 𝕜` such that `A = U * Σ * V` for
-  any `A : Matrix (Fin m) (Fin n) 𝕜` over `[RCLike 𝕜]`.
 * `Matrix.symmSolParam`, `Matrix.symmSolParam_def`: Hua's parametric family
   `V₁ * diagonal d⁻¹ * U₁ᵀ * C + V₂ * V₂ᵀ * Cᵀ * U₁ * diagonal d⁻¹ * V₁ᵀ + V₂ * G * V₂ᵀ`
   of symmetric solutions relative to `Matrix.IsBlockSVD`.
@@ -35,6 +29,12 @@ solutions `X = Xᵀ` to the real linear matrix equation `A * X = C` built on
   `Matrix.not_exists_isSymm_mul_eq_of_not_cokernel_orthog_witness`,
   `Matrix.not_exists_isSymm_mul_eq_of_not_symm_compat_fin_two_witness`: Non-vacuity and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Matteo Nerini, Bruno Clerckx, *MIMO Systems Aided by Microwave Linear Analog Computers:
+  Capacity-Achieving Architectures with Reduced Circuit Complexity*, arXiv:2506.15052 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,64 +43,7 @@ open scoped Matrix
 
 namespace Matrix
 
-/-! ### 1. Rectangular Singular Value Decomposition over `RCLike` -/
-
-section RectangularSVD
-
-/-- **Rectangular Singular Value Decomposition over `RCLike`**: for any matrix
-`A : Matrix (Fin m) (Fin n) 𝕜` over `𝕜` with `[RCLike 𝕜]`, there exist unitary matrices
-`U ∈ Matrix.unitaryGroup (Fin m) 𝕜` and `V ∈ Matrix.unitaryGroup (Fin n) 𝕜` such that
-`A = U * Σ * V`, where `Σ_{i, j} = (toEuclideanLin A).singularValues i` if `(i : ℕ) = (j : ℕ)`
-and `0` otherwise. -/
-theorem exists_unitary_mul_rectDiagonal_mul_unitary {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
-    (A : Matrix (Fin m) (Fin n) 𝕜) :
-    ∃ (U : unitaryGroup (Fin m) 𝕜) (V : unitaryGroup (Fin n) 𝕜),
-      A = (U : Matrix (Fin m) (Fin m) 𝕜) *
-        Matrix.of (fun (i : Fin m) (j : Fin n) ↦
-          if (i : ℕ) = (j : ℕ) then ((toEuclideanLin A).singularValues i : 𝕜) else 0) *
-        (V : Matrix (Fin n) (Fin n) 𝕜) := by
-  let b_m := EuclideanSpace.basisFun (Fin m) 𝕜
-  let b_n := EuclideanSpace.basisFun (Fin n) 𝕜
-  obtain ⟨U₀, V₀, hA⟩ :=
-    (toEuclideanLin A).exists_linearIsometryEquiv_eq_comp_toLin_comp b_n b_m
-  let D : Matrix (Fin m) (Fin n) 𝕜 :=
-    Matrix.of fun (i : Fin m) (j : Fin n) ↦
-      if (i : ℕ) = (j : ℕ) then ((toEuclideanLin A).singularValues i : 𝕜) else 0
-  have hD : (Matrix.of fun (i : Fin m) (j : Fin n) ↦
-      if (i : ℕ) = (j : ℕ) then ((toEuclideanLin A).singularValues j : 𝕜) else 0) = D := by
-    ext i j
-    simp only [D, Matrix.of_apply]
-    split_ifs with h
-    · rw [h]
-    · rfl
-  rw [hD] at hA
-  have hcU : (U₀ : EuclideanSpace 𝕜 (Fin m) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin m)) =
-      U₀.toLinearEquiv.toLinearMap := by
-    ext x
-    rfl
-  have hcV : (V₀ : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] EuclideanSpace 𝕜 (Fin n)) =
-      V₀.toLinearEquiv.toLinearMap := by
-    ext x
-    rfl
-  rw [hcU, hcV] at hA
-  let U : unitaryGroup (Fin m) 𝕜 :=
-    ⟨LinearMap.toMatrix b_m.toBasis b_m.toBasis U₀.toLinearEquiv.toLinearMap,
-      U₀.toMatrix_mem_unitaryGroup b_m b_m⟩
-  let V : unitaryGroup (Fin n) 𝕜 :=
-    ⟨LinearMap.toMatrix b_n.toBasis b_n.toBasis V₀.toLinearEquiv.toLinearMap,
-      V₀.toMatrix_mem_unitaryGroup b_n b_n⟩
-  refine ⟨U, V, ?_⟩
-  have hLHS : LinearMap.toMatrix b_n.toBasis b_m.toBasis (toEuclideanLin A) = A := by
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  have hmat := congrArg (LinearMap.toMatrix b_n.toBasis b_m.toBasis) hA
-  rw [hLHS, LinearMap.toMatrix_comp b_n.toBasis b_m.toBasis b_m.toBasis,
-    LinearMap.toMatrix_comp b_n.toBasis b_n.toBasis b_m.toBasis,
-    LinearMap.toMatrix_toLin, ← Matrix.mul_assoc] at hmat
-  exact hmat
-
-end RectangularSVD
-
-/-! ### 2. Block-SVD Column Projections and Identities -/
+/-! ### 1. Block-SVD Column Projections and Identities -/
 
 section BlockSVDBlocks
 
@@ -277,7 +220,7 @@ private lemma IsBlockSVD.diagonal_inv_mul [Fintype r] (h : IsBlockSVD eRow eCol 
 
 end BlockSVDBlocks
 
-/-! ### 3. Hua's Symmetric Linear Matrix Equation `A * X = C` -/
+/-! ### 2. Hua's Symmetric Linear Matrix Equation `A * X = C` -/
 
 section SymmetricEquationDefs
 
@@ -592,7 +535,7 @@ theorem IsBlockSVD.exists_isSymm_mul_eq_iff (h : IsBlockSVD eRow eCol A U d V)
 
 end SymmetricEquationExists
 
-/-! ### 4. Full-Column-Rank Uniqueness Corollary -/
+/-! ### 3. Full-Column-Rank Uniqueness Corollary -/
 
 section FullColumnRank
 
@@ -716,7 +659,7 @@ theorem existsUnique_isSymm_mul_eq_of_rank_eq {m n : ℕ}
 
 end FullColumnRank
 
-/-! ### 5. Non-Vacuity and Hypothesis-Sharpness Witnesses -/
+/-! ### 4. Non-Vacuity and Hypothesis-Sharpness Witnesses -/
 
 section Witnesses
 

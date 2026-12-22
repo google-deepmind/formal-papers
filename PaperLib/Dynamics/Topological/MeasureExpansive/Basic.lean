@@ -73,6 +73,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   (2000), 1–24, `doi:10.1007/bf02810577`.
 - Peter Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics **79**,
   Springer-Verlag, New York, 1982, `doi:10.1007/978-1-4612-5775-2`.
+* Gabriel Lacerda, *Typical expansive measures for infinite-dimensional maps*, arXiv:2610.09482
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

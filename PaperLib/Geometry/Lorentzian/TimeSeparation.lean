@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Lorentzian Arc Length and Time-Separation Function

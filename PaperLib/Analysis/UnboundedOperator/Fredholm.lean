@@ -20,13 +20,13 @@ maximal $L^2$ multiplication operators when level sets have measure zero:
 
 1. **Unshifted Fredholm predicate and index over `RCLike 𝕜`** (`LinearPMap.IsFredholm`,
    `LinearPMap.index`): closed range together with finite-dimensional kernel and cokernel,
-   bijectivity criteria, and similarity/unitary conjugation invariance.
+   bijectivity criteria, and similarity/conjugation invariance.
 2. **Complex shift and bounded-operator bridges**: exact equivalences between
    `A.IsFredholmShift z` and `(z • PaperLib.LinearPMap.id ℂ X - A).IsFredholm`, agreement at $z = 0$
    (`isFredholmShift_zero_iff`, `fredholmIndex_zero`), agreement on `T.toLinearMap.toPMap ⊤` with
    `ContinuousLinearMap.IsFredholm` and `ContinuousLinearMap.index`, similarity invariance of the
-   unbounded spectrum (`spectrum_eq_of_conj`), and unitary invariance of
-   `LinearPMap.essentialSpectrum` (`essentialSpectrum_unitaryConj`).
+   unbounded spectrum (`spectrum_eq_of_conj`), and conjugation invariance of
+   `LinearPMap.essentialSpectrum` (`essentialSpectrum_conj`).
 3. **Multiplication essential spectrum under null level sets**: if $\varphi : \alpha \to \mathbb{C}$
    is $\mu$-a.e. measurable and $\mu\{x \mid \varphi(x) = z\} = 0$, then closedness of
    $\mathrm{ran}(z I - M_\varphi)$ forces bijectivity onto $L^2(\mu, \mathbb{C})$ via truncated
@@ -40,19 +40,24 @@ maximal $L^2$ multiplication operators when level sets have measure zero:
 * `LinearPMap.IsFredholm`, `LinearPMap.index`, `LinearPMap.isFredholm_of_bijective`,
   `LinearPMap.index_eq_zero_of_bijective`.
 * `LinearPMap.isFredholm_iff_of_conj`, `LinearPMap.index_eq_of_conj`,
-  `LinearPMap.unitaryConj_domain_eq_map`, `LinearPMap.isFredholm_unitaryConj_iff`,
-  `LinearPMap.index_unitaryConj`.
+  `LinearPMap.isFredholm_conj_iff`, `LinearPMap.index_conj`.
 * `LinearPMap.isFredholm_toPMap_iff`, `LinearPMap.index_toPMap_eq`,
   `LinearPMap.isFredholmShift_zero_iff`, `LinearPMap.fredholmIndex_zero`,
   `LinearPMap.isFredholmShift_iff_isFredholm_sub`, `LinearPMap.fredholmIndex_eq_index_sub`,
   `LinearPMap.mem_essentialSpectrum_iff_not_isFredholm`, `LinearPMap.spectrum_eq_of_conj`,
-  `LinearPMap.essentialSpectrum_unitaryConj`.
+  `LinearPMap.essentialSpectrum_conj`.
 * `MeasureTheory.mem_essentialSpectrum_l2MultOp_iff_mem_spectrum`,
   `MeasureTheory.mulRealLp_eq_l2MultOp_ofReal`,
   `MeasureTheory.mem_essentialSpectrum_mulRealLp_iff_mem_spectrum`.
 * `LinearPMap.isFredholm_id`, `LinearPMap.index_id`,
   `LinearPMap.not_isFredholm_zero_smul_id`, `LinearPMap.not_isFredholm_zero_smul_id_lp_nat`,
   `MeasureTheory.essentialSpectrum_mulRealLp_id_real`.
+
+## References
+
+* Yuming Chen, Vitali Vougalter, *Existence of solutions for a class of integro-differential
+  equations with the logarithmic Laplacian and transport*, arXiv:2404.09019 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -120,55 +125,55 @@ theorem index_eq_zero_of_bijective {T : X →ₗ.[𝕜] X} (hbij : Function.Bije
 private def domainEquivConj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap) : T.domain ≃ₗ[𝕜] S.domain :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul e _ _) }
-    { toFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.2 : y.1 ∈ T.domain.map e.toLinearMap)
-        have h : e.symm y.1 = x := by rw [← hxy]; exact e.symm_apply_apply x
+    { toFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨x, hx, hxy⟩ := (hdom ▸ y.property : y.val ∈ T.domain.map e.toLinearMap)
+        have h : e.symm y.val = x := by rw [← hxy]; exact e.symm_apply_apply x
         exact h ▸ hx⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add e.symm _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul e.symm _ _) }
-    (by ext y; exact e.apply_symm_apply y.1)
-    (by ext x; exact e.symm_apply_apply x.1)
+    (by ext y; exact e.apply_symm_apply y.val)
+    (by ext x; exact e.symm_apply_apply x.val)
 
 private lemma toFun_conj_comp {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap)
-    (hconj : ∀ x : T.domain, S ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (T x)) :
+    (hconj : ∀ x : T.domain, S ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (T x)) :
     S.toFun.comp (domainEquivConj e hdom).toLinearMap = e.toLinearMap.comp T.toFun := by
   ext x; exact hconj x
 
 private lemma range_toFun_conj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap)
-    (hconj : ∀ x : T.domain, S ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (T x)) :
+    (hconj : ∀ x : T.domain, S ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (T x)) :
     LinearMap.range S.toFun = (LinearMap.range T.toFun).map e.toLinearMap := by
   rw [← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range (domainEquivConj e hdom)),
     toFun_conj_comp e hdom hconj, LinearMap.range_comp]
 
 private def kerEquivConj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap)
-    (hconj : ∀ x : T.domain, S ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (T x)) :
+    (hconj : ∀ x : T.domain, S ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (T x)) :
     LinearMap.ker T.toFun ≃ₗ[𝕜] LinearMap.ker S.toFun :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨domainEquivConj e hdom x.1, LinearMap.mem_ker.mpr <| by
-        have h := LinearMap.congr_fun (toFun_conj_comp e hdom hconj) x.1
-        change (S.toFun.comp (domainEquivConj e hdom).toLinearMap) x.1 = 0
-        rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.mem_ker.mp x.2,
+    { toFun := fun x ↦ ⟨domainEquivConj e hdom x.val, LinearMap.mem_ker.mpr <| by
+        have h := LinearMap.congr_fun (toFun_conj_comp e hdom hconj) x.val
+        change (S.toFun.comp (domainEquivConj e hdom).toLinearMap) x.val = 0
+        rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.mem_ker.mp x.property,
           _root_.map_zero]⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (domainEquivConj e hdom) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul (domainEquivConj e hdom) _ _) }
-    { toFun := fun y ↦ ⟨(domainEquivConj e hdom).symm y.1, LinearMap.mem_ker.mpr <| by
+    { toFun := fun y ↦ ⟨(domainEquivConj e hdom).symm y.val, LinearMap.mem_ker.mpr <| by
         have h := LinearMap.congr_fun (toFun_conj_comp e hdom hconj)
-          ((domainEquivConj e hdom).symm y.1)
-        have h' : e (T.toFun ((domainEquivConj e hdom).symm y.1)) = 0 := by
+          ((domainEquivConj e hdom).symm y.val)
+        have h' : e (T.toFun ((domainEquivConj e hdom).symm y.val)) = 0 := by
           change (e.toLinearMap.comp T.toFun) _ = 0
           rw [← h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-          exact LinearMap.mem_ker.mp y.2
+          exact LinearMap.mem_ker.mp y.property
         exact e.injective (h'.trans (_root_.map_zero e).symm)⟩
       map_add' := fun _ _ ↦ Subtype.ext (_root_.map_add (domainEquivConj e hdom).symm _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (_root_.map_smul (domainEquivConj e hdom).symm _ _) }
-    (by ext y; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ y.1))
-    (by ext x; exact congrArg Subtype.val (LinearEquiv.symm_apply_apply _ x.1))
+    (by ext y; exact congrArg Subtype.val (LinearEquiv.apply_symm_apply _ y.val))
+    (by ext x; exact congrArg Subtype.val (LinearEquiv.symm_apply_apply _ x.val))
 
 private def quotientMapEquivRCLike (e : X ≃L[𝕜] Y) (M : Submodule 𝕜 X) :
     (X ⧸ M) ≃ₗ[𝕜] (Y ⧸ M.map e.toLinearMap) :=
@@ -186,7 +191,7 @@ private def quotientMapEquivRCLike (e : X ≃L[𝕜] Y) (M : Submodule 𝕜 X) :
 /-- Similarity invariance of `LinearPMap.IsFredholm` under a `ContinuousLinearEquiv`. -/
 theorem isFredholm_iff_of_conj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap)
-    (hconj : ∀ x : T.domain, S ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (T x)) :
+    (hconj : ∀ x : T.domain, S ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (T x)) :
     S.IsFredholm ↔ T.IsFredholm := by
   rw [isFredholm_iff, isFredholm_iff, range_toFun_conj e hdom hconj]
   have hcl : _root_.IsClosed (((LinearMap.range T.toFun).map e.toLinearMap) : Set Y) ↔
@@ -204,35 +209,23 @@ theorem isFredholm_iff_of_conj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (
 /-- Similarity invariance of `LinearPMap.index` under a `ContinuousLinearEquiv`. -/
 theorem index_eq_of_conj {T : X →ₗ.[𝕜] X} {S : Y →ₗ.[𝕜] Y} (e : X ≃L[𝕜] Y)
     (hdom : S.domain = T.domain.map e.toLinearMap)
-    (hconj : ∀ x : T.domain, S ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (T x)) :
+    (hconj : ∀ x : T.domain, S ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (T x)) :
     S.index = T.index := by
   rw [index_def, index_def, range_toFun_conj e hdom hconj,
     (kerEquivConj e hdom hconj).finrank_eq.symm,
     (quotientMapEquivRCLike e (LinearMap.range T.toFun)).finrank_eq.symm]
 
-/-- Domain of `LinearPMap.unitaryConj U T` as the image of `T.domain` under `U`. -/
-theorem unitaryConj_domain_eq_map {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H'] (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (LinearPMap.unitaryConj U T).domain = T.domain.map U.toContinuousLinearEquiv.toLinearMap := by
-  ext y; rw [mem_unitaryConj_domain_iff, Submodule.mem_map]
-  exact ⟨fun hy ↦ ⟨U.symm y, hy, U.apply_symm_apply y⟩,
-    fun ⟨x, hx, hxy⟩ ↦ by rw [← hxy]; change U.symm (U x) ∈ T.domain; rwa [U.symm_apply_apply]⟩
-
-/-- Unitary conjugation preserves `LinearPMap.IsFredholm`. -/
+/-- Conjugation by a `ContinuousLinearEquiv` preserves `LinearPMap.IsFredholm`. -/
 @[simp, grind =]
-theorem isFredholm_unitaryConj_iff {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H'] (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (LinearPMap.unitaryConj U T).IsFredholm ↔ T.IsFredholm :=
-  isFredholm_iff_of_conj U.toContinuousLinearEquiv (unitaryConj_domain_eq_map U T)
-    (fun x ↦ unitaryConj_apply_map U T x)
+theorem isFredholm_conj_iff (e : X ≃L[𝕜] Y) (T : X →ₗ.[𝕜] X) :
+    (T.conj (e : X ≃ₗ[𝕜] Y)).IsFredholm ↔ T.IsFredholm :=
+  isFredholm_iff_of_conj e (conj_domain T (e : X ≃ₗ[𝕜] Y)) (fun x ↦ conj_apply_map x)
 
-/-- Unitary conjugation preserves `LinearPMap.index`. -/
+/-- Conjugation by a `ContinuousLinearEquiv` preserves `LinearPMap.index`. -/
 @[simp, grind =]
-theorem index_unitaryConj {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H'] (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (LinearPMap.unitaryConj U T).index = T.index :=
-  index_eq_of_conj U.toContinuousLinearEquiv (unitaryConj_domain_eq_map U T)
-    (fun x ↦ unitaryConj_apply_map U T x)
+theorem index_conj (e : X ≃L[𝕜] Y) (T : X →ₗ.[𝕜] X) :
+    (T.conj (e : X ≃ₗ[𝕜] Y)).index = T.index :=
+  index_eq_of_conj e (conj_domain T (e : X ≃ₗ[𝕜] Y)) (fun x ↦ conj_apply_map x)
 
 end RCLike
 
@@ -245,9 +238,10 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
 private def subIdDomainEquiv (A : X →ₗ.[ℂ] X) (z : ℂ) :
     (z • PaperLib.LinearPMap.id ℂ X - A).domain ≃ₗ[ℂ] A.domain where
-  toFun x := ⟨x.1, x.2.2⟩
+  toFun x := ⟨x.val, x.property.2⟩
   invFun x :=
-    ⟨x.1, ⟨by rw [smul_domain, PaperLib.LinearPMap.id_domain]; exact Submodule.mem_top, x.2⟩⟩
+    ⟨x.val, ⟨by rw [smul_domain, PaperLib.LinearPMap.id_domain]; exact Submodule.mem_top,
+        x.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := rfl
@@ -265,16 +259,16 @@ private def kerSubIdEquivShift (A : X →ₗ.[ℂ] X) (z : ℂ) :
     LinearMap.ker (z • PaperLib.LinearPMap.id ℂ X - A).toFun ≃ₗ[ℂ]
       LinearMap.ker (A.shiftLinearMap z) :=
   LinearEquiv.ofLinearMap
-    { toFun := fun w ↦ ⟨subIdDomainEquiv A z w.1, LinearMap.mem_ker.mpr <| by
-        have h := LinearMap.congr_fun (sub_id_toFun_eq_shiftLinearMap A z) w.1
-        exact h.symm.trans (LinearMap.mem_ker.mp w.2)⟩
+    { toFun := fun w ↦ ⟨subIdDomainEquiv A z w.val, LinearMap.mem_ker.mpr <| by
+        have h := LinearMap.congr_fun (sub_id_toFun_eq_shiftLinearMap A z) w.val
+        exact h.symm.trans (LinearMap.mem_ker.mp w.property)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-    { toFun := fun x ↦ ⟨(subIdDomainEquiv A z).symm x.1, LinearMap.mem_ker.mpr <| by
+    { toFun := fun x ↦ ⟨(subIdDomainEquiv A z).symm x.val, LinearMap.mem_ker.mpr <| by
         have h := LinearMap.congr_fun (sub_id_toFun_eq_shiftLinearMap A z)
-          ((subIdDomainEquiv A z).symm x.1)
+          ((subIdDomainEquiv A z).symm x.val)
         rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-        exact LinearMap.mem_ker.mp x.2⟩
+        exact LinearMap.mem_ker.mp x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     (by ext; rfl) (by ext; rfl)
@@ -311,15 +305,15 @@ private lemma range_shiftLinearMap_zero (A : X →ₗ.[ℂ] X) :
 private def kerShiftZeroEquiv (A : X →ₗ.[ℂ] X) :
     LinearMap.ker (A.shiftLinearMap 0) ≃ₗ[ℂ] LinearMap.ker A.toFun :=
   LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨x.1, LinearMap.mem_ker.mpr <| by
-        have hx := LinearMap.mem_ker.mp x.2
+    { toFun := fun x ↦ ⟨x.val, LinearMap.mem_ker.mpr <| by
+        have hx := LinearMap.mem_ker.mp x.property
         rw [shiftLinearMap_apply, zero_smul, zero_sub, neg_eq_zero] at hx
         rwa [toFun_eq_coe]⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-    { toFun := fun x ↦ ⟨x.1, LinearMap.mem_ker.mpr <| by
+    { toFun := fun x ↦ ⟨x.val, LinearMap.mem_ker.mpr <| by
         rw [shiftLinearMap_apply, zero_smul, zero_sub, neg_eq_zero, ← toFun_eq_coe]
-        exact LinearMap.mem_ker.mp x.2⟩
+        exact LinearMap.mem_ker.mp x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     (by ext; rfl) (by ext; rfl)
@@ -362,20 +356,17 @@ theorem index_toPMap_eq (T : X →L[ℂ] X) :
 /-- Similarity invariance of `LinearPMap.spectrum` under a `ContinuousLinearEquiv`. -/
 theorem spectrum_eq_of_conj {A : X →ₗ.[ℂ] X} {B : Y →ₗ.[ℂ] Y} (e : X ≃L[ℂ] Y)
     (hdom : B.domain = A.domain.map e.toLinearMap)
-    (hconj : ∀ x : A.domain, B ⟨e x.1, hdom ▸ ⟨x.1, x.2, rfl⟩⟩ = e (A x)) :
+    (hconj : ∀ x : A.domain, B ⟨e x.val, hdom ▸ ⟨x.val, x.property, rfl⟩⟩ = e (A x)) :
     B.spectrum = A.spectrum := by
   ext z
   rw [← coe_mem_extendedSpectrum_iff B z, ← coe_mem_extendedSpectrum_iff A z,
     extendedSpectrum_eq_of_conj e hdom hconj]
 
-/-- Unitary conjugation preserves `LinearPMap.essentialSpectrum`. -/
+/-- Conjugation by a `ContinuousLinearEquiv` preserves `LinearPMap.essentialSpectrum`. -/
 @[simp, grind =]
-theorem essentialSpectrum_unitaryConj {H H' : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-    (U : H ≃ₗᵢ[ℂ] H') (A : H →ₗ.[ℂ] H) :
-    (LinearPMap.unitaryConj U A).essentialSpectrum = A.essentialSpectrum :=
-  essentialSpectrum_eq_of_conj U.toContinuousLinearEquiv (unitaryConj_domain_eq_map U A)
-    (fun x ↦ unitaryConj_apply_map U A x)
+theorem essentialSpectrum_conj (e : X ≃L[ℂ] Y) (A : X →ₗ.[ℂ] X) :
+    (A.conj (e : X ≃ₗ[ℂ] Y)).essentialSpectrum = A.essentialSpectrum :=
+  essentialSpectrum_eq_of_conj e (conj_domain A (e : X ≃ₗ[ℂ] Y)) (fun x ↦ conj_apply_map x)
 
 end ComplexShifts
 
@@ -424,8 +415,8 @@ theorem not_isFredholm_zero_smul_id_lp_nat :
     rw [linearIndependent_iff']
     intro s g hg i hi
     have hval := congrArg (fun x : lp (fun _ : ℕ ↦ ℝ) 2 ↦ x i) hg
-    simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lp.coeFn_zero, Pi.zero_apply, e] at hval
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      FunLike.coe_zero, Pi.zero_apply, e] at hval
     rw [Finset.sum_eq_single i] at hval
     · simpa [lp.single_apply] using hval
     · intro j _ hji; simp [lp.single_apply, hji.symm]
@@ -534,7 +525,8 @@ theorem mem_essentialSpectrum_l2MultOp_iff_mem_spectrum {α : Type*} [Measurable
       funext fun x ↦ (M.shiftLinearMap_apply z x).symm
     rw [hfun]; exact ⟨hinj, hsurj⟩
   exact ((LinearPMap.mem_spectrum_iff M z).mp hz)
-    ((LinearPMap.IsClosed.mem_resolventSet_iff_bijective (l2MultOp_isClosed hφ)).mpr hbij)
+    ((LinearPMap.IsClosed.mem_continuousResolventSet_iff_bijective
+      (l2MultOp_isClosed hφ)).mpr hbij)
 
 /-- Maximal real multiplication `mulRealLp μ f` coincides as a complex partial linear operator on
 `Lp ℂ 2 μ` with `l2MultOp μ (fun x ↦ (f x : ℂ))`. -/

@@ -17,7 +17,17 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
@@ -43,6 +53,11 @@ finite star-shaped ball covers of $\partial\Omega$ for bounded $C^{2,0}$ domains
 * `MeasureTheory.exists_starConvex_ball_cover_unitBall3` and
   `MeasureTheory.not_starConvex_annulus3`: concrete three-dimensional unit-ball witness and
   annulus non-star-convexity sharpness witness.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -148,7 +163,7 @@ private def compressSubL {Ω : Opens E} {x₀ : E} {s : ℝ} (hs : s ∈ Set.Ioo
       (injOn_compressInvFun x₀ hs.1.ne' _) (mapsTo_compressInvFun Ω x₀ hs.1.ne')
       (fun x _ ↦ norm_fderiv_compressInvFun_le x₀ hs.1 x) (pow_pos (inv_pos.mpr hs.1) _)
       (fun x _ ↦ det_fderiv_compressInvFun x₀ hs.1 x) (continuousOn_compressFun x₀ s Ω)
-      (mapsTo_compressFun Ω x₀ hs.1.ne') (leftInvOn_compressFun x₀ hs.1.ne' _) u.2
+      (mapsTo_compressFun Ω x₀ hs.1.ne') (leftInvOn_compressFun x₀ hs.1.ne' _) u.property
 
 private lemma coe_compressSubL {Ω : Opens E} {x₀ : E} {s : ℝ} (hs : s ∈ Set.Ioo 0 1)
     (w : TauCeti.W1p0 volume Ω 2) :
@@ -417,7 +432,7 @@ theorem exists_starConvex_ball_cover_frontier {d : ℕ}
   have hcomp : IsCompact (frontier Ω) := Metric.isCompact_of_isClosed_isBounded
     isClosed_frontier (hbdd.closure.subset frontier_subset_closure)
   classical
-  choose xOf hxOf_mem hxOf_ball hxOf_star using fun z : frontier Ω ↦ hstep z.1 z.2
+  choose xOf hxOf_mem hxOf_ball hxOf_star using fun z : frontier Ω ↦ hstep z.val z.property
   obtain ⟨t, ht⟩ := hcomp.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball (xOf z) (2 * η))
     (fun _ ↦ isOpen_ball) fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, hxOf_ball ⟨z, hz⟩⟩
   refine ⟨t.image xOf, δ, fun _ ↦ 2 * η, ⟨by norm_num, by norm_num⟩, ?_, fun z hz ↦ ?_⟩
@@ -550,7 +565,7 @@ private lemma rellich_weighted_ibp {Ω : Opens E} {x₀ : E} {μ R : ℝ} (hμ :
   let vW1p := TauCeti.W1p.contDiffSMul (gaussWeight x₀ μ) (contDiff_gaussWeight x₀ μ)
     hM hρM hgradM (w : TauCeti.W1p volume Ω 2)
   let v : TauCeti.W1p0 volume Ω 2 := ⟨vW1p, TauCeti.W1p.contDiffSMul_mem_w1p0Submodule
-    (contDiff_gaussWeight x₀ μ) hM hρM hgradM w.2⟩
+    (contDiff_gaussWeight x₀ μ) hM hρM hgradM w.property⟩
   have hweak := hpde v; rw [MeasureTheory.L2.inner_def, MeasureTheory.L2.inner_def] at hweak
   have hL_ae : (fun x ↦ ⟪TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x,
         TauCeti.W1p.gradient vW1p x⟫_ℝ) =ᵐ[volume.restrict (Ω : Set E)]
@@ -590,10 +605,22 @@ private lemma rellich_weighted_ibp {Ω : Opens E} {x₀ : E} {μ R : ℝ} (hμ :
     have h1 := (abs_real_inner_le_norm (x - x₀)
         (TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x)).trans
       (mul_le_mul_of_nonneg_right (hΩR x hx) (norm_nonneg _))
-    simpa [Real.norm_eq_abs, mul_assoc, mul_left_comm, mul_comm] using mul_le_mul_of_nonneg_right
-      (mul_le_mul (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ (2 * μ)⁻¹))
-        (gaussWeight_le_one x₀ hμ x) (gaussWeight_pos x₀ μ x).le (by positivity))
-      (abs_nonneg (TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x))
+    calc (2 * μ)⁻¹ *
+            |⟪x - x₀, TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x⟫_ℝ| *
+            gaussWeight x₀ μ x *
+            |TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x|
+        ≤ (2 * μ)⁻¹ *
+            (R * ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x‖) *
+            1 * |TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x| := by
+          have hμ_inv : 0 ≤ (2 * μ)⁻¹ := by positivity
+          have hgw_pos : 0 ≤ gaussWeight x₀ μ x := (gaussWeight_pos x₀ μ x).le
+          have hgw_le : gaussWeight x₀ μ x ≤ 1 := gaussWeight_le_one x₀ hμ x
+          gcongr
+      _ = (2 * μ)⁻¹ * R *
+            (‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x‖ *
+              ‖TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x‖) := by
+          rw [Real.norm_eq_abs (TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x)]
+          ring
   have hint3 : Integrable (fun x ↦ g x * gaussWeight x₀ μ x *
         TauCeti.W1p.value (w : TauCeti.W1p volume Ω 2) x) (volume.restrict (Ω : Set E)) :=
     (integrable_mul_gaussWeight hμ ((Lp.memLp g).integrable_mul
@@ -641,8 +668,7 @@ private lemma rellich_compress_diffQuot_le_of_pair {Ω : Opens E} {x₀ : E}
     have hgw : (TauCeti.W1p.gradient (w : TauCeti.W1p volume Ω 2) : E → E) =ᵐ[
         volume.restrict (Ω : Set E)] fun x ↦ TauCeti.W1p.gradient (u_s :
           TauCeti.W1p volume Ω 2) x - TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x :=
-      (TauCeti.W1p.gradient_sub (u_s : TauCeti.W1p volume Ω 2)
-        (u : TauCeti.W1p volume Ω 2)).symm ▸ Lp.coeFn_sub _ _
+      TauCeti.W1p.gradient_sub_ae (u_s : TauCeti.W1p volume Ω 2) (u : TauCeti.W1p volume Ω 2)
     filter_upwards [hgw] with x hx
     rw [hx]; exact sq_sub_mul_weight_nonneg _ _ (gaussWeight_pos x₀ μ x).le
   have hint_sub : Integrable (fun x ↦
@@ -874,7 +900,7 @@ private def ofTestFunctionW1p0 {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) : TauCeti.W1p
 private lemma dense_ofTestFunctionW1p0 {Ω : Opens E} (w : TauCeti.W1p0 volume Ω 2)
     {ε : ℝ} (hε : 0 < ε) : ∃ φ : 𝓓(Ω, ℝ), ‖w - ofTestFunctionW1p0 φ‖ < ε := by
   have hmem : (w : TauCeti.W1p volume Ω 2) ∈
-      (TauCeti.w1p0Submodule volume Ω 2 : Set (TauCeti.W1p volume Ω 2)) := w.2
+      (TauCeti.w1p0Submodule volume Ω 2 : Set (TauCeti.W1p volume Ω 2)) := w.property
   rw [TauCeti.coe_w1p0Submodule] at hmem
   obtain ⟨_, ⟨φ, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hmem ε hε
   exact ⟨φ, by rwa [show ‖w - ofTestFunctionW1p0 φ‖ = dist (w : TauCeti.W1p volume Ω 2)
@@ -1189,8 +1215,7 @@ private lemma gradInnerLp_sub {Ω : Opens E} {x₀ : E} {R : ℝ} (hR : 0 < R)
       TauCeti.W1p volume Ω 2) : E → E) =ᵐ[volume.restrict (Ω : Set E)]
       fun x ↦ TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2) x -
         TauCeti.W1p.gradient (v : TauCeti.W1p volume Ω 2) x :=
-    (TauCeti.W1p.gradient_sub (u : TauCeti.W1p volume Ω 2)
-      (v : TauCeti.W1p volume Ω 2)).symm ▸ Lp.coeFn_sub _ _
+    TauCeti.W1p.gradient_sub_ae (u : TauCeti.W1p volume Ω 2) (v : TauCeti.W1p volume Ω 2)
   filter_upwards [(memLp_inner_sub_gradient hR hΩR (u - v)).coeFn_toLp,
     (memLp_inner_sub_gradient hR hΩR u).coeFn_toLp,
     (memLp_inner_sub_gradient hR hΩR v).coeFn_toLp,

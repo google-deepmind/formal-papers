@@ -11,10 +11,14 @@ public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic
 import Mathlib.Data.Nat.Nth
 import Mathlib.Probability.ProductMeasure
 import TauCeti.Analysis.Normed.Lp.Dual
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Rosenthal Sets, Rosenthal's $\ell_1$ Dichotomy, and Rosenthal Operators
@@ -43,6 +47,12 @@ sequence in `s` admits a weakly Cauchy subsequence. A bounded linear operator `T
   of a Rosenthal set in a complex Banach space is Rosenthal.
 * `ContinuousLinearMap.isRosenthalOperator_iff_isRosenthalSet_of_subset`: hull transfer,
   together with positive (`ℂ`) and negative (`lp _ 1`) witnesses.
+
+## References
+
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -249,7 +259,7 @@ theorem IsRosenthalSet.of_lower_bound {G : Type*} [SeminormedAddCommGroup G] [No
       ι.toLinearMap.quotKerEquivRange.symm.toLinearMap
   have hf₁ (y : F) : f₁ ⟨ι y, ⟨y, rfl⟩⟩ = f y := by
     have hq : ι.toLinearMap.quotKerEquivRange (Submodule.Quotient.mk y) = ⟨ι y, ⟨y, rfl⟩⟩ := rfl
-    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, ← hq,
+    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, ← hq,
       LinearEquiv.symm_apply_apply]; rfl
   obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (LinearMap.range ι.toLinearMap)
     (f₁.mkContinuous (‖f‖ / c) fun ⟨_, y, rfl⟩ ↦ by
@@ -544,7 +554,7 @@ private theorem rosenthal_step {S ι : Type*} [Finite ι] (A B : ℕ → Set S) 
   classical
   by_contra hcon; push Not at hcon
   have hstep : ∀ q : {N : Set ℕ // N ⊆ M ∧ N.Infinite},
-      ∃ n ∈ q.1, ∃ j : ι, ∃ b : Bool, ∃ N' ⊆ q.1 ∩ Set.Ioi n, N'.Infinite ∧
+      ∃ n ∈ q.val, ∃ j : ι, ∃ b : Bool, ∃ N' ⊆ q.val ∩ Set.Ioi n, N'.Infinite ∧
         IsPairConvergentOn A B (ℱ j ∩ if b then A n else B n) N' := fun ⟨N, hNM, hNinf⟩ ↦ by
     let n : ℕ := hNinf.nonempty.some
     obtain ⟨j, b, N', hN'sub, hN'inf, hconv⟩ := hcon n (hNM hNinf.nonempty.some_mem)
@@ -554,12 +564,13 @@ private theorem rosenthal_step {S ι : Type*} [Finite ι] (A B : ℕ → Set S) 
     exact ⟨n, hNinf.nonempty.some_mem, j, b, N', hN'sub, hN'inf, hconv⟩
   choose ch_n hch_n ch_j ch_b ch_N hch_Nsub hch_Ninf hch_conv using hstep
   let Q := {N : Set ℕ // N ⊆ M ∧ N.Infinite}
-  let adv (q : Q) : Q := ⟨ch_N q, (hch_Nsub q).trans (inter_subset_left.trans q.2.1), hch_Ninf q⟩
+  let adv (q : Q) : Q :=
+    ⟨ch_N q, (hch_Nsub q).trans (inter_subset_left.trans q.property.1), hch_Ninf q⟩
   let qseq (k : ℕ) : Q := adv^[k] ⟨M, Subset.rfl, hM⟩
   let nseq (k : ℕ) : ℕ := ch_n (qseq k)
   let pseq (k : ℕ) : ι × Bool := (ch_j (qseq k), ch_b (qseq k))
   have hq_succ (k : ℕ) : qseq (k + 1) = adv (qseq k) := Function.iterate_succ_apply' adv k _
-  have hq_anti : Antitone (fun k ↦ (qseq k).1) := antitone_nat_of_succ_le fun k ↦ by
+  have hq_anti : Antitone (fun k ↦ (qseq k).val) := antitone_nat_of_succ_le fun k ↦ by
     rw [hq_succ]; exact (hch_Nsub (qseq k)).trans inter_subset_left
   have hn_strict : StrictMono nseq := strictMono_nat_of_lt_succ fun k ↦ by
     have hm := hch_n (qseq (k + 1)); dsimp only [nseq]; rw [hq_succ] at hm ⊢
@@ -574,14 +585,15 @@ private theorem rosenthal_step {S ι : Type*} [Finite ι] (A B : ℕ → Set S) 
       IsPairConvergentOn A B (ℱ p.1 ∩ if p.2 then A (m i) else B (m i)) Mstar := by
     refine isPairConvergentOn_of_diff_finite (M' := {m r | r > i})
       (((Finset.range (i + 1)).image m).finite_toSet.subset ?_)
-      (isPairConvergentOn_mono_right (N := (qseq (σ i + 1)).1) ?_ ?_)
+      (isPairConvergentOn_mono_right (N := (qseq (σ i + 1)).val) ?_ ?_)
     · rintro _ ⟨⟨r, rfl⟩, hr⟩
       simp only [Finset.coe_image, Finset.coe_range, mem_image, mem_Iio]
       exact ⟨r, by by_contra hge; exact hr ⟨r, by omega, rfl⟩, rfl⟩
     · rintro _ ⟨r, hr, rfl⟩; exact hq_anti (Nat.succ_le_of_lt (hσ_strict hr)) (hch_n (qseq (σ r)))
     · have hpeq : pseq (σ i) = p := Nat.nth_mem_of_infinite hp_inf i
       rw [← congrArg Prod.fst hpeq, ← congrArg Prod.snd hpeq, hq_succ]; exact hch_conv (qseq (σ i))
-  have hnot := hℱ p.1 Mstar (by rintro _ ⟨i, rfl⟩; exact (qseq (σ i)).2.1 (hch_n (qseq (σ i))))
+  have hnot := hℱ p.1 Mstar
+    (by rintro _ ⟨i, rfl⟩; exact (qseq (σ i)).property.1 (hch_n (qseq (σ i))))
     (infinite_range_of_injective (hn_strict.comp hσ_strict).injective)
   rw [isPairConvergentOn_def] at hnot; push Not at hnot
   obtain ⟨s, hsℱ, hsA, hsB⟩ := hnot
@@ -607,21 +619,21 @@ theorem rosenthal_combinatorial_lemma {S : Type*} (A B : ℕ → Set S)
     fun _ _ _ hN ↦ by simpa using hnonconv _ hN⟩
   let hsucc (k : ℕ) (pk : P k) : P (k + 1) := by
     have hex := rosenthal_step A B
-      (fun ε : Fin k → Bool ↦ ⋂ i : Fin k, if ε i then A (pk.1.1 i) else B (pk.1.1 i))
-      pk.1.2 pk.2.1 pk.2.2.2
+      (fun ε : Fin k → Bool ↦ ⋂ i : Fin k, if ε i then A (pk.val.1 i) else B (pk.val.1 i))
+      pk.val.2 pk.property.1 pk.property.2.2
     let m : ℕ := hex.choose
     have hm_spec := hex.choose_spec
     let M' : Set ℕ := hm_spec.2.choose
     have hM'_spec := hm_spec.2.choose_spec
-    refine ⟨(Fin.snoc (α := fun _ ↦ ℕ) pk.1.1 m, M'), hM'_spec.2.1, fun i x hx ↦ ?_,
+    refine ⟨(Fin.snoc (α := fun _ ↦ ℕ) pk.val.1 m, M'), hM'_spec.2.1, fun i x hx ↦ ?_,
       fun ε N hNM' hNinf ↦ ?_⟩
     · refine Fin.lastCases ?_ (fun i' ↦ ?_) i
       · simpa only [Fin.snoc_last] using Set.mem_Ioi.1 (hM'_spec.1 hx).2
       · simpa only [Fin.snoc_castSucc] using
-          (pk.2.2.1 i' m hm_spec.1).trans (Set.mem_Ioi.1 (hM'_spec.1 hx).2)
-    · have heq : (⋂ i : Fin (k + 1), if ε i then A (Fin.snoc (α := fun _ ↦ ℕ) pk.1.1 m i) else
-          B (Fin.snoc (α := fun _ ↦ ℕ) pk.1.1 m i)) =
-          (⋂ i : Fin k, if ε (Fin.castSucc i) then A (pk.1.1 i) else B (pk.1.1 i)) ∩
+          (pk.property.2.1 i' m hm_spec.1).trans (Set.mem_Ioi.1 (hM'_spec.1 hx).2)
+    · have heq : (⋂ i : Fin (k + 1), if ε i then A (Fin.snoc (α := fun _ ↦ ℕ) pk.val.1 m i) else
+          B (Fin.snoc (α := fun _ ↦ ℕ) pk.val.1 m i)) =
+          (⋂ i : Fin k, if ε (Fin.castSucc i) then A (pk.val.1 i) else B (pk.val.1 i)) ∩
             if ε (Fin.last k) then A m else B m := by
         ext s; simp only [mem_inter_iff, mem_iInter]
         refine ⟨fun h ↦ ⟨fun i ↦ ?_, ?_⟩, fun ⟨h1, h2⟩ i ↦ Fin.lastCases ?_ (fun j ↦ ?_) i⟩
@@ -631,30 +643,30 @@ theorem rosenthal_combinatorial_lemma {S : Type*} (A B : ℕ → Set S)
         · simpa only [Fin.snoc_castSucc] using h1 j
       rw [heq]; exact hM'_spec.2.2 (fun i ↦ ε (Fin.castSucc i)) (ε (Fin.last k)) N hNM' hNinf
   let seq : ∀ k : ℕ, P k := Nat.rec hbase hsucc
-  let φ (k : ℕ) : ℕ := (seq (k + 1)).1.1 (Fin.last k)
-  have hseq_cast (k : ℕ) (j : Fin k) : (seq (k + 1)).1.1 (Fin.castSucc j) = (seq k).1.1 j := by
-    change (hsucc k (seq k)).1.1 (Fin.castSucc j) = (seq k).1.1 j
+  let φ (k : ℕ) : ℕ := (seq (k + 1)).val.1 (Fin.last k)
+  have hseq_cast (k : ℕ) (j : Fin k) : (seq (k + 1)).val.1 (Fin.castSucc j) = (seq k).val.1 j := by
+    change (hsucc k (seq k)).val.1 (Fin.castSucc j) = (seq k).val.1 j
     simp only [hsucc, Fin.snoc_castSucc]
-  have hseq_eq : ∀ (k : ℕ) (i : Fin k), (seq k).1.1 i = φ i := by
+  have hseq_eq : ∀ (k : ℕ) (i : Fin k), (seq k).val.1 i = φ i := by
     intro k; induction k with
     | zero => intro i; exact i.elim0
     | succ k ih =>
       intro i; refine Fin.lastCases rfl (fun j ↦ ?_) i
       simpa only [Fin.val_castSucc] using (hseq_cast k j).trans (ih j)
   have hφ : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
-    (seq (k + 1)).2.2.1 (Fin.last k) (φ (k + 1)) (by
-      change (hsucc (k + 1) (seq (k + 1))).1.1 (Fin.last (k + 1)) ∈ (seq (k + 1)).1.2
+    (seq (k + 1)).property.2.1 (Fin.last k) (φ (k + 1)) (by
+      change (hsucc (k + 1) (seq (k + 1))).val.1 (Fin.last (k + 1)) ∈ (seq (k + 1)).val.2
       simp only [hsucc, Fin.snoc_last]
-      exact (rosenthal_step A B _ (seq (k + 1)).1.2 (seq (k + 1)).2.1
-        (seq (k + 1)).2.2.2).choose_spec.1)
+      exact (rosenthal_step A B _ (seq (k + 1)).val.2 (seq (k + 1)).property.1
+        (seq (k + 1)).property.2.2).choose_spec.1)
   refine ⟨φ, hφ, fun I J hIJ ↦ ?_⟩
   let N : ℕ := (I ∪ J).sup id + 1
   let ε (i : Fin N) : Bool := decide ((i : ℕ) ∈ I)
   have hne : (⋂ i : Fin N, if ε i then A (φ i) else B (φ i)).Nonempty := by
     by_contra hempty; rw [Set.not_nonempty_iff_eq_empty] at hempty
-    have heq' : (⋂ i : Fin N, if ε i then A ((seq N).1.1 i) else B ((seq N).1.1 i)) = ∅ := by
+    have heq' : (⋂ i : Fin N, if ε i then A ((seq N).val.1 i) else B ((seq N).val.1 i)) = ∅ := by
       simpa [hseq_eq N] using hempty
-    exact (seq N).2.2.2 ε (seq N).1.2 Subset.rfl (seq N).2.1
+    exact (seq N).property.2.2 ε (seq N).val.2 Subset.rfl (seq N).property.1
       (by rw [heq']; intro s hs; exact False.elim hs)
   obtain ⟨s, hs⟩ := hne; rw [mem_iInter] at hs
   refine ⟨s, mem_inter (mem_iInter₂.2 fun i hi ↦ ?_) (mem_iInter₂.2 fun j hj ↦ ?_)⟩
@@ -777,23 +789,24 @@ private theorem exists_rat_pair_nonconvergent {F : Type*} [SeminormedAddCommGrou
   obtain ⟨e, he_surj⟩ := exists_surjective_nat RatPair
   have hstep (m : ℕ) (M : {M : Set ℕ // M.Infinite}) :
       ∃ M' : {M' : Set ℕ // M'.Infinite},
-        M'.1 ⊆ M.1 ∧ IsPairConvergentOn (A (e m).1.1) (Bset (e m).1.2) Set.univ M'.1 := by
-    obtain ⟨N, hNM, hNinf, hNconv⟩ := hconv (e m).1.1 (e m).1.2 (e m).2 M.1 M.2
+        M'.val ⊆ M.val ∧ IsPairConvergentOn (A (e m).val.1) (Bset (e m).val.2) Set.univ M'.val := by
+    obtain ⟨N, hNM, hNinf, hNconv⟩ := hconv (e m).val.1 (e m).val.2 (e m).property M.val M.property
     exact ⟨⟨N, hNinf⟩, hNM, hNconv⟩
   choose next hnext_sub hnext_conv using hstep
   let Mseq : ℕ → {M : Set ℕ // M.Infinite} :=
     Nat.rec ⟨Set.univ, infinite_univ⟩ (fun m M ↦ next m M)
-  have hM_anti : Antitone (fun m ↦ (Mseq m).1) := antitone_nat_of_succ_le fun m ↦
+  have hM_anti : Antitone (fun m ↦ (Mseq m).val) := antitone_nat_of_succ_le fun m ↦
     hnext_sub m (Mseq m)
-  let φ : ℕ → ℕ := Nat.rec (Mseq 0).2.nonempty.some fun k prev ↦
-    ((Mseq (k + 1)).2.sdiff (Set.finite_le_nat prev)).nonempty.some
-  have hφ_mem (k : ℕ) : φ k ∈ (Mseq k).1 := by
+  let φ : ℕ → ℕ := Nat.rec (Mseq 0).property.nonempty.some fun k prev ↦
+    ((Mseq (k + 1)).property.sdiff (Set.finite_le_nat prev)).nonempty.some
+  have hφ_mem (k : ℕ) : φ k ∈ (Mseq k).val := by
     cases k with
-    | zero => exact (Mseq 0).2.nonempty.some_mem
-    | succ k => exact (((Mseq (k + 1)).2.sdiff (Set.finite_le_nat (φ k))).nonempty.some_mem).1
+    | zero => exact (Mseq 0).property.nonempty.some_mem
+    | succ k => exact (((Mseq (k +
+      1)).property.sdiff (Set.finite_le_nat (φ k))).nonempty.some_mem).1
   have hφ_strict : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
     Nat.lt_of_not_ge fun hle ↦
-      (((Mseq (k + 1)).2.sdiff (Set.finite_le_nat (φ k))).nonempty.some_mem).2 hle
+      (((Mseq (k + 1)).property.sdiff (Set.finite_le_nat (φ k))).nonempty.some_mem).2 hle
   refine hno ⟨φ, hφ_strict, isWeaklyCauchy_complex_iff_re_unitBall.2 fun f hf ↦ ?_⟩
   refine cauchySeq_real_of_bounded_of_rat_pair (B := B) (fun n ↦ ?_) (fun p q hpq ↦ ?_)
   · have hBu : ‖u (φ n)‖ ≤ B := hB _ (mem_range_self _)
@@ -802,10 +815,10 @@ private theorem exists_rat_pair_nonconvergent {F : Type*} [SeminormedAddCommGrou
       _ ≤ 1 * B := mul_le_mul hf hBu (norm_nonneg _) zero_le_one
       _ = B := one_mul B
   · obtain ⟨m, hm⟩ := he_surj ⟨(p, q), hpq⟩
-    have hm_conv : IsPairConvergentOn (A p) (Bset q) Set.univ (Mseq (m + 1)).1 := by
+    have hm_conv : IsPairConvergentOn (A p) (Bset q) Set.univ (Mseq (m + 1)).val := by
       simpa [hm] using hnext_conv m (Mseq m)
     let Mφ : Set ℕ := range (fun k ↦ φ (k + (m + 1)))
-    have hMφ_sub : Mφ ⊆ (Mseq (m + 1)).1 := by
+    have hMφ_sub : Mφ ⊆ (Mseq (m + 1)).val := by
       rintro _ ⟨k, rfl⟩; exact hM_anti (Nat.le_add_left (m + 1) k) (hφ_mem (k + (m + 1)))
     have hshift {P : ℕ → Prop} (hfin : {n ∈ Mφ | P n}.Finite) : {n : ℕ | P (φ n)}.Finite :=
       ((Finset.range (m + 1)).finite_toSet.union
@@ -880,7 +893,7 @@ theorem exists_strictMono_real_l1_bound_of_not_exists_isWeaklyCauchy {F : Type*}
     rw [hnot_filter] at hsplit; exact hsplit.symm
   have hre_norm (f : S) : |Complex.re ((f : StrongDual ℂ F) z)| ≤ ‖z‖ :=
     (Complex.abs_re_le_norm _).trans (((f : StrongDual ℂ F).le_opNorm z).trans
-      (by simpa only [one_mul] using mul_le_mul_of_nonneg_right f.2 (norm_nonneg z)))
+      (by simpa only [one_mul] using mul_le_mul_of_nonneg_right f.property (norm_nonneg z)))
   have hlow₁ : (q : ℝ) * Psum - (p : ℝ) * Qsum ≤ ‖z‖ := by
     have h1 : (q : ℝ) * Psum ≤ ∑ i ∈ I₀, c i * Complex.re ((f₁ : StrongDual ℂ F) (u (φ i))) := by
       rw [Finset.mul_sum]; refine Finset.sum_le_sum fun i hi ↦ ?_
@@ -959,7 +972,7 @@ private theorem totallyBounded_of_forall_subseq_cauchy {α : Type*} [PseudoMetri
     exact ⟨y, hys, fun x hx ↦ not_lt.1 fun hlt ↦
       hy_not (mem_iUnion₂.2 ⟨x, hx, by simpa [dist_comm] using hlt⟩)⟩
   let u : ℕ → α := WellFounded.fix Nat.lt_wfRel.wf fun n ih ↦
-    (hstep (Finset.univ.image fun i : Fin n ↦ ih i.1 i.2)).choose
+    (hstep (Finset.univ.image fun i : Fin n ↦ ih i.val i.isLt)).choose
   have hu (n : ℕ) : u n ∈ s := by
     dsimp only [u]; rw [WellFounded.fix_eq]; exact (hstep _).choose_spec.1
   have hdist {m n : ℕ} (hmn : m < n) : ε ≤ dist (u n) (u m) := by
@@ -1059,7 +1072,7 @@ private theorem exists_probMeasure_pullback_infinitePi {L : Type*} [TopologicalS
   have hΛ_pos : ∀ h : C(L, ℝ), 0 ≤ h → 0 ≤ Λ h := fun h hh ↦ by
     have hbound : ‖‖h‖ • (1 : C(L, ℝ)) - h‖ ≤ ‖h‖ :=
       (ContinuousMap.norm_le _ (norm_nonneg h)).2 fun y ↦ by
-        simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
+        simp only [sub_apply, smul_apply, one_apply,
           smul_eq_mul, mul_one, Real.norm_eq_abs]
         have hy0 : 0 ≤ h y := hh y
         have hy1 : h y ≤ ‖h‖ := (le_abs_self (h y)).trans (ContinuousMap.norm_coe_le_norm h y)
@@ -1145,7 +1158,8 @@ private theorem exists_weakDual_sign_pullback {F₀ : Type*} [NormedAddCommGroup
     {y ∈ K | ∀ k : ℕ, Complex.re (y (w k)) = -δ ∨ Complex.re (y (w k)) = δ}
   have hL_sub : L ⊆ K := fun _ hy ↦ hy.1
   have hclosed_eq (k : ℕ) (v : ℝ) : IsClosed {y : WeakDual ℂ F₀ | Complex.re (y (w k)) = v} :=
-    isClosed_eq (Complex.continuous_re.comp (WeakDual.eval_continuous (w k))) continuous_const
+    isClosed_eq (Complex.continuous_re.comp (WeakDual.continuous_eval continuous_id (w k)))
+      continuous_const
   have hL_closed : IsClosed L := by
     dsimp only [L, K]; rw [Set.ofPred_and]
     refine (WeakDual.isClosed_closedBall (0 : StrongDual ℂ F₀) 1).inter ?_
@@ -1157,13 +1171,13 @@ private theorem exists_weakDual_sign_pullback {F₀ : Type*} [NormedAddCommGroup
   let π : L → (ℕ → Bool) := fun y k ↦ decide (Complex.re ((y : WeakDual ℂ F₀) (w k)) = δ)
   have hπ_cont : Continuous π := continuous_pi fun k ↦ continuous_discrete_rng.2 fun b ↦ by
     have hcl (v : ℝ) : IsClosed {y : L | Complex.re ((y : WeakDual ℂ F₀) (w k)) = v} :=
-      (hclosed_eq k v).preimage continuous_subtype_val
+      (hclosed_eq k v).preimage continuous_subtypeVal
     have hpre_true : (fun y : L ↦ π y k) ⁻¹' {true} =
         {y : L | Complex.re ((y : WeakDual ℂ F₀) (w k)) = δ} := by ext y; simp [π]
     have hpre_false : (fun y : L ↦ π y k) ⁻¹' {false} =
         {y : L | Complex.re ((y : WeakDual ℂ F₀) (w k)) = -δ} := by
       ext y; simp only [mem_preimage, mem_singleton_iff, π, decide_eq_false_iff_not, mem_ofPred_eq]
-      rcases y.2.2 k with h | h
+      rcases y.property.2 k with h | h
       · exact ⟨fun _ ↦ h, fun _ ↦ by linarith⟩
       · exact ⟨fun hne ↦ absurd h hne, fun _ ↦ by linarith⟩
     cases b
@@ -1181,7 +1195,7 @@ private theorem exists_weakDual_sign_pullback {F₀ : Type*} [NormedAddCommGroup
             Complex.re (y (w k)) = if ε k then δ else -δ} =
           ⋂ k : Fin N, {y : WeakDual ℂ F₀ | Complex.re (y (w k)) = if ε k then δ else -δ} by
         ext; simp only [mem_ofPred_eq, mem_iInter]
-        exact ⟨fun h k ↦ h k.1 k.2, fun h k hk ↦ h ⟨k, hk⟩⟩]
+        exact ⟨fun h k ↦ h k.val k.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩]
       exact isClosed_iInter fun k ↦ hclosed_eq k (if ε k then δ else -δ)
     obtain ⟨y, hy_inter⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed C
       (fun m y hy ↦ ⟨hy.1, fun k hk ↦ hy.2 k (hk.trans_le (Nat.le_succ m))⟩)
@@ -1197,7 +1211,7 @@ private theorem exists_weakDual_sign_pullback {F₀ : Type*} [NormedAddCommGroup
     · simp only [π, hy_all k, h, Bool.false_eq_true, ↓reduceIte, decide_eq_false_iff_not]; linarith
     · simp [π, hy_all k, h]
   refine ⟨L, π, hL_sub, hL_compact, hπ_cont, hπ_surj, fun y r ↦ ?_⟩
-  rcases y.2.2 r with h | h
+  rcases y.property.2 r with h | h
   · have hf : π y r = false := decide_eq_false (by linarith); simp [hf, h]
   · have ht : π y r = true := decide_eq_true h; simp [ht, h]
 
@@ -1230,17 +1244,17 @@ private theorem false_of_l1_bound_and_totallyBounded_eval {F₀ : Type*} [Normed
         ≤ ‖(y : WeakDual ℂ F₀) x‖ := by rw [Real.norm_eq_abs]; exact Complex.abs_re_le_norm _
       _ ≤ ‖WeakDual.toStrongDual (y : WeakDual ℂ F₀)‖ * ‖x‖ :=
           (WeakDual.toStrongDual (y : WeakDual ℂ F₀)).le_opNorm x
-      _ ≤ 1 * C := mul_le_mul (mem_closedBall_zero_iff.1 (hL_sub y.2)) hx (norm_nonneg x)
+      _ ≤ 1 * C := mul_le_mul (mem_closedBall_zero_iff.1 (hL_sub y.property)) hx (norm_nonneg x)
           zero_le_one
       _ = C := one_mul C
   let evalReLM : F₀ →ₗ[ℝ] C(L, ℝ) :=
     { toFun x :=
         { toFun y := Complex.re ((y : WeakDual ℂ F₀) x)
           continuous_toFun :=
-            Complex.continuous_re.comp ((WeakDual.eval_continuous x).comp continuous_subtype_val) }
+            Complex.continuous_re.comp (WeakDual.continuous_eval continuous_subtypeVal x) }
       map_add' _ _ := by ext; simp
       map_smul' r x := by
-        ext y; simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.coe_smul,
+        ext y; simp only [ContinuousMap.coe_mk, RingHom.id_apply, FunLike.coe_smul,
           Pi.smul_apply, smul_eq_mul]
         rw [show r • x = (r : ℂ) • x from rfl, map_smul, smul_eq_mul, Complex.re_ofReal_mul] }
   let evalRe : F₀ →L[ℝ] C(L, ℝ) := evalReLM.mkContinuous 1 fun x ↦ by
@@ -1351,7 +1365,7 @@ theorem IsRosenthalSet.closure_convexHull_balancedHull {F : Type*} [NormedAddCom
     have hwk := hv (φ k); rw [convexHull_eq_union_convexHull_finite_subsets] at hwk
     simp only [mem_iUnion] at hwk; obtain ⟨t, ht_sub, hwk_t⟩ := hwk
     have hy_ex (y : t) : ∃ a ∈ s, ∃ r : ℂ, ‖r‖ ≤ 1 ∧ r • a = y := by
-      obtain ⟨r, hr, a, ha, hya⟩ := mem_balancedHull_iff.1 (ht_sub y.2)
+      obtain ⟨r, hr, a, ha, hya⟩ := mem_balancedHull_iff.1 (ht_sub y.property)
       exact ⟨a, ha, r, hr, hya⟩
     choose a ha r hr hyeq using hy_ex
     refine ⟨t.attach.image a, fun x hx ↦ ?_, convexHull_mono (fun y hy ↦ ?_) hwk_t⟩
@@ -1457,7 +1471,7 @@ theorem not_isRosenthalOperator_id_lp_one :
   have hF_eval (m : ℕ) : F (e (φ m)) = (-1 : ℂ) ^ m := by
     have hfind : Nat.find (⟨m, rfl⟩ : ∃ r, φ r = φ m) = m :=
       (Nat.find_eq_iff _).2 ⟨rfl, fun r hr hne ↦ (hφ.lt_iff_lt.2 hr).ne hne⟩
-    simp only [F, e, lp.dualEquiv_apply_single, mul_one, a]
+    simp only [F, e, lp.dualEquiv_apply_single, mul_one, lp.coe_mk, a]
     rw [dite_eq_left (⟨m, rfl⟩ : ∃ r, φ r = φ m), hfind]
   obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hwc F) 1 zero_lt_one
   have hdist : dist (F ((e ∘ φ) (2 * N))) (F ((e ∘ φ) (2 * N + 1))) < 1 :=

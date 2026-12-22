@@ -43,6 +43,11 @@ $K_{s^t, s^t}$-subgraph freeness, and exact base-case and hypothesis-sharpness c
 * `SimpleGraph.exists_inducedPath_rpow_of_completeBipartiteGraph_free`,
   `SimpleGraph.exists_inducedPath_rpow_of_cliqueFree_of_isInducedSubgraphFree`: uniform
   `(log_2(log_2 n)) ^ (99 / 100) / r` corollaries for all `2 ≤ r ≤ n`.
+
+## References
+
+* Maria Chudnovsky, Julien Codsi, Matjaž Krnc, Martin Milanič, *Excluding paths and bicliques*,
+  arXiv:2607.13995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

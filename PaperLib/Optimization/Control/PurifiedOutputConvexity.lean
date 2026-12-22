@@ -35,6 +35,12 @@ regularity, and uniform strong convexity for `Optimization.purifiedLinearCost`
   `Optimization.posDef_forall_exists_algebraMap_le`,
   `Optimization.strongConvexOn_purifiedLinearCost_euclidean`,
   `Optimization.exists_strongConvexOn_purifiedLinearCost_fin_one_witness`
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +58,7 @@ variable {T : ℕ} {n m p : Type*}
 Frobenius space `EuclideanSpace ℝ ((Fin T × m) × (Fin T × p))`. -/
 def gainToEuclidean (T : ℕ) (m p : Type*) [Fintype m] [Fintype p] :
     Matrix (Fin T × m) (Fin T × p) ℝ ≃L[ℝ] EuclideanSpace ℝ ((Fin T × m) × (Fin T × p)) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := fun K ↦ toLp 2 fun q : (Fin T × m) × (Fin T × p) ↦ K q.1 q.2
         map_add' := fun _ _ ↦ by ext q; rfl
@@ -91,8 +97,8 @@ def gainToEuclidean (T : ℕ) (m p : Type*) [Fintype m] [Fintype p] :
           rw [EuclideanSpace.real_norm_sq_eq, Real.norm_eq_abs, sq_abs]
           exact Finset.single_le_sum (fun q _ ↦ sq_nonneg (z.ofLp q)) (Finset.mem_univ (a, b))
         exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg z) two_ne_zero).mp hle)
-    (fun _ ↦ by ext a b; rfl)
-    (fun _ ↦ by ext q; rfl)
+    (by ext z q; rfl)
+    (by ext K a b; rfl)
 
 /-- Coordinate evaluation of `gainToEuclidean`. -/
 @[simp, grind =] lemma gainToEuclidean_apply [Fintype m] [Fintype p]

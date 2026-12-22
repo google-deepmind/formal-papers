@@ -26,6 +26,11 @@ characteristic `2`) and Kantor's vector-type Jordan superalgebra `KantorDouble R
 - `Superalgebra.IsNonUnitalDerivation`, `Superalgebra.KantorDouble`,
   `Superalgebra.KantorDouble.isJordanSuperalgebra`,
   `Superalgebra.KantorDouble.not_mul_assoc_polynomial_derivative`.
+
+## References
+
+* Daniyar Kozybaev, Ualbai Umirbaev, Viktor Zhelyabin, *Some examples of nonassociative
+  coalgebras and supercoalgebras*, arXiv:2111.13765 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +352,7 @@ theorem IsJordanSuperalgebra.envelope_jordan {𝒥 : ZMod 2 → Submodule R J}
 @[instance_reducible] noncomputable def IsJordanSuperalgebra.commMagmaGrassmannEnvelope
     {𝒥 : ZMod 2 → Submodule R J} (h : IsJordanSuperalgebra 𝒥) :
     CommMagma ↥(grassmannEnvelope 𝒥 h.mul_mem) :=
-  { mul := (· * ·), mul_comm := fun a b ↦ Subtype.ext (h.envelope_mul_comm a.2 b.2) }
+  { mul := (· * ·), mul_comm := fun a b ↦ Subtype.ext (h.envelope_mul_comm a.property b.property) }
 
 /-- Mathlib `IsCommJordan` structure on the Grassmann envelope of a Jordan superalgebra. -/
 theorem IsJordanSuperalgebra.isCommJordanGrassmannEnvelope {𝒥 : ZMod 2 → Submodule R J}
@@ -355,13 +360,13 @@ theorem IsJordanSuperalgebra.isCommJordanGrassmannEnvelope {𝒥 : ZMod 2 → Su
     @IsCommJordan ↥(grassmannEnvelope 𝒥 h.mul_mem) h.commMagmaGrassmannEnvelope := by
   let _ : CommMagma ↥(grassmannEnvelope 𝒥 h.mul_mem) := h.commMagmaGrassmannEnvelope
   refine ⟨fun a b ↦ Subtype.ext ?_⟩
-  have ha2 := mul_mem_grassmannEnvelopeSubmodule h.mul_mem a.2 a.2
-  change (a.1 * b.1) * (a.1 * a.1) = a.1 * (b.1 * (a.1 * a.1))
-  rw [h.envelope_mul_comm (mul_mem_grassmannEnvelopeSubmodule h.mul_mem a.2 b.2) ha2,
-    h.envelope_mul_comm a.2 b.2,
-    h.envelope_mul_comm a.2 (mul_mem_grassmannEnvelopeSubmodule h.mul_mem b.2 ha2),
-    h.envelope_mul_comm b.2 ha2]
-  exact (h.envelope_jordan a.2 b.2).symm
+  have ha2 := mul_mem_grassmannEnvelopeSubmodule h.mul_mem a.property a.property
+  change (a.val * b.val) * (a.val * a.val) = a.val * (b.val * (a.val * a.val))
+  rw [h.envelope_mul_comm (mul_mem_grassmannEnvelopeSubmodule h.mul_mem a.property b.property) ha2,
+    h.envelope_mul_comm a.property b.property,
+    h.envelope_mul_comm a.property (mul_mem_grassmannEnvelopeSubmodule h.mul_mem b.property ha2),
+    h.envelope_mul_comm b.property ha2]
+  exact (h.envelope_jordan a.property b.property).symm
 
 /-- Equivalence between `IsJordanSuperalgebra 𝒥` and `IsCommJordan` on `grassmannEnvelope 𝒥 h𝒥`. -/
 theorem isJordanSuperalgebra_iff_isCommJordan_grassmannEnvelope {𝒥 : ZMod 2 → Submodule R J}
@@ -397,7 +402,7 @@ theorem IsJordanSuperalgebra.super_comm {𝒥 : ZMod 2 → Submodule R J} (h : I
   let ε : GrassmannAlgebra R →ₗ[R] R := (exteriorAugmentation R (ℕ →₀ R)).toLinearMap
   let gen (k : ℕ) : GrassmannAlgebra R := ExteriorAlgebra.ι R (Finsupp.single k 1)
   let c (k : ℕ) := CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (ℕ →₀ R)))
-    (Finsupp.lapply k)
+    (FunLike.evalLinearMap R (ℕ →₀ R) k)
   have h1 := grassmann_one_mem_zero R
   have hg (k : ℕ) : gen k ∈ grassmannAlgebraGrading R 1 := grassmann_ι_mem_one _
   have hε1 : ε 1 = 1 := map_one (exteriorAugmentation R (ℕ →₀ R))
@@ -465,7 +470,7 @@ theorem isJordanSuperalgebra_iff_of_equiv {R : Type u} {J₁ : Type v} {J₂ : T
     [NonUnitalNonAssocRing J₁] [Module R J₁] [IsScalarTower R J₁ J₁] [SMulCommClass R J₁ J₁]
     [NonUnitalNonAssocRing J₂] [Module R J₂] [IsScalarTower R J₂ J₂] [SMulCommClass R J₂ J₂]
     {𝒥₁ : ZMod 2 → Submodule R J₁} {𝒥₂ : ZMod 2 → Submodule R J₂}
-    {F : Type*} [EquivLike F J₁ J₂] [NonUnitalAlgEquivClass F R J₁ J₂] (e : F)
+    {F : Type*} [EquivLike F J₁ J₂] [AlgEquivClass F R J₁ J₂] (e : F)
     (he : ∀ (i : ZMod 2) (x : J₁), e x ∈ 𝒥₂ i ↔ x ∈ 𝒥₁ i) :
     IsJordanSuperalgebra 𝒥₁ ↔ IsJordanSuperalgebra 𝒥₂ :=
   isJordanSuperalgebra_iff_of_linearEquiv
@@ -792,7 +797,8 @@ theorem isJordanSuperalgebra (hD : IsNonUnitalDerivation D) :
       induction w using GrassmannTensor.induction_on with
       | tmul z g =>
         simp only [π₀, π₁, GrassmannTensor.mapLinear_tmul, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, linearEquivProd_apply, LinearMap.fst_apply, LinearMap.snd_apply]
+          LinearEquiv.coe_toLinearMap, linearEquivProd_apply, LinearMap.fst_apply,
+              LinearMap.snd_apply]
         rw [← LinearMap.add_apply, ← map_add, inl_even_add_bar_odd]
       | add w₁ w₂ ih₁ ih₂ => rw [map_add, map_add, map_add, map_add, add_add_add_comm, ih₁, ih₂]
     rw [← hrec u, ← hrec v, h0, h1]

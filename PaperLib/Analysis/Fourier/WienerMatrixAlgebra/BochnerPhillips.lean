@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Fourier.WienerAlgebra
 public import PaperLib.Analysis.Fourier.WienerMatrixAlgebra.BanachConvolution
 
 import Mathlib.Analysis.Normed.Ring.Units
+import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Fourier.AbsolutelyContinuous
 import TauCeti.Analysis.Fourier.AddCircle
@@ -36,6 +37,12 @@ Wiener series $A(\mathbb{T}, B)$.
   commutator decay as $\delta \to 0^+$.
 * `AddCircle.sum_wienerTent_eq_one`: finite tent partitions of unity for $M \ge 5$.
 * `AddCircle.bochnerPhillips_inv`: Bochner--Phillips inversion theorem for $A(\mathbb{T}, B)$.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +249,7 @@ theorem wienerNorm_wienerTent {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ < 1 / 2)
     wienerNorm (wienerTent δ) = 1 := by
   have hsum : Summable (fourierCoeff (wienerTentMap δ)) :=
     Summable.of_norm ((hasAbsSummableFourier_iff _).1 (hasAbsSummableFourier_wienerTent hδ₀ hδ₁))
-  have hre := (has_pointwise_sum_fourier_series_of_summable hsum (0 : UnitAddCircle)).mapL
+  have hre := (hasSum_fourier_series_apply_of_summable hsum (0 : UnitAddCircle)).mapL
     Complex.reCLM
   have hterm (n : ℤ) : Complex.reCLM
       (fourierCoeff (wienerTentMap δ) n • fourier n (0 : UnitAddCircle)) =
@@ -321,9 +328,9 @@ theorem wienerNorm_wienerTrapezoid_le {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ 
       (continuous_wienerTent _).integrable_of_hasCompactSupport (.of_compactSpace _)
     have hfun : wienerTrapezoid δ = (2 : ℂ) • wienerTent (2 * δ) + -(wienerTent δ) := by
       ext θ; simp [wienerTrapezoid_apply, sub_eq_add_neg]
-    rw [hfun, congrFun (fourierCoeff.add (hi1.smul (2 : ℂ)) hi2.neg) n, Pi.add_apply,
-      fourierCoeff.const_smul, show -(wienerTent δ) = (-1 : ℂ) • wienerTent δ by ext; simp,
-      fourierCoeff.const_smul]; simp [smul_eq_mul, sub_eq_add_neg]
+    rw [hfun, congrFun (fourierCoeff_add (hi1.smul (2 : ℂ)) hi2.neg) n, Pi.add_apply,
+      fourierCoeff_const_smul, show -(wienerTent δ) = (-1 : ℂ) • wienerTent δ by ext; simp,
+      fourierCoeff_const_smul]; simp [smul_eq_mul, sub_eq_add_neg]
   have hle (n : ℤ) : ‖fourierCoeff (wienerTrapezoid δ) n‖ ≤
       2 * ‖fourierCoeff (wienerTent (2 * δ)) n‖ + ‖fourierCoeff (wienerTent δ) n‖ := by
     rw [hcoeff n]; exact (norm_sub_le _ _).trans (by rw [norm_mul, Complex.norm_ofNat])
@@ -823,10 +830,10 @@ private theorem wienerNorm_sub_one_le (m : ℤ) :
   have hsyn : (fourierSynthesis 1 a : UnitAddCircle → ℂ) =
       fun θ : UnitAddCircle ↦ fourier m θ - 1 := by
     ext θ
-    simp only [a, sub_eq_add_neg, fourierSynthesis_add, ContinuousMap.add_apply,
+    simp only [a, sub_eq_add_neg, fourierSynthesis_add, add_apply,
       show -AddLpOneAlgebra.single (0 : ℤ) (1 : ℂ) = (-1 : ℂ) • AddLpOneAlgebra.single 0 1 from
         (neg_one_smul ℂ _).symm,
-      fourierSynthesis_smul, fourierSynthesis_single, ContinuousMap.smul_apply, smul_eq_mul,
+      fourierSynthesis_smul, fourierSynthesis_single, smul_apply, smul_eq_mul,
       one_mul, fourier_zero, neg_mul]
   rw [← hsyn, wienerNorm_fourierSynthesis]
   exact (norm_sub_le _ _).trans (by norm_num)
@@ -847,7 +854,7 @@ private theorem wienerNorm_trapezoid_mul_fourier_sub_le_six {δ : ℝ} (hδ₀ :
     ext θ; rw [← coe_fourierSynthesisStarAlgEquiv_apply, StarAlgEquiv.apply_symm_apply]; rfl
   have hprod_syn : (fourierSynthesis 1 (a₁ * a₂) : UnitAddCircle → ℂ) =
       fun θ ↦ wienerTrapezoid δ θ * (fourier m θ - 1) := by
-    ext θ; rw [fourierSynthesis_mul, ContinuousMap.mul_apply, hsyn1, hsyn2]
+    ext θ; rw [fourierSynthesis_mul, mul_apply, hsyn1, hsyn2]
   rw [← hprod_syn, wienerNorm_fourierSynthesis]
   calc ‖a₁ * a₂‖ ≤ ‖a₁‖ * ‖a₂‖ := AddLpOneAlgebra.norm_mul_le a₁ a₂
     _ = wienerNorm (wienerTrapezoid δ) * wienerNorm (fun θ : UnitAddCircle ↦ fourier m θ - 1) := by
@@ -914,12 +921,12 @@ private theorem convAct_trapezoid_norm_lt {B : Type*} [NormedRing B] [NormedAlge
       have hsub_syn : (fourierSynthesis 1 (AddLpOneAlgebra.single m (1 : ℂ) -
           AddLpOneAlgebra.single 0 (fourier m θ₀)) : UnitAddCircle → ℂ) θ =
           fourier m θ - fourier m θ₀ := by
-        simp only [sub_eq_add_neg, fourierSynthesis_add, ContinuousMap.add_apply,
+        simp only [sub_eq_add_neg, fourierSynthesis_add, add_apply,
           show -AddLpOneAlgebra.single (0 : ℤ) (fourier m θ₀) =
             (-1 : ℂ) • AddLpOneAlgebra.single 0 (fourier m θ₀) from (neg_one_smul ℂ _).symm,
-          fourierSynthesis_smul, fourierSynthesis_single, ContinuousMap.smul_apply, smul_eq_mul,
+          fourierSynthesis_smul, fourierSynthesis_single, smul_apply, smul_eq_mul,
           one_mul, fourier_zero, mul_one, neg_mul]
-      simp only [dφ, fourierSynthesis_mul, ContinuousMap.mul_apply, hφ_syn, hsub_syn]
+      simp only [dφ, fourierSynthesis_mul, mul_apply, hφ_syn, hsub_syn]
     rw [hnorm1, ← wienerNorm_fourierSynthesis (T := 1) dφ, hsyn_dφ,
       wienerNorm_trapezoid_translate_mul_fourier_sub_eq]
   have hterm_le_six (m : ℤ) : termNorm m ≤ 6 * ‖a m‖ :=

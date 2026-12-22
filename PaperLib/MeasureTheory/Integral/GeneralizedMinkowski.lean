@@ -66,6 +66,8 @@ All results are proved unconditionally under standard Lean axioms.
   Press, Cambridge, 1988, Theorem 198, ISBN 0-521-35880-9.
 - A. W. Marshall, I. Olkin, and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer, New York, 2010, doi:10.1007/978-0-387-68276-1.
+* Qingyin Ma, Xinxin Zhang, *Optimal Savings under Transition Uncertainty and Learning
+  Dynamics*, arXiv:2603.08663 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

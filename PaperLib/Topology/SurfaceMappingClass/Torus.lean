@@ -105,12 +105,12 @@ theorem mem_relIsotopyIdentitySubgroup_torusCoordBouquet
     (h : fixingSubgroup (Circle × Circle ≃ₜ Circle × Circle) Circle.torusCoordBouquet) :
     h ∈ relIsotopyIdentitySubgroup (Circle × Circle) Circle.torusCoordBouquet := by
   rw [mem_relIsotopyIdentitySubgroup_iff, isRelIsotopic_one_left_iff_exists_ambientIsotopy]
-  have hfix := (mem_fixingSubgroup_iff _).mp h.2
-  have h₁ (a : Circle) : h.1 (a, 1) = (a, 1) :=
+  have hfix := (mem_fixingSubgroup_iff _).mp h.property
+  have h₁ (a : Circle) : h.val (a, 1) = (a, 1) :=
     hfix (a, 1) (Circle.mem_torusCoordBouquet_iff.mpr (.inl rfl))
-  have h₂ (b : Circle) : h.1 (1, b) = (1, b) :=
+  have h₂ (b : Circle) : h.val (1, b) = (1, b) :=
     hfix (1, b) (Circle.mem_torusCoordBouquet_iff.mpr (.inr rfl))
-  obtain ⟨Φ, hΦ_final, hΦ_fix⟩ := exists_ambientIsotopy_final_eq_of_apply_mk_one_eq h.1 h₁ h₂
+  obtain ⟨Φ, hΦ_final, hΦ_fix⟩ := exists_ambientIsotopy_final_eq_of_apply_mk_one_eq h.val h₁ h₂
   refine ⟨Φ, Homeomorph.ext fun w ↦ ?_, fun t p hp ↦ ?_⟩
   · rw [TauCeti.AmbientIsotopy.finalHomeomorph_apply, hΦ_final]; rfl
   · rcases Circle.mem_torusCoordBouquet_iff.mp hp with hp2 | hp1
@@ -143,15 +143,13 @@ noncomputable def torusMatrixHom : (Circle × Circle ≃ₜ Circle × Circle) �
     exact ContinuousMap.torusMatrix_id
   map_mul' f g := Units.ext <| by
     rw [Units.val_mul, IsUnit.unit_spec, IsUnit.unit_spec, IsUnit.unit_spec]
-    change ((f : C(Circle × Circle, Circle × Circle)).comp
-      (g : C(Circle × Circle, Circle × Circle))).torusMatrix = _
+    change (f.toContinuousMap.comp g.toContinuousMap).torusMatrix = _
     rw [ContinuousMap.torusMatrix_comp]
 
 /-- Underlying `2 × 2` integer matrix of `torusMatrixHom h`. -/
 @[simp, grind =]
 theorem coe_torusMatrixHom (h : Circle × Circle ≃ₜ Circle × Circle) :
-    (torusMatrixHom h : Matrix (Fin 2) (Fin 2) ℤ) =
-      (h : C(Circle × Circle, Circle × Circle)).torusMatrix :=
+    (torusMatrixHom h : Matrix (Fin 2) (Fin 2) ℤ) = h.toContinuousMap.torusMatrix :=
   h.isUnit_torusMatrix.unit_spec
 
 /-- `torusMatrixHom` is left-inverse to `GL.torusHomeomorph`. -/
@@ -162,8 +160,7 @@ theorem torusMatrixHom_torusHomeomorph (A : GL (Fin 2) ℤ) :
 /-- `h ∈ torusMatrixHom.ker` iff `h` is homotopic to `ContinuousMap.id (Circle × Circle)`. -/
 theorem mem_ker_torusMatrixHom_iff {h : Circle × Circle ≃ₜ Circle × Circle} :
     h ∈ torusMatrixHom.ker ↔
-      (h : C(Circle × Circle, Circle × Circle)).Homotopic
-        (ContinuousMap.id (Circle × Circle)) := by
+      h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) := by
   rw [MonoidHom.mem_ker, Units.ext_iff, coe_torusMatrixHom, Units.val_one,
     ContinuousMap.homotopic_iff_torusMatrix_eq, ContinuousMap.torusMatrix_id]
 
@@ -195,8 +192,7 @@ theorem torusGLHom_mk (h : Circle × Circle ≃ₜ Circle × Circle) :
 @[grind =]
 theorem mem_ker_torusGLHom_mk_iff {h : Circle × Circle ≃ₜ Circle × Circle} :
     mk h ∈ torusGLHom.ker ↔
-      (h : C(Circle × Circle, Circle × Circle)).Homotopic
-        (ContinuousMap.id (Circle × Circle)) := by
+      h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) := by
   rw [MonoidHom.mem_ker, torusGLHom_mk, ← MonoidHom.mem_ker, mem_ker_torusMatrixHom_iff]
 
 /-- Coordinate-stabilized triviality: if `mk h = mk h'` where `h'` fixes `Circle.torusCoordBouquet`
@@ -448,8 +444,7 @@ theorem closure_mk_torusMeridian_torusLongitude_eq_range :
 `isotopyIdentitySubgroup (Circle × Circle)`. -/
 def TorusDehnNielsenBaerProperty : Prop :=
   ∀ h : Circle × Circle ≃ₜ Circle × Circle,
-    (h : C(Circle × Circle, Circle × Circle)).Homotopic
-      (ContinuousMap.id (Circle × Circle)) →
+    h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) →
       h ∈ isotopyIdentitySubgroup (Circle × Circle)
 
 /-- Characterization of `TorusDehnNielsenBaerProperty` as isotopy to the identity for every
@@ -458,8 +453,7 @@ self-homeomorphism of `Circle × Circle` homotopic to `id`. -/
 theorem torusDehnNielsenBaerProperty_iff :
     TorusDehnNielsenBaerProperty ↔
       ∀ h : Circle × Circle ≃ₜ Circle × Circle,
-        (h : C(Circle × Circle, Circle × Circle)).Homotopic
-          (ContinuousMap.id (Circle × Circle)) →
+        h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) →
           h ∈ isotopyIdentitySubgroup (Circle × Circle) := by rfl
 
 namespace TorusDehnNielsenBaerProperty

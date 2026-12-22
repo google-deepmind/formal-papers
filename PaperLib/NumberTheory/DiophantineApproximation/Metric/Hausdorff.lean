@@ -139,15 +139,15 @@ private lemma hausdorffMeasure_unitCube_rpow_neg_eq_zero {ι : Type u} [Fintype 
     (htend_rad.eventually (ge_mem_nhds hδ)).and <|
     ((htend_tail.comp hrange_atTop).eventually (gt_mem_nhds hε))).exists
   let J : Type u :=
-    Σ q : ULift.{u} {q : ℕ // q ∉ Finset.range Q₀}, (ι → Fin (q.down.1 + 1))
+    Σ q : ULift.{u} {q : ℕ // q ∉ Finset.range Q₀}, (ι → Fin (q.down.val + 1))
   have hJ_cnt : Countable J := inferInstance
   refine ⟨J, hJ_cnt,
-    fun j i ↦ ((j.2 i : ℕ) : ℝ) / (j.1.down.1 : ℝ),
-    fun j ↦ (j.1.down.1 : ℝ) ^ (-(1 + τ)),
+    fun j i ↦ ((j.2 i : ℕ) : ℝ) / (j.1.down.val : ℝ),
+    fun j ↦ (j.1.down.val : ℝ) ^ (-(1 + τ)),
     fun j ↦ ?_,
     fun θ ⟨hθ_approx, hθ_cube⟩ ↦ ?_,
     ?_⟩
-  · have hq_ge : Q₀ ≤ j.1.down.1 := by simpa [Finset.mem_range] using j.1.down.2
+  · have hq_ge : Q₀ ≤ j.1.down.val := by simpa [Finset.mem_range] using j.1.down.property
     have hQ₀_pos' : (0 : ℝ) < Q₀ := by exact_mod_cast hQ₀_pos
     exact (Real.rpow_le_rpow_of_nonpos hQ₀_pos' (by exact_mod_cast hq_ge)
       (by linarith)).trans hQ₀_rad
@@ -167,41 +167,42 @@ private lemma hausdorffMeasure_unitCube_rpow_neg_eq_zero {ι : Type u} [Fintype 
     simpa [hrad_eq] using hm
   · rw [zero_add]
     have hsigma := tsum_sigma (fun (q : ULift.{u} {q : ℕ // q ∉ Finset.range Q₀})
-      (_ : ι → Fin (q.down.1 + 1)) ↦
-      ENNReal.ofReal (2 * (q.down.1 : ℝ) ^ (-(1 + τ))) ^ s)
+      (_ : ι → Fin (q.down.val + 1)) ↦
+      ENNReal.ofReal (2 * (q.down.val : ℝ) ^ (-(1 + τ))) ^ s)
     rw [hsigma]
     have hequiv :
         (∑' (i : ULift.{u} {q : ℕ // q ∉ Finset.range Q₀}),
-          ∑' (_ : ι → Fin (i.down.1 + 1)),
-            ENNReal.ofReal (2 * (i.down.1 : ℝ) ^ (-(1 + τ))) ^ s) =
+          ∑' (_ : ι → Fin (i.down.val + 1)),
+            ENNReal.ofReal (2 * (i.down.val : ℝ) ^ (-(1 + τ))) ^ s) =
         ∑' (q : {q : ℕ // q ∉ Finset.range Q₀}),
-          ∑' (_ : ι → Fin (q.1 + 1)),
-            ENNReal.ofReal (2 * (q.1 : ℝ) ^ (-(1 + τ))) ^ s :=
+          ∑' (_ : ι → Fin (q.val + 1)),
+            ENNReal.ofReal (2 * (q.val : ℝ) ^ (-(1 + τ))) ^ s :=
       (Equiv.ulift : ULift.{u} {q : ℕ // q ∉ Finset.range Q₀} ≃
         {q : ℕ // q ∉ Finset.range Q₀}).tsum_eq
-        (fun q ↦ ∑' (_ : ι → Fin (q.1 + 1)), ENNReal.ofReal (2 * (q.1 : ℝ) ^ (-(1 + τ))) ^ s)
+        (fun q ↦ ∑' (_ : ι → Fin (q.val + 1)), ENNReal.ofReal (2 * (q.val : ℝ) ^ (-(1 + τ))) ^ s)
     rw [hequiv]
     refine (tsum_le_tsum fun q : {q : ℕ // q ∉ Finset.range Q₀} ↦ ?_).trans hQ₀_tail.le
-    have hq_ge : Q₀ ≤ q.1 := by simpa [Finset.mem_range] using q.2
-    have hq_pos : 0 < q.1 := Nat.lt_of_lt_of_le Nat.zero_lt_one (hQ₀_pos.trans hq_ge)
-    have hq_real_pos : (0 : ℝ) < q.1 := by exact_mod_cast hq_pos
-    have hq_ge_one : (1 : ℝ) ≤ q.1 := by exact_mod_cast hq_pos
+    have hq_ge : Q₀ ≤ q.val := by simpa [Finset.mem_range] using q.property
+    have hq_pos : 0 < q.val := Nat.lt_of_lt_of_le Nat.zero_lt_one (hQ₀_pos.trans hq_ge)
+    have hq_real_pos : (0 : ℝ) < q.val := by exact_mod_cast hq_pos
+    have hq_ge_one : (1 : ℝ) ≤ q.val := by exact_mod_cast hq_pos
     rw [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_pi, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hs_pos.le,
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hcard_le : (((q.1 + 1) ^ n : ℕ) : ℝ) ≤ (2 : ℝ) ^ n * (q.1 : ℝ) ^ n := by
+    have hcard_le : (((q.val + 1) ^ n : ℕ) : ℝ) ≤ (2 : ℝ) ^ n * (q.val : ℝ) ^ n := by
       push_cast; rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) (by linarith) n
-    calc (((q.1 + 1) ^ n : ℕ) : ℝ) * (2 * (q.1 : ℝ) ^ (-(1 + τ))) ^ s
-        ≤ ((2 : ℝ) ^ n * (q.1 : ℝ) ^ n) * ((2 : ℝ) ^ s * ((q.1 : ℝ) ^ (-(1 + τ))) ^ s) := by
+    calc (((q.val + 1) ^ n : ℕ) : ℝ) * (2 * (q.val : ℝ) ^ (-(1 + τ))) ^ s
+        ≤ ((2 : ℝ) ^ n * (q.val : ℝ) ^ n) * ((2 : ℝ) ^ s * ((q.val : ℝ) ^ (-(1 + τ))) ^ s) := by
           rw [Real.mul_rpow zero_le_two (by positivity)]
           exact mul_le_mul_of_nonneg_right hcard_le (by positivity)
-      _ = ((2 : ℝ) ^ n * (2 : ℝ) ^ s) * ((q.1 : ℝ) ^ n * ((q.1 : ℝ) ^ (-(1 + τ))) ^ s) := by ring
-      _ = (2 : ℝ) ^ ((n : ℝ) + s) * (q.1 : ℝ) ^ ((n : ℝ) - s * (τ + 1)) := by
+      _ = ((2 : ℝ) ^ n * (2 : ℝ) ^ s) * ((q.val : ℝ) ^ n * ((q.val : ℝ) ^ (-(1 + τ))) ^ s) := by
+        ring
+      _ = (2 : ℝ) ^ ((n : ℝ) + s) * (q.val : ℝ) ^ ((n : ℝ) - s * (τ + 1)) := by
           congr 1
           · rw [← Real.rpow_natCast 2 n, ← Real.rpow_add zero_lt_two]
-          · rw [← Real.rpow_mul hq_real_pos.le, ← Real.rpow_natCast (q.1 : ℝ) n,
+          · rw [← Real.rpow_mul hq_real_pos.le, ← Real.rpow_natCast (q.val : ℝ) n,
               ← Real.rpow_add hq_real_pos]
             congr 1; ring
 

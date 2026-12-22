@@ -324,25 +324,25 @@ def cutVertexEquiv {n : ℕ} (hn : 4 ≤ n) (i : Fin n) :
       PolygonTriangulation (n - 1) where
   toFun Th :=
     let S : Finset (PolygonDiagonal (n - 1)) :=
-      Finset.univ.filter (PolygonDiagonal.cutVertexLift hn i · ∈ Th.1.diagonals)
+      Finset.univ.filter (PolygonDiagonal.cutVertexLift hn i · ∈ Th.val.diagonals)
     have hcl : (polygonDiagonalGraph (n - 1)).IsClique (S : Set _) :=
       isClique_filter_embedding (PolygonDiagonal.cutVertexLift hn i)
-        (fun _ _ ↦ PolygonDiagonal.crosses_cutVertexLift_iff hn i) Th.1.isClique
+        (fun _ _ ↦ PolygonDiagonal.crosses_cutVertexLift_iff hn i) Th.val.isClique
     have hmap : S.map (PolygonDiagonal.cutVertexLift hn i) =
-        Th.1.diagonals.erase (PolygonDiagonal.ear hn i) := by
+        Th.val.diagonals.erase (PolygonDiagonal.ear hn i) := by
       ext d
       simp only [S, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase]
       refine ⟨fun ⟨e, heT, h⟩ ↦ h ▸ ⟨PolygonDiagonal.cutVertexLift_ne_ear hn i e, heT⟩,
         fun ⟨hne, hdT⟩ ↦ ?_⟩
-      have hnc := Th.1.not_crosses_of_mem Th.2 hdT
+      have hnc := Th.val.not_crosses_of_mem Th.property hdT
       rw [PolygonDiagonal.ear_crosses_iff, not_or] at hnc
       obtain ⟨e, rfl⟩ := (PolygonDiagonal.exists_cutVertexLift_iff hn i).mpr ⟨hne, hnc.1, hnc.2⟩
       exact ⟨e, hdT, rfl⟩
     have hcard : S.card = (n - 1) - 3 := by
       have h1 : (S.map (PolygonDiagonal.cutVertexLift hn i)).card = S.card := Finset.card_map _
       rw [hmap] at h1
-      have h2 := Finset.card_erase_add_one Th.2
-      rw [Th.1.card_diagonals] at h2; omega
+      have h2 := Finset.card_erase_add_one Th.property
+      rw [Th.val.card_diagonals] at h2; omega
     ⟨S, hcl, hcard⟩
   invFun T' :=
     let S := insert (PolygonDiagonal.ear hn i)
@@ -406,7 +406,7 @@ def cutEarEquiv {n : ℕ} {d : PolygonDiagonal n} (hd : PolygonDiagonal.IsEar d)
         have h3 : d.lo.val = 0 ∧ d.hi.val + 2 = n := by tauto
         rw [PolygonDiagonal.ear_last]; ext <;> dsimp only <;> omega⟩
   (Equiv.subtypeEquivRight fun T : PolygonTriangulation n ↦
-    Iff.of_eq (congrArg (· ∈ T.diagonals) iv.2)).trans (cutVertexEquiv hn iv.1)
+    Iff.of_eq (congrArg (· ∈ T.diagonals) iv.property)).trans (cutVertexEquiv hn iv.val)
 
 /-- Every ear diagonal of a convex `n`-gon belongs to exactly `catalan (n - 3)` triangulations. -/
 theorem card_mem_of_isEar {n : ℕ} {d : PolygonDiagonal n} (hd : PolygonDiagonal.IsEar d) :

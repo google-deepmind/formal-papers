@@ -88,6 +88,12 @@ inner-versus-outer separation witnesses:
   `VariationalAnalysis.nonempty_secondOrderTangentSet_unitCircle_tangent`,
   `VariationalAnalysis.parabolaDyadicSet`,
   `VariationalAnalysis.innerSecondOrderTangentSet_parabolaDyadicSet_ssubset_secondOrderTangentSet`.
+
+## References
+
+* Nguyen Quang Huy, Do Sang Kim, Nguyen Van Tuyen, *Strong Second-Order Karush--Kuhn--Tucker
+  Optimality Conditions for Vector Optimization*, arXiv:1612.00142 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -791,16 +797,16 @@ theorem secondOrderTangentSet_polyhedron_eq_posTangentConeAt [ContinuousAdd E]
   let P : Set E := {y : E | ∀ i, L i y ≤ b i}
   by_cases hu : u ∈ posTangentConeAt P x
   · let ι' : Type _ := {i : ι // L i x = b i}
-    have hTP : posTangentConeAt P x = {d : E | ∀ j : ι', L j.1 d ≤ 0} := by
+    have hTP : posTangentConeAt P x = {d : E | ∀ j : ι', L j.val d ≤ 0} := by
       rw [posTangentConeAt_polyhedron_eq L b hx]
       ext d
       simp only [mem_ofPred_eq, Subtype.forall, ι']
-    have hu' : u ∈ {d : E | ∀ j : ι', L j.1 d ≤ 0} := hTP ▸ hu
+    have hu' : u ∈ {d : E | ∀ j : ι', L j.val d ≤ 0} := hTP ▸ hu
     ext v
     rw [show secondOrderTangentSet P x u =
         secondOrderTangentSet {y : E | ∀ i, L i y ≤ b i} x u from rfl,
       mem_secondOrderTangentSet_polyhedron_iff L b hx hu, hTP,
-      posTangentConeAt_polyhedron_eq (fun j : ι' ↦ L j.1) (fun _ ↦ 0) hu']
+      posTangentConeAt_polyhedron_eq (fun j : ι' ↦ L j.val) (fun _ ↦ 0) hu']
     simp only [mem_ofPred_eq, Subtype.forall, ι']
   · have hlhs : secondOrderTangentSet P x u = ∅ :=
       secondOrderTangentSet_of_notMem_posTangentConeAt hu

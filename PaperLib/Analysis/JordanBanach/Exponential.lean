@@ -25,8 +25,8 @@ invertibility of `exp 𝕜 a`, and basic norm, telescoping, continuity, and homo
    (`Real.exp_sub_sum_range_eq_tsum`, `Real.exp_sub_sum_range_nonneg`,
    `Real.exp_sub_sum_range_le`, `Real.exp_sub_one_sub_le`, `Real.exp_sub_quadratic_le`),
    binomial-to-exponential bounds (`Real.inv_factorial_sub_choose_div_pow_nonneg`,
-   `Real.one_add_div_pow_le_exp_exponential`, `Real.exp_sub_one_add_div_pow_nonneg`,
-   `Real.exp_sub_one_add_div_pow_le`, `Real.one_add_div_pow_eq_sum`), and general normed tail
+   `Real.exp_sub_one_add_div_pow_nonneg`, `Real.exp_sub_one_add_div_pow_le`,
+   `Real.one_add_div_pow_eq_sum`), and general normed tail
    comparison (`JordanBanach.norm_tsum_sub_sum_range_le_of_ge`,
    `JordanBanach.norm_tsum_sub_sum_range_le`).
 3. **Singly generated embedding and Jordan invertibility**:
@@ -50,10 +50,9 @@ invertibility of `exp 𝕜 a`, and basic norm, telescoping, continuity, and homo
   `JordanBanach.exp_smul_one`, `Real.jordanBanach_exp_eq_exp`, `Complex.jordanBanach_exp_eq_exp`
 * `Real.exp_sub_sum_range_eq_tsum`, `Real.exp_sub_sum_range_nonneg`, `Real.exp_sub_sum_range_le`,
   `Real.exp_sub_one_sub_le`, `Real.exp_sub_quadratic_le`,
-  `Real.inv_factorial_sub_choose_div_pow_nonneg`, `Real.one_add_div_pow_le_exp_exponential`,
-  `Real.exp_sub_one_add_div_pow_nonneg`, `Real.exp_sub_one_add_div_pow_le`,
-  `Real.one_add_div_pow_eq_sum`, `JordanBanach.norm_tsum_sub_sum_range_le_of_ge`,
-  `JordanBanach.norm_tsum_sub_sum_range_le`
+  `Real.inv_factorial_sub_choose_div_pow_nonneg`, `Real.exp_sub_one_add_div_pow_nonneg`,
+  `Real.exp_sub_one_add_div_pow_le`, `Real.one_add_div_pow_eq_sum`,
+  `JordanBanach.norm_tsum_sub_sum_range_le_of_ge`, `JordanBanach.norm_tsum_sub_sum_range_le`
 * `CommJordan.SingleGenSubalgebra.val_exp`, `JordanBanach.exp_mem_singleGen`,
   `JordanBanach.exp_smul_add`, `JordanBanach.exp_mul_exp_neg`, `JordanBanach.exp_neg_mul_exp`,
   `JordanBanach.unitalMulPow_exp`, `JordanBanach.isJordanInverse_exp_neg`,
@@ -67,6 +66,12 @@ invertibility of `exp 𝕜 a`, and basic norm, telescoping, continuity, and homo
   `JordanBanach.norm_unitalMulPow_sub_unitalMulPow_le_max`, `JordanBanach.norm_exp_sub_exp_le`,
   `JordanBanach.continuous_exp`, `JordanBanach.map_exp_of_continuous`,
   `JordanBanach.map_exp_of_isometry`
+
+## References
+
+* Sarah Chehade, Shuzhou Wang, Zhenhua Wang, *Suzuki Type Estimates for Exponentiated Sums and
+  Generalized Lie-Trotter Formulas in JB-Algebras*, arXiv:2306.13168 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,24 +317,10 @@ theorem inv_factorial_sub_choose_div_pow_nonneg {n : ℕ} (hn : 0 < n) (k : ℕ)
       rw [mul_comm (n.choose k : ℝ), ← mul_assoc, inv_mul_cancel₀ hk, one_mul]
     _ ≤ (k ! : ℝ)⁻¹ * (n : ℝ) ^ k := mul_le_mul_of_nonneg_left hreal (by positivity)
 
-/-- Elementary binomial-to-exponential bound `(1 + x / (n : ℝ)) ^ n ≤ Real.exp x` for `0 ≤ x`. -/
-theorem one_add_div_pow_le_exp_exponential {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    (1 + x / (n : ℝ)) ^ n ≤ Real.exp x := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simpa using one_le_exp hx
-  have hbase : 1 + x / (n : ℝ) ≤ Real.exp (x / (n : ℝ)) := by
-    rw [add_comm]
-    exact add_one_le_exp (x / (n : ℝ))
-  have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  calc
-    (1 + x / (n : ℝ)) ^ n ≤ (Real.exp (x / (n : ℝ))) ^ n := by gcongr
-    _ = Real.exp ((n : ℝ) * (x / (n : ℝ))) := (Real.exp_nat_mul (x / (n : ℝ)) n).symm
-    _ = Real.exp x := by rw [mul_div_cancel₀ x hnR]
-
 /-- Nonnegativity of `Real.exp x - (1 + x / (n : ℝ)) ^ n` for `0 ≤ x`. -/
 theorem exp_sub_one_add_div_pow_nonneg {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     0 ≤ Real.exp x - (1 + x / (n : ℝ)) ^ n :=
-  sub_nonneg.mpr (one_add_div_pow_le_exp_exponential hx n)
+  sub_nonneg.mpr (one_add_div_pow_le_exp ((neg_nonpos.mpr n.cast_nonneg).trans hx))
 
 /-- Suzuki binomial-to-exponential remainder bound: for `0 ≤ x` and `0 < n`,
 `Real.exp x - (1 + x / (n : ℝ)) ^ n ≤ x ^ 2 / (2 * n) * Real.exp x`. -/
@@ -343,7 +334,7 @@ theorem exp_sub_one_add_div_pow_le {x : ℝ} (hx : 0 ≤ x) {n : ℕ} (hn : 0 < 
     exact add_one_le_exp (x / (n : ℝ))
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have hun : u ^ n = Real.exp x := by
-    rw [show u ^ n = (Real.exp (x / (n : ℝ))) ^ n from rfl, ← Real.exp_nat_mul,
+    rw [show u ^ n = (Real.exp (x / (n : ℝ))) ^ n from rfl, ← exp_natCast_mul,
       mul_div_cancel₀ x hnR]
   have huv_bound : u - v ≤ (x / (n : ℝ)) ^ 2 / 2 * u := by
     simpa only [u, v, sub_sub] using exp_sub_one_sub_le (div_nonneg hx n.cast_nonneg)

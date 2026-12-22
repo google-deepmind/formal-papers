@@ -53,6 +53,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   and symmetry in quasi-uniform spaces*, Math. Japon. 38 (1993), 239--253.
 * [R. Engelking, *General Topology*][engelking1989], 2nd ed., Sigma Series in Pure Mathematics,
   vol. 6, Heldermann Verlag, Berlin, 1989, ISBN 3-88538-006-4, MR1039321.
+* Olesia Zavarzina, *On expand-contract plasticity in quasi-metric spaces*, arXiv:2207.11513
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -93,17 +95,17 @@ theorem isWeakPrecompact_iff_univ_subset_iUnion_forwardOpenBall {δ : X → X �
 /-- A binary distance function $\delta : X \to X \to \mathbb{R}$ is *hereditarily weak-precompact*
 if every subset $S \subseteq X$ is weak-precompact with respect to the restricted distance. -/
 @[expose] def IsHereditarilyWeakPrecompact (δ : X → X → ℝ) : Prop :=
-  ∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.1 z.1 < ε
+  ∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.val z.val < ε
 
 /-- Definitional unfolding of `Metric.IsHereditarilyWeakPrecompact`. -/
 lemma isHereditarilyWeakPrecompact_def (δ : X → X → ℝ) :
     IsHereditarilyWeakPrecompact δ =
-      (∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.1 z.1 < ε) := rfl
+      (∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.val z.val < ε) := rfl
 
 /-- Equational characterization of `Metric.IsHereditarilyWeakPrecompact`. -/
 lemma isHereditarilyWeakPrecompact_iff {δ : X → X → ℝ} :
     IsHereditarilyWeakPrecompact δ ↔
-      ∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.1 z.1 < ε := Iff.rfl
+      ∀ S : Set X, ∀ ε > 0, ∃ Y : Finset S, ∀ z : S, ∃ x ∈ Y, δ x.val z.val < ε := Iff.rfl
 
 /-- Every hereditarily weak-precompact space is weak-precompact. -/
 theorem IsHereditarilyWeakPrecompact.isWeakPrecompact {δ : X → X → ℝ}
@@ -113,7 +115,7 @@ theorem IsHereditarilyWeakPrecompact.isWeakPrecompact {δ : X → X → ℝ}
   obtain ⟨Y, hY⟩ := h Set.univ ε hε
   refine ⟨Y.image Subtype.val, fun z ↦ ?_⟩
   obtain ⟨x, hxY, hxz⟩ := hY ⟨z, Set.mem_univ z⟩
-  exact ⟨x.1, Finset.mem_image_of_mem _ hxY, hxz⟩
+  exact ⟨x.val, Finset.mem_image_of_mem _ hxY, hxz⟩
 
 /-- On any pseudometric space $X$, weak precompactness of `dist` is equivalent to
 `TotallyBounded Set.univ`. -/
@@ -143,7 +145,7 @@ theorem isHereditarilyWeakPrecompact_dist_iff_totallyBounded [PseudoMetricSpace 
     (Metric.mem_uniformity_dist.mpr ⟨ε, hε, fun _ _ h ↦ h⟩)
   let htS : (Subtype.val ⁻¹' t : Set S).Finite := ht_fin.preimage Subtype.val_injective.injOn
   refine ⟨htS.toFinset, fun z ↦ ?_⟩
-  obtain ⟨x, hxt, hzx⟩ := Set.mem_iUnion₂.mp (ht_cov z.2)
+  obtain ⟨x, hxt, hzx⟩ := Set.mem_iUnion₂.mp (ht_cov z.property)
   exact ⟨⟨x, htS_sub hxt⟩, htS.mem_toFinset.mpr hxt, by simpa [dist_comm] using hzx⟩
 
 end Precompactness
@@ -240,22 +242,22 @@ private lemma exists_index_and_infinite_subset {X : Type*} {δ : X → X → ℝ
     exact ⟨y₀, hy₀⟩
   classical
   let pick : I → Y := fun m ↦
-    if hm : ∃ y ∈ Y, δ y.1 (u m.1) < ε then ⟨hm.choose, hm.choose_spec.1⟩
+    if hm : ∃ y ∈ Y, δ y.val (u m.val) < ε then ⟨hm.choose, hm.choose_spec.1⟩
     else ⟨hYne.choose, hYne.choose_spec⟩
-  have hpick : ∀ m : I, δ (pick m).1.1 (u m.1) < ε := by
+  have hpick : ∀ m : I, δ (pick m).val.val (u m.val) < ε := by
     intro m
-    have hm : ∃ y ∈ Y, δ y.1 (u m.1) < ε := by
-      simpa using hY ⟨u m.1, ⟨m.1, m.2, rfl⟩⟩
+    have hm : ∃ y ∈ Y, δ y.val (u m.val) < ε := by
+      simpa using hY ⟨u m.val, ⟨m.val, m.property, rfl⟩⟩
     simp only [pick, hm, ↓reduceDIte]
     exact hm.choose_spec.2
   have : Infinite I := hI.to_subtype
   obtain ⟨y₀, hy₀_inf⟩ := Finite.exists_infinite_fiber pick
-  obtain ⟨n, hnI, hny⟩ := y₀.1.2
+  obtain ⟨n, hnI, hny⟩ := y₀.val.property
   let J : Set ℕ := {m ∈ I | δ (u n) (u m) < ε} \ Set.Iic n
   have hJ_inf : J.Infinite := by
     have hsub : Subtype.val '' (pick ⁻¹' {y₀}) ⊆ {m ∈ I | δ (u n) (u m) < ε} := by
       rintro _ ⟨m, hm, rfl⟩
-      refine ⟨m.2, ?_⟩
+      refine ⟨m.property, ?_⟩
       have hpy : pick m = y₀ := hm
       have h1 := hpick m
       rw [hpy, ← hny] at h1
@@ -282,19 +284,19 @@ theorem IsHereditarilyWeakPrecompact.exists_subseq_isWeakCauchy {δ : X → X �
       exists_index_and_infinite_subset hhp u Set.infinite_univ hpos0
     exact ⟨(n₀, J₀), hJ₀, hprop₀⟩
   have hsucc : ∀ k (s : Step k),
-      ∃ p : ℕ × Set ℕ, p.1 ∈ s.1.2 ∧ p.2 ⊆ s.1.2 ∧
+      ∃ p : ℕ × Set ℕ, p.1 ∈ s.val.2 ∧ p.2 ⊆ s.val.2 ∧
         p.2.Infinite ∧ ∀ m ∈ p.2, p.1 < m ∧ δ (u p.1) (u m) < 1 / (((k + 1 : ℕ) : ℝ) + 1) := by
     intro k s
     have hposk : (0 : ℝ) < 1 / (((k + 1 : ℕ) : ℝ) + 1) := by positivity
     obtain ⟨n', hn', J', hJ'sub, hJ'inf, hprop'⟩ :=
-      exists_index_and_infinite_subset hhp u s.2.1 hposk
+      exists_index_and_infinite_subset hhp u s.property.1 hposk
     exact ⟨(n', J'), hn', hJ'sub, hJ'inf, hprop'⟩
   -- Step 2: Extract `φ k` and verify strict monotonicity via nested membership.
   let tower : ∀ k : ℕ, Step k :=
     Nat.rec ⟨h0.choose, h0.choose_spec⟩ fun k s ↦
       ⟨(hsucc k s).choose, (hsucc k s).choose_spec.2.2⟩
-  let φ : ℕ → ℕ := fun k ↦ (tower k).1.1
-  let J : ℕ → Set ℕ := fun k ↦ (tower k).1.2
+  let φ : ℕ → ℕ := fun k ↦ (tower k).val.1
+  let J : ℕ → Set ℕ := fun k ↦ (tower k).val.2
   have hφ_mem : ∀ k : ℕ, φ (k + 1) ∈ J k := fun k ↦ (hsucc k (tower k)).choose_spec.1
   have hJ_sub : ∀ k : ℕ, J (k + 1) ⊆ J k := fun k ↦ (hsucc k (tower k)).choose_spec.2.1
   have hJ_le : ∀ {a b : ℕ}, a ≤ b → J b ⊆ J a := by
@@ -303,7 +305,7 @@ theorem IsHereditarilyWeakPrecompact.exists_subseq_isWeakCauchy {δ : X → X �
     | refl => exact Set.Subset.rfl
     | step _ ih => exact (hJ_sub _).trans ih
   have hφ_strict : StrictMono φ :=
-    strictMono_nat_of_lt_succ fun k ↦ ((tower k).2.2 (φ (k + 1)) (hφ_mem k)).1
+    strictMono_nat_of_lt_succ fun k ↦ ((tower k).property.2 (φ (k + 1)) (hφ_mem k)).1
   -- Step 3: Verify the forward weak-Cauchy bound along `u ∘ φ`.
   refine ⟨φ, hφ_strict, fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
@@ -316,7 +318,7 @@ theorem IsHereditarilyWeakPrecompact.exists_subseq_isWeakCauchy {δ : X → X �
       rw [Nat.add_right_comm] at h1
       exact hJ_le (Nat.le_add_right m k) h1
     have hlt_m : δ (u (φ m)) (u (φ (m + 1 + k))) < 1 / ((m : ℝ) + 1) :=
-      ((tower m).2.2 _ hmem).2
+      ((tower m).property.2 _ hmem).2
     exact hlt_m.trans (one_div_add_one_lt_of_inv_lt hε hN hNm)
 
 /-- **Künzi--Mršević--Reilly--Vamanamurthy Theorem 3 ($\Leftarrow$)**: If every sequence in $X$
@@ -330,29 +332,29 @@ theorem isHereditarilyWeakPrecompact_of_forall_seq_exists_isWeakCauchy {δ : X �
   simp only [isHereditarilyWeakPrecompact_iff, not_forall, not_exists] at hnot
   obtain ⟨S, ε, hε, hcover⟩ := hnot
   -- Step 1: Any finite subset of `S` leaves a point in `S` at forward distance ≥ `ε`.
-  have hstep : ∀ (u : Finset S), ∃ z : S, ∀ x ∈ u, ε ≤ δ x.1 z.1 := by
+  have hstep : ∀ (u : Finset S), ∃ z : S, ∀ x ∈ u, ε ≤ δ x.val z.val := by
     intro u
     obtain ⟨z, hz⟩ := hcover u
     push Not at hz
     exact ⟨z, hz⟩
   let z₀ : S := (hstep ∅).choose
   -- Step 2: Recursively construct an `ε`-separated sequence `(x n)` in `S`.
-  let State (n : ℕ) := {f : ℕ → S // ∀ i j : ℕ, i < j → j < n → ε ≤ δ (f i).1 (f j).1}
+  let State (n : ℕ) := {f : ℕ → S // ∀ i j : ℕ, i < j → j < n → ε ≤ δ (f i).val (f j).val}
   have h0 : State 0 := ⟨fun _ ↦ z₀, fun _ _ _ hj0 ↦ by omega⟩
   let nextFn : ∀ n, State n → State (n + 1) := by
     intro n s
-    let finSet : Finset S := (Finset.range n).image s.1
+    let finSet : Finset S := (Finset.range n).image s.val
     let z : S := (hstep finSet).choose
-    have hz : ∀ x ∈ finSet, ε ≤ δ x.1 z.1 := (hstep finSet).choose_spec
-    refine ⟨fun k ↦ if k = n then z else s.1 k, fun i j hij hjn ↦ ?_⟩
+    have hz : ∀ x ∈ finSet, ε ≤ δ x.val z.val := (hstep finSet).choose_spec
+    refine ⟨fun k ↦ if k = n then z else s.val k, fun i j hij hjn ↦ ?_⟩
     have hin : i ≠ n := by omega
     simp only [hin, ↓reduceIte]
     split_ifs with hjn_eq
     · subst hjn_eq
       exact hz _ (Finset.mem_image_of_mem _ (Finset.mem_range.mpr hij))
-    · exact s.2 i j hij (by omega)
+    · exact s.property i j hij (by omega)
   let tower : ∀ n : ℕ, State n := Nat.rec h0 nextFn
-  have hcompat : ∀ m k, m ≤ k → ∀ i < m, (tower k).1 i = (tower m).1 i := by
+  have hcompat : ∀ m k, m ≤ k → ∀ i < m, (tower k).val i = (tower m).val i := by
     intro m k hmk i him
     induction hmk with
     | refl => rfl
@@ -360,19 +362,19 @@ theorem isHereditarilyWeakPrecompact_of_forall_seq_exists_isWeakCauchy {δ : X �
       have hk_ne : i ≠ m' := (Nat.lt_of_lt_of_le him hle).ne
       dsimp only [tower, nextFn]
       rw [ite_eq_right (fun h ↦ absurd h hk_ne), ih]
-  let x : ℕ → S := fun n ↦ (tower (n + 1)).1 n
-  have hx : ∀ i j : ℕ, i < j → ε ≤ δ (x i).1 (x j).1 := by
+  let x : ℕ → S := fun n ↦ (tower (n + 1)).val n
+  have hx : ∀ i j : ℕ, i < j → ε ≤ δ (x i).val (x j).val := by
     intro i j hij
-    have hi_eq : (tower (j + 1)).1 i = x i :=
+    have hi_eq : (tower (j + 1)).val i = x i :=
       hcompat (i + 1) (j + 1) (Nat.succ_le_succ hij.le) i (Nat.lt_succ_self i)
-    change ε ≤ δ (x i).1 ((tower (j + 1)).1 j).1
+    change ε ≤ δ (x i).val ((tower (j + 1)).val j).val
     rw [← hi_eq]
-    exact (tower (j + 1)).2 i j hij (Nat.lt_succ_self j)
+    exact (tower (j + 1)).property i j hij (Nat.lt_succ_self j)
   -- Step 3: Contradict the existence of a forward weak-Cauchy subsequence of `(x n)`.
-  obtain ⟨φ, hφ, hcauchy⟩ := hseq (fun n ↦ (x n).1)
+  obtain ⟨φ, hφ, hcauchy⟩ := hseq (fun n ↦ (x n).val)
   obtain ⟨N, hN⟩ := hcauchy ε hε
-  have hlt : δ (x (φ N)).1 (x (φ (N + 1))).1 < ε := hN le_rfl (Nat.le_succ N)
-  have hge : ε ≤ δ (x (φ N)).1 (x (φ (N + 1))).1 := hx _ _ (hφ (Nat.lt_succ_self N))
+  have hlt : δ (x (φ N)).val (x (φ (N + 1))).val < ε := hN le_rfl (Nat.le_succ N)
+  have hge : ε ≤ δ (x (φ N)).val (x (φ (N + 1))).val := hx _ _ (hφ (Nat.lt_succ_self N))
   linarith
 
 /-- **Künzi--Mršević--Reilly--Vamanamurthy Theorem 3**: A premetric space $(X, \delta)$ is
@@ -439,7 +441,7 @@ theorem IsHereditarilyWeakPrecompact.dual_of_forall_lt_imp_lt {δ : X → X → 
   obtain ⟨Y, hY⟩ := hhp S r hr
   refine ⟨Y, fun z ↦ ?_⟩
   obtain ⟨x, hxY, hxz⟩ := hY z
-  exact ⟨x, hxY, hrs x.1 z.1 hxz⟩
+  exact ⟨x, hxY, hrs x.val z.val hxz⟩
 
 /-- If $(X, \delta)$ is hereditarily weak-precompact and $\delta(x, y) \le C\, \delta(y, x)$ for
 some $C > 0$, then $(X, \delta^*)$ is hereditarily weak-precompact. -/
@@ -513,11 +515,11 @@ private lemma not_isHereditarilyWeakPrecompact_nonHereditaryDist :
     ¬ IsHereditarilyWeakPrecompact nonHereditaryDist := by
   intro hhp
   obtain ⟨Y, hY⟩ := hhp {n : ℕ | 0 < n} (1 / 2) (by norm_num)
-  let N : ℕ := Y.sup (fun x ↦ x.1) + 1
+  let N : ℕ := Y.sup (fun x ↦ x.val) + 1
   obtain ⟨x, hxY, hxz⟩ := hY ⟨N, Nat.succ_pos _⟩
-  have hle : x.1 ≤ Y.sup (fun y ↦ y.1) := Finset.le_sup hxY
-  have hne : x.1 ≠ N := by omega
-  have hx0 : x.1 ≠ 0 := Nat.ne_of_gt x.2
+  have hle : x.val ≤ Y.sup (fun y ↦ y.val) := Finset.le_sup hxY
+  have hne : x.val ≠ N := by omega
+  have hx0 : x.val ≠ 0 := Nat.ne_of_gt x.property
   simp only [nonHereditaryDist, hne, hx0, ↓reduceIte] at hxz
   linarith
 

@@ -2,11 +2,12 @@ module
 
 public import PaperLib.AlgebraicGeometry.PerverseSheaves.DworkTeichmuller
 public import TauCeti.RingTheory.PowerSeries.EvalAt
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
+import PaperLib.NumberTheory.LanglandsTrace.DeligneBound.ArtinHasse
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Nat.Choose.Dvd
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.PowerSeries.Exp
 import Mathlib.RingTheory.PowerSeries.Substitution
@@ -45,7 +46,7 @@ the Dieudonné–Dwork `p`-adic integrality of the Artin–Hasse exponential
   `AlgebraicGeometry.Dwork.norm_coeff_artinHasse_le_one`
 -/
 
-@[expose] public section
+public section
 
 open scoped Polynomial PowerSeries
 
@@ -56,7 +57,7 @@ lemma exists_dworkPi (p : ℕ) [hp : Fact p.Prime] :
     ∃ π : ℂ_[p], π ^ (p - 1) = -(p : ℂ_[p]) := by
   let Q : Polynomial ℂ_[p] := Polynomial.X ^ (p - 1) + Polynomial.C (p : ℂ_[p])
   have hdeg : Q.degree ≠ 0 := by
-    have hpm1 : 1 ≤ p - 1 := Nat.sub_pos_of_lt hp.1.one_lt
+    have hpm1 : 1 ≤ p - 1 := Nat.sub_pos_of_lt hp.out.one_lt
     have hnd : Q.natDegree = p - 1 := by
       have hlt : (Polynomial.C (p : ℂ_[p])).natDegree <
           (Polynomial.X ^ (p - 1) : Polynomial ℂ_[p]).natDegree := by
@@ -72,6 +73,7 @@ lemma exists_dworkPi (p : ℕ) [hp : Fact p.Prime] :
   exact eq_neg_of_add_eq_zero_left hev
 
 /-- A fixed root `π ∈ ℂ_[p]` of `π ^ (p - 1) = -p`. -/
+@[expose]
 noncomputable def dworkPi (p : ℕ) [Fact p.Prime] : ℂ_[p] :=
   Classical.choose (exists_dworkPi p)
 
@@ -82,8 +84,8 @@ theorem dworkPi_pow (p : ℕ) [Fact p.Prime] : (dworkPi p) ^ (p - 1) = -(p : ℂ
 /-- Exact `p`-adic norm `‖dworkPi p‖ = p ^ (-1 / (p - 1))` of the Dwork uniformizer. -/
 theorem norm_dworkPi (p : ℕ) [hp : Fact p.Prime] :
     ‖dworkPi p‖ = (p : ℝ) ^ (-(1 : ℝ) / ((p - 1 : ℕ) : ℝ)) := by
-  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.1.pos
-  have hpm1_pos : 0 < p - 1 := Nat.sub_pos_of_lt hp.1.one_lt
+  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.out.pos
+  have hpm1_pos : 0 < p - 1 := Nat.sub_pos_of_lt hp.out.one_lt
   have hpm1_ne : ((p - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hpm1_pos.ne'
   have hpow : ‖dworkPi p‖ ^ (p - 1) =
       ((p : ℝ) ^ (-(1 : ℝ) / ((p - 1 : ℕ) : ℝ))) ^ (p - 1) := by
@@ -95,14 +97,14 @@ theorem norm_dworkPi (p : ℕ) [hp : Fact p.Prime] :
 /-- Positivity of the `p`-adic norm `‖dworkPi p‖`. -/
 theorem norm_dworkPi_pos (p : ℕ) [hp : Fact p.Prime] : 0 < ‖dworkPi p‖ := by
   rw [norm_dworkPi]
-  exact Real.rpow_pos_of_pos (Nat.cast_pos.mpr hp.1.pos) _
+  exact Real.rpow_pos_of_pos (Nat.cast_pos.mpr hp.out.pos) _
 
 /-- Strict unit-ball bound `‖dworkPi p‖ < 1` for the Dwork uniformizer. -/
 theorem norm_dworkPi_lt_one (p : ℕ) [hp : Fact p.Prime] : ‖dworkPi p‖ < 1 := by
   rw [norm_dworkPi]
-  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.1.one_lt
+  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.out.one_lt
   have hexp : -(1 : ℝ) / ((p - 1 : ℕ) : ℝ) < 0 :=
-    div_neg_of_neg_of_pos (by norm_num) (Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.1.one_lt))
+    div_neg_of_neg_of_pos (by norm_num) (Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.out.one_lt))
   exact Real.rpow_lt_one_of_one_lt_of_neg hp1 hexp
 
 private lemma norm_factorial_inv_cp (p : ℕ) [Fact p.Prime] (m : ℕ) :
@@ -116,9 +118,9 @@ private lemma norm_factorial_inv_cp (p : ℕ) [Fact p.Prime] (m : ℕ) :
 theorem norm_factorial_inv_mul_dworkPi_pow_le {p : ℕ} [hp : Fact p.Prime] {m : ℕ}
     (hm : 1 ≤ m) :
     ‖((m.factorial : ℂ_[p])⁻¹)‖ * ‖dworkPi p‖ ^ m ≤ ‖dworkPi p‖ := by
-  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.1.pos
-  have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.1.one_lt.le
-  have hpm1_pos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.1.one_lt)
+  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.out.pos
+  have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.out.one_lt.le
+  have hpm1_pos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.out.one_lt)
   have hv_lt : (p - 1) * multiplicity p m.factorial < m :=
     sub_one_mul_multiplicity_factorial_lt_of_ne_zero p (by omega)
   have hv_le : (p - 1) * multiplicity p m.factorial ≤ m - 1 := by omega
@@ -136,19 +138,6 @@ theorem norm_factorial_inv_mul_dworkPi_pow_le {p : ℕ} [hp : Fact p.Prime] {m :
           linarith
     _ = -(1 : ℝ) / ((p - 1 : ℕ) : ℝ) := by
           rw [hm_sub]; ring
-
-private lemma norm_p_pow_div_factorial_le {p : ℕ} [hp : Fact p.Prime] {m : ℕ} (hm : 1 ≤ m) :
-    ‖(((p : ℚ) ^ m / (m.factorial : ℚ) : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-  have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.1.one_lt.le
-  have hp_ne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.1.ne_zero
-  have hv_lt : multiplicity p m.factorial < m :=
-    multiplicity_factorial_lt_of_ne_zero p (by omega)
-  rw [Rat.cast_div, Rat.cast_pow, Rat.cast_natCast, Rat.cast_natCast, norm_div, norm_pow,
-    Padic.norm_p, Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)),
-    Padic.valuation_natCast]
-  rw [← zpow_neg_one (p : ℝ), ← zpow_natCast, ← zpow_mul, neg_one_mul, ← zpow_sub₀ hp_ne,
-    sub_neg_eq_add]
-  exact zpow_le_zpow_right₀ hp1 (by omega)
 
 /-- Additive law `exp(g₁ + g₂) = exp(g₁) * exp(g₂)` for formal power series with zero constant
 term over a commutative `ℚ`-algebra. -/
@@ -426,6 +415,7 @@ theorem norm_le_of_hasSum_norm_le {K : Type*} [NormedField K] [IsUltrametricDist
   exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hB fun n _ ↦ hf n
 
 /-- The Artin–Hasse logarithm series `L_p(X) = ∑_{k ≥ 0} X ^ (p ^ k) / p ^ k ∈ ℚ⟦X⟧`. -/
+@[expose]
 noncomputable def artinHasseLog (p : ℕ) : ℚ⟦X⟧ :=
   PowerSeries.mk fun n ↦ @ite _ (∃ k : ℕ, n = p ^ k) (Classical.propDecidable _) (n : ℚ)⁻¹ 0
 
@@ -435,451 +425,47 @@ theorem artinHasseLog_def (p : ℕ) :
       PowerSeries.mk fun n ↦ @ite _ (∃ k : ℕ, n = p ^ k) (Classical.propDecidable _) (n : ℚ)⁻¹ 0 :=
   rfl
 
-/-- The Artin–Hasse exponential `E_p(X) = exp(L_p(X)) ∈ ℚ⟦X⟧`. -/
+/-- The Artin–Hasse exponential `E_p(X) = exp(L_p(X)) ∈ ℚ⟦X⟧`
+(factored onto `_root_.Dwork.artinHasseSeries` for `1 < p`). -/
 noncomputable def artinHasse (p : ℕ) : ℚ⟦X⟧ :=
-  (PowerSeries.exp ℚ).subst (artinHasseLog p)
+  if 1 < p then _root_.Dwork.artinHasseSeries p
+  else (PowerSeries.exp ℚ).subst (artinHasseLog p)
 
 /-- Definitional unfolding `artinHasse p = (PowerSeries.exp ℚ).subst (artinHasseLog p)`. -/
 theorem artinHasse_def (p : ℕ) :
-    artinHasse p = (PowerSeries.exp ℚ).subst (artinHasseLog p) := rfl
+    artinHasse p = (PowerSeries.exp ℚ).subst (artinHasseLog p) := by
+  by_cases hp : 1 < p
+  · rw [artinHasse, ite_eq_left hp, _root_.Dwork.artinHasseSeries_eq_exp_subst hp,
+      _root_.Dwork.artinHasseLog_eq_mk_exists hp, artinHasseLog_def]
+  · simp [artinHasse, hp]
 
 /-- The Artin–Hasse logarithm `artinHasseLog p` has constant term `0` for any prime `p`. -/
 @[simp]
 theorem constantCoeff_artinHasseLog (p : ℕ) [hp : Fact p.Prime] :
     PowerSeries.constantCoeff (artinHasseLog p) = 0 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, artinHasseLog, PowerSeries.coeff_mk]
-  have h0 : ¬ ∃ k : ℕ, (0 : ℕ) = p ^ k := fun ⟨k, hk⟩ ↦ pow_ne_zero k hp.1.ne_zero hk.symm
+  have h0 : ¬ ∃ k : ℕ, (0 : ℕ) = p ^ k := fun ⟨k, hk⟩ ↦ pow_ne_zero k hp.out.ne_zero hk.symm
   simp [h0]
 
 /-- The Artin–Hasse exponential `artinHasse p` has constant term `1` for any prime `p`. -/
 @[simp]
-theorem constantCoeff_artinHasse (p : ℕ) [Fact p.Prime] :
-    PowerSeries.constantCoeff (artinHasse p) = 1 :=
-  PowerSeries.constantCoeff_subst_exp (constantCoeff_artinHasseLog p)
+theorem constantCoeff_artinHasse (p : ℕ) [hp : Fact p.Prime] :
+    PowerSeries.constantCoeff (artinHasse p) = 1 := by
+  rw [artinHasse, ite_eq_left hp.out.one_lt, _root_.Dwork.constantCoeff_artinHasseSeries]
 
 /-- The linear coefficient `[X^1] E_p(X)` of the Artin–Hasse exponential equals `1`. -/
 theorem coeff_one_artinHasse (p : ℕ) [hp : Fact p.Prime] :
     PowerSeries.coeff 1 (artinHasse p) = 1 := by
-  dsimp only [artinHasse]
-  rw [coeff_subst_eq_sum _ _ (constantCoeff_artinHasseLog p) 1,
-    Finset.sum_range_succ, Finset.sum_range_one]
-  have h1 : ∃ k : ℕ, 1 = p ^ k := ⟨0, by simp⟩
-  simp [PowerSeries.coeff_exp, artinHasseLog, h1]
-
-private lemma artinHasse_pow_p (p : ℕ) [hp : Fact p.Prime] :
-    (artinHasse p) ^ p =
-      (artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧) *
-        (PowerSeries.exp ℚ).subst (PowerSeries.C (p : ℚ) * PowerSeries.X) := by
-  have hlog0 : PowerSeries.constantCoeff (artinHasseLog p) = 0 := constantCoeff_artinHasseLog p
-  have hsubXp : PowerSeries.HasSubst (PowerSeries.X ^ p : ℚ⟦X⟧) :=
-    PowerSeries.HasSubst.X_pow hp.1.ne_zero
-  have hsubLog : PowerSeries.HasSubst (artinHasseLog p) :=
-    PowerSeries.HasSubst.of_constantCoeff_zero' hlog0
-  have hEp_Xp : (artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧) =
-      (PowerSeries.exp ℚ).subst ((artinHasseLog p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) := by
-    dsimp only [artinHasse]
-    exact PowerSeries.subst_comp_subst_apply hsubLog hsubXp (PowerSeries.exp ℚ)
-  have hLogXp0 :
-      PowerSeries.constantCoeff ((artinHasseLog p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-      PowerSeries.coeff_subst_X_pow hp.1.ne_zero]
-    simp [PowerSeries.coeff_zero_eq_constantCoeff_apply, hlog0]
-  have hpX0 : PowerSeries.constantCoeff (PowerSeries.C (p : ℚ) * PowerSeries.X) = 0 := by simp
-  rw [hEp_Xp, artinHasse, ← subst_exp_nsmul hlog0 p, ← subst_exp_add hLogXp0 hpX0]
-  congr 1
-  ext n
-  rw [map_nsmul, nsmul_eq_mul, map_add, PowerSeries.coeff_subst_X_pow hp.1.ne_zero,
-    Algebra.algebraMap_self, RingHom.id_apply, PowerSeries.coeff_C_mul, PowerSeries.coeff_X]
-  rcases n with _ | n
-  · simp [artinHasseLog]
-  · rcases n with _ | n
-    · have hnd : ¬ p ∣ 1 := fun hd ↦ hp.1.ne_one (Nat.dvd_one.mp hd)
-      have h1 : ∃ k : ℕ, 1 = p ^ k := ⟨0, by simp⟩
-      simp [artinHasseLog, hnd, h1]
-    · have hne1 : n + 2 ≠ 1 := by omega
-      simp only [hne1, ↓reduceIte, mul_zero, add_zero, artinHasseLog, PowerSeries.coeff_mk]
-      by_cases hpow : ∃ k : ℕ, n + 2 = p ^ k
-      · rcases hpow with ⟨k, hk⟩
-        have hk1 : 1 ≤ k := by
-          rcases k with _ | k
-          · simp at hk
-          · omega
-        have hdvd : p ∣ n + 2 := ⟨p ^ (k - 1), by
-          rw [hk, ← pow_succ', show k - 1 + 1 = k by omega]⟩
-        have hdiv : (n + 2) / p = p ^ (k - 1) := by
-          rw [hk, show p ^ k = p * p ^ (k - 1) by rw [← pow_succ', show k - 1 + 1 = k by omega],
-            Nat.mul_div_right _ hp.1.pos]
-        have hex_div : ∃ j : ℕ, (n + 2) / p = p ^ j := ⟨k - 1, hdiv⟩
-        have hex_n : ∃ j : ℕ, n + 2 = p ^ j := ⟨k, hk⟩
-        simp only [hdvd, hex_div, hex_n, ↓reduceIte]
-        rw [hdiv, hk]
-        have hp_ne : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.1.ne_zero
-        have hpk : ((p ^ k : ℕ) : ℚ) = (p : ℚ) * ((p ^ (k - 1) : ℕ) : ℚ) := by
-          exact_mod_cast (show p ^ k = p * p ^ (k - 1) by
-            rw [← pow_succ', show k - 1 + 1 = k by omega])
-        rw [hpk, mul_inv, ← mul_assoc, mul_inv_cancel₀ hp_ne, one_mul]
-      · simp only [hpow, ↓reduceIte, mul_zero]
-        split_ifs with hdvd hex
-        · exfalso
-          rcases hex with ⟨j, hj⟩
-          refine hpow ⟨j + 1, ?_⟩
-          rw [pow_succ', ← hj, Nat.mul_div_cancel' hdvd]
-        · rfl
-        · rfl
-
-private lemma norm_rat_pow_p_sub_self_le {p : ℕ} [hp : Fact p.Prime] {c : ℚ}
-    (hc : ‖(c : ℚ_[p])‖ ≤ 1) : ‖((c ^ p - c : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-  have hden_not_dvd : ¬ p ∣ c.den := by
-    intro hdvd
-    have hcop : Nat.Coprime c.num.natAbs c.den := c.reduced
-    have hnum_not_dvd : ¬ (p : ℤ) ∣ c.num := fun hd ↦
-      hp.1.ne_one (Nat.dvd_one.mp (hcop ▸ Nat.dvd_gcd (Int.natCast_dvd.mp hd) hdvd))
-    have hnum1 : ‖(c.num : ℚ_[p])‖ = 1 :=
-      le_antisymm (Padic.norm_int_le_one _)
-        (not_lt.mp (Padic.norm_intCast_lt_one_iff.not.mpr hnum_not_dvd))
-    have hden_lt : ‖(c.den : ℚ_[p])‖ < 1 := by
-      have : (p : ℤ) ∣ (c.den : ℤ) := Int.natCast_dvd_natCast.mpr hdvd
-      simpa using Padic.norm_intCast_lt_one_iff (p := p) (k := (c.den : ℤ)) |>.mpr this
-    have hden_pos : 0 < ‖(c.den : ℚ_[p])‖ :=
-      norm_pos_iff.mpr (Nat.cast_ne_zero.mpr c.pos.ne')
-    have hc_eq : (c : ℚ_[p]) = (c.num : ℚ_[p]) / (c.den : ℚ_[p]) := by
-      rw [← Rat.cast_intCast, ← Rat.cast_natCast, ← Rat.cast_div, Rat.num_div_den]
-    rw [hc_eq, norm_div, hnum1, one_div] at hc
-    have h1lt : (1 : ℝ) < ‖(c.den : ℚ_[p])‖⁻¹ := one_lt_inv₀ hden_pos |>.mpr hden_lt
-    linarith
-  have hden_norm1 : ‖(c.den : ℚ_[p])‖ = 1 := by
-    have hnd : ¬ (p : ℤ) ∣ (c.den : ℤ) :=
-      fun hd ↦ hden_not_dvd (Int.natCast_dvd_natCast.mp hd)
-    simpa using le_antisymm (Padic.norm_int_le_one (c.den : ℤ))
-      (not_lt.mp (Padic.norm_intCast_lt_one_iff (p := p) (k := (c.den : ℤ)) |>.not.mpr hnd))
-  have hden_ne : (c.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr c.pos.ne'
-  have hnum_zmod : ((c.num ^ p - c.num * (c.den : ℤ) ^ (p - 1) : ℤ) : ZMod p) = 0 := by
-    have hden_z_ne : ((c.den : ℤ) : ZMod p) ≠ 0 := by
-      rw [Int.cast_natCast, Ne, ZMod.natCast_eq_zero_iff]; exact hden_not_dvd
-    have hpow_self : ((c.num : ZMod p) ^ p) = (c.num : ZMod p) := by
-      by_cases hz : (c.num : ZMod p) = 0
-      · rw [hz, zero_pow hp.1.ne_zero]
-      · have h1 := ZMod.pow_card_sub_one_eq_one hz
-        calc
-          (c.num : ZMod p) ^ p = (c.num : ZMod p) ^ (p - 1 + 1) :=
-            congrArg ((c.num : ZMod p) ^ ·) (Nat.sub_add_cancel hp.1.pos).symm
-          _ = (c.num : ZMod p) * (c.num : ZMod p) ^ (p - 1) := pow_succ' _ _
-          _ = (c.num : ZMod p) := by rw [h1, mul_one]
-    rw [Int.cast_sub, Int.cast_pow, Int.cast_mul, Int.cast_pow, hpow_self,
-      ZMod.pow_card_sub_one_eq_one hden_z_ne, mul_one, sub_self]
-  have hdvd_z : (p : ℤ) ∣ c.num ^ p - c.num * (c.den : ℤ) ^ (p - 1) :=
-    (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hnum_zmod
-  have hfrac : c ^ p - c =
-      ((c.num ^ p - c.num * (c.den : ℤ) ^ (p - 1) : ℤ) : ℚ) / ((c.den : ℚ) ^ p) := by
-    have hsplit : (c.den : ℚ) ^ p = (c.den : ℚ) * (c.den : ℚ) ^ (p - 1) := by
-      rw [← pow_succ', show p - 1 + 1 = p by have := hp.1.pos; omega]
-    conv_lhs => rw [← Rat.num_div_den c]
-    rw [div_pow, Int.cast_sub, Int.cast_pow, Int.cast_mul, Int.cast_pow, Int.cast_natCast]
-    field_simp [hden_ne]
-    rw [hsplit]; ring
-  rw [hfrac, Rat.cast_div, Rat.cast_intCast, Rat.cast_pow, Rat.cast_natCast, norm_div, norm_pow,
-    hden_norm1, one_pow, div_one]
-  rcases hdvd_z with ⟨m, hm⟩
-  rw [hm, Int.cast_mul, Int.cast_natCast, norm_mul, Padic.norm_p]
-  calc
-    (p : ℝ)⁻¹ * ‖(m : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ * 1 :=
-      mul_le_mul_of_nonneg_left (Padic.norm_int_le_one m) (inv_nonneg.mpr (Nat.cast_nonneg p))
-    _ = (p : ℝ)⁻¹ := mul_one _
-
-private lemma norm_coeff_poly_pow_p_sub_comp_le {p : ℕ} [hp : Fact p.Prime] (P : Polynomial ℚ)
-    (hP : ∀ k, ‖(P.coeff k : ℚ_[p])‖ ≤ 1) :
-    ∀ k, ‖(((P ^ p - P.comp (Polynomial.X ^ p)).coeff k : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-  have hinv_nonneg : (0 : ℝ) ≤ (p : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg p)
-  have hmul_le : ∀ A B : Polynomial ℚ, (∀ k, ‖(A.coeff k : ℚ_[p])‖ ≤ 1) →
-      (∀ k, ‖(B.coeff k : ℚ_[p])‖ ≤ 1) → ∀ k, ‖((A * B).coeff k : ℚ_[p])‖ ≤ 1 := by
-    intro A B hA hB k
-    rw [Polynomial.coeff_mul, Rat.cast_sum]
-    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun x _ ↦ ?_
-    rw [Rat.cast_mul, norm_mul]
-    calc
-      ‖(A.coeff x.1 : ℚ_[p])‖ * ‖(B.coeff x.2 : ℚ_[p])‖ ≤ 1 * 1 :=
-        mul_le_mul (hA x.1) (hB x.2) (norm_nonneg _) zero_le_one
-      _ = 1 := one_mul 1
-  have hpow_le : ∀ (A : Polynomial ℚ) (m : ℕ), (∀ k, ‖(A.coeff k : ℚ_[p])‖ ≤ 1) →
-      ∀ k, ‖((A ^ m).coeff k : ℚ_[p])‖ ≤ 1 := by
-    intro A m hA
-    induction m with
-    | zero =>
-      intro k; rw [pow_zero, Polynomial.coeff_one]; split_ifs <;> simp
-    | succ m ih =>
-      rw [pow_succ]; exact hmul_le _ _ ih hA
-  have hsum_case : ∀ (N : ℕ) (c : ℕ → ℚ), (∀ j, ‖(c j : ℚ_[p])‖ ≤ 1) →
-      ∀ k, ‖((((∑ j ∈ Finset.range N, Polynomial.C (c j) * Polynomial.X ^ j) ^ p -
-        (∑ j ∈ Finset.range N, Polynomial.C (c j) * Polynomial.X ^ j).comp
-          (Polynomial.X ^ p)).coeff k : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-    intro N c hc
-    induction N with
-    | zero =>
-      intro k
-      simp [zero_pow hp.1.ne_zero, hinv_nonneg]
-    | succ N ih =>
-      intro k
-      let Q : Polynomial ℚ := ∑ j ∈ Finset.range N, Polynomial.C (c j) * Polynomial.X ^ j
-      let M : Polynomial ℚ := Polynomial.C (c N) * Polynomial.X ^ N
-      have hQM_eq : (∑ j ∈ Finset.range (N + 1), Polynomial.C (c j) * Polynomial.X ^ j) = Q + M :=
-        Finset.sum_range_succ _ N
-      have hQ_le : ∀ j, ‖(Q.coeff j : ℚ_[p])‖ ≤ 1 := fun j ↦ by
-        simp only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-        by_cases hj : j < N
-        · rw [Finset.sum_eq_single j]
-          · simpa using hc j
-          · intro i _ hij; simp [hij.symm]
-          · intro h; exact absurd (Finset.mem_range.mpr hj) h
-        · rw [Finset.sum_eq_zero]
-          · simp
-          · intro i hi; rw [Finset.mem_range] at hi; simp [show j ≠ i by omega]
-      have hM_le : ∀ j, ‖(M.coeff j : ℚ_[p])‖ ≤ 1 := fun j ↦ by
-        simp only [M, Polynomial.coeff_C_mul_X_pow]
-        split_ifs
-        · exact hc N
-        · simp
-      have hbin : (Q + M) ^ p = Q ^ p + M ^ p +
-          ∑ i ∈ (Finset.range p).erase 0, Q ^ i * M ^ (p - i) * (p.choose i : Polynomial ℚ) := by
-        rw [add_pow, Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one,
-          Nat.choose_self, Nat.cast_one, mul_one,
-          ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hp.1.pos)]
-        simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
-        ring
-      have hdiff : (Q + M) ^ p - (Q + M).comp (Polynomial.X ^ p) =
-          (Q ^ p - Q.comp (Polynomial.X ^ p)) + (M ^ p - M.comp (Polynomial.X ^ p)) +
-          ∑ i ∈ (Finset.range p).erase 0, Q ^ i * M ^ (p - i) * (p.choose i : Polynomial ℚ) := by
-        rw [hbin, Polynomial.add_comp]; ring
-      rw [hQM_eq, hdiff, Polynomial.coeff_add, Polynomial.coeff_add, Rat.cast_add, Rat.cast_add]
-      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-      · refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (ih k) ?_)
-        have hM_diff : M ^ p - M.comp (Polynomial.X ^ p) =
-            Polynomial.C (c N ^ p - c N) * Polynomial.X ^ (p * N) := by
-          dsimp only [M]
-          rw [mul_pow, ← map_pow, ← pow_mul, mul_comm N p, Polynomial.mul_comp,
-            Polynomial.C_comp, Polynomial.pow_comp, Polynomial.X_comp, ← pow_mul,
-            map_sub, sub_mul]
-        rw [hM_diff, Polynomial.coeff_C_mul_X_pow]
-        split_ifs
-        · exact norm_rat_pow_p_sub_self_le (hc N)
-        · simp [hinv_nonneg]
-      · rw [Polynomial.finsetSum_coeff, Rat.cast_sum]
-        refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hinv_nonneg fun i hi ↦ ?_
-        have hi0 : i ≠ 0 := (Finset.mem_erase.mp hi).1
-        have hilt : i < p := Finset.mem_range.mp (Finset.mem_erase.mp hi).2
-        have hdvd : p ∣ p.choose i := hp.1.dvd_choose_self hi0 hilt
-        have hch_eq : (Q ^ i * M ^ (p - i) * (p.choose i : Polynomial ℚ)).coeff k =
-            (Q ^ i * M ^ (p - i)).coeff k * (p.choose i : ℚ) := by
-          rw [mul_comm, ← Polynomial.C_eq_natCast, Polynomial.coeff_C_mul, mul_comm]
-        rw [hch_eq, Rat.cast_mul, Rat.cast_natCast, norm_mul]
-        have hprod1 : ‖(((Q ^ i * M ^ (p - i)).coeff k : ℚ) : ℚ_[p])‖ ≤ 1 :=
-          hmul_le _ _ (hpow_le Q i hQ_le) (hpow_le M (p - i) hM_le) k
-        have hch_le : ‖((p.choose i : ℕ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-          rcases hdvd with ⟨m, hm⟩
-          rw [hm, Nat.cast_mul, norm_mul, Padic.norm_p]
-          calc
-            (p : ℝ)⁻¹ * ‖(m : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ * 1 :=
-              mul_le_mul_of_nonneg_left (by simpa using Padic.norm_int_le_one (m : ℤ)) hinv_nonneg
-            _ = (p : ℝ)⁻¹ := mul_one _
-        calc
-          ‖(((Q ^ i * M ^ (p - i)).coeff k : ℚ) : ℚ_[p])‖ * ‖((p.choose i : ℕ) : ℚ_[p])‖
-              ≤ 1 * (p : ℝ)⁻¹ := mul_le_mul hprod1 hch_le (norm_nonneg _) zero_le_one
-          _ = (p : ℝ)⁻¹ := one_mul _
-  have hP_sum : P =
-      ∑ j ∈ Finset.range (P.natDegree + 1), Polynomial.C (P.coeff j) * Polynomial.X ^ j := by
-    conv_lhs => rw [Polynomial.as_sum_range P]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [Polynomial.C_mul_X_pow_eq_monomial]
-  intro k
-  conv_lhs => rw [hP_sum]
-  exact hsum_case (P.natDegree + 1) (fun j ↦ P.coeff j) hP k
+  rw [artinHasse, ite_eq_left hp.out.one_lt, _root_.Dwork.coeff_artinHasseSeries,
+    _root_.Dwork.artinHasseCoeff_succ hp.out.one_lt 0, Finset.sum_range_succ, Finset.sum_range_one]
+  simp [hp.out.one_lt.not_ge]
 
 /-- **Dieudonné–Dwork $p$-Adic Integrality of the Artin–Hasse Exponential**: every rational
 coefficient `[X^n] E_p(X)` of `artinHasse p` has `p`-adic norm at most `1`. -/
 theorem norm_coeff_artinHasse_le_one {p : ℕ} [hp : Fact p.Prime] (n : ℕ) :
     ‖((PowerSeries.coeff n (artinHasse p) : ℚ) : ℚ_[p])‖ ≤ 1 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | n
-    · rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_artinHasse]
-      simp
-    · set m : ℕ := n + 1
-      have hm_pos : 0 < m := Nat.succ_pos n
-      let a : ℕ → ℚ := fun k ↦ PowerSeries.coeff k (artinHasse p)
-      let P : Polynomial ℚ := ∑ k ∈ Finset.range m, Polynomial.C (a k) * Polynomial.X ^ k
-      have hP_coeff : ∀ k, P.coeff k = if k < m then a k else 0 := fun k ↦ by
-        simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-        by_cases hk : k < m
-        · simp only [hk, ↓reduceIte]
-          rw [Finset.sum_eq_single k]
-          · simp
-          · intro j _ hjk; simp [hjk.symm]
-          · intro h; exact absurd (Finset.mem_range.mpr hk) h
-        · simp only [hk, ↓reduceIte]
-          exact Finset.sum_eq_zero fun j hj ↦ by
-            rw [Finset.mem_range] at hj; simp [show k ≠ j by omega]
-      have hP_norm : ∀ k, ‖(P.coeff k : ℚ_[p])‖ ≤ 1 := fun k ↦ by
-        rw [hP_coeff k]
-        split_ifs with hk
-        · exact ih k hk
-        · simp
-      let R : ℚ⟦X⟧ := artinHasse p - (P : ℚ⟦X⟧)
-      have hR_lt : ∀ k < m, PowerSeries.coeff k R = 0 := fun k hk ↦ by
-        simp only [R, map_sub, Polynomial.coeff_coe, hP_coeff k, hk, ↓reduceIte, a, sub_self]
-      have hR_m : PowerSeries.coeff m R = a m := by
-        simp only [R, map_sub, Polynomial.coeff_coe, hP_coeff m, lt_irrefl, ↓reduceIte, sub_zero, a]
-      have hP0 : PowerSeries.constantCoeff (P : ℚ⟦X⟧) = 1 := by
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, hP_coeff 0]
-        simp [a, PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_artinHasse, m]
-      have hR2_mul : ∀ S : ℚ⟦X⟧, PowerSeries.coeff m (R ^ 2 * S) = 0 := by
-        intro S
-        have hR2 : ∀ k ≤ m, PowerSeries.coeff k (R ^ 2) = 0 := fun k hk ↦ by
-          rw [sq, PowerSeries.coeff_mul]
-          refine Finset.sum_eq_zero fun x hx ↦ ?_
-          have hsum : x.1 + x.2 = k := Finset.mem_antidiagonal.mp hx
-          by_cases hx1 : x.1 < m
-          · rw [hR_lt x.1 hx1, zero_mul]
-          · have hx2 : x.2 < m := by omega
-            rw [hR_lt x.2 hx2, mul_zero]
-        rw [PowerSeries.coeff_mul]
-        refine Finset.sum_eq_zero fun x hx ↦ ?_
-        have hsum : x.1 + x.2 = m := Finset.mem_antidiagonal.mp hx
-        rw [hR2 x.1 (by omega), zero_mul]
-      have hlhs : PowerSeries.coeff m ((artinHasse p) ^ p) = (P ^ p).coeff m + (p : ℚ) * a m := by
-        have hsplit : artinHasse p = R + (P : ℚ⟦X⟧) := by dsimp only [R]; ring
-        rw [hsplit, add_pow, map_sum]
-        have h2p : 2 ≤ p := hp.1.two_le
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr (by omega : 0 < p + 1)),
-          ← Finset.add_sum_erase _ _
-            (Finset.mem_erase.mpr ⟨by omega, Finset.mem_range.mpr (by omega : 1 < p + 1)⟩)]
-        have hrest : ∑ i ∈ ((Finset.range (p + 1)).erase 0).erase 1,
-            PowerSeries.coeff m (R ^ i * (P : ℚ⟦X⟧) ^ (p - i) * (p.choose i : ℚ⟦X⟧)) = 0 := by
-          refine Finset.sum_eq_zero fun i hi ↦ ?_
-          have hi1 : i ≠ 1 := (Finset.mem_erase.mp hi).1
-          have hi0 : i ≠ 0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
-          have hge2 : 2 ≤ i := by omega
-          have hfac : R ^ i * (P : ℚ⟦X⟧) ^ (p - i) * (p.choose i : ℚ⟦X⟧) =
-              R ^ 2 * (R ^ (i - 2) * (P : ℚ⟦X⟧) ^ (p - i) * (p.choose i : ℚ⟦X⟧)) := by
-            rw [← mul_assoc, ← mul_assoc, ← pow_add, show 2 + (i - 2) = i by omega]
-          rw [hfac]
-          exact hR2_mul _
-        rw [hrest, add_zero]
-        have ht0 : PowerSeries.coeff m (R ^ 0 * (P : ℚ⟦X⟧) ^ (p - 0) * (p.choose 0 : ℚ⟦X⟧)) =
-            (P ^ p).coeff m := by
-          simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
-          rw [← Polynomial.coe_pow, Polynomial.coeff_coe]
-        have ht1 : PowerSeries.coeff m (R ^ 1 * (P : ℚ⟦X⟧) ^ (p - 1) * (p.choose 1 : ℚ⟦X⟧)) =
-            (p : ℚ) * a m := by
-          rw [pow_one, Nat.choose_one_right, mul_comm _ (p : ℚ⟦X⟧),
-            ← map_natCast (PowerSeries.C (R := ℚ)) p, PowerSeries.coeff_C_mul,
-            PowerSeries.coeff_mul, Finset.sum_eq_single (m, 0)]
-          · rw [hR_m, PowerSeries.coeff_zero_eq_constantCoeff_apply, map_pow, hP0, one_pow,
-              mul_one]
-          · intro x hx hne
-            have hsum : x.1 + x.2 = m := Finset.mem_antidiagonal.mp hx
-            have hx1 : x.1 < m := by
-              by_contra hge
-              have hx1m : x.1 = m := by omega
-              have hx20 : x.2 = 0 := by omega
-              exact hne (Prod.ext hx1m hx20)
-            rw [hR_lt x.1 hx1, zero_mul]
-          · intro h; exact absurd (Finset.mem_antidiagonal.mpr (add_zero m)) h
-        rw [ht0, ht1]
-      have hXp_eq : ∀ k ≤ m,
-          PowerSeries.coeff k ((artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) =
-            (P.comp (Polynomial.X ^ p)).coeff k := fun k hk ↦ by
-        rw [PowerSeries.coeff_subst_X_pow hp.1.ne_zero]
-        have hcomp : (P.comp (Polynomial.X ^ p)).coeff k =
-            ∑ j ∈ Finset.range m, if k = p * j then a j else 0 := by
-          dsimp only [P]
-          rw [Polynomial.sum_comp, Polynomial.finsetSum_coeff]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.pow_comp, Polynomial.X_comp,
-            ← pow_mul, Polynomial.coeff_C_mul_X_pow]
-        rw [hcomp]
-        by_cases hdvd : p ∣ k
-        · simp only [hdvd, ↓reduceIte]
-          have hdiv_lt : k / p < m := by
-            have h2 := hp.1.two_le
-            have hmul : p * (k / p) = k := Nat.mul_div_cancel' hdvd
-            nlinarith
-          rw [Finset.sum_eq_single (k / p)]
-          · simp [Nat.mul_div_cancel' hdvd, a]
-          · intro j _ hj
-            have hne : k ≠ p * j := fun heq ↦ hj (by rw [heq, Nat.mul_div_right j hp.1.pos])
-            simp [hne]
-          · intro h; exact absurd (Finset.mem_range.mpr hdiv_lt) h
-        · simp only [hdvd, ↓reduceIte]
-          symm
-          exact Finset.sum_eq_zero fun j _ ↦ by
-            have hne : k ≠ p * j := fun heq ↦ hdvd ⟨j, heq⟩
-            simp [hne]
-      have hexp_p : ∀ k, PowerSeries.coeff k ((PowerSeries.exp ℚ).subst
-          (PowerSeries.C (p : ℚ) * PowerSeries.X)) = (p : ℚ) ^ k / (k.factorial : ℚ) := fun k ↦ by
-        have hres : (PowerSeries.exp ℚ).subst (PowerSeries.C (p : ℚ) * PowerSeries.X) =
-            PowerSeries.rescale (p : ℚ) (PowerSeries.exp ℚ) := by
-          have hX0 : PowerSeries.constantCoeff (PowerSeries.X : ℚ⟦X⟧) = 0 := by simp
-          have hsub := rescale_subst (p : ℚ) (PowerSeries.exp ℚ) PowerSeries.X hX0
-          rw [PowerSeries.X_subst] at hsub
-          have hrX : PowerSeries.rescale (p : ℚ) (PowerSeries.X : ℚ⟦X⟧) =
-              PowerSeries.C (p : ℚ) * PowerSeries.X := by
-            ext j; rw [PowerSeries.coeff_rescale, PowerSeries.coeff_C_mul, PowerSeries.coeff_X]
-            split_ifs with h <;> simp [h]
-          rw [hrX] at hsub
-          exact hsub.symm
-        rw [hres, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, Algebra.algebraMap_self,
-          RingHom.id_apply, one_div, div_eq_mul_inv]
-      have hrhs : PowerSeries.coeff m ((artinHasse p) ^ p) =
-          (P.comp (Polynomial.X ^ p)).coeff m +
-            ∑ x ∈ (Finset.antidiagonal m).erase (m, 0),
-              PowerSeries.coeff x.1 ((artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) *
-                ((p : ℚ) ^ x.2 / (x.2.factorial : ℚ)) := by
-        rw [artinHasse_pow_p p, PowerSeries.coeff_mul,
-          ← Finset.add_sum_erase _ _
-            ((Finset.mem_antidiagonal (n := m) (a := (m, 0))).mpr (add_zero m)),
-          hXp_eq m le_rfl, hexp_p 0]
-        simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, mul_one]
-        congr 1
-        exact Finset.sum_congr rfl fun x _ ↦ by rw [hexp_p x.2]
-      have hpa_eq : (p : ℚ) * a m =
-          ((P.comp (Polynomial.X ^ p)).coeff m - (P ^ p).coeff m) +
-            ∑ x ∈ (Finset.antidiagonal m).erase (m, 0),
-              PowerSeries.coeff x.1 ((artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) *
-                ((p : ℚ) ^ x.2 / (x.2.factorial : ℚ)) := by
-        linarith
-      have hinv_nonneg : (0 : ℝ) ≤ (p : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg p)
-      have hpa_norm : ‖(((p : ℚ) * a m : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-        rw [hpa_eq, Rat.cast_add, Rat.cast_sub, Rat.cast_sum]
-        refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-        · rw [← norm_neg, neg_sub, ← Rat.cast_sub, ← Polynomial.coeff_sub]
-          exact norm_coeff_poly_pow_p_sub_comp_le P hP_norm m
-        · refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hinv_nonneg fun x hx ↦ ?_
-          have hne : x ≠ (m, 0) := (Finset.mem_erase.mp hx).1
-          have hsum : x.1 + x.2 = m := Finset.mem_antidiagonal.mp (Finset.mem_erase.mp hx).2
-          have hx2_pos : 1 ≤ x.2 := by
-            by_contra h0
-            have hx20 : x.2 = 0 := by omega
-            exact hne (Prod.ext (by omega) hx20)
-          rw [Rat.cast_mul, norm_mul]
-          have h1 :
-              ‖((PowerSeries.coeff x.1
-                ((artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) : ℚ) : ℚ_[p])‖ ≤ 1 := by
-            rw [PowerSeries.coeff_subst_X_pow hp.1.ne_zero]
-            split_ifs with hdvd
-            · have hlt : x.1 / p < m := by
-                have h2 := hp.1.two_le
-                have hmul : p * (x.1 / p) = x.1 := Nat.mul_div_cancel' hdvd
-                nlinarith
-              exact ih (x.1 / p) hlt
-            · simp
-          have h2 : ‖(((p : ℚ) ^ x.2 / (x.2.factorial : ℚ) : ℚ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ :=
-            norm_p_pow_div_factorial_le hx2_pos
-          calc
-            ‖((PowerSeries.coeff x.1
-                ((artinHasse p).subst (PowerSeries.X ^ p : ℚ⟦X⟧)) : ℚ) : ℚ_[p])‖ *
-                ‖(((p : ℚ) ^ x.2 / (x.2.factorial : ℚ) : ℚ) : ℚ_[p])‖
-                ≤ 1 * (p : ℝ)⁻¹ := mul_le_mul h1 h2 (norm_nonneg _) zero_le_one
-            _ = (p : ℝ)⁻¹ := one_mul _
-      rw [Rat.cast_mul, Rat.cast_natCast, norm_mul, Padic.norm_p] at hpa_norm
-      have hp_inv_pos : (0 : ℝ) < (p : ℝ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr hp.1.pos)
-      exact le_of_mul_le_mul_left (by simpa using hpa_norm) hp_inv_pos
+  rw [artinHasse, ite_eq_left hp.out.one_lt, _root_.Dwork.coeff_artinHasseSeries,
+    ← _root_.Dwork.norm_ratCast_padicComplex (p := p)]
+  exact _root_.Dwork.norm_artinHasseCoeff_le_one n
 
 end AlgebraicGeometry.Dwork

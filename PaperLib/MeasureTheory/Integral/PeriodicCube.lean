@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
@@ -278,7 +279,7 @@ lemma IsZPeriodic.apply_sub_zLatticeVec (hu : IsZPeriodic u) (x : EuclideanSpace
 
 lemma IsZPeriodic.apply_vadd_zLattice (hu : IsZPeriodic u) (g : zLattice d)
     (x : EuclideanSpace ℝ (Fin d)) : u (g +ᵥ x) = u x := by
-  obtain ⟨k, hk⟩ := g.2; change u ((g : EuclideanSpace ℝ (Fin d)) + x) = u x
+  obtain ⟨k, hk⟩ := g.property; change u ((g : EuclideanSpace ℝ (Fin d)) + x) = u x
   rw [← hk, add_comm]; exact hu x k
 
 lemma isZPeriodic_const (c : F) : IsZPeriodic (fun _ : EuclideanSpace ℝ (Fin d) ↦ c) :=
@@ -428,7 +429,9 @@ theorem IsZPeriodic.memLp_vadd_unitCube_iff (hu : IsZPeriodic u) {p : ℝ≥0∞
     (a : EuclideanSpace ℝ (Fin d)) :
     MemLp u p (volume.restrict (a +ᵥ unitCubeIcc d)) ↔
       MemLp u p (volume.restrict (unitCubeIcc d)) := by
-  simp only [memLp_iff, hu.eLpNorm_vadd_unitCube p a]
+  have : IsFiniteMeasure (volume.restrict (a +ᵥ unitCubeIcc d)) := ⟨by simp⟩
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure, memLp_iff_eLpNorm_of_isFiniteMeasure,
+    hu.eLpNorm_vadd_unitCube p a]
 
 /-- Translation invariance of `MemLp` over $Q$ for $\mathbb{Z}^d$-periodic functions. -/
 theorem IsZPeriodic.memLp_unitCube_add_right_iff (hu : IsZPeriodic u) {p : ℝ≥0∞}

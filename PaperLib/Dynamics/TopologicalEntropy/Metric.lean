@@ -33,6 +33,11 @@ and Bowen's single-scale entropy realization and periodic-point growth bound for
   `Dynamics.coverEntropy_eq_metricSep_of_isTwoSidedExpansiveWith`,
   `Dynamics.coverEntropy_eq_metricSpan_of_isTwoSidedExpansiveWith`,
   `Dynamics.expGrowthSup_fixedPoints_le_coverEntropy_of_isTwoSidedExpansive`: expansive entropy.
+
+## References
+
+* A. E. Calderón, E. Villar-Sepúlveda, *Unifying topological entropy notions for piecewise
+  continuous maps on the interval*, arXiv:2404.10867 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,14 +86,14 @@ private lemma bowenDist_le_iff {T : X → X} {n : ℕ} (hn : 1 ≤ n) {x y : X} 
   cases n with
   | zero => omega
   | succ m => rw [bowenDist_succ, Finset.sup'_le_iff]
-              exact ⟨fun h k hk ↦ h ⟨k, hk⟩ (Finset.mem_univ _), fun h j _ ↦ h j.1 j.2⟩
+              exact ⟨fun h k hk ↦ h ⟨k, hk⟩ (Finset.mem_univ _), fun h j _ ↦ h j.val j.isLt⟩
 
 private lemma bowenDist_lt_iff {T : X → X} {n : ℕ} (hn : 1 ≤ n) {x y : X} {r : ℝ} :
     bowenDist T n x y < r ↔ ∀ k < n, dist (T^[k] x) (T^[k] y) < r := by
   cases n with
   | zero => omega
   | succ m => rw [bowenDist_succ, Finset.sup'_lt_iff]
-              exact ⟨fun h k hk ↦ h ⟨k, hk⟩ (Finset.mem_univ _), fun h j _ ↦ h j.1 j.2⟩
+              exact ⟨fun h k hk ↦ h ⟨k, hk⟩ (Finset.mem_univ _), fun h j _ ↦ h j.val j.isLt⟩
 
 /-- Open metric entourage `{(x, y) : X × X | dist x y < ε}` of radius `ε : ℝ`. -/
 def metricEntourage (ε : ℝ) : SetRel X X := {p : X × X | dist p.1 p.2 < ε}
@@ -467,7 +472,7 @@ theorem coverEntropy_eq_zero_of_dist_le {T : X → X} {F G : Set X} (hF_ne : F.N
   rcases Metric.totallyBounded_iff.mp hF_tb (ε / 2) (half_pos hε) with ⟨t, htf, hcov⟩
   let u : Finset X := htf.toFinset.filter fun z ↦ (Metric.ball z (ε / 2) ∩ F).Nonempty
   have hpt : ∀ z ∈ u, (Metric.ball z (ε / 2) ∩ F).Nonempty := fun _ hz ↦ (Finset.mem_filter.mp hz).2
-  let s : Finset X := u.attach.image fun z ↦ (hpt z.1 z.2).some
+  let s : Finset X := u.attach.image fun z ↦ (hpt z.val z.property).some
   have hspan : ∀ n : ℕ, IsMetricSpanning T F n ε s := fun _ y hy ↦ by
     rcases Set.mem_iUnion₂.mp (hcov hy) with ⟨z, hzt, hyz⟩
     have hzu : z ∈ u := Finset.mem_filter.mpr ⟨htf.mem_toFinset.mpr hzt, ⟨y, hyz, hy⟩⟩

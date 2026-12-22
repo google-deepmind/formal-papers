@@ -302,27 +302,27 @@ carrier. -/
     {B : (realExpansion anStarExpLogFamily).Substructure M}
     (f : B ↪[realExpansion anStarExpLogFamily] N) :
     substructureReduct B ↪[realExpansion anStarFamily] N where
-  toFun x := f ⟨x.1, x.2⟩
+  toFun x := f ⟨x.val, x.property⟩
   inj' _ _ h := Subtype.ext (congrArg Subtype.val (f.injective h))
   map_fun' {n} fn x := by
-    have h1 := f.map_fun (anStarToExpLog.onFunction fn) (fun i ↦ ⟨(x i).1, (x i).2⟩)
+    have h1 := f.map_fun (anStarToExpLog.onFunction fn) (fun i ↦ ⟨(x i).val, (x i).property⟩)
     have harg : (funMap (L := L_expLog) (anStarToExpLog.onFunction fn)
-        (fun i ↦ (⟨(x i).1, (x i).2⟩ : B)) : B) =
-        ⟨(funMap (L := L_anStar) fn x : substructureReduct B).1,
-          (funMap (L := L_anStar) fn x : substructureReduct B).2⟩ := by
+        (fun i ↦ (⟨(x i).val, (x i).property⟩ : B)) : B) =
+        ⟨(funMap (L := L_anStar) fn x : substructureReduct B).val,
+          (funMap (L := L_anStar) fn x : substructureReduct B).property⟩ := by
       apply Subtype.ext
-      exact anStarToExpLog.map_onFunction fn (fun i ↦ (x i).1)
+      exact anStarToExpLog.map_onFunction fn (fun i ↦ (x i).val)
     rw [harg] at h1
-    exact h1.trans (anStarToExpLog.map_onFunction fn (fun i ↦ f ⟨(x i).1, (x i).2⟩))
+    exact h1.trans (anStarToExpLog.map_onFunction fn (fun i ↦ f ⟨(x i).val, (x i).property⟩))
   map_rel' {n} r x := by
-    have h1 := f.map_rel (anStarToExpLog.onRelation r) (fun i ↦ ⟨(x i).1, (x i).2⟩)
-    have hN := anStarToExpLog.map_onRelation (M := N) r (fun i ↦ f ⟨(x i).1, (x i).2⟩)
-    have hM := anStarToExpLog.map_onRelation (M := M) r (fun i ↦ (x i).1)
+    have h1 := f.map_rel (anStarToExpLog.onRelation r) (fun i ↦ ⟨(x i).val, (x i).property⟩)
+    have hN := anStarToExpLog.map_onRelation (M := N) r (fun i ↦ f ⟨(x i).val, (x i).property⟩)
+    have hM := anStarToExpLog.map_onRelation (M := M) r (fun i ↦ (x i).val)
     change RelMap (L := L_expLog) (anStarToExpLog.onRelation r)
-        (fun i ↦ f ⟨(x i).1, (x i).2⟩) ↔
-      RelMap (L := L_expLog) (anStarToExpLog.onRelation r) (fun i ↦ (x i).1) at h1
-    change RelMap (L := L_anStar) r (fun i ↦ f ⟨(x i).1, (x i).2⟩) ↔
-      RelMap (L := L_anStar) r (fun i ↦ (x i).1)
+        (fun i ↦ f ⟨(x i).val, (x i).property⟩) ↔
+      RelMap (L := L_expLog) (anStarToExpLog.onRelation r) (fun i ↦ (x i).val) at h1
+    change RelMap (L := L_anStar) r (fun i ↦ f ⟨(x i).val, (x i).property⟩) ↔
+      RelMap (L := L_anStar) r (fun i ↦ (x i).val)
     rw [← hN, ← hM]
     exact h1
 
@@ -335,7 +335,7 @@ carrier. -/
     [anStarToExpLog.IsExpansionOn N]
     {B : (realExpansion anStarExpLogFamily).Substructure M}
     (f : B ↪[realExpansion anStarExpLogFamily] N) (x : substructureReduct B) :
-    embeddingReduct f x = f ⟨x.1, x.2⟩ := rfl
+    embeddingReduct f x = f ⟨x.val, x.property⟩ := rfl
 
 /-- Model-level exponential operation $\exp^M$ in any `L_{an,exp,log}^*`-structure. -/
 @[expose] noncomputable def expM {M : Type w}
@@ -384,12 +384,12 @@ lemma embedding_map_expM {M : Type w} {N : Type w'}
     [(realExpansion anStarExpLogFamily).Structure N]
     {B : (realExpansion anStarExpLogFamily).Substructure M}
     (f : B ↪[realExpansion anStarExpLogFamily] N) (x : B) :
-    f ⟨expM (x : M), substructure_expM_mem B x.2⟩ = expM (f x) := by
+    f ⟨expM (x : M), substructure_expM_mem B x.property⟩ = expM (f x) := by
   let sym : (realExpansion anStarExpLogFamily).Functions 1 :=
     RealExpansionFunc.familySym expUnaryFun anStarExpLogFamily_exp_mem
   have h := f.map_fun sym ![x]
   have harg : (funMap (L := realExpansion anStarExpLogFamily) sym ![x] : B) =
-      ⟨expM (x : M), substructure_expM_mem B x.2⟩ := by
+      ⟨expM (x : M), substructure_expM_mem B x.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion anStarExpLogFamily) sym (fun i ↦ (![x] i : M)) = expM (x : M)
     rw [expM_def]
@@ -405,12 +405,12 @@ lemma embedding_map_logM {M : Type w} {N : Type w'}
     [(realExpansion anStarExpLogFamily).Structure N]
     {B : (realExpansion anStarExpLogFamily).Substructure M}
     (f : B ↪[realExpansion anStarExpLogFamily] N) (x : B) :
-    f ⟨logM (x : M), substructure_logM_mem B x.2⟩ = logM (f x) := by
+    f ⟨logM (x : M), substructure_logM_mem B x.property⟩ = logM (f x) := by
   let sym : (realExpansion anStarExpLogFamily).Functions 1 :=
     RealExpansionFunc.familySym logUnaryFun anStarExpLogFamily_log_mem
   have h := f.map_fun sym ![x]
   have harg : (funMap (L := realExpansion anStarExpLogFamily) sym ![x] : B) =
-      ⟨logM (x : M), substructure_logM_mem B x.2⟩ := by
+      ⟨logM (x : M), substructure_logM_mem B x.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion anStarExpLogFamily) sym (fun i ↦ (![x] i : M)) = logM (x : M)
     rw [logM_def]
@@ -1138,7 +1138,7 @@ omit [M ⊨ (realExpansionTheory anStarExpLogFamily).universalConsequences]
   [N ⊨ (realExpansionTheory anStarExpLogFamily).universalConsequences] in
 lemma embedding_map_pow_anStar {D : (realExpansion anStarFamily).Substructure M}
     (f : D ↪[realExpansion anStarFamily] N) (x : D) (k : ℕ) :
-    f ⟨(x : M) ^ k, substructure_pow_mem_anStar D x.2 k⟩ = (f x) ^ k := by
+    f ⟨(x : M) ^ k, substructure_pow_mem_anStar D x.property k⟩ = (f x) ^ k := by
   have hOrdM : (realExpansion anStarFamily).OrderedStructure M := orderedStructure_anStar_of_expLog
   have hRefM : RealExpansionField anStarFamily M := realExpansionField_anStar_of_expLog (M := M)
   have hOrdN : (realExpansion anStarFamily).OrderedStructure N := orderedStructure_anStar_of_expLog
@@ -1147,7 +1147,7 @@ lemma embedding_map_pow_anStar {D : (realExpansion anStarFamily).Substructure M}
   | zero =>
     simpa only [pow_zero] using embedding_map_one f
   | succ m ih =>
-    have hm := embedding_map_mul f ⟨(x : M) ^ m, substructure_pow_mem_anStar D x.2 m⟩ x
+    have hm := embedding_map_mul f ⟨(x : M) ^ m, substructure_pow_mem_anStar D x.property m⟩ x
     simpa only [pow_succ, ih] using hm
 
 lemma embedding_map_zpow_anStar {D : (realExpansion anStarFamily).Substructure M}
@@ -1164,7 +1164,7 @@ lemma embedding_map_zpow_anStar {D : (realExpansion anStarFamily).Substructure M
     models_anStar_universal_of_expLog
   rcases z with n | n
   · simpa only [Int.ofNat_eq_natCast, zpow_natCast] using embedding_map_pow_anStar f x n
-  · have hpow : (x : M) ^ (n + 1) ∈ D := substructure_pow_mem_anStar D x.2 (n + 1)
+  · have hpow : (x : M) ^ (n + 1) ∈ D := substructure_pow_mem_anStar D x.property (n + 1)
     have hinv := embedding_map_inv anStarFamily_inv_mem f ⟨(x : M) ^ (n + 1), hpow⟩
     have heq : (x : M) ^ Int.negSucc n = ((x : M) ^ (n + 1))⁻¹ := zpow_negSucc (x : M) n
     have hsub : (⟨(x : M) ^ Int.negSucc n, hz⟩ : D) =
@@ -1187,14 +1187,14 @@ omit [LinearOrder M] [Field M] [IsStrictOrderedRing M]
 lemma embedding_map_rootM_anStar {D : (realExpansion anStarFamily).Substructure M}
     (f : D ↪[realExpansion anStarFamily] N) (d : ℕ) (x : D) :
     f ⟨rootM anStarFamily anStarFamily_root_mem d (x : M),
-        substructure_rootM_mem anStarFamily_root_mem D d x.2⟩ =
+        substructure_rootM_mem anStarFamily_root_mem D d x.property⟩ =
       rootM anStarFamily anStarFamily_root_mem d (f x) := by
   let sym : (realExpansion anStarFamily).Functions 1 :=
     RealExpansionFunc.familySym (rootUnaryFun d) (anStarFamily_root_mem d)
   have h := f.map_fun sym ![x]
   have harg : (funMap (L := realExpansion anStarFamily) sym ![x] : D) =
       ⟨rootM anStarFamily anStarFamily_root_mem d (x : M),
-        substructure_rootM_mem anStarFamily_root_mem D d x.2⟩ := by
+        substructure_rootM_mem anStarFamily_root_mem D d x.property⟩ := by
     apply Subtype.ext
     change funMap (L := realExpansion anStarFamily) sym (fun i ↦ (![x] i : M)) =
       rootM anStarFamily anStarFamily_root_mem d (x : M)
@@ -1212,7 +1212,7 @@ lemma embedding_map_rpowM_anStar {D : (realExpansion anStarFamily).Substructure 
     f ⟨rpowM anStarFamily anStarFamily_root_mem (x : M) q, hrpow_mem⟩ =
       rpowM anStarFamily anStarFamily_root_mem (f x) q := by
   let r : D := ⟨rootM anStarFamily anStarFamily_root_mem (q.den - 1) (x : M),
-    substructure_rootM_mem anStarFamily_root_mem D (q.den - 1) x.2⟩
+    substructure_rootM_mem anStarFamily_root_mem D (q.den - 1) x.property⟩
   have hrpow : rpowM anStarFamily anStarFamily_root_mem (x : M) q = (r : M) ^ q.num :=
     rpowM_def anStarFamily_root_mem (x : M) q
   have hmem : (r : M) ^ q.num ∈ D := hrpow ▸ hrpow_mem
@@ -1244,11 +1244,11 @@ lemma embedding_map_logM_of_valAsymp_one {D : (realExpansion anStarFamily).Subst
     have h := substructure_ratCast_mem D (2 : ℚ)
     simpa only [Rat.cast_ofNat] using h
   have ht_mem : t ∈ D :=
-    substructure_mul_mem D h2M (substructure_sub_mem D u.2 (substructure_one_mem D))
+    substructure_mul_mem D h2M (substructure_sub_mem D u.property (substructure_one_mem D))
   let tD : D := ⟨t, ht_mem⟩
   have hft : f tD = 2 * (f u - 1) := by
     have h1 := embedding_map_mul f ⟨2, h2M⟩
-      ⟨(u : M) - 1, substructure_sub_mem D u.2 (substructure_one_mem D)⟩
+      ⟨(u : M) - 1, substructure_sub_mem D u.property (substructure_one_mem D)⟩
     have h2 : f ⟨2, h2M⟩ = (2 : N) := by
       have h := embedding_map_realEmbed f (2 : ℝ)
       have hsub : (⟨2, h2M⟩ : D) = ⟨dmmEmbed anStarFamily M 2, substructure_realEmbed_mem D 2⟩ :=
@@ -1261,7 +1261,7 @@ lemma embedding_map_logM_of_valAsymp_one {D : (realExpansion anStarFamily).Subst
     have h3 := embedding_map_sub f u ⟨1, substructure_one_mem D⟩
     rw [embedding_map_one f] at h3
     have hsub : tD = ⟨2 * ((u : M) - 1), substructure_mul_mem D h2M
-        (substructure_sub_mem D u.2 (substructure_one_mem D))⟩ := rfl
+        (substructure_sub_mem D u.property (substructure_one_mem D))⟩ := rfl
     rw [hsub, h1, h2, h3]
   have hft_abs : |f tD| ≤ 1 := by
     have hneg1 : (-1 : M) ∈ D := substructure_neg_mem D (substructure_one_mem D)

@@ -7,6 +7,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Node
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
+import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 import TauCeti.AlgebraicGeometry.Blowup.Extension
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
@@ -114,7 +115,8 @@ theorem originIdeal_eq_map_comap_maximalIdeal {π : R} (hπ : Irreducible π) (a
       simp [MvPolynomial.constantCoeff_eq]
     have hvars : MvPolynomial.idealOfVars (Fin 2) R ≤ (originIdeal π a).comap (mk a) :=
       Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ by simp [coord_mem_originIdeal])
-    have hC : mk a (MvPolynomial.C (MvPolynomial.constantCoeff p)) =
+    have hC : (mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)
+        (MvPolynomial.C (MvPolynomial.constantCoeff p)) =
         algebraMap R _ r * algebraMap R _ π := by
       rw [← hr, ← map_mul]; simp [← MvPolynomial.algebraMap_eq]
     rw [← sub_add_cancel p (MvPolynomial.C (MvPolynomial.constantCoeff p)), map_add, hC]
@@ -226,7 +228,9 @@ private noncomputable def projIdealSheafIso {A : Type u} [CommRing A] (I : Ideal
       (Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso (.of A)).inv.hom)).blowup := by
   set πI := Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom
   let C := Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso (.of A)).inv.hom)
-  have hCart₁ : (C.comap πI).IsEffectiveCartier := isEffectiveCartier_comap_toSpecZero_reesAlgebra I
+  have hCart₁ : (C.comap πI).IsEffectiveCartier :=
+    affineBlowupExceptionalIdeal_eq_comap_toSpecZero I ▸
+      isEffectiveCartier_affineBlowupExceptionalIdeal I
   have hCart₂ : (C.comap C.blowupToBase).IsEffectiveCartier :=
     C.isEffectiveCartier_comap_blowupToBase
   exact
@@ -602,7 +606,7 @@ private lemma IsBlowupTowerAway.exists_extension {k : ℕ} {U B Y : Scheme.{u}}
         cases hJC; have hb := J.eq_blowupMap j hpb₁.w.symm; subst hb; exact J.opensRange_blowupMap j
       obtain ⟨v₀⟩ := ‹Nonempty V›
       have : IsModification J.blowupToBase := J.isModification_blowupToBase_of_isLocallyNoetherian
-        (J.support.compl.isOpen.dense ⟨v₀.1, Set.disjoint_left.mp hdisjJ v₀.2⟩)
+        (J.support.compl.isOpen.dense ⟨v₀.val, Set.disjoint_left.mp hdisjJ v₀.property⟩)
       have : IsLocallyNoetherian J.blowup := LocallyOfFiniteType.isLocallyNoetherian J.blowupToBase
       have : IrreducibleSpace J.blowup :=
         (IsModification.birational J.blowupToBase).irreducibleSpace
@@ -658,10 +662,8 @@ private lemma hasBlowupTowerNodalAux_step (hπ : Irreducible π) {a : R} {k : �
   have : IrreducibleSpace B :=
     (IsModification.birational (nodeOriginBlowupMulProj π a)).irreducibleSpace
   have : Nonempty V := by
-    let p₀ : Spec (.of (NodeAlgebra R π)) :=
-      ⟨((IsLocalRing.maximalIdeal R).comap
-          (MvPolynomial.constantCoeff : MvPolynomial (Fin 2) R →+* R)).map (NodeAlgebra.mk π),
-        (isMaximal_map_quotient_X_mul_X_sub_C hπ.not_isUnit).isPrime⟩
+    have : IsDomain (NodeAlgebra R π) := isDomain_of_ne_zero hπ.ne_zero
+    let p₀ : Spec (.of (NodeAlgebra R π)) := (⊥ : PrimeSpectrum (NodeAlgebra R π))
     exact ⟨⟨blowupCoordChartι a 0 hπ0 p₀, Opens.mem_iSup.mpr ⟨0, p₀, rfl⟩⟩⟩
   obtain ⟨Y', ι, f', _, hpb, hf'_tower, hcovY'⟩ :=
     IsBlowupTowerAway.exists_extension j V hcov (hjV.symm ▸ hf)
@@ -885,7 +887,7 @@ theorem exists_nontrivial_not_isBlowupTower :
     Polynomial.X_ne_zero (Ideal.mem_bot.mp hmem)
   have hne : (⟨q₁, hq₁⟩ : affineLineBasicOpenXRat) ≠ ⟨q₂, hq₂⟩ := fun h ↦ by
     have hId : Ideal.span {Polynomial.X - (1 : ℚ[X])} = ⊥ :=
-      congrArg (fun z : affineLineBasicOpenXRat ↦ z.1.asIdeal) h
+      congrArg (fun z : affineLineBasicOpenXRat ↦ z.val.asIdeal) h
     exact Polynomial.X_sub_C_ne_zero (1 : ℚ)
       (Ideal.mem_bot.mp (hId ▸ Ideal.mem_span_singleton_self _))
   refine ⟨_, _, affineLinePuncturedRatι, ⟨⟨⟨q₁, hq₁⟩, ⟨q₂, hq₂⟩, hne⟩⟩,

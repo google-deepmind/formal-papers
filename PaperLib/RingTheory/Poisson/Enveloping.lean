@@ -65,6 +65,8 @@ equipped with an `R`-bilinear bracket `B : P →ₗ[R] P →ₗ[R] P`, proved un
   J. Algebra **354** (2012), 77–94.
 - C. Laurent-Gengoux, A. Pichereau, and P. Vanhaecke, *Poisson Structures*, Grundlehren Math.
   Wiss. **347**, Springer, 2013, `doi:10.1007/978-3-642-31090-4`.
+* Ying Chen, Chuangchuang Kang, Jiafeng Lü, *Universal enveloping algebras of weighted
+  differential Poisson algebras*, arXiv:2411.03046 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,15 +458,15 @@ def poissonEnvelopingModuleEquiv (B : P →ₗ[R] P →ₗ[R] P) (M : Type*)
         ∀ a : P, ρ (B.poissonEnvelopingM a) = Algebra.lsmul R R M a } ≃
       { conn : P →ₗ[R] Module.End R M // B.IsPoissonModule conn } where
   toFun ρ :=
-    ⟨ρ.1.toLinearMap.comp B.poissonEnvelopingH,
-      isPoissonModule_of_poissonEnvelopingRep ρ.1 ρ.2⟩
+    ⟨ρ.val.toLinearMap.comp B.poissonEnvelopingH,
+      isPoissonModule_of_poissonEnvelopingRep ρ.val ρ.property⟩
   invFun conn :=
-    ⟨B.poissonEnvelopingLift (Algebra.lsmul R R M) conn.1
-        (isPoissonEnvelopingPair_of_isPoissonModule conn.2),
+    ⟨B.poissonEnvelopingLift (Algebra.lsmul R R M) conn.val
+        (isPoissonEnvelopingPair_of_isPoissonModule conn.property),
       fun a ↦ B.poissonEnvelopingLift_m _ _ _ a⟩
   left_inv ρ :=
     Subtype.ext <| poissonEnveloping_algHom_ext
-      (fun a ↦ by simp [ρ.2 a])
+      (fun a ↦ by simp [ρ.property a])
       (fun a ↦ by simp)
   right_inv conn := by
     ext a m
@@ -477,7 +479,7 @@ theorem poissonEnvelopingModuleEquiv_apply (B : P →ₗ[R] P →ₗ[R] P) {M : 
     (ρ : { ρ : B.PoissonEnveloping →ₐ[R] Module.End R M //
       ∀ a : P, ρ (B.poissonEnvelopingM a) = Algebra.lsmul R R M a })
     (a : P) (m : M) :
-    (B.poissonEnvelopingModuleEquiv M ρ).1 a m = ρ.1 (B.poissonEnvelopingH a) m := by rfl
+    (B.poissonEnvelopingModuleEquiv M ρ).val a m = ρ.val (B.poissonEnvelopingH a) m := by rfl
 
 /-- Evaluation of `(B.poissonEnvelopingModuleEquiv M).symm conn` on an `H`-generator recovers
 `conn.1 a`. -/
@@ -485,8 +487,8 @@ theorem poissonEnvelopingModuleEquiv_apply (B : P →ₗ[R] P →ₗ[R] P) {M : 
 theorem poissonEnvelopingModuleEquiv_symm_apply_h (B : P →ₗ[R] P →ₗ[R] P) {M : Type*}
     [AddCommGroup M] [Module R M] [Module P M] [IsScalarTower R P M]
     (conn : { conn : P →ₗ[R] Module.End R M // B.IsPoissonModule conn }) (a : P) :
-    ((B.poissonEnvelopingModuleEquiv M).symm conn).1 (B.poissonEnvelopingH a) = conn.1 a :=
-  B.poissonEnvelopingLift_h _ _ (isPoissonEnvelopingPair_of_isPoissonModule conn.2) a
+    ((B.poissonEnvelopingModuleEquiv M).symm conn).val (B.poissonEnvelopingH a) = conn.val a :=
+  B.poissonEnvelopingLift_h _ _ (isPoissonEnvelopingPair_of_isPoissonModule conn.property) a
 
 /-- Evaluation of `(B.poissonEnvelopingModuleEquiv M).symm conn` on an `M`-generator recovers
 left scalar multiplication `Algebra.lsmul R R M a`. -/
@@ -494,9 +496,9 @@ left scalar multiplication `Algebra.lsmul R R M a`. -/
 theorem poissonEnvelopingModuleEquiv_symm_apply_m (B : P →ₗ[R] P →ₗ[R] P) {M : Type*}
     [AddCommGroup M] [Module R M] [Module P M] [IsScalarTower R P M]
     (conn : { conn : P →ₗ[R] Module.End R M // B.IsPoissonModule conn }) (a : P) :
-    ((B.poissonEnvelopingModuleEquiv M).symm conn).1 (B.poissonEnvelopingM a) =
+    ((B.poissonEnvelopingModuleEquiv M).symm conn).val (B.poissonEnvelopingM a) =
       Algebra.lsmul R R M a :=
-  B.poissonEnvelopingLift_m _ _ (isPoissonEnvelopingPair_of_isPoissonModule conn.2) a
+  B.poissonEnvelopingLift_m _ _ (isPoissonEnvelopingPair_of_isPoissonModule conn.property) a
 
 end ModuleCorrespondence
 
@@ -561,7 +563,7 @@ theorem nontrivial_poissonEnveloping_darbouxBracket (R ι : Type*) [CommRing R] 
   have hB := MvPolynomial.isPoissonBracket_darbouxBracket R ι
   let ρ := (B.poissonEnvelopingModuleEquiv P).symm ⟨B, hB.isPoissonModule_self⟩
   refine ⟨⟨1, 0, fun h10 ↦ ?_⟩⟩
-  have hact := congr_arg (fun u ↦ ρ.1 u (1 : P)) h10
+  have hact := congr_arg (fun u ↦ ρ.val u (1 : P)) h10
   simp only [map_one, map_zero, Module.End.one_eq_id, LinearMap.id_apply,
     LinearMap.zero_apply] at hact
   exact one_ne_zero hact

@@ -50,6 +50,11 @@ matrices, variational trace rigidity, and the Day–So singular-value triangle e
 * **Concrete `2 × 2` benchmarks and separation witnesses**:
   `Matrix.traceNorm_one_fin_two`, `Matrix.traceNorm_add_eq_indefinite_fin_two`, and
   `Matrix.traceNorm_add_lt_fin_two`.
+
+## References
+
+* B. R. Rakshith, Kinkar Chandra Das, B. J. Manjunatha, *On Energy of Graphs with Self-Loops*,
+  arXiv:2405.15547 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem kyFanTraceNorm_eq_zero_iff {A : Matrix ι κ 𝕜} : A.kyFanTraceNorm = 
   have hj : ‖(toEuclideanLin A) (b j)‖ = 0 := by
     rw [LinearMap.norm_apply_rightSingularBasis]
     have hcard : Module.finrank 𝕜 (EuclideanSpace 𝕜 κ) = Fintype.card κ := finrank_euclideanSpace
-    exact h0 ⟨j.1, hcard ▸ j.2⟩ (Finset.mem_univ _)
+    exact h0 ⟨j.val, hcard ▸ j.isLt⟩ (Finset.mem_univ _)
   simpa using norm_eq_zero.mp hj
 
 /-- Positivity of the matrix trace norm on nonzero matrices. -/
@@ -384,7 +389,7 @@ private theorem norm_trace_le_traceNorm_fin {n : ℕ} (A : Matrix (Fin n) (Fin n
     exact Finset.sum_congr rfl fun i _ ↦ by simp [diagonal_mul]
   rw [hcycle, traceNorm_eq_sum_singularValues_fin]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have hrow := sum_norm_sq_row_of_mem_unitaryGroup Q.2 i
+  have hrow := sum_norm_sq_row_of_mem_unitaryGroup Q.property i
   have hsq : ‖(Q : Matrix (Fin n) (Fin n) 𝕜) i i‖ ^ 2 ≤ 1 := by
     rw [← hrow]
     exact Finset.single_le_sum
@@ -450,7 +455,7 @@ private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (F
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     rw [hsub, ← htn, ← htr, h, sub_self]
   have hle_one (i : Fin n) : RCLike.re ((Q : Matrix (Fin n) (Fin n) 𝕜) i i) ≤ 1 := by
-    have hrow := sum_norm_sq_row_of_mem_unitaryGroup Q.2 i
+    have hrow := sum_norm_sq_row_of_mem_unitaryGroup Q.property i
     have hsq : ‖(Q : Matrix (Fin n) (Fin n) 𝕜) i i‖ ^ 2 ≤ 1 := by
       rw [← hrow]
       exact Finset.single_le_sum
@@ -472,7 +477,7 @@ private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (F
     · simp [D, diagonal_apply, hσ]
     · have h1 : 1 - RCLike.re ((Q : Matrix (Fin n) (Fin n) 𝕜) i i) = 0 :=
         (mul_eq_zero.mp (hterm0 i)).resolve_left hσ
-      obtain ⟨hqii, hqij⟩ := apply_eq_of_mem_unitaryGroup_of_re_diag_eq_one Q.2
+      obtain ⟨hqii, hqij⟩ := apply_eq_of_mem_unitaryGroup_of_re_diag_eq_one Q.property
         (sub_eq_zero.mp h1).symm
       rcases eq_or_ne j i with rfl | hij
       · simp [D, hqii]
@@ -481,7 +486,7 @@ private theorem posSemidef_of_re_trace_eq_traceNorm_fin {n : ℕ} {A : Matrix (F
     calc D * (V : Matrix (Fin n) (Fin n) 𝕜)
         = D * (V : Matrix (Fin n) (Fin n) 𝕜) *
             ((U : Matrix (Fin n) (Fin n) 𝕜) * star (U : Matrix (Fin n) (Fin n) 𝕜)) := by
-          rw [Unitary.mul_star_self_of_mem U.2, Matrix.mul_one]
+          rw [Unitary.mul_star_self_of_mem U.property, Matrix.mul_one]
       _ = (D * (Q : Matrix (Fin n) (Fin n) 𝕜)) * (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ := by
           simp only [Q, Submonoid.coe_mul, star_eq_conjTranspose, Matrix.mul_assoc]
       _ = D * (U : Matrix (Fin n) (Fin n) 𝕜)ᴴ := by rw [hDQ]
@@ -543,7 +548,7 @@ private theorem exists_unitary_mul_posSemidef_fin {n : ℕ} (A : Matrix (Fin n) 
       _ = (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ *
             diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : 𝕜)) *
             (V : Matrix (Fin n) (Fin n) 𝕜)ᴴᴴ := by
-          rw [Unitary.star_mul_self_of_mem U.2, Matrix.mul_one, star_eq_conjTranspose,
+          rw [Unitary.star_mul_self_of_mem U.property, Matrix.mul_one, star_eq_conjTranspose,
             conjTranspose_conjTranspose]
   rw [heq]
   exact posSemidef_mul_diagonal_ofReal_conjTranspose (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ
@@ -558,7 +563,7 @@ theorem exists_unitary_mul_posSemidef (A : Matrix ι ι 𝕜) :
   obtain ⟨P₀, hP₀A⟩ := exists_unitary_mul_posSemidef_fin (A.submatrix e.symm e.symm)
   let P : Matrix ι ι 𝕜 :=
     (P₀ : Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) 𝕜).submatrix e e
-  have hP_mem : P ∈ unitaryGroup ι 𝕜 := submatrix_equiv_mem_unitary.mpr P₀.2
+  have hP_mem : P ∈ unitaryGroup ι 𝕜 := submatrix_equiv_mem_unitary.mpr P₀.property
   refine ⟨P, hP_mem, ?_⟩
   have hmul : P * A =
       ((P₀ : Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) 𝕜) *
@@ -602,7 +607,7 @@ theorem IsHermitian.exists_isHermitian_unitary_mul_posSemidef {C : Matrix ι ι 
     · simp [hij]
   let S : unitaryGroup ι 𝕜 := ⟨diagonal s, hS_unitary⟩
   let P_u : unitaryGroup ι 𝕜 := U * S * star U
-  refine ⟨(P_u : Matrix ι ι 𝕜), P_u.2, ?_, ?_⟩
+  refine ⟨(P_u : Matrix ι ι 𝕜), P_u.property, ?_, ?_⟩
   · have hSHerm : (diagonal s).IsHermitian := by
       rw [IsHermitian, diagonal_conjTranspose]
       congr 1
@@ -638,7 +643,7 @@ theorem IsHermitian.exists_isHermitian_unitary_mul_posSemidef {C : Matrix ι ι 
         _ = (U : Matrix ι ι 𝕜) *
               (diagonal s * diagonal (RCLike.ofReal ∘ hC.eigenvalues)) *
               (U : Matrix ι ι 𝕜)ᴴ := by
-            rw [Unitary.star_mul_self_of_mem U.2, Matrix.mul_one, star_eq_conjTranspose]
+            rw [Unitary.star_mul_self_of_mem U.property, Matrix.mul_one, star_eq_conjTranspose]
             simp only [Matrix.mul_assoc]
         _ = (U : Matrix ι ι 𝕜) * diagonal (fun i ↦ ((|hC.eigenvalues i| : ℝ) : 𝕜)) *
               (U : Matrix ι ι 𝕜)ᴴ := by

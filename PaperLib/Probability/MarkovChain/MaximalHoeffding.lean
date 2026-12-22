@@ -44,6 +44,11 @@ tail inequalities for stopped Markov observables.
   `ProbabilityTheory.finitePathProb_exists_abs_stopped_sub_ge_walk3Matrix_le`,
   `ProbabilityTheory.absorbingMidMatrix`, `ProbabilityTheory.absorbingMidMatrix_stay_in_sdiff_gt`,
   `ProbabilityTheory.flip2Matrix`, `ProbabilityTheory.flip2Matrix_stopped_mem_gt`.
+
+## References
+
+* Matthew Thorpe, Bao Wang, *Robust Certification for Laplace Learning on Geometric Graphs*,
+  arXiv:2104.10837 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -438,7 +443,7 @@ theorem stoppedPathIndex_eq_last_iff [DecidableEq V] (D : Finset V) {K : ℕ}
   by_contra hne
   have hnot : ω (stoppedPathIndex D ω) ∉ D :=
     (stoppedPathIndex_eq_last_or_notMem D ω).resolve_left hne
-  let s : Fin K := ⟨(stoppedPathIndex D ω).1, Fin.val_lt_last hne⟩
+  let s : Fin K := ⟨(stoppedPathIndex D ω).val, Fin.val_lt_last hne⟩
   have hs : s.castSucc = stoppedPathIndex D ω := Fin.ext rfl
   exact hnot (hs ▸ h s)
 
@@ -456,7 +461,7 @@ theorem stoppedPathIndex_snoc_of_notMem [DecidableEq V] (D : Finset V) {K : ℕ}
   have hne : τ' ≠ Fin.last (K + 1) := ne_of_lt (lt_of_lt_of_le hlt' (Fin.le_last _))
   have hτ'not : (Fin.snoc (α := fun _ ↦ V) ω y) τ' ∉ D :=
     (stoppedPathIndex_eq_last_or_notMem D (Fin.snoc ω y)).resolve_left hne
-  let s : Fin (K + 1) := ⟨τ'.1, by omega⟩
+  let s : Fin (K + 1) := ⟨τ'.val, by omega⟩
   have hs_cast : s.castSucc = τ' := Fin.ext rfl
   have hs_lt : s < τ := hlt'
   rw [← hs_cast, Fin.snoc_castSucc] at hτ'not
@@ -475,15 +480,15 @@ theorem stoppedPathIndex_snoc_of_mem [DecidableEq V] (D : Finset V) {K : ℕ}
   · rwa [heq, ← hlast]
 
 /-- Prefix restriction of a `(K + 1)`-step path `ω` to time `t : Fin (K + 1)`. -/
-def prefixPath {K : ℕ} (t : Fin (K + 1)) (ω : Fin (K + 1) → V) : Fin (t.1 + 1) → V :=
-  fun s ↦ ω ⟨s.1, by omega⟩
+def prefixPath {K : ℕ} (t : Fin (K + 1)) (ω : Fin (K + 1) → V) : Fin (t.val + 1) → V :=
+  fun s ↦ ω ⟨s.val, by omega⟩
 
 theorem prefixPath_def {K : ℕ} (t : Fin (K + 1)) (ω : Fin (K + 1) → V) :
-    prefixPath t ω = fun s ↦ ω ⟨s.1, by omega⟩ := rfl
+    prefixPath t ω = fun s ↦ ω ⟨s.val, by omega⟩ := rfl
 
 @[simp, grind =]
-theorem prefixPath_apply {K : ℕ} (t : Fin (K + 1)) (ω : Fin (K + 1) → V) (s : Fin (t.1 + 1)) :
-    prefixPath t ω s = ω ⟨s.1, by omega⟩ := rfl
+theorem prefixPath_apply {K : ℕ} (t : Fin (K + 1)) (ω : Fin (K + 1) → V) (s : Fin (t.val + 1)) :
+    prefixPath t ω s = ω ⟨s.val, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem prefixPath_last {K : ℕ} (ω : Fin (K + 1) → V) :
@@ -765,7 +770,7 @@ private noncomputable def stoppedVal [DecidableEq V] (D : Finset V) (φ : V → 
 
 private def hitUp [DecidableEq V] (D : Finset V) (φ : V → ℝ) (b lam : ℝ) (x₀ : V) :
     ∀ {k : ℕ}, (Fin (k + 1) → V) → Prop
-  | k, ω => ∃ t : Fin (k + 1), lam ≤ stoppedValue D t ω φ - φ x₀ - (t.1 : ℝ) * b
+  | k, ω => ∃ t : Fin (k + 1), lam ≤ stoppedValue D t ω φ - φ x₀ - (t.val : ℝ) * b
 
 private noncomputable def stepFactor [DecidableEq V] (D : Finset V) (φ : V → ℝ)
     (R b lam θ : ℝ) (x₀ : V) (k : ℕ) (ω : Fin (k + 2) → V) : ℝ :=
@@ -919,7 +924,7 @@ private lemma stoppedSupermartingale_prefix_eq_of_hitUp [DecidableEq V] (D : Fin
       have ih := stoppedSupermartingale_prefix_eq_of_hitUp D φ R b lam θ x₀ hj ω hhit k hjk' hk'
       have hhit_k : hitUp D φ b lam x₀ (prefixPath ⟨k, Nat.lt_succ_of_le hk'⟩ ω) := by
         obtain ⟨t, ht⟩ := hhit
-        exact ⟨⟨t.1, Nat.lt_of_lt_of_le t.isLt (Nat.succ_le_succ hjk')⟩, ht⟩
+        exact ⟨⟨t.val, Nat.lt_of_lt_of_le t.isLt (Nat.succ_le_succ hjk')⟩, ht⟩
       have hfac :
           stepFactor D φ R b lam θ x₀ k (prefixPath ⟨k + 1, Nat.lt_succ_of_le hk⟩ ω) = 1 := by
         unfold stepFactor
@@ -939,7 +944,7 @@ private lemma stoppedSupermartingale_ge_exp_of_hitUp [DecidableEq V] (D : Finset
   have hex : ∃ j : ℕ, ∃ hj : j ≤ K,
       lam ≤ stoppedValue D ⟨j, Nat.lt_succ_of_le hj⟩ ω φ - φ x₀ - (j : ℝ) * b := by
     obtain ⟨t, ht⟩ := hhit
-    exact ⟨t.1, Fin.is_le t, ht⟩
+    exact ⟨t.val, Fin.is_le t, ht⟩
   let jstar := Nat.find hex
   have hspec := Nat.find_spec hex
   have hjstar : jstar ≤ K := hspec.1
@@ -948,7 +953,7 @@ private lemma stoppedSupermartingale_ge_exp_of_hitUp [DecidableEq V] (D : Finset
   have hno : ∀ i < jstar, ∀ hi : i ≤ K,
       ¬ hitUp D φ b lam x₀ (prefixPath ⟨i, Nat.lt_succ_of_le hi⟩ ω) := by
     intro i hi hle ⟨t, ht⟩
-    have ht_lt : t.1 < jstar := Nat.lt_of_lt_of_le t.isLt hi
+    have ht_lt : t.val < jstar := Nat.lt_of_lt_of_le t.isLt hi
     exact Nat.find_min hex ht_lt ⟨le_trans (Fin.is_le t) hle, ht⟩
   have hhit_j : hitUp D φ b lam x₀ (prefixPath ⟨jstar, Nat.lt_succ_of_le hjstar⟩ ω) :=
     ⟨Fin.last jstar, hval⟩
@@ -993,7 +998,7 @@ theorem finitePathProb_exists_stopped_sub_ge_le {P : V → V → ℝ}
       {ω : Fin (K + 1) → V | hitUp D φ b lam x₀ ω} := by
     rintro ω ⟨t, ht⟩
     refine ⟨t, ?_⟩
-    have htb : (t.1 : ℝ) * b ≤ (K : ℝ) * b :=
+    have htb : (t.val : ℝ) * b ≤ (K : ℝ) * b :=
       mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Fin.is_le t)) hb0
     linarith
   have hprob_eq : finitePathProb P K x₀ {ω : Fin (K + 1) → V | hitUp D φ b lam x₀ ω} =
@@ -1127,9 +1132,9 @@ theorem isStochasticMatrix_walk3Matrix : Kernel.IsStochasticMatrix walk3Matrix :
 /-- Non-constant function `i ↦ (i : ℝ)` is harmonic on `D = {1}` for `walk3Matrix`, so its
 stopped expectation started at `1` equals `1`. -/
 theorem finitePathExpect_stopped_walk3Matrix (K : ℕ) :
-    finitePathExpect walk3Matrix K 1 (fun ω ↦ ((ω (stoppedPathIndex {1} ω)).1 : ℝ)) = 1 := by
+    finitePathExpect walk3Matrix K 1 (fun ω ↦ ((ω (stoppedPathIndex {1} ω)).val : ℝ)) = 1 := by
   have hu := finitePathExpect_stopped_of_isHarmonic isStochasticMatrix_walk3Matrix {1}
-    (fun i : Fin 3 ↦ (i.1 : ℝ)) (fun x hx ↦ ?_) K 1
+    (fun i : Fin 3 ↦ (i.val : ℝ)) (fun x hx ↦ ?_) K 1
   · simpa using hu
   · rw [Finset.mem_singleton] at hx
     subst hx
@@ -1156,10 +1161,10 @@ theorem finitePathProb_stay_in_sdiff_walk3Matrix_le (K : ℕ) :
 theorem finitePathProb_exists_abs_stopped_sub_ge_walk3Matrix_le {K : ℕ} (hK : 0 < K)
     {δ : ℝ} (hδ : 0 ≤ δ) :
     finitePathProb walk3Matrix K 1 {ω : Fin (K + 1) → Fin 3 |
-      ∃ t : Fin (K + 1), δ ≤ |stoppedValue {1} t ω (fun i ↦ (i.1 : ℝ)) - 1|} ≤
+      ∃ t : Fin (K + 1), δ ≤ |stoppedValue {1} t ω (fun i ↦ (i.val : ℝ)) - 1|} ≤
       2 * Real.exp (-δ ^ 2 / (2 * (K : ℝ))) := by
   have h := finitePathProb_exists_abs_stopped_sub_ge_le isStochasticMatrix_walk3Matrix
-    ({1} : Finset (Fin 3)) (fun i : Fin 3 ↦ (i.1 : ℝ)) (R := 1) (b := 0)
+    ({1} : Finset (Fin 3)) (fun i : Fin 3 ↦ (i.val : ℝ)) (R := 1) (b := 0)
     zero_lt_one le_rfl hK 1 (by simpa using hδ)
     (fun x hx y _ ↦ by
       rw [Finset.mem_singleton] at hx; subst hx

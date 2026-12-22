@@ -63,6 +63,11 @@ axioms.
   `TopologicalSpace.Compacts.hasBasis_comap_graphRel_uniformity`: compact graph map on `C(X, Y)`
   and group graph embedding `G → Compacts (X × X)`, algebraic/equivariance laws, compact-open
   topological embedding, Roelcke uniform continuity, and pullback uniformity basis.
+
+## References
+
+* K. L. Kozlov, A. G. Leiderman, *On two methods of constructing compactifications of
+  topological groups*, arXiv:2507.10353 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -823,11 +828,11 @@ noncomputable section Counterexamples
 
 private def lowerHalfUnit : Compacts unitInterval where
   carrier := {t : unitInterval | (t : ℝ) ≤ 1 / 2}
-  isCompact' := (isClosed_le continuous_subtype_val continuous_const).isCompact
+  isCompact' := (isClosed_le continuous_subtypeVal continuous_const).isCompact
 
 private def upperHalfUnit : Compacts unitInterval where
   carrier := {t : unitInterval | 1 / 2 ≤ (t : ℝ)}
-  isCompact' := (isClosed_le continuous_const continuous_subtype_val).isCompact
+  isCompact' := (isClosed_le continuous_const continuous_subtypeVal).isCompact
 
 private lemma shrunkBound_mem_unitInterval (n : ℕ) :
     1 / 2 - 1 / ((n : ℝ) + 3) ∈ Set.Icc (0 : ℝ) 1 := by
@@ -842,7 +847,7 @@ private def shrunkEndpoint (n : ℕ) : unitInterval :=
 
 private def shrunkLowerUnit (n : ℕ) : Compacts unitInterval where
   carrier := {t : unitInterval | (t : ℝ) ≤ 1 / 2 - 1 / ((n : ℝ) + 3)}
-  isCompact' := (isClosed_le continuous_subtype_val continuous_const).isCompact
+  isCompact' := (isClosed_le continuous_subtypeVal continuous_const).isCompact
 
 private lemma tendsto_shrunkLowerUnit :
     Tendsto shrunkLowerUnit atTop (𝓝 lowerHalfUnit) := by
@@ -907,7 +912,7 @@ theorem exists_not_continuous_relComp_right_unitInterval :
   let U : Set (unitInterval × unitInterval) :=
     Set.univ ×ˢ {y : unitInterval | (1 / 2 : ℝ) < (y : ℝ)}
   have hU_open : IsOpen U :=
-    isOpen_univ.prod (isOpen_lt continuous_const continuous_subtype_val)
+    isOpen_univ.prod (isOpen_lt continuous_const continuous_subtypeVal)
   let W : Set (Compacts (unitInterval × unitInterval)) :=
     {K | ((K : Set (unitInterval × unitInterval)) ∩ U).Nonempty}
   have hW_open : IsOpen W := TopologicalSpace.Compacts.isOpen_inter_nonempty_of_isOpen hU_open

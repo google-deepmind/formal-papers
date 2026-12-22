@@ -82,6 +82,11 @@ separability hypotheses on the target space `E`:
 - `ODE.hilbert_ac_infinite_dim_witness`, `ODE.norm_sub_zero_crossing_witness`,
   `ODE.ae_comp_monotoneOn_deriv_pos_sharpness`, `ODE.ae_deriv_norm_sub_le_beta_nonneg_sharpness`:
   infinite-dimensional and sharpness witnesses.
+
+## References
+
+* Emilio Vilches, *Well-posedness for integro-differential sweeping processes of Volterra type*,
+  arXiv:2404.07279 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,8 +321,8 @@ theorem lipschitzOnWith_isAbsolutelyContinuousOn_hilbert {γ : ℝ → E} {K : �
     rw [norm_smul, Real.norm_of_nonneg (by positivity), ← dist_eq_norm]
     calc ((n : ℝ) + 1) * dist (γ (min (t + h n) b)) (γ t)
         ≤ ((n : ℝ) + 1) * ((K : ℝ) * h n) :=
-          mul_le_mul_of_nonneg_left (hdist.trans (mul_le_mul_of_nonneg_left hmin_sub K.2))
-            (by positivity)
+          mul_le_mul_of_nonneg_left
+            (hdist.trans (mul_le_mul_of_nonneg_left hmin_sub K.val_nonneg)) (by positivity)
       _ = (K : ℝ) := by dsimp only [h]; field_simp
   obtain ⟨v₀, _, hv₀_bound, φ, hφ_mono, ⟨_, hv₀_mem, _⟩, hweakStar⟩ :=
     TauCeti.exists_subseq_intervalIntegral_weakStar_of_ae_norm_le hab_lt.le hv_meas hv_bound
@@ -664,13 +669,13 @@ private lemma absolutelyContinuousOnInterval_eVariationOn_toReal {γ : ℝ → E
   let M : ℕ := S.card
   let e : Fin M ≃ S := S.equivFin.symm
   let J : ℕ → ℝ × ℝ := fun k ↦
-    if hk : k < M then let p := (e ⟨k, hk⟩).1; (u p.1 p.2, u p.1 (p.2 + 1)) else (a, a)
+    if hk : k < M then let p := (e ⟨k, hk⟩).val; (u p.1 p.2, u p.1 (p.2 + 1)) else (a, a)
   have hJ_disj : (M, J) ∈ AbsolutelyContinuousOnInterval.disjWithin a b := by
     refine ⟨fun k hk ↦ ?_, ?_⟩
     · rw [Finset.mem_range] at hk
       simp only [J, hk, ↓reduceDIte]
-      set p := (e ⟨k, hk⟩).1
-      have hp_mem : p ∈ S := (e ⟨k, hk⟩).2
+      set p := (e ⟨k, hk⟩).val
+      have hp_mem : p ∈ S := (e ⟨k, hk⟩).property
       rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_range] at hp_mem
       have hu_mem := (hu_spec p.1 (Finset.mem_range.mpr hp_mem.1)).1
       have hi1 : (I p.1).1 ∈ Icc a b :=
@@ -687,51 +692,51 @@ private lemma absolutelyContinuousOnInterval_eVariationOn_toReal {γ : ℝ → E
       set q₁ := e ⟨k₁, hk₁⟩
       set q₂ := e ⟨k₂, hk₂⟩
       have hq_ne : q₁ ≠ q₂ := fun hq ↦ hne (Fin.val_eq_of_eq (e.injective hq))
-      have hmem1 := q₁.2; have hmem2 := q₂.2
+      have hmem1 := q₁.property; have hmem2 := q₂.property
       rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_range] at hmem1 hmem2
-      have hlt1 : u q₁.1.1 q₁.1.2 < u q₁.1.1 (q₁.1.2 + 1) :=
-        hu_mono q₁.1.1 hmem1.2.le hmem1.2 (Nat.lt_succ_self _)
-      have hlt2 : u q₂.1.1 q₂.1.2 < u q₂.1.1 (q₂.1.2 + 1) :=
-        hu_mono q₂.1.1 hmem2.2.le hmem2.2 (Nat.lt_succ_self _)
+      have hlt1 : u q₁.val.1 q₁.val.2 < u q₁.val.1 (q₁.val.2 + 1) :=
+        hu_mono q₁.val.1 hmem1.2.le hmem1.2 (Nat.lt_succ_self _)
+      have hlt2 : u q₂.val.1 q₂.val.2 < u q₂.val.1 (q₂.val.2 + 1) :=
+        hu_mono q₂.val.1 hmem2.2.le hmem2.2 (Nat.lt_succ_self _)
       rw [uIoc_of_le hlt1.le, uIoc_of_le hlt2.le]
-      by_cases hi_eq : q₁.1.1 = q₂.1.1
-      · have hj_ne : q₁.1.2 ≠ q₂.1.2 := fun hj ↦ hq_ne (Subtype.ext (Sigma.ext hi_eq (by
+      by_cases hi_eq : q₁.val.1 = q₂.val.1
+      · have hj_ne : q₁.val.2 ≠ q₂.val.2 := fun hj ↦ hq_ne (Subtype.ext (Sigma.ext hi_eq (by
           simpa [hi_eq] using hj)))
         rw [← hi_eq] at hlt2 hmem2 ⊢
         rcases lt_or_gt_of_ne hj_ne with h12 | h21
-        · have hle : u q₁.1.1 (q₁.1.2 + 1) ≤ u q₁.1.1 q₂.1.2 := by
+        · have hle : u q₁.val.1 (q₁.val.2 + 1) ≤ u q₁.val.1 q₂.val.2 := by
             rcases (Nat.add_one_le_iff.mpr h12).eq_or_lt with heq' | hlt'
             · rw [heq']
-            · exact (hu_mono q₁.1.1 hmem1.2 hmem2.2.le hlt').le
+            · exact (hu_mono q₁.val.1 hmem1.2 hmem2.2.le hlt').le
           exact Set.Ioc_disjoint_Ioc_of_le hle
-        · have hle : u q₁.1.1 (q₂.1.2 + 1) ≤ u q₁.1.1 q₁.1.2 := by
+        · have hle : u q₁.val.1 (q₂.val.2 + 1) ≤ u q₁.val.1 q₁.val.2 := by
             rcases (Nat.add_one_le_iff.mpr h21).eq_or_lt with heq' | hlt'
             · rw [heq']
-            · exact (hu_mono q₁.1.1 hmem2.2 hmem1.2.le hlt').le
+            · exact (hu_mono q₁.val.1 hmem2.2 hmem1.2.le hlt').le
           exact (Set.Ioc_disjoint_Ioc_of_le hle).symm
-      · have hu_mem1 := (hu_spec q₁.1.1 (Finset.mem_range.mpr hmem1.1)).1
-        have hu_mem2 := (hu_spec q₂.1.1 (Finset.mem_range.mpr hmem2.1)).1
-        have hsub1 : Ioc (u q₁.1.1 q₁.1.2) (u q₁.1.1 (q₁.1.2 + 1)) ⊆
-            uIoc (I q₁.1.1).1 (I q₁.1.1).2 := by
+      · have hu_mem1 := (hu_spec q₁.val.1 (Finset.mem_range.mpr hmem1.1)).1
+        have hu_mem2 := (hu_spec q₂.val.1 (Finset.mem_range.mpr hmem2.1)).1
+        have hsub1 : Ioc (u q₁.val.1 q₁.val.2) (u q₁.val.1 (q₁.val.2 + 1)) ⊆
+            uIoc (I q₁.val.1).1 (I q₁.val.1).2 := by
           rw [uIoc]
-          exact Ioc_subset_Ioc (hu_mem1 q₁.1.2 hmem1.2.le).1 (hu_mem1 (q₁.1.2 + 1) hmem1.2).2
-        have hsub2 : Ioc (u q₂.1.1 q₂.1.2) (u q₂.1.1 (q₂.1.2 + 1)) ⊆
-            uIoc (I q₂.1.1).1 (I q₂.1.1).2 := by
+          exact Ioc_subset_Ioc (hu_mem1 q₁.val.2 hmem1.2.le).1 (hu_mem1 (q₁.val.2 + 1) hmem1.2).2
+        have hsub2 : Ioc (u q₂.val.1 q₂.val.2) (u q₂.val.1 (q₂.val.2 + 1)) ⊆
+            uIoc (I q₂.val.1).1 (I q₂.val.1).2 := by
           rw [uIoc]
-          exact Ioc_subset_Ioc (hu_mem2 q₂.1.2 hmem2.2.le).1 (hu_mem2 (q₂.1.2 + 1) hmem2.2).2
+          exact Ioc_subset_Ioc (hu_mem2 q₂.val.2 hmem2.2.le).1 (hu_mem2 (q₂.val.2 + 1) hmem2.2).2
         exact (hnI.2 (Finset.mem_range.mpr hmem1.1) (Finset.mem_range.mpr hmem2.1) hi_eq).mono
           hsub1 hsub2
   have hsum_rewrite (f : ℝ → ℝ → ℝ) :
       ∑ k ∈ Finset.range M, f (J k).1 (J k).2 =
         ∑ i ∈ Finset.range n, ∑ j ∈ Finset.range (m i), f (u i j) (u i (j + 1)) := by
     have h1 : ∑ k ∈ Finset.range M, f (J k).1 (J k).2 =
-        ∑ k : Fin M, f (u (e k).1.1 (e k).1.2) (u (e k).1.1 ((e k).1.2 + 1)) := by
+        ∑ k : Fin M, f (u (e k).val.1 (e k).val.2) (u (e k).val.1 ((e k).val.2 + 1)) := by
       rw [← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp [J, k.isLt]
-    have h2 : ∑ k : Fin M, f (u (e k).1.1 (e k).1.2) (u (e k).1.1 ((e k).1.2 + 1)) =
-        ∑ p : S, f (u p.1.1 p.1.2) (u p.1.1 (p.1.2 + 1)) :=
-      Fintype.sum_equiv e _ (fun p ↦ f (u p.1.1 p.1.2) (u p.1.1 (p.1.2 + 1))) fun _ ↦ rfl
+    have h2 : ∑ k : Fin M, f (u (e k).val.1 (e k).val.2) (u (e k).val.1 ((e k).val.2 + 1)) =
+        ∑ p : S, f (u p.val.1 p.val.2) (u p.val.1 (p.val.2 + 1)) :=
+      Fintype.sum_equiv e _ (fun p ↦ f (u p.val.1 p.val.2) (u p.val.1 (p.val.2 + 1))) fun _ ↦ rfl
     rw [h1, h2, Finset.univ_eq_attach, Finset.sum_attach S
       (fun p ↦ f (u p.1 p.2) (u p.1 (p.2 + 1))), Finset.sum_sigma]
   have hlen_lt : ∑ k ∈ Finset.range M, dist (J k).1 (J k).2 < δ := by
@@ -973,17 +978,17 @@ theorem hilbert_ac_infinite_dim_witness :
   have hnot_fd : ¬ FiniteDimensional ℝ ℓ²(ℕ, ℝ) := by
     intro hfd
     let N : ℕ := Module.finrank ℝ ℓ²(ℕ, ℝ) + 1
-    let e : Fin N → ℓ²(ℕ, ℝ) := fun k ↦ lp.single 2 k.1 (1 : ℝ)
+    let e : Fin N → ℓ²(ℕ, ℝ) := fun k ↦ lp.single 2 k.val (1 : ℝ)
     have hli : LinearIndependent ℝ e := by
       rw [Fintype.linearIndependent_iff]
       intro c hc k
-      have hev := congrArg (fun x : ℓ²(ℕ, ℝ) ↦ x k.1) hc
-      simp only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_zero, Finset.sum_apply, Pi.smul_apply,
-        Pi.zero_apply, smul_eq_mul, e, lp.single_apply] at hev
+      have hev := congrArg (fun x : ℓ²(ℕ, ℝ) ↦ x k.val) hc
+      simp only [FunLike.coe_sum, FunLike.coe_smul, FunLike.coe_zero, Finset.sum_apply,
+        Pi.smul_apply, Pi.zero_apply, smul_eq_mul, e, lp.single_apply] at hev
       rw [Finset.sum_eq_single k] at hev
       · simpa using hev
       · intro j _ hjk
-        have hne : k.1 ≠ j.1 := fun heq ↦ hjk (Fin.ext heq.symm)
+        have hne : k.val ≠ j.val := fun heq ↦ hjk (Fin.ext heq.symm)
         simp [Pi.single_eq_of_ne hne]
       · intro hk_mem
         exact absurd (Finset.mem_univ k) hk_mem
@@ -1018,7 +1023,7 @@ theorem hilbert_ac_infinite_dim_witness :
     have htwo : (2 : ℝ≥0∞).toReal = 2 := by simp
     simp_rw [htwo, Real.rpow_two]
     have hterm (n : ℕ) : ‖(γ t - γ s) n‖ ^ 2 ≤ (1 / 4 : ℝ) ^ n * |t - s| ^ 2 := by
-      rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+      rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
       have hsub_val : (γ t : ℕ → ℝ) n - (γ s : ℕ → ℝ) n =
           (1 / 4 : ℝ) ^ n * (Real.cos (((n : ℝ) + 1) * t) - Real.cos (((n : ℝ) + 1) * s)) := by
         change (1 / 4 : ℝ) ^ n * (Real.cos (((n : ℝ) + 1) * t) + 2) -

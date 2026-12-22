@@ -6,7 +6,9 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import Mathlib.Tactic.TFAE
 
@@ -469,7 +471,7 @@ theorem coeff_centerSum_of_mem {S G : Type*} [Semiring S] [Group G]
   simp only [coeff_single, Finsupp.single_apply]
   refine (Finset.sum_eq_single (⟨g, hg⟩ : Subgroup.center G) ?_ ?_).trans (by simp)
   · intro c _ hc
-    have hne : (c : G) ≠ g := fun h ↦ hc (Subtype.ext h)
+    have hne : g ≠ (c : G) := fun h ↦ hc (Subtype.ext h.symm)
     simp [hne]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
@@ -486,7 +488,7 @@ theorem coeff_centerSum_of_notMem {S G : Type*} [Semiring S] [Group G]
   rw [hsum]
   simp only [coeff_single, Finsupp.single_apply]
   refine Finset.sum_eq_zero fun c _ ↦ ?_
-  have hne : (c : G) ≠ g := fun h ↦ hg (h ▸ c.2)
+  have hne : g ≠ (c : G) := fun h ↦ hg (h.symm ▸ c.property)
   simp [hne]
 
 @[simp]
@@ -494,7 +496,7 @@ theorem centerSum_ne_zero {S G : Type*} [Semiring S] [Nontrivial S] [Group G]
     [Fintype (Subgroup.center G)] : centerSum S G ≠ 0 := by
   intro h0
   have hc1 := congrArg (fun x : MonoidAlgebra S G ↦ x.coeff 1) h0
-  rw [coeff_centerSum_of_mem (Subgroup.one_mem _), coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [coeff_centerSum_of_mem (Subgroup.one_mem _), coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     at hc1
   exact one_ne_zero hc1
 
@@ -508,7 +510,7 @@ theorem centerSum_mem_center {S G : Type*} [CommSemiring S] [Group G]
   rw [Subsemiring.mem_center_iff]
   intro x
   symm
-  exact single_commute (fun g ↦ (Subgroup.mem_center_iff.mp c.2 g).symm) (mul_comm 1) x
+  exact single_commute (fun g ↦ (Subgroup.mem_center_iff.mp c.property g).symm) (mul_comm 1) x
 
 /-- When `G ⧸ Subgroup.center G` is abelian and `S` is commutative, right multiplication by
 `MonoidAlgebra.centerSum S G` sends every element of `MonoidAlgebra S G` into the center. -/
@@ -531,7 +533,7 @@ theorem mul_centerSum_mem_center {S G : Type*} [CommSemiring S] [Group G]
       _ = ∑ c : Subgroup.center G, single (h * g * (u * (c : G))) (1 : S) := by
           refine Finset.sum_congr rfl fun c _ ↦ ?_
           rw [single_mul_single, single_mul_single, mul_one, mul_one]
-          have hch : (c : G) * h = h * (c : G) := (Subgroup.mem_center_iff.mp c.2 h).symm
+          have hch : (c : G) * h = h * (c : G) := (Subgroup.mem_center_iff.mp c.property h).symm
           rw [mul_assoc, hch, ← mul_assoc, hgh, mul_assoc (h * g)]
       _ = ∑ c : Subgroup.center G, single (h * (g * (c : G))) (1 : S) := by
           refine Fintype.sum_equiv (Equiv.mulLeft (⟨u, hu⟩ : Subgroup.center G)) _ _ fun c ↦ ?_
@@ -803,11 +805,9 @@ private lemma rat_toNNRat_sub_neg_toNNRat (q : ℚ) :
     ((q.toNNRat : ℚ) - ((-q).toNNRat : ℚ)) = q := by
   rcases le_total q 0 with hq | hq
   · have hnq : 0 ≤ -q := neg_nonneg.mpr hq
-    rw [show q.toNNRat = 0 from Subtype.ext (max_eq_right hq), Rat.coe_toNNRat _ hnq,
-      NNRat.coe_zero, zero_sub, neg_neg]
+    rw [Rat.toNNRat_eq_zero.mpr hq, Rat.coe_toNNRat _ hnq, NNRat.coe_zero, zero_sub, neg_neg]
   · have hnq : -q ≤ 0 := neg_nonpos.mpr hq
-    rw [Rat.coe_toNNRat _ hq, show (-q).toNNRat = 0 from Subtype.ext (max_eq_right hnq),
-      NNRat.coe_zero, sub_zero]
+    rw [Rat.coe_toNNRat _ hq, Rat.toNNRat_eq_zero.mpr hnq, NNRat.coe_zero, sub_zero]
 
 private lemma monoidAlgebraNNRat_injective {M : Type*} [Monoid M] :
     Function.Injective (MonoidAlgebra.mapRingHom M NNRat.coeHom) := by
@@ -821,12 +821,11 @@ private lemma monoidAlgebraNNRat_exists_sub {M : Type*} [Monoid M] (a : MonoidAl
     ∃ x y : MonoidAlgebra ℚ≥0 M,
       a = MonoidAlgebra.mapRingHom M NNRat.coeHom x -
         MonoidAlgebra.mapRingHom M NNRat.coeHom y := by
-  have hzero : (0 : ℚ).toNNRat = 0 := Subtype.ext (max_self 0)
-  refine ⟨MonoidAlgebra.ofCoeff (a.coeff.mapRange Rat.toNNRat hzero),
-    MonoidAlgebra.ofCoeff ((-a.coeff).mapRange Rat.toNNRat hzero), ?_⟩
+  refine ⟨MonoidAlgebra.ofCoeff (a.coeff.mapRange Rat.toNNRat Rat.toNNRat_zero),
+    MonoidAlgebra.ofCoeff ((-a.coeff).mapRange Rat.toNNRat Rat.toNNRat_zero), ?_⟩
   ext m
   simp only [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_mapRingHom,
-    Finsupp.sub_apply, Finsupp.mapRange_apply, Finsupp.neg_apply]
+    sub_apply, Finsupp.mapRange_apply, neg_apply]
   exact (rat_toNNRat_sub_neg_toNNRat (a.coeff m)).symm
 
 /-- For any monoid `M`, the Grothendieck ring of differences of `MonoidAlgebra ℚ≥0 M` is
@@ -1140,7 +1139,7 @@ noncomputable def ratQuaternionGroupTwoEquiv :
       · exact Or.inr (Or.inr (Or.inl rfl))
       · exact Or.inr (Or.inr (Or.inr rfl))
     ext g
-    rw [coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     rcases g with i | i <;> rcases hzmod4 i with rfl | rfl | rfl | rfl
     · rw [QuaternionGroup.a_zero]; exact ha0
     · exact ha1

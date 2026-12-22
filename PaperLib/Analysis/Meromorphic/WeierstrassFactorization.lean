@@ -314,34 +314,34 @@ private lemma finite_nonzero_pos_support_norm_lt (D : Function.locallyFinsupp �
     Subtype.coe_injective.injOn).mp (hcomp.subset ?_)
   rintro z ⟨s, hs, rfl⟩
   exact ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using le_of_lt (hs : ‖(s : ℂ)‖ < B),
-    Function.mem_support.mpr s.2.2.ne'⟩
+    Function.mem_support.mpr s.property.2.ne'⟩
 
 private lemma differentiableOn_tprod_compl_of_summable {ι : Type*} {F : ι → ℂ → ℂ}
     {u : ι → ℝ} (hu : Summable u) {U K : Set ℂ} (hU : IsOpen U) (hK : IsCompact K) (hUK : U ⊆ K)
     (s : Finset ι)
-    (hF_diff : ∀ i : ↑((s : Set ι)ᶜ), Differentiable ℂ (F i.1))
-    (hF_bound : ∀ i : ↑((s : Set ι)ᶜ), ∀ z ∈ K, ‖F i.1 z - 1‖ ≤ u i.1)
-    (hF_ne : ∀ i : ↑((s : Set ι)ᶜ), ∀ z ∈ K, F i.1 z ≠ 0) :
-    DifferentiableOn ℂ (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.1 z) U ∧
-      ∀ z ∈ K, (∏' i : ↑((s : Set ι)ᶜ), F i.1 z) ≠ 0 := by
-  have hu_sub : Summable (fun i : ↑((s : Set ι)ᶜ) ↦ u i.1) :=
+    (hF_diff : ∀ i : ↑((s : Set ι)ᶜ), Differentiable ℂ (F i.val))
+    (hF_bound : ∀ i : ↑((s : Set ι)ᶜ), ∀ z ∈ K, ‖F i.val z - 1‖ ≤ u i.val)
+    (hF_ne : ∀ i : ↑((s : Set ι)ᶜ), ∀ z ∈ K, F i.val z ≠ 0) :
+    DifferentiableOn ℂ (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.val z) U ∧
+      ∀ z ∈ K, (∏' i : ↑((s : Set ι)ᶜ), F i.val z) ≠ 0 := by
+  have hu_sub : Summable (fun i : ↑((s : Set ι)ᶜ) ↦ u i.val) :=
     hu.comp_injective Subtype.coe_injective
-  let g : ↑((s : Set ι)ᶜ) → ℂ → ℂ := fun i z ↦ F i.1 z - 1
-  have hg_ev : ∀ᶠ i : ↑((s : Set ι)ᶜ) in cofinite, ∀ z ∈ K, ‖g i z‖ ≤ u i.1 :=
+  let g : ↑((s : Set ι)ᶜ) → ℂ → ℂ := fun i z ↦ F i.val z - 1
+  have hg_ev : ∀ᶠ i : ↑((s : Set ι)ᶜ) in cofinite, ∀ z ∈ K, ‖g i z‖ ≤ u i.val :=
     Eventually.of_forall fun i z hz ↦ hF_bound i z hz
   have hg_cts : ∀ i : ↑((s : Set ι)ᶜ), ContinuousOn (g i) K := fun i ↦
     ((hF_diff i).sub (differentiable_const 1)).continuous.continuousOn
-  have hprod_K : HasProdUniformlyOn (fun i : ↑((s : Set ι)ᶜ) ↦ F i.1)
-      (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.1 z) K := by
+  have hprod_K : HasProdUniformlyOn (fun i : ↑((s : Set ι)ᶜ) ↦ F i.val)
+      (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.val z) K := by
     have hp := Summable.hasProdUniformlyOn_one_add hK hu_sub hg_ev hg_cts
-    have h1 : (fun (i : ↑((s : Set ι)ᶜ)) z ↦ 1 + g i z) = (fun i z ↦ F i.1 z) := by
+    have h1 : (fun (i : ↑((s : Set ι)ᶜ)) z ↦ 1 + g i z) = (fun i z ↦ F i.val z) := by
       ext i z; simp [g]
     have h2 : (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), (1 + g i z)) =
-        (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.1 z) := by ext z; simp [g]
+        (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.val z) := by ext z; simp [g]
     rwa [h1, h2] at hp
   have hloc_U : TendstoLocallyUniformlyOn
-      (fun (T : Finset ↑((s : Set ι)ᶜ)) z ↦ ∏ i ∈ T, F i.1 z)
-      (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.1 z) atTop U :=
+      (fun (T : Finset ↑((s : Set ι)ᶜ)) z ↦ ∏ i ∈ T, F i.val z)
+      (fun z ↦ ∏' i : ↑((s : Set ι)ᶜ), F i.val z) atTop U :=
     (hprod_K.mono hUK).tendstoUniformlyOn.tendstoLocallyUniformlyOn
   refine ⟨hloc_U.differentiableOn (Eventually.of_forall fun _ ↦
       (Differentiable.fun_finsetProd fun i _ ↦ hF_diff i).differentiableOn) hU, fun z hz ↦ ?_⟩
@@ -365,14 +365,14 @@ theorem exists_differentiable_divisor_eq_natCast (D : Function.locallyFinsupp �
   let S := {a : ℂ // a ≠ 0 ∧ 0 < D a}
   have _ : Countable S := countable_nonzero_pos_support D
   obtain ⟨ν, hν⟩ := exists_injective_nat S
-  choose p hp using fun s : S ↦ exists_nat_pow_sub_one_le (D s.1) (ν s)
-  let F : S → ℂ → ℂ := fun s z ↦ weierstrassPrimaryFactor (p s) (z / s.1) ^ D s.1
+  choose p hp using fun s : S ↦ exists_nat_pow_sub_one_le (D s.val) (ν s)
+  let F : S → ℂ → ℂ := fun s z ↦ weierstrassPrimaryFactor (p s) (z / s.val) ^ D s.val
   have hF_diff : ∀ s : S, Differentiable ℂ (F s) := fun s ↦
-    differentiable_weierstrassPrimaryFactor_div_pow (p s) (D s.1) s.1
-  have hF_bound_half : ∀ (s : S) {z : ℂ}, ‖z / s.1‖ ≤ 1 / 2 →
+    differentiable_weierstrassPrimaryFactor_div_pow (p s) (D s.val) s.val
+  have hF_bound_half : ∀ (s : S) {z : ℂ}, ‖z / s.val‖ ≤ 1 / 2 →
       ‖F s z - 1‖ ≤ (1 / 2 : ℝ) ^ ν s := fun s {z} hz ↦ by
-    let u : ℂ := weierstrassPrimaryFactor (p s) (z / s.1) - 1
-    have hu_eq : weierstrassPrimaryFactor (p s) (z / s.1) = 1 + u := by simp [u]
+    let u : ℂ := weierstrassPrimaryFactor (p s) (z / s.val) - 1
+    have hu_eq : weierstrassPrimaryFactor (p s) (z / s.val) = 1 + u := by simp [u]
     have hu_norm : ‖u‖ ≤ 4 * (1 / 2 : ℝ) ^ (p s + 1) :=
       (norm_weierstrassPrimaryFactor_sub_one_le (p s) hz).trans (by gcongr)
     simpa [F, hu_eq] using hp s u hu_norm
@@ -410,37 +410,38 @@ theorem exists_differentiable_divisor_eq_natCast (D : Function.locallyFinsupp �
     let R : ℝ := ‖z₀‖ + 1
     have hz₀_ball : z₀ ∈ Metric.ball (0 : ℂ) R := by simp [Metric.mem_ball, dist_zero_right, R]
     let S_R : Finset S := (finite_nonzero_pos_support_norm_lt D (2 * R + 1)).toFinset
-    have hs_ge_of_compl : ∀ s : ↑((S_R : Set S)ᶜ), 2 * R + 1 ≤ ‖(s.1 : ℂ)‖ := fun s ↦ by
-      have hnot : s.1 ∉ S_R := s.2
+    have hs_ge_of_compl : ∀ s : ↑((S_R : Set S)ᶜ), 2 * R + 1 ≤ ‖(s.val : ℂ)‖ := fun s ↦ by
+      have hnot : s.val ∉ S_R := s.property
       rw [Set.Finite.mem_toFinset] at hnot
       exact not_lt.mp hnot
     have htail_bound : ∀ s : ↑((S_R : Set S)ᶜ), ∀ z ∈ Metric.closedBall (0 : ℂ) R,
-        ‖F s.1 z - 1‖ ≤ (1 / 2 : ℝ) ^ ν s.1 := fun s z hz ↦ by
+        ‖F s.val z - 1‖ ≤ (1 / 2 : ℝ) ^ ν s.val := fun s z hz ↦ by
       have hs_ge := hs_ge_of_compl s
       have hz_le : ‖z‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
       have hR_pos : 0 < R := by positivity
-      have hs_pos : 0 < ‖(s.1 : ℂ)‖ := by linarith
-      exact hF_bound_half s.1 (by rw [norm_div, div_le_iff₀ hs_pos]; linarith)
+      have hs_pos : 0 < ‖(s.val : ℂ)‖ := by linarith
+      exact hF_bound_half s.val (by rw [norm_div, div_le_iff₀ hs_pos]; linarith)
     have htail_ne_fac : ∀ s : ↑((S_R : Set S)ᶜ), ∀ z ∈ Metric.closedBall (0 : ℂ) R,
-        F s.1 z ≠ 0 := fun s z hz h0 ↦ by
+        F s.val z ≠ 0 := fun s z hz h0 ↦ by
       have hs_ge := hs_ge_of_compl s
       have hz_le : ‖z‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
       have hR_pos : 0 < R := by positivity
-      rw [weierstrassPrimaryFactor_div_pow_eq_zero_iff (p s.1) (D s.1.1) s.1.2.1] at h0
+      rw [weierstrassPrimaryFactor_div_pow_eq_zero_iff (p s.val)
+        (D s.val.val) s.val.property.1] at h0
       rw [h0.2] at hz_le; linarith
     obtain ⟨htail_diff, htail_ne⟩ := differentiableOn_tprod_compl_of_summable hu_sum
       isOpen_ball (isCompact_closedBall (0 : ℂ) R) ball_subset_closedBall S_R
-      (fun s ↦ hF_diff s.1) htail_bound htail_ne_fac
-    let Q : ℂ → ℂ := fun z ↦ ∏' s : ↑((S_R : Set S)ᶜ), F s.1 z
+      (fun s ↦ hF_diff s.val) htail_bound htail_ne_fac
+    let Q : ℂ → ℂ := fun z ↦ ∏' s : ↑((S_R : Set S)ᶜ), F s.val z
     have hQ_an : AnalyticAt ℂ Q z₀ := htail_diff.analyticAt (isOpen_ball.mem_nhds hz₀_ball)
     have hQ_ne : Q z₀ ≠ 0 := htail_ne z₀ (ball_subset_closedBall hz₀_ball)
     have hP_ev : P =ᶠ[𝓝 z₀] (fun z ↦ (∏ s ∈ S_R, F s z) * Q z) := by
       refine Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hz₀_ball) fun z hz ↦ ?_
       have hzb := ball_subset_closedBall hz
-      have hsum_z : Summable (fun s : ↑((S_R : Set S)ᶜ) ↦ ‖F s.1 z - 1‖) :=
+      have hsum_z : Summable (fun s : ↑((S_R : Set S)ᶜ) ↦ ‖F s.val z - 1‖) :=
         (hu_sum.comp_injective Subtype.coe_injective).of_nonneg_of_le
           (fun _ ↦ norm_nonneg _) (fun s ↦ htail_bound s z hzb)
-      have hmul_z : Multipliable (fun s : ↑((S_R : Set S)ᶜ) ↦ F s.1 z) := by
+      have hmul_z : Multipliable (fun s : ↑((S_R : Set S)ᶜ) ↦ F s.val z) := by
         simpa using multipliable_one_add_of_summable hsum_z
       exact ((S_R.hasProd fun s ↦ F s z).mul_compl hmul_z.hasProd).tprod_eq
     rw [analyticOrderAt_congr hP_ev]
@@ -449,16 +450,17 @@ theorem exists_differentiable_divisor_eq_natCast (D : Function.locallyFinsupp �
       hQ_an, hQ_an.analyticOrderAt_eq_zero.mpr hQ_ne, add_zero, ← Finset.prod_fn,
       TauCeti.analyticOrderAt_prod fun s _ ↦ (hF_diff s).analyticAt z₀]
     have hterm_ord : ∀ s ∈ S_R,
-        analyticOrderAt (F s) z₀ = if z₀ = s.1 then (D s.1 : ℕ∞) else 0 := fun s _ ↦ by
+        analyticOrderAt (F s) z₀ = if z₀ = s.val then (D s.val : ℕ∞) else 0 := fun s _ ↦ by
       split_ifs with hzs
-      · subst hzs; exact analyticOrderAt_weierstrassPrimaryFactor_div_pow_self (p s) (D s.1) s.2.1
+      · subst hzs
+        exact analyticOrderAt_weierstrassPrimaryFactor_div_pow_self (p s) (D s.val) s.property.1
       · refine ((hF_diff s).analyticAt z₀).analyticOrderAt_eq_zero.mpr ?_
-        rw [Ne, weierstrassPrimaryFactor_div_pow_eq_zero_iff (p s) (D s.1) s.2.1]
+        rw [Ne, weierstrassPrimaryFactor_div_pow_eq_zero_iff (p s) (D s.val) s.property.1]
         rintro ⟨_, rfl⟩; exact hzs rfl
     rw [Finset.sum_congr rfl hterm_ord]
     by_cases hz₀ : z₀ = 0
     · subst hz₀; rw [ite_eq_left rfl]
-      exact Finset.sum_eq_zero fun s _ ↦ ite_eq_right s.2.1.symm
+      exact Finset.sum_eq_zero fun s _ ↦ ite_eq_right s.property.1.symm
     · rw [ite_eq_right hz₀]
       by_cases hpos : 0 < D z₀
       · let s₀ : S := ⟨z₀, hz₀, hpos⟩
@@ -468,14 +470,14 @@ theorem exists_differentiable_divisor_eq_natCast (D : Function.locallyFinsupp �
           dsimp only [R]; linarith [norm_nonneg z₀]
         rw [← Finset.add_sum_erase _ _ hs₀_mem, ite_eq_left rfl]
         have herase : ∑ s ∈ S_R.erase s₀,
-            (if z₀ = s.1 then (D s.1 : ℕ∞) else 0) = 0 :=
+            (if z₀ = s.val then (D s.val : ℕ∞) else 0) = 0 :=
           Finset.sum_eq_zero fun s hs ↦
             ite_eq_right fun hval ↦ (Finset.mem_erase.mp hs).1 (Subtype.ext hval.symm)
         rw [herase, add_zero]
       · rw [Nat.eq_zero_of_not_pos hpos, ENat.natCast_zero]
         refine Finset.sum_eq_zero fun s _ ↦ ?_
         split_ifs with hzs
-        · exact False.elim (hpos (hzs ▸ s.2.2))
+        · exact False.elim (hpos (hzs ▸ s.property.2))
         · rfl
   let f : ℂ → ℂ := fun z ↦ z ^ D 0 * P z
   have hf_diff : Differentiable ℂ f := (differentiable_id.pow (D 0)).mul hP_diff

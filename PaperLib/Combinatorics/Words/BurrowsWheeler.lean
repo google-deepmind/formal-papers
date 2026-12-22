@@ -44,6 +44,11 @@ clustering words over arbitrary and linearly ordered alphabets (reusing `List.wo
   perfectly clustering words, reversed-normal-form and pairwise-rotation characterizations,
   conjugacy invariance, order-preserving and order-reversing alphabet symmetries, cyclic and
   contiguous $2$-factor anti-inversion, and a concrete ternary witness.
+
+## References
+
+* Mélodie Lapointe, Nathan Plourde-Hébert, *Perfectly Clustering Words and Iterated Palindromes
+  over a Ternary Alphabet*, arXiv:2406.16410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

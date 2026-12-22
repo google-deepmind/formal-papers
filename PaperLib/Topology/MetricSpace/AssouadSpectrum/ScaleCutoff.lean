@@ -27,6 +27,11 @@ spaces without requiring ambient doubling.
 - `TotallyBounded.assouadSpectrum_eq_iInf_scaleCutoff_le`,
   `TotallyBounded.assouadSpectrum_eq_iInf_scaleCutoff`: closed and strict scale-cutoff
   characterizations of `Metric.assouadSpectrum` on totally bounded sets.
+
+## References
+
+* Yanzhe Li, Jun Li, Shuang Liang, Manli Lou, *Assouad type dimensions of homogeneous Moran sets
+  and Cantor-like sets*, arXiv:2407.14837 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

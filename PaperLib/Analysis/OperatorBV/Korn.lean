@@ -6,14 +6,15 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.OperatorBV.Hypersurface
-public import PaperLib.Analysis.OperatorBV.KornBase
 public import PaperLib.Analysis.OperatorBV.OperatorSobolev
 public import PaperLib.Analysis.OperatorBV.Symbol
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 import PaperLib.Analysis.BoundedVariation.OperatorBV.SmithRepresentation
 import PaperLib.Analysis.BoundedVariation.OperatorBV.StarShapedCover
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
+import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 
 /-!
 # Korn-Type $W^{\mathbb{A}, p} \hookrightarrow W^{1, p}$ Embedding, Compactness, and Traces
@@ -51,6 +52,11 @@ and `PaperLib.Analysis.OperatorBV.OperatorSobolev`.
 * `OperatorBV.wapHypersurfaceTraceCLM`,
   `OperatorBV.wapHypersurfaceTraceCLM_ae_eq_of_continuousOn`,
   `OperatorBV.eq_wapHypersurfaceTraceCLM`
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,26 +398,37 @@ theorem wap_isCompactOperator_toLpCLM {d : ℕ} {V W : Type*}
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
   have hdecomp : WAp.toLpCLM (A := A) (μ := volume) (Ω := Ω) (p := p) =
       ∑ j : Fin (Module.finrank ℝ V),
-        (emb j).comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp
+        (emb j).comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
           (wapCoordW1pSingleCLM hA hΩ hp1 hptop j)) := by
     ext1 u
     conv_lhs => rw [wap_eq_sum_w1pCoordToWApCLM hA hΩ hp1 hptop u]
     rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     apply Lp.ext
-    rw [WAp.toLpCLM_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      TauCeti.W1p.valueL_apply]
+    rw [WAp.toLpCLM_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
     exact (coeFn_w1pCoordToWApCLM A Ω p (bV j) _).trans
       ((ContinuousLinearMap.toSpanSingleton ℝ (bV j)).coeFn_compLpL (p := p) _).symm
   rw [hdecomp]
+  have hvalK : IsCompactOperator (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)) := by
+    obtain ⟨E_ext, hE_ext⟩ := MeasureTheory.exists_extensionEuclidL (p := p) hΩ
+    have hK : IsCompactOperator
+        ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
+          (TauCeti.W1p.restrictL (le_top : Ω ≤ ⊤))) :=
+      TauCeti.W1p.isCompactOperator_value_restrictL
+        (isBoundedLipschitzDomain_iff.mp hΩ).1.isCompact_closure (subset_univ _)
+    have heq : TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p) =
+        ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
+          (TauCeti.W1p.restrictL (le_top : Ω ≤ ⊤))).comp E_ext := by
+      ext1 u; simp [hE_ext u]
+    rw [heq]
+    exact hK.comp_clm E_ext
   change (∑ j : Fin (Module.finrank ℝ V),
-      (emb j).comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp
+      (emb j).comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
         (wapCoordW1pSingleCLM hA hΩ hp1 hptop j))) ∈
     compactOperator (RingHom.id ℝ) (WAp A volume Ω p)
       (Lp V p (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
   refine Submodule.sum_mem _ fun j _ ↦ ?_
-  exact ((isCompactOperator_w1p_valueL_euclid (p := p) hΩ).comp_clm
-    (wapCoordW1pSingleCLM hA hΩ hp1 hptop j)).clm_comp (emb j)
+  exact (hvalK.comp_clm (wapCoordW1pSingleCLM hA hΩ hp1 hptop j)).clm_comp (emb j)
 
 /-- **Norm density of smooth test functions in $W^{\mathbb{A}, p}(\Omega)$ ($1 < p < \infty$)**:
 on a bounded Lipschitz domain $\Omega \subseteq \mathbb{R}^d$ with $\mathbb{A}$

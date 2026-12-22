@@ -48,6 +48,12 @@ diagonalization.
   `Approximation.inv_shenNeumannEigenMatrix_mul_inv_mass_mul_stiff_mul`,
   `Approximation.transpose_mul_mass_sandwich_eq`,
   `Approximation.transpose_mul_sylvester_sandwich_eq`.
+
+## References
+
+* Dianming Hou, Lili Ju, Zhonghua Qiao, *Energy-dissipative spectral renormalization exponential
+  integrator method for gradient flow problems*, arXiv:2310.00824 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -362,11 +368,11 @@ theorem span_shenNeumannPoly (m : ℕ) :
   constructor
   · refine Submodule.span_induction ?_ (by simp) ?_ ?_
     · rintro _ ⟨i, rfl⟩
-      have hnd : (shenNeumannPoly i.1).natDegree ≤ m + 2 :=
-        (natDegree_shenNeumannPoly_le i.1).trans (by omega)
+      have hnd : (shenNeumannPoly i.val).natDegree ≤ m + 2 :=
+        (natDegree_shenNeumannPoly_le i.val).trans (by omega)
       exact ⟨Polynomial.mem_degreeLE.mpr
           ((Polynomial.degree_le_of_natDegree_le hnd).trans_eq (by push_cast; rfl)),
-        eval_neg_one_derivative_shenNeumannPoly i.1, eval_one_derivative_shenNeumannPoly i.1⟩
+        eval_neg_one_derivative_shenNeumannPoly i.val, eval_one_derivative_shenNeumannPoly i.val⟩
     · rintro q₁ q₂ _ _ ⟨hd₁, hm₁, hp₁⟩ ⟨hd₂, hm₂, hp₂⟩
       exact ⟨Submodule.add_mem _ hd₁ hd₂,
         by rw [Polynomial.derivative_add, Polynomial.eval_add, hm₁, hm₂, add_zero],

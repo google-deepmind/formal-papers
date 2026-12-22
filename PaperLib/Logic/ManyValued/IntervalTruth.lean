@@ -87,6 +87,8 @@ over the real unit interval $[0, 1]$, proved under standard Lean axioms (`propex
 * M. Gehrke, C. Walker, and E. Walker, *Some comments on interval valued fuzzy sets* (1996).
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order* (2002), 2nd ed.,
   Cambridge University Press, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4, MR1902334.
+* Shizhan Lu, *Interval-valued fuzzy soft $\beta$-covering approximation spaces*,
+  arXiv:2404.07230 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

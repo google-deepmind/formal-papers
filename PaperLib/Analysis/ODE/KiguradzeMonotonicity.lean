@@ -43,6 +43,11 @@ derivatives, and exponential positive and unbounded sharpness witnesses.
   constant-sign non-trivial `n`-th Carathéodory derivative.
 * `ODE.exp_neg_kiguradze_witness`, `ODE.two_sub_exp_neg_kiguradze_witness`, and
   `ODE.exp_pos_unbounded_sharpness`: positive and unboundedness sharpness witnesses.
+
+## References
+
+* Bharadwaj B V K, Pallav Kumar Baruah, *Oscillation criteria for higher order coupled systems*,
+  arXiv:2303.02914 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

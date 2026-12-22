@@ -387,20 +387,20 @@ variable {s : ℕ} {n : Type*}
 
 private lemma stageState_prev_eq (T : RosenbrockWannerTableau s) (y : n → ℝ)
     (k : Fin s → (n → ℝ)) (i : Fin s) :
-    T.stageState y (fun j : Fin s ↦ if j.1 < i.1 then k j else 0) i = T.stageState y k i := by
+    T.stageState y (fun j : Fin s ↦ if j.val < i.val then k j else 0) i = T.stageState y k i := by
   rw [stageState_def, stageState_def]
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hji : j.1 < i.1 := Fin.lt_def.mp (Finset.mem_filter.mp hj).2
+  have hji : j.val < i.val := Fin.lt_def.mp (Finset.mem_filter.mp hj).2
   simp [hji]
 
 private lemma sum_gamma_prev_eq (T : RosenbrockWannerTableau s) (k : Fin s → (n → ℝ))
     (i : Fin s) :
     (∑ j ∈ Finset.univ.filter (· < i),
-        T.gamma i j • (if j.1 < i.1 then k j else 0)) =
+        T.gamma i j • (if j.val < i.val then k j else 0)) =
       ∑ j ∈ Finset.univ.filter (· < i), T.gamma i j • k j := by
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hji : j.1 < i.1 := Fin.lt_def.mp (Finset.mem_filter.mp hj).2
+  have hji : j.val < i.val := Fin.lt_def.mp (Finset.mem_filter.mp hj).2
   simp [hji]
 
 end StagePrevHelpers
@@ -541,19 +541,19 @@ noncomputable def matrixStages (T : RosenbrockWannerTableau s) (γ₀ : ℝ) (M 
     (F : (n → ℝ) → ℝ → n → ℝ) (J_y : Matrix n n ℝ) (J_t y : n → ℝ) (t dt : ℝ) : Fin s → n → ℝ
   | i =>
     let prev : Fin s → n → ℝ := fun j ↦
-      if _ : j.1 < i.1 then T.matrixStages γ₀ M F J_y J_t y t dt j else 0
+      if _ : j.val < i.val then T.matrixStages γ₀ M F J_y J_t y t dt j else 0
     (M - (γ₀ * dt) • J_y)⁻¹ *ᵥ
       (dt • F (T.stageState y prev i) (T.stageTime t dt i) +
         dt • (J_y *ᵥ ∑ j ∈ Finset.univ.filter (· < i), T.gamma i j • prev j) +
         (dt ^ 2 * ∑ j ∈ Finset.univ.filter (· ≤ i), T.gamma i j) • J_t)
-termination_by i => i.1
+termination_by i => i.val
 
 /-- Definitional unfolding of `RosenbrockWannerTableau.matrixStages`. -/
 lemma matrixStages_def (T : RosenbrockWannerTableau s) (γ₀ : ℝ) (M : Matrix n n ℝ)
     (F : (n → ℝ) → ℝ → n → ℝ) (J_y : Matrix n n ℝ) (J_t y : n → ℝ) (t dt : ℝ) :
     T.matrixStages γ₀ M F J_y J_t y t dt = fun i ↦
       let prev : Fin s → n → ℝ := fun j ↦
-        if j.1 < i.1 then T.matrixStages γ₀ M F J_y J_t y t dt j else 0
+        if j.val < i.val then T.matrixStages γ₀ M F J_y J_t y t dt j else 0
       (M - (γ₀ * dt) • J_y)⁻¹ *ᵥ
         (dt • F (T.stageState y prev i) (T.stageTime t dt i) +
           dt • (J_y *ᵥ ∑ j ∈ Finset.univ.filter (· < i), T.gamma i j • prev j) +
@@ -597,8 +597,8 @@ theorem eq_matrixStages_of_isMatrixStageSol {T : RosenbrockWannerTableau s} {γ�
     (hk : T.IsMatrixStageSol M F J_y J_t y t dt k) :
     k = T.matrixStages γ₀ M F J_y J_t y t dt := by
   ext i j_coord
-  suffices hrec : ∀ m : ℕ, ∀ r : Fin s, r.1 = m →
-      k r = T.matrixStages γ₀ M F J_y J_t y t dt r from congrFun (hrec i.1 i rfl) j_coord
+  suffices hrec : ∀ m : ℕ, ∀ r : Fin s, r.val = m →
+      k r = T.matrixStages γ₀ M F J_y J_t y t dt r from congrFun (hrec i.val i rfl) j_coord
   intro m
   induction m using Nat.strong_induction_on with
   | ind m ih =>
@@ -614,12 +614,12 @@ theorem eq_matrixStages_of_isMatrixStageSol {T : RosenbrockWannerTableau s} {γ�
       rw [stageState_def, stageState_def]
       congr 1
       refine Finset.sum_congr rfl fun j hj ↦ ?_
-      rw [ih j.1 (hr ▸ Fin.lt_def.mp (Finset.mem_filter.mp hj).2) j rfl]
+      rw [ih j.val (hr ▸ Fin.lt_def.mp (Finset.mem_filter.mp hj).2) j rfl]
     have hsum : (∑ j ∈ Finset.univ.filter (· < r), T.gamma r j • k j) =
         ∑ j ∈ Finset.univ.filter (· < r),
           T.gamma r j • T.matrixStages γ₀ M F J_y J_t y t dt j := by
       refine Finset.sum_congr rfl fun j hj ↦ ?_
-      rw [ih j.1 (hr ▸ Fin.lt_def.mp (Finset.mem_filter.mp hj).2) j rfl]
+      rw [ih j.val (hr ▸ Fin.lt_def.mp (Finset.mem_filter.mp hj).2) j rfl]
     rw [hstate, hsum]
 
 /-- **Unique stage solvability of Rosenbrock–Wanner matrix DAE equations**: if `T` has lower

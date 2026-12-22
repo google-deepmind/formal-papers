@@ -56,6 +56,12 @@ quasimonotonicity criteria, and Kamke–Müller comparison principles on `Euclid
   `ODE.isCtrlQuasimonotoneOn_of_differentiableOn`,
   `ODE.isCtrlQuasimonotoneOn_of_ae_metzler_nonneg`,
   `ODE.kamke_muller_le_of_isCtrlQuasimonotoneOn`, `ODE.kamke_muller_le_of_metzler_nonneg`.
+
+## References
+
+* Luke S. Baker, Saif R. Kazi, Anatoly Zlotnik, *Transitions from Monotonicity to Chaos in Gas
+  Mixture Dynamics in Pipeline Networks*, arXiv:2303.17692 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -57,6 +57,8 @@ spherical Khintchine inequality via Archimedes' coordinate projection and orthog
 
 * H. König and S. Kwapień, *Best Khintchine type inequalities for sums of independent,
   rotationally invariant random vectors*, Positivity **5** (2001), 115–152.
+* Yihan Zhang, Shashank Vatedka, *Multiple Packing: Lower and Upper Bounds*, arXiv:2211.04406
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,7 +250,7 @@ theorem map_proj_uniformSphereMeasure_eq_uniformBallMeasure {n : ℕ} (hn : 1 �
       show (fun u : sphere (0 : E₂) 1 ↦ Φ₁ (castAddProj n (u : E₂))) =
         Φ₁ ∘ castAddProj n ∘ Subtype.val from rfl,
       Measure.map_map
-        (hΦ₁.comp ((castAddProj n).continuous.measurable.comp measurable_subtype_coe))
+        (hΦ₁.comp ((castAddProj n).continuous.measurable.comp measurable_subtypeVal))
         (measurable_sphereDirection e)]
     have hae_eq : ((Φ₁ ∘ castAddProj n ∘ Subtype.val) ∘ sphereDirection e) =ᵐ[stdGaussian E₂]
         fun x ↦ Ψ (Φ₁ (castAddProj n x), tailProj n x) := by
@@ -421,7 +423,7 @@ private lemma integral_rpow_castAddProj_of_orthogonalInvariant {n : ℕ} (hn : 1
       Matrix.UnitaryGroup.toLinearIsometryEquiv z.1 z.2) := by
     simp only [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
     exact (PiLp.continuous_toLp 2 _).comp
-      ((continuous_subtype_val.comp continuous_fst).matrix_mulVec
+      ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec
         ((PiLp.continuous_ofLp 2 _).comp continuous_snd))
   have hprod_int : Integrable (fun z : G × E₂ ↦
       ‖castAddProj n (Matrix.UnitaryGroup.toLinearIsometryEquiv z.1 z.2)‖ ^ p) (η.prod μ) := by
@@ -490,17 +492,17 @@ theorem uniformBall_moment_eq_uniformSphere {Ω Ω' : Type*} [MeasurableSpace Ω
     ((Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).const_smul (α i)).norm).pow_const p
   have hfU_meas : Measurable (fun x : Fin k → S₂ ↦ ‖∑ i : Fin k, α i • (x i : E₂)‖ ^ p) :=
     ((Finset.measurable_sum _ fun i _ ↦
-      (measurable_subtype_coe.comp (measurable_pi_apply i)).const_smul (α i)).norm).pow_const p
+      (measurable_subtypeVal.comp (measurable_pi_apply i)).const_smul (α i)).norm).pow_const p
   let S_map : (Fin k → S₂) → E₂ := fun x ↦ ∑ i : Fin k, α i • (x i : E₂)
   have hS_meas : Measurable S_map :=
     Finset.measurable_sum _ fun i _ ↦
-      (measurable_subtype_coe.comp (measurable_pi_apply i)).const_smul (α i)
+      (measurable_subtypeVal.comp (measurable_pi_apply i)).const_smul (α i)
   let μ : Measure E₂ := (Measure.pi (fun _ : Fin k ↦ σ)).map S_map
   have hproj_meas :
       Measurable (fun x : Fin k → S₂ ↦ fun i : Fin k ↦ r • castAddProj n (x i : E₂)) :=
     Measurable.of_eval fun i ↦
       ((castAddProj n).continuous.measurable.comp
-        (measurable_subtype_coe.comp (measurable_pi_apply i))).const_smul r
+        (measurable_subtypeVal.comp (measurable_pi_apply i))).const_smul r
   have hlhs : ∫ ω, ‖∑ i : Fin k, α i • V i ω‖ ^ p ∂P =
       r ^ p * ∫ y, ‖castAddProj n y‖ ^ p ∂μ := by
     have h1 := integral_map (μ := P) (φ := fun ω i ↦ V i ω)

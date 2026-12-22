@@ -74,7 +74,7 @@ theorem sum_spechtChar_mul_spechtChar_right {i : ℕ} (μ : i.Partition)
       ∑ τ : Equiv.Perm (Fin i), z.coeff (σ * τ) * z.coeff τ⁻¹ := by
     have hz_sum : z = ∑ g : Equiv.Perm (Fin i), z.coeff g • MonoidAlgebra.single g (1 : ℂ) := by
       ext g
-      rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single g]
+      rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single g]
       · simp
       · exact fun h _ hne ↦ by simp [hne]
       · exact fun hg ↦ False.elim (hg (Finset.mem_univ g))
@@ -85,15 +85,15 @@ theorem sum_spechtChar_mul_spechtChar_right {i : ℕ} (μ : i.Partition)
       _ = ∑ h : Equiv.Perm (Fin i), z.coeff (σ * h⁻¹) * z.coeff h := by
           rw [Finset.sum_mul]
           simp_rw [Finset.mul_sum, smul_mul_assoc, mul_smul_comm, MonoidAlgebra.single_mul_single,
-            one_mul, smul_smul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+            one_mul, smul_smul, MonoidAlgebra.coeff_sum, sum_apply,
             MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_single,
             Finsupp.single_apply, mul_ite, mul_one, mul_zero]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun h _ ↦ ?_
           rw [Finset.sum_eq_single (σ * h⁻¹)]
           · simp
-          · exact fun g _ hne ↦ by
-              simp [show g * h ≠ σ from fun heq ↦ hne (by rw [← heq, mul_inv_cancel_right])]
+          · exact fun g _ hne ↦
+              ite_eq_right fun heq ↦ hne (by rw [heq, mul_inv_cancel_right])
           · exact fun hmem ↦ False.elim (hmem (Finset.mem_univ _))
       _ = ∑ τ : Equiv.Perm (Fin i), z.coeff (σ * τ) * z.coeff τ⁻¹ :=
           (Equiv.sum_comp (Equiv.inv (Equiv.Perm (Fin i)))

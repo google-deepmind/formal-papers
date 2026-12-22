@@ -50,6 +50,11 @@ with the compact-open topology and Borel σ-algebra:
   `MeasureTheory.tendstoInDistribution_continuousMap_iff_isTightMeasureSet_and_fdd`,
   `MeasureTheory.tendstoInDistribution_continuousMap_iff_isTightMeasureSet_and_forall_finset`,
   `MeasureTheory.exists_tendstoInDistribution_continuousMap_unitInterval`.
+
+## References
+
+* Zander W. Blasingame, Chen Liu, *AdjointDEIS: Efficient Gradients for Diffusion Models*,
+  arXiv:2405.15020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ theorem measurable_iff_eval_of_dense {Z : Type*} [MeasurableSpace Z] {D : Set T}
     MeasurableSpace.comap_iSup, iSup_le_iff]
   intro t
   rw [MeasurableSpace.comap_comp, ← measurable_iff_comap_le]
-  exact hg t.1 t.2
+  exact hg t.val t.property
 
 /-- A path-valued map `f : Ω → C(T, E)` is `μ`-a.e. measurable iff its point evaluations
 `ω ↦ f ω t` are `μ`-a.e. measurable for every `t` in a dense subset `D ⊆ T`. -/
@@ -154,11 +159,11 @@ theorem aemeasurable_iff_eval_of_dense {Ω : Type*} [MeasurableSpace Ω] {μ : M
   · exact (Measurable.of_discrete (f := f)).aemeasurable
   obtain ⟨Q, hQD, hQcount, hQdense⟩ := hD.exists_countable_dense_subset
   have : Countable Q := hQcount.to_subtype
-  let g (q : Q) : Ω → E := (hf q.1 (hQD q.2)).mk (fun ω ↦ f ω q.1)
-  have hg_meas (q : Q) : Measurable (g q) := (hf q.1 (hQD q.2)).measurable_mk
-  let M (q : Q) : Set Ω := toMeasurable μ {ω | f ω q.1 ≠ g q ω}
+  let g (q : Q) : Ω → E := (hf q.val (hQD q.property)).mk (fun ω ↦ f ω q.val)
+  have hg_meas (q : Q) : Measurable (g q) := (hf q.val (hQD q.property)).measurable_mk
+  let M (q : Q) : Set Ω := toMeasurable μ {ω | f ω q.val ≠ g q ω}
   have hM_null (q : Q) : μ (M q) = 0 :=
-    (measure_toMeasurable _).trans (ae_iff.mp (hf q.1 (hQD q.2)).ae_eq_mk)
+    (measure_toMeasurable _).trans (ae_iff.mp (hf q.val (hQD q.property)).ae_eq_mk)
   let N : Set Ω := ⋃ q : Q, M q
   have hN_meas : MeasurableSet N := MeasurableSet.iUnion fun q ↦ measurableSet_toMeasurable _ _
   have hN_null : μ N = 0 := measure_iUnion_null hM_null
@@ -206,13 +211,13 @@ theorem eq_of_forall_finset_subset_dense_map_evalFinset_eq {D : Set T}
       P.map (ContinuousMap.evalFinset I) = Q.map (ContinuousMap.evalFinset I)) :
     P = Q := by
   let Φ : C(T, E) → (D → E) := fun γ ↦ D.domRestrict γ
-  have hΦ_meas : Measurable Φ := Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t.1
+  have hΦ_meas : Measurable Φ := Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t.val
   have hmap_eq : P.map Φ = Q.map Φ := by
     have hstep (J : Finset D) : (Q.map Φ).map J.restrict = (P.map Φ).map J.restrict := by
       let I : Finset T := J.map ⟨Subtype.val, Subtype.val_injective⟩
       have hID : (↑I : Set T) ⊆ D := fun t ht ↦ by
-        rcases Finset.mem_map.mp (Finset.mem_coe.mp ht) with ⟨j, -, rfl⟩; exact j.2
-      let ψ : (I → E) → (J → E) := fun y j ↦ y ⟨j.1, Finset.mem_map.mpr ⟨j, j.2, rfl⟩⟩
+        rcases Finset.mem_map.mp (Finset.mem_coe.mp ht) with ⟨j, -, rfl⟩; exact j.property
+      let ψ : (I → E) → (J → E) := fun y j ↦ y ⟨j.val, Finset.mem_map.mpr ⟨j, j.property, rfl⟩⟩
       have hψ_meas : Measurable ψ := Measurable.of_eval fun _ ↦ measurable_pi_apply _
       have hcomp : J.restrict ∘ Φ = ψ ∘ ContinuousMap.evalFinset I := by ext γ j; simp [Φ, ψ]
       calc
@@ -379,8 +384,6 @@ theorem tendstoInDistribution_continuousMap_iff_isTightMeasureSet_and_fdd
       exact (measurable_pi_apply ⟨t, Finset.mem_singleton_self t⟩).comp_aemeasurable
         (hfdd {t} hsing).aemeasurable_limit
     refine ⟨hX, hZ, ?_⟩
-    change Tendsto (fun n ↦ ((μ n).map (X n)).toProbabilityMeasure) atTop
-      (𝓝 (μ'.map Z).toProbabilityMeasure)
     rw [ProbabilityMeasure.tendsto_continuousMap_iff_isTightMeasureSet_and_fdd hD]
     refine ⟨hTight, fun I hID ↦ ?_⟩
     have ht : Tendsto

@@ -45,6 +45,11 @@ planar hyperbolic Heintze–Karcher inequality with geodesic-ball equality rigid
   divergence identity, and planar hyperbolic Heintze–Karcher inequality and rigidity.
 - `isPlanarHoroSupportFun_offCenterBall_witness`, `isPlanarHoroSupportFun_nonBall_witness`,
   `planarHoroCurvOp_horosphereLimit_eq_zero`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Haizhong Li, Yao Wan, *Classification of solutions to the isotropic horospherical p-Minkowski
+  problem in hyperbolic plane*, arXiv:2405.04301 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +245,7 @@ private lemma exists_norm_smul_planarUnitVec (v : ℝ²) : ∃ θ₀ : ℝ, v = 
 /-- Rotational self-map `(t, x) ↦ (t, planarRot α x)` of `hyperboloid ℝ²`. -/
 noncomputable def planarHyperboloidRot (α : ℝ) (ξ : hyperboloid ℝ²) : hyperboloid ℝ² :=
   ⟨((ξ : ℝ × ℝ²).1, planarRot α (ξ : ℝ × ℝ²).2), by
-    have hq := (mem_hyperboloid.mp ξ.2).2; rw [minkowskiNormSq_def] at hq
+    have hq := (mem_hyperboloid.mp ξ.property).2; rw [minkowskiNormSq_def] at hq
     rw [mem_hyperboloid, minkowskiNormSq_def, LinearIsometryEquiv.norm_map]; exact ⟨time_pos ξ, hq⟩⟩
 
 theorem planarHyperboloidRot_def (α : ℝ) (ξ : hyperboloid ℝ²) :
@@ -791,7 +796,7 @@ theorem isHConvexBody_planarHoroBody {φ : ℝ → ℝ} (hφ : IsPlanarHoroSuppo
       have hscale : Real.exp ε * planarHoroCurvOp φε t =
           planarHoroCurvOp φ t - (Real.exp (2 * ε) - 1) / (2 * φ t) := by
         rw [planarHoroCurvOp_def, planarHoroCurvOp_def, hd2, hd1]; dsimp only [φε]
-        rw [Real.exp_neg, show 2 * ε = (2 : ℕ) * ε by norm_num, Real.exp_nat_mul]
+        rw [Real.exp_neg, show 2 * ε = (2 : ℕ) * ε by norm_num, Real.exp_natCast_mul]
         field_simp [(hpos t).ne', (Real.exp_pos ε).ne']; ring
       have hexp2_eq : Real.exp (2 * ε) - 1 = mA * mφ := by
         rw [show 2 * ε = Real.log (1 + mA * mφ) by simp [ε]; ring,
@@ -1035,20 +1040,21 @@ private lemma integral_deriv_eq_zero_of_periodic {f : ℝ → ℝ} (hf : ContDif
 
 private lemma fourier_deriv_norm_sq {u : ℝ → ℝ} (hu : ContDiff ℝ 1 u)
     (hper : Function.Periodic u (2 * Real.pi)) (n : ℤ) :
-    ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv u x)) n‖ ^ 2 =
-      (n : ℝ) ^ 2 * ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (u x)) n‖ ^ 2 := by
+    ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv u x)) n‖ ^ 2 =
+      (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal
+          (u x)) n‖ ^ 2 := by
   have hu' : Continuous (deriv u) := hu.continuous_deriv le_rfl
   by_cases hn : n = 0
   · subst hn
     simp only [Int.cast_zero, zero_pow two_ne_zero, zero_mul, sq_eq_zero_iff, norm_eq_zero]
-    rw [fourierCoeffOn_eq_integral]
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     let du : ℝ → ℝ := deriv u
     have hcongr : (fun x : ℝ ↦
-        fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • Complex.ofReal (deriv u x)) =
+        AddCircle.fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • Complex.ofReal (deriv u x)) =
         fun x ↦ (du x : ℂ) := funext fun _ ↦ by simp [du]
     rw [hcongr, integral_ofReal, show ∫ x in (0)..(2 * Real.pi), du x = 0 from
       integral_deriv_eq_zero_of_periodic hu hper, Complex.ofReal_zero, smul_zero]
-  · have hfd := fourierCoeffOn_of_hasDerivAt Real.two_pi_pos hn
+  · have hfd := AddCircle.fourierCoeffOn_of_hasDerivAt Real.two_pi_pos hn
       (f := fun x ↦ Complex.ofReal (u x)) (f' := fun x ↦ Complex.ofReal (deriv u x))
       (fun x _ ↦ ((hu.differentiable one_ne_zero x).hasDerivAt).ofReal_comp)
       ((Complex.continuous_ofReal.comp hu').intervalIntegrable _ _)
@@ -1057,27 +1063,29 @@ private lemma fourier_deriv_norm_sq {u : ℝ → ℝ} (hu : ContDiff ℝ 1 u)
     rw [hp, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at hfd
     have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
     have hn_ne : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
-    have hrel : fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv u x)) n =
-        Complex.I * (n : ℂ) * fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (u x)) n := by
+    have hrel : AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv u x)) n =
+        Complex.I * (n : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal
+            (u x)) n := by
       rw [hfd]; push_cast; field_simp [hpi_ne, hn_ne, Complex.I_ne_zero]
     rw [hrel, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast, mul_pow, sq_abs]
 
 private lemma hasSum_fourier_wirtinger_diff {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g)
     (hper : Function.Periodic g (2 * Real.pi)) (hmean : ∫ θ in (0)..(2 * Real.pi), g θ = 0) :
-    (fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) 0 = 0) ∧
+    (AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) 0 = 0) ∧
     (∀ n : ℤ, 0 ≤ ((n : ℝ) ^ 2 - 1) *
-      ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2) ∧
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2) ∧
     HasSum (fun n : ℤ ↦ ((n : ℝ) ^ 2 - 1) *
-      ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2)
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2)
       ((2 * Real.pi)⁻¹ * ∫ θ in (0)..(2 * Real.pi), ((deriv g θ) ^ 2 - (g θ) ^ 2)) := by
-  have hc0 : fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) 0 = 0 := by
-    rw [fourierCoeffOn_eq_integral]
+  have hc0 : AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) 0 = 0 := by
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     have hcongr : (fun x : ℝ ↦
-        fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • Complex.ofReal (g x)) =
+        AddCircle.fourier (-0) (x : AddCircle (2 * Real.pi - 0)) • Complex.ofReal (g x)) =
         fun x ↦ (g x : ℂ) := funext fun _ ↦ by simp
     rw [hcongr, integral_ofReal, hmean, Complex.ofReal_zero, smul_zero]
-  have hsum_g := hasSum_sq_fourierCoeffOn Real.two_pi_pos (memLp_two_ofReal_comp hg.continuous)
-  have hsum_g' := hasSum_sq_fourierCoeffOn Real.two_pi_pos
+  have hsum_g := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos
+      (memLp_two_ofReal_comp hg.continuous)
+  have hsum_g' := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos
     (memLp_two_ofReal_comp (hg.continuous_deriv le_rfl))
   have hnorm_sq : ∀ y : ℝ, ‖Complex.ofReal y‖ ^ 2 = y ^ 2 := fun y ↦ by
     rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
@@ -1087,10 +1095,10 @@ private lemma hasSum_fourier_wirtinger_diff {g : ℝ → ℝ} (hg : ContDiff ℝ
     (((hg.continuous_deriv le_rfl).pow 2).intervalIntegrable _ _)
     ((hg.continuous.pow 2).intervalIntegrable _ _)] at hdiff
   have hfn : (fun n : ℤ ↦
-      ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv g x)) n‖ ^ 2 -
-      ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2) =
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (deriv g x)) n‖ ^ 2 -
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2) =
       fun n : ℤ ↦ ((n : ℝ) ^ 2 - 1) *
-        ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2 :=
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2 :=
     funext fun n ↦ by rw [fourier_deriv_norm_sq hg hper n]; ring
   rw [hfn] at hdiff
   refine ⟨hc0, fun n ↦ ?_, hdiff⟩
@@ -1140,11 +1148,12 @@ theorem integral_deriv_sq_sub_sq_eq_zero_iff_of_periodic {g : ℝ → ℝ} (hg :
     have hper_c : Function.Periodic (fun x ↦ Complex.ofReal (g x)) T := fun x ↦ by simp [T, hper x]
     let F : C(AddCircle T, ℂ) :=
       ⟨hper_c.lift, continuous_coinduced_dom.mpr (Complex.continuous_ofReal.comp hg.continuous)⟩
-    have hfc_eq : ∀ n, fourierCoeff F n =
-        fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n := fun n ↦ by
-      rw [fourierCoeff_eq_intervalIntegral F n 0, fourierCoeffOn_eq_integral, zero_add]
+    have hfc_eq : ∀ n, AddCircle.fourierCoeff F n =
+        AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n := fun n ↦ by
+      rw [AddCircle.fourierCoeff_eq_intervalIntegral F n 0, AddCircle.fourierCoeffOn_eq_integral,
+        zero_add]
       dsimp only [T, F]; simp only [sub_zero, ContinuousMap.coe_mk, Function.Periodic.lift_coe]
-    have hvanish : ∀ n ∉ ({-1, 1} : Finset ℤ), fourierCoeff F n = 0 := fun n hn ↦ by
+    have hvanish : ∀ n ∉ ({-1, 1} : Finset ℤ), AddCircle.fourierCoeff F n = 0 := fun n hn ↦ by
       rw [hfc_eq]
       by_cases hn0 : n = 0
       · exact hn0 ▸ hc0
@@ -1160,26 +1169,27 @@ theorem integral_deriv_sq_sub_sq_eq_zero_iff_of_periodic {g : ℝ → ℝ} (hg :
           have h2 : (2 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast habs_ge
           nlinarith [sq_abs (n : ℝ)]
         have hle0 := le_hasSum hsum n fun j _ ↦ hnn j
-        have hsq0 : ‖fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal (g x)) n‖ ^ 2 = 0 :=
+        have hsq0 : ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun x ↦ Complex.ofReal
+            (g x)) n‖ ^ 2 = 0 :=
           le_antisymm (by nlinarith) (sq_nonneg _)
         exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)
-    have hsumm : Summable (fourierCoeff F) := summable_of_ne_finset_zero hvanish
-    let c1 := fourierCoeff F 1; let cm1 := fourierCoeff F (-1)
+    have hsumm : Summable (AddCircle.fourierCoeff F) := summable_of_ne_finset_zero hvanish
+    let c1 := AddCircle.fourierCoeff F 1; let cm1 := AddCircle.fourierCoeff F (-1)
     refine ⟨cm1.re + c1.re, cm1.im - c1.im, fun θ ↦ ?_⟩
-    have hpt := (has_pointwise_sum_fourier_series_of_summable hsumm (θ : AddCircle T)).unique
+    have hpt := (AddCircle.hasSum_fourier_series_apply_of_summable hsumm (θ : AddCircle T)).unique
       (hasSum_sum_of_ne_finset_zero (s := {-1, 1}) fun n hn ↦ by simp [hvanish n hn])
     rw [Finset.sum_pair (by decide : (-1 : ℤ) ≠ 1)] at hpt
     have hf_val : F (θ : AddCircle T) = Complex.ofReal (g θ) := rfl
     have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hf1 : fourier 1 (θ : AddCircle T) =
+    have hf1 : AddCircle.fourier 1 (θ : AddCircle T) =
         Complex.ofReal (Real.cos θ) + Complex.ofReal (Real.sin θ) * Complex.I := by
-      rw [fourier_coe_apply]; dsimp only [T]; rw [sub_zero]
+      rw [AddCircle.fourier_coe_apply]; dsimp only [T]; rw [sub_zero]
       rw [show 2 * ↑Real.pi * Complex.I * ↑(1 : ℤ) * ↑θ / ↑(2 * Real.pi) =
         ↑θ * Complex.I by push_cast; field_simp [hpi_ne], Complex.exp_mul_I,
         ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-    have hfm1 : fourier (-1) (θ : AddCircle T) =
+    have hfm1 : AddCircle.fourier (-1) (θ : AddCircle T) =
         Complex.ofReal (Real.cos θ) - Complex.ofReal (Real.sin θ) * Complex.I := by
-      rw [fourier_coe_apply]; dsimp only [T]; rw [sub_zero]
+      rw [AddCircle.fourier_coe_apply]; dsimp only [T]; rw [sub_zero]
       rw [show 2 * ↑Real.pi * Complex.I * ↑(-1 : ℤ) * ↑θ / ↑(2 * Real.pi) =
         ((-θ : ℝ) : ℂ) * Complex.I by push_cast; field_simp [hpi_ne], Complex.exp_mul_I,
         ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg, Real.sin_neg]

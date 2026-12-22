@@ -21,6 +21,11 @@ This module develops tournament matrices (`Matrix.IsTournamentMatrix`), their co
 bounds and equality characterizations for `Digraph.cyclicTriangleCount`, and Shader's determinant
 inequality together with singularity and nonsingularity criteria for transitive, regular, and
 almost regular tournaments. All results are proved under standard Lean axioms.
+
+## References
+
+* Matt Burnham, *Structure of singular and nonsingular tournament matrices*, arXiv:2210.12371
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,25 +235,25 @@ private lemma card_subtype_ne_eq {V : Type*} [Fintype V] [DecidableEq V] (v : V)
 private lemma outDegree_induce_ne_eq {V : Type*} [Fintype V] [DecidableEq V] {D : Digraph V}
     (v : V) (u : {w : V | w ≠ v}) :
     (D.induce {w : V | w ≠ v}).outDegree u =
-      by classical exact if D.Adj u.1 v then D.outDegree u.1 - 1 else D.outDegree u.1 := by
+      by classical exact if D.Adj u.val v then D.outDegree u.val - 1 else D.outDegree u.val := by
   classical
   let R := D.induce {w : V | w ≠ v}
   have himg : (Subtype.val '' R.outNeighborSet u).ncard = R.outDegree u := by
     rw [outDegree_eq_ncard, Set.ncard_image_of_injective _ Subtype.val_injective]
-  have hsub : Subtype.val '' R.outNeighborSet u = {w : V | w ≠ v ∧ D.Adj u.1 w} := by
+  have hsub : Subtype.val '' R.outNeighborSet u = {w : V | w ≠ v ∧ D.Adj u.val w} := by
     ext w; simp only [Set.mem_image, mem_outNeighborSet_iff, Set.mem_ofPred_eq, Subtype.exists,
       R, induce_adj]
     exact ⟨fun ⟨a, ha, hau, haeq⟩ ↦ haeq ▸ ⟨ha, hau⟩, fun ⟨hw, huw⟩ ↦ ⟨w, hw, huw, rfl⟩⟩
   split_ifs with huv
   · have hvnot : v ∉ Subtype.val '' R.outNeighborSet u := fun h ↦ by rw [hsub] at h; exact h.1 rfl
-    have hins : insert v (Subtype.val '' R.outNeighborSet u) = D.outNeighborSet u.1 := by
+    have hins : insert v (Subtype.val '' R.outNeighborSet u) = D.outNeighborSet u.val := by
       rw [hsub]; ext w; simp only [Set.mem_insert_iff, Set.mem_ofPred_eq, mem_outNeighborSet_iff]
       exact ⟨fun h ↦ h.elim (· ▸ huv) And.right,
         fun huw ↦ by by_cases hwv : w = v <;> [exact .inl hwv; exact .inr ⟨hwv, huw⟩]⟩
-    have hnc : D.outDegree u.1 = R.outDegree u + 1 := by
+    have hnc : D.outDegree u.val = R.outDegree u + 1 := by
       rw [outDegree_eq_ncard, ← hins, Set.ncard_insert_of_notMem hvnot (Set.toFinite _), himg]
-    change R.outDegree u = D.outDegree u.1 - 1; omega
-  · have heq : Subtype.val '' R.outNeighborSet u = D.outNeighborSet u.1 := by
+    change R.outDegree u = D.outDegree u.val - 1; omega
+  · have heq : Subtype.val '' R.outNeighborSet u = D.outNeighborSet u.val := by
       rw [hsub]; ext w; simp only [Set.mem_ofPred_eq, mem_outNeighborSet_iff]
       exact ⟨And.right, fun huw ↦ ⟨fun hwv ↦ huv (hwv ▸ huw), huw⟩⟩
     rw [← himg, heq, outDegree_eq_ncard]
@@ -284,7 +289,7 @@ theorem IsRegularTournament.induce_ne_isAlmostRegularTournament {V : Type*} [Fin
     fun u ↦ by
       have hsum := hRT.outDegree_add_inDegree u
       have hout := @outDegree_induce_ne_eq _ _ _ D v u
-      change R.outDegree u = _ at hout; rw [(hdeg u.1).2] at hout; rw [hRcard] at hsum
+      change R.outDegree u = _ at hout; rw [(hdeg u.val).2] at hout; rw [hRcard] at hsum
       split_ifs at hout <;> omega
   obtain ⟨u₀, hu₀⟩ := R.exists_irregularity_eq_natAbs
   exact ⟨hRT, hu₀.symm.trans (habs1 u₀)⟩

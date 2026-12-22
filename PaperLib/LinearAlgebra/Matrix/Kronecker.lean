@@ -1,9 +1,13 @@
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.Algebra.Polynomial.AlgebraMap
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import TauCeti.LinearAlgebra.Matrix.Vec
 
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -13,28 +17,29 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 This module develops the linear-algebraic calculus of matrix vectorization, Kronecker commutation
 matrices, Kronecker sums, Kronecker rank multiplicativity, and the polynomial Sylvester–Rosenblum
 theory over commutative rings on top of `Mathlib.LinearAlgebra.Matrix.Kronecker`,
-`Mathlib.LinearAlgebra.Matrix.Vec`, and `TauCeti.LinearAlgebra.Matrix.Rank`.
+`Mathlib.LinearAlgebra.Matrix.Bilinear`, `Mathlib.LinearAlgebra.Matrix.Vec`,
+`TauCeti.LinearAlgebra.Matrix.Vec`, `TauCeti.LinearAlgebra.Matrix.Kronecker.Basic`, and
+`TauCeti.LinearAlgebra.Matrix.Rank`.
 
 ## Main declarations
 
-* `Matrix.vecLinearEquiv`, `Matrix.kroneckerComm`, `Matrix.kroneckerSum`: bundled vectorization
-  isomorphism, Kronecker commutation permutation matrix, and Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B`.
+* `Matrix.kroneckerComm`, `Matrix.kroneckerSum`: Kronecker commutation permutation matrix and
+  Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B`.
 * `Matrix.submatrix_prodComm_kronecker`, `Matrix.kroneckerComm_mul_kronecker_mul`,
   `Matrix.mulVec_kronecker_injective`, `Matrix.mulVec_kronecker_surjective`,
   `PaperLib.LinearAlgebra.Matrix.rank_kronecker`: rectangular Kronecker commutation and rank
   multiplicativity over fields.
-* `Matrix.commute_kronecker_one_one_kronecker`, `Matrix.trace_kroneckerSum`,
-  `Matrix.transpose_kroneckerSum`, `Matrix.conjTranspose_kroneckerSum`,
-  `Matrix.IsSymm.kroneckerSum`, `Matrix.IsHermitian.kroneckerSum`,
-  `Matrix.kronecker_mulVec_mul_of_mulVec_eq_smul`,
+* `Matrix.trace_kroneckerSum`, `Matrix.transpose_kroneckerSum`,
+  `Matrix.conjTranspose_kroneckerSum`, `Matrix.IsSymm.kroneckerSum`,
+  `Matrix.IsHermitian.kroneckerSum`, `Matrix.kronecker_mulVec_mul_of_mulVec_eq_smul`,
   `Matrix.kroneckerSum_mulVec_mul_of_mulVec_eq_smul`: calculus and eigenvectors of Kronecker sums.
-* `Matrix.mulLeftLinearMap`, `Matrix.mulRightLinearMap`, `Matrix.sylvesterMap`,
-  `Matrix.vec_add_mul_transpose_eq_kroneckerSum_mulVec`, `Matrix.vec_sylvesterMap`: Sylvester
-  linear operator `X ↦ A * X - X * B` and Kronecker-sum vectorization formulas.
+* `Matrix.sylvesterMap`, `Matrix.vec_add_mul_transpose_eq_kroneckerSum_mulVec`,
+  `Matrix.vec_sylvesterMap`, `Matrix.conj_vecLinearEquiv_sylvesterMap`: Sylvester linear operator
+  `X ↦ A * X - X * B` and Kronecker-sum vectorization formulas.
 * `Matrix.sylvesterDivDiff`, `Matrix.sylvesterMap_sylvesterDivDiff_apply`,
   `Matrix.sylvesterDivDiff_sylvesterMap_apply`, `Matrix.sylvesterLinearEquiv`,
-  `Matrix.isUnit_aeval_of_isCoprime_of_aeval_eq_zero`, `Matrix.sylvesterEquivOfIsCoprimeAeval`,
-  `Matrix.sylvesterEquivOfIsCoprimeCharpoly`, `Matrix.existsUnique_sylvester_of_isCoprime_charpoly`:
+  `Matrix.sylvesterEquivOfIsCoprimeAeval`, `Matrix.sylvesterEquivOfIsCoprimeCharpoly`,
+  `Matrix.existsUnique_sylvester_of_isCoprime_charpoly`:
   polynomial Sylvester divided-difference calculus and the Sylvester–Rosenblum theorem.
 * `Matrix.isCoprime_charpoly_one_zero_fin_two`, `Matrix.bijective_sylvesterMap_one_zero_fin_two`,
   `Matrix.not_isCoprime_charpoly_one_one_fin_two`,
@@ -48,48 +53,7 @@ open scoped Kronecker
 
 namespace Matrix
 
-/-! ### 1. Vectorization equivalence, Kronecker commutation matrix, and Kronecker sum -/
-
-/-- Column-stacking vectorization `Matrix.vec` bundled as an `R`-linear equivalence
-`Matrix m n R ≃ₗ[R] (n × m → R)` over any semiring `R`. -/
-def vecLinearEquiv (R m n : Type*) [Semiring R] : Matrix m n R ≃ₗ[R] (n × m → R) where
-  toFun A := A.vec
-  invFun v := Matrix.of fun i j ↦ v (j, i)
-  map_add' := vec_add
-  map_smul' := vec_smul
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-section VecLinearEquiv
-variable {R m n : Type*} [Semiring R]
-
-/-- Definitional expansion of `Matrix.vecLinearEquiv`. -/
-theorem vecLinearEquiv_def :
-    vecLinearEquiv R m n =
-      { toFun := fun A ↦ A.vec, invFun := fun v ↦ Matrix.of fun i j ↦ v (j, i),
-        map_add' := vec_add, map_smul' := vec_smul,
-        left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } := by rfl
-
-/-- The underlying function of `Matrix.vecLinearEquiv R m n` is `Matrix.vec`. -/
-theorem coe_vecLinearEquiv : ⇑(vecLinearEquiv R m n) = vec := by rfl
-
-/-- Evaluation of `Matrix.vecLinearEquiv R m n A` at `(j, i) : n × m` returns `A i j`. -/
-@[simp, grind =]
-theorem vecLinearEquiv_apply (A : Matrix m n R) (ij : n × m) :
-    vecLinearEquiv R m n A ij = A ij.2 ij.1 := by rfl
-
-/-- The inverse of `Matrix.vecLinearEquiv R m n` unstacks `v : n × m → R` into
-`(i, j) ↦ v (j, i)`. -/
-@[simp, grind =]
-theorem vecLinearEquiv_symm_apply (v : n × m → R) (i : m) (j : n) :
-    (vecLinearEquiv R m n).symm v i j = v (j, i) := by rfl
-
-/-- Applying `(Matrix.vecLinearEquiv R m n).symm` to `A.vec` recovers `A`. -/
-@[simp]
-theorem vecLinearEquiv_symm_vec (A : Matrix m n R) : (vecLinearEquiv R m n).symm A.vec = A := by
-  rfl
-
-end VecLinearEquiv
+/-! ### 1. Kronecker commutation matrix and Kronecker sum -/
 
 /-- The canonical Kronecker commutation (box-swap) permutation matrix of size `(m × n) × (n × m)`
 over a semiring `R`, permuting rows of `(1 : Matrix (n × m) (n × m) R)` along `Equiv.prodComm m n`.
@@ -342,8 +306,10 @@ open _root_.Matrix
 /-- **Rank multiplicativity of Kronecker products.** Over any field `K`, for arbitrary row index
 types `m`, `p` and finite column index types `n`, `q`, `(A ⊗ₖ B).rank = A.rank * B.rank`. -/
 @[simp, grind =]
-theorem rank_kronecker {K m n p q : Type*} [Field K] [Fintype n] [Fintype q]
+theorem rank_kronecker {K m n p q : Type*} [Field K] [Finite n] [Finite q]
     (A : Matrix m n K) (B : Matrix p q K) : (A ⊗ₖ B).rank = A.rank * B.rank := by
+  have := Fintype.ofFinite n
+  have := Fintype.ofFinite q
   obtain ⟨LA, RA, hA⟩ := A.exists_eq_mul_fin_rank
   obtain ⟨LB, RB, hB⟩ := B.exists_eq_mul_fin_rank
   have hLA_rank : LA.rank = Fintype.card (Fin A.rank) := rank_left_factor_eq (by simp) hA
@@ -354,18 +320,18 @@ theorem rank_kronecker {K m n p q : Type*} [Field K] [Fintype n] [Fintype q]
     (rank_eq_card_iff_mulVec_injective LB).mp hLB_rank
   have hRA_surj : Function.Surjective RA.mulVec := by
     rw [← coe_mulVecLin, ← LinearMap.range_eq_top]; apply Submodule.eq_top_of_finrank_eq
-    rw [Module.finrank_fin_fun, ← Matrix.rank, ← rank_mul_eq_right_of_rank_eq_card LA RA hLA_rank,
-      ← hA]
+    rw [Module.finrank_fin_fun, finrank_range_mulVecLin,
+      ← rank_mul_eq_right_of_rank_eq_card LA RA hLA_rank, ← hA]
   have hRB_surj : Function.Surjective RB.mulVec := by
     rw [← coe_mulVecLin, ← LinearMap.range_eq_top]; apply Submodule.eq_top_of_finrank_eq
-    rw [Module.finrank_fin_fun, ← Matrix.rank, ← rank_mul_eq_right_of_rank_eq_card LB RB hLB_rank,
-      ← hB]
+    rw [Module.finrank_fin_fun, finrank_range_mulVecLin,
+      ← rank_mul_eq_right_of_rank_eq_card LB RB hLB_rank, ← hB]
   have hL_inj : Function.Injective (LA ⊗ₖ LB).mulVecLin :=
     mulVec_kronecker_injective hLA_inj hLB_inj
   have hR_surj : LinearMap.range (RA ⊗ₖ RB).mulVecLin = ⊤ :=
     LinearMap.range_eq_top.mpr (mulVec_kronecker_surjective hRA_surj hRB_surj)
   have hAB : A ⊗ₖ B = (LA ⊗ₖ LB) * (RA ⊗ₖ RB) := by rw [← mul_kronecker_mul, ← hA, ← hB]
-  rw [hAB, Matrix.rank, mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hR_surj,
+  rw [hAB, ← finrank_range_mulVecLin, mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hR_surj,
     ← (LinearEquiv.ofInjective (LA ⊗ₖ LB).mulVecLin hL_inj).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 
@@ -376,15 +342,6 @@ namespace Matrix
 /-! ### 3. Kronecker sum calculus, tensor eigenvectors, and Sylvester vectorization -/
 
 section KroneckerSumCalculus
-
-/-- The summands `A ⊗ₖ 1` and `1 ⊗ₖ B` of `kroneckerSum A B` commute over any commutative semiring.
--/
-theorem commute_kronecker_one_one_kronecker {R m n : Type*} [CommSemiring R]
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (A : Matrix m m R) (B : Matrix n n R) :
-    Commute (A ⊗ₖ (1 : Matrix n n R)) ((1 : Matrix m m R) ⊗ₖ B) := by
-  rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul,
-    Matrix.mul_one, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one]
 
 /-- Trace of a Kronecker sum: `(kroneckerSum A B).trace = |n| • A.trace + |m| • B.trace`. -/
 @[simp, grind =]
@@ -420,11 +377,6 @@ theorem IsSymm.kroneckerSum {R m n : Type*} [Semiring R] [DecidableEq m] [Decida
     {A : Matrix m m R} {B : Matrix n n R} (hA : A.IsSymm) (hB : B.IsSymm) :
     (kroneckerSum A B).IsSymm := by rw [IsSymm, transpose_kroneckerSum, hA.eq, hB.eq]
 
-/-- The Kronecker product of Hermitian matrices over a commutative star-mul magma is Hermitian. -/
-theorem IsHermitian.kronecker {R m n : Type*} [CommMagma R] [StarMul R]
-    {A : Matrix m m R} {B : Matrix n n R} (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    (A ⊗ₖ B).IsHermitian := by rw [IsHermitian, conjTranspose_kronecker, hA.eq, hB.eq]
-
 /-- The Kronecker sum of Hermitian matrices over any star semiring is Hermitian. -/
 theorem IsHermitian.kroneckerSum {R m n : Type*} [Semiring R] [StarRing R]
     [DecidableEq m] [DecidableEq n] {A : Matrix m m R} {B : Matrix n n R}
@@ -432,25 +384,6 @@ theorem IsHermitian.kroneckerSum {R m n : Type*} [Semiring R] [StarRing R]
   rw [IsHermitian, conjTranspose_kroneckerSum, hA.eq, hB.eq]
 
 end KroneckerSumCalculus
-
-end Matrix
-
-namespace PaperLib.LinearAlgebra.Matrix
-
-open _root_.Matrix
-
-/-- Action of `A ⊗ₖ B` on a decomposable vector `ij ↦ u ij.1 * v ij.2`. -/
-theorem kronecker_mulVec_mul {R l m p q : Type*} [CommSemiring R] [Fintype m] [Fintype q]
-    (A : Matrix l m R) (B : Matrix p q R) (u : m → R) (v : q → R) :
-    (A ⊗ₖ B) *ᵥ (fun ij ↦ u ij.1 * v ij.2) = fun ij ↦ (A *ᵥ u) ij.1 * (B *ᵥ v) ij.2 := by
-  ext ⟨i, k⟩
-  simp only [mulVec, dotProduct, kronecker_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun r _ ↦
-    mul_mul_mul_comm (A i j) (B k r) (u j) (v r)
-
-end PaperLib.LinearAlgebra.Matrix
-
-namespace Matrix
 
 section TensorEigenvectors
 variable {R m n : Type*} [CommSemiring R]
@@ -460,8 +393,8 @@ theorem kroneckerSum_mulVec_mul [Fintype m] [DecidableEq m] [Fintype n] [Decidab
     (A : Matrix m m R) (B : Matrix n n R) (u : m → R) (v : n → R) :
     kroneckerSum A B *ᵥ (fun ij ↦ u ij.1 * v ij.2) =
       fun ij ↦ (A *ᵥ u) ij.1 * v ij.2 + u ij.1 * (B *ᵥ v) ij.2 := by
-  rw [kroneckerSum_def, add_mulVec, PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul,
-    PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, one_mulVec, one_mulVec]
+  rw [kroneckerSum_def, add_mulVec, kronecker_mulVec_mul, kronecker_mulVec_mul,
+    one_mulVec, one_mulVec]
   rfl
 
 /-- Tensor eigenvector identity for `A ⊗ₖ B` with eigenvalue `a * b`. -/
@@ -469,7 +402,7 @@ theorem kronecker_mulVec_mul_of_mulVec_eq_smul [Fintype m] [Fintype n]
     {A : Matrix m m R} {B : Matrix n n R} {u : m → R} {v : n → R} {a b : R}
     (hA : A *ᵥ u = a • u) (hB : B *ᵥ v = b • v) :
     (A ⊗ₖ B) *ᵥ (fun ij ↦ u ij.1 * v ij.2) = (a * b) • fun ij ↦ u ij.1 * v ij.2 := by
-  rw [PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul, hA, hB]
+  rw [kronecker_mulVec_mul, hA, hB]
   ext ij; simp [smul_eq_mul, mul_mul_mul_comm]
 
 /-- Tensor eigenvector identity for `kroneckerSum A B` with eigenvalue `a + b`. -/
@@ -484,40 +417,16 @@ end TensorEigenvectors
 
 section SylvesterOperator
 
-/-- Left multiplication by `A : Matrix l m R` as an `R`-linear map into `Matrix l n R`. -/
-def mulLeftLinearMap (R n : Type*) {l m : Type*} [CommSemiring R] [Fintype m]
-    (A : Matrix l m R) : Matrix m n R →ₗ[R] Matrix l n R where
-  toFun X := A * X
-  map_add' := Matrix.mul_add A
-  map_smul' _ _ := by simp [Matrix.mul_smul]
-
-/-- Right multiplication by `B : Matrix m n R` as an `R`-linear map into `Matrix l n R`. -/
-def mulRightLinearMap (R l : Type*) {m n : Type*} [CommSemiring R] [Fintype m]
-    (B : Matrix m n R) : Matrix l m R →ₗ[R] Matrix l n R where
-  toFun X := X * B
-  map_add' X Y := Matrix.add_mul X Y B
-  map_smul' _ _ := by simp [Matrix.smul_mul]
-
-/-- Applying `Matrix.mulLeftLinearMap R n A` to `X` yields `A * X`. -/
-@[simp, grind =]
-theorem mulLeftLinearMap_apply {R l m n : Type*} [CommSemiring R] [Fintype m]
-    (A : Matrix l m R) (X : Matrix m n R) : mulLeftLinearMap R n A X = A * X := by rfl
-
-/-- Applying `Matrix.mulRightLinearMap R l B` to `X` yields `X * B`. -/
-@[simp, grind =]
-theorem mulRightLinearMap_apply {R l m n : Type*} [CommSemiring R] [Fintype m]
-    (B : Matrix m n R) (X : Matrix l m R) : mulRightLinearMap R l B X = X * B := by rfl
-
 /-- The Sylvester linear operator `X ↦ A * X - X * B` on `Matrix m n R` over a commutative ring `R`.
 -/
 def sylvesterMap {m n R : Type*} [CommRing R] [Fintype m] [Fintype n]
     (A : Matrix m m R) (B : Matrix n n R) : Matrix m n R →ₗ[R] Matrix m n R :=
-  mulLeftLinearMap R n A - mulRightLinearMap R m B
+  mulLeftLinearMap n R A - mulRightLinearMap m R B
 
 /-- Definitional expansion of `Matrix.sylvesterMap`. -/
 theorem sylvesterMap_def {m n R : Type*} [CommRing R] [Fintype m] [Fintype n]
     (A : Matrix m m R) (B : Matrix n n R) :
-    sylvesterMap A B = mulLeftLinearMap R n A - mulRightLinearMap R m B := by rfl
+    sylvesterMap A B = mulLeftLinearMap n R A - mulRightLinearMap m R B := by rfl
 
 /-- Applying `Matrix.sylvesterMap A B` to `X` yields `A * X - X * B`. -/
 @[simp, grind =]
@@ -554,15 +463,16 @@ theorem vec_sylvesterMap {m n R : Type*} [CommRing R]
     rw [kronecker_mulVec_vec, Matrix.one_mul, transpose_transpose]
   rw [sub_mulVec, h1, h2, ← vec_sub, sylvesterMap_apply]
 
-/-- Conjugating `Matrix.sylvesterMap A B` by `Matrix.vecLinearEquiv R m n` yields
+/-- Conjugating `Matrix.sylvesterMap A B` by `Matrix.vecLinearEquiv R` yields
 `mulVecLin (1 ⊗ₖ A - Bᵀ ⊗ₖ 1)`. -/
 theorem conj_vecLinearEquiv_sylvesterMap {m n R : Type*} [CommRing R]
     [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     (A : Matrix m m R) (B : Matrix n n R) :
-    (vecLinearEquiv R m n).conj (sylvesterMap A B) =
+    (vecLinearEquiv R).conj (sylvesterMap A B) =
       ((1 : Matrix n n R) ⊗ₖ A - Bᵀ ⊗ₖ (1 : Matrix m m R)).mulVecLin := by
   apply LinearMap.ext; intro v
-  rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_sylvesterMap, mulVecLin_apply]; rfl
+  rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_sylvesterMap, mulVecLin_apply,
+    vec_vecLinearEquiv_symm]
 
 end SylvesterOperator
 
@@ -570,53 +480,23 @@ end SylvesterOperator
 
 section SylvesterRosenblum
 
-/-- Left multiplication by `A` and right multiplication by `B` commute on `Matrix m n R`. -/
-theorem commute_mulLeftLinearMap_mulRightLinearMap {m n R : Type*} [CommSemiring R]
-    [Fintype m] [Fintype n] (A : Matrix m m R) (B : Matrix n n R) :
-    Commute (mulLeftLinearMap R n A) (mulRightLinearMap R m B) := by
-  apply LinearMap.ext; intro X
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, mulLeftLinearMap_apply, mulRightLinearMap_apply,
-    mulRightLinearMap_apply, mulLeftLinearMap_apply, Matrix.mul_assoc]
-
-/-- The `k`-th endomorphism power of left multiplication by `A` is left multiplication by `A ^ k`.
--/
-theorem mulLeftLinearMap_pow {m n R : Type*} [CommSemiring R] [Fintype m] [DecidableEq m]
-    (A : Matrix m m R) (k : ℕ) : mulLeftLinearMap R n A ^ k = mulLeftLinearMap R n (A ^ k) := by
-  induction k with
-  | zero => apply LinearMap.ext; intro X; simp
-  | succ k ih =>
-    apply LinearMap.ext; intro X
-    rw [pow_succ', pow_succ', mul_apply_eq_comp, ih, mulLeftLinearMap_apply,
-      mulLeftLinearMap_apply, mulLeftLinearMap_apply, Matrix.mul_assoc]
-
-/-- The `k`-th endomorphism power of right multiplication by `B` is right multiplication by `B ^ k`.
--/
-theorem mulRightLinearMap_pow {m n R : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
-    (B : Matrix n n R) (k : ℕ) : mulRightLinearMap R m B ^ k = mulRightLinearMap R m (B ^ k) := by
-  induction k with
-  | zero => apply LinearMap.ext; intro X; simp
-  | succ k ih =>
-    apply LinearMap.ext; intro X
-    rw [pow_succ', pow_succ, mul_apply_eq_comp, ih, mulRightLinearMap_apply,
-      mulRightLinearMap_apply, mulRightLinearMap_apply, Matrix.mul_assoc]
-
 section DivDiffSemiring
 variable {m n R : Type*} [CommSemiring R] [Fintype m] [Fintype n]
 
 /-- The polynomial Sylvester divided-difference operator associated to `p : Polynomial R`,
 `A : Matrix m m R`, and `B : Matrix n n R`, summing
-`p.coeff k • ∑ j ∈ Finset.range k, (mulLeftLinearMap R n A ^ j) ∘ₗ
-(mulRightLinearMap R m B ^ (k - 1 - j))` over `k ∈ p.support`. -/
+`p.coeff k • ∑ j ∈ Finset.range k, (mulLeftLinearMap n R A ^ j) ∘ₗ
+(mulRightLinearMap m R B ^ (k - 1 - j))` over `k ∈ p.support`. -/
 noncomputable def sylvesterDivDiff (p : Polynomial R) (A : Matrix m m R) (B : Matrix n n R) :
     Matrix m n R →ₗ[R] Matrix m n R :=
   ∑ k ∈ p.support, p.coeff k • ∑ j ∈ Finset.range k,
-    (mulLeftLinearMap R n A ^ j) ∘ₗ (mulRightLinearMap R m B ^ (k - 1 - j))
+    (mulLeftLinearMap n R A ^ j) ∘ₗ (mulRightLinearMap m R B ^ (k - 1 - j))
 
 /-- Definitional expansion of `Matrix.sylvesterDivDiff`. -/
 theorem sylvesterDivDiff_def (p : Polynomial R) (A : Matrix m m R) (B : Matrix n n R) :
     sylvesterDivDiff p A B =
       ∑ k ∈ p.support, p.coeff k • ∑ j ∈ Finset.range k,
-        (mulLeftLinearMap R n A ^ j) ∘ₗ (mulRightLinearMap R m B ^ (k - 1 - j)) := by rfl
+        (mulLeftLinearMap n R A ^ j) ∘ₗ (mulRightLinearMap m R B ^ (k - 1 - j)) := by rfl
 
 /-- Explicit matrix formula for `Matrix.sylvesterDivDiff p A B X`. -/
 theorem sylvesterDivDiff_apply [DecidableEq m] [DecidableEq n]
@@ -624,7 +504,7 @@ theorem sylvesterDivDiff_apply [DecidableEq m] [DecidableEq n]
     sylvesterDivDiff p A B X =
       ∑ k ∈ p.support, p.coeff k • ∑ j ∈ Finset.range k, A ^ j * X * B ^ (k - 1 - j) := by
   simp only [sylvesterDivDiff_def, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-    mulLeftLinearMap_pow, mulRightLinearMap_pow, mulLeftLinearMap_apply, mulRightLinearMap_apply,
+    pow_mulLeftLinearMap, pow_mulRightLinearMap, mulLeftLinearMap_apply, mulRightLinearMap_apply,
     Matrix.mul_assoc]
 
 /-- The Sylvester divided-difference operator of the zero polynomial is `0`. -/
@@ -636,7 +516,7 @@ theorem sylvesterDivDiff_zero (A : Matrix m m R) (B : Matrix n n R) :
 theorem sylvesterDivDiff_monomial (k : ℕ) (r : R) (A : Matrix m m R) (B : Matrix n n R) :
     sylvesterDivDiff (Polynomial.monomial k r) A B =
       r • ∑ j ∈ Finset.range k,
-        (mulLeftLinearMap R n A ^ j) ∘ₗ (mulRightLinearMap R m B ^ (k - 1 - j)) := by
+        (mulLeftLinearMap n R A ^ j) ∘ₗ (mulRightLinearMap m R B ^ (k - 1 - j)) := by
   by_cases hr : r = 0
   · subst hr; simp
   · rw [sylvesterDivDiff_def, Polynomial.support_monomial k hr, Finset.sum_singleton,
@@ -669,12 +549,12 @@ private lemma sum_support_coeff_smul_pow_eq_aeval {ι : Type*} [Fintype ι] [Dec
   rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, Matrix.one_mul]
 
 private lemma sum_support_end_sub_eq (p : Polynomial R) (A : Matrix m m R) (B : Matrix n n R) :
-    (∑ k ∈ p.support, p.coeff k • (mulLeftLinearMap R n A ^ k - mulRightLinearMap R m B ^ k)) =
-      mulLeftLinearMap R n (Polynomial.aeval A p) -
-        mulRightLinearMap R m (Polynomial.aeval B p) := by
+    (∑ k ∈ p.support, p.coeff k • (mulLeftLinearMap n R A ^ k - mulRightLinearMap m R B ^ k)) =
+      mulLeftLinearMap n R (Polynomial.aeval A p) -
+        mulRightLinearMap m R (Polynomial.aeval B p) := by
   apply LinearMap.ext; intro X
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.sub_apply,
-    mulLeftLinearMap_pow, mulRightLinearMap_pow, mulLeftLinearMap_apply, mulRightLinearMap_apply,
+    pow_mulLeftLinearMap, pow_mulRightLinearMap, mulLeftLinearMap_apply, mulRightLinearMap_apply,
     smul_sub, Finset.sum_sub_distrib]
   have hL : ∑ k ∈ p.support, p.coeff k • (A ^ k * X) = Polynomial.aeval A p * X := by
     simp_rw [← Matrix.smul_mul, ← Matrix.sum_mul, sum_support_coeff_smul_pow_eq_aeval]
@@ -687,10 +567,12 @@ private lemma sum_support_end_sub_eq (p : Polynomial R) (A : Matrix m m R) (B : 
 theorem sylvesterMap_comp_sylvesterDivDiff (p : Polynomial R) (A : Matrix m m R)
     (B : Matrix n n R) :
     sylvesterMap A B ∘ₗ sylvesterDivDiff p A B =
-      mulLeftLinearMap R n (Polynomial.aeval A p) -
-        mulRightLinearMap R m (Polynomial.aeval B p) := by
-  have hcomm := commute_mulLeftLinearMap_mulRightLinearMap A B
-  change (mulLeftLinearMap R n A - mulRightLinearMap R m B) * sylvesterDivDiff p A B = _
+      mulLeftLinearMap n R (Polynomial.aeval A p) -
+        mulRightLinearMap m R (Polynomial.aeval B p) := by
+  have hcomm : Commute (mulLeftLinearMap n R A) (mulRightLinearMap m R B) :=
+    commute_mulLeftLinearMap_mulRightLinearMap A B
+  rw [sylvesterMap_def]
+  change (mulLeftLinearMap n R A - mulRightLinearMap m R B) * sylvesterDivDiff p A B = _
   rw [sylvesterDivDiff_def, Finset.mul_sum]
   refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (sum_support_end_sub_eq p A B)
   rw [mul_smul_comm]; exact congr_arg (p.coeff k • ·) (hcomm.mul_geom_sum₂ k)
@@ -700,10 +582,12 @@ theorem sylvesterMap_comp_sylvesterDivDiff (p : Polynomial R) (A : Matrix m m R)
 theorem sylvesterDivDiff_comp_sylvesterMap (p : Polynomial R) (A : Matrix m m R)
     (B : Matrix n n R) :
     sylvesterDivDiff p A B ∘ₗ sylvesterMap A B =
-      mulLeftLinearMap R n (Polynomial.aeval A p) -
-        mulRightLinearMap R m (Polynomial.aeval B p) := by
-  have hcomm := commute_mulLeftLinearMap_mulRightLinearMap A B
-  change sylvesterDivDiff p A B * (mulLeftLinearMap R n A - mulRightLinearMap R m B) = _
+      mulLeftLinearMap n R (Polynomial.aeval A p) -
+        mulRightLinearMap m R (Polynomial.aeval B p) := by
+  have hcomm : Commute (mulLeftLinearMap n R A) (mulRightLinearMap m R B) :=
+    commute_mulLeftLinearMap_mulRightLinearMap A B
+  rw [sylvesterMap_def]
+  change sylvesterDivDiff p A B * (mulLeftLinearMap n R A - mulRightLinearMap m R B) = _
   rw [sylvesterDivDiff_def, Finset.sum_mul]
   refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (sum_support_end_sub_eq p A B)
   rw [smul_mul_assoc]; exact congr_arg (p.coeff k • ·) (hcomm.geom_sum₂_mul k)
@@ -752,7 +636,7 @@ noncomputable def sylvesterLinearEquiv (A : Matrix m m R) (B : Matrix n n R) {p 
     (hp : Polynomial.aeval B p = 0) (hu : IsUnit (Polynomial.aeval A p)) :
     Matrix m n R ≃ₗ[R] Matrix m n R :=
   LinearEquiv.ofLinearMap (sylvesterMap A B)
-    (mulLeftLinearMap R n (Polynomial.aeval A p)⁻¹ ∘ₗ sylvesterDivDiff p A B)
+    (mulLeftLinearMap n R (Polynomial.aeval A p)⁻¹ ∘ₗ sylvesterDivDiff p A B)
     (by
       apply LinearMap.ext; intro Y
       have hdet : IsUnit (Polynomial.aeval A p).det := (isUnit_iff_isUnit_det _).mp hu
@@ -778,7 +662,8 @@ theorem sylvesterLinearEquiv_def (A : Matrix m m R) (B : Matrix n n R) {p : Poly
 @[simp, grind =]
 theorem sylvesterLinearEquiv_apply (A : Matrix m m R) (B : Matrix n n R) {p : Polynomial R}
     (hp : Polynomial.aeval B p = 0) (hu : IsUnit (Polynomial.aeval A p)) (X : Matrix m n R) :
-    sylvesterLinearEquiv A B hp hu X = A * X - X * B := by rfl
+    sylvesterLinearEquiv A B hp hu X = A * X - X * B :=
+  sylvesterMap_apply A B X
 
 /-- Inverse evaluation of `Matrix.sylvesterLinearEquiv` sends `Y` to
 `(Polynomial.aeval A p)⁻¹ * sylvesterDivDiff p A B Y`. -/
@@ -788,29 +673,20 @@ theorem sylvesterLinearEquiv_symm_apply (A : Matrix m m R) (B : Matrix n n R) {p
     (sylvesterLinearEquiv A B hp hu).symm Y =
       (Polynomial.aeval A p)⁻¹ * sylvesterDivDiff p A B Y := by rfl
 
-/-- If `p, q : Polynomial R` are coprime and `q(A) = 0`, then `p(A)` is a unit in `Matrix m m R`. -/
-theorem isUnit_aeval_of_isCoprime_of_aeval_eq_zero {p q : Polynomial R} (hcop : IsCoprime p q)
-    {A : Matrix m m R} (hq : Polynomial.aeval A q = 0) : IsUnit (Polynomial.aeval A p) := by
-  obtain ⟨u, v, huv⟩ := hcop
-  have huv' : p * u + v * q = 1 := by rw [mul_comm p u]; exact huv
-  refine ⟨⟨Polynomial.aeval A p, Polynomial.aeval A u, ?_, ?_⟩, rfl⟩
-  · simpa [map_add, map_mul, hq] using congr_arg (Polynomial.aeval A) huv'
-  · simpa [map_add, map_mul, hq] using congr_arg (Polynomial.aeval A) huv
-
 /-- **Coprime-annihilator Sylvester equivalence**: if `IsCoprime p q` in `Polynomial R` with
 `p(B) = 0` and `q(A) = 0`, then `Matrix.sylvesterMap A B` is an `R`-linear automorphism of
 `Matrix m n R`. -/
 noncomputable def sylvesterEquivOfIsCoprimeAeval (A : Matrix m m R) (B : Matrix n n R)
     {p q : Polynomial R} (hcop : IsCoprime p q) (hp : Polynomial.aeval B p = 0)
     (hq : Polynomial.aeval A q = 0) : Matrix m n R ≃ₗ[R] Matrix m n R :=
-  sylvesterLinearEquiv A B hp (isUnit_aeval_of_isCoprime_of_aeval_eq_zero hcop hq)
+  sylvesterLinearEquiv A B hp (Polynomial.isUnit_aeval_of_isCoprime hq hcop.symm)
 
 /-- Definitional expansion of `Matrix.sylvesterEquivOfIsCoprimeAeval`. -/
 theorem sylvesterEquivOfIsCoprimeAeval_def (A : Matrix m m R) (B : Matrix n n R)
     {p q : Polynomial R} (hcop : IsCoprime p q) (hp : Polynomial.aeval B p = 0)
     (hq : Polynomial.aeval A q = 0) :
     sylvesterEquivOfIsCoprimeAeval A B hcop hp hq =
-      sylvesterLinearEquiv A B hp (isUnit_aeval_of_isCoprime_of_aeval_eq_zero hcop hq) := by rfl
+      sylvesterLinearEquiv A B hp (Polynomial.isUnit_aeval_of_isCoprime hq hcop.symm) := by rfl
 
 /-- Forward evaluation of `Matrix.sylvesterEquivOfIsCoprimeAeval` sends `X` to `A * X - X * B`. -/
 @[simp, grind =]
@@ -969,7 +845,7 @@ theorem rank_kronecker_single_fin_two (K : Type*) [Field K] :
         Matrix.of fun (_ : Fin 1) j ↦ if j = 0 then 1 else 0, ?_⟩
       ext i j
       fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
-    · rw [Nat.one_le_iff_ne_zero, ne_eq, Matrix.rank, Submodule.finrank_eq_zero,
+    · rw [Nat.one_le_iff_ne_zero, ne_eq, ← finrank_range_mulVecLin, Submodule.finrank_eq_zero,
         LinearMap.range_eq_bot]
       intro h0
       have hv := congr_fun (LinearMap.congr_fun h0 (Pi.single 0 1)) 0

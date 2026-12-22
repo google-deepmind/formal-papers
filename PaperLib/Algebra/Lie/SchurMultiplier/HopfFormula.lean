@@ -52,6 +52,11 @@ separation witnesses:
 * `LieAlgebra.ExteriorSquare.subsingleton_bogomolovMultiplier_of_isLieAbelian`,
   `LieAlgebra.ExteriorSquare.subsingleton_bogomolovMultiplier_prod_rat`,
   `LieAlgebra.ExteriorSquare.subsingleton_bogomolovMultiplier_sl_fin_two`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,7 +478,7 @@ private theorem secondHomology_eq_zero_of_transgression_surjective
       (twoCocycleEquivGarlandHom K L (TrivialLieModule K L K) cLift)
   let g₂ : GarlandCover K L →ₗ[K] K := χ.toLinearMap.comp φRBar
   have hg : g₁ = g₂ := GarlandCover.linearMap_ext fun x y ↦ by
-    simp only [g₁, g₂, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [g₁, g₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       twoCocycleEquivGarlandHom_apply_pair, cLift, LieModule.Cohomology.coe_twoCocycleMap,
       LieModule.Cohomology.twoCochainMap_apply_apply, LieHom.coe_toLinearMap, eTriv,
       LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
@@ -563,35 +568,35 @@ noncomputable def secondHomologyEquivFreeDerivedInf {X : Type*}
       ↥(derivedSeries K (FreeLieAlgebra K X ⧸ hopfRel π) 1 ⊓ π.ker.map (hopfRel π).mkQ) :=
   let θ := garlandCoverEquivFreeDerived π hπ
   { toFun := fun z ↦
-      ⟨(θ z.1).1, (θ z.1).2, by
-        have hker : (θ z.1).1 ∈ (freeQuotProj π).ker := by
+      ⟨(θ z.val).val, (θ z.val).property, by
+        have hker : (θ z.val).val ∈ (freeQuotProj π).ker := by
           rw [LieHom.mem_ker]
-          have hcomp := DFunLike.congr_fun (freeQuotProj_comp_garlandToFreeDerived π hπ) z.1
-          change freeQuotProj π (θ z.1).1 = GarlandCover.proj K L z.1 at hcomp
-          exact hcomp.trans z.2
+          have hcomp := DFunLike.congr_fun (freeQuotProj_comp_garlandToFreeDerived π hπ) z.val
+          change freeQuotProj π (θ z.val).val = GarlandCover.proj K L z.val at hcomp
+          exact hcomp.trans z.property
         rwa [freeQuotProj_ker] at hker⟩
     invFun := fun w ↦
-      ⟨θ.symm ⟨w.1, w.2.1⟩, by
-        change GarlandCover.proj K L (θ.symm ⟨w.1, w.2.1⟩) = 0
+      ⟨θ.symm ⟨w.val, w.property.1⟩, by
+        change GarlandCover.proj K L (θ.symm ⟨w.val, w.property.1⟩) = 0
         have hcomp := DFunLike.congr_fun (freeQuotProj_comp_garlandToFreeDerived π hπ)
-          (θ.symm ⟨w.1, w.2.1⟩)
-        change freeQuotProj π (θ (θ.symm ⟨w.1, w.2.1⟩)).1 =
-          GarlandCover.proj K L (θ.symm ⟨w.1, w.2.1⟩) at hcomp
+          (θ.symm ⟨w.val, w.property.1⟩)
+        change freeQuotProj π (θ (θ.symm ⟨w.val, w.property.1⟩)).val =
+          GarlandCover.proj K L (θ.symm ⟨w.val, w.property.1⟩) at hcomp
         rw [θ.apply_symm_apply] at hcomp
-        have hker : w.1 ∈ (freeQuotProj π).ker := by
+        have hker : w.val ∈ (freeQuotProj π).ker := by
           rw [freeQuotProj_ker]
-          exact w.2.2
+          exact w.property.2
         rw [← hcomp]
         exact hker⟩
     map_add' := fun z₁ z₂ ↦ Subtype.ext (by
-      change (θ (z₁.1 + z₂.1)).1 = (θ z₁.1).1 + (θ z₂.1).1
+      change (θ (z₁.val + z₂.val)).val = (θ z₁.val).val + (θ z₂.val).val
       rw [map_add, LieSubmodule.coe_add])
     map_smul' := fun r z ↦ Subtype.ext (by
-      change (θ (r • z.1)).1 = r • (θ z.1).1
+      change (θ (r • z.val)).val = r • (θ z.val).val
       rw [map_smul, LieSubmodule.coe_smul])
-    left_inv := fun z ↦ Subtype.ext (θ.symm_apply_apply z.1)
+    left_inv := fun z ↦ Subtype.ext (θ.symm_apply_apply z.val)
     right_inv := fun w ↦ Subtype.ext (by
-      change (θ (θ.symm ⟨w.1, w.2.1⟩)).1 = w.1
+      change (θ (θ.symm ⟨w.val, w.property.1⟩)).val = w.val
       rw [θ.apply_symm_apply]) }
 
 /-- Canonical `K`-linear isomorphism identifying `HopfQuotient π` with the intersection
@@ -606,9 +611,9 @@ noncomputable def hopfQuotientEquivFreeDerivedInf {X : Type*} (π : FreeLieAlgeb
   let I := derivedSeries K FBar 1 ⊓ RBar
   let qMap : hopfNum π →ₗ[K] I :=
     { toFun := fun x ↦
-        ⟨N.mkQ x.1,
-          (LieIdeal.derivedSeries_map_eq 1 N.surjective_mkQ).symm ▸ LieIdeal.mem_map x.2.1,
-          LieIdeal.mem_map x.2.2⟩
+        ⟨N.mkQ x.val,
+          (LieIdeal.derivedSeries_map_eq 1 N.surjective_mkQ).symm ▸ LieIdeal.mem_map x.property.1,
+          LieIdeal.mem_map x.property.2⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add N.mkQ _ _)
       map_smul' := fun r _ ↦ Subtype.ext (map_smul N.mkQ r _) }
   have hqMap_surj : Function.Surjective qMap := by
@@ -728,9 +733,9 @@ private theorem map_commutingHomology_eq_freeDerivedBracket {X : Type*}
     have hp : θ (GarlandCover.pair K L ![freeQuotProj π a, freeQuotProj π b]) =
         ⟨⁅a, b⁆, bracket_mem_derivedSeries_one K FBar a b⟩ :=
       garlandToFreeDerived_pair π hπ
-    have he₂z : (e₂ z).1 = ⁅a, b⁆ :=
+    have he₂z : (e₂ z).val = ⁅a, b⁆ :=
       congrArg Subtype.val ((congrArg θ hzx).trans hp)
-    change (e₂ z).1 ∈ bracketSpanSubmodule K FBar RBar.toSubmodule
+    change (e₂ z).val ∈ bracketSpanSubmodule K FBar RBar.toSubmodule
     rw [he₂z]
     refine bracket_mem_bracketSpanSubmodule ?_
     change ⁅a, b⁆ ∈ π.ker.map (hopfRel π).mkQ
@@ -761,7 +766,7 @@ private theorem map_commutingHomology_eq_freeDerivedBracket {X : Type*}
         have hp : θ (GarlandCover.pair K L ![freeQuotProj π a, freeQuotProj π b]) =
             ⟨⁅a, b⁆, bracket_mem_derivedSeries_one K FBar a b⟩ :=
           garlandToFreeDerived_pair π hπ
-        change (θ z.1).1 = ⁅a, b⁆
+        change (θ z.val).val = ⁅a, b⁆
         exact congrArg Subtype.val hp
       | zero =>
         intro h0
@@ -783,7 +788,7 @@ private theorem map_commutingHomology_eq_freeDerivedBracket {X : Type*}
         have hsc : (⟨r • u, hruI⟩ : I) = r • ⟨u, huI⟩ := rfl
         rw [hsc]
         exact Submodule.smul_mem _ r (hu huI)
-    exact hgen w.1 hw w.2
+    exact hgen w.val hw w.property
 
 private theorem map_commutingBracket_eq_freeDerivedBracket {X : Type*}
     (π : FreeLieAlgebra K X →ₗ⁅K⁆ L) :
@@ -800,10 +805,10 @@ private theorem map_commutingBracket_eq_freeDerivedBracket {X : Type*}
   let I := derivedSeries K FBar 1 ⊓ RBar
   let Nsub := N.toSubmodule.comap (hopfNum π).subtype
   let e₁ := hopfQuotientEquivFreeDerivedInf π
-  have he₁_mk : ∀ x : hopfNum π, (e₁ (Nsub.mkQ x)).1 = N.mkQ x.1 := fun _ ↦ rfl
+  have he₁_mk : ∀ x : hopfNum π, (e₁ (Nsub.mkQ x)).val = N.mkQ x.val := fun _ ↦ rfl
   refine le_antisymm ?_ ?_
   · rintro y ⟨_, ⟨⟨x, hx⟩, hxK, rfl⟩, rfl⟩
-    rw [Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_coe, he₁_mk]
+    rw [Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, he₁_mk]
     have hx_span : x ∈ bracketSpanSubmodule K (FreeLieAlgebra K X) π.ker.toSubmodule := hxK
     change N.mkQ x ∈ bracketSpanSubmodule K FBar RBar.toSubmodule
     clear hx hxK
@@ -844,7 +849,7 @@ private theorem map_commutingBracket_eq_freeDerivedBracket {X : Type*}
             (commutingBracketSubmodule π).comap (hopfNum π).subtype :=
           bracket_mem_bracketSpanSubmodule huvR
         refine ⟨Nsub.mkQ ⟨⁅u, v⁆, huv_num⟩, Submodule.mem_map_of_mem huv_K, Subtype.ext ?_⟩
-        rw [LinearEquiv.coe_coe, he₁_mk, huv_mk]
+        rw [LinearEquiv.coe_toLinearMap, he₁_mk, huv_mk]
       | zero =>
         intro h0
         rw [show (⟨0, h0⟩ : I) = 0 from rfl]
@@ -865,7 +870,7 @@ private theorem map_commutingBracket_eq_freeDerivedBracket {X : Type*}
         have hsc : (⟨r • a, hraI⟩ : I) = r • ⟨a, haI⟩ := rfl
         rw [hsc]
         exact Submodule.smul_mem _ r (ha haI)
-    exact hgen w.1 hw w.2
+    exact hgen w.val hw w.property
 
 /-- **Rostami--Parvizi--Niroomand's Hopf formula for the Bogomolov multiplier**:
 for any surjective free presentation `π : FreeLieAlgebra K X →ₗ⁅K⁆ L` over a field `K`
@@ -913,7 +918,7 @@ theorem ExteriorSquare.subsingleton_bogomolovMultiplier_of_isLieAbelian
   rw [ExteriorSquare.subsingleton_bogomolovMultiplier_iff, eq_top_iff]
   intro x _
   rw [ExteriorSquare.mem_bogomolovSubmodule_iff, htop]
-  exact LieSubmodule.mem_top x.1
+  exact LieSubmodule.mem_top x.val
 
 /-- Separating witness: `BogomolovMultiplier ℚ (ℚ × ℚ)` is trivial while `SecondHomology ℚ (ℚ × ℚ)`
 is nontrivial. -/

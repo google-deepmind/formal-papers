@@ -5,16 +5,20 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import PaperLib.Analysis.PDE.BoundedSobolev
 public import PaperLib.Analysis.PDE.HolderDomains
-public import PaperLib.Analysis.Variational.DirectMethod
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+public import TauCeti.Topology.Semicontinuity.Sequences
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Regular
+import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.LevelSet
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -48,6 +52,11 @@ positivity infrastructure on bounded Lipschitz domains $\Omega \subseteq \mathbb
   `EllipticPDE.isWeakSeqLowerSemicontinuous_symMatrixEnergy`
 * `EllipticPDE.exists_seq_testFunction_clamped_vanishing_tendsto_W1p`
 * `EllipticPDE.ae_nonneg_of_setIntegral_nonneg_cutoff`
+
+## References
+
+* Jingzhi Li, Hongyu Liu, Lan Tang, Jiangwen Wang, *Boundary homogenization of a class of
+  obstacle problems*, arXiv:2104.06877 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,10 +567,16 @@ theorem isWeakSeqLowerSemicontinuous_symMatrixEnergy
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} {a b : ℝ}
     (hγ : IsUniformlyPositiveSymmetricOn (Ω : Set (EuclideanSpace ℝ (Fin d))) γ a b)
     (hγ_meas : AEStronglyMeasurable γ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
-    IsWeakSeqLowerSemicontinuous (fun u ↦ (symMatrixEnergy γ Ω u : EReal)) := by
-  rw [← isWeakSeqLowerSemicontinuousOn_univ]
-  exact (convexOn_symMatrixEnergy hγ hγ_meas).isWeakSeqLowerSemicontinuousOn_coe isClosed_univ
-    (continuous_symMatrixEnergy hγ hγ_meas).continuousOn.lowerSemicontinuousOn
+    SeqLowerSemicontinuous
+      (fun w : WeakSpace ℝ (W1p volume Ω 2) ↦
+        (symMatrixEnergy γ Ω ((toWeakSpace ℝ (W1p volume Ω 2)).symm w) : EReal)) := by
+  have hlsc : LowerSemicontinuous
+      (fun w : WeakSpace ℝ (W1p volume Ω 2) ↦
+        symMatrixEnergy γ Ω ((toWeakSpace ℝ (W1p volume Ω 2)).symm w)) :=
+    (convexOn_symMatrixEnergy hγ hγ_meas).quasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm
+      (continuous_symMatrixEnergy hγ hγ_meas).lowerSemicontinuous
+  exact continuous_coe_real_ereal.comp_seqLowerSemicontinuous
+    hlsc.seqLowerSemicontinuous EReal.coe_strictMono.monotone
 
 end SymMatrixEnergy
 

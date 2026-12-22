@@ -48,6 +48,11 @@ algebra `LieAlgebra.SymplecticHeisenbergLie K m` over an arbitrary commutative r
   `LieAlgebra.SymplecticHeisenbergLie.ceCohomologyTwoEquivSecondCohomology`: canonical bridges
   identifying `ceCohomology K m 1` with `TauCeti.LieModule.Cohomology.firstCohomology` and
   `ceCohomology K m 2` with `LieModule.Cohomology.secondCohomology`.
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -784,22 +789,22 @@ private noncomputable def ceCocycleSplitEquiv (n : ℕ) :
     LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) (n + 1)) ≃ₗ[K]
       AltForm K (2 * m) (n + 1) × LinearMap.ker (wedgeSymp K m n) where
   toFun φ :=
-    ((cochainSplitEquiv K m n φ.1).1,
-     ⟨(cochainSplitEquiv K m n φ.1).2, by
-        have hker := cochainSplitEquiv_ceDiff K m n φ.1
-        rw [LinearMap.mem_ker.mp φ.2, map_zero] at hker
+    ((cochainSplitEquiv K m n φ.val).1,
+     ⟨(cochainSplitEquiv K m n φ.val).2, by
+        have hker := cochainSplitEquiv_ceDiff K m n φ.val
+        rw [LinearMap.mem_ker.mp φ.property, map_zero] at hker
         have h1 := congrArg Prod.fst hker
         simpa [LinearMap.mem_ker] using h1.symm⟩)
   invFun p :=
-    ⟨(cochainSplitEquiv K m n).symm (p.1, p.2.1), by
+    ⟨(cochainSplitEquiv K m n).symm (p.1, p.2.val), by
       rw [LinearMap.mem_ker]
       apply (cochainSplitEquiv K m (n + 1)).injective
       rw [cochainSplitEquiv_ceDiff, LinearEquiv.apply_symm_apply, map_zero]
-      have hp : wedgeSymp K m n p.2.1 = 0 := LinearMap.mem_ker.mp p.2.2
+      have hp : wedgeSymp K m n p.2.val = 0 := LinearMap.mem_ker.mp p.2.property
       simp [hp]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv φ := Subtype.ext ((cochainSplitEquiv K m n).left_inv φ.1)
+  left_inv φ := Subtype.ext ((cochainSplitEquiv K m n).left_inv φ.val)
   right_inv p := by rcases p with ⟨α, ⟨β, hβ⟩⟩; ext <;> simp
 
 /-- Universal degree-`1` cohomology decomposition of `SymplecticHeisenbergLie K m` over any
@@ -830,7 +835,7 @@ private lemma ceCoboundary_map_ceCocycleSplitEquiv (k : ℕ) :
     have hsnd : (0 : AltForm K (2 * m) (k + 1)) = β := by
       have h : (cochainSplitEquiv K m (k + 1)
           (ceDiff K (SymplecticHeisenbergLie K m) (k + 1) ψ)).2 = β :=
-        congrArg (fun p ↦ p.2.1) heq
+        congrArg (fun p ↦ p.2.val) heq
       rw [hdiff] at h
       exact h
     refine ⟨⟨-(cochainSplitEquiv K m k ψ).2, by rw [map_neg, hfst]⟩, Subtype.ext hsnd.symm⟩
@@ -869,21 +874,21 @@ noncomputable def ceCohomologySuccSuccEquiv (k : ℕ) :
 theorem ceCohomologyOneEquiv_mk_fst
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1)) :
     (ceCohomologyOneEquiv K m (ceCohomologyMk K m 1 φ)).1 =
-      φ.1.compLinearMap (vecIncl K m) := by rfl
+      φ.val.compLinearMap (vecIncl K m) := by rfl
 
 /-- Second component of `ceCohomologyOneEquiv` on a `1`-cocycle class. -/
 @[simp]
 theorem ceCohomologyOneEquiv_mk_snd
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1)) :
     ((ceCohomologyOneEquiv K m (ceCohomologyMk K m 1 φ)).2 : AltForm K (2 * m) 0) =
-      (φ.1.curryLeft (centralGen K m)).compLinearMap (vecIncl K m) := by rfl
+      (φ.val.curryLeft (centralGen K m)).compLinearMap (vecIncl K m) := by rfl
 
 /-- First component of `ceCohomologySuccSuccEquiv` on a `(k + 2)`-cocycle class. -/
 @[simp]
 theorem ceCohomologySuccSuccEquiv_mk_fst (k : ℕ)
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) (k + 2))) :
     (ceCohomologySuccSuccEquiv K m k (ceCohomologyMk K m (k + 2) φ)).1 =
-      Submodule.Quotient.mk (φ.1.compLinearMap (vecIncl K m)) := by rfl
+      Submodule.Quotient.mk (φ.val.compLinearMap (vecIncl K m)) := by rfl
 
 /-- Second component of `ceCohomologySuccSuccEquiv` on a `(k + 2)`-cocycle class. -/
 @[simp]
@@ -891,7 +896,7 @@ theorem ceCohomologySuccSuccEquiv_mk_snd (k : ℕ)
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) (k + 2))) :
     ((ceCohomologySuccSuccEquiv K m k (ceCohomologyMk K m (k + 2) φ)).2 :
         AltForm K (2 * m) (k + 1)) =
-      (φ.1.curryLeft (centralGen K m)).compLinearMap (vecIncl K m) := by rfl
+      (φ.val.curryLeft (centralGen K m)).compLinearMap (vecIncl K m) := by rfl
 
 end CochainSplitting
 
@@ -943,13 +948,14 @@ def ceOneCocycleEquiv :
     LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1) ≃ₗ[K]
       TauCeti.LieModule.Cohomology.oneCocycle K (SymplecticHeisenbergLie K m)
         (TrivialLieModule K (SymplecticHeisenbergLie K m) K) where
-  toFun φ := ⟨cochainOneToLie K m φ.1, (mem_oneCocycle_cochainOneToLie_iff K m φ.1).mpr φ.2⟩
-  invFun f := ⟨(cochainOneToLie K m).symm f.1,
+  toFun φ := ⟨cochainOneToLie K m φ.val,
+      (mem_oneCocycle_cochainOneToLie_iff K m φ.val).mpr φ.property⟩
+  invFun f := ⟨(cochainOneToLie K m).symm f.val,
     (mem_oneCocycle_cochainOneToLie_iff K m _).mp (by simp)⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
-  left_inv φ := Subtype.ext ((cochainOneToLie K m).left_inv φ.1)
-  right_inv f := Subtype.ext ((cochainOneToLie K m).right_inv f.1)
+  left_inv φ := Subtype.ext ((cochainOneToLie K m).left_inv φ.val)
+  right_inv f := Subtype.ext ((cochainOneToLie K m).right_inv f.val)
 
 /-- Pointwise evaluation of `ceOneCocycleEquiv`. -/
 @[simp]
@@ -957,9 +963,9 @@ theorem ceOneCocycleEquiv_apply
     (φ : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 1))
     (x : SymplecticHeisenbergLie K m) :
     TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-        ((ceOneCocycleEquiv K m φ).1 x) =
-      φ.1 ![x] :=
-  cochainOneToLie_apply K m φ.1 x
+        ((ceOneCocycleEquiv K m φ).val x) =
+      φ.val ![x] :=
+  cochainOneToLie_apply K m φ.val x
 
 /-- Pointwise evaluation of `(ceOneCocycleEquiv K m).symm`. -/
 @[simp]
@@ -967,8 +973,8 @@ theorem ceOneCocycleEquiv_symm_apply
     (f : TauCeti.LieModule.Cohomology.oneCocycle K (SymplecticHeisenbergLie K m)
       (TrivialLieModule K (SymplecticHeisenbergLie K m) K))
     (x : SymplecticHeisenbergLie K m) :
-    ((ceOneCocycleEquiv K m).symm f).1 ![x] =
-      TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K (f.1 x) := by
+    ((ceOneCocycleEquiv K m).symm f).val ![x] =
+      TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K (f.val x) := by
   have h := ceOneCocycleEquiv_apply K m ((ceOneCocycleEquiv K m).symm f) x
   rw [LinearEquiv.apply_symm_apply] at h
   exact h.symm
@@ -1004,13 +1010,13 @@ noncomputable def ceCohomologyOneEquivFirstCohomology :
         (SymplecticHeisenbergLie K m) (TrivialLieModule K (SymplecticHeisenbergLie K m) K) q
       simp only [LinearMap.comp_apply, LinearMap.id_apply,
         TauCeti.LieModule.Cohomology.firstCohomologyLift_mk, ceCohomologyMk_def,
-        Submodule.mkQ_apply, Submodule.liftQ_apply, LinearEquiv.coe_coe,
+        Submodule.mkQ_apply, Submodule.liftQ_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply])
     (LinearMap.ext fun q ↦ by
       obtain ⟨φ, rfl⟩ := (ceCoboundary K m 1).mkQ_surjective q
       simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply,
         Submodule.liftQ_apply, TauCeti.LieModule.Cohomology.firstCohomologyLift_mk,
-        ceCohomologyMk_def, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply])
+        ceCohomologyMk_def, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply])
 
 /-- Evaluation of `ceCohomologyOneEquivFirstCohomology` on a `1`-cocycle class. -/
 @[simp]
@@ -1020,7 +1026,7 @@ theorem ceCohomologyOneEquivFirstCohomology_mk
       TauCeti.LieModule.Cohomology.firstCohomologyMk K (SymplecticHeisenbergLie K m)
         (TrivialLieModule K (SymplecticHeisenbergLie K m) K) (ceOneCocycleEquiv K m φ) := by
   rw [ceCohomologyOneEquivFirstCohomology, LinearEquiv.coe_ofLinearMap, ceCohomologyMk_def,
-    Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 private def cochainTwoToLie :
     Cochain K (SymplecticHeisenbergLie K m) 2 ≃ₗ[K]
@@ -1046,8 +1052,8 @@ private lemma mem_twoCocycle_cochainTwoToLie_iff (ω : Cochain K (SymplecticHeis
   · intro h
     ext v
     have hv : v = ![v 0, v 1, v 2] := funext fun i ↦ by fin_cases i <;> rfl
-    rw [hv, ceDiff_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.coe_coe, cochainTrivEquiv_symm_apply]
+    rw [hv, ceDiff_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, cochainTrivEquiv_symm_apply]
     have h0 : LieModule.Cohomology.d₂₃ K (SymplecticHeisenbergLie K m)
         (TrivialLieModule K (SymplecticHeisenbergLie K m) K)
         (cochainTwoToLie K m ω) (v 0) (v 1) (v 2) = 0 := by rw [h]; simp
@@ -1061,8 +1067,8 @@ private lemma mem_twoCocycle_cochainTwoToLie_iff (ω : Cochain K (SymplecticHeis
     rw [map_zero, cochainTwoToLie, LinearEquiv.trans_apply,
       TauCeti.LieModule.Cohomology.d₂₃_twoCochainEquiv]
     have hv := DFunLike.congr_fun h ![x, y, z]
-    rw [ceDiff_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.coe_coe, cochainTrivEquiv_symm_apply] at hv
+    rw [ceDiff_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, cochainTrivEquiv_symm_apply] at hv
     exact hv
 
 /-- Canonical `K`-linear equivalence between scalar Chevalley–Eilenberg `2`-cocycles and
@@ -1071,13 +1077,14 @@ def ceTwoCocycleEquiv :
     LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 2) ≃ₗ[K]
       LieModule.Cohomology.twoCocycle K (SymplecticHeisenbergLie K m)
         (TrivialLieModule K (SymplecticHeisenbergLie K m) K) where
-  toFun ω := ⟨cochainTwoToLie K m ω.1, (mem_twoCocycle_cochainTwoToLie_iff K m ω.1).mpr ω.2⟩
-  invFun c := ⟨(cochainTwoToLie K m).symm c.1,
+  toFun ω := ⟨cochainTwoToLie K m ω.val,
+      (mem_twoCocycle_cochainTwoToLie_iff K m ω.val).mpr ω.property⟩
+  invFun c := ⟨(cochainTwoToLie K m).symm c.val,
     (mem_twoCocycle_cochainTwoToLie_iff K m _).mp (by simp)⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
-  left_inv ω := Subtype.ext ((cochainTwoToLie K m).left_inv ω.1)
-  right_inv c := Subtype.ext ((cochainTwoToLie K m).right_inv c.1)
+  left_inv ω := Subtype.ext ((cochainTwoToLie K m).left_inv ω.val)
+  right_inv c := Subtype.ext ((cochainTwoToLie K m).right_inv c.val)
 
 /-- Pointwise evaluation of `ceTwoCocycleEquiv`. -/
 @[simp]
@@ -1085,9 +1092,9 @@ theorem ceTwoCocycleEquiv_apply
     (ω : LinearMap.ker (ceDiff K (SymplecticHeisenbergLie K m) 2))
     (x y : SymplecticHeisenbergLie K m) :
     TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K
-        ((ceTwoCocycleEquiv K m ω).1 x y) =
-      ω.1 ![x, y] :=
-  cochainTwoToLie_apply K m ω.1 x y
+        ((ceTwoCocycleEquiv K m ω).val x y) =
+      ω.val ![x, y] :=
+  cochainTwoToLie_apply K m ω.val x y
 
 /-- Pointwise evaluation of `(ceTwoCocycleEquiv K m).symm`. -/
 @[simp]
@@ -1095,8 +1102,8 @@ theorem ceTwoCocycleEquiv_symm_apply
     (c : LieModule.Cohomology.twoCocycle K (SymplecticHeisenbergLie K m)
       (TrivialLieModule K (SymplecticHeisenbergLie K m) K))
     (x y : SymplecticHeisenbergLie K m) :
-    ((ceTwoCocycleEquiv K m).symm c).1 ![x, y] =
-      TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K (c.1 x y) := by
+    ((ceTwoCocycleEquiv K m).symm c).val ![x, y] =
+      TrivialLieModule.equiv K (SymplecticHeisenbergLie K m) K (c.val x y) := by
   have h := ceTwoCocycleEquiv_apply K m ((ceTwoCocycleEquiv K m).symm c) x y
   rw [LinearEquiv.apply_symm_apply] at h
   exact h.symm
@@ -1107,9 +1114,10 @@ private lemma ceTwoCocycleEquiv_ceDiffCocycle (φ : Cochain K (SymplecticHeisenb
         (TrivialLieModule K (SymplecticHeisenbergLie K m) K) (cochainOneToLie K m φ) := by
   apply Subtype.ext
   rw [LieModule.Cohomology.coe_d₁₂Cocycle]
-  change cochainTwoToLie K m (ceDiffCocycle K m 1 φ).1 = _
+  change cochainTwoToLie K m (ceDiffCocycle K m 1 φ).val = _
   rw [coe_ceDiffCocycle, cochainTwoToLie, LinearEquiv.trans_apply, ceDiff_def,
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, TauCeti.LieModule.Cohomology.twoCochainEquiv_d_one]
   rfl
 
@@ -1126,7 +1134,7 @@ noncomputable def ceCohomologyTwoEquivSecondCohomology :
     (ceTwoCocycleEquiv K m) <| by
     ext c
     simp only [Submodule.mem_map, ceCoboundary_succ, LinearMap.mem_range,
-      LieModule.Cohomology.mem_twoCoboundary_iff, LinearEquiv.coe_coe]
+      LieModule.Cohomology.mem_twoCoboundary_iff, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨_, ⟨φ, rfl⟩, rfl⟩
       exact ⟨cochainOneToLie K m φ, (ceTwoCocycleEquiv_ceDiffCocycle K m φ).symm⟩

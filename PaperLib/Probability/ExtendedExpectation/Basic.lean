@@ -55,7 +55,25 @@ convergence yields equality of the extended expectations whenever both are defin
   `ProbabilityTheory.hasDefinedExtendedExpectation_of_nonneg_ae`,
   `ProbabilityTheory.extendedExpectation_eq_lintegral_of_nonneg_ae`,
   `ProbabilityTheory.extendedExpectation_nonneg_of_ae`,
-  `ProbabilityTheory.extendedExpectation_mono_ae`.
+  `ProbabilityTheory.extendedExpectation_mono_ae`,
+  `ProbabilityTheory.lintegral_ofReal_lt_top_of_integrable_posPart`,
+  `ProbabilityTheory.lintegral_ofReal_neg_lt_top_of_integrable_negPart`,
+  `ProbabilityTheory.lintegral_ofReal_add_neg_eq_lintegral_eNorm`,
+  `ProbabilityTheory.integrable_iff_lintegral_ofReal_lt_top`,
+  `ProbabilityTheory.integrable_of_aemeasurable_posPart_and_lintegral_negPart`,
+  `ProbabilityTheory.extendedExpectation_eq_top_of_pos_eq_top`,
+  `ProbabilityTheory.extendedExpectation_eq_bot_of_neg_eq_top`,
+  `ProbabilityTheory.extendedExpectation_ne_bot_of_negPart_lt_top`,
+  `ProbabilityTheory.extendedExpectation_ne_top_of_posPart_lt_top`,
+  `ProbabilityTheory.extendedExpectation_lt_top_iff_posPart_lt_top`,
+  `ProbabilityTheory.extendedExpectation_lt_top_iff_integrable`,
+  `ProbabilityTheory.bot_lt_extendedExpectation_iff_integrable`,
+  `ProbabilityTheory.lintegral_ofReal_neg_add_lt_top`,
+  `ProbabilityTheory.lintegral_ofReal_add_lt_top`,
+  `ProbabilityTheory.extendedExpectation_add_of_negPart_lt_top`,
+  `ProbabilityTheory.extendedExpectation_add_of_posPart_lt_top`,
+  `ProbabilityTheory.extendedExpectation_add_le`,
+  `ProbabilityTheory.extendedExpectation_le_add`.
 - `ProbabilityTheory.symmetrizedTrunc`, `ProbabilityTheory.symmetrizedTrunc_def`,
   `ProbabilityTheory.symmetrizedTrunc_zero`, `ProbabilityTheory.symmetrizedTrunc_neg_of_nonneg`,
   `ProbabilityTheory.continuous_symmetrizedTrunc`, `ProbabilityTheory.measurable_symmetrizedTrunc`,
@@ -72,6 +90,11 @@ convergence yields equality of the extended expectations whenever both are defin
   expectation theorem on finite measure spaces.
 - `ProbabilityTheory.exists_identDistrib_extendedExpectation_add_defined_and_not_defined`: standard
   Cauchy sharpness witness showing that the definedness hypotheses cannot be dropped.
+
+## References
+
+* Mark Whitmeyer, *What to Expect When You're Expecting*, arXiv:2606.30400 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,6 +373,267 @@ theorem extendedExpectation_mono_ae {Ω : Type*} [MeasurableSpace Ω]
   rw [extendedExpectation_def, extendedExpectation_def]
   exact EReal.sub_le_sub (EReal.coe_ennreal_le_coe_ennreal_iff.mpr hpos)
     (EReal.coe_ennreal_le_coe_ennreal_iff.mpr hneg)
+
+/-- Finiteness of the positive-part Lebesgue integral from integrability of `max (W ω) 0`. -/
+theorem lintegral_ofReal_lt_top_of_integrable_posPart {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (h : Integrable (fun ω ↦ max (W ω) 0) P) :
+    ∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤ := by
+  rw [show (fun ω ↦ ENNReal.ofReal (W ω)) = fun ω ↦ ENNReal.ofReal (max (W ω) 0) from
+    funext fun ω ↦ (ofReal_max_zero _).symm]
+  exact (hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun _ ↦ le_max_right _ _)).mp
+    h.hasFiniteIntegral
+
+/-- Finiteness of the negative-part Lebesgue integral from integrability of `max (-W ω) 0`. -/
+theorem lintegral_ofReal_neg_lt_top_of_integrable_negPart {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (h : Integrable (fun ω ↦ max (-W ω) 0) P) :
+    ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤ :=
+  lintegral_ofReal_lt_top_of_integrable_posPart (W := -W) h
+
+private lemma enorm_eq_ofReal_add_ofReal_neg (y : ℝ) :
+    ‖y‖ₑ = ENNReal.ofReal y + ENNReal.ofReal (-y) := by
+  rw [Real.eNorm_eq_ofReal_abs]
+  rcases le_total 0 y with hy | hy
+  · rw [abs_of_nonneg hy, ENNReal.ofReal_of_nonpos (neg_nonpos.mpr hy), add_zero]
+  · rw [abs_of_nonpos hy, ENNReal.ofReal_of_nonpos hy, zero_add]
+
+/-- For `AEMeasurable W P`, the sum of positive- and negative-part Lebesgue integrals equals
+`∫⁻ ω, ‖W ω‖ₑ ∂P`. -/
+theorem lintegral_ofReal_add_neg_eq_lintegral_eNorm {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hW : AEMeasurable W P) :
+    ∫⁻ ω, ENNReal.ofReal (W ω) ∂P + ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P =
+      ∫⁻ ω, ‖W ω‖ₑ ∂P := by
+  rw [← lintegral_add_left' hW.ennreal_ofReal]
+  exact lintegral_congr fun ω ↦ (enorm_eq_ofReal_add_ofReal_neg (W ω)).symm
+
+/-- Characterization of Bochner integrability via finiteness of both positive- and negative-part
+Lebesgue integrals. -/
+theorem integrable_iff_lintegral_ofReal_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hW : AEMeasurable W P) :
+    Integrable W P ↔
+      (∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤) ∧ (∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤) :=
+  ⟨fun h ↦ ⟨(lintegral_ofReal_le_lintegral_eNorm W).trans_lt h.hasFiniteIntegral,
+      (lintegral_ofReal_le_lintegral_eNorm (-W)).trans_lt h.neg.hasFiniteIntegral⟩,
+    fun ⟨hp, hn⟩ ↦ ⟨hW.aestronglyMeasurable, by
+      rw [HasFiniteIntegral, ← lintegral_ofReal_add_neg_eq_lintegral_eNorm hW]
+      exact ENNReal.add_lt_top.mpr ⟨hp, hn⟩⟩⟩
+
+/-- Bochner integrability from `AEMeasurable`, integrable positive part, and finite negative-part
+Lebesgue integral. -/
+theorem integrable_of_aemeasurable_posPart_and_lintegral_negPart {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hW : AEMeasurable W P)
+    (hpos : Integrable (fun ω ↦ max (W ω) 0) P)
+    (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P ≠ ⊤) :
+    Integrable W P :=
+  (integrable_iff_lintegral_ofReal_lt_top hW).mpr
+    ⟨lintegral_ofReal_lt_top_of_integrable_posPart hpos, hneg.lt_top⟩
+
+private lemma extendedExpectation_eq_coe_sub {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ}
+    (hp : ∫⁻ ω, ENNReal.ofReal (W ω) ∂P ≠ ⊤)
+    (hn : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P ≠ ⊤) :
+    extendedExpectation P W =
+      (((∫⁻ ω, ENNReal.ofReal (W ω) ∂P).toReal -
+        (∫⁻ ω, ENNReal.ofReal (-W ω) ∂P).toReal : ℝ) : EReal) := by
+  rw [extendedExpectation_def, ← EReal.coe_ennreal_toReal hp,
+    ← EReal.coe_ennreal_toReal hn, EReal.coe_sub]
+
+/-- When the positive-part integral is `⊤` and the negative-part integral is finite,
+`extendedExpectation P W = ⊤`. -/
+theorem extendedExpectation_eq_top_of_pos_eq_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ}
+    (hpos : ∫⁻ ω, ENNReal.ofReal (W ω) ∂P = ⊤)
+    (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤) :
+    extendedExpectation P W = ⊤ := by
+  rw [extendedExpectation_def, hpos, EReal.coe_ennreal_top]
+  exact EReal.top_sub (EReal.coe_ennreal_eq_top_iff.not.mpr hneg.ne)
+
+/-- When the positive-part integral is finite and the negative-part integral is `⊤`,
+`extendedExpectation P W = ⊥`. -/
+theorem extendedExpectation_eq_bot_of_neg_eq_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ}
+    (hpos : ∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤)
+    (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P = ⊤) :
+    extendedExpectation P W = ⊥ := by
+  rw [extendedExpectation_def, hneg, EReal.coe_ennreal_top, ← EReal.coe_ennreal_toReal hpos.ne]
+  exact EReal.sub_top _
+
+/-- When the negative-part integral is finite, `extendedExpectation P W ≠ ⊥`. -/
+theorem extendedExpectation_ne_bot_of_negPart_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤) :
+    extendedExpectation P W ≠ ⊥ := by
+  rcases eq_or_ne (∫⁻ ω, ENNReal.ofReal (W ω) ∂P) ⊤ with hpos | hpos
+  · rw [extendedExpectation_eq_top_of_pos_eq_top hpos hneg]; exact top_ne_bot
+  · rw [extendedExpectation_eq_coe_sub hpos hneg.ne]; exact EReal.coe_ne_bot _
+
+/-- When the positive-part integral is finite, `extendedExpectation P W ≠ ⊤`. -/
+theorem extendedExpectation_ne_top_of_posPart_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hpos : ∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤) :
+    extendedExpectation P W ≠ ⊤ := by
+  have hdef : HasDefinedExtendedExpectation P W := by
+    rw [hasDefinedExtendedExpectation_def]; exact Or.inl hpos.ne
+  intro htop
+  have hneg := extendedExpectation_ne_bot_of_negPart_lt_top (W := -W)
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos)
+  rw [extendedExpectation_neg hdef, htop, EReal.neg_top] at hneg
+  exact hneg rfl
+
+/-- When the negative-part integral is finite, `extendedExpectation P W < ⊤` if and only if
+the positive-part integral is finite. -/
+theorem extendedExpectation_lt_top_iff_posPart_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤) :
+    extendedExpectation P W < ⊤ ↔ ∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤ := by
+  rcases eq_or_ne (∫⁻ ω, ENNReal.ofReal (W ω) ∂P) ⊤ with hpos | hpos
+  · simp [extendedExpectation_eq_top_of_pos_eq_top hpos hneg, hpos]
+  · rw [extendedExpectation_eq_coe_sub hpos hneg.ne]
+    exact ⟨fun _ ↦ hpos.lt_top, fun _ ↦ EReal.coe_lt_top _⟩
+
+/-- Under `AEMeasurable W P` and finite negative-part integral,
+`extendedExpectation P W < ⊤ ↔ Integrable W P`. -/
+theorem extendedExpectation_lt_top_iff_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hW : AEMeasurable W P)
+    (hneg : ∫⁻ ω, ENNReal.ofReal (-W ω) ∂P < ⊤) :
+    extendedExpectation P W < ⊤ ↔ Integrable W P := by
+  rw [extendedExpectation_lt_top_iff_posPart_lt_top hneg, integrable_iff_lintegral_ofReal_lt_top hW]
+  exact ⟨(⟨·, hneg⟩), (·.1)⟩
+
+/-- Under `AEMeasurable W P` and finite positive-part integral,
+`⊥ < extendedExpectation P W ↔ Integrable W P`. -/
+theorem bot_lt_extendedExpectation_iff_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W : Ω → ℝ} (hW : AEMeasurable W P)
+    (hpos : ∫⁻ ω, ENNReal.ofReal (W ω) ∂P < ⊤) :
+    ⊥ < extendedExpectation P W ↔ Integrable W P := by
+  have hdef : HasDefinedExtendedExpectation P W := by
+    rw [hasDefinedExtendedExpectation_def]; exact Or.inl hpos.ne
+  have h := extendedExpectation_lt_top_iff_integrable hW.neg
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos)
+  rw [extendedExpectation_neg hdef, ← EReal.neg_bot, EReal.neg_lt_neg_iff, integrable_neg_iff] at h
+  exact h
+
+/-- Finiteness of the negative-part integral of `W₁ + W₂` when `W₁` is `AEMeasurable` and both
+summands have finite negative-part integrals. -/
+theorem lintegral_ofReal_neg_add_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P)
+    (hneg₁ : ∫⁻ ω, ENNReal.ofReal (-W₁ ω) ∂P < ⊤)
+    (hneg₂ : ∫⁻ ω, ENNReal.ofReal (-W₂ ω) ∂P < ⊤) :
+    ∫⁻ ω, ENNReal.ofReal (-(W₁ + W₂) ω) ∂P < ⊤ :=
+  ((lintegral_mono fun ω ↦ by
+    rw [show -(W₁ + W₂) ω = -W₁ ω + -W₂ ω by simp only [Pi.add_apply]; ring]
+    exact ENNReal.ofReal_add_le).trans_eq (lintegral_add_left' hW₁.neg.ennreal_ofReal _)).trans_lt
+    (ENNReal.add_lt_top.mpr ⟨hneg₁, hneg₂⟩)
+
+/-- Finiteness of the positive-part integral of `W₁ + W₂` when `W₁` is `AEMeasurable` and both
+summands have finite positive-part integrals. -/
+theorem lintegral_ofReal_add_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P)
+    (hpos₁ : ∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P < ⊤)
+    (hpos₂ : ∫⁻ ω, ENNReal.ofReal (W₂ ω) ∂P < ⊤) :
+    ∫⁻ ω, ENNReal.ofReal ((W₁ + W₂) ω) ∂P < ⊤ := by
+  have h := lintegral_ofReal_neg_add_lt_top hW₁.neg (W₂ := -W₂)
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos₁)
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos₂)
+  simpa only [show (-W₁) + (-W₂) = -(W₁ + W₂) by ext ω; simp [add_comm], Pi.neg_apply,
+    neg_neg] using h
+
+private lemma lintegral_ofReal_add_eq_top_of_left {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ : Ω → ℝ} (hW₂ : AEMeasurable W₂ P)
+    (hpos₁ : ∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P = ⊤)
+    (hneg₂ : ∫⁻ ω, ENNReal.ofReal (-W₂ ω) ∂P < ⊤) :
+    ∫⁻ ω, ENNReal.ofReal ((W₁ + W₂) ω) ∂P = ⊤ := by
+  have hle : ∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P ≤
+      ∫⁻ ω, ENNReal.ofReal ((W₁ + W₂) ω) ∂P + ∫⁻ ω, ENNReal.ofReal (-W₂ ω) ∂P :=
+    (lintegral_mono fun ω ↦ by
+      rw [show W₁ ω = (W₁ + W₂) ω + (-W₂ ω) by simp [Pi.add_apply]]
+      exact ENNReal.ofReal_add_le).trans_eq (lintegral_add_right' _ hW₂.neg.ennreal_ofReal)
+  by_contra h_ne
+  rw [hpos₁, top_le_iff] at hle
+  exact (ENNReal.add_lt_top.mpr ⟨lt_top_iff_ne_top.mpr h_ne, hneg₂⟩).ne hle
+
+private lemma ereal_neg_add_of_ne_top {a b : EReal} (ha : a ≠ ⊤) (hb : b ≠ ⊤) :
+    -(a + b) = -a + -b := by
+  induction a with
+  | bot =>
+    rw [EReal.bot_add, EReal.neg_bot]
+    exact (EReal.top_add_of_ne_bot fun h ↦ hb (EReal.neg_eq_bot_iff.mp h)).symm
+  | coe r =>
+    induction b with
+    | bot =>
+      rw [EReal.add_bot, EReal.neg_bot, ← EReal.coe_neg]
+      exact (EReal.add_top_of_ne_bot (EReal.coe_ne_bot (-r))).symm
+    | coe s => simp [← EReal.coe_add, ← EReal.coe_neg, neg_add_rev, add_comm]
+    | top => exact (hb rfl).elim
+  | top => exact (ha rfl).elim
+
+/-- Additivity of `extendedExpectation` for `AEMeasurable` summands with finite negative-part
+integrals. -/
+theorem extendedExpectation_add_of_negPart_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P) (hW₂ : AEMeasurable W₂ P)
+    (hneg₁ : ∫⁻ ω, ENNReal.ofReal (-W₁ ω) ∂P < ⊤)
+    (hneg₂ : ∫⁻ ω, ENNReal.ofReal (-W₂ ω) ∂P < ⊤) :
+    extendedExpectation P (W₁ + W₂) = extendedExpectation P W₁ + extendedExpectation P W₂ := by
+  have hneg_add := lintegral_ofReal_neg_add_lt_top hW₁ hneg₁ hneg₂
+  rcases eq_or_ne (∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P) ⊤ with hpos₁ | hpos₁
+  · rw [extendedExpectation_eq_top_of_pos_eq_top
+        (lintegral_ofReal_add_eq_top_of_left hW₂ hpos₁ hneg₂) hneg_add,
+      extendedExpectation_eq_top_of_pos_eq_top hpos₁ hneg₁,
+      EReal.top_add_of_ne_bot (extendedExpectation_ne_bot_of_negPart_lt_top hneg₂)]
+  · rcases eq_or_ne (∫⁻ ω, ENNReal.ofReal (W₂ ω) ∂P) ⊤ with hpos₂ | hpos₂
+    · have hc : W₁ + W₂ = W₂ + W₁ := add_comm W₁ W₂
+      rw [hc, extendedExpectation_eq_top_of_pos_eq_top
+          (lintegral_ofReal_add_eq_top_of_left hW₁ hpos₂ hneg₁) (hc ▸ hneg_add),
+        extendedExpectation_eq_top_of_pos_eq_top hpos₂ hneg₂,
+        EReal.add_top_of_ne_bot (extendedExpectation_ne_bot_of_negPart_lt_top hneg₁)]
+    · have hi₁ := (integrable_iff_lintegral_ofReal_lt_top hW₁).mpr ⟨hpos₁.lt_top, hneg₁⟩
+      have hi₂ := (integrable_iff_lintegral_ofReal_lt_top hW₂).mpr ⟨hpos₂.lt_top, hneg₂⟩
+      rw [extendedExpectation_of_integrable (hi₁.add hi₂),
+        extendedExpectation_of_integrable hi₁, extendedExpectation_of_integrable hi₂,
+        ← EReal.coe_add, Pi.add_def, integral_add hi₁ hi₂]
+
+/-- Additivity of `extendedExpectation` for `AEMeasurable` summands with finite positive-part
+integrals. -/
+theorem extendedExpectation_add_of_posPart_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P) (hW₂ : AEMeasurable W₂ P)
+    (hpos₁ : ∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P < ⊤)
+    (hpos₂ : ∫⁻ ω, ENNReal.ofReal (W₂ ω) ∂P < ⊤) :
+    extendedExpectation P (W₁ + W₂) = extendedExpectation P W₁ + extendedExpectation P W₂ := by
+  have hpos_add := lintegral_ofReal_add_lt_top hW₁ hpos₁ hpos₂
+  have h := extendedExpectation_add_of_negPart_lt_top hW₁.neg hW₂.neg
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos₁)
+    (by simpa only [Pi.neg_apply, neg_neg] using hpos₂)
+  have hdef_add : HasDefinedExtendedExpectation P (W₁ + W₂) := by
+    rw [hasDefinedExtendedExpectation_def]; exact Or.inl hpos_add.ne
+  have hdef₁ : HasDefinedExtendedExpectation P W₁ := by
+    rw [hasDefinedExtendedExpectation_def]; exact Or.inl hpos₁.ne
+  have hdef₂ : HasDefinedExtendedExpectation P W₂ := by
+    rw [hasDefinedExtendedExpectation_def]; exact Or.inl hpos₂.ne
+  rw [show (-W₁) + (-W₂) = -(W₁ + W₂) by ext ω; simp [add_comm],
+    extendedExpectation_neg hdef_add, extendedExpectation_neg hdef₁,
+    extendedExpectation_neg hdef₂,
+    ← ereal_neg_add_of_ne_top (extendedExpectation_ne_top_of_posPart_lt_top hpos₁)
+      (extendedExpectation_ne_top_of_posPart_lt_top hpos₂),
+    neg_inj] at h
+  exact h
+
+/-- Superadditivity of `extendedExpectation` under `W₁ + W₂ ≤ᵐ[P] W₃` when `W₁` and `W₂` are
+`AEMeasurable` with finite negative-part integrals. -/
+theorem extendedExpectation_add_le {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ W₃ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P) (hW₂ : AEMeasurable W₂ P)
+    (hneg₁ : ∫⁻ ω, ENNReal.ofReal (-W₁ ω) ∂P < ⊤)
+    (hneg₂ : ∫⁻ ω, ENNReal.ofReal (-W₂ ω) ∂P < ⊤)
+    (hle : W₁ + W₂ ≤ᵐ[P] W₃) :
+    extendedExpectation P W₁ + extendedExpectation P W₂ ≤ extendedExpectation P W₃ :=
+  (extendedExpectation_add_of_negPart_lt_top hW₁ hW₂ hneg₁ hneg₂) ▸
+    extendedExpectation_mono_ae hle
+
+/-- Subadditivity of `extendedExpectation` under `W₃ ≤ᵐ[P] W₁ + W₂` when `W₁` and `W₂` are
+`AEMeasurable` with finite positive-part integrals. -/
+theorem extendedExpectation_le_add {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {W₁ W₂ W₃ : Ω → ℝ} (hW₁ : AEMeasurable W₁ P) (hW₂ : AEMeasurable W₂ P)
+    (hpos₁ : ∫⁻ ω, ENNReal.ofReal (W₁ ω) ∂P < ⊤)
+    (hpos₂ : ∫⁻ ω, ENNReal.ofReal (W₂ ω) ∂P < ⊤)
+    (hle : W₃ ≤ᵐ[P] W₁ + W₂) :
+    extendedExpectation P W₃ ≤ extendedExpectation P W₁ + extendedExpectation P W₂ :=
+  (extendedExpectation_add_of_posPart_lt_top hW₁ hW₂ hpos₁ hpos₂) ▸
+    extendedExpectation_mono_ae hle
 
 /-! ### Symmetrized truncation and Simons's monotonicity lemmas -/
 

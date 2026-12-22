@@ -30,27 +30,27 @@ variable {D : Type} [Fintype D]
 
 /-- Cyclic successor on `Fin L`. -/
 def cycleNext {L : ℕ} (i : Fin L) : Fin L :=
-  ⟨(i.1 + 1) % L, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 i))⟩
+  ⟨(i.val + 1) % L, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 i))⟩
 
 /-- Cyclic predecessor on `Fin L`. -/
 def cyclePrev {L : ℕ} (i : Fin L) : Fin L :=
-  ⟨(i.1 + L - 1) % L, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 i))⟩
+  ⟨(i.val + L - 1) % L, Nat.mod_lt _ (Nat.pos_of_ne_zero (by rintro rfl; exact Fin.elim0 i))⟩
 
-theorem cycleNext_val {L : ℕ} (i : Fin L) : (cycleNext i).1 = (i.1 + 1) % L := rfl
+theorem cycleNext_val {L : ℕ} (i : Fin L) : (cycleNext i).val = (i.val + 1) % L := rfl
 
-theorem cyclePrev_val {L : ℕ} (i : Fin L) : (cyclePrev i).1 = (i.1 + L - 1) % L := rfl
+theorem cyclePrev_val {L : ℕ} (i : Fin L) : (cyclePrev i).val = (i.val + L - 1) % L := rfl
 
 @[simp]
 theorem cycleNext_cyclePrev {L : ℕ} (i : Fin L) : cycleNext (cyclePrev i) = i := by
   apply Fin.ext
   dsimp only [cycleNext, cyclePrev]
-  have hi := i.2
-  by_cases h0 : i.1 = 0
+  have hi := i.isLt
+  by_cases h0 : i.val = 0
   · rw [h0, zero_add]
     have h1 : (L - 1) % L = L - 1 := Nat.mod_eq_of_lt (by omega)
     rw [h1, Nat.sub_add_cancel (by omega), Nat.mod_self]
-  · have h1 : (i.1 + L - 1) % L = i.1 - 1 := by
-      have : i.1 + L - 1 = (i.1 - 1) + L := by omega
+  · have h1 : (i.val + L - 1) % L = i.val - 1 := by
+      have : i.val + L - 1 = (i.val - 1) + L := by omega
       rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [h1, Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt hi]
 
@@ -58,20 +58,20 @@ theorem cycleNext_cyclePrev {L : ℕ} (i : Fin L) : cycleNext (cyclePrev i) = i 
 theorem cyclePrev_cycleNext {L : ℕ} (i : Fin L) : cyclePrev (cycleNext i) = i := by
   apply Fin.ext
   dsimp only [cycleNext, cyclePrev]
-  have hi := i.2
-  by_cases hlast : i.1 + 1 = L
+  have hi := i.isLt
+  by_cases hlast : i.val + 1 = L
   · rw [hlast, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-  · have h1 : (i.1 + 1) % L = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
+  · have h1 : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt (by omega)
     rw [h1]
-    have h2 : i.1 + 1 + L - 1 = i.1 + L := by omega
+    have h2 : i.val + 1 + L - 1 = i.val + L := by omega
     rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
 
 theorem cycleNext_ne_self {L : ℕ} (hL : 2 ≤ L) (i : Fin L) : cycleNext i ≠ i := by
   intro h
   have hv := congrArg Fin.val h
   dsimp only [cycleNext] at hv
-  have hi := i.2
-  by_cases hlast : i.1 + 1 = L
+  have hi := i.isLt
+  by_cases hlast : i.val + 1 = L
   · rw [hlast, Nat.mod_self] at hv; omega
   · rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
 
@@ -80,12 +80,12 @@ theorem cycleNext_cycleNext_ne_self {L : ℕ} (hL : 3 ≤ L) (i : Fin L) :
   intro h
   have hv := congrArg Fin.val h
   dsimp only [cycleNext] at hv
-  have hi := i.2
-  by_cases h1 : i.1 + 1 = L
+  have hi := i.isLt
+  by_cases h1 : i.val + 1 = L
   · rw [h1, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)] at hv; omega
-  · have hm1 : (i.1 + 1) % L = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
+  · have hm1 : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt (by omega)
     rw [hm1] at hv
-    by_cases h2 : i.1 + 1 + 1 = L
+    by_cases h2 : i.val + 1 + 1 = L
     · rw [h2, Nat.mod_self] at hv; omega
     · rw [Nat.mod_eq_of_lt (by omega)] at hv; omega
 
@@ -157,9 +157,9 @@ private theorem cycleDeleteInv_mul_contractRot [DecidableEq D] (M : PolyhedralMa
 private theorem cycleDeleteInv_apply [DecidableEq D] {M : PolyhedralMap D} {L : ℕ}
     {γ : Fin L → D × Bool} (hγ : IsMedialSimpleCycle M γ)
     (k : ℕ) (hk : k ≤ L) (p : D × Bool) :
-    ((∃ i : Fin L, i.1 < k ∧ (p = γ i ∨ p = medialInv M (γ i))) →
+    ((∃ i : Fin L, i.val < k ∧ (p = γ i ∨ p = medialInv M (γ i))) →
       cycleDeleteInv M γ k p = p) ∧
-    ((∀ i : Fin L, i.1 < k → p ≠ γ i ∧ p ≠ medialInv M (γ i)) →
+    ((∀ i : Fin L, i.val < k → p ≠ γ i ∧ p ≠ medialInv M (γ i)) →
       cycleDeleteInv M γ k p = medialInv M p) := by
   induction k generalizing p with
   | zero =>
@@ -169,7 +169,7 @@ private theorem cycleDeleteInv_apply [DecidableEq D] {M : PolyhedralMap D} {L : 
     have hstep_del : cycleDeleteInv M γ (k + 1) =
         deleteInvolution (cycleDeleteInv M γ k) (γ ⟨k, hk'⟩) := by
       simp only [cycleDeleteInv, hk', ↓reduceDIte]
-    have hγk_not : ∀ i : Fin L, i.1 < k →
+    have hγk_not : ∀ i : Fin L, i.val < k →
         γ ⟨k, hk'⟩ ≠ γ i ∧ γ ⟨k, hk'⟩ ≠ medialInv M (γ i) := fun i hi ↦
       ⟨fun h ↦ by
         have := congrArg Fin.val (hγ.injective h); dsimp only at this; omega,
@@ -179,14 +179,14 @@ private theorem cycleDeleteInv_apply [DecidableEq D] {M : PolyhedralMap D} {L : 
     rw [hstep_del]
     constructor
     · rintro ⟨i, hi, hp⟩
-      by_cases hik : i.1 = k
+      by_cases hik : i.val = k
       · have hiEq : i = ⟨k, hk'⟩ := Fin.ext hik
         rw [hiEq] at hp
         rcases hp with rfl | rfl
         · exact deleteInvolution_apply_self _ _
         · rw [← hαk]
           exact deleteInvolution_apply_partner (cycleDeleteInv_involutive M γ k) _
-      · have hlt : i.1 < k := by omega
+      · have hlt : i.val < k := by omega
         have hpne1 : p ≠ γ ⟨k, hk'⟩ := by
           rcases hp with rfl | rfl
           · intro h
@@ -211,9 +211,9 @@ private theorem cycleDeleteInv_apply [DecidableEq D] {M : PolyhedralMap D} {L : 
 private theorem cycleContractRot_apply [DecidableEq D] {M : PolyhedralMap D} {L : ℕ}
     {γ : Fin L → D × Bool} (hγ : IsMedialSimpleCycle M γ)
     (k : ℕ) (hk : k ≤ L) (p : D × Bool) :
-    ((∃ i : Fin L, i.1 < k ∧ (medialRot M p = γ i ∨ medialRot M p = medialInv M (γ i))) →
+    ((∃ i : Fin L, i.val < k ∧ (medialRot M p = γ i ∨ medialRot M p = medialInv M (γ i))) →
       cycleContractRot M γ k p = medialInv M (medialRot M p)) ∧
-    ((∀ i : Fin L, i.1 < k →
+    ((∀ i : Fin L, i.val < k →
         medialRot M p ≠ γ i ∧ medialRot M p ≠ medialInv M (γ i)) →
       cycleContractRot M γ k p = medialRot M p) := by
   induction k with
@@ -233,10 +233,10 @@ private theorem cycleContractRot_apply [DecidableEq D] {M : PolyhedralMap D} {L 
     rw [hstep_rot, Perm.mul_apply]
     constructor
     · rintro ⟨i, hi, hp⟩
-      by_cases hik : i.1 = k
+      by_cases hik : i.val = k
       · have hiEq : i = ⟨k, hk'⟩ := Fin.ext hik
         rw [hiEq] at hp
-        have hnot_prev : ∀ j : Fin L, j.1 < k →
+        have hnot_prev : ∀ j : Fin L, j.val < k →
             medialRot M p ≠ γ j ∧ medialRot M p ≠ medialInv M (γ j) := fun j hj ↦ by
           rcases hp with h | h <;> rw [h]
           · exact ⟨fun h' ↦ by
@@ -249,7 +249,7 @@ private theorem cycleContractRot_apply [DecidableEq D] {M : PolyhedralMap D} {L 
         rcases hp with h | h
         · rw [h, Equiv.swap_apply_left]
         · rw [h, Equiv.swap_apply_right, medialInv_apply_self]
-      · have hlt : i.1 < k := by omega
+      · have hlt : i.val < k := by omega
         rw [(ih (by omega)).1 ⟨i, hlt, hp⟩]
         have hne1 : medialInv M (medialRot M p) ≠ γ ⟨k, hk'⟩ := by
           rcases hp with h | h <;> rw [h]
@@ -290,18 +290,18 @@ private theorem componentCount_eq_one_of_orbit (M : PolyhedralMap D)
     Subgroup.closure ({cappedRot M S, cappedInv M S} : Set (Perm (MedDartSub M S)))
   have hρS : cappedRot M S ∈ GS := Subgroup.subset_closure (by simp)
   have hαS : cappedInv M S ∈ GS := Subgroup.subset_closure (by simp)
-  have hα_restr : ∀ p : MedDartSub M S, (cappedInv M S p).1 = α' p.1 := fun p ↦ by
-    by_cases hm : medialFaceOf M (medialInv M p.1) ∈ S
-    · rw [cappedInv_apply_of_mem M S p hm, hα_in p.1 p.2 hm]
-    · rw [cappedInv_apply_of_notMem M S p hm, hα_out p.1 p.2 hm]
-  have hρ_restr : ∀ p : MedDartSub M S, (cappedRot M S p).1 = ρ' p.1 := fun p ↦ by
+  have hα_restr : ∀ p : MedDartSub M S, (cappedInv M S p).val = α' p.val := fun p ↦ by
+    by_cases hm : medialFaceOf M (medialInv M p.val) ∈ S
+    · rw [cappedInv_apply_of_mem M S p hm, hα_in p.val p.mem hm]
+    · rw [cappedInv_apply_of_notMem M S p hm, hα_out p.val p.mem hm]
+  have hρ_restr : ∀ p : MedDartSub M S, (cappedRot M S p).val = ρ' p.val := fun p ↦ by
     have h1 : cappedRot M S p = cappedInv M S (cappedFaceRot M S p) := by
       have h2 : cappedInv M S (cappedInv M S (cappedRot M S p)) =
           cappedInv M S (cappedFaceRot M S p) := by
         rw [← cappedInv_mul_cappedRot M S, Perm.mul_apply]
       rwa [cappedInv_involutive M S] at h2
     rw [h1, hα_restr, cappedFaceRot_val, ← hface, Perm.mul_apply, hα']
-  have hlift : ∀ g ∈ H, ∃ g' ∈ GS, ∀ p : MedDartSub M S, (g' p).1 = g p.1 := by
+  have hlift : ∀ g ∈ H, ∃ g' ∈ GS, ∀ p : MedDartSub M S, (g' p).val = g p.val := by
     intro g hg
     refine Subgroup.closure_induction
       (fun a ha ↦ by
@@ -316,21 +316,21 @@ private theorem componentCount_eq_one_of_orbit (M : PolyhedralMap D)
         apply a.injective
         rw [← hae (a'⁻¹ p)]
         have h1 : a' (a'⁻¹ p) = p := by rw [← Perm.mul_apply, mul_inv_cancel, Perm.one_apply]
-        have h2 : a (a⁻¹ p.1) = p.1 := by rw [← Perm.mul_apply, mul_inv_cancel, Perm.one_apply]
+        have h2 : a (a⁻¹ p.val) = p.val := by rw [← Perm.mul_apply, mul_inv_cancel, Perm.one_apply]
         rw [h1, h2]⟩) hg
   have hpre : MulAction.IsPretransitive GS (MedDartSub M S) := by
     refine ⟨fun x y ↦ ?_⟩
-    obtain ⟨⟨g₁, hg₁⟩, hx⟩ := (hmem x.1).mp x.2
-    obtain ⟨⟨g₂, hg₂⟩, hy⟩ := (hmem y.1).mp y.2
+    obtain ⟨⟨g₁, hg₁⟩, hx⟩ := (hmem x.val).mp x.mem
+    obtain ⟨⟨g₂, hg₂⟩, hy⟩ := (hmem y.val).mp y.mem
     dsimp only at hx hy
     have hgh : g₂ * g₁⁻¹ ∈ H := H.mul_mem hg₂ (H.inv_mem hg₁)
     obtain ⟨g', hg', hge⟩ := hlift (g₂ * g₁⁻¹) hgh
     refine ⟨⟨g', hg'⟩, MedDartSub.ext ?_⟩
-    change (g' x).1 = y.1
+    change (g' x).val = y.val
     rw [hge x, Perm.mul_apply]
-    have hx' : g₁ x₀ = x.1 := hx
-    have hy' : g₂ x₀ = y.1 := hy
-    have hinv : g₁⁻¹ x.1 = x₀ := by
+    have hx' : g₁ x₀ = x.val := hx
+    have hy' : g₂ x₀ = y.val := hy
+    have hinv : g₁⁻¹ x.val = x₀ := by
       rw [← hx', ← Perm.mul_apply, inv_mul_cancel, Perm.one_apply]
     rw [hinv, hy']
   rw [componentCount_def]
@@ -367,7 +367,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
   rcases hγ with ⟨hL, hinj, hstep⟩
   have hγ_full : IsMedialSimpleCycle M γ := ⟨hL, hinj, hstep⟩
   have houtside_rot : ∀ (k : ℕ) (hk : k ≤ L - 1) (p : D × Bool),
-      (∀ i : Fin L, i.1 ≤ k →
+      (∀ i : Fin L, i.val ≤ k →
         dartVertMk (medialRot M) (γ i) ≠ dartVertMk (medialRot M) p) →
       cycleContractRot M γ k p = medialRot M p := fun k hk p hp ↦
     (cycleContractRot_apply hγ_full k (by omega) p).2 fun i hi ↦ by
@@ -376,14 +376,14 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
         apply hp i (by omega)
         rw [← hEq, dartVertMk_apply]
       · intro hEq
-        have hi1 : i.1 + 1 ≤ k := by omega
-        have hltL : i.1 + 1 < L := by omega
-        apply hp ⟨i.1 + 1, hltL⟩ hi1
-        have hnext : cycleNext i = ⟨i.1 + 1, hltL⟩ :=
+        have hi1 : i.val + 1 ≤ k := by omega
+        have hltL : i.val + 1 < L := by omega
+        apply hp ⟨i.val + 1, hltL⟩ hi1
+        have hnext : cycleNext i = ⟨i.val + 1, hltL⟩ :=
           Fin.ext (by dsimp only [cycleNext]; exact Nat.mod_eq_of_lt hltL)
         rw [← hnext, ← hstep i, ← hEq, dartVertMk_apply]
   have houtside_sc : ∀ (k : ℕ) (hk : k ≤ L - 1) (p q : D × Bool),
-      (∀ i : Fin L, i.1 ≤ k →
+      (∀ i : Fin L, i.val ≤ k →
         dartVertMk (medialRot M) (γ i) ≠ dartVertMk (medialRot M) p) →
       ((cycleContractRot M γ k).SameCycle p q ↔ (medialRot M).SameCycle p q) := by
     intro k hk p q hp
@@ -406,7 +406,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
       MulAction.IsPretransitive
         (Subgroup.closure ({cycleContractRot M γ k, cycleDeleteInv M γ k} :
           Set (Perm (D × Bool)))) (D × Bool) ∧
-      (∀ (i j : Fin L), i.1 ≤ k → j.1 ≤ k →
+      (∀ (i j : Fin L), i.val ≤ k → j.val ≤ k →
         ∀ p q : D × Bool,
           dartVertMk (medialRot M) p = dartVertMk (medialRot M) (γ i) →
           dartVertMk (medialRot M) q = dartVertMk (medialRot M) (γ j) →
@@ -429,7 +429,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
            hγ_full.ne_inv ⟨k, hkL⟩ i⟩
       have hnext_k : cycleNext ⟨k, hkL⟩ = ⟨k + 1, hk1L⟩ :=
         Fin.ext (by dsimp only [cycleNext]; exact Nat.mod_eq_of_lt hk1L)
-      have hnot_in : ∀ i : Fin L, i.1 ≤ k →
+      have hnot_in : ∀ i : Fin L, i.val ≤ k →
           dartVertMk (medialRot M) (γ i) ≠
             dartVertMk (medialRot M) (medialInv M (γ ⟨k, hkL⟩)) := by
         intro i hi hEq
@@ -464,7 +464,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
             dartVertMk (medialRot M) (γ ⟨k + 1, hk1L⟩) := by
           rw [hαk, hstep ⟨k, hkL⟩, hnext_k]
         have hv_eq : ∀ (m : Fin L) (x : D × Bool),
-            m.1 = k + 1 → dartVertMk (medialRot M) x = dartVertMk (medialRot M) (γ m) →
+            m.val = k + 1 → dartVertMk (medialRot M) x = dartVertMk (medialRot M) (γ m) →
             (cycleContractRot M γ k).SameCycle x (cycleDeleteInv M γ k (γ ⟨k, hkL⟩)) := by
           intro m x hm hx
           have hmEq : m = ⟨k + 1, hk1L⟩ := Fin.ext hm
@@ -472,7 +472,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
           rw [hαk]
           exact ((houtside_sc k (by omega) _ _ hnot_in).mpr
             (dartVertMk_eq_iff.mp hx.symm)).symm
-        by_cases hik : i.1 ≤ k <;> by_cases hjk : j.1 ≤ k
+        by_cases hik : i.val ≤ k <;> by_cases hjk : j.val ≤ k
         · have hp' := hmergek i ⟨k, hkL⟩ hik le_rfl p (γ ⟨k, hkL⟩) hp rfl
           have hq' := hmergek j ⟨k, hkL⟩ hjk le_rfl q (γ ⟨k, hkL⟩) hq rfl
           exact (hcross p _ hp' .rfl).trans (hcross q _ hq' .rfl).symm
@@ -609,15 +609,15 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
   have hαL_fix : ∀ i : Fin L,
       αL (γ i) = γ i ∧ αL (medialInv M (γ i)) = medialInv M (γ i) :=
     fun i ↦
-      ⟨(cycleDeleteInv_apply hγ_full L le_rfl (γ i)).1 ⟨i, i.2, Or.inl rfl⟩,
-       (cycleDeleteInv_apply hγ_full L le_rfl (medialInv M (γ i))).1 ⟨i, i.2, Or.inr rfl⟩⟩
+      ⟨(cycleDeleteInv_apply hγ_full L le_rfl (γ i)).1 ⟨i, i.isLt, Or.inl rfl⟩,
+       (cycleDeleteInv_apply hγ_full L le_rfl (medialInv M (γ i))).1 ⟨i, i.isLt, Or.inr rfl⟩⟩
   have hαL_out : ∀ p : D × Bool, (∀ i : Fin L, p ≠ γ i ∧ p ≠ medialInv M (γ i)) →
       αL p = medialInv M p := fun p hp ↦
     (cycleDeleteInv_apply hγ_full L le_rfl p).2 fun i _ ↦ hp i
   have hρL_hit : ∀ (p : D × Bool) (i : Fin L),
       (medialRot M p = γ i ∨ medialRot M p = medialInv M (γ i)) →
       ρL p = medialInv M (medialRot M p) := fun p i hi ↦
-    (cycleContractRot_apply hγ_full L le_rfl p).1 ⟨i, i.2, hi⟩
+    (cycleContractRot_apply hγ_full L le_rfl p).1 ⟨i, i.isLt, hi⟩
   have hρL_out : ∀ p : D × Bool,
       (∀ i : Fin L, medialRot M p ≠ γ i ∧ medialRot M p ≠ medialInv M (γ i)) →
       ρL p = medialRot M p := fun p hp ↦
@@ -754,7 +754,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
       | succ n ih =>
         intro hn
         exact hstep_O₁ ⟨n + 1, hn⟩ (by rw [hprev_succ n hn]; exact ih (by omega))
-    intro j; exact hnat j.1 j.2
+    intro j; exact hnat j.val j.isLt
   have hαγ_mem_O₂ : ∀ j : Fin L, medialInv M (γ j) ∈ O₂ := by
     have hnat : ∀ n : ℕ, (hn : n < L) → medialInv M (γ ⟨n, hn⟩) ∈ O₂ := by
       intro n; induction n with
@@ -764,7 +764,7 @@ theorem simple_cycle_separates_medial (M : PolyhedralMap D) {L : ℕ} {γ : Fin 
       | succ n ih =>
         intro hn
         exact hstep_O₂ ⟨n + 1, hn⟩ (by rw [hprev_succ n hn]; exact ih (by omega))
-    intro j; exact hnat j.1 j.2
+    intro j; exact hnat j.val j.isLt
   -- Define `R` as the finset of medial faces whose darts lie in `O₁`
   let R : Finset (M.Vert ⊕ M.Face) :=
     (medAllFaces M).filter fun f ↦ ∃ p : D × Bool, medialFaceOf M p = f ∧ p ∈ O₁
@@ -998,21 +998,21 @@ theorem exists_lens (M : PolyhedralMap D) : ∃ R : Finset (M.Vert ⊕ M.Face), 
   have hLmin : ∀ L' : ℕ, 0 < L' → L' < L →
       ∀ b : ℕ, dartVertMk (medialRot M) (seq b) ≠ dartVertMk (medialRot M) (seq (b + L')) :=
     fun L' hpos hlt b hEq ↦ Nat.find_min hex hlt ⟨hpos, b, hEq⟩
-  let γ : Fin L → D × Bool := fun i ↦ seq (a + i.1)
+  let γ : Fin L → D × Bool := fun i ↦ seq (a + i.val)
   have hγ_inj : Function.Injective (fun i : Fin L ↦ dartVertMk (medialRot M) (γ i)) := by
     intro i j hEq
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact hLmin (j.1 - i.1) (by omega) (by omega) (a + i.1) (by
-        have hadd : a + i.1 + (j.1 - i.1) = a + j.1 := by omega
+    · exact hLmin (j.val - i.val) (by omega) (by omega) (a + i.val) (by
+        have hadd : a + i.val + (j.val - i.val) = a + j.val := by omega
         rw [hadd]; exact hEq)
-    · exact hLmin (i.1 - j.1) (by omega) (by omega) (a + j.1) (by
-        have hadd : a + j.1 + (i.1 - j.1) = a + i.1 := by omega
+    · exact hLmin (i.val - j.val) (by omega) (by omega) (a + j.val) (by
+        have hadd : a + j.val + (i.val - j.val) = a + i.val := by omega
         rw [hadd]; exact hEq.symm)
-  have hγ_step_lt : ∀ i : Fin L, i.1 + 1 < L →
+  have hγ_step_lt : ∀ i : Fin L, i.val + 1 < L →
       γ (cycleNext i) = medialStep M (γ i) := fun i hi ↦ by
-    have hnext : (cycleNext i).1 = i.1 + 1 := Nat.mod_eq_of_lt hi
-    change seq (a + (cycleNext i).1) = medialStep M (seq (a + i.1))
+    have hnext : (cycleNext i).val = i.val + 1 := Nat.mod_eq_of_lt hi
+    change seq (a + (cycleNext i).val) = medialStep M (seq (a + i.val))
     rw [hnext]
     simp only [seq, ← add_assoc, pow_succ', Perm.mul_apply]
   have hγ_step : ∀ i : Fin L,
@@ -1021,16 +1021,17 @@ theorem exists_lens (M : PolyhedralMap D) : ∃ R : Finset (M.Vert ⊕ M.Face), 
     have hms : dartVertMk (medialRot M) (medialStep M (γ i)) =
         dartVertMk (medialRot M) (medialInv M (γ i)) :=
       dartVertMk_pow (medialRot M) 2 (medialInv M (γ i))
-    by_cases hi : i.1 + 1 < L
+    by_cases hi : i.val + 1 < L
     · rw [hγ_step_lt i hi, hms]
-    · have hlast : i.1 + 1 = L := by omega
-      have hnext0 : (cycleNext i).1 = 0 := by dsimp only [cycleNext]; rw [hlast, Nat.mod_self]
+    · have hlast : i.val + 1 = L := by omega
+      have hnext0 : (cycleNext i).val = 0 := by dsimp only [cycleNext]; rw [hlast, Nat.mod_self]
       have hseq : medialStep M (γ i) = seq (a + L) := by
-        change medialStep M (seq (a + i.1)) = seq (a + L)
+        change medialStep M (seq (a + i.val)) = seq (a + L)
         simp only [seq, ← Perm.mul_apply, ← pow_succ']
         congr 2; omega
       rw [← hms, hseq, ← ha]
-      change dartVertMk (medialRot M) (seq a) = dartVertMk (medialRot M) (seq (a + (cycleNext i).1))
+      change dartVertMk (medialRot M) (seq a) =
+          dartVertMk (medialRot M) (seq (a + (cycleNext i).val))
       rw [hnext0, add_zero]
   have hL3 : 3 ≤ L := by
     by_contra hlt3
@@ -1059,12 +1060,12 @@ theorem exists_lens (M : PolyhedralMap D) : ∃ R : Finset (M.Vert ⊕ M.Face), 
   obtain ⟨R, hRne, hRprop, _, _, hv_out, hturns, hpinch, _, _, hχR, _, _, hχC⟩ :=
     simple_cycle_separates_medial M ⟨hL3, hγ_inj, hγ_step⟩
   let : Finite (dartVert (medialRot M)) := Quotient.finite _
-  have hstraight_pos : ∀ i : Fin L, i.1 ≠ 0 →
+  have hstraight_pos : ∀ i : Fin L, i.val ≠ 0 →
       IsMedStraight M R (dartVertMk (medialRot M) (γ i)) := fun i hi ↦ by
-    have hprev_lt : (cyclePrev i).1 + 1 < L := by
+    have hprev_lt : (cyclePrev i).val + 1 < L := by
       dsimp only [cyclePrev]
-      have h1 : (i.1 + L - 1) % L = i.1 - 1 := by
-        have : i.1 + L - 1 = (i.1 - 1) + L := by omega
+      have h1 : (i.val + L - 1) % L = i.val - 1 := by
+        have : i.val + L - 1 = (i.val - 1) + L := by omega
         rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [h1]; omega
     have heq : γ i = (medialRot M ^ 2) (medialInv M (γ (cyclePrev i))) := by
@@ -1078,7 +1079,7 @@ theorem exists_lens (M : PolyhedralMap D) : ∃ R : Finset (M.Vert ⊕ M.Face), 
     intro v hv
     by_cases hex : ∃ i : Fin L, dartVertMk (medialRot M) (γ i) = v
     · obtain ⟨i, rfl⟩ := hex
-      have hi0 : i.1 ≠ 0 := fun h0 ↦ hv (congrArg (fun j ↦ dartVertMk (medialRot M) (γ j))
+      have hi0 : i.val ≠ 0 := fun h0 ↦ hv (congrArg (fun j ↦ dartVertMk (medialRot M) (γ j))
         (Fin.ext h0))
       obtain ⟨p, hvp, hp0, hp1, hp2, hp3⟩ := hstraight_pos i hi0
       have hchar := medVert_char_pred M R p

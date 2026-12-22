@@ -5,6 +5,8 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finsupp.Multiset
 public import TauCeti.GroupTheory.Perm.Inversion
 
+import Batteries.Data.List.Pairwise
+
 /-!
 # Schensted Standardization, Word Inversions, and Parity Signs
 
@@ -147,7 +149,7 @@ theorem letterPositions_eq_empty_iff {w : List S} {s : S} :
 
 theorem letterPositions_nonempty_iff {w : List S} {s : S} :
     (w.letterPositions s).Nonempty ↔ s ∈ w := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, letterPositions_eq_empty_iff, not_not]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, letterPositions_eq_empty_iff, not_not]
 
 /-- The abelian vector (Parikh vector) of a finite word `w : List S`, recording the multiplicity
 `w.count s` of each letter `s : S` as a finitely supported function `S →₀ ℕ`. -/
@@ -174,7 +176,7 @@ theorem abelianVector_singleton (s : S) : ([s] : List S).abelianVector = Finsupp
 theorem abelianVector_cons (s : S) (w : List S) :
     (s :: w).abelianVector = Finsupp.single s 1 + w.abelianVector := by
   ext t
-  rw [abelianVector_apply, Finsupp.add_apply, ← abelianVector_singleton,
+  rw [abelianVector_apply, add_apply, ← abelianVector_singleton,
     abelianVector_apply, abelianVector_apply, ← singleton_append, count_append]
 
 @[simp, grind =]

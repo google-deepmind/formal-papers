@@ -53,6 +53,11 @@ product-bundle interleaving, and bounded decomposable operator fields.
   `FiberDirectIntegralL2.adjoint_restrictCLM`,
   `IsBoundedMeasurableFiberOp`, `decomposableFiberOp`, `decomposableFiberOp_mk`,
   `norm_decomposableFiberOp_le`.
+
+## References
+
+* Hafida Massit, Mohamed Rossafi, Choonkil Park, *Weaving continuous generalized frames for
+  operators*, arXiv:2401.00969 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -710,14 +715,14 @@ theorem IsMeasurableFiberSeq.integrable_inner {e : ℕ → ∀ ς : A, K ς} {μ
 /-- Almost-everywhere equality `Setoid` on square-integrable measurable sections. -/
 def fiberDirectIntegralSetoid (e : ℕ → ∀ ς : A, K ς) (μ : Measure A) :
     Setoid { s : ∀ ς : A, K ς // IsSquareIntegrableFiberSection (𝕜 := 𝕜) e μ s } where
-  r s₁ s₂ := ∀ᵐ ς ∂μ, s₁.1 ς = s₂.1 ς
+  r s₁ s₂ := ∀ᵐ ς ∂μ, s₁.val ς = s₂.val ς
   iseqv := ⟨fun _ ↦ Eventually.of_forall fun _ ↦ rfl, fun h ↦ h.mono fun _ hx ↦ hx.symm,
     fun h₁ h₂ ↦ h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ hx₁.trans hx₂)⟩
 
 /-- Definitional equation for the equivalence relation of `fiberDirectIntegralSetoid`. -/
 theorem fiberDirectIntegralSetoid_rel_def (e : ℕ → ∀ ς : A, K ς) (μ : Measure A)
     (s₁ s₂ : { s : ∀ ς : A, K ς // IsSquareIntegrableFiberSection (𝕜 := 𝕜) e μ s }) :
-    (fiberDirectIntegralSetoid (𝕜 := 𝕜) e μ).r s₁ s₂ = (∀ᵐ ς ∂μ, s₁.1 ς = s₂.1 ς) := rfl
+    (fiberDirectIntegralSetoid (𝕜 := 𝕜) e μ).r s₁ s₂ = (∀ᵐ ς ∂μ, s₁.val ς = s₂.val ς) := rfl
 
 /-- **Direct-integral $L^2$ Hilbert space** `∫^⊕ K(ς) dμ(ς)` of square-integrable a.e.-measurable
 sections modulo `μ`-almost-everywhere equality over `𝕜`. -/
@@ -755,27 +760,27 @@ instance instZero (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
 /-- Pointwise addition on `FiberDirectIntegralL2`. -/
 instance instAdd (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
     Add (FiberDirectIntegralL2 he μ) where
-  add := Quotient.lift₂ (fun s₁ s₂ ↦ mk he μ (s₁.1 + s₂.1) (s₁.2.add he s₂.2))
+  add := Quotient.lift₂ (fun s₁ s₂ ↦ mk he μ (s₁.val + s₂.val) (s₁.property.add he s₂.property))
     (fun _ _ _ _ h₁ h₂ ↦ Quotient.sound <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ congrArg₂ (· + ·) hx₁ hx₂))
 
 /-- Pointwise negation on `FiberDirectIntegralL2`. -/
 instance instNeg (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
     Neg (FiberDirectIntegralL2 he μ) where
-  neg := Quotient.lift (fun s ↦ mk he μ (-s.1) s.2.neg)
+  neg := Quotient.lift (fun s ↦ mk he μ (-s.val) s.property.neg)
     (fun _ _ h ↦ Quotient.sound <| h.mono fun _ hx ↦ congrArg Neg.neg hx)
 
 /-- Pointwise subtraction on `FiberDirectIntegralL2`. -/
 instance instSub (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
     Sub (FiberDirectIntegralL2 he μ) where
-  sub := Quotient.lift₂ (fun s₁ s₂ ↦ mk he μ (s₁.1 - s₂.1) (s₁.2.sub he s₂.2))
+  sub := Quotient.lift₂ (fun s₁ s₂ ↦ mk he μ (s₁.val - s₂.val) (s₁.property.sub he s₂.property))
     (fun _ _ _ _ h₁ h₂ ↦ Quotient.sound <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ congrArg₂ (· - ·) hx₁ hx₂))
 
 /-- Scalar multiplication by `𝕜` on `FiberDirectIntegralL2`. -/
 instance instSMul (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
     SMul 𝕜 (FiberDirectIntegralL2 he μ) where
-  smul c := Quotient.lift (fun s ↦ mk he μ (c • s.1) (s.2.smul c))
+  smul c := Quotient.lift (fun s ↦ mk he μ (c • s.val) (s.property.smul c))
     (fun _ _ h ↦ Quotient.sound <| h.mono fun _ hx ↦ congrArg (c • ·) hx)
 
 /-- Additive commutative group structure on `FiberDirectIntegralL2`. -/
@@ -850,29 +855,32 @@ private lemma re_integral_inner_self (he : IsMeasurableFiberSeq 𝕜 e) {μ : Me
 noncomputable instance instInnerProductSpaceCore
     (he : IsMeasurableFiberSeq 𝕜 e) (μ : Measure A) :
     InnerProductSpace.Core 𝕜 (FiberDirectIntegralL2 he μ) where
-  inner := Quotient.lift₂ (fun s₁ s₂ ↦ ∫ ς, ⟪s₁.1 ς, s₂.1 ς⟫_𝕜 ∂μ)
+  inner := Quotient.lift₂ (fun s₁ s₂ ↦ ∫ ς, ⟪s₁.val ς, s₂.val ς⟫_𝕜 ∂μ)
     (fun _ _ _ _ h₁ h₂ ↦ integral_congr_ae <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ by dsimp only; rw [hx₁, hx₂]))
   conj_inner_symm a b := Quotient.inductionOn₂ a b fun s₁ s₂ ↦ by
-    change starRingEnd 𝕜 (∫ ς, ⟪s₂.1 ς, s₁.1 ς⟫_𝕜 ∂μ) = ∫ ς, ⟪s₁.1 ς, s₂.1 ς⟫_𝕜 ∂μ
+    change starRingEnd 𝕜 (∫ ς, ⟪s₂.val ς, s₁.val ς⟫_𝕜 ∂μ) = ∫ ς, ⟪s₁.val ς, s₂.val ς⟫_𝕜 ∂μ
     rw [← integral_conj]
-    exact integral_congr_ae (Eventually.of_forall fun ς ↦ inner_conj_symm (s₁.1 ς) (s₂.1 ς))
+    exact integral_congr_ae (Eventually.of_forall fun ς ↦ inner_conj_symm (s₁.val ς) (s₂.val ς))
   re_inner_nonneg a := Quotient.inductionOn a fun s ↦ by
-    change 0 ≤ RCLike.re (∫ ς, ⟪s.1 ς, s.1 ς⟫_𝕜 ∂μ)
-    rw [re_integral_inner_self he s.2]; exact integral_nonneg fun _ ↦ sq_nonneg _
+    change 0 ≤ RCLike.re (∫ ς, ⟪s.val ς, s.val ς⟫_𝕜 ∂μ)
+    rw [re_integral_inner_self he s.property]; exact integral_nonneg fun _ ↦ sq_nonneg _
   definite a ha := Quotient.inductionOn a (fun s hs ↦ by
-    change ∫ ς, ⟪s.1 ς, s.1 ς⟫_𝕜 ∂μ = 0 at hs
-    have hre0 : ∫ ς, ‖s.1 ς‖ ^ 2 ∂μ = 0 := by rw [← re_integral_inner_self he s.2, hs, map_zero]
+    change ∫ ς, ⟪s.val ς, s.val ς⟫_𝕜 ∂μ = 0 at hs
+    have hre0 : ∫ ς, ‖s.val ς‖ ^ 2 ∂μ = 0 := by
+      rw [← re_integral_inner_self he s.property, hs, map_zero]
     have hae0 :=
-      (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun _ ↦ sq_nonneg _) s.2.2).mp hre0
+      (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun _ ↦
+        sq_nonneg _) s.property.2).mp hre0
     exact Quotient.sound (hae0.mono fun _ hx ↦ norm_eq_zero.mp (sq_eq_zero_iff.mp hx))) ha
   add_left a b c := Quotient.inductionOn₃ a b c fun s₁ s₂ s₃ ↦ by
-    change ∫ ς, ⟪s₁.1 ς + s₂.1 ς, s₃.1 ς⟫_𝕜 ∂μ =
-      (∫ ς, ⟪s₁.1 ς, s₃.1 ς⟫_𝕜 ∂μ) + ∫ ς, ⟪s₂.1 ς, s₃.1 ς⟫_𝕜 ∂μ
+    change ∫ ς, ⟪s₁.val ς + s₂.val ς, s₃.val ς⟫_𝕜 ∂μ =
+      (∫ ς, ⟪s₁.val ς, s₃.val ς⟫_𝕜 ∂μ) + ∫ ς, ⟪s₂.val ς, s₃.val ς⟫_𝕜 ∂μ
     simp_rw [inner_add_left]
-    exact integral_add (he.integrable_inner s₁.2 s₃.2) (he.integrable_inner s₂.2 s₃.2)
+    exact integral_add (he.integrable_inner s₁.property s₃.property)
+      (he.integrable_inner s₂.property s₃.property)
   smul_left a b r := Quotient.inductionOn₂ a b fun s₁ s₂ ↦ by
-    change ∫ ς, ⟪(r • s₁.1) ς, s₂.1 ς⟫_𝕜 ∂μ = starRingEnd 𝕜 r * ∫ ς, ⟪s₁.1 ς, s₂.1 ς⟫_𝕜 ∂μ
+    change ∫ ς, ⟪(r • s₁.val) ς, s₂.val ς⟫_𝕜 ∂μ = starRingEnd 𝕜 r * ∫ ς, ⟪s₁.val ς, s₂.val ς⟫_𝕜 ∂μ
     simp_rw [Pi.smul_apply, inner_smul_left, integral_const_mul]
 
 /-- $L^2$ normed group structure on `FiberDirectIntegralL2`. -/
@@ -988,8 +996,8 @@ noncomputable instance instCompleteSpace [∀ ς, CompleteSpace (K ς)]
       Quotient.mk (fiberDirectIntegralSetoid (𝕜 := 𝕜) e μ) s = u (φ k) :=
     Quotient.exists_rep (u (φ k))
   choose rep hrep using hrep
-  let s : ℕ → ∀ ς : A, K ς := fun k ↦ (rep k).1
-  have hs (k : ℕ) : IsSquareIntegrableFiberSection (𝕜 := 𝕜) e μ (s k) := (rep k).2
+  let s : ℕ → ∀ ς : A, K ς := fun k ↦ (rep k).val
+  have hs (k : ℕ) : IsSquareIntegrableFiberSection (𝕜 := 𝕜) e μ (s k) := (rep k).property
   have hs_eq (k : ℕ) : mk he μ (s k) (hs k) = u (φ k) := hrep k
   let d : ℕ → A → ℝ := fun k ς ↦ ‖s (k + 1) ς - s k ς‖
   have hd_meas (k : ℕ) : AEStronglyMeasurable (d k) μ :=
@@ -1015,14 +1023,14 @@ noncomputable instance instCompleteSpace [∀ ς, CompleteSpace (K ς)]
     exact ENNReal.ofReal_le_ofReal (half_pow_sum_le_two N)
   let S : A → ℝ≥0∞ := fun ς ↦ ⨆ N : ℕ, (ENNReal.ofReal (SN N ς)) ^ 2
   have hS_mono (ς : A) : Monotone fun N ↦ (ENNReal.ofReal (SN N ς)) ^ 2 := fun m n hmn ↦ by
-    refine pow_le_pow_left' (ENNReal.ofReal_le_ofReal ?_) 2
+    refine pow_le_pow_left (ENNReal.ofReal_le_ofReal ?_) 2
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hmn) fun _ _ _ ↦ norm_nonneg _
   have hSN_lintegral (N : ℕ) : ∫⁻ ς, (ENNReal.ofReal (SN N ς)) ^ 2 ∂μ ≤ ENNReal.ofReal 4 := by
     have h1 : ∫⁻ ς, (ENNReal.ofReal (SN N ς)) ^ 2 ∂μ = (eLpNorm (SN N) 2 μ) ^ 2 := by
       rw [eLpNorm_two_sq_eq_lintegral (hSN_meas N)]
       exact (lintegral_enorm_sq_eq_lintegral_ofReal_sq (hSN_nonneg N)).symm
     rw [h1]
-    calc (eLpNorm (SN N) 2 μ) ^ 2 ≤ (ENNReal.ofReal 2) ^ 2 := pow_le_pow_left' (hSN_eLpNorm N) 2
+    calc (eLpNorm (SN N) 2 μ) ^ 2 ≤ (ENNReal.ofReal 2) ^ 2 := pow_le_pow_left (hSN_eLpNorm N) 2
       _ = ENNReal.ofReal 4 := by rw [← ENNReal.ofReal_pow (by norm_num)]; norm_num
   have hS_int : ∫⁻ ς, S ς ∂μ ≤ ENNReal.ofReal 4 := by
     have hmeas_sq (N : ℕ) : AEMeasurable (fun ς ↦ (ENNReal.ofReal (SN N ς)) ^ 2) μ :=
@@ -1194,7 +1202,7 @@ noncomputable def restrictCLM {J : Set A} (hJ : MeasurableSet J) :
     FiberDirectIntegralL2 he μ →L[𝕜] FiberDirectIntegralL2 he μ :=
   LinearMap.mkContinuous
     { toFun := Quotient.lift
-        (fun s ↦ mk he μ (fiberTrunc J s.1) (s.2.fiberTrunc he hJ))
+        (fun s ↦ mk he μ (fiberTrunc J s.val) (s.property.fiberTrunc he hJ))
         (fun _ _ h ↦ Quotient.sound <| h.mono fun ς hς ↦ by
           by_cases hmem : ς ∈ J <;> simp [hmem, hς])
       map_add' := fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ Quotient.sound <|
@@ -1205,11 +1213,11 @@ noncomputable def restrictCLM {J : Set A} (hJ : MeasurableSet J) :
           by_cases hmem : ς ∈ J <;> simp [hmem] }
     1
     (fun a ↦ Quotient.inductionOn a fun s ↦ by
-      change ‖mk he μ (fiberTrunc J s.1) (s.2.fiberTrunc he hJ)‖ ≤
-        1 * ‖mk he μ s.1 s.2‖
+      change ‖mk he μ (fiberTrunc J s.val) (s.property.fiberTrunc he hJ)‖ ≤
+        1 * ‖mk he μ s.val s.property‖
       rw [one_mul, norm_mk he, norm_mk he]
       refine Real.sqrt_le_sqrt (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
-        s.2.2 (Eventually.of_forall fun ς ↦ ?_))
+        s.property.2 (Eventually.of_forall fun ς ↦ ?_))
       by_cases hmem : ς ∈ J <;> simp [hmem])
 
 /-- Evaluation of `restrictCLM` on a section class `FiberDirectIntegralL2.mk`. -/
@@ -1261,8 +1269,8 @@ theorem adjoint_restrictCLM [∀ ς, CompleteSpace (K ς)] {J : Set A} (hJ : Mea
     (restrictCLM he μ hJ).adjoint = restrictCLM he μ hJ := by
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun a b ↦ ?_).symm
   refine Quotient.inductionOn₂ a b fun s₁ s₂ ↦ ?_
-  change ⟪restrictCLM he μ hJ (mk he μ s₁.1 s₁.2), mk he μ s₂.1 s₂.2⟫_𝕜 =
-    ⟪mk he μ s₁.1 s₁.2, restrictCLM he μ hJ (mk he μ s₂.1 s₂.2)⟫_𝕜
+  change ⟪restrictCLM he μ hJ (mk he μ s₁.val s₁.property), mk he μ s₂.val s₂.property⟫_𝕜 =
+    ⟪mk he μ s₁.val s₁.property, restrictCLM he μ hJ (mk he μ s₂.val s₂.property)⟫_𝕜
   rw [inner_restrictCLM_mk_left he μ hJ, inner_restrictCLM_mk he μ hJ]
 
 end RestrictCLM
@@ -1346,8 +1354,8 @@ noncomputable def decomposableFiberOp {e : ℕ → ∀ ς : A, K ς} (he : IsMea
     FiberDirectIntegralL2 he μ →L[𝕜] FiberDirectIntegralL2 he μ :=
   LinearMap.mkContinuous
     { toFun := Quotient.lift
-        (fun s ↦ FiberDirectIntegralL2.mk he μ (fun ς ↦ T ς (s.1 ς))
-          (hT.isSquareIntegrableFiberSection_apply he s.2))
+        (fun s ↦ FiberDirectIntegralL2.mk he μ (fun ς ↦ T ς (s.val ς))
+          (hT.isSquareIntegrableFiberSection_apply he s.property))
         (fun _ _ h ↦ Quotient.sound <| h.mono fun ς hς ↦ congrArg (T ς) hς)
       map_add' := fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦
         Quotient.sound <| Eventually.of_forall fun ς ↦ (T ς).map_add _ _
@@ -1355,7 +1363,7 @@ noncomputable def decomposableFiberOp {e : ℕ → ∀ ς : A, K ς} (he : IsMea
         Quotient.sound <| Eventually.of_forall fun ς ↦ (T ς).map_smul c _ }
     hT.2.choose
     (fun a ↦ Quotient.inductionOn a fun s ↦
-      norm_mk_apply_le_of_ae_bound he hT hT.2.choose_spec.1 hT.2.choose_spec.2 s.2)
+      norm_mk_apply_le_of_ae_bound he hT hT.2.choose_spec.1 hT.2.choose_spec.2 s.property)
 
 /-- Evaluation of `decomposableFiberOp` on a section class `FiberDirectIntegralL2.mk`. -/
 @[simp, grind =]
@@ -1374,7 +1382,7 @@ theorem norm_decomposableFiberOp_le {e : ℕ → ∀ ς : A, K ς} (he : IsMeasu
     (hC : ∀ᵐ ς ∂μ, ‖T ς‖ ≤ C) :
     ‖decomposableFiberOp he μ T hT‖ ≤ C :=
   ContinuousLinearMap.opNorm_le_bound _ hC0 fun a ↦
-    Quotient.inductionOn a fun s ↦ norm_mk_apply_le_of_ae_bound he hT hC0 hC s.2
+    Quotient.inductionOn a fun s ↦ norm_mk_apply_le_of_ae_bound he hT hC0 hC s.property
 
 end DecomposableOp
 

@@ -20,7 +20,7 @@ import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Basic.Sign.Basic
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
 
@@ -459,20 +459,20 @@ private theorem exists_termFun_local_nondeg_skolem {k p m : ℕ}
   let SIdx := Fin m ⊕ (Fin (k + 1) × Bool)
   let coeffFn : SIdx → Fin (D + 1) → (Fin p ⊕ Fin k → ℝ) → ℝ
     | Sum.inl i, r, z =>
-        if hlt : r.1 < d i then c i ⟨r.1, hlt⟩ z
-        else if r.1 = d i then 1 else 0
+        if hlt : r.val < d i then c i ⟨r.val, hlt⟩ z
+        else if r.val = d i then 1 else 0
     | Sum.inr (j, false), r, z =>
-        if r.1 = 0 then δ_loc - A (z ∘ Sum.inr, 0) j
-        else if r.1 = 1 then -A (0, 1) j else 0
+        if r.val = 0 then δ_loc - A (z ∘ Sum.inr, 0) j
+        else if r.val = 1 then -A (0, 1) j else 0
     | Sum.inr (j, true), r, z =>
-        if r.1 = 0 then δ_loc + A (z ∘ Sum.inr, 0) j
-        else if r.1 = 1 then A (0, 1) j else 0
+        if r.val = 0 then δ_loc + A (z ∘ Sum.inr, 0) j
+        else if r.val = 1 then A (0, 1) j else 0
   have hcoeff_an : ∀ l r,
       AnalyticOnNhd ℝ (coeffFn l r) (closedBall (Sum.elim a₀ 0) r₀) := by
     rintro (i | ⟨j, b⟩) r
     · dsimp only [coeffFn]
       split_ifs with h1 h2
-      · exact hc_an_cb i ⟨r.1, h1⟩
+      · exact hc_an_cb i ⟨r.val, h1⟩
       · exact analyticOnNhd_const
       · exact analyticOnNhd_const
     · let linJ : (Fin p ⊕ Fin k → ℝ) →L[ℝ] ℝ :=
@@ -498,79 +498,79 @@ private theorem exists_termFun_local_nondeg_skolem {k p m : ℕ}
         · exact analyticOnNhd_const
         · exact analyticOnNhd_const
   have heval_inl : ∀ (i : Fin m) (z : Fin p ⊕ Fin k → ℝ) (t : ℝ),
-      (∑ r : Fin (D + 1), coeffFn (Sum.inl i) r z * t ^ r.1) =
+      (∑ r : Fin (D + 1), coeffFn (Sum.inl i) r z * t ^ r.val) =
         (TauCeti.Polynomial.monicOfCoeff (fun l ↦ c i l z)).eval t := by
     intro i z t
     rw [TauCeti.Polynomial.eval_monicOfCoeff]
     have hdi : d i < D + 1 := Nat.lt_succ_of_le (hd_le_D i)
     let r_top : Fin (D + 1) := ⟨d i, hdi⟩
-    have hsplit : ∑ r : Fin (D + 1), coeffFn (Sum.inl i) r z * t ^ r.1 =
-        coeffFn (Sum.inl i) r_top z * t ^ r_top.1 +
-          ∑ r ∈ Finset.univ.filter (fun r : Fin (D + 1) ↦ r.1 < d i),
-            coeffFn (Sum.inl i) r z * t ^ r.1 := by
-      have hnotin : r_top ∉ Finset.univ.filter (fun r : Fin (D + 1) ↦ r.1 < d i) := by
+    have hsplit : ∑ r : Fin (D + 1), coeffFn (Sum.inl i) r z * t ^ r.val =
+        coeffFn (Sum.inl i) r_top z * t ^ r_top.val +
+          ∑ r ∈ Finset.univ.filter (fun r : Fin (D + 1) ↦ r.val < d i),
+            coeffFn (Sum.inl i) r z * t ^ r.val := by
+      have hnotin : r_top ∉ Finset.univ.filter (fun r : Fin (D + 1) ↦ r.val < d i) := by
         simp [r_top]
       have hins := Finset.sum_insert
-        (f := fun r : Fin (D + 1) ↦ coeffFn (Sum.inl i) r z * t ^ r.1) hnotin
+        (f := fun r : Fin (D + 1) ↦ coeffFn (Sum.inl i) r z * t ^ r.val) hnotin
       rw [← hins]
       refine (Finset.sum_subset (Finset.subset_univ _) fun r _ hr ↦ ?_).symm
       simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and, not_or,
         not_lt] at hr
-      have hne : r.1 ≠ d i := fun h ↦ hr.1 (Fin.ext h)
-      have hnotlt : ¬ r.1 < d i := not_lt.2 hr.2
+      have hne : r.val ≠ d i := fun h ↦ hr.1 (Fin.ext h)
+      have hnotlt : ¬ r.val < d i := not_lt.2 hr.2
       simp only [coeffFn, hnotlt, ↓reduceDIte, hne, ↓reduceIte, zero_mul]
     rw [hsplit]
-    have htop : coeffFn (Sum.inl i) r_top z * t ^ r_top.1 = t ^ d i := by
+    have htop : coeffFn (Sum.inl i) r_top z * t ^ r_top.val = t ^ d i := by
       simp [coeffFn, r_top]
     rw [htop]
     congr 1
-    refine Finset.sum_bij (fun r hr ↦ (⟨r.1, (Finset.mem_filter.1 hr).2⟩ : Fin (d i)))
+    refine Finset.sum_bij (fun r hr ↦ (⟨r.val, (Finset.mem_filter.1 hr).2⟩ : Fin (d i)))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun r₁ _ r₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun l _ ↦ ⟨⟨l.1, lt_of_lt_of_le l.2 (Nat.le_succ_of_le (hd_le_D i))⟩,
-        Finset.mem_filter.2 ⟨Finset.mem_univ _, l.2⟩, rfl⟩)
+      (fun l _ ↦ ⟨⟨l.val, lt_of_lt_of_le l.isLt (Nat.le_succ_of_le (hd_le_D i))⟩,
+        Finset.mem_filter.2 ⟨Finset.mem_univ _, l.isLt⟩, rfl⟩)
       (fun r hr ↦ by
-        have hlt : r.1 < d i := (Finset.mem_filter.1 hr).2
+        have hlt : r.val < d i := (Finset.mem_filter.1 hr).2
         simp [coeffFn, hlt])
   have heval_inr_false : ∀ (j : Fin (k + 1)) (z : Fin p ⊕ Fin k → ℝ) (t : ℝ),
-      (∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.1) =
+      (∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.val) =
         δ_loc - A (z ∘ Sum.inr, t) j := by
     intro j z t
     let r0 : Fin (D + 1) := ⟨0, Nat.succ_pos D⟩
     let r1 : Fin (D + 1) := ⟨1, Nat.lt_succ_of_le h1_le_D⟩
     have h01 : r0 ≠ r1 := fun h ↦ Nat.zero_ne_one (congrArg Fin.val h)
-    have hsum : ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.1 =
+    have hsum : ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.val =
         coeffFn (Sum.inr (j, false)) r0 z * t ^ 0 +
           coeffFn (Sum.inr (j, false)) r1 z * t ^ 1 := by
       have hsub : ∑ r ∈ ({r0, r1} : Finset (Fin (D + 1))),
-            coeffFn (Sum.inr (j, false)) r z * t ^ r.1 =
-          ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.1 :=
+            coeffFn (Sum.inr (j, false)) r z * t ^ r.val =
+          ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, false)) r z * t ^ r.val :=
         Finset.sum_subset (Finset.subset_univ _) fun r _ hr ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hr
-          have hne0 : r.1 ≠ 0 := fun h ↦ hr.1 (Fin.ext h)
-          have hne1 : r.1 ≠ 1 := fun h ↦ hr.2 (Fin.ext h)
+          have hne0 : r.val ≠ 0 := fun h ↦ hr.1 (Fin.ext h)
+          have hne1 : r.val ≠ 1 := fun h ↦ hr.2 (Fin.ext h)
           simp only [coeffFn, hne0, ↓reduceIte, hne1, zero_mul]
       rw [← hsub, Finset.sum_pair h01]
     rw [hsum, cle_coord_affine_t A (z ∘ Sum.inr) t j]
     simp [coeffFn, r0, r1]
     ring
   have heval_inr_true : ∀ (j : Fin (k + 1)) (z : Fin p ⊕ Fin k → ℝ) (t : ℝ),
-      (∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.1) =
+      (∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.val) =
         δ_loc + A (z ∘ Sum.inr, t) j := by
     intro j z t
     let r0 : Fin (D + 1) := ⟨0, Nat.succ_pos D⟩
     let r1 : Fin (D + 1) := ⟨1, Nat.lt_succ_of_le h1_le_D⟩
     have h01 : r0 ≠ r1 := fun h ↦ Nat.zero_ne_one (congrArg Fin.val h)
-    have hsum : ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.1 =
+    have hsum : ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.val =
         coeffFn (Sum.inr (j, true)) r0 z * t ^ 0 +
           coeffFn (Sum.inr (j, true)) r1 z * t ^ 1 := by
       have hsub : ∑ r ∈ ({r0, r1} : Finset (Fin (D + 1))),
-            coeffFn (Sum.inr (j, true)) r z * t ^ r.1 =
-          ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.1 :=
+            coeffFn (Sum.inr (j, true)) r z * t ^ r.val =
+          ∑ r : Fin (D + 1), coeffFn (Sum.inr (j, true)) r z * t ^ r.val :=
         Finset.sum_subset (Finset.subset_univ _) fun r _ hr ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hr
-          have hne0 : r.1 ≠ 0 := fun h ↦ hr.1 (Fin.ext h)
-          have hne1 : r.1 ≠ 1 := fun h ↦ hr.2 (Fin.ext h)
+          have hne0 : r.val ≠ 0 := fun h ↦ hr.1 (Fin.ext h)
+          have hne1 : r.val ≠ 1 := fun h ↦ hr.2 (Fin.ext h)
           simp only [coeffFn, hne0, ↓reduceIte, hne1, zero_mul]
       rw [← hsub, Finset.sum_pair h01]
     rw [hsum, cle_coord_affine_t A (z ∘ Sum.inr) t j]
@@ -580,12 +580,12 @@ private theorem exists_termFun_local_nondeg_skolem {k p m : ℕ}
   let CoeffIdx := SIdx × Fin (D + 1)
   let E : (SIdx → SignType) → Set (CoeffIdx → ℝ) := fun σ ↦
     {α | ∃ t : ℝ, t ∈ Icc (-η) η ∧
-      ∀ l : SIdx, SignType.sign (∑ r : Fin (D + 1), α (l, r) * t ^ r.1) = σ l}
+      ∀ l : SIdx, SignType.sign (∑ r : Fin (D + 1), α (l, r) * t ^ r.val) = σ l}
   have hE_semi : ∀ σ : SIdx → SignType, TauCeti.IsSemialgebraic (E σ) := by
     intro σ
     let p_t : MvPolynomial (CoeffIdx ⊕ Unit) ℝ := MvPolynomial.X (Sum.inr ())
     let P_poly : SIdx → MvPolynomial (CoeffIdx ⊕ Unit) ℝ := fun l ↦
-      ∑ r : Fin (D + 1), MvPolynomial.X (Sum.inl (l, r)) * p_t ^ r.1
+      ∑ r : Fin (D + 1), MvPolynomial.X (Sum.inl (l, r)) * p_t ^ r.val
     let s_σ : Set (CoeffIdx ⊕ Unit → ℝ) :=
       ({v | MvPolynomial.eval v (MvPolynomial.C (-η)) ≤ MvPolynomial.eval v p_t} ∩
         {v | MvPolynomial.eval v p_t ≤ MvPolynomial.eval v (MvPolynomial.C η)}) ∩
@@ -672,7 +672,7 @@ private theorem exists_termFun_local_nondeg_skolem {k p m : ℕ}
   set t := (A.symm y).2
   have hAut : A (u, t) = y := A.apply_symm_apply y
   let σ : SIdx → SignType := fun l ↦
-    SignType.sign (∑ r : Fin (D + 1), coeffFn l r (Sum.elim a u) * t ^ r.1)
+    SignType.sign (∑ r : Fin (D + 1), coeffFn l r (Sum.elim a u) * t ^ r.val)
   have hα_in_E : (fun cr : CoeffIdx ↦ coeffFn cr.1 cr.2 (Sum.elim a u)) ∈ E σ :=
     ⟨t, ht_Icc, fun _ ↦ rfl⟩
   let a_hat : Fin p → ℝ := fun i ↦ r₀⁻¹ * (a i - a₀ i)
@@ -709,7 +709,7 @@ private theorem exists_termFun_local_nondeg_skolem {k p m : ℕ}
       ∀ l r, a_poly idx_u (eS l) r a = coeffFn l r (Sum.elim a u') := fun l r ↦ by
     simpa [a_poly] using hcoeffTerm_eq l r a ha u' hu'_cb
   have hsign_all : ∀ l : SIdx,
-      SignType.sign (∑ r : Fin (D + 1), coeffFn l r (Sum.elim a u') * t' ^ r.1) = σ l := by
+      SignType.sign (∑ r : Fin (D + 1), coeffFn l r (Sum.elim a u') * t' ^ r.val) = σ l := by
     intro l
     have h1 := ht'_sign (eS l)
     simp_rw [hcoeff_match l] at h1
@@ -821,13 +821,13 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
           (∀ idx j, IsTermFun (anPowerFamily ⊥) (w_B idx j)) ∧
           (∀ x ∈ ball (0 : Fin n → ℝ) ε_B, ∀ y ∈ ball (0 : Fin (k + 1) → ℝ) δ_B,
             (∀ i : Fin s, i ∉ B.1 → ∀ l : Fin (L i), c i l x = 0) →
-            (∀ i : B.1, c i.1 (B.2 i) x ≠ 0 ∧
-              ∀ l : Fin (L i.1), |c i.1 l x / c i.1 (B.2 i) x| ≤ 1) →
+            (∀ i : B.1, c i.val (B.2 i) x ≠ 0 ∧
+              ∀ l : Fin (L i.val), |c i.val l x / c i.val (B.2 i) x| ≤ 1) →
             ∃ idx : Fin M_B,
               ∀ i : Fin s,
                 SignType.sign (g i (x, fun j ↦ w_B idx j x)) = SignType.sign (g i (x, y))) := by
     rintro ⟨I, l₀⟩
-    let ParamIdx := Fin n ⊕ (Σ i : I, Fin (L i.1))
+    let ParamIdx := Fin n ⊕ (Σ i : I, Fin (L i.val))
     let eP : ParamIdx ≃ Fin (Fintype.card ParamIdx) := Fintype.equivFin ParamIdx
     let eI : I ≃ Fin (Fintype.card I) := Fintype.equivFin I
     let G_I :
@@ -835,11 +835,11 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
           (Fin (Fintype.card ParamIdx) → ℝ) × (Fin (k + 1) → ℝ) → ℝ :=
       fun idx_i q ↦
         let i := eI.symm idx_i
-        ∑ l : Fin (L i.1),
-          q.1 (eP (Sum.inr ⟨i, l⟩)) * h i.1 l (fun j ↦ q.1 (eP (Sum.inl j)), q.2)
+        ∑ l : Fin (L i.val),
+          q.1 (eP (Sum.inr ⟨i, l⟩)) * h i.val l (fun j ↦ q.1 (eP (Sum.inl j)), q.2)
     let W_I : Set (Fin (Fintype.card ParamIdx) → ℝ) :=
       {a | (∀ j : Fin n, a (eP (Sum.inl j)) = 0) ∧
-        (∀ (i : I) (l : Fin (L i.1)), |a (eP (Sum.inr ⟨i, l⟩))| ≤ 1) ∧
+        (∀ (i : I) (l : Fin (L i.val)), |a (eP (Sum.inr ⟨i, l⟩))| ≤ 1) ∧
         (∀ i : I, a (eP (Sum.inr ⟨i, l₀ i⟩)) = 1)}
     have hW_sub : W_I ⊆ unitCube (Fintype.card ParamIdx) := by
       intro a ha m _
@@ -853,7 +853,7 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
     have hW_closed : IsClosed W_I := by
       have hEq : W_I =
           (⋂ j : Fin n, {a | a (eP (Sum.inl j)) = 0}) ∩
-          (⋂ p : (Σ i : I, Fin (L i.1)), {a | |a (eP (Sum.inr p))| ≤ 1}) ∩
+          (⋂ p : (Σ i : I, Fin (L i.val)), {a | |a (eP (Sum.inr p))| ≤ 1}) ∩
           (⋂ i : I, {a | a (eP (Sum.inr ⟨i, l₀ i⟩)) = 1}) := by
         ext a
         simp only [W_I, mem_ofPred_eq, mem_inter_iff, mem_iInter, Sigma.forall, and_assoc]
@@ -882,9 +882,9 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
       have hcoord : AnalyticAt ℝ
           (fun q : (Fin (Fintype.card ParamIdx) → ℝ) × (Fin (k + 1) → ℝ) ↦
             q.1 (eP (Sum.inr ⟨i, l⟩))) (a₀, 0) := coordCLM.analyticAt (a₀, 0)
-      have hh0 : AnalyticAt ℝ (h i.1 l) (0, 0) :=
-        hh_an i.1 l (0, 0)
-          ⟨mem_closedBall_self (hε_i i.1).le, mem_closedBall_self (hδ_i i.1).le⟩
+      have hh0 : AnalyticAt ℝ (h i.val l) (0, 0) :=
+        hh_an i.val l (0, 0)
+          ⟨mem_closedBall_self (hε_i i.val).le, mem_closedBall_self (hδ_i i.val).le⟩
       exact hcoord.fun_mul (hh0.comp_of_eq (projMap.analyticAt (a₀, 0)) (by simp [hx0]))
     have hG_nd : ∀ a₀ ∈ W_I, ∀ idx_i,
         ¬ (fun y ↦ G_I idx_i (a₀, y)) =ᶠ[𝓝 (0 : Fin (k + 1) → ℝ)] 0 := by
@@ -892,17 +892,17 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
       let i := eI.symm idx_i
       have hx0 : (fun j : Fin n ↦ a₀ (eP (Sum.inl j))) = 0 := funext ha₀.1
       have hEq : (fun y ↦ G_I idx_i (a₀, y)) =
-          fun y ↦ ∑ l : Fin (L i.1), a₀ (eP (Sum.inr ⟨i, l⟩)) * h i.1 l (0, y) := by
+          fun y ↦ ∑ l : Fin (L i.val), a₀ (eP (Sum.inr ⟨i, l⟩)) * h i.val l (0, y) := by
         funext y; simp [G_I, i, hx0]
       rw [hEq]
-      exact hlin_ind i.1 (fun l ↦ a₀ (eP (Sum.inr ⟨i, l⟩)))
+      exact hlin_ind i.val (fun l ↦ a₀ (eP (Sum.inr ⟨i, l⟩)))
         ⟨l₀ i, by rw [ha₀.2.2 i]; exact one_ne_zero⟩
     -- Cover compact `W_I` by finitely many non-degenerate local balls.
     choose r_a δ_loc hr_a hδ_loc hδ_loc_le M_loc w_loc hw_loc_term hw_loc_spec using
       fun a₀ : W_I ↦ exists_termFun_local_nondeg_skolem ih hδ_f_pos G_I
-        (hG_at a₀.1 a₀.2) (hG_nd a₀.1 a₀.2)
+        (hG_at a₀.val a₀.property) (hG_nd a₀.val a₀.property)
     obtain ⟨F_I, hF_cover⟩ := hW_compact.elim_finite_subcover
-      (fun a₀ : W_I ↦ ball a₀.1 (r_a a₀)) (fun _ ↦ isOpen_ball)
+      (fun a₀ : W_I ↦ ball a₀.val (r_a a₀)) (fun _ ↦ isOpen_ball)
       (fun a ha ↦ mem_iUnion.2 ⟨⟨a, ha⟩, mem_ball_self (hr_a ⟨a, ha⟩)⟩)
     let ε_B : ℝ := (F_I.image r_a ∪ {ε_f}).min' (by simp)
     let δ_B : ℝ := (F_I.image δ_loc ∪ {δ_f}).min' (by simp)
@@ -928,25 +928,25 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
     let aTerm : Fin (Fintype.card ParamIdx) → (Fin n → ℝ) → ℝ := fun m x ↦
       match eP.symm m with
       | Sum.inl j => x j
-      | Sum.inr ⟨i, l⟩ => cTerm i.1 l x / cTerm i.1 (l₀ i) x
+      | Sum.inr ⟨i, l⟩ => cTerm i.val l x / cTerm i.val (l₀ i) x
     have haTerm_term : ∀ m, IsTermFun (anPowerFamily ⊥) (aTerm m) := fun m ↦ by
       dsimp only [aTerm]
       cases hm : eP.symm m with
       | inl j => exact IsTermFun.proj j
-      | inr p => exact isTermFun_div (hcTerm_term p.1.1 p.2) (hcTerm_term p.1.1 (l₀ p.1))
-    let LocIdx := Σ a₀ : F_I, Fin (M_loc a₀.1)
+      | inr p => exact isTermFun_div (hcTerm_term p.1.val p.2) (hcTerm_term p.1.val (l₀ p.1))
+    let LocIdx := Σ a₀ : F_I, Fin (M_loc a₀.val)
     let eLoc : LocIdx ≃ Fin (Fintype.card LocIdx) := Fintype.equivFin LocIdx
     let w_B : Fin (Fintype.card LocIdx) → Fin (k + 1) → (Fin n → ℝ) → ℝ :=
       fun idx j x ↦
         let ⟨a₀, idx_l⟩ := eLoc.symm idx
-        w_loc a₀.1 idx_l j (fun m ↦ aTerm m x)
+        w_loc a₀.val idx_l j (fun m ↦ aTerm m x)
     have hw_B_term : ∀ idx j, IsTermFun (anPowerFamily ⊥) (w_B idx j) := by
       intro idx j
       rcases hidx : eLoc.symm idx with ⟨a₀, idx_l⟩
-      have hEq : w_B idx j = fun x ↦ w_loc a₀.1 idx_l j (fun m ↦ aTerm m x) := by
+      have hEq : w_B idx j = fun x ↦ w_loc a₀.val idx_l j (fun m ↦ aTerm m x) := by
         funext x; simp [w_B, hidx]
       rw [hEq]
-      exact isTFun_comp (hw_loc_term a₀.1 idx_l j) haTerm_term
+      exact isTFun_comp (hw_loc_term a₀.val idx_l j) haTerm_term
     refine ⟨ε_B, δ_B, hε_B_pos, hε_B_le_f, hδ_B_pos, hδ_B_le_f,
       Fintype.card LocIdx, w_B, hw_B_term, ?_⟩
     intro x hx y hy hzero_out hnorm_in
@@ -958,7 +958,7 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
     let a_0 : Fin (Fintype.card ParamIdx) → ℝ := fun m ↦
       match eP.symm m with
       | Sum.inl _ => 0
-      | Sum.inr ⟨i, l⟩ => c i.1 l x / c i.1 (l₀ i) x
+      | Sum.inr ⟨i, l⟩ => c i.val l x / c i.val (l₀ i) x
     have ha_0_mem : a_0 ∈ W_I := by
       refine ⟨fun j ↦ ?_, fun i l ↦ ?_, fun i ↦ ?_⟩
       · simp [a_0]
@@ -967,23 +967,23 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
     have hcov := hF_cover ha_0_mem
     simp only [mem_iUnion, exists_prop] at hcov
     obtain ⟨c₀, hc₀_mem, ha_0_ball⟩ := hcov
-    have ha_x_cb : a_x ∈ closedBall c₀.1 (r_a c₀) := by
+    have ha_x_cb : a_x ∈ closedBall c₀.val (r_a c₀) := by
       rw [mem_closedBall, dist_eq_norm, pi_norm_le_iff_of_nonneg (hr_a c₀).le]
       intro m
       rw [Pi.sub_apply]
       rcases hm : eP.symm m with j | ⟨i, l⟩
       · have heq : m = eP (Sum.inl j) := by rw [← hm, Equiv.apply_symm_apply]
-        have hc0j : c₀.1 m = 0 := by rw [heq]; exact c₀.2.1 j
+        have hc0j : c₀.val m = 0 := by rw [heq]; exact c₀.property.1 j
         have haxj : a_x m = x j := by simp [a_x, aTerm, hm]
         rw [haxj, hc0j, sub_zero]
         have hxj : ‖x j‖ < ε_B :=
           (norm_le_pi_norm x j).trans_lt (mem_ball_zero_iff.1 hx)
         exact hxj.le.trans (hε_B_le_r c₀ hc₀_mem)
       · have ha0m : a_0 m = a_x m := by
-          simp [a_0, a_x, aTerm, hm, hcTerm_eq i.1 l hx_cb, hcTerm_eq i.1 (l₀ i) hx_cb]
+          simp [a_0, a_x, aTerm, hm, hcTerm_eq i.val l hx_cb, hcTerm_eq i.val (l₀ i) hx_cb]
         rw [← ha0m]
-        have hlt : ‖a_0 m - c₀.1 m‖ < r_a c₀ :=
-          (norm_le_pi_norm (a_0 - c₀.1) m).trans_lt (by simpa [dist_eq_norm] using ha_0_ball)
+        have hlt : ‖a_0 m - c₀.val m‖ < r_a c₀ :=
+          (norm_le_pi_norm (a_0 - c₀.val) m).trans_lt (by simpa [dist_eq_norm] using ha_0_ball)
         exact hlt.le
     have hy_loc : y ∈ closedBall (0 : Fin (k + 1) → ℝ) (δ_loc c₀) :=
       ball_subset_closedBall (ball_subset_ball (hδ_B_le_loc c₀ hc₀_mem) hy)
@@ -1069,16 +1069,16 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
   intro x hx y hy
   -- Pick `(I_x, l₀_x)` maximizing `|c i l x|` for each `i` with some nonzero `c i l x`.
   let I_x : Finset (Fin s) := Finset.univ.filter fun i ↦ ∃ l : Fin (L i), c i l x ≠ 0
-  have hmax : ∀ i : I_x, ∃ l₀ : Fin (L i.1), c i.1 l₀ x ≠ 0 ∧
-      ∀ l : Fin (L i.1), |c i.1 l x| ≤ |c i.1 l₀ x| := by
+  have hmax : ∀ i : I_x, ∃ l₀ : Fin (L i.val), c i.val l₀ x ≠ 0 ∧
+      ∀ l : Fin (L i.val), |c i.val l x| ≤ |c i.val l₀ x| := by
     intro i
-    obtain ⟨l₁, hl₁⟩ := (Finset.mem_filter.1 i.2).2
-    have hne : (Finset.univ : Finset (Fin (L i.1))).Nonempty := ⟨l₁, Finset.mem_univ l₁⟩
+    obtain ⟨l₁, hl₁⟩ := (Finset.mem_filter.1 i.property).2
+    have hne : (Finset.univ : Finset (Fin (L i.val))).Nonempty := ⟨l₁, Finset.mem_univ l₁⟩
     obtain ⟨l₀, _, hl₀_max⟩ :=
-      Finset.exists_max_image Finset.univ (fun l ↦ |c i.1 l x|) hne
-    have hl₀_ne : c i.1 l₀ x ≠ 0 := by
+      Finset.exists_max_image Finset.univ (fun l ↦ |c i.val l x|) hne
+    have hl₀_ne : c i.val l₀ x ≠ 0 := by
       intro h0
-      have hle : |c i.1 l₁ x| ≤ 0 := by simpa [h0] using hl₀_max l₁ (Finset.mem_univ l₁)
+      have hle : |c i.val l₁ x| ≤ 0 := by simpa [h0] using hl₀_max l₁ (Finset.mem_univ l₁)
       exact hl₁ (abs_eq_zero.1 (le_antisymm hle (abs_nonneg _)))
     exact ⟨l₀, hl₀_ne, fun l ↦ hl₀_max l (Finset.mem_univ l)⟩
   choose l₀_x hl₀_ne hl₀_max using hmax
@@ -1087,8 +1087,8 @@ private theorem exists_termFun_local_skolem {k n s : ℕ}
     intro i hi l
     simp only [I_x, Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hi
     exact hi l
-  have hnorm_in : ∀ i : I_x, c i.1 (l₀_x i) x ≠ 0 ∧
-      ∀ l : Fin (L i.1), |c i.1 l x / c i.1 (l₀_x i) x| ≤ 1 := fun i ↦
+  have hnorm_in : ∀ i : I_x, c i.val (l₀_x i) x ≠ 0 ∧
+      ∀ l : Fin (L i.val), |c i.val l x / c i.val (l₀_x i) x| ≤ 1 := fun i ↦
     ⟨hl₀_ne i, fun l ↦ by
       rw [abs_div]
       exact (div_le_one (abs_pos.2 (hl₀_ne i))).2 (hl₀_max i l)⟩
@@ -1158,58 +1158,58 @@ theorem exists_termFun_cube_skolem {n k s : ℕ}
         ∃ (ε δ : ℝ), 0 < ε ∧ 0 < δ ∧
           ∃ (M_p : ℕ) (w_p : Fin M_p → Fin (k + 1) → (Fin n → ℝ) → ℝ),
             (∀ idx j, IsTermFun (anPowerFamily ⊥) (w_p idx j)) ∧
-            (∀ x ∈ ball p.1.1 ε, ∀ y ∈ ball p.1.2 δ,
+            (∀ x ∈ ball p.val.1 ε, ∀ y ∈ ball p.val.2 δ,
               ∃ idx : Fin M_p,
                 ∀ l : Fin (Fintype.card AugIdx),
                   SignType.sign (f_aug l (x, fun j ↦ w_p idx j x)) =
                     SignType.sign (f_aug l (x, y))) := by
       intro p
       let g_p : Fin (Fintype.card AugIdx) → (Fin n → ℝ) × (Fin (k + 1) → ℝ) → ℝ :=
-        fun l q ↦ f_aug l (p.1.1 + q.1, p.1.2 + q.2)
+        fun l q ↦ f_aug l (p.val.1 + q.1, p.val.2 + q.2)
       have hg_p_an : ∀ l, AnalyticAt ℝ (g_p l) (0, 0) := fun l ↦
-        (hf_aug_an l p.1 p.2).comp_of_eq
+        (hf_aug_an l p.val p.property).comp_of_eq
           ((analyticAt_const.add analyticAt_fst).prod (analyticAt_const.add analyticAt_snd))
           (by simp)
       obtain ⟨ε, δ, hε, hδ, M_p, w₀, hw₀_term, hw₀_spec⟩ :=
         exists_termFun_local_skolem ih g_p hg_p_an
       let w_p : Fin M_p → Fin (k + 1) → (Fin n → ℝ) → ℝ := fun idx j x ↦
-        p.1.2 j + w₀ idx j (x - p.1.1)
+        p.val.2 j + w₀ idx j (x - p.val.1)
       have hw_p_term : ∀ idx j, IsTermFun (anPowerFamily ⊥) (w_p idx j) := fun idx j ↦
-        (IsTermFun.const (p.1.2 j)).add
+        (IsTermFun.const (p.val.2 j)).add
           (isTFun_comp (hw₀_term idx j) fun i ↦
-            isTFun_sub (IsTermFun.proj i) (IsTermFun.const (p.1.1 i)))
+            isTFun_sub (IsTermFun.proj i) (IsTermFun.const (p.val.1 i)))
       refine ⟨ε, δ, hε, hδ, M_p, w_p, hw_p_term, fun x hx y hy ↦ ?_⟩
-      have hdx : x - p.1.1 ∈ ball (0 : Fin n → ℝ) ε := by
+      have hdx : x - p.val.1 ∈ ball (0 : Fin n → ℝ) ε := by
         simpa [mem_ball, dist_eq_norm] using hx
-      have hdy : y - p.1.2 ∈ ball (0 : Fin (k + 1) → ℝ) δ := by
+      have hdy : y - p.val.2 ∈ ball (0 : Fin (k + 1) → ℝ) δ := by
         simpa [mem_ball, dist_eq_norm] using hy
-      obtain ⟨idx, hspec⟩ := hw₀_spec (x - p.1.1) hdx (y - p.1.2) hdy
+      obtain ⟨idx, hspec⟩ := hw₀_spec (x - p.val.1) hdx (y - p.val.2) hdy
       refine ⟨idx, fun l ↦ ?_⟩
       have h := hspec l
-      have hx' : p.1.1 + (x - p.1.1) = x := add_sub_cancel p.1.1 x
-      have hy' : p.1.2 + (y - p.1.2) = y := add_sub_cancel p.1.2 y
-      have hw' : p.1.2 + (fun j ↦ w₀ idx j (x - p.1.1)) = fun j ↦ w_p idx j x := by
+      have hx' : p.val.1 + (x - p.val.1) = x := add_sub_cancel p.val.1 x
+      have hy' : p.val.2 + (y - p.val.2) = y := add_sub_cancel p.val.2 y
+      have hw' : p.val.2 + (fun j ↦ w₀ idx j (x - p.val.1)) = fun j ↦ w_p idx j x := by
         ext j; rfl
       simpa [g_p, hx', hy', hw'] using h
     choose ε δ hε hδ M_p w_p hw_p_term hw_p_spec using hlocal
     have hcomp : IsCompact (unitCube n ×ˢ unitCube (k + 1)) :=
       (isCompact_univ_pi fun _ ↦ isCompact_Icc).prod (isCompact_univ_pi fun _ ↦ isCompact_Icc)
     obtain ⟨F, hF_cov⟩ := hcomp.elim_finite_subcover
-      (fun p : Cube ↦ ball p.1.1 (ε p) ×ˢ ball p.1.2 (δ p))
+      (fun p : Cube ↦ ball p.val.1 (ε p) ×ˢ ball p.val.2 (δ p))
       (fun p ↦ isOpen_ball.prod isOpen_ball)
       (fun q hq ↦ mem_iUnion.2
         ⟨⟨q, hq⟩, mem_ball_self (hε ⟨q, hq⟩), mem_ball_self (hδ ⟨q, hq⟩)⟩)
-    let AllIdx := Σ p : F, Fin (M_p p.1)
+    let AllIdx := Σ p : F, Fin (M_p p.val)
     let eAll : AllIdx ≃ Fin (Fintype.card AllIdx) := Fintype.equivFin AllIdx
     let w : Fin (Fintype.card AllIdx) → Fin (k + 1) → (Fin n → ℝ) → ℝ := fun idx j x ↦
       let ⟨p, idx_p⟩ := eAll.symm idx
-      w_p p.1 idx_p j x
+      w_p p.val idx_p j x
     have hw_term : ∀ idx j, IsTermFun (anPowerFamily ⊥) (w idx j) := by
       intro idx j
       rcases hidx : eAll.symm idx with ⟨p, idx_p⟩
-      have hEq : w idx j = w_p p.1 idx_p j := by funext x; simp [w, hidx]
+      have hEq : w idx j = w_p p.val idx_p j := by funext x; simp [w, hidx]
       rw [hEq]
-      exact hw_p_term p.1 idx_p j
+      exact hw_p_term p.val idx_p j
     refine ⟨Fintype.card AllIdx, w, hw_term, fun x hx y hy ↦ ?_⟩
     have hcov := hF_cov (show (x, y) ∈ unitCube n ×ˢ unitCube (k + 1) from ⟨hx, hy⟩)
     simp only [mem_iUnion, exists_prop] at hcov

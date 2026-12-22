@@ -73,6 +73,8 @@ This module proves two exact algebraic identities for the Weyl Wigner distributi
   doi:10.1515/9781400882427.
 * M. Zworski, *Semiclassical Analysis*, Graduate Studies in Mathematics 138, AMS, 2012,
   doi:10.1090/gsm/138.
+* Sergey A. Ponomarenko, Morteza Hajati, *Wigner picture of partially coherent accelerating
+  beams*, arXiv:2601.11416 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

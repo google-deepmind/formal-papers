@@ -19,6 +19,11 @@ cyclically reduced.
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReduced.support_eq_of_isConj`,
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReduced.conj_decomp_of_syllableLength_le`,
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReduced.of_zpow`
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -34,7 +39,7 @@ section ConjugacyInvariance
 variable {V : Type*}
 
 private def invSyl (s : Syllable V) : Syllable V :=
-  (s.1, ⟨-s.2.1, neg_ne_zero.mpr s.2.2⟩)
+  (s.1, ⟨-s.2.val, neg_ne_zero.mpr s.2.property⟩)
 
 private def invWord (W : List (Syllable V)) : List (Syllable V) :=
   W.reverse.map invSyl
@@ -78,19 +83,22 @@ private lemma isReducedSyllableWord_invWord_iff {Γ : SimpleGraph V} {W : List (
     have hfst (t : ℕ) (ht : t < U.length) : ((invWord U)[t]'(hlen.symm ▸ ht)).1 =
         (U[U.length - 1 - t]'(by omega)).1 := by simp [invWord, invSyl]
     intro i j hij hv
-    have hi_lt : i.1 < U.length := hlen ▸ i.2; have hj_lt : j.1 < U.length := hlen ▸ j.2
-    have hij_nat : i.1 < j.1 := hij
-    have hv' : (U[U.length - 1 - j.1]'(by omega)).1 = (U[U.length - 1 - i.1]'(by omega)).1 :=
-      ((hfst j.1 hj_lt).symm.trans hv.symm).trans (hfst i.1 hi_lt)
-    obtain ⟨k', hik', hkj', _⟩ := hU ⟨U.length - 1 - j.1, by omega⟩ ⟨U.length - 1 - i.1, by omega⟩
-      (by change U.length - 1 - j.1 < U.length - 1 - i.1; omega) hv'
-    let k : Fin (invWord U).length := ⟨U.length - 1 - k'.1, by omega⟩
-    refine ⟨k, by change i.1 < U.length - 1 - k'.1; change k'.1 < U.length - 1 - i.1 at hkj'; omega,
-      by change U.length - 1 - k'.1 < j.1; change U.length - 1 - j.1 < k'.1 at hik'; omega, ?_⟩
+    have hi_lt : i.val < U.length := hlen ▸ i.isLt; have hj_lt : j.val < U.length := hlen ▸ j.isLt
+    have hij_nat : i.val < j.val := hij
+    have hv' : (U[U.length - 1 - j.val]'(by omega)).1 = (U[U.length - 1 - i.val]'(by omega)).1 :=
+      ((hfst j.val hj_lt).symm.trans hv.symm).trans (hfst i.val hi_lt)
+    obtain ⟨k', hik', hkj', _⟩ :=
+        hU ⟨U.length - 1 - j.val, by omega⟩ ⟨U.length - 1 - i.val, by omega⟩
+      (by change U.length - 1 - j.val < U.length - 1 - i.val; omega) hv'
+    let k : Fin (invWord U).length := ⟨U.length - 1 - k'.val, by omega⟩
+    refine ⟨k, by change i.val < U.length - 1 - k'.val; change k'.val < U.length - 1 -
+        i.val at hkj'; omega,
+      by change U.length - 1 - k'.val < j.val; change U.length - 1 -
+          j.val < k'.val at hik'; omega, ?_⟩
     have hk_eq : ((invWord U)[k]).1 = (U[k']).1 := by
-      simpa [k, show U.length - 1 - (U.length - 1 - k'.1) = k'.1 by omega] using
-        hfst (U.length - 1 - k'.1) (by omega)
-    rwa [show ((invWord U)[i]).1 = _ from hfst i.1 hi_lt, hk_eq, ← hv']
+      simpa [k, show U.length - 1 - (U.length - 1 - k'.val) = k'.val by omega] using
+        hfst (U.length - 1 - k'.val) (by omega)
+    rwa [show ((invWord U)[i]).1 = _ from hfst i.val hi_lt, hk_eq, ← hv']
   exact ⟨fun h ↦ by simpa using fwd h, fwd⟩
 
 private lemma isCyclicallyReducedSyllableWord_invWord_iff {Γ : SimpleGraph V}
@@ -151,7 +159,7 @@ private lemma conj_analysis_step {Γ : SimpleGraph V} {W Wh Wh' W₁ : List (Syl
   · split_ifs with hs_supp
     · exact Subgroup.mul_mem _ (by
         rw [mem_parabolicSubgroup_iff_support_subset, evalSyllableWord_singleton,
-          support_raagGen_zpow s.2.2]
+          support_raagGen_zpow s.2.property]
         simpa [hsupp₁] using hs_supp) hc'
     · exact hc'
   · split_ifs with hs_supp
@@ -160,7 +168,7 @@ private lemma conj_analysis_step {Γ : SimpleGraph V} {W Wh Wh' W₁ : List (Syl
         hs_mem.resolve_left hs_supp
       exact Subgroup.mul_mem _ (by
         rw [mem_parabolicSubgroup_iff_support_subset, evalSyllableWord_singleton,
-          support_raagGen_zpow s.2.2]
+          support_raagGen_zpow s.2.property]
         simpa [hsupp₁] using hsZ) hz'
   · rw [hsh_Wh'.evalSyllableWord_eq, evalSyllableWord_cons, ← evalSyllableWord_singleton, hWh'_cz]
     split_ifs with hs_supp
@@ -278,9 +286,9 @@ theorem isCyclicallyReduced_iff_forall_le_syllableLength_conj {Γ : SimpleGraph 
   · exfalso
     simp only [isCyclicallyReducedSyllableWord_iff, hW, true_and, not_forall, not_not] at hcyc
     obtain ⟨W', hsh, s, t, M, rfl, hst⟩ := hcyc
-    let h₀ := Γ.raagGen s.1 ^ s.2.1
+    let h₀ := Γ.raagGen s.1 ^ s.2.val
     have hx' : h₀⁻¹ * evalSyllableWord Γ W * h₀ =
-        evalSyllableWord Γ M * Γ.raagGen s.1 ^ (t.2.1 + s.2.1) := by
+        evalSyllableWord Γ M * Γ.raagGen s.1 ^ (t.2.val + s.2.val) := by
       rw [hsh.evalSyllableWord_eq]
       simp only [List.cons_append, evalSyllableWord_cons, evalSyllableWord_append,
         evalSyllableWord_nil, mul_one, h₀, hst, mul_assoc, inv_mul_cancel_left]
@@ -289,11 +297,11 @@ theorem isCyclicallyReduced_iff_forall_le_syllableLength_conj {Γ : SimpleGraph 
         syllableLength (evalSyllableWord Γ W) := by
       rw [syllableLength_evalSyllableWord_of_isReducedSyllableWord hW, hsh.length_eq]
       simp only [List.length_cons, List.length_append]
-      by_cases hsum : t.2.1 + s.2.1 = 0
+      by_cases hsum : t.2.val + s.2.val = 0
       · rw [hx', hsum, zpow_zero, mul_one]
         exact lt_of_le_of_lt (syllableLength_evalSyllableWord_le M) (by omega)
       · have hle : syllableLength (h₀⁻¹ * evalSyllableWord Γ W * h₀) ≤ M.length + 1 := by
-          rw [hx', ← evalSyllableWord_singleton Γ (s.1, ⟨t.2.1 + s.2.1, hsum⟩),
+          rw [hx', ← evalSyllableWord_singleton Γ (s.1, ⟨t.2.val + s.2.val, hsum⟩),
             ← evalSyllableWord_append]
           exact (syllableLength_evalSyllableWord_le _).trans (by simp)
         omega

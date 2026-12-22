@@ -50,6 +50,11 @@ This module develops the rooted worst-case graph pebbling theory extending
   `SimpleGraph.rootPebblingNumber_eq_sSup_blocking_add_one`
 - `SimpleGraph.add_one_le_rootPebblingNumber_of_blocking`,
   `SimpleGraph.two_pow_dist_le_rootPebblingNumber`
+
+## References
+
+* Lingwen Li, *Applying Hurlbert's Linear Optimization Technique to Establish Bounds on Pebbling
+  Numbers*, arXiv:2509.11024 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

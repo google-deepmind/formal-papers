@@ -18,6 +18,11 @@ evaluation height identities, and minimal linear-circuit Whitney connectivity.
 - `TauCeti.IsMinimalDependent`, `TauCeti.exists_isMinimalDependent_mem_both_of_inter_nonempty`,
   `TauCeti.exists_isMinimalDependent_mem_both_of_sum_eq_zero`,
   `TauCeti.exists_isMinimalDependent_mem_both_of_isNondegenerateHomogeneousSolution`.
+
+## References
+
+* Sebastian Heintze, *Asymptotics for Pillai's problem with polynomials*, arXiv:2112.07367
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -423,7 +428,7 @@ theorem extGlobalHeight_def (hF : IsFunctionField k F) (f : F) [Decidable (f = 0
     extGlobalHeight hF f =
       if hf : f = 0 then ⊤ else (globalHeight hF (Units.mk0 f hf) : WithTop ℕ) := by
   rw [extGlobalHeight]
-  congr
+  split_ifs <;> rfl
 
 @[simp]
 theorem extGlobalHeight_zero (hF : IsFunctionField k F) :
@@ -554,14 +559,14 @@ strict subset `(C : Set ι) \ {x}` for `x ∈ C`. -/
 def IsMinimalDependent (k : Type*) {ι F : Type*} [Field k] [AddCommGroup F] [Module k F]
     (v : ι → F) (C : Finset ι) : Prop :=
   ¬ LinearIndependent k (fun i : C ↦ v i) ∧
-    ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.1)
+    ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.val)
 
 /-- Definitional formula for `TauCeti.IsMinimalDependent`. -/
 theorem isMinimalDependent_def (k : Type*) {ι F : Type*} [Field k] [AddCommGroup F] [Module k F]
     (v : ι → F) (C : Finset ι) :
     IsMinimalDependent k v C =
       (¬ LinearIndependent k (fun i : C ↦ v i) ∧
-        ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.1)) := by
+        ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.val)) := by
   rw [IsMinimalDependent]
 
 @[simp, grind =]
@@ -569,7 +574,7 @@ theorem isMinimalDependent_iff (k : Type*) {ι F : Type*} [Field k] [AddCommGrou
     {v : ι → F} {C : Finset ι} :
     IsMinimalDependent k v C ↔
       (¬ LinearIndependent k (fun i : C ↦ v i) ∧
-        ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.1)) :=
+        ∀ x ∈ C, LinearIndependent k (fun i : ↥((C : Set ι) \ {x}) ↦ v i.val)) :=
   Iff.rfl
 
 private lemma isMinimalDependent_not_subset {k ι F : Type*} [Field k] [AddCommGroup F] [Module k F]
@@ -579,7 +584,7 @@ private lemma isMinimalDependent_not_subset {k ι F : Type*} [Field k] [AddCommG
     ¬ C₂ ⊆ C₁ := by
   intro hsub
   have hli : LinearIndependent k (fun i : C₂ ↦ v i) :=
-    (hC₁.2 x hx).comp (fun i : C₂ ↦ ⟨i.1, hsub i.2, fun h ↦ hx2 (h ▸ i.2)⟩)
+    (hC₁.2 x hx).comp (fun i : C₂ ↦ ⟨i.val, hsub i.property, fun h ↦ hx2 (h ▸ i.property)⟩)
       fun a b h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)
   exact hC₂.1 hli
 
@@ -589,23 +594,24 @@ private lemma linearIndependent_coe_finset_iff {k ι F : Type*} [Field k] [AddCo
       ∀ c : ι → k, ∑ i ∈ S, c i • v i = 0 → ∀ i ∈ S, c i = 0 := by
   classical
   rw [Fintype.linearIndependent_iff]
-  refine ⟨fun h c hsum i hi ↦ h (fun j ↦ c j.1)
+  refine ⟨fun h c hsum i hi ↦ h (fun j ↦ c j.val)
       (by rwa [Finset.sum_coe_sort S fun j ↦ c j • v j]) ⟨i, hi⟩,
     fun h g hg j ↦ ?_⟩
-  simpa [j.2] using h (fun i ↦ if hi : i ∈ S then g ⟨i, hi⟩ else 0)
+  simpa [j.property] using h (fun i ↦ if hi : i ∈ S then g ⟨i, hi⟩ else 0)
     (by
       rw [← Finset.sum_coe_sort S fun x ↦ (if hx : x ∈ S then g ⟨x, hx⟩ else 0) • v x]
       refine Eq.trans ?_ hg
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      simp [x.2]) j.1 j.2
+      simp [x.property]) j.val j.property
 
 private lemma linearIndependent_diff_singleton_iff {k ι F : Type*} [Field k] [AddCommGroup F]
     [Module k F] [DecidableEq ι] {v : ι → F} {C : Finset ι} {x : ι} :
-    LinearIndependent k (fun j : ↥((C : Set ι) \ {x}) ↦ v j.1) ↔
-      LinearIndependent k (fun j : ↥(C.erase x) ↦ v j.1) := by
+    LinearIndependent k (fun j : ↥((C : Set ι) \ {x}) ↦ v j.val) ↔
+      LinearIndependent k (fun j : ↥(C.erase x) ↦ v j.val) := by
   let e : ↥((C : Set ι) \ {x}) ≃ ↥(C.erase x) :=
-    { toFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2.2, j.2.1⟩⟩
-      invFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).2, (Finset.mem_erase.mp j.2).1⟩
+    { toFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property.2, j.property.1⟩⟩
+      invFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).2,
+        (Finset.mem_erase.mp j.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact ⟨fun h ↦ h.comp e.symm e.symm.injective, fun h ↦ h.comp e e.injective⟩
@@ -841,7 +847,7 @@ private lemma exists_relation_eq_zero_of_disjoint_circuits {k F ι : Type*} [Fie
     by_cases hempty : {i : ι | i ∉ R ∧ c i ≠ 0} = ∅
     · refine ih c hcR hc_sum ?_
       simp [hempty]
-    · obtain ⟨i₀, hi₀R, hci₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨i₀, hi₀R, hci₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
       obtain ⟨C, -, hcC, hi₀C, hC⟩ := exists_isMinimalDependent_subset_and_ne_zero_of_sum_eq_zero
         hc_sum (Finset.mem_univ i₀) hci₀
       have hCR_disj : ∀ x ∈ C, x ∉ R := fun x hxC hxR ↦

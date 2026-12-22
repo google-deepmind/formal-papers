@@ -37,6 +37,11 @@ positive/negative part decomposition, and the sharp Hilbert/Carleman `L²` bound
   `Complex.isRealHalfPlaneHardy_inv_add_one`,
   `Complex.not_isRealHalfPlaneHardy_I_mul_inv_add_one`,
   `Complex.not_isRealHalfPlaneHardy_const_one`.
+
+## References
+
+* Henry J. Brown, Yury Grabovsky, *On feasibility of extrapolation of completely monotone
+  functions*, arXiv:2401.15178 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ theorem halfPlaneLaplace_congr_ae {σ μ : ℝ → ℂ} (h : σ =ᵐ[volume.rest
 private lemma norm_exp_neg_sq (z : ℂ) :
     (fun t : ℝ ↦ ‖exp (-z * (t : ℂ))‖ ^ 2) =
       fun t : ℝ ↦ Real.exp ((-2 * z.re) * t) := by
-  ext t; rw [norm_exp, ← Real.exp_nat_mul]
+  ext t; rw [norm_exp, ← Real.exp_natCast_mul]
   simp only [neg_mul, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero, neg_re, Nat.cast_ofNat]
   ring_nf
 private lemma memLp_exp_neg_Ioi {z : ℂ} (hz : z ∈ openRightHalfPlane) :
@@ -205,8 +210,8 @@ theorem differentiableOn_halfPlaneLaplace {σ : ℝ → ℂ}
       rw [div_mul_eq_mul_div, le_div_iff₀ hz0]; linarith [Real.add_one_le_exp ((z₀.re / 4) * t)]
     have ht2 : t ^ 2 ≤ (4 / z₀.re) ^ 2 * Real.exp ((z₀.re / 2) * t) :=
       (pow_le_pow_left₀ ht.le ht_le 2).trans_eq
-        (by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring)
-    rw [Real.norm_of_nonneg (sq_nonneg _), hw_norm ht, mul_pow, ← Real.exp_nat_mul]
+        (by rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring)
+    rw [Real.norm_of_nonneg (sq_nonneg _), hw_norm ht, mul_pow, ← Real.exp_natCast_mul]
     exact (mul_le_mul_of_nonneg_right ht2 (Real.exp_pos _).le).trans_eq
       (by rw [mul_assoc, ← Real.exp_add]; congr 2; ring)
   have hderiv := hasDerivAt_integral_of_dominated_loc_of_deriv_le
@@ -291,7 +296,7 @@ theorem integral_norm_halfPlaneLaplace_sq_vertical {σ : ℝ → ℂ}
     refine integral_congr_ae (ae_of_all _ fun t ↦ ?_); dsimp only
     by_cases ht : t ∈ Ioi (0 : ℝ)
     · simp only [dampedSlice, indicator_of_mem ht, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul, mul_comm]
+        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul, mul_comm]
       congr 2; ring
     · simp [dampedSlice, ht]
   rw [hscale, ← mul_assoc, inv_mul_cancel₀ Real.two_pi_pos.ne', one_mul, hsq, hrhs]
@@ -586,7 +591,7 @@ theorem ae_eq_zero_Ioi_of_forall_halfPlaneLaplace_eq_zero {σ : ℝ → ℂ}
       filter_upwards [(ae_restrict_iff' measurableSet_Ioi).mp h_ae] with t ht htm
       simp only [g, abs_neg, abs_of_pos (Real.exp_pos _), Real.log_exp, neg_neg,
         Complex.coe_algebraMap, Complex.real_smul, Complex.ofReal_exp, ofReal_neg]
-      rw [← ht htm, ← Complex.exp_nat_mul]
+      rw [← ht htm, ← exp_natCast_mul]
       calc cexp (-(t : ℂ)) * (cexp ((n : ℂ) * -(t : ℂ)) * σ t)
           = σ t * (cexp (-(t : ℂ)) * cexp ((n : ℂ) * -(t : ℂ))) := by ring
         _ = σ t * cexp (-(((n + 1 : ℝ) : ℂ) * (t : ℂ))) := by
@@ -819,7 +824,7 @@ private lemma fourierInv_boundary_ae_zero_Iio {F : ℂ → ℂ} (hF : IsInHalfPl
         memLp_two_iff_integrable_sq_norm (Continuous.aestronglyMeasurable (by fun_prop)),
         show (fun t : ℝ ↦ ‖exp ((w : ℂ) * (t : ℂ))‖ ^ 2) =
             fun t : ℝ ↦ Real.exp ((2 * w) * t) by
-          ext t; rw [norm_exp, ← Real.exp_nat_mul]
+          ext t; rw [norm_exp, ← Real.exp_natCast_mul]
           simp only [mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero, Nat.cast_ofNat]; ring_nf]
       change IntegrableOn (fun t : ℝ ↦ Real.exp ((2 * w) * t)) (Iio (0 : ℝ))
       rw [← integrableOn_Iic_iff_integrableOn_Iio]
@@ -1452,7 +1457,7 @@ theorem halfPlaneHardyNormSq_exp_neg :
     halfPlaneHardyNormSq (halfPlaneLaplaceExt (fun t : ℝ ↦ (Real.exp (-t) : ℂ))) = 1 / 2 := by
   have hsq : (fun t : ℝ ↦ ‖(Real.exp (-t) : ℂ)‖ ^ 2) = fun t : ℝ ↦ Real.exp (-2 * t) := by
     ext t
-    rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]; simp
+    rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]; simp
   have hmem : MemLp (fun t : ℝ ↦ (Real.exp (-t) : ℂ)) 2 (volume.restrict (Ioi (0 : ℝ))) := by
     rw [memLp_two_iff_integrable_sq_norm (Continuous.aestronglyMeasurable (by fun_prop)), hsq]
     exact integrableOn_exp_mul_Ioi (by norm_num) 0

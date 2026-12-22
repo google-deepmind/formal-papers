@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.Approximation.Subdivision.Laurent
 public import PaperLib.NumericalAnalysis.Approximation.Subdivision.CardinalBSpline
+public import TauCeti.Algebra.Group.BackwardDiff
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -11,9 +12,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 Operator-theoretic and uniform convergence theory of stationary univariate binary subdivision
 schemes $(S_a f)_i = \sum_{j \in \mathbb{Z}} a_{i - 2j} f_j$ with finitely supported real masks
 $a : \mathbb{Z} \to \mathbb{R}$, covering operator algebraic identities, dyadic kernel expansion,
-backward difference schemes, uniform convergence (`PaperLib.Subdivision.IsConvergentScheme`),
-necessary and sufficient convergence conditions, cardinal B-spline convergence ($d \ge 1$), and
-degree-$0$ Haar sharpness.
+backward difference schemes (via `TauCeti.bwdDiff`), uniform convergence
+(`PaperLib.Subdivision.IsConvergentScheme`), necessary and sufficient convergence conditions,
+cardinal B-spline convergence ($d \ge 1$), and degree-$0$ Haar sharpness.
 
 ## Main declarations
 
@@ -28,8 +29,8 @@ degree-$0$ Haar sharpness.
   `PaperLib.Subdivision.subdivisionIter_succ'`, `PaperLib.Subdivision.subdivisionIter_add`,
   `PaperLib.Subdivision.subdivisionIter_smul`, `PaperLib.Subdivision.subdivisionIter_nonneg`,
   `PaperLib.Subdivision.memℓp_infty_subdivisionIter`,
-  `PaperLib.Subdivision.kroneckerDelta`, `PaperLib.Subdivision.kroneckerDeltaLp`,
-  `PaperLib.Subdivision.backwardDiff`, `PaperLib.Subdivision.backwardDiffLp`
+  `PaperLib.Subdivision.memℓp_infty_backwardDiff`, `PaperLib.Subdivision.backwardDiffLp`,
+  `PaperLib.Subdivision.backwardDiffLp_apply`
 * `PaperLib.Subdivision.subdivisionIter_eq_tsum_kernel`,
   `PaperLib.Subdivision.support_subdivisionIter_delta_subset`,
   `PaperLib.Subdivision.finite_support_subdivisionIter_delta`
@@ -46,8 +47,8 @@ degree-$0$ Haar sharpness.
   `PaperLib.Subdivision.IsConvergentScheme.two_scale_refinable`,
   `PaperLib.Subdivision.IsConvergentScheme.mask_support_subset_of_support_subset`,
   `PaperLib.Subdivision.IsConvergentScheme.even_odd_sum_one`,
-  `PaperLib.Subdivision.IsConvergentScheme.evalUnit_one_eq_two`,
-  `PaperLib.Subdivision.IsConvergentScheme.evalUnit_neg_one_eq_zero`,
+  `PaperLib.Subdivision.IsConvergentScheme.laurentEval_one_eq_two`,
+  `PaperLib.Subdivision.IsConvergentScheme.laurentEval_neg_one_eq_zero`,
   `PaperLib.Subdivision.IsConvergentScheme.existsUnique_diffMask`,
   `PaperLib.Subdivision.IsConvergentScheme.tsum_shift_eq_one`,
   `PaperLib.Subdivision.IsConvergentScheme.monotone_limit`
@@ -70,6 +71,8 @@ degree-$0$ Haar sharpness.
   DOI: `10.1007/978-3-662-02888-9`.
 
 All results are proved under standard Lean axioms.
+* Sergio López-Ureña, *Activation functions enabling the addition of neurons and layers without
+  altering outcomes*, arXiv:2410.12625 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +115,7 @@ private lemma two_zpow_neg_mul_sub_one (k : ℕ) (c : ℝ) :
       = ((2 : ℝ) ^ (-(k : ℤ)) * (2 : ℝ) ^ (k : ℤ)) * c - (2 : ℝ) ^ (-(k : ℤ)) * c := by ring
     _ = c - (2 : ℝ) ^ (-(k : ℤ)) * c := by rw [two_zpow_neg_mul_zpow, one_mul]
 
-/-! ### 1. Subdivision operator, iteration, Kronecker delta, and backward difference -/
+/-! ### 1. Subdivision operator, iteration, and backward difference -/
 
 section Operators
 
@@ -241,47 +244,12 @@ theorem memℓp_infty_subdivisionIter {a : ℤ → ℝ} (ha : (Function.support 
   | zero => exact hf
   | succ k ih => rw [subdivisionIter_succ]; exact memℓp_infty_subdivisionStep ha ih
 
-/-- Discrete unit impulse (Kronecker delta) $\delta : \mathbb{Z} \to \mathbb{R}$, equal to `1` at
-`0` and `0` elsewhere. -/
-def kroneckerDelta (i : ℤ) : ℝ := if i = 0 then 1 else 0
-
-/-- Definitional unfolding of `PaperLib.Subdivision.kroneckerDelta`. -/
-theorem kroneckerDelta_def (i : ℤ) : kroneckerDelta i = if i = 0 then 1 else 0 := by rfl
-
-@[simp, grind =] theorem kroneckerDelta_zero : kroneckerDelta 0 = 1 := by rfl
-
-@[simp, grind =]
-theorem kroneckerDelta_of_ne {i : ℤ} (hi : i ≠ 0) : kroneckerDelta i = 0 := ite_eq_right hi
-
-/-- Nonnegativity of `kroneckerDelta`. -/
-theorem kroneckerDelta_nonneg (i : ℤ) : 0 ≤ kroneckerDelta i := by
-  rw [kroneckerDelta_def]; split_ifs <;> norm_num
-
-/-- `kroneckerDelta` belongs to `ℓ^∞(ℤ)`. -/
-theorem memℓp_infty_kroneckerDelta : Memℓp kroneckerDelta ∞ := by
-  rw [memℓp_infty_iff]; refine ⟨1, ?_⟩; rintro _ ⟨i, rfl⟩
-  dsimp only; rw [kroneckerDelta_def]; split_ifs <;> norm_num
-
-/-- Bundled unit impulse `kroneckerDeltaLp` in `lp (fun _ : ℤ ↦ ℝ) ∞`. -/
-noncomputable def kroneckerDeltaLp : lp (fun _ : ℤ ↦ ℝ) ∞ :=
-  ⟨kroneckerDelta, memℓp_infty_kroneckerDelta⟩
-
-@[simp, grind =]
-theorem kroneckerDeltaLp_apply (i : ℤ) : kroneckerDeltaLp i = kroneckerDelta i := by rfl
-
-/-- First-order backward difference operator $(\nabla f)_i = f_i - f_{i-1}$ on `ℤ → ℝ`. -/
-def backwardDiff (f : ℤ → ℝ) (i : ℤ) : ℝ := f i - f (i - 1)
-
-/-- Pointwise formula for the first-order backward difference `PaperLib.Subdivision.backwardDiff`.
--/
-@[grind =]
-theorem backwardDiff_apply (f : ℤ → ℝ) (i : ℤ) : backwardDiff f i = f i - f (i - 1) := by rfl
-
-/-- `backwardDiff` preserves `ℓ^∞(ℤ)` membership. -/
-theorem memℓp_infty_backwardDiff {f : ℤ → ℝ} (hf : Memℓp f ∞) : Memℓp (backwardDiff f) ∞ := by
+/-- `TauCeti.bwdDiff 1` preserves `ℓ^∞(ℤ)` membership. -/
+theorem memℓp_infty_backwardDiff {f : ℤ → ℝ} (hf : Memℓp f ∞) :
+    Memℓp (TauCeti.bwdDiff (1 : ℤ) f) ∞ := by
   let c : lp (fun _ : ℤ ↦ ℝ) ∞ := ⟨f, hf⟩
   rw [memℓp_infty_iff]; refine ⟨2 * ‖c‖, ?_⟩; rintro _ ⟨i, rfl⟩
-  dsimp only; rw [backwardDiff_apply, Real.norm_eq_abs]
+  dsimp only; rw [TauCeti.bwdDiff_apply, Real.norm_eq_abs]
   calc |f i - f (i - 1)| ≤ |f i| + |f (i - 1)| := abs_sub _ _
     _ ≤ ‖c‖ + ‖c‖ := add_le_add (lp.norm_apply_le_norm ENNReal.top_ne_zero c i)
         (lp.norm_apply_le_norm ENNReal.top_ne_zero c (i - 1))
@@ -289,11 +257,11 @@ theorem memℓp_infty_backwardDiff {f : ℤ → ℝ} (hf : Memℓp f ∞) : Mem�
 
 /-- Bundled backward difference `backwardDiffLp` on `lp (fun _ : ℤ ↦ ℝ) ∞`. -/
 noncomputable def backwardDiffLp (f : lp (fun _ : ℤ ↦ ℝ) ∞) : lp (fun _ : ℤ ↦ ℝ) ∞ :=
-  ⟨backwardDiff f, memℓp_infty_backwardDiff (lp.memℓp f)⟩
+  ⟨TauCeti.bwdDiff (1 : ℤ) (f : ℤ → ℝ), memℓp_infty_backwardDiff (lp.memℓp f)⟩
 
 @[simp, grind =]
 theorem backwardDiffLp_apply (f : lp (fun _ : ℤ ↦ ℝ) ∞) (i : ℤ) :
-    backwardDiffLp f i = backwardDiff f i := by rfl
+    backwardDiffLp f i = TauCeti.bwdDiff (1 : ℤ) (f : ℤ → ℝ) i := by rfl
 
 end Operators
 
@@ -309,46 +277,48 @@ private lemma exists_mask_Icc_bounds {a : ℤ → ℝ} (ha : (Function.support a
   · exact ⟨ha.toFinset.min' hne, ha.toFinset.max' hne, fun l hl ↦
       ⟨Finset.min'_le _ _ (ha.mem_toFinset.mpr hl), Finset.le_max' _ _ (ha.mem_toFinset.mpr hl)⟩⟩
 
-/-- Affine support propagation under `k`-fold subdivision of the unit impulse: if
-`Function.support a ⊆ Set.Icc L R`, then `Function.support (subdivisionIter a k kroneckerDelta)`
-is contained in `Set.Icc ((2 ^ k - 1) * L) ((2 ^ k - 1) * R)`. -/
+/-- Affine support propagation under `k`-fold subdivision of the unit impulse `Pi.single 0 1`:
+if `Function.support a ⊆ Set.Icc L R`, then
+`Function.support (subdivisionIter a k (Pi.single 0 1))` is contained in
+`Set.Icc ((2 ^ k - 1) * L) ((2 ^ k - 1) * R)`. -/
 theorem support_subdivisionIter_delta_subset {a : ℤ → ℝ} {L R : ℤ}
     (hsupp : Function.support a ⊆ Set.Icc L R) (k : ℕ) :
-    Function.support (subdivisionIter a k kroneckerDelta) ⊆
+    Function.support (subdivisionIter a k (Pi.single 0 1)) ⊆
       Set.Icc ((2 ^ k - 1) * L) ((2 ^ k - 1) * R) := by
   induction k with
   | zero =>
-    intro i hi; rw [Function.mem_support, subdivisionIter_zero, kroneckerDelta_def] at hi
+    intro i hi; rw [Function.mem_support, subdivisionIter_zero, Pi.single_apply] at hi
     have hi0 : i = 0 := by by_contra hne; exact hi (ite_eq_right hne)
     subst hi0; simp
   | succ k ih =>
     intro i hi; rw [Function.mem_support, subdivisionIter_succ, subdivisionStep_def] at hi
-    obtain ⟨j, hj⟩ : ∃ j : ℤ, a (i - 2 * j) * subdivisionIter a k kroneckerDelta j ≠ 0 := by
+    obtain ⟨j, hj⟩ : ∃ j : ℤ, a (i - 2 * j) * subdivisionIter a k (Pi.single 0 1) j ≠ 0 := by
       by_contra hall; push Not at hall; exact hi (by simp_rw [hall]; exact tsum_zero)
     have ha_mem := hsupp (left_ne_zero_of_mul hj); have hd_mem := ih (right_ne_zero_of_mul hj)
     rw [Set.mem_Icc] at ha_mem hd_mem ⊢; have hpow : (2 : ℤ) ^ (k + 1) = 2 * 2 ^ k := pow_succ' 2 k
     rw [show (2 ^ (k + 1) - 1) * L = L + 2 * ((2 ^ k - 1) * L) by rw [hpow]; ring,
       show (2 ^ (k + 1) - 1) * R = R + 2 * ((2 ^ k - 1) * R) by rw [hpow]; ring]; omega
 
-/-- Finiteness of `Function.support (subdivisionIter a k kroneckerDelta)` for every `k : ℕ` when
+/-- Finiteness of `Function.support (subdivisionIter a k (Pi.single 0 1))` for every `k : ℕ` when
 `a` has finite support. -/
 theorem finite_support_subdivisionIter_delta {a : ℤ → ℝ} (ha : (Function.support a).Finite)
-    (k : ℕ) : (Function.support (subdivisionIter a k kroneckerDelta)).Finite := by
+    (k : ℕ) : (Function.support (subdivisionIter a k (Pi.single 0 1))).Finite := by
   obtain ⟨L, R, hsupp⟩ := exists_mask_Icc_bounds ha
   exact (Set.finite_Icc _ _).subset (support_subdivisionIter_delta_subset hsupp k)
 
 /-- **Dyadic kernel expansion**: `(subdivisionIter a k f) i` expands as the discrete convolution of
-`f` against the `k`-step fundamental kernel `subdivisionIter a k kroneckerDelta` at scale `2^k`. -/
+`f` against the `k`-step fundamental kernel `subdivisionIter a k (Pi.single 0 1)` at scale
+`2^k`. -/
 theorem subdivisionIter_eq_tsum_kernel {a : ℤ → ℝ} (ha : (Function.support a).Finite)
     (k : ℕ) (f : ℤ → ℝ) (i : ℤ) :
     (subdivisionIter a k f) i =
-      ∑' l : ℤ, subdivisionIter a k kroneckerDelta (i - 2 ^ k * l) * f l := by
+      ∑' l : ℤ, subdivisionIter a k (Pi.single 0 1) (i - 2 ^ k * l) * f l := by
   induction k generalizing f i with
   | zero =>
     rw [subdivisionIter_zero, tsum_eq_single i]
     · simp
     · intro l hl
-      rw [subdivisionIter_zero, kroneckerDelta_of_ne (by rw [pow_zero, one_mul]; omega), zero_mul]
+      rw [subdivisionIter_zero, Pi.single_eq_of_ne (by rw [pow_zero, one_mul]; omega), zero_mul]
   | succ k ih =>
     have hdk := finite_support_subdivisionIter_delta ha k
     let Fj : Finset ℤ := activeStepFinset ha i
@@ -366,7 +336,7 @@ theorem subdivisionIter_eq_tsum_kernel {a : ℤ → ℝ} (ha : (Function.support
     rw [subdivisionIter_succ, subdivisionStep_def]
     refine (tsum_congr fun j : ℤ ↦ ?_).trans
       (Equiv.tsum_eq (Equiv.subRight ((2 : ℤ) ^ k * l)) fun j ↦
-        a (i - 2 ^ (k + 1) * l - 2 * j) * subdivisionIter a k kroneckerDelta j)
+        a (i - 2 ^ (k + 1) * l - 2 * j) * subdivisionIter a k (Pi.single 0 1) j)
     simp only [Equiv.subRight_apply]; congr 2; rw [pow_succ' 2 k]; ring
 
 end KernelAndSupport
@@ -377,13 +347,15 @@ section DifferenceScheme
 
 /-- **Difference scheme intertwining identity**: whenever
 `PaperLib.LaurentPolynomial.ofMask a ha = (1 + T 1) * PaperLib.LaurentPolynomial.ofMask b hb`,
-the backward difference satisfies `backwardDiff (subdivisionStep a f) = subdivisionStep b
-(backwardDiff f)` for every `f : ℤ → ℝ`. -/
+the backward difference satisfies
+`TauCeti.bwdDiff 1 (subdivisionStep a f) = subdivisionStep b (TauCeti.bwdDiff 1 f)` for every
+`f : ℤ → ℝ`. -/
 theorem backwardDiff_subdivisionStep_eq {a b : ℤ → ℝ}
     (ha : (Function.support a).Finite) (hb : (Function.support b).Finite)
     (hab : LaurentPolynomial.ofMask a ha = (1 + T 1) * LaurentPolynomial.ofMask b hb)
     (f : ℤ → ℝ) :
-    backwardDiff (subdivisionStep a f) = subdivisionStep b (backwardDiff f) := by
+    TauCeti.bwdDiff (1 : ℤ) (subdivisionStep a f) =
+      subdivisionStep b (TauCeti.bwdDiff (1 : ℤ) f) := by
   ext i
   have ha_coeff : ∀ m : ℤ, a m = b m + b (m - 1) := fun m ↦ by
     simpa [LaurentPolynomial.mul_one_add_T_coeff] using
@@ -397,7 +369,7 @@ theorem backwardDiff_subdivisionStep_eq {a b : ℤ → ℝ}
       (mem_activeStepFinset hb (by convert hm using 2; omega)))
   have hFb_prev : ∀ m, b (i - 2 * (m + 1)) ≠ 0 → m ∈ F := fun m hm ↦
     Finset.mem_union_right _ (Finset.mem_image.mpr ⟨m + 1, mem_activeStepFinset hb hm, by omega⟩)
-  rw [backwardDiff_apply,
+  rw [TauCeti.bwdDiff_apply,
     subdivisionStep_eq_sum a f i (fun m hm ↦ by
       rw [ha_coeff] at hm; rcases ne_or_eq (b (i - 2 * m)) 0 with h1 | h1
       · exact hFb m h1
@@ -406,7 +378,7 @@ theorem backwardDiff_subdivisionStep_eq {a b : ℤ → ℝ}
       rw [ha_coeff] at hm; rcases ne_or_eq (b (i - 1 - 2 * m)) 0 with h1 | h1
       · exact hFb_shift m (by convert h1 using 2; omega)
       · rw [h1, zero_add] at hm; exact hFb_prev m (by convert hm using 2; omega)),
-    subdivisionStep_eq_sum b (backwardDiff f) i hFb]
+    subdivisionStep_eq_sum b (TauCeti.bwdDiff (1 : ℤ) f) i hFb]
   have hsplit1 : ∑ m ∈ F, a (i - 2 * m) * f m =
       (∑ m ∈ F, b (i - 2 * m) * f m) + (∑ m ∈ F, b (i - 2 * m - 1) * f m) := by
     rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun m _ ↦ by rw [ha_coeff, add_mul]
@@ -429,33 +401,36 @@ theorem backwardDiff_subdivisionStep_eq {a b : ℤ → ℝ}
         have hn' : b (i - 2 * (n - 1 + 1)) ≠ 0 := by rw [show n - 1 + 1 = n by omega]; exact hn.2
         exact ⟨hFb_prev (n - 1) hn', hn'⟩)
       (fun _ _ ↦ by omega) (fun _ _ ↦ by omega) (fun _ _ ↦ by simp)
-  have hdiff : ∑ j ∈ F, b (i - 2 * j) * backwardDiff f j =
+  have hdiff : ∑ j ∈ F, b (i - 2 * j) * TauCeti.bwdDiff (1 : ℤ) f j =
       (∑ m ∈ F, b (i - 2 * m) * f m) - (∑ m ∈ F, b (i - 2 * m) * f (m - 1)) := by
     rw [← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun m _ ↦ by rw [backwardDiff_apply, mul_sub]
+    exact Finset.sum_congr rfl fun m _ ↦ by rw [TauCeti.bwdDiff_apply, mul_sub]
   linarith
 
 /-- Iterated difference scheme intertwining identity
-`backwardDiff (subdivisionIter a k f) = subdivisionIter b k (backwardDiff f)`. -/
+`TauCeti.bwdDiff 1 (subdivisionIter a k f) = subdivisionIter b k (TauCeti.bwdDiff 1 f)`. -/
 theorem backwardDiff_subdivisionIter_eq {a b : ℤ → ℝ}
     (ha : (Function.support a).Finite) (hb : (Function.support b).Finite)
     (hab : LaurentPolynomial.ofMask a ha = (1 + T 1) * LaurentPolynomial.ofMask b hb)
     (k : ℕ) (f : ℤ → ℝ) :
-    backwardDiff (subdivisionIter a k f) = subdivisionIter b k (backwardDiff f) := by
+    TauCeti.bwdDiff (1 : ℤ) (subdivisionIter a k f) =
+      subdivisionIter b k (TauCeti.bwdDiff (1 : ℤ) f) := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [subdivisionIter_succ, backwardDiff_subdivisionStep_eq ha hb hab, ih, ← subdivisionIter_succ]
 
 private lemma monotone_iff_backwardDiff_nonneg (g : ℤ → ℝ) :
-    Monotone g ↔ ∀ i : ℤ, 0 ≤ backwardDiff g i := by
-  refine ⟨fun hg i ↦ sub_nonneg.mpr (hg (by omega)), fun hd i j hij ↦ ?_⟩
+    Monotone g ↔ ∀ i : ℤ, 0 ≤ TauCeti.bwdDiff (1 : ℤ) g i := by
+  refine ⟨fun hg i ↦ by rw [TauCeti.bwdDiff_apply]; exact sub_nonneg.mpr (hg (by omega)),
+    fun hd i j hij ↦ ?_⟩
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hij)
   have htrans : ∀ m : ℕ, g i ≤ g (i + (m : ℤ)) := fun m ↦ by
     induction m with
     | zero => simp
     | succ m ih =>
-      have hstep := sub_nonneg.mp (hd (i + (m : ℤ) + 1)); rw [add_sub_cancel_right] at hstep
+      have hstep := hd (i + (m : ℤ) + 1)
+      rw [TauCeti.bwdDiff_apply, add_sub_cancel_right, sub_nonneg] at hstep
       rw [show i + ((m + 1 : ℕ) : ℤ) = i + (m : ℤ) + 1 by push_cast; ring]; exact ih.trans hstep
   rw [show j = i + (n : ℤ) by omega]; exact htrans n
 
@@ -491,7 +466,8 @@ private lemma subdivisionStep_const_one_eq_paritySum {b : ℤ → ℝ}
       (Equiv.tsum_eq (Equiv.subLeft m) fun j ↦ (LaurentPolynomial.ofMask b hb).coeff (2 * j + 1))
 
 /-- **Single-step backward difference contraction bound**: when `0 ≤ b` and both parity sums of `b`
-equal `1 / 2`, `|backwardDiff (subdivisionStep a f) i| ≤ (1 / 2) * ‖backwardDiffLp f‖`. -/
+equal `1 / 2`,
+`|TauCeti.bwdDiff 1 (subdivisionStep a f) i| ≤ (1 / 2) * ‖backwardDiffLp f‖`. -/
 theorem backwardDiff_subdivisionStep_norm_le {a b : ℤ → ℝ}
     (ha : (Function.support a).Finite) (hb : (Function.support b).Finite)
     (hab : LaurentPolynomial.ofMask a ha = (1 + T 1) * LaurentPolynomial.ofMask b hb)
@@ -499,16 +475,16 @@ theorem backwardDiff_subdivisionStep_norm_le {a b : ℤ → ℝ}
     (hb_even : LaurentPolynomial.evenCoeffSum (LaurentPolynomial.ofMask b hb) = 1 / 2)
     (hb_odd : LaurentPolynomial.oddCoeffSum (LaurentPolynomial.ofMask b hb) = 1 / 2)
     (f : lp (fun _ : ℤ ↦ ℝ) ∞) (i : ℤ) :
-    |backwardDiff (subdivisionStep a f) i| ≤ (1 / 2) * ‖backwardDiffLp f‖ := by
+    |TauCeti.bwdDiff (1 : ℤ) (subdivisionStep a f) i| ≤ (1 / 2) * ‖backwardDiffLp f‖ := by
   rw [backwardDiff_subdivisionStep_eq ha hb hab]
   let F := activeStepFinset hb i
   have hF : ∀ j, b (i - 2 * j) ≠ 0 → j ∈ F := fun _ hne ↦ mem_activeStepFinset hb hne
-  rw [subdivisionStep_eq_sum b (backwardDiff f) i hF]
+  rw [subdivisionStep_eq_sum b (TauCeti.bwdDiff (1 : ℤ) (f : ℤ → ℝ)) i hF]
   have hsum_half : ∑ j ∈ F, b (i - 2 * j) = 1 / 2 := by
     have h1 := subdivisionStep_eq_sum b (fun _ ↦ 1) i hF; simp only [mul_one] at h1
     rw [← h1, subdivisionStep_const_one_eq_paritySum hb i, hb_even, hb_odd]; split_ifs <;> rfl
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  calc ∑ j ∈ F, |b (i - 2 * j) * backwardDiff f j|
+  calc ∑ j ∈ F, |b (i - 2 * j) * TauCeti.bwdDiff (1 : ℤ) (f : ℤ → ℝ) j|
       ≤ ∑ j ∈ F, b (i - 2 * j) * ‖backwardDiffLp f‖ :=
         Finset.sum_le_sum fun j _ ↦ by
           rw [abs_mul, abs_of_nonneg (hb_nonneg _)]
@@ -517,7 +493,8 @@ theorem backwardDiff_subdivisionStep_norm_le {a b : ℤ → ℝ}
     _ = (1 / 2) * ‖backwardDiffLp f‖ := by rw [← Finset.sum_mul, hsum_half]
 
 /-- **Iterated backward difference contraction bound**:
-`|backwardDiff (subdivisionIter a k f) i| ≤ (1 / 2) ^ k * ‖backwardDiffLp f‖` for all `k : ℕ`. -/
+`|TauCeti.bwdDiff 1 (subdivisionIter a k f) i| ≤ (1 / 2) ^ k * ‖backwardDiffLp f‖` for all
+`k : ℕ`. -/
 theorem backwardDiff_subdivisionIter_norm_le {a b : ℤ → ℝ}
     (ha : (Function.support a).Finite) (hb : (Function.support b).Finite)
     (hab : LaurentPolynomial.ofMask a ha = (1 + T 1) * LaurentPolynomial.ofMask b hb)
@@ -525,7 +502,7 @@ theorem backwardDiff_subdivisionIter_norm_le {a b : ℤ → ℝ}
     (hb_even : LaurentPolynomial.evenCoeffSum (LaurentPolynomial.ofMask b hb) = 1 / 2)
     (hb_odd : LaurentPolynomial.oddCoeffSum (LaurentPolynomial.ofMask b hb) = 1 / 2)
     (f : lp (fun _ : ℤ ↦ ℝ) ∞) (k : ℕ) (i : ℤ) :
-    |backwardDiff (subdivisionIter a k f) i| ≤ (1 / 2) ^ k * ‖backwardDiffLp f‖ := by
+    |TauCeti.bwdDiff (1 : ℤ) (subdivisionIter a k f) i| ≤ (1 / 2) ^ k * ‖backwardDiffLp f‖ := by
   induction k generalizing i with
   | zero =>
     rw [subdivisionIter_zero, pow_zero, one_mul]
@@ -536,7 +513,7 @@ theorem backwardDiff_subdivisionIter_norm_le {a b : ℤ → ℝ}
     have hnorm_gk : ‖backwardDiffLp gk‖ ≤ (1 / 2) ^ k * ‖backwardDiffLp f‖ :=
       lp.norm_le_of_forall_le (by positivity) fun j ↦ ih j
     rw [subdivisionIter_succ]
-    calc |backwardDiff (subdivisionStep a gk) i|
+    calc |TauCeti.bwdDiff (1 : ℤ) (subdivisionStep a gk) i|
         ≤ (1 / 2) * ‖backwardDiffLp gk‖ :=
           backwardDiff_subdivisionStep_norm_le ha hb hab hb_nonneg hb_even hb_odd gk i
       _ ≤ (1 / 2) ^ (k + 1) * ‖backwardDiffLp f‖ := by
@@ -558,7 +535,7 @@ def IsConvergentScheme (a : ℤ → ℝ) (φ : ℝ → ℝ) : Prop :=
       ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → ∀ i : ℤ,
         |subdivisionIter a k f₀ i - f_inf ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε) ∧
     (∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → ∀ i : ℤ,
-      |subdivisionIter a k kroneckerDelta i - φ ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε)
+      |subdivisionIter a k (Pi.single 0 1) i - φ ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε)
 
 /-- Definitional unfolding of `PaperLib.Subdivision.IsConvergentScheme`. -/
 theorem isConvergentScheme_def (a : ℤ → ℝ) (φ : ℝ → ℝ) :
@@ -568,7 +545,7 @@ theorem isConvergentScheme_def (a : ℤ → ℝ) (φ : ℝ → ℝ) :
           ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → ∀ i : ℤ,
             |subdivisionIter a k f₀ i - f_inf ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε) ∧
         (∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → ∀ i : ℤ,
-          |subdivisionIter a k kroneckerDelta i - φ ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε) :=
+          |subdivisionIter a k (Pi.single 0 1) i - φ ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ))| < ε) :=
   Iff.rfl
 
 private lemma exists_two_zpow_neg_lt {δ : ℝ} (hδ : 0 < δ) :
@@ -775,7 +752,7 @@ theorem IsConvergentScheme.limit_eq_tsum {a : ℤ → ℝ} {φ : ℝ → ℝ} (h
   have hphi_supp := h.support_subset_Ioo_of_mask_subset hsupp
   let S : Finset ℤ := Finset.Icc (⌊t⌋ - (2 * max |L| |R| + 3)) (⌈t⌉ + (2 * max |L| |R| + 3))
   have hlim_rhs : Filter.Tendsto
-      (fun k : ℕ ↦ ∑ l ∈ S, subdivisionIter a k kroneckerDelta
+      (fun k : ℕ ↦ ∑ l ∈ S, subdivisionIter a k (Pi.single 0 1)
         (⌊(2 : ℝ) ^ (k : ℤ) * t⌋ - 2 ^ k * l) * f₀ l)
       Filter.atTop (nhds (∑ l ∈ S, φ (t - (l : ℝ)) * f₀ l)) := by
     refine tendsto_finset_sum_atTop S _ _ fun l _ ↦ Filter.Tendsto.mul_const (f₀ l) ?_
@@ -786,7 +763,7 @@ theorem IsConvergentScheme.limit_eq_tsum {a : ℤ → ℝ} {φ : ℝ → ℝ} (h
       push_cast; rw [← zpow_natCast (2 : ℝ) k]; ring_nf; rw [two_zpow_neg_mul_zpow]; ring
     simp_rw [hidx_eq]; exact (tendsto_dyadicFloor_grid t).sub tendsto_const_nhds
   have hlim_lhs : Filter.Tendsto
-      (fun k : ℕ ↦ ∑ l ∈ S, subdivisionIter a k kroneckerDelta
+      (fun k : ℕ ↦ ∑ l ∈ S, subdivisionIter a k (Pi.single 0 1)
         (⌊(2 : ℝ) ^ (k : ℤ) * t⌋ - 2 ^ k * l) * f₀ l)
       Filter.atTop (nhds (f_inf t)) := by
     refine (tendsto_dyadicFloor_eval hf_cont hf_conv t).congr fun k ↦ ?_
@@ -811,16 +788,16 @@ theorem IsConvergentScheme.two_scale_refinable {a : ℤ → ℝ} {φ : ℝ → �
       rw [ha0, abs_zero]; exact Finset.sum_nonneg fun m _ ↦ abs_nonneg (a m)
   let aLp : lp (fun _ : ℤ ↦ ℝ) ∞ := ⟨a, ha_mem⟩
   obtain ⟨f_inf, hf_cont, hf_conv⟩ := h.2.2.2.1 aLp
-  have hstep_delta : subdivisionStep a kroneckerDelta = a := by
+  have hstep_delta : subdivisionStep a (Pi.single 0 1) = a := by
     ext i; rw [subdivisionStep_def, tsum_eq_single 0]
     · simp
-    · intro j hj; rw [kroneckerDelta_of_ne hj, mul_zero]
+    · intro j hj; rw [Pi.single_eq_of_ne hj, mul_zero]
   have hiter_eq : ∀ k : ℕ,
-      subdivisionIter a k aLp = subdivisionIter a (k + 1) kroneckerDelta := fun k ↦ by
-    change subdivisionIter a k a = subdivisionIter a (k + 1) kroneckerDelta
+      subdivisionIter a k aLp = subdivisionIter a (k + 1) (Pi.single 0 1) := fun k ↦ by
+    change subdivisionIter a k a = subdivisionIter a (k + 1) (Pi.single 0 1)
     rw [subdivisionIter_succ', hstep_delta]
   have hlim1 : Filter.Tendsto
-      (fun k : ℕ ↦ subdivisionIter a (k + 1) kroneckerDelta ⌊(2 : ℝ) ^ ((k + 1 : ℕ) : ℤ) * t⌋)
+      (fun k : ℕ ↦ subdivisionIter a (k + 1) (Pi.single 0 1) ⌊(2 : ℝ) ^ ((k + 1 : ℕ) : ℤ) * t⌋)
       Filter.atTop (nhds (φ t)) :=
     (tendsto_dyadicFloor_eval h.2.1 h.2.2.2.2 t).comp (Filter.tendsto_add_atTop_nat 1)
   have hlim2 : Filter.Tendsto
@@ -831,6 +808,7 @@ theorem IsConvergentScheme.two_scale_refinable {a : ℤ → ℝ} {φ : ℝ → �
     simpa only [h2t] using tendsto_dyadicFloor_eval hf_cont hf_conv (2 * t)
   rw [tendsto_nhds_unique hlim1 (by simpa only [hiter_eq] using hlim2),
     h.limit_eq_tsum aLp hf_cont hf_conv (2 * t)]
+  rfl
 
 private lemma parity_eig_of_heaviside {a : ℤ → ℝ} (ha : (Function.support a).Finite)
     {H_inf : ℝ → ℝ} (hH_cont : Continuous H_inf)
@@ -938,36 +916,38 @@ theorem IsConvergentScheme.even_odd_sum_one {a : ℤ → ℝ} {φ : ℝ → ℝ}
     simp only [LaurentPolynomial.coeff_ofMask] at h1 ⊢
     nth_rw 1 [← one_mul (H_inf t₁)] at h1; exact (mul_right_cancel₀ ht₁ h1).symm
 
-/-- Necessary unit evaluation `evalUnit 1 (ofMask a ha) = 2` for any convergent scheme. -/
-theorem IsConvergentScheme.evalUnit_one_eq_two {a : ℤ → ℝ} {φ : ℝ → ℝ}
+/-- Necessary unit evaluation `TauCeti.laurentEval 1 (ofMask a ha) = 2` for any convergent
+scheme. -/
+theorem IsConvergentScheme.laurentEval_one_eq_two {a : ℤ → ℝ} {φ : ℝ → ℝ}
     (h : IsConvergentScheme a φ) (ha : (Function.support a).Finite) :
-    LaurentPolynomial.evalUnit 1 (LaurentPolynomial.ofMask a ha) = 2 :=
+    TauCeti.laurentEval (1 : ℝˣ) (LaurentPolynomial.ofMask a ha) = 2 :=
   ((LaurentPolynomial.evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_real_iff _).mp
     (h.even_odd_sum_one ha)).1
 
-/-- Necessary root condition `evalUnit (-1) (ofMask a ha) = 0` for any convergent scheme. -/
-theorem IsConvergentScheme.evalUnit_neg_one_eq_zero {a : ℤ → ℝ} {φ : ℝ → ℝ}
+/-- Necessary root condition `TauCeti.laurentEval (-1) (ofMask a ha) = 0` for any convergent
+scheme. -/
+theorem IsConvergentScheme.laurentEval_neg_one_eq_zero {a : ℤ → ℝ} {φ : ℝ → ℝ}
     (h : IsConvergentScheme a φ) (ha : (Function.support a).Finite) :
-    LaurentPolynomial.evalUnit (-1) (LaurentPolynomial.ofMask a ha) = 0 :=
+    TauCeti.laurentEval (-1 : ℝˣ) (LaurentPolynomial.ofMask a ha) = 0 :=
   ((LaurentPolynomial.evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_real_iff _).mp
     (h.even_odd_sum_one ha)).2
 
 /-- **Existence and uniqueness of the difference mask**: for any convergent scheme
 `IsConvergentScheme a φ`, there is a unique finitely supported mask `b : ℤ → ℝ` such that
 `PaperLib.LaurentPolynomial.ofMask a ha = (1 + T 1) * PaperLib.LaurentPolynomial.ofMask b hb`
-and `PaperLib.LaurentPolynomial.evalUnit 1 (PaperLib.LaurentPolynomial.ofMask b hb) = 1`. -/
+and `TauCeti.laurentEval (1 : ℝˣ) (PaperLib.LaurentPolynomial.ofMask b hb) = 1`. -/
 theorem IsConvergentScheme.existsUnique_diffMask {a : ℤ → ℝ} {φ : ℝ → ℝ}
     (h : IsConvergentScheme a φ) (ha : (Function.support a).Finite) :
     ∃! b : ℤ → ℝ, ∃ hb : (Function.support b).Finite,
       LaurentPolynomial.ofMask a ha = (1 + T 1) * LaurentPolynomial.ofMask b hb ∧
-      LaurentPolynomial.evalUnit 1 (LaurentPolynomial.ofMask b hb) = 1 := by
+      TauCeti.laurentEval (1 : ℝˣ) (LaurentPolynomial.ofMask b hb) = 1 := by
   obtain ⟨q, hq⟩ := (LaurentPolynomial.exists_eq_one_add_T_mul_iff
-    (LaurentPolynomial.ofMask a ha)).mpr (h.evalUnit_neg_one_eq_zero ha)
+    (LaurentPolynomial.ofMask a ha)).mpr (h.laurentEval_neg_one_eq_zero ha)
   have hqb : (Function.support q.coeff).Finite :=
     q.coeff.support.finite_toSet.subset fun _ hi ↦ Finsupp.mem_support_iff.mpr hi
   refine ⟨q.coeff, ⟨hqb, by simpa using hq, ?_⟩, ?_⟩
   · rw [LaurentPolynomial.ofMask_coeff]
-    exact LaurentPolynomial.evalUnit_one_of_eq_one_add_T_mul hq (h.evalUnit_one_eq_two ha)
+    exact LaurentPolynomial.laurentEval_one_of_eq_one_add_T_mul hq (h.laurentEval_one_eq_two ha)
   · rintro b' ⟨hb', hqb', _⟩
     have hpoly : LaurentPolynomial.ofMask b' hb' = q :=
       LaurentPolynomial.one_add_T_mul_right_injective (hqb'.symm.trans hq)
@@ -1143,10 +1123,10 @@ private lemma cardinalMask_factorization (m : ℕ) :
     ext i; rw [LaurentPolynomial.coeff_ofMask, LaurentPolynomial.mul_one_add_T_coeff,
       LaurentPolynomial.coeff_ofMask, LaurentPolynomial.coeff_ofMask]
     dsimp [b]; rw [cardinalMask_succ_eq_half_sum]; ring
-  have hm_sum1 : LaurentPolynomial.evalUnit 1
+  have hm_sum1 : TauCeti.laurentEval (1 : ℝˣ)
       (LaurentPolynomial.ofMask (BSpline.cardinalMask m)
         (BSpline.finite_support_cardinalMask m)) = 2 := by
-    rw [LaurentPolynomial.evalUnit_one_ofMask_eq_sum _
+    rw [LaurentPolynomial.laurentEval_one_ofMask_eq_sum _
       (s := (Finset.range (m + 2)).map ⟨Nat.cast, Nat.cast_injective⟩) (fun i hi ↦ ?_)]
     · simp only [Finset.sum_map, Function.Embedding.coeFn_mk]
       rw [Finset.sum_congr rfl (fun l hl ↦ BSpline.cardinalMask_of_nat m l
@@ -1160,12 +1140,12 @@ private lemma cardinalMask_factorization (m : ℕ) :
         rcases le_or_gt l (m + 1) with hle | hgt
         · exact Finset.mem_map.mpr ⟨l, Finset.mem_range.mpr (by omega), rfl⟩
         · exact absurd (BSpline.cardinalMask_eq_zero_of_gt m (by omega)) hi
-  have hm_neg1 : LaurentPolynomial.evalUnit (-1)
+  have hm_neg1 : TauCeti.laurentEval (-1 : ℝˣ)
       (LaurentPolynomial.ofMask (BSpline.cardinalMask m)
         (BSpline.finite_support_cardinalMask m)) = 0 := by
     cases m with
     | zero =>
-      rw [LaurentPolynomial.evalUnit_neg_one_apply, Finsupp.sum]
+      rw [LaurentPolynomial.laurentEval_neg_one_apply, Finsupp.sum]
       refine (Finset.sum_subset (LaurentPolynomial.support_ofMask_subset _ (s := {0, 1})
         (fun i hi ↦ ?_)) (fun i _ hnot ↦ by simp [Finsupp.notMem_support_iff.mp hnot])).trans ?_
       · rcases lt_or_ge i 0 with hlt | hge
@@ -1204,13 +1184,13 @@ private lemma cardinalMask_factorization (m : ℕ) :
 
 private lemma cardinal_eq_tsum_subdivisionIter_delta (d k : ℕ) (t : ℝ) :
     BSpline.cardinal d t =
-      ∑' m : ℤ, subdivisionIter (BSpline.cardinalMask d) k kroneckerDelta m *
+      ∑' m : ℤ, subdivisionIter (BSpline.cardinalMask d) k (Pi.single 0 1) m *
         BSpline.cardinal d ((2 : ℝ) ^ (k : ℤ) * t - (m : ℝ)) := by
   induction k generalizing t with
   | zero =>
     rw [tsum_eq_single 0]
     · simp
-    · intro m hm; rw [subdivisionIter_zero, kroneckerDelta_of_ne hm, zero_mul]
+    · intro m hm; rw [subdivisionIter_zero, Pi.single_eq_of_ne hm, zero_mul]
   | succ k ih =>
     have ha := BSpline.finite_support_cardinalMask d
     have hdk := finite_support_subdivisionIter_delta ha k
@@ -1283,7 +1263,7 @@ private lemma cardinal_shift_series_dyadic_eq (d : ℕ) (hd : 1 ≤ d) (k : ℕ)
         exact_mod_cast (by omega : n ≤ i - (d : ℤ) - 2)
       exact BSpline.cardinal_eq_zero_of_ge hd (by linarith)
   have hSl_mem : ∀ n ∈ Sn, ∀ l : ℤ,
-      subdivisionIter (BSpline.cardinalMask d) k kroneckerDelta (n - 2 ^ k * l) ≠ 0 → l ∈ Sl := by
+      subdivisionIter (BSpline.cardinalMask d) k (Pi.single 0 1) (n - 2 ^ k * l) ≠ 0 → l ∈ Sl := by
     intro n hn l hl
     refine Finset.mem_biUnion.mpr ⟨n, hn, Finset.mem_image.mpr
       ⟨n - 2 ^ k * l, hdk.mem_toFinset.mpr hl, ?_⟩⟩
@@ -1300,7 +1280,7 @@ private lemma cardinal_shift_series_dyadic_eq (d : ℕ) (hd : 1 ≤ d) (k : ℕ)
   rw [tsum_eq_sum_of_supp (s := Sl) (fun l hne ↦ by
     have hphi_ne := right_ne_zero_of_mul hne
     rw [cardinal_eq_tsum_subdivisionIter_delta d k _] at hphi_ne
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, subdivisionIter (BSpline.cardinalMask d) k kroneckerDelta m *
+    obtain ⟨m, hm⟩ : ∃ m : ℤ, subdivisionIter (BSpline.cardinalMask d) k (Pi.single 0 1) m *
         BSpline.cardinal d ((2 : ℝ) ^ (k : ℤ) *
           ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ) - (l : ℝ)) - (m : ℝ)) ≠ 0 := by
       by_contra hall; push Not at hall; exact hphi_ne (by simp_rw [hall]; exact tsum_zero)
@@ -1312,7 +1292,7 @@ private lemma cardinal_shift_series_dyadic_eq (d : ℕ) (hd : 1 ≤ d) (k : ℕ)
       by_contra hn; exact right_ne_zero_of_mul hne (hSn_zero n hn))]
   have hterm_l : ∀ l ∈ Sl,
       f₀ l * BSpline.cardinal d ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ) - (l : ℝ)) =
-      ∑ n ∈ Sn, subdivisionIter (BSpline.cardinalMask d) k kroneckerDelta (n - 2 ^ k * l) *
+      ∑ n ∈ Sn, subdivisionIter (BSpline.cardinalMask d) k (Pi.single 0 1) (n - 2 ^ k * l) *
         f₀ l * BSpline.cardinal d ((i : ℝ) - (n : ℝ)) := fun l _ ↦ by
     rw [cardinal_eq_tsum_subdivisionIter_delta d k _,
       tsum_eq_sum_of_supp (s := Sn.image fun n ↦ n - 2 ^ k * l) (fun m hm ↦ by
@@ -1382,8 +1362,8 @@ private lemma cardinal_subdivision_error_bound {d : ℕ} (hd : 1 ≤ d)
       | succ s ihs =>
         have hstep := backwardDiff_subdivisionIter_norm_le ha hb hab hb_nonneg hb_even hb_odd
           f₀ k (n + ((s + 1 : ℕ) : ℤ))
-        rw [backwardDiff_apply, show n + ((s + 1 : ℕ) : ℤ) - 1 = n + (s : ℤ) by push_cast; ring]
-          at hstep
+        rw [TauCeti.bwdDiff_apply,
+          show n + ((s + 1 : ℕ) : ℤ) - 1 = n + (s : ℤ) by push_cast; ring] at hstep
         calc |subdivisionIter (BSpline.cardinalMask (m + 1)) k f₀ (n + ((s + 1 : ℕ) : ℤ)) -
                 subdivisionIter (BSpline.cardinalMask (m + 1)) k f₀ n|
             ≤ |subdivisionIter (BSpline.cardinalMask (m + 1)) k f₀ (n + ((s + 1 : ℕ) : ℤ)) -
@@ -1445,16 +1425,18 @@ theorem isConvergentScheme_cardinalBSpline {d : ℕ} (hd : 1 ≤ d) :
     fun f₀ ↦ ⟨fun t ↦ ∑' l : ℤ, f₀ l * BSpline.cardinal d (t - (l : ℝ)),
       cardinal_shift_series_continuous d hd f₀, hconv_lp f₀⟩,
     fun ε hε ↦ ?_⟩
-  obtain ⟨K, hK⟩ := hconv_lp kroneckerDeltaLp ε hε
+  obtain ⟨K, hK⟩ := hconv_lp (lp.single ∞ 0 1) ε hε
   refine ⟨K, fun k hk i ↦ ?_⟩
   have hdelta_sum :
-      (∑' l : ℤ, kroneckerDelta l *
+      (∑' l : ℤ, (Pi.single (0 : ℤ) (1 : ℝ) : ℤ → ℝ) l *
         BSpline.cardinal d ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ) - (l : ℝ))) =
       BSpline.cardinal d ((2 : ℝ) ^ (-(k : ℤ)) * (i : ℝ)) := by
     rw [tsum_eq_single 0]
     · simp
-    · intro l hl; rw [kroneckerDelta_of_ne hl, zero_mul]
-  have hK' := hK k hk i; simp only [kroneckerDeltaLp_apply] at hK'; rwa [hdelta_sum] at hK'
+    · intro l hl; rw [Pi.single_eq_of_ne hl, zero_mul]
+  have hK' := hK k hk i
+  simp only [lp.coeFn_single, lp.single_apply] at hK'
+  rwa [hdelta_sum] at hK'
 
 /-- **Haar sharpness counterexample**: at degree `d = 0`, the mask `PaperLib.BSpline.cardinalMask 0`
 admits no continuous basic limit function `φ` making

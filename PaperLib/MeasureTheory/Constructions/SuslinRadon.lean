@@ -79,6 +79,11 @@ infrastructure on Suslin topological spaces (`MeasureTheory.IsSuslinSpace`):
   `MeasureTheory.exists_measure_eq_of_integral_exp_dual_pi_real`,
   `MeasureTheory.exists_ne_measure_eq_charFunDual_nonseparating_prod_real`: positive and
   negative witnesses.
+
+## References
+
+* Jobst Ziebell, *$\theta$-splitting Densities and Reflection Positivity*, arXiv:2308.01051
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,7 @@ theorem borel_prod_eq_of_hereditarilyLindelofSpace (X Y : Type*) [TopologicalSpa
   let mProd : MeasurableSpace (X × Y) := @Prod.instMeasurableSpace X Y (borel X) (borel Y)
   refine MeasurableSpace.generateFrom_le fun W hW ↦ ?_
   have hex : ∀ p : W, ∃ R : Set X × Set Y,
-      IsOpen R.1 ∧ IsOpen R.2 ∧ p.1 ∈ R.1 ×ˢ R.2 ∧ R.1 ×ˢ R.2 ⊆ W := by
+      IsOpen R.1 ∧ IsOpen R.2 ∧ p.val ∈ R.1 ×ˢ R.2 ∧ R.1 ×ˢ R.2 ⊆ W := by
     rintro ⟨⟨x, y⟩, hp⟩
     obtain ⟨U, V, hU, hV, hx, hy, hsub⟩ := isOpen_prod_iff.mp hW x y hp
     exact ⟨(U, V), hU, hV, ⟨hx, hy⟩, hsub⟩
@@ -150,7 +155,7 @@ theorem borel_pi_eq_of_hereditarilyLindelofSpace (ι : Type*) (X : ι → Type*)
   let mPi : MeasurableSpace (∀ i, X i) := @MeasurableSpace.pi ι X (fun i ↦ borel (X i))
   refine MeasurableSpace.generateFrom_le fun W hW ↦ ?_
   have hex : ∀ x : W, ∃ D : Σ I : Finset ι, (∀ i, Set (X i)),
-      (∀ i ∈ D.1, IsOpen (D.2 i)) ∧ x.1 ∈ Set.pi (D.1 : Set ι) D.2 ∧
+      (∀ i ∈ D.1, IsOpen (D.2 i)) ∧ x.val ∈ Set.pi (D.1 : Set ι) D.2 ∧
         Set.pi (D.1 : Set ι) D.2 ⊆ W := by
     rintro ⟨x, hx⟩
     have hmem : W ∈ 𝓝 x := hW.mem_nhds hx
@@ -309,11 +314,11 @@ instance (priority := 50) innerRegular_of_isFiniteMeasure {X : Type*} [Topologic
   have : Nonempty B := hB_ne.to_subtype
   obtain ⟨g₀, hg₀_cont, hg₀_surj⟩ := IsSuslinSpace.exists_nat_nat_continuous_surjective B
   let g : (ℕ → ℕ) → X := fun α ↦ (g₀ α : X)
-  have hg_cont : Continuous g := continuous_subtype_val.comp hg₀_cont
+  have hg_cont : Continuous g := continuous_subtypeVal.comp hg₀_cont
   have hg_range : range g = B := by
     ext x
     simp only [g, mem_range]
-    exact ⟨fun ⟨α, hα⟩ ↦ hα ▸ (g₀ α).2,
+    exact ⟨fun ⟨α, hα⟩ ↦ hα ▸ (g₀ α).property,
       fun hx ↦ let ⟨α, hα⟩ := hg₀_surj ⟨x, hx⟩; ⟨α, congrArg Subtype.val hα⟩⟩
   obtain ⟨c, hrc, hcB⟩ := exists_between hr
   rw [← hg_range] at hcB
@@ -722,7 +727,7 @@ theorem Measure.ext_of_integral_exp_dual_separating_of_isSuslinSpace {X : Type*}
           Real.probChar L Real.continuous_probChar hL_cont c) z ∂(ν.map Ψ) := by
       intro c
       let ψ : StrongDual ℝ X := ∑ n ∈ c.support, c n • (φ n : StrongDual ℝ X)
-      have hψ_mem : ψ ∈ F := F.sum_mem fun n _ ↦ F.smul_mem (c n) (φ n).2
+      have hψ_mem : ψ ∈ F := F.sum_mem fun n _ ↦ F.smul_mem (c n) (φ n).property
       have hL_eval : ∀ x : X, L (Ψ x) c = ψ x := fun x ↦ by
         simp [L, ψ, Ψ, Finsupp.sum]
       have hcont_c : Continuous fun z : ℕ → ℝ ↦ (Real.probChar (L z c) : ℂ) :=
@@ -920,7 +925,7 @@ theorem exists_not_nullMeasurable_of_comp_discrete_real :
         _ = Cardinal.continuum ^ Cardinal.aleph0 := by simp [Cardinal.mk_real]
         _ = Cardinal.continuum := Cardinal.continuum_power_aleph0
     have hparam : ∀ S : {S : Set ℝ // @MeasurableSet ℝ (borel ℝ) S},
-        ∃ o : Option C(ℕ → ℕ, ℝ), Option.elim o ∅ (fun g ↦ range g) = S.1 := by
+        ∃ o : Option C(ℕ → ℕ, ℝ), Option.elim o ∅ (fun g ↦ range g) = S.val := by
       intro ⟨S, hS⟩
       obtain ⟨P, tP, hPol, g, hg_cont, hrange⟩ :=
         analyticSet_iff_exists_polishSpace_range.mp hS.analyticSet
@@ -960,7 +965,7 @@ theorem exists_not_nullMeasurable_of_comp_discrete_real :
   have hnull_empty : ∀ E : Set ℝ, ν E = 0 → E = ∅ := by
     intro E hE
     by_contra hne
-    obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hne
     have htm_zero : ν (toMeasurable ν E) = 0 := by rwa [measure_toMeasurable]
     have htm_meas : @MeasurableSet ℝ (borel ℝ) (toMeasurable ν E) :=
       measurableSet_toMeasurable ν E

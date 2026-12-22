@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Basic
-public import PaperLib.MeasureTheory.Integral.PiecewiseLeibniz
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Decomposition
@@ -9,18 +9,19 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Discrete Sequence and Piecewise-Continuous Integral Alexiewicz Norms
+# Discrete Sequence and Integral Alexiewicz Norms
 
 Extends `PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Basic` and
 `PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Decomposition` with:
 1. the discrete sequence Alexiewicz norm `PaperLib.MeasureTheory.alexiewiczSeqNorm` on `ℕ →₀ ℝ`;
 2. the damped integral primitive `PaperLib.MeasureTheory.dampedIntegral` and integral Alexiewicz
    discrepancy and norm `PaperLib.MeasureTheory.integralAlexiewiczDiscrepancy` /
-   `PaperLib.MeasureTheory.integralAlexiewiczNorm` on compactly supported piecewise continuous
+   `PaperLib.MeasureTheory.integralAlexiewiczNorm` on compactly supported interval-integrable
    functions;
 3. concrete sharpness, growth-separation, and unit-decomposition examples.
 
@@ -51,6 +52,9 @@ Extends `PaperLib.Analysis.LocallyConvex.AlexiewiczNorm.Basic` and
   DOI: 10.1090/gsm/004.
 * Erik Talvila, *The regulated primitive integral*, Illinois Journal of Mathematics 53 (2009),
   no. 4, 1187–1219, DOI: 10.1215/ijm/1290435346.
+* Bernhard A. Moser, Michael Lunglmayr, *Spiking Neural Networks in the Alexiewicz Topology: A
+  New Perspective on Analysis and Error Bounds*, arXiv:2305.05772 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -126,13 +130,13 @@ theorem dampedSeqPartialSum_add (β : ℝ) (u₁ u₂ : ℕ →₀ ℝ) (n : ℕ
   rw [dampedSeqPartialSum_eq_sum_finset β Finsupp.support_add,
     dampedSeqPartialSum_eq_sum_finset β Finset.subset_union_left,
     dampedSeqPartialSum_eq_sum_finset β Finset.subset_union_right, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.add_apply, add_mul]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [add_apply, add_mul]
 
 theorem dampedSeqPartialSum_neg (β : ℝ) (u : ℕ →₀ ℝ) (n : ℕ) :
     dampedSeqPartialSum β (-u) n = -dampedSeqPartialSum β u n := by
   rw [dampedSeqPartialSum_eq_sum_finset β (Finsupp.support_neg _).subset, dampedSeqPartialSum_def,
     ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.neg_apply, neg_mul]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [neg_apply, neg_mul]
 
 theorem dampedSeqPartialSum_sub (β : ℝ) (u₁ u₂ : ℕ →₀ ℝ) (n : ℕ) :
     dampedSeqPartialSum β (u₁ - u₂) n =
@@ -143,7 +147,7 @@ theorem dampedSeqPartialSum_smul (β c : ℝ) (u : ℕ →₀ ℝ) (n : ℕ) :
     dampedSeqPartialSum β (c • u) n = c * dampedSeqPartialSum β u n := by
   rw [dampedSeqPartialSum_eq_sum_finset β Finsupp.support_smul, dampedSeqPartialSum_def,
     Finset.mul_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_assoc]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_apply, smul_eq_mul, mul_assoc]
 
 @[simp, grind =] theorem dampedSeqPartialSum_single (β : ℝ) (k : ℕ) (a : ℝ) (n : ℕ) :
     dampedSeqPartialSum β (Finsupp.single k a) n = if k ≤ n then a * β ^ (n - k) else 0 := by
@@ -344,7 +348,7 @@ theorem alexiewiczSeqNorm_eq_alexiewiczNorm (α : ℝ≥0∞) (u : ℕ →₀ �
   · have hs : ¬(seqToSpikeTrain u).support.Nonempty := fun h ↦ hu (hsupp_eq.mp h)
     rw [alexiewiczSeqNorm_def, alexiewiczNorm_def, dite_eq_right hu, dite_eq_right hs]
 
-/-! ### Integral Alexiewicz norm and piecewise continuous primitives -/
+/-! ### Integral Alexiewicz norm and damped primitives -/
 
 /-- Causal exponentially damped integral primitive. -/
 noncomputable def dampedIntegral (α : ℝ≥0∞) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
@@ -420,31 +424,41 @@ theorem dampedIntegral_eq_mul_exp {α : ℝ≥0∞} (hα : α ≠ ⊤) (f : ℝ 
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
   rw [dampedKernel_of_ne_top hα, ← mul_assoc, ← Real.exp_add]; congr 2; ring
 
-theorem continuousOn_dampedIntegral {α : ℝ≥0∞} {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T) (hα : α ≠ ⊤)
-    (hf : IsPiecewiseContDiffOn 0 f 0 T) : ContinuousOn (dampedIntegral α f) (Icc 0 T) := by
-  have hexp_c : Continuous (fun s : ℝ ↦ Real.exp (α.toReal * s)) := by fun_prop
-  have hexp_pw : IsPiecewiseContDiffOn 0 (fun s ↦ Real.exp (α.toReal * s) * f s) 0 T :=
-    ((contDiff_zero.mpr hexp_c).isPiecewiseContDiffOn 0 T).mul hf
-  have hprim := hexp_pw.continuousOn_primitive ⟨le_rfl, hT⟩
-  have hexp_cont : ContinuousOn (fun t ↦ Real.exp (-(α.toReal * t))) (Icc 0 T) := by fun_prop
-  exact (hexp_cont.mul hprim).congr fun t _ ↦ dampedIntegral_eq_mul_exp hα f t
+theorem continuousOn_dampedIntegral {α : ℝ≥0∞} {f : ℝ → ℝ} {T : ℝ}
+    (hf : IntervalIntegrable f volume 0 T) : ContinuousOn (dampedIntegral α f) (Icc 0 T) := by
+  rcases le_or_gt 0 T with hT | hT
+  · by_cases hα : α = ⊤
+    · subst hα
+      exact continuousOn_const.congr fun t _ ↦ dampedIntegral_top_param f t
+    · have hexp_c : Continuous (fun s : ℝ ↦ Real.exp (α.toReal * s)) := by fun_prop
+      have hexp_int : IntegrableOn (fun s ↦ Real.exp (α.toReal * s) * f s) (uIcc 0 T) volume := by
+        rw [uIcc_of_le hT]
+        exact (intervalIntegrable_iff_integrableOn_Icc_of_le hT).mp
+          (hf.continuousOn_mul hexp_c.continuousOn)
+      have hprim : ContinuousOn (fun t ↦ ∫ s in (0 : ℝ)..t, Real.exp (α.toReal * s) * f s)
+          (Icc 0 T) := by
+        rw [← uIcc_of_le hT]
+        exact intervalIntegral.continuousOn_primitive_interval hexp_int
+      have hexp_cont : ContinuousOn (fun t ↦ Real.exp (-(α.toReal * t))) (Icc 0 T) := by fun_prop
+      exact (hexp_cont.mul hprim).congr fun t _ ↦ dampedIntegral_eq_mul_exp hα f t
+  · rw [Icc_eq_empty (not_le_of_gt hT)]
+    exact continuousOn_empty _
 
-private lemma intervalIntegrable_of_isPiecewiseContDiffOn_vanish {f : ℝ → ℝ} {T t : ℝ}
-    (hT : 0 ≤ T) (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0)
+private lemma intervalIntegrable_of_vanish {f : ℝ → ℝ} {T t : ℝ}
+    (hT : 0 ≤ T) (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0)
     (ht : 0 ≤ t) : IntervalIntegrable f volume 0 t := by
   rcases le_or_gt t T with htT | hTt
-  · exact hf.intervalIntegrable ⟨le_rfl, hT⟩ ⟨ht, htT⟩
+  · exact hf.mono_set (uIcc_subset_uIcc_left (by rw [uIcc_of_le hT]; exact ⟨ht, htT⟩))
   · have hTt_ii : IntervalIntegrable f volume T t := by
       refine (IntervalIntegrable.zero (μ := volume) (a := T) (b := t)).congr_ae ?_
       rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc, uIoc_of_le hTt.le]
       exact Eventually.of_forall fun s hs ↦ (hvan s fun hmem ↦ not_le_of_gt hs.1 hmem.2).symm
-    exact (hf.intervalIntegrable ⟨le_rfl, hT⟩ ⟨hT, le_rfl⟩).trans hTt_ii
+    exact hf.trans hTt_ii
 
 theorem dampedIntegral_eq_mul_of_vanish (α : ℝ≥0∞) {f : ℝ → ℝ} {T t : ℝ} (hT : 0 ≤ T)
-    (ht : T ≤ t) (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (ht : T ≤ t) (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     dampedIntegral α f t = dampedKernel α (t - T) * dampedIntegral α f T := by
-  rw [dampedIntegral_step α hT ht (intervalIntegrable_of_isPiecewiseContDiffOn_vanish hT hf hvan
-    (hT.trans ht))]
+  rw [dampedIntegral_step α hT ht (intervalIntegrable_of_vanish hT hf hvan (hT.trans ht))]
   have htail : ∫ u in T..t, dampedKernel α (t - u) * f u = 0 := by
     refine intervalIntegral.integral_zero_ae ?_; rw [uIoc_of_le ht]
     exact Eventually.of_forall fun u hu ↦ by
@@ -503,32 +517,31 @@ theorem integralAlexiewiczNorm_nonneg (α : ℝ≥0∞) (f : ℝ → ℝ) :
     0 ≤ integralAlexiewiczNorm α f := by exact integralAlexiewiczDiscrepancy_nonneg α 0 f
 
 theorem bddAbove_abs_dampedIntegral_of_vanish (α : ℝ≥0∞) {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
-    (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     ∃ t₀ ∈ Icc 0 T, ∀ t ∈ Ici (0 : ℝ), |dampedIntegral α f t| ≤ |dampedIntegral α f t₀| := by
-  by_cases hα : α = ⊤
-  · subst hα; exact ⟨0, ⟨le_rfl, hT⟩, fun _ _ ↦ by simp⟩
-  · obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, le_rfl, hT⟩
-      (continuousOn_dampedIntegral hT hα hf).abs
-    refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
-    rcases le_or_gt t T with htT | hTt
-    · exact hmax ⟨ht, htT⟩
-    · rw [dampedIntegral_eq_mul_of_vanish α hT hTt.le hf hvan, abs_mul,
-        abs_of_nonneg (dampedKernel_nonneg α (t - T))]
-      calc dampedKernel α (t - T) * |dampedIntegral α f T| ≤ 1 * |dampedIntegral α f t₀| :=
-          mul_le_mul (dampedKernel_le_one (sub_nonneg.mpr hTt.le)) (hmax ⟨hT, le_rfl⟩)
-            (abs_nonneg _) zero_le_one
-        _ = |dampedIntegral α f t₀| := one_mul _
+  obtain ⟨t₀, ht₀, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, le_rfl, hT⟩
+    (continuousOn_dampedIntegral hf).abs
+  refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
+  rcases le_or_gt t T with htT | hTt
+  · exact hmax ⟨ht, htT⟩
+  · rw [dampedIntegral_eq_mul_of_vanish α hT hTt.le hf hvan, abs_mul,
+      abs_of_nonneg (dampedKernel_nonneg α (t - T))]
+    calc dampedKernel α (t - T) * |dampedIntegral α f T| ≤ 1 * |dampedIntegral α f t₀| :=
+        mul_le_mul (dampedKernel_le_one (sub_nonneg.mpr hTt.le)) (hmax ⟨hT, le_rfl⟩)
+          (abs_nonneg _) zero_le_one
+      _ = |dampedIntegral α f t₀| := one_mul _
 
 theorem bddAbove_integralAlexiewiczDiscrepancy (α : ℝ≥0∞) (η : ℝ →₀ ℝ) {f : ℝ → ℝ} {T : ℝ}
-    (hT : 0 ≤ T) (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hT : 0 ≤ T) (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     BddAbove (Set.range fun t : Set.Ici (0 : ℝ) ↦
       |dampedPartialSum α η t - dampedIntegral α f t|) := by
   obtain ⟨t₀, _, ht₀⟩ := bddAbove_abs_dampedIntegral_of_vanish α hT hf hvan
   refine ⟨alexiewiczNorm α η + |dampedIntegral α f t₀|, ?_⟩; rintro _ ⟨t, rfl⟩
-  exact (abs_sub _ _).trans (add_le_add (abs_dampedPartialSum_le_alexiewiczNorm α η t) (ht₀ t t.2))
+  exact (abs_sub _ _).trans (add_le_add (abs_dampedPartialSum_le_alexiewiczNorm α η t)
+      (ht₀ t t.property))
 
 theorem bddAbove_integralAlexiewiczNorm (α : ℝ≥0∞) {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
-    (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     BddAbove (Set.range fun t : Set.Ici (0 : ℝ) ↦ |dampedIntegral α f t|) := by
   simpa using bddAbove_integralAlexiewiczDiscrepancy α 0 hT hf hvan
 
@@ -551,14 +564,14 @@ theorem integralAlexiewiczDiscrepancy_le_iff {α : ℝ≥0∞} {η : ℝ →₀ 
       ∀ t : ℝ, 0 ≤ t → |dampedPartialSum α η t - dampedIntegral α f t| ≤ r := by
   exact ⟨fun h _ ht ↦
       (abs_sub_dampedIntegral_le_integralAlexiewiczDiscrepancy α η hbdd ht).trans h,
-    fun h ↦ ciSup_le fun t ↦ h t t.2⟩
+    fun h ↦ ciSup_le fun t ↦ h t t.property⟩
 
 theorem integralAlexiewiczNorm_eq_max_Icc (α : ℝ≥0∞) {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
-    (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     ∃ t₀ ∈ Icc 0 T, integralAlexiewiczNorm α f = |dampedIntegral α f t₀| := by
   obtain ⟨t₀, ht₀, hmax⟩ := bddAbove_abs_dampedIntegral_of_vanish α hT hf hvan
   refine ⟨t₀, ht₀, le_antisymm ?_ ?_⟩
-  · rw [integralAlexiewiczNorm_eq_iSup]; exact ciSup_le fun t ↦ hmax t t.2
+  · rw [integralAlexiewiczNorm_eq_iSup]; exact ciSup_le fun t ↦ hmax t t.property
   · exact abs_dampedIntegral_le_integralAlexiewiczNorm α
       (bddAbove_integralAlexiewiczNorm α hT hf hvan) ht₀.1
 
@@ -577,44 +590,47 @@ theorem integralAlexiewiczNorm_smul (α : ℝ≥0∞) (c : ℝ) (f : ℝ → ℝ
     exact (Real.mul_iSup_of_nonneg (abs_nonneg c) _).symm
 
 theorem integralAlexiewiczNorm_add_le (α : ℝ≥0∞) {f₁ f₂ : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
-    (hf₁ : IsPiecewiseContDiffOn 0 f₁ 0 T) (hf₂ : IsPiecewiseContDiffOn 0 f₂ 0 T)
+    (hf₁ : IntervalIntegrable f₁ volume 0 T) (hf₂ : IntervalIntegrable f₂ volume 0 T)
     (hvan₁ : ∀ s ∉ Icc 0 T, f₁ s = 0) (hvan₂ : ∀ s ∉ Icc 0 T, f₂ s = 0) :
     integralAlexiewiczNorm α (f₁ + f₂) ≤
       integralAlexiewiczNorm α f₁ + integralAlexiewiczNorm α f₂ := by
   have hbdd₁ := bddAbove_integralAlexiewiczNorm α hT hf₁ hvan₁
   have hbdd₂ := bddAbove_integralAlexiewiczNorm α hT hf₂ hvan₂
   rw [integralAlexiewiczNorm_eq_iSup]; refine ciSup_le fun t ↦ ?_
-  rw [dampedIntegral_add α (intervalIntegrable_of_isPiecewiseContDiffOn_vanish hT hf₁ hvan₁ t.2)
-    (intervalIntegrable_of_isPiecewiseContDiffOn_vanish hT hf₂ hvan₂ t.2)]
+  rw [dampedIntegral_add α
+      (intervalIntegrable_of_vanish hT hf₁ hvan₁ t.property)
+    (intervalIntegrable_of_vanish hT hf₂ hvan₂ t.property)]
   exact (abs_add_le _ _).trans
-    (add_le_add (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd₁ t.2)
-      (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd₂ t.2))
+    (add_le_add (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd₁ t.property)
+      (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd₂ t.property))
 
 theorem integralAlexiewiczDiscrepancy_le_add (α : ℝ≥0∞) (η : ℝ →₀ ℝ) {f : ℝ → ℝ} {T : ℝ}
-    (hT : 0 ≤ T) (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hT : 0 ≤ T) (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     integralAlexiewiczDiscrepancy α η f ≤ alexiewiczNorm α η + integralAlexiewiczNorm α f := by
   have hbdd := bddAbove_integralAlexiewiczNorm α hT hf hvan
   rw [integralAlexiewiczDiscrepancy_def]
   exact ciSup_le fun t ↦ (abs_sub _ _).trans
     (add_le_add (abs_dampedPartialSum_le_alexiewiczNorm α η t)
-      (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd t.2))
+      (abs_dampedIntegral_le_integralAlexiewiczNorm α hbdd t.property))
 
 theorem integralAlexiewiczNorm_le_integral (α : ℝ≥0∞) {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
-    (hf : IsPiecewiseContDiffOn 0 f 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
+    (hf : IntervalIntegrable f volume 0 T) (hvan : ∀ s ∉ Icc 0 T, f s = 0) :
     integralAlexiewiczNorm α f ≤ ∫ s in (0 : ℝ)..T, |f s| := by
   obtain ⟨t₀, ht₀, hmax⟩ := integralAlexiewiczNorm_eq_max_Icc α hT hf hvan
   rw [hmax, dampedIntegral_def]
-  have hii := intervalIntegrable_dampedKernel_mul α t₀ (hf.intervalIntegrable ⟨le_rfl, hT⟩ ht₀)
+  have hf0t₀ : IntervalIntegrable f volume 0 t₀ :=
+    hf.mono_set (uIcc_subset_uIcc_left (by rw [uIcc_of_le hT]; exact ht₀))
+  have hft₀T : IntervalIntegrable f volume t₀ T :=
+    hf.mono_set (uIcc_subset_uIcc_right (by rw [uIcc_of_le hT]; exact ht₀))
+  have hii := intervalIntegrable_dampedKernel_mul α t₀ hf0t₀
   have h1 := intervalIntegral.abs_integral_le_integral_abs
     (f := fun s ↦ dampedKernel α (t₀ - s) * f s) (μ := volume) ht₀.1
   have h2 : ∫ s in (0 : ℝ)..t₀, |dampedKernel α (t₀ - s) * f s| ≤ ∫ s in (0 : ℝ)..t₀, |f s| := by
-    refine intervalIntegral.integral_mono_on ht₀.1 hii.abs
-      (hf.intervalIntegrable ⟨le_rfl, hT⟩ ht₀).abs fun s hs ↦ ?_
+    refine intervalIntegral.integral_mono_on ht₀.1 hii.abs hf0t₀.abs fun s hs ↦ ?_
     rw [abs_mul, abs_of_nonneg (dampedKernel_nonneg α (t₀ - s))]
     exact mul_le_of_le_one_left (abs_nonneg _) (dampedKernel_le_one (sub_nonneg.mpr hs.2))
   have h3 : ∫ s in (0 : ℝ)..t₀, |f s| ≤ ∫ s in (0 : ℝ)..T, |f s| := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable ⟨le_rfl, hT⟩ ht₀).abs (hf.intervalIntegrable ht₀ ⟨hT, le_rfl⟩).abs]
+    rw [← intervalIntegral.integral_add_adjacent_intervals hf0t₀.abs hft₀T.abs]
     exact le_add_of_nonneg_right (intervalIntegral.integral_nonneg ht₀.2 fun _ _ ↦ abs_nonneg _)
   exact h1.trans (h2.trans h3)
 
@@ -627,12 +643,12 @@ example :
       discrepancyNorm 0 η = 2 * alexiewiczNorm 0 η := by
   intro η
   have hsupp : η.support = {0, 1, 2} := by
-    ext x; simp only [η, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.sub_apply,
+    ext x; simp only [η, Finsupp.mem_support_iff, add_apply, sub_apply,
       Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
     rcases eq_or_ne x 0 with rfl | hx0; · norm_num
     rcases eq_or_ne x 1 with rfl | hx1; · norm_num
     rcases eq_or_ne x 2 with rfl | hx2; · norm_num
-    rw [ite_eq_right hx0.symm, ite_eq_right hx1.symm, ite_eq_right hx2.symm]
+    rw [ite_eq_right hx0, ite_eq_right hx1, ite_eq_right hx2]
     exact ⟨fun h ↦ False.elim (by norm_num at h),
       fun h ↦ False.elim (h.elim hx0 (fun h ↦ h.elim hx1 hx2))⟩
   have hps0 : dampedPartialSum 0 η 0 = 1 := by
@@ -686,7 +702,7 @@ example {N : ℕ} (hN : 1 ≤ N) :
     rw [hηN, finVecToSpikeTrain_support_eq_of_injective ht_inj
       (fun i ↦ pow_ne_zero _ (by norm_num))]
     ext u; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_range, t]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.isLt, hi⟩, fun ⟨k, hk, hk'⟩ ↦ ⟨⟨k, hk⟩, hk'⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, hi⟩, fun ⟨k, hk, hk'⟩ ↦ ⟨⟨k, hk⟩, hk'⟩⟩
   have hval : ∀ m : ℕ, m < N → ηN (m : ℝ) = (-1 : ℝ) ^ m := fun m hm ↦ by
     rw [hηN]; exact finVecToSpikeTrain_apply_of_injective ht_inj x ⟨m, hm⟩
   have hps : ∀ m : ℕ, m < N →
@@ -744,16 +760,16 @@ example :
     simpa [Δ₂] using ((IsIntValued.single (0 : ℝ) 1).sub (IsIntValued.single (1 : ℝ) 2)).add
       (IsIntValued.single (2 : ℝ) 1)
   have hsum : ψ = Δ₁ + Δ₂ := by
-    ext t; simp only [ψ, Δ₁, Δ₂, Finsupp.add_apply, Finsupp.sub_apply, Finsupp.single_apply]
+    ext t; simp only [ψ, Δ₁, Δ₂, add_apply, sub_apply, Finsupp.single_apply]
     split_ifs <;> ring
   have hsupp_ψ : ψ.support = {0, 1, 2, 3} := by
-    ext x; simp only [ψ, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.sub_apply,
+    ext x; simp only [ψ, Finsupp.mem_support_iff, add_apply, sub_apply,
       Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
     rcases eq_or_ne x 0 with rfl | hx0; · norm_num
     rcases eq_or_ne x 1 with rfl | hx1; · norm_num
     rcases eq_or_ne x 2 with rfl | hx2; · norm_num
     rcases eq_or_ne x 3 with rfl | hx3; · norm_num
-    rw [ite_eq_right hx0.symm, ite_eq_right hx1.symm, ite_eq_right hx2.symm, ite_eq_right hx3.symm]
+    rw [ite_eq_right hx0, ite_eq_right hx1, ite_eq_right hx2, ite_eq_right hx3]
     exact ⟨fun h ↦ False.elim (by norm_num at h),
       fun h ↦ False.elim (h.elim hx0 (fun h ↦ h.elim hx1 (fun h ↦ h.elim hx2 hx3)))⟩
   have hps_eval : ∀ u : ℝ, dampedPartialSum 0 ψ u = (if 0 ≤ u then 2 else 0) -

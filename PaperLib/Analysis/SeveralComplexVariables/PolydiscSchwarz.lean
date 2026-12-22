@@ -45,6 +45,12 @@ This module develops foundational complex-analytic tools on the unit polydisc
   `Complex.IsPolydiscStrictSchur.norm_partialDerivVec_le`
 * `Complex.IsPolydiscSchur.norm_eulerDeriv_le`,
   `Complex.IsPolydiscStrictSchur.norm_eulerDeriv_le`
+
+## References
+
+* Molla Basir Ahamed, Sujoy Majumder, Nabadwip Sarkar, *Sharp Bohr-Rogosinski radii for Schwarz
+  functions and Euler operators in C^n*, arXiv:2601.06630 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -377,7 +383,7 @@ private lemma hasSum_slice_degree_sum {n : ℕ} {f : (Fin n → ℂ) → ℂ} (h
     ring
   rw [heq] at hsum
   let e : (Σ m : ℕ, ↥(degreeEqFinset n m)) ≃ MultiIndex n :=
-    { toFun p := p.2.1
+    { toFun p := p.2.val
       invFun α := ⟨α.degree, ⟨α, mem_degreeEqFinset_iff.mpr rfl⟩⟩
       left_inv p := by
         rcases p with ⟨m, ⟨α, hα⟩⟩
@@ -385,9 +391,10 @@ private lemma hasSum_slice_degree_sum {n : ℕ} {f : (Fin n → ℂ) → ℂ} (h
         subst hm; rfl
       right_inv _ := rfl }
   have hsig : HasSum (fun p : Σ m : ℕ, ↥(degreeEqFinset n m) ↦
-      MultiIndex.monomial w p.2.1 * holomorphicTaylorCoeff f 0 p.2.1 * ζ ^ p.1) (f (ζ • w)) := by
+      MultiIndex.monomial w p.2.val * holomorphicTaylorCoeff f 0 p.2.val * ζ ^ p.1) (f
+          (ζ • w)) := by
     refine (e.symm.hasSum_iff (f := fun p : Σ m : ℕ, ↥(degreeEqFinset n m) ↦
-      MultiIndex.monomial w p.2.1 * holomorphicTaylorCoeff f 0 p.2.1 * ζ ^ p.1)).mp ?_
+      MultiIndex.monomial w p.2.val * holomorphicTaylorCoeff f 0 p.2.val * ζ ^ p.1)).mp ?_
     refine hsum.congr_fun fun α ↦ ?_
     simp [e]
   refine hsig.sigma fun m ↦ ?_
@@ -1278,19 +1285,19 @@ theorem IsPolydiscSchur.norm_partialDerivVec_le {n : ℕ} {f : (Fin n → ℂ) �
         rw [hBox, Finset.sum_singleton]; simp [g, hjnot]
       rw [h1, h2, mul_one]
     let e : (∀ j : Fin n, ↥(Box j)) ≃ ↥T :=
-      { toFun φ := ⟨fun j ↦ (φ j).1, Fintype.mem_piFinset.mpr fun j ↦ (φ j).2⟩
-        invFun γ := fun j ↦ ⟨γ.1 j, (Fintype.mem_piFinset.mp γ.2) j⟩
+      { toFun φ := ⟨fun j ↦ (φ j).val, Fintype.mem_piFinset.mpr fun j ↦ (φ j).property⟩
+        invFun γ := fun j ↦ ⟨γ.val j, (Fintype.mem_piFinset.mp γ.property) j⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     have hL2 : (∑ γ ∈ T, ∏ j : Fin n, g j (γ j)) =
-        ∑ φ : (∀ j : Fin n, ↥(Box j)), ∏ j : Fin n, g j (φ j).1 := by
+        ∑ φ : (∀ j : Fin n, ↥(Box j)), ∏ j : Fin n, g j (φ j).val := by
       rw [← Finset.sum_coe_sort T (fun γ ↦ ∏ j : Fin n, g j (γ j))]
-      exact (e.sum_comp (fun γ : ↥T ↦ ∏ j : Fin n, g j (γ.1 j))).symm
+      exact (e.sum_comp (fun γ : ↥T ↦ ∏ j : Fin n, g j (γ.val j))).symm
     have hR2 : (∏ j : Fin n, ∑ k ∈ Box j, g j k) =
-        ∏ j : Fin n, ∑ k : ↥(Box j), g j k.1 :=
+        ∏ j : Fin n, ∑ k : ↥(Box j), g j k.val :=
       Finset.prod_congr rfl fun j _ ↦ (Finset.sum_coe_sort (Box j) (g j)).symm
     rw [hL, hR, hL2, hR2]
-    exact (Fintype.prod_sum fun j (k : ↥(Box j)) ↦ g j k.1).symm
+    exact (Fintype.prod_sum fun j (k : ↥(Box j)) ↦ g j k.val).symm
   have hinner : ∀ j ∈ J,
       (∑ k ∈ Box j, ((α j - 1).choose (k - 1) : ℝ) * ‖a j‖ ^ k * ‖b j‖ ^ (α j - k)) ≤
         (1 + ‖z‖) ^ (α j - 1) / (1 - ‖z‖ ^ 2) ^ (α j) := fun j hj ↦ by

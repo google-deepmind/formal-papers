@@ -68,6 +68,9 @@ OEIS A000081 (`n ≤ 4`), and an exponential lower bound:
   `doi:10.1016/c2013-0-10826-4`.
 * F. Bergeron, G. Labelle, and P. Leroux, *Combinatorial Species and Tree-like Structures*,
   Cambridge University Press, 1997, `doi:10.1017/cbo9781107325913`.
+* Amirmohammad Farzaneh, Mihai-Alin Badiu, Justin P. Coon, *TreeExplorer: a coding algorithm for
+  rooted trees with application to wireless and ad hoc routing*, arXiv:2207.05626 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,31 +164,31 @@ theorem size_canonLabel_eq_ncard {V : Type*} [Finite V] (T : SimpleGraph V) (hT 
     have hsort :
         ((Multiset.sort ((hT.children r v).toFinset.val.map (canonLabel T hT r)) (· ≤ ·)).map
           CanonTree.size).sum =
-        ∑ c : hT.children r v, (canonLabel T hT r c.1).size := by
+        ∑ c : hT.children r v, (canonLabel T hT r c.val).size := by
       rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq, Multiset.map_map]
       change ∑ c ∈ (hT.children r v).toFinset, (canonLabel T hT r c).size = _
       rw [← Finset.sum_coe_sort ((hT.children r v).toFinset)]
       exact Fintype.sum_equiv (Equiv.subtypeEquivRight (fun _ ↦ Set.mem_toFinset)) _ _
         (fun _ ↦ rfl)
-    have hsum : ∑ c : hT.children r v, (canonLabel T hT r c.1).size =
-        ∑ c : hT.children r v, (subtreeVerts T hT r c.1).ncard := by
+    have hsum : ∑ c : hT.children r v, (canonLabel T hT r c.val).size =
+        ∑ c : hT.children r v, (subtreeVerts T hT r c.val).ncard := by
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      have hchild : hT.IsChild r v c.1 := (hT.mem_children_iff).mp c.2
-      exact ih _ (lt_of_lt_of_le (subtreeVerts_ncard_lt_of_isChild hT hchild) hle) c.1 le_rfl
+      have hchild : hT.IsChild r v c.val := (hT.mem_children_iff).mp c.property
+      exact ih _ (lt_of_lt_of_le (subtreeVerts_ncard_lt_of_isChild hT hchild) hle) c.val le_rfl
     have heqv : {w : V // w ∈ subtreeVerts T hT r v ∧ w ≠ v} ≃
-        (Σ c : hT.children r v, subtreeVerts T hT r c.1) :=
+        (Σ c : hT.children r v, subtreeVerts T hT r c.val) :=
       (hT.sigmaChildrenSectorEquiv r v).symm
     have hcard_sub : Fintype.card {w : V // w ∈ subtreeVerts T hT r v ∧ w ≠ v} =
-        ∑ c : hT.children r v, (subtreeVerts T hT r c.1).ncard := by
+        ∑ c : hT.children r v, (subtreeVerts T hT r c.val).ncard := by
       rw [Fintype.card_congr heqv, Fintype.card_sigma]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
     let eSplit : subtreeVerts T hT r v ≃
         Option {w : V // w ∈ subtreeVerts T hT r v ∧ w ≠ v} :=
-      { toFun := fun w ↦ if hw : w.1 = v then none else some ⟨w.1, w.2, hw⟩
+      { toFun := fun w ↦ if hw : w.val = v then none else some ⟨w.val, w.property, hw⟩
         invFun := fun
           | none => ⟨v, self_mem_subtreeVerts hT r v⟩
-          | some w => ⟨w.1, w.2.1⟩
+          | some w => ⟨w.val, w.property.1⟩
         left_inv := fun ⟨w, hw⟩ ↦ by
           by_cases hwv : w = v
           · subst hwv; simp
@@ -241,7 +244,8 @@ theorem nil_mem_addrList (t : CanonTree) : [] ∈ (CanonTree.addrList t) := by
 
 private lemma mem_listAddrList_iff {cs : List CanonTree} {k : ℕ} {p : List ℕ} :
     p ∈ CanonTree.addrList.listAddrList cs k ↔
-      ∃ (j : Fin cs.length) (q : List ℕ), q ∈ CanonTree.addrList cs[j.1] ∧ p = (k + j.1) :: q := by
+      ∃ (j : Fin cs.length) (q : List ℕ),
+        q ∈ CanonTree.addrList cs[j.val] ∧ p = (k + j.val) :: q := by
   induction cs generalizing k with
   | nil => simp [CanonTree.addrList.listAddrList]
   | cons c cs ih =>
@@ -265,7 +269,7 @@ private lemma mem_addrList_cons_iff {cs : List CanonTree} {i : ℕ} {q : List �
     · obtain ⟨hi, rfl⟩ := List.cons.inj heq
       simp only [Nat.zero_add] at hi
       subst hi
-      exact ⟨j.2, hq'⟩
+      exact ⟨j.isLt, hq'⟩
   · rintro ⟨hi, hq⟩
     right
     exact ⟨⟨i, hi⟩, q, hq, by simp⟩
@@ -342,11 +346,11 @@ theorem length_addrList (t : CanonTree) : (CanonTree.addrList t).length = t.size
 connecting each non-root address `p` to its parent `p.dropLast`. -/
 @[expose] def CanonTree.addrGraph (t : CanonTree) :
     SimpleGraph {p : List ℕ // p ∈ CanonTree.addrList t} where
-  Adj p q := (p.1 ≠ [] ∧ q.1 = p.1.dropLast) ∨ (q.1 ≠ [] ∧ p.1 = q.1.dropLast)
+  Adj p q := (p.val ≠ [] ∧ q.val = p.val.dropLast) ∨ (q.val ≠ [] ∧ p.val = q.val.dropLast)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun p hp ↦ by
     rcases hp with ⟨hne, h⟩ | ⟨hne, h⟩ <;>
-    · have hpos : 0 < p.1.length := List.length_pos_of_ne_nil hne
+    · have hpos : 0 < p.val.length := List.length_pos_of_ne_nil hne
       have hlen := congrArg List.length h
       simp only [List.length_dropLast] at hlen
       omega⟩
@@ -354,7 +358,7 @@ connecting each non-root address `p` to its parent `p.dropLast`. -/
 @[simp, grind =]
 theorem addrGraph_adj_iff (t : CanonTree) (p q : {p : List ℕ // p ∈ (CanonTree.addrList t)}) :
     (CanonTree.addrGraph t).Adj p q ↔
-      (p.1 ≠ [] ∧ q.1 = p.1.dropLast) ∨ (q.1 ≠ [] ∧ p.1 = q.1.dropLast) :=
+      (p.val ≠ [] ∧ q.val = p.val.dropLast) ∨ (q.val ≠ [] ∧ p.val = q.val.dropLast) :=
   Iff.rfl
 
 private lemma dropLast_mem_addrList (t : CanonTree) :
@@ -386,14 +390,14 @@ private lemma dropLast_mem_addrList (t : CanonTree) :
 /-- Every `t.addrGraph` is a tree. -/
 theorem isTree_addrGraph (t : CanonTree) : ((CanonTree.addrGraph t)).IsTree := by
   let par : {p : List ℕ // p ∈ CanonTree.addrList t} → {p : List ℕ // p ∈ CanonTree.addrList t} :=
-    fun p ↦ ⟨p.1.dropLast, dropLast_mem_addrList t p.2⟩
+    fun p ↦ ⟨p.val.dropLast, dropLast_mem_addrList t p.property⟩
   let r : {p : List ℕ // p ∈ (CanonTree.addrList t)} := ⟨[], nil_mem_addrList t⟩
   have hpar0 : par r = r := rfl
   have hpar_reach : ∀ v : {p : List ℕ // p ∈ (CanonTree.addrList t)}, ∃ k, par^[k] v = r := by
     intro v
-    refine ⟨v.1.length, Subtype.ext ?_⟩
+    refine ⟨v.val.length, Subtype.ext ?_⟩
     suffices hlen : ∀ (k : ℕ) (w : {p : List ℕ // p ∈ (CanonTree.addrList t)}),
-        w.1.length ≤ k → (par^[k] w).1 = [] from hlen v.1.length v le_rfl
+        w.val.length ≤ k → (par^[k] w).val = [] from hlen v.val.length v le_rfl
     intro k
     induction k with
     | zero =>
@@ -411,19 +415,19 @@ theorem isTree_addrGraph (t : CanonTree) : ((CanonTree.addrGraph t)).IsTree := b
     constructor
     · rintro (⟨hp, hq⟩ | ⟨hq, hp⟩)
       · refine ⟨fun heq ↦ ?_, Or.inl (Subtype.ext hq.symm)⟩
-        have hl := congrArg (fun x : {p : List ℕ // p ∈ (CanonTree.addrList t)} ↦ x.1.length) heq
+        have hl := congrArg (fun x : {p : List ℕ // p ∈ (CanonTree.addrList t)} ↦ x.val.length) heq
         have hlen := congrArg List.length hq
         simp only [List.length_dropLast] at hlen
-        have hppos : 0 < p.1.length := List.length_pos_of_ne_nil hp
+        have hppos : 0 < p.val.length := List.length_pos_of_ne_nil hp
         omega
       · refine ⟨fun heq ↦ ?_, Or.inr (Subtype.ext hp.symm)⟩
-        have hl := congrArg (fun x : {p : List ℕ // p ∈ (CanonTree.addrList t)} ↦ x.1.length) heq
+        have hl := congrArg (fun x : {p : List ℕ // p ∈ (CanonTree.addrList t)} ↦ x.val.length) heq
         have hlen := congrArg List.length hp
         simp only [List.length_dropLast] at hlen
-        have hqpos : 0 < q.1.length := List.length_pos_of_ne_nil hq
+        have hqpos : 0 < q.val.length := List.length_pos_of_ne_nil hq
         omega
     · rintro ⟨hne, hpq | hqp⟩
-      · have hp : p.1 ≠ [] := by
+      · have hp : p.val ≠ [] := by
           intro hnil
           apply hne
           apply Subtype.ext
@@ -431,7 +435,7 @@ theorem isTree_addrGraph (t : CanonTree) : ((CanonTree.addrGraph t)).IsTree := b
           simp only [par, hnil, List.dropLast_nil] at heq
           exact hnil.trans heq
         exact Or.inl ⟨hp, (congrArg Subtype.val hpq).symm⟩
-      · have hq : q.1 ≠ [] := by
+      · have hq : q.val ≠ [] := by
           intro hnil
           apply hne
           apply Subtype.ext
@@ -457,7 +461,7 @@ private def addrWalk (t : CanonTree) :
 
 private lemma support_map_length_addrWalk (t : CanonTree) :
     ∀ (n : ℕ) (p : List ℕ) (hp : p ∈ (CanonTree.addrList t)) (hle : p.length ≤ n),
-      (addrWalk t n p hp hle).support.map (fun x ↦ x.1.length) = List.range (p.length + 1) := by
+      (addrWalk t n p hp hle).support.map (fun x ↦ x.val.length) = List.range (p.length + 1) := by
   intro n
   induction n with
   | zero =>
@@ -517,7 +521,7 @@ private lemma isPrefix_append_singleton_iff {α : Type*} (q l : List α) (z : α
 private lemma mem_support_addrWalk_iff (t : CanonTree) :
     ∀ (n : ℕ) (p : List ℕ) (hp : p ∈ (CanonTree.addrList t)) (hle : p.length ≤ n)
       (x : {p : List ℕ // p ∈ (CanonTree.addrList t)}),
-      x ∈ (addrWalk t n p hp hle).support ↔ x.1 <+: p := by
+      x ∈ (addrWalk t n p hp hle).support ↔ x.val <+: p := by
   intro n
   induction n with
   | zero =>
@@ -541,9 +545,10 @@ private lemma mem_subtreeVerts_addrGraph_iff (t : CanonTree) (i : ℕ)
     (hi : [i] ∈ (CanonTree.addrList t)) (x : {p : List ℕ // p ∈ (CanonTree.addrList t)}) :
     x ∈ subtreeVerts (CanonTree.addrGraph t) (isTree_addrGraph t)
       ⟨[], nil_mem_addrList t⟩ ⟨[i], hi⟩ ↔
-      [i] <+: x.1 := by
+      [i] <+: x.val := by
   rw [mem_subtreeVerts_iff,
-    ← (isTree_addrGraph t).uniquePath_eq_of_isPath (addrWalk_isPath t x.1.length x.1 x.2 le_rfl),
+    ← (isTree_addrGraph t).uniquePath_eq_of_isPath
+      (addrWalk_isPath t x.val.length x.val x.property le_rfl),
     mem_support_addrWalk_iff]
 
 private lemma addr_adj_cons_iff (i : ℕ) (p q : List ℕ) :
@@ -579,7 +584,7 @@ theorem canonLabel_addrGraph_eq_self {t : CanonTree} (ht : t.IsCanon) :
       exact hT.isChild_root_iff_mem_neighborSet
     let eNeigh : Fin cs.length ≃ T.neighborFinset r :=
       { toFun := fun i ↦
-          ⟨⟨[i.1], mem_addrList_singleton_iff.mpr i.2⟩,
+          ⟨⟨[i.val], mem_addrList_singleton_iff.mpr i.isLt⟩,
             (mem_neighborFinset T r _).mpr ((addrGraph_adj_iff _ _ _).mpr (Or.inr ⟨by simp, rfl⟩))⟩
         invFun := fun ⟨⟨q, hq⟩, hqr⟩ ↦
           ⟨q.head (by
@@ -609,70 +614,71 @@ theorem canonLabel_addrGraph_eq_self {t : CanonTree} (ht : t.IsCanon) :
               | nil => rfl
               | cons _ _ => simp at hdl }
     have hsub_iso : ∀ i : Fin cs.length,
-        canonLabel T hT r ⟨[i.1], mem_addrList_singleton_iff.mpr i.2⟩ = cs[i.1] := by
+        canonLabel T hT r ⟨[i.val], mem_addrList_singleton_iff.mpr i.isLt⟩ = cs[i.val] := by
       intro i
-      have hi : [i.1] ∈ CanonTree.addrList (.node cs) := mem_addrList_singleton_iff.mpr i.2
-      let c₀ : {p : List ℕ // p ∈ CanonTree.addrList (.node cs)} := ⟨[i.1], hi⟩
+      have hi : [i.val] ∈ CanonTree.addrList (.node cs) := mem_addrList_singleton_iff.mpr i.isLt
+      let c₀ : {p : List ℕ // p ∈ CanonTree.addrList (.node cs)} := ⟨[i.val], hi⟩
       let S := subtreeVerts T hT r c₀
       let s₀ : S := ⟨c₀, self_mem_subtreeVerts hT r c₀⟩
-      let φ : RootedTreeIso (CanonTree.addrGraph cs[i.1]) ⟨[], nil_mem_addrList cs[i.1]⟩
+      let φ : RootedTreeIso (CanonTree.addrGraph cs[i.val]) ⟨[], nil_mem_addrList cs[i.val]⟩
           (subtreeGraph T hT r c₀) s₀ :=
         { val :=
             { toFun := fun q ↦
-                ⟨⟨i.1 :: q.1, mem_addrList_cons_iff.mpr ⟨i.2, q.2⟩⟩,
-                  (mem_subtreeVerts_addrGraph_iff _ i.1 hi _).mpr ⟨q.1, rfl⟩⟩
+                ⟨⟨i.val :: q.val, mem_addrList_cons_iff.mpr ⟨i.isLt, q.property⟩⟩,
+                  (mem_subtreeVerts_addrGraph_iff _ i.val hi _).mpr ⟨q.val, rfl⟩⟩
               invFun := fun x ↦
-                ⟨x.1.1.tail, by
-                  have hpre := (mem_subtreeVerts_addrGraph_iff _ i.1 hi x.1).mp x.2
+                ⟨x.val.val.tail, by
+                  have hpre := (mem_subtreeVerts_addrGraph_iff _ i.val hi x.val).mp x.property
                   obtain ⟨q, hq⟩ := hpre
-                  have hmem := mem_addrList_cons_iff.mp (hq ▸ x.1.2)
+                  have hmem := mem_addrList_cons_iff.mp (hq ▸ x.val.property)
                   simpa [← hq] using hmem.2⟩
               left_inv := fun q ↦ Subtype.ext rfl
               right_inv := fun x ↦ by
-                have hpre := (mem_subtreeVerts_addrGraph_iff _ i.1 hi x.1).mp x.2
+                have hpre := (mem_subtreeVerts_addrGraph_iff _ i.val hi x.val).mp x.property
                 obtain ⟨q, hq⟩ := hpre
                 exact Subtype.ext (Subtype.ext (by simp [← hq]))
               map_rel_iff' := by
                 intro a b
-                change T.Adj ⟨i.1 :: a.1, _⟩ ⟨i.1 :: b.1, _⟩ ↔ (CanonTree.addrGraph cs[i.1]).Adj a b
+                change T.Adj ⟨i.val :: a.val, _⟩ ⟨i.val :: b.val, _⟩ ↔
+                  (CanonTree.addrGraph cs[i.val]).Adj a b
                 rw [addrGraph_adj_iff, addrGraph_adj_iff]
-                exact addr_adj_cons_iff i.1 a.1 b.1 }
+                exact addr_adj_cons_iff i.val a.val b.val }
           property := Subtype.ext (Subtype.ext rfl) }
-      have hiso := canonLabel_map_rootedTreeIso (isTree_addrGraph cs[i.1])
-        (hT.isTree_subtreeGraph r c₀) φ ⟨[], nil_mem_addrList cs[i.1]⟩
+      have hiso := canonLabel_map_rootedTreeIso (isTree_addrGraph cs[i.val])
+        (hT.isTree_subtreeGraph r c₀) φ ⟨[], nil_mem_addrList cs[i.val]⟩
       rw [φ.map_root, canonLabel_subtreeGraph] at hiso
-      change T.canonLabel hT r ⟨[i.1], hi⟩ =
-        (CanonTree.addrGraph cs[i.1]).canonLabel (isTree_addrGraph cs[i.1])
-          ⟨[], nil_mem_addrList cs[i.1]⟩ ⟨[], nil_mem_addrList cs[i.1]⟩ at hiso
-      have hcs_lt : cs[i.1].size < n := by
-        have hle : cs[i.1].size ≤ (cs.map CanonTree.size).sum :=
-          List.le_sum_of_mem (List.mem_map_of_mem (List.getElem_mem i.2))
+      change T.canonLabel hT r ⟨[i.val], hi⟩ =
+        (CanonTree.addrGraph cs[i.val]).canonLabel (isTree_addrGraph cs[i.val])
+          ⟨[], nil_mem_addrList cs[i.val]⟩ ⟨[], nil_mem_addrList cs[i.val]⟩ at hiso
+      have hcs_lt : cs[i.val].size < n := by
+        have hle : cs[i.val].size ≤ (cs.map CanonTree.size).sum :=
+          List.le_sum_of_mem (List.mem_map_of_mem (List.getElem_mem i.isLt))
         simp only [CanonTree.size_node] at hu
         omega
-      have hcs_canon : cs[i.1].IsCanon :=
-        (CanonTree.isCanon_node.mp huc).2 cs[i.1] (List.getElem_mem i.2)
+      have hcs_canon : cs[i.val].IsCanon :=
+        (CanonTree.isCanon_node.mp huc).2 cs[i.val] (List.getElem_mem i.isLt)
       rw [hiso]
-      exact ih _ hcs_lt cs[i.1] le_rfl hcs_canon
+      exact ih _ hcs_lt cs[i.val] le_rfl hcs_canon
     have hms : (hT.children r r).toFinset.val.map (canonLabel T hT r) =
         (cs : Multiset CanonTree) := by
       rw [hchild_eq]
       have huniv : (T.neighborFinset r).val =
-          (Finset.univ : Finset (Fin cs.length)).val.map (fun i ↦ (eNeigh i).1) := by
+          (Finset.univ : Finset (Fin cs.length)).val.map (fun i ↦ (eNeigh i).val) := by
         have hmap : T.neighborFinset r = (Finset.univ : Finset (Fin cs.length)).map
-            ⟨fun i ↦ (eNeigh i).1, fun i j h ↦ eNeigh.injective (Subtype.ext h)⟩ := by
+            ⟨fun i ↦ (eNeigh i).val, fun i j h ↦ eNeigh.injective (Subtype.ext h)⟩ := by
           ext x
           simp only [Finset.mem_map, Finset.mem_univ, true_and]
           constructor
           · intro hx
             exact ⟨eNeigh.symm ⟨x, hx⟩, congrArg Subtype.val (eNeigh.apply_symm_apply ⟨x, hx⟩)⟩
           · rintro ⟨i, rfl⟩
-            exact (eNeigh i).2
+            exact (eNeigh i).property
         exact congrArg Finset.val hmap
       rw [huniv, Multiset.map_map]
       have hfin : (Finset.univ : Finset (Fin cs.length)).val =
           (List.finRange cs.length : Multiset (Fin cs.length)) := rfl
       rw [hfin]
-      change (((List.finRange cs.length).map (canonLabel T hT r ∘ fun i ↦ (eNeigh i).1) :
+      change (((List.finRange cs.length).map (canonLabel T hT r ∘ fun i ↦ (eNeigh i).val) :
           List CanonTree) : Multiset CanonTree) = (cs : Multiset CanonTree)
       congr 1
       refine List.ext_getElem (by simp) fun k hk1 hk2 ↦ ?_
@@ -688,13 +694,13 @@ theorem canonLabel_addrGraph_eq_self {t : CanonTree} (ht : t.IsCanon) :
 `t.addrList`. -/
 @[expose] def CanonTree.finEquivAddrList (t : CanonTree) :
     Fin t.size ≃ {p : List ℕ // p ∈ CanonTree.addrList t} where
-  toFun i := ⟨(CanonTree.addrList t)[i.1]'((length_addrList t).symm ▸ i.2), List.getElem_mem _⟩
-  invFun p := ⟨(CanonTree.addrList t).idxOf p.1,
-    (length_addrList t) ▸ List.idxOf_lt_length_iff.mpr p.2⟩
+  toFun i := ⟨(CanonTree.addrList t)[i.val]'((length_addrList t).symm ▸ i.isLt), List.getElem_mem _⟩
+  invFun p := ⟨(CanonTree.addrList t).idxOf p.val,
+    (length_addrList t) ▸ List.idxOf_lt_length_iff.mpr p.property⟩
   left_inv i := by
     apply Fin.ext
     have hlt : (CanonTree.addrList t).idxOf
-        ((CanonTree.addrList t)[i.1]'((length_addrList t).symm ▸ i.2)) <
+        ((CanonTree.addrList t)[i.val]'((length_addrList t).symm ▸ i.isLt)) <
         (CanonTree.addrList t).length := List.idxOf_lt_length_iff.mpr (List.getElem_mem _)
     exact (nodup_addrList t).getElem_inj_iff.mp (List.getElem_idxOf hlt)
   right_inv p := Subtype.ext (List.getElem_idxOf _)
@@ -851,13 +857,14 @@ abbrev UnlabeledRootedTree (n : ℕ) : Type :=
 `Fin (2 * n) → Bool`. -/
 theorem finite_unlabeledRootedTree (n : ℕ) : Finite (UnlabeledRootedTree n) := by
   let enc : UnlabeledRootedTree n → (Fin (2 * n) → Bool) := fun t i ↦
-    (encodeParens t.1)[i.1]'(by rw [length_encodeParens, t.2.1]; exact i.2)
+    (encodeParens t.val)[i.val]'(by rw [length_encodeParens, t.property.1]; exact i.isLt)
   refine Finite.of_injective enc fun t₁ t₂ h ↦ ?_
   apply Subtype.ext
   apply encodeParens_injective
-  refine List.ext_getElem (by rw [length_encodeParens, length_encodeParens, t₁.2.1, t₂.2.1])
+  refine List.ext_getElem
+    (by rw [length_encodeParens, length_encodeParens, t₁.property.1, t₂.property.1])
     fun k hk1 hk2 ↦ ?_
-  have hk : k < 2 * n := by rw [length_encodeParens, t₁.2.1] at hk1; exact hk1
+  have hk : k < 2 * n := by rw [length_encodeParens, t₁.property.1] at hk1; exact hk1
   exact congrFun h ⟨k, hk⟩
 
 /-- `Fintype` instance on `UnlabeledRootedTree n` via the bounded `OrderedRootedTree` embedding. -/
@@ -878,47 +885,47 @@ theorem unlabeledRootedTreeCount_def (n : ℕ) :
 /-- Rooted tree isomorphism equivalence relation on finite rooted trees on `Fin n`. -/
 @[expose] def rootedTreeIsoFinSetoid (n : ℕ) :
     Setoid ({T : SimpleGraph (Fin n) // T.IsTree} × Fin n) where
-  r p q := Nonempty (RootedTreeIso p.1.1 p.2 q.1.1 q.2)
+  r p q := Nonempty (RootedTreeIso p.1.val p.2 q.1.val q.2)
   iseqv :=
-    { refl := fun p ↦ ⟨RootedTreeIso.refl p.1.1 p.2⟩
+    { refl := fun p ↦ ⟨RootedTreeIso.refl p.1.val p.2⟩
       symm := fun ⟨φ⟩ ↦ ⟨φ.symm⟩
       trans := fun ⟨φ⟩ ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩ }
 
 /-- Characterization of the equivalence relation `rootedTreeIsoFinSetoid`. -/
 theorem rootedTreeIsoFinSetoid_r_iff (n : ℕ)
     (p q : {T : SimpleGraph (Fin n) // T.IsTree} × Fin n) :
-    (rootedTreeIsoFinSetoid n).r p q ↔ Nonempty (RootedTreeIso p.1.1 p.2 q.1.1 q.2) :=
+    (rootedTreeIsoFinSetoid n).r p q ↔ Nonempty (RootedTreeIso p.1.val p.2 q.1.val q.2) :=
   Iff.rfl
 
 /-- Canonical realization of an `UnlabeledRootedTree n` as a rooted tree on `Fin n`. -/
 @[expose] def unlabeledRootedTreeToFin {n : ℕ} (t : UnlabeledRootedTree n) :
     {T : SimpleGraph (Fin n) // T.IsTree} × Fin n :=
-  let e : Fin t.1.size ≃ Fin n :=
-    { toFun := Fin.cast t.2.1
-      invFun := Fin.cast t.2.1.symm
+  let e : Fin t.val.size ≃ Fin n :=
+    { toFun := Fin.cast t.property.1
+      invFun := Fin.cast t.property.1.symm
       left_inv := fun _ ↦ Fin.ext rfl
       right_inv := fun _ ↦ Fin.ext rfl }
-  let φ : (CanonTree.toTreeGraph t.1).comap e.symm ≃g (CanonTree.toTreeGraph t.1) :=
+  let φ : (CanonTree.toTreeGraph t.val).comap e.symm ≃g (CanonTree.toTreeGraph t.val) :=
     { toEquiv := e.symm, map_rel_iff' := Iff.rfl }
-  (⟨(CanonTree.toTreeGraph t.1).comap e.symm, (φ.isTree_iff).mpr (isTree_toTreeGraph t.1)⟩,
-    ⟨0, t.2.1 ▸ t.1.size_pos⟩)
+  (⟨(CanonTree.toTreeGraph t.val).comap e.symm, (φ.isTree_iff).mpr (isTree_toTreeGraph t.val)⟩,
+    ⟨0, t.property.1 ▸ t.val.size_pos⟩)
 
 /-- Recovering the canonical tree from its `Fin n` realization `unlabeledRootedTreeToFin`. -/
 theorem canonLabel_unlabeledRootedTreeToFin {n : ℕ} (t : UnlabeledRootedTree n) :
-    canonLabel (unlabeledRootedTreeToFin t).1.1 (unlabeledRootedTreeToFin t).1.2
-      (unlabeledRootedTreeToFin t).2 (unlabeledRootedTreeToFin t).2 = t.1 := by
-  let e : Fin t.1.size ≃ Fin n :=
-    { toFun := Fin.cast t.2.1
-      invFun := Fin.cast t.2.1.symm
+    canonLabel (unlabeledRootedTreeToFin t).1.val (unlabeledRootedTreeToFin t).1.property
+      (unlabeledRootedTreeToFin t).2 (unlabeledRootedTreeToFin t).2 = t.val := by
+  let e : Fin t.val.size ≃ Fin n :=
+    { toFun := Fin.cast t.property.1
+      invFun := Fin.cast t.property.1.symm
       left_inv := fun _ ↦ Fin.ext rfl
       right_inv := fun _ ↦ Fin.ext rfl }
-  let φ : (unlabeledRootedTreeToFin t).1.1 ≃g (CanonTree.toTreeGraph t.1) :=
+  let φ : (unlabeledRootedTreeToFin t).1.val ≃g (CanonTree.toTreeGraph t.val) :=
     { toEquiv := e.symm, map_rel_iff' := Iff.rfl }
-  let ψ : RootedTreeIso (unlabeledRootedTreeToFin t).1.1 (unlabeledRootedTreeToFin t).2
-      (CanonTree.toTreeGraph t.1) ⟨0, t.1.size_pos⟩ := ⟨φ, Fin.ext rfl⟩
-  have h := canonLabel_map_rootedTreeIso (unlabeledRootedTreeToFin t).1.2
-    (isTree_toTreeGraph t.1) ψ (unlabeledRootedTreeToFin t).2
-  rw [ψ.map_root, canonLabel_toTreeGraph_zero t.2.2] at h
+  let ψ : RootedTreeIso (unlabeledRootedTreeToFin t).1.val (unlabeledRootedTreeToFin t).2
+      (CanonTree.toTreeGraph t.val) ⟨0, t.val.size_pos⟩ := ⟨φ, Fin.ext rfl⟩
+  have h := canonLabel_map_rootedTreeIso (unlabeledRootedTreeToFin t).1.property
+    (isTree_toTreeGraph t.val) ψ (unlabeledRootedTreeToFin t).2
+  rw [ψ.map_root, canonLabel_toTreeGraph_zero t.property.2] at h
   exact h.symm
 
 /-- **Edmonds' Canonical Bijection**: canonical nested sorted-list trees of size `n` are in
@@ -927,18 +934,20 @@ canonical bijection with rooted-isomorphism classes of trees on `Fin n`. -/
     UnlabeledRootedTree n ≃ Quotient (rootedTreeIsoFinSetoid n) where
   toFun t := Quotient.mk (rootedTreeIsoFinSetoid n) (unlabeledRootedTreeToFin t)
   invFun := Quotient.lift
-    (fun p ↦ ⟨canonLabel p.1.1 p.1.2 p.2 p.2,
-      (size_canonLabel_root p.1.1 p.1.2 p.2).trans (Nat.card_fin n),
-      isCanon_canonLabel p.1.1 p.1.2 p.2 p.2⟩)
-    fun p q hpq ↦ Subtype.ext ((canonLabel_eq_iff_nonempty_rootedTreeIso p.1.2 q.1.2).mpr hpq)
+    (fun p ↦ ⟨canonLabel p.1.val p.1.property p.2 p.2,
+      (size_canonLabel_root p.1.val p.1.property p.2).trans (Nat.card_fin n),
+      isCanon_canonLabel p.1.val p.1.property p.2 p.2⟩)
+    fun p q hpq ↦ Subtype.ext
+      ((canonLabel_eq_iff_nonempty_rootedTreeIso p.1.property q.1.property).mpr hpq)
   left_inv t := Subtype.ext (canonLabel_unlabeledRootedTreeToFin t)
   right_inv q := by
     refine Quotient.inductionOn q fun p ↦ Quotient.sound ?_
     let t : UnlabeledRootedTree n :=
-      ⟨canonLabel p.1.1 p.1.2 p.2 p.2,
-        (size_canonLabel_root p.1.1 p.1.2 p.2).trans (Nat.card_fin n),
-        isCanon_canonLabel p.1.1 p.1.2 p.2 p.2⟩
-    exact (canonLabel_eq_iff_nonempty_rootedTreeIso (unlabeledRootedTreeToFin t).1.2 p.1.2).mp
+      ⟨canonLabel p.1.val p.1.property p.2 p.2,
+        (size_canonLabel_root p.1.val p.1.property p.2).trans (Nat.card_fin n),
+        isCanon_canonLabel p.1.val p.1.property p.2 p.2⟩
+    exact (canonLabel_eq_iff_nonempty_rootedTreeIso
+        (unlabeledRootedTreeToFin t).1.property p.1.property).mp
       (canonLabel_unlabeledRootedTreeToFin t)
 
 @[simp, grind =]
@@ -951,8 +960,8 @@ theorem unlabeledRootedTreeEquivQuotient_apply (n : ℕ) (t : UnlabeledRootedTre
 theorem unlabeledRootedTreeEquivQuotient_symm_apply_mk (n : ℕ)
     (p : {T : SimpleGraph (Fin n) // T.IsTree} × Fin n) :
     ((unlabeledRootedTreeEquivQuotient n).symm
-      (Quotient.mk (rootedTreeIsoFinSetoid n) p)).1 =
-      canonLabel p.1.1 p.1.2 p.2 p.2 :=
+      (Quotient.mk (rootedTreeIsoFinSetoid n) p)).val =
+      canonLabel p.1.val p.1.property p.2 p.2 :=
   rfl
 
 end UnlabeledAndBijection
@@ -1116,19 +1125,19 @@ private lemma mem_unlabeledRootedTree_four {t : CanonTree} (hsz : t.size = 4)
 /-- There are `0` unlabeled rooted trees on `0` vertices. -/
 theorem unlabeledRootedTreeCount_zero : unlabeledRootedTreeCount 0 = 0 := by
   rw [unlabeledRootedTreeCount_def, Fintype.card_eq_zero_iff]
-  exact ⟨fun t ↦ absurd t.2.1 (Nat.ne_of_gt t.1.size_pos)⟩
+  exact ⟨fun t ↦ absurd t.property.1 (Nat.ne_of_gt t.val.size_pos)⟩
 
 /-- There is `1` unlabeled rooted tree on `1` vertex. -/
 theorem unlabeledRootedTreeCount_one : unlabeledRootedTreeCount 1 = 1 := by
   rw [unlabeledRootedTreeCount_def, Fintype.card_eq_one_iff]
   refine ⟨⟨CanonTree.node [], by decide, by decide⟩, fun t ↦ ?_⟩
-  exact Subtype.ext (mem_unlabeledRootedTree_one t.2.1)
+  exact Subtype.ext (mem_unlabeledRootedTree_one t.property.1)
 
 /-- There is `1` unlabeled rooted tree on `2` vertices. -/
 theorem unlabeledRootedTreeCount_two : unlabeledRootedTreeCount 2 = 1 := by
   rw [unlabeledRootedTreeCount_def, Fintype.card_eq_one_iff]
   refine ⟨⟨CanonTree.node [CanonTree.node []], by decide, by decide⟩, fun t ↦ ?_⟩
-  exact Subtype.ext (mem_unlabeledRootedTree_two t.2.1)
+  exact Subtype.ext (mem_unlabeledRootedTree_two t.property.1)
 
 /-- There are `2` unlabeled rooted trees on `3` vertices. -/
 theorem unlabeledRootedTreeCount_three : unlabeledRootedTreeCount 3 = 2 := by
@@ -1140,7 +1149,7 @@ theorem unlabeledRootedTreeCount_three : unlabeledRootedTreeCount 3 = 2 := by
   have huniv : (Finset.univ : Finset (UnlabeledRootedTree 3)) = {a, b} := by
     ext t
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    rcases mem_unlabeledRootedTree_three t.2.1 t.2.2 with h | h
+    rcases mem_unlabeledRootedTree_three t.property.1 t.property.2 with h | h
     · left; exact Subtype.ext h
     · right; exact Subtype.ext h
   rw [unlabeledRootedTreeCount_def, ← Finset.card_univ, huniv,
@@ -1160,7 +1169,7 @@ theorem unlabeledRootedTreeCount_four : unlabeledRootedTreeCount 4 = 4 := by
   have huniv : (Finset.univ : Finset (UnlabeledRootedTree 4)) = {a₀, a₁, a₂, a₃} := by
     ext t
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    rcases mem_unlabeledRootedTree_four t.2.1 t.2.2 with h | h | h | h
+    rcases mem_unlabeledRootedTree_four t.property.1 t.property.2 with h | h | h | h
     · exact Or.inl (Subtype.ext h)
     · exact Or.inr (Or.inl (Subtype.ext h))
     · exact Or.inr (Or.inr (Or.inl (Subtype.ext h)))

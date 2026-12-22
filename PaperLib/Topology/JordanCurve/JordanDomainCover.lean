@@ -79,6 +79,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * G. T. Whyburn, *Topological Analysis*, rev. ed., Princeton Mathematical Series **24**, Princeton
   University Press, Princeton, NJ, 1964, `doi:10.1515/9781400879335`.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, Cambridge, 2001/2002.
+* Mark Broderius, Alastair Fletcher, *An analogue of Green's Functions for Quasiregular Maps*,
+  arXiv:2408.11256 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -352,8 +354,8 @@ private lemma replace_compact_disk_homeomorph {e : ℂ ≃ₜ ℂ} {r : ℝ} (hr
     hF_cl.union (((isCompact_closedBall (x := (0 : ℂ)) (r := 1)).image e.continuous).image
       OnePoint.continuous_coe).isClosed
   refine ⟨{
-    toFun := fun x ↦ ⟨OnePoint.map f_c x.1, hmapsF x.2⟩
-    invFun := fun y ↦ ⟨OnePoint.map g_c y.1, hmapsG y.2⟩
+    toFun := fun x ↦ ⟨OnePoint.map f_c x.val, hmapsF x.property⟩
+    invFun := fun y ↦ ⟨OnePoint.map g_c y.val, hmapsG y.property⟩
     left_inv := by
       rintro ⟨x, hx⟩; ext
       induction x using OnePoint.rec with
@@ -620,24 +622,24 @@ private lemma finiteCWType_compl_of_isFiniteJordanDomain {D : Set (OnePoint ℂ)
   obtain ⟨S, hS_fin, _, ⟨e⟩⟩ := hD.exists_homeomorph_compl_finite
   let S' : Set (OnePoint ℂ) := S ∪ (Subtype.val '' (e '' B))
   have hS'_fin : S'.Finite := hS_fin.union ((hB.image e).image _)
-  have hto : ∀ z : ↥Bᶜ, (e z.1).1 ∈ S'ᶜ := fun z ↦ by
+  have hto : ∀ z : ↥Bᶜ, (e z.val).val ∈ S'ᶜ := fun z ↦ by
     rintro (hzS | ⟨_, ⟨w, hwB, rfl⟩, hzw⟩)
-    · exact (e z.1).2 hzS
-    · exact z.2 (e.injective (Subtype.ext hzw.symm) ▸ hwB)
-  have hinv : ∀ w : ↥S'ᶜ, e.symm ⟨w.1, fun h ↦ w.2 (Or.inl h)⟩ ∈ Bᶜ := fun w hwB ↦
-    w.2 (Or.inr ⟨⟨w.1, fun h ↦ w.2 (Or.inl h)⟩,
-      ⟨e.symm ⟨w.1, fun h ↦ w.2 (Or.inl h)⟩, hwB, e.apply_symm_apply _⟩, rfl⟩)
+    · exact (e z.val).property hzS
+    · exact z.property (e.injective (Subtype.ext hzw.symm) ▸ hwB)
+  have hinv : ∀ w : ↥S'ᶜ, e.symm ⟨w.val, fun h ↦ w.property (Or.inl h)⟩ ∈ Bᶜ := fun w hwB ↦
+    w.property (Or.inr ⟨⟨w.val, fun h ↦ w.property (Or.inl h)⟩,
+      ⟨e.symm ⟨w.val, fun h ↦ w.property (Or.inl h)⟩, hwB, e.apply_symm_apply _⟩, rfl⟩)
   let eB : ↥Bᶜ ≃ₜ ↥S'ᶜ :=
-    { toFun := fun z ↦ ⟨(e z.1).1, hto z⟩
-      invFun := fun w ↦ ⟨e.symm ⟨w.1, fun h ↦ w.2 (Or.inl h)⟩, hinv w⟩
+    { toFun := fun z ↦ ⟨(e z.val).val, hto z⟩
+      invFun := fun w ↦ ⟨e.symm ⟨w.val, fun h ↦ w.property (Or.inl h)⟩, hinv w⟩
       left_inv := fun ⟨z, _⟩ ↦ Subtype.ext (e.symm_apply_apply z)
       right_inv := by
         rintro ⟨w, hw⟩; apply Subtype.ext; dsimp only
         exact congrArg Subtype.val (e.apply_symm_apply ⟨w, fun h ↦ hw (Or.inl h)⟩)
       continuous_toFun :=
-        (continuous_subtype_val.comp (e.continuous.comp continuous_subtype_val)).subtype_mk hto
+        (continuous_subtypeVal.comp (e.continuous.comp continuous_subtypeVal)).subtype_mk hto
       continuous_invFun :=
-        (e.symm.continuous.comp (continuous_subtype_val.subtype_mk _)).subtype_mk hinv }
+        (e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk hinv }
   have instS' : FiniteCWType ↥S'ᶜ :=
     PaperLib.Analysis.Complex.RiemannSurface.finiteCWType_compl_of_finite hS'_fin
   exact @Homeomorph.finiteCWType _ _ _ _ instS' eB
@@ -682,25 +684,25 @@ theorem riemannHurwitz_jordanDomain
   have hloc : IsLocalHomeomorphOn f (f ⁻¹' Bᶜ) :=
     isLocalHomeomorphOn_of_forall_isLocalPowerAt_one fun z hz ↦
       hunbranched z hz ▸ isLocalPowerAt_localDegreeAt (hpow z)
-  have hcov : IsCoveringMap (fun z : ↥(f ⁻¹' B)ᶜ ↦ (⟨f z.1, z.2⟩ : ↥Bᶜ)) :=
+  have hcov : IsCoveringMap (fun z : ↥(f ⁻¹' B)ᶜ ↦ (⟨f z.val, z.property⟩ : ↥Bᶜ)) :=
     (IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage
       hB.isClosed.isOpen_compl hloc fun K _ hK ↦
         hf_prop.isCompact_preimage hK).isCoveringMap_restrictPreimage
-  let f_res : ↥(f ⁻¹' B)ᶜ → ↥Bᶜ := fun z ↦ ⟨f z.1, z.2⟩
-  have hfib_bij : ∀ w : ↥Bᶜ, (f_res ⁻¹' {w}) ≃ (f ⁻¹' {w.1}) := fun w ↦
-    { toFun := fun z ↦ ⟨z.1.1, congrArg Subtype.val z.2⟩
-      invFun := fun z ↦ ⟨⟨z.1, fun hzB ↦ w.2 (z.2 ▸ hzB)⟩, Subtype.ext z.2⟩
+  let f_res : ↥(f ⁻¹' B)ᶜ → ↥Bᶜ := fun z ↦ ⟨f z.val, z.property⟩
+  have hfib_bij : ∀ w : ↥Bᶜ, (f_res ⁻¹' {w}) ≃ (f ⁻¹' {w.val}) := fun w ↦
+    { toFun := fun z ↦ ⟨z.val.val, congrArg Subtype.val z.property⟩
+      invFun := fun z ↦ ⟨⟨z.val, fun hzB ↦ w.property (z.property ▸ hzB)⟩, Subtype.ext z.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hd_res : ∀ w : ↥Bᶜ, Nat.card ↥(f_res ⁻¹' {w}) = d := by
     intro w
-    rw [Nat.card_congr (hfib_bij w), Nat.card_coe_set_eq, ncard_eq_toFinset_card _ (hfin w.1)]
-    have hsum1 : ∑ z ∈ (hfin w.1).toFinset, localDegreeAt f z =
-        ∑ _z ∈ (hfin w.1).toFinset, 1 := Finset.sum_congr rfl fun z hz ↦
-      hunbranched z (((hfin w.1).mem_toFinset.mp hz) ▸ w.2)
-    rw [Finset.sum_const, smul_eq_mul, mul_one] at hsum1; rw [← hsum1, hdeg w.1]
+    rw [Nat.card_congr (hfib_bij w), Nat.card_coe_set_eq, ncard_eq_toFinset_card _ (hfin w.val)]
+    have hsum1 : ∑ z ∈ (hfin w.val).toFinset, localDegreeAt f z =
+        ∑ _z ∈ (hfin w.val).toFinset, 1 := Finset.sum_congr rfl fun z hz ↦
+      hunbranched z (((hfin w.val).mem_toFinset.mp hz) ▸ w.property)
+    rw [Finset.sum_const, smul_eq_mul, mul_one] at hsum1; rw [← hsum1, hdeg w.val]
   have hχ := eulerChar_riemannHurwitz_of_isCoveringMap_compl
     (EX := ℂ) (EY := ℂ) Complex.finrank_real_complex Complex.finrank_real_complex
-    hB hfB hcov (fun w ↦ @Finite.of_equiv _ _ (hfin w.1).to_subtype (hfib_bij w).symm) hd_res
+    hB hfB hcov (fun w ↦ @Finite.of_equiv _ _ (hfin w.val).to_subtype (hfib_bij w).symm) hd_res
     (fun w _ ↦ by rw [finsum_mem_eq_finite_toFinset_sum _ (hfin w), hdeg w])
     (fun z _ ↦ localDegreeAt_pos (hpow z))
   rw [hD₁.eulerChar, hD₂.eulerChar, finsum_mem_eq_finite_toFinset_sum _ hfB] at hχ
@@ -870,10 +872,10 @@ theorem isConnected_compl_and_frontier_subset_of_component {K : Set ℂ}
   have hfib_eq : (ConnectedComponents.mk ⁻¹' {c} : Set ↥K) = connectedComponent x₀ := by
     rw [← hx₀]; ext x; simp [ConnectedComponents.coe_eq_coe, connectedComponent_eq_iff_mem]
   have hC_comp : IsCompact C :=
-    (hfib_eq ▸ isClosed_connectedComponent).isCompact.image continuous_subtype_val
+    (hfib_eq ▸ isClosed_connectedComponent).isCompact.image continuous_subtypeVal
   have hC_conn : IsConnected C :=
-    (hfib_eq ▸ isConnected_connectedComponent).image Subtype.val continuous_subtype_val.continuousOn
-  have hC_sub_K : C ⊆ K := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    (hfib_eq ▸ isConnected_connectedComponent).image Subtype.val continuous_subtypeVal.continuousOn
+  have hC_sub_K : C ⊆ K := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hC_mem_iff : ∀ z (hz : z ∈ K), z ∈ C ↔ ConnectedComponents.mk (⟨z, hz⟩ : ↥K) = c :=
     fun z hz ↦ ⟨by rintro ⟨x, hx, rfl⟩; exact hx, fun h ↦ ⟨⟨z, hz⟩, h, rfl⟩⟩
   -- Step 1: Prove `Cᶜ` is connected by finding a clopen set `W_K ⊆ K` separating `C` in `ℂ`.
@@ -915,25 +917,26 @@ theorem isConnected_compl_and_frontier_subset_of_component {K : Set ℂ}
       have hdisj_fr : Disjoint (Subtype.val '' connectedComponent uK) (frontier W₁) := by
         refine disjoint_left.mpr fun z ⟨x, hx, hxz⟩ hzfr ↦ ?_
         rw [← hxz] at hzfr
-        have hxc : ConnectedComponents.mk x = c := (hC_mem_iff x.1 x.2).mp (hfr_W₁ hzfr)
+        have hxc : ConnectedComponents.mk x = c := (hC_mem_iff x.val x.property).mp (hfr_W₁ hzfr)
         have huK_eq : ConnectedComponents.mk uK = ConnectedComponents.mk x :=
           ConnectedComponents.coe_eq_coe.mpr (connectedComponent_eq hx)
         have hu₀C : u₀ ∈ C := (hC_mem_iff u₀ (hW₁_sub_K hu₀W₁)).mpr (huK_eq.trans hxc)
         exact (hW_union ▸ Or.inl hu₀W₁ : u₀ ∈ Cᶜ) hu₀C
       rcases (isPreconnected_connectedComponent.image Subtype.val
-        continuous_subtype_val.continuousOn).subset_interior_or_subset_compl_closure hdisj_fr with
+        continuous_subtypeVal.continuousOn).subset_interior_or_subset_compl_closure hdisj_fr with
         h_in | h_out
       · exact h_in.trans interior_subset
       · exact absurd (subset_closure hu₀W₁) (h_out ⟨uK, mem_connectedComponent, rfl⟩)
     have hdisj_inter : Disjoint (Subtype.val ⁻¹' W₁ : Set ↥K)ᶜ
-        (⋂ (Z : {Z : Set ↥K // IsClopen Z ∧ uK ∈ Z}), Z.1) := by
+        (⋂ (Z : {Z : Set ↥K // IsClopen Z ∧ uK ∈ Z}), Z.val) := by
       rw [← connectedComponent_eq_iInter_isClopen uK, disjoint_left]
       exact fun x hxn hx ↦ hxn (hcomp₀_sub_W₁ ⟨x, hx, rfl⟩)
     obtain ⟨F, hF⟩ :=
-      (hW₁.preimage continuous_subtype_val).isClosed_compl.isCompact.elim_finite_subfamily_closed
-        (fun Z : {Z : Set ↥K // IsClopen Z ∧ uK ∈ Z} ↦ Z.1) (fun Z ↦ Z.2.1.isClosed) hdisj_inter
-    let W_K : Set ↥K := ⋂ Z ∈ F, Z.1
-    have hWK_clopen : IsClopen W_K := isClopen_biInter_finset fun Z _ ↦ Z.2.1
+      (hW₁.preimage continuous_subtypeVal).isClosed_compl.isCompact.elim_finite_subfamily_closed
+        (fun Z : {Z : Set ↥K // IsClopen Z ∧
+            uK ∈ Z} ↦ Z.val) (fun Z ↦ Z.property.1.isClosed) hdisj_inter
+    let W_K : Set ↥K := ⋂ Z ∈ F, Z.val
+    have hWK_clopen : IsClopen W_K := isClopen_biInter_finset fun Z _ ↦ Z.property.1
     have hWK_sub_W₁ : Subtype.val '' W_K ⊆ W₁ := by
       rintro _ ⟨x, hxW, rfl⟩; by_contra hxW₁; exact disjoint_left.mp hF hxW₁ hxW
     have hWp_open : IsOpen (Subtype.val '' W_K : Set ℂ) := by
@@ -944,8 +947,8 @@ theorem isConnected_compl_and_frontier_subset_of_component {K : Set ℂ}
           hWK_sub_W₁ ⟨x, hxW, rfl⟩⟩, fun ⟨hzO, hzW₁⟩ ↦ ⟨⟨z, hW₁_sub_K hzW₁⟩, hOW ▸ hzO, rfl⟩⟩
       rw [hWp_eq]; exact hO_open.inter hW₁
     have hWp_univ : (Subtype.val '' W_K : Set ℂ) = univ :=
-      IsClopen.eq_univ ⟨(hWK_clopen.isClosed.isCompact.image continuous_subtype_val).isClosed,
-        hWp_open⟩ ⟨u₀, uK, mem_iInter₂.mpr fun Z _ ↦ Z.2.2, rfl⟩
+      IsClopen.eq_univ ⟨(hWK_clopen.isClosed.isCompact.image continuous_subtypeVal).isClosed,
+        hWp_open⟩ ⟨u₀, uK, mem_iInter₂.mpr fun Z _ ↦ Z.property.2, rfl⟩
     obtain ⟨c₀, hc₀C⟩ := hC_conn.nonempty
     exact (hW_union ▸ Or.inl (hWK_sub_W₁ (hWp_univ ▸ mem_univ c₀)) : c₀ ∈ Cᶜ) hc₀C
   -- Step 2: Show `frontier C ⊆ frontier K` via connected components inside `interior K`.
@@ -994,16 +997,16 @@ theorem uncountable_connectedComponents_frontier_of_compact_connected_compl {K :
       ext x; simp [F, ψ, ConnectedComponents.coe_eq_coe, connectedComponent_eq_iff_mem]]
     exact isConnected_connectedComponent
   have hF_sub_K : Subtype.val '' F ⊆ K := by
-    rintro _ ⟨x, _, rfl⟩; exact hK_comp.isClosed.frontier_subset x.2
+    rintro _ ⟨x, _, rfl⟩; exact hK_comp.isClosed.frontier_subset x.property
   obtain ⟨x₁, hx₁, hxz₁⟩ : z c₁ ∈ C c₁ := (hspec c₁).1.isClosed.frontier_subset (hz_fr c₁)
   obtain ⟨y₂, hy₂, hyz₂⟩ : z c₂ ∈ C c₂ := (hspec c₂).1.isClosed.frontier_subset (hz_fr c₂)
   have hz₂_F : z c₂ ∈ Subtype.val '' F :=
     ⟨⟨z c₂, (hspec c₂).2.2.2 (hz_fr c₂)⟩, heq.symm, rfl⟩
   have hcc : connectedComponentIn K (z c₂) = connectedComponentIn K (z c₁) :=
     (connectedComponentIn_eq ((hF_conn.isPreconnected.image Subtype.val
-      continuous_subtype_val.continuousOn).subset_connectedComponentIn
+      continuous_subtypeVal.continuousOn).subset_connectedComponentIn
       ⟨⟨z c₁, (hspec c₁).2.2.2 (hz_fr c₁)⟩, rfl, rfl⟩ hF_sub_K hz₂_F)).symm
-  have hz₁K : z c₁ ∈ K := hxz₁ ▸ x₁.2
+  have hz₁K : z c₁ ∈ K := hxz₁ ▸ x₁.property
   have hz₂K : z c₂ ∈ K := hF_sub_K hz₂_F
   have hcoe : ConnectedComponents.mk (⟨z c₂, hz₂K⟩ : ↥K) =
       ConnectedComponents.mk (⟨z c₁, hz₁K⟩ : ↥K) := by

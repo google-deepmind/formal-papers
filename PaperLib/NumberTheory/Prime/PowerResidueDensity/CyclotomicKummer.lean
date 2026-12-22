@@ -40,6 +40,11 @@ of order $q^k$ and degrees $[L : K] = q^k$ and $[L : \mathbb{Q}] = (q - 1)q^k$.
 * `PaperLib.NumberField.kummer_finrank_over_cyclotomic`,
   `PaperLib.NumberField.kummer_finrank_over_rat`: Kummer relative and absolute degree formulas
   $[L:K] = q^k$ and $[L:\mathbb{Q}] = (q-1)q^k$.
+
+## References
+
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,9 +182,9 @@ theorem Nat.not_exists_pow_prod_cyclotomic_of_lt {q : ℕ} [Fact q.Prime] {F : T
       have h := congrArg Int.natAbs hy
       simpa [Int.natAbs_pow] using h
     have hfact := congrArg (fun n : ℕ ↦ n.factorization (p i)) hy_abs
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
       Nat.factorization_prod (fun j _ ↦ (pow_pos (hp_prime j).pos _).ne')] at hfact
-    simp only [Finset.sum_apply'] at hfact
+    simp only [sum_apply] at hfact
     have hsum :
         (∑ j : Fin k, (p j ^ c j).factorization (p i)) = c i := by
       rw [Finset.sum_eq_single i]
@@ -325,7 +330,7 @@ private lemma isSplittingField_adjoin_radicals_rat {q : ℕ} [Fact q.Prime] {F :
         (fun y hy ↦ by
           rcases hy with ⟨j, rfl⟩
           exact IntermediateField.subset_adjoin ℚ _ (Set.mem_insert_of_mem _ ⟨j, rfl⟩))
-        (fun c ↦ hK_le_M c.2)
+        (fun c ↦ hK_le_M c.property)
         (fun _ _ _ _ hu hv ↦ add_mem hu hv)
         (fun _ _ hu ↦ inv_mem hu)
         (fun _ _ _ _ hu hv ↦ mul_mem hu hv)
@@ -333,7 +338,7 @@ private lemma isSplittingField_adjoin_radicals_rat {q : ℕ} [Fact q.Prime] {F :
     have htop_int : IntermediateField.adjoin ℚ (P.rootSet L : Set L) = ⊤ := by
       rw [eq_top_iff]
       intro x _
-      have hx_mem : (x : F) ∈ M := hL_sub x.2
+      have hx_mem : (x : F) ∈ M := hL_sub x.property
       have hmap_le :
           M ≤ (IntermediateField.adjoin ℚ (P.rootSet L : Set L)).map
               (IsScalarTower.toAlgHom ℚ L F) := by
@@ -562,7 +567,7 @@ theorem kummerExponentHom_injective {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
         have hmul : (⟨u * v, mul_mem hu hv⟩ : L) = ⟨u, hu⟩ * ⟨v, hv⟩ := rfl
         rw [hmul, map_mul, map_mul, hiu, hiv])
       hy
-  exact congrArg Subtype.val (hfix x.1 x.2)
+  exact congrArg Subtype.val (hfix x.val x.property)
 
 /-- **Kummer Galois isomorphism for distinct primes**: for $K = \mathbb{Q}(\zeta_q)$ and
 $L = K(\pi_0, \dots, \pi_{k-1})$ where $p_0, \dots, p_{k-1}$ are pairwise distinct primes and

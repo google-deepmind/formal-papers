@@ -40,6 +40,12 @@ growth rates `expGrowthRate ψ` and `doubleExpGrowthRate ψ`.
 
 All declarations rely strictly on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *Metrical properties of the product of partial
+  quotients with geometric mean in continued fractions*, arXiv:2309.00353 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,13 +443,13 @@ private noncomputable def hwxMidTuples (m : ℕ) (B s : ℝ) (n r : ℕ) : Finse
   else Nat.strictBoundedProdTuples (B ^ ((n : ℝ) * hwxBeta m s r)) r
 
 private def hwxConcatSeq {n r : ℕ} (w : Fin n → Ici (1 : ℕ)) (v : Fin r → ℕ) (j : ℕ) : ℕ :=
-  if h1 : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1
+  if h1 : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val
   else if h2 : n + 1 ≤ j ∧ j ≤ n + r then v ⟨j - n - 1, by omega⟩
   else 1
 
 private lemma hwxConcatSeq_left {n r : ℕ} (w : Fin n → Ici (1 : ℕ)) (v : Fin r → ℕ)
     {j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n) :
-    hwxConcatSeq w v j = (w ⟨j - 1, by omega⟩).1 := by
+    hwxConcatSeq w v j = (w ⟨j - 1, by omega⟩).val := by
   simp only [hwxConcatSeq, hj1, hjn, and_self, ↓reduceDIte]
 
 private lemma hwxConcatSeq_mid {n r : ℕ} (w : Fin n → Ici (1 : ℕ)) (v : Fin r → ℕ)
@@ -456,7 +462,7 @@ private lemma one_le_hwxConcatSeq {n r : ℕ} (w : Fin n → Ici (1 : ℕ)) {v :
     (hv : ∀ i, 1 ≤ v i) (j : ℕ) : 1 ≤ hwxConcatSeq w v j := by
   dsimp only [hwxConcatSeq]
   split_ifs with h1 h2
-  · exact (w ⟨j - 1, by omega⟩).2
+  · exact (w ⟨j - 1, by omega⟩).property
   · exact hv _
   · exact le_rfl
 
@@ -475,11 +481,11 @@ private lemma ediam_cylinderTailUnion_eq_volume {a : ℕ → ℕ} {l M : ℕ}
   · rw [cylinderTailUnion_of_odd ha ho hM, Real.ediam_Ico, Real.volume_Ico]
 
 private lemma cfDenSeq_hwxConcatSeq_ge {n r : ℕ} (w : Fin n → Ici (1 : ℕ)) {v : Fin r → ℕ} :
-    cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n *
+    cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n *
         ∏ i : Fin r, v i ≤ cfDenSeq (hwxConcatSeq w v) (n + r) := by
   have h1 := cfDenSeq_mul_le (hwxConcatSeq w v) n r
   have hleft : cfDenSeq (hwxConcatSeq w v) n =
-      cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n :=
+      cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n :=
     cfDenSeq_congr fun j hj1 hjn ↦ by
       rw [hwxConcatSeq_left w v hj1 hjn]
       simp only [hj1, hjn, and_self, ↓reduceDIte]
@@ -488,8 +494,8 @@ private lemma cfDenSeq_hwxConcatSeq_ge {n r : ℕ} (w : Fin n → Ici (1 : ℕ))
       fun _ _ ↦ Nat.zero_le _
     rw [cfDenSeq_def]
     refine le_trans ?_ hprod
-    refine le_of_eq <| Finset.prod_bij (fun (i : Fin r) _ ↦ i.1)
-      (fun i _ ↦ Finset.mem_range.mpr i.2) (fun _ _ _ _ h ↦ Fin.ext h)
+    refine le_of_eq <| Finset.prod_bij (fun (i : Fin r) _ ↦ i.val)
+      (fun i _ ↦ Finset.mem_range.mpr i.isLt) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun b hb ↦ ⟨⟨b, Finset.mem_range.mp hb⟩, Finset.mem_univ _, rfl⟩) fun i _ ↦ ?_
     rw [hwxConcatSeq_mid w v (by omega) (by omega)]
     congr 1; apply Fin.ext; simp
@@ -500,65 +506,65 @@ private noncomputable def hwxUpperCutoff (m : ℕ) (B s : ℝ) (n r : ℕ) (v : 
   max 1 ⌈B ^ ((n : ℝ) * hwxBeta m s (r + 1)) / ∏ i : Fin r, (v i : ℝ)⌉₊
 
 private noncomputable def hwxUpperTube (m : ℕ) (B s : ℝ)
-    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1)) : Set ℝ :=
-  cylinderTailUnion (hwxConcatSeq p.2.2.1 p.2.2.2.1) (p.1 + p.2.1.1)
-    (hwxUpperCutoff m B s p.1 p.2.1.1 p.2.2.2.1)
+    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val)) : Set ℝ :=
+  cylinderTailUnion (hwxConcatSeq p.2.2.1 p.2.2.2.val) (p.1 + p.2.1.val)
+    (hwxUpperCutoff m B s p.1 p.2.1.val p.2.2.2.val)
 
 private noncomputable def hwxUpperTerm (m : ℕ) (B s : ℝ)
-    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1)) : ℝ≥0∞ :=
+    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val)) : ℝ≥0∞ :=
   ENNReal.ofReal
-    ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ p.1 then (p.2.2.1 ⟨j - 1, by omega⟩).1 else 1)
+    ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ p.1 then (p.2.2.1 ⟨j - 1, by omega⟩).val else 1)
         p.1 : ℝ) ^ (-2 * s) *
-      (∏ i : Fin p.2.1.1, (p.2.2.2.1 i : ℝ)) ^ (-s) *
-      B ^ (-(s * hwxBeta m s (p.2.1.1 + 1)) * (p.1 : ℝ)))
+      (∏ i : Fin p.2.1.val, (p.2.2.2.val i : ℝ)) ^ (-s) *
+      B ^ (-(s * hwxBeta m s (p.2.1.val + 1)) * (p.1 : ℝ)))
 
 private lemma hwxUpperTube_ediam_le_real {m : ℕ} (_hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B)
     (_hs0 : 0 < s) (_hs1 : s < 1)
-    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1)) :
+    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val)) :
     Metric.ediam (hwxUpperTube m B s p) ≤
       ENNReal.ofReal
         (1 / ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ p.1 then
-                (p.2.2.1 ⟨j - 1, by omega⟩).1 else 1) p.1 : ℝ) ^ 2 *
-          (∏ i : Fin p.2.1.1, (p.2.2.2.1 i : ℝ)) *
-          B ^ ((p.1 : ℝ) * hwxBeta m s (p.2.1.1 + 1)))) := by
+                (p.2.2.1 ⟨j - 1, by omega⟩).val else 1) p.1 : ℝ) ^ 2 *
+          (∏ i : Fin p.2.1.val, (p.2.2.2.val i : ℝ)) *
+          B ^ ((p.1 : ℝ) * hwxBeta m s (p.2.1.val + 1)))) := by
   rcases p with ⟨n, k, w, v⟩
-  have hv1 : ∀ i, 1 ≤ v.1 i := one_le_of_mem_hwxMidTuples v.2
-  have ha : ∀ j, 1 ≤ j → j ≤ n + k.1 → 1 ≤ hwxConcatSeq w v.1 j :=
+  have hv1 : ∀ i, 1 ≤ v.val i := one_le_of_mem_hwxMidTuples v.property
+  have ha : ∀ j, 1 ≤ j → j ≤ n + k.val → 1 ≤ hwxConcatSeq w v.val j :=
     fun j _ _ ↦ one_le_hwxConcatSeq w hv1 j
-  have hM1 : 1 ≤ hwxUpperCutoff m B s n k.1 v.1 := le_max_left _ _
+  have hM1 : 1 ≤ hwxUpperCutoff m B s n k.val v.val := le_max_left _ _
   dsimp only [hwxUpperTube]
   rw [ediam_cylinderTailUnion_eq_volume ha hM1, volume_cylinderTailUnion ha hM1]
   refine ENNReal.ofReal_le_ofReal ?_
   have hB_pos : 0 < B := zero_lt_one.trans hB
   set qn : ℝ :=
-    (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ)
-  set pv : ℝ := ∏ i : Fin k.1, (v.1 i : ℝ)
-  set qnr : ℝ := (cfDenSeq (hwxConcatSeq w v.1) (n + k.1) : ℝ)
-  set T : ℝ := B ^ ((n : ℝ) * hwxBeta m s (k.1 + 1))
+    (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ)
+  set pv : ℝ := ∏ i : Fin k.val, (v.val i : ℝ)
+  set qnr : ℝ := (cfDenSeq (hwxConcatSeq w v.val) (n + k.val) : ℝ)
+  set T : ℝ := B ^ ((n : ℝ) * hwxBeta m s (k.val + 1))
   have hqn_pos : 0 < qn := by
     dsimp only [qn]
     exact_mod_cast cfDenSeq_pos (n := n) fun j hj1 hjn ↦ by
-      simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j - 1, by omega⟩).2
+      simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j - 1, by omega⟩).property
   have hpv_pos : 0 < pv := Finset.prod_pos fun i _ ↦ Nat.cast_pos.mpr (hv1 i)
   have hT_pos : 0 < T := Real.rpow_pos_of_pos hB_pos _
   have hq_ge : qn * pv ≤ qnr := by
-    have hnat := cfDenSeq_hwxConcatSeq_ge w (v := v.1)
-    have hcast : (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n :
-        ℝ) * (∏ i : Fin k.1, (v.1 i : ℝ)) ≤
-        (cfDenSeq (hwxConcatSeq w v.1) (n + k.1) : ℝ) := by
+    have hnat := cfDenSeq_hwxConcatSeq_ge w (v := v.val)
+    have hcast : (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n :
+        ℝ) * (∏ i : Fin k.val, (v.val i : ℝ)) ≤
+        (cfDenSeq (hwxConcatSeq w v.val) (n + k.val) : ℝ) := by
       exact_mod_cast hnat
     exact hcast
-  have hM_ge : T / pv ≤ (hwxUpperCutoff m B s n k.1 v.1 : ℝ) :=
+  have hM_ge : T / pv ≤ (hwxUpperCutoff m B s n k.val v.val : ℝ) :=
     (Nat.le_ceil _).trans (by exact_mod_cast le_max_right 1 _)
-  have hqp_nn : (0 : ℝ) ≤ cfDenPrev (hwxConcatSeq w v.1) (n + k.1) := Nat.cast_nonneg _
+  have hqp_nn : (0 : ℝ) ≤ cfDenPrev (hwxConcatSeq w v.val) (n + k.val) := Nat.cast_nonneg _
   have hqnr_pos : 0 < qnr := (mul_pos hqn_pos hpv_pos).trans_le hq_ge
   have hden_le : qn ^ 2 * pv * T ≤
-      qnr * ((hwxUpperCutoff m B s n k.1 v.1 : ℝ) * qnr +
-        (cfDenPrev (hwxConcatSeq w v.1) (n + k.1) : ℝ)) := by
+      qnr * ((hwxUpperCutoff m B s n k.val v.val : ℝ) * qnr +
+        (cfDenPrev (hwxConcatSeq w v.val) (n + k.val) : ℝ)) := by
     have hsq : (qn * pv) ^ 2 ≤ qnr ^ 2 :=
       pow_le_pow_left₀ (mul_pos hqn_pos hpv_pos).le hq_ge 2
     have hmul : (qn * pv) ^ 2 * (T / pv) ≤
-        qnr ^ 2 * (hwxUpperCutoff m B s n k.1 v.1 : ℝ) :=
+        qnr ^ 2 * (hwxUpperCutoff m B s n k.val v.val : ℝ) :=
       mul_le_mul hsq hM_ge (div_nonneg hT_pos.le hpv_pos.le) (sq_nonneg qnr)
     have heq : (qn * pv) ^ 2 * (T / pv) = qn ^ 2 * pv * T := by
       field_simp [hpv_pos.ne']
@@ -568,22 +574,22 @@ private lemma hwxUpperTube_ediam_le_real {m : ℕ} (_hm : 1 ≤ m) {B s : ℝ} (
 
 private lemma hwxUpperTube_ediam_rpow_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B)
     (hs0 : 0 < s) (hs1 : s < 1)
-    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1)) :
+    (p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val)) :
     Metric.ediam (hwxUpperTube m B s p) ^ s ≤ hwxUpperTerm m B s p := by
   have h1 := ENNReal.rpow_le_rpow (hwxUpperTube_ediam_le_real hm hB hs0 hs1 p) hs0.le
   refine h1.trans_eq ?_
   rcases p with ⟨n, k, w, v⟩
   have hB_pos : 0 < B := zero_lt_one.trans hB
-  have hv1 : ∀ i, 1 ≤ v.1 i := one_le_of_mem_hwxMidTuples v.2
+  have hv1 : ∀ i, 1 ≤ v.val i := one_le_of_mem_hwxMidTuples v.property
   set qn : ℝ :=
-    (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ)
-  set pv : ℝ := ∏ i : Fin k.1, (v.1 i : ℝ)
+    (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ)
+  set pv : ℝ := ∏ i : Fin k.val, (v.val i : ℝ)
   have hqn_pos : 0 < qn := by
     dsimp only [qn]
     exact_mod_cast cfDenSeq_pos (n := n) fun j hj1 hjn ↦ by
-      simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j - 1, by omega⟩).2
+      simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j - 1, by omega⟩).property
   have hpv_pos : 0 < pv := Finset.prod_pos fun i _ ↦ Nat.cast_pos.mpr (hv1 i)
-  have hT_pos : 0 < B ^ ((n : ℝ) * hwxBeta m s (k.1 + 1)) := Real.rpow_pos_of_pos hB_pos _
+  have hT_pos : 0 < B ^ ((n : ℝ) * hwxBeta m s (k.val + 1)) := Real.rpow_pos_of_pos hB_pos _
   dsimp only [hwxUpperTerm]
   rw [ENNReal.ofReal_rpow_of_pos (by positivity)]
   congr 1
@@ -599,46 +605,48 @@ private lemma hwxUpperTube_ediam_rpow_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (h
 
 private lemma hwxUpperTube_ediam_le_scale {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B)
     (hs0 : 0 < s) (hs1 : s < 1) (N : ℕ)
-    (p : {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1) //
+    (p : {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val) //
       N + 2 ≤ p.1}) :
-    Metric.ediam (hwxUpperTube m B s p.1) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ N) := by
-  refine (hwxUpperTube_ediam_le_real hm hB hs0 hs1 p.1).trans (ENNReal.ofReal_le_ofReal ?_)
+    Metric.ediam (hwxUpperTube m B s p.val) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ N) := by
+  refine (hwxUpperTube_ediam_le_real hm hB hs0 hs1 p.val).trans (ENNReal.ofReal_le_ofReal ?_)
   rcases p with ⟨⟨n, k, w, v⟩, hn⟩
   dsimp only at hn ⊢
-  have hv1 : ∀ i, 1 ≤ v.1 i := one_le_of_mem_hwxMidTuples v.2
-  have hpv1 : (1 : ℝ) ≤ ∏ i : Fin k.1, (v.1 i : ℝ) :=
+  have hv1 : ∀ i, 1 ≤ v.val i := one_le_of_mem_hwxMidTuples v.property
+  have hpv1 : (1 : ℝ) ≤ ∏ i : Fin k.val, (v.val i : ℝ) :=
     Finset.prod_induction _ (fun x ↦ (1 : ℝ) ≤ x)
       (fun _ _ ha hb ↦ one_le_mul_of_one_le_of_one_le ha hb) le_rfl
       fun i _ ↦ by exact_mod_cast hv1 i
-  have hT1 : (1 : ℝ) ≤ B ^ ((n : ℝ) * hwxBeta m s (k.1 + 1)) :=
+  have hT1 : (1 : ℝ) ≤ B ^ ((n : ℝ) * hwxBeta m s (k.val + 1)) :=
     Real.one_le_rpow hB.le
-      (mul_nonneg (Nat.cast_nonneg n) (hwxBeta_nonneg hm hs0 hs1.le (k.1 + 1)))
+      (mul_nonneg (Nat.cast_nonneg n) (hwxBeta_nonneg hm hs0 hs1.le (k.val + 1)))
   have hq_ge : (2 : ℝ) ^ ((n - 1) / 2) ≤
-      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) := by
+      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) := by
     exact_mod_cast two_pow_div_two_le_cfDenSeq (n := n)
-      (a := fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1)
-      fun j hj1 hjn ↦ by simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j - 1, by omega⟩).2
+      (a := fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1)
+      fun j hj1 hjn ↦ by simp only [hj1, hjn, and_self, ↓reduceDIte]; exact (w ⟨j -
+          1, by omega⟩).property
   have h2N : (2 : ℝ) ^ N ≤
-      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) ^ 2 := by
+      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧
+          j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) ^ 2 := by
     have hpow : (2 : ℝ) ^ (2 * ((n - 1) / 2)) ≤
         (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then
-          (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) ^ 2 := by
+          (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) ^ 2 := by
       rw [mul_comm, pow_mul]; exact pow_le_pow_left₀ (by positivity) hq_ge 2
     exact (pow_le_pow_right₀ (by norm_num) (by omega : N ≤ 2 * ((n - 1) / 2))).trans hpow
   have hden : (2 : ℝ) ^ N ≤
-      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) ^ 2 *
-        (∏ i : Fin k.1, (v.1 i : ℝ)) * B ^ ((n : ℝ) * hwxBeta m s (k.1 + 1)) := by
+      (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) ^ 2 *
+        (∏ i : Fin k.val, (v.val i : ℝ)) * B ^ ((n : ℝ) * hwxBeta m s (k.val + 1)) := by
     calc (2 : ℝ) ^ N ≤
           (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then
-            (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) ^ 2 * 1 * 1 := by linarith
+            (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) ^ 2 * 1 * 1 := by linarith
       _ ≤ _ := by gcongr
   rw [one_div_pow]
   exact one_div_le_one_div_of_le (by positivity) hden
 
 private lemma hwxUpper_cov {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B) (hs0 : 0 < s) (N : ℕ) :
     consecutiveProdConstSet m B ⊆
-      ⋃ p : {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1) //
-        N + 2 ≤ p.1}, hwxUpperTube m B s p.1 := by
+      ⋃ p : {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val) //
+        N + 2 ≤ p.1}, hwxUpperTube m B s p.val := by
   intro x hx
   obtain ⟨hx01, hfreq⟩ := mem_consecutiveProdConstSet_iff.mp hx
   have hirr : Irrational x := by
@@ -674,10 +682,10 @@ private lemma hwxUpper_cov {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B) (hs
   have hj₀_ge : B ^ ((n : ℝ) * hwxBeta m s j₀) ≤
       ∏ i ∈ Finset.Icc 1 j₀, (cfDigit x (n + i) : ℝ) := (Finset.mem_filter.mp hj₀_mem).2
   let k : Fin m := ⟨j₀ - 1, by omega⟩
-  let w : Fin n → Ici (1 : ℕ) := fun i ↦ ⟨cfDigit x (i.1 + 1), h1_dig (i.1 + 1) (by omega)⟩
-  let v : Fin k.1 → ℕ := fun i ↦ cfDigit x (n + i.1 + 1)
-  have hv_prod : ∏ i : Fin k.1, (v i : ℝ) =
-      ∏ i ∈ Finset.Icc 1 k.1, (cfDigit x (n + i) : ℝ) := by
+  let w : Fin n → Ici (1 : ℕ) := fun i ↦ ⟨cfDigit x (i.val + 1), h1_dig (i.val + 1) (by omega)⟩
+  let v : Fin k.val → ℕ := fun i ↦ cfDigit x (n + i.val + 1)
+  have hv_prod : ∏ i : Fin k.val, (v i : ℝ) =
+      ∏ i ∈ Finset.Icc 1 k.val, (cfDigit x (n + i) : ℝ) := by
     dsimp only [v]
     rw [Fin.prod_univ_eq_prod_range (fun i ↦ (cfDigit x (n + i + 1) : ℝ))]
     refine Finset.prod_bij (fun i _ ↦ i + 1)
@@ -686,7 +694,7 @@ private lemma hwxUpper_cov {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B) (hs
       (fun b hb ↦ ⟨b - 1, Finset.mem_range.mpr (by have := Finset.mem_Icc.mp hb; omega), by
         have := Finset.mem_Icc.mp hb; omega⟩)
       fun i _ ↦ by ring_nf
-  have hv_mem : v ∈ hwxMidTuples m B s n k.1 := by
+  have hv_mem : v ∈ hwxMidTuples m B s n k.val := by
     dsimp only [hwxMidTuples]
     split_ifs with hk0
     · rw [Nat.mem_boundedProdTuples_iff]
@@ -696,32 +704,32 @@ private lemma hwxUpper_cov {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B) (hs
       refine ⟨fun i ↦ h1_dig _ (by omega), ?_⟩
       rw [hv_prod]
       by_contra hge; push Not at hge
-      have hmin : j₀ ≤ k.1 := Finset.min'_le K k.1
+      have hmin : j₀ ≤ k.val := Finset.min'_le K k.val
         (Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hge⟩)
       dsimp only [k] at hmin; omega
   have hprod_split : ∏ i ∈ Finset.Icc 1 j₀, (cfDigit x (n + i) : ℝ) =
-      (∏ i : Fin k.1, (v i : ℝ)) * (cfDigit x (n + k.1 + 1) : ℝ) := by
-    have hIcc : Finset.Icc 1 j₀ = insert j₀ (Finset.Icc 1 k.1) := by
+      (∏ i : Fin k.val, (v i : ℝ)) * (cfDigit x (n + k.val + 1) : ℝ) := by
+    have hIcc : Finset.Icc 1 j₀ = insert j₀ (Finset.Icc 1 k.val) := by
       ext i; simp only [Finset.mem_Icc, Finset.mem_insert, k]; omega
     rw [hIcc, Finset.prod_insert (by simp [k]; omega), hv_prod, mul_comm,
-      show n + k.1 + 1 = n + j₀ by dsimp only [k]; omega]
-  have hpv_pos : 0 < ∏ i : Fin k.1, (v i : ℝ) :=
+      show n + k.val + 1 = n + j₀ by dsimp only [k]; omega]
+  have hpv_pos : 0 < ∏ i : Fin k.val, (v i : ℝ) :=
     Finset.prod_pos fun i _ ↦ Nat.cast_pos.mpr (h1_dig _ (by omega))
-  have hdig_ge : hwxUpperCutoff m B s n k.1 v ≤ cfDigit x (n + k.1 + 1) := by
+  have hdig_ge : hwxUpperCutoff m B s n k.val v ≤ cfDigit x (n + k.val + 1) := by
     dsimp only [hwxUpperCutoff]
     refine max_le (h1_dig _ (by omega)) (Nat.ceil_le.mpr ?_)
     rw [div_le_iff₀ hpv_pos]
-    rw [show k.1 + 1 = j₀ by dsimp only [k]; omega]
+    rw [show k.val + 1 = j₀ by dsimp only [k]; omega]
     linarith [hprod_split ▸ hj₀_ge]
   refine Set.mem_iUnion.mpr ⟨⟨⟨n, k, w, ⟨v, hv_mem⟩⟩, hn_ge⟩, ?_⟩
   dsimp only [hwxUpperTube]
   rw [cylinderTailUnion_def]
-  refine Set.mem_iUnion₂.mpr ⟨cfDigit x (n + k.1 + 1), hdig_ge, ?_⟩
+  refine Set.mem_iUnion₂.mpr ⟨cfDigit x (n + k.val + 1), hdig_ge, ?_⟩
   refine mem_cylinder_of_cfDigit_eq hx01 (fun j hj1 hjle ↦ ?_) (fun j hj1 hjle ↦ ?_)
-  · by_cases hje : j = n + k.1 + 1
+  · by_cases hje : j = n + k.val + 1
     · rw [hje, Function.update_self]; exact h1_dig _ (by omega)
     · rw [Function.update_of_ne hje]; exact one_le_hwxConcatSeq w (fun i ↦ h1_dig _ (by omega)) j
-  · by_cases hje : j = n + k.1 + 1
+  · by_cases hje : j = n + k.val + 1
     · rw [hje, Function.update_self]
     · rw [Function.update_of_ne hje]
       by_cases hjn : j ≤ n
@@ -730,30 +738,30 @@ private lemma hwxUpper_cov {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B) (hs
 
 private lemma hwxUpper_mid_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B)
     (hs0 : 0 < s) (hs1 : s < 1) (n : ℕ) (k : Fin m) :
-    (∑' v : ↥(hwxMidTuples m B s n k.1),
-        ENNReal.ofReal ((∏ i : Fin k.1, (v.1 i : ℝ)) ^ (-s) *
-          B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ)))) ≤
+    (∑' v : ↥(hwxMidTuples m B s n k.val),
+        ENNReal.ofReal ((∏ i : Fin k.val, (v.val i : ℝ)) ^ (-s) *
+          B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ)))) ≤
       ENNReal.ofReal ((1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m *
         B ^ (-hwxFactor m s * (n : ℝ))) := by
   have hB_pos : 0 < B := zero_lt_one.trans hB
   have h1s_pos : 0 < 1 - s := sub_pos.mpr hs1
   have hlogB_nn : 0 ≤ (n : ℝ) * Real.log B := mul_nonneg (Nat.cast_nonneg n) (Real.log_pos hB).le
-  have htsum_eq : (∑' v : ↥(hwxMidTuples m B s n k.1),
-      ENNReal.ofReal ((∏ i : Fin k.1, (v.1 i : ℝ)) ^ (-s) *
-        B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ)))) =
-      ENNReal.ofReal (∑ v ∈ hwxMidTuples m B s n k.1,
-        (∏ i : Fin k.1, (v i : ℝ)) ^ (-s) *
-          B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ))) := by
-    rw [tsum_fintype, Finset.sum_coe_sort (hwxMidTuples m B s n k.1)
-      (fun v ↦ ENNReal.ofReal ((∏ i : Fin k.1, (v i : ℝ)) ^ (-s) *
-        B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ)))),
+  have htsum_eq : (∑' v : ↥(hwxMidTuples m B s n k.val),
+      ENNReal.ofReal ((∏ i : Fin k.val, (v.val i : ℝ)) ^ (-s) *
+        B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ)))) =
+      ENNReal.ofReal (∑ v ∈ hwxMidTuples m B s n k.val,
+        (∏ i : Fin k.val, (v i : ℝ)) ^ (-s) *
+          B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ))) := by
+    rw [tsum_fintype, Finset.sum_coe_sort (hwxMidTuples m B s n k.val)
+      (fun v ↦ ENNReal.ofReal ((∏ i : Fin k.val, (v i : ℝ)) ^ (-s) *
+        B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ)))),
       ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   rw [htsum_eq]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hbal := hwxBeta_balance m hs0.ne' (by omega : 1 ≤ k.1 + 1)
+  have hbal := hwxBeta_balance m hs0.ne' (by omega : 1 ≤ k.val + 1)
   simp only [Nat.add_sub_cancel] at hbal
-  rcases Nat.eq_zero_or_pos k.1 with hk0 | hk1
-  · have hS0 : hwxMidTuples m B s n k.1 = {fun i ↦ Fin.elim0 (hk0 ▸ i)} := by
+  rcases Nat.eq_zero_or_pos k.val with hk0 | hk1
+  · have hS0 : hwxMidTuples m B s n k.val = {fun i ↦ Fin.elim0 (hk0 ▸ i)} := by
       ext v; dsimp only [hwxMidTuples]
       simp only [hk0, ↓reduceIte, Nat.mem_boundedProdTuples_iff, Finset.mem_singleton]
       refine ⟨fun _ ↦ funext fun i ↦ Fin.elim0 (hk0 ▸ i), ?_⟩
@@ -763,7 +771,7 @@ private lemma hwxUpper_mid_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 <
     rw [hS0, Finset.sum_singleton, Finset.prod_eq_one fun i _ ↦ Fin.elim0 (hk0 ▸ i),
       Real.one_rpow, one_mul]
     rw [hk0, hwxBeta_zero, mul_zero, sub_zero] at hbal
-    rw [show -(s * hwxBeta m s (k.1 + 1)) * (n : ℝ) = -hwxFactor m s * (n : ℝ) by
+    rw [show -(s * hwxBeta m s (k.val + 1)) * (n : ℝ) = -hwxFactor m s * (n : ℝ) by
       rw [hk0, hbal]]
     have h1C : 1 ≤ 1 / (1 - s) := (one_le_div h1s_pos).mpr (by linarith)
     have h1P : 1 ≤ (1 + (n : ℝ) * Real.log B) ^ m := one_le_pow₀ (by linarith)
@@ -772,46 +780,46 @@ private lemma hwxUpper_mid_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 <
         ≤ (1 / (1 - s)) * 1 * B ^ (-hwxFactor m s * (n : ℝ)) := by nlinarith
       _ ≤ (1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m * B ^ (-hwxFactor m s * (n : ℝ)) := by
           gcongr
-  · have hS_eq : hwxMidTuples m B s n k.1 =
-        Nat.strictBoundedProdTuples (B ^ ((n : ℝ) * hwxBeta m s k.1)) k.1 := by
+  · have hS_eq : hwxMidTuples m B s n k.val =
+        Nat.strictBoundedProdTuples (B ^ ((n : ℝ) * hwxBeta m s k.val)) k.val := by
       dsimp only [hwxMidTuples]; rw [ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)]
     rw [hS_eq, ← Finset.sum_mul]
-    set X : ℝ := B ^ ((n : ℝ) * hwxBeta m s k.1)
+    set X : ℝ := B ^ ((n : ℝ) * hwxBeta m s k.val)
     have hX1 : 1 ≤ X := Real.one_le_rpow hB.le
-      (mul_nonneg (Nat.cast_nonneg n) (hwxBeta_nonneg hm hs0 hs1.le k.1))
+      (mul_nonneg (Nat.cast_nonneg n) (hwxBeta_nonneg hm hs0 hs1.le k.val))
     have hweighted := Nat.sum_inv_rpow_strictBoundedProdTuples hs0 hs1 hX1 hk1
     have hlogX : 1 + Real.log X ≤ 1 + (n : ℝ) * Real.log B := by
-      have hβle : hwxBeta m s k.1 ≤ 1 := hwxBeta_le_one hm hs0 hs1.le k.isLt.le
-      have hlog_eq : Real.log X = (n : ℝ) * hwxBeta m s k.1 * Real.log B :=
+      have hβle : hwxBeta m s k.val ≤ 1 := hwxBeta_le_one hm hs0 hs1.le k.isLt.le
+      have hlog_eq : Real.log X = (n : ℝ) * hwxBeta m s k.val * Real.log B :=
         Real.log_rpow hB_pos _
       rw [hlog_eq]
       have hlogB_nn' : 0 ≤ Real.log B := (Real.log_pos hB).le
-      have : (n : ℝ) * hwxBeta m s k.1 * Real.log B ≤ (n : ℝ) * 1 * Real.log B := by gcongr
+      have : (n : ℝ) * hwxBeta m s k.val * Real.log B ≤ (n : ℝ) * 1 * Real.log B := by gcongr
       linarith
     have hlogX_nn : 0 ≤ 1 + Real.log X := by linarith [Real.log_nonneg hX1]
-    have hpow_log : (1 + Real.log X) ^ (k.1 - 1) ≤ (1 + (n : ℝ) * Real.log B) ^ m :=
+    have hpow_log : (1 + Real.log X) ^ (k.val - 1) ≤ (1 + (n : ℝ) * Real.log B) ^ m :=
       (pow_le_pow_left₀ hlogX_nn hlogX _).trans
-        (pow_le_pow_right₀ (by linarith) (by omega : k.1 - 1 ≤ m))
-    have hB_comb : X ^ (1 - s) * B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ)) =
+        (pow_le_pow_right₀ (by linarith) (by omega : k.val - 1 ≤ m))
+    have hB_comb : X ^ (1 - s) * B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ)) =
         B ^ (-hwxFactor m s * (n : ℝ)) := by
       dsimp only [X]
       rw [← Real.rpow_mul hB_pos.le, ← Real.rpow_add hB_pos]
       congr 1; rw [← hbal]; ring
-    calc (∑ v ∈ Nat.strictBoundedProdTuples X k.1, (∏ i : Fin k.1, (v i : ℝ)) ^ (-s)) *
-            B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ))
-        ≤ ((1 / (1 - s)) * X ^ (1 - s) * (1 + Real.log X) ^ (k.1 - 1)) *
-            B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ)) :=
+    calc (∑ v ∈ Nat.strictBoundedProdTuples X k.val, (∏ i : Fin k.val, (v i : ℝ)) ^ (-s)) *
+            B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ))
+        ≤ ((1 / (1 - s)) * X ^ (1 - s) * (1 + Real.log X) ^ (k.val - 1)) *
+            B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ)) :=
           mul_le_mul_of_nonneg_right hweighted (Real.rpow_nonneg hB_pos.le _)
-      _ = (1 / (1 - s)) * (1 + Real.log X) ^ (k.1 - 1) *
-            (X ^ (1 - s) * B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ))) := by ring
-      _ = (1 / (1 - s)) * (1 + Real.log X) ^ (k.1 - 1) * B ^ (-hwxFactor m s * (n : ℝ)) := by
+      _ = (1 / (1 - s)) * (1 + Real.log X) ^ (k.val - 1) *
+            (X ^ (1 - s) * B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ))) := by ring
+      _ = (1 / (1 - s)) * (1 + Real.log X) ^ (k.val - 1) * B ^ (-hwxFactor m s * (n : ℝ)) := by
           rw [hB_comb]
       _ ≤ (1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m * B ^ (-hwxFactor m s * (n : ℝ)) := by
           gcongr
 
 private lemma hwxUpper_level_n_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 < B)
     (hs0 : 0 < s) (hs1 : s < 1) (n : ℕ) :
-    (∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1),
+    (∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val),
         hwxUpperTerm m B s ⟨n, k, wv⟩) ≤
       ENNReal.ofReal ((m : ℝ) * (1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m) *
         hwxLevelSum m (Ici 1) B s n := by
@@ -819,26 +827,26 @@ private lemma hwxUpper_level_n_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB :
   have h1s_pos : 0 < 1 - s := sub_pos.mpr hs1
   have hlogB_nn : 0 ≤ (n : ℝ) * Real.log B := mul_nonneg (Nat.cast_nonneg n) (Real.log_pos hB).le
   have hk_bound : ∀ k : Fin m,
-      (∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1),
+      (∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val),
         hwxUpperTerm m B s ⟨n, k, wv⟩) ≤
       ENNReal.ofReal ((1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m) *
         hwxLevelSum m (Ici 1) B s n := by
     intro k
     rw [tsum_prod']
     have hsplit : ∀ (w : Fin n → Ici (1 : ℕ)),
-        (∑' v : ↥(hwxMidTuples m B s n k.1), hwxUpperTerm m B s ⟨n, k, w, v⟩) ≤
+        (∑' v : ↥(hwxMidTuples m B s n k.val), hwxUpperTerm m B s ⟨n, k, w, v⟩) ≤
         ENNReal.ofReal ((1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m) *
           ENNReal.ofReal ((cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then
-              (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ) ^ (-2 * s) *
+              (w ⟨j - 1, by omega⟩).val else 1) n : ℝ) ^ (-2 * s) *
             B ^ (-hwxFactor m s * (n : ℝ))) := by
       intro w
       set qn : ℝ :=
-        (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).1 else 1) n : ℝ)
-      have hfac : ∀ v : ↥(hwxMidTuples m B s n k.1),
+        (cfDenSeq (fun j ↦ if h : 1 ≤ j ∧ j ≤ n then (w ⟨j - 1, by omega⟩).val else 1) n : ℝ)
+      have hfac : ∀ v : ↥(hwxMidTuples m B s n k.val),
           hwxUpperTerm m B s ⟨n, k, w, v⟩ =
           ENNReal.ofReal (qn ^ (-2 * s)) *
-            ENNReal.ofReal ((∏ i : Fin k.1, (v.1 i : ℝ)) ^ (-s) *
-              B ^ (-(s * hwxBeta m s (k.1 + 1)) * (n : ℝ))) := fun v ↦ by
+            ENNReal.ofReal ((∏ i : Fin k.val, (v.val i : ℝ)) ^ (-s) *
+              B ^ (-(s * hwxBeta m s (k.val + 1)) * (n : ℝ))) := fun v ↦ by
         dsimp only [hwxUpperTerm]
         rw [← ENNReal.ofReal_mul (by positivity), mul_assoc]
       simp_rw [hfac]
@@ -848,9 +856,9 @@ private lemma hwxUpper_level_n_sum_le {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB :
       congr 1; ring
     refine (tsum_le_tsum hsplit).trans_eq ?_
     rw [ENNReal.tsum_mul_left, hwxLevelSum_def]
-  calc (∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1),
+  calc (∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val),
           hwxUpperTerm m B s ⟨n, k, wv⟩)
-      = ∑ k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1),
+      = ∑ k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val),
           hwxUpperTerm m B s ⟨n, k, wv⟩ := tsum_fintype _
     _ ≤ ∑ _k : Fin m, ENNReal.ofReal ((1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m) *
           hwxLevelSum m (Ici 1) B s n := Finset.sum_le_sum fun k _ ↦ hk_bound k
@@ -896,7 +904,7 @@ private lemma summable_poly_mul_exp_neg {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) 
           atTop (𝓝 0) := by
         simpa [zero_pow hm.ne'] using hbase.pow m
       refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_) hpow
-      rw [mul_pow, ← Real.exp_nat_mul]
+      rw [mul_pow, ← Real.exp_natCast_mul]
       refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
       have hmul : (m : ℝ) * (c / (2 * ((m : ℝ) + 1))) ≤ c / 2 := by
         rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
@@ -910,7 +918,7 @@ private lemma summable_poly_mul_exp_neg {a c : ℝ} (ha : 0 ≤ a) (hc : 0 < c) 
     (hN₀ (n + N₀) (by omega)).le
   have hexp : Real.exp (-c * ((n + N₀ : ℕ) : ℝ)) =
       Real.exp (-(c / 2) * ((n + N₀ : ℕ) : ℝ)) * (Real.exp (-(c / 2))) ^ (n + N₀) := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [hexp, ← mul_assoc]
   exact mul_le_of_le_one_left (pow_nonneg (Real.exp_pos _).le _) hle1
 
@@ -928,16 +936,16 @@ private lemma hwx_upper_bound_at_s {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 
   let M : ℝ≥0∞ := ENNReal.ofReal (∑' n : ℕ,
     ((m : ℝ) * (1 / (1 - s)) * (1 + (n : ℝ) * Real.log B) ^ m) * Real.exp (-c * (n : ℝ)))
   let ι : ℕ → Type := fun N ↦
-    {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1) //
+    {p : Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val) //
       max (N + 2) N₁ ≤ p.1}
   have hr_tend : Tendsto (fun N : ℕ ↦ ENNReal.ofReal ((1 / 2 : ℝ) ^ N)) atTop (𝓝 0) := by
     simpa only [Function.comp_def, ENNReal.ofReal_zero] using
       (ENNReal.continuous_ofReal.tendsto 0).comp
         (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
   refine Dynamics.dimH_le_of_forall_ediam_le_tsum (ι := ι) hs0.le hr_tend
-    (fun _ p ↦ hwxUpperTube m B s p.1) (M := M) ENNReal.ofReal_ne_top ?_ ?_ ?_
+    (fun _ p ↦ hwxUpperTube m B s p.val) (M := M) ENNReal.ofReal_ne_top ?_ ?_ ?_
   · intro N p
-    exact hwxUpperTube_ediam_le_scale hm hB hs0 hs1 N ⟨p.1, (le_max_left _ _).trans p.2⟩
+    exact hwxUpperTube_ediam_le_scale hm hB hs0 hs1 N ⟨p.val, (le_max_left _ _).trans p.property⟩
   · intro N
     have hsub := hwxUpper_cov hm hB hs0 (max N N₁)
     refine hsub.trans ?_
@@ -946,19 +954,19 @@ private lemma hwx_upper_bound_at_s {m : ℕ} (hm : 1 ≤ m) {B s : ℝ} (hB : 1 
     refine Set.mem_iUnion.mpr ⟨⟨p, ?_⟩, hxp⟩
     exact max_le (by omega) (by omega)
   · intro N
-    have h1 : (∑' p : ι N, Metric.ediam (hwxUpperTube m B s p.1) ^ s) ≤
-        ∑' p : ι N, hwxUpperTerm m B s p.1 :=
-      tsum_le_tsum fun p ↦ hwxUpperTube_ediam_rpow_le hm hB hs0 hs1 p.1
-    let g : (Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1)) → ℝ≥0∞ :=
+    have h1 : (∑' p : ι N, Metric.ediam (hwxUpperTube m B s p.val) ^ s) ≤
+        ∑' p : ι N, hwxUpperTerm m B s p.val :=
+      tsum_le_tsum fun p ↦ hwxUpperTube_ediam_rpow_le hm hB hs0 hs1 p.val
+    let g : (Σ n : ℕ, Σ k : Fin m, (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val)) → ℝ≥0∞ :=
       fun p ↦ if N₁ ≤ p.1 then hwxUpperTerm m B s p else 0
-    have h2 : (∑' p : ι N, hwxUpperTerm m B s p.1) ≤ ∑' p, g p := by
-      have hle' : (∑' p : ι N, hwxUpperTerm m B s p.1) = ∑' p : ι N, g p.1 :=
+    have h2 : (∑' p : ι N, hwxUpperTerm m B s p.val) ≤ ∑' p, g p := by
+      have hle' : (∑' p : ι N, hwxUpperTerm m B s p.val) = ∑' p : ι N, g p.val :=
         tsum_congr fun p ↦ by
-          simp only [g, (le_max_right _ _).trans p.2, ↓reduceIte]
+          simp only [g, (le_max_right _ _).trans p.property, ↓reduceIte]
       rw [hle']
       exact tsum_comp_le_tsum_of_injective Subtype.val_injective g
     have h3 : (∑' p, g p) = ∑' n : ℕ, if N₁ ≤ n then
-        ∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.1),
+        ∑' k : Fin m, ∑' wv : (Fin n → Ici (1 : ℕ)) × ↥(hwxMidTuples m B s n k.val),
           hwxUpperTerm m B s ⟨n, k, wv⟩ else 0 := by
       rw [tsum_sigma']
       refine tsum_congr fun n ↦ ?_
@@ -1153,7 +1161,7 @@ theorem dimH_consecutiveProdSet_le_of_le_doubleExpGrowthRate {m : ℕ} (hm : 1 �
           (eventually_ge_atTop N₀)).exists
       have hpow_le : (Real.exp (b₂ ^ (n + m))) ^ m ≤
           ∏ i ∈ Finset.Icc 1 m, (cfDigit x (n + i) : ℝ) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         exact (Real.exp_le_exp.mpr hdom).trans (hpsi.trans hprod)
       obtain ⟨i, hi, hdi⟩ := exists_factor_ge_of_pow_le_prod hm (Real.exp_pos _).le
         (fun i _ ↦ Nat.cast_nonneg _) hpow_le

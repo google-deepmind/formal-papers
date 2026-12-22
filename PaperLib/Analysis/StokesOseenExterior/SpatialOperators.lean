@@ -38,6 +38,12 @@ partial and weak derivatives with non-degenerate positive and negative witnesses
   `TauCeti.PDE.HasEuclideanMultiIndexWeakDeriv`, `TauCeti.PDE.HasEuclideanWeakHessScalar`:
   general-$d$ Euclidean partial derivatives, multi-index weak derivatives, and weak scalar Hessians
   with non-degenerate positive and negative witnesses.
+
+## References
+
+* Johannes Gründler, Moritz Maibaum, Philipp Petersen, *Certified and accurate computation of
+  function space norms of deep neural networks*, arXiv:2603.06431 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,7 +62,8 @@ theorem HasComplexMultiIndexWeakDeriv.setIntegral_mul_eq {Ω : Set Euclid3} {α 
       (hg : IsSmoothCompactSupportedOn Ω g) :
       Integrable (fun x : Euclid3 ↦ ((f x * g x : ℝ) : ℂ)) (volume.restrict Ω) :=
     Complex.ofRealCLM.integrable_comp
-      (hf.integrable_smul_right_of_hasCompactSupport hg.2.1.continuous hg.1 hg.2.2).integrableOn
+      (hf.integrable_smul_right_of_hasCompactSupport
+        hg.2.1.continuous.continuousOn hg.1 hg.2.2).integrableOn
   have hdu : (fun x ↦ u x * (multiIndexPartialDeriv α φ x : ℂ)) =
       fun x ↦ (((u x).re * multiIndexPartialDeriv α φ x : ℝ) : ℂ) +
         Complex.I * (((u x).im * multiIndexPartialDeriv α φ x : ℝ) : ℂ) := by
@@ -917,7 +924,7 @@ private lemma partialDerivEuc_comm (i j : Fin d) {φ : EuclideanSpace ℝ (Fin d
   change fderiv ℝ (fun y ↦ fderiv ℝ φ y (EuclideanSpace.single j 1)) x
       (EuclideanSpace.single i 1) =
     fderiv ℝ (fun y ↦ fderiv ℝ φ y (EuclideanSpace.single i 1)) x (EuclideanSpace.single j 1)
-  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const, Pi.zero_apply,
+  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const,
     ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply]
   exact (h2.isSymmSndFDerivAt (by norm_num)).eq _ _
 private lemma partialDerivEuc_comm_iterate (i j : Fin d) :
@@ -1159,10 +1166,10 @@ theorem HasEuclideanMultiIndexWeakDeriv.ae_eq {Ω : Set (EuclideanSpace ℝ (Fin
       mul_left_cancel₀ (pow_ne_zero _ (by norm_num)) ((h₁.2.2 φ hφ).symm.trans (h₂.2.2 φ hφ))
     have hi₁ : IntegrableOn (fun x ↦ w₁ x * φ x) Ω volume := by
       simpa only [smul_eq_mul] using (h₁.2.1.integrable_smul_right_of_hasCompactSupport
-        hφ_cd.continuous hφ_cs hφ_sub).integrableOn (s := Ω)
+        hφ_cd.continuous.continuousOn hφ_cs hφ_sub).integrableOn (s := Ω)
     have hi₂ : IntegrableOn (fun x ↦ w₂ x * φ x) Ω volume := by
       simpa only [smul_eq_mul] using (h₂.2.1.integrable_smul_right_of_hasCompactSupport
-        hφ_cd.continuous hφ_cs hφ_sub).integrableOn (s := Ω)
+        hφ_cd.continuous.continuousOn hφ_cs hφ_sub).integrableOn (s := Ω)
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω) fun x hx ↦ by
       simp [image_eq_zero_of_notMem_tsupport (f := φ) fun hm ↦ hx (hφ_sub hm)]]
     have hcongr : (fun x ↦ φ x • (w₁ - w₂) x) = fun x ↦ w₁ x * φ x - w₂ x * φ x := by

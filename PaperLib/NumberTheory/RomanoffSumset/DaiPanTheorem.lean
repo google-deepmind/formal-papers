@@ -36,6 +36,11 @@ and hypothesis-sharpness theorems.
   `Nat.hasAsymptoticDensity_primeSquareSumset_const_one_zero`,
   `Nat.hasAsymptoticDensity_primeSquareSumset_two_pow_sq_zero`,
   `Nat.witness_divSeq_growth_and_unbounded_divisorRecipSum`.
+
+## References
+
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

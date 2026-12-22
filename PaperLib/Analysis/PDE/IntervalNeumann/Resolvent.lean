@@ -47,6 +47,12 @@ uniqueness of the boundary-value problem.
 * `PDE.eq_intervalNeumannResolvent_of_ode`, `PDE.intervalNeumannResolvent_const`,
   `PDE.intervalNeumannResolvent_cos_mode`, `PDE.intervalNeumannResolvent_boundary_counterexample`:
   classical uniqueness, explicit constant/cosine evaluations, and boundary-condition necessity.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

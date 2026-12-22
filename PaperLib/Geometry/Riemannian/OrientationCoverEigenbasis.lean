@@ -10,7 +10,10 @@ public import PaperLib.Geometry.Riemannian.OrientationCoverL2
 import PaperLib.Geometry.Riemannian.SphereLaplacian
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Sphere.Connected
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -61,6 +64,11 @@ to arbitrary (possibly non-orientable) compact boundaryless Hausdorff smooth Rie
   counting identities and inequalities.
 * `TauCeti.Manifold.witness_closedEigenbasis_unitAddCircle`,
   `TauCeti.Manifold.witness_closedEigenbasis_unitSphereTwo`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,20 +146,20 @@ private lemma isometricInvolution_even_odd_spectral
       IsClosed (HPos : Set H₀) ∧
       Monotone lamPos ∧ 0 ≤ lamPos 0 ∧ Tendsto lamPos atTop atTop ∧
       (∀ R : ℝ, {k : ℕ | lamPos k ≤ R}.Finite) ∧
-      (∀ k, J (uPos k) = (bPos k).1) ∧
-      (∀ k, T_H (bPos k).1 = (bPos k).1) ∧
-      (∀ k (v : V), D (uPos k) v = lamPos k * ⟪(bPos k).1, J v⟫_ℝ) ∧
+      (∀ k, J (uPos k) = (bPos k).val) ∧
+      (∀ k, T_H (bPos k).val = (bPos k).val) ∧
+      (∀ k (v : V), D (uPos k) v = lamPos k * ⟪(bPos k).val, J v⟫_ℝ) ∧
       Monotone lamNeg ∧ 0 ≤ lamNeg 0 ∧ Tendsto lamNeg atTop atTop ∧
       (∀ R : ℝ, {k : ℕ | lamNeg k ≤ R}.Finite) ∧
-      (∀ k, J (uNeg k) = (bNeg k).1) ∧
-      (∀ k, T_H (bNeg k).1 = -(bNeg k).1) ∧
-      (∀ k (v : V), D (uNeg k) v = lamNeg k * ⟪(bNeg k).1, J v⟫_ℝ) ∧
+      (∀ k, J (uNeg k) = (bNeg k).val) ∧
+      (∀ k, T_H (bNeg k).val = -(bNeg k).val) ∧
+      (∀ k (v : V), D (uNeg k) v = lamNeg k * ⟪(bNeg k).val, J v⟫_ℝ) ∧
       (∀ k, lamNeg k =
         ((D.bilinearComp VNeg.subtypeL VNeg.subtypeL).toBilinForm.courantFischer
           (((innerSL ℝ).bilinearComp J J).bilinearComp
             VNeg.subtypeL VNeg.subtypeL).toBilinForm ⊤ k)) ∧
       Monotone (Sum.elim lamPos lamNeg ∘ eAll) ∧
-      (∀ k, bAll k = Sum.elim (fun i ↦ (bPos i).1) (fun j ↦ (bNeg j).1) (eAll k)) := by
+      (∀ k, bAll k = Sum.elim (fun i ↦ (bPos i).val) (fun j ↦ (bNeg j).val) (eAll k)) := by
   classical
   obtain ⟨hclVPos, hclVNeg, horthV, hsupV⟩ := isometricInvolution_split T_V hTV_inv
   rw [← hVNeg] at hclVNeg horthV hsupV
@@ -163,12 +171,12 @@ private lemma isometricInvolution_even_odd_spectral
   let _ : CompleteSpace VNeg := hclVNeg.completeSpace_coe
   let _ : CompleteSpace HPos := hclHPos.completeSpace_coe
   let _ : CompleteSpace HNeg := hclHNeg.completeSpace_coe
-  have hJ_memPos : ∀ w : VPos, J w.1 ∈ HPos := fun ⟨w, hw⟩ ↦ by
+  have hJ_memPos : ∀ w : VPos, J w.val ∈ HPos := fun ⟨w, hw⟩ ↦ by
     have hw' : T_V w = w := sub_eq_zero.mp hw
     rw [hHPos, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply]
     change T_H (J w) - J w = 0
     rw [hJT w, hw', sub_self]
-  have hJ_memNeg : ∀ w : VNeg, J w.1 ∈ HNeg := fun ⟨w, hw⟩ ↦ by
+  have hJ_memNeg : ∀ w : VNeg, J w.val ∈ HNeg := fun ⟨w, hw⟩ ↦ by
     rw [hVNeg] at hw
     have hw' : T_V w = -w := add_eq_zero_iff_eq_neg.mp hw
     rw [hHNeg, LinearMap.mem_ker, LinearMap.add_apply, LinearMap.id_apply]
@@ -252,45 +260,47 @@ private lemma isometricInvolution_even_odd_spectral
   let BPos : VPos →L[ℝ] VPos →L[ℝ] ℝ := (innerSL ℝ).bilinearComp VPos.subtypeL VPos.subtypeL
   let BNeg : VNeg →L[ℝ] VNeg →L[ℝ] ℝ := (innerSL ℝ).bilinearComp VNeg.subtypeL VNeg.subtypeL
   have hBPos : IsCoercive BPos := ⟨1, one_pos, fun w ↦ by
-    change 1 * ‖w‖ * ‖w‖ ≤ ⟪w.1, w.1⟫_ℝ
+    change 1 * ‖w‖ * ‖w‖ ≤ ⟪w.val, w.val⟫_ℝ
     rw [one_mul, ← sq, real_inner_self_eq_norm_sq, Submodule.norm_coe]⟩
   have hBNeg : IsCoercive BNeg := ⟨1, one_pos, fun w ↦ by
-    change 1 * ‖w‖ * ‖w‖ ≤ ⟪w.1, w.1⟫_ℝ
+    change 1 * ‖w‖ * ‖w‖ ≤ ⟪w.val, w.val⟫_ℝ
     rw [one_mul, ← sq, real_inner_self_eq_norm_sq, Submodule.norm_coe]⟩
   obtain ⟨sPos, bPos₀, kappaPos, uPos₀, hbPos₀_coe, hkappaPos_pos, huPos_ne, hJuPos, heqPos,
       hsumPos⟩ :=
     hBPos.exists_hilbertBasis_forall_apply_eq_smul_inner hJPos_comp hJPos_dense
-      (fun u v ↦ real_inner_comm v.1 u.1)
+      (fun u v ↦ real_inner_comm v.val u.val)
   obtain ⟨sNeg, bNeg₀, kappaNeg, uNeg₀, hbNeg₀_coe, hkappaNeg_pos, huNeg_ne, hJuNeg, heqNeg,
       hsumNeg⟩ :=
     hBNeg.exists_hilbertBasis_forall_apply_eq_smul_inner hJNeg_comp hJNeg_dense
-      (fun u v ↦ real_inner_comm v.1 u.1)
+      (fun u v ↦ real_inner_comm v.val u.val)
   have hkappaPos_ge : ∀ i : sPos, 1 ≤ kappaPos i := fun i ↦ by
-    have hself : ‖(uPos₀ i).1‖ ^ 2 = kappaPos i * ‖(JPos (uPos₀ i)).1‖ ^ 2 := by
+    have hself : ‖(uPos₀ i).val‖ ^ 2 = kappaPos i * ‖(JPos (uPos₀ i)).val‖ ^ 2 := by
       have h1 : BPos (uPos₀ i) (uPos₀ i) = kappaPos i * ⟪JPos (uPos₀ i), JPos (uPos₀ i)⟫_ℝ :=
         heqPos i (uPos₀ i)
-      change ⟪(uPos₀ i).1, (uPos₀ i).1⟫_ℝ = kappaPos i * ⟪(JPos (uPos₀ i)).1, (JPos (uPos₀ i)).1⟫_ℝ
+      change ⟪(uPos₀ i).val, (uPos₀ i).val⟫_ℝ =
+          kappaPos i * ⟪(JPos (uPos₀ i)).val, (JPos (uPos₀ i)).val⟫_ℝ
         at h1
       rwa [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h1
-    have hnorm_le : ‖(JPos (uPos₀ i)).1‖ ^ 2 ≤ ‖(uPos₀ i).1‖ ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) (hJ_norm (uPos₀ i).1) 2
-    have hu_pos : 0 < ‖(uPos₀ i).1‖ ^ 2 :=
+    have hnorm_le : ‖(JPos (uPos₀ i)).val‖ ^ 2 ≤ ‖(uPos₀ i).val‖ ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hJ_norm (uPos₀ i).val) 2
+    have hu_pos : 0 < ‖(uPos₀ i).val‖ ^ 2 :=
       sq_pos_of_ne_zero (norm_ne_zero_iff.mpr fun h0 ↦ huPos_ne i (Subtype.ext h0))
-    have hle : ‖(uPos₀ i).1‖ ^ 2 ≤ kappaPos i * ‖(uPos₀ i).1‖ ^ 2 :=
+    have hle : ‖(uPos₀ i).val‖ ^ 2 ≤ kappaPos i * ‖(uPos₀ i).val‖ ^ 2 :=
       hself.le.trans (mul_le_mul_of_nonneg_left hnorm_le (hkappaPos_pos i).le)
     nlinarith
   have hkappaNeg_ge : ∀ j : sNeg, 1 ≤ kappaNeg j := fun j ↦ by
-    have hself : ‖(uNeg₀ j).1‖ ^ 2 = kappaNeg j * ‖(JNeg (uNeg₀ j)).1‖ ^ 2 := by
+    have hself : ‖(uNeg₀ j).val‖ ^ 2 = kappaNeg j * ‖(JNeg (uNeg₀ j)).val‖ ^ 2 := by
       have h1 : BNeg (uNeg₀ j) (uNeg₀ j) = kappaNeg j * ⟪JNeg (uNeg₀ j), JNeg (uNeg₀ j)⟫_ℝ :=
         heqNeg j (uNeg₀ j)
-      change ⟪(uNeg₀ j).1, (uNeg₀ j).1⟫_ℝ = kappaNeg j * ⟪(JNeg (uNeg₀ j)).1, (JNeg (uNeg₀ j)).1⟫_ℝ
+      change ⟪(uNeg₀ j).val, (uNeg₀ j).val⟫_ℝ =
+          kappaNeg j * ⟪(JNeg (uNeg₀ j)).val, (JNeg (uNeg₀ j)).val⟫_ℝ
         at h1
       rwa [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h1
-    have hnorm_le : ‖(JNeg (uNeg₀ j)).1‖ ^ 2 ≤ ‖(uNeg₀ j).1‖ ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) (hJ_norm (uNeg₀ j).1) 2
-    have hu_pos : 0 < ‖(uNeg₀ j).1‖ ^ 2 :=
+    have hnorm_le : ‖(JNeg (uNeg₀ j)).val‖ ^ 2 ≤ ‖(uNeg₀ j).val‖ ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hJ_norm (uNeg₀ j).val) 2
+    have hu_pos : 0 < ‖(uNeg₀ j).val‖ ^ 2 :=
       sq_pos_of_ne_zero (norm_ne_zero_iff.mpr fun h0 ↦ huNeg_ne j (Subtype.ext h0))
-    have hle : ‖(uNeg₀ j).1‖ ^ 2 ≤ kappaNeg j * ‖(uNeg₀ j).1‖ ^ 2 :=
+    have hle : ‖(uNeg₀ j).val‖ ^ 2 ≤ kappaNeg j * ‖(uNeg₀ j).val‖ ^ 2 :=
       hself.le.trans (mul_le_mul_of_nonneg_left hnorm_le (hkappaNeg_pos j).le)
     nlinarith
   have hSxPos : ∀ i : sPos, hBPos.formSolutionOperator JPos (bPos₀ i) =
@@ -345,28 +355,28 @@ private lemma isometricInvolution_even_odd_spectral
     hilbertBasis_nat_of_isometryEquiv bNeg₀ eNeg (LinearIsometryEquiv.refl ℝ HNeg)
   let lamPos : ℕ → ℝ := fun k ↦ kappaPos (ePos k) - 1
   let lamNeg : ℕ → ℝ := fun k ↦ kappaNeg (eNeg k) - 1
-  let uPos : ℕ → V := fun k ↦ (uPos₀ (ePos k)).1
-  let uNeg : ℕ → V := fun k ↦ (uNeg₀ (eNeg k)).1
+  let uPos : ℕ → V := fun k ↦ (uPos₀ (ePos k)).val
+  let uNeg : ℕ → V := fun k ↦ (uNeg₀ (eNeg k)).val
   have hfinPos : ∀ R : ℝ, {k : ℕ | lamPos k ≤ R}.Finite := fun R ↦
     (hfinPos₀ R).preimage ePos.injective.injOn
   have hfinNeg : ∀ R : ℝ, {k : ℕ | lamNeg k ≤ R}.Finite := fun R ↦
     (hfinNeg₀ R).preimage eNeg.injective.injOn
-  have huPos_J : ∀ k, J (uPos k) = (bPos k).1 := fun k ↦ by
+  have huPos_J : ∀ k, J (uPos k) = (bPos k).val := fun k ↦ by
     rw [hbPos k]
-    change J (uPos k) = (bPos₀ (ePos k)).1
+    change J (uPos k) = (bPos₀ (ePos k)).val
     rw [hbPos₀_coe]
     exact congrArg Subtype.val (hJuPos (ePos k))
-  have huNeg_J : ∀ k, J (uNeg k) = (bNeg k).1 := fun k ↦ by
+  have huNeg_J : ∀ k, J (uNeg k) = (bNeg k).val := fun k ↦ by
     rw [hbNeg k]
-    change J (uNeg k) = (bNeg₀ (eNeg k)).1
+    change J (uNeg k) = (bNeg₀ (eNeg k)).val
     rw [hbNeg₀_coe]
     exact congrArg Subtype.val (hJuNeg (eNeg k))
-  have hD_uPos : ∀ k (v : V), D (uPos k) v = lamPos k * ⟪(bPos k).1, J v⟫_ℝ := fun k v ↦ by
+  have hD_uPos : ∀ k (v : V), D (uPos k) v = lamPos k * ⟪(bPos k).val, J v⟫_ℝ := fun k v ↦ by
     have hv_mem : v ∈ VPos ⊔ VNeg := hsupV ▸ Submodule.mem_top
     obtain ⟨vPos, hvPos, vNeg, hvNeg, rfl⟩ := Submodule.mem_sup.mp hv_mem
     have h1 : ⟪uPos k, vPos⟫_ℝ = kappaPos (ePos k) * ⟪J (uPos k), J vPos⟫_ℝ :=
       heqPos (ePos k) ⟨vPos, hvPos⟩
-    have h2 : ⟪uPos k, vNeg⟫_ℝ = 0 := horthV (uPos k) (uPos₀ (ePos k)).2 vNeg hvNeg
+    have h2 : ⟪uPos k, vNeg⟫_ℝ = 0 := horthV (uPos k) (uPos₀ (ePos k)).property vNeg hvNeg
     have h3 : ⟪J (uPos k), J vNeg⟫_ℝ = 0 :=
       horthH _ (hJ_memPos (uPos₀ (ePos k))) _ (hJ_memNeg ⟨vNeg, hvNeg⟩)
     have h_all : ⟪uPos k, vPos + vNeg⟫_ℝ =
@@ -376,13 +386,13 @@ private lemma isometricInvolution_even_odd_spectral
     rw [hD_apply, h_all, huPos_J k]
     dsimp only [lamPos]
     ring
-  have hD_uNeg : ∀ k (v : V), D (uNeg k) v = lamNeg k * ⟪(bNeg k).1, J v⟫_ℝ := fun k v ↦ by
+  have hD_uNeg : ∀ k (v : V), D (uNeg k) v = lamNeg k * ⟪(bNeg k).val, J v⟫_ℝ := fun k v ↦ by
     have hv_mem : v ∈ VPos ⊔ VNeg := hsupV ▸ Submodule.mem_top
     obtain ⟨vPos, hvPos, vNeg, hvNeg, rfl⟩ := Submodule.mem_sup.mp hv_mem
     have h1 : ⟪uNeg k, vNeg⟫_ℝ = kappaNeg (eNeg k) * ⟪J (uNeg k), J vNeg⟫_ℝ :=
       heqNeg (eNeg k) ⟨vNeg, hvNeg⟩
     have h2 : ⟪uNeg k, vPos⟫_ℝ = 0 := by
-      rw [real_inner_comm]; exact horthV vPos hvPos (uNeg k) (uNeg₀ (eNeg k)).2
+      rw [real_inner_comm]; exact horthV vPos hvPos (uNeg k) (uNeg₀ (eNeg k)).property
     have h3 : ⟪J (uNeg k), J vPos⟫_ℝ = 0 := by
       rw [real_inner_comm]; exact horthH _ (hJ_memPos ⟨vPos, hvPos⟩) _ (hJ_memNeg (uNeg₀ (eNeg k)))
     have h_all : ⟪uNeg k, vPos + vNeg⟫_ℝ =
@@ -397,11 +407,11 @@ private lemma isometricInvolution_even_odd_spectral
         (((innerSL ℝ).bilinearComp J J).bilinearComp
           VNeg.subtypeL VNeg.subtypeL).toBilinForm ⊤ k) := by
     let DNeg : VNeg →L[ℝ] VNeg →L[ℝ] ℝ := D.bilinearComp VNeg.subtypeL VNeg.subtypeL
-    have hDNeg_symm : ∀ u v : VNeg, DNeg u v = DNeg v u := fun u v ↦ hD_symm u.1 v.1
+    have hDNeg_symm : ∀ u v : VNeg, DNeg u v = DNeg v u := fun u v ↦ hD_symm u.val v.val
     have hDNeg_nn : ∀ w : VNeg, 0 ≤ DNeg w w := fun w ↦ by
-      change 0 ≤ D w.1 w.1
+      change 0 ≤ D w.val w.val
       rw [hD_apply, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, sub_nonneg]
-      exact pow_le_pow_left₀ (norm_nonneg _) (hJ_norm w.1) 2
+      exact pow_le_pow_left₀ (norm_nonneg _) (hJ_norm w.val) 2
     have hJNeg_inj : Function.Injective JNeg := fun w₁ w₂ hEq ↦
       Subtype.ext (hJ_inj (congrArg Subtype.val hEq))
     have hJNeg_eq : ((innerSL ℝ).bilinearComp JNeg JNeg).toBilinForm =
@@ -414,7 +424,7 @@ private lemma isometricInvolution_even_odd_spectral
       exact hJuNeg (eNeg k)
     have heigNeg_nat : ∀ k (v : VNeg),
         DNeg (uNeg₀ (eNeg k)) v = lamNeg k * ⟪bNeg k, JNeg v⟫_ℝ := fun k v ↦
-      hD_uNeg k v.1
+      hD_uNeg k v.val
     have hlamNeg_nn : ∀ k, 0 ≤ lamNeg k := fun k ↦ sub_nonneg.mpr (hkappaNeg_ge (eNeg k))
     intro k
     rw [← hJNeg_eq]
@@ -437,15 +447,15 @@ private lemma isometricInvolution_even_odd_spectral
     hePos_mono, sub_nonneg.mpr (hkappaPos_ge (ePos 0)), hePos_tend, hfinPos,
     huPos_J,
     fun k ↦ by
-      have hk : (bPos k).1 ∈ LinearMap.ker (T_H.toLinearMap - LinearMap.id) :=
-        hHPos ▸ (bPos k).2
+      have hk : (bPos k).val ∈ LinearMap.ker (T_H.toLinearMap - LinearMap.id) :=
+        hHPos ▸ (bPos k).property
       exact sub_eq_zero.mp hk,
     hD_uPos,
     heNeg_mono, sub_nonneg.mpr (hkappaNeg_ge (eNeg 0)), heNeg_tend, hfinNeg,
     huNeg_J,
     fun k ↦ by
-      have hk : (bNeg k).1 ∈ LinearMap.ker (T_H.toLinearMap + LinearMap.id) :=
-        hHNeg ▸ (bNeg k).2
+      have hk : (bNeg k).val ∈ LinearMap.ker (T_H.toLinearMap + LinearMap.id) :=
+        hHNeg ▸ (bNeg k).property
       exact add_eq_zero_iff_eq_neg.mp hk,
     hD_uNeg, hcourantNeg, heAll_mono, fun k ↦ ?_⟩
   rw [hbAll k]
@@ -543,12 +553,12 @@ omit [T2Space M] [CompactSpace M] [I.Boundaryless] [MeasurableSpace M] [BorelSpa
 private lemma evenForm_descend_smooth_and_eigen
     (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0)
     {μ : ℝ}
-    (hsm_α : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ α.1 y 0))
+    (hsm_α : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ α.val y 0))
     (h_eig : ∀ y : OrientationCoverWithMetric I M,
-      laplaceBeltrami I (fun z ↦ α.1 z 0) y = -μ * α.1 y 0)
+      laplaceBeltrami I (fun z ↦ α.val z 0) y = -μ * α.val y 0)
     (φ : M → ℝ)
     (hφ_comp : ∀ y : OrientationCoverWithMetric I M,
-      φ (orientationCoverProj I M y) = Real.sqrt 2 * α.1 y 0) :
+      φ (orientationCoverProj I M y) = Real.sqrt 2 * α.val y 0) :
     ContMDiff I 𝓘(ℝ) ∞ φ ∧ ∀ x : M, laplaceBeltrami I φ x = -μ * φ x := by
   have hφ_sm : ContMDiff I 𝓘(ℝ) ∞ φ := fun x₀ ↦ by
     obtain ⟨y₀, rfl⟩ := orientationCoverProj_surjective I M x₀
@@ -565,7 +575,7 @@ private lemma evenForm_descend_smooth_and_eigen
     have hs_at : ContMDiffAt I I ∞ (WithMetric.toWithMetric (orientationCoverMetric I M) ∘ L)
         (orientationCoverProj I M y₀) :=
       hs_on.contMDiffAt (L.open_source.mem_nhds hx₀_src)
-    have hsm_W : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ Real.sqrt 2 * α.1 y 0) :=
+    have hsm_W : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ Real.sqrt 2 * α.val y 0) :=
       contMDiff_const.mul hsm_α
     refine (hsm_W.contMDiffAt.comp (orientationCoverProj I M y₀) hs_at).congr_of_eventuallyEq ?_
     filter_upwards [L.open_source.mem_nhds hx₀_src] with z hz
@@ -573,13 +583,13 @@ private lemma evenForm_descend_smooth_and_eigen
         orientationCoverProj I M (WithMetric.toWithMetric (orientationCoverMetric I M) (L z)) =
           z :=
       (orientationCoverProj_toWithMetric I M (L z)).trans (hp.apply_localInverseAt_of_mem hz)
-    change φ z = Real.sqrt 2 * α.1 (WithMetric.toWithMetric (orientationCoverMetric I M) (L z)) 0
+    change φ z = Real.sqrt 2 * α.val (WithMetric.toWithMetric (orientationCoverMetric I M) (L z)) 0
     rw [← hφ_comp (WithMetric.toWithMetric (orientationCoverMetric I M) (L z)), hpi_s]
   refine ⟨hφ_sm, fun x ↦ ?_⟩
   obtain ⟨y, rfl⟩ := orientationCoverProj_surjective I M x
   have hiso := isLocalRiemannianIsometry_orientationCoverProj I M
   rw [← hiso.laplaceBeltrami_comp (x := y) ((hφ_sm.of_le (by simp)) (orientationCoverProj I M y))]
-  have hfun : φ ∘ orientationCoverProj I M = Real.sqrt 2 • fun z ↦ α.1 z 0 := funext hφ_comp
+  have hfun : φ ∘ orientationCoverProj I M = Real.sqrt 2 • fun z ↦ α.val z 0 := funext hφ_comp
   rw [hfun, laplaceBeltrami_smul (I := I) (Real.sqrt 2) (hsm_α.of_le (by simp)) y,
     h_eig y, hφ_comp y]
   ring
@@ -648,21 +658,22 @@ private lemma evenHodgeL2ToLpEquiv_apply [NeZero (Module.finrank ℝ E)]
     (h0m : 0 + Module.finrank ℝ E = Module.finrank ℝ E)
     (z : evenHodgeL2Submodule I M h0m) :
     evenHodgeL2ToLpEquiv I M h0m z =
-      (lpEquivEvenHodgeL2 I M h0m).symm ⟨z.1, (evenHodgeL2Submodule_def I M h0m) ▸ z.2⟩ := by rfl
+      (lpEquivEvenHodgeL2 I M h0m).symm ⟨z.val,
+          (evenHodgeL2Submodule_def I M h0m) ▸ z.property⟩ := by rfl
 
 omit [I.Boundaryless] in
 private lemma evenForm_lpEquiv_symm_ae_eq [NeZero (Module.finrank ℝ E)]
     (h0m : 0 + Module.finrank ℝ E = Module.finrank ℝ E)
     (z : LinearMap.ker ((deckHodgeL2 I M h0m).toLinearMap - LinearMap.id))
     (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0)
-    (hα_toH : toH (orientationCoverOrientation I M) h0m α = z.1)
+    (hα_toH : toH (orientationCoverOrientation I M) h0m α = z.val)
     (φ : M → ℝ) (hφ_sm : ContMDiff I 𝓘(ℝ) ∞ φ)
     (hφ_comp : ∀ y : OrientationCoverWithMetric I M,
-      φ (orientationCoverProj I M y) = Real.sqrt 2 * α.1 y 0) :
+      φ (orientationCoverProj I M y) = Real.sqrt 2 * α.val y 0) :
     (lpEquivEvenHodgeL2 I M h0m).symm z =ᵐ[riemannianVolume I M] φ := by
   let gM : C^∞⟮I, M; ℝ⟯ := ⟨φ, hφ_sm⟩
   have hb_eq : (lpEquivEvenHodgeL2 I M h0m).symm z =
-      ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (gM : C(M, ℝ)) := by
+      ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass gM) := by
     apply (lpEquivEvenHodgeL2 I M h0m).injective
     rw [(lpEquivEvenHodgeL2 I M h0m).apply_symm_apply]
     apply Subtype.val_injective
@@ -672,15 +683,16 @@ private lemma evenForm_lpEquiv_symm_ae_eq [NeZero (Module.finrank ℝ E)]
     rw [Subsingleton.elim v 0]
     let projMap : C^∞⟮I, OrientationCoverWithMetric I M; I, M⟯ :=
       ⟨orientationCoverProj I M, contMDiff_orientationCoverProj I M⟩
-    have hL : (SmoothForm.ofFunction (gM.comp projMap)).1 y 0 = φ (orientationCoverProj I M y) :=
+    have hL : (SmoothForm.ofFunction (gM.comp projMap)).val y 0 =
+        φ (orientationCoverProj I M y) :=
       congrFun (SmoothForm.ofFunction_apply_zero (gM.comp projMap)) y
-    simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
-      smul_eq_mul]
-    change α.1 y 0 = (Real.sqrt 2)⁻¹ * (SmoothForm.ofFunction (gM.comp projMap)).1 y 0
+    simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
+    change α.val y 0 = (Real.sqrt 2)⁻¹ * (SmoothForm.ofFunction (gM.comp projMap)).val y 0
     rw [hL, hφ_comp y, ← mul_assoc,
       inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr zero_lt_two), one_mul]
   rw [hb_eq]
-  exact ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M) (gM : C(M, ℝ))
+  exact ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
+    (ContinuousMap.ofClass gM)
 
 variable (I M) in
 omit [T2Space M] [CompactSpace M] [I.Boundaryless]
@@ -709,39 +721,39 @@ private lemma exists_even_descended_eigenfunction [NeZero (Module.finrank ℝ E)
     (h0m : 0 + Module.finrank ℝ E = Module.finrank ℝ E)
     (z : evenHodgeL2Submodule I M h0m)
     (u_w : HodgeH1 (orientationCoverOrientation I M) h0m) (lam : ℝ)
-    (hu_J : hodgeInc (orientationCoverOrientation I M) h0m u_w = z.1)
-    (hz_deck : deckHodgeL2 I M h0m z.1 = z.1)
+    (hu_J : hodgeInc (orientationCoverOrientation I M) h0m u_w = z.val)
+    (hz_deck : deckHodgeL2 I M h0m z.val = z.val)
     (hD_u : ∀ v : HodgeH1 (orientationCoverOrientation I M) h0m,
       hodgeDirichlet (orientationCoverOrientation I M) h0m u_w v =
-        lam * ⟪z.1, hodgeInc (orientationCoverOrientation I M) h0m v⟫_ℝ) :
+        lam * ⟪z.val, hodgeInc (orientationCoverOrientation I M) h0m v⟫_ℝ) :
     ∃ (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0) (φ : M → ℝ),
-      toH (orientationCoverOrientation I M) h0m α = z.1 ∧
+      toH (orientationCoverOrientation I M) h0m α = z.val ∧
       SmoothForm.hodgeLaplacian (orientationCoverOrientation I M) h0m α = lam • α ∧
       ContMDiff I 𝓘(ℝ) ∞ φ ∧
       (evenHodgeL2ToLpEquiv I M h0m z =ᵐ[riemannianVolume I M] φ) ∧
       (∀ x : M, laplaceBeltrami I φ x = -lam * φ x) := by
   obtain ⟨α, hα_toH, hα_lap⟩ :=
     exists_smoothForm_of_weak_hodgeLaplacian_eigenform
-      (orientationCoverOrientation I M) h0m z.1 lam fun ψ ↦ by
+      (orientationCoverOrientation I M) h0m z.val lam fun ψ ↦ by
       rw [← hu_J, ← hodgeDirichlet_toV_right (orientationCoverOrientation I M) h0m u_w ψ,
         hD_u (toV (orientationCoverOrientation I M) h0m ψ), hu_J, hodgeInc_toV]
   have hα_deck : ∀ y : OrientationCoverWithMetric I M,
-      α.1 (orientationCoverDeckIsometry I M y) 0 = α.1 y 0 := fun y ↦ by
+      α.val (orientationCoverDeckIsometry I M y) 0 = α.val y 0 := fun y ↦ by
     have hH : toH (orientationCoverOrientation I M) h0m (deckZeroForm I M α) =
         toH (orientationCoverOrientation I M) h0m α := by
       rw [← deckHodgeL2_toH, hα_toH, hz_deck]
     have hform : deckZeroForm I M α = α :=
       toH_injective (orientationCoverOrientation I M) h0m hH
     have hpt :=
-      congrArg (fun γ : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 ↦ γ.1 y 0) hform
+      congrArg (fun γ : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 ↦ γ.val y 0) hform
     simpa only [deckZeroForm_apply_zero] using hpt
-  obtain ⟨φ, hφ_comp⟩ := exists_descended_fun_of_deck_invariant I M (fun y ↦ α.1 y 0) hα_deck
+  obtain ⟨φ, hφ_comp⟩ := exists_descended_fun_of_deck_invariant I M (fun y ↦ α.val y 0) hα_deck
   obtain ⟨hsm_α, heig_α⟩ :=
     smoothForm_zero_eigen_to_fun (orientationCoverOrientation I M) h0m α lam hα_lap
   obtain ⟨hφ_sm, hφ_eig⟩ := evenForm_descend_smooth_and_eigen α hsm_α heig_α φ hφ_comp
   refine ⟨α, φ, hα_toH, hα_lap, hφ_sm, ?_, hφ_eig⟩
   rw [evenHodgeL2ToLpEquiv_apply]
-  exact evenForm_lpEquiv_symm_ae_eq h0m ⟨z.1, (evenHodgeL2Submodule_def I M h0m) ▸ z.2⟩
+  exact evenForm_lpEquiv_symm_ae_eq h0m ⟨z.val, (evenHodgeL2Submodule_def I M h0m) ▸ z.property⟩
     α hα_toH φ hφ_sm hφ_comp
 
 omit [MeasurableSpace M] [BorelSpace M]
@@ -750,35 +762,35 @@ private lemma exists_odd_smooth_eigenfunction [NeZero (Module.finrank ℝ E)]
     (h0m : 0 + Module.finrank ℝ E = Module.finrank ℝ E)
     (z : oddHodgeL2Submodule I M h0m)
     (u_w : HodgeH1 (orientationCoverOrientation I M) h0m) (lam : ℝ)
-    (hu_J : hodgeInc (orientationCoverOrientation I M) h0m u_w = z.1)
-    (hz_deck : deckHodgeL2 I M h0m z.1 = -z.1)
+    (hu_J : hodgeInc (orientationCoverOrientation I M) h0m u_w = z.val)
+    (hz_deck : deckHodgeL2 I M h0m z.val = -z.val)
     (hD_u : ∀ v : HodgeH1 (orientationCoverOrientation I M) h0m,
       hodgeDirichlet (orientationCoverOrientation I M) h0m u_w v =
-        lam * ⟪z.1, hodgeInc (orientationCoverOrientation I M) h0m v⟫_ℝ) :
+        lam * ⟪z.val, hodgeInc (orientationCoverOrientation I M) h0m v⟫_ℝ) :
     ∃ α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0,
-      toH (orientationCoverOrientation I M) h0m α = z.1 ∧
+      toH (orientationCoverOrientation I M) h0m α = z.val ∧
       SmoothForm.hodgeLaplacian (orientationCoverOrientation I M) h0m α = lam • α ∧
-      ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ α.1 y 0) ∧
+      ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ α.val y 0) ∧
       (∀ y : OrientationCoverWithMetric I M,
-        α.1 (orientationCoverDeckIsometry I M y) 0 = -α.1 y 0) ∧
+        α.val (orientationCoverDeckIsometry I M y) 0 = -α.val y 0) ∧
       (∀ y : OrientationCoverWithMetric I M,
-        laplaceBeltrami I (fun w ↦ α.1 w 0) y = -lam * α.1 y 0) := by
+        laplaceBeltrami I (fun w ↦ α.val w 0) y = -lam * α.val y 0) := by
   obtain ⟨α, hα_toH, hα_lap⟩ :=
     exists_smoothForm_of_weak_hodgeLaplacian_eigenform
-      (orientationCoverOrientation I M) h0m z.1 lam fun ψ ↦ by
+      (orientationCoverOrientation I M) h0m z.val lam fun ψ ↦ by
       rw [← hu_J, ← hodgeDirichlet_toV_right (orientationCoverOrientation I M) h0m u_w ψ,
         hD_u (toV (orientationCoverOrientation I M) h0m ψ), hu_J, hodgeInc_toV]
   have hα_deck : ∀ y : OrientationCoverWithMetric I M,
-      α.1 (orientationCoverDeckIsometry I M y) 0 = -α.1 y 0 := fun y ↦ by
+      α.val (orientationCoverDeckIsometry I M y) 0 = -α.val y 0 := fun y ↦ by
     have hH : toH (orientationCoverOrientation I M) h0m (deckZeroForm I M α) =
         toH (orientationCoverOrientation I M) h0m (-α) := by
       rw [← deckHodgeL2_toH, map_neg, hα_toH, hz_deck]
     have hform : deckZeroForm I M α = -α :=
       toH_injective (orientationCoverOrientation I M) h0m hH
     have hpt :=
-      congrArg (fun γ : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 ↦ γ.1 y 0) hform
+      congrArg (fun γ : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 ↦ γ.val y 0) hform
     simpa only [deckZeroForm_apply_zero, NegMemClass.coe_neg, Pi.neg_apply,
-      ContinuousAlternatingMap.neg_apply] using hpt
+      neg_apply] using hpt
   obtain ⟨hsm, heig⟩ :=
     smoothForm_zero_eigen_to_fun (orientationCoverOrientation I M) h0m α lam hα_lap
   exact ⟨α, hα_toH, hα_lap, hsm, hα_deck, heig⟩
@@ -805,12 +817,12 @@ private lemma sum_eigenvalues_eq_laplaceEigenvalue_orientationCover
   obtain ⟨bW, hbW⟩ := hilbertBasis_nat_of_isometryEquiv bAll (Equiv.refl ℕ)
     (hodgeL2ZeroEquivLp (orientationCoverOrientation I M) h0m)
   have hbW_ae : ∀ k, bW k =ᵐ[riemannianVolume I (OrientationCoverWithMetric I M)]
-      fun y ↦ (Sum.elim αPos αNeg (eAll k)).1 y 0 := fun k ↦ by
+      fun y ↦ (Sum.elim αPos αNeg (eAll k)).val y 0 := fun k ↦ by
     rw [hbW k, Equiv.refl_apply, ← hbAll_toH k]
     exact hodgeL2ZeroEquivLp_ae_eq (orientationCoverOrientation I M) h0m
       (Sum.elim αPos αNeg (eAll k))
   exact laplaceEigenvalue_eq_of_hilbertBasis bW (Sum.elim lamPos lamNeg ∘ eAll)
-    (fun k y ↦ (Sum.elim αPos αNeg (eAll k)).1 y 0) heAll_mono
+    (fun k y ↦ (Sum.elim αPos αNeg (eAll k)).val y 0) heAll_mono
     (fun k ↦ by
       rcases eAll k with i | j
       · exact (smoothForm_zero_eigen_to_fun (orientationCoverOrientation I M) h0m
@@ -877,7 +889,7 @@ theorem exists_orientationCover_even_odd_eigenbasis [Nonempty M]
       Tendsto (oddLaplaceEigenvalue I M) atTop atTop ∧
       (∀ k, ContMDiff I 𝓘(ℝ) ∞ (χOdd k)) ∧
       (∀ k, hodgeL2ZeroEquivLp (orientationCoverOrientation I M)
-        (Nat.zero_add (Module.finrank ℝ E)) (bOdd k).1 =ᵐ[riemannianVolume I
+        (Nat.zero_add (Module.finrank ℝ E)) (bOdd k).val =ᵐ[riemannianVolume I
           (OrientationCoverWithMetric I M)] χOdd k) ∧
       (∀ k y, χOdd k (orientationCoverDeckIsometry I M y) = -χOdd k y) ∧
       (∀ k y, laplaceBeltrami I (χOdd k) y = -(oddLaplaceEigenvalue I M k) * χOdd k y) ∧
@@ -928,8 +940,8 @@ theorem exists_orientationCover_even_odd_eigenbasis [Nonempty M]
   obtain ⟨bM, hbM⟩ := hilbertBasis_nat_of_isometryEquiv bPos (Equiv.refl ℕ)
     (evenHodgeL2ToLpEquiv I M h0m)
   have hbOdd_ae : ∀ k,
-      hodgeL2ZeroEquivLp (orientationCoverOrientation I M) h0m (bOdd k).1 =ᵐ[riemannianVolume I
-        (OrientationCoverWithMetric I M)] fun y ↦ (αNeg k).1 y 0 := fun k ↦ by
+      hodgeL2ZeroEquivLp (orientationCoverOrientation I M) h0m (bOdd k).val =ᵐ[riemannianVolume I
+        (OrientationCoverWithMetric I M)] fun y ↦ (αNeg k).val y 0 := fun k ↦ by
     rw [← (hαNeg_spec k).1]
     exact hodgeL2ZeroEquivLp_ae_eq (orientationCoverOrientation I M) h0m (αNeg k)
   have hbM_ae : ∀ k, bM k =ᵐ[riemannianVolume I M] φM k := fun k ↦ by
@@ -1007,7 +1019,7 @@ theorem exists_orientationCover_even_odd_eigenbasis [Nonempty M]
     intro j k hjk; rw [← heigOdd_eq j, ← heigOdd_eq k]; exact hlamNeg_mono hjk
   have htendOdd : Tendsto (oddLaplaceEigenvalue I M) atTop atTop :=
     funext heigOdd_eq ▸ hlamNeg_tend
-  refine ⟨bM, φM, bOdd, fun k y ↦ (αNeg k).1 y 0,
+  refine ⟨bM, φM, bOdd, fun k y ↦ (αNeg k).val y 0,
     hmonoM, heigM_nn0, htendM, fun k ↦ (hφM_spec k).2.2.1, hbM_ae,
     fun k x ↦ by rw [← heigM_eq k]; exact (hφM_spec k).2.2.2.2 x,
     hmonoOdd, heigOdd_nn0, htendOdd,
@@ -1056,7 +1068,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
         ⟪u, ContinuousMap.toLp 2 (riemannianVolume I M) ℝ
           ⟨fun x ↦ -laplaceBeltrami I (ψ : M → ℝ) x,
             (continuous_laplaceBeltrami (ψ.contMDiff.of_le (by simp))).neg⟩⟫_ℝ =
-          μ * ⟪u, ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ψ : C(M, ℝ))⟫_ℝ}
+          μ * ⟪u, ContinuousMap.toLp 2 (riemannianVolume I M) ℝ ψ.toContinuousMap⟫_ℝ}
       add_mem' := fun {u v} hu hv ψ ↦ by
         rw [inner_add_left, inner_add_left, hu ψ, hv ψ]; ring
       zero_mem' := fun ψ ↦ by simp
@@ -1076,7 +1088,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
       (finite_setOf_le_of_tendsto_atTop htend' μ).subset fun _ hk ↦ le_of_eq hk
     refine ⟨hfin, ?_⟩
     have hspan : weakSpace μ =
-        Submodule.span ℝ (Set.range fun k : {k : ℕ | eig' k = μ} ↦ b' k.1) := by
+        Submodule.span ℝ (Set.range fun k : {k : ℕ | eig' k = μ} ↦ b' k.val) := by
       apply le_antisymm
       · intro u hu
         have hsum : HasSum (fun k : ℕ ↦ ⟪b' k, u⟫_ℝ • b' k) u := by
@@ -1089,22 +1101,22 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
             (continuous_laplaceBeltrami (ψ.contMDiff.of_le (by simp))).neg⟩
           have huψ := hu ψ
           have hL : ContinuousMap.toLp 2 (riemannianVolume I M) ℝ Δψ_cont =
-              eig' k • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ψ : C(M, ℝ)) := by
+              eig' k • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ ψ.toContinuousMap := by
             apply Lp.ext
             filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
                 Δψ_cont,
               Lp.coeFn_smul (eig' k)
-                (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ψ : C(M, ℝ))),
+                (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ ψ.toContinuousMap),
               ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
-                (ψ : C(M, ℝ))] with x hx1 hx2 hx3
+                ψ.toContinuousMap] with x hx1 hx2 hx3
             rw [hx1, hx2, Pi.smul_apply, hx3]
             change -laplaceBeltrami I (φ' k) x = eig' k * φ' k x
             rw [heig' k x]
             ring
-          have hbk_eq : b' k = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ψ : C(M, ℝ)) := by
+          have hbk_eq : b' k = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ ψ.toContinuousMap := by
             apply Lp.ext
             filter_upwards [hae' k, ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ)
-              (riemannianVolume I M) (ψ : C(M, ℝ))] with x hx1 hx2
+              (riemannianVolume I M) ψ.toContinuousMap] with x hx1 hx2
             exact hx1.trans hx2.symm
           rw [hL, real_inner_smul_right, ← hbk_eq] at huψ
           have hsub : (μ - eig' k) * ⟪u, b' k⟫_ℝ = 0 := by linarith
@@ -1113,7 +1125,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
             exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (Ne.symm hk))
           rw [horth_k, zero_smul]
         let _ : Fintype {k : ℕ | eig' k = μ} := hfin.fintype
-        have hfin_sum : u = ∑ k : {k : ℕ | eig' k = μ}, ⟪b' k.1, u⟫_ℝ • b' k.1 := by
+        have hfin_sum : u = ∑ k : {k : ℕ | eig' k = μ}, ⟪b' k.val, u⟫_ℝ • b' k.val := by
           have hsub := hasSum_subtype_iff_of_support_subset (a := u) (s := {k : ℕ | eig' k = μ})
             (f := fun k : ℕ ↦ ⟪b' k, u⟫_ℝ • b' k)
             fun k hk ↦ by
@@ -1126,7 +1138,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
       · rw [Submodule.span_le]
         rintro _ ⟨⟨k, rfl⟩, rfl⟩ ψ
         rw [L2.inner_toLp_continuousMap, L2.inner_toLp_continuousMap]
-        simp only [ContinuousMap.coe_mk, conj_trivial]
+        simp only [ContinuousMap.coe_mk, ContMDiffMap.coe_toContinuousMap, conj_trivial]
         have hL : ∫ x, -laplaceBeltrami I (ψ : M → ℝ) x * b' k x ∂riemannianVolume I M =
             ∫ x, φ' k x * -laplaceBeltrami I (ψ : M → ℝ) x ∂riemannianVolume I M := by
           refine integral_congr_ae ?_
@@ -1147,7 +1159,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
         rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_const_mul]
         ring
     let _ : Fintype {k : ℕ | eig' k = μ} := hfin.fintype
-    have hli : LinearIndependent ℝ (fun k : {k : ℕ | eig' k = μ} ↦ b' k.1) :=
+    have hli : LinearIndependent ℝ (fun k : {k : ℕ | eig' k = μ} ↦ b' k.val) :=
       Orthonormal.linearIndependent (b'.orthonormal.comp Subtype.val Subtype.val_injective)
     rw [hspan, finrank_span_eq_card hli, Nat.card_eq_fintype_card]
   rcases isEmpty_or_nonempty M with hEM | hNEM
@@ -1175,7 +1187,7 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
         have hopen : IsOpen {y : M | f y ≠ g y} := isOpen_discrete _
         have hpos : 0 < riemannianVolume I M {y : M | f y ≠ g y} :=
           hopen.measure_pos (riemannianVolume I M) ⟨x, hne⟩
-        exact hpos.ne' (ae_iff.mp hfg)
+        exact hpos.ne' (MeasureTheory.ae_iff.mp hfg)
     have _ : FiniteDimensional ℝ (Lp ℝ 2 (riemannianVolume I M)) := by
       let eval : Lp ℝ 2 (riemannianVolume I M) →ₗ[ℝ] (M → ℝ) :=
         { toFun := fun u x ↦ u x
@@ -1194,9 +1206,9 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
   let _ : Fintype {k : ℕ | eig k ≤ Λ} := hfin1.fintype
   let _ : Fintype {k : ℕ | laplaceEigenvalue I M k ≤ Λ} := hfin2.fintype
   let S_vals : Finset ℝ :=
-    (Finset.univ.image (fun k : {k : ℕ | eig k ≤ Λ} ↦ eig k.1)) ∪
+    (Finset.univ.image (fun k : {k : ℕ | eig k ≤ Λ} ↦ eig k.val)) ∪
       (Finset.univ.image (fun k : {k : ℕ | laplaceEigenvalue I M k ≤ Λ} ↦
-        laplaceEigenvalue I M k.1))
+        laplaceEigenvalue I M k.val))
   have hcard_eq_sum : ∀ (eig' : ℕ → ℝ) (hfin' : {k : ℕ | eig' k ≤ Λ}.Finite)
       (hS : ∀ k, eig' k ≤ Λ → eig' k ∈ S_vals)
       (hfin_μ : ∀ μ, {k : ℕ | eig' k = μ}.Finite),
@@ -1239,9 +1251,9 @@ theorem eigenvalueCounting_eq_laplaceEigenvalueCounting
   let _ : Fintype {k : ℕ | eig k < Λ} := hfin1_lt.fintype
   let _ : Fintype {k : ℕ | laplaceEigenvalue I M k < Λ} := hfin2_lt.fintype
   let S_lt : Finset ℝ :=
-    (Finset.univ.image (fun k : {k : ℕ | eig k < Λ} ↦ eig k.1)) ∪
+    (Finset.univ.image (fun k : {k : ℕ | eig k < Λ} ↦ eig k.val)) ∪
       (Finset.univ.image (fun k : {k : ℕ | laplaceEigenvalue I M k < Λ} ↦
-        laplaceEigenvalue I M k.1))
+        laplaceEigenvalue I M k.val))
   have hcard_lt : ∀ (eig' : ℕ → ℝ) (hfin' : {k : ℕ | eig' k < Λ}.Finite)
       (hS : ∀ k, eig' k < Λ → eig' k ∈ S_lt)
       (hfin_μ : ∀ μ, {k : ℕ | eig' k = μ}.Finite),

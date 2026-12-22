@@ -7,7 +7,11 @@ module
 public import TauCeti.Probability.PopulationSampling.Finite
 
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Finite-Population Without-Replacement Mini-Batch Variance

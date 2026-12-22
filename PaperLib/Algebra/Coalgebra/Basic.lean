@@ -21,8 +21,8 @@ splittings, augmentation coideals, and coassociative reduced coproducts of coaug
    `Finsupp.mapDomainCoalgHom`, and `Finsupp.domCongrCoalgEquiv`.
 2. **Universal group-like lifting & evaluation (`Finsupp`, `Coalgebra`)**:
    `Finsupp.liftGroupLikeCoalgHom`, `Finsupp.liftGroupLikeCoalgHomEquiv`,
-   `Coalgebra.evalGroupLikeCoalgHom`, range/image, injectivity over domains, and
-   `Coalgebra.evalGroupLikeCoalgEquiv`.
+   `Coalgebra.evalGroupLikeCoalgHom`, range/image, injectivity over domains, and its identification
+   with `TauCeti.Subcoalgebra.groupLikeBasisCoalgEquiv`.
 3. **Connected spectrum classification (`Finsupp`)**:
    `Finsupp.isGroupLikeElem_iff_existsUnique_single_one`, `Finsupp.singleGroupLikeEquiv`,
    `Finsupp.mapDomainCoalgHomEquiv`, and a disconnected-spectrum witness over `ℤ × ℤ`.
@@ -37,7 +37,7 @@ splittings, augmentation coideals, and coassociative reduced coproducts of coaug
   `Finsupp.liftGroupLikeCoalgHom`, `Finsupp.liftGroupLikeCoalgHomEquiv`.
 - `Coalgebra.evalGroupLikeCoalgHom`, `Coalgebra.range_evalGroupLikeCoalgHom`,
   `Coalgebra.map_top_evalGroupLikeCoalgHom`, `Coalgebra.evalGroupLikeCoalgHom_injective`,
-  `Coalgebra.evalGroupLikeCoalgEquiv`.
+  `Coalgebra.groupLikeBasisCoalgEquiv_symm_toCoalgHom`.
 - `Finsupp.isGroupLikeElem_iff_existsUnique_single_one`, `Finsupp.singleGroupLikeEquiv`,
   `Finsupp.mapDomainCoalgHomEquiv`.
 - `GroupLike.toCoalgHom`, `Coalgebra.coalgHomRingEquivGroupLike`, `Coalgebra.Coaugmented`,
@@ -117,7 +117,7 @@ noncomputable def domCongrCoalgEquiv {X Y : Type*} (e : X ≃ Y) :
 
 /-- Definitional underlying coalgebra homomorphism of `Finsupp.domCongrCoalgEquiv`. -/
 theorem domCongrCoalgEquiv_def {X Y : Type*} (e : X ≃ Y) :
-    (domCongrCoalgEquiv R e : (X →₀ R) →ₗc[R] (Y →₀ R)) = mapDomainCoalgHom R e := (rfl)
+    (domCongrCoalgEquiv R e).toCoalgHom = mapDomainCoalgHom R e := (rfl)
 
 /-- Forward evaluation of `Finsupp.domCongrCoalgEquiv R e` equals `Finsupp.mapDomain e`. -/
 @[simp, grind =] theorem domCongrCoalgEquiv_apply {X Y : Type*} (e : X ≃ Y) (f : X →₀ R) :
@@ -223,7 +223,8 @@ theorem isGroupLikeElem_iff_existsUnique_single_one {R X : Type*} [CommRing R]
   refine ⟨fun hf ↦ ?_, fun ⟨x, hx, _⟩ ↦ hx ▸ isGroupLikeElem_single_one R x⟩
   have hnt : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   let pairApp (x y : X) : ((X →₀ R) ⊗[R] (X →₀ R)) →ₗ[R] R :=
-    (TensorProduct.lid R R).toLinearMap ∘ₗ TensorProduct.map (Finsupp.lapply x) (Finsupp.lapply y)
+    (TensorProduct.lid R R).toLinearMap ∘ₗ
+      TensorProduct.map (FunLike.evalLinearMap R (X →₀ R) x) (FunLike.evalLinearMap R (X →₀ R) y)
   have hmul (x y : X) : pairApp x y (Coalgebra.comul (R := R) f) = f x * f y := by
     rw [hf.comul_eq_tmul_self]; simp [pairApp]
   have hdiag (x : X) : IsIdempotentElem (f x) := by
@@ -238,7 +239,7 @@ theorem isGroupLikeElem_iff_existsUnique_single_one {R X : Type*} [CommRing R]
       refine Finset.sum_eq_zero fun z _ ↦ ?_
       rw [Finsupp.comul_single]
       simp only [pairApp, CommSemiring.comul_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
-        Finsupp.lsingle_apply, Finsupp.lapply_apply, LinearEquiv.coe_toLinearMap]
+        Finsupp.lsingle_apply, FunLike.evalLinearMap_apply, LinearEquiv.coe_toLinearMap]
       by_cases hzx : z = x
       · subst hzx; rw [Finsupp.single_eq_of_ne (Ne.symm hxy), TensorProduct.tmul_zero, map_zero]
       · rw [Finsupp.single_eq_of_ne (Ne.symm hzx), TensorProduct.zero_tmul, map_zero]
@@ -396,6 +397,19 @@ theorem evalGroupLikeCoalgHom_injective (R C : Type*) [CommRing R] [IsDomain R]
   (linearIndependent_iff_injective_finsuppLinearCombination (R := R)
     (v := GroupLike.val (R := R) (A := C))).mp linearIndep_groupLikeVal
 
+/-- Over an integral domain `R`, the inverse of `TauCeti.Subcoalgebra.groupLikeBasisCoalgEquiv`
+has underlying coalgebra homomorphism `evalGroupLikeCoalgHom R C`. -/
+@[simp] theorem groupLikeBasisCoalgEquiv_symm_toCoalgHom (R C : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup C] [Module R C] [Module.IsTorsionFree R C] [Coalgebra R C]
+    (h : TauCeti.Subcoalgebra.groupLikeSetSpan (R := R) (C := C) Set.univ = ⊤) :
+    (TauCeti.Subcoalgebra.groupLikeBasisCoalgEquiv h).symm.toCoalgHom =
+      evalGroupLikeCoalgHom R C := by
+  refine Finsupp.coalgHom_ext_single fun g ↦ ?_
+  change (TauCeti.Subcoalgebra.groupLikeBasisCoalgEquiv h).symm (Finsupp.single g 1) =
+    evalGroupLikeCoalgHom R C (Finsupp.single g 1)
+  rw [TauCeti.Subcoalgebra.groupLikeBasisCoalgEquiv_symm_apply, Finsupp.linearCombination_single,
+    TauCeti.Subcoalgebra.groupLikeBasis_apply, evalGroupLikeCoalgHom_single]
+
 end Domain
 
 section Field
@@ -415,25 +429,6 @@ theorem bijective_evalGroupLikeCoalgHom_iff_span_eq_top :
   ⟨fun h ↦ (surjective_evalGroupLikeCoalgHom_iff_span_eq_top K C).mp h.2,
    fun h ↦ ⟨evalGroupLikeCoalgHom_injective_of_field K C,
      (surjective_evalGroupLikeCoalgHom_iff_span_eq_top K C).mpr h⟩⟩
-
-/-- Over a field `K`, when the group-like elements span `C`, `evalGroupLikeCoalgHom K C` upgrades to
-an explicit `K`-coalgebra equivalence `(GroupLike K C →₀ K) ≃ₗc[K] C`. -/
-noncomputable def evalGroupLikeCoalgEquiv
-    (hspan : Submodule.span K (Set.range (GroupLike.val (R := K) (A := C))) = ⊤) :
-    (GroupLike K C →₀ K) ≃ₗc[K] C :=
-  CoalgEquiv.ofBijective ((bijective_evalGroupLikeCoalgHom_iff_span_eq_top K C).mpr hspan)
-
-/-- Forward evaluation of `Coalgebra.evalGroupLikeCoalgEquiv` equals `evalGroupLikeCoalgHom`. -/
-@[simp, grind =] theorem evalGroupLikeCoalgEquiv_apply
-    (hspan : Submodule.span K (Set.range (GroupLike.val (R := K) (A := C))) = ⊤)
-    (f : GroupLike K C →₀ K) :
-    evalGroupLikeCoalgEquiv K C hspan f = evalGroupLikeCoalgHom K C f := (rfl)
-
-/-- Underlying coalgebra homomorphism of `Coalgebra.evalGroupLikeCoalgEquiv`. -/
-@[simp] theorem evalGroupLikeCoalgEquiv_toCoalgHom
-    (hspan : Submodule.span K (Set.range (GroupLike.val (R := K) (A := C))) = ⊤) :
-    (evalGroupLikeCoalgEquiv K C hspan : (GroupLike K C →₀ K) →ₗc[K] C) =
-      evalGroupLikeCoalgHom K C := by ext f; rfl
 
 end Field
 
@@ -820,7 +815,8 @@ theorem exists_ker_counit_reducedComul_ne_zero_fin_two_int :
       rw [Coalgebra.coaugUnit_def]; exact one_smul ℤ (Finsupp.single (0 : Fin 2) (1 : ℤ))
     let pair11 : ((Fin 2 →₀ ℤ) ⊗[ℤ] (Fin 2 →₀ ℤ)) →ₗ[ℤ] ℤ :=
       (_root_.TensorProduct.lid ℤ ℤ).toLinearMap ∘ₗ
-        _root_.TensorProduct.map (Finsupp.lapply (1 : Fin 2)) (Finsupp.lapply (1 : Fin 2))
+        _root_.TensorProduct.map (FunLike.evalLinearMap ℤ (Fin 2 →₀ ℤ) (1 : Fin 2))
+          (FunLike.evalLinearMap ℤ (Fin 2 →₀ ℤ) (1 : Fin 2))
     have hp (i j : Fin 2) :
         pair11 (Finsupp.single i (1 : ℤ) ⊗ₜ[ℤ] Finsupp.single j (1 : ℤ)) =
           (Finsupp.single i (1 : ℤ) 1) * (Finsupp.single j (1 : ℤ) 1) := by

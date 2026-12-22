@@ -7,10 +7,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 import PaperLib.Analysis.ODE.AnalyticSystem
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Analytic.Complexification.Neighborhood
 import TauCeti.Analysis.Calculus.ContinuousMap.Local
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.GlobalSolution
 
@@ -55,6 +57,12 @@ real-analyticity.
   `ODE.exists_contDiff_globalFlow_not_analyticAt_finOne_witness`: coupled nonlinear positive witness
   on `Fin 2 → ℝ` and globally Lipschitz `C¹` sharpness counterexample on `Fin 1 → ℝ` failing
   `AnalyticAt ℝ` at `(0, -1 / 2)`.
+
+## References
+
+* Murad Banaji, Balázs Boros, Josef Hofbauer, *The smallest bimolecular mass-action system with
+  a vertical Andronov-Hopf bifurcation*, arXiv:2210.06119 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -157,7 +165,7 @@ private noncomputable def unitIntervalIntegralℂ :
   map_add' := ContinuousMap.unitIntervalIntegral.map_add
   map_smul' c f := by
     refine ContinuousMap.ext fun t ↦ ?_
-    simp only [ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.smul_apply,
+    simp only [ContinuousMap.unitIntervalIntegral_apply, smul_apply,
       RingHom.id_apply]
     exact intervalIntegral.integral_smul c fun s ↦ f (projIcc 0 1 zero_le_one s)
   cont := ContinuousMap.unitIntervalIntegral.continuous
@@ -238,8 +246,8 @@ private lemma complexPicardResidual_conj {W : Set (ι → ℂ)} {V : (ι → ℂ
       ⟨fun s ↦ V (ofRealPiCLM p.1 + conjPathCLM γ s), hcont₂⟩ :=
     ContinuousMap.mkD_of_continuous hcont₂
   refine ContinuousMap.ext fun s ↦ ?_
-  simp only [complexPicardResidual, embedParamCLM_snd, hmk₁, hmk₂, ContinuousMap.sub_apply,
-    ContinuousMap.smul_apply, unitIntervalIntegralℂ_apply, conjPathCLM_apply, ContinuousMap.coe_mk]
+  simp only [complexPicardResidual, embedParamCLM_snd, hmk₁, hmk₂, sub_apply,
+    smul_apply, unitIntervalIntegralℂ_apply, conjPathCLM_apply, ContinuousMap.coe_mk]
   have hint_eq : (∫ r in (0 : ℝ)..s,
       V (ofRealPiCLM p.1 + star (γ (projIcc 0 1 zero_le_one r)))) =
       star (∫ r in (0 : ℝ)..s, V (ofRealPiCLM p.1 + γ (projIcc 0 1 zero_le_one r))) := by
@@ -296,9 +304,9 @@ private lemma real_rescaled_ode_of_complexPicardResidual {U : Set (ι → ℝ)} 
   have hy_int : ∀ s ∈ Icc (0 : ℝ) 1, y s = x + t • ∫ r in (0 : ℝ)..s, v (y r) := by
     intro s hs
     have hs_eq := congrArg (fun η : C(Icc (0 : ℝ) 1, ι → ℂ) ↦ η ⟨s, hs⟩) hγR
-    simp only [complexPicardResidual, embedParamCLM_snd, hmk, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, unitIntervalIntegralℂ_apply, ContinuousMap.coe_mk,
-      ContinuousMap.zero_apply, sub_eq_zero] at hs_eq
+    simp only [complexPicardResidual, embedParamCLM_snd, hmk, sub_apply,
+      smul_apply, unitIntervalIntegralℂ_apply, ContinuousMap.coe_mk,
+      zero_apply, sub_eq_zero] at hs_eq
     have hre := congrArg rePiCLM hs_eq
     have hsmul_re : ∀ w : ι → ℂ, rePiCLM ((t : ℂ) • w) = t • rePiCLM w := fun w ↦ by
       ext i; simp [Complex.mul_re]
@@ -727,7 +735,7 @@ theorem exists_analyticFlow_tube_of_trajectory_Icc {U : Set (ι → ℝ)} (hU : 
     apply isClosed_of_closure_subset
     intro τ hτ_cl
     obtain ⟨V_loc, δ, hδ, Ψ, hVloc_o, hγτ_mem, _, hΨan, hΨ0, hΨode⟩ :=
-      exists_local_analyticFlow hU hv (hγ_mem τ τ.2)
+      exists_local_analyticFlow hU hv (hγ_mem τ τ.property)
     have hγ_sub : Continuous (fun s : Icc 0 T ↦ γ s) := hγ_cont.domRestrict
     have hnhds : {u : Icc 0 T | γ u ∈ V_loc ∧ |(u : ℝ) - (τ : ℝ)| < δ / 2} ∈ 𝓝 τ := by
       have h1 : {u : Icc 0 T | γ u ∈ V_loc} ∈ 𝓝 τ :=
@@ -736,9 +744,9 @@ theorem exists_analyticFlow_tube_of_trajectory_Icc {U : Set (ι → ℝ)} (hU : 
       exact ⟨hu₁, by simpa [Subtype.dist_eq, Real.dist_eq] using Metric.mem_ball.mp hu₂⟩
     obtain ⟨u, ⟨huV_loc, hudist⟩, V₁, ε₁, hε₁, Φ₁, hV₁o, h0V₁, hV₁U, hΦ₁an, hΦ₁0, hΦ₁ode⟩ :=
       (mem_closure_iff_nhds.mp hτ_cl) _ hnhds
-    have hu_nonneg : 0 ≤ (u : ℝ) := u.2.1
+    have hu_nonneg : 0 ≤ (u : ℝ) := u.property.1
     have hΦ₁_γu : Φ₁ (γ 0, u) = γ u := by
-      have hsub_u : Icc (0 : ℝ) u ⊆ Icc 0 T := Icc_subset_Icc_right u.2.2
+      have hsub_u : Icc (0 : ℝ) u ⊆ Icc 0 T := Icc_subset_Icc_right u.property.2
       exact (eq_analyticFlow_of_ode_on_uIcc hv (hΦ₁ode (γ 0) h0V₁)
         ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
         (by simpa [min_eq_left hu_nonneg, max_eq_right hu_nonneg] using hγ_cont.mono hsub_u)
@@ -967,7 +975,7 @@ theorem analyticOnNhd_coupledQuadraticFlow_finTwo_witness :
     · simpa [Φ, v, neg_mul] using hexp₁.mul_const (x 0)
     · have hd := (hexp₁.mul_const (x 1)).add ((hexp₁.sub hexp₂).mul_const ((x 0) ^ 2))
       refine hd.congr_deriv ?_
-      simp only [Φ, v, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow, ← Real.exp_nat_mul]
+      simp only [Φ, v, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow, ← Real.exp_natCast_mul]
       have h2t : ((2 : ℕ) : ℝ) * -t = -2 * t := by norm_num
       rw [h2t]; ring
   exact ⟨hv_an, hΦ0, hΦ_ode,

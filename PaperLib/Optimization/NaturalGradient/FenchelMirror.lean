@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.Conjugate
 
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -46,6 +47,11 @@ bilinear form `B : X →L[ℝ] Y →L[ℝ] ℝ`.
 - `Optimization.strongDualPairing`,
   `Optimization.hasFDerivAt_realBilinFenchelConjugate_strongDual`: canonical evaluation pairing
   `X →L[ℝ] StrongDual ℝ X →L[ℝ] ℝ` and inverse mirror map differentiation on `StrongDual ℝ X`.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

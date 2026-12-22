@@ -7,6 +7,7 @@ public import Mathlib.GroupTheory.SpecificGroups.VirtuallyCyclic
 
 import PaperLib.GroupTheory.SubgroupGrowth.WohlfahrtFormula
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.GroupTheory.IndexNormal
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 /-!
@@ -90,8 +91,8 @@ namespace Subgroup
 /-- Canonical symmetry isomorphism `A.subgroupOf B ≃* B.subgroupOf A` for subgroups `A, B ≤ G`. -/
 def subgroupOfSymmMulEquiv {G : Type*} [Group G] (A B : Subgroup G) :
     A.subgroupOf B ≃* B.subgroupOf A where
-  toFun x := ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-  invFun y := ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+  toFun x := ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+  invFun y := ⟨⟨y.val.val, y.property⟩, y.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -99,14 +100,14 @@ def subgroupOfSymmMulEquiv {G : Type*} [Group G] (A B : Subgroup G) :
 /-- Evaluation of `Subgroup.subgroupOfSymmMulEquiv` on an element of `A.subgroupOf B`. -/
 @[simp, grind =] theorem subgroupOfSymmMulEquiv_apply {G : Type*} [Group G] (A B : Subgroup G)
     (x : A.subgroupOf B) :
-    A.subgroupOfSymmMulEquiv B x = ⟨⟨x.1.1, x.2⟩, x.1.2⟩ := by
+    A.subgroupOfSymmMulEquiv B x = ⟨⟨x.val.val, x.property⟩, x.val.property⟩ := by
   rfl
 
 /-- Evaluation of `(Subgroup.subgroupOfSymmMulEquiv A B).symm` on an element of
 `B.subgroupOf A`. -/
 @[simp, grind =] theorem subgroupOfSymmMulEquiv_symm_apply {G : Type*} [Group G] (A B : Subgroup G)
     (y : B.subgroupOf A) :
-    (A.subgroupOfSymmMulEquiv B).symm y = ⟨⟨y.1.1, y.2⟩, y.1.2⟩ := by
+    (A.subgroupOfSymmMulEquiv B).symm y = ⟨⟨y.val.val, y.property⟩, y.val.property⟩ := by
   rfl
 
 /-- The inverse of `Subgroup.subgroupOfSymmMulEquiv A B` is
@@ -264,7 +265,7 @@ class IsVirtuallyCommutative (G : Type*) [Group G] : Prop where
 /-- Every commutative group is virtually commutative. -/
 instance (priority := 100) instIsVirtuallyCommutativeOfIsMulCommutative {G : Type*} [Group G]
     [IsMulCommutative G] : IsVirtuallyCommutative G :=
-  ⟨⟨⊤, inferInstance, ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.1 b.1)⟩⟩⟩⟩
+  ⟨⟨⊤, inferInstance, ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.val b.val)⟩⟩⟩⟩
 
 /-- Every virtually cyclic group is virtually commutative. -/
 instance (priority := 100) instIsVirtuallyCommutativeOfIsVirtuallyCyclic {G : Type*} [Group G]
@@ -296,7 +297,7 @@ theorem isVirtuallyCommutative_iff_of_finiteIndex {G : Type*} [Group G] (H : Sub
   refine ⟨fun ⟨K, hFI, hComm⟩ ↦ ?_, fun ⟨L, hFI, hComm⟩ ↦ ?_⟩
   · have : K.FiniteIndex := hFI
     have : IsMulCommutative K := hComm
-    have : IsMulCommutative (H.subgroupOf K) := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.1 b.1)⟩⟩
+    have : IsMulCommutative (H.subgroupOf K) := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.val b.val)⟩⟩
     exact ⟨⟨K.subgroupOf H, inferInstance,
       (isMulCommutative_congr (Subgroup.subgroupOfSymmMulEquiv K H)).mpr this⟩⟩
   · have : L.FiniteIndex := hFI

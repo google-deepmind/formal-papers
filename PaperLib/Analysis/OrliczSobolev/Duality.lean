@@ -35,6 +35,12 @@ convergence upgrades from convergence in measure or almost-everywhere convergenc
   `OrliczSpace.enorm_le_liminf_of_weakStar`, `OrliczSpace.norm_le_liminf_of_weakStar`,
   `tendsto_luxemburgNorm_of_tendstoInMeasure_of_valleePoussin`,
   `tendsto_luxemburgNorm_of_ae_tendsto_of_valleePoussin`.
+
+## References
+
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public noncomputable section
@@ -291,13 +297,13 @@ def OrliczSpace.orliczClosurePairing :
 
 @[simp, grind =] theorem OrliczSpace.orliczClosurePairing_apply (u : OrliczSpace E Φ μ)
     (v : orliczClosure E (nComplement Φ) μ) :
-    OrliczSpace.orliczClosurePairing u v = ∫ x, ⟪u x, v.1 x⟫ ∂μ := rfl
+    OrliczSpace.orliczClosurePairing u v = ∫ x, ⟪u x, v.val x⟫ ∂μ := rfl
 
 /-- Operator norm bound `‖orliczClosurePairing u‖ ≤ 2 ‖u‖`. -/
 theorem OrliczSpace.norm_orliczClosurePairing_le (u : OrliczSpace E Φ μ) :
     ‖OrliczSpace.orliczClosurePairing u‖ ≤ 2 * ‖u‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦
-    OrliczSpace.norm_orliczPairing_le u v.1
+    OrliczSpace.norm_orliczPairing_le u v.val
 
 private lemma dualTestFun_spec {u : α → E} (hu : StronglyMeasurable u)
     {R : ℝ} {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (N : ℕ) :
@@ -403,11 +409,11 @@ theorem OrliczSpace.orliczClosurePairing_injective [SigmaFinite μ] :
     Function.Injective (OrliczSpace.orliczClosurePairing (α := α) (E := E) (Φ := Φ) (μ := μ)) := by
   intro u₁ u₂ h; suffices h0 : u₁ - u₂ = 0 from sub_eq_zero.1 h0
   set u := u₁ - u₂
-  have hpair0 : ∀ v : orliczClosure E (nComplement Φ) μ, ∫ x, ⟪u x, v.1 x⟫ ∂μ = 0 := fun v ↦ by
+  have hpair0 : ∀ v : orliczClosure E (nComplement Φ) μ, ∫ x, ⟪u x, v.val x⟫ ∂μ = 0 := fun v ↦ by
     have hv := DFunLike.congr_fun h v; simp only [OrliczSpace.orliczClosurePairing_apply] at hv
     rw [integral_congr_ae ((OrliczSpace.coeFn_sub u₁ u₂).mono fun x hx ↦ by
-        change ⟪(u₁ - u₂) x, v.1 x⟫ = _; rw [hx, Pi.sub_apply, inner_sub_left]),
-      integral_sub (OrliczSpace.integrable_inner u₁ v.1) (OrliczSpace.integrable_inner u₂ v.1),
+        change ⟪(u₁ - u₂) x, v.val x⟫ = _; rw [hx, Pi.sub_apply, inner_sub_left]),
+      integral_sub (OrliczSpace.integrable_inner u₁ v.val) (OrliczSpace.integrable_inner u₂ v.val),
       hv, sub_self]
   have hle : ∀ ε : ℝ≥0, 0 < ε → eLuxemburgNorm (toYoungFunction Φ) u μ ≤ (ε : ℝ≥0∞) := by
     intro ε hε
@@ -478,7 +484,7 @@ private def dualSignedMeasure (Λ : StrongDual ℝ (orliczClosure E (nComplement
         (Φ := nComplement Φ) ((hf j).inter hA)
         (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) e),
       ae_all_iff.2 fun j : s ↦ OrliczSpace.coeFn_indicatorConst (Φ := nComplement Φ)
-        ((hf j.1).inter hA) (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) e,
+        ((hf j.val).inter hA) (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) e,
       OrliczSpace.coeFn_sub (OrliczSpace.indicatorConst (Φ := nComplement Φ) hS_meas hS_fin e)
         (OrliczSpace.indicatorConst (Φ := nComplement Φ) (hrem_meas s) (hrem_fin s) e),
       OrliczSpace.coeFn_indicatorConst (Φ := nComplement Φ) hS_meas hS_fin e,
@@ -559,7 +565,7 @@ theorem OrliczSpace.exists_orliczClosurePairing_eq [FiniteDimensional ℝ E] [Si
     have h0 : Λ = 0 := norm_eq_zero.1 hΛ0.symm; subst h0
     ext v; simp only [OrliczSpace.orliczClosurePairing_apply, zero_apply]
     exact integral_eq_zero_of_ae (OrliczSpace.coeFn_zero.mono fun x hx ↦ by
-      change ⟪(0 : OrliczSpace E Φ μ) x, v.1 x⟫ = 0; rw [hx, Pi.zero_apply, inner_zero_left])
+      change ⟪(0 : OrliczSpace E Φ μ) x, v.val x⟫ = 0; rw [hx, Pi.zero_apply, inner_zero_left])
   let b := stdOrthonormalBasis ℝ E
   let A : ℕ → Set α := spanningSets μ
   have hA_meas : ∀ k, MeasurableSet (A k) := measurableSet_spanningSets μ
@@ -867,7 +873,7 @@ theorem OrliczSpace.exists_subseq_weakStar_tendsto [FiniteDimensional ℝ E] [Si
     [IsSeparable μ] {u : ℕ → OrliczSpace E Φ μ} (hbdd : ∃ R, ∀ n, ‖u n‖ ≤ R) :
     ∃ (φ : ℕ → ℕ) (u₀ : OrliczSpace E Φ μ), StrictMono φ ∧
       ∀ v : orliczClosure E (nComplement Φ) μ,
-        Tendsto (fun n ↦ ∫ x, ⟪u (φ n) x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ)) := by
+        Tendsto (fun n ↦ ∫ x, ⟪u (φ n) x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ)) := by
   obtain ⟨R, hR⟩ := hbdd
   have hmem : ∀ n, StrongDual.toWeakDual (OrliczSpace.orliczClosurePairing (u n)) ∈
       WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ
@@ -881,10 +887,10 @@ theorem OrliczSpace.exists_subseq_weakStar_tendsto [FiniteDimensional ℝ E] [Si
   obtain ⟨u₀, hu₀_eq, _⟩ :=
     OrliczSpace.exists_orliczClosurePairing_eq (WeakDual.toStrongDual Λ_w)
   refine ⟨φ, u₀, hφ, fun v ↦ ?_⟩
-  have hlim_eq : Λ_w v = ∫ x, ⟪u₀ x, v.1 x⟫ ∂μ := by
+  have hlim_eq : Λ_w v = ∫ x, ⟪u₀ x, v.val x⟫ ∂μ := by
     simpa [OrliczSpace.orliczClosurePairing_apply] using (DFunLike.congr_fun hu₀_eq v).symm
   simpa [Function.comp_def, OrliczSpace.orliczClosurePairing_apply, hlim_eq] using
-    ((WeakDual.eval_continuous v).tendsto Λ_w).comp hlim
+    ((WeakDual.continuous_eval continuous_id v).tendsto Λ_w).comp hlim
 
 /-- **Full-space weak-star sequential compactness** when `nComplement Φ` satisfies global `Δ₂`. -/
 theorem OrliczSpace.exists_subseq_weakStar_tendsto_of_delta2 [FiniteDimensional ℝ E] [SigmaFinite μ]
@@ -977,7 +983,7 @@ theorem OrliczSpace.orliczModular_le_liminf_of_weakStar [InnerProductSpace ℝ E
     [SigmaFinite μ] {Φ : ℝ → ℝ} [hΦ : Fact (IsNFunction Φ)]
     {u : ℕ → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ))) :
+      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ))) :
     orliczModular (toYoungFunction Φ) u₀ μ ≤
       liminf (fun n ↦ orliczModular (toYoungFunction Φ) (u n) μ) atTop := by
   rw [show orliczModular (toYoungFunction Φ) u₀ μ =
@@ -1041,7 +1047,7 @@ theorem OrliczSpace.integral_le_liminf_of_weakStar [InnerProductSpace ℝ E] {μ
     [SigmaFinite μ] {Φ : ℝ → ℝ} [hΦ : Fact (IsNFunction Φ)]
     {u : ℕ → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ)))
+      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ)))
     (hint : ∀ n, Integrable (fun x ↦ Φ ‖u n x‖) μ) {C : ℝ} (hC : ∀ n, ∫ x, Φ ‖u n x‖ ∂μ ≤ C) :
     Integrable (fun x ↦ Φ ‖u₀ x‖) μ ∧
       ∫ x, Φ ‖u₀ x‖ ∂μ ≤ liminf (fun n ↦ ∫ x, Φ ‖u n x‖ ∂μ) atTop :=
@@ -1053,7 +1059,7 @@ theorem OrliczSpace.enorm_le_liminf_of_weakStar [InnerProductSpace ℝ E] {μ : 
     [SigmaFinite μ] {Φ : ℝ → ℝ} [hΦ : Fact (IsNFunction Φ)]
     {u : ℕ → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ))) :
+      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ))) :
     ‖u₀‖ₑ ≤ liminf (fun n ↦ ‖u n‖ₑ) atTop := by
   refine ENNReal.le_of_forall_pos_le_add fun ε hε htop ↦ ?_
   set L := liminf (fun n ↦ ‖u n‖ₑ) atTop
@@ -1075,13 +1081,13 @@ theorem OrliczSpace.enorm_le_liminf_of_weakStar [InnerProductSpace ℝ E] {μ : 
   have hfreq : ∃ᶠ n in atTop, ‖u n‖ₑ < (R : ℝ≥0∞) :=
     frequently_lt_of_liminf_lt (by isBoundedDefault) hLR
   have hw_scaled : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪((R : ℝ)⁻¹ • u n) x, v.1 x⟫ ∂μ) atTop
-        (𝓝 (∫ x, ⟪((R : ℝ)⁻¹ • u₀) x, v.1 x⟫ ∂μ)) := fun v ↦ by
-    simpa only [show ∀ w : OrliczSpace E Φ μ, (R : ℝ)⁻¹ * ∫ x, ⟪w x, v.1 x⟫ ∂μ =
-        ∫ x, ⟪((R : ℝ)⁻¹ • w) x, v.1 x⟫ ∂μ from fun w ↦ by
+      Tendsto (fun n ↦ ∫ x, ⟪((R : ℝ)⁻¹ • u n) x, v.val x⟫ ∂μ) atTop
+        (𝓝 (∫ x, ⟪((R : ℝ)⁻¹ • u₀) x, v.val x⟫ ∂μ)) := fun v ↦ by
+    simpa only [show ∀ w : OrliczSpace E Φ μ, (R : ℝ)⁻¹ * ∫ x, ⟪w x, v.val x⟫ ∂μ =
+        ∫ x, ⟪((R : ℝ)⁻¹ • w) x, v.val x⟫ ∂μ from fun w ↦ by
       rw [← integral_const_mul]
       exact integral_congr_ae ((OrliczSpace.coeFn_smul (R : ℝ)⁻¹ w).mono fun x hx ↦ by
-        change (R : ℝ)⁻¹ * ⟪w x, v.1 x⟫ = ⟪((R : ℝ)⁻¹ • w) x, v.1 x⟫
+        change (R : ℝ)⁻¹ * ⟪w x, v.val x⟫ = ⟪((R : ℝ)⁻¹ • w) x, v.val x⟫
         rw [hx, Pi.smul_apply, real_inner_smul_left])] using (hw v).const_mul (R : ℝ)⁻¹
   have hmod_le : orliczModular (toYoungFunction Φ) (((R : ℝ)⁻¹ • u₀ : OrliczSpace E Φ μ)) μ ≤ 1 :=
     (OrliczSpace.orliczModular_le_liminf_of_weakStar hw_scaled).trans
@@ -1093,7 +1099,7 @@ theorem OrliczSpace.norm_le_liminf_of_weakStar [InnerProductSpace ℝ E] {μ : M
     [SigmaFinite μ] {Φ : ℝ → ℝ} [hΦ : Fact (IsNFunction Φ)]
     {u : ℕ → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ)))
+      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ)))
     {R : ℝ} (hR : ∀ n, ‖u n‖ ≤ R) :
     ‖u₀‖ ≤ liminf (fun n ↦ ‖u n‖) atTop := by
   have he := OrliczSpace.enorm_le_liminf_of_weakStar hw

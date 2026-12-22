@@ -19,9 +19,9 @@ unit-evaluation homomorphisms (`evalOneRingHom`, `evalOneAlgHom`) and additive s
 `IsDomain` instances; `IsLocalRing` structure, maximal-ideal pullback, and essentiality
 (`TauCeti.IsEssential`) of nonzero ideals over integral domains; the descending filtration
 `minSupportIdeal R n` witnessing `¬ IsArtinianRing (ArithmeticFunction R)`; `WfDvdMonoid`,
-irreducible factorizations `exists_irreducible_prod_eq`, and norms of irreducibles over fields; and
-Weierstrass division at a prime generator proving primality of `Ideal.span {f}` when `f 1 = 0` and
-`IsUnit (f p)`.
+irreducible factorizations `exists_irreducible_prod_eq`, and norms of irreducibles over fields;
+and Weierstrass division at a prime generator proving primality of `Ideal.span {f}` when `f 1 = 0`
+and `IsUnit (f p)`.
 
 ## Main declarations
 
@@ -43,6 +43,12 @@ Weierstrass division at a prime generator proving primality of `Ideal.span {f}` 
   `ArithmeticFunction.isPrime_span_singleton_of_prime_apply_isUnit`,
   `ArithmeticFunction.isPrime_span_singleton_of_prime_apply_ne_zero`,
   `ArithmeticFunction.isPrime_span_singleton_iff_apply_one_eq_zero_of_prime_apply_ne_zero`.
+
+## References
+
+* Amartya Goswami, Danielle Kleyn, Kerry Porrill, *Some structural aspects of the ring of
+  arithmetical functions: prime ideals and beyond*, arXiv:2410.10824 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -83,38 +89,16 @@ theorem evalOneAlgHom_def (R : Type*) [CommSemiring R] :
 @[simp, grind =] theorem evalOneAlgHom_apply {R : Type*} [CommSemiring R]
     (f : ArithmeticFunction R) : evalOneAlgHom R f = f 1 := by rfl
 
-/-- The zero arithmetic function is additive. -/
-theorem IsAdditive.zero {M : Type*} [AddMonoid M] : (0 : ArithmeticFunction M).IsAdditive :=
-  isAdditive_iff.mpr ⟨rfl, fun _ _ _ ↦ (zero_add 0).symm⟩
-
-/-- Pointwise sum of additive arithmetic functions is additive. -/
-theorem IsAdditive.add {M : Type*} [AddCommMonoid M] {f g : ArithmeticFunction M}
-    (hf : f.IsAdditive) (hg : g.IsAdditive) : (f + g).IsAdditive :=
-  isAdditive_iff.mpr ⟨by simp [hf.map_one, hg.map_one], fun hm hn hcop ↦ by
-    simp only [add_apply, hf.map_mul_of_coprime hm hn hcop, hg.map_mul_of_coprime hm hn hcop,
-      add_add_add_comm]⟩
-
 /-- Pointwise negation of an additive arithmetic function is additive. -/
 theorem IsAdditive.neg {M : Type*} [AddCommGroup M] {f : ArithmeticFunction M}
     (hf : f.IsAdditive) : (-f).IsAdditive :=
-  isAdditive_iff.mpr ⟨by simp [hf.map_one], fun hm hn hcop ↦ by
-    simp only [neg_apply, hf.map_mul_of_coprime hm hn hcop, neg_add_rev, add_comm]⟩
+  isAdditive_iff.mpr ⟨by simp [hf.map_one], fun _ _ hcop ↦ by
+    simp only [neg_apply, hf.map_mul_of_coprime hcop, neg_add]⟩
 
 /-- Pointwise difference of additive arithmetic functions is additive. -/
 theorem IsAdditive.sub {M : Type*} [AddCommGroup M] {f g : ArithmeticFunction M}
     (hf : f.IsAdditive) (hg : g.IsAdditive) : (f - g).IsAdditive :=
   sub_eq_add_neg f g ▸ hf.add hg.neg
-
-/-- The zero arithmetic function is completely additive. -/
-theorem IsCompletelyAdditive.zero {M : Type*} [AddMonoid M] :
-    (0 : ArithmeticFunction M).IsCompletelyAdditive :=
-  isCompletelyAdditive_iff.mpr ⟨rfl, fun _ _ ↦ (zero_add 0).symm⟩
-
-/-- Pointwise sum of completely additive arithmetic functions is completely additive. -/
-theorem IsCompletelyAdditive.add {M : Type*} [AddCommMonoid M] {f g : ArithmeticFunction M}
-    (hf : f.IsCompletelyAdditive) (hg : g.IsCompletelyAdditive) : (f + g).IsCompletelyAdditive :=
-  isCompletelyAdditive_iff.mpr ⟨by simp [hf.map_one, hg.map_one], fun hm hn ↦ by
-    simp only [add_apply, hf.map_mul hm hn, hg.map_mul hm hn, add_add_add_comm]⟩
 
 /-- Pointwise negation of a completely additive arithmetic function is completely additive. -/
 theorem IsCompletelyAdditive.neg {M : Type*} [AddCommGroup M] {f : ArithmeticFunction M}
@@ -130,14 +114,14 @@ theorem IsCompletelyAdditive.sub {M : Type*} [AddCommGroup M] {f g : ArithmeticF
 /-- The additive subgroup of additive arithmetic functions in `ArithmeticFunction M`. -/
 def additiveSubgroup (M : Type*) [AddCommGroup M] : AddSubgroup (ArithmeticFunction M) where
   carrier := {f | f.IsAdditive}
-  zero_mem' := IsAdditive.zero
+  zero_mem' := isAdditive_zero
   add_mem' hf hg := hf.add hg
   neg_mem' hf := hf.neg
 
 /-- Definitional unfolding of `ArithmeticFunction.additiveSubgroup`. -/
 theorem additiveSubgroup_def (M : Type*) [AddCommGroup M] :
     additiveSubgroup M =
-      { carrier := {f | f.IsAdditive}, zero_mem' := IsAdditive.zero,
+      { carrier := {f | f.IsAdditive}, zero_mem' := isAdditive_zero,
         add_mem' := fun hf hg ↦ hf.add hg, neg_mem' := fun hf ↦ hf.neg } := by rfl
 
 /-- Membership in `additiveSubgroup M` is equivalent to `IsAdditive`. -/
@@ -148,14 +132,14 @@ theorem additiveSubgroup_def (M : Type*) [AddCommGroup M] :
 def completelyAdditiveSubgroup (M : Type*) [AddCommGroup M] :
     AddSubgroup (ArithmeticFunction M) where
   carrier := {f | f.IsCompletelyAdditive}
-  zero_mem' := IsCompletelyAdditive.zero
+  zero_mem' := isCompletelyAdditive_zero
   add_mem' hf hg := hf.add hg
   neg_mem' hf := hf.neg
 
 /-- Definitional unfolding of `ArithmeticFunction.completelyAdditiveSubgroup`. -/
 theorem completelyAdditiveSubgroup_def (M : Type*) [AddCommGroup M] :
     completelyAdditiveSubgroup M =
-      { carrier := {f | f.IsCompletelyAdditive}, zero_mem' := IsCompletelyAdditive.zero,
+      { carrier := {f | f.IsCompletelyAdditive}, zero_mem' := isCompletelyAdditive_zero,
         add_mem' := fun hf hg ↦ hf.add hg, neg_mem' := fun hf ↦ hf.neg } := by rfl
 
 /-- Membership in `completelyAdditiveSubgroup M` is equivalent to `IsCompletelyAdditive`. -/
@@ -800,7 +784,7 @@ private lemma pSlice_mul {p : ℕ} (hp : p.Prime) (g₁ g₂ : ArithmeticFunctio
   have hmpk0 : m * p ^ k ≠ 0 := mul_ne_zero hm0 (pow_ne_zero k hp.ne_zero)
   have hfac_pow : ∀ {x : ℕ} (i : ℕ), x ≠ 0 → ¬ p ∣ x → (x * p ^ i).factorization p = i :=
     fun {x} i hx0 hpx ↦ by
-      rw [Nat.factorization_mul hx0 (pow_ne_zero i hp.ne_zero), Finsupp.add_apply,
+      rw [Nat.factorization_mul hx0 (pow_ne_zero i hp.ne_zero), add_apply,
         Nat.factorization_eq_zero_of_not_dvd hpx, hp.factorization_pow, Finsupp.single_eq_same,
         zero_add]
   have hsum_apply : (∑ ij ∈ Finset.antidiagonal k, pSlice p g₁ ij.1 * pSlice p g₂ ij.2) m =
@@ -826,7 +810,7 @@ private lemma pSlice_mul {p : ℕ} (hp : p.Prime) (g₁ g₂ : ArithmeticFunctio
     simp only [Finset.mem_product, Finset.mem_antidiagonal, Nat.mem_divisorsAntidiagonal]
     refine ⟨?_, ?_, hm0⟩
     · have hfac := congrArg (fun n ↦ n.factorization p) huv_eq
-      rwa [Nat.factorization_mul hu0 hv0, Finsupp.add_apply, hfac_pow k hm0 hpm] at hfac
+      rwa [Nat.factorization_mul hu0 hv0, add_apply, hfac_pow k hm0 hpm] at hfac
     · have hm_c : ordCompl[p] m = m := by simp [Nat.factorization_eq_zero_of_not_dvd hpm]
       have hpk_c : ordCompl[p] (p ^ k) = 1 := by
         rw [hp.factorization_pow, Finsupp.single_eq_same, Nat.div_self (pow_pos hp.pos k)]
@@ -869,7 +853,7 @@ private lemma pSlice_mul_single_pow_apply {p : ℕ} (hp : p.Prime) (g : Arithmet
       have hpa : p ∣ a := by
         by_contra hpa
         have hfac := congrArg (fun x ↦ x.factorization p) hab_eq
-        rw [Nat.factorization_mul (left_ne_zero_of_mul (hab_eq.symm ▸ hn0)) hpr0, Finsupp.add_apply,
+        rw [Nat.factorization_mul (left_ne_zero_of_mul (hab_eq.symm ▸ hn0)) hpr0, add_apply,
           Nat.factorization_eq_zero_of_not_dvd hpa, hp.factorization_pow, Finsupp.single_eq_same,
           zero_add] at hfac
         exact hr hfac

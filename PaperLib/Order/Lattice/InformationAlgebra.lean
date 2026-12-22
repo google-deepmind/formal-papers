@@ -66,6 +66,8 @@ of finite elements as compact (way-below-self) elements of their domain fibers
   doi:10.1007/978-3-642-67678-9, ISBN 3-540-10111-X, MR614752.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4, MR1902334.
+* Xuechong Guan, Yongming Li, *Information algebra system of soft sets*, arXiv:1201.2980 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

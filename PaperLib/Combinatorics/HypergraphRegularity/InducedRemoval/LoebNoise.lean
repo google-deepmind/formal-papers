@@ -124,7 +124,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
       by positivity
     have h1 : ∀ n, ((c n (repTuple x n) : ℕ) : ℝ) / ((2 : ℝ) ^ n) ≤ 1 := fun n ↦ by
       rw [div_le_one (by positivity)]
-      exact_mod_cast (c n (repTuple x n)).2.le
+      exact_mod_cast (c n (repTuple x n)).isLt.le
     exact ⟨ultraLim_nonneg (M := 1) (Eventually.of_forall h0) (Eventually.of_forall h1),
       ultraLim_le (M := 1) (Eventually.of_forall h0) (Eventually.of_forall h1)⟩
   have hU_sym : ∀ (π : Equiv.Perm (Fin (j' + 1))) (x : UltraTuple N U (j' + 1)),
@@ -179,7 +179,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
       (a := fun n ↦ ((c n (repTuple x n) : ℕ) : ℝ) / (2 : ℝ) ^ n) (M := 1)
       (Eventually.of_forall fun _ ↦ by positivity)
       (Eventually.of_forall fun n ↦ (div_le_one (by positivity)).mpr
-        (by exact_mod_cast (c n (repTuple x n)).2.le))
+        (by exact_mod_cast (c n (repTuple x n)).isLt.le))
     exact le_of_tendsto htend hle
   have hlt_sub_D : ∀ {u : ℝ}, 0 ≤ u → {x | U_rv x < u} ⊆ internalSet U (D u) := by
     intro u hu0 x hx
@@ -191,7 +191,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
         (a := fun n ↦ ((c n (repTuple x n) : ℕ) : ℝ) / (2 : ℝ) ^ n) (M := 1)
         (Eventually.of_forall fun _ ↦ by positivity)
         (Eventually.of_forall fun n ↦ (div_le_one (by positivity)).mpr
-          (by exact_mod_cast (c n (repTuple x n)).2.le))
+          (by exact_mod_cast (c n (repTuple x n)).isLt.le))
     have h1 : ∀ᶠ n in (U : Filter ℕ),
         ((c n (repTuple x n) : ℕ) : ℝ) / (2 : ℝ) ^ n < u - (u - U_rv x) / 2 :=
       htend.eventually (eventually_lt_nhds (by linarith))
@@ -285,7 +285,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
       refine (hc_disc.and hlog_ev).mono fun n ⟨hdisc, hFlt⟩ ↦ ?_
       let k := Nat.log 2 (n + 1)
       let atomF : (Fin k → Bool) → Finset (Fin (j' + 1) → Fin (N n)) := fun τ ↦
-        atomFinset (fun m : Fin k ↦ E m.1 n) τ ∩ faceInterFinset (fun i ↦ A i n)
+        atomFinset (fun m : Fin k ↦ E m.val n) τ ∩ faceInterFinset (fun i ↦ A i n)
       let good : Finset (Fin k → Bool) :=
         Finset.univ.filter fun τ ↦ ∀ m (hm : m ∈ F), τ ⟨m, hFlt m hm⟩ = sg m
       have hpart : g n = good.biUnion atomF := by
@@ -294,7 +294,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
           Finset.mem_inter, mem_atomFinset, Finset.mem_univ, true_and]
         constructor
         · rintro ⟨hA, hF⟩
-          refine ⟨fun m ↦ decide (t ∈ E m.1 n), fun m hm ↦ hF m hm, fun _ ↦ rfl, hA⟩
+          refine ⟨fun m ↦ decide (t ∈ E m.val n), fun m hm ↦ hF m hm, fun _ ↦ rfl, hA⟩
         · rintro ⟨τ, hτ, htτ, hA⟩
           exact ⟨hA, fun m hm ↦ (htτ ⟨m, hFlt m hm⟩).trans (hτ m hm)⟩
       have hdisj : Set.PairwiseDisjoint (good : Set (Fin k → Bool)) atomF := by
@@ -424,7 +424,7 @@ private lemma exists_indep_uniform_sets_succ (hN : ∀ n, 0 < N n)
           have h2 : (1 : ℝ) * (2 : ℝ) ^ n = ((2 ^ n : ℕ) : ℝ) := by norm_cast; rw [one_mul]
           rw [h2, Nat.floor_natCast]
         rw [hfl]
-        exact (c n (repTuple x n)).2
+        exact (c n (repTuple x n)).isLt
       rw [hD1, Set.sdiff_univ, measure_empty]
     · have hu_lt1 : u < 1 := lt_of_le_of_ne hu1 hu_eq1
       refine le_antisymm ?_ bot_le
@@ -768,8 +768,8 @@ private lemma measure_inter_rel_of_indep_uniform {α : Type*} {m : MeasurableSpa
     intro M hM
     have hMpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
     let slab : Fin (M + 1) → Set α := fun i ↦
-      if i.1 < M then
-        E ∩ {x | (i.1 : ℝ) / (M : ℝ) ≤ W x ∧ W x < ((i.1 : ℝ) + 1) / (M : ℝ)}
+      if i.val < M then
+        E ∩ {x | (i.val : ℝ) / (M : ℝ) ≤ W x ∧ W x < ((i.val : ℝ) + 1) / (M : ℝ)}
       else
         E ∩ {x | W x = 1}
     have hslab_m : ∀ i : Fin (M + 1), MeasurableSet[m] (slab i) := by
@@ -783,20 +783,20 @@ private lemma measure_inter_rel_of_indep_uniform {α : Type*} {m : MeasurableSpa
       intro i l hil
       refine Set.disjoint_left.mpr fun x hi hl ↦ ?_
       dsimp only [slab] at hi hl
-      by_cases hiM : i.1 < M <;> by_cases hlM : l.1 < M <;>
+      by_cases hiM : i.val < M <;> by_cases hlM : l.val < M <;>
         simp only [hiM, hlM, ↓reduceIte, Set.mem_inter_iff, Set.mem_ofPred_eq] at hi hl
-      · have hlt : i.1 < l.1 ∨ l.1 < i.1 := lt_or_gt_of_ne (Fin.val_ne_of_ne hil)
+      · have hlt : i.val < l.val ∨ l.val < i.val := lt_or_gt_of_ne (Fin.val_ne_of_ne hil)
         rcases hlt with h | h
-        · have hle : ((i.1 : ℝ) + 1) / (M : ℝ) ≤ (l.1 : ℝ) / (M : ℝ) :=
+        · have hle : ((i.val : ℝ) + 1) / (M : ℝ) ≤ (l.val : ℝ) / (M : ℝ) :=
             div_le_div_of_nonneg_right (by exact_mod_cast h) hMpos.le
           linarith [hi.2.2, hl.2.1]
-        · have hle : ((l.1 : ℝ) + 1) / (M : ℝ) ≤ (i.1 : ℝ) / (M : ℝ) :=
+        · have hle : ((l.val : ℝ) + 1) / (M : ℝ) ≤ (i.val : ℝ) / (M : ℝ) :=
             div_le_div_of_nonneg_right (by exact_mod_cast h) hMpos.le
           linarith [hl.2.2, hi.2.1]
-      · have hle : ((i.1 : ℝ) + 1) / (M : ℝ) ≤ 1 :=
+      · have hle : ((i.val : ℝ) + 1) / (M : ℝ) ≤ 1 :=
           (div_le_one hMpos).mpr (by exact_mod_cast hiM)
         linarith [hi.2.2, hl.2]
-      · have hle : ((l.1 : ℝ) + 1) / (M : ℝ) ≤ 1 :=
+      · have hle : ((l.val : ℝ) + 1) / (M : ℝ) ≤ 1 :=
           (div_le_one hMpos).mpr (by exact_mod_cast hlM)
         linarith [hi.2, hl.2.2]
       · exact hil (Fin.ext (by omega))
@@ -840,11 +840,11 @@ private lemma measure_inter_rel_of_indep_uniform {α : Type*} {m : MeasurableSpa
         |(μ (slab i ∩ {x | rel (U_rv x) (W x)})).toReal - ∫ x in slab i, W x ∂μ| ≤
           (1 / (M : ℝ)) * (μ (slab i)).toReal := by
       intro i
-      let lo : ℝ := (i.1 : ℝ) / (M : ℝ)
-      let hi : ℝ := min 1 (((i.1 : ℝ) + 1) / (M : ℝ))
+      let lo : ℝ := (i.val : ℝ) / (M : ℝ)
+      let hi : ℝ := min 1 (((i.val : ℝ) + 1) / (M : ℝ))
       have hlo0 : 0 ≤ lo := by positivity
       have hlo1 : lo ≤ 1 := by
-        dsimp only [lo]; rw [div_le_one hMpos]; exact_mod_cast Nat.lt_succ_iff.mp i.2
+        dsimp only [lo]; rw [div_le_one hMpos]; exact_mod_cast Nat.lt_succ_iff.mp i.isLt
       have hhi0 : 0 ≤ hi := le_min zero_le_one (by positivity)
       have hhi1 : hi ≤ 1 := min_le_left _ _
       have hW_in : ∀ x ∈ slab i, lo ≤ W x ∧ W x ≤ hi := by
@@ -852,15 +852,15 @@ private lemma measure_inter_rel_of_indep_uniform {α : Type*} {m : MeasurableSpa
         dsimp only [slab] at hx
         split_ifs at hx with hiM
         · exact ⟨hx.2.1, le_min (hW_bounds x).2 hx.2.2.le⟩
-        · have hi_eq : i.1 = M := by omega
+        · have hi_eq : i.val = M := by omega
           have hlo_eq : lo = 1 := by dsimp only [lo]; rw [hi_eq, div_self hMpos.ne']
           have hhi_eq : hi = 1 := min_eq_left (by
             rw [hi_eq, le_div_iff₀ hMpos]; linarith)
           rw [hlo_eq, hhi_eq, hx.2]; exact ⟨le_rfl, le_rfl⟩
       have hgap : hi - lo ≤ 1 / (M : ℝ) := by
-        have : hi ≤ ((i.1 : ℝ) + 1) / (M : ℝ) := min_le_right _ _
+        have : hi ≤ ((i.val : ℝ) + 1) / (M : ℝ) := min_le_right _ _
         dsimp only [lo]
-        linarith [add_div (i.1 : ℝ) 1 (M : ℝ)]
+        linarith [add_div (i.val : ℝ) 1 (M : ℝ)]
       have hμ_lo : lo * (μ (slab i)).toReal ≤
           (μ (slab i ∩ {x | rel (U_rv x) (W x)})).toReal := by
         have hsub : slab i ∩ {x | rel (U_rv x) lo} ⊆ slab i ∩ {x | rel (U_rv x) (W x)} :=

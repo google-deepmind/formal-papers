@@ -76,6 +76,11 @@ fixed-point iterations and global scalar Newton–Raphson iterations on compact 
   `NumericalAnalysis.NonlinearEquations.scalarNewtonIter_mem_Icc_right`,
   `NumericalAnalysis.NonlinearEquations.antitone_scalarNewtonIter_right`,
   `NumericalAnalysis.NonlinearEquations.tendsto_scalarNewtonIter_of_second_deriv_mul_nonneg_right`
+
+## References
+
+* Hassan Khandani, *A convergence condition for Newton-Raphson method*, arXiv:2112.04898 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

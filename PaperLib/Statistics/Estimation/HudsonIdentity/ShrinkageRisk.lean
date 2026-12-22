@@ -28,6 +28,11 @@ unit-rate Gamma, and exponential specializations).
   `integrable_abs_log_rpow_neg_half_gammaMeasure`, and Gaussian, Gamma, and
   exponential specializations (`*_gaussianReal*`, `*_gammaMeasure_one*`, `*_expMeasure*`,
   `*_log_expMeasure*`).
+
+## References
+
+* S. B. Kologrivova, E. A. Pchelintsev, *Improved parameter estimation for a family of
+  exponential distributions*, arXiv:2308.02641 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

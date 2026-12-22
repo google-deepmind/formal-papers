@@ -59,6 +59,11 @@ independent circular complex Gaussian families.
   `ProbabilityTheory.integral_norm_sq_circularComplexGaussian_sixteen`,
   `ProbabilityTheory.integral_norm_add_var_sq_circularComplexGaussian_sixteen`: closed-form
   modulus moment evaluations at `v = 16`.
+
+## References
+
+* Matteo Nerini, Gabriele Gradoni, Bruno Clerckx, *Physics-Compliant Modeling and Scaling Laws
+  of Multi-RIS Aided Systems*, arXiv:2410.13089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

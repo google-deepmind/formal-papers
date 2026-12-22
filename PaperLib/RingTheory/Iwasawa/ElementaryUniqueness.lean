@@ -15,7 +15,8 @@ import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
-import TauCeti.RingTheory.Support
+import TauCeti.RingTheory.Support.BaseChange
+import TauCeti.RingTheory.Support.Basic
 
 /-!
 # Torsion-Free Rank and Uniqueness of Elementary Decompositions
@@ -94,7 +95,7 @@ variable {A : Type*} [CommRing A] [IsDomain A] {M N : Type*} [AddCommGroup M] [M
 theorem _root_.Module.IsTorsion.torsionFreeRank_eq_zero (hM : Module.IsTorsion A M) :
     torsionFreeRank A M = 0 := by
   have : Subsingleton (LocalizedModule (nonZeroDivisors A) M) :=
-    LocalizedModule.subsingleton_iff.mpr fun m ↦ let ⟨a, ha⟩ := @hM m; ⟨a.1, a.2, ha⟩
+    LocalizedModule.subsingleton_iff.mpr fun m ↦ let ⟨a, ha⟩ := @hM m; ⟨a.val, a.property, ha⟩
   rw [torsionFreeRank_def, Module.finrank_zero_of_subsingleton]
 
 /-- Every subsingleton module over an integral domain has generic torsion-free rank zero. -/
@@ -277,12 +278,12 @@ theorem elementaryMultiplicity_of_ne_zero (𝔭 : PrimeSpectrum A) {m : ℕ} (hm
   have : Subsingleton
       (Submodule.torsion A M ⧸ ((𝔭.asIdeal ^ 0) • (⊤ : Submodule A (Submodule.torsion A M)))) := by
     rw [Submodule.Quotient.subsingleton_iff, pow_zero, one_smul]
-  rw [truncatedCharLength_def, charDivisor_of_subsingleton, Finsupp.coe_zero, Pi.zero_apply]
+  rw [truncatedCharLength_def, charDivisor_of_subsingleton, FunLike.coe_zero, Pi.zero_apply]
 
 /-- Truncated characteristic length vanishes for any subsingleton module. -/
 @[simp] theorem truncatedCharLength_of_subsingleton [Subsingleton M] (𝔭 : PrimeSpectrum A) (k : ℕ) :
     truncatedCharLength A M 𝔭 k = 0 := by
-  rw [truncatedCharLength_def, charDivisor_of_subsingleton, Finsupp.coe_zero, Pi.zero_apply]
+  rw [truncatedCharLength_def, charDivisor_of_subsingleton, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The first difference `truncatedCharStep` vanishes for any subsingleton module. -/
 @[simp] theorem truncatedCharStep_of_subsingleton [Subsingleton M] (𝔭 : PrimeSpectrum A) (k : ℕ) :
@@ -504,7 +505,7 @@ over a Noetherian ring. -/
   rw [truncatedCharLength_def, eqv.charDivisor_eq, charDivisor_prod
       (Submodule.torsion_isTorsion.of_surjective (Submodule.mkQ_surjective _))
       (Submodule.torsion_isTorsion.of_surjective (Submodule.mkQ_surjective _)),
-    Finsupp.add_apply, truncatedCharLength_def, truncatedCharLength_def]
+    add_apply, truncatedCharLength_def, truncatedCharLength_def]
 
 /-- Truncated characteristic length is additive on finite indexed products of finitely generated
 modules over a Noetherian ring. -/
@@ -579,7 +580,7 @@ theorem charDivisor_quotient_pow_of_height_eq_one {𝔭 : PrimeSpectrum A}
     charDivisor A (A ⧸ 𝔭.asIdeal ^ n) = n • Finsupp.single 𝔭 1 := by
   ext 𝔮; by_cases h𝔮𝔭 : 𝔮 = 𝔭
   · subst h𝔮𝔭
-    rw [Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one, ← Nat.cast_inj (R := ℕ∞),
+    rw [smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one, ← Nat.cast_inj (R := ℕ∞),
       coe_charDivisor_apply (isTorsion_quotient_pow_of_height_eq_one h𝔭 n) h𝔭]
     let Aₚ := Localization.AtPrime 𝔮.asIdeal
     have := IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one h𝔭 Aₚ
@@ -594,7 +595,7 @@ theorem charDivisor_quotient_pow_of_height_eq_one {𝔭 : PrimeSpectrum A}
       (LocalizedModule.mkLinearMap 𝔮.asIdeal.primeCompl
         (A ⧸ 𝔮.asIdeal ^ n))).symm.restrictScalars Aₚ ≪≫ₗ Submodule.quotEquivOfEq _ _ hI
     rw [e.length_eq, ← Ring.ord, Ring.ord_eq_addVal, hϖ.addVal_pow]
-  · rw [Finsupp.smul_apply, Finsupp.single_eq_of_ne h𝔮𝔭, smul_zero]
+  · rw [smul_apply, Finsupp.single_eq_of_ne h𝔮𝔭, smul_zero]
     exact charDivisor_apply_quotient_eq_zero_of_height_eq_one_of_ne h𝔭 (Ne.symm h𝔮𝔭) le_rfl
 
 /-- At height-one `𝔮`, `truncatedCharLength` of `A ⧸ 𝔮 ^ n` is the indicator of `min n k` at `𝔭`. -/
@@ -614,7 +615,7 @@ theorem truncatedCharLength_quotient_pow {𝔮 : PrimeSpectrum A} (h𝔮 : 𝔮.
       exacts [le_sup_left, le_sup_right]
     rw [Set.indicator_of_mem (Set.mem_singleton 𝔮),
       (Submodule.quotEquivOfEq _ _ hsup).charDivisor_eq,
-      charDivisor_quotient_pow_of_height_eq_one h𝔮, Finsupp.smul_apply, Finsupp.single_eq_same,
+      charDivisor_quotient_pow_of_height_eq_one h𝔮, smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, mul_one]
   · rw [Set.indicator_of_notMem h𝔮𝔭]
     exact charDivisor_apply_quotient_eq_zero_of_height_eq_one_of_ne h𝔮 h𝔮𝔭 le_sup_left
@@ -875,7 +876,6 @@ theorem uniqueness_isPseudoIsomorphism_elementary {M : Type*} [AddCommGroup M] [
       (∃ σV : Fin a₁ ≃ Fin a₂, ∀ i, m₁ i = m₂ (σV i)) ∧
       ∃ σH : Fin b₁ ≃ Fin b₂, ∀ j, F₁ j = F₂ (σH j) ∧ n₁ j = n₂ (σH j) := by
   have := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (R := O⟦X⟧)
-    TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   let 𝔭₁ : Fin a₁ ⊕ Fin b₁ → PrimeSpectrum O⟦X⟧ :=
     Sum.elim (fun _ ↦ verticalPrime O) fun j ↦ horizontalPrime (hF₁ j).1 (hF₁ j).2.1
   let 𝔭₂ : Fin a₂ ⊕ Fin b₂ → PrimeSpectrum O⟦X⟧ :=
@@ -970,7 +970,6 @@ theorem coarse_invariants_eq_not_isPseudoIsomorphism_C_p_sq (p : ℕ) [Fact p.Pr
       ∀ g : M₂ →ₗ[ℤ_[p]⟦X⟧] M₁, ¬ IsPseudoIsomorphism g := by
   intro M₁ M₂
   have := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (R := ℤ_[p]⟦X⟧)
-    TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have hϖ : Irreducible (p : ℤ_[p]) := PadicInt.irreducible_p
   have hp1 : C ((p : ℤ_[p]) ^ 1) = C (p : ℤ_[p]) := by rw [pow_one]
   have hmu_blk := hp1 ▸ muInvariant_quotient_span_C_pow hϖ 1
@@ -997,7 +996,6 @@ theorem coarse_invariants_eq_not_isPseudoIsomorphism_X_sq (p : ℕ) [Fact p.Prim
       ∀ g : N₂ →ₗ[ℤ_[p]⟦X⟧] N₁, ¬ IsPseudoIsomorphism g := by
   intro N₁ N₂
   have := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (R := ℤ_[p]⟦X⟧)
-    TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have hX_dist : (Polynomial.X : ℤ_[p][X]).IsDistinguishedAt (maximalIdeal ℤ_[p]) :=
     ⟨⟨fun {k} hk ↦ by rw [Polynomial.natDegree_X] at hk; obtain rfl : k = 0 := by omega
                       simp⟩, Polynomial.monic_X⟩

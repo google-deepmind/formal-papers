@@ -111,10 +111,10 @@ private lemma partition_Ico_unique {K : ℕ} {c : Fin (K + 1) → ℝ} (hc : Str
   let F := Finset.univ.filter fun r : Fin (K + 1) ↦ c r ≤ y
   have hFne : F.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0.symm ▸ hy.1⟩⟩
   let r := F.max' hFne; have hcr : c r ≤ y := (Finset.mem_filter.mp (Finset.max'_mem F hFne)).2
-  have hr_lt : r.1 < K := by
+  have hr_lt : r.val < K := by
     by_contra hge; have hre : r = Fin.last K := Fin.ext (by simp [Fin.val_last]; omega)
     rw [hre, h1] at hcr; linarith [hy.2]
-  let j : Fin K := ⟨r.1, hr_lt⟩
+  let j : Fin K := ⟨r.val, hr_lt⟩
   have hj : y ∈ Ico (c j.castSucc) (c j.succ) := ⟨hcr, by
     by_contra hge; push Not at hge
     have hle : j.succ ≤ r :=
@@ -193,18 +193,18 @@ theorem intervalTransferOp_eq_ambient_branch_sum (hd : IsPiecewiseMonotoneWith T
 /-- Branch-sum representation of `intervalTransferOp T φ w` on `Set.Ico (0 : ℝ) 1`. -/
 theorem intervalTransferOp_eq_sum_refinedInv (hd : IsPiecewiseMonotoneWith T b)
     (φ w : ℝ → ℝ) (x : Set.Ico (0 : ℝ) 1) :
-    intervalTransferOp T φ w x.1 =
+    intervalTransferOp T φ w x.val =
       ∑ a : Fin N ⊕ Fin N, (refinedDomain T b a).indicator
-        (fun z ↦ Real.exp (φ (refinedInv T b a z).1) * w (refinedInv T b a z).1) x := by
-  rw [hd.intervalTransferOp_eq_ambient_branch_sum φ w x.1, Fintype.sum_sum_type]
+        (fun z ↦ Real.exp (φ (refinedInv T b a z).val) * w (refinedInv T b a z).val) x := by
+  rw [hd.intervalTransferOp_eq_ambient_branch_sum φ w x.val, Fintype.sum_sum_type]
   congr 1 <;> refine Finset.sum_congr rfl fun i _ ↦ ?_
-  · by_cases hx : x.1 = T (b i.castSucc)
+  · by_cases hx : x.val = T (b i.castSucc)
     · rw [indicator_of_mem (mem_singleton_iff.mpr hx),
         indicator_of_mem (by simpa [refinedDomain_inl] using hx),
         refinedInv_inl, coe_restrictIcoMap_const (hd.breakpoint_castSucc_mem_Ico i)]
     · rw [indicator_of_notMem (by simpa using hx),
         indicator_of_notMem (by simpa [refinedDomain_inl] using hx)]
-  · by_cases hx : x.1 ∈ openBranchImage T b i
+  · by_cases hx : x.val ∈ openBranchImage T b i
     · rw [indicator_of_mem hx, indicator_of_mem (by simpa [refinedDomain_inr] using hx),
         refinedInv_inr, coe_restrictIcoMap_of_mem
           (hd.openBranch_subset_Ico i (branchInv_mem_openBranch i hx))]
@@ -323,12 +323,12 @@ theorem measurable_iterate_intervalTransferOp (hd : IsPiecewiseMonotoneWith T b)
 time `n - 1` lies inside a single open rank-`n` cylinder `openCylinder T b n u`. -/
 lemma subset_openCylinder_of_disjoint (hd : IsPiecewiseMonotoneWith T b) {n : ℕ} (hn : 0 < n)
     {J : Set ℝ} (hJc : Convex ℝ J) (hJs : J ⊆ Ico (0 : ℝ) 1) (hJne : J.Nonempty)
-    (hJd : ∀ x ∈ J, ∀ k : Fin n, ∀ i : Fin N, (T^[k.1]) x ≠ b i.castSucc) :
+    (hJd : ∀ x ∈ J, ∀ k : Fin n, ∀ i : Fin N, (T^[k.val]) x ≠ b i.castSucc) :
     ∃ u : Fin n → Fin N, J ⊆ openCylinder T b n u := by
   have hcyl : ∀ x ∈ J, ∃ u : Fin n → Fin N, x ∈ openCylinder T b n u := fun x hxJ ↦ by
-    have hstep : ∀ k : Fin n, ∃ i : Fin N, (T^[k.1]) x ∈ openBranch b i := fun k ↦ by
+    have hstep : ∀ k : Fin n, ∃ i : Fin N, (T^[k.val]) x ∈ openBranch b i := fun k ↦ by
       obtain ⟨i, hi⟩ := mem_iUnion.mp
-        (hd.iUnion_branchAtom.symm ▸ hd.mapsTo_Ico.iterate k.1 (hJs hxJ))
+        (hd.iUnion_branchAtom.symm ▸ hd.mapsTo_Ico.iterate k.val (hJs hxJ))
       rcases eq_or_lt_of_le (mem_branchAtom_iff.mp hi).1 with hbp | hgt
       · exact False.elim (hJd x hxJ k i hbp.symm)
       · exact ⟨i, mem_openBranch_iff.mpr ⟨hgt, (mem_branchAtom_iff.mp hi).2⟩⟩
@@ -411,7 +411,7 @@ lemma potentialTopGrowth_le_exp_mul {T φ : ℝ → ℝ} (hT : MapsTo T (Ico (0 
     {M : ℝ} (hM : ∀ x ∈ Ico (0 : ℝ) 1, φ x ≤ M) (n : ℕ) :
     potentialTopGrowth T φ n ≤ Real.exp M ^ n := by
   refine csSup_le ⟨_, 0, ⟨le_rfl, zero_lt_one⟩, rfl⟩ ?_; rintro _ ⟨x, hx, rfl⟩
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   exact Real.exp_le_exp.mpr ((Finset.sum_le_sum fun k _ ↦ hM _ (hT.iterate k hx)).trans (by simp))
 
 /-- Submultiplicativity of `potentialTopGrowth T φ`. -/
@@ -527,7 +527,7 @@ lemma iterate_intervalTransferOp_one_le (hd : IsPiecewiseMonotoneWith T b) {φ :
   have hc := hd.ncard_preimage_iterate_Ico_le n x
   rw [ncard_eq_toFinset_card _ (hd.finite_preimage_iterate_Ico n x)] at hc
   refine (Finset.sum_le_sum (g := fun _ ↦ Real.exp M ^ n) fun y hy ↦ by
-    rw [Pi.one_apply, mul_one, ← Real.exp_nat_mul]
+    rw [Pi.one_apply, mul_one, ← Real.exp_natCast_mul]
     exact Real.exp_le_exp.mpr ((Finset.sum_le_sum fun k _ ↦ hM _
       (hd.mapsTo_Ico.iterate k ((hd.finite_preimage_iterate_Ico n x).mem_toFinset.mp hy).1)
       ).trans (by simp))).trans ?_
@@ -604,7 +604,7 @@ theorem exp_le_transferVolRate_of_isTopologicallyExactOn (hd : IsPiecewiseMonoto
         (f := fun y ↦ Real.exp (∑ k ∈ Finset.range n, φ ((T^[k]) y)) * (1 : ℝ → ℝ) y)
         (fun _ _ ↦ mul_nonneg (Real.exp_nonneg _) zero_le_one)
         ((hd.finite_preimage_iterate_Ico n x).mem_toFinset.mpr ⟨hy₀I, hy₀x⟩))
-    rw [Pi.one_apply, mul_one, ← Real.exp_nat_mul]
+    rw [Pi.one_apply, mul_one, ← Real.exp_natCast_mul]
     exact Real.exp_le_exp.mpr ((by simp : (n : ℝ) * c = ∑ _k ∈ Finset.range n, c) ▸
       Finset.sum_le_sum fun k _ ↦ hc _ (hd.mapsTo_Ico.iterate k hy₀I))
   have hgrow_le : ∀ n, transferVolGrowth T φ n ≤ ((2 * N : ℝ) * Real.exp M) ^ n := fun n ↦ by
@@ -646,7 +646,7 @@ private noncomputable def extIco (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) 
   fun x ↦ if hx : x ∈ Ico (0 : ℝ) 1 then w ⟨x, hx⟩ else 0
 
 private lemma eVariationOn_Ico_eq_subtype (f : ℝ → ℝ) :
-    eVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ f x.1) univ = eVariationOn f (Ico (0 : ℝ) 1) := by
+    eVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ f x.val) univ = eVariationOn f (Ico (0 : ℝ) 1) := by
   have h := eVariationOn.comp_eq_of_monotoneOn f (Subtype.val : Set.Ico (0 : ℝ) 1 → ℝ)
     (t := univ) (fun _ _ _ _ hle ↦ hle)
   rwa [image_univ, Subtype.range_coe] at h
@@ -813,7 +813,7 @@ private lemma eVariationOn_partition_sum_le {K : ℕ} {c : Fin (K + 1) → ℝ} 
     ∑ j : Fin K, eVariationOn f (Ico (c j.castSucc) (c j.succ)) ≤
       eVariationOn f (Ico (0 : ℝ) 1) := by
   suffices h : ∀ (m : ℕ) (hm : m ≤ K),
-      ∑ j : Fin m, eVariationOn f (Ico (c ⟨j.1, by omega⟩) (c ⟨j.1 + 1, by omega⟩)) ≤
+      ∑ j : Fin m, eVariationOn f (Ico (c ⟨j.val, by omega⟩) (c ⟨j.val + 1, by omega⟩)) ≤
         eVariationOn f (Ico (c 0) (c ⟨m, by omega⟩)) by
     exact (h K le_rfl).trans_eq (by
       rw [h0, show (⟨K, by omega⟩ : Fin (K + 1)) = Fin.last K from rfl, h1])
@@ -894,10 +894,10 @@ theorem intervalTransferOp_var_bound {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1
     ∃ C_var C_sup : ℝ, 0 ≤ C_var ∧ 0 ≤ C_sup ∧
       ∀ w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
         eVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ
-          (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1) univ ≤
+          (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val) univ ≤
           ENNReal.ofReal (C_var * ‖w‖) ∧
         ∀ x : Set.Ico (0 : ℝ) 1,
-          |intervalTransferOp T φ (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1| ≤
+          |intervalTransferOp T φ (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val| ≤
             C_sup * ‖w‖ := by
   classical
   obtain ⟨Mφ, hMφ⟩ := hφ.bddAbove_image_norm
@@ -907,7 +907,8 @@ theorem intervalTransferOp_var_bound {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1
   have hVφ_nn : 0 ≤ Vφ := ENNReal.toReal_nonneg
   let C_var : ℝ := (N : ℝ) * (2 * Real.exp Mφ + 3 * Real.exp Mφ * (1 + Vφ) + 2 * Real.exp Mφ)
   refine ⟨C_var, (2 * N : ℝ) * Real.exp Mφ, by positivity, by positivity, fun w ↦ ⟨?_, fun x ↦ ?_⟩⟩
-  · change eVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ (extIco w) x.1) univ ≤ _
+  · change eVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ
+      (extIco w) x.val) univ ≤ _
     rw [eVariationOn_Ico_eq_subtype, show intervalTransferOp T φ (extIco w) =
       (fun x ↦ ∑ i : Fin N, ({T (b i.castSucc)} : Set ℝ).indicator
         (fun _ ↦ Real.exp (φ (b i.castSucc)) * extIco w (b i.castSucc)) x) +
@@ -961,8 +962,9 @@ theorem intervalTransferOp_var_bound {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1
       ← ENNReal.ofReal_add (by positivity) (by positivity)]
     exact ENNReal.ofReal_le_ofReal (by dsimp only [C_var]; ring_nf; rfl)
   · have h1 := hd.abs_iterate_intervalTransferOp_le φ (w := extIco w) (C := ‖w‖)
-      (fun y hy ↦ by simpa [extIco, hy, Real.norm_eq_abs] using w.norm_apply_le_norm ⟨y, hy⟩) 1 x.2
-    have h2 := hd.iterate_intervalTransferOp_one_le hMφ' 1 x.2
+      (fun y hy ↦ by simpa [extIco, hy, Real.norm_eq_abs] using w.norm_apply_le_norm ⟨y, hy⟩) 1
+          x.property
+    have h2 := hd.iterate_intervalTransferOp_one_le hMφ' 1 x.property
     simp only [Function.iterate_one, pow_one] at h1 h2
     exact h1.trans ((mul_le_mul_of_nonneg_left h2 (norm_nonneg w)).trans_eq (by ring))
 
@@ -972,7 +974,7 @@ lemma boundedVariationOn_intervalTransferOp {T : ℝ → ℝ} {N : ℕ} {b : Fin
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ} (hφ : BoundedVariationOn φ (Ico (0 : ℝ) 1))
     (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) :
     BoundedVariationOn (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ
-      (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1) univ :=
+      (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val) univ :=
   (((intervalTransferOp_var_bound hd hφ).choose_spec.choose_spec.2.2 w).1.trans_lt
     ENNReal.ofReal_lt_top).ne
 
@@ -984,28 +986,28 @@ noncomputable def intervalTransferCLM {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 
   LinearMap.mkContinuous
     { toFun := fun w ↦
         ⟨fun x ↦ intervalTransferOp T φ
-            (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1,
+            (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val,
           boundedVariationOn_intervalTransferOp hd hφ w⟩
       map_add' := fun w₁ w₂ ↦ by
         ext x
         simp only [BoundedVariationFun.coe_add, Pi.add_apply, BoundedVariationFun.mk_apply]
-        rw [← intervalTransferOp_add (hd.finite_preimage_Ico x.1)]
+        rw [← intervalTransferOp_add (hd.finite_preimage_Ico x.val)]
         exact intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) (fun y hy ↦ by
-          simp only [hy, ↓reduceDIte, Pi.add_apply]) x.1
+          simp only [hy, ↓reduceDIte, Pi.add_apply]) x.val
       map_smul' := fun r w ↦ by
         ext x
         simp only [RingHom.id_apply, BoundedVariationFun.coe_smul, Pi.smul_apply, smul_eq_mul,
           BoundedVariationFun.mk_apply]
         rw [← intervalTransferOp_smul]
         exact intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) (fun y hy ↦ by
-          simp only [hy, ↓reduceDIte, Pi.smul_apply, smul_eq_mul]) x.1 }
+          simp only [hy, ↓reduceDIte, Pi.smul_apply, smul_eq_mul]) x.val }
     ((intervalTransferOp_var_bound hd hφ).choose_spec.choose +
       (intervalTransferOp_var_bound hd hφ).choose)
     fun w ↦ by
       have hspec := (intervalTransferOp_var_bound hd hφ).choose_spec.choose_spec
       set Lw : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ :=
         ⟨fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ
-          (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1,
+          (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val,
           boundedVariationOn_intervalTransferOp hd hφ w⟩
       change ‖Lw‖ ≤ _
       rw [BoundedVariationFun.norm_def]
@@ -1022,17 +1024,17 @@ noncomputable def intervalTransferCLM {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ} (hφ : BoundedVariationOn φ (Ico (0 : ℝ) 1))
     (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (x : Set.Ico (0 : ℝ) 1) :
     intervalTransferCLM hd hφ w x =
-      intervalTransferOp T φ (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1 := rfl
+      intervalTransferOp T φ (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val := rfl
 
 /-- Evaluates `intervalTransferCLM` via `intervalTransferOp` on any extension `g` on $[0, 1)$. -/
 theorem intervalTransferCLM_apply_eq_of_eqOn {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ}
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ} (hφ : BoundedVariationOn φ (Ico (0 : ℝ) 1))
     (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) {g : ℝ → ℝ}
-    (hg : ∀ y : Set.Ico (0 : ℝ) 1, g y.1 = w y) (x : Set.Ico (0 : ℝ) 1) :
-    intervalTransferCLM hd hφ w x = intervalTransferOp T φ g x.1 := by
+    (hg : ∀ y : Set.Ico (0 : ℝ) 1, g y.val = w y) (x : Set.Ico (0 : ℝ) 1) :
+    intervalTransferCLM hd hφ w x = intervalTransferOp T φ g x.val := by
   rw [intervalTransferCLM_apply]
   exact intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) (fun y hy ↦ by
-    simp only [hy, ↓reduceDIte, hg ⟨y, hy⟩]) x.1
+    simp only [hy, ↓reduceDIte, hg ⟨y, hy⟩]) x.val
 
 /-- Pointwise evaluation of `(intervalTransferCLM hd hφ) ^ n` via iterated `intervalTransferOp`. -/
 theorem pow_intervalTransferCLM_apply {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ}
@@ -1040,10 +1042,10 @@ theorem pow_intervalTransferCLM_apply {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 
     (n : ℕ) (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (x : Set.Ico (0 : ℝ) 1) :
     ((intervalTransferCLM hd hφ) ^ n) w x =
       (intervalTransferOp T φ)^[n]
-        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1 := by
+        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val := by
   induction n generalizing x with
   | zero =>
-    simp only [pow_zero, Function.iterate_zero, id_eq, x.2, ↓reduceDIte]; rfl
+    simp only [pow_zero, Function.iterate_zero, id_eq, x.property, ↓reduceDIte]; rfl
   | succ k ih =>
     rw [pow_succ', Function.iterate_succ_apply']
     change intervalTransferCLM hd hφ (((intervalTransferCLM hd hφ) ^ k) w) x = _
@@ -1054,7 +1056,7 @@ theorem pow_smul_intervalTransferCLM_apply {T : ℝ → ℝ} {N : ℕ} {b : Fin 
     (r : ℝ) (n : ℕ) (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (x : Set.Ico (0 : ℝ) 1) :
     ((r • intervalTransferCLM hd hφ) ^ n) w x =
       r ^ n * (intervalTransferOp T φ)^[n]
-        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.1 := by
+        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) x.val := by
   rw [smul_pow]
   change (r ^ n • (((intervalTransferCLM hd hφ) ^ n) w)) x = _
   rw [BoundedVariationFun.coe_smul, Pi.smul_apply, smul_eq_mul, pow_intervalTransferCLM_apply]
@@ -1077,8 +1079,8 @@ private lemma exists_anchor_of_pos_measure {ν : Measure (Set.Ico (0 : ℝ) 1)} 
       ∫ x in Subtype.val ⁻¹' Ioo a c, |w x| ∂ν := by
     rw [mul_comm, ← smul_eq_mul, ← Measure.real, ← setIntegral_const]
     exact setIntegral_mono_on (integrableOn_const (measure_ne_top ν _)) hw_int.integrableOn
-      (isOpen_Ioo.measurableSet.preimage measurable_subtype_coe)
-      fun x hx ↦ by simpa [extIco, x.2] using (hno x.1 hx).le
+      (isOpen_Ioo.measurableSet.preimage measurable_subtypeVal)
+      fun x hx ↦ by simpa [extIco, x.property] using (hno x.val hx).le
   have hmono_int : ∫ x in Subtype.val ⁻¹' Ioo a c, |w x| ∂ν ≤ ∫ x, |w x| ∂ν :=
     setIntegral_le_integral hw_int (Eventually.of_forall fun _ ↦ abs_nonneg _)
   have hmul : A * (ν (Subtype.val ⁻¹' Ioo a c)).toReal =
@@ -1160,10 +1162,10 @@ private lemma eVariationOn_iterate_branch_bound {T : ℝ → ℝ} {N : ℕ} {b :
         ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
         ENNReal.ofReal_toReal hφ])
     have hklt := Finset.mem_range.mp hk
-    let uk : Fin k → Fin N := fun r ↦ u_cyl j ⟨r.1, by omega⟩
+    let uk : Fin k → Fin N := fun r ↦ u_cyl j ⟨r.val, by omega⟩
     have hsub_k : Ij j ⊆ openCylinder T b k uk := fun x hx ↦
       mem_openCylinder_iff.mpr ⟨hIj_sub j hx, fun r ↦
-        (mem_openCylinder_iff.mp (hu_cyl j hx)).2 ⟨r.1, by omega⟩⟩
+        (mem_openCylinder_iff.mp (hu_cyl j hx)).2 ⟨r.val, by omega⟩⟩
     rcases hd.strictMonoOn_or_strictAntiOn_iterate_openCylinder k uk with hinc | hdec
     · exact eVariationOn.comp_le_of_monotoneOn φ (T^[k])
         (hinc.monotoneOn.mono hsub_k) fun x hx ↦ hd.mapsTo_Ico.iterate k (hIj_sub j hx)
@@ -1233,9 +1235,9 @@ theorem exists_lasotaYorke_intervalTransferCLM {T : ℝ → ℝ} {N : ℕ} {b : 
       exact h1.trans_eq (by dsimp [θ]; rw [div_pow, inv_pow, div_eq_mul_inv]; ring)
     exact (mul_le_mul_of_nonneg_left hle (by positivity)).trans_lt hq_lt
   let Bm : Set ℝ :=
-    (⋃ k : Fin m, ⋃ i : Fin N, {x ∈ Ico (0 : ℝ) 1 | (T^[k.1]) x = b i.castSucc}) ∪ {0, 1}
+    (⋃ k : Fin m, ⋃ i : Fin N, {x ∈ Ico (0 : ℝ) 1 | (T^[k.val]) x = b i.castSucc}) ∪ {0, 1}
   have hBm_fin : Bm.Finite := (finite_iUnion fun k : Fin m ↦ finite_iUnion fun i : Fin N ↦
-    hd.finite_preimage_iterate_Ico k.1 (b i.castSucc)).union
+    hd.finite_preimage_iterate_Ico k.val (b i.castSucc)).union
     ((finite_singleton 0).union (finite_singleton 1))
   have h0_mem : (0 : ℝ) ∈ hBm_fin.toFinset := hBm_fin.mem_toFinset.mpr (Or.inr (Or.inl rfl))
   have h1_mem : (1 : ℝ) ∈ hBm_fin.toFinset := hBm_fin.mem_toFinset.mpr (Or.inr (Or.inr rfl))
@@ -1286,7 +1288,7 @@ theorem exists_lasotaYorke_intervalTransferCLM {T : ℝ → ℝ} {N : ℕ} {b : 
       ((lam⁻¹ • intervalTransferCLM hd hφ) ^ m) w x) univ ≤
       ENNReal.ofReal (ρ * w.variation + B * (∫ x, |w x| ∂ν) + ε) := by
     have hfun : (fun x : Set.Ico (0 : ℝ) 1 ↦ ((lam⁻¹ • intervalTransferCLM hd hφ) ^ m) w x) =
-        fun x ↦ lam⁻¹ ^ m * (intervalTransferOp T φ)^[m] (extIco w) x.1 :=
+        fun x ↦ lam⁻¹ ^ m * (intervalTransferOp T φ)^[m] (extIco w) x.val :=
       funext fun x ↦ pow_smul_intervalTransferCLM_apply hd hφ lam⁻¹ m w x
     rw [hfun, eVariationOn_Ico_eq_subtype (f := fun x ↦ lam⁻¹ ^ m *
       (intervalTransferOp T φ)^[m] (extIco w) x)]
@@ -1349,7 +1351,7 @@ theorem exists_covering_lower_bound_intervalTransferCLM {T : ℝ → ℝ} {M : �
     {K : ℕ} (a c : Fin K → ℝ) (h0 : ∀ j, 0 ≤ a j) (hlt : ∀ j, a j < c j) (h1 : ∀ j, c j ≤ 1)
     {m : ℕ} (hm : 1 ≤ m) :
     ∃ N ≥ 1, m ∣ N ∧ ∃ c₀ > 0, ∀ (j : Fin K) (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ),
-      (∀ x, 0 ≤ w x) → (∀ y : Set.Ico (0 : ℝ) 1, y.1 ∈ Ioo (a j) (c j) → (1 / 4 : ℝ) ≤ w y) →
+      (∀ x, 0 ≤ w x) → (∀ y : Set.Ico (0 : ℝ) 1, y.val ∈ Ioo (a j) (c j) → (1 / 4 : ℝ) ≤ w y) →
       ∀ x : Set.Ico (0 : ℝ) 1, c₀ ≤ (((lam⁻¹ • intervalTransferCLM hd hφ) ^ N) w) x := by
   classical
   have ⟨Mφ, hMφ⟩ := hφ.bddAbove_image_norm
@@ -1371,20 +1373,20 @@ theorem exists_covering_lower_bound_intervalTransferCLM {T : ℝ → ℝ} {M : �
   let N := m * (Finset.univ.sup nj + 1)
   refine ⟨N, Nat.mul_pos hm (Nat.succ_pos _), dvd_mul_right m _,
     (1 / 4 : ℝ) * lam⁻¹ ^ N * Real.exp (-Mφ) ^ N, by positivity, fun j w hw_nn hw_low x ↦ ?_⟩
-  rw [pow_smul_intervalTransferCLM_apply, hd.iterate_intervalTransferOp φ _ N x.2,
-    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_iterate_Ico N x.1)]
+  rw [pow_smul_intervalTransferCLM_apply, hd.iterate_intervalTransferOp φ _ N x.property,
+    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_iterate_Ico N x.val)]
   obtain ⟨y, hy_Ioo, hyx⟩ := hcov_ge j ((Finset.le_sup (Finset.mem_univ j)).trans
-    ((Nat.le_succ _).trans (Nat.le_mul_of_pos_left _ hm))) x.2
+    ((Nat.le_succ _).trans (Nat.le_mul_of_pos_left _ hm))) x.property
   have hyI : y ∈ Ico (0 : ℝ) 1 := ⟨(h0 j).trans hy_Ioo.1.le, hy_Ioo.2.trans_le (h1 j)⟩
   have hsingle : Real.exp (-Mφ) ^ N * (1 / 4 : ℝ) ≤
       Real.exp (∑ k ∈ Finset.range N, φ ((T^[k]) y)) *
         (if hy : y ∈ Ico (0 : ℝ) 1 then w ⟨y, hy⟩ else 0) := by
-    simp only [hyI, ↓reduceDIte]; rw [← Real.exp_nat_mul]
+    simp only [hyI, ↓reduceDIte]; rw [← Real.exp_natCast_mul]
     exact mul_le_mul (Real.exp_le_exp.mpr ((by simp : (N : ℝ) * -Mφ = ∑ _k ∈ Finset.range N, -Mφ) ▸
       Finset.sum_le_sum fun k _ ↦ hlo _ (hd.mapsTo_Ico.iterate k hyI)))
       (hw_low ⟨y, hyI⟩ hy_Ioo) (by norm_num) (Real.exp_nonneg _)
   have hsum_ge : Real.exp (-Mφ) ^ N * (1 / 4 : ℝ) ≤
-      ∑ u ∈ (hd.finite_preimage_iterate_Ico N x.1).toFinset,
+      ∑ u ∈ (hd.finite_preimage_iterate_Ico N x.val).toFinset,
         Real.exp (∑ k ∈ Finset.range N, φ ((T^[k]) u)) *
           (if hu : u ∈ Ico (0 : ℝ) 1 then w ⟨u, hu⟩ else 0) :=
     hsingle.trans (Finset.single_le_sum
@@ -1392,7 +1394,7 @@ theorem exists_covering_lower_bound_intervalTransferCLM {T : ℝ → ℝ} {M : �
         (if hu : u ∈ Ico (0 : ℝ) 1 then w ⟨u, hu⟩ else 0))
       (fun u _ ↦ mul_nonneg (Real.exp_nonneg _) (by
         by_cases hu : u ∈ Ico (0 : ℝ) 1 <;> simp [hu, hw_nn]))
-      ((hd.finite_preimage_iterate_Ico N x.1).mem_toFinset.mpr ⟨hyI, hyx⟩))
+      ((hd.finite_preimage_iterate_Ico N x.val).mem_toFinset.mpr ⟨hyI, hyx⟩))
   calc (1 / 4 : ℝ) * lam⁻¹ ^ N * Real.exp (-Mφ) ^ N
       = lam⁻¹ ^ N * (Real.exp (-Mφ) ^ N * (1 / 4 : ℝ)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hsum_ge (by positivity)

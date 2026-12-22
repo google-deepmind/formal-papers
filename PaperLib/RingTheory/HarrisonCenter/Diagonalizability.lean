@@ -15,7 +15,7 @@ parts of Harrison's structure theorem for a nondegenerate homogeneous form `f �
 
 1. **Product center algebra of a direct sum**:
    - `MvPolynomial.isNondegenerateForm_restrictedSubform`: each restricted summand
-     `restrictedSubform (s a) (linearSubst P.1 (g a))` of a direct sum decomposition of `f` is
+     `restrictedSubform (s a) (linearSubst P.val (g a))` of a direct sum decomposition of `f` is
      nondegenerate on `↥(s a)`.
    - `MvPolynomial.harrisonCenterDirectSumAlgEquiv`: canonical `k`-algebra isomorphism
      `Z(f) ≃ₐ[k] ∀ a, Z(g̃_a)`.
@@ -39,6 +39,11 @@ parts of Harrison's structure theorem for a nondegenerate homogeneous form `f �
 - `MvPolynomial.isNondegenerateForm_X_zero_sq_mul_X_one_rat`,
   `MvPolynomial.isIndecomposableForm_X_zero_sq_mul_X_one_rat`,
   `MvPolynomial.not_isDiagonalizableForm_X_zero_sq_mul_X_one_rat`
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,12 +67,12 @@ private def coordExtendLinearMap (s : Finset σ) : (↥s → k) →ₗ[k] (σ �
   map_add' _ _ := funext fun i ↦ by by_cases hi : i ∈ s <;> simp [hi]
   map_smul' _ _ := funext fun i ↦ by by_cases hi : i ∈ s <;> simp [hi]
 
-private lemma toLin'_projDiagMatrix_coordExtendLinearMap (s : Finset σ) (v : ↥s → k) :
-    Matrix.toLin' (projDiagMatrix k s) (coordExtendLinearMap k s v) =
+private lemma mulVecLin_projDiagMatrix_coordExtendLinearMap (s : Finset σ) (v : ↥s → k) :
+    Matrix.mulVecLin (projDiagMatrix k s) (coordExtendLinearMap k s v) =
       coordExtendLinearMap k s v := by
   ext i
-  simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, coordExtendLinearMap, LinearMap.coe_mk,
-    AddHom.coe_mk]
+  simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, coordExtendLinearMap,
+    LinearMap.coe_mk, AddHom.coe_mk]
   rw [Finset.sum_eq_single i]
   · by_cases hi : i ∈ s <;> simp [hi]
   · intro j _ hji; simp [Ne.symm hji]
@@ -78,36 +83,36 @@ private lemma polarForm_restrictedSubform_congr {d : ℕ} (hd : 3 ≤ d)
     {A : Type*} [Fintype A] {g : A → MvPolynomial σ k} (hg_hom : ∀ a, (g a).IsHomogeneous d)
     (hg_sum : ∑ a, g a = f) (P : Matrix.GeneralLinearGroup σ k) (s : A → Finset σ)
     (hdisj : Pairwise (fun a b ↦ Disjoint (s a) (s b)))
-    (hvars : ∀ a, (linearSubst P.1 (g a)).vars ⊆ s a) (a : A) :
+    (hvars : ∀ a, (linearSubst P.val (g a)).vars ⊆ s a) (a : A) :
     let hu := isUnit_factorial_iff_ringChar.mpr hchar
-    let f' := linearSubst P.1 f
-    let ga := restrictedSubform (s a) (linearSubst P.1 (g a))
+    let f' := linearSubst P.val f
+    let ga := restrictedSubform (s a) (linearSubst P.val (g a))
     (polarForm d hu f').compLinearMap (fun _ ↦ coordExtendLinearMap k (s a)) =
       polarForm d hu ga := by
   classical
   intro hu f' ga
   ext u
-  have hf' : ∑ b : A, linearSubst P.1 (g b) = f' := by simp [f', ← map_sum, hg_sum]
+  have hf' : ∑ b : A, linearSubst P.val (g b) = f' := by simp [f', ← map_sum, hg_sum]
   rw [MultilinearMap.compLinearMap_apply, ← hf', polarForm_sum, sum_apply,
     Finset.sum_eq_single a]
-  · have hren : rename Subtype.val ga = linearSubst P.1 (g a) :=
+  · have hren : rename Subtype.val ga = linearSubst P.val (g a) :=
       rename_restrictedSubform_of_vars_subset (hvars a)
     conv_lhs => rw [← hren]
     exact polarForm_rename_subtype hu ga u
   · intro b _ hba
     have heq_sub :
-        polarForm d hu (linearSubst P.1 (g b)) (fun t ↦ coordExtendLinearMap k (s a) (u t)) =
-          polarForm d hu (linearSubst (projDiagMatrix k (s a)) (linearSubst P.1 (g b)))
+        polarForm d hu (linearSubst P.val (g b)) (fun t ↦ coordExtendLinearMap k (s a) (u t)) =
+          polarForm d hu (linearSubst (projDiagMatrix k (s a)) (linearSubst P.val (g b)))
             (fun t ↦ coordExtendLinearMap k (s a) (u t)) := by
       conv_rhs => rw [polarForm_linearSubst, MultilinearMap.compLinearMap_apply]
-      exact congrArg (polarForm d hu (linearSubst P.1 (g b)))
-        (funext fun t ↦ (toLin'_projDiagMatrix_coordExtendLinearMap (s a) (u t)).symm)
+      exact congrArg (polarForm d hu (linearSubst P.val (g b)))
+        (funext fun t ↦ (mulVecLin_projDiagMatrix_coordExtendLinearMap (s a) (u t)).symm)
     rw [heq_sub, linearSubst_projDiagMatrix_eq_zero_of_disjoint (by omega)
-      ((hg_hom b).linearSubst P.1) (Disjoint.mono_left (hvars b) (hdisj hba)),
+      ((hg_hom b).linearSubst P.val) (Disjoint.mono_left (hvars b) (hdisj hba)),
       polarForm_zero, zero_apply]
   · exact fun ha ↦ False.elim (ha (Finset.mem_univ a))
 
-/-- Each restricted summand `restrictedSubform (s a) (linearSubst P.1 (g a))` of a direct sum
+/-- Each restricted summand `restrictedSubform (s a) (linearSubst P.val (g a))` of a direct sum
 decomposition of a nondegenerate form `f` is nondegenerate (`IsNondegenerateForm`) on its
 restricted variable set `↥(s a)`. -/
 theorem isNondegenerateForm_restrictedSubform {d : ℕ} (hd : 3 ≤ d)
@@ -117,20 +122,20 @@ theorem isNondegenerateForm_restrictedSubform {d : ℕ} (hd : 3 ≤ d)
     (P : Matrix.GeneralLinearGroup σ k) (s : A → Finset σ)
     (hdisj : Pairwise (fun a b ↦ Disjoint (s a) (s b)))
     (huniv : Finset.univ.biUnion s = Finset.univ)
-    (hvars : ∀ a, (linearSubst P.1 (g a)).vars ⊆ s a) (a : A) :
-    (restrictedSubform (s a) (linearSubst P.1 (g a))).IsNondegenerateForm := by
+    (hvars : ∀ a, (linearSubst P.val (g a)).vars ⊆ s a) (a : A) :
+    (restrictedSubform (s a) (linearSubst P.val (g a))).IsNondegenerateForm := by
   classical
   let hu := isUnit_factorial_iff_ringChar.mpr hchar
-  let f' := linearSubst P.1 f
-  let ga := restrictedSubform (s a) (linearSubst P.1 (g a))
+  let f' := linearSubst P.val f
+  let ga := restrictedSubform (s a) (linearSubst P.val (g a))
   have hga_hom : ga.IsHomogeneous d :=
-    isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.1)
-  have hf'_hom : f'.IsHomogeneous d := hf.linearSubst P.1
+    isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.val)
+  have hf'_hom : f'.IsHomogeneous d := hf.linearSubst P.val
   have hnd' : f'.IsNondegenerateForm := (isNondegenerateForm_linearSubstGLEquiv_iff P).mpr hnd
   have hnd_pol' : (polarForm d hu f').IsNondegenerate :=
     (isNondegenerateForm_iff_polarForm_isNondegenerate (by omega) hchar hf'_hom).mp hnd'
   let hsymm' := isSymmetric_polarForm d hu f'
-  have hf'_eq : ∑ b, linearSubst P.1 (g b) = f' := by simp [f', ← map_sum, hg_sum]
+  have hf'_eq : ∑ b, linearSubst P.val (g b) = f' := by simp [f', ← map_sum, hg_sum]
   let J : A → harrisonCenter hd hu hf'_hom := fun b ↦
     ⟨projDiagMatrix k (s b),
       linearSubst_projDiagMatrix_mem_harrisonCenter hd hu s hdisj hvars hf'_eq hf'_hom b⟩
@@ -144,7 +149,7 @@ theorem isNondegenerateForm_restrictedSubform {d : ℕ} (hd : 3 ≤ d)
         rw [map_sum, map_one]
         exact sum_projDiagMatrix_eq_one (R := k) hdisj huniv⟩ :
         CompleteOrthogonalIdempotents J).map eqv.toRingHom
-  let V : A → Submodule k (σ → k) := fun b ↦ LinearMap.range (J' b).1
+  let V : A → Submodule k (σ → k) := fun b ↦ LinearMap.range (J' b).val
   have hV_int : DirectSum.IsInternal V :=
     MultilinearMap.isInternal_range_of_completeOrthogonalIdempotents hJ'_comp
   have hV_orth : (polarForm d hu f').IsOrthogonalSubmodules V :=
@@ -155,20 +160,20 @@ theorem isNondegenerateForm_restrictedSubform {d : ℕ} (hd : 3 ≤ d)
   let iso : (↥(s a) → k) ≃ₗ[k] V a :=
     { toFun := fun v ↦ ⟨coordExtendLinearMap k (s a) v,
         LinearMap.mem_range.mpr ⟨coordExtendLinearMap k (s a) v, by
-          have happly : (J' a).1 = Matrix.toLin' (projDiagMatrix k (s a)) :=
+          have happly : (J' a).val = Matrix.mulVecLin (projDiagMatrix k (s a)) :=
             coe_harrisonCenterAlgEquiv_apply hd hu hf'_hom (J a)
           rw [happly]
-          exact toLin'_projDiagMatrix_coordExtendLinearMap (s a) v⟩⟩
-      invFun := fun w x ↦ w.1 x.1
+          exact mulVecLin_projDiagMatrix_coordExtendLinearMap (s a) v⟩⟩
+      invFun := fun w x ↦ w.val x.val
       left_inv := fun v ↦ funext fun ⟨i, hi⟩ ↦ dite_eq_left hi
       right_inv := fun ⟨w, hw⟩ ↦ Subtype.ext <| funext fun i ↦ by
         dsimp only
         obtain ⟨u, hu_eq⟩ := LinearMap.mem_range.mp hw
         have hu_pt : ∀ j, w j = if j ∈ s a then u j else 0 := fun j ↦ by
-          have happly : (J' a).1 = Matrix.toLin' (projDiagMatrix k (s a)) :=
+          have happly : (J' a).val = Matrix.mulVecLin (projDiagMatrix k (s a)) :=
             coe_harrisonCenterAlgEquiv_apply hd hu hf'_hom (J a)
           have := congrFun hu_eq j
-          simp only [happly, Matrix.toLin'_apply, Matrix.mulVec, dotProduct] at this
+          simp only [happly, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] at this
           rw [← this, Finset.sum_eq_single j]
           · by_cases hj : j ∈ s a <;> simp [hj]
           · intro l _ hlj; simp [Ne.symm hlj]
@@ -202,7 +207,7 @@ theorem isNondegenerateForm_restrictedSubform {d : ℕ} (hd : 3 ≤ d)
 
 /-- **Product center algebra decomposition**: for any direct sum decomposition `g` of a
 nondegenerate degree-`d` form `f` witnessed by `(P, s)`, there is a canonical `k`-algebra
-isomorphism `Z(f) ≃ₐ[k] ∀ a, Z(g̃ a)` where `g̃ a` is `linearSubst P.1 (g a)` restricted to
+isomorphism `Z(f) ≃ₐ[k] ∀ a, Z(g̃ a)` where `g̃ a` is `linearSubst P.val (g a)` restricted to
 variables `↥(s a)`. -/
 noncomputable def harrisonCenterDirectSumAlgEquiv {d : ℕ} (hd : 3 ≤ d)
     (hchar : ringChar k = 0 ∨ d < ringChar k) {f : MvPolynomial σ k} (hf : f.IsHomogeneous d)
@@ -211,19 +216,19 @@ noncomputable def harrisonCenterDirectSumAlgEquiv {d : ℕ} (hd : 3 ≤ d)
     (P : Matrix.GeneralLinearGroup σ k) (s : A → Finset σ)
     (hdisj : Pairwise (fun a b ↦ Disjoint (s a) (s b)))
     (huniv : Finset.univ.biUnion s = Finset.univ)
-    (hvars : ∀ a, (linearSubst P.1 (g a)).vars ⊆ s a) :
+    (hvars : ∀ a, (linearSubst P.val (g a)).vars ⊆ s a) :
     harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar) hf ≃ₐ[k]
       ∀ a : A, harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar)
-        (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.1)) := by
+        (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.val)) := by
   classical
   let hu := isUnit_factorial_iff_ringChar.mpr hchar
-  let f' := linearSubst P.1 f
-  let hf'_hom : f'.IsHomogeneous d := hf.linearSubst P.1
+  let f' := linearSubst P.val f
+  let hf'_hom : f'.IsHomogeneous d := hf.linearSubst P.val
   let hnd' : f'.IsNondegenerateForm := (isNondegenerateForm_linearSubstGLEquiv_iff P).mpr hnd
   let hnd_pol' : (polarForm d hu f').IsNondegenerate :=
     (isNondegenerateForm_iff_polarForm_isNondegenerate (by omega) hchar hf'_hom).mp hnd'
   let hsymm' := isSymmetric_polarForm d hu f'
-  have hf'_eq : ∑ b, linearSubst P.1 (g b) = f' := by simp [f', ← map_sum, hg_sum]
+  have hf'_eq : ∑ b, linearSubst P.val (g b) = f' := by simp [f', ← map_sum, hg_sum]
   let J : A → harrisonCenter hd hu hf'_hom := fun b ↦
     ⟨projDiagMatrix k (s b),
       linearSubst_projDiagMatrix_mem_harrisonCenter hd hu s hdisj hvars hf'_eq hf'_hom b⟩
@@ -239,22 +244,22 @@ noncomputable def harrisonCenterDirectSumAlgEquiv {d : ℕ} (hd : 3 ≤ d)
         exact sum_projDiagMatrix_eq_one (R := k) hdisj huniv⟩ :
         CompleteOrthogonalIdempotents J).map eqvA.toRingHom
   let eqvPi := (polarForm d hu f').harrisonCenterRangePiAlgEquiv hd hsymm' hnd_pol' hJ'_comp
-  let iso (a : A) : LinearMap.range (J' a).1 ≃ₗ[k] (↥(s a) → k) :=
-    { toFun := fun w x ↦ w.1 x.1
+  let iso (a : A) : LinearMap.range (J' a).val ≃ₗ[k] (↥(s a) → k) :=
+    { toFun := fun w x ↦ w.val x.val
       invFun := fun v ↦ ⟨coordExtendLinearMap k (s a) v,
         LinearMap.mem_range.mpr ⟨coordExtendLinearMap k (s a) v, by
-          have happly : (J' a).1 = Matrix.toLin' (projDiagMatrix k (s a)) :=
+          have happly : (J' a).val = Matrix.mulVecLin (projDiagMatrix k (s a)) :=
             coe_harrisonCenterAlgEquiv_apply hd hu hf'_hom (J a)
           rw [happly]
-          exact toLin'_projDiagMatrix_coordExtendLinearMap (s a) v⟩⟩
+          exact mulVecLin_projDiagMatrix_coordExtendLinearMap (s a) v⟩⟩
       left_inv := fun ⟨w, hw⟩ ↦ Subtype.ext <| funext fun i ↦ by
         dsimp only
         obtain ⟨u, hu_eq⟩ := LinearMap.mem_range.mp hw
         have hu_pt : ∀ j, w j = if j ∈ s a then u j else 0 := fun j ↦ by
-          have happly : (J' a).1 = Matrix.toLin' (projDiagMatrix k (s a)) :=
+          have happly : (J' a).val = Matrix.mulVecLin (projDiagMatrix k (s a)) :=
             coe_harrisonCenterAlgEquiv_apply hd hu hf'_hom (J a)
           have := congrFun hu_eq j
-          simp only [happly, Matrix.toLin'_apply, Matrix.mulVec, dotProduct] at this
+          simp only [happly, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] at this
           rw [← this, Finset.sum_eq_single j]
           · by_cases hj : j ∈ s a <;> simp [hj]
           · intro l _ hlj; simp [Ne.symm hlj]
@@ -264,14 +269,16 @@ noncomputable def harrisonCenterDirectSumAlgEquiv {d : ℕ} (hd : 3 ≤ d)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let factorEquiv (a : A) :
-      ((polarForm d hu f').compLinearMap fun _ ↦ (LinearMap.range (J' a).1).subtype).harrisonCenter
-          hd (hsymm'.compLinearMap (LinearMap.range (J' a).1).subtype) ≃ₐ[k]
-        harrisonCenter hd hu (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.1)) :=
-    let Θa := (polarForm d hu f').compLinearMap fun _ ↦ (LinearMap.range (J' a).1).subtype
-    let hΘa := hsymm'.compLinearMap (LinearMap.range (J' a).1).subtype
+      ((polarForm d hu f').compLinearMap
+          fun _ ↦ (LinearMap.range (J' a).val).subtype).harrisonCenter
+          hd (hsymm'.compLinearMap (LinearMap.range (J' a).val).subtype) ≃ₐ[k]
+        harrisonCenter hd hu
+          (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.val)) :=
+    let Θa := (polarForm d hu f').compLinearMap fun _ ↦ (LinearMap.range (J' a).val).subtype
+    let hΘa := hsymm'.compLinearMap (LinearMap.range (J' a).val).subtype
     let eqv1 := Θa.harrisonCenterCongrEquiv hd hΘa (iso a)
-    let Θb := polarForm d hu (restrictedSubform (s a) (linearSubst P.1 (g a)))
-    let hΘb := isSymmetric_polarForm d hu (restrictedSubform (s a) (linearSubst P.1 (g a)))
+    let Θb := polarForm d hu (restrictedSubform (s a) (linearSubst P.val (g a)))
+    let hΘb := isSymmetric_polarForm d hu (restrictedSubform (s a) (linearSubst P.val (g a)))
     have hΘ_eq : (Θa.compLinearMap fun _ ↦ (iso a).symm.toLinearMap) = Θb := by
       have h1 : (Θa.compLinearMap fun _ ↦ (iso a).symm.toLinearMap) =
           (polarForm d hu f').compLinearMap fun _ ↦ coordExtendLinearMap k (s a) := by
@@ -279,15 +286,15 @@ noncomputable def harrisonCenterDirectSumAlgEquiv {d : ℕ} (hd : 3 ≤ d)
       exact h1.trans (polarForm_restrictedSubform_congr hd hchar hg_hom hg_sum P s hdisj hvars a)
     let eqv2 : (Θa.compLinearMap fun _ ↦ (iso a).symm.toLinearMap).harrisonCenter hd
         (hΘa.compLinearMap (iso a).symm.toLinearMap) ≃ₐ[k] Θb.harrisonCenter hd hΘb :=
-      { toFun := fun φ ↦ ⟨φ.1, fun v ↦ by simpa only [hΘ_eq] using φ.2 v⟩
-        invFun := fun ψ ↦ ⟨ψ.1, fun v ↦ by simpa only [hΘ_eq] using ψ.2 v⟩
+      { toFun := fun φ ↦ ⟨φ.val, fun v ↦ by simpa only [hΘ_eq] using φ.property v⟩
+        invFun := fun ψ ↦ ⟨ψ.val, fun v ↦ by simpa only [hΘ_eq] using ψ.property v⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_mul' := fun _ _ ↦ Subtype.ext rfl
         map_add' := fun _ _ ↦ Subtype.ext rfl
-        commutes' := fun _ ↦ Subtype.ext rfl }
+        map_smul' := fun _ _ ↦ Subtype.ext rfl }
     let eqv3 := (harrisonCenterAlgEquiv hd hu
-      (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.1))).symm
+      (isHomogeneous_restrictedSubform (s a) ((hg_hom a).linearSubst P.val))).symm
     (eqv1.trans eqv2).trans eqv3
   exact ((eqvP.trans eqvA).trans eqvPi).trans (AlgEquiv.piCongrRight factorEquiv)
 
@@ -301,7 +308,7 @@ theorem isDiagonalizableForm_iff_nonempty_harrisonCenter_algEquiv_pi {d : ℕ} (
       Nonempty (harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar) hf ≃ₐ[k] (σ → k)) := by
   let hu := isUnit_factorial_iff_ringChar.mpr hchar
   refine ⟨fun ⟨P, c, hP⟩ ↦ ?_, fun ⟨Ψ⟩ ↦ ?_⟩
-  · have hndP : (linearSubst P.1 f).IsNondegenerateForm :=
+  · have hndP : (linearSubst P.val f).IsNondegenerateForm :=
       (isNondegenerateForm_linearSubstGLEquiv_iff P).mpr hnd
     rw [hP] at hndP
     have hc : ∀ i : σ, c i ≠ 0 := by
@@ -316,18 +323,18 @@ theorem isDiagonalizableForm_iff_nonempty_harrisonCenter_algEquiv_pi {d : ℕ} (
           rw [vars_X]
           exact Finset.singleton_subset_iff.mpr (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
       exact (Finset.mem_erase.mp (hsub himem)).1 rfl
-    have eqv1 : harrisonCenter hd hu hf ≃ₐ[k] harrisonCenter hd hu (hf.linearSubst P.1) :=
+    have eqv1 : harrisonCenter hd hu hf ≃ₐ[k] harrisonCenter hd hu (hf.linearSubst P.val) :=
       harrisonCenterLinearSubstGLEquiv hd hu P hf
     have eqv2 :
-        harrisonCenter hd hu (hf.linearSubst P.1) ≃ₐ[k]
+        harrisonCenter hd hu (hf.linearSubst P.val) ≃ₐ[k]
           harrisonCenter hd hu (isHomogeneous_sum_C_mul_X_pow d c) :=
-      { toFun := fun A ↦ ⟨A.1, by simpa only [mem_harrisonCenter_iff, hP] using A.2⟩
-        invFun := fun B ↦ ⟨B.1, by simpa only [mem_harrisonCenter_iff, hP] using B.2⟩
+      { toFun := fun A ↦ ⟨A.val, by simpa only [mem_harrisonCenter_iff, hP] using A.property⟩
+        invFun := fun B ↦ ⟨B.val, by simpa only [mem_harrisonCenter_iff, hP] using B.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_mul' := fun _ _ ↦ Subtype.ext rfl
         map_add' := fun _ _ ↦ Subtype.ext rfl
-        commutes' := fun _ ↦ Subtype.ext rfl }
+        map_smul' := fun _ _ ↦ Subtype.ext rfl }
     have eqv3 :
         harrisonCenter hd hu (isHomogeneous_sum_C_mul_X_pow d c) ≃ₐ[k] (σ → k) :=
       harrisonCenterDiagonalAlgEquiv hd hchar hc
@@ -345,17 +352,17 @@ theorem isDiagonalizableForm_iff_nonempty_harrisonCenter_algEquiv_pi {d : ℕ} (
     let eqvA := harrisonCenterAlgEquiv hd hu hf
     let e' : σ → Θ.harrisonCenter hd hΘ := fun i ↦ eqvA (e i)
     have he' : CompleteOrthogonalIdempotents e' := he.map eqvA.toRingHom
-    let V : σ → Submodule k (σ → k) := fun i ↦ LinearMap.range (e' i).1
+    let V : σ → Submodule k (σ → k) := fun i ↦ LinearMap.range (e' i).val
     have hV : DirectSum.IsInternal V :=
       MultilinearMap.isInternal_range_of_completeOrthogonalIdempotents he'
     have hfin_ge : ∀ i : σ, 1 ≤ Module.finrank k (V i) := by
       intro i
-      have hne' : (e' i).1 ≠ 0 := fun h0 ↦
+      have hne' : (e' i).val ≠ 0 := fun h0 ↦
         he_ne i (eqvA.injective (by ext : 1; simpa [e'] using h0))
-      obtain ⟨x, hx⟩ : ∃ x : σ → k, (e' i).1 x ≠ 0 := by
+      obtain ⟨x, hx⟩ : ∃ x : σ → k, (e' i).val x ≠ 0 := by
         by_contra! hall
         exact hne' (LinearMap.ext hall)
-      have _ : Nontrivial (V i) := ⟨⟨(e' i).1 x, LinearMap.mem_range_self _ x⟩, 0,
+      have _ : Nontrivial (V i) := ⟨⟨(e' i).val x, LinearMap.mem_range_self _ x⟩, 0,
         fun h0 ↦ hx (congrArg Subtype.val h0)⟩
       exact Nat.succ_le_of_lt Module.finrank_pos
     have hfin_sum : ∑ i : σ, Module.finrank k (V i) = ∑ _i : σ, 1 := by
@@ -372,7 +379,7 @@ theorem isDiagonalizableForm_iff_nonempty_harrisonCenter_algEquiv_pi {d : ℕ} (
         (Finset.mem_univ i)).symm
     let _ (i : σ) : Unique (Fin (Module.finrank k (V i))) :=
       ⟨⟨⟨0, by rw [hfin_one i]; exact Nat.zero_lt_one⟩⟩, fun a ↦ by
-        have h1 : (a : ℕ) < 1 := hfin_one i ▸ a.2
+        have h1 : (a : ℕ) < 1 := hfin_one i ▸ a.isLt
         exact Fin.ext (by change (a : ℕ) = 0; omega)⟩
     let b : ∀ i : σ, Module.Basis (Fin (Module.finrank k (V i))) k (V i) :=
       fun i ↦ Module.finBasis k (V i)
@@ -386,46 +393,46 @@ theorem isDiagonalizableForm_iff_nonempty_harrisonCenter_algEquiv_pi {d : ℕ} (
       rw [hcol]
       exact B.linearIndependent.comp ψ.symm ψ.symm.injective
     let P : Matrix.GeneralLinearGroup σ k := (Matrix.linearIndependent_col_iff_isUnit.mp hP_li).unit
-    have hconj : ∀ i : σ, (e i).1 * P.1 = P.1 * projDiagMatrix k {i} := by
+    have hconj : ∀ i : σ, (e i).val * P.val = P.val * projDiagMatrix k {i} := by
       intro i
       ext r j
-      have hmul_lhs : ((e i).1 * P.1) r j = (Matrix.toLin' (e i).1 (B (ψ.symm j))) r := by
-        simp [Matrix.mul_apply, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, P, Pmat]
-      have hmem_col : B (ψ.symm j) ∈ V (ψ.symm j).1 := by
+      have hmul_lhs : ((e i).val * P.val) r j = (Matrix.mulVecLin (e i).val (B (ψ.symm j))) r := by
+        simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, P, Pmat]
+      have hmem_col : B (ψ.symm j) ∈ V (ψ.symm j).fst := by
         rw [DirectSum.IsInternal.collectedBasis_coe]
-        exact (b (ψ.symm j).1 (ψ.symm j).2).2
+        exact (b (ψ.symm j).fst (ψ.symm j).snd).property
       rw [hmul_lhs]
       by_cases hji : j = i
       · subst hji
-        have hfst : (ψ.symm j).1 = j := rfl
-        have hidem : (e' j).1 (B (ψ.symm j)) = B (ψ.symm j) := by
+        have hfst : (ψ.symm j).fst = j := rfl
+        have hidem : (e' j).val (B (ψ.symm j)) = B (ψ.symm j) := by
           rw [hfst] at hmem_col
           exact (LinearMap.IsIdempotentElem.mem_range_iff
             ((he'.idem j).map (Θ.harrisonCenter hd hΘ).val.toRingHom)).mp hmem_col
-        change (e' j).1 (B (ψ.symm j)) r = (P.1 * projDiagMatrix k {j}) r j
+        change (e' j).val (B (ψ.symm j)) r = (P.val * projDiagMatrix k {j}) r j
         rw [hidem, Matrix.mul_apply, Finset.sum_eq_single j]
         · simp [P, Pmat]
         · intro l _ hlj; simp [projDiagMatrix_apply, hlj]
         · exact fun hj ↦ False.elim (hj (Finset.mem_univ j))
-      · have hfst : (ψ.symm j).1 = j := rfl
-        have hortho : (e' i).1 (B (ψ.symm j)) = 0 := by
+      · have hfst : (ψ.symm j).fst = j := rfl
+        have hortho : (e' i).val (B (ψ.symm j)) = 0 := by
           rw [hfst] at hmem_col
           obtain ⟨z, hz⟩ := hmem_col
           rw [← hz]
-          change ((e' i).1 * (e' j).1) z = 0
-          have hm := congrArg (fun x : Θ.harrisonCenter hd hΘ ↦ x.1 z) (he'.ortho (Ne.symm hji))
+          change ((e' i).val * (e' j).val) z = 0
+          have hm := congrArg (fun x : Θ.harrisonCenter hd hΘ ↦ x.val z) (he'.ortho (Ne.symm hji))
           simpa using hm
-        change (e' i).1 (B (ψ.symm j)) r = (P.1 * projDiagMatrix k {i}) r j
+        change (e' i).val (B (ψ.symm j)) r = (P.val * projDiagMatrix k {i}) r j
         rw [hortho, Pi.zero_apply, Matrix.mul_apply, Finset.sum_eq_single j]
         · simp [hji]
         · intro l _ hlj; simp [projDiagMatrix_apply, hlj]
         · exact fun hj ↦ False.elim (hj (Finset.mem_univ j))
-    have hvars : ∀ i : σ, (linearSubst P.1 (linearSubst (e i).1 f)).vars ⊆ {i} := by
+    have hvars : ∀ i : σ, (linearSubst P.val (linearSubst (e i).val f)).vars ⊆ {i} := by
       intro i
       rw [← linearSubst_mul_apply, hconj i, linearSubst_mul_apply]
-      exact vars_linearSubst_projDiagMatrix_subset {i} (linearSubst P.1 f)
+      exact vars_linearSubst_projDiagMatrix_subset {i} (linearSubst P.val f)
     choose c hc using fun i : σ ↦
-      exists_eq_C_mul_X_pow_of_vars_subset_singleton ((hf.linearSubst (e i).1).linearSubst P.1)
+      exists_eq_C_mul_X_pow_of_vars_subset_singleton ((hf.linearSubst (e i).val).linearSubst P.val)
         (hvars i)
     refine ⟨P, c, ?_⟩
     have hsum := sum_linearSubst_of_completeOrthogonalIdempotents hd hu hf he
@@ -490,18 +497,18 @@ private lemma eq_zero_or_one_of_isIdempotentElem_X_zero_sq_mul_X_one_rat
     rw [pderiv_comm, hp01]
   have hp11 : pderiv (1 : Fin 2) (pderiv (1 : Fin 2) h) = 0 := by
     simp [h]
-  have hmem := (mem_harrisonCenter_iff _ _ _).mp E.2
+  have hmem := (mem_harrisonCenter_iff _ _ _).mp E.property
   have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) ℚ) ↦ M 0 1) hmem
-  change (TauCeti.hessian pderiv h * E.1.map (C : ℚ →+* MvPolynomial (Fin 2) ℚ)) 0 1 =
-      (E.1ᵀ.map (C : ℚ →+* MvPolynomial (Fin 2) ℚ) * TauCeti.hessian pderiv h) 0 1 at h01
+  change (TauCeti.hessian pderiv h * E.val.map (C : ℚ →+* MvPolynomial (Fin 2) ℚ)) 0 1 =
+      (E.valᵀ.map (C : ℚ →+* MvPolynomial (Fin 2) ℚ) * TauCeti.hessian pderiv h) 0 1 at h01
   simp only [Matrix.mul_apply, Fin.sum_univ_two, TauCeti.hessian_apply, Matrix.map_apply,
     Matrix.transpose_apply, hp00, hp01, hp11, mul_zero, add_zero] at h01
-  have hE01 : E.1 0 1 = 0 := by
+  have hE01 : E.val 0 1 = 0 := by
     have hev := congrArg (eval ![0, 1]) h01
     simp only [map_add, map_mul, map_ofNat, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
       eval_C, mul_zero, zero_mul, add_zero, mul_one] at hev
     linarith
-  have hEdiag : E.1 1 1 = E.1 0 0 := by
+  have hEdiag : E.val 1 1 = E.val 0 0 := by
     have hev := congrArg (eval ![1, 0]) h01
     simp only [map_add, map_mul, map_ofNat, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
       eval_C, mul_zero, zero_mul, zero_add, mul_one] at hev
@@ -511,19 +518,19 @@ private lemma eq_zero_or_one_of_isIdempotentElem_X_zero_sq_mul_X_one_rat
   have hm10 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℚ ↦ M 1 0) hidem
   simp only [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hE01, zero_mul, add_zero,
     hEdiag] at hm00 hm10
-  have hcase : E.1 0 0 = 0 ∨ E.1 0 0 = 1 := by
-    have hfac : E.1 0 0 * (E.1 0 0 - 1) = 0 := by rw [mul_sub, mul_one, hm00, sub_self]
+  have hcase : E.val 0 0 = 0 ∨ E.val 0 0 = 1 := by
+    have hfac : E.val 0 0 * (E.val 0 0 - 1) = 0 := by rw [mul_sub, mul_one, hm00, sub_self]
     rcases mul_eq_zero.mp hfac with hz | h1
     · exact Or.inl hz
     · exact Or.inr (sub_eq_zero.mp h1)
   rcases hcase with h0 | h1
   · left
-    have hE10 : E.1 1 0 = 0 := by
+    have hE10 : E.val 1 0 = 0 := by
       rw [h0, mul_zero, zero_mul, add_zero] at hm10
       exact hm10.symm
     ext i j; fin_cases i <;> fin_cases j <;> simp [h0, hE01, hE10, hEdiag]
   · right
-    have hE10 : E.1 1 0 = 0 := by
+    have hE10 : E.val 1 0 = 0 := by
       rw [h1, mul_one, one_mul] at hm10
       linarith
     ext i j; fin_cases i <;> fin_cases j <;> simp [h1, hE01, hE10, hEdiag]

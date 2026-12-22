@@ -59,6 +59,11 @@ pigeonhole bounds on partitions into independent distance-dominating sets, and i
   `SimpleGraph.exists_isIndepIsolatingSet_of_finite`.
 - **Witnesses**: concrete witnesses on `pathGraph 4`, `⊤ : SimpleGraph (Fin 2)`, `cycleGraph 5`,
   and `⊥ : SimpleGraph (Fin 2)`.
+
+## References
+
+* Wayne Goddard, Sonwabile Mafunda, *A Note on Distance-Fall Colorings*, arXiv:2508.21232 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

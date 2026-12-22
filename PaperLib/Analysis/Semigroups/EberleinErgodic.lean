@@ -41,6 +41,12 @@ and concrete positive and negative witnesses.
 * `OperatorSemigroups.exists_eberleinProj_id_real`,
   `OperatorSemigroups.exists_rightShift_lpOne_not_relWeakCompact_and_not_tendsto`:
   positive witness on `ℝ` and negative witness via the right shift on `ℓ¹(ℕ)`.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Collective order boundedness of
+  sets of operators between ordered vector spaces*, arXiv:2410.17030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -304,9 +310,9 @@ private lemma fixed_of_clusterPt_weak {𝒮 : Set (X →L[ℝ] X)}
   let C : OpSemigroupElem 𝒮 := ⟨CN, hCN_mem⟩
   let u : OpSemigroupElem 𝒮 → WeakSpace ℝ X := fun S ↦ toWeakSpace ℝ X (S.val x)
   have heval1 : Continuous (fun z : WeakSpace ℝ X ↦ f ((toWeakSpace ℝ X).symm z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ X).flip f
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) f
   have heval2 : Continuous (fun z : WeakSpace ℝ X ↦ f (R ((toWeakSpace ℝ X).symm z))) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ X).flip (f.comp R)
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) (f.comp R)
   let V : Set (WeakSpace ℝ X) :=
     {z | |f ((toWeakSpace ℝ X).symm z) - f y| < δ / 3 ∧
       |f (R ((toWeakSpace ℝ X).symm z)) - f (R y)| < δ / 3}
@@ -740,7 +746,7 @@ private lemma norm_lpOneRightShift_mk (x : lp (fun _ : ℕ ↦ ℝ) 1) :
     simpa only [ENNReal.toReal_one, Real.rpow_one] using (lpOneRightShift_mem x).summable hp
   have h1 : ‖(⟨lpOneRightShiftFun x, lpOneRightShift_mem x⟩ : lp (fun _ : ℕ ↦ ℝ) 1)‖ =
       ∑' i : ℕ, ‖lpOneRightShiftFun x i‖ := by
-    simpa only [ENNReal.toReal_one, Real.rpow_one] using
+    simpa only [ENNReal.toReal_one, Real.rpow_one, lp.coe_mk] using
       lp.norm_rpow_eq_tsum hp (⟨lpOneRightShiftFun x, lpOneRightShift_mem x⟩ : lp (fun _ : ℕ ↦ ℝ) 1)
   have h2 : ‖x‖ = ∑' i : ℕ, ‖x i‖ := by
     simpa only [ENNReal.toReal_one, Real.rpow_one] using lp.norm_rpow_eq_tsum hp x
@@ -749,11 +755,9 @@ private lemma norm_lpOneRightShift_mk (x : lp (fun _ : ℕ ↦ ℝ) 1) :
 private def lpOneRightShift : lp (fun _ : ℕ ↦ ℝ) 1 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 1 :=
   LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨lpOneRightShiftFun x, lpOneRightShift_mem x⟩
-      map_add' := fun x y ↦ Subtype.ext (funext fun n ↦ by
-        change lpOneRightShiftFun (x + y) n = lpOneRightShiftFun x n + lpOneRightShiftFun y n
+      map_add' := fun x y ↦ lp.ext (funext fun n ↦ by
         rcases n with _ | n <;> simp [lpOneRightShiftFun])
-      map_smul' := fun c x ↦ Subtype.ext (funext fun n ↦ by
-        change lpOneRightShiftFun (c • x) n = c • lpOneRightShiftFun x n
+      map_smul' := fun c x ↦ lp.ext (funext fun n ↦ by
         rcases n with _ | n <;> simp [lpOneRightShiftFun]) }
     1 (fun x ↦ by rw [one_mul]; exact (norm_lpOneRightShift_mk x).le)
 
@@ -773,7 +777,7 @@ private def lpOneSumFunctional : lp (fun _ : ℕ ↦ ℝ) 1 →L[ℝ] ℝ :=
     { toFun := fun x ↦ ∑' n : ℕ, x n
       map_add' := fun x y ↦ (lp.memℓp x).summable_of_one.tsum_add (lp.memℓp y).summable_of_one
       map_smul' := fun c x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         exact tsum_mul_left }
     1 (fun x ↦ by
       rw [one_mul]; have hp : (0 : ℝ) < (1 : ℝ≥0∞).toReal := by norm_num
@@ -804,7 +808,7 @@ theorem exists_rightShift_lpOne_not_relWeakCompact_and_not_tendsto :
   let c : ℕ → E₁ := fun n ↦ ((n : ℝ)⁻¹) • ∑ j ∈ Finset.range n, (lpOneRightShift ^ j) e₀
   have hc_apply : ∀ n i : ℕ, c n i = if i < n then (n : ℝ)⁻¹ else 0 := fun n i ↦ by
     have h1 : c n i = (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, ((lpOneRightShift ^ j) e₀) i := by
-      dsimp only [c]; simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.coeFn_sum,
+      dsimp only [c]; simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sum,
         Finset.sum_apply]
     rw [h1]; split_ifs with hi
     · rw [Finset.sum_eq_single i]
@@ -851,7 +855,7 @@ theorem exists_rightShift_lpOne_not_relWeakCompact_and_not_tendsto :
         { toFun := fun x ↦ x i, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
         1 (fun x ↦ by rw [one_mul]; exact lp.norm_apply_le_norm (by norm_num) x i)
       have hevi_cont : Continuous (fun z : WeakSpace ℝ E₁ ↦ evi ((toWeakSpace ℝ E₁).symm z)) :=
-        WeakBilin.eval_continuous (topDualPairing ℝ E₁).flip evi
+        LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E₁) evi
       have hcl_i : ClusterPt (p i) (Filter.map (fun n : ℕ ↦ c (n + 1) i) Filter.atTop) := by
         have hmap := (hp_eq ▸ hcl).map (hevi_cont.continuousAt (x := toWeakSpace ℝ E₁ p))
           Filter.tendsto_map
@@ -860,7 +864,7 @@ theorem exists_rightShift_lpOne_not_relWeakCompact_and_not_tendsto :
       exact eq_of_nhds_neBot (hcl_i.mono ((hc_coord_zero i).comp (tendsto_add_atTop_nat 1)))
     have hphi_cont : Continuous (fun z : WeakSpace ℝ E₁ ↦
         lpOneSumFunctional ((toWeakSpace ℝ E₁).symm z)) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ E₁).flip lpOneSumFunctional
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E₁) lpOneSumFunctional
     have hcl_sum : ClusterPt (lpOneSumFunctional p)
         (Filter.map (fun n : ℕ ↦ lpOneSumFunctional (c (n + 1))) Filter.atTop) := by
       have hmap := (hp_eq ▸ hcl).map (hphi_cont.continuousAt (x := toWeakSpace ℝ E₁ p))

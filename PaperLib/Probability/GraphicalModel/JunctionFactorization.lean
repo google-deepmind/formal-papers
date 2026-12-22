@@ -63,6 +63,11 @@ and distance-chordal undirected Markov fields on discrete product spaces:
 - `ProbabilityTheory.pathThreeChainDist`, `ProbabilityTheory.diamondMarkovDist`,
   `ProbabilityTheory.c4RingDist`,
   `ProbabilityTheory.not_exists_tree_singleton_factorization_c4RingDist`
+
+## References
+
+* Bert Wuyts, Jan Sieber, *Mean-field models of dynamics on networks via moment closure: an
+  automated procedure*, arXiv:2111.07643 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,7 +156,7 @@ by the maximal `d`-cliques `(G.graphPower d).maximalCliquesFinset`. -/
 theorem IsDistChordal.exists_isJunctionTree_on_maximalCliques [Fintype V] {G : SimpleGraph V}
     {d : ℕ} (h : G.IsDistChordal d) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ (G.graphPower d).maximalCliquesFinset},
-      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.1 : Set V)) :=
+      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.val : Set V)) :=
   (isDistChordal_iff.mp h).exists_isJunctionTree_on_maximalCliques
 
 /-- Every finite `d`-chordal graph admits a finite junction tree for `G.graphPower d`. -/
@@ -222,9 +227,9 @@ theorem IsTreeDecomposition.biUnion_sector_inter_compl (hTD : G.IsTreeDecomposit
     rcases Set.mem_iUnion₂.mp hz₂ with ⟨b, hbS, hzb⟩
     obtain ⟨p⟩ := hTD.preconnected_fiber z ⟨a, hza⟩ ⟨b, hzb⟩
     obtain ⟨x, y, hxy, hxS, hyS⟩ := exists_adj_mem_notMem_walk
-      (S := {t : {t : I | z ∈ bag t} | t.1 ∈ hTD.isTree.sector o l}) p haS hbS
+      (S := {t : {t : I | z ∈ bag t} | t.val ∈ hTD.isTree.sector o l}) p haS hbS
     obtain ⟨hxl, hypar⟩ := hTD.isTree.eq_of_adj_sector_notMem_root hxy hxS hyS
-    exact ⟨hypar ▸ y.2, hxl ▸ x.2⟩
+    exact ⟨hypar ▸ y.property, hxl ▸ x.property⟩
   · exact ⟨Set.mem_biUnion (hTD.isTree.self_mem_sector o l) hlz,
       Set.mem_biUnion (hTD.isTree.notMem_sector_of_isChild (hTD.isTree.isChild_treeParent hl)) hp⟩
 
@@ -507,10 +512,10 @@ theorem IsGlobalMarkov.exists_junctionTree_factorization_of_isChordal {G : Simpl
     (hchord : G.IsChordal) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     (hGM : IsGlobalMarkov G (configCondIndep hp)) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      G.IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           (∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x) *
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x) *
             p x =
           ∏ C ∈ G.maximalCliquesFinset, cylinderMarginal p (C : Set V) x := by
   obtain ⟨T, hJT⟩ := hchord.exists_isJunctionTree_on_maximalCliques
@@ -527,11 +532,11 @@ theorem IsGlobalMarkov.exists_junctionTree_div_factorization_of_isChordal {G : S
     (hchord : G.IsChordal) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p) (hpos : ∀ y, 0 < p y)
     (hGM : IsGlobalMarkov G (configCondIndep hp)) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      G.IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           p x = (∏ C ∈ G.maximalCliquesFinset, cylinderMarginal p (C : Set V) x) /
             ∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x := by
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x := by
   obtain ⟨T, hJT, hmul⟩ := hGM.exists_junctionTree_factorization_of_isChordal hchord hp
   refine ⟨T, hJT, fun [Fintype T.edgeSet] x ↦ (eq_div_iff ?_).mpr ((mul_comm _ _).trans (hmul x))⟩
   exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ (cylinderMarginal_pos_of_pos hpos _ x).ne'
@@ -542,10 +547,10 @@ theorem IsPairwiseMarkov.exists_junctionTree_factorization_of_isChordal_of_pos
     {G : SimpleGraph V} (hchord : G.IsChordal) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     (hpos : ∀ y, 0 < p y) (hPM : IsPairwiseMarkov G (configCondIndep hp)) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      G.IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           (∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x) *
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x) *
             p x =
           ∏ C ∈ G.maximalCliquesFinset, cylinderMarginal p (C : Set V) x :=
   ((isGlobalMarkov_configCondIndep_iff_isPairwiseMarkov_of_pos G hp hpos).mpr
@@ -556,10 +561,10 @@ theorem HasPosCliqueFactorization.exists_junctionTree_factorization_of_isChordal
     {G : SimpleGraph V} (hchord : G.IsChordal) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     (hfac : HasPosCliqueFactorization G p) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ G.maximalCliquesFinset},
-      G.IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      G.IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           (∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x) *
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x) *
             p x =
           ∏ C ∈ G.maximalCliquesFinset, cylinderMarginal p (C : Set V) x :=
   (hfac.isGlobalMarkov hp).exists_junctionTree_factorization_of_isChordal hchord hp
@@ -572,10 +577,10 @@ theorem IsGlobalMarkov.exists_distChordal_junctionTree_factorization {G : Simple
     (hchord : G.IsDistChordal d) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     (hGM : IsGlobalMarkov (G.graphPower d) (configCondIndep hp)) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ (G.graphPower d).maximalCliquesFinset},
-      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           (∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x) *
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x) *
             p x =
           ∏ C ∈ (G.graphPower d).maximalCliquesFinset, cylinderMarginal p (C : Set V) x :=
   hGM.exists_junctionTree_factorization_of_isChordal (SimpleGraph.isDistChordal_iff.mp hchord) hp
@@ -586,11 +591,11 @@ theorem IsGlobalMarkov.exists_distChordal_junctionTree_div_factorization {G : Si
     {d : ℕ} (hchord : G.IsDistChordal d) {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     (hpos : ∀ y, 0 < p y) (hGM : IsGlobalMarkov (G.graphPower d) (configCondIndep hp)) :
     ∃ T : SimpleGraph {C : Finset V // C ∈ (G.graphPower d).maximalCliquesFinset},
-      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.1 : Set V)) ∧
+      (G.graphPower d).IsJunctionTree T (fun C ↦ (C.val : Set V)) ∧
         ∀ [Fintype T.edgeSet] (x : ∀ v, α v),
           p x = (∏ C ∈ (G.graphPower d).maximalCliquesFinset, cylinderMarginal p (C : Set V) x) /
             ∏ e ∈ T.edgeFinset,
-              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.1 : Set V)) e) x :=
+              cylinderMarginal p (SimpleGraph.edgeBagSep (fun C ↦ (C.val : Set V)) e) x :=
   hGM.exists_junctionTree_div_factorization_of_isChordal
     (SimpleGraph.isDistChordal_iff.mp hchord) hp hpos
 

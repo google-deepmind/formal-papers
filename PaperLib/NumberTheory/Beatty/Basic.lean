@@ -37,6 +37,11 @@ Fraenkel's one-parameter family of complementary irrational Beatty pairs, and th
   `Beatty.irrational_fraenkelAlpha`, `Beatty.irrational_fraenkelBeta`,
   `Beatty.natSeq_fraenkelBeta`, `Beatty.natSeq_fraenkelAlpha_eq_mex`: specialization to the golden
   ratio, irrationality, Hölder conjugacy, shift relation, and recursive mex characterization.
+
+## References
+
+* F. Michel Dekking, *Sumsets and fixed points of substitutions*, arXiv:2105.04959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -706,7 +711,7 @@ theorem mexGap_two_witness : Nat.mexGap 2 {0, 2, 3} = 5 := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hu
     rcases hu with rfl | rfl | rfl <;> omega
   · intro k hk
-    interval_cases k
+    rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl
     · exact ⟨0, by simp, by omega, by omega⟩
     · exact ⟨0, by simp, by omega, by omega⟩
     · exact ⟨2, by simp, by omega, by omega⟩

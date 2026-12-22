@@ -81,7 +81,7 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
     {A B : Set (EuclideanSpace ℝ (Fin (m + 1)))}
     (hA_meas : MeasurableSet A) (hA_fin : volume A ≠ ⊤)
     (hwB_fin : (∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-      Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+      Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
       ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))) ≠ ⊤)
     {R M : ℝ} (hR : 0 ≤ R) (_hM : 0 ≤ M)
     {h : EuclideanSpace ℝ (Fin (m + 1)) → ℂ}
@@ -90,7 +90,7 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
     (hh_suppBall : ∀ ξ, R < ‖ξ‖ → h ξ = 0)
     (hh_bdd : ∀ ξ, ‖h ξ‖ ≤ M) :
     let wB : ℝ≥0∞ := ∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1,
-      Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+      Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
       ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin (m + 1)))
     ∫ x, ‖(𝓕⁻ h) x‖ ^ 2 ≤
       C₁ * Real.exp (4 * C₁ * polarConst (m + 1) *
@@ -130,7 +130,7 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
       (hh_memLp.toLp h))).norm.integrable_sq
     exact h1.congr (by filter_upwards [hinv_ae] with x hx; rw [hx])
   -- Markov's inequality on the unit sphere: U = {u | ediam_u(B) ≤ 2 * wB} has σ U ≥ 1/2
-  let dB : sphere (0 : E) 1 → ℝ≥0∞ := fun u ↦ Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' B)
+  let dB : sphere (0 : E) 1 → ℝ≥0∞ := fun u ↦ Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' B)
   have hdB_meas : Measurable dB := measurable_ediam_proj B
   let U : Set (sphere (0 : E) 1) := {u | dB u ≤ 2 * wB}
   have hU_meas : MeasurableSet U := measurableSet_le hdB_meas measurable_const
@@ -195,21 +195,21 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
   have hslice_u : ∀ u ∈ U,
       ∫ x : E, Real.exp (-t (x, u)) * ‖g x‖ ^ 2 ≤ C₁ * ∫ x in Aᶜ, ‖g x‖ ^ 2 := by
     intro u hu
-    -- Build orthonormal basis b of E with b 0 = u.1
+    -- Build orthonormal basis b of E with b 0 = u.val
     have hu_orth : Orthonormal ℝ (({(0 : Fin (m + 1))} : Set (Fin (m + 1))).domRestrict
-        fun _ ↦ u.1) := by
+        fun _ ↦ u.val) := by
       rw [orthonormal_iff_ite]
       intro i j
-      have hi : i.1 = 0 := i.2
-      have hj : j.1 = 0 := j.2
+      have hi : i.val = 0 := i.property
+      have hj : j.val = 0 := j.property
       have hij : i = j := Subtype.ext (hi.trans hj.symm)
       subst hij
       simp only [Set.domRestrict_apply, ↓reduceIte, real_inner_self_eq_norm_sq]
-      have hnorm : ‖u.1‖ = 1 := by simp
+      have hnorm : ‖u.val‖ = 1 := by simp
       rw [hnorm, one_pow]
     obtain ⟨b, hb⟩ := hu_orth.exists_orthonormalBasis_extension_of_card_eq
       (by simp [E])
-    have hb0 : b 0 = u.1 := hb 0 rfl
+    have hb0 : b 0 = u.val := hb 0 rfl
     -- Measure-preserving slicing map Ψ : ℝ × (Fin m → ℝ) → E
     let eFin : ℝ × (Fin m → ℝ) ≃ᵐ (Fin (m + 1) → ℝ) :=
       (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) ↦ ℝ) 0).symm
@@ -230,9 +230,9 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
       simp only [dotProduct, star_trivial, Fin.sum_univ_succ, eFin,
         MeasurableEquiv.piFinSuccAbove_symm_apply]
       simp [mul_comm]
-    have hΨ_u_inner : ∀ (t' : ℝ) (η : Fin m → ℝ), ⟪u.1, Ψ (t', η)⟫_ℝ = t' := by
+    have hΨ_u_inner : ∀ (t' : ℝ) (η : Fin m → ℝ), ⟪u.val, Ψ (t', η)⟫_ℝ = t' := by
       intro t' η
-      have hu_eq : u.1 = Ψ (1, 0) := by
+      have hu_eq : u.val = Ψ (1, 0) := by
         dsimp only [Ψ, eFin]
         rw [← hb0, ← b.repr.symm_apply_apply (b 0)]
         congr 1
@@ -242,9 +242,9 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
         · simp [b.repr_self, Fin.succ_ne_zero]
       rw [hu_eq, hΨ_inner]
       simp
-    have hΨ_add_u : ∀ (s r : ℝ) (y : Fin m → ℝ), Ψ (s, y) + r • u.1 = Ψ (s + r, y) := by
+    have hΨ_add_u : ∀ (s r : ℝ) (y : Fin m → ℝ), Ψ (s, y) + r • u.val = Ψ (s + r, y) := by
       intro s r y
-      have hu_eq : u.1 = Ψ (1, 0) := by
+      have hu_eq : u.val = Ψ (1, 0) := by
         dsimp only [Ψ, eFin]
         rw [← hb0, ← b.repr.symm_apply_apply (b 0)]
         congr 1
@@ -270,7 +270,7 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
       ((hu : dB u ≤ 2 * wB).trans_lt
         (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hwB_fin.lt_top)).ne
     obtain ⟨Iu, hIu_meas, hIu_sub, hIu_vol⟩ :=
-      exists_measurable_superset_volume_eq_ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' B) hdB_fin
+      exists_measurable_superset_volume_eq_ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' B) hdB_fin
     have hIu_fin : volume Iu ≠ ⊤ := by rwa [hIu_vol]
     -- Define slices A_{u, y} and partial Fourier transform H_{u, y}
     let Ay : (Fin m → ℝ) → Set ℝ := fun y ↦ {s : ℝ | Ψ (s, y) ∈ A}
@@ -279,7 +279,7 @@ private lemma nazarov_jaming_meanWidth_clipped {m : ℕ}
     have hAy_len : ∀ s y, lineSectionLen A (Ψ (s, y)) u = volume (Ay y) := by
       intro s y
       rw [lineSectionLen_def]
-      have hset : {r : ℝ | Ψ (s, y) + r • u.1 ∈ A} = (fun r : ℝ ↦ r + s) ⁻¹' Ay y := by
+      have hset : {r : ℝ | Ψ (s, y) + r • u.val ∈ A} = (fun r : ℝ ↦ r + s) ⁻¹' Ay y := by
         ext r; simp only [Ay, mem_ofPred_eq, mem_preimage, hΨ_add_u, add_comm]
       rw [hset]
       exact (measurePreserving_add_right volume s).measure_preimage (hAy_meas y).nullMeasurableSet
@@ -701,7 +701,7 @@ private theorem nazarov_jaming_meanWidth_one_sided {d : ℕ} (hd : 0 < d) :
       ∀ {A B : Set (EuclideanSpace ℝ (Fin d))},
         MeasurableSet A → MeasurableSet B → volume A ≠ ⊤ →
         (∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-          Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+          Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) ≠ ⊤ →
         ∀ f : Lp (α := EuclideanSpace ℝ (Fin d)) ℂ 2 volume,
           (∀ᵐ ξ ∂volume, ξ ∉ B → (Lp.fourierTransformₗᵢ _ ℂ f) ξ = 0) →
@@ -709,7 +709,7 @@ private theorem nazarov_jaming_meanWidth_one_sided {d : ℕ} (hd : 0 < d) :
             C * Real.exp (C *
               (volume A ^ (1 / (d : ℝ)) *
                 ∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-                  Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+                  Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
                   ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).toReal) *
               ∫ x in Aᶜ, ‖f x‖ ^ 2 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
@@ -719,7 +719,7 @@ private theorem nazarov_jaming_meanWidth_one_sided {d : ℕ} (hd : 0 < d) :
   refine ⟨C, hC, fun {A B} hA_meas hB_meas hA_fin hwB_fin f hB_supp ↦ ?_⟩
   let E := EuclideanSpace ℝ (Fin (m + 1))
   let wB : ℝ≥0∞ := ∫⁻ u : sphere (0 : E) 1,
-    Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+    Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
     ∂TauCeti.Probability.uniformSphereMeasure E
   let F : Lp (α := E) ℂ 2 volume := Lp.fourierTransformₗᵢ E ℂ f
   let Fraw : E → ℂ := (Lp.aestronglyMeasurable F).mk F
@@ -923,14 +923,14 @@ private theorem nazarov_jaming_meanWidth_two_sided {d : ℕ} (hd : 0 < d) :
       ∀ {A B : Set (EuclideanSpace ℝ (Fin d))},
         MeasurableSet A → MeasurableSet B → volume A ≠ ⊤ →
         (∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-          Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+          Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) ≠ ⊤ →
         ∀ f : Lp (α := EuclideanSpace ℝ (Fin d)) ℂ 2 volume,
           ∫ x, ‖f x‖ ^ 2 ≤
             C * Real.exp (C *
               (volume A ^ (1 / (d : ℝ)) *
                 ∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-                  Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+                  Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
                   ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).toReal) *
               ((∫ x in Aᶜ, ‖f x‖ ^ 2) +
                 ∫ ξ in Bᶜ, ‖(Lp.fourierTransformₗᵢ _ ℂ f) ξ‖ ^ 2) := by
@@ -938,7 +938,7 @@ private theorem nazarov_jaming_meanWidth_two_sided {d : ℕ} (hd : 0 < d) :
   refine ⟨6 * C₁, by linarith, fun {A B} hA_meas hB_meas hA_fin hwB_fin f ↦ ?_⟩
   let E := EuclideanSpace ℝ (Fin d)
   let wB : ℝ≥0∞ := ∫⁻ u : sphere (0 : E) 1,
-    Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+    Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
     ∂TauCeti.Probability.uniformSphereMeasure E
   let F : Lp (α := E) ℂ 2 volume := Lp.fourierTransformₗᵢ E ℂ f
   have hFB_memLp : MemLp (B.indicator (F : E → ℂ)) 2 volume :=
@@ -1026,11 +1026,11 @@ private theorem nazarov_jaming_euclidean {d : ℕ} (hd : 0 < d) :
               (min (volume A * volume B)
                 (min (volume A ^ (1 / (d : ℝ)) *
                     ∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-                      Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+                      Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
                       ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)))
                   (volume B ^ (1 / (d : ℝ)) *
                     ∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-                      Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' A)
+                      Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' A)
                     ∂TauCeti.Probability.uniformSphereMeasure
                       (EuclideanSpace ℝ (Fin d))))).toReal) *
               ((∫ x in Aᶜ, ‖f x‖ ^ 2) +
@@ -1042,10 +1042,10 @@ private theorem nazarov_jaming_euclidean {d : ℕ} (hd : 0 < d) :
   refine ⟨C, hC, fun {A B} hA_meas hB_meas hA_fin hB_fin f ↦ ?_⟩
   let E := EuclideanSpace ℝ (Fin d)
   let wA : ℝ≥0∞ := ∫⁻ u : sphere (0 : E) 1,
-    Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' A)
+    Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' A)
     ∂TauCeti.Probability.uniformSphereMeasure E
   let wB : ℝ≥0∞ := ∫⁻ u : sphere (0 : E) 1,
-    Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' B)
+    Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' B)
     ∂TauCeti.Probability.uniformSphereMeasure E
   let t1 : ℝ≥0∞ := volume A * volume B
   let t2 : ℝ≥0∞ := volume A ^ (1 / (d : ℝ)) * wB
@@ -1137,16 +1137,16 @@ private theorem nazarov_jaming_euclidean {d : ℕ} (hd : 0 < d) :
         let nA : Set E := negE ⁻¹' A
         have hnA_meas : MeasurableSet nA := hA_meas.preimage negE.continuous.measurable
         have hwnA : (∫⁻ u : sphere (0 : E) 1,
-            Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' nA)
+            Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' nA)
             ∂TauCeti.Probability.uniformSphereMeasure E) = wA := by
           refine lintegral_congr fun u ↦ ?_
-          have himg : (fun x : E ↦ ⟪u.1, x⟫_ℝ) '' nA =
-              Neg.neg '' ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' A) := by
+          have himg : (fun x : E ↦ ⟪u.val, x⟫_ℝ) '' nA =
+              Neg.neg '' ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' A) := by
             ext r
             simp only [nA, mem_image, mem_preimage, negE, LinearIsometryEquiv.coe_neg]
             constructor
             · rintro ⟨x, hx, rfl⟩
-              exact ⟨⟪u.1, -x⟫_ℝ, ⟨-x, hx, rfl⟩, by rw [inner_neg_right, neg_neg]⟩
+              exact ⟨⟪u.val, -x⟫_ℝ, ⟨-x, hx, rfl⟩, by rw [inner_neg_right, neg_neg]⟩
             · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
               exact ⟨-y, by simpa using hy, by rw [inner_neg_right]⟩
           rw [himg]
@@ -1197,10 +1197,10 @@ theorem nazarov_jaming_uncertainty_proof
             C * Real.exp (C *
               (min (volume A * volume B)
                 (min (volume A ^ (1 / (Module.finrank ℝ E : ℝ)) *
-                    ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' B)
+                    ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' B)
                       ∂TauCeti.Probability.uniformSphereMeasure E)
                   (volume B ^ (1 / (Module.finrank ℝ E : ℝ)) *
-                    ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' A)
+                    ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' A)
                       ∂TauCeti.Probability.uniformSphereMeasure E))).toReal) *
               ((∫ x in Aᶜ, ‖f x‖ ^ 2) +
                 ∫ ξ in Bᶜ, ‖(Lp.fourierTransformₗᵢ E ℂ f) ξ‖ ^ 2) := by
@@ -1220,9 +1220,9 @@ theorem nazarov_jaming_uncertainty_proof
   -- Transfer spherical mean widths along e.symm
   have hw_eq : ∀ S : Set E,
       (∫⁻ u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-        Metric.ediam ((fun x ↦ ⟪u.1, x⟫_ℝ) '' (e.symm ⁻¹' S))
+        Metric.ediam ((fun x ↦ ⟪u.val, x⟫_ℝ) '' (e.symm ⁻¹' S))
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) =
-      ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)
+      ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)
         ∂TauCeti.Probability.uniformSphereMeasure E := by
     intro S
     let eS : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → sphere (0 : E) 1 :=
@@ -1238,10 +1238,10 @@ theorem nazarov_jaming_uncertainty_proof
     constructor
     · rintro ⟨x, hx, rfl⟩
       refine ⟨e.symm x, hx, ?_⟩
-      exact e.symm.inner_map_map u.1 x
+      exact e.symm.inner_map_map u.val x
     · rintro ⟨y, hy, rfl⟩
       refine ⟨e y, by simpa using hy, ?_⟩
-      simpa using (e.symm.inner_map_map u.1 (e y)).symm
+      simpa using (e.symm.inner_map_map u.val (e y)).symm
   let f' : Lp (α := EuclideanSpace ℝ (Fin d)) ℂ 2 volume :=
     Lp.compMeasurePreservingₗᵢ ℂ e.symm hmp_symm f
   have hineq := heuc hA'_meas hB'_meas (by rwa [hA'_vol]) (by rwa [hB'_vol]) f'

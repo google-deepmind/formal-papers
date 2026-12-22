@@ -32,6 +32,11 @@ and causal-cutoff and boundary-condition sanity witnesses.
   `ODE.isCaputoFabrizioDirichletSol_cutoff_eigenfunction`,
   `ODE.isCaputoFabrizioC1DirichletSol_cutoff_eigenfunction`,
   `ODE.exists_not_isCaputoFabrizioDirichletSol`.
+
+## References
+
+* Zaid Laadjal, *Note on a Lyapunov-type inequality for a fractional boundary value problem with
+  Caputo-Fabrizio derivative*, arXiv:1907.06599 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,8 +424,8 @@ private lemma c1_backward {α a b : ℝ} {q u : ℝ → ℝ}
     (continuousOn_const.sub (continuousOn_const.mul hqu_cont)).sub (continuousOn_const.mul hP_cont)
   let w_ext : ℝ → ℝ := fun s ↦ w (Set.projIcc a b hab.le s)
   have hw_ext_cont : Continuous w_ext :=
-    hw_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (Set.projIcc a b hab.le s).2
+    hw_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (Set.projIcc a b hab.le s).property
   have hw_ext_eq : EqOn w_ext w (Icc a b) := fun s hs ↦ by
     dsimp only [w_ext]; rw [projIcc_of_mem hab.le hs]
   let W : ℝ → ℝ := fun t ↦ ∫ s in a..t, w_ext s
@@ -654,8 +659,8 @@ theorem isCaputoFabrizioDirichletSol_of_green_integral_of_contDiffOn {α a b : �
       simpa [P, uIcc_of_le hab.le] using
         intervalIntegral.continuousOn_primitive_interval' hqu_int left_mem_uIcc
     have hw_ext_cont : Continuous w_ext :=
-      continuous_const.sub (hP_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-        fun s ↦ (Set.projIcc a b hab.le s).2)
+      continuous_const.sub (hP_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+        fun s ↦ (Set.projIcc a b hab.le s).property)
     let W : ℝ → ℝ := fun x ↦ ∫ s in a..x, w_ext s
     have hW_deriv : ∀ x : ℝ, HasDerivAt W (w_ext x) x := fun x ↦
       intervalIntegral.integral_hasDerivAt_right (hw_ext_cont.intervalIntegrable a x)

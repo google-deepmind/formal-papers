@@ -64,6 +64,9 @@ standard Lean axioms.
   DOI: `10.1007/978-94-017-1963-6`.
 - C. Laurent-Gengoux, A. Pichereau, and P. Vanhaecke, *Poisson Structures*, Springer, 2012,
   DOI: `10.1007/978-3-642-31090-4`.
+* Bing-Sheng Lin, Tai-Hua Heng, *Deformation quantization for systems with second-class
+  constraints in deformed fermionic phase space*, arXiv:2603.23411 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -168,7 +171,7 @@ theorem IsSuperPoissonBracket.hamiltonianSuperderivation (hB : IsSuperPoissonBra
     {p : ZMod 2} {a : A} (ha : a ∈ 𝒜 p) :
     IsSuperderivation 𝒜 p (B a) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun q b hb ↦ ?_, fun q b hb c ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun q b hb ↦ ?_, fun q b hb c ↦ ?_⟩
   · rw [add_comm q p]
     exact hB.mem ha hb
   · exact hB.leibniz_right ha hb c

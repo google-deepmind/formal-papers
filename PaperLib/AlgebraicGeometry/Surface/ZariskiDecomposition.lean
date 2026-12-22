@@ -72,6 +72,11 @@ fields, this module develops:
   `exists_isExceptionalCurveFinset_and_not_a2SurfaceForm`,
   `exists_isZariskiWitness_and_not_a2SurfaceForm`,
   `exists_isZariskiDecomposition_and_not_a2SurfaceForm`.
+
+## References
+
+* Michael Haythorpe, Walter Murray, *Finding a Hamiltonian cycle by finding the global minimizer
+  of a linearly constrained problem*, arXiv:1503.01815 (2015) (source licensed under CC BY 4.0).
 -/
 public section
 
@@ -395,21 +400,21 @@ variable {R V W Ω : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 /-- The **negated Gram matrix** `M_{B, C}(S)` on a finite subset `S : Finset Ω`, with entries
 `negGramMatrix B C S s₁ s₂ = -B (C s₁.1) (C s₂.1)`. -/
 def negGramMatrix (B : LinearMap.BilinForm R V) (C : Ω → V) (S : Finset Ω) : Matrix S S R :=
-  Matrix.of fun s₁ s₂ ↦ -B (C s₁.1) (C s₂.1)
+  Matrix.of fun s₁ s₂ ↦ -B (C s₁.val) (C s₂.val)
 
 /-- Definitional unfolding of `LinearMap.BilinForm.negGramMatrix`. -/
 theorem negGramMatrix_def (B : LinearMap.BilinForm R V) (C : Ω → V) (S : Finset Ω) :
-    B.negGramMatrix C S = Matrix.of fun s₁ s₂ ↦ -B (C s₁.1) (C s₂.1) := by rfl
+    B.negGramMatrix C S = Matrix.of fun s₁ s₂ ↦ -B (C s₁.val) (C s₂.val) := by rfl
 
 /-- Entrywise evaluation `B.negGramMatrix C S s₁ s₂ = -B (C s₁.1) (C s₂.1)`. -/
 @[simp, grind =] theorem negGramMatrix_apply (B : LinearMap.BilinForm R V) (C : Ω → V)
     (S : Finset Ω) (s₁ s₂ : S) :
-    B.negGramMatrix C S s₁ s₂ = -B (C s₁.1) (C s₂.1) := by simp [negGramMatrix]
+    B.negGramMatrix C S s₁ s₂ = -B (C s₁.val) (C s₂.val) := by simp [negGramMatrix]
 
 /-- If `B` is symmetric, every negated Gram matrix `B.negGramMatrix C S` is symmetric. -/
 theorem IsSymm.isSymm_negGramMatrix {B : LinearMap.BilinForm R V} (hB : B.IsSymm)
     (C : Ω → V) (S : Finset Ω) : (B.negGramMatrix C S).IsSymm :=
-  Matrix.IsSymm.ext fun s₁ s₂ ↦ by simp [hB.eq (C s₂.1) (C s₁.1)]
+  Matrix.IsSymm.ext fun s₁ s₂ ↦ by simp [hB.eq (C s₂.val) (C s₁.val)]
 
 /-- Congruence invariance of `negGramMatrix` along a linear equivalence. -/
 @[simp] theorem negGramMatrix_congr (e : V ≃ₗ[R] W) (B : LinearMap.BilinForm R V) (C : Ω → V)
@@ -418,7 +423,7 @@ theorem IsSymm.isSymm_negGramMatrix {B : LinearMap.BilinForm R V} (hB : B.IsSymm
 /-- Bilinear expansion of finite linear combinations over `S` via `B.negGramMatrix C S`. -/
 theorem apply_sum_eq_neg_dotProduct_negGramMatrix (B : LinearMap.BilinForm R V) (C : Ω → V)
     (S : Finset Ω) (u v : S → R) :
-    B (∑ s : S, u s • C s.1) (∑ t : S, v t • C t.1) =
+    B (∑ s : S, u s • C s.val) (∑ t : S, v t • C t.val) =
       -(u ⬝ᵥ (B.negGramMatrix C S) *ᵥ v) := by
   simp only [dotProduct, Matrix.mulVec, negGramMatrix_apply, map_sum, LinearMap.sum_apply,
     map_smul, LinearMap.smul_apply, smul_eq_mul, Finset.mul_sum, neg_mul, mul_neg,
@@ -459,10 +464,10 @@ theorem isExceptionalCurveFinset_empty (B : LinearMap.BilinForm R V) (C : Ω →
 theorem IsExceptionalCurveFinset.subset {B : LinearMap.BilinForm R V} {C : Ω → V}
     {S T : Finset Ω} (hT : B.IsExceptionalCurveFinset C T) (hST : S ⊆ T) :
     B.IsExceptionalCurveFinset C S := by
-  set f : S → T := fun s ↦ ⟨s.1, hST s.2⟩
+  set f : S → T := fun s ↦ ⟨s.val, hST s.property⟩
   have hsub : B.negGramMatrix C S = (B.negGramMatrix C T).submatrix f f := by ext; simp [f]
   rw [isExceptionalCurveFinset_iff, hsub]
-  exact hT.submatrix_of_injective fun _ _ h ↦ Subtype.ext (congrArg (fun x : T ↦ x.1) h)
+  exact hT.submatrix_of_injective fun _ _ h ↦ Subtype.ext (congrArg (fun x : T ↦ x.val) h)
 
 /-- For symmetric `B` and a prime curve family `C`, `S` is `B`-exceptional iff `B.negGramMatrix C S`
 has strictly positive quadratic form on nonzero vectors. -/
@@ -611,8 +616,8 @@ theorem IsZariskiWitness.apply_pos_neg {B : LinearMap.BilinForm R V} {C : Ω →
 /-- Self-pairing of the negative part `N` expressed via `B.negGramMatrix C w.support`. -/
 theorem IsZariskiWitness.apply_neg_self_eq {B : LinearMap.BilinForm R V} {C : Ω → V}
     {D P N : V} {w : Ω →₀ R} (hw : B.IsZariskiWitness C D P N w) :
-    B N N = -((fun s : w.support ↦ w s.1) ⬝ᵥ
-      (B.negGramMatrix C w.support) *ᵥ (fun s : w.support ↦ w s.1)) := by
+    B N N = -((fun s : w.support ↦ w s.val) ⬝ᵥ
+      (B.negGramMatrix C w.support) *ᵥ (fun s : w.support ↦ w s.val)) := by
   rw [hw.neg_eq_sum, Finsupp.sum, ← Finset.sum_coe_sort w.support (fun ω ↦ w ω • C ω)]
   exact B.apply_sum_eq_neg_dotProduct_negGramMatrix C w.support _ _
 
@@ -628,7 +633,7 @@ theorem IsZariskiWitness.apply_neg_self_eq_zero_iff {B : LinearMap.BilinForm R V
     {D P N : V} {w : Ω →₀ R} (hw : B.IsZariskiWitness C D P N w) : B N N = 0 ↔ w = 0 := by
   rw [hw.apply_neg_self_eq, neg_eq_zero]
   refine ⟨fun h0 ↦ ?_, fun hw0 ↦ by subst hw0; simp⟩
-  have hvec : (fun s : w.support ↦ w s.1) = 0 := by
+  have hvec : (fun s : w.support ↦ w s.val) = 0 := by
     by_contra hne; exact (hw.isExceptionalCurveFinset_support.dotProduct_mulVec_pos hne).ne' h0
   ext ω; by_cases hω : ω ∈ w.support
   · exact congrFun hvec ⟨ω, hω⟩
@@ -648,7 +653,7 @@ variable {R V Ω : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 finite subset `S` are `R`-linearly independent. -/
 theorem IsExceptionalCurveFinset.linearIndependent {B : LinearMap.BilinForm R V} {C : Ω → V}
     {S : Finset Ω} (hS : B.IsExceptionalCurveFinset C S) :
-    LinearIndependent R (fun s : S ↦ C s.1) := by
+    LinearIndependent R (fun s : S ↦ C s.val) := by
   rw [Fintype.linearIndependent_iff]; intro g hg; by_contra hne; push Not at hne
   have hpos := hS.dotProduct_mulVec_pos (Function.ne_iff.mpr hne)
   have hquad := B.apply_sum_eq_neg_dotProduct_negGramMatrix C S g g
@@ -657,7 +662,7 @@ theorem IsExceptionalCurveFinset.linearIndependent {B : LinearMap.BilinForm R V}
 /-- The support curves `{C ω : ω ∈ w.support}` of a Zariski witness are linearly independent. -/
 theorem IsZariskiWitness.linearIndependent_support {B : LinearMap.BilinForm R V} {C : Ω → V}
     {D P N : V} {w : Ω →₀ R} (hw : B.IsZariskiWitness C D P N w) :
-    LinearIndependent R (fun s : w.support ↦ C s.1) :=
+    LinearIndependent R (fun s : w.support ↦ C s.val) :=
   hw.isExceptionalCurveFinset_support.linearIndependent
 
 /-- The negative part `N` of any Zariski witness satisfies `B N N ≤ 0`. -/
@@ -731,27 +736,27 @@ theorem IsZariskiWitness.le_of_isRelNef_sub {B : LinearMap.BilinForm R V} (hB : 
       rw [h1, add_comm,
         ← Finset.sum_sdiff (Finset.subset_union_left (s₁ := S) (s₂ := u.support))]
       congr 2; ext η; simp [and_comm]
-    have hdiff : 0 ≤ (B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.1 - w t.1) := by
-      intro s; change (0 : R) ≤ ((B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.1 - w t.1)) s
-      have hmv : ((B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.1 - w t.1)) s =
-          -∑ t ∈ S, (u t - w t) * B (C t) (C s.1) := by
+    have hdiff : 0 ≤ (B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.val - w t.val) := by
+      intro s; change (0 : R) ≤ ((B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.val - w t.val)) s
+      have hmv : ((B.negGramMatrix C S) *ᵥ (fun t : S ↦ u t.val - w t.val)) s =
+          -∑ t ∈ S, (u t - w t) * B (C t) (C s.val) := by
         rw [Matrix.mulVec, dotProduct, ← Finset.sum_coe_sort S]
-        simp only [negGramMatrix_apply, neg_mul, Finset.sum_neg_distrib, hB.eq (C s.1)]
+        simp only [negGramMatrix_apply, neg_mul, Finset.sum_neg_distrib, hB.eq (C s.val)]
         congr 1; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-      have hN_sub : B (N' - N) (C s.1) = (∑ t ∈ S, (u t - w t) * B (C t) (C s.1)) +
-          ∑ η ∈ u.support \ S, u η * B (C η) (C s.1) := by
+      have hN_sub : B (N' - N) (C s.val) = (∑ t ∈ S, (u t - w t) * B (C t) (C s.val)) +
+          ∑ η ∈ u.support \ S, u η * B (C η) (C s.val) := by
         rw [map_sub, LinearMap.sub_apply, hN'_split, hw.neg_eq_sum, Finsupp.sum]
         simp only [map_add, LinearMap.add_apply, map_sum, LinearMap.sum_apply,
           map_smul, LinearMap.smul_apply, smul_eq_mul]
         rw [add_sub_right_comm, ← Finset.sum_sub_distrib]
         congr 1; exact Finset.sum_congr rfl fun t _ ↦ (sub_mul (u t) (w t) _).symm
-      have hPP' : B (N' - N) (C s.1) = B P (C s.1) - B P' (C s.1) := by
+      have hPP' : B (N' - N) (C s.val) = B P (C s.val) - B P' (C s.val) := by
         have hv : N' - N = P - P' := by dsimp [P', N']; rw [hw.eq_add]; abel
         rw [hv, map_sub, LinearMap.sub_apply]
-      have hrem_nn : 0 ≤ ∑ η ∈ u.support \ S, u η * B (C η) (C s.1) :=
+      have hrem_nn : 0 ≤ ∑ η ∈ u.support \ S, u η * B (C η) (C s.val) :=
         Finset.sum_nonneg fun η hη ↦
-          mul_nonneg (hu η) (hC fun heq ↦ (Finset.mem_sdiff.mp hη).2 (heq ▸ s.2))
-      linarith [hw.ortho_support s.2, hnef s.1]
+          mul_nonneg (hu η) (hC fun heq ↦ (Finset.mem_sdiff.mp hη).2 (heq ▸ s.property))
+      linarith [hw.ortho_support s.property, hnef s.val]
     exact sub_nonneg.mp
       (hw.isExceptionalCurveFinset_support.nonneg_of_mulVec_nonneg hdiff ⟨ω, hω⟩)
   · rw [Finsupp.notMem_support_iff.mp hω]; exact hu ω
@@ -808,36 +813,36 @@ variable {K V Ω : Type*} [Field K] [AddCommGroup V] [Module K V]
 noncomputable def zariskiCoeffVec (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω)
     (D : V) : S → K :=
   let _ : DecidableEq S := Classical.typeDecidableEq S
-  (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.1)
+  (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.val)
 
 /-- Definitional unfolding of `LinearMap.BilinForm.zariskiCoeffVec`. -/
 theorem zariskiCoeffVec_def (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω) (D : V) :
     B.zariskiCoeffVec C S D =
       (let _ : DecidableEq S := Classical.typeDecidableEq S
-      (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.1)) := by rfl
+      (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.val)) := by rfl
 
 /-- Evaluation of `zariskiCoeffVec` under a `[DecidableEq Ω]` instance. -/
 theorem zariskiCoeffVec_eq_mulVec [DecidableEq Ω] (B : LinearMap.BilinForm K V) (C : Ω → V)
     (S : Finset Ω) (D : V) :
-    B.zariskiCoeffVec C S D = (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.1) := by
+    B.zariskiCoeffVec C S D = (B.negGramMatrix C S)⁻¹ *ᵥ fun s ↦ -B D (C s.val) := by
   rw [zariskiCoeffVec_def]; congr!
 
 /-- The constructive Stieltjes projection coefficients of the zero divisor vanish. -/
 @[simp] theorem zariskiCoeffVec_zero (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω) :
     B.zariskiCoeffVec C S 0 = 0 := by
   classical
-  rw [zariskiCoeffVec_eq_mulVec, show (fun s : S ↦ -B 0 (C s.1)) = 0 by ext; simp,
+  rw [zariskiCoeffVec_eq_mulVec, show (fun s : S ↦ -B 0 (C s.val)) = 0 by ext; simp,
     Matrix.mulVec_zero]
 
 /-- The **constructive Zariski negative part**
 `N_S(D) := ∑ s : S, zariskiCoeffVec B C S D s • C s`
 supported on `S`. -/
 noncomputable def zariskiNegPart (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω)
-    (D : V) : V := ∑ s : S, B.zariskiCoeffVec C S D s • C s.1
+    (D : V) : V := ∑ s : S, B.zariskiCoeffVec C S D s • C s.val
 
 /-- Definitional unfolding of `LinearMap.BilinForm.zariskiNegPart`. -/
 theorem zariskiNegPart_def (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω) (D : V) :
-    B.zariskiNegPart C S D = ∑ s : S, B.zariskiCoeffVec C S D s • C s.1 := by rfl
+    B.zariskiNegPart C S D = ∑ s : S, B.zariskiCoeffVec C S D s • C s.val := by rfl
 
 /-- The constructive Zariski negative part of the zero divisor is `0`. -/
 @[simp] theorem zariskiNegPart_zero (B : LinearMap.BilinForm K V) (C : Ω → V) (S : Finset Ω) :
@@ -878,18 +883,18 @@ all `s : S` if and only if `v = B.zariskiCoeffVec C S D`. -/
 theorem apply_sub_sum_eq_zero_iff_eq_zariskiCoeffVec {B : LinearMap.BilinForm K V}
     (hB : B.IsSymm) {C : Ω → V} {S : Finset Ω} (hS : B.IsExceptionalCurveFinset C S)
     (D : V) (v : S → K) :
-    (∀ s : S, B (D - ∑ t : S, v t • C t.1) (C s.1) = 0) ↔ v = B.zariskiCoeffVec C S D := by
+    (∀ s : S, B (D - ∑ t : S, v t • C t.val) (C s.val) = 0) ↔ v = B.zariskiCoeffVec C S D := by
   classical
   have hunit : IsUnit (B.negGramMatrix C S).det :=
     (Matrix.isUnit_iff_isUnit_det _).mp hS.isUnit
-  have key : (∀ s : S, B (D - ∑ t : S, v t • C t.1) (C s.1) = 0) ↔
-      (B.negGramMatrix C S) *ᵥ v = fun s ↦ -B D (C s.1) := by
+  have key : (∀ s : S, B (D - ∑ t : S, v t • C t.val) (C s.val) = 0) ↔
+      (B.negGramMatrix C S) *ᵥ v = fun s ↦ -B D (C s.val) := by
     rw [funext_iff]; refine forall_congr' fun s ↦ ?_
-    have hexp : B (D - ∑ t : S, v t • C t.1) (C s.1) =
-        B D (C s.1) + ((B.negGramMatrix C S) *ᵥ v) s := by
+    have hexp : B (D - ∑ t : S, v t • C t.val) (C s.val) =
+        B D (C s.val) + ((B.negGramMatrix C S) *ᵥ v) s := by
       simp only [map_sub, LinearMap.sub_apply, map_sum, LinearMap.sum_apply, map_smul,
         LinearMap.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, negGramMatrix_apply,
-        neg_mul, Finset.sum_neg_distrib, hB.eq (C s.1)]
+        neg_mul, Finset.sum_neg_distrib, hB.eq (C s.val)]
       rw [sub_eq_add_neg]; congr 2; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
     rw [hexp]; constructor <;> intro h <;> linarith
   rw [key, zariskiCoeffVec_eq_mulVec]
@@ -915,7 +920,7 @@ theorem zariskiCoeffVec_nonneg {B : LinearMap.BilinForm K V} {C : Ω → V} {S :
     (Matrix.isUnit_iff_isUnit_det _).mp hS.isUnit
   refine hS.nonneg_of_mulVec_nonneg ?_
   rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
-  exact fun s ↦ neg_nonneg.mpr (hD s.1 s.2)
+  exact fun s ↦ neg_nonneg.mpr (hD s.val s.property)
 
 /-- **Constructive existence of Zariski decomposition via Stieltjes inversion**: if `B` is
 symmetric, `S` is `B`-exceptional, `B D (C s) ≤ 0` for all `s ∈ S`, and `B.zariskiPosPart C S D`
@@ -944,7 +949,7 @@ theorem isZariskiDecomposition_zariskiPosPart_zariskiNegPart {B : LinearMap.Bili
         rw [Finsupp.notMem_support_iff.mp hnot, zero_smul]
     rw [hsum_S, ← Finset.sum_coe_sort S, zariskiNegPart_def]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    have hws : w s.1 = v s := by change wFun s.1 = v s; simp [wFun, s.2]
+    have hws : w s.val = v s := by change wFun s.val = v s; simp [wFun, s.property]
     rw [hws]
 
 /-- **Unique characterization of the constructive Stieltjes Zariski decomposition**: when `B` is
@@ -1097,10 +1102,10 @@ theorem isExceptionalCurveFinset_a2Pair :
     a2SurfaceForm.IsExceptionalCurveFinset a2CurveFamily ({1, 2} : Finset (Fin 3)) := by
   let e : Fin 2 ≃ ({1, 2} : Finset (Fin 3)) :=
     { toFun := fun i ↦ if i = 0 then ⟨1, by simp⟩ else ⟨2, by simp⟩
-      invFun := fun s ↦ if s.1 = 1 then 0 else 1
+      invFun := fun s ↦ if s.val = 1 then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> simp
       right_inv := fun s ↦ by
-        rcases Finset.mem_insert.mp s.2 with h1 | h2
+        rcases Finset.mem_insert.mp s.property with h1 | h2
         · ext; simp [h1]
         · ext; simp [Finset.mem_singleton.mp h2] }
   rw [isExceptionalCurveFinset_iff, ← Matrix.isStieltjes_submatrix_equiv e]

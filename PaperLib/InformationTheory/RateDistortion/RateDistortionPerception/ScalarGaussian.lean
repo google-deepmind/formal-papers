@@ -76,6 +76,8 @@ real Gaussian sources `ProbabilityTheory.gaussianReal mX lam` under squared-erro
   2006, ISBN `978-0-471-24195-9`, DOI `10.1002/047174882x`.
 * C. Villani, *Optimal Transport: Old and New*, Springer-Verlag, 2008,
   DOI `10.1007/978-3-540-71050-9`.
+* Giuseppe Serra, Photios A. Stavrou, Marios Kountouris, *On the Rate-Distortion-Perception
+  Function for Gaussian Processes*, arXiv:2501.06363 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,10 +361,8 @@ private lemma memLp_snd_of_coupling_enorm_sq_ne_top {μ ν : Measure ℝ} {ρ : 
     rwa [← memLp_map_measure_iff aestronglyMeasurable_id measurable_fst.aemeasurable,
       ← Measure.fst, hcoup.fst_eq]
   have hdiff : MemLp (fun z : ℝ × ℝ ↦ z.1 - z.2) 2 ρ := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      (by fun_prop)]
-    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat, one_div]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top (by fun_prop)]
+    simpa [ENNReal.rpow_ofNat] using hfin.lt_top
   have hsnd : MemLp Prod.snd 2 ρ := by
     have heq : (Prod.snd : ℝ × ℝ → ℝ) = fun z ↦ z.1 - (z.1 - z.2) := by ext z; ring
     exact heq ▸ hfst.sub hdiff

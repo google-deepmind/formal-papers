@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
 # Local Joint Smoothness Bootstrap for Diagonal Quasilinear Parabolic Systems
@@ -153,11 +154,11 @@ private theorem spatial_bootstrap_jet_lifts
   let e_i : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single i 1
   let w_jet : ∀ (s : Fin (r + 1)) (j : ι_sys) (δ : Fin s → Fin n),
       ParabolicC2HolderSpace α_r (EuclideanSpace ℝ (Fin n)) ℝ ht := fun s j δ ↦
-    Classical.choose (hcut_r s (Nat.le_of_lt_succ s.2) j δ ψ' hψ' hψ's hψ'U)
+    Classical.choose (hcut_r s (Nat.le_of_lt_succ s.isLt) j δ ψ' hψ' hψ's hψ'U)
   have hw_jet (s : Fin (r + 1)) (j : ι_sys) (δ : Fin s → Fin n)
       (x : EuclideanSpace ℝ (Fin n)) (t : Icc t₀ t₁) :
       w_jet s j δ (slabMk x t) = ψ' x * spatialPartialDeriv n s δ (fun y ↦ u j (slabMk y t)) x :=
-    Classical.choose_spec (hcut_r s (Nat.le_of_lt_succ s.2) j δ ψ' hψ' hψ's hψ'U) x t
+    Classical.choose_spec (hcut_r s (Nat.le_of_lt_succ s.isLt) j δ ψ' hψ' hψ's hψ'U) x t
   let J_comp (s : Fin (r + 2)) (j : ι_sys) (δ : Fin s → Fin n) :
       HolderSpace α_r (slab (E := EuclideanSpace ℝ (Fin n)) t₀ t₁) ℝ :=
     if hs : (s : ℕ) ≤ r then
@@ -398,8 +399,8 @@ private lemma spatial_bootstrap_cutoff_pde {α_r : ℝ≥0} (hαr1 : α_r < 1) {
         rw [ParabolicC2HolderSpace.timeExtension_def]
         exact hw_χ x (projIcc t₀ t₁ ht.le τ)
       rw [heq_t] at hd1
-      exact (hd1.derivWithin (uniqueDiffOn_Icc ht _ t.2)).symm.trans
-        (hd2.derivWithin (uniqueDiffOn_Icc ht _ t.2))
+      exact (hd1.derivWithin (uniqueDiffOn_Icc ht _ t.property)).symm.trans
+        (hd2.derivWithin (uniqueDiffOn_Icc ht _ t.property))
     rw [htime_x, hΦ_eq x hxχ t]
     simp only [ha_eq x hxχ t, hfd2_x,
       spatialSecondFDeriv_eq_partialDeriv_of_cutoff_one (u k) γ ψ w_ψ hw_ψ hψ1 t]
@@ -454,9 +455,9 @@ private lemma spatial_bootstrap_cutoff_pde {α_r : ℝ≥0} (hαr1 : α_r < 1) {
         exact (hw_χ x (projIcc t₀ t₁ ht.le τ)).trans (by rw [hχ0, zero_mul])
       have hd1 := w_χ.hasTimeDerivWithinAt x t
       rw [heq] at hd1
-      exact (hd1.derivWithin (uniqueDiffOn_Icc ht _ t.2)).symm.trans
+      exact (hd1.derivWithin (uniqueDiffOn_Icc ht _ t.property)).symm.trans
         ((hasDerivWithinAt_const (t : ℝ) (Icc t₀ t₁) 0).derivWithin
-          (uniqueDiffOn_Icc ht _ t.2))
+          (uniqueDiffOn_Icc ht _ t.property))
     simp only [hχ0, zero_mul, hcomm0, mul_zero, Finset.sum_const_zero, hfd2_0, ht0, sub_zero]
 
 /-- Opaque slab `HolderSpace` witness for a smooth compactly supported spatial function and its
@@ -658,7 +659,7 @@ private theorem spatial_bootstrap_elliptic_ext
       rw [heq]
       exact (hψs.prod isCompact_univ).image continuous_slabMk
     exact hdom_cpt.image
-      ((continuous_space.comp continuous_subtype_val).prodMk u_ψ.continuous)
+      ((continuous_space.comp continuous_subtypeVal).prodMk u_ψ.continuous)
   have hKA_sub : K_A ⊆ U ×ˢ Ω := by
     rintro _ ⟨p, hp, rfl⟩
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
@@ -868,7 +869,7 @@ private theorem spatial_bootstrap_step
       rw [heq]
       exact (hχs.prod isCompact_univ).image continuous_slabMk
     exact hdom_cpt.image
-      ((continuous_space.comp continuous_subtype_val).prodMk J_ψ.continuous)
+      ((continuous_space.comp continuous_subtypeVal).prodMk J_ψ.continuous)
   have hKΦ_sub : K_Φ ⊆ U ×ˢ jetDom n Ω (r + 1) := by
     rintro _ ⟨p, hp, rfl⟩
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
@@ -952,7 +953,7 @@ private theorem spatial_bootstrap_step
     (hg₀_supp.fderiv ℝ).comp_left (map_zero (ContinuousLinearMap.apply ℝ ℝ e_i))
   let dg_ck : CkHolderSpace 2 α_r (EuclideanSpace ℝ (Fin n)) ℝ :=
     CkHolderSpace.ofCompactSupportContDiff hαr1.le (hdg₀_cd.of_le (by simp)) hdg₀_supp
-  have htrace_eq : w_χ.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ =
+  have htrace_eq : ParabolicC2HolderSpace.spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ w_χ =
       CkHolderSpace.ofCompactSupportContDiff hαr1.le (hg₀_cd.of_le (by simp)) hg₀_supp := by
     ext x; simp [g₀, hw_χ]
   have hdg_tend := htrace_eq ▸
@@ -1012,7 +1013,7 @@ private theorem spatial_bootstrap_step
       spatialSecondFDeriv_eq_partialDeriv_of_cutoff_one (u k) γ χ w_χ hw_χ hx1 t p q
   have hpde_pt := hdu_pde (slabMk x t)
   rw [ParabolicC2HolderSpace.euclideanParabolicOperatorL_apply] at hpde_pt
-  simp only [HolderSpace.embedL_apply, HolderSpace.zero_apply, zero_mul,
+  simp only [HolderSpace.inclusionL_apply, HolderSpace.zero_apply, zero_mul,
     Finset.sum_const_zero, add_zero, drhs, HolderSpace.sub_apply, HolderSpace.add_apply,
     HolderSpace.mul_apply, holderSpace_sum_apply, hdχi0, zero_add, hcomm0, mul_zero,
     hdcomm0, sub_zero, hχ_s_val, space_slabMk, hχx, one_mul, ha_on_χ x hxχ t,
@@ -1097,7 +1098,7 @@ private theorem spatial_bootstrap
     · intro s hs k γ' χ' hχ' hχ's hχ'U
       rcases Nat.lt_or_eq_of_le hs with hlt | rfl
       · obtain ⟨w, hw⟩ := hcut_r s (Nat.lt_succ_iff.1 hlt) k γ' χ' hχ' hχ's hχ'U
-        exact ⟨ParabolicC2HolderSpace.embedL hβα.le hαr0.ne' w, fun x t ↦ by
+        exact ⟨ParabolicC2HolderSpace.embedL hβα.le w, fun x t ↦ by
           simp [hw]⟩
       · obtain ⟨χ, hχ, _, hχ_one, hχs, hχU⟩ :=
           hχ's.exists_contDiff_cutoff_eventuallyEq_one hU hχ'U
@@ -1239,7 +1240,7 @@ theorem contDiffOn_of_quasilinear_parabolic
       isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one hU
         (Set.singleton_subset_iff.2 hxU)
     have hspec := Classical.choose_spec (hboot m)
-    obtain ⟨w, hw⟩ := hspec.2.2.1 s (Nat.le_of_lt_succ s.2) k γ χ hχ hχs hχU
+    obtain ⟨w, hw⟩ := hspec.2.2.1 s (Nat.le_of_lt_succ s.isLt) k γ χ hχ hχs hχU
     have hw_cont : Continuous (fun q : EuclideanSpace ℝ (Fin n) × ℝ ↦
         w (slabMk q.1 (projIcc t₀ t₁ ht.le q.2))) :=
       (ParabolicC2HolderSpace.valueL w).continuous.comp
@@ -1267,7 +1268,7 @@ theorem contDiffOn_of_quasilinear_parabolic
       isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one hU
         (Set.singleton_subset_iff.2 hxU)
     have hspec := Classical.choose_spec (hboot m)
-    obtain ⟨w, hw⟩ := hspec.2.2.1 s (Nat.le_of_lt_succ s.2) k γ χ hχ hχs hχU
+    obtain ⟨w, hw⟩ := hspec.2.2.1 s (Nat.le_of_lt_succ s.isLt) k γ χ hχ hχs hχU
     have hx1 : ∀ᶠ y in 𝓝 x, χ y = 1 := hχ_one x rfl
     have hev : (fun y ↦ w (slabMk y (projIcc t₀ t₁ ht.le t))) =ᶠ[𝓝 x]
         spatialPartialDeriv n s γ (fun y ↦ u k (slabMk y (projIcc t₀ t₁ ht.le t))) := by
@@ -1431,7 +1432,7 @@ theorem contDiffOn_of_quasilinear_parabolic
             (hg : ContDiffOn ℝ d g (U ×ˢ Icc t₀ t₁)) :
             ContDiffOn ℝ d (fun q ↦ ContinuousLinearMap.smulRight L (g q))
               (U ×ˢ Icc t₀ t₁) :=
-          ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n) × ℝ) G
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n) × ℝ) G
             L).contDiff.of_le le_top).comp_contDiffOn hg
         exact (ContDiffOn.sum fun i _ ↦ hsmul_cont _ (hdx_cd i)).add (hsmul_cont _ hdt_cd)
       · refine hasFDerivWithinAt_of_continuous_partials_prod_Icc hU ht

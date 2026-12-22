@@ -37,6 +37,11 @@ where `H_q = harmonic q` is the `q`-th harmonic number.
 - `Finset.exists_setCover_card_le_harmonic_mul`: Lovász–Stein theorem with set-size bound `#S ≤ q`.
 - `Finset.exists_setCover_card_le_one_add_log_mul`: logarithmic corollary
   `(#𝒞 : ℝ) ≤ (1 + Real.log q) * fractionalCoverWeight 𝒮 w`.
+
+## References
+
+* Zoltán Lóránt Nagy, Balázs Patkós, *Chain Covers in the Boolean Lattice*, arXiv:2606.29385
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

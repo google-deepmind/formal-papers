@@ -90,7 +90,7 @@ theorem abs_coneSlopeCenter_le_one {N : ℕ} {i : Fin N} (hN : 1 ≤ N) :
   rw [coneSlopeCenter_def, abs_le]
   have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hN)
   have hi_le : (i : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast i.isLt
-  have hi_nn : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.1
+  have hi_nn : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.val
   constructor
   · have : 0 ≤ (2 * (i : ℝ) + 1) / (N : ℝ) := by positivity
     linarith
@@ -143,7 +143,8 @@ private theorem decoupling_trivial_l2 {ι : Type*} {d : ℕ} (S : Finset ι)
     HypersurfaceDecouplingBound S f p 2 (Real.sqrt (S.card : ℝ)) := by
   rw [hypersurfaceDecouplingBound_iff]
   exact (eLpNorm_sum_schwartz_le S f hp).trans
-    (ennreal_sum_le_sqrt_card_mul_l2 S _ fun i _ ↦ ((f i).memLp _ volume).eLpNorm_lt_top.ne)
+    (ennreal_sum_le_sqrt_card_mul_l2 S _ fun i _ ↦
+      ((f i).memLp _ (ENNReal.ofReal_pos.mpr (by linarith)).ne' volume).eLpNorm_lt_top.ne)
 
 private theorem decoupling_fiber_l2 {α β : Type*} {d : ℕ} [DecidableEq β]
     (S : Finset α) (T : Finset β) (φ : α → β) (hφ : ∀ a ∈ S, φ a ∈ T)
@@ -522,7 +523,8 @@ private theorem fubini_slice_l2_decoupling_local {ι : Type*} {n₁ n₂ : ℕ} 
       eLpNorm (sepSchSlice x₂ (f c) : _ → ℂ) (ENNReal.ofReal p) volume ^ (2 : ℝ) := fun c x₂ ↦ by
     dsimp only [G]
     rw [Real.eNorm_eq_ofReal (sq_nonneg _), ENNReal.ofReal_pow ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (((sepSchSlice x₂ (f c)).memLp _ volume).eLpNorm_lt_top.ne),
+      ENNReal.ofReal_toReal (((sepSchSlice x₂ (f c)).memLp _
+        (ENNReal.ofReal_pos.mpr (by linarith)).ne' volume).eLpNorm_lt_top.ne),
       ENNReal.rpow_two]
   have hG_meas : ∀ c, Measurable (G c) := fun c ↦ by
     have hp_meas : Measurable fun x₂ ↦
@@ -634,14 +636,14 @@ private theorem cone_slab_single_step_decoupling {ε' A : ℝ} (hε' : 0 < ε') 
     simpa [pt, r, show (16 / (K : ℝ)) / 2 = 8 / (K : ℝ) by ring] using h0
   choose ι hι_mem hι_dist using hex_tile
   let L := coneSlabParabolaCLE v₀ hv₀_pos
-  let remOf : Fin K → Fin 2048 := fun a ↦ ⟨a.1 % 2048, Nat.mod_lt _ (by norm_num)⟩
+  let remOf : Fin K → Fin 2048 := fun a ↦ ⟨a.val % 2048, Nat.mod_lt _ (by norm_num)⟩
   have hclass : ∀ rem : Fin 2048,
       HypersurfaceDecouplingBound (Finset.univ.filter fun a : Fin K ↦ remOf a = rem)
         g 6 2 (C_dec * δ_par ^ (-ε')) := fun rem ↦ by
     set S_rem : Finset (Fin K) := Finset.univ.filter fun a : Fin K ↦ remOf a = rem
     have hι_inj : Set.InjOn ι S_rem := fun a₁ ha₁ a₂ ha₂ heq ↦ by
-      have hm₁ : a₁.1 % 2048 = rem.1 := congr_arg Fin.val (Finset.mem_filter.mp ha₁).2
-      have hm₂ : a₂.1 % 2048 = rem.1 := congr_arg Fin.val (Finset.mem_filter.mp ha₂).2
+      have hm₁ : a₁.val % 2048 = rem.val := congr_arg Fin.val (Finset.mem_filter.mp ha₁).2
+      have hm₂ : a₂.val % 2048 = rem.val := congr_arg Fin.val (Finset.mem_filter.mp ha₂).2
       have hd1 := hι_dist a₁; rw [heq] at hd1; have hd2 := hι_dist a₂
       have htri : |(v₀ / 16) * (coneSlopeCenter K a₁ - coneSlopeCenter K a₂)| ≤ 16 / (K : ℝ) := by
         have hsub : (v₀ / 16) * (coneSlopeCenter K a₁ - coneSlopeCenter K a₂) =
@@ -650,16 +652,16 @@ private theorem cone_slab_single_step_decoupling {ε' A : ℝ} (hε' : 0 < ε') 
         have h88 : 8 / (K : ℝ) + 8 / (K : ℝ) = 16 / (K : ℝ) := by ring
         rw [hsub]; exact (abs_sub _ _).trans (by linarith)
       have hsc : coneSlopeCenter K a₁ - coneSlopeCenter K a₂ =
-          2 * ((a₁.1 : ℝ) - (a₂.1 : ℝ)) / (K : ℝ) := by simp only [coneSlopeCenter_def]; ring
+          2 * ((a₁.val : ℝ) - (a₂.val : ℝ)) / (K : ℝ) := by simp only [coneSlopeCenter_def]; ring
       rw [hsc, abs_mul, abs_of_pos (by positivity : 0 < v₀ / 16), abs_div, abs_mul,
         abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos hKpos] at htri
-      have hdiff_real : |(a₁.1 : ℝ) - (a₂.1 : ℝ)| ≤ 1024 := by
+      have hdiff_real : |(a₁.val : ℝ) - (a₂.val : ℝ)| ≤ 1024 := by
         have hmul := mul_le_mul_of_nonneg_right htri hKpos.le
         rw [div_mul_cancel₀ _ hKpos.ne', mul_div_assoc', div_mul_cancel₀ _ hKpos.ne'] at hmul
-        nlinarith [hv₀.1, abs_nonneg ((a₁.1 : ℝ) - (a₂.1 : ℝ))]
+        nlinarith [hv₀.1, abs_nonneg ((a₁.val : ℝ) - (a₂.val : ℝ))]
       rw [abs_le] at hdiff_real
-      have h1 : (a₁.1 : ℤ) - (a₂.1 : ℤ) ≤ 1024 := by exact_mod_cast hdiff_real.2
-      have h2 : -1024 ≤ (a₁.1 : ℤ) - (a₂.1 : ℤ) := by exact_mod_cast hdiff_real.1
+      have h1 : (a₁.val : ℤ) - (a₂.val : ℤ) ≤ 1024 := by exact_mod_cast hdiff_real.2
+      have h2 : -1024 ≤ (a₁.val : ℤ) - (a₂.val : ℤ) := by exact_mod_cast hdiff_real.1
       exact Fin.ext (by omega)
     let h : Fin K → 𝓢(EuclideanSpace ℝ (Fin 3), ℂ) := fun a ↦ sepSchFreqAff L 0 (g a)
     let H : EuclideanSpace ℝ (Fin 1) → 𝓢(EuclideanSpace ℝ (Fin 3), ℂ) :=
@@ -670,15 +672,15 @@ private theorem cone_slab_single_step_decoupling {ε' A : ℝ} (hε' : 0 < ε') 
       dsimp only [H]
       rcases bourgainDemeterPartitionExtend_eq_or_zero S_rem ι h c with ⟨⟨a, rfl⟩, hHc⟩ | hHc
       · rw [hHc]
-        refine tsupp_four_sepSchSlice_sub x₂ (h a.1)
+        refine tsupp_four_sepSchSlice_sub x₂ (h a.val)
           (isClosed_hypersurfaceVerticalNbhd_of_continuous (by fun_prop) _
             ((unitFreqCube_eq_hypersurfaceCube 1 ▸ isClosed_hypersurfaceCube 0 2).inter
               (isClosed_hypersurfaceCube _ _)))
           fun η hη ↦ ?_
-        have hsub := tsupport_fourier_schwartzFreqAffine_subset L 0 (g a.1) hη
+        have hsub := tsupport_fourier_schwartzFreqAffine_subset L 0 (g a.val) hη
         simp only [Set.mem_preimage, add_zero] at hsub
-        have ⟨hcone, hslab⟩ := hsupp a.1 (L η) hsub
-        exact cone_slab_single_step_support hK hA hv₀ a.1 (hι_dist a.1) hcone hslab
+        have ⟨hcone, hslab⟩ := hsupp a.val (L η) hsub
+        exact cone_slab_single_step_support hK hA hv₀ a.val (hι_dist a.val) hcone hslab
       · rw [hHc]
         have hzero : sepSchSlice x₂ (0 : 𝓢(EuclideanSpace ℝ (Fin (2 + 1)), ℂ)) = 0 := by
           ext x₁; simp [sepSchSlice_apply]
@@ -715,9 +717,9 @@ private theorem cone_slab_single_step_decoupling {ε' A : ℝ} (hε' : 0 < ε') 
 private lemma coneSlopeCenter_mul_pow {K j : ℕ} (hK : 1 ≤ K) (a : Fin K) (b : Fin (K ^ j)) :
     coneSlopeCenter K a + (K : ℝ)⁻¹ * coneSlopeCenter (K ^ j) b =
       coneSlopeCenter (K ^ (j + 1))
-        ⟨a.1 * K ^ j + b.1, by
-          calc a.1 * K ^ j + b.1 < a.1 * K ^ j + K ^ j := Nat.add_lt_add_left b.isLt _
-            _ = (a.1 + 1) * K ^ j := by ring
+        ⟨a.val * K ^ j + b.val, by
+          calc a.val * K ^ j + b.val < a.val * K ^ j + K ^ j := Nat.add_lt_add_left b.isLt _
+            _ = (a.val + 1) * K ^ j := by ring
             _ ≤ K * K ^ j := Nat.mul_le_mul_right _ a.isLt
             _ = K ^ (j + 1) := by ring⟩ := by
   have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
@@ -729,9 +731,9 @@ private lemma coneShearRescaleCLE_symm_coord1 (s₀ σ : ℝ) (hσ : 0 < σ)
     (coneShearRescaleCLE s₀ σ hσ).symm η 1 = η 1 := rfl
 
 private def kadicEmb {K j : ℕ} (a : Fin K) (b : Fin (K ^ j)) : Fin (K ^ (j + 1)) :=
-  ⟨a.1 * K ^ j + b.1, by
-    calc a.1 * K ^ j + b.1 < a.1 * K ^ j + K ^ j := Nat.add_lt_add_left b.isLt _
-      _ = (a.1 + 1) * K ^ j := by ring
+  ⟨a.val * K ^ j + b.val, by
+    calc a.val * K ^ j + b.val < a.val * K ^ j + K ^ j := Nat.add_lt_add_left b.isLt _
+      _ = (a.val + 1) * K ^ j := by ring
       _ ≤ K * K ^ j := Nat.mul_le_mul_right _ a.isLt
       _ = K ^ (j + 1) := by ring⟩
 
@@ -779,28 +781,28 @@ private theorem cone_slab_kadic_rescale {A v₀ C : ℝ} {K j : ℕ} (hK : 100 �
     rwa [coneShearRescaleCLE_symm_coord1] at hslab
 
 private lemma kadicEmb_val {K j : ℕ} (a : Fin K) (b : Fin (K ^ j)) :
-    (kadicEmb a b).1 = a.1 * K ^ j + b.1 := rfl
+    (kadicEmb a b).val = a.val * K ^ j + b.val := rfl
 
 private theorem cone_slab_kadic_bij {C : ℝ} {K j : ℕ} (hK : 100 ≤ K)
     (g : Fin (K ^ (j + 1)) → 𝓢(EuclideanSpace ℝ (Fin 3), ℂ))
     (φ : Fin (K ^ (j + 1)) → Fin K)
-    (hφ : ∀ idx : Fin (K ^ (j + 1)), (φ idx).1 = idx.1 / K ^ j)
+    (hφ : ∀ idx : Fin (K ^ (j + 1)), (φ idx).val = idx.val / K ^ j)
     (a : Fin K)
     (hga_dec : HypersurfaceDecouplingBound Finset.univ
       (fun b : Fin (K ^ j) ↦ g (kadicEmb a b)) 6 2 C) :
     HypersurfaceDecouplingBound (Finset.univ.filter fun idx : Fin (K ^ (j + 1)) ↦ φ idx = a)
       g 6 2 C := by
   have hKj_pos : 0 < K ^ j := pow_pos (by omega) j
-  let e : Fin (K ^ (j + 1)) → Fin (K ^ j) := fun idx ↦ ⟨idx.1 % K ^ j, Nat.mod_lt _ hKj_pos⟩
+  let e : Fin (K ^ (j + 1)) → Fin (K ^ j) := fun idx ↦ ⟨idx.val % K ^ j, Nat.mod_lt _ hKj_pos⟩
   have he_inj : ∀ idx₁ ∈ Finset.univ.filter (fun idx ↦ φ idx = a),
       ∀ idx₂ ∈ Finset.univ.filter (fun idx ↦ φ idx = a), e idx₁ = e idx₂ → idx₁ = idx₂ := by
     intro idx₁ h₁ idx₂ h₂ hmod
-    have hd₁ : idx₁.1 / K ^ j = a.1 := by
+    have hd₁ : idx₁.val / K ^ j = a.val := by
       rw [← hφ idx₁]; exact congrArg Fin.val (Finset.mem_filter.mp h₁).2
-    have hd₂ : idx₂.1 / K ^ j = a.1 := by
+    have hd₂ : idx₂.val / K ^ j = a.val := by
       rw [← hφ idx₂]; exact congrArg Fin.val (Finset.mem_filter.mp h₂).2
-    have hm : idx₁.1 % K ^ j = idx₂.1 % K ^ j := congrArg Fin.val hmod
-    exact Fin.ext (by rw [← Nat.div_add_mod idx₁.1 (K ^ j), ← Nat.div_add_mod idx₂.1 (K ^ j),
+    have hm : idx₁.val % K ^ j = idx₂.val % K ^ j := congrArg Fin.val hmod
+    exact Fin.ext (by rw [← Nat.div_add_mod idx₁.val (K ^ j), ← Nat.div_add_mod idx₂.val (K ^ j),
       hd₁, hd₂, hm])
   have he_surj : ∀ b : Fin (K ^ j),
       ∃ idx ∈ Finset.univ.filter (fun idx ↦ φ idx = a), e idx = b := by
@@ -808,15 +810,15 @@ private theorem cone_slab_kadic_bij {C : ℝ} {K j : ℕ} (hK : 100 ≤ K)
     refine ⟨kadicEmb a b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.ext ?_⟩, Fin.ext ?_⟩
     · rw [hφ (kadicEmb a b), kadicEmb_val, mul_comm, Nat.mul_add_div hKj_pos,
         Nat.div_eq_of_lt b.isLt, add_zero]
-    · change (kadicEmb a b).1 % K ^ j = b.1
+    · change (kadicEmb a b).val % K ^ j = b.val
       rw [kadicEmb_val, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt b.isLt]
   have hfg : ∀ idx ∈ Finset.univ.filter (fun idx ↦ φ idx = a), g idx = g (kadicEmb a (e idx)) := by
     intro idx hidx
-    have hd : idx.1 / K ^ j = a.1 := by
+    have hd : idx.val / K ^ j = a.val := by
       rw [← hφ idx]; exact congrArg Fin.val (Finset.mem_filter.mp hidx).2
     refine congrArg g (Fin.ext ?_)
     rw [kadicEmb_val]
-    change idx.1 = a.1 * K ^ j + idx.1 % K ^ j
+    change idx.val = a.val * K ^ j + idx.val % K ^ j
     rw [← hd, mul_comm, Nat.div_add_mod]
   exact decoupling_of_bij_l2 (fun idx _ ↦ e idx) (fun _ _ ↦ Finset.mem_univ _) he_inj
     (fun b _ ↦ by obtain ⟨idx, hidx, heq⟩ := he_surj b; exact ⟨idx, hidx, heq⟩)
@@ -851,8 +853,8 @@ private theorem cone_slab_kadic_decoupling {ε' A C_step : ℝ}
     intro g hsupp
     have hKj_pos : 0 < K ^ j := pow_pos (by omega) j
     let φ : Fin (K ^ (j + 1)) → Fin K := fun idx ↦
-      ⟨idx.1 / K ^ j, Nat.div_lt_of_lt_mul (by
-        have hlt : idx.1 < K ^ j * K := by simpa [pow_succ] using idx.isLt
+      ⟨idx.val / K ^ j, Nat.div_lt_of_lt_mul (by
+        have hlt : idx.val < K ^ j * K := by simpa [pow_succ] using idx.isLt
         exact hlt)⟩
     have houter : HypersurfaceDecouplingBound Finset.univ
         (fun a ↦ ∑ idx ∈ Finset.univ.filter (fun idx ↦ φ idx = a), g idx) 6 2
@@ -860,13 +862,13 @@ private theorem cone_slab_kadic_decoupling {ε' A C_step : ℝ}
       refine hstep _ fun a ξ hξ ↦ ?_
       obtain ⟨idx, hidx_mem, hξ_idx⟩ :=
         Set.mem_iUnion₂.mp (tsupport_fourier_sum_subset _ g hξ)
-      have hdiv : idx.1 / K ^ j = a.1 := congr_arg Fin.val (Finset.mem_filter.mp hidx_mem).2
-      let b : Fin (K ^ j) := ⟨idx.1 % K ^ j, Nat.mod_lt _ hKj_pos⟩
-      have hidx_eq : idx = ⟨a.1 * K ^ j + b.1, by
-          have : a.1 * K ^ j + b.1 = idx.1 := by
-            dsimp [b]; rw [← hdiv, mul_comm]; exact Nat.div_add_mod idx.1 (K ^ j)
+      have hdiv : idx.val / K ^ j = a.val := congr_arg Fin.val (Finset.mem_filter.mp hidx_mem).2
+      let b : Fin (K ^ j) := ⟨idx.val % K ^ j, Nat.mod_lt _ hKj_pos⟩
+      have hidx_eq : idx = ⟨a.val * K ^ j + b.val, by
+          have : a.val * K ^ j + b.val = idx.val := by
+            dsimp [b]; rw [← hdiv, mul_comm]; exact Nat.div_add_mod idx.val (K ^ j)
           omega⟩ := Fin.ext (by
-            dsimp [b]; rw [← hdiv, mul_comm]; exact (Nat.div_add_mod idx.1 (K ^ j)).symm)
+            dsimp [b]; rw [← hdiv, mul_comm]; exact (Nat.div_add_mod idx.val (K ^ j)).symm)
       have hcenter := coneSlopeCenter_mul_pow hK1 a b; rw [← hidx_eq] at hcenter
       obtain ⟨hcone, hslab⟩ := hsupp idx ξ hξ_idx
       rw [mem_coneSectorNbhd_iff] at hcone
@@ -880,7 +882,7 @@ private theorem cone_slab_kadic_decoupling {ε' A C_step : ℝ}
           rw [this]; exact abs_add_le _ _
         rcases j with _ | j'
         · have hb0 : coneSlopeCenter (K ^ 0) b = 0 := by
-            have hb_val : b.1 = 0 := Nat.lt_one_iff.mp (by simpa [pow_zero] using b.isLt)
+            have hb_val : b.val = 0 := Nat.lt_one_iff.mp (by simpa [pow_zero] using b.isLt)
             rw [coneSlopeCenter_def, hb_val]; norm_num
           rw [hb0, mul_zero, abs_zero, add_zero] at htri
           simpa using htri.trans hcone.2.1
@@ -1343,31 +1345,31 @@ theorem bourgainDemeter_cone_l2_decoupling_six {ε A : ℝ} (hε : 0 < ε) (hA :
     have hM_pos : 0 < M := pow_pos (by omega) m
     have hM_rpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM_pos
     let β : Fin N → Fin M := fun i ↦
-      ⟨((2 * i.1 + 1) * M) / (2 * N), Nat.div_lt_of_lt_mul (Nat.mul_lt_mul_of_pos_right
-        (by omega : 2 * i.1 + 1 < 2 * N) hM_pos)⟩
+      ⟨((2 * i.val + 1) * M) / (2 * N), Nat.div_lt_of_lt_mul (Nat.mul_lt_mul_of_pos_right
+        (by omega : 2 * i.val + 1 < 2 * N) hM_pos)⟩
     have houter : HypersurfaceDecouplingBound Finset.univ
         (fun j ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ β i = j), f i) 6 2
         (C₄ * (K : ℝ) ^ (2 + 2 * (m : ℝ) * ε')) := by
       refine hkadic K hK_ge100 _ fun j ξ hξ ↦ ?_
       obtain ⟨i, hi_mem, hξ_i⟩ := Set.mem_iUnion₂.mp (tsupport_fourier_sum_subset _ f hξ)
-      have hβ : ((2 * i.1 + 1) * M) / (2 * N) = j.1 :=
+      have hβ : ((2 * i.val + 1) * M) / (2 * N) = j.val :=
         congr_arg Fin.val (Finset.mem_filter.mp hi_mem).2
-      have hlo_r : 2 * (j.1 : ℝ) * (N : ℝ) ≤ (2 * (i.1 : ℝ) + 1) * (M : ℝ) := by
-        have := Nat.div_mul_le_self ((2 * i.1 + 1) * M) (2 * N); rw [hβ] at this
-        exact_mod_cast (by linarith : 2 * j.1 * N ≤ (2 * i.1 + 1) * M)
-      have hhi_r : (2 * (i.1 : ℝ) + 1) * (M : ℝ) ≤ 2 * ((j.1 : ℝ) + 1) * (N : ℝ) := by
-        have := Nat.lt_mul_div_succ ((2 * i.1 + 1) * M) (by omega : 0 < 2 * N); rw [hβ] at this
-        exact_mod_cast (by linarith : (2 * i.1 + 1) * M ≤ 2 * (j.1 + 1) * N)
+      have hlo_r : 2 * (j.val : ℝ) * (N : ℝ) ≤ (2 * (i.val : ℝ) + 1) * (M : ℝ) := by
+        have := Nat.div_mul_le_self ((2 * i.val + 1) * M) (2 * N); rw [hβ] at this
+        exact_mod_cast (by linarith : 2 * j.val * N ≤ (2 * i.val + 1) * M)
+      have hhi_r : (2 * (i.val : ℝ) + 1) * (M : ℝ) ≤ 2 * ((j.val : ℝ) + 1) * (N : ℝ) := by
+        have := Nat.lt_mul_div_succ ((2 * i.val + 1) * M) (by omega : 0 < 2 * N); rw [hβ] at this
+        exact_mod_cast (by linarith : (2 * i.val + 1) * M ≤ 2 * (j.val + 1) * N)
       have hcenter_diff : |coneSlopeCenter N i - coneSlopeCenter M j| ≤ 1 / (M : ℝ) := by
         rw [coneSlopeCenter_def, coneSlopeCenter_def, abs_le]
         have hNM : 0 < (N : ℝ) * (M : ℝ) := mul_pos hNpos hM_rpos
         constructor
         · have h1 : -(1 / (M : ℝ)) ≤
-              (2 * (i.1 : ℝ) + 1) / (N : ℝ) - (2 * (j.1 : ℝ) + 1) / (M : ℝ) := by
+              (2 * (i.val : ℝ) + 1) / (N : ℝ) - (2 * (j.val : ℝ) + 1) / (M : ℝ) := by
             rw [div_sub_div _ _ hNpos.ne' hM_rpos.ne', ← neg_div, div_le_div_iff₀ hM_rpos hNM]
             nlinarith
           linarith
-        · have h1 : (2 * (i.1 : ℝ) + 1) / (N : ℝ) - (2 * (j.1 : ℝ) + 1) / (M : ℝ) ≤
+        · have h1 : (2 * (i.val : ℝ) + 1) / (N : ℝ) - (2 * (j.val : ℝ) + 1) / (M : ℝ) ≤
               1 / (M : ℝ) := by
             rw [div_sub_div _ _ hNpos.ne' hM_rpos.ne', div_le_div_iff₀ hNM hM_rpos]
             nlinarith
@@ -1395,32 +1397,33 @@ theorem bourgainDemeter_cone_l2_decoupling_six {ε A : ℝ} (hε : 0 < ε) (hA :
       have hcard : B.card ≤ 2 ^ m := by
         by_cases hne : B.Nonempty
         · let i₀ : Fin N := B.min' hne
-          have hβ₀ : ((2 * i₀.1 + 1) * M) / (2 * N) = j.1 :=
+          have hβ₀ : ((2 * i₀.val + 1) * M) / (2 * N) = j.val :=
             congr_arg Fin.val (Finset.mem_filter.mp (B.min'_mem hne)).2
-          have hsub : B.image Fin.val ⊆ Finset.Ico i₀.1 (i₀.1 + 2 ^ m) := fun k hk ↦ by
+          have hsub : B.image Fin.val ⊆ Finset.Ico i₀.val (i₀.val + 2 ^ m) := fun k hk ↦ by
             obtain ⟨i, hiB, rfl⟩ := Finset.mem_image.mp hk
-            have hge : i₀.1 ≤ i.1 := B.min'_le i hiB
-            have hβi : ((2 * i.1 + 1) * M) / (2 * N) = j.1 :=
+            have hge : i₀.val ≤ i.val := B.min'_le i hiB
+            have hβi : ((2 * i.val + 1) * M) / (2 * N) = j.val :=
               congr_arg Fin.val (Finset.mem_filter.mp hiB).2
-            have hlo0 : 2 * j.1 * N ≤ (2 * i₀.1 + 1) * M := by
-              have := Nat.div_mul_le_self ((2 * i₀.1 + 1) * M) (2 * N); rw [hβ₀] at this; linarith
-            have hhi1 : (2 * i.1 + 1) * M < 2 * (j.1 + 1) * N := by
-              have := Nat.lt_mul_div_succ ((2 * i.1 + 1) * M) (by omega : 0 < 2 * N)
+            have hlo0 : 2 * j.val * N ≤ (2 * i₀.val + 1) * M := by
+              have := Nat.div_mul_le_self ((2 * i₀.val + 1) * M) (2 * N); rw [hβ₀] at this; linarith
+            have hhi1 : (2 * i.val + 1) * M < 2 * (j.val + 1) * N := by
+              have := Nat.lt_mul_div_succ ((2 * i.val + 1) * M) (by omega : 0 < 2 * N)
               rw [hβi] at this; linarith
-            have h1 : 2 * (i.1 - i₀.1) * M < 2 * N := by
-              have hadd : (2 * i₀.1 + 1) * M + 2 * (i.1 - i₀.1) * M = (2 * i.1 + 1) * M := by
-                have hs : i₀.1 + (i.1 - i₀.1) = i.1 := Nat.add_sub_cancel' hge
+            have h1 : 2 * (i.val - i₀.val) * M < 2 * N := by
+              have hadd : (2 * i₀.val + 1) * M + 2 * (i.val - i₀.val) * M =
+                (2 * i.val + 1) * M := by
+                have hs : i₀.val + (i.val - i₀.val) = i.val := Nat.add_sub_cancel' hge
                 nlinarith
               nlinarith
-            have hlt : i.1 - i₀.1 < 2 ^ m := Nat.lt_of_mul_lt_mul_right
-              (by calc (i.1 - i₀.1) * (2 * M) = 2 * (i.1 - i₀.1) * M := by ring
+            have hlt : i.val - i₀.val < 2 ^ m := Nat.lt_of_mul_lt_mul_right
+              (by calc (i.val - i₀.val) * (2 * M) = 2 * (i.val - i₀.val) * M := by ring
                 _ < 2 * N := h1
                 _ < 2 * (2 ^ m * M) := Nat.mul_lt_mul_of_pos_left hN_lt_2Km (by norm_num)
                 _ = 2 ^ m * (2 * M) := by ring)
             exact Finset.mem_Ico.mpr ⟨hge, by omega⟩
           calc B.card = (B.image Fin.val).card :=
                 (Finset.card_image_of_injective B Fin.val_injective).symm
-            _ ≤ (Finset.Ico i₀.1 (i₀.1 + 2 ^ m)).card := Finset.card_le_card hsub
+            _ ≤ (Finset.Ico i₀.val (i₀.val + 2 ^ m)).card := Finset.card_le_card hsub
             _ = 2 ^ m := by simp
         · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; exact Nat.zero_le _
       exact_mod_cast hcard

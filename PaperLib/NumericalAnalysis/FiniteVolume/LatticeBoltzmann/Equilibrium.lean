@@ -65,6 +65,8 @@ methods (LBM) and the Lattice Kinetic Scheme (LKS).
   Oxford University Press, 2001, doi:10.1093/oso/9780198503989.001.0001.
 * T. Inamuro, *A lattice kinetic scheme for incompressible viscous flows with heat transfer*,
   Phil. Trans. R. Soc. Lond. A 360 (2002), 477–484, doi:10.1098/rsta.2001.0942.
+* Yuta Tanabe, Kentaro Yaji, Kuniharu Ushijima, *Adjoint lattice kinetic scheme for topology
+  optimization in fluid problems*, arXiv:2411.03090 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

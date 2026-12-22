@@ -60,6 +60,11 @@ graphs on canonical Mathlib `SimpleGraph` carriers.
   `SimpleGraph.uniqueDomPathThreeGraph_isPerfectDominatingSet_one`,
   `SimpleGraph.uniqueDomPathThreeGraph_card_extPrivateNeighborFinset_one`,
   `SimpleGraph.not_hasUniqueMinDominatingSet_top_fin_two`.
+
+## References
+
+* Garrison Koch, Darren Narayan, *Maximal bipartite graphs with a unique minimum dominating
+  set*, arXiv:2511.01719 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

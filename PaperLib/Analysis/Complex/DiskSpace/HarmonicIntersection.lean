@@ -70,6 +70,11 @@ $\bigcap_{p < a} h^p(\mathbb{D})$ for `0 < a ≤ ∞` on top of `Complex.Harmoni
   `Complex.HarmonicHardySpaceBelow.harmonicOnNhd_conj`,
   `Complex.HarmonicHardySpaceBelow.tendstoLocallyUniformlyOn_conj`,
   `Complex.HarmonicHardySpaceBelow.tendstoLocallyUniformlyOn_conj_via_h2`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -673,13 +678,13 @@ theorem uniformSpace_eq_of_strictMono {q : ℕ → ℝ} (hq_mono : StrictMono q)
       (fun _ _ h ↦ (levelDist_eq_zero_iff hq0 (hq_lt 0)).mp (h 0))).toUniformSpace =
     instMetricSpace.toUniformSpace := by
   exact Metric.countableSumMetricSpace_uniformSpace_eq_of_cofinal
-    (fun (r : {p : ℝ // 0 < p ∧ ENNReal.ofReal p < a}) ↦ levelDist a r.1)
-    (fun r ↦ levelDist_nonneg r.1) (fun r ↦ levelDist_self r.1)
-    (fun r ↦ levelDist_comm r.1) (fun r ↦ levelDist_triangle r.1)
-    (fun {r s} hrs ε hε ↦ levelDist_mono r.2.1 hrs s.2.2 hε)
+    (fun (r : {p : ℝ // 0 < p ∧ ENNReal.ofReal p < a}) ↦ levelDist a r.val)
+    (fun r ↦ levelDist_nonneg r.val) (fun r ↦ levelDist_self r.val)
+    (fun r ↦ levelDist_comm r.val) (fun r ↦ levelDist_triangle r.val)
+    (fun {r s} hrs ε hε ↦ levelDist_mono r.property.1 hrs s.property.2 hε)
     (p := fun n ↦ ⟨q n, hq0.trans_le (hq_mono.monotone (Nat.zero_le n)), hq_lt n⟩)
     (q := fun n ↦ ⟨cofinalHardyExp a n, cofinalHardyExp_pos n, ofReal_cofinalHardyExp_lt n⟩)
-    (fun r ↦ hq_cof r.1 r.2.2) (fun r ↦ exists_le_cofinalHardyExp r.2.2)
+    (fun r ↦ hq_cof r.val r.property.2) (fun r ↦ exists_le_cofinalHardyExp r.property.2)
     (fun _ _ h ↦ (levelDist_eq_zero_iff hq0 (hq_lt 0)).mp (h 0))
     (fun _ _ h ↦ (levelDist_eq_zero_iff (cofinalHardyExp_pos 0)
       (ofReal_cofinalHardyExp_lt 0)).mp (h 0))

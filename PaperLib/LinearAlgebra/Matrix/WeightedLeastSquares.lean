@@ -51,6 +51,11 @@ or full-rank assumption on the regressor matrix `B` or the weighted Gram matrix.
 * `Matrix.weightedLeastSquares_rank_deficient_fin_two_witness`,
   `Matrix.weightedLeastSquares_negative_weight_sharpness_witness`:
   concrete `Fin 2` rank-deficient and negative-weight sharpness witnesses.
+
+## References
+
+* Albert Alcalde, Giovanni Fantuzzi, *Data-driven discovery of polynomial ODEs with provably
+  bounded solutions*, arXiv:2604.26933 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

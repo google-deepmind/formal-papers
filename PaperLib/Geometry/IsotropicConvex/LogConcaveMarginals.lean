@@ -79,6 +79,8 @@ volume bounds.
   DOI `10.1090/surv/202`, ISBN `9781470421939`.
 - Sergey G. Bobkov and Gennadiy P. Chistyakov, *On concentration functions of random variables*,
   J. Theor. Probab. 28 (2015), no. 3, 976–988 (Proposition 2.1).
+* Stamatis Dostoglou, Petros Valettas, *On the clustering of Pad\'e zeros and poles of random
+  power series*, arXiv:2401.11532 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +114,7 @@ theorem surjective_coordRestrict {ι : Type*} (s : Finset ι) :
     Function.Surjective (coordRestrict s) := by
   classical
   exact fun y ↦ ⟨WithLp.toLp 2 fun i : ι ↦ if h : i ∈ s then y ⟨i, h⟩ else 0,
-    by ext i; simp [i.2]⟩
+    by ext i; simp [i.property]⟩
 
 end EuclideanSpace
 
@@ -135,7 +137,8 @@ private lemma isLogConcaveMeasure_map_linearEquiv {μ : Measure E} (hμ : IsLogC
   refine ⟨(Measure.isProbabilityMeasure_map_iff ec.continuous.measurable.aemeasurable).mpr hprob,
     fun y ↦ (c : ℝ≥0∞) * f (e.symm y),
     measurable_const.mul (hf.comp ec.symm.continuous.measurable),
-    (TauCeti.logConcave_const (c : ℝ≥0∞)).mul (hflc.comp_linearMap e.symm.toLinearMap), ?_⟩
+    (TauCeti.logConcave_const (c : ℝ≥0∞)).mul
+      (hflc.comp_affineMap e.symm.toLinearMap.toAffineMap), ?_⟩
   have hcoe : (ec.toHomeomorph.toMeasurableEquiv : E → F) = ec := rfl
   change Measure.map (ec : E → F) μ = volume.withDensity fun y ↦ (c : ℝ≥0∞) * f (e.symm y)
   rw [hμf, ← hcoe, MeasurableEquiv.map_withDensity, hcoe, hmap_vol, ENNReal.smul_def,
@@ -156,7 +159,8 @@ theorem IsLogConcaveMeasure.map_surjective_linearMap {μ : Measure E}
   let e₁ : Kᗮ ≃ₗ[ℝ] F := LinearEquiv.ofBijective (T.comp Kᗮ.subtype)
     ⟨fun u v huv ↦ Subtype.ext <| by
       have hinf : (u : E) - v ∈ K ⊓ Kᗮ := Submodule.mem_inf.mpr
-        ⟨by rw [LinearMap.mem_ker, map_sub, sub_eq_zero]; exact huv, Kᗮ.sub_mem u.2 v.2⟩
+        ⟨by rw [LinearMap.mem_ker, map_sub, sub_eq_zero]; exact huv, Kᗮ.sub_mem u.property
+            v.property⟩
       rwa [K.inf_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at hinf,
     fun y ↦ by obtain ⟨x, rfl⟩ := hT y; exact ⟨Kᗮ.orthogonalProjectionOnto x, hker_proj x⟩⟩
   have hcomp : (T : E → F) = (e₁ : Kᗮ → F) ∘ Kᗮ.orthogonalProjectionOnto :=
@@ -169,13 +173,14 @@ theorem IsLogConcaveMeasure.map_surjective_linearMap {μ : Measure E}
   obtain ⟨hprob, f, hf, hflc, hμf⟩ := hμ
   let g : Kᗮ → ℝ≥0∞ := fun w ↦ ∫⁻ a : Kᗮᗮ, f ((w : E) + a)
   have hadd_meas : Measurable (fun p : Kᗮ × Kᗮᗮ ↦ (p.1 : E) + p.2) :=
-    ((continuous_subtype_val.comp continuous_fst).add
-      (continuous_subtype_val.comp continuous_snd)).measurable
+    ((continuous_subtypeVal.comp continuous_fst).add
+      (continuous_subtypeVal.comp continuous_snd)).measurable
   let Ladd : Kᗮ × Kᗮᗮ →ₗ[ℝ] E :=
     Kᗮ.subtype.comp (LinearMap.fst ℝ Kᗮ Kᗮᗮ) + Kᗮᗮ.subtype.comp (LinearMap.snd ℝ Kᗮ Kᗮᗮ)
   refine ⟨(Measure.isProbabilityMeasure_map_iff hm1.aemeasurable).mpr hprob,
-    g, (hf.comp hadd_meas).lintegral_prod_right', (hflc.comp_linearMap Ladd).lintegral_prod_right
-    (fun _ h0 h1 ↦ TauCeti.hasPrekopaLeindler_volume Kᗮᗮ h0 h1) (hf.comp hadd_meas), ?_⟩
+    g, (hf.comp hadd_meas).lintegral_prod_right',
+    (hflc.comp_affineMap Ladd.toAffineMap).lintegral_prod_right
+      (fun _ h0 h1 ↦ TauCeti.hasPrekopaLeindler_volume Kᗮᗮ h0 h1) (hf.comp hadd_meas), ?_⟩
   ext s hs
   have hmeas_ind : Measurable ((Kᗮ.orthogonalProjectionOnto ⁻¹' s).indicator f) :=
     hf.indicator (hm1 hs)
@@ -186,7 +191,7 @@ theorem IsLogConcaveMeasure.map_surjective_linearMap {μ : Measure E}
   refine lintegral_congr fun w ↦ ?_
   have hproj (a : Kᗮᗮ) : Kᗮ.orthogonalProjectionOnto ((a : E) + (w : E)) = w := Subtype.ext <| by
     rw [Submodule.coe_orthogonalProjectionOnto_apply]
-    exact Submodule.eq_starProjection_of_mem_orthogonal' w.2 a.2 (add_comm _ _)
+    exact Submodule.eq_starProjection_of_mem_orthogonal' w.property a.property (add_comm _ _)
   by_cases hw : w ∈ s
   · rw [indicator_of_mem hw]
     exact lintegral_congr fun a ↦ by
@@ -284,13 +289,13 @@ theorem IsProbIsotropicMeasure.map_restrict_coord {ι : Type*} [Fintype ι]
       EuclideanSpace.coordRestrict_apply]
     rw [← Finset.sum_subset (Finset.subset_univ s) (fun i _ hi ↦ by simp [z, hi]),
       ← Finset.sum_coe_sort s]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [z, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [z, i.property]
   rw [hadj, ← sq_eq_sq₀ (norm_nonneg z) (norm_nonneg v), PiLp.norm_sq_eq_of_L2,
     PiLp.norm_sq_eq_of_L2]
   simp only [Real.norm_eq_abs, sq_abs]
   rw [← Finset.sum_subset (Finset.subset_univ s) (fun i _ hi ↦ by simp [z, hi]),
     ← Finset.sum_coe_sort s]
-  exact Finset.sum_congr rfl fun i _ ↦ by simp [z, i.2]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [z, i.property]
 
 end Heredity
 
@@ -493,16 +498,17 @@ theorem integral_homogeneous_mul_density_eq_ballBody [Nontrivial E] {n : ℕ} {h
   have hq : 0 < q := by positivity
   have hfin : ∀ u : Metric.sphere (0 : E) 1, ballBodyIntegral q φ u < ⊤ := fun u ↦
     ballBodyIntegral_lt_top_of_isLogConcaveDensity hφ_lc hq fun h0 ↦ by
-      have hn := mem_sphere_zero_iff_norm.mp u.2; rw [h0, norm_zero] at hn; exact zero_ne_one hn
+      have hn := mem_sphere_zero_iff_norm.mp u.property; rw [h0, norm_zero] at hn; exact
+          zero_ne_one hn
   let G : Metric.sphere (0 : E) 1 → ℝ := fun u ↦ h u * radialFun (ballBody q φ) u ^ q
   have hG_nn : ∀ u, 0 ≤ G u := fun u ↦
     mul_nonneg (hh_nn u) (Real.rpow_nonneg (radialFun_nonneg _ _) _)
   have hG_meas : Measurable G := by
-    rw [show G = fun u : Metric.sphere (0 : E) 1 ↦ h u * ((ballBodyIntegral q φ u.1).toReal / φ 0)
+    rw [show G = fun u : Metric.sphere (0 : E) 1 ↦ h u * ((ballBodyIntegral q φ u.val).toReal / φ 0)
       from funext fun u ↦ by simp only [G, radialFun_ballBody_rpow_eq_toReal hq hφ0 (hfin u)]]
-    exact (hh_meas.comp measurable_subtype_coe).mul
+    exact (hh_meas.comp measurable_subtypeVal).mul
       (((measurable_ballBodyIntegral q hφ_meas).comp
-        measurable_subtype_coe).ennreal_toReal.div_const (φ 0))
+        measurable_subtypeVal).ennreal_toReal.div_const (φ 0))
   have hIoi_eq : ∀ u : Metric.sphere (0 : E) 1,
       (∫⁻ r in Ioi (0 : ℝ),
         ENNReal.ofReal (r ^ (N - 1)) * ENNReal.ofReal (h (r • u) * φ (r • u))) =
@@ -689,12 +695,13 @@ theorem integral_homogeneous_stdGaussian_eq_sphere [FiniteDimensional ℝ E] [Me
     rw [← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
     have hu0 : (u : E) ≠ 0 := fun h0 ↦ by
-      have hn := mem_sphere_zero_iff_norm.mp u.2; rw [h0, norm_zero] at hn; exact zero_ne_one hn
+      have hn := mem_sphere_zero_iff_norm.mp u.property; rw [h0, norm_zero] at hn; exact
+          zero_ne_one hn
     dsimp only [γ]
     rw [radialFun_ballBody_isotropicGaussianPDF hq hu0,
       Real.mul_rpow (Real.rpow_nonneg (by positivity) _) (inv_nonneg.mpr (norm_nonneg _)),
       one_div, Real.rpow_inv_rpow (by positivity) hq.ne',
-      mem_sphere_zero_iff_norm.mp u.2, inv_one, Real.one_rpow, mul_one]; ring
+      mem_sphere_zero_iff_norm.mp u.property, inv_one, Real.one_rpow, mul_one]; ring
   have hvol_ball : (N : ℝ) * volume.real (Metric.ball (0 : E) 1) =
       2 * π ^ ((N : ℝ) / 2) / Real.Gamma ((N : ℝ) / 2) := by
     have h1 := TauCeti.toSphere_volume_apply_univ (E := E)

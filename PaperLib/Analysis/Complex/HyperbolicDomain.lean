@@ -51,6 +51,11 @@ sets `W ⊆ ℂ`:
    inclusions `W₁' ⊂ W₁` (`Complex.domainHyperbolicDist_covering_inverse_strict_contraction`).
 3. **Concrete positive and negative witnesses**: unit disc, right half-plane step bound, strict
    sub-disc contraction, `Set.univ`, and disconnected hyperbolic open sets.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +113,7 @@ theorem injOn_covering_of_domainHyperbolicBall_subset {W s : Set ℂ}
   intro u₁ hu₁ u₂ hu₂ hpeq
   let γ : C(unitInterval, ℂ) := ⟨fun t ↦ (1 - (t : ℝ)) • u₁ + (t : ℝ) • u₂, by fun_prop⟩
   have hγ_mem : ∀ t : unitInterval, γ t ∈ B₃ := fun t ↦
-    hB₃_conv hu₁ hu₂ (sub_nonneg.mpr t.2.2) t.2.1 (by ring)
+    hB₃_conv hu₁ hu₂ (sub_nonneg.mpr t.property.2) t.property.1 (by ring)
   let Γ : C(unitInterval, ball (0 : ℂ) 1) :=
     ⟨fun t ↦ ⟨γ t, (hγ_mem t).1⟩, Continuous.subtype_mk γ.continuous _⟩
   let δs : Path (⟨p u₁, hp_im u₁ hu₁⟩ : s) ⟨p u₁, hp_im u₁ hu₁⟩ :=
@@ -118,18 +123,18 @@ theorem injOn_covering_of_domainHyperbolicBall_subset {W s : Set ℂ}
       source' := Subtype.ext (by simp [γ])
       target' := Subtype.ext (by simp [γ, hpeq]) }
   let ιs : C(s, connectedComponentIn W x) :=
-    ⟨fun y ↦ ⟨y.1, hsC y.2⟩, Continuous.subtype_mk continuous_subtype_val _⟩
+    ⟨fun y ↦ ⟨y.val, hsC y.property⟩, Continuous.subtype_mk continuous_subtypeVal _⟩
   let δC : Path (⟨p u₁, hsC (hp_im u₁ hu₁)⟩ : connectedComponentIn W x)
       ⟨p u₁, hsC (hp_im u₁ hu₁)⟩ :=
     δs.map ιs.continuous
-  have hhom_s : (δs : C(unitInterval, s)).HomotopicRel
+  have hhom_s : δs.toContinuousMap.HomotopicRel
       (Path.refl (⟨p u₁, hp_im u₁ hu₁⟩ : s)).toContinuousMap {0, 1} :=
     SimplyConnectedSpace.paths_homotopic δs _
-  have hhom_C : (δC : C(unitInterval, connectedComponentIn W x)).HomotopicRel
+  have hhom_C : δC.toContinuousMap.HomotopicRel
       (Path.refl (⟨p u₁, hsC (hp_im u₁ hu₁)⟩ : connectedComponentIn W x)).toContinuousMap {0, 1} :=
     hhom_s.map fun H ↦ H.compContinuousMap ιs
   have hlift_eq := hcov.liftPath_apply_one_eq_of_homotopicRel hhom_C ⟨u₁, hu₁.1⟩
-    (Subtype.ext (by simp [δC, δs, γ, ιs, MapsTo.restrict, Subtype.map]))
+    (Subtype.ext (by simp [MapsTo.restrict, Subtype.map]))
     (Subtype.ext (by simp [MapsTo.restrict, Subtype.map]))
   have hΓ_eq : Γ = hcov.liftPath δC.toContinuousMap ⟨u₁, hu₁.1⟩
       (Subtype.ext (by simp [δC, δs, γ, ιs, MapsTo.restrict, Subtype.map])) :=
@@ -179,7 +184,7 @@ theorem domainHyperbolicDist_eq_two_mul_hyperbolicDist_of_injOn {W : Set ℂ} {x
     rw [← heq, domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hCu (hCeq ▸ hmaps hv)
       hdiff hcov' hu rfl]
     exact iInf_le (fun v'' : {v'' : ℂ // v'' ∈ ball (0 : ℂ) 1 ∧ p v'' = p v} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u v''.1)) ⟨v, hv, rfl⟩
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u v''.val)) ⟨v, hv, rfl⟩
   have htri_uv : TauCeti.hyperbolicDist u v ≤
       TauCeti.hyperbolicDist u₀ u + TauCeti.hyperbolicDist u₀ v := by
     simpa [TauCeti.hyperbolicDist_comm u₀ u] using TauCeti.hyperbolicDist_triangle hu hv hu₀
@@ -258,12 +263,13 @@ theorem domainHyperbolicBall_isHyperbolicDomain_and_biholomorph {W s : Set ℂ}
       open_source := hD_open, open_target := isOpen_ball
       continuousOn_toFun := hgInv_diff.continuousOn, continuousOn_invFun := hg_diff.continuousOn }
   let e_homeo : ball (0 : ℂ) 1 ≃ₜ domainHyperbolicBall W x r :=
-    { toFun u := ⟨g u.1, hg_maps u.2⟩, invFun z := ⟨gInv z.1, e.map_source z.2⟩
-      left_inv u := Subtype.ext (e.right_inv u.2), right_inv z := Subtype.ext (e.left_inv z.2)
+    { toFun u := ⟨g u.val, hg_maps u.property⟩, invFun z := ⟨gInv z.val, e.map_source z.property⟩
+      left_inv u := Subtype.ext (e.right_inv u.property), right_inv z :=
+          Subtype.ext (e.left_inv z.property)
       continuous_toFun := Continuous.subtype_mk
-        (hg_diff.continuousOn.comp_continuous continuous_subtype_val fun u ↦ u.2) _
+        (hg_diff.continuousOn.comp_continuous continuous_subtypeVal fun u ↦ u.property) _
       continuous_invFun := Continuous.subtype_mk
-        (hgInv_diff.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2) _ }
+        (hgInv_diff.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property) _ }
   refine ⟨⟨hD_open, hD_conn, g, hg_maps, hg_diff, e_homeo.isCoveringMap⟩,
     hD_sc, ⟨e, rfl, rfl, hgInv_diff, hg_diff, ?_⟩⟩
   change gInv x = 0
@@ -426,22 +432,22 @@ private lemma exists_covering_inverse_lift {W W₁' s : Set ℂ} (hW : IsHyperbo
   have hD_eq : domainHyperbolicBall W x r = p₂ '' ball (0 : ℂ) ρ := by
     rw [domainHyperbolicBall_eq_image_of_isCoveringMap hC₂ hdiff₂ hcov₂
         (mem_ball_self one_pos) hp₂0 r, disc_hyperbolicBall_eq_ball]
-  have hp₂_mem_D : ∀ u : ball (0 : ℂ) ρ, p₂ u.1 ∈ domainHyperbolicBall W x r := fun u ↦
-    hD_eq ▸ ⟨u.1, u.2, rfl⟩
-  let L₁ : ball (0 : ℂ) ρ → W₁' := fun u ↦ ⟨F (p₂ u.1), hF_maps (hp₂_mem_D u)⟩
+  have hp₂_mem_D : ∀ u : ball (0 : ℂ) ρ, p₂ u.val ∈ domainHyperbolicBall W x r := fun u ↦
+    hD_eq ▸ ⟨u.val, u.property, rfl⟩
+  let L₁ : ball (0 : ℂ) ρ → W₁' := fun u ↦ ⟨F (p₂ u.val), hF_maps (hp₂_mem_D u)⟩
   let L₂ : ball (0 : ℂ) ρ → W₁' :=
-    fun u ↦ ⟨ptilde u.1, hptilde_maps (ball_subset_ball hρ_lt.le u.2)⟩
+    fun u ↦ ⟨ptilde u.val, hptilde_maps (ball_subset_ball hρ_lt.le u.property)⟩
   have hL_comp : hf_maps.restrict f W₁' (connectedComponentIn W x) ∘ L₁ =
       hf_maps.restrict f W₁' (connectedComponentIn W x) ∘ L₂ := by
-    ext u; change f (F (p₂ u.1)) = f (ptilde u.1)
-    rw [hF_inv _ (hp₂_mem_D u), hf_ptilde _ (ball_subset_ball hρ_lt.le u.2)]
+    ext u; change f (F (p₂ u.val)) = f (ptilde u.val)
+    rw [hF_inv _ (hp₂_mem_D u), hf_ptilde _ (ball_subset_ball hρ_lt.le u.property)]
   have : PreconnectedSpace (ball (0 : ℂ) ρ) :=
     isPreconnected_iff_preconnectedSpace.mp (convex_ball (0 : ℂ) ρ).isPreconnected
   have hL_eq : L₁ = L₂ := hf_cov.eq_of_comp_eq
     (Continuous.subtype_mk (hF_cont.comp_continuous (hdiff₂.continuousOn.comp_continuous
-      continuous_subtype_val fun u ↦ ball_subset_ball hρ_lt.le u.2) hp₂_mem_D) _)
+      continuous_subtypeVal fun u ↦ ball_subset_ball hρ_lt.le u.property) hp₂_mem_D) _)
     (Continuous.subtype_mk (hptilde_diff.continuousOn.comp_continuous
-      continuous_subtype_val fun u ↦ ball_subset_ball hρ_lt.le u.2) _)
+      continuous_subtypeVal fun u ↦ ball_subset_ball hρ_lt.le u.property) _)
     hL_comp ⟨0, mem_ball_self hρ_pos⟩ (Subtype.ext <| by simp [L₁, L₂, hp₂0, hptilde_0])
   refine ⟨p₁, p₂, φ, hmaps₁, hmaps₂, hdiff₁, hcov₁, hdiff₂, hcov₂, hp₂0, hinj₂,
     hφ_diff, hφ_maps, fun u hu ↦ (hp₁φ u hu).symm ▸ hptilde_maps hu, ?_, fun z hz ↦ ?_⟩
@@ -472,7 +478,7 @@ private lemma domainHyperbolicDist_p_le_hyperbolicDist {W C : Set ℂ} (hW : IsH
   rw [domainHyperbolicDist_eq_iInf_right_of_isCoveringMap (hCeq ▸ hC) (hCeq ▸ hmaps₁ hb)
     hdiff₁ hcov₁' ha rfl]
   exact iInf_le (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p₁ v = p₁ b} ↦
-    ENNReal.ofReal (2 * TauCeti.hyperbolicDist a v.1)) ⟨b, hb, rfl⟩
+    ENNReal.ofReal (2 * TauCeti.hyperbolicDist a v.val)) ⟨b, hb, rfl⟩
 
 /-- **Covering inverse branch non-expansion** (Step 2 (2.3)): if `f` restricts to a holomorphic
 covering from an open set `W₁' ⊆ W₁ ⊆ W` onto the connected component `W₂` of `W` containing `x`,
@@ -666,7 +672,7 @@ theorem domainHyperbolicDist_covering_inverse_strict_contraction
     exact hθ_lt_one u₀ (closedBall_subset_ball hρ_lt hu₀_cl)
   let ρ₁ : ℝ := Real.tanh (2 * Real.artanh ρ)
   have hρ₁_nonneg : 0 ≤ ρ₁ :=
-    Real.tanh_nonneg (mul_nonneg (by norm_num) (Real.artanh_nonneg hρ_pos.le))
+    Real.tanh_nonneg_iff.mpr (mul_nonneg (by norm_num) (Real.artanh_nonneg hρ_pos.le))
   have hρ₁_lt : ρ₁ < 1 := Real.tanh_lt_one _
   let k : ℝ := max (1 / 2) ((ρ₁ + θ₀) / (1 + ρ₁ * θ₀))
   have hθ₀_nonneg : 0 ≤ θ₀ := div_nonneg (mul_nonneg (norm_nonneg _)
@@ -799,15 +805,16 @@ theorem witness_strict_contraction_subBall :
     fun w hw ↦ by
       rw [hcc0, mem_ball_zero_iff, norm_mul, Complex.norm_ofNat]
       linarith [mem_ball_zero_iff.mp hw]
-  have hinv_maps : ∀ z : connectedComponentIn (ball (0 : ℂ) 1) 0, z.1 / 2 ∈ W₁' := fun z ↦ by
-    have hz_ball : z.1 ∈ ball (0 : ℂ) 1 := connectedComponentIn_subset (ball (0 : ℂ) 1) 0 z.2
+  have hinv_maps : ∀ z : connectedComponentIn (ball (0 : ℂ) 1) 0, z.val / 2 ∈ W₁' := fun z ↦ by
+    have hz_ball : z.val ∈ ball (0 : ℂ) 1 :=
+        connectedComponentIn_subset (ball (0 : ℂ) 1) 0 z.property
     simpa [W₁', mem_ball_zero_iff, norm_div] using by linarith [mem_ball_zero_iff.mp hz_ball]
   let e : W₁' ≃ₜ connectedComponentIn (ball (0 : ℂ) 1) 0 :=
-    { toFun w := ⟨2 * w.1, hf_maps w.2⟩
-      invFun z := ⟨z.1 / 2, hinv_maps z⟩
+    { toFun w := ⟨2 * w.val, hf_maps w.property⟩
+      invFun z := ⟨z.val / 2, hinv_maps z⟩
       left_inv w := Subtype.ext (by ring), right_inv z := Subtype.ext (by ring)
-      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) _
-      continuous_invFun := Continuous.subtype_mk (continuous_subtype_val.div_const 2) hinv_maps }
+      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _
+      continuous_invFun := Continuous.subtype_mk (continuous_subtypeVal.div_const 2) hinv_maps }
   have hF_maps : MapsTo (fun z : ℂ ↦ z / 2) (domainHyperbolicBall (ball (0 : ℂ) 1) 0 r) W₁' :=
     fun z hz ↦ by
       simpa [W₁', mem_ball_zero_iff, norm_div] using
@@ -857,7 +864,7 @@ theorem witness_disconnected_hyperbolicOpen :
   have htop : domainHyperbolicDist W 0 4 = ⊤ := by
     refine domainHyperbolicDist_eq_top_of_notMem_right fun h4_in ↦ ?_
     have hclopen : IsClopen {z : W | (z : ℂ) ∈ ball (0 : ℂ) 1} := by
-      refine ⟨?_, isOpen_ball.preimage continuous_subtype_val⟩
+      refine ⟨?_, isOpen_ball.preimage continuous_subtypeVal⟩
       rw [← isOpen_compl_iff]
       have heq : ({z : W | (z : ℂ) ∈ ball (0 : ℂ) 1} : Set W)ᶜ =
           (Subtype.val ⁻¹' ball (4 : ℂ) 1) := by
@@ -874,7 +881,7 @@ theorem witness_disconnected_hyperbolicOpen :
             have h4 : ‖z - 4‖ < 1 := by simpa [mem_ball, Complex.dist_eq] using hz4
             have hle : (4 : ℝ) ≤ ‖z‖ + ‖z - 4‖ := by simpa using norm_sub_le z (z - 4)
             linarith⟩
-      rw [heq]; exact isOpen_ball.preimage continuous_subtype_val
+      rw [heq]; exact isOpen_ball.preimage continuous_subtypeVal
     have hcc_sub := hclopen.connectedComponent_subset
       (show (⟨0, Or.inl (by simp : (0 : ℂ) ∈ ball (0 : ℂ) 1)⟩ : W) ∈
         {z : W | (z : ℂ) ∈ ball (0 : ℂ) 1} from mem_ball_self one_pos)

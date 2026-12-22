@@ -46,6 +46,8 @@ fields whose matrix rings are nil-clean.
   **131**, Springer, 2001, DOI: `10.1007/978-1-4419-8616-0`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   DOI: `10.1017/cbo9781139020411`.
+* O. Bezushchak, *Derivations of rings of infinite matrices*, arXiv:2310.11509 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,54 +78,54 @@ private lemma zmod_two_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
   · exact Or.inr rfl
 
 private lemma pow_strictLowerTriangular_apply_eq_zero {R : Type*} [Ring R] {n : ℕ}
-    {M : Matrix (Fin n) (Fin n) R} (hM : ∀ i j : Fin n, i.1 ≤ j.1 → M i j = 0) :
-    ∀ (k : ℕ) (i j : Fin n), i.1 < j.1 + k → (M ^ k) i j = 0
+    {M : Matrix (Fin n) (Fin n) R} (hM : ∀ i j : Fin n, i.val ≤ j.val → M i j = 0) :
+    ∀ (k : ℕ) (i j : Fin n), i.val < j.val + k → (M ^ k) i j = 0
   | 0, i, j, hij => by
     have hne : i ≠ j := fun h ↦ by subst h; omega
     simp [Matrix.one_apply_ne hne]
   | k + 1, i, j, hij => by
     rw [pow_succ, Matrix.mul_apply]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
-    by_cases hrj : r.1 ≤ j.1
+    by_cases hrj : r.val ≤ j.val
     · rw [hM r j hrj, mul_zero]
-    · have hik : i.1 < r.1 + k := by omega
+    · have hik : i.val < r.val + k := by omega
       rw [pow_strictLowerTriangular_apply_eq_zero hM k i r hik, zero_mul]
 
 private lemma isNilpotent_of_strictLowerTriangular {R : Type*} [Ring R] {n : ℕ}
-    {M : Matrix (Fin n) (Fin n) R} (hM : ∀ i j : Fin n, i.1 ≤ j.1 → M i j = 0) :
+    {M : Matrix (Fin n) (Fin n) R} (hM : ∀ i j : Fin n, i.val ≤ j.val → M i j = 0) :
     IsNilpotent M :=
   ⟨n, Matrix.ext fun i j ↦ pow_strictLowerTriangular_apply_eq_zero hM n i j (by omega)⟩
 
 private lemma pow_shiftBlock_apply_eq_zero {R : Type*} [Ring R] {n s m : ℕ} (hs : s < n)
     {M : Matrix (Fin n) (Fin n) R}
-    (hshift : ∀ r j : Fin n, j.1 < s → M r j = if r.1 = j.1 + 1 then 1 else 0)
-    (hblock : ∀ r j : Fin n, s ≤ j.1 → r.1 < s → M r j = 0)
-    (hbase : ∀ i j : Fin n, s ≤ j.1 → (M ^ m) i j = 0) :
-    ∀ (t : ℕ) (i j : Fin n), s ≤ j.1 + t → (M ^ (m + t)) i j = 0
+    (hshift : ∀ r j : Fin n, j.val < s → M r j = if r.val = j.val + 1 then 1 else 0)
+    (hblock : ∀ r j : Fin n, s ≤ j.val → r.val < s → M r j = 0)
+    (hbase : ∀ i j : Fin n, s ≤ j.val → (M ^ m) i j = 0) :
+    ∀ (t : ℕ) (i j : Fin n), s ≤ j.val + t → (M ^ (m + t)) i j = 0
   | 0, i, j, hij => hbase i j (by omega)
   | t + 1, i, j, hij => by
     rw [Nat.add_succ, pow_succ, Matrix.mul_apply]
-    by_cases hjs : s ≤ j.1
+    by_cases hjs : s ≤ j.val
     · refine Finset.sum_eq_zero fun r _ ↦ ?_
-      by_cases hrs : r.1 < s
+      by_cases hrs : r.val < s
       · rw [hblock r j hjs hrs, mul_zero]
       · rw [pow_shiftBlock_apply_eq_zero hs hshift hblock hbase t i r (by omega), zero_mul]
-    · have hj_lt : j.1 + 1 < n := by omega
-      rw [Finset.sum_eq_single (⟨j.1 + 1, hj_lt⟩ : Fin n)]
-      · rw [hshift ⟨j.1 + 1, hj_lt⟩ j (by omega), ite_eq_left rfl, mul_one]
-        exact pow_shiftBlock_apply_eq_zero hs hshift hblock hbase t i ⟨j.1 + 1, hj_lt⟩
+    · have hj_lt : j.val + 1 < n := by omega
+      rw [Finset.sum_eq_single (⟨j.val + 1, hj_lt⟩ : Fin n)]
+      · rw [hshift ⟨j.val + 1, hj_lt⟩ j (by omega), ite_eq_left rfl, mul_one]
+        exact pow_shiftBlock_apply_eq_zero hs hshift hblock hbase t i ⟨j.val + 1, hj_lt⟩
           (by dsimp only; omega)
       · intro r _ hne
-        have hval_ne : r.1 ≠ j.1 + 1 := fun hv ↦ hne (Fin.ext hv)
+        have hval_ne : r.val ≠ j.val + 1 := fun hv ↦ hne (Fin.ext hv)
         rw [hshift r j (by omega), ite_eq_right hval_ne, mul_zero]
       · intro hmem
-        exact absurd (Finset.mem_univ (⟨j.1 + 1, hj_lt⟩ : Fin n)) hmem
+        exact absurd (Finset.mem_univ (⟨j.val + 1, hj_lt⟩ : Fin n)) hmem
 
 private lemma isIdempotentElem_of_tail_two_rows {R : Type*} [Semiring R] {d : ℕ}
     {E : Matrix (Fin (d + 3)) (Fin (d + 3)) R}
-    (hzero : ∀ i j : Fin (d + 3), j.1 < d + 1 → E i j = 0)
-    (hrow1 : ∀ j : Fin (d + 3), E ⟨d + 1, by omega⟩ j = if j.1 = d + 1 then 1 else 0)
-    (hrow2 : ∀ j : Fin (d + 3), E ⟨d + 2, by omega⟩ j = if j.1 = d + 2 then 1 else 0) :
+    (hzero : ∀ i j : Fin (d + 3), j.val < d + 1 → E i j = 0)
+    (hrow1 : ∀ j : Fin (d + 3), E ⟨d + 1, by omega⟩ j = if j.val = d + 1 then 1 else 0)
+    (hrow2 : ∀ j : Fin (d + 3), E ⟨d + 2, by omega⟩ j = if j.val = d + 2 then 1 else 0) :
     IsIdempotentElem E := by
   rw [IsIdempotentElem]
   ext i j
@@ -138,9 +140,9 @@ private lemma isIdempotentElem_of_tail_two_rows {R : Type*} [Semiring R] {d : �
       E i k * E k j = 0 := by
     intro k hk
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    have hk_lt : k.1 < d + 1 := by
-      have h1 : k.1 ≠ d + 1 := fun h ↦ hk.1 (Fin.ext h)
-      have h2 : k.1 ≠ d + 2 := fun h ↦ hk.2 (Fin.ext h)
+    have hk_lt : k.val < d + 1 := by
+      have h1 : k.val ≠ d + 1 := fun h ↦ hk.1 (Fin.ext h)
+      have h2 : k.val ≠ d + 2 := fun h ↦ hk.2 (Fin.ext h)
       omega
     rw [hzero i k hk_lt, zero_mul]
   rw [← Finset.sum_subset
@@ -148,12 +150,12 @@ private lemma isIdempotentElem_of_tail_two_rows {R : Type*} [Semiring R] {d : �
         Finset (Fin (d + 3))))
       (fun k _ hk ↦ hsub k hk),
     Finset.sum_pair hk_ne, hrow1 j, hrow2 j]
-  rcases lt_trichotomy j.1 (d + 1) with hj | hj | hj
+  rcases lt_trichotomy j.val (d + 1) with hj | hj | hj
   · rw [ite_eq_right (by omega), ite_eq_right (by omega), mul_zero, mul_zero, add_zero,
       hzero i j hj]
   · have hj_eq : j = ⟨d + 1, by omega⟩ := Fin.ext hj
     rw [ite_eq_left hj, ite_eq_right (by omega), mul_one, mul_zero, add_zero, hj_eq]
-  · have hj2 : j.1 = d + 2 := by omega
+  · have hj2 : j.val = d + 2 := by omega
     have hj_eq : j = ⟨d + 2, by omega⟩ := Fin.ext hj2
     rw [ite_eq_right (by omega), ite_eq_left hj2, mul_zero, mul_one, zero_add, hj_eq]
 
@@ -161,9 +163,9 @@ private lemma isNilCleanElement_companion_case_one (d : ℕ) (p : (ZMod 2)[X])
     (hc : p.coeff d = 1) :
     Ring.IsNilCleanElement (companion (d + 1) p) := by
   let E : Matrix (Fin (d + 1)) (Fin (d + 1)) (ZMod 2) :=
-    Matrix.of fun i j ↦ if j.1 = d then p.coeff i.1 else 0
+    Matrix.of fun i j ↦ if j.val = d then p.coeff i.val else 0
   let N : Matrix (Fin (d + 1)) (Fin (d + 1)) (ZMod 2) :=
-    Matrix.of fun i j ↦ if j.1 + 1 < d + 1 ∧ i.1 = j.1 + 1 then 1 else 0
+    Matrix.of fun i j ↦ if j.val + 1 < d + 1 ∧ i.val = j.val + 1 then 1 else 0
   have hE : IsIdempotentElem E := by
     rw [IsIdempotentElem]
     ext i j
@@ -171,7 +173,7 @@ private lemma isNilCleanElement_companion_case_one (d : ℕ) (p : (ZMod 2)[X])
     · dsimp only [E]
       simp only [Matrix.of_apply, Fin.val_last, ↓reduceIte, hc, mul_ite, mul_one, mul_zero]
     · intro k hk
-      have hkd : k.1 ≠ d := fun h ↦ hk (Fin.ext h)
+      have hkd : k.val ≠ d := fun h ↦ hk (Fin.ext h)
       simp [E, hkd]
   have hN : IsNilpotent N := isNilpotent_of_strictLowerTriangular fun i j hij ↦ by
     simp only [N, Matrix.of_apply, ite_eq_right_iff]
@@ -180,11 +182,11 @@ private lemma isNilCleanElement_companion_case_one (d : ℕ) (p : (ZMod 2)[X])
   ext i j
   dsimp only [E, N]
   rw [companion_apply, Matrix.add_apply, Matrix.of_apply, Matrix.of_apply, zmod_two_neg]
-  by_cases hj : j.1 = d
+  by_cases hj : j.val = d
   · rw [ite_eq_left hj, ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
-  · have hlt : j.1 + 1 < d + 1 := by omega
+  · have hlt : j.val + 1 < d + 1 := by omega
     rw [ite_eq_right hj, ite_eq_left hlt, zero_add]
-    by_cases hi : i.1 = j.1 + 1
+    by_cases hi : i.val = j.val + 1
     · simp only [hlt, hi, and_self, ↓reduceIte]
     · simp only [hlt, hi, and_false, ↓reduceIte]
 
@@ -207,13 +209,14 @@ private lemma isNilCleanElement_companion_case_two (d : ℕ) (p : (ZMod 2)[X])
     Ring.IsNilCleanElement (companion (d + 3) p) := by
   let E : Matrix (Fin (d + 3)) (Fin (d + 3)) (ZMod 2) :=
     Matrix.of fun i j ↦
-      if j.1 = d + 1 then (if i.1 = d + 1 then 1 else 0)
-      else if j.1 = d + 2 then (if i.1 < d + 1 then p.coeff i.1 else if i.1 = d + 2 then 1 else 0)
+      if j.val = d + 1 then (if i.val = d + 1 then 1 else 0)
+      else if j.val = d + 2 then (if i.val < d + 1 then p.coeff i.val else if i.val =
+          d + 2 then 1 else 0)
       else 0
   let N : Matrix (Fin (d + 3)) (Fin (d + 3)) (ZMod 2) :=
     Matrix.of fun i j ↦
-      if j.1 < d + 1 then (if i.1 = j.1 + 1 then 1 else 0)
-      else if d + 1 ≤ i.1 then 1 else 0
+      if j.val < d + 1 then (if i.val = j.val + 1 then 1 else 0)
+      else if d + 1 ≤ i.val then 1 else 0
   have hE : IsIdempotentElem E := isIdempotentElem_of_tail_two_rows
     (fun i j hj ↦ by
       dsimp only [E, Matrix.of_apply]
@@ -224,7 +227,7 @@ private lemma isNilCleanElement_companion_case_two (d : ℕ) (p : (ZMod 2)[X])
     (fun j ↦ by
       dsimp only [E, Matrix.of_apply]
       split_ifs <;> first | rfl | omega)
-  have hN_sq_tail : ∀ i j : Fin (d + 3), d + 1 ≤ j.1 → (N ^ 2) i j = 0 := by
+  have hN_sq_tail : ∀ i j : Fin (d + 3), d + 1 ≤ j.val → (N ^ 2) i j = 0 := by
     intro i j hj
     rw [sq, Matrix.mul_apply]
     have hk_ne : (⟨d + 1, by omega⟩ : Fin (d + 3)) ≠ ⟨d + 2, by omega⟩ := by
@@ -234,9 +237,9 @@ private lemma isNilCleanElement_companion_case_two (d : ℕ) (p : (ZMod 2)[X])
         N i k * N k j = 0 := by
       intro k hk
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      have hk_lt : k.1 < d + 1 := by
-        have h1 : k.1 ≠ d + 1 := fun h ↦ hk.1 (Fin.ext h)
-        have h2 : k.1 ≠ d + 2 := fun h ↦ hk.2 (Fin.ext h)
+      have hk_lt : k.val < d + 1 := by
+        have h1 : k.val ≠ d + 1 := fun h ↦ hk.1 (Fin.ext h)
+        have h2 : k.val ≠ d + 2 := fun h ↦ hk.2 (Fin.ext h)
         omega
       have hNkj : N k j = 0 := by
         dsimp only [N, Matrix.of_apply]
@@ -268,34 +271,34 @@ private lemma isNilCleanElement_companion_case_two (d : ℕ) (p : (ZMod 2)[X])
   ext i j
   dsimp only [E, N]
   rw [companion_apply, Matrix.add_apply, Matrix.of_apply, Matrix.of_apply, zmod_two_neg]
-  rcases lt_trichotomy j.1 (d + 1) with hj | hj | hj
-  · simp only [show j.1 + 1 < d + 3 by omega, show j.1 ≠ d + 1 by omega,
-      show j.1 ≠ d + 2 by omega, hj, ↓reduceIte, zero_add]
+  rcases lt_trichotomy j.val (d + 1) with hj | hj | hj
+  · simp only [show j.val + 1 < d + 3 by omega, show j.val ≠ d + 1 by omega,
+      show j.val ≠ d + 2 by omega, hj, ↓reduceIte, zero_add]
   · simp only [hj, show d + 1 + 1 < d + 3 by omega,
       show ¬(d + 1 < d + 1) by omega, ↓reduceIte]
-    rcases lt_trichotomy i.1 (d + 1) with hi | hi | hi
-    · simp only [show i.1 ≠ d + 2 by omega, show i.1 ≠ d + 1 by omega,
-        show ¬(d + 1 ≤ i.1) by omega, ↓reduceIte, add_zero]
+    rcases lt_trichotomy i.val (d + 1) with hi | hi | hi
+    · simp only [show i.val ≠ d + 2 by omega, show i.val ≠ d + 1 by omega,
+        show ¬(d + 1 ≤ i.val) by omega, ↓reduceIte, add_zero]
     · simp only [hi, show d + 1 ≠ d + 2 by omega, le_refl, ↓reduceIte, zmod_two_add_self]
-    · have hi2 : i.1 = d + 2 := by omega
+    · have hi2 : i.val = d + 2 := by omega
       simp only [hi2, show d + 2 ≠ d + 1 by omega, show d + 1 ≤ d + 2 by omega,
         ↓reduceIte, zero_add]
-  · have hj2 : j.1 = d + 2 := by omega
+  · have hj2 : j.val = d + 2 := by omega
     simp only [hj2, show ¬(d + 2 + 1 < d + 3) by omega, show d + 2 ≠ d + 1 by omega,
       show ¬(d + 2 < d + 1) by omega, ↓reduceIte]
-    rcases lt_trichotomy i.1 (d + 1) with hi | hi | hi
-    · simp only [hi, show ¬(d + 1 ≤ i.1) by omega, ↓reduceIte, add_zero]
+    rcases lt_trichotomy i.val (d + 1) with hi | hi | hi
+    · simp only [hi, show ¬(d + 1 ≤ i.val) by omega, ↓reduceIte, add_zero]
     · simp only [hi, Nat.lt_irrefl, show d + 1 ≠ d + 2 by omega, le_refl, ↓reduceIte, hc1, zero_add]
-    · have hi2 : i.1 = d + 2 := by omega
+    · have hi2 : i.val = d + 2 := by omega
       simp only [hi2, show ¬(d + 2 < d + 1) by omega, show d + 1 ≤ d + 2 by omega,
         ↓reduceIte, hc2, zmod_two_add_self]
 
 private def caseThreeNilpotent (d : ℕ) : Matrix (Fin (d + 3)) (Fin (d + 3)) (ZMod 2) :=
   Matrix.of fun i j ↦
-    if j.1 < d then (if i.1 = j.1 + 1 then 1 else 0)
-    else if j.1 = d then (if i.1 = d + 1 then 1 else 0)
-    else if j.1 = d + 1 then (if d ≤ i.1 then 1 else 0)
-    else (if i.1 = d ∨ i.1 = d + 2 then 1 else 0)
+    if j.val < d then (if i.val = j.val + 1 then 1 else 0)
+    else if j.val = d then (if i.val = d + 1 then 1 else 0)
+    else if j.val = d + 1 then (if d ≤ i.val then 1 else 0)
+    else (if i.val = d ∨ i.val = d + 2 then 1 else 0)
 
 private lemma isNilpotent_caseThreeNilpotent (d : ℕ) :
     IsNilpotent (caseThreeNilpotent d) := by
@@ -304,7 +307,7 @@ private lemma isNilpotent_caseThreeNilpotent (d : ℕ) :
   let k₁ : Fin (d + 3) := ⟨d + 1, by omega⟩
   let k₂ : Fin (d + 3) := ⟨d + 2, by omega⟩
   have hsum3 : ∀ (f : Fin (d + 3) → ZMod 2),
-      (∀ k : Fin (d + 3), k.1 < d → f k = 0) →
+      (∀ k : Fin (d + 3), k.val < d → f k = 0) →
       ∑ k : Fin (d + 3), f k = f k₀ + f k₁ + f k₂ := by
     intro f hf
     have hk01 : k₀ ≠ k₁ := by intro h; have hv := congrArg Fin.val h; dsimp [k₀, k₁] at hv; omega
@@ -315,29 +318,29 @@ private lemma isNilpotent_caseThreeNilpotent (d : ℕ) :
     · intro k _ hk
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       refine hf k ?_
-      have h0 : k.1 ≠ d := fun h ↦ hk.1 (Fin.ext h)
-      have h1 : k.1 ≠ d + 1 := fun h ↦ hk.2.1 (Fin.ext h)
-      have h2 : k.1 ≠ d + 2 := fun h ↦ hk.2.2 (Fin.ext h)
+      have h0 : k.val ≠ d := fun h ↦ hk.1 (Fin.ext h)
+      have h1 : k.val ≠ d + 1 := fun h ↦ hk.2.1 (Fin.ext h)
+      have h2 : k.val ≠ d + 2 := fun h ↦ hk.2.2 (Fin.ext h)
       omega
-  have hN_block : ∀ r j : Fin (d + 3), d ≤ j.1 → r.1 < d → N r j = 0 := by
+  have hN_block : ∀ r j : Fin (d + 3), d ≤ j.val → r.val < d → N r j = 0 := by
     intro r j hj hr
     dsimp only [N, caseThreeNilpotent, Matrix.of_apply]
     rw [ite_eq_right (by omega)]
-    by_cases hj0 : j.1 = d
+    by_cases hj0 : j.val = d
     · rw [ite_eq_left hj0, ite_eq_right (by omega)]
-    · by_cases hj1 : j.1 = d + 1
+    · by_cases hj1 : j.val = d + 1
       · rw [ite_eq_right hj0, ite_eq_left hj1, ite_eq_right (by omega)]
       · rw [ite_eq_right hj0, ite_eq_right hj1, ite_eq_right (by omega)]
-  have hN_k0 : ∀ i : Fin (d + 3), N i k₀ = if i.1 = d + 1 then 1 else 0 := fun i ↦ by
+  have hN_k0 : ∀ i : Fin (d + 3), N i k₀ = if i.val = d + 1 then 1 else 0 := fun i ↦ by
     dsimp only [N, caseThreeNilpotent, k₀, Matrix.of_apply]
     rw [ite_eq_right (Nat.lt_irrefl d), ite_eq_left rfl]
-  have hN_k1 : ∀ i : Fin (d + 3), N i k₁ = if d ≤ i.1 then 1 else 0 := fun i ↦ by
+  have hN_k1 : ∀ i : Fin (d + 3), N i k₁ = if d ≤ i.val then 1 else 0 := fun i ↦ by
     dsimp only [N, caseThreeNilpotent, k₁, Matrix.of_apply]
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-  have hN_k2 : ∀ i : Fin (d + 3), N i k₂ = if i.1 = d ∨ i.1 = d + 2 then 1 else 0 := fun i ↦ by
+  have hN_k2 : ∀ i : Fin (d + 3), N i k₂ = if i.val = d ∨ i.val = d + 2 then 1 else 0 := fun i ↦ by
     dsimp only [N, caseThreeNilpotent, k₂, Matrix.of_apply]
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hN_sq_k0 : ∀ i : Fin (d + 3), (N ^ 2) i k₀ = if d ≤ i.1 then 1 else 0 := fun i ↦ by
+  have hN_sq_k0 : ∀ i : Fin (d + 3), (N ^ 2) i k₀ = if d ≤ i.val then 1 else 0 := fun i ↦ by
     rw [sq, Matrix.mul_apply,
       hsum3 _ (fun k hk ↦ by rw [hN_block k k₀ (le_refl d) hk, mul_zero]),
       hN_k0 k₀, hN_k0 k₁, hN_k0 k₂, ite_eq_right (by dsimp [k₀]; omega),
@@ -349,45 +352,45 @@ private lemma isNilpotent_caseThreeNilpotent (d : ℕ) :
       hN_k1 k₀, hN_k1 k₁, hN_k1 k₂, ite_eq_left (by dsimp [k₀]; omega),
       ite_eq_left (by dsimp [k₁]; omega), ite_eq_left (by dsimp [k₂]; omega),
       mul_one, mul_one, mul_one, hN_k0 i, hN_k1 i, hN_k2 i]
-    rcases lt_trichotomy i.1 d with hi | hi | hi
+    rcases lt_trichotomy i.val d with hi | hi | hi
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
         add_zero, add_zero]
     · rw [ite_eq_right (by omega), ite_eq_left (by omega), ite_eq_left (Or.inl hi),
         zero_add, zmod_two_add_self]
-    · by_cases hi1 : i.1 = d + 1
+    · by_cases hi1 : i.val = d + 1
       · rw [ite_eq_left hi1, ite_eq_left (by omega), ite_eq_right (by omega),
           zmod_two_add_self, zero_add]
-      · have hi2 : i.1 = d + 2 := by omega
+      · have hi2 : i.val = d + 2 := by omega
         rw [ite_eq_right hi1, ite_eq_left (by omega), ite_eq_left (Or.inr hi2),
           zero_add, zmod_two_add_self]
-  have hN_sq_k2 : ∀ i : Fin (d + 3), (N ^ 2) i k₂ = if d ≤ i.1 then 1 else 0 := fun i ↦ by
+  have hN_sq_k2 : ∀ i : Fin (d + 3), (N ^ 2) i k₂ = if d ≤ i.val then 1 else 0 := fun i ↦ by
     rw [sq, Matrix.mul_apply,
       hsum3 _ (fun k hk ↦ by rw [hN_block k k₂ (by dsimp [k₂]; omega) hk, mul_zero]),
       hN_k2 k₀, hN_k2 k₁, hN_k2 k₂, ite_eq_left (Or.inl rfl),
       ite_eq_right (by dsimp [k₁]; omega), ite_eq_left (Or.inr rfl),
       mul_one, mul_zero, mul_one, add_zero, hN_k0 i, hN_k2 i]
-    rcases lt_trichotomy i.1 d with hi | hi | hi
+    rcases lt_trichotomy i.val d with hi | hi | hi
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
     · rw [ite_eq_right (by omega), ite_eq_left (Or.inl hi), ite_eq_left (by omega), zero_add]
-    · by_cases hi1 : i.1 = d + 1
+    · by_cases hi1 : i.val = d + 1
       · rw [ite_eq_left hi1, ite_eq_right (by omega), ite_eq_left (by omega), add_zero]
-      · have hi2 : i.1 = d + 2 := by omega
+      · have hi2 : i.val = d + 2 := by omega
         rw [ite_eq_right hi1, ite_eq_left (Or.inr hi2), ite_eq_left (by omega), zero_add]
-  have hN_cube_tail : ∀ i j : Fin (d + 3), d ≤ j.1 → (N ^ 3) i j = 0 := by
+  have hN_cube_tail : ∀ i j : Fin (d + 3), d ≤ j.val → (N ^ 3) i j = 0 := by
     intro i j hj
     have hp3 : N ^ 3 = N ^ 2 * N := by rw [pow_succ]
     rw [hp3, Matrix.mul_apply, hsum3 _ (fun k hk ↦ by rw [hN_block k j hj hk, mul_zero]),
       hN_sq_k0 i, hN_sq_k1 i, hN_sq_k2 i, zero_mul, add_zero, ← mul_add]
     have hcol_sum : N k₀ j + N k₂ j = 0 := by
-      by_cases hj0 : j.1 = d
+      by_cases hj0 : j.val = d
       · have hjeq : j = k₀ := Fin.ext hj0
         rw [hjeq, hN_k0 k₀, hN_k0 k₂, ite_eq_right (by dsimp [k₀]; omega),
           ite_eq_right (by dsimp [k₂]; omega), add_zero]
-      · by_cases hj1 : j.1 = d + 1
+      · by_cases hj1 : j.val = d + 1
         · have hjeq : j = k₁ := Fin.ext hj1
           rw [hjeq, hN_k1 k₀, hN_k1 k₂, ite_eq_left (by dsimp [k₀]; omega),
             ite_eq_left (by dsimp [k₂]; omega), zmod_two_add_self]
-        · have hj2 : j.1 = d + 2 := by omega
+        · have hj2 : j.val = d + 2 := by omega
           have hjeq : j = k₂ := Fin.ext hj2
           rw [hjeq, hN_k2 k₀, hN_k2 k₂, ite_eq_left (Or.inl rfl), ite_eq_left (Or.inr rfl),
             zmod_two_add_self]
@@ -402,11 +405,11 @@ private lemma isNilCleanElement_companion_case_three (d : ℕ) (p : (ZMod 2)[X])
     Ring.IsNilCleanElement (companion (d + 3) p) := by
   let E : Matrix (Fin (d + 3)) (Fin (d + 3)) (ZMod 2) :=
     Matrix.of fun i j ↦
-      if j.1 = d + 1 then (if i.1 = d ∨ i.1 = d + 1 then 1 else 0)
-      else if j.1 = d + 2 then
-        (if i.1 < d then p.coeff i.1
-         else if i.1 = d then p.coeff d + 1
-         else if i.1 = d + 2 then 1 else 0)
+      if j.val = d + 1 then (if i.val = d ∨ i.val = d + 1 then 1 else 0)
+      else if j.val = d + 2 then
+        (if i.val < d then p.coeff i.val
+         else if i.val = d then p.coeff d + 1
+         else if i.val = d + 2 then 1 else 0)
       else 0
   let N := caseThreeNilpotent d
   have hE : IsIdempotentElem E := isIdempotentElem_of_tail_two_rows
@@ -417,35 +420,35 @@ private lemma isNilCleanElement_companion_case_three (d : ℕ) (p : (ZMod 2)[X])
   ext i j
   dsimp only [E, N, caseThreeNilpotent]
   rw [companion_apply, Matrix.add_apply, Matrix.of_apply, Matrix.of_apply, zmod_two_neg]
-  rcases lt_trichotomy j.1 d with hj | hj | hj
-  · simp only [show j.1 + 1 < d + 3 by omega, show j.1 ≠ d + 1 by omega,
-      show j.1 ≠ d + 2 by omega, hj, ↓reduceIte, zero_add]
+  rcases lt_trichotomy j.val d with hj | hj | hj
+  · simp only [show j.val + 1 < d + 3 by omega, show j.val ≠ d + 1 by omega,
+      show j.val ≠ d + 2 by omega, hj, ↓reduceIte, zero_add]
   · simp only [hj, show d + 1 < d + 3 by omega, show d ≠ d + 1 by omega,
       show d ≠ d + 2 by omega, Nat.lt_irrefl, ↓reduceIte, zero_add]
-  · by_cases hj1 : j.1 = d + 1
+  · by_cases hj1 : j.val = d + 1
     · simp only [hj1, show d + 1 + 1 < d + 3 by omega, show ¬(d + 1 < d) by omega,
         show d + 1 ≠ d by omega, ↓reduceIte]
-      rcases lt_trichotomy i.1 d with hi | hi | hi
-      · simp only [show i.1 ≠ d + 1 + 1 by omega, show i.1 ≠ d by omega,
-          show i.1 ≠ d + 1 by omega, show ¬(d ≤ i.1) by omega, or_self, ↓reduceIte, add_zero]
+      rcases lt_trichotomy i.val d with hi | hi | hi
+      · simp only [show i.val ≠ d + 1 + 1 by omega, show i.val ≠ d by omega,
+          show i.val ≠ d + 1 by omega, show ¬(d ≤ i.val) by omega, or_self, ↓reduceIte, add_zero]
       · simp only [hi, show d ≠ d + 1 + 1 by omega, le_refl, true_or, ↓reduceIte, zmod_two_add_self]
-      · by_cases hi1 : i.1 = d + 1
+      · by_cases hi1 : i.val = d + 1
         · simp only [hi1, show d + 1 ≠ d + 1 + 1 by omega, show d ≤ d + 1 by omega,
             or_true, ↓reduceIte, zmod_two_add_self]
-        · have hi2 : i.1 = d + 2 := by omega
+        · have hi2 : i.val = d + 2 := by omega
           simp only [hi2, show d + 2 = d + 1 + 1 by omega, show d + 2 ≠ d by omega,
             show d + 2 ≠ d + 1 by omega, show d ≤ d + 2 by omega, or_self, ↓reduceIte, zero_add]
-    · have hj2 : j.1 = d + 2 := by omega
+    · have hj2 : j.val = d + 2 := by omega
       simp only [hj2, show ¬(d + 2 + 1 < d + 3) by omega, show d + 2 ≠ d + 1 by omega,
         show ¬(d + 2 < d) by omega, show d + 2 ≠ d by omega, ↓reduceIte]
-      rcases lt_trichotomy i.1 d with hi | hi | hi
-      · simp only [hi, show i.1 ≠ d by omega, show i.1 ≠ d + 2 by omega, or_self,
+      rcases lt_trichotomy i.val d with hi | hi | hi
+      · simp only [hi, show i.val ≠ d by omega, show i.val ≠ d + 2 by omega, or_self,
           ↓reduceIte, add_zero]
       · simp only [hi, Nat.lt_irrefl, true_or, ↓reduceIte, add_assoc, zmod_two_add_self, add_zero]
-      · by_cases hi1 : i.1 = d + 1
+      · by_cases hi1 : i.val = d + 1
         · simp only [hi1, show ¬(d + 1 < d) by omega, show d + 1 ≠ d by omega,
             show d + 1 ≠ d + 2 by omega, or_self, ↓reduceIte, hc1, add_zero]
-        · have hi2 : i.1 = d + 2 := by omega
+        · have hi2 : i.val = d + 2 := by omega
           simp only [hi2, show ¬(d + 2 < d) by omega, show d + 2 ≠ d by omega, or_true,
             ↓reduceIte, hc2, zmod_two_add_self]
 
@@ -606,7 +609,7 @@ private lemma isNilCleanElement_X_smul_quotient_zmod_two (r : (ZMod 2)[X]) (hr :
       apply LinearMap.ext
       intro v
       simp only [conjEndRingEquiv, xSmulQuotientEnd, RingEquiv.coe_mk, Equiv.coe_fn_mk,
-        LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk]
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk, AddHom.coe_mk]
       rw [cyclicQuotCompanionEquiv_X_smul hr_monic hdeg (e.symm v), e.apply_symm_apply]
     rw [hconj]
     have hmat := PaperLib.Matrix.isNilCleanElement_companion_zmod_two (d + 1) r

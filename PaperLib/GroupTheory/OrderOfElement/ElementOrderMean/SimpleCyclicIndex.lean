@@ -77,24 +77,24 @@ private lemma psl_two_order_le_of_mulEquiv {T : Type*} [Group T]
     (e : T ≃* TauCeti.ValidLieTypeIndex.Group ⟨TauCeti.LieTypeIndex.A 1 q, hv⟩)
     (g : T) : orderOf g ≤ q.card + 1 := by
   let d := TauCeti.TypeALieIndex.ofA 1 q hv
-  have hr : d.1.rank + 1 = 2 := by
+  have hr : d.val.rank + 1 = 2 := by
     simp [d, TauCeti.ValidLieTypeIndex.rank, TauCeti.ValidLieTypeIndex.dynkinType]
-  have hchar : d.1.characteristic = q.p := by
+  have hchar : d.val.characteristic = q.p := by
     simp [d, TauCeti.ValidLieTypeIndex.characteristic]
-  have hexp : d.1.fieldExponent = q.exponent := by
+  have hexp : d.val.fieldExponent = q.exponent := by
     simp [d, TauCeti.ValidLieTypeIndex.fieldExponent]
   let pslEquiv :
-      Matrix.ProjectiveSpecialLinearGroup (Fin (d.1.rank + 1))
-          (GaloisField d.1.characteristic d.1.fieldExponent) ≃*
+      Matrix.ProjectiveSpecialLinearGroup (Fin (d.val.rank + 1))
+          (GaloisField d.val.characteristic d.val.fieldExponent) ≃*
         Matrix.ProjectiveSpecialLinearGroup (Fin 2)
-          (GaloisField d.1.characteristic d.1.fieldExponent) := by rw [hr]
+          (GaloisField d.val.characteristic d.val.fieldExponent) := by rw [hr]
   let ePSL :=
     (e.trans (TauCeti.ValidLieTypeIndex.projectiveSpecialLinearEquivGroupA 1 q hv).symm).trans
       pslEquiv
-  let _ := Fintype.ofFinite (GaloisField d.1.characteristic d.1.fieldExponent)
-  have hexp_pos : d.1.fieldExponent ≠ 0 := by
+  let _ := Fintype.ofFinite (GaloisField d.val.characteristic d.val.fieldExponent)
+  have hexp_pos : d.val.fieldExponent ≠ 0 := by
     rw [hexp]; exact q.exponent_pos.ne'
-  have hcard : Fintype.card (GaloisField d.1.characteristic d.1.fieldExponent) = q.card := by
+  have hcard : Fintype.card (GaloisField d.val.characteristic d.val.fieldExponent) = q.card := by
     rw [← Nat.card_eq_fintype_card, GaloisField.card _ _ hexp_pos, hchar, hexp,
       ← TauCeti.PrimePower.card_def]
   rw [← ePSL.orderOf_eq g]
@@ -110,7 +110,7 @@ private lemma mul_prod_Icc_ge_two {f : ℕ → ℕ} {a b : ℕ} (hab : a + 1 ≤
   rwa [Finset.prod_pair (by omega)] at hp
 
 private lemma lieType_gt_3780 (d : TauCeti.ValidLieTypeIndex)
-    (hne : ∀ q, d.1 ≠ TauCeti.LieTypeIndex.A 1 q) : 3780 < d.expectedOrder := by
+    (hne : ∀ q, d.val ≠ TauCeti.LieTypeIndex.A 1 q) : 3780 < d.expectedOrder := by
   suffices h : 3780 * d.centerOrder < d.chevalleyOrder by
     exact Nat.lt_of_mul_lt_mul_left (by rwa [mul_comm, d.centerOrder_mul_expectedOrder])
   obtain ⟨d, hvalid⟩ := d
@@ -606,7 +606,7 @@ theorem isNonabelianSimple_nonempty_mulEquiv_alternatingGroup_fin_five_of_isCycl
       omega
   | lie d =>
     simp only [TauCeti.CFSGIndex.expectedOrder_lie] at hT_eq
-    by_cases hA1 : ∃ q, d.1 = TauCeti.LieTypeIndex.A 1 q
+    by_cases hA1 : ∃ q, d.val = TauCeti.LieTypeIndex.A 1 q
     · obtain ⟨q, hq_eq⟩ := hA1
       obtain ⟨d_raw, hv⟩ := d
       simp only at hq_eq
@@ -678,8 +678,8 @@ private lemma index_subgroupOf_le {G : Type*} [Group G] [Finite G] (C K : Subgro
 
 private def subgroupOfEquivInterSubgroup {G : Type*} [Group G] (C K : Subgroup G) :
     C.subgroupOf K ≃* K.subgroupOf C where
-  toFun x := ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-  invFun y := ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+  toFun x := ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+  invFun y := ⟨⟨y.val.val, y.property⟩, y.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -732,7 +732,7 @@ private lemma orderOf_alternatingGroup_fin_five_mem (a : alternatingGroup (Fin 5
   rw [hord]
   refine cycleType_lcm_mem_fin_five (fun c hc ↦ Equiv.Perm.two_le_of_mem_cycleType hc) ?_ ?_
   · simpa using (a : Equiv.Perm (Fin 5)).sum_cycleType_le
-  · rw [← Equiv.Perm.sign_of_cycleType, Equiv.Perm.mem_alternatingGroup.mp a.2]
+  · rw [← Equiv.Perm.sign_of_cycleType, Equiv.Perm.mem_alternatingGroup.mp a.property]
 
 private lemma orderOf_prod_alt5_le_fifteen (x y : alternatingGroup (Fin 5)) :
     orderOf (x, y) ≤ 15 := by
@@ -755,12 +755,12 @@ private noncomputable def normalPairMulEquivSup {G : Type*} [Group G] (M N : Sub
     M × N ≃* ↥(M ⊔ N) := by
   have hcomm : ∀ (m : M) (n : N), (m : G) * (n : G) = (n : G) * (m : G) := fun m n ↦ by
     have hm_conj : (n : G) * (m : G)⁻¹ * (n : G)⁻¹ ∈ M :=
-      by simpa [mul_assoc] using hM.conj_mem (m : G)⁻¹ (M.inv_mem m.2) (n : G)
-    have hn_conj : (m : G) * (n : G) * (m : G)⁻¹ ∈ N := hN.conj_mem (n : G) n.2 (m : G)
+      by simpa [mul_assoc] using hM.conj_mem (m : G)⁻¹ (M.inv_mem m.property) (n : G)
+    have hn_conj : (m : G) * (n : G) * (m : G)⁻¹ ∈ N := hN.conj_mem (n : G) n.property (m : G)
     have hmemM : (m : G) * (n : G) * (m : G)⁻¹ * (n : G)⁻¹ ∈ M := by
-      simpa [mul_assoc] using M.mul_mem m.2 hm_conj
+      simpa [mul_assoc] using M.mul_mem m.property hm_conj
     have hmemN : (m : G) * (n : G) * (m : G)⁻¹ * (n : G)⁻¹ ∈ N :=
-      N.mul_mem hn_conj (N.inv_mem n.2)
+      N.mul_mem hn_conj (N.inv_mem n.property)
     have hbot : (m : G) * (n : G) * (m : G)⁻¹ * (n : G)⁻¹ = 1 :=
       Subgroup.mem_bot.mp (hdisj ▸ ⟨hmemM, hmemN⟩)
     calc (m : G) * (n : G)
@@ -768,8 +768,8 @@ private noncomputable def normalPairMulEquivSup {G : Type*} [Group G] (M N : Sub
       _ = 1 * ((n : G) * (m : G)) := by rw [hbot]
       _ = (n : G) * (m : G) := one_mul _
   let φ : M × N →* ↥(M ⊔ N) :=
-    { toFun := fun p ↦ ⟨(p.1 : G) * p.2, Subgroup.mul_mem _ (Subgroup.mem_sup_left p.1.2)
-        (Subgroup.mem_sup_right p.2.2)⟩
+    { toFun := fun p ↦ ⟨(p.1 : G) * p.2, Subgroup.mul_mem _ (Subgroup.mem_sup_left p.1.property)
+        (Subgroup.mem_sup_right p.2.property)⟩
       map_one' := by ext; simp
       map_mul' := fun p q ↦ by
         ext
@@ -785,8 +785,8 @@ private noncomputable def normalPairMulEquivSup {G : Type*} [Group G] (M N : Sub
         calc (m₂ : G)⁻¹ * m₁ = (m₂ : G)⁻¹ * ((m₁ : G) * n₁) * (n₁ : G)⁻¹ := by group
           _ = (m₂ : G)⁻¹ * ((m₂ : G) * n₂) * (n₁ : G)⁻¹ := by rw [hval]
           _ = n₂ * (n₁ : G)⁻¹ := by group
-      have hmemM : (m₂ : G)⁻¹ * m₁ ∈ M := M.mul_mem (M.inv_mem m₂.2) m₁.2
-      have hmemN : (m₂ : G)⁻¹ * m₁ ∈ N := hcross ▸ N.mul_mem n₂.2 (N.inv_mem n₁.2)
+      have hmemM : (m₂ : G)⁻¹ * m₁ ∈ M := M.mul_mem (M.inv_mem m₂.property) m₁.property
+      have hmemN : (m₂ : G)⁻¹ * m₁ ∈ N := hcross ▸ N.mul_mem n₂.property (N.inv_mem n₁.property)
       have hbot : (m₂ : G)⁻¹ * m₁ = 1 := Subgroup.mem_bot.mp (hdisj ▸ ⟨hmemM, hmemN⟩)
       have hm : m₁ = m₂ := Subtype.ext (eq_of_inv_mul_eq_one hbot).symm
       have hn_eq : (n₂ : G) * (n₁ : G)⁻¹ = 1 := hcross ▸ hbot
@@ -877,9 +877,11 @@ private theorem exists_mulEquiv_alt5_or_sym5_of_minimal_nonsolvable
       card_le_of_isCyclic_index_le hordSup hC_S_idx
     omega
   have hsoc_eq : Subgroup.socle N = T :=
-    le_antisymm (Subgroup.socle_le_iff.mpr fun T' hT' ↦ (hT_uniq T' hT').le)
+    le_antisymm
+      (Subgroup.socle_le_iff.mpr fun T' hT' ↦
+        (hT_uniq T' ⟨hT'.normal, hT'.ne_bot, fun _ hnorm hle ↦ hT'.eq_bot_or_eq hnorm hle⟩).le)
       (Subgroup.le_socle_of_isMinimalNormal hT_min)
-  have hT_char : T.Characteristic := hsoc_eq ▸ Subgroup.instCharacteristicSocle
+  have hT_char : T.Characteristic := hsoc_eq ▸ Subgroup.characteristic_socle
   have hT_top : T = ⊤ :=
     (hN_char.eq_bot_or_eq_top_of_characteristic T hT_char).resolve_left hT_min.ne_bot
   obtain ⟨eT⟩ := hmin_alt5 T hT_min
@@ -911,7 +913,7 @@ private theorem exists_mulEquiv_alt5_or_sym5_of_minimal_nonsolvable
       intro x hx
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
         QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hx
-      exact Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨x.2, hx⟩))
+      exact Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨x.property, hx⟩))
     exact hN_nsolv (Group.isSolvable_of_isSolvable_injective hf_inj)
   have hN_as : N.IsAlmostSimpleSocle :=
     Subgroup.isAlmostSimpleSocle_iff.mpr ⟨hN_norm, hN_nab, hK_bot⟩

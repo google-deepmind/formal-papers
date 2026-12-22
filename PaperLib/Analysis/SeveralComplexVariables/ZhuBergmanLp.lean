@@ -61,6 +61,11 @@ separated lattice coverings with uniform bounded multiplicity, and Zhu's weighte
 * `Complex.exists_maximal_separated_unitBall_covering`.
 * `Complex.integrable_and_integral_weightedBallVolume_rpow_le_of_le_one`,
   `Complex.integrable_and_integral_weightedBallVolume_rpow_le_of_le_one'`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -599,7 +604,7 @@ theorem norm_rpow_le_integral_pseudoHyperbolicBall {n : ℕ} [NeZero n]
         refine hcont_t.comp_continuous
           ((continuous_const :
             Continuous fun _ : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦ t).smul
-              continuous_subtype_val) fun ξ ↦ ?_
+              continuous_subtypeVal) fun ξ ↦ ?_
         rw [mem_closedBall_zero_iff, norm_smul, norm_eq_of_mem_sphere ξ, mul_one,
           Real.norm_of_nonneg ht.1.le]
       have hint_sph : Integrable
@@ -791,7 +796,7 @@ theorem exists_maximal_separated_unitBall_covering {n : ℕ} [NeZero n]
       (∀ z ∈ Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1,
         ∃ a ∈ A, z ∈ pseudoHyperbolicBall a r) ∧
       ∀ z ∈ Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1,
-        (∑' a : A, (pseudoHyperbolicBall a.1 (2 * r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) z) ≤ N := by
+        (∑' a : A, (pseudoHyperbolicBall a.val (2 * r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) z) ≤ N := by
   classical
   let S : Set (Set (EuclideanSpace ℂ (Fin n))) :=
     {T | T ⊆ Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1 ∧
@@ -841,27 +846,27 @@ theorem exists_maximal_separated_unitBall_covering {n : ℕ} [NeZero n]
   let N : ℕ := Nat.ceil ((27 : ℝ) ^ (n + 1) * (r ^ (2 * n))⁻¹)
   refine ⟨A, N, hA_sub, hA_count, hA_sep, hA_cov, fun z hz ↦ ?_⟩
   have hfin_card : ∀ F : Finset A,
-      (F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.1 (2 * r))).card ≤ N := by
+      (F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.val (2 * r))).card ≤ N := by
     intro F
-    let Fz : Finset A := F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.1 (2 * r))
+    let Fz : Finset A := F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.val (2 * r))
     have hsub_ball :
-        ∀ a ∈ Fz, pseudoHyperbolicBall a.1 (r / 2) ⊆ pseudoHyperbolicBall z (1 / 2) := by
+        ∀ a ∈ Fz, pseudoHyperbolicBall a.val (r / 2) ⊆ pseudoHyperbolicBall z (1 / 2) := by
       intro a ha w hw
-      have ha_mem : z ∈ pseudoHyperbolicBall a.1 (2 * r) := (Finset.mem_filter.mp ha).2
-      have htri := norm_ballAutomorphism_le_add hz (hA_sub a.2) hw.1
-      rw [norm_ballAutomorphism_comm hz (hA_sub a.2)] at htri
+      have ha_mem : z ∈ pseudoHyperbolicBall a.val (2 * r) := (Finset.mem_filter.mp ha).2
+      have htri := norm_ballAutomorphism_le_add hz (hA_sub a.property) hw.1
+      rw [norm_ballAutomorphism_comm hz (hA_sub a.property)] at htri
       refine ⟨hw.1, ?_⟩
       linarith [ha_mem.2, hw.2]
-    have hFz_disj : (Fz : Set A).PairwiseDisjoint (fun a ↦ pseudoHyperbolicBall a.1 (r / 2)) :=
-      fun a _ b _ hab ↦ hdisj a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+    have hFz_disj : (Fz : Set A).PairwiseDisjoint (fun a ↦ pseudoHyperbolicBall a.val (r / 2)) :=
+      fun a _ b _ hab ↦ hdisj a.property b.property (Subtype.coe_ne_coe.mpr hab)
     have hsum_le :
-        (∑ a ∈ Fz, (unitBallVolume n) (pseudoHyperbolicBall a.1 (r / 2))) ≤
+        (∑ a ∈ Fz, (unitBallVolume n) (pseudoHyperbolicBall a.val (r / 2))) ≤
           (unitBallVolume n) (pseudoHyperbolicBall z (1 / 2)) := by
       rw [← measure_biUnion_finset hFz_disj
-        (fun a _ ↦ (isOpen_pseudoHyperbolicBall (hA_sub a.2) (r / 2)).measurableSet)]
+        (fun a _ ↦ (isOpen_pseudoHyperbolicBall (hA_sub a.property) (r / 2)).measurableSet)]
       exact measure_mono (iUnion₂_subset hsub_ball)
     have hsum_real :
-        (∑ a ∈ Fz, (unitBallVolume n).real (pseudoHyperbolicBall a.1 (r / 2))) ≤
+        (∑ a ∈ Fz, (unitBallVolume n).real (pseudoHyperbolicBall a.val (r / 2))) ≤
           (unitBallVolume n).real (pseudoHyperbolicBall z (1 / 2)) := by
       simp only [Measure.real_def]
       rw [← ENNReal.toReal_sum (fun a _ ↦ measure_ne_top _ _)]
@@ -870,17 +875,17 @@ theorem exists_maximal_separated_unitBall_covering {n : ℕ} [NeZero n]
     have hz_pos : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z, mem_ball_zero_iff.mp hz]
     have hlow_each : ∀ a ∈ Fz,
         (4 / 27 : ℝ) ^ (n + 1) * (r / 2) ^ (2 * n) * (1 - ‖z‖ ^ 2) ^ (n + 1) ≤
-          (unitBallVolume n).real (pseudoHyperbolicBall a.1 (r / 2)) := by
+          (unitBallVolume n).real (pseudoHyperbolicBall a.val (r / 2)) := by
       intro a ha
-      have ha_mem : z ∈ pseudoHyperbolicBall a.1 (2 * r) := (Finset.mem_filter.mp ha).2
-      have ha_in_z : a.1 ∈ pseudoHyperbolicBall z (1 / 2) := by
-        refine ⟨hA_sub a.2, ?_⟩
-        rw [norm_ballAutomorphism_comm hz (hA_sub a.2)]
+      have ha_mem : z ∈ pseudoHyperbolicBall a.val (2 * r) := (Finset.mem_filter.mp ha).2
+      have ha_in_z : a.val ∈ pseudoHyperbolicBall z (1 / 2) := by
+        refine ⟨hA_sub a.property, ?_⟩
+        rw [norm_ballAutomorphism_comm hz (hA_sub a.property)]
         linarith [ha_mem.2]
       have hcomp := (one_sub_norm_sq_comparable_on_pseudoHyperbolicBall hz le_rfl ha_in_z).1
-      have hvol_a := (unitBallVolume_pseudoHyperbolicBall_bounds (hA_sub a.2)
+      have hvol_a := (unitBallVolume_pseudoHyperbolicBall_bounds (hA_sub a.property)
         (half_pos hr0) hr_half1).1
-      have hpow_comp : ((1 / 3 : ℝ) * (1 - ‖z‖ ^ 2)) ^ (n + 1) ≤ (1 - ‖a.1‖ ^ 2) ^ (n + 1) :=
+      have hpow_comp : ((1 / 3 : ℝ) * (1 - ‖z‖ ^ 2)) ^ (n + 1) ≤ (1 - ‖a.val‖ ^ 2) ^ (n + 1) :=
         pow_le_pow_left₀ (by positivity) hcomp (n + 1)
       have heq_const : (4 / 27 : ℝ) ^ (n + 1) * (r / 2) ^ (2 * n) * (1 - ‖z‖ ^ 2) ^ (n + 1) =
           (4 / 9 : ℝ) ^ (n + 1) * (r / 2) ^ (2 * n) *
@@ -897,7 +902,7 @@ theorem exists_maximal_separated_unitBall_covering {n : ℕ} [NeZero n]
             ((4 / 27 : ℝ) ^ (n + 1) * (r / 2) ^ (2 * n) * (1 - ‖z‖ ^ 2) ^ (n + 1))
           = ∑ _a ∈ Fz, (4 / 27 : ℝ) ^ (n + 1) * (r / 2) ^ (2 * n) * (1 - ‖z‖ ^ 2) ^ (n + 1) := by
             simp [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ a ∈ Fz, (unitBallVolume n).real (pseudoHyperbolicBall a.1 (r / 2)) :=
+        _ ≤ ∑ a ∈ Fz, (unitBallVolume n).real (pseudoHyperbolicBall a.val (r / 2)) :=
             Finset.sum_le_sum hlow_each
         _ ≤ (unitBallVolume n).real (pseudoHyperbolicBall z (1 / 2)) := hsum_real
         _ ≤ (4 : ℝ) ^ (n + 1) * (1 / 2 : ℝ) ^ (2 * n) * (1 - ‖z‖ ^ 2) ^ (n + 1) := hvol_z
@@ -919,11 +924,11 @@ theorem exists_maximal_separated_unitBall_covering {n : ℕ} [NeZero n]
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ ?_
   have hsum_eq :
-      (∑ a ∈ F, (pseudoHyperbolicBall a.1 (2 * r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) z) =
-        ((F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.1 (2 * r))).card : ℝ≥0∞) := by
+      (∑ a ∈ F, (pseudoHyperbolicBall a.val (2 * r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) z) =
+        ((F.filter (fun a : A ↦ z ∈ pseudoHyperbolicBall a.val (2 * r))).card : ℝ≥0∞) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    by_cases hmem : z ∈ pseudoHyperbolicBall a.1 (2 * r) <;> simp [hmem]
+    by_cases hmem : z ∈ pseudoHyperbolicBall a.val (2 * r) <;> simp [hmem]
   rw [hsum_eq]
   exact Nat.cast_le.mpr (hfin_card F)
 
@@ -1095,47 +1100,47 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
     rw [indicator_of_mem hu, ENNReal.ofReal_mul h1u]
   have hcover_le :
       ∫⁻ w, G w ∂(unitBallVolume n) ≤
-        ∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n) := by
+        ∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n) := by
     have hpt : ∀ᵐ w ∂(unitBallVolume n),
-        G w ≤ ∑' a : A, (pseudoHyperbolicBall a.1 (1 / 6)).indicator G w := by
+        G w ≤ ∑' a : A, (pseudoHyperbolicBall a.val (1 / 6)).indicator G w := by
       filter_upwards [ae_mem_ball_unitBallVolume n] with w hw
       obtain ⟨a₀, ha₀, hw₀⟩ := hA_cov w hw
       have h_eq : G w = (pseudoHyperbolicBall a₀ (1 / 6)).indicator G w :=
         (indicator_of_mem hw₀ G).symm
       rw [h_eq]
-      exact le_tsum (fun a : A ↦ (pseudoHyperbolicBall a.1 (1 / 6)).indicator G w) ⟨a₀, ha₀⟩
+      exact le_tsum (fun a : A ↦ (pseudoHyperbolicBall a.val (1 / 6)).indicator G w) ⟨a₀, ha₀⟩
     calc ∫⁻ w, G w ∂(unitBallVolume n)
-        ≤ ∫⁻ w, ∑' a : A, (pseudoHyperbolicBall a.1 (1 / 6)).indicator G w ∂(unitBallVolume n) :=
+        ≤ ∫⁻ w, ∑' a : A, (pseudoHyperbolicBall a.val (1 / 6)).indicator G w ∂(unitBallVolume n) :=
           lintegral_mono_ae hpt
-      _ = ∑' a : A, ∫⁻ w, (pseudoHyperbolicBall a.1 (1 / 6)).indicator G w ∂(unitBallVolume n) :=
+      _ = ∑' a : A, ∫⁻ w, (pseudoHyperbolicBall a.val (1 / 6)).indicator G w ∂(unitBallVolume n) :=
           lintegral_tsum fun a ↦
             (hG_meas.indicator
-              (isOpen_pseudoHyperbolicBall (hA_sub a.2) (1 / 6)).measurableSet).aemeasurable
-      _ = ∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n) := by
+              (isOpen_pseudoHyperbolicBall (hA_sub a.property) (1 / 6)).measurableSet).aemeasurable
+      _ = ∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n) := by
           refine tsum_congr fun a ↦ ?_
           exact lintegral_indicator
-            (isOpen_pseudoHyperbolicBall (hA_sub a.2) (1 / 6)).measurableSet G
+            (isOpen_pseudoHyperbolicBall (hA_sub a.property) (1 / 6)).measurableSet G
   have hterm_le : ∀ a : A,
-      (∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n)) ^ p ≤
+      (∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n)) ^ p ≤
         ENNReal.ofReal C3 *
-          ∫⁻ u in pseudoHyperbolicBall a.1 (1 / 3), H u ∂(unitBallVolume n) := by
+          ∫⁻ u in pseudoHyperbolicBall a.val (1 / 3), H u ∂(unitBallVolume n) := by
     intro a
-    have ha : a.1 ∈ Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1 := hA_sub a.2
-    have h1a_pos : 0 < 1 - ‖a.1‖ ^ 2 := by nlinarith [norm_nonneg a.1, mem_ball_zero_iff.mp ha]
-    let Ia : ℝ := ∫ u in pseudoHyperbolicBall a.1 (1 / 3), ‖h u‖ ^ p ∂(unitBallVolume n)
+    have ha : a.val ∈ Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1 := hA_sub a.property
+    have h1a_pos : 0 < 1 - ‖a.val‖ ^ 2 := by nlinarith [norm_nonneg a.val, mem_ball_zero_iff.mp ha]
+    let Ia : ℝ := ∫ u in pseudoHyperbolicBall a.val (1 / 3), ‖h u‖ ^ p ∂(unitBallVolume n)
     have hIa_nonneg : 0 ≤ Ia :=
       setIntegral_nonneg (isOpen_pseudoHyperbolicBall ha (1 / 3)).measurableSet fun _ _ ↦
         Real.rpow_nonneg (norm_nonneg _) _
-    have hIa_int : IntegrableOn (fun u ↦ ‖h u‖ ^ p) (pseudoHyperbolicBall a.1 (1 / 3))
+    have hIa_int : IntegrableOn (fun u ↦ ‖h u‖ ^ p) (pseudoHyperbolicBall a.val (1 / 3))
         (unitBallVolume n) :=
       integrableOn_norm_rpow_pseudoHyperbolicBall hh ha (by norm_num) hp0
-    have hpt_G : ∀ w ∈ pseudoHyperbolicBall a.1 (1 / 6),
+    have hpt_G : ∀ w ∈ pseudoHyperbolicBall a.val (1 / 6),
         G w ≤ ENNReal.ofReal (weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-          (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) := by
+          (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) := by
       intro w hw
-      have h1w_wt : (1 - ‖w‖ ^ 2) ^ α ≤ (3 : ℝ) ^ |α| * (1 - ‖a.1‖ ^ 2) ^ α :=
+      have h1w_wt : (1 - ‖w‖ ^ 2) ^ α ≤ (3 : ℝ) ^ |α| * (1 - ‖a.val‖ ^ 2) ^ α :=
         (rpow_sub_norm_sq_le_on_pseudoHyperbolicBall ha (by norm_num) hw α).1
-      have hsub_w : pseudoHyperbolicBall w (1 / 6) ⊆ pseudoHyperbolicBall a.1 (1 / 3) := by
+      have hsub_w : pseudoHyperbolicBall w (1 / 6) ⊆ pseudoHyperbolicBall a.val (1 / 3) := by
         intro u hu
         have htri := norm_ballAutomorphism_le_add ha hw.1 hu.1
         refine ⟨hu.1, ?_⟩
@@ -1146,7 +1151,7 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
           (ae_of_all _ fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
           (Eventually.of_forall hsub_w)
       have h1w_neg : (1 - ‖w‖ ^ 2) ^ (-((n : ℝ) + 1)) ≤
-          (3 : ℝ) ^ (n + 1) * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1)) := by
+          (3 : ℝ) ^ (n + 1) * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1)) := by
         have hle := (rpow_sub_norm_sq_le_on_pseudoHyperbolicBall ha (by norm_num) hw
           (-((n : ℝ) + 1))).1
         have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
@@ -1160,22 +1165,22 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
         Real.rpow_nonneg h1w_pos.le _
       have hmv_w := hmv hh w hw.1
       have hhw_p : ‖h w‖ ^ p ≤
-          Cmv * (3 : ℝ) ^ (n + 1) * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1)) * Ia := by
+          Cmv * (3 : ℝ) ^ (n + 1) * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1)) * Ia := by
         have h1 : Cmv * (1 - ‖w‖ ^ 2) ^ (-((n : ℝ) + 1)) *
               ∫ u in pseudoHyperbolicBall w (1 / 6), ‖h u‖ ^ p ∂(unitBallVolume n) ≤
             Cmv * (1 - ‖w‖ ^ 2) ^ (-((n : ℝ) + 1)) * Ia :=
           mul_le_mul_of_nonneg_left hint_sub (mul_nonneg hCmv_pos.le h1w_rpow_nonneg)
         have h2 : Cmv * (1 - ‖w‖ ^ 2) ^ (-((n : ℝ) + 1)) * Ia ≤
-            Cmv * ((3 : ℝ) ^ (n + 1) * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1))) * Ia :=
+            Cmv * ((3 : ℝ) ^ (n + 1) * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1))) * Ia :=
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1w_neg hCmv_pos.le) hIa_nonneg
         nlinarith [hmv_w, h1, h2]
-      have hhw_le : ‖h w‖ ≤ C1 * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
+      have hhw_le : ‖h w‖ ≤ C1 * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
         have hrpow := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hhw_p
           (by positivity : (0 : ℝ) ≤ 1 / p)
         rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one] at hrpow
         refine hrpow.trans_eq ?_
         have hc3_nonneg : 0 ≤ Cmv * (3 : ℝ) ^ (n + 1) := by positivity
-        have hpow_nonneg : 0 ≤ (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1)) := Real.rpow_nonneg h1a_pos.le _
+        have hpow_nonneg : 0 ≤ (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1)) := Real.rpow_nonneg h1a_pos.le _
         rw [mul_assoc (Cmv * (3 : ℝ) ^ (n + 1)),
           Real.mul_rpow hc3_nonneg (mul_nonneg hpow_nonneg hIa_nonneg),
           Real.mul_rpow hpow_nonneg hIa_nonneg,
@@ -1185,27 +1190,27 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
       have hG_real :
           weightedBallNormConst n α * (1 - ‖w‖ ^ 2) ^ α * ‖h w‖ ≤
             weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-              (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
+              (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
         have hmul1 : weightedBallNormConst n α * (1 - ‖w‖ ^ 2) ^ α * ‖h w‖ ≤
-            weightedBallNormConst n α * ((3 : ℝ) ^ |α| * (1 - ‖a.1‖ ^ 2) ^ α) *
-              (C1 * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p)) :=
+            weightedBallNormConst n α * ((3 : ℝ) ^ |α| * (1 - ‖a.val‖ ^ 2) ^ α) *
+              (C1 * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p)) :=
           mul_le_mul
             (mul_le_mul_of_nonneg_left h1w_wt hc_pos.le)
             hhw_le (norm_nonneg _) (by positivity)
         refine hmul1.trans_eq ?_
-        have hexp : (1 - ‖a.1‖ ^ 2) ^ α * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1) / p) =
-            (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) := by
+        have hexp : (1 - ‖a.val‖ ^ 2) ^ α * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1) / p) =
+            (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) := by
           rw [← Real.rpow_add h1a_pos]
           congr 1
           ring
-        calc weightedBallNormConst n α * ((3 : ℝ) ^ |α| * (1 - ‖a.1‖ ^ 2) ^ α) *
-              (C1 * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p))
+        calc weightedBallNormConst n α * ((3 : ℝ) ^ |α| * (1 - ‖a.val‖ ^ 2) ^ α) *
+              (C1 * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1) / p) * Ia ^ (1 / p))
             = weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-                ((1 - ‖a.1‖ ^ 2) ^ α * (1 - ‖a.1‖ ^ 2) ^ (-((n : ℝ) + 1) / p)) *
+                ((1 - ‖a.val‖ ^ 2) ^ α * (1 - ‖a.val‖ ^ 2) ^ (-((n : ℝ) + 1) / p)) *
                 Ia ^ (1 / p) := by
               ring
           _ = weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-                (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
+                (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) := by
               rw [hexp]
       dsimp only [G]
       rw [indicator_of_mem hw.1]
@@ -1213,51 +1218,51 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
     have hvol_a := (unitBallVolume_pseudoHyperbolicBall_bounds ha
       (r := (1 / 6 : ℝ)) (by norm_num) (by norm_num)).2
     have hlint_a :
-        ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n) ≤
-          ENNReal.ofReal (C2 * (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) *
+        ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n) ≤
+          ENNReal.ofReal (C2 * (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) *
             Ia ^ (1 / p)) := by
       have h1 :
-          ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n) ≤
+          ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n) ≤
             ENNReal.ofReal (weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-              (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) *
-              (unitBallVolume n) (pseudoHyperbolicBall a.1 (1 / 6)) := by
-        calc ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n)
-            ≤ ∫⁻ _w in pseudoHyperbolicBall a.1 (1 / 6),
+              (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) *
+              (unitBallVolume n) (pseudoHyperbolicBall a.val (1 / 6)) := by
+        calc ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n)
+            ≤ ∫⁻ _w in pseudoHyperbolicBall a.val (1 / 6),
                 ENNReal.ofReal (weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-                  (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p))
+                  (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p))
                 ∂(unitBallVolume n) :=
               setLIntegral_mono_ae' (isOpen_pseudoHyperbolicBall ha (1 / 6)).measurableSet
                 (ae_of_all _ hpt_G)
           _ = ENNReal.ofReal (weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-                (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) *
-                (unitBallVolume n) (pseudoHyperbolicBall a.1 (1 / 6)) := by
+                (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p)) *
+                (unitBallVolume n) (pseudoHyperbolicBall a.val (1 / 6)) := by
               rw [setLIntegral_const]
       have hvol_enn :
-          (unitBallVolume n) (pseudoHyperbolicBall a.1 (1 / 6)) ≤
+          (unitBallVolume n) (pseudoHyperbolicBall a.val (1 / 6)) ≤
             ENNReal.ofReal
-              ((4 : ℝ) ^ (n + 1) * (1 / 6 : ℝ) ^ (2 * n) * (1 - ‖a.1‖ ^ 2) ^ (n + 1)) := by
+              ((4 : ℝ) ^ (n + 1) * (1 / 6 : ℝ) ^ (2 * n) * (1 - ‖a.val‖ ^ 2) ^ (n + 1)) := by
         rw [← ENNReal.ofReal_toReal (measure_ne_top (unitBallVolume n) _)]
         exact ENNReal.ofReal_le_ofReal hvol_a
       refine h1.trans ((by gcongr : _ * _ ≤ _ * ENNReal.ofReal _).trans ?_)
       rw [← ENNReal.ofReal_mul (by positivity)]
       refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-      have hexp : (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * (1 - ‖a.1‖ ^ 2) ^ (n + 1) =
-          (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) := by
-        rw [← Real.rpow_natCast (1 - ‖a.1‖ ^ 2) (n + 1), ← Real.rpow_add h1a_pos]
+      have hexp : (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * (1 - ‖a.val‖ ^ 2) ^ (n + 1) =
+          (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) := by
+        rw [← Real.rpow_natCast (1 - ‖a.val‖ ^ 2) (n + 1), ← Real.rpow_add h1a_pos]
         push_cast
         rfl
       calc weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
-            (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) *
-            ((4 : ℝ) ^ (n + 1) * (1 / 6 : ℝ) ^ (2 * n) * (1 - ‖a.1‖ ^ 2) ^ (n + 1))
+            (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * Ia ^ (1 / p) *
+            ((4 : ℝ) ^ (n + 1) * (1 / 6 : ℝ) ^ (2 * n) * (1 - ‖a.val‖ ^ 2) ^ (n + 1))
           = weightedBallNormConst n α * (3 : ℝ) ^ |α| * C1 *
               ((4 : ℝ) ^ (n + 1) * (1 / 6 : ℝ) ^ (2 * n)) *
-              ((1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * (1 - ‖a.1‖ ^ 2) ^ (n + 1)) *
+              ((1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p) * (1 - ‖a.val‖ ^ 2) ^ (n + 1)) *
               Ia ^ (1 / p) := by ring
-        _ = C2 * (1 - ‖a.1‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) * Ia ^ (1 / p) := by
+        _ = C2 * (1 - ‖a.val‖ ^ 2) ^ (α - ((n : ℝ) + 1) / p + ((n : ℝ) + 1)) * Ia ^ (1 / p) := by
             rw [hexp]
     have hpow_a :
-        (∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n)) ^ p ≤
-          ENNReal.ofReal (C2 ^ p * (1 - ‖a.1‖ ^ 2) ^ α' * Ia) := by
+        (∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n)) ^ p ≤
+          ENNReal.ofReal (C2 ^ p * (1 - ‖a.val‖ ^ 2) ^ α' * Ia) := by
       have h1 := ENNReal.rpow_le_rpow hlint_a hp0.le
       rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le] at h1
       refine h1.trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
@@ -1272,8 +1277,8 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
         ring
       rw [hα'_eq]
     have hint_H :
-        ∫⁻ u in pseudoHyperbolicBall a.1 (1 / 3), H u ∂(unitBallVolume n) =
-          ENNReal.ofReal (∫ u in pseudoHyperbolicBall a.1 (1 / 3),
+        ∫⁻ u in pseudoHyperbolicBall a.val (1 / 3), H u ∂(unitBallVolume n) =
+          ENNReal.ofReal (∫ u in pseudoHyperbolicBall a.val (1 / 3),
             weightedBallNormConst n α' * (1 - ‖u‖ ^ 2) ^ α' * ‖h u‖ ^ p ∂(unitBallVolume n)) := by
       have hInt_wt := integrableOn_weighted_norm_rpow_pseudoHyperbolicBall hh ha
         (r := (1 / 3 : ℝ)) (α := α') (by norm_num) hp0.le
@@ -1286,21 +1291,21 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
         fun u hu ↦ ?_
       simp [H, hu.1]
     have hIa_le :
-        (1 - ‖a.1‖ ^ 2) ^ α' * Ia ≤
+        (1 - ‖a.val‖ ^ 2) ^ α' * Ia ≤
           ((3 : ℝ) ^ |α'| * (weightedBallNormConst n α')⁻¹) *
-            ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
+            ∫ u in pseudoHyperbolicBall a.val (1 / 3),
               weightedBallNormConst n α' * (1 - ‖u‖ ^ 2) ^ α' * ‖h u‖ ^ p
               ∂(unitBallVolume n) := by
       have hInt_wt := integrableOn_weighted_norm_rpow_pseudoHyperbolicBall hh ha
         (r := (1 / 3 : ℝ)) (α := α') (by norm_num) hp0.le
-      have h1a_Ia : (1 - ‖a.1‖ ^ 2) ^ α' * Ia =
-          ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
-            (1 - ‖a.1‖ ^ 2) ^ α' * ‖h u‖ ^ p ∂(unitBallVolume n) :=
+      have h1a_Ia : (1 - ‖a.val‖ ^ 2) ^ α' * Ia =
+          ∫ u in pseudoHyperbolicBall a.val (1 / 3),
+            (1 - ‖a.val‖ ^ 2) ^ α' * ‖h u‖ ^ p ∂(unitBallVolume n) :=
         (integral_const_mul _ _).symm
       have hmono :
-          ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
-              (1 - ‖a.1‖ ^ 2) ^ α' * ‖h u‖ ^ p ∂(unitBallVolume n) ≤
-            ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
+          ∫ u in pseudoHyperbolicBall a.val (1 / 3),
+              (1 - ‖a.val‖ ^ 2) ^ α' * ‖h u‖ ^ p ∂(unitBallVolume n) ≤
+            ∫ u in pseudoHyperbolicBall a.val (1 / 3),
               ((3 : ℝ) ^ |α'| * (weightedBallNormConst n α')⁻¹) *
                 (weightedBallNormConst n α' * (1 - ‖u‖ ^ 2) ^ α' * ‖h u‖ ^ p)
               ∂(unitBallVolume n) := by
@@ -1319,14 +1324,14 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
     refine hpow_a.trans ?_
     rw [hint_H, ← ENNReal.ofReal_mul (by positivity)]
     refine ENNReal.ofReal_le_ofReal ?_
-    calc C2 ^ p * (1 - ‖a.1‖ ^ 2) ^ α' * Ia
-        = C2 ^ p * ((1 - ‖a.1‖ ^ 2) ^ α' * Ia) := by ring
+    calc C2 ^ p * (1 - ‖a.val‖ ^ 2) ^ α' * Ia
+        = C2 ^ p * ((1 - ‖a.val‖ ^ 2) ^ α' * Ia) := by ring
       _ ≤ C2 ^ p * (((3 : ℝ) ^ |α'| * (weightedBallNormConst n α')⁻¹) *
-            ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
+            ∫ u in pseudoHyperbolicBall a.val (1 / 3),
               weightedBallNormConst n α' * (1 - ‖u‖ ^ 2) ^ α' * ‖h u‖ ^ p
               ∂(unitBallVolume n)) :=
           mul_le_mul_of_nonneg_left hIa_le (by positivity)
-      _ = C3 * ∫ u in pseudoHyperbolicBall a.1 (1 / 3),
+      _ = C3 * ∫ u in pseudoHyperbolicBall a.val (1 / 3),
             weightedBallNormConst n α' * (1 - ‖u‖ ^ 2) ^ α' * ‖h u‖ ^ p
             ∂(unitBallVolume n) := by
           simp only [C3]; ring
@@ -1335,41 +1340,41 @@ theorem integrable_and_integral_weightedBallVolume_rpow_le_of_le_one {n : ℕ} [
         ENNReal.ofReal C * ENNReal.ofReal (∫ u, ‖h u‖ ^ p ∂μα') := by
     calc (∫⁻ w, ENNReal.ofReal ‖h w‖ ∂μα) ^ p
         = (∫⁻ w, G w ∂(unitBallVolume n)) ^ p := by rw [hG_eq_lhs]
-      _ ≤ (∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n)) ^ p :=
+      _ ≤ (∑' a : A, ∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n)) ^ p :=
           ENNReal.rpow_le_rpow hcover_le hp0.le
-      _ ≤ ∑' a : A, (∫⁻ w in pseudoHyperbolicBall a.1 (1 / 6), G w ∂(unitBallVolume n)) ^ p :=
+      _ ≤ ∑' a : A, (∫⁻ w in pseudoHyperbolicBall a.val (1 / 6), G w ∂(unitBallVolume n)) ^ p :=
           rpow_tsum_le_tsum_rpow hp0 hp1
       _ ≤ ∑' a : A, ENNReal.ofReal C3 *
-            ∫⁻ u in pseudoHyperbolicBall a.1 (1 / 3), H u ∂(unitBallVolume n) :=
+            ∫⁻ u in pseudoHyperbolicBall a.val (1 / 3), H u ∂(unitBallVolume n) :=
           tsum_le_tsum hterm_le
       _ = ENNReal.ofReal C3 *
-            ∑' a : A, ∫⁻ u in pseudoHyperbolicBall a.1 (1 / 3), H u ∂(unitBallVolume n) :=
+            ∑' a : A, ∫⁻ u in pseudoHyperbolicBall a.val (1 / 3), H u ∂(unitBallVolume n) :=
           ENNReal.tsum_mul_left
       _ = ENNReal.ofReal C3 * ∫⁻ u,
-            (∑' a : A, (pseudoHyperbolicBall a.1 (1 / 3)).indicator H u) ∂(unitBallVolume n) := by
+            (∑' a : A, (pseudoHyperbolicBall a.val (1 / 3)).indicator H u) ∂(unitBallVolume n) := by
           congr 1
           have h_ind_eq : ∀ a : A,
-              ∫⁻ u in pseudoHyperbolicBall a.1 (1 / 3), H u ∂(unitBallVolume n) =
-                ∫⁻ u, (pseudoHyperbolicBall a.1 (1 / 3)).indicator H u ∂(unitBallVolume n) :=
+              ∫⁻ u in pseudoHyperbolicBall a.val (1 / 3), H u ∂(unitBallVolume n) =
+                ∫⁻ u, (pseudoHyperbolicBall a.val (1 / 3)).indicator H u ∂(unitBallVolume n) :=
             fun a ↦ (lintegral_indicator
-              (isOpen_pseudoHyperbolicBall (hA_sub a.2) (1 / 3)).measurableSet H).symm
+              (isOpen_pseudoHyperbolicBall (hA_sub a.property) (1 / 3)).measurableSet H).symm
           simp_rw [h_ind_eq]
           rw [lintegral_tsum]
           intro a
           exact (hH_meas.indicator
-            (isOpen_pseudoHyperbolicBall (hA_sub a.2) (1 / 3)).measurableSet).aemeasurable
+            (isOpen_pseudoHyperbolicBall (hA_sub a.property) (1 / 3)).measurableSet).aemeasurable
       _ ≤ ENNReal.ofReal C3 * ((N : ℝ≥0∞) * ∫⁻ u, H u ∂(unitBallVolume n)) := by
           gcongr
           rw [← lintegral_const_mul _ hH_meas]
           refine lintegral_mono_ae ?_
           filter_upwards [ae_mem_ball_unitBallVolume n] with u hu
           have hpt :
-              (∑' a : A, (pseudoHyperbolicBall a.1 (1 / 3)).indicator H u) =
-                (∑' a : A, (pseudoHyperbolicBall a.1 (1 / 3)).indicator (fun _ ↦ (1 : ℝ≥0∞)) u) *
+              (∑' a : A, (pseudoHyperbolicBall a.val (1 / 3)).indicator H u) =
+                (∑' a : A, (pseudoHyperbolicBall a.val (1 / 3)).indicator (fun _ ↦ (1 : ℝ≥0∞)) u) *
                   H u := by
             rw [← ENNReal.tsum_mul_right]
             refine tsum_congr fun a ↦ ?_
-            by_cases hmem : u ∈ pseudoHyperbolicBall a.1 (1 / 3)
+            by_cases hmem : u ∈ pseudoHyperbolicBall a.val (1 / 3)
             · rw [indicator_of_mem hmem, indicator_of_mem hmem, one_mul]
             · rw [indicator_of_notMem hmem, indicator_of_notMem hmem, zero_mul]
           rw [hpt]

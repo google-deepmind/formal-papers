@@ -34,6 +34,12 @@ $\alpha > -1$ and $\delta, \delta_1, \delta_2 \in (0, 2)$.
   $V_\alpha(S(\zeta_1, \delta_1) \times S(\zeta_2, \delta_2)) \asymp
   \delta_1^{\alpha + 2} \delta_2^{\alpha + 2}$ for all $\alpha > -1$ and
   $\delta, \delta_1, \delta_2 \in (0, 2)$.
+
+## References
+
+* Athanasios Beslikas, *Composition Operators and Rational Inner Functions II: Boundedness
+  between two different Bergman Spaces*, arXiv:2509.04366 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section

@@ -24,6 +24,11 @@ and row-finite/column-finite semi-infinite matrix pairings and finite-bandwidth 
 * `Matrix.IsRowFiniteMatrix`, `Matrix.IsColFiniteMatrix`, `Matrix.HasFiniteBandwidth`,
   `Matrix.finiteBandwidthSubalgebra`, `Matrix.semiInfMul`, `Matrix.lowerPascalInf`,
   `Matrix.symmPascalInf`, `Matrix.altSignDiagInf`, `Matrix.binomialTransformInf`.
+
+## References
+
+* W. Riley Casper, Ignacio Zurrián, *The Pascal Matrix, Commuting Tridiagonal Operators and
+  Fourier Algebras*, arXiv:2407.21680 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

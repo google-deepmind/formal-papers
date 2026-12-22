@@ -306,9 +306,9 @@ theorem isFredholm_unitaryToeplitz (M : FredholmModule A H) (hF : M.operator * M
   refine ContinuousLinearMap.isFredholm_toeplitzCompress (V := M.rep (star (u : A)))
     (M.isStarProjection_posSymmetryProj hF) (M.isCompactOperator_posSymmetryProj_commutator _)
     (M.isCompactOperator_posSymmetryProj_commutator _) ?_ ?_
-  · rw [← map_mul, Unitary.star_mul_self_of_mem u.2, h1, sub_self, zero_mul]
+  · rw [← map_mul, Unitary.star_mul_self_of_mem u.property, h1, sub_self, zero_mul]
     exact isCompactOperator_zero
-  · rw [← map_mul, Unitary.mul_star_self_of_mem u.2, h1, sub_self, zero_mul]
+  · rw [← map_mul, Unitary.mul_star_self_of_mem u.property, h1, sub_self, zero_mul]
     exact isCompactOperator_zero
 
 /-- Multiplicativity of the odd unitary index pairing on $\mathcal{U}(A)$. -/
@@ -357,7 +357,7 @@ theorem unitaryIndexPairing_eq_of_preconnectedSpace {X : Type*} [TopologicalSpac
     {u : X → unitary A} (hu : Continuous u) (x y : X) :
     M.unitaryIndexPairing (u x : A) = M.unitaryIndexPairing (u y : A) :=
   ContinuousLinearMap.index_toeplitzCompress_eq_of_preconnectedSpace
-    (M.isStarProjection_posSymmetryProj hF) (hπ.comp (continuous_subtype_val.comp hu))
+    (M.isStarProjection_posSymmetryProj hF) (hπ.comp (continuous_subtypeVal.comp hu))
     (fun z ↦ M.isFredholm_unitaryToeplitz hF h1 (u z)) x y
 
 /-- Connected-component constancy of the odd unitary index pairing on $\mathcal{U}(A)$. -/
@@ -367,7 +367,7 @@ theorem unitaryIndexPairing_eq_of_mem_connectedComponent [TopologicalSpace A]
     M.unitaryIndexPairing (v : A) = M.unitaryIndexPairing (u : A) := by
   let _ : PreconnectedSpace (connectedComponent u) :=
     Subtype.preconnectedSpace isPreconnected_connectedComponent
-  exact M.unitaryIndexPairing_eq_of_preconnectedSpace hF h1 hπ continuous_subtype_val
+  exact M.unitaryIndexPairing_eq_of_preconnectedSpace hF h1 hπ continuous_subtypeVal
     ⟨v, hv⟩ ⟨u, mem_connectedComponent⟩
 
 end Unital

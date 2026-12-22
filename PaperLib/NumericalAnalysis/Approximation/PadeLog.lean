@@ -51,6 +51,12 @@ norm error bound and the Fréchet derivative of the Banach-algebra Hencky approx
   `NormedRing.euclideanFinThree_henckyPade22_error_le`,
   `NormedRing.euclideanFinThree_hasFDerivAt_henckyPade22Alg`: scalar sharpness equality witness and
   non-commutative $3 \times 3$ operator-algebra instantiations.
+
+## References
+
+* Pedro Areias, Charles dos Santos, Rui Melicio, Nuno Silvestre, *An implicit staggered
+  algorithm for CPFEM-based analysis of aluminum*, arXiv:2401.15962 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

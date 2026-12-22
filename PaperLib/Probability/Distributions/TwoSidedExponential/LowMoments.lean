@@ -29,6 +29,11 @@ monotonicity / unimodality of `t ↦ ‖bar E_t‖_p` on `[0, 1]` for `p = 2, 3,
   with strict inequality on `[1 / 5, 1)`.
 - `ProbabilityTheory.strictAntiOn_measureLpNorm_four`: `t ↦ ‖bar E_t‖_4` is strictly decreasing on
   `[0, 1]`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ private lemma normFactor_neg_nat_eq {t : ℝ} (ht : -1 < t) (n : ℕ) :
     (twoSidedExpNormFactor t) ^ (-(n : ℝ)) =
       (1 / 2 : ℝ) ^ n * Real.exp ((n : ℝ) * (1 - t)) * (1 + t) ^ n := by
   rw [Real.rpow_neg (twoSidedExpNormFactor_pos ht).le, Real.rpow_natCast, twoSidedExpNormFactor_def,
-    ← inv_pow, inv_div, div_pow, mul_pow, ← Real.exp_nat_mul]
+    ← inv_pow, inv_div, div_pow, mul_pow, ← Real.exp_natCast_mul]
   have hexp_inv : (Real.exp ((n : ℝ) * (t - 1)))⁻¹ = Real.exp ((n : ℝ) * (1 - t)) := by
     rw [← Real.exp_neg]
     congr 1
@@ -341,13 +346,13 @@ theorem unimodal_measureLpNorm_three :
       congr 1
       ring
     have hE2 : Real.exp (2 * (1 - t)) = (Real.exp (1 - t)) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
     have hE3 : Real.exp ((3 : ℝ) * (1 - t)) = (Real.exp (1 - t)) ^ 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
     have hE3' : Real.exp (((3 : ℕ) : ℝ) * (1 - t)) = (Real.exp (1 - t)) ^ 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
     have hE0 : Real.exp (1 - t) ≠ 0 := Real.exp_ne_zero _
     have h1t : 1 + t ≠ 0 := by linarith [ht.1]
     dsimp only [G₃]
@@ -572,11 +577,11 @@ theorem measureLpNorm_three_lt_one {t : ℝ} (ht : t ∈ Ico (1 / 5 : ℝ) 1) :
       rw [show ((3 : ℕ) : ℝ) * (1 - 1 / 5) = 12 / 5 by norm_num,
         show (1 / 5 : ℝ) - 1 = -(4 / 5) by norm_num]
       have hexp8 : Real.exp (12 / 5) * Real.exp (-(4 / 5)) = (Real.exp (2 / 5)) ^ 4 := by
-        rw [← Real.exp_add, ← Real.exp_nat_mul]
+        rw [← Real.exp_add, ← Real.exp_natCast_mul]
         congr 1
         ring
       have hexp12 : Real.exp (12 / 5) = (Real.exp (2 / 5)) ^ 6 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
       have hpow4 : (Real.exp (2 / 5)) ^ 4 ≤ (745913 / 500000 : ℝ) ^ 4 :=

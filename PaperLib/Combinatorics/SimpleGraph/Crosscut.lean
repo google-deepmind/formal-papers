@@ -280,16 +280,16 @@ theorem indepCoveringNumber_def (G : SimpleGraph V) :
 private theorem IsBipartiteWith.isVertexCover_left {G : SimpleGraph V} {s t : Set V}
     (h : G.IsBipartiteWith s t) : G.IsVertexCover s := by
   intro u v hadj
-  rcases h.2 hadj with ⟨hu, _⟩ | ⟨_, hv⟩
+  rcases h.mem_of_adj hadj with ⟨hu, _⟩ | ⟨_, hv⟩
   · exact Or.inl hu
   · exact Or.inr hv
 
 private theorem IsBipartiteWith.isIndepSet_left {G : SimpleGraph V} {s t : Set V}
     (h : G.IsBipartiteWith s t) : G.IsIndepSet s := by
   intro u hu v hv _ hadj
-  rcases h.2 hadj with ⟨_, hv'⟩ | ⟨hu', _⟩
-  · exact Set.disjoint_left.mp h.1 hv hv'
-  · exact Set.disjoint_left.mp h.1 hu hu'
+  rcases h.mem_of_adj hadj with ⟨_, hv'⟩ | ⟨hu', _⟩
+  · exact Set.disjoint_left.mp h.disjoint hv hv'
+  · exact Set.disjoint_left.mp h.disjoint hu hu'
 
 theorem IsBipartite.indepVertexCoverNum_ne_top [Finite V] {G : SimpleGraph V}
     (hG : G.IsBipartite) : G.indepVertexCoverNum ≠ ⊤ := by
@@ -723,7 +723,7 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
     obtain ⟨u, hadj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdeg1
     exact hno ⟨u, v, hvI, hadj.symm, hdeg1,
       isCrosscutCriticalEdge_of_leaf_mem_minIndepCover heq hvc hind hcard hvI hadj.symm hdeg1⟩
-  let t : {v // v ∈ I} → Finset V := fun v ↦ T.neighborFinset v.1
+  let t : {v // v ∈ I} → Finset V := fun v ↦ T.neighborFinset v.val
   have hhall : ∀ S : Finset {v // v ∈ I}, S.card ≤ (S.biUnion t).card := by
     intro S
     rcases S.eq_empty_or_nonempty with rfl | hSne
@@ -732,13 +732,13 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
     let N₀ : Finset V := S.biUnion t
     have hS₀_card : S₀.card = S.card := Finset.card_image_of_injective _ Subtype.val_injective
     have hS₀_sub : S₀ ⊆ I := fun x hx ↦ by
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx; exact v.2
+      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx; exact v.property
     have hdisj : Disjoint S₀ N₀ := by
       rw [Finset.disjoint_left]
       intro x hxS hxN
       obtain ⟨v, _, hx_mem⟩ := Finset.mem_biUnion.mp hxN
-      exact hind (hS₀_sub hxS) v.2 ((mem_neighborFinset T v.1 x).mp hx_mem).ne'
-        ((mem_neighborFinset T v.1 x).mp hx_mem).symm
+      exact hind (hS₀_sub hxS) v.property ((mem_neighborFinset T v.val x).mp hx_mem).ne'
+        ((mem_neighborFinset T v.val x).mp hx_mem).symm
     have : Nonempty ↥(S₀ ∪ N₀) :=
       (hSne.image Subtype.val |>.mono Finset.subset_union_left).to_subtype
     let H : SimpleGraph ↥(S₀ ∪ N₀) := T.induce ((S₀ ∪ N₀ : Finset V) : Set V)
@@ -751,7 +751,7 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
       obtain ⟨v, hvS, hpv⟩ := Finset.mem_biUnion.mp hp
       obtain ⟨w, hwN, rfl⟩ := Finset.mem_image.mp hpv
       obtain ⟨u, huS, rfl⟩ := Finset.mem_image.mp hvS
-      exact ⟨hvS, Finset.mem_biUnion.mpr ⟨u, huS, hwN⟩, (mem_neighborFinset T u.1 w).mp hwN⟩
+      exact ⟨hvS, Finset.mem_biUnion.mpr ⟨u, huS, hwN⟩, (mem_neighborFinset T u.val w).mp hwN⟩
     have hpairs_card : pairs.card = ∑ v ∈ S₀, T.degree v := by
       rw [Finset.card_biUnion]
       · refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -766,18 +766,18 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
     have hsum_le : ∑ v ∈ S₀, T.degree v ≤ H.edgeFinset.card := by
       rw [← hpairs_card, ← Finset.card_attach]
       refine Finset.card_le_card_of_injOn
-        (fun p ↦ s(⟨p.1.1, Finset.mem_union_left _ (hpairs_mem p.1 p.2).1⟩,
-          ⟨p.1.2, Finset.mem_union_right _ (hpairs_mem p.1 p.2).2.1⟩))
-        (fun p _ ↦ mem_edgeFinset.mpr (hpairs_mem p.1 p.2).2.2)
+        (fun p ↦ s(⟨p.val.1, Finset.mem_union_left _ (hpairs_mem p.val p.property).1⟩,
+          ⟨p.val.2, Finset.mem_union_right _ (hpairs_mem p.val p.property).2.1⟩))
+        (fun p _ ↦ mem_edgeFinset.mpr (hpairs_mem p.val p.property).2.2)
         (fun p₁ _ p₂ _ h_eq ↦ by
           rw [Sym2.eq_iff, Subtype.mk.injEq, Subtype.mk.injEq] at h_eq
           rcases h_eq with ⟨h1, h2⟩ | ⟨h1, _⟩
           · exact Subtype.ext (Prod.ext h1 h2)
           · exfalso
-            have hp1 : p₁.1.1 ∈ S₀ := (hpairs_mem p₁.1 p₁.2).1
-            have h1' : p₁.1.1 = p₂.1.2 := congrArg Subtype.val h1
+            have hp1 : p₁.val.1 ∈ S₀ := (hpairs_mem p₁.val p₁.property).1
+            have h1' : p₁.val.1 = p₂.val.2 := congrArg Subtype.val h1
             rw [h1'] at hp1
-            exact Finset.disjoint_left.mp hdisj hp1 (hpairs_mem p₂.1 p₂.2).2.1)
+            exact Finset.disjoint_left.mp hdisj hp1 (hpairs_mem p₂.val p₂.property).2.1)
     rw [Finset.card_union_of_disjoint hdisj] at hH_edges
     dsimp only [N₀] at hH_edges
     have h2S : 2 * S₀.card ≤ ∑ v ∈ S₀, T.degree v := by
@@ -801,15 +801,15 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
     rw [crosscutNumber_congr_decidable T₀ (Classical.decRel _) inferInstance] at h2
     omega
   have hf_not_I : ∀ v : {v // v ∈ I}, f v ∉ I := fun v hvI ↦
-    hind v.2 hvI ((mem_neighborFinset T v.1 (f v)).mp (hf_mem v)).ne
-      ((mem_neighborFinset T v.1 (f v)).mp (hf_mem v))
-  let D : Finset {v // v ∈ I} := I.attach.filter (fun v ↦ v.1 ∉ I')
+    hind v.property hvI ((mem_neighborFinset T v.val (f v)).mp (hf_mem v)).ne
+      ((mem_neighborFinset T v.val (f v)).mp (hf_mem v))
+  let D : Finset {v // v ∈ I} := I.attach.filter (fun v ↦ v.val ∉ I')
   let U : Finset {v // v ∈ I} := D.filter (fun v ↦ f v ∈ I')
   let W : Finset {v // v ∈ I} := D.filter (fun v ↦ f v ∉ I')
   have hD_card : D.card + (I ∩ I').card = I.card := by
     have hbij : D.card = (I \ I').card :=
-      Finset.card_bij (fun v _ ↦ v.1)
-        (fun v hv ↦ Finset.mem_sdiff.mpr ⟨v.2, (Finset.mem_filter.mp hv).2⟩)
+      Finset.card_bij (fun v _ ↦ v.val)
+        (fun v hv ↦ Finset.mem_sdiff.mpr ⟨v.property, (Finset.mem_filter.mp hv).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun x hx ↦ ⟨⟨x, (Finset.mem_sdiff.mp hx).1⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_sdiff.mp hx).2⟩, rfl⟩)
@@ -827,25 +827,25 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
     exact Finset.mem_sdiff.mpr ⟨(Finset.mem_filter.mp hvU).2, hf_not_I v⟩
   have hI'_card_eq : (I' \ I).card + (I ∩ I').card = I'.card := by
     rw [Finset.inter_comm I I']; exact Finset.card_sdiff_add_card_inter I' I
-  let m : {v // v ∈ I} → Sym2 V := fun v ↦ s(v.1, f v)
+  let m : {v // v ∈ I} → Sym2 V := fun v ↦ s(v.val, f v)
   have hm_inj : Function.Injective m := by
     intro v₁ v₂ h_eq
     rw [Sym2.eq_iff] at h_eq
     rcases h_eq with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact Subtype.ext h1
-    · exact absurd (h1 ▸ v₁.2) (hf_not_I v₂)
+    · exact absurd (h1 ▸ v₁.property) (hf_not_I v₂)
   have hW_sub : W.image m ⊆ insert e₀ R' := by
     intro e he
     obtain ⟨w, hwW, rfl⟩ := Finset.mem_image.mp he
     have hwD := (Finset.mem_filter.mp hwW).1
-    have hwI' : w.1 ∉ I' := (Finset.mem_filter.mp hwD).2
+    have hwI' : w.val ∉ I' := (Finset.mem_filter.mp hwD).2
     have hfwI' : f w ∉ I' := (Finset.mem_filter.mp hwW).2
     by_cases he_eq : m w = e₀
     · exact Finset.mem_insert.mpr (Or.inl he_eq)
     · refine Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨?_, ?_⟩))
       · dsimp only [m]
         rw [mem_edgeFinset, mem_edgeSet, deleteEdges_adj]
-        exact ⟨(mem_neighborFinset T w.1 (f w)).mp (hf_mem w),
+        exact ⟨(mem_neighborFinset T w.val (f w)).mp (hf_mem w),
           fun hadj_s ↦ he_eq (Set.mem_singleton_iff.mp hadj_s)⟩
       · intro z hz; rw [Sym2.mem_iff] at hz; rcases hz with rfl | rfl <;> assumption
   have hW_le : W.card ≤ R'.card + 1 := by
@@ -882,33 +882,34 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
   have hXY_disj : Disjoint X Y := by
     rw [Finset.disjoint_left]; intro x hxX hxY
     obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hxX
-    have hxY' : v.1 ∈ I' \ I := by simp [Y, hY_eq] at hxY
-    exact (Finset.mem_sdiff.mp hxY').2 v.2
+    have hxY' : v.val ∈ I' \ I := by simp [Y, hY_eq] at hxY
+    exact (Finset.mem_sdiff.mp hxY').2 v.property
   have : Nonempty ↥(X ∪ Y) :=
-    ⟨w₀.1, Finset.mem_union_left _ (Finset.mem_image.mpr ⟨w₀, Finset.mem_insert_self _ _, rfl⟩)⟩
+    ⟨w₀.val, Finset.mem_union_left _ (Finset.mem_image.mpr ⟨w₀, Finset.mem_insert_self _ _, rfl⟩)⟩
   let HXY : SimpleGraph ↥(X ∪ Y) := T.induce ((X ∪ Y : Finset V) : Set V)
   have hHXY_edges : HXY.edgeFinset.card ≤ 2 * U.card := by
     have h1 := card_edgeFinset_le_of_isAcyclic HXY (hT.isAcyclic.induce _)
     rw [Fintype.card_coe, Finset.card_union_of_disjoint hXY_disj, hX_card, hY_card] at h1; omega
-  have hnbr_in_Y : ∀ v ∈ insert w₀ U, ∀ b ∈ T.neighborFinset v.1, b ∉ Y →
+  have hnbr_in_Y : ∀ v ∈ insert w₀ U, ∀ b ∈ T.neighborFinset v.val, b ∉ Y →
       v = w₀ ∧ b = f w₀ := by
     intro v hv b hbN hbY
-    have hvI' : v.1 ∉ I' := by
+    have hvI' : v.val ∉ I' := by
       rcases Finset.mem_insert.mp hv with rfl | hvU
       · exact (Finset.mem_filter.mp (Finset.mem_filter.mp hw₀W).1).2
       · exact (Finset.mem_filter.mp (Finset.mem_filter.mp hvU).1).2
     have hbI : b ∉ I := fun hbI ↦
-      hind v.2 hbI ((mem_neighborFinset T v.1 b).mp hbN).ne ((mem_neighborFinset T v.1 b).mp hbN)
+      hind v.property hbI ((mem_neighborFinset T v.val b).mp hbN).ne
+        ((mem_neighborFinset T v.val b).mp hbN)
     have hbI' : b ∉ I' := fun hbI' ↦ by
       apply hbY
       have : b ∈ I' \ I := Finset.mem_sdiff.mpr ⟨hbI', hbI⟩
       simpa [Y, hY_eq] using this
-    have he_mem : s(v.1, b) ∈ insert e₀ R' := by
-      by_cases he_eq : s(v.1, b) = e₀
+    have he_mem : s(v.val, b) ∈ insert e₀ R' := by
+      by_cases he_eq : s(v.val, b) = e₀
       · exact Finset.mem_insert.mpr (Or.inl he_eq)
       · refine Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨?_, ?_⟩))
         · rw [mem_edgeFinset, mem_edgeSet, deleteEdges_adj]
-          exact ⟨(mem_neighborFinset T v.1 b).mp hbN,
+          exact ⟨(mem_neighborFinset T v.val b).mp hbN,
             fun hadj_s ↦ he_eq (Set.mem_singleton_iff.mp hadj_s)⟩
         · intro z hz; rw [Sym2.mem_iff] at hz; rcases hz with rfl | rfl <;> assumption
     rw [← hR'_eq] at he_mem
@@ -920,10 +921,10 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
       rcases Finset.mem_insert.mp hv with rfl | hvU
       · exact ⟨rfl, hbfw.symm⟩
       · exact absurd (Finset.mem_filter.mp hvU).2 (Finset.mem_filter.mp hwW).2
-    · exact absurd (hvw ▸ w.2) hbI
+    · exact absurd (hvw ▸ w.property) hbI
   let pairsXY : Finset (V × V) :=
-    (insert w₀ U).biUnion fun v ↦ (T.neighborFinset v.1 ∩ Y).image (fun b ↦ (v.1, b))
-  have hpairsXY_card : pairsXY.card = ∑ v ∈ insert w₀ U, (T.neighborFinset v.1 ∩ Y).card := by
+    (insert w₀ U).biUnion fun v ↦ (T.neighborFinset v.val ∩ Y).image (fun b ↦ (v.val, b))
+  have hpairsXY_card : pairsXY.card = ∑ v ∈ insert w₀ U, (T.neighborFinset v.val ∩ Y).card := by
     rw [Finset.card_biUnion]
     · exact Finset.sum_congr rfl fun v _ ↦
         Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2)
@@ -935,24 +936,24 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
       exact hne (Subtype.ext (Prod.mk.inj h_eq).1.symm)
   have h2U1 : 2 * U.card + 1 ≤ pairsXY.card := by
     rw [hpairsXY_card, Finset.sum_insert hw₀_not_U]
-    have hsumU : 2 * U.card ≤ ∑ u ∈ U, (T.neighborFinset u.1 ∩ Y).card := by
-      have hleU : ∑ _u ∈ U, 2 ≤ ∑ u ∈ U, (T.neighborFinset u.1 ∩ Y).card :=
+    have hsumU : 2 * U.card ≤ ∑ u ∈ U, (T.neighborFinset u.val ∩ Y).card := by
+      have hleU : ∑ _u ∈ U, 2 ≤ ∑ u ∈ U, (T.neighborFinset u.val ∩ Y).card :=
         Finset.sum_le_sum fun u huU ↦ by
-          have hsub_u : T.neighborFinset u.1 ⊆ Y := fun b hbN ↦ by
+          have hsub_u : T.neighborFinset u.val ⊆ Y := fun b hbN ↦ by
             by_contra hbY
             exact hw₀_not_U ((hnbr_in_Y u (Finset.mem_insert_of_mem huU) b hbN hbY).1 ▸ huU)
-          rw [Finset.inter_eq_left.mpr hsub_u]; exact hdeg_I u.1 u.2
+          rw [Finset.inter_eq_left.mpr hsub_u]; exact hdeg_I u.val u.property
       simpa [mul_comm] using hleU
-    have hw₀_ge1 : 1 ≤ (T.neighborFinset w₀.1 ∩ Y).card := by
-      have hsub_w₀ : T.neighborFinset w₀.1 \ {f w₀} ⊆ T.neighborFinset w₀.1 ∩ Y := fun b hb ↦ by
+    have hw₀_ge1 : 1 ≤ (T.neighborFinset w₀.val ∩ Y).card := by
+      have hsub_w₀ : T.neighborFinset w₀.val \ {f w₀} ⊆ T.neighborFinset w₀.val ∩ Y := fun b hb ↦ by
         rw [Finset.mem_sdiff, Finset.mem_singleton] at hb
         refine Finset.mem_inter.mpr ⟨hb.1, ?_⟩
         by_contra hbY
         exact hb.2 (hnbr_in_Y w₀ (Finset.mem_insert_self _ _) b hb.1 hbY).2
-      have hdiff_sdiff := Finset.card_sdiff_add_card_inter (T.neighborFinset w₀.1) {f w₀}
-      have hle1 : (T.neighborFinset w₀.1 ∩ {f w₀}).card ≤ 1 :=
+      have hdiff_sdiff := Finset.card_sdiff_add_card_inter (T.neighborFinset w₀.val) {f w₀}
+      have hle1 : (T.neighborFinset w₀.val ∩ {f w₀}).card ≤ 1 :=
         (Finset.card_le_card Finset.inter_subset_right).trans (by simp)
-      have hdeg2 : 2 ≤ (T.neighborFinset w₀.1).card := hdeg_I w₀.1 w₀.2
+      have hdeg2 : 2 ≤ (T.neighborFinset w₀.val).card := hdeg_I w₀.val w₀.property
       have := Finset.card_le_card hsub_w₀; omega
     omega
   have hpairsXY_mem : ∀ p ∈ pairsXY, p.1 ∈ X ∧ p.2 ∈ T.neighborFinset p.1 ∩ Y := by
@@ -963,20 +964,22 @@ theorem IsTree.exists_pendant_criticalEdge_leaf_mem
   have hpairsXY_le : pairsXY.card ≤ HXY.edgeFinset.card := by
     rw [← Finset.card_attach]
     refine Finset.card_le_card_of_injOn
-      (fun p ↦ s(⟨p.1.1, Finset.mem_union_left _ (hpairsXY_mem p.1 p.2).1⟩,
-        ⟨p.1.2, Finset.mem_union_right _ (Finset.mem_inter.mp (hpairsXY_mem p.1 p.2).2).2⟩))
+      (fun p ↦ s(⟨p.val.1, Finset.mem_union_left _ (hpairsXY_mem p.val p.property).1⟩,
+        ⟨p.val.2,
+          Finset.mem_union_right _ (Finset.mem_inter.mp (hpairsXY_mem p.val p.property).2).2⟩))
       (fun p _ ↦ mem_edgeFinset.mpr
-        ((mem_neighborFinset T p.1.1 p.1.2).mp (Finset.mem_inter.mp (hpairsXY_mem p.1 p.2).2).1))
+        ((mem_neighborFinset T p.val.1 p.val.2).mp (Finset.mem_inter.mp
+          (hpairsXY_mem p.val p.property).2).1))
       (fun p₁ _ p₂ _ h_eq ↦ by
         rw [Sym2.eq_iff, Subtype.mk.injEq, Subtype.mk.injEq] at h_eq
         rcases h_eq with ⟨h1, h2⟩ | ⟨h1, _⟩
         · exact Subtype.ext (Prod.ext h1 h2)
         · exfalso
-          have hp1 : p₁.1.1 ∈ X := (hpairsXY_mem p₁.1 p₁.2).1
-          have h1' : p₁.1.1 = p₂.1.2 := congrArg Subtype.val h1
+          have hp1 : p₁.val.1 ∈ X := (hpairsXY_mem p₁.val p₁.property).1
+          have h1' : p₁.val.1 = p₂.val.2 := congrArg Subtype.val h1
           rw [h1'] at hp1
           exact Finset.disjoint_left.mp hXY_disj hp1
-            (Finset.mem_inter.mp (hpairsXY_mem p₂.1 p₂.2).2).2)
+            (Finset.mem_inter.mp (hpairsXY_mem p₂.val p₂.property).2).2)
   omega
 
 /-- In any strongly edge-critical finite tree `T`, every minimum independent vertex cover `I`

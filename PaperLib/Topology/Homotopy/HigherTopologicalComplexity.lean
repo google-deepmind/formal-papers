@@ -51,6 +51,11 @@ $g \colon X \to Y$, and *higher topological complexity of a fibration* in both h
   `TauCeti.fibrationHigherTopologicalComplexitySecatCount_eq_pullback`: homotopic-distance and
   Schwarz-genus models for higher topological complexity of a fibration, pullback fiber homotopy
   equivalence, and concrete witnesses on $\mathbb{R}$, $S^1$, and $\mathrm{Bool}$.
+
+## References
+
+* Melih Is, Ismet Karaca, *Higher Topological Complexity For Fibrations*, arXiv:2107.04465
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -118,17 +123,17 @@ variable (X) in
 private def multiPathSpaceHomeomorphProjPullback (n : ℕ) :
     MultiPathSpace X (Fin n) ≃ₜ
       MultiPathPullback (fun i : Fin n ↦ (ContinuousMap.eval i : C(Fin n → X, X))) where
-  toFun β := ⟨((fun i ↦ β.1 i 1), β), fun _ ↦ rfl⟩
-  invFun p := p.1.2
+  toFun β := ⟨((fun i ↦ β.val i 1), β), fun _ ↦ rfl⟩
+  invFun p := p.val.2
   left_inv _ := rfl
   right_inv p := by
     ext i
-    · simpa using p.2 i
+    · simpa using p.property i
     · rfl
   continuous_toFun :=
     ((continuous_pi fun i ↦ (continuous_eval_const 1).comp
-      ((continuous_apply i).comp continuous_subtype_val)).prodMk continuous_id).subtype_mk _
-  continuous_invFun := continuous_snd.comp continuous_subtype_val
+      ((continuous_apply i).comp continuous_subtypeVal)).prodMk continuous_id).subtype_mk _
+  continuous_invFun := continuous_snd.comp continuous_subtypeVal
 
 variable (X) in
 /-- **Homotopic distance characterization of higher topological complexity (unnormalized)**:
@@ -156,14 +161,14 @@ variable (X) in
 private def freePathHomeomorphProjPullback :
     C(I, X) ≃ₜ BinaryPathPullback (ContinuousMap.fst : C(X × X, X)) ContinuousMap.snd where
   toFun γ := ⟨((γ 0, γ 1), γ), rfl, rfl⟩
-  invFun p := p.1.2
+  invFun p := p.val.2
   left_inv _ := rfl
   right_inv p := by
-    ext <;> [simpa using p.2.1; simpa using p.2.2; rfl]
+    ext <;> [simpa using p.property.1; simpa using p.property.2; rfl]
   continuous_toFun :=
     (((continuous_eval_const 0).prodMk (continuous_eval_const 1)).prodMk
       continuous_id).subtype_mk _
-  continuous_invFun := continuous_snd.comp continuous_subtype_val
+  continuous_invFun := continuous_snd.comp continuous_subtypeVal
 
 variable (X) in
 private theorem topologicalComplexityCount_eq_binaryHomotopicDistanceCount_proj :
@@ -198,16 +203,19 @@ variable (X) in
   let eFin := finTwoProdHomeomorph X
   have h1 := homotopicDistanceCount_eq_of_homotopyEquiv
     (f := fun i : Fin 2 ↦ (ContinuousMap.eval i : C(Fin 2 → X, X)))
-    (f' := fun i : Fin 2 ↦ (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm)
+    (f' := fun i : Fin 2 ↦
+      (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm.toContinuousMap)
     (HomotopyEquiv.refl X) eFin.symm.toHomotopyEquiv (fun _ ↦ Homotopic.refl _)
   rw [h1]
   let τ : Fin 2 → Bool := fun i ↦ if i = 1 then true else false
   let idxOfBool : Bool → Fin 2 := fun b ↦ cond b 1 0
   have hL : (fun b : Bool ↦ cond b (ContinuousMap.snd : C(X × X, X)) ContinuousMap.fst) =
-      (fun i : Fin 2 ↦ (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm) ∘ idxOfBool := by
+      (fun i : Fin 2 ↦
+        (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm.toContinuousMap) ∘ idxOfBool := by
     funext b
     cases b <;> ext q <;> rfl
-  have hR : (fun i : Fin 2 ↦ (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm) =
+  have hR : (fun i : Fin 2 ↦
+        (ContinuousMap.eval i : C(Fin 2 → X, X)).comp eFin.symm.toContinuousMap) =
       (fun b : Bool ↦ cond b (ContinuousMap.snd : C(X × X, X)) ContinuousMap.fst) ∘ τ := by
     funext i
     fin_cases i <;> ext q <;> rfl
@@ -306,7 +314,7 @@ theorem lsCategoryCount_fin_le_higherTopologicalComplexityCount [PathConnectedSp
       subset_iUnion := fun x _ ↦ by simpa using c.subset_iUnion (mem_univ (ins x))
       nullhomotopic := fun m ↦ ?_ }
   let V := Opens.comap ins (c.opens m)
-  let insV : C(V, c.opens m) := ⟨fun v ↦ ⟨ins v.1, v.2⟩, by fun_prop⟩
+  let insV : C(V, c.opens m) := ⟨fun v ↦ ⟨ins v.val, v.property⟩, by fun_prop⟩
   have hcomp : ∀ i : Fin n,
       ((ContinuousMap.eval i : C(Fin n → X, X)).comp (subtypeVal (V : Set (Fin n → X)))).Homotopic
         (ContinuousMap.const V x₀) := fun i ↦ by
@@ -510,25 +518,25 @@ private abbrev MapPathSpace (g : C(X, Y)) : Type (max u v) :=
   {q : X × C(I, Y) // q.2 0 = g q.1}
 
 private def mapPathProj (g : C(X, Y)) : C(MapPathSpace g, Y) where
-  toFun q := q.1.2 1
+  toFun q := q.val.2 1
   continuous_toFun :=
-    (continuous_eval_const 1).comp (continuous_snd.comp continuous_subtype_val)
+    (continuous_eval_const 1).comp (continuous_snd.comp continuous_subtypeVal)
 
 private def mapPathHomeomorphPullback (g : C(X, Y)) :
     MapPathSpace g ≃ₜ
       {q : (X × Y) × C(I, Y) //
         (g.prodMap (ContinuousMap.id Y)) q.1 = freePathEndpoints Y q.2} where
-  toFun q := ⟨((q.1.1, q.1.2 1), q.1.2), Prod.ext q.2.symm rfl⟩
-  invFun q := ⟨(q.1.1.1, q.1.2), (congrArg Prod.fst q.2).symm⟩
+  toFun q := ⟨((q.val.1, q.val.2 1), q.val.2), Prod.ext q.property.symm rfl⟩
+  invFun q := ⟨(q.val.1.1, q.val.2), (congrArg Prod.fst q.property).symm⟩
   left_inv _ := rfl
-  right_inv q := Subtype.ext (Prod.ext (Prod.ext rfl (congrArg Prod.snd q.2).symm) rfl)
+  right_inv q := Subtype.ext (Prod.ext (Prod.ext rfl (congrArg Prod.snd q.property).symm) rfl)
   continuous_toFun :=
-    (((continuous_fst.comp continuous_subtype_val).prodMk
-      ((continuous_eval_const 1).comp (continuous_snd.comp continuous_subtype_val))).prodMk
-      (continuous_snd.comp continuous_subtype_val)).subtype_mk _
+    (((continuous_fst.comp continuous_subtypeVal).prodMk
+      ((continuous_eval_const 1).comp (continuous_snd.comp continuous_subtypeVal))).prodMk
+      (continuous_snd.comp continuous_subtypeVal)).subtype_mk _
   continuous_invFun :=
-    ((continuous_fst.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (continuous_snd.comp continuous_subtype_val)).subtype_mk _
+    ((continuous_fst.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+      (continuous_snd.comp continuous_subtypeVal)).subtype_mk _
 
 private theorem isHurewiczFibration_mapPathProj (g : C(X, Y)) :
     IsHurewiczFibration.{w} (mapPathProj g) := by
@@ -539,7 +547,7 @@ private theorem isHurewiczFibration_mapPathProj (g : C(X, Y)) :
   have hcomp := (hsnd.comp hpb).comp_homeomorph (mapPathHomeomorphPullback g)
   have hfun : ⇑(mapPathProj g) =
       (Prod.snd ∘ fun q : {q : (X × Y) × C(I, Y) //
-        (g.prodMap (ContinuousMap.id Y)) q.1 = freePathEndpoints Y q.2} ↦ q.1.1) ∘
+        (g.prodMap (ContinuousMap.id Y)) q.1 = freePathEndpoints Y q.2} ↦ q.val.1) ∘
         ⇑(mapPathHomeomorphPullback g) := funext fun _ ↦ rfl
   rwa [← hfun] at hcomp
 
@@ -549,16 +557,17 @@ private def mapPathInclude (g : C(X, Y)) : C(X, MapPathSpace g) where
     (continuous_id.prodMk ((ContinuousMap.const' (X := I)).comp g).continuous).subtype_mk _
 
 private def mapPathFst (g : C(X, Y)) : C(MapPathSpace g, X) where
-  toFun q := q.1.1
-  continuous_toFun := continuous_fst.comp continuous_subtype_val
+  toFun q := q.val.1
+  continuous_toFun := continuous_fst.comp continuous_subtypeVal
 
 private def scaleUnitInterval : C(I × I, I) where
   toFun p := ⟨(1 - (p.1 : ℝ)) * (p.2 : ℝ),
-    mul_nonneg (sub_nonneg.mpr p.1.2.2) p.2.2.1,
-    (mul_le_mul_of_nonneg_right (sub_le_self 1 p.1.2.1) p.2.2.1).trans (by simp [p.2.2.2])⟩
+    mul_nonneg (sub_nonneg.mpr p.1.property.2) p.2.property.1,
+    (mul_le_mul_of_nonneg_right (sub_le_self 1 p.1.property.1) p.2.property.1).trans
+        (by simp [p.2.property.2])⟩
   continuous_toFun :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
 
 private def mapPathHomotopyEquiv (g : C(X, Y)) : X ≃ₕ MapPathSpace g where
   toFun := mapPathInclude g
@@ -569,20 +578,20 @@ private def mapPathHomotopyEquiv (g : C(X, Y)) : X ≃ₕ MapPathSpace g where
     map_one_left := fun _ ↦ rfl }⟩
   right_inv := ⟨{
     toFun := fun p : I × MapPathSpace g ↦
-      ⟨(p.2.1.1,
-        ⟨fun t ↦ p.2.1.2 (scaleUnitInterval (unitInterval.symm p.1, t)),
-          p.2.1.2.continuous.comp (scaleUnitInterval.continuous.comp
+      ⟨(p.2.val.1,
+        ⟨fun t ↦ p.2.val.2 (scaleUnitInterval (unitInterval.symm p.1, t)),
+          p.2.val.2.continuous.comp (scaleUnitInterval.continuous.comp
             (continuous_const.prodMk continuous_id))⟩),
-        by simp [scaleUnitInterval, p.2.2]⟩
+        by simp [scaleUnitInterval, p.2.property]⟩
     continuous_toFun := by
       refine Continuous.subtype_mk (Continuous.prodMk
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_snd)) ?_) _
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)) ?_) _
       refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
       change Continuous fun r : (I × MapPathSpace g) × I ↦
-        r.1.2.1.2 (scaleUnitInterval (unitInterval.symm r.1.1, r.2))
+        r.1.2.val.2 (scaleUnitInterval (unitInterval.symm r.1.1, r.2))
       exact continuous_eval.comp
         ((continuous_snd.comp
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_fst))).prodMk
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_fst))).prodMk
           (scaleUnitInterval.continuous.comp
             ((unitInterval.continuous_symm.comp (continuous_fst.comp continuous_fst)).prodMk
               continuous_snd)))
@@ -593,7 +602,7 @@ private def mapPathHomotopyEquiv (g : C(X, Y)) : X ≃ₕ MapPathSpace g where
           ContinuousMap.const_apply]
         have h1 : scaleUnitInterval (unitInterval.symm 0, t) = 0 :=
           Subtype.ext (by simp [scaleUnitInterval])
-        rw [h1, q.2]; rfl
+        rw [h1, q.property]; rfl
     map_one_left := fun q ↦ by
       ext t
       · rfl
@@ -638,16 +647,16 @@ private theorem mapTopologicalComplexityCount_eq_mapPathProj (g : C(X, Y)) :
 private def mapEndpointsLiftBase {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] (f : C(A, B)) :
     C(BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd, A) where
-  toFun q := q.1.1.1
-  continuous_toFun := continuous_fst.comp (continuous_fst.comp continuous_subtype_val)
+  toFun q := q.val.1.1
+  continuous_toFun := continuous_fst.comp (continuous_fst.comp continuous_subtypeVal)
 
 private def mapEndpointsLiftHomotopy {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] (f : C(A, B)) :
     C(I × BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd, B) where
-  toFun r := r.2.1.2 r.1
+  toFun r := r.2.val.2 r.1
   continuous_toFun :=
     continuous_eval.comp
-      ((continuous_snd.comp (continuous_subtype_val.comp continuous_snd)).prodMk continuous_fst)
+      ((continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)).prodMk continuous_fst)
 
 private noncomputable def mapEndpointsLift {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] {f : C(A, B)}
@@ -655,26 +664,26 @@ private noncomputable def mapEndpointsLift {A : Type u} {B : Type v}
     C(BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd, C(I, A)) :=
   let PB := BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd
   let L := Classical.choose (hf.hasHomotopyLiftingProperty PB
-    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.2.1)
+    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.property.1)
   (L.comp ContinuousMap.prodSwap).curry
 
 private theorem mapEndpointsLift_apply_zero {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] {f : C(A, B)}
     (hf : IsHurewiczFibration.{max u v} f)
     (q : BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd) :
-    mapEndpointsLift hf q 0 = q.1.1.1 := by
+    mapEndpointsLift hf q 0 = q.val.1.1 := by
   let PB := BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd
   exact (Classical.choose_spec (hf.hasHomotopyLiftingProperty PB
-    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.2.1)).2 q
+    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.property.1)).2 q
 
 private theorem apply_mapEndpointsLift {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] {f : C(A, B)}
     (hf : IsHurewiczFibration.{max u v} f)
     (q : BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd) (t : I) :
-    f (mapEndpointsLift hf q t) = q.1.2 t := by
+    f (mapEndpointsLift hf q t) = q.val.2 t := by
   let PB := BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd
   exact congrFun (Classical.choose_spec (hf.hasHomotopyLiftingProperty PB
-    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.2.1)).1 (t, q)
+    (mapEndpointsLiftBase f) (mapEndpointsLiftHomotopy f) fun q ↦ q.property.1)).1 (t, q)
 
 private noncomputable def mapEndpointsFiberHomotopyEquiv {A : Type u} {B : Type v}
     [TopologicalSpace A] [TopologicalSpace B] {f : C(A, B)}
@@ -688,7 +697,7 @@ private noncomputable def mapEndpointsFiberHomotopyEquiv {A : Type u} {B : Type 
   invFun := mapEndpointsLift hf
   comp_toFun := rfl
   comp_invFun := ContinuousMap.ext fun q ↦ Prod.ext (mapEndpointsLift_apply_zero hf q)
-    ((apply_mapEndpointsLift hf q 1).trans q.2.2)
+    ((apply_mapEndpointsLift hf q 1).trans q.property.2)
   left_inv := by
     let toPB : C(C(I, A), BinaryPathPullback (f.comp ContinuousMap.fst) ContinuousMap.snd) :=
       ⟨fun γ ↦ ⟨((γ 0, f (γ 1)), f.comp γ), rfl, rfl⟩,
@@ -728,7 +737,8 @@ private noncomputable def mapEndpointsFiberHomotopyEquiv {A : Type u} {B : Type 
   right_inv := ⟨(HomotopyWith.refl (.id _)
     (BinaryPathPullback.proj (f.comp ContinuousMap.fst) ContinuousMap.snd).comp_id).cast
     (ContinuousMap.ext fun q ↦ Subtype.ext (Prod.ext
-      (Prod.ext (mapEndpointsLift_apply_zero hf q) ((apply_mapEndpointsLift hf q 1).trans q.2.2))
+      (Prod.ext (mapEndpointsLift_apply_zero hf q)
+          ((apply_mapEndpointsLift hf q 1).trans q.property.2))
       (ContinuousMap.ext fun t ↦ apply_mapEndpointsLift hf q t)).symm) rfl⟩
 
 /-- **Binary homotopic distance characterization of map topological complexity**: for every
@@ -982,15 +992,15 @@ theorem fibrationHigherTopologicalComplexityDistCount_le_source (n : ℕ) (f : C
 `α ↦ fun i ↦ f (α.1 i 1)`. -/
 def inducedMultiPathEndpoints (n : ℕ) (f : C(X, Y)) :
     C(MultiPathSpace X (Fin n), Fin n → Y) where
-  toFun α i := f (α.1 i 1)
+  toFun α i := f (α.val i 1)
   continuous_toFun :=
     continuous_pi fun i ↦ f.continuous.comp ((continuous_eval_const 1).comp
-      ((continuous_apply i).comp continuous_subtype_val))
+      ((continuous_apply i).comp continuous_subtypeVal))
 
 /-- Evaluation of `inducedMultiPathEndpoints n f α`. -/
 @[simp, grind =] theorem inducedMultiPathEndpoints_apply (n : ℕ) (f : C(X, Y))
     (α : MultiPathSpace X (Fin n)) :
-    inducedMultiPathEndpoints n f α = fun i ↦ f (α.1 i 1) := rfl
+    inducedMultiPathEndpoints n f α = fun i ↦ f (α.val i 1) := rfl
 
 private def finSuccProdHomeomorph (Z : Type*) [TopologicalSpace Z] (m : ℕ) :
     (Fin (m + 1) → Z) ≃ₜ Z × (Fin m → Z) where
@@ -1056,26 +1066,26 @@ theorem fibrationHigherTopologicalComplexitySecat_def (n : ℕ) (f : C(X, Y)) :
 /-- The induced multi-path pullback space
 `{(x, β) ∈ X × MultiPathSpace Y (Fin n) | ∀ i, β.1 i 0 = f x}` of a map `f : C(X, Y)`. -/
 abbrev InducedMultiPathPullback (n : ℕ) (f : C(X, Y)) : Type (max u v) :=
-  {p : X × MultiPathSpace Y (Fin n) // ∀ i, p.2.1 i 0 = f p.1}
+  {p : X × MultiPathSpace Y (Fin n) // ∀ i, p.2.val i 0 = f p.1}
 
 namespace InducedMultiPathPullback
 
 /-- Extensionality for points of `InducedMultiPathPullback n f`. -/
 @[ext] theorem ext {n : ℕ} {f : C(X, Y)} {p q : InducedMultiPathPullback n f}
-    (h₁ : p.1.1 = q.1.1) (h₂ : p.1.2 = q.1.2) : p = q :=
+    (h₁ : p.val.1 = q.val.1) (h₂ : p.val.2 = q.val.2) : p = q :=
   Subtype.ext (Prod.ext h₁ h₂)
 
 /-- Terminal endpoint projection `InducedMultiPathPullback n f → (Fin n → Y)` sending
 `(x, β) ↦ fun i ↦ β.1 i 1`. -/
 def proj (n : ℕ) (f : C(X, Y)) : C(InducedMultiPathPullback n f, Fin n → Y) where
-  toFun p i := p.1.2.1 i 1
+  toFun p i := p.val.2.val i 1
   continuous_toFun :=
     continuous_pi fun i ↦ (continuous_eval_const 1).comp ((continuous_apply i).comp
-      (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)))
+      (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal)))
 
 /-- Evaluation of `InducedMultiPathPullback.proj n f p`. -/
 @[simp, grind =] theorem proj_apply (n : ℕ) (f : C(X, Y)) (p : InducedMultiPathPullback n f) :
-    proj n f p = fun i ↦ p.1.2.1 i 1 := rfl
+    proj n f p = fun i ↦ p.val.2.val i 1 := rfl
 
 private def baseProdMap (n : ℕ) (f : C(X, Y)) :
     C(X × (Fin n → Y), (Fin n → Y) × (Fin n → Y)) :=
@@ -1087,38 +1097,39 @@ private def homeomorphFreePathPullback (n : ℕ) (f : C(X, Y)) :
       {q : (X × (Fin n → Y)) × C(I, Fin n → Y) //
         baseProdMap n f q.1 = freePathEndpoints (Fin n → Y) q.2} where
   toFun p :=
-    ⟨((p.1.1, fun i ↦ p.1.2.1 i 1),
-      ⟨fun t i ↦ p.1.2.1 i t, continuous_pi fun i ↦ (p.1.2.1 i).continuous⟩),
-      Prod.ext (funext fun i ↦ (p.2 i).symm) rfl⟩
+    ⟨((p.val.1, fun i ↦ p.val.2.val i 1),
+      ⟨fun t i ↦ p.val.2.val i t, continuous_pi fun i ↦ (p.val.2.val i).continuous⟩),
+      Prod.ext (funext fun i ↦ (p.property i).symm) rfl⟩
   invFun q :=
-    ⟨(q.1.1.1,
-      ⟨fun i ↦ (ContinuousMap.eval i).comp q.1.2, fun i j ↦
-        (congrFun (congrArg Prod.fst q.2) i).symm.trans
-          (congrFun (congrArg Prod.fst q.2) j)⟩),
-      fun i ↦ (congrFun (congrArg Prod.fst q.2) i).symm⟩
+    ⟨(q.val.1.1,
+      ⟨fun i ↦ (ContinuousMap.eval i).comp q.val.2, fun i j ↦
+        (congrFun (congrArg Prod.fst q.property) i).symm.trans
+          (congrFun (congrArg Prod.fst q.property) j)⟩),
+      fun i ↦ (congrFun (congrArg Prod.fst q.property) i).symm⟩
   left_inv _ := ext rfl (MultiPathSpace.ext fun _ ↦ ContinuousMap.ext fun _ ↦ rfl)
   right_inv q := by
     apply Subtype.ext
     refine Prod.ext (Prod.ext rfl ?_) (ContinuousMap.ext fun _ ↦ funext fun _ ↦ rfl)
     funext i
-    exact (congrFun (congrArg Prod.snd q.2) i).symm
+    exact (congrFun (congrArg Prod.snd q.property) i).symm
   continuous_toFun := by
     refine Continuous.subtype_mk (Continuous.prodMk ?_
       (ContinuousMap.continuous_of_continuous_uncurry _ ?_)) _
-    · exact (continuous_fst.comp continuous_subtype_val).prodMk
+    · exact (continuous_fst.comp continuous_subtypeVal).prodMk
         (continuous_pi fun i ↦ (continuous_eval_const 1).comp ((continuous_apply i).comp
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val))))
-    · change Continuous fun r : InducedMultiPathPullback n f × I ↦ fun i : Fin n ↦ r.1.1.2.1 i r.2
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))))
+    · change Continuous fun r : InducedMultiPathPullback n f × I ↦ fun i : Fin n ↦ r.1.val.2.val i
+        r.2
       exact continuous_pi fun i ↦ continuous_eval.comp (((continuous_apply i).comp
-        (continuous_subtype_val.comp
-          (continuous_snd.comp (continuous_subtype_val.comp continuous_fst)))).prodMk
+        (continuous_subtypeVal.comp
+          (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)))).prodMk
         continuous_snd)
   continuous_invFun := by
     refine Continuous.subtype_mk
-      ((continuous_fst.comp (continuous_fst.comp continuous_subtype_val)).prodMk
+      ((continuous_fst.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
         (Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _)) _
     exact (continuous_postcomp (ContinuousMap.eval i)).comp
-      (continuous_snd.comp continuous_subtype_val)
+      (continuous_snd.comp continuous_subtypeVal)
 
 /-- **Induced multi-path pullback Hurewicz fibration**: for every continuous map `f : C(X, Y)`,
 `InducedMultiPathPullback.proj n f : InducedMultiPathPullback n f → (Fin n → Y)` is a Hurewicz
@@ -1128,7 +1139,7 @@ theorem isHurewiczFibration_proj (n : ℕ) (f : C(X, Y)) :
   have hpb := (isHurewiczFibration_freePathEndpoints.{w} (Fin n → Y)).pullback (baseProdMap n f)
   have hfun : ⇑(proj n f) =
       (Prod.snd ∘ fun q : {q : (X × (Fin n → Y)) × C(I, Fin n → Y) //
-        baseProdMap n f q.1 = freePathEndpoints (Fin n → Y) q.2} ↦ q.1.1) ∘
+        baseProdMap n f q.1 = freePathEndpoints (Fin n → Y) q.2} ↦ q.val.1) ∘
         ⇑(homeomorphFreePathPullback n f) := by funext x; rfl
   have hsnd : IsHurewiczFibration.{w} (Prod.snd : X × (Fin n → Y) → (Fin n → Y)) :=
     (isHurewiczFibration_fst.{w} X).comp_homeomorph (Homeomorph.prodComm X (Fin n → Y))
@@ -1138,20 +1149,20 @@ end InducedMultiPathPullback
 
 private def inducedMultiPathLiftBase (n : ℕ) (f : C(X, Y)) :
     C(InducedMultiPathPullback n f × Fin n, X) where
-  toFun r := r.1.1.1
-  continuous_toFun := continuous_fst.comp (continuous_subtype_val.comp continuous_fst)
+  toFun r := r.1.val.1
+  continuous_toFun := continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)
 
 private def inducedMultiPathLiftHomotopy (n : ℕ) (f : C(X, Y)) :
     C(I × (InducedMultiPathPullback n f × Fin n), Y) where
-  toFun q := q.2.1.1.2.1 q.2.2 q.1
+  toFun q := q.2.1.val.2.val q.2.2 q.1
   continuous_toFun := by
     have h_apply : Continuous (fun p : (Fin n → C(I, Y)) × Fin n ↦ p.1 p.2) :=
       continuous_prod_of_discrete_right.mpr fun i ↦ continuous_apply i
     exact continuous_eval.comp
       ((h_apply.comp
-        ((continuous_subtype_val.comp
+        ((continuous_subtypeVal.comp
           (continuous_snd.comp
-            (continuous_subtype_val.comp (continuous_fst.comp continuous_snd)))).prodMk
+            (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)))).prodMk
           (continuous_snd.comp continuous_snd))).prodMk continuous_fst)
 
 private noncomputable def inducedMultiPathLiftMap {n : ℕ} {f : C(X, Y)}
@@ -1159,36 +1170,36 @@ private noncomputable def inducedMultiPathLiftMap {n : ℕ} {f : C(X, Y)}
     C(I × (InducedMultiPathPullback n f × Fin n), X) :=
   Classical.choose (hf.hasHomotopyLiftingProperty (InducedMultiPathPullback n f × Fin n)
     (inducedMultiPathLiftBase n f) (inducedMultiPathLiftHomotopy n f)
-    fun r ↦ r.1.2 r.2)
+    fun r ↦ r.1.property r.2)
 
 private theorem apply_inducedMultiPathLiftMap {n : ℕ} {f : C(X, Y)}
     (hf : IsHurewiczFibration.{max u v} f) (t : I) (p : InducedMultiPathPullback n f) (i : Fin n) :
-    f (inducedMultiPathLiftMap hf (t, (p, i))) = p.1.2.1 i t :=
+    f (inducedMultiPathLiftMap hf (t, (p, i))) = p.val.2.val i t :=
   congrFun (Classical.choose_spec (hf.hasHomotopyLiftingProperty
     (InducedMultiPathPullback n f × Fin n)
     (inducedMultiPathLiftBase n f) (inducedMultiPathLiftHomotopy n f)
-    fun r ↦ r.1.2 r.2)).1 (t, (p, i))
+    fun r ↦ r.1.property r.2)).1 (t, (p, i))
 
 private theorem inducedMultiPathLiftMap_zero {n : ℕ} {f : C(X, Y)}
     (hf : IsHurewiczFibration.{max u v} f) (p : InducedMultiPathPullback n f) (i : Fin n) :
-    inducedMultiPathLiftMap hf (0, (p, i)) = p.1.1 :=
+    inducedMultiPathLiftMap hf (0, (p, i)) = p.val.1 :=
   (Classical.choose_spec (hf.hasHomotopyLiftingProperty (InducedMultiPathPullback n f × Fin n)
     (inducedMultiPathLiftBase n f) (inducedMultiPathLiftHomotopy n f)
-    fun r ↦ r.1.2 r.2)).2 (p, i)
+    fun r ↦ r.1.property r.2)).2 (p, i)
 
 private noncomputable def inducedMultiPathEndpoints_fiberHomotopyEquiv {n : ℕ} (hn : 0 < n)
     {f : C(X, Y)} (hf : IsHurewiczFibration.{max u v} f) :
     FiberHomotopyEquiv (inducedMultiPathEndpoints n f) (InducedMultiPathPullback.proj n f) where
   toFun :=
     { toFun := fun α ↦
-        ⟨(α.1 ⟨0, hn⟩ 0, ⟨fun i ↦ f.comp (α.1 i), fun i j ↦ congrArg f (α.2 i j)⟩),
-          fun i ↦ congrArg f (α.2 i ⟨0, hn⟩)⟩
+        ⟨(α.val ⟨0, hn⟩ 0, ⟨fun i ↦ f.comp (α.val i), fun i j ↦ congrArg f (α.property i j)⟩),
+          fun i ↦ congrArg f (α.property i ⟨0, hn⟩)⟩
       continuous_toFun := by
         let i₀ : Fin n := ⟨0, hn⟩
         refine Continuous.subtype_mk (Continuous.prodMk
-          ((continuous_eval_const 0).comp ((continuous_apply i₀).comp continuous_subtype_val))
+          ((continuous_eval_const 0).comp ((continuous_apply i₀).comp continuous_subtypeVal))
           (Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _)) _
-        exact (continuous_postcomp f).comp ((continuous_apply i).comp continuous_subtype_val) }
+        exact (continuous_postcomp f).comp ((continuous_apply i).comp continuous_subtypeVal) }
   invFun :=
     { toFun := fun p ↦
         ⟨fun i ↦ ⟨fun t ↦ inducedMultiPathLiftMap hf (t, (p, i)),
@@ -1210,23 +1221,23 @@ private noncomputable def inducedMultiPathEndpoints_fiberHomotopyEquiv {n : ℕ}
     let i₀ : Fin n := ⟨0, hn⟩
     let toPB : C(MultiPathSpace X (Fin n), InducedMultiPathPullback n f) :=
       { toFun := fun α ↦
-          ⟨(α.1 i₀ 0, ⟨fun i ↦ f.comp (α.1 i), fun i j ↦ congrArg f (α.2 i j)⟩),
-            fun i ↦ congrArg f (α.2 i i₀)⟩
+          ⟨(α.val i₀ 0, ⟨fun i ↦ f.comp (α.val i), fun i j ↦ congrArg f (α.property i j)⟩),
+            fun i ↦ congrArg f (α.property i i₀)⟩
         continuous_toFun := by
           refine Continuous.subtype_mk (Continuous.prodMk
-            ((continuous_eval_const 0).comp ((continuous_apply i₀).comp continuous_subtype_val))
+            ((continuous_eval_const 0).comp ((continuous_apply i₀).comp continuous_subtypeVal))
             (Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _)) _
-          exact (continuous_postcomp f).comp ((continuous_apply i).comp continuous_subtype_val) }
+          exact (continuous_postcomp f).comp ((continuous_apply i).comp continuous_subtypeVal) }
     let uMap : C(ULift.{v} (MultiPathSpace X (Fin n) × Fin n) × I,
         (MultiPathSpace X (Fin n) × Fin n) × I) :=
       ⟨fun q ↦ (q.1.down, q.2), (continuous_induced_dom.comp continuous_fst).prodMk continuous_snd⟩
     let evalPath0 : C((MultiPathSpace X (Fin n) × Fin n) × I, X) :=
-      { toFun := fun q ↦ q.1.1.1 q.1.2 q.2
+      { toFun := fun q ↦ q.1.1.val q.1.2 q.2
         continuous_toFun := by
           have h_apply : Continuous (fun p : (Fin n → C(I, X)) × Fin n ↦ p.1 p.2) :=
             continuous_prod_of_discrete_right.mpr fun i ↦ continuous_apply i
           exact continuous_eval.comp
-            ((h_apply.comp ((continuous_subtype_val.comp continuous_fst).prodMk
+            ((h_apply.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
               continuous_snd)).comp continuous_fst |>.prodMk continuous_snd) }
     let α₁0 : C((MultiPathSpace X (Fin n) × Fin n) × I, X) :=
       { toFun := fun q ↦ inducedMultiPathLiftMap hf (q.2, (toPB q.1.1, q.1.2))
@@ -1239,7 +1250,7 @@ private noncomputable def inducedMultiPathEndpoints_fiberHomotopyEquiv {n : ℕ}
       (fun r t ↦ apply_inducedMultiPathLiftMap hf t (toPB r.down.1) r.down.2)
       (fun _ _ ↦ rfl)
       (fun r ↦ (inducedMultiPathLiftMap_zero hf (toPB r.down.1) r.down.2).trans
-        (r.down.1.2 r.down.2 i₀).symm)
+        (r.down.1.property r.down.2 i₀).symm)
     let hUp : Continuous (ULift.up :
         MultiPathSpace X (Fin n) × Fin n → ULift.{v} (MultiPathSpace X (Fin n) × Fin n)) :=
       (@Homeomorph.ulift (MultiPathSpace X (Fin n) × Fin n)).continuous_symm
@@ -1380,7 +1391,7 @@ while its contractible domain has `TC_0 = 1`. -/
 theorem mapTopologicalComplexityCount_pathSpaceEval_circle :
     let P₀ := {γ : C(I, Circle) // γ 0 = 1}
     let ev₁ : C(P₀, Circle) :=
-      ⟨fun γ ↦ γ.1 1, (continuous_eval_const 1).comp continuous_subtype_val⟩
+      ⟨fun γ ↦ γ.val 1, (continuous_eval_const 1).comp continuous_subtypeVal⟩
     topologicalComplexityCount P₀ = 1 ∧ mapTopologicalComplexityCount ev₁ = 2 := by
   intro P₀ ev₁
   let c₁ : P₀ := ⟨ContinuousMap.const I 1, rfl⟩
@@ -1389,16 +1400,16 @@ theorem mapTopologicalComplexityCount_pathSpaceEval_circle :
       invFun := ContinuousMap.const Unit c₁
       left_inv := ⟨{
         toFun := fun p : I × P₀ ↦
-          ⟨⟨fun t ↦ p.2.1 (scaleUnitInterval (unitInterval.symm p.1, t)),
-            p.2.1.continuous.comp (scaleUnitInterval.continuous.comp
+          ⟨⟨fun t ↦ p.2.val (scaleUnitInterval (unitInterval.symm p.1, t)),
+            p.2.val.continuous.comp (scaleUnitInterval.continuous.comp
               (continuous_const.prodMk continuous_id))⟩,
-            by simp [scaleUnitInterval, p.2.2]⟩
+            by simp [scaleUnitInterval, p.2.property]⟩
         continuous_toFun := by
           refine Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _ ?_) _
           change Continuous fun r : (I × P₀) × I ↦
-            r.1.2.1 (scaleUnitInterval (unitInterval.symm r.1.1, r.2))
+            r.1.2.val (scaleUnitInterval (unitInterval.symm r.1.1, r.2))
           exact continuous_eval.comp
-            ((continuous_subtype_val.comp (continuous_snd.comp continuous_fst)).prodMk
+            ((continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)).prodMk
               (scaleUnitInterval.continuous.comp
                 ((unitInterval.continuous_symm.comp (continuous_fst.comp continuous_fst)).prodMk
                   continuous_snd)))
@@ -1407,7 +1418,7 @@ theorem mapTopologicalComplexityCount_pathSpaceEval_circle :
           dsimp only [ContinuousMap.comp_apply, ContinuousMap.const_apply, ContinuousMap.coe_mk]
           have h1 : scaleUnitInterval (unitInterval.symm 0, t) = 0 :=
             Subtype.ext (by simp [scaleUnitInterval])
-          rw [h1, γ.2]; rfl
+          rw [h1, γ.property]; rfl
         map_one_left := fun γ ↦ by
           ext t
           dsimp only [ContinuousMap.id_apply, ContinuousMap.coe_mk]

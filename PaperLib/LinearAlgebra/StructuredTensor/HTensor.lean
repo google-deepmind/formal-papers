@@ -44,6 +44,11 @@ dominant tensors on `CubicTensor m n R`, connecting `StructuredTensor`, `Nonnega
   `CubicTensor.isNonsingularMTensor_isPTensor`,
   `CubicTensor.IsNonsingularHTensor.nonempty_and_isCompact_tcpSolutionSet`.
 * Concrete separation & sharpness witnesses on `Fin 2`.
+
+## References
+
+* R. Deb, A. K. Das, *Complementarity Problem With Nekrasov $Z$ tensor*, arXiv:2212.13444 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,11 +505,11 @@ theorem scaleTail_eq_shaoProd {R : Type*} [CommSemiring R] (hm : 1 ≤ m) (A : C
   let e1 : Fin (m - 1) ≃ Finset.univ.erase (⟨0, by omega⟩ : Fin m) :=
     { toFun := fun j ↦ ⟨j.succ.cast (Nat.sub_add_cancel hm), Finset.mem_erase.mpr
         ⟨Fin.ne_of_val_ne (Nat.succ_ne_zero j.val), Finset.mem_univ _⟩⟩
-      invFun := fun k ↦ (k.1.cast (Nat.sub_add_cancel hm).symm).pred fun h ↦
-        (Finset.mem_erase.mp k.2).1 (Fin.ext (by simpa using congrArg Fin.val h))
+      invFun := fun k ↦ (k.val.cast (Nat.sub_add_cancel hm).symm).pred fun h ↦
+        (Finset.mem_erase.mp k.property).1 (Fin.ext (by simpa using congrArg Fin.val h))
       left_inv := fun j ↦ Fin.ext (by simp)
       right_inv := fun k ↦ Subtype.ext (Fin.ext (by
-        have hne : k.1.val ≠ 0 := Fin.val_ne_of_ne (Finset.mem_erase.mp k.2).1
+        have hne : k.val.val ≠ 0 := Fin.val_ne_of_ne (Finset.mem_erase.mp k.property).1
         simp)) }
   rw [Complementarity.shaoProd_apply hm (by decide : 1 ≤ 2),
     scaleTail_apply_of_pos (by omega : 0 < m)]

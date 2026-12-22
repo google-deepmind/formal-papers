@@ -123,9 +123,10 @@ theorem unitarilyEquiv_iff_exists_conj (ρ σ : N →⋆ₐ[R] N) :
     UnitarilyEquiv ρ σ ↔
       ∃ u : N, star u * u = 1 ∧ u * star u = 1 ∧ ∀ a : N, σ a = u * ρ a * star u := by
   rw [unitarilyEquiv_iff]
-  refine ⟨fun ⟨u, hu⟩ ↦ ⟨u, (Unitary.mem_iff.mp u.2).1, (Unitary.mem_iff.mp u.2).2, fun a ↦ ?_⟩,
+  refine ⟨fun ⟨u, hu⟩ ↦ ⟨u, (Unitary.mem_iff.mp u.property).1, (Unitary.mem_iff.mp u.property).2,
+    fun a ↦ ?_⟩,
     fun ⟨u, hu₁, hu₂, hconj⟩ ↦ ⟨⟨u, Unitary.mem_iff.mpr ⟨hu₁, hu₂⟩⟩, fun a ↦ ?_⟩⟩
-  · calc σ a = σ a * ((u : N) * star (u : N)) := by rw [(Unitary.mem_iff.mp u.2).2, mul_one]
+  · calc σ a = σ a * ((u : N) * star (u : N)) := by rw [(Unitary.mem_iff.mp u.property).2, mul_one]
       _ = (u : N) * ρ a * star (u : N) := by rw [← mul_assoc, ← hu a]
   · simp only [hconj a, mul_assoc, hu₁, mul_one]
 
@@ -145,7 +146,7 @@ theorem UnitarilyEquiv.trans {ρ σ τ : N →⋆ₐ[R] N} :
 theorem UnitarilyEquiv.comp {ρ₁ ρ₂ σ₁ σ₂ : N →⋆ₐ[R] N}
     (hρ : UnitarilyEquiv ρ₁ ρ₂) (hσ : UnitarilyEquiv σ₁ σ₂) :
     UnitarilyEquiv (ρ₁.comp σ₁) (ρ₂.comp σ₂) := by
-  obtain ⟨u, hu⟩ := hρ; obtain ⟨v, hv⟩ := hσ; obtain ⟨hv₁, hv₂⟩ := Unitary.mem_iff.mp v.2
+  obtain ⟨u, hu⟩ := hρ; obtain ⟨v, hv⟩ := hσ; obtain ⟨hv₁, hv₂⟩ := Unitary.mem_iff.mp v.property
   have hv' : ρ₁ (v : N) ∈ unitary N := Unitary.mem_iff.mpr
     ⟨by rw [← map_star, ← map_mul, hv₁, map_one], by rw [← map_star, ← map_mul, hv₂, map_one]⟩
   refine ⟨u * ⟨ρ₁ (v : N), hv'⟩, fun a ↦ ?_⟩
@@ -157,7 +158,7 @@ theorem UnitarilyEquiv.comp {ρ₁ ρ₂ σ₁ σ₂ : N →⋆ₐ[R] N}
 
 /-- Every unitary equivalence implies subsector containment. -/
 theorem UnitarilyEquiv.isSubsector {σ ρ : N →⋆ₐ[R] N} : UnitarilyEquiv σ ρ → IsSubsector σ ρ :=
-  fun ⟨u, hu⟩ ↦ ⟨u, (Unitary.mem_iff.mp u.2).1, hu⟩
+  fun ⟨u, hu⟩ ↦ ⟨u, (Unitary.mem_iff.mp u.property).1, hu⟩
 
 /-- Subsector containment is reflexive. -/
 theorem IsSubsector.refl (ρ : N →⋆ₐ[R] N) : IsSubsector ρ ρ := (UnitarilyEquiv.refl ρ).isSubsector
@@ -457,7 +458,7 @@ theorem isCuntzFamily_evenShift_oddShift :
   · fin_cases i <;> fin_cases j <;> (ext ξ m; simp [mul_apply_eq_comp])
   · rw [Fin.sum_univ_two]; ext ξ n
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      add_apply, mul_apply_eq_comp, one_apply_eq_self, lp.coeFn_add, Pi.add_apply]
+      add_apply, mul_apply_eq_comp, one_apply_eq_self]
     rcases Nat.mod_two_eq_zero_or_one n with hn | hn
     · have h2 : n = 2 * (n / 2) := by omega
       nth_rw 1 [h2]; nth_rw 2 [h2]; nth_rw 3 [h2]; simp
@@ -472,8 +473,8 @@ theorem not_isCuntzFamily_evenShift_evenShift :
     (by decide : (0 : Fin 2) ≠ 1), ↓reduceIte] at h01
   have happ := congrArg (fun u : lp (fun _ : ℕ ↦ ℂ) 2 ↦ u 0)
     (DFunLike.congr_fun h01 (lp.single 2 0 (1 : ℂ)))
-  simp only [mul_apply_eq_comp, zero_apply, lp.coeFn_zero, Pi.zero_apply, star_evenShift_apply,
-    mul_zero, evenShift_apply, Nat.zero_mod, ↓reduceIte, lp.single_apply_self] at happ
+  simp only [mul_apply_eq_comp, zero_apply, star_evenShift_apply, evenShift_apply_two_mul,
+    lp.single_apply_self] at happ
   exact one_ne_zero happ
 end lp
 
@@ -537,28 +538,30 @@ theorem IsConjugateSolution.apply_star_right_mul {ρ ρbar : N →⋆ₐ[K] N} {
 def frobeniusReciprocityEquiv {ρ ρbar : N →⋆ₐ[K] N} {R Rbar : N}
     (h : IsConjugateSolution ρ ρbar R Rbar) (α β : N →⋆ₐ[K] N) :
     intertwinerSubmodule (ρ.comp α) β ≃ₗ[K] intertwinerSubmodule α (ρbar.comp β) where
-  toFun T := ⟨ρbar T.1 * R, fun a ↦ by
-    have hT : T.1 * ρ (α a) = β a * T.1 := T.2 a
-    calc (ρbar T.1 * R) * α a = ρbar T.1 * (R * α a) := mul_assoc _ _ _
-      _ = ρbar T.1 * (ρbar (ρ (α a)) * R) := by rw [h.intertwiner_right.id_left (α a)]; rfl
-      _ = ρbar (T.1 * ρ (α a)) * R := by rw [← mul_assoc, ← map_mul]
-      _ = ρbar (β a) * (ρbar T.1 * R) := by rw [hT, map_mul, mul_assoc]⟩
-  invFun S := ⟨star Rbar * ρ S.1, fun a ↦ by
-    have hS : S.1 * α a = ρbar (β a) * S.1 := S.2 a
+  toFun T := ⟨ρbar T.val * R, fun a ↦ by
+    have hT : T.val * ρ (α a) = β a * T.val := T.property a
+    calc (ρbar T.val * R) * α a = ρbar T.val * (R * α a) := mul_assoc _ _ _
+      _ = ρbar T.val * (ρbar (ρ (α a)) * R) := by rw [h.intertwiner_right.id_left (α a)]; rfl
+      _ = ρbar (T.val * ρ (α a)) * R := by rw [← mul_assoc, ← map_mul]
+      _ = ρbar (β a) * (ρbar T.val * R) := by rw [hT, map_mul, mul_assoc]⟩
+  invFun S := ⟨star Rbar * ρ S.val, fun a ↦ by
+    have hS : S.val * α a = ρbar (β a) * S.val := S.property a
     have hRb : star Rbar * ρ (ρbar (β a)) = β a * star Rbar := h.intertwiner_left.star_id_left (β a)
-    calc (star Rbar * ρ S.1) * ρ (α a) = star Rbar * ρ (S.1 * α a) := by rw [mul_assoc, ← map_mul]
-      _ = (star Rbar * ρ (ρbar (β a))) * ρ S.1 := by rw [hS, map_mul, ← mul_assoc]
-      _ = β a * (star Rbar * ρ S.1) := by rw [hRb, mul_assoc]⟩
+    calc (star Rbar * ρ S.val) * ρ (α a) = star Rbar * ρ (S.val * α a) := by
+          rw [mul_assoc, ← map_mul]
+      _ = (star Rbar * ρ (ρbar (β a))) * ρ S.val := by rw [hS, map_mul, ← mul_assoc]
+      _ = β a * (star Rbar * ρ S.val) := by rw [hRb, mul_assoc]⟩
   left_inv T := Subtype.ext <| by
-    have hRb : star Rbar * ρ (ρbar T.1) = T.1 * star Rbar := h.intertwiner_left.star_id_left T.1
-    calc star Rbar * ρ (ρbar T.1 * R)
-      _ = (star Rbar * ρ (ρbar T.1)) * ρ R := by rw [map_mul, ← mul_assoc]
-      _ = T.1 := by rw [hRb, mul_assoc, h.star_left_mul_apply, mul_one]
+    have hRb : star Rbar * ρ (ρbar T.val) = T.val * star Rbar :=
+      h.intertwiner_left.star_id_left T.val
+    calc star Rbar * ρ (ρbar T.val * R)
+      _ = (star Rbar * ρ (ρbar T.val)) * ρ R := by rw [map_mul, ← mul_assoc]
+      _ = T.val := by rw [hRb, mul_assoc, h.star_left_mul_apply, mul_one]
   right_inv S := Subtype.ext <| by
-    have hR_int : ρbar (ρ S.1) * R = R * S.1 := (h.intertwiner_right.id_left S.1).symm
-    calc ρbar (star Rbar * ρ S.1) * R
-      _ = ρbar (star Rbar) * (ρbar (ρ S.1) * R) := by rw [map_mul, mul_assoc]
-      _ = S.1 := by rw [hR_int, ← mul_assoc, h.apply_star_left_mul, one_mul]
+    have hR_int : ρbar (ρ S.val) * R = R * S.val := (h.intertwiner_right.id_left S.val).symm
+    calc ρbar (star Rbar * ρ S.val) * R
+      _ = ρbar (star Rbar) * (ρbar (ρ S.val) * R) := by rw [map_mul, mul_assoc]
+      _ = S.val := by rw [hR_int, ← mul_assoc, h.apply_star_left_mul, one_mul]
   map_add' _ _ := Subtype.ext <| by simp only [Submodule.coe_add, map_add, add_mul]
   map_smul' _ _ := Subtype.ext <| by
     simp only [SetLike.val_smul, map_smul, Algebra.smul_mul_assoc, RingHom.id_apply]

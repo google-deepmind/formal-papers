@@ -76,79 +76,79 @@ theorem booleanCumulant_eq_sum_isNCPrime_cFreeCumulant {α : Type*} [LinearOrder
     (φ ψ : A → R) (a : α → A) {s : Finset α} (hs : s.Nonempty) :
     booleanCumulant φ a s =
       ∑ τ : {τ : Finpartition s // τ.IsNCPrime},
-        cFreeCumulant φ ψ a (τ.1.outerBlockPrime hs) *
-          ∏ C ∈ τ.1.innerBlocks, freeCumulant ψ a C := by
+        cFreeCumulant φ ψ a (τ.val.outerBlockPrime hs) *
+          ∏ C ∈ τ.val.innerBlocks, freeCumulant ψ a C := by
   let f : Finset α → R := fun X ↦
     if hX : X.Nonempty then
       ∑ τ : {τ : Finpartition X // τ.IsNCPrime},
-        cFreeCumulant φ ψ a (τ.1.outerBlockPrime hX) *
-          ∏ C ∈ τ.1.innerBlocks, freeCumulant ψ a C
+        cFreeCumulant φ ψ a (τ.val.outerBlockPrime hX) *
+          ∏ C ∈ τ.val.innerBlocks, freeCumulant ψ a C
     else 1
   have hf : booleanCumulant φ a s = f s := by
     refine booleanCumulant_eq_of_forall_apply_prod_eq_sum_prod φ a f (fun X _ hX ↦ ?_) hs
     rw [apply_prod_eq_sum_partitionCFreeCumulant φ ψ a hX]
     have hfac := Finpartition.sum_isNoncrossing_prod_outer_inner X
       (cFreeCumulant φ ψ a) (freeCumulant ψ a)
-    have hunf : (∑ π : NoncrossingPartition X, partitionCFreeCumulant φ ψ a π.1) =
+    have hunf : (∑ π : NoncrossingPartition X, partitionCFreeCumulant φ ψ a π.val) =
         ∑ π : {π : Finpartition X // π.IsNoncrossing},
-          (∏ B ∈ π.1.outerBlocks, cFreeCumulant φ ψ a B) *
-            (∏ C ∈ π.1.innerBlocks, freeCumulant ψ a C) :=
-      sum_congr rfl fun π _ ↦ partitionCFreeCumulant_def φ ψ a π.1
+          (∏ B ∈ π.val.outerBlocks, cFreeCumulant φ ψ a B) *
+            (∏ C ∈ π.val.innerBlocks, freeCumulant ψ a C) :=
+      sum_congr rfl fun π _ ↦ partitionCFreeCumulant_def φ ψ a π.val
     rw [hunf, hfac,
       sum_subtype _ (p := fun σ : Finpartition X ↦ σ.IsIntervalPartition)
         (fun σ ↦ by rw [mem_filter, and_iff_right (mem_univ σ)])]
     refine sum_congr rfl fun σ _ ↦ ?_
-    rw [← prod_coe_sort σ.1.parts f]
-    exact prod_congr rfl fun I _ ↦ by simp [f, σ.1.nonempty_of_mem_parts I.2]
+    rw [← prod_coe_sort σ.val.parts f]
+    exact prod_congr rfl fun I _ ↦ by simp [f, σ.val.nonempty_of_mem_parts I.property]
   simpa [f, hs] using hf
 
 private lemma sum_isNCPrime_eq_sum_erase_max {α M : Type*} [LinearOrder α] [CommSemiring M]
     {V : Finset α} (hV : V.Nonempty) (G F : Finset α → M) :
     ∑ τ : {τ : Finpartition V // τ.IsNCPrime},
-        G (τ.1.outerBlockPrime hV) * ∏ C ∈ τ.1.innerBlocks, F C =
+        G (τ.val.outerBlockPrime hV) * ∏ C ∈ τ.val.innerBlocks, F C =
       ∑ L : NoncrossingPartition (V.erase (V.max' hV)),
-        G (insert (V.max' hV) (L.1.part (V.min' hV))) *
-          ∏ B ∈ L.1.parts with V.min' hV ∉ B, F B := by
+        G (insert (V.max' hV) (L.val.part (V.min' hV))) *
+          ∏ B ∈ L.val.parts with V.min' hV ∉ B, F B := by
   set m := V.min' hV
   set maxV := V.max' hV
   let res : {τ : Finpartition V // τ.IsNCPrime} → NoncrossingPartition (V.erase maxV) :=
-    fun τ ↦ ⟨τ.1.restrict (V.erase_subset maxV), τ.2.isNoncrossing.restrict _⟩
+    fun τ ↦ ⟨τ.val.restrict (V.erase_subset maxV), τ.property.isNoncrossing.restrict _⟩
   have houter_res : ∀ τ : {τ : Finpartition V // τ.IsNCPrime},
-      τ.1.outerBlockPrime hV = insert maxV ((res τ).1.part m) := fun τ ↦ by
-    set B₀ := τ.1.outerBlockPrime hV
-    have hB₀_eq : B₀ = τ.1.part m := Finpartition.outerBlockPrime_def τ.1 hV
-    have hB₀_mem : B₀ ∈ τ.1.parts := τ.1.outerBlockPrime_mem_parts hV
-    have hmaxB₀ : maxV ∈ B₀ := τ.2.max'_mem_outerBlockPrime hV
-    have hLpart : (res τ).1.part m = B₀.erase maxV := by
+      τ.val.outerBlockPrime hV = insert maxV ((res τ).val.part m) := fun τ ↦ by
+    set B₀ := τ.val.outerBlockPrime hV
+    have hB₀_eq : B₀ = τ.val.part m := Finpartition.outerBlockPrime_def τ.val hV
+    have hB₀_mem : B₀ ∈ τ.val.parts := τ.val.outerBlockPrime_mem_parts hV
+    have hmaxB₀ : maxV ∈ B₀ := τ.property.max'_mem_outerBlockPrime hV
+    have hLpart : (res τ).val.part m = B₀.erase maxV := by
       by_cases hmM : m = maxV
       · have hVeq : V = {maxV} := eq_singleton_iff_unique_mem.2 ⟨V.max'_mem hV, fun x hx ↦
           le_antisymm (V.le_max' x hx) (hmM ▸ V.min'_le x hx)⟩
         have hB₀eq : B₀ = {maxV} := eq_singleton_iff_unique_mem.2 ⟨hmaxB₀, fun x hx ↦
-          mem_singleton.1 (hVeq ▸ τ.1.le hB₀_mem hx)⟩
-        rw [(res τ).1.part_eq_empty.2 (by simp [hmM]), hB₀eq, erase_singleton]
-      · rw [show (res τ).1.part m = (τ.1.restrict (V.erase_subset maxV)).part m from rfl,
+          mem_singleton.1 (hVeq ▸ τ.val.le hB₀_mem hx)⟩
+        rw [(res τ).val.part_eq_empty.2 (by simp [hmM]), hB₀eq, erase_singleton]
+      · rw [show (res τ).val.part m = (τ.val.restrict (V.erase_subset maxV)).part m from rfl,
           Finpartition.part_restrict _ _ (mem_erase.2 ⟨hmM, V.min'_mem hV⟩), hB₀_eq]
         ext x; simp only [mem_inter, mem_erase]
-        exact ⟨fun ⟨hx, hne, _⟩ ↦ ⟨hne, hx⟩, fun ⟨hne, hx⟩ ↦ ⟨hx, hne, τ.1.part_subset m hx⟩⟩
+        exact ⟨fun ⟨hx, hne, _⟩ ↦ ⟨hne, hx⟩, fun ⟨hne, hx⟩ ↦ ⟨hx, hne, τ.val.part_subset m hx⟩⟩
     rw [hLpart, insert_erase hmaxB₀]
   have hinner_res : ∀ τ : {τ : Finpartition V // τ.IsNCPrime},
-      τ.1.innerBlocks = ((res τ).1.parts).filter (m ∉ ·) := fun τ ↦ by
-    set B₀ := τ.1.outerBlockPrime hV
-    have hB₀_mem : B₀ ∈ τ.1.parts := τ.1.outerBlockPrime_mem_parts hV
-    have hmB₀ : m ∈ B₀ := τ.1.min'_mem_outerBlockPrime hV
-    have hmaxB₀ : maxV ∈ B₀ := τ.2.max'_mem_outerBlockPrime hV
-    rw [Finpartition.innerBlocks_eq_erase_outerBlockPrime τ.2 hV]
+      τ.val.innerBlocks = ((res τ).val.parts).filter (m ∉ ·) := fun τ ↦ by
+    set B₀ := τ.val.outerBlockPrime hV
+    have hB₀_mem : B₀ ∈ τ.val.parts := τ.val.outerBlockPrime_mem_parts hV
+    have hmB₀ : m ∈ B₀ := τ.val.min'_mem_outerBlockPrime hV
+    have hmaxB₀ : maxV ∈ B₀ := τ.property.max'_mem_outerBlockPrime hV
+    rw [Finpartition.innerBlocks_eq_erase_outerBlockPrime τ.property hV]
     ext C
     rw [mem_erase, mem_filter,
-      show (res τ).1.parts = (τ.1.restrict (V.erase_subset maxV)).parts from rfl,
+      show (res τ).val.parts = (τ.val.restrict (V.erase_subset maxV)).parts from rfl,
       Finpartition.parts_restrict, mem_erase, mem_image]
     constructor
     · rintro ⟨hCne, hCparts⟩
-      have hmC : m ∉ C := fun hm' ↦ hCne (τ.1.eq_of_mem_parts hCparts hB₀_mem hm' hmB₀)
-      have hmaxC : maxV ∉ C := fun hM' ↦ hCne (τ.1.eq_of_mem_parts hCparts hB₀_mem hM' hmaxB₀)
+      have hmC : m ∉ C := fun hm' ↦ hCne (τ.val.eq_of_mem_parts hCparts hB₀_mem hm' hmB₀)
+      have hmaxC : maxV ∉ C := fun hM' ↦ hCne (τ.val.eq_of_mem_parts hCparts hB₀_mem hM' hmaxB₀)
       have hCint : C ∩ V.erase maxV = C :=
-        inter_eq_left.2 fun x hx ↦ mem_erase.2 ⟨fun hEq ↦ hmaxC (hEq ▸ hx), τ.1.le hCparts hx⟩
-      exact ⟨⟨(τ.1.nonempty_of_mem_parts hCparts).ne_empty, C, hCparts, hCint⟩, hmC⟩
+        inter_eq_left.2 fun x hx ↦ mem_erase.2 ⟨fun hEq ↦ hmaxC (hEq ▸ hx), τ.val.le hCparts hx⟩
+      exact ⟨⟨(τ.val.nonempty_of_mem_parts hCparts).ne_empty, C, hCparts, hCint⟩, hmC⟩
     · rintro ⟨⟨hCne, B, hBparts, rfl⟩, hmC⟩
       have hBne : B ≠ B₀ := by
         intro hEq; subst hEq
@@ -158,20 +158,20 @@ private lemma sum_isNCPrime_eq_sum_erase_max {α M : Type*} [LinearOrder α] [Co
             le_antisymm (V.le_max' x hx) (hmM ▸ V.min'_le x hx)⟩
           rw [hVeq, erase_singleton, inter_empty]; rfl
         · exact hmC (mem_inter.2 ⟨hmB₀, mem_erase.2 ⟨hmM, V.min'_mem hV⟩⟩)
-      have hmaxB : maxV ∉ B := fun hM' ↦ hBne (τ.1.eq_of_mem_parts hBparts hB₀_mem hM' hmaxB₀)
+      have hmaxB : maxV ∉ B := fun hM' ↦ hBne (τ.val.eq_of_mem_parts hBparts hB₀_mem hM' hmaxB₀)
       have hBint : B ∩ V.erase maxV = B :=
-        inter_eq_left.2 fun x hx ↦ mem_erase.2 ⟨fun hEq ↦ hmaxB (hEq ▸ hx), τ.1.le hBparts hx⟩
+        inter_eq_left.2 fun x hx ↦ mem_erase.2 ⟨fun hEq ↦ hmaxB (hEq ▸ hx), τ.val.le hBparts hx⟩
       rw [hBint]; exact ⟨hBne, hBparts⟩
   have hres_inj : Function.Injective res := by
     intro τ₁ τ₂ hEq; apply Subtype.ext; ext C
-    have ho : τ₁.1.outerBlockPrime hV = τ₂.1.outerBlockPrime hV := by
+    have ho : τ₁.val.outerBlockPrime hV = τ₂.val.outerBlockPrime hV := by
       rw [houter_res τ₁, houter_res τ₂, hEq]
-    have hi : τ₁.1.innerBlocks = τ₂.1.innerBlocks := by
+    have hi : τ₁.val.innerBlocks = τ₂.val.innerBlocks := by
       rw [hinner_res τ₁, hinner_res τ₂, hEq]
     have hparts : ∀ τ : {τ : Finpartition V // τ.IsNCPrime},
-        τ.1.parts = insert (τ.1.outerBlockPrime hV) τ.1.innerBlocks := fun τ ↦ by
-      rw [Finpartition.innerBlocks_eq_erase_outerBlockPrime τ.2 hV,
-        insert_erase (τ.1.outerBlockPrime_mem_parts hV)]
+        τ.val.parts = insert (τ.val.outerBlockPrime hV) τ.val.innerBlocks := fun τ ↦ by
+      rw [Finpartition.innerBlocks_eq_erase_outerBlockPrime τ.property hV,
+        insert_erase (τ.val.outerBlockPrime_mem_parts hV)]
     rw [hparts τ₁, hparts τ₂, ho, hi]
   have hcard : Fintype.card {τ : Finpartition V // τ.IsNCPrime} =
       Fintype.card (NoncrossingPartition (V.erase maxV)) := by
@@ -396,13 +396,13 @@ private def firstPartWordSum (ψ : A → R) (a : ι → A) (f : WordSeries ι R)
   if hw : w.toList.length = 0 then WordSeries.coeff 1 f else
     ∑ P : NoncrossingPartition (univ : Finset (Fin w.toList.length)),
       WordSeries.coeff
-        (FreeMonoid.ofList ((P.1.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort.map w.toList.get)) f *
-        ∏ B ∈ P.1.parts with ⟨0, Nat.pos_of_ne_zero hw⟩ ∉ B, freeCumulant ψ (a ∘ w.toList.get) B
+        (FreeMonoid.ofList ((P.val.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort.map w.toList.get)) f *
+        ∏ B ∈ P.val.parts with ⟨0, Nat.pos_of_ne_zero hw⟩ ∉ B, freeCumulant ψ (a ∘ w.toList.get) B
 
 private lemma sum_nc_filter_gt_eq_coeff (ψ : A → R) (hψ : ψ 1 = 1) (a : ι → A)
     (w : FreeMonoid ι) (x : Fin w.toList.length) :
     ∑ R_1 : NoncrossingPartition ((univ : Finset (Fin w.toList.length)).filter (x < ·)),
-        ∏ B ∈ R_1.1.parts, freeCumulant ψ (a ∘ w.toList.get) B =
+        ∏ B ∈ R_1.val.parts, freeCumulant ψ (a ∘ w.toList.get) B =
       WordSeries.coeff (FreeMonoid.ofList (w.toList.drop (x.val + 1))) (jointMomentSeries ψ a) := by
   have hdrop : ((univ : Finset (Fin w.toList.length)).filter (x < ·)).sort.map (a ∘ w.toList.get) =
       (FreeMonoid.ofList (w.toList.drop (x.val + 1))).toList.map a := by
@@ -476,68 +476,69 @@ private lemma firstPartWordSum_eq_coeff_substRight [Fintype ι] (ψ : A → R) (
         exact (Fintype.bijective_iff_injective_and_card comapF).2 ⟨hinj, hcard⟩
       refine Fintype.sum_bijective comapF hcomap_bij _ _ fun L ↦ ?_
       set L' := Equiv.cast (congrArg NoncrossingPartition himg.symm) L
-      have hL'_parts : L'.1.parts = L.1.parts := by
+      have hL'_parts : L'.val.parts = L.val.parts := by
         have hc : ∀ {s₁ s₂ : Finset (Fin w.toList.length)} (h : s₁ = s₂)
             (Q : NoncrossingPartition s₁),
-            (Equiv.cast (congrArg NoncrossingPartition h) Q).1.parts = Q.1.parts := by
+            (Equiv.cast (congrArg NoncrossingPartition h) Q).val.parts = Q.val.parts := by
           rintro s₁ _ rfl Q; rfl
         exact hc himg.symm L
-      have hL'_part0 : L'.1.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
-          L.1.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
+      have hL'_part0 : L'.val.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
+          L.val.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
         have hc : ∀ {s₁ s₂ : Finset (Fin w.toList.length)} (h : s₁ = s₂)
             (Q : NoncrossingPartition s₁),
-            (Equiv.cast (congrArg NoncrossingPartition h) Q).1.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
-              Q.1.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
+            (Equiv.cast (congrArg NoncrossingPartition h) Q).val.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
+              Q.val.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
           rintro s₁ _ rfl Q; rfl
         exact hc himg.symm L
       have hcomp_a : a ∘ w'.toList.get = (a ∘ w.toList.get) ∘ e := by
         funext t; simp [w', e, List.get_eq_getElem]
-      have hpre_img : ∀ C ∈ L'.1.parts,
+      have hpre_img : ∀ C ∈ L'.val.parts,
           ({t ∈ (univ : Finset (Fin w'.toList.length)) | e t ∈ C}).image e = C :=
         fun C hC ↦ Finpartition.image_filter_mem_of_mem_parts hC
-      have hpart0_img : ((comapF L).1.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩).image e =
-          L.1.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
+      have hpart0_img : ((comapF L).val.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩).image e =
+          L.val.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
         have hz_mem : (⟨0, Nat.pos_of_ne_zero hw⟩ : Fin w.toList.length) ∈ univ.image e :=
           mem_image.2 ⟨⟨0, Nat.pos_of_ne_zero hw'ne⟩, mem_univ _, Fin.ext rfl⟩
-        have hpart_comap : (comapF L).1.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩ =
+        have hpart_comap : (comapF L).val.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩ =
             {t ∈ (univ : Finset (Fin w'.toList.length)) |
-              e t ∈ L'.1.part ⟨0, Nat.pos_of_ne_zero hw⟩} := by
-          rw [show (comapF L).1 = L'.1.comap e from NoncrossingPartition.coe_comap _ _]
-          refine Finpartition.part_eq_of_mem _ ?_ (mem_filter.2 ⟨mem_univ _, L'.1.mem_part hz_mem⟩)
+              e t ∈ L'.val.part ⟨0, Nat.pos_of_ne_zero hw⟩} := by
+          rw [show (comapF L).val = L'.val.comap e from NoncrossingPartition.coe_comap _ _]
+          refine Finpartition.part_eq_of_mem _ ?_
+              (mem_filter.2 ⟨mem_univ _, L'.val.mem_part hz_mem⟩)
           rw [Finpartition.parts_comap]
-          exact mem_image_of_mem _ (L'.1.part_mem.2 hz_mem)
-        rw [hpart_comap, hpre_img _ (L'.1.part_mem.2 hz_mem), hL'_part0]
+          exact mem_image_of_mem _ (L'.val.part_mem.2 hz_mem)
+        rw [hpart_comap, hpre_img _ (L'.val.part_mem.2 hz_mem), hL'_part0]
       refine congrArg₂ (· * ·) ?_ ?_
       · rw [shiftRightLetter, WordSeries.coeff_mk]
         congr 1; apply FreeMonoid.ext
         simp only [FreeMonoid.toList_mul, FreeMonoid.toList_of]
-        have hsort_img : (L.1.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort =
-            ((comapF L).1.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩).sort.map e := by
+        have hsort_img : (L.val.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort =
+            ((comapF L).val.part ⟨0, Nat.pos_of_ne_zero hw'ne⟩).sort.map e := by
           rw [← hpart0_img]
           refine List.SortedLT.eq_of_mem_iff (sortedLT_sort _) ?_ fun y ↦ ?_
           · rw [List.sortedLT_iff_pairwise, List.pairwise_map]
             exact (sortedLT_sort _).pairwise.imp_of_mem fun _ _ h ↦
               he_strict (mem_univ _) (mem_univ _) h
           · simp
-        have hsort_ins : (insert x (L.1.part ⟨0, Nat.pos_of_ne_zero hw⟩)).sort =
-            (L.1.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort ++ [x] := by
+        have hsort_ins : (insert x (L.val.part ⟨0, Nat.pos_of_ne_zero hw⟩)).sort =
+            (L.val.part ⟨0, Nat.pos_of_ne_zero hw⟩).sort ++ [x] := by
           refine List.SortedLT.eq_of_mem_iff (sortedLT_sort _) ?_ fun y ↦ ?_
           · rw [List.sortedLT_iff_pairwise, List.pairwise_append]
             refine ⟨(sortedLT_sort _).pairwise, List.pairwise_singleton _ _, fun a ha b hb ↦ ?_⟩
             rw [List.mem_singleton.1 hb]
-            exact (mem_filter.1 (L.1.part_subset _ ((mem_sort _).1 ha))).2
+            exact (mem_filter.1 (L.val.part_subset _ ((mem_sort _).1 ha))).2
           · simp [or_comm]
         rw [hsort_ins, List.map_append, List.map_singleton, hsort_img, List.map_map]
         congr 1
         refine List.map_congr_left fun t _ ↦ ?_
         simp [w', e, List.get_eq_getElem]
-      · rw [show (comapF L).1.parts = (L'.1.comap e).parts from
+      · rw [show (comapF L).val.parts = (L'.val.comap e).parts from
             congrArg Finpartition.parts (NoncrossingPartition.coe_comap _ _),
           Finpartition.parts_comap, filter_image, prod_image]
         · rw [← hL'_parts]
-          have hfilt_eq : L'.1.parts.filter (fun C ↦ ⟨0, Nat.pos_of_ne_zero hw'ne⟩ ∉
+          have hfilt_eq : L'.val.parts.filter (fun C ↦ ⟨0, Nat.pos_of_ne_zero hw'ne⟩ ∉
               {t ∈ (univ : Finset (Fin w'.toList.length)) | e t ∈ C}) =
-              L'.1.parts.filter (fun C ↦ ⟨0, Nat.pos_of_ne_zero hw⟩ ∉ C) := by
+              L'.val.parts.filter (fun C ↦ ⟨0, Nat.pos_of_ne_zero hw⟩ ∉ C) := by
             ext C; simp [e]
           rw [hfilt_eq]
           refine prod_congr rfl fun C hC ↦ ?_
@@ -624,14 +625,14 @@ theorem jointBooleanCumulantSeries_mul_jointMomentSeries_eq_substRight [Fintype 
         (Finset.orderEmbOfFin_apply B rfl (Fin.cast heq_len t)).symm
     have hsum1 :
         ∑ τ : {τ : Finpartition V // τ.IsNCPrime},
-            cFreeCumulant φ ψ (a ∘ w.toList.get) (τ.1.outerBlockPrime hV) *
-              ∏ C ∈ τ.1.innerBlocks, freeCumulant ψ (a ∘ w.toList.get) C =
+            cFreeCumulant φ ψ (a ∘ w.toList.get) (τ.val.outerBlockPrime hV) *
+              ∏ C ∈ τ.val.innerBlocks, freeCumulant ψ (a ∘ w.toList.get) C =
         ∑ τ : {τ : Finpartition V // τ.IsNCPrime},
-            WordSeries.coeff (FreeMonoid.ofList ((τ.1.outerBlockPrime hV).sort.map w.toList.get))
+            WordSeries.coeff (FreeMonoid.ofList ((τ.val.outerBlockPrime hV).sort.map w.toList.get))
               (jointCFreeCumulantSeries φ ψ a) *
-              ∏ C ∈ τ.1.innerBlocks, freeCumulant ψ (a ∘ w.toList.get) C :=
+              ∏ C ∈ τ.val.innerBlocks, freeCumulant ψ (a ∘ w.toList.get) C :=
       sum_congr rfl fun τ _ ↦ congrArg (· * _)
-        (hcoeff _ (τ.1.nonempty_of_mem_parts (τ.1.outerBlockPrime_mem_parts hV))).symm
+        (hcoeff _ (τ.val.nonempty_of_mem_parts (τ.val.outerBlockPrime_mem_parts hV))).symm
     have hsum2 := sum_isNCPrime_eq_sum_erase_max hV
       (fun B : Finset (Fin w.toList.length) ↦
         WordSeries.coeff (FreeMonoid.ofList ((B.sort (· ≤ ·)).map w.toList.get))
@@ -642,9 +643,9 @@ theorem jointBooleanCumulantSeries_mul_jointMomentSeries_eq_substRight [Fintype 
     refine Fintype.sum_equiv (Equiv.cast (congrArg NoncrossingPartition hVerase)) _ _ fun L ↦ ?_
     have hcast_eq : ∀ {s₁ s₂ : Finset (Fin w.toList.length)} (h : s₁ = s₂)
         (Q : NoncrossingPartition s₁),
-        (Equiv.cast (congrArg NoncrossingPartition h) Q).1.parts = Q.1.parts ∧
-        (Equiv.cast (congrArg NoncrossingPartition h) Q).1.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
-          Q.1.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
+        (Equiv.cast (congrArg NoncrossingPartition h) Q).val.parts = Q.val.parts ∧
+        (Equiv.cast (congrArg NoncrossingPartition h) Q).val.part ⟨0, Nat.pos_of_ne_zero hw⟩ =
+          Q.val.part ⟨0, Nat.pos_of_ne_zero hw⟩ := by
       rintro s₁ _ rfl Q; exact ⟨rfl, rfl⟩
     rw [(hcast_eq hVerase L).1, (hcast_eq hVerase L).2]
 

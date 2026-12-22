@@ -33,6 +33,11 @@ covering maps with finite vertex fibers (in particular positive-degree permutati
 - `TauCeti.PolygonalComplex.permCoverCoveringMap`,
   `TauCeti.PolygonalComplex.isFiniteCover_toRealization_permCover`: canonical combinatorial and
   topological finite covers associated to permutation `1`-cocycles `α`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,17 +136,17 @@ variable {C' C : PolygonalComplex.{0, 0, 0}} (p : CoveringMap C' C)
 def fiberVertEquiv (v : C.graph.V) :
     (p.toRealization ⁻¹' {C.realizationVert v}) ≃ {v' : C'.graph.V // p.mapV v' = v} where
   toFun x :=
-    ⟨(p.exists_vert_of_toRealization_eq x.2).choose,
-      (p.exists_vert_of_toRealization_eq x.2).choose_spec.1⟩
+    ⟨(p.exists_vert_of_toRealization_eq x.property).choose,
+      (p.exists_vert_of_toRealization_eq x.property).choose_spec.1⟩
   invFun v' :=
-    ⟨C'.realizationVert v'.1, by
-      rw [Set.mem_preimage, Set.mem_singleton_iff, p.toRealization_vert, v'.2]⟩
-  left_inv x := Subtype.ext (p.exists_vert_of_toRealization_eq x.2).choose_spec.2.symm
+    ⟨C'.realizationVert v'.val, by
+      rw [Set.mem_preimage, Set.mem_singleton_iff, p.toRealization_vert, v'.property]⟩
+  left_inv x := Subtype.ext (p.exists_vert_of_toRealization_eq x.property).choose_spec.2.symm
   right_inv v' := by
     apply Subtype.ext
     apply C'.realizationVert_injective
-    exact (p.exists_vert_of_toRealization_eq (v := v) (x' := C'.realizationVert v'.1)
-      (by rw [p.toRealization_vert, v'.2])).choose_spec.2.symm
+    exact (p.exists_vert_of_toRealization_eq (v := v) (x' := C'.realizationVert v'.val)
+      (by rw [p.toRealization_vert, v'.property])).choose_spec.2.symm
 
 /-- For path-connected `C` and nonempty `C'`, `p.toRealization` is surjective. -/
 theorem surjective_toRealization (hC : C.IsPathConnected) [Nonempty C'.graph.V] :
@@ -182,9 +187,10 @@ def permCoverCoveringMap (C : PolygonalComplex.{0, 0, 0}) {n : ℕ}
   side_mapF fi k := by
     rcases fi with ⟨f₀, i₀⟩
     have hside : ((C.permCover α hα).side (f₀, i₀) k : (C.coverGraph α).E) =
-        (SerreGraph.Path.darts (C.coverGraph α) (C.rawCoverFaceBoundary α hα (f₀, i₀)))[k.1]'(by
+        (SerreGraph.Path.darts (C.coverGraph α)
+          (C.rawCoverFaceBoundary α hα (f₀, i₀)))[k.val]'(by
           rw [SerreGraph.Path.length_darts]
-          exact k.2) := rfl
+          exact k.isLt) := rfl
     have hdarts : (SerreGraph.Path.darts (C.coverGraph α)
         (C.rawCoverFaceBoundary α hα (f₀, i₀))).map (fun d : (C.coverGraph α).E ↦ d.1) =
         List.ofFn (C.side f₀) := by
@@ -193,18 +199,18 @@ def permCoverCoveringMap (C : PolygonalComplex.{0, 0, 0}) {n : ℕ}
             (C.rawCoverV_ext α rfl (by
               rw [← coboundary1_def, hα f₀, inv_one, Equiv.Perm.one_apply])) := rfl
       rw [hc, SerreGraph.Path.darts_cast, C.darts_rawLiftPath_fst, C.darts_faceBoundary]
-    have hlen : k.1 < ((SerreGraph.Path.darts (C.coverGraph α)
+    have hlen : k.val < ((SerreGraph.Path.darts (C.coverGraph α)
         (C.rawCoverFaceBoundary α hα (f₀, i₀))).map
           (fun d : (C.coverGraph α).E ↦ d.1)).length := by
       rw [hdarts, List.length_ofFn]
-      exact (C.length_rawCoverFaceBoundary α hα (f₀, i₀)) ▸ k.2
+      exact (C.length_rawCoverFaceBoundary α hα (f₀, i₀)) ▸ k.isLt
     have hget : ((SerreGraph.Path.darts (C.coverGraph α)
-        (C.rawCoverFaceBoundary α hα (f₀, i₀)))[k.1]'(by
+        (C.rawCoverFaceBoundary α hα (f₀, i₀)))[k.val]'(by
           rw [SerreGraph.Path.length_darts]
-          exact k.2)).1 =
+          exact k.isLt)).1 =
         ((SerreGraph.Path.darts (C.coverGraph α)
           (C.rawCoverFaceBoundary α hα (f₀, i₀))).map
-            (fun d : (C.coverGraph α).E ↦ d.1))[k.1]'hlen :=
+            (fun d : (C.coverGraph α).E ↦ d.1))[k.val]'hlen :=
       (List.getElem_map (f := fun d : (C.coverGraph α).E ↦ d.1)).symm
     change ((C.permCover α hα).side (f₀, i₀) k : (C.coverGraph α).E).1 = _
     rw [hside, hget]
@@ -247,9 +253,9 @@ theorem isFiniteCover_toRealization_permCover (C : PolygonalComplex.{0, 0, 0}) {
   refine (C.permCoverCoveringMap α hα).isFiniteCover_toRealization hC fun v ↦ ?_
   have heqv : {v' : (C.permCover α hα).graph.V //
       (C.permCoverCoveringMap α hα).mapV v' = v} ≃ Fin n :=
-    { toFun v' := v'.1.2
+    { toFun v' := v'.val.2
       invFun i := ⟨(v, i), rfl⟩
-      left_inv v' := Subtype.ext (Prod.ext v'.2.symm rfl)
+      left_inv v' := Subtype.ext (Prod.ext v'.property.symm rfl)
       right_inv _ := rfl }
   exact Finite.of_equiv _ heqv.symm
 

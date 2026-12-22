@@ -34,6 +34,11 @@ and symmetric-difference decomposition of finitary binary matroids:
   decompositions of symmetric differences of circuits.
 - `Matroid.isBinary_unif_two_three`, `Matroid.exists_isBinary_and_not_isBinary_unif`:
   concrete uniform-matroid examples (`unif 2 3` is binary while `unif 2 4` is not).
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Set Function
@@ -348,7 +353,7 @@ private lemma fundCocircuit_linearCombination_eval {M : Matroid α} [M.Finitary]
       by_cases hbe : b = ⟨e, heB⟩
       · subst hbe; simp
       · have hne : (b : α) ≠ e := fun h ↦ hbe (Subtype.ext h)
-        simp [hne, Ne.symm hbe]
+        simp [hne, hbe]
     rw [hu_single, Finsupp.linearCombination_single, one_smul]
   · have hCe : M.IsCircuit (M.fundCircuit e B) := hB.fundCircuit_isCircuit heE heB
     have hCe_fin : (M.fundCircuit e B).Finite := hCe.finite
@@ -380,7 +385,7 @@ private lemma fundCocircuit_linearCombination_eval {M : Matroid α} [M.Finitary]
           have hb1 : (b : α) ∈ M.fundCircuit e B :=
             hSfin.mem_toFinset.mp (Finset.mem_filter.mp hb).1
           have hb2 : (b : α) ∈ K' := (Finset.mem_filter.mp hb).2
-          have hbne : (b : α) ≠ e := fun h ↦ heB (h ▸ b.2)
+          have hbne : (b : α) ≠ e := fun h ↦ heB (h ▸ b.property)
           exact hTfin.mem_toFinset.mpr ⟨⟨hb1, hbne⟩, hb2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun z hz ↦ by
@@ -446,7 +451,7 @@ public theorem isBinary_iff_forall_isCircuit_isCocircuit_even_of_finitary {M : M
       have hx₀_supp : x₀ ∈ supp := Finset.mem_filter.mpr ⟨hx₀s, hx₀_ne⟩
       have hsum_v : ∑ x ∈ supp, v x = 0 := sum_filter_ne_zero_eq_zero hsum
       let S : Set α := (↑) '' (supp : Set I)
-      have hSI : S ⊆ I := by rintro _ ⟨x, -, rfl⟩; exact x.2
+      have hSI : S ⊆ I := by rintro _ ⟨x, -, rfl⟩; exact x.property
       obtain ⟨K', hK', hK'S⟩ :=
         (hI.subset hSI).exists_isCocircuit_inter_eq_mem ⟨x₀, hx₀_supp, rfl⟩
       let φ : (B →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
@@ -457,8 +462,8 @@ public theorem isBinary_iff_forall_isCircuit_isCocircuit_even_of_finitary {M : M
             ∑ x ∈ supp, if x = x₀ then (1 : ZMod 2) else 0 :=
           Finset.sum_congr rfl fun x hx ↦ by
             have hvx : φ (v x) = if (x : α) ∈ K' then (1 : ZMod 2) else 0 :=
-              fundCocircuit_linearCombination_eval hB heven hK' (hIE x.2) (v x)
-                (hv_apply (hIE x.2))
+              fundCocircuit_linearCombination_eval hB heven hK' (hIE x.property) (v x)
+                (hv_apply (hIE x.property))
             have hiff : (x : α) ∈ K' ↔ x = x₀ :=
               ⟨fun hxK' ↦ Subtype.ext (mem_singleton_iff.mp (hK'S ▸ ⟨hxK', ⟨x, hx, rfl⟩⟩)),
                 fun h ↦ h ▸ (hK'S.symm.subset rfl).1⟩
@@ -474,7 +479,7 @@ public theorem isBinary_iff_forall_isCircuit_isCocircuit_even_of_finitary {M : M
       obtain ⟨e₀, he₀C⟩ := hC.nonempty
       have hsum0 : ∑ x ∈ sC, (1 : ZMod 2) • v x = 0 := by
         ext b
-        simp only [one_smul, Finsupp.coe_zero, Pi.zero_apply]
+        simp only [one_smul, FunLike.coe_zero, Pi.zero_apply]
         let evalB : (B →₀ ZMod 2) →+ ZMod 2 := ⟨⟨fun f ↦ f b, rfl⟩, fun _ _ ↦ rfl⟩
         change evalB (∑ x ∈ sC, v x) = 0
         rw [map_sum]
@@ -486,7 +491,7 @@ public theorem isBinary_iff_forall_isCircuit_isCocircuit_even_of_finitary {M : M
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun a ha ↦ ⟨⟨a, hCI (hCfin.mem_toFinset.mp ha)⟩,
               hC'fin.mem_toFinset.mpr (hCfin.mem_toFinset.mp ha), rfl⟩)
-            (fun x _ ↦ hv_apply (hIE x.2) b)
+            (fun x _ ↦ hv_apply (hIE x.property) b)
         rw [hsum_eq, Finset.sum_boole]
         have hcard : (hCfin.toFinset.filter (· ∈ M.fundCocircuit b B)).card =
             (C ∩ M.fundCocircuit b B).ncard := by
@@ -494,7 +499,7 @@ public theorem isBinary_iff_forall_isCircuit_isCocircuit_even_of_finitary {M : M
           congr 1; ext a; simp
         rw [hcard]
         exact even_iff_natCast_zmod_two_eq_zero.mp
-          (heven hC (M.fundCocircuit_isCocircuit b.2 hB))
+          (heven hC (M.fundCocircuit_isCocircuit b.property hB))
       exact one_ne_zero (linearIndependent_iff'.mp hli sC (fun _ ↦ 1) hsum0
         ⟨e₀, hCI he₀C⟩ (hC'fin.mem_toFinset.mpr he₀C))
 
@@ -512,20 +517,20 @@ private lemma sum_circuit_eq_zero_zmod_two {V : Type*} [AddCommGroup V] [Module 
   have hsum_s' : ∑ x ∈ s', v x = 0 := sum_filter_ne_zero_eq_zero hsum
   have hs'_univ : s' = Finset.univ := Finset.eq_univ_iff_forall.mpr fun y ↦ by
     by_contra hy
-    let f : s' → ↑(C \ {y.1}) := fun z ↦
-      ⟨z.1.1, z.1.2, fun h ↦ hy ((Subtype.ext h : z.1 = y) ▸ z.2)⟩
+    let f : s' → ↑(C \ {y.val}) := fun z ↦
+      ⟨z.val.val, z.val.property, fun h ↦ hy ((Subtype.ext h : z.val = y) ▸ z.property)⟩
     have hf_inj : Injective f := fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
-    have hli : LinearIndependent (ZMod 2) (fun z : s' ↦ v z.1.1) :=
-      ((vectorMatroid_indep_iff.mp (hC.sdiff_singleton_indep y.2)).2).comp f hf_inj
-    have h0 : ∑ z : s', (1 : ZMod 2) • v z.1.1 = 0 := by
-      simpa [one_smul, Finset.sum_attach s' (fun x : C ↦ v x.1)] using hsum_s'
+    have hli : LinearIndependent (ZMod 2) (fun z : s' ↦ v z.val.val) :=
+      ((vectorMatroid_indep_iff.mp (hC.sdiff_singleton_indep y.property)).2).comp f hf_inj
+    have h0 : ∑ z : s', (1 : ZMod 2) • v z.val.val = 0 := by
+      simpa [one_smul, Finset.sum_attach s' (fun x : C ↦ v x.val)] using hsum_s'
     exact one_ne_zero (linearIndependent_iff'.mp hli Finset.univ (fun _ ↦ 1) h0
       ⟨x₀, Finset.mem_filter.mpr ⟨hx₀s, hx₀_ne⟩⟩ (Finset.mem_univ _))
   rw [hs'_univ] at hsum_s'
   rw [← hsum_s']
   exact Finset.sum_bij (fun a ha ↦ (⟨a, hCfin.mem_toFinset.mp ha⟩ : C))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-    (fun x _ ↦ ⟨x.1, hCfin.mem_toFinset.mpr x.2, rfl⟩) (fun _ _ ↦ rfl)
+    (fun x _ ↦ ⟨x.val, hCfin.mem_toFinset.mpr x.property, rfl⟩) (fun _ _ ↦ rfl)
 
 private lemma exists_disjoint_isCircuit_union_of_sum_eq_zero {V : Type*} [AddCommGroup V]
     [Module (ZMod 2) V] {v : α → V} {E : Set α} :
@@ -547,7 +552,7 @@ private lemma exists_disjoint_isCircuit_union_of_sum_eq_zero {V : Type*} [AddCom
         simp only [one_smul]
         rw [← hsum]
         exact Finset.sum_bij (fun (x : S) _ ↦ (x : α))
-          (fun x _ ↦ hSfin.mem_toFinset.mpr x.2) (fun _ _ _ _ h ↦ Subtype.ext h)
+          (fun x _ ↦ hSfin.mem_toFinset.mpr x.property) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun a ha ↦ ⟨⟨a, hSfin.mem_toFinset.mp ha⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
       exact one_ne_zero (linearIndependent_iff'.mp hli Finset.univ (fun _ ↦ 1) h0
         ⟨e₀, he₀S⟩ (Finset.mem_univ _))
@@ -606,7 +611,7 @@ public theorem IsBinary.exists_disjoint_isCircuit_union_eq_symmDiff {M : Matroid
   have hsum₂ : ∑ x ∈ hC₂fin.toFinset, v x = 0 := sum_circuit_eq_zero_zmod_two hC₂ hC₂fin
   have hadd_self (u : E →₀ ZMod 2) : u + u = 0 := by
     ext x
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_zero, Pi.zero_apply]
     have h2 : (1 : ZMod 2) + 1 = 0 := by decide
     have hmul := congr_arg (· * u x) h2
     simpa [add_mul] using hmul

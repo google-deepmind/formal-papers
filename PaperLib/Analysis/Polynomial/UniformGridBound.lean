@@ -45,6 +45,12 @@ on arbitrary nondegenerate compact intervals $[a, b]$ ($a < b$).
   `Polynomial.eval_X_mul_X_sub_one_uniformGrid_eq_zero_and_l1Norm_eq_two`,
   `Polynomial.eval_X_Icc_zero_zero_eq_zero_and_l1Norm_eq_one`: base-case exactness, degree-$1$
   length amplification, and hypothesis-sharpness witnesses.
+
+## References
+
+* Didier Henrion, Adrien Le Franc, Victor Magron, *Slow convergence of the moment-SOS hierarchy
+  for an elementary polynomial optimization problem*, arXiv:2403.08329 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,16 +61,16 @@ section UniformGridNode
 
 /-- The $j$-th node $(j : \mathbb{R}) / n$ of the $(n + 1)$-point uniform grid on $[0, 1]$. -/
 noncomputable def uniformGridNode (n : ℕ) (j : Fin (n + 1)) : ℝ :=
-  (j.1 : ℝ) / n
+  (j.val : ℝ) / n
 
 /-- Explicit function-level definition of `Polynomial.uniformGridNode`. -/
 theorem uniformGridNode_def (n : ℕ) :
-    uniformGridNode n = fun j : Fin (n + 1) ↦ (j.1 : ℝ) / n :=
+    uniformGridNode n = fun j : Fin (n + 1) ↦ (j.val : ℝ) / n :=
   rfl
 
 @[simp, grind =]
 theorem uniformGridNode_apply (n : ℕ) (j : Fin (n + 1)) :
-    uniformGridNode n j = (j.1 : ℝ) / n :=
+    uniformGridNode n j = (j.val : ℝ) / n :=
   rfl
 
 /-- Every uniform grid node is nonnegative. -/
@@ -78,7 +84,7 @@ theorem uniformGridNode_le_one {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) :
     uniformGridNode n j ≤ 1 := by
   rw [uniformGridNode_apply]
   have hn_pos : (0 : ℝ) < n := by positivity
-  exact (div_le_one hn_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ j.2)
+  exact (div_le_one hn_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ j.isLt)
 
 /-- For $n \ge 1$, every uniform grid node $j / n$ belongs to $[0, 1]$. -/
 theorem uniformGridNode_mem_Icc {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) :
@@ -92,7 +98,7 @@ theorem uniformGridNode_injective {n : ℕ} (hn : 1 ≤ n) :
   intro i j hij
   simp only [uniformGridNode_apply] at hij
   have hn_ne : (n : ℝ) ≠ 0 := by positivity
-  have hval : (i.1 : ℝ) = (j.1 : ℝ) := (div_left_inj₀ hn_ne).mp hij
+  have hval : (i.val : ℝ) = (j.val : ℝ) := (div_left_inj₀ hn_ne).mp hij
   exact Fin.ext (Nat.cast_inj.mp hval)
 
 end UniformGridNode
@@ -163,30 +169,30 @@ grid nodes equals $j!\,(n - j)! / n^n$. -/
 theorem prod_abs_sub_uniformGridNode {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) :
     ∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j,
         |uniformGridNode n j - uniformGridNode n i| =
-      ((j.1.factorial : ℝ) * ((n - j.1).factorial : ℝ)) / (n : ℝ) ^ n := by
+      ((j.val.factorial : ℝ) * ((n - j.val).factorial : ℝ)) / (n : ℝ) ^ n := by
   have hn_pos : (0 : ℝ) < n := by positivity
   have hcard : ((Finset.univ : Finset (Fin (n + 1))).erase j).card = n := by
     rw [Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin,
       Nat.add_sub_cancel]
   have hterm : ∀ i : Fin (n + 1),
-      |uniformGridNode n j - uniformGridNode n i| = |(j.1 : ℝ) - (i.1 : ℝ)| / (n : ℝ) := by
+      |uniformGridNode n j - uniformGridNode n i| = |(j.val : ℝ) - (i.val : ℝ)| / (n : ℝ) := by
     intro i
     rw [uniformGridNode_apply, uniformGridNode_apply, ← sub_div, abs_div, abs_of_pos hn_pos]
   calc
     ∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j,
         |uniformGridNode n j - uniformGridNode n i|
         = ∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j,
-            (|(j.1 : ℝ) - (i.1 : ℝ)| / (n : ℝ)) := by
+            (|(j.val : ℝ) - (i.val : ℝ)| / (n : ℝ)) := by
           refine Finset.prod_congr rfl fun i _ ↦ hterm i
-    _ = (∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j, |(j.1 : ℝ) - (i.1 : ℝ)|) /
+    _ = (∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j, |(j.val : ℝ) - (i.val : ℝ)|) /
           (n : ℝ) ^ n := by
           rw [Finset.prod_div_distrib, Finset.prod_const, hcard]
-    _ = (∏ i ∈ (Finset.range (n + 1)).erase j.1, |(j.1 : ℝ) - (i : ℝ)|) / (n : ℝ) ^ n := by
+    _ = (∏ i ∈ (Finset.range (n + 1)).erase j.val, |(j.val : ℝ) - (i : ℝ)|) / (n : ℝ) ^ n := by
           congr 1
-          refine Finset.prod_bij (fun (i : Fin (n + 1)) _ ↦ i.1) ?_ ?_ ?_ ?_
+          refine Finset.prod_bij (fun (i : Fin (n + 1)) _ ↦ i.val) ?_ ?_ ?_ ?_
           · intro i hi
             exact Finset.mem_erase.mpr
-              ⟨Fin.val_ne_of_ne (Finset.mem_erase.mp hi).1, Finset.mem_range.mpr i.2⟩
+              ⟨Fin.val_ne_of_ne (Finset.mem_erase.mp hi).1, Finset.mem_range.mpr i.isLt⟩
           · intro i₁ _ i₂ _ hval
             exact Fin.ext hval
           · intro k hk
@@ -195,8 +201,8 @@ theorem prod_abs_sub_uniformGridNode {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) 
               Finset.mem_erase.mpr ⟨fun h ↦ hkj (congrArg Fin.val h), Finset.mem_univ _⟩, rfl⟩
           · intros
             rfl
-    _ = ((j.1.factorial : ℝ) * ((n - j.1).factorial : ℝ)) / (n : ℝ) ^ n := by
-          rw [prod_erase_range_abs_sub n (Nat.le_of_lt_succ j.2)]
+    _ = ((j.val.factorial : ℝ) * ((n - j.val).factorial : ℝ)) / (n : ℝ) ^ n := by
+          rw [prod_erase_range_abs_sub n (Nat.le_of_lt_succ j.isLt)]
 
 /-- **Uniform-grid nodal separation product (binomial form)**: for $n \ge 1$ and
 $j \in \mathrm{Fin}(n + 1)$, $\prod_{i \ne j} |j / n - i / n| = n! / \bigl(n^n \binom{n}{j}\bigr)$.
@@ -204,16 +210,17 @@ $j \in \mathrm{Fin}(n + 1)$, $\prod_{i \ne j} |j / n - i / n| = n! / \bigl(n^n \
 theorem prod_abs_sub_uniformGridNode_eq_div_choose {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) :
     ∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j,
         |uniformGridNode n j - uniformGridNode n i| =
-      (n.factorial : ℝ) / ((n : ℝ) ^ n * (n.choose j.1 : ℝ)) := by
-  have hj : j.1 ≤ n := Nat.le_of_lt_succ j.2
-  have hchoose_pos : (0 : ℝ) < (n.choose j.1 : ℝ) := by exact_mod_cast Nat.choose_pos hj
-  have hfact : (n.choose j.1 : ℝ) * ((j.1.factorial : ℝ) * ((n - j.1).factorial : ℝ)) =
+      (n.factorial : ℝ) / ((n : ℝ) ^ n * (n.choose j.val : ℝ)) := by
+  have hj : j.val ≤ n := Nat.le_of_lt_succ j.isLt
+  have hchoose_pos : (0 : ℝ) < (n.choose j.val : ℝ) := by exact_mod_cast Nat.choose_pos hj
+  have hfact : (n.choose j.val : ℝ) * ((j.val.factorial : ℝ) * ((n - j.val).factorial : ℝ)) =
       (n.factorial : ℝ) := by
     have hnat := Nat.choose_mul_factorial_mul_factorial hj
-    exact_mod_cast (mul_assoc (n.choose j.1) j.1.factorial (n - j.1).factorial).symm.trans hnat
+    exact_mod_cast (mul_assoc (n.choose j.val) j.val.factorial (n -
+      j.val).factorial).symm.trans hnat
   rw [prod_abs_sub_uniformGridNode hn j, ← hfact]
   have hn_pow_ne : ((n : ℝ) ^ n) ≠ 0 := by positivity
-  have hchoose_ne : (n.choose j.1 : ℝ) ≠ 0 := hchoose_pos.ne'
+  have hchoose_ne : (n.choose j.val : ℝ) ≠ 0 := hchoose_pos.ne'
   field_simp
 
 private lemma l1Norm_prod_X_sub_C_le {ι : Type*} (s : Finset ι) (v : ι → ℝ)
@@ -252,7 +259,7 @@ private lemma pow_div_factorial_le_exp_pow_div_two {n : ℕ} (hn : 1 ≤ n) :
       rw [pow_succ', Nat.factorial_succ, Nat.cast_mul,
         mul_div_mul_left _ _ (by positivity : ((k + 1 : ℕ) : ℝ) ≠ 0)]
     have hexp_pow : Real.exp ((k + 1 : ℕ) : ℝ) = Real.exp 1 ^ (k + 1) := by
-      simpa only [mul_one] using Real.exp_nat_mul 1 (k + 1)
+      simpa only [mul_one] using Real.exp_natCast_mul (k + 1) 1
     linarith
 
 /-- **Cardinal Lagrange basis $\ell^1$-norm bound on the uniform grid**: for $n \ge 1$ and
@@ -260,13 +267,13 @@ $j \in \mathrm{Fin}(n + 1)$, the $j$-th Lagrange basis polynomial on the $(n + 1
 grid has coefficient $\ell^1$-norm at most $\binom{n}{j} \frac{n^n}{n!} 2^n$. -/
 theorem l1Norm_lagrange_basis_uniformGridNode_le {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1)) :
     (Lagrange.basis Finset.univ (uniformGridNode n) j).l1Norm ≤
-      (n.choose j.1 : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) * 2 ^ n := by
+      (n.choose j.val : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) * 2 ^ n := by
   have hj_mem : j ∈ (Finset.univ : Finset (Fin (n + 1))) := Finset.mem_univ j
   rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div hj_mem,
     ← Lagrange.nodal_erase_eq_nodal_div hj_mem, Lagrange.nodal_eq]
   have hw_abs :
       |Lagrange.nodalWeight Finset.univ (uniformGridNode n) j| =
-        (n.choose j.1 : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) := by
+        (n.choose j.val : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) := by
     rw [Lagrange.nodalWeight_eq_eval_nodal_erase_inv, Lagrange.eval_nodal, abs_inv,
       Finset.abs_prod, prod_abs_sub_uniformGridNode_eq_div_choose hn j, inv_div]
     ring
@@ -291,7 +298,7 @@ theorem l1Norm_lagrange_basis_uniformGridNode_le {n : ℕ} (hn : 1 ≤ n) (j : F
           (∏ i ∈ (Finset.univ : Finset (Fin (n + 1))).erase j,
             (X - C (uniformGridNode n i))).l1Norm := by
           rw [l1Norm_C, Real.norm_eq_abs]
-    _ ≤ ((n.choose j.1 : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ))) * 2 ^ n := by
+    _ ≤ ((n.choose j.val : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ))) * 2 ^ n := by
           rw [hw_abs]
           exact mul_le_mul_of_nonneg_left hnum (by positivity)
 
@@ -301,15 +308,15 @@ $(4e)^n / 2$. -/
 theorem sum_l1Norm_lagrange_basis_uniformGridNode_le_half_pow {n : ℕ} (hn : 1 ≤ n) :
     ∑ j : Fin (n + 1), (Lagrange.basis Finset.univ (uniformGridNode n) j).l1Norm ≤
       (4 * Real.exp 1) ^ n / 2 := by
-  have hsum_choose : ∑ j : Fin (n + 1), (n.choose j.1 : ℝ) = (2 : ℝ) ^ n := by
+  have hsum_choose : ∑ j : Fin (n + 1), (n.choose j.val : ℝ) = (2 : ℝ) ^ n := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ (n.choose k : ℝ)) (n + 1)]
     exact_mod_cast Nat.sum_range_choose n
   calc
     ∑ j : Fin (n + 1), (Lagrange.basis Finset.univ (uniformGridNode n) j).l1Norm
         ≤ ∑ j : Fin (n + 1),
-            (n.choose j.1 : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) * 2 ^ n :=
+            (n.choose j.val : ℝ) * ((n : ℝ) ^ n / (n.factorial : ℝ)) * 2 ^ n :=
           Finset.sum_le_sum fun j _ ↦ l1Norm_lagrange_basis_uniformGridNode_le hn j
-    _ = (∑ j : Fin (n + 1), (n.choose j.1 : ℝ)) *
+    _ = (∑ j : Fin (n + 1), (n.choose j.val : ℝ)) *
           (((n : ℝ) ^ n / (n.factorial : ℝ)) * 2 ^ n) := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun j _ ↦ by ring
@@ -346,7 +353,7 @@ $|p(j / n)| \le M$ for all $j \in \mathrm{Fin}(n + 1)$, then
 $p.\mathrm{l1Norm} \le \frac{1}{2}(4e)^n M$. -/
 theorem l1Norm_le_half_pow_of_abs_eval_uniformGrid_le {n : ℕ} (hn : 1 ≤ n) {p : ℝ[X]}
     (hp : p.natDegree ≤ n) {M : ℝ}
-    (hM : ∀ j : Fin (n + 1), |p.eval ((j.1 : ℝ) / n)| ≤ M) :
+    (hM : ∀ j : Fin (n + 1), |p.eval ((j.val : ℝ) / n)| ≤ M) :
     p.l1Norm ≤ (4 * Real.exp 1) ^ n / 2 * M := by
   have hM_nonneg : 0 ≤ M := (abs_nonneg _).trans (hM 0)
   have hinj : Set.InjOn (uniformGridNode n) (Finset.univ : Finset (Fin (n + 1))) :=
@@ -391,7 +398,7 @@ has natural degree at most $n$ and satisfies $|p(j / n)| \le M$ for all
 $j \in \mathrm{Fin}(n + 1)$, then $p.\mathrm{l1Norm} \le (4e)^n M$. -/
 theorem l1Norm_le_of_abs_eval_uniformGrid_le {n : ℕ} (hn : 1 ≤ n) {p : ℝ[X]}
     (hp : p.natDegree ≤ n) {M : ℝ}
-    (hM : ∀ j : Fin (n + 1), |p.eval ((j.1 : ℝ) / n)| ≤ M) :
+    (hM : ∀ j : Fin (n + 1), |p.eval ((j.val : ℝ) / n)| ≤ M) :
     p.l1Norm ≤ (4 * Real.exp 1) ^ n * M := by
   have hM_nonneg : 0 ≤ M := (abs_nonneg _).trans (hM 0)
   have hpow_nonneg : 0 ≤ (4 * Real.exp 1) ^ n := by positivity
@@ -403,7 +410,7 @@ natural degree at most $n$ and satisfies $|p(j / n)| \le M$ for all $j \in \math
 then $|p_k| \le (4e)^n M$ for every $k \in \mathbb{N}$. -/
 theorem abs_coeff_le_of_abs_eval_uniformGrid_le {n : ℕ} (hn : 1 ≤ n) {p : ℝ[X]}
     (hp : p.natDegree ≤ n) {M : ℝ}
-    (hM : ∀ j : Fin (n + 1), |p.eval ((j.1 : ℝ) / n)| ≤ M) (k : ℕ) :
+    (hM : ∀ j : Fin (n + 1), |p.eval ((j.val : ℝ) / n)| ≤ M) (k : ℕ) :
     |p.coeff k| ≤ (4 * Real.exp 1) ^ n * M := by
   calc
     |p.coeff k| = ‖p.coeff k‖ := (Real.norm_eq_abs _).symm
@@ -577,7 +584,7 @@ $n = 1$, the quadratic polynomial $p(X) = X(X - 1)$ has natural degree $2$, vani
 uniform grid nodes $j / 1 \in \{0, 1\}$ ($M = 0$), and yet satisfies $p.\mathrm{l1Norm} = 2 > 0$. -/
 theorem eval_X_mul_X_sub_one_uniformGrid_eq_zero_and_l1Norm_eq_two :
     (X * (X - 1) : ℝ[X]).natDegree = 2 ∧
-      (∀ j : Fin (1 + 1), (X * (X - 1) : ℝ[X]).eval ((j.1 : ℝ) / 1) = 0) ∧
+      (∀ j : Fin (1 + 1), (X * (X - 1) : ℝ[X]).eval ((j.val : ℝ) / 1) = 0) ∧
       (X * (X - 1) : ℝ[X]).l1Norm = 2 := by
   have hexpand : (X * (X - 1) : ℝ[X]) = X ^ 2 - X := by ring
   have hdeg : (X * (X - 1) : ℝ[X]).natDegree = 2 := by

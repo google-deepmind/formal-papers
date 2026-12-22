@@ -37,6 +37,8 @@ counterexample `ProbabilityTheory.MixedGraph.cyclicBowGraphFinTwo_sharpness`.
 * T. S. Richardson, R. J. Evans, J. M. Robins, and I. Shpitser, "Nested Markov Properties for
   Acyclic Directed Mixed Graphs", *The Annals of Statistics*, vol. 51, no. 1, pp. 334–361, 2023,
   doi:10.1214/22-AOS2253.
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,14 +98,14 @@ private lemma bidir_reachable_fixSet_compl_of_isBidirectedConnected {G : MixedGr
   rw [isBidirectedConnected_iff] at hconn
   obtain ⟨p⟩ := hconn.2 hr hu
   suffices ∀ {a b : C}, (G.bidir.induce C).Walk a b →
-      (G.fixSet Cᶜ).bidir.Reachable a.1 b.1 from this p
+      (G.fixSet Cᶜ).bidir.Reachable a.val b.val from this p
   intro a b q
   induction q with
   | nil => exact .refl _
   | @cons a b _ hadj _ ih =>
-    have h : (G.fixSet Cᶜ).bidir.Adj a.1 b.1 :=
-      (G.bidir_fixSet_adj Cᶜ a.1 b.1).mpr ⟨notMem_compl_iff.mpr a.2, notMem_compl_iff.mpr b.2,
-        hadj⟩
+    have h : (G.fixSet Cᶜ).bidir.Adj a.val b.val :=
+      (G.bidir_fixSet_adj Cᶜ a.val b.val).mpr
+        ⟨notMem_compl_iff.mpr a.property, notMem_compl_iff.mpr b.property, hadj⟩
     exact h.reachable.trans ih
 
 private lemma isNestedMarkov_aridProjection_of_pos' [Fintype V] [∀ v, Fintype (α v)]
@@ -386,7 +388,7 @@ theorem aridProjection_eq_self_of_bidir_eq_bot {V : Type*} {G : MixedGraph V}
       cases p with
       | nil => exact False.elim (hne rfl)
       | @cons _ w _ hadj _ =>
-        have hadj' : G.bidir.Adj a w.1 := hadj
+        have hadj' : G.bidir.Adj a w.val := hadj
         rw [hbi] at hadj'; exact False.elim hadj'
   exact aridProjection_eq_self_of_isArid_of_isMaximal harid hmax
 
@@ -402,14 +404,14 @@ theorem isNestedMarkov_aridProjection_iff_of_bidir_eq_bot {V : Type*} {α : V �
 /-- Cyclic mixed graph on `Fin 2` (`0 → 1`, `1 → 0`, `0 ↔ 1`) showing `G.IsADMG` is indispensable
 in `isNestedMarkov_aridProjection_iff`. -/
 def cyclicBowGraphFinTwo : MixedGraph (Fin 2) where
-  dir := ⟨fun u v ↦ u ≠ v⟩
-  bidir := ⊤
+  directed := ⟨fun u v ↦ u ≠ v⟩
+  bidirected := ⊤
 
 @[simp] private lemma cyclicBowGraphFinTwo_dir_adj (u v : Fin 2) :
     cyclicBowGraphFinTwo.dir.Adj u v ↔ u ≠ v := Iff.rfl
 
 @[simp] private lemma cyclicBowGraphFinTwo_bidir_adj (u v : Fin 2) :
-    cyclicBowGraphFinTwo.bidir.Adj u v ↔ u ≠ v := by simp [cyclicBowGraphFinTwo]
+    cyclicBowGraphFinTwo.bidir.Adj u v ↔ u ≠ v := Iff.rfl
 
 private lemma correlatedFinTwoDist_eq_indepPairDist :
     correlatedFinTwoDist = indepPairDist (0 : Fin 2) 1 correlatedBoolPairDist := by
@@ -424,10 +426,10 @@ private lemma isProbDist_correlatedFinTwoDist : IsProbDist correlatedFinTwoDist 
   exact isProbDist_indepPairDist (by decide) isProbDist_correlatedBoolPairDist
 
 private lemma induce_dir_adj {G : MixedGraph (Fin 2)} {S : Set (Fin 2)} {x y : S} :
-    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.1 y.1 := by rw [dir_induce, Digraph.induce_adj]
+    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.val y.val := by rw [dir_induce, Digraph.induce_adj]
 
 private lemma induce_bidir_adj {G : MixedGraph (Fin 2)} {S : Set (Fin 2)} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by rw [bidir_induce]; rfl
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by rw [bidir_induce]; rfl
 
 /-- Hypothesis-sharpness counterexample (standard Lean axioms): omitting `G.IsADMG` refutes
 `isNestedMarkov_aridProjection_iff`, even when `IsProbDist p` and `∀ x, 0 < p x` both hold. -/

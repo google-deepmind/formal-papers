@@ -62,6 +62,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/978-1-4613-8620-9`.
 - T. M. Apostol, *Introduction to Analytic Number Theory*, Springer-Verlag, Berlin–Heidelberg, 1976,
   `doi:10.1007/978-3-662-28579-4`.
+* Monu Kadyan, Bikash Bhattacharjya, *Integral Mixed Circulant Graphs*, arXiv:2106.01261 (2021)
+  (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -190,8 +192,8 @@ theorem isDirectFactorPair_powTwo_odd :
     have hj : j = k := by
       have hfac := congrArg (fun x ↦ x.factorization 2) hab.symm
       have hb_pos : 0 < b := (hb_odd : Odd b).pos
-      rw [Nat.factorization_mul (pow_ne_zero j two_ne_zero) hb_pos.ne', Finsupp.add_apply,
-        Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+      rw [Nat.factorization_mul (pow_ne_zero j two_ne_zero) hb_pos.ne', add_apply,
+        Nat.factorization_pow, smul_apply, smul_eq_mul,
         Nat.Prime.factorization_self Nat.prime_two, mul_one,
         Nat.factorization_eq_zero_of_not_dvd (Nat.prime_two.coprime_iff_not_dvd.mp hb_cop),
         add_zero] at hfac

@@ -3,7 +3,8 @@ module
 public import Mathlib.Topology.Instances.TrivSqZeroExt
 public import TauCeti.RingTheory.Huber.Kaehler.Basic
 public import TauCeti.RingTheory.Huber.Kaehler.Map
-public import TauCeti.RingTheory.Huber.TensorProduct.Map
+public import TauCeti.RingTheory.Huber.TensorProduct.Map.Basic
+public import TauCeti.RingTheory.Huber.TensorProduct.Map.Pair
 
 /-!
 # Continuous Kähler Differentials: Universal Lifts, Functoriality, and Base-Ring Invariance
@@ -25,12 +26,11 @@ squares and base-ring invariance under dense-image and localization extensions.
   `TrivSqZeroExt.continuousSMul_symmOpModule`: nonarchimedean additive group and ring structures on
   `TrivSqZeroExt R M`, together with the canonical symmetric `Rᵐᵒᵖ`-module structure associated to
   a commutative semiring `R`.
-* `TauCeti.Huber.ContinuousKaehlerDifferential.isClosed_ideal`,
-  `TauCeti.Huber.ContinuousKaehlerDifferential.quotientIdealEquiv`,
+* `TauCeti.Huber.ContinuousKaehlerDifferential.quotientIdealEquiv`,
   `TauCeti.Huber.ContinuousKaehlerDifferential.denseRange_idealFromKaehler`,
-  `TauCeti.Huber.ContinuousKaehlerDifferential.closure_image_kaehlerIdeal`: closedness of the
-  completed diagonal ideal `I_{B/A}`, the diagonal splitting `B ≃+* (B ⊗̂_A B) ⧸ I_{B/A}`, and
-  density of the algebraic diagonal ideal inside `I_{B/A}`.
+  `TauCeti.Huber.ContinuousKaehlerDifferential.closure_image_kaehlerIdeal`: the diagonal
+  splitting `B ≃+* (B ⊗̂_A B) ⧸ I_{B/A}` and density of the algebraic diagonal ideal inside
+  `I_{B/A}`.
 * `TauCeti.Huber.ContinuousKaehlerDifferential.liftFromIdeal`,
   `TauCeti.Huber.ContinuousKaehlerDifferential.lift`,
   `TauCeti.Huber.ContinuousKaehlerDifferential.continuous_lift_comp_fromIdeal`,
@@ -51,6 +51,11 @@ squares and base-ring invariance under dense-image and localization extensions.
   or is a localization.
 * `TauCeti.Huber.ContinuousKaehlerDifferential.nontrivial_trivSqZeroExt`: `[Nontrivial]`
   non-vacuity and separation witness on `TrivSqZeroExt A A`.
+
+## References
+
+* Martin Kreuzer, Florian Walsh, *Computing the unit group of a commutative finite
+  $\mathbb{Z}$-algebra*, arXiv:2405.07002 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,8 +146,8 @@ homomorphism `f : ideal A B →+ M` satisfying `f (inl b * z) = σ b • f z` an
 noncomputable def liftFromIdeal {B' M : Type*} [CommRing B'] [AddCommGroup M] [Module B' M]
     (σ : B →+* B') (f : ideal A B →+ M)
     (hf_smul : ∀ (b : B) (z : ideal A B),
-      f ⟨CompletedTensor.inl A B B b * z.1, Ideal.mul_mem_left _ _ z.2⟩ = σ b • f z)
-    (hf_sq : ∀ z : ideal A B, (z.1 : CompletedTensor A B B) ∈ ideal A B ^ 2 → f z = 0) :
+      f ⟨CompletedTensor.inl A B B b * z.val, Ideal.mul_mem_left _ _ z.property⟩ = σ b • f z)
+    (hf_sq : ∀ z : ideal A B, (z.val : CompletedTensor A B B) ∈ ideal A B ^ 2 → f z = 0) :
     ContinuousKaehlerDifferential A B →ₛₗ[σ] M :=
   let hker : (fromIdeal A B).toAddMonoidHom.ker ≤ f.ker :=
     fun z hz ↦ hf_sq z (fromIdeal_eq_zero_iff.mp hz)
@@ -174,8 +179,8 @@ noncomputable def liftFromIdeal {B' M : Type*} [CommRing B'] [AddCommGroup M] [M
 theorem liftFromIdeal_fromIdeal {B' M : Type*} [CommRing B'] [AddCommGroup M] [Module B' M]
     (σ : B →+* B') (f : ideal A B →+ M)
     (hf_smul : ∀ (b : B) (z : ideal A B),
-      f ⟨CompletedTensor.inl A B B b * z.1, Ideal.mul_mem_left _ _ z.2⟩ = σ b • f z)
-    (hf_sq : ∀ z : ideal A B, (z.1 : CompletedTensor A B B) ∈ ideal A B ^ 2 → f z = 0)
+      f ⟨CompletedTensor.inl A B B b * z.val, Ideal.mul_mem_left _ _ z.property⟩ = σ b • f z)
+    (hf_sq : ∀ z : ideal A B, (z.val : CompletedTensor A B B) ∈ ideal A B ^ 2 → f z = 0)
     (z : ideal A B) :
     liftFromIdeal A B σ f hf_smul hf_sq (fromIdeal A B z) = f z := by
   let hker : (fromIdeal A B).toAddMonoidHom.ker ≤ f.ker :=
@@ -190,15 +195,6 @@ theorem liftFromIdeal_fromIdeal {B' M : Type*} [CommRing B'] [AddCommGroup M] [M
   change QuotientAddGroup.lift _ f hker (eAdd.symm (fromIdeal A B z)) = f z
   rw [he]
   rfl
-
-/-- The completed diagonal ideal `I_{B/A} = ker(m_{B/A} : B ⊗̂_A B →+* B)` is closed in
-`B ⊗̂_A B`. -/
-theorem isClosed_ideal : IsClosed (ideal A B : Set (CompletedTensor A B B)) := by
-  have heq : (ideal A B : Set (CompletedTensor A B B)) = (mulRingHom A B) ⁻¹' {(0 : B)} := by
-    ext x
-    simp
-  rw [heq]
-  exact isClosed_singleton.preimage (continuous_mulRingHom A B)
 
 /-- Multiplication `m_{B/A} : B ⊗̂_A B →+* B` is surjective, with section `inl A B B`. -/
 theorem mulRingHom_surjective : Function.Surjective (mulRingHom A B) :=
@@ -270,11 +266,11 @@ theorem continuous_toIdealRetraction : Continuous (toIdealRetraction A B) :=
 `toCompletion A B B : B ⊗[A] B →+* B ⊗̂_A B`. -/
 @[expose]
 noncomputable def idealFromKaehler (x : KaehlerDifferential.ideal A B) : ideal A B :=
-  ⟨toCompletion A B B x, by simpa using RingHom.mem_ker.mp x.2⟩
+  ⟨toCompletion A B B x, by simpa using RingHom.mem_ker.mp x.property⟩
 
 /-- Unfolding equation for `idealFromKaehler`. -/
 theorem idealFromKaehler_def (x : KaehlerDifferential.ideal A B) :
-    idealFromKaehler A B x = ⟨toCompletion A B B x, by simpa using RingHom.mem_ker.mp x.2⟩ :=
+    idealFromKaehler A B x = ⟨toCompletion A B B x, by simpa using RingHom.mem_ker.mp x.property⟩ :=
   rfl
 
 /-- Coercing `idealFromKaehler A B x` to `B ⊗̂_A B` yields `toCompletion A B B x`. -/
@@ -287,14 +283,15 @@ theorem coe_idealFromKaehler (x : KaehlerDifferential.ideal A B) :
 `ker(B ⊗[A] B → B)` under `toCompletion A B B` is dense in `I_{B/A}` for the subspace topology. -/
 theorem denseRange_idealFromKaehler : DenseRange (idealFromKaehler A B) := by
   have hsurj : Function.Surjective (toIdealRetraction A B) :=
-    fun z ↦ ⟨z.1, toIdealRetraction_of_mem A B z.2⟩
+    fun z ↦ ⟨z.val, toIdealRetraction_of_mem A B z.property⟩
   have hdense : DenseRange (toIdealRetraction A B ∘ toCompletion A B B) :=
     hsurj.denseRange.comp (denseRange_toCompletion A B B) (continuous_toIdealRetraction A B)
   refine hdense.mono ?_
   rintro _ ⟨x, rfl⟩
   let x' : KaehlerDifferential.ideal A B :=
     ⟨x - (Algebra.TensorProduct.lmul' A x) ⊗ₜ[A] (1 : B), by
-      rw [RingHom.mem_ker, map_sub, Algebra.TensorProduct.lmul'_apply_tmul, mul_one, sub_self]⟩
+      rw [RingHom.mem_ker, map_sub, AlgHom.coe_toRingHom, Algebra.TensorProduct.lmul'_apply_tmul,
+        mul_one, sub_self]⟩
   refine ⟨x', ?_⟩
   ext
   have h1 : toCompletion A B B ((Algebra.TensorProduct.lmul' A x) ⊗ₜ[A] (1 : B)) =
@@ -316,8 +313,8 @@ theorem closure_image_kaehlerIdeal :
       denseRange_idealFromKaehler A B ⟨z, hz⟩
     obtain ⟨y, hyU, x, rfl⟩ := mem_closure_iff.mp hz_cl
       ((Subtype.val : ideal A B → CompletedTensor A B B) ⁻¹' U)
-      (hU.preimage continuous_subtype_val) hzU
-    exact ⟨toCompletion A B B x, hyU, x.1, x.2, rfl⟩
+      (hU.preimage continuous_subtypeVal) hzU
+    exact ⟨toCompletion A B B x, hyU, x.val, x.property, rfl⟩
 
 end UniversalLift
 
@@ -427,13 +424,13 @@ private theorem fst_completedTensorToSqZero {δ : Derivation A B M} (hδ : Conti
 
 private theorem snd_completedTensorToSqZero_mul_of_mem_left {δ : Derivation A B M}
     (hδ : Continuous δ) (x : CompletedTensor A B B) (z : ideal A B) :
-    (completedTensorToSqZero hδ (x * z.1)).snd =
-      mulRingHom A B x • (completedTensorToSqZero hδ z.1).snd := by
+    (completedTensorToSqZero hδ (x * z.val)).snd =
+      mulRingHom A B x • (completedTensorToSqZero hδ z.val).snd := by
   let _ := TrivSqZeroExt.symmOpModule B M
   have _ := TrivSqZeroExt.isCentralScalar_symmOpModule B M
   rw [map_mul, TrivSqZeroExt.snd_mul, fst_completedTensorToSqZero hδ x,
-    fst_completedTensorToSqZero hδ z.1, mem_ideal_iff.mp z.2]
-  change mulRingHom A B x • (completedTensorToSqZero hδ z.1).snd +
+    fst_completedTensorToSqZero hδ z.val, mem_ideal_iff.mp z.property]
+  change mulRingHom A B x • (completedTensorToSqZero hδ z.val).snd +
     (0 : B) • (completedTensorToSqZero hδ x).snd = _
   rw [zero_smul, add_zero]
 
@@ -455,10 +452,10 @@ subspace topology on `I_{B/A}`. -/
 noncomputable def lift {δ : Derivation A B M} (hδ : Continuous δ) :
     ContinuousKaehlerDifferential A B →ₗ[B] M :=
   liftFromIdeal A B (RingHom.id B)
-    (AddMonoidHom.mk' (fun z : ideal A B ↦ (completedTensorToSqZero hδ z.1).snd) fun z₁ z₂ ↦ by
+    (AddMonoidHom.mk' (fun z : ideal A B ↦ (completedTensorToSqZero hδ z.val).snd) fun z₁ z₂ ↦ by
       let _ := TrivSqZeroExt.symmOpModule B M
       have _ := TrivSqZeroExt.isCentralScalar_symmOpModule B M
-      change (completedTensorToSqZero hδ (z₁.1 + z₂.1)).snd = _
+      change (completedTensorToSqZero hδ (z₁.val + z₂.val)).snd = _
       rw [map_add, TrivSqZeroExt.snd_add])
     (fun b z ↦ by
       simp only [RingHom.id_apply, AddMonoidHom.mk'_apply]
@@ -468,7 +465,7 @@ noncomputable def lift {δ : Derivation A B M} (hδ : Continuous δ) :
       exact snd_completedTensorToSqZero_eq_zero_of_mem_sq hδ hz)
 
 private theorem lift_fromIdeal_eq_snd {δ : Derivation A B M} (hδ : Continuous δ) (z : ideal A B) :
-    lift hδ (fromIdeal A B z) = (completedTensorToSqZero hδ z.1).snd := by
+    lift hδ (fromIdeal A B z) = (completedTensorToSqZero hδ z.val).snd := by
   dsimp only [lift]
   rw [liftFromIdeal_fromIdeal]
   rfl
@@ -482,7 +479,7 @@ theorem continuous_lift_comp_fromIdeal {δ : Derivation A B M} (hδ : Continuous
     funext (lift_fromIdeal_eq_snd hδ)
   rw [heq]
   exact TrivSqZeroExt.continuous_snd.comp
-    ((continuous_completedTensorToSqZero hδ).comp continuous_subtype_val)
+    ((continuous_completedTensorToSqZero hδ).comp continuous_subtypeVal)
 
 /-- `lift hδ` sends `D A B b` to `δ b` for every `b : B`. -/
 @[simp]
@@ -653,7 +650,7 @@ noncomputable def mapCongr (eA : A ≃+* A') (eB : B ≃+* B')
           (f := RingHom.id (CompletedTensor A B B)) continuous_id).mpr ⟨?_, ?_⟩ <;>
           (ext b; simp)
       congr 1; ext
-      exact RingHom.congr_fun hF z.1
+      exact RingHom.congr_fun hF z.val
     right_inv := fun ω' ↦ by
       change mapSemilinear (eA : A →+* A') (eB : B →+* B') hsq heB'
         (mapSemilinear (eA.symm : A' →+* A) (eB.symm : B' →+* B) hsq_symm heB_symm' ω') = ω'
@@ -673,7 +670,7 @@ noncomputable def mapCongr (eA : A ≃+* A') (eB : B ≃+* B')
           (f := RingHom.id (CompletedTensor A' B' B')) continuous_id).mpr ⟨?_, ?_⟩ <;>
           (ext b; simp)
       congr 1; ext
-      exact RingHom.congr_fun hF z.1 }
+      exact RingHom.congr_fun hF z.val }
 
 /-- The forward linear map of `mapCongr eA eB` is
 `ContinuousKaehlerDifferential.mapSemilinear eA eB`. -/
@@ -843,7 +840,7 @@ noncomputable def baseChangeEquivOfEq
   have hIdG : ideal A' B ≤ (ideal A B).comap E.symm.toRingHom := fun _ hw ↦ hmemG hw
   let inv : ContinuousKaehlerDifferential A' B →ₗ[B] ContinuousKaehlerDifferential A B :=
     liftFromIdeal A' B (RingHom.id B)
-      (AddMonoidHom.mk' (fun w : ideal A' B ↦ fromIdeal A B ⟨E.symm w.1, hmemG w.2⟩)
+      (AddMonoidHom.mk' (fun w : ideal A' B ↦ fromIdeal A B ⟨E.symm w.val, hmemG w.property⟩)
         fun w₁ w₂ ↦ by
           rw [← map_add]; congr 1; ext; simp)
       (fun b w ↦ by
@@ -872,14 +869,14 @@ noncomputable def baseChangeEquivOfEq
       dsimp only [inv, fwd]
       rw [liftFromIdeal_fromIdeal, AddMonoidHom.mk'_apply, mapSemilinear_fromIdeal]
       congr 1; ext
-      exact E.apply_symm_apply w.1)
+      exact E.apply_symm_apply w.val)
     (LinearMap.ext fun ω ↦ by
       obtain ⟨z, rfl⟩ := fromIdeal_surjective A B ω
       rw [LinearMap.comp_apply, LinearMap.id_apply]
       dsimp only [inv, fwd]
       rw [mapSemilinear_fromIdeal, liftFromIdeal_fromIdeal, AddMonoidHom.mk'_apply]
       congr 1; ext
-      exact E.symm_apply_apply z.1)
+      exact E.symm_apply_apply z.val)
 
 /-- The underlying `B`-linear map of `baseChangeEquivOfEq` is the canonical base-change map. -/
 @[simp]

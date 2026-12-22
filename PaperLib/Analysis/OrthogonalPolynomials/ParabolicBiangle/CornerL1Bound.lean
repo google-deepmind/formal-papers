@@ -31,6 +31,8 @@ $a > -1$, $b > -1/2$, and $\delta > a + b + 3/2$, proved completely under standa
 
 * W. zu Castell, F. Filbir, and Y. Xu, *Cesàro means of Jacobi expansions on the parabolic
   biangle*, Journal of Approximation Theory 159 (2009), 167–179.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -102,8 +104,7 @@ private lemma lintegral_Ioo_rpow_one_sub {u v : ℝ} (hu : -1 < u) (hv : -1 < v)
       ENNReal.ofReal (jacobiBetaConst u v)⁻¹ := by
   have hi : IntervalIntegrable (fun s : ℝ ↦ s ^ u * (1 - s) ^ v) volume 0 1 := by
     simpa [add_sub_cancel_right] using TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
-      (a := u + 1) (b := v + 1) (by linarith) (by linarith)
-      ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+      (a := u + 1) (b := v + 1) (by linarith) (by linarith) (u := 0) (v := 1)
   have hnn : 0 ≤ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] fun s : ℝ ↦ s ^ u * (1 - s) ^ v :=
     (ae_restrict_mem measurableSet_Ioo).mono fun _ hs ↦
       mul_nonneg (Real.rpow_nonneg hs.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hs.2.le) _)

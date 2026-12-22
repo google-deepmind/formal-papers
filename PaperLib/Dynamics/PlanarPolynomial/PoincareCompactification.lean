@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import TauCeti.RingTheory.MvPolynomial.PoincareLemma
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 
 /-!
 # Planar Polynomial Vector Fields, Pullbacks, Poincaré Compactification, and Root Bounds
@@ -47,6 +48,12 @@ on `MvPolynomial (Fin 2) R` (`X 0` for $x$, `X 1` for $y$) and maps `R × R → 
   `Polynomial.IsRoot.norm_lt_one_add_sum_norm_div_leadingCoeff`,
   `Polynomial.aeval_eq_zero_norm_lt_one_add_sum`: characteristic polynomial, directional blow-ups,
   translations, and Cauchy's $L^1$ root bound.
+
+## References
+
+* Francisco Braun, Paulo Machado, *Poincaré compactifications of pullbacks of parallel vector
+  fields under counterexamples to the real Jacobian conjecture*, arXiv:2610.19360 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -332,7 +332,7 @@ private noncomputable def chooseMatrixLieChartData
   let π : Matrix (Fin n) (Fin n) C →ₗ[C] L.toSubmodule :=
     LinearMap.linearProjOfIsCompl Q L.toSubmodule.subtype Subtype.val_injective
       (by simpa only [Submodule.range_subtype] using hcompl)
-  refine ⟨fun j ↦ (B j : Matrix (Fin n) (Fin n) C), fun j ↦ (B j).2,
+  refine ⟨fun j ↦ (B j : Matrix (Fin n) (Fin n) C), fun j ↦ (B j).property,
     fun j ↦ (B.coord j).comp π, ?_, ?_⟩
   · intro j k; simp only [LinearMap.comp_apply]
     change B.coord j (π (L.toSubmodule.subtype (B k))) = if j = k then 1 else 0

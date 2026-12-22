@@ -35,6 +35,12 @@ tight-edge dual slice bounds, and primal/dual integrality for maximum-weight lef
   `Optimization.witnessHalfFeasible_not_indicator`,
   `Optimization.not_exists_isLeftPerfectMatchingLPFeasible_fin3_fin2`,
   `Optimization.unboundedBelow_leftPerfectDual_fin3_fin2`.
+
+## References
+
+* Yuga Kanaya, Kenjiro Takazawa, *On the Equivalence of the Graph-Structural and
+  Optimization-Based Characterizations of Popular Matchings*, arXiv:2508.00349 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +64,7 @@ def IsLeftPerfectMatching (G : SimpleGraph (U ⊕ V)) (M : G.Subgraph) : Prop :=
 /-- Dual feasibility for the left-perfect bipartite matching LP (`yU` free, `0 ≤ yV`, cover). -/
 def IsLeftPerfectMatchingLPDualFeasible (G : SimpleGraph (U ⊕ V))
     (w : BipartiteEdge G → ℝ) (yU : U → ℝ) (yV : V → ℝ) : Prop :=
-  (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2
+  (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2
 
 section
 variable {G : SimpleGraph (U ⊕ V)} {M : G.Subgraph} {w : BipartiteEdge G → ℝ}
@@ -80,12 +86,12 @@ lemma IsLeftPerfectMatching.inl_mem_verts (hM : IsLeftPerfectMatching G M) (u : 
 lemma isLeftPerfectMatchingLPDualFeasible_def (G : SimpleGraph (U ⊕ V))
     (w : BipartiteEdge G → ℝ) (yU : U → ℝ) (yV : V → ℝ) :
     IsLeftPerfectMatchingLPDualFeasible G w yU yV =
-      ((∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2) := by
+      ((∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2) := by
   rw [IsLeftPerfectMatchingLPDualFeasible]
 
 lemma isLeftPerfectMatchingLPDualFeasible_iff :
     IsLeftPerfectMatchingLPDualFeasible G w yU yV ↔
-      (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.1.1 + yV e.1.2 := by
+      (∀ v, 0 ≤ yV v) ∧ ∀ e : BipartiteEdge G, w e ≤ yU e.val.1 + yV e.val.2 := by
   rw [isLeftPerfectMatchingLPDualFeasible_def]
 
 lemma IsLeftPerfectMatchingLPDualFeasible.nonneg_right
@@ -93,7 +99,7 @@ lemma IsLeftPerfectMatchingLPDualFeasible.nonneg_right
 
 lemma IsLeftPerfectMatchingLPDualFeasible.le_add
     (hy : IsLeftPerfectMatchingLPDualFeasible G w yU yV) (e : BipartiteEdge G) :
-    w e ≤ yU e.1.1 + yV e.1.2 := hy.2 e
+    w e ≤ yU e.val.1 + yV e.val.2 := hy.2 e
 end
 
 end LeftPerfectDefs
@@ -163,8 +169,8 @@ theorem card_le_card_of_isLeftPerfectMatchingLPFeasible
 lemma isLeftPerfectMatchingLPFeasible_iff_sum_edge [Fintype (BipartiteEdge G)]
     [DecidableEq U] [DecidableEq V] :
     IsLeftPerfectMatchingLPFeasible G x ↔
-      (∀ e, 0 ≤ x e) ∧ (∀ u, (∑ e : BipartiteEdge G, if e.1.1 = u then x e else 0) = 1) ∧
-        (∀ v, (∑ e : BipartiteEdge G, if e.1.2 = v then x e else 0) ≤ 1) := by
+      (∀ e, 0 ≤ x e) ∧ (∀ u, (∑ e : BipartiteEdge G, if e.val.1 = u then x e else 0) = 1) ∧
+        (∀ v, (∑ e : BipartiteEdge G, if e.val.2 = v then x e else 0) ≤ 1) := by
   simp only [isLeftPerfectMatchingLPFeasible_iff, leftIncidentSum_eq_sum, rightIncidentSum_eq_sum]
 
 lemma isLeftPerfectMatchingLPPrimalOptimal_def (G : SimpleGraph (U ⊕ V))
@@ -218,7 +224,7 @@ theorem leftPerfectMatchingLP_dualObj_sub_primalObj_eq {G : SimpleGraph (U ⊕ V
     (w : BipartiteEdge G → ℝ) {x : BipartiteEdge G → ℝ} (hx : ∀ u, leftIncidentSum G x u = 1)
     (yU : U → ℝ) (yV : V → ℝ) :
     dualCoverObj yU yV - matchingWeight w x =
-      matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x +
+      matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x +
         ∑ v : V, (1 - rightIncidentSum G x v) * yV v := by
   have hgap := bipartiteMatchingLP_dualObj_sub_primalObj_eq w x yU yV
   have hL : ∑ u : U, (1 - leftIncidentSum G x u) * yU u = 0 :=
@@ -233,7 +239,7 @@ theorem leftPerfectMatchingLP_weak_duality {G : SimpleGraph (U ⊕ V)} {w x : Bi
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
   have hgap := leftPerfectMatchingLP_dualObj_sub_primalObj_eq w hx.sum_left_eq yU yV
-  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x := by
+  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x := by
     rw [matchingWeight_eq_sum]
     exact Finset.sum_nonneg fun e _ ↦ mul_nonneg (sub_nonneg.mpr (hy.le_add e)) (hx.nonneg e)
   have ht2 : 0 ≤ ∑ v : V, (1 - rightIncidentSum G x v) * yV v :=
@@ -246,11 +252,11 @@ theorem leftPerfectMatchingLP_complementary_slackness_iff {G : SimpleGraph (U �
     (hx : IsLeftPerfectMatchingLPFeasible G x)
     (hy : IsLeftPerfectMatchingLPDualFeasible G w yU yV) :
     matchingWeight w x = dualCoverObj yU yV ↔
-      (∀ e : BipartiteEdge G, (yU e.1.1 + yV e.1.2 - w e) * x e = 0) ∧
+      (∀ e : BipartiteEdge G, (yU e.val.1 + yV e.val.2 - w e) * x e = 0) ∧
         (∀ v, (1 - rightIncidentSum G x v) * yV v = 0) := by
   classical
   let _ := Fintype.ofFinite (BipartiteEdge G)
-  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.1.1 + yV e.1.2 - w e) x := by
+  have ht1 : 0 ≤ matchingWeight (fun e ↦ yU e.val.1 + yV e.val.2 - w e) x := by
     rw [matchingWeight_eq_sum]
     exact Finset.sum_nonneg fun e _ ↦ mul_nonneg (sub_nonneg.mpr (hy.le_add e)) (hx.nonneg e)
   have ht2 : 0 ≤ ∑ v : V, (1 - rightIncidentSum G x v) * yV v :=
@@ -311,8 +317,8 @@ theorem isLeftPerfectMatching_matchingSubgraphOfIndicator {G : SimpleGraph (U �
     rw [leftIncidentSum_eq_sum]; refine Finset.sum_eq_zero fun e _ ↦ ?_
     split_ifs with hu
     · refine (hbin e).elim id fun h1 ↦ False.elim (hnot
-        ((mem_verts_matchingSubgraphOfIndicator_inl_iff x u).mpr ⟨e.1.2, hu ▸ e.2, ?_⟩))
-      have he : (⟨(u, e.1.2), hu ▸ e.2⟩ : BipartiteEdge G) = e :=
+        ((mem_verts_matchingSubgraphOfIndicator_inl_iff x u).mpr ⟨e.val.2, hu ▸ e.property, ?_⟩))
+      have he : (⟨(u, e.val.2), hu ▸ e.property⟩ : BipartiteEdge G) = e :=
         Subtype.ext (Prod.ext hu.symm rfl)
       rwa [he]
     · rfl
@@ -337,25 +343,26 @@ noncomputable def leftPerfectMatchingSubgraphEquivBinaryFeasible {G : SimpleGrap
     {M : G.Subgraph // IsLeftPerfectMatching G M} ≃
       {x : BipartiteEdge G → ℝ //
         IsLeftPerfectMatchingLPFeasible G x ∧ ∀ e, x e = 0 ∨ x e = 1} where
-  toFun M := ⟨matchingIndicator G M.1,
-    isLeftPerfectMatchingLPFeasible_matchingIndicator hG M.2, matchingIndicator_zero_or_one G M.1⟩
-  invFun x := ⟨matchingSubgraphOfIndicator G x.1,
-    isLeftPerfectMatching_matchingSubgraphOfIndicator x.2.1 x.2.2⟩
-  left_inv M := Subtype.ext (matchingSubgraphOfIndicator_matchingIndicator hG M.2.isMatching)
-  right_inv x := Subtype.ext (matchingIndicator_matchingSubgraphOfIndicator x.2.2)
+  toFun M := ⟨matchingIndicator G M.val,
+    isLeftPerfectMatchingLPFeasible_matchingIndicator hG M.property, matchingIndicator_zero_or_one
+        G M.val⟩
+  invFun x := ⟨matchingSubgraphOfIndicator G x.val,
+    isLeftPerfectMatching_matchingSubgraphOfIndicator x.property.1 x.property.2⟩
+  left_inv M := Subtype.ext (matchingSubgraphOfIndicator_matchingIndicator hG M.property.isMatching)
+  right_inv x := Subtype.ext (matchingIndicator_matchingSubgraphOfIndicator x.property.2)
 
 @[simp] lemma leftPerfectMatchingSubgraphEquivBinaryFeasible_apply {G : SimpleGraph (U ⊕ V)}
     (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr))
     (M : {M : G.Subgraph // IsLeftPerfectMatching G M}) :
-    (leftPerfectMatchingSubgraphEquivBinaryFeasible hG M).1 = matchingIndicator G M.1 := by
+    (leftPerfectMatchingSubgraphEquivBinaryFeasible hG M).val = matchingIndicator G M.val := by
   rw [leftPerfectMatchingSubgraphEquivBinaryFeasible]; rfl
 
 @[simp] lemma leftPerfectMatchingSubgraphEquivBinaryFeasible_symm_apply
     {G : SimpleGraph (U ⊕ V)} (hG : G.IsBipartiteWith (Set.range Sum.inl) (Set.range Sum.inr))
     (x : {x : BipartiteEdge G → ℝ //
       IsLeftPerfectMatchingLPFeasible G x ∧ ∀ e, x e = 0 ∨ x e = 1}) :
-    ((leftPerfectMatchingSubgraphEquivBinaryFeasible hG).symm x).1 =
-      matchingSubgraphOfIndicator G x.1 := by
+    ((leftPerfectMatchingSubgraphEquivBinaryFeasible hG).symm x).val =
+      matchingSubgraphOfIndicator G x.val := by
   rw [leftPerfectMatchingSubgraphEquivBinaryFeasible]; rfl
 
 private lemma leftPerfectMatchingFeasible_eq_box_inter
@@ -372,7 +379,7 @@ private lemma leftPerfectMatchingFeasible_eq_box_inter
     Int.cast_one, Sum.forall, Sum.elim_inl, Sum.elim_inr,
     bipartiteIncidenceMatrix_map_mulVec_inl, bipartiteIncidenceMatrix_map_mulVec_inr]
   refine ⟨fun ⟨hnn, hL, hR⟩ ↦
-      ⟨hnn, fun e ↦ (apply_le_leftIncidentSum hnn e).trans (hL e.1.1).le,
+      ⟨hnn, fun e ↦ (apply_le_leftIncidentSum hnn e).trans (hL e.val.1).le,
         ⟨fun u ↦ (hL u).ge, fun v ↦ rightIncidentSum_nonneg hnn v⟩, fun u ↦ (hL u).le, hR⟩,
     fun ⟨hnn, _, ⟨hLge, _⟩, hLle, hR⟩ ↦ ⟨hnn, fun u ↦ le_antisymm (hLle u) (hLge u), hR⟩⟩
 
@@ -391,9 +398,9 @@ private noncomputable def leftPerfectDualMatrix (G : SimpleGraph (U ⊕ V)) :
   let _ := Classical.decEq U; let _ := Classical.decEq V
   Matrix.of fun e r ↦
     match r with
-    | .inl (.inl u) => if e.1.1 = u then 1 else 0
-    | .inl (.inr u) => if e.1.1 = u then -1 else 0
-    | .inr v => if e.1.2 = v then 1 else 0
+    | .inl (.inl u) => if e.val.1 = u then 1 else 0
+    | .inl (.inr u) => if e.val.1 = u then -1 else 0
+    | .inr v => if e.val.2 = v then 1 else 0
 
 private def leftPerfectDualCost (U V : Type*) : (U ⊕ U) ⊕ V → ℝ :=
   Sum.elim (Sum.elim 1 (-1)) 1
@@ -401,18 +408,18 @@ private def leftPerfectDualCost (U V : Type*) : (U ⊕ U) ⊕ V → ℝ :=
 private lemma leftPerfectDualMatrix_mulVec (G : SimpleGraph (U ⊕ V))
     (z : (U ⊕ U) ⊕ V → ℝ) (e : BipartiteEdge G) :
     (leftPerfectDualMatrix G *ᵥ z) e =
-      (z (.inl (.inl e.1.1)) - z (.inl (.inr e.1.1))) + z (.inr e.1.2) := by
+      (z (.inl (.inl e.val.1)) - z (.inl (.inr e.val.1))) + z (.inr e.val.2) := by
   classical
   simp only [leftPerfectDualMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply,
     Fintype.sum_sum_type]
-  have h1 : (∑ u : U, (if e.1.1 = u then (1 : ℝ) else 0) * z (.inl (.inl u))) =
-      z (.inl (.inl e.1.1)) := by
-    rw [Finset.sum_eq_single e.1.1] <;> simp (config := { contextual := true }) [eq_comm]
-  have h2 : (∑ u : U, (if e.1.1 = u then (-1 : ℝ) else 0) * z (.inl (.inr u))) =
-      -z (.inl (.inr e.1.1)) := by
-    rw [Finset.sum_eq_single e.1.1] <;> simp (config := { contextual := true }) [eq_comm]
-  have h3 : (∑ v : V, (if e.1.2 = v then (1 : ℝ) else 0) * z (.inr v)) = z (.inr e.1.2) := by
-    rw [Finset.sum_eq_single e.1.2] <;> simp (config := { contextual := true }) [eq_comm]
+  have h1 : (∑ u : U, (if e.val.1 = u then (1 : ℝ) else 0) * z (.inl (.inl u))) =
+      z (.inl (.inl e.val.1)) := by
+    rw [Finset.sum_eq_single e.val.1] <;> simp (config := { contextual := true }) [eq_comm]
+  have h2 : (∑ u : U, (if e.val.1 = u then (-1 : ℝ) else 0) * z (.inl (.inr u))) =
+      -z (.inl (.inr e.val.1)) := by
+    rw [Finset.sum_eq_single e.val.1] <;> simp (config := { contextual := true }) [eq_comm]
+  have h3 : (∑ v : V, (if e.val.2 = v then (1 : ℝ) else 0) * z (.inr v)) = z (.inr e.val.2) := by
+    rw [Finset.sum_eq_single e.val.2] <;> simp (config := { contextual := true }) [eq_comm]
   rw [h1, h2, h3]; ring
 
 private lemma leftPerfectDualCost_dotProduct (z : (U ⊕ U) ⊕ V → ℝ) :
@@ -629,7 +636,7 @@ private lemma exists_bounded_dual_slice_minimizer
       dualCoverObj p.1 p.2 ≤ optVal ∧ ∀ v, p.2 v ≤ yV₀ v}
   have hS_closed : IsClosed S := by
     have hS_eq : S = {p : (U → ℝ) × (V → ℝ) | ∀ v, 0 ≤ p.2 v} ∩
-        {p : (U → ℝ) × (V → ℝ) | ∀ e : BipartiteEdge G, w e ≤ p.1 e.1.1 + p.2 e.1.2} ∩
+        {p : (U → ℝ) × (V → ℝ) | ∀ e : BipartiteEdge G, w e ≤ p.1 e.val.1 + p.2 e.val.2} ∩
         {p : (U → ℝ) × (V → ℝ) | dualCoverObj p.1 p.2 ≤ optVal} ∩
         {p : (U → ℝ) × (V → ℝ) | ∀ v, p.2 v ≤ yV₀ v} := by
       ext ⟨yU, yV⟩; simp [S, isLeftPerfectMatchingLPDualFeasible_iff, and_assoc]
@@ -638,7 +645,7 @@ private lemma exists_bounded_dual_slice_minimizer
       simp only [Set.ofPred_forall]
       exact isClosed_iInter fun v ↦ isClosed_le continuous_const (by fun_prop)
     have h2 : IsClosed {p : (U → ℝ) × (V → ℝ) |
-        ∀ e : BipartiteEdge G, w e ≤ p.1 e.1.1 + p.2 e.1.2} := by
+        ∀ e : BipartiteEdge G, w e ≤ p.1 e.val.1 + p.2 e.val.2} := by
       simp only [Set.ofPred_forall]
       exact isClosed_iInter fun e ↦ isClosed_le continuous_const (by fun_prop)
     have h3 : IsClosed {p : (U → ℝ) × (V → ℝ) | dualCoverObj p.1 p.2 ≤ optVal} :=
@@ -651,7 +658,7 @@ private lemma exists_bounded_dual_slice_minimizer
       (Set.pi Set.univ fun v : V ↦ Set.Icc 0 (yV₀ v)) := by
     rintro ⟨yU, yV⟩ ⟨hy_feas, hy_obj, hy_le⟩
     have hL_all : ∀ u' : U, L ≤ yU u' := fun u' ↦ by
-      have hex_e : ∃ e : BipartiteEdge G, e.1.1 = u' := by
+      have hex_e : ∃ e : BipartiteEdge G, e.val.1 = u' := by
         by_contra hno; push Not at hno
         have h0 : leftIncidentSum G x u' = 0 := by
           rw [leftIncidentSum_eq_sum]
@@ -660,7 +667,7 @@ private lemma exists_bounded_dual_slice_minimizer
       obtain ⟨e, heu⟩ := hex_e
       have hwe := hy_feas.le_add e; rw [heu] at hwe
       have hCw : -C ≤ w e := neg_le_of_abs_le (hC_ge e)
-      have hv_sum : yV e.1.2 ≤ ∑ v : V, yV₀ v := (hy_le e.1.2).trans
+      have hv_sum : yV e.val.2 ≤ ∑ v : V, yV₀ v := (hy_le e.val.2).trans
         (Finset.single_le_sum (fun v _ ↦ hy₀.feasible.nonneg_right v) (Finset.mem_univ _))
       linarith
     refine ⟨fun u _ ↦ ⟨hL_all u, ?_⟩, fun v _ ↦ ⟨hy_feas.nonneg_right v, hy_le v⟩⟩
@@ -727,30 +734,31 @@ theorem exists_bounded_isLeftPerfectMatchingLPDualOptimal
     have hB_pos : ∀ v ∈ B, 0 < yV v := fun v hv ↦
       lt_of_le_of_ne (hy.feasible.nonneg_right v) (Ne.symm (hno v hv))
     let F_B : Finset V := Finset.univ.filter (· ∈ B)
-    let F_E : Finset (BipartiteEdge G) := Finset.univ.filter (fun e ↦ e.1.1 ∉ A ∧ e.1.2 ∈ B)
+    let F_E : Finset (BipartiteEdge G) := Finset.univ.filter (fun e ↦ e.val.1 ∉ A ∧ e.val.2 ∈ B)
     have hFB_ne : F_B.Nonempty := ⟨v₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, .refl⟩⟩
     let ε₁ : ℝ := F_B.inf' hFB_ne yV
     let ε : ℝ := if hE : F_E.Nonempty then
-      min ε₁ (F_E.inf' hE (fun e ↦ yU e.1.1 + yV e.1.2 - w e)) else ε₁
+      min ε₁ (F_E.inf' hE (fun e ↦ yU e.val.1 + yV e.val.2 - w e)) else ε₁
     have hε₁_pos : 0 < ε₁ := by
       obtain ⟨v₁, hv₁, hv₁_eq⟩ := Finset.exists_mem_eq_inf' hFB_ne yV
       dsimp [ε₁]; rw [hv₁_eq]; exact hB_pos v₁ (Finset.mem_filter.mp hv₁).2
     have hε_pos : 0 < ε := by
       dsimp [ε]; split_ifs with hE
       · refine lt_min hε₁_pos ?_
-        obtain ⟨e₁, he₁, he₁_eq⟩ := Finset.exists_mem_eq_inf' hE (fun e ↦ yU e.1.1 + yV e.1.2 - w e)
+        obtain ⟨e₁, he₁, he₁_eq⟩ :=
+            Finset.exists_mem_eq_inf' hE (fun e ↦ yU e.val.1 + yV e.val.2 - w e)
         rw [he₁_eq]; have he₁_m := (Finset.mem_filter.mp he₁).2
         refine lt_of_le_of_ne (sub_nonneg.mpr (hy.feasible.le_add e₁)) fun h0 ↦ he₁_m.1 ?_
-        exact ⟨e₁.1.2, he₁_m.2, e₁.2, by linarith⟩
+        exact ⟨e₁.val.2, he₁_m.2, e₁.property, by linarith⟩
       · exact hε₁_pos
     have hε_le_yV : ∀ v ∈ B, ε ≤ yV v := fun v hv ↦ by
       have hle₁ : ε₁ ≤ yV v := Finset.inf'_le yV (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩)
       dsimp [ε]; split_ifs <;> [exact (min_le_left _ _).trans hle₁; exact hle₁]
-    have hε_le_slack : ∀ e : BipartiteEdge G, e.1.1 ∉ A → e.1.2 ∈ B →
-        ε ≤ yU e.1.1 + yV e.1.2 - w e := fun e hu hv ↦ by
+    have hε_le_slack : ∀ e : BipartiteEdge G, e.val.1 ∉ A → e.val.2 ∈ B →
+        ε ≤ yU e.val.1 + yV e.val.2 - w e := fun e hu hv ↦ by
       have he_f : e ∈ F_E := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu, hv⟩
       dsimp [ε]; rw [dite_eq_left ⟨e, he_f⟩]
-      exact (min_le_right _ _).trans (Finset.inf'_le (fun e ↦ yU e.1.1 + yV e.1.2 - w e) he_f)
+      exact (min_le_right _ _).trans (Finset.inf'_le (fun e ↦ yU e.val.1 + yV e.val.2 - w e) he_f)
     let yU' : U → ℝ := fun u ↦ if u ∈ A then yU u + ε else yU u
     let yV' : V → ℝ := fun v ↦ if v ∈ B then yV v - ε else yV v
     have hy'_feas : IsLeftPerfectMatchingLPDualFeasible G w yU' yV' := by
@@ -758,7 +766,7 @@ theorem exists_bounded_isLeftPerfectMatchingLPDualOptimal
       · dsimp [yV']; split_ifs with hv
         · exact sub_nonneg.mpr (hε_le_yV v hv)
         · exact hy.feasible.nonneg_right v
-      · by_cases hu : e.1.1 ∈ A <;> by_cases hv : e.1.2 ∈ B <;>
+      · by_cases hu : e.val.1 ∈ A <;> by_cases hv : e.val.2 ∈ B <;>
           simp only [yU', yV', hu, hv, ↓reduceIte]
         · linarith [hy.feasible.le_add e]
         · linarith [hy.feasible.le_add e]
@@ -776,15 +784,17 @@ theorem exists_bounded_isLeftPerfectMatchingLPDualOptimal
         have hv_cs := hcs.2 v; simp only [Nat.cast_one]; nlinarith
       have hAB : ∑ u ∈ F_A, leftIncidentSum G x u ≤ ∑ v ∈ F_B, rightIncidentSum G x v := by
         simp_rw [leftIncidentSum_eq_sum, rightIncidentSum_eq_sum]
-        rw [sum_filter_eq_sum_edges (· ∈ A) (fun e : BipartiteEdge G ↦ e.1.1),
-          sum_filter_eq_sum_edges (· ∈ B) (fun e : BipartiteEdge G ↦ e.1.2)]
+        rw [sum_filter_eq_sum_edges (· ∈ A) (fun e : BipartiteEdge G ↦ e.val.1),
+          sum_filter_eq_sum_edges (· ∈ B) (fun e : BipartiteEdge G ↦ e.val.2)]
         refine Finset.sum_le_sum fun e _ ↦ ?_
-        by_cases heA : e.1.1 ∈ A <;> by_cases heB : e.1.2 ∈ B <;> simp only [heA, heB, ↓reduceIte]
+        by_cases heA : e.val.1 ∈ A <;> by_cases heB : e.val.2 ∈ B <;> simp only [heA, heB,
+            ↓reduceIte]
         · exact le_rfl
         · rcases (hx.feasible.nonneg e).eq_or_lt with hx0 | hxpos
           · rw [← hx0]
           · obtain ⟨v₁, hv₁B, h₁, htight⟩ := heA
-            exact absurd (Relation.ReflTransGen.tail hv₁B ⟨e.1.1, h₁, e.2, htight, hxpos⟩) heB
+            exact absurd (Relation.ReflTransGen.tail hv₁B ⟨e.val.1, h₁, e.property, htight,
+                hxpos⟩) heB
         · exact hx.feasible.nonneg e
         · exact le_rfl
       exact_mod_cast (by linarith : (F_A.card : ℝ) ≤ F_B.card)
@@ -830,19 +840,19 @@ theorem exists_bounded_isLeftPerfectMatchingLPDualOptimal
       rw [hv_end, sub_zero] at hle_top
       exact hle_top.trans_eq (by push_cast; ring)
   refine ⟨yU, yV, C, hC_nn, hC_geZ, hy, fun u ↦ ?_, hyV_bnd⟩
-  have hex_pos : ∃ e : BipartiteEdge G, e.1.1 = u ∧ 0 < x e := by
+  have hex_pos : ∃ e : BipartiteEdge G, e.val.1 = u ∧ 0 < x e := by
     by_contra hno; push Not at hno
     have h0 : leftIncidentSum G x u = 0 := by
       rw [leftIncidentSum_eq_sum]; refine Finset.sum_eq_zero fun e _ ↦ ?_
       split_ifs with hu <;> [exact le_antisymm (hno e hu) (hx.feasible.nonneg e); rfl]
     linarith [hx.feasible.sum_left_eq u]
   obtain ⟨e, rfl, hxpos⟩ := hex_pos
-  have hweq : w e = yU e.1.1 + yV e.1.2 := by
+  have hweq : w e = yU e.val.1 + yV e.val.2 := by
     rcases mul_eq_zero.mp (hcs.1 e) with h0 | h0 <;> linarith
   have hw_lo : -(C : ℝ) ≤ w e := neg_le_of_abs_le (hC_ge e)
   have hw_hi : w e ≤ (C : ℝ) := (le_abs_self _).trans (hC_ge e)
-  have hv1 : 0 ≤ yV e.1.2 := (hyV_bnd e.1.2).1
-  have hv2 : yV e.1.2 ≤ 2 * (Fintype.card V : ℝ) * (C : ℝ) := by simpa using (hyV_bnd e.1.2).2
+  have hv1 : 0 ≤ yV e.val.2 := (hyV_bnd e.val.2).1
+  have hv2 : yV e.val.2 ≤ 2 * (Fintype.card V : ℝ) * (C : ℝ) := by simpa using (hyV_bnd e.val.2).2
   refine ⟨?_, by linarith⟩
   push_cast; linarith
 
@@ -913,12 +923,12 @@ theorem witnessBipartiteGraph_isBipartiteWith :
 
 /-- Negative integer edge weights on `witnessBipartiteGraph`. -/
 def witnessNegWeights : BipartiteEdge witnessBipartiteGraph → ℤ := fun e ↦
-  match e.1.1, e.1.2 with
+  match e.val.1, e.val.2 with
   | 0, 0 => -1 | 0, 1 => -5 | 1, 0 => -1 | 1, 1 => -2 | _, _ => -10
 
 /-- Positive integer edge weights on `witnessBipartiteGraph`. -/
 def witnessPosWeights : BipartiteEdge witnessBipartiteGraph → ℤ := fun e ↦
-  match e.1.1, e.1.2 with
+  match e.val.1, e.val.2 with
   | 0, 0 => 8 | 0, 1 => 9 | 1, 0 => 6 | 1, 1 => 10 | _, _ => 1
 
 /-- Left-perfect matching `{(0, 0), (1, 1)}` on `witnessBipartiteGraph`. -/
@@ -1047,7 +1057,7 @@ theorem witnessPosWeights_primal_dual_witness :
 
 /-- Fractional feasible point on `witnessBipartiteGraph` not equal to any matching indicator. -/
 theorem witnessHalfFeasible_not_indicator :
-    let x : BipartiteEdge witnessBipartiteGraph → ℝ := fun e ↦ if e.1.2 = 2 then 0 else 1 / 2
+    let x : BipartiteEdge witnessBipartiteGraph → ℝ := fun e ↦ if e.val.2 = 2 then 0 else 1 / 2
     IsLeftPerfectMatchingLPFeasible witnessBipartiteGraph x ∧
       IsBipartiteMatchingLPFeasible witnessBipartiteGraph x ∧
       ∀ M : witnessBipartiteGraph.Subgraph, matchingIndicator witnessBipartiteGraph M ≠ x := by

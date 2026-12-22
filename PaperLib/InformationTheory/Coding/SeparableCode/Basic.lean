@@ -82,6 +82,8 @@ codes, and $q$-ary $B_2$ codes on canonical Hamming spaces `ι → α` and `ι �
   Des. Codes Cryptogr. 88 (2020), DOI `10.1007/s10623-020-00809-9`.
 * M. Fernandez, J. Livieratos, and S. Martín, *Frameproof codes, separable codes and $B_2$ codes:
   Bounds and constructions*, Cryptogr. Commun. (2023), DOI `10.1007/s12095-023-00682-y`.
+* Stefano Della Fiore, Marco Dalai, *A note on $\overline{2}$-separable codes and $B_2$ codes*,
+  arXiv:2106.13196 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,13 +217,13 @@ theorem isFrameproofCode_iff_tuple {C : Set (ι → α)} {t : ℕ} (ht : 1 ≤ t
     exact ⟨i, fun r ↦ hi (w r) (Finset.mem_image_of_mem w (Finset.mem_univ r))⟩
   · let e : Fin P.card ≃ P := P.equivFin.symm
     let p₀ : P := e ⟨0, h1⟩
-    let w : Fin t → ι → α := fun r ↦ if hr : r.1 < P.card then (e ⟨r.1, hr⟩).1 else p₀.1
+    let w : Fin t → ι → α := fun r ↦ if hr : r.val < P.card then (e ⟨r.val, hr⟩).val else p₀.val
     have hwP : ∀ r : Fin t, w r ∈ P := by
       intro r
       dsimp only [w]
       split_ifs with hr
-      · exact (e ⟨r.1, hr⟩).2
-      · exact p₀.2
+      · exact (e ⟨r.val, hr⟩).property
+      · exact p₀.property
     have hwC : ∀ r : Fin t, w r ∈ C := fun r ↦ hPC (hwP r)
     have hcw : ∀ r : Fin t, c ≠ w r := by
       intro r hcr
@@ -229,10 +231,10 @@ theorem isFrameproofCode_iff_tuple {C : Set (ι → α)} {t : ℕ} (ht : 1 ≤ t
     obtain ⟨i, hi⟩ := hC w hwC c hc hcw
     refine ⟨i, fun x hx ↦ ?_⟩
     let k : Fin P.card := e.symm ⟨x, hx⟩
-    let r : Fin t := ⟨k.1, lt_of_lt_of_le k.2 hle⟩
+    let r : Fin t := ⟨k.val, lt_of_lt_of_le k.isLt hle⟩
     have hwr : w r = x := by
-      have hk : (e k).1 = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
-      simpa [w, r, k.2] using hk
+      have hk : (e k).val = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
+      simpa [w, r, k.isLt] using hk
     exact hwr ▸ hi r
 
 /-- The empty code is $t$-frameproof for every `t`. -/
@@ -352,17 +354,17 @@ theorem isSeparableCode_iff_indexed {C : Set (ι → α)} {t : ℕ} :
       (hc₁.symm ▸ hk₁) (hc₁.symm ▸ hkt) (hc₂.symm ▸ hm₁) (hc₂.symm ▸ hmt) hneF
   · let e₁ : Fin C₁.card ≃ C₁ := C₁.equivFin.symm
     let e₂ : Fin C₂.card ≃ C₂ := C₂.equivFin.symm
-    let u : Fin C₁.card ↪ ι → α := ⟨fun r ↦ (e₁ r).1, fun _ _ h ↦ e₁.injective (Subtype.ext h)⟩
-    let v : Fin C₂.card ↪ ι → α := ⟨fun s ↦ (e₂ s).1, fun _ _ h ↦ e₂.injective (Subtype.ext h)⟩
+    let u : Fin C₁.card ↪ ι → α := ⟨fun r ↦ (e₁ r).val, fun _ _ h ↦ e₁.injective (Subtype.ext h)⟩
+    let v : Fin C₂.card ↪ ι → α := ⟨fun s ↦ (e₂ s).val, fun _ _ h ↦ e₂.injective (Subtype.ext h)⟩
     have hu : Set.range u = (C₁ : Set (ι → α)) := by
       ext x
       simp only [u, Set.mem_range, Finset.mem_coe]
-      exact ⟨by rintro ⟨r, rfl⟩; exact (e₁ r).2,
+      exact ⟨by rintro ⟨r, rfl⟩; exact (e₁ r).property,
         fun hx ↦ ⟨e₁.symm ⟨x, hx⟩, congrArg Subtype.val (e₁.apply_symm_apply ⟨x, hx⟩)⟩⟩
     have hv : Set.range v = (C₂ : Set (ι → α)) := by
       ext x
       simp only [v, Set.mem_range, Finset.mem_coe]
-      exact ⟨by rintro ⟨s, rfl⟩; exact (e₂ s).2,
+      exact ⟨by rintro ⟨s, rfl⟩; exact (e₂ s).property,
         fun hx ↦ ⟨e₂.symm ⟨x, hx⟩, congrArg Subtype.val (e₂.apply_symm_apply ⟨x, hx⟩)⟩⟩
     have huv : Set.range u ≠ Set.range v := by
       rw [hu, hv]
@@ -498,7 +500,7 @@ theorem card_le_sum_pow_of_isFrameproofCode {t : ℕ} (ht : 1 ≤ t) (B : Fin t 
     exact hi r (hwB r i hr).symm
   have hUcard : ∀ r : Fin t, (U r).card ≤ Fintype.card α ^ (B r).card := by
     intro r
-    let f : (ι → α) → (B r → α) := fun c j ↦ c j.1
+    let f : (ι → α) → (B r → α) := fun c j ↦ c j.val
     have hinj : Set.InjOn f (U r : Set (ι → α)) := by
       intro c₁ hc₁ c₂ hc₂ hfc
       simp only [Finset.mem_coe, U, Finset.mem_filter] at hc₁ hc₂
@@ -528,21 +530,21 @@ theorem card_le_mul_pow_ceil_of_isFrameproofCode {n t : ℕ} (ht : 1 ≤ t)
     · have : IsEmpty (Fin n → α) := ⟨fun c ↦ isEmptyElim (c ⟨0, hn⟩)⟩
       rw [Finset.eq_empty_of_isEmpty C, Finset.card_empty]
       exact Nat.zero_le _
-  · let B : Fin t → Finset (Fin n) := fun r ↦ Finset.univ.filter fun i : Fin n ↦ i.1 % t = r.1
+  · let B : Fin t → Finset (Fin n) := fun r ↦ Finset.univ.filter fun i : Fin n ↦ i.val % t = r.val
     have hcov : ∀ i : Fin n, ∃ r : Fin t, i ∈ B r := fun i ↦
-      ⟨⟨i.1 % t, Nat.mod_lt i.1 ht⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
+      ⟨⟨i.val % t, Nat.mod_lt i.val ht⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
     have hBcard : ∀ r : Fin t, (B r).card ≤ (n + t - 1) / t := by
       intro r
-      let g : Fin n → ℕ := fun i ↦ i.1 / t
+      let g : Fin n → ℕ := fun i ↦ i.val / t
       have hmaps : Set.MapsTo g (B r : Set (Fin n)) (Finset.range ((n + t - 1) / t)) := by
         intro i hi
         simp only [Finset.mem_coe, B, Finset.mem_filter, Finset.mem_univ, true_and] at hi
         rw [Finset.mem_coe, Finset.mem_range]
-        have hlt : t * (i.1 / t) < n := by
-          have hdiv := Nat.div_add_mod i.1 t
+        have hlt : t * (i.val / t) < n := by
+          have hdiv := Nat.div_add_mod i.val t
           omega
-        have hmul : (i.1 / t + 1) * t ≤ n + t - 1 := by
-          have : t * (i.1 / t) + t ≤ n + t - 1 := by omega
+        have hmul : (i.val / t + 1) * t ≤ n + t - 1 := by
+          have : t * (i.val / t) + t ≤ n + t - 1 := by omega
           linarith
         exact Nat.lt_of_succ_le ((Nat.le_div_iff_mul_le ht).mpr hmul)
       have hinj : Set.InjOn g (B r : Set (Fin n)) := by
@@ -550,7 +552,7 @@ theorem card_le_mul_pow_ceil_of_isFrameproofCode {n t : ℕ} (ht : 1 ≤ t)
         simp only [Finset.mem_coe, B, Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
         dsimp only [g] at hij
         apply Fin.ext
-        rw [← Nat.div_add_mod i.1 t, ← Nat.div_add_mod j.1 t, hij, hi, hj]
+        rw [← Nat.div_add_mod i.val t, ← Nat.div_add_mod j.val t, hij, hi, hj]
       exact (Finset.card_le_card_of_injOn g hmaps hinj).trans_eq (Finset.card_range _)
     calc
       C.card ≤ ∑ r : Fin t, Fintype.card α ^ (B r).card :=

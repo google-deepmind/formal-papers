@@ -60,9 +60,11 @@ theorem locallyBrownianIntegrable_stochasticExp_mul (hW : IsFilteredPreBrownianR
   refine ⟨hpred, ?_⟩
   filter_upwards [hW.ae_continuous_stochasticExp hc hH, hH.ae_memLp] with ω hcont hmem T
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hcont.continuousOn
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [show Ioc (0 : ℝ) ↑T = Ioc ((0 : ℝ≥0) : ℝ) ↑T from rfl,
+    Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ H s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hmem T
+    simpa only [show Ioc (0 : ℝ) ↑T = Ioc ((0 : ℝ≥0) : ℝ) ↑T from rfl,
+      Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using hmem T
   refine (hmem'.const_mul C).mono
     (((hpred.mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
@@ -260,7 +262,8 @@ private lemma brownianIntegrable_indicator_Ioc_mul {Ω : Type*} {mΩ : Measurabl
       obtain rfl : j = 0 := by omega
       simpa only [↓reduceIte] using hξ_sm)
   refine ⟨hG_pred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [show Ioc (0 : ℝ) ↑T = Ioc ((0 : ℝ≥0) : ℝ) ↑T from rfl,
+    Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hdom : MemLp (fun p : ℝ≥0 × Ω ↦ K * S p.2) 2 ((timeMeasure T).prod P) := by
     have haesm : AEStronglyMeasurable (fun p : ℝ≥0 × Ω ↦ K * S p.2) ((timeMeasure T).prod P) :=
       (hS_L2.aestronglyMeasurable.const_mul K).comp_snd
@@ -672,7 +675,8 @@ private lemma brownianIntegrable_ite_stochasticExp_mul_of_itoQuadVar_le
   let S : Ω → ℝ := fun ω ↦ sSup ((fun u ↦ |hW.stochasticExp H (min u t) ω|) '' Icc 0 t)
   have hS_L2 : MemLp S 2 P := hmart.memLp_sSup_abs_Icc hZ_cont t hZ_L2
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [show Ioc (0 : ℝ) ↑T = Ioc ((0 : ℝ≥0) : ℝ) ↑T from rfl,
+    Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have haesm := (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
     (μ := (nnvolume.restrict (Ioc 0 T)).prod P)
   refine (memLp_two_iff_integrable_sq haesm).mpr ⟨haesm.pow 2, hasFiniteIntegral_iff_eNorm.mpr ?_⟩

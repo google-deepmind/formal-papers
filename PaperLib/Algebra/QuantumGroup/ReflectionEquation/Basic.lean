@@ -42,6 +42,11 @@ Equation Algebra $\mathcal{A}(R, n)$ as a quotient of the free associative algeb
   `ReflectionEquation.REAlgebra.mem_center_of_commute_gen`:
   universal Reflection Equation Algebra, universal mapping property, and generator criterion for
   central elements.
+
+## References
+
+* Dmitry V. Talalaev, *RE-algebras, quasi-determinants and the full Toda system*,
+  arXiv:2406.07434 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

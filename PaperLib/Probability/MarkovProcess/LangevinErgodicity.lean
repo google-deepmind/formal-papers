@@ -18,7 +18,8 @@ import Mathlib.Probability.Distributions.Gaussian.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Overdamped Langevin Semigroup, ULA Kernel, and Ergodic / Discretization Theorems
@@ -83,6 +84,12 @@ finite-time total-variation discretization bound:
   `ProbabilityTheory.durmusMoulines_ula_langevin_tvDist_const_drift`,
   `ProbabilityTheory.not_invariant_langevinSemigroup_zero_drift`,
   `ProbabilityTheory.not_integrable_exp_two_norm_lebesgueDensityMeasure_sqrt`.
+
+## References
+
+* Andreas Habring, Alexander Falk, Martin Zach, Thomas Pock, *Diffusion at Absolute Zero:
+  Langevin Sampling using Successive Moreau Envelopes*, arXiv:2503.22258 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -71,6 +71,9 @@ proved unconditionally under standard Lean axioms.
 
 * Marcel Berger, *Geometry II*, Springer Berlin Heidelberg, 1987,
   doi:10.1007/978-3-540-93816-3.
+* Daniel Andre, Venky P. Krishnan, Clifford Nolan, *Artefact Analysis of Multistatic
+  Three-Dimensional SAR Imaging with Two Linear Trajectories*, arXiv:2503.11323 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

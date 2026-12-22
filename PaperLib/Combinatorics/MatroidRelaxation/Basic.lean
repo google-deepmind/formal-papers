@@ -27,6 +27,12 @@ embeddings.
   `twoSumSum_hasIsoMinor_left`/`_right`, `not_isBinaryOrTernary_twoSumSum`.
 - **Witnesses**: `[Nontrivial α]` witnesses for `IsTernary`, `IsBinaryOrTernary`,
   `IsCircuitHyperplane`, and `twoSum`.
+
+## References
+
+* Michaela Coleman, Anton Dochtermann, Nathan Geist, Suho Oh, *Completing and extending
+  shellings of vertex decomposable complexes*, arXiv:2011.12225 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -499,19 +505,19 @@ noncomputable def Iso.relax (e : M.Iso P) (hH : M.IsCircuitHyperplane H) :
   have hH' : P.IsCircuitHyperplane (e.image H) :=
     (e.isCircuitHyperplane_image_iff hH.subset_ground).mpr hH
   let g : (M.relax H).E ≃ (P.relax (e.image H)).E :=
-    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.1, relax_ground M H ▸ x.2⟩).1,
-        (relax_ground P (e.image H)).symm ▸ (e.toEquiv _).2⟩
-      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.1, relax_ground P (e.image H) ▸ y.2⟩).1,
-        (relax_ground M H).symm ▸ (e.toEquiv.symm _).2⟩
+    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.val, relax_ground M H ▸ x.property⟩).val,
+        (relax_ground P (e.image H)).symm ▸ (e.toEquiv _).property⟩
+      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.val, relax_ground P (e.image H) ▸ y.property⟩).val,
+        (relax_ground M H).symm ▸ (e.toEquiv.symm _).property⟩
       left_inv := fun _ ↦ by simp
       right_inv := fun _ ↦ by simp }
   Iso.ofForallIndep g fun I ↦ by
-    have hIE : ((↑) '' I : Set α) ⊆ M.E := fun _ ⟨x, _, h⟩ ↦ h ▸ (relax_ground M H ▸ x.2)
+    have hIE : ((↑) '' I : Set α) ⊆ M.E := fun _ ⟨x, _, h⟩ ↦ h ▸ (relax_ground M H ▸ x.property)
     have himg : ((↑) '' (g '' I) : Set β) = e.image ((↑) '' I) := by
       ext y; constructor
       · rintro ⟨_, ⟨x, hxI, rfl⟩, rfl⟩
-        exact ⟨e.toEquiv ⟨x.1, relax_ground M H ▸ x.2⟩,
-          ⟨⟨x.1, relax_ground M H ▸ x.2⟩, ⟨x, hxI, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨e.toEquiv ⟨x.val, relax_ground M H ▸ x.property⟩,
+          ⟨⟨x.val, relax_ground M H ▸ x.property⟩, ⟨x, hxI, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨⟨_, _⟩, ⟨x, hxI, rfl⟩, rfl⟩, rfl⟩; exact ⟨g x, ⟨x, hxI, rfl⟩, rfl⟩
     rw [himg, hH.relax_indep_iff, hH'.relax_indep_iff, e.indep_image_iff hIE]
     refine or_congr Iff.rfl ⟨fun hEq ↦ by rw [hEq], fun hEq ↦ ?_⟩
@@ -1012,14 +1018,14 @@ lemma parallelConnSum_inter_ground {N₁ : Matroid α} {N₂ : Matroid β} {p₁
 private noncomputable def isoMapEmbedding (N : Matroid α) (f : α ↪ β) :
     N.Iso (N.mapEmbedding f) :=
   let g : N.E ≃ (N.mapEmbedding f).E :=
-    { toFun := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
-      invFun := fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩
-      left_inv := fun x ↦ Subtype.ext (f.injective (mem_image_of_mem f x.2).choose_spec.2)
-      right_inv := fun y ↦ Subtype.ext y.2.choose_spec.2 }
+    { toFun := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
+      invFun := fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩
+      left_inv := fun x ↦ Subtype.ext (f.injective (mem_image_of_mem f x.property).choose_spec.2)
+      right_inv := fun y ↦ Subtype.ext y.property.choose_spec.2 }
   Iso.ofForallIndep g fun I ↦ by
     rw [show ((↑) '' (g '' I) : Set β) = f '' ((↑) '' I) by
       ext y; constructor
-      · rintro ⟨_, ⟨x, h, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, h, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨x, h, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, h, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨x, h, rfl⟩, rfl⟩; exact ⟨g x, ⟨x, h, rfl⟩, rfl⟩,
       mapEmbedding_indep_iff, preimage_image_eq _ f.injective,
       and_iff_left (image_subset_range _ _)]
@@ -1036,7 +1042,7 @@ private lemma mapEmbedding_rk_image {N : Matroid α} (f : α ↪ β) {S : Set α
     (N.mapEmbedding f).rk (f '' S) = N.rk S := by
   have himg : (isoMapEmbedding N f).image S = f '' S := by
     ext y; constructor
-    · rintro ⟨_, ⟨x, hxS, rfl⟩, rfl⟩; exact ⟨x.1, hxS, rfl⟩
+    · rintro ⟨_, ⟨x, hxS, rfl⟩, rfl⟩; exact ⟨x.val, hxS, rfl⟩
     · rintro ⟨x, hxS, rfl⟩
       exact ⟨⟨f x, mem_image_of_mem f (hS hxS)⟩, ⟨⟨x, hS hxS⟩, hxS, rfl⟩, rfl⟩
   rw [← himg, (isoMapEmbedding N f).rk_image hS]
@@ -1234,23 +1240,23 @@ theorem twoSum_hasIsoMinor_left [RankFinite M₁] [RankFinite M₂]
     · have hx₂ : x ∉ M₂.E := fun hx₂ ↦ hxp (eq_of_inter_singleton hinter hx₁ hx₂)
       exact ⟨⟨⟨Or.inl hx₁, hxp⟩, fun h ↦ hx₂ (hC₂.subset_ground h.1)⟩, (hx₂ ·.1.1)⟩
   let f : N.E ≃ M₁.E :=
-    { toFun := fun x ↦ if hxq : x.1 = q then ⟨p, hp₁.mem_ground⟩ else
-        ⟨x.1, ((hNE ▸ x.2 : x.1 ∈ insert q (M₁.E \ {p})).resolve_left hxq).1⟩
-      invFun := fun y ↦ if hyp : y.1 = p then ⟨q, hNE.symm ▸ mem_insert q _⟩ else
-        ⟨y.1, hNE.symm ▸ mem_insert_of_mem q ⟨y.2, hyp⟩⟩
+    { toFun := fun x ↦ if hxq : x.val = q then ⟨p, hp₁.mem_ground⟩ else
+        ⟨x.val, ((hNE ▸ x.property : x.val ∈ insert q (M₁.E \ {p})).resolve_left hxq).1⟩
+      invFun := fun y ↦ if hyp : y.val = p then ⟨q, hNE.symm ▸ mem_insert q _⟩ else
+        ⟨y.val, hNE.symm ▸ mem_insert_of_mem q ⟨y.property, hyp⟩⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        dsimp only; by_cases hxq : x.1 = q
+        dsimp only; by_cases hxq : x.val = q
         · simp [hxq]
-        · have hxp : x.1 ≠ p := mem_singleton_iff.not.mp
-            ((hNE ▸ x.2 : x.1 ∈ insert q (M₁.E \ {p})).resolve_left hxq).2
+        · have hxp : x.val ≠ p := mem_singleton_iff.not.mp
+            ((hNE ▸ x.property : x.val ∈ insert q (M₁.E \ {p})).resolve_left hxq).2
           simp [hxq, hxp]
       right_inv := fun y ↦ Subtype.ext <| by
-        dsimp only; by_cases hyp : y.1 = p
+        dsimp only; by_cases hyp : y.val = p
         · simp [hyp]
-        · have hyq : y.1 ≠ q := fun h ↦ hq_notM₁ (h ▸ y.2); simp [hyp, hyq] }
+        · have hyq : y.val ≠ q := fun h ↦ hq_notM₁ (h ▸ y.property); simp [hyp, hyq] }
   refine ⟨N, contract_delete_isMinor _ _ _, ⟨Iso.ofForallIndep f fun S ↦ ?_⟩⟩
   set I : Set α := (↑) '' S; set J : Set α := (↑) '' (f '' S)
-  have hIE : I ⊆ insert q (M₁.E \ {p}) := fun _ ⟨x, _, h⟩ ↦ h ▸ (hNE ▸ x.2)
+  have hIE : I ⊆ insert q (M₁.E \ {p}) := fun _ ⟨x, _, h⟩ ↦ h ▸ (hNE ▸ x.property)
   have hIK : Disjoint K I := disjoint_left.mpr fun _ hxK hxI ↦
     (hIE hxI).elim (fun h ↦ hxK.2 (.inr h)) fun ⟨hx₁, _⟩ ↦ disjoint_left.mp hK_notM₁ hxK hx₁
   have hID : Disjoint I D := disjoint_left.mpr fun _ hxI hxD ↦
@@ -1259,13 +1265,13 @@ theorem twoSum_hasIsoMinor_left [RankFinite M₁] [RankFinite M₂]
   have hJ_notq : q ∉ I → J = I := fun hqI ↦ by
     ext x; constructor
     · rintro ⟨_, ⟨a, haS, rfl⟩, rfl⟩
-      exact ⟨a, haS, by simp [f, show a.1 ≠ q from fun h ↦ hqI ⟨a, haS, h⟩]⟩
+      exact ⟨a, haS, by simp [f, show a.val ≠ q from fun h ↦ hqI ⟨a, haS, h⟩]⟩
     · rintro ⟨a, haS, rfl⟩
-      exact ⟨f a, ⟨a, haS, rfl⟩, by simp [f, show a.1 ≠ q from fun h ↦ hqI ⟨a, haS, h⟩]⟩
+      exact ⟨f a, ⟨a, haS, rfl⟩, by simp [f, show a.val ≠ q from fun h ↦ hqI ⟨a, haS, h⟩]⟩
   have hJ_q : q ∈ I → J = insert p (I \ {q}) := fun hqI ↦ by
     ext x; constructor
     · rintro ⟨_, ⟨a, haS, rfl⟩, rfl⟩
-      by_cases haq : a.1 = q
+      by_cases haq : a.val = q
       · exact Or.inl (by simp [f, haq])
       · exact Or.inr ⟨⟨a, haS, by simp [f, haq]⟩, fun h ↦ by simp [f, haq] at h⟩
     · rintro (rfl | ⟨⟨a, haS, rfl⟩, haq⟩)

@@ -47,7 +47,7 @@ public section
 
 open scoped LinearAlgebra.Projectivization
 
-/-! ### Segre embeddings (`\label{prop:height-segre-veronese}`) -/
+/-! ### Segre embeddings -/
 
 namespace Projectivization
 
@@ -170,7 +170,7 @@ end SegrePi
 
 end Projectivization
 
-/-! ### Veronese heights (`\label{prop:height-segre-veronese}`(c)) -/
+/-! ### Veronese heights ( (c)) -/
 
 namespace Height
 
@@ -301,7 +301,7 @@ end AbsSegreVeronese
 
 end TauCeti
 
-/-! ### Projective linear maps and automorphisms (`\label{thm:height-linear-automorphism}`) -/
+/-! ### Projective linear maps and automorphisms -/
 
 namespace Projectivization
 
@@ -524,7 +524,7 @@ end SumDiffExample
 
 end Projectivization
 
-/-! ### Homogeneous morphisms & Nullstellensatz (`\label{thm:height-homogeneous-morphism}`) -/
+/-! ### Homogeneous morphisms & Nullstellensatz -/
 
 namespace MvPolynomial
 
@@ -590,11 +590,11 @@ end BasePointFree
 section Nullstellensatz
 
 /-- **Hilbert's Nullstellensatz criterion on projective space**
-(`\label{rem:height-nullstellensatz}`): for an algebraically closed extension `L / K`, a family
-`P : ι' → MvPolynomial ι K` of degree-`d` homogeneous polynomials over `K` has no nontrivial common
-zero in `(ι → L) \ {0}` if and only if there exist `m : ℕ` and degree-`m` homogeneous polynomials
-`Q : ι × ι' → MvPolynomial ι K` over `K` such that `∑ j, Q (i, j) * P j = X i ^ (m + d)` for every
-coordinate `i : ι`. -/
+: for an algebraically closed extension `L / K`, a family
+`P: ι' → MvPolynomial ι K` of degree-`d` homogeneous polynomials over `K` has no nontrivial common
+zero in `(ι → L) \ {0}` if and only if there exist `m: ℕ` and degree-`m` homogeneous polynomials
+`Q: ι × ι' → MvPolynomial ι K` over `K` such that `∑ j, Q (i, j) * P j = X i ^ (m + d)` for every
+coordinate `i: ι`. -/
 theorem exists_homogeneous_sum_mul_eq_X_pow_iff
     {K L ι ι' : Type*} [Field K] [Field L] [Algebra K L] [IsAlgClosed L]
     [Finite ι] [Fintype ι'] {d : ℕ}
@@ -751,7 +751,7 @@ theorem abs_logHeight_homogEvalMap_sub_le {ι ι' : Type*} [Finite ι] [Fintype 
 
 end WeilBounds
 
-/-! ### Dynamical canonical height (`\label{thm:height-homogeneous-morphism}`(c)) -/
+/-! ### Dynamical canonical height ( (c)) -/
 
 section CanonicalHomogHeight
 

@@ -29,6 +29,11 @@ sharpness for `|α| ≤ 1` (`Subsingleton α` and `IsEmpty α`).
   `FreeMonoid.computablePred_eqSystemSatisfiableAb_of_isEmpty`: decidability on empty alphabets.
 - `FreeMonoid.mul_comm_of_subsingleton`, `FreeMonoid.abelianize_injective_of_subsingleton`:
   commutativity and injectivity of abelianization when `Subsingleton α`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 open Encodable

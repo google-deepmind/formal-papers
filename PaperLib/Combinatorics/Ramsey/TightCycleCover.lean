@@ -50,6 +50,11 @@ finite `k`-uniform hypergraphs (`TauCeti.UniformHypergraph k V`) under standard 
   `Combinatorics.hypergraphLehelDefectConjectureAt_one`,
   `Combinatorics.hasApproxLehelCover_one`,
   `Combinatorics.exists_nontrivial_tightCycleCover_witnesses`
+
+## References
+
+* David Conlon, Jacob Fox, Benjamin Gunby, Xiaoyu He, Dhruv Mubayi, et al., *On Off-Diagonal
+  Hypergraph Ramsey Numbers*, arXiv:2404.02021 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ theorem tightPath_embeds_tightCycle {k l m : ℕ} (hlm : l ≤ m) (hkm : k < m) 
       Fin.val_castLE, mem_cyclicArcFinset_iff]
     constructor
     · rintro ⟨a, ⟨hia, haik⟩, hax⟩
-      refine ⟨a.1 - i, by omega, ?_⟩
+      refine ⟨a.val - i, by omega, ?_⟩
       rw [Nat.add_sub_of_le hia, Nat.mod_eq_of_lt (by omega), hax]
     · rintro ⟨j, hjk, hjx⟩
       rw [Nat.mod_eq_of_lt (by omega)] at hjx
@@ -164,7 +169,7 @@ theorem tightPath_embeds_tightCycleTotal {k l m : ℕ} (hk : 1 ≤ k) (hkl : k �
     rw [mem_tightCycle_edges_iff]
     refine ⟨⟨0, hk⟩, ?_⟩
     ext x
-    simp [mem_tightPathEdge_iff, cyclicArcFinset_self, x.2]
+    simp [mem_tightPathEdge_iff, cyclicArcFinset_self, x.isLt]
   · exact tightPath_embeds_tightCycle hlm (lt_of_le_of_ne hkm heq)
 
 end TightCycleTotal
@@ -257,7 +262,7 @@ theorem IsTightCycleSet.mapEquiv {k : ℕ} {V W : Type*} [DecidableEq V] [Decida
     have hcomp : (tightCycleTotal k #S).IsEmbed (G.mapEquiv φ) (f.trans φ.toEmbedding) :=
       hφEmb.comp hfEmb
     have hmap : univ.map (f.trans φ.toEmbedding) = S.map φ.toEmbedding := by
-      rw [← map_map, hfS]
+      rw [← Finset.map_map, hfS]
     rw [← hmap]
     exact IsTightCycleSet.of_isEmbed_tightCycleTotal hkS hcomp
 
@@ -414,35 +419,35 @@ theorem HasDisjointMonoTightCycleCover.hasDisjointMonoTightCycleFamily {k : ℕ}
   rcases h with ⟨S₀, S₁, hdisj, h0, h1, hle⟩
   let i₀ : Fin t := ⟨0, by omega⟩
   let i₁ : Fin t := ⟨1, by omega⟩
-  let b : Fin t → Bool := fun i ↦ if i.1 = 1 then true else false
-  let S : Fin t → Finset V := fun i ↦ if i.1 = 0 then S₀ else if i.1 = 1 then S₁ else ∅
+  let b : Fin t → Bool := fun i ↦ if i.val = 1 then true else false
+  let S : Fin t → Finset V := fun i ↦ if i.val = 0 then S₀ else if i.val = 1 then S₁ else ∅
   refine ⟨b, S, ?_, ?_, ?_⟩
   · intro i _ j _ hij
-    have hij_val : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+    have hij_val : i.val ≠ j.val := Fin.val_ne_of_ne hij
     change Disjoint (S i) (S j)
     dsimp only [S]
-    by_cases hi0 : i.1 = 0
-    · by_cases hj0 : j.1 = 0
+    by_cases hi0 : i.val = 0
+    · by_cases hj0 : j.val = 0
       · omega
-      · by_cases hj1 : j.1 = 1
+      · by_cases hj1 : j.val = 1
         · simp [hi0, hj1, hdisj]
         · simp [hi0, hj0, hj1]
-    · by_cases hi1 : i.1 = 1
-      · by_cases hj0 : j.1 = 0
+    · by_cases hi1 : i.val = 1
+      · by_cases hj0 : j.val = 0
         · simp [hi1, hj0, hdisj.symm]
-        · by_cases hj1 : j.1 = 1
+        · by_cases hj1 : j.val = 1
           · omega
           · simp [hi1, hj0, hj1]
       · simp [hi0, hi1]
   · intro i
-    by_cases hi0 : i.1 = 0
-    · have hi1 : i.1 ≠ 1 := by omega
+    by_cases hi0 : i.val = 0
+    · have hi1 : i.val ≠ 1 := by omega
       simpa [b, S, hi0, hi1] using h0
-    · by_cases hi1 : i.1 = 1
+    · by_cases hi1 : i.val = 1
       · simpa [b, S, hi0, hi1] using h1
       · simp [b, S, hi0, hi1]
   · have hi₀₁ : i₀ ≠ i₁ := fun hEq ↦ by
-      have hv : i₀.1 = i₁.1 := congrArg Fin.val hEq
+      have hv : i₀.val = i₁.val := congrArg Fin.val hEq
       dsimp only [i₀, i₁] at hv
       omega
     have hsub : ({i₀, i₁} : Finset (Fin t)) ⊆ univ := subset_univ _
@@ -587,12 +592,12 @@ theorem bddBelow_edgeRamseySet₂ {W₀ W₁ : Type*} (H₀ : UniformHypergraph 
 private lemma embeds_complete_colorClass_of_mono {V W : Type*} [Fintype V] [DecidableEq V]
     [Fintype W] {H : UniformHypergraph k W} {c : Finset V → Bool}
     {c' : {e : Finset V // e.card = k} → Fin 2} {col : Fin 2} {b : Bool}
-    (hc : ∀ e : {e : Finset V // e.card = k}, c' e = col → c e.1 = b)
+    (hc : ∀ e : {e : Finset V // e.card = k}, c' e = col → c e.val = b)
     {S : Finset V} (hScard : S.card = Fintype.card W) (hSmono : Finset.IsUniformMono k c' col S) :
     H.Embeds ((complete k V).colorClass c b) := by
   have hcardEq : Fintype.card W = Fintype.card S := by rw [Fintype.card_coe, hScard]
   let eW : W ≃ S := Fintype.equivOfCardEq hcardEq
-  let f : W → V := fun w ↦ (eW w).1
+  let f : W → V := fun w ↦ (eW w).val
   have hinj : Function.Injective f := Subtype.val_injective.comp eW.injective
   refine (isEmbed_iff.mpr ⟨hinj, isHom_iff.mpr fun e he ↦ ?_⟩).embeds
   have hcard_img : (e.image f).card = k := by
@@ -600,7 +605,7 @@ private lemma embeds_complete_colorClass_of_mono {V W : Type*} [Fintype V] [Deci
   have hsub : e.image f ⊆ S := by
     intro v hv
     rcases mem_image.mp hv with ⟨w, _, rfl⟩
-    exact (eW w).2
+    exact (eW w).property
   rw [mem_edges_colorClass_iff, mem_edges_complete]
   exact ⟨hcard_img, hc ⟨e.image f, hcard_img⟩ (Finset.isUniformMono_iff.mp hSmono _ hcard_img hsub)⟩
 
@@ -613,7 +618,7 @@ theorem isEdgeRamsey₂_complete_of_isHypergraphRamsey₂ {V W₀ W₁ : Type*} 
     (complete k V).IsEdgeRamsey₂ H₀ H₁ := by
   rw [isEdgeRamsey₂_iff]
   intro c
-  let c' : {e : Finset V // e.card = k} → Fin 2 := fun e ↦ if c e.1 = false then 0 else 1
+  let c' : {e : Finset V // e.card = k} → Fin 2 := fun e ↦ if c e.val = false then 0 else 1
   rcases Finset.isHypergraphRamsey₂_iff.mp hR c' with
     ⟨S, hScard, hSmono⟩ | ⟨T, hTcard, hTmono⟩
   · refine Or.inl (embeds_complete_colorClass_of_mono ?_ hScard hSmono)
@@ -627,7 +632,7 @@ theorem isEdgeRamsey₂_complete_of_isHypergraphRamsey₂ {V W₀ W₁ : Type*} 
     dsimp [c'] at he
     split_ifs at he with hcf
     · exact absurd he (by decide)
-    · cases hce : c e.1
+    · cases hce : c e.val
       · exact absurd hce hcf
       · rfl
 
@@ -990,23 +995,23 @@ private lemma isTightCycleSet_complete_one_filter {V : Type*} [Fintype V] [Decid
   by_cases hS : S = ∅
   · rw [hS]
     exact IsTightCycleSet.empty _
-  · have hpos : 1 ≤ #S := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hS)
+  · have hpos : 1 ≤ #S := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hS)
     let e : Fin #S ≃ S := S.equivFin.symm
-    let f : Fin #S ↪ V := ⟨fun i ↦ (e i).1, Subtype.val_injective.comp e.injective⟩
+    let f : Fin #S ↪ V := ⟨fun i ↦ (e i).val, Subtype.val_injective.comp e.injective⟩
     have hfEmb : (tightCycleTotal 1 #S).IsEmbed ((complete 1 V).colorClass c b) f := by
       refine isEmbed_iff.mpr ⟨f.injective, isHom_iff.mpr fun a ha ↦ ?_⟩
       rcases mem_edges_tightCycleTotal_iff.mp ha with ⟨_, i, rfl⟩
       rw [cyclicArcFinset_one, image_singleton, mem_edges_colorClass_iff, mem_edges_complete]
-      exact ⟨card_singleton (f i), (mem_filter.mp (e i).2).2⟩
+      exact ⟨card_singleton (f i), (mem_filter.mp (e i).property).2⟩
     have hmap : univ.map f = S := by
       ext v
       simp only [mem_map, mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
-        exact (e i).2
+        exact (e i).property
       · intro hv
         refine ⟨e.symm ⟨v, hv⟩, ?_⟩
-        change (e (e.symm ⟨v, hv⟩)).1 = v
+        change (e (e.symm ⟨v, hv⟩)).val = v
         rw [e.apply_symm_apply]
     rw [← hmap]
     exact IsTightCycleSet.of_isEmbed_tightCycleTotal hpos hfEmb

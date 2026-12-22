@@ -55,6 +55,11 @@ nonlinear non-separable 2D instantiation witness.
 Companion to `PaperLib.NumericalAnalysis.TimeIntegration.CoordinateDiscreteGradient`,
 developing local Banach fixed-point solvability, uniqueness, adjoint inversion, and time-symmetry
 of CIDG-I, CIDG-II, and CIDG-C integrators on `Metric.closedBall c r`.
+
+## References
+
+* Yexin Li, Ping Jiang, Haochen Li, *A novel directly energy-preserving method for charged
+  particle dynamics*, arXiv:2403.17322 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,36 +133,37 @@ private lemma contractingWith_cidgMap {m : ℕ} {K : (Fin m → ℝ) → Matrix 
     have : 0 ≤ |h| * M_K * M_G := mul_nonneg (mul_nonneg (abs_nonneg _) hMK_nonneg) hMG_nonneg
     linarith
   refine ⟨by exact_mod_cast hθ.2, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
-  change dist (F w₁.1) (F w₂.1) ≤ θ * dist w₁.1 w₂.1
+  change dist (F w₁.val) (F w₂.val) ≤ θ * dist w₁.val w₂.val
   rw [dist_eq_norm, dist_eq_norm]
-  let m₁ : Fin m → ℝ := (1 / 2 : ℝ) • (w₁.1 + z)
-  let m₂ : Fin m → ℝ := (1 / 2 : ℝ) • (w₂.1 + z)
-  have hm₁ := mem_closedBall_midpoint w₁.2 hzc
-  have hm₂ := mem_closedBall_midpoint w₂.2 hzc
-  have hm_norm : ‖m₁ - m₂‖ = (1 / 2 : ℝ) * ‖w₁.1 - w₂.1‖ := by
-    rw [show m₁ - m₂ = (1 / 2 : ℝ) • (w₁.1 - w₂.1) by simp only [m₁, m₂]; module,
+  let m₁ : Fin m → ℝ := (1 / 2 : ℝ) • (w₁.val + z)
+  let m₂ : Fin m → ℝ := (1 / 2 : ℝ) • (w₂.val + z)
+  have hm₁ := mem_closedBall_midpoint w₁.property hzc
+  have hm₂ := mem_closedBall_midpoint w₂.property hzc
+  have hm_norm : ‖m₁ - m₂‖ = (1 / 2 : ℝ) * ‖w₁.val - w₂.val‖ := by
+    rw [show m₁ - m₂ = (1 / 2 : ℝ) • (w₁.val - w₂.val) by simp only [m₁, m₂]; module,
       norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have hdiff : F w₁.1 - F w₂.1 =
-      h • ((K m₁ - K m₂).mulVec (G w₁.1) + (K m₂).mulVec (G w₁.1 - G w₂.1)) := by
+  have hdiff : F w₁.val - F w₂.val =
+      h • ((K m₁ - K m₂).mulVec (G w₁.val) + (K m₂).mulVec (G w₁.val - G w₂.val)) := by
     simp only [F, m₁, m₂, Matrix.sub_mulVec, Matrix.mulVec_sub]
     rw [add_sub_add_left_eq_sub, ← smul_sub]; congr 1; abel
-  have h1 : ‖(K m₁ - K m₂).mulVec (G w₁.1)‖ ≤ L_K / 2 * M_G * ‖w₁.1 - w₂.1‖ := by
-    have hK := hLK m₁ hm₁ m₂ hm₂ (G w₁.1)
+  have h1 : ‖(K m₁ - K m₂).mulVec (G w₁.val)‖ ≤ L_K / 2 * M_G * ‖w₁.val - w₂.val‖ := by
+    have hK := hLK m₁ hm₁ m₂ hm₂ (G w₁.val)
     rw [hm_norm] at hK
-    have hcoeff : 0 ≤ L_K * ((1 / 2 : ℝ) * ‖w₁.1 - w₂.1‖) :=
+    have hcoeff : 0 ≤ L_K * ((1 / 2 : ℝ) * ‖w₁.val - w₂.val‖) :=
       mul_nonneg hLK_nonneg (mul_nonneg (by positivity) (norm_nonneg _))
-    exact (hK.trans (mul_le_mul_of_nonneg_left (hG_bound w₁.1 w₁.2) hcoeff)).trans_eq (by ring)
-  have h2 : ‖(K m₂).mulVec (G w₁.1 - G w₂.1)‖ ≤ M_K * L_G * ‖w₁.1 - w₂.1‖ :=
+    exact (hK.trans
+      (mul_le_mul_of_nonneg_left (hG_bound w₁.val w₁.property) hcoeff)).trans_eq (by ring)
+  have h2 : ‖(K m₂).mulVec (G w₁.val - G w₂.val)‖ ≤ M_K * L_G * ‖w₁.val - w₂.val‖ :=
     ((hMK m₂ hm₂ _).trans (mul_le_mul_of_nonneg_left
-      (hG_lip w₁.1 w₁.2 w₂.1 w₂.2) hMK_nonneg)).trans_eq (by ring)
+      (hG_lip w₁.val w₁.property w₂.val w₂.property) hMK_nonneg)).trans_eq (by ring)
   rw [hdiff, norm_smul, Real.norm_eq_abs]
-  calc |h| * ‖(K m₁ - K m₂).mulVec (G w₁.1) + (K m₂).mulVec (G w₁.1 - G w₂.1)‖
-      ≤ |h| * (‖(K m₁ - K m₂).mulVec (G w₁.1)‖ + ‖(K m₂).mulVec (G w₁.1 - G w₂.1)‖) :=
+  calc |h| * ‖(K m₁ - K m₂).mulVec (G w₁.val) + (K m₂).mulVec (G w₁.val - G w₂.val)‖
+      ≤ |h| * (‖(K m₁ - K m₂).mulVec (G w₁.val)‖ + ‖(K m₂).mulVec (G w₁.val - G w₂.val)‖) :=
         mul_le_mul_of_nonneg_left (norm_add_le _ _) (abs_nonneg h)
-    _ ≤ |h| * (L_K / 2 * M_G * ‖w₁.1 - w₂.1‖ + M_K * L_G * ‖w₁.1 - w₂.1‖) :=
+    _ ≤ |h| * (L_K / 2 * M_G * ‖w₁.val - w₂.val‖ + M_K * L_G * ‖w₁.val - w₂.val‖) :=
         mul_le_mul_of_nonneg_left (add_le_add h1 h2) (abs_nonneg h)
-    _ = |h| * (L_K / 2 * M_G + M_K * L_G) * ‖w₁.1 - w₂.1‖ := by ring
-    _ ≤ θ * ‖w₁.1 - w₂.1‖ := mul_le_mul_of_nonneg_right hh_contr (norm_nonneg _)
+    _ = |h| * (L_K / 2 * M_G + M_K * L_G) * ‖w₁.val - w₂.val‖ := by ring
+    _ ≤ θ * ‖w₁.val - w₂.val‖ := mul_le_mul_of_nonneg_right hh_contr (norm_nonneg _)
 
 /-- Half-step contraction bound deduced from the full-step contraction bound for any `θ ≥ 0`. -/
 theorem half_contr_of_contr {h A θ : ℝ} (hθ0 : 0 ≤ θ) (hh : |h| * A ≤ θ) :
@@ -279,7 +285,7 @@ noncomputable def cidgForwardBallStep (h : ℝ)
     hLK_nonneg hMG_nonneg hθ h hh_contr z hz
   have : Nonempty ↥(Metric.closedBall c r) := ⟨⟨c, Metric.mem_closedBall_self hr.le⟩⟩
   have : CompleteSpace ↥(Metric.closedBall c r) := Metric.isClosed_closedBall.completeSpace_coe
-  (hc.fixedPoint _).1
+  (hc.fixedPoint _).val
 
 /-- Local Banach contraction adjoint CIDG-II one-step map on `Metric.closedBall c r`. -/
 noncomputable def cidgAdjointBallStep (h : ℝ)
@@ -289,7 +295,7 @@ noncomputable def cidgAdjointBallStep (h : ℝ)
     hLK_nonneg hMG_nonneg hθ h hh_contr z hz
   have : Nonempty ↥(Metric.closedBall c r) := ⟨⟨c, Metric.mem_closedBall_self hr.le⟩⟩
   have : CompleteSpace ↥(Metric.closedBall c r) := Metric.isClosed_closedBall.completeSpace_coe
-  (hc.fixedPoint _).1
+  (hc.fixedPoint _).val
 
 /-- Symmetric composite CIDG-C one-step map `cidgForwardBallStep (h/2) ∘ cidgAdjointBallStep (h/2)`
 on `Metric.closedBall c r`. -/
@@ -305,7 +311,7 @@ noncomputable def cidgSymmBallStep (h : ℝ)
       hLK_nonneg hMG_nonneg hθ (h / 2) hh_half z hz_half
     have : Nonempty ↥(Metric.closedBall c r) := ⟨⟨c, Metric.mem_closedBall_self hr.le⟩⟩
     have : CompleteSpace ↥(Metric.closedBall c r) := Metric.isClosed_closedBall.completeSpace_coe
-    have hw_mem : w ∈ Metric.closedBall c r := (hc.fixedPoint _).2
+    have hw_mem : w ∈ Metric.closedBall c r := (hc.fixedPoint _).property
     have hzc : z ∈ Metric.closedBall c r := by
       rw [Metric.mem_closedBall]
       have : 0 ≤ |h| * M_K * M_G := mul_nonneg (mul_nonneg (abs_nonneg _) hMK_nonneg) hMG_nonneg
@@ -347,21 +353,21 @@ theorem existsUnique_isCoordIncStepForward_closedBall
   have : Nonempty ↥(Metric.closedBall c r) := ⟨⟨c, Metric.mem_closedBall_self hr.le⟩⟩
   have : CompleteSpace ↥(Metric.closedBall c r) := Metric.isClosed_closedBall.completeSpace_coe
   let fp := hc.fixedPoint _
-  refine ⟨fp.1, ⟨fp.2, ?_⟩, ?_⟩
+  refine ⟨fp.val, ⟨fp.property, ?_⟩, ?_⟩
   · rw [isCoordIncStepForward_iff, sub_eq_iff_eq_add, add_comm]
     exact (congrArg Subtype.val hc.fixedPoint_isFixedPt).symm
   · rintro w ⟨hw, hstep⟩
     rw [isCoordIncStepForward_iff, sub_eq_iff_eq_add, add_comm] at hstep
-    have hfp : fp.1 = z + h • (K ((1 / 2 : ℝ) • (fp.1 + z))).mulVec
-        (coordIncDiscreteGrad H fp.1 z) :=
+    have hfp : fp.val = z + h • (K ((1 / 2 : ℝ) • (fp.val + z))).mulVec
+        (coordIncDiscreteGrad H fp.val z) :=
       (congrArg Subtype.val hc.fixedPoint_isFixedPt).symm
     have hd := hc.dist_le_mul ⟨w, hw⟩ fp
     rw [Subtype.dist_eq, Subtype.dist_eq, MapsTo.val_restrict_apply,
       MapsTo.val_restrict_apply] at hd
     dsimp only at hd
     rw [← hstep, ← hfp] at hd
-    have hd' : dist w fp.1 ≤ θ * dist w fp.1 := hd
-    exact dist_le_zero.mp (by nlinarith [hθ.2, dist_nonneg (x := w) (y := fp.1)])
+    have hd' : dist w fp.val ≤ θ * dist w fp.val := hd
+    exact dist_le_zero.mp (by nlinarith [hθ.2, dist_nonneg (x := w) (y := fp.val)])
 
 omit hr hΩ hsub hH hcont hMG hLG hMK hLK hMK_nonneg hLK_nonneg hMG_nonneg hθ in
 /-- Existence and uniqueness (`∃!`) of adjoint CIDG-II solutions in `Metric.closedBall c r`. -/
@@ -385,21 +391,21 @@ theorem existsUnique_isCoordIncStepAdjoint_closedBall
   have : Nonempty ↥(Metric.closedBall c r) := ⟨⟨c, Metric.mem_closedBall_self hr.le⟩⟩
   have : CompleteSpace ↥(Metric.closedBall c r) := Metric.isClosed_closedBall.completeSpace_coe
   let fp := hc.fixedPoint _
-  refine ⟨fp.1, ⟨fp.2, ?_⟩, ?_⟩
+  refine ⟨fp.val, ⟨fp.property, ?_⟩, ?_⟩
   · rw [isCoordIncStepAdjoint_iff, sub_eq_iff_eq_add, add_comm]
     exact (congrArg Subtype.val hc.fixedPoint_isFixedPt).symm
   · rintro w ⟨hw, hstep⟩
     rw [isCoordIncStepAdjoint_iff, sub_eq_iff_eq_add, add_comm] at hstep
-    have hfp : fp.1 = z + h • (K ((1 / 2 : ℝ) • (fp.1 + z))).mulVec
-        (coordIncDiscreteGrad H z fp.1) :=
+    have hfp : fp.val = z + h • (K ((1 / 2 : ℝ) • (fp.val + z))).mulVec
+        (coordIncDiscreteGrad H z fp.val) :=
       (congrArg Subtype.val hc.fixedPoint_isFixedPt).symm
     have hd := hc.dist_le_mul ⟨w, hw⟩ fp
     rw [Subtype.dist_eq, Subtype.dist_eq, MapsTo.val_restrict_apply,
       MapsTo.val_restrict_apply] at hd
     dsimp only at hd
     rw [← hstep, ← hfp] at hd
-    have hd' : dist w fp.1 ≤ θ * dist w fp.1 := hd
-    exact dist_le_zero.mp (by nlinarith [hθ.2, dist_nonneg (x := w) (y := fp.1)])
+    have hd' : dist w fp.val ≤ θ * dist w fp.val := hd
+    exact dist_le_zero.mp (by nlinarith [hθ.2, dist_nonneg (x := w) (y := fp.val)])
 
 end BallSteps
 

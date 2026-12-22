@@ -24,6 +24,12 @@ modulus $|X| = (X^\top X)^{1/2}$ (`CFC.sqrt (Xᵀ * X)`) on real matrices:
    symmetric Frobenius Lipschitz constant `1` is sharp.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Uliana Parkina, Askar Tsyganov, Sergei Kudriashov, Sergey Samsonov, Maxim Rakhuba, *Fast
+  Differentiable SVD on GPU via Polar Decomposition*, arXiv:2609.32505 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -48,22 +54,22 @@ private theorem frobenius_norm_sq_sub_eq_sum_sq {m n : Type*} [Fintype m] [Finty
     (X Y : Matrix m n ℝ) : ‖X - Y‖ ^ 2 = ∑ i, ∑ j, (X i j - Y i j) ^ 2 :=
   frobenius_norm_sq_eq_sum_sq (X - Y)
 
-private theorem frobenius_norm_sq_eq_trace {m n : Type*} [Fintype m] [Fintype n]
-    (X : Matrix m n ℝ) : ‖X‖ ^ 2 = (Xᵀ * X).trace := by
-  rw [frobenius_norm_sq_eq_sum_sq, Finset.sum_comm]
-  simp [Matrix.trace, Matrix.mul_apply, sq]
-
 private theorem frobenius_norm_sq_orthogonal_mul_mul {m n : Type*} [Fintype m] [DecidableEq m]
     [Fintype n] [DecidableEq n] {U : Matrix m m ℝ} {V : Matrix n n ℝ}
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) (X : Matrix m n ℝ) :
     ‖U * X * Vᵀ‖ ^ 2 = ‖X‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_trace, frobenius_norm_sq_eq_trace]
-  have hgram : (U * X * Vᵀ)ᵀ * (U * X * Vᵀ) = V * (Xᵀ * X) * Vᵀ := by
-    calc (U * X * Vᵀ)ᵀ * (U * X * Vᵀ)
-        = V * Xᵀ * (Uᵀ * U) * X * Vᵀ := by
+  have h1 : ‖U * X * Vᵀ‖ ^ 2 = ((U * X * Vᵀ) * (U * X * Vᵀ)ᵀ).trace := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using
+      Matrix.frobenius_norm_sq_eq_trace (U * X * Vᵀ)
+  have h2 : ‖X‖ ^ 2 = (X * Xᵀ).trace := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using Matrix.frobenius_norm_sq_eq_trace X
+  rw [h1, h2]
+  have hgram : (U * X * Vᵀ) * (U * X * Vᵀ)ᵀ = U * (X * Xᵀ) * Uᵀ := by
+    calc (U * X * Vᵀ) * (U * X * Vᵀ)ᵀ
+        = U * X * (Vᵀ * V) * Xᵀ * Uᵀ := by
             simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
-      _ = V * (Xᵀ * X) * Vᵀ := by rw [hU, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  rw [hgram, trace_mul_cycle, hV, Matrix.one_mul]
+      _ = U * (X * Xᵀ) * Uᵀ := by rw [hV, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+  rw [hgram, trace_mul_cycle, hU, Matrix.one_mul]
 
 private theorem cfc_sqrt_transpose_mul_self_of_orthogonal_diag {N : Type*} [Fintype N]
     [DecidableEq N] {A U : Matrix N N ℝ} {a : N → ℝ} (hU_left : Uᵀ * U = 1)

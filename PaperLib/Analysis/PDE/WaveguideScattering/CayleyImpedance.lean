@@ -54,6 +54,11 @@ and unitary scattering operators and to the generalized and unitary optical theo
   `PaperLib.ContinuousLinearMap.opNorm_le_one_iff_norm_scatteringTransition_sq_le`,
   `PaperLib.ContinuousLinearMap.optical_theorem_tfae`,
   `PaperLib.ContinuousLinearMap.exists_lossless_absorptive_gain_impedances`
+
+## References
+
+* Petr N. Vabishchevich, *Splitting Schemes for Some Second-Order Evolution Equations*,
+  arXiv:2011.08585 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,22 +423,22 @@ variable (𝕜 H) in
 `{S : H →L[𝕜] H // IsUnit (1 - S)}`. -/
 noncomputable def cayleyImpedanceEquiv :
     {Z : H →L[𝕜] H // IsUnit (1 + Z)} ≃ {S : H →L[𝕜] H // IsUnit (1 - S)} where
-  toFun Z := ⟨impedanceToScattering Z.1, isUnit_one_sub_impedanceToScattering Z.2⟩
-  invFun S := ⟨scatteringToImpedance S.1, isUnit_one_add_scatteringToImpedance S.2⟩
-  left_inv Z := Subtype.ext (scatteringToImpedance_impedanceToScattering Z.2)
-  right_inv S := Subtype.ext (impedanceToScattering_scatteringToImpedance S.2)
+  toFun Z := ⟨impedanceToScattering Z.val, isUnit_one_sub_impedanceToScattering Z.property⟩
+  invFun S := ⟨scatteringToImpedance S.val, isUnit_one_add_scatteringToImpedance S.property⟩
+  left_inv Z := Subtype.ext (scatteringToImpedance_impedanceToScattering Z.property)
+  right_inv S := Subtype.ext (impedanceToScattering_scatteringToImpedance S.property)
 
 /-- Forward evaluation of `cayleyImpedanceEquiv` applies `impedanceToScattering`. -/
 @[simp]
 theorem cayleyImpedanceEquiv_apply (Z : {Z : H →L[𝕜] H // IsUnit (1 + Z)}) :
     ((cayleyImpedanceEquiv 𝕜 H Z : {S : H →L[𝕜] H // IsUnit (1 - S)}) : H →L[𝕜] H) =
-      impedanceToScattering Z.1 := by rfl
+      impedanceToScattering Z.val := by rfl
 
 /-- Inverse evaluation of `cayleyImpedanceEquiv` applies `scatteringToImpedance`. -/
 @[simp]
 theorem cayleyImpedanceEquiv_symm_apply (S : {S : H →L[𝕜] H // IsUnit (1 - S)}) :
     (((cayleyImpedanceEquiv 𝕜 H).symm S : {Z : H →L[𝕜] H // IsUnit (1 + Z)}) : H →L[𝕜] H) =
-      scatteringToImpedance S.1 := by rfl
+      scatteringToImpedance S.val := by rfl
 
 /-! ### Boundary Power-Balance Identity, Passivity, Unitarity, and Strict Absorption -/
 
@@ -528,7 +533,7 @@ theorem IsUniformlyAccretive.opNorm_impedanceToScattering_sq_le [Nontrivial H] [
     have hrew : (1 - 4 * γ / (1 + ‖Z‖) ^ 2) * ‖x‖ ^ 2 =
         ‖x‖ ^ 2 - 4 * γ * (‖x‖ ^ 2 / (1 + ‖Z‖) ^ 2) := by ring
     linarith [hZ.2 u]
-  have hnorm := opNorm_le_sqrt_of_forall_sq_norm_le (impedanceToScattering Z) hc_nonneg hpt
+  have hnorm := opNorm_le_sqrt_of_forall_sq_norm_le (impedanceToScattering Z) hpt
   calc ‖impedanceToScattering Z‖ ^ 2
       ≤ (Real.sqrt (1 - 4 * γ / (1 + ‖Z‖) ^ 2)) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hnorm 2

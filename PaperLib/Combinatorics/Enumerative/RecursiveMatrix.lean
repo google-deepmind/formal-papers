@@ -7,7 +7,10 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Data.Matrix.Diagonal
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.Combinatorics.Enumerative.Catalan.Hankel
+import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
 
 /-!
 # Recursive Matrices, Catalan-Like Numbers, and Hankel Determinants
@@ -61,6 +64,11 @@ matrices, and Hankel determinant factorizations over commutative semirings and r
   `Combinatorics.catalanLike_catalan_succ`, `Combinatorics.det_hankelBlock_motzkin`,
   `Combinatorics.det_hankelBlock_catalan`, `Combinatorics.det_hankelBlock_catalan_succ`,
   `Combinatorics.hankelBlock_witnesses`.
+
+## References
+
+* Huyile Liang, Yaling Wang, Yi Wang, *Analytic aspects of generalized central trinomial
+  coefficients*, arXiv:2303.06922 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,10 +320,11 @@ theorem sum_range_succ_mul_recursiveMatrix_mul_catalanLikeProd (b c : ℕ → R)
 /-- Finite-index (`Fin N`) form of Aigner's addition identity. -/
 theorem sum_univ_mul_recursiveMatrix_mul_catalanLikeProd (b c : ℕ → R) {N : ℕ} (i j : Fin N) :
     ∑ k : Fin N,
-        recursiveMatrix b c i.1 k.1 * recursiveMatrix b c j.1 k.1 * catalanLikeProd c k.1 =
-      catalanLike b c (i.1 + j.1) := by
+        recursiveMatrix b c i.val k.val * recursiveMatrix b c j.val k.val * catalanLikeProd c
+            k.val =
+      catalanLike b c (i.val + j.val) := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦
-    recursiveMatrix b c i.1 k * recursiveMatrix b c j.1 k * catalanLikeProd c k)]
+    recursiveMatrix b c i.val k * recursiveMatrix b c j.val k * catalanLikeProd c k)]
   exact sum_range_mul_recursiveMatrix_mul_catalanLikeProd_of_lt b c (by omega)
 
 end CommSemiring
@@ -332,16 +341,16 @@ variable {R : Type*}
 
 /-- The `N × N` Hankel matrix block `H_N(a)` with `(i, j)`-entry `a (i + j)`. -/
 def hankelBlock (a : ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
-  Matrix.of fun i j ↦ a (i.1 + j.1)
+  Matrix.of fun i j ↦ a (i.val + j.val)
 
 /-- Definitional unfolding of `Matrix.hankelBlock`. -/
 theorem hankelBlock_def (a : ℕ → R) (N : ℕ) :
-    hankelBlock a N = Matrix.of fun i j ↦ a (i.1 + j.1) := rfl
+    hankelBlock a N = Matrix.of fun i j ↦ a (i.val + j.val) := rfl
 
 /-- Entry evaluation of `Matrix.hankelBlock`. -/
 @[simp]
 theorem hankelBlock_apply (a : ℕ → R) (N : ℕ) (i j : Fin N) :
-    hankelBlock a N i j = a (i.1 + j.1) := rfl
+    hankelBlock a N i j = a (i.val + j.val) := rfl
 
 /-- Every Hankel matrix block is symmetric (`(hankelBlock a N)ᵀ = hankelBlock a N`). -/
 @[simp]
@@ -363,17 +372,18 @@ variable {R : Type*} [Semiring R]
 
 /-- Leading `N × N` block of Aigner's recursive matrix `Combinatorics.recursiveMatrix b c`. -/
 def recursiveMatrixBlock (b c : ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
-  Matrix.of fun i j ↦ Combinatorics.recursiveMatrix b c i.1 j.1
+  Matrix.of fun i j ↦ Combinatorics.recursiveMatrix b c i.val j.val
 
 /-- Definitional unfolding of `Matrix.recursiveMatrixBlock`. -/
 theorem recursiveMatrixBlock_def (b c : ℕ → R) (N : ℕ) :
-    recursiveMatrixBlock b c N = Matrix.of fun i j ↦ Combinatorics.recursiveMatrix b c i.1 j.1 :=
+    recursiveMatrixBlock b c N =
+        Matrix.of fun i j ↦ Combinatorics.recursiveMatrix b c i.val j.val :=
   rfl
 
 /-- Entry evaluation of `Matrix.recursiveMatrixBlock`. -/
 @[simp]
 theorem recursiveMatrixBlock_apply (b c : ℕ → R) (N : ℕ) (i j : Fin N) :
-    recursiveMatrixBlock b c N i j = Combinatorics.recursiveMatrix b c i.1 j.1 := rfl
+    recursiveMatrixBlock b c N i j = Combinatorics.recursiveMatrix b c i.val j.val := rfl
 
 /-- Semiring homomorphisms preserve `Matrix.recursiveMatrixBlock`. -/
 @[simp]
@@ -389,7 +399,7 @@ theorem recursiveMatrixBlock_isLowerTriangular (b c : ℕ → R) (N : ℕ) :
 /-- Diagonal entries of `recursiveMatrixBlock b c N` are all `1`. -/
 theorem recursiveMatrixBlock_diag (b c : ℕ → R) (N : ℕ) (i : Fin N) :
     recursiveMatrixBlock b c N i i = 1 :=
-  Combinatorics.recursiveMatrix_self b c i.1
+  Combinatorics.recursiveMatrix_self b c i.val
 
 end BlockSemiring
 
@@ -403,7 +413,7 @@ $H_N(a_{\bullet,0}) = A_N\, \mathrm{diag}(p_0, \dots, p_{N-1})\, A_N^{\mathsf{T}
 theorem hankelBlock_catalanLike_eq_mul_diagonal_mul_transpose (b c : ℕ → R) (N : ℕ) :
     hankelBlock (Combinatorics.catalanLike b c) N =
       recursiveMatrixBlock b c N *
-        Matrix.diagonal (fun k : Fin N ↦ Combinatorics.catalanLikeProd c k.1) *
+        Matrix.diagonal (fun k : Fin N ↦ Combinatorics.catalanLikeProd c k.val) *
         (recursiveMatrixBlock b c N)ᵀ := by
   ext i j
   rw [hankelBlock_apply, Matrix.mul_apply]
@@ -428,7 +438,7 @@ theorem det_recursiveMatrixBlock_eq_one (b c : ℕ → R) (N : ℕ) :
 $\det H_N(a_{\bullet,0}) = \prod_{k \in \mathrm{Fin}\, N} p_k$. -/
 theorem det_hankelBlock_catalanLike (b c : ℕ → R) (N : ℕ) :
     (hankelBlock (Combinatorics.catalanLike b c) N).det =
-      ∏ k : Fin N, Combinatorics.catalanLikeProd c k.1 := by
+      ∏ k : Fin N, Combinatorics.catalanLikeProd c k.val := by
   rw [hankelBlock_catalanLike_eq_mul_diagonal_mul_transpose, Matrix.det_mul, Matrix.det_mul,
     Matrix.det_diagonal, Matrix.det_transpose, det_recursiveMatrixBlock_eq_one, one_mul, mul_one]
 
@@ -461,27 +471,27 @@ variable {R : Type*} [Semiring R]
 of `recursiveMatrix b c` to row `n + 1`. -/
 def recTridiagMatrix (b c : ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
   Matrix.of fun i j ↦
-    if i.1 + 1 = j.1 then 1
-    else if i.1 = j.1 then b j.1
-    else if i.1 = j.1 + 1 then c j.1
+    if i.val + 1 = j.val then 1
+    else if i.val = j.val then b j.val
+    else if i.val = j.val + 1 then c j.val
     else 0
 
 /-- Definitional unfolding of `Combinatorics.recTridiagMatrix`. -/
 theorem recTridiagMatrix_def (b c : ℕ → R) (N : ℕ) :
     recTridiagMatrix b c N =
       Matrix.of fun i j ↦
-        if i.1 + 1 = j.1 then 1
-        else if i.1 = j.1 then b j.1
-        else if i.1 = j.1 + 1 then c j.1
+        if i.val + 1 = j.val then 1
+        else if i.val = j.val then b j.val
+        else if i.val = j.val + 1 then c j.val
         else 0 := rfl
 
 /-- Entry evaluation of `Combinatorics.recTridiagMatrix`. -/
 @[simp]
 theorem recTridiagMatrix_apply (b c : ℕ → R) (N : ℕ) (i j : Fin N) :
     recTridiagMatrix b c N i j =
-      if i.1 + 1 = j.1 then 1
-      else if i.1 = j.1 then b j.1
-      else if i.1 = j.1 + 1 then c j.1
+      if i.val + 1 = j.val then 1
+      else if i.val = j.val then b j.val
+      else if i.val = j.val + 1 then c j.val
       else 0 := rfl
 
 /-- Semiring homomorphisms preserve `Combinatorics.recTridiagMatrix`. -/
@@ -500,48 +510,48 @@ variable {R : Type*} [CommSemiring R]
 
 private lemma sum_univ_recursiveMatrix_mul_recTridiag (b c : ℕ → R) {N n : ℕ} (hn : n < N)
     (j : Fin N) :
-    ∑ i : Fin N, recursiveMatrix b c n i.1 * recTridiagMatrix b c N i j =
-      recursiveMatrix b c (n + 1) j.1 := by
+    ∑ i : Fin N, recursiveMatrix b c n i.val * recTridiagMatrix b c N i j =
+      recursiveMatrix b c (n + 1) j.val := by
   classical
   have hsuper :
-      (if j.1 = 0 then (0 : R) else recursiveMatrix b c n (j.1 - 1)) =
-        ∑ i : Fin N, if i.1 + 1 = j.1 then recursiveMatrix b c n i.1 else 0 := by
-    rcases Nat.eq_zero_or_pos j.1 with hj0 | hjpos
+      (if j.val = 0 then (0 : R) else recursiveMatrix b c n (j.val - 1)) =
+        ∑ i : Fin N, if i.val + 1 = j.val then recursiveMatrix b c n i.val else 0 := by
+    rcases Nat.eq_zero_or_pos j.val with hj0 | hjpos
     · simp [hj0]
-    · rw [ite_eq_right hjpos.ne', Finset.sum_eq_single ⟨j.1 - 1, by omega⟩]
-      · simp [show j.1 - 1 + 1 = j.1 by omega]
+    · rw [ite_eq_right hjpos.ne', Finset.sum_eq_single ⟨j.val - 1, by omega⟩]
+      · simp [show j.val - 1 + 1 = j.val by omega]
       · intro i _ hij; exact ite_eq_right fun h ↦ hij (Fin.ext (by dsimp; omega))
       · intro hj; exact absurd (Finset.mem_univ _) hj
   have hdiag :
-      b j.1 * recursiveMatrix b c n j.1 =
-        ∑ i : Fin N, if i.1 = j.1 then recursiveMatrix b c n i.1 * b j.1 else 0 := by
+      b j.val * recursiveMatrix b c n j.val =
+        ∑ i : Fin N, if i.val = j.val then recursiveMatrix b c n i.val * b j.val else 0 := by
     rw [Finset.sum_eq_single j]
     · simp [mul_comm]
     · intro i _ hij; exact ite_eq_right fun h ↦ hij (Fin.ext h)
     · intro hj; exact absurd (Finset.mem_univ j) hj
   have hsub :
-      c j.1 * recursiveMatrix b c n (j.1 + 1) =
-        ∑ i : Fin N, if i.1 = j.1 + 1 then recursiveMatrix b c n i.1 * c j.1 else 0 := by
-    by_cases hlt : j.1 + 1 < N
-    · rw [Finset.sum_eq_single ⟨j.1 + 1, hlt⟩]
+      c j.val * recursiveMatrix b c n (j.val + 1) =
+        ∑ i : Fin N, if i.val = j.val + 1 then recursiveMatrix b c n i.val * c j.val else 0 := by
+    by_cases hlt : j.val + 1 < N
+    · rw [Finset.sum_eq_single ⟨j.val + 1, hlt⟩]
       · simp [mul_comm]
       · intro i _ hij; exact ite_eq_right fun h ↦ hij (Fin.ext h)
       · intro hj; exact absurd (Finset.mem_univ _) hj
-    · rw [recursiveMatrix_eq_zero_of_lt (by omega : n < j.1 + 1), mul_zero,
+    · rw [recursiveMatrix_eq_zero_of_lt (by omega : n < j.val + 1), mul_zero,
         Finset.sum_eq_zero]
       intro i _; exact ite_eq_right (by omega)
   rw [recursiveMatrix_succ, hsuper, hdiag, hsub, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [recTridiagMatrix_apply]
-  by_cases h1 : i.1 + 1 = j.1
+  by_cases h1 : i.val + 1 = j.val
   · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_right (by omega), ite_eq_right (by omega)]
     ring
-  · by_cases h2 : i.1 = j.1
+  · by_cases h2 : i.val = j.val
     · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_left h2, ite_eq_left h2,
         ite_eq_right (by omega)]
       ring
-    · by_cases h3 : i.1 = j.1 + 1
+    · by_cases h3 : i.val = j.val + 1
       · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right h2, ite_eq_right h2,
           ite_eq_left h3, ite_eq_left h3]
         ring
@@ -552,23 +562,23 @@ private lemma sum_univ_recursiveMatrix_mul_recTridiag (b c : ℕ → R) {N n : �
 /-- **Row step identity for `recTridiagMatrix`.** For every `n < N`, right multiplication of the
 `n`-th row vector of `recursiveMatrix b c` by `recTridiagMatrix b c N` produces row `n + 1`. -/
 theorem vecMul_recTridiagMatrix {b c : ℕ → R} {N n : ℕ} (hn : n < N) :
-    Matrix.vecMul (fun j : Fin N ↦ recursiveMatrix b c n j.1) (recTridiagMatrix b c N) =
-      fun j : Fin N ↦ recursiveMatrix b c (n + 1) j.1 := by
+    Matrix.vecMul (fun j : Fin N ↦ recursiveMatrix b c n j.val) (recTridiagMatrix b c N) =
+      fun j : Fin N ↦ recursiveMatrix b c (n + 1) j.val := by
   ext j; exact sum_univ_recursiveMatrix_mul_recTridiag b c hn j
 
 /-- **Matrix row step identity.** For all `i, j : Fin N`, the `(i, j)`-entry of
 `recursiveMatrixBlock b c N * recTridiagMatrix b c N` equals `recursiveMatrix b c (i + 1) j`. -/
 theorem recursiveMatrixBlock_mul_recTridiagMatrix_apply (b c : ℕ → R) {N : ℕ} (i j : Fin N) :
     (Matrix.recursiveMatrixBlock b c N * recTridiagMatrix b c N) i j =
-      recursiveMatrix b c (i.1 + 1) j.1 := by
+      recursiveMatrix b c (i.val + 1) j.val := by
   simp only [Matrix.mul_apply, Matrix.recursiveMatrixBlock_apply]
-  exact sum_univ_recursiveMatrix_mul_recTridiag b c i.2 j
+  exact sum_univ_recursiveMatrix_mul_recTridiag b c i.isLt j
 
 /-- The `0`-th row of `(recTridiagMatrix b c N) ^ n` agrees with row `n` of `recursiveMatrix b c`
 for every `n < N`. -/
 theorem recTridiagMatrix_pow_zero_apply (b c : ℕ → R) {N : ℕ} (hN : 0 < N) {n : ℕ} (hn : n < N)
     (j : Fin N) :
-    ((recTridiagMatrix b c N) ^ n) ⟨0, hN⟩ j = recursiveMatrix b c n j.1 := by
+    ((recTridiagMatrix b c N) ^ n) ⟨0, hN⟩ j = recursiveMatrix b c n j.val := by
   induction n generalizing j with
   | zero => simp [Matrix.one_apply, Fin.ext_iff, eq_comm]
   | succ n ih =>
@@ -581,16 +591,16 @@ theorem recTridiagMatrix_pow_zero_apply (b c : ℕ → R) {N : ℕ} (hN : 0 < N)
 theorem hankelBlock_catalanLike_succ_eq (b c : ℕ → R) (N : ℕ) :
     Matrix.hankelBlock (fun n ↦ catalanLike b c (n + 1)) N =
       Matrix.recursiveMatrixBlock b c N * recTridiagMatrix b c N *
-        Matrix.diagonal (fun k : Fin N ↦ catalanLikeProd c k.1) *
+        Matrix.diagonal (fun k : Fin N ↦ catalanLikeProd c k.val) *
         Matrix.transpose (Matrix.recursiveMatrixBlock b c N) := by
   ext i j
   rw [Matrix.hankelBlock_apply, Matrix.mul_apply]
   simp only [Matrix.mul_diagonal, Matrix.transpose_apply, Matrix.recursiveMatrixBlock_apply,
     recursiveMatrixBlock_mul_recTridiagMatrix_apply]
-  rw [show i.1 + j.1 + 1 = (i.1 + 1) + j.1 by omega,
+  rw [show i.val + j.val + 1 = (i.val + 1) + j.val by omega,
     ← sum_range_mul_recursiveMatrix_mul_catalanLikeProd_of_lt b c (N := N) (by omega),
     ← Fin.sum_univ_eq_sum_range (fun k ↦
-      recursiveMatrix b c (i.1 + 1) k * recursiveMatrix b c j.1 k * catalanLikeProd c k)]
+      recursiveMatrix b c (i.val + 1) k * recursiveMatrix b c j.val k * catalanLikeProd c k)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   ring
 
@@ -604,7 +614,7 @@ variable {R : Type*} [CommRing R]
 $\det H_N^{(1)}(a_{\bullet,0}) = \det(T_N(b, c)) \prod_{k \in \mathrm{Fin}\, N} p_k$. -/
 theorem det_hankelBlock_catalanLike_succ_shift (b c : ℕ → R) (N : ℕ) :
     (Matrix.hankelBlock (fun n ↦ catalanLike b c (n + 1)) N).det =
-      (recTridiagMatrix b c N).det * ∏ k : Fin N, catalanLikeProd c k.1 := by
+      (recTridiagMatrix b c N).det * ∏ k : Fin N, catalanLikeProd c k.val := by
   rw [hankelBlock_catalanLike_succ_eq, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul,
     Matrix.det_diagonal, Matrix.det_transpose, Matrix.det_recursiveMatrixBlock_eq_one,
     one_mul, mul_one]

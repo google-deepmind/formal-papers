@@ -275,7 +275,7 @@ namespace Nat
 /-! ### 3. Constructive Recursive Tail Algorithm and Logarithmic Stage Complexity -/
 
 private lemma sum_ite_lt_eq {k r : ℕ} (hrk : r ≤ k) :
-    (∑ i : Fin k, if i.1 < r then 1 else 0) = r := by
+    (∑ i : Fin k, if i.val < r then 1 else 0) = r := by
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ if j < r then 1 else 0)]
   have hfilt : (Finset.range k).filter (· < r) = Finset.range r := by
     ext j
@@ -310,12 +310,12 @@ def digitLiftingTailRep (b k M : ℕ) (hb : 2 ≤ b) (hk : 1 ≤ k) (hkb : b - 1
     let prev := digitLiftingTailRep b k M hb hk hkb hM A hA1 hA2 seed ((n - k) / b)
       (by exact digitLifting_le_div hb hM hle)
     let r := (n - k) % b
-    ⟨fun i ↦ if i.1 < r then b * prev.1 i + 2 else b * prev.1 i + 1,
+    ⟨fun i ↦ if i.val < r then b * prev.val i + 2 else b * prev.val i + 1,
       fun i ↦ by
         dsimp only
         split_ifs
-        · exact hA2 (prev.1 i) (prev.2.1 i)
-        · exact hA1 (prev.1 i) (prev.2.1 i),
+        · exact hA2 (prev.val i) (prev.property.1 i)
+        · exact hA1 (prev.val i) (prev.property.1 i),
       by
         have hb_pos : 0 < b := by omega
         have h1 : 1 ≤ b * M := Nat.mul_pos hb_pos hM
@@ -324,12 +324,12 @@ def digitLiftingTailRep (b k M : ℕ) (hb : 2 ≤ b) (hk : 1 ≤ k) (hkb : b - 1
           have hr_lt : r < b := Nat.mod_lt (n - k) hb_pos
           omega
         have hsplit :
-            (∑ i : Fin k, if i.1 < r then b * prev.1 i + 2 else b * prev.1 i + 1) =
-              ∑ i : Fin k, ((b * prev.1 i + 1) + if i.1 < r then 1 else 0) := by
+            (∑ i : Fin k, if i.val < r then b * prev.val i + 2 else b * prev.val i + 1) =
+              ∑ i : Fin k, ((b * prev.val i + 1) + if i.val < r then 1 else 0) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           split_ifs <;> omega
         rw [hsplit, Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-          prev.2.2, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
+          prev.property.2, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
           mul_one, sum_ite_lt_eq hrk]
         have hdm : b * ((n - k) / b) + r = n - k := Nat.div_add_mod (n - k) b
         omega⟩

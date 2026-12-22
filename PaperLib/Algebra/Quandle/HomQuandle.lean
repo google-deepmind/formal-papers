@@ -37,6 +37,11 @@ medial, together with constant embeddings and bifunctoriality.
 - `ShelfHom.precomp`, `ShelfHom.postcomp`, `ShelfEquiv.congrShelfHom`: contravariant and covariant
   hom-quandle functoriality and isomorphism invariance, plus `[Nontrivial]` witnesses and a
   counterexample showing sharpness of mediality on `Quandle.Conj (Equiv.Perm (Fin 3))`.
+
+## References
+
+* Mohamed Elhamdadi, Brandon Nunez, Mahender Singh, *Enhancements of link colorings via
+  idempotents of quandle rings*, arXiv:2207.09257 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ namespace Subshelf
 /-- Every subshelf `U : Subshelf S` of a medial shelf `S` is medial. -/
 instance Medial.instSubshelf {S : Type*} [Shelf S] [Shelf.Medial S] (U : Subshelf S) :
     Shelf.Medial U :=
-  ⟨fun x y z w ↦ Subtype.ext (Shelf.Medial.medial x.1 y.1 z.1 w.1)⟩
+  ⟨fun x y z w ↦ Subtype.ext (Shelf.Medial.medial x.val y.val z.val w.val)⟩
 
 end Subshelf
 
@@ -161,7 +166,7 @@ namespace Subrack
 /-- Every subrack `U : Subrack R` of a medial rack `R` is medial. -/
 instance Medial.instSubrack {R : Type*} [Rack R] [Shelf.Medial R] (U : Subrack R) :
     Shelf.Medial U :=
-  ⟨fun x y z w ↦ Subtype.ext (Shelf.Medial.medial x.1 y.1 z.1 w.1)⟩
+  ⟨fun x y z w ↦ Subtype.ext (Shelf.Medial.medial x.val y.val z.val w.val)⟩
 
 end Subrack
 

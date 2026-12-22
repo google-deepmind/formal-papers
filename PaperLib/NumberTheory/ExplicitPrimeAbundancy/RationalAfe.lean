@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.AfeContour
+public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.FixedLogExp
 
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -892,6 +893,11 @@ theorem abs_hardyZ_sub_ratAfe_theta_le {N : ℕ} (hN : 1 ≤ N) {t : ℝ} (ht : 
         (2 * (∑' n : ℕ, A n) - 2 * (∑' n : ℕ, B n)) +
         (2 * ∑' n : ℕ, (if N < n then B n else 0)) := by
     have hz := hardyZ_add_pole_eq_tsum ht_pos
+    have hth_eq : RiemannSiegel.theta t = riemannSiegelTheta t := by
+      rw [RiemannSiegel.theta_def, riemannSiegelTheta]
+      push_cast
+      rfl
+    rw [hth_eq] at hz
     rw [ratAfe4_def, hB_split]
     linarith only [hz]
   rw [hmain_eq]

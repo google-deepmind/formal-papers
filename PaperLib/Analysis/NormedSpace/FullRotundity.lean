@@ -293,7 +293,8 @@ private lemma exists_closedBall_weakDual_approx (Φ : StrongDual ℝ (StrongDual
     ⋂ i : Fin m, {Ψ : WeakDual ℝ (StrongDual ℝ E) | |Ψ (h i) - Φ (h i)| < ε}
   have hU_open : IsOpen U :=
     isOpen_iInter_of_finite fun i ↦
-      isOpen_lt ((WeakDual.eval_continuous (h i)).sub continuous_const).abs continuous_const
+      isOpen_lt
+        ((WeakDual.continuous_eval continuous_id (h i)).sub continuous_const).abs continuous_const
   have hΦ_mem : StrongDual.toWeakDual Φ ∈ U := by
     simp only [U, mem_iInter, mem_ofPred_eq, StrongDual.toWeakDual_apply, sub_self, abs_zero]
     exact fun _ ↦ hε
@@ -417,7 +418,7 @@ theorem IsFullyKRotund.surjective_inclusionInDoubleDual [CompleteSpace E] {k : �
     have hex_x (n : ℕ) :
         ∃ w : E, ‖w‖ ≤ 1 ∧ ∀ j ≤ n, |f j w - Ψ (f j)| < 1 / ((n : ℝ) + 2) := by
       obtain ⟨w, hw, hw_approx⟩ := exists_closedBall_weakDual_approx Ψ hΨ_norm.le
-        (fun i : Fin (n + 1) ↦ f i.1) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 2))
+        (fun i : Fin (n + 1) ↦ f i.val) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 2))
       exact ⟨w, hw, fun j hj ↦ hw_approx ⟨j, Nat.lt_succ_of_le hj⟩⟩
     choose x hx_norm hx_approx using hex_x
     have hx_cauchy : CauchySeq x :=
@@ -430,7 +431,7 @@ theorem IsFullyKRotund.surjective_inclusionInDoubleDual [CompleteSpace E] {k : �
       have hex_y (n : ℕ) :
           ∃ w : E, ‖w‖ ≤ 1 ∧ (∀ j ≤ n, |f j w - Ψ (f j)| < 1 / ((n : ℝ) + 2)) ∧
             |g w - Ψ g| < 1 / ((n : ℝ) + 2) := by
-        let h : Fin (n + 2) → StrongDual ℝ E := Fin.snoc (fun i : Fin (n + 1) ↦ f i.1) g
+        let h : Fin (n + 2) → StrongDual ℝ E := Fin.snoc (fun i : Fin (n + 1) ↦ f i.val) g
         obtain ⟨w, hw, hw_approx⟩ := exists_closedBall_weakDual_approx Ψ hΨ_norm.le h
           (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 2))
         refine ⟨w, hw, fun j hj ↦ ?_, ?_⟩

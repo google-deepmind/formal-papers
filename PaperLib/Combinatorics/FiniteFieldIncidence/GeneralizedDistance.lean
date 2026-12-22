@@ -52,6 +52,12 @@ sharpness counterexamples at `s = p` over `GaloisField p (2 * n)` under standard
 - **Characteristic-`p` sharpness counterexamples (`s = p`, `d ≥ 2`)**:
   - `FiniteFieldIncidence.exists_char_pow_genDistSet_symmetric_counterexample`,
     `FiniteFieldIncidence.exists_char_pow_genDistSet_counterexample`.
+
+## References
+
+* Clément Francois, Hossein Nassajian Mojarrad, Duc Hiep Pham, Chun-Yen Shen, *On the
+  two-parameter Erdős-Falconer distance problem over finite fields*, arXiv:2101.10959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

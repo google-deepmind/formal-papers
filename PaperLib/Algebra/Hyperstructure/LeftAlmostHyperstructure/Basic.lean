@@ -98,6 +98,8 @@ and separating countermodels. All results are proved unconditionally under stand
   vol. 5, Kluwer Academic Publishers, 2003, doi:10.1007/978-1-4757-3714-1.
 - K. Hila and J. Dine, *On hyperideals in left almost semihypergroups*, ISRN Algebra **2011**
   (2011), 1--8, doi:10.5402/2011/953124.
+* Niovi Kehayopulu, *Comment to: "Generalized hyperideals in locally associative left almost
+  semihypergroups"*, arXiv:2103.03107 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -363,7 +365,7 @@ variable {H : Type*}
 /-- Membership in `PaperLib.Hyperop.NonemptySubset.singleton x` characterizes equality with
 `x`. -/
 @[grind =] lemma mem_singleton_iff {x y : H} :
-    y ∈ (singleton x : NonemptySubset H).1 ↔ y = x := Iff.rfl
+    y ∈ (singleton x : NonemptySubset H).val ↔ y = x := Iff.rfl
 
 /-- The singleton embedding `PaperLib.Hyperop.NonemptySubset.singleton : H → NonemptySubset H` is
 injective. -/
@@ -373,17 +375,18 @@ theorem singleton_injective : Function.Injective (singleton (H := H)) :=
 /-- Induced binary multiplication $A * B = \bigcup_{a \in A} \bigcup_{b \in B} (a \circ b)$ on
 `NonemptySubset H` for a `Hypergroupoid H`. -/
 instance instMul [Hypergroupoid H] : Mul (NonemptySubset H) where
-  mul A B := ⟨hopSet Hypergroupoid.hop A.1 B.1, (Hypergroupoid.isTotal H).hopSet_nonempty A.2 B.2⟩
+  mul A B := ⟨hopSet Hypergroupoid.hop A.val B.val,
+    (Hypergroupoid.isTotal H).hopSet_nonempty A.property B.property⟩
 
 /-- The underlying set of `A * B` in `NonemptySubset H` is
 `Hyperop.hopSet Hypergroupoid.hop A.1 B.1`. -/
 @[simp, grind =] lemma coe_mul [Hypergroupoid H] (A B : NonemptySubset H) :
-    ((A * B : NonemptySubset H) : Set H) = hopSet Hypergroupoid.hop A.1 B.1 := rfl
+    ((A * B : NonemptySubset H) : Set H) = hopSet Hypergroupoid.hop A.val B.val := rfl
 
 /-- Membership in `A * B` in `NonemptySubset H`: $z \in A * B$ if and only if there exist
 $a \in A$ and $b \in B$ with $z \in a \circ b$. -/
 @[grind =] lemma mem_mul_iff [Hypergroupoid H] {A B : NonemptySubset H} {z : H} :
-    z ∈ (A * B : NonemptySubset H).1 ↔ ∃ a ∈ A.1, ∃ b ∈ B.1, z ∈ Hypergroupoid.hop a b :=
+    z ∈ (A * B : NonemptySubset H).val ↔ ∃ a ∈ A.val, ∃ b ∈ B.val, z ∈ Hypergroupoid.hop a b :=
   mem_hopSet_iff
 
 /-- Multiplication of singletons in `NonemptySubset H` recovers the elementwise hyperproduct
@@ -395,13 +398,13 @@ $a \in A$ and $b \in B$ with $z \in a \circ b$. -/
 /-- Left multiplication by a singleton `{a}` in `NonemptySubset H` equals `hopLeft`:
 `{a} * B = a ∘ B`. -/
 @[grind =] lemma singleton_mul [Hypergroupoid H] (a : H) (B : NonemptySubset H) :
-    ((singleton a * B : NonemptySubset H) : Set H) = hopLeft Hypergroupoid.hop a B.1 := by
+    ((singleton a * B : NonemptySubset H) : Set H) = hopLeft Hypergroupoid.hop a B.val := by
   rw [coe_mul, coe_singleton, hopSet_singleton_left]
 
 /-- Right multiplication by a singleton `{b}` in `NonemptySubset H` equals `hopRight`:
 `A * {b} = A ∘ b`. -/
 @[grind =] lemma mul_singleton [Hypergroupoid H] (A : NonemptySubset H) (b : H) :
-    ((A * singleton b : NonemptySubset H) : Set H) = hopRight Hypergroupoid.hop A.1 b := by
+    ((A * singleton b : NonemptySubset H) : Set H) = hopRight Hypergroupoid.hop A.val b := by
   rw [coe_mul, coe_singleton, hopSet_singleton_right]
 
 end NonemptySubset
@@ -492,7 +495,7 @@ instance instLeftAlmostGroupoidNonemptySubset (H : Type*) [LeftAlmostHypergroupo
   mul_left_inversive A B C := by
     ext z
     simp only [Hyperop.NonemptySubset.coe_mul]
-    rw [Hyperop.isLeftInversive_iff_hopSet.mp (isLeftInversive H) A.1 B.1 C.1]
+    rw [Hyperop.isLeftInversive_iff_hopSet.mp (isLeftInversive H) A.val B.val C.val]
 
 /-- Lifted subset left inversive law `(A * B) * C = (C * B) * A` in a
 `LeftAlmostHypergroupoid H`. -/
@@ -524,7 +527,7 @@ theorem Hypergroupoid.isLeftInversive_iff_nonemptySubset (H : Type*) [Hypergroup
     intro A B C
     apply Hyperop.NonemptySubset.ext
     simpa only [Hyperop.NonemptySubset.coe_mul] using
-      Hyperop.isLeftInversive_iff_hopSet.mp h A.1 B.1 C.1
+      Hyperop.isLeftInversive_iff_hopSet.mp h A.val B.val C.val
   · intro h
     rw [Hyperop.isLeftInversive_iff]
     intro a b c

@@ -165,7 +165,7 @@ lemma stokesU_sq_add_norm_ge (k : ℤ) {y₁ y₂ ζ : ℂ}
     have hw_ne : w ≠ 0 := fun h0 ↦ by rw [h0] at hw; simp at hw
     have hcp : (w ^ (1 / 4 : ℂ)) ^ 2 = w ^ (1 / 2 : ℂ) := by
       rw [Complex.cpow_def_of_ne_zero hw_ne, Complex.cpow_def_of_ne_zero hw_ne,
-        ← Complex.exp_nat_mul]
+        ← exp_natCast_mul]
       congr 1; push_cast; ring
     rw [hcp]
     have harg : |w.arg| < Real.pi / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw)

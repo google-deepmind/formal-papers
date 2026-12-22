@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.Starlike
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 
 /-!
@@ -34,6 +35,11 @@ Clunie's subordination-product coefficient inequality (J. Clunie, *J. London Mat
   `Complex.norm_taylorCoeffZero_ruscheweyhKernel_two_mul_one_sub`,
   `Complex.exists_isStarlikeOfOrder_norm_taylorCoeffZero_eq`: Robertson's starlike-of-order-`α`
   coefficient bound, Nevanlinna's `α = 0` bound, Ma–Minda corollary, and sharpness witnesses.
+
+## References
+
+* Ming Li, Ao-Li Zhu, *Coefficient estimates for the class of q-starlike functions*,
+  arXiv:2508.03223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

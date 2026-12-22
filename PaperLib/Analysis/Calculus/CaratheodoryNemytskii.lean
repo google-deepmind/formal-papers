@@ -55,6 +55,12 @@ Given a kernel `f : Ω → E → F → G` satisfying `MeasureTheory.IsCaratheodo
   `MeasureTheory.fderiv_caratheodoryNemytskiiLp`: global `C^1` calculus for `2 ≤ k`.
 * `MeasureTheory.mulKernelWitness`, `MeasureTheory.absKernelWitness`,
   `MeasureTheory.invTimeKernelWitness`: concrete bilinear example and sharpness counterexamples.
+
+## References
+
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

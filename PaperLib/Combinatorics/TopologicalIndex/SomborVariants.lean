@@ -68,6 +68,11 @@ topological indices `SimpleGraph.ellipticSomborIndex` ($ESO(G)$) and
   `SimpleGraph.ellipticSomborIndex_top_fin_three`, `SimpleGraph.eulerSomborIndex_top_fin_three`,
   `SimpleGraph.ellipticSomborIndex_pathGraph_three`, `SimpleGraph.eulerSomborIndex_pathGraph_three`,
   `SimpleGraph.somborVariants_bot_fin_three`.
+
+## References
+
+* B. Kirana, M. C. Shanmukha, A. Usha, *On the Elliptic Sombor and Euler Sombor indices of
+  Corona product of certain graphs*, arXiv:2406.15861 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,7 +513,7 @@ theorem eulerSomborIndex_pathGraph_two :
 
 private lemma sum_fin_add_two' {α : Type*} [AddCommMonoid α] (k : ℕ) (f : Fin (k + 2) → α) :
     ∑ i : Fin (k + 2), f i =
-      f ⟨0, by omega⟩ + (∑ j : Fin k, f ⟨j.1 + 1, by omega⟩) + f ⟨k + 1, by omega⟩ := by
+      f ⟨0, by omega⟩ + (∑ j : Fin k, f ⟨j.val + 1, by omega⟩) + f ⟨k + 1, by omega⟩ := by
   rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc, ← add_assoc]
   rfl
 
@@ -523,8 +528,8 @@ private lemma edgeDegreeSum_pathGraph {l : ℕ} (hl : 3 ≤ l) (w : ℕ → ℕ 
       Sym2.lift ⟨fun u v ↦ w ((pathGraph (k + 3)).degree u) ((pathGraph (k + 3)).degree v),
         fun _ _ ↦ hw _ _⟩ (pathGraphEdgeEmb (k + 3) i) =
       ∑ i : Fin (k + 2),
-        w ((pathGraph (k + 3)).degree ⟨i.1, by omega⟩)
-          ((pathGraph (k + 3)).degree ⟨i.1 + 1, by omega⟩) := rfl
+        w ((pathGraph (k + 3)).degree ⟨i.val, by omega⟩)
+          ((pathGraph (k + 3)).degree ⟨i.val + 1, by omega⟩) := rfl
   rw [hsimp, sum_fin_add_two', degree_pathGraph_zero hk2,
     degree_pathGraph_of_interior (l := k + 3) (i := ⟨1, by omega⟩)
       (show 0 < 1 by omega) (show 1 + 1 < k + 3 by omega),
@@ -533,9 +538,9 @@ private lemma edgeDegreeSum_pathGraph {l : ℕ} (hl : 3 ≤ l) (w : ℕ → ℕ 
     show (⟨k + 1 + 1, by omega⟩ : Fin (k + 3)) = ⟨k + 3 - 1, by omega⟩ from rfl,
     degree_pathGraph_last hk2,
     Finset.sum_congr rfl fun j _ ↦ by
-      rw [degree_pathGraph_of_interior (i := ⟨j.1 + 1, by omega⟩)
+      rw [degree_pathGraph_of_interior (i := ⟨j.val + 1, by omega⟩)
           (by dsimp; omega) (by dsimp; omega),
-        degree_pathGraph_of_interior (i := ⟨j.1 + 1 + 1, by omega⟩)
+        degree_pathGraph_of_interior (i := ⟨j.val + 1 + 1, by omega⟩)
           (by dsimp; omega) (by dsimp; omega)],
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hw 2 1]
   push_cast

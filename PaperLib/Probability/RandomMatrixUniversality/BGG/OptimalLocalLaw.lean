@@ -542,15 +542,15 @@ theorem norm_wignerQuadFluct_and_minorShift_le_sharp {N : ℕ} (hN : 1 ≤ N)
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
         (((A.submatrix (↑) (↑) :
-          Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a * A a.1 i‖ ≤
+          Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a * A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) :
             Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im / z.im))
-    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
         ((((A.submatrix (↑) (↑) :
           Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-          fun a : {a // a ≠ i} ↦ A a.1 i) -
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+          fun a : {a // a ≠ i} ↦ A a.val i) -
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) :
             Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
       B * Real.sqrt

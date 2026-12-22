@@ -39,6 +39,11 @@ optimality, and Edmonds' augmenting-path proof of the finite matroid intersectio
   `Matroid.HasIntersectionProperty.of_finite`,
   `Matroid.nashWilliamsIntersectionConjectureFor_of_finite`: shortest-walk extraction, optimality
   bipartition, and the unconditional finite matroid intersection property.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +429,7 @@ variable {α : Type u} {M N : Matroid α} {I : Set α}
 private lemma alternating_mem_iff_odd {m : ℕ} {z : Fin (m + 1) → α} (hz0 : z 0 ∉ I)
     (hstep : ∀ k : Fin m, z k.castSucc ∈ I ↔ z k.succ ∉ I) (i : Fin (m + 1)) :
     z i ∈ I ↔ Odd (i : ℕ) := by
-  suffices ∀ t : ℕ, (ht : t < m + 1) → (z ⟨t, ht⟩ ∈ I ↔ Odd t) from this i.1 i.2
+  suffices ∀ t : ℕ, (ht : t < m + 1) → (z ⟨t, ht⟩ ∈ I ↔ Odd t) from this i.val i.isLt
   intro t
   induction t with
   | zero => intro _; exact iff_of_false hz0 Nat.not_odd_zero
@@ -725,7 +730,8 @@ theorem IsAugmentingPath.chain_eq_of_chain {n : ℕ} {x y : Fin (2 * n + 1) → 
     (hE : M.E = N.E) (hIE : I ⊆ M.E) (hP : M.IsAugmentingPath N I P)
     (hx : M.IsAugmentingChain N I x) (hxP : range x = P)
     (hy : M.IsAugmentingChain N I y) (hyP : range y = P) : x = y := by
-  suffices ∀ k : ℕ, (hk : k < 2 * n + 1) → x ⟨k, hk⟩ = y ⟨k, hk⟩ from funext fun i ↦ this i.1 i.2
+  suffices ∀ k : ℕ, (hk : k < 2 * n + 1) →
+    x ⟨k, hk⟩ = y ⟨k, hk⟩ from funext fun i ↦ this i.val i.isLt
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
@@ -737,7 +743,7 @@ theorem IsAugmentingPath.chain_eq_of_chain {n : ℕ} {x y : Fin (2 * n + 1) → 
     · obtain ⟨j, hj⟩ : y ⟨k + 1, hk⟩ ∈ range x := by rw [hxP, ← hyP]; exact mem_range_self _
       have hk_le_j : k + 1 ≤ (j : ℕ) := by
         by_contra hlt
-        have hjeq := hy.injective ((ih j (by omega) j.2).symm.trans hj)
+        have hjeq := hy.injective ((ih j (by omega) j.isLt).symm.trans hj)
         simp [Fin.ext_iff] at hjeq; omega
       have harc_y := hy.exchangeArc_step ⟨k, by omega⟩
       dsimp only [Fin.castSucc_mk, Fin.succ_mk] at harc_y
@@ -848,7 +854,7 @@ private lemma prefixAugSet_zero {n : ℕ} {x : Fin (2 * n + 1) → α} (hE : M.E
 private lemma prefixAugSet_last (I : Set α) {n : ℕ} (x : Fin (2 * n + 1) → α) :
     prefixAugSet I x n = symmDiff I (range x) := by
   have huniv : {i : Fin (2 * n + 1) | (i : ℕ) < 2 * n + 1} = univ :=
-    eq_univ_of_forall fun i ↦ i.2
+    eq_univ_of_forall fun i ↦ i.isLt
   rw [prefixAugSet, huniv, image_univ]
 
 private lemma prefixAugSet_succ {n : ℕ} {x : Fin (2 * n + 1) → α} {k : ℕ} (hE : M.E = N.E)
@@ -1266,7 +1272,7 @@ theorem IsAugmentingPath.exists_start_eq_of_reflTransGen_mem (hE : M.E = N.E) (h
       dsimp only [Fin.castSucc_mk] at hstep; rw [heq2] at hstep
       exact Relation.ReflTransGen.head hstep (ih (by omega))
   have hreach_end := hreach.trans
-    (by simpa [Nat.sub_sub_self (Nat.le_of_lt_succ i.2)] using
+    (by simpa [Nat.sub_sub_self (Nat.le_of_lt_succ i.isLt)] using
       hsuffix (2 * n - i) (Nat.sub_le _ _))
   exact exists_isAugmentingPath_start_eq_of_reflTransGen hE hIE hu₀ hx.end_mem hreach_end
 

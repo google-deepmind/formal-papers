@@ -88,6 +88,8 @@ of measurable functions. All results are proved under standard Lean axioms:
 * C. Heunen, O. Kammar, S. Staton, and H. Yang, *A convenient category for higher-order
   probability theory*, Proc. 32nd Annual ACM/IEEE Symp. Logic in Computer Science (LICS), 2017,
   `doi:10.1109/lics.2017.8005137`.
+* Jared Culbertson, Kirk Sturtz, *Bayesian machine learning via category theory*,
+  arXiv:1312.1445 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -586,10 +588,11 @@ section Equivs
 @[expose]
 def toSubtypeEquiv (X Y : Type*) [MeasurableSpace X] [MeasurableSpace Y] :
     MeasurableFunc X Y ≃ᵐ {f : X → Y // Measurable f} where
-  toFun f := ⟨f, f.measurable⟩; invFun f := ⟨f.1, f.2⟩; left_inv _ := rfl; right_inv _ := rfl
+  toFun f := ⟨f, f.measurable⟩; invFun f := ⟨f.val, f.property⟩; left_inv _ :=
+      rfl; right_inv _ := rfl
   measurable_toFun := measurable_coe.subtype_mk
   measurable_invFun :=
-    measurable_toMeasurableFunc_iff.mpr fun x ↦ (measurable_pi_apply x).comp measurable_subtype_coe
+    measurable_toMeasurableFunc_iff.mpr fun x ↦ (measurable_pi_apply x).comp measurable_subtypeVal
 
 /-- The symmetric monoidal closed currying measurable equivalence
 `MeasurableFunc (TensorProd X Z) Y ≃ᵐ MeasurableFunc Z (MeasurableFunc X Y)`. -/
@@ -615,7 +618,7 @@ variable {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpac
     (toSubtypeEquiv X Y f : X → Y) = (f : X → Y) := rfl
 
 @[simp, grind =] theorem toSubtypeEquiv_symm_apply (f : {g : X → Y // Measurable g}) (x : X) :
-    (toSubtypeEquiv X Y).symm f x = f.1 x := rfl
+    (toSubtypeEquiv X Y).symm f x = f.val x := rfl
 
 @[simp, grind =] theorem curryEquiv_apply (g : MeasurableFunc (TensorProd X Z) Y) (z : Z) (x : X) :
     curryEquiv X Z Y g z x = g ⟨x, z⟩ := rfl
@@ -652,7 +655,7 @@ theorem not_countablyGenerated_measurableFunc_real :
     hb_eq ▸ generateFrom_le fun s hs ↦ generateFrom_mono (subset_iUnion₂ s hs) s (hDmeas s hs)
   -- Step 2: Pick an unreferenced coordinate x₀ ∈ ℝ outside the countable support S.
   choose xCoord ACoord _ hCoordEq using fun B (hB : B ∈ R) ↦ iUnion₂_subset hDG hB
-  let S : Set ℝ := Set.range (fun B : R ↦ xCoord B.1 B.2)
+  let S : Set ℝ := Set.range (fun B : R ↦ xCoord B.val B.property)
   have hScount : S.Countable := by
     have : Countable R := (hb_count.biUnion hDcount).to_subtype
     exact Set.countable_range _
@@ -891,7 +894,7 @@ theorem exists_countable_coord_support_of_measurableSet_pi {X Y : Type*} [Measur
     rwa [← MeasurableSpace.pi_eq_generateFrom_projections]
   obtain ⟨D, hDG, hDcount, hDmeas⟩ := MeasurableSet.exists_countable_subset_generateFrom hC_gen
   choose xCoord ACoord _ hCoordEq using fun B (hB : B ∈ D) ↦ hDG hB
-  let S : Set X := Set.range (fun B : D ↦ xCoord B.1 B.2)
+  let S : Set X := Set.range (fun B : D ↦ xCoord B.val B.property)
   have hScount : S.Countable := by
     have : Countable D := hDcount.to_subtype
     exact Set.countable_range _

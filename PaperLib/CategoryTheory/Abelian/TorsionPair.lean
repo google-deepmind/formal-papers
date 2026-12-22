@@ -922,7 +922,7 @@ theorem isHereditary_tfae {T F : ObjectProperty C} (hTF : IsDicksonTorsionPair T
     intro hInter
     have : ∀ ⦃X Z : C⦄ (h : X ⟶ Z), PreservesLimit (parallelPair h 0) Φ.r := fun {X Z} h ↦ by
       refine preservesLimit_of_preserves_limit_cone (kernelIsKernel h)
-        ((KernelFork.isLimitMapConeEquiv _ Φ.r).2 ?_)
+        ((KernelFork.isLimitMapConeEquiv _ Φ.r).invFun ?_)
       let Y : Subobject X := kernelSubobject h
       have heq : Subobject.mk (Φ.ι.app (Y : C) ≫ Y.arrow) = Y ⊓ hTF.torsionSubobject X :=
         (Subobject.map_mk _ _).symm.trans (hInter X Y)
@@ -1058,7 +1058,7 @@ def intTorsionSubmodule (X : ModuleCat.{u} ℤ) : Submodule ℤ X where
 /-- For every `X : ModuleCat.{u} ℤ`, `intTorsionSubmodule X` belongs to `intTorsionClass`. -/
 theorem intTorsionClass_torsionSubmodule (X : ModuleCat.{u} ℤ) :
     intTorsionClass (ModuleCat.of ℤ (intTorsionSubmodule X)) := fun x ↦
-  let ⟨n, hn, hnx⟩ := mem_intTorsionSubmodule_iff.mp x.2; ⟨n, hn, Subtype.ext hnx⟩
+  let ⟨n, hn, hnx⟩ := mem_intTorsionSubmodule_iff.mp x.property; ⟨n, hn, Subtype.ext hnx⟩
 
 /-- For every `X : ModuleCat.{u} ℤ`, `X ⧸ intTorsionSubmodule X` is in `intTorsionFreeClass`. -/
 theorem intTorsionFreeClass_quotient_torsionSubmodule (X : ModuleCat.{u} ℤ) :
@@ -1265,8 +1265,8 @@ theorem intDivisibleClass_divisibleSubmodule (X : ModuleCat.{u} ℤ) :
         rw [h2, ← mul_zsmul, mul_comm n r, mul_zsmul] }
   have hMP : M ≤ P := sSup_le fun N hN z hz ↦ by
     obtain ⟨y, hy⟩ := hN ⟨z, hz⟩ n hn
-    exact ⟨y.1, (le_sSup hN : N ≤ M) y.2, congrArg Subtype.val hy⟩
-  obtain ⟨y, hyM, hny⟩ := hMP x.2
+    exact ⟨y.val, (le_sSup hN : N ≤ M) y.property, congrArg Subtype.val hy⟩
+  obtain ⟨y, hyM, hny⟩ := hMP x.property
   exact ⟨⟨y, hyM⟩, Subtype.ext hny⟩
 
 /-- For every `X : ModuleCat.{u} ℤ`, `X ⧸ intDivisibleSubmodule X` is in `intReducedClass`. -/
@@ -1290,24 +1290,24 @@ theorem intReducedClass_quotient_divisibleSubmodule (X : ModuleCat.{u} ℤ) :
         exact (map_zsmul M.mkQ r x).symm }
   have hNdiv : ∀ (x : N) (n : ℤ), n ≠ 0 → ∃ y : N, n • y = x := by
     intro x n hn
-    obtain ⟨d, hd⟩ := x.2
+    obtain ⟨d, hd⟩ := x.property
     obtain ⟨d', hd'⟩ := hD d n hn
     obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective M (φ.hom d')
-    have hm : x.1 - n • z ∈ M := by
+    have hm : x.val - n • z ∈ M := by
       rw [← Submodule.Quotient.mk_eq_zero]
-      change M.mkQ (x.1 - n • z) = 0
+      change M.mkQ (x.val - n • z) = 0
       rw [map_sub, map_zsmul]
-      change (Submodule.Quotient.mk x.1 : X ⧸ M) -
+      change (Submodule.Quotient.mk x.val : X ⧸ M) -
         n • (Submodule.Quotient.mk z : X ⧸ M) = 0
       rw [hz, ← hd, ← map_zsmul, hd', sub_self]
-    obtain ⟨w, hw⟩ := intDivisibleClass_divisibleSubmodule X ⟨x.1 - n • z, hm⟩ n hn
-    have hnw : n • w.1 = x.1 - n • z := congrArg Subtype.val hw
-    have hyN : z + w.1 ∈ N := by
+    obtain ⟨w, hw⟩ := intDivisibleClass_divisibleSubmodule X ⟨x.val - n • z, hm⟩ n hn
+    have hnw : n • w.val = x.val - n • z := congrArg Subtype.val hw
+    have hyN : z + w.val ∈ N := by
       refine ⟨d', ?_⟩
-      rw [Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero M).mpr w.2, add_zero]
+      rw [Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero M).mpr w.property, add_zero]
       exact hz.symm
-    refine ⟨⟨z + w.1, hyN⟩, Subtype.ext ?_⟩
-    change n • (z + w.1) = x.1
+    refine ⟨⟨z + w.val, hyN⟩, Subtype.ext ?_⟩
+    change n • (z + w.val) = x.val
     rw [zsmul_add, hnw, add_sub_cancel]
   have hNM : N ≤ M := le_sSup hNdiv
   ext d

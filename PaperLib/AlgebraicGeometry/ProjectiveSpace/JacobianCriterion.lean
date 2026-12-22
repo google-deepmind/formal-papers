@@ -36,6 +36,9 @@ if `F` is algebraically independent over a field `K` of characteristic `0`, then
 * H. Matsumura, *Commutative Ring Theory*, Cambridge Studies in Advanced Mathematics **8**,
   Cambridge University Press, 1986, Section 26 (Differentials and the Jacobian Criterion).
 * N. Bourbaki, *Algebra II*, Chapters 4–7, Springer, 1990, Chapter V, §16.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,11 +179,11 @@ private lemma exists_poly_relation_with_var {K : Type*} [Field K] {R : ℕ}
   let Φ : restrictTotalDegree (Option (Fin R)) K D →ₗ[K]
       restrictTotalDegree (Fin R) K (Δ * D) :=
     { toFun := fun P ↦
-        ⟨MvPolynomial.aeval (R := K) g P.1, (mem_restrictTotalDegree _ _ _).mpr <|
-          (totalDegree_aeval_le g hg P.1).trans
-            (Nat.mul_le_mul_left Δ ((mem_restrictTotalDegree _ _ _).mp P.2))⟩
-      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.1 Q.1)
-      map_smul' := fun c P ↦ Subtype.ext (map_smul _ c P.1) }
+        ⟨MvPolynomial.aeval (R := K) g P.val, (mem_restrictTotalDegree _ _ _).mpr <|
+          (totalDegree_aeval_le g hg P.val).trans
+            (Nat.mul_le_mul_left Δ ((mem_restrictTotalDegree _ _ _).mp P.property))⟩
+      map_add' := fun P Q ↦ Subtype.ext (map_add _ P.val Q.val)
+      map_smul' := fun c P ↦ Subtype.ext (map_smul _ c P.val) }
   have hfin_dom : Module.finrank K (restrictTotalDegree (Option (Fin R)) K D) =
       (D + (R + 1)).choose (R + 1) := by
     rw [TauCeti.finrank_restrictTotalDegree]

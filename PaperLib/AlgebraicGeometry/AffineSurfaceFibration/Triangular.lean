@@ -52,6 +52,11 @@ rank-one locally nilpotent derivations to `pderiv 0` to obtain slices.
   `Derivation.isTriangularizable_nagataPartner`, `Derivation.not_isTriangular_nagataPartner`,
   `Derivation.rank_eulerFinTwo_eq_two`, `Derivation.not_isTamelyTriangularizable_eulerFinTwo`:
   concrete and `[Nontrivial]` witnesses.
+
+## References
+
+* Angelo Bianchi, Adriana Freitas, Marcelo Veloso, *On the tame isotropy group of a derivation*,
+  arXiv:2501.10520 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +82,7 @@ theorem mem_adjoin_image_X_iff {R ι : Type*} [CommSemiring R] (S : Set ι) (f :
         · exact hb x.2 (mem_support_iff.mpr (right_ne_zero_of_mul hx_ne)) j hj₂
       one_mem' := fun d hd j hj ↦ by
         rw [mem_support_iff, ← C_1, coeff_C] at hd
-        have hd0 : d = 0 := by by_contra hne; exact hd (ite_eq_right (Ne.symm hne))
+        have hd0 : d = 0 := by by_contra hne; exact hd (ite_eq_right hne)
         subst hd0; simp at hj
       add_mem' := fun {a b} ha hb d hd j hj ↦ by
         have hcoeff : (a + b).coeff d = a.coeff d + b.coeff d := by simp
@@ -88,13 +93,13 @@ theorem mem_adjoin_image_X_iff {R ι : Type*} [CommSemiring R] (S : Set ι) (f :
       zero_mem' := fun d hd ↦ by simp at hd
       algebraMap_mem' := fun r d hd j hj ↦ by
         rw [algebraMap_eq, mem_support_iff, coeff_C] at hd
-        have hd0 : d = 0 := by by_contra hne; exact hd (ite_eq_right (Ne.symm hne))
+        have hd0 : d = 0 := by by_contra hne; exact hd (ite_eq_right hne)
         subst hd0; simp at hj }
   have hle : Algebra.adjoin R (X '' S) ≤ B := by
     rw [Algebra.adjoin_le_iff]
     rintro _ ⟨i, hi, rfl⟩ d hd j hj
     rw [mem_support_iff, coeff_X] at hd
-    have hd_eq : d = Finsupp.single i 1 := by by_contra hne; exact hd (ite_eq_right (Ne.symm hne))
+    have hd_eq : d = Finsupp.single i 1 := by by_contra hne; exact hd (ite_eq_right hne)
     subst hd_eq
     have hji : j = i := by by_contra hji; simp [hji] at hj
     exact hji ▸ hi
@@ -464,7 +469,7 @@ theorem kerSubalgebra_pderiv_zero {R : Type*} [CommRing R] [IsDomain R] [CharZer
     have hd'_add : d' + Finsupp.single 0 1 = d := by
       ext i
       by_cases hi : i = 0
-      · subst hi; simp only [d', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      · subst hi; simp only [d', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_eq_same]; omega
       · simp [d', hi]
     have hd'_nat : d' 0 + 1 = d 0 := by
@@ -562,10 +567,11 @@ theorem rank_eq_one_iff_hasRankOneNormalForm
   have hE_eq : E = f • MvPolynomial.pderiv 0 := MvPolynomial.derivation_ext fun i ↦
     Fin.cases (by rw [smul_apply, MvPolynomial.pderiv_X_self, smul_eq_mul, mul_one])
       (fun j ↦ by
-        have hj := he j.succ (Nat.succ_le_succ (Nat.zero_le j.1))
+        have hj := he j.succ (Nat.succ_le_succ (Nat.zero_le j.val))
         rw [smul_apply, MvPolynomial.pderiv_X_of_ne (Fin.succ_ne_zero j), smul_zero]
-        change e.symm (D (e (MvPolynomial.X j.succ))) = 0
-        rw [(D.mem_kerSubalgebra_iff _).mp hj, map_zero]) i
+        dsimp only [E, σ]
+        rw [conjAlgEquiv_apply, AlgEquiv.symm_symm, (D.mem_kerSubalgebra_iff _).mp hj,
+          map_zero]) i
   have hf_ne : f ≠ 0 := fun hf0 ↦ by
     have hE0 : E = 0 := by rw [hE_eq, hf0, zero_smul]
     have hr0 : D.rank = 0 := by
@@ -750,8 +756,8 @@ theorem not_isTriangular_nagataPartner :
   rw [hval] at h0
   have hd_mem : Finsupp.single (1 : Fin 3) 1 ∈
       (-((2 : ℚ) • (MvPolynomial.X 1 : MvPolynomial (Fin 3) ℚ))).support := by
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_neg, MvPolynomial.coeff_smul,
-      MvPolynomial.coeff_X]; norm_num
+    rw [MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_neg, neg_apply,
+      AddMonoidAlgebra.coeff_smul, smul_apply, MvPolynomial.coeff_X]; norm_num
   exact Nat.not_lt_zero _ (h0 _ hd_mem (1 : Fin 3) (by simp))
 
 private lemma ne_zero_nagataPartner :
@@ -778,7 +784,7 @@ theorem rank_eulerFinTwo_eq_two :
   have he_const : e (MvPolynomial.X 1) = MvPolynomial.C ((e (MvPolynomial.X 1)).coeff 0) := by
     ext d; by_cases hd0 : d = 0
     · subst hd0; simp
-    · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm hd0)]
+    · rw [MvPolynomial.coeff_C, ite_eq_right hd0]
       have hsum : E (e (MvPolynomial.X 1)) =
           ∑ m ∈ (e (MvPolynomial.X 1)).support,
             ((m 0 + m 1 : ℕ) : ℚ) • MvPolynomial.monomial m ((e (MvPolynomial.X 1)).coeff m) := by
@@ -796,13 +802,14 @@ theorem rank_eulerFinTwo_eq_two :
         by_cases hmem : d ∈ (e (MvPolynomial.X 1)).support
         · rw [Finset.sum_eq_single d]
           · simp
-          · intro m _ hmd; rw [MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial,
-              ite_eq_right hmd, smul_zero]
+          · intro m _ hmd
+            rw [AddMonoidAlgebra.coeff_smul, smul_apply, MvPolynomial.coeff_monomial,
+              ite_eq_right hmd.symm, smul_zero]
           · exact fun hnot ↦ False.elim (hnot hmem)
         · rw [MvPolynomial.notMem_support_iff.mp hmem, mul_zero]
           refine Finset.sum_eq_zero fun m hm ↦ ?_
-          rw [MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial,
-            ite_eq_right (fun h : m = d ↦ hmem (h ▸ hm)), smul_zero]
+          rw [AddMonoidAlgebra.coeff_smul, smul_apply, MvPolynomial.coeff_monomial,
+            ite_eq_right (fun h : d = m ↦ hmem (h.symm ▸ hm)), smul_zero]
       rw [hsingle] at hcoeff0
       have hd_pos : d 0 + d 1 ≠ 0 := fun hsum0 ↦ hd0 (by ext i; fin_cases i <;> simp <;> omega)
       exact (mul_eq_zero.mp hcoeff0).resolve_left (Nat.cast_ne_zero.mpr hd_pos)

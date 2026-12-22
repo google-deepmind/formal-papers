@@ -73,16 +73,16 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
         (U.indicator (fun z ↦ ρt z + r (Ψt z)))))
     (hg_cl : HasWeakDelBarFormOn (piMeasure n) U (q + 1) g 0)
     (hg_adj₂ : HasWeakDelBarAdjOn (piMeasure n) U (fun z ↦ ρt z + r (Ψt z)) q g
-      (weightedDelBarAdj (fun z ↦ ρt z + r (Ψt z)) ψ.1))
+      (weightedDelBarAdj (fun z ↦ ρt z + r (Ψt z)) ψ.val))
     (hθ₁_prop : ∀ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
       Continuous (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ∧
         HasCompactSupport (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ∧
         tsupport (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ⊆ U ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ⊆ U ∧
         MemLp (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-            weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) 2
+            weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) 2
           (expWeightMeasure ((piMeasure n).restrict U)
             (U.indicator (fun z ↦ ρt z + r (Ψt z) - γ (Ψt z))))) :
     let μ := piMeasure n
@@ -96,7 +96,7 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
       ∫ z in U, Q z * Real.exp (-φ₃ z) ∂μ ≤
         2 * ∑ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
           ∫ z in U, ‖(Real.exp (-γ (Ψt z)) : ℂ) *
-            weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ := by
+            weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ := by
   classical
   intro μ φ₁ φ₂ φ₃ Q
   let ψk : (Fin n → ℂ) → ℝ := γ ∘ Ψt
@@ -125,13 +125,13 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
   have hφ₂_meas : Measurable (U.indicator φ₂) :=
     measurable_indicator_of_continuousOn_open hU hφ₂_c2.continuousOn
   let θ₃ (K : Finset (Fin n)) (z : Fin n → ℂ) : ℂ :=
-    weightedDelBarAdj φ₂ ψ.1 K z +
+    weightedDelBarAdj φ₂ ψ.val K z +
       ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
         wderivC (fun y ↦ (ψk y : ℂ)) j z * g (insert j K) z
   have hg_adj₃ : HasWeakDelBarAdjOn μ U φ₃ q g θ₃ :=
     hasWeakDelBarAdjOn_add_weight hU hφ₂_c2.continuousOn (hψk_sm.of_le (by simp)) hg_adj₂
   let Eθ : ℝ := ∑ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-    ∫ z in U, ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ
+    ∫ z in U, ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ
   have hEθ_nn : 0 ≤ Eθ := Finset.sum_nonneg fun _ _ ↦
     setIntegral_nonneg hU.measurableSet fun _ _ ↦ mul_nonneg (sq_nonneg _) (Real.exp_nonneg _)
   let Gnorm : ℝ := ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
@@ -200,9 +200,9 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
           MemLp (θ₃ K) 2 (μ.restrict (Oset (m + 2))) := by
         have hfin : Fact (μ (Oset (m + 2)) < ⊤) :=
           ⟨(measure_mono (hO_sub_K (m + 2))).trans_lt (hK_cpt (m + 2)).measure_lt_top⟩
-        have h1_cont : ContinuousOn (weightedDelBarAdj φ₂ ψ.1 K) (Kset (m + 2)) := by
-          have hc : ContinuousOn (weightedDelBarAdj φ₂ ψ.1 K) U := by
-            rw [funext (weightedDelBarAdj_def φ₂ ψ.1 K)]
+        have h1_cont : ContinuousOn (weightedDelBarAdj φ₂ ψ.val K) (Kset (m + 2)) := by
+          have hc : ContinuousOn (weightedDelBarAdj φ₂ ψ.val K) U := by
+            rw [funext (weightedDelBarAdj_def φ₂ ψ.val K)]
             refine (continuousOn_finsetSum _ fun j hj ↦ ?_).neg
             have hI : insert j K ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
               Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
@@ -210,10 +210,10 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
                   (Finset.mem_powersetCard.1 hK).2]⟩
             exact continuousOn_const.mul
               ((contDiffOn_twistedWirtingerDeriv_of_isOpen hU (m := 0) hφ₂_c2
-                ((ψ.2 _ hI).1.contDiffOn.of_le (by norm_num)) (by norm_num) j).continuousOn)
+                ((ψ.property _ hI).1.contDiffOn.of_le (by norm_num)) (by norm_num) j).continuousOn)
           exact hc.mono (hK_sub (m + 2))
         obtain ⟨B1, hB1⟩ := (hK_cpt (m + 2)).exists_bound_of_continuousOn h1_cont
-        have h1_mem : MemLp (weightedDelBarAdj φ₂ ψ.1 K) 2 (μ.restrict (Oset (m + 2))) :=
+        have h1_mem : MemLp (weightedDelBarAdj φ₂ ψ.val K) 2 (μ.restrict (Oset (m + 2))) :=
           MemLp.of_bound
             ((h1_cont.mono (hO_sub_K (m + 2))).aestronglyMeasurable
               (hO_open (m + 2)).measurableSet)
@@ -528,14 +528,14 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
             ∫ z, ‖ηC m z * θ₃ K z - ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
                 wirtingerDeriv (ηC m) z (Pi.single j 1) * g (insert j K) z‖ ^ 2 *
                 Real.exp (-φ₃ z) ∂μ ≤
-              2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
+              2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
                 (∫ z, AbsTerm K z ∂μ) +
                 (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ * Gnorm := by
           have hpt (z : Fin n → ℂ) (hz : z ∈ U) :
               ‖ηC m z * θ₃ K z - ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
                   wirtingerDeriv (ηC m) z (Pi.single j 1) * g (insert j K) z‖ ^ 2 *
                   Real.exp (-φ₃ z) ≤
-                2 * (1 + ε) * (‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z +
+                2 * (1 + ε) * (‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z +
                   (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ *
                     ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
                       ‖g I z‖ ^ 2 * Real.exp (-φ₂ z) := by
@@ -546,36 +546,36 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
             have hη_sq_le1 : (η m z) ^ 2 ≤ 1 := by
               have ⟨h0, hle1⟩ := hη_01 m z; nlinarith
             have ha_le : (1 + ε) * ‖ηC m z * θ₃ K z‖ ^ 2 * Real.exp (-φ₃ z) ≤
-                2 * (1 + ε) * (‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z := by
+                2 * (1 + ε) * (‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z := by
               have hsplit : ‖ηC m z * θ₃ K z‖ ^ 2 =
-                  (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.1 K z +
+                  (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.val K z +
                     ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
                       wderivC (fun y ↦ (ψk y : ℂ)) j z * g (insert j K) z‖ ^ 2 := by
                 rw [norm_mul, mul_pow, show ‖ηC m z‖ ^ 2 = (η m z) ^ 2 by
                   simp [ηC, Complex.norm_real, Real.norm_eq_abs, sq_abs]]
               have h2 := norm_add_sq_le_two
-                (a := weightedDelBarAdj φ₂ ψ.1 K z)
+                (a := weightedDelBarAdj φ₂ ψ.val K z)
                 (b := ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
                   wderivC (fun y ↦ (ψk y : ℂ)) j z * g (insert j K) z)
-              have hpiece1 : (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 *
-                    Real.exp (-φ₃ z) ≤ ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) := by
-                have heq : ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) =
-                    ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₃ z) := by
+              have hpiece1 : (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 *
+                    Real.exp (-φ₃ z) ≤ ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) := by
+                have heq : ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) =
+                    ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₃ z) := by
                   simp only [θ₁, norm_mul, mul_pow, Complex.norm_real,
-                    Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul]
+                    Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_natCast_mul]
                   have he : Real.exp (2 * -ψk z) * Real.exp (-φ₁ z) = Real.exp (-φ₃ z) := by
                     rw [← Real.exp_add]; congr 1
                     simp only [φ₁, φ₃, ψk, Function.comp_apply]; ring
-                  calc Real.exp ((2 : ℕ) * -ψk z) * ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 *
+                  calc Real.exp ((2 : ℕ) * -ψk z) * ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 *
                         Real.exp (-φ₁ z)
-                      = ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 *
+                      = ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 *
                           (Real.exp (2 * -ψk z) * Real.exp (-φ₁ z)) := by push_cast; ring
-                    _ = ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₃ z) := by rw [he]
+                    _ = ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₃ z) := by rw [he]
                 rw [heq]
-                calc (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₃ z)
-                    ≤ 1 * ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₃ z) := by
+                calc (η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₃ z)
+                    ≤ 1 * ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₃ z) := by
                       gcongr
-                  _ = ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₃ z) := by ring
+                  _ = ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₃ z) := by ring
               have hpiece2 : 2 * (1 + ε) * ((η m z) ^ 2 *
                     ‖∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
                       wderivC (fun y ↦ (ψk y : ℂ)) j z * g (insert j K) z‖ ^ 2) *
@@ -618,7 +618,7 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
                         (∑ j : Fin n, ‖signedFormSlice g K z j‖ ^ 2) * Real.exp (-φ₃ z) := by
                       gcongr
               have hcomb : (1 + ε) * ‖ηC m z * θ₃ K z‖ ^ 2 * Real.exp (-φ₃ z) ≤
-                  2 * (1 + ε) * ((η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 *
+                  2 * (1 + ε) * ((η m z) ^ 2 * ‖weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 *
                     Real.exp (-φ₃ z)) +
                   2 * (1 + ε) * ((η m z) ^ 2 *
                     ‖∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
@@ -735,18 +735,18 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
             setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
               have hnot : z ∉ tsupport (η m) := fun hm ↦ hz (hO_sub (m + 1) (hη_ts m hm))
               simp [AbsTerm, image_eq_zero_of_notMem_tsupport hnot]
-          have hθ₁_int : IntegrableOn (fun z ↦ ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z)) U μ :=
+          have hθ₁_int : IntegrableOn (fun z ↦ ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z)) U μ :=
             (integrableOn_exp_neg_iff_indicator_open hU).2
               ((memLp_two_expWeightMeasure_iff hφ₁_meas).1 (hθ₁_prop K hK).2.2.2).2
           have hR1_int : IntegrableOn (fun z ↦
-              2 * (1 + ε) * (‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z))) U μ := hθ₁_int.const_mul _
+              2 * (1 + ε) * (‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z))) U μ := hθ₁_int.const_mul _
           have hR2_int : IntegrableOn (AbsTerm K) U μ := (hAbs_int K hK).integrableOn
           have hR3_int : IntegrableOn (fun z ↦ (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ *
               ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
                 ‖g I z‖ ^ 2 * Real.exp (-φ₂ z)) U μ :=
             (integrable_finsetSum _ fun I hI ↦ hg_int₂ I hI).const_mul _
           have hR12_int : IntegrableOn (fun z ↦
-              2 * (1 + ε) * (‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z) U μ :=
+              2 * (1 + ε) * (‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z) U μ :=
             hR1_int.add hR2_int
           have hL_meas : AEStronglyMeasurable (fun z ↦
               ‖ηC m z * θ₃ K z - ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
@@ -754,8 +754,8 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
               Real.exp (-φ₃ z)) (μ.restrict U) := by
             have hηC_sm : ContDiff ℝ ∞ (ηC m) := Complex.ofRealCLM.contDiff.comp (hη_sm m)
             have hθ₃_m : AEStronglyMeasurable (θ₃ K) (μ.restrict U) := by
-              have hc1 : ContinuousOn (weightedDelBarAdj φ₂ ψ.1 K) U := by
-                rw [funext (weightedDelBarAdj_def φ₂ ψ.1 K)]
+              have hc1 : ContinuousOn (weightedDelBarAdj φ₂ ψ.val K) U := by
+                rw [funext (weightedDelBarAdj_def φ₂ ψ.val K)]
                 refine (continuousOn_finsetSum _ fun j hj ↦ ?_).neg
                 have hI : insert j K ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
                   Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
@@ -763,7 +763,8 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
                       (Finset.mem_powersetCard.1 hK).2]⟩
                 exact continuousOn_const.mul
                   ((contDiffOn_twistedWirtingerDeriv_of_isOpen hU (m := 0) hφ₂_c2
-                    ((ψ.2 _ hI).1.contDiffOn.of_le (by norm_num)) (by norm_num) j).continuousOn)
+                    ((ψ.property _ hI).1.contDiffOn.of_le (by norm_num))
+                        (by norm_num) j).continuousOn)
               refine (hc1.aestronglyMeasurable hU.measurableSet).add
                 (Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ ?_)
               have hI : insert j K ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
@@ -809,12 +810,12 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
                   (-1 : ℂ) ^ #{i ∈ K | i < j} *
                   wirtingerDeriv (ηC m) z (Pi.single j 1) * g (insert j K) z‖ ^ 2 *
                   Real.exp (-φ₃ z) ∂μ
-              ≤ ∫ z in U, (2 * (1 + ε) * (‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z +
+              ≤ ∫ z in U, (2 * (1 + ε) * (‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z)) + AbsTerm K z +
                   (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ *
                     ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
                       ‖g I z‖ ^ 2 * Real.exp (-φ₂ z)) ∂μ :=
                 setIntegral_mono_on hL_int (hR12_int.add hR3_int) hU.measurableSet hpt
-            _ = 2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
+            _ = 2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
                   (∫ z, AbsTerm K z ∂μ) +
                   (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ * Gnorm := by
                 rw [integral_add hR12_int hR3_int, integral_add hR1_int hR2_int,
@@ -825,7 +826,7 @@ theorem compound_three_weight_curvature_est_of_nonneg {n q : ℕ}
                   wirtingerDeriv (ηC m) z (Pi.single j 1) * g (insert j K) z‖ ^ 2 *
                   Real.exp (-φ₃ z) ∂μ
             ≤ ∑ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
-                (2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
+                (2 * (1 + ε) * (∫ z in U, ‖θ₁ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ) +
                   (∫ z, AbsTerm K z ∂μ) +
                   (1 + ε⁻¹) * (n : ℝ) * ((m : ℝ) + 1)⁻¹ * Gnorm) := Finset.sum_le_sum hterm
           _ = 2 * (1 + ε) * Eθ +
@@ -1134,16 +1135,16 @@ theorem compound_three_weight_curvature_est {n q : ℕ}
         (U.indicator (fun z ↦ ρt z + r (Ψt z)))))
     (hg_cl : HasWeakDelBarFormOn (piMeasure n) U (q + 1) g 0)
     (hg_adj₂ : HasWeakDelBarAdjOn (piMeasure n) U (fun z ↦ ρt z + r (Ψt z)) q g
-      (weightedDelBarAdj (fun z ↦ ρt z + r (Ψt z)) ψ.1))
+      (weightedDelBarAdj (fun z ↦ ρt z + r (Ψt z)) ψ.val))
     (hθ₁_prop : ∀ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
       Continuous (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ∧
         HasCompactSupport (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ∧
         tsupport (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) ⊆ U ∧
+          weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) ⊆ U ∧
         MemLp (fun z ↦ (Real.exp (-γ (Ψt z)) : ℂ) *
-            weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.1 K z) 2
+            weightedDelBarAdj (fun w ↦ ρt w + r (Ψt w)) ψ.val K z) 2
           (expWeightMeasure ((piMeasure n).restrict U)
             (U.indicator (fun z ↦ ρt z + r (Ψt z) - γ (Ψt z))))) :
     let μ := piMeasure n
@@ -1157,7 +1158,7 @@ theorem compound_three_weight_curvature_est {n q : ℕ}
       ∫ z in U, Q z * Real.exp (-φ₃ z) ∂μ ≤
         2 * ∑ K ∈ powersetCard q (Finset.univ : Finset (Fin n)),
           ∫ z in U, ‖(Real.exp (-γ (Ψt z)) : ℂ) *
-            weightedDelBarAdj φ₂ ψ.1 K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ :=
+            weightedDelBarAdj φ₂ ψ.val K z‖ ^ 2 * Real.exp (-φ₁ z) ∂μ :=
   compound_three_weight_curvature_est_of_nonneg hU hΨt_sm hΨt_levi hK_cpt hρt_c2 hη_sm hη_01
     hη_one hη_cpt hη_ts hSη_nn hSη_bound k hγ_sm hγ_pos hγ_ge hr_sm hr_pos hgrad_dom
     (fun z hz ↦ Finset.sum_nonneg fun _ _ ↦ hlevi_ρt_nn z hz _) hg_mem₂ hg_cl hg_adj₂ hθ₁_prop

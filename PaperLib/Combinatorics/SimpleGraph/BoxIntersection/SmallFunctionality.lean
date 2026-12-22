@@ -51,6 +51,8 @@ Small-functionality characterizations and classes with functionality at most `1`
   Appl. Math. (1981), DOI:10.1016/0166-218x(81)90013-5.
 - N. V. R. Mahadev and U. N. Peled, *Threshold Graphs and Related Topics*, Elsevier, 1995,
   DOI:10.1016/s0167-5060(06)x8001-9.
+* Clément Dallard, Vadim Lozin, Martin Milanič, Kenny Štorgel, Viktor Zamaraev, *Functionality
+  of box intersection graphs*, arXiv:2301.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ private lemma exists_weightedThreshold_of_forall_induce_isolated_or_universal :
     classical
     have hneW : Nonempty W := Fintype.card_pos_iff.mp (by omega)
     obtain ⟨v₀_sub, hv₀⟩ := hprop Set.univ Set.univ_nonempty
-    let v₀ : W := v₀_sub.1
+    let v₀ : W := v₀_sub.val
     have hv₀' : H.neighborSet v₀ = ∅ ∨ H.neighborSet v₀ = {v₀}ᶜ := by
       rcases hv₀ with hemp | huniv
       · left
@@ -475,8 +477,8 @@ private lemma functionality_le_one_induce_of_step {V : Type*} [Finite V] {G : Si
         vertexFunctionality_eq_zero_iff.mpr (Or.inl (by ext w; simp [Subsingleton.elim w ⟨y, hy⟩]))
       exact ⟨⟨y, hy⟩, h0.le.trans zero_le_one⟩
   · let f : G.induce s ↪g G.induce {w : V | w ≠ v} :=
-      { toFun := fun x ↦ ⟨x.1, fun heq ↦ hvs (heq ▸ x.2)⟩
-        inj' := fun x₁ x₂ h ↦ Subtype.ext (congrArg (fun z : {w : V | w ≠ v} ↦ z.1) h)
+      { toFun := fun x ↦ ⟨x.val, fun heq ↦ hvs (heq ▸ x.property)⟩
+        inj' := fun x₁ x₂ h ↦ Subtype.ext (congrArg (fun z : {w : V | w ≠ v} ↦ z.val) h)
         map_rel_iff' := Iff.rfl }
     have hfun : functionality (G.induce s) ≤ 1 := (Embedding.functionality_le f).trans hH
     let _ : Nonempty s := hs.to_subtype
@@ -508,18 +510,18 @@ theorem IsPendantTwinConstructible.functionality_le_one.{u} {V : Type u}
         (show (⟨v, hvs⟩ : s) ≠ ⟨u, hus⟩ from fun h ↦ huv (congrArg Subtype.val h).symm) ?_⟩
       rw [areWeakTwins_iff_forall_ne]
       intro z hzv hzu
-      exact areWeakTwins_iff_forall_ne.mp htw.symm z.1
+      exact areWeakTwins_iff_forall_ne.mp htw.symm z.val
         (fun h ↦ hzv (Subtype.ext h)) (fun h ↦ hzu (Subtype.ext h))
     · let S' : Set {w : V | w ≠ v} := Subtype.val ⁻¹' ((s \ {v}) ∪ {u})
       have hS'_ne : S'.Nonempty := ⟨⟨u, huv⟩, Or.inr rfl⟩
       obtain ⟨y', hy'⟩ := (functionality_le_iff.mp (ih.trans le_rfl)) S' hS'_ne
       let φFun : s → S' := fun z ↦
-        if hz : z.1 = v then ⟨⟨u, huv⟩, Or.inr rfl⟩
-        else ⟨⟨z.1, hz⟩, Or.inl ⟨z.2, hz⟩⟩
+        if hz : z.val = v then ⟨⟨u, huv⟩, Or.inr rfl⟩
+        else ⟨⟨z.val, hz⟩, Or.inl ⟨z.property, hz⟩⟩
       let ψFun : S' → s := fun z ↦
-        if hz : z.1.1 = u then ⟨v, hvs⟩
-        else ⟨z.1.1, by
-          rcases z.2 with ⟨hzs, _⟩ | hzu
+        if hz : z.val.val = u then ⟨v, hvs⟩
+        else ⟨z.val.val, by
+          rcases z.property with ⟨hzs, _⟩ | hzu
           · exact hzs
           · exact absurd hzu hz⟩
       let φ : G.induce s ≃g (G.induce {w : V | w ≠ v}).induce S' :=

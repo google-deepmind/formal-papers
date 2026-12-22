@@ -25,6 +25,12 @@ regularizers.
   `IsBivariateWeaklyConvexOn.isWeaklyConvexOn_right`.
 - `isBivariateWeaklyConvexOn_mul_of_convexOn_lipschitz`,
   `isBivariateWeaklyConvexOn_l1_regularizer`, `isBivariateWeaklyConvexOn_group_l21_regularizer`.
+
+## References
+
+* Xiaoning Bai, Shangzhi Zeng, Jin Zhang, Lezhi Zhang, *Alternating Gradient-Type Algorithm for
+  Bilevel Optimization with Inexact Lower-Level Solutions via Moreau Envelope-based
+  Reformulation*, arXiv:2412.18929 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

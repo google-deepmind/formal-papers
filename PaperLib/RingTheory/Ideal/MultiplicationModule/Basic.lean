@@ -79,6 +79,11 @@ rings and multiplication modules, together with the companion ideal $\theta_R(M)
 - `isMultiplicationRing_int`, `isMultiplicationRing_int_prod_zmod_four`,
   `isMultiplicationModule_int_span_two`, `not_isMultiplicationModule_int_prod_int`:
   concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Volodymyr Bavula, *Classification of multiplication modules over multiplication rings with
+  finitely many minimal primes*, arXiv:2312.17170 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

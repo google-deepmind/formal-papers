@@ -58,10 +58,9 @@ All definitions and proofs use only standard Lean axioms.
   `InformationTheory.toReal_mutualInfoRV_complexGaussian_add_indep`,
   `InformationTheory.toReal_mutualInfoRV_complexGaussian_add_indep_div_log_two`: output law and
   exact mutual information of an independent complex Gaussian additive channel.
-* `InformationTheory.mutualInfoRV_complexGaussian_add_indep_unit_witness`,
-  `InformationTheory.mutualInfoRV_complexGaussian_add_zero_gain`,
-  `InformationTheory.exists_uncorrelated_nonGaussian_mutualInfoRV_strict_gt`: attainment, zero-gain,
-  and strict-inequality non-Gaussian noise witnesses.
+* `InformationTheory.mutualInfoRV_complexGaussian_add_zero_gain`,
+  `InformationTheory.exists_uncorrelated_nonGaussian_mutualInfoRV_strict_gt`: zero-gain and
+  strict-inequality non-Gaussian noise witnesses.
 
 ## References
 
@@ -869,10 +868,10 @@ private lemma indepFun_fst_snd_prod {α β : Type*} [MeasurableSpace α] [Measur
   (indepFun_iff_map_prod_eq_prod_map_map measurable_fst.aemeasurable
     measurable_snd.aemeasurable).mpr (by simp)
 
-/-- Attainment witness: at unit gain `a = 1` and equal variances `σXsq = 2`, `σNsq = 2`, the
+/- Attainment witness: at unit gain `a = 1` and equal variances `σXsq = 2`, `σNsq = 2`, the
 independent proper complex Gaussian channel on `ℂ × ℂ` achieves mutual information exactly
 `ENNReal.ofReal (Real.log 2)` (1 bit). -/
-theorem mutualInfoRV_complexGaussian_add_indep_unit_witness :
+example :
     let P : Measure (ℂ × ℂ) :=
       (complexGaussian1D 0 2).prod (complexGaussian1D 0 2)
     mutualInfoRV Prod.fst (fun ω : ℂ × ℂ ↦ (1 : ℂ) * ω.1 + ω.2) P =

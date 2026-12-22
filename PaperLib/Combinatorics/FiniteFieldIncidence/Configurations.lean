@@ -45,6 +45,11 @@ regular and irregular sets, and the resulting general-field bilinear configurati
   `FiniteFieldIncidence.trapezoidCount_le_of_irregular_both`,
   `FiniteFieldIncidence.bilinearConfigBound_le_of_regularOnFrame`,
   `FiniteFieldIncidence.bilinearConfigBound_le_of_irregular`.
+
+## References
+
+* Mark Lewko, *A bilinear approach to the finite field restriction problem, II*,
+  arXiv:2606.22882 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -707,7 +712,7 @@ private lemma exists_greedy_line_extraction (A : Finset (F × F)) :
       (∀ p ∈ steps, Disjoint A_irr p.2) ∧
       A_irr ∪ steps.foldr (fun p acc ↦ p.2 ∪ acc) ∅ = A ∧
       ∀ (i : Fin steps.length),
-        let rem := A_irr ∪ (steps.drop i.1).foldr (fun p acc ↦ p.2 ∪ acc) ∅
+        let rem := A_irr ∪ (steps.drop i.val).foldr (fun p acc ↦ p.2 ∪ acc) ∅
         2 * (rem.card : ℝ) ^ (1 / 2 : ℝ) < ((steps.get i).2.card : ℝ) ∧
         ∀ ℓ : AffineLine F, (rem ∩ lineFinset ℓ).card ≤ (steps.get i).2.card := by
   induction hn : A.card using Nat.strong_induction_on generalizing A with
@@ -846,14 +851,14 @@ theorem exists_regular_irregular_decomposition (A : Finset (F × F)) :
     let i₀ : Fin steps.length := (idx j).min' hidx_ne
     have hlog₀ : Nat.log 2 (steps.get i₀).2.card = j :=
       (Finset.mem_filter.mp (Finset.min'_mem (idx j) hidx_ne)).2
-    let rem₀ : Finset (F × F) := A_irr ∪ (steps.drop i₀.1).foldr (fun p acc ↦ p.2 ∪ acc) ∅
+    let rem₀ : Finset (F × F) := A_irr ∪ (steps.drop i₀.val).foldr (fun p acc ↦ p.2 ∪ acc) ∅
     have hB_sub_rem : B j ⊆ rem₀ := by
       intro x hx
       rcases Finset.mem_biUnion.mp hx with ⟨i, hi, hxi⟩
-      have hle : i₀.1 ≤ i.1 := Finset.min'_le (idx j) i hi
-      have hmem_drop : steps.get i ∈ steps.drop i₀.1 := by
+      have hle : i₀.val ≤ i.val := Finset.min'_le (idx j) i hi
+      have hmem_drop : steps.get i ∈ steps.drop i₀.val := by
         rw [List.mem_iff_getElem]
-        exact ⟨i.1 - i₀.1, by simp [List.length_drop]; omega,
+        exact ⟨i.val - i₀.val, by simp [List.length_drop]; omega,
           by simp [List.getElem_drop, Nat.add_sub_of_le hle]⟩
       exact Finset.mem_union_right _ (mem_foldr_union_iff.mpr ⟨_, hmem_drop, hxi⟩)
     have hL_card : (L j).card = (idx j).card := Finset.card_image_of_injective _ hline_inj

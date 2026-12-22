@@ -3,8 +3,10 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Normed.Module.Completion
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 
 import Mathlib.Analysis.CStarAlgebra.Unitary.Span
+import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
 # Full Group C*-Algebras and Surjective Universality of $C^*(\mathbb{F})$
@@ -800,138 +802,11 @@ section SurjectiveOfDenseRange
 
 variable {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
 
-open scoped CStarAlgebra ComplexStarModule
-
-private def clampReal (M t : ℝ) : ℝ := max (-M) (min M t)
-
-private lemma continuous_clampReal (M : ℝ) : Continuous (clampReal M) :=
-  continuous_const.max (continuous_const.min continuous_id)
-
-private lemma norm_clampReal_le {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : ‖clampReal M t‖ ≤ M := by
-  rw [Real.norm_eq_abs, abs_le]
-  exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-
-private lemma clampReal_eq_self {M t : ℝ} (ht : ‖t‖ ≤ M) : clampReal M t = t := by
-  rw [Real.norm_eq_abs, abs_le] at ht
-  simp only [clampReal, min_eq_right ht.2, max_eq_right ht.1]
-
-/-- Controlled self-adjoint approximation via continuous functional calculus: if `φ : A →⋆ₐ[ℂ] B`
-has dense range and `y : B` is self-adjoint with `‖y‖ ≤ M`, then for any `ε > 0` there is `b : A`
-with `‖b‖ ≤ M + ε` and `‖y - φ b‖ < ε`. -/
-private lemma exists_selfAdjoint_approx_of_denseRange [Nontrivial B]
-    (φ : A →⋆ₐ[ℂ] B) (hφ : DenseRange φ) {y : B} (hy : IsSelfAdjoint y)
-    {M ε : ℝ} (hM : ‖y‖ ≤ M) (hε : 0 < ε) :
-    ∃ b : A, ‖b‖ ≤ M + ε ∧ ‖y - φ b‖ < ε := by
-  obtain ⟨a₀, ha₀⟩ := Metric.mem_closure_range_iff.mp (hφ y) ε hε
-  let h : A := (2⁻¹ : ℂ) • (a₀ + star a₀)
-  have hh : IsSelfAdjoint h := by simp [h, IsSelfAdjoint, add_comm]
-  have hφh : φ h = (2⁻¹ : ℂ) • (φ a₀ + star (φ a₀)) := by simp [h, StarHomClass.map_star]
-  have hy_eq : y = (2⁻¹ : ℂ) • (y + star y) := by
-    rw [hy.star_eq, ← two_smul ℂ y, smul_smul]; norm_num
-  have hdist : ‖y - φ h‖ < ε := by
-    have hsub : y - φ h = (2⁻¹ : ℂ) • ((y - φ a₀) + star (y - φ a₀)) := by
-      conv_lhs => rw [hy_eq, hφh]
-      rw [← smul_sub]; congr 1; rw [star_sub, hy.star_eq]; abel
-    rw [hsub, norm_smul, show ‖(2⁻¹ : ℂ)‖ = 2⁻¹ by norm_num]
-    have htri : ‖(y - φ a₀) + star (y - φ a₀)‖ ≤ ‖y - φ a₀‖ + ‖y - φ a₀‖ := by
-      simpa only [norm_star] using norm_add_le (y - φ a₀) (star (y - φ a₀))
-    have ha₀' : ‖y - φ a₀‖ < ε := by simpa only [dist_eq_norm] using ha₀
-    linarith
-  have hnorm_φh : ‖φ h‖ ≤ M + ε := by
-    have h1 : ‖φ h‖ ≤ ‖y‖ + ‖y - φ h‖ := by
-      calc ‖φ h‖ = ‖y - (y - φ h)‖ := by abel_nf
-        _ ≤ ‖y‖ + ‖y - φ h‖ := norm_sub_le y (y - φ h)
-    linarith
-  have hMε : 0 ≤ M + ε := by linarith [norm_nonneg y]
-  refine ⟨cfc (clampReal (M + ε)) h, norm_cfc_le hMε fun t _ ↦ norm_clampReal_le hMε t, ?_⟩
-  have hmap : φ (cfc (clampReal (M + ε)) h) = cfc (clampReal (M + ε)) (φ h) :=
-    StarAlgHomClass.map_cfc φ (clampReal (M + ε)) h
-      (continuous_clampReal (M + ε)).continuousOn (by fun_prop) hh (hh.map φ)
-  have hcfc_eq : cfc (clampReal (M + ε)) (φ h) = φ h :=
-    (cfc_congr fun t ht ↦ clampReal_eq_self ((spectrum.norm_le_norm_of_mem ht).trans
-      hnorm_φh)).trans (cfc_id' ℝ (φ h) (hh.map φ))
-  rwa [hmap, hcfc_eq]
-
-private lemma exists_approx_of_denseRange [Nontrivial B]
-    (φ : A →⋆ₐ[ℂ] B) (hφ : DenseRange φ) (x : B) :
-    ∃ a : A, ‖a‖ ≤ 3 * ‖x‖ ∧ ‖x - φ a‖ ≤ (1 / 2) * ‖x‖ := by
-  obtain (rfl | hx) := eq_or_ne x 0
-  · exact ⟨0, by simp, by simp⟩
-  have hε : 0 < ‖x‖ / 4 := by linarith [norm_pos_iff.mpr hx]
-  obtain ⟨b₁, hb₁_norm, hb₁_err⟩ := exists_selfAdjoint_approx_of_denseRange φ hφ
-    (realPart x).prop (realPart.norm_le x) hε
-  obtain ⟨b₂, hb₂_norm, hb₂_err⟩ := exists_selfAdjoint_approx_of_denseRange φ hφ
-    (imaginaryPart x).prop (imaginaryPart.norm_le x) hε
-  refine ⟨b₁ + Complex.I • b₂, ?_, ?_⟩
-  · have htri : ‖b₁ + Complex.I • b₂‖ ≤ ‖b₁‖ + ‖b₂‖ := by
-      simpa only [norm_smul, Complex.norm_I, one_mul] using norm_add_le b₁ (Complex.I • b₂)
-    linarith
-  · have hsub : x - φ (b₁ + Complex.I • b₂) =
-        ((realPart x : B) - φ b₁) + Complex.I • ((imaginaryPart x : B) - φ b₂) := by
-      conv_lhs => rw [← realPart_add_I_smul_imaginaryPart x]
-      rw [map_add, map_smul, smul_sub]; abel
-    rw [hsub]
-    have htri : ‖((realPart x : B) - φ b₁) + Complex.I • ((imaginaryPart x : B) - φ b₂)‖ ≤
-        ‖(realPart x : B) - φ b₁‖ + ‖(imaginaryPart x : B) - φ b₂‖ := by
-      simpa only [norm_smul, Complex.norm_I, one_mul] using
-        norm_add_le ((realPart x : B) - φ b₁) (Complex.I • ((imaginaryPart x : B) - φ b₂))
-    linarith
-
-private def approxRemainderSeq (φ : A →⋆ₐ[ℂ] B) (approx : B → A) (x : B) : ℕ → B
-  | 0 => x
-  | k + 1 => approxRemainderSeq φ approx x k - φ (approx (approxRemainderSeq φ approx x k))
-
-private lemma sum_map_approx_eq_sub_approxRemainderSeq (φ : A →⋆ₐ[ℂ] B) (approx : B → A)
-    (x : B) (k : ℕ) :
-    ∑ i ∈ Finset.range k, φ (approx (approxRemainderSeq φ approx x i)) =
-      x - approxRemainderSeq φ approx x k := by
-  induction k with
-  | zero => simp [approxRemainderSeq]
-  | succ k ih => rw [Finset.sum_range_succ, ih, approxRemainderSeq]; abel
-
-private lemma norm_approxRemainderSeq_le (φ : A →⋆ₐ[ℂ] B) (approx : B → A)
-    (h_err : ∀ y : B, ‖y - φ (approx y)‖ ≤ (1 / 2) * ‖y‖) (x : B) (k : ℕ) :
-    ‖approxRemainderSeq φ approx x k‖ ≤ (1 / 2 : ℝ) ^ k * ‖x‖ := by
-  induction k with
-  | zero => simp [approxRemainderSeq]
-  | succ k ih =>
-    calc ‖approxRemainderSeq φ approx x (k + 1)‖
-        ≤ (1 / 2) * ‖approxRemainderSeq φ approx x k‖ := h_err _
-      _ ≤ (1 / 2) * ((1 / 2 : ℝ) ^ k * ‖x‖) := by gcongr
-      _ = (1 / 2 : ℝ) ^ (k + 1) * ‖x‖ := by ring
-
 /-- Every unital $*$-algebra homomorphism between unital C*-algebras with dense range is
 surjective (equivalently, $*$-homomorphisms between unital C*-algebras have closed range). -/
 theorem surjective_of_denseRange_starAlgHom (φ : A →⋆ₐ[ℂ] B) (hφ : DenseRange φ) :
-    Function.Surjective φ := by
-  obtain (_ | _) := subsingleton_or_nontrivial B
-  · exact fun x ↦ ⟨0, Subsingleton.elim _ _⟩
-  choose approx h_norm h_err using exists_approx_of_denseRange φ hφ
-  intro x
-  let a : ℕ → A := fun k ↦ approx (approxRemainderSeq φ approx x k)
-  have ha_sum : Summable a := by
-    have hgeom : Summable (fun k : ℕ ↦ (3 * ‖x‖) * (1 / 2 : ℝ) ^ k) :=
-      (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left (3 * ‖x‖)
-    refine Summable.of_norm_bounded hgeom fun k ↦ ?_
-    calc ‖a k‖ ≤ 3 * ‖approxRemainderSeq φ approx x k‖ := h_norm _
-      _ ≤ 3 * ((1 / 2 : ℝ) ^ k * ‖x‖) :=
-        mul_le_mul_of_nonneg_left (norm_approxRemainderSeq_le φ approx h_err x k) (by norm_num)
-      _ = (3 * ‖x‖) * (1 / 2 : ℝ) ^ k := by ring
-  refine ⟨∑' k, a k, ?_⟩
-  have h_tendsto₁ : Filter.Tendsto (fun k ↦ ∑ i ∈ Finset.range k, φ (a i))
-      Filter.atTop (nhds (φ (∑' k, a k))) :=
-    (ha_sum.hasSum.map φ (by fun_prop)).tendsto_sum_nat
-  have h_tendsto₂ : Filter.Tendsto (fun k ↦ ∑ i ∈ Finset.range k, φ (a i))
-      Filter.atTop (nhds x) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    have h_zero : Filter.Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k * ‖x‖) Filter.atTop (nhds 0) := by
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ))
-        (by norm_num) (by norm_num)).mul_const ‖x‖
-    filter_upwards [(Metric.tendsto_nhds.mp h_zero) ε hε] with k hk
-    rw [dist_eq_norm, sum_map_approx_eq_sub_approxRemainderSeq, sub_sub_cancel_left, norm_neg]
-    exact (norm_approxRemainderSeq_le φ approx h_err x k).trans_lt (by simpa using hk)
-  exact tendsto_nhds_unique h_tendsto₁ h_tendsto₂
+    Function.Surjective φ :=
+  StarAlgHom.surjective_of_denseRange hφ
 
 end SurjectiveOfDenseRange
 
@@ -942,11 +817,11 @@ abbrev CountableFreeGroup : Type := FreeGroup ℕ
 instance PreGroupCStarAlgebra.instSeparableSpace {Γ : Type*} [Group Γ] [Countable Γ] :
     SeparableSpace (PreGroupCStarAlgebra Γ) := by
   let combo (s : Finset Γ) (c : s → ℂ) : PreGroupCStarAlgebra Γ :=
-    ∑ g ∈ s.attach, c g • ofGroupAlgebra (GroupAlgebra.single g.1 1)
+    ∑ g ∈ s.attach, c g • ofGroupAlgebra (GroupAlgebra.single g.val 1)
   have huniv : (Set.univ : Set (PreGroupCStarAlgebra Γ)) = ⋃ s : Finset Γ, Set.range (combo s) :=
     (Set.eq_univ_of_forall fun f ↦ by
       rw [Set.mem_iUnion]
-      refine ⟨(ofGroupAlgebra.symm f).support, fun g ↦ (ofGroupAlgebra.symm f).coeff g.1, ?_⟩
+      refine ⟨(ofGroupAlgebra.symm f).support, fun g ↦ (ofGroupAlgebra.symm f).coeff g.val, ?_⟩
       simp only [combo, Finset.sum_attach (ofGroupAlgebra.symm f).support
         (fun g ↦ (ofGroupAlgebra.symm f).coeff g • ofGroupAlgebra (GroupAlgebra.single g 1))]
       exact (GroupAlgebra.eq_sum_support_smul_single_one (ofGroupAlgebra.symm f)).symm).symm
@@ -975,7 +850,7 @@ theorem exists_surjective_starAlgHom_from_countableFreeGroup
     (IsSeparable.of_separableSpace (unitary A : Set A)).separableSpace
   let π : GroupCStarAlgebra CountableFreeGroup →⋆ₐ[ℂ] A :=
     GroupCStarAlgebra.lift (FreeGroup.lift (denseSeq (unitary A)))
-  refine ⟨π, surjective_of_denseRange_starAlgHom π ?_⟩
+  refine ⟨π, StarAlgHom.surjective_of_denseRange ?_⟩
   intro x
   obtain ⟨v, c, rfl, -⟩ := CStarAlgebra.exists_sum_four_unitary x
   have hunit : ∀ i : Fin 4, ∃ u : ℕ → GroupCStarAlgebra CountableFreeGroup,
@@ -985,7 +860,7 @@ theorem exists_surjective_starAlgHom_from_countableFreeGroup
       (denseRange_denseSeq (unitary A) (v i))
     choose n hn using fun k ↦ (hseq.1 k)
     refine ⟨fun k ↦ GroupCStarAlgebra.ofGroup CountableFreeGroup (FreeGroup.of (n k)), ?_⟩
-    refine ((continuous_subtype_val.tendsto (v i)).comp hseq.2).congr fun k ↦ ?_
+    refine ((continuous_subtypeVal.tendsto (v i)).comp hseq.2).congr fun k ↦ ?_
     simp [Function.comp_apply, ← hn k, π]
   choose u hu using hunit
   have hlim : Filter.Tendsto (fun k ↦ ∑ i : Fin 4, c i • π (u i k)) Filter.atTop

@@ -41,6 +41,12 @@ All results are proved under standard Lean axioms.
   `LieYamaguti.FourDimNonLie.bracket_bracket_eq_zero`,
   `LieYamaguti.FourDimNonLie.triple_e₁_e₂_e₁_ne_zero`,
   `LieYamaguti.FourDimNonLie.triple_ne_nested_bracket`.
+
+## References
+
+* Jia Zhao, Senrong Xu, Yu Qiao, *Post Lie-Yamaguti algebras, relative Rota-Baxter operators of
+  nonzero weights, and their deformations*, arXiv:2304.06324 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -171,9 +177,10 @@ private lemma cyclic_split_red (h : LieAlgebra.IsReductiveDecomposition H P) (x 
     abel
   have hmemH : (pPart : L) ∈ H := by
     rw [hsum]
-    exact H.neg_mem (H.add_mem (H.add_mem (h.projLeft _).2 (h.projLeft _).2) (h.projLeft _).2)
+    exact H.neg_mem (H.add_mem
+      (H.add_mem (h.projLeft _).property (h.projLeft _).property) (h.projLeft _).property)
   have hzero : (pPart : L) = 0 :=
-    (Submodule.disjoint_def.mp h.isCompl.disjoint) _ hmemH pPart.2
+    (Submodule.disjoint_def.mp h.isCompl.disjoint) _ hmemH pPart.property
   refine ⟨hzero, ?_⟩
   rw [hzero] at hsum
   exact neg_eq_zero.mp hsum.symm
@@ -272,8 +279,8 @@ theorem ofReductiveDecomposition_triple_of_isSymmetric
   rw [ofReductiveDecomposition_triple_eq_projLeft,
     hs.isReductiveDecomposition.coe_isotropyRep_apply, hs.coe_lieTriple_apply]
   have heq : hs.isReductiveDecomposition.projLeft ⁅(p : L), (q : L)⁆ =
-      ⟨⁅(p : L), (q : L)⁆, hs.lie_mem_left p.2 q.2⟩ :=
-    hs.isReductiveDecomposition.projLeft_apply_of_mem_left (hs.lie_mem_left p.2 q.2)
+      ⟨⁅(p : L), (q : L)⁆, hs.lie_mem_left p.property q.property⟩ :=
+    hs.isReductiveDecomposition.projLeft_apply_of_mem_left (hs.lie_mem_left p.property q.property)
   exact congrArg (fun a : H ↦ ⁅(a : L), (r : L)⁆) heq
 
 end Reductive

@@ -37,6 +37,11 @@ equational variety `V` possesses equationally definable principal congruences (`
   `FirstOrder.Language.IsEquivAlgSemantics.hasDDT_iff_hasEDPC`,
   `FirstOrder.Language.IsEquivAlgSemantics.hasDDT_iff_hasEDPC_zero`: the full Blok–Pigozzi
   `DDT ↔ EDPC` equivalences and their zero-universe specializations.
+
+## References
+
+* Jonte Deakin, Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +163,7 @@ theorem SententialLogic.IsFinitary.exists_finite_subset_isDeductionDetachmentSet
   let U : Finset (L.Term ℕ) := F.filter (· ∈ applyFormTrans I (.var 0) (.var 1))
   have hUsub : (U : Set (L.Term ℕ)) ⊆ applyFormTrans I (.var 0) (.var 1) := by
     intro χ hχ; exact (Finset.mem_filter.mp (Finset.mem_coe.mp hχ)).2
-  choose g hg_mem hg_eq using fun χ : U ↦ mem_applyFormTrans_iff.mp (hUsub χ.2)
+  choose g hg_mem hg_eq using fun χ : U ↦ mem_applyFormTrans_iff.mp (hUsub χ.property)
   let I₀ : Set (L.Term (Fin 2)) := Set.range g
   have hI₀sub : I₀ ⊆ I := by rintro _ ⟨χ, rfl⟩; exact hg_mem χ
   have hU_to_I₀ : (U : Set (L.Term ℕ)) ⊆ applyFormTrans I₀ (.var 0) (.var 1) :=
@@ -381,14 +386,42 @@ private lemma applyFormTrans_applyFormTransTerm (Δ : Set (L.Term (Fin 2)))
     rw [Term.subst_subst]
     congr 1; funext i; fin_cases i <;> rfl
 
-private lemma exists_edpc_ddt_equations {S : SententialLogic L}
-    {V : Set (Bundled.{w} L.Structure)} {τ : Set (L.Term (Fin 1) × L.Term (Fin 1))}
-    {Δ : Set (L.Term (Fin 2))} (hV : IsEquationalVariety V) (hτ : τ.Finite)
-    (hpair : HasAlgebraizingPair S V τ Δ) (hEDPC : HasEDPC V) :
-    ∃ Θ_DDT : Set (L.Term (Fin 2) × L.Term (Fin 2)),
-      Θ_DDT.Finite ∧ IsDeductionDetachmentSet S (applyFormTransTerm Δ Θ_DDT) := by
+private lemma edpcStepEqSet_nonempty {n : ℕ} (hn : 0 < n) (p q : Fin n → L.Term (Fin 4))
+    (a b : L.Term (Fin 2)) {Ξ : Set (L.Term (Fin 2) × L.Term (Fin 2))} (hΞ : Ξ.Nonempty) :
+    (edpcStepEqSet p q a b Ξ).Nonempty :=
+  let ⟨r, hr⟩ := hΞ
+  ⟨_, mem_edpcStepEqSet_iff.mpr ⟨r, hr, ⟨0, hn⟩, rfl⟩⟩
+
+private lemma edpcFold_nonempty {n : ℕ} (hn : 0 < n) (p q : Fin n → L.Term (Fin 4))
+    (l : List (L.Term (Fin 1) × L.Term (Fin 1))) {Ξ : Set (L.Term (Fin 2) × L.Term (Fin 2))}
+    (hΞ : Ξ.Nonempty) : (edpcFold p q l Ξ).Nonempty := by
+  induction l with
+  | nil => exact hΞ
+  | cons _ _ ih => exact edpcStepEqSet_nonempty hn p q _ _ ih
+
+/-- Given an equational variety `V` with `HasEDPC` and a finite set `τ` of unary defining
+equations, there exists a finite set `Θ_DDT` of binary equations (nonempty whenever `τ` is)
+such that for any variable type `P` and context `Θ_Γ`, `τ(φ) ∪ Θ_Γ ⊨_V τ(ψ)` holds if and
+only if `Θ_Γ ⊨_V Θ_DDT(φ, ψ)`. -/
+theorem IsEquationalVariety.exists_edpc_ddt_equations_on
+    {V : Set (Bundled.{w} L.Structure)} (hV : IsEquationalVariety V)
+    {τ : Set (L.Term (Fin 1) × L.Term (Fin 1))} (hτ : τ.Finite) (hEDPC : HasEDPC V) :
+    ∃ Θ_DDT : Set (L.Term (Fin 2) × L.Term (Fin 2)), Θ_DDT.Finite ∧
+      (τ.Nonempty → Θ_DDT.Nonempty) ∧
+      ∀ {P : Type w'} (Θ_Γ : Set (L.Term P × L.Term P)) (φ ψ : L.Term P),
+        (∀ (M : Bundled.{w} L.Structure), M ∈ V → ∀ (wval : P → M),
+          (∀ r ∈ Θ_Γ, r.1.realize wval = r.2.realize wval) →
+          (∀ e ∈ τ, e.1.realize (fun _ ↦ φ.realize wval) =
+            e.2.realize (fun _ ↦ φ.realize wval)) →
+          ∀ e ∈ τ, e.1.realize (fun _ ↦ ψ.realize wval) =
+            e.2.realize (fun _ ↦ ψ.realize wval)) ↔
+        (∀ (M : Bundled.{w} L.Structure), M ∈ V → ∀ (wval : P → M),
+          (∀ r ∈ Θ_Γ, r.1.realize wval = r.2.realize wval) →
+          ∀ q' ∈ Θ_DDT,
+            (q'.1.subst (fun i : Fin 2 ↦ if i.val = 0 then φ else ψ)).realize wval =
+              (q'.2.subst (fun i : Fin 2 ↦ if i.val = 0 then φ else ψ)).realize wval) := by
   classical
-  obtain ⟨n, _, p, q, hpq⟩ := hEDPC
+  obtain ⟨n, hn, p, q, hpq⟩ := hEDPC
   let l : List (L.Term (Fin 1) × L.Term (Fin 1)) := hτ.toFinset.toList
   have hl_mem : ∀ e, e ∈ l ↔ e ∈ τ := fun e ↦ by
     simp [l, Finset.mem_toList, hτ.mem_toFinset]
@@ -398,78 +431,113 @@ private lemma exists_edpc_ddt_equations {S : SententialLogic L}
   have hrhs2_fin : rhs2.Finite := hτ.image _
   let Θ_DDT : Set (L.Term (Fin 2) × L.Term (Fin 2)) := edpcFold p q l rhs2
   have hΘ_DDT_fin : Θ_DDT.Finite := edpcFold_finite p q l hrhs2_fin
+  refine ⟨Θ_DDT, hΘ_DDT_fin, fun hτ_ne ↦ edpcFold_nonempty hn p q l (hτ_ne.image _), ?_⟩
+  intro P Θ_Γ φ ψ
+  let σ : Fin 2 → L.Term P := fun i ↦ if i.val = 0 then φ else ψ
+  have hreal_fold : ∀ (M : Bundled.{w} L.Structure) (hM : M ∈ V) (wval : P → M),
+      let v : Fin 2 → M := ![φ.realize wval, ψ.realize wval]
+      (∀ q' ∈ Θ_DDT, (q'.1.subst σ).realize wval = (q'.2.subst σ).realize wval) ↔
+        ∀ e ∈ τ, (compactOfList M v l : L.Congruence M)
+          (e.1.realize fun _ ↦ v 1) (e.2.realize fun _ ↦ v 1) := by
+    intro M hM wval v
+    have : IsDuallyBrouwerian (CompactCongruence L M) :=
+      hV.isDuallyBrouwerian_of_definesPrincipalCongruences hpq hM
+    have hfold := compactOfSet_edpcFold_eq_dualDiff hV hpq hM v l hrhs2_fin
+    have hcomp : (fun i : Fin 2 ↦ (σ i).realize wval) = v := by
+      funext i; fin_cases i <;> rfl
+    have h1 : (∀ q' ∈ Θ_DDT, (q'.1.subst σ).realize wval = (q'.2.subst σ).realize wval) ↔
+        compactOfSet M v hΘ_DDT_fin ≤ ⊥ := by
+      rw [compactOfSet_le_iff]
+      refine forall₂_congr fun q' _ ↦ ?_
+      rw [CompactCongruence.coe_bot, Congruence.bot_rel, Term.realize_subst,
+        Term.realize_subst, hcomp]
+    rw [h1, hfold, le_bot_iff, dualDiff_eq_bot_iff, compactOfSet_le_iff]
+    simp only [rhs2, Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    refine forall₂_congr fun e _ ↦ ?_
+    simp [Term.realize_relabel, Function.comp_def]
+  constructor
+  · intro h M hM wval hw q' hq'
+    let χ : L.Congruence M :=
+      (compactOfList M ![φ.realize wval, ψ.realize wval] l : L.Congruence M)
+    have hQ : Bundled.of (c := L.Structure) χ.Quotient ∈ V := hV.quotient_mem hM _
+    let wbar : P → χ.Quotient := χ.quotMk ∘ wval
+    have hwbar_Γ : ∀ r ∈ Θ_Γ, r.1.realize wbar = r.2.realize wbar := fun r hr ↦ by
+      simp only [wbar, HomClass.realize_term χ.quotMk]
+      exact congrArg χ.quotMk (hw r hr)
+    have hwbar_φ : ∀ e' ∈ τ, e'.1.realize (fun _ ↦ φ.realize wbar) =
+        e'.2.realize (fun _ ↦ φ.realize wbar) := fun e' he' ↦ by
+      have hsub : (fun _ : Fin 1 ↦ φ.realize wbar) = χ.quotMk ∘ fun _ ↦ φ.realize wval :=
+        funext fun _ ↦ HomClass.realize_term χ.quotMk
+      rw [hsub, HomClass.realize_term χ.quotMk, HomClass.realize_term χ.quotMk, χ.quotMk_eq_iff]
+      have hle : compactOfList M ![φ.realize wval, ψ.realize wval] l ≤
+          compactOfList M ![φ.realize wval, ψ.realize wval] l := le_rfl
+      exact (compactOfList_le_iff _ l _).mp hle e' ((hl_mem e').mpr he')
+    have hconcl : ∀ e ∈ τ, χ (e.1.realize fun _ ↦ ψ.realize wval)
+        (e.2.realize fun _ ↦ ψ.realize wval) := fun e he ↦ by
+      have hsub : (fun _ : Fin 1 ↦ ψ.realize wbar) = χ.quotMk ∘ fun _ ↦ ψ.realize wval :=
+        funext fun _ ↦ HomClass.realize_term χ.quotMk
+      have heq := h _ hQ wbar hwbar_Γ hwbar_φ e he
+      rw [hsub, HomClass.realize_term χ.quotMk, HomClass.realize_term χ.quotMk, χ.quotMk_eq_iff]
+        at heq
+      exact heq
+    exact (hreal_fold M hM wval).mpr hconcl q' hq'
+  · intro h M hM wval hwΓ hwφ e he
+    have hq' := (hreal_fold M hM wval).mp (fun q' hq' ↦ h M hM wval hwΓ q' hq') e he
+    have hbot : compactOfList M ![φ.realize wval, ψ.realize wval] l = ⊥ := by
+      rw [← le_bot_iff, compactOfList_le_iff]
+      intro e' he'
+      rw [CompactCongruence.coe_bot, Congruence.bot_rel]
+      exact hwφ e' ((hl_mem e').mp he')
+    rw [hbot, CompactCongruence.coe_bot, Congruence.bot_rel] at hq'
+    exact hq'
+
+private lemma exists_edpc_ddt_equations {S : SententialLogic L}
+    {V : Set (Bundled.{w} L.Structure)} {τ : Set (L.Term (Fin 1) × L.Term (Fin 1))}
+    {Δ : Set (L.Term (Fin 2))} (hV : IsEquationalVariety V) (hτ : τ.Finite)
+    (hpair : HasAlgebraizingPair S V τ Δ) (hEDPC : HasEDPC V) :
+    ∃ Θ_DDT : Set (L.Term (Fin 2) × L.Term (Fin 2)),
+      Θ_DDT.Finite ∧ IsDeductionDetachmentSet S (applyFormTransTerm Δ Θ_DDT) := by
+  obtain ⟨Θ_DDT, hΘ_DDT_fin, _, hOn⟩ := hV.exists_edpc_ddt_equations_on hτ hEDPC
   have hEq : ∀ (Θ_Γ : Set (L.Term ℕ × L.Term ℕ)) (φ ψ : L.Term ℕ),
       EqConseqSet V (applyEqTrans τ φ ∪ Θ_Γ) (applyEqTrans τ ψ) ↔
         EqConseqSet V Θ_Γ
           ((fun q' : L.Term (Fin 2) × L.Term (Fin 2) ↦
             (q'.1.subst (pairSubst φ ψ), q'.2.subst (pairSubst φ ψ))) '' Θ_DDT) := by
     intro Θ_Γ φ ψ
-    have hreal_fold : ∀ (M : Bundled.{w} L.Structure) (hM : M ∈ V) (wval : ℕ → M),
-        let v : Fin 2 → M := ![φ.realize wval, ψ.realize wval]
-        (∀ q' ∈ Θ_DDT, (q'.1.subst (pairSubst φ ψ)).realize wval =
-            (q'.2.subst (pairSubst φ ψ)).realize wval) ↔
-          ∀ e ∈ τ, (compactOfList M v l : L.Congruence M)
-            (e.1.realize fun _ ↦ v 1) (e.2.realize fun _ ↦ v 1) := by
-      intro M hM wval v
-      have : IsDuallyBrouwerian (CompactCongruence L M) :=
-        hV.isDuallyBrouwerian_of_definesPrincipalCongruences hpq hM
-      have hfold := compactOfSet_edpcFold_eq_dualDiff hV hpq hM v l hrhs2_fin
-      have h1 : (∀ q' ∈ Θ_DDT, (q'.1.subst (pairSubst φ ψ)).realize wval =
-            (q'.2.subst (pairSubst φ ψ)).realize wval) ↔
-          compactOfSet M v hΘ_DDT_fin ≤ ⊥ := by
-        rw [compactOfSet_le_iff]
-        refine forall₂_congr fun q' _ ↦ ?_
-        rw [CompactCongruence.coe_bot, Congruence.bot_rel, realize_subst_pairSubst,
-          realize_subst_pairSubst]
-        have hcomp : (fun i : Fin 2 ↦ if i.val = 0 then φ.realize wval else ψ.realize wval) =
-            v := by
-          funext i; fin_cases i <;> rfl
-        rw [hcomp]
-      rw [h1, hfold, le_bot_iff, dualDiff_eq_bot_iff, compactOfSet_le_iff]
-      simp only [rhs2, Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-      refine forall₂_congr fun e _ ↦ ?_
-      simp [Term.realize_relabel, Function.comp_def]
-    constructor
-    · rintro h _ ⟨q', hq', rfl⟩ M hM wval hw
-      have hQ : Bundled.of (c := L.Structure)
-          (compactOfList M ![φ.realize wval, ψ.realize wval] l : L.Congruence M).Quotient ∈
-          V :=
-        hV.quotient_mem hM _
-      let χ : L.Congruence M :=
-        (compactOfList M ![φ.realize wval, ψ.realize wval] l : L.Congruence M)
-      let wbar : ℕ → χ.Quotient := χ.quotMk ∘ wval
-      have hwbar : ∀ p' ∈ applyEqTrans τ φ ∪ Θ_Γ, p'.1.realize wbar = p'.2.realize wbar := by
-        rintro p' (hp' | hp')
-        · rcases mem_applyEqTrans_iff.mp hp' with ⟨e', he', rfl⟩
-          simp only [substEq1_fst, substEq1_snd, wbar, HomClass.realize_term χ.quotMk,
-            χ.quotMk_eq_iff, Term.realize_subst]
-          have hle : compactOfList M ![φ.realize wval, ψ.realize wval] l ≤
-              compactOfList M ![φ.realize wval, ψ.realize wval] l := le_rfl
-          exact (compactOfList_le_iff _ l _).mp hle e' ((hl_mem e').mpr he')
-        · simp only [wbar, HomClass.realize_term χ.quotMk]
-          exact congrArg χ.quotMk (hw p' hp')
-      have hconcl : ∀ e ∈ τ, χ (e.1.realize fun _ ↦ ψ.realize wval)
-          (e.2.realize fun _ ↦ ψ.realize wval) := by
-        intro e he
-        have heq := h (substEq1 e ψ) (mem_applyEqTrans_iff.mpr ⟨e, he, rfl⟩) _ hQ wbar hwbar
-        simpa only [substEq1_fst, substEq1_snd, wbar, HomClass.realize_term χ.quotMk,
-          χ.quotMk_eq_iff, Term.realize_subst] using heq
-      exact (hreal_fold M hM wval).mpr hconcl q' hq'
-    · intro h _ hp M hM wval hw
-      rcases mem_applyEqTrans_iff.mp hp with ⟨e, he, rfl⟩
-      have hq' := (hreal_fold M hM wval).mp (fun q' hq' ↦
-        h _ ⟨q', hq', rfl⟩ M hM wval fun p' hp' ↦ hw p' (Or.inr hp')) e he
-      have hbot : compactOfList M ![φ.realize wval, ψ.realize wval] l = ⊥ := by
-        rw [← le_bot_iff, compactOfList_le_iff]
-        intro e' he'
-        have hw' := hw (substEq1 e' φ) (Or.inl (mem_applyEqTrans_iff.mpr ⟨e', (hl_mem e').mp he',
-          rfl⟩))
-        rw [substEq1_fst, substEq1_snd, Term.realize_subst, Term.realize_subst] at hw'
-        rw [CompactCongruence.coe_bot, Congruence.bot_rel]
-        exact hw'
-      rw [hbot, CompactCongruence.coe_bot, Congruence.bot_rel] at hq'
-      rw [substEq1_fst, substEq1_snd, Term.realize_subst, Term.realize_subst]
-      exact hq'
+    have hL : EqConseqSet V (applyEqTrans τ φ ∪ Θ_Γ) (applyEqTrans τ ψ) ↔
+        (∀ (M : Bundled.{w} L.Structure), M ∈ V → ∀ (wval : ℕ → M),
+          (∀ r ∈ Θ_Γ, r.1.realize wval = r.2.realize wval) →
+          (∀ e ∈ τ, e.1.realize (fun _ ↦ φ.realize wval) =
+            e.2.realize (fun _ ↦ φ.realize wval)) →
+          ∀ e ∈ τ, e.1.realize (fun _ ↦ ψ.realize wval) =
+            e.2.realize (fun _ ↦ ψ.realize wval)) := by
+      simp only [EqConseqSet, EqConseq, mem_applyEqTrans_iff, Set.mem_union,
+        forall_exists_index, and_imp]
+      constructor
+      · intro h M hM wval hwΓ hwφ e he
+        have heq := h (substEq1 e ψ) e he rfl M hM wval ?_
+        · simpa only [substEq1_fst, substEq1_snd, Term.realize_subst] using heq
+        · rintro r (⟨e', he', rfl⟩ | hrΓ)
+          · simpa only [substEq1_fst, substEq1_snd, Term.realize_subst] using hwφ e' he'
+          · exact hwΓ r hrΓ
+      · intro h _ e he rfl M hM wval hw
+        have heq := h M hM wval (fun r hr ↦ hw r (Or.inr hr)) (fun e' he' ↦ by
+          simpa only [substEq1_fst, substEq1_snd, Term.realize_subst] using
+            hw (substEq1 e' φ) (Or.inl ⟨e', he', rfl⟩)) e he
+        simpa only [substEq1_fst, substEq1_snd, Term.realize_subst] using heq
+    have hR : EqConseqSet V Θ_Γ
+          ((fun q' : L.Term (Fin 2) × L.Term (Fin 2) ↦
+            (q'.1.subst (pairSubst φ ψ), q'.2.subst (pairSubst φ ψ))) '' Θ_DDT) ↔
+        (∀ (M : Bundled.{w} L.Structure), M ∈ V → ∀ (wval : ℕ → M),
+          (∀ r ∈ Θ_Γ, r.1.realize wval = r.2.realize wval) →
+          ∀ q' ∈ Θ_DDT,
+            (q'.1.subst (fun i : Fin 2 ↦ if i.val = 0 then φ else ψ)).realize wval =
+              (q'.2.subst (fun i : Fin 2 ↦ if i.val = 0 then φ else ψ)).realize wval) := by
+      simp only [EqConseqSet, EqConseq, Set.mem_image, forall_exists_index, and_imp,
+        forall_apply_eq_imp_iff₂]
+      exact ⟨fun h M hM wval hwΓ q' hq' ↦ h q' hq' M hM wval hwΓ,
+        fun h q' hq' M hM wval hwΓ ↦ h M hM wval hwΓ q' hq'⟩
+    exact hL.trans ((hOn Θ_Γ φ ψ).trans hR.symm)
   refine ⟨Θ_DDT, hΘ_DDT_fin, fun Γ φ ψ ↦ ?_⟩
   rw [hpair.alg1, applyEqTransSet_insert, hEq, hpair.alg2_set,
     ← applyFormTrans_applyFormTransTerm]
@@ -618,7 +686,7 @@ private lemma TermVarsLt.realize_eq_of_eq_on {M : Type w} [L.Structure M] {N : �
 private lemma exists_malcev_eqConseq {V : Set (Bundled.{w} L.Structure)}
     {M : Type w} [L.Structure M] (a b c d : M) (hcd : Congruence.principal (L := L) a b c d) :
     ∃ (Θ_M : Set (L.Term ℕ × L.Term ℕ)) (w_M : ℕ → M),
-      (∀ k : Fin 4, w_M k.1 = (![a, b, c, d] : Fin 4 → M) k) ∧
+      (∀ k : Fin 4, w_M k.val = (![a, b, c, d] : Fin 4 → M) k) ∧
       (∀ p' ∈ Θ_M, p'.1.realize w_M = p'.2.realize w_M) ∧
       EqConseq V (insert (.var 0, .var 1) Θ_M) (.var 2, .var 3) := by
   classical
@@ -627,7 +695,7 @@ private lemma exists_malcev_eqConseq {V : Set (Bundled.{w} L.Structure)}
       Relation.ReflTransGen (Congruence.MalcevStep L fun x y ↦ x = a ∧ y = b) c v →
       ∃ (N : ℕ) (t_v : L.Term ℕ) (Θ_M : Set (L.Term ℕ × L.Term ℕ)) (w_M : ℕ → M),
         4 ≤ N ∧
-        (∀ k : Fin 4, w_M k.1 = (![a, b, c, d] : Fin 4 → M) k) ∧
+        (∀ k : Fin 4, w_M k.val = (![a, b, c, d] : Fin 4 → M) k) ∧
         TermVarsLt N t_v ∧
         (∀ p' ∈ Θ_M, TermVarsLt N p'.1 ∧ TermVarsLt N p'.2) ∧
         (∀ p' ∈ Θ_M, p'.1.realize w_M = p'.2.realize w_M) ∧
@@ -649,9 +717,9 @@ private lemma exists_malcev_eqConseq {V : Set (Bundled.{w} L.Structure)}
           rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           exacts [⟨false, rfl, rfl⟩, ⟨true, rfl, rfl⟩]
         let sx : L.Term ℕ :=
-          s.relabel (Sum.elim (fun _ ↦ if b₀ then 1 else 0) (fun j ↦ N + j.1))
+          s.relabel (Sum.elim (fun _ ↦ if b₀ then 1 else 0) (fun j ↦ N + j.val))
         let sy : L.Term ℕ :=
-          s.relabel (Sum.elim (fun _ ↦ if b₀ then 0 else 1) (fun j ↦ N + j.1))
+          s.relabel (Sum.elim (fun _ ↦ if b₀ then 0 else 1) (fun j ↦ N + j.val))
         let N' : ℕ := N + r
         let w_M' : ℕ → M := fun k ↦
           if k < N then w_M k else if hk : k - N < r then uM ⟨k - N, hk⟩ else a
@@ -678,8 +746,8 @@ private lemma exists_malcev_eqConseq {V : Set (Bundled.{w} L.Structure)}
               · have h1 : 1 < N := by omega
                 simpa [h1] using hw4 1
           | inr j =>
-              have hnot : ¬ N + j.1 < N := by omega
-              have hsub : N + j.1 - N = j.1 := by omega
+              have hnot : ¬ N + j.val < N := by omega
+              have hsub : N + j.val - N = j.val := by omega
               simp [w_M', hnot, hsub, j.isLt]
         have hsy_val : sy.realize w_M' = fM (if b₀ then a else b) := by
           rw [hsu, Term.realize_relabel]
@@ -692,11 +760,11 @@ private lemma exists_malcev_eqConseq {V : Set (Bundled.{w} L.Structure)}
               · have h0 : 0 < N := by omega
                 simpa [h0] using hw4 0
           | inr j =>
-              have hnot : ¬ N + j.1 < N := by omega
-              have hsub : N + j.1 - N = j.1 := by omega
+              have hnot : ¬ N + j.val < N := by omega
+              have hsub : N + j.val - N = j.val := by omega
               simp [w_M', hnot, hsub, j.isLt]
         refine ⟨N', sy, insert (t_u, sx) Θ_M, w_M', Nat.le_trans hN4 (Nat.le_add_right N r),
-          fun k ↦ by rw [hw_agree k.1 (lt_of_lt_of_le k.isLt hN4), hw4 k], hsy_lt, ?_, ?_,
+          fun k ↦ by rw [hw_agree k.val (lt_of_lt_of_le k.isLt hN4), hw4 k], hsy_lt, ?_, ?_,
           hsy_val, ?_⟩
         · rintro p' (rfl | hp')
           · exact ⟨htu_lt', hsx_lt⟩
@@ -756,15 +824,15 @@ theorem IsEquationalVariety.hasEDPC_of_hasFiniteDDT {S : SententialLogic L}
   let F_EDPC : Finset (L.Term (Fin 4) × L.Term (Fin 4)) := hΘ_fin.toFinset
   let n : ℕ := F_EDPC.card
   let eF : Fin n ≃ F_EDPC := F_EDPC.equivFin.symm
-  let p : Fin n → L.Term (Fin 4) := fun i ↦ (eF i).1.1
-  let q : Fin n → L.Term (Fin 4) := fun i ↦ (eF i).1.2
+  let p : Fin n → L.Term (Fin 4) := fun i ↦ (eF i).val.1
+  let q : Fin n → L.Term (Fin 4) := fun i ↦ (eF i).val.2
   have hpq_mem : ∀ r ∈ Θ_EDPC, ∃ i : Fin n, p i = r.1 ∧ q i = r.2 := fun r hr ↦ by
     let hrF : r ∈ F_EDPC := hΘ_fin.mem_toFinset.mpr hr
     refine ⟨eF.symm ⟨r, hrF⟩, ?_, ?_⟩
-    · exact congrArg (fun x : F_EDPC ↦ x.1.1) (eF.apply_symm_apply ⟨r, hrF⟩)
-    · exact congrArg (fun x : F_EDPC ↦ x.1.2) (eF.apply_symm_apply ⟨r, hrF⟩)
+    · exact congrArg (fun x : F_EDPC ↦ x.val.1) (eF.apply_symm_apply ⟨r, hrF⟩)
+    · exact congrArg (fun x : F_EDPC ↦ x.val.2) (eF.apply_symm_apply ⟨r, hrF⟩)
   have hmem_Θ : ∀ i : Fin n, (p i, q i) ∈ Θ_EDPC := fun i ↦
-    hΘ_fin.mem_toFinset.mp (eF i).2
+    hΘ_fin.mem_toFinset.mp (eF i).property
   have hl_subst : ∀ u₀ u₁ v₀ v₁ : L.Term ℕ,
       listSubst4Set l_Δ u₀ u₁ v₀ v₁ = applyFormTrans Δ u₀ u₁ := fun u₀ u₁ v₀ v₁ ↦ by
     ext χ
@@ -813,7 +881,7 @@ theorem IsEquationalVariety.hasEDPC_of_hasFiniteDDT {S : SententialLogic L}
       refine ⟨_, ⟨χ, hχ, e', he', rfl⟩, ?_⟩
       ext <;> simp [relabelEq_def, substEq1_def, Term.relabel_subst, hχ_eq]
   have hreal_fin4 : ∀ {N : Type w} [L.Structure N] {v : ℕ → N} {a b c d : N}
-      (hv : ∀ k : Fin 4, v k.1 = (![a, b, c, d] : Fin 4 → N) k) (t : L.Term (Fin 4)),
+      (hv : ∀ k : Fin 4, v k.val = (![a, b, c, d] : Fin 4 → N) k) (t : L.Term (Fin 4)),
       (t.relabel Fin.val).realize v = t.realize ![a, b, c, d] := fun {N} _ {v} {a b c d} hv t ↦ by
     rw [Term.realize_relabel]
     exact congrArg t.realize (funext hv)
@@ -844,7 +912,7 @@ theorem IsEquationalVariety.hasEDPC_of_hasFiniteDDT {S : SententialLogic L}
     have hQ : Q ∈ V := hV.quotient_mem hM θ
     let wbar : ℕ → Q := fun k ↦ match k with
       | 0 => θ.quotMk a | 1 => θ.quotMk b | 2 => θ.quotMk c | _ => θ.quotMk d
-    have hwbar4 : ∀ k : Fin 4, wbar k.1 = (![θ.quotMk a, θ.quotMk b, θ.quotMk c, θ.quotMk d] :
+    have hwbar4 : ∀ k : Fin 4, wbar k.val = (![θ.quotMk a, θ.quotMk b, θ.quotMk c, θ.quotMk d] :
         Fin 4 → Q) k := fun k ↦ by fin_cases k <;> rfl
     have hS_Γ₀ : S.EntailsSet (Γ₀ ∪ applyFormTrans Δ (.var 0) (.var 1))
         (applyFormTrans Δ (.var 2) (.var 3)) :=

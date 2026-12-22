@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.Tropical.NewtonPolytope
 
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.Analysis.Convex.Extreme
 
 /-!
 # Joint Newton Polytopes, Lattice Polytopes, and Homothety Indivisibility
@@ -49,12 +50,10 @@ extreme-point criterion for homothety indivisibility:
   `MvPolynomial.jointNewtonPolytope_comp_equiv`, `MvPolynomial.jointNewtonPolytope_unique`,
   `MvPolynomial.jointNewtonPolytope_empty`, `MvPolynomial.jointNewtonPolytope_nonempty_iff`,
   `MvPolynomial.jointNewtonPolytope_linearComb_subset`
-* `MvPolynomial.nonnegLatticePoints`, `MvPolynomial.convexHull_smul_eq`,
-  `MvPolynomial.jointNewtonPolytope_subset_smul_iff`
+* `MvPolynomial.nonnegLatticePoints`, `MvPolynomial.jointNewtonPolytope_subset_smul_iff`
 * `MvPolynomial.intCastVec`, `MvPolynomial.IsLatticePolytope`,
   `MvPolynomial.isLatticePolytope_jointNewtonPolytope`
 * `MvPolynomial.mem_extremePoints_of_strict_max`, `MvPolynomial.mem_extremePoints_of_strict_min`,
-  `MvPolynomial.mem_extremePoints_convexHull_of_strict_max`,
   `MvPolynomial.extremePoints_smul_of_ne_zero`,
   `MvPolynomial.not_eq_nsmul_latticePolytope_of_extremePoint`,
   `MvPolynomial.not_eq_nsmul_latticePolytope_of_extremePoint_eq_one`
@@ -118,7 +117,7 @@ theorem finite_jointExponentSupport [Finite α] (f : α → MvPolynomial ι R) :
 /-- The joint exponent support of `f` is nonempty if and only if some `f i` is nonzero. -/
 @[simp] theorem jointExponentSupport_nonempty_iff {f : α → MvPolynomial ι R} :
     (jointExponentSupport f).Nonempty ↔ ∃ i, f i ≠ 0 := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, jointExponentSupport_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, jointExponentSupport_eq_empty_iff]
   push Not
   rfl
 
@@ -326,10 +325,6 @@ end NonnegLatticePoints
 
 section DilationContainment
 
-/-- Real scalar dilation commutes with `convexHull ℝ` on `ι → ℝ`. -/
-theorem convexHull_smul_eq {ι : Type*} (c : ℝ) (S : Set (ι → ℝ)) :
-    c • convexHull ℝ S = convexHull ℝ (c • S) := (convexHull_smul c S).symm
-
 /-- Containment of a joint Newton polytope inside a dilation `c • Q` of a convex set `Q` is
 equivalent to containment of all cast support exponents of the family. -/
 theorem jointNewtonPolytope_subset_smul_iff {ι α R : Type*} [CommSemiring R]
@@ -435,7 +430,7 @@ theorem IsLatticePolytope.nsmul {Q : Set (ι → ℝ)} (hQ : IsLatticePolytope Q
   classical
   rcases hQ with ⟨S, rfl⟩
   refine ⟨S.image (fun z i ↦ (d : ℤ) * z i), ?_⟩
-  rw [convexHull_smul_eq]
+  rw [← convexHull_smul]
   congr 1
   ext x
   simp only [Set.mem_smul_set, Set.mem_image, Finset.mem_coe, Finset.mem_image]
@@ -515,51 +510,6 @@ theorem mem_extremePoints_of_strict_min {E : Type*} [AddCommGroup E] [Module ℝ
   mem_extremePoints_of_strict_max (-L) hv fun x hx hne ↦ by
     simpa using neg_lt_neg (hmin x hx hne)
 
-/-- Any point `v ∈ S` at which a real linear functional `L : E →ₗ[ℝ] ℝ` attains a strict maximum
-over `S` is an extreme point of `convexHull ℝ S`. -/
-theorem mem_extremePoints_convexHull_of_strict_max {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {S : Set E} {v : E} (L : E →ₗ[ℝ] ℝ) (hv : v ∈ S) (hmax : ∀ x ∈ S, x ≠ v → L x < L v) :
-    v ∈ (convexHull ℝ S).extremePoints ℝ := by
-  have hconv : Convex ℝ {x : E | L x < L v ∨ x = v} := by
-    intro a ha b hb s t hs ht hst
-    by_cases hveq : s • a + t • b = v
-    · exact Or.inr hveq
-    refine Or.inl ?_
-    have hle : ∀ z, (L z < L v ∨ z = v) → L z ≤ L v := fun z hz ↦
-      hz.elim le_of_lt (fun h ↦ h ▸ le_rfl)
-    simp only [map_add, map_smul, smul_eq_mul]
-    rcases hs.eq_or_lt with rfl | hs'
-    · have ht1 : t = 1 := by linarith
-      subst ht1
-      have hbv : b ≠ v := fun h ↦ hveq (by simp [h])
-      simpa using hb.resolve_right hbv
-    · rcases ht.eq_or_lt with rfl | ht'
-      · have hs1 : s = 1 := by linarith
-        subst hs1
-        have hav : a ≠ v := fun h ↦ hveq (by simp [h])
-        simpa using ha.resolve_right hav
-      · have hnotboth : a ≠ v ∨ b ≠ v := by
-          by_contra! h
-          exact hveq (by rw [h.1, h.2, ← add_smul, hst, one_smul])
-        rcases hnotboth with hav | hbv
-        · have h1 := mul_lt_mul_of_pos_left (ha.resolve_right hav) hs'
-          have h2 := mul_le_mul_of_nonneg_left (hle b hb) ht
-          calc s * L a + t * L b < s * L v + t * L v := add_lt_add_of_lt_of_le h1 h2
-            _ = (s + t) * L v := by ring
-            _ = L v := by rw [hst, one_mul]
-        · have h1 := mul_le_mul_of_nonneg_left (hle a ha) hs
-          have h2 := mul_lt_mul_of_pos_left (hb.resolve_right hbv) ht'
-          calc s * L a + t * L b < s * L v + t * L v := add_lt_add_of_le_of_lt h1 h2
-            _ = (s + t) * L v := by ring
-            _ = L v := by rw [hst, one_mul]
-  have hsub : convexHull ℝ S ⊆ {x : E | L x < L v ∨ x = v} :=
-    convexHull_min (fun x hx ↦ by
-      by_cases hxv : x = v
-      · exact Or.inr hxv
-      · exact Or.inl (hmax x hx hxv)) hconv
-  refine mem_extremePoints_of_strict_max L (subset_convexHull ℝ S hv) fun x hx hne ↦ ?_
-  exact (hsub hx).resolve_right hne
-
 /-- Nonzero real scalar multiplication commutes with `Set.extremePoints ℝ`. -/
 theorem extremePoints_smul_of_ne_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
     {c : ℝ} (hc : c ≠ 0) (P : Set E) :
@@ -635,8 +585,8 @@ private lemma exponentSupport_one_add_X (j : Fin 2) :
     by_cases h0 : u = 0
     · subst h0; simp [coeff_X, hne]
     · by_cases h1 : u = Finsupp.single j 1
-      · subst h1; simp [coeff_one, coeff_X, hne]
-      · simp [coeff_one, coeff_X, Ne.symm h0, Ne.symm h1, h0, h1]
+      · subst h1; simp [coeff_one, coeff_X]
+      · simp [coeff_one, coeff_X, h0, h1]
   rw [exponentSupport_def, hsupp]
   ext x
   simp only [Finset.coe_insert, Finset.coe_singleton, Set.image_insert_eq, Set.image_singleton,
@@ -668,8 +618,8 @@ theorem exists_jointNewtonPolytope_indivisible_int :
     have hv_eq : exponentCast (Finsupp.single (0 : Fin 2) 1) = (![(1 : ℝ), 0] : Fin 2 → ℝ) := by
       simpa using exponentCast_single_fin2 0 1
     rw [hpoly, hv_eq]
-    refine mem_extremePoints_convexHull_of_strict_max (LinearMap.proj (0 : Fin 2))
-      (by simp [V]) fun x hx hne ↦ ?_
+    refine TauCeti.mem_extremePoints_convexHull_of_strict_max (by simp [V])
+      (LinearMap.proj (0 : Fin 2)) fun x hx hne ↦ ?_
     simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with rfl | rfl | rfl
     · norm_num
@@ -721,7 +671,7 @@ theorem exists_jointNewtonPolytope_dilation_int :
       · exact Or.inr (Or.inl h1)
       · exact Or.inr (Or.inr h2)
   refine ⟨g, Q, hQ_lat, rfl, ?_⟩
-  rw [jointNewtonPolytope_def, hsupp, convexHull_smul_eq]
+  rw [jointNewtonPolytope_def, hsupp, convexHull_smul]
 
 /-- Negative witness for `MvPolynomial.IsLatticePolytope`: the singleton `{![1 / 2, 0]}` in
 `Fin 2 → ℝ` is nonempty and is not a lattice polytope. -/

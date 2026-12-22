@@ -48,6 +48,11 @@ exponent threshold $p \le 2$:
   martingales on $[n, n + j]$.
 * `ProbabilityTheory.exists_rademacher_martingale_rpow_four_counterexample`: $p = 4$ Rademacher
   sharpness witness on `Fin 7 → Bool`.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,7 +343,7 @@ private lemma condExp_hilbert_step_rpow_le {Ω E : Type*} {mΩ : MeasurableSpace
     have hq0 : 0 < q := div_pos hp0 hp1
     have h_asm :=
       (continuous_hilbertPsiVec hp₁).comp_aestronglyMeasurable hU_lp.aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq0).ne'
       ENNReal.ofReal_ne_top h_asm, ENNReal.toReal_ofReal hq0.le]
     have hU_lt := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
       ENNReal.ofReal_ne_top hU_lp.aestronglyMeasurable).mp hU_lp.eLpNorm_lt_top

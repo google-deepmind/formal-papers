@@ -248,7 +248,7 @@ theorem not_exists_definable₁_open_partition_univ [TopologicalSpace M] [OrderT
     intro A B x y hAdef hBdef hAopen hBopen hxA hyB hAB hABcov hxy
     have hpre : ∀ (W : Set M),
         ((Subtype.val : Set.Icc x y → M) ⁻¹' (W ∩ Set.Icc x y)) = Subtype.val ⁻¹' W :=
-      fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.2⟩⟩
+      fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.property⟩⟩
     exact not_exists_definable₁_open_partition_Icc (L := L) hxy
       ⟨A ∩ Set.Icc x y, B ∩ Set.Icc x y,
         hAdef.inter (definable₁_Icc x y), hBdef.inter (definable₁_Icc x y),
@@ -256,8 +256,8 @@ theorem not_exists_definable₁_open_partition_univ [TopologicalSpace M] [OrderT
         ⟨x, hxA, left_mem_Icc.mpr hxy⟩, ⟨y, hyB, right_mem_Icc.mpr hxy⟩,
         hAB.mono inter_subset_left inter_subset_left,
         by rw [← union_inter_distrib_right, ← hABcov, univ_inter],
-        (hpre A).symm ▸ hAopen.preimage continuous_subtype_val,
-        (hpre B).symm ▸ hBopen.preimage continuous_subtype_val⟩
+        (hpre A).symm ▸ hAopen.preimage continuous_subtypeVal,
+        (hpre B).symm ▸ hBopen.preimage continuous_subtypeVal⟩
   rcases le_total u₀ v₀ with huv | hvu
   · exact haux hUdef hVdef hUopen hVopen hu₀ hv₀ hdisj hcov huv
   · exact haux hVdef hUdef hVopen hUopen hv₀ hu₀ hdisj.symm (union_comm U V ▸ hcov) hvu

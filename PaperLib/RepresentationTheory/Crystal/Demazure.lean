@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Integral
 public import TauCeti.RepresentationTheory.Crystal.Character
@@ -211,16 +213,16 @@ theorem stringHead_of_fIter_eq_some (i : b.support) {n : ℕ} {x y : B}
 /-- The `k`-th element $\tilde{f}_i^k(u)$ along the lowering `i`-string from `u`, indexed by
 `k : Fin (c.φ i u + 1)`. -/
 noncomputable def stringElem (i : b.support) (u : B) (k : Fin (c.φ i u + 1)) : B :=
-  (c.fIter i k.1 u).get (c.isSome_fIter_iff.mpr (Nat.lt_succ_iff.mp k.2))
+  (c.fIter i k.val u).get (c.isSome_fIter_iff.mpr (Nat.lt_succ_iff.mp k.isLt))
 
 /-- Definitional unfolding of `TauCeti.NormalCrystal.stringElem`. -/
 theorem stringElem_def (i : b.support) (u : B) (k : Fin (c.φ i u + 1)) :
     c.stringElem i u k =
-      (c.fIter i k.1 u).get (c.isSome_fIter_iff.mpr (Nat.lt_succ_iff.mp k.2)) := (rfl)
+      (c.fIter i k.val u).get (c.isSome_fIter_iff.mpr (Nat.lt_succ_iff.mp k.isLt)) := (rfl)
 
 /-- Lowering `u` by `k.1` steps along `i` evaluates to `some (c.stringElem i u k)`. -/
 theorem fIter_eq_some_stringElem (i : b.support) (u : B) (k : Fin (c.φ i u + 1)) :
-    c.fIter i k.1 u = some (c.stringElem i u k) :=
+    c.fIter i k.val u = some (c.stringElem i u k) :=
   (Option.some_get _).symm
 
 /-- The `0`-th element along the `i`-string from `u` is `u` itself. -/
@@ -229,13 +231,13 @@ theorem fIter_eq_some_stringElem (i : b.support) (u : B) (k : Fin (c.φ i u + 1)
 
 /-- The weight of `c.stringElem i u k` is `c.wt u - k • P.root i`. -/
 @[simp, grind =] theorem wt_stringElem (i : b.support) (u : B) (k : Fin (c.φ i u + 1)) :
-    c.wt (c.stringElem i u k) = c.wt u - k.1 • P.root i :=
+    c.wt (c.stringElem i u k) = c.wt u - k.val • P.root i :=
   c.wt_of_fIter_eq_some (c.fIter_eq_some_stringElem i u k)
 
 /-- Along the `i`-string from an `i`-highest element `u`, the `k`-th element has raising length
 `k`. -/
 theorem ε_stringElem (i : b.support) {u : B} (hu : c.e i u = none) (k : Fin (c.φ i u + 1)) :
-    c.ε i (c.stringElem i u k) = k.1 := by
+    c.ε i (c.stringElem i u k) = k.val := by
   have h := c.ε_of_fIter_eq_some (c.fIter_eq_some_stringElem i u k)
   rw [c.ε_eq_zero_iff.mpr hu, zero_add] at h
   exact h
@@ -267,22 +269,22 @@ of an `i`-highest element `u` (`c.e i u = none`), sending `k` to `c.stringElem i
 noncomputable def stringFiberEquiv (i : b.support) {u : B} (hu : c.e i u = none) :
     Fin (c.φ i u + 1) ≃ {x : B // c.stringHead i x = u} where
   toFun k := ⟨c.stringElem i u k, c.stringHead_stringElem i hu k⟩
-  invFun x := ⟨c.ε i x.1, Nat.lt_succ_of_le (c.ε_le_φ_of_stringHead_eq i x.2)⟩
+  invFun x := ⟨c.ε i x.val, Nat.lt_succ_of_le (c.ε_le_φ_of_stringHead_eq i x.property)⟩
   left_inv k := Fin.ext (c.ε_stringElem i hu k)
   right_inv x := Subtype.ext <| by
     have hf := c.fIter_eq_some_stringElem i u
-      ⟨c.ε i x.1, Nat.lt_succ_of_le (c.ε_le_φ_of_stringHead_eq i x.2)⟩
-    exact Option.some.inj (hf.symm.trans (c.fIter_ε_of_stringHead_eq i x.2))
+      ⟨c.ε i x.val, Nat.lt_succ_of_le (c.ε_le_φ_of_stringHead_eq i x.property)⟩
+    exact Option.some.inj (hf.symm.trans (c.fIter_ε_of_stringHead_eq i x.property))
 
 /-- Underlying crystal element of `c.stringFiberEquiv i hu k`. -/
 @[simp, grind =] theorem stringFiberEquiv_apply_val (i : b.support) {u : B} (hu : c.e i u = none)
-    (k : Fin (c.φ i u + 1)) : (c.stringFiberEquiv i hu k).1 = c.stringElem i u k := (rfl)
+    (k : Fin (c.φ i u + 1)) : (c.stringFiberEquiv i hu k).val = c.stringElem i u k := (rfl)
 
 /-- Underlying natural-number index of `(c.stringFiberEquiv i hu).symm x`. -/
 @[simp, grind =]
 theorem stringFiberEquiv_symm_apply_val (i : b.support) {u : B} (hu : c.e i u = none)
     (x : {x : B // c.stringHead i x = u}) :
-    ((c.stringFiberEquiv i hu).symm x).1 = c.ε i x.1 := (rfl)
+    ((c.stringFiberEquiv i hu).symm x).val = c.ε i x.val := (rfl)
 
 /-- Single-string Demazure identity: for an `i`-highest element `u` (`c.e i u = none`), the sum of
 weight monomials along its `i`-string equals `P.demazureOperator i (single (c.wt u) 1)`. -/
@@ -299,7 +301,7 @@ theorem sum_stringElem_single_wt (i : b.support) {u : B} (hu : c.e i u = none) :
 /-- Fiber form of the single-string Demazure identity over a finite crystal carrier. -/
 theorem sum_stringFiber_single_wt [Fintype B] [DecidableEq B] (i : b.support) {u : B}
     (hu : c.e i u = none) :
-    (∑ x : {x : B // c.stringHead i x = u}, AddMonoidAlgebra.single (c.wt x.1) (1 : ℤ)) =
+    (∑ x : {x : B // c.stringHead i x = u}, AddMonoidAlgebra.single (c.wt x.val) (1 : ℤ)) =
       P.demazureOperator i (AddMonoidAlgebra.single (c.wt u) 1) := by
   rw [← (c.stringFiberEquiv i hu).sum_comp]
   exact c.sum_stringElem_single_wt i hu
@@ -660,7 +662,7 @@ theorem hasDemazureStringProp_iff_fiber_dichotomy (i : b.support) (S : Set B) :
   · intro hS u hu
     by_cases hempty : {x : B | c.stringHead i x = u ∧ x ∈ S} = ∅
     · exact .inl hempty
-    · obtain ⟨x₀, hx₀u, hx₀S⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨x₀, hx₀u, hx₀S⟩ := Set.ne_empty_iff_nonempty.mp hempty
       have huS : u ∈ S := hx₀u ▸ c.stringHead_mem_of_e_closed hS.1 hx₀S
       by_cases hother : ∃ x, c.stringHead i x = u ∧ x ∈ S ∧ x ≠ u
       · obtain ⟨x₁, hx₁u, hx₁S, hx₁ne⟩ := hother
@@ -735,7 +737,7 @@ theorem setCharacter_fiber_eq_demazureOperator [Fintype B] (i : b.support) {u : 
       P.demazureOperator i (AddMonoidAlgebra.single (c.wt u) 1) := by
   classical
   have hchar : c.setCharacter {x : B | c.stringHead i x = u} =
-      ∑ x : {x : B // c.stringHead i x = u}, AddMonoidAlgebra.single (c.wt x.1) (1 : ℤ) := by
+      ∑ x : {x : B // c.stringHead i x = u}, AddMonoidAlgebra.single (c.wt x.val) (1 : ℤ) := by
     simp only [setCharacter, Set.mem_ofPred_eq]
     rw [← Finset.sum_filter,
       ← Finset.sum_coe_sort (Finset.univ.filter fun x ↦ c.stringHead i x = u)]
@@ -860,8 +862,8 @@ theorem typeA1SimpleRoot_def :
 private lemma eq_typeA1SimpleRoot (i : (typeASimplyConnectedBase 1).support) :
     i = typeA1SimpleRoot := by
   apply Subtype.ext; apply Fin.ext
-  have hi := mem_typeASimplyConnectedBase_support.mp i.2
-  have ha : (typeA1SimpleRoot.1 : ℕ) = 0 := typeASimpleIndex_val 0
+  have hi := mem_typeASimplyConnectedBase_support.mp i.property
+  have ha : (typeA1SimpleRoot.val : ℕ) = 0 := typeASimpleIndex_val 0
   omega
 
 private lemma typeA1SimpleRoot_root :
@@ -880,7 +882,7 @@ $\mathrm{Sym}^2(\mathbb{C}^2)$ on `Fin 3` over `typeASimplyConnectedRootDatum 1`
 `α₀`-string `0 → 1 → 2` of weights `2`, `0`, `-2`. -/
 def typeA1SymSqCrystal : NormalCrystal (typeASimplyConnectedRootDatum 1)
     (typeASimplyConnectedBase 1) (Fin 3) where
-  wt x := fun _ ↦ 2 - 2 * (x.1 : ℤ)
+  wt x := fun _ ↦ 2 - 2 * (x.val : ℤ)
   e _ x := match x with
     | ⟨0, _⟩ => none
     | ⟨1, _⟩ => some 0
@@ -889,8 +891,8 @@ def typeA1SymSqCrystal : NormalCrystal (typeASimplyConnectedRootDatum 1)
     | ⟨0, _⟩ => some 1
     | ⟨1, _⟩ => some 2
     | ⟨2, _⟩ => none
-  ε _ x := x.1
-  φ _ x := 2 - x.1
+  ε _ x := x.val
+  φ _ x := 2 - x.val
   f_eq_some_iff {_ x y} := by fin_cases x <;> fin_cases y <;> decide
   wt_of_e_eq_some {i x y} h := by
     rw [eq_typeA1SimpleRoot i, typeA1SimpleRoot_root]
@@ -900,24 +902,24 @@ def typeA1SymSqCrystal : NormalCrystal (typeASimplyConnectedRootDatum 1)
   φ_eq_zero_iff {_ x} := by fin_cases x <;> decide
   φ_sub_ε i x := by
     rw [eq_typeA1SimpleRoot i]
-    have hc := typeA1SimpleRoot_coroot' (fun _ : Fin 1 ↦ 2 - 2 * (x.1 : ℤ))
-    change ((2 - x.1 : ℕ) : ℤ) - (x.1 : ℤ) =
+    have hc := typeA1SimpleRoot_coroot' (fun _ : Fin 1 ↦ 2 - 2 * (x.val : ℤ))
+    change ((2 - x.val : ℕ) : ℤ) - (x.val : ℤ) =
       (typeASimplyConnectedRootDatum 1).coroot' typeA1SimpleRoot _
     rw [hc]; fin_cases x <;> decide
 
 /-- Weight coordinate of `x : Fin 3` in `typeA1SymSqCrystal`. -/
 @[simp, grind =] theorem typeA1SymSqCrystal_wt (x : Fin 3) (k : Fin 1) :
-    typeA1SymSqCrystal.wt x k = 2 - 2 * (x.1 : ℤ) := (rfl)
+    typeA1SymSqCrystal.wt x k = 2 - 2 * (x.val : ℤ) := (rfl)
 
 /-- Raising string length `ε i` of `x : Fin 3` in `typeA1SymSqCrystal`. -/
 @[simp, grind =]
 theorem typeA1SymSqCrystal_ε (i : (typeASimplyConnectedBase 1).support) (x : Fin 3) :
-    typeA1SymSqCrystal.ε i x = x.1 := (rfl)
+    typeA1SymSqCrystal.ε i x = x.val := (rfl)
 
 /-- Lowering string length `φ i` of `x : Fin 3` in `typeA1SymSqCrystal`. -/
 @[simp, grind =]
 theorem typeA1SymSqCrystal_φ (i : (typeASimplyConnectedBase 1).support) (x : Fin 3) :
-    typeA1SymSqCrystal.φ i x = 2 - x.1 := (rfl)
+    typeA1SymSqCrystal.φ i x = 2 - x.val := (rfl)
 
 /-- Positive witness (highest-singleton case): `{0}` in `typeA1SymSqCrystal` satisfies
 `HasDemazureStringProp`. -/

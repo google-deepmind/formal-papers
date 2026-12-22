@@ -3,9 +3,11 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -35,6 +37,11 @@ Hilbert-basis elements in the Wiener space without continuous representatives.
   `flippedFourierBasis_zero_mem_wienerSubmodule`,
   `not_exists_continuous_ae_eq_flippedFourierBasis_zero`,
   `not_exists_continuousMap_toLp_eq_flippedFourierBasis_zero`.
+
+## References
+
+* Daniel Potts, Pascal Schröter, *ANOVA approximation with mixed tensor product basis on
+  scattered points*, arXiv:2306.09174 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -640,11 +647,11 @@ private lemma integral_star_continuous_mul_sub_eq_zero_of_dense
       have hint (u : C(α, ℂ)) : Integrable (fun x ↦ star (u x) * d x) μ := by
         simpa only [mul_comm] using hd.mul_continuous_of_compactSpace (by fun_prop)
       dsimp only [Φ] at h₁ h₂ ⊢
-      simp only [ContinuousMap.coe_add, Pi.add_apply, star_add, add_mul]
+      simp only [FunLike.coe_add, Pi.add_apply, star_add, add_mul]
       rw [integral_add (hint ψ₁) (hint ψ₂), h₁, h₂, add_zero]
     · intro a ψ₁ _ h₁
       dsimp only [Φ] at h₁ ⊢
-      simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul', mul_assoc,
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul', mul_assoc,
         integral_const_mul, h₁, mul_zero]
   have hclosed : IsClosed {ψ : C(α, ℂ) | Φ ψ = 0} := isClosed_eq hΦ_cont continuous_const
   have huniv : (Set.univ : Set C(α, ℂ)) ⊆ {ψ : C(α, ℂ) | Φ ψ = 0} :=
@@ -792,7 +799,7 @@ theorem measurable_unitSignStep : Measurable unitSignStep := by
   have hprof : Measurable (fun x : ℝ ↦ if x < 1 / 2 then (1 : ℂ) else -1) :=
     Measurable.ite (measurableSet_lt measurable_id measurable_const)
       measurable_const measurable_const
-  exact hprof.comp (measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable)
+  exact hprof.comp (measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable)
 
 theorem unitSignStep_norm_eq_one (x : AddCircle (1 : ℝ)) : ‖unitSignStep x‖ = 1 := by
   rw [unitSignStep_def]
@@ -830,15 +837,17 @@ private lemma unitSignLinfty_mul_star : unitSignLinfty * star unitSignLinfty = 1
   rw [mul_comm, star_unitSignLinfty_mul]
 
 private lemma mul_op_comp_eq_id {u v : Lp ℂ ∞ (@haarAddCircle 1 ⟨one_pos⟩)} (huv : u * v = 1) :
-    (Lp.multiplicationOperator (E := ℂ) u).toLinearMap.comp
-      (Lp.multiplicationOperator (E := ℂ) v).toLinearMap = LinearMap.id := by
+    (Lp.multiplicationOperator (E := ℂ) (p := 2) u).toLinearMap.comp
+      (Lp.multiplicationOperator (E := ℂ) (p := 2) v).toLinearMap = LinearMap.id := by
   refine LinearMap.ext fun f ↦ ?_
-  have hcomp := Lp.multiplicationOperator_comp_multiplicationOperator (E := ℂ) u v
+  have hcomp := Lp.multiplicationOperator_comp_multiplicationOperator (E := ℂ) (p := 2) u v
   rw [huv] at hcomp
-  have h1 : Lp.multiplicationOperator (E := ℂ) (1 : Lp ℂ ∞ (@haarAddCircle 1 ⟨one_pos⟩)) =
+  have h1 : Lp.multiplicationOperator (E := ℂ) (p := 2) (1 : Lp ℂ ∞ (@haarAddCircle 1 ⟨one_pos⟩)) =
       ContinuousLinearMap.id ℂ _ := by
-    simpa using Lp.multiplicationOperator_algebraMap (E := ℂ) (μ := @haarAddCircle 1 ⟨one_pos⟩) 1
-  change Lp.multiplicationOperator (E := ℂ) u (Lp.multiplicationOperator (E := ℂ) v f) = f
+    simpa only [map_one, one_smul] using Lp.multiplicationOperator_algebraMap
+      (E := ℂ) (p := 2) (μ := @haarAddCircle 1 ⟨one_pos⟩) (1 : ℂ)
+  change Lp.multiplicationOperator (E := ℂ) (p := 2) u
+      (Lp.multiplicationOperator (E := ℂ) (p := 2) v f) = f
   rw [← ContinuousLinearMap.comp_apply, hcomp, h1, ContinuousLinearMap.id_apply]
 
 /-- Unitary multiplication by `unitSignStep` as a `LinearIsometryEquiv` on

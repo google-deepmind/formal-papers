@@ -23,7 +23,7 @@ import PaperLib.Analysis.NonlinearPotentialPDE.PHarmonicBoundary
 import PaperLib.Analysis.NonlinearPotentialPDE.RadialGradientDecay
 import PaperLib.Analysis.NonlinearPotentialPDE.RadialMoserBound
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -572,33 +572,6 @@ private lemma exists_pHarmonic_bounds_closedBall {p : ℝ} (hp : 1 < p) :
       average_congr (huB_ρ.mono fun x hx ↦ by dsimp only; rw [hx, havg_eq])
     rwa [hlhs_eq, hA₀_eq] at hE2_uB
 
-/-- Volume-ratio comparison of `⨍_{B_r} f` and `⨍_{B_R} f` for nonnegative `L^1(B_R)` functions
-when `0 < r ≤ R`. -/
-private lemma setAverage_ball_le_ratio_mul_integrable
-    {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R)
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf_int : IntegrableOn f (ball x₀ R) volume)
-    (hf_nn : ∀ᵐ x ∂volume.restrict (ball x₀ R), 0 ≤ f x) :
-    ⨍ x in ball x₀ r, f x ≤ (R / r) ^ (n + 1) * ⨍ x in ball x₀ R, f x := by
-  have hR : 0 < R := hr.trans_le hrR
-  have hv1 : 0 < volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :=
-    measureReal_ball_pos volume 0 one_pos
-  have hvr : volume.real (ball x₀ r) =
-      r ^ (n + 1) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-    rw [Measure.addHaar_real_ball_of_pos volume x₀ hr, finrank_euclideanSpace_fin]
-  have hvR : volume.real (ball x₀ R) =
-      R ^ (n + 1) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-    rw [Measure.addHaar_real_ball_of_pos volume x₀ hR, finrank_euclideanSpace_fin]
-  have hint_le : ∫ x in ball x₀ r, f x ≤ ∫ x in ball x₀ R, f x :=
-    setIntegral_mono_set hf_int hf_nn (Eventually.of_forall (ball_subset_ball hrR))
-  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, hvr, hvR]
-  have heq : (r ^ (n + 1) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹ =
-      (R / r) ^ (n + 1) *
-        (R ^ (n + 1) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹ := by
-    rw [div_pow]; field_simp [(pow_pos hr (n + 1)).ne', (pow_pos hR (n + 1)).ne', hv1.ne']
-  rw [heq, mul_assoc]
-  exact mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left hint_le (by positivity)) (by positivity)
-
 /-- Integrability of `‖∇u‖^p` on any subset `s ⊆ Ω` for `u ∈ W^{1,p}(Ω)`. -/
 private lemma integrableOn_norm_gradient_rpow_of_subset
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {p : ℝ} (hp0 : 0 < p)
@@ -661,8 +634,12 @@ theorem exists_pHarmonic_grad_rpow_le_setAverage {p : ℝ} (hp : 1 < p) :
         ball_subset_ball (by linarith [hrseq_mono hkm])
       have hstep := (hcl hu (hrseq_pos m) ((closedBall_subset_ball (hrseq_lt m)).trans hRΩ)).1
       filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hstep] with x hx
-      have havg := setAverage_ball_le_ratio_mul_integrable (hrseq_pos m) (hrseq_lt m).le hint_R
-        (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p)
+      have havg : ⨍ z in ball x₀ (rseq m), ‖W1p.gradient u z‖ ^ p ≤
+          (R / rseq m) ^ (n + 1) * ⨍ z in ball x₀ R, ‖W1p.gradient u z‖ ^ p := by
+        simpa only [finrank_euclideanSpace_fin] using
+          Measure.setAverage_ball_le_div_pow_mul_setAverage_ball volume
+            (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p) (hrseq_pos m).le
+            (ball_subset_ball (hrseq_lt m).le) hint_R
       exact hx.trans (mul_le_mul_of_nonneg_left havg hC₁.le)
     filter_upwards [h_all] with x hx
     have hrat_lim : Tendsto (fun m ↦ C₁ * ((R / rseq m) ^ (n + 1) *
@@ -746,8 +723,11 @@ theorem exists_pHarmonic_grad_excess_sq_le {p : ℝ} (hp : 1 < p) :
           C₂ * (ρ / rseq m) ^ β * ((R / rseq m) ^ (n + 1) * A) ^ (2 / p) := fun m ↦ by
       have h1 := (hcl hu (hrseq_pos m) ((closedBall_subset_ball (hrseq_lt m)).trans hRΩ)).2
         hρ (hρ_le_r4 m)
-      have havg := setAverage_ball_le_ratio_mul_integrable (hrseq_pos m) (hrseq_lt m).le hint_R
-        (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p)
+      have havg : ⨍ z in ball x₀ (rseq m), ‖W1p.gradient u z‖ ^ p ≤ (R / rseq m) ^ (n + 1) * A := by
+        simpa only [finrank_euclideanSpace_fin] using
+          Measure.setAverage_ball_le_div_pow_mul_setAverage_ball volume
+            (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p) (hrseq_pos m).le
+            (ball_subset_ball (hrseq_lt m).le) hint_R
       have havg_nn : 0 ≤ ⨍ z in ball x₀ (rseq m), ‖W1p.gradient u z‖ ^ p := by
         rw [setAverage_eq, smul_eq_mul]
         exact mul_nonneg (inv_nonneg.mpr (measureReal_ball_pos volume x₀ (hrseq_pos m)).le)
@@ -1073,8 +1053,11 @@ theorem exists_pHarmonic_grad_excess_rpow_le {p : ℝ} (hp : 1 < p) :
               ⨍ z in ball x₀ ρ, ‖W1p.gradient u z‖ ^ p) := by gcongr
         _ = ((2 : ℝ) ^ (p - 1) * 2) * ⨍ z in ball x₀ ρ, ‖W1p.gradient u z‖ ^ p := by ring
         _ = (2 : ℝ) ^ p * ⨍ z in ball x₀ ρ, ‖W1p.gradient u z‖ ^ p := by rw [h2p]
-    have havg2 := setAverage_ball_le_ratio_mul_integrable hρ hρR hint_R
-      (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p)
+    have havg2 : ⨍ z in ball x₀ ρ, ‖W1p.gradient u z‖ ^ p ≤ (R / ρ) ^ (n + 1) * A := by
+      simpa only [finrank_euclideanSpace_fin] using
+        Measure.setAverage_ball_le_div_pow_mul_setAverage_ball volume
+          (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p) hρ.le
+          (ball_subset_ball hρR) hint_R
     have hRr : R / ρ ≤ 2 := (div_le_iff₀ hρ).mpr (by linarith)
     have h1le : 1 ≤ (2 : ℝ) ^ α * (ρ / R) ^ α := by
       have hrat : (1 / 2 : ℝ) ≤ ρ / R := (le_div_iff₀ hR).mpr (by linarith)

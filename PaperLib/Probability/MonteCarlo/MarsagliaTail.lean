@@ -45,6 +45,12 @@ $\{x \in \mathbb{R} \mid r < |x|\}$ for any threshold $r > 0$:
   `ProbabilityTheory.marsagliaTailSignedLaw_eq_cond_gaussianReal`,
   `ProbabilityTheory.isProbabilityMeasure_marsagliaTailSignedLaw`,
   `ProbabilityTheory.ae_abs_gt_marsagliaTailSignedLaw`
+
+## References
+
+* Emil Løvbak, Frédéric Blondeel, Adam Lee, Lander Vanroye, Andreas Van Barel, et al.,
+  *Reversible random number generation for adjoint Monte Carlo simulation of the heat equation*,
+  arXiv:2302.02778 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

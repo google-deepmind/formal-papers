@@ -41,6 +41,12 @@ under standard Lean axioms.
   `MeasureTheory.tsum_norm_sq_coeff_symmRearrCircleSobolev`,
   `MeasureTheory.fractionalPolyaSzego_circleSobolev_le`: Sobolev-space wrapper on
   `TauCeti.CircleSobolev (α / 2) ℂ` for $1 < \alpha \le 2$.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -79,9 +85,9 @@ theorem periodicLiftComplex_coe {g : ℝ → ℝ} (hg : Continuous g)
   (rfl)
 
 private theorem fourier_two_pi_coe_apply (n : ℤ) (x : ℝ) :
-    @fourier (2 * Real.pi) n (x : AddCircle (2 * Real.pi)) =
+    @AddCircle.fourier (2 * Real.pi) n (x : AddCircle (2 * Real.pi)) =
       Complex.exp (Complex.I * (n : ℂ) * (x : ℂ)) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   push_cast
@@ -89,15 +95,15 @@ private theorem fourier_two_pi_coe_apply (n : ℤ) (x : ℝ) :
 
 private theorem fourierCoeff_periodicLiftComplex {g : ℝ → ℝ} (hg : Continuous g)
     (hper : Function.Periodic g (2 * Real.pi)) (n : ℤ) :
-    fourierCoeff (periodicLiftComplex hg hper) n =
+    AddCircle.fourierCoeff (periodicLiftComplex hg hper) n =
       ((1 / (2 * Real.pi) : ℝ) : ℂ) *
         ((∫ x in Set.Icc (-Real.pi) Real.pi, g x * Real.cos ((n : ℝ) * x) : ℝ) -
           Complex.I * (∫ x in Set.Icc (-Real.pi) Real.pi, g x * Real.sin ((n : ℝ) * x) : ℝ)) := by
-  rw [fourierCoeff_eq_intervalIntegral (periodicLiftComplex hg hper) n (-Real.pi),
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral (periodicLiftComplex hg hper) n (-Real.pi),
     show -Real.pi + 2 * Real.pi = Real.pi by ring]
   have hle : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
   have hint_eq : (∫ x in (-Real.pi)..Real.pi,
-      @fourier (2 * Real.pi) (-n) (x : AddCircle (2 * Real.pi)) •
+      @AddCircle.fourier (2 * Real.pi) (-n) (x : AddCircle (2 * Real.pi)) •
         periodicLiftComplex hg hper (x : AddCircle (2 * Real.pi))) =
       ∫ x in Set.Icc (-Real.pi) Real.pi,
         (((g x * Real.cos ((n : ℝ) * x) : ℝ) : ℂ) -
@@ -140,7 +146,7 @@ private theorem fourierCoeff_periodicLiftComplex {g : ℝ → ℝ} (hg : Continu
 
 private theorem norm_sq_fourierCoeff_periodicLiftComplex {g : ℝ → ℝ} (hg : Continuous g)
     (hper : Function.Periodic g (2 * Real.pi)) (n : ℤ) :
-    (2 * Real.pi) ^ 2 * ‖fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2 =
+    (2 * Real.pi) ^ 2 * ‖AddCircle.fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2 =
       (∫ x in Set.Icc (-Real.pi) Real.pi, g x * Real.cos ((n : ℝ) * x)) ^ 2 +
         (∫ x in Set.Icc (-Real.pi) Real.pi, g x * Real.sin ((n : ℝ) * x)) ^ 2 := by
   rw [fourierCoeff_periodicLiftComplex hg hper n, norm_mul, Complex.norm_real,
@@ -159,12 +165,12 @@ private theorem norm_sq_fourierCoeff_periodicLiftComplex {g : ℝ → ℝ} (hg :
 
 private theorem hasSum_sq_fourierCoeff_periodicLiftComplex {g : ℝ → ℝ} (hg : Continuous g)
     (hper : Function.Periodic g (2 * Real.pi)) :
-    HasSum (fun n : ℤ ↦ ‖fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2)
+    HasSum (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2)
       ((2 * Real.pi)⁻¹ * ∫ x in Set.Icc (-Real.pi) Real.pi, (g x) ^ 2) := by
   set G := periodicLiftComplex hg hper
-  have hL2 := hasSum_sq_fourierCoeff
+  have hL2 := AddCircle.hasSum_sq_fourierCoeff
     (ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ G)
-  simp_rw [fourierCoeff_toLp] at hL2
+  simp_rw [AddCircle.fourierCoeff_toLp] at hL2
   convert hL2 using 1
   have hpre := AddCircle.intervalIntegral_preimage (2 * Real.pi) (-Real.pi)
     (fun z : AddCircle (2 * Real.pi) ↦ ‖G z‖ ^ 2)
@@ -260,7 +266,7 @@ private theorem integral_cosh_pi_sub_mul_cos {ω : ℝ} (hω : 0 < ω) (n : ℤ)
   ring
 
 private theorem fourierCoeff_resolventKernel {c : ℝ} (hc : 0 < c) (n : ℤ) :
-    fourierCoeff (periodicLiftComplex (resolventKernel_continuous c)
+    AddCircle.fourierCoeff (periodicLiftComplex (resolventKernel_continuous c)
       (resolventKernel_periodic c)) n =
       (((2 * Real.pi * (c + (n : ℝ) ^ 2))⁻¹ : ℝ) : ℂ) := by
   rw [fourierCoeff_periodicLiftComplex (resolventKernel_continuous c)
@@ -342,16 +348,17 @@ private theorem hasSum_resolventKernel {c : ℝ} (hc : 0 < c) (z : ℝ) :
     HasSum (fun n : ℤ ↦ (2 * Real.pi * (c + (n : ℝ) ^ 2))⁻¹ * Real.cos ((n : ℝ) * z))
       (resolventKernel c z) := by
   set K := periodicLiftComplex (resolventKernel_continuous c) (resolventKernel_periodic c)
-  have hsum_coeff : Summable (fourierCoeff K) := by
+  have hsum_coeff : Summable (AddCircle.fourierCoeff K) := by
     refine Summable.of_norm ?_
     refine (summable_inv_two_pi_add_sq hc).congr fun n ↦ ?_
     rw [fourierCoeff_resolventKernel hc n, Complex.norm_real,
       Real.norm_of_nonneg (by positivity)]
-  have hpt := has_pointwise_sum_fourier_series_of_summable hsum_coeff
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_coeff
     (z : AddCircle (2 * Real.pi))
   have hre := Complex.reCLM.hasSum hpt
   have hterm_eq : (fun n : ℤ ↦
-      Complex.reCLM (fourierCoeff K n • @fourier (2 * Real.pi) n (z : AddCircle (2 * Real.pi)))) =
+      Complex.reCLM (AddCircle.fourierCoeff K n • @AddCircle.fourier (2 * Real.pi) n
+          (z : AddCircle (2 * Real.pi)))) =
       fun n : ℤ ↦ (2 * Real.pi * (c + (n : ℝ) ^ 2))⁻¹ * Real.cos ((n : ℝ) * z) := by
     ext n
     simp only [Complex.reCLM_apply, smul_eq_mul]
@@ -369,7 +376,7 @@ private theorem double_integral_resolventKernel {c : ℝ} (hc : 0 < c)
     (∫ x in Set.Icc (-Real.pi) Real.pi, ∫ y in Set.Icc (-Real.pi) Real.pi,
       g x * g y * resolventKernel c (x - y)) =
       2 * Real.pi * ∑' n : ℤ,
-        ‖fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2 / (c + (n : ℝ) ^ 2) := by
+        ‖AddCircle.fourierCoeff (periodicLiftComplex hg hper) n‖ ^ 2 / (c + (n : ℝ) ^ 2) := by
   obtain ⟨Mg, hMg⟩ := (isCompact_Icc (a := -Real.pi) (b := Real.pi) |>.image
     (continuous_abs.comp hg)).bddAbove
   set B := max 1 Mg
@@ -527,10 +534,10 @@ private theorem double_integral_resolventKernel {c : ℝ} (hc : 0 < c)
 private theorem tsum_resolvent_deficit_le {c : ℝ} (hc : 0 < c)
     {f : ℝ → ℝ} (hf : Continuous f) (hper : Function.Periodic f (2 * Real.pi)) :
     (∑' n : ℤ, ENNReal.ofReal ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2)) ≤
       ∑' n : ℤ, ENNReal.ofReal ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) *
-        ‖fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) := by
+        ‖AddCircle.fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) := by
   set F := periodicLiftComplex hf hper
   set Fs := periodicLiftComplex (periodicSymmRearr_continuous hf) (periodicSymmRearr_periodic f)
   have hriesz := integral_riesz_periodicSymmRearr_le hf hper
@@ -539,37 +546,40 @@ private theorem tsum_resolvent_deficit_le {c : ℝ} (hc : 0 < c)
   rw [double_integral_resolventKernel hc hf hper,
     double_integral_resolventKernel hc (periodicSymmRearr_continuous hf)
       (periodicSymmRearr_periodic f)] at hriesz
-  have hriesz' : (∑' n : ℤ, ‖fourierCoeff F n‖ ^ 2 / (c + (n : ℝ) ^ 2)) ≤
-      ∑' n : ℤ, ‖fourierCoeff Fs n‖ ^ 2 / (c + (n : ℝ) ^ 2) :=
+  have hriesz' : (∑' n : ℤ, ‖AddCircle.fourierCoeff F n‖ ^ 2 / (c + (n : ℝ) ^ 2)) ≤
+      ∑' n : ℤ, ‖AddCircle.fourierCoeff Fs n‖ ^ 2 / (c + (n : ℝ) ^ 2) :=
     le_of_mul_le_mul_left hriesz Real.two_pi_pos
   have hp_F := hasSum_sq_fourierCoeff_periodicLiftComplex hf hper
   have hp_Fs := hasSum_sq_fourierCoeff_periodicLiftComplex
     (periodicSymmRearr_continuous hf) (periodicSymmRearr_periodic f)
-  have hL2_eq : (∑' n : ℤ, ‖fourierCoeff Fs n‖ ^ 2) = ∑' n : ℤ, ‖fourierCoeff F n‖ ^ 2 := by
+  have hL2_eq : (∑' n : ℤ, ‖AddCircle.fourierCoeff Fs n‖ ^ 2) =
+      ∑' n : ℤ, ‖AddCircle.fourierCoeff F n‖ ^ 2 := by
     rw [hp_Fs.tsum_eq, hp_F.tsum_eq, integral_sq_periodicSymmRearr hf]
   have hsum_div : ∀ (H : C(AddCircle (2 * Real.pi), ℂ)),
-      Summable (fun n : ℤ ↦ ‖fourierCoeff H n‖ ^ 2) →
-      Summable (fun n : ℤ ↦ ‖fourierCoeff H n‖ ^ 2 / (c + (n : ℝ) ^ 2)) := by
+      Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff H n‖ ^ 2) →
+      Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff H n‖ ^ 2 / (c + (n : ℝ) ^ 2)) := by
     intro H hH
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) (hH.mul_right c⁻¹)
     rw [div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_left (inv_anti₀ hc (by linarith [sq_nonneg (n : ℝ)])) (sq_nonneg _)
   have hident : ∀ (H : C(AddCircle (2 * Real.pi), ℂ)),
-      Summable (fun n : ℤ ↦ ‖fourierCoeff H n‖ ^ 2) →
-      (∑' n : ℤ, (c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖fourierCoeff H n‖ ^ 2) =
-        c * (∑' n : ℤ, ‖fourierCoeff H n‖ ^ 2) -
-          c ^ 2 * (∑' n : ℤ, ‖fourierCoeff H n‖ ^ 2 / (c + (n : ℝ) ^ 2)) := by
+      Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff H n‖ ^ 2) →
+      (∑' n : ℤ, (c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖AddCircle.fourierCoeff H n‖ ^ 2) =
+        c * (∑' n : ℤ, ‖AddCircle.fourierCoeff H n‖ ^ 2) -
+          c ^ 2 * (∑' n : ℤ, ‖AddCircle.fourierCoeff H n‖ ^ 2 / (c + (n : ℝ) ^ 2)) := by
     intro H hH
-    have hs1 : Summable (fun n : ℤ ↦ c * ‖fourierCoeff H n‖ ^ 2) := hH.mul_left c
-    have hs2 : Summable (fun n : ℤ ↦ c ^ 2 * (‖fourierCoeff H n‖ ^ 2 / (c + (n : ℝ) ^ 2))) :=
+    have hs1 : Summable (fun n : ℤ ↦ c * ‖AddCircle.fourierCoeff H n‖ ^ 2) := hH.mul_left c
+    have hs2 : Summable (fun n : ℤ ↦ c ^ 2 * (‖AddCircle.fourierCoeff H n‖ ^ 2 / (c +
+        (n : ℝ) ^ 2))) :=
       (hsum_div H hH).mul_left (c ^ 2)
     rw [← tsum_mul_left, ← tsum_mul_left, ← hs1.tsum_sub hs2]
     congr 1; ext n
     have hc_den : c + (n : ℝ) ^ 2 ≠ 0 := by positivity
     field_simp [hc_den]; ring
   have hsum_def : ∀ (H : C(AddCircle (2 * Real.pi), ℂ)),
-      Summable (fun n : ℤ ↦ ‖fourierCoeff H n‖ ^ 2) →
-      Summable (fun n : ℤ ↦ (c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖fourierCoeff H n‖ ^ 2) := by
+      Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff H n‖ ^ 2) →
+      Summable (fun n : ℤ ↦ (c * (n : ℝ) ^ 2 / (c +
+          (n : ℝ) ^ 2)) * ‖AddCircle.fourierCoeff H n‖ ^ 2) := by
     intro H hH
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) (hH.mul_left c)
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
@@ -703,10 +713,10 @@ $\sum_{n \in \mathbb{Z}} |n|^\alpha \|\hat{f}_n\|^2$ in `ℝ≥0∞`. -/
 theorem fractionalPolyaSzego_circle_ennreal {α : ℝ} (hα0 : 0 < α) (hα2 : α ≤ 2)
     {f : ℝ → ℝ} (hf : Continuous f) (hper : Function.Periodic f (2 * Real.pi)) :
     (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2)) ≤
       ∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α *
-        ‖fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) := by
+        ‖AddCircle.fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) := by
   set F := periodicLiftComplex hf hper
   set Fs := periodicLiftComplex (periodicSymmRearr_continuous hf) (periodicSymmRearr_periodic f)
   rcases lt_or_eq_of_le hα2 with hα_lt | rfl
@@ -731,27 +741,30 @@ theorem fractionalPolyaSzego_circle_ennreal {α : ℝ} (hα0 : 0 < α) (hα2 : �
       exact ((ContinuousOn.div (by fun_prop) (by fun_prop)
         fun c hc ↦ by positivity [mem_Ioi.mp hc, sq_nonneg (n : ℝ)]).mul continuousOn_const)
     have hident : ∀ (H : C(AddCircle (2 * Real.pi), ℂ)),
-        C * (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α * ‖fourierCoeff H n‖ ^ 2)) =
+        C * (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α * ‖AddCircle.fourierCoeff H n‖ ^ 2)) =
           ∫⁻ c in Set.Ioi (0 : ℝ), ENNReal.ofReal (c ^ (θ - 2)) *
             ∑' n : ℤ, ENNReal.ofReal
-              ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖fourierCoeff H n‖ ^ 2) := by
+              ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖AddCircle.fourierCoeff H n‖ ^ 2) := by
       intro H
       have hpull : ∀ c ∈ Set.Ioi (0 : ℝ),
           ENNReal.ofReal (c ^ (θ - 2)) *
             (∑' n : ℤ, ENNReal.ofReal
-              ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖fourierCoeff H n‖ ^ 2)) =
+              ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖AddCircle.fourierCoeff H n‖ ^ 2)) =
             ∑' n : ℤ, ENNReal.ofReal
-              (c ^ (θ - 2) * ((c * (n : ℝ) ^ 2 / (c + (n : ℝ) ^ 2)) * ‖fourierCoeff H n‖ ^ 2)) := by
+              (c ^ (θ - 2) * ((c * (n : ℝ) ^ 2 / (c +
+                  (n : ℝ) ^ 2)) * ‖AddCircle.fourierCoeff H n‖ ^ 2)) := by
         intro c hc
         rw [← ENNReal.tsum_mul_left]
         congr 1; ext n
         exact (ENNReal.ofReal_mul (Real.rpow_pos_of_pos (mem_Ioi.mp hc) _).le).symm
       rw [setLIntegral_congr_fun measurableSet_Ioi hpull,
-        lintegral_tsum (fun n ↦ hmeas (fun m ↦ ‖fourierCoeff H m‖ ^ 2) n), ← ENNReal.tsum_mul_left]
+        lintegral_tsum (fun n ↦ hmeas
+            (fun m ↦ ‖AddCircle.fourierCoeff H m‖ ^ 2) n), ← ENNReal.tsum_mul_left]
       congr 1; ext n
       rw [← h2θ, ← lintegral_resolvent_eq_rpow hθ0 hθ1 n _ (sq_nonneg _)]
-    have hle_C : C * (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α * ‖fourierCoeff Fs n‖ ^ 2)) ≤
-        C * (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α * ‖fourierCoeff F n‖ ^ 2)) := by
+    have hle_C : C * (∑' n : ℤ, ENNReal.ofReal
+        (|(n : ℝ)| ^ α * ‖AddCircle.fourierCoeff Fs n‖ ^ 2)) ≤
+        C * (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α * ‖AddCircle.fourierCoeff F n‖ ^ 2)) := by
       rw [hident Fs, hident F]
       refine lintegral_mono_ae ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with c hc
@@ -760,14 +773,14 @@ theorem fractionalPolyaSzego_circle_ennreal {α : ℝ} (hα0 : 0 < α) (hα2 : �
     exact (ENNReal.mul_le_mul_iff_right hC_ne0 hC_top).mp hle_C
   · -- Endpoint α = 2 by monotone supremum over c = k + 1 → ∞
     have hsup_eq : ∀ (H : C(AddCircle (2 * Real.pi), ℂ)),
-        (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖fourierCoeff H n‖ ^ 2)) =
+        (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖AddCircle.fourierCoeff H n‖ ^ 2)) =
           ⨆ k : ℕ, ∑' n : ℤ, ENNReal.ofReal
             ((((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-              ‖fourierCoeff H n‖ ^ 2) := by
+              ‖AddCircle.fourierCoeff H n‖ ^ 2) := by
       intro H
       have hmono : ∀ n : ℤ, Monotone fun k : ℕ ↦ ENNReal.ofReal
           ((((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-            ‖fourierCoeff H n‖ ^ 2) := by
+            ‖AddCircle.fourierCoeff H n‖ ^ 2) := by
         intro n i j hij
         refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
         have hi : (0 : ℝ) < (i + 1 : ℕ) := by positivity
@@ -780,20 +793,20 @@ theorem fractionalPolyaSzego_circle_ennreal {α : ℝ} (hα0 : 0 < α) (hα2 : �
         rw [div_le_div_iff₀ (by positivity) (by positivity)]
         linarith
       have hterm_sup : ∀ n : ℤ,
-          ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖fourierCoeff H n‖ ^ 2) =
+          ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖AddCircle.fourierCoeff H n‖ ^ 2) =
             ⨆ k : ℕ, ENNReal.ofReal
               ((((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-                ‖fourierCoeff H n‖ ^ 2) := by
+                ‖AddCircle.fourierCoeff H n‖ ^ 2) := by
         intro n
         have hlim : Tendsto (fun k : ℕ ↦
             (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-              ‖fourierCoeff H n‖ ^ 2) atTop
-            (𝓝 ((n : ℝ) ^ 2 * ‖fourierCoeff H n‖ ^ 2)) := by
+              ‖AddCircle.fourierCoeff H n‖ ^ 2) atTop
+            (𝓝 ((n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff H n‖ ^ 2)) := by
           have hrew : (fun k : ℕ ↦
               (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-                ‖fourierCoeff H n‖ ^ 2) =
+                ‖AddCircle.fourierCoeff H n‖ ^ 2) =
               fun k : ℕ ↦ ((n : ℝ) ^ 2 - (n : ℝ) ^ 4 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-                ‖fourierCoeff H n‖ ^ 2 := by
+                ‖AddCircle.fourierCoeff H n‖ ^ 2 := by
             ext k
             have hden : ((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2 ≠ 0 := by positivity
             field_simp [hden]; ring
@@ -806,8 +819,8 @@ theorem fractionalPolyaSzego_circle_ennreal {α : ℝ} (hα0 : 0 < α) (hα2 : �
           simpa using (tendsto_const_nhds.sub h0).mul tendsto_const_nhds
         have hen_lim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal
             ((((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ 2 / (((k + 1 : ℕ) : ℝ) + (n : ℝ) ^ 2)) *
-              ‖fourierCoeff H n‖ ^ 2)) atTop
-            (𝓝 (ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖fourierCoeff H n‖ ^ 2))) := by
+              ‖AddCircle.fourierCoeff H n‖ ^ 2)) atTop
+            (𝓝 (ENNReal.ofReal (|(n : ℝ)| ^ (2 : ℝ) * ‖AddCircle.fourierCoeff H n‖ ^ 2))) := by
           rw [Real.rpow_two, sq_abs]
           exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp hlim
         exact (tendsto_nhds_unique hen_lim (tendsto_atTop_ciSup (hmono n) ⟨⊤, fun _ _ ↦ le_top⟩))
@@ -825,36 +838,36 @@ $\sum_{n \in \mathbb{Z}} |n|^\alpha \|\hat{f}_n\|^2$ is summable, the Fourier se
 theorem fractionalPolyaSzego_circle_tsum {α : ℝ} (hα0 : 0 < α) (hα2 : α ≤ 2)
     {f : ℝ → ℝ} (hf : Continuous f) (hper : Function.Periodic f (2 * Real.pi))
     (hsum : Summable fun n : ℤ ↦
-      |(n : ℝ)| ^ α * ‖fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) :
+      |(n : ℝ)| ^ α * ‖AddCircle.fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2) :
     Summable (fun n : ℤ ↦ |(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2) ∧
     (∑' n : ℤ, |(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2) ≤
       ∑' n : ℤ, |(n : ℝ)| ^ α *
-        ‖fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2 := by
+        ‖AddCircle.fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2 := by
   have hen := fractionalPolyaSzego_circle_ennreal hα0 hα2 hf hper
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum] at hen
   have hlt_top : (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2)) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top hen
   have hsum_s : Summable (fun n : ℤ ↦ |(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2) := by
     have hnn : ∀ n : ℤ, 0 ≤ |(n : ℝ)| ^ α *
-        ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+        ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
           (periodicSymmRearr_periodic f)) n‖ ^ 2 := fun _ ↦ by positivity
     let B : ℝ := (∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α *
-      ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+      ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
         (periodicSymmRearr_periodic f)) n‖ ^ 2)).toReal
     refine summable_of_sum_le (c := B) hnn fun s ↦ ?_
     have hle_s : ENNReal.ofReal (∑ n ∈ s, |(n : ℝ)| ^ α *
-        ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+        ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
           (periodicSymmRearr_periodic f)) n‖ ^ 2) ≤
         ∑' n : ℤ, ENNReal.ofReal (|(n : ℝ)| ^ α *
-          ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+          ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
             (periodicSymmRearr_periodic f)) n‖ ^ 2) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hnn n]
       exact sum_le_tsum s
@@ -883,7 +896,7 @@ private theorem realPart_periodic {α : ℝ} (hα1 : 1 < α)
 
 private theorem norm_fourierCoeff_realPart_le {α : ℝ} (hα1 : 1 < α)
     (u : TauCeti.CircleSobolev (α / 2) ℂ) (n : ℤ) :
-    ‖fourierCoeff (periodicLiftComplex (realPart_periodic hα1 u).1
+    ‖AddCircle.fourierCoeff (periodicLiftComplex (realPart_periodic hα1 u).1
       (realPart_periodic hα1 u).2) n‖ ^ 2 ≤
       (‖u.coeff n‖ ^ 2 + ‖u.coeff (-n)‖ ^ 2) / 2 := by
   set U := TauCeti.CircleSobolev.toContinuousMap (2 * Real.pi) (by linarith) u
@@ -896,28 +909,29 @@ private theorem norm_fourierCoeff_realPart_le {α : ℝ} (hα1 : 1 < α)
     · simp only [Complex.ofReal_re, Complex.div_ofNat_re, Complex.add_re, Complex.conj_re]
       ring
     · simp [div_eq_mul_inv]
-  have hfc : fourierCoeff Ur n = (fourierCoeff U n + starRingEnd ℂ (fourierCoeff U (-n))) / 2 := by
-    rw [fourierCoeff, fourierCoeff, fourierCoeff]
-    have hint1 : Integrable (fun z ↦ fourier (-n) z • U z) AddCircle.haarAddCircle :=
+  have hfc : AddCircle.fourierCoeff Ur n =
+      (AddCircle.fourierCoeff U n + starRingEnd ℂ (AddCircle.fourierCoeff U (-n))) / 2 := by
+    rw [AddCircle.fourierCoeff, AddCircle.fourierCoeff, AddCircle.fourierCoeff]
+    have hint1 : Integrable (fun z ↦ AddCircle.fourier (-n) z • U z) AddCircle.haarAddCircle :=
       (by fun_prop : Continuous _).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    have hint2 : Integrable (fun z ↦ fourier (-n) z • starRingEnd ℂ (U z))
+    have hint2 : Integrable (fun z ↦ AddCircle.fourier (-n) z • starRingEnd ℂ (U z))
         AddCircle.haarAddCircle :=
       (by fun_prop : Continuous _).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    have hpt : (fun z ↦ fourier (-n) z • Ur z) =
-        fun z ↦ ((1 / 2 : ℂ) • (fourier (-n) z • U z +
-          fourier (-n) z • starRingEnd ℂ (U z))) := by
+    have hpt : (fun z ↦ AddCircle.fourier (-n) z • Ur z) =
+        fun z ↦ ((1 / 2 : ℂ) • (AddCircle.fourier (-n) z • U z +
+          AddCircle.fourier (-n) z • starRingEnd ℂ (U z))) := by
       ext z; rw [hUr_eq z]; simp only [smul_eq_mul]; ring
     rw [hpt, integral_smul, integral_add hint1 hint2]
     have hconj : (∫ z : AddCircle (2 * Real.pi),
-        fourier (-n) z • starRingEnd ℂ (U z) ∂AddCircle.haarAddCircle) =
+        AddCircle.fourier (-n) z • starRingEnd ℂ (U z) ∂AddCircle.haarAddCircle) =
         starRingEnd ℂ (∫ z : AddCircle (2 * Real.pi),
-          fourier (- -n) z • U z ∂AddCircle.haarAddCircle) := by
+          AddCircle.fourier (- -n) z • U z ∂AddCircle.haarAddCircle) := by
       rw [← integral_conj]
       refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
       simp only [smul_eq_mul, map_mul, neg_neg]
-      rw [← fourier_neg]
+      rw [← AddCircle.fourier_neg]
     rw [hconj, neg_neg]
     simp only [smul_eq_mul]; ring
   rw [hfc, TauCeti.CircleSobolev.fourierCoeff_toContinuousMap (2 * Real.pi) (by linarith) u n,
@@ -950,7 +964,7 @@ acting via the periodic symmetric decreasing rearrangement of the real part of t
 representative. -/
 def symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (hα2 : α ≤ 2)
     (u : TauCeti.CircleSobolev (α / 2) ℂ) : TauCeti.CircleSobolev (α / 2) ℂ where
-  coeff := fourierCoeff (periodicLiftComplex
+  coeff := AddCircle.fourierCoeff (periodicLiftComplex
     (periodicSymmRearr_continuous (realPart_periodic hα1 u).1)
     (periodicSymmRearr_periodic _))
   memℓp_weight_smul_coeff := by
@@ -966,7 +980,7 @@ def symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (hα2 : α ≤ 2)
       refine this.congr fun n ↦ ?_
       simp [abs_neg]
     have hsum_f : Summable fun n : ℤ ↦
-        |(n : ℝ)| ^ α * ‖fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2 := by
+        |(n : ℝ)| ^ α * ‖AddCircle.fourierCoeff (periodicLiftComplex hf hper) n‖ ^ 2 := by
       refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
         ((hsum_u.add hsum_neg).mul_right (1 / 2))
       have hbd := norm_fourierCoeff_realPart_le hα1 u n
@@ -994,10 +1008,11 @@ def symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (hα2 : α ≤ 2)
           _ = (2 : ℝ) ^ α * |(n : ℝ)| ^ α := Real.mul_rpow two_pos.le (abs_nonneg _)
           _ ≤ (2 : ℝ) ^ α * (1 + |(n : ℝ)| ^ α) := by
               nlinarith [Real.rpow_pos_of_pos two_pos α]
-    calc (1 + |(n : ℝ)|) ^ α * ‖fourierCoeff _ n‖ ^ 2
-        ≤ ((2 : ℝ) ^ α * (1 + |(n : ℝ)| ^ α)) * ‖fourierCoeff _ n‖ ^ 2 :=
+    calc (1 + |(n : ℝ)|) ^ α * ‖AddCircle.fourierCoeff _ n‖ ^ 2
+        ≤ ((2 : ℝ) ^ α * (1 + |(n : ℝ)| ^ α)) * ‖AddCircle.fourierCoeff _ n‖ ^ 2 :=
           mul_le_mul_of_nonneg_right h1n (sq_nonneg _)
-      _ = (2 : ℝ) ^ α * (‖fourierCoeff _ n‖ ^ 2 + |(n : ℝ)| ^ α * ‖fourierCoeff _ n‖ ^ 2) := by
+      _ = (2 : ℝ) ^ α * (‖AddCircle.fourierCoeff _ n‖ ^ 2 + |(n : ℝ)| ^ α *
+          ‖AddCircle.fourierCoeff _ n‖ ^ 2) := by
           ring
 
 /-- The continuous representative of `symmRearrCircleSobolev hα1 hα2 u` equals the periodic
@@ -1013,20 +1028,21 @@ theorem toContinuousMap_symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (hα2 
   set Fs := periodicLiftComplex
     (periodicSymmRearr_continuous (realPart_periodic hα1 u).1)
     (periodicSymmRearr_periodic _)
-  have hfc : fourierCoeff (TauCeti.CircleSobolev.toContinuousMap (2 * Real.pi) (by linarith) v) =
-      fourierCoeff Fs := by
+  have hfc : AddCircle.fourierCoeff (TauCeti.CircleSobolev.toContinuousMap (2 * Real.pi)
+      (by linarith) v) =
+      AddCircle.fourierCoeff Fs := by
     ext n
     exact TauCeti.CircleSobolev.fourierCoeff_toContinuousMap (2 * Real.pi) (by linarith) v n
-  have hsum_v : Summable (fourierCoeff Fs) := by
+  have hsum_v : Summable (AddCircle.fourierCoeff Fs) := by
     rw [← hfc]
     have h := TauCeti.CircleSobolev.hasSum_toContinuousMap (2 * Real.pi) (by linarith) v
     have hpt := h.mapL (ContinuousMap.evalCLM ℂ (0 : AddCircle (2 * Real.pi)))
     refine Summable.of_norm ?_
     have hnorm := hpt.summable.norm
     refine hnorm.congr fun n ↦ ?_
-    simp [TauCeti.CircleSobolev.fourierCoeff_toContinuousMap]
-  have h1 := hasSum_fourier_series_of_summable (f := Fs) hsum_v
-  have h2 := hasSum_fourier_series_of_summable
+    simp
+  have h1 := AddCircle.hasSum_fourier_series_of_summable (f := Fs) hsum_v
+  have h2 := AddCircle.hasSum_fourier_series_of_summable
     (f := TauCeti.CircleSobolev.toContinuousMap (2 * Real.pi) (by linarith) v)
     (by rwa [hfc])
   simp_rw [hfc] at h2
@@ -1052,7 +1068,7 @@ theorem tsum_norm_sq_coeff_symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (h�
     apply Complex.ext
     · rfl
     · simp [hreal (x : AddCircle (2 * Real.pi))]
-  have hfc_u : ∀ n : ℤ, fourierCoeff (periodicLiftComplex hf hper) n = u.coeff n := by
+  have hfc_u : ∀ n : ℤ, AddCircle.fourierCoeff (periodicLiftComplex hf hper) n = u.coeff n := by
     intro n
     rw [hU_eq]
     exact TauCeti.CircleSobolev.fourierCoeff_toContinuousMap (2 * Real.pi) (by linarith) u n
@@ -1061,7 +1077,7 @@ theorem tsum_norm_sq_coeff_symmRearrCircleSobolev {α : ℝ} (hα1 : 1 < α) (h�
     (periodicSymmRearr_continuous hf) (periodicSymmRearr_periodic f)
   simp_rw [hfc_u] at hp1
   change (∑' n : ℤ,
-    ‖fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
+    ‖AddCircle.fourierCoeff (periodicLiftComplex (periodicSymmRearr_continuous hf)
       (periodicSymmRearr_periodic f)) n‖ ^ 2) = _
   rw [hp2.tsum_eq, hp1.tsum_eq, integral_sq_periodicSymmRearr hf]
 
@@ -1085,7 +1101,7 @@ theorem fractionalPolyaSzego_circleSobolev_le {α : ℝ} (hα1 : 1 < α) (hα2 :
     apply Complex.ext
     · rfl
     · simp [hreal (x : AddCircle (2 * Real.pi))]
-  have hfc_u : ∀ n : ℤ, fourierCoeff (periodicLiftComplex hf hper) n = u.coeff n := by
+  have hfc_u : ∀ n : ℤ, AddCircle.fourierCoeff (periodicLiftComplex hf hper) n = u.coeff n := by
     intro n
     rw [hU_eq]
     exact TauCeti.CircleSobolev.fourierCoeff_toContinuousMap (2 * Real.pi) (by linarith) u n

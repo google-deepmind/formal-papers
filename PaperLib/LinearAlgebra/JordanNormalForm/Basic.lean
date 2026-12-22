@@ -61,6 +61,11 @@ fields:
   `Matrix.jordanNormalMatrix_apply_same`, `Matrix.jordanNormalMatrix_apply_ne`,
   `Matrix.isUpperTriangular_jordanNormalMatrix`, `Matrix.isSimilar_jordanNormalMatrix_equiv`,
   `Matrix.jordanNormalMatrix_fin_one`, `Matrix.isSimilar_jordanNormalMatrix_fin_one`.
+
+## References
+
+* Shubhodip Mondal, *Surjectivity of maps induced on matrices by polynomials and entire
+  functions*, arXiv:1503.04209 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,8 +481,7 @@ private def unitsConjAlgEquiv (P : (Matrix ι ι R)ˣ) : Matrix ι ι R ≃ₐ[R
     congr 2
     rw [← mul_assoc P.inv P.val (N * P.inv), P.inv_val, one_mul]
   map_add' M N := by simp [mul_add, add_mul]
-  commutes' r := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, P.val_inv]
+  map_smul' r M := by simp
 
 /-- Matrix similarity is preserved by adding a scalar matrix `algebraMap R _ c`. -/
 theorem IsSimilar.add_algebraMap {A B : Matrix ι ι R} (h : IsSimilar A B) (c : R) :

@@ -42,6 +42,11 @@ over finite worker and coordinate index types `(J D : Type*)`, proved under stan
   `Optimization.ConsensusADMM.IsSaddleOptimal`,
   `Optimization.ConsensusADMM.IsSaddleOptimal.vi_nonneg`,
   `Optimization.ConsensusADMM.IsSaddleOptimal.isMinOn_consensus`.
+
+## References
+
+* Jianping Ye, Caleb Wan, Samy Wu Fung, *Adaptive Uncertainty-Weighted ADMM for Distributed
+  Optimization*, arXiv:2109.01089 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +391,7 @@ theorem isSaddleOptimal_iff (f : J → (D → ℝ) → ℝ) (g : (D → ℝ) →
         f j (yStar.u j) + ∑ d : D, yStar.lam j d * (u d - yStar.u j d) ≤ f j u) ∧
       (∀ v : D → ℝ,
         g yStar.v + ∑ d : D, (-(∑ j : J, yStar.lam j d)) * (v d - yStar.v d) ≤ g v) := by
-  exact ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  exact ⟨fun h ↦ ⟨h.consensus, h.local_subgrad, h.global_subgrad⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Variational inequality characterization: if `yStar` is saddle-optimal, then
 `φ(u, v) - φ(u*, v*) + ⟨y - y*, F(y)⟩ ≥ 0` for every state `y`. -/

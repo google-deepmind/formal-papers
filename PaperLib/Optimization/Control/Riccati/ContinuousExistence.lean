@@ -23,7 +23,7 @@ arbitrary finite index types:
 
 1. **Continuous-time stabilizability, detectability, and spectral-shift invariance**:
    - `Matrix.IsContinuousStabilizable` and `Matrix.IsContinuousDetectable` with complete `_def`,
-     `@[simp, grind =] _iff`, Hurwitz-triviality, and transpose-duality APIs
+     `@[grind =] _iff`, Hurwitz-triviality, and transpose-duality APIs
      (`Matrix.isContinuousDetectable_iff_isContinuousStabilizable_transpose`,
      `Matrix.isContinuousStabilizable_iff_isContinuousDetectable_transpose`).
    - Spectral-shift Hurwitz criteria (`Matrix.isHurwitzStable_add_smul_one_iff`,
@@ -48,22 +48,30 @@ arbitrary finite index types:
      (`Matrix.posSemidef_sub_of_isContinuousARE_of_lyapunov_feedback`,
      `Matrix.posSemidef_sub_of_isStabilizingCARE_of_isHurwitzStable_residual_nonpos`,
      `Matrix.posSemidef_sub_of_isStabilizingCARE_of_residual_nonpos`).
-   - Kleinman–Newton CARE existence, uniqueness, and strict positive definiteness
-     (`Matrix.existsUnique_isStabilizingCARE_of_isContinuousStabilizable`,
+   - Kleinman–Newton step, sequence convergence, CARE existence, uniqueness, and strict positive
+     definiteness (`Matrix.kleinman_step_isHurwitzStable`, `Matrix.kleinman_step_posSemidef_sub`,
+     `Matrix.kleinman_seq_convergence`,
+     `Matrix.existsUnique_isStabilizingCARE_of_isContinuousStabilizable`,
      `Matrix.existsUnique_posDef_isContinuousARE_of_isObservable`, and the dual filtering CARE
      theorem `Matrix.existsUnique_posDef_dualCARE_of_isControllable`).
 4. **Concrete `Fin 2` witnesses**:
-   - Positive witness: controllable and observable `Fin 2` CARE existence, positive definiteness,
+   - Positive example: controllable and observable `Fin 2` CARE existence, positive definiteness,
      and Riccati comparison.
-   - Sharpness witness: stabilizable-but-not-controllable `Fin 2` pair where a spectral shift
+   - Sharpness example: stabilizable-but-not-controllable `Fin 2` pair where a spectral shift
      destroys stabilizability and eliminates all positive semidefinite CARE solutions.
+
+All results are proved under standard Lean axioms.
 
 ## Main declarations
 
 - `Matrix.IsContinuousStabilizable`, `Matrix.isContinuousStabilizable_def`,
-  `Matrix.isContinuousStabilizable_iff`, `Matrix.IsHurwitzStable.isContinuousStabilizable`,
+  `Matrix.isContinuousStabilizable_iff`, `Matrix.isContinuousStabilizable_iff_exists_sub`,
+  `Matrix.IsHurwitzStable.isContinuousStabilizable`,
+  `Matrix.isContinuousStabilizable_of_isUnit_right`,
   `Matrix.IsContinuousDetectable`, `Matrix.isContinuousDetectable_def`,
-  `Matrix.isContinuousDetectable_iff`, `Matrix.IsHurwitzStable.isContinuousDetectable`,
+  `Matrix.isContinuousDetectable_iff`, `Matrix.isContinuousDetectable_iff_exists_sub`,
+  `Matrix.IsHurwitzStable.isContinuousDetectable`,
+  `Matrix.isContinuousDetectable_of_isUnit_right`,
   `Matrix.isContinuousDetectable_iff_isContinuousStabilizable_transpose`,
   `Matrix.isContinuousStabilizable_iff_isContinuousDetectable_transpose`.
 - `Matrix.isHurwitzStable_add_smul_one_iff`, `Matrix.isHurwitzStable_add_smul_one_of_lt`,
@@ -79,19 +87,32 @@ arbitrary finite index types:
   `Matrix.isHurwitzStable_of_posSemidef_lyapunov_of_isContinuousDetectable`,
   `Matrix.IsHurwitzStable.posSemidef_of_lyapunov_nonpos`,
   `Matrix.IsHurwitzStable.posSemidef_of_lyapunov_right_nonpos`,
-  `Matrix.posDef_of_isHurwitzStable_of_posSemidef_lyapunov_of_isObservable`.
-- `Matrix.isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos`,
+  `Matrix.posDef_of_isHurwitzStable_of_posSemidef_lyapunov_of_isObservable`,
+  `Matrix.exists_tendsto_of_posSemidef_antitone_bddBelow`.
+- `Matrix.lyapunov_feedback_eq_careResidual_add_sq`,
+  `Matrix.lyapunov_careClosedLoop_eq_careResidual`,
+  `Matrix.posDef_of_isHurwitzStable_sub_mul_lyapunov_of_isObservable`,
+  `Matrix.isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos`,
   `Matrix.posSemidef_sub_of_isContinuousARE_of_lyapunov_feedback`,
   `Matrix.posSemidef_sub_of_isStabilizingCARE_of_isHurwitzStable_residual_nonpos`,
   `Matrix.posSemidef_sub_of_isStabilizingCARE_of_residual_nonpos`,
+  `Matrix.kleinman_step_isHurwitzStable`, `Matrix.kleinman_step_posSemidef_sub`,
+  `Matrix.kleinman_seq_convergence`,
   `Matrix.existsUnique_isStabilizingCARE_of_isContinuousStabilizable`,
   `Matrix.existsUnique_posDef_isContinuousARE_of_isObservable`,
   `Matrix.existsUnique_posDef_dualCARE_of_isControllable`.
-- `Matrix.careExistence_controllable_observable_fin_two_witness`,
-  `Matrix.careExistence_stabilizable_shift_sharpness_fin_two_witness`.
+
+## References
+
+- W. M. Wonham, *On a Matrix Riccati Equation of Stochastic Control*, SIAM Journal on Control
+  6 (1968), 681–697, DOI: 10.1137/0306044.
+- H. Abou-Kandil, G. Freiling, V. Ionescu, and G. Jank, *Matrix Riccati Equations in Control and
+  Systems Theory*, Birkhäuser Basel, 2003, DOI: 10.1007/978-3-0348-8081-7.
+* Alexey Peregudin, Igor Furtat, *New Dualities in Linear Systems and Optimal Output Control
+  under Bounded Disturbances*, arXiv:2302.09413 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 open scoped Matrix
@@ -109,21 +130,21 @@ private lemma posSemidef_of_isSymm_of_forall_dotProduct_mulVec_nonneg [Fintype n
   PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.mpr hS) fun x ↦ by
     simpa using h x
 
-private lemma posSemidef_transpose_mul_mul [Finite n] [Fintype m] (M : Matrix m n ℝ)
+private lemma posSemidef_transpose_mul_mul [Fintype m] (M : Matrix m n ℝ)
     {S : Matrix m m ℝ} (hS : S.PosSemidef) : (Mᵀ * S * M).PosSemidef := by
   rw [← conjTranspose_eq_transpose_of_trivial]
   exact hS.conjTranspose_mul_mul_same M
 
-private lemma posSemidef_mul_mul_transpose [Fintype n] [Finite m] (M : Matrix m n ℝ)
+private lemma posSemidef_mul_mul_transpose [Fintype n] (M : Matrix m n ℝ)
     {S : Matrix n n ℝ} (hS : S.PosSemidef) : (M * S * Mᵀ).PosSemidef := by
   rw [← conjTranspose_eq_transpose_of_trivial]
   exact hS.mul_mul_conjTranspose_same M
 
-private lemma posSemidef_transpose_mul_self [Finite n] [Fintype m] (M : Matrix m n ℝ) :
+private lemma posSemidef_transpose_mul_self [Fintype m] (M : Matrix m n ℝ) :
     (Mᵀ * M).PosSemidef := by
   simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self M
 
-private lemma posSemidef_mul_transpose_self [Finite n] [Fintype m] (M : Matrix n m ℝ) :
+private lemma posSemidef_mul_transpose_self [Fintype m] (M : Matrix n m ℝ) :
     (M * Mᵀ).PosSemidef := by
   simpa only [transpose_transpose] using posSemidef_transpose_mul_self Mᵀ
 
@@ -208,23 +229,6 @@ private lemma exists_pos_posSemidef_sub_smul_one [Finite m] [DecidableEq m]
     simpa [hnorm_sq, Matrix.toQuadraticForm'_apply] using (hbds () (WithLp.toLp 2 x)).1
   simpa [sub_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul, sub_nonneg] using hlo
 
-private lemma exists_tendsto_of_posSemidef_antitone_bddBelow {P : ℕ → Matrix n n ℝ}
-    {L : Matrix n n ℝ} (hanti : ∀ k, (P k - P (k + 1)).PosSemidef)
-    (hbdd : ∀ k, (P k - L).PosSemidef) :
-    ∃ P_inf : Matrix n n ℝ,
-      Tendsto P atTop (𝓝 P_inf) ∧
-        (∀ k, (P k - P_inf).PosSemidef) ∧ (P_inf - L).PosSemidef := by
-  let Q : ℕ → Matrix n n ℝ := fun k ↦ -P k
-  have hmono : ∀ k, (Q (k + 1) - Q k).PosSemidef := fun k ↦ by
-    simpa [Q, sub_eq_add_neg, add_comm] using hanti k
-  have hbddQ : ∀ k, (-L - Q k).PosSemidef := fun k ↦ by
-    simpa [Q, sub_eq_add_neg, add_comm] using hbdd k
-  refine ⟨-loewnerLim Q, ?_, fun k ↦ ?_, ?_⟩
-  · have hlim := (tendsto_loewnerLim hmono hbddQ).neg
-    simpa [Q] using hlim
-  · simpa [Q, sub_eq_add_neg, add_comm] using posSemidef_loewnerLim_sub hmono hbddQ k
-  · simpa [Q, sub_eq_add_neg, add_comm] using posSemidef_sub_loewnerLim hmono hbddQ
-
 end PrivateHelpers
 
 /-! ### 1. Continuous-Time Stabilizability, Detectability, and Spectral-Shift Invariance -/
@@ -235,7 +239,7 @@ variable {n m p : Type*} [Fintype n] [DecidableEq n]
 
 /-- A real matrix pair `(A, B)` is **continuously stabilizable** if there exists a state-feedback
 gain matrix `K : Matrix m n ℝ` such that `A + B * K` is Hurwitz stable. -/
-def IsContinuousStabilizable [Fintype m] (A : Matrix n n ℝ) (B : Matrix n m ℝ) : Prop :=
+@[expose] def IsContinuousStabilizable [Fintype m] (A : Matrix n n ℝ) (B : Matrix n m ℝ) : Prop :=
   ∃ K : Matrix m n ℝ, (A + B * K).IsHurwitzStable
 
 /-- Definitional unfolding of `Matrix.IsContinuousStabilizable`. -/
@@ -243,18 +247,38 @@ theorem isContinuousStabilizable_def [Fintype m] (A : Matrix n n ℝ) (B : Matri
     IsContinuousStabilizable A B = ∃ K : Matrix m n ℝ, (A + B * K).IsHurwitzStable := rfl
 
 /-- Characterization of `Matrix.IsContinuousStabilizable`. -/
-@[simp, grind =]
+@[grind =]
 theorem isContinuousStabilizable_iff [Fintype m] {A : Matrix n n ℝ} {B : Matrix n m ℝ} :
     IsContinuousStabilizable A B ↔ ∃ K : Matrix m n ℝ, (A + B * K).IsHurwitzStable := Iff.rfl
+
+/-- Subtractive-feedback characterization of `Matrix.IsContinuousStabilizable`:
+`(A, B)` is continuously stabilizable iff `A - B * K` is Hurwitz stable for some `K`. -/
+theorem isContinuousStabilizable_iff_exists_sub [Fintype m] {A : Matrix n n ℝ} {B : Matrix n m ℝ} :
+    IsContinuousStabilizable A B ↔ ∃ K : Matrix m n ℝ, (A - B * K).IsHurwitzStable := by
+  rw [isContinuousStabilizable_iff]
+  exact ⟨fun ⟨K, hK⟩ ↦ ⟨-K, by simpa [sub_eq_add_neg] using hK⟩,
+    fun ⟨K, hK⟩ ↦ ⟨-K, by simpa [sub_eq_add_neg] using hK⟩⟩
 
 /-- Every Hurwitz-stable matrix `A` forms a continuously stabilizable pair `(A, B)` via `K = 0`. -/
 theorem IsHurwitzStable.isContinuousStabilizable [Fintype m] {A : Matrix n n ℝ}
     (hA : A.IsHurwitzStable) (B : Matrix n m ℝ) : IsContinuousStabilizable A B :=
   ⟨0, by simpa using hA⟩
 
+/-- If `B : Matrix n n ℝ` is invertible (`IsUnit B`), then `(A, B)` is continuously stabilizable
+via `K = -B⁻¹ * (A + 1)`. -/
+theorem isContinuousStabilizable_of_isUnit_right (A : Matrix n n ℝ) {B : Matrix n n ℝ}
+    (hB : IsUnit B) : IsContinuousStabilizable A B := by
+  rw [isContinuousStabilizable_iff_exists_sub]
+  refine ⟨B⁻¹ * (A + 1), ?_⟩
+  have hBB : B * B⁻¹ = 1 := Matrix.mul_nonsing_inv B ((Matrix.isUnit_iff_isUnit_det B).mp hB)
+  have hcl : A - B * (B⁻¹ * (A + 1)) = -1 := by
+    rw [← Matrix.mul_assoc, hBB, Matrix.one_mul]; abel
+  rw [hcl]
+  exact isHurwitzStable_neg_one
+
 /-- A real matrix pair `(A, C)` is **continuously detectable** if there exists an output-injection
 gain matrix `L : Matrix n p ℝ` such that `A + L * C` is Hurwitz stable. -/
-def IsContinuousDetectable [Fintype p] (A : Matrix n n ℝ) (C : Matrix p n ℝ) : Prop :=
+@[expose] def IsContinuousDetectable [Fintype p] (A : Matrix n n ℝ) (C : Matrix p n ℝ) : Prop :=
   ∃ L : Matrix n p ℝ, (A + L * C).IsHurwitzStable
 
 /-- Definitional unfolding of `Matrix.IsContinuousDetectable`. -/
@@ -262,9 +286,17 @@ theorem isContinuousDetectable_def [Fintype p] (A : Matrix n n ℝ) (C : Matrix 
     IsContinuousDetectable A C = ∃ L : Matrix n p ℝ, (A + L * C).IsHurwitzStable := rfl
 
 /-- Characterization of `Matrix.IsContinuousDetectable`. -/
-@[simp, grind =]
+@[grind =]
 theorem isContinuousDetectable_iff [Fintype p] {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
     IsContinuousDetectable A C ↔ ∃ L : Matrix n p ℝ, (A + L * C).IsHurwitzStable := Iff.rfl
+
+/-- Subtractive-injection characterization of `Matrix.IsContinuousDetectable`:
+`(A, C)` is continuously detectable iff `A - L * C` is Hurwitz stable for some `L`. -/
+theorem isContinuousDetectable_iff_exists_sub [Fintype p] {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
+    IsContinuousDetectable A C ↔ ∃ L : Matrix n p ℝ, (A - L * C).IsHurwitzStable := by
+  rw [isContinuousDetectable_iff]
+  exact ⟨fun ⟨L, hL⟩ ↦ ⟨-L, by simpa [sub_eq_add_neg] using hL⟩,
+    fun ⟨L, hL⟩ ↦ ⟨-L, by simpa [sub_eq_add_neg] using hL⟩⟩
 
 /-- Every Hurwitz-stable matrix `A` forms a continuously detectable pair `(A, C)` via `L = 0`. -/
 theorem IsHurwitzStable.isContinuousDetectable [Fintype p] {A : Matrix n n ℝ}
@@ -290,6 +322,15 @@ theorem isContinuousStabilizable_iff_isContinuousDetectable_transpose [Fintype m
     IsContinuousStabilizable A B ↔ IsContinuousDetectable Aᵀ Bᵀ := by
   rw [isContinuousDetectable_iff_isContinuousStabilizable_transpose,
     transpose_transpose, transpose_transpose]
+
+/-- If `C : Matrix n n ℝ` is invertible (`IsUnit C`), then `(A, C)` is continuously detectable. -/
+theorem isContinuousDetectable_of_isUnit_right (A : Matrix n n ℝ) {C : Matrix n n ℝ}
+    (hC : IsUnit C) : IsContinuousDetectable A C := by
+  rw [isContinuousDetectable_iff_isContinuousStabilizable_transpose]
+  have hC_det : IsUnit Cᵀ.det := by
+    rw [Matrix.det_transpose]
+    exact (Matrix.isUnit_iff_isUnit_det C).mp hC
+  exact isContinuousStabilizable_of_isUnit_right Aᵀ ((Matrix.isUnit_iff_isUnit_det Cᵀ).mpr hC_det)
 
 end StabilizableDetectableDefs
 
@@ -557,6 +598,26 @@ theorem posDef_of_isHurwitzStable_of_posSemidef_lyapunov_of_isObservable [Fintyp
 
 end LyapunovCriteria
 
+/-- **Loewner-antitone matrix convergence**: any sequence `P : ℕ → Matrix n n ℝ` with
+`(P k - P (k + 1)).PosSemidef` and `(P k - L).PosSemidef` for all `k` converges entrywise to a
+limit `P_inf` satisfying `(P k - P_inf).PosSemidef` for all `k` and `(P_inf - L).PosSemidef`. -/
+theorem exists_tendsto_of_posSemidef_antitone_bddBelow {n : Type*} {P : ℕ → Matrix n n ℝ}
+    {L : Matrix n n ℝ} (hanti : ∀ k, (P k - P (k + 1)).PosSemidef)
+    (hbdd : ∀ k, (P k - L).PosSemidef) :
+    ∃ P_inf : Matrix n n ℝ,
+      Tendsto P atTop (𝓝 P_inf) ∧
+        (∀ k, (P k - P_inf).PosSemidef) ∧ (P_inf - L).PosSemidef := by
+  let Q : ℕ → Matrix n n ℝ := fun k ↦ -P k
+  have hmono : ∀ k, (Q (k + 1) - Q k).PosSemidef := fun k ↦ by
+    simpa [Q, sub_eq_add_neg, add_comm] using hanti k
+  have hbddQ : ∀ k, (-L - Q k).PosSemidef := fun k ↦ by
+    simpa [Q, sub_eq_add_neg, add_comm] using hbdd k
+  refine ⟨-loewnerLim Q, ?_, fun k ↦ ?_, ?_⟩
+  · have hlim := (tendsto_loewnerLim hmono hbddQ).neg
+    simpa [Q] using hlim
+  · simpa [Q, sub_eq_add_neg, add_comm] using posSemidef_loewnerLim_sub hmono hbddQ k
+  · simpa [Q, sub_eq_add_neg, add_comm] using posSemidef_sub_loewnerLim hmono hbddQ
+
 section KleinmanBass
 
 variable {n m p : Type*} [Fintype n] [DecidableEq n]
@@ -653,7 +714,7 @@ variable {n m p : Type*} [Fintype n] [Fintype m]
 
 /-- **Continuous Lyapunov identity for an arbitrary feedback gain `K`**: relating the CARE
 residual `careResidual A B R⁻¹ Q Y` to `(A - B * K)ᵀ * Y + Y * (A - B * K) + Q + Kᵀ * R * K`. -/
-private lemma lyapunov_feedback_eq_careResidual_add_sq [DecidableEq m]
+theorem lyapunov_feedback_eq_careResidual_add_sq [DecidableEq m]
     (A : Matrix n n ℝ) (B : Matrix n m ℝ) {R : Matrix m m ℝ} (Q : Matrix n n ℝ)
     {Y : Matrix n n ℝ} (K : Matrix m n ℝ) (hR : R.PosDef) (hY : Y.IsSymm) :
     (A - B * K)ᵀ * Y + Y * (A - B * K) + Q + Kᵀ * R * K =
@@ -686,7 +747,7 @@ private lemma lyapunov_feedback_eq_careResidual_add_sq [DecidableEq m]
 
 /-- **Closed-loop Lyapunov identity for the Riccati gain `K = careGain B R Y`**:
 `A_clᵀ * Y + Y * A_cl + Q + Kᵀ * R * K = careResidual A B R⁻¹ Q Y`. -/
-private lemma lyapunov_careClosedLoop_eq_careResidual [DecidableEq m]
+theorem lyapunov_careClosedLoop_eq_careResidual [DecidableEq m]
     (A : Matrix n n ℝ) (B : Matrix n m ℝ) {R : Matrix m m ℝ} (Q : Matrix n n ℝ)
     {Y : Matrix n n ℝ} (hR : R.PosDef) (hY : Y.IsSymm) :
     (careClosedLoop A B R Y)ᵀ * Y + Y * careClosedLoop A B R Y + Q +
@@ -766,6 +827,34 @@ private lemma isObservable_sub_mul_fromRows [DecidableEq n]
   refine (isObservable_iff_forall_eq_zero.mp hobs) x fun k ↦ ?_
   rw [← mulVec_mulVec, ← hpow_eq k]
   exact (hCA_and_KA k).1
+
+/-- **Observable closed-loop Lyapunov positivity**: if `R.PosDef`, `P.PosSemidef`,
+`A - B * K` is Hurwitz stable, `-((A - B * K)ᵀ * P + P * (A - B * K)) - (Cᵀ * C + Kᵀ * R * K)`
+is positive semidefinite, and `(A, C)` is observable, then `P` is strictly positive definite. -/
+theorem posDef_of_isHurwitzStable_sub_mul_lyapunov_of_isObservable [DecidableEq n] [Fintype p]
+    {A P : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ}
+    {R : Matrix m m ℝ} {K : Matrix m n ℝ}
+    (hR : R.PosDef) (hP : P.PosSemidef) (hK : (A - B * K).IsHurwitzStable)
+    (hlyap : (-((A - B * K)ᵀ * P + P * (A - B * K)) - (Cᵀ * C + Kᵀ * R * K)).PosSemidef)
+    (hobs : IsObservable A C) : P.PosDef := by
+  classical
+  obtain ⟨μ, hμ_pos, hRμ⟩ := exists_pos_posSemidef_sub_smul_one hR
+  let D : Matrix (p ⊕ m) n ℝ := fromRows C (Real.sqrt μ • K)
+  have hDTD : Dᵀ * D = Cᵀ * C + μ • (Kᵀ * K) := by
+    dsimp only [D]
+    rw [transpose_fromRows, fromCols_mul_fromRows, transpose_smul, Matrix.smul_mul,
+      Matrix.mul_smul, smul_smul, Real.mul_self_sqrt hμ_pos.le]
+  have hD_lyap : (-((A - B * K)ᵀ * P + P * (A - B * K)) - Dᵀ * D).PosSemidef := by
+    have hKdiff : Kᵀ * (R - μ • (1 : Matrix m m ℝ)) * K = Kᵀ * R * K - μ • (Kᵀ * K) := by
+      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+    have hsplit : -((A - B * K)ᵀ * P + P * (A - B * K)) - Dᵀ * D =
+        (-((A - B * K)ᵀ * P + P * (A - B * K)) - (Cᵀ * C + Kᵀ * R * K)) +
+          Kᵀ * (R - μ • (1 : Matrix m m ℝ)) * K := by
+      rw [hDTD, hKdiff]; abel
+    rw [hsplit]
+    exact hlyap.add (posSemidef_transpose_mul_mul K hRμ)
+  exact posDef_of_isHurwitzStable_of_posSemidef_lyapunov_of_isObservable hK hP hD_lyap
+    (isObservable_sub_mul_fromRows hμ_pos hobs)
 
 end CARECalcHelpers
 
@@ -881,74 +970,133 @@ section KleinmanNewtonExistence
 
 variable {n m p : Type*} [Fintype n] [DecidableEq n] [Fintype m]
 
-/-- Single Kleinman–Newton step: given a stabilizing gain `K` with `A - B * K` Hurwitz stable,
-there exists a symmetric positive-semidefinite Lyapunov solution `P` of
-`(A - B * K)ᵀ * P + P * (A - B * K) = -(Cᵀ * C + Kᵀ * R * K)`. -/
-private lemma exists_lyapunov_sol_of_isHurwitzStable [Fintype p]
-    {A : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ} {R : Matrix m m ℝ}
-    (hR : R.PosDef) {K : Matrix m n ℝ} (hK : (A - B * K).IsHurwitzStable) :
-    ∃ P : Matrix n n ℝ,
-      P.PosSemidef ∧
-        (A - B * K)ᵀ * P + P * (A - B * K) + (Cᵀ * C + Kᵀ * R * K) = 0 := by
-  let QK : Matrix n n ℝ := Cᵀ * C + Kᵀ * R * K
-  have hQK_psd : QK.PosSemidef :=
-    (posSemidef_transpose_mul_self C).add (posSemidef_transpose_mul_mul K hR.posSemidef)
-  open scoped MatrixOrder in
-  let S : Matrix n n ℝ := CFC.sqrt QK
-  have hSS : S * Sᵀ = QK := hQK_psd.sqrt_mul_transpose_sqrt
-  let P : Matrix n n ℝ := infiniteControllabilityGramian (A - B * K)ᵀ S
-  refine ⟨P, posSemidef_infiniteControllabilityGramian (A - B * K)ᵀ S, ?_⟩
-  have hlyap := hK.transpose.mul_infiniteControllabilityGramian_add_mul_transpose S
-  rw [transpose_transpose, hSS] at hlyap
-  dsimp only [P]
-  rw [hlyap, neg_add_cancel]
-
-/-- Kleinman–Newton monotonicity & stabilization step: from `(K, P)` with `A - B * K` Hurwitz
-and `(A - B * K)ᵀ * P + P * (A - B * K) + Cᵀ * C + Kᵀ * R * K = 0`, the updated gain
-`K' = careGain B R P` keeps `A - B * K'` Hurwitz and produces `P' ≤ P` with `P' ≥ 0`. -/
-private lemma kleinman_step [DecidableEq m] [Fintype p]
-    {A : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ} {R : Matrix m m ℝ}
-    (hR : R.PosDef) (hdet : IsContinuousDetectable A C)
-    {K : Matrix m n ℝ} {P : Matrix n n ℝ} (hP : P.PosSemidef)
-    (hlyap : (A - B * K)ᵀ * P + P * (A - B * K) + (Cᵀ * C + Kᵀ * R * K) = 0) :
-    let K' : Matrix m n ℝ := careGain B R P
-    (A - B * K').IsHurwitzStable ∧
-      ∃ P' : Matrix n n ℝ,
-        P'.PosSemidef ∧
-          (P - P').PosSemidef ∧
-          (A - B * K')ᵀ * P' + P' * (A - B * K') + (Cᵀ * C + K'ᵀ * R * K') = 0 := by
-  intro K'
-  have hres_eq : -(careResidual A B R⁻¹ (Cᵀ * C) P) = (K - K')ᵀ * R * (K - K') := by
+/-- **Kleinman–Newton closed-loop stabilization step**: if `R.PosDef`, `(A, C)` is continuously
+detectable, `P.PosSemidef`, and `(A - B * K)ᵀ * P + P * (A - B * K) + Cᵀ * C + Kᵀ * R * K = 0`,
+then the updated closed-loop matrix `A - B * careGain B R P` is Hurwitz stable. -/
+theorem kleinman_step_isHurwitzStable [DecidableEq m] [Fintype p]
+    {A P : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ} {R : Matrix m m ℝ}
+    {K : Matrix m n ℝ} (hR : R.PosDef) (hdet : IsContinuousDetectable A C) (hP : P.PosSemidef)
+    (hlyap : (A - B * K)ᵀ * P + P * (A - B * K) + Cᵀ * C + Kᵀ * R * K = 0) :
+    (A - B * careGain B R P).IsHurwitzStable := by
+  have hres_eq : -(careResidual A B R⁻¹ (Cᵀ * C) P) =
+      (K - careGain B R P)ᵀ * R * (K - careGain B R P) := by
     have hid := lyapunov_feedback_eq_careResidual_add_sq A B (Cᵀ * C) K hR hP.isHermitian.isSymm
-    have h0 : (A - B * K)ᵀ * P + P * (A - B * K) + Cᵀ * C + Kᵀ * R * K = 0 := by
-      simpa only [add_assoc] using hlyap
-    rw [h0] at hid
+    rw [hlyap] at hid
     exact add_eq_zero_iff_neg_eq.mp hid.symm
   have hres_psd : (-(careResidual A B R⁻¹ (Cᵀ * C) P)).PosSemidef := by
     rw [hres_eq]
+    exact posSemidef_transpose_mul_mul (K - careGain B R P) hR.posSemidef
+  simpa only [careClosedLoop_def] using
+    isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos hR hP hres_psd hdet
+
+/-- **Kleinman–Newton Loewner descent step**: if `R.PosDef`, `P` and `P'` are symmetric,
+`K' := careGain B R P` makes `A - B * K'` Hurwitz stable, and `P` and `P'` solve the respective
+policy-evaluation Lyapunov equations for `K` and `K'`, then `(P - P').PosSemidef`. -/
+theorem kleinman_step_posSemidef_sub [DecidableEq m]
+    {A Q P P' : Matrix n n ℝ} {B : Matrix n m ℝ} {R : Matrix m m ℝ} {K : Matrix m n ℝ}
+    (hR : R.PosDef) (hP : P.IsSymm) (hP' : P'.IsSymm)
+    (hK' : (A - B * careGain B R P).IsHurwitzStable)
+    (hlyap : (A - B * K)ᵀ * P + P * (A - B * K) + Q + Kᵀ * R * K = 0)
+    (hlyap' : (A - B * careGain B R P)ᵀ * P' + P' * (A - B * careGain B R P) +
+      Q + (careGain B R P)ᵀ * R * careGain B R P = 0) :
+    (P - P').PosSemidef := by
+  set K' : Matrix m n ℝ := careGain B R P
+  have hres_eq : -(careResidual A B R⁻¹ Q P) = (K - K')ᵀ * R * (K - K') := by
+    have hid := lyapunov_feedback_eq_careResidual_add_sq A B Q K hR hP
+    rw [hlyap] at hid
+    exact add_eq_zero_iff_neg_eq.mp hid.symm
+  have hres_psd : (-(careResidual A B R⁻¹ Q P)).PosSemidef := by
+    rw [hres_eq]
     exact posSemidef_transpose_mul_mul (K - K') hR.posSemidef
-  have hK'_hurw : (A - B * K').IsHurwitzStable := by
-    simpa only [careClosedLoop_def] using
-      isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos hR hP hres_psd hdet
-  obtain ⟨P', hP'_psd, hP'_lyap⟩ := exists_lyapunov_sol_of_isHurwitzStable (C := C) hR hK'_hurw
-  have hP_K'_id := lyapunov_careClosedLoop_eq_careResidual A B (Cᵀ * C) hR hP.isHermitian.isSymm
+  have hP_K'_id := lyapunov_careClosedLoop_eq_careResidual A B Q hR hP
   have hdiff_lyap : -((A - B * K')ᵀ * (P - P') + (P - P') * (A - B * K')) =
-      -(careResidual A B R⁻¹ (Cᵀ * C) P) := by
+      -(careResidual A B R⁻¹ Q P) := by
     rw [Matrix.mul_sub, Matrix.sub_mul]
     have h1 : (A - B * K')ᵀ * P + P * (A - B * K') =
-        careResidual A B R⁻¹ (Cᵀ * C) P - (Cᵀ * C + K'ᵀ * R * K') := by
+        careResidual A B R⁻¹ Q P - (Q + K'ᵀ * R * K') := by
       rw [careClosedLoop_def] at hP_K'_id
       exact eq_sub_of_add_eq (by simpa only [K', add_assoc] using hP_K'_id)
-    have h2 : (A - B * K')ᵀ * P' + P' * (A - B * K') = -(Cᵀ * C + K'ᵀ * R * K') :=
-      eq_neg_of_add_eq_zero_left hP'_lyap
+    have h2 : (A - B * K')ᵀ * P' + P' * (A - B * K') = -(Q + K'ᵀ * R * K') :=
+      eq_neg_of_add_eq_zero_left (by simpa only [K', add_assoc] using hlyap')
     have h3 : -((A - B * K')ᵀ * P - (A - B * K')ᵀ * P' + (P * (A - B * K') - P' * (A - B * K'))) =
         ((A - B * K')ᵀ * P' + P' * (A - B * K')) - ((A - B * K')ᵀ * P + P * (A - B * K')) := by abel
     rw [h3, h1, h2]
     abel
-  have hdiff_psd : (P - P').PosSemidef :=
-    hK'_hurw.posSemidef_of_lyapunov_nonpos
-      (hP.isHermitian.isSymm.sub hP'_psd.isHermitian.isSymm) (hdiff_lyap ▸ hres_psd)
-  exact ⟨hK'_hurw, P', hP'_psd, hdiff_psd, hP'_lyap⟩
+  exact hK'.posSemidef_of_lyapunov_nonpos (hP.sub hP') (hdiff_lyap ▸ hres_psd)
+
+/-- **Unified Kleinman–Newton sequence convergence theorem**: for any sequences `Kseq` and `Pseq`
+satisfying `Kseq (k + 1) = careGain B R (Pseq k)` and solving the closed-loop Lyapunov equation
+with `(Pseq k).PosSemidef` whenever `A - B * Kseq k` is Hurwitz stable, under `R.PosDef`,
+`IsContinuousDetectable A C`, and `(A - B * Kseq 0).IsHurwitzStable`, every closed-loop matrix
+`A - B * Kseq k` is Hurwitz stable, `Pseq` is Loewner-antitone and positive semidefinite, and
+`(Pseq, Kseq)` converges to `(Pstar, careGain B R Pstar)` where `Pstar` is positive semidefinite
+and satisfies `IsStabilizingCARE A B R (Cᵀ * C) Pstar`. -/
+theorem kleinman_seq_convergence [DecidableEq m] [Fintype p]
+    {A : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ} {R : Matrix m m ℝ}
+    {Kseq : ℕ → Matrix m n ℝ} {Pseq : ℕ → Matrix n n ℝ}
+    (hR : R.PosDef) (hdet : IsContinuousDetectable A C)
+    (hK₀ : (A - B * Kseq 0).IsHurwitzStable)
+    (hK_succ : ∀ k, Kseq (k + 1) = careGain B R (Pseq k))
+    (hP_step : ∀ k, (A - B * Kseq k).IsHurwitzStable →
+      (Pseq k).PosSemidef ∧
+        (A - B * Kseq k)ᵀ * Pseq k + Pseq k * (A - B * Kseq k) +
+          Cᵀ * C + (Kseq k)ᵀ * R * Kseq k = 0) :
+    (∀ k, (A - B * Kseq k).IsHurwitzStable) ∧
+      (∀ k, (Pseq k).PosSemidef) ∧
+      (∀ k, (A - B * Kseq k)ᵀ * Pseq k + Pseq k * (A - B * Kseq k) +
+        Cᵀ * C + (Kseq k)ᵀ * R * Kseq k = 0) ∧
+      (∀ k, (Pseq k - Pseq (k + 1)).PosSemidef) ∧
+      ∃ Pstar : Matrix n n ℝ, Pstar.PosSemidef ∧ IsStabilizingCARE A B R (Cᵀ * C) Pstar ∧
+        Tendsto Pseq atTop (𝓝 Pstar) ∧ Tendsto Kseq atTop (𝓝 (careGain B R Pstar)) := by
+  have hK_hurw : ∀ k, (A - B * Kseq k).IsHurwitzStable := fun k ↦ by
+    induction k with
+    | zero => exact hK₀
+    | succ k ih =>
+      obtain ⟨hPk_psd, hPk_lyap⟩ := hP_step k ih
+      rw [hK_succ k]
+      exact kleinman_step_isHurwitzStable hR hdet hPk_psd hPk_lyap
+  have hP_psd : ∀ k, (Pseq k).PosSemidef := fun k ↦ (hP_step k (hK_hurw k)).1
+  have hP_lyap : ∀ k, (A - B * Kseq k)ᵀ * Pseq k + Pseq k * (A - B * Kseq k) +
+      Cᵀ * C + (Kseq k)ᵀ * R * Kseq k = 0 := fun k ↦ (hP_step k (hK_hurw k)).2
+  have hP_anti : ∀ k, (Pseq k - Pseq (k + 1)).PosSemidef := fun k ↦ by
+    have hK1 : (A - B * careGain B R (Pseq k)).IsHurwitzStable := by
+      rw [← hK_succ k]; exact hK_hurw (k + 1)
+    have hlyap1 : (A - B * careGain B R (Pseq k))ᵀ * Pseq (k + 1) +
+        Pseq (k + 1) * (A - B * careGain B R (Pseq k)) +
+        Cᵀ * C + (careGain B R (Pseq k))ᵀ * R * careGain B R (Pseq k) = 0 := by
+      rw [← hK_succ k]; exact hP_lyap (k + 1)
+    exact kleinman_step_posSemidef_sub hR (hP_psd k).isHermitian.isSymm
+      (hP_psd (k + 1)).isHermitian.isSymm hK1 (hP_lyap k) hlyap1
+  obtain ⟨Pstar, hP_lim, -, hPstar_psd⟩ :=
+    exists_tendsto_of_posSemidef_antitone_bddBelow (L := 0) hP_anti
+      (fun k ↦ by simpa using hP_psd k)
+  rw [sub_zero] at hPstar_psd
+  have hK_lim_succ : Tendsto (fun k ↦ Kseq (k + 1)) atTop (𝓝 (careGain B R Pstar)) := by
+    have hcont : Continuous (fun X : Matrix n n ℝ ↦ R⁻¹ * Bᵀ * X) :=
+      continuous_const.matrix_mul continuous_id
+    simpa only [Function.comp_def, hK_succ, careGain_def] using (hcont.tendsto Pstar).comp hP_lim
+  have hK_lim : Tendsto Kseq atTop (𝓝 (careGain B R Pstar)) :=
+    (tendsto_add_atTop_iff_nat 1).mp hK_lim_succ
+  have hP_lim_succ : Tendsto (fun k ↦ Pseq (k + 1)) atTop (𝓝 Pstar) :=
+    hP_lim.comp (tendsto_add_atTop_nat 1)
+  have hlyap_lim :
+      (A - B * careGain B R Pstar)ᵀ * Pstar + Pstar * (A - B * careGain B R Pstar) +
+        Cᵀ * C + (careGain B R Pstar)ᵀ * R * careGain B R Pstar = 0 := by
+    have hcont : Continuous fun p : Matrix m n ℝ × Matrix n n ℝ ↦
+        (A - B * p.1)ᵀ * p.2 + p.2 * (A - B * p.1) + Cᵀ * C + p.1ᵀ * R * p.1 := by
+      fun_prop
+    have hlim := (hcont.tendsto (careGain B R Pstar, Pstar)).comp
+      (hK_lim_succ.prodMk_nhds hP_lim_succ)
+    exact tendsto_nhds_unique (hlim.congr fun k ↦ hP_lyap (k + 1)) tendsto_const_nhds
+  have hcare_res : careResidual A B R⁻¹ (Cᵀ * C) Pstar = 0 := by
+    rw [← lyapunov_careClosedLoop_eq_careResidual A B (Cᵀ * C) hR hPstar_psd.isHermitian.isSymm,
+      careClosedLoop_def]
+    exact hlyap_lim
+  have hcare : IsContinuousARE A B R (Cᵀ * C) Pstar := ⟨hPstar_psd.isHermitian.isSymm, hcare_res⟩
+  have hcl_hurw : (careClosedLoop A B R Pstar).IsHurwitzStable :=
+    isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos hR hPstar_psd
+      (by rw [hcare_res, neg_zero]; exact PosSemidef.zero) hdet
+  exact ⟨hK_hurw, hP_psd, hP_lyap, hP_anti, Pstar, hPstar_psd, ⟨hcare, hcl_hurw⟩, hP_lim, hK_lim⟩
 
 /-- **Kleinman–Newton existence and uniqueness of the stabilizing CARE solution**: if `R.PosDef`,
 `(A, B)` is continuously stabilizable, and `(A, C)` is continuously detectable, then there exists a
@@ -957,59 +1105,28 @@ theorem existsUnique_isStabilizingCARE_of_isContinuousStabilizable [DecidableEq 
     {A : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix p n ℝ} {R : Matrix m m ℝ}
     (hR : R.PosDef) (hstab : IsContinuousStabilizable A B) (hdet : IsContinuousDetectable A C) :
     ∃! P : Matrix n n ℝ, P.PosSemidef ∧ IsStabilizingCARE A B R (Cᵀ * C) P := by
-  obtain ⟨K₀_raw, hK₀_raw⟩ := isContinuousStabilizable_iff.mp hstab
-  let K₀ : Matrix m n ℝ := -K₀_raw
-  have hK₀ : (A - B * K₀).IsHurwitzStable := by
-    simpa [K₀, Matrix.mul_neg, sub_neg_eq_add] using hK₀_raw
-  obtain ⟨P₀, hP₀_psd, hP₀_lyap⟩ := exists_lyapunov_sol_of_isHurwitzStable (C := C) hR hK₀
-  let State := { KP : Matrix m n ℝ × Matrix n n ℝ //
-    (A - B * KP.1).IsHurwitzStable ∧ KP.2.PosSemidef ∧
-      (A - B * KP.1)ᵀ * KP.2 + KP.2 * (A - B * KP.1) + (Cᵀ * C + KP.1ᵀ * R * KP.1) = 0 }
-  let s₀ : State := ⟨(K₀, P₀), hK₀, hP₀_psd, hP₀_lyap⟩
-  let step : State → State := fun s ↦
-    let h := kleinman_step hR hdet s.2.2.1 s.2.2.2
-    ⟨(careGain B R s.1.2, h.2.choose), h.1, h.2.choose_spec.1, h.2.choose_spec.2.2⟩
-  let seq : ℕ → State := fun k ↦ Nat.rec s₀ (fun _ s ↦ step s) k
-  let Kseq : ℕ → Matrix m n ℝ := fun k ↦ (seq k).1.1
-  let Pseq : ℕ → Matrix n n ℝ := fun k ↦ (seq k).1.2
-  have hK_succ : ∀ k, Kseq (k + 1) = careGain B R (Pseq k) := fun _ ↦ rfl
-  have hP_anti : ∀ k, (Pseq k - Pseq (k + 1)).PosSemidef := fun k ↦ by
-    change ((seq k).1.2 - (step (seq k)).1.2).PosSemidef
-    exact (kleinman_step hR hdet (seq k).2.2.1 (seq k).2.2.2).2.choose_spec.2.1
-  have hP_psd : ∀ k, (Pseq k).PosSemidef := fun k ↦ (seq k).2.2.1
-  have hP_lyap : ∀ k, (A - B * Kseq k)ᵀ * Pseq k + Pseq k * (A - B * Kseq k) +
-      (Cᵀ * C + (Kseq k)ᵀ * R * Kseq k) = 0 := fun k ↦ (seq k).2.2.2
-  obtain ⟨Pstar, hP_lim, -, hPstar_psd⟩ :=
-    exists_tendsto_of_posSemidef_antitone_bddBelow (L := 0) hP_anti
-      (fun k ↦ by simpa using hP_psd k)
-  rw [sub_zero] at hPstar_psd
-  have hK_lim : Tendsto (fun k ↦ Kseq (k + 1)) atTop (𝓝 (careGain B R Pstar)) := by
-    have hcont : Continuous (fun X : Matrix n n ℝ ↦ R⁻¹ * Bᵀ * X) :=
-      continuous_const.matrix_mul continuous_id
-    simpa only [Function.comp_def, hK_succ, careGain_def] using (hcont.tendsto Pstar).comp hP_lim
-  have hP_lim_succ : Tendsto (fun k ↦ Pseq (k + 1)) atTop (𝓝 Pstar) :=
-    hP_lim.comp (tendsto_add_atTop_nat 1)
-  have hlyap_lim :
-      (A - B * careGain B R Pstar)ᵀ * Pstar + Pstar * (A - B * careGain B R Pstar) +
-        (Cᵀ * C + (careGain B R Pstar)ᵀ * R * careGain B R Pstar) = 0 := by
-    have hcont : Continuous fun p : Matrix m n ℝ × Matrix n n ℝ ↦
-        (A - B * p.1)ᵀ * p.2 + p.2 * (A - B * p.1) + (Cᵀ * C + p.1ᵀ * R * p.1) := by
-      fun_prop
-    have hlim := (hcont.tendsto (careGain B R Pstar, Pstar)).comp (hK_lim.prodMk_nhds hP_lim_succ)
-    have hconst : (fun k ↦ (A - B * Kseq (k + 1))ᵀ * Pseq (k + 1) +
-        Pseq (k + 1) * (A - B * Kseq (k + 1)) +
-        (Cᵀ * C + (Kseq (k + 1))ᵀ * R * Kseq (k + 1))) = fun _ ↦ 0 :=
-      funext fun k ↦ hP_lyap (k + 1)
-    exact tendsto_nhds_unique (hlim.congr fun k ↦ congrFun hconst k) tendsto_const_nhds
-  have hcare_res : careResidual A B R⁻¹ (Cᵀ * C) Pstar = 0 := by
-    rw [← lyapunov_careClosedLoop_eq_careResidual A B (Cᵀ * C) hR hPstar_psd.isHermitian.isSymm,
-      careClosedLoop_def]
-    simpa only [add_assoc] using hlyap_lim
-  have hcare : IsContinuousARE A B R (Cᵀ * C) Pstar := ⟨hPstar_psd.isHermitian.isSymm, hcare_res⟩
-  have hcl_hurw : (careClosedLoop A B R Pstar).IsHurwitzStable :=
-    isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos hR hPstar_psd
-      (by rw [hcare_res, neg_zero]; exact PosSemidef.zero) hdet
-  have hPstar_stab : IsStabilizingCARE A B R (Cᵀ * C) Pstar := ⟨hcare, hcl_hurw⟩
+  obtain ⟨K₀, hK₀⟩ := isContinuousStabilizable_iff_exists_sub.mp hstab
+  open scoped MatrixOrder in
+  let P_op : Matrix m n ℝ → Matrix n n ℝ := fun K ↦
+    infiniteControllabilityGramian (A - B * K)ᵀ (CFC.sqrt (Cᵀ * C + Kᵀ * R * K))
+  let Kseq : ℕ → Matrix m n ℝ := fun k ↦ Nat.rec K₀ (fun _ K ↦ careGain B R (P_op K)) k
+  let Pseq : ℕ → Matrix n n ℝ := fun k ↦ P_op (Kseq k)
+  have hstep : ∀ k, (A - B * Kseq k).IsHurwitzStable →
+      (Pseq k).PosSemidef ∧
+        (A - B * Kseq k)ᵀ * Pseq k + Pseq k * (A - B * Kseq k) +
+          Cᵀ * C + (Kseq k)ᵀ * R * Kseq k = 0 := fun k hK ↦ by
+    open scoped MatrixOrder in
+    have hQK_psd : (Cᵀ * C + (Kseq k)ᵀ * R * Kseq k).PosSemidef :=
+      (posSemidef_transpose_mul_self C).add (posSemidef_transpose_mul_mul (Kseq k) hR.posSemidef)
+    have hlyap := hK.transpose.mul_infiniteControllabilityGramian_add_mul_transpose
+      (CFC.sqrt (Cᵀ * C + (Kseq k)ᵀ * R * Kseq k))
+    rw [transpose_transpose, hQK_psd.sqrt_mul_transpose_sqrt] at hlyap
+    refine ⟨posSemidef_infiniteControllabilityGramian _ _, ?_⟩
+    change (A - B * Kseq k)ᵀ * P_op (Kseq k) + P_op (Kseq k) * (A - B * Kseq k) +
+      Cᵀ * C + (Kseq k)ᵀ * R * Kseq k = 0
+    rw [add_assoc, hlyap, neg_add_cancel]
+  obtain ⟨-, -, -, -, Pstar, hPstar_psd, hPstar_stab, -, -⟩ :=
+    kleinman_seq_convergence (Kseq := Kseq) (Pseq := Pseq) hR hdet hK₀ (fun _ ↦ rfl) hstep
   exact ⟨Pstar, ⟨hPstar_psd, hPstar_stab⟩, fun P ⟨_, hP_stab⟩ ↦
     eq_of_isStabilizingCARE hR.isHermitian.isSymm hP_stab hPstar_stab⟩
 
@@ -1027,34 +1144,22 @@ theorem existsUnique_posDef_isContinuousARE_of_isObservable [DecidableEq m] [Fin
   obtain ⟨Pstar, ⟨hPstar_psd, hPstar_stab⟩, huniq⟩ :=
     existsUnique_isStabilizingCARE_of_isContinuousStabilizable hR hstab hdet
   have hPstar_pos : Pstar.PosDef := by
-    set Kstar : Matrix m n ℝ := careGain B R Pstar
-    set Astar : Matrix n n ℝ := careClosedLoop A B R Pstar
     have hlyap_eq := lyapunov_careClosedLoop_eq_careResidual A B (Cᵀ * C) hR
       hPstar_psd.isHermitian.isSymm
-    rw [hPstar_stab.1.2] at hlyap_eq
-    obtain ⟨μ, hμ_pos, hRμ⟩ := exists_pos_posSemidef_sub_smul_one hR
-    let D : Matrix (p ⊕ m) n ℝ := fromRows C (Real.sqrt μ • Kstar)
-    have hDTD : Dᵀ * D = Cᵀ * C + μ • (Kstarᵀ * Kstar) := by
-      dsimp only [D]
-      rw [transpose_fromRows, fromCols_mul_fromRows, transpose_smul, Matrix.smul_mul,
-        Matrix.mul_smul, smul_smul, Real.mul_self_sqrt hμ_pos.le]
-    have hD_lyap : (-(Astarᵀ * Pstar + Pstar * Astar) - Dᵀ * D).PosSemidef := by
-      have h1 : -(Astarᵀ * Pstar + Pstar * Astar) = Cᵀ * C + Kstarᵀ * R * Kstar := by
-        dsimp only [Astar, Kstar]
-        exact neg_eq_iff_add_eq_zero.mpr (by simpa only [add_assoc] using hlyap_eq)
-      rw [h1, hDTD]
-      have h2 : Cᵀ * C + Kstarᵀ * R * Kstar - (Cᵀ * C + μ • (Kstarᵀ * Kstar)) =
-          Kstarᵀ * (R - μ • (1 : Matrix m m ℝ)) * Kstar := by
-        rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
-        abel
-      rw [h2]
-      exact posSemidef_transpose_mul_mul Kstar hRμ
-    have hobsD : IsObservable Astar D := by
-      dsimp only [Astar, D]
-      rw [careClosedLoop_def]
-      exact isObservable_sub_mul_fromRows hμ_pos hobs
-    exact posDef_of_isHurwitzStable_of_posSemidef_lyapunov_of_isObservable
-      hPstar_stab.2 hPstar_psd hD_lyap hobsD
+    rw [hPstar_stab.1.2, careClosedLoop_def] at hlyap_eq
+    have hlyap_psd : (-((A - B * careGain B R Pstar)ᵀ * Pstar +
+        Pstar * (A - B * careGain B R Pstar)) -
+        (Cᵀ * C + (careGain B R Pstar)ᵀ * R * careGain B R Pstar)).PosSemidef := by
+      have h1 : -((A - B * careGain B R Pstar)ᵀ * Pstar +
+          Pstar * (A - B * careGain B R Pstar)) =
+          Cᵀ * C + (careGain B R Pstar)ᵀ * R * careGain B R Pstar :=
+        neg_eq_iff_add_eq_zero.mpr (by simpa only [add_assoc] using hlyap_eq)
+      rw [h1, sub_self]
+      exact PosSemidef.zero
+    have hcl_hurw : (A - B * careGain B R Pstar).IsHurwitzStable := by
+      simpa only [careClosedLoop_def] using hPstar_stab.2
+    exact posDef_of_isHurwitzStable_sub_mul_lyapunov_of_isObservable
+      hR hPstar_psd hcl_hurw hlyap_psd hobs
   have hall_stab : ∀ P : Matrix n n ℝ, P.PosDef → IsContinuousARE A B R (Cᵀ * C) P →
       IsStabilizingCARE A B R (Cᵀ * C) P := fun P hP hcare ↦
     ⟨hcare, isHurwitzStable_careClosedLoop_of_posSemidef_residual_nonpos hR hP.posSemidef
@@ -1104,11 +1209,11 @@ end KleinmanNewtonExistence
 
 section FinTwoWitnesses
 
-/-- **Positive `Fin 2` CARE existence, positivity, and comparison witness**: for
+/- Positive `Fin 2` CARE existence, positivity, and comparison witness: for
 `(A, B, C, R) = (I₂, I₂, I₂, I₂)`, the pair is controllable and observable, the unique positive
 definite CARE solution is `P_* = (1 + √2) • I₂` (which is stabilizing), and any supersolution
 `Y = 3 • I₂` satisfies `(Y - P_*).PosSemidef`. -/
-theorem careExistence_controllable_observable_fin_two_witness :
+example :
     let I2 : Matrix (Fin 2) (Fin 2) ℝ := 1
     let Pstar : Matrix (Fin 2) (Fin 2) ℝ := (1 + Real.sqrt 2 : ℝ) • I2
     let Y : Matrix (Fin 2) (Fin 2) ℝ := (3 : ℝ) • I2
@@ -1145,12 +1250,12 @@ theorem careExistence_controllable_observable_fin_two_witness :
     posSemidef_sub_of_isStabilizingCARE_of_residual_nonpos hR hPstar_stab hY_psd hY_res hdet
   exact ⟨hctrl, hobs, hstab, hdet, hPstar_pos, hPstar_stab, hex, hcomp⟩
 
-/-- **Sharpness witness on `Fin 2` separating stabilizability from controllability under spectral
-shifts**: for `A = -I₂` and `B = [1; 0]`, `(A, B)` is continuously stabilizable yet not
+/- Sharpness witness on `Fin 2` separating stabilizability from controllability under spectral
+shifts: for `A = -I₂` and `B = [1; 0]`, `(A, B)` is continuously stabilizable yet not
 controllable; after shifting to `A + 2 • I₂ = I₂`, `(A + 2 • I₂, B)` is no longer continuously
 stabilizable and the shifted CARE with `Q = I₂`, `R = I₁` admits no positive semidefinite
 solution. -/
-theorem careExistence_stabilizable_shift_sharpness_fin_two_witness :
+example :
     let A : Matrix (Fin 2) (Fin 2) ℝ := -(1 : Matrix (Fin 2) (Fin 2) ℝ)
     let B : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i = 0 then 1 else 0
     let Ashift : Matrix (Fin 2) (Fin 2) ℝ := A + (2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)

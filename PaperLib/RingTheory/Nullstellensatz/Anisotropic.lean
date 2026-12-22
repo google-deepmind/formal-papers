@@ -3,7 +3,11 @@ module
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.RingTheory.Nullstellensatz
 
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.Algebra.Polynomial.Homogenize.Roots
+import TauCeti.Algebra.Polynomial.Homogenize.SignVariations
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.RingTheory.MvPolynomial.CommonZero
 
 /-!

@@ -50,6 +50,11 @@ $\Omega^h = (\Omega \circ h) Dh$:
   `WaveFront.IsTangentMovingBaseOn.tmbRelPrincipalCurv_eq_mul`.
 * `WaveFront.det_add_smul_tmbMu`,
   `WaveFront.IsTangentMovingBaseOn.legendrian_at_iff_of_tmbDensity_eq_zero`.
+
+## References
+
+* Tito Alexandro Medina Tejeda, *Extendibility and boundedness of invariants on singularities of
+  wavefronts*, arXiv:2011.09511 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

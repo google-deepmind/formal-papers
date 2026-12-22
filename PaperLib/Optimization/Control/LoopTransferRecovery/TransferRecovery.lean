@@ -60,6 +60,12 @@ transmission-zero sharpness witnesses in Lean with standard axioms (extending
   `Matrix.existsUnique_posDef_isContinuousARE_integralAugment_brunovsky`.
 - `Matrix.loopTransferRecovery_fin_two_witness`, `Matrix.ltrFilterCARE_asymptotic_fin_two_witness`,
   `Matrix.integralAugment_transmissionZero_sharpness_fin_two`.
+
+## References
+
+* Pratik Vernekar, *Nonlinear Feedback Linearization and LQG/LTR Control: A Comparative Study
+  for a Single-Machine Infinite-Bus System*, arXiv:2502.10889 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -304,8 +310,8 @@ theorem isControllable_integralAugment_brunovsky (r : ℕ) (hr : 0 < r) :
       · have hidx : r - 1 + 1 = r := Nat.sub_add_cancel hr
         simp [x, integralAugmentB_apply, brunovskyBCol_apply, hidx]
       · intro j _ hj
-        have hj1 : j.1 ≠ r - 1 := fun h1 ↦ hj (Fin.ext h1)
-        have hne : j.1 + 1 ≠ r := by omega
+        have hj1 : j.val ≠ r - 1 := fun h1 ↦ hj (Fin.ext h1)
+        have hne : j.val + 1 ≠ r := by omega
         simp [integralAugmentB_apply, brunovskyBCol_apply, hne]
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
@@ -328,7 +334,7 @@ theorem isControllable_integralAugment_brunovsky (r : ℕ) (hr : 0 < r) :
       rw [Finset.sum_eq_single ⟨k, Nat.lt_of_succ_lt hk⟩]
       · simp [x, integralAugmentA_apply, brunovskyA_apply]
       · intro j _ hj
-        have hj1 : j.1 ≠ k := fun h1 ↦ hj (Fin.ext h1)
+        have hj1 : j.val ≠ k := fun h1 ↦ hj (Fin.ext h1)
         simp [integralAugmentA_apply, brunovskyA_apply, hj1]
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
@@ -356,8 +362,8 @@ theorem isControllable_integralAugment_brunovsky (r : ℕ) (hr : 0 < r) :
       exact heq
   have hx_all : ∀ i : Fin r, x i = 0 := by
     intro i
-    have h := hx_zero_of_sub (r - 1 - i.1) (by omega)
-    have hidx : (⟨r - 1 - (r - 1 - i.1), by omega⟩ : Fin r) = i := by
+    have h := hx_zero_of_sub (r - 1 - i.val) (by omega)
+    have hidx : (⟨r - 1 - (r - 1 - i.val), by omega⟩ : Fin r) = i := by
       ext
       dsimp
       omega

@@ -63,6 +63,12 @@ compact Hausdorff Borel space `X`:
   `MeasureTheory.exists_regular_complex_dirac_c0_witness`,
   `ZeroAtInftyContinuousMap.not_surjective_ofCompactlySupported_real`,
   `MeasureTheory.norm_toC0DualCLM_lt_variation_dirac_sum_real`.
+
+## References
+
+* José Afonso Barrionuevo, Felipe Gonçalves, José Victor Medeiros, Lucas Oliveira, *On the
+  Uniqueness of the Norton-Sullivan Quasiconformal extension*, arXiv:2409.19805 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -963,7 +969,7 @@ def signedRieszC0Equiv : VectorMeasure.regularSubmodule X ℝ ≃ₗᵢ[ℝ] Str
         change ‖SignedMeasure.toC0DualCLM (μ : SignedMeasure X)‖ = ‖μ‖
         obtain ⟨hp, hn⟩ :=
           (SignedMeasure.variation_regular_iff_jordanParts_regular (μ : SignedMeasure X)).mp
-            (VectorMeasure.mem_regularSubmodule.mp μ.2)
+            (VectorMeasure.mem_regularSubmodule.mp μ.property)
         have := hp
         have := hn
         rw [SignedMeasure.norm_toC0DualCLM, SignedMeasure.radonNorm_def,

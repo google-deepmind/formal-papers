@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.PlanarColoring
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import PaperLib.Topology.Path.Arc
 
 /-!
@@ -338,7 +339,7 @@ theorem IsGoodDrawing.pairCrossingNumber_le {G : SimpleGraph V} {ν : V → ℂ}
 @[simp]
 theorem pairCrossingNumber_bot : (⊥ : SimpleGraph V).pairCrossingNumber = 0 := by
   rw [pairCrossingNumber, Nat.sInf_eq_zero, or_iff_not_imp_right]
-  intro hne; obtain ⟨_, ν, γ, hD, _⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  intro hne; obtain ⟨_, ν, γ, hD, _⟩ := Set.ne_empty_iff_nonempty.mp hne
   exact ⟨ν, γ, hD, by simp⟩
 
 end GoodDrawings
@@ -625,7 +626,7 @@ theorem IsSimpleDrawing.topologicalCrossingNumber_le {G : SimpleGraph V} {ν : V
 @[simp]
 theorem topologicalCrossingNumber_bot : (⊥ : SimpleGraph V).topologicalCrossingNumber = 0 := by
   rw [topologicalCrossingNumber, Nat.sInf_eq_zero, or_iff_not_imp_right]
-  intro hne; obtain ⟨_, ν, γ, hD, _⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  intro hne; obtain ⟨_, ν, γ, hD, _⟩ := Set.ne_empty_iff_nonempty.mp hne
   exact ⟨ν, γ, hD, by simp⟩
 
 private lemma subsingleton_inter_segment_image_Ioo {ν : V → ℂ} (hν : Injective ν)
@@ -1235,7 +1236,7 @@ private lemma bernoulli_induce_crossing_le_of_linear {V : Type*} [Fintype V] [De
     exact ⟨fun ⟨e', he', hme⟩ ↦ by
       subst hme; induction e' using Sym2.ind with | _ a b =>
       refine ⟨he', fun v hv ↦ ?_⟩
-      obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hv); exact x.2,
+      obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hv); exact x.property,
       fun ⟨he, hsub⟩ ↦ by
         induction e using Sym2.ind with | _ u v =>
         exact ⟨s(⟨u, hsub (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left u v))⟩,
@@ -1251,14 +1252,15 @@ private lemma bernoulli_induce_crossing_le_of_linear {V : Type*} [Fintype V] [De
       (Set.ncard_le_ncard ?_ (Finset.finite_toSet _))
     rintro _ ⟨_, ⟨u, v, u', v', h, h', rfl, hne, hint⟩, rfl⟩
     rw [Finset.mem_coe, Finset.mem_filter, hcross]
-    have hne' : s(u.1, v.1) ≠ s(u'.1, v'.1) := fun heq ↦ hne (by
+    have hne' : s(u.val, v.val) ≠ s(u'.val, v'.val) := fun heq ↦ hne (by
       rcases Sym2.eq_iff.mp heq with ⟨r1, r2⟩ | ⟨r1, r2⟩
       · rw [Subtype.ext r1, Subtype.ext r2]
       · rw [Subtype.ext r1, Subtype.ext r2, Sym2.eq_swap])
-    refine ⟨⟨u.1, v.1, u'.1, v'.1, h, h', by simp, hne', hint⟩, fun w hw ↦ ?_⟩
+    refine ⟨⟨u.val, v.val, u'.val, v'.val, h, h', by simp, hne', hint⟩, fun w hw ↦ ?_⟩
     simp only [Finset.mem_biUnion, Sym2.mem_toFinset] at hw
     rcases hw with ⟨e, he, hwe⟩
-    obtain ⟨_, -, rfl⟩ := Sym2.mem_map.mp he; obtain ⟨x, -, rfl⟩ := Sym2.mem_map.mp hwe; exact x.2
+    obtain ⟨_, -, rfl⟩ := Sym2.mem_map.mp he; obtain ⟨x, -, rfl⟩ :=
+        Sym2.mem_map.mp hwe; exact x.property
   rw [← hedge, ← hvert]
   exact hlin.trans
     ((Nat.cast_le.mpr (hD.induce (S : Set V)).pairCrossingNumber_le).trans (Nat.cast_le.mpr hcr))

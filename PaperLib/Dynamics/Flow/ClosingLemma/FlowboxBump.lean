@@ -36,6 +36,11 @@ perturbations on finite-dimensional boundaryless manifolds:
    `IsC1CloseOnChart`, and `IsC1Close` on finite chart covers, chart-change invariance on compact
    overlaps (`exists_c1Close_of_isC1CloseOnChart`), and completeness preservation under compactly
    supported perturbations (`isCompleteVectorField_of_eqOn_of_isCompact`).
+
+## References
+
+* Lin Niu, Yi Wang, *Generic behavior of differentially positive systems on a globally orderable
+  Riemannian manifold*, arXiv:2405.11434 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -631,10 +636,10 @@ private lemma extend_mfderiv_equiv {e : OpenPartialHomeomorph M H}
       hmd1.hasMFDerivAt).congr_of_eventuallyEq hid
     have hEq := hcomp.mfderiv.symm.trans (mfderiv_id (I := I))
     rwa [(e.extend I).right_inv hz] at hEq
-  refine ⟨ContinuousLinearEquiv.equivOfInverse
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap
     (mfderiv 𝓘(ℝ, E) I (e.extend I).symm z)
     (mfderiv I 𝓘(ℝ, E) (e.extend I) ((e.extend I).symm z))
-    (fun v ↦ congrArg (· v) hLR) (fun v ↦ congrArg (· v) hRL), rfl, rfl⟩
+    hRL hLR, rfl, rfl⟩
 
 /-- On the target of a `C¹` chart `e`, `chartVecField e f z` equals
 `mfderiv I 𝓘(ℝ, E) (e.extend I) ((e.extend I).symm z) (f ((e.extend I).symm z))`. -/

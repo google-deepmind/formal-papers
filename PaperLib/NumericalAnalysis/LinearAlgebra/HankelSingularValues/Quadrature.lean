@@ -46,6 +46,12 @@ weighted Vandermonde Gram decomposition for real positive definite Hankel matric
   `Matrix.IsHankelMatrix.exists_gauss_jacobi_quadrature`,
   `Matrix.IsHankelMatrix.exists_pos_vandermonde_factorization`,
   `Matrix.IsHankelMatrix.exists_half_line_splitting`.
+
+## References
+
+* Seth M. Hirsh, Sara M. Ichinaga, Steven L. Brunton, J. Nathan Kutz, Bingni W. Brunton,
+  *Structured Time-Delay Models for Dynamical Systems with Connections to Frenet-Serret Frame*,
+  arXiv:2101.08344 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -351,10 +357,10 @@ private lemma exists_symm_sqrt_and_inv_of_posDef {n : ℕ} {H : Matrix (Fin n) (
   let U : Matrix (Fin n) (Fin n) ℝ := U_u
   have hUU : U * Uᵀ = 1 := by
     simpa only [U, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      Unitary.mul_star_self_of_mem U_u.2
+      Unitary.mul_star_self_of_mem U_u.property
   have hUtU : Uᵀ * U = 1 := by
     simpa only [U, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      Unitary.star_mul_self_of_mem U_u.2
+      Unitary.star_mul_self_of_mem U_u.property
   have hspec : H = U * diagonal hHerm.eigenvalues * Uᵀ := by
     have hst := hHerm.spectral_theorem
     simpa only [U, Unitary.conjStarAlgAut_apply, Function.comp_def, RCLike.ofReal_real_eq_id,
@@ -516,10 +522,10 @@ theorem IsHankelMatrix.exists_gauss_jacobi_quadrature {n : ℕ} (hn : 1 ≤ n)
   let UJ : Matrix (Fin n) (Fin n) ℝ := UJ_u
   have hUJ_mul : UJ * UJᵀ = 1 := by
     simpa only [UJ, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      Unitary.mul_star_self_of_mem UJ_u.2
+      Unitary.mul_star_self_of_mem UJ_u.property
   have hUJt_mul : UJᵀ * UJ = 1 := by
     simpa only [UJ, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      Unitary.star_mul_self_of_mem UJ_u.2
+      Unitary.star_mul_self_of_mem UJ_u.property
   let x : Fin n → ℝ := hJ_herm.eigenvalues
   have hJ_spec : J = UJ * diagonal x * UJᵀ := by
     have hst := hJ_herm.spectral_theorem
@@ -598,7 +604,7 @@ theorem singularValues_zero_le_of_posSemidef_sub {n : ℕ} {A B : Matrix (Fin n)
   let U : Matrix (Fin n) (Fin n) ℝ := U_u
   have hUtU : Uᵀ * U = 1 := by
     simpa only [U, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      Unitary.star_mul_self_of_mem U_u.2
+      Unitary.star_mul_self_of_mem U_u.property
   let d : Fin n → ℝ := hHerm.eigenvalues
   have hd_nonneg : ∀ i : Fin n, 0 ≤ d i := hA.eigenvalues_nonneg
   have hspec_u : A = (U_u : Matrix (Fin n) (Fin n) ℝ) * diagonal d *

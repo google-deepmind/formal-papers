@@ -24,6 +24,11 @@ axioms.
   ltMulVec_toMatrix_of_isSupportedOnDvd, exists_root_prodF}`,
   `DoubleRiordanArray.{ltMulVec_toMatrix_even, h_mul_mk_ltMulVec_toMatrix_odd, sqrtRatio,
   sqrtRatio_sq_mul, mk_ltMulVec_toMatrix_odd_of_isUnit_coeff_one}`.
+
+## References
+
+* Shakuan Frankson, *Finding an Isomorphism between the Riordan Group and a Subgroup of the
+  Double Riordan Group*, arXiv:2410.10709 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,8 +183,8 @@ private lemma prod_ite_lt_succ {k : ℕ} {M : Type*} [CommMonoid M] (g : Fin k �
     ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.lt_succ_self r) h),
     ite_eq_right_iff.mpr (fun h ↦ absurd h (lt_irrefl r)), one_mul, mul_comm (g ir)]
   exact congrArg (· * g ir) (Finset.prod_congr rfl fun i hi ↦ by
-    have hne : i.1 ≠ r := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-    simp [show i.1 < r + 1 ↔ i.1 < r by omega])
+    have hne : i.val ≠ r := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+    simp [show i.val < r + 1 ↔ i.val < r by omega])
 
 section Contractions
 
@@ -306,7 +311,7 @@ theorem prefixProdF_def (r : ℕ) :
 /-- At `r = 0`, the prefix multiplier product is `1`. -/
 @[simp] theorem prefixProdF_zero : D.prefixProdF 0 = 1 := by
   rw [prefixProdF_def]
-  exact Finset.prod_eq_one fun i _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.not_lt_zero i.1)
+  exact Finset.prod_eq_one fun i _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.not_lt_zero i.val)
 
 /-- Inductive step: for `r < k`, `D.prefixProdF (r + 1) = D.prefixProdF r * D.f ⟨r, hr⟩`. -/
 theorem prefixProdF_succ {r : ℕ} (hr : r < k) :
@@ -373,7 +378,7 @@ theorem colGen_mul_add (q : ℕ) {r : ℕ} (hr : r < k) :
     Nat.mul_add_div (NeZero.pos k), Nat.div_eq_of_lt hr, add_zero]
 
 /-- Column `i.1` (`i : Fin k`) has generating series `D.g * D.prefixProdF i.1`. -/
-theorem colGen_cast (i : Fin k) : D.colGen i.1 = D.g * D.prefixProdF i.1 := by
+theorem colGen_cast (i : Fin k) : D.colGen i.val = D.g * D.prefixProdF i.val := by
   simpa using D.colGen_mul_add 0 i.isLt
 
 /-- Column `k` has generating series `D.g * D.prodF`. -/
@@ -403,7 +408,7 @@ theorem leadPrincipal_def (n : ℕ) : D.leadPrincipal n = D.toMatrix.leadPrincip
 
 /-- Entry evaluation for `Combinatorics.MultipleRiordanArray.leadPrincipal`. -/
 @[simp, grind =] theorem leadPrincipal_apply (n : ℕ) (i j : Fin (n + 1)) :
-    D.leadPrincipal n i j = D.entry i.1 j.1 := by rfl
+    D.leadPrincipal n i j = D.entry i.val j.val := by rfl
 
 private lemma colGen_eq_X_pow_mul (m : ℕ) :
     D.colGen m = PowerSeries.X ^ m *
@@ -487,7 +492,7 @@ theorem toMatrix_injective {k : ℕ} [NeZero k] :
       have hpre : D₁.prefixProdF r = D₂.prefixProdF r := by
         rw [prefixProdF_def, prefixProdF_def]
         exact Finset.prod_congr rfl fun i _ ↦ by
-          split_ifs with hir; exacts [by simpa using ih i.1 hir i.isLt, rfl]
+          split_ifs with hir; exacts [by simpa using ih i.val hir i.isLt, rfl]
       let U := D₁.g * ∏ i : Fin k, if (i : ℕ) < r then shift (D₁.f i) else 1
       have hU : IsUnit U := D₁.isUnit_g.mul (IsUnit.prod_iff.mpr fun i _ ↦ by
         split_ifs; exacts [D₁.isUnit_shift_f i, isUnit_one])
@@ -496,7 +501,7 @@ theorem toMatrix_injective {k : ℕ} [NeZero k] :
         D₁.prefixProdF r = PowerSeries.X ^ r * U by
           rw [D₁.prefixProdF_eq_X_pow_mul_shift (Nat.le_of_lt hr)]; dsimp [U]; ring] at hc
       exact hU.mul_left_cancel (X_pow_mul_left_cancel (by simpa [mul_assoc] using hc))
-  exact MultipleRiordanArray.ext hg (funext fun i ↦ hf_lt i.1 i.isLt)
+  exact MultipleRiordanArray.ext hg (funext fun i ↦ hf_lt i.val i.isLt)
 
 end DoubleColGen
 
@@ -507,13 +512,13 @@ section FTMRA
 variable {R : Type*} [CommRing R] {k : ℕ} [NeZero k]
 
 private lemma sum_X_pow_mul_expand_slice (A : R⟦X⟧) :
-    (∑ r : Fin k, PowerSeries.X ^ r.1 * expand k (NeZero.ne k) (slice k r.1 A)) = A := by
+    (∑ r : Fin k, PowerSeries.X ^ r.val * expand k (NeZero.ne k) (slice k r.val A)) = A := by
   ext m; rw [map_sum, Finset.sum_eq_single ⟨m % k, Nat.mod_lt m (NeZero.pos k)⟩]
   · rw [coeff_X_pow_mul', ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.mod_le m k) h)]
     have hdiv := Nat.div_add_mod m k
     rw [show m - m % k = k * (m / k) by omega, coeff_expand_mul, coeff_slice, hdiv]
   · intro r _ hne; refine PowerSeries.isModSupported_iff.mp
-      (PowerSeries.isModSupported_X_pow_mul_expand (NeZero.ne k) r.1 (slice k r.1 A)) m ?_
+      (PowerSeries.isModSupported_X_pow_mul_expand (NeZero.ne k) r.val (slice k r.val A)) m ?_
     rw [Nat.mod_eq_of_lt r.isLt]; exact fun heq ↦ hne (Fin.ext heq.symm)
   · intro hrm; exact False.elim (hrm (Finset.mem_univ _))
 
@@ -587,20 +592,21 @@ theorem mk_ltMulVec_toMatrix_of_isModSupported {r : ℕ} (hr : r < k) {A : R⟦X
 `∑ r : Fin k, D.g * D.prefixProdF r.1 * (PowerSeries.slice k r.1 A).subst D.prodF`. -/
 theorem ltMulVec_toMatrix (A : R⟦X⟧) :
     D.toMatrix.ltMulVec (fun m ↦ coeff m A) =
-      fun n ↦ coeff n (∑ r : Fin k, D.g * D.prefixProdF r.1 * subst D.prodF (slice k r.1 A)) := by
+      fun n ↦ coeff n (∑ r : Fin k, D.g * D.prefixProdF r.val * subst D.prodF
+          (slice k r.val A)) := by
   have hsum := sum_X_pow_mul_expand_slice (k := k) A
   ext n; rw [Matrix.ltMulVec_apply, map_sum,
     Finset.sum_congr rfl (fun m _ ↦ by rw [← hsum, map_sum, Finset.mul_sum]), Finset.sum_comm]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hft := D.ltMulVec_toMatrix_of_isModSupported_apply r.isLt
-    (PowerSeries.isModSupported_X_pow_mul_expand (NeZero.ne k) r.1 (slice k r.1 A)) n
+    (PowerSeries.isModSupported_X_pow_mul_expand (NeZero.ne k) r.val (slice k r.val A)) n
   rw [Matrix.ltMulVec_apply] at hft; rw [hft, slice_X_pow_mul]
 
 /-- Generating-function form of the full Fundamental Theorem of Multiple Riordan Arrays (FTMRA).
 -/
 theorem mk_ltMulVec_toMatrix (A : R⟦X⟧) :
     PowerSeries.mk (D.toMatrix.ltMulVec (fun m ↦ coeff m A)) =
-      ∑ r : Fin k, D.g * D.prefixProdF r.1 * subst D.prodF (slice k r.1 A) := by
+      ∑ r : Fin k, D.g * D.prefixProdF r.val * subst D.prodF (slice k r.val A) := by
   rw [D.ltMulVec_toMatrix A]; ext n; simp
 
 /-- Formal-root form of FTMRA in residue class `r < k`: if `h(0) = 0`, `h ^ k = D.prodF`, and

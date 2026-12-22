@@ -8,27 +8,25 @@ public import PaperLib.Optimization.VariationalAnalysis.NearestPoint
 public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
 
 import PaperLib.Analysis.Variational.DirectMethod
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Variational Tikhonov Regularization, Path Monotonicity, and Minimal-Norm Selection
 
 Hilbert-space variational Tikhonov regularization for proper, convex, lower-semicontinuous
 extended-real potentials $f : H \to \overline{\mathbb{R}}$, filter-based weak lower semicontinuity
-and the inner-product Radon–Riesz property, Attouch–Cominetti path inequalities, and strong
-convergence of the regularized minimizer path
+of the norm and the inner-product Radon–Riesz property, Attouch–Cominetti path inequalities, and
+strong convergence of the regularized minimizer path
 $p_\varepsilon = \mathrm{prox}_{\varepsilon^{-1} f}(0)$ as $\varepsilon \to 0^+$ to the unique
 minimal-norm minimizer $x^* \in \arg\min_H f$:
 
-1. **Filter weak lower semicontinuity and Radon–Riesz in inner product spaces**:
-   `VariationalAnalysis.le_liminf_of_tendsto_toWeakSpace`,
-   `VariationalAnalysis.le_of_tendsto_toWeakSpace_of_forall_le`,
-   `VariationalAnalysis.le_of_tendsto_toWeakSpace`,
-   `VariationalAnalysis.norm_le_of_tendsto_toWeakSpace_of_forall_norm_le`,
-   `VariationalAnalysis.norm_le_liminf_of_tendsto_toWeakSpace_filter`, and
+1. **Filter weak norm `liminf` and Radon–Riesz in inner product spaces**:
+   `VariationalAnalysis.norm_le_liminf_of_tendsto_toWeakSpace_filter` and
    `VariationalAnalysis.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`.
 2. **Tikhonov regularization objective and unique minimizer**:
    `VariationalAnalysis.tikhonovFunc` ($f_\varepsilon(x) = f(x) + \frac{\varepsilon}{2}\|x\|^2$),
@@ -54,11 +52,7 @@ minimal-norm minimizer $x^* \in \arg\min_H f$:
 
 ## Main declarations
 
-- `VariationalAnalysis.le_liminf_of_tendsto_toWeakSpace`,
-  `VariationalAnalysis.le_of_tendsto_toWeakSpace_of_forall_le`,
-  `VariationalAnalysis.le_of_tendsto_toWeakSpace`,
-  `VariationalAnalysis.norm_le_of_tendsto_toWeakSpace_of_forall_norm_le`,
-  `VariationalAnalysis.norm_le_liminf_of_tendsto_toWeakSpace_filter`,
+- `VariationalAnalysis.norm_le_liminf_of_tendsto_toWeakSpace_filter`,
   `VariationalAnalysis.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm`.
 - `VariationalAnalysis.tikhonovFunc`, `VariationalAnalysis.isStronglyConvexWith_tikhonovFunc`,
   `VariationalAnalysis.tikhonovMin`, `VariationalAnalysis.neg_smul_tikhonovMin_mem_subdifferential`,
@@ -76,6 +70,11 @@ minimal-norm minimizer $x^* \in \arg\min_H f$:
 - `VariationalAnalysis.tikhonovMin_indicator_Ici_one`,
   `VariationalAnalysis.tikhonovMin_abs_sub_one`,
   `VariationalAnalysis.two_tikhonovFunc_minimizers_twoPointIndicator`.
+
+## References
+
+* Szilárd Csaba László, *On the convergence of an inertial proximal algorithm with a Tikhonov
+  regularization term*, arXiv:2302.02115 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,91 +88,17 @@ namespace VariationalAnalysis
 
 section WeakLowerSemicontinuity
 
-/-- **Weak sequential `liminf` lower semicontinuity**: if $x_k \rightharpoonup \bar{x}$ along a
-filter $l$ in a real normed space and $f$ is epigraph-convex and norm-lower-semicontinuous, then
-$f(\bar{x}) \le \liminf_l f(x_k)$. -/
-theorem le_liminf_of_tendsto_toWeakSpace {E α : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → EReal} (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hlsc : LowerSemicontinuous f) {l : Filter α} {x : α → E} {xBar : E}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E xBar))) :
-    f xBar ≤ Filter.liminf (fun k ↦ f (x k)) l := by
-  let g : WeakSpace ℝ E → EReal := fun u ↦ f ((toWeakSpace ℝ E).symm u)
-  have hg := (TauCeti.lowerSemicontinuous_iff_weakSpace_of_convex_epigraph hconv).mp hlsc
-  have hcomp : Filter.liminf g (Filter.map (fun k ↦ toWeakSpace ℝ E (x k)) l) =
-      Filter.liminf (fun k ↦ f (x k)) l := by
-    simp [Filter.liminf, Filter.limsInf, Filter.map_map, Function.comp_def, g]
-  simpa only [g, LinearEquiv.symm_apply_apply, hcomp] using
-    (hg.le_liminf (toWeakSpace ℝ E xBar)).trans (liminf_le_liminf_of_le hx)
-
-/-- If $x_k \rightharpoonup \bar{x}$ along a nontrivial filter $l$ and $f(x_k) \le c$ eventually,
-then $f(\bar{x}) \le c$ whenever $f$ is epigraph-convex and lower semicontinuous. -/
-theorem le_of_tendsto_toWeakSpace_of_forall_le {E α : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : E → EReal}
-    (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
-    {l : Filter α} [l.NeBot] {x : α → E} {xBar : E} {c : EReal}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E xBar)))
-    (hle : ∀ᶠ k in l, f (x k) ≤ c) :
-    f xBar ≤ c :=
-  (le_liminf_of_tendsto_toWeakSpace hconv hlsc hx).trans
-    ((liminf_le_liminf hle).trans_eq (liminf_const c))
-
-/-- If $x_k \rightharpoonup \bar{x}$ and $f(x_k) \to m$ along a nontrivial filter $l$, then
-$f(\bar{x}) \le m$ whenever $f$ is epigraph-convex and lower semicontinuous. -/
-theorem le_of_tendsto_toWeakSpace {E α : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → EReal} (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hlsc : LowerSemicontinuous f) {l : Filter α} [l.NeBot] {x : α → E} {xBar : E} {m : EReal}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ E (x k)) l (𝓝 (toWeakSpace ℝ E xBar)))
-    (hm : Tendsto (f ∘ x) l (𝓝 m)) :
-    f xBar ≤ m :=
-  (le_liminf_of_tendsto_toWeakSpace hconv hlsc hx).trans_eq hm.liminf_eq
-
-/-- Weak limits preserve eventual norm bounds in a real inner product space: if
-$x_k \rightharpoonup \bar{x}$ along a nontrivial filter $l$ and $\|x_k\| \le R$ eventually, then
-$\|\bar{x}\| \le R$. -/
-theorem norm_le_of_tendsto_toWeakSpace_of_forall_norm_le {H α : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] {l : Filter α} [l.NeBot] {x : α → H} {xBar : H} {R : ℝ}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H xBar)))
-    (hR : ∀ᶠ k in l, ‖x k‖ ≤ R) :
-    ‖xBar‖ ≤ R := by
-  have hinner : Tendsto (fun k ↦ ⟪xBar, x k⟫_ℝ) l (𝓝 ⟪xBar, xBar⟫_ℝ) :=
-    (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hx) (innerSL ℝ xBar)
-  have hbound : ∀ᶠ k in l, ⟪xBar, x k⟫_ℝ ≤ R * ‖xBar‖ := by
-    filter_upwards [hR] with k hk
-    exact (real_inner_le_norm xBar (x k)).trans
-      ((mul_le_mul_of_nonneg_left hk (norm_nonneg xBar)).trans_eq (mul_comm _ _))
-  have hsq : ‖xBar‖ ^ 2 ≤ R * ‖xBar‖ := by
-    rw [← real_inner_self_eq_norm_sq]
-    exact le_of_tendsto hinner hbound
-  rcases eq_or_ne xBar 0 with rfl | hxBar
-  · obtain ⟨k, hk⟩ := hR.exists
-    rw [norm_zero]
-    exact (norm_nonneg (x k)).trans hk
-  · exact le_of_mul_le_mul_right (by simpa only [sq] using hsq) (norm_pos_iff.mpr hxBar)
-
-/-- Filter form of weak lower semicontinuity of the norm in a real inner product space under
+/-- Filter form of weak lower semicontinuity of the norm in a normed space over `𝕜` under
 `IsCoboundedUnder (· ≥ ·)`. -/
-theorem norm_le_liminf_of_tendsto_toWeakSpace_filter {H α : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] {l : Filter α} [l.NeBot] {x : α → H} {xBar : H}
-    (hx : Tendsto (fun k ↦ toWeakSpace ℝ H (x k)) l (𝓝 (toWeakSpace ℝ H xBar)))
+theorem norm_le_liminf_of_tendsto_toWeakSpace_filter {𝕜 E α : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} [l.NeBot] {x : α → E} {xBar : E}
+    (hx : Tendsto (fun k ↦ toWeakSpace 𝕜 E (x k)) l (𝓝 (toWeakSpace 𝕜 E xBar)))
     (hcobdd : IsCoboundedUnder (· ≥ ·) l (fun k ↦ ‖x k‖)) :
-    ‖xBar‖ ≤ Filter.liminf (fun k ↦ ‖x k‖) l := by
-  rcases eq_or_ne xBar 0 with rfl | hxBar
-  · rw [norm_zero]
-    exact le_liminf_of_le hcobdd (Eventually.of_forall fun k ↦ norm_nonneg (x k))
-  · have hpos : 0 < ‖xBar‖ := norm_pos_iff.mpr hxBar
-    have hinner : Tendsto (fun k ↦ ‖xBar‖⁻¹ * ⟪xBar, x k⟫_ℝ) l (𝓝 ‖xBar‖) := by
-      have h1 := ((TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hx)
-        (innerSL ℝ xBar)).const_mul ‖xBar‖⁻¹
-      simp only [innerSL_apply_apply] at h1
-      have hid : ‖xBar‖⁻¹ * ⟪xBar, xBar⟫_ℝ = ‖xBar‖ := by
-        rw [real_inner_self_eq_norm_sq, sq, ← mul_assoc, inv_mul_cancel₀ hpos.ne', one_mul]
-      rwa [hid] at h1
-    have hle : ∀ k, ‖xBar‖⁻¹ * ⟪xBar, x k⟫_ℝ ≤ ‖x k‖ := fun k ↦ by
-      calc ‖xBar‖⁻¹ * ⟪xBar, x k⟫_ℝ ≤ ‖xBar‖⁻¹ * (‖xBar‖ * ‖x k‖) :=
-            mul_le_mul_of_nonneg_left (real_inner_le_norm xBar (x k)) (inv_nonneg.mpr hpos.le)
-        _ = ‖x k‖ := by rw [← mul_assoc, inv_mul_cancel₀ hpos.ne', one_mul]
-    exact hinner.liminf_eq.symm.le.trans
-      (liminf_le_liminf (Eventually.of_forall hle) hinner.isBoundedUnder_ge hcobdd)
+    ‖xBar‖ ≤ Filter.liminf (fun k ↦ ‖x k‖) l :=
+  le_of_forall_lt_imp_le_of_dense fun a ha ↦
+    le_liminf_of_le hcobdd <|
+      (hx.eventually (TauCeti.lowerSemicontinuous_norm_comp_toWeakSpace_symm (toWeakSpace 𝕜 E xBar)
+        a (by simpa only [LinearEquiv.symm_apply_apply] using ha))).mono fun _ h ↦ h.le
 
 /-- **Radon–Riesz (Kadec–Klee) theorem in inner product spaces**: if $x_k \rightharpoonup \bar{x}$
 weakly and $\|x_k\| \to \|\bar{x}\|$, then $x_k \to \bar{x}$ strongly in norm. -/
@@ -659,14 +584,17 @@ theorem tendsto_tikhonovMin {xStar : H} (hxStar_min : IsMinOn f Set.univ xStar)
     norm_tikhonovMin_le_of_isMinOn hf hconv hlsc (hε'_pos j) hxStar_min
   have hcompact : IsCompact (toWeakSpace ℝ H '' Metric.closedBall (0 : H) ‖xStar‖) :=
     TauCeti.isCompact_toWeakSpace_closedBall
-      (TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace (H := H)) 0 ‖xStar‖
+      (TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace (F := H)) 0 ‖xStar‖
   obtain ⟨-, ⟨xBar, -, rfl⟩, τ, hτ_mono, hweak⟩ :=
     TauCeti.isSeqCompact_toWeakSpace_of_isCompact hcompact
       (x := fun j ↦ toWeakSpace ℝ H (p j))
       (fun j ↦ mem_image_of_mem _ (mem_closedBall_zero_iff.mpr (hp_norm j)))
   have hxBar_norm_le : ‖xBar‖ ≤ ‖xStar‖ :=
-    norm_le_of_tendsto_toWeakSpace_of_forall_norm_le hweak
-      (Eventually.of_forall fun m ↦ hp_norm (τ m))
+    convexOn_univ_norm.quasiconvexOn.le_of_tendsto_weak_of_frequently_le
+      ((continuous_norm.lowerSemicontinuous.lowerSemicontinuousAt xBar).lowerSemicontinuousWithinAt
+        Set.univ)
+      (Eventually.of_forall fun _ ↦ mem_univ _) hweak
+      (Eventually.of_forall fun m ↦ hp_norm (τ m)).frequently
   obtain ⟨z₀, hz₀⟩ := hf.exists_ne_top
   have hxStar_top : f xStar ≠ ⊤ := ne_top_of_le_ne_top hz₀ (isMinOn_univ_iff.mp hxStar_min z₀)
   have hfxStar_eq : f xStar = ((f xStar).toReal : EReal) :=
@@ -690,9 +618,14 @@ theorem tendsto_tikhonovMin {xStar : H} (hxStar_min : IsMinOn f Set.univ xStar)
       EReal.coe_nonneg.mpr (mul_nonneg (half_pos (hε'_pos (τ m))).le (sq_nonneg _))
     have hle := (le_add_of_nonneg_right hnonneg).trans hmin
     rwa [hfxStar_eq, ← EReal.coe_add] at hle
-  have hxBar_min : IsMinOn f Set.univ xBar :=
-    isMinOn_univ_iff.mpr fun y ↦ (le_of_tendsto_toWeakSpace hconv hlsc hweak
-      hf_lim).trans (isMinOn_univ_iff.mp hxStar_min y)
+  have hxBar_min : IsMinOn f Set.univ xBar := by
+    have hq : QuasiconvexOn ℝ Set.univ f := fun c ↦ by
+      simpa only [mem_univ, true_and] using TauCeti.convex_sublevel_of_convex_epigraph hconv c
+    have hfxBar_le : f xBar ≤ f xStar :=
+      (hq.le_liminf_of_tendsto_weak
+        ((hlsc.lowerSemicontinuousAt xBar).lowerSemicontinuousWithinAt Set.univ)
+        (Eventually.of_forall fun _ ↦ mem_univ _) hweak).trans_eq hf_lim.liminf_eq
+    exact isMinOn_univ_iff.mpr fun y ↦ hfxBar_le.trans (isMinOn_univ_iff.mp hxStar_min y)
   have hxBar_eq : xBar = xStar := by
     have hS : Convex ℝ {z : H | IsMinOn f Set.univ z} := by
       simpa only [mem_univ, true_and] using TauCeti.convex_setOf_isMinOn convex_univ hconv

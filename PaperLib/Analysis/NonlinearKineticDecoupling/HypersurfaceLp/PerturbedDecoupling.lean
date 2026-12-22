@@ -453,12 +453,12 @@ lemma gridIdx_gridCenter {m L : ℕ} (hL : 0 < L) (τ : Fin m → Fin (2 * L)) :
     gridIdx m L hL (gridCenter m L τ) = τ := by
   ext i
   have hLr : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
-  change min (2 * L - 1) ⌊(L : ℝ) * (gridCenter m L τ i + 1)⌋₊ = (τ i).1
+  change min (2 * L - 1) ⌊(L : ℝ) * (gridCenter m L τ i + 1)⌋₊ = (τ i).val
   rw [gridCenter_apply]
   have hval : (L : ℝ) * (-1 + ((τ i : ℝ) + 1 / 2) / (L : ℝ) + 1) = (τ i : ℝ) + 1 / 2 := by
     field_simp [hLr.ne']; ring
   rw [hval]
-  have hfl : ⌊(τ i : ℝ) + 1 / 2⌋₊ = (τ i).1 := by
+  have hfl : ⌊(τ i : ℝ) + 1 / 2⌋₊ = (τ i).val := by
     rw [Nat.floor_eq_iff (by positivity)]
     exact ⟨by linarith, by linarith⟩
   rw [hfl, min_eq_right]
@@ -763,7 +763,7 @@ private lemma pramanikSeeger_step_rebin {m s L M : ℕ} (hm : 1 ≤ m) (hs : s �
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne_f, Finset.card_empty]; exact Nat.zero_le _
     rcases hne_f with ⟨a₀, ha₀⟩
     have hcoord_diff : ∀ a ∈ fiber b, ∀ i : Fin m,
-        (a₀ i).1 ≤ (a i).1 + 32 * m ∧ (a i).1 ≤ (a₀ i).1 + 32 * m := by
+        (a₀ i).val ≤ (a i).val + 32 * m ∧ (a i).val ≤ (a₀ i).val + 32 * m := by
       intro a ha
       have ha_buck : a ∈ bucket := (Finset.mem_filter.mp ha).1
       have ha₀_buck : a₀ ∈ bucket := (Finset.mem_filter.mp ha₀).1
@@ -812,18 +812,18 @@ private lemma pramanikSeeger_step_rebin {m s L M : ℕ} (hm : 1 ≤ m) (hs : s �
         rw [heq, Real.norm_eq_abs, abs_mul, abs_of_pos (inv_pos.mpr hMr)] at hi
         exact le_of_mul_le_mul_right hi (inv_pos.mpr hMr)
       have habs := abs_le.mp hcoord
-      have hle1 : ((a₀ i).1 : ℝ) ≤ ((a i).1 + 32 * m : ℕ) := by push_cast; linarith
-      have hle2 : ((a i).1 : ℝ) ≤ ((a₀ i).1 + 32 * m : ℕ) := by push_cast; linarith
+      have hle1 : ((a₀ i).val : ℝ) ≤ ((a i).val + 32 * m : ℕ) := by push_cast; linarith
+      have hle2 : ((a i).val : ℝ) ≤ ((a₀ i).val + 32 * m : ℕ) := by push_cast; linarith
       exact ⟨by exact_mod_cast hle1, by exact_mod_cast hle2⟩
     let emb : (Fin m → Fin (2 * M)) → (Fin m → Fin (64 * m + 1)) := fun a i ↦
-      if hmem : a ∈ fiber b then ⟨(a i).1 + 32 * m - (a₀ i).1, by
+      if hmem : a ∈ fiber b then ⟨(a i).val + 32 * m - (a₀ i).val, by
         have := hcoord_diff a hmem i; omega⟩ else ⟨0, by omega⟩
     have hinj : Set.InjOn emb (fiber b : Set (Fin m → Fin (2 * M))) := by
       intro a₁ ha₁ a₂ ha₂ heq
       have ha₁' : a₁ ∈ fiber b := Finset.mem_coe.mp ha₁
       have ha₂' : a₂ ∈ fiber b := Finset.mem_coe.mp ha₂
       ext i
-      have h1 := congrArg (fun u : Fin m → Fin (64 * m + 1) ↦ (u i).1) heq
+      have h1 := congrArg (fun u : Fin m → Fin (64 * m + 1) ↦ (u i).val) heq
       have hd1 := hcoord_diff a₁ ha₁' i
       have hd2 := hcoord_diff a₂ ha₂' i
       simp only [emb, ha₁', ha₂', ↓reduceDIte] at h1

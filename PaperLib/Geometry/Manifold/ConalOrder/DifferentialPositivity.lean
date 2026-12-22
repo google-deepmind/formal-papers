@@ -46,6 +46,11 @@ section-free local interior rays.
   `Manifold.exists_monotone_approx_of_nowhereVanishingSection`,
   `Manifold.IsStronglyDiffPositive.exists_monotone_approx_conalSLe`,
   `Manifold.exists_conalSLe_seq_tendsto`.
+
+## References
+
+* Lin Niu, Yi Wang, *Generic behavior of differentially positive systems on a globally orderable
+  Riemannian manifold*, arXiv:2405.11434 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -618,13 +623,13 @@ private lemma conalSLe_extChartAt_symm_of_segment [IsManifold I 1 M] [I.Boundary
 
 private lemma subsingleton_eq_of_continuousOn (I : ModelWithCorners ℝ E H) [Subsingleton E]
     {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b) (hγ : ContinuousOn γ (Icc a b)) : γ a = γ b := by
-  have hloc : ∀ t : Icc a b, ∃ U ∈ 𝓝 t, ∀ s ∈ U, γ s.1 = γ t.1 := fun t ↦ by
-    let e := extChartAt I (γ t.1)
+  have hloc : ∀ t : Icc a b, ∃ U ∈ 𝓝 t, ∀ s ∈ U, γ s.val = γ t.val := fun t ↦ by
+    let e := extChartAt I (γ t.val)
     have hpre : (γ ∘ Subtype.val) ⁻¹' e.source ∈ 𝓝 t :=
-      (hγ.comp_continuous continuous_subtype_val fun s ↦ s.2).continuousAt.preimage_mem_nhds
-        ((isOpen_extChartAt_source (γ t.1)).mem_nhds (mem_extChartAt_source (γ t.1)))
-    exact ⟨_, hpre, fun s hs ↦ e.injOn hs (mem_extChartAt_source (γ t.1)) (Subsingleton.elim _ _)⟩
-  let S : Set (Icc a b) := {t | γ t.1 = γ a}
+      (hγ.comp_continuous continuous_subtypeVal fun s ↦ s.property).continuousAt.preimage_mem_nhds
+        ((isOpen_extChartAt_source (γ t.val)).mem_nhds (mem_extChartAt_source (γ t.val)))
+    exact ⟨_, hpre, fun s hs ↦ e.injOn hs (mem_extChartAt_source (γ t.val)) (Subsingleton.elim _ _)⟩
+  let S : Set (Icc a b) := {t | γ t.val = γ a}
   have hopen : IsOpen S := isOpen_iff_mem_nhds.mpr fun t ht ↦ by
     obtain ⟨U, hU, hconst⟩ := hloc t
     filter_upwards [hU] with s hs using (hconst s hs).trans ht
@@ -910,13 +915,14 @@ theorem IsStrictlyConePreservingMap.eq_or_conalSLe_map [FiniteDimensional ℝ E]
     choose U_z ρ₂ δ_op W₀ hUz_open hz_mem_Uz hρ₂ hδ_op hW₀_open hW₀_conv hW₀_pos
       hUz_src hρ₂_tgt hmaps hdf_W₀ hW₀_int using hlocal
     have hrad_s : ∀ s : Icc a b, ∃ r > 0,
-        MapsTo γ (Icc a b ∩ ball s.1 r) (U_z (γ s.1)) := fun s ↦ by
-      have hnhds := (hpiece.continuousOn s.1 s.2) ((hUz_open (γ s.1)).mem_nhds (hz_mem_Uz (γ s.1)))
+        MapsTo γ (Icc a b ∩ ball s.val r) (U_z (γ s.val)) := fun s ↦ by
+      have hnhds := (hpiece.continuousOn s.val s.property) ((hUz_open (γ s.val)).mem_nhds
+          (hz_mem_Uz (γ s.val)))
       obtain ⟨r, hr, hsub⟩ := Metric.mem_nhdsWithin_iff.mp hnhds
       exact ⟨r, hr, fun t ⟨ht_Icc, ht_ball⟩ ↦ hsub ⟨ht_ball, ht_Icc⟩⟩
     choose r_s hr_s hmaps_s using hrad_s
     obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-      (c := fun s : Icc a b ↦ ball s.1 (r_s s)) (fun _ ↦ isOpen_ball)
+      (c := fun s : Icc a b ↦ ball s.val (r_s s)) (fun _ ↦ isOpen_ball)
       fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, mem_ball_self (hr_s ⟨t, ht⟩)⟩
     obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((b - a) / δ)
     let N : ℕ := N₀ + 1
@@ -952,7 +958,7 @@ theorem IsStrictlyConePreservingMap.eq_or_conalSLe_map [FiniteDimensional ℝ E]
         exact ⟨by linarith [hx₁.1, hx₂.2, hvu_eq, hstep_lt],
           by linarith [hx₁.2, hx₂.1, hvu_eq, hstep_lt]⟩
       obtain ⟨s_idx, hs_sub⟩ := hleb u (hsub_Icc (left_mem_Icc.mpr huv.le))
-      let z₀ := γ s_idx.1
+      let z₀ := γ s_idx.val
       have hγ_Uz : ∀ s ∈ Icc u v, γ s ∈ U_z z₀ := fun s hs ↦
         hmaps_s s_idx ⟨hsub_Icc hs, hs_sub (hdiam s hs u (left_mem_Icc.mpr huv.le))⟩
       let tr₁ := trivializationAt E (TangentSpace I) z₀
@@ -1152,7 +1158,7 @@ theorem ConalLe.of_isMIntegralCurveOn [IsManifold I 2 M] [I.Boundaryless] {C : C
     (hγ : IsMIntegralCurveOn γ X J) {s t : ℝ} (hsub : Icc s t ⊆ J) (hst : s < t) :
     ConalLe C (γ s) (γ t) := by
   have hγ_c2 : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ (Icc s t) :=
-    contMDiffOn_two_of_isMIntegralCurveOn (uniqueDiffOn_Icc hst) (hγ.mono hsub)
+    contMDiffOn_two_of_isMIntegralCurveOn (hγ.mono hsub)
       fun _ _ ↦ hX_reg.contMDiffAt
   refine (conalLe_iff_exists_isConalCurveOn hsolid).mpr
     ⟨s, t, γ, hst, IsConalCurveOn.of_contMDiffOn hst (hγ_c2.of_le one_le_two) fun r hr ↦ ?_,

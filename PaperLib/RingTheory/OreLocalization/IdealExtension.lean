@@ -55,6 +55,11 @@ Building on `PaperLib.RingTheory.OreLocalization.DenominatorSet`,
 - `OreLocalization.isDenominatorSet_powers_two_zmod6`,
   `OreLocalization.leftAssocIdeal_powers_two_zmod6_eq_span_three`,
   `OreLocalization.mapLeftIdeal_span_two_matrix_int_isTwoSided_ne_top`.
+
+## References
+
+* Volodymur Bavula, *The minimal primes of localizations of rings*, arXiv:2312.17299 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,12 +75,12 @@ variable {R : Type*} [Ring R]
 /-- Existential membership characterization of `leftTorsionSet` over elements of `S`. -/
 theorem mem_leftTorsionSet_iff_exists_mem {S : Submonoid R} {r : R} :
     r ∈ leftTorsionSet S ↔ ∃ s ∈ S, s * r = 0 :=
-  ⟨fun ⟨s, hs⟩ ↦ ⟨s.1, s.2, hs⟩, fun ⟨s, hs, hsr⟩ ↦ ⟨⟨s, hs⟩, hsr⟩⟩
+  ⟨fun ⟨s, hs⟩ ↦ ⟨s.val, s.property, hs⟩, fun ⟨s, hs, hsr⟩ ↦ ⟨⟨s, hs⟩, hsr⟩⟩
 
 /-- Existential membership characterization of `rightTorsionSet` over elements of `S`. -/
 theorem mem_rightTorsionSet_iff_exists_mem {S : Submonoid R} {r : R} :
     r ∈ rightTorsionSet S ↔ ∃ s ∈ S, r * s = 0 :=
-  ⟨fun ⟨s, hs⟩ ↦ ⟨s.1, s.2, hs⟩, fun ⟨s, hs, hrs⟩ ↦ ⟨⟨s, hs⟩, hrs⟩⟩
+  ⟨fun ⟨s, hs⟩ ↦ ⟨s.val, s.property, hs⟩, fun ⟨s, hs, hrs⟩ ↦ ⟨⟨s, hs⟩, hrs⟩⟩
 
 /-- A fraction $r /_{\mathrm{o}} 1 \in R[S^{-1}]$ vanishes if and only if
 $r \in \mathrm{leftTorsionSet}(S)$. -/
@@ -190,8 +195,8 @@ two-sided Ore set in $R^{\mathrm{op}}$. -/
 lemma op (hS : IsTwoSidedOreSet S) : IsTwoSidedOreSet S.op := by
   refine ⟨isRightOreSet_iff_isLeftOreSet_mulOpposite.mp hS.2, hS.1.1,
     satisfiesRightOre_iff.mpr fun a s ↦ ?_⟩
-  obtain ⟨a', s', heq⟩ := (satisfiesLeftOre_iff.mp hS.1.2) a.unop ⟨s.1.unop, s.2⟩
-  exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, s'.2⟩,
+  obtain ⟨a', s', heq⟩ := (satisfiesLeftOre_iff.mp hS.1.2) a.unop ⟨s.val.unop, s.property⟩
+  exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val, s'.property⟩,
     MulOpposite.unop_injective (by simpa using heq)⟩
 
 end IsTwoSidedOreSet
@@ -202,9 +207,9 @@ theorem isTwoSidedOreSet_of_forall_isNormalElement {S : Submonoid R} (h0 : (0 : 
     (hnorm : ∀ s ∈ S, Ring.IsNormalElement s) : IsTwoSidedOreSet S := by
   refine ⟨⟨h0, satisfiesLeftOre_iff.mpr fun a s ↦ ?_⟩,
     ⟨h0, satisfiesRightOre_iff.mpr fun a s ↦ ?_⟩⟩
-  · obtain ⟨b, hb⟩ := (hnorm s.1 s.2).1 a
+  · obtain ⟨b, hb⟩ := (hnorm s.val s.property).1 a
     exact ⟨b, s, hb⟩
-  · obtain ⟨c, hc⟩ := (hnorm s.1 s.2).2 a
+  · obtain ⟨c, hc⟩ := (hnorm s.val s.property).2 a
     exact ⟨c, s, hc⟩
 
 /-- Every left denominator set is a left Ore set. -/
@@ -227,14 +232,14 @@ $t \in S$ with $t r = 0$. -/
 theorem IsLeftDenominatorSet.right_cancel_zero {S : Submonoid R} (hS : IsLeftDenominatorSet S)
     {r s : R} (hs : s ∈ S) (hrs : r * s = 0) : ∃ t ∈ S, t * r = 0 := by
   obtain ⟨t, htr⟩ := hS.rightTorsionSet_subset ⟨⟨s, hs⟩, hrs⟩
-  exact ⟨t.1, t.2, htr⟩
+  exact ⟨t.val, t.property, htr⟩
 
 /-- For any left Ore set $S \subseteq R$, `leftAssocIdeal` is disjoint from $S$. -/
 theorem disjoint_leftAssocIdeal {S : Submonoid R} (hS : IsLeftOreSet S) :
     Disjoint (leftAssocIdeal hS.satisfiesLeftOre : Set R) (S : Set R) := by
   refine Set.disjoint_left.mpr fun s hsI hsS ↦ ?_
   obtain ⟨t, hts⟩ := (mem_leftAssocIdeal_iff hS.satisfiesLeftOre).mp hsI
-  have hmem : (t : R) * s ∈ S := S.mul_mem t.2 hsS
+  have hmem : (t : R) * s ∈ S := S.mul_mem t.property hsS
   rw [hts] at hmem
   exact hS.zero_notMem hmem
 
@@ -257,7 +262,7 @@ theorem IsLeftDenominatorSet.leftAssocIdeal_eq_bot_iff_isRegularSubmonoid {S : S
       Set.mem_singleton_iff]
   · ext r
     rw [mem_leftAssocIdeal_iff, TwoSidedIdeal.mem_bot, mem_leftTorsionSet_iff]
-    exact ⟨fun ⟨s, hsr⟩ ↦ (mem_nonZeroDivisors_iff.mp (hreg s.2)).1 r hsr,
+    exact ⟨fun ⟨s, hsr⟩ ↦ (mem_nonZeroDivisors_iff.mp (hreg s.property)).1 r hsr,
       fun hr ↦ ⟨1, by simp [hr]⟩⟩
 
 /-- Over a nontrivial ring $R$, any regular submonoid satisfying the left Ore condition is a left
@@ -268,7 +273,7 @@ theorem isLeftDenominatorSet_of_isRegularSubmonoid_and_satisfiesLeftOre [Nontriv
   refine ⟨fun h0 ↦ one_ne_zero ((mem_nonZeroDivisors_iff.mp (hreg h0)).1 1 (zero_mul 1)), hore,
     fun r ⟨s, hrs⟩ ↦ ⟨1, ?_⟩⟩
   rw [OneMemClass.coe_one, one_mul]
-  exact (mem_nonZeroDivisors_iff.mp (hreg s.2)).2 r hrs
+  exact (mem_nonZeroDivisors_iff.mp (hreg s.property)).2 r hrs
 
 end OreSetsAndTorsionCompanions
 
@@ -308,13 +313,13 @@ theorem IsLeftOreSet.map_quotient {S : Submonoid R} (hS : IsLeftOreSet S) {b : T
     rcases Submonoid.mem_map.mp h0 with ⟨s, hs, hs0⟩
     rw [TwoSidedIdeal.Quotient.coe_mkRingHom, TwoSidedIdeal.Quotient.eq_zero_iff_mem] at hs0
     exact Set.disjoint_left.mp hdisj hs0 hs
-  · rcases Submonoid.mem_map.mp sbar.2 with ⟨s, hs, hseq⟩
+  · rcases Submonoid.mem_map.mp sbar.property with ⟨s, hs, hseq⟩
     obtain ⟨r, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective b q
     obtain ⟨r', s', heq⟩ := (satisfiesLeftOre_iff.mp hS.satisfiesLeftOre) r ⟨s, hs⟩
     refine ⟨TwoSidedIdeal.Quotient.mk b r',
-      ⟨TwoSidedIdeal.Quotient.mkRingHom b s'.1, Submonoid.mem_map_of_mem _ s'.2⟩, ?_⟩
-    change TwoSidedIdeal.Quotient.mkRingHom b s'.1 * TwoSidedIdeal.Quotient.mk b r =
-      TwoSidedIdeal.Quotient.mk b r' * sbar.1
+      ⟨TwoSidedIdeal.Quotient.mkRingHom b s'.val, Submonoid.mem_map_of_mem _ s'.property⟩, ?_⟩
+    change TwoSidedIdeal.Quotient.mkRingHom b s'.val * TwoSidedIdeal.Quotient.mk b r =
+      TwoSidedIdeal.Quotient.mk b r' * sbar.val
     rw [← hseq, TwoSidedIdeal.Quotient.coe_mkRingHom, ← map_mul, ← map_mul, heq]
 
 /-- For any left denominator set $S \subseteq R$, the image $\bar{S}$ of $S$ modulo
@@ -358,7 +363,7 @@ theorem IsLeftDenominatorSet.map_quotient_leftAssocIdeal_isLeftDenominatorSet {S
     hS.map_quotient_leftAssocIdeal_isRegularSubmonoid hOre.satisfiesLeftOre
 
 private noncomputable def oreLiftOfUnits {A B : Type*} [Ring A] [Ring B] {S : Submonoid A}
-    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.1)) : A[S⁻¹] →+* B :=
+    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.val)) : A[S⁻¹] →+* B :=
   universalHom f
     { toFun := fun s ↦ (hf s).unit
       map_one' := Units.ext (by rw [Units.val_one, (hf 1).unit_spec, OneMemClass.coe_one, map_one])
@@ -368,12 +373,12 @@ private noncomputable def oreLiftOfUnits {A B : Type*} [Ring A] [Ring B] {S : Su
     fun s ↦ (hf s).unit_spec.symm
 
 private lemma oreLiftOfUnits_numeratorRingHom {A B : Type*} [Ring A] [Ring B] {S : Submonoid A}
-    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.1)) (a : A) :
+    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (a : A) :
     oreLiftOfUnits f hf (numeratorRingHom (S := S) a) = f a :=
   universalHom_commutes _ _ _
 
 private lemma oreLiftOfUnits_oreDiv {A B : Type*} [Ring A] [Ring B] {S : Submonoid A}
-    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.1)) (a : A) (s : S) :
+    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (a : A) (s : S) :
     oreLiftOfUnits f hf (a /ₒ s) = ↑(hf s).unit⁻¹ * f a :=
   rfl
 
@@ -406,16 +411,16 @@ noncomputable def IsLeftDenominatorSet.quotientEquiv {S : Submonoid R}
   let π := TwoSidedIdeal.Quotient.mkRingHom a
   let Sbar := S.map π
   let _ : OreSet Sbar := hS.map_quotient_leftAssocIdeal_isLeftDenominatorSet.oreSet
-  have hunitS : ∀ s : S, IsUnit (((numeratorRingHom (S := Sbar)).comp π) s.1) := fun s ↦ by
+  have hunitS : ∀ s : S, IsUnit (((numeratorRingHom (S := Sbar)).comp π) s.val) := fun s ↦ by
     rw [RingHom.comp_apply]
-    exact (numeratorUnit (S := Sbar) ⟨π s.1, Submonoid.mem_map_of_mem π s.2⟩).isUnit
+    exact (numeratorUnit (S := Sbar) ⟨π s.val, Submonoid.mem_map_of_mem π s.property⟩).isUnit
   let toFun : R[S⁻¹] →+* (R ⧸ a)[Sbar⁻¹] :=
     oreLiftOfUnits ((numeratorRingHom (S := Sbar)).comp π) hunitS
   let f₀ : R ⧸ a →+* R[S⁻¹] :=
     quotientLiftRingHom a (numeratorRingHom (S := S)) fun r hr ↦
       numeratorRingHom_eq_zero_iff.mpr ((mem_leftAssocIdeal_iff _).mp hr)
-  have hunitSbar : ∀ sbar : Sbar, IsUnit (f₀ sbar.1) := fun sbar ↦ by
-    rcases Submonoid.mem_map.mp sbar.2 with ⟨s, hs, hseq⟩
+  have hunitSbar : ∀ sbar : Sbar, IsUnit (f₀ sbar.val) := fun sbar ↦ by
+    rcases Submonoid.mem_map.mp sbar.property with ⟨s, hs, hseq⟩
     rw [← hseq, quotientLiftRingHom_mkRingHom]
     exact (numeratorUnit (S := S) ⟨s, hs⟩).isUnit
   let invFun : (R ⧸ a)[Sbar⁻¹] →+* R[S⁻¹] := oreLiftOfUnits f₀ hunitSbar
@@ -476,13 +481,13 @@ noncomputable def IsDenominatorSet.leftRightEquiv {S : Submonoid R} (hS : IsDeno
       map_zero' := by rw [MulOpposite.op_zero, map_zero, MulOpposite.op_zero]
       map_add' := fun x y ↦ by
         rw [MulOpposite.op_add, map_add, MulOpposite.op_add] }
-  have hunitR : ∀ s : S, IsUnit (numR s.1) := fun s ↦
-    (numeratorUnit (S := S.op) ⟨MulOpposite.op s.1, s.2⟩).isUnit.op
+  have hunitR : ∀ s : S, IsUnit (numR s.val) := fun s ↦
+    (numeratorUnit (S := S.op) ⟨MulOpposite.op s.val, s.property⟩).isUnit.op
   let toFun : R[S⁻¹] →+* (Rᵐᵒᵖ[S.op⁻¹])ᵐᵒᵖ := oreLiftOfUnits numR hunitR
   let numL_op : Rᵐᵒᵖ →+* (R[S⁻¹])ᵐᵒᵖ := (numeratorRingHom (S := S)).op
-  have hunitL_op : ∀ s : S.op, IsUnit (numL_op s.1) := fun s ↦ by
-    change IsUnit (MulOpposite.op (numeratorRingHom (S := S) s.1.unop))
-    exact (numeratorUnit (S := S) ⟨s.1.unop, s.2⟩).isUnit.op
+  have hunitL_op : ∀ s : S.op, IsUnit (numL_op s.val) := fun s ↦ by
+    change IsUnit (MulOpposite.op (numeratorRingHom (S := S) s.val.unop))
+    exact (numeratorUnit (S := S) ⟨s.val.unop, s.property⟩).isUnit.op
   let invOp : Rᵐᵒᵖ[S.op⁻¹] →+* (R[S⁻¹])ᵐᵒᵖ := oreLiftOfUnits numL_op hunitL_op
   let invFun : (Rᵐᵒᵖ[S.op⁻¹])ᵐᵒᵖ →+* R[S⁻¹] :=
     { toFun := fun q ↦ (invOp q.unop).unop
@@ -586,7 +591,7 @@ theorem mem_comap_mapLeftIdeal_iff (S : Submonoid R) [OreSet S] (L : Ideal R) {r
         numeratorRingHom_apply, sub_self]
     obtain ⟨t, ht⟩ := numeratorRingHom_eq_zero_iff.mp hzero
     rw [mul_sub, sub_eq_zero, ← mul_assoc] at ht
-    exact ⟨(t * s : S).1, (t * s).2, ht.symm ▸ L.mul_mem_left (t : R) ha⟩
+    exact ⟨(t * s : S).val, (t * s).property, ht.symm ▸ L.mul_mem_left (t : R) ha⟩
   · refine ⟨s * r, ⟨s, hs⟩, hsr, ?_⟩
     refine (numeratorUnit (S := S) ⟨s, hs⟩).isUnit.mul_left_cancel ?_
     change numeratorRingHom (S := S) s * numeratorRingHom (S := S) r =
@@ -907,9 +912,9 @@ noncomputable def quotientMapTwoSidedIdealEquiv {S : Submonoid R} [OreSet S]
   let Sbar := S.map π
   let _ : OreSet Sbar := hDen.oreSet
   let J := mapTwoSidedIdeal S I hI
-  have hunitS : ∀ s : S, IsUnit (((numeratorRingHom (S := Sbar)).comp π) s.1) := fun s ↦ by
+  have hunitS : ∀ s : S, IsUnit (((numeratorRingHom (S := Sbar)).comp π) s.val) := fun s ↦ by
     rw [RingHom.comp_apply]
-    exact (numeratorUnit (S := Sbar) ⟨π s.1, Submonoid.mem_map_of_mem π s.2⟩).isUnit
+    exact (numeratorUnit (S := Sbar) ⟨π s.val, Submonoid.mem_map_of_mem π s.property⟩).isUnit
   let φ₀ : R[S⁻¹] →+* (R ⧸ I)[Sbar⁻¹] :=
     oreLiftOfUnits ((numeratorRingHom (S := Sbar)).comp π) hunitS
   have hφ₀_ker : ∀ w ∈ J, φ₀ w = 0 := by
@@ -928,8 +933,8 @@ noncomputable def quotientMapTwoSidedIdealEquiv {S : Submonoid R} [OreSet S]
     rw [TwoSidedIdeal.Quotient.coe_mkRingHom, TwoSidedIdeal.Quotient.eq_zero_iff_mem]
     exact (mem_mapTwoSidedIdeal_iff S I hI).mpr ⟨a, 1, ha, rfl⟩
   let ψ₀ : R ⧸ I →+* (R[S⁻¹] ⧸ J) := quotientLiftRingHom I ψ₀_raw hψ₀_ker
-  have hunitSbar : ∀ sbar : Sbar, IsUnit (ψ₀ sbar.1) := fun sbar ↦ by
-    rcases Submonoid.mem_map.mp sbar.2 with ⟨s, hs, hseq⟩
+  have hunitSbar : ∀ sbar : Sbar, IsUnit (ψ₀ sbar.val) := fun sbar ↦ by
+    rcases Submonoid.mem_map.mp sbar.property with ⟨s, hs, hseq⟩
     rw [← hseq]
     dsimp only [ψ₀, ψ₀_raw]
     rw [quotientLiftRingHom_mkRingHom, RingHom.comp_apply]
@@ -991,16 +996,17 @@ theorem quotientMapTwoSidedIdealEquiv_symm_oreDiv {S : Submonoid R} [OreSet S]
     (quotientMapTwoSidedIdealEquiv I hI hDen).symm
         (@OreLocalization.oreDiv (R ⧸ I) _ (S.map (TwoSidedIdeal.Quotient.mkRingHom I))
           hDen.oreSet (R ⧸ I) _ (TwoSidedIdeal.Quotient.mk I r)
-          ⟨TwoSidedIdeal.Quotient.mk I s.1,
-            Submonoid.mem_map.mpr ⟨s.1, s.2,
-              congr_fun (TwoSidedIdeal.Quotient.coe_mkRingHom I) s.1⟩⟩) =
+          ⟨TwoSidedIdeal.Quotient.mk I s.val,
+            Submonoid.mem_map.mpr ⟨s.val, s.property,
+              congr_fun (TwoSidedIdeal.Quotient.coe_mkRingHom I) s.val⟩⟩) =
       TwoSidedIdeal.Quotient.mk (mapTwoSidedIdeal S I hI) (r /ₒ s) := by
   let Sbar := S.map (TwoSidedIdeal.Quotient.mkRingHom I)
   let _ : OreSet Sbar := hDen.oreSet
   apply (quotientMapTwoSidedIdealEquiv I hI hDen).injective
   rw [RingEquiv.apply_symm_apply]
-  let sbar : Sbar := ⟨TwoSidedIdeal.Quotient.mk I s.1,
-    Submonoid.mem_map.mpr ⟨s.1, s.2, congr_fun (TwoSidedIdeal.Quotient.coe_mkRingHom I) s.1⟩⟩
+  let sbar : Sbar := ⟨TwoSidedIdeal.Quotient.mk I s.val,
+    Submonoid.mem_map.mpr ⟨s.val, s.property, congr_fun
+        (TwoSidedIdeal.Quotient.coe_mkRingHom I) s.val⟩⟩
   refine (numeratorUnit (S := Sbar) sbar).isUnit.mul_left_cancel ?_
   change numeratorRingHom (S := Sbar) (sbar : R ⧸ I) *
       ((TwoSidedIdeal.Quotient.mk I r) /ₒ sbar) =
@@ -1009,9 +1015,9 @@ theorem quotientMapTwoSidedIdealEquiv_symm_oreDiv {S : Submonoid R} [OreSet S]
         (TwoSidedIdeal.Quotient.mk (mapTwoSidedIdeal S I hI) (r /ₒ s))
   have h1 : numeratorRingHom (S := Sbar) (sbar : R ⧸ I) =
       quotientMapTwoSidedIdealEquiv I hI hDen
-        (TwoSidedIdeal.Quotient.mk (mapTwoSidedIdeal S I hI) (numeratorRingHom (S := S) s.1)) :=
-    (quotientMapTwoSidedIdealEquiv_mk_numeratorRingHom I hI hDen s.1).symm
-  have hcancel_R : numeratorRingHom (S := S) s.1 * (r /ₒ s) = numeratorRingHom (S := S) r := by
+        (TwoSidedIdeal.Quotient.mk (mapTwoSidedIdeal S I hI) (numeratorRingHom (S := S) s.val)) :=
+    (quotientMapTwoSidedIdealEquiv_mk_numeratorRingHom I hI hDen s.val).symm
+  have hcancel_R : numeratorRingHom (S := S) s.val * (r /ₒ s) = numeratorRingHom (S := S) r := by
     rw [numeratorRingHom_apply, numeratorRingHom_apply, OreLocalization.mul_cancel]
   have hcancel_Q : numeratorRingHom (S := Sbar) (sbar : R ⧸ I) *
       ((TwoSidedIdeal.Quotient.mk I r) /ₒ sbar) =
@@ -1130,7 +1136,8 @@ theorem mapLeftIdeal_span_two_matrix_int_isTwoSided_ne_top :
       rw [hz3_pow n, mul_smul_comm, mul_one, Matrix.smul_apply, Matrix.zero_apply,
         zsmul_eq_mul] at hij
       exact (mul_eq_zero.mp hij).resolve_left h3ne
-  have hore : SatisfiesLeftOre S := satisfiesLeftOre_iff.mpr fun A s ↦ ⟨A, s, hS_comm s.1 s.2 A⟩
+  have hore : SatisfiesLeftOre S :=
+      satisfiesLeftOre_iff.mpr fun A s ↦ ⟨A, s, hS_comm s.val s.property A⟩
   let _ : OreSet S := oreSetOfRegularAndLeftOre hreg hore
   refine ⟨inferInstance, ?_, ?_⟩
   · rw [mapLeftIdeal_isTwoSided_iff]
@@ -1138,7 +1145,7 @@ theorem mapLeftIdeal_span_two_matrix_int_isTwoSided_ne_top :
     have hcomm_inv : (x /ₒ (1 : S)) * ((1 : Matrix (Fin 2) (Fin 2) ℤ) /ₒ s) = x /ₒ s := by
       refine (numeratorUnit (S := S) s).isUnit.mul_left_cancel ?_
       have hxs : (s : Matrix (Fin 2) (Fin 2) ℤ) * x = x * (s : Matrix (Fin 2) (Fin 2) ℤ) :=
-        hS_comm s.1 s.2 x
+        hS_comm s.val s.property x
       change numeratorRingHom (S := S) (s : Matrix (Fin 2) (Fin 2) ℤ) *
           ((x /ₒ (1 : S)) * ((1 : Matrix (Fin 2) (Fin 2) ℤ) /ₒ s)) =
         numeratorRingHom (S := S) (s : Matrix (Fin 2) (Fin 2) ℤ) * (x /ₒ s)

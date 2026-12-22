@@ -757,9 +757,9 @@ theorem ConditionallyIIDWith.memLp_condDirectingMean {μ : Measure Ω} {X : ℕ 
   have hid : MemLp (id : ℝ → ℝ) 2 (μ.bind fun ω ↦ (ν ω : Measure ℝ)) := by
     rw [← MixedIIDWith.map_coord_eq_bind hm 0]
     exact (memLp_map_measure_iff aestronglyMeasurable_id (hm.aemeasurable 0)).mpr hX
-  exact TauCeti.Probability.memLp_integral_bind
-    (measurable_subtype_coe.comp hm.measurable_mixingRepresentative)
-    (.of_forall fun _ ↦ inferInstance) hid
+  exact Measure.memLp_integral_bind (by norm_num) (c := 1)
+    (measurable_subtypeVal.comp hm.measurable_mixingRepresentative).aemeasurable
+    (.of_forall fun _ ↦ by simp) hid
 
 /-- If `X` is conditionally i.i.d. with directing measure `ν` and `X 0` is integrable under `μ`,
 then `∫ ω, condDirectingMean ν ω ∂μ = μ[X 0]`. -/
@@ -773,7 +773,7 @@ theorem ConditionallyIIDWith.integral_condDirectingMean {μ : Measure Ω} {X : �
     rw [← hmap]
     exact (integrable_map_measure aestronglyMeasurable_id (hm.aemeasurable 0)).mpr hX
   have hK : AEMeasurable (fun ω ↦ (ν ω : Measure ℝ)) μ :=
-    (measurable_subtype_coe.comp hm.measurable_mixingRepresentative).aemeasurable
+    (measurable_subtypeVal.comp hm.measurable_mixingRepresentative).aemeasurable
   have hint := (Measure.integral_bind hK hid).symm
   rwa [← hmap, integral_map (hm.aemeasurable 0) aestronglyMeasurable_id] at hint
 
@@ -811,8 +811,8 @@ theorem ConditionallyIIDWith.covariance_eq_variance_condDirectingMean
     rw [← hblock]
     exact (memLp_map_measure_iff
       (measurable_pi_apply (a := (1 : Fin 2))).aestronglyMeasurable hΦ).mpr (hXk j)
-  have hcov_bind := TauCeti.Probability.covariance_bind hK (.of_forall fun _ ↦ inferInstance)
-    he0 he1
+  have hcov_bind := TauCeti.Probability.covariance_bind hK.aemeasurable
+    (.of_forall fun _ ↦ inferInstance) he0 he1
   have hcov_map : cov[e0, e1; μ.bind K] = cov[X i, X j; μ] := by
     rw [← hblock]
     exact covariance_map (X := e0) (Y := e1)
@@ -820,8 +820,10 @@ theorem ConditionallyIIDWith.covariance_eq_variance_condDirectingMean
       (measurable_pi_apply (a := (1 : Fin 2))).aestronglyMeasurable hΦ
   have h01 : (0 : Fin 2) ≠ 1 := fun h01 ↦ absurd (congrArg Fin.val h01) (by norm_num)
   have h0 : ∫ ω, cov[e0, e1; K ω] ∂μ = 0 := by
-    obtain ⟨he0_ae, _⟩ := (Measure.memLp_two_bind_iff hK he0.aestronglyMeasurable).mp he0
-    obtain ⟨he1_ae, _⟩ := (Measure.memLp_two_bind_iff hK he1.aestronglyMeasurable).mp he1
+    obtain ⟨he0_ae, _⟩ :=
+      (Measure.memLp_two_bind_iff hK.aemeasurable he0.aestronglyMeasurable).mp he0
+    obtain ⟨he1_ae, _⟩ :=
+      (Measure.memLp_two_bind_iff hK.aemeasurable he1.aestronglyMeasurable).mp he1
     refine integral_eq_zero_of_ae ((he0_ae.and he1_ae).mono fun ω ⟨h0ω, h1ω⟩ ↦ ?_)
     have hindep : e0 ⟂ᵢ[K ω] e1 := by
       have hpi : K ω = Measure.pi fun _ : Fin 2 ↦ (ν ω : Measure ℝ) :=

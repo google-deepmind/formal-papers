@@ -10,7 +10,11 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 
 /-!
@@ -31,6 +35,11 @@ every bounded pseudoconvex open set $\Omega \subseteq \mathbb{C}^n$ with $C^\inf
   $-1 \le \tilde{r} < 0$ on $\Omega$, $\mathrm{Re}\,\mathcal{L}_{\tilde{r}} \ge 0$ on
   $\Omega$, and compact sublevel sets $\{z \in \Omega \mid \tilde{r}(z) \le -c\}$ for every
   $c > 0$.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,22 +117,23 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
     · exact fun x hx ↦ (hball (Metric.closedBall_subset_ball (half_lt_self hr) hx)).1
     · exact fun x hx ↦ (hball (Metric.closedBall_subset_ball (half_lt_self hr) hx)).2
   choose U ρ_loc r hr_pos hr_sub hρ_def hr_grad using hloc
-  let ballHalf (p : frontier Ω) : Set E := Metric.ball p.1 (r p.1 p.2 / 2)
+  let ballHalf (p : frontier Ω) : Set E := Metric.ball p.val (r p.val p.property / 2)
   have hcov : frontier Ω ⊆ ⋃ p : frontier Ω, ballHalf p := fun p hp ↦
     mem_iUnion.2 ⟨⟨p, hp⟩, Metric.mem_ball_self (half_pos (hr_pos p hp))⟩
   obtain ⟨s, hs⟩ := hK.elim_finite_subcover ballHalf (fun _ ↦ isOpen_ball) hcov
-  let bump (p : frontier Ω) : ContDiffBump p.1 :=
-    ⟨r p.1 p.2 / 2, r p.1 p.2, half_pos (hr_pos p.1 p.2), half_lt_self (hr_pos p.1 p.2)⟩
+  let bump (p : frontier Ω) : ContDiffBump p.val :=
+    ⟨r p.val p.property / 2, r p.val p.property, half_pos (hr_pos p.val p.property), half_lt_self
+        (hr_pos p.val p.property)⟩
   have hts_sub (p : frontier Ω) :
-      tsupport (bump p : E → ℝ) ⊆ Metric.closedBall p.1 (r p.1 p.2) := by
+      tsupport (bump p : E → ℝ) ⊆ Metric.closedBall p.val (r p.val p.property) := by
     refine closure_minimal (fun x hx ↦ ?_) Metric.isClosed_closedBall
     rw [(bump p).support_eq] at hx
     exact Metric.ball_subset_closedBall hx
-  let term (p : frontier Ω) (x : E) : ℝ := bump p x * ρ_loc p.1 p.2 x
+  let term (p : frontier Ω) (x : E) : ℝ := bump p x * ρ_loc p.val p.property x
   let ρ : E → ℝ := fun x ↦ ∑ p ∈ s, term p x
   have hterm_cd (p : frontier Ω) : ContDiff ℝ ∞ (term p) :=
-    contDiff_mul_of_tsupport_subset (hρ_def p.1 p.2).1 (bump p).contDiff
-      (hρ_def p.1 p.2).2.2.1 ((hts_sub p).trans (hr_sub p.1 p.2))
+    contDiff_mul_of_tsupport_subset (hρ_def p.val p.property).1 (bump p).contDiff
+      (hρ_def p.val p.property).2.2.1 ((hts_sub p).trans (hr_sub p.val p.property))
   have hρ_cd : ContDiff ℝ ∞ ρ := ContDiff.sum fun p _ ↦ hterm_cd p
   let V₀ : Set E := ⋃ p ∈ s, ballHalf p
   have hV₀_open : IsOpen V₀ := isOpen_biUnion fun _ _ ↦ isOpen_ball
@@ -132,9 +142,9 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
     obtain ⟨p₀, hp₀s, hxp₀⟩ := mem_iUnion₂.1 hxV₀
     have hb_one : bump p₀ x = 1 :=
       (bump p₀).one_of_mem_closedBall (Metric.ball_subset_closedBall hxp₀)
-    have hxp₀U : x ∈ U p₀.1 p₀.2 :=
-      hr_sub p₀.1 p₀.2 (Metric.ball_subset_closedBall (Metric.ball_subset_ball
-        (half_lt_self (hr_pos p₀.1 p₀.2)).le hxp₀))
+    have hxp₀U : x ∈ U p₀.val p₀.property :=
+      hr_sub p₀.val p₀.property (Metric.ball_subset_closedBall (Metric.ball_subset_ball
+        (half_lt_self (hr_pos p₀.val p₀.property)).le hxp₀))
     constructor
     · intro hxΩ
       rw [← neg_pos]
@@ -143,19 +153,21 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
       refine Finset.sum_pos' (fun p _ ↦ ?_) ⟨p₀, hp₀s, ?_⟩
       · rw [neg_nonneg]
         by_cases hmem : x ∈ tsupport (bump p : E → ℝ)
-        · have hxU : x ∈ U p.1 p.2 := hr_sub p.1 p.2 (hts_sub p hmem)
-          have hneg : ρ_loc p.1 p.2 x < 0 := ((hρ_def p.1 p.2).2.2.2.2 x hxU).1 hxΩ
+        · have hxU : x ∈ U p.val p.property := hr_sub p.val p.property (hts_sub p hmem)
+          have hneg : ρ_loc p.val p.property x < 0 :=
+              ((hρ_def p.val p.property).2.2.2.2 x hxU).1 hxΩ
           exact mul_nonpos_of_nonneg_of_nonpos (bump p).nonneg hneg.le
         · simp [term, image_eq_zero_of_notMem_tsupport hmem]
       · dsimp only [term]
         rw [hb_one, one_mul, neg_pos]
-        exact ((hρ_def p₀.1 p₀.2).2.2.2.2 x hxp₀U).1 hxΩ
+        exact ((hρ_def p₀.val p₀.property).2.2.2.2 x hxp₀U).1 hxΩ
     · intro hρneg
       by_contra hxΩ
       have hge : 0 ≤ ρ x := Finset.sum_nonneg fun p _ ↦ by
         by_cases hmem : x ∈ tsupport (bump p : E → ℝ)
-        · have hxU : x ∈ U p.1 p.2 := hr_sub p.1 p.2 (hts_sub p hmem)
-          have hnn : 0 ≤ ρ_loc p.1 p.2 x := not_lt.1 (mt ((hρ_def p.1 p.2).2.2.2.2 x hxU).2 hxΩ)
+        · have hxU : x ∈ U p.val p.property := hr_sub p.val p.property (hts_sub p hmem)
+          have hnn : 0 ≤ ρ_loc p.val p.property x :=
+              not_lt.1 (mt ((hρ_def p.val p.property).2.2.2.2 x hxU).2 hxΩ)
           exact mul_nonneg (bump p).nonneg hnn
         · simp [term, image_eq_zero_of_notMem_tsupport hmem]
       linarith
@@ -170,29 +182,30 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
     have hgrad_term (p : frontier Ω) :
         ∇ (term p) x =
           if x ∈ tsupport (bump p : E → ℝ) then
-            (bump p x * ‖∇ (ρ_loc p.1 p.2) x‖) • EuclideanGeometry.boundaryOuterNormal Ω x
+            (bump p x * ‖∇ (ρ_loc p.val p.property) x‖) • EuclideanGeometry.boundaryOuterNormal Ω x
           else 0 := by
       split_ifs with hmem
-      · have hxU : x ∈ U p.1 p.2 := hr_sub p.1 p.2 (hts_sub p hmem)
-        have hloc_x : EuclideanGeometry.IsLocalDefiningFun 1 Ω (U p.1 p.2) (ρ_loc p.1 p.2) x :=
-          ⟨(hρ_def p.1 p.2).1, hxU, (hρ_def p.1 p.2).2.2.1.of_le (by simp),
-            hr_grad p.1 p.2 x (hts_sub p hmem), (hρ_def p.1 p.2).2.2.2.2⟩
-        have hp0 : ρ_loc p.1 p.2 x = 0 := hloc_x.eq_zero_at le_rfl hopen hxfr
-        have hfd := fderiv_mul_eq_smul_of_zero (hρ_def p.1 p.2).1 (bump p).contDiff
-          (hρ_def p.1 p.2).2.2.1 hxU hp0
+      · have hxU : x ∈ U p.val p.property := hr_sub p.val p.property (hts_sub p hmem)
+        have hloc_x : EuclideanGeometry.IsLocalDefiningFun 1 Ω (U p.val p.property)
+            (ρ_loc p.val p.property) x :=
+          ⟨(hρ_def p.val p.property).1, hxU, (hρ_def p.val p.property).2.2.1.of_le (by simp),
+            hr_grad p.val p.property x (hts_sub p hmem), (hρ_def p.val p.property).2.2.2.2⟩
+        have hp0 : ρ_loc p.val p.property x = 0 := hloc_x.eq_zero_at le_rfl hopen hxfr
+        have hfd := fderiv_mul_eq_smul_of_zero (hρ_def p.val p.property).1 (bump p).contDiff
+          (hρ_def p.val p.property).2.2.1 hxU hp0
         change (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ (term p) x) = _
         rw [hfd, map_smul]
         have hnu := EuclideanGeometry.boundaryOuterNormal_eq_of_isLocalDefiningFun hopen hxfr hloc_x
-        have hgn : ‖∇ (ρ_loc p.1 p.2) x‖ ≠ 0 :=
-          norm_ne_zero_iff.2 (hr_grad p.1 p.2 x (hts_sub p hmem))
-        change bump p x • ∇ (ρ_loc p.1 p.2) x = _
+        have hgn : ‖∇ (ρ_loc p.val p.property) x‖ ≠ 0 :=
+          norm_ne_zero_iff.2 (hr_grad p.val p.property x (hts_sub p hmem))
+        change bump p x • ∇ (ρ_loc p.val p.property) x = _
         rw [hnu, smul_smul, mul_assoc, mul_inv_cancel₀ hgn, mul_one]
       · change (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ (term p) x) = 0
         rw [fderiv_mul_eq_zero_of_notMem_tsupport hmem, map_zero]
     rw [hgrad_sum]
     have hcoeff : ∑ p ∈ s, ∇ (term p) x =
         (∑ p ∈ s, if x ∈ tsupport (bump p : E → ℝ) then
-            bump p x * ‖∇ (ρ_loc p.1 p.2) x‖ else 0) •
+            bump p x * ‖∇ (ρ_loc p.val p.property) x‖ else 0) •
           EuclideanGeometry.boundaryOuterNormal Ω x := by
       rw [Finset.sum_smul]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -200,7 +213,7 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
       split_ifs <;> simp
     rw [hcoeff]
     have hsum_pos : 0 < ∑ p ∈ s, if x ∈ tsupport (bump p : E → ℝ) then
-        bump p x * ‖∇ (ρ_loc p.1 p.2) x‖ else 0 := by
+        bump p x * ‖∇ (ρ_loc p.val p.property) x‖ else 0 := by
       refine Finset.sum_pos' (fun p _ ↦ ?_) ⟨p₀, hp₀s, ?_⟩
       · split_ifs
         · exact mul_nonneg (bump p).nonneg (norm_nonneg _)
@@ -208,10 +221,10 @@ theorem exists_global_defining_fun_of_hasSmoothBoundary {E : Type*} [NormedAddCo
       · have hxp₀_ts : x ∈ tsupport (bump p₀ : E → ℝ) := by
           refine subset_closure ?_
           rw [(bump p₀).support_eq]
-          exact Metric.ball_subset_ball (half_lt_self (hr_pos p₀.1 p₀.2)).le hxp₀
+          exact Metric.ball_subset_ball (half_lt_self (hr_pos p₀.val p₀.property)).le hxp₀
         simp only [hxp₀_ts, ↓reduceIte]
         rw [(bump p₀).one_of_mem_closedBall (Metric.ball_subset_closedBall hxp₀), one_mul]
-        exact norm_pos_iff.2 (hr_grad p₀.1 p₀.2 x (hts_sub p₀ hxp₀_ts))
+        exact norm_pos_iff.2 (hr_grad p₀.val p₀.property x (hts_sub p₀ hxp₀_ts))
     have hnu_ne : EuclideanGeometry.boundaryOuterNormal Ω x ≠ 0 := by
       have hnu1 := EuclideanGeometry.norm_boundaryOuterNormal hopen ((hsm.2 x hxfr).of_le (by simp))
       intro h0; rw [h0, norm_zero] at hnu1; norm_num at hnu1
@@ -1137,7 +1150,7 @@ theorem exists_bounded_c2_psh_exhaustion_of_hasSmoothBoundary {n : ℕ}
     · push Not at hlt
       rw [TauCeti.leviForm_congr_of_eventuallyEq
         (Filter.eventuallyEq_of_mem (hU_in_open.mem_nhds ⟨hz, by linarith [hδ₁_pos]⟩) hEq_in)]
-      simp [TauCeti.re_leviForm_apply]
+      simp
   · intro c hc
     have hnhd : {t : ℝ | -c < γ t} ∈ 𝓝 (0 : ℝ) :=
       hγ_cd.continuous.continuousAt.preimage_mem_nhds

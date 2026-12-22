@@ -62,6 +62,12 @@ or strong-convexity assumptions), building on `PaperLib.Optimization.invBfgsStep
   `Optimization.anisotropic_quadratic_lbfgs_witness`,
   `Optimization.not_isCompact_sublevel_and_no_subseq_exp_witness`,
   `Optimization.stalls_of_zero_tau1_witness`.
+
+## References
+
+* Heng Yang, Ling Liang, Luca Carlone, Kim-Chuan Toh, *An inexact projected gradient method with
+  rounding and lifting by nonlinear programming for solving rank-one semidefinite relaxation of
+  polynomial optimization*, arXiv:2105.14033 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,12 @@ This module completes the classification of set-theoretic algebras over the comm
   `CategoryTheory.Operad.not_exists_commAlg_iso_permFin3AssocAlg`: compatibility of operadic
   restriction with `forget₂ CommMonCat MonCat` and `MonCat.opFunctor`, and non-lifting of the
   `Equiv.Perm (Fin 3)` `assoc`-algebra along `toComm assoc`.
+
+## References
+
+* Dylan Rupel, David I. Spivak, *The operad of temporal wiring diagrams: formalizing a graphical
+  language for discrete-time processes*, arXiv:1307.6894 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section

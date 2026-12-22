@@ -46,6 +46,12 @@ Fourier transform on `Fin p ≃+* ZMod p`:
 - `Matrix.sum_trace_conjTranspose_mul_eq_tFft`, `Matrix.sum_frobenius_norm_sq_eq_tFft`,
   `Matrix.tFrobInner_eq_tFftReal`, `Matrix.tFrobNormSq_eq_sum_frobenius_norm_sq_tFftReal`.
 - `Matrix.exists_isConjSymmFreq_nonreal_slice_parseval_fin_three`.
+
+## References
+
+* Salman Ahmadi-Asl, Naeim Rezaeian, Cesar F. Caiafa, Andre L. F. de Almeidad, *Efficient
+  Techniques for Low-Rank Tensor Approximation and Applications in Robust Object Detection*,
+  arXiv:2412.02598 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -379,25 +385,25 @@ theorem IsConjSymmFreq.submatrix {l o : Type*} {F : Fin p → Matrix m n ℂ} (h
 /-- Half-spectrum conjugate reflection lift (`ALG:Tp`): preserves `F ξ` on `2 * ξ.1 ≤ p` and fills
 the remaining frequencies `p < 2 * ξ.1` by entrywise conjugation `(F (-ξ)).map star`. -/
 def tConjSymmLift (F : Fin p → Matrix m n ℂ) : Fin p → Matrix m n ℂ :=
-  fun ξ ↦ if 2 * ξ.1 ≤ p then F ξ else (F (-ξ)).map star
+  fun ξ ↦ if 2 * ξ.val ≤ p then F ξ else (F (-ξ)).map star
 
 /-- Definitional expansion of `Matrix.tConjSymmLift`. -/
 theorem tConjSymmLift_def (F : Fin p → Matrix m n ℂ) :
-    tConjSymmLift F = fun ξ ↦ if 2 * ξ.1 ≤ p then F ξ else (F (-ξ)).map star := rfl
+    tConjSymmLift F = fun ξ ↦ if 2 * ξ.val ≤ p then F ξ else (F (-ξ)).map star := rfl
 
 @[simp, grind =]
 theorem tConjSymmLift_apply_of_two_mul_le (F : Fin p → Matrix m n ℂ) {ξ : Fin p}
-    (hξ : 2 * ξ.1 ≤ p) :
+    (hξ : 2 * ξ.val ≤ p) :
     tConjSymmLift F ξ = F ξ :=
   ite_eq_left_iff.mpr fun h ↦ absurd hξ h
 
 @[simp, grind =]
 theorem tConjSymmLift_apply_of_lt_two_mul (F : Fin p → Matrix m n ℂ) {ξ : Fin p}
-    (hξ : p < 2 * ξ.1) :
+    (hξ : p < 2 * ξ.val) :
     tConjSymmLift F ξ = (F (-ξ)).map star :=
   ite_eq_right_iff.mpr fun h ↦ absurd h (not_le.mpr hξ)
 
-private lemma neg_val_fin {ξ : Fin p} (h0 : 0 < ξ.1) : (-ξ).1 = p - ξ.1 := by
+private lemma neg_val_fin {ξ : Fin p} (h0 : 0 < ξ.val) : (-ξ).val = p - ξ.val := by
   let _ : NeZero p := ⟨Nat.ne_zero_of_lt (lt_trans h0 ξ.isLt)⟩
   have hne : ξ ≠ 0 := Fin.ext_iff.not.mpr h0.ne'
   rw [Fin.val_neg]
@@ -410,19 +416,19 @@ theorem isConjSymmFreq_tConjSymmLift {F : Fin p → Matrix m n ℂ}
     IsConjSymmFreq (tConjSymmLift F) := by
   intro ξ
   let _ : NeZero p := ⟨Nat.ne_zero_of_lt (lt_of_le_of_lt (Nat.zero_le _) ξ.isLt)⟩
-  by_cases h0 : ξ.1 = 0
+  by_cases h0 : ξ.val = 0
   · have hξ0 : ξ = 0 := Fin.ext h0
     have hneg : -ξ = ξ := by simp [hξ0]
     rw [hneg, tConjSymmLift_apply_of_two_mul_le F (by simp [h0]), hself ξ hneg]
-  · have hpos : 0 < ξ.1 := Nat.pos_of_ne_zero h0
-    have hnv : (-ξ).1 = p - ξ.1 := neg_val_fin hpos
-    rcases lt_trichotomy (2 * ξ.1) p with hlt | heq | hgt
-    · have hgt' : p < 2 * (-ξ).1 := by omega
+  · have hpos : 0 < ξ.val := Nat.pos_of_ne_zero h0
+    have hnv : (-ξ).val = p - ξ.val := neg_val_fin hpos
+    rcases lt_trichotomy (2 * ξ.val) p with hlt | heq | hgt
+    · have hgt' : p < 2 * (-ξ).val := by omega
       rw [tConjSymmLift_apply_of_lt_two_mul F hgt', tConjSymmLift_apply_of_two_mul_le F hlt.le,
         neg_neg]
     · have hneg : -ξ = ξ := Fin.ext (by omega)
       rw [hneg, tConjSymmLift_apply_of_two_mul_le F heq.le, hself ξ hneg]
-    · have hlt' : 2 * (-ξ).1 ≤ p := by omega
+    · have hlt' : 2 * (-ξ).val ≤ p := by omega
       rw [tConjSymmLift_apply_of_two_mul_le F hlt', tConjSymmLift_apply_of_lt_two_mul F hgt]
       ext i j; simp
 
@@ -430,7 +436,7 @@ theorem isConjSymmFreq_tConjSymmLift {F : Fin p → Matrix m n ℂ}
 theorem tConjSymmLift_eq_self {F : Fin p → Matrix m n ℂ} (hF : IsConjSymmFreq F) :
     tConjSymmLift F = F := by
   ext ξ : 1
-  by_cases h : 2 * ξ.1 ≤ p
+  by_cases h : 2 * ξ.val ≤ p
   · rw [tConjSymmLift_apply_of_two_mul_le F h]
   · rw [tConjSymmLift_apply_of_lt_two_mul F (not_le.mp h), ← hF (-ξ), neg_neg]
 

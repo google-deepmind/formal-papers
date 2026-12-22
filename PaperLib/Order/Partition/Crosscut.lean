@@ -63,6 +63,9 @@ complementary 2-block partitions generate an upper set `{π₁, π₂, ⊤}` wit
   Mathematics **49**, Cambridge University Press, 2012, ISBN `978-1-107-60262-5`.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, `doi:10.1017/cbo9780511809088`, ISBN `0-521-78451-4`.
+* Christoph Aistleitner, Zakhar Kabluchko, Joscha Prochno, *Arithmetic sensitivity of cumulant
+  growth in lacunary sums: transcendental versus algebraic ratio limits*, arXiv:2512.15501
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -139,7 +142,8 @@ private lemma sum_nonempty_powerset_neg_one_pow_card_succ {α 𝕜 : Type*} [Com
   classical
   have hfilt : S.powerset.filter Finset.Nonempty = S.powerset.erase ∅ := by
     ext J
-    simp [Finset.nonempty_iff_ne_empty, and_comm]
+    simp only [mem_filter, mem_erase, Finset.ne_empty_iff_nonempty]
+    exact and_comm
   have hsum : ∑ J ∈ S.powerset.erase ∅, (-1 : 𝕜) ^ #J =
       (∑ J ∈ S.powerset, (-1 : 𝕜) ^ #J) - 1 := by
     rw [Finset.sum_erase_eq_sub (mem_powerset.mpr (empty_subset S)), card_empty, pow_zero]
@@ -304,9 +308,9 @@ theorem sum_mu_top_finpartition_of_isUpperSet {s : Finset α} (hs : s.Nonempty)
 
 private lemma fin4_splitPartition_parts {C D : Finset (Fin 4)}
     (hC : C.Nonempty) (hcomp : (univ : Finset (Fin 4)) \ C = D) (hD : D.Nonempty) :
-    (Finpartition.splitPartition (univ : Finset (Fin 4)) C hC (subset_univ _)).parts = {C, D} := by
-  have h := Finpartition.parts_splitPartition (s := (univ : Finset (Fin 4))) (C := C)
-    (hC := hC) (hCs := subset_univ _) (hcomp ▸ hD)
+    (Finpartition.splitPartition (univ : Finset (Fin 4)) C).parts = {C, D} := by
+  have h := Finpartition.parts_splitPartition_of_le (a := (univ : Finset (Fin 4))) (b := C)
+    (subset_univ _) hC.ne_empty (hcomp ▸ hD).ne_empty
   simpa [hcomp] using h
 
 private lemma fin4_ne_top_of_card_parts_eq_two {P : Finpartition (univ : Finset (Fin 4))}
@@ -343,10 +347,8 @@ theorem exists_finpartition_upperSet_sum_mu_top_eq_neg_one_fin_four :
         ∀ Q : Finpartition (univ : Finset (Fin 4)), P ≤ Q → Q ∈ ({π₁, π₂, ⊤} : Finset _)) ∧
       ∑ P ∈ ({π₁, π₂, ⊤} : Finset (Finpartition (univ : Finset (Fin 4)))), mu ℤ P ⊤ = -1 := by
   let s : Finset (Fin 4) := univ
-  let π₁ : Finpartition s :=
-    Finpartition.splitPartition s {0, 1} ⟨0, by simp⟩ (subset_univ _)
-  let π₂ : Finpartition s :=
-    Finpartition.splitPartition s {0, 3} ⟨0, by simp⟩ (subset_univ _)
+  let π₁ : Finpartition s := Finpartition.splitPartition s {0, 1}
+  let π₂ : Finpartition s := Finpartition.splitPartition s {0, 3}
   have hπ₁_parts : π₁.parts = {{0, 1}, {2, 3}} :=
     fin4_splitPartition_parts ⟨0, by simp⟩ (by decide) ⟨2, by simp⟩
   have hπ₂_parts : π₂.parts = {{0, 3}, {1, 2}} :=

@@ -72,6 +72,11 @@ for bounded and possibly-unbounded star bodies in finite-dimensional real normed
   `Convex.starDualMixedVolume_anisotropicEllipse_gt_volume_rpow_finTwo`,
   `Convex.starDualMixedVolume_slab_closedBall_finTwo`,
   `Convex.starDualMixedVolume_slab_closedBall_pos_finTwo`.
+
+## References
+
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -153,25 +158,25 @@ private lemma continuous_toReal_erayRadial_rpow_mul {E : Type*} [NormedAddCommGr
     [NormedSpace ℝ E] {K L : Set E} (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L)
     (a b : ℝ) :
     Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayRadial K u.1).toReal ^ a * (erayRadial L u.1).toReal ^ b) :=
+      (erayRadial K u.val).toReal ^ a * (erayRadial L u.val).toReal ^ b) :=
   (hK.continuous_toReal_erayRadial.rpow_const fun u ↦
-    Or.inl (ENNReal.toReal_pos (hK.erayRadial_pos u.1).ne'
-      (hK.erayRadial_ne_top (ne_zero_of_mem_sphere u.2))).ne').mul
+    Or.inl (ENNReal.toReal_pos (hK.erayRadial_pos u.val).ne'
+      (hK.erayRadial_ne_top (ne_zero_of_mem_sphere u.property))).ne').mul
   (hL.continuous_toReal_erayRadial.rpow_const fun u ↦
-    Or.inl (ENNReal.toReal_pos (hL.erayRadial_pos u.1).ne'
-      (hL.erayRadial_ne_top (ne_zero_of_mem_sphere u.2))).ne')
+    Or.inl (ENNReal.toReal_pos (hL.erayRadial_pos u.val).ne'
+      (hL.erayRadial_ne_top (ne_zero_of_mem_sphere u.property))).ne')
 
 private lemma toReal_erayGauge_rpow_eq_erayRadial {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {K : Set E} (hK : IsBoundedStarBody K) (u : sphere (0 : E) 1) (p : ℝ) :
-    (erayGauge K u.1).toReal ^ (-p) = (erayRadial K u.1).toReal ^ p := by
-  have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-  have hmul : erayGauge K u.1 * erayRadial K u.1 = 1 := by
+    (erayGauge K u.val).toReal ^ (-p) = (erayRadial K u.val).toReal ^ p := by
+  have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+  have hmul : erayGauge K u.val * erayRadial K u.val = 1 := by
     rw [erayRadial_def]
-    exact ENNReal.mul_inv_cancel (hK.erayGauge_pos hu).ne' (hK.erayGauge_ne_top u.1)
-  have hreal : (erayGauge K u.1).toReal * (erayRadial K u.1).toReal = 1 := by
+    exact ENNReal.mul_inv_cancel (hK.erayGauge_pos hu).ne' (hK.erayGauge_ne_top u.val)
+  have hreal : (erayGauge K u.val).toReal * (erayRadial K u.val).toReal = 1 := by
     have h := congrArg ENNReal.toReal hmul
     rwa [ENNReal.toReal_mul, ENNReal.toReal_one] at h
-  have hinv : (erayGauge K u.1).toReal = ((erayRadial K u.1).toReal)⁻¹ :=
+  have hinv : (erayGauge K u.val).toReal = ((erayRadial K u.val).toReal)⁻¹ :=
     eq_inv_of_mul_eq_one_left hreal
   rw [hinv, Real.inv_rpow ENNReal.toReal_nonneg, Real.rpow_neg ENNReal.toReal_nonneg, inv_inv]
 
@@ -179,16 +184,16 @@ private lemma exists_erayGauge_rpow_le_of_lt_finrank {E : Type*} [NormedAddCommG
     [NormedSpace ℝ E] {K : Set E} (hK : IsBoundedStarBody K)
     {q : ℝ} (hqn : q < (Module.finrank ℝ E : ℝ)) :
     ∃ C ≥ 0, ∀ u : sphere (0 : E) 1,
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) ≤ C := by
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) ≤ C := by
   obtain ⟨R, hR_pos, hR_sub⟩ := hK.exists_subset_closedBall
   refine ⟨(1 / R) ^ (-(Module.finrank ℝ E : ℝ) + q),
     Real.rpow_nonneg (div_nonneg zero_le_one hR_pos.le) _, fun u ↦ ?_⟩
-  have hge : ENNReal.ofReal (1 / R) ≤ erayGauge K u.1 := by
-    simpa [mem_sphere_zero_iff_norm.mp u.2] using
-      (erayGauge_closedBall hR_pos u.1).symm.trans_le (erayGauge_anti hR_sub u.1)
-  have hge_real : 1 / R ≤ (erayGauge K u.1).toReal :=
+  have hge : ENNReal.ofReal (1 / R) ≤ erayGauge K u.val := by
+    simpa [mem_sphere_zero_iff_norm.mp u.property] using
+      (erayGauge_closedBall hR_pos u.val).symm.trans_le (erayGauge_anti hR_sub u.val)
+  have hge_real : 1 / R ≤ (erayGauge K u.val).toReal :=
     (ENNReal.toReal_ofReal (div_nonneg zero_le_one hR_pos.le)).symm.trans_le
-      (ENNReal.toReal_mono (hK.erayGauge_ne_top u.1) hge)
+      (ENNReal.toReal_mono (hK.erayGauge_ne_top u.val) hge)
   exact Real.rpow_le_rpow_of_nonpos (one_div_pos.mpr hR_pos) hge_real (by linarith)
 
 end Convex
@@ -204,38 +209,38 @@ section Basic
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Continuity of the extended dual mixed volume integrand
-`u ↦ (erayGauge K u.1).toReal ^ (-finrank + q) * (erayGauge L u.1).toReal ^ (-q)` on the unit
+`u ↦ (erayGauge K u.val).toReal ^ (-finrank + q) * (erayGauge L u.val).toReal ^ (-q)` on the unit
 sphere when `K` is a possibly-unbounded star body, `L` is a bounded star body, and
 `finrank ℝ E < q`. -/
 theorem continuous_starDualMixedIntegrand_of_gt_finrank {K L : Set E}
     (hK : IsStarSetBody K) (hL : IsBoundedStarBody L) {q : ℝ}
     (hq : (Module.finrank ℝ E : ℝ) < q) :
     Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) := by
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) := by
   have h1 : Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q)) :=
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q)) :=
     hK.continuous_erayGauge.rpow_const fun _ ↦ Or.inr (by linarith)
-  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.1).toReal ^ (-q)) :=
+  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.val).toReal ^ (-q)) :=
     hL.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
+      Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
   exact h1.mul h2
 
 /-- Continuity of the extended dual mixed volume integrand
-`u ↦ (erayGauge K u.1).toReal ^ (-finrank + q) * (erayGauge L u.1).toReal ^ (-q)` on the unit
+`u ↦ (erayGauge K u.val).toReal ^ (-finrank + q) * (erayGauge L u.val).toReal ^ (-q)` on the unit
 sphere for bounded star bodies `K, L` and any real exponent `q`. -/
 theorem continuous_starDualMixedIntegrand (q : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L) :
     Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) := by
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) := by
   have h1 : Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q)) :=
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q)) :=
     hK.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
-  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.1).toReal ^ (-q)) :=
+      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
+  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.val).toReal ^ (-q)) :=
     hL.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
+      Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
   exact h1.mul h2
 
 section Measure
@@ -248,16 +253,16 @@ $$\widetilde{V}_q(K, L) = \frac{1}{\dim E} \int_{\mathbb{S}_E}
   \|u\|_K^{-\dim E + q} \|u\|_L^{-q} \, d\sigma(u).$$ -/
 @[expose] def starDualMixedVolume (q : ℝ) (K L : Set E) : ℝ :=
   (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-    (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-      (erayGauge L u.1).toReal ^ (-q)
+    (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+      (erayGauge L u.val).toReal ^ (-q)
     ∂(volume : Measure E).toSphere
 
 /-- Definitional unfolding of `Convex.starDualMixedVolume`. -/
 theorem starDualMixedVolume_def (q : ℝ) (K L : Set E) :
     starDualMixedVolume q K L =
       (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-        (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-          (erayGauge L u.1).toReal ^ (-q)
+        (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+          (erayGauge L u.val).toReal ^ (-q)
         ∂(volume : Measure E).toSphere :=
   rfl
 
@@ -289,14 +294,14 @@ theorem starDualMixedVolume_smul_left (q : ℝ) {c : ℝ} (hc : 0 < c) (K L : Se
       c ^ ((Module.finrank ℝ E : ℝ) - q) * starDualMixedVolume q K L := by
   rw [starDualMixedVolume_def, starDualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      (erayGauge (c • K) u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) =
+      (erayGauge (c • K) u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) =
     fun u ↦ c ^ ((Module.finrank ℝ E : ℝ) - q) *
-      ((erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) := by
+      ((erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) := by
     funext u
     have hexp : -(-(Module.finrank ℝ E : ℝ) + q) = (Module.finrank ℝ E : ℝ) - q := by ring
-    rw [toReal_erayGauge_smul_set_pos K hc u.1,
+    rw [toReal_erayGauge_smul_set_pos K hc u.val,
       Real.mul_rpow (inv_nonneg.mpr hc.le) ENNReal.toReal_nonneg,
       Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, hexp, mul_assoc]
   rw [heq, integral_const_mul]
@@ -308,13 +313,13 @@ theorem starDualMixedVolume_smul_right (q : ℝ) {c : ℝ} (hc : 0 < c) (K L : S
     starDualMixedVolume q K (c • L) = c ^ q * starDualMixedVolume q K L := by
   rw [starDualMixedVolume_def, starDualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge (c • L) u.1).toReal ^ (-q)) =
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge (c • L) u.val).toReal ^ (-q)) =
     fun u ↦ c ^ q *
-      ((erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) := by
+      ((erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) := by
     funext u
-    rw [toReal_erayGauge_smul_set_pos L hc u.1,
+    rw [toReal_erayGauge_smul_set_pos L hc u.val,
       Real.mul_rpow (inv_nonneg.mpr hc.le) ENNReal.toReal_nonneg,
       Real.inv_rpow hc.le, Real.rpow_neg hc.le, inv_inv]
     ring
@@ -323,14 +328,14 @@ theorem starDualMixedVolume_smul_right (q : ℝ) {c : ℝ} (hc : 0 < c) (K L : S
 
 /-- Radial-function integral representation of `Convex.starDualMixedVolume` for bounded star bodies
 `K, L`:
-`starDualMixedVolume q K L = n⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ (n - q) *
-  (erayRadial L u.1).toReal ^ q`. -/
+`starDualMixedVolume q K L = n⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ (n - q) *
+  (erayRadial L u.val).toReal ^ q`. -/
 theorem starDualMixedVolume_eq_integral_erayRadial (q : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L) :
     starDualMixedVolume q K L =
       (Module.finrank ℝ E : ℝ)⁻¹ * ∫ u : sphere (0 : E) 1,
-        (erayRadial K u.1).toReal ^ ((Module.finrank ℝ E : ℝ) - q) *
-          (erayRadial L u.1).toReal ^ q
+        (erayRadial K u.val).toReal ^ ((Module.finrank ℝ E : ℝ) - q) *
+          (erayRadial L u.val).toReal ^ q
         ∂(volume : Measure E).toSphere := by
   rw [starDualMixedVolume_def]
   congr 1
@@ -351,7 +356,7 @@ theorem starDualMixedVolume_eq_dualMixedVolume (q : ℝ) {K L : Set E}
   congr 1
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   dsimp only
-  have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
+  have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
   rw [toReal_erayRadial_eq_radialFun hK.isCompact hK.zero_mem hu,
     toReal_erayRadial_eq_radialFun hL.isCompact hL.zero_mem hu, sub_sub_cancel]
 
@@ -380,8 +385,8 @@ theorem integrable_starDualMixedIntegrand_of_gt_finrank {K L : Set E}
     (hK : IsStarSetBody K) (hL : IsBoundedStarBody L) {q : ℝ}
     (hq : (Module.finrank ℝ E : ℝ) < q) :
     Integrable (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q))
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q))
       (volume : Measure E).toSphere :=
   integrable_of_continuous_sphere (continuous_starDualMixedIntegrand_of_gt_finrank hK hL hq)
 
@@ -390,8 +395,8 @@ theorem integrable_starDualMixedIntegrand_of_gt_finrank {K L : Set E}
 theorem integrable_starDualMixedIntegrand (q : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L) :
     Integrable (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q))
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q))
       (volume : Measure E).toSphere :=
   integrable_of_continuous_sphere (continuous_starDualMixedIntegrand q hK hL)
 
@@ -404,9 +409,9 @@ theorem starDualMixedVolume_self [Nontrivial E] (q : ℝ) {K : Set E}
   congr 1
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   dsimp only
-  have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-  have hpos : 0 < (erayRadial K u.1).toReal :=
-    ENNReal.toReal_pos (hK.erayRadial_pos u.1).ne' (hK.erayRadial_ne_top hu)
+  have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+  have hpos : 0 < (erayRadial K u.val).toReal :=
+    ENNReal.toReal_pos (hK.erayRadial_pos u.val).ne' (hK.erayRadial_ne_top hu)
   rw [← Real.rpow_add hpos, sub_add_cancel, Real.rpow_natCast]
 
 /-- Endpoint evaluation at `q = 0`: for a bounded star body `K` and any subset `L ⊆ E` in a
@@ -436,10 +441,10 @@ theorem starDualMixedVolume_pos [Nontrivial E] (q : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L) :
     0 < starDualMixedVolume q K L := by
   obtain ⟨u₀, -⟩ := sphere_nonempty_of_nontrivial (E := E)
-  have hu₀ : u₀.1 ≠ 0 := ne_zero_of_mem_sphere u₀.2
+  have hu₀ : u₀.val ≠ 0 := ne_zero_of_mem_sphere u₀.property
   have hpos_int : 0 < ∫ u : sphere (0 : E) 1,
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q) ∂(volume : Measure E).toSphere :=
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q) ∂(volume : Measure E).toSphere :=
     integral_pos_of_continuous_nonneg_exists_pos
       (continuous_starDualMixedIntegrand q hK hL)
       (fun _ ↦ mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)
@@ -459,15 +464,15 @@ theorem starDualMixedVolume_pos_iff_ne_univ_of_gt_finrank [Nontrivial E] {K L : 
   constructor
   · intro hpos hKuniv
     subst hKuniv
-    have hg0 : ∀ u : sphere (0 : E) 1, erayGauge (univ : Set E) u.1 = 0 := fun u ↦ by
+    have hg0 : ∀ u : sphere (0 : E) 1, erayGauge (univ : Set E) u.val = 0 := fun u ↦ by
       refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) zero_le
       rw [zero_add, erayGauge_def]
-      exact iInf₂_le ε ⟨hε, (ε : ℝ)⁻¹ • u.1, trivial,
-        smul_inv_smul₀ (NNReal.coe_ne_zero.mpr hε.ne') u.1⟩
+      exact iInf₂_le ε ⟨hε, (ε : ℝ)⁻¹ • u.val, trivial,
+        smul_inv_smul₀ (NNReal.coe_ne_zero.mpr hε.ne') u.val⟩
     have hexp_ne : -(Module.finrank ℝ E : ℝ) + q ≠ 0 := by linarith
     have hfun : (fun u : sphere (0 : E) 1 ↦
-        (erayGauge (univ : Set E) u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-          (erayGauge L u.1).toReal ^ (-q)) = fun _ ↦ 0 := by
+        (erayGauge (univ : Set E) u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+          (erayGauge L u.val).toReal ^ (-q)) = fun _ ↦ 0 := by
       funext u
       rw [hg0 u, ENNReal.toReal_zero, Real.zero_rpow hexp_ne, zero_mul]
     rw [starDualMixedVolume_def, hfun, integral_zero, mul_zero] at hpos
@@ -488,23 +493,23 @@ theorem starDualMixedVolume_pos_iff_ne_univ_of_gt_finrank [Nontrivial E] {K L : 
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ hnorm_pos.ne']
     let u₀ : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, hu_mem⟩
-    have hx_eq : ‖x‖ • u₀.1 = x := by
+    have hx_eq : ‖x‖ • u₀.val = x := by
       change ‖x‖ • (‖x‖⁻¹ • x) = x
       rw [smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
-    have hgu_pos : 0 < (erayGauge K u₀.1).toReal := by
-      have hsmul : (erayGauge K x).toReal = ‖x‖ * (erayGauge K u₀.1).toReal := by
+    have hgu_pos : 0 < (erayGauge K u₀.val).toReal := by
+      have hsmul : (erayGauge K x).toReal = ‖x‖ * (erayGauge K u₀.val).toReal := by
         conv_lhs => rw [← hx_eq]
-        exact toReal_erayGauge_smul_pos K hnorm_pos u₀.1
+        exact toReal_erayGauge_smul_pos K hnorm_pos u₀.val
       nlinarith
     have hpos_int : 0 < ∫ u : sphere (0 : E) 1,
-        (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-          (erayGauge L u.1).toReal ^ (-q) ∂(volume : Measure E).toSphere :=
+        (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+          (erayGauge L u.val).toReal ^ (-q) ∂(volume : Measure E).toSphere :=
       integral_pos_of_continuous_nonneg_exists_pos
         (continuous_starDualMixedIntegrand_of_gt_finrank hK hL hq)
         (fun _ ↦ mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)
           (Real.rpow_nonneg ENNReal.toReal_nonneg _))
         ⟨u₀, mul_pos (Real.rpow_pos_of_pos hgu_pos _)
-          (Real.rpow_pos_of_pos (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u₀.2)) _)⟩
+          (Real.rpow_pos_of_pos (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u₀.property)) _)⟩
     rw [starDualMixedVolume_def]
     exact mul_pos (inv_pos.mpr (Nat.cast_pos.mpr Module.finrank_pos)) hpos_int
 
@@ -518,16 +523,16 @@ theorem starDualMixedVolume_image_linearIsometryEquiv (φ : E ≃ₗᵢ[ℝ] E) 
   have hinv := (toSphere_addHaar_isGroupInvariantMeasure (volume : Measure E) ⊤)
     |>.integral_comp_toHomeomorphSphere (Subgroup.mem_top φ)
     (fun u : sphere (0 : E) 1 ↦
-      (erayGauge (φ '' K) u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge (φ '' L) u.1).toReal ^ (-q))
+      (erayGauge (φ '' K) u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge (φ '' L) u.val).toReal ^ (-q))
   refine hinv.symm.trans (integral_congr_ae (ae_of_all _ fun u ↦ ?_))
   dsimp only
   rw [toHomeomorphSphere_apply]
   have himgK : φ '' K = φ.toLinearEquiv '' K := rfl
   have himgL : φ '' L = φ.toLinearEquiv '' L := rfl
   rw [himgK, himgL, erayGauge_image_linearEquiv, erayGauge_image_linearEquiv]
-  change (erayGauge K (φ.symm (φ u.1))).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-    (erayGauge L (φ.symm (φ u.1))).toReal ^ (-q) = _
+  change (erayGauge K (φ.symm (φ u.val))).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+    (erayGauge L (φ.symm (φ u.val))).toReal ^ (-q) = _
   rw [φ.symm_apply_apply]
 
 /-- Central-reflection invariance: `starDualMixedVolume q (-K) (-L) = starDualMixedVolume q K L`. -/
@@ -543,19 +548,19 @@ theorem starDualMixedVolume_neg_neg (q : ℝ) (K L : Set E) :
   rw [hnegSet K, hnegSet L, starDualMixedVolume_image_linearIsometryEquiv]
 
 /-- Evaluation of `Convex.starDualMixedVolume` when `L` is a positive spherical dilate of `K`:
-if `0 < c` and `(erayGauge L u.1).toReal = c * (erayGauge K u.1).toReal` on `sphere 0 1`, then
+if `0 < c` and `(erayGauge L u.val).toReal = c * (erayGauge K u.val).toReal` on `sphere 0 1`, then
 `starDualMixedVolume q K L = c ^ (-q) * volume.real K`. -/
 theorem starDualMixedVolume_eq_of_dilate [Nontrivial E] (q : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) {c : ℝ} (hc : 0 < c)
-    (hL : ∀ u : sphere (0 : E) 1, (erayGauge L u.1).toReal = c * (erayGauge K u.1).toReal) :
+    (hL : ∀ u : sphere (0 : E) 1, (erayGauge L u.val).toReal = c * (erayGauge K u.val).toReal) :
     starDualMixedVolume q K L = c ^ (-q) * (volume : Measure E).real K := by
   rw [starDualMixedVolume_def, ← starDualMixedVolume_self q hK, starDualMixedVolume_def]
   have heq : (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge L u.1).toReal ^ (-q)) =
+      (erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge L u.val).toReal ^ (-q)) =
     fun u ↦ c ^ (-q) *
-      ((erayGauge K u.1).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
-        (erayGauge K u.1).toReal ^ (-q)) := by
+      ((erayGauge K u.val).toReal ^ (-(Module.finrank ℝ E : ℝ) + q) *
+        (erayGauge K u.val).toReal ^ (-q)) := by
     funext u
     rw [hL u, Real.mul_rpow hc.le ENNReal.toReal_nonneg]
     ring
@@ -588,17 +593,17 @@ private lemma integral_normalized_erayRadial_pow [Nontrivial E] {K : Set E}
     (hK : IsBoundedStarBody K) :
     ∫ u : sphere (0 : E) 1,
       (((Module.finrank ℝ E : ℝ) * (volume : Measure E).real K)⁻¹ *
-        (erayRadial K u.1).toReal ^ Module.finrank ℝ E)
+        (erayRadial K u.val).toReal ^ Module.finrank ℝ E)
       ∂(volume : Measure E).toSphere = 1 := by
   have hVK_pos : 0 < (volume : Measure E).real K :=
     ENNReal.toReal_pos hK.volume_pos.ne' hK.volume_lt_top.ne
   rw [integral_const_mul]
   have hVK_eq := hK.volume_real_eq
   rw [show ((Module.finrank ℝ E : ℝ) * (volume : Measure E).real K)⁻¹ *
-      ∫ u : sphere (0 : E) 1, (erayRadial K u.1).toReal ^ Module.finrank ℝ E
+      ∫ u : sphere (0 : E) 1, (erayRadial K u.val).toReal ^ Module.finrank ℝ E
         ∂(volume : Measure E).toSphere =
     ((volume : Measure E).real K)⁻¹ * ((Module.finrank ℝ E : ℝ)⁻¹ *
-      ∫ u : sphere (0 : E) 1, (erayRadial K u.1).toReal ^ Module.finrank ℝ E
+      ∫ u : sphere (0 : E) 1, (erayRadial K u.val).toReal ^ Module.finrank ℝ E
         ∂(volume : Measure E).toSphere) by ring, ← hVK_eq, inv_mul_cancel₀ hVK_pos.ne']
 
 /-- Lutwak's dual mixed volume upper bound in the intermediate regime `0 < q < finrank ℝ E`:
@@ -621,27 +626,27 @@ theorem starDualMixedVolume_le_volume_rpow_of_pos_lt_finrank [Nontrivial E] {q :
   set VL : ℝ := (volume : Measure E).real L
   have hVK_pos : 0 < VK := ENNReal.toReal_pos hK.volume_pos.ne' hK.volume_lt_top.ne
   have hVL_pos : 0 < VL := ENNReal.toReal_pos hL.volume_pos.ne' hL.volume_lt_top.ne
-  set b : sphere (0 : E) 1 → ℝ := fun u ↦ ((n : ℝ) * VK)⁻¹ * (erayRadial K u.1).toReal ^ n
-  set c : sphere (0 : E) 1 → ℝ := fun u ↦ ((n : ℝ) * VL)⁻¹ * (erayRadial L u.1).toReal ^ n
+  set b : sphere (0 : E) 1 → ℝ := fun u ↦ ((n : ℝ) * VK)⁻¹ * (erayRadial K u.val).toReal ^ n
+  set c : sphere (0 : E) 1 → ℝ := fun u ↦ ((n : ℝ) * VL)⁻¹ * (erayRadial L u.val).toReal ^ n
   have hpt : ∀ u : sphere (0 : E) 1,
       ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-          ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q) ≤
+          ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q) ≤
         θ * b u + (1 - θ) * c u := by
     intro u
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hrK : 0 < (erayRadial K u.1).toReal :=
-      ENNReal.toReal_pos (hK.erayRadial_pos u.1).ne' (hK.erayRadial_ne_top hu)
-    have hrL : 0 < (erayRadial L u.1).toReal :=
-      ENNReal.toReal_pos (hL.erayRadial_pos u.1).ne' (hL.erayRadial_ne_top hu)
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hrK : 0 < (erayRadial K u.val).toReal :=
+      ENNReal.toReal_pos (hK.erayRadial_pos u.val).ne' (hK.erayRadial_ne_top hu)
+    have hrL : 0 < (erayRadial L u.val).toReal :=
+      ENNReal.toReal_pos (hL.erayRadial_pos u.val).ne' (hL.erayRadial_ne_top hu)
     have hamgm := Real.geom_mean_le_arith_mean2_weighted hθ_pos.le h1θ_pos.le
       (mul_nonneg (inv_nonneg.mpr (mul_pos hn_pos hVK_pos).le) (pow_nonneg hrK.le n))
       (mul_nonneg (inv_nonneg.mpr (mul_pos hn_pos hVL_pos).le) (pow_nonneg hrL.le n))
       (add_sub_cancel θ 1)
-    have hpowK : ((erayRadial K u.1).toReal ^ n) ^ θ =
-        (erayRadial K u.1).toReal ^ ((n : ℝ) - q) := by
+    have hpowK : ((erayRadial K u.val).toReal ^ n) ^ θ =
+        (erayRadial K u.val).toReal ^ ((n : ℝ) - q) := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul hrK.le, show (n : ℝ) * θ = (n : ℝ) - q from
         mul_div_cancel₀ _ hn_pos.ne']
-    have hpowL : ((erayRadial L u.1).toReal ^ n) ^ (1 - θ) = (erayRadial L u.1).toReal ^ q := by
+    have hpowL : ((erayRadial L u.val).toReal ^ n) ^ (1 - θ) = (erayRadial L u.val).toReal ^ q := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul hrL.le, h1θ_eq, mul_div_cancel₀ _ hn_pos.ne']
     have hn_theta : ((n : ℝ) * VK) ^ θ * ((n : ℝ) * VL) ^ (1 - θ) =
         (n : ℝ) * VK ^ θ * VL ^ (1 - θ) := by
@@ -651,23 +656,24 @@ theorem starDualMixedVolume_le_volume_rpow_of_pos_lt_finrank [Nontrivial E] {q :
         _ = (n : ℝ) * VK ^ θ * VL ^ (1 - θ) := by
           rw [← Real.rpow_add hn_pos, add_sub_cancel, Real.rpow_one]
     have hlhs : b u ^ θ * c u ^ (1 - θ) = ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-        ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q) := by
+        ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q) := by
       dsimp [b, c]
       rw [Real.mul_rpow (inv_nonneg.mpr (mul_pos hn_pos hVK_pos).le) (pow_nonneg hrK.le n),
         Real.mul_rpow (inv_nonneg.mpr (mul_pos hn_pos hVL_pos).le) (pow_nonneg hrL.le n),
         Real.inv_rpow (mul_pos hn_pos hVK_pos).le, Real.inv_rpow (mul_pos hn_pos hVL_pos).le,
         hpowK, hpowL]
-      calc (((n : ℝ) * VK) ^ θ)⁻¹ * (erayRadial K u.1).toReal ^ ((n : ℝ) - q) *
-            ((((n : ℝ) * VL) ^ (1 - θ))⁻¹ * (erayRadial L u.1).toReal ^ q)
+      calc (((n : ℝ) * VK) ^ θ)⁻¹ * (erayRadial K u.val).toReal ^ ((n : ℝ) - q) *
+            ((((n : ℝ) * VL) ^ (1 - θ))⁻¹ * (erayRadial L u.val).toReal ^ q)
           = ((((n : ℝ) * VK) ^ θ)⁻¹ * (((n : ℝ) * VL) ^ (1 - θ))⁻¹) *
-            ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q) := by ring
+            ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q) := by
+            ring
         _ = ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-            ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q) := by
+            ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q) := by
           rw [← mul_inv, hn_theta]
     rwa [hlhs] at hamgm
   have hint_lhs : Integrable (fun u : sphere (0 : E) 1 ↦
       ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-        ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q)) σ :=
+        ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q)) σ :=
     integrable_of_continuous_sphere
       (continuous_const.mul (continuous_toReal_erayRadial_rpow_mul hK hL ((n : ℝ) - q) q))
   have hint_b : Integrable b σ :=
@@ -675,7 +681,7 @@ theorem starDualMixedVolume_le_volume_rpow_of_pos_lt_finrank [Nontrivial E] {q :
   have hint_c : Integrable c σ :=
     integrable_of_continuous_sphere (continuous_const.mul (hL.continuous_toReal_erayRadial.pow n))
   have hint_le : ∫ u, ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-      ((erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q) ∂σ ≤
+      ((erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q) ∂σ ≤
         ∫ u, (θ * b u + (1 - θ) * c u) ∂σ :=
     integral_mono hint_lhs ((hint_b.const_mul θ).add (hint_c.const_mul (1 - θ))) hpt
   have hrhs_int : ∫ u, (θ * b u + (1 - θ) * c u) ∂σ = 1 := by
@@ -684,7 +690,7 @@ theorem starDualMixedVolume_le_volume_rpow_of_pos_lt_finrank [Nontrivial E] {q :
       integral_normalized_erayRadial_pow hK, integral_normalized_erayRadial_pow hL]
     ring
   rw [integral_const_mul, hrhs_int, show ((n : ℝ) * VK ^ θ * VL ^ (1 - θ))⁻¹ *
-      ∫ u, (erayRadial K u.1).toReal ^ ((n : ℝ) - q) * (erayRadial L u.1).toReal ^ q ∂σ =
+      ∫ u, (erayRadial K u.val).toReal ^ ((n : ℝ) - q) * (erayRadial L u.val).toReal ^ q ∂σ =
         starDualMixedVolume q K L / (VK ^ θ * VL ^ (1 - θ)) by
     rw [starDualMixedVolume_eq_integral_erayRadial q hK hL]; dsimp [n, σ]
     field_simp [hn_pos.ne', (Real.rpow_pos_of_pos hVK_pos θ).ne',
@@ -703,9 +709,9 @@ private lemma neg_amgm_discrepancy [Nontrivial E] {q : ℝ} (hq : q < 0) {K L : 
     let VK : ℝ := (volume : Measure E).real K
     let VL : ℝ := (volume : Measure E).real L
     let b : sphere (0 : E) 1 → ℝ := fun u ↦
-      (n * V)⁻¹ * ((erayRadial K u.1).toReal ^ (n - q) * (erayRadial L u.1).toReal ^ q)
+      (n * V)⁻¹ * ((erayRadial K u.val).toReal ^ (n - q) * (erayRadial L u.val).toReal ^ q)
     let c : sphere (0 : E) 1 → ℝ := fun u ↦
-      (n * VL)⁻¹ * (erayRadial L u.1).toReal ^ Module.finrank ℝ E
+      (n * VL)⁻¹ * (erayRadial L u.val).toReal ^ Module.finrank ℝ E
     (∀ u, b u ^ θ * c u ^ (1 - θ) ≤ θ * b u + (1 - θ) * c u) ∧
     (∫ u, (θ * b u + (1 - θ) * c u - b u ^ θ * c u ^ (1 - θ))
         ∂(volume : Measure E).toSphere = 1 - VK / (V ^ θ * VL ^ (1 - θ))) := by
@@ -731,16 +737,16 @@ private lemma neg_amgm_discrepancy [Nontrivial E] {q : ℝ} (hq : q < 0) {K L : 
   refine ⟨hpt, ?_⟩
   have hprod_eq : ∀ u : sphere (0 : E) 1,
       b u ^ θ * c u ^ (1 - θ) =
-        (n * V ^ θ * VL ^ (1 - θ))⁻¹ * (erayRadial K u.1).toReal ^ Module.finrank ℝ E := by
+        (n * V ^ θ * VL ^ (1 - θ))⁻¹ * (erayRadial K u.val).toReal ^ Module.finrank ℝ E := by
     intro u
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hrK : 0 < (erayRadial K u.1).toReal :=
-      ENNReal.toReal_pos (hK.erayRadial_pos u.1).ne' (hK.erayRadial_ne_top hu)
-    have hrL : 0 < (erayRadial L u.1).toReal :=
-      ENNReal.toReal_pos (hL.erayRadial_pos u.1).ne' (hL.erayRadial_ne_top hu)
-    have hFG : ((erayRadial K u.1).toReal ^ (n - q) * (erayRadial L u.1).toReal ^ q) ^ θ *
-        ((erayRadial L u.1).toReal ^ Module.finrank ℝ E) ^ (1 - θ) =
-          (erayRadial K u.1).toReal ^ Module.finrank ℝ E := by
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hrK : 0 < (erayRadial K u.val).toReal :=
+      ENNReal.toReal_pos (hK.erayRadial_pos u.val).ne' (hK.erayRadial_ne_top hu)
+    have hrL : 0 < (erayRadial L u.val).toReal :=
+      ENNReal.toReal_pos (hL.erayRadial_pos u.val).ne' (hL.erayRadial_ne_top hu)
+    have hFG : ((erayRadial K u.val).toReal ^ (n - q) * (erayRadial L u.val).toReal ^ q) ^ θ *
+        ((erayRadial L u.val).toReal ^ Module.finrank ℝ E) ^ (1 - θ) =
+          (erayRadial K u.val).toReal ^ Module.finrank ℝ E := by
       rw [Real.mul_rpow (Real.rpow_pos_of_pos hrK _).le (Real.rpow_pos_of_pos hrL _).le,
         ← Real.rpow_mul hrK.le, ← Real.rpow_mul hrL.le, ← Real.rpow_natCast,
         ← Real.rpow_mul hrL.le]
@@ -764,12 +770,12 @@ private lemma neg_amgm_discrepancy [Nontrivial E] {q : ℝ} (hq : q < 0) {K L : 
       Real.mul_rpow (inv_nonneg.mpr (mul_pos hn_pos hVL_pos).le) (pow_nonneg hrL.le _),
       Real.inv_rpow (mul_pos hn_pos hV_pos).le, Real.inv_rpow (mul_pos hn_pos hVL_pos).le]
     calc ((n * V) ^ θ)⁻¹ *
-          ((erayRadial K u.1).toReal ^ (n - q) * (erayRadial L u.1).toReal ^ q) ^ θ *
-          (((n * VL) ^ (1 - θ))⁻¹ * ((erayRadial L u.1).toReal ^ Module.finrank ℝ E) ^ (1 - θ))
+          ((erayRadial K u.val).toReal ^ (n - q) * (erayRadial L u.val).toReal ^ q) ^ θ *
+          (((n * VL) ^ (1 - θ))⁻¹ * ((erayRadial L u.val).toReal ^ Module.finrank ℝ E) ^ (1 - θ))
         = (((n * V) ^ θ)⁻¹ * ((n * VL) ^ (1 - θ))⁻¹) *
-          (((erayRadial K u.1).toReal ^ (n - q) * (erayRadial L u.1).toReal ^ q) ^ θ *
-            ((erayRadial L u.1).toReal ^ Module.finrank ℝ E) ^ (1 - θ)) := by ring
-      _ = (n * V ^ θ * VL ^ (1 - θ))⁻¹ * (erayRadial K u.1).toReal ^ Module.finrank ℝ E := by
+          (((erayRadial K u.val).toReal ^ (n - q) * (erayRadial L u.val).toReal ^ q) ^ θ *
+            ((erayRadial L u.val).toReal ^ Module.finrank ℝ E) ^ (1 - θ)) := by ring
+      _ = (n * V ^ θ * VL ^ (1 - θ))⁻¹ * (erayRadial K u.val).toReal ^ Module.finrank ℝ E := by
         rw [← mul_inv, hden, hFG]
   have hb_cont : Continuous b :=
     continuous_const.mul (continuous_toReal_erayRadial_rpow_mul hK hL (n - q) q)
@@ -784,22 +790,22 @@ private lemma neg_amgm_discrepancy [Nontrivial E] {q : ℝ} (hq : q < 0) {K L : 
   have hb_int : ∫ u, b u ∂σ = 1 := by
     dsimp [b]
     rw [integral_const_mul]
-    have hV_rad : V = n⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ (n - q) *
-        (erayRadial L u.1).toReal ^ q ∂σ :=
+    have hV_rad : V = n⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ (n - q) *
+        (erayRadial L u.val).toReal ^ q ∂σ :=
       starDualMixedVolume_eq_integral_erayRadial q hK hL
-    rw [show (n * V)⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ (n - q) *
-        (erayRadial L u.1).toReal ^ q ∂σ =
-      V⁻¹ * (n⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ (n - q) *
-        (erayRadial L u.1).toReal ^ q ∂σ) by ring, ← hV_rad, inv_mul_cancel₀ hV_pos.ne']
+    rw [show (n * V)⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ (n - q) *
+        (erayRadial L u.val).toReal ^ q ∂σ =
+      V⁻¹ * (n⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ (n - q) *
+        (erayRadial L u.val).toReal ^ q ∂σ) by ring, ← hV_rad, inv_mul_cancel₀ hV_pos.ne']
   have hc_int : ∫ u, c u ∂σ = 1 := integral_normalized_erayRadial_pow hL
   have hprod_int : ∫ u, b u ^ θ * c u ^ (1 - θ) ∂σ = VK / (V ^ θ * VL ^ (1 - θ)) := by
     rw [funext hprod_eq, integral_const_mul]
-    have hVK_rad : VK = n⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ Module.finrank ℝ E ∂σ :=
+    have hVK_rad : VK = n⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ Module.finrank ℝ E ∂σ :=
       hK.volume_real_eq
     rw [show (n * V ^ θ * VL ^ (1 - θ))⁻¹ *
-        ∫ u, (erayRadial K u.1).toReal ^ Module.finrank ℝ E ∂σ =
+        ∫ u, (erayRadial K u.val).toReal ^ Module.finrank ℝ E ∂σ =
       (V ^ θ * VL ^ (1 - θ))⁻¹ *
-        (n⁻¹ * ∫ u, (erayRadial K u.1).toReal ^ Module.finrank ℝ E ∂σ) by ring,
+        (n⁻¹ * ∫ u, (erayRadial K u.val).toReal ^ Module.finrank ℝ E ∂σ) by ring,
       ← hVK_rad, inv_mul_eq_div]
   have hint_lin : Integrable (fun u ↦ θ * b u + (1 - θ) * c u) σ :=
     (hint_b.const_mul θ).add (hint_c.const_mul (1 - θ))
@@ -861,7 +867,7 @@ theorem starDualMixedVolume_eq_volume_rpow_iff_dilate [Nontrivial E] {q : ℝ} (
           (((Module.finrank ℝ E : ℝ) - q) / (Module.finrank ℝ E : ℝ)) *
         (volume : Measure E).real L ^ (q / (Module.finrank ℝ E : ℝ)) ↔
       ∃ c : ℝ, 0 < c ∧
-        ∀ u : sphere (0 : E) 1, (erayGauge L u.1).toReal = c * (erayGauge K u.1).toReal := by
+        ∀ u : sphere (0 : E) 1, (erayGauge L u.val).toReal = c * (erayGauge K u.val).toReal := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn_pos : 0 < n := Nat.cast_pos.mpr Module.finrank_pos
   have hnq_pos : 0 < n - q := by linarith
@@ -891,9 +897,9 @@ theorem starDualMixedVolume_eq_volume_rpow_iff_dilate [Nontrivial E] {q : ℝ} (
       rw [hVK_eq, div_self (mul_pos (Real.rpow_pos_of_pos hV_pos θ)
         (Real.rpow_pos_of_pos hVL_pos (1 - θ))).ne']
     set b : sphere (0 : E) 1 → ℝ := fun u ↦
-      (n * V)⁻¹ * ((erayRadial K u.1).toReal ^ (n - q) * (erayRadial L u.1).toReal ^ q)
+      (n * V)⁻¹ * ((erayRadial K u.val).toReal ^ (n - q) * (erayRadial L u.val).toReal ^ q)
     set c : sphere (0 : E) 1 → ℝ := fun u ↦
-      (n * VL)⁻¹ * (erayRadial L u.1).toReal ^ Module.finrank ℝ E
+      (n * VL)⁻¹ * (erayRadial L u.val).toReal ^ Module.finrank ℝ E
     have hb_cont : Continuous b :=
       continuous_const.mul (continuous_toReal_erayRadial_rpow_mul hK hL (n - q) q)
     have hc_cont : Continuous c :=
@@ -920,31 +926,31 @@ theorem starDualMixedVolume_eq_volume_rpow_iff_dilate [Nontrivial E] {q : ℝ} (
     have hbc : b u = c u :=
       (Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos hθ_pos h1θ_pos hb_nn hc_nn
         (add_sub_cancel θ 1)).mp hamgm_eq
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hgK_pos : 0 < (erayGauge K u.1).toReal := hK.toReal_erayGauge_pos hu
-    have hgL_pos : 0 < (erayGauge L u.1).toReal := hL.toReal_erayGauge_pos hu
-    have hrK_inv : (erayRadial K u.1).toReal = ((erayGauge K u.1).toReal)⁻¹ := by
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hgK_pos : 0 < (erayGauge K u.val).toReal := hK.toReal_erayGauge_pos hu
+    have hgL_pos : 0 < (erayGauge L u.val).toReal := hL.toReal_erayGauge_pos hu
+    have hrK_inv : (erayRadial K u.val).toReal = ((erayGauge K u.val).toReal)⁻¹ := by
       rw [erayRadial_def, ENNReal.toReal_inv]
-    have hrL_inv : (erayRadial L u.1).toReal = ((erayGauge L u.1).toReal)⁻¹ := by
+    have hrL_inv : (erayRadial L u.val).toReal = ((erayGauge L u.val).toReal)⁻¹ := by
       rw [erayRadial_def, ENNReal.toReal_inv]
-    have hpow_eq : (erayGauge L u.1).toReal ^ (n - q) =
-        (V / VL) * (erayGauge K u.1).toReal ^ (n - q) := by
+    have hpow_eq : (erayGauge L u.val).toReal ^ (n - q) =
+        (V / VL) * (erayGauge K u.val).toReal ^ (n - q) := by
       dsimp [b, c] at hbc
       rw [hrK_inv, hrL_inv, ← Real.rpow_natCast,
         Real.inv_rpow hgK_pos.le, Real.inv_rpow hgL_pos.le, Real.inv_rpow hgL_pos.le] at hbc
       have hnV_ne : n * V ≠ 0 := (mul_pos hn_pos hV_pos).ne'
       have hnVL_ne : n * VL ≠ 0 := (mul_pos hn_pos hVL_pos).ne'
-      have hK_ne : (erayGauge K u.1).toReal ^ (n - q) ≠ 0 :=
+      have hK_ne : (erayGauge K u.val).toReal ^ (n - q) ≠ 0 :=
         (Real.rpow_pos_of_pos hgK_pos _).ne'
-      have hL_q_ne : (erayGauge L u.1).toReal ^ q ≠ 0 := (Real.rpow_pos_of_pos hgL_pos _).ne'
-      have hL_n_eq : (erayGauge L u.1).toReal ^ n =
-          (erayGauge L u.1).toReal ^ (n - q) * (erayGauge L u.1).toReal ^ q := by
+      have hL_q_ne : (erayGauge L u.val).toReal ^ q ≠ 0 := (Real.rpow_pos_of_pos hgL_pos _).ne'
+      have hL_n_eq : (erayGauge L u.val).toReal ^ n =
+          (erayGauge L u.val).toReal ^ (n - q) * (erayGauge L u.val).toReal ^ q := by
         rw [← Real.rpow_add hgL_pos, sub_add_cancel]
       rw [show ((Module.finrank ℝ E : ℕ) : ℝ) = n from rfl, hL_n_eq] at hbc
       field_simp [hn_pos.ne', hV_pos.ne', hVL_pos.ne', hK_ne, hL_q_ne] at hbc ⊢
       linarith
-    have hroot : ((erayGauge L u.1).toReal ^ (n - q)) ^ (1 / (n - q)) =
-        ((V / VL) * (erayGauge K u.1).toReal ^ (n - q)) ^ (1 / (n - q)) :=
+    have hroot : ((erayGauge L u.val).toReal ^ (n - q)) ^ (1 / (n - q)) =
+        ((V / VL) * (erayGauge K u.val).toReal ^ (n - q)) ^ (1 / (n - q)) :=
       congrArg (fun x : ℝ ↦ x ^ (1 / (n - q))) hpow_eq
     rw [← Real.rpow_mul hgL_pos.le, mul_one_div_cancel hnq_pos.ne', Real.rpow_one,
       Real.mul_rpow (div_pos hV_pos hVL_pos).le (Real.rpow_pos_of_pos hgK_pos _).le,
@@ -1002,18 +1008,18 @@ theorem tendsto_starDualMixedVolume_neg_mul_rpow_one_div_atTop [Nontrivial E] {s
   set σ : Measure (sphere (0 : E) 1) := (volume : Measure E).toSphere
   have hn_pos : 0 < n := Nat.cast_pos.mpr Module.finrank_pos
   set φ : sphere (0 : E) 1 → ℝ := fun u ↦
-    (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s
+    (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s
   have hφ_cont : Continuous φ := continuous_erayGauge_rpow_mul hs.le hK hL.toIsStarSetBody
   have hφ_nn : ∀ u, 0 ≤ φ u := fun _ ↦
     mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)
       (Real.rpow_nonneg ENNReal.toReal_nonneg _)
-  set w : sphere (0 : E) 1 → ℝ := fun u ↦ n⁻¹ * (erayGauge K u.1).toReal ^ (-n)
+  set w : sphere (0 : E) 1 → ℝ := fun u ↦ n⁻¹ * (erayGauge K u.val).toReal ^ (-n)
   have hw_cont : Continuous w :=
     continuous_const.mul (hK.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne')
+      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne')
   have hw_pos : ∀ u, 0 < w u := fun u ↦
     mul_pos (inv_pos.mpr hn_pos)
-      (Real.rpow_pos_of_pos (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)) _)
+      (Real.rpow_pos_of_pos (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)) _)
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
   obtain ⟨u_min, -, hmin⟩ :=
@@ -1029,9 +1035,9 @@ theorem tendsto_starDualMixedVolume_neg_mul_rpow_one_div_atTop [Nontrivial E] {s
     intro p
     rw [starDualMixedVolume_def, ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hgK : 0 < (erayGauge K u.1).toReal := hK.toReal_erayGauge_pos hu
-    have hgL : 0 < (erayGauge L u.1).toReal := hL.toReal_erayGauge_pos hu
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hgK : 0 < (erayGauge K u.val).toReal := hK.toReal_erayGauge_pos hu
+    have hgL : 0 < (erayGauge L u.val).toReal := hL.toReal_erayGauge_pos hu
     dsimp [w, φ, n]
     rw [Real.mul_rpow (Real.rpow_pos_of_pos hgK (-s)).le (Real.rpow_pos_of_pos hgL s).le,
       ← Real.rpow_mul hgK.le, ← Real.rpow_mul hgL.le,
@@ -1106,15 +1112,16 @@ theorem tendsto_volume_real_of_tendsto_erayGauge [Nontrivial E] {L : Set E}
     (hL : IsBoundedStarBody L) {Lfam : ι → Set E}
     (hLfam : ∀ᶠ i in l, IsBoundedStarBody (Lfam i))
     (hbdd : ∃ c > 0, ∀ᶠ i in l, ∀ᵐ u ∂(volume : Measure E).toSphere,
-      c ≤ (erayGauge (Lfam i) u.1).toReal)
+      c ≤ (erayGauge (Lfam i) u.val).toReal)
     (hlim : ∀ᵐ u ∂(volume : Measure E).toSphere,
-      Tendsto (fun i ↦ (erayGauge (Lfam i) u.1).toReal) l (𝓝 (erayGauge L u.1).toReal)) :
+      Tendsto (fun i ↦ (erayGauge (Lfam i) u.val).toReal) l (𝓝 (erayGauge L u.val).toReal)) :
     Tendsto (fun i ↦ (volume : Measure E).real (Lfam i)) l (𝓝 ((volume : Measure E).real L)) := by
   set n : ℕ := Module.finrank ℝ E
   set σ : Measure (sphere (0 : E) 1) := (volume : Measure E).toSphere
   obtain ⟨c, hc_pos, hbc⟩ := hbdd
-  have hlim_int : Tendsto (fun i ↦ ∫ u : sphere (0 : E) 1, (erayRadial (Lfam i) u.1).toReal ^ n ∂σ)
-      l (𝓝 (∫ u : sphere (0 : E) 1, (erayRadial L u.1).toReal ^ n ∂σ)) := by
+  have hlim_int :
+      Tendsto (fun i ↦ ∫ u : sphere (0 : E) 1, (erayRadial (Lfam i) u.val).toReal ^ n ∂σ)
+        l (𝓝 (∫ u : sphere (0 : E) 1, (erayRadial L u.val).toReal ^ n ∂σ)) := by
     refine tendsto_integral_filter_of_norm_le_const ?_ ⟨(c⁻¹) ^ n, ?_⟩ ?_
     · filter_upwards [hLfam] with i hi
       exact (hi.continuous_toReal_erayRadial.pow n).aestronglyMeasurable
@@ -1125,10 +1132,10 @@ theorem tendsto_volume_real_of_tendsto_erayGauge [Nontrivial E] {L : Set E}
       exact pow_le_pow_left₀ (inv_nonneg.mpr ENNReal.toReal_nonneg)
         (inv_anti₀ hc_pos hu_le) n
     · filter_upwards [hlim] with u hu_lim
-      have hgL_ne : (erayGauge L u.1).toReal ≠ 0 :=
-        (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
-      have hrad_lim : Tendsto (fun i ↦ (erayRadial (Lfam i) u.1).toReal) l
-          (𝓝 (erayRadial L u.1).toReal) := by
+      have hgL_ne : (erayGauge L u.val).toReal ≠ 0 :=
+        (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
+      have hrad_lim : Tendsto (fun i ↦ (erayRadial (Lfam i) u.val).toReal) l
+          (𝓝 (erayRadial L u.val).toReal) := by
         simp_rw [erayRadial_def, ENNReal.toReal_inv]
         exact hu_lim.inv₀ hgL_ne
       exact hrad_lim.pow n
@@ -1145,9 +1152,9 @@ theorem tendsto_starDualMixedVolume_of_gt_finrank {K L : Set E}
     (hq : (Module.finrank ℝ E : ℝ) < q) {Lfam : ι → Set E}
     (hLfam : ∀ᶠ i in l, IsBoundedStarBody (Lfam i))
     (hbdd : ∃ c > 0, ∀ᶠ i in l, ∀ᵐ u ∂(volume : Measure E).toSphere,
-      c ≤ (erayGauge (Lfam i) u.1).toReal)
+      c ≤ (erayGauge (Lfam i) u.val).toReal)
     (hlim : ∀ᵐ u ∂(volume : Measure E).toSphere,
-      Tendsto (fun i ↦ (erayGauge (Lfam i) u.1).toReal) l (𝓝 (erayGauge L u.1).toReal)) :
+      Tendsto (fun i ↦ (erayGauge (Lfam i) u.val).toReal) l (𝓝 (erayGauge L u.val).toReal)) :
     Tendsto (fun i ↦ starDualMixedVolume q K (Lfam i)) l (𝓝 (starDualMixedVolume q K L)) := by
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   set σ : Measure (sphere (0 : E) 1) := (volume : Measure E).toSphere
@@ -1155,12 +1162,12 @@ theorem tendsto_starDualMixedVolume_of_gt_finrank {K L : Set E}
   obtain ⟨c, hc_pos, hbc⟩ := hbdd
   have hq_pos : 0 < q := lt_of_le_of_lt (Nat.cast_nonneg _) hq
   have hK_le : ∀ u : sphere (0 : E) 1,
-      (erayGauge K u.1).toReal ^ (-n + q) ≤ (1 / r) ^ (-n + q) := by
+      (erayGauge K u.val).toReal ^ (-n + q) ≤ (1 / r) ^ (-n + q) := by
     intro u
-    have hle : erayGauge K u.1 ≤ ENNReal.ofReal (1 / r) := by
-      simpa [mem_sphere_zero_iff_norm.mp u.2] using
-        (erayGauge_anti hr_sub u.1).trans_eq (erayGauge_closedBall hr_pos u.1)
-    have hle_real : (erayGauge K u.1).toReal ≤ 1 / r :=
+    have hle : erayGauge K u.val ≤ ENNReal.ofReal (1 / r) := by
+      simpa [mem_sphere_zero_iff_norm.mp u.property] using
+        (erayGauge_anti hr_sub u.val).trans_eq (erayGauge_closedBall hr_pos u.val)
+    have hle_real : (erayGauge K u.val).toReal ≤ 1 / r :=
       (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle).trans_eq
         (ENNReal.toReal_ofReal (div_nonneg zero_le_one hr_pos.le))
     exact Real.rpow_le_rpow ENNReal.toReal_nonneg hle_real (by linarith)
@@ -1177,8 +1184,8 @@ theorem tendsto_starDualMixedVolume_of_gt_finrank {K L : Set E}
       (Real.rpow_nonneg ENNReal.toReal_nonneg _)
       (Real.rpow_nonneg (div_nonneg zero_le_one hr_pos.le) _)
   · filter_upwards [hlim] with u hu_lim
-    have hgL_ne : (erayGauge L u.1).toReal ≠ 0 :=
-      (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
+    have hgL_ne : (erayGauge L u.val).toReal ≠ 0 :=
+      (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
     exact tendsto_const_nhds.mul (hu_lim.rpow_const (Or.inl hgL_ne))
 
 /-- Filter-generic dominated convergence for `Convex.starDualMixedVolume` in the intermediate
@@ -1188,9 +1195,9 @@ theorem tendsto_starDualMixedVolume_of_pos_lt_finrank {K L : Set E}
     (hq0 : 0 < q) (hqn : q < (Module.finrank ℝ E : ℝ)) {Lfam : ι → Set E}
     (hLfam : ∀ᶠ i in l, IsBoundedStarBody (Lfam i))
     (hbdd : ∃ c > 0, ∀ᶠ i in l, ∀ᵐ u ∂(volume : Measure E).toSphere,
-      c ≤ (erayGauge (Lfam i) u.1).toReal)
+      c ≤ (erayGauge (Lfam i) u.val).toReal)
     (hlim : ∀ᵐ u ∂(volume : Measure E).toSphere,
-      Tendsto (fun i ↦ (erayGauge (Lfam i) u.1).toReal) l (𝓝 (erayGauge L u.1).toReal)) :
+      Tendsto (fun i ↦ (erayGauge (Lfam i) u.val).toReal) l (𝓝 (erayGauge L u.val).toReal)) :
     Tendsto (fun i ↦ starDualMixedVolume q K (Lfam i)) l (𝓝 (starDualMixedVolume q K L)) := by
   obtain ⟨CK, hCK_nn, hK_le⟩ := exists_erayGauge_rpow_le_of_lt_finrank hK hqn
   obtain ⟨c, hc_pos, hbc⟩ := hbdd
@@ -1206,7 +1213,7 @@ theorem tendsto_starDualMixedVolume_of_pos_lt_finrank {K L : Set E}
       (Real.rpow_nonneg ENNReal.toReal_nonneg _) hCK_nn
   · filter_upwards [hlim] with u hu_lim
     exact tendsto_const_nhds.mul
-      (hu_lim.rpow_const (Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'))
+      (hu_lim.rpow_const (Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'))
 
 /-- Filter-generic dominated convergence for `Convex.starDualMixedVolume` in the negative regime
 `q < 0` under an eventual almost-everywhere finite upper gauge bound. -/
@@ -1214,9 +1221,9 @@ theorem tendsto_starDualMixedVolume_of_neg {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L) {q : ℝ} (hq : q < 0)
     {Lfam : ι → Set E} (hLfam : ∀ᶠ i in l, IsBoundedStarBody (Lfam i))
     (hbdd : ∃ M > 0, ∀ᶠ i in l, ∀ᵐ u ∂(volume : Measure E).toSphere,
-      (erayGauge (Lfam i) u.1).toReal ≤ M)
+      (erayGauge (Lfam i) u.val).toReal ≤ M)
     (hlim : ∀ᵐ u ∂(volume : Measure E).toSphere,
-      Tendsto (fun i ↦ (erayGauge (Lfam i) u.1).toReal) l (𝓝 (erayGauge L u.1).toReal)) :
+      Tendsto (fun i ↦ (erayGauge (Lfam i) u.val).toReal) l (𝓝 (erayGauge L u.val).toReal)) :
     Tendsto (fun i ↦ starDualMixedVolume q K (Lfam i)) l (𝓝 (starDualMixedVolume q K L)) := by
   obtain ⟨CK, hCK_nn, hK_le⟩ :=
     exists_erayGauge_rpow_le_of_lt_finrank hK (hq.trans_le (Nat.cast_nonneg _))
@@ -1233,7 +1240,7 @@ theorem tendsto_starDualMixedVolume_of_neg {K L : Set E}
       (Real.rpow_nonneg ENNReal.toReal_nonneg _) hCK_nn
   · filter_upwards [hlim] with u hu_lim
     exact tendsto_const_nhds.mul
-      (hu_lim.rpow_const (Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'))
+      (hu_lim.rpow_const (Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'))
 
 /-- Combined filter-generic dominated convergence for `Convex.starDualMixedVolume` in the entire
 subcritical regime `q < finrank ℝ E` under eventual two-sided positive gauge bounds. -/
@@ -1242,9 +1249,9 @@ theorem tendsto_starDualMixedVolume_of_lt_finrank {K L : Set E}
     (hq : q < (Module.finrank ℝ E : ℝ)) {Lfam : ι → Set E}
     (hLfam : ∀ᶠ i in l, IsBoundedStarBody (Lfam i))
     (hbdd : ∃ c > 0, ∃ M > 0, ∀ᶠ i in l, ∀ᵐ u ∂(volume : Measure E).toSphere,
-      c ≤ (erayGauge (Lfam i) u.1).toReal ∧ (erayGauge (Lfam i) u.1).toReal ≤ M)
+      c ≤ (erayGauge (Lfam i) u.val).toReal ∧ (erayGauge (Lfam i) u.val).toReal ≤ M)
     (hlim : ∀ᵐ u ∂(volume : Measure E).toSphere,
-      Tendsto (fun i ↦ (erayGauge (Lfam i) u.1).toReal) l (𝓝 (erayGauge L u.1).toReal)) :
+      Tendsto (fun i ↦ (erayGauge (Lfam i) u.val).toReal) l (𝓝 (erayGauge L u.val).toReal)) :
     Tendsto (fun i ↦ starDualMixedVolume q K (Lfam i)) l (𝓝 (starDualMixedVolume q K L)) := by
   obtain ⟨c, hc_pos, M, hM_pos, hcm⟩ := hbdd
   rcases lt_trichotomy q 0 with hneg | rfl | hpos
@@ -1279,25 +1286,27 @@ theorem isBoundedStarBody_anisotropicEllipse_finTwo :
     rw [Real.rpow_two]
     change (c * x 0 / 2) ^ 2 + (2 * (c * x 1)) ^ 2 = c ^ 2 * ((x 0 / 2) ^ 2 + (2 * x 1) ^ 2)
     ring
-  have hg_pos : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, 0 < g u.1 := by
+  have hg_pos : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, 0 < g u.val := by
     intro u
     by_contra hle
     push Not at hle
-    have h0 : (u.1 0 / 2) ^ 2 + (2 * u.1 1) ^ 2 = 0 := le_antisymm hle (hg_nn u.1)
-    have hx0 : u.1 0 = 0 := by
-      have hsq : (u.1 0 / 2) ^ 2 = 0 := by nlinarith [sq_nonneg (u.1 0 / 2), sq_nonneg (2 * u.1 1)]
+    have h0 : (u.val 0 / 2) ^ 2 + (2 * u.val 1) ^ 2 = 0 := le_antisymm hle (hg_nn u.val)
+    have hx0 : u.val 0 = 0 := by
+      have hsq : (u.val 0 / 2) ^ 2 = 0 := by
+        nlinarith [sq_nonneg (u.val 0 / 2), sq_nonneg (2 * u.val 1)]
       have hd := sq_eq_zero_iff.mp hsq
       linarith
-    have hx1 : u.1 1 = 0 := by
-      have hsq : (2 * u.1 1) ^ 2 = 0 := by nlinarith [sq_nonneg (u.1 0 / 2), sq_nonneg (2 * u.1 1)]
+    have hx1 : u.val 1 = 0 := by
+      have hsq : (2 * u.val 1) ^ 2 = 0 := by
+        nlinarith [sq_nonneg (u.val 0 / 2), sq_nonneg (2 * u.val 1)]
       have hm := sq_eq_zero_iff.mp hsq
       linarith
-    have hu_zero : u.1 = 0 := by
+    have hu_zero : u.val = 0 := by
       ext i
       fin_cases i
       · exact hx0
       · exact hx1
-    exact ne_zero_of_mem_sphere u.2 hu_zero
+    exact ne_zero_of_mem_sphere u.property hu_zero
   exact IsBoundedStarBody.of_rpow_gauge two_pos hg_cont hg_nn hg_hom hg_pos
 
 /-- Strict inequality witness in Lutwak's `q < 0` dual mixed volume inequality on
@@ -1375,11 +1384,11 @@ theorem starDualMixedVolume_anisotropicEllipse_gt_volume_rpow_finTwo :
 
 /-- Explicit supercritical evaluation on `EuclideanSpace ℝ (Fin 2)` at `q = 3` for the unbounded
 horizontal slab `S = {x | |x 1| ≤ 1}` against `closedBall 0 1`:
-`starDualMixedVolume 3 S (closedBall 0 1) = (1 / 2) * ∫ u : sphere 0 1, |u.1 1|`. -/
+`starDualMixedVolume 3 S (closedBall 0 1) = (1 / 2) * ∫ u : sphere 0 1, |u.val 1|`. -/
 theorem starDualMixedVolume_slab_closedBall_finTwo :
     starDualMixedVolume 3 {x : EuclideanSpace ℝ (Fin 2) | |x 1| ≤ 1}
       (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) =
-        (1 / 2 : ℝ) * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, |u.1 1|
+        (1 / 2 : ℝ) * ∫ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, |u.val 1|
           ∂(volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere := by
   rw [starDualMixedVolume_def]
   have hdim : (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) : ℝ) = 2 := by simp
@@ -1392,10 +1401,10 @@ theorem starDualMixedVolume_slab_closedBall_finTwo :
     intro c hc x
     change |c * x 1| = c * |x 1|
     rw [abs_mul, abs_of_pos hc]
-  have hgS : (erayGauge {x : EuclideanSpace ℝ (Fin 2) | |x 1| ≤ 1} u.1).toReal = |u.1 1| :=
-    toReal_erayGauge_setOf_le_one (g := fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 1|) h_nn h_hom u.1
-  have hgB : (erayGauge (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.1).toReal = 1 := by
-    rw [erayGauge_closedBall zero_lt_one, mem_sphere_zero_iff_norm.mp u.2, div_one,
+  have hgS : (erayGauge {x : EuclideanSpace ℝ (Fin 2) | |x 1| ≤ 1} u.val).toReal = |u.val 1| :=
+    toReal_erayGauge_setOf_le_one (g := fun x : EuclideanSpace ℝ (Fin 2) ↦ |x 1|) h_nn h_hom u.val
+  have hgB : (erayGauge (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) u.val).toReal = 1 := by
+    rw [erayGauge_closedBall zero_lt_one, mem_sphere_zero_iff_norm.mp u.property, div_one,
       ENNReal.ofReal_one, ENNReal.toReal_one]
   rw [hgS, hgB, show -(2 : ℝ) + 3 = 1 by ring, Real.rpow_one, Real.one_rpow, mul_one]
 

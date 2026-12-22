@@ -76,6 +76,12 @@ directly over `PMF`, bounded continuous functions `DiscreteSpace S →ᵇ ℝ`, 
   `ProbabilityTheory.twoStateMdpOptimalValue_eq`,
   `ProbabilityTheory.twoStateMdpOptimalQValue_eq`: state-abstraction bisimulation invariance and
   closed-form two-state benchmark on `Bool`.
+
+## References
+
+* Jalal Arabneydi, Aditya Mahajan, *Reinforcement Learning in Decentralized Stochastic Control
+  Systems with Partial History Sharing*, arXiv:2012.02051 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

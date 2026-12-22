@@ -2,6 +2,7 @@ module
 
 public import Mathlib.GroupTheory.RegularWreathProduct
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 
 import Mathlib.GroupTheory.HNNExtension
 
@@ -283,12 +284,12 @@ theorem prod_ofFn_mul_rev_inv {G : Type*} [Group G] :
 /-- **Palindromic list product cancellation**: for every list `l : List G` in a group `G`,
 `∏_{j=0}^{|l|-1} l[j] * l[|l| - 1 - j]⁻¹ = 1`. -/
 theorem prod_ofFn_palindromic {G : Type*} [Group G] (l : List G) :
-    (List.ofFn fun j : Fin l.length ↦ l[j.1] * (l[l.length - 1 - j.1])⁻¹).prod = 1 := by
-  have h := prod_ofFn_mul_rev_inv (fun j : Fin l.length ↦ l[j.1])
-  have heq : (fun j : Fin l.length ↦ l[j.1] * (l[l.length - 1 - j.1])⁻¹) =
-      (fun j : Fin l.length ↦ l[j.1] * (l[(Fin.rev j).1])⁻¹) := by
+    (List.ofFn fun j : Fin l.length ↦ l[j.val] * (l[l.length - 1 - j.val])⁻¹).prod = 1 := by
+  have h := prod_ofFn_mul_rev_inv (fun j : Fin l.length ↦ l[j.val])
+  have heq : (fun j : Fin l.length ↦ l[j.val] * (l[l.length - 1 - j.val])⁻¹) =
+      (fun j : Fin l.length ↦ l[j.val] * (l[(Fin.rev j).val])⁻¹) := by
     funext j
-    have hj : l.length - 1 - j.1 = (Fin.rev j).1 := by simp [Fin.rev]; omega
+    have hj : l.length - 1 - j.val = (Fin.rev j).val := by simp [Fin.rev]; omega
     simp_rw [hj]
   rw [heq, h]
 
@@ -301,14 +302,14 @@ section LevinWreath
 private theorem prod_ofFn_regularWreathProduct {D Q : Type*} [Group D] [Group Q]
     (σ : Q) : ∀ {m : ℕ} (F : Fin m → Q → D),
     (List.ofFn fun j : Fin m ↦ (⟨F j, σ⟩ : D ≀ᵣ Q)).prod =
-      ⟨fun q ↦ (List.ofFn fun j : Fin m ↦ F j ((σ ^ j.1)⁻¹ * q)).prod, σ ^ m⟩
+      ⟨fun q ↦ (List.ofFn fun j : Fin m ↦ F j ((σ ^ j.val)⁻¹ * q)).prod, σ ^ m⟩
   | 0, _ => by ext <;> simp
   | m + 1, F => by
     rw [List.ofFn_succ', List.concat_eq_append, List.prod_append, List.prod_singleton,
       prod_ofFn_regularWreathProduct σ (fun i : Fin m ↦ F i.castSucc)]
     ext q
     · simp only [RegularWreathProduct.mul_left, Pi.mul_apply]
-      rw [List.ofFn_succ' (f := fun j : Fin (m + 1) ↦ F j ((σ ^ j.1)⁻¹ * q)),
+      rw [List.ofFn_succ' (f := fun j : Fin (m + 1) ↦ F j ((σ ^ j.val)⁻¹ * q)),
         List.concat_eq_append, List.prod_append, List.prod_singleton]
       simp [Fin.val_castSucc]
     · simp [pow_succ]
@@ -389,7 +390,7 @@ theorem prod_const_mul_levinWreathSolution {G : Type u} [Group G] (c : List G) (
   set h := levinWreathSolution c hc
   have hmap : (c.map fun g ↦ RegularWreathProduct.const G Q g * h) =
       List.ofFn fun j : Fin d ↦
-        (⟨fun q : Q ↦ c[j.1] * h.left q, Multiplicative.ofAdd (1 : ZMod d)⟩ : G ≀ᵣ Q) := by
+        (⟨fun q : Q ↦ c[j.val] * h.left q, Multiplicative.ofAdd (1 : ZMod d)⟩ : G ≀ᵣ Q) := by
     rw [← List.ofFn_getElem_eq_map]; congr 1; funext j; ext q <;> simp [h, levinWreathSolution]
   rw [hmap, prod_ofFn_regularWreathProduct]
   ext q
@@ -398,24 +399,24 @@ theorem prod_const_mul_levinWreathSolution {G : Type u} [Group G] (c : List G) (
     have hs : s < d := ZMod.val_lt _
     have hsplit : (s + 1) + (d - 1 - s) = d := by omega
     have hfn : (List.ofFn fun j : Fin d ↦
-        c[j.1] * h.left (((Multiplicative.ofAdd (1 : ZMod d)) ^ j.1)⁻¹ * q)) =
-        (List.ofFn fun i : Fin (s + 1) ↦ c[i.1] * (c[s - i.1])⁻¹) ++
-        (List.ofFn fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.1] * (c[d - 1 - i.1])⁻¹) := by
+        c[j.val] * h.left (((Multiplicative.ofAdd (1 : ZMod d)) ^ j.val)⁻¹ * q)) =
+        (List.ofFn fun i : Fin (s + 1) ↦ c[i.val] * (c[s - i.val])⁻¹) ++
+        (List.ofFn fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.val] * (c[d - 1 - i.val])⁻¹) := by
       rw [← List.ofFn_fin_append, List.ofFn_congr hsplit.symm]
       congr 1; funext ⟨jval, hjval⟩; simp only [Fin.cast_mk]
       have hsh := zmod_shift_val q jval (by omega)
       by_cases hj : jval < s + 1
-      · have happ : Fin.append (fun i : Fin (s + 1) ↦ c[i.1] * (c[s - i.1])⁻¹)
-            (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.1] * (c[d - 1 - i.1])⁻¹) ⟨jval, hjval⟩ =
+      · have happ : Fin.append (fun i : Fin (s + 1) ↦ c[i.val] * (c[s - i.val])⁻¹)
+            (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.val] * (c[d - 1 - i.val])⁻¹) ⟨jval, hjval⟩ =
             c[jval] * (c[s - jval])⁻¹ := Fin.append_left _ _ ⟨jval, hj⟩
         rw [happ]; simp only [h, levinWreathSolution]; congr 2; congr 1
         have hle : jval ≤ (Multiplicative.toAdd q).val := Nat.lt_succ_iff.mp hj
         rw [hsh]; simp only [hle, ↓reduceIte]; rfl
-      · have hrhs : Fin.append (fun i : Fin (s + 1) ↦ c[i.1] * (c[s - i.1])⁻¹)
-            (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.1] * (c[d - 1 - i.1])⁻¹) ⟨jval, hjval⟩ =
+      · have hrhs : Fin.append (fun i : Fin (s + 1) ↦ c[i.val] * (c[s - i.val])⁻¹)
+            (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.val] * (c[d - 1 - i.val])⁻¹) ⟨jval, hjval⟩ =
             c[jval] * (c[d - 1 - (jval - (s + 1))])⁻¹ := by
-          have happ : Fin.append (fun i : Fin (s + 1) ↦ c[i.1] * (c[s - i.1])⁻¹)
-              (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.1] * (c[d - 1 - i.1])⁻¹)
+          have happ : Fin.append (fun i : Fin (s + 1) ↦ c[i.val] * (c[s - i.val])⁻¹)
+              (fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.val] * (c[d - 1 - i.val])⁻¹)
               ⟨s + 1 + (jval - (s + 1)), by omega⟩ =
               c[s + 1 + (jval - (s + 1))] * (c[d - 1 - (jval - (s + 1))])⁻¹ :=
             Fin.append_right _ _ ⟨jval - (s + 1), by omega⟩
@@ -429,17 +430,17 @@ theorem prod_const_mul_levinWreathSolution {G : Type u} [Group G] (c : List G) (
         rw [hsh]; simp only [hnotle, ↓reduceIte]; omega
     rw [hfn, List.prod_append]
     have hlen1 : (c.take (s + 1)).length = s + 1 := List.length_take_of_le (by omega)
-    have heq1 : (List.ofFn fun i : Fin (s + 1) ↦ c[i.1] * (c[s - i.1])⁻¹) =
+    have heq1 : (List.ofFn fun i : Fin (s + 1) ↦ c[i.val] * (c[s - i.val])⁻¹) =
         (List.ofFn fun j : Fin (c.take (s + 1)).length ↦
-          (c.take (s + 1))[j.1] * ((c.take (s + 1))[(c.take (s + 1)).length - 1 - j.1])⁻¹) := by
+          (c.take (s + 1))[j.val] * ((c.take (s + 1))[(c.take (s + 1)).length - 1 - j.val])⁻¹) := by
       rw [List.ofFn_congr hlen1.symm]; congr 1; funext i; simp [List.getElem_take, hlen1]
     have hlen2 : (c.drop (s + 1)).length = d - 1 - s := by simp [d]; omega
-    have heq2 : (List.ofFn fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.1] * (c[d - 1 - i.1])⁻¹) =
+    have heq2 : (List.ofFn fun i : Fin (d - 1 - s) ↦ c[s + 1 + i.val] * (c[d - 1 - i.val])⁻¹) =
         (List.ofFn fun j : Fin (c.drop (s + 1)).length ↦
-          (c.drop (s + 1))[j.1] * ((c.drop (s + 1))[(c.drop (s + 1)).length - 1 - j.1])⁻¹) := by
+          (c.drop (s + 1))[j.val] * ((c.drop (s + 1))[(c.drop (s + 1)).length - 1 - j.val])⁻¹) := by
       rw [List.ofFn_congr hlen2.symm]; congr 1; funext i
       simp only [Fin.val_cast, List.getElem_drop, hlen2]
-      have hidx : s + 1 + (d - 1 - s - 1 - i.1) = d - 1 - i.1 := by omega
+      have hidx : s + 1 + (d - 1 - s - 1 - i.val) = d - 1 - i.val := by omega
       simp_rw [hidx]
     rw [heq1, List.prod_ofFn_palindromic, heq2, List.prod_ofFn_palindromic, one_mul]
   · simp only [RegularWreathProduct.one_right]

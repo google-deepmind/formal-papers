@@ -46,6 +46,11 @@ scaling of the rescaled interior component:
   `ProbabilityTheory.rescaleSubBridge_apply`, `ProbabilityTheory.continuous_rescaleSubBridge`,
   `ProbabilityTheory.indepFun_rescaleSubBridge_outsideBridge`,
   `ProbabilityTheory.hasLaw_rescale_subBridge`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +102,7 @@ def subBridge (c d : unitInterval) (γ : C(unitInterval, ℝ)) : C(unitInterval,
     by_cases h : c < d
     · simp only [h, ↓reduceIte]
       have hu : Continuous (fun t : unitInterval ↦ (max c (min t d) : ℝ)) :=
-        continuous_subtype_val.comp (continuous_clampI c d)
+        continuous_subtypeVal.comp (continuous_clampI c d)
       exact ((γ.continuous.comp (continuous_clampI c d)).sub
         (((continuous_const.sub hu).div_const _).mul continuous_const)).sub
         (((hu.sub continuous_const).div_const _).mul continuous_const)
@@ -163,7 +168,7 @@ theorem continuous_subBridge (c d : unitInterval) : Continuous (subBridge c d) :
     rw [h_eq]
     have hu : Continuous (fun p : C(unitInterval, ℝ) × unitInterval ↦
         (max c (min p.2 d) : ℝ)) :=
-      continuous_subtype_val.comp ((continuous_clampI c d).comp continuous_snd)
+      continuous_subtypeVal.comp ((continuous_clampI c d).comp continuous_snd)
     have hev_u : Continuous (fun p : C(unitInterval, ℝ) × unitInterval ↦
         p.1 (max c (min p.2 d))) :=
       continuous_eval.comp (continuous_fst.prodMk ((continuous_clampI c d).comp continuous_snd))
@@ -204,7 +209,7 @@ theorem outsideBridge_apply_of_mem_Icc {c d t : unitInterval} (hcd : c < d)
     outsideBridge c d γ t =
       ((d : ℝ) - (t : ℝ)) / ((d : ℝ) - (c : ℝ)) * γ c +
         ((t : ℝ) - (c : ℝ)) / ((d : ℝ) - (c : ℝ)) * γ d := by
-  simp only [outsideBridge_def, ContinuousMap.sub_apply, subBridge_apply_of_mem_Icc hcd ht]
+  simp only [outsideBridge_def, sub_apply, subBridge_apply_of_mem_Icc hcd ht]
   ring
 
 /-- `outsideBridge c d : C(unitInterval, ℝ) → C(unitInterval, ℝ)` is continuous. -/
@@ -393,7 +398,7 @@ def rescaleMap (c d : unitInterval) (η : C(unitInterval, ℝ)) : C(unitInterval
     by_cases hcd : c < d
     · simp only [hcd, ↓reduceIte]
       have haff : Continuous (fun r : unitInterval ↦ (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ)) :=
-        continuous_const.add (continuous_const.mul continuous_subtype_val)
+        continuous_const.add (continuous_const.mul continuous_subtypeVal)
       exact continuous_const.mul
         (η.continuous.comp ((continuous_projIcc (a := (0 : ℝ)) (b := 1)).comp haff))
     · simp only [hcd, ↓reduceIte]; exact continuous_const
@@ -419,7 +424,7 @@ theorem continuous_rescaleMap (c d : unitInterval) : Continuous (rescaleMap c d)
     rw [h_eq]
     have haff : Continuous (fun p : C(unitInterval, ℝ) × unitInterval ↦
         (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (p.2 : ℝ)) :=
-      continuous_const.add (continuous_const.mul (continuous_subtype_val.comp continuous_snd))
+      continuous_const.add (continuous_const.mul (continuous_subtypeVal.comp continuous_snd))
     exact continuous_const.mul (continuous_eval.comp
       (continuous_fst.prodMk
         ((continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp haff)))
@@ -459,28 +464,30 @@ theorem indepFun_rescaleSubBridge_outsideBridge {c d : unitInterval} (hcd : c < 
 private lemma affineUnit_mem_Icc {c d : unitInterval} (hcd : c < d) (r : unitInterval) :
     Set.projIcc (0 : ℝ) 1 zero_le_one ((c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ)) ∈ Set.Icc c d := by
   have h0 : 0 ≤ (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) :=
-    add_nonneg c.2.1 (mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le)) r.2.1)
+    add_nonneg c.property.1 (mul_nonneg (sub_nonneg.mpr
+        (Subtype.coe_le_coe.mpr hcd.le)) r.property.1)
   have h1 : (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) ≤ 1 := by
     have hle : (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) ≤ (d : ℝ) := by
-      nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.2.2]
-    exact hle.trans d.2.2
+      nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.property.2]
+    exact hle.trans d.property.2
   have hcoe : ((Set.projIcc (0 : ℝ) 1 zero_le_one
       ((c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ)) : unitInterval) : ℝ) =
       (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) := by
     rw [Set.coe_projIcc, min_eq_right h1, max_eq_right h0]
   refine ⟨Subtype.coe_le_coe.mp ?_, Subtype.coe_le_coe.mp ?_⟩ <;> rw [hcoe]
   · exact le_add_of_nonneg_right
-      (mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le)) r.2.1)
-  · nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.2.2]
+      (mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le)) r.property.1)
+  · nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.property.2]
 
 private lemma coe_affineUnit {c d : unitInterval} (hcd : c < d) (r : unitInterval) :
     ((Set.projIcc (0 : ℝ) 1 zero_le_one
       ((c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ)) : unitInterval) : ℝ) =
       (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) := by
   have h0 : 0 ≤ (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) :=
-    add_nonneg c.2.1 (mul_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le)) r.2.1)
+    add_nonneg c.property.1 (mul_nonneg (sub_nonneg.mpr
+        (Subtype.coe_le_coe.mpr hcd.le)) r.property.1)
   have h1 : (c : ℝ) + ((d : ℝ) - (c : ℝ)) * (r : ℝ) ≤ 1 := by
-    nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.2.2, d.2.2]
+    nlinarith [sub_nonneg.mpr (Subtype.coe_le_coe.mpr hcd.le), r.property.2, d.property.2]
   rw [Set.coe_projIcc, min_eq_right h1, max_eq_right h0]
 
 /-- **Sub-bridge scaling law**: for `c < d`, `rescaleSubBridge c d` has law

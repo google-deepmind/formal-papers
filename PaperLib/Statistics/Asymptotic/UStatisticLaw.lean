@@ -59,6 +59,11 @@ integrability $L^1(\alpha^{\otimes k})$, following Hoeffding (1961) and Korolyuk
 - `ProbabilityTheory.orderedUStatistic_fin_of_lt`,
   `ProbabilityTheory.ae_tendsto_orderedUStatistic_mul_gaussianReal`,
   `ProbabilityTheory.orderedUStatistic_lt_eq_zero_and_ae_tendsto_one`: concrete witnesses.
+
+## References
+
+* Wei Liu, Liming Wu, *Large deviations for empirical measures of mean field Gibbs measures*,
+  arXiv:1804.02071 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -198,13 +203,13 @@ indices $m \ge n$. -/
 @[implicit_reducible]
 def prefixPermSigma (S : Type*) [MeasurableSpace S] (n : ℕ) : MeasurableSpace (ℕ → S) :=
   ⨅ π : {π : Equiv.Perm ℕ // ∀ m, n ≤ m → π m = m},
-    MeasurableSpace.invariants (fun ω i ↦ ω (π.1 i))
+    MeasurableSpace.invariants (fun ω i ↦ ω (π.val i))
 
 /-- Defining formula for `ProbabilityTheory.prefixPermSigma`. -/
 lemma prefixPermSigma_def (S : Type*) [MeasurableSpace S] (n : ℕ) :
     prefixPermSigma S n =
       ⨅ π : {π : Equiv.Perm ℕ // ∀ m, n ≤ m → π m = m},
-        MeasurableSpace.invariants (fun ω i ↦ ω (π.1 i)) := by rfl
+        MeasurableSpace.invariants (fun ω i ↦ ω (π.val i)) := by rfl
 
 /-- An event $B \subseteq S^\mathbb{N}$ is `prefixPermSigma S n`-measurable if and only if it is
 ambiently measurable and fixed under preimage by every $\pi : \mathrm{Equiv.Perm}\,\mathbb{N}$

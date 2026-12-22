@@ -30,6 +30,8 @@ negative-eigenvalue spectral moment bounds.
 * M. X. Goemans and D. P. Williamson, *Improved approximation algorithms for maximum cut and
   satisfiability problems using semidefinite programming*, J. Assoc. Comput. Mach. 42 (1995),
   no. 6, 1115–1145.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,7 +340,8 @@ private lemma sum_ite_adj_eq_degree {W : Type*} [Fintype W] (H : SimpleGraph W)
     ext; simp [H.mem_neighborFinset], Finset.card_filter]; simp
 
 private lemma sum_subtype_eq {W : Type*} {S : Finset W} [Fintype ↥(S : Set W)] (f : W → ℝ) :
-    ∑ x : ↥(S : Set W), f x.1 = ∑ x ∈ S, f x := Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ x.2)
+    ∑ x : ↥(S : Set W), f x.val = ∑ x ∈ S, f x :=
+        Finset.sum_bij (fun x _ ↦ x.val) (fun x _ ↦ x.property)
   (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ ⟨⟨y, hy⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
 private lemma card_subtype_le {W : Type*} [Fintype W] (S : Finset W) [Fintype ↥(S : Set W)] :
@@ -347,7 +350,7 @@ private lemma card_subtype_le {W : Type*} [Fintype W] (S : Finset W) [Fintype �
 
 private lemma induce_degree_le {V : Type u} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) [DecidableRel (G.induce (S : Set V)).Adj] (u : ↥(S : Set V)) :
-    (G.induce (S : Set V)).degree u ≤ G.degree u.1 := by
+    (G.induce (S : Set V)).degree u ≤ G.degree u.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   exact Finset.card_le_card_of_injOn Subtype.val (fun _ hw ↦ (G.mem_neighborFinset _ _).mpr
     (((G.induce (S : Set V)).mem_neighborFinset _ _).mp hw)) (fun _ _ _ _ h ↦ Subtype.ext h)
@@ -608,9 +611,9 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
         exact_mod_cast G_U.sum_degrees_eq_twice_card_edges.symm
       rw [hdeg_sum]
       have h1 : ∀ u : U, (G_U.degree u : ℝ) =
-          ∑ w ∈ U_fin, if G.Adj u.1 w then (1 : ℝ) else 0 := fun u ↦ by
+          ∑ w ∈ U_fin, if G.Adj u.val w then (1 : ℝ) else 0 := fun u ↦ by
         rw [← sum_ite_adj_eq_degree G_U u]
-        exact sum_subtype_eq (S := U_fin) (fun x ↦ if G.Adj u.1 x then (1 : ℝ) else 0)
+        exact sum_subtype_eq (S := U_fin) (fun x ↦ if G.Adj u.val x then (1 : ℝ) else 0)
       simp_rw [h1]
       dsimp only [U]
       exact sum_subtype_eq (S := U_fin) (fun x ↦ ∑ w ∈ U_fin, if G.Adj x w then (1 : ℝ) else 0)
@@ -631,7 +634,7 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
       (Finset.sum_compl_add_sum S fun v ↦ (G.degree v : ℝ)).trans hdn_eq.symm
     linarith only [hsplit, hcross, hSW_deg, hU_deg]
   have hdeg_le : ∀ u : U, (G_U.degree u : ℝ) ≤ 16 * d := fun u ↦ (Nat.cast_le.mpr
-    (induce_degree_le G U_fin u)).trans (le_of_not_gt fun hgt ↦ (Finset.mem_compl.mp u.2)
+    (induce_degree_le G U_fin u)).trans (le_of_not_gt fun hgt ↦ (Finset.mem_compl.mp u.property)
     (Finset.mem_union_left W (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt.le⟩)))
   let R_U : Matrix U U ℝ := R.submatrix Subtype.val Subtype.val
   have hRU_psd : R_U.PosSemidef := hR_psd.submatrix Subtype.val
@@ -640,9 +643,9 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
     dsimp only [R_U, U]
     simp only [Matrix.submatrix_apply]
     have hinner : ∀ i : ↥(U_fin : Set V),
-        ∑ j : ↥(U_fin : Set V), R i.1 j.1 * R i.1 j.1 =
-          ∑ j ∈ U_fin, R i.1 j * R i.1 j := fun i ↦
-      sum_subtype_eq (S := U_fin) (fun j ↦ R i.1 j * R i.1 j)
+        ∑ j : ↥(U_fin : Set V), R i.val j.val * R i.val j.val =
+          ∑ j ∈ U_fin, R i.val j * R i.val j := fun i ↦
+      sum_subtype_eq (S := U_fin) (fun j ↦ R i.val j * R i.val j)
     simp_rw [hinner]
     rw [sum_subtype_eq (S := U_fin) (fun i ↦ ∑ j ∈ U_fin, R i j * R i j)]
     have hRR : ∑ i ∈ U_fin, ∑ j ∈ U_fin, R i j * R i j ≤ ∑ i : V, ∑ j : V, R i j * R i j :=
@@ -662,7 +665,7 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
     rw [show t₀ • (1 : Matrix _ _ ℝ) + R_U -
         (discrepancyMatrix G).submatrix Subtype.val Subtype.val =
         (Matrix.diagonal y - discrepancyMatrix G + R).submatrix Subtype.val Subtype.val +
-          Matrix.diagonal (fun u : U ↦ t₀ - y u.1) by
+          Matrix.diagonal (fun u : U ↦ t₀ - y u.val) by
       ext a b; simp only [R_U, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
         Matrix.one_apply, Matrix.diagonal_apply, Matrix.submatrix_apply, smul_eq_mul]
       by_cases hab : a = b
@@ -670,7 +673,7 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
       · simp only [hab, Subtype.val_injective.ne hab, ↓reduceIte, mul_zero, zero_add, add_zero]
         ring]
     exact (hdual.submatrix Subtype.val).add (Matrix.PosSemidef.diagonal fun u : U ↦ sub_nonneg.mpr
-      (le_of_not_gt fun hgt ↦ (Finset.mem_compl.mp u.2)
+      (le_of_not_gt fun hgt ↦ (Finset.mem_compl.mp u.property)
         (Finset.mem_union_right S_high (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩))))
   have hd_q : d ≤ n / 4 := by
     have h4_eq : (4 : ℝ) = (4 ^ 5 : ℝ) ^ (1 / 5 : ℝ) := by
@@ -733,7 +736,7 @@ private lemma pruning_branch_dichotomy {V : Type u} [Fintype V] [DecidableEq V]
         ∑ u : U, (G_U.degree u : ℝ) = 2 * (#G_U.edgeFinset : ℝ)), Finset.mul_sum]
       refine Finset.sum_le_sum fun u _ ↦ ?_; rw [← sum_ite_adj_eq_degree G_U u, Finset.mul_sum]
       refine Finset.sum_le_sum fun v _ ↦ ?_; by_cases hadj : G_U.Adj u v
-      · have hadj' : G.Adj u.1 v.1 := hadj
+      · have hadj' : G.Adj u.val v.val := hadj
         rw [ite_eq_left_iff.mpr fun h ↦ absurd hadj h, mul_one]
         simp only [M_U, Matrix.submatrix_apply,
           discrepancyMatrix_apply_ne G (Subtype.val_injective.ne hadj.ne),

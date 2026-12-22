@@ -630,7 +630,7 @@ theorem isWeilNumber_of_quadratic_root {q : ℕ} (hq : 0 < q) {a : ℤ}
 /-- The Galois conjugacy setoid on the subtype of Weil `q`-numbers in `AlgebraicClosure ℚ`. -/
 def weilNumberConjugacySetoid (q : ℕ) :
     Setoid {π : AlgebraicClosure ℚ // IsWeilNumber q π} where
-  r x y := AreGaloisConjugate x.1 y.1
+  r x y := AreGaloisConjugate x.val y.val
   iseqv :=
     { refl := fun _ ↦ rfl
       symm := fun h ↦ h.symm
@@ -639,7 +639,7 @@ def weilNumberConjugacySetoid (q : ℕ) :
 @[simp, grind =]
 theorem weilNumberConjugacySetoid_r (q : ℕ)
     (x y : {π : AlgebraicClosure ℚ // IsWeilNumber q π}) :
-    (weilNumberConjugacySetoid q).r x y ↔ AreGaloisConjugate x.1 y.1 :=
+    (weilNumberConjugacySetoid q).r x y ↔ AreGaloisConjugate x.val y.val :=
   Iff.rfl
 
 private lemma exists_root_quadratic_algClosed (q : ℕ) (a : ℤ) :
@@ -704,7 +704,7 @@ theorem exists_f2_supersingular_weilNumber :
   · rw [WeierstrassCurve.frobeniusTrace_def, WeierstrassCurve.pointCount_def,
       Nat.card_eq_fintype_card, ZMod.card]
     let e : {p : ZMod 2 × ZMod 2 // W.toAffine.Equation p.1 p.2} ≃ Bool :=
-      { toFun := fun p ↦ decide (p.1.2 = 1)
+      { toFun := fun p ↦ decide (p.val.2 = 1)
         invFun := fun b ↦
           ⟨(0, if b then 1 else 0), by
             rw [WeierstrassCurve.Affine.equation_iff]

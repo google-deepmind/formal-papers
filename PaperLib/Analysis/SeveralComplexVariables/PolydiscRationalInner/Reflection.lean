@@ -8,6 +8,7 @@ public import Mathlib.Data.Fintype.Defs
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
 # Anti-Conjugate and Reflection Polynomials on $\mathbb{C}^d$
@@ -39,6 +40,11 @@ reflection operations on multivariate complex polynomials `MvPolynomial σ ℂ`:
   `MvPolynomial.reflection_eq_zero_iff`, `MvPolynomial.not_X_dvd_reflection`,
   `MvPolynomial.degreeOf_reflection_le`, `MvPolynomial.degreeOf_reflection_eq`,
   `MvPolynomial.reflection_reflection`, `MvPolynomial.exists_monomial_mul_not_X_dvd`.
+
+## References
+
+* Alan Sola, *A note on polydegree $(n,1)$ rational inner functions, slice matrices, and
+  singularities*, arXiv:2207.08961 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,8 +271,8 @@ theorem degreeOf_reflectWith_le (N : σ → ℕ) (p : MvPolynomial σ ℂ) (i : 
     refine Finset.sum_eq_zero fun m _ ↦ ?_
     rw [coeff_monomial, ite_eq_right_iff]
     intro hme; exfalso; apply hlt
-    have hi : N i - m i = e i := congrArg (fun f : σ →₀ ℕ ↦ f i) hme
-    rw [← hi]; exact Nat.sub_le _ _
+    have hi : e i = N i - m i := congrArg (fun f : σ →₀ ℕ ↦ f i) hme
+    rw [hi]; exact Nat.sub_le _ _
   exact mem_support_iff.mp he hz
 
 theorem reflectWith_add {N : σ → ℕ} {p q : MvPolynomial σ ℂ}
@@ -284,7 +290,7 @@ theorem reflectWith_neg (N : σ → ℕ) (p : MvPolynomial σ ℂ) :
   classical
   rw [reflectWith_def, reflectWith_def, support_neg, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [coeff_neg, map_neg]
+  rw [AddMonoidAlgebra.coeff_neg, neg_apply, map_neg]
   exact map_neg (monomial (Finsupp.equivFunOnFinite.symm fun i ↦ N i - m i)) _
 
 theorem reflectWith_sub {N : σ → ℕ} {p q : MvPolynomial σ ℂ}
@@ -373,18 +379,18 @@ theorem coeff_reflection (p : MvPolynomial σ ℂ) (e : σ →₀ ℕ) :
   split_ifs with he
   · let m₀ : σ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ p.degreeOf i - e i
     have hm₀_eq : ∀ m ∈ p.support,
-        ((Finsupp.equivFunOnFinite.symm fun i ↦ p.degreeOf i - m i) = e) ↔ m = m₀ := by
+        (e = Finsupp.equivFunOnFinite.symm fun i ↦ p.degreeOf i - m i) ↔ m = m₀ := by
       intro m hm; constructor
       · intro h; ext i
-        have hi : p.degreeOf i - m i = e i := congrArg (fun f : σ →₀ ℕ ↦ f i) h
+        have hi : e i = p.degreeOf i - m i := congrArg (fun f : σ →₀ ℕ ↦ f i) h
         have hm_le := monomial_le_degreeOf i hm
         change m i = p.degreeOf i - e i; omega
       · rintro rfl; ext i
         have := he i
-        change p.degreeOf i - (p.degreeOf i - e i) = e i; omega
+        change e i = p.degreeOf i - (p.degreeOf i - e i); omega
     by_cases hm₀_mem : m₀ ∈ p.support
     · rw [Finset.sum_eq_single m₀]
-      · simp [(hm₀_eq m₀ hm₀_mem).mpr rfl]; rfl
+      · rw [ite_eq_left ((hm₀_eq m₀ hm₀_mem).mpr rfl)]
       · intro m hm hmm₀; simp [(hm₀_eq m hm).not.mpr hmm₀]
       · intro h; exact (h hm₀_mem).elim
     · rw [notMem_support_iff.mp hm₀_mem, star_zero]
@@ -392,8 +398,8 @@ theorem coeff_reflection (p : MvPolynomial σ ℂ) (e : σ →₀ ℕ) :
       rw [ite_eq_right_iff]; intro h; exfalso; exact hm₀_mem (((hm₀_eq m hm).mp h) ▸ hm)
   · refine Finset.sum_eq_zero fun m _ ↦ ?_
     simp only [ite_eq_right_iff]; intro h; exfalso; apply he; intro i
-    have hi : p.degreeOf i - m i = e i := congrArg (fun f : σ →₀ ℕ ↦ f i) h
-    rw [← hi]; exact Nat.sub_le _ _
+    have hi : e i = p.degreeOf i - m i := congrArg (fun f : σ →₀ ℕ ↦ f i) h
+    rw [hi]; exact Nat.sub_le _ _
 
 @[simp] theorem reflection_eq_zero_iff (p : MvPolynomial σ ℂ) : p.reflection = 0 ↔ p = 0 := by
   constructor
@@ -415,25 +421,6 @@ theorem coeff_reflection (p : MvPolynomial σ ℂ) (e : σ →₀ ℕ) :
 theorem reflection_ne_zero {p : MvPolynomial σ ℂ} (hp : p ≠ 0) : p.reflection ≠ 0 :=
   mt (reflection_eq_zero_iff p).mp hp
 
-omit [Fintype σ] in
-theorem X_dvd_iff_forall_coeff_eq_zero (i : σ) (p : MvPolynomial σ ℂ) :
-    X i ∣ p ↔ ∀ m : σ →₀ ℕ, m i = 0 → p.coeff m = 0 := by
-  classical
-  constructor
-  · rintro ⟨q, rfl⟩ m hm; rw [mul_comm, coeff_mul_X']; simp [hm]
-  · intro h
-    refine ⟨∑ m ∈ p.support, monomial (m - Finsupp.single i 1) (p.coeff m), ?_⟩
-    rw [Finset.mul_sum]; conv_lhs => rw [p.as_sum]
-    refine Finset.sum_congr rfl fun m hm ↦ ?_
-    have hmi : m i ≠ 0 := fun h0 ↦ mem_support_iff.mp hm (h m h0)
-    rw [mul_comm, ← pow_one (X i : MvPolynomial σ ℂ), X_pow_eq_monomial,
-      monomial_mul_monomial, mul_one]
-    refine congrArg (fun s ↦ monomial s (p.coeff m)) ?_; ext j
-    by_cases hij : i = j
-    · subst hij; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-    · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne (Ne.symm hij)]
-      omega
-
 theorem not_X_dvd_reflection {p : MvPolynomial σ ℂ} (hp : p ≠ 0) (i : σ) :
     ¬ X i ∣ p.reflection := by
   classical
@@ -451,7 +438,7 @@ theorem not_X_dvd_reflection {p : MvPolynomial σ ℂ} (hp : p ≠ 0) (i : σ) :
     split_ifs
     rw [hm_eq]
     exact star_ne_zero.mpr (mem_support_iff.mp hm)
-  intro hdvd; exact hcoeff ((X_dvd_iff_forall_coeff_eq_zero i p.reflection).mp hdvd e hei)
+  intro hdvd; exact MvPolynomial.X_dvd_iff.mp hdvd e (mem_support_iff.mpr hcoeff) hei
 
 theorem degreeOf_reflection_le (i : σ) (p : MvPolynomial σ ℂ) :
     p.reflection.degreeOf i ≤ p.degreeOf i := by
@@ -463,20 +450,20 @@ theorem degreeOf_reflection_le (i : σ) (p : MvPolynomial σ ℂ) :
 
 theorem degreeOf_reflection_eq {p : MvPolynomial σ ℂ} {i : σ} (hi : ¬ X i ∣ p) :
     p.reflection.degreeOf i = p.degreeOf i := by
-  have hne : ∃ m : σ →₀ ℕ, m i = 0 ∧ p.coeff m ≠ 0 := by
-    by_contra h; push Not at h; exact hi ((X_dvd_iff_forall_coeff_eq_zero i p).mpr h)
-  obtain ⟨m, hmi, hm⟩ := hne
+  have hne : ∃ m ∈ p.support, m i = 0 := by
+    by_contra h; push Not at h; exact hi (MvPolynomial.X_dvd_iff.mpr h)
+  obtain ⟨m, hm, hmi⟩ := hne
   let e : σ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun j ↦ p.degreeOf j - m j
   have hei : e i = p.degreeOf i := by change p.degreeOf i - m i = p.degreeOf i; omega
   have he_le : ∀ j, e j ≤ p.degreeOf j := fun _ ↦ Nat.sub_le _ _
   have hm_eq : (Finsupp.equivFunOnFinite.symm fun j ↦ p.degreeOf j - e j) = m := by
-    ext j; have := monomial_le_degreeOf j (mem_support_iff.mpr hm)
+    ext j; have := monomial_le_degreeOf j hm
     change p.degreeOf j - (p.degreeOf j - m j) = m j; omega
   have he_supp : e ∈ p.reflection.support := by
     rw [mem_support_iff, coeff_reflection]
     split_ifs
     rw [hm_eq]
-    exact star_ne_zero.mpr hm
+    exact star_ne_zero.mpr (mem_support_iff.mp hm)
   exact le_antisymm (degreeOf_reflection_le i p) (hei ▸ monomial_le_degreeOf i he_supp)
 
 theorem reflection_reflection {p : MvPolynomial σ ℂ} (hp : ∀ i, ¬ X i ∣ p) :
@@ -503,61 +490,15 @@ theorem exists_monomial_mul_not_X_dvd {p : MvPolynomial σ ℂ} (hp : p ≠ 0) :
     ∃ (α : σ → ℕ) (p₀ : MvPolynomial σ ℂ),
       p = (∏ i, X i ^ α i) * p₀ ∧ p₀ ≠ 0 ∧ (∀ i, ¬ X i ∣ p₀) ∧
         p.reflection = p₀.reflection ∧ p.reflection.reflection = p₀ := by
-  classical
-  have hne : p.support.Nonempty := support_nonempty.mpr hp
-  let α : σ → ℕ := fun i ↦ (p.support.image fun m : σ →₀ ℕ ↦ m i).min' (hne.image _)
-  have hα_le : ∀ m ∈ p.support, ∀ i, α i ≤ m i :=
-    fun m hm i ↦ Finset.min'_le _ _ (Finset.mem_image_of_mem _ hm)
-  let α_fs : σ →₀ ℕ := Finsupp.equivFunOnFinite.symm α
-  let p₀ : MvPolynomial σ ℂ := ∑ m ∈ p.support, monomial (m - α_fs) (p.coeff m)
-  have hprod_eq : (∏ i : σ, (X i : MvPolynomial σ ℂ) ^ α i) = monomial α_fs 1 := by
-    have hsum_mon : ∀ s : Finset σ, (∏ i ∈ s, (X i : MvPolynomial σ ℂ) ^ α i) =
-        monomial (∑ i ∈ s, Finsupp.single i (α i)) 1 := fun s ↦ by
-      induction s using Finset.induction_on with
-      | empty => simp [monomial_zero']
-      | @insert a s has ih =>
-        rw [Finset.prod_insert has, Finset.sum_insert has, ih, X_pow_eq_monomial,
-          monomial_mul_monomial, one_mul]
-    have hfs : (∑ i : σ, Finsupp.single i (α i)) = α_fs := by
-      have happly : ∀ s : Finset σ, ∀ j, (∑ i ∈ s, Finsupp.single i (α i)) j =
-          ∑ i ∈ s, (Finsupp.single i (α i)) j := fun s j ↦ by
-        induction s using Finset.induction_on with
-        | empty => simp
-        | @insert a s has ih =>
-          rw [Finset.sum_insert has, Finset.sum_insert has, Finsupp.add_apply, ih]
-      ext j; rw [happly Finset.univ j]; simp [α_fs, Finsupp.single_apply]
-    rw [hsum_mon Finset.univ, hfs]
-  have hp_eq : p = (∏ i : σ, (X i : MvPolynomial σ ℂ) ^ α i) * p₀ := by
-    rw [hprod_eq, Finset.mul_sum]; conv_lhs => rw [p.as_sum]
-    refine Finset.sum_congr rfl fun m hm ↦ ?_
-    rw [monomial_mul_monomial, one_mul]
-    refine congrArg (fun s ↦ monomial s (p.coeff m)) ?_
-    ext i; exact (Nat.add_sub_cancel' (hα_le m hm i)).symm
+  obtain ⟨k, p₀, hp_eq', hnot_dvd⟩ := exists_eq_monomial_mul_and_forall_not_X_dvd hp
+  have hprod_eq : (monomial k (1 : ℂ) : MvPolynomial σ ℂ) = ∏ i, X i ^ k i := by
+    rw [monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  have hp_eq : p = (∏ i, X i ^ k i) * p₀ := hprod_eq ▸ hp_eq'
   have hp₀_ne : p₀ ≠ 0 := fun h0 ↦ hp (by rw [hp_eq, h0, mul_zero])
-  have hnot_dvd : ∀ i, ¬ X i ∣ p₀ := fun i hi ↦ by
-    obtain ⟨m₀, hm₀, hm₀_eq⟩ := Finset.mem_image.mp
-      (Finset.min'_mem _ (hne.image fun m : σ →₀ ℕ ↦ m i))
-    have hmin : α i = m₀ i := hm₀_eq.symm
-    have hsub_i : (m₀ - α_fs) i = 0 := by change m₀ i - α i = 0; omega
-    have hcoeff_zero := (X_dvd_iff_forall_coeff_eq_zero i p₀).mp hi (m₀ - α_fs) hsub_i
-    have hcoeff_eq : p₀.coeff (m₀ - α_fs) = p.coeff m₀ := by
-      change (∑ m ∈ p.support, monomial (m - α_fs) (p.coeff m)).coeff (m₀ - α_fs) = p.coeff m₀
-      rw [coeff_sum]; simp_rw [coeff_monomial]; rw [Finset.sum_eq_single m₀]
-      · simp
-      · intro m hm hmm₀; simp only [ite_eq_right_iff]; intro heq; exfalso; apply hmm₀; ext j
-        have hj : m j - α j = m₀ j - α j := congrArg (fun f : σ →₀ ℕ ↦ f j) heq
-        have h1 := hα_le m hm j; have h2 := hα_le m₀ hm₀ j; omega
-      · intro h; exact (h hm₀).elim
-    rw [hcoeff_eq] at hcoeff_zero; exact mem_support_iff.mp hm₀ hcoeff_zero
   have hrefl_eq : p.reflection = p₀.reflection := by
-    conv_lhs => rw [hp_eq, reflection_mul]
-    have h1 : (∏ i : σ, (X i : MvPolynomial σ ℂ) ^ α i).reflection = 1 := by
-      induction (Finset.univ : Finset σ) using Finset.induction_on with
-      | empty => simp
-      | @insert a s has ih =>
-        rw [Finset.prod_insert has, reflection_mul, reflection_X_pow, one_mul, ih]
-    rw [h1, one_mul]
-  exact ⟨α, p₀, hp_eq, hp₀_ne, hnot_dvd, hrefl_eq, hrefl_eq ▸ reflection_reflection hnot_dvd⟩
+    rw [hp_eq', reflection_mul, reflection_monomial, star_one, map_one, one_mul]
+  exact ⟨fun i ↦ k i, p₀, hp_eq, hp₀_ne, hnot_dvd, hrefl_eq,
+    hrefl_eq ▸ reflection_reflection hnot_dvd⟩
 
 end Reflection
 

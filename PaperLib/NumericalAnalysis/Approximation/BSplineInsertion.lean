@@ -519,11 +519,12 @@ theorem lt_support_endpoints_of_knotMult_le {t : ℤ → ℝ} (ht : Monotone t) 
 
 /-- Clamped degree-`p` B-spline subspace spanned by `{zBasis t p i : i ∈ Icc (1 - p) (N - p)}`. -/
 noncomputable def clampedSplineSpace (t : ℤ → ℝ) (p N : ℕ) : Submodule ℝ (ℝ → ℝ) :=
-  Submodule.span ℝ (Set.range fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ zBasis t p i.1)
+  Submodule.span ℝ (Set.range fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) -
+      (p : ℤ)) ↦ zBasis t p i.val)
 
 theorem clampedSplineSpace_def (t : ℤ → ℝ) (p N : ℕ) : clampedSplineSpace t p N =
   Submodule.span ℝ (Set.range fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-    zBasis t p i.1) := rfl
+    zBasis t p i.val) := rfl
 
 theorem zBasis_mem_clampedSplineSpace (t : ℤ → ℝ) (p N : ℕ)
     {i : ℤ} (hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))) :
@@ -539,8 +540,8 @@ theorem mem_clampedSplineSpace_iff (t : ℤ → ℝ) (p N : ℕ) (f : ℝ → �
     refine ⟨fun i ↦ if hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) then g ⟨i, hi⟩ else 0,
       funext fun x ↦ ?_⟩
     rw [Finset.sum_apply, ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
-  · rintro ⟨c, rfl⟩; refine ⟨fun i ↦ c i.1, funext fun x ↦ ?_⟩
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.property]
+  · rintro ⟨c, rfl⟩; refine ⟨fun i ↦ c i.val, funext fun x ↦ ?_⟩
     rw [Finset.sum_apply, ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
     exact Finset.sum_congr rfl fun _ _ ↦ rfl
 
@@ -573,7 +574,7 @@ noncomputable def clampedSplineModuleBasis {t : ℤ → ℝ} {p N : ℕ} {a b : 
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ)))
     (i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))) :
     ((clampedSplineModuleBasis ht hsupp i : clampedSplineSpace t p N) : ℝ → ℝ) =
-      zBasis t p i.1 := by simp [clampedSplineModuleBasis]; rfl
+      zBasis t p i.val := by simp [clampedSplineModuleBasis]; rfl
 
 /-- **Concrete linear knot-insertion witness**: inserting `1 / 2` into the linear Bézier knot vector
 on `[0, 1]` yields Böhm coefficients `(1, 2, 3)` for `c = (1, 3)` and reproduces `3 / 2` at `1 / 4`.
@@ -635,17 +636,17 @@ theorem clampedBasis_def (t w : ℤ → ℝ) (p N : ℕ) (i : ℤ) : clampedBasi
 /-- **Layer 3 bridge**: `NURBS.clampedWeightDenom` equals `NURBS.weightSum`. -/
 theorem clampedWeightDenom_eq_weightSum (t w : ℤ → ℝ) (p N : ℕ) (x : ℝ) :
     clampedWeightDenom t w p N x =
-      weightSum (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ w i.1)
-        (fun i ↦ BSpline.zBasis t p i.1 x) := by
+      weightSum (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ w i.val)
+        (fun i ↦ BSpline.zBasis t p i.val x) := by
   rw [clampedWeightDenom_apply, weightSum_def,
     ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]; rfl
 
 /-- **Layer 3 bridge**: on active clamped indices, `NURBS.clampedBasis` equals `NURBS.basis`. -/
 theorem clampedBasis_eq_basis (t w : ℤ → ℝ) (p N : ℕ)
     (i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))) (x : ℝ) :
-    clampedBasis t w p N i.1 x =
-      basis (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ w j.1)
-        (fun j ↦ BSpline.zBasis t p j.1 x) i := by
+    clampedBasis t w p N i.val x =
+      basis (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ w j.val)
+        (fun j ↦ BSpline.zBasis t p j.val x) i := by
   rw [clampedBasis_apply, basis_apply, clampedWeightDenom_eq_weightSum]
 
 /-- Strict positivity of `NURBS.clampedWeightDenom` on `Set.Ico a b` under positive weights. -/
@@ -654,8 +655,8 @@ theorem clampedWeightDenom_pos {t w : ℤ → ℝ} {p N : ℕ} {a b : ℝ}
     (hw : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), 0 < w i)
     {x : ℝ} (hx : x ∈ Set.Ico a b) : 0 < clampedWeightDenom t w p N x := by
   rw [clampedWeightDenom_eq_weightSum]
-  refine weightSum_pos_of_sum_eq_one (fun i ↦ hw i.1 i.2)
-    (fun i ↦ BSpline.zBasis_nonneg ht.monotone p i.1 x) ?_
+  refine weightSum_pos_of_sum_eq_one (fun i ↦ hw i.val i.property)
+    (fun i ↦ BSpline.zBasis_nonneg ht.monotone p i.val x) ?_
   rw [Finset.univ_eq_attach]
   simpa only [Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))
     (fun i ↦ BSpline.zBasis t p i x)] using BSpline.sum_zBasis_clamped_eq_one ht hx
@@ -667,8 +668,8 @@ theorem clampedBasis_nonneg {t w : ℤ → ℝ} {p N : ℕ} {a b : ℝ}
     (i : ℤ) {x : ℝ} (hx : x ∈ Set.Ico a b) : 0 ≤ clampedBasis t w p N i x := by
   by_cases hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))
   · rw [clampedBasis_eq_basis t w p N ⟨i, hi⟩ x]
-    exact basis_nonneg (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ hw j.1 j.2)
-      (fun j ↦ BSpline.zBasis_nonneg ht.monotone p j.1 x) ⟨i, hi⟩
+    exact basis_nonneg (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ hw j.val j.property)
+      (fun j ↦ BSpline.zBasis_nonneg ht.monotone p j.val x) ⟨i, hi⟩
   · have hb : BSpline.zBasis t p i x = 0 := by
       by_contra hne; exact hi (BSpline.mem_clamped_Icc_of_zBasis_ne_zero ht hx hne)
     rw [clampedBasis_apply, hb, mul_zero, zero_div]
@@ -680,8 +681,8 @@ theorem clampedBasis_le_one {t w : ℤ → ℝ} {p N : ℕ} {a b : ℝ}
     (i : ℤ) {x : ℝ} (hx : x ∈ Set.Ico a b) : clampedBasis t w p N i x ≤ 1 := by
   by_cases hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))
   · rw [clampedBasis_eq_basis t w p N ⟨i, hi⟩ x]
-    exact basis_le_one (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ hw j.1 j.2)
-      (fun j ↦ BSpline.zBasis_nonneg ht.monotone p j.1 x) ⟨i, hi⟩
+    exact basis_le_one (fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ hw j.val j.property)
+      (fun j ↦ BSpline.zBasis_nonneg ht.monotone p j.val x) ⟨i, hi⟩
   · have hb : BSpline.zBasis t p i x = 0 := by
       by_contra hne; exact hi (BSpline.mem_clamped_Icc_of_zBasis_ne_zero ht hx hne)
     rw [clampedBasis_apply, hb, mul_zero, zero_div]; exact zero_le_one
@@ -694,8 +695,8 @@ theorem sum_clampedBasis_eq_one {t w : ℤ → ℝ} {p N : ℕ} {a b : ℝ}
     ∑ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), clampedBasis t w p N i x = 1 := by
   rw [← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
   simp_rw [clampedBasis_eq_basis]
-  refine sum_basis_eq_one (fun i ↦ hw i.1 i.2)
-    (fun i ↦ BSpline.zBasis_nonneg ht.monotone p i.1 x) ?_
+  refine sum_basis_eq_one (fun i ↦ hw i.val i.property)
+    (fun i ↦ BSpline.zBasis_nonneg ht.monotone p i.val x) ?_
   rw [Finset.univ_eq_attach]
   simpa only [Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))
     (fun i ↦ BSpline.zBasis t p i x)] using BSpline.sum_zBasis_clamped_eq_one ht hx
@@ -826,12 +827,12 @@ theorem existsUnique_refined_weights_clamped {t w : ℤ → ℝ} {p N : ℕ} {a 
     ∃! wRef : Finset.Icc (1 - (p : ℤ)) (((N + 1 : ℕ) : ℤ) - (p : ℤ)) → ℝ,
       (∀ j, 0 < wRef j) ∧ ∀ x ∈ Set.Ico a b,
         ∑ j : Finset.Icc (1 - (p : ℤ)) (((N + 1 : ℕ) : ℤ) - (p : ℤ)),
-          wRef j * BSpline.zBasis (BSpline.insertKnot t k z) p j.1 x =
+          wRef j * BSpline.zBasis (BSpline.insertKnot t k z) p j.val x =
           clampedWeightDenom t w p N x := by
   classical
   have hfine := BSpline.isClampedKnotVector_insertKnot ht z hk0 hkN hleft hright ha hb
-  refine ⟨fun j ↦ BSpline.boehmCoeff t p k z w j.1,
-    ⟨fun j ↦ BSpline.boehmCoeff_pos_clamped ht.monotone p N z hleft hright hk0 hkN hw j.2,
+  refine ⟨fun j ↦ BSpline.boehmCoeff t p k z w j.val,
+    ⟨fun j ↦ BSpline.boehmCoeff_pos_clamped ht.monotone p N z hleft hright hk0 hkN hw j.property,
       fun x _ ↦ ?_⟩, fun wRef ⟨_, hwRef⟩ ↦ funext fun j ↦ ?_⟩
   · rw [← clampedWeightDenom_insertKnot_eq ht.monotone w p N z hleft hright hk0 hkN x,
       clampedWeightDenom_apply,
@@ -842,8 +843,8 @@ theorem existsUnique_refined_weights_clamped {t w : ℤ → ℝ} {p N : ℕ} {a 
       (w' := wExt) (fun x hx ↦ by
         rw [clampedWeightDenom_apply, ← Finset.sum_attach S]
         refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (hwRef x hx)
-        dsimp [wExt]; rw [ite_eq_left i.2]) j.1 j.2
-    exact (by dsimp [wExt]; exact ite_eq_left j.2 : wExt j.1 = wRef j).symm.trans heq
+        dsimp [wExt]; rw [ite_eq_left i.property]) j.val j.property
+    exact (by dsimp [wExt]; exact ite_eq_left j.property : wExt j.val = wRef j).symm.trans heq
 
 /-- Böhm-refined NURBS coefficient `c⁺ j = boehmCoeff(c * w, j) / boehmCoeff(w, j)`. -/
 noncomputable def boehmNurbsRefinedCoeff (t w : ℤ → ℝ) (p : ℕ) (k : ℤ) (z : ℝ)
@@ -903,11 +904,11 @@ theorem nurbsDifference_coarse_fine_eq {t w : ℤ → ℝ} (ht : Monotone t) (p 
 /-- Clamped degree-`p` rational NURBS subspace spanned by active `NURBS.clampedBasis` functions. -/
 noncomputable def clampedNurbsSpace (t w : ℤ → ℝ) (p N : ℕ) : Submodule ℝ (ℝ → ℝ) :=
   Submodule.span ℝ (Set.range fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-    clampedBasis t w p N i.1)
+    clampedBasis t w p N i.val)
 
 theorem clampedNurbsSpace_def (t w : ℤ → ℝ) (p N : ℕ) : clampedNurbsSpace t w p N =
   Submodule.span ℝ (Set.range fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-    clampedBasis t w p N i.1) := rfl
+    clampedBasis t w p N i.val) := rfl
 
 theorem clampedBasis_mem_clampedNurbsSpace (t w : ℤ → ℝ) (p N : ℕ)
     {i : ℤ} (hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))) :
@@ -930,7 +931,7 @@ theorem mem_clampedNurbsSpace_iff_exists_div {t w : ℤ → ℝ} (p N : ℕ)
   · rintro _ ⟨⟨i, hi⟩, rfl⟩
     have hmem : divMap (w i • BSpline.zBasis t p i) ∈
         Submodule.span ℝ (divMap '' Set.range fun j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-          BSpline.zBasis t p j.1) := by
+          BSpline.zBasis t p j.val) := by
       rw [map_smul]; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩)
     exact hmem
   · rintro _ ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩
@@ -1063,7 +1064,7 @@ theorem linearIndependent_clampedNurbsBasis {t w : ℤ → ℝ} {p N : ℕ} {a b
     (hw : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), 0 < w i)
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ))) :
     LinearIndependent ℝ
-      (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ clampedBasis t w p N i.1) := by
+      (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ clampedBasis t w p N i.val) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg
   let c : ℤ → ℝ := fun i ↦
@@ -1072,8 +1073,8 @@ theorem linearIndependent_clampedNurbsBasis {t w : ℤ → ℝ} {p N : ℕ} {a b
     have hx := congr_fun hg x
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx
     rw [← hx, ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp [c]; rw [ite_eq_left i.2]
-  intro i; have hi := hzero i.1 i.2; dsimp [c] at hi; rwa [ite_eq_left i.2] at hi
+    exact Finset.sum_congr rfl fun i _ ↦ by dsimp [c]; rw [ite_eq_left i.property]
+  intro i; have hi := hzero i.val i.property; dsimp [c] at hi; rwa [ite_eq_left i.property] at hi
 
 /-- Bundled `Module.Basis` for `NURBS.clampedNurbsSpace t w p N`. -/
 noncomputable def clampedNurbsModuleBasis {t w : ℤ → ℝ} {p N : ℕ} {a b : ℝ}
@@ -1090,7 +1091,7 @@ noncomputable def clampedNurbsModuleBasis {t w : ℤ → ℝ} {p N : ℕ} {a b :
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ)))
     (i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ))) :
     ((clampedNurbsModuleBasis ht hw hsupp i : clampedNurbsSpace t w p N) : ℝ → ℝ) =
-      clampedBasis t w p N i.1 := by simp [clampedNurbsModuleBasis]; rfl
+      clampedBasis t w p N i.val := by simp [clampedNurbsModuleBasis]; rfl
 
 /-- **Concrete linear NURBS knot-insertion witness** at midpoint `z = 1 / 2` on `[0, 1]`. -/
 theorem exists_linear_midpoint_nurbs_insertion_witness :

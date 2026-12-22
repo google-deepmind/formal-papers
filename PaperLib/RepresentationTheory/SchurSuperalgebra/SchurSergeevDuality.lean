@@ -56,6 +56,11 @@ Theorem 5.2 and Remark 5.8(iii)):
   `SchurSuperalgebra.symGroupEquivSchurCentralizer`: injectivity of $\pi_r$ and $R$-algebra
   isomorphism $R[\Sigma_r]^{\mathrm{op}} \simeq_R \mathrm{End}_{S(\alpha, r)_R}(V^{\otimes r})$
   when $r \le \lvert \alpha \rvert$.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +389,7 @@ noncomputable def schurEquivSymGroupCentralizer [Fintype α] [LinearOrder α] (R
           · intro k _ hki
             have hne : k ∘ w ≠ i ∘ w := fun h ↦ hki (by
               ext t; simpa using congr_fun h (w.symm t))
-            rw [ite_eq_right hne, mul_zero, mul_zero]
+            rw [ite_eq_right hne.symm, mul_zero, mul_zero]
           · intro hi; exact False.elim (hi (mem_univ i))
         have hR : (tensorBasis R α r).coord (i ∘ w)
               ((superInvSign isOdd j w : R) • f (tensorBasis R α r (j ∘ w))) =
@@ -479,7 +484,7 @@ noncomputable def schurEquivSymGroupCentralizer [Fintype α] [LinearOrder α] (R
                   by ring
             · have hosf' : ¬ IsOddSquareFree isOdd (i₁ ∘ w) (j₁ ∘ w) := fun h ↦
                 hosf ((isOddSquareFree_comp_perm w).mp h)
-              rw [hc_zero _ _ hosf, hc_zero _ _ hosf', mul_zero, mul_zero]) o.1
+              rw [hc_zero _ _ hosf, hc_zero _ _ hosf', mul_zero, mul_zero]) o.val
       let φ : SchurSuperalgebra R isOdd r := schurOfOrbitFn R isOdd fn
       refine ⟨φ, Subtype.ext ?_⟩
       change tensorRep R isOdd r φ = f
@@ -546,16 +551,16 @@ theorem symGroupRep_injective_of_card_le [Fintype α] (R : Type*) [CommRing R] (
       rw [symGroupRep_op_of, permOp_apply_basis, map_smul, Module.Basis.coord_apply,
         Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, MonoidAlgebra.of_apply,
         MonoidAlgebra.coeff_single, Finsupp.single_apply]
-      by_cases hσ : σ = w
+      by_cases hσ : w = σ
       · subst hσ; simp
-      · have hne : i₀ ∘ σ ≠ i₀ ∘ w := fun h ↦ hσ (Equiv.ext fun t ↦ hi₀_inj (congr_fun h t))
+      · have hne : i₀ ∘ w ≠ i₀ ∘ σ := fun h ↦ hσ (Equiv.ext fun t ↦ hi₀_inj (congr_fun h t))
         simp [hne, hσ]
     | add u₁ u₂ hu₁ hu₂ =>
       rw [MulOpposite.op_add, map_add, LinearMap.add_apply, map_add, hu₁, hu₂,
-        MonoidAlgebra.coeff_add, Finsupp.add_apply, mul_add]
+        MonoidAlgebra.coeff_add, add_apply, mul_add]
     | smul c u hu =>
       rw [MulOpposite.op_smul, map_smul, LinearMap.smul_apply, map_smul, hu,
-        MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
+        MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, smul_eq_mul]
       ring
   have hcoord : (superInvSign isOdd i₀ w : R) * (MulOpposite.unop x).coeff w =
       (superInvSign isOdd i₀ w : R) * (MulOpposite.unop y).coeff w := by
@@ -667,8 +672,8 @@ noncomputable def symGroupEquivSchurCentralizer [Fintype α] [LinearOrder α] (R
           split_ifs with hx
           · rw [Module.Basis.repr_self, Finsupp.single_apply]
             have hxu : x ≠ u := fun h ↦ hnu (h ▸ hx)
-            rw [ite_eq_right hxu, smul_zero]
-          · rw [map_zero, Finsupp.zero_apply, smul_zero]
+            rw [ite_eq_right hxu.symm, smul_zero]
+          · rw [map_zero, zero_apply, smul_zero]
         rw [Module.Basis.coord_apply, ← hcoord, hzero]
       let g : Equiv.Perm (Fin r) → R := fun w ↦
         (superInvSign isOdd i₀ w : R) *

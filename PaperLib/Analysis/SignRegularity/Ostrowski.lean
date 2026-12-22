@@ -46,6 +46,11 @@ scaled-multiplicative maps on `(0, ∞)` continuous at a single positive point.
 * `Real.isMidConvex_sq`, `Real.exists_monotone_not_isMidConvex`,
   `Real.isMulMidConvexOnIoi_rpow_two`, `Real.exists_monotoneOn_pos_not_isMulMidConvexOnIoi`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Projesh Nath Choudhury, Shivangi Yadav, *Entrywise preservers of sign regularity*,
+  arXiv:2509.17902 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

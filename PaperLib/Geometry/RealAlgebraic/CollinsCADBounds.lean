@@ -43,6 +43,11 @@ Alon–Pach–Pinchasi–Radoičić–Sharir semi-algebraic bipartite homogeneit
   `MvPolynomial.exists_signInvariant_bipartite`: semi-algebraic bipartite homogeneity.
 - `MvPolynomial.collinsCAD_one_X_zero_eq`, `MvPolynomial.ncard_collinsCAD_one_X_zero`, and
   `MvPolynomial.bipartitePolyEval_witness_finTwo`: concrete nontrivial witnesses.
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +178,7 @@ theorem mem_collinsCAD_succ_iff {n : ℕ} {F : Finset (MvPolynomial (Fin (n + 1)
       ∃ C ∈ collinsCAD n
           (F.map (MvPolynomial.finSuccEquiv ℝ n).toEquiv.toEmbedding).collinsProjection,
         ∃ D : Delineation (fun (p : F.map (MvPolynomial.finSuccEquiv ℝ n).toEquiv.toEmbedding)
-          (x : C) ↦ p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1)),
+          (x : C) ↦ p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val)),
           E ∈ stackCells C D.root := by
   let G := F.map (MvPolynomial.finSuccEquiv ℝ n).toEquiv.toEmbedding
   have hcond {C : Set (Fin n → ℝ)} (hC : C ∈ collinsCAD n G.collinsProjection) :
@@ -198,7 +203,7 @@ private theorem nonempty_delineation_of_mem_collinsCAD_proj {n : ℕ}
     (hC : C ∈ collinsCAD n
       (F.map (MvPolynomial.finSuccEquiv ℝ n).toEquiv.toEmbedding).collinsProjection) :
     Nonempty (Delineation (fun (p : F.map (MvPolynomial.finSuccEquiv ℝ n).toEquiv.toEmbedding)
-      (x : C) ↦ p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1))) :=
+      (x : C) ↦ p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val))) :=
   nonempty_delineation_of_signInvariant_collinsProjection (φ := RingHom.id ℝ)
     (isConnected_of_mem_collinsCAD hC).isPreconnected
     (fun q hq ↦ by simpa only [MvPolynomial.eval₂_id] using signInvariant_collinsCAD hq hC)
@@ -264,11 +269,11 @@ private theorem exists_strictMono_root_eq_of_subset {n : ℕ}
     {G₁ G₂ : Finset (Polynomial (MvPolynomial (Fin n) ℝ))} (hG : G₁ ⊆ G₂)
     {C₁ C₂ : Set (Fin n → ℝ)} (hC₂ : IsConnected C₂) (hC₂₁ : C₂ ⊆ C₁)
     (D₁ : Delineation
-      (fun (p : G₁) (x : C₁) ↦ p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1)))
+      (fun (p : G₁) (x : C₁) ↦ p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val)))
     (D₂ : Delineation
-      (fun (p : G₂) (x : C₂) ↦ p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1))) :
+      (fun (p : G₂) (x : C₂) ↦ p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val))) :
     ∃ σ : Fin D₁.count → Fin D₂.count, StrictMono σ ∧
-      ∀ i (x : C₂), D₁.root i ⟨x.1, hC₂₁ x.2⟩ = D₂.root (σ i) x := by
+      ∀ i (x : C₂), D₁.root i ⟨x.val, hC₂₁ x.property⟩ = D₂.root (σ i) x := by
   have hconn : ConnectedSpace C₂ := isConnected_iff_connectedSpace.1 hC₂
   let D₁' := D₁.comp (Set.inclusion hC₂₁) (continuous_inclusion hC₂₁)
   have hcount : D₁'.count = D₁.count := D₁.comp_count _ _
@@ -277,7 +282,7 @@ private theorem exists_strictMono_root_eq_of_subset {n : ℕ}
       have hmem : D₁'.root i x ∈ range (fun a ↦ D₁'.root a x) := ⟨i, rfl⟩
       rw [D₁'.range_root x] at hmem
       obtain ⟨p, hp0, hproot⟩ := hmem
-      obtain ⟨j, hj⟩ := D₂.exists_root_eq ⟨p.1, hG p.2⟩ x hp0 (D₁'.root i x) hproot
+      obtain ⟨j, hj⟩ := D₂.exists_root_eq ⟨p.val, hG p.property⟩ x hp0 (D₁'.root i x) hproot
       exact ⟨j, hj.symm⟩
     let S (j : Fin D₂.count) : Set C₂ := {x | D₁'.root i x = D₂.root j x}
     have hclosed (j : Fin D₂.count) : IsClosed (S j) :=
@@ -298,12 +303,12 @@ private theorem exists_strictMono_root_eq_of_subset {n : ℕ}
     exact ⟨j₀, fun x ↦ show x ∈ S j₀ by rw [huniv]; exact mem_univ x⟩
   choose σ' hσ' using hex
   let σ : Fin D₁.count → Fin D₂.count := fun i ↦ σ' (Fin.cast hcount.symm i)
-  have hσ (i : Fin D₁.count) (x : C₂) : D₁.root i ⟨x.1, hC₂₁ x.2⟩ = D₂.root (σ i) x := by
+  have hσ (i : Fin D₁.count) (x : C₂) : D₁.root i ⟨x.val, hC₂₁ x.property⟩ = D₂.root (σ i) x := by
     simpa [σ, D₁', D₁.comp_root] using hσ' (Fin.cast hcount.symm i) x
   refine ⟨σ, fun i₁ i₂ hlt ↦ ?_, hσ⟩
   obtain ⟨x₀⟩ := hconn.toNonempty
   have h1 : D₂.root (σ i₁) x₀ < D₂.root (σ i₂) x₀ := by
-    rw [← hσ i₁ x₀, ← hσ i₂ x₀]; exact D₁.strictMono_root ⟨x₀.1, hC₂₁ x₀.2⟩ hlt
+    rw [← hσ i₁ x₀, ← hσ i₂ x₀]; exact D₁.strictMono_root ⟨x₀.val, hC₂₁ x₀.property⟩ hlt
   exact by_contra fun hge ↦ not_lt.2 ((D₂.strictMono_root x₀).monotone (le_of_not_gt hge)) h1
 
 /-- **Refinement monotonicity of `collinsCAD`.** Enlarging the polynomial family refines the
@@ -585,7 +590,7 @@ theorem exists_ncard_collinsCAD_le (n D r : ℕ) :
     have hstack_bound (C : Set (Fin n → ℝ)) (hC : C ∈ collinsCAD n G.collinsProjection) :
         ∃ S : Finset (Set (Fin (n + 1) → ℝ)), S.card ≤ 2 * r * D + 1 ∧
           ∀ E, (∃ D : Delineation (fun (p : G) (x : C) ↦
-            p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1)), E ∈ stackCells C D.root) →
+            p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val)), E ∈ stackCells C D.root) →
             E ∈ S := by
       obtain ⟨D₀⟩ := nonempty_delineation_of_mem_collinsCAD_proj hC
       have : Nonempty C := (nonempty_of_mem_collinsCAD hC).to_subtype
@@ -596,18 +601,20 @@ theorem exists_ncard_collinsCAD_le (n D r : ℕ) :
           rw [Finset.card_image_of_injective _ (D₀.strictMono_root x₀).injective, Finset.card_fin]
         rw [hcard_eq, ← D₀.biUnion_roots_toFinset_eq x₀]
         refine Finset.card_biUnion_le.trans ?_
-        calc ∑ p : G, ((p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x₀.1)).roots.toFinset).card
+        calc ∑ p : G,
+          ((p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x₀.val)).roots.toFinset).card
             ≤ ∑ _p : G, D := Finset.sum_le_sum fun p _ ↦
               (Multiset.toFinset_card_le _).trans <|
                 (Polynomial.card_roots' _).trans <|
-                  Polynomial.natDegree_map_le.trans (hG_deg p.1 p.2)
+                  Polynomial.natDegree_map_le.trans (hG_deg p.val p.property)
           _ = G.card * D := by simp
           _ ≤ r * D := Nat.mul_le_mul_right D hG_card
       refine ⟨(finite_stackCells C D₀.root).toFinset, ?_, fun E ⟨D₁, hE₁⟩ ↦ ?_⟩
       · rw [← Set.ncard_eq_toFinset_card _ (finite_stackCells C D₀.root)]
         exact (ncard_stackCells_le C D₀.root).trans (by nlinarith)
       · rw [Set.Finite.mem_toFinset, Subsingleton.elim D₀ D₁]; exact hE₁
-    choose S hScard hSmem using fun C : 𝒟fin ↦ hstack_bound C.1 ((Set.Finite.mem_toFinset _).1 C.2)
+    choose S hScard hSmem using fun C : 𝒟fin ↦
+      hstack_bound C.val ((Set.Finite.mem_toFinset _).1 C.property)
     have hsub : (finite_collinsCAD (n + 1) F).toFinset ⊆ 𝒟fin.attach.biUnion S := by
       intro E hE
       rw [Set.Finite.mem_toFinset, mem_collinsCAD_succ_iff] at hE
@@ -665,7 +672,7 @@ theorem exists_subset_card_le_mem_collinsCAD (n : ℕ)
     let G := F.map e
     obtain ⟨C, hC, D_F, hE_stack⟩ := mem_collinsCAD_succ_iff.1 hE
     obtain ⟨T, hT_sub, hT_card, hC_T⟩ := ih G.collinsProjection hC
-    choose W hW_sub hW_card hW_mem using fun a : T ↦ exists_pullback_card_le_two (hT_sub a.2)
+    choose W hW_sub hW_card hW_mem using fun a : T ↦ exists_pullback_card_le_two (hT_sub a.property)
     let S₀ := T.attach.biUnion W
     have hS₀_sub : S₀ ⊆ F := Finset.biUnion_subset.2 fun a _ ↦ hW_sub a
     have hS₀_card : S₀.card ≤ 2 * (2 ^ (n + 1) - 2) :=
@@ -695,7 +702,7 @@ theorem exists_subset_card_le_mem_collinsCAD (n : ℕ)
       exact ⟨f, hf, hpos⟩
     have hroot_in_range : ∀ {S : Finset (MvPolynomial (Fin (n + 1)) ℝ)} (_hSF : S ⊆ F)
         (D_S : Delineation (fun (p : S.map e) (x : C) ↦
-          p.1.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.1)))
+          p.val.map (MvPolynomial.eval₂Hom (RingHom.id ℝ) x.val)))
         (σ : Fin D_S.count → Fin D_F.count)
         (_hσ : ∀ a (x : C), D_S.root a x = D_F.root (σ a) x)
         (i : Fin D_F.count) {f : MvPolynomial (Fin (n + 1)) ℝ} (_hfS : f ∈ S) (hfF : f ∈ F)
@@ -936,14 +943,14 @@ private theorem card_powerset_filter_le {α : Type*} (S : Finset α) (k : ℕ) :
     (S.powerset.filter (fun T ↦ T.card ≤ k)).card ≤ (S.card + 1) ^ k := by
   classical
   let φ : (Fin k → Option S) → Finset α :=
-    fun g ↦ (Finset.univ.image g).biUnion fun o ↦ o.elim ∅ fun a ↦ {a.1}
+    fun g ↦ (Finset.univ.image g).biUnion fun o ↦ o.elim ∅ fun a ↦ {a.val}
   have hsub : S.powerset.filter (fun T ↦ T.card ≤ k) ⊆ Finset.univ.image φ := by
     intro T hT
     obtain ⟨hTS, hTk⟩ := Finset.mem_filter.1 hT
     have hTS' : T ⊆ S := Finset.mem_powerset.1 hTS
     let g : Fin k → Option S := fun i ↦
       if h : i.val < T.card then
-        some ⟨(T.equivFin.symm ⟨i.val, h⟩).1, hTS' (T.equivFin.symm ⟨i.val, h⟩).2⟩
+        some ⟨(T.equivFin.symm ⟨i.val, h⟩).val, hTS' (T.equivFin.symm ⟨i.val, h⟩).property⟩
       else none
     refine Finset.mem_image.2 ⟨g, Finset.mem_univ g, ?_⟩
     ext x
@@ -952,12 +959,12 @@ private theorem card_powerset_filter_le {α : Type*} (S : Finset α) (k : ℕ) :
     · rintro ⟨o, ⟨i, rfl⟩, hx⟩
       dsimp only [g] at hx; split_ifs at hx with hi
       · rw [Option.elim_some, Finset.mem_singleton] at hx
-        exact hx ▸ (T.equivFin.symm ⟨i.val, hi⟩).2
+        exact hx ▸ (T.equivFin.symm ⟨i.val, hi⟩).property
       · simp at hx
     · intro hx
       let j := T.equivFin ⟨x, hx⟩
-      refine ⟨some ⟨x, hTS' hx⟩, ⟨⟨j.val, lt_of_lt_of_le j.2 hTk⟩, ?_⟩, by simp⟩
-      simp only [g, j.2, ↓reduceDIte, Option.some.injEq, Subtype.mk.injEq]
+      refine ⟨some ⟨x, hTS' hx⟩, ⟨⟨j.val, lt_of_lt_of_le j.isLt hTk⟩, ?_⟩, by simp⟩
+      simp only [g, j.isLt, ↓reduceDIte, Option.some.injEq, Subtype.mk.injEq]
       exact congrArg Subtype.val (T.equivFin.symm_apply_apply ⟨x, hx⟩)
   exact (Finset.card_le_card hsub).trans <|
     Finset.card_image_le.trans (by simp [Fintype.card_pi, Fintype.card_option])

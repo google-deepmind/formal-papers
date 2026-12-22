@@ -58,6 +58,11 @@ bridging `PaperLib.SetTheory.Descriptive.BorelDigraph`,
   `SimpleGraph.two_le_borelChromaticNumber_iff_ne_bot`,
   `SimpleGraph.borelChromaticNumber_matchingGraph`,
   `SimpleGraph.borelChromaticNumber_gZero_gt_aleph0`: exact evaluations and `G₀` lower bound.
+
+## References
+
+* Tonatiuh Matos-Wiederhold, *A Concise Proof of the $L_0$ Dichotomy*, arXiv:2604.02589 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +118,7 @@ lemma hasContinuousHom_of_le {X : Type*} [TopologicalSpace X] {G₁ G₂ : Simpl
 inclusion. -/
 lemma hasContinuousHom_induce {X : Type*} [TopologicalSpace X] (G : SimpleGraph X) (s : Set X) :
     (G.induce s).HasContinuousHom G :=
-  ⟨Hom.comap (Function.Embedding.subtype _) G, continuous_subtype_val⟩
+  ⟨Hom.comap (Function.Embedding.subtype _) G, continuous_subtypeVal⟩
 
 /-- Existence of a Borel-measurable graph homomorphism `H →g G` between simple graphs on measurable
 spaces (`H.HasBorelHom G`). -/
@@ -160,7 +165,7 @@ lemma hasBorelHom_of_le {X : Type*} [MeasurableSpace X] {G₁ G₂ : SimpleGraph
 inclusion. -/
 lemma hasBorelHom_induce {X : Type*} [MeasurableSpace X] (G : SimpleGraph X) (s : Set X) :
     (G.induce s).HasBorelHom G :=
-  ⟨Hom.comap (Function.Embedding.subtype _) G, measurable_subtype_coe⟩
+  ⟨Hom.comap (Function.Embedding.subtype _) G, measurable_subtypeVal⟩
 
 /-- When `X` has measurable open sets and `Y` carries its Borel σ-algebra, every continuous graph
 homomorphism from `H` to `G` is a Borel graph homomorphism. -/

@@ -431,7 +431,7 @@ theorem gegenbauerZero_sq_le_gegenbauerLargestZero_sq {lam : ℝ} (hlam : -1 / 2
 /-- Every interior Gegenbauer zero (`0 < k.1` and `k.1 < n - 1`) has square strictly less than
 `(gegenbauerLargestZero lam n) ^ 2`. -/
 theorem gegenbauerZero_sq_lt_gegenbauerLargestZero_sq_of_ne {lam : ℝ} (hlam : -1 / 2 < lam)
-    {n : ℕ} (k : Fin n) (hk0 : 0 < k.1) (hk1 : k.1 < n - 1) :
+    {n : ℕ} (k : Fin n) (hk0 : 0 < k.val) (hk1 : k.val < n - 1) :
     (gegenbauerZero lam n k) ^ 2 < (gegenbauerLargestZero lam n) ^ 2 := by
   have hn : 0 < n := Fin.pos k
   have hlt_min : gegenbauerSmallestZero lam n < gegenbauerZero lam n k := by

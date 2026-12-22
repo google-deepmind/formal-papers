@@ -509,7 +509,7 @@ theorem exists_branchDecomposition_of_exactTreeLabelling_of_isEfficient [Fintype
           exact Set.mem_singleton_iff.1 (hx_u.resolve_left hx_not)
         · rintro rfl
           exact ⟨hf, hnot_mem⟩
-    obtain ⟨e_def, _⟩ : G.edgeSet.Nonempty := Set.nonempty_iff_ne_empty.2 hE_ne_empty
+    obtain ⟨e_def, _⟩ : G.edgeSet.Nonempty := Set.ne_empty_iff_nonempty.1 hE_ne_empty
     let τ (v : ι') : β :=
       if hv : v ∈ leafSet T' then (hleaf_singleton v hv).choose else e_def
     have hτ_mem : ∀ v ∈ leafSet T', τ v ∈ G.edgeSet := by

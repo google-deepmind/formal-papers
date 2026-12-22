@@ -39,6 +39,11 @@ and concrete exact evaluations on cliques and odd-cycle families.
   `SimpleGraph.chromaticProfile_eq_one_sub_inv_of_lt`), bipartite vanishing
   (`SimpleGraph.chromaticProfile_eq_zero_of_colorable_two`), and exact evaluations on `K_2`,
   `K_{r+1}`, `K_3`, and `oddCycleFamily`.
+
+## References
+
+* Zilong Yan, Yuejian Peng, Xiaoli Yuan, *Chromatic profiles of odd cycles*, arXiv:2409.03407
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -767,11 +772,12 @@ private lemma one_sub_inv_mul_eq_minDegree_turanGraph {r t : ℕ} (hr : 1 ≤ r)
 private lemma not_colorable_turanGraph_mul_of_lt {r t c : ℕ} (ht : 1 ≤ t) (hc : c < r) :
     ¬ (turanGraph (r * t) r).Colorable c := by
   intro hcol
-  let f : Fin r → Fin (r * t) := fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_mul_of_pos_right r ht)⟩
+  let f : Fin r → Fin (r * t) :=
+      fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_mul_of_pos_right r ht)⟩
   have hpair : Pairwise fun i j : Fin r ↦ (turanGraph (r * t) r).Adj (f i) (f j) := by
     intro i j hij
     rw [turanGraph_adj]
-    simp only [f, Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2]
+    simp only [f, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt]
     exact Fin.val_ne_of_ne hij
   have hle := hcol.card_le_of_pairwise_adj f hpair
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin] at hle

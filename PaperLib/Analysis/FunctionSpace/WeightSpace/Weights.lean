@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Holder.MetricLipschitz.WeightedDistance
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.Analysis.Convex.Slope
@@ -63,6 +64,8 @@ concrete positive and non-GRS witnesses on `EuclideanSpace ℝ (Fin 2)`.
 * W. G. Bade, P. C. Curtis, and H. G. Dales, *Amenability and Weak Amenability for Beurling and
   Lipschitz Algebras*, Proc. London Math. Soc. (3) **55** (1987), no. 2, 359–377.
   DOI: 10.1093/plms/s3-55_2.359.
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter Topology
@@ -84,25 +87,30 @@ lemma isPosWeight_def {E : Type*} (w : E → ℝ) : IsPosWeight w = (∀ x, 0 < 
 lemma isPosWeight_iff {E : Type*} (w : E → ℝ) : IsPosWeight w ↔ ∀ x, 0 < w x := Iff.rfl
 
 /-- A function `w : E → ℝ` on a topological space is a weight if it is continuous and strictly
-positive everywhere. -/
-@[expose] def IsWeight {E : Type*} [TopologicalSpace E] (w : E → ℝ) : Prop :=
-  Continuous w ∧ ∀ x, 0 < w x
+positive everywhere (reusing `PaperLib.Metric.IsWeight`). -/
+abbrev IsWeight {E : Type*} [TopologicalSpace E] (w : E → ℝ) : Prop :=
+  PaperLib.Metric.IsWeight w
 
 lemma isWeight_def {E : Type*} [TopologicalSpace E] (w : E → ℝ) :
-    IsWeight w = (Continuous w ∧ ∀ x, 0 < w x) := rfl
+    IsWeight w = (Continuous w ∧ ∀ x, 0 < w x) :=
+  PaperLib.Metric.isWeight_def w
 
 @[grind =]
 lemma isWeight_iff {E : Type*} [TopologicalSpace E] (w : E → ℝ) :
-    IsWeight w ↔ Continuous w ∧ ∀ x, 0 < w x := Iff.rfl
+    IsWeight w ↔ Continuous w ∧ ∀ x, 0 < w x :=
+  PaperLib.Metric.isWeight_iff
 
 lemma IsWeight.continuous {E : Type*} [TopologicalSpace E] {w : E → ℝ} (hw : IsWeight w) :
-    Continuous w := hw.1
+    Continuous w :=
+  PaperLib.Metric.IsWeight.continuous hw
 
 lemma IsWeight.pos {E : Type*} [TopologicalSpace E] {w : E → ℝ} (hw : IsWeight w) (x : E) :
-    0 < w x := hw.2 x
+    0 < w x :=
+  PaperLib.Metric.IsWeight.pos hw x
 
 lemma IsWeight.isPosWeight {E : Type*} [TopologicalSpace E] {w : E → ℝ} (hw : IsWeight w) :
-    IsPosWeight w := hw.2
+    IsPosWeight w :=
+  PaperLib.Metric.IsWeight.pos hw
 
 /-- A weight `w : E → ℝ` is submultiplicative if `w (x + y) ≤ w x * w y` for all `x, y`. -/
 @[expose] def IsSubmultWeight {E : Type*} [Add E] (w : E → ℝ) : Prop :=
@@ -363,8 +371,7 @@ lemma IsPosWeight.rpow {E : Type*} {w : E → ℝ} (hw : IsPosWeight w) (p : ℝ
 
 lemma IsWeight.rpow {E : Type*} [TopologicalSpace E] {w : E → ℝ} (hw : IsWeight w) (p : ℝ) :
     IsWeight (fun x ↦ (w x) ^ p) :=
-  ⟨hw.continuous.rpow_const fun x ↦ Or.inl (hw.pos x).ne',
-    fun x ↦ Real.rpow_pos_of_pos (hw.pos x) p⟩
+  PaperLib.Metric.IsWeight.rpow hw p
 
 lemma IsSubmultWeight.rpow {E : Type*} [Add E] {w : E → ℝ}
     (hw_pos : IsPosWeight w) (hw : IsSubmultWeight w) {p : ℝ} (hp : 0 ≤ p) :

@@ -1,18 +1,21 @@
 module
 
 public import PaperLib.Probability.ParabolicSPDE.BesselKernel
-public import PaperLib.Probability.ParabolicSPDE.HeatLaplacianKernel
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 
 import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
-import TauCeti.Analysis.PDE.HeatKernel.Semigroup
+import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Stochastic Half-Order Parabolic Kernel `N_u = (1 - Δ)^{1/2} K_u`
@@ -32,6 +35,7 @@ parabolic stochastic square operator $L^p$ bound in `StochasticKernelLp.lean`.
 
 open MeasureTheory Filter Set Topology TauCeti
 open scoped Convolution ENNReal NNReal Real Laplacian FourierTransform RealInnerProductSpace
+  SchwartzMap
 
 namespace ProbabilityTheory
 
@@ -43,47 +47,12 @@ section OneDimIntegrals
 `∫ r in Ioi 0, r ^ (α - 1) * exp (-(c * r)) = c ^ (-α) * Γ(α)` for `α > 0`, `c > 0`. -/
 theorem integral_Ioi_rpow_mul_exp_neg_mul {α c : ℝ} (hα : 0 < α) (hc : 0 < c) :
     ∫ r in Ioi (0 : ℝ), r ^ (α - 1) * Real.exp (-(c * r)) = c ^ (-α) * Real.Gamma α := by
-  have h := integral_rpow_mul_exp_neg_mul_rpow zero_lt_one (by linarith : -1 < α - 1) hc
-  have h1 : ∀ r ∈ Ioi (0 : ℝ),
-      r ^ (α - 1) * Real.exp (-(c * r)) = r ^ (α - 1) * Real.exp (-c * r ^ (1 : ℝ)) := by
-    intro r _
-    rw [Real.rpow_one, neg_mul]
-  rw [setIntegral_congr_fun measurableSet_Ioi h1, h]
-  have hsub : α - 1 + 1 = α := by ring
-  rw [hsub]
-  simp only [div_one, mul_one]
+  rw [Real.integral_rpow_mul_exp_neg_mul_Ioi hα hc, one_div, Real.inv_rpow hc.le,
+    Real.rpow_neg hc.le]
 
 theorem integrableOn_Ioi_rpow_mul_exp_neg_mul {α c : ℝ} (hα : 0 < α) (hc : 0 < c) :
-    IntegrableOn (fun r : ℝ => r ^ (α - 1) * Real.exp (-(c * r))) (Ioi 0) volume := by
-  have hconv : IntegrableOn (fun s : ℝ => Real.exp (-s) * s ^ (α - 1)) (Ioi 0) volume :=
-    Real.GammaIntegral_convergent hα
-  have hscaled : IntegrableOn
-      (fun r : ℝ => Real.exp (-(c * r)) * (c * r) ^ (α - 1)) (Ioi 0) volume := by
-    have hind : Integrable
-        ((Ioi (0 : ℝ)).indicator (fun s : ℝ => Real.exp (-s) * s ^ (α - 1))) volume :=
-      (integrable_indicator_iff measurableSet_Ioi).2 hconv
-    have h1 : IntegrableOn (fun r : ℝ =>
-        (Ioi (0 : ℝ)).indicator (fun s : ℝ => Real.exp (-s) * s ^ (α - 1)) (c * r))
-        (Ioi 0) volume := (hind.comp_mul_left' hc.ne').integrableOn
-    refine h1.congr_fun (fun r hr => ?_) measurableSet_Ioi
-    have hcr : c * r ∈ Ioi (0 : ℝ) := mul_pos hc hr
-    simp [Set.indicator_of_mem hcr]
-  have heq : EqOn (fun r : ℝ => r ^ (α - 1) * Real.exp (-(c * r)))
-      (fun r : ℝ => c ^ (-(α - 1)) * (Real.exp (-(c * r)) * (c * r) ^ (α - 1))) (Ioi 0) := by
-    intro r hr
-    have hr0 : 0 < r := hr
-    dsimp only
-    rw [Real.mul_rpow hc.le hr0.le]
-    have hcancel : c ^ (-(α - 1)) * c ^ (α - 1) = 1 := by
-      rw [← Real.rpow_add hc, neg_add_cancel, Real.rpow_zero]
-    calc r ^ (α - 1) * Real.exp (-(c * r))
-        = (c ^ (-(α - 1)) * c ^ (α - 1)) * (r ^ (α - 1) * Real.exp (-(c * r))) := by
-          rw [hcancel, one_mul]
-      _ = c ^ (-(α - 1)) * (Real.exp (-(c * r)) * (c ^ (α - 1) * r ^ (α - 1))) := by ring
-  have hscaled' : IntegrableOn
-      (fun r : ℝ => c ^ (-(α - 1)) * (Real.exp (-(c * r)) * (c * r) ^ (α - 1))) (Ioi 0) volume :=
-    hscaled.const_mul (c ^ (-(α - 1)))
-  exact hscaled'.congr_fun heq.symm measurableSet_Ioi
+    IntegrableOn (fun r : ℝ => r ^ (α - 1) * Real.exp (-(c * r))) (Ioi 0) volume :=
+  integrableOn_rpow_mul_exp_neg_mul_Ioi hα hc
 
 private lemma integrableOn_Ioc_rpow_neg_half {a : ℝ} (ha : 0 < a) :
     IntegrableOn (fun r : ℝ => r ^ (-1 / 2 : ℝ)) (Ioc 0 a) volume :=
@@ -171,6 +140,325 @@ private lemma integral_rpow_neg_half_mul_add_rpow_le {u α : ℝ} (hu : 0 < u) (
     _ = (2 - 1 / (α + 1 / 2)) * u ^ (α + 1 / 2) := by ring
 
 end OneDimIntegrals
+
+section HeatLaplacianHelpers
+
+variable {d : ℕ}
+
+private noncomputable def lapHeatL1Const (d : ℕ) : ℝ :=
+  (2 + (d : ℝ) / 2) * (2 : ℝ) ^ ((d : ℝ) / 2)
+
+private lemma lapHeatL1Const_pos (d : ℕ) : 0 < lapHeatL1Const d := by
+  unfold lapHeatL1Const; positivity
+
+private lemma measurable_heatKernel_uncurry (d : ℕ) :
+    Measurable (fun z : ℝ × EuclideanSpace ℝ (Fin d) => heatKernel z.1 z.2) := by
+  have heq : (fun z : ℝ × EuclideanSpace ℝ (Fin d) => heatKernel z.1 z.2) =
+      fun z => (4 * π * z.1) ^ (-(Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ) / 2) *
+        Real.exp (-‖z.2‖ ^ 2 / (4 * z.1)) := by
+    ext z; exact heatKernel_apply z.1 z.2
+  rw [heq]
+  exact ((measurable_const.mul measurable_fst).pow_const _).mul
+    (Real.continuous_exp.measurable.comp
+      ((((continuous_norm.measurable.comp measurable_snd).pow_const 2).neg).div
+        (measurable_const.mul measurable_fst)))
+
+private lemma integrable_laplacian_heatKernel {t : ℝ} (ht : 0 < t) :
+    Integrable (Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ)) volume :=
+  memLp_one_iff_integrable.1 (memLp_laplacian_heatKernel ht one_ne_zero)
+
+private lemma abs_laplacian_heatKernel_le {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin d)) :
+    |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤
+      (lapHeatL1Const d / t) * heatKernel (2 * t) x := by
+  have h1 : ‖x‖ ^ 2 / (4 * t ^ 2) * Real.exp (-‖x‖ ^ 2 / (8 * t)) ≤ 2 / t := by
+    have hmul : ∀ a : ℝ, a * Real.exp (-a) ≤ 1 := fun a => by
+      rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos a), one_mul]
+      exact (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp a)
+    rw [show ‖x‖ ^ 2 / (4 * t ^ 2) * Real.exp (-‖x‖ ^ 2 / (8 * t)) =
+        (2 / t) * (‖x‖ ^ 2 / (8 * t) * Real.exp (-(‖x‖ ^ 2 / (8 * t)))) by rw [neg_div]; ring]
+    exact mul_le_of_le_one_right (by positivity) (hmul _)
+  have h2 : (d : ℝ) / (2 * t) * Real.exp (-‖x‖ ^ 2 / (8 * t)) ≤ (d : ℝ) / (2 * t) :=
+    mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2
+      (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)))
+  have hcoeff : |‖x‖ ^ 2 / (4 * t ^ 2) - (d : ℝ) / (2 * t)| * Real.exp (-‖x‖ ^ 2 / (8 * t)) ≤
+      (2 + (d : ℝ) / 2) / t := by
+    have habs : |‖x‖ ^ 2 / (4 * t ^ 2) - (d : ℝ) / (2 * t)| ≤
+        ‖x‖ ^ 2 / (4 * t ^ 2) + (d : ℝ) / (2 * t) :=
+      (abs_sub _ _).trans (by rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)])
+    calc |‖x‖ ^ 2 / (4 * t ^ 2) - (d : ℝ) / (2 * t)| * Real.exp (-‖x‖ ^ 2 / (8 * t))
+        ≤ (‖x‖ ^ 2 / (4 * t ^ 2) + (d : ℝ) / (2 * t)) * Real.exp (-‖x‖ ^ 2 / (8 * t)) :=
+          mul_le_mul_of_nonneg_right habs (Real.exp_pos _).le
+      _ ≤ 2 / t + (d : ℝ) / (2 * t) := by rw [add_mul]; exact add_le_add h1 h2
+      _ = (2 + (d : ℝ) / 2) / t := by ring
+  rw [laplacian_heatKernel, finrank_euclideanSpace_fin, abs_mul, abs_of_pos (heatKernel_pos ht x),
+    heatKernel_eq_mul_heatKernel_two_mul (t := t) x, finrank_euclideanSpace_fin]
+  have hre : |‖x‖ ^ 2 / (4 * t ^ 2) - (d : ℝ) / (2 * t)| *
+      (2 ^ ((d : ℝ) / 2) * Real.exp (-‖x‖ ^ 2 / (8 * t)) * heatKernel (2 * t) x) =
+      (|‖x‖ ^ 2 / (4 * t ^ 2) - (d : ℝ) / (2 * t)| * Real.exp (-‖x‖ ^ 2 / (8 * t))) *
+        (2 ^ ((d : ℝ) / 2) * heatKernel (2 * t) x) := by ring
+  rw [hre]
+  calc _ ≤ ((2 + (d : ℝ) / 2) / t) * (2 ^ ((d : ℝ) / 2) * heatKernel (2 * t) x) :=
+        mul_le_mul_of_nonneg_right hcoeff
+          (mul_nonneg (by positivity) (heatKernel_pos (by positivity) x).le)
+    _ = (lapHeatL1Const d / t) * heatKernel (2 * t) x := by unfold lapHeatL1Const; ring
+
+private lemma integral_abs_laplacian_heatKernel_le {t : ℝ} (ht : 0 < t) :
+    ∫ x : EuclideanSpace ℝ (Fin d), |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤
+      lapHeatL1Const d / t := by
+  have h2t : 0 < 2 * t := by positivity
+  calc ∫ x : EuclideanSpace ℝ (Fin d), |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x|
+      ≤ ∫ x : EuclideanSpace ℝ (Fin d), (lapHeatL1Const d / t) * heatKernel (2 * t) x :=
+        integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _)
+          ((integrable_heatKernel h2t).const_mul _) (.of_forall (abs_laplacian_heatKernel_le ht))
+    _ = lapHeatL1Const d / t := by rw [integral_const_mul, integral_heatKernel h2t, mul_one]
+
+private lemma setIntegral_abs_laplacian_heatKernel_le_of_norm_ge {t r : ℝ}
+    (ht : 0 < t) (hr : 0 < r) :
+    ∫ x in {x : EuclideanSpace ℝ (Fin d) | 2 * r ≤ ‖x‖},
+        |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤
+      4 * (2 + (d : ℝ) / 2) * (4 : ℝ) ^ ((d : ℝ) / 2) / r ^ 2 := by
+  have h4t : 0 < 4 * t := by positivity
+  set C : ℝ := 4 * (2 + (d : ℝ) / 2) * (4 : ℝ) ^ ((d : ℝ) / 2) / r ^ 2
+  have hmeas : MeasurableSet {x : EuclideanSpace ℝ (Fin d) | 2 * r ≤ ‖x‖} :=
+    measurableSet_le measurable_const continuous_norm.measurable
+  have hpt : ∀ x : EuclideanSpace ℝ (Fin d), 2 * r ≤ ‖x‖ →
+      |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤ C * heatKernel (4 * t) x := by
+    intro x hx
+    have htail : Real.exp (-‖x‖ ^ 2 / (16 * t)) ≤ 4 * t / r ^ 2 := by
+      have hsq : (2 * r) ^ 2 ≤ ‖x‖ ^ 2 := by nlinarith
+      have h1 : r ^ 2 / (4 * t) ≤ ‖x‖ ^ 2 / (16 * t) := by
+        rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
+      have h2 : Real.exp (-‖x‖ ^ 2 / (16 * t)) ≤ Real.exp (-(r ^ 2 / (4 * t))) :=
+        Real.exp_le_exp.2 (by rw [neg_div]; linarith)
+      refine h2.trans ?_
+      rw [Real.exp_neg]
+      exact (inv_anti₀ (by positivity)
+        ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))).trans_eq
+        (by field_simp)
+    have hK := heatKernel_eq_mul_heatKernel_two_mul (t := 2 * t) x
+    rw [finrank_euclideanSpace_fin, show 8 * (2 * t) = 16 * t by ring,
+      show 2 * (2 * t) = 4 * t by ring] at hK
+    have hpow4 : (2 : ℝ) ^ ((d : ℝ) / 2) * (2 : ℝ) ^ ((d : ℝ) / 2) = (4 : ℝ) ^ ((d : ℝ) / 2) := by
+      rw [← Real.mul_rpow zero_le_two zero_le_two]; norm_num
+    calc |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x|
+        ≤ (lapHeatL1Const d / t) * heatKernel (2 * t) x := abs_laplacian_heatKernel_le ht x
+      _ = (lapHeatL1Const d / t) * (2 ^ ((d : ℝ) / 2) *
+            Real.exp (-‖x‖ ^ 2 / (16 * t)) * heatKernel (4 * t) x) := by rw [hK]
+      _ ≤ (lapHeatL1Const d / t) * (2 ^ ((d : ℝ) / 2) *
+            (4 * t / r ^ 2) * heatKernel (4 * t) x) := by
+          have := lapHeatL1Const_pos d; have := (heatKernel_pos h4t x).le; gcongr
+      _ = C * heatKernel (4 * t) x := by
+          simp only [C]; unfold lapHeatL1Const
+          have htne : t ≠ 0 := ht.ne'; have hrne : r ^ 2 ≠ 0 := (sq_pos_of_pos hr).ne'
+          rw [← hpow4]; field_simp
+  calc ∫ x in {x : EuclideanSpace ℝ (Fin d) | 2 * r ≤ ‖x‖},
+          |Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x|
+      ≤ ∫ x in {x : EuclideanSpace ℝ (Fin d) | 2 * r ≤ ‖x‖}, C * heatKernel (4 * t) x :=
+        setIntegral_mono_on (integrable_laplacian_heatKernel ht).norm.integrableOn
+          ((integrable_heatKernel h4t).const_mul C).integrableOn hmeas hpt
+    _ ≤ ∫ x : EuclideanSpace ℝ (Fin d), C * heatKernel (4 * t) x :=
+        setIntegral_le_integral ((integrable_heatKernel h4t).const_mul C)
+          (.of_forall fun x => mul_nonneg (by positivity) (heatKernel_pos h4t x).le)
+    _ = C := by rw [integral_const_mul, integral_heatKernel h4t, mul_one]
+
+private lemma exists_integral_abs_laplacian_heatKernel_sub_time_le (d : ℕ) :
+    ∃ C > 0, ∀ a b : ℝ, 0 < a → a ≤ b → b ≤ 2 * a →
+      ∫ x : EuclideanSpace ℝ (Fin d),
+        |Δ (heatKernel b : EuclideanSpace ℝ (Fin d) → ℝ) x -
+          Δ (heatKernel a : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤
+        C * (b - a) * a ^ (-2 : ℝ) := by
+  let E := EuclideanSpace ℝ (Fin d)
+  obtain ⟨C₀, hC₀, hbound⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_sub_mul_rpow_le (E := E) 2 le_rfl
+  refine ⟨max ((d : ℝ) * C₀) 1, by positivity, fun a b ha hab hb2 => ?_⟩
+  have hb : 0 < b := ha.trans_le hab
+  have hpt : ∀ x : E, |Δ (heatKernel b : E → ℝ) x - Δ (heatKernel a : E → ℝ) x| ≤
+      (d : ℝ) * ‖iteratedFDeriv ℝ 2 (heatKernel b : E → ℝ) x -
+        iteratedFDeriv ℝ 2 (heatKernel a : E → ℝ) x‖ := fun x => by
+    have hsub := ((contDiff_heatKernel (E := E) (k := 2) b).contDiffAt (x := x)).laplacian_sub
+      ((contDiff_heatKernel (E := E) (k := 2) a).contDiffAt (x := x))
+    rw [← Real.norm_eq_abs, ← hsub]
+    refine (norm_laplacian_le_norm_iteratedFDeriv_two _ x).trans_eq ?_
+    rw [iteratedFDeriv_sub_apply (contDiff_heatKernel (k := 2) b).contDiffAt
+      (contDiff_heatKernel (k := 2) a).contDiffAt, finrank_euclideanSpace_fin]
+  have hint : Integrable (fun x : E => ‖iteratedFDeriv ℝ 2 (heatKernel b : E → ℝ) x -
+      iteratedFDeriv ℝ 2 (heatKernel a : E → ℝ) x‖) volume :=
+    ((integrable_iteratedFDeriv_heatKernel hb 2).sub
+      (integrable_iteratedFDeriv_heatKernel ha 2)).norm
+  have hbd := hbound a b ha hab hb2
+  simp only [Real.rpow_zero, mul_one, zero_sub] at hbd
+  rw [show (-((2 : ℕ) : ℝ) - 2) / 2 = -2 by norm_num] at hbd
+  calc ∫ x : E, |Δ (heatKernel b : E → ℝ) x - Δ (heatKernel a : E → ℝ) x|
+      ≤ ∫ x : E, (d : ℝ) * ‖iteratedFDeriv ℝ 2 (heatKernel b : E → ℝ) x -
+          iteratedFDeriv ℝ 2 (heatKernel a : E → ℝ) x‖ :=
+        integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _)
+          (hint.const_mul _) (.of_forall hpt)
+    _ = (d : ℝ) * ∫ x : E, ‖iteratedFDeriv ℝ 2 (heatKernel b : E → ℝ) x -
+          iteratedFDeriv ℝ 2 (heatKernel a : E → ℝ) x‖ := integral_const_mul _ _
+    _ ≤ (d : ℝ) * (C₀ * (b - a) * a ^ (-2 : ℝ)) :=
+        mul_le_mul_of_nonneg_left hbd (Nat.cast_nonneg d)
+    _ ≤ max ((d : ℝ) * C₀) 1 * (b - a) * a ^ (-2 : ℝ) := by
+        have hba : 0 ≤ b - a := sub_nonneg.2 hab
+        rw [← mul_assoc, ← mul_assoc]; gcongr; exact le_max_left _ _
+
+private lemma exists_integral_abs_laplacian_heatKernel_sub_space_le (d : ℕ) :
+    ∃ C > 0, ∀ u : ℝ, 0 < u → ∀ h : EuclideanSpace ℝ (Fin d),
+      ∫ x : EuclideanSpace ℝ (Fin d),
+        |Δ (heatKernel u : EuclideanSpace ℝ (Fin d) → ℝ) (x - h) -
+          Δ (heatKernel u : EuclideanSpace ℝ (Fin d) → ℝ) x| ≤
+        C * ‖h‖ * u ^ (-3 / 2 : ℝ) := by
+  let E := EuclideanSpace ℝ (Fin d)
+  obtain ⟨C₀, hbound⟩ := exists_integral_norm_iteratedFDeriv_heatKernel_le (E := E) 3
+  refine ⟨max ((d : ℝ) * max C₀ 1) 1, by positivity, fun u hu h => ?_⟩
+  have hΔ_eq : Δ (heatKernel u : E → ℝ) = traceL ∘ fderiv ℝ (fderiv ℝ (heatKernel u : E → ℝ)) :=
+    funext (laplacian_eq_traceL _)
+  have hfd_le : ∀ x : E, ‖fderiv ℝ (Δ (heatKernel u : E → ℝ)) x‖ ≤
+      (d : ℝ) * ‖iteratedFDeriv ℝ 3 (heatKernel u : E → ℝ) x‖ := fun x => by
+    have hdiff2 : DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ (heatKernel u : E → ℝ))) x :=
+      (((contDiff_heatKernel (E := E) (k := ⊤) u).fderiv_right (m := ⊤) (by simp)).fderiv_right
+        (m := ⊤) (by simp)).differentiable (by simp) x
+    rw [hΔ_eq, (traceL.hasFDerivAt.comp x hdiff2.hasFDerivAt).fderiv]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+    rw [ContinuousLinearMap.comp_apply]
+    calc ‖traceL (fderiv ℝ (fderiv ℝ (fderiv ℝ (heatKernel u : E → ℝ))) x v)‖
+        ≤ (Module.finrank ℝ E : ℝ) *
+            ‖fderiv ℝ (fderiv ℝ (fderiv ℝ (heatKernel u : E → ℝ))) x v‖ :=
+          ContinuousLinearMap.norm_traceL_apply_le _
+      _ ≤ (d : ℝ) * (‖fderiv ℝ (fderiv ℝ (fderiv ℝ (heatKernel u : E → ℝ))) x‖ * ‖v‖) := by
+          rw [finrank_euclideanSpace_fin]
+          exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ v) (Nat.cast_nonneg d)
+      _ = (d : ℝ) * ‖iteratedFDeriv ℝ 3 (heatKernel u : E → ℝ) x‖ * ‖v‖ := by
+          rw [← norm_iteratedFDeriv_fderiv, ← norm_iteratedFDeriv_fderiv,
+            norm_iteratedFDeriv_one, mul_assoc]
+  have hint3 : Integrable (fun x : E => ‖iteratedFDeriv ℝ 3 (heatKernel u : E → ℝ) x‖) volume :=
+    (integrable_iteratedFDeriv_heatKernel hu 3).norm
+  have hC1 : ContDiff ℝ 1 (Δ (heatKernel u : E → ℝ)) :=
+    (contDiff_heatKernel (E := E) (k := ⊤) u).laplacian (by simp)
+  have hint_fd : Integrable (fderiv ℝ (Δ (heatKernel u : E → ℝ))) volume :=
+    (hint3.const_mul (d : ℝ)).mono' (hC1.continuous_fderiv one_ne_zero).aestronglyMeasurable
+      (.of_forall hfd_le)
+  have hsub_int : Integrable (fun x : E =>
+      Δ (heatKernel u : E → ℝ) (x - h) - Δ (heatKernel u : E → ℝ) x) volume :=
+    ((integrable_laplacian_heatKernel hu).comp_sub_right h).sub (integrable_laplacian_heatKernel hu)
+  have htrans := hC1.eLpNorm_comp_add_sub_le_mul_eLpNorm_fderiv (mu := volume) le_rfl (-h)
+  rw [show (fun x : E => Δ (heatKernel u : E → ℝ) (x + -h) - Δ (heatKernel u : E → ℝ) x) =
+      fun x => Δ (heatKernel u : E → ℝ) (x - h) - Δ (heatKernel u : E → ℝ) x from
+        funext fun x => by simp [sub_eq_add_neg],
+    eLpNorm_one_eq_lintegral_eNorm hsub_int.aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_eNorm hint_fd.aestronglyMeasurable, eNorm_neg] at htrans
+  have htoReal : ∫ x : E, |Δ (heatKernel u : E → ℝ) (x - h) - Δ (heatKernel u : E → ℝ) x| ≤
+      ‖h‖ * ∫ x : E, ‖fderiv ℝ (Δ (heatKernel u : E → ℝ)) x‖ := by
+    refine (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (norm_nonneg h)
+      (integral_nonneg fun _ => norm_nonneg _))).1 ?_
+    rw [ENNReal.ofReal_mul (norm_nonneg h), ofReal_norm,
+      ofReal_integral_eq_lintegral_ofReal hint_fd.norm (.of_forall fun _ => norm_nonneg _)]
+    simp_rw [← Real.norm_eq_abs]
+    rw [ofReal_integral_eq_lintegral_ofReal hsub_int.norm (.of_forall fun _ => norm_nonneg _)]
+    simpa only [ofReal_norm] using htrans
+  have hfd_int : ∫ x : E, ‖fderiv ℝ (Δ (heatKernel u : E → ℝ)) x‖ ≤
+      ((d : ℝ) * max C₀ 1) * u ^ (-3 / 2 : ℝ) := by
+    calc ∫ x : E, ‖fderiv ℝ (Δ (heatKernel u : E → ℝ)) x‖
+        ≤ ∫ x : E, (d : ℝ) * ‖iteratedFDeriv ℝ 3 (heatKernel u : E → ℝ) x‖ :=
+          integral_mono_of_nonneg (.of_forall fun _ => norm_nonneg _)
+            (hint3.const_mul _) (.of_forall hfd_le)
+      _ = (d : ℝ) * ∫ x : E, ‖iteratedFDeriv ℝ 3 (heatKernel u : E → ℝ) x‖ :=
+          integral_const_mul _ _
+      _ ≤ (d : ℝ) * (C₀ * u ^ (-(3 : ℝ) / 2)) :=
+          mul_le_mul_of_nonneg_left (by simpa using hbound u hu) (Nat.cast_nonneg d)
+      _ ≤ ((d : ℝ) * max C₀ 1) * u ^ (-3 / 2 : ℝ) := by
+          rw [mul_assoc]; gcongr; exact le_max_left _ _
+  calc ∫ x : E, |Δ (heatKernel u : E → ℝ) (x - h) - Δ (heatKernel u : E → ℝ) x|
+      ≤ ‖h‖ * (((d : ℝ) * max C₀ 1) * u ^ (-3 / 2 : ℝ)) :=
+        htoReal.trans (mul_le_mul_of_nonneg_left hfd_int (norm_nonneg h))
+    _ = ((d : ℝ) * max C₀ 1) * ‖h‖ * u ^ (-3 / 2 : ℝ) := by ring
+    _ ≤ max ((d : ℝ) * max C₀ 1) 1 * ‖h‖ * u ^ (-3 / 2 : ℝ) := by gcongr; exact le_max_left _ _
+
+private lemma fourier_laplacian_heatKernel {t : ℝ} (ht : 0 < t)
+    (ξ : EuclideanSpace ℝ (Fin d)) :
+    𝓕 (fun x : EuclideanSpace ℝ (Fin d) =>
+        (Δ (heatKernel t : EuclideanSpace ℝ (Fin d) → ℝ) x : ℂ)) ξ =
+      (-(4 * π ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) * (Real.exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) : ℂ) := by
+  let E := EuclideanSpace ℝ (Fin d)
+  have hb : 0 < (((4 * t)⁻¹ : ℝ) : ℂ).re := by rw [Complex.ofReal_re]; positivity
+  let c : ℂ := ((4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) : ℝ)
+  let g : 𝓢(E, ℂ) := c • SchwartzMap.gaussian (V := E) hb
+  have hg_coe : (g : E → ℂ) = fun x => (heatKernel t x : ℂ) := by
+    ext x
+    simp only [g, c, smul_apply, SchwartzMap.coe_gaussian_ofReal, smul_eq_mul,
+      heatKernel_apply, Complex.ofReal_mul]
+    exact congrArg (c * ·) (congrArg (fun a : ℝ => (Real.exp a : ℂ))
+      (by rw [neg_div, div_eq_mul_inv]; ring))
+  have hΔg_coe : (⇑(Δ g : 𝓢(E, ℂ)) : E → ℂ) = fun x => (Δ (heatKernel t : E → ℝ) x : ℂ) := by
+    ext x
+    rw [SchwartzMap.laplacian_apply, hg_coe]
+    simpa [Function.comp_def] using
+      ((contDiff_heatKernel (E := E) (k := 2) t).contDiffAt (x := x)).laplacian_CLM_comp_left
+        (l := Complex.ofRealCLM)
+  have hf := SchwartzMap.fourier_laplacian_apply g ξ
+  rw [SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, hΔg_coe, hg_coe,
+    fourier_heatKernel ht ξ] at hf
+  rw [hf, Complex.real_smul]; push_cast; ring
+
+private lemma laplacian_heatKernel_convolution_heatKernel {u δ : ℝ} (hu : 0 < u) (hδ : 0 < δ) :
+    Δ (heatKernel u : EuclideanSpace ℝ (Fin d) → ℝ) ⋆ heatKernel δ =
+      Δ (heatKernel (u + δ) : EuclideanSpace ℝ (Fin d) → ℝ) := by
+  have hcont : AEStronglyMeasurable (heatKernel δ : EuclideanSpace ℝ (Fin d) → ℝ) volume :=
+    (contDiff_heatKernel (k := ⊤) δ).continuous.aestronglyMeasurable
+  have hbd : ∀ᵐ y : EuclideanSpace ℝ (Fin d),
+      ‖heatKernel δ y‖ ≤
+        (4 * π * δ) ^ (-(Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ) / 2) :=
+    .of_forall fun y => by
+      rw [Real.norm_of_nonneg (heatKernel_pos hδ y).le]; exact heatKernel_le hδ y
+  ext x
+  rw [← laplacian_heatKernel_convolution hu hcont hbd, heatKernel_convolution_heatKernel hu hδ]
+
+private lemma integrableOn_rpow_neg_half_mul_exp_neg :
+    IntegrableOn (fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r)) (Ioi 0) volume := by
+  have h := integrableOn_Ioi_rpow_mul_exp_neg_mul (α := 1 / 2) (c := 1) (by norm_num) zero_lt_one
+  rwa [show (fun r : ℝ => r ^ ((1 / 2 : ℝ) - 1) * Real.exp (-(1 * r))) =
+      fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r) from
+    funext fun r => by rw [one_mul, show (1 / 2 : ℝ) - 1 = -1 / 2 by norm_num]] at h
+
+private lemma integrable_fourierChar_smul {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] {μ : Measure α} {g : α → EuclideanSpace ℝ (Fin d)}
+    (hg : Continuous g) {f : α → ℝ} (hf : Integrable f μ) (ξ : EuclideanSpace ℝ (Fin d)) :
+    Integrable (fun a => 𝐞 (-⟪g a, ξ⟫) • (f a : ℂ)) μ :=
+  hf.norm.mono' ((Real.continuous_fourierChar.comp
+    ((continuous_inner.comp (hg.prodMk continuous_const)).neg)).aestronglyMeasurable.smul
+      (Complex.continuous_ofReal.comp_aestronglyMeasurable hf.aestronglyMeasurable))
+    (.of_forall fun a => by rw [Circle.norm_smul, Complex.norm_real])
+
+private lemma integrable_sub_mul_heatKernel {f : EuclideanSpace ℝ (Fin d) → ℝ} {ε : ℝ}
+    (hε : 0 < ε) (x : EuclideanSpace ℝ (Fin d)) (hf : Integrable f volume) :
+    Integrable (fun y => f (x - y) * heatKernel ε y) volume := by
+  have hshift := hf.comp_sub_left x
+  refine (hshift.norm.mul_const
+      ((4 * π * ε) ^ (-(Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ) / 2))).mono'
+    (hshift.aestronglyMeasurable.mul
+      (contDiff_heatKernel (k := ⊤) ε).continuous.aestronglyMeasurable) (.of_forall fun y => ?_)
+  rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε y).le]
+  exact mul_le_mul_of_nonneg_left (heatKernel_le hε y) (norm_nonneg _)
+
+private lemma integrable_flip_mul_heatKernel {f : ℝ × EuclideanSpace ℝ (Fin d) → ℝ} {ε : ℝ}
+    (hε : 0 < ε) (x : EuclideanSpace ℝ (Fin d))
+    (hf : Integrable f ((volume.restrict (Ioi (0 : ℝ))).prod volume)) :
+    Integrable (fun p : EuclideanSpace ℝ (Fin d) × ℝ => f (p.2, x - p.1) * heatKernel ε p.1)
+      (volume.prod (volume.restrict (Ioi (0 : ℝ)))) := by
+  have hmp : MeasurePreserving (fun p : EuclideanSpace ℝ (Fin d) × ℝ => (p.2, x - p.1))
+      (volume.prod (volume.restrict (Ioi (0 : ℝ))))
+      ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
+    Measure.measurePreserving_swap.comp
+      ((Measure.measurePreserving_sub_left volume x).prod (MeasurePreserving.id _))
+  have hflip := hmp.integrable_comp_of_integrable hf
+  refine (hflip.norm.mul_const
+      ((4 * π * ε) ^ (-(Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ) / 2))).mono'
+    (hflip.aestronglyMeasurable.mul
+      ((contDiff_heatKernel (k := ⊤) ε).continuous.comp continuous_fst).aestronglyMeasurable)
+    (.of_forall fun p => ?_)
+  rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε p.1).le]
+  exact mul_le_mul_of_nonneg_left (heatKernel_le hε p.1) (norm_nonneg _)
+
+end HeatLaplacianHelpers
 
 /-! ### Section 2: Smooth half-order kernel `N_u^{(0)} = G_1 ⋆ K_u` -/
 
@@ -283,13 +571,7 @@ private lemma integrable_smoothSubordinate_prod {u : ℝ} (hu : 0 < u) :
         (.of_forall fun x => (heatKernel_pos hru x).le),
       integral_heatKernel hru, ENNReal.ofReal_one, mul_one]
   rw [setLIntegral_congr_fun measurableSet_Ioi hinner]
-  have hγ : IntegrableOn (fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r)) (Ioi 0) volume := by
-    have h := integrableOn_Ioi_rpow_mul_exp_neg_mul (α := 1 / 2) (c := 1) (by norm_num) zero_lt_one
-    have heq : (fun r : ℝ => r ^ ((1 / 2 : ℝ) - 1) * Real.exp (-(1 * r))) =
-        fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r) := by
-      ext r; rw [one_mul, show (1 / 2 : ℝ) - 1 = -1 / 2 by norm_num]
-    rwa [heq] at h
-  rw [← ofReal_integral_eq_lintegral_ofReal hγ
+  rw [← ofReal_integral_eq_lintegral_ofReal integrableOn_rpow_neg_half_mul_exp_neg
     ((ae_restrict_mem measurableSet_Ioi).mono fun r hr => by have : 0 < r := hr; positivity)]
   exact ENNReal.ofReal_lt_top
 
@@ -374,7 +656,6 @@ theorem stochasticSmoothKernel_eq_besselKernel_conv_heatKernel {u : ℝ} (hu : 0
           ENNReal.ofReal (r ^ (-1 / 2 : ℝ) * Real.exp (-r) * heatKernel (r + u) x) := by
       intro r hr
       have hr0 : 0 < r := hr
-      have hru : 0 < r + u := by linarith
       have hc : 0 ≤ r ^ (-1 / 2 : ℝ) * Real.exp (-r) := by positivity
       have hcongr : ∀ y : E,
           ‖r ^ (-1 / 2 : ℝ) * Real.exp (-r) * heatKernel r (x - y) * heatKernel u y‖ₑ =
@@ -384,18 +665,9 @@ theorem stochasticSmoothKernel_eq_besselKernel_conv_heatKernel {u : ℝ} (hu : 0
           mul_nonneg (heatKernel_pos hr0 _).le (heatKernel_pos hu _).le
         rw [mul_assoc, Real.eNorm_eq_ofReal (mul_nonneg hc hpos), ENNReal.ofReal_mul hc]
       simp_rw [hcongr]
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      have hint_y : Integrable (fun y : E => heatKernel r (x - y) * heatKernel u y) volume := by
-        have hbd : ∀ y : E, ‖heatKernel r (x - y) * heatKernel u y‖ ≤
-            (4 * π * u) ^ (-(Module.finrank ℝ E : ℝ) / 2) * heatKernel r (x - y) := fun y => by
-          rw [Real.norm_of_nonneg (mul_nonneg (heatKernel_pos hr0 _).le (heatKernel_pos hu _).le),
-            mul_comm]
-          exact mul_le_mul_of_nonneg_right (heatKernel_le hu y) (heatKernel_pos hr0 _).le
-        exact ((integrable_heatKernel hr0).comp_sub_left x).const_mul _ |>.mono'
-          (((contDiff_heatKernel (k := ⊤) r).continuous.comp (continuous_const.sub continuous_id)
-            |>.mul (contDiff_heatKernel (k := ⊤) u).continuous).aestronglyMeasurable)
-          (.of_forall hbd)
-      rw [← ofReal_integral_eq_lintegral_ofReal hint_y
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+        ← ofReal_integral_eq_lintegral_ofReal
+          (integrable_sub_mul_heatKernel hu x (integrable_heatKernel hr0))
           (.of_forall fun y => mul_nonneg (heatKernel_pos hr0 _).le (heatKernel_pos hu _).le)]
       have hsg := congrFun (heatKernel_convolution_heatKernel (E := E) hr0 hu) x
       rw [convolution_lsmul_swap] at hsg
@@ -404,19 +676,12 @@ theorem stochasticSmoothKernel_eq_besselKernel_conv_heatKernel {u : ℝ} (hu : 0
     rw [setLIntegral_congr_fun measurableSet_Ioi hinner]
     have hbd_r : IntegrableOn (fun r : ℝ =>
         r ^ (-1 / 2 : ℝ) * Real.exp (-r) * heatKernel (r + u) x) (Ioi 0) volume := by
-      have hγ : IntegrableOn (fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r)) (Ioi 0) volume := by
-        have h := integrableOn_Ioi_rpow_mul_exp_neg_mul
-          (α := 1 / 2) (c := 1) (by norm_num) zero_lt_one
-        have heq : (fun r : ℝ => r ^ ((1 / 2 : ℝ) - 1) * Real.exp (-(1 * r))) =
-            fun r : ℝ => r ^ (-1 / 2 : ℝ) * Real.exp (-r) := by
-          ext r; rw [one_mul, show (1 / 2 : ℝ) - 1 = -1 / 2 by norm_num]
-        rwa [heq] at h
       set C : ℝ := (4 * π * u) ^ (-(Module.finrank ℝ E : ℝ) / 2)
       have hm_r : Measurable (fun r : ℝ =>
           r ^ (-1 / 2 : ℝ) * Real.exp (-r) * heatKernel (r + u) x) :=
         (measurable_smoothSubordinate d).comp
           ((measurable_id.prodMk measurable_const).prodMk measurable_const)
-      refine (hγ.mul_const C).mono' hm_r.aestronglyMeasurable ?_
+      refine (integrableOn_rpow_neg_half_mul_exp_neg.mul_const C).mono' hm_r.aestronglyMeasurable ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
       have hr0 : 0 < r := hr
       have hru : 0 < r + u := by linarith
@@ -452,22 +717,8 @@ theorem fourier_stochasticSmoothKernel {u : ℝ} (hu : 0 < u) (ξ : EuclideanSpa
       (((1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) *
         Real.exp (-(4 * π ^ 2 * u * ‖ξ‖ ^ 2)) : ℝ) : ℂ) := by
   let E := EuclideanSpace ℝ (Fin d)
-  have hprod := integrable_smoothSubordinate_prod (d := d) hu
-  have hprod_c : Integrable (fun p : ℝ × E =>
-      𝐞 (-⟪p.2, ξ⟫) •
-        ((p.1 ^ (-1 / 2 : ℝ) * Real.exp (-p.1) * heatKernel (p.1 + u) p.2 : ℝ) : ℂ))
-      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-    have hchar : Continuous (fun p : ℝ × E => 𝐞 (-⟪p.2, ξ⟫)) :=
-      Real.continuous_fourierChar.comp
-        ((continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg)
-    have hm : AEStronglyMeasurable (fun p : ℝ × E =>
-        𝐞 (-⟪p.2, ξ⟫) •
-          ((p.1 ^ (-1 / 2 : ℝ) * Real.exp (-p.1) * heatKernel (p.1 + u) p.2 : ℝ) : ℂ))
-        ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
-      hchar.aestronglyMeasurable.smul
-        (Complex.continuous_ofReal.comp_aestronglyMeasurable hprod.aestronglyMeasurable)
-    refine hprod.norm.mono' hm (.of_forall fun p => ?_)
-    rw [Circle.norm_smul, Complex.norm_real]
+  have hprod_c :=
+    integrable_fourierChar_smul continuous_snd (integrable_smoothSubordinate_prod (d := d) hu) ξ
   rw [Real.fourier_eq]
   have hrew : ∀ x : E,
       𝐞 (-⟪x, ξ⟫) • (stochasticSmoothKernel d u x : ℂ) =
@@ -523,28 +774,8 @@ theorem stochasticSmoothKernel_conv_heatKernel {u ε : ℝ} (hu : 0 < u) (hε : 
     rw [stochasticSmoothKernel_of_pos hu, mul_assoc, ← integral_mul_const]
   simp_rw [hrew, integral_const_mul]
   congr 1
-  have hprod : Integrable (fun p : E × ℝ =>
-      p.2 ^ (-1 / 2 : ℝ) * Real.exp (-p.2) *
-        heatKernel (p.2 + u) (x - p.1) * heatKernel ε p.1)
-      (volume.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    have hbase := integrable_smoothSubordinate_prod (d := d) hu
-    have hflip : Integrable (fun p : E × ℝ =>
-        p.2 ^ (-1 / 2 : ℝ) * Real.exp (-p.2) * heatKernel (p.2 + u) (x - p.1))
-        (volume.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-      have hmp : MeasurePreserving (fun p : E × ℝ => (p.2, x - p.1))
-          (volume.prod (volume.restrict (Ioi (0 : ℝ))))
-          ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
-        Measure.measurePreserving_swap.comp
-          ((Measure.measurePreserving_sub_left volume x).prod (MeasurePreserving.id _))
-      exact hmp.integrable_comp_of_integrable hbase
-    set C : ℝ := (4 * π * ε) ^ (-(Module.finrank ℝ E : ℝ) / 2)
-    refine (hflip.norm.mul_const C).mono'
-      (hflip.aestronglyMeasurable.mul
-        ((contDiff_heatKernel (k := ⊤) ε).continuous.comp continuous_fst).aestronglyMeasurable)
-      (.of_forall fun p => ?_)
-    rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε p.1).le]
-    exact mul_le_mul_of_nonneg_left (heatKernel_le hε p.1) (norm_nonneg _)
-  rw [integral_integral_swap hprod]
+  rw [integral_integral_swap
+    (integrable_flip_mul_heatKernel hε x (integrable_smoothSubordinate_prod (d := d) hu))]
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
   have hru : 0 < r + u := by have : 0 < r := hr; linarith
   simp_rw [mul_assoc, integral_const_mul]
@@ -603,23 +834,22 @@ theorem stochasticLapKernel_neg (u : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
 
 /-- Explicit constant in the `L¹` bound `‖N_u^{(1)}‖₁ ≤ stochasticLapL1Const d * u^{-1/2}`. -/
 noncomputable def stochasticLapL1Const (d : ℕ) : ℝ :=
-  4 * (Real.Gamma (1 / 2))⁻¹ * lapHeatL1Const d
+  4 * (Real.Gamma (1 / 2))⁻¹ * ((2 + (d : ℝ) / 2) * (2 : ℝ) ^ ((d : ℝ) / 2))
 
 theorem stochasticLapL1Const_pos (d : ℕ) : 0 < stochasticLapL1Const d := by
   unfold stochasticLapL1Const
   have h1 := Real.Gamma_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2)
-  have h2 := lapHeatL1Const_pos d
   positivity
 
 /-- Explicit constant in the uniform spatial tail bound `∫_{‖x‖ ≥ 2r} |N_u^{(1)}| ≤ C / r`. -/
 noncomputable def stochasticLapTailConst (d : ℕ) : ℝ :=
   2 * (Real.Gamma (1 / 2))⁻¹ *
-    (4 * (2 + (d : ℝ) / 2) * (4 : ℝ) ^ ((d : ℝ) / 2) + lapHeatL1Const d)
+    (4 * (2 + (d : ℝ) / 2) * (4 : ℝ) ^ ((d : ℝ) / 2) +
+      (2 + (d : ℝ) / 2) * (2 : ℝ) ^ ((d : ℝ) / 2))
 
 theorem stochasticLapTailConst_pos (d : ℕ) : 0 < stochasticLapTailConst d := by
   unfold stochasticLapTailConst
   have h1 := Real.Gamma_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2)
-  have h2 := lapHeatL1Const_pos d
   positivity
 
 private lemma measurable_lapSubordinate (d : ℕ) :
@@ -787,7 +1017,7 @@ theorem integral_abs_stochasticLapKernel_le {u : ℝ} (hu : 0 < u) :
         exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
           (integral_rpow_neg_half_mul_add_rpow_le hu (by norm_num)) this.le) (inv_nonneg.2 hγ.le)
     _ = stochasticLapL1Const d * u ^ (-1 / 2 : ℝ) := by
-        unfold stochasticLapL1Const
+        unfold stochasticLapL1Const lapHeatL1Const
         rw [show (-1 : ℝ) + 1 / 2 = -1 / 2 by norm_num]
         ring
 
@@ -920,7 +1150,7 @@ theorem setIntegral_abs_stochasticLapKernel_le_of_norm_ge {u r : ℝ} (hu : 0 < 
       ≤ (Real.Gamma (1 / 2))⁻¹ * (2 * Cd / r + 2 * lapHeatL1Const d / r) :=
         mul_le_mul_of_nonneg_left (add_le_add hpart1 hpart2) (inv_nonneg.2 hγ.le)
     _ = stochasticLapTailConst d / r := by
-        unfold stochasticLapTailConst; simp only [Cd]; ring
+        unfold stochasticLapTailConst lapHeatL1Const; simp only [Cd]; ring
 
 /-- Scale-invariant spatial translation `L¹` bound for `N_u^{(1)}`. -/
 theorem exists_integral_abs_stochasticLapKernel_sub_space_le (d : ℕ) :
@@ -1098,24 +1328,8 @@ theorem fourier_stochasticLapKernel {u : ℝ} (hu : 0 < u) (ξ : EuclideanSpace 
       ((4 * π ^ 2 * ‖ξ‖ ^ 2 * (1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) *
         Real.exp (-(4 * π ^ 2 * u * ‖ξ‖ ^ 2)) : ℝ) : ℂ) := by
   let E := EuclideanSpace ℝ (Fin d)
-  have hprod := integrable_lapSubordinate_prod (d := d) hu
-  have hprod_c : Integrable (fun p : ℝ × E =>
-      𝐞 (-⟪p.2, ξ⟫) •
-        ((p.1 ^ (-1 / 2 : ℝ) * Real.exp (-p.1) *
-          Δ (heatKernel (p.1 + u) : E → ℝ) p.2 : ℝ) : ℂ))
-      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-    have hchar : Continuous (fun p : ℝ × E => 𝐞 (-⟪p.2, ξ⟫)) :=
-      Real.continuous_fourierChar.comp
-        ((continuous_inner.comp (continuous_snd.prodMk continuous_const)).neg)
-    have hm : AEStronglyMeasurable (fun p : ℝ × E =>
-        𝐞 (-⟪p.2, ξ⟫) •
-          ((p.1 ^ (-1 / 2 : ℝ) * Real.exp (-p.1) *
-            Δ (heatKernel (p.1 + u) : E → ℝ) p.2 : ℝ) : ℂ))
-        ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
-      hchar.aestronglyMeasurable.smul
-        (Complex.continuous_ofReal.comp_aestronglyMeasurable hprod.aestronglyMeasurable)
-    refine hprod.norm.mono' hm (.of_forall fun p => ?_)
-    rw [Circle.norm_smul, Complex.norm_real]
+  have hprod_c :=
+    integrable_fourierChar_smul continuous_snd (integrable_lapSubordinate_prod (d := d) hu) ξ
   rw [Real.fourier_eq]
   have hrew : ∀ x : E,
       𝐞 (-⟪x, ξ⟫) • (stochasticLapKernel d u x : ℂ) =
@@ -1148,13 +1362,11 @@ theorem fourier_stochasticLapKernel {u : ℝ} (hu : 0 < u) (ξ : EuclideanSpace 
     congr 1
     calc r ^ (-1 / 2 : ℝ) * Real.exp (-r) *
           (-(4 * π ^ 2 * ‖ξ‖ ^ 2) * Real.exp (-(4 * π ^ 2 * (r + u) * ‖ξ‖ ^ 2)))
-        = -(4 * π ^ 2 * ‖ξ‖ ^ 2) *
-            (r ^ (-1 / 2 : ℝ) *
-              (Real.exp (-r) * Real.exp (-(4 * π ^ 2 * (r + u) * ‖ξ‖ ^ 2)))) := by ring
-      _ = -(4 * π ^ 2 * ‖ξ‖ ^ 2) *
-            (r ^ (-1 / 2 : ℝ) *
-              (Real.exp (-((1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) * r)) *
-                Real.exp (-(4 * π ^ 2 * u * ‖ξ‖ ^ 2)))) := by
+        = -(4 * π ^ 2 * ‖ξ‖ ^ 2) * (r ^ (-1 / 2 : ℝ) *
+            (Real.exp (-r) * Real.exp (-(4 * π ^ 2 * (r + u) * ‖ξ‖ ^ 2)))) := by ring
+      _ = -(4 * π ^ 2 * ‖ξ‖ ^ 2) * (r ^ (-1 / 2 : ℝ) *
+            (Real.exp (-((1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) * r)) *
+              Real.exp (-(4 * π ^ 2 * u * ‖ξ‖ ^ 2)))) := by
           rw [← Real.exp_add, ← Real.exp_add]; congr 3; ring
       _ = -(4 * π ^ 2 * ‖ξ‖ ^ 2) *
             (r ^ (-1 / 2 : ℝ) * Real.exp (-((1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) * r))) *
@@ -1184,29 +1396,8 @@ theorem stochasticLapKernel_conv_heatKernel {u ε : ℝ} (hu : 0 < u) (hε : 0 <
     rw [stochasticLapKernel_of_pos hu, mul_assoc, ← integral_mul_const]
   simp_rw [hrew, integral_const_mul]
   congr 1
-  have hprod : Integrable (fun p : E × ℝ =>
-      p.2 ^ (-1 / 2 : ℝ) * Real.exp (-p.2) *
-        Δ (heatKernel (p.2 + u) : E → ℝ) (x - p.1) * heatKernel ε p.1)
-      (volume.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    have hbase := integrable_lapSubordinate_prod (d := d) hu
-    have hflip : Integrable (fun p : E × ℝ =>
-        p.2 ^ (-1 / 2 : ℝ) * Real.exp (-p.2) *
-          Δ (heatKernel (p.2 + u) : E → ℝ) (x - p.1))
-        (volume.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-      have hmp : MeasurePreserving (fun p : E × ℝ => (p.2, x - p.1))
-          (volume.prod (volume.restrict (Ioi (0 : ℝ))))
-          ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
-        Measure.measurePreserving_swap.comp
-          ((Measure.measurePreserving_sub_left volume x).prod (MeasurePreserving.id _))
-      exact hmp.integrable_comp_of_integrable hbase
-    set C : ℝ := (4 * π * ε) ^ (-(Module.finrank ℝ E : ℝ) / 2)
-    refine (hflip.norm.mul_const C).mono'
-      (hflip.aestronglyMeasurable.mul
-        ((contDiff_heatKernel (k := ⊤) ε).continuous.comp continuous_fst).aestronglyMeasurable)
-      (.of_forall fun p => ?_)
-    rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε p.1).le]
-    exact mul_le_mul_of_nonneg_left (heatKernel_le hε p.1) (norm_nonneg _)
-  rw [integral_integral_swap hprod]
+  rw [integral_integral_swap
+    (integrable_flip_mul_heatKernel hε x (integrable_lapSubordinate_prod (d := d) hu))]
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
   have hru : 0 < r + u := by have : 0 < r := hr; linarith
   simp_rw [mul_assoc, integral_const_mul]
@@ -1258,32 +1449,16 @@ theorem fourier_stochasticHalfKernel {u : ℝ} (hu : 0 < u) (ξ : EuclideanSpace
       (((1 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ (1 / 2 : ℝ) *
         Real.exp (-(4 * π ^ 2 * u * ‖ξ‖ ^ 2)) : ℝ) : ℂ) := by
   let E := EuclideanSpace ℝ (Fin d)
-  have hchar : Continuous (fun x : E => 𝐞 (-⟪x, ξ⟫)) :=
-    Real.continuous_fourierChar.comp
-      ((continuous_inner.comp (continuous_id.prodMk continuous_const)).neg)
-  have h1 : Integrable (fun x : E => 𝐞 (-⟪x, ξ⟫) • (stochasticSmoothKernel d u x : ℂ))
-      volume := by
-    refine (integrable_stochasticSmoothKernel hu).norm.mono'
-      (hchar.aestronglyMeasurable.smul
-        (Complex.continuous_ofReal.comp_aestronglyMeasurable
-          (integrable_stochasticSmoothKernel hu).aestronglyMeasurable))
-      (.of_forall fun x => ?_)
-    rw [Circle.norm_smul, Complex.norm_real]
-  have h2 : Integrable (fun x : E => 𝐞 (-⟪x, ξ⟫) • (stochasticLapKernel d u x : ℂ))
-      volume := by
-    refine (integrable_stochasticLapKernel hu).norm.mono'
-      (hchar.aestronglyMeasurable.smul
-        (Complex.continuous_ofReal.comp_aestronglyMeasurable
-          (integrable_stochasticLapKernel hu).aestronglyMeasurable))
-      (.of_forall fun x => ?_)
-    rw [Circle.norm_smul, Complex.norm_real]
   have hadd : 𝓕 (fun x : E => (stochasticHalfKernel d u x : ℂ)) ξ =
       𝓕 (fun x : E => (stochasticSmoothKernel d u x : ℂ)) ξ +
       𝓕 (fun x : E => (stochasticLapKernel d u x : ℂ)) ξ := by
-    rw [Real.fourier_eq, Real.fourier_eq, Real.fourier_eq, ← integral_add h1 h2]
+    rw [Real.fourier_eq, Real.fourier_eq, Real.fourier_eq, ← integral_add
+      (integrable_fourierChar_smul (g := fun x : E => x) continuous_id
+        (integrable_stochasticSmoothKernel hu) ξ)
+      (integrable_fourierChar_smul (g := fun x : E => x) continuous_id
+        (integrable_stochasticLapKernel hu) ξ)]
     refine integral_congr_ae (.of_forall fun x => ?_)
-    dsimp only
-    rw [stochasticHalfKernel_def, Complex.ofReal_add, smul_add]
+    dsimp only; rw [stochasticHalfKernel_def, Complex.ofReal_add, smul_add]
   rw [hadd, fourier_stochasticSmoothKernel hu ξ, fourier_stochasticLapKernel hu ξ,
     ← Complex.ofReal_add]
   congr 1
@@ -1301,33 +1476,15 @@ theorem stochasticHalfKernel_conv_heatKernel {u ε : ℝ} (hu : 0 < u) (hε : 0 
     stochasticHalfKernel d u ⋆ heatKernel ε = stochasticHalfKernel d (u + ε) := by
   let E := EuclideanSpace ℝ (Fin d)
   ext x
-  set C : ℝ := (4 * π * ε) ^ (-(Module.finrank ℝ E : ℝ) / 2)
-  have hint1 : Integrable (fun y : E => stochasticSmoothKernel d u (x - y) * heatKernel ε y)
-      volume := by
-    have hshift := (integrable_stochasticSmoothKernel (d := d) hu).comp_sub_left x
-    refine (hshift.norm.mul_const C).mono'
-      (hshift.aestronglyMeasurable.mul
-        (contDiff_heatKernel (k := ⊤) ε).continuous.aestronglyMeasurable)
-      (.of_forall fun y => ?_)
-    rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε y).le]
-    exact mul_le_mul_of_nonneg_left (heatKernel_le hε y) (norm_nonneg _)
-  have hint2 : Integrable (fun y : E => stochasticLapKernel d u (x - y) * heatKernel ε y)
-      volume := by
-    have hshift := (integrable_stochasticLapKernel (d := d) hu).comp_sub_left x
-    refine (hshift.norm.mul_const C).mono'
-      (hshift.aestronglyMeasurable.mul
-        (contDiff_heatKernel (k := ⊤) ε).continuous.aestronglyMeasurable)
-      (.of_forall fun y => ?_)
-    rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos hε y).le]
-    exact mul_le_mul_of_nonneg_left (heatKernel_le hε y) (norm_nonneg _)
   have h1 := congrFun (stochasticSmoothKernel_conv_heatKernel (d := d) hu hε) x
   have h2 := congrFun (stochasticLapKernel_conv_heatKernel (d := d) hu hε) x
   rw [convolution_lsmul_swap] at h1 h2 ⊢
   simp only [smul_eq_mul] at h1 h2 ⊢
-  rw [stochasticHalfKernel_def, ← h1, ← h2, ← integral_add hint1 hint2]
+  rw [stochasticHalfKernel_def, ← h1, ← h2, ← integral_add
+    (integrable_sub_mul_heatKernel hε x (integrable_stochasticSmoothKernel hu))
+    (integrable_sub_mul_heatKernel hε x (integrable_stochasticLapKernel hu))]
   refine integral_congr_ae (.of_forall fun y => ?_)
-  dsimp only
-  rw [stochasticHalfKernel_def, add_mul]
+  dsimp only; rw [stochasticHalfKernel_def, add_mul]
 
 end StochasticHalfKernel
 

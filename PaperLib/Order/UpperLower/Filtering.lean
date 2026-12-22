@@ -14,8 +14,8 @@ filtering subsets on types equipped with `≤`, preorders, partial orders, meet-
 linear orders, bridging directly to Mathlib's `IsUpperSet`, `DirectedOn`, `Set.Ici`,
 `Order.IsPFilter`, and `Order.IsIdeal`:
 
-1. **Filtering subsets (`\label{def:filtering-and-principal-subsets}`,
-   `\label{prop:filtering-subset-properties}`)**: `_root_.IsFilteringSubset` on `[LE α]` as
+1. **Filtering subsets (
+ )**: `_root_.IsFilteringSubset` on `[LE α]` as
    upward closure `(FS1)` (`IsUpperSet F`) and downward directedness `(FS2)`
    (`DirectedOn (· ≥ ·) F`), with `IsFilteringSubset.toUpperSet`, `isFilteringSubset_empty`,
    `isFilteringSubset_univ_iff`, `isFilteringSubset_univ_iff_isCodirectedOrder`, `OrderIso`
@@ -27,14 +27,14 @@ linear orders, bridging directly to Mathlib's `IsUpperSet`, `DirectedOn`, `Set.I
    equivalence with arbitrary upper sets (`isFilteringSubset_iff_isUpperSet`,
    `IsFilteringSubset.orderIsoUpperSetDual`).
 2. **Principal filtering subsets and finiteness / well-foundedness criteria
-   (`\label{thm:principal-filtering-and-specializations}`)**: `_root_.IsPrincipalFilteringSubset`
+**: `_root_.IsPrincipalFilteringSubset`
    (`∃ a, F = Set.Ici a`), `IsLeast` characterizations, uniqueness of generators on partial orders
    (`IsPrincipalFilteringSubset.existsUnique`), principality of finite nonempty filtering subsets
    (`IsFilteringSubset.isPrincipalFilteringSubset_of_finite`) and nonempty filtering subsets in
    well-founded preorders (`IsFilteringSubset.isPrincipalFilteringSubset_of_wellFoundedLT`), and
    non-principality of `Set.univ` in preorders without minimal elements
    (`not_isPrincipalFilteringSubset_univ_of_noMinOrder`).
-3. **Nontrivial separation witnesses (`\label{ex:filtering-separation-witnesses}`)**: explicit
+3. **Nontrivial separation witnesses**: explicit
    positive and negative witnesses on `Bool`, `Bool × Bool`
    (`Order.boolProdUpperSetWitness`), `ℤ`, and `ℕ` (`isFilteringSubset_nat_iff`).
 
@@ -452,7 +452,7 @@ theorem IsFilteringSubset.sInter {S : Set (Set α)} (hS : ∀ F ∈ S, IsFilteri
 `(UpperSet α)ᵒᵈ`. -/
 def IsFilteringSubset.orderIsoUpperSetDual :
     {F : Set α // IsFilteringSubset F} ≃o (UpperSet α)ᵒᵈ where
-  toFun F := OrderDual.toDual F.2.toUpperSet
+  toFun F := OrderDual.toDual F.property.toUpperSet
   invFun U := ⟨((OrderDual.ofDual U : UpperSet α) : Set α),
     isFilteringSubset_iff_isUpperSet.mpr (OrderDual.ofDual U).upper⟩
   left_inv _ := Subtype.ext rfl
@@ -461,7 +461,7 @@ def IsFilteringSubset.orderIsoUpperSetDual :
 
 /-- Definitional unfolding of `IsFilteringSubset.orderIsoUpperSetDual`. -/
 theorem IsFilteringSubset.orderIsoUpperSetDual_def (F : {F : Set α // IsFilteringSubset F}) :
-    IsFilteringSubset.orderIsoUpperSetDual F = OrderDual.toDual F.2.toUpperSet := rfl
+    IsFilteringSubset.orderIsoUpperSetDual F = OrderDual.toDual F.property.toUpperSet := rfl
 
 /-- Underlying set of `OrderDual.ofDual (IsFilteringSubset.orderIsoUpperSetDual F)`. -/
 @[simp, grind =] theorem IsFilteringSubset.coe_ofDual_orderIsoUpperSetDual_apply

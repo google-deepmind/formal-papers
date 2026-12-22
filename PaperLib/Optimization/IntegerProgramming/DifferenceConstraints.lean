@@ -52,6 +52,11 @@ theorem together with Hoffman–Kruskal extreme-point integrality and integer-hu
 - `oddCycleSumMatrix`, `oddCycleSumPolytope`, `not_isTotallyUnimodular_oddCycleSumMatrix`,
   `half_mem_extremePoints_oddCycleSumPolytope`, `integerHull_oddCycleSumPolytope_ne`: odd-cycle
   edge-sum separation witnesses on `Fin 3 → ℝ`.
+
+## References
+
+* Christoph Buchheim, *Extended Formulations for Binary Optimal Control Problems*,
+  arXiv:2401.03942 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

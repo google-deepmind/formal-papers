@@ -20,9 +20,9 @@ Dirichlet distribution (in a simplex chart) and the Beta distribution.
 * `ProbabilityTheory.mvBeta`: the multivariate Beta normalizing constant
   `B(a) = (∏ i, Real.Gamma (a i)) / Real.Gamma (∑ i, a i)`.
 * `ProbabilityTheory.dirichletDiffEntropy`: the closed-form differential entropy of a Dirichlet
-  distribution with positive shape parameters `a : ι → ℝ`.
+  distribution with positive shape parameters `a: ι → ℝ`.
 * `ProbabilityTheory.betaDiffEntropy`: the closed-form differential entropy of a Beta
-  distribution with positive shape parameters `α, β : ℝ`.
+  distribution with positive shape parameters `α, β: ℝ`.
 
 ## Main results
 
@@ -42,10 +42,15 @@ Dirichlet distribution (in a simplex chart) and the Beta distribution.
 
 * N. Ebrahimi, E. S. Soofi, and S. Zhao, *Information measures of Dirichlet distribution with
   applications*, Applied Stochastic Models in Business and Industry 27(2) (2011), 131–150
-  (`\label{sec:dirichlet-entropy}`, `\label{thm:dirichlet-log-moments}`,
-  `\label{thm:dirichlet-diff-entropy}`).
+  (
+ ).
 * N. L. Johnson, S. Kotz, and N. Balakrishnan, *Continuous Multivariate Distributions*, vol. 1,
-  2nd ed., Wiley, 2000, Chapter 49 (`\label{def:mv-beta}`).
+  2nd ed., Wiley, 2000, Chapter 49.
+
+## References
+
+* Jae Oh Woo, *Analytic Mutual Information in Bayesian Neural Networks*, arXiv:2201.09815 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

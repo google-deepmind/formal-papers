@@ -13,17 +13,28 @@ import Mathlib.Tactic.Ring
 /-!
 # Bipartite Closed-Walk Counting for Sample Covariance Trace Moments
 
-This module provides the exact trace-walk expansion and potential-function canonical walk coding
-needed for high-moment operator-norm bounds on `p × n` random matrices:
+This module provides the exact trace-walk expansion and potential-function canonical closed-walk
+coding needed for high-moment operator-norm bounds on `p × n` random matrices:
 
 1. `trace_mul_transpose_pow_eq_sum_walks`: expands `Matrix.trace ((W * Wᵀ) ^ m)` as a sum over
    closed bipartite walks of length `2 * m`.
-2. `CanonWalk` and `canonWalk_potential_bound`: classifies steps of a canonical closed walk with
+2. `ClosedCanonWalk`, `ClosedCanonWalk.edge_card_ge`, `ClosedCanonWalk.two_mul_sub_one_le`, and
+   `card_closedCanonWalk_le`: classifies steps of a general-length (`L`) canonical closed walk with
    every undirected edge traversed at least twice, using the single-edge degree potential
-   `Φ(t) = ∑_{x ≠ w_t} (d_t(x) - 2) + (d_t(w_t) - 1)` to prove `n_free ≤ 4 * (m + 1 - v)`.
-3. `card_canonWalk_le`: bounds `Nat.card (CanonWalk m v) ≤ 16 ^ m * v ^ (4 * (m + 1 - v))`.
+   `Φ(t) = ∑_{x ≠ w_t} (d_t(x) - 2) + (d_t(w_t) - 1)` to prove
+   `Nat.card (ClosedCanonWalk L v) ≤ 4 ^ L * v ^ (2 * (L - 2 * (v - 1)))`.
+3. `CanonWalk`, `CanonWalk.toClosedCanonWalk`, and `card_canonWalk_le`: specializes the general
+   bound to even-length closed walks of length `2 * m`, yielding
+   `Nat.card (CanonWalk m v) ≤ 16 ^ m * v ^ (4 * (m + 1 - v))`.
 4. `canonicalizeWalk` and `card_walks_of_canonWalk_le`: maps every valid bipartite walk onto its
    canonical walk with fiber size at most `(K * n) ^ v` whenever `p ≤ K * n`.
+
+## References
+
+* Z. Füredi and J. Komlós, *The eigenvalues of random symmetric matrices*, Combinatorica **1**
+  (1981), 233–241.
+* Y. Q. Yin, Z. D. Bai, and P. R. Krishnaiah, *On the limit of the largest eigenvalue of the large
+  dimensional sample covariance matrix*, Probab. Theory Related Fields **78** (1988), 509–521.
 -/
 
 public section
@@ -292,6 +303,36 @@ theorem trace_mul_transpose_pow_eq_sum_walks {p n m : ℕ} (hm : 0 < m)
     simp only [e, Equiv.coe_fn_mk, walkEdge]
     split_ifs <;> rfl
 
+/-- Canonical closed walk of arbitrary length `L` on `Fin v` with no consecutive repeats,
+first-visit vertex ordering, and every undirected edge traversed at least twice. -/
+structure ClosedCanonWalk (L v : ℕ) where
+  /-- Sequence of `L + 1` vertices visited along the closed walk. -/
+  w : Fin (L + 1) → Fin v
+  w_zero : w ⟨0, by omega⟩ = ⟨0, by
+    by_contra h
+    have hv : v = 0 := by omega
+    exact Fin.elim0 (hv ▸ w ⟨0, by omega⟩)⟩
+  w_last : w ⟨L, by omega⟩ = w ⟨0, by omega⟩
+  ne_succ : ∀ s : Fin L, w ⟨s.val, by omega⟩ ≠ w ⟨s.val + 1, by omega⟩
+  surj : ∀ x : Fin v, ∃ s : Fin L, w ⟨s.val, by omega⟩ = x
+  first_order : ∀ s : Fin L,
+    (∀ t : Fin L, t.val ≤ s.val → w ⟨t.val, by omega⟩ ≠ w ⟨s.val + 1, by omega⟩) →
+    (w ⟨s.val + 1, by omega⟩).val =
+      (Finset.image (fun t : Fin (s.val + 1) ↦ w ⟨t.val, by omega⟩) Finset.univ).card
+  edge_mult_ge_two : ∀ s : Fin L,
+    2 ≤ (Finset.univ.filter (fun t : Fin L ↦
+      (min (w ⟨t.val, by omega⟩) (w ⟨t.val + 1, by omega⟩),
+       max (w ⟨t.val, by omega⟩) (w ⟨t.val + 1, by omega⟩)) =
+      (min (w ⟨s.val, by omega⟩) (w ⟨s.val + 1, by omega⟩),
+       max (w ⟨s.val, by omega⟩) (w ⟨s.val + 1, by omega⟩)))).card
+
+/-- Undirected edge traversed at step `s` of `cw : ClosedCanonWalk L v`, represented as the
+ordered pair `(min (w s) (w (s + 1)), max (w s) (w (s + 1)))`. -/
+@[expose] def ClosedCanonWalk.stepEdge {L v : ℕ} (cw : ClosedCanonWalk L v)
+    (s : Fin L) : Fin v × Fin v :=
+  (min (cw.w ⟨s.val, by omega⟩) (cw.w ⟨s.val + 1, by omega⟩),
+   max (cw.w ⟨s.val, by omega⟩) (cw.w ⟨s.val + 1, by omega⟩))
+
 /-- Canonical closed walk of length `2 * m` on `Fin v` with no consecutive repeats, first-visit
 vertex ordering, and every undirected edge traversed at least twice. -/
 structure CanonWalk (m v : ℕ) where
@@ -315,92 +356,97 @@ structure CanonWalk (m v : ℕ) where
       (min (w ⟨s.val, by omega⟩) (w ⟨s.val + 1, by omega⟩),
        max (w ⟨s.val, by omega⟩) (w ⟨s.val + 1, by omega⟩)))).card
 
-private def cEdge {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Fin v × Fin v :=
-  (min (cw.w ⟨s.val, by omega⟩) (cw.w ⟨s.val + 1, by omega⟩),
-   max (cw.w ⟨s.val, by omega⟩) (cw.w ⟨s.val + 1, by omega⟩))
+/-- View an even-length canonical closed walk `cw : CanonWalk m v` as a general-length
+`ClosedCanonWalk (2 * m) v`. -/
+@[expose] def CanonWalk.toClosedCanonWalk {m v : ℕ} (cw : CanonWalk m v) :
+    ClosedCanonWalk (2 * m) v :=
+  ⟨cw.w, cw.w_zero, cw.w_last, cw.ne_succ, cw.surj, cw.first_order, cw.edge_mult_ge_two⟩
 
-private def prefixCount {m v : ℕ} (cw : CanonWalk m v) (t : ℕ) (e : Fin v × Fin v) : ℕ :=
-  (Finset.univ.filter (fun s : Fin (2 * m) ↦ s.val < t ∧ cEdge cw s = e)).card
+/-- The embedding `CanonWalk.toClosedCanonWalk` is injective. -/
+theorem CanonWalk.toClosedCanonWalk_injective {m v : ℕ} :
+    Function.Injective (CanonWalk.toClosedCanonWalk (m := m) (v := v)) := by
+  intro a b h
+  cases a; cases b; cases h; rfl
 
-private def singleDeg {m v : ℕ} (cw : CanonWalk m v) (t : ℕ) (x : Fin v) : ℕ :=
+private def prefixCount {L v : ℕ} (cw : ClosedCanonWalk L v) (t : ℕ) (e : Fin v × Fin v) : ℕ :=
+  (Finset.univ.filter (fun s : Fin L ↦ s.val < t ∧ cw.stepEdge s = e)).card
+
+private def singleDeg {L v : ℕ} (cw : ClosedCanonWalk L v) (t : ℕ) (x : Fin v) : ℕ :=
   (Finset.univ.filter (fun y : Fin v ↦
     y ≠ x ∧ prefixCount cw t (min x y, max x y) = 1)).card
 
-private def walkPotential {m v : ℕ} (cw : CanonWalk m v) (t : Fin (2 * m + 1)) : ℕ :=
+private def walkPotential {L v : ℕ} (cw : ClosedCanonWalk L v) (t : Fin (L + 1)) : ℕ :=
   (∑ x ∈ Finset.univ.erase (cw.w t), (singleDeg cw t.val x - 2)) +
     (singleDeg cw t.val (cw.w t) - 1)
 
-private def isTypeI {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
-  ∀ r : Fin (2 * m), r.val ≤ s.val → cw.w ⟨r.val, by omega⟩ ≠ cw.w ⟨s.val + 1, by omega⟩
+private def isTypeI {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
+  ∀ r : Fin L, r.val ≤ s.val → cw.w ⟨r.val, by omega⟩ ≠ cw.w ⟨s.val + 1, by omega⟩
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isTypeI cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isTypeI cw s) :=
   Fintype.decidableForallFintype
 
-private def isTypeC {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
-  ¬ isTypeI cw s ∧ prefixCount cw s.val (cEdge cw s) = 0
+private def isTypeC {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
+  ¬ isTypeI cw s ∧ prefixCount cw s.val (cw.stepEdge s) = 0
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isTypeC cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isTypeC cw s) :=
   instDecidableAnd
 
-private def isTypeS {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
-  prefixCount cw s.val (cEdge cw s) = 1
+private def isTypeS {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
+  prefixCount cw s.val (cw.stepEdge s) = 1
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isTypeS cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isTypeS cw s) :=
   Nat.decEq _ _
 
-private def isTypeR {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
-  2 ≤ prefixCount cw s.val (cEdge cw s)
+private def isTypeR {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
+  2 ≤ prefixCount cw s.val (cw.stepEdge s)
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isTypeR cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isTypeR cw s) :=
   Nat.decLe _ _
 
-private def isTypeSGe2 {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
+private def isTypeSGe2 {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
   isTypeS cw s ∧ 2 ≤ singleDeg cw s.val (cw.w ⟨s.val, by omega⟩)
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isTypeSGe2 cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isTypeSGe2 cw s) :=
   instDecidableAnd
 
-private def isFreeStep {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) : Prop :=
+private def isFreeStep {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Prop :=
   isTypeC cw s ∨ isTypeR cw s ∨ isTypeSGe2 cw s
 
-private instance {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m)) :
-    Decidable (isFreeStep cw s) :=
+private instance {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L) : Decidable (isFreeStep cw s) :=
   instDecidableOr
 
-private lemma prefixCount_succ_eq {m v : ℕ} (cw : CanonWalk m v)
-    (s : Fin (2 * m)) (e : Fin v × Fin v) :
-    prefixCount cw (s.val + 1) e =
-      prefixCount cw s.val e + if cEdge cw s = e then 1 else 0 := by
-  unfold prefixCount
-  have hsplit : Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < s.val + 1 ∧ cEdge cw r = e) =
-      (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < s.val ∧ cEdge cw r = e)) ∪
-      (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = s.val ∧ cEdge cw r = e)) := by
+private lemma card_filter_lt_succ {L : ℕ} (s : Fin L) (P : Fin L → Prop) [DecidablePred P] :
+    (Finset.univ.filter (fun r : Fin L ↦ r.val < s.val + 1 ∧ P r)).card =
+      (Finset.univ.filter (fun r : Fin L ↦ r.val < s.val ∧ P r)).card +
+        if P s then 1 else 0 := by
+  have hsp : Finset.univ.filter (fun r : Fin L ↦ r.val < s.val + 1 ∧ P r) =
+      (Finset.univ.filter (fun r : Fin L ↦ r.val < s.val ∧ P r)) ∪
+      (Finset.univ.filter (fun r : Fin L ↦ r.val = s.val ∧ P r)) := by
     ext r
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    by_cases h : cEdge cw r = e <;> simp [h]
+    by_cases h : P r <;> simp [h]
     omega
-  have hdisj : Disjoint
-      (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < s.val ∧ cEdge cw r = e))
-      (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = s.val ∧ cEdge cw r = e)) := by
+  have hdj : Disjoint
+      (Finset.univ.filter (fun r : Fin L ↦ r.val < s.val ∧ P r))
+      (Finset.univ.filter (fun r : Fin L ↦ r.val = s.val ∧ P r)) := by
     rw [Finset.disjoint_filter]; intro r _ h1 h2; omega
-  rw [hsplit, Finset.card_union_of_disjoint hdisj]
+  rw [hsp, Finset.card_union_of_disjoint hdj]
   congr 1
-  by_cases he : cEdge cw s = e
-  · simp only [he, ↓reduceIte]
-    have hsing : Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = s.val ∧ cEdge cw r = e) =
-        {s} := by
-      ext r
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      exact ⟨fun ⟨h1, _⟩ ↦ Fin.ext h1, fun h ↦ by subst h; exact ⟨rfl, he⟩⟩
-    rw [hsing, Finset.card_singleton]
-  · simp only [he, ↓reduceIte]
+  by_cases hp : P s
+  · simp only [hp, ↓reduceIte]
+    have hsg : Finset.univ.filter (fun r : Fin L ↦ r.val = s.val ∧ P r) = {s} := by
+      ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      exact ⟨fun ⟨h1, _⟩ ↦ Fin.ext h1, fun h ↦ by subst h; exact ⟨rfl, hp⟩⟩
+    rw [hsg, Finset.card_singleton]
+  · simp only [hp, ↓reduceIte]
     refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ⟨h1, h2⟩ ↦ ?_)
-    exact he (by rwa [Fin.ext h1] at h2)
+    exact hp (by rwa [Fin.ext h1] at h2)
+
+private lemma prefixCount_succ_eq {L v : ℕ} (cw : ClosedCanonWalk L v)
+    (s : Fin L) (e : Fin v × Fin v) :
+    prefixCount cw (s.val + 1) e =
+      prefixCount cw s.val e + if cw.stepEdge s = e then 1 else 0 :=
+  card_filter_lt_succ s (fun r ↦ cw.stepEdge r = e)
 
 private lemma pair_min_max_eq_iff {α : Type*} [LinearOrder α] {a b c d : α} :
     (min a b, max a b) = (min c d, max c d) ↔ (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
@@ -425,30 +471,30 @@ private lemma pair_min_max_eq_iff {α : Type*} [LinearOrder α] {a b c d : α} :
     · rfl
     · simp [min_comm, max_comm]
 
-private lemma singleDeg_succ_other {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m))
+private lemma singleDeg_succ_other {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L)
     {x : Fin v} (hx1 : x ≠ cw.w ⟨s.val, by omega⟩) (hx2 : x ≠ cw.w ⟨s.val + 1, by omega⟩) :
     singleDeg cw (s.val + 1) x = singleDeg cw s.val x := by
   unfold singleDeg
   congr 1; ext y
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   rw [prefixCount_succ_eq]
-  have hne : cEdge cw s ≠ (min x y, max x y) := by
+  have hne : cw.stepEdge s ≠ (min x y, max x y) := by
     intro h
     rcases pair_min_max_eq_iff.mp h with ⟨h1, _⟩ | ⟨_, h2⟩
     · exact hx1 h1.symm
     · exact hx2 h2.symm
   simp [hne]
 
-private lemma singleDeg_succ_endpoint {m v : ℕ} (cw : CanonWalk m v) (s : Fin (2 * m))
-    {x y₀ : Fin v} (hxy : (min x y₀, max x y₀) = cEdge cw s) (hne : y₀ ≠ x) :
-    (prefixCount cw s.val (cEdge cw s) = 0 →
+private lemma singleDeg_succ_endpoint {L v : ℕ} (cw : ClosedCanonWalk L v) (s : Fin L)
+    {x y₀ : Fin v} (hxy : (min x y₀, max x y₀) = cw.stepEdge s) (hne : y₀ ≠ x) :
+    (prefixCount cw s.val (cw.stepEdge s) = 0 →
       singleDeg cw (s.val + 1) x = singleDeg cw s.val x + 1) ∧
-    (prefixCount cw s.val (cEdge cw s) = 1 →
+    (prefixCount cw s.val (cw.stepEdge s) = 1 →
       1 ≤ singleDeg cw s.val x ∧
       singleDeg cw (s.val + 1) x = singleDeg cw s.val x - 1) ∧
-    (2 ≤ prefixCount cw s.val (cEdge cw s) →
+    (2 ≤ prefixCount cw s.val (cw.stepEdge s) →
       singleDeg cw (s.val + 1) x = singleDeg cw s.val x) := by
-  have hother : ∀ y : Fin v, y ≠ y₀ → cEdge cw s ≠ (min x y, max x y) := fun y hy heq ↦ by
+  have hother : ∀ y : Fin v, y ≠ y₀ → cw.stepEdge s ≠ (min x y, max x y) := fun y hy heq ↦ by
     have h2 : (min x y₀, max x y₀) = (min x y, max x y) := hxy.trans heq
     rcases pair_min_max_eq_iff.mp h2 with ⟨_, h⟩ | ⟨_, h2'⟩
     · exact hy h.symm
@@ -484,18 +530,18 @@ private lemma singleDeg_succ_endpoint {m v : ℕ} (cw : CanonWalk m v) (s : Fin 
     by_cases hy : y = y₀
     · subst hy
       rw [hxy]
-      have hne0 : prefixCount cw s.val (cEdge cw s) ≠ 0 := by omega
-      have hne1 : prefixCount cw s.val (cEdge cw s) ≠ 1 := by omega
+      have hne0 : prefixCount cw s.val (cw.stepEdge s) ≠ 0 := by omega
+      have hne1 : prefixCount cw s.val (cw.stepEdge s) ≠ 1 := by omega
       simp [hne0, hne1]
     · simp [hother y hy]
 
-private lemma singleDeg_zero_of_typeI {m v : ℕ} (cw : CanonWalk m v) {s : Fin (2 * m)}
+private lemma singleDeg_zero_of_typeI {L v : ℕ} (cw : ClosedCanonWalk L v) {s : Fin L}
     (hI : isTypeI cw s) :
-    prefixCount cw s.val (cEdge cw s) = 0 ∧
+    prefixCount cw s.val (cw.stepEdge s) = 0 ∧
     singleDeg cw s.val (cw.w ⟨s.val + 1, by omega⟩) = 0 := by
   let w := cw.w ⟨s.val + 1, by omega⟩
-  have hno_inc : ∀ (r : Fin (2 * m)), r.val < s.val →
-      ∀ y : Fin v, cEdge cw r ≠ (min w y, max w y) := by
+  have hno_inc : ∀ (r : Fin L), r.val < s.val →
+      ∀ y : Fin v, cw.stepEdge r ≠ (min w y, max w y) := by
     intro r hr y heq
     rcases pair_min_max_eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
     · exact hI r (by omega) h1
@@ -503,9 +549,9 @@ private lemma singleDeg_zero_of_typeI {m v : ℕ} (cw : CanonWalk m v) {s : Fin 
   refine ⟨?_, ?_⟩
   · unfold prefixCount
     refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ⟨hr, heq⟩ ↦ ?_)
-    have hsym : cEdge cw s =
+    have hsym : cw.stepEdge s =
         (min w (cw.w ⟨s.val, by omega⟩), max w (cw.w ⟨s.val, by omega⟩)) := by
-      simp [cEdge, w, min_comm, max_comm]
+      simp [ClosedCanonWalk.stepEdge, w, min_comm, max_comm]
     exact hno_inc r hr (cw.w ⟨s.val, by omega⟩) (heq.trans hsym)
   · unfold singleDeg
     refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun y _ ⟨_, h1⟩ ↦ ?_)
@@ -516,15 +562,15 @@ private lemma singleDeg_zero_of_typeI {m v : ℕ} (cw : CanonWalk m v) {s : Fin 
     rw [h0] at h1
     exact Nat.zero_ne_one h1
 
-private lemma canonWalk_potential_bound {m v : ℕ} (cw : CanonWalk m v) :
-    (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeSGe2 cw s)).card ≤
-      2 * (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeR cw s)).card := by
-  have hmain : ∀ t : ℕ, (ht : t ≤ 2 * m) →
+private lemma closedCanonWalk_potential_bound {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    (Finset.univ.filter (fun s : Fin L ↦ isTypeSGe2 cw s)).card ≤
+      2 * (Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeR cw s)).card := by
+  have hmain : ∀ t : ℕ, (ht : t ≤ L) →
       walkPotential cw ⟨t, by omega⟩ +
-        (Finset.univ.filter (fun s : Fin (2 * m) ↦ s.val < t ∧ isTypeSGe2 cw s)).card ≤
-      2 * (Finset.univ.filter (fun s : Fin (2 * m) ↦ s.val < t ∧ isTypeC cw s)).card +
-        (Finset.univ.filter (fun s : Fin (2 * m) ↦ s.val < t ∧ isTypeR cw s)).card := by
+        (Finset.univ.filter (fun s : Fin L ↦ s.val < t ∧ isTypeSGe2 cw s)).card ≤
+      2 * (Finset.univ.filter (fun s : Fin L ↦ s.val < t ∧ isTypeC cw s)).card +
+        (Finset.univ.filter (fun s : Fin L ↦ s.val < t ∧ isTypeR cw s)).card := by
     intro t
     induction t with
     | zero =>
@@ -535,37 +581,14 @@ private lemma canonWalk_potential_bound {m v : ℕ} (cw : CanonWalk m v) :
     | succ t ih =>
       intro ht
       have hprev := ih (by omega)
-      let s : Fin (2 * m) := ⟨t, by omega⟩
+      let s : Fin L := ⟨t, by omega⟩
       let u : Fin v := cw.w ⟨t, by omega⟩
       let w : Fin v := cw.w ⟨t + 1, by omega⟩
       have huw : u ≠ w := cw.ne_succ s
-      have hcnt_step : ∀ (P : Fin (2 * m) → Prop) [DecidablePred P],
-          (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < t + 1 ∧ P r)).card =
-          (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < t ∧ P r)).card +
-            if P s then 1 else 0 := fun P _ ↦ by
-        have hsp : Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < t + 1 ∧ P r) =
-            (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < t ∧ P r)) ∪
-            (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = t ∧ P r)) := by
-          ext r
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-          by_cases h : P r <;> simp [h]
-          omega
-        have hdj : Disjoint
-            (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < t ∧ P r))
-            (Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = t ∧ P r)) := by
-          rw [Finset.disjoint_filter]; intro r _ h1 h2; omega
-        rw [hsp, Finset.card_union_of_disjoint hdj]
-        congr 1
-        by_cases hp : P s
-        · simp only [hp, ↓reduceIte]
-          have hsg : Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val = t ∧ P r) = {s} := by
-            ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-            exact ⟨fun ⟨h1, _⟩ ↦ Fin.ext h1, fun h ↦ by subst h; exact ⟨rfl, hp⟩⟩
-          rw [hsg, Finset.card_singleton]
-        · simp only [hp, ↓reduceIte]
-          refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ⟨h1, h2⟩ ↦ ?_)
-          exact hp (by rwa [show r = s from Fin.ext h1] at h2)
-      rw [hcnt_step (isTypeSGe2 cw), hcnt_step (isTypeC cw), hcnt_step (isTypeR cw)]
+      have hsval : s.val = t := rfl
+      rw [card_filter_lt_succ s (isTypeSGe2 cw), card_filter_lt_succ s (isTypeC cw),
+        card_filter_lt_succ s (isTypeR cw)]
+      simp only [hsval]
       let R := (Finset.univ.erase u).erase w
       have hR_eq : (Finset.univ.erase w).erase u = R := by
         ext x; simp only [R, Finset.mem_erase, Finset.mem_univ, and_true]; tauto
@@ -595,11 +618,10 @@ private lemma canonWalk_potential_bound {m v : ℕ} (cw : CanonWalk m v) :
         omega
       have hdu := singleDeg_succ_endpoint cw s (x := u) (y₀ := w) rfl huw.symm
       have hdw := singleDeg_succ_endpoint cw s (x := w) (y₀ := u)
-        (by simp [cEdge, u, w, s, min_comm, max_comm]) huw
-      have hsval : s.val = t := rfl
+        (by simp [ClosedCanonWalk.stepEdge, u, w, s, min_comm, max_comm]) huw
       rw [hsval] at hdu hdw
-      rcases lt_trichotomy (prefixCount cw t (cEdge cw s)) 1 with h0 | h1 | h2
-      · have h0' : prefixCount cw t (cEdge cw s) = 0 := by omega
+      rcases lt_trichotomy (prefixCount cw t (cw.stepEdge s)) 1 with h0 | h1 | h2
+      · have h0' : prefixCount cw t (cw.stepEdge s) = 0 := by omega
         have hu1 : singleDeg cw (t + 1) u = singleDeg cw t u + 1 := hdu.1 h0'
         have hw1 : singleDeg cw (t + 1) w = singleDeg cw t w + 1 := hdw.1 h0'
         have hnotS : ¬ isTypeSGe2 cw s := fun h ↦ by
@@ -630,7 +652,7 @@ private lemma canonWalk_potential_bound {m v : ℕ} (cw : CanonWalk m v) :
           omega
         · simp only [hS2, ↓reduceIte]
           omega
-      · have h2' : 2 ≤ prefixCount cw t (cEdge cw s) := by omega
+      · have h2' : 2 ≤ prefixCount cw t (cw.stepEdge s) := by omega
         have hu1 : singleDeg cw (t + 1) u = singleDeg cw t u := hdu.2.2 h2'
         have hw1 : singleDeg cw (t + 1) w = singleDeg cw t w := hdw.2.2 h2'
         have hR : isTypeR cw s := h2'
@@ -641,22 +663,22 @@ private lemma canonWalk_potential_bound {m v : ℕ} (cw : CanonWalk m v) :
         simp only [hnotS, hnotC, hR, ↓reduceIte]
         rw [hphi_t1]; rw [hphi_t] at hprev
         omega
-  have hfin := hmain (2 * m) le_rfl
-  have hcongr : ∀ (P : Fin (2 * m) → Prop) [DecidablePred P],
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ s.val < 2 * m ∧ P s)) =
+  have hfin := hmain L le_rfl
+  have hcongr : ∀ (P : Fin L → Prop) [DecidablePred P],
+      (Finset.univ.filter (fun s : Fin L ↦ s.val < L ∧ P s)) =
         Finset.univ.filter P := fun P _ ↦ by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, s.isLt]
   rw [hcongr (fun s ↦ isTypeSGe2 cw s), hcongr (fun s ↦ isTypeC cw s),
     hcongr (fun s ↦ isTypeR cw s)] at hfin
   omega
 
-private lemma canonWalk_typeI_card {m v : ℕ} (cw : CanonWalk m v) :
-    (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s)).card = v - 1 := by
+private lemma closedCanonWalk_typeI_card {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s)).card = v - 1 := by
   have hv_pos : 0 < v := by
     by_contra h
     have hv0 : v = 0 := by omega
     exact Fin.elim0 (hv0 ▸ cw.w ⟨0, by omega⟩)
-  have hbij : (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s)).card =
+  have hbij : (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s)).card =
       (Finset.univ.erase (⟨0, hv_pos⟩ : Fin v)).card := by
     refine Finset.card_bij (fun s _ ↦ cw.w ⟨s.val + 1, by omega⟩) ?_ ?_ ?_
     · intro s hs
@@ -665,8 +687,8 @@ private lemma canonWalk_typeI_card {m v : ℕ} (cw : CanonWalk m v) :
       intro h0
       have hzero : cw.w ⟨0, by omega⟩ = ⟨0, hv_pos⟩ := cw.w_zero
       have hcontr := hs.2 ⟨0, by
-        by_contra hm0
-        have : m = 0 := by omega
+        by_contra hL0
+        have : L = 0 := by omega
         exact absurd s.isLt (by omega)⟩ (Nat.zero_le _)
       exact hcontr (hzero.trans h0.symm)
     · intro s₁ hs₁ s₂ hs₂ heq
@@ -680,7 +702,7 @@ private lemma canonWalk_typeI_card {m v : ℕ} (cw : CanonWalk m v) :
     · intro x hx
       rw [Finset.mem_erase] at hx
       obtain ⟨s₀, hs₀⟩ := cw.surj x
-      let S := Finset.univ.filter (fun s : Fin (2 * m) ↦ cw.w ⟨s.val, by omega⟩ = x)
+      let S := Finset.univ.filter (fun s : Fin L ↦ cw.w ⟨s.val, by omega⟩ = x)
       have hSne : S.Nonempty := ⟨s₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₀⟩⟩
       let smin := S.min' hSne
       have hsmin_lt := smin.isLt
@@ -690,12 +712,12 @@ private lemma canonWalk_typeI_card {m v : ℕ} (cw : CanonWalk m v) :
         by_contra h0
         have hs0' : smin.val = 0 := by omega
         have hzero : cw.w ⟨0, by omega⟩ = ⟨0, hv_pos⟩ := cw.w_zero
-        rw [show (⟨smin.val, by omega⟩ : Fin (2 * m + 1)) = ⟨0, by omega⟩ from Fin.ext hs0',
+        rw [show (⟨smin.val, by omega⟩ : Fin (L + 1)) = ⟨0, by omega⟩ from Fin.ext hs0',
           hzero] at hsmin_mem
         exact hx.1 hsmin_mem.symm
       refine ⟨⟨smin.val - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
       · intro r hr heq
-        have hidx : (⟨smin.val - 1 + 1, by omega⟩ : Fin (2 * m + 1)) =
+        have hidx : (⟨smin.val - 1 + 1, by omega⟩ : Fin (L + 1)) =
             ⟨smin.val, by omega⟩ := Fin.ext (by dsimp only; omega)
         have heq' : cw.w ⟨r.val, by omega⟩ = x := by
           rw [heq, hidx, hsmin_mem]
@@ -703,23 +725,46 @@ private lemma canonWalk_typeI_card {m v : ℕ} (cw : CanonWalk m v) :
           S.min'_le r (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq'⟩)
         have hr' : r.val ≤ smin.val - 1 := hr
         omega
-      · have hidx : (⟨smin.val - 1 + 1, by omega⟩ : Fin (2 * m + 1)) =
+      · have hidx : (⟨smin.val - 1 + 1, by omega⟩ : Fin (L + 1)) =
             ⟨smin.val, by omega⟩ := Fin.ext (by dsimp only; omega)
         rw [hidx, hsmin_mem]
   rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
 
-private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
-    v ≤ m + 1 ∧
-    (Finset.univ.filter (fun s : Fin (2 * m) ↦ isFreeStep cw s)).card ≤ 4 * (m + 1 - v) := by
-  let E : Finset (Fin v × Fin v) := Finset.image (cEdge cw) Finset.univ
-  have hv_pos : 0 < v := by
-    by_contra h
-    have hv0 : v = 0 := by omega
-    exact Fin.elim0 (hv0 ▸ cw.w ⟨0, by omega⟩)
-  have hI_card := canonWalk_typeI_card cw
-  have h0_eq : Finset.univ.filter (fun s : Fin (2 * m) ↦ prefixCount cw s.val (cEdge cw s) = 0) =
-      Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s) ∪
-      Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s) := by
+/-- Every canonical closed walk on `v` vertices traverses at least `v - 1` distinct undirected
+edges. -/
+theorem ClosedCanonWalk.edge_card_ge {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    v - 1 ≤ (Finset.image cw.stepEdge Finset.univ).card := by
+  have hI_inj : ∀ s₁ s₂ : Fin L, isTypeI cw s₁ → isTypeI cw s₂ →
+      cw.stepEdge s₁ = cw.stepEdge s₂ → s₁ = s₂ := by
+    intro s₁ s₂ hI₁ hI₂ heq
+    by_contra hne
+    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
+    · have h0 := (singleDeg_zero_of_typeI cw hI₂).1
+      have hpos : 0 < prefixCount cw s₂.val (cw.stepEdge s₂) :=
+        Finset.card_pos.mpr ⟨s₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, heq⟩⟩
+      omega
+    · have h0 := (singleDeg_zero_of_typeI cw hI₁).1
+      have hpos : 0 < prefixCount cw s₁.val (cw.stepEdge s₁) :=
+        Finset.card_pos.mpr ⟨s₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, heq.symm⟩⟩
+      omega
+  calc v - 1
+      = (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s)).card :=
+        (closedCanonWalk_typeI_card cw).symm
+    _ = (Finset.image cw.stepEdge
+          (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s))).card :=
+        (Finset.card_image_of_injOn fun s₁ hs₁ s₂ hs₂ ↦
+          hI_inj s₁ s₂ (Finset.mem_filter.mp hs₁).2 (Finset.mem_filter.mp hs₂).2).symm
+    _ ≤ (Finset.image cw.stepEdge Finset.univ).card :=
+        Finset.card_le_card (Finset.image_subset_image (Finset.filter_subset _ _))
+
+private lemma closedCanonWalk_free_card_le {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    2 * (v - 1) ≤ L ∧
+    (Finset.univ.filter (fun s : Fin L ↦ isFreeStep cw s)).card ≤ 2 * (L - 2 * (v - 1)) := by
+  let E : Finset (Fin v × Fin v) := Finset.image cw.stepEdge Finset.univ
+  have hI_card := closedCanonWalk_typeI_card cw
+  have h0_eq : Finset.univ.filter (fun s : Fin L ↦ prefixCount cw s.val (cw.stepEdge s) = 0) =
+      Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s) ∪
+      Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s) := by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, isTypeC]
     constructor
     · intro h; by_cases hI : isTypeI cw s
@@ -729,42 +774,42 @@ private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
       · exact (singleDeg_zero_of_typeI cw hI).1
       · exact h
   have hIC_disj : Disjoint
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s))
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s)) := by
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s))
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s)) := by
     rw [Finset.disjoint_filter]; intro s _ hI hC; exact hC.1 hI
   have h0_card :
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ prefixCount cw s.val (cEdge cw s) = 0)).card =
+      (Finset.univ.filter (fun s : Fin L ↦ prefixCount cw s.val (cw.stepEdge s) = 0)).card =
         E.card := by
-    refine Finset.card_bij (fun s _ ↦ cEdge cw s)
+    refine Finset.card_bij (fun s _ ↦ cw.stepEdge s)
       (fun s _ ↦ Finset.mem_image_of_mem _ (Finset.mem_univ s)) ?_ ?_
     · intro s₁ hs₁ s₂ hs₂ heq
       rw [Finset.mem_filter] at hs₁ hs₂
       by_contra hne
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hpos : 0 < prefixCount cw s₂.val (cEdge cw s₂) :=
+      · have hpos : 0 < prefixCount cw s₂.val (cw.stepEdge s₂) :=
           Finset.card_pos.mpr ⟨s₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, heq⟩⟩
         omega
-      · have hpos : 0 < prefixCount cw s₁.val (cEdge cw s₁) :=
+      · have hpos : 0 < prefixCount cw s₁.val (cw.stepEdge s₁) :=
           Finset.card_pos.mpr ⟨s₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, heq.symm⟩⟩
         omega
     · intro e he
       obtain ⟨s₀, _, hs₀⟩ := Finset.mem_image.mp he
-      let S := Finset.univ.filter (fun s : Fin (2 * m) ↦ cEdge cw s = e)
+      let S := Finset.univ.filter (fun s : Fin L ↦ cw.stepEdge s = e)
       have hSne : S.Nonempty := ⟨s₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₀⟩⟩
       let smin := S.min' hSne
-      have hsmin_e : cEdge cw smin = e := (Finset.mem_filter.mp (S.min'_mem hSne)).2
+      have hsmin_e : cw.stepEdge smin = e := (Finset.mem_filter.mp (S.min'_mem hSne)).2
       refine ⟨smin, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hsmin_e⟩
       refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ⟨hr, hre⟩ ↦ ?_)
       have hle : smin.val ≤ r.val :=
         S.min'_le r (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hre.trans hsmin_e⟩)
       omega
-  have hS_card : (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeS cw s)).card = E.card := by
-    refine Finset.card_bij (fun s _ ↦ cEdge cw s)
+  have hS_card : (Finset.univ.filter (fun s : Fin L ↦ isTypeS cw s)).card = E.card := by
+    refine Finset.card_bij (fun s _ ↦ cw.stepEdge s)
       (fun s _ ↦ Finset.mem_image_of_mem _ (Finset.mem_univ s)) ?_ ?_
     · intro s₁ hs₁ s₂ hs₂ heq
       rw [Finset.mem_filter] at hs₁ hs₂
-      have hmono : ∀ a b : Fin (2 * m), a.val < b.val → cEdge cw a = cEdge cw b →
-          prefixCount cw a.val (cEdge cw a) < prefixCount cw b.val (cEdge cw b) := by
+      have hmono : ∀ a b : Fin L, a.val < b.val → cw.stepEdge a = cw.stepEdge b →
+          prefixCount cw a.val (cw.stepEdge a) < prefixCount cw b.val (cw.stepEdge b) := by
         intro a b hab he
         rw [← he]
         unfold prefixCount
@@ -779,10 +824,10 @@ private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
       · have := hmono s₂ s₁ hgt heq.symm; unfold isTypeS at hs₁ hs₂; omega
     · intro e he
       obtain ⟨s₀, _, hs₀⟩ := Finset.mem_image.mp he
-      let S := Finset.univ.filter (fun s : Fin (2 * m) ↦ cEdge cw s = e)
+      let S := Finset.univ.filter (fun s : Fin L ↦ cw.stepEdge s = e)
       have hS_ge2 : 2 ≤ S.card := by
         have h := cw.edge_mult_ge_two s₀
-        change 2 ≤ (Finset.univ.filter (fun t : Fin (2 * m) ↦ cEdge cw t = cEdge cw s₀)).card at h
+        change 2 ≤ (Finset.univ.filter (fun t : Fin L ↦ cw.stepEdge t = cw.stepEdge s₀)).card at h
         rwa [hs₀] at h
       have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
       let s₁ := S.min' hSne
@@ -796,10 +841,10 @@ private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
       have hs₂_ne : s₂ ≠ s₁ := Finset.ne_of_mem_erase hs₂_mem'
       have hs₁_lt : s₁.val < s₂.val :=
         lt_of_le_of_ne (S.min'_le s₂ hs₂_mem) (Fin.val_ne_of_ne hs₂_ne.symm)
-      have hs₂_e : cEdge cw s₂ = e := (Finset.mem_filter.mp hs₂_mem).2
+      have hs₂_e : cw.stepEdge s₂ = e := (Finset.mem_filter.mp hs₂_mem).2
       refine ⟨s₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hs₂_e⟩
       unfold isTypeS prefixCount
-      have hsing : Finset.univ.filter (fun r : Fin (2 * m) ↦ r.val < s₂.val ∧ cEdge cw r = e) =
+      have hsing : Finset.univ.filter (fun r : Fin L ↦ r.val < s₂.val ∧ cw.stepEdge r = e) =
           {s₁} := by
         ext r
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
@@ -813,12 +858,12 @@ private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
         · intro hr; subst hr; exact ⟨hs₁_lt, (Finset.mem_filter.mp hs₁_mem).2⟩
       rw [hs₂_e, hsing, Finset.card_singleton]
   have hpart :
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ prefixCount cw s.val (cEdge cw s) = 0)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeS cw s)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeR cw s)).card = 2 * m := by
-    let A0 := Finset.univ.filter (fun s : Fin (2 * m) ↦ prefixCount cw s.val (cEdge cw s) = 0)
-    let A1 := Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeS cw s)
-    let A2 := Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeR cw s)
+      (Finset.univ.filter (fun s : Fin L ↦ prefixCount cw s.val (cw.stepEdge s) = 0)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeS cw s)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeR cw s)).card = L := by
+    let A0 := Finset.univ.filter (fun s : Fin L ↦ prefixCount cw s.val (cw.stepEdge s) = 0)
+    let A1 := Finset.univ.filter (fun s : Fin L ↦ isTypeS cw s)
+    let A2 := Finset.univ.filter (fun s : Fin L ↦ isTypeR cw s)
     have hd01 : Disjoint A0 A1 := by
       rw [Finset.disjoint_filter]; intro s _ h0 h1; unfold isTypeS at h1; omega
     have hd012 : Disjoint (A0 ∪ A1) A2 := by
@@ -834,39 +879,44 @@ private lemma canonWalk_free_card_le {m v : ℕ} (cw : CanonWalk m v) :
     calc A0.card + A1.card + A2.card
         = (A0 ∪ A1).card + A2.card := by rw [Finset.card_union_of_disjoint hd01]
       _ = ((A0 ∪ A1) ∪ A2).card := (Finset.card_union_of_disjoint hd012).symm
-      _ = 2 * m := by rw [hunion, Finset.card_univ, Fintype.card_fin]
-  have hIC_eq : (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s)).card = E.card := by
+      _ = L := by rw [hunion, Finset.card_univ, Fintype.card_fin]
+  have hIC_eq : (Finset.univ.filter (fun s : Fin L ↦ isTypeI cw s)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s)).card = E.card := by
     rw [← Finset.card_union_of_disjoint hIC_disj, ← h0_eq, h0_card]
-  have hv_le : v ≤ m + 1 := by omega
-  have hpot := canonWalk_potential_bound cw
+  have hpot := closedCanonWalk_potential_bound cw
   have hfree_le :
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isFreeStep cw s)).card ≤
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeR cw s)).card +
-      (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeSGe2 cw s)).card := by
-    have hsub : Finset.univ.filter (fun s : Fin (2 * m) ↦ isFreeStep cw s) ⊆
-        (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeC cw s) ∪
-         Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeR cw s)) ∪
-        Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeSGe2 cw s) := by
+      (Finset.univ.filter (fun s : Fin L ↦ isFreeStep cw s)).card ≤
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeR cw s)).card +
+      (Finset.univ.filter (fun s : Fin L ↦ isTypeSGe2 cw s)).card := by
+    have hsub : Finset.univ.filter (fun s : Fin L ↦ isFreeStep cw s) ⊆
+        (Finset.univ.filter (fun s : Fin L ↦ isTypeC cw s) ∪
+         Finset.univ.filter (fun s : Fin L ↦ isTypeR cw s)) ∪
+        Finset.univ.filter (fun s : Fin L ↦ isTypeSGe2 cw s) := by
       intro s hs
       simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, isFreeStep]
         at hs ⊢
       tauto
     exact (Finset.card_le_card hsub).trans
       ((Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _))
-  exact ⟨hv_le, by omega⟩
+  exact ⟨by omega, by omega⟩
 
-private def encodeCanonWalk {m v : ℕ} (cw : CanonWalk m v) :
-    Fin (2 * m) → Fin 2 ⊕ Fin v := fun s ↦
+/-- Every canonical closed walk of length `L` on `v` vertices with every edge traversed at least
+twice satisfies `2 * (v - 1) ≤ L`. -/
+theorem ClosedCanonWalk.two_mul_sub_one_le {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    2 * (v - 1) ≤ L :=
+  (closedCanonWalk_free_card_le cw).1
+
+private def encodeClosedCanonWalk {L v : ℕ} (cw : ClosedCanonWalk L v) :
+    Fin L → Fin 2 ⊕ Fin v := fun s ↦
   if isTypeI cw s then Sum.inl 0
   else if isFreeStep cw s then Sum.inr (cw.w ⟨s.val + 1, by omega⟩)
   else Sum.inl 1
 
-private lemma encodeCanonWalk_injective {m v : ℕ} :
-    Function.Injective (encodeCanonWalk (m := m) (v := v)) := by
+private lemma encodeClosedCanonWalk_injective {L v : ℕ} :
+    Function.Injective (encodeClosedCanonWalk (L := L) (v := v)) := by
   intro cw₁ cw₂ hcode
-  have hw : ∀ k : ℕ, (hk : k ≤ 2 * m) →
+  have hw : ∀ k : ℕ, (hk : k ≤ L) →
       ∀ j : ℕ, (hj : j ≤ k) → cw₁.w ⟨j, by omega⟩ = cw₂.w ⟨j, by omega⟩ := by
     intro k
     induction k with
@@ -887,14 +937,14 @@ private lemma encodeCanonWalk_injective {m v : ℕ} :
       · exact ih (by omega) j hjk
       · have hjeq : j = k + 1 := by omega
         subst hjeq
-        let s : Fin (2 * m) := ⟨k, by omega⟩
+        let s : Fin L := ⟨k, by omega⟩
         have hcs := congrFun hcode s
-        simp only [encodeCanonWalk] at hcs
+        simp only [encodeClosedCanonWalk] at hcs
         have hpre_w : ∀ r : Fin (k + 1), cw₁.w ⟨r.val, by omega⟩ = cw₂.w ⟨r.val, by omega⟩ :=
           fun r ↦ ih (by omega) r.val (Nat.le_of_lt_succ r.isLt)
-        have hpre_edge : ∀ r : Fin (2 * m), r.val < k → cEdge cw₁ r = cEdge cw₂ r :=
+        have hpre_edge : ∀ r : Fin L, r.val < k → cw₁.stepEdge r = cw₂.stepEdge r :=
           fun r hr ↦ by
-            simp only [cEdge, ih (by omega) r.val (by omega),
+            simp only [ClosedCanonWalk.stepEdge, ih (by omega) r.val (by omega),
               ih (by omega) (r.val + 1) (by omega)]
         have hpre_cnt : ∀ e : Fin v × Fin v,
             prefixCount cw₁ k e = prefixCount cw₂ k e := fun e ↦ by
@@ -938,7 +988,7 @@ private lemma encodeCanonWalk_injective {m v : ℕ} :
               have h1 := hF₁.1 hI₁
               have h2 := hF₁.2.1
               rw [hsval] at h1 h2
-              have hpc : prefixCount cw₁ k (cEdge cw₁ s) = 1 := by omega
+              have hpc : prefixCount cw₁ k (cw₁.stepEdge s) = 1 := by omega
               have h3 : singleDeg cw₁ k u < 2 := hF₁.2.2 hpc
               exact ⟨hpc, by omega⟩
             have hS₂ : isTypeS cw₂ s := by
@@ -961,17 +1011,117 @@ private lemma encodeCanonWalk_injective {m v : ℕ} :
                 exact (cw₂.ne_succ s).symm
               refine ⟨hne₂, ?_⟩
               have hce : (min u (cw₂.w ⟨k + 1, by omega⟩), max u (cw₂.w ⟨k + 1, by omega⟩)) =
-                  cEdge cw₂ s := by
-                dsimp only [cEdge, s, u]; rw [hu_eq]
+                  cw₂.stepEdge s := by
+                dsimp only [ClosedCanonWalk.stepEdge, s, u]; rw [hu_eq]
               rw [hce]; exact hS₂
             have hcard : S.card ≤ 1 := hS₁.2
             exact Finset.card_le_one.mp hcard _ hmem₁ _ hmem₂
   cases cw₁; cases cw₂
-  congr; funext t; exact hw (2 * m) le_rfl t.val (Nat.le_of_lt_succ t.isLt)
+  congr; funext t; exact hw L le_rfl t.val (Nat.le_of_lt_succ t.isLt)
+
+/-- Every type `ClosedCanonWalk L v` is finite. -/
+instance instFiniteClosedCanonWalk (L v : ℕ) : Finite (ClosedCanonWalk L v) :=
+  Finite.of_injective (encodeClosedCanonWalk (L := L) (v := v)) encodeClosedCanonWalk_injective
+
+/-- General-length Füredi–Komlós canonical closed-walk counting bound:
+`Nat.card (ClosedCanonWalk L v) ≤ 4 ^ L * v ^ (2 * (L - 2 * (v - 1)))`. -/
+theorem card_closedCanonWalk_le (L v : ℕ) :
+    Nat.card (ClosedCanonWalk L v) ≤ 4 ^ L * v ^ (2 * (L - 2 * (v - 1))) := by
+  by_cases hv0 : v = 0
+  · subst hv0
+    have hempty : IsEmpty (ClosedCanonWalk L 0) := ⟨fun cw ↦ Fin.elim0 (cw.w ⟨0, by omega⟩)⟩
+    rw [Finite.card_eq_zero_iff.mpr hempty]
+    exact Nat.zero_le _
+  · have hv_pos : 1 ≤ v := Nat.pos_of_ne_zero hv0
+    let R := 2 * (L - 2 * (v - 1))
+    let Target : Finset (Fin L → Fin 2 ⊕ Fin v) :=
+      Finset.univ.filter (fun f ↦ (Finset.univ.filter (fun s ↦ (f s).isRight)).card ≤ R)
+    have hmem : ∀ cw : ClosedCanonWalk L v, encodeClosedCanonWalk cw ∈ Target := fun cw ↦ by
+      simp only [Target, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hsub : Finset.univ.filter (fun s : Fin L ↦ (encodeClosedCanonWalk cw s).isRight) ⊆
+          Finset.univ.filter (fun s : Fin L ↦ isFreeStep cw s) := by
+        intro s hs
+        rw [Finset.mem_filter] at hs ⊢
+        refine ⟨Finset.mem_univ _, ?_⟩
+        have hsr := hs.2
+        simp only [encodeClosedCanonWalk] at hsr
+        by_cases h1 : isTypeI cw s
+        · simp [h1] at hsr
+        · by_cases h2 : isFreeStep cw s
+          · exact h2
+          · simp [h1, h2] at hsr
+      exact (Finset.card_le_card hsub).trans (closedCanonWalk_free_card_le cw).2
+    have hcard_le : Nat.card (ClosedCanonWalk L v) ≤ Target.card := by
+      simpa [Nat.card_coe_set_eq] using
+        Nat.card_le_card_of_injective (fun cw ↦ (⟨encodeClosedCanonWalk cw, hmem cw⟩ : Target))
+          (fun a b h ↦ encodeClosedCanonWalk_injective (congrArg Subtype.val h))
+    refine hcard_le.trans ?_
+    have hTarget_sub : Target ⊆
+        (Finset.univ.powerset.filter (fun A : Finset (Fin L) ↦ A.card ≤ R)).biUnion
+          (fun A ↦ Finset.univ.filter (fun f : Fin L → Fin 2 ⊕ Fin v ↦
+            Finset.univ.filter (fun s ↦ (f s).isRight) = A)) := by
+      intro f hf
+      simp only [Target, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+      exact Finset.mem_biUnion.mpr ⟨Finset.univ.filter (fun s ↦ (f s).isRight),
+        Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hf⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
+    have hfiber : ∀ A : Finset (Fin L), A.card ≤ R →
+        (Finset.univ.filter (fun f : Fin L → Fin 2 ⊕ Fin v ↦
+          Finset.univ.filter (fun s ↦ (f s).isRight) = A)).card ≤ 2 ^ L * v ^ R := by
+      intro A hA
+      let Fiber := Finset.univ.filter (fun f : Fin L → Fin 2 ⊕ Fin v ↦
+        Finset.univ.filter (fun s ↦ (f s).isRight) = A)
+      let e : Fiber ↪
+          (({s : Fin L // s ∉ A} → Fin 2) × ({s : Fin L // s ∈ A} → Fin v)) :=
+        { toFun := fun f ↦
+            (fun s ↦ match f.val s.val with | Sum.inl b => b | Sum.inr _ => ⟨0, by norm_num⟩,
+             fun s ↦ match f.val s.val with | Sum.inr x => x | Sum.inl _ => ⟨0, hv_pos⟩)
+          inj' := fun f₁ f₂ heq ↦ by
+            apply Subtype.ext; funext s
+            have hA₁ := (Finset.mem_filter.mp f₁.property).2
+            have hA₂ := (Finset.mem_filter.mp f₂.property).2
+            by_cases hs : s ∈ A
+            · have h2 := congrFun (congrArg Prod.snd heq) ⟨s, hs⟩
+              have hr₁ : (f₁.val s).isRight = true := by
+                rw [← hA₁] at hs; exact (Finset.mem_filter.mp hs).2
+              have hr₂ : (f₂.val s).isRight = true := by
+                rw [← hA₂] at hs; exact (Finset.mem_filter.mp hs).2
+              cases hf₁ : f₁.val s <;> cases hf₂ : f₂.val s <;> simp_all
+            · have h1 := congrFun (congrArg Prod.fst heq) ⟨s, hs⟩
+              have hr₁ : ¬ (f₁.val s).isRight = true := fun hr ↦ hs (hA₁ ▸ by simp [hr])
+              have hr₂ : ¬ (f₂.val s).isRight = true := fun hr ↦ hs (hA₂ ▸ by simp [hr])
+              cases hf₁ : f₁.val s <;> cases hf₂ : f₂.val s <;> simp_all }
+      have hcard_f : Fiber.card ≤
+          Fintype.card (({s : Fin L // s ∉ A} → Fin 2) × ({s : Fin L // s ∈ A} → Fin v)) := by
+        simpa [Fintype.card_coe] using Fintype.card_le_of_injective e e.injective
+      refine hcard_f.trans ?_
+      rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_fin,
+        Fintype.card_fin, Fintype.card_coe]
+      have hnotA : Fintype.card {s : Fin L // s ∉ A} ≤ L :=
+        (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin _)
+      exact Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hnotA)
+        (Nat.pow_le_pow_right hv_pos hA)
+    calc Target.card
+        ≤ ∑ A ∈ Finset.univ.powerset.filter (fun A : Finset (Fin L) ↦ A.card ≤ R),
+            (Finset.univ.filter (fun f : Fin L → Fin 2 ⊕ Fin v ↦
+              Finset.univ.filter (fun s ↦ (f s).isRight) = A)).card :=
+          (Finset.card_le_card hTarget_sub).trans Finset.card_biUnion_le
+      _ ≤ ∑ _A ∈ Finset.univ.powerset.filter (fun A : Finset (Fin L) ↦ A.card ≤ R),
+            (2 ^ L * v ^ R) :=
+          Finset.sum_le_sum fun A hA ↦ hfiber A (Finset.mem_filter.mp hA).2
+      _ = (Finset.univ.powerset.filter (fun A : Finset (Fin L) ↦ A.card ≤ R)).card *
+            (2 ^ L * v ^ R) := by rw [Finset.sum_const, smul_eq_mul]
+      _ ≤ 2 ^ L * (2 ^ L * v ^ R) :=
+          Nat.mul_le_mul_right _
+            ((Finset.card_le_card (Finset.filter_subset _ _)).trans_eq (by simp))
+      _ = 4 ^ L * v ^ R := by
+          rw [← mul_assoc, ← mul_pow]
+          norm_num
 
 /-- Every type `CanonWalk m v` is finite. -/
 instance instFiniteCanonWalk (m v : ℕ) : Finite (CanonWalk m v) :=
-  Finite.of_injective (encodeCanonWalk (m := m) (v := v)) encodeCanonWalk_injective
+  Finite.of_injective (CanonWalk.toClosedCanonWalk (m := m) (v := v))
+    CanonWalk.toClosedCanonWalk_injective
 
 /-- Canonical walk counting bound: `Nat.card (CanonWalk m v) ≤ 16 ^ m * v ^ (4 * (m + 1 - v))`. -/
 theorem card_canonWalk_le (m v : ℕ) :
@@ -981,108 +1131,11 @@ theorem card_canonWalk_le (m v : ℕ) :
     have hempty : IsEmpty (CanonWalk m 0) := ⟨fun cw ↦ Fin.elim0 (cw.w ⟨0, by omega⟩)⟩
     rw [Finite.card_eq_zero_iff.mpr hempty]
     exact Nat.zero_le _
-  · have hv_pos : 1 ≤ v := Nat.pos_of_ne_zero hv0
-    let R := 4 * (m + 1 - v)
-    let Target : Finset (Fin (2 * m) → Fin 2 ⊕ Fin v) :=
-      Finset.univ.filter (fun f ↦ (Finset.univ.filter (fun s ↦ (f s).isRight)).card ≤ R)
-    have hmem : ∀ cw : CanonWalk m v, encodeCanonWalk cw ∈ Target := fun cw ↦ by
-      simp only [Target, Finset.mem_filter, Finset.mem_univ, true_and]
-      have hsub : Finset.univ.filter (fun s : Fin (2 * m) ↦ (encodeCanonWalk cw s).isRight) ⊆
-          Finset.univ.filter (fun s : Fin (2 * m) ↦ isFreeStep cw s) := by
-        intro s hs
-        rw [Finset.mem_filter] at hs ⊢
-        refine ⟨Finset.mem_univ _, ?_⟩
-        have hsr := hs.2
-        simp only [encodeCanonWalk] at hsr
-        by_cases h1 : isTypeI cw s
-        · simp [h1] at hsr
-        · by_cases h2 : isFreeStep cw s
-          · exact h2
-          · simp [h1, h2] at hsr
-      exact (Finset.card_le_card hsub).trans (canonWalk_free_card_le cw).2
-    have hcard_le : Nat.card (CanonWalk m v) ≤ Target.card := by
-      simpa [Nat.card_coe_set_eq] using
-        Nat.card_le_card_of_injective (fun cw ↦ (⟨encodeCanonWalk cw, hmem cw⟩ : Target))
-          (fun a b h ↦ encodeCanonWalk_injective (congrArg Subtype.val h))
-    refine hcard_le.trans ?_
-    have hTarget_sub : Target ⊆
-        (Finset.univ.powerset.filter (fun A : Finset (Fin (2 * m)) ↦ A.card ≤ R)).biUnion
-          (fun A ↦ Finset.univ.filter (fun f : Fin (2 * m) → Fin 2 ⊕ Fin v ↦
-            Finset.univ.filter (fun s ↦ (f s).isRight) = A)) := by
-      intro f hf
-      simp only [Target, Finset.mem_filter, Finset.mem_univ, true_and] at hf
-      exact Finset.mem_biUnion.mpr ⟨Finset.univ.filter (fun s ↦ (f s).isRight),
-        Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hf⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
-    have hfiber : ∀ A : Finset (Fin (2 * m)), A.card ≤ R →
-        (Finset.univ.filter (fun f : Fin (2 * m) → Fin 2 ⊕ Fin v ↦
-          Finset.univ.filter (fun s ↦ (f s).isRight) = A)).card ≤ 2 ^ (2 * m) * v ^ R := by
-      intro A hA
-      let Fiber := Finset.univ.filter (fun f : Fin (2 * m) → Fin 2 ⊕ Fin v ↦
-        Finset.univ.filter (fun s ↦ (f s).isRight) = A)
-      let e : Fiber ↪
-          (({s : Fin (2 * m) // s ∉ A} → Fin 2) × ({s : Fin (2 * m) // s ∈ A} → Fin v)) :=
-        { toFun := fun f ↦
-            (fun s ↦ match f.1 s.1 with | Sum.inl b => b | Sum.inr _ => ⟨0, by norm_num⟩,
-             fun s ↦ match f.1 s.1 with | Sum.inr x => x | Sum.inl _ => ⟨0, hv_pos⟩)
-          inj' := fun f₁ f₂ heq ↦ by
-            apply Subtype.ext; funext s
-            have hA₁ : Finset.univ.filter (fun t ↦ (f₁.1 t).isRight = true) = A :=
-              (Finset.mem_filter.mp f₁.2).2
-            have hA₂ : Finset.univ.filter (fun t ↦ (f₂.1 t).isRight = true) = A :=
-              (Finset.mem_filter.mp f₂.2).2
-            by_cases hs : s ∈ A
-            · have h2 := congrFun (congrArg Prod.snd heq) ⟨s, hs⟩
-              have hm₁ : s ∈ Finset.univ.filter (fun t ↦ (f₁.1 t).isRight = true) :=
-                hA₁.symm ▸ hs
-              have hm₂ : s ∈ Finset.univ.filter (fun t ↦ (f₂.1 t).isRight = true) :=
-                hA₂.symm ▸ hs
-              have hr₁ : (f₁.1 s).isRight = true := (Finset.mem_filter.mp hm₁).2
-              have hr₂ : (f₂.1 s).isRight = true := (Finset.mem_filter.mp hm₂).2
-              cases hf₁ : f₁.1 s with
-              | inl _ => simp [hf₁] at hr₁
-              | inr x₁ =>
-                cases hf₂ : f₂.1 s with
-                | inl _ => simp [hf₂] at hr₂
-                | inr x₂ => simp only [hf₁, hf₂] at h2; rw [h2]
-            · have h1 := congrFun (congrArg Prod.fst heq) ⟨s, hs⟩
-              have hr₁ : ¬ (f₁.1 s).isRight = true := fun hr ↦ hs (by
-                rw [← hA₁]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩)
-              have hr₂ : ¬ (f₂.1 s).isRight = true := fun hr ↦ hs (by
-                rw [← hA₂]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩)
-              cases hf₁ : f₁.1 s with
-              | inr _ => simp [hf₁] at hr₁
-              | inl b₁ =>
-                cases hf₂ : f₂.1 s with
-                | inr _ => simp [hf₂] at hr₂
-                | inl b₂ => simp only [hf₁, hf₂] at h1; rw [h1] }
-      have hcard_f : Fiber.card ≤
-          Fintype.card (({s : Fin (2 * m) // s ∉ A} → Fin 2) ×
-            ({s : Fin (2 * m) // s ∈ A} → Fin v)) := by
-        simpa [Fintype.card_coe] using Fintype.card_le_of_injective e e.injective
-      refine hcard_f.trans ?_
-      rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_fin,
-        Fintype.card_fin, Fintype.card_coe]
-      have hnotA : Fintype.card {s : Fin (2 * m) // s ∉ A} ≤ 2 * m :=
-        (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin _)
-      exact Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hnotA)
-        (Nat.pow_le_pow_right hv_pos hA)
-    calc Target.card
-        ≤ ∑ A ∈ Finset.univ.powerset.filter (fun A : Finset (Fin (2 * m)) ↦ A.card ≤ R),
-            (Finset.univ.filter (fun f : Fin (2 * m) → Fin 2 ⊕ Fin v ↦
-              Finset.univ.filter (fun s ↦ (f s).isRight) = A)).card :=
-          (Finset.card_le_card hTarget_sub).trans Finset.card_biUnion_le
-      _ ≤ ∑ _A ∈ Finset.univ.powerset.filter (fun A : Finset (Fin (2 * m)) ↦ A.card ≤ R),
-            (2 ^ (2 * m) * v ^ R) :=
-          Finset.sum_le_sum fun A hA ↦ hfiber A (Finset.mem_filter.mp hA).2
-      _ = (Finset.univ.powerset.filter (fun A : Finset (Fin (2 * m)) ↦ A.card ≤ R)).card *
-            (2 ^ (2 * m) * v ^ R) := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ 2 ^ (2 * m) * (2 ^ (2 * m) * v ^ R) :=
-          Nat.mul_le_mul_right _
-            ((Finset.card_le_card (Finset.filter_subset _ _)).trans_eq (by simp))
-      _ = 16 ^ m * v ^ R := by
-          rw [← mul_assoc, ← pow_add, show 2 * m + 2 * m = 4 * m by omega, pow_mul]
-          norm_num
+  · have hcard : Nat.card (CanonWalk m v) ≤ Nat.card (ClosedCanonWalk (2 * m) v) :=
+      Nat.card_le_card_of_injective _ CanonWalk.toClosedCanonWalk_injective
+    refine hcard.trans ((card_closedCanonWalk_le (2 * m) v).trans_eq ?_)
+    rw [show 4 ^ (2 * m) = 16 ^ m by rw [pow_mul]; norm_num,
+      show 2 * (2 * m - 2 * (v - 1)) = 4 * (m + 1 - v) by omega]
 
 /-! ### Canonicalization of valid bipartite walks -/
 
@@ -1114,9 +1167,9 @@ private def walkRank {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n))
     (x : Fin p ⊕ Fin n) (hx : x ∈ walkVertSet hm ij) : Fin (walkVertSet hm ij).card :=
   ⟨((walkVertSet hm ij).attach.filter
-      (fun y ↦ walkFirstIdx hm ij y.1 y.2 < walkFirstIdx hm ij x hx)).card, by
+      (fun y ↦ walkFirstIdx hm ij y.val y.property < walkFirstIdx hm ij x hx)).card, by
     have hss : (walkVertSet hm ij).attach.filter
-        (fun y ↦ walkFirstIdx hm ij y.1 y.2 < walkFirstIdx hm ij x hx) ⊂
+        (fun y ↦ walkFirstIdx hm ij y.val y.property < walkFirstIdx hm ij x hx) ⊂
         (walkVertSet hm ij).attach := by
       rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)]
       exact ⟨⟨x, hx⟩, Finset.mem_attach _ _, by simp⟩
@@ -1142,27 +1195,18 @@ private lemma walkRank_inj {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n))
     {x y : Fin p ⊕ Fin n} (hx : x ∈ walkVertSet hm ij) (hy : y ∈ walkVertSet hm ij)
     (heq : walkRank hm ij x hx = walkRank hm ij y hy) : x = y := by
+  have hlt_imp : ∀ {a b : Fin p ⊕ Fin n} (ha : a ∈ walkVertSet hm ij) (hb : b ∈ walkVertSet hm ij),
+      walkFirstIdx hm ij a ha < walkFirstIdx hm ij b hb →
+      (walkRank hm ij a ha).val < (walkRank hm ij b hb).val := fun ha hb hlt ↦ by
+    dsimp only [walkRank]
+    refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun z hz ↦ ?_).mpr
+      ⟨⟨_, ha⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hlt⟩, by simp⟩)
+    simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hz ⊢; omega
   by_contra hne
   have hval := congrArg Fin.val heq
-  have hne_f : walkFirstIdx hm ij x hx ≠ walkFirstIdx hm ij y hy :=
-    fun h ↦ hne (walkFirstIdx_inj hm ij hx hy h)
-  rcases lt_or_gt_of_ne hne_f with hlt | hgt
-  · have hss : (walkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx hm ij z.1 z.2 < walkFirstIdx hm ij x hx) ⊂
-        (walkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx hm ij z.1 z.2 < walkFirstIdx hm ij y hy) := by
-      rw [Finset.ssubset_iff_of_subset (fun z hz ↦ by
-        simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hz ⊢; omega)]
-      exact ⟨⟨x, hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hlt⟩, by simp⟩
-    have := Finset.card_lt_card hss; simp only [walkRank] at hval; omega
-  · have hss : (walkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx hm ij z.1 z.2 < walkFirstIdx hm ij y hy) ⊂
-        (walkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx hm ij z.1 z.2 < walkFirstIdx hm ij x hx) := by
-      rw [Finset.ssubset_iff_of_subset (fun z hz ↦ by
-        simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hz ⊢; omega)]
-      exact ⟨⟨y, hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hgt⟩, by simp⟩
-    have := Finset.card_lt_card hss; simp only [walkRank] at hval; omega
+  rcases lt_or_gt_of_ne (fun h ↦ hne (walkFirstIdx_inj hm ij hx hy h)) with hlt | hgt
+  · exact absurd hval (ne_of_lt (hlt_imp hx hy hlt))
+  · exact absurd hval (ne_of_gt (hlt_imp hy hx hgt))
 
 private lemma walkFirstIdx_le {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) (s : Fin (2 * m)) :
@@ -1177,6 +1221,37 @@ private lemma walkRank_congr {p n m : ℕ} (hm : 0 < m)
     (hx : x ∈ walkVertSet hm ij) (hy : y ∈ walkVertSet hm ij) (h : x = y) :
     walkRank hm ij x hx = walkRank hm ij y hy := by
   subst h; rfl
+
+private lemma walkEdge_eq_iff_rank_pair {p n m : ℕ} (hm : 0 < m)
+    (ij : (Fin m → Fin p) × (Fin m → Fin n)) (s t : Fin (2 * m)) :
+    let rk (k : Fin (2 * m + 1)) :=
+      walkRank hm ij (walkVertex hm ij k) (walkVertex_mem_walkVertSet hm ij k)
+    walkEdge hm ij t = walkEdge hm ij s ↔
+      (min (rk ⟨t.val, by omega⟩) (rk ⟨t.val + 1, by omega⟩),
+       max (rk ⟨t.val, by omega⟩) (rk ⟨t.val + 1, by omega⟩)) =
+      (min (rk ⟨s.val, by omega⟩) (rk ⟨s.val + 1, by omega⟩),
+       max (rk ⟨s.val, by omega⟩) (rk ⟨s.val + 1, by omega⟩)) := by
+  dsimp only
+  rw [walkEdge_eq_iff_pair, pair_min_max_eq_iff]
+  constructor
+  · intro hp
+    have h1 : walkVertex hm ij ⟨t.val, by omega⟩ ∈
+        ({walkVertex hm ij ⟨s.val, by omega⟩,
+          walkVertex hm ij ⟨s.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
+      hp ▸ Finset.mem_insert_self _ _
+    have h2 : walkVertex hm ij ⟨t.val + 1, by omega⟩ ∈
+        ({walkVertex hm ij ⟨s.val, by omega⟩,
+          walkVertex hm ij ⟨s.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
+      hp ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
+    rcases h1 with h1a | h1b <;> rcases h2 with h2a | h2b
+    · exact absurd (h1a.trans h2a.symm) (walkVertex_ne_succ hm ij t)
+    · exact Or.inl ⟨walkRank_congr hm ij _ _ h1a, walkRank_congr hm ij _ _ h2b⟩
+    · exact Or.inr ⟨walkRank_congr hm ij _ _ h1b, walkRank_congr hm ij _ _ h2a⟩
+    · exact absurd (h1b.trans h2b.symm) (walkVertex_ne_succ hm ij t)
+  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · rw [walkRank_inj hm ij _ _ h1, walkRank_inj hm ij _ _ h2]
+    · rw [walkRank_inj hm ij _ _ h1, walkRank_inj hm ij _ _ h2, Finset.pair_comm]
 
 private def canonicalizeWalkObj {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) (hmult : isValidWalk hm ij) :
@@ -1196,8 +1271,8 @@ private def canonicalizeWalkObj {p n m : ℕ} (hm : 0 < m)
     ne_succ := fun s heq ↦ walkVertex_ne_succ hm ij s (walkRank_inj hm ij _ _ heq)
     surj := fun x ↦ by
       have hbij := (Fintype.bijective_iff_injective_and_card
-        (fun a : walkVertSet hm ij ↦ walkRank hm ij a.1 a.2)).mpr
-        ⟨fun a b hab ↦ Subtype.ext (walkRank_inj hm ij a.2 b.2 hab), by simp⟩
+        (fun a : walkVertSet hm ij ↦ walkRank hm ij a.val a.property)).mpr
+        ⟨fun a b hab ↦ Subtype.ext (walkRank_inj hm ij a.property b.property hab), by simp⟩
       obtain ⟨⟨y, hy⟩, hyx⟩ := hbij.2 x
       obtain ⟨s, _, hs⟩ := Finset.mem_image.mp hy
       exact ⟨s, (walkRank_congr hm ij _ _ hs).trans hyx⟩
@@ -1225,20 +1300,20 @@ private def canonicalizeWalkObj {p n m : ℕ} (hm : 0 < m)
         have hrlt : rmin.val < s.val + 1 := Nat.lt_of_not_ge hlt
         exact hnew rmin (by omega) (walkRank_congr hm ij _ _ hrmin_eq)
       simp only [walkRank, hfirst_eq]
-      refine Finset.card_bij (fun y _ ↦ walkRank hm ij y.1 y.2) ?_ ?_ ?_
+      refine Finset.card_bij (fun y _ ↦ walkRank hm ij y.val y.property) ?_ ?_ ?_
       · intro y hy
-        have hlt : walkFirstIdx hm ij y.1 y.2 < s.val + 1 := (Finset.mem_filter.mp hy).2
+        have hlt : walkFirstIdx hm ij y.val y.property < s.val + 1 := (Finset.mem_filter.mp hy).2
         let Sy := Finset.univ.filter (fun r : Fin (2 * m) ↦
-          walkVertex hm ij ⟨r.val, by omega⟩ = y.1)
+          walkVertex hm ij ⟨r.val, by omega⟩ = y.val)
         have hSy : Sy.Nonempty := by
-          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp y.2
+          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp y.property
           exact ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩⟩
         let rmin := Sy.min' hSy
-        have hrmin_eq : walkVertex hm ij ⟨rmin.val, by omega⟩ = y.1 :=
+        have hrmin_eq : walkVertex hm ij ⟨rmin.val, by omega⟩ = y.val :=
           (Finset.mem_filter.mp (Sy.min'_mem hSy)).2
         exact Finset.mem_image.mpr
           ⟨⟨rmin.val, hlt⟩, Finset.mem_univ _, walkRank_congr hm ij _ _ hrmin_eq⟩
-      · intro y₁ _ y₂ _ heq; exact Subtype.ext (walkRank_inj hm ij y₁.2 y₂.2 heq)
+      · intro y₁ _ y₂ _ heq; exact Subtype.ext (walkRank_inj hm ij y₁.property y₂.property heq)
       · intro b hb
         obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hb
         exact ⟨⟨walkVertex hm ij ⟨t.val, by omega⟩,
@@ -1247,48 +1322,21 @@ private def canonicalizeWalkObj {p n m : ℕ} (hm : 0 < m)
             lt_of_le_of_lt (walkFirstIdx_le hm ij ⟨t.val, by omega⟩) t.isLt⟩, rfl⟩
     edge_mult_ge_two := fun s ↦ by
       refine (hmult s).trans_eq (congrArg Finset.card (by
-        ext t
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [walkEdge_eq_iff_pair, pair_min_max_eq_iff]
-        constructor
-        · intro hp
-          have h1 : walkVertex hm ij ⟨t.val, by omega⟩ ∈
-              ({walkVertex hm ij ⟨s.val, by omega⟩,
-                walkVertex hm ij ⟨s.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
-            hp ▸ Finset.mem_insert_self _ _
-          have h2 : walkVertex hm ij ⟨t.val + 1, by omega⟩ ∈
-              ({walkVertex hm ij ⟨s.val, by omega⟩,
-                walkVertex hm ij ⟨s.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
-            hp ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-          simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
-          rcases h1 with h1a | h1b <;> rcases h2 with h2a | h2b
-          · exact absurd (h1a.trans h2a.symm) (walkVertex_ne_succ hm ij t)
-          · exact Or.inl ⟨walkRank_congr hm ij _ _ h1a, walkRank_congr hm ij _ _ h2b⟩
-          · exact Or.inr ⟨walkRank_congr hm ij _ _ h1b, walkRank_congr hm ij _ _ h2a⟩
-          · exact absurd (h1b.trans h2b.symm) (walkVertex_ne_succ hm ij t)
-        · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-          · have e1 := walkRank_inj hm ij (walkVertex_mem_walkVertSet hm ij _)
-              (walkVertex_mem_walkVertSet hm ij _) h1
-            have e2 := walkRank_inj hm ij (walkVertex_mem_walkVertSet hm ij _)
-              (walkVertex_mem_walkVertSet hm ij _) h2
-            rw [e1, e2]
-          · have e1 := walkRank_inj hm ij (walkVertex_mem_walkVertSet hm ij _)
-              (walkVertex_mem_walkVertSet hm ij _) h1
-            have e2 := walkRank_inj hm ij (walkVertex_mem_walkVertSet hm ij _)
-              (walkVertex_mem_walkVertSet hm ij _) h2
-            rw [e1, e2, Finset.pair_comm])) }
+        ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact walkEdge_eq_iff_rank_pair hm ij s t)) }
 
 /-- Canonicalize a valid closed bipartite walk `(i, j)` into a `CanonWalk m v` with `v ≤ m + 1`. -/
 def canonicalizeWalk {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) (hmult : isValidWalk hm ij) :
     Σ v : ℕ, {_cw : CanonWalk m v // v ≤ m + 1} :=
   ⟨(walkVertSet hm ij).card,
-    ⟨canonicalizeWalkObj hm ij hmult, (canonWalk_free_card_le (canonicalizeWalkObj hm ij hmult)).1⟩⟩
+    ⟨canonicalizeWalkObj hm ij hmult, by
+      have := (canonicalizeWalkObj hm ij hmult).toClosedCanonWalk.two_mul_sub_one_le; omega⟩⟩
 
 private lemma canonicalizeWalk_w_eq_iff {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) (hmult : isValidWalk hm ij)
     (a b : Fin (2 * m + 1)) :
-    (canonicalizeWalk hm ij hmult).2.1.w a = (canonicalizeWalk hm ij hmult).2.1.w b ↔
+    (canonicalizeWalk hm ij hmult).2.val.w a = (canonicalizeWalk hm ij hmult).2.val.w b ↔
       walkVertex hm ij a = walkVertex hm ij b := by
   constructor
   · intro h
@@ -1310,35 +1358,11 @@ theorem canonicalizeWalk_edge_card_ge {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) (hmult : isValidWalk hm ij) :
     (canonicalizeWalk hm ij hmult).1 - 1 ≤
       (Finset.image (walkEdge hm ij) Finset.univ).card := by
-  let cw := (canonicalizeWalk hm ij hmult).2.1
+  let cw := (canonicalizeWalk hm ij hmult).2.val.toClosedCanonWalk
   have heq_iff : ∀ s t : Fin (2 * m), walkEdge hm ij s = walkEdge hm ij t ↔
-      cEdge cw s = cEdge cw t := fun s t ↦ by
-    rw [walkEdge_eq_iff_pair]
-    change _ ↔ (min (cw.w _) (cw.w _), max (cw.w _) (cw.w _)) =
-      (min (cw.w _) (cw.w _), max (cw.w _) (cw.w _))
-    rw [pair_min_max_eq_iff]
-    dsimp only [cw]
-    simp_rw [canonicalizeWalk_w_eq_iff hm ij hmult]
-    constructor
-    · intro hp
-      have h1 : walkVertex hm ij ⟨s.val, by omega⟩ ∈
-          ({walkVertex hm ij ⟨t.val, by omega⟩,
-            walkVertex hm ij ⟨t.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
-        hp ▸ Finset.mem_insert_self _ _
-      have h2 : walkVertex hm ij ⟨s.val + 1, by omega⟩ ∈
-          ({walkVertex hm ij ⟨t.val, by omega⟩,
-            walkVertex hm ij ⟨t.val + 1, by omega⟩} : Finset (Fin p ⊕ Fin n)) :=
-        hp ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
-      rcases h1 with h1a | h1b <;> rcases h2 with h2a | h2b
-      · exact absurd (h1a.trans h2a.symm) (walkVertex_ne_succ hm ij s)
-      · exact Or.inl ⟨h1a, h2b⟩
-      · exact Or.inr ⟨h1b, h2a⟩
-      · exact absurd (h1b.trans h2b.symm) (walkVertex_ne_succ hm ij s)
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · rw [h1, h2]
-      · rw [h1, h2, Finset.pair_comm]
-  have h1 : (Finset.image (cEdge cw) Finset.univ).card =
+      cw.stepEdge s = cw.stepEdge t := fun s t ↦
+    walkEdge_eq_iff_rank_pair hm ij t s
+  have h1 : (Finset.image cw.stepEdge Finset.univ).card =
       (Finset.image (walkEdge hm ij) Finset.univ).card := by
     refine Finset.card_bij
       (fun e he ↦ walkEdge hm ij (Classical.choose (Finset.mem_image.mp he)))
@@ -1349,40 +1373,19 @@ theorem canonicalizeWalk_edge_card_ge {p n m : ℕ} (hm : 0 < m)
       rw [← hc1, ← hc2, ← heq_iff]; exact heq
     · intro e he
       obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp he
-      refine ⟨cEdge cw s, Finset.mem_image_of_mem _ (Finset.mem_univ s), ?_⟩
+      refine ⟨cw.stepEdge s, Finset.mem_image_of_mem _ (Finset.mem_univ s), ?_⟩
       rw [heq_iff]
       exact (Classical.choose_spec
-        (Finset.mem_image.mp (Finset.mem_image_of_mem (cEdge cw) (Finset.mem_univ s)))).2
+        (Finset.mem_image.mp (Finset.mem_image_of_mem cw.stepEdge (Finset.mem_univ s)))).2
   rw [← h1]
-  have hI_inj : ∀ s₁ s₂ : Fin (2 * m), isTypeI cw s₁ → isTypeI cw s₂ →
-      cEdge cw s₁ = cEdge cw s₂ → s₁ = s₂ := by
-    intro s₁ s₂ hI₁ hI₂ heq
-    by_contra hne
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have h0 := (singleDeg_zero_of_typeI cw hI₂).1
-      have hpos : 0 < prefixCount cw s₂.val (cEdge cw s₂) :=
-        Finset.card_pos.mpr ⟨s₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, heq⟩⟩
-      omega
-    · have h0 := (singleDeg_zero_of_typeI cw hI₁).1
-      have hpos : 0 < prefixCount cw s₁.val (cEdge cw s₁) :=
-        Finset.card_pos.mpr ⟨s₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, heq.symm⟩⟩
-      omega
-  calc (canonicalizeWalk hm ij hmult).1 - 1
-      = (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s)).card :=
-        (canonWalk_typeI_card cw).symm
-    _ = (Finset.image (cEdge cw)
-          (Finset.univ.filter (fun s : Fin (2 * m) ↦ isTypeI cw s))).card :=
-        (Finset.card_image_of_injOn fun s₁ hs₁ s₂ hs₂ ↦
-          hI_inj s₁ s₂ (Finset.mem_filter.mp hs₁).2 (Finset.mem_filter.mp hs₂).2).symm
-    _ ≤ (Finset.image (cEdge cw) Finset.univ).card :=
-        Finset.card_le_card (Finset.image_subset_image (Finset.filter_subset _ _))
+  exact cw.edge_card_ge
 
 /-- Decidable predicate stating that `ij` is valid and has canonical walk `cw`. -/
 @[expose] def hasCanonWalk {p n m v : ℕ} (hm : 0 < m) (cw : CanonWalk m v)
     (ij : (Fin m → Fin p) × (Fin m → Fin n)) : Prop :=
   if h : isValidWalk hm ij then
     (canonicalizeWalk hm ij h).1 = v ∧
-      ∀ t : Fin (2 * m + 1), ((canonicalizeWalk hm ij h).2.1.w t).val = (cw.w t).val
+      ∀ t : Fin (2 * m + 1), ((canonicalizeWalk hm ij h).2.val.w t).val = (cw.w t).val
   else False
 
 /-- Unfolding lemma for `hasCanonWalk`. -/
@@ -1391,7 +1394,7 @@ theorem hasCanonWalk_def {p n m v : ℕ} (hm : 0 < m) (cw : CanonWalk m v)
     hasCanonWalk hm cw ij ↔
       if h : isValidWalk hm ij then
         (canonicalizeWalk hm ij h).1 = v ∧
-          ∀ t : Fin (2 * m + 1), ((canonicalizeWalk hm ij h).2.1.w t).val = (cw.w t).val
+          ∀ t : Fin (2 * m + 1), ((canonicalizeWalk hm ij h).2.val.w t).val = (cw.w t).val
       else False := Iff.rfl
 
 instance instDecidableHasCanonWalk {p n m v : ℕ} (hm : 0 < m) (cw : CanonWalk m v)
@@ -1420,24 +1423,24 @@ theorem card_walks_of_canonWalk_le {p n m v : ℕ} (hm : 0 < m)
   have hwitness_eq : ∀ x : Fin v, cw.w ⟨(witness x).val, by omega⟩ = x := fun x ↦
     (Finset.mem_filter.mp ((Sw x).min'_mem (hSw x))).2
   let valMap : Fiber → (Fin v → Fin (K * n)) := fun f x ↦
-    match walkVertex hm f.1 ⟨(witness x).val, by omega⟩ with
+    match walkVertex hm f.val ⟨(witness x).val, by omega⟩ with
     | Sum.inl a => ⟨a.val, lt_of_lt_of_le a.isLt hpK⟩
     | Sum.inr b => ⟨b.val, lt_of_lt_of_le b.isLt (Nat.le_mul_of_pos_left n hK1)⟩
   have hval_inj : Function.Injective valMap := by
     intro f₁ f₂ heq
-    have hf₁ := (Finset.mem_filter.mp f₁.2).2
-    have hf₂ := (Finset.mem_filter.mp f₂.2).2
+    have hf₁ := (Finset.mem_filter.mp f₁.property).2
+    have hf₂ := (Finset.mem_filter.mp f₂.property).2
     unfold hasCanonWalk at hf₁ hf₂
-    by_cases hmult₁ : isValidWalk hm f₁.1
-    · by_cases hmult₂ : isValidWalk hm f₂.1
+    by_cases hmult₁ : isValidWalk hm f₁.val
+    · by_cases hmult₂ : isValidWalk hm f₂.val
       · simp only [hmult₁, ↓reduceDIte] at hf₁
         simp only [hmult₂, ↓reduceDIte] at hf₂
         have hvertex_eq : ∀ s : Fin (2 * m),
-            walkVertex hm f₁.1 ⟨s.val, by omega⟩ = walkVertex hm f₂.1 ⟨s.val, by omega⟩ := by
+            walkVertex hm f₁.val ⟨s.val, by omega⟩ = walkVertex hm f₂.val ⟨s.val, by omega⟩ := by
           intro s
           let x := cw.w ⟨s.val, by omega⟩
-          have hw_at_wit : walkVertex hm f₁.1 ⟨(witness x).val, by omega⟩ =
-              walkVertex hm f₂.1 ⟨(witness x).val, by omega⟩ := by
+          have hw_at_wit : walkVertex hm f₁.val ⟨(witness x).val, by omega⟩ =
+              walkVertex hm f₂.val ⟨(witness x).val, by omega⟩ := by
             have h1 := congrArg Fin.val (congrFun heq x)
             simp only [valMap, walkVertex] at h1 ⊢
             by_cases hp : (witness x).val % 2 = 0
@@ -1448,14 +1451,14 @@ theorem card_walks_of_canonWalk_le {p n m v : ℕ} (hm : 0 < m)
           have hsame_in : ∀ (ij : (Fin m → Fin p) × (Fin m → Fin n))
               (hmult : isValidWalk hm ij)
               (hcan : ∀ t : Fin (2 * m + 1),
-                ((canonicalizeWalk hm ij hmult).2.1.w t).val = (cw.w t).val),
+                ((canonicalizeWalk hm ij hmult).2.val.w t).val = (cw.w t).val),
               walkVertex hm ij ⟨s.val, by omega⟩ =
                 walkVertex hm ij ⟨(witness x).val, by omega⟩ := by
             intro ij hmult hcan
             rw [← canonicalizeWalk_w_eq_iff hm ij hmult]
             exact Fin.ext (by rw [hcan, hcan, hwitness_eq x])
-          exact (hsame_in f₁.1 hmult₁ hf₁.2).trans
-            (hw_at_wit.trans (hsame_in f₂.1 hmult₂ hf₂.2).symm)
+          exact (hsame_in f₁.val hmult₁ hf₁.2).trans
+            (hw_at_wit.trans (hsame_in f₂.val hmult₂ hf₂.2).symm)
         apply Subtype.ext
         apply Prod.ext <;> funext t
         · have h := hvertex_eq ⟨2 * t.val, by omega⟩

@@ -27,6 +27,11 @@ non-reversible Markov chains (Paulin 2015, Theorem 3.10).
   two-sided Bernstein inequalities for stationary non-reversible finite-state Markov chains.
 - `ProbabilityTheory.biasedThreeCycle_bernstein_lower_witness`: concrete non-reversible
   Bernstein lower-tail witness on `Fin 3`.
+
+## References
+
+* Feng Zhu, Robert W. Heath Jr., Aritra Mitra, *A Short and Unified Convergence Analysis of the
+  SAG, SAGA, and IAG Algorithms*, arXiv:2602.05304 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,60 +53,60 @@ private lemma burn_in_path_sum {π : V → ℝ} {A : Matrix V V ℝ}
     ∀ (r M : ℕ) (H : (Fin (M + 1) → V) → ℝ),
       (∑ p : Fin (r + M + 1) → V,
         (π (p 0) * ∏ t : Fin (r + M), A (p t.castSucc) (p t.succ)) *
-          H (fun i : Fin (M + 1) ↦ p ⟨r + i.1, by omega⟩)) =
+          H (fun i : Fin (M + 1) ↦ p ⟨r + i.val, by omega⟩)) =
       ∑ p' : Fin (M + 1) → V,
         (π (p' 0) * ∏ t : Fin M, A (p' t.castSucc) (p' t.succ)) * H p'
   | 0, M, H => by
       let eqv : (Fin (0 + M + 1) → V) ≃ (Fin (M + 1) → V) :=
-        { toFun := fun p i ↦ p ⟨0 + i.1, by omega⟩
-          invFun := fun p' j ↦ p' ⟨j.1, by omega⟩
+        { toFun := fun p i ↦ p ⟨0 + i.val, by omega⟩
+          invFun := fun p' j ↦ p' ⟨j.val, by omega⟩
           left_inv := fun p ↦ funext fun j ↦ by dsimp only; congr 1; ext; simp
           right_inv := fun p' ↦ funext fun i ↦ by dsimp only; congr 1; ext; simp }
       refine Fintype.sum_equiv eqv _ _ fun p ↦ ?_
       have h0 : p 0 = eqv p 0 := rfl
       have hprod : (∏ t : Fin (0 + M), A (p t.castSucc) (p t.succ)) =
           ∏ t : Fin M, A ((eqv p) t.castSucc) ((eqv p) t.succ) := by
-        refine Finset.prod_bij (fun t _ ↦ (⟨t.1, by omega⟩ : Fin M)) (fun _ _ ↦ Finset.mem_univ _)
+        refine Finset.prod_bij (fun t _ ↦ (⟨t.val, by omega⟩ : Fin M)) (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-          (fun b _ ↦ ⟨⟨b.1, by omega⟩, Finset.mem_univ _, rfl⟩) fun t _ ↦ ?_
+          (fun b _ ↦ ⟨⟨b.val, by omega⟩, Finset.mem_univ _, rfl⟩) fun t _ ↦ ?_
         dsimp only [eqv]; congr 1 <;> congr 1 <;> ext <;> simp
       rw [h0, hprod]
       rfl
   | r + 1, M, H => by
       classical
       let eqv : (Fin (r + 1 + M + 1) → V) ≃ V × (Fin (r + M + 1) → V) :=
-        { toFun := fun p ↦ (p 0, fun j : Fin (r + M + 1) ↦ p ⟨j.1 + 1, by omega⟩)
-          invFun := fun x k ↦ if hk : k.1 = 0 then x.1 else x.2 ⟨k.1 - 1, by omega⟩
+        { toFun := fun p ↦ (p 0, fun j : Fin (r + M + 1) ↦ p ⟨j.val + 1, by omega⟩)
+          invFun := fun x k ↦ if hk : k.val = 0 then x.1 else x.2 ⟨k.val - 1, by omega⟩
           left_inv := fun p ↦ funext fun k ↦ by
-            by_cases hk : k.1 = 0
+            by_cases hk : k.val = 0
             · simp [show k = 0 from Fin.ext hk]
             · simp only [hk, ↓reduceDIte]; congr 1; ext; simp; omega
           right_inv := fun x ↦ by ext <;> simp }
       rw [Fintype.sum_equiv eqv _ (fun x : V × (Fin (r + M + 1) → V) ↦
           (π x.1 * A x.1 (x.2 0)) *
             ((∏ t : Fin (r + M), A (x.2 t.castSucc) (x.2 t.succ)) *
-              H (fun i : Fin (M + 1) ↦ x.2 ⟨r + i.1, by omega⟩))) fun p ↦ ?_,
+              H (fun i : Fin (M + 1) ↦ x.2 ⟨r + i.val, by omega⟩))) fun p ↦ ?_,
         Fintype.sum_prod_type, Finset.sum_comm]
       · simp_rw [← Finset.sum_mul, hstat, ← mul_assoc]
         exact burn_in_path_sum hstat r M H
       · have hprod : (∏ t : Fin (r + 1 + M), A (p t.castSucc) (p t.succ)) =
             A (p 0) (p ⟨1, by omega⟩) *
-              ∏ t : Fin (r + M), A (p ⟨t.1 + 1, by omega⟩) (p ⟨t.1 + 2, by omega⟩) := by
+              ∏ t : Fin (r + M), A (p ⟨t.val + 1, by omega⟩) (p ⟨t.val + 2, by omega⟩) := by
           let eqf : Fin (r + 1 + M) ≃ Fin (r + M + 1) :=
             finCongr (by omega)
           rw [Fintype.prod_equiv eqf _ (fun t : Fin (r + M + 1) ↦
-              A (p ⟨t.1, by omega⟩) (p ⟨t.1 + 1, by omega⟩)) (fun t ↦ by congr 1),
+              A (p ⟨t.val, by omega⟩) (p ⟨t.val + 1, by omega⟩)) (fun t ↦ by congr 1),
             Fin.prod_univ_succ]
           refine congrArg₂ (· * ·) (by congr 1) ?_
           exact Finset.prod_congr rfl fun t _ ↦ by congr 1
-        have hH : H (fun i : Fin (M + 1) ↦ p ⟨r + 1 + i.1, by omega⟩) =
-            H (fun i : Fin (M + 1) ↦ (eqv p).2 ⟨r + i.1, by omega⟩) := by
+        have hH : H (fun i : Fin (M + 1) ↦ p ⟨r + 1 + i.val, by omega⟩) =
+            H (fun i : Fin (M + 1) ↦ (eqv p).2 ⟨r + i.val, by omega⟩) := by
           congr 1; funext i; dsimp only [eqv]; congr 1; ext; simp; omega
         change (π (p 0) * ∏ t : Fin (r + 1 + M), A (p t.castSucc) (p t.succ)) *
-            H (fun i : Fin (M + 1) ↦ p ⟨r + 1 + i.1, by omega⟩) =
+            H (fun i : Fin (M + 1) ↦ p ⟨r + 1 + i.val, by omega⟩) =
           (π (p 0) * A (p 0) (p ⟨1, by omega⟩)) *
-            ((∏ t : Fin (r + M), A (p ⟨t.1 + 1, by omega⟩) (p ⟨t.1 + 2, by omega⟩)) *
-              H (fun i : Fin (M + 1) ↦ (eqv p).2 ⟨r + i.1, by omega⟩))
+            ((∏ t : Fin (r + M), A (p ⟨t.val + 1, by omega⟩) (p ⟨t.val + 2, by omega⟩)) *
+              H (fun i : Fin (M + 1) ↦ (eqv p).2 ⟨r + i.val, by omega⟩))
         rw [hprod, hH]; ring
 
 private lemma step_path_sum_eq_pow [DecidableEq V] (A : Matrix V V ℝ) :
@@ -165,7 +170,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
       (∑ p : Fin (L * k + 1) → V,
         if p 0 = x then
           (∏ t : Fin (L * k), A (p t.castSucc) (p t.succ)) *
-            H (fun j : Fin (L + 1) ↦ p ⟨j.1 * k, by nlinarith [j.2]⟩)
+            H (fun j : Fin (L + 1) ↦ p ⟨j.val * k, by nlinarith [j.isLt]⟩)
         else 0) =
       ∑ q : Fin (L + 1) → V,
         if q 0 = x then
@@ -180,7 +185,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
       rw [Fintype.sum_equiv eq1
             (fun p : Fin (0 * k + 1) → V ↦ if p 0 = x then
               (∏ t : Fin (0 * k), A (p t.castSucc) (p t.succ)) *
-                H (fun j : Fin 1 ↦ p ⟨j.1 * k, by nlinarith [j.2]⟩) else 0)
+                H (fun j : Fin 1 ↦ p ⟨j.val * k, by nlinarith [j.isLt]⟩) else 0)
             (fun v : V ↦ if v = x then H (fun _ ↦ v) else 0) (fun p ↦ ?_)]
       · rw [Fintype.sum_equiv eq2
               (fun q : Fin 1 → V ↦ if q 0 = x then
@@ -193,7 +198,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             congr 1; funext j; rw [Fin.fin_one_eq_zero j]; exact hq
           · simp [hq]
       · change (if p 0 = x then (∏ t : Fin (0 * k), A (p t.castSucc) (p t.succ)) *
-            H (fun j : Fin 1 ↦ p ⟨j.1 * k, by nlinarith [j.2]⟩) else 0) =
+            H (fun j : Fin 1 ↦ p ⟨j.val * k, by nlinarith [j.isLt]⟩) else 0) =
           if p 0 = x then H (fun _ ↦ p 0) else 0
         by_cases hp : p 0 = x
         · simp only [hp, ↓reduceIte]
@@ -201,7 +206,8 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             Finset.prod_eq_one fun t _ ↦ Fin.elim0 (t.cast (zero_mul k))
           rw [hprod1, one_mul]
           congr 1; funext j; rw [Fin.fin_one_eq_zero j]
-          have hidx : (⟨(0 : Fin 1).1 * k, by nlinarith [(0 : Fin 1).2]⟩ : Fin (0 * k + 1)) = 0 :=
+          have hidx : (⟨(0 : Fin 1).val * k, by nlinarith [(0 : Fin 1).isLt]⟩ : Fin (0 * k +
+              1)) = 0 :=
             Fin.ext (Nat.zero_mul k)
           rw [hidx]; exact hp
         · simp [hp]
@@ -211,37 +217,37 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
       let eqp : (Fin ((L + 1) * (k' + 1) + 1) → V) ≃
           (Fin (k' + 1) → V) × (Fin (L * (k' + 1) + 1) → V) :=
         { toFun := fun p ↦
-            (fun i : Fin (k' + 1) ↦ p ⟨i.1, by nlinarith [i.2]⟩,
-             fun j : Fin (L * (k' + 1) + 1) ↦ p ⟨(k' + 1) + j.1, by nlinarith [j.2]⟩)
+            (fun i : Fin (k' + 1) ↦ p ⟨i.val, by nlinarith [i.isLt]⟩,
+             fun j : Fin (L * (k' + 1) + 1) ↦ p ⟨(k' + 1) + j.val, by nlinarith [j.isLt]⟩)
           invFun := fun pr idx ↦
-            if h : idx.1 < k' + 1 then pr.1 ⟨idx.1, h⟩
-            else pr.2 ⟨idx.1 - (k' + 1), by have := idx.2; omega⟩
+            if h : idx.val < k' + 1 then pr.1 ⟨idx.val, h⟩
+            else pr.2 ⟨idx.val - (k' + 1), by have := idx.isLt; omega⟩
           left_inv := fun p ↦ funext fun idx ↦ by
-            by_cases h : idx.1 < k' + 1
+            by_cases h : idx.val < k' + 1
             · simp [h]
             · simp only [h, ↓reduceDIte]; congr 1; ext; simp; omega
           right_inv := fun pr ↦ by
             ext i
-            · simp [i.2]
-            · simp [show ¬ ((k' + 1) + i.1 < k' + 1) by omega] }
+            · simp [i.isLt]
+            · simp [show ¬ ((k' + 1) + i.val < k' + 1) by omega] }
       have hsplit : ∀ p : Fin ((L + 1) * (k' + 1) + 1) → V,
           (if p 0 = x then
             (∏ t : Fin ((L + 1) * (k' + 1)), A (p t.castSucc) (p t.succ)) *
-              H (fun j : Fin (L + 2) ↦ p ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)
+              H (fun j : Fin (L + 2) ↦ p ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩)
           else 0) =
           (if (eqp p).1 0 = x then
             ((∏ i : Fin k', A ((eqp p).1 i.castSucc) ((eqp p).1 i.succ)) *
               A ((eqp p).1 (Fin.last k')) ((eqp p).2 0)) *
             ((∏ t : Fin (L * (k' + 1)), A ((eqp p).2 t.castSucc) ((eqp p).2 t.succ)) *
               H (Fin.cons ((eqp p).1 0)
-                (fun j : Fin (L + 1) ↦ (eqp p).2 ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)))
+                (fun j : Fin (L + 1) ↦ (eqp p).2 ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩)))
           else 0) := fun p ↦ by
         have h0 : p 0 = (eqp p).1 0 := rfl
         rw [h0]; by_cases hp : (eqp p).1 0 = x
         · simp only [hp, ↓reduceIte]
-          have hH : (fun j : Fin (L + 2) ↦ p ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩) =
+          have hH : (fun j : Fin (L + 2) ↦ p ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩) =
               Fin.cons ((eqp p).1 0)
-                (fun j : Fin (L + 1) ↦ (eqp p).2 ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩) := by
+                (fun j : Fin (L + 1) ↦ (eqp p).2 ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩) := by
             funext j; refine Fin.cases ?_ ?_ j
             · simp [eqp]
             · intro j'; simp only [Fin.cons_succ, Fin.val_succ, eqp]; congr 1; ext; dsimp only; ring
@@ -252,7 +258,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             let eqf : Fin ((L + 1) * (k' + 1)) ≃ Fin ((k' + 1) + L * (k' + 1)) :=
               finCongr hmul
             rw [Fintype.prod_equiv eqf _ (fun t : Fin ((k' + 1) + L * (k' + 1)) ↦
-                  A (p ⟨t.1, by have := t.2; omega⟩) (p ⟨t.1 + 1, by have := t.2; omega⟩))
+                  A (p ⟨t.val, by have := t.isLt; omega⟩) (p ⟨t.val + 1, by have := t.isLt; omega⟩))
                   (fun t ↦ by congr 1),
               Fin.prod_univ_add, Fin.prod_univ_castSucc]
             refine congrArg₂ (· * ·) ?_ ?_
@@ -265,7 +271,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             (fun p : Fin ((L + 1) * (k' + 1) + 1) → V ↦
               if p 0 = x then
                 (∏ t : Fin ((L + 1) * (k' + 1)), A (p t.castSucc) (p t.succ)) *
-                  H (fun j : Fin (L + 2) ↦ p ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)
+                  H (fun j : Fin (L + 2) ↦ p ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩)
               else 0)
             (fun pr : (Fin (k' + 1) → V) × (Fin (L * (k' + 1) + 1) → V) ↦
               if pr.1 0 = x then
@@ -273,7 +279,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
                   A (pr.1 (Fin.last k')) (pr.2 0)) *
                 ((∏ t : Fin (L * (k' + 1)), A (pr.2 t.castSucc) (pr.2 t.succ)) *
                   H (Fin.cons (pr.1 0)
-                    (fun j : Fin (L + 1) ↦ pr.2 ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)))
+                    (fun j : Fin (L + 1) ↦ pr.2 ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩)))
               else 0) hsplit,
           Fintype.sum_prod_type]
       have hgroup : ∀ u : Fin (k' + 1) → V,
@@ -282,7 +288,7 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
               ((∏ i : Fin k', A (u i.castSucc) (u i.succ)) * A (u (Fin.last k')) (p' 0)) *
               ((∏ t : Fin (L * (k' + 1)), A (p' t.castSucc) (p' t.succ)) *
                 H (Fin.cons (u 0)
-                  (fun j : Fin (L + 1) ↦ p' ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)))
+                  (fun j : Fin (L + 1) ↦ p' ⟨j.val * (k' + 1), by nlinarith [j.isLt]⟩)))
             else 0) =
           ∑ y : V,
             (if u 0 = x then (∏ i : Fin k', A (u i.castSucc) (u i.succ)) * A (u (Fin.last k')) y
@@ -290,19 +296,22 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             (∑ p' : Fin (L * (k' + 1) + 1) → V,
               if p' 0 = y then
                 (∏ t : Fin (L * (k' + 1)), A (p' t.castSucc) (p' t.succ)) *
-                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩))
+                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.val * (k' +
+                      1), by nlinarith [j.isLt]⟩))
               else 0) := fun u ↦ by
         by_cases hu : u 0 = x
         · simp only [hu, ↓reduceIte]
           rw [show (∑ p' : Fin (L * (k' + 1) + 1) → V,
                 ((∏ i : Fin k', A (u i.castSucc) (u i.succ)) * A (u (Fin.last k')) (p' 0)) *
                 ((∏ t : Fin (L * (k' + 1)), A (p' t.castSucc) (p' t.succ)) *
-                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)))) =
+                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.val * (k' +
+                      1), by nlinarith [j.isLt]⟩)))) =
               ∑ y : V, ∑ p' : Fin (L * (k' + 1) + 1) → V,
                 if p' 0 = y then
                   ((∏ i : Fin k', A (u i.castSucc) (u i.succ)) * A (u (Fin.last k')) y) *
                   ((∏ t : Fin (L * (k' + 1)), A (p' t.castSucc) (p' t.succ)) *
-                    H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩)))
+                    H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.val * (k' +
+                        1), by nlinarith [j.isLt]⟩)))
                 else 0 by
             rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun p' _ ↦ ?_
             simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]]
@@ -321,7 +330,8 @@ private lemma subchain_zero_path_sum [DecidableEq V] (A : Matrix V V ℝ) {k : �
             ∑ p' : Fin (L * (k' + 1) + 1) → V,
               if p' 0 = y then
                 (∏ t : Fin (L * (k' + 1)), A (p' t.castSucc) (p' t.succ)) *
-                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.1 * (k' + 1), by nlinarith [j.2]⟩))
+                  H (Fin.cons x (fun j : Fin (L + 1) ↦ p' ⟨j.val * (k' +
+                      1), by nlinarith [j.isLt]⟩))
               else 0) =
           ∑ y : V, (A ^ (k' + 1)) x y *
             ∑ q' : Fin (L + 1) → V,
@@ -372,10 +382,10 @@ theorem integral_markovChainLaw_subchain [DecidableEq V]
     {A : Matrix V V ℝ} (hA_nonneg : ∀ u v, 0 ≤ A u v) (hA_row : ∀ u, ∑ v : V, A u v = 1)
     (hstat : ∀ v, ∑ u : V, π u * A u v = π v)
     {k : ℕ} (hk : 0 < k) (r L : ℕ) (G : (Fin (L + 1) → V) → ℝ) :
-    ∫ ω, G (fun j : Fin (L + 1) ↦ ω (r + j.1 * k))
+    ∫ ω, G (fun j : Fin (L + 1) ↦ ω (r + j.val * k))
       ∂(TauCeti.Probability.markovChainLaw (probVecMeasure π hπ_nonneg hπ_sum)
         (stochasticMatrixKernel A hA_nonneg hA_row)) =
-      ∫ ω, G (fun j : Fin (L + 1) ↦ ω j.1)
+      ∫ ω, G (fun j : Fin (L + 1) ↦ ω j.val)
         ∂(TauCeti.Probability.markovChainLaw (probVecMeasure π hπ_nonneg hπ_sum)
           (stochasticMatrixKernel (A ^ k)
             ((IsStochasticMatrix.pow ⟨hA_nonneg, hA_row⟩ k).1)
@@ -383,13 +393,13 @@ theorem integral_markovChainLaw_subchain [DecidableEq V]
   let N := r + L * k
   rw [integral_markovChainLaw_prefix hπ_nonneg hπ_sum hA_nonneg hA_row N
       (fun p : Fin (N + 1) → V ↦ G (fun j : Fin (L + 1) ↦
-        p ⟨r + j.1 * k, by
-          have := Nat.mul_le_mul_right k (Nat.lt_succ_iff.mp j.2); dsimp only [N]; omega⟩)),
+        p ⟨r + j.val * k, by
+          have := Nat.mul_le_mul_right k (Nat.lt_succ_iff.mp j.isLt); dsimp only [N]; omega⟩)),
     integral_markovChainLaw_prefix hπ_nonneg hπ_sum _ _ L G]
   rw [burn_in_path_sum hstat r (L * k)
       (fun p' : Fin (L * k + 1) → V ↦
         G (fun j : Fin (L + 1) ↦
-          p' ⟨j.1 * k, by have := Nat.mul_le_mul_right k (Nat.lt_succ_iff.mp j.2); omega⟩))]
+          p' ⟨j.val * k, by have := Nat.mul_le_mul_right k (Nat.lt_succ_iff.mp j.isLt); omega⟩))]
   have hgroup : ∀ (M : ℕ) (F : (Fin (M + 1) → V) → ℝ),
       (∑ p : Fin (M + 1) → V, F p) =
       ∑ x : V, ∑ p : Fin (M + 1) → V, if p 0 = x then F p else 0 := fun M F ↦ by
@@ -446,12 +456,12 @@ private lemma integral_finset_prod_le_prod_rpow {Ω ι : Type*} [MeasurableSpace
     simp_rw [hpt]
     have hprod_bdd : ∃ C : ℝ, ∀ ω, ‖∏ r ∈ s, g r ω‖ ≤ C := by
       choose C hC using hg_bdd
-      refine ⟨∏ r ∈ s.attach, max (C r.1 r.2) 0, fun ω ↦ ?_⟩
+      refine ⟨∏ r ∈ s.attach, max (C r.val r.property) 0, fun ω ↦ ?_⟩
       rw [Real.norm_of_nonneg (Finset.prod_nonneg fun r hr ↦ hg_nonneg r hr ω),
         ← Finset.prod_attach s (fun r ↦ g r ω)]
       exact finset_prod_le_prod_of_nonneg s.attach
-        (fun r _ ↦ hg_nonneg r.1 r.2 ω)
-        (fun r _ ↦ (hC r.1 r.2 ω).trans (le_max_left _ _))
+        (fun r _ ↦ hg_nonneg r.val r.property ω)
+        (fun r _ ↦ (hC r.val r.property ω).trans (le_max_left _ _))
     obtain ⟨C, hC⟩ := hprod_bdd
     have hint : Integrable (fun ω ↦ ∏ r ∈ s, g r ω) P :=
       Integrable.of_bound (s.measurable_fun_prod fun r hr ↦ hg_meas r hr).aestronglyMeasurable C
@@ -480,25 +490,25 @@ private lemma integral_finset_prod_le_prod_rpow {Ω ι : Type*} [MeasurableSpace
 
 private def residueEmb {n k L r : ℕ} (hk : 0 < k) (hL : r + L * k < n) :
     Fin (L + 1) ↪ Fin n where
-  toFun j := ⟨r + j.1 * k, by nlinarith [j.2, hL]⟩
+  toFun j := ⟨r + j.val * k, by nlinarith [j.isLt, hL]⟩
   inj' j₁ j₂ h := Fin.ext (by
-    have hv : r + j₁.1 * k = r + j₂.1 * k := Fin.mk.inj h
+    have hv : r + j₁.val * k = r + j₂.val * k := Fin.mk.inj h
     exact Nat.eq_of_mul_eq_mul_right hk (by omega))
 
 private lemma residueEmb_val {n k L r : ℕ} (hk : 0 < k) (hL : r + L * k < n) (j : Fin (L + 1)) :
-    (residueEmb hk hL j).1 = r + j.1 * k := rfl
+    (residueEmb hk hL j).val = r + j.val * k := rfl
 
 private def residueSigmaEmb {n k m₀ : ℕ} (hk : 0 < k) (hm₀ : m₀ ≤ k)
-    (L : Fin m₀ → ℕ) (hL : ∀ r : Fin m₀, r.1 + L r * k < n) :
+    (L : Fin m₀ → ℕ) (hL : ∀ r : Fin m₀, r.val + L r * k < n) :
     (Σ r : Fin m₀, Fin (L r + 1)) ↪ Fin n where
-  toFun p := ⟨p.1.1 + p.2.1 * k, by nlinarith [p.2.2, hL p.1]⟩
+  toFun p := ⟨p.1.val + p.2.val * k, by nlinarith [p.2.isLt, hL p.1]⟩
   inj' p₁ p₂ h := by
     rcases p₁ with ⟨r₁, j₁⟩
     rcases p₂ with ⟨r₂, j₂⟩
-    have hv : r₁.1 + j₁.1 * k = r₂.1 + j₂.1 * k := Fin.mk.inj h
-    have hr₁ : r₁.1 < k := lt_of_lt_of_le r₁.2 hm₀
-    have hr₂ : r₂.1 < k := lt_of_lt_of_le r₂.2 hm₀
-    have hmod : r₁.1 = r₂.1 := by
+    have hv : r₁.val + j₁.val * k = r₂.val + j₂.val * k := Fin.mk.inj h
+    have hr₁ : r₁.val < k := lt_of_lt_of_le r₁.isLt hm₀
+    have hr₂ : r₂.val < k := lt_of_lt_of_le r₂.isLt hm₀
+    have hmod : r₁.val = r₂.val := by
       have := congrArg (· % k) hv
       simpa [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr₁, Nat.mod_eq_of_lt hr₂] using this
     have hr_eq : r₁ = r₂ := Fin.ext hmod
@@ -507,9 +517,9 @@ private def residueSigmaEmb {n k m₀ : ℕ} (hk : 0 < k) (hm₀ : m₀ ≤ k)
     subst hj_eq; rfl
 
 private lemma residueSigmaEmb_val {n k m₀ : ℕ} (hk : 0 < k) (hm₀ : m₀ ≤ k)
-    (L : Fin m₀ → ℕ) (hL : ∀ r : Fin m₀, r.1 + L r * k < n)
+    (L : Fin m₀ → ℕ) (hL : ∀ r : Fin m₀, r.val + L r * k < n)
     (p : Σ r : Fin m₀, Fin (L r + 1)) :
-    (residueSigmaEmb hk hm₀ L hL p).1 = p.1.1 + p.2.1 * k := rfl
+    (residueSigmaEmb hk hm₀ L hL p).val = p.1.val + p.2.val * k := rfl
 
 private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
     [MeasurableSpace V] [MeasurableSingletonClass V]
@@ -539,45 +549,47 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
   have hm₀_pos : 0 < m₀ := lt_min hn hk
   have hm₀_le_k : (m₀ : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.min_le_right n k
   have hm₀_ne : (m₀ : ℝ) ≠ 0 := by positivity
-  let L : Fin m₀ → ℕ := fun r ↦ (n - 1 - r.1) / k
-  have hL_bound : ∀ r : Fin m₀, r.1 + L r * k < n := fun r ↦ by
-    have hrn : r.1 < n := lt_of_lt_of_le r.2 (Nat.min_le_left n k)
-    have hdiv := Nat.div_mul_le_self (n - 1 - r.1) k
+  let L : Fin m₀ → ℕ := fun r ↦ (n - 1 - r.val) / k
+  have hL_bound : ∀ r : Fin m₀, r.val + L r * k < n := fun r ↦ by
+    have hrn : r.val < n := lt_of_lt_of_le r.isLt (Nat.min_le_left n k)
+    have hdiv := Nat.div_mul_le_self (n - 1 - r.val) k
     dsimp only [L] at hdiv ⊢
     omega
   have hL_sum : (∑ r : Fin m₀, (L r + 1 : ℝ)) = (n : ℝ) := by
     have hnat : ∑ r : Fin m₀, (L r + 1) = n := by
       have hcard : ∀ r : Fin m₀,
-          (Finset.univ.filter fun i : Fin n ↦ i.1 % k = r.1).card = L r + 1 := fun r ↦ by
+          (Finset.univ.filter fun i : Fin n ↦ i.val % k = r.val).card = L r + 1 := fun r ↦ by
         let emb := residueEmb hk (hL_bound r)
-        have heq : (Finset.univ.filter fun i : Fin n ↦ i.1 % k = r.1) = Finset.univ.map emb := by
+        have heq : (Finset.univ.filter fun i : Fin n ↦ i.val % k = r.val) =
+            Finset.univ.map emb := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
           constructor
           · intro hmod
-            have hrk : r.1 < k := lt_of_lt_of_le r.2 (Nat.min_le_right n k)
-            refine ⟨⟨(i.1 - r.1) / k, ?_⟩, Fin.ext ?_⟩
-            · have hle : i.1 - r.1 ≤ n - 1 - r.1 := by omega
+            have hrk : r.val < k := lt_of_lt_of_le r.isLt (Nat.min_le_right n k)
+            refine ⟨⟨(i.val - r.val) / k, ?_⟩, Fin.ext ?_⟩
+            · have hle : i.val - r.val ≤ n - 1 - r.val := by omega
               exact Nat.lt_succ_of_le (Nat.div_le_div_right hle)
             · rw [residueEmb_val]
               dsimp only
-              have hq : k * (i.1 / k) + r.1 = i.1 := by
-                have := Nat.div_add_mod i.1 k; rwa [hmod] at this
-              have hsub : i.1 - r.1 = (i.1 / k) * k := by
-                have : (i.1 / k) * k + r.1 = i.1 := by simpa [mul_comm] using hq
+              have hq : k * (i.val / k) + r.val = i.val := by
+                have := Nat.div_add_mod i.val k; rwa [hmod] at this
+              have hsub : i.val - r.val = (i.val / k) * k := by
+                have : (i.val / k) * k + r.val = i.val := by simpa [mul_comm] using hq
                 omega
               rw [hsub, Nat.mul_div_cancel _ hk]
-              have : (i.1 / k) * k + r.1 = i.1 := by simpa [mul_comm] using hq
+              have : (i.val / k) * k + r.val = i.val := by simpa [mul_comm] using hq
               omega
           · rintro ⟨j, rfl⟩
-            have hrk : r.1 < k := lt_of_lt_of_le r.2 (Nat.min_le_right n k)
+            have hrk : r.val < k := lt_of_lt_of_le r.isLt (Nat.min_le_right n k)
             rw [residueEmb_val, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrk]
         rw [heq, Finset.card_map, Finset.card_fin]
-      have hpart : ∑ r : Fin m₀, (Finset.univ.filter fun i : Fin n ↦ i.1 % k = r.1).card =
+      have hpart : ∑ r : Fin m₀, (Finset.univ.filter fun i : Fin n ↦ i.val % k = r.val).card =
           (Finset.univ : Finset (Fin n)).card := by
         rw [← Finset.card_biUnion]
         · congr 1; ext i; simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_filter,
             true_and, iff_true]
-          refine ⟨⟨i.1 % k, lt_min (lt_of_le_of_lt (Nat.mod_le _ _) i.2) (Nat.mod_lt _ hk)⟩, rfl⟩
+          refine ⟨⟨i.val % k, lt_min (lt_of_le_of_lt (Nat.mod_le _ _) i.isLt)
+              (Nat.mod_lt _ hk)⟩, rfl⟩
         · intro r₁ _ r₂ _ hne
           dsimp only [Function.onFun]
           rw [Finset.disjoint_left]
@@ -588,28 +600,29 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
       simpa using hpart
     exact_mod_cast hnat
   have hsum_split : ∀ ω : ℕ → V,
-      (∑ i : Fin n, g (ω i)) = ∑ r : Fin m₀, ∑ j : Fin (L r + 1), g (ω (r.1 + j.1 * k)) := by
+      (∑ i : Fin n, g (ω i)) = ∑ r : Fin m₀, ∑ j : Fin (L r + 1), g (ω (r.val + j.val * k)) := by
     intro ω
     let emb := residueSigmaEmb hk (Nat.min_le_right n k) L hL_bound
     have hsurj : Finset.univ.map emb = Finset.univ := by
       ext i; simp only [Finset.mem_map, Finset.mem_univ, true_and, iff_true]
-      have hmod_lt : i.1 % k < m₀ := lt_min (lt_of_le_of_lt (Nat.mod_le _ _) i.2) (Nat.mod_lt _ hk)
-      let r : Fin m₀ := ⟨i.1 % k, hmod_lt⟩
-      refine ⟨⟨r, ⟨(i.1 - r.1) / k, Nat.lt_succ_of_le (Nat.div_le_div_right (by omega))⟩⟩,
+      have hmod_lt : i.val % k < m₀ :=
+          lt_min (lt_of_le_of_lt (Nat.mod_le _ _) i.isLt) (Nat.mod_lt _ hk)
+      let r : Fin m₀ := ⟨i.val % k, hmod_lt⟩
+      refine ⟨⟨r, ⟨(i.val - r.val) / k, Nat.lt_succ_of_le (Nat.div_le_div_right (by omega))⟩⟩,
         Fin.ext ?_⟩
       rw [residueSigmaEmb_val]
       dsimp only [r]
-      have hq : k * (i.1 / k) + i.1 % k = i.1 := Nat.div_add_mod i.1 k
-      have hsub : i.1 - i.1 % k = (i.1 / k) * k := by
-        have : (i.1 / k) * k + i.1 % k = i.1 := by simpa [mul_comm] using hq
+      have hq : k * (i.val / k) + i.val % k = i.val := Nat.div_add_mod i.val k
+      have hsub : i.val - i.val % k = (i.val / k) * k := by
+        have : (i.val / k) * k + i.val % k = i.val := by simpa [mul_comm] using hq
         omega
       rw [hsub, Nat.mul_div_cancel _ hk]
-      have : (i.1 / k) * k + i.1 % k = i.1 := by simpa [mul_comm] using hq
+      have : (i.val / k) * k + i.val % k = i.val := by simpa [mul_comm] using hq
       omega
     rw [← hsurj, Finset.sum_map, ← Finset.univ_sigma_univ, Finset.sum_sigma]
     rfl
   let f_sub : Fin m₀ → (ℕ → V) → ℝ := fun r ω ↦
-    Real.exp (θ * ∑ j : Fin (L r + 1), g (ω (r.1 + j.1 * k)))
+    Real.exp (θ * ∑ j : Fin (L r + 1), g (ω (r.val + j.val * k)))
   have hprod_eq : ∀ ω : ℕ → V, Real.exp (θ * ∑ i : Fin n, g (ω i)) = ∏ r : Fin m₀, f_sub r ω :=
     fun ω ↦ by simp only [f_sub, hsum_split ω, Finset.mul_sum, Real.exp_sum]
   simp_rw [hprod_eq]
@@ -640,17 +653,17 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
           (1 - meanZeroL2OpNorm (A ^ k) π ^ 2 - 5 * (s * M))) := by
     intro r
     have heq_exp : (fun ω ↦ (f_sub r ω) ^ (m₀ : ℝ)) =
-        fun ω ↦ Real.exp (s * ∑ j : Fin (L r + 1), g (ω (r.1 + j.1 * k))) := funext fun ω ↦ by
+        fun ω ↦ Real.exp (s * ∑ j : Fin (L r + 1), g (ω (r.val + j.val * k))) := funext fun ω ↦ by
       simp only [f_sub, ← Real.exp_mul, s]; congr 1; ring
-    rw [heq_exp, integral_markovChainLaw_subchain hπ_nonneg hπ_sum hA_nonneg hA_row hstat hk r.1
+    rw [heq_exp, integral_markovChainLaw_subchain hπ_nonneg hπ_sum hA_nonneg hA_row hstat hk r.val
       (L r) (fun q ↦ Real.exp (s * ∑ j : Fin (L r + 1), g (q j)))]
     rw [integral_markovChainLaw_prefix hπ_nonneg hπ_sum _ _ (L r)
       (fun q ↦ Real.exp (s * ∑ j : Fin (L r + 1), g (q j)))]
     let S_sub := {v : V // 0 < π v}
-    let w : S_sub → ℝ := fun u ↦ Real.sqrt (π u.1)
-    have hw_pos : ∀ u : S_sub, 0 < w u := fun u ↦ Real.sqrt_pos.mpr u.2
-    have hw_sq : ∀ u : S_sub, (w u) ^ 2 = π u.1 := fun u ↦ Real.sq_sqrt u.2.le
-    have hsum_S : ∀ h : V → ℝ, (∀ v, π v = 0 → h v = 0) → (∑ v : V, h v) = ∑ u : S_sub, h u.1 :=
+    let w : S_sub → ℝ := fun u ↦ Real.sqrt (π u.val)
+    have hw_pos : ∀ u : S_sub, 0 < w u := fun u ↦ Real.sqrt_pos.mpr u.property
+    have hw_sq : ∀ u : S_sub, (w u) ^ 2 = π u.val := fun u ↦ Real.sq_sqrt u.property.le
+    have hsum_S : ∀ h : V → ℝ, (∀ v, π v = 0 → h v = 0) → (∑ v : V, h v) = ∑ u : S_sub, h u.val :=
       fun h hh ↦ by
         rw [← Finset.sum_subtype (Finset.univ.filter fun v : V ↦ 0 < π v) (by simp) h]; symm
         refine Finset.sum_subset (Finset.filter_subset _ _) fun v _ hv ↦ ?_
@@ -662,20 +675,22 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
       have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦
         mul_nonneg (hπ_nonneg x) (hAk.nonneg x v)).mp ((hstat_k' v).trans hv) u (Finset.mem_univ u)
       exact (mul_eq_zero.mp h0).resolve_left hu.ne'
-    let B : Matrix S_sub S_sub ℝ := Matrix.of fun u v ↦ w u * (A ^ k) u.1 v.1 * (w v)⁻¹
+    let B : Matrix S_sub S_sub ℝ := Matrix.of fun u v ↦ w u * (A ^ k) u.val v.val * (w v)⁻¹
     have hB_w : B *ᵥ w = w := by
       ext u; simp only [B, Matrix.mulVec, dotProduct, Matrix.of_apply]
       rw [Finset.sum_congr rfl fun v _ ↦ by rw [mul_assoc, inv_mul_cancel₀ (hw_pos v).ne', mul_one],
-        ← Finset.mul_sum, ← hsum_S (fun v ↦ (A ^ k) u.1 v) (fun v hv ↦ hnull_k u.1 v u.2 hv),
+        ← Finset.mul_sum, ← hsum_S (fun v ↦ (A ^ k) u.val v)
+            (fun v hv ↦ hnull_k u.val v u.property hv),
         hAk.row_sum, mul_one]
     have hBt_w : Bᵀ *ᵥ w = w := by
       ext v; simp only [B, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.of_apply]
       rw [Finset.sum_congr rfl fun u _ ↦ by
-          have : w u * (A ^ k) u.1 v.1 * (w v)⁻¹ * w u = (w v)⁻¹ * (π u.1 * (A ^ k) u.1 v.1) := by
+          have : w u * (A ^ k) u.val v.val * (w v)⁻¹ * w u =
+              (w v)⁻¹ * (π u.val * (A ^ k) u.val v.val) := by
             rw [← hw_sq u]; ring
           exact this,
-        ← Finset.mul_sum, ← hsum_S (fun u ↦ π u * (A ^ k) u v.1) (fun u hu ↦ by simp [hu]),
-        hstat_k' v.1, ← hw_sq v, sq, ← mul_assoc, inv_mul_cancel₀ (hw_pos v).ne', one_mul]
+        ← Finset.mul_sum, ← hsum_S (fun u ↦ π u * (A ^ k) u v.val) (fun u hu ↦ by simp [hu]),
+        hstat_k' v.val, ← hw_sq v, sq, ← mul_assoc, inv_mul_cancel₀ (hw_pos v).ne', one_mul]
     have hB_gap : ∀ x : S_sub → ℝ, dotProduct w x = 0 →
         dotProduct (B *ᵥ x) (B *ᵥ x) ≤
           meanZeroL2OpNorm (A ^ k) π ^ 2 * dotProduct x x := fun x hwx ↦ by
@@ -685,33 +700,34 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
         exact Finset.sum_congr rfl fun ⟨sv, hs⟩ _ ↦ by
           simp only [φ, hs, ↓reduceDIte, div_pow, hw_sq]; field_simp [hs.ne']
       have hφ_mean : l2Inner π φ (fun _ ↦ 1) = 0 := by
-        have hpt : ∀ u : S_sub, π u.1 * (φ u.1 * 1) = w u * x u := fun ⟨sv, hs⟩ ↦ by
+        have hpt : ∀ u : S_sub, π u.val * (φ u.val * 1) = w u * x u := fun ⟨sv, hs⟩ ↦ by
           simp only [φ, hs, ↓reduceDIte, mul_one]
           exact (congrArg (· * (x ⟨sv, hs⟩ / w ⟨sv, hs⟩)) (hw_sq ⟨sv, hs⟩).symm).trans
             (by field_simp [(hw_pos ⟨sv, hs⟩).ne'])
         rw [l2Inner_def, hsum_S _ (fun v hv ↦ by simp [hv])]
         simp_rw [hpt]
         exact hwx
-      have hAφ : ∀ u : S_sub, ((A ^ k) *ᵥ φ) u.1 = (B *ᵥ x) u / w u := fun u ↦ by
+      have hAφ : ∀ u : S_sub, ((A ^ k) *ᵥ φ) u.val = (B *ᵥ x) u / w u := fun u ↦ by
         simp only [Matrix.mulVec, dotProduct, B, Matrix.of_apply]
-        rw [hsum_S _ (fun v hv ↦ by rw [hnull_k u.1 v u.2 hv, zero_mul]), Finset.sum_div]
+        rw [hsum_S _ (fun v hv ↦ by rw [hnull_k u.val v u.property hv, zero_mul]), Finset.sum_div]
         exact Finset.sum_congr rfl fun ⟨tv, ht⟩ _ ↦ by
           simp only [φ, ht, ↓reduceDIte]; field_simp [(hw_pos u).ne', (hw_pos ⟨tv, ht⟩).ne']
       have hAφ_norm : (weightedL2Norm π ((A ^ k) *ᵥ φ)) ^ 2 =
           dotProduct (B *ᵥ x) (B *ᵥ x) := by
         rw [weightedL2Norm_sq hπ_nonneg, hsum_S _ (fun v hv ↦ by simp [hv])]
-        exact Finset.sum_congr rfl fun u _ ↦ by rw [hAφ u, div_pow, hw_sq]; field_simp [u.2.ne']
+        exact Finset.sum_congr rfl fun u _ ↦ by rw [hAφ u, div_pow, hw_sq]; field_simp
+            [u.property.ne']
       have hsq := pow_le_pow_left₀ (weightedL2Norm_nonneg _ _)
         (weightedL2Norm_mulVec_le_meanZeroL2OpNorm hAk hstat_k hπ_nonneg hφ_mean) 2
       rwa [mul_pow, hAφ_norm, hφ_norm] at hsq
-    let g_sub : Fin (L r + 1) → S_sub → ℝ := fun _ u ↦ g u.1
+    let g_sub : Fin (L r + 1) → S_sub → ℝ := fun _ u ↦ g u.val
     have hg_sub_mean : ∀ i, ∑ u : S_sub, (w u) ^ 2 * g_sub i u = 0 := fun _ ↦ by
       simp_rw [hw_sq, g_sub]
       rw [← hsum_S (fun v ↦ π v * g v) (fun v hv ↦ by simp [hv])]
       exact hg_mean
     have hσ_eq : (∑ _ : Fin (L r + 1), ∑ u : S_sub, (w u) ^ 2 * (g_sub 0 u) ^ 2) =
         (L r + 1 : ℝ) * V_g := by
-      have h1 : (∑ u : S_sub, (w u) ^ 2 * (g u.1) ^ 2) = V_g := by
+      have h1 : (∑ u : S_sub, (w u) ^ 2 * (g u.val) ^ 2) = V_g := by
         simp_rw [hw_sq]; rw [← hsum_S (fun v ↦ π v * (g v) ^ 2) (fun v hv ↦ by simp [hv])]
       simp [g_sub, h1]
     have hdot : dotProduct w (nonrevChainMatrix B (fun i u ↦ Real.exp (s * g_sub i u)) *ᵥ w) =
@@ -727,7 +743,7 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
           simp only [mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; ring
       rw [hdot1]
       let emb : (Fin (L r + 1) → S_sub) ↪ (Fin (L r + 1) → V) :=
-        ⟨fun q j ↦ (q j).1, fun _ _ h ↦ funext fun j ↦ Subtype.ext (congrFun h j)⟩
+        ⟨fun q j ↦ (q j).val, fun _ _ h ↦ funext fun j ↦ Subtype.ext (congrFun h j)⟩
       let F : (Fin (L r + 1) → V) → ℝ := fun q ↦
         (π (q 0) * ∏ j : Fin (L r), (A ^ k) (q j.castSucc) (q j.succ)) *
           Real.exp (s * ∑ j : Fin (L r + 1), g (q j))
@@ -738,7 +754,7 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
           hq (Finset.mem_map.mpr ⟨fun j ↦ ⟨q j, hall j⟩, Finset.mem_univ _, rfl⟩)
         push Not at hnot; obtain ⟨j₀, hj₀⟩ := hnot
         have hex : ∃ idx : ℕ, ∃ hidx : idx < L r + 1, π (q ⟨idx, hidx⟩) = 0 :=
-          ⟨j₀.1, j₀.2, le_antisymm hj₀ (hπ_nonneg _)⟩
+          ⟨j₀.val, j₀.isLt, le_antisymm hj₀ (hπ_nonneg _)⟩
         obtain ⟨hidx_lt, hidx_zero⟩ := Nat.find_spec hex
         generalize hidx_eq : Nat.find hex = idx at hidx_lt hidx_zero
         cases idx with
@@ -755,7 +771,7 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
             mul_zero, zero_mul]
       have hprod_B : ∀ (l : ℕ) (q : Fin (l + 1) → S_sub),
           (∏ j : Fin l, B (q j.castSucc) (q j.succ)) =
-          (∏ j : Fin l, (A ^ k) (q j.castSucc).1 (q j.succ).1) *
+          (∏ j : Fin l, (A ^ k) (q j.castSucc).val (q j.succ).val) *
             (w (q 0) * (w (q (Fin.last l)))⁻¹) := fun l ↦ by
         induction l with
         | zero => intro q; simp [mul_inv_cancel₀ (hw_pos (q 0)).ne']
@@ -767,15 +783,15 @@ private lemma nonrev_markov_mgf_bound_of_k [DecidableEq V]
       change _ = ∑ q : Fin (L r + 1) → V, F q
       rw [hsub]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      change _ = (π (q 0).1 * ∏ j : Fin (L r), (A ^ k) (q j.castSucc).1 (q j.succ).1) *
-        Real.exp (s * ∑ j : Fin (L r + 1), g (q j).1)
+      change _ = (π (q 0).val * ∏ j : Fin (L r), (A ^ k) (q j.castSucc).val (q j.succ).val) *
+        Real.exp (s * ∑ j : Fin (L r + 1), g (q j).val)
       dsimp only [g_sub]
       rw [hprod_B (L r) q, Finset.mul_sum, Real.exp_sum, ← hw_sq (q 0)]
       field_simp [(hw_pos (q (Fin.last (L r)))).ne']
     rw [← hdot]
     have habs := abstract_nonrev_mgf_bound hB_w hBt_w hw_norm
       (meanZeroL2OpNorm_nonneg (A ^ k) π) hlam_lt hB_gap g_sub hg_sub_mean
-      (fun _ u ↦ hg_bound u.1) hs_nonneg hM hs_t
+      (fun _ u ↦ hg_bound u.val) hs_nonneg hM hs_t
     rw [hσ_eq, ← mul_assoc (2 : ℝ)] at habs
     exact habs
   have hV_nonneg : 0 ≤ V_g := Finset.sum_nonneg fun v _ ↦ mul_nonneg (hπ_nonneg v) (sq_nonneg _)
@@ -879,7 +895,7 @@ private lemma nonrev_bernstein_upper_of_lt
             linarith
           · push Not at hall; obtain ⟨i₀, hi₀⟩ := hall
             have hex : ∃ idx : ℕ, ∃ hidx : idx < m + 1, π (p ⟨idx, hidx⟩) = 0 :=
-              ⟨i₀.1, i₀.2, le_antisymm hi₀ (hπ_nonneg _)⟩
+              ⟨i₀.val, i₀.isLt, le_antisymm hi₀ (hπ_nonneg _)⟩
             obtain ⟨hidx_lt, hidx_zero⟩ := Nat.find_spec hex
             generalize hidx_eq : Nat.find hex = idx at hidx_lt hidx_zero
             cases idx with
@@ -922,7 +938,7 @@ private lemma nonrev_bernstein_upper_of_lt
       exact lt_trans (mul_lt_mul_of_pos_left h5θM_lt hk_pos) h1
     let S_g : (ℕ → V) → ℝ := fun ω ↦ ∑ i : Fin (m + 1), g (ω i)
     have hS_meas : Measurable S_g := Finset.measurable_sum Finset.univ fun i _ ↦
-      (Measurable.of_discrete (f := g)).comp (measurable_pi_apply i.1)
+      (Measurable.of_discrete (f := g)).comp (measurable_pi_apply i.val)
     have hint_exp : Integrable (fun ω ↦ Real.exp (θ * S_g ω)) P := Integrable.of_bound
       (Real.measurable_exp.comp (measurable_const.mul hS_meas)).aestronglyMeasurable
       (Real.exp (θ * ((m + 1 : ℝ) * M))) (Filter.Eventually.of_forall fun ω ↦ by

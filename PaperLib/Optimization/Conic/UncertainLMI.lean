@@ -66,6 +66,11 @@ Nemirovski, *Robust Optimization*, Proposition 6.4.1), proved entirely under sta
 - `Matrix.exists_uncertainLinearLMI_witness_fin_two`,
   `Matrix.exists_uncertainLinearLMI_zero_R_sharpness_fin_two`:
   `Fin 2` non-vacuity and boundary sharpness witnesses.
+
+## References
+
+* Joshua Pilipovsky, Panagiotis Tsiotras, *Data-Driven Robust Covariance Control for Uncertain
+  Linear Systems*, arXiv:2312.05833 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

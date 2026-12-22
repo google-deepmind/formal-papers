@@ -26,6 +26,11 @@ and Cantor pairing/unpairing gadgets, and a compiler from all unary primitive re
 - `Minsky.succProgram`, `Minsky.succProgram_runsTo`, `Minsky.CounterProgram.exists_of_natPrimrec`,
   `Minsky.CounterMachine.compile_natPrimrec`: compilation of all unary primitive recursive
   functions into finite-state $k$-counter machines.
+
+## References
+
+* Qian Chen, Tenyo Takahashi, *Most Properties are Undecidable for Transitive Tense Logics*,
+  arXiv:2606.31863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -951,105 +956,105 @@ theorem succProgram_def : succProgram =
 
 /-- Correctness of `Minsky.succProgram`: from `[x, 0, 0]`, it reaches `[x, x + 1, 0]`. -/
 theorem succProgram_runsTo (x : ℕ) :
-    succProgram.toMachine.Reachable ⟨succProgram.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then x + 1 else 0⟩ := by
+    succProgram.toMachine.Reachable ⟨succProgram.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then x + 1 else 0⟩ := by
   refine CounterProgram.seq_reachable (CounterProgram.copyReg_reachable (k := 3) (src := 0)
     (dst := 1) (tmp := 2) (by decide) (by decide) (by decide) rfl) ?_
   simpa [-Fin.val_eq_zero_iff, show Function.update (Function.update
-    (fun i : Fin 3 ↦ if i.1 = 0 then x else 0) 1 x) 1 (x + 1) =
-    fun i : Fin 3 ↦ if i.1 = 0 then x else if i.1 = 1 then x + 1 else 0 by
+    (fun i : Fin 3 ↦ if i.val = 0 then x else 0) 1 x) 1 (x + 1) =
+    fun i : Fin 3 ↦ if i.val = 0 then x else if i.val = 1 then x + 1 else 0 by
     ext i; fin_cases i <;> rfl] using
     CounterProgram.inc1_reachable 3 1
-      (Function.update (fun i : Fin 3 ↦ if i.1 = 0 then x else 0) 1 x)
+      (Function.update (fun i : Fin 3 ↦ if i.val = 0 then x else 0) 1 x)
 
 private theorem castLE_inj {m n : ℕ} (h : m ≤ n) : Function.Injective (Fin.castLE h) :=
   fun _ _ hab ↦ Fin.ext (by simpa using congrArg Fin.val hab)
 
 private def padW {K W : ℕ} (v : Fin W → ℕ) (j : Fin K) : ℕ :=
-  if hj : j.1 < W then v ⟨j.1, hj⟩ else 0
+  if hj : j.val < W then v ⟨j.val, hj⟩ else 0
 
 private theorem padW_castLE {K W : ℕ} (h : W ≤ K) (v : Fin W → ℕ) (a : Fin W) :
-    padW v (Fin.castLE h a) = v a := by simp only [padW, Fin.val_castLE, a.2, ↓reduceDIte]
+    padW v (Fin.castLE h a) = v a := by simp only [padW, Fin.val_castLE, a.isLt, ↓reduceDIte]
 
-private theorem padW_hi {K W : ℕ} (v : Fin W → ℕ) {j : Fin K} (hj : W ≤ j.1) :
+private theorem padW_hi {K W : ℕ} (v : Fin W → ℕ) {j : Fin K} (hj : W ≤ j.val) :
     padW v j = 0 := by simp only [padW, Nat.not_lt.2 hj, ↓reduceDIte]
 
 private theorem padW_update {K W : ℕ} (h : W ≤ K) (v : Fin W → ℕ) (a : Fin W) (x : ℕ) :
     Function.update (padW v) (Fin.castLE h a) x = padW (Function.update v a x) := by
-  ext j; by_cases hj : j.1 < W
+  ext j; by_cases hj : j.val < W
   · simp only [padW, hj, ↓reduceDIte, Function.update_apply, Fin.ext_iff, Fin.val_castLE]
-  · rw [Function.update_of_ne (fun heq ↦ hj (by rw [heq]; exact a.2)),
+  · rw [Function.update_of_ne (fun heq ↦ hj (by rw [heq]; exact a.isLt)),
       padW_hi _ (Nat.not_lt.1 hj), padW_hi _ (Nat.not_lt.1 hj)]
 
 private def callMap {K kf : ℕ} (hK : 15 + kf ≤ K) (arg dst : Fin 15) (i : Fin kf) : Fin K :=
-  if _ : i.1 = 0 then ⟨arg.1, by omega⟩
-  else if _ : i.1 = 1 then ⟨dst.1, by omega⟩
-  else ⟨15 + (i.1 - 2), by omega⟩
+  if _ : i.val = 0 then ⟨arg.val, by omega⟩
+  else if _ : i.val = 1 then ⟨dst.val, by omega⟩
+  else ⟨15 + (i.val - 2), by omega⟩
 
 private theorem callMap_inj {K kf : ℕ} (hK : 15 + kf ≤ K) {arg dst : Fin 15} (hne : arg ≠ dst) :
     Function.Injective (callMap hK arg dst) := fun i j h ↦ by
-  by_cases hi0 : i.1 = 0 <;> by_cases hj0 : j.1 = 0
+  by_cases hi0 : i.val = 0 <;> by_cases hj0 : j.val = 0
   · exact Fin.ext (by omega)
-  · by_cases hj1 : j.1 = 1
+  · by_cases hj1 : j.val = 1
     · exfalso; apply hne; ext
       simpa [callMap, hi0, hj0, hj1] using congrArg Fin.val h
     · exfalso; have hj2 := congrArg Fin.val h
       simp only [callMap, hi0, ↓reduceDIte, hj0, hj1] at hj2
-      have := arg.2; omega
-  · by_cases hi1 : i.1 = 1
+      have := arg.isLt; omega
+  · by_cases hi1 : i.val = 1
     · exfalso; apply hne.symm; ext
       simpa [callMap, hi0, hi1, hj0] using congrArg Fin.val h
     · exfalso; have hi2 := congrArg Fin.val h
       simp only [callMap, hi0, hi1, hj0, ↓reduceDIte] at hi2
-      have := arg.2; omega
-  · by_cases hi1 : i.1 = 1 <;> by_cases hj1 : j.1 = 1
+      have := arg.isLt; omega
+  · by_cases hi1 : i.val = 1 <;> by_cases hj1 : j.val = 1
     · exact Fin.ext (by omega)
     · exfalso; have hj2 := congrArg Fin.val h
       simp only [callMap, hi1, hj0, hj1, Nat.one_ne_zero, ↓reduceDIte] at hj2
-      have := dst.2; omega
+      have := dst.isLt; omega
     · exfalso; have hi2 := congrArg Fin.val h
       simp only [callMap, hi0, hi1, hj1, Nat.one_ne_zero, ↓reduceDIte] at hi2
-      have := dst.2; omega
+      have := dst.isLt; omega
     · have hij := congrArg Fin.val h
       simp only [callMap, hi0, hi1, hj0, hj1, ↓reduceDIte] at hij
       exact Fin.ext (by omega)
 
 private theorem callMap_reachable {K kf mf : ℕ} (hK : 15 + kf ≤ K) (hk2 : 2 ≤ kf)
     {arg dst : Fin 15} (hne : arg ≠ dst) {P : CounterProgram kf (Fin mf)} {f : ℕ → ℕ}
-    (hP : ∀ x, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩)
+    (hP : ∀ x, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩)
     {regs : Fin 15 → ℕ} (hd0 : regs dst = 0) :
     (P.mapRegs (callMap hK arg dst)).toMachine.Reachable
       ⟨(P.mapRegs (callMap hK arg dst)).entry, padW regs⟩
       ⟨none, padW (Function.update regs dst (f (regs arg)))⟩ := by
   obtain ⟨out', ho1, ho2, hr⟩ := CounterProgram.mapRegs_reachable (callMap_inj hK hne)
     (R := padW regs) (by
-      rw [show padW regs ∘ callMap hK arg dst = fun i ↦ if i.1 = 0 then regs arg else 0 by
+      rw [show padW regs ∘ callMap hK arg dst = fun i ↦ if i.val = 0 then regs arg else 0 by
         ext i; dsimp only [Function.comp_apply, callMap]; split_ifs with h0 h1
-        · simp [padW, arg.2]
-        · simp [padW, hd0, dst.2]
+        · simp [padW, arg.isLt]
+        · simp [padW, hd0, dst.isLt]
         · simp [padW]]
       exact hP (regs arg))
   rwa [show out' = padW (Function.update regs dst (f (regs arg))) by
-    ext j; by_cases hj : j.1 < 15
-    · by_cases hj0 : j.1 = arg.1
+    ext j; by_cases hj : j.val < 15
+    · by_cases hj0 : j.val = arg.val
       · have hjc : j = callMap hK arg dst ⟨0, by omega⟩ := Fin.ext (by simp [callMap, hj0])
         rw [show out' j = regs arg by rw [hjc, ho1]; simp]
         simp only [padW, hj, ↓reduceDIte]
         rw [Function.update_of_ne (fun h ↦ hne (Fin.ext (by rw [← h, hj0])))]
         exact congrArg regs (Fin.ext hj0.symm)
-      · by_cases hj1 : j.1 = dst.1
+      · by_cases hj1 : j.val = dst.val
         · have hjc : j = callMap hK arg dst ⟨1, by omega⟩ := Fin.ext (by simp [callMap, hj1])
           rw [show out' j = f (regs arg) by rw [hjc, ho1]; simp]
           simp only [padW, hj, ↓reduceDIte]
-          rw [show (⟨j.1, hj⟩ : Fin 15) = dst from Fin.ext hj1, Function.update_self]
+          rw [show (⟨j.val, hj⟩ : Fin 15) = dst from Fin.ext hj1, Function.update_self]
         · have hnot : ∀ i : Fin kf, callMap hK arg dst i ≠ j := by
             intro i hi
-            have ha := arg.2; have hd := dst.2; have hv := congrArg Fin.val hi
+            have ha := arg.isLt; have hd := dst.isLt; have hv := congrArg Fin.val hi
             dsimp only [callMap] at hv
-            by_cases h0 : i.1 = 0
+            by_cases h0 : i.val = 0
             · simp only [h0, ↓reduceDIte] at hv; exact hj0 hv.symm
-            · by_cases h1 : i.1 = 1
+            · by_cases h1 : i.val = 1
               · simp only [h1, ↓reduceDIte] at hv; exact hj1 hv.symm
               · simp only [h0, h1, ↓reduceDIte] at hv; omega
           rw [ho2 j hnot]; simp only [padW, hj, ↓reduceDIte]
@@ -1058,8 +1063,8 @@ private theorem callMap_reachable {K kf mf : ℕ} (hK : 15 + kf ≤ K) (hk2 : 2 
       by_cases hex : ∃ i, callMap hK arg dst i = j
       · obtain ⟨i, rfl⟩ := hex; rw [ho1 i]; dsimp only [callMap] at hj
         split_ifs at hj with h0 h1
-        · exact absurd arg.2 hj
-        · exact absurd dst.2 hj
+        · exact absurd arg.isLt hj
+        · exact absurd dst.isLt hj
         · simp [h0, h1]
       · rw [ho2 j fun i hi ↦ hex ⟨i, hi⟩, padW_hi _ (Nat.not_lt.1 hj)]] at hr
 
@@ -1106,14 +1111,14 @@ private theorem mapRegs_castLE_reachable {K W k₀ : ℕ} {Q : Type*} (hK : W �
     ext j; by_cases hj : ∃ i, τ i = j
     · obtain ⟨i, rfl⟩ := hj; rw [ho1 i]; dsimp only [τ]
       rw [Function.comp_apply, padW_castLE, (hout (σ i)).1 i rfl]
-    · rw [ho2 j fun i hi ↦ hj ⟨i, hi⟩]; by_cases hjw : j.1 < W
-      · rw [show j = Fin.castLE hK ⟨j.1, hjw⟩ from rfl, padW_castLE, padW_castLE]
-        exact ((hout ⟨j.1, hjw⟩).2 fun i hi ↦ hj ⟨i, congrArg (Fin.castLE hK) hi⟩).symm
+    · rw [ho2 j fun i hi ↦ hj ⟨i, hi⟩]; by_cases hjw : j.val < W
+      · rw [show j = Fin.castLE hK ⟨j.val, hjw⟩ from rfl, padW_castLE, padW_castLE]
+        exact ((hout ⟨j.val, hjw⟩).2 fun i hi ↦ hj ⟨i, congrArg (Fin.castLE hK) hi⟩).symm
       · rw [padW_hi _ (Nat.not_lt.1 hjw), padW_hi _ (Nat.not_lt.1 hjw)]] at hr
 
 private theorem mapRegs_pair_reachable {K W : ℕ} (hK : W ≤ K) {σ : Fin 8 → Fin W}
     (hσ : Function.Injective σ) {regs : Fin W → ℕ}
-    (hz : ∀ i : Fin 8, 2 ≤ i.1 → regs (σ i) = 0) :
+    (hz : ∀ i : Fin 8, 2 ≤ i.val → regs (σ i) = 0) :
     (CounterProgram.pairProg.mapRegs (Fin.castLE hK ∘ σ)).toMachine.Reachable
       ⟨(CounterProgram.pairProg.mapRegs (Fin.castLE hK ∘ σ)).entry, padW regs⟩
       ⟨none, padW (Function.update regs (σ 2) (Nat.pair (regs (σ 0)) (regs (σ 1))))⟩ :=
@@ -1126,7 +1131,7 @@ private theorem mapRegs_pair_reachable {K W : ℕ} (hK : W ≤ K) {σ : Fin 8 �
 
 private theorem mapRegs_unpair_reachable {K W : ℕ} (hK : W ≤ K) {σ : Fin 11 → Fin W}
     (hσ : Function.Injective σ) {regs : Fin W → ℕ}
-    (hz : ∀ i : Fin 11, i.1 ≠ 0 → regs (σ i) = 0) :
+    (hz : ∀ i : Fin 11, i.val ≠ 0 → regs (σ i) = 0) :
     (CounterProgram.unpairProg.mapRegs (Fin.castLE hK ∘ σ)).toMachine.Reachable
       ⟨(CounterProgram.unpairProg.mapRegs (Fin.castLE hK ∘ σ)).entry, padW regs⟩
       ⟨none, padW (Function.update (Function.update regs (σ 1)
@@ -1140,29 +1145,29 @@ private theorem mapRegs_unpair_reachable {K W : ℕ} (hK : W ≤ K) {σ : Fin 11
       Function.update_of_ne (hne (1 : Fin 11)).symm]⟩
 
 private theorem padW_basis_eq {K W : ℕ} [NeZero W] (x : ℕ) :
-    (fun i : Fin K ↦ if i.1 = 0 then x else 0) =
-      padW (fun i : Fin W ↦ if i.1 = 0 then x else 0) := by
+    (fun i : Fin K ↦ if i.val = 0 then x else 0) =
+      padW (fun i : Fin W ↦ if i.val = 0 then x else 0) := by
   have hW : 0 < W := NeZero.pos W
-  ext j; by_cases hj : j.1 < W
+  ext j; by_cases hj : j.val < W
   · simp [padW, hj]
-  · simp [padW, hj, show j.1 ≠ 0 by omega]
+  · simp [padW, hj, show j.val ≠ 0 by omega]
 
 private theorem padW_out_eq {K W : ℕ} (h : 2 ≤ W) (x y : ℕ) :
-    (fun i : Fin K ↦ if i.1 = 0 then x else if i.1 = 1 then y else 0) =
-      padW (fun i : Fin W ↦ if i.1 = 0 then x else if i.1 = 1 then y else 0) := by
-  ext j; by_cases hj : j.1 < W
+    (fun i : Fin K ↦ if i.val = 0 then x else if i.val = 1 then y else 0) =
+      padW (fun i : Fin W ↦ if i.val = 0 then x else if i.val = 1 then y else 0) := by
+  ext j; by_cases hj : j.val < W
   · simp [padW, hj]
-  · simp [padW, hj, show j.1 ≠ 0 by omega, show j.1 ≠ 1 by omega]
+  · simp [padW, hj, show j.val ≠ 0 by omega, show j.val ≠ 1 by omega]
 
 private theorem prim_pair_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 ≤ kf) (hkg : 2 ≤ kg)
     {Pf : CounterProgram kf (Fin mf)} {Pg : CounterProgram kg (Fin mg)}
-    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩)
-    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then g x else 0⟩) :
+    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩)
+    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then g x else 0⟩) :
     ∃ (k m : ℕ) (_ : 2 ≤ k) (P : CounterProgram k (Fin m)),
-      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-        ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then Nat.pair (f x) (g x) else 0⟩ := by
+      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+        ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then Nat.pair (f x) (g x) else 0⟩ := by
   let K := 15 + max kf kg
   have hKf : 15 + kf ≤ K := by omega
   have hKg : 15 + kg ≤ K := by omega
@@ -1174,7 +1179,7 @@ private theorem prim_pair_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
       (CounterProgram.seq (CounterProgram.pairProg.mapRegs (Fin.castLE h15 ∘ σ))
         (CounterProgram.seq (CounterProgram.clearReg K (Fin.castLE h15 2))
           (CounterProgram.clearReg K (Fin.castLE h15 3))))), fun x ↦ ?_⟩
-  let r₀ : Fin 15 → ℕ := fun i ↦ if i.1 = 0 then x else 0
+  let r₀ : Fin 15 → ℕ := fun i ↦ if i.val = 0 then x else 0
   let r₁ := Function.update r₀ 2 (f x); let r₂ := Function.update r₁ 3 (g x)
   rw [padW_basis_eq (W := 15) x, padW_out_eq (W := 15) (by omega) x (Nat.pair (f x) (g x))]
   refine CounterProgram.seq_eq (padW r₁) (callMap_reachable hKf hkf (by decide) hPf rfl)
@@ -1188,13 +1193,13 @@ private theorem prim_pair_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
 
 private theorem prim_comp_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 ≤ kf) (hkg : 2 ≤ kg)
     {Pf : CounterProgram kf (Fin mf)} {Pg : CounterProgram kg (Fin mg)}
-    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩)
-    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then g x else 0⟩) :
+    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩)
+    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then g x else 0⟩) :
     ∃ (k m : ℕ) (_ : 2 ≤ k) (P : CounterProgram k (Fin m)),
-      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-        ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f (g x) else 0⟩ := by
+      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+        ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f (g x) else 0⟩ := by
   let K := 15 + max kf kg
   have hKf : 15 + kf ≤ K := by omega
   have hKg : 15 + kg ≤ K := by omega
@@ -1202,7 +1207,7 @@ private theorem prim_comp_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
   refine ⟨K, _, by omega, CounterProgram.seq (Pg.mapRegs (callMap hKg 0 2))
     (CounterProgram.seq (Pf.mapRegs (callMap hKf 2 1))
       (CounterProgram.clearReg K (Fin.castLE h15 2))), fun x ↦ ?_⟩
-  let r₀ : Fin 15 → ℕ := fun i ↦ if i.1 = 0 then x else 0; let r₁ := Function.update r₀ 2 (g x)
+  let r₀ : Fin 15 → ℕ := fun i ↦ if i.val = 0 then x else 0; let r₁ := Function.update r₀ 2 (g x)
   rw [padW_basis_eq (W := 15) x, padW_out_eq (W := 15) (by omega) x (f (g x))]
   refine CounterProgram.seq_eq (padW r₁) (callMap_reachable hKg hkg (by decide) hPg rfl)
     rfl <| CounterProgram.seq_reachable (callMap_reachable hKf hkf (by decide) hPf rfl) ?_
@@ -1211,13 +1216,13 @@ private theorem prim_comp_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
 
 private theorem prim_prec_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 ≤ kf) (hkg : 2 ≤ kg)
     {Pf : CounterProgram kf (Fin mf)} {Pg : CounterProgram kg (Fin mg)}
-    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩)
-    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then g x else 0⟩) :
+    (hPf : ∀ x, Pf.toMachine.Reachable ⟨Pf.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩)
+    (hPg : ∀ x, Pg.toMachine.Reachable ⟨Pg.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then g x else 0⟩) :
     ∃ (k m : ℕ) (_ : 2 ≤ k) (P : CounterProgram k (Fin m)),
-      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-        ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then
+      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+        ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then
           Nat.unpaired (fun z n ↦ n.rec (f z) fun y IH ↦ g (Nat.pair z (Nat.pair y IH))) x
         else 0⟩ := by
   let K := 15 + max kf kg
@@ -1248,7 +1253,7 @@ private theorem prim_prec_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
     Nat.rec (motive := fun _ ↦ ℕ) (f z) fun y IH ↦ g (Nat.pair z (Nat.pair y IH))
   let cfg (y c : ℕ) : Fin 15 → ℕ := ![x, rv y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, z, c, y]
   rw [padW_basis_eq (W := 15) x, padW_out_eq (W := 15) (by omega) x (rv n)]
-  let r₀ : Fin 15 → ℕ := fun i ↦ if i.1 = 0 then x else 0
+  let r₀ : Fin 15 → ℕ := fun i ↦ if i.val = 0 then x else 0
   refine CounterProgram.seq_eq (padW (Function.update (Function.update r₀ 12 z) 13 n))
     (mapRegs_unpair_reachable h15 hσu fun i hi ↦ by
       fin_cases i <;> first | exact absurd rfl hi | rfl)
@@ -1306,19 +1311,19 @@ private theorem prim_prec_aux {f g : ℕ → ℕ} {kf mf kg mg : ℕ} (hkf : 2 �
 and restoring all auxiliary registers `≥ 2` to `0`. -/
 theorem CounterProgram.exists_of_natPrimrec {f : ℕ → ℕ} (hf : Nat.Primrec f) :
     ∃ (k m : ℕ) (_ : 2 ≤ k) (P : CounterProgram k (Fin m)),
-      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-        ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩ := by
+      ∀ x : ℕ, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+        ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩ := by
   induction hf with
   | zero => exact ⟨2, _, le_rfl, noop 2, fun x ↦ by simpa using noop_reachable 2 _⟩
   | succ => exact ⟨3, _, by omega, succProgram, succProgram_runsTo⟩
   | left =>
     refine ⟨11, _, by omega, seq unpairProg (clearReg 11 2), fun x ↦ ?_⟩
-    rw [show (fun i : Fin 11 ↦ if i.1 = 0 then x else 0) = ![x, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] by
+    rw [show (fun i : Fin 11 ↦ if i.val = 0 then x else 0) = ![x, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] by
       ext i; fin_cases i <;> rfl]
     exact seq_reachable (unpairProg_reachable x) (reach_fin _ (clearReg_reachable 11 2 _))
   | right =>
     refine ⟨11, _, by omega, seq unpairProg (seq (clearReg 11 1) (moveAdd 11 2 1)), fun x ↦ ?_⟩
-    rw [show (fun i : Fin 11 ↦ if i.1 = 0 then x else 0) = ![x, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] by
+    rw [show (fun i : Fin 11 ↦ if i.val = 0 then x else 0) = ![x, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] by
       ext i; fin_cases i <;> rfl]
     exact seq_reachable (unpairProg_reachable x)
       (seq_reachable (clearReg_reachable 11 1 _)
@@ -1340,8 +1345,8 @@ theorem CounterMachine.compile_natPrimrec {f : ℕ → ℕ} (hf : Nat.Primrec f)
     ∃ (k : ℕ) (S : Type) (_ : Fintype S) (_ : DecidableEq S)
       (M : CounterMachine k S) (start halt : S) (_ : 2 ≤ k),
       M.trans halt = none ∧
-      ∀ x : ℕ, M.Reachable ⟨start, fun i ↦ if i.1 = 0 then x else 0⟩
-        ⟨halt, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩ := by
+      ∀ x : ℕ, M.Reachable ⟨start, fun i ↦ if i.val = 0 then x else 0⟩
+        ⟨halt, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩ := by
   obtain ⟨k, m, hk, P, hP⟩ := CounterProgram.exists_of_natPrimrec hf
   exact ⟨k, Fin (m + 1), inferInstance, inferInstance, P.toFinMachine,
     (finSuccEquiv m).symm P.entry, 0, hk, P.toFinMachine_trans_zero,

@@ -32,6 +32,11 @@ through `3`, and Bernstein's 1914 quantitative `Ω(n⁻¹)` lower bound on `E_{2
 * `Polynomial.one_div_twenty_mul_lt_of_bestUniformError_absIcc_le` and
   `Polynomial.one_div_twenty_mul_lt_of_forall_abs_sub_le`: degree-complexity lower bound
   `1 / (20 * ε) < n` whenever `0 < ε < 1 / 2` and `E_{2n}(|x|; [-1, 1]) ≤ ε`.
+
+## References
+
+* Lloyd N. Trefethen, *Spectacularly large expansion coefficients in M\"untz's theorem*,
+  arXiv:2208.04176 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,22 +48,22 @@ namespace ContinuousMap
 /-- The continuous absolute-value map `x ↦ |x|` on the symmetric compact interval
 `Set.Icc (-r) r`. -/
 def absRadiusIcc (r : ℝ) : C(Set.Icc (-r) r, ℝ) :=
-  ⟨fun x ↦ |x.1|, continuous_abs.comp continuous_subtype_val⟩
+  ⟨fun x ↦ |x.val|, continuous_abs.comp continuous_subtypeVal⟩
 
 /-- Definitional unfolding of `ContinuousMap.absRadiusIcc`. -/
 theorem absRadiusIcc_def (r : ℝ) :
-    absRadiusIcc r = ⟨fun x ↦ |x.1|, continuous_abs.comp continuous_subtype_val⟩ := by
+    absRadiusIcc r = ⟨fun x ↦ |x.val|, continuous_abs.comp continuous_subtypeVal⟩ := by
   rfl
 
 @[simp, grind =]
-theorem absRadiusIcc_apply (r : ℝ) (x : Set.Icc (-r) r) : absRadiusIcc r x = |x.1| := by
+theorem absRadiusIcc_apply (r : ℝ) (x : Set.Icc (-r) r) : absRadiusIcc r x = |x.val| := by
   rfl
 
 /-- On `Set.Icc (-r) r` with `0 ≤ r`, the uniform norm of `x ↦ |x|` equals `r`. -/
 theorem norm_absRadiusIcc {r : ℝ} (hr : 0 ≤ r) : ‖absRadiusIcc r‖ = r := by
   refine le_antisymm ((ContinuousMap.norm_le _ hr).mpr fun x ↦ ?_) ?_
   · rw [absRadiusIcc_apply, Real.norm_eq_abs, abs_abs]
-    exact abs_le.mpr x.2
+    exact abs_le.mpr x.property
   · have hmem : r ∈ Set.Icc (-r) r := ⟨by linarith, le_rfl⟩
     have hle := ContinuousMap.norm_coe_le_norm (absRadiusIcc r) ⟨r, hmem⟩
     simpa [Real.norm_eq_abs, abs_of_nonneg hr] using hle
@@ -72,7 +77,7 @@ theorem absIcc_def : absIcc = absRadiusIcc 1 := by
   rfl
 
 @[simp, grind =]
-theorem absIcc_apply (x : Set.Icc (-1 : ℝ) 1) : absIcc x = |x.1| := by
+theorem absIcc_apply (x : Set.Icc (-1 : ℝ) 1) : absIcc x = |x.val| := by
   rfl
 
 /-- The uniform norm of `ContinuousMap.absIcc` on `Set.Icc (-1 : ℝ) 1` is `1`. -/
@@ -118,18 +123,18 @@ theorem bestUniformError_absRadiusIcc {r : ℝ} (hr : 0 < r) (n : ℕ) :
     have hnonneg : 0 ≤ r * bestUniformError (-1) 1 n ContinuousMap.absIcc :=
       mul_nonneg hr.le (bestUniformError_nonneg (-1) 1 n _)
     refine (ContinuousMap.norm_le _ hnonneg).mpr fun x ↦ ?_
-    have hy_mem : r⁻¹ * x.1 ∈ Set.Icc (-1 : ℝ) 1 :=
-      ⟨(le_inv_mul_iff₀ hr).mpr (by linarith [x.2.1]),
-        (inv_mul_le_iff₀ hr).mpr (by linarith [x.2.2])⟩
-    let y : Set.Icc (-1 : ℝ) 1 := ⟨r⁻¹ * x.1, hy_mem⟩
-    have hx_eq : x.1 = r * y.1 := by simp [y, mul_inv_cancel_left₀ hr.ne']
+    have hy_mem : r⁻¹ * x.val ∈ Set.Icc (-1 : ℝ) 1 :=
+      ⟨(le_inv_mul_iff₀ hr).mpr (by linarith [x.property.1]),
+        (inv_mul_le_iff₀ hr).mpr (by linarith [x.property.2])⟩
+    let y : Set.Icc (-1 : ℝ) 1 := ⟨r⁻¹ * x.val, hy_mem⟩
+    have hx_eq : x.val = r * y.val := by simp [y, mul_inv_cancel_left₀ hr.ne']
     have hval : (ContinuousMap.absRadiusIcc r - q.toContinuousMapOn (Set.Icc (-r) r)) x =
         r * (ContinuousMap.absIcc - p.toContinuousMapOn (Set.Icc (-1) 1)) y := by
-      simp only [ContinuousMap.sub_apply, ContinuousMap.absRadiusIcc_apply,
+      simp only [sub_apply, ContinuousMap.absRadiusIcc_apply,
         ContinuousMap.absIcc_apply, Polynomial.toContinuousMapOn_apply,
         Polynomial.toContinuousMap_apply, q, Polynomial.eval_mul, Polynomial.eval_C,
         Polynomial.eval_comp, Polynomial.eval_X]
-      change |x.1| - r * p.eval y.1 = r * (|y.1| - p.eval y.1)
+      change |x.val| - r * p.eval y.val = r * (|y.val| - p.eval y.val)
       rw [hx_eq, abs_mul, abs_of_pos hr, mul_sub]
     rw [hval, norm_mul, Real.norm_of_nonneg hr.le, ← hperr]
     exact mul_le_mul_of_nonneg_left (ContinuousMap.norm_coe_le_norm _ y) hr.le
@@ -143,15 +148,16 @@ theorem bestUniformError_absRadiusIcc {r : ℝ} (hr : 0 < r) (n : ℕ) :
       have hnonneg : 0 ≤ r⁻¹ * bestUniformError (-r) r n (ContinuousMap.absRadiusIcc r) :=
         mul_nonneg (inv_nonneg.mpr hr.le) (bestUniformError_nonneg (-r) r n _)
       refine (ContinuousMap.norm_le _ hnonneg).mpr fun y ↦ ?_
-      let x : Set.Icc (-r) r := ⟨r * y.1, ⟨by nlinarith [y.2.1], by nlinarith [y.2.2]⟩⟩
-      have hy_eq : y.1 = r⁻¹ * x.1 := by simp [x, inv_mul_cancel_left₀ hr.ne']
+      let x : Set.Icc (-r) r :=
+          ⟨r * y.val, ⟨by nlinarith [y.property.1], by nlinarith [y.property.2]⟩⟩
+      have hy_eq : y.val = r⁻¹ * x.val := by simp [x, inv_mul_cancel_left₀ hr.ne']
       have hval : (ContinuousMap.absIcc - p.toContinuousMapOn (Set.Icc (-1) 1)) y =
           r⁻¹ * (ContinuousMap.absRadiusIcc r - q.toContinuousMapOn (Set.Icc (-r) r)) x := by
-        simp only [ContinuousMap.sub_apply, ContinuousMap.absRadiusIcc_apply,
+        simp only [sub_apply, ContinuousMap.absRadiusIcc_apply,
           ContinuousMap.absIcc_apply, Polynomial.toContinuousMapOn_apply,
           Polynomial.toContinuousMap_apply, p, Polynomial.eval_mul, Polynomial.eval_C,
           Polynomial.eval_comp, Polynomial.eval_X]
-        change |y.1| - r⁻¹ * q.eval x.1 = r⁻¹ * (|x.1| - q.eval x.1)
+        change |y.val| - r⁻¹ * q.eval x.val = r⁻¹ * (|x.val| - q.eval x.val)
         rw [hy_eq, abs_mul, abs_of_pos (inv_pos.mpr hr), mul_sub]
       rw [hval, norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), ← hqerr]
       exact mul_le_mul_of_nonneg_left (ContinuousMap.norm_coe_le_norm _ x) (inv_nonneg.mpr hr.le)
@@ -236,16 +242,16 @@ private lemma evenSymm_eval_eq_sum {n : ℕ} {p : ℝ[X]} (hp : p ∈ Polynomial
 
 private lemma norm_sub_evenSymm_le {f : C(Set.Icc (-1 : ℝ) 1, ℝ)}
     (hf : ∀ x : Set.Icc (-1 : ℝ) 1,
-      f ⟨-x.1, ⟨by linarith [x.2.2], by linarith [x.2.1]⟩⟩ = f x)
+      f ⟨-x.val, ⟨by linarith [x.property.2], by linarith [x.property.1]⟩⟩ = f x)
     (p : ℝ[X]) :
     ‖f - (evenSymm p).toContinuousMapOn (Set.Icc (-1) 1)‖ ≤
       ‖f - p.toContinuousMapOn (Set.Icc (-1) 1)‖ := by
   refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  let nx : Set.Icc (-1 : ℝ) 1 := ⟨-x.1, ⟨by linarith [x.2.2], by linarith [x.2.1]⟩⟩
+  let nx : Set.Icc (-1 : ℝ) 1 := ⟨-x.val, ⟨by linarith [x.property.2], by linarith [x.property.1]⟩⟩
   have hdecomp : (f - (evenSymm p).toContinuousMapOn (Set.Icc (-1) 1)) x =
       ((f - p.toContinuousMapOn (Set.Icc (-1) 1)) x +
         (f - p.toContinuousMapOn (Set.Icc (-1) 1)) nx) / 2 := by
-    simp only [ContinuousMap.sub_apply, Polynomial.toContinuousMapOn_apply,
+    simp only [sub_apply, Polynomial.toContinuousMapOn_apply,
       Polynomial.toContinuousMap_apply, evenSymm_eval, nx]
     rw [hf x]
     ring
@@ -261,7 +267,7 @@ private lemma norm_sub_evenSymm_le {f : C(Set.Icc (-1 : ℝ) 1, ℝ)}
 degrees `2 * n + 1` and `2 * n` coincide. -/
 theorem bestUniformError_neg_one_one_two_mul_add_one_of_even {f : C(Set.Icc (-1 : ℝ) 1, ℝ)}
     (hf : ∀ x : Set.Icc (-1 : ℝ) 1,
-      f ⟨-x.1, ⟨by linarith [x.2.2], by linarith [x.2.1]⟩⟩ = f x)
+      f ⟨-x.val, ⟨by linarith [x.property.2], by linarith [x.property.1]⟩⟩ = f x)
     (n : ℕ) :
     bestUniformError (-1) 1 (2 * n + 1) f = bestUniformError (-1) 1 (2 * n) f := by
   refine le_antisymm (bestUniformError_anti (-1) 1 (Nat.le_succ (2 * n)) f) ?_
@@ -287,14 +293,14 @@ theorem norm_absIcc_sub_C_one_div_two :
     ‖ContinuousMap.absIcc - (Polynomial.C (1 / 2 : ℝ)).toContinuousMapOn (Set.Icc (-1) 1)‖ =
       1 / 2 := by
   refine le_antisymm ((ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_) ?_
-  · simp only [ContinuousMap.sub_apply, ContinuousMap.absIcc_apply,
+  · simp only [sub_apply, ContinuousMap.absIcc_apply,
       Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Polynomial.eval_C,
       Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [abs_le.mpr x.2, abs_nonneg x.1]
+    constructor <;> linarith [abs_le.mpr x.property, abs_nonneg x.val]
   · have hle := ContinuousMap.norm_coe_le_norm
       (ContinuousMap.absIcc - (Polynomial.C (1 / 2 : ℝ)).toContinuousMapOn (Set.Icc (-1) 1))
       ⟨1, by norm_num⟩
-    simp only [ContinuousMap.sub_apply, ContinuousMap.absIcc_apply,
+    simp only [sub_apply, ContinuousMap.absIcc_apply,
       Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Polynomial.eval_C,
       Real.norm_eq_abs] at hle
     norm_num at hle
@@ -347,18 +353,18 @@ theorem norm_absIcc_sub_quad :
         (Polynomial.C (1 / 8 : ℝ) + Polynomial.X ^ 2).toContinuousMapOn (Set.Icc (-1) 1)‖ =
       1 / 8 := by
   refine le_antisymm ((ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_) ?_
-  · simp only [ContinuousMap.sub_apply, ContinuousMap.absIcc_apply,
+  · simp only [sub_apply, ContinuousMap.absIcc_apply,
       Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Polynomial.eval_add,
       Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Real.norm_eq_abs]
-    have hsq_id : |x.1| - (1 / 8 + x.1 ^ 2) = 1 / 8 - (|x.1| - 1 / 2) ^ 2 := by
-      nlinarith [sq_abs x.1]
+    have hsq_id : |x.val| - (1 / 8 + x.val ^ 2) = 1 / 8 - (|x.val| - 1 / 2) ^ 2 := by
+      nlinarith [sq_abs x.val]
     rw [hsq_id, abs_le]
-    constructor <;> nlinarith [abs_le.mpr x.2, abs_nonneg x.1]
+    constructor <;> nlinarith [abs_le.mpr x.property, abs_nonneg x.val]
   · have hle := ContinuousMap.norm_coe_le_norm
       (ContinuousMap.absIcc -
         (Polynomial.C (1 / 8 : ℝ) + Polynomial.X ^ 2).toContinuousMapOn (Set.Icc (-1) 1))
       ⟨0, by norm_num⟩
-    simp only [ContinuousMap.sub_apply, ContinuousMap.absIcc_apply,
+    simp only [sub_apply, ContinuousMap.absIcc_apply,
       Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Polynomial.eval_add,
       Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Real.norm_eq_abs] at hle
     norm_num at hle
@@ -1052,7 +1058,7 @@ private lemma integral_sin_mul_shiftedFejer_le (n M : ℕ) :
           have h1 := ContinuousMap.norm_coe_le_norm
             (ContinuousMap.absIcc - q.toContinuousMapOn (Set.Icc (-1) 1))
             ⟨Real.sin φ, hsin_mem⟩
-          rw [ContinuousMap.sub_apply, ContinuousMap.absIcc_apply,
+          rw [sub_apply, ContinuousMap.absIcc_apply,
             Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
             Real.norm_eq_abs, abs_of_nonneg hsin_nonneg] at h1
           exact h1.trans hq_norm
@@ -1359,7 +1365,7 @@ theorem one_div_twenty_mul_lt_of_forall_abs_sub_le {n : ℕ} {ε : ℝ} {p : ℝ
   refine one_div_twenty_mul_lt_of_bestUniformError_absIcc_le hε0 hε ?_
   refine (bestUniformError_le_of_mem_degreeLE _ hp).trans ?_
   refine (ContinuousMap.norm_le _ hε0.le).mpr fun x ↦ ?_
-  simpa [Real.norm_eq_abs] using herr x.1 x.2
+  simpa [Real.norm_eq_abs] using herr x.val x.property
 
 end Polynomial
 end

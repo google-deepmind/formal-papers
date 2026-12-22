@@ -107,8 +107,8 @@ lemma moduleCoeff_moduleMonomial_of_ne {p q : (σ →₀ ℕ) × ι} (h : p ≠ 
   classical
   rw [moduleCoeff_def, moduleMonomial_def, single_apply]
   split_ifs with h2
-  · have h1 : p.1 ≠ q.1 := fun h1 ↦ h (Prod.ext h1 h2)
-    rw [coeff_monomial, ite_eq_right_iff]; exact fun h1' ↦ False.elim (h1 h1')
+  · have h1 : p.1 ≠ q.1 := fun h1 ↦ h (Prod.ext h1 h2.symm)
+    rw [coeff_monomial, ite_eq_right_iff]; exact fun h1' ↦ False.elim (h1 h1'.symm)
   · simp
 
 /-- The coefficient of `monomial γ a • f` at the shifted index `(p.1 + γ, p.2)` equals
@@ -116,7 +116,7 @@ lemma moduleCoeff_moduleMonomial_of_ne {p q : (σ →₀ ℕ) × ι} (h : p ≠ 
 lemma moduleCoeff_monomial_smul_add (γ : σ →₀ ℕ) (a : R) (f : ι →₀ MvPolynomial σ R)
     (p : (σ →₀ ℕ) × ι) :
     moduleCoeff (monomial γ a • f) (p.1 + γ, p.2) = a * moduleCoeff f p := by
-  rw [moduleCoeff_def, Finsupp.smul_apply, smul_eq_mul, add_comm p.1 γ, coeff_monomial_mul,
+  rw [moduleCoeff_def, smul_apply, smul_eq_mul, add_comm p.1 γ, coeff_monomial_mul,
     moduleCoeff_def]
 
 /-- Extensionality of elements in `ι →₀ MvPolynomial σ R` via `MonomialOrder.moduleCoeff`. -/
@@ -164,7 +164,7 @@ lemma notMem_moduleSupport_iff {f : ι →₀ MvPolynomial σ R} {p : (σ →₀
 
 /-- The module support of `f` is nonempty if and only if `f ≠ 0`. -/
 @[simp] theorem moduleSupport_nonempty {f : ι →₀ MvPolynomial σ R} : (moduleSupport f).Nonempty ↔ f
-    ≠ 0 := Finset.nonempty_iff_ne_empty.trans moduleSupport_eq_empty.not
+    ≠ 0 := Finset.ne_empty_iff_nonempty.symm.trans moduleSupport_eq_empty.not
 
 /-- The module support of `moduleMonomial p c` is contained in `{p}`. -/
 lemma moduleSupport_moduleMonomial_subset (p : (σ →₀ ℕ) × ι) (c : R) :
@@ -665,7 +665,7 @@ lemma moduleSVector_mem_submodule {M : Submodule (MvPolynomial σ R) (ι →₀ 
   · rw [moduleSVector_of_ne hf0 hg0 hu]; exact M.zero_mem
 
 private lemma add_tsub_sup (a b : σ →₀ ℕ) : a + (b - a) = a ⊔ b := by
-  ext x; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.sup_apply]; omega
+  ext x; simp only [add_apply, Finsupp.tsub_apply, Finsupp.sup_apply]; omega
 
 /-- Strict degree drop `< μ (α_f ⊔ α_g, u_f)` of `moduleSVector μ f g` on matching components. -/
 theorem moduleWithBotDegree_moduleSVector_lt (hμ : IsModuleMonomialOrder μ) {f g : ι →₀

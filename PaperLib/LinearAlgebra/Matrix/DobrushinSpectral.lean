@@ -59,6 +59,12 @@ row-stochastic matrices (`Matrix.rowStochastic`):
   `Matrix.one_sub_dobrushinCoeff_le_one_sub_sSup_subdominant_eigenvalue_norm`
 * `Matrix.subdominant_eigenvalue_lt_dobrushinCoeff_fin_three_witness`,
   `Matrix.subdominant_eigenvalue_eq_dobrushinCoeff_fin_two_witness`
+
+## References
+
+* Przemysław Rola, *An equality condition for the Dobrushin bound on attention rollout and how
+  often it holds in trained transformers*, arXiv:2610.05558 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -223,7 +229,7 @@ theorem dobrushinCoeff_eq_zero_iff_rank_eq_one {P : Matrix ι ι ℝ} (hP : P �
       simp [hp0] at hsum
     have hpos : 0 < P.rank := by
       refine Nat.pos_of_ne_zero fun hr ↦ hne0 ?_
-      rw [rank_eq_finrank_span_row] at hr
+      rw [← finrank_span_range_row] at hr
       ext i j
       have hspan : Submodule.span ℝ (Set.range P.row) = ⊥ :=
         Submodule.finrank_eq_zero.mp hr
@@ -233,7 +239,7 @@ theorem dobrushinCoeff_eq_zero_iff_rank_eq_one {P : Matrix ι ι ℝ} (hP : P �
       simpa using congrFun hmem j
     omega
   · intro hrank
-    rw [rank_eq_finrank_span_row] at hrank
+    rw [← finrank_span_range_row] at hrank
     obtain ⟨i₀⟩ := ‹Nonempty ι›
     have hrow0 : P.row i₀ ≠ 0 := by
       intro h0
@@ -508,9 +514,9 @@ theorem one_le_dobrushinCoeff_of_two_le_rootMultiplicity {P : Matrix ι ι ℝ}
   have hQR : Q * R = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl ι)).mp hRQ
   let e : {a : ι // a = i₀} ⊕ {a : ι // a ≠ i₀} ≃ ι := Equiv.sumCompl (· = i₀)
   let M₁₂ : Matrix {a : ι // a = i₀} {a : ι // a ≠ i₀} ℝ :=
-    Matrix.of fun _ j ↦ P i₀ j.1
+    Matrix.of fun _ j ↦ P i₀ j.val
   let B : Matrix {a : ι // a ≠ i₀} {a : ι // a ≠ i₀} ℝ :=
-    Matrix.of fun i j ↦ P i.1 j.1 - P i₀ j.1
+    Matrix.of fun i j ↦ P i.val j.val - P i₀ j.val
   have hre : Matrix.reindex e.symm e.symm (R * P * Q) =
       Matrix.fromBlocks (1 : Matrix {a : ι // a = i₀} {a : ι // a = i₀} ℝ) M₁₂ 0 B := by
     ext a b
@@ -575,7 +581,7 @@ theorem one_le_dobrushinCoeff_of_two_le_rootMultiplicity {P : Matrix ι ι ℝ}
           (Finset.mem_univ i₀), h0, zero_add]
         refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ by simpa using h)
-          (fun y _ ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun y _ ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ _⟩, rfl⟩)
           fun x hx ↦ ?_
         have hxi : x ≠ i₀ := (Finset.mem_erase.mp hx).1
         simp only [w, hxi, ↓reduceDIte]
@@ -602,14 +608,14 @@ theorem one_le_dobrushinCoeff_of_two_le_rootMultiplicity {P : Matrix ι ι ℝ}
       simp only [mulVec, dotProduct, map_apply, ← Complex.ofReal_mul, ← Complex.ofReal_sum]
       simpa [mulVec, dotProduct] using congrArg Complex.ofReal hi
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hu_ne
-    have hne : (w j.1 : ℂ) ≠ (w i₀ : ℂ) := by
+    have hne : (w j.val : ℂ) ≠ (w i₀ : ℂ) := by
       intro heq
-      have hre : w j.1 = w i₀ := Complex.ofReal_injective heq
-      have h1 : w j.1 = u j := by simp [w, j.2]
+      have hre : w j.val = w i₀ := Complex.ofReal_injective heq
+      have h1 : w j.val = u j := by simp [w, j.property]
       have h2 : w i₀ = 0 := by simp [w]
       rw [h1, h2] at hre
       exact hj hre
-    simpa using norm_le_dobrushinCoeff_of_mulVec_eq_smul hP ⟨j.1, i₀, hne⟩ heig_c
+    simpa using norm_le_dobrushinCoeff_of_mulVec_eq_smul hP ⟨j.val, i₀, hne⟩ heig_c
   · obtain ⟨kmax, _, hkmax⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty w
     have hge_w (j : ι) : w j ≤ w kmax := hkmax ▸ Finset.le_sup' w (Finset.mem_univ j)
     have hP_le : (P *ᵥ w) kmax ≤ w kmax := by

@@ -49,6 +49,11 @@ potentials under standard Lean axioms.
   `ProbabilityTheory.integral_empiricalFiniteMeasure_pi`,
   `ProbabilityTheory.integral_sq_empiricalFiniteMeasure_sub_pi_le`,
   `ProbabilityTheory.integral_feynmanKacParticleUnnorm_eq`.
+
+## References
+
+* Rubén Aylwin, José Pinto, *A Multilevel Interacting Particle System Method for the estimation
+  of Failure Probabilities*, arXiv:2608.27275 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,21 +330,21 @@ end ParticleStepKernel
 /-- Multilevel particle trajectory space $\Omega_{N, L} = \prod_{p=0}^L E_p^{N_p}$ up to horizon
 $L$. -/
 abbrev FeynmanKacParticleTraj (E : ℕ → Type u) (N : ℕ → ℕ) (L : ℕ) : Type u :=
-  ∀ p : Fin (L + 1), Fin (N p.1) → E p.1
+  ∀ p : Fin (L + 1), Fin (N p.val) → E p.val
 
 /-- Prefix coordinate restriction $\pi_{K, L} : \Omega_{N, L} \to \Omega_{N, K}$ for $K \le L$. -/
 noncomputable def feynmanKacParticlePrefix {E : ℕ → Type u} {N : ℕ → ℕ} {K L : ℕ} (hKL : K ≤ L)
     (ω : FeynmanKacParticleTraj E N L) : FeynmanKacParticleTraj E N K :=
-  fun p ↦ ω ⟨p.1, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.2).trans hKL)⟩
+  fun p ↦ ω ⟨p.val, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.isLt).trans hKL)⟩
 
 lemma feynmanKacParticlePrefix_def {E : ℕ → Type u} {N : ℕ → ℕ} {K L : ℕ} (hKL : K ≤ L) :
     feynmanKacParticlePrefix (E := E) (N := N) hKL =
-      fun ω p ↦ ω ⟨p.1, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.2).trans hKL)⟩ := (rfl)
+      fun ω p ↦ ω ⟨p.val, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.isLt).trans hKL)⟩ := (rfl)
 
 @[simp, grind =] lemma feynmanKacParticlePrefix_apply {E : ℕ → Type u} {N : ℕ → ℕ} {K L : ℕ}
     (hKL : K ≤ L) (ω : FeynmanKacParticleTraj E N L) (p : Fin (K + 1)) :
     feynmanKacParticlePrefix hKL ω p =
-      ω ⟨p.1, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.2).trans hKL)⟩ := (rfl)
+      ω ⟨p.val, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.isLt).trans hKL)⟩ := (rfl)
 
 @[simp, grind =] lemma feynmanKacParticlePrefix_rfl {E : ℕ → Type u} {N : ℕ → ℕ} {L : ℕ}
     (ω : FeynmanKacParticleTraj E N L) : feynmanKacParticlePrefix le_rfl ω = ω := (rfl)
@@ -350,7 +355,7 @@ variable {E : ℕ → Type u} [∀ t, MeasurableSpace (E t)]
 /-- Canonical measurable equivalence between $E_0^{N_0}$ and $\Omega_{N, 0}$. -/
 noncomputable def feynmanKacParticleZeroEquiv (E : ℕ → Type u) [∀ t, MeasurableSpace (E t)]
     (N : ℕ → ℕ) : (Fin (N 0) → E 0) ≃ᵐ FeynmanKacParticleTraj E N 0 :=
-  (MeasurableEquiv.piUnique (fun p : Fin 1 ↦ Fin (N p.1) → E p.1)).symm
+  (MeasurableEquiv.piUnique (fun p : Fin 1 ↦ Fin (N p.val) → E p.val)).symm
 
 @[simp, grind =] lemma feynmanKacParticleZeroEquiv_apply {N : ℕ → ℕ} (x : Fin (N 0) → E 0)
     (p : Fin 1) : feynmanKacParticleZeroEquiv E N x p = Subsingleton.elim (0 : Fin 1) p ▸ x := by
@@ -371,7 +376,7 @@ noncomputable def feynmanKacParticleSnocEquiv (E : ℕ → Type u) [∀ t, Measu
     (FeynmanKacParticleTraj E N L × (Fin (N (L + 1)) → E (L + 1))) ≃ᵐ
       FeynmanKacParticleTraj E N (L + 1) where
   toEquiv := (Equiv.prodComm _ _).trans
-    (Fin.snocEquiv (fun p : Fin (L + 2) ↦ Fin (N p.1) → E p.1))
+    (Fin.snocEquiv (fun p : Fin (L + 2) ↦ Fin (N p.val) → E p.val))
   measurable_toFun := measurable_pi_iff.mpr fun p ↦ p.lastCases
     (by simpa [Fin.snocEquiv] using measurable_snd)
     (fun i ↦ by
@@ -412,7 +417,8 @@ noncomputable def feynmanKacParticleSnocEquiv (E : ℕ → Type u) [∀ t, Measu
 private lemma measurable_feynmanKacParticlePrefix {N : ℕ → ℕ} {K L : ℕ} (hKL : K ≤ L) :
     Measurable (feynmanKacParticlePrefix (E := E) (N := N) hKL) :=
   measurable_pi_iff.mpr fun p : Fin (K + 1) ↦
-    measurable_pi_apply (⟨p.1, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.2).trans hKL)⟩ : Fin (L + 1))
+    measurable_pi_apply (⟨p.val, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.isLt).trans hKL)⟩ : Fin
+        (L + 1))
 
 /-- Law $\mathbb{P}_{N, L}$ of the variable-sample-size Feynman–Kac particle system up to horizon
 $L$, using fallback measure $\eta_0 M_{0, t+1}$ on particle extinction. -/
@@ -533,46 +539,49 @@ end ParticleMeasureProps
 
 /-- Empirical particle measure $\eta_p^N(\omega)$ at level $p$ of trajectory $\omega$. -/
 noncomputable def feynmanKacParticleEmpMeasure {N : ℕ → ℕ} {L : ℕ}
-    (ω : FeynmanKacParticleTraj E N L) (p : Fin (L + 1)) : Measure (E p.1) :=
-  (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.1))
+    (ω : FeynmanKacParticleTraj E N L) (p : Fin (L + 1)) : Measure (E p.val) :=
+  (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.val))
 
 lemma feynmanKacParticleEmpMeasure_def {N : ℕ → ℕ} {L : ℕ} :
     feynmanKacParticleEmpMeasure (E := E) (N := N) (L := L) =
       fun (ω : FeynmanKacParticleTraj E N L) (p : Fin (L + 1)) ↦
-        (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.1)) := (rfl)
+        (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.val)) := (rfl)
 
 @[simp, grind =] lemma feynmanKacParticleEmpMeasure_apply {N : ℕ → ℕ} {L : ℕ}
     (ω : FeynmanKacParticleTraj E N L) (p : Fin (L + 1)) :
     feynmanKacParticleEmpMeasure ω p =
-      (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.1)) := (rfl)
+      (TauCeti.Probability.empiricalFiniteMeasure (ω p) : Measure (E p.val)) := (rfl)
 
 /-- Prefix invariance of `feynmanKacParticleEmpMeasure`. -/
 theorem feynmanKacParticleEmpMeasure_prefix {N : ℕ → ℕ} {K L : ℕ} (hKL : K ≤ L)
     (ω : FeynmanKacParticleTraj E N L) (p : Fin (K + 1)) :
     feynmanKacParticleEmpMeasure (feynmanKacParticlePrefix hKL ω) p =
       feynmanKacParticleEmpMeasure ω
-        ⟨p.1, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.2).trans hKL)⟩ := (rfl)
+        ⟨p.val, Nat.lt_succ_of_le ((Nat.le_of_lt_succ p.isLt).trans hKL)⟩ := (rfl)
 
 /-- Unnormalized empirical Feynman–Kac estimator
 $\gamma_\ell^N(\omega)(f) = \eta_\ell^N(\omega)(f) \prod_{p < \ell} \eta_p^N(\omega)(G_p)$. -/
 noncomputable def feynmanKacParticleUnnorm (G : ∀ t, E t → ℝ) {N : ℕ → ℕ} {L : ℕ}
-    (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.1 → ℝ) : ℝ :=
+    (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.val → ℝ) : ℝ :=
   measureEval (feynmanKacParticleEmpMeasure ω ℓ) f *
-    ∏ p : Fin ℓ.1, measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1)
+    ∏ p : Fin ℓ.val, measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩)
+        (G p.val)
 
 lemma feynmanKacParticleUnnorm_def (G : ∀ t, E t → ℝ) {N : ℕ → ℕ} {L : ℕ} :
     feynmanKacParticleUnnorm (E := E) G (N := N) (L := L) =
-      fun (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.1 → ℝ) ↦
+      fun (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.val → ℝ) ↦
         measureEval (feynmanKacParticleEmpMeasure ω ℓ) f *
-          ∏ p : Fin ℓ.1,
-            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1) := (rfl)
+          ∏ p : Fin ℓ.val,
+            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩)
+                (G p.val) := (rfl)
 
 @[simp, grind =] lemma feynmanKacParticleUnnorm_apply (G : ∀ t, E t → ℝ) {N : ℕ → ℕ} {L : ℕ}
-    (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.1 → ℝ) :
+    (ω : FeynmanKacParticleTraj E N L) (ℓ : Fin (L + 1)) (f : E ℓ.val → ℝ) :
     feynmanKacParticleUnnorm G ω ℓ f =
       measureEval (feynmanKacParticleEmpMeasure ω ℓ) f *
-        ∏ p : Fin ℓ.1,
-          measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1) := (rfl)
+        ∏ p : Fin ℓ.val,
+          measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩) (G p.val) :=
+              (rfl)
 
 /-- Compatibility of `feynmanKacParticleUnnorm` with `feynmanKacParticlePrefix`. -/
 theorem feynmanKacParticleUnnorm_prefix (G : ∀ t, E t → ℝ) {N : ℕ → ℕ} {ℓ L : ℕ} (hℓL : ℓ ≤ L)
@@ -940,12 +949,12 @@ variable {E : ℕ → Type u} [∀ t, MeasurableSpace (E t)]
   {η₀ : Measure (E 0)} {M : ∀ t, Kernel (E t) (E (t + 1))} {G : ∀ t, E t → ℝ} {N : ℕ → ℕ}
 
 private lemma isBoundedMeasurable_empMeasureEval {L : ℕ} (p : Fin (L + 1))
-    {h : E p.1 → ℝ} (hh : IsBoundedMeasurable h) :
+    {h : E p.val → ℝ} (hh : IsBoundedMeasurable h) :
     IsBoundedMeasurable (fun ω : FeynmanKacParticleTraj E N L ↦
       measureEval (feynmanKacParticleEmpMeasure ω p) h) := by
   simp_rw [feynmanKacParticleEmpMeasure_apply, measureEval_empiricalFiniteMeasure hh.measurable]
   rcases hh.exists_abs_le with ⟨B, hB⟩
-  have hterm : ∀ i : Fin (N p.1),
+  have hterm : ∀ i : Fin (N p.val),
       IsBoundedMeasurable (fun ω : FeynmanKacParticleTraj E N L ↦ h (ω p i)) := fun i ↦
     ⟨hh.measurable.comp ((measurable_pi_apply i).comp (measurable_pi_apply p)), B,
       fun ω ↦ hB (ω p i)⟩
@@ -954,28 +963,30 @@ private lemma isBoundedMeasurable_empMeasureEval {L : ℕ} (p : Fin (L + 1))
 /-- Bounded measurability of the unnormalized empirical Feynman–Kac estimator $\gamma_\ell^N(f)$ on
 $\Omega_{N, L}$. -/
 theorem isBoundedMeasurable_feynmanKacParticleUnnorm (hG_bm : ∀ t, IsBoundedMeasurable (G t))
-    {L : ℕ} (ℓ : Fin (L + 1)) {f : E ℓ.1 → ℝ} (hf : IsBoundedMeasurable f) :
+    {L : ℕ} (ℓ : Fin (L + 1)) {f : E ℓ.val → ℝ} (hf : IsBoundedMeasurable f) :
     IsBoundedMeasurable
       (fun ω : FeynmanKacParticleTraj E N L ↦ feynmanKacParticleUnnorm G ω ℓ f) := by
-  have hprod : ∀ s : Finset (Fin ℓ.1),
+  have hprod : ∀ s : Finset (Fin ℓ.val),
       IsBoundedMeasurable (fun ω : FeynmanKacParticleTraj E N L ↦
-        ∏ p ∈ s, measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1)) := by
+        ∏ p ∈ s, measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩)
+            (G p.val)) := by
     intro s; classical
     induction s using Finset.induction_on with
     | empty => simpa using isBoundedMeasurable_const (1 : ℝ)
     | insert a s ha ih =>
       rw [show (fun ω : FeynmanKacParticleTraj E N L ↦
           ∏ p ∈ insert a s,
-            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1)) =
-        (fun ω ↦ measureEval (feynmanKacParticleEmpMeasure ω ⟨a.1, a.2.trans ℓ.2⟩) (G a.1)) *
+            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩) (G p.val)) =
+        (fun ω ↦ measureEval (feynmanKacParticleEmpMeasure ω ⟨a.val, a.isLt.trans ℓ.isLt⟩)
+            (G a.val)) *
           fun ω ↦ ∏ p ∈ s,
-            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1)
+            measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩) (G p.val)
         from funext fun _ ↦ Finset.prod_insert ha]
-      exact (isBoundedMeasurable_empMeasureEval _ (hG_bm a.1)).mul ih
+      exact (isBoundedMeasurable_empMeasureEval _ (hG_bm a.val)).mul ih
   rw [show (fun ω : FeynmanKacParticleTraj E N L ↦ feynmanKacParticleUnnorm G ω ℓ f) =
     (fun ω ↦ measureEval (feynmanKacParticleEmpMeasure ω ℓ) f) *
-      fun ω ↦ ∏ p ∈ (Finset.univ : Finset (Fin ℓ.1)),
-        measureEval (feynmanKacParticleEmpMeasure ω ⟨p.1, p.2.trans ℓ.2⟩) (G p.1)
+      fun ω ↦ ∏ p ∈ (Finset.univ : Finset (Fin ℓ.val)),
+        measureEval (feynmanKacParticleEmpMeasure ω ⟨p.val, p.isLt.trans ℓ.isLt⟩) (G p.val)
     from funext fun ω ↦ feynmanKacParticleUnnorm_apply G ω ℓ f]
   exact (isBoundedMeasurable_empMeasureEval ℓ hf).mul (hprod Finset.univ)
 
@@ -989,7 +1000,8 @@ theorem feynmanKacParticleUnnorm_snoc {L : ℕ} (ω : FeynmanKacParticleTraj E N
     feynmanKacParticleSnocEquiv_apply_last]
   have hcast : ∀ p : Fin (L + 1),
       feynmanKacParticleEmpMeasure (feynmanKacParticleSnocEquiv E N L (ω, xNext))
-        ⟨p.1, p.2.trans (Fin.last (L + 1)).2⟩ = feynmanKacParticleEmpMeasure ω p := fun p ↦ by
+        ⟨p.val, p.isLt.trans (Fin.last (L + 1)).isLt⟩ = feynmanKacParticleEmpMeasure ω p :=
+            fun p ↦ by
     change feynmanKacParticleEmpMeasure
       (feynmanKacParticleSnocEquiv E N L (ω, xNext)) p.castSucc = _
     rw [feynmanKacParticleEmpMeasure_apply, feynmanKacParticleSnocEquiv_apply_castSucc,
@@ -998,17 +1010,17 @@ theorem feynmanKacParticleUnnorm_snoc {L : ℕ} (ω : FeynmanKacParticleTraj E N
       ∏ p : Fin (L + 1),
         measureEval (feynmanKacParticleEmpMeasure
           (feynmanKacParticleSnocEquiv E N L (ω, xNext))
-          ⟨p.1, p.2.trans (Fin.last (L + 1)).2⟩) (G p.1) =
+          ⟨p.val, p.isLt.trans (Fin.last (L + 1)).isLt⟩) (G p.val) =
     feynmanKacParticleUnnorm G ω (Fin.last L) (G L) *
       measureEval (TauCeti.Probability.empiricalFiniteMeasure xNext : Measure (E (L + 1))) f
   simp_rw [hcast]
   rw [Fin.prod_univ_castSucc, feynmanKacParticleUnnorm_apply]
   change _ * ((∏ x : Fin L,
-      measureEval (feynmanKacParticleEmpMeasure ω x.castSucc) (G x.1)) *
+      measureEval (feynmanKacParticleEmpMeasure ω x.castSucc) (G x.val)) *
       measureEval (feynmanKacParticleEmpMeasure ω (Fin.last L)) (G L)) =
     (measureEval (feynmanKacParticleEmpMeasure ω (Fin.last L)) (G L) *
       ∏ p : Fin L,
-        measureEval (feynmanKacParticleEmpMeasure ω p.castSucc) (G p.1)) * _
+        measureEval (feynmanKacParticleEmpMeasure ω p.castSucc) (G p.val)) * _
   ring
 
 /-- Normalization of `feynmanKacParticleUnnorm` at constant `1` along `feynmanKacParticleSnocEquiv`

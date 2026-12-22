@@ -33,6 +33,11 @@ operator mean witnesses, and `Fin 2` non-vacuity and sharpness witnesses.
   `Matrix.isOperatorMean_geomMean`, `Matrix.isOperatorMean_logMeanExt`,
   `Matrix.not_isOperatorMonotone_sq`, `Matrix.not_conjTranspose_mul_cfc_le_of_neg_at_zero`,
   `Matrix.operatorMean_geomMean_fin_two_witness`.
+
+## References
+
+* Florentin Münch, Melchior Wirth, Haonan Zhang, *Intertwining Curvature Bounds for Graphs and
+  Quantum Markov Semigroups*, arXiv:2401.05179 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -640,8 +645,8 @@ theorem IsOperatorMean.donoghue_interpolation_linearMap {ι₁ ι₂ : Type*}
   classical
   let Tmat : Matrix ι₂ ι₁ ℂ := LinearMap.toMatrix' T
   have hTmat : ∀ ξ : ι₁ → ℂ, Tmat *ᵥ ξ = T ξ := fun ξ ↦ by
-    have h := DFunLike.congr_fun (Matrix.toLin'_toMatrix' T) ξ
-    simpa only [Tmat, Matrix.toLin'_apply] using h
+    have h := DFunLike.congr_fun (LinearMap.mulVecLin_toMatrix' T) ξ
+    simpa only [Tmat, Matrix.mulVecLin_apply] using h
   simpa only [hTmat] using hΛ.donoghue_interpolation_diagonal ha₁ hb₁ ha₂ hb₂ Tmat hc
     (fun ξ ↦ by simpa only [hTmat] using hAT ξ) (fun ξ ↦ by simpa only [hTmat] using hBT ξ)
 

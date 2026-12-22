@@ -40,6 +40,11 @@ conjugate circle maps, paired with rational breakdown at $\rho = 1/2$ vs. $\rho 
 - `Dynamics.integral_cos_four_pi_zero_one`, `Dynamics.expWeightedBirkhoffAvg_half_cos_four_pi`,
   `Dynamics.not_tendsto_expWeightedBirkhoffAvg_half_cos_four_pi`,
   `Dynamics.exists_bound_expWeightedBirkhoffAvg_sqrt_two_sub_one_cos_four_pi`
+
+## References
+
+* David Blessing, J. D. Mireles James, *Weighted Birkhoff Averages and the Parameterization
+  Method*, arXiv:2306.16597 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -540,8 +545,8 @@ private lemma periodic_deriv_one {E : Type*} [NormedAddCommGroup E] [NormedSpace
   rw [← deriv_comp_add_const g 1 x, show (fun y : ℝ ↦ g (y + 1)) = g from funext hper]
 
 private lemma fourier_unitAddCircle_coe_eq_stdExp (n : ℤ) (x : ℝ) :
-    fourier (T := (1 : ℝ)) n (x : UnitAddCircle) = CircleMethod.stdExp ((n : ℝ) * x) := by
-  rw [fourier_coe_apply, CircleMethod.stdExp_def]; push_cast; ring_nf
+    AddCircle.fourier (T := (1 : ℝ)) n (x : UnitAddCircle) = CircleMethod.stdExp ((n : ℝ) * x) := by
+  rw [AddCircle.fourier_coe_apply, CircleMethod.stdExp_def]; push_cast; ring_nf
 
 private lemma integral_periodic_mul_stdExp_step {g : ℝ → ℂ} (hper : Periodic g 1)
     (hg : ContDiff ℝ ∞ g) {n : ℤ} (hn : n ≠ 0) :
@@ -604,12 +609,13 @@ private lemma exists_bound_integral_mul_stdExp (L : ℕ) :
 
 private lemma fourierCoeff_lift_eq_integral_stdExp {F : ℝ → ℂ} (hper : Periodic F 1)
     (hcont : Continuous F) (n : ℤ) :
-    fourierCoeff (⟨hper.lift, continuous_coinduced_dom.2 hcont⟩ : C(UnitAddCircle, ℂ)) n =
+    AddCircle.fourierCoeff (⟨hper.lift, continuous_coinduced_dom.2 hcont⟩ : C(UnitAddCircle, ℂ)) n =
       ∫ t in (0 : ℝ)..1, F t * CircleMethod.stdExp ((-n : ℤ) * t) := by
   let fCircle : C(UnitAddCircle, ℂ) := ⟨hper.lift, continuous_coinduced_dom.2 hcont⟩
-  rw [fourierCoeff_eq_intervalIntegral fCircle n 0, one_div_one, one_smul, zero_add]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral fCircle n 0, one_div_one, one_smul, zero_add]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  change fourier (T := (1 : ℝ)) (-n) (t : UnitAddCircle) * hper.lift (t : UnitAddCircle) = _
+  change AddCircle.fourier (T := (1 : ℝ)) (-n) (t : UnitAddCircle) *
+      hper.lift (t : UnitAddCircle) = _
   rw [hper.lift_coe, fourier_unitAddCircle_coe_eq_stdExp (-n) t, mul_comm]
 
 private lemma summable_one_div_abs_int_sq : Summable (fun n : ℤ ↦ 1 / |(n : ℝ)| ^ 2) := by
@@ -654,15 +660,16 @@ theorem norm_expWeightedBirkhoffAvg_periodic_complex_sub_integral_le {F : ℝ �
         C_M / (N : ℝ) ^ M := by
   rcases Real.isDiophantineWith_iff.mp hρ with ⟨hγ, _, hdioph⟩
   let fCircle : C(UnitAddCircle, ℂ) := ⟨hper.lift, continuous_coinduced_dom.2 hF.continuous⟩
-  have hcoeff_eq (n : ℤ) : fourierCoeff fCircle n =
+  have hcoeff_eq (n : ℤ) : AddCircle.fourierCoeff fCircle n =
       ∫ t in (0 : ℝ)..1, F t * CircleMethod.stdExp ((-n : ℤ) * t) :=
     fourierCoeff_lift_eq_integral_stdExp hper hF.continuous n
-  have hcoeff_zero : fourierCoeff fCircle 0 = ∫ t in (0 : ℝ)..1, F t := by rw [hcoeff_eq 0]; simp
-  have hsum_F : Summable (fourierCoeff fCircle) := by
+  have hcoeff_zero : AddCircle.fourierCoeff fCircle 0 = ∫ t in (0 : ℝ)..1, F t := by
+      rw [hcoeff_eq 0]; simp
+  have hsum_F : Summable (AddCircle.fourierCoeff fCircle) := by
     obtain ⟨B₂, _, hB₂⟩ := exists_bound_integral_mul_stdExp 2 hper hF
     refine .of_norm <| Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       ((summable_one_div_abs_int_sq.mul_left B₂).add
-        (hasSum_ite_eq (0 : ℤ) ‖fourierCoeff fCircle 0‖).summable)
+        (hasSum_ite_eq (0 : ℤ) ‖AddCircle.fourierCoeff fCircle 0‖).summable)
     by_cases hn : n = 0
     · subst hn; simp
     · simp only [hn, ↓reduceIte, add_zero]; rw [hcoeff_eq n]
@@ -680,7 +687,8 @@ theorem norm_expWeightedBirkhoffAvg_periodic_complex_sub_integral_le {F : ℝ �
         div_pos (by positivity) (Real.rpow_pos_of_pos (abs_pos.mpr (Int.cast_ne_zero.mpr hn)) τ)
       have hle := hsmall hn; rw [h0, norm_zero] at hle; linarith
   let gCoeff : ℤ → ℂ := fun n ↦
-    if n = 0 then 0 else fourierCoeff fCircle n / (CircleMethod.stdExp ((n : ℝ) * ρ) - 1) ^ M
+    if n = 0 then 0 else AddCircle.fourierCoeff fCircle n / (CircleMethod.stdExp ((n : ℝ) * ρ) -
+        1) ^ M
   have hsum_g : Summable (fun n : ℤ ↦ ‖gCoeff n‖) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       (summable_one_div_abs_int_sq.mul_left (B_L / (4 * γ) ^ M))
@@ -697,7 +705,7 @@ theorem norm_expWeightedBirkhoffAvg_periodic_complex_sub_integral_le {F : ℝ �
         have hpos_rpow : 0 < |(n : ℝ)| ^ τ := Real.rpow_pos_of_pos hn_pos τ
         exact (pow_le_pow_left₀ (by positivity) (by gcongr) M).trans
           (pow_le_pow_left₀ (by positivity) (hsmall hn) M)
-      have hnum_ub : ‖fourierCoeff fCircle n‖ ≤ B_L / |(n : ℝ)| ^ L := by
+      have hnum_ub : ‖AddCircle.fourierCoeff fCircle n‖ ≤ B_L / |(n : ℝ)| ^ L := by
         rw [hcoeff_eq n]; exact hB_L n hn
       simp only [gCoeff, hn, ↓reduceIte, norm_div]
       refine (div_le_div₀ (div_nonneg hB_L0 (by positivity)) hnum_ub (by positivity)
@@ -714,21 +722,22 @@ theorem norm_expWeightedBirkhoffAvg_periodic_complex_sub_integral_le {F : ℝ �
       F θ - ∫ t in (0 : ℝ)..1, F t := fun θ ↦ by
     rw [iterate_koopmanDiff_fourierSynthReal ρ M hsum_g θ]
     have hterm : (fun n : ℤ ↦ gCoeff n * (CircleMethod.stdExp ((n : ℝ) * ρ) - 1) ^ M) =
-        fun n : ℤ ↦ if n = 0 then 0 else fourierCoeff fCircle n := by
+        fun n : ℤ ↦ if n = 0 then 0 else AddCircle.fourierCoeff fCircle n := by
       ext n; by_cases hn : n = 0
       · simp [gCoeff, hn]
       · simp only [gCoeff, hn, ↓reduceIte, div_mul_cancel₀ _ (pow_ne_zero M (hdenom_ne hn))]
     rw [hterm, fourierSynthReal]
-    have hpt' : HasSum (fun n : ℤ ↦ fourierCoeff fCircle n * CircleMethod.stdExp ((n : ℝ) * θ))
+    have hpt' : HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff fCircle n * CircleMethod.stdExp
+        ((n : ℝ) * θ))
         (F θ) :=
-      (has_pointwise_sum_fourier_series_of_summable hsum_F (θ : UnitAddCircle)).congr_fun
+      (AddCircle.hasSum_fourier_series_apply_of_summable hsum_F (θ : UnitAddCircle)).congr_fun
         fun n ↦ by rw [smul_eq_mul, fourier_unitAddCircle_coe_eq_stdExp]
     have h0 : HasSum
         (fun n : ℤ ↦
-          if n = 0 then fourierCoeff fCircle 0 * CircleMethod.stdExp ((0 : ℝ) * θ) else 0)
+          if n = 0 then AddCircle.fourierCoeff fCircle 0 * CircleMethod.stdExp ((0 : ℝ) * θ) else 0)
         (∫ t in (0 : ℝ)..1, F t) := by
       simpa [hcoeff_zero] using
-        hasSum_ite_eq (0 : ℤ) (fourierCoeff fCircle 0 * CircleMethod.stdExp ((0 : ℝ) * θ))
+        hasSum_ite_eq (0 : ℤ) (AddCircle.fourierCoeff fCircle 0 * CircleMethod.stdExp ((0 : ℝ) * θ))
     exact (tsum_congr fun n ↦ by by_cases hn : n = 0 <;> simp [hn]).trans (hpt'.sub h0).tsum_eq
   have hKM_pos := birkhoffCoboundaryConst_pos M
   refine ⟨birkhoffCoboundaryConst M * B_G + 1, by positivity, fun N hN θ ↦ ?_⟩

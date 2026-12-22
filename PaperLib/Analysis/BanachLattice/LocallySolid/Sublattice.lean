@@ -36,6 +36,13 @@ order-dense sublattices (`PaperLib.VectorLattice.IsOrderDense`), proved under st
 - `PaperLib.VectorLattice.diagSubmoduleRealProd`,
   `PaperLib.VectorLattice.isRegularVectorSublattice_diagSubmoduleRealProd`,
   `PaperLib.VectorLattice.not_isOrderDense_diagSubmoduleRealProd`
+
+## References
+
+* David Muñoz-Lahoz, Mitchell A. Taylor, Pedro Tradacete, *Aliprantis's questions on locally
+  solid topologies*, arXiv:2609.29498 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2609.29498):
+  https://github.com/davidmunozlahoz/Aliprantis/blob/526881fef804/Aliprantis/Q1.lean.
 -/
 
 public section
@@ -179,11 +186,11 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module
 
 /-- Pointwise binary join on a vector sublattice `L`. -/
 instance instMaxCoe : Max L where
-  max x y := ⟨x.1 ⊔ y.1, hL.sup_mem x.2 y.2⟩
+  max x y := ⟨x.val ⊔ y.val, hL.sup_mem x.property y.property⟩
 
 /-- Pointwise binary meet on a vector sublattice `L`. -/
 instance instMinCoe : Min L where
-  min x y := ⟨x.1 ⊓ y.1, hL.inf_mem x.2 y.2⟩
+  min x y := ⟨x.val ⊓ y.val, hL.inf_mem x.property y.property⟩
 
 omit [IsOrderedAddMonoid E] in
 @[simp, norm_cast, grind =]
@@ -198,7 +205,7 @@ instance instLatticeCoe : Lattice L :=
 
 /-- Translation-invariant ordered additive monoid structure on a vector sublattice `L`. -/
 instance instIsOrderedAddMonoidCoe : IsOrderedAddMonoid L where
-  add_le_add_left _ _ hxy z := add_le_add_left (show (_ : E) ≤ (_ : E) from hxy) z.1
+  add_le_add_left _ _ hxy z := add_le_add_left (show (_ : E) ≤ (_ : E) from hxy) z.val
 
 /-- Nonnegative scalar monotonicity on a vector sublattice `L`. -/
 instance instPosSMulMonoCoe [PosSMulMono ℝ E] : PosSMulMono ℝ L :=
@@ -441,14 +448,14 @@ supremum in `E`. -/
 @[expose] def IsRegularVectorSublattice [AddCommGroup E] [Lattice E] [Module ℝ E]
     (L : Submodule ℝ E) : Prop :=
   IsVectorSublattice L ∧
-    ∀ ⦃S : Set L⦄ ⦃a : L⦄, S.Nonempty → IsLUB S a → IsLUB ((Subtype.val : L → E) '' S) a.1
+    ∀ ⦃S : Set L⦄ ⦃a : L⦄, S.Nonempty → IsLUB S a → IsLUB ((Subtype.val : L → E) '' S) a.val
 
 theorem isRegularVectorSublattice_def [AddCommGroup E] [Lattice E] [Module ℝ E]
     (L : Submodule ℝ E) :
     IsRegularVectorSublattice L =
       (IsVectorSublattice L ∧
         ∀ ⦃S : Set L⦄ ⦃a : L⦄, S.Nonempty → IsLUB S a →
-          IsLUB ((Subtype.val : L → E) '' S) a.1) := rfl
+          IsLUB ((Subtype.val : L → E) '' S) a.val) := rfl
 
 @[grind =]
 theorem isRegularVectorSublattice_iff [AddCommGroup E] [Lattice E] [Module ℝ E]
@@ -456,7 +463,7 @@ theorem isRegularVectorSublattice_iff [AddCommGroup E] [Lattice E] [Module ℝ E
     IsRegularVectorSublattice L ↔
       IsVectorSublattice L ∧
         ∀ ⦃S : Set L⦄ ⦃a : L⦄, S.Nonempty → IsLUB S a →
-          IsLUB ((Subtype.val : L → E) '' S) a.1 := Iff.rfl
+          IsLUB ((Subtype.val : L → E) '' S) a.val := Iff.rfl
 
 /-- A regular vector sublattice is a vector sublattice. -/
 theorem IsRegularVectorSublattice.isVectorSublattice [AddCommGroup E] [Lattice E] [Module ℝ E]
@@ -466,7 +473,7 @@ theorem IsRegularVectorSublattice.isVectorSublattice [AddCommGroup E] [Lattice E
 theorem IsRegularVectorSublattice.isLUB [AddCommGroup E] [Lattice E] [Module ℝ E]
     {L : Submodule ℝ E} (hL : IsRegularVectorSublattice L) {S : Set L} {a : L}
     (hne : S.Nonempty) (hS : IsLUB S a) :
-    IsLUB ((Subtype.val : L → E) '' S) a.1 := hL.2 hne hS
+    IsLUB ((Subtype.val : L → E) '' S) a.val := hL.2 hne hS
 
 /-- A map `J : E → F` between posets is *regular* if it preserves all existing suprema of
 nonempty subsets. -/
@@ -528,7 +535,7 @@ variable {E F : Type*}
 /-- Infimum preservation for nonempty subsets in regular sublattices. -/
 theorem IsRegularVectorSublattice.isGLB {L : Submodule ℝ E}
     (hL : IsRegularVectorSublattice L) {S : Set L} {a : L} (hne : S.Nonempty) (hS : IsGLB S a) :
-    IsGLB ((Subtype.val : L → E) '' S) a.1 := by
+    IsGLB ((Subtype.val : L → E) '' S) a.val := by
   have hneg : IsLUB (Neg.neg '' S) (-a) := isLUB_neg_iff_isGLB.mpr hS
   have hlub := hL.isLUB (hne.image _) hneg
   have himg : (Subtype.val : L → E) '' (Neg.neg '' S) =
@@ -560,10 +567,10 @@ theorem isRegularVectorSublattice_iff_isGLB_zero {L : Submodule ℝ E} [IsVector
   refine ⟨?_, fun w hw ↦ ?_⟩
   · rintro _ ⟨s, hs, rfl⟩
     exact hS.1 hs
-  · have hw' : a.1 - w ≤ 0 := by
+  · have hw' : a.val - w ≤ 0 := by
       refine hE.2 ?_
       rintro _ ⟨_, ⟨s, hs, rfl⟩, rfl⟩
-      exact sub_le_sub_left (hw ⟨s, hs, rfl⟩) a.1
+      exact sub_le_sub_left (hw ⟨s, hs, rfl⟩) a.val
     exact sub_nonpos.mp hw'
 
 /-- A linear lattice homomorphism preserves existing infima of nonempty subsets whenever it is
@@ -614,21 +621,21 @@ theorem isRegularHom_iff_isRegularVectorSublattice_range {J : E →ₗ[ℝ] F} (
   · refine fun hreg ↦ ⟨hJ.range_isVectorSublattice, fun S a hne hS ↦ ?_⟩
     let T : Set E := {x : E | (⟨J x, x, rfl⟩ : LinearMap.range J) ∈ S}
     obtain ⟨s₀, hs₀⟩ := hne
-    obtain ⟨x₀, hx₀⟩ := s₀.2
+    obtain ⟨x₀, hx₀⟩ := s₀.property
     have hTne : T.Nonempty := ⟨x₀, by simpa [T, Subtype.ext_iff, hx₀] using hs₀⟩
-    obtain ⟨a₀, ha₀⟩ := a.2
+    obtain ⟨a₀, ha₀⟩ := a.property
     have hT_lub : IsLUB T a₀ := by
       refine ⟨fun x hx ↦ ?_, fun w hw ↦ ?_⟩
-      · have hle : J x ≤ a.1 := hS.1 hx
+      · have hle : J x ≤ a.val := hS.1 hx
         rw [← ha₀] at hle
         exact (hJ.le_iff_of_injective hinj).mp hle
       · have hle : a ≤ ⟨J w, w, rfl⟩ := hS.2 fun s hs ↦ by
-          obtain ⟨x, hx⟩ := s.2
+          obtain ⟨x, hx⟩ := s.property
           have hxT : x ∈ T := by simpa [T, Subtype.ext_iff, hx] using hs
           have hj : J x ≤ J w := (hJ.le_iff_of_injective hinj).mpr (hw hxT)
-          change s.1 ≤ J w
+          change s.val ≤ J w
           rwa [← hx]
-        change a.1 ≤ J w at hle
+        change a.val ≤ J w at hle
         rw [← ha₀] at hle
         exact (hJ.le_iff_of_injective hinj).mp hle
     have hJT := hreg hTne hT_lub
@@ -638,7 +645,7 @@ theorem isRegularHom_iff_isRegularVectorSublattice_range {J : E →ₗ[ℝ] F} (
       · rintro ⟨x, hx, rfl⟩
         exact ⟨⟨J x, x, rfl⟩, hx, rfl⟩
       · rintro ⟨s, hs, rfl⟩
-        obtain ⟨x, hx⟩ := s.2
+        obtain ⟨x, hx⟩ := s.property
         have hxT : x ∈ T := by simpa [T, Subtype.ext_iff, hx] using hs
         exact ⟨x, hxT, hx⟩
     simpa [himg, ha₀] using hJT
@@ -649,12 +656,12 @@ theorem isRegularHom_iff_isRegularVectorSublattice_range {J : E →ₗ[ℝ] F} (
       refine ⟨?_, fun w hw ↦ ?_⟩
       · rintro _ ⟨x, hx, rfl⟩
         exact hJ.monotone (hS.1 hx)
-      · obtain ⟨w₀, hw₀⟩ := w.2
+      · obtain ⟨w₀, hw₀⟩ := w.property
         have ha_le : a ≤ w₀ := hS.2 fun x hx ↦ by
-          have hle : J x ≤ w.1 := hw ⟨x, hx, rfl⟩
+          have hle : J x ≤ w.val := hw ⟨x, hx, rfl⟩
           rw [← hw₀] at hle
           exact (hJ.le_iff_of_injective hinj).mp hle
-        change J a ≤ w.1
+        change J a ≤ w.val
         rw [← hw₀]
         exact hJ.monotone ha_le
     have hlub := hreg.isLUB (hne.image _) hS'_lub
@@ -671,11 +678,11 @@ theorem IsOrderIdeal.isRegularVectorSublattice {I : Submodule ℝ E} (hI : IsOrd
     ⟨?_, fun w hw ↦ ?_⟩
   · rintro _ ⟨s, hs, rfl⟩
     exact hSnonneg s hs
-  · have hw_le : w⁺ ≤ s₀.1 := sup_le (hw ⟨s₀, hs₀, rfl⟩) (hSnonneg s₀ hs₀)
-    have hw_abs : |w⁺| ≤ |s₀.1| := by
+  · have hw_le : w⁺ ≤ s₀.val := sup_le (hw ⟨s₀, hs₀, rfl⟩) (hSnonneg s₀ hs₀)
+    have hw_abs : |w⁺| ≤ |s₀.val| := by
       rw [abs_of_nonneg (posPart_nonneg w)]
-      exact hw_le.trans (le_abs_self s₀.1)
-    have hw_mem : w⁺ ∈ I := hI hw_abs s₀.2
+      exact hw_le.trans (le_abs_self s₀.val)
+    have hw_mem : w⁺ ∈ I := hI hw_abs s₀.property
     have hw_low : (⟨w⁺, hw_mem⟩ : I) ≤ 0 := hS.2 fun s hs ↦
       sup_le (hw ⟨s, hs, rfl⟩) (hSnonneg s hs)
     exact (le_posPart w).trans hw_low
@@ -691,8 +698,8 @@ theorem IsOrderDense.isRegularVectorSublattice {L : Submodule ℝ E} [IsVectorSu
       have hpos : (0 : E) < w⁺ := lt_of_le_of_ne (posPart_nonneg w) (fun h ↦ hnot (h ▸ le_rfl))
       obtain ⟨y, hyL, hypos, hyw⟩ := hL hpos
       have hy_le : ∀ s ∈ S, (⟨y, hyL⟩ : L) ≤ s := fun s hs ↦ by
-        have hs' : w ≤ s.1 := hw ⟨s, hs, rfl⟩
-        have h0s : (0 : E) ≤ s.1 := hSnonneg s hs
+        have hs' : w ≤ s.val := hw ⟨s, hs, rfl⟩
+        have h0s : (0 : E) ≤ s.val := hSnonneg s hs
         exact hyw.trans (sup_le hs' h0s)
       have hy0 : (⟨y, hyL⟩ : L) ≤ 0 := hS.2 hy_le
       exact (not_le_of_gt hypos) hy0
@@ -775,7 +782,7 @@ theorem isRegularVectorSublattice_top_real : IsRegularVectorSublattice (⊤ : Su
   · rintro _ ⟨s, hs, rfl⟩
     exact hS.1 hs
   · have hub : (⟨w, trivial⟩ : (⊤ : Submodule ℝ ℝ)) ∈ upperBounds S := fun s hs ↦
-      show s.1 ≤ w from hw (mem_image_of_mem Subtype.val hs)
+      show s.val ≤ w from hw (mem_image_of_mem Subtype.val hs)
     exact hS.2 hub
 
 /-- Positive witness: `⊤` in `ℝ` is order dense. -/
@@ -814,8 +821,8 @@ theorem isRegularVectorSublattice_diagSubmoduleRealProd :
     exact hSnonneg s hs
   · have hdiag : (⟨(max w.1 w.2, max w.1 w.2), rfl⟩ : diagSubmoduleRealProd) ≤ 0 := by
       refine hS.2 fun s hs ↦ ?_
-      have hws : w ≤ s.1 := hw ⟨s, hs, rfl⟩
-      have hseq : s.1.1 = s.1.2 := s.2
+      have hws : w ≤ s.val := hw ⟨s, hs, rfl⟩
+      have hseq : s.val.1 = s.val.2 := s.property
       exact ⟨max_le hws.1 (hseq ▸ hws.2), max_le (hseq ▸ hws.1) hws.2⟩
     exact ⟨(le_max_left w.1 w.2).trans hdiag.1, (le_max_right w.1 w.2).trans hdiag.2⟩
 

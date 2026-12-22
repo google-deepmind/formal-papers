@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 
@@ -14,9 +15,9 @@ via Schur unitary upper triangularization $U^* A U = D + N$ ($D$ diagonal, $N$ s
 triangular) in the Euclidean $\ell^2$ operator norm (`Matrix.Norms.L2Operator`):
 
 1. **Strict upper-triangular nilpotency and finite Neumann inversion**: preservation of strict
-   upper triangularity under left and right multiplication by diagonal matrices, vanishing of the
-   `Fintype.card ι`-th power of a strictly upper-triangular matrix, and exact two-sided finite
-   geometric Neumann inversion of `1 + M` when `M ^ m = 0`.
+   upper triangularity under left and right multiplication by diagonal matrices and exact two-sided
+   finite geometric Neumann inversion of `1 + M` when `M ^ m = 0` (using
+   `Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le` from `TauCeti.LinearAlgebra.Matrix.Triangular`).
 2. **Henrici's Schur eigenvalue perturbation bounds**: spectrum identification
    `spectrum ℂ A = Set.range (fun i ↦ D i i)` from a Schur decomposition `star U * A * U = D + N`
    and all three forms of Henrici's bound on perturbed eigenvalues `μ ∈ spectrum ℂ (A + E)` in
@@ -32,7 +33,6 @@ triangular) in the Euclidean $\ell^2$ operator norm (`Matrix.Norms.L2Operator`):
 ## Main declarations
 
 - `Matrix.mul_apply_eq_zero_of_isDiag_left`, `Matrix.mul_apply_eq_zero_of_isDiag_right`,
-  `Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le`,
   `Matrix.one_add_mul_geom_sum_neg_of_pow_eq_zero`,
   `Matrix.geom_sum_neg_mul_one_add_of_pow_eq_zero`.
 - `Matrix.spectrum_eq_range_diag_of_schur`, `Matrix.henrici_exists_mem_spectrum_min_pow_le`,
@@ -51,6 +51,11 @@ triangular) in the Euclidean $\ell^2$ operator norm (`Matrix.Norms.L2Operator`):
   `Matrix.ofReal_sqrt_mem_spectrum_jordanTwoNilpotent_add_perturb`,
   `Matrix.henrici_linear_bound_fails_jordanTwo`,
   `Matrix.henrici_fractional_bound_jordanTwo`.
+
+## References
+
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,54 +93,6 @@ theorem mul_apply_eq_zero_of_isDiag_right {R ι : Type*} [LinearOrder ι] [Finty
   by_cases hkj : k = j
   · subst hkj; rw [hM i k hji, zero_mul]
   · rw [hD hkj, mul_zero]
-
-private lemma exists_finset_card_of_pow_apply_ne_zero {R ι : Type*} [LinearOrder ι] [Fintype ι]
-    [DecidableEq ι] [Semiring R] {M : Matrix ι ι R}
-    (hM : ∀ i j : ι, j ≤ i → M i j = 0) :
-    ∀ (k : ℕ) (i j : ι), (M ^ k) i j ≠ 0 →
-      i ≤ j ∧ ∃ S : Finset ι, S.card = k ∧ ∀ x ∈ S, i < x ∧ x ≤ j := by
-  intro k
-  induction k with
-  | zero =>
-    intro i j hne
-    have hij : i = j := by
-      by_contra h
-      exact hne (by rw [pow_zero, Matrix.one_apply_ne h])
-    subst hij
-    exact ⟨le_rfl, ∅, Finset.card_empty, fun _ hx ↦ False.elim (Finset.notMem_empty _ hx)⟩
-  | succ k ih =>
-    intro i j hne
-    rw [pow_succ, Matrix.mul_apply] at hne
-    obtain ⟨r, -, hmul_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-    have hpow_ne : (M ^ k) i r ≠ 0 := left_ne_zero_of_mul hmul_ne
-    have hMrj_ne : M r j ≠ 0 := right_ne_zero_of_mul hmul_ne
-    have hrj : r < j := lt_of_not_ge fun hjr ↦ hMrj_ne (hM r j hjr)
-    obtain ⟨hir, S, hScard, hS⟩ := ih i r hpow_ne
-    have hij : i < j := hir.trans_lt hrj
-    have hj_notMem : j ∉ S := fun hjS ↦ (hS j hjS).2.not_gt hrj
-    refine ⟨hij.le, insert j S, ?_, fun x hx ↦ ?_⟩
-    · rw [Finset.card_insert_of_notMem hj_notMem, hScard]
-    · rcases Finset.mem_insert.mp hx with rfl | hxS
-      · exact ⟨hij, le_rfl⟩
-      · exact ⟨(hS x hxS).1, (hS x hxS).2.trans hrj.le⟩
-
-/-- Every strictly upper-triangular matrix (`∀ i j, j ≤ i → M i j = 0`) on a finite linearly
-ordered index type satisfies `M ^ Fintype.card ι = 0`. -/
-theorem pow_card_eq_zero_of_apply_eq_zero_of_le {R ι : Type*} [LinearOrder ι] [Fintype ι]
-    [DecidableEq ι] [Semiring R] {M : Matrix ι ι R}
-    (hM : ∀ i j : ι, j ≤ i → M i j = 0) :
-    M ^ Fintype.card ι = 0 := by
-  ext i j
-  rw [Matrix.zero_apply]
-  by_contra hne
-  obtain ⟨-, S, hScard, hS⟩ := exists_finset_card_of_pow_apply_ne_zero hM (Fintype.card ι) i j hne
-  have hi_notMem : i ∉ S := fun hiS ↦ (hS i hiS).1.false
-  have hlt : S.card < Fintype.card ι := by
-    rw [← Finset.card_univ]
-    exact Finset.card_lt_card
-      (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ S,
-        fun heq ↦ hi_notMem (heq ▸ Finset.mem_univ i)⟩)
-  omega
 
 private lemma one_sub_mul_geom_sum {A : Type*} [Ring A] (x : A) (m : ℕ) :
     (1 - x) * (∑ k ∈ Finset.range m, x ^ k) = 1 - x ^ m := by

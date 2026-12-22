@@ -523,7 +523,7 @@ theorem _root_.TauCeti.CountablyRectifiable.exists_disjoint_nearIsometric_cover 
       μHE[k] (((F_map (mOf n) '' P (mOf n) (jOf n)) ∩ M) \ ψ₀ '' G₀) = 0 := by
     rcases (P (mOf n) (jOf n)).eq_empty_or_nonempty with hemp | hne
     · refine ⟨∅, fun _ ↦ 0, 0, MeasurableSet.empty, LipschitzWith.const 0, by simp,
-        fun x ↦ x.2.elim, by simp [hemp], by simp [hemp]⟩
+        fun x ↦ x.property.elim, by simp [hemp], by simp [hemp]⟩
     have hA := hAinj (mOf n) (jOf n) hne; let Alin := (A (mOf n) (jOf n)).toLinearMap
     let C : EuclideanSpace ℝ (Fin k) ≃L[ℝ] EuclideanSpace ℝ (Fin k) :=
       (Alin.operatorAbsEquiv hA).toContinuousLinearEquiv
@@ -587,7 +587,7 @@ theorem _root_.TauCeti.CountablyRectifiable.exists_disjoint_nearIsometric_cover 
       rwa [EuclideanSpace.euclideanHausdorffMeasure_eq_volume, (ae_eq_set.mp hG₀_ae).2, mul_zero]
         at hle
     exact ⟨G₀, ψ₀, _, hG₀m, hLip_ψ₀, hlip_full.mono (hG₀_sub.trans inter_subset_left),
-      fun x y ↦ hanti_full ⟨x.1, (hG₀_sub x.2).1⟩ ⟨y.1, (hG₀_sub y.2).1⟩,
+      fun x y ↦ hanti_full ⟨x.val, (hG₀_sub x.property).1⟩ ⟨y.val, (hG₀_sub y.property).1⟩,
       himg_full ▸ image_mono hG₀_sub, hnull_rem⟩
   choose G₀ ψ hKψ hG₀m hLip_glob hLip_on hAnti₀ himg_sub hrem_null using hpatch
   let S (n : ℕ) : Set E := ψ n '' G₀ n
@@ -601,7 +601,7 @@ theorem _root_.TauCeti.CountablyRectifiable.exists_disjoint_nearIsometric_cover 
     · rintro ⟨u, ⟨_, huD⟩, rfl⟩; exact huD
     · intro hzD; obtain ⟨u, huG₀, rfl⟩ := disjointed_subset S n hzD; exact ⟨u, ⟨huG₀, hzD⟩, rfl⟩
   refine ⟨G, ψ, hGm, fun n ↦ ⟨hKψ n, hLip_glob n⟩, fun n ↦ (hLip_on n).mono inter_subset_left,
-    fun n x y ↦ hAnti₀ n ⟨x.1, x.2.1⟩ ⟨y.1, y.2.1⟩,
+    fun n x y ↦ hAnti₀ n ⟨x.val, x.property.1⟩ ⟨y.val, y.property.1⟩,
     fun n ↦ by
       rw [himg n]
       exact (disjointed_subset S n).trans ((himg_sub n).trans inter_subset_right),

@@ -57,6 +57,11 @@ Cartesian products, and concrete benchmarks live in
   `SimpleGraph.mbdNumber_le_card_add_one_div_two`,
   `SimpleGraph.mbdSecondNumber_le_card_div_two`,
   `SimpleGraph.mbdOutcome_eq_D_of_deleteEdges`, `SimpleGraph.mbdOutcome_deleteEdges_eq_S`.
+
+## References
+
+* Pakanun Dokyeesun, *Maker-Breaker domination game on Cartesian products of graphs*,
+  arXiv:2310.04103 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -580,7 +585,7 @@ private theorem determinacy_opp_iff [Finite V] (n : ℕ) :
           refine ⟨fun ⟨k, hk⟩ m hm ↦ hk.elim (fun h ↦ absurd h hQB)
             fun ⟨_, _, hall⟩ ↦ ⟨k, hall m (by rwa [Set.union_comm])⟩, fun hall ↦ ?_⟩
           let U : Finset V := Finset.univ.filter (· ∉ A ∪ B)
-          choose f hf using fun m : U ↦ hall m.1 (Finset.mem_filter.mp m.2).2
+          choose f hf using fun m : U ↦ hall m.val (Finset.mem_filter.mp m.property).2
           refine ⟨Finset.univ.sup f, Or.inr ⟨hPA, ⟨m₀, by rwa [Set.union_comm]⟩, fun m hm ↦ ?_⟩⟩
           have hmU : m ∈ U := Finset.mem_filter.mpr ⟨Finset.mem_univ m, by rwa [Set.union_comm]⟩
           exact gameWins_mono_steps (Finset.le_sup (f := f) (Finset.mem_univ ⟨m, hmU⟩))

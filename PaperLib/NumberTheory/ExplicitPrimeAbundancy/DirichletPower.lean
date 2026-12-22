@@ -398,7 +398,7 @@ theorem dirichletPow_eval {f : ℕ → ℂ} {N : ℕ}
             dirichletPow f k p.1 * f p.2 * (((p.1 * p.2 : ℕ) : ℂ) ^ (-s)) := by
         intro p hp
         rw [Finset.mem_product, Finset.mem_Ioc, Finset.mem_Ioc] at hp
-        have hmul := Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg p.1) (Nat.cast_nonneg p.2) (-s)
+        have hmul := Complex.ofReal_mul_cpow (Nat.cast_nonneg p.1) ((p.2 : ℝ) : ℂ) (-s)
         push_cast at hmul
         rw [Nat.cast_mul, hmul]
         ring

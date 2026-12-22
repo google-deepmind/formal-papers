@@ -19,21 +19,19 @@ $h^{1, 1} = 1$ classification conjecture `BerglundHeH11OneConjecture`.
 ## Main declarations
 
 - `Toric.BatyrevHodge.finite_preimage_lattice_of_isBounded`,
-  `Toric.BatyrevHodge.latticePointCount`, `Toric.BatyrevHodge.interiorLatticePointCount`,
-  `Toric.BatyrevHodge.latticePointCount_congr`,
-  `Toric.BatyrevHodge.interiorLatticePointCount_congr`,
-  `Toric.BatyrevHodge.latticePointCount_primalReflexive_eq_one_add_boundary`.
+`Toric.BatyrevHodge.latticePointCount`, `Toric.BatyrevHodge.interiorLatticePointCount`,
+`Toric.BatyrevHodge.latticePointCount_congr`, `Toric.BatyrevHodge.interiorLatticePointCount_congr`,
+`Toric.BatyrevHodge.latticePointCount_primalReflexive_eq_one_add_boundary`.
 - `Toric.BatyrevHodge.batyrevH11`, `Toric.BatyrevHodge.batyrevHDual1`,
   `Toric.BatyrevHodge.batyrevH11_polar`, `Toric.BatyrevHodge.batyrevHDual1_polar`,
   `Toric.BatyrevHodge.batyrevH11_congr`, `Toric.BatyrevHodge.batyrevHDual1_congr`,
   `Toric.BatyrevHodge.batyrevH11_eq_of_rank_le_one`, `Toric.BatyrevHodge.batyrevH11_eq_sum`,
   `Toric.BatyrevHodge.batyrevHDual1_eq_sum`.
 - `Toric.BatyrevHodge.batyrevH12Fourfold`, `Toric.BatyrevHodge.batyrevH12Fourfold_eq_sum`,
-  `Toric.BatyrevHodge.batyrevH12Fourfold_congr`, `Toric.BatyrevHodge.batyrevH12Fourfold_polar`,
-  `Toric.BatyrevHodge.batyrevH22Fourfold`, `Toric.BatyrevHodge.batyrevH22Fourfold_congr`,
-  `Toric.BatyrevHodge.batyrevH22Fourfold_polar`, `Toric.BatyrevHodge.batyrevEulerFourfold`,
-  `Toric.BatyrevHodge.batyrevEulerFourfold_congr`,
-  `Toric.BatyrevHodge.batyrevEulerFourfold_polar`.
+`Toric.BatyrevHodge.batyrevH12Fourfold_congr`, `Toric.BatyrevHodge.batyrevH12Fourfold_polar`,
+`Toric.BatyrevHodge.batyrevH22Fourfold`, `Toric.BatyrevHodge.batyrevH22Fourfold_congr`,
+`Toric.BatyrevHodge.batyrevH22Fourfold_polar`, `Toric.BatyrevHodge.batyrevEulerFourfold`,
+`Toric.BatyrevHodge.batyrevEulerFourfold_congr`, `Toric.BatyrevHodge.batyrevEulerFourfold_polar`.
 - `Toric.BatyrevHodge.IsLatticeEquivReflexive`, `Toric.BatyrevHodge.reflexivePolytopeSetoid`,
   `Toric.BatyrevHodge.ReflexivePolytopeClass`, `Toric.BatyrevHodge.batyrevH11Class`,
   `Toric.BatyrevHodge.batyrevH11Class_mk`, `Toric.BatyrevHodge.batyrevHDual1Class`,
@@ -43,6 +41,9 @@ $h^{1, 1} = 1$ classification conjecture `BerglundHeH11OneConjecture`.
   `Toric.BatyrevHodge.berglundHeH11OneConjecture_def`,
   `Toric.BatyrevHodge.berglundHeH11OneConjecture_iff`,
   `Toric.BatyrevHodge.BerglundHeH11OneConjecture.ncard_batyrevHDual1Class_eq_fifteen`.
+## References
+- Per Berglund, Yang-Hui He, Elli Heyes, Edward Hirst, Vishnu Jejjala, et al., *New
+  Calabi-Yau Manifolds from Genetic Algorithms*, arXiv:2306.06159 (2023) (CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,6 +54,7 @@ open scoped Pointwise
 namespace Toric.BatyrevHodge
 
 open Toric.Duality
+open TauCeti (inclusionInDoubleDualEquiv)
 open TauCeti.Toric hiding dualFace mem_dualFace dualFace_empty primalFace mem_primalFace
   finite_isExposed_latticePolytope isExposed_dualFace isExposed_primalFace
   dualFace_primalFace primalFace_dualFace affineDim_add_affineDim_dualFace_add_one
@@ -213,10 +215,10 @@ noncomputable def batyrevH11 (hi : IsIntegralLattice i) (Δ : Set (StrongDual �
   let P := dualPolar Δ
   (latticePointCount i P : ℤ) - (d : ℤ) - 1
     - ∑' Γ : {G : Set V // IsExposed ℝ P G ∧ G.Nonempty ∧ affineDim G + 1 = d},
-        (interiorLatticePointCount i Γ.1 : ℤ)
+        (interiorLatticePointCount i Γ.val : ℤ)
     + ∑' Θ : {G : Set V // IsExposed ℝ P G ∧ G.Nonempty ∧ affineDim G + 2 = d},
-        (interiorLatticePointCount i Θ.1 : ℤ) *
-          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ)
+        (interiorLatticePointCount i Θ.val : ℤ) *
+          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ)
 
 /-- **Batyrev's Stringy Hodge Invariant $h^{d-2, 1}(Z_\Delta)$**: for a reflexive polytope
 `Δ ⊆ StrongDual ℝ V` in rank `d = latticeRank i` with polar `P = dualPolar Δ`,
@@ -226,10 +228,10 @@ noncomputable def batyrevHDual1 (hi : IsIntegralLattice i) (Δ : Set (StrongDual
   let P := dualPolar Δ
   (latticePointCount (dualCharacter hi) Δ : ℤ) - (d : ℤ) - 1
     - ∑' F : {F : Set (StrongDual ℝ V) // IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + 1 = d},
-        (interiorLatticePointCount (dualCharacter hi) F.1 : ℤ)
+        (interiorLatticePointCount (dualCharacter hi) F.val : ℤ)
     + ∑' E : {F : Set (StrongDual ℝ V) // IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + 2 = d},
-        (interiorLatticePointCount (dualCharacter hi) E.1 : ℤ) *
-          (interiorLatticePointCount i (dualFace P E.1) : ℤ)
+        (interiorLatticePointCount (dualCharacter hi) E.val : ℤ) *
+          (interiorLatticePointCount i (dualFace P E.val) : ℤ)
 
 private theorem affineDim_image_linearEquiv {W₁ W₂ : Type*} [NormedAddCommGroup W₁]
     [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂]
@@ -253,19 +255,20 @@ private noncomputable def exposedFaceEquivOfCLE {W₁ W₂ : Type*} [NormedAddCo
   let eA : W₁ ≃ᴬ[ℝ] W₂ :=
     { eC.toLinearEquiv.toAffineEquiv with
       continuous_toFun := eC.continuous, continuous_invFun := eC.symm.continuous }
-  { toFun := fun G₁ ↦ ⟨eC '' G₁.1, hA ▸ G₁.2.1.image_continuousAffineEquiv eA, G₁.2.2.1.image _,
-      by have : affineDim (eC '' G₁.1) = affineDim G₁.1 :=
-           affineDim_image_linearEquiv eC.toLinearEquiv G₁.1
-         have := G₁.2.2.2; omega⟩
-    invFun := fun G₂ ↦ ⟨eC.symm '' G₂.1, by
+  { toFun := fun G₁ ↦ ⟨eC '' G₁.val, hA ▸ G₁.property.1.image_continuousAffineEquiv eA,
+      G₁.property.2.1.image _,
+      by have : affineDim (eC '' G₁.val) = affineDim G₁.val :=
+           affineDim_image_linearEquiv eC.toLinearEquiv G₁.val
+         have := G₁.property.2.2; omega⟩
+    invFun := fun G₂ ↦ ⟨eC.symm '' G₂.val, by
       have h1 : eA.symm '' A₂ = A₁ := by
         rw [← hA]; ext x; simp only [mem_image]
         exact ⟨fun ⟨_, ⟨y, hy, rfl⟩, h⟩ ↦ (eC.symm_apply_apply y ▸ h) ▸ hy,
           fun hx ↦ ⟨eC x, ⟨x, hx, rfl⟩, eC.symm_apply_apply x⟩⟩
-      exact h1 ▸ G₂.2.1.image_continuousAffineEquiv eA.symm, G₂.2.2.1.image _,
-      by have : affineDim (eC.symm '' G₂.1) = affineDim G₂.1 :=
-           affineDim_image_linearEquiv eC.symm.toLinearEquiv G₂.1
-         have := G₂.2.2.2; omega⟩
+      exact h1 ▸ G₂.property.1.image_continuousAffineEquiv eA.symm, G₂.property.2.1.image _,
+      by have : affineDim (eC.symm '' G₂.val) = affineDim G₂.val :=
+           affineDim_image_linearEquiv eC.symm.toLinearEquiv G₂.val
+         have := G₂.property.2.2; omega⟩
     left_inv := fun _ ↦ Subtype.ext (by ext x; simp)
     right_inv := fun _ ↦ Subtype.ext (by ext y; simp) }
 
@@ -276,31 +279,31 @@ private noncomputable def fintypeExposedSub {W : Type*} [NormedAddCommGroup W] [
   classical
   have := Finite.of_injective
     (fun G : {G : Set W // IsExposed ℝ A G ∧ G.Nonempty ∧ affineDim G + k = d} ↦
-      (⟨G.1, hfin.mem_toFinset.mpr G.2.1⟩ : hfin.toFinset))
-    (fun _ _ h ↦ Subtype.ext (congrArg (fun x : hfin.toFinset ↦ x.1) h))
+      (⟨G.val, hfin.mem_toFinset.mpr G.property.1⟩ : hfin.toFinset))
+    (fun _ _ h ↦ Subtype.ext (congrArg (fun x : hfin.toFinset ↦ x.val) h))
   exact Fintype.ofFinite _
 
-private theorem dualPolar_evalStrongDual_image (hi : IsIntegralLattice i)
+private theorem dualPolar_inclusionInDoubleDualEquiv_image (hi : IsIntegralLattice i)
     {Δ : Set (StrongDual ℝ V)} (hΔ : IsReflexivePolytope hi Δ) :
-    dualPolar (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = Δ := by
+    dualPolar (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+      Δ := by
   let _ := hi.finiteDimensional
-  have : dualPolar (evalStrongDual V '' dualPolar Δ) = primalPolar (dualPolar Δ) := by
+  have : dualPolar (inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) = primalPolar (dualPolar Δ) := by
     ext x; simp [mem_dualPolar, mem_primalPolar]
   rwa [hΔ.primalPolar_dualPolar] at this
 
 /-- **Batyrev Mirror Symmetry (`h^{1, 1}(Z_{Δ°}) = h^{d-2, 1}(Z_Δ)`)**: passing to the canonical
-polar reflexive polytope `Δ° = evalStrongDual V '' dualPolar Δ` exchanges `batyrevH11` and
-`batyrevHDual1`. -/
+polar reflexive polytope `Δ° = inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ` exchanges
+`batyrevH11` and `batyrevHDual1`. -/
 theorem batyrevH11_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
     (hΔ : IsReflexivePolytope hi Δ) :
     batyrevH11 (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) =
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
       batyrevHDual1 hi Δ := by
-  let _ := hi.finiteDimensional
-  let hi' := isIntegralLattice_dualCharacter hi
-  let hi'' := isIntegralLattice_dualCharacter hi'
-  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := evalStrongDual V '' dualPolar Δ
-  have hpol' : dualPolar Δ' = Δ := dualPolar_evalStrongDual_image hi hΔ
+  let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
+  let hi'' := isIntegralLattice_dualCharacter hi'; let eB := inclusionInDoubleDualEquiv ℝ V
+  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := eB '' dualPolar Δ
+  have hpol' : dualPolar Δ' = Δ := dualPolar_inclusionInDoubleDualEquiv_image hi hΔ
   have hrank : latticeRank (dualCharacter hi) = latticeRank i := latticeRank_dualCharacter hi
   have hcount_Δ : latticePointCount (dualCharacter hi) (dualPolar Δ') =
       latticePointCount (dualCharacter hi) Δ := by rw [hpol']
@@ -308,8 +311,9 @@ theorem batyrevH11_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)
       {F : Set (StrongDual ℝ V) // IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + k = latticeRank i} ≃
       {G : Set (StrongDual ℝ V) // IsExposed ℝ (dualPolar Δ') G ∧ G.Nonempty ∧
           affineDim G + k = latticeRank (dualCharacter hi)} := fun k ↦
-    { toFun := fun F ↦ ⟨F.1, hpol'.symm ▸ F.2.1, F.2.2.1, hrank.symm ▸ F.2.2.2⟩
-      invFun := fun G ↦ ⟨G.1, hpol' ▸ G.2.1, G.2.2.1, hrank ▸ G.2.2.2⟩
+    { toFun := fun F ↦ ⟨F.val, hpol'.symm ▸ F.property.1, F.property.2.1, hrank.symm ▸
+        F.property.2.2⟩
+      invFun := fun G ↦ ⟨G.val, hpol' ▸ G.property.1, G.property.2.1, hrank ▸ G.property.2.2⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
   dsimp only [batyrevH11, batyrevHDual1]
   change (latticePointCount (dualCharacter hi) (dualPolar Δ') : ℤ) -
@@ -319,34 +323,33 @@ theorem batyrevH11_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)
     show (latticeRank (dualCharacter hi) : ℤ) = (latticeRank i : ℤ) from congrArg Nat.cast hrank]
   congr 1
   refine tsum_congr fun E ↦ ?_
-  change _ * (interiorLatticePointCount (dualCharacter hi') (primalFace Δ' E.1) : ℤ) = _
+  change _ * (interiorLatticePointCount (dualCharacter hi') (primalFace Δ' E.val) : ℤ) = _
   congr 2
-  have hdual_img : primalFace Δ' E.1 =
-      (evalStrongDual V).toLinearEquiv '' dualFace (dualPolar Δ) E.1 := by
+  have hdual_img : primalFace Δ' E.val =
+      eB.toLinearEquiv '' dualFace (dualPolar Δ) E.val := by
     ext f; simp only [Δ', mem_primalFace, mem_image, mem_dualFace,
-      LinearIsometryEquiv.coe_toLinearEquiv]
-    exact ⟨fun ⟨⟨y, hp, hf⟩, h⟩ ↦ ⟨y, ⟨hp, fun x hx ↦ by simpa [← hf] using h x hx⟩, hf⟩,
-      fun ⟨y, ⟨hp, h⟩, hf⟩ ↦ ⟨⟨y, hp, hf⟩, fun x hx ↦ by simpa [← hf] using h x hx⟩⟩
+      ContinuousLinearEquiv.coe_toLinearEquiv]
+    exact ⟨fun ⟨⟨y, hp, hf⟩, h⟩ ↦ ⟨y, ⟨hp, fun x hx ↦ by simpa [← hf, eB] using h x hx⟩, hf⟩,
+      fun ⟨y, ⟨hp, h⟩, hf⟩ ↦ ⟨⟨y, hp, hf⟩, fun x hx ↦ by simpa [← hf, eB] using h x hx⟩⟩
   rw [hdual_img, interiorLatticePointCount_congr hi hi'' (evalEquivInt hi)
-    (evalStrongDual V).toLinearEquiv (fun n ↦ evalStrongDual_comp_lattice hi n)]
+    eB.toLinearEquiv (fun n ↦ inclusionInDoubleDualEquiv_comp_lattice hi n)]
 
 /-- **Batyrev Mirror Symmetry (`h^{d-2, 1}(Z_{Δ°}) = h^{1, 1}(Z_Δ)`)**: passing to the canonical
-polar reflexive polytope `Δ° = evalStrongDual V '' dualPolar Δ` also sends `batyrevHDual1` to
-`batyrevH11`. -/
+polar reflexive polytope `Δ° = inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ` also sends
+`batyrevHDual1` to `batyrevH11`. -/
 theorem batyrevHDual1_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
     (hΔ : IsReflexivePolytope hi Δ) :
     batyrevHDual1 (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) =
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
       batyrevH11 hi Δ := by
-  let _ := hi.finiteDimensional
-  let hi' := isIntegralLattice_dualCharacter hi
+  let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
   let hi'' := isIntegralLattice_dualCharacter hi'
-  let eC : V ≃L[ℝ] StrongDual ℝ (StrongDual ℝ V) := (evalStrongDual V).toContinuousLinearEquiv
-  let e : V ≃ₗ[ℝ] StrongDual ℝ (StrongDual ℝ V) := (evalStrongDual V).toLinearEquiv
+  let eC : V ≃L[ℝ] StrongDual ℝ (StrongDual ℝ V) := inclusionInDoubleDualEquiv ℝ V
+  let e : V ≃ₗ[ℝ] StrongDual ℝ (StrongDual ℝ V) := eC.toLinearEquiv
   have hfe : ∀ n : N, e (i n) = dualCharacter hi' (evalEquivInt hi n) :=
-    evalStrongDual_comp_lattice hi
-  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := evalStrongDual V '' dualPolar Δ
-  have hpol' : dualPolar Δ' = Δ := dualPolar_evalStrongDual_image hi hΔ
+    inclusionInDoubleDualEquiv_comp_lattice hi
+  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := eC '' dualPolar Δ
+  have hpol' : dualPolar Δ' = Δ := dualPolar_inclusionInDoubleDualEquiv_image hi hΔ
   have hrank : latticeRank (dualCharacter hi) = latticeRank i := latticeRank_dualCharacter hi
   have hcount_P : latticePointCount (dualCharacter hi') Δ' = latticePointCount i (dualPolar Δ) :=
     latticePointCount_congr (evalEquivInt hi) e hfe (dualPolar Δ)
@@ -360,18 +363,19 @@ theorem batyrevHDual1_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ
   refine h1 _ _ _ _ ?_ ?_
   · rw [← (exposedFaceEquivOfCLE eC hΔ'_img hrank.symm 1).tsum_eq]
     exact tsum_congr fun Γ ↦
-      congrArg Nat.cast (interiorLatticePointCount_congr hi hi'' (evalEquivInt hi) e hfe Γ.1)
+      congrArg Nat.cast (interiorLatticePointCount_congr hi hi'' (evalEquivInt hi) e hfe Γ.val)
   · rw [← (exposedFaceEquivOfCLE eC hΔ'_img hrank.symm 2).tsum_eq]
     refine tsum_congr fun Θ ↦ ?_
-    have h1' : interiorLatticePointCount (dualCharacter hi') (eC '' Θ.1) =
-        interiorLatticePointCount i Θ.1 :=
-      interiorLatticePointCount_congr hi hi'' (evalEquivInt hi) e hfe Θ.1
-    have hdual_eq : dualFace (dualPolar Δ') (eC '' Θ.1) = primalFace Δ Θ.1 := by
+    have h1' : interiorLatticePointCount (dualCharacter hi') (eC '' Θ.val) =
+        interiorLatticePointCount i Θ.val :=
+      interiorLatticePointCount_congr hi hi'' (evalEquivInt hi) e hfe Θ.val
+    have hdual_eq : dualFace (dualPolar Δ') (eC '' Θ.val) = primalFace Δ Θ.val := by
       rw [hpol']; ext x
-      exact ⟨fun ⟨hx, h⟩ ↦ ⟨hx, fun y hy ↦ h (e y) ⟨y, hy, rfl⟩⟩,
-        fun ⟨hx, h⟩ ↦ ⟨hx, by rintro _ ⟨y, hy, rfl⟩; exact h y hy⟩⟩
-    change (interiorLatticePointCount (dualCharacter hi') (eC '' Θ.1) : ℤ) *
-        (interiorLatticePointCount (dualCharacter hi) (dualFace (dualPolar Δ') (eC '' Θ.1)) : ℤ) = _
+      exact ⟨fun ⟨hx, h⟩ ↦ ⟨hx, fun y hy ↦ by simpa [e, eC] using h (e y) ⟨y, hy, rfl⟩⟩,
+        fun ⟨hx, h⟩ ↦ ⟨hx, by rintro _ ⟨y, hy, rfl⟩; simpa [e, eC] using h y hy⟩⟩
+    change (interiorLatticePointCount (dualCharacter hi') (eC '' Θ.val) : ℤ) *
+        (interiorLatticePointCount (dualCharacter hi) (dualFace (dualPolar Δ')
+            (eC '' Θ.val)) : ℤ) = _
     rw [h1', hdual_eq]
 
 /-- In rank `d ≤ 1`, the codimension-2 correction sum in `batyrevH11` vanishes identically. -/
@@ -381,7 +385,7 @@ theorem batyrevH11_eq_of_rank_le_one (hi : IsIntegralLattice i)
       (latticePointCount i (dualPolar Δ) : ℤ) - (latticeRank i : ℤ) - 1 -
         ∑' Γ : {G : Set V //
             IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 1 = latticeRank i},
-          (interiorLatticePointCount i Γ.1 : ℤ) := by
+          (interiorLatticePointCount i Γ.val : ℤ) := by
   have hempty : IsEmpty {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 2 = latticeRank i} :=
     ⟨fun G ↦ by omega⟩
@@ -399,10 +403,10 @@ theorem batyrevH11_eq_sum (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V
       (∀ Γ, Γ ∈ facets) ∧ (∀ Θ, Θ ∈ codim2) ∧
       batyrevH11 hi Δ =
         (latticePointCount i (dualPolar Δ) : ℤ) - (latticeRank i : ℤ) - 1
-          - ∑ Γ ∈ facets, (interiorLatticePointCount i Γ.1 : ℤ)
+          - ∑ Γ ∈ facets, (interiorLatticePointCount i Γ.val : ℤ)
           + ∑ Θ ∈ codim2,
-              (interiorLatticePointCount i Θ.1 : ℤ) *
-                (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) := by
+              (interiorLatticePointCount i Θ.val : ℤ) *
+                (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) := by
   obtain ⟨S, hS⟩ := hΔ.isLatticePolytope_dualPolar
   have hfin := hS ▸ finite_isExposed_latticePolytope i S
   let _ := fintypeExposedSub hfin (latticeRank i) 1
@@ -422,10 +426,10 @@ theorem batyrevHDual1_eq_sum (hi : IsIntegralLattice i) {Δ : Set (StrongDual �
       (∀ F, F ∈ facets) ∧ (∀ E, E ∈ codim2) ∧
       batyrevHDual1 hi Δ =
         (latticePointCount (dualCharacter hi) Δ : ℤ) - (latticeRank i : ℤ) - 1
-          - ∑ F ∈ facets, (interiorLatticePointCount (dualCharacter hi) F.1 : ℤ)
+          - ∑ F ∈ facets, (interiorLatticePointCount (dualCharacter hi) F.val : ℤ)
           + ∑ E ∈ codim2,
-              (interiorLatticePointCount (dualCharacter hi) E.1 : ℤ) *
-                (interiorLatticePointCount i (dualFace (dualPolar Δ) E.1) : ℤ) := by
+              (interiorLatticePointCount (dualCharacter hi) E.val : ℤ) *
+                (interiorLatticePointCount i (dualFace (dualPolar Δ) E.val) : ℤ) := by
   obtain ⟨T, hT⟩ := hΔ.isLatticePolytope
   have hfin := hT ▸ finite_isExposed_latticePolytope (dualCharacter hi) T
   let _ := fintypeExposedSub hfin (latticeRank i) 1
@@ -442,10 +446,10 @@ theorem batyrevH11_of_rank_zero (hi : IsIntegralLattice i) (Δ : Set (StrongDual
   dsimp only [batyrevH11]
   have h1 : IsEmpty {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 1 = latticeRank i} :=
-    ⟨fun G ↦ by have := G.2.2.2; omega⟩
+    ⟨fun G ↦ by have := G.property.2.2; omega⟩
   have h2 : IsEmpty {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 2 = latticeRank i} :=
-    ⟨fun G ↦ by have := G.2.2.2; omega⟩
+    ⟨fun G ↦ by have := G.property.2.2; omega⟩
   rw [tsum_empty, tsum_empty, hd]; ring
 
 @[simp]
@@ -455,10 +459,10 @@ theorem batyrevHDual1_of_rank_zero (hi : IsIntegralLattice i) (Δ : Set (StrongD
   dsimp only [batyrevHDual1]
   have h1 : IsEmpty {F : Set (StrongDual ℝ V) //
       IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + 1 = latticeRank i} :=
-    ⟨fun F ↦ by have := F.2.2.2; omega⟩
+    ⟨fun F ↦ by have := F.property.2.2; omega⟩
   have h2 : IsEmpty {F : Set (StrongDual ℝ V) //
       IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + 2 = latticeRank i} :=
-    ⟨fun F ↦ by have := F.2.2.2; omega⟩
+    ⟨fun F ↦ by have := F.property.2.2; omega⟩
   rw [tsum_empty, tsum_empty, hd]; ring
 
 end BatyrevHodge
@@ -539,14 +543,14 @@ private theorem tsum_primalFace_congr {i₁ : N₁ →+ V₁} {i₂ : N₂ →+ 
     let eDual := dualEquivOfCLE e.toContinuousLinearEquiv
     (∑' Θ : {G : Set V₂ //
         IsExposed ℝ (dualPolar Δ₂) G ∧ G.Nonempty ∧ affineDim G + k = latticeRank i₂},
-        (interiorLatticePointCount i₂ Θ.1 : ℤ) *
-          (interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ Θ.1) : ℤ)) =
+        (interiorLatticePointCount i₂ Θ.val : ℤ) *
+          (interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ Θ.val) : ℤ)) =
       ∑' Θ : {G : Set V₁ //
           IsExposed ℝ (dualPolar (eDual '' Δ₂)) G ∧ G.Nonempty ∧
             affineDim G + k = latticeRank i₁},
-        (interiorLatticePointCount i₁ Θ.1 : ℤ) *
+        (interiorLatticePointCount i₁ Θ.val : ℤ) *
           (interiorLatticePointCount (dualCharacter hi₁)
-            (primalFace (eDual '' Δ₂) Θ.1) : ℤ) := by
+            (primalFace (eDual '' Δ₂) Θ.val) : ℤ) := by
   let _ := hi₁.finiteDimensional; let _ := hi₂.finiteDimensional
   let eC : V₁ ≃L[ℝ] V₂ := e.toContinuousLinearEquiv
   have hinter := dualEquivOfCLE_dualCharacter hi₁ hi₂ f eC hfe
@@ -554,17 +558,17 @@ private theorem tsum_primalFace_congr {i₁ : N₁ →+ V₁} {i₂ : N₂ →+ 
     rw [latticeRank_def, latticeRank_def, hi₁.finrank_eq, hi₂.finrank_eq, e.finrank_eq]
   rw [← (exposedFaceEquivOfCLE eC (image_dualPolar_dualEquivOfCLE eC Δ₂) hrank k).tsum_eq]
   refine tsum_congr fun Θ ↦ ?_
-  have h1 : interiorLatticePointCount i₂ (eC '' Θ.1) = interiorLatticePointCount i₁ Θ.1 :=
-    interiorLatticePointCount_congr hi₁ hi₂ f e hfe Θ.1
+  have h1 : interiorLatticePointCount i₂ (eC '' Θ.val) = interiorLatticePointCount i₁ Θ.val :=
+    interiorLatticePointCount_congr hi₁ hi₂ f e hfe Θ.val
   have h2 : interiorLatticePointCount (dualCharacter hi₁)
-        (primalFace (dualEquivOfCLE eC '' Δ₂) Θ.1) =
-      interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ (eC '' Θ.1)) := by
-    rw [primalFace_image_dualEquivOfCLE eC Δ₂ Θ.1]
+        (primalFace (dualEquivOfCLE eC '' Δ₂) Θ.val) =
+      interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ (eC '' Θ.val)) := by
+    rw [primalFace_image_dualEquivOfCLE eC Δ₂ Θ.val]
     exact interiorLatticePointCount_congr (isIntegralLattice_dualCharacter hi₂)
       (isIntegralLattice_dualCharacter hi₁) (dualCharEquiv f)
       (dualEquivOfCLE eC).toLinearEquiv hinter _
-  change (interiorLatticePointCount i₂ (eC '' Θ.1) : ℤ) *
-      (interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ (eC '' Θ.1)) : ℤ) = _
+  change (interiorLatticePointCount i₂ (eC '' Θ.val) : ℤ) *
+      (interiorLatticePointCount (dualCharacter hi₂) (primalFace Δ₂ (eC '' Θ.val)) : ℤ) = _
   rw [h1, h2]
 
 /-- **Lattice-Equivalence Invariance of `batyrevH11`**: `batyrevH11` is invariant under any
@@ -589,7 +593,7 @@ theorem batyrevH11_congr {i₁ : N₁ →+ V₁} {i₂ : N₂ →+ V₂}
     show (latticeRank i₂ : ℤ) = (latticeRank i₁ : ℤ) from congrArg Nat.cast hrank.symm]
   congr 1; congr 1
   exact tsum_congr fun Γ ↦
-    congrArg Nat.cast (interiorLatticePointCount_congr hi₁ hi₂ f e hfe Γ.1)
+    congrArg Nat.cast (interiorLatticePointCount_congr hi₁ hi₂ f e hfe Γ.val)
 
 /-- **Lattice-Equivalence Invariance of `batyrevHDual1`**: `batyrevHDual1` is invariant under any
 integral lattice isomorphism `(f : N₁ ≃+ N₂, e : V₁ ≃ₗ[ℝ] V₂)`. -/
@@ -617,18 +621,18 @@ theorem batyrevHDual1_congr {i₁ : N₁ →+ V₁} {i₂ : N₂ →+ V₂}
     exact tsum_congr fun F ↦
       (congrArg Nat.cast (interiorLatticePointCount_congr (isIntegralLattice_dualCharacter hi₂)
         (isIntegralLattice_dualCharacter hi₁)
-        (dualCharEquiv f) eDual.toLinearEquiv hinter F.1)).symm
+        (dualCharEquiv f) eDual.toLinearEquiv hinter F.val)).symm
   refine tsum_congr fun E ↦ ?_
-  have h1 : interiorLatticePointCount (dualCharacter hi₁) (eDual '' E.1) =
-      interiorLatticePointCount (dualCharacter hi₂) E.1 :=
+  have h1 : interiorLatticePointCount (dualCharacter hi₁) (eDual '' E.val) =
+      interiorLatticePointCount (dualCharacter hi₂) E.val :=
     interiorLatticePointCount_congr (isIntegralLattice_dualCharacter hi₂)
-      (isIntegralLattice_dualCharacter hi₁) (dualCharEquiv f) eDual.toLinearEquiv hinter E.1
-  have h2 : interiorLatticePointCount i₂ (dualFace (dualPolar Δ₂) E.1) =
-      interiorLatticePointCount i₁ (dualFace (dualPolar (eDual '' Δ₂)) (eDual '' E.1)) := by
-    rw [← dualFace_image_dualEquivOfCLE eC Δ₂ E.1]
+      (isIntegralLattice_dualCharacter hi₁) (dualCharEquiv f) eDual.toLinearEquiv hinter E.val
+  have h2 : interiorLatticePointCount i₂ (dualFace (dualPolar Δ₂) E.val) =
+      interiorLatticePointCount i₁ (dualFace (dualPolar (eDual '' Δ₂)) (eDual '' E.val)) := by
+    rw [← dualFace_image_dualEquivOfCLE eC Δ₂ E.val]
     exact interiorLatticePointCount_congr hi₁ hi₂ f e hfe _
-  change _ = (interiorLatticePointCount (dualCharacter hi₁) (eDual '' E.1) : ℤ) *
-      (interiorLatticePointCount i₁ (dualFace (dualPolar (eDual '' Δ₂)) (eDual '' E.1)) : ℤ)
+  change _ = (interiorLatticePointCount (dualCharacter hi₁) (eDual '' E.val) : ℤ) *
+      (interiorLatticePointCount i₁ (dualFace (dualPolar (eDual '' Δ₂)) (eDual '' E.val)) : ℤ)
   rw [h1, h2]
 
 end LatticeCongr
@@ -644,16 +648,16 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 noncomputable def batyrevH12Fourfold (hi : IsIntegralLattice i) (Δ : Set (StrongDual ℝ V)) : ℤ :=
   ∑' Θ : {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 3 = latticeRank i},
-    (interiorLatticePointCount i Θ.1 : ℤ) *
-      (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ)
+    (interiorLatticePointCount i Θ.val : ℤ) *
+      (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ)
 
 /-- Definitional unfolding of `batyrevH12Fourfold`. -/
 theorem batyrevH12Fourfold_def (hi : IsIntegralLattice i) (Δ : Set (StrongDual ℝ V)) :
     batyrevH12Fourfold hi Δ =
       ∑' Θ : {G : Set V //
           IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 3 = latticeRank i},
-        (interiorLatticePointCount i Θ.1 : ℤ) *
-          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) := rfl
+        (interiorLatticePointCount i Θ.val : ℤ) *
+          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) := rfl
 
 /-- Finite-sum form of `batyrevH12Fourfold` for any reflexive polytope `Δ`. -/
 theorem batyrevH12Fourfold_eq_sum (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
@@ -663,26 +667,25 @@ theorem batyrevH12Fourfold_eq_sum (hi : IsIntegralLattice i) {Δ : Set (StrongDu
       (∀ Θ, Θ ∈ codim3) ∧
       batyrevH12Fourfold hi Δ =
         ∑ Θ ∈ codim3,
-          (interiorLatticePointCount i Θ.1 : ℤ) *
-            (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) := by
+          (interiorLatticePointCount i Θ.val : ℤ) *
+            (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) := by
   obtain ⟨S, hS⟩ := hΔ.isLatticePolytope_dualPolar
   let _ := fintypeExposedSub (hS ▸ finite_isExposed_latticePolytope i S) (latticeRank i) 3
   refine ⟨Finset.univ, fun _ ↦ Finset.mem_univ _, ?_⟩
   rw [batyrevH12Fourfold_def, tsum_eq_sum (fun _ h ↦ absurd (Finset.mem_univ _) h)]
 
 /-- **Polar Mirror Invariance of $h^{1, 2}$ in Rank $5$**: passing to the canonical polar
-`Δ° = evalStrongDual V '' dualPolar Δ` leaves `batyrevH12Fourfold` invariant. -/
+`Δ° = inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ` leaves `batyrevH12Fourfold` invariant. -/
 theorem batyrevH12Fourfold_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
     (hΔ : IsReflexivePolytope hi Δ) (hd : latticeRank i = 5) :
     batyrevH12Fourfold (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) =
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
       batyrevH12Fourfold hi Δ := by
-  let _ := hi.finiteDimensional
-  let hi' := isIntegralLattice_dualCharacter hi
-  let hi'' := isIntegralLattice_dualCharacter hi'
-  let e : V ≃ₗ[ℝ] StrongDual ℝ (StrongDual ℝ V) := (evalStrongDual V).toLinearEquiv
-  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := evalStrongDual V '' dualPolar Δ
-  have hpol' : dualPolar Δ' = Δ := dualPolar_evalStrongDual_image hi hΔ
+  let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
+  let hi'' := isIntegralLattice_dualCharacter hi'; let eB := inclusionInDoubleDualEquiv ℝ V
+  let e : V ≃ₗ[ℝ] StrongDual ℝ (StrongDual ℝ V) := eB.toLinearEquiv
+  let Δ' : Set (StrongDual ℝ (StrongDual ℝ V)) := eB '' dualPolar Δ
+  have hpol' : dualPolar Δ' = Δ := dualPolar_inclusionInDoubleDualEquiv_image hi hΔ
   have hrank : latticeRank (dualCharacter hi) = latticeRank i := latticeRank_dualCharacter hi
   have hΔ_dim : affineDim Δ = 5 := by rw [hΔ.affineDim_eq, hd]
   have hP_dim : affineDim (dualPolar Δ) = 5 := by rw [hΔ.polar.affineDim_eq, hd]
@@ -691,45 +694,45 @@ theorem batyrevH12Fourfold_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDua
       {F : Set (StrongDual ℝ V) // IsExposed ℝ (dualPolar Δ') F ∧ F.Nonempty ∧
           affineDim F + 3 = latticeRank (dualCharacter hi)} :=
     { toFun := fun G ↦
-        let F := primalFace Δ G.1
-        have hF_exp : IsExposed ℝ Δ F := isExposed_primalFace hΔ G.2.1
+        let F := primalFace Δ G.val
+        have hF_exp : IsExposed ℝ Δ F := isExposed_primalFace hΔ G.property.1
         have hF_ne : F.Nonempty := by
           by_contra hemp; rw [not_nonempty_iff_eq_empty] at hemp
-          have hG_eq : G.1 = dualPolar Δ := by
-            rw [← dualFace_primalFace hΔ G.2.1]; change dualFace (dualPolar Δ) F = _
+          have hG_eq : G.val = dualPolar Δ := by
+            rw [← dualFace_primalFace hΔ G.property.1]; change dualFace (dualPolar Δ) F = _
             rw [hemp, dualFace_empty]
-          have := G.2.2.2; rw [hG_eq, hP_dim, hd] at this; omega
+          have := G.property.2.2; rw [hG_eq, hP_dim, hd] at this; omega
         have hF_prop : F ≠ Δ := fun hEq ↦ by
-          obtain ⟨y, hy⟩ := G.2.2.1
-          have hy' : y ∈ dualFace (dualPolar Δ) F := (dualFace_primalFace hΔ G.2.1).symm ▸ hy
+          obtain ⟨y, hy⟩ := G.property.2.1
+          have hy' : y ∈ dualFace (dualPolar Δ) F := (dualFace_primalFace hΔ G.property.1).symm ▸ hy
           have := hy'.2 0 (hEq ▸ hΔ.zero_mem); simp at this
         have hdim := (affineDim_add_affineDim_dualFace_add_one hΔ hF_exp hF_ne hF_prop).2.2
-        have hdual_eq : dualFace (dualPolar Δ) F = G.1 := dualFace_primalFace hΔ G.2.1
+        have hdual_eq : dualFace (dualPolar Δ) F = G.val := dualFace_primalFace hΔ G.property.1
         ⟨F, hpol'.symm ▸ hF_exp, hF_ne, by
-          rw [hdual_eq] at hdim; have := G.2.2.2; rw [hrank]; omega⟩
+          rw [hdual_eq] at hdim; have := G.property.2.2; rw [hrank]; omega⟩
       invFun := fun F ↦
-        have hF_exp : IsExposed ℝ Δ F.1 := hpol' ▸ F.2.1
-        have hF_prop : F.1 ≠ Δ := fun hEq ↦ by
-          have := F.2.2.2; rw [hEq, hΔ_dim, hrank, hd] at this; omega
-        have hdual := affineDim_add_affineDim_dualFace_add_one hΔ hF_exp F.2.2.1 hF_prop
-        ⟨dualFace (dualPolar Δ) F.1, isExposed_dualFace hΔ hF_exp, hdual.1, by
-          have := F.2.2.2; have := hdual.2.2; omega⟩
-      left_inv := fun G ↦ Subtype.ext (dualFace_primalFace hΔ G.2.1)
-      right_inv := fun F ↦ Subtype.ext (primalFace_dualFace hΔ (hpol' ▸ F.2.1)) }
+        have hF_exp : IsExposed ℝ Δ F.val := hpol' ▸ F.property.1
+        have hF_prop : F.val ≠ Δ := fun hEq ↦ by
+          have := F.property.2.2; rw [hEq, hΔ_dim, hrank, hd] at this; omega
+        have hdual := affineDim_add_affineDim_dualFace_add_one hΔ hF_exp F.property.2.1 hF_prop
+        ⟨dualFace (dualPolar Δ) F.val, isExposed_dualFace hΔ hF_exp, hdual.1, by
+          have := F.property.2.2; have := hdual.2.2; omega⟩
+      left_inv := fun G ↦ Subtype.ext (dualFace_primalFace hΔ G.property.1)
+      right_inv := fun F ↦ Subtype.ext (primalFace_dualFace hΔ (hpol' ▸ F.property.1)) }
   rw [batyrevH12Fourfold_def, batyrevH12Fourfold_def, ← faceBijection.tsum_eq]
   refine tsum_congr fun G ↦ ?_
-  have hdual_img : primalFace Δ' (primalFace Δ G.1) = e '' G.1 := by
-    have h1 : primalFace Δ' (primalFace Δ G.1) =
-        e '' dualFace (dualPolar Δ) (primalFace Δ G.1) := by
+  have hdual_img : primalFace Δ' (primalFace Δ G.val) = e '' G.val := by
+    have h1 : primalFace Δ' (primalFace Δ G.val) =
+        e '' dualFace (dualPolar Δ) (primalFace Δ G.val) := by
       ext f; simp only [Δ', e, mem_primalFace, mem_image, mem_dualFace,
-        LinearIsometryEquiv.coe_toLinearEquiv]
-      exact ⟨fun ⟨⟨y, hp, hf⟩, h⟩ ↦ ⟨y, ⟨hp, fun x hx ↦ by simpa [← hf] using h x hx⟩, hf⟩,
-        fun ⟨y, ⟨hp, h⟩, hf⟩ ↦ ⟨⟨y, hp, hf⟩, fun x hx ↦ by simpa [← hf] using h x hx⟩⟩
-    rw [h1, dualFace_primalFace hΔ G.2.1]
-  change (interiorLatticePointCount (dualCharacter hi) (primalFace Δ G.1) : ℤ) *
-      (interiorLatticePointCount (dualCharacter hi') (primalFace Δ' (primalFace Δ G.1)) : ℤ) = _
+        ContinuousLinearEquiv.coe_toLinearEquiv]
+      exact ⟨fun ⟨⟨y, hp, hf⟩, h⟩ ↦ ⟨y, ⟨hp, fun x hx ↦ by simpa [← hf, eB] using h x hx⟩, hf⟩,
+        fun ⟨y, ⟨hp, h⟩, hf⟩ ↦ ⟨⟨y, hp, hf⟩, fun x hx ↦ by simpa [← hf, eB] using h x hx⟩⟩
+    rw [h1, dualFace_primalFace hΔ G.property.1]
+  change (interiorLatticePointCount (dualCharacter hi) (primalFace Δ G.val) : ℤ) *
+      (interiorLatticePointCount (dualCharacter hi') (primalFace Δ' (primalFace Δ G.val)) : ℤ) = _
   rw [hdual_img, interiorLatticePointCount_congr hi hi'' (evalEquivInt hi) e
-    (evalStrongDual_comp_lattice hi) G.1, mul_comm]
+    (inclusionInDoubleDualEquiv_comp_lattice hi) G.val, mul_comm]
 
 /-- **Batyrev–Dais Stringy Hodge Invariant $h^{2, 2}(Z_\Delta)$** for Calabi–Yau four-folds:
 `44 + 4 h^{1, 1} - 2 h^{1, 2} + 4 h^{3, 1}`. -/
@@ -745,7 +748,7 @@ theorem batyrevH22Fourfold_def (hi : IsIntegralLattice i) (Δ : Set (StrongDual 
 theorem batyrevH22Fourfold_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
     (hΔ : IsReflexivePolytope hi Δ) (hd : latticeRank i = 5) :
     batyrevH22Fourfold (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) =
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
       batyrevH22Fourfold hi Δ := by
   rw [batyrevH22Fourfold_def, batyrevH22Fourfold_def,
     batyrevH11_polar hi hΔ, batyrevH12Fourfold_polar hi hΔ hd, batyrevHDual1_polar hi hΔ]; ring
@@ -765,7 +768,7 @@ theorem batyrevEulerFourfold_def (hi : IsIntegralLattice i) (Δ : Set (StrongDua
 theorem batyrevEulerFourfold_polar (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)}
     (hΔ : IsReflexivePolytope hi Δ) (hd : latticeRank i = 5) :
     batyrevEulerFourfold (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) =
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
       batyrevEulerFourfold hi Δ := by
   rw [batyrevEulerFourfold_def, batyrevEulerFourfold_def,
     batyrevH11_polar hi hΔ, batyrevH12Fourfold_polar hi hΔ hd, batyrevHDual1_polar hi hΔ]; ring
@@ -895,9 +898,9 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 /-- The setoid of reflexive lattice polytopes for `(N, V, i)` under unimodular isomorphism. -/
 def reflexivePolytopeSetoid (hi : IsIntegralLattice i) :
     Setoid {Δ : Set (StrongDual ℝ V) // IsReflexivePolytope hi Δ} where
-  r Δ₁ Δ₂ := IsLatticeEquivReflexive i Δ₁.1 i Δ₂.1
+  r Δ₁ Δ₂ := IsLatticeEquivReflexive i Δ₁.val i Δ₂.val
   iseqv := let _ := hi.finiteDimensional
-    ⟨fun Δ ↦ IsLatticeEquivReflexive.refl i Δ.1, fun h ↦ h.symm, fun h₁₂ h₂₃ ↦ h₁₂.trans h₂₃⟩
+    ⟨fun Δ ↦ IsLatticeEquivReflexive.refl i Δ.val, fun h ↦ h.symm, fun h₁₂ h₂₃ ↦ h₁₂.trans h₂₃⟩
 
 /-- Unimodular lattice-equivalence classes of reflexive lattice polytopes for `(N, V, i)`. -/
 def ReflexivePolytopeClass (hi : IsIntegralLattice i) : Type _ :=
@@ -905,19 +908,18 @@ def ReflexivePolytopeClass (hi : IsIntegralLattice i) : Type _ :=
 
 /-- The well-defined Batyrev Hodge number `h^{1, 1}` on `ReflexivePolytopeClass`. -/
 noncomputable def batyrevH11Class (hi : IsIntegralLattice i) : ReflexivePolytopeClass hi → ℤ :=
-  Quotient.lift (fun Δ ↦ batyrevH11 hi Δ.1) fun _ _ ⟨f, e, hfe, hΔ⟩ ↦
+  Quotient.lift (fun Δ ↦ batyrevH11 hi Δ.val) fun _ _ ⟨f, e, hfe, hΔ⟩ ↦
     (hΔ ▸ (batyrevH11_congr hi hi f e hfe _)).symm
 
 /-- Evaluation of `batyrevH11Class` on the class of a concrete reflexive polytope. -/
 @[simp]
 theorem batyrevH11Class_mk (hi : IsIntegralLattice i)
     (Δ : {Δ : Set (StrongDual ℝ V) // IsReflexivePolytope hi Δ}) :
-    batyrevH11Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevH11 hi Δ.1 := rfl
+    batyrevH11Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevH11 hi Δ.val := rfl
 
 /-- The well-defined mirror Batyrev Hodge number `h^{d-2, 1}` on `ReflexivePolytopeClass`. -/
-noncomputable def batyrevHDual1Class (hi : IsIntegralLattice i) :
-    ReflexivePolytopeClass hi → ℤ :=
-  Quotient.lift (fun Δ ↦ batyrevHDual1 hi Δ.1) fun _ _ ⟨f, e, hfe, hΔ⟩ ↦
+noncomputable def batyrevHDual1Class (hi : IsIntegralLattice i) : ReflexivePolytopeClass hi → ℤ :=
+  Quotient.lift (fun Δ ↦ batyrevHDual1 hi Δ.val) fun _ _ ⟨f, e, hfe, hΔ⟩ ↦
     (hΔ ▸ (batyrevHDual1_congr hi hi f e hfe _)).symm
 
 /-- Evaluation of `batyrevHDual1Class` on the class of a concrete reflexive polytope. -/
@@ -925,7 +927,7 @@ noncomputable def batyrevHDual1Class (hi : IsIntegralLattice i) :
 theorem batyrevHDual1Class_mk (hi : IsIntegralLattice i)
     (Δ : {Δ : Set (StrongDual ℝ V) // IsReflexivePolytope hi Δ}) :
     batyrevHDual1Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) =
-      batyrevHDual1 hi Δ.1 := rfl
+      batyrevHDual1 hi Δ.val := rfl
 
 end ReflexivePolytopeQuotient
 
@@ -941,6 +943,7 @@ open scoped Pointwise
 namespace Toric.BatyrevHodge
 
 open Toric.Duality
+open TauCeti (inclusionInDoubleDualEquiv)
 open TauCeti.Toric hiding dualFace mem_dualFace dualFace_empty primalFace mem_primalFace
   finite_isExposed_latticePolytope isExposed_dualFace isExposed_primalFace
   dualFace_primalFace primalFace_dualFace affineDim_add_affineDim_dualFace_add_one
@@ -949,33 +952,21 @@ section PolarClassAndConjecture
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V}
 
-private theorem isReflexivePolytope_evalStrongDual_dualPolar (hi : IsIntegralLattice i)
-    {Δ : Set (StrongDual ℝ V)} (hΔ : IsReflexivePolytope hi Δ) :
+private theorem isReflexivePolytope_inclusionInDoubleDualEquiv_dualPolar
+    (hi : IsIntegralLattice i) {Δ : Set (StrongDual ℝ V)} (hΔ : IsReflexivePolytope hi Δ) :
     IsReflexivePolytope (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) := by
-  classical
-  let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
-  let e : V ≃ₗ[ℝ] StrongDual ℝ (StrongDual ℝ V) := (evalStrongDual V).toLinearEquiv
-  have hlat : IsLatticePolytope (dualCharacter hi') (evalStrongDual V '' dualPolar Δ) := by
-    obtain ⟨S, hS⟩ := hΔ.isLatticePolytope_dualPolar
-    refine ⟨S.image (evalEquivInt hi), ?_⟩
-    rw [latticePolytope_def, Finset.coe_image, Set.image_image]
-    change (e.toLinearMap '' dualPolar Δ) = _
-    rw [hS, latticePolytope_def, e.toLinearMap.image_convexHull, Set.image_image]
-    congr 1; ext w; simp [e, evalStrongDual_comp_lattice hi]
-  refine ⟨hlat, ?_, (dualPolar_evalStrongDual_image hi hΔ).symm ▸ hΔ.isLatticePolytope⟩
-  change (0 : StrongDual ℝ (StrongDual ℝ V)) ∈
-    interior ((evalStrongDual V).toHomeomorph '' dualPolar Δ)
-  rw [← (evalStrongDual V).toHomeomorph.image_interior]
-  exact ⟨0, hΔ.zero_mem_interior_dualPolar, (evalStrongDual V).map_zero⟩
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) :=
+  (isReflexivePolytope_inclusionInDoubleDualEquiv_iff hi (dualPolar Δ)).mpr hΔ.polar
 
-private theorem isLatticeEquivReflexive_evalStrongDual_dualPolar (hi : IsIntegralLattice i)
-    {Δ₁ Δ₂ : Set (StrongDual ℝ V)} (h : IsLatticeEquivReflexive i Δ₁ i Δ₂) :
+private theorem isLatticeEquivReflexive_inclusionInDoubleDualEquiv_dualPolar
+    (hi : IsIntegralLattice i) {Δ₁ Δ₂ : Set (StrongDual ℝ V)}
+    (h : IsLatticeEquivReflexive i Δ₁ i Δ₂) :
     IsLatticeEquivReflexive (dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ₁)
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ₁)
       (dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ₂) := by
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ₂) := by
   let _ := hi.finiteDimensional; obtain ⟨f, e, hfe, hΔ⟩ := h
+  let eB := inclusionInDoubleDualEquiv ℝ V
   let eDual : StrongDual ℝ V ≃ₗ[ℝ] StrongDual ℝ V :=
     { toFun := fun φ ↦ ⟨φ.toLinearMap.comp e.symm.toLinearMap,
         φ.continuous.comp e.symm.toLinearMap.continuous_of_finiteDimensional⟩
@@ -995,11 +986,14 @@ private theorem isLatticeEquivReflexive_evalStrongDual_dualPolar (hi : IsIntegra
       e.injective (by rw [e.apply_symm_apply, hfe, f.apply_symm_apply]),
       dualCharacter_apply_lattice, dualCharacter_apply_lattice]; rfl
   · ext g; simp only [mem_image, mem_dualPolar, mem_ofPred_eq]
-    refine ⟨fun ⟨y₁, hy₁, hg⟩ ↦ hg ▸ ⟨evalStrongDual V (e y₁), ⟨e y₁, fun x₂ hx₂ ↦ by
+    refine ⟨fun ⟨y₁, hy₁, hg⟩ ↦ hg ▸ ⟨eB (e y₁), ⟨e y₁, fun x₂ hx₂ ↦ by
         simpa [eDual] using hy₁ (eDual.symm x₂) (hΔ ▸ ⟨x₂, hx₂, fun _ ↦ rfl⟩), rfl⟩,
-        fun φ ↦ by change φ y₁ = φ (e.symm (e y₁)); rw [e.symm_apply_apply]⟩,
-      fun ⟨_, ⟨y₂, hy₂, rfl⟩, hg⟩ ↦ ⟨e.symm y₂, fun x₁ hx₁ ↦ ?_,
-        by ext φ; rw [hg φ]; rfl⟩⟩
+        fun φ ↦ by
+          simp only [eB, TauCeti.inclusionInDoubleDualEquiv_apply, NormedSpace.dual_def]
+          change φ y₁ = φ (e.symm (e y₁)); rw [e.symm_apply_apply]⟩,
+      fun ⟨_, ⟨y₂, hy₂, rfl⟩, hg⟩ ↦ ⟨e.symm y₂, fun x₁ hx₁ ↦ ?_, by
+        ext φ; rw [hg φ]
+        simp only [TauCeti.inclusionInDoubleDualEquiv_apply, NormedSpace.dual_def]; rfl⟩⟩
     rw [hΔ] at hx₁; obtain ⟨x₂, hx₂, hx12⟩ := hx₁
     rw [show x₁ (e.symm y₂) = x₂ y₂ by rw [hx12, e.apply_symm_apply]]; exact hy₂ x₂ hx₂
 
@@ -1007,12 +1001,12 @@ private theorem dualPolar_dualPolar_eq_symm_image (hi : IsIntegralLattice i)
     {Δ' : Set (StrongDual ℝ (StrongDual ℝ V))}
     (hΔ' : IsReflexivePolytope (isIntegralLattice_dualCharacter hi) Δ') :
     dualPolar (dualPolar Δ') =
-      (let _ := hi.finiteDimensional; (evalStrongDual V).symm '' Δ') := by
-  let _ := hi.finiteDimensional
-  have h1 : dualPolar (dualPolar Δ') = (evalStrongDual V).symm '' primalPolar (dualPolar Δ') := by
+      (let _ := hi.finiteDimensional; (inclusionInDoubleDualEquiv ℝ V).symm '' Δ') := by
+  let _ := hi.finiteDimensional; let eB := inclusionInDoubleDualEquiv ℝ V
+  have h1 : dualPolar (dualPolar Δ') = eB.symm '' primalPolar (dualPolar Δ') := by
     ext v; simp only [mem_dualPolar, mem_image, mem_primalPolar]
-    exact ⟨fun hv ↦ ⟨evalStrongDual V v, hv, (evalStrongDual V).symm_apply_apply v⟩,
-      fun ⟨g, hg, hv⟩ φ hφ ↦ by rw [← hv]; simpa using hg φ hφ⟩
+    exact ⟨fun hv ↦ ⟨eB v, fun φ hφ ↦ by simpa [eB] using hv φ hφ, eB.symm_apply_apply v⟩,
+      fun ⟨g, hg, hv⟩ φ hφ ↦ by rw [← hv]; simpa [eB] using hg φ hφ⟩
   rwa [hΔ'.primalPolar_dualPolar] at h1
 
 private theorem isReflexivePolytope_dualPolar_of_bidual (hi : IsIntegralLattice i)
@@ -1020,33 +1014,32 @@ private theorem isReflexivePolytope_dualPolar_of_bidual (hi : IsIntegralLattice 
     (hΔ' : IsReflexivePolytope (isIntegralLattice_dualCharacter hi) Δ') :
     IsReflexivePolytope hi (dualPolar Δ') := by
   classical
-  let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
+  let _ := hi.finiteDimensional; let eB := inclusionInDoubleDualEquiv ℝ V
   refine ⟨hΔ'.isLatticePolytope_dualPolar, hΔ'.zero_mem_interior_dualPolar, ?_⟩
   rw [dualPolar_dualPolar_eq_symm_image hi hΔ']
   obtain ⟨S', hS'⟩ := hΔ'.isLatticePolytope
   refine ⟨S'.image (evalEquivInt hi).symm, ?_⟩
   rw [hS', latticePolytope_def, latticePolytope_def, Finset.coe_image, Set.image_image]
-  let eSymm : StrongDual ℝ (StrongDual ℝ V) ≃ₗ[ℝ] V := (evalStrongDual V).symm.toLinearEquiv
-  change eSymm.toLinearMap '' _ = _
-  rw [eSymm.toLinearMap.image_convexHull, Set.image_image]
+  let eSymm : StrongDual ℝ (StrongDual ℝ V) ≃ₗ[ℝ] V := eB.symm.toLinearEquiv
+  change eSymm.toLinearMap '' _ = _; rw [eSymm.toLinearMap.image_convexHull, Set.image_image]
   congr 1; ext μ
-  simp only [mem_image, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, eSymm]
+  simp only [mem_image, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, eSymm]
   refine exists_congr fun m ↦ and_congr_right fun _ ↦ ?_
-  have hcomp := evalStrongDual_comp_lattice hi ((evalEquivInt hi).symm m)
+  have hcomp := inclusionInDoubleDualEquiv_comp_lattice hi ((evalEquivInt hi).symm m)
   rw [(evalEquivInt hi).apply_symm_apply] at hcomp
-  exact ⟨fun h ↦ h ▸ (evalStrongDual V).injective
-      (by rw [(evalStrongDual V).apply_symm_apply, hcomp]),
-    fun h ↦ by rw [← h, ← hcomp, (evalStrongDual V).symm_apply_apply]⟩
+  exact ⟨fun h ↦ h ▸ eB.injective (by rw [eB.apply_symm_apply, hcomp]),
+    fun h ↦ by rw [← h, ← hcomp, eB.symm_apply_apply]⟩
 
 private theorem isLatticeEquivReflexive_of_polar_image_equiv (hi : IsIntegralLattice i)
     {Δ₁ Δ₂ : Set (StrongDual ℝ V)} (h₁ : IsReflexivePolytope hi Δ₁)
     (h₂ : IsReflexivePolytope hi Δ₂)
     (h : IsLatticeEquivReflexive (dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ₁)
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ₁)
       (dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ₂)) :
+      (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ₂)) :
     IsLatticeEquivReflexive i Δ₁ i Δ₂ := by
   let _ := hi.finiteDimensional; let hi' := isIntegralLattice_dualCharacter hi
+  let eB := inclusionInDoubleDualEquiv ℝ V
   obtain ⟨f', e', hfe', hΔ'⟩ := h
   let f : N ≃+ N :=
     { toFun := fun n ↦ (evalEquivInt hi).symm (((evalEquivInt hi) n).comp f'.symm.toAddMonoidHom)
@@ -1055,35 +1048,37 @@ private theorem isLatticeEquivReflexive_of_polar_image_equiv (hi : IsIntegralLat
       right_inv := fun _ ↦ (evalEquivInt hi).injective (by ext; simp [evalEquivInt_apply])
       map_add' := fun _ _ ↦ (evalEquivInt hi).injective (by ext; simp [evalEquivInt_apply]) }
   let e : V ≃ₗ[ℝ] V :=
-    { toFun := fun v ↦ (evalStrongDual V).symm
-        ⟨(evalStrongDual V v).toLinearMap.comp e'.symm.toLinearMap,
-          (evalStrongDual V v).continuous.comp e'.symm.toLinearMap.continuous_of_finiteDimensional⟩
-      map_add' := fun _ _ ↦ (evalStrongDual V).injective (by ext; simp)
-      map_smul' := fun _ _ ↦ (evalStrongDual V).injective (by ext; simp)
-      invFun := fun v ↦ (evalStrongDual V).symm
-        ⟨(evalStrongDual V v).toLinearMap.comp e'.toLinearMap,
-          (evalStrongDual V v).continuous.comp e'.toLinearMap.continuous_of_finiteDimensional⟩
-      left_inv := fun v ↦ (evalStrongDual V).injective <| by
-        ext ψ; simp only [LinearIsometryEquiv.apply_symm_apply]
-        change (evalStrongDual V v) (e'.symm (e' ψ)) = _; rw [e'.symm_apply_apply]
-      right_inv := fun v ↦ (evalStrongDual V).injective <| by
-        ext ψ; simp only [LinearIsometryEquiv.apply_symm_apply]
-        change (evalStrongDual V v) (e' (e'.symm ψ)) = _; rw [e'.apply_symm_apply] }
+    { toFun := fun v ↦ eB.symm
+        ⟨(eB v).toLinearMap.comp e'.symm.toLinearMap,
+          (eB v).continuous.comp e'.symm.toLinearMap.continuous_of_finiteDimensional⟩
+      map_add' := fun _ _ ↦ eB.injective (by ext; simp)
+      map_smul' := fun _ _ ↦ eB.injective (by ext; simp)
+      invFun := fun v ↦ eB.symm
+        ⟨(eB v).toLinearMap.comp e'.toLinearMap,
+          (eB v).continuous.comp e'.toLinearMap.continuous_of_finiteDimensional⟩
+      left_inv := fun v ↦ eB.injective <| by
+        ext ψ; simp only [ContinuousLinearEquiv.apply_symm_apply]
+        change (eB v) (e'.symm (e' ψ)) = _; rw [e'.symm_apply_apply]
+      right_inv := fun v ↦ eB.injective <| by
+        ext ψ; simp only [ContinuousLinearEquiv.apply_symm_apply]
+        change (eB v) (e' (e'.symm ψ)) = _; rw [e'.apply_symm_apply] }
   have he_eval : ∀ (v : V) (ψ : StrongDual ℝ V), ψ (e v) = (e'.symm ψ) v := fun v ψ ↦ by
-    change (evalStrongDual V (e v)) ψ = (e'.symm ψ) v; simp [e]
-  refine ⟨f, e, fun n ↦ (evalStrongDual V).injective <| by
+    have h1 : (eB (e v)) ψ = (e'.symm ψ) v := by simp [e, eB]
+    simpa [eB] using h1
+  refine ⟨f, e, fun n ↦ eB.injective <| by
     ext ψ; refine LinearMap.congr_fun (hi'.isBaseChange.algHom_ext _ _ fun m ↦ ?_) ψ
-    change (evalStrongDual V (e (i n))) (dualCharacter hi m) =
-      (evalStrongDual V (i (f n))) (dualCharacter hi m)
+    change (eB (e (i n))) (dualCharacter hi m) = (eB (i (f n))) (dualCharacter hi m)
     have hm : e'.symm (dualCharacter hi m) = dualCharacter hi (f'.symm m) :=
       e'.injective (by rw [e'.apply_symm_apply, hfe', f'.apply_symm_apply])
-    rw [show (evalStrongDual V (e (i n))) (dualCharacter hi m) =
-      (e'.symm (dualCharacter hi m)) (i n) by simp [e], hm, evalStrongDual_apply,
+    rw [show (eB (e (i n))) (dualCharacter hi m) = (e'.symm (dualCharacter hi m)) (i n) by
+        simp [e, eB],
+      hm, show (eB (i (f n))) (dualCharacter hi m) = (dualCharacter hi m) (i (f n)) by simp [eB],
       dualCharacter_apply_lattice, dualCharacter_apply_lattice]
     have hfn : evalEquivInt hi (f n) = ((evalEquivInt hi) n).comp f'.symm.toAddMonoidHom := by
       simp [f]
     simpa [evalEquivInt_apply] using (congrArg (fun μ : (N →+ ℤ) →+ ℤ ↦ μ m) hfn).symm, ?_⟩
-  rw [← dualPolar_evalStrongDual_image hi h₁, ← dualPolar_evalStrongDual_image hi h₂]
+  rw [← dualPolar_inclusionInDoubleDualEquiv_image hi h₁,
+    ← dualPolar_inclusionInDoubleDualEquiv_image hi h₂]
   ext x₁; simp only [mem_dualPolar, mem_ofPred_eq]
   refine ⟨fun hx₁ ↦ ⟨e' x₁, fun g₂ hg₂ ↦ hx₁ ⟨g₂.toLinearMap.comp e'.toLinearMap,
       g₂.continuous.comp e'.toLinearMap.continuous_of_finiteDimensional⟩
@@ -1096,29 +1091,32 @@ private theorem isLatticeEquivReflexive_of_polar_image_equiv (hi : IsIntegralLat
   rw [hg12 x₁, hx_eq]; exact hx₂ g₂ hg₂
 
 /-- **Polar Mirror Involution on `ReflexivePolytopeClass`**: sending `[Δ]` to the class of its
-polar `[evalStrongDual V '' dualPolar Δ]` gives a bijection between unimodular equivalence classes
-of reflexive polytopes in `(N, V, i)` and in `(N →+ ℤ, StrongDual ℝ V, dualCharacter hi)`. -/
+polar `[inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ]` gives a bijection between unimodular
+equivalence classes of reflexive polytopes in `(N, V, i)` and in
+`(N →+ ℤ, StrongDual ℝ V, dualCharacter hi)`. -/
 noncomputable def polarReflexivePolytopeClassEquiv (hi : IsIntegralLattice i) :
     ReflexivePolytopeClass hi ≃ ReflexivePolytopeClass (isIntegralLattice_dualCharacter hi) :=
   Equiv.ofBijective
     (Quotient.lift
       (fun Δ ↦ Quotient.mk (reflexivePolytopeSetoid (isIntegralLattice_dualCharacter hi))
-        ⟨let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ.1,
-          isReflexivePolytope_evalStrongDual_dualPolar hi Δ.2⟩)
-      (fun _ _ h ↦ Quotient.sound (isLatticeEquivReflexive_evalStrongDual_dualPolar hi h)))
+        ⟨let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ.val,
+          isReflexivePolytope_inclusionInDoubleDualEquiv_dualPolar hi Δ.property⟩)
+      (fun _ _ h ↦ Quotient.sound
+        (isLatticeEquivReflexive_inclusionInDoubleDualEquiv_dualPolar hi h)))
     ⟨Quotient.ind₂ fun Δ₁ Δ₂ h ↦ Quotient.sound <|
-      isLatticeEquivReflexive_of_polar_image_equiv hi Δ₁.2 Δ₂.2 (Quotient.exact h),
+      isLatticeEquivReflexive_of_polar_image_equiv hi Δ₁.property Δ₂.property (Quotient.exact h),
      Quotient.ind fun Δ' ↦ by
-      let _ := hi.finiteDimensional
+      let _ := hi.finiteDimensional; let eB := inclusionInDoubleDualEquiv ℝ V
       refine ⟨Quotient.mk (reflexivePolytopeSetoid hi)
-        ⟨dualPolar Δ'.1, isReflexivePolytope_dualPolar_of_bidual hi Δ'.2⟩, Quotient.sound ?_⟩
-      have heq : evalStrongDual V '' dualPolar (dualPolar Δ'.1) = Δ'.1 := by
-        rw [dualPolar_dualPolar_eq_symm_image hi Δ'.2]; ext g; simp only [mem_image]
-        exact ⟨fun ⟨_, ⟨g', hg', rfl⟩, h⟩ ↦ by rwa [← h, (evalStrongDual V).apply_symm_apply],
-          fun hg ↦ ⟨(evalStrongDual V).symm g, ⟨g, hg, rfl⟩, (evalStrongDual V).apply_symm_apply g⟩⟩
+        ⟨dualPolar Δ'.val, isReflexivePolytope_dualPolar_of_bidual hi Δ'.property⟩,
+        Quotient.sound ?_⟩
+      have heq : eB '' dualPolar (dualPolar Δ'.val) = Δ'.val := by
+        rw [dualPolar_dualPolar_eq_symm_image hi Δ'.property]; ext g; simp only [mem_image]
+        exact ⟨fun ⟨_, ⟨g', hg', rfl⟩, h⟩ ↦ by rwa [← h, eB.apply_symm_apply],
+          fun hg ↦ ⟨eB.symm g, ⟨g, hg, rfl⟩, eB.apply_symm_apply g⟩⟩
       change IsLatticeEquivReflexive (dualCharacter hi)
-        (evalStrongDual V '' dualPolar (dualPolar Δ'.1)) (dualCharacter hi) Δ'.1
-      rw [heq]; exact IsLatticeEquivReflexive.refl (dualCharacter hi) Δ'.1⟩
+        (eB '' dualPolar (dualPolar Δ'.val)) (dualCharacter hi) Δ'.val
+      rw [heq]; exact IsLatticeEquivReflexive.refl (dualCharacter hi) Δ'.val⟩
 
 /-- `polarReflexivePolytopeClassEquiv` intertwines `batyrevH11Class` on the dual lattice with
 `batyrevHDual1Class` on the primal lattice. -/
@@ -1127,7 +1125,7 @@ theorem batyrevH11Class_polarReflexivePolytopeClassEquiv (hi : IsIntegralLattice
     (c : ReflexivePolytopeClass hi) :
     batyrevH11Class (isIntegralLattice_dualCharacter hi)
       (polarReflexivePolytopeClassEquiv hi c) = batyrevHDual1Class hi c :=
-  Quotient.inductionOn c fun Δ ↦ batyrevH11_polar hi Δ.2
+  Quotient.inductionOn c fun Δ ↦ batyrevH11_polar hi Δ.property
 
 end PolarClassAndConjecture
 
@@ -1142,8 +1140,7 @@ associated four-dimensional Calabi–Yau hypersurface has Batyrev stringy Hodge 
 `h^{1, 1} = 1`. -/
 def BerglundHeH11OneConjecture : Prop :=
   ∀ {N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {i : N →+ V} (hi : IsIntegralLattice i),
-    latticeRank i = 5 →
+    {i : N →+ V} (hi : IsIntegralLattice i), latticeRank i = 5 →
     {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1}.Finite ∧
       Set.ncard {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1} = 15
 
@@ -1151,8 +1148,7 @@ def BerglundHeH11OneConjecture : Prop :=
 theorem berglundHeH11OneConjecture_def :
     BerglundHeH11OneConjecture =
       (∀ {N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-        {i : N →+ V} (hi : IsIntegralLattice i),
-        latticeRank i = 5 →
+        {i : N →+ V} (hi : IsIntegralLattice i), latticeRank i = 5 →
         {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1}.Finite ∧
           Set.ncard {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1} = 15) := by rfl
 
@@ -1161,8 +1157,7 @@ theorem berglundHeH11OneConjecture_def :
 theorem berglundHeH11OneConjecture_iff :
     BerglundHeH11OneConjecture ↔
       ∀ {N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-        {i : N →+ V} (hi : IsIntegralLattice i),
-        latticeRank i = 5 →
+        {i : N →+ V} (hi : IsIntegralLattice i), latticeRank i = 5 →
         {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1}.Finite ∧
           Set.ncard {c : ReflexivePolytopeClass hi | batyrevH11Class hi c = 1} = 15 := by rfl
 
@@ -1268,7 +1263,7 @@ theorem batyrevH11_eq_of_rank_le_one (hd : latticeRank i ≤ 1) :
     batyrevH11 hi Δ = (latticePointCount i (dualPolar Δ) : ℤ) - (latticeRank i : ℤ) - 1 -
       ∑' Γ : {G : Set V //
           IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 1 = latticeRank i},
-        (interiorLatticePointCount i Γ.1 : ℤ) :=
+        (interiorLatticePointCount i Γ.val : ℤ) :=
   Toric.BatyrevHodge.batyrevH11_eq_of_rank_le_one hi Δ hd
 
 theorem batyrevH11_of_rank_zero (hd : latticeRank i = 0) :
@@ -1285,8 +1280,8 @@ noncomputable abbrev batyrevH12Fourfold : ℤ := Toric.BatyrevHodge.batyrevH12Fo
 theorem batyrevH12Fourfold_def : batyrevH12Fourfold hi Δ =
     ∑' Θ : {G : Set V //
         IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 3 = latticeRank i},
-      (interiorLatticePointCount i Θ.1 : ℤ) *
-        (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) :=
+      (interiorLatticePointCount i Θ.val : ℤ) *
+        (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) :=
   Toric.BatyrevHodge.batyrevH12Fourfold_def hi Δ
 
 /-- Compatibility alias for `Toric.BatyrevHodge.batyrevH22Fourfold`. -/
@@ -1315,7 +1310,7 @@ noncomputable abbrev batyrevH11Class : ReflexivePolytopeClass hi → ℤ :=
   Toric.BatyrevHodge.batyrevH11Class hi
 
 theorem batyrevH11Class_mk (Δ : {Δ : Set (StrongDual ℝ V) // IsReflexivePolytope hi Δ}) :
-    batyrevH11Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevH11 hi Δ.1 :=
+    batyrevH11Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevH11 hi Δ.val :=
   Toric.BatyrevHodge.batyrevH11Class_mk hi Δ
 
 /-- Compatibility alias for `Toric.BatyrevHodge.batyrevHDual1Class`. -/
@@ -1323,7 +1318,7 @@ noncomputable abbrev batyrevHDual1Class : ReflexivePolytopeClass hi → ℤ :=
   Toric.BatyrevHodge.batyrevHDual1Class hi
 
 theorem batyrevHDual1Class_mk (Δ : {Δ : Set (StrongDual ℝ V) // IsReflexivePolytope hi Δ}) :
-    batyrevHDual1Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevHDual1 hi Δ.1 :=
+    batyrevHDual1Class hi (Quotient.mk (reflexivePolytopeSetoid hi) Δ) = batyrevHDual1 hi Δ.val :=
   Toric.BatyrevHodge.batyrevHDual1Class_mk hi Δ
 
 /-- Compatibility alias for `Toric.BatyrevHodge.polarReflexivePolytopeClassEquiv`. -/
@@ -1339,11 +1334,13 @@ section CompatShimsRefl
 variable {Δ : Set (StrongDual ℝ V)} (hΔ : IsReflexivePolytope hi Δ)
 include hΔ
 theorem batyrevH11_polar : batyrevH11 (isIntegralLattice_dualCharacter hi)
-    (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = batyrevHDual1 hi Δ :=
+    (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+    batyrevHDual1 hi Δ :=
   Toric.BatyrevHodge.batyrevH11_polar hi hΔ
 
 theorem batyrevHDual1_polar : batyrevHDual1 (isIntegralLattice_dualCharacter hi)
-    (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = batyrevH11 hi Δ :=
+    (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+    batyrevH11 hi Δ :=
   Toric.BatyrevHodge.batyrevHDual1_polar hi hΔ
 
 theorem batyrevH11_eq_sum : ∃ (facets : Finset {G : Set V //
@@ -1352,9 +1349,9 @@ theorem batyrevH11_eq_sum : ∃ (facets : Finset {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 2 = latticeRank i}),
     (∀ Γ, Γ ∈ facets) ∧ (∀ Θ, Θ ∈ codim2) ∧
     batyrevH11 hi Δ = (latticePointCount i (dualPolar Δ) : ℤ) - (latticeRank i : ℤ) - 1
-      - ∑ Γ ∈ facets, (interiorLatticePointCount i Γ.1 : ℤ)
-      + ∑ Θ ∈ codim2, (interiorLatticePointCount i Θ.1 : ℤ) *
-          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) :=
+      - ∑ Γ ∈ facets, (interiorLatticePointCount i Γ.val : ℤ)
+      + ∑ Θ ∈ codim2, (interiorLatticePointCount i Θ.val : ℤ) *
+          (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) :=
   Toric.BatyrevHodge.batyrevH11_eq_sum hi hΔ
 
 theorem batyrevHDual1_eq_sum : ∃ (facets : Finset {F : Set (StrongDual ℝ V) //
@@ -1363,30 +1360,33 @@ theorem batyrevHDual1_eq_sum : ∃ (facets : Finset {F : Set (StrongDual ℝ V) 
       IsExposed ℝ Δ F ∧ F.Nonempty ∧ affineDim F + 2 = latticeRank i}),
     (∀ F, F ∈ facets) ∧ (∀ E, E ∈ codim2) ∧
     batyrevHDual1 hi Δ = (latticePointCount (dualCharacter hi) Δ : ℤ) - (latticeRank i : ℤ) - 1
-      - ∑ F ∈ facets, (interiorLatticePointCount (dualCharacter hi) F.1 : ℤ)
-      + ∑ E ∈ codim2, (interiorLatticePointCount (dualCharacter hi) E.1 : ℤ) *
-          (interiorLatticePointCount i (dualFace (dualPolar Δ) E.1) : ℤ) :=
+      - ∑ F ∈ facets, (interiorLatticePointCount (dualCharacter hi) F.val : ℤ)
+      + ∑ E ∈ codim2, (interiorLatticePointCount (dualCharacter hi) E.val : ℤ) *
+          (interiorLatticePointCount i (dualFace (dualPolar Δ) E.val) : ℤ) :=
   Toric.BatyrevHodge.batyrevHDual1_eq_sum hi hΔ
 
 theorem batyrevH12Fourfold_eq_sum : ∃ (codim3 : Finset {G : Set V //
       IsExposed ℝ (dualPolar Δ) G ∧ G.Nonempty ∧ affineDim G + 3 = latticeRank i}),
     (∀ Θ, Θ ∈ codim3) ∧ batyrevH12Fourfold hi Δ =
-      ∑ Θ ∈ codim3, (interiorLatticePointCount i Θ.1 : ℤ) *
-        (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.1) : ℤ) :=
+      ∑ Θ ∈ codim3, (interiorLatticePointCount i Θ.val : ℤ) *
+        (interiorLatticePointCount (dualCharacter hi) (primalFace Δ Θ.val) : ℤ) :=
   Toric.BatyrevHodge.batyrevH12Fourfold_eq_sum hi hΔ
 section CompatShimsPolar5
 variable (hd : latticeRank i = 5)
 include hd
 theorem batyrevH12Fourfold_polar : batyrevH12Fourfold (isIntegralLattice_dualCharacter hi)
-    (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = batyrevH12Fourfold hi Δ :=
+    (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+    batyrevH12Fourfold hi Δ :=
   Toric.BatyrevHodge.batyrevH12Fourfold_polar hi hΔ hd
 
 theorem batyrevH22Fourfold_polar : batyrevH22Fourfold (isIntegralLattice_dualCharacter hi)
-    (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = batyrevH22Fourfold hi Δ :=
+    (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+    batyrevH22Fourfold hi Δ :=
   Toric.BatyrevHodge.batyrevH22Fourfold_polar hi hΔ hd
 
 theorem batyrevEulerFourfold_polar : batyrevEulerFourfold (isIntegralLattice_dualCharacter hi)
-    (let _ := hi.finiteDimensional; evalStrongDual V '' dualPolar Δ) = batyrevEulerFourfold hi Δ :=
+    (let _ := hi.finiteDimensional; inclusionInDoubleDualEquiv ℝ V '' dualPolar Δ) =
+    batyrevEulerFourfold hi Δ :=
   Toric.BatyrevHodge.batyrevEulerFourfold_polar hi hΔ hd
 end CompatShimsPolar5
 end CompatShimsRefl

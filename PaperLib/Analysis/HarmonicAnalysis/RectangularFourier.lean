@@ -4,7 +4,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import PaperLib.Analysis.HarmonicAnalysis.CarlesonHuntCorollaries
@@ -45,6 +45,11 @@ Carleson–Hunt theorem (`AddCircle.carleson_hunt_eLpNorm_circlePartialSum_le`).
 * `UnitAddTorus.rectPartialSum_mFourier_witness`, `UnitAddTorus.boxProjSum_of_exists_lt`,
   `UnitAddTorus.not_exists_eLpNorm_one_rectPartialSum_le`,
   `UnitAddTorus.not_exists_eLpNorm_one_boxProjSum_le`: non-vacuity witnesses and $L^1$ sharpness.
+
+## References
+
+* Vladimir Kulbatov, Jan Lang, Cornelia Schneider, Jan Vybíral, *Bases of Lebesgue spaces formed
+  by neural networks*, arXiv:2511.23179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ private lemma unitAddCircle_volume_eq_haarAddCircle :
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩; simp [AddCircle.volume_eq_smul_haarAddCircle]
 
 private lemma norm_mFourier_apply' {ι : Type*} [Fintype ι] (n : ι → ℤ)
-    (x : UnitAddTorus ι) : ‖mFourier n x‖ = 1 := by simp [mFourier, fourier_apply]
+    (x : UnitAddTorus ι) : ‖mFourier n x‖ = 1 := by simp [mFourier, AddCircle.fourier_apply]
 
 private lemma mFourierCoeff_congr_ae {ι : Type*} [Fintype ι] {f g : UnitAddTorus ι → ℂ}
     (hfg : f =ᵐ[volume] g) (k : ι → ℤ) : mFourierCoeff f k = mFourierCoeff g k := by
@@ -75,22 +80,6 @@ private lemma integrable_mFourier_mul {ι : Type*} [Fintype ι] {f : UnitAddToru
     (hf : Integrable f volume) (k : ι → ℤ) : Integrable (fun z ↦ mFourier k z * f z) volume :=
   hf.bdd_mul (mFourier k).continuous.aestronglyMeasurable
     (Eventually.of_forall fun z ↦ (norm_mFourier_apply' k z).le)
-
-private lemma mFourierCoeff_sum {ι κ : Type*} [Fintype ι] (s : Finset κ)
-    (g : κ → UnitAddTorus ι → ℂ) (hg : ∀ j ∈ s, Integrable (g j) volume) (k : ι → ℤ) :
-    mFourierCoeff (fun z ↦ ∑ j ∈ s, g j z) k = ∑ j ∈ s, mFourierCoeff (g j) k := by
-  classical
-  suffices h : Integrable (fun z ↦ ∑ j ∈ s, g j z) volume ∧
-      mFourierCoeff (fun z ↦ ∑ j ∈ s, g j z) k = ∑ j ∈ s, mFourierCoeff (g j) k from h.2
-  induction s using Finset.induction_on with
-  | empty => exact ⟨by simp, by simp [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]⟩
-  | insert j s hj ih =>
-    obtain ⟨hs_int, hs_eq⟩ := ih fun a ha ↦ hg a (Finset.mem_insert_of_mem ha)
-    have hj_int := hg j (Finset.mem_insert_self j s)
-    have hfun : (fun z ↦ ∑ a ∈ insert j s, g a z) = g j + fun z ↦ ∑ a ∈ s, g a z := by
-      ext z; simp [Finset.sum_insert hj]
-    exact ⟨hfun ▸ hj_int.add hs_int, by
-      rw [hfun, mFourierCoeff_add hj_int hs_int, hs_eq, Finset.sum_insert hj]⟩
 
 private lemma integrable_of_continuous_torus {ι : Type*} [Fintype ι]
     {f : UnitAddTorus ι → ℂ} (hf : Continuous f) : Integrable f volume :=
@@ -201,20 +190,12 @@ theorem boxProjSum_eq_self_of_finset_sum {ι : Type*} [Fintype ι] {a b : ι →
       ∑ k ∈ s, c k * mFourier k x := by
   classical
   rw [boxProjSum_apply]
-  have hfc (m : ι → ℤ) : mFourierCoeff (fun y ↦ ∑ k ∈ s, c k * mFourier k y) m =
-      ∑ k ∈ s, if m = k then c k else 0 := by
-    rw [mFourierCoeff_sum s _ (fun _ _ ↦ integrable_of_continuous_torus (by fun_prop))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [show (fun y ↦ c k * mFourier k y) = c k • (mFourier k : UnitAddTorus ι → ℂ) from rfl,
-      mFourierCoeff_smul, TauCeti.UnitAddTorus.mFourierCoeff_mFourier, smul_eq_mul]
-    by_cases hmk : m = k
-    · subst hmk; simp
-    · rw [Pi.single_eq_of_ne hmk, mul_zero, ite_eq_right_iff.mpr fun h ↦ absurd h hmk]
-  simp_rw [hfc, Finset.sum_mul]; rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hkin : k ∈ Fintype.piFinset (fun i ↦ Finset.Icc (a i) (b i)) := by
+  have hsub : s ⊆ Fintype.piFinset (fun i ↦ Finset.Icc (a i) (b i)) := fun k hk ↦ by
     simp only [Fintype.mem_piFinset, Finset.mem_Icc]; exact hs k hk
-  rw [Finset.sum_eq_single k (fun m _ hmk ↦ by simp [hmk]) (fun hnot ↦ absurd hkin hnot)]; simp
+  rw [← Finset.sum_subset hsub (fun k _ hks ↦ by
+    rw [TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier, ite_eq_right hks, zero_mul])]
+  exact Finset.sum_congr rfl fun k hk ↦ by
+    rw [TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier, ite_eq_left hk]
 
 /-- The symmetric rectangular Fourier partial sum of multi-order `N : ι → ℕ` on
 `UnitAddTorus ι`, defined as `boxProjSum (fun i ↦ -(N i : ℤ)) (fun i ↦ (N i : ℤ))`. -/
@@ -259,31 +240,34 @@ theorem rectPartialSum_eq_self_of_finset_sum {ι : Type*} [Fintype ι] (s : Fins
 /-! ### 3. Uniform $L^p$ Boundedness of Arbitrary Box Projections (`1 < p < ∞`) -/
 
 private def circleBoxSum (a b : ℤ) (f : UnitAddCircle → ℂ) (x : UnitAddCircle) : ℂ :=
-  ∑ k ∈ Finset.Icc a b, fourierCoeff f k * fourier k x
+  ∑ k ∈ Finset.Icc a b, AddCircle.fourierCoeff f k * AddCircle.fourier k x
 
 private lemma fourierCoeff_fourier_mul_unit (c : ℤ) (f : UnitAddCircle → ℂ) (j : ℤ) :
-    fourierCoeff (fun y ↦ fourier (-c) y * f y) j = fourierCoeff f (j + c) := by
-  have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩; simp only [fourierCoeff, smul_eq_mul]
+    AddCircle.fourierCoeff (fun y ↦ AddCircle.fourier (-c) y * f y) j =
+        AddCircle.fourierCoeff f (j + c) := by
+  have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩; simp only [AddCircle.fourierCoeff]
   exact integral_congr_ae (Eventually.of_forall fun y ↦ by
-    dsimp only; rw [← mul_assoc, ← fourier_add, show -j + -c = -(j + c) by ring])
+    dsimp only
+    rw [smul_eq_mul, smul_eq_mul, ← mul_assoc, ← AddCircle.fourier_add,
+      show -j + -c = -(j + c) by ring])
 
 private lemma eLpNorm_fourier_mul_unit (c : ℤ) (p : ℝ≥0∞) {f : UnitAddCircle → ℂ}
     (hf : AEStronglyMeasurable f AddCircle.haarAddCircle) :
-    eLpNorm (fun y ↦ fourier c y * f y) p AddCircle.haarAddCircle =
+    eLpNorm (fun y ↦ AddCircle.fourier c y * f y) p AddCircle.haarAddCircle =
       eLpNorm f p AddCircle.haarAddCircle :=
-  eLpNorm_congr_norm_ae ((fourier c).continuous.aestronglyMeasurable.mul hf) hf
-    (Eventually.of_forall fun _ ↦ by simp [fourier_apply])
+  eLpNorm_congr_norm_ae ((AddCircle.fourier c).continuous.aestronglyMeasurable.mul hf) hf
+    (Eventually.of_forall fun _ ↦ by simp [AddCircle.fourier_apply])
 
 private lemma memLp_fourier_mul_unit (c : ℤ) {p : ℝ≥0∞} {f : UnitAddCircle → ℂ}
     (hf : MemLp f p AddCircle.haarAddCircle) :
-    MemLp (fun y ↦ fourier c y * f y) p AddCircle.haarAddCircle :=
-  memLp_iff.mpr (by
+    MemLp (fun y ↦ AddCircle.fourier c y * f y) p AddCircle.haarAddCircle :=
+  memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (by
     rw [eLpNorm_fourier_mul_unit c p hf.aestronglyMeasurable]; exact hf.eLpNorm_lt_top)
 
 private lemma circleBoxSum_even_eq (a : ℤ) (m : ℕ) (f : UnitAddCircle → ℂ) (x : UnitAddCircle) :
     circleBoxSum a (a + 2 * (m : ℤ)) f x =
-      fourier (a + m) x *
-        AddCircle.circlePartialSum m (fun y ↦ fourier (-(a + m)) y * f y) x := by
+      AddCircle.fourier (a + m) x *
+        AddCircle.circlePartialSum m (fun y ↦ AddCircle.fourier (-(a + m)) y * f y) x := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   rw [circleBoxSum, AddCircle.circlePartialSum_apply, Finset.mul_sum]
   refine Finset.sum_nbij (fun k ↦ k - (a + m))
@@ -293,20 +277,22 @@ private lemma circleBoxSum_even_eq (a : ℤ) (m : ℕ) (f : UnitAddCircle → �
       rw [Finset.mem_coe, Finset.mem_Icc] at hj; omega)), by dsimp only; omega⟩)
     (fun k _ ↦ by
       rw [fourierCoeff_fourier_mul_unit, show k - (a + m) + (a + m) = k by ring, smul_eq_mul]
-      calc fourierCoeff f k * fourier k x
-          = fourierCoeff f k * (fourier (a + m) x * fourier (k - (a + m)) x) := by
-            rw [← fourier_add, show (a + m : ℤ) + (k - (a + m)) = k by ring]
-        _ = fourier (a + m) x * (fourier (k - (a + m)) x * fourierCoeff f k) := by ring)
+      calc AddCircle.fourierCoeff f k * AddCircle.fourier k x
+          = AddCircle.fourierCoeff f k *
+              (AddCircle.fourier (a + m) x * AddCircle.fourier (k - (a + m)) x) := by
+            rw [← AddCircle.fourier_add, show (a + m : ℤ) + (k - (a + m)) = k by ring]
+        _ = AddCircle.fourier (a + m) x *
+              (AddCircle.fourier (k - (a + m)) x * AddCircle.fourierCoeff f k) := by ring)
 
 private lemma enorm_fourierCoeff_le_eLpNorm_unit {p : ℝ≥0∞} (hp : 1 ≤ p)
     {f : UnitAddCircle → ℂ} (hf : MemLp f p AddCircle.haarAddCircle) (k : ℤ) :
-    ‖fourierCoeff f k‖ₑ ≤ eLpNorm f p AddCircle.haarAddCircle := by
+    ‖AddCircle.fourierCoeff f k‖ₑ ≤ eLpNorm f p AddCircle.haarAddCircle := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   refine ((by
-    rw [fourierCoeff, eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
+    rw [AddCircle.fourierCoeff, eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
     exact (eNorm_integral_le_lintegral_eNorm _).trans_eq
-      (lintegral_congr fun _ ↦ by simp [fourier_apply, eNorm_eq_nnNorm]) :
-    ‖fourierCoeff f k‖ₑ ≤ eLpNorm f 1 AddCircle.haarAddCircle)).trans
+      (lintegral_congr fun _ ↦ by simp [AddCircle.fourier_apply, eNorm_eq_nnNorm]) :
+    ‖AddCircle.fourierCoeff f k‖ₑ ≤ eLpNorm f 1 AddCircle.haarAddCircle)).trans
     (eLpNorm_le_eLpNorm_of_exponent_le hp)
 
 private lemma exists_eLpNorm_circleBoxSum_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
@@ -333,16 +319,17 @@ private lemma exists_eLpNorm_circleBoxSum_le {p : ℝ≥0∞} (hp : 1 < p) (hp_t
       exact (heven a m).trans (mul_le_mul_left (ENNReal.coe_le_coe.mpr (le_add_right le_rfl)) _)
     · have hb : b = a + 2 * (m : ℤ) + 1 := by omega
       have hsplit : circleBoxSum a b f = circleBoxSum a (a + 2 * (m : ℤ)) f +
-          fun x ↦ fourierCoeff f b * fourier b x := by
+          fun x ↦ AddCircle.fourierCoeff f b * AddCircle.fourier b x := by
         ext x; simp only [circleBoxSum, Pi.add_apply]
         rw [show Finset.Icc a b = insert b (Finset.Icc a (a + 2 * (m : ℤ))) by
             ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega,
           Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), add_comm]
-      have htail : eLpNorm (fun x : UnitAddCircle ↦ fourierCoeff f b * fourier b x) p
+      have htail : eLpNorm
+          (fun x : UnitAddCircle ↦ AddCircle.fourierCoeff f b * AddCircle.fourier b x) p
           AddCircle.haarAddCircle ≤ eLpNorm f p AddCircle.haarAddCircle := by
         rw [eLpNorm_congr_norm_ae (by fun_prop)
-            (aestronglyMeasurable_const (b := fourierCoeff f b))
-            (Eventually.of_forall fun _ ↦ by simp [fourier_apply]),
+            (aestronglyMeasurable_const (b := AddCircle.fourierCoeff f b))
+            (Eventually.of_forall fun _ ↦ by simp [AddCircle.fourier_apply]),
           eLpNorm_const _ (zero_lt_one.trans hp).ne' (IsProbabilityMeasure.ne_zero _),
           measure_univ, ENNReal.one_rpow, mul_one]
         exact enorm_fourierCoeff_le_eLpNorm_unit hp.le hf b
@@ -358,7 +345,7 @@ private lemma piFinSuccAbove_zero_symm_eq_cons (d : ℕ) (y₀ : UnitAddCircle)
 
 private lemma mFourier_finCons {d : ℕ} (k : Fin (d + 1) → ℤ) (y₀ : UnitAddCircle)
     (y' : UnitAddTorus (Fin d)) :
-    mFourier k (Fin.cons y₀ y') = fourier (k 0) y₀ * mFourier (Fin.tail k) y' := by
+    mFourier k (Fin.cons y₀ y') = AddCircle.fourier (k 0) y₀ * mFourier (Fin.tail k) y' := by
   simp only [mFourier, ContinuousMap.coe_mk, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
     Fin.tail]
 
@@ -381,7 +368,7 @@ private lemma integrable_sliceCoeff {d : ℕ} {f : UnitAddTorus (Fin (d + 1)) �
 
 private lemma mFourierCoeff_finCons {d : ℕ} {f : UnitAddTorus (Fin (d + 1)) → ℂ}
     (hf : Integrable f volume) (k : Fin (d + 1) → ℤ) :
-    mFourierCoeff f k = fourierCoeff (sliceCoeff f (Fin.tail k)) (k 0) := by
+    mFourierCoeff f k = AddCircle.fourierCoeff (sliceCoeff f (Fin.tail k)) (k 0) := by
   let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (d + 1) ↦ UnitAddCircle) 0
   have hmp : MeasurePreserving e.symm volume volume :=
     (volume_preserving_piFinSuccAbove (fun _ : Fin (d + 1) ↦ UnitAddCircle) 0).symm
@@ -392,12 +379,12 @@ private lemma mFourierCoeff_finCons {d : ℕ} {f : UnitAddTorus (Fin (d + 1)) �
     ← hmp.integral_comp' (g := fun z ↦ mFourier (-k) z • f z)]; simp only [smul_eq_mul]
   have hprod : (volume : Measure (UnitAddCircle × UnitAddTorus (Fin d))) =
       (volume : Measure UnitAddCircle).prod (volume : Measure (UnitAddTorus (Fin d))) := rfl
-  rw [hprod, integral_prod _ (by simpa only [hprod] using hp_int), fourierCoeff,
+  rw [hprod, integral_prod _ (by simpa only [hprod] using hp_int), AddCircle.fourierCoeff,
     ← unitAddCircle_volume_eq_haarAddCircle]
   refine integral_congr_ae (Eventually.of_forall fun y₀ ↦ ?_)
   dsimp only [sliceCoeff]; rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
   rw [show (fun y : UnitAddTorus (Fin d) ↦ mFourier (-k) (e.symm (y₀, y)) *
-      f (e.symm (y₀, y))) = fun y ↦ (fourier (-k 0) y₀) *
+      f (e.symm (y₀, y))) = fun y ↦ (AddCircle.fourier (-k 0) y₀) *
       (mFourier (-Fin.tail k) y * f (Fin.cons y₀ y)) by
     ext y; rw [piFinSuccAbove_zero_symm_eq_cons, mFourier_finCons, Pi.neg_apply,
       show Fin.tail (-k) = -Fin.tail k from rfl, mul_assoc], integral_const_mul]; rfl
@@ -416,13 +403,14 @@ private lemma memLp_sliceCoeff {d : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
       (Eventually.of_forall fun q ↦ by simp [e])
   have hH_meas : AEStronglyMeasurable H volume :=
     ((mFourier (-k')).continuous.comp continuous_snd).aestronglyMeasurable.mul hF_meas
-  have hH_mem : MemLp H p volume := memLp_iff.mpr <| by
-    rw [eLpNorm_congr_norm_ae hH_meas hF_meas
-        (Eventually.of_forall fun q ↦ by simp [H, norm_mFourier_apply']),
-      show (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ f (Fin.cons q.1 q.2)) =
-        f ∘ e.symm from funext fun q ↦ by simp [e],
-      eLpNorm_comp_measurePreserving hf.aestronglyMeasurable hmp]
-    exact hf.eLpNorm_lt_top
+  have hH_mem : MemLp H p volume :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <| by
+      rw [eLpNorm_congr_norm_ae hH_meas hF_meas
+          (Eventually.of_forall fun q ↦ by simp [H, norm_mFourier_apply']),
+        show (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ f (Fin.cons q.1 q.2)) =
+          f ∘ e.symm from funext fun q ↦ by simp [e],
+        eLpNorm_comp_measurePreserving hf.aestronglyMeasurable hmp]
+      exact hf.eLpNorm_lt_top
   have hsec_ae : eLpNorm (sliceCoeff f k') p volume ≤
       eLpNorm (fun y₀ ↦ eLpNorm (fun y' ↦ H (y₀, y')) p volume) p volume := by
     refine eLpNorm_mono_eNorm (integrable_sliceCoeff (hf.integrable hp) k').aestronglyMeasurable
@@ -435,7 +423,7 @@ private lemma memLp_sliceCoeff {d : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
         rw [← eLpNorm_one_eq_lintegral_eNorm hy₀]; exact eLpNorm_le_eLpNorm_of_exponent_le hp)
     · rw [show (fun z ↦ mFourier (-k') z • f (Fin.cons y₀ z)) = fun z ↦ H (y₀, z) from rfl,
         integral_non_aestronglyMeasurable hy₀]; simp
-  refine memLp_iff.mpr (hsec_ae.trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr (hsec_ae.trans_lt ?_)
   have hprod : (volume : Measure (UnitAddCircle × UnitAddTorus (Fin d))) =
       (volume : Measure UnitAddCircle).prod (volume : Measure (UnitAddTorus (Fin d))) := rfl
   rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by simpa only [hprod] using hH_meas)]
@@ -449,7 +437,7 @@ private lemma boxProjSum_finSucc_eq_circleBoxSum {d : ℕ} (a b : Fin (d + 1) �
   classical
   let box' : Finset (Fin d → ℤ) :=
     Fintype.piFinset (fun j ↦ Finset.Icc (Fin.tail a j) (Fin.tail b j))
-  have hfc (k₀ : ℤ) : fourierCoeff (fun y₀ ↦ boxProjSum (Fin.tail a) (Fin.tail b)
+  have hfc (k₀ : ℤ) : AddCircle.fourierCoeff (fun y₀ ↦ boxProjSum (Fin.tail a) (Fin.tail b)
       (fun u ↦ f (Fin.cons y₀ u)) y') k₀ =
       ∑ k' ∈ box', mFourier k' y' * mFourierCoeff f (Fin.cons k₀ k') := by
     have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
@@ -457,14 +445,15 @@ private lemma boxProjSum_finSucc_eq_circleBoxSum {d : ℕ} (a b : Fin (d + 1) �
         ∑ k' ∈ box', fun y₀ ↦ mFourier k' y' • sliceCoeff f k' y₀ by
       ext y₀; rw [boxProjSum_apply, Finset.sum_apply]
       exact Finset.sum_congr rfl fun k' _ ↦ by simp [sliceCoeff, smul_eq_mul, mul_comm],
-      fourierCoeff.sum box' _ (fun k' _ ↦ by
+      AddCircle.fourierCoeff_sum box' _ (fun k' _ ↦ by
         rw [← unitAddCircle_volume_eq_haarAddCircle]
         exact (integrable_sliceCoeff hf k').smul (mFourier k' y')), Finset.sum_apply]
     refine Finset.sum_congr rfl fun k' _ ↦ ?_
     have hcoeff := (mFourierCoeff_finCons hf (Fin.cons k₀ k')).symm
     simp only [Fin.cons_zero, Fin.tail_cons] at hcoeff
     rw [show (fun y₀ ↦ mFourier k' y' • sliceCoeff f k' y₀) =
-        mFourier k' y' • sliceCoeff f k' from rfl, fourierCoeff.const_smul, smul_eq_mul, hcoeff]
+        mFourier k' y' • sliceCoeff f k' from rfl, AddCircle.fourierCoeff_const_smul, smul_eq_mul,
+      hcoeff]
   rw [circleBoxSum]; simp_rw [hfc, Finset.sum_mul]; rw [← Finset.sum_product', boxProjSum_apply]
   let φ : (Fin (d + 1) → ℤ) → ℤ × (Fin d → ℤ) := fun k ↦ (k 0, Fin.tail k)
   refine Finset.sum_nbij φ
@@ -500,10 +489,10 @@ private lemma eLpNorm_boxProjSum_fin_le (d : ℕ) {p : ℝ≥0∞} (hp : 1 < p) 
       rw [boxProjSum_apply, Fintype.piFinset_of_isEmpty,
         Finset.sum_eq_single (0 : Fin 0 → ℤ) (fun k _ hk ↦ absurd (Subsingleton.elim k 0) hk)
           (fun h ↦ absurd (Finset.mem_univ _) h),
-        mFourier_zero, ContinuousMap.one_apply, mul_one,
+        mFourier_zero, one_apply, mul_one,
         TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume,
         show (fun z : UnitAddTorus (Fin 0) ↦ mFourier (-0) z • f z) = fun _ ↦ f x by
-          ext z; rw [neg_zero, mFourier_zero, ContinuousMap.one_apply, one_smul,
+          ext z; rw [neg_zero, mFourier_zero, one_apply, one_smul,
             Subsingleton.elim z x], integral_const, probReal_univ, one_smul]
     simp [hbox]
   | succ d ih =>
@@ -572,10 +561,11 @@ private lemma eLpNorm_boxProjSum_fin_le (d : ℕ) {p : ℝ≥0∞} (hp : 1 < p) 
           eLpNorm (fun y₀ ↦ S (y₀, y')) p volume) hmeas_lhs fun y' ↦ by
         simpa only [eNorm_eq_self] using h1d y').trans_eq (eLpNorm_const_mul_ennreal hmeas_rhs)
     have hf_prod_mem : MemLp (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦
-        f (Fin.cons q.1 q.2)) p (volume.prod volume) := memLp_iff.mpr <| by
-      rw [show (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ f (Fin.cons q.1 q.2)) =
-        f ∘ e.symm from funext fun q ↦ by simp [e]]
-      exact (hf.comp_measurePreserving hmp).eLpNorm_lt_top
+        f (Fin.cons q.1 q.2)) p (volume.prod volume) :=
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).mpr <| by
+        rw [show (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ f (Fin.cons q.1 q.2)) =
+          f ∘ e.symm from funext fun q ↦ by simp [e]]
+        exact (hf.comp_measurePreserving hmp).eLpNorm_lt_top
     have houter2 : eLpNorm S p volume ≤ (C₁ ^ d : ℝ≥0) * eLpNorm f p volume := by
       have hS_iter : eLpNorm S p volume =
           eLpNorm (fun y₀ ↦ eLpNorm (fun y' ↦ S (y₀, y')) p volume) p volume :=
@@ -617,7 +607,7 @@ theorem eLpNorm_boxProjSum_le {ι : Type*} [Fintype ι] {p : ℝ≥0∞}
   have hmf (k : ι → ℤ) (z : UnitAddTorus (Fin (Fintype.card ι))) :
       mFourier (k ∘ σ) z = mFourier k (Φ z) := by
     simp only [mFourier, ContinuousMap.coe_mk, Function.comp_apply]
-    rw [← σ.prod_comp fun i ↦ fourier (k i) (Φ z i)]
+    rw [← σ.prod_comp fun i ↦ AddCircle.fourier (k i) (Φ z i)]
     exact Finset.prod_congr rfl fun j _ ↦ by
       simp [Φ, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply]
   have hfc (k : ι → ℤ) : mFourierCoeff (f ∘ Φ) (k ∘ σ) = mFourierCoeff f k := by
@@ -946,11 +936,11 @@ theorem rectPartialSum_mFourier_witness {ι : Type*} [Fintype ι] {N : ι → �
 private lemma mFourierCoeff_comp_eval {ι : Type*} [Fintype ι] [DecidableEq ι] (i₀ : ι)
     (g : UnitAddCircle → ℂ) (k : ι → ℤ) :
     mFourierCoeff (fun x : UnitAddTorus ι ↦ g (x i₀)) k =
-      if ∀ j, j ≠ i₀ → k j = 0 then fourierCoeff g (k i₀) else 0 := by
+      if ∀ j, j ≠ i₀ → k j = 0 then AddCircle.fourierCoeff g (k i₀) else 0 := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume,
     show (fun x : UnitAddTorus ι ↦ mFourier (-k) x • g (x i₀)) =
-        fun x ↦ ∏ j : ι, (fourier (-k j) (x j) * if j = i₀ then g (x j) else 1) by
+        fun x ↦ ∏ j : ι, (AddCircle.fourier (-k j) (x j) * if j = i₀ then g (x j) else 1) by
       ext x; simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, smul_eq_mul,
         Finset.prod_mul_distrib]; congr 1
       rw [Finset.prod_eq_single i₀ (fun j _ hj ↦ by simp [hj])
@@ -958,11 +948,11 @@ private lemma mFourierCoeff_comp_eval {ι : Type*} [Fintype ι] [DecidableEq ι]
     show (volume : Measure (UnitAddTorus ι)) =
         Measure.pi fun _ ↦ (volume : Measure UnitAddCircle) from rfl,
     MeasureTheory.integral_fintype_prod_eq_prod
-      (fun j (y : UnitAddCircle) ↦ fourier (-k j) y * if j = i₀ then g y else 1),
+      (fun j (y : UnitAddCircle) ↦ AddCircle.fourier (-k j) y * if j = i₀ then g y else 1),
     ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀)]
-  simp only [↓reduceIte, fourierCoeff, ← unitAddCircle_volume_eq_haarAddCircle, smul_eq_mul]
+  simp only [↓reduceIte, AddCircle.fourierCoeff, smul_eq_mul]
   have hrest : (∏ j ∈ Finset.univ.erase i₀,
-      ∫ y : UnitAddCircle, fourier (-k j) y * if j = i₀ then g y else 1) =
+      ∫ y : UnitAddCircle, AddCircle.fourier (-k j) y * if j = i₀ then g y else 1) =
       if ∀ j, j ≠ i₀ → k j = 0 then 1 else 0 := by
     by_cases hzero : ∀ j, j ≠ i₀ → k j = 0
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd hzero h]
@@ -974,9 +964,9 @@ private lemma mFourierCoeff_comp_eval {ι : Type*} [Fintype ι] [DecidableEq ι]
       refine Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hj₀ne, Finset.mem_univ j₀⟩) ?_
       simp only [ite_eq_right_iff.mpr fun h ↦ absurd h hj₀ne, mul_one,
         unitAddCircle_volume_eq_haarAddCircle]
-      have hortho := (orthonormal_iff_ite.mp (orthonormal_fourier (T := 1))) (k j₀) 0
-      simpa [ContinuousMap.inner_toLp, fourier_zero, hj₀] using hortho
-  rw [hrest]; split_ifs <;> simp
+      have hortho := (orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := 1))) (k j₀) 0
+      simpa [ContinuousMap.inner_toLp, AddCircle.fourier_zero, hj₀] using hortho
+  rw [hrest]; split_ifs <;> simp [unitAddCircle_volume_eq_haarAddCircle]
 
 /-- **$p = 1$ sharpness for `rectPartialSum`** on any nonempty finite-dimensional torus
 `UnitAddTorus ι`: no uniform $L^1$ bound exists for `rectPartialSum N`. -/
@@ -1018,7 +1008,7 @@ theorem not_exists_eLpNorm_one_rectPartialSum_le {ι : Type*} [Fintype ι] [None
     refine Finset.sum_congr rfl fun k₀ _ ↦ ?_
     have hk : ∀ j, j ≠ i₀ → ι₀ k₀ j = 0 := fun j hj ↦ by simp [ι₀, hj]
     have hi₀_eq : ι₀ k₀ i₀ = k₀ := by simp [ι₀]
-    have hm : mFourier (ι₀ k₀) x = fourier k₀ (x i₀) := by
+    have hm : mFourier (ι₀ k₀) x = AddCircle.fourier k₀ (x i₀) := by
       simp only [mFourier, ContinuousMap.coe_mk, ι₀,
         ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀), ↓reduceIte]
       rw [Finset.prod_eq_one fun j hj ↦ by simp [Finset.ne_of_mem_erase hj], mul_one]

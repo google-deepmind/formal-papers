@@ -34,6 +34,11 @@ direction of the algebraic characterization of combinatorial $C$ sets, building 
   from `AddSemigroup.IsCommCSet`.
 - `Semigroup.exists_idempotent_jSet_Ici_three_pnat_add`,
   `AddSemigroup.exists_isIdempotent_add_jSet_Ici_three_pnat`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

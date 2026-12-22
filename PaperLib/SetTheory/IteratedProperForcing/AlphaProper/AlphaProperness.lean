@@ -41,6 +41,11 @@ with the general limit-step preservation lemma for towers of countable elementar
 * `ZFSet.isZFAlphaProper_trivial`, `ZFSet.isZFLtAlphaProper_trivial`,
   `ZFSet.isZFAlphaProper_discreteTwo`, `ZFSet.not_isZFAlphaProper_of_omega_one_le`,
   `ZFSet.not_isZFAlphaProper_missing_refl`.
+
+## References
+
+* Mohammad Golshani, Rouholah Hoseini Naveh, *Adding Abraham clubs and $\alpha$-properness*,
+  arXiv:2409.09697 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ theorem IsZFAlphaProper.forall_wellOrder_club_generic {pSet leSet : ZFSet.{u}}
     (hlam : IsLargeEnoughRegCard pSet lam) (hle_sub : leSet ⊆ pSet.prod pSet) :
     ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
       Set.CountableSubset.IsClub 𝒞 ∧
-      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
         IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
         ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFGenericCond pSet leSet N q := by
   obtain ⟨𝒞, h𝒞_club, h𝒞⟩ := exists_club_countable_isWOElemSubmodelIn_mem₂ hlam.1.pos wo
@@ -161,7 +166,7 @@ theorem IsZFAlphaProper.forall_wellOrder_club_generic {pSet leSet : ZFSet.{u}}
   refine ⟨𝒞, h𝒞_club, fun Z hZ ↦ ?_⟩
   obtain ⟨hN_cnt, hN_wo, hpN, hleN, _⟩ := h𝒞 Z hZ
   refine ⟨hN_wo, hpN, hleN, fun p hpP hpN' ↦ ?_⟩
-  let N₀ : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+  let N₀ : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
   have hT : IsAlphaTower lam wo 0 (fun _ ↦ N₀) :=
     { reg := hlam.1
       lt_omega_one := (Cardinal.isSuccLimit_ord Cardinal.aleph0_lt_aleph_one.le).bot_lt
@@ -172,7 +177,7 @@ theorem IsZFAlphaProper.forall_wellOrder_club_generic {pSet leSet : ZFSet.{u}}
         exact hN_wo.isElemSubmodelIn.empty_mem hlam.1.pos
       succ_mem := fun _ hζ ↦ False.elim (not_lt_zero hζ)
       limit_eq := fun δ hδ hlim ↦
-        absurd (by rw [le_zero_iff.mp hδ] at hlim; exact hlim) Ordinal.not_isSuccLimit_zero
+        absurd (by rw [nonpos_iff_eq_zero.mp hδ] at hlim; exact hlim) Ordinal.not_isSuccLimit_zero
       prefix_mem := fun _ hξ ↦ False.elim (not_lt_zero hξ) }
   obtain ⟨q, hqp, hqg⟩ := h0.2 lam wo hwo hlam (fun _ ↦ N₀) hT hpN hleN p hpP hpN'
   exact ⟨q, hqp, hqg.isZFGenericCond le_rfl⟩
@@ -221,13 +226,13 @@ theorem IsAlphaTower.isZFGenericCond_of_isSuccLimit {lam : Cardinal.{u}}
   refine ⟨hq, fun D hDδ hD ↦ ?_⟩
   rw [hN.limit_eq δ hδ hlim, mem_iUnion] at hDδ
   obtain ⟨η, hDη⟩ := hDδ
-  have hsub : D ∩ N η.1 ⊆ D ∩ N δ := by
+  have hsub : D ∩ N η.val ⊆ D ∩ N δ := by
     intro z hz
     obtain ⟨hzD, hzη⟩ := mem_inter.mp hz
     refine mem_inter.mpr ⟨hzD, ?_⟩
     rw [hN.limit_eq δ hδ hlim]
-    exact subset_iUnion (fun ξ : Set.Iio δ ↦ N ξ.1) η hzη
-  exact isZFPredenseBelow_mono hsub ((hgen η.1 η.2).2 D hDη hD)
+    exact subset_iUnion (fun ξ : Set.Iio δ ↦ N ξ.val) η hzη
+  exact isZFPredenseBelow_mono hsub ((hgen η.val η.property).2 D hDη hD)
 
 end LimitStep
 

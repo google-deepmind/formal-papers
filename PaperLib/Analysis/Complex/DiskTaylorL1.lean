@@ -48,6 +48,11 @@ criteria and causal convolution vanishing results:
 * `Complex.tendsto_discreteConv_zero_of_summable`,
   `Complex.tendsto_one_sub_mul_tsum_pow_zero_of_tendsto_zero`.
 * `Complex.taylorCoeff_shift_witness`, `Complex.not_tendsto_discreteConv_zero_const`.
+
+## References
+
+* Janardhan Chevala, Sachin Bhalekar, *Stability Regions and Bifurcations for Higher-Order
+  Fractional Difference Equations*, arXiv:2603.23090 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,7 +126,7 @@ theorem taylorCoeff_eq_circleIntegral {f : ℂ → ℂ} (hf : DiffContOnCl ℂ f
     have hexp : Complex.exp ((θ : ℂ) * Complex.I) ≠ 0 := Complex.exp_ne_zero _
     have hpow : (Complex.exp ((θ : ℂ) * Complex.I)) ^ (n + 1) =
         Complex.exp ((θ : ℂ) * Complex.I) * Complex.exp ((n : ℂ) * (θ : ℂ) * Complex.I) := by
-      rw [pow_succ', ← Complex.exp_nat_mul]
+      rw [pow_succ', ← exp_natCast_mul]
       congr 1
       ring_nf
     rw [one_div, hpow]

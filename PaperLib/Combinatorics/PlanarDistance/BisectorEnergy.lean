@@ -41,6 +41,11 @@ bound, and deduces upper bounds for non-isotropic isosceles triples.
     bisector-weighted incidences via `isoscelesTriples_eq_weighted_bisector_incidences` and bounded
     in `isoscelesTriples_le_of_bisectorEnergy` and `isoscelesTriples_le_four_ten`.
   - Concrete evaluations and sharpness witnesses over `ZMod 2`, `ZMod 3`, and `ZMod 5`.
+
+## References
+
+* Thang Pham, Steven Senger, Dung The Tran, *The Erdos-Falconer distance problem in the tree
+  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

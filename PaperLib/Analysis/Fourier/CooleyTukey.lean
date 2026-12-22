@@ -50,6 +50,11 @@ this module develops:
   `ZMod.two_mul_piVarRadix2OpCount`, `ZMod.two_mul_piVarRadix2OpCount_eq_real_logb`,
   `ZMod.radix2FFTOpCount_lt_sq`, `ZMod.piVarRadix2OpCount_lt_sq`.
 * `ZMod.fin4Radix2WitnessSignal`, `ZMod.twoFourMod`, `ZMod.twoFourRadix2WitnessSignal`.
+
+## References
+
+* Nils Wildt, Wolfgang Nowak, *Fast Karhunen-Loève Expansions via FFT-Accelerated Toeplitz
+  Operators*, arXiv:2609.26459 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

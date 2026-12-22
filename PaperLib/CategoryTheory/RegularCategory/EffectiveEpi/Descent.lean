@@ -42,6 +42,11 @@ Barr-exact categories and `Type u`.
   `PaperLib.CategoryTheory.Types.instRegular`, `PaperLib.CategoryTheory.Types.isBarrExact`,
   `PaperLib.CategoryTheory.Types.hasEffectiveDescent_iff_surjective`: Barr-exact and `Type u`
   characterizations.
+
+## References
+
+* George Janelidze, Manuela Sobral, *Strict monadic topology II: descent for closure spaces*,
+  arXiv:2310.16636 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -271,10 +276,10 @@ private lemma unit_monadObj_hom (p : S' ⟶ S) (X : Over S') :
 
 @[reassoc] private lemma mu_monadObjFst (p : S' ⟶ S) (X : Over S') :
     (((Over.mapPullbackAdj p).toMonad).μ.app X).left ≫ monadObjFst p X =
-      monadObjFst p (((Over.mapPullbackAdj p).toMonad).obj X) ≫ monadObjFst p X := by
-  dsimp [monadObjFst, Adjunction.toMonad]
-  simp only [Over.pullback_map_left, Over.mapPullbackAdj_counit_app, Over.homMk_left,
-    pullback.lift_fst]
+      monadObjFst p (((Over.mapPullbackAdj p).toMonad).obj X) ≫ monadObjFst p X :=
+  congrArg Over.Hom.left
+    ((Over.mapPullbackAdj p).counit.naturality
+      ((Over.mapPullbackAdj p).counit.app ((Over.map p).obj X)))
 
 private lemma mu_monadObj_hom (p : S' ⟶ S) (X : Over S') :
     (((Over.mapPullbackAdj p).toMonad).μ.app X).left ≫
@@ -284,10 +289,8 @@ private lemma mu_monadObj_hom (p : S' ⟶ S) (X : Over S') :
 
 @[reassoc] private lemma monadMap_monadObjFst (p : S' ⟶ S) {X Y : Over S'} (u : X ⟶ Y) :
     (((Over.mapPullbackAdj p).toMonad).map u).left ≫ monadObjFst p Y =
-      monadObjFst p X ≫ u.left := by
-  dsimp [monadObjFst, Adjunction.toMonad]
-  simp only [Over.pullback_map_left, Over.mapPullbackAdj_counit_app, Over.homMk_left,
-    Over.map_map_left, pullback.lift_fst]
+      monadObjFst p X ≫ u.left :=
+  congrArg Over.Hom.left ((Over.mapPullbackAdj p).counit.naturality ((Over.map p).map u))
 
 private lemma monadMap_monadObj_hom (p : S' ⟶ S) {X Y : Over S'} (u : X ⟶ Y) :
     (((Over.mapPullbackAdj p).toMonad).map u).left ≫
@@ -568,7 +571,7 @@ theorem comparison_comp_toMonadAlgebra (p : S' ⟶ S) :
     have hrhs₁ : (((Monad.comparison (Over.mapPullbackAdj p)).obj X₀).a).left ≫
         pullback.fst X₀.hom p = monadObjFst p Y ≫ pullback.fst X₀.hom p := by
       dsimp [Y, Monad.comparison, monadObjFst]
-      simp only [Over.pullback_map_left, Over.mapPullbackAdj_counit_app, Over.homMk_left]
+      simp only [Over.mapPullbackAdj_counit_app, Over.homMk_left]
       exact pullback.lift_fst _ _ _
     have hrhs₂ : (((Monad.comparison (Over.mapPullbackAdj p)).obj X₀).a).left ≫
         pullback.snd X₀.hom p = (((Over.mapPullbackAdj p).toMonad).obj Y).hom :=

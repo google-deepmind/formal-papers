@@ -56,27 +56,27 @@ section KroneckerHankel
 /-- The `(m + 1) × (m + 1)` Hankel matrix `(a (i + j))_{0 ≤ i, j ≤ m}`. -/
 def hankelMatrix {K : Type*} (a : ℕ → K) (m : ℕ) :
     Matrix (Fin (m + 1)) (Fin (m + 1)) K :=
-  Matrix.of fun i j => a (i.1 + j.1)
+  Matrix.of fun i j => a (i.val + j.val)
 
 @[simp]
 lemma hankelMatrix_apply {K : Type*} (a : ℕ → K) (m : ℕ) (i j : Fin (m + 1)) :
-    hankelMatrix a m i j = a (i.1 + j.1) :=
+    hankelMatrix a m i j = a (i.val + j.val) :=
   rfl
 
 /-- An anti-lower-triangular square matrix with nonzero anti-diagonal entries has nonzero
 determinant. -/
 private lemma det_ne_zero_of_antiLowerTriangular {K : Type*} [Field K] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) K)
-    (hzero : ∀ i j : Fin n, i.1 + j.1 < n - 1 → A i j = 0)
+    (hzero : ∀ i j : Fin n, i.val + j.val < n - 1 → A i j = 0)
     (hdiag : ∀ i : Fin n, A i (Fin.rev i) ≠ 0) :
     A.det ≠ 0 := by
   have hlt : (A.submatrix id Fin.revPerm).IsLowerTriangular := by
     intro i j hij
     apply hzero
     simp only [Fin.revPerm_apply, Fin.val_rev, id_eq]
-    have hi : i.1 < n := i.2
-    have hj : j.1 < n := j.2
-    have hij' : i.1 < j.1 := hij
+    have hi : i.val < n := i.isLt
+    have hj : j.val < n := j.isLt
+    have hij' : i.val < j.val := hij
     omega
   have hdet : (A.submatrix id Fin.revPerm).det = ∏ i : Fin n, A i (Fin.rev i) := by
     rw [Matrix.det_of_isLowerTriangular _ hlt]
@@ -91,7 +91,7 @@ private lemma det_ne_zero_of_antiLowerTriangular {K : Type*} [Field K] {n : ℕ}
 /-- Subspace of linear relations among the first `d + 1` Hankel rows truncated to `n` columns. -/
 private def hankelKer {K : Type*} [Field K] (a : ℕ → K) (d n : ℕ) :
     Submodule K (Fin (d + 1) → K) where
-  carrier := {c | ∀ j < n, ∑ i : Fin (d + 1), c i * a (i.1 + j) = 0}
+  carrier := {c | ∀ j < n, ∑ i : Fin (d + 1), c i * a (i.val + j) = 0}
   add_mem' {c₁ c₂} h₁ h₂ j hj := by
     simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, h₁ j hj, h₂ j hj, add_zero]
   zero_mem' j _ := by simp
@@ -106,16 +106,16 @@ private lemma hankelKer_antitone {K : Type*} [Field K] (a : ℕ → K) (d : ℕ)
 must have `c (Fin.last d) ≠ 0`. -/
 private lemma last_ne_zero_of_hankel_relation {K : Type*} [Field K] (a : ℕ → K) {d : ℕ}
     (hd : 1 ≤ d) (hdet_prev : (hankelMatrix a (d - 1)).det ≠ 0) {c : Fin (d + 1) → K}
-    (hc0 : c ≠ 0) (hc_rel : ∀ j < d, ∑ i : Fin (d + 1), c i * a (i.1 + j) = 0) :
+    (hc0 : c ≠ 0) (hc_rel : ∀ j < d, ∑ i : Fin (d + 1), c i * a (i.val + j) = 0) :
     c (Fin.last d) ≠ 0 := by
   intro hcd0
-  let c' : Fin ((d - 1) + 1) → K := fun i => c ⟨i.1, by omega⟩
+  let c' : Fin ((d - 1) + 1) → K := fun i => c ⟨i.val, by omega⟩
   have hc'_ne : c' ≠ 0 := by
     intro hzero
     apply hc0
     ext i
-    by_cases hi : i.1 < d
-    · have h := congr_fun hzero ⟨i.1, by omega⟩
+    by_cases hi : i.val < d
+    · have h := congr_fun hzero ⟨i.val, by omega⟩
       simpa [c'] using h
     · have hi_eq : i = Fin.last d := by
         ext; simp only [Fin.val_last]; omega
@@ -123,10 +123,10 @@ private lemma last_ne_zero_of_hankel_relation {K : Type*} [Field K] (a : ℕ →
   have hvec : Matrix.vecMul c' (hankelMatrix a (d - 1)) = 0 := by
     ext j
     simp only [Matrix.vecMul, dotProduct, hankelMatrix_apply, Pi.zero_apply, c']
-    have hsum := hc_rel j.1 (by omega)
+    have hsum := hc_rel j.val (by omega)
     rw [Fin.sum_univ_castSucc, hcd0, zero_mul, add_zero] at hsum
-    have heq : (∑ i : Fin ((d - 1) + 1), c ⟨i.1, by omega⟩ * a (i.1 + j.1)) =
-        ∑ i : Fin d, c i.castSucc * a (i.1 + j.1) := by
+    have heq : (∑ i : Fin ((d - 1) + 1), c ⟨i.val, by omega⟩ * a (i.val + j.val)) =
+        ∑ i : Fin d, c i.castSucc * a (i.val + j.val) := by
       refine Fintype.sum_equiv (finCongr (by omega)) _ _ fun i => rfl
     simp only [Fin.val_castSucc] at hsum
     rw [heq, hsum]
@@ -137,10 +137,10 @@ then row `d` of the infinite Hankel matrix is a `K`-linear combination of rows `
 private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d : ℕ} (hd : 1 ≤ d)
     (hdet_prev : (hankelMatrix a (d - 1)).det ≠ 0)
     (hdet_vanish : ∀ m ≥ d, (hankelMatrix a m).det = 0) :
-    ∃ c : Fin d → K, ∀ j : ℕ, a (d + j) = ∑ i : Fin d, c i * a (i.1 + j) := by
+    ∃ c : Fin d → K, ∀ j : ℕ, a (d + j) = ∑ i : Fin d, c i * a (i.val + j) := by
   classical
   have hker_exists : ∃ c : Fin (d + 1) → K,
-      c ≠ 0 ∧ ∀ j : ℕ, ∑ i : Fin (d + 1), c i * a (i.1 + j) = 0 := by
+      c ≠ 0 ∧ ∀ j : ℕ, ∑ i : Fin (d + 1), c i * a (i.val + j) = 0 := by
     by_contra hno
     push Not at hno
     have hfin_nonempty : ∃ m : ℕ, ∃ n : ℕ, Module.finrank K (hankelKer a d n) = m :=
@@ -185,7 +185,7 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
       by_contra hall
       push Not at hall
       exact hN_ne ((Submodule.eq_bot_iff _).mpr hall)
-    have hlam : ∑ i : Fin (d + 1), c i * a (i.1 + N) ≠ 0 := by
+    have hlam : ∑ i : Fin (d + 1), c i * a (i.val + N) ≠ 0 := by
       intro hzero
       have hc_mem' : c ∈ hankelKer a d M := by
         intro j hj
@@ -198,16 +198,16 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
     have hcd : c (Fin.last d) ≠ 0 :=
       last_ne_zero_of_hankel_relation a hd hdet_prev hc0 fun j hj => hc_mem j (lt_trans hj hNd)
     let P : Matrix (Fin (N + 1)) (Fin (N + 1)) K := Matrix.of fun r k =>
-      if r.1 < d then
+      if r.val < d then
         if r = k then 1 else 0
-      else if hk : r.1 - d ≤ k.1 ∧ k.1 ≤ r.1 then
-        c ⟨k.1 - (r.1 - d), by omega⟩
+      else if hk : r.val - d ≤ k.val ∧ k.val ≤ r.val then
+        c ⟨k.val - (r.val - d), by omega⟩
       else 0
     have hP_lt : P.IsLowerTriangular := by
       intro r k hrk
-      have hrk' : r.1 < k.1 := hrk
+      have hrk' : r.val < k.val := hrk
       simp only [P, Matrix.of_apply]
-      by_cases hr : r.1 < d
+      by_cases hr : r.val < d
       · have hne : r ≠ k := fun h => by subst h; exact lt_irrefl _ hrk'
         simp [hr, hne]
       · have hnot : ¬ k ≤ r := fun h => not_lt_of_ge h hrk'
@@ -216,20 +216,20 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
       rw [Matrix.det_of_isLowerTriangular P hP_lt]
       refine Finset.prod_ne_zero_iff.mpr fun r _ => ?_
       simp only [P, Matrix.of_apply]
-      by_cases hr : r.1 < d
+      by_cases hr : r.val < d
       · simp [hr]
-      · have hcond : r.1 - d ≤ r.1 ∧ r.1 ≤ r.1 := ⟨Nat.sub_le _ _, le_rfl⟩
+      · have hcond : r.val - d ≤ r.val ∧ r.val ≤ r.val := ⟨Nat.sub_le _ _, le_rfl⟩
         simp only [hr, hcond, and_self, ↓reduceIte, ↓reduceDIte]
-        have hidx : (⟨r.1 - (r.1 - d), by omega⟩ : Fin (d + 1)) = Fin.last d := by
+        have hidx : (⟨r.val - (r.val - d), by omega⟩ : Fin (d + 1)) = Fin.last d := by
           ext; simp only [Fin.val_last]; omega
         rw [hidx]
         exact hcd
     let H := hankelMatrix a N
-    have hPH_top : ∀ r j : Fin (N + 1), r.1 < d → (P * H) r j = a (r.1 + j.1) := by
+    have hPH_top : ∀ r j : Fin (N + 1), r.val < d → (P * H) r j = a (r.val + j.val) := by
       intro r j hr
       rw [Matrix.mul_apply]
       have hterm : ∀ k : Fin (N + 1),
-          P r k * H k j = if k = r then a (r.1 + j.1) else 0 := by
+          P r k * H k j = if k = r then a (r.val + j.val) else 0 := by
         intro k
         simp only [P, H, Matrix.of_apply, hankelMatrix_apply, hr, ↓reduceIte]
         by_cases hkr : k = r
@@ -237,20 +237,20 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
         · simp [hkr, Ne.symm hkr]
       simp_rw [hterm]
       simp
-    have hPH_bot : ∀ r j : Fin (N + 1), ¬ r.1 < d →
-        (P * H) r j = ∑ i : Fin (d + 1), c i * a (i.1 + ((r.1 - d) + j.1)) := by
+    have hPH_bot : ∀ r j : Fin (N + 1), ¬ r.val < d →
+        (P * H) r j = ∑ i : Fin (d + 1), c i * a (i.val + ((r.val - d) + j.val)) := by
       intro r j hr
       rw [Matrix.mul_apply]
-      let f : Fin (d + 1) → Fin (N + 1) := fun i => ⟨(r.1 - d) + i.1, by omega⟩
+      let f : Fin (d + 1) → Fin (N + 1) := fun i => ⟨(r.val - d) + i.val, by omega⟩
       have hf_inj : Function.Injective f := by
         intro i₁ i₂ h
         ext
-        have hval : (r.1 - d) + i₁.1 = (r.1 - d) + i₂.1 := congr_arg Fin.val h
+        have hval : (r.val - d) + i₁.val = (r.val - d) + i₂.val := congr_arg Fin.val h
         omega
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image f))]
       · rw [Finset.sum_image (fun x _ y _ hxy => hf_inj hxy)]
         refine Finset.sum_congr rfl fun i _ => ?_
-        have hcond : r.1 - d ≤ (f i).1 ∧ (f i).1 ≤ r.1 := by
+        have hcond : r.val - d ≤ (f i).val ∧ (f i).val ≤ r.val := by
           simp only [f]; omega
         simp only [P, H, Matrix.of_apply, hankelMatrix_apply]
         split_ifs
@@ -258,50 +258,49 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
         · congr 1; ext; simp only [f]; omega
         · congr 1; simp only [f]; omega
       · intro k _ hk
-        have hnot : ¬ (r.1 - d ≤ k.1 ∧ k.1 ≤ r.1) := by
+        have hnot : ¬ (r.val - d ≤ k.val ∧ k.val ≤ r.val) := by
           intro hcond
           apply hk
           rw [Finset.mem_image]
-          refine ⟨⟨k.1 - (r.1 - d), by omega⟩, Finset.mem_univ _, ?_⟩
+          refine ⟨⟨k.val - (r.val - d), by omega⟩, Finset.mem_univ _, ?_⟩
           ext; simp only [f]; omega
         simp only [P, Matrix.of_apply, hr, hnot, ↓reduceIte, ↓reduceDIte, zero_mul]
     have hPH_det : (P * H).det ≠ 0 := by
-      rw [Matrix.twoBlockTriangular_det (P * H) (fun i : Fin (N + 1) => i.1 < d)]
+      rw [Matrix.twoBlockTriangular_det (P * H) (fun i : Fin (N + 1) => i.val < d)]
       · apply mul_ne_zero
-        · let e₁ : Fin ((d - 1) + 1) ≃ {i : Fin (N + 1) // i.1 < d} :=
-            { toFun := fun i => ⟨⟨i.1, by omega⟩, show i.1 < d by omega⟩
-              invFun := fun i => ⟨i.1.1, by omega⟩
+        · let e₁ : Fin ((d - 1) + 1) ≃ {i : Fin (N + 1) // i.val < d} :=
+            { toFun := fun i => ⟨⟨i.val, by omega⟩, show i.val < d by omega⟩
+              invFun := fun i => ⟨i.val.val, by omega⟩
               left_inv := fun i => by ext; rfl
               right_inv := fun i => by ext; rfl }
           rw [← Matrix.det_submatrix_equiv_self e₁]
-          have hsub : (Matrix.toSquareBlockProp (P * H) (fun i : Fin (N + 1) => i.1 < d)).submatrix
-              e₁ e₁ = hankelMatrix a (d - 1) := by
+          have hsub :
+              (Matrix.toBlock (P * H) (fun i : Fin (N + 1) => i.val < d)
+                (fun i : Fin (N + 1) => i.val < d)).submatrix e₁ e₁ = hankelMatrix a (d - 1) := by
             ext i j
-            simp only [Matrix.submatrix_apply, Matrix.toSquareBlockProp_def, e₁,
-              Equiv.coe_fn_mk, hankelMatrix_apply]
-            exact hPH_top ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (show i.1 < d by omega)
+            simp only [Matrix.submatrix_apply, e₁, Equiv.coe_fn_mk, hankelMatrix_apply]
+            exact hPH_top ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ (show i.val < d by omega)
           rw [hsub]
           exact hdet_prev
         · let q := N + 1 - d
-          let e₂ : Fin q ≃ {i : Fin (N + 1) // ¬ i.1 < d} :=
-            { toFun := fun u => ⟨⟨d + u.1, by omega⟩, show ¬ (d + u.1 < d) by omega⟩
-              invFun := fun i => ⟨i.1.1 - d, by omega⟩
+          let e₂ : Fin q ≃ {i : Fin (N + 1) // ¬ i.val < d} :=
+            { toFun := fun u => ⟨⟨d + u.val, by omega⟩, show ¬ (d + u.val < d) by omega⟩
+              invFun := fun i => ⟨i.val.val - d, by omega⟩
               left_inv := fun u => by ext; dsimp; omega
               right_inv := fun i => by ext; dsimp; omega }
           rw [← Matrix.det_submatrix_equiv_self e₂]
           refine det_ne_zero_of_antiLowerTriangular _ ?_ ?_
           · intro u v huv
-            simp only [Matrix.submatrix_apply, Matrix.toSquareBlockProp_def, Matrix.of_apply,
-              e₂, Equiv.coe_fn_mk]
-            rw [hPH_bot ⟨d + u.1, by omega⟩ ⟨d + v.1, by omega⟩ (show ¬ (d + u.1 < d) by omega)]
-            exact hc_mem _ (show (d + u.1 - d) + (d + v.1) < N by omega)
+            simp only [Matrix.submatrix_apply, e₂, Equiv.coe_fn_mk]
+            rw [hPH_bot ⟨d + u.val, by omega⟩ ⟨d + v.val, by omega⟩ (show ¬ (d +
+              u.val < d) by omega)]
+            exact hc_mem _ (show (d + u.val - d) + (d + v.val) < N by omega)
           · intro u
-            simp only [Matrix.submatrix_apply, Matrix.toSquareBlockProp_def, Matrix.of_apply,
-              e₂, Equiv.coe_fn_mk]
-            rw [hPH_bot ⟨d + u.1, by omega⟩ ⟨d + (Fin.rev u).1, by omega⟩
-              (show ¬ (d + u.1 < d) by omega)]
-            have hidx : (d + u.1 - d) + (d + (Fin.rev u).1) = N := by
-              rw [Fin.val_rev]; have hu : u.1 < q := u.2; omega
+            simp only [Matrix.submatrix_apply, e₂, Equiv.coe_fn_mk]
+            rw [hPH_bot ⟨d + u.val, by omega⟩ ⟨d + (Fin.rev u).val, by omega⟩
+              (show ¬ (d + u.val < d) by omega)]
+            have hidx : (d + u.val - d) + (d + (Fin.rev u).val) = N := by
+              rw [Fin.val_rev]; have hu : u.val < q := u.isLt; omega
             rw [hidx]
             exact hlam
       · intro r hr j hj
@@ -315,13 +314,13 @@ private lemma exists_hankel_recurrence {K : Type*} [Field K] (a : ℕ → K) {d 
   refine ⟨fun i => -(c i.castSucc / c (Fin.last d)), fun j => ?_⟩
   have hsum := hc_sum j
   rw [Fin.sum_univ_castSucc, Fin.val_last] at hsum
-  have h1 : c (Fin.last d) * a (d + j) = -(∑ i : Fin d, c i.castSucc * a (i.1 + j)) :=
+  have h1 : c (Fin.last d) * a (d + j) = -(∑ i : Fin d, c i.castSucc * a (i.val + j)) :=
     eq_neg_of_add_eq_zero_right hsum
   calc
     a (d + j) = (c (Fin.last d))⁻¹ * (c (Fin.last d) * a (d + j)) := by
       rw [inv_mul_cancel_left₀ hcd]
-    _ = (c (Fin.last d))⁻¹ * -(∑ i : Fin d, c i.castSucc * a (i.1 + j)) := by rw [h1]
-    _ = ∑ i : Fin d, -(c i.castSucc / c (Fin.last d)) * a (i.1 + j) := by
+    _ = (c (Fin.last d))⁻¹ * -(∑ i : Fin d, c i.castSucc * a (i.val + j)) := by rw [h1]
+    _ = ∑ i : Fin d, -(c i.castSucc / c (Fin.last d)) * a (i.val + j) := by
       rw [mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
       ring
@@ -346,11 +345,11 @@ theorem exists_poly_of_hankel_det_eq_zero {K : Type*} [Field K] (a : ℕ → K)
       refine det_ne_zero_of_antiLowerTriangular (hankelMatrix a r₀) ?_ ?_
       · intro i j hij
         simp only [hankelMatrix_apply]
-        exact not_not.mp (Nat.find_min ha (by omega : i.1 + j.1 < r₀))
+        exact not_not.mp (Nat.find_min ha (by omega : i.val + j.val < r₀))
       · intro i
         simp only [hankelMatrix_apply, Fin.val_rev]
-        have hi : i.1 < r₀ + 1 := i.2
-        have hsum : i.1 + (r₀ + 1 - (i.1 + 1)) = r₀ := by omega
+        have hi : i.val < r₀ + 1 := i.isLt
+        have hsum : i.val + (r₀ + 1 - (i.val + 1)) = r₀ := by omega
         rw [hsum]
         exact hr₀_ne
     have hS_ne : (Finset.filter (fun k => (hankelMatrix a k).det ≠ 0)
@@ -373,35 +372,35 @@ theorem exists_poly_of_hankel_det_eq_zero {K : Type*} [Field K] (a : ℕ → K)
     let d := k_max + 1
     obtain ⟨c, hc⟩ := exists_hankel_recurrence a (by omega : 1 ≤ d)
       (by simpa [d] using hk_max_det) hvanish
-    let Q : Polynomial K := 1 - ∑ i : Fin d, Polynomial.C (c i) * Polynomial.X ^ (d - i.1)
+    let Q : Polynomial K := 1 - ∑ i : Fin d, Polynomial.C (c i) * Polynomial.X ^ (d - i.val)
     have hQ0 : Q.coeff 0 = 1 := by
       simp only [Q, Polynomial.coeff_sub, (AddMonoidAlgebra.coeff_one_zero (M := ℕ)),
         Polynomial.finsetSum_coeff,
         Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      have hzero : (∑ i : Fin d, c i * if 0 = d - i.1 then (1 : K) else 0) = 0 := by
+      have hzero : (∑ i : Fin d, c i * if 0 = d - i.val then (1 : K) else 0) = 0 := by
         refine Finset.sum_eq_zero fun i _ => ?_
-        have hne : 0 ≠ d - i.1 := by omega
+        have hne : 0 ≠ d - i.val := by omega
         simp [hne]
       rw [hzero, sub_zero]
     let F : PowerSeries K := (Q : PowerSeries K) * PowerSeries.mk a
     have hF_zero : ∀ n ≥ d, PowerSeries.coeff n F = 0 := by
       intro n hn
       have hQ_coe : (Q : PowerSeries K) =
-          1 - ∑ i : Fin d, PowerSeries.C (c i) * PowerSeries.X ^ (d - i.1) := by
+          1 - ∑ i : Fin d, PowerSeries.C (c i) * PowerSeries.X ^ (d - i.val) := by
         rw [← Polynomial.coeToPowerSeries.ringHom_apply]
         simp only [Q, map_sub, map_one, map_sum, map_mul, map_pow,
           Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_C, Polynomial.coe_X]
       simp only [F, hQ_coe, sub_mul, one_mul, Finset.sum_mul, map_sub, map_sum,
         PowerSeries.coeff_mk]
       have hterm : ∀ i : Fin d,
-          PowerSeries.coeff n (PowerSeries.C (c i) * PowerSeries.X ^ (d - i.1) *
-            PowerSeries.mk a) = c i * a (i.1 + (n - d)) := by
+          PowerSeries.coeff n (PowerSeries.C (c i) * PowerSeries.X ^ (d - i.val) *
+            PowerSeries.mk a) = c i * a (i.val + (n - d)) := by
         intro i
-        have hi : i.1 < d := i.2
-        have hle : d - i.1 ≤ n := by omega
+        have hi : i.val < d := i.isLt
+        have hle : d - i.val ≤ n := by omega
         rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
         simp only [hle, ↓reduceIte, PowerSeries.coeff_mk]
-        have hidx : n - (d - i.1) = i.1 + (n - d) := by omega
+        have hidx : n - (d - i.val) = i.val + (n - d) := by omega
         rw [hidx]
       simp_rw [hterm]
       have hrec := hc (n - d)
@@ -478,7 +477,7 @@ private lemma one_le_abs_mul_norm_padicComplex {p : ℕ} [Fact p.Prime] {z : ℤ
       mul_le_mul_of_nonneg_right hle_real (inv_nonneg.mpr hpos.le)
 
 private lemma two_mul_sum_fin_val (m : ℕ) :
-    2 * ∑ ℓ : Fin (m + 1), ℓ.1 = m * (m + 1) := by
+    2 * ∑ ℓ : Fin (m + 1), ℓ.val = m * (m + 1) := by
   induction m with
   | zero => simp
   | succ m ih =>
@@ -543,12 +542,12 @@ theorem borel_dwork_rational {p : ℕ} [Fact p.Prime] (a : ℕ → ℤ) (C : ℝ
     rw [hD_rat]
     suffices hDz : D = 0 by simp [hDz]
     by_contra hDz
-    let S : ℕ := ∑ ℓ : Fin (m + 1), ℓ.1
+    let S : ℕ := ∑ ℓ : Fin (m + 1), ℓ.val
     -- Step 1: p-adic upper bound via upper-triangular unipotent right factor U.
     let Mp : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ_[p] :=
       hankelMatrix (fun n => (a n : ℂ_[p])) m
     let U : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ_[p] :=
-      Matrix.of fun j ℓ => if j.1 ≤ ℓ.1 then h (ℓ.1 - j.1) else 0
+      Matrix.of fun j ℓ => if j.val ≤ ℓ.val then h (ℓ.val - j.val) else 0
     have hU_ut : U.IsUpperTriangular := by
       intro j ℓ hlj
       have hnot : ¬ j ≤ ℓ := not_le.mpr hlj
@@ -558,56 +557,56 @@ theorem borel_dwork_rational {p : ℕ} [Fact p.Prime] (a : ℕ → ℤ) (C : ℝ
       refine Finset.prod_eq_one fun j _ => ?_
       simp [U, hh0]
     have hMU_entry : ∀ i ℓ : Fin (m + 1),
-        (Mp * U) i ℓ = g (i.1 + ℓ.1) -
-          ∑ s ∈ Finset.Ico (ℓ.1 + 1) (i.1 + ℓ.1 + 1),
-            (a (i.1 + ℓ.1 - s) : ℂ_[p]) * h s := by
+        (Mp * U) i ℓ = g (i.val + ℓ.val) -
+          ∑ s ∈ Finset.Ico (ℓ.val + 1) (i.val + ℓ.val + 1),
+            (a (i.val + ℓ.val - s) : ℂ_[p]) * h s := by
       intro i ℓ
-      have hsplit := hcoeff_prod (i.1 + ℓ.1)
-      rw [← Finset.sum_range_add_sum_Ico _ (by omega : ℓ.1 + 1 ≤ i.1 + ℓ.1 + 1)] at hsplit
+      have hsplit := hcoeff_prod (i.val + ℓ.val)
+      rw [← Finset.sum_range_add_sum_Ico _ (by omega : ℓ.val + 1 ≤ i.val + ℓ.val + 1)] at hsplit
       have hfirst : (Mp * U) i ℓ =
-          ∑ s ∈ Finset.range (ℓ.1 + 1), (a (i.1 + ℓ.1 - s) : ℂ_[p]) * h s := by
+          ∑ s ∈ Finset.range (ℓ.val + 1), (a (i.val + ℓ.val - s) : ℂ_[p]) * h s := by
         rw [Matrix.mul_apply, ← Finset.sum_range_reflect]
         have hfin : (∑ j : Fin (m + 1), Mp i j * U j ℓ) =
-            ∑ j ∈ Finset.range (ℓ.1 + 1), (a (i.1 + j) : ℂ_[p]) * h (ℓ.1 - j) := by
+            ∑ j ∈ Finset.range (ℓ.val + 1), (a (i.val + j) : ℂ_[p]) * h (ℓ.val - j) := by
           simp only [Mp, U, hankelMatrix_apply, Matrix.of_apply]
           rw [Fin.sum_univ_eq_sum_range (fun j =>
-            (a (i.1 + j) : ℂ_[p]) * (if j ≤ ℓ.1 then h (ℓ.1 - j) else 0)) (m + 1)]
-          rw [← Finset.sum_subset (Finset.range_mono (by omega : ℓ.1 + 1 ≤ m + 1))]
+            (a (i.val + j) : ℂ_[p]) * (if j ≤ ℓ.val then h (ℓ.val - j) else 0)) (m + 1)]
+          rw [← Finset.sum_subset (Finset.range_mono (by omega : ℓ.val + 1 ≤ m + 1))]
           · refine Finset.sum_congr rfl fun j hj => ?_
-            have hj' : j ≤ ℓ.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+            have hj' : j ≤ ℓ.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
             simp [hj']
           · intro j _ hj
-            have hj' : ¬ j ≤ ℓ.1 := by
+            have hj' : ¬ j ≤ ℓ.val := by
               rw [Finset.mem_range] at hj; omega
             simp [hj']
         rw [hfin]
         refine Finset.sum_congr rfl fun j hj => ?_
-        have hj' : j ≤ ℓ.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-        have h1 : ℓ.1 + 1 - 1 - j = ℓ.1 - j := by omega
-        have h2 : i.1 + ℓ.1 - (ℓ.1 - j) = i.1 + j := by omega
+        have hj' : j ≤ ℓ.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        have h1 : ℓ.val + 1 - 1 - j = ℓ.val - j := by omega
+        have h2 : i.val + ℓ.val - (ℓ.val - j) = i.val + j := by omega
         rw [h1, h2]
       rw [hsplit, hfirst, add_sub_cancel_right]
-    have hMU_norm : ∀ i ℓ : Fin (m + 1), ‖(Mp * U) i ℓ‖ ≤ B / R ^ ℓ.1 := by
+    have hMU_norm : ∀ i ℓ : Fin (m + 1), ‖(Mp * U) i ℓ‖ ≤ B / R ^ ℓ.val := by
       intro i ℓ
       rw [hMU_entry i ℓ, sub_eq_add_neg]
-      have hbd_nonneg : 0 ≤ B / R ^ ℓ.1 := div_nonneg hB_nonneg (pow_nonneg hR_pos.le _)
-      have hg_bd : ‖g (i.1 + ℓ.1)‖ ≤ B / R ^ ℓ.1 :=
-        (hg_le (i.1 + ℓ.1)).trans
+      have hbd_nonneg : 0 ≤ B / R ^ ℓ.val := div_nonneg hB_nonneg (pow_nonneg hR_pos.le _)
+      have hg_bd : ‖g (i.val + ℓ.val)‖ ≤ B / R ^ ℓ.val :=
+        (hg_le (i.val + ℓ.val)).trans
           (div_le_div_of_nonneg_left hB_nonneg (pow_pos hR_pos _)
             (pow_le_pow_right₀ hR_ge_one (Nat.le_add_left _ _)))
-      have htail_bd : ‖∑ s ∈ Finset.Ico (ℓ.1 + 1) (i.1 + ℓ.1 + 1),
-          (a (i.1 + ℓ.1 - s) : ℂ_[p]) * h s‖ ≤ B / R ^ ℓ.1 := by
+      have htail_bd : ‖∑ s ∈ Finset.Ico (ℓ.val + 1) (i.val + ℓ.val + 1),
+          (a (i.val + ℓ.val - s) : ℂ_[p]) * h s‖ ≤ B / R ^ ℓ.val := by
         refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hbd_nonneg fun s hs => ?_
-        have hs_ge : ℓ.1 ≤ s := by
+        have hs_ge : ℓ.val ≤ s := by
           have := (Finset.mem_Ico.mp hs).1; omega
         rw [norm_mul]
         calc
-          ‖(a (i.1 + ℓ.1 - s) : ℂ_[p])‖ * ‖h s‖
+          ‖(a (i.val + ℓ.val - s) : ℂ_[p])‖ * ‖h s‖
             ≤ 1 * (B / R ^ s) :=
               mul_le_mul (norm_intCast_padicComplex_le_one p _) (hh_le s)
                 (norm_nonneg _) zero_le_one
           _ = B / R ^ s := one_mul _
-          _ ≤ B / R ^ ℓ.1 :=
+          _ ≤ B / R ^ ℓ.val :=
               div_le_div_of_nonneg_left hB_nonneg (pow_pos hR_pos _)
                 (pow_le_pow_right₀ hR_ge_one hs_ge)
       exact (IsUltrametricDist.norm_add_le_max _ _).trans
@@ -617,7 +616,7 @@ theorem borel_dwork_rational {p : ℕ} [Fact p.Prime] (a : ℕ → ℤ) (C : ℝ
         have hMp : Mp.det = (D : ℂ_[p]) := map_hankelMatrix_det (Int.castRingHom ℂ_[p]) a m
         rw [Matrix.det_mul, hU_det, mul_one, hMp]
       rw [hDp, Matrix.det_apply]
-      have hprod_eq : (∏ ℓ : Fin (m + 1), (B / R ^ ℓ.1)) = B ^ (m + 1) / R ^ S := by
+      have hprod_eq : (∏ ℓ : Fin (m + 1), (B / R ^ ℓ.val)) = B ^ (m + 1) / R ^ S := by
         rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
           Finset.prod_pow_eq_pow_sum]
       rw [← hprod_eq]
@@ -635,9 +634,9 @@ theorem borel_dwork_rational {p : ℕ} [Fact p.Prime] (a : ℕ → ℤ) (C : ℝ
       rw [hDr, Matrix.det_apply]
       calc
         |∑ σ : Equiv.Perm (Fin (m + 1)),
-            Equiv.Perm.sign σ • ∏ ℓ : Fin (m + 1), (a ((σ ℓ).1 + ℓ.1) : ℝ)|
+            Equiv.Perm.sign σ • ∏ ℓ : Fin (m + 1), (a ((σ ℓ).val + ℓ.val) : ℝ)|
           ≤ ∑ σ : Equiv.Perm (Fin (m + 1)),
-              |Equiv.Perm.sign σ • ∏ ℓ : Fin (m + 1), (a ((σ ℓ).1 + ℓ.1) : ℝ)| :=
+              |Equiv.Perm.sign σ • ∏ ℓ : Fin (m + 1), (a ((σ ℓ).val + ℓ.val) : ℝ)| :=
             Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ _σ : Equiv.Perm (Fin (m + 1)), (C ^ 2) ^ S := by
             refine Finset.sum_le_sum fun σ _ => ?_
@@ -646,13 +645,13 @@ theorem borel_dwork_rational {p : ℕ} [Fact p.Prime] (a : ℕ → ℤ) (C : ℝ
               rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | h1 <;> simp [h1]
             rw [hsign, one_mul, Finset.abs_prod]
             calc
-              ∏ ℓ : Fin (m + 1), |(a ((σ ℓ).1 + ℓ.1) : ℝ)|
-                ≤ ∏ ℓ : Fin (m + 1), C ^ ((σ ℓ).1 + ℓ.1) :=
+              ∏ ℓ : Fin (m + 1), |(a ((σ ℓ).val + ℓ.val) : ℝ)|
+                ≤ ∏ ℓ : Fin (m + 1), C ^ ((σ ℓ).val + ℓ.val) :=
                   Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun ℓ _ => harch _
-              _ = (∏ ℓ : Fin (m + 1), C ^ (σ ℓ).1) * ∏ ℓ : Fin (m + 1), C ^ ℓ.1 := by
+              _ = (∏ ℓ : Fin (m + 1), C ^ (σ ℓ).val) * ∏ ℓ : Fin (m + 1), C ^ ℓ.val := by
                   simp_rw [pow_add, Finset.prod_mul_distrib]
-              _ = (∏ ℓ : Fin (m + 1), C ^ ℓ.1) * ∏ ℓ : Fin (m + 1), C ^ ℓ.1 := by
-                  rw [Equiv.prod_comp σ (fun ℓ : Fin (m + 1) => C ^ ℓ.1)]
+              _ = (∏ ℓ : Fin (m + 1), C ^ ℓ.val) * ∏ ℓ : Fin (m + 1), C ^ ℓ.val := by
+                  rw [Equiv.prod_comp σ (fun ℓ : Fin (m + 1) => C ^ ℓ.val)]
               _ = (C ^ 2) ^ S := by
                   rw [Finset.prod_pow_eq_pow_sum, ← pow_add, ← two_mul, pow_mul]
         _ = ((m + 1).factorial : ℝ) * (C ^ 2) ^ S := by

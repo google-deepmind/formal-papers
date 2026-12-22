@@ -120,7 +120,7 @@ theorem exists_continuous_extension_clm {X : Type*} [TopologicalSpace X] [Normal
   let e : Fin d → EuclideanSpace ℝ (Fin d) := fun k ↦ EuclideanSpace.single k (1 : ℝ)
   let p : Fin d → (EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) := fun k ↦ EuclideanSpace.proj k
   have hcoord : ∀ i j : Fin d, ∃ g : C(X, ℝ),
-      ∀ x : K, g x.1 = p i (f x (e j)) := fun i j ↦ by
+      ∀ x : K, g x.val = p i (f x (e j)) := fun i j ↦ by
     let c : C(K, ℝ) :=
       ⟨fun x ↦ p i (f x (e j)),
         (p i).continuous.comp ((ContinuousLinearMap.apply ℝ _ (e j)).continuous.comp hf)⟩
@@ -210,15 +210,15 @@ private theorem exists_strictMono_stabilize (P : ℕ → ℕ → Prop) :
         Or.inr fun k ↦ hN (k + N) (Nat.le_add_left N k)⟩
   let S := {f : ℕ → ℕ // StrictMono f}
   let next : ℕ → S → S := fun m s ↦
-    let h := hstep m s.1 s.2
-    ⟨s.1 ∘ Classical.choose h, s.2.comp (Classical.choose_spec h).1⟩
+    let h := hstep m s.val s.property
+    ⟨s.val ∘ Classical.choose h, s.property.comp (Classical.choose_spec h).1⟩
   let seq : ℕ → S := Nat.rec ⟨id, strictMono_id⟩ next
-  have hstab : ∀ m : ℕ, (∀ k, P m ((seq (m + 1)).1 k)) ∨ (∀ k, ¬ P m ((seq (m + 1)).1 k)) :=
-    fun m ↦ (Classical.choose_spec (hstep m (seq m).1 (seq m).2)).2
-  have hstep_rel : ∀ m k, ∃ j, k ≤ j ∧ (seq (m + 1)).1 k = (seq m).1 j := fun m k ↦ by
-    let h := hstep m (seq m).1 (seq m).2
+  have hstab : ∀ m : ℕ, (∀ k, P m ((seq (m + 1)).val k)) ∨ (∀ k, ¬ P m ((seq (m + 1)).val k)) :=
+    fun m ↦ (Classical.choose_spec (hstep m (seq m).val (seq m).property)).2
+  have hstep_rel : ∀ m k, ∃ j, k ≤ j ∧ (seq (m + 1)).val k = (seq m).val j := fun m k ↦ by
+    let h := hstep m (seq m).val (seq m).property
     refine ⟨Classical.choose h k, (Classical.choose_spec h).1.id_le k, rfl⟩
-  have hle_rel : ∀ m n, m ≤ n → ∀ k, ∃ j, k ≤ j ∧ (seq n).1 k = (seq m).1 j := by
+  have hle_rel : ∀ m n, m ≤ n → ∀ k, ∃ j, k ≤ j ∧ (seq n).val k = (seq m).val j := by
     intro m n hmn
     induction hmn with
     | refl => intro k; exact ⟨k, le_rfl, rfl⟩
@@ -227,22 +227,22 @@ private theorem exists_strictMono_stabilize (P : ℕ → ℕ → Prop) :
         obtain ⟨j₁, hk₁, heq₁⟩ := hstep_rel n' k
         obtain ⟨j₂, hk₂, heq₂⟩ := ih j₁
         exact ⟨j₂, hk₁.trans hk₂, heq₁.trans heq₂⟩
-  let φ : ℕ → ℕ := fun l ↦ (seq l).1 l
+  let φ : ℕ → ℕ := fun l ↦ (seq l).val l
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun l ↦ by
     obtain ⟨j, hj, heq⟩ := hstep_rel l (l + 1)
-    change (seq l).1 l < (seq (l + 1)).1 (l + 1)
+    change (seq l).val l < (seq (l + 1)).val (l + 1)
     rw [heq]
-    exact (seq l).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self l) hj)
+    exact (seq l).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self l) hj)
   refine ⟨φ, hφ_mono, fun m ↦ ?_⟩
   rcases hstab m with htrue | hfalse
   · refine Or.inl (Filter.eventually_atTop.mpr ⟨m + 1, fun l hl ↦ ?_⟩)
     obtain ⟨j, _, heq⟩ := hle_rel (m + 1) l hl l
-    change P m ((seq l).1 l)
+    change P m ((seq l).val l)
     rw [heq]
     exact htrue j
   · refine Or.inr (Filter.eventually_atTop.mpr ⟨m + 1, fun l hl ↦ ?_⟩)
     obtain ⟨j, _, heq⟩ := hle_rel (m + 1) l hl l
-    change ¬ P m ((seq l).1 l)
+    change ¬ P m ((seq l).val l)
     rw [heq]
     exact hfalse j
 

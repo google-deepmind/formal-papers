@@ -67,6 +67,11 @@ In particular, we establish:
   `Complex.deriv_nonharmonicProd_ofReal`
 * `Complex.nonharmonicProd_single_shift`, `Complex.deriv_nonharmonicProd_collision_eq_zero`,
   `Complex.exists_collision_deriv_nonharmonicProd_eq_zero`
+
+## References
+
+* Benjamin Aaron Bailey, *Sampling and Recovery of Multidimensional Bandlimited Functions via
+  Frames*, arXiv:1009.2043 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

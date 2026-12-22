@@ -73,6 +73,12 @@ orthogonal projectors induced by the Moore–Penrose pseudoinverse `A.pinv` of a
   `Matrix.pinvProj_fin_two_three_rank_deficient_witness`,
   `Matrix.pinvProj_fin_one_two_witness`, `Matrix.pinvProj_fin_one_two_zero_witness`,
   `Matrix.hadamardSixCols`, `Matrix.integral_trace_mul_pinvProjRight_mul_transpose_witness`.
+
+## References
+
+* Sugandha Sharma, Sarthak Chandra, Ila R. Fiete, *Content Addressable Memory Without
+  Catastrophic Forgetting by Heteroassociation with a Fixed Scaffold*, arXiv:2202.00159 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -825,11 +831,9 @@ theorem pinvProj_fin_two_three_rank_deficient_witness :
         (by simpa using (Matrix.of ![![(1 : ℝ)], ![2]]).rank_le_card_width)
     · rw [Nat.one_le_iff_ne_zero]
       intro h0
-      rw [Matrix.rank, Submodule.finrank_eq_zero] at h0
-      have hmem : A *ᵥ ![1, 0, 0] ∈ LinearMap.range A.mulVecLin := ⟨![1, 0, 0], rfl⟩
-      rw [h0, Submodule.mem_bot] at hmem
-      have h00 := congrFun hmem 0
-      simp [A, mulVec, dotProduct, Fin.sum_univ_three] at h00
+      have hA0 : A = 0 := Matrix.rank_eq_zero_iff.mp h0
+      have h00 := congrFun (congrFun hA0 0) 0
+      simp [A] at h00
   have hleftNe : A.pinvProjLeft ≠ 1 := by
     intro h
     have h00 := congrFun (congrFun h 0) 0

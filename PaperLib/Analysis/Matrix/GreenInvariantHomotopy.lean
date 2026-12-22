@@ -48,6 +48,11 @@ nontrivial evaluation on the two-band Wilson–Dirac lattice model.
   `Matrix.isHermitian_wilsonDiracHamiltonian`, `Matrix.greenTopologicalInvariant_wilsonDirac_one`,
   and `Matrix.exists_pauli_greenTopologicalInvariant_ne_zero`: the two-band Wilson–Dirac Bloch
   Hamiltonian at mass $m = 1$, which achieves $N_3 = 1 \ne 0$.
+
+## References
+
+* Xi Wu, *Topological invariant of multilayer Haldane models with irregular stackings*,
+  arXiv:2302.00307 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

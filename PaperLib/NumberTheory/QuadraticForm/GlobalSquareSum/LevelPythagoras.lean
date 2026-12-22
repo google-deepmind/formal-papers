@@ -5,20 +5,17 @@ public import PaperLib.NumberTheory.LocalField.Classification
 public import TauCeti.NumberTheory.QuadraticForm.Global.Predicates
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
-import PaperLib.FieldTheory.QuadraticForm.FiniteWitt.UInvariant
 import PaperLib.FieldTheory.QuadraticForm.WittPrime.LocalGlobal
 import PaperLib.NumberTheory.QuadraticForm.ThreeSquares.Defs
 import PaperLib.NumberTheory.QuadraticForm.ThreeSquares.GaussLegendre
 import PaperLib.NumberTheory.QuadraticForm.ThreeSquares.Reduction
-import Mathlib.Algebra.Field.Shrink
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.FieldTheory.RatFunc.Transcendental
-import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
+import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.NumberTheory.QuadraticForm.Global.AnisotropicPlaces
-import TauCeti.NumberTheory.QuadraticForm.Global.HigherRank
-import TauCeti.NumberTheory.QuadraticForm.Global.Quaternary
-import TauCeti.NumberTheory.QuadraticForm.Global.Transport
+import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
+import TauCeti.NumberTheory.QuadraticForm.Global.Ternary.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.NatCastValuation
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
@@ -32,9 +29,6 @@ fields in arbitrary universes and global function fields of odd characteristic.
 ## Main declarations
 
 - `PaperLib.NumberField.exists_sq_sub_mul_sq_iff_forall_places`,
-  `PaperLib.QuadraticForm.not_anisotropic_of_isLocallyIsotropic_ternary_univ`,
-  `PaperLib.QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank_univ`,
-  `PaperLib.QuadraticForm.isLocallyIsotropic_iff_not_anisotropic_univ`,
   `PaperLib.QuadraticForm.not_anisotropic_of_five_le_finrank_of_forall_realPlace_univ`.
 - `PaperLib.Ring.stufe_padicTwo`, `PaperLib.NumberField.IsDyadicPrime`,
   `PaperLib.NumberField.IsOddDegreeDyadicPrime`,
@@ -61,6 +55,11 @@ fields in arbitrary universes and global function fields of odd characteristic.
 - `PaperLib.Ring.sumSqLength_three_rat`, `PaperLib.Ring.sumSqLength_seven_rat`,
   `PaperLib.Ring.stufe_ratFunc_zmod_five`, `PaperLib.Ring.stufe_ratFunc_zmod_three`,
   `PaperLib.Ring.pythagorasNumber_ratFunc_zmod_three_le_three`.
+
+## References
+
+* Przemysław Koprowski, *Solving sums of squares in global fields*, arXiv:2111.08558 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,75 +70,11 @@ open scoped IntermediateField ValuativeRel WithZero
 
 namespace PaperLib
 
-/-! ### 1. Universe-polymorphic quadratic norm principle, Hasse–Minkowski, and Meyer -/
+/-! ### 1. Universe-polymorphic quadratic norm principle and Meyer's theorem -/
 
 section GlobalHasseMinkowskiUniv
 
-private lemma exists_sq_sub_mul_sq_of_isSquare_field {F : Type*} [Field F] (h2 : (2 : F) ≠ 0)
-    {d : F} (hd0 : d ≠ 0) (hd : IsSquare d) (a : F) : ∃ x y : F, a = x ^ 2 - d * y ^ 2 := by
-  obtain ⟨r, rfl⟩ := hd; have hr : r ≠ 0 := fun h ↦ hd0 (by simp [h])
-  exact ⟨(a + 1) / 2, (a - 1) / (2 * r), by field_simp [h2, hr]; ring⟩
-
-private lemma exists_sq_sub_mul_sq_of_ternary_zero_field {F : Type*} [Field F] (h2 : (2 : F) ≠ 0)
-    {c₀ c₁ c₂ : F} (hc₀ : c₀ ≠ 0) (hc₁ : c₁ ≠ 0) {X : Fin 3 → F} (hX0 : X ≠ 0)
-    (hX : c₀ * (X 0 * X 0) + c₁ * (X 1 * X 1) + c₂ * (X 2 * X 2) = 0) :
-    ∃ x y : F, -(c₂ / c₀) = x ^ 2 - (-(c₁ / c₀)) * y ^ 2 := by
-  by_cases hX2 : X 2 = 0
-  · have hX1 : X 1 ≠ 0 := fun h1 ↦ hX0 <| funext fun i ↦ by
-      fin_cases i
-      · exact (mul_eq_zero.mp (by simpa [h1, hX2] using hX)).elim (absurd · hc₀) mul_self_eq_zero.mp
-      · exact h1
-      · exact hX2
-    have hX0' : X 0 ≠ 0 := fun h0 ↦ (mul_eq_zero.mp (by simpa [h0, hX2] using hX)).elim
-      (absurd · hc₁) fun h ↦ hX1 (mul_self_eq_zero.mp h)
-    have hs0 : X 0 / X 1 ≠ 0 := div_ne_zero hX0' hX1
-    have hs2 : (X 0 / X 1) ^ 2 = -(c₁ / c₀) := by
-      have h01 : c₀ * (X 0 * X 0) + c₁ * (X 1 * X 1) = 0 := by simpa [hX2] using hX
-      field_simp [hc₀, hX1]; linear_combination h01
-    exact ⟨(-(c₂ / c₀) + 1) / 2, (-(c₂ / c₀) - 1) / (2 * (X 0 / X 1)),
-      by rw [← hs2]; field_simp [h2, hs0]; ring⟩
-  · exact ⟨X 0 / X 2, X 1 / X 2, by field_simp [hc₀, hX2]; linear_combination -hX⟩
-
 namespace NumberField
-
-private theorem exists_sq_sub_mul_sq_iff_forall_places_zero {K₀ : Type} [Field K₀] [NumberField K₀]
-    (d a : K₀ˣ) : (∃ x y : K₀, (a : K₀) = x ^ 2 - (d : K₀) * y ^ 2) ↔
-      (∀ v : HeightOneSpectrum (𝓞 K₀),
-        TauCeti.hilbertSymbol (v.unitAtFinitePlace d) (v.unitAtFinitePlace a) = 1) ∧
-      ∀ w : {w : InfinitePlace K₀ // w.IsReal},
-        TauCeti.hilbertSymbol (TauCeti.unitAtRealPlace w d) (TauCeti.unitAtRealPlace w a) = 1 := by
-  refine ⟨fun ⟨x, y, hxy⟩ ↦ ⟨fun v ↦ (TauCeti.hilbertSymbol_eq_one_iff _ _).mpr
-      ⟨algebraMap K₀ _ x, algebraMap K₀ _ y, by
-        simpa [HeightOneSpectrum.unitAtFinitePlace_apply] using
-          congrArg (algebraMap K₀ (v.adicCompletion K₀)) hxy⟩,
-    fun w ↦ (TauCeti.hilbertSymbol_eq_one_iff _ _).mpr
-      ⟨embedding_of_isReal w.2 x, embedding_of_isReal w.2 y, by
-        simpa [TauCeti.unitAtRealPlace_apply] using congrArg (embedding_of_isReal w.2) hxy⟩⟩,
-    fun ⟨hfin, hreal⟩ ↦ ?_⟩
-  by_cases hd : IsSquare (d : K₀)
-  · exact exists_sq_sub_mul_sq_of_isSquare_field two_ne_zero d.ne_zero hd (a : K₀)
-  · refine (ClassFieldTheory.exists_sq_sub_mul_sq_iff_forall_completion hd a).mpr ⟨fun v ↦
-      by simpa [HeightOneSpectrum.unitAtFinitePlace_apply] using
-        (TauCeti.hilbertSymbol_eq_one_iff _ _).mp (hfin v), fun u ↦ ?_⟩
-    by_cases hur : u.IsReal
-    · obtain ⟨xr, yr, hxy⟩ := (TauCeti.hilbertSymbol_eq_one_iff _ _).mp (hreal ⟨u, hur⟩)
-      let e : u.Completion ≃+* ℝ := InfinitePlace.Completion.ringEquivRealOfIsReal hur
-      have he_alg (z : K₀) : e (algebraMap K₀ u.Completion z) = embedding_of_isReal hur z := by
-        simp only [e, InfinitePlace.Completion.ringEquivRealOfIsReal_apply,
-          AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
-          Algebra.algebraMap_self_apply]
-        exact (InfinitePlace.Completion.extensionEmbeddingOfIsReal_coe hur
-          (WithAbs.toAbs u.1 z)).trans (by simp)
-      refine ⟨e.symm xr, e.symm yr, e.injective ?_⟩
-      rw [he_alg, map_sub, map_mul, map_pow, map_pow, he_alg, e.apply_symm_apply,
-        e.apply_symm_apply]
-      simpa [TauCeti.unitAtRealPlace_apply] using hxy
-    · let e : u.Completion ≃+* ℂ := InfinitePlace.Completion.ringEquivComplexOfIsComplex
-        (InfinitePlace.not_isReal_iff_isComplex.mp hur)
-      obtain ⟨z, hz⟩ := IsAlgClosed.isSquare (e (algebraMap K₀ u.Completion (a : K₀)))
-      exact ⟨e.symm z, 0, e.injective (by
-        rw [map_sub, map_mul, map_pow, map_pow, map_zero, e.apply_symm_apply]
-        simpa [pow_two] using hz)⟩
 
 /-- **Global quadratic norm principle in Hilbert-symbol form** over any number field `K : Type*`. -/
 theorem exists_sq_sub_mul_sq_iff_forall_places {K : Type*} [Field K] [NumberField K] (d a : Kˣ) :
@@ -148,131 +83,31 @@ theorem exists_sq_sub_mul_sq_iff_forall_places {K : Type*} [Field K] [NumberFiel
         TauCeti.hilbertSymbol (v.unitAtFinitePlace d) (v.unitAtFinitePlace a) = 1) ∧
       ∀ w : {w : InfinitePlace K // w.IsReal},
         TauCeti.hilbertSymbol (TauCeti.unitAtRealPlace w d) (TauCeti.unitAtRealPlace w a) = 1 := by
-  have : Small.{0} K := Module.Finite.small.{0} ℚ K
-  let e : Shrink.{0} K ≃+* K := Shrink.ringEquiv K
-  have : NumberField (Shrink.{0} K) := .of_ringEquiv K (Shrink.{0} K) e.symm
-  let d₀ : (Shrink.{0} K)ˣ := Units.map (e.symm : K →* Shrink.{0} K) d
-  let a₀ : (Shrink.{0} K)ˣ := Units.map (e.symm : K →* Shrink.{0} K) a
-  have hd : Units.map (e : Shrink.{0} K →* K) d₀ = d := Units.ext (e.apply_symm_apply d)
-  have ha : Units.map (e : Shrink.{0} K →* K) a₀ = a := Units.ext (e.apply_symm_apply a)
-  have hsol : (∃ x y : K, (a : K) = x ^ 2 - (d : K) * y ^ 2) ↔
-      ∃ x₀ y₀ : Shrink.{0} K, (a₀ : Shrink.{0} K) = x₀ ^ 2 - (d₀ : Shrink.{0} K) * y₀ ^ 2 :=
-    ⟨fun ⟨x, y, hxy⟩ ↦ ⟨e.symm x, e.symm y, by simpa [a₀, d₀] using congrArg e.symm hxy⟩,
-      fun ⟨x₀, y₀, hxy⟩ ↦ ⟨e x₀, e y₀,
-        by simpa [a₀, d₀, e.apply_symm_apply] using congrArg e hxy⟩⟩
-  rw [hsol, exists_sq_sub_mul_sq_iff_forall_places_zero d₀ a₀]
-  let eqFin := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)
-  let eqReal := InfinitePlace.realEquivOfRingEquiv e
-  refine and_congr ⟨fun h v ↦ ?_, fun h v₀ ↦ ?_⟩ ⟨fun h w ↦ ?_, fun h w₀ ↦ ?_⟩
-  · have hv := h (eqFin.symm v)
-    rwa [← TauCeti.hilbertSymbol_unitAtFinitePlace_equivOfRingEquiv e (eqFin.symm v) d₀ a₀,
-      show HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) (eqFin.symm v) = v
-        from eqFin.apply_symm_apply v, hd, ha] at hv
-  · rw [← TauCeti.hilbertSymbol_unitAtFinitePlace_equivOfRingEquiv e v₀ d₀ a₀, hd, ha]
-    exact h (eqFin v₀)
-  · have hw := h (eqReal.symm w)
-    rwa [← TauCeti.unitAtRealPlace_realEquivOfRingEquiv_units_map e (eqReal.symm w) d₀,
-      ← TauCeti.unitAtRealPlace_realEquivOfRingEquiv_units_map e (eqReal.symm w) a₀,
-      show InfinitePlace.realEquivOfRingEquiv e (eqReal.symm w) = w from
-        eqReal.apply_symm_apply w, hd, ha] at hw
-  · rw [← TauCeti.unitAtRealPlace_realEquivOfRingEquiv_units_map e w₀ d₀,
-      ← TauCeti.unitAtRealPlace_realEquivOfRingEquiv_units_map e w₀ a₀, hd, ha]
-    exact h (eqReal w₀)
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  open _root_.QuadraticForm in
+  rw [← TauCeti.hilbertSymbol_eq_one_iff,
+    TauCeti.hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares,
+    not_anisotropic_weightedSumSquares_one_neg_neg_iff_isLocallyIsotropic,
+    isLocallyIsotropic_iff]
+  open _root_.QuadraticForm in
+  exact and_congr
+    (forall_congr' fun v ↦
+      not_anisotropic_atFinitePlace_weightedSumSquares_one_neg_neg_iff_hilbertSymbol_eq_one v d a)
+    (forall_congr' fun w ↦
+      not_anisotropic_atRealPlace_weightedSumSquares_one_neg_neg_iff_hilbertSymbol_eq_one w d a)
 
 end NumberField
 
 namespace QuadraticForm
-
-private lemma hilbert_eq_one_of_ternary_iso {K F : Type*} [Field K] [Field F] [CharZero F]
-    (φ : K →+* F) (u : Kˣ →* Fˣ) (hu : ∀ a : Kˣ, (u a : F) = φ (a : K)) (w : Fin 3 → Kˣ)
-    (hiso : ¬ (weightedSumSquares F (fun i ↦ φ (w i : K))).Anisotropic) :
-    TauCeti.hilbertSymbol (u (-(w 1 / w 0))) (u (-(w 2 / w 0))) = 1 := by
-  obtain ⟨X, hX0, hX⟩ := (not_anisotropic_iff_exists _).mp hiso
-  rw [weightedSumSquares_apply, Fin.sum_univ_three] at hX
-  obtain ⟨x, y, hxy⟩ := exists_sq_sub_mul_sq_of_ternary_zero_field two_ne_zero
-    ((map_ne_zero_iff _ φ.injective).mpr (w 0).ne_zero)
-    ((map_ne_zero_iff _ φ.injective).mpr (w 1).ne_zero) hX0 (by simpa [smul_eq_mul] using hX)
-  exact (TauCeti.hilbertSymbol_eq_one_iff _ _).mpr
-    ⟨x, y, by simpa [hu, map_neg, map_div₀] using hxy⟩
-
-private theorem not_anisotropic_presentedForm_three_univ {K : Type*} [Field K] [NumberField K]
-    (p : RegularFormPresentation K) (hp : p.1 = 3)
-    (hloc : (presentedForm p).IsLocallyIsotropic) : ¬ (presentedForm p).Anisotropic := by
-  obtain ⟨n, w⟩ := p; dsimp only at hp; subst hp
-  rw [_root_.QuadraticForm.isLocallyIsotropic_iff] at hloc
-  obtain ⟨x, y, hxy⟩ := (PaperLib.NumberField.exists_sq_sub_mul_sq_iff_forall_places
-    (-(w 1 / w 0)) (-(w 2 / w 0))).mpr ⟨fun v ↦ by
-      have hv := hloc.1 v
-      rw [presentedForm_eq_weightedSumSquares_coe,
-        Equivalent.anisotropic_iff ⟨_root_.QuadraticForm.atFinitePlaceWeightedSumSquares v _⟩]
-        at hv
-      exact hilbert_eq_one_of_ternary_iso (algebraMap K (v.adicCompletion K))
-        v.unitAtFinitePlace v.unitAtFinitePlace_apply w hv,
-    fun u ↦ by
-      have hu := hloc.2 u
-      rw [presentedForm_eq_weightedSumSquares_coe,
-        Equivalent.anisotropic_iff ⟨_root_.QuadraticForm.atRealPlaceWeightedSumSquares u _⟩] at hu
-      exact hilbert_eq_one_of_ternary_iso (embedding_of_isReal u.2)
-        (TauCeti.unitAtRealPlace u) (TauCeti.unitAtRealPlace_apply u) w hu⟩
-  refine (not_anisotropic_iff_exists _).mpr ⟨![x, y, 1], fun h ↦ one_ne_zero (congrFun h 2), ?_⟩
-  rw [presentedForm_apply, Fin.sum_univ_three]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-    Matrix.head_cons, mul_one]
-  have hxy' : -((w 2 : K) / (w 0 : K)) = x * x - -((w 1 : K) / (w 0 : K)) * (y * y) := by
-    simpa [pow_two] using hxy
-  field_simp [(w 0).ne_zero] at hxy'; linear_combination -hxy'
-
-private theorem not_anisotropic_presentedForm_of_three_le_univ {K : Type*} [Field K]
-    [NumberField K] : ∀ n : ℕ, 3 ≤ n → ∀ p : RegularFormPresentation K, p.1 = n →
-      (presentedForm p).IsLocallyIsotropic → ¬ (presentedForm p).Anisotropic := by
-  intro n hn; induction n using Nat.strong_induction_on with | ind n ih =>
-    intro p hp hloc
-    let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    have hQ : (presentedForm p).Nondegenerate := nondegenerate_presentedForm p
-    have hfin : Module.finrank K (Fin p.1 → K) = n := by rw [Module.finrank_fin_fun, hp]
-    rcases eq_or_lt_of_le hn with rfl | hn4
-    · exact not_anisotropic_presentedForm_three_univ p hp hloc
-    rcases eq_or_lt_of_le (by omega : 4 ≤ n) with rfl | hn5
-    · exact _root_.QuadraticForm.not_anisotropic_of_isLocallyIsotropic_quaternary hQ hfin hloc
-        (fun _ _ _ q hq hqloc ↦ not_anisotropic_presentedForm_three_univ q hq hqloc)
-    · exact _root_.QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank hQ
-        (by omega) hloc fun q _ hqloc ↦ ih q.1 (by omega) (by omega) q rfl hqloc
-
-/-- **Universe-polymorphic Hasse–Minkowski isotropy theorem (`finrank ≥ 3`)** over `K : Type*`. -/
-theorem not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank_univ {K : Type*} [Field K]
-    [NumberField K] {V : Type*} [AddCommGroup V] [Module K V] (Q : _root_.QuadraticForm K V)
-    (hV : 3 ≤ Module.finrank K V) (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic := by
-  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  by_cases hQ : Q.Nondegenerate
-  · obtain ⟨p, ⟨e⟩⟩ := exists_presentedForm_equivalent Q hQ; rw [Equivalent.anisotropic_iff ⟨e⟩]
-    have hp : 3 ≤ p.1 := by
-      have hfeq : p.1 = Module.finrank K V := by simpa using e.toLinearEquiv.finrank_eq.symm
-      omega
-    exact not_anisotropic_presentedForm_of_three_le_univ p.1 hp p rfl
-      ((_root_.QuadraticForm.QuadraticMap.Equivalent.isLocallyIsotropic_iff ⟨e⟩).mp hloc)
-  · exact fun hani ↦ hQ (QuadraticMap.Anisotropic.nondegenerate hani)
-
-/-- **Universe-polymorphic ternary Hasse–Minkowski isotropy theorem** over `K : Type*`. -/
-theorem not_anisotropic_of_isLocallyIsotropic_ternary_univ {K : Type*} [Field K] [NumberField K]
-    {V : Type*} [AddCommGroup V] [Module K V] (Q : _root_.QuadraticForm K V)
-    (hV : Module.finrank K V = 3) (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic :=
-  not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank_univ Q (by omega) hloc
-
-/-- **Universe-polymorphic Hasse–Minkowski isotropy equivalence (`finrank ≥ 3`)**. -/
-theorem isLocallyIsotropic_iff_not_anisotropic_univ {K : Type*} [Field K] [NumberField K]
-    {V : Type*} [AddCommGroup V] [Module K V] (Q : _root_.QuadraticForm K V)
-    (hV : 3 ≤ Module.finrank K V) : Q.IsLocallyIsotropic ↔ ¬ Q.Anisotropic :=
-  ⟨not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank_univ Q hV,
-    Q.isLocallyIsotropic_of_not_anisotropic⟩
 
 /-- **Universe-polymorphic generalized Meyer's theorem** (`finrank ≥ 5`) over `K : Type*`. -/
 theorem not_anisotropic_of_five_le_finrank_of_forall_realPlace_univ {K : Type*} [Field K]
     [NumberField K] {V : Type*} [AddCommGroup V] [Module K V] (Q : _root_.QuadraticForm K V)
     (hV : 5 ≤ Module.finrank K V)
     (hreal : ∀ w : {w : InfinitePlace K // w.IsReal}, ¬ (Q.atRealPlace w).Anisotropic) :
-    ¬ Q.Anisotropic :=
-  not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank_univ Q (by omega)
+    ¬ Q.Anisotropic := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  exact _root_.QuadraticForm.not_anisotropic_of_isLocallyIsotropic
     ((_root_.QuadraticForm.isLocallyIsotropic_iff Q).mpr
       ⟨_root_.QuadraticForm.not_anisotropic_atFinitePlace_of_five_le_finrank Q hV, hreal⟩)
 
@@ -808,16 +643,17 @@ variable {K : Type*} [Field K] [NumberField K]
 it is positive at every real place of `K`. -/
 theorem mem_sumSqBounded_four_iff_forall_realPlace_pos (a : Kˣ) :
     (a : K) ∈ _root_.Ring.sumSqBounded K 4 ↔
-      ∀ w : {w : InfinitePlace K // w.IsReal}, 0 < embedding_of_isReal w.2 (a : K) := by
+      ∀ w : {w : InfinitePlace K // w.IsReal}, 0 < embedding_of_isReal w.property (a : K) := by
   refine ⟨fun ⟨f, hf⟩ w ↦ lt_of_le_of_ne
     (by rw [hf, map_sum]; exact Finset.sum_nonneg fun i _ ↦ by rw [map_pow]; exact sq_nonneg _)
-    (((map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr a.ne_zero).symm), fun hpos ↦ ?_⟩
+    (((map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr a.ne_zero).symm),
+    fun hpos ↦ ?_⟩
   let Q : _root_.QuadraticForm K (Fin 5 → K) :=
     QuadraticMap.weightedSumSquares K ![1, 1, 1, 1, -(a : K)]
   have hreal (w : {w : InfinitePlace K // w.IsReal}) : ¬ (Q.atRealPlace w).Anisotropic := by
     rw [Equivalent.anisotropic_iff ⟨_root_.QuadraticForm.atRealPlaceWeightedSumSquares w _⟩,
       not_anisotropic_iff_exists]
-    refine ⟨![Real.sqrt (embedding_of_isReal w.2 (a : K)), 0, 0, 0, 1],
+    refine ⟨![Real.sqrt (embedding_of_isReal w.property (a : K)), 0, 0, 0, 1],
       fun h ↦ one_ne_zero (congrFun h 4), ?_⟩
     rw [weightedSumSquares_apply, Fin.sum_univ_five]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul,
@@ -860,17 +696,17 @@ theorem mem_sumSqBounded_four_iff_forall_realPlace_pos (a : Kˣ) :
 /-- **Artin–Siegel characterization**: `x : K` is a sum of squares iff nonnegative at all real
 places. -/
 theorem isSumSq_iff_forall_realPlace_nonneg (x : K) :
-    IsSumSq x ↔ ∀ w : {w : InfinitePlace K // w.IsReal}, 0 ≤ embedding_of_isReal w.2 x := by
+    IsSumSq x ↔ ∀ w : {w : InfinitePlace K // w.IsReal}, 0 ≤ embedding_of_isReal w.property x := by
   by_cases hx : x = 0
   · subst hx; simp [IsSumSq.zero]
   · refine ⟨fun hs w ↦ ?_, fun hnn ↦ ?_⟩
     · obtain ⟨n, _, hn⟩ := _root_.Ring.exists_pos_mem_sumSqBounded_of_isSumSq hs
       exact (_root_.Ring.isSumSq_of_mem_sumSqBounded
-        (_root_.Ring.map_mem_sumSqBounded (embedding_of_isReal w.2) hn)).nonneg
+        (_root_.Ring.map_mem_sumSqBounded (embedding_of_isReal w.property) hn)).nonneg
     · exact _root_.Ring.isSumSq_of_mem_sumSqBounded <|
         (mem_sumSqBounded_four_iff_forall_realPlace_pos (Units.mk0 x hx)).mpr fun w ↦
           lt_of_le_of_ne (hnn w)
-            (((map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr hx).symm)
+            (((map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr hx).symm)
 
 /-- **Siegel's Four-Square Theorem** (general form): `IsSumSq x ↔ x ∈ Ring.sumSqBounded K 4`. -/
 theorem isSumSq_iff_mem_sumSqBounded_four (x : K) :
@@ -879,7 +715,7 @@ theorem isSumSq_iff_mem_sumSqBounded_four (x : K) :
   · subst hx; exact iff_of_true IsSumSq.zero (_root_.Ring.zero_mem_sumSqBounded 4)
   · refine ⟨fun hs ↦ (mem_sumSqBounded_four_iff_forall_realPlace_pos (Units.mk0 x hx)).mpr fun w ↦
       lt_of_le_of_ne ((isSumSq_iff_forall_realPlace_nonneg x).mp hs w)
-        (((map_ne_zero_iff _ (embedding_of_isReal w.2).injective).mpr hx).symm),
+        (((map_ne_zero_iff _ (embedding_of_isReal w.property).injective).mpr hx).symm),
       _root_.Ring.isSumSq_of_mem_sumSqBounded⟩
 
 variable (K) in
@@ -898,7 +734,8 @@ variable (K) in
 theorem stufe_eq_top_iff_nonempty_realPlace :
     _root_.Ring.stufe K = ⊤ ↔ Nonempty {w : InfinitePlace K // w.IsReal} := by
   refine ⟨fun htop ↦ ?_, fun ⟨w⟩ ↦ top_unique <| by
-    rw [← _root_.Ring.stufe_real]; exact _root_.Ring.stufe_le_of_ringHom (embedding_of_isReal w.2)⟩
+    rw [← _root_.Ring.stufe_real]
+    exact _root_.Ring.stufe_le_of_ringHom (embedding_of_isReal w.property)⟩
   by_contra hempty; rw [not_nonempty_iff] at hempty
   have hle4 : _root_.Ring.stufe K ≤ 4 := (_root_.Ring.stufe_le_nat_iff (m := 4) (by omega)).mpr
     ((mem_sumSqBounded_four_iff_forall_realPlace_pos (-1 : Kˣ)).mpr fun w ↦ hempty.elim w)
@@ -965,7 +802,7 @@ variable (K) in
 `(dyadicOddPrimeFinset K).Nonempty`. -/
 theorem stufe_eq_four_iff : _root_.Ring.stufe K = 4 ↔
     IsEmpty {w : InfinitePlace K // w.IsReal} ∧ (dyadicOddPrimeFinset K).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   have htop := stufe_eq_top_iff_nonempty_realPlace K
   have hle2 := stufe_le_two_iff K
   rcases stufe_mem_one_two_four_top K with h | h | h | h
@@ -986,6 +823,31 @@ end NumberField
 namespace FunctionField
 section GlobalFunctionField
 
+private lemma stufe_of_charTwo (F : Type*) [Field F] [CharP F 2] :
+    _root_.Ring.stufe F = 1 :=
+  _root_.Ring.stufe_eq_one_iff_isSquare_neg_one.mpr (by rw [CharTwo.neg_eq]; exact IsSquare.one)
+
+private lemma stufe_of_finite_eq_one_or_two {K : Type*} [Field K] [Finite K] [Invertible (2 : K)] :
+    (IsSquare (-1 : K) ∧ _root_.Ring.stufe K = 1) ∨
+      (¬ IsSquare (-1 : K) ∧ _root_.Ring.stufe K = 2) := by
+  by_cases h : IsSquare (-1 : K)
+  · exact Or.inl ⟨h, _root_.Ring.stufe_eq_one_iff_isSquare_neg_one.mpr h⟩
+  · refine Or.inr ⟨h, ?_⟩
+    let Q : _root_.QuadraticForm K (Fin 2 → K) :=
+      QuadraticMap.weightedSumSquares K (fun _ : Fin 2 ↦ (1 : K))
+    have hQ : Q.Nondegenerate := by
+      simpa [Q, presentedForm_eq_weightedSumSquares_coe] using
+        nondegenerate_presentedForm (⟨2, fun _ ↦ (1 : Kˣ)⟩ : RegularFormPresentation K)
+    obtain ⟨v, hv⟩ := (QuadraticMap.represents_iff Q (-1)).mp <|
+      _root_.QuadraticForm.represents_of_uInvariant_le_finrank Q hQ
+        (by rw [TauCeti.uInvariant_of_finite, Module.finrank_fin_fun]; rfl) (-1 : K)
+    rw [show (2 : ℕ∞) = ((2 : ℕ) : ℕ∞) from rfl, _root_.Ring.stufe_eq_nat_iff]
+    refine ⟨by omega, _root_.Ring.mem_sumSqBounded_two_iff.mpr ⟨v 0, v 1, ?_⟩,
+      fun m hm1 hm2 hm ↦ ?_⟩
+    · rw [← hv]; simp [Q, weightedSumSquares_apply, Fin.sum_univ_two, pow_two]
+    · obtain rfl : m = 1 := by omega
+      exact h (_root_.Ring.mem_sumSqBounded_one_iff.mp hm)
+
 /-- If a finite field `k` is integrally closed in a field extension `F / k`, then
 `Ring.stufe F = Ring.stufe k`. -/
 theorem stufe_eq_stufe_of_isIntegrallyClosedIn {k F : Type*} [Field k] [Finite k] [Field F]
@@ -994,13 +856,13 @@ theorem stufe_eq_stufe_of_isIntegrallyClosedIn {k F : Type*} [Field k] [Finite k
   · have h2k : (2 : k) = 0 := (algebraMap k F).injective (by rw [map_ofNat, h2, map_zero])
     have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
     have : CharP k 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2k
-    rw [_root_.Ring.stufe_of_charTwo F, _root_.Ring.stufe_of_charTwo k]
+    rw [stufe_of_charTwo F, stufe_of_charTwo k]
   · have h2k : (2 : k) ≠ 0 := fun hk ↦
       h2 (by rw [← map_ofNat (algebraMap k F) 2, hk, map_zero])
     let _ : Invertible (2 : k) := invertibleOfNonzero h2k
     have hle : _root_.Ring.stufe F ≤ _root_.Ring.stufe k :=
       _root_.Ring.stufe_le_of_ringHom (algebraMap k F)
-    rcases _root_.Ring.stufe_of_finite_eq_one_or_two (K := k) with ⟨_, hk1⟩ | ⟨hnsq, hk2⟩
+    rcases stufe_of_finite_eq_one_or_two (K := k) with ⟨_, hk1⟩ | ⟨hnsq, hk2⟩
     · exact le_antisymm (hk1 ▸ hle) (hk1.symm ▸ _root_.Ring.one_le_stufe F)
     · rw [hk2] at hle ⊢
       have hnsqF : ¬ IsSquare (-1 : F) := fun ⟨y, hy⟩ ↦ by
@@ -1039,7 +901,7 @@ theorem stufe_eq_one_or_two {k F : Type*} [Field k] [Finite k] [Field F] [Algebr
   let _ : Invertible (2 : algebraicClosure k F) :=
     invertibleOfNonzero fun h0 ↦ Invertible.ne_zero (2 : F)
       (by rw [← map_ofNat (algebraMap (algebraicClosure k F) F) 2, h0, map_zero])
-  exact (_root_.Ring.stufe_of_finite_eq_one_or_two (K := algebraicClosure k F)).imp
+  exact (stufe_of_finite_eq_one_or_two (K := algebraicClosure k F)).imp
     And.right And.right
 
 /-- Over a global function field `F / k` (`k` finite) of odd characteristic,

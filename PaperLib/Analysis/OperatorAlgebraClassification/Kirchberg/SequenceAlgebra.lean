@@ -248,7 +248,7 @@ lemma exists_selfAdjoint_seqQuot_eq {B : Type*} [CStarAlgebra B]
     congr 1; simp
   refine ⟨⟨((2 : ℂ)⁻¹ : ℂ) • (z + star z), hsa⟩, ?_⟩
   change seqQuot B (((2 : ℂ)⁻¹ : ℂ) • (z + star z)) = (h : CStarSequenceAlgebra B)
-  rw [map_smul, map_add, map_star, hz, h.2.star_eq, Algebra.smul_def, mul_add, ← add_mul,
+  rw [map_smul, map_add, map_star, hz, h.property.star_eq, Algebra.smul_def, mul_add, ← add_mul,
     ← map_add]
   have h1 : ((2 : ℂ)⁻¹ + (2 : ℂ)⁻¹ : ℂ) = 1 := by norm_num
   rw [h1, map_one, one_mul]
@@ -306,7 +306,7 @@ lemma piecewiseExpPath_eq_on {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 0 < M)
     piecewiseExpPath hM L t =
       expPrefixProd L k hk.le *
         selfAdjoint.expUnitary (((M : ℝ) * (t : ℝ) - (k : ℝ)) • L ⟨k, hk⟩) := by
-  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.2.1
+  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.property.1
   by_cases h1 : (t : ℝ) = 1
   · have hkM : k + 1 = M := by
       have hle : (M : ℝ) ≤ (k : ℝ) + 1 := by simpa [h1] using ht2
@@ -318,7 +318,7 @@ lemma piecewiseExpPath_eq_on {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 0 < M)
     subst hkM
     rfl
   · rw [piecewiseExpPath, dite_eq_right h1]
-    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
     by_cases hlt : (M : ℝ) * (t : ℝ) < (k : ℝ) + 1
     · have hfl : Nat.floor ((M : ℝ) * (t : ℝ)) = k :=
         (Nat.floor_eq_iff hMt_nn).mpr ⟨ht1, hlt⟩
@@ -345,11 +345,11 @@ lemma continuous_piecewiseExpPath {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 0
     (L : Fin M → selfAdjoint E) : Continuous (piecewiseExpPath hM L) := by
   have hcov : (Set.univ : Set I) =
       ⋃ k : Fin M,
-        {t : I | (k.1 : ℝ) ≤ (M : ℝ) * (t : ℝ) ∧
-          (M : ℝ) * (t : ℝ) ≤ (k.1 : ℝ) + 1} := by
+        {t : I | (k.val : ℝ) ≤ (M : ℝ) * (t : ℝ) ∧
+          (M : ℝ) * (t : ℝ) ≤ (k.val : ℝ) + 1} := by
     ext t
     simp only [Set.mem_univ, Set.mem_iUnion, Set.mem_ofPred_eq, true_iff]
-    have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.2.1
+    have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.property.1
     by_cases h1 : (t : ℝ) = 1
     · refine ⟨⟨M - 1, Nat.sub_lt hM zero_lt_one⟩, ?_, ?_⟩
       · have hsub : ((M - 1 : ℕ) : ℝ) = (M : ℝ) - 1 := by
@@ -358,7 +358,7 @@ lemma continuous_piecewiseExpPath {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 0
       · have hsub : ((M - 1 : ℕ) : ℝ) = (M : ℝ) - 1 := by
           rw [Nat.cast_sub (Nat.one_le_of_lt hM)]; simp
         dsimp only; rw [h1, mul_one, hsub]; linarith
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       let k : ℕ := Nat.floor ((M : ℝ) * (t : ℝ))
       have hk : k < M := by
         have hlt : (M : ℝ) * (t : ℝ) < (M : ℝ) :=
@@ -368,22 +368,22 @@ lemma continuous_piecewiseExpPath {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 0
   rw [← continuousOn_univ, hcov]
   refine (locallyFinite_of_finite _).continuousOn_iUnion
     (fun k : Fin M ↦ ?_) (fun k : Fin M ↦ ?_)
-  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtype_val)).inter
-      (isClosed_le (continuous_const.mul continuous_subtype_val) continuous_const)
+  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtypeVal)).inter
+      (isClosed_le (continuous_const.mul continuous_subtypeVal) continuous_const)
   · have hc : Continuous fun t : I ↦
-        expPrefixProd L k.1 k.2.le *
-          selfAdjoint.expUnitary (((M : ℝ) * (t : ℝ) - (k.1 : ℝ)) • L k) :=
+        expPrefixProd L k.val k.isLt.le *
+          selfAdjoint.expUnitary (((M : ℝ) * (t : ℝ) - (k.val : ℝ)) • L k) :=
       continuous_const.mul
         (selfAdjoint.continuous_expUnitary.comp
-          (((continuous_const.mul continuous_subtype_val).sub continuous_const).smul
+          (((continuous_const.mul continuous_subtypeVal).sub continuous_const).smul
             continuous_const))
-    exact hc.continuousOn.congr fun t ht ↦ piecewiseExpPath_eq_on hM L k.2 ht.1 ht.2
+    exact hc.continuousOn.congr fun t ht ↦ piecewiseExpPath_eq_on hM L k.isLt ht.1 ht.2
 
 lemma mapStarAlgHom_expPrefixProd {E F : Type*} [CStarAlgebra E] [CStarAlgebra F]
     (φ : E →⋆ₐ[ℂ] F) {M : ℕ} (L : Fin M → selfAdjoint E) :
     ∀ (k : ℕ) (hk : k ≤ M),
       Unitary.mapStarAlgHom φ (expPrefixProd L k hk) =
-        expPrefixProd (fun j ↦ ⟨φ (L j : E), (L j).2.map φ⟩) k hk
+        expPrefixProd (fun j ↦ ⟨φ (L j : E), (L j).property.map φ⟩) k hk
   | 0, _ => map_one _
   | k + 1, hk => by
     simp only [expPrefixProd, map_mul, Unitary.mapStarAlgHom_expUnitary]
@@ -392,7 +392,7 @@ lemma mapStarAlgHom_expPrefixProd {E F : Type*} [CStarAlgebra E] [CStarAlgebra F
 lemma mapStarAlgHom_piecewiseExpPath {E F : Type*} [CStarAlgebra E] [CStarAlgebra F]
     (φ : E →⋆ₐ[ℂ] F) {M : ℕ} (hM : 0 < M) (L : Fin M → selfAdjoint E) (t : I) :
     Unitary.mapStarAlgHom φ (piecewiseExpPath hM L t) =
-      piecewiseExpPath hM (fun j ↦ ⟨φ (L j : E), (L j).2.map φ⟩) t := by
+      piecewiseExpPath hM (fun j ↦ ⟨φ (L j : E), (L j).property.map φ⟩) t := by
   by_cases h1 : (t : ℝ) = 1
   · simp only [piecewiseExpPath, dite_eq_left h1]
     exact mapStarAlgHom_expPrefixProd φ L M le_rfl
@@ -456,8 +456,8 @@ lemma norm_piecewiseExpPath_sub_le {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 
       (le_of_not_ge hts)
   have habs : |(t : ℝ) - (s : ℝ)| = (s : ℝ) - (t : ℝ) := by
     rw [abs_of_nonpos (sub_nonpos.mpr hts), neg_sub]
-  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.2.1
-  have hMs_nn : 0 ≤ (M : ℝ) * (s : ℝ) := mul_nonneg (Nat.cast_nonneg M) s.2.1
+  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.property.1
+  have hMs_nn : 0 ≤ (M : ℝ) * (s : ℝ) := mul_nonneg (Nat.cast_nonneg M) s.property.1
   have hC0 : 0 ≤ C := le_trans (norm_nonneg (L ⟨0, hM⟩)) (hC ⟨0, hM⟩)
   -- Find cell `k < M` containing `t`
   obtain ⟨k, hk, ht1, ht2⟩ : ∃ k : ℕ, ∃ _ : k < M,
@@ -470,7 +470,7 @@ lemma norm_piecewiseExpPath_sub_le {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 
       · have hsub : ((M - 1 : ℕ) : ℝ) = (M : ℝ) - 1 := by
           rw [Nat.cast_sub (Nat.one_le_of_lt hM)]; simp
         rw [h1, mul_one, hsub]; linarith
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       let k := Nat.floor ((M : ℝ) * (t : ℝ))
       have hk : k < M := (Nat.floor_lt hMt_nn).mpr
         (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hM) ht_lt)
@@ -487,7 +487,8 @@ lemma norm_piecewiseExpPath_sub_le {E : Type*} [CStarAlgebra E] {M : ℕ} (hM : 
     have hk1_lt : k + 1 < M := by
       have hltM : ((k + 1 : ℕ) : ℝ) < (M : ℝ) := by
         push_cast
-        exact hMs_gt.trans_le (by simpa using mul_le_mul_of_nonneg_left s.2.2 (Nat.cast_nonneg M))
+        exact hMs_gt.trans_le
+          (by simpa using mul_le_mul_of_nonneg_left s.property.2 (Nat.cast_nonneg M))
       exact_mod_cast hltM
     let m : I := ⟨((k : ℝ) + 1) / (M : ℝ), by positivity,
       div_le_one_of_le₀ (by exact_mod_cast hk1_lt.le) (Nat.cast_nonneg M)⟩
@@ -579,8 +580,8 @@ lemma norm_piecewiseExpPath_argSelfAdjoint_sub_lt {E : Type*} [CStarAlgebra E]
     (hstep_Z : ∀ t s : I, |(t : ℝ) - (s : ℝ)| ≤ 1 / (M : ℝ) →
       ‖(Z t : E) - (Z s : E)‖ < η) :
     let grid : Fin (M + 1) → I := fun j ↦
-      ⟨(j.1 : ℝ) / (M : ℝ), by positivity,
-        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.2) (Nat.cast_nonneg M)⟩
+      ⟨(j.val : ℝ) / (M : ℝ), by positivity,
+        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.isLt) (Nat.cast_nonneg M)⟩
     let w : Fin M → unitary E := fun j ↦ (Z (grid j.castSucc))⁻¹ * Z (grid j.succ)
     let h : Fin M → selfAdjoint E := fun j ↦ Unitary.argSelfAdjoint (w j)
     ∀ t : I, ‖(piecewiseExpPath hM h t : E) - (Z t : E)‖ < 2 * η := by
@@ -597,7 +598,7 @@ lemma norm_piecewiseExpPath_argSelfAdjoint_sub_lt {E : Type*} [CStarAlgebra E]
       rw [← Submonoid.coe_mul, inv_mul_cancel]; rfl
     rw [hrew, CStarRing.norm_coe_unitary_mul u0]
     refine hstep_Z (grid j.succ) (grid j.castSucc) ?_
-    change |((j.1 + 1 : ℕ) : ℝ) / (M : ℝ) - (j.1 : ℝ) / (M : ℝ)| ≤ 1 / (M : ℝ)
+    change |((j.val + 1 : ℕ) : ℝ) / (M : ℝ) - (j.val : ℝ) / (M : ℝ)| ≤ 1 / (M : ℝ)
     rw [← sub_div, Nat.cast_add, Nat.cast_one, add_sub_cancel_left, abs_of_nonneg (by positivity)]
   have hexp_h : ∀ j : Fin M, selfAdjoint.expUnitary (h j) = w j := fun j ↦
     expUnitary_argSelfAdjoint ((hw_sub j).trans (hη_lt1.trans (by norm_num)))
@@ -618,7 +619,7 @@ lemma norm_piecewiseExpPath_argSelfAdjoint_sub_lt {E : Type*} [CStarAlgebra E]
         ((Z (grid ⟨k, Nat.lt_succ_of_le hk'⟩))⁻¹ *
           Z (grid ⟨k + 1, Nat.lt_succ_of_le hk⟩)) = _
       rw [← mul_assoc, mul_inv_cancel, one_mul]
-  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.2.1
+  have hMt_nn : 0 ≤ (M : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg M) t.property.1
   obtain ⟨k, hk, ht1, ht2⟩ : ∃ k : ℕ, ∃ _ : k < M,
       (k : ℝ) ≤ (M : ℝ) * (t : ℝ) ∧ (M : ℝ) * (t : ℝ) ≤ (k : ℝ) + 1 := by
     by_cases h1 : (t : ℝ) = 1
@@ -629,7 +630,7 @@ lemma norm_piecewiseExpPath_argSelfAdjoint_sub_lt {E : Type*} [CStarAlgebra E]
       · have hsub : ((M - 1 : ℕ) : ℝ) = (M : ℝ) - 1 := by
           rw [Nat.cast_sub (Nat.one_le_of_lt hM)]; simp
         rw [h1, mul_one, hsub]; linarith
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       let k := Nat.floor ((M : ℝ) * (t : ℝ))
       have hk : k < M := (Nat.floor_lt hMt_nn).mpr
         (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hM) ht_lt)
@@ -712,7 +713,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
       _ = ε := div_mul_cancel₀ ε h12.ne'
   -- Step 1: Uniform continuity of `Z` gives grid size `M > 0` with step oscillation `< η`
   have hZ_uc : UniformContinuous fun t : I ↦ (Z t : CStarSequenceAlgebra B) :=
-    CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp hZ_cont)
+    CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp hZ_cont)
   rw [Metric.uniformContinuous_iff] at hZ_uc
   obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := hZ_uc η hη_pos
   obtain ⟨M, hM_gt⟩ := exists_nat_gt (1 / δ₁)
@@ -722,8 +723,8 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
     rw [hM0] at hM_gt
     exact not_lt_of_ge (div_nonneg zero_le_one hδ₁_pos.le) (by simpa using hM_gt)
   let grid : Fin (M + 1) → I := fun i ↦
-    ⟨(i.1 : ℝ) / (M : ℝ), by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg M)⟩
+    ⟨(i.val : ℝ) / (M : ℝ), by positivity,
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg M)⟩
   have hstep_Z : ∀ t s : I, |(t : ℝ) - (s : ℝ)| ≤ 1 / (M : ℝ) →
       ‖(Z t : CStarSequenceAlgebra B) - (Z s : CStarSequenceAlgebra B)‖ < η := by
     intro t s hts
@@ -750,7 +751,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
   choose L hL using hlift
   -- Step 3: Coordinate paths `u n t := piecewiseExpPath hM (Ln n) t` with Lipschitz bound
   let Ln : ℕ → Fin M → selfAdjoint B := fun n j ↦
-    ⟨(L j : ℕ →ᵇ B) n, (L j).2.map (evalSeqHom B n)⟩
+    ⟨(L j : ℕ →ᵇ B) n, (L j).property.map (evalSeqHom B n)⟩
   let u : ℕ → I → unitary B := fun n t ↦ piecewiseExpPath hM (Ln n) t
   have hu_cont : ∀ n, Continuous (u n) := fun n ↦ continuous_piecewiseExpPath hM (Ln n)
   have hu0 : ∀ n, u n 0 = 1 := fun n ↦ piecewiseExpPath_zero hM (Ln n)
@@ -795,8 +796,8 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
     (div_lt_iff₀ (Nat.cast_pos.mpr hP)).mpr
       (by rw [mul_comm]; exact (div_lt_iff₀ hδnet_pos).mp hP_gt)
   let net : Fin (P + 1) → I := fun p ↦
-    ⟨(p.1 : ℝ) / (P : ℝ), by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ p.2) (Nat.cast_nonneg P)⟩
+    ⟨(p.val : ℝ) / (P : ℝ), by positivity,
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ p.isLt) (Nat.cast_nonneg P)⟩
   -- Step 5: Intersect eventual bounds over the finite set `(Fin (P + 1)) × F`
   have hev_pair : ∀ p : Fin (P + 1), ∀ a ∈ F,
       ∀ᶠ n in atTop, ‖(u n (net p) : B) * H 0 a * star (u n (net p) : B) - H (net p) a‖ <
@@ -825,7 +826,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
           (mapStarAlgHom_piecewiseExpPath (seqQuot B) hM L (net p))
         have hstep : (seqQuot B) (Up : ℕ →ᵇ B) =
             (piecewiseExpPath hM
-              (fun j ↦ (⟨seqQuot B (L j : ℕ →ᵇ B), (L j).2.map (seqQuot B)⟩ :
+              (fun j ↦ (⟨seqQuot B (L j : ℕ →ᵇ B), (L j).property.map (seqQuot B)⟩ :
                 selfAdjoint (CStarSequenceAlgebra B))) (net p) :
                   CStarSequenceAlgebra B) := hmap
         rw [hstep]
@@ -892,7 +893,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
           (mapStarAlgHom_piecewiseExpPath (seqQuot B) hM L 1)
         have hstep : (seqQuot B) (Up1 : ℕ →ᵇ B) =
             (piecewiseExpPath hM
-              (fun j ↦ (⟨seqQuot B (L j : ℕ →ᵇ B), (L j).2.map (seqQuot B)⟩ :
+              (fun j ↦ (⟨seqQuot B (L j : ℕ →ᵇ B), (L j).property.map (seqQuot B)⟩ :
                 selfAdjoint (CStarSequenceAlgebra B))) 1 :
                   CStarSequenceAlgebra B) := hmap
         rw [hstep]
@@ -919,7 +920,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
   obtain ⟨n, hn, hn_end⟩ := (hev_all.and hev_end).exists
   -- Step 6: `u n` tracks `H` within `δ + ε` for ALL `t : I` and ALL `a ∈ F`
   refine ⟨u n, hu_cont n, hu0 n, hn_end, fun t a ha ↦ ?_⟩
-  have hPt_nn : 0 ≤ (P : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg P) t.2.1
+  have hPt_nn : 0 ≤ (P : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg P) t.property.1
   let k : ℕ := min P (Nat.floor ((P : ℝ) * (t : ℝ)))
   have hk_le : k ≤ P := min_le_left _ _
   let p : Fin (P + 1) := ⟨k, Nat.lt_succ_of_le hk_le⟩
@@ -931,7 +932,7 @@ theorem exists_unitaryPath_lift_of_seqPath_end {A B : Type*} [CStarAlgebra A] [C
         dsimp [k]; rw [h1, mul_one, Nat.floor_natCast, min_self]
       rw [h1, hkP, div_self hP_pos.ne', sub_self, abs_zero]
       positivity
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       have hfl_lt : Nat.floor ((P : ℝ) * (t : ℝ)) < P :=
         (Nat.floor_lt hPt_nn).mpr (mul_lt_of_lt_one_right hP_pos ht_lt)
       have hk_eq : k = Nat.floor ((P : ℝ) * (t : ℝ)) := min_eq_right hfl_lt.le
@@ -1273,7 +1274,7 @@ theorem exists_unitary_lift_of_seqUnitary {A B : Type*} [CStarAlgebra B]
   have hleft_zero : seqQuot B (star x * x - 1) = 0 := by
     rw [map_sub, map_mul, map_star, map_one, hx, Unitary.coe_star_mul_self, sub_self]
   have hright_zero : seqQuot B (x * star x - 1) = 0 := by
-    rw [map_sub, map_mul, map_star, map_one, hx, Unitary.mul_star_self_of_mem Z.2, sub_self]
+    rw [map_sub, map_mul, map_star, map_one, hx, Unitary.mul_star_self_of_mem Z.property, sub_self]
   have hleft_tend : Tendsto (fun n ↦ ‖star (x n) * x n - 1‖) atTop (𝓝 0) :=
     (seqQuot_eq_zero_iff (star x * x - 1)).mp hleft_zero
   have hright_tend : Tendsto (fun n ↦ ‖x n * star (x n) - 1‖) atTop (𝓝 0) :=

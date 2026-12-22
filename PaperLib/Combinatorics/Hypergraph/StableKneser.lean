@@ -8,7 +8,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Schrijver.Defs
 
 This module develops `s`-stable and almost `s`-stable subsets on `Fin n` (`Set.IsSStable`,
 `Finset.IsSStable`, `Set.IsAlmostSStable`, `Finset.IsAlmostSStable`), cyclic shift invariance on
-`Fin n` (`finRotEquiv`, `Set.isSStable_image_finRotEquiv`), bridges at `s = 2` to path/cycle
+`Fin n` (`Equiv.addRight`, `Set.isSStable_image_addRight`), bridges at `s = 2` to path/cycle
 stability (`Finset.isAlmostSStable_two_iff_isLinearlyStable`,
 `Finset.isSStable_two_iff_isCyclicallyStable`), the cardinality bound `r * s ≤ n` for `s`-stable
 subsets (`Set.mul_le_of_isSStable`), the endpoint intersection lemma for almost `s`-stable subsets
@@ -22,12 +22,10 @@ cases and sharpness witnesses.
 
 ## Main declarations
 
-- `finRotEquiv`, `finRotEquiv_apply`, `finRotEquiv_symm_apply`, `val_finRotEquiv`: cyclic rotation
-  equivalence `x ↦ x + c` modulo `n` on `Fin n`.
 - `Set.IsAlmostSStable`, `Finset.IsAlmostSStable`,
   `Finset.isAlmostSStable_two_iff_isLinearlyStable`:
   almost `s`-stable subsets on `Fin n` and equivalence at `s = 2` with `Finset.IsLinearlyStable`.
-- `Set.IsSStable`, `Finset.IsSStable`, `Set.isSStable_image_finRotEquiv`,
+- `Set.IsSStable`, `Finset.IsSStable`, `Set.isSStable_image_addRight`,
   `Finset.isSStable_two_iff_isCyclicallyStable`, `Set.mul_le_of_isSStable`,
   `Set.exists_val_lt_sub_one_of_isAlmostSStable_of_not_isSStable`: `s`-stable subsets on `Fin n`,
   cyclic shift invariance, equivalence at `s = 2` with `Finset.IsCyclicallyStable`, the `r * s ≤ n`
@@ -51,46 +49,7 @@ cases and sharpness witnesses.
 
 open scoped Finset Function Hypergraph
 
-/-! ### 1. Cyclic Rotation Equivalence on `Fin n` -/
-
-section CyclicRotation
-
-/-- Cyclic rotation equivalence `x ↦ x + c` modulo `n` on `Fin n` when `[NeZero n]`. -/
-def finRotEquiv (n : ℕ) [NeZero n] (c : Fin n) : Fin n ≃ Fin n where
-  toFun x := x + c
-  invFun y := y - c
-  left_inv x := add_sub_cancel_right x c
-  right_inv y := sub_add_cancel y c
-
-theorem finRotEquiv_def (n : ℕ) [NeZero n] (c : Fin n) : finRotEquiv n c =
-    ⟨fun x ↦ x + c, fun y ↦ y - c, fun x ↦ add_sub_cancel_right x c,
-      fun y ↦ sub_add_cancel y c⟩ := rfl
-
-@[simp, grind =] theorem finRotEquiv_apply (n : ℕ) [NeZero n] (c x : Fin n) :
-    finRotEquiv n c x = x + c := rfl
-
-@[simp, grind =] theorem finRotEquiv_symm_apply (n : ℕ) [NeZero n] (c y : Fin n) :
-    (finRotEquiv n c).symm y = y - c := rfl
-
-/-- Underlying modular formula `(finRotEquiv n c x).val = (x.val + c.val) % n`. -/
-theorem val_finRotEquiv (n : ℕ) [NeZero n] (c x : Fin n) :
-    (finRotEquiv n c x).val = (x.val + c.val) % n := Fin.val_add x c
-
-@[simp] theorem finRotEquiv_zero (n : ℕ) [NeZero n] : finRotEquiv n 0 = Equiv.refl (Fin n) := by
-  ext x; simp
-
-/-- Composition of cyclic rotations adds the shift parameters in `Fin n`. -/
-theorem finRotEquiv_trans (n : ℕ) [NeZero n] (c₁ c₂ : Fin n) :
-    (finRotEquiv n c₁).trans (finRotEquiv n c₂) = finRotEquiv n (c₁ + c₂) := by
-  ext x; simp [add_assoc]
-
-/-- The inverse of `finRotEquiv n c` is `finRotEquiv n (-c)`. -/
-theorem finRotEquiv_symm (n : ℕ) [NeZero n] (c : Fin n) :
-    (finRotEquiv n c).symm = finRotEquiv n (-c) := by ext y; simp [sub_eq_add_neg]
-
-end CyclicRotation
-
-/-! ### 2. Almost `s`-Stable and `s`-Stable Subsets on `Fin n` -/
+/-! ### 1. Almost `s`-Stable and `s`-Stable Subsets on `Fin n` -/
 
 namespace Set
 
@@ -251,44 +210,45 @@ private lemma val_add_fin_eq_ite {n : ℕ} (a c : Fin n) :
     rw [hsub, Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
     omega
 
-private lemma isSStable_image_finRotEquiv_imp {n : ℕ} [NeZero n] (c : Fin n) {s : ℕ}
-    {e : Set (Fin n)} (h : e.IsSStable s) : (finRotEquiv n c '' e).IsSStable s := by
+private lemma isSStable_image_add_imp {n : ℕ} [NeZero n] (c : Fin n) {s : ℕ}
+    {e : Set (Fin n)} (h : e.IsSStable s) : ((· + c) '' e).IsSStable s := by
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
-  have hxy : x ≠ y := fun hEq ↦ hne (congrArg (finRotEquiv n c) hEq)
+  have hxy : x ≠ y := fun hEq ↦ hne (congrArg (· + c) hEq)
   obtain ⟨hlo, hhi⟩ := h x hx y hy hxy
   rw [le_abs] at hlo
   rw [abs_le] at hhi
-  simp only [finRotEquiv_apply, val_add_fin_eq_ite]
+  simp only [val_add_fin_eq_ite]
   have hxlt := x.isLt
   have hylt := y.isLt
   split_ifs <;> · rw [le_abs, abs_le]; omega
 
-/-- Cyclic shift invariance of `Set.IsSStable` under image by `finRotEquiv n c`. -/
-@[simp]
-theorem isSStable_image_finRotEquiv {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ) (e : Set (Fin n)) :
-    (finRotEquiv n c '' e).IsSStable s ↔ e.IsSStable s := by
-  refine ⟨fun h ↦ ?_, isSStable_image_finRotEquiv_imp c⟩
-  have himg : finRotEquiv n (-c) '' (finRotEquiv n c '' e) = e := by
-    rw [image_image]; ext x; simp
-  exact himg ▸ isSStable_image_finRotEquiv_imp (-c) h
-
-/-- Cyclic shift invariance of `Set.IsSStable` under preimage by `finRotEquiv n c`. -/
-@[simp]
-theorem isSStable_preimage_finRotEquiv {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ)
-    (e : Set (Fin n)) : (finRotEquiv n c ⁻¹' e).IsSStable s ↔ e.IsSStable s := by
-  have heq : finRotEquiv n c ⁻¹' e = finRotEquiv n (-c) '' e := by
-    rw [← finRotEquiv_symm, Equiv.image_symm_eq_preimage]
-  rw [heq, isSStable_image_finRotEquiv]
-
 /-- Cyclic shift invariance of `Set.IsSStable` under `(· + c)` image on `Fin n`. -/
+@[simp]
 theorem isSStable_image_add {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ) (e : Set (Fin n)) :
-    ((· + c) '' e).IsSStable s ↔ e.IsSStable s :=
-  isSStable_image_finRotEquiv c s e
+    ((· + c) '' e).IsSStable s ↔ e.IsSStable s := by
+  refine ⟨fun h ↦ ?_, isSStable_image_add_imp c⟩
+  have himg : (· + -c) '' ((· + c) '' e) = e := by
+    rw [image_image]; ext x; simp
+  exact himg ▸ isSStable_image_add_imp (-c) h
 
 /-- Cyclic shift invariance of `Set.IsSStable` under `(· + c)` preimage on `Fin n`. -/
+@[simp]
 theorem isSStable_preimage_add {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ) (e : Set (Fin n)) :
-    ((· + c) ⁻¹' e).IsSStable s ↔ e.IsSStable s :=
-  isSStable_preimage_finRotEquiv c s e
+    ((· + c) ⁻¹' e).IsSStable s ↔ e.IsSStable s := by
+  have heq : (· + c) ⁻¹' e = (· + -c) '' e := by
+    rw [← Equiv.coe_addRight c, ← Equiv.image_symm_eq_preimage, Equiv.addRight_symm,
+      Equiv.coe_addRight]
+  rw [heq, isSStable_image_add]
+
+/-- Cyclic shift invariance of `Set.IsSStable` under image by `Equiv.addRight c`. -/
+theorem isSStable_image_addRight {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ) (e : Set (Fin n)) :
+    (Equiv.addRight c '' e).IsSStable s ↔ e.IsSStable s := by
+  rw [Equiv.coe_addRight, isSStable_image_add]
+
+/-- Cyclic shift invariance of `Set.IsSStable` under preimage by `Equiv.addRight c`. -/
+theorem isSStable_preimage_addRight {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ)
+    (e : Set (Fin n)) : (Equiv.addRight c ⁻¹' e).IsSStable s ↔ e.IsSStable s := by
+  rw [Equiv.coe_addRight, isSStable_preimage_add]
 
 /-- **Endpoint intersection lemma.** Every subset `e : Set (Fin n)` that is almost `s`-stable
 but not `s`-stable meets both `{x | x.val < s - 1}` and `{y | n - (s - 1) ≤ y.val}`. -/
@@ -416,10 +376,11 @@ theorem IsSStable.anti_left {n s₁ s₂ : ℕ} {A : Finset (Fin n)} (hs : s₁ 
     (h : A.IsSStable s₂) : A.IsSStable s₁ :=
   Set.IsSStable.anti_left hs h
 
-/-- Cyclic rotation invariance of `Finset.IsSStable` under `Finset.map (finRotEquiv n c)`. -/
-@[simp] theorem isSStable_map_finRotEquiv {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ)
-    (A : Finset (Fin n)) : (A.map (finRotEquiv n c).toEmbedding).IsSStable s ↔ A.IsSStable s := by
-  rw [← coe_isSStable, coe_map]; exact Set.isSStable_image_finRotEquiv c s A
+/-- Cyclic rotation invariance of `Finset.IsSStable` under `Finset.map (Equiv.addRight c)`. -/
+@[simp] theorem isSStable_map_addRight {n : ℕ} [NeZero n] (c : Fin n) (s : ℕ)
+    (A : Finset (Fin n)) :
+    (A.map (Equiv.addRight c).toEmbedding).IsSStable s ↔ A.IsSStable s := by
+  rw [← coe_isSStable, coe_map]; exact Set.isSStable_image_addRight c s A
 
 /-- **Bridge at `s = 2`:** for every `n : ℕ`, `A : Finset (Fin n)` is `2`-stable if and only if
 `A` is cyclically stable (`SimpleGraph.cycleGraph n`-independent). -/
@@ -492,7 +453,7 @@ theorem mul_le_of_isSStable {n s : ℕ} {e : Set (Fin n)} (h : e.IsSStable s)
 
 end Set
 
-/-! ### 3. Stable and Almost-Stable Spanning Subhypergraphs -/
+/-! ### 2. Stable and Almost-Stable Spanning Subhypergraphs -/
 
 namespace Hypergraph
 
@@ -614,7 +575,7 @@ theorem chromaticNumber_kneserHypergraph_sStableSub_completeUniform_eq_zero {n r
 
 end StableSubhypergraphs
 
-/-! ### 4. Unconditional One-Color Extension Theorem -/
+/-! ### 3. Unconditional One-Color Extension Theorem -/
 
 section OneColorExtension
 
@@ -638,9 +599,9 @@ theorem chromaticNumber_kneserHypergraph_almostSStableSub_le_add_one {n r s : �
       exact hcol.chromaticNumber_le
     classical
     let c' : V((G.almostSStableSub s).kneserHypergraph r) → Fin (t + 1) := fun e ↦
-      if hse : e.1.IsSStable s then
-        (c ⟨e.1, mem_sStableSub_edgeSet_iff.mpr
-          ⟨(mem_almostSStableSub_edgeSet_iff.mp e.2).1, hse⟩⟩).castSucc
+      if hse : e.val.IsSStable s then
+        (c ⟨e.val, mem_sStableSub_edgeSet_iff.mpr
+          ⟨(mem_almostSStableSub_edgeSet_iff.mp e.property).1, hse⟩⟩).castSucc
       else Fin.last t
     rw [colorable_iff]
     refine ⟨c', fun F hF ↦ ?_⟩
@@ -649,16 +610,16 @@ theorem chromaticNumber_kneserHypergraph_almostSStableSub_le_add_one {n r s : �
     obtain ⟨e₀, he₀F⟩ := (Set.ncard_pos hFfin).mp (by omega)
     let u₀ : V((G.almostSStableSub s).kneserHypergraph r) := ⟨e₀, hFE he₀F⟩
     by_cases hlast : c' u₀ = Fin.last t
-    · have hnot_stable : ∀ b : ↥F, ¬ b.1.IsSStable s := fun b hsb ↦ by
-        have hcb := (hmono ⟨b.1, hFE b.2⟩ b.2 u₀ he₀F).trans hlast
+    · have hnot_stable : ∀ b : ↥F, ¬ b.val.IsSStable s := fun b hsb ↦ by
+        have hcb := (hmono ⟨b.val, hFE b.property⟩ b.property u₀ he₀F).trans hlast
         simp only [c', hsb, ↓reduceDIte] at hcb; exact Fin.castSucc_ne_last _ hcb
       choose pt hpt_mem hpt_lt using fun b : ↥F ↦
         (Set.exists_val_lt_sub_one_of_isAlmostSStable_of_not_isSStable
-          (mem_almostSStableSub_edgeSet_iff.mp (hFE b.2)).2 (hnot_stable b)).1
+          (mem_almostSStableSub_edgeSet_iff.mp (hFE b.property)).2 (hnot_stable b)).1
       let φ : ↥F → Fin (s - 1) := fun b ↦ ⟨(pt b).val, hpt_lt b⟩
       have hφ_inj : Function.Injective φ := fun b₁ b₂ hEq ↦ by
         by_contra hbne
-        exact Set.disjoint_left.mp (hFdisj b₁.2 b₂.2 (fun h ↦ hbne (Subtype.ext h)))
+        exact Set.disjoint_left.mp (hFdisj b₁.property b₂.property (fun h ↦ hbne (Subtype.ext h)))
           (hpt_mem b₁) (Fin.ext (Fin.mk.inj hEq) ▸ hpt_mem b₂)
       let _ : Fintype ↥F := hFfin.fintype
       have hcard_le := Fintype.card_le_of_injective φ hφ_inj
@@ -673,12 +634,12 @@ theorem chromaticNumber_kneserHypergraph_almostSStableSub_le_add_one {n r s : �
           ⟨(mem_almostSStableSub_edgeSet_iff.mp (hFE heF)).1, hse⟩
       obtain ⟨u, huF, v, hvF, hne_uv⟩ :=
         hc F (mem_kneserHypergraph_edgeSet_iff.mpr ⟨hstable, hFfin, hFcard, hFdisj⟩)
-      have hcu : c' ⟨u.1, hFE huF⟩ = (c u).castSucc := by
-        simp only [c', (mem_sStableSub_edgeSet_iff.mp u.2).2, ↓reduceDIte]
-      have hcv : c' ⟨v.1, hFE hvF⟩ = (c v).castSucc := by
-        simp only [c', (mem_sStableSub_edgeSet_iff.mp v.2).2, ↓reduceDIte]
+      have hcu : c' ⟨u.val, hFE huF⟩ = (c u).castSucc := by
+        simp only [c', (mem_sStableSub_edgeSet_iff.mp u.property).2, ↓reduceDIte]
+      have hcv : c' ⟨v.val, hFE hvF⟩ = (c v).castSucc := by
+        simp only [c', (mem_sStableSub_edgeSet_iff.mp v.property).2, ↓reduceDIte]
       exact hne_uv (Fin.castSucc_inj.mp
-        ((hcu.symm.trans (hmono ⟨u.1, hFE huF⟩ huF ⟨v.1, hFE hvF⟩ hvF)).trans hcv))
+        ((hcu.symm.trans (hmono ⟨u.val, hFE huF⟩ huF ⟨v.val, hFE hvF⟩ hvF)).trans hcv))
 
 /-- **Unconditional one-color extension bound (`ℕ` chromatic number).** For `2 ≤ r` and
 `1 ≤ s ≤ r`, the natural Kneser chromatic number of `G.almostSStableSub s` exceeds that of
@@ -695,7 +656,7 @@ theorem chromaticNum_kneserHypergraph_almostSStableSub_le_add_one {n r s : ℕ}
 
 end OneColorExtension
 
-/-! ### 5. Shaebani's Open Almost-Stable Kneser Conjecture and Unconditional Cases -/
+/-! ### 4. Shaebani's Open Almost-Stable Kneser Conjecture and Unconditional Cases -/
 
 section AlmostStableKneserConjecture
 
@@ -827,7 +788,7 @@ private lemma ceil_colorabilityDefect_div_le_of_order_le_of_defect_lt {n r s : �
     have h1_le : (1 : ℕ∞) ≤ ((G.almostSStableSub s).kneserHypergraph r).chromaticNumber :=
       Order.one_le_iff_ne_zero.mpr <| by
         rw [ne_eq, chromaticNumber_kneserHypergraph_eq_zero_iff (by omega)]
-        exact Set.nonempty_iff_ne_empty.mp ⟨e₀, he₀_mem⟩
+        exact Set.ne_empty_iff_nonempty.mpr ⟨e₀, he₀_mem⟩
     have hceil_le : ⌈(G.colorabilityDefect r : ℚ) / ((r : ℚ) - 1)⌉₊ ≤ 1 :=
       (ceil_div_sub_one_le_iff hr).mpr (by omega)
     exact (Nat.cast_le (α := ℕ∞).mpr hceil_le).trans h1_le
@@ -917,7 +878,7 @@ theorem almostStableKneserConjectureAt_of_lt {n r s : ℕ} (hr : 2 ≤ r) (hn : 
 
 end AlmostStableKneserConjecture
 
-/-! ### 6. Concrete Separation and Hypothesis-Sharpness Witnesses -/
+/-! ### 5. Concrete Separation and Hypothesis-Sharpness Witnesses -/
 
 section Witnesses
 

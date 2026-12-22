@@ -33,6 +33,11 @@ Relational and linear-algebraic theory of finite rainbows and rainbow algebras o
   `IsRegularRelRainbow`, `IsThinRelRainbow`, `discreteRelRainbow`, `IsDiscreteRelRainbow`,
   `trivialRelRainbow`, `IsTrivialRelRainbow`.
 * `RainbowAlgebra`, `RainbowAlgebra.relSet`, `rainbowAlgebra`, `rainbowEquiv`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,10 +335,10 @@ lemma pairwiseDisjoint (hS : IsRelRainbow S) : S.PairwiseDisjoint id := fun _ h�
   Set.disjoint_left.mpr fun _ hp₁ hp₂ ↦ hne (hS.eq_of_mem h₁ h₂ hp₁ hp₂)
 
 lemma finite [Finite X] (hS : IsRelRainbow S) : S.Finite := by
-  let f : S → X × X := fun s ↦ (hS.nonempty s.2).some
+  let f : S → X × X := fun s ↦ (hS.nonempty s.property).some
   refine Finite.of_injective f fun s₁ s₂ heq ↦ Subtype.ext <|
-    hS.eq_of_mem s₁.2 s₂.2 (hS.nonempty s₁.2).some_mem ?_
-  change f s₁ ∈ s₂.1; rw [heq]; exact (hS.nonempty s₂.2).some_mem
+    hS.eq_of_mem s₁.property s₂.property (hS.nonempty s₁.property).some_mem ?_
+  change f s₁ ∈ s₂.val; rw [heq]; exact (hS.nonempty s₂.property).some_mem
 end IsRelRainbow
 
 /-- The unique relation in $S$ containing $(x, y)$, defaulting to $\emptyset$ outside $S$. -/
@@ -780,13 +785,13 @@ theorem relAdjMatrix_mem_of_mem_relSet (A : RainbowAlgebra X F) {c : Set (X × X
   have hS := A.isRelRainbow_relSet; have hfin := hS.finite; let Sfin := hfin.toFinset
   obtain ⟨p₀, hp₀⟩ := hS.nonempty hc
   let rep (d : {d // d ∈ Sfin.erase c}) : X × X :=
-    (hS.nonempty (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.2).2)).some
-  have hrep (d : {d // d ∈ Sfin.erase c}) : rep d ∈ d.1 :=
-    (hS.nonempty (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.2).2)).some_mem
+    (hS.nonempty (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.property).2)).some
+  have hrep (d : {d // d ∈ Sfin.erase c}) : rep d ∈ d.val :=
+    (hS.nonempty (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.property).2)).some_mem
   have hsep : ∀ d : {d // d ∈ Sfin.erase c}, ∃ M ∈ A, M p₀.1 p₀.2 ≠ M (rep d).1 (rep d).2 := by
     intro d; by_contra! hall
-    exact (Finset.mem_erase.mp d.2).1 (hS.eq_of_mem
-      (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.2).2) hc (hrep d)
+    exact (Finset.mem_erase.mp d.property).1 (hS.eq_of_mem
+      (hfin.mem_toFinset.mp (Finset.mem_erase.mp d.property).2) hc (hrep d)
       (by obtain ⟨r, rfl⟩ := hc; exact fun M hM ↦ (hp₀ M hM).trans (hall M hM)))
   choose f hfA hfne using hsep
   let L := (Sfin.erase c).attach.toList
@@ -824,27 +829,29 @@ theorem span_relAdjMatrix_relSet (A : RainbowAlgebra X F) :
   refine le_antisymm (Submodule.span_le.mpr fun _ ⟨c, hc, hce⟩ ↦
     hce ▸ A.relAdjMatrix_mem_of_mem_relSet hc) fun M hM ↦ ?_
   have hsp : Submodule.span F (relAdjMatrix F '' A.relSet) =
-      Submodule.span F (Set.range fun c : A.relSet ↦ relAdjMatrix F c.1) := by
+      Submodule.span F (Set.range fun c : A.relSet ↦ relAdjMatrix F c.val) := by
     congr 1; ext N; simp [Set.mem_image]
   rw [hsp, Submodule.mem_span_range_iff_exists_fun]
-  refine ⟨fun c ↦ M (hS.nonempty c.2).some.1 (hS.nonempty c.2).some.2, Matrix.ext fun x y ↦ ?_⟩
+  refine ⟨fun c ↦ M (hS.nonempty c.property).some.1
+      (hS.nonempty c.property).some.2, Matrix.ext fun x y ↦ ?_⟩
   let cxy : A.relSet := ⟨relAt A.relSet x y, hS.relAt_mem x y⟩
   rw [Matrix.sum_apply, Finset.sum_eq_single cxy]
   · rw [Matrix.smul_apply, smul_eq_mul, relAdjMatrix_apply_of_mem (hS.mem_relAt x y), mul_one]
-    exact (pairSetoid_of_mem_relSet cxy.2 (hS.nonempty cxy.2).some_mem (hS.mem_relAt x y)) M hM
+    exact (pairSetoid_of_mem_relSet cxy.property (hS.nonempty cxy.property).some_mem
+        (hS.mem_relAt x y)) M hM
   · intro d _ hd; rw [Matrix.smul_apply, relAdjMatrix_apply_of_notMem fun hmem ↦
-      hd (Subtype.ext (hS.relAt_unique d.2 hmem)), smul_zero]
+      hd (Subtype.ext (hS.relAt_unique d.property hmem)), smul_zero]
   · simp
 
 lemma finrank_eq_rainbowRank (A : RainbowAlgebra X F) :
     Module.finrank F A.toSubmodule = rainbowRank A.relSet := by
   classical
   have hS := A.isRelRainbow_relSet; have : Fintype A.relSet := hS.finite.fintype
-  have hlin : LinearIndependent F (fun c : A.relSet ↦ relAdjMatrix F c.1) :=
-    linearIndependent_relAdjMatrix_field (fun c ↦ hS.nonempty c.2) fun x y ↦
+  have hlin : LinearIndependent F (fun c : A.relSet ↦ relAdjMatrix F c.val) :=
+    linearIndependent_relAdjMatrix_field (fun c ↦ hS.nonempty c.property) fun x y ↦
       ⟨⟨relAt A.relSet x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-        Subtype.ext (hS.relAt_unique d.2 hd)⟩
-  have hsp : Submodule.span F (Set.range fun c : A.relSet ↦ relAdjMatrix F c.1) =
+        Subtype.ext (hS.relAt_unique d.property hd)⟩
+  have hsp : Submodule.span F (Set.range fun c : A.relSet ↦ relAdjMatrix F c.val) =
       A.toSubmodule := by
     rw [← A.span_relAdjMatrix_relSet]; congr 1; ext N; simp [Set.mem_image]
   rw [← hsp, Module.finrank_eq_card_basis (Module.Basis.span hlin), rainbowRank_eq_card]
@@ -908,10 +915,10 @@ noncomputable def rainbowAlgebra (F : Type v) [Field F] {S : Set (Set (X × X))}
   allOnes_mem' := by
     classical
     have : Fintype S := hS.finite.fintype
-    have hsum := sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.1) fun x y ↦
+    have hsum := sum_relAdjMatrix_eq_allOnes_field (X := X) F (r := fun s : S ↦ s.val) fun x y ↦
       ⟨⟨relAt S x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-        Subtype.ext (hS.relAt_unique d.2 hd)⟩
-    rw [← hsum]; exact Submodule.sum_mem _ fun s _ ↦ Submodule.subset_span ⟨s.1, s.2, rfl⟩
+        Subtype.ext (hS.relAt_unique d.property hd)⟩
+    rw [← hsum]; exact Submodule.sum_mem _ fun s _ ↦ Submodule.subset_span ⟨s.val, s.property, rfl⟩
   transpose_mem' := fun M hM ↦ Submodule.span_induction (by
     rintro _ ⟨s, hs, rfl⟩; rw [transpose_relAdjMatrix_eq]
     exact Submodule.subset_span ⟨relTranspose s, hS.relTranspose_mem hs, rfl⟩)
@@ -921,10 +928,10 @@ noncomputable def rainbowAlgebra (F : Type v) [Field F] {S : Set (Set (X × X))}
   hadamard_mem' := fun M hM N hN ↦ hadamard_mem_span_of_gens (by
     classical
     rintro _ ⟨s₁, hs₁, rfl⟩ _ ⟨s₂, hs₂, rfl⟩
-    have hpart : ∀ x y : X, ∃! s : S, (x, y) ∈ s.1 := fun x y ↦
+    have hpart : ∀ x y : X, ∃! s : S, (x, y) ∈ s.val := fun x y ↦
       ⟨⟨relAt S x y, hS.relAt_mem x y⟩, hS.mem_relAt x y, fun d hd ↦
-        Subtype.ext (hS.relAt_unique d.2 hd)⟩
-    rw [hadamard_relAdjMatrix_eq (r := fun s : S ↦ s.1) F hpart ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩]
+        Subtype.ext (hS.relAt_unique d.property hd)⟩
+    rw [hadamard_relAdjMatrix_eq (r := fun s : S ↦ s.val) F hpart ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩]
     split_ifs
     · exact Submodule.subset_span ⟨s₁, hs₁, rfl⟩
     · exact Submodule.zero_mem _) M hM N hN
@@ -974,9 +981,9 @@ end FiniteX
 noncomputable def rainbowEquiv (X : Type u) (F : Type v) [Fintype X] [DecidableEq X] [Field F] :
     RainbowAlgebra X F ≃ {S : Set (Set (X × X)) // IsRelRainbow S} where
   toFun A := ⟨A.relSet, A.isRelRainbow_relSet⟩
-  invFun S := rainbowAlgebra F S.2
+  invFun S := rainbowAlgebra F S.property
   left_inv A := rainbowAlgebra_relSet A
-  right_inv S := Subtype.ext (relSet_rainbowAlgebra F S.2)
+  right_inv S := Subtype.ext (relSet_rainbowAlgebra F S.property)
 
 @[simp, grind =] lemma rainbowEquiv_apply [Fintype X] [DecidableEq X] {F : Type v} [Field F]
     (A : RainbowAlgebra X F) :
@@ -984,7 +991,7 @@ noncomputable def rainbowEquiv (X : Type u) (F : Type v) [Fintype X] [DecidableE
 
 @[simp, grind =] lemma rainbowEquiv_symm_apply [Fintype X] [DecidableEq X] {F : Type v} [Field F]
     (S : {S : Set (Set (X × X)) // IsRelRainbow S}) :
-    (rainbowEquiv X F).symm S = rainbowAlgebra F S.2 := by rfl
+    (rainbowEquiv X F).symm S = rainbowAlgebra F S.property := by rfl
 
 end RainbowAlgebraEquivSection
 

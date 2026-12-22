@@ -30,6 +30,11 @@ cone-preserving bounded two-sided inverse, one necessarily has `lam ≤ gelfandR
   - `ContinuousLinearMap.positiveOpFinTwo_resolventPositivity_witness`
   - `ContinuousLinearMap.rotationFinTwo_resolventPositivity_sharpness_witness`
   - `ContinuousLinearMap.positiveOpFinTwo_notMem_cone_sharpness_witness`
+
+## References
+
+* Joaquín Menacho, Marta Pellicer, J. Solà-Morales, *On the rate of convergence to steady state
+  in a linear chromatography model*, arXiv:2605.15973 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

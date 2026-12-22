@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.BoxIntegral.Hierarchy
 
+import Mathlib.Analysis.Oscillation
+
 /-!
 # Lebesgue's Criterion for Multidimensional Riemann Integrability
 
@@ -41,6 +43,11 @@ Lebesgue measure `volume`, together with vector sublattice closure of Riemann in
   continuous-function membership for Riemann integrability.
 - `BoxIntegral.not_ae_continuousWithinAt_dirichletBoxFun`: concrete bounded non-a.e.-continuous
   witness on `[0, 1]` via `dirichletBoxFun`.
+
+## References
+
+* Sorin G. Gal, Constantin P. Niculescu, *Korovkin type theorems for weakly nonlinear and
+  monotone operators*, arXiv:2206.14102 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ private lemma volume_oscillationWithin_ge_eq_zero {I : Box ι} {f : (ι → ℝ)
   have hεη : 0 < ε * η / 4 := by positivity
   obtain ⟨r, hr_cond, hr⟩ := integrable_iff_cauchy_basis.mp hf (ε * η / 4) hεη
   set δ : ℝ := (r 0 0 : ℝ)
-  have hδ : 0 < δ := (r 0 0).2
+  have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : ι → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     IntegrationParams.Riemann.exists_memBaseSet_isPartition I (le_refl I.distortion)

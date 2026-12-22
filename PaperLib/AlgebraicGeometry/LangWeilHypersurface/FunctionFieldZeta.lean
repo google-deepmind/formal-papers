@@ -585,12 +585,12 @@ theorem prod_one_sub_mul_pow_poly {r d : ℕ} (hr : 0 < r) (hd : 0 < d) :
       (h1.pow_iff_coprime hr'pos d').mpr hcop
     simpa [ζ, ← pow_mul, hd'mul] using h2
   let e : Fin r' × Fin g₀ ≃ Fin r :=
-    { toFun := fun p ↦ ⟨p.1.1 + r' * p.2.1, by
-        have h1 := p.1.2
-        have h2 := p.2.2
+    { toFun := fun p ↦ ⟨p.1.val + r' * p.2.val, by
+        have h1 := p.1.isLt
+        have h2 := p.2.isLt
         nlinarith [hr'mul]⟩
-      invFun := fun j ↦ (⟨j.1 % r', Nat.mod_lt _ hr'pos⟩,
-        ⟨j.1 / r', Nat.div_lt_of_lt_mul (by rw [mul_comm, hr'mul]; exact j.2)⟩)
+      invFun := fun j ↦ (⟨j.val % r', Nat.mod_lt _ hr'pos⟩,
+        ⟨j.val / r', Nat.div_lt_of_lt_mul (by rw [mul_comm, hr'mul]; exact j.isLt)⟩)
       left_inv := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
         ext
         · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]

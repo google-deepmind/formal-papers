@@ -28,10 +28,10 @@ with bridges to `TauCeti`'s `Polynomial.criticalValues` and `Polynomial.IsLinear
   uniqueness `Polynomial.existsUnique_isLinearlyConjugate_X_sq_add_C`.
 
 ## Source correspondence
-- Section `\label{sec:poly_critical_points_riemann_hurwitz}`: `Polynomial.criticalPoints`,
+- Section: `Polynomial.criticalPoints`,
   `Polynomial.localDegree`, `Polynomial.postCriticalSet`, `Polynomial.IsPostcriticallyFinite`,
   `Polynomial.IsLinearConjugacy`, `Polynomial.IsLinearlyConjugate`
-- Definition `\label{def:crit_local_deg}`: `Polynomial.criticalPoints`,
+- Definition: `Polynomial.criticalPoints`,
   `Polynomial.criticalPoints_def`, `Polynomial.mem_criticalPoints`, `Polynomial.localDegree`,
   `Polynomial.localDegree_def`, `Polynomial.localDegree_C`, `Polynomial.localDegree_zero`,
   `Polynomial.localDegree_X`, `Polynomial.criticalPointsFinset`,
@@ -39,7 +39,7 @@ with bridges to `TauCeti`'s `Polynomial.criticalValues` and `Polynomial.IsLinear
   `Polynomial.preimageFinset_def`, `Polynomial.preimageFinsetOfFinset`,
   `Polynomial.preimageFinsetOfFinset_def`, `Polynomial.criticalPreimageFinset`,
   `Polynomial.criticalPreimageFinset_def`
-- Lemma `\label{lem:local_deg_basic}`: `Polynomial.isRoot_sub_C_eval`,
+- Lemma: `Polynomial.isRoot_sub_C_eval`,
   `Polynomial.sub_C_ne_zero_of_one_le_natDegree`, `Polynomial.one_le_localDegree`,
   `Polynomial.one_lt_localDegree_iff_mem_criticalPoints`,
   `Polynomial.localDegree_eq_one_iff_notMem_criticalPoints`,
@@ -48,29 +48,29 @@ with bridges to `TauCeti`'s `Polynomial.criticalValues` and `Polynomial.IsLinear
   `Polynomial.criticalPoints_finite`, `Polynomial.image_criticalPoints_eq_criticalValues`,
   `Polynomial.mem_preimageFinset`, `Polynomial.coe_preimageFinset`,
   `Polynomial.mem_preimageFinsetOfFinset`, `Polynomial.mem_criticalPreimageFinset`
-- Theorem `\label{thm:alg_riemann_hurwitz}`: `Polynomial.sum_localDegree_preimage_eq_natDegree`,
+- Theorem: `Polynomial.sum_localDegree_preimage_eq_natDegree`,
   `Polynomial.sum_localDegree_preimageFinsetOfFinset`,
   `Polynomial.sum_localDegree_sub_one_criticalPoints_eq_natDegree_sub_one`,
   `Polynomial.card_criticalPreimageFinset_le_sum_localDegree_sub_one`,
   `Polynomial.sum_localDegree_sub_one_criticalPreimageFinset_le`,
   `Polynomial.localDegree_eq_two_of_card_criticalPointsFinset_eq`
-- Definition `\label{def:postcritical}`: `Polynomial.postCriticalSet`,
+- Definition: `Polynomial.postCriticalSet`,
   `Polynomial.postCriticalSet_def`, `Polynomial.mem_postCriticalSet`,
   `Polynomial.postCriticalSet_eq_iUnion_polyIterate`,
   `Polynomial.mem_postCriticalSet_iff_exists_polyIterate`, `Polynomial.IsPostcriticallyFinite`,
   `Polynomial.isPostcriticallyFinite_def`, `Polynomial.isPostcriticallyFinite_iff`
-- Lemma `\label{lem:postcritical_basic}`: `Polynomial.image_criticalPoints_subset_postCriticalSet`,
+- Lemma: `Polynomial.image_criticalPoints_subset_postCriticalSet`,
   `Polynomial.criticalValues_subset_postCriticalSet`, `Polynomial.mapsTo_postCriticalSet`,
   `Polynomial.image_postCriticalSet_subset`, `Polynomial.criticalPoints_X_pow`,
   `Polynomial.postCriticalSet_X_pow`, `Polynomial.isPostcriticallyFinite_X_pow`,
   `Polynomial.exists_isPostcriticallyFinite`, `Polynomial.criticalPoints_X_sq_add_C`,
   `Polynomial.not_isPostcriticallyFinite_X_sq_add_one`,
   `Polynomial.exists_not_isPostcriticallyFinite`
-- Definition `\label{def:linear_conjugacy}`: `Polynomial.IsLinearConjugacy`,
+- Definition: `Polynomial.IsLinearConjugacy`,
   `Polynomial.isLinearConjugacy_def`, `Polynomial.isLinearConjugacy_iff`,
   `Polynomial.IsLinearlyConjugate`, `Polynomial.isLinearlyConjugate_def`,
   `Polynomial.isLinearlyConjugate_iff`, `Polynomial.isLinearlyConjugate_iff_exists`
-- Proposition `\label{prop:linear_conjugacy_invariance}`: `Polynomial.IsLinearConjugacy.refl`,
+- Proposition: `Polynomial.IsLinearConjugacy.refl`,
   `Polynomial.IsLinearConjugacy.symm`, `Polynomial.IsLinearConjugacy.trans`,
   `Polynomial.IsLinearlyConjugate.refl`, `Polynomial.IsLinearlyConjugate.symm`,
   `Polynomial.IsLinearlyConjugate.trans`, `Polynomial.equivalence_isLinearlyConjugate`,
@@ -90,12 +90,17 @@ with bridges to `TauCeti`'s `Polynomial.criticalValues` and `Polynomial.IsLinear
   `Polynomial.isLinearlyConjugate_X_sq_add_C_iff`,
   `Polynomial.exists_isLinearlyConjugate_X_sq_add_C`,
   `Polynomial.existsUnique_isLinearlyConjugate_X_sq_add_C`
-- Lemma `\label{lem:linear_polynomial_comp_and_cancellation}`:
+- Lemma:
   `Polynomial.IsLinearConjugacy.isLinear`, `Polynomial.IsLinear.isLinearConjugacy`,
   `Polynomial.isLinearlyConjugate_iff_exists_isLinear`,
   `Polynomial.IsLinear.isLinearlyConjugate_comp_linearInv`
-- Theorem `\label{thm:chebyshev_crit_postcrit}`:
+- Theorem:
   `Polynomial.rootMultiplicity_one_sub_sq_eq_localDegree`
+
+## References
+
+* Ramona Anton, Nicolae Mihalache, François Vigneron, *A short ODE proof of the Fundamental
+  Theorem of Algebra*, arXiv:2304.03776 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -44,6 +44,11 @@ Miquel point and concrete benchmark witnesses and non-coplanar counterexamples i
   `EuclideanGeometry.not_concyclic_unitSphere_fin3`,
   `EuclideanGeometry.miquel_planar_witness_fin2`,
   `EuclideanGeometry.miquel_euclidean_cube_witness_fin3`.
+
+## References
+
+* Adam Doliwa, *Bäcklund transformations as integrable discretization. The geometric approach*,
+  arXiv:2308.15959 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma collinear_of_subset_line {u v x y z : P}
     (hx : x ∈ line[ℝ, u, v]) (hy : y ∈ line[ℝ, u, v]) (hz : z ∈ line[ℝ, u, v]) :
     Collinear ℝ ({x, y, z} : Set P) := by
   have hfd : FiniteDimensional ℝ (line[ℝ, u, v] : AffineSubspace ℝ P).direction := by
-    rw [direction_affineSpan]; exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    rw [direction_affineSpan]; exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hle : vectorSpan ℝ ({x, y, z} : Set P) ≤
       (line[ℝ, u, v] : AffineSubspace ℝ P).direction := by
     rw [vectorSpan_def, Submodule.span_le]
@@ -204,7 +209,7 @@ theorem concyclic_insert_inversion_line (o a b : P) (r : ℝ)
     · exact mapsTo_inversion_affineSubspace_of_mem hopl (hline_le hy)
   have hfd : FiniteDimensional ℝ pl.direction := by
     rw [direction_affineSpan]
-    exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hdim : Module.finrank ℝ pl.direction ≤ 2 := by
     rw [direction_affineSpan, ← coplanar_iff_finrank_le_two]
     have hset : ({o, a, b} : Set P) = insert o ({a, b} : Set P) := rfl
@@ -978,7 +983,7 @@ private lemma not_collinear_top_face_of_not_coplanar
     rw [← direction_affineSpan ℝ ({r, r_a, r_b, r_c} : Set P)]
     exact AffineSubspace.direction_le (affineSpan_le.2 hsub)
   have hfd : FiniteDimensional ℝ (affineSpan ℝ ({r, r_a, r_ab} : Set P)).direction := by
-    rw [direction_affineSpan]; exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    rw [direction_affineSpan]; exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hfd4 : FiniteDimensional ℝ (vectorSpan ℝ ({r, r_a, r_b, r_c} : Set P)) :=
     Submodule.finiteDimensional_of_le hle
   rw [coplanar_iff_finrank_le_two]
@@ -1109,7 +1114,7 @@ private lemma circle_eq_of_not_collinear (u v w : P)
       · exact hxpl
     have hfd : FiniteDimensional ℝ (affineSpan ℝ ({u, v, w} : Set P)).direction := by
       rw [direction_affineSpan]
-      exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+      exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
     exact concyclic_of_subset_sphere_of_le hsub hsub_pl (le_of_eq hdim)
 
 /-- **Uniqueness of the Miquel point**: whenever the three circles through `{r_a, r_ab, r_ac}`,
@@ -1144,11 +1149,11 @@ theorem miquel_point_unique
   obtain ⟨sB, hsB_c, hdB, heqB⟩ := circle_eq_of_not_collinear r_b r_ab r_bc h_triB
   obtain ⟨sC, hsC_c, hdC, heqC⟩ := circle_eq_of_not_collinear r_c r_ac r_bc h_triC
   have hfdA : FiniteDimensional ℝ (affineSpan ℝ ({r_a, r_ab, r_ac} : Set P)).direction := by
-    rw [direction_affineSpan]; exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    rw [direction_affineSpan]; exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hfdB : FiniteDimensional ℝ (affineSpan ℝ ({r_b, r_ab, r_bc} : Set P)).direction := by
-    rw [direction_affineSpan]; exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    rw [direction_affineSpan]; exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hfdC : FiniteDimensional ℝ (affineSpan ℝ ({r_c, r_ac, r_bc} : Set P)).direction := by
-    rw [direction_affineSpan]; exact finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    rw [direction_affineSpan]; exact finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hmem_of : ∀ {u v w : P} {s : Sphere P},
       {x : P | Concyclic ({u, v, w, x} : Set P)} =
         ((s : Set P) ∩ (affineSpan ℝ ({u, v, w} : Set P) : Set P)) →

@@ -18,6 +18,11 @@ This module develops projective lattices (`Lattice.IsProjectiveLattice`), lattic
 - `Lattice.isProjectiveLattice_tfae`, `Lattice.fg_isProjectiveLattice_tfae`.
 - `Lattice.DiamondM3`, `Lattice.exists_bounded_projective_chain`,
   `Lattice.finsetFinFour_bounded_not_projective`.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -115,7 +120,7 @@ private lemma fg_bounded_whitman_retract {L K : Type*} [Lattice L] [Lattice K]
     simp only [C, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff, F,
       Set.Finite.mem_toFinset, Set.subset_def, Finset.mem_coe]
   let G : ℕ → L → K := Nat.rec α fun k Gk a ↦
-    (insert (Gk a) ((C k a).attach.image fun U ↦ U.1.sup' (hC_mem.mp U.2).2.1 Gk)).inf'
+    (insert (Gk a) ((C k a).attach.image fun U ↦ U.val.sup' (hC_mem.mp U.property).2.1 Gk)).inf'
       (Finset.insert_nonempty _ _) id
   have hG_le_prev : ∀ (k : ℕ) (a : L), G (k + 1) a ≤ G k a := fun k a ↦
     Finset.inf'_le id (Finset.mem_insert_self _ _)
@@ -512,7 +517,7 @@ theorem finsetFinFour_bounded_not_projective :
   have hD : lowerD (Finset (Fin 4)) = Set.univ :=
     lowerD_eq_univ_of_supPrime_join fun s hs ↦ by
       have hsne : s.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro heq; subst heq; exact hs isMin_bot
+        rw [← Finset.ne_empty_iff_nonempty]; intro heq; subst heq; exact hs isMin_bot
       refine ⟨s.image fun i ↦ ({i} : Finset (Fin 4)), fun u hu ↦ ?_, ?_⟩
       · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hu
         exact ⟨hsing_sp i, Finset.singleton_subset_iff.mpr hi⟩
@@ -542,7 +547,7 @@ theorem finsetFinFour_bounded_not_projective :
     refine lowerD_eq_univ_of_supPrime_join fun p hp ↦ ?_
     let s : Finset (Fin 4) := Finset.univ \ OrderDual.ofDual p
     have hsne : s.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro heq; apply hp
+      rw [← Finset.ne_empty_iff_nonempty]; intro heq; apply hp
       have htop : OrderDual.ofDual p = Finset.univ := by
         ext j; simp only [Finset.mem_univ, iff_true]; by_contra hj
         exact Finset.notMem_empty j (heq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩)

@@ -51,6 +51,11 @@ commutative base rings `R` (without assuming `2` is invertible or finite dimensi
   `LinearMap.isTransposedHomPoisson_truncPoly_induced`,
   `LinearMap.not_isHomPreLiePoisson_truncPoly_induced`, `LinearMap.truncPoly_nontrivial`,
   `LinearMap.not_isHomAssocOOperator_id`: nontrivial positive and negative witnesses.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -479,7 +484,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 def rangeMul (μ : A →ₗ[R] A →ₗ[R] A) {br : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
     {H : Submodule R A} (hSub : Submodule.IsHomSubalgebra μ br α H) :
     H →ₗ[R] H →ₗ[R] H :=
-  LinearMap.mk₂ R (fun x y ↦ ⟨μ x y, hSub.2.1 x x.2 y y.2⟩)
+  LinearMap.mk₂ R (fun x y ↦ ⟨μ x y, hSub.2.1 x x.property y y.property⟩)
     (fun _ _ _ ↦ by ext; simp)
     (fun _ _ _ ↦ by ext; simp)
     (fun _ _ _ ↦ by ext; simp)
@@ -487,7 +492,7 @@ def rangeMul (μ : A →ₗ[R] A →ₗ[R] A) {br : A →ₗ[R] A →ₗ[R] A} {
 
 theorem rangeMul_def (μ : A →ₗ[R] A →ₗ[R] A) {br : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
     {H : Submodule R A} (hSub : Submodule.IsHomSubalgebra μ br α H) (x y : H) :
-    rangeMul μ hSub x y = ⟨μ x y, hSub.2.1 x x.2 y y.2⟩ := rfl
+    rangeMul μ hSub x y = ⟨μ x y, hSub.2.1 x x.property y y.property⟩ := rfl
 
 @[simp, grind =] theorem coe_rangeMul_apply (μ : A →ₗ[R] A →ₗ[R] A)
     {br : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A} {H : Submodule R A}
@@ -498,7 +503,7 @@ theorem rangeMul_def (μ : A →ₗ[R] A →ₗ[R] A) {br : A →ₗ[R] A →ₗ
 def rangeBr {μ : A →ₗ[R] A →ₗ[R] A} (br : A →ₗ[R] A →ₗ[R] A) {α : Module.End R A}
     {H : Submodule R A} (hSub : Submodule.IsHomSubalgebra μ br α H) :
     H →ₗ[R] H →ₗ[R] H :=
-  LinearMap.mk₂ R (fun x y ↦ ⟨br x y, hSub.2.2 x x.2 y y.2⟩)
+  LinearMap.mk₂ R (fun x y ↦ ⟨br x y, hSub.2.2 x x.property y y.property⟩)
     (fun _ _ _ ↦ by ext; simp)
     (fun _ _ _ ↦ by ext; simp)
     (fun _ _ _ ↦ by ext; simp)
@@ -506,7 +511,7 @@ def rangeBr {μ : A →ₗ[R] A →ₗ[R] A} (br : A →ₗ[R] A →ₗ[R] A) {�
 
 theorem rangeBr_def {μ : A →ₗ[R] A →ₗ[R] A} (br : A →ₗ[R] A →ₗ[R] A) {α : Module.End R A}
     {H : Submodule R A} (hSub : Submodule.IsHomSubalgebra μ br α H) (x y : H) :
-    rangeBr br hSub x y = ⟨br x y, hSub.2.2 x x.2 y y.2⟩ := rfl
+    rangeBr br hSub x y = ⟨br x y, hSub.2.2 x x.property y y.property⟩ := rfl
 
 @[simp, grind =] theorem coe_rangeBr_apply {μ : A →ₗ[R] A →ₗ[R] A}
     (br : A →ₗ[R] A →ₗ[R] A) {α : Module.End R A} {H : Submodule R A}
@@ -573,7 +578,7 @@ private lemma rangeOOpPreLie_well_defined {br : A →ₗ[R] A →ₗ[R] A} {α :
     (hT : IsHomLieOOperator br α ρ β T) (x : LinearMap.range T) {v₁ v₂ : V}
     (hv : T v₁ = T v₂) :
     T (ρ (x : A) v₁) = T (ρ (x : A) v₂) := by
-  obtain ⟨u, hu⟩ := LinearMap.mem_range.mp x.2
+  obtain ⟨u, hu⟩ := LinearMap.mem_range.mp x.property
   have hw : T (v₁ - v₂) = 0 := by rw [map_sub, hv, sub_self]
   have hinv := hT.ker_invariant (u := u) hw
   rw [hu, map_sub, map_sub, sub_eq_zero] at hinv
@@ -587,7 +592,7 @@ noncomputable def rangeOOpPreLie {br : A →ₗ[R] A →ₗ[R] A} {α : Module.E
     (hT : IsHomLieOOperator br α ρ β T) :
     LinearMap.range T →ₗ[R] LinearMap.range T →ₗ[R] LinearMap.range T :=
   LinearMap.mk₂ R
-    (fun x y ↦ T.rangeRestrict (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.2))))
+    (fun x y ↦ T.rangeRestrict (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.property))))
     (fun x₁ x₂ y ↦ by
       ext
       simp only [Submodule.coe_add, map_add, LinearMap.add_apply, LinearMap.codRestrict_apply])
@@ -596,21 +601,21 @@ noncomputable def rangeOOpPreLie {br : A →ₗ[R] A →ₗ[R] A} {α : Module.E
       simp only [SetLike.val_smul, map_smul, LinearMap.smul_apply, LinearMap.codRestrict_apply])
     (fun x y₁ y₂ ↦ by
       ext
-      have h1 := Classical.choose_spec (LinearMap.mem_range.mp y₁.2)
-      have h2 := Classical.choose_spec (LinearMap.mem_range.mp y₂.2)
-      have h12 := Classical.choose_spec (LinearMap.mem_range.mp (y₁ + y₂).2)
-      have heq : T (Classical.choose (LinearMap.mem_range.mp (y₁ + y₂).2)) =
-          T (Classical.choose (LinearMap.mem_range.mp y₁.2) +
-            Classical.choose (LinearMap.mem_range.mp y₂.2)) := by
+      have h1 := Classical.choose_spec (LinearMap.mem_range.mp y₁.property)
+      have h2 := Classical.choose_spec (LinearMap.mem_range.mp y₂.property)
+      have h12 := Classical.choose_spec (LinearMap.mem_range.mp (y₁ + y₂).property)
+      have heq : T (Classical.choose (LinearMap.mem_range.mp (y₁ + y₂).property)) =
+          T (Classical.choose (LinearMap.mem_range.mp y₁.property) +
+            Classical.choose (LinearMap.mem_range.mp y₂.property)) := by
         rw [h12, map_add, h1, h2]; rfl
       simp only [Submodule.coe_add, LinearMap.codRestrict_apply]
       rw [rangeOOpPreLie_well_defined hT x heq, map_add, map_add])
     (fun c x y ↦ by
       ext
-      have hy := Classical.choose_spec (LinearMap.mem_range.mp y.2)
-      have hcy := Classical.choose_spec (LinearMap.mem_range.mp (c • y).2)
-      have heq : T (Classical.choose (LinearMap.mem_range.mp (c • y).2)) =
-          T (c • Classical.choose (LinearMap.mem_range.mp y.2)) := by
+      have hy := Classical.choose_spec (LinearMap.mem_range.mp y.property)
+      have hcy := Classical.choose_spec (LinearMap.mem_range.mp (c • y).property)
+      have heq : T (Classical.choose (LinearMap.mem_range.mp (c • y).property)) =
+          T (c • Classical.choose (LinearMap.mem_range.mp y.property)) := by
         rw [hcy, map_smul, hy]; rfl
       simp only [SetLike.val_smul, LinearMap.codRestrict_apply]
       rw [rangeOOpPreLie_well_defined hT x heq, map_smul, map_smul])
@@ -619,13 +624,13 @@ theorem rangeOOpPreLie_def {br : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A
     {ρ : A →ₗ[R] Module.End R V} {β : Module.End R V} {T : V →ₗ[R] A}
     (hT : IsHomLieOOperator br α ρ β T) (x y : LinearMap.range T) :
     rangeOOpPreLie hT x y =
-      T.rangeRestrict (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.2))) := rfl
+      T.rangeRestrict (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.property))) := rfl
 
 @[simp, grind =] theorem coe_rangeOOpPreLie_apply {br : A →ₗ[R] A →ₗ[R] A}
     {α : Module.End R A} {ρ : A →ₗ[R] Module.End R V} {β : Module.End R V} {T : V →ₗ[R] A}
     (hT : IsHomLieOOperator br α ρ β T) (x y : LinearMap.range T) :
     ((rangeOOpPreLie hT x y : LinearMap.range T) : A) =
-      T (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.2))) := rfl
+      T (ρ (x : A) (Classical.choose (LinearMap.mem_range.mp y.property))) := rfl
 
 /-- Evaluation of `LinearMap.rangeOOpPreLie` on any representatives `T u = x` and `T v = y`. -/
 theorem rangeOOpPreLie_apply_eq {br : A →ₗ[R] A →ₗ[R] A} {α : Module.End R A}
@@ -634,8 +639,8 @@ theorem rangeOOpPreLie_apply_eq {br : A →ₗ[R] A →ₗ[R] A} {α : Module.En
     (hu : T u = x) (hv : T v = y) :
     rangeOOpPreLie hT x y = T.rangeRestrict (homLieOOperatorMul ρ T u v) := by
   ext
-  have hy := Classical.choose_spec (LinearMap.mem_range.mp y.2)
-  have heq : T (Classical.choose (LinearMap.mem_range.mp y.2)) = T v := hy.trans hv.symm
+  have hy := Classical.choose_spec (LinearMap.mem_range.mp y.property)
+  have heq : T (Classical.choose (LinearMap.mem_range.mp y.property)) = T v := hy.trans hv.symm
   simp only [coe_rangeOOpPreLie_apply, LinearMap.codRestrict_apply, homLieOOperatorMul_apply]
   rw [rangeOOpPreLie_well_defined hT x heq, hu]
 

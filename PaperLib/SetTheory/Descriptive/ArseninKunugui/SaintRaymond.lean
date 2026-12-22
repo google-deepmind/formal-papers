@@ -34,6 +34,11 @@ $E_x = \{y \in Y \mid (x, y) \in E\}$ are $\sigma$-compact:
 - `Descriptive.isRectSigmaCovered_of_isSigmaCompact_sections`
 - `Descriptive.exists_borel_isCompact_section_iUnion`
 - `Descriptive.arsenin_kunugui_of_compactSpace`
+
+## References
+
+* Julius Lohmann, Bernhard Schmitzer, Benedikt Wirth, *Formulation of branched transport as
+  geometry optimization*, arXiv:2109.07820 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,17 +179,17 @@ private lemma refine_all_baireCyl_right
   obtain ⟨z_def⟩ := ‹Nonempty Y›
   have haux : ∀ k : ℕ, k ≤ q →
       ∃ (w' : Fin q → List ℕ) (xN : Fin q → X) (zN : Fin q → Y),
-        (∀ l : Fin q, l.1 < k →
+        (∀ l : Fin q, l.val < k →
           w₀ l <+: w' l ∧ L < (w' l).length ∧
             g '' baireCyl (w' l) ⊆ ball (xN l) ε ×ˢ ball (zN l) ε) ∧
-          (∀ l : Fin q, ¬ l.1 < k → w' l = w₀ l) ∧
+          (∀ l : Fin q, ¬ l.val < k → w' l = w₀ l) ∧
           IsLinkedInseparable E V M P (fun l ↦ g '' baireCyl (w' l)) := by
     intro k hk
     induction k with
     | zero =>
       refine ⟨w₀, fun _ ↦ x_def, fun _ ↦ z_def, ?_, fun _ _ ↦ rfl, h⟩
       intro l hl
-      exact absurd hl (Nat.not_lt_zero l.1)
+      exact absurd hl (Nat.not_lt_zero l.val)
     | succ k ih =>
       have hk_lt : k < q := hk
       obtain ⟨wk, xNk, zNk, hdone, htodo, hinsep⟩ := ih (Nat.le_of_succ_le hk)
@@ -209,8 +214,8 @@ private lemma refine_all_baireCyl_right
         · subst hll₀
           simp only [wNext, xNext, zNext, Function.update_self]
           exact ⟨hwk_eq ▸ hpref, hlen, hsub⟩
-        · have hl_lt : l.1 < k := by
-            have hne : l.1 ≠ k := fun heq ↦ hll₀ (Fin.ext heq)
+        · have hl_lt : l.val < k := by
+            have hne : l.val ≠ k := fun heq ↦ hll₀ (Fin.ext heq)
             omega
           simp only [wNext, xNext, zNext, Function.update_of_ne hll₀]
           exact hdone l hl_lt
@@ -219,12 +224,12 @@ private lemma refine_all_baireCyl_right
           intro heq
           subst heq
           exact hl (Nat.lt_succ_self k)
-        have hl_not : ¬ l.1 < k := fun hlt ↦ hl (Nat.lt_succ_of_lt hlt)
+        have hl_not : ¬ l.val < k := fun hlt ↦ hl (Nat.lt_succ_of_lt hlt)
         simp only [wNext, Function.update_of_ne hll₀]
         exact htodo l hl_not
   obtain ⟨w', xN, zN, hdone, _, hinsep⟩ := haux q le_rfl
-  exact ⟨w', xN, zN, fun l ↦ (hdone l l.2).1, fun l ↦ (hdone l l.2).2.1,
-    fun l ↦ (hdone l l.2).2.2, hinsep⟩
+  exact ⟨w', xN, zN, fun l ↦ (hdone l l.isLt).1, fun l ↦ (hdone l l.isLt).2.1,
+    fun l ↦ (hdone l l.isLt).2.2, hinsep⟩
 
 private abbrev StageTuple (X Y : Type*) (s : ℕ) :=
   (Fin (s + 1) → List ℕ) × (Fin (s + 1) → X) ×
@@ -236,8 +241,8 @@ private def IsStageValid {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
   IsLinkedInseparable E V (fun i ↦ f '' baireCyl (st.1 i))
       (fun i ↦ f '' baireCyl (st.1 i)) (fun l ↦ g '' baireCyl (st.2.2.1 l)) ∧
     (∀ i : Fin (s + 1),
-      i.1 < (st.1 i).length ∧
-        f '' baireCyl (st.1 i) ⊆ ball (st.2.1 i) (stageRad i.1) ×ˢ Set.univ) ∧
+      i.val < (st.1 i).length ∧
+        f '' baireCyl (st.1 i) ⊆ ball (st.2.1 i) (stageRad i.val) ×ˢ Set.univ) ∧
     (∀ l : Fin (s + 1),
       s < (st.2.2.1 l).length ∧
         g '' baireCyl (st.2.2.1 l) ⊆
@@ -378,11 +383,11 @@ theorem isRectSigmaCovered_of_isSigmaCompact_sections
   classical
   by_contra hnot
   have hE_ne : E.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     exact hnot ⟨fun _ ↦ ∅, fun _ ↦ isRectClosedInter_empty, fun _ ↦ Subset.rfl, empty_subset _⟩
   have hEc_ne : Eᶜ.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hEc
     have hE_univ : E = Set.univ := compl_empty_iff.mp hEc
     subst hE_univ
@@ -396,7 +401,7 @@ theorem isRectSigmaCovered_of_isSigmaCompact_sections
   obtain ⟨g, hg, hrange_g⟩ := exists_baire_continuous_range hE.compl hEc_ne
   obtain ⟨b, hb_cnt, _, hb_basis⟩ := TopologicalSpace.exists_countable_basis Y
   have hb_ne : b.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     have huniv : (Set.univ : Set Y) = ∅ := by simpa using hb_basis.sUnion_eq.symm
     exact univ_nonempty.ne_empty huniv
@@ -406,17 +411,17 @@ theorem isRectSigmaCovered_of_isSigmaCompact_sections
     exists_stage_succ hb_basis hf hg hrange_g s st hst
   let seq : (s : ℕ) → { st : StageTuple X Y s // IsStageValid E V f g s st } :=
     Nat.rec ⟨zeroEx.choose, zeroEx.choose_spec⟩ fun s ih ↦
-      ⟨(stepEx s ih.1 ih.2).choose, (stepEx s ih.1 ih.2).choose_spec.1⟩
-  have hvalid : ∀ s : ℕ, IsStageValid E V f g s (seq s).1 := fun s ↦ (seq s).2
-  have hstep : ∀ s : ℕ, IsStageStep f s (seq s).1 (seq (s + 1)).1 :=
-    fun s ↦ (stepEx s (seq s).1 (seq s).2).choose_spec.2
-  let uAt : (s : ℕ) → Fin (s + 1) → List ℕ := fun s ↦ (seq s).1.1
-  let xMAt : (s : ℕ) → Fin (s + 1) → X := fun s ↦ (seq s).1.2.1
-  let wAt : (s : ℕ) → Fin (s + 1) → List ℕ := fun s ↦ (seq s).1.2.2.1
-  let xNAt : (s : ℕ) → Fin (s + 1) → X := fun s ↦ (seq s).1.2.2.2.1
-  let zNAt : (s : ℕ) → Fin (s + 1) → Y := fun s ↦ (seq s).1.2.2.2.2
+      ⟨(stepEx s ih.val ih.property).choose, (stepEx s ih.val ih.property).choose_spec.1⟩
+  have hvalid : ∀ s : ℕ, IsStageValid E V f g s (seq s).val := fun s ↦ (seq s).property
+  have hstep : ∀ s : ℕ, IsStageStep f s (seq s).val (seq (s + 1)).val :=
+    fun s ↦ (stepEx s (seq s).val (seq s).property).choose_spec.2
+  let uAt : (s : ℕ) → Fin (s + 1) → List ℕ := fun s ↦ (seq s).val.1
+  let xMAt : (s : ℕ) → Fin (s + 1) → X := fun s ↦ (seq s).val.2.1
+  let wAt : (s : ℕ) → Fin (s + 1) → List ℕ := fun s ↦ (seq s).val.2.2.1
+  let xNAt : (s : ℕ) → Fin (s + 1) → X := fun s ↦ (seq s).val.2.2.2.1
+  let zNAt : (s : ℕ) → Fin (s + 1) → Y := fun s ↦ (seq s).val.2.2.2.2
   have hcommon : ∀ s : ℕ, ∃ x : X,
-      (∀ i : Fin (s + 1), x ∈ ball (xMAt s i) (stageRad i.1)) ∧
+      (∀ i : Fin (s + 1), x ∈ ball (xMAt s i) (stageRad i.val)) ∧
         (∀ l : Fin (s + 1), x ∈ ball (xNAt s l) (stageRad s)) := by
     intro s
     obtain ⟨hinsep, hu_v, hw_v⟩ := hvalid s

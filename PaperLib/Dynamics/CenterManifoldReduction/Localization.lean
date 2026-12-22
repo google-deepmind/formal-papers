@@ -32,6 +32,11 @@ two-scale Lyapunov--Perron theory.
   `{z | ‖z.1‖² + ‖z.2‖² ≤ r²}`, a globally `C¹` graph map `h : Ec → Eh` with `h 0 = 0` and
   `HasFDerivAt h 0 0`, and an open neighborhood `U` of `0` on which
   `invarianceDefect Ac Ah fc fh h (fderiv ℝ h x) x = 0`.
+
+## References
+
+* Christoffer R. Heckman, Ira B. Schwartz, *Stochastic switching in slow-fast systems: a large
+  fluctuation approach*, arXiv:1307.7581 (2013) (source licensed under CC-PDDC).
 -/
 
 namespace Dynamics

@@ -33,6 +33,11 @@ infinite-field hypotheses from localization freeness and Terao's Factorization T
 
 - Orlik, P., Terao, H. (1992), *Arrangements of Hyperplanes*, Grundlehren der mathematischen
   Wissenschaften, Vol. 300, Springer-Verlag, Theorem 4.37 and Theorem 4.137.
+
+## References
+
+* Torsten Hoge, Gerhard Roehrle, *MAT-Freeness is not combinatorial*, arXiv:2512.04613 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ private lemma coeff_projPoly (φ : L →ₗ[K] K) (p : MvPolynomial σ L) (m : �
   classical
   rw [projPoly, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial]
-  rw [Finset.sum_ite_eq' p.support m]
+  rw [Finset.sum_ite_eq p.support m]
   by_cases hm : m ∈ p.support
   · simp [hm]
   · simp [hm, MvPolynomial.notMem_support_iff.mp hm]
@@ -95,13 +100,12 @@ private lemma isHomogeneous_projPoly (φ : L →ₗ[K] K) {q : MvPolynomial σ L
 private lemma poly_eq_sum_basis_projPoly {ι : Type*} (b : Module.Basis ι K L)
     (p : MvPolynomial σ L) (S : Finset ι)
     (hS : ∀ m ∈ p.support, (b.repr (p.coeff m)).support ⊆ S) :
-    p = ∑ μ ∈ S, C (b μ) * MvPolynomial.map (algebraMap K L)
-      (projPoly ((Finsupp.lapply μ).comp b.repr.toLinearMap) p) := by
+    p = ∑ μ ∈ S, C (b μ) * MvPolynomial.map (algebraMap K L) (projPoly (b.coord μ) p) := by
   classical
   ext m
   rw [MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, coeff_projPoly,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply]
+    Module.Basis.coord_apply]
   have hterm : ∀ μ : ι, b μ * algebraMap K L ((b.repr (p.coeff m)) μ) =
       (b.repr (p.coeff m)) μ • b μ := fun μ ↦ by rw [Algebra.smul_def, mul_comm]
   simp_rw [hterm]
@@ -305,8 +309,7 @@ private lemma isFreeCoord_of_baseChangeCoord [DecidableEq σ]
     (associated_det_saitoMatrix_iff_of_homogeneous (fun j ↦ (hηd j).1) (fun j ↦ (hηd j).2)).mp hdetL
   rw [card_baseChangeCoord] at hsum
   let b := Module.Basis.ofVectorSpace K L
-  let φ (μ : Module.Basis.ofVectorSpaceIndex K L) : L →ₗ[K] K :=
-    (Finsupp.lapply μ).comp b.repr.toLinearMap
+  let φ (μ : Module.Basis.ofVectorSpaceIndex K L) : L →ₗ[K] K := b.coord μ
   let S : Finset (Module.Basis.ofVectorSpaceIndex K L) :=
     (Finset.univ : Finset (σ × σ)).biUnion fun p ↦
       (η p.2 (X p.1)).support.biUnion fun m ↦ (b.repr ((η p.2 (X p.1)).coeff m)).support
@@ -418,18 +421,18 @@ private lemma center_baseChangeCoord_le_iff (S : Finset (ℙ K (Dual K (σ → K
     intro J w
     rw [hhyp_ext J, LinearMap.mem_ker]
     have hrepr : ∀ μ, b.repr (extDual L J.rep w) μ = J.rep (fun i ↦ b.repr (w i) μ) := fun μ ↦ by
-      let φμ : L →ₗ[K] K := (Finsupp.lapply μ).comp b.repr.toLinearMap
+      let φμ : L →ₗ[K] K := b.coord μ
       change φμ (∑ i : σ, algebraMap K L (J.rep (Pi.single i 1)) * w i) = _
       have hsmul : ∀ i : σ, algebraMap K L (J.rep (Pi.single i 1)) * w i =
           (J.rep (Pi.single i 1)) • w i := fun i ↦ (Algebra.smul_def _ _).symm
       simp_rw [hsmul, map_sum, map_smul]
       rw [← eval_linearPoly, linearPoly_def, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp only [φμ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
-        smul_eq_mul, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
+      simp only [φμ, Module.Basis.coord_apply, smul_eq_mul, map_mul, MvPolynomial.eval_C,
+        MvPolynomial.eval_X]
     refine ⟨fun hw μ ↦ mem_hyperplane_iff_rep.mpr (by rw [← hrepr μ, hw, map_zero]; rfl),
       fun hall ↦ b.repr.injective (Finsupp.ext fun μ ↦ ?_)⟩
-    rw [map_zero, Finsupp.zero_apply, hrepr μ, mem_hyperplane_iff_rep.mp (hall μ)]
+    rw [map_zero, zero_apply, hrepr μ, mem_hyperplane_iff_rep.mp (hall μ)]
   refine ⟨fun hleL v hv ↦ ?_, fun hle w hw ↦ ?_⟩
   · let w : σ → L := fun i ↦ algebraMap K L (v i)
     have hw_eval : ∀ J : ℙ K (Dual K (σ → K)), extDual L J.rep w = algebraMap K L (J.rep v) := by

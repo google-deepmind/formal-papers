@@ -29,6 +29,11 @@ Leu\c{s}tean--Pinto 2024, Proposition 2.7), built directly on the exponential de
 - `isRateOfConvergence_xu_add`
 - `xu_quantitative_positive_witness`
 - `xu_quantitative_sharpness_witness`
+
+## References
+
+* Paulo Firmino, Laurentiu Leustean, *Quantitative results on a generalized viscosity
+  approximation method*, arXiv:2512.09968 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

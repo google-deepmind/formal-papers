@@ -256,7 +256,8 @@ private lemma apply_mem_topologicalClosure_range {A : X →ₗ.[ℂ] X} (x : A.d
 
 /-- Every resolvent $R(z, A)$ ($z \in \rho(A)$) leaves $\overline{\mathrm{ran}\, A}$ invariant. -/
 theorem resolvent_mapsTo_topologicalClosure_range {A : X →ₗ.[ℂ] X} {z : ℂ}
-    (hz : z ∈ A.resolventSet) {x : X} (hx : x ∈ (LinearMap.range A.toFun).topologicalClosure) :
+    (hz : z ∈ A.continuousResolventSet) {x : X}
+    (hx : x ∈ (LinearMap.range A.toFun).topologicalClosure) :
     A.resolvent z x ∈ (LinearMap.range A.toFun).topologicalClosure := by
   have hmem : ∀ y ∈ (LinearMap.range A.toFun : Set X),
       A.resolvent z y ∈ ((LinearMap.range A.toFun).topologicalClosure : Set X) := by
@@ -294,11 +295,11 @@ lemma mem_domain_rangeClosurePart_iff {A : X →ₗ.[ℂ] X}
 @[simp, grind =]
 lemma coe_rangeClosurePart_apply {A : X →ₗ.[ℂ] X} (y : A.rangeClosurePart.domain) :
     ((A.rangeClosurePart y : (LinearMap.range A.toFun).topologicalClosure) : X) =
-      A ⟨(y : X), mem_domain_rangeClosurePart_iff.mp y.2⟩ := by
+      A ⟨(y : X), mem_domain_rangeClosurePart_iff.mp y.property⟩ := by
   exact coe_restrict_apply _ y
 
 private lemma isResolventAt_rangeClosurePart {A : X →ₗ.[ℂ] X} {z : ℂ}
-    (hz : z ∈ A.resolventSet) :
+    (hz : z ∈ A.continuousResolventSet) :
     IsResolventAt A.rangeClosurePart z
       ((A.resolvent z).restrict fun _ hx ↦ resolvent_mapsTo_topologicalClosure_range hz hx) := by
   refine ⟨fun y ↦ mem_domain_rangeClosurePart_iff.mpr (resolvent_mem_domain hz (y : X)),
@@ -307,19 +308,19 @@ private lemma isResolventAt_rangeClosurePart {A : X →ₗ.[ℂ] X} {z : ℂ}
       coe_rangeClosurePart_apply] using smul_sub_apply_resolvent hz (y : X)
   · simpa only [ContinuousLinearMap.coe_restrict_apply, Submodule.coe_sub, SetLike.val_smul,
       coe_rangeClosurePart_apply] using
-      resolvent_smul_sub_apply hz ⟨(y : X), mem_domain_rangeClosurePart_iff.mp y.2⟩
+      resolvent_smul_sub_apply hz ⟨(y : X), mem_domain_rangeClosurePart_iff.mp y.property⟩
 
 /-- Every resolvent point $z \in \rho(A)$ lies in the resolvent set of `rangeClosurePart`, and its
 resolvent commutes with the subtype inclusion $\overline{\mathrm{ran}\, A} \hookrightarrow X$. -/
 theorem mem_resolventSet_rangeClosurePart {A : X →ₗ.[ℂ] X} {z : ℂ}
-    (hz : z ∈ A.resolventSet) :
-    z ∈ A.rangeClosurePart.resolventSet :=
-  (isResolventAt_rangeClosurePart hz).mem_resolventSet
+    (hz : z ∈ A.continuousResolventSet) :
+    z ∈ A.rangeClosurePart.continuousResolventSet :=
+  (isResolventAt_rangeClosurePart hz).mem_continuousResolventSet
 
 /-- The resolvent of `rangeClosurePart` is the restriction of the resolvent of $A$ to
 $\overline{\mathrm{ran}\, A}$. -/
 theorem resolvent_rangeClosurePart_apply {A : X →ₗ.[ℂ] X} {z : ℂ}
-    (hz : z ∈ A.resolventSet) (y : (LinearMap.range A.toFun).topologicalClosure) :
+    (hz : z ∈ A.continuousResolventSet) (y : (LinearMap.range A.toFun).topologicalClosure) :
     ((A.rangeClosurePart.resolvent z y : (LinearMap.range A.toFun).topologicalClosure) : X) =
       A.resolvent z (y : X) := by
   have hEq := resolvent_eq_of_isResolventAt (isResolventAt_rangeClosurePart hz)
@@ -338,12 +339,12 @@ theorem ker_rangeClosurePart_eq_bot (hA : A.IsSectorialOfAngle ω) :
   rw [Submodule.mem_bot]
   obtain ⟨u, rfl, hu⟩ := mem_ker_iff.mp hy
   have hAu : A ⟨((u : (LinearMap.range A.toFun).topologicalClosure) : X),
-      mem_domain_rangeClosurePart_iff.mp u.2⟩ = 0 := by
+      mem_domain_rangeClosurePart_iff.mp u.property⟩ = 0 := by
     rw [← coe_rangeClosurePart_apply u, hu, ZeroMemClass.coe_zero]
   have hker : ((u : (LinearMap.range A.toFun).topologicalClosure) : X) ∈ A.ker :=
     mem_ker_iff.mpr ⟨⟨((u : (LinearMap.range A.toFun).topologicalClosure) : X),
-      mem_domain_rangeClosurePart_iff.mp u.2⟩, rfl, hAu⟩
-  exact Subtype.ext (Submodule.disjoint_def.mp hA.disjoint_ker_closure_range _ hker u.1.2)
+      mem_domain_rangeClosurePart_iff.mp u.property⟩, rfl, hAu⟩
+  exact Subtype.ext (Submodule.disjoint_def.mp hA.disjoint_ker_closure_range _ hker u.val.property)
 
 /-- The restriction `rangeClosurePart` is a closed, densely defined sectorial operator of angle
 $\omega$ on $\overline{\mathrm{ran}\, A}$. -/
@@ -372,7 +373,7 @@ theorem isSectorialOfAngle_rangeClosurePart (hA : A.IsSectorialOfAngle ω) :
   · intro θ hωθ hθπ
     obtain ⟨K, hK, hbound⟩ := hA.exists_resolvent_bound hωθ hθπ
     refine ⟨K, hK, fun z hz ↦ ?_⟩
-    have hz_res : z ∈ A.resolventSet :=
+    have hz_res : z ∈ A.continuousResolventSet :=
       hA.mem_resolventSet fun hmem ↦ hz (Complex.closedSector_mono hωθ.le hmem)
     refine ContinuousLinearMap.opNorm_le_bound _ hK.le fun y ↦ ?_
     calc ‖(z • A.rangeClosurePart.resolvent z) y‖
@@ -388,7 +389,7 @@ private lemma kerProj_mem_domain (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) (x : X) :
     hA.kerProj href x ∈ A.domain := by
   obtain ⟨v, hv, _⟩ := mem_ker_iff.mp (hA.kerProj_mem_ker href x)
-  exact hv ▸ v.2
+  exact hv ▸ v.property
 
 private lemma apply_kerProj_eq_zero (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) (x : X) :
@@ -414,14 +415,14 @@ theorem dense_range_rangeClosurePart (hA : A.IsSectorialOfAngle ω)
     have hPu_dom : hA.kerProj href (u : X) ∈ A.domain := hA.kerProj_mem_domain href (u : X)
     let y₀ : Y := ⟨(u : X) - hA.kerProj href (u : X), hA.sub_kerProj_mem_closure_range href (u : X)⟩
     have hy₀_dom : y₀ ∈ A.rangeClosurePart.domain :=
-      mem_domain_rangeClosurePart_iff.mpr (A.domain.sub_mem u.2 hPu_dom)
+      mem_domain_rangeClosurePart_iff.mpr (A.domain.sub_mem u.property hPu_dom)
     refine ⟨A.rangeClosurePart ⟨y₀, hy₀_dom⟩, LinearMap.mem_range_self _ _, ?_⟩
     rw [coe_rangeClosurePart_apply]
     have hsub : (⟨(y₀ : X), mem_domain_rangeClosurePart_iff.mp hy₀_dom⟩ : A.domain) =
         u - ⟨hA.kerProj href (u : X), hPu_dom⟩ := Subtype.ext rfl
     rw [hsub, A.map_sub, hA.apply_kerProj_eq_zero href (u : X), sub_zero, toFun_eq_coe]
   have hy_cl : (y : X) ∈ _root_.closure (LinearMap.range A.toFun : Set X) := by
-    rw [← Submodule.topologicalClosure_coe]; exact y.2
+    rw [← Submodule.topologicalClosure_coe]; exact y.property
   have hy_img : (y : X) ∈
       _root_.closure (Subtype.val '' (LinearMap.range A.rangeClosurePart.toFun : Set Y)) :=
     closure_mono hYcl hy_cl
@@ -453,14 +454,14 @@ lemma kerProjPerturb_apply (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X))
     (x : (hA.kerProjPerturb href).domain) :
     hA.kerProjPerturb href x =
-      A ⟨(x : X), (hA.kerProjPerturb_domain href) ▸ x.2⟩ + hA.kerProj href (x : X) := by
+      A ⟨(x : X), (hA.kerProjPerturb_domain href) ▸ x.property⟩ + hA.kerProj href (x : X) := by
   exact (perturb_apply A ((hA.kerProj href).toLinearMap.domRestrict A.domain) x).trans rfl
 
 /-- For every $z \in \rho(A)$ with $z \neq 1$, the explicit bounded operator
 $x \mapsto (z - 1)^{-1} P x + R(z, A)(x - P x)$ is the resolvent of $A + P$ at $z$. -/
 private lemma isResolventAt_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X))
-    {z : ℂ} (hz : z ∈ A.resolventSet) (hz1 : z ≠ 1) :
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) (hz1 : z ≠ 1) :
     IsResolventAt (hA.kerProjPerturb href) z
       ((z - 1)⁻¹ • hA.kerProj href +
         (A.resolvent z).comp (ContinuousLinearMap.id ℂ X - hA.kerProj href)) := by
@@ -503,7 +504,7 @@ private lemma isResolventAt_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
         = (z • (z - 1)⁻¹ • P y - (z - 1)⁻¹ • P y) + (y - P y) := by abel
       _ = P y + (y - P y) := by rw [hcoeff]
       _ = y := add_sub_cancel _ _
-  · let xA : A.domain := ⟨(x : X), (hA.kerProjPerturb_domain href) ▸ x.2⟩
+  · let xA : A.domain := ⟨(x : X), (hA.kerProjPerturb_domain href) ▸ x.property⟩
     rw [hA.kerProjPerturb_apply href]
     change (z - 1)⁻¹ • P (z • (xA : X) - (A xA + P (xA : X))) +
         A.resolvent z ((z • (xA : X) - (A xA + P (xA : X))) -
@@ -531,15 +532,15 @@ private lemma isResolventAt_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
 /-- Every resolvent point $z \in \rho(A)$ with $z \neq 1$ lies in the resolvent set of $A + P$. -/
 theorem mem_resolventSet_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X))
-    {z : ℂ} (hz : z ∈ A.resolventSet) (hz1 : z ≠ 1) :
-    z ∈ (hA.kerProjPerturb href).resolventSet :=
-  (hA.isResolventAt_kerProjPerturb href hz hz1).mem_resolventSet
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) (hz1 : z ≠ 1) :
+    z ∈ (hA.kerProjPerturb href).continuousResolventSet :=
+  (hA.isResolventAt_kerProjPerturb href hz hz1).mem_continuousResolventSet
 
 /-- Explicit resolvent formula for $A + P$ at every $z \in \rho(A) \setminus \{1\}$:
 $R(z, A + P) x = (z - 1)^{-1} P x + R(z, A)(x - P x)$. -/
 theorem resolvent_kerProjPerturb_apply (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X))
-    {z : ℂ} (hz : z ∈ A.resolventSet) (hz1 : z ≠ 1) (x : X) :
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) (hz1 : z ≠ 1) (x : X) :
     (hA.kerProjPerturb href).resolvent z x =
       (z - 1)⁻¹ • hA.kerProj href x + A.resolvent z (x - hA.kerProj href x) := by
   have hEq := resolvent_eq_of_isResolventAt (hA.isResolventAt_kerProjPerturb href hz hz1)
@@ -554,7 +555,7 @@ theorem ker_kerProjPerturb_eq_bot (hA : A.IsSectorialOfAngle ω)
   intro x hx
   rw [Submodule.mem_bot]
   obtain ⟨u, rfl, hu⟩ := mem_ker_iff.mp hx
-  let uA : A.domain := ⟨(u : X), (hA.kerProjPerturb_domain href) ▸ u.2⟩
+  let uA : A.domain := ⟨(u : X), (hA.kerProjPerturb_domain href) ▸ u.property⟩
   have hu' : A uA + hA.kerProj href (u : X) = 0 := by
     simpa only [hA.kerProjPerturb_apply href u] using hu
   have hker_mem : hA.kerProj href (u : X) ∈ A.ker := hA.kerProj_mem_ker href (u : X)
@@ -575,11 +576,12 @@ sectorial operator of the same angle $\omega$. -/
 theorem isSectorialOfAngle_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) :
     (hA.kerProjPerturb href).IsSectorialOfAngle ω := by
-  have hneg1_res : -(1 : ℂ) ∈ A.resolventSet := by
+  have hneg1_res : -(1 : ℂ) ∈ A.continuousResolventSet := by
     simpa using hA.neg_ofReal_mem_resolventSet zero_lt_one
   have hneg1_ne : (-(1 : ℂ)) ≠ 1 := by norm_num
   have hcl : (hA.kerProjPerturb href).IsClosed :=
-    isClosed_of_mem_resolventSet (hA.mem_resolventSet_kerProjPerturb href hneg1_res hneg1_ne)
+    isClosed_of_mem_continuousResolventSet
+      (hA.mem_resolventSet_kerProjPerturb href hneg1_res hneg1_ne)
   rw [isSectorialOfAngle_iff]
   refine ⟨hA.nonneg, hA.lt_pi, hcl, by rw [hA.kerProjPerturb_domain href]; exact hA.dense_domain,
     ?_, ?_⟩
@@ -599,7 +601,7 @@ theorem isSectorialOfAngle_kerProjPerturb (hA : A.IsSectorialOfAngle ω)
     refine ⟨M, hM, fun z hz ↦ ?_⟩
     have hz_not_ω : z ∉ Complex.closedSector ω :=
       fun hmem ↦ hz (Complex.closedSector_mono hωθ.le hmem)
-    have hz_res : z ∈ A.resolventSet := hA.mem_resolventSet hz_not_ω
+    have hz_res : z ∈ A.continuousResolventSet := hA.mem_resolventSet hz_not_ω
     have hz1 : z ≠ 1 := fun h ↦ hz_not_ω (h ▸ one_mem_closedSector hA.nonneg)
     have hReq := resolvent_eq_of_isResolventAt (hA.isResolventAt_kerProjPerturb href hz_res hz1)
     have hdecomp : z • (hA.kerProjPerturb href).resolvent z =
@@ -672,16 +674,16 @@ noncomputable def antidualAdjoint (A : X →ₗ.[ℂ] X) (hAd : Dense (A.domain 
     (X →L⋆[ℂ] ℂ) →ₗ.[ℂ] (X →L⋆[ℂ] ℂ) where
   domain := antidualAdjointDomain A
   toFun :=
-    { toFun := fun φ ↦ Classical.choose φ.2
+    { toFun := fun φ ↦ Classical.choose φ.property
       map_add' := fun φ₁ φ₂ ↦
-        antidualAdjoint_unique hAd (Classical.choose_spec (φ₁ + φ₂).2) fun x ↦ by
+        antidualAdjoint_unique hAd (Classical.choose_spec (φ₁ + φ₂).property) fun x ↦ by
           change (φ₁ : X →L⋆[ℂ] ℂ) (A x) + (φ₂ : X →L⋆[ℂ] ℂ) (A x) =
-            Classical.choose φ₁.2 (x : X) + Classical.choose φ₂.2 (x : X)
-          rw [Classical.choose_spec φ₁.2 x, Classical.choose_spec φ₂.2 x]
+            Classical.choose φ₁.property (x : X) + Classical.choose φ₂.property (x : X)
+          rw [Classical.choose_spec φ₁.property x, Classical.choose_spec φ₂.property x]
       map_smul' := fun c φ ↦
-        antidualAdjoint_unique hAd (Classical.choose_spec (c • φ).2) fun x ↦ by
-          change c * (φ : X →L⋆[ℂ] ℂ) (A x) = c * Classical.choose φ.2 (x : X)
-          rw [Classical.choose_spec φ.2 x] }
+        antidualAdjoint_unique hAd (Classical.choose_spec (c • φ).property) fun x ↦ by
+          change c * (φ : X →L⋆[ℂ] ℂ) (A x) = c * Classical.choose φ.property (x : X)
+          rw [Classical.choose_spec φ.property x] }
 
 /-- Membership in the domain of the antidual adjoint $A^*$: $\varphi \in D(A^*)$ iff there exists
 $\psi \in X^*$ such that $\varphi(A x) = \psi(x)$ for all $x \in D(A)$. -/
@@ -695,7 +697,7 @@ lemma mem_domain_antidualAdjoint_iff (A : X →ₗ.[ℂ] X) (hAd : Dense (A.doma
 lemma antidualAdjoint_def (A : X →ₗ.[ℂ] X) (hAd : Dense (A.domain : Set X))
     (φ : (A.antidualAdjoint hAd).domain) :
     A.antidualAdjoint hAd φ =
-      Classical.choose ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.2) := by
+      Classical.choose ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.property) := by
   rfl
 
 /-- Defining pairing identity of the antidual adjoint: $(A^* \varphi)(x) = \varphi(A x)$ for all
@@ -704,7 +706,7 @@ $\varphi \in D(A^*)$ and $x \in D(A)$. -/
 lemma antidualAdjoint_apply_domain (A : X →ₗ.[ℂ] X) (hAd : Dense (A.domain : Set X))
     (φ : (A.antidualAdjoint hAd).domain) (x : A.domain) :
     A.antidualAdjoint hAd φ (x : X) = (φ : X →L⋆[ℂ] ℂ) (A x) :=
-  (Classical.choose_spec ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.2) x).symm
+  (Classical.choose_spec ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.property) x).symm
 
 /-- Uniqueness characterization of $A^* \varphi$: if $\psi \in X^*$ satisfies
 $\varphi(A x) = \psi(x)$ on $D(A)$, then $A^* \varphi = \psi$. -/
@@ -713,7 +715,7 @@ theorem antidualAdjoint_apply_eq (A : X →ₗ.[ℂ] X) (hAd : Dense (A.domain :
     (h : ∀ x : A.domain, (φ : X →L⋆[ℂ] ℂ) (A x) = ψ (x : X)) :
     A.antidualAdjoint hAd φ = ψ :=
   antidualAdjoint_unique hAd
-    (Classical.choose_spec ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.2)) h
+    (Classical.choose_spec ((mem_domain_antidualAdjoint_iff A hAd φ).mp φ.property)) h
 
 /-- Graph characterization of the antidual adjoint: $(\varphi, \psi) \in \mathrm{graph}(A^*)$ iff
 $\varphi(A x) = \psi(x)$ for all $x \in D(A)$. -/
@@ -782,14 +784,15 @@ theorem isResolventAt_antidualAdjoint_of_isResolventAt {A : X →ₗ.[ℂ] X}
 /-- For a densely defined operator $A$ and $z \in \rho(A)$, the conjugate $\bar z$ lies in
 $\rho(A^*)$. -/
 theorem conj_mem_resolventSet_antidualAdjoint {A : X →ₗ.[ℂ] X} (hAd : Dense (A.domain : Set X))
-    {z : ℂ} (hz : z ∈ A.resolventSet) :
-    starRingEnd ℂ z ∈ (A.antidualAdjoint hAd).resolventSet :=
-  (isResolventAt_antidualAdjoint_of_isResolventAt hAd (isResolventAt_resolvent hz)).mem_resolventSet
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
+    starRingEnd ℂ z ∈ (A.antidualAdjoint hAd).continuousResolventSet :=
+  (isResolventAt_antidualAdjoint_of_isResolventAt hAd
+    (isResolventAt_resolvent hz)).mem_continuousResolventSet
 
 /-- For a densely defined operator $A$ and $z \in \rho(A)$, the resolvent of the antidual adjoint
 satisfies $R(\bar z, A^*) = R(z, A)^*$. -/
 theorem antidualAdjoint_resolvent_eq {A : X →ₗ.[ℂ] X} (hAd : Dense (A.domain : Set X))
-    {z : ℂ} (hz : z ∈ A.resolventSet) :
+    {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     (A.antidualAdjoint hAd).resolvent (starRingEnd ℂ z) = (A.resolvent z).antidualAdjoint :=
   resolvent_eq_of_isResolventAt
     (isResolventAt_antidualAdjoint_of_isResolventAt hAd (isResolventAt_resolvent hz))
@@ -880,7 +883,8 @@ if $A$ is closed and densely defined, then $\bar z \in \rho(A^*) \iff z \in \rho
 theorem conj_mem_resolventSet_antidualAdjoint_iff {A : X →ₗ.[ℂ] X}
     (hAd : Dense (A.domain : Set X)) (hAc : A.IsClosed)
     (href : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) {z : ℂ} :
-    starRingEnd ℂ z ∈ (A.antidualAdjoint hAd).resolventSet ↔ z ∈ A.resolventSet := by
+    starRingEnd ℂ z ∈ (A.antidualAdjoint hAd).continuousResolventSet ↔
+      z ∈ A.continuousResolventSet := by
   refine ⟨fun hres ↦ ?_, conj_mem_resolventSet_antidualAdjoint hAd⟩
   let _ : CompleteSpace X := TauCeti.completeSpace_of_surjective_inclusionInDoubleDual href
   set S : (X →L⋆[ℂ] ℂ) →L[ℂ] (X →L⋆[ℂ] ℂ) := (A.antidualAdjoint hAd).resolvent (starRingEnd ℂ z)
@@ -915,7 +919,7 @@ theorem conj_mem_resolventSet_antidualAdjoint_iff {A : X →ₗ.[ℂ] X}
     have hconj := congrArg (starRingEnd ℂ) (hlhs.symm.trans (heval.trans hrhs))
     simpa only [starRingEnd_self_apply] using hconj
   -- Verify `IsResolventAt A z R` using the graph characterization.
-  rw [mem_resolventSet_iff]
+  rw [mem_continuousResolventSet_iff]
   refine ⟨R, (isResolventAt_iff_forall_mem_graph).mpr ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩⟩
   · -- Show `(R y, z • R y - y) ∈ A.graph` by Hahn–Banach separation.
     by_contra hnot
@@ -997,7 +1001,7 @@ theorem antidualAdjoint (hA : A.IsSectorialOfAngle ω)
     set w : ℂ := starRingEnd ℂ z
     have hw_not : w ∉ Complex.closedSector θ := by
       rwa [Complex.conj_mem_closedSector_iff]
-    have hw_res : w ∈ A.resolventSet :=
+    have hw_res : w ∈ A.continuousResolventSet :=
       hA.mem_resolventSet fun hmem ↦ hw_not (Complex.closedSector_mono hωθ.le hmem)
     have hres_eq : (A.antidualAdjoint hA.dense_domain).resolvent z =
         (A.resolvent w).antidualAdjoint := by
@@ -1034,9 +1038,9 @@ theorem isSectorialOfAngle_antidualAdjoint_iff {A : X →ₗ.[ℂ] X}
     set w : ℂ := starRingEnd ℂ z
     have hw_not : w ∉ Complex.closedSector θ := by
       rwa [Complex.conj_mem_closedSector_iff]
-    have hw_res : w ∈ (A.antidualAdjoint hAd).resolventSet :=
+    have hw_res : w ∈ (A.antidualAdjoint hAd).continuousResolventSet :=
       hAdj.mem_resolventSet fun hmem ↦ hw_not (Complex.closedSector_mono hωθ.le hmem)
-    have hz_res : z ∈ A.resolventSet :=
+    have hz_res : z ∈ A.continuousResolventSet :=
       (conj_mem_resolventSet_antidualAdjoint_iff hAd hAc href).mp hw_res
     have hres_eq : (A.antidualAdjoint hAd).resolvent w = (A.resolvent z).antidualAdjoint :=
       antidualAdjoint_resolvent_eq hAd hz_res
@@ -1108,7 +1112,7 @@ theorem not_isSectorialOfAngle_antidualAdjoint_negId
     simpa only [B, LinearMap.toPMap_domain, Submodule.top_coe] using
       (dense_univ : Dense (Set.univ : Set X))
   intro hAdj
-  have hres : -(1 : ℂ) ∈ (B.antidualAdjoint hBd).resolventSet := by
+  have hres : -(1 : ℂ) ∈ (B.antidualAdjoint hBd).continuousResolventSet := by
     simpa using hAdj.neg_ofReal_mem_resolventSet zero_lt_one
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   obtain ⟨f, hf⟩ := SeparatingDual.exists_eq_one (R := ℂ) hx

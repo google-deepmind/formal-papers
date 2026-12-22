@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM19.S10p
+import TauCeti.Topology.Frontier
 
 /-!
 # The third bullet of the distance flaw
@@ -160,8 +161,7 @@ theorem int_disjoint (hrep : 1 ≤ D.rep) {C₁ C₂ : Drawing Shat} (hC₁ : C�
     have hall : C₁.U ⊆ D.ins C₂ := by
       intro z hz
       by_contra hzn
-      obtain ⟨c, hc, hcf⟩ := inter_frontier_of_preconnected hconn hi₂.2.2.1.isClosed
-          ⟨y, ⟨hyC, hint hy⟩, hy.1⟩
+      obtain ⟨c, hc, hcf⟩ := IsPreconnected.inter_frontier_nonempty hconn ⟨y, ⟨hyC, hint hy⟩, hy.1⟩
         ⟨z, ⟨hz, fun h ↦ hzn (D.U_subset_ins hC₂ hl₂ h)⟩, hzn⟩
       rw [hfr₂] at hcf
       exact hc.2 hcf

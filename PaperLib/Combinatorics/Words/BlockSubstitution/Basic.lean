@@ -68,6 +68,8 @@ characterizations, `criticalExponent (fun _ ↦ a) = ⊤`, and `criticalExponent
   *Powers of rationals modulo 1 and rational base number systems*,
   Israel Journal of Mathematics **168** (2008), no. 1, 53–91,
   DOI `10.1007/s11856-008-1056-4`.
+* Michel Dekking, *The Thue-Morse sequence in base 3/2*, arXiv:2301.13563 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,8 +130,8 @@ trailing remainder of length `w.length % p` (returning `[]` when `p = 0`). -/
 @[expose] def expandTrunc (κ : BlockSubst p q α) (w : List α) : List α :=
   (List.ofFn fun b : Fin (w.length / p) ↦
     κ.wordRule fun i : Fin p ↦
-      w[p * b.1 + i.1]'(((Nat.add_lt_add_left i.isLt (p * b.1)).trans_eq
-        (Nat.mul_add_one p b.1).symm).trans_le
+      w[p * b.val + i.val]'(((Nat.add_lt_add_left i.isLt (p * b.val)).trans_eq
+        (Nat.mul_add_one p b.val).symm).trans_le
           ((Nat.mul_le_mul_left p b.isLt).trans (Nat.mul_div_le w.length p)))).flatten
 
 /-- Definitional unfolding of `BlockSubst.expandTrunc`. -/
@@ -137,8 +139,8 @@ theorem expandTrunc_def (κ : BlockSubst p q α) (w : List α) :
     κ.expandTrunc w =
       (List.ofFn fun b : Fin (w.length / p) ↦
         κ.wordRule fun i : Fin p ↦
-          w[p * b.1 + i.1]'(((Nat.add_lt_add_left i.isLt (p * b.1)).trans_eq
-            (Nat.mul_add_one p b.1).symm).trans_le
+          w[p * b.val + i.val]'(((Nat.add_lt_add_left i.isLt (p * b.val)).trans_eq
+            (Nat.mul_add_one p b.val).symm).trans_le
               ((Nat.mul_le_mul_left p b.isLt).trans (Nat.mul_div_le w.length p)))).flatten := rfl
 
 /-- The truncated expansion `κ.expandTrunc w` has length `(w.length / p) * q`. -/
@@ -156,7 +158,7 @@ theorem getElem_expandTrunc (κ : BlockSubst p q α) (w : List α) (n : ℕ)
     (hn : n < (κ.expandTrunc w).length) :
     (κ.expandTrunc w)[n] =
       κ.rule
-        (fun i : Fin p ↦ w[p * (n / q) + i.1]'(by
+        (fun i : Fin p ↦ w[p * (n / q) + i.val]'(by
           have hnq := κ.length_expandTrunc w ▸ hn
           have hb := (Nat.div_lt_iff_lt_mul
             (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt hnq))).mpr hnq
@@ -168,8 +170,8 @@ theorem getElem_expandTrunc (κ : BlockSubst p q α) (w : List α) (n : ℕ)
   have hq : 0 < q := Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt hnq)
   have hb : n / q < w.length / p := (Nat.div_lt_iff_lt_mul hq).mpr hnq
   let F : Fin (w.length / p) → List α := fun b ↦
-    κ.wordRule fun i : Fin p ↦ w[p * b.1 + i.1]'(((Nat.add_lt_add_left i.isLt _).trans_eq
-      (Nat.mul_add_one p b.1).symm).trans_le
+    κ.wordRule fun i : Fin p ↦ w[p * b.val + i.val]'(((Nat.add_lt_add_left i.isLt _).trans_eq
+      (Nat.mul_add_one p b.val).symm).trans_le
         ((Nat.mul_le_mul_left p b.isLt).trans (Nat.mul_div_le w.length p)))
   have hF : ∀ b, (F b).length = q := fun _ ↦ κ.length_wordRule _
   have hwb : PaperLib.List.wordBlock (κ.expandTrunc w) q (n / q) = F ⟨n / q, hb⟩ :=
@@ -233,7 +235,7 @@ theorem expandTrunc_append_of_dvd [NeZero p] (κ : BlockSubst p q α) {u : List 
       have hb_ge : r ≤ n / q := by rw [hn_eq, Nat.mul_add_div hq]; omega
       congr 1
       · funext i
-        have hi_ge : u.length ≤ p * (n / q) + i.1 :=
+        have hi_ge : u.length ≤ p * (n / q) + i.val :=
           hr ▸ (Nat.mul_le_mul_left p hb_ge).trans (Nat.le_add_right _ _)
         rw [List.getElem_append_right hi_ge]; congr 1
         simp only [hlen_u_exp, hdiv_sub, hr]; rw [Nat.mul_sub_left_distrib]
@@ -253,21 +255,21 @@ theorem expandTrunc_append_singleton_of_even (κ : BlockSubst 2 q α) {w : List 
 
 /-- Action of a `p`-`q`-block substitution (`q ≥ 1`) on right-infinite words `x : ℕ → α`. -/
 def applySeq [NeZero q] (κ : BlockSubst p q α) (x : ℕ → α) (n : ℕ) : α :=
-  κ.rule (fun i : Fin p ↦ x (p * (n / q) + i.1)) ⟨n % q, Nat.mod_lt n (NeZero.pos q)⟩
+  κ.rule (fun i : Fin p ↦ x (p * (n / q) + i.val)) ⟨n % q, Nat.mod_lt n (NeZero.pos q)⟩
 
 /-- Definitional unfolding of `BlockSubst.applySeq`. -/
 theorem applySeq_def [NeZero q] (κ : BlockSubst p q α) (x : ℕ → α) (n : ℕ) :
     κ.applySeq x n =
-      κ.rule (fun i : Fin p ↦ x (p * (n / q) + i.1)) ⟨n % q, Nat.mod_lt n (NeZero.pos q)⟩ := by
+      κ.rule (fun i : Fin p ↦ x (p * (n / q) + i.val)) ⟨n % q, Nat.mod_lt n (NeZero.pos q)⟩ := by
   rfl
 
 /-- Evaluation of `κ.applySeq x` at `q * k + j` (`j : Fin q`) selects the `j`-th output coordinate
 of the `k`-th length-`p` block of `x`. -/
 theorem applySeq_mul_add [NeZero q] (κ : BlockSubst p q α) (x : ℕ → α) (k : ℕ) (j : Fin q) :
-    κ.applySeq x (q * k + j.1) = κ.rule (fun i : Fin p ↦ x (p * k + i.1)) j := by
-  have hdiv : (q * k + j.1) / q = k := by
+    κ.applySeq x (q * k + j.val) = κ.rule (fun i : Fin p ↦ x (p * k + i.val)) j := by
+  have hdiv : (q * k + j.val) / q = k := by
     rw [Nat.mul_add_div (NeZero.pos q), Nat.div_eq_of_lt j.isLt, Nat.add_zero]
-  have hmod : (q * k + j.1) % q = j.1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
+  have hmod : (q * k + j.val) % q = j.val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
   rw [applySeq_def]; congr 1
   · funext i; rw [hdiv]
   · exact Fin.ext hmod
@@ -275,18 +277,18 @@ theorem applySeq_mul_add [NeZero q] (κ : BlockSubst p q α) (x : ℕ → α) (k
 /-- A right-infinite word `x : ℕ → α` is a fixed point of `κ : BlockSubst p q α` if every `k`-th
 length-`q` block of `x` equals the `κ.rule`-image of the `k`-th length-`p` block of `x`. -/
 def IsFixedPoint (κ : BlockSubst p q α) (x : ℕ → α) : Prop :=
-  ∀ (k : ℕ) (j : Fin q), x (q * k + j.1) = κ.rule (fun i : Fin p ↦ x (p * k + i.1)) j
+  ∀ (k : ℕ) (j : Fin q), x (q * k + j.val) = κ.rule (fun i : Fin p ↦ x (p * k + i.val)) j
 
 /-- Definitional unfolding of `BlockSubst.IsFixedPoint`. -/
 theorem isFixedPoint_def (κ : BlockSubst p q α) (x : ℕ → α) :
     κ.IsFixedPoint x =
-      ∀ (k : ℕ) (j : Fin q), x (q * k + j.1) = κ.rule (fun i : Fin p ↦ x (p * k + i.1)) j := by
+      ∀ (k : ℕ) (j : Fin q), x (q * k + j.val) = κ.rule (fun i : Fin p ↦ x (p * k + i.val)) j := by
   rfl
 
 /-- Logical unfolding equivalence for `BlockSubst.IsFixedPoint`. -/
 @[grind =] theorem isFixedPoint_iff {κ : BlockSubst p q α} {x : ℕ → α} :
     κ.IsFixedPoint x ↔
-      ∀ (k : ℕ) (j : Fin q), x (q * k + j.1) = κ.rule (fun i : Fin p ↦ x (p * k + i.1)) j := by
+      ∀ (k : ℕ) (j : Fin q), x (q * k + j.val) = κ.rule (fun i : Fin p ↦ x (p * k + i.val)) j := by
   exact Iff.rfl
 
 /-- For `q ≥ 1`, `x` is a fixed point of `κ` if and only if `κ.applySeq x = x`. -/
@@ -294,7 +296,7 @@ theorem isFixedPoint_iff_applySeq_eq [NeZero q] {κ : BlockSubst p q α} {x : �
     κ.IsFixedPoint x ↔ κ.applySeq x = x := by
   refine ⟨fun hx ↦ funext fun n ↦ ?_, fun heq k j ↦ ?_⟩
   · let j : Fin q := ⟨n % q, Nat.mod_lt n (NeZero.pos q)⟩
-    have hn : q * (n / q) + j.1 = n := Nat.div_add_mod n q
+    have hn : q * (n / q) + j.val = n := Nat.div_add_mod n q
     rw [← hn, κ.applySeq_mul_add, hx (n / q) j]
   · exact (congrFun heq _).symm.trans (κ.applySeq_mul_add x k j)
 
@@ -309,7 +311,7 @@ theorem IsFixedPoint.infSlice_mul_eq_expandTrunc [NeZero p] {κ : BlockSubst p q
   · rw [List.length_infSlice] at hn₁
     have hq : 0 < q := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt hn₁)
     let j : Fin q := ⟨n % q, Nat.mod_lt n hq⟩
-    have hn_eq : q * k + n = q * (k + n / q) + j.1 := by
+    have hn_eq : q * k + n = q * (k + n / q) + j.val := by
       rw [Nat.mul_add, Nat.add_assoc, Nat.div_add_mod n q]
     rw [List.getElem_infSlice, hn_eq, hx (k + n / q) j, κ.getElem_expandTrunc _ n hn₂]
     congr 1; funext i; rw [List.getElem_infSlice, Nat.mul_add, Nat.add_assoc]
@@ -383,7 +385,7 @@ theorem Intertwines.isFixedPoint_comp {κ₁ : BlockSubst p q α} {κ₂ : Block
     (hτ : κ₁.Intertwines κ₂ τ) {x : ℕ → α} (hx : κ₁.IsFixedPoint x) :
     κ₂.IsFixedPoint (τ ∘ x) := by
   rw [isFixedPoint_iff]
-  exact fun k j ↦ (congrArg τ (hx k j)).trans (hτ (fun i : Fin p ↦ x (p * k + i.1)) j)
+  exact fun k j ↦ (congrArg τ (hx k j)).trans (hτ (fun i : Fin p ↦ x (p * k + i.val)) j)
 
 /-- An intertwining map `τ : α → β` commutes with truncated finite-word expansion. -/
 theorem Intertwines.expandTrunc_map {κ₁ : BlockSubst p q α} {κ₂ : BlockSubst p q β}
@@ -401,23 +403,23 @@ consecutive sub-blocks to form a `(p * r)`-`(q * r)`-block substitution on `α`.
 def inflate (κ : BlockSubst p q α) (r : ℕ) : BlockSubst (p * r) (q * r) α where
   rule W j :=
     κ.rule
-      (fun i : Fin p ↦ W ⟨p * (j.1 / q) + i.1,
+      (fun i : Fin p ↦ W ⟨p * (j.val / q) + i.val,
         ((Nat.add_lt_add_left i.isLt _).trans_eq (Nat.mul_add_one p _).symm).trans_le
           (Nat.mul_le_mul_left p ((Nat.div_lt_iff_lt_mul
             (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))).mpr
               (Nat.mul_comm q r ▸ j.isLt)))⟩)
-      ⟨j.1 % q, Nat.mod_lt j.1 (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩
+      ⟨j.val % q, Nat.mod_lt j.val (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩
 
 /-- Definitional unfolding of `BlockSubst.inflate`. -/
 theorem inflate_def (κ : BlockSubst p q α) (r : ℕ) :
     κ.inflate r =
       ⟨fun W j ↦ κ.rule
-        (fun i : Fin p ↦ W ⟨p * (j.1 / q) + i.1,
+        (fun i : Fin p ↦ W ⟨p * (j.val / q) + i.val,
           ((Nat.add_lt_add_left i.isLt _).trans_eq (Nat.mul_add_one p _).symm).trans_le
             (Nat.mul_le_mul_left p ((Nat.div_lt_iff_lt_mul
               (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))).mpr
                 (Nat.mul_comm q r ▸ j.isLt)))⟩)
-        ⟨j.1 % q, Nat.mod_lt j.1 (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩⟩ := by
+        ⟨j.val % q, Nat.mod_lt j.val (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩⟩ := by
   rfl
 
 /-- Rule evaluation of `(κ.inflate r).rule` on a length-`(p * r)` block `W` at index `j`. -/
@@ -425,12 +427,12 @@ theorem inflate_def (κ : BlockSubst p q α) (r : ℕ) :
     (j : Fin (q * r)) :
     (κ.inflate r).rule W j =
       κ.rule
-        (fun i : Fin p ↦ W ⟨p * (j.1 / q) + i.1,
+        (fun i : Fin p ↦ W ⟨p * (j.val / q) + i.val,
           ((Nat.add_lt_add_left i.isLt _).trans_eq (Nat.mul_add_one p _).symm).trans_le
             (Nat.mul_le_mul_left p ((Nat.div_lt_iff_lt_mul
               (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))).mpr
                 (Nat.mul_comm q r ▸ j.isLt)))⟩)
-        ⟨j.1 % q, Nat.mod_lt j.1 (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩ := by
+        ⟨j.val % q, Nat.mod_lt j.val (Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt))⟩ := by
   rfl
 
 /-- Every fixed point of `κ` is also a fixed point of its `r`-fold inflation `κ.inflate r`. -/
@@ -439,13 +441,13 @@ theorem IsFixedPoint.inflate {κ : BlockSubst p q α} {x : ℕ → α} (hx : κ.
   rw [isFixedPoint_iff]
   intro k j
   have hq : 0 < q := Nat.pos_of_mul_pos_right (Nat.zero_lt_of_lt j.isLt)
-  let t : Fin q := ⟨j.1 % q, Nat.mod_lt j.1 hq⟩
-  have hj_eq : (q * r) * k + j.1 = q * (r * k + j.1 / q) + t.1 := by
+  let t : Fin q := ⟨j.val % q, Nat.mod_lt j.val hq⟩
+  have hj_eq : (q * r) * k + j.val = q * (r * k + j.val / q) + t.val := by
     calc
-      (q * r) * k + j.1 = q * (r * k) + (q * (j.1 / q) + t.1) := by
-        rw [Nat.mul_assoc, Nat.div_add_mod j.1 q]
-      _ = q * (r * k + j.1 / q) + t.1 := by rw [← Nat.add_assoc, ← Nat.mul_add]
-  rw [hj_eq, hx (r * k + j.1 / q) t, inflate_rule]
+      (q * r) * k + j.val = q * (r * k) + (q * (j.val / q) + t.val) := by
+        rw [Nat.mul_assoc, Nat.div_add_mod j.val q]
+      _ = q * (r * k + j.val / q) + t.val := by rw [← Nat.add_assoc, ← Nat.mul_add]
+  rw [hj_eq, hx (r * k + j.val / q) t, inflate_rule]
   congr 1; funext i; dsimp only; congr 1
   rw [Nat.mul_add, ← Nat.mul_assoc, Nat.add_assoc]
 
@@ -456,10 +458,10 @@ def decimate (κ : BlockSubst p q α) (r : ℕ) [NeZero r] : BlockSubst p q (Fin
   rule B j u :=
     (κ.inflate r).rule
       (fun idx : Fin (p * r) ↦
-        B ⟨idx.1 / r, (Nat.div_lt_iff_lt_mul (NeZero.pos r)).mpr idx.isLt⟩
-          ⟨idx.1 % r, Nat.mod_lt idx.1 (NeZero.pos r)⟩)
-      ⟨r * j.1 + u.1, ((Nat.add_lt_add_left u.isLt (r * j.1)).trans_eq
-        (Nat.mul_add_one r j.1).symm).trans_le
+        B ⟨idx.val / r, (Nat.div_lt_iff_lt_mul (NeZero.pos r)).mpr idx.isLt⟩
+          ⟨idx.val % r, Nat.mod_lt idx.val (NeZero.pos r)⟩)
+      ⟨r * j.val + u.val, ((Nat.add_lt_add_left u.isLt (r * j.val)).trans_eq
+        (Nat.mul_add_one r j.val).symm).trans_le
           ((Nat.mul_le_mul_left r j.isLt).trans_eq (Nat.mul_comm r q))⟩
 
 /-- Definitional unfolding of `BlockSubst.decimate`. -/
@@ -468,28 +470,28 @@ theorem decimate_def (κ : BlockSubst p q α) (r : ℕ) [NeZero r] :
       ⟨fun B j u ↦
         (κ.inflate r).rule
           (fun idx : Fin (p * r) ↦
-            B ⟨idx.1 / r, (Nat.div_lt_iff_lt_mul (NeZero.pos r)).mpr idx.isLt⟩
-              ⟨idx.1 % r, Nat.mod_lt idx.1 (NeZero.pos r)⟩)
-          ⟨r * j.1 + u.1, ((Nat.add_lt_add_left u.isLt (r * j.1)).trans_eq
-            (Nat.mul_add_one r j.1).symm).trans_le
+            B ⟨idx.val / r, (Nat.div_lt_iff_lt_mul (NeZero.pos r)).mpr idx.isLt⟩
+              ⟨idx.val % r, Nat.mod_lt idx.val (NeZero.pos r)⟩)
+          ⟨r * j.val + u.val, ((Nat.add_lt_add_left u.isLt (r * j.val)).trans_eq
+            (Nat.mul_add_one r j.val).symm).trans_le
               ((Nat.mul_le_mul_left r j.isLt).trans_eq (Nat.mul_comm r q))⟩⟩ := by rfl
 
 /-- If `x` is a fixed point of `κ`, then the `r`-block sequence `N ↦ (i ↦ x (r * N + i))` is a
 fixed point of `κ.decimate r`. -/
 theorem IsFixedPoint.decimate {κ : BlockSubst p q α} {x : ℕ → α} (hx : κ.IsFixedPoint x)
     (r : ℕ) [NeZero r] :
-    (κ.decimate r).IsFixedPoint (fun N (i : Fin r) ↦ x (r * N + i.1)) := by
+    (κ.decimate r).IsFixedPoint (fun N (i : Fin r) ↦ x (r * N + i.val)) := by
   rw [isFixedPoint_iff]
   intro k j; funext u
-  let out : Fin (q * r) := ⟨r * j.1 + u.1, ((Nat.add_lt_add_left u.isLt (r * j.1)).trans_eq
-    (Nat.mul_add_one r j.1).symm).trans_le
+  let out : Fin (q * r) := ⟨r * j.val + u.val, ((Nat.add_lt_add_left u.isLt (r * j.val)).trans_eq
+    (Nat.mul_add_one r j.val).symm).trans_le
       ((Nat.mul_le_mul_left r j.isLt).trans_eq (Nat.mul_comm r q))⟩
-  have hlhs : r * (q * k + j.1) + u.1 = (q * r) * k + out.1 := by
+  have hlhs : r * (q * k + j.val) + u.val = (q * r) * k + out.val := by
     dsimp only [out]
     rw [Nat.mul_add, Nat.add_assoc, ← Nat.mul_assoc, Nat.mul_comm r q]
   rw [hlhs, (hx.inflate r) k out, decimate_def]
   dsimp only; congr 1; funext idx; congr 1
-  have hdiv : r * (idx.1 / r) + idx.1 % r = idx.1 := Nat.div_add_mod idx.1 r
+  have hdiv : r * (idx.val / r) + idx.val % r = idx.val := Nat.div_add_mod idx.val r
   have hmul : (p * r) * k = r * (p * k) := by rw [Nat.mul_comm p r, Nat.mul_assoc]
   conv_lhs => rw [hmul, ← hdiv, ← Nat.add_assoc, ← Nat.mul_add]
 
@@ -510,19 +512,19 @@ theorem IsFixedPoint.eq_of_lt_of_infPrefix_eq {κ : BlockSubst p q α} {z₁ z�
       exact h1
     · let k := n / q
       let j : Fin q := ⟨n % q, Nat.mod_lt n hq⟩
-      have hdiv : q * k + j.1 = n := Nat.div_add_mod n q
+      have hdiv : q * k + j.val = n := Nat.div_add_mod n q
       have hp_le_k : p ≤ k := by
         rw [← Nat.mul_div_cancel p hq]
         exact Nat.div_le_div_right (Nat.le_of_not_lt hlt)
       rw [← hdiv, hz₁ k j, hz₂ k j]
       congr 1; funext i
-      refine ih (p * k + i.1) ?_
+      refine ih (p * k + i.val) ?_
       calc
-        p * k + i.1 < p * k + p := Nat.add_lt_add_left i.isLt (p * k)
+        p * k + i.val < p * k + p := Nat.add_lt_add_left i.isLt (p * k)
         _ ≤ p * k + k := Nat.add_le_add_left hp_le_k (p * k)
         _ = (p + 1) * k := (Nat.add_one_mul p k).symm
         _ ≤ q * k := Nat.mul_le_mul_right k hpq
-        _ ≤ q * k + j.1 := Nat.le_add_right _ _
+        _ ≤ q * k + j.val := Nat.le_add_right _ _
         _ = n := hdiv
 end IntertwinesInflateDecimate
 end BlockSubst
@@ -602,7 +604,7 @@ theorem BlockSubst.IsFixedPoint.exists_fintype_blockSubst_coding_mul {p q : ℕ}
       κ'.IsFixedPoint z ∧ ∀ n, x (r * n) = τ (z n) := by
   have := Fintype.ofFinite α
   have : NeZero r := ⟨hr.ne'⟩
-  exact ⟨Fin r → α, inferInstance, κ.decimate r, fun N i ↦ x (r * N + i.1), fun b ↦ b ⟨0, hr⟩,
+  exact ⟨Fin r → α, inferInstance, κ.decimate r, fun N i ↦ x (r * N + i.val), fun b ↦ b ⟨0, hr⟩,
     hx.decimate r, fun _ ↦ by simp only [Nat.add_zero]⟩
 
 /-- For `p < q` and any countable alphabet `α`, the set of sequences `y : ℕ → α` satisfying
@@ -615,19 +617,20 @@ theorem countable_setOf_isBlockSubstCoding {p q : ℕ} {α : Type u} [Countable 
     ext y; simp only [Set.mem_ofPred_eq, isBlockSubstCoding_iff, Set.mem_iUnion, S]
   rw [hS]; refine Set.countable_iUnion fun m ↦ ?_; classical
   let φ : S m → ((Fin p → Fin m) → Fin q → Fin m) × (Fin (p * q) → Fin m) × (Fin m → α) :=
-    fun s ↦ (s.2.choose.rule, fun idx ↦ s.2.choose_spec.choose idx.1,
-      s.2.choose_spec.choose_spec.choose)
+    fun s ↦ (s.property.choose.rule, fun idx ↦ s.property.choose_spec.choose idx.val,
+      s.property.choose_spec.choose_spec.choose)
   refine Function.Injective.countable (f := φ) fun s₁ s₂ heq ↦ ?_
-  have h₁ := s₁.2.choose_spec.choose_spec.choose_spec
-  have h₂ := s₂.2.choose_spec.choose_spec.choose_spec
-  have hκ : s₁.2.choose = s₂.2.choose := BlockSubst.ext (congrArg Prod.fst heq)
-  have hpref : List.infPrefix s₁.2.choose_spec.choose (p * q) =
-      List.infPrefix s₂.2.choose_spec.choose (p * q) := by
+  have h₁ := s₁.property.choose_spec.choose_spec.choose_spec
+  have h₂ := s₂.property.choose_spec.choose_spec.choose_spec
+  have hκ : s₁.property.choose = s₂.property.choose := BlockSubst.ext (congrArg Prod.fst heq)
+  have hpref : List.infPrefix s₁.property.choose_spec.choose (p * q) =
+      List.infPrefix s₂.property.choose_spec.choose (p * q) := by
     refine List.ext_getElem (by simp only [List.length_infPrefix]) fun i hi₁ _ ↦ ?_
     rw [List.length_infPrefix] at hi₁; simp only [List.getElem_infPrefix]
     exact congrFun (congrArg (Prod.fst ∘ Prod.snd) heq) ⟨i, hi₁⟩
   have hz := BlockSubst.IsFixedPoint.eq_of_lt_of_infPrefix_eq hpq (hκ ▸ h₁.1) h₂.1 hpref
-  have hτ : s₁.2.choose_spec.choose_spec.choose = s₂.2.choose_spec.choose_spec.choose :=
+  have hτ : s₁.property.choose_spec.choose_spec.choose =
+      s₂.property.choose_spec.choose_spec.choose :=
     congrArg (Prod.snd ∘ Prod.snd) heq
   exact Subtype.ext (funext fun n ↦ by rw [h₁.2 n, h₂.2 n, hτ, hz])
 

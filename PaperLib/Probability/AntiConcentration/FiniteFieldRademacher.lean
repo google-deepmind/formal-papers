@@ -36,6 +36,11 @@ bound).
   `ProbabilityTheory.exists_rademacherSum_zmod_violates_of_zero_coeff`,
   `ProbabilityTheory.exists_rademacherSum_zmod_violates_of_card_gt`:
   joint non-vacuity and sharpness witnesses for `1 ≤ I.card`, `v i ≠ 0`, and `I.card ≤ q`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ private noncomputable def zmodChar (q : ℕ) (t : ZMod q) : ℂ :=
 
 private lemma zmodUnitRoot_pow_self {q : ℕ} (hq : q ≠ 0) : (zmodUnitRoot q) ^ q = 1 := by
   have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq
-  rw [zmodUnitRoot, ← Complex.exp_nat_mul,
+  rw [zmodUnitRoot, ← Complex.exp_natCast_mul,
     show (q : ℂ) * (2 * Real.pi * Complex.I / (q : ℂ)) = 2 * Real.pi * Complex.I by field_simp]
   exact Complex.exp_two_pi_mul_I
 
@@ -99,7 +104,7 @@ private lemma zmodChar_neg {q : ℕ} (hq : q ≠ 0) (a : ZMod q) :
 
 private lemma zmodChar_eq_cexp (q : ℕ) (t : ZMod q) :
     zmodChar q t = Complex.exp (2 * Real.pi * (t.val : ℂ) / (q : ℂ) * Complex.I) := by
-  rw [zmodChar, zmodUnitRoot, ← Complex.exp_nat_mul]; congr 1; ring
+  rw [zmodChar, zmodUnitRoot, ← Complex.exp_natCast_mul]; congr 1; ring
 
 private lemma norm_zmodChar (q : ℕ) (t : ZMod q) : ‖zmodChar q t‖ = 1 := by
   rw [zmodChar_eq_cexp, show (2 * Real.pi * (t.val : ℂ) / (q : ℂ)) * Complex.I =
@@ -424,7 +429,7 @@ private lemma sum_Icc_cos_pi_pow_le {q n : ℕ} (hq : 2 < q) (hn1 : 1 ≤ n) (hn
       have ht_pos : 0 < t := by positivity
       have hpow : (Real.cos (Real.pi * ((m : ℝ) / q))) ^ n ≤ Real.exp (-t) := by
         refine (pow_le_pow_left₀ hcos_nonneg hcos_exp n).trans_eq ?_
-        rw [← Real.exp_nat_mul]; congr 1; simp only [t]; ring
+        rw [← exp_natCast_mul]; congr 1; simp only [t]; ring
       have hexp_inv : Real.exp (-t) ≤ 1 / t := by
         rw [Real.exp_neg, le_div_iff₀ ht_pos]
         exact (mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp t])
@@ -482,7 +487,7 @@ theorem card_filter_rademacherSum_zmod_le {α : Type*} [DecidableEq α]
           exact Finset.sum_le_sum fun ξ _ ↦ prod_abs_cos_le_avg_pow q I hI_pos v ξ
       _ ≤ (1 / (I.card : ℝ)) * ∑ _i : I, 2 * ((5 / 2 : ℝ) * ((q : ℝ) / Real.sqrt I.card)) := by
           gcongr with i _
-          rw [sum_erase_zero_abs_cos_pow_eq hq_odd (hv i.1 i.2) I.card]
+          rw [sum_erase_zero_abs_cos_pow_eq hq_odd (hv i.val i.property) I.card]
           gcongr; exact sum_Icc_cos_pi_pow_le hq_gt_two hI_pos hI_le
       _ = 5 * (q : ℝ) / Real.sqrt I.card := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]; field_simp

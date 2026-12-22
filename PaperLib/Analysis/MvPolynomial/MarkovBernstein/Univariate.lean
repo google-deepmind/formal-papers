@@ -194,19 +194,19 @@ private def rieszCircleNode (d j : ℕ) : ℂ := exp (I * rieszNode d j)
 private lemma rieszCircleNode_pow_two_mul {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
     rieszCircleNode d j ^ (2 * d) = -1 := by
   have hd0 : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [rieszCircleNode, ← exp_nat_mul, rieszNode]; push_cast
+  rw [rieszCircleNode, ← exp_natCast_mul, rieszNode]; push_cast
   rw [show 2 * (d : ℂ) * (I * ((2 * (j : ℂ) + 1) * ↑Real.pi / (2 * ↑d))) =
     ↑(2 * j) * (↑Real.pi * I) + ↑Real.pi * I by push_cast; field_simp [hd0],
-    exp_add, exp_nat_mul, exp_pi_mul_I]
+    exp_add, exp_natCast_mul, exp_pi_mul_I]
   simp [pow_mul]
 
 private lemma rieszCircleNode_pow {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
     rieszCircleNode d j ^ d = I * (-1 : ℂ) ^ j := by
   have hd0 : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [rieszCircleNode, ← exp_nat_mul, rieszNode]; push_cast
+  rw [rieszCircleNode, ← exp_natCast_mul, rieszNode]; push_cast
   rw [show (d : ℂ) * (I * ((2 * (j : ℂ) + 1) * ↑Real.pi / (2 * ↑d))) =
     (j : ℂ) * (↑Real.pi * I) + ↑(Real.pi / 2) * I by push_cast; field_simp [hd0],
-    exp_add, exp_nat_mul, exp_pi_mul_I, exp_ofReal_mul_I]
+    exp_add, exp_natCast_mul, exp_pi_mul_I, exp_ofReal_mul_I]
   simp [Real.cos_pi_div_two, Real.sin_pi_div_two, mul_comm]
 
 private lemma rieszCircleNode_ne_one {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
@@ -246,7 +246,7 @@ private lemma one_sub_rieszCircleNode_sq (d j : ℕ) :
       -4 * rieszCircleNode d j * (Real.sin (rieszNode d j / 2) : ℂ) ^ 2 := by
   let φ : ℝ := rieszNode d j / 2
   have hzeta : rieszCircleNode d j = exp (I * φ) ^ 2 := by
-    rw [rieszCircleNode, show rieszNode d j = 2 * φ by ring, ← exp_nat_mul]
+    rw [rieszCircleNode, show rieszNode d j = 2 * φ by ring, ← exp_natCast_mul]
     congr 1; push_cast; ring
   rw [hzeta, ofReal_sin, sin, show -(φ : ℂ) * I = -(I * φ) by ring,
     show (φ : ℂ) * I = I * φ by ring, exp_neg]
@@ -367,7 +367,7 @@ theorem rieszInterp_deriv_zero {d : ℕ} (hd : 1 ≤ d) {f : ℝ → ℂ} (hf : 
       Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
     refine sum_congr rfl fun k hk ↦ ?_
     have hkd := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    rw [← exp_nat_mul, ← exp_nat_mul, cos, sin,
+    rw [← exp_natCast_mul, ← exp_natCast_mul, cos, sin,
       show ↑(d + k) * (I * ↑t) = I * ↑d * ↑t + ↑k * ↑t * I by push_cast; ring,
       show ↑(d - k) * (I * ↑t) = I * ↑d * ↑t + -↑k * ↑t * I by rw [Nat.cast_sub hkd]; ring,
       exp_add, exp_add, show -((k : ℂ) * ↑t) * I = -↑k * ↑t * I by ring]
@@ -385,7 +385,7 @@ theorem rieszInterp_deriv_zero {d : ℕ} (hd : 1 ≤ d) {f : ℝ → ℂ} (hf : 
   refine sum_congr rfl fun j _ ↦ ?_
   have hval : A.eval (rieszCircleNode d j) = I * (-1 : ℂ) ^ j * f (rieszNode d j) := by
     rw [← rieszCircleNode_pow hd j]; dsimp only [rieszCircleNode]
-    rw [← heq (rieszNode d j), ← exp_nat_mul]; congr 2; ring
+    rw [← heq (rieszNode d j), ← exp_natCast_mul]; congr 2; ring
   rw [hval, show -I * (I * (-1 : ℂ) ^ j * f (rieszNode d j) /
       (4 * (d : ℂ) * (Real.sin (rieszNode d j / 2) : ℂ) ^ 2)) =
     (-I * I) * ((-1 : ℂ) ^ j / (4 * (d : ℂ) * (Real.sin (rieszNode d j / 2) : ℂ) ^ 2)) *

@@ -386,20 +386,20 @@ theorem planarBottleneckDist_yAxisPoint_eq_bijection [Fintype ι] {a b : ι → 
   let eNone : {i : ι // ¬(m i).isSome} ≃ {j : ι // ¬(m.symm j).isSome} :=
     Fintype.equivOfCardEq hcard
   let σ : Equiv.Perm ι :=
-    { toFun := fun i ↦ if hi : (m i).isSome then (eSome ⟨i, hi⟩).1 else (eNone ⟨i, hi⟩).1
+    { toFun := fun i ↦ if hi : (m i).isSome then (eSome ⟨i, hi⟩).val else (eNone ⟨i, hi⟩).val
       invFun := fun j ↦
-        if hj : (m.symm j).isSome then (eSome.symm ⟨j, hj⟩).1 else (eNone.symm ⟨j, hj⟩).1
+        if hj : (m.symm j).isSome then (eSome.symm ⟨j, hj⟩).val else (eNone.symm ⟨j, hj⟩).val
       left_inv := fun i ↦ by
         by_cases hi : (m i).isSome
-        · have hj : (m.symm (eSome ⟨i, hi⟩).1).isSome := (eSome ⟨i, hi⟩).2
+        · have hj : (m.symm (eSome ⟨i, hi⟩).val).isSome := (eSome ⟨i, hi⟩).property
           simp [hi, hj]
-        · have hj : ¬(m.symm (eNone ⟨i, hi⟩).1).isSome := (eNone ⟨i, hi⟩).2
+        · have hj : ¬(m.symm (eNone ⟨i, hi⟩).val).isSome := (eNone ⟨i, hi⟩).property
           simp [hi, hj]
       right_inv := fun j ↦ by
         by_cases hj : (m.symm j).isSome
-        · have hi : (m (eSome.symm ⟨j, hj⟩).1).isSome := (eSome.symm ⟨j, hj⟩).2
+        · have hi : (m (eSome.symm ⟨j, hj⟩).val).isSome := (eSome.symm ⟨j, hj⟩).property
           simp [hj, hi]
-        · have hi : ¬(m (eNone.symm ⟨j, hj⟩).1).isSome := (eNone.symm ⟨j, hj⟩).2
+        · have hi : ¬(m (eNone.symm ⟨j, hj⟩).val).isSome := (eNone.symm ⟨j, hj⟩).property
           simp [hj, hi] }
   refine (bijectionBottleneckDist_le_bijectionMatchingCost _ _ _ σ).trans ?_
   refine bijectionMatchingCost_le (planarMatchingCost_nonneg _ _ m) fun i ↦ ?_
@@ -408,9 +408,9 @@ theorem planarBottleneckDist_yAxisPoint_eq_bijection [Fintype ι] {a b : ι → 
     have hmi : m i = some (σ i) := by rw [hσ]; exact (Option.some_get hi).symm
     have hL := planarMatchingLeftCost_le_planarMatchingCost (yAxisPoint ∘ a) (yAxisPoint ∘ b) m i
     rwa [planarMatchingLeftCost_of_eq_some _ _ _ hmi] at hL
-  · have hσ : σ i = (eNone ⟨i, hi⟩).1 := dite_eq_right hi
+  · have hσ : σ i = (eNone ⟨i, hi⟩).val := dite_eq_right hi
     have hmi : m i = none := by rcases h : m i with _ | j <;> [rfl; exact absurd (by simp [h]) hi]
-    have hmj_not : ¬(m.symm (σ i)).isSome := hσ ▸ (eNone ⟨i, hi⟩).2
+    have hmj_not : ¬(m.symm (σ i)).isSome := hσ ▸ (eNone ⟨i, hi⟩).property
     have hmj : m.symm (σ i) = none := by
       rcases h : m.symm (σ i) with _ | i' <;> [rfl; exact absurd (by simp [h]) hmj_not]
     have hL := planarMatchingLeftCost_le_planarMatchingCost (yAxisPoint ∘ a) (yAxisPoint ∘ b) m i

@@ -7,7 +7,8 @@ import TauCeti.KnotTheory.BraidWord.Stabilization
 import TauCeti.KnotTheory.Markov.Skein
 import TauCeti.KnotTheory.Markov.TristramLevine
 
-import all TauCeti.KnotTheory.Markov.Basic
+import TauCeti.KnotTheory.Jimbo.ReducedTrace
+import TauCeti.KnotTheory.Markov.Basic
 
 /-!
 # Closed Braids, Mirroring, Reversal, and the Jones Polynomial
@@ -61,10 +62,10 @@ and reversal symmetries.
 
 ## Source correspondence
 
-- `\label{sec:closed_braid_jones_polynomial}`:
+-
   `TauCeti.BraidGroup.mirror`, `TauCeti.BraidGroup.reverse`, `TauCeti.MarkovBraid.jonesPolynomial`,
   `TauCeti.jonesBraidInvariant`.
-- `\label{def:braid_mirror_reverse_and_jones_polynomial}`:
+-
   `TauCeti.BraidGroup.mirror`, `TauCeti.BraidGroup.mirror_def`, `TauCeti.BraidGroup.mirrorEquiv`,
   `TauCeti.BraidGroup.reverseOp`, `TauCeti.BraidGroup.reverseOp_def`,
   `TauCeti.BraidGroup.reverse`, `TauCeti.BraidGroup.reverse_def`,
@@ -76,7 +77,7 @@ and reversal symmetries.
   `TauCeti.MarkovBraid.isAmphicheiral_mirror_iff`,
   `TauCeti.MarkovBraid.jonesPolynomial`, `TauCeti.MarkovBraid.jonesPolynomial_def`,
   `TauCeti.jonesBraidInvariant`, `TauCeti.jonesBraidInvariant_def`.
-- `\label{lem:braid_mirror_reverse_involutive_and_closure}`:
+-
   `TauCeti.BraidGroup.mirror_sigma`, `TauCeti.BraidGroup.mirror_mirror`,
   `TauCeti.BraidGroup.mirror_involutive`, `TauCeti.BraidGroup.exponentSum_mirror`,
   `TauCeti.BraidGroup.permHom_mirror`, `TauCeti.BraidGroup.mirror_strandIncl`,
@@ -93,7 +94,7 @@ and reversal symmetries.
   `TauCeti.MarkovBraid.componentCount_strandIncl`, `TauCeti.MarkovBraid.componentCount_pos`,
   `TauCeti.IsMarkovMove.mirror`, `TauCeti.MarkovEquiv.mirror`, `TauCeti.markovEquiv_mirror_iff`,
   `TauCeti.MarkovEquiv.reverse`, `TauCeti.markovEquiv_reverse_iff`.
-- `\label{thm:braid_jones_polynomial_skein_and_symmetries}`:
+-
   `TauCeti.MarkovBraid.jonesPolynomial_eq_of_toBraid_eq`,
   `TauCeti.MarkovBraid.jonesPolynomial_mk`, `TauCeti.IsMarkovMove.jonesPolynomial_eq`,
   `TauCeti.MarkovEquiv.jonesPolynomial_eq`, `TauCeti.jonesBraidInvariant_mk`,
@@ -383,8 +384,8 @@ private abbrev mirrorCross (w : BraidWord n) : Fin w.length ≃ Fin w.mirror.len
   finCongr (length_mirror w).symm
 
 private theorem getElem_mirror (w : BraidWord n) (j : Fin w.length) :
-    w.mirror[(mirrorCross w j).1] = (w[j.1].1, -w[j.1].2) := by
-  have hval : (mirrorCross w j).1 = j.1 := rfl
+    w.mirror[(mirrorCross w j).val] = (w[j.val].1, -w[j.val].2) := by
+  have hval : (mirrorCross w j).val = j.val := rfl
   simp only [hval, mirror_def, List.getElem_map]
 
 private theorem crossingsAt_mirror (w : BraidWord n) (p : Fin n) :
@@ -459,7 +460,7 @@ theorem closure_mirror (w : BraidWord n) :
       simp only [overPair_closure, getElem_mirror, OrientedPDCode.relabel_toPDCode,
         PDCode.relabel_overPair, Equiv.symm_apply_apply, OrientedPDCode.mirror_toPDCode,
         PDCode.mirror_overPair]
-      rcases Int.units_eq_one_or w[j.1].2 with h | h <;> simp [h]
+      rcases Int.units_eq_one_or w[j.val].2 with h | h <;> simp [h]
   · funext h
     obtain ⟨⟨j, s⟩, rfl⟩ := (crossingSlotEquiv _).surjective h
     rw [orientation_closure, OrientedPDCode.relabel_orientation, crossingBlockEquiv_symm,
@@ -552,8 +553,63 @@ theorem reverse_mirror (β : MarkovBraid) : β.mirror.reverse = β.reverse.mirro
 /-- The closure component count of a Markov braid equals the orbit count of its underlying strand
 permutation. -/
 theorem componentCount_eq_orbitCount (β : MarkovBraid) :
-    β.componentCount = orbitCount (permHom (β.predStrands + 1) β.braid) :=
-  (rfl)
+    β.componentCount = orbitCount (permHom (β.predStrands + 1) β.braid) := by
+  classical
+  let π := permHom (β.predStrands + 1) β.braid
+  have heval := β.eval₂_jimboReducedLaurent_mul_sum (R := ℤ) 2 (1 : ℤˣ)
+  rw [β.eval₂_jimboReducedLaurent_one (R := ℤ) 2] at heval
+  have hsum_w : (∑ a : Fin 2, TauCeti.KnotTheory.jimboWeight (1 : ℤˣ) a : ℤ) = 2 := by
+    simp [TauCeti.KnotTheory.jimboWeight_one]
+  have hpos : 0 < β.componentCount := componentCount_pos β
+  have hlhs : ((2 : ℕ) : ℤ) ^ (β.componentCount - 1) * 2 = (2 : ℤ) ^ β.componentCount := by
+    rw [Nat.cast_ofNat, ← pow_succ, Nat.sub_add_cancel hpos]
+  rw [hsum_w, hlhs, jimboTrace_def, one_pow, one_zpow, Units.val_one, one_mul,
+    TauCeti.KnotTheory.jimboWeightedTrace_eq_sum] at heval
+  have hrhs :
+      (∑ w : Fin (β.predStrands + 1) → Fin 2,
+          (TauCeti.KnotTheory.jimbo (Fin 2) (1 : ℤˣ) β.braid :
+            Module.End ℤ ((Fin (β.predStrands + 1) → Fin 2) →₀ ℤ))
+              (Finsupp.single w 1) w *
+            ∏ i, TauCeti.KnotTheory.jimboWeight (1 : ℤˣ) (w i)) =
+        ((Finset.univ.filter fun w : Fin (β.predStrands + 1) → Fin 2 ↦
+          w ∘ ⇑π⁻¹ = w).card : ℤ) := by
+    rw [Finset.card_filter, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    rw [TauCeti.KnotTheory.jimbo_one_apply_single]
+    simp only [TauCeti.KnotTheory.jimboWeight_one, Finset.prod_const_one, mul_one,
+      Finsupp.single_apply, eq_comm (a := w)]
+    dsimp only [π]
+    split_ifs <;> simp
+  let e : (Quotient (Equiv.Perm.SameCycle.setoid π) → Fin 2) ≃
+      {w : Fin (β.predStrands + 1) → Fin 2 // w ∘ ⇑π⁻¹ = w} :=
+    { toFun := fun f ↦ ⟨f ∘ Quotient.mk _, by
+        funext x
+        exact congrArg f (Quotient.sound ⟨1, by simp⟩)⟩
+      invFun := fun w ↦ Quotient.lift w.val fun x y hxy ↦ by
+        have hstep (z : Fin (β.predStrands + 1)) : w.val (π z) = w.val z := by
+          simpa using (congrFun w.property (π z)).symm
+        have hzpow (k : ℤ) : ∀ z, w.val ((π ^ k) z) = w.val z := by
+          induction k using Int.induction_on with
+          | zero => intro z; simp
+          | succ k ih => intro z; rw [zpow_add, zpow_one, Equiv.Perm.mul_apply, ih (π z), hstep]
+          | pred k ih =>
+            intro z
+            have hinv : w.val (π⁻¹ z) = w.val z := congrFun w.property z
+            rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Equiv.Perm.mul_apply, ih (π⁻¹ z), hinv]
+        obtain ⟨k, rfl⟩ := hxy
+        exact (hzpow k x).symm
+      left_inv := fun f ↦ by funext q; induction q using Quotient.ind; rfl
+      right_inv := fun w ↦ by ext x; rfl }
+  have hcard :
+      (Finset.univ.filter fun w : Fin (β.predStrands + 1) → Fin 2 ↦ w ∘ ⇑π⁻¹ = w).card =
+        2 ^ orbitCount π := by
+    rw [Finset.card_filter, Finset.sum_boole, Nat.cast_id, ← Fintype.card_subtype,
+      Fintype.card_congr e.symm, Fintype.card_fun, Fintype.card_fin, orbitCount_def,
+      Nat.card_eq_fintype_card]
+  rw [hrhs, hcard] at heval
+  have heq : ((2 ^ β.componentCount : ℕ) : ℤ) = ((2 ^ orbitCount π : ℕ) : ℤ) := by
+    simpa using heval
+  exact Nat.pow_right_injective (by decide : 1 < 2) (Int.ofNat.inj heq)
 
 /-- The closure component count of a Markov braid equals the cardinality of `β.Components`. -/
 theorem componentCount_eq_card_components (β : MarkovBraid) :
@@ -575,23 +631,6 @@ theorem componentCount_reverse (β : MarkovBraid) :
   rcases β with ⟨n, b⟩
   rw [reverse_mk, componentCount_eq_orbitCount, componentCount_eq_orbitCount]
   simp
-
-/-- Adjoining an uncrossed top strand adds one isolated component to the closure. -/
-@[simp]
-theorem componentCount_strandIncl {n : ℕ} (b : BraidGroup (n + 1)) :
-    componentCount ⟨n + 1, strandIncl b⟩ = componentCount ⟨n, b⟩ + 1 := by
-  rw [componentCount_eq_orbitCount, componentCount_eq_orbitCount]
-  exact (orbitCount_add_one_eq_of_semiconj
-    (f := (Fin.castSucc : Fin (n + 1) → Fin (n + 2))) (p := Fin.last (n + 1))
-    (σ := permHom (n + 1) b) (τ := permHom (n + 2) (strandIncl b))
-    (Fin.castSucc_injective _) (fun i ↦ (Fin.castSucc_lt_last i).ne)
-    (fun _ hy ↦ Fin.eq_castSucc_of_ne_last hy)
-    fun i ↦ (permHom_strandIncl_castSucc b i).symm).symm
-
-/-- Every Markov braid has at least one closure component. -/
-theorem componentCount_pos (β : MarkovBraid) : 0 < β.componentCount := by
-  rw [componentCount_eq_orbitCount]
-  exact Equiv.Perm.orbitCount_pos _
 
 end MarkovBraid
 

@@ -27,6 +27,12 @@ dimension `d ≥ 1` with fractional order `s > 0` (`s ∈ (0, 1)` in application
    with `IsNFunction` and `IsGenNFunction` stability (concavity of the inverse conjugate via
    `AntitoneOn.concaveOn_of_deriv` and convexity of epigraph via `convexOn_of_convex_epigraph`,
    without requiring scaling hypotheses).
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -719,11 +725,11 @@ private lemma measurable_intervalIntegral_of_continuousOn_Ioi {X : Type*} [Measu
     (hmeas : ∀ τ ∈ Ioi (0 : ℝ), Measurable fun x ↦ f x τ)
     (hcont : ∀ x, ContinuousOn (f x) (Ioi 0)) :
     Measurable fun x ↦ ∫ τ in a..b, f x τ := by
-  let u : Ioi (0 : ℝ) → X → ℝ := fun τ x ↦ f x τ.1
+  let u : Ioi (0 : ℝ) → X → ℝ := fun τ x ↦ f x τ.val
   have hu_meas : Measurable (Function.uncurry u) :=
     measurable_uncurry_of_continuous_of_measurable
       (fun x ↦ continuousOn_iff_continuous_domRestrict.1 (hcont x))
-      (fun τ ↦ hmeas τ.1 τ.2)
+      (fun τ ↦ hmeas τ.val τ.property)
   let κ : ℝ → Ioi (0 : ℝ) := fun τ ↦
     ⟨if 0 < τ then τ else 1, by split_ifs with hτ <;> [exact hτ; exact zero_lt_one]⟩
   have hκ : Measurable κ :=

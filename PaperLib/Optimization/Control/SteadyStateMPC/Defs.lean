@@ -65,6 +65,12 @@ Model Predictive Control (MPC) on canonical `Matrix` carriers over $\mathbb{R}$:
   `SteadyStateMPC.isOptimal_steady_state`.
 - `SteadyStateMPC.exampleTrackingPlant`, `SteadyStateMPC.isWellPosed_exampleTrackingPlant`,
   `SteadyStateMPC.isOptimal_exampleTrackingPlant_steady_state`.
+
+## References
+
+* Mohsen Amiri, Mehdi Hosseinzadeh, *Closed-Loop Model Identification and MPC-based Navigation
+  of Quadcopters: A Case Study of Parrot Bebop 2*, arXiv:2404.07267 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

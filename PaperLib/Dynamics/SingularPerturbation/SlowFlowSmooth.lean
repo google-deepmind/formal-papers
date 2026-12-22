@@ -26,7 +26,7 @@ Zero-generator Duhamel slow integration (`Dynamics.zeroConstCLM`, `Dynamics.zero
 $C^{m+1}$ scale-of-Banach-spaces smoothness (`Dynamics.contDiff_modifiedSlowFast_evalZero`), and
 `[Nontrivial]` witnesses (`Dynamics.exists_nontrivial_contDiff_modifiedSlowFast_witness`,
 `Dynamics.not_exists_expWeightedZero_of_const_drift_of_nontrivial`)
-(`\label{lem:sp-sfs-duhamel}`, `\label{thm:sp-sfs-bootstrap}`, `\label{prop:sp-sfs-witnesses}`).
+.
 -/
 
 @[expose] public section
@@ -365,7 +365,7 @@ private lemma contDiff_stage_of_varSmooth
               (pow_pos (by norm_num) (j + 1))) (hη_min.trans_le (hst_min j))
             let α_r : Fin (4 * 2 ^ (j - 1)) → ℝ := fun i ↦ ((i : ℝ) + 1) * step_w
             have hα_le_next : ∀ i : Fin (4 * 2 ^ (j - 1)), α_r i ≤ η_st (j + 1) := fun i ↦ by
-              have hi_le : (i : ℝ) + 1 ≤ (4 * 2 ^ (j - 1) : ℝ) := by exact_mod_cast i.2
+              have hi_le : (i : ℝ) + 1 ≤ (4 * 2 ^ (j - 1) : ℝ) := by exact_mod_cast i.isLt
               have hprod_le : (4 * 2 ^ (j - 1) : ℝ) * (4 * (4 : ℝ) ^ (j + 1)) ≤ M_ratio := by
                 have h1 : (4 * 2 ^ (j - 1) : ℝ) * (4 * (4 : ℝ) ^ (j + 1)) = 32 * (8 : ℝ) ^ j := by
                   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hj_pos

@@ -415,7 +415,7 @@ variable (Γ) in
 def homEquiv (L : Type*) [BLAlgebra L] :
     BLHom (LindenbaumAlgebra Γ) L ≃ {v : P → L // ∀ ψ ∈ Γ, evalBL v ψ = 1} where
   toFun f := ⟨fun p ↦ f (mk Γ (.atom p)), fun _ hψ ↦ evalBL_hom_mk_atom_eq_one f hψ⟩
-  invFun v := lift v.1 v.2
+  invFun v := lift v.val v.property
   left_inv f := (eq_lift_hom (fun p ↦ f (mk Γ (.atom p)))
     (fun _ hψ ↦ evalBL_hom_mk_atom_eq_one f hψ) f fun _ ↦ rfl).symm
   right_inv _ := Subtype.ext (funext fun _ ↦ rfl)
@@ -425,7 +425,7 @@ variable (Γ) in
 lemma homEquiv_def (L : Type*) [BLAlgebra L] :
     homEquiv Γ L =
       ⟨fun f ↦ ⟨fun p ↦ f (mk Γ (.atom p)), fun _ hψ ↦ evalBL_hom_mk_atom_eq_one f hψ⟩,
-        fun v ↦ lift v.1 v.2,
+        fun v ↦ lift v.val v.property,
         fun f ↦ (eq_lift_hom (fun p ↦ f (mk Γ (.atom p)))
           (fun _ hψ ↦ evalBL_hom_mk_atom_eq_one f hψ) f fun _ ↦ rfl).symm,
         fun _ ↦ Subtype.ext (funext fun _ ↦ rfl)⟩ := rfl
@@ -434,12 +434,12 @@ lemma homEquiv_def (L : Type*) [BLAlgebra L] :
 `f (mk Γ (atom p))`. -/
 @[simp, grind =] lemma homEquiv_apply {L : Type*} [BLAlgebra L]
     (f : BLHom (LindenbaumAlgebra Γ) L) (p : P) :
-    (homEquiv Γ L f).1 p = f (mk Γ (.atom p)) := rfl
+    (homEquiv Γ L f).val p = f (mk Γ (.atom p)) := rfl
 
 /-- Evaluating the inverse of `LindenbaumAlgebra.homEquiv` applies `LindenbaumAlgebra.lift`. -/
 @[simp, grind =] lemma homEquiv_symm_apply {L : Type*} [BLAlgebra L]
     (v : {v : P → L // ∀ ψ ∈ Γ, evalBL v ψ = 1}) :
-    (homEquiv Γ L).symm v = lift v.1 v.2 := rfl
+    (homEquiv Γ L).symm v = lift v.val v.property := rfl
 
 /-- Non-vacuity witness: whenever `P` is nonempty and `L` is a nontrivial BL-algebra, the space of
 BL-algebra homomorphisms `BLHom (LindenbaumAlgebra ∅) L` is nontrivial. -/

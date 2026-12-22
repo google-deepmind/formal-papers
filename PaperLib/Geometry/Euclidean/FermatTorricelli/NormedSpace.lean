@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Module.Ray
 import Mathlib.Data.Fin.Rev
 import TauCeti.Analysis.Normed.Module.Annihilator
 
@@ -69,6 +70,11 @@ finite subset $A \subseteq X$:
   `PaperLib.NormedSpace.fermatTorricelliSet_inter_line_even_collinear`,
   `PaperLib.NormedSpace.fermatTorricelliSet_even_collinear_of_strictConvexSpace`,
   `PaperLib.NormedSpace.exists_not_fermatTorricelliSet_eq_segment_fin_two`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,7 +705,7 @@ theorem mem_fermatTorricelliFinset_iff_exists_norming {A : Finset X} {x₀ : X} 
     x₀ ∈ fermatTorricelliFinset A ↔
       ∃ φ : X → StrongDual ℝ X,
         (∀ a ∈ A, IsNormingFunctional (φ a) (a - x₀)) ∧ ∑ a ∈ A, φ a = 0 := by
-  have hne : ∀ a : A, x₀ ≠ (a : X) := fun a h ↦ hx₀ (h ▸ a.2)
+  have hne : ∀ a : A, x₀ ≠ (a : X) := fun a h ↦ hx₀ (h ▸ a.property)
   rw [fermatTorricelliFinset_def, mem_fermatTorricelliSet_iff_exists_norming hne]
   constructor
   · rintro ⟨ψ, hψ, hsum⟩; classical
@@ -707,7 +713,8 @@ theorem mem_fermatTorricelliFinset_iff_exists_norming {A : Finset X} {x₀ : X} 
       ?_⟩
     rw [← Finset.sum_attach A]; simpa [Finset.univ_eq_attach] using hsum
   · rintro ⟨φ, hφ, hsum⟩
-    exact ⟨fun a ↦ φ a, fun a ↦ hφ a a.2, by simpa [Finset.univ_eq_attach, Finset.sum_attach]⟩
+    exact ⟨fun a ↦ φ a, fun a ↦ hφ a a.property, by simpa [Finset.univ_eq_attach,
+      Finset.sum_attach]⟩
 
 /-- **Durier--Michelot Cone-Locus Theorem**: in any real normed space `X`, if
 `x₀ ∈ fermatTorricelliSet p` and `φ : ι → StrongDual ℝ X` norms `p i - x₀` for each `i` with
@@ -757,7 +764,7 @@ theorem fermatTorricelliFinset_eq_biInter_fermatCone
     fermatTorricelliFinset A = ⋂ a ∈ A, fermatCone a (φ a) := by
   have hsum' : ∑ a : A, φ a = 0 := by simpa [Finset.univ_eq_attach, Finset.sum_attach] using hsum
   rw [fermatTorricelliFinset_def,
-    fermatTorricelliSet_eq_iInter_fermatCone hx₀ (fun a ↦ hφ a a.2) hsum']
+    fermatTorricelliSet_eq_iInter_fermatCone hx₀ (fun a ↦ hφ a a.property) hsum']
   ext y; simp
 
 end DurierMichelot
@@ -856,11 +863,11 @@ theorem fermatTorricelliSet_odd_collinear {k : ℕ} {p : Fin (2 * k + 1) → X}
   obtain ⟨p₀, v, t, ht, hp_eq⟩ := hp
   let mid : Fin (2 * k + 1) := ⟨k, by omega⟩
   have hmid_seg : ∀ i : Fin (2 * k + 1), p mid ∈ segment ℝ (p i) (p (Fin.rev i)) := fun i ↦ by
-    rcases le_total i.1 k with hik | hki
-    · have hrev : k ≤ (Fin.rev i).1 := by rw [Fin.val_rev]; omega
+    rcases le_total i.val k with hik | hki
+    · have hrev : k ≤ (Fin.rev i).val := by rw [Fin.val_rev]; omega
       rw [hp_eq mid, hp_eq i, hp_eq (Fin.rev i)]
       exact add_smul_mem_segment (ht (Fin.le_def.mpr hik)) (ht (Fin.le_def.mpr hrev))
-    · have hrev : (Fin.rev i).1 ≤ k := by rw [Fin.val_rev]; omega
+    · have hrev : (Fin.rev i).val ≤ k := by rw [Fin.val_rev]; omega
       rw [segment_symm ℝ, hp_eq mid, hp_eq i, hp_eq (Fin.rev i)]
       exact add_smul_mem_segment (ht (Fin.le_def.mpr hrev)) (ht (Fin.le_def.mpr hki))
   have hpair_eq : ∀ i, ‖p mid - p i‖ + ‖p mid - p (Fin.rev i)‖ = ‖p (Fin.rev i) - p i‖ :=
@@ -894,15 +901,15 @@ private lemma median_segment_subset_pair_segment {k : ℕ} (hk : 0 < k)
   let m₁ : Fin (2 * k) := ⟨k - 1, by omega⟩
   let m₂ : Fin (2 * k) := ⟨k, by omega⟩
   have hm₁₂ : t m₁ ≤ t m₂ := ht (Fin.le_def.mpr (by dsimp [m₁, m₂]; omega))
-  rcases le_or_gt i.1 (k - 1) with hi | hi
-  · have hrev : k ≤ (Fin.rev i).1 := by rw [Fin.val_rev]; omega
+  rcases le_or_gt i.val (k - 1) with hi | hi
+  · have hrev : k ≤ (Fin.rev i).val := by rw [Fin.val_rev]; omega
     refine (convex_segment (p i) (p (Fin.rev i))).segment_subset ?_ ?_
     · rw [hp_eq m₁, hp_eq i, hp_eq (Fin.rev i)]
       exact add_smul_mem_segment (ht (Fin.le_def.mpr hi)) (hm₁₂.trans (ht (Fin.le_def.mpr hrev)))
     · rw [hp_eq m₂, hp_eq i, hp_eq (Fin.rev i)]
       exact add_smul_mem_segment ((ht (Fin.le_def.mpr hi)).trans hm₁₂) (ht (Fin.le_def.mpr hrev))
-  · have hki : k ≤ i.1 := by omega
-    have hrev : (Fin.rev i).1 ≤ k - 1 := by rw [Fin.val_rev]; omega
+  · have hki : k ≤ i.val := by omega
+    have hrev : (Fin.rev i).val ≤ k - 1 := by rw [Fin.val_rev]; omega
     rw [segment_symm ℝ (p i) (p (Fin.rev i))]
     refine (convex_segment (p (Fin.rev i)) (p i)).segment_subset ?_ ?_
     · rw [hp_eq m₁, hp_eq (Fin.rev i), hp_eq i]

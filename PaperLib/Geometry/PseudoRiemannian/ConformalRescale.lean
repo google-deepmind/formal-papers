@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Geometry.PseudoRiemannian.Conformal.ConformalChange
 public import PaperLib.Geometry.PseudoRiemannian.Soliton
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.ContMDiff.RPow
@@ -34,6 +35,12 @@ without positivity or `[RiemannianBundle]` assumptions, proved under standard Le
   `yamabeOperator_rescaleSq_of_finrank_eq_four_of_isScalarFlat`,
   `scalarCurvature_minkowskiMetric4_rescaleSq_exp_neg_time`,
   `not_isScalarFlat_minkowskiMetric4_rescaleSq_exp_neg_time`.
+
+## References
+
+* Anıl Zenginoğlu, Sebastiano Bernuzzi, Andrea Nützi, *Semilinear wave equations in homothetic
+  hyperboloidal coordinates and tail decay*, arXiv:2608.08863 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -48,16 +55,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
 
-/-- The **conformally rescaled smooth nondegenerate metric** `Ω² g` (`(Ω x)² * g x u v`). -/
-def rescaleSq (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ)
+/-- The **conformally rescaled smooth nondegenerate metric** `Ω² g` (`(Ω x)² * g x u v`),
+wrapping `g.rescale (fun x ↦ Ω x ^ 2)`. -/
+@[expose] def rescaleSq (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ)
     (hΩ : ContMDiff I 𝓘(ℝ) ∞ Ω) (hΩ₀ : ∀ x, Ω x ≠ 0) :
-    ContMDiffNondegenerateMetric (I := I) (M := M) where
-  toContMDiffSection := ⟨fun x ↦ (Ω x ^ 2) • g x, (hΩ.pow 2).smul_section g.contMDiff⟩
-  symm x := ⟨fun u v ↦ by change Ω x ^ 2 * g x u v = Ω x ^ 2 * g x v u; rw [g.apply_comm x u v]⟩
-  nondegenerate x := ⟨fun u hu ↦ (g.nondegenerate x).1 u fun v ↦
-      (mul_eq_zero.mp (hu v : Ω x ^ 2 * g x u v = 0)).resolve_left (pow_ne_zero 2 (hΩ₀ x)),
-    fun v hv ↦ (g.nondegenerate x).2 v fun u ↦
-      (mul_eq_zero.mp (hv u : Ω x ^ 2 * g x u v = 0)).resolve_left (pow_ne_zero 2 (hΩ₀ x))⟩
+    ContMDiffNondegenerateMetric (I := I) (M := M) :=
+  g.rescale (fun x ↦ Ω x ^ 2) (hΩ.pow 2) (fun x ↦ pow_ne_zero 2 (hΩ₀ x))
 
 theorem rescaleSq_def (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ)
     (hΩ : ContMDiff I 𝓘(ℝ) ∞ Ω) (hΩ₀ : ∀ x, Ω x ≠ 0) :
@@ -109,9 +112,9 @@ theorem lorentzGrad_rescaleSq [FiniteDimensional ℝ E]
     (hΩ₀ : ∀ x, Ω x ≠ 0) (ψ : M → ℝ) (x : M) :
     TauCeti.Manifold.lorentzGrad (g.rescaleSq Ω hΩ hΩ₀) ψ x =
       (Ω x ^ 2)⁻¹ • TauCeti.Manifold.lorentzGrad g ψ x := by
-  refine ((eq_lorentzGrad_iff (g.rescaleSq Ω hΩ hΩ₀) ψ x _).2 fun v ↦ ?_).symm
-  rw [rescaleSq_apply, map_smul, smul_apply, smul_eq_mul, apply_lorentzGrad_apply]
-  have hne : Ω x ≠ 0 := hΩ₀ x; field_simp
+  rw [TauCeti.Manifold.lorentzGrad_def, TauCeti.Manifold.lorentzGrad_def]
+  exact g.rescale_sharp (fun y ↦ Ω y ^ 2) (hΩ.pow 2) (fun y ↦ pow_ne_zero 2 (hΩ₀ y)) x
+    (mvfderiv I ψ x)
 end RescaleSq
 
 section Core
@@ -141,15 +144,12 @@ private theorem divVec_smul_apply (cov : CovariantDerivative I E (fun x : M ↦ 
       (mvfderiv I f x).toLinearMap.smulRight (X x) from LinearMap.ext fun _ ↦ rfl,
     LinearMap.trace_smulRight]; rfl
 
-/-- The **conformal connection tensor** of `g` and `Ω : M → ℝ`. -/
-def conformalConnectionTensor (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ)
-    (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x := (LinearMap.mk₂ ℝ
-  (fun v w ↦ (Ω x)⁻¹ • (mvfderiv I Ω x w • v + mvfderiv I Ω x v • w -
-    g x v w • TauCeti.Manifold.lorentzGrad g Ω x))
-  (fun _ _ _ ↦ by simp only [map_add, add_apply, add_smul, smul_add]; module)
-  (fun _ _ _ ↦ by simp only [map_smul, smul_apply, smul_eq_mul]; module)
-  (fun _ _ _ ↦ by simp only [map_add, add_smul, smul_add]; module)
-  (fun _ _ _ ↦ by simp only [map_smul, smul_eq_mul]; module)).toContinuousBilinearMap
+/-- The **conformal connection tensor** of `g` and `Ω : M → ℝ`, wrapping
+`g.conformalTransitionTensor (logDerivForm Ω) x`. -/
+@[expose] def conformalConnectionTensor
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ) (x : M) :
+    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x :=
+  g.conformalTransitionTensor (logDerivForm (I := I) Ω) x
 
 theorem conformalConnectionTensor_def (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Ω : M → ℝ) (x : M) : g.conformalConnectionTensor Ω x = (LinearMap.mk₂ ℝ
@@ -158,29 +158,45 @@ theorem conformalConnectionTensor_def (g : ContMDiffNondegenerateMetric (I := I)
       (fun _ _ _ ↦ by simp only [map_add, add_apply, add_smul, smul_add]; module)
       (fun _ _ _ ↦ by simp only [map_smul, smul_apply, smul_eq_mul]; module)
       (fun _ _ _ ↦ by simp only [map_add, add_smul, smul_add]; module)
-      (fun _ _ _ ↦ by simp only [map_smul, smul_eq_mul]; module)).toContinuousBilinearMap := by rfl
+      (fun _ _ _ ↦ by simp only [map_smul, smul_eq_mul]; module)).toContinuousBilinearMap := by
+  ext v w
+  have hsharp : g.sharp x (logDerivForm (I := I) Ω x) =
+      (Ω x)⁻¹ • TauCeti.Manifold.lorentzGrad g Ω x := by
+    rw [logDerivForm_def, TauCeti.Manifold.lorentzGrad_def]
+    exact map_smul (g.sharp x) (Ω x)⁻¹ (mvfderiv I Ω x).toLinearMap
+  dsimp only [conformalConnectionTensor]
+  simp only [conformalTransitionTensor_apply, logDerivForm_apply, hsharp,
+    LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply, smul_sub, smul_add, smul_smul]
+  rw [mul_comm (g x v w) (Ω x)⁻¹]
 
 @[simp, grind =] theorem conformalConnectionTensor_apply
     (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (Ω : M → ℝ) (x : M)
     (v w : TangentSpace I x) : g.conformalConnectionTensor Ω x v w =
       (Ω x)⁻¹ • (mvfderiv I Ω x w • v + mvfderiv I Ω x v • w -
         g x v w • TauCeti.Manifold.lorentzGrad g Ω x) := by
-  rw [conformalConnectionTensor_def, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply]
+  have hsharp : g.sharp x (logDerivForm (I := I) Ω x) =
+      (Ω x)⁻¹ • TauCeti.Manifold.lorentzGrad g Ω x := by
+    rw [logDerivForm_def, TauCeti.Manifold.lorentzGrad_def]
+    exact map_smul (g.sharp x) (Ω x)⁻¹ (mvfderiv I Ω x).toLinearMap
+  dsimp only [conformalConnectionTensor]
+  simp only [conformalTransitionTensor_apply, logDerivForm_apply, hsharp, smul_sub, smul_add,
+    smul_smul]
+  rw [mul_comm (g x v w) (Ω x)⁻¹]
 
 /-- Symmetry of the conformal connection tensor in its two tangent arguments. -/
 theorem conformalConnectionTensor_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Ω : M → ℝ) (x : M) (v w : TangentSpace I x) :
-    g.conformalConnectionTensor Ω x v w = g.conformalConnectionTensor Ω x w v := by
-  rw [conformalConnectionTensor_apply, conformalConnectionTensor_apply, g.apply_comm x v w,
-    add_comm (mvfderiv I Ω x w • v)]
+    g.conformalConnectionTensor Ω x v w = g.conformalConnectionTensor Ω x w v :=
+  g.conformalTransitionTensor_comm (logDerivForm (I := I) Ω) x v w
 
 /-- Pairing the conformal connection tensor against `z` under `g_x`. -/
 theorem apply_conformalConnectionTensor (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Ω : M → ℝ) (x : M) (v w z : TangentSpace I x) : g x (g.conformalConnectionTensor Ω x v w) z =
       (Ω x)⁻¹ * (mvfderiv I Ω x w * g x v z + mvfderiv I Ω x v * g x w z -
         mvfderiv I Ω x z * g x v w) := by
-  simp only [conformalConnectionTensor_apply, map_smul, map_sub, map_add, smul_apply, sub_apply,
-    add_apply, smul_eq_mul, apply_lorentzGrad_apply]; ring
+  dsimp only [conformalConnectionTensor]
+  rw [g.apply_conformalTransitionTensor (logDerivForm (I := I) Ω) x v w z]
+  simp only [logDerivForm_apply]; ring
 
 /-- **Levi-Civita connection of `Ω² g` via `addOneForm`**. -/
 theorem isLeviCivitaConnection_rescaleSq_addOneForm
@@ -200,7 +216,7 @@ theorem isLeviCivitaConnection_rescaleSq_addOneForm
     change mvfderiv I ((fun t : ℝ ↦ t ^ 2) ∘ Ω) x v = _; rw [h]; ring
   change mvfderiv I (fun y ↦ Ω y ^ 2 * g y (Y y) (Z y)) x v = _
   rw [mvfderiv_fun_mul (((hΩ.pow 2) x).mdifferentiableAt (by simp))
-    (g.mdifferentiableAt_apply hY hZ)]
+    (g.mdifferentiableAt_apply (by simp) hY hZ)]
   simp only [CovariantDerivative.addOneForm, add_apply, rescaleSq_apply, map_add, smul_apply,
     smul_eq_mul, hdΩsq, hlc.isMetricCompatible.mvfderiv_eq hY hZ v,
     g.apply_conformalConnectionTensor Ω x (Y x) v (Z x),
@@ -368,7 +384,7 @@ theorem ricciTensor_rescaleSq (g : ContMDiffNondegenerateMetric (I := I) (M := M
         g x (Z x) (Y x) • g.leviCivitaConnection (TauCeti.Manifold.lorentzGrad g φ) x (X x) := by
     have hp {U W : Π z : M, TangentSpace I z} (hU : CMDiff ∞ (T% U)) (hW : CMDiff ∞ (T% W)) :
         MDiffAt (fun y ↦ g y (U y) (W y)) x :=
-      g.mdifferentiableAt_apply ((hU x).mdifferentiableAt (by simp))
+      g.mdifferentiableAt_apply (by simp) ((hU x).mdifferentiableAt (by simp))
         ((hW x).mdifferentiableAt (by simp))
     have hd {W : Π z : M, TangentSpace I z} (hW : CMDiff ∞ (T% W)) :
         MDiffAt (fun y ↦ mvfderiv I φ y (W y)) x := by
@@ -729,7 +745,7 @@ theorem scalarCurvature_minkowskiMetric4_rescaleSq_exp_neg_time (x : EuclideanSp
     show minkowskiMetric4.scalarCurvature minkowskiMetric4.leviCivitaConnection x = 0 by
       rw [minkowskiMetric4_def, scalarCurvature_constNondegenerateMetric],
     hdal, zero_div, zero_sub, show Real.exp (-x 0) ^ 3 = Real.exp (-x 0) * Real.exp (-2 * x 0) by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring]
   have hne1 := Real.exp_ne_zero (-x 0); have hne2 := Real.exp_ne_zero (-2 * x 0)
   calc -(6 * -Real.exp (-x 0) / (Real.exp (-x 0) * Real.exp (-2 * x 0)))
       = 6 * (Real.exp (-2 * x 0))⁻¹ := by field_simp

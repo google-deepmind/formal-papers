@@ -8,7 +8,13 @@ module
 public import PaperLib.Analysis.PDE.FisherKPP.Nonlinearity
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.GlobalSolution
 
@@ -16,10 +22,10 @@ import TauCeti.Analysis.ODE.GlobalSolution
 # Fisher--KPP Traveling Fronts and Retracting Finite-Sum Supersolutions
 
 This module develops the one-dimensional traveling-front theory for Fisher--KPP reaction
-nonlinearities `f : ℝ → ℝ` (`IsFisherKPP f`, only `C¹([0, 1])`) and constructs finite-sum
+nonlinearities `f: ℝ → ℝ` (`IsFisherKPP f`, only `C¹([0, 1])`) and constructs finite-sum
 retracting parabolic supersolutions in `ℝ^N`.
 
-A traveling front with speed `c` is a `C²` strictly decreasing profile `φ : ℝ → (0, 1)` connecting
+A traveling front with speed `c` is a `C²` strictly decreasing profile `φ: ℝ → (0, 1)` connecting
 `1` at `-∞` to `0` at `+∞` and solving `φ'' + c φ' + kppExt f (φ) = 0`. For every Fisher--KPP
 nonlinearity `f`, we prove via a planar autonomous Lipschitz shooting argument on the invariant
 wedge `{0 < u ≤ 1 / 2, 0 < v ≤ (c* / 2) u}` and connectedness of `(0, c* / 4]` that a traveling
@@ -48,10 +54,10 @@ supersolutions on `EuclideanSpace ℝ (Fin N)` needed for uniform spreading-spee
 
 ## Source correspondence
 
-* Traveling fronts (`\label{eqvp}`): `TauCeti.PDE.IsTravelingFront`, `TauCeti.PDE.kppFront`,
+* Traveling fronts: `TauCeti.PDE.IsTravelingFront`, `TauCeti.PDE.kppFront`,
   `TauCeti.PDE.exists_isTravelingFront_minimalSpeed`,
   `TauCeti.PDE.eq_shift_kppFront_of_isTravelingFront`.
-* Finite-sum retracting supersolutions (`\label{lem:super}`, `\label{vT10}`):
+* Finite-sum retracting supersolutions:
   `TauCeti.PDE.retractingFrontSum`, `TauCeti.PDE.exists_retracting_finite_front_sum`.
 -/
 
@@ -464,8 +470,8 @@ private theorem kppFlow_forward_behavior {f : ℝ → ℝ} (hf : IsFisherKPP f) 
   set L := sInf (u '' Ici 0)
   have htendL : Tendsto u atTop (𝓝 L) := by
     have ht := tendsto_atTop_ciInf (f := fun t : Ici (0 : ℝ) ↦ u t)
-      (fun s t hst ↦ hu_anti s.2 t.2 hst)
-      ⟨0, by rintro _ ⟨t, rfl⟩; exact (hu_pos t.1 t.2).le⟩
+      (fun s t hst ↦ hu_anti s.property t.property hst)
+      ⟨0, by rintro _ ⟨t, rfl⟩; exact (hu_pos t.val t.property).le⟩
     have hrange : range (fun t : Ici (0 : ℝ) ↦ u t) = u '' Ici 0 := by ext y; simp [mem_image]
     rw [iInf, hrange, Metric.tendsto_atTop] at ht
     rw [Metric.tendsto_atTop]
@@ -1177,7 +1183,7 @@ private theorem laplacian_finset_sum {E : Type*} [NormedAddCommGroup E] [InnerPr
     Δ (fun y ↦ ∑ i ∈ S, g i y) x = ∑ i ∈ S, Δ (g i) x := by
   classical
   induction S using Finset.induction_on with
-  | empty => simp [laplacian_const]
+  | empty => simp
   | insert a s ha ih =>
     have hcd_a : ContDiffAt ℝ 2 (g a) x := hg a (Finset.mem_insert_self a s)
     have hcd_s : ContDiffAt ℝ 2 (fun y ↦ ∑ i ∈ s, g i y) x :=

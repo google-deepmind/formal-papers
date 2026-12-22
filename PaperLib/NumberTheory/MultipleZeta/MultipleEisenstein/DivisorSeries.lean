@@ -52,6 +52,8 @@ for arbitrary depth $r \ge 0$, and their positive-integer and divisor-sum series
   Mathematics, Springer, 1990, doi:10.1007/978-1-4612-0999-7.
 - J. Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*, Series on
   Number Theory and Its Applications, World Scientific, 2015, doi:10.1142/9634.
+* Henrik Bachmann, *A Weighted Sum Formula for Double Eisenstein Series*, arXiv:2607.21358
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +78,7 @@ noncomputable def gSeries (k : List ℕ) (q : ℂ) : ℂ :=
   ∑' mn : {m : Fin k.length → ℕ // StrictAnti m} × (Fin k.length → ℕ),
     ∏ i : Fin k.length,
       (((mn.2 i + 1 : ℂ) ^ (k[i] - 1)) / (((k[i] - 1).factorial : ℕ) : ℂ)) *
-        q ^ ((mn.1.1 i + 1) * (mn.2 i + 1))
+        q ^ ((mn.1.val i + 1) * (mn.2 i + 1))
 
 /-- Explicit series expansion of `PaperLib.MultipleEisenstein.gSeries`. -/
 theorem gSeries_def (k : List ℕ) (q : ℂ) :
@@ -84,7 +86,7 @@ theorem gSeries_def (k : List ℕ) (q : ℂ) :
       ∑' mn : {m : Fin k.length → ℕ // StrictAnti m} × (Fin k.length → ℕ),
         ∏ i : Fin k.length,
           (((mn.2 i + 1 : ℂ) ^ (k[i] - 1)) / (((k[i] - 1).factorial : ℕ) : ℂ)) *
-            q ^ ((mn.1.1 i + 1) * (mn.2 i + 1)) := by rfl
+            q ^ ((mn.1.val i + 1) * (mn.2 i + 1)) := by rfl
 
 /-- Depth-$1$ multiple divisor series $g_k(q) = \sum_{m, n > 0} \frac{n^{k-1}}{(k-1)!} q^{mn}$
 for a positive integer $k \ge 1$ ($k \in \mathbb{Z}_{\ge 1}$). -/
@@ -122,10 +124,10 @@ theorem gSeries_nil (q : ℂ) : gSeries [] q = 1 := by
 
 private def prodPNatEquiv : ℕ × ℕ ≃ ℕ+ × ℕ+ where
   toFun mn := (⟨mn.1 + 1, Nat.succ_pos _⟩, ⟨mn.2 + 1, Nat.succ_pos _⟩)
-  invFun mn := (mn.1.1 - 1, mn.2.1 - 1)
+  invFun mn := (mn.1.val - 1, mn.2.val - 1)
   left_inv mn := Prod.ext (Nat.add_sub_cancel mn.1 1) (Nat.add_sub_cancel mn.2 1)
-  right_inv mn := Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.2))
-    (PNat.eq (Nat.sub_add_cancel mn.2.2))
+  right_inv mn := Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.property))
+    (PNat.eq (Nat.sub_add_cancel mn.2.property))
 
 private lemma summable_single_gTerm_norm (d : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
     Summable (fun mn : ℕ × ℕ ↦
@@ -147,20 +149,20 @@ private def finProdSuccEquiv {α : Type*} (s : ℕ) : α × (Fin s → α) ≃ (
   right_inv g := funext fun i ↦ Fin.cases rfl (fun j ↦ rfl) i
 
 private lemma prod_finProdSuccEquiv {α : Type*} (f : ℕ → α → ℝ) (s : ℕ) (p : α × (Fin s → α)) :
-    (∏ i : Fin (s + 1), f i.1 (finProdSuccEquiv s p i)) =
-      f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j) := by
+    (∏ i : Fin (s + 1), f i.val (finProdSuccEquiv s p i)) =
+      f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j) := by
   rw [Fin.prod_univ_succ]
   simp [finProdSuccEquiv]
 
 private lemma summable_fin_prod_nonneg {α : Type*} (f : ℕ → α → ℝ) (hf_nn : ∀ i a, 0 ≤ f i a)
     (hf : ∀ i, Summable (f i)) :
-    ∀ s : ℕ, Summable (fun g : Fin s → α ↦ ∏ i : Fin s, f i.1 (g i))
+    ∀ s : ℕ, Summable (fun g : Fin s → α ↦ ∏ i : Fin s, f i.val (g i))
   | 0 => (hasSum_fintype _).summable
   | s + 1 => by
     have ih := summable_fin_prod_nonneg (fun i a ↦ f (i + 1) a) (fun i a ↦ hf_nn (i + 1) a)
       (fun i ↦ hf (i + 1)) s
     have hprod : Summable (fun p : α × (Fin s → α) ↦
-        f 0 p.1 * ∏ j : Fin s, f (j.1 + 1) (p.2 j)) := by
+        f 0 p.1 * ∏ j : Fin s, f (j.val + 1) (p.2 j)) := by
       rw [summable_prod_of_nonneg (fun _ ↦ mul_nonneg (hf_nn _ _)
         (Finset.prod_nonneg fun _ _ ↦ hf_nn _ _))]
       refine ⟨fun a ↦ ih.mul_left (f 0 a), ?_⟩
@@ -174,7 +176,7 @@ theorem summable_norm_gSeries (k : List ℕ) (hk : ∀ c ∈ k, 1 ≤ c) {q : �
     Summable (fun mn : {m : Fin k.length → ℕ // StrictAnti m} × (Fin k.length → ℕ) ↦
       ‖∏ i : Fin k.length,
         (((mn.2 i + 1 : ℂ) ^ (k[i] - 1)) / (((k[i] - 1).factorial : ℕ) : ℂ)) *
-          q ^ ((mn.1.1 i + 1) * (mn.2 i + 1))‖) := by
+          q ^ ((mn.1.val i + 1) * (mn.2 i + 1))‖) := by
   let f : ℕ → (ℕ × ℕ) → ℝ := fun i mn ↦
     if hi : i < k.length then
       ‖(((mn.2 + 1 : ℂ) ^ (k[i] - 1)) / (((k[i] - 1).factorial : ℕ) : ℂ)) *
@@ -189,7 +191,7 @@ theorem summable_norm_gSeries (k : List ℕ) (hk : ∀ c ∈ k, 1 ≤ c) {q : �
   have hprod := summable_fin_prod_nonneg f hf_nn hf_sum k.length
   let emb : {m : Fin k.length → ℕ // StrictAnti m} × (Fin k.length → ℕ) →
       (Fin k.length → ℕ × ℕ) :=
-    fun mn i ↦ (mn.1.1 i, mn.2 i)
+    fun mn i ↦ (mn.1.val i, mn.2 i)
   have hemb_inj : Function.Injective emb := by
     rintro ⟨m₁, n₁⟩ ⟨m₂, n₂⟩ h
     refine Prod.ext (Subtype.ext (funext fun i ↦ congrArg Prod.fst (congrFun h i)))
@@ -199,7 +201,7 @@ theorem summable_norm_gSeries (k : List ℕ) (hk : ∀ c ∈ k, 1 ≤ c) {q : �
   rw [norm_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   dsimp only [f]
-  rw [dite_eq_left i.2]
+  rw [dite_eq_left i.isLt]
   rfl
 
 /-- Unconditional summability of `PaperLib.MultipleEisenstein.gSeries` for $\|q\| < 1$ with
@@ -208,7 +210,7 @@ theorem summable_gSeries (k : List ℕ) (hk : ∀ c ∈ k, 1 ≤ c) {q : ℂ} (h
     Summable (fun mn : {m : Fin k.length → ℕ // StrictAnti m} × (Fin k.length → ℕ) ↦
       ∏ i : Fin k.length,
         (((mn.2 i + 1 : ℂ) ^ (k[i] - 1)) / (((k[i] - 1).factorial : ℕ) : ℂ)) *
-          q ^ ((mn.1.1 i + 1) * (mn.2 i + 1))) :=
+          q ^ ((mn.1.val i + 1) * (mn.2 i + 1))) :=
   (summable_norm_gSeries k hk hq).of_norm
 
 /-- Positive-integer product summability for depth-$1$
@@ -228,7 +230,7 @@ private def singleGPNatEquiv :
   toFun mn :=
     (⟨fun _ ↦ (mn.1 : ℕ) - 1, fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne⟩,
       fun _ ↦ (mn.2 : ℕ) - 1)
-  invFun mn := (⟨mn.1.1 0 + 1, Nat.succ_pos _⟩, ⟨mn.2 0 + 1, Nat.succ_pos _⟩)
+  invFun mn := (⟨mn.1.val 0 + 1, Nat.succ_pos _⟩, ⟨mn.2 0 + 1, Nat.succ_pos _⟩)
   left_inv mn := Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.pos))
     (PNat.eq (Nat.sub_add_cancel mn.2.pos))
   right_inv mn := Prod.ext (Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i]; simp))
@@ -273,28 +275,28 @@ private def doubleGPNatEquiv :
     ({m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+)) ≃
       ({m : Fin 2 → ℕ // StrictAnti m} × (Fin 2 → ℕ)) where
   toFun mn :=
-    (⟨![(mn.1.1.1 : ℕ) - 1, (mn.1.1.2 : ℕ) - 1], fun i j hij ↦ by
+    (⟨![(mn.1.val.1 : ℕ) - 1, (mn.1.val.2 : ℕ) - 1], fun i j hij ↦ by
         fin_cases i <;> fin_cases j
         · exact absurd hij (lt_irrefl _)
         · dsimp
-          have hlt : (mn.1.1.2 : ℕ) < (mn.1.1.1 : ℕ) := mn.1.2
-          have hp : 0 < (mn.1.1.2 : ℕ) := mn.1.1.2.pos
+          have hlt : (mn.1.val.2 : ℕ) < (mn.1.val.1 : ℕ) := mn.1.property
+          have hp : 0 < (mn.1.val.2 : ℕ) := mn.1.val.2.pos
           omega
         · exact absurd hij (by decide)
         · exact absurd hij (lt_irrefl _)⟩,
       ![(mn.2.1 : ℕ) - 1, (mn.2.2 : ℕ) - 1])
   invFun mn :=
-    (⟨(⟨mn.1.1 0 + 1, Nat.succ_pos _⟩, ⟨mn.1.1 1 + 1, Nat.succ_pos _⟩),
+    (⟨(⟨mn.1.val 0 + 1, Nat.succ_pos _⟩, ⟨mn.1.val 1 + 1, Nat.succ_pos _⟩),
         by
-          change mn.1.1 1 + 1 < mn.1.1 0 + 1
-          have := mn.1.2 (by decide : (0 : Fin 2) < 1)
+          change mn.1.val 1 + 1 < mn.1.val 0 + 1
+          have := mn.1.property (by decide : (0 : Fin 2) < 1)
           omega⟩,
       (⟨mn.2 0 + 1, Nat.succ_pos _⟩, ⟨mn.2 1 + 1, Nat.succ_pos _⟩))
   left_inv mn := by
     ext1
     · apply Subtype.ext
-      exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.1.1.pos))
-        (PNat.eq (Nat.sub_add_cancel mn.1.1.2.pos))
+      exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.val.1.pos))
+        (PNat.eq (Nat.sub_add_cancel mn.1.val.2.pos))
     · exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.2.1.pos))
         (PNat.eq (Nat.sub_add_cancel mn.2.2.pos))
   right_inv mn := by
@@ -307,9 +309,9 @@ with $a, b \ge 1$. -/
 theorem summable_doubleGSeries_pnat (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) {q : ℂ} (hq : ‖q‖ < 1) :
     Summable (fun mn : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+) ↦
       ((((mn.2.1 : ℂ) ^ (a - 1)) / (((a - 1).factorial : ℕ) : ℂ)) *
-          q ^ ((mn.1.1.1 : ℕ) * (mn.2.1 : ℕ))) *
+          q ^ ((mn.1.val.1 : ℕ) * (mn.2.1 : ℕ))) *
         ((((mn.2.2 : ℂ) ^ (b - 1)) / (((b - 1).factorial : ℕ) : ℂ)) *
-          q ^ ((mn.1.1.2 : ℕ) * (mn.2.2 : ℕ)))) := by
+          q ^ ((mn.1.val.2 : ℕ) * (mn.2.2 : ℕ)))) := by
   have hab : ∀ c ∈ [a, b], 1 ≤ c := by
     intro c hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
@@ -321,8 +323,8 @@ theorem summable_doubleGSeries_pnat (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) {q
   dsimp only [Function.comp_apply, doubleGPNatEquiv, Equiv.coe_fn_mk,
     List.length_cons, List.length_nil, Nat.zero_add]
   rw [Fin.prod_univ_two]
-  have hm1 : (mn.1.1.1 : ℕ) - 1 + 1 = (mn.1.1.1 : ℕ) := Nat.sub_add_cancel mn.1.1.1.pos
-  have hm2 : (mn.1.1.2 : ℕ) - 1 + 1 = (mn.1.1.2 : ℕ) := Nat.sub_add_cancel mn.1.1.2.pos
+  have hm1 : (mn.1.val.1 : ℕ) - 1 + 1 = (mn.1.val.1 : ℕ) := Nat.sub_add_cancel mn.1.val.1.pos
+  have hm2 : (mn.1.val.2 : ℕ) - 1 + 1 = (mn.1.val.2 : ℕ) := Nat.sub_add_cancel mn.1.val.2.pos
   have hn1 : (mn.2.1 : ℕ) - 1 + 1 = (mn.2.1 : ℕ) := Nat.sub_add_cancel mn.2.1.pos
   have hn2 : (mn.2.2 : ℕ) - 1 + 1 = (mn.2.2 : ℕ) := Nat.sub_add_cancel mn.2.2.pos
   have hn1c : (((mn.2.1 : ℕ) - 1 : ℕ) : ℂ) + 1 = (mn.2.1 : ℂ) := by exact_mod_cast hn1
@@ -337,10 +339,10 @@ theorem doubleGSeries_eq_tsum_pnat (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) {q 
     doubleGSeries a b q =
       ∑' m : {m : ℕ+ × ℕ+ // m.2 < m.1},
         (∑' n₁ : ℕ+,
-          (((n₁ : ℂ) ^ (a - 1)) / (((a - 1).factorial : ℕ) : ℂ)) * q ^ ((m.1.1 : ℕ) * (n₁ : ℕ))) *
+          (((n₁ : ℂ) ^ (a - 1)) / (((a - 1).factorial : ℕ) : ℂ)) * q ^ ((m.val.1 : ℕ) * (n₁ : ℕ))) *
         (∑' n₂ : ℕ+,
           (((n₂ : ℂ) ^ (b - 1)) / (((b - 1).factorial : ℕ) : ℂ)) *
-            q ^ ((m.1.2 : ℕ) * (n₂ : ℕ))) := by
+            q ^ ((m.val.2 : ℕ) * (n₂ : ℕ))) := by
   rw [doubleGSeries_def, gSeries_def]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   rw [← doubleGPNatEquiv.tsum_eq]
@@ -349,17 +351,17 @@ theorem doubleGSeries_eq_tsum_pnat (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) {q 
       ∏ i : Fin 2,
         ((((doubleGPNatEquiv mn).2 i + 1 : ℂ) ^ ([a, b][i] - 1)) /
           ((([a, b][i] - 1).factorial : ℕ) : ℂ)) *
-          q ^ (((doubleGPNatEquiv mn).1.1 i + 1) * ((doubleGPNatEquiv mn).2 i + 1))) =
+          q ^ (((doubleGPNatEquiv mn).1.val i + 1) * ((doubleGPNatEquiv mn).2 i + 1))) =
       ∑' mn : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+),
         ((((mn.2.1 : ℂ) ^ (a - 1)) / (((a - 1).factorial : ℕ) : ℂ)) *
-            q ^ ((mn.1.1.1 : ℕ) * (mn.2.1 : ℕ))) *
+            q ^ ((mn.1.val.1 : ℕ) * (mn.2.1 : ℕ))) *
           ((((mn.2.2 : ℂ) ^ (b - 1)) / (((b - 1).factorial : ℕ) : ℂ)) *
-            q ^ ((mn.1.1.2 : ℕ) * (mn.2.2 : ℕ))) := by
+            q ^ ((mn.1.val.2 : ℕ) * (mn.2.2 : ℕ))) := by
     refine tsum_congr fun mn ↦ ?_
     dsimp only [doubleGPNatEquiv, Equiv.coe_fn_mk]
     rw [Fin.prod_univ_two]
-    have hm1 : (mn.1.1.1 : ℕ) - 1 + 1 = (mn.1.1.1 : ℕ) := Nat.sub_add_cancel mn.1.1.1.pos
-    have hm2 : (mn.1.1.2 : ℕ) - 1 + 1 = (mn.1.1.2 : ℕ) := Nat.sub_add_cancel mn.1.1.2.pos
+    have hm1 : (mn.1.val.1 : ℕ) - 1 + 1 = (mn.1.val.1 : ℕ) := Nat.sub_add_cancel mn.1.val.1.pos
+    have hm2 : (mn.1.val.2 : ℕ) - 1 + 1 = (mn.1.val.2 : ℕ) := Nat.sub_add_cancel mn.1.val.2.pos
     have hn1 : (mn.2.1 : ℕ) - 1 + 1 = (mn.2.1 : ℕ) := Nat.sub_add_cancel mn.2.1.pos
     have hn2 : (mn.2.2 : ℕ) - 1 + 1 = (mn.2.2 : ℕ) := Nat.sub_add_cancel mn.2.2.pos
     have hn1c : (((mn.2.1 : ℕ) - 1 : ℕ) : ℂ) + 1 = (mn.2.1 : ℂ) := by exact_mod_cast hn1
@@ -371,31 +373,31 @@ theorem doubleGSeries_eq_tsum_pnat (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) {q 
   refine tsum_congr fun m ↦ ?_
   have hrow1_n : Summable (fun n₁ : ℕ+ ↦
       ‖(((n₁ : ℂ) ^ (a - 1)) / (((a - 1).factorial : ℕ) : ℂ)) *
-        q ^ ((m.1.1 : ℕ) * (n₁ : ℕ))‖) := by
-    have hq1 : ‖q ^ (m.1.1 : ℕ)‖ < 1 := by
+        q ^ ((m.val.1 : ℕ) * (n₁ : ℕ))‖) := by
+    have hq1 : ‖q ^ (m.val.1 : ℕ)‖ < 1 := by
       rw [norm_pow]
-      exact pow_lt_one₀ (norm_nonneg q) hq m.1.1.pos.ne'
+      exact pow_lt_one₀ (norm_nonneg q) hq m.val.1.pos.ne'
     have hs := ((summable_norm_pow_mul_geometric_of_norm_lt_one (a - 1) hq1).comp_injective
       PNat.coe_injective).mul_left ‖(((a - 1).factorial : ℕ) : ℂ)⁻¹‖
     refine hs.congr fun n₁ ↦ ?_
     dsimp only [Function.comp_apply]
     rw [← norm_mul, div_eq_mul_inv, mul_comm ((n₁ : ℂ) ^ (a - 1)), mul_assoc, ← pow_mul']
     congr 1
-    rw [mul_comm (n₁ : ℕ) (m.1.1 : ℕ)]
+    rw [mul_comm (n₁ : ℕ) (m.val.1 : ℕ)]
     ring
   have hrow2_n : Summable (fun n₂ : ℕ+ ↦
       ‖(((n₂ : ℂ) ^ (b - 1)) / (((b - 1).factorial : ℕ) : ℂ)) *
-        q ^ ((m.1.2 : ℕ) * (n₂ : ℕ))‖) := by
-    have hq2 : ‖q ^ (m.1.2 : ℕ)‖ < 1 := by
+        q ^ ((m.val.2 : ℕ) * (n₂ : ℕ))‖) := by
+    have hq2 : ‖q ^ (m.val.2 : ℕ)‖ < 1 := by
       rw [norm_pow]
-      exact pow_lt_one₀ (norm_nonneg q) hq m.1.2.pos.ne'
+      exact pow_lt_one₀ (norm_nonneg q) hq m.val.2.pos.ne'
     have hs := ((summable_norm_pow_mul_geometric_of_norm_lt_one (b - 1) hq2).comp_injective
       PNat.coe_injective).mul_left ‖(((b - 1).factorial : ℕ) : ℂ)⁻¹‖
     refine hs.congr fun n₂ ↦ ?_
     dsimp only [Function.comp_apply]
     rw [← norm_mul, div_eq_mul_inv, mul_comm ((n₂ : ℂ) ^ (b - 1)), mul_assoc, ← pow_mul']
     congr 1
-    rw [mul_comm (n₂ : ℕ) (m.1.2 : ℕ)]
+    rw [mul_comm (n₂ : ℕ) (m.val.2 : ℕ)]
     ring
   exact (tsum_mul_tsum_of_summable_norm hrow1_n hrow2_n).symm
 

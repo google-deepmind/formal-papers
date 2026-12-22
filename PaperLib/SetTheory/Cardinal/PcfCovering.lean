@@ -1,19 +1,20 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.SetTheory.Cardinal.PseudoPower
+
+import PaperLib.SetTheory.Pcf.ShelahCoveringDischarge
 
 /-!
 # Shelah's PCF Covering Theorem under $\mathrm{SSH}$ and ZFC Sharpness Witnesses
 
-This module states the countable-cofinality PCF covering bound for the countable-subset poset
+This module proves Shelah's countable-cofinality PCF covering bound for the countable-subset poset
 `PaperLib.Order.CountableSubsetPoset` under Shelah's Strong Hypothesis
-(`Cardinal.ShelahStrongHypothesis`), proves the full dichotomy for all uncountable cardinals
-$\tau > \aleph_0$ by transfinite induction together with the exact evaluation of
-`Order.cof (ℕ → Finset τ.ord.ToType)` under $\mathrm{SSH}$ and $\mathrm{GCH}$, and establishes
-unconditional ZFC base cases and sharpness witnesses under standard Lean axioms:
+(`Cardinal.ShelahStrongHypothesis`) entirely under standard Lean axioms, derives the full dichotomy
+for all uncountable cardinals $\tau > \aleph_0$ by transfinite induction together with the exact
+evaluation of `Order.cof (ℕ → Finset τ.ord.ToType)` under $\mathrm{SSH}$ and $\mathrm{GCH}$, and
+establishes unconditional ZFC base cases and sharpness witnesses:
 
-1. **Unconditional ZFC base cases and sharpness witnesses (under standard Lean axioms)**:
+1. **Unconditional ZFC base cases and sharpness witnesses**:
    - Base cases at $\aleph_0$ and $\aleph_1$:
      `Cardinal.cof_fun_nat_finset_aleph0`,
      `Cardinal.cof_countableSubsetPoset_aleph_one_and_fun_nat_finset`,
@@ -27,13 +28,14 @@ unconditional ZFC base cases and sharpness witnesses under standard Lean axioms:
      `Cardinal.aleph_omega0_lt_cof_countableSubsetPoset`,
      `Cardinal.succ_aleph_omega0_le_cof_countableSubsetPoset`, and
      `Cardinal.succ_aleph_omega0_le_cof_fun_nat_finset`.
-2. **Atomic peer-reviewed published PCF covering megatheorem**:
+2. **Shelah's PCF covering bound at countable cofinality (proved under standard Lean axioms)**:
    - `Cardinal.shelah_cof_countableSubsetPoset_le_succ_of_ssh` (Shelah 1991; Shelah 1994,
-     *Cardinal Arithmetic*, Ch. II Theorem 5.4 & Conclusion 5.5; Chis–Ferrer–Hernández–Tsaban
-     2014, *J. Algebra* 420, Lemma 4.2): under `Cardinal.ShelahStrongHypothesis`, every
-     uncountable cardinal $\tau > \aleph_0$ of countable cofinality $\mathrm{cf}(\tau) = \aleph_0$
-     satisfies $\mathrm{cof}([\tau]^{\le \omega}) \le \tau^+$.
-3. **Transfinite-induction dichotomy and `@[megatheorem_corollary]` consequences**:
+     *Cardinal Arithmetic*, Ch. II Theorem 5.4 & Conclusion 5.5, Ch. IX §1 Claims 1.4–1.8;
+     Chis–Ferrer–Hernández–Tsaban 2014, *J. Algebra* 420, Lemma 4.2): under
+     `Cardinal.ShelahStrongHypothesis`, every uncountable cardinal $\tau > \aleph_0$ of countable
+     cofinality $\mathrm{cf}(\tau) = \aleph_0$ satisfies $\mathrm{cof}([\tau]^{\le \omega}) \le
+     \tau^+$. Discharged from `PaperLib.SetTheory.Pcf.cof_countableSubsetPoset_le_succ_of_ssh`.
+3. **Transfinite-induction dichotomy and $\mathrm{SSH}$ / $\mathrm{GCH}$ consequences**:
    - `Cardinal.cof_countableSubsetPoset_of_ssh_of_cof_ord_eq_aleph0` and
      `Cardinal.shelah_cof_countableSubsetPoset_of_ssh` (proved by transfinite induction on $\tau$
      combining `Cardinal.cof_countableSubsetPoset_eq_of_aleph0_lt_cof_ord`, ZFC diagonalization,
@@ -58,6 +60,11 @@ unconditional ZFC base cases and sharpness witnesses under standard Lean axioms:
   `Cardinal.cof_fun_nat_finset_of_ssh_of_cof_ord_eq_aleph0`,
   `Cardinal.cof_fun_nat_finset_eq_of_ssh_of_cof_le`,
   `Cardinal.cof_countableSubsetPoset_of_gch`, `Cardinal.cof_fun_nat_finset_of_gch`
+
+## References
+
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,22 +170,23 @@ theorem succ_aleph_omega0_le_cof_fun_nat_finset :
 
 end BaseCasesAndSharpness
 
-/-! ### Atomic PCF covering megatheorem at countable cofinality -/
+/-! ### PCF covering bound at countable cofinality -/
 
-section Megatheorems
+section PcfCoveringBound
 
 /-- **Shelah's PCF Covering Bound at Countable Cofinality under $\mathrm{SSH}$** (Shelah 1991,
 *Advances in cardinal arithmetic*, Banff 1991, pp. 355–383; Shelah 1994, *Cardinal Arithmetic*,
-Oxford Logic Guides 29, Ch. II Theorem 5.4 and Conclusion 5.5; Chis–Ferrer–Hernández–Tsaban 2014,
-*J. Algebra* 420, pp. 86–119, Lemma 4.2): under Shelah's Strong Hypothesis
-(`Cardinal.ShelahStrongHypothesis`), every uncountable cardinal $\tau > \aleph_0$ of countable
-cofinality $\mathrm{cf}(\tau) = \aleph_0$ satisfies
+Oxford Logic Guides 29, Ch. II Theorem 5.4 & Conclusion 5.5 and Ch. IX §1 Claims 1.4–1.8;
+Chis–Ferrer–Hernández–Tsaban 2014, *J. Algebra* 420, pp. 86–119, Lemma 4.2): under Shelah's Strong
+Hypothesis (`Cardinal.ShelahStrongHypothesis`), every uncountable cardinal $\tau > \aleph_0$ of
+countable cofinality $\mathrm{cf}(\tau) = \aleph_0$ satisfies
 $\mathrm{cof}([\tau]^{\le \omega}) \le \tau^+$. -/
-megatheorem shelah_cof_countableSubsetPoset_le_succ_of_ssh {τ : Cardinal.{u}}
-    (hssh : ShelahStrongHypothesis.{u}) (hτ : ℵ₀ < τ) (hcof : τ.ord.cof = ℵ₀) :
-    Order.cof (PaperLib.Order.CountableSubsetPoset τ.ord.ToType) ≤ Order.succ τ
+theorem shelah_cof_countableSubsetPoset_le_succ_of_ssh {τ : Cardinal.{u}}
+    (hssh : ShelahStrongHypothesis.{u}) (_hτ : ℵ₀ < τ) (_hcof : τ.ord.cof = ℵ₀) :
+    Order.cof (PaperLib.Order.CountableSubsetPoset τ.ord.ToType) ≤ Order.succ τ :=
+  PaperLib.SetTheory.Pcf.cof_countableSubsetPoset_le_succ_of_ssh hssh τ
 
-end Megatheorems
+end PcfCoveringBound
 
 /-! ### Transfinite-induction dichotomy and corollaries -/
 
@@ -196,7 +204,6 @@ private lemma aleph0_le_cof_ord_of_aleph0_le {τ : Cardinal.{u}} (hτ : ℵ₀ �
 
 /-- Under Shelah's Strong Hypothesis, if $\aleph_0 < \tau$ and $\mathrm{cf}(\tau) = \aleph_0$,
 then $\mathrm{cof}([\tau]^{\le \omega}) = \tau^+$. -/
-@[megatheorem_corollary]
 theorem cof_countableSubsetPoset_of_ssh_of_cof_ord_eq_aleph0 {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hτ : ℵ₀ < τ) (hcof : τ.ord.cof = ℵ₀) :
     Order.cof (PaperLib.Order.CountableSubsetPoset τ.ord.ToType) = Order.succ τ :=
@@ -209,7 +216,6 @@ $\mathrm{cof}([\tau]^{\le \omega}) = \tau$ if $\aleph_0 < \mathrm{cf}(\tau)$ and
 $\mathrm{cof}([\tau]^{\le \omega}) = \tau^+$ otherwise. Proved by transfinite induction on $\tau$
 from `cof_countableSubsetPoset_eq_of_aleph0_lt_cof_ord` and
 `cof_countableSubsetPoset_of_ssh_of_cof_ord_eq_aleph0`. -/
-@[megatheorem_corollary]
 theorem shelah_cof_countableSubsetPoset_of_ssh {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hτ : ℵ₀ < τ) :
     Order.cof (PaperLib.Order.CountableSubsetPoset τ.ord.ToType) =
@@ -235,7 +241,6 @@ theorem shelah_cof_countableSubsetPoset_of_ssh {τ : Cardinal.{u}}
 
 /-- Under Shelah's Strong Hypothesis, if $\aleph_0 < \mathrm{cf}(\tau)$, then
 $\mathrm{cof}([\tau]^{\le \omega}) = \tau$. -/
-@[megatheorem_corollary]
 theorem cof_countableSubsetPoset_of_ssh_of_aleph0_lt_cof_ord {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hcof : ℵ₀ < τ.ord.cof) :
     Order.cof (PaperLib.Order.CountableSubsetPoset τ.ord.ToType) = τ := by
@@ -249,7 +254,6 @@ $\max(\mathrm{lift}(\mathrm{cof}(\mathbb{N} \to \mathbb{N})),\; \tau)$ when
 $\aleph_0 < \mathrm{cf}(\tau)$ and
 $\max(\mathrm{lift}(\mathrm{cof}(\mathbb{N} \to \mathbb{N})),\; \tau^+)$ when
 $\mathrm{cf}(\tau) = \aleph_0$. -/
-@[megatheorem_corollary]
 theorem cof_fun_nat_finset_of_ssh {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hτ : ℵ₀ < τ) :
     Order.cof (ℕ → Finset τ.ord.ToType) =
@@ -260,7 +264,6 @@ theorem cof_fun_nat_finset_of_ssh {τ : Cardinal.{u}}
 /-- Under Shelah's Strong Hypothesis, if $\aleph_0 < \mathrm{cf}(\tau)$, then
 $\mathrm{cof}(\mathbb{N} \to \mathrm{Finset}\;\tau) =
 \max(\mathrm{lift}(\mathrm{cof}(\mathbb{N} \to \mathbb{N})),\; \tau)$. -/
-@[megatheorem_corollary]
 theorem cof_fun_nat_finset_of_ssh_of_aleph0_lt_cof_ord {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hcof : ℵ₀ < τ.ord.cof) :
     Order.cof (ℕ → Finset τ.ord.ToType) =
@@ -272,7 +275,6 @@ theorem cof_fun_nat_finset_of_ssh_of_aleph0_lt_cof_ord {τ : Cardinal.{u}}
 /-- Under Shelah's Strong Hypothesis, if $\aleph_0 < \tau$ and $\mathrm{cf}(\tau) = \aleph_0$, then
 $\mathrm{cof}(\mathbb{N} \to \mathrm{Finset}\;\tau) =
 \max(\mathrm{lift}(\mathrm{cof}(\mathbb{N} \to \mathbb{N})),\; \tau^+)$. -/
-@[megatheorem_corollary]
 theorem cof_fun_nat_finset_of_ssh_of_cof_ord_eq_aleph0 {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hτ : ℵ₀ < τ) (hcof : τ.ord.cof = ℵ₀) :
     Order.cof (ℕ → Finset τ.ord.ToType) =
@@ -283,7 +285,6 @@ theorem cof_fun_nat_finset_of_ssh_of_cof_ord_eq_aleph0 {τ : Cardinal.{u}}
 /-- Under Shelah's Strong Hypothesis, if $\aleph_0 < \mathrm{cf}(\tau)$ and
 $\mathrm{lift}(\mathrm{cof}(\mathbb{N} \to \mathbb{N})) \le \tau$, then
 $\mathrm{cof}(\mathbb{N} \to \mathrm{Finset}\;\tau) = \tau$. -/
-@[megatheorem_corollary]
 theorem cof_fun_nat_finset_eq_of_ssh_of_cof_le {τ : Cardinal.{u}}
     (hssh : ShelahStrongHypothesis.{u}) (hcof : ℵ₀ < τ.ord.cof)
     (hdom : Cardinal.lift.{u} (Order.cof (ℕ → ℕ)) ≤ τ) :
@@ -293,7 +294,6 @@ theorem cof_fun_nat_finset_eq_of_ssh_of_cof_le {τ : Cardinal.{u}}
 /-- Under the Generalized Continuum Hypothesis ($\forall \nu \ge \aleph_0,\; 2^\nu = \nu^+$),
 $\mathrm{cof}([\tau]^{\le \omega}) = \tau$ if $\aleph_0 < \mathrm{cf}(\tau)$ and $\tau^+$
 otherwise, for every $\tau > \aleph_0$. -/
-@[megatheorem_corollary]
 theorem cof_countableSubsetPoset_of_gch
     (hgch : ∀ ν : Cardinal.{u}, ℵ₀ ≤ ν → (2 : Cardinal.{u}) ^ ν = Order.succ ν)
     {τ : Cardinal.{u}} (hτ : ℵ₀ < τ) :
@@ -304,7 +304,6 @@ theorem cof_countableSubsetPoset_of_gch
 /-- Under the Generalized Continuum Hypothesis ($\forall \nu \ge \aleph_0,\; 2^\nu = \nu^+$),
 $\mathrm{cof}(\mathbb{N} \to \mathrm{Finset}\;\tau)$ is determined explicitly for every
 $\tau > \aleph_0$. -/
-@[megatheorem_corollary]
 theorem cof_fun_nat_finset_of_gch
     (hgch : ∀ ν : Cardinal.{u}, ℵ₀ ≤ ν → (2 : Cardinal.{u}) ^ ν = Order.succ ν)
     {τ : Cardinal.{u}} (hτ : ℵ₀ < τ) :

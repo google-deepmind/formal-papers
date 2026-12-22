@@ -25,6 +25,11 @@ This module establishes the Euclidean Poisson bridge `(α, β) = (1, dim E / 2)`
 * `InnerProductSpace.exists_harmonicOnNhd_continuousOn_closedBall_eq_genPoissonIntegral`,
   `InnerProductSpace.eqOn_genPoissonIntegral_one_half_dim_of_harmonicOnNhd_continuousOn`:
   continuous Dirichlet existence and representation on `Metric.ball (0 : E) 1`.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem tendsto_genPoissonIntegral_one_half_dim_nhdsWithin_ball
     fun w ↦ f ⟨L.symm w, by simp⟩
   have hL_cont : Continuous (fun w : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (⟨L.symm (w : EuclideanSpace ℝ (Fin n)), by simp⟩ : sphere (0 : E) 1)) :=
-    (L.symm.continuous.comp continuous_subtype_val).subtype_mk _
+    (L.symm.continuous.comp continuous_subtypeVal).subtype_mk _
   have hg_cont : Continuous g := hf.comp hL_cont
   let Lζ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := ⟨L ζ, by simp⟩
   have hlim := TauCeti.tendsto_ballPoissonIntegral hg_cont Lζ
@@ -165,7 +170,7 @@ private lemma abs_genPoissonIntegral_one_half_dim_sub_le (hd : 1 ≤ Module.finr
   have hf_int : Integrable f σ := hf.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hP_nn : ∀ y : sphere (0 : E) 1,
       0 ≤ genPoissonKernel 1 ((n : ℝ) / 2) x (y : E) :=
-    fun y ↦ genPoissonKernel_nonneg 1 ((n : ℝ) / 2) hx y.2
+    fun y ↦ genPoissonKernel_nonneg 1 ((n : ℝ) / 2) hx y.property
   have hP_int : Integrable (fun y : sphere (0 : E) 1 ↦
       genPoissonKernel 1 ((n : ℝ) / 2) x (y : E)) σ :=
     (continuous_genPoissonKernel_on_sphere 1 ((n : ℝ) / 2) hx).integrable_of_hasCompactSupport
@@ -290,7 +295,7 @@ theorem exists_harmonicOnNhd_continuousOn_closedBall_eq_genPoissonIntegral
   have huP : ∀ x ∈ ball (0 : E) 1, u =ᶠ[𝓝 x] P :=
     fun x hx ↦ Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) hu
   refine ⟨u, fun x hx ↦ (harmonicAt_congr_nhds (huP x hx)).2 (hP x hx), ?_,
-    fun ζ ↦ dite_eq_left ζ.2, hu⟩
+    fun ζ ↦ dite_eq_left ζ.property, hu⟩
   rw [← ball_union_sphere]
   intro x hx
   rcases hx with hx | hx
@@ -300,7 +305,7 @@ theorem exists_harmonicOnNhd_continuousOn_closedBall_eq_genPoissonIntegral
     · rw [ContinuousWithinAt, hux]
       exact (tendsto_genPoissonIntegral_one_half_dim_nhdsWithin_ball hf ⟨x, hx⟩).congr'
         (eventually_of_mem self_mem_nhdsWithin fun y hy ↦ (hu hy).symm)
-    · have hres : (sphere (0 : E) 1).domRestrict u = f := funext fun ζ ↦ dite_eq_left ζ.2
+    · have hres : (sphere (0 : E) 1).domRestrict u = f := funext fun ζ ↦ dite_eq_left ζ.property
       exact (continuousOn_iff_continuous_domRestrict.mpr (hres ▸ hf)) x hx
 
 /-- **Continuous Dirichlet representation for Euclidean harmonic functions**: in dimension
@@ -316,7 +321,7 @@ theorem eqOn_genPoissonIntegral_one_half_dim_of_harmonicOnNhd_continuousOn
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨v, hv_harm, hv_cont, hv_sph, hv_eq⟩ :=
     exists_harmonicOnNhd_continuousOn_closedBall_eq_genPoissonIntegral
-      (hcont.comp_continuous continuous_subtype_val fun ζ ↦ sphere_subset_closedBall ζ.2)
+      (hcont.comp_continuous continuous_subtypeVal fun ζ ↦ sphere_subset_closedBall ζ.property)
   have huv := _root_.TauCeti.eqOn_of_harmonicOnNhd_of_eqOn_frontier (isCompact_closedBall (0 : E) 1)
     hcont hv_cont (by rwa [interior_closedBall _ one_ne_zero])
     (by rwa [interior_closedBall _ one_ne_zero])

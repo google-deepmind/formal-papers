@@ -1,8 +1,9 @@
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 import PaperLib.Combinatorics.Ramsey.DiagonalBounds
 
@@ -20,8 +21,7 @@ nontrivial positive and negative witnesses.
 
 - `SimpleGraph.homogNum`, `SimpleGraph.homogNum_compl`, `SimpleGraph.homogNum_eq_zero_iff`,
   `SimpleGraph.homogNum_pos`, `SimpleGraph.homogNum_le_indepNum_mul_cliqueNum`,
-  `SimpleGraph.indepNum_congr`, `SimpleGraph.indepNum_sum`, `SimpleGraph.homogNum_congr`,
-  `SimpleGraph.compl_induce`, `SimpleGraph.homogNum_induce_le`.
+  `SimpleGraph.indepNum_sum`, `SimpleGraph.homogNum_congr`, `SimpleGraph.homogNum_induce_le`.
 - `SimpleGraph.IsInducedSubgraphFree`, `SimpleGraph.indCopyCount`, `SimpleGraph.indCopyCount_compl`.
 - `SimpleGraph.HasErdosHajnalProperty`, `SimpleGraph.hasErdosHajnalProperty_def`,
   `SimpleGraph.HasErdosHajnalProperty.mono`, `SimpleGraph.hasErdosHajnalProperty_compl_iff`,
@@ -83,23 +83,13 @@ lemma homogNum_le_natCard [Finite V] (G : SimpleGraph V) : G.homogNum ≤ Nat.ca
   rw [homogNum_def, ← cliqueNum_compl]
   exact max_le Gᶜ.cliqueNum_le_natCard G.cliqueNum_le_natCard
 
-private lemma two_le_cliqueNum_of_adj [Finite V] {G : SimpleGraph V} {u v : V} (h : G.Adj u v) :
-    2 ≤ G.cliqueNum := by
-  classical
-  have hcl : G.IsClique (({u, v} : Finset V) : Set V) := fun a ha b hb hab ↦ by
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at ha hb
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-      first | exact absurd rfl hab | exact h | exact h.symm
-  simpa [Finset.card_pair (G.ne_of_adj h)] using hcl.card_le_cliqueNum
-
 /-- Every finite graph on at least two vertices has a homogeneous set of size at least `2`. -/
 lemma two_le_homogNum_of_nontrivial [Finite V] [Nontrivial V] (G : SimpleGraph V) :
     2 ≤ G.homogNum := by
   obtain ⟨u, v, huv⟩ := exists_pair_ne V
   by_cases hadj : G.Adj u v
-  · exact (two_le_cliqueNum_of_adj hadj).trans G.cliqueNum_le_homogNum
-  · have h : 2 ≤ Gᶜ.cliqueNum := two_le_cliqueNum_of_adj (G := Gᶜ) ⟨huv, hadj⟩
+  · exact hadj.two_le_cliqueNum.trans G.cliqueNum_le_homogNum
+  · have h : 2 ≤ Gᶜ.cliqueNum := Adj.two_le_cliqueNum (G := Gᶜ) ⟨huv, hadj⟩
     exact (cliqueNum_compl (G := G) ▸ h).trans G.indepNum_le_homogNum
 
 @[simp] lemma homogNum_top [Finite V] : (⊤ : SimpleGraph V).homogNum = Nat.card V :=
@@ -108,19 +98,10 @@ lemma two_le_homogNum_of_nontrivial [Finite V] [Nontrivial V] (G : SimpleGraph V
 @[simp] lemma homogNum_bot [Finite V] : (⊥ : SimpleGraph V).homogNum = Nat.card V := by
   rw [← homogNum_compl, compl_bot, homogNum_top]
 
-/-- Graph isomorphisms preserve the independence number. -/
-lemma indepNum_congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    G.indepNum = H.indepNum := by
-  rw [← cliqueNum_compl, ← cliqueNum_compl]; exact cliqueNum_congr e.compl
-
 /-- Graph isomorphisms preserve the homogeneous number. -/
 lemma homogNum_congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.homogNum = H.homogNum := by
   rw [homogNum_def, homogNum_def, indepNum_congr e, cliqueNum_congr e]
-
-/-- Complement commutes with taking an induced subgraph. -/
-@[simp] lemma compl_induce (G : SimpleGraph V) (s : Set V) : (G.induce s)ᶜ = Gᶜ.induce s := by
-  ext ⟨u, hu⟩ ⟨v, hv⟩; simp [compl_adj]
 
 /-- Independence number of a disjoint sum of finite simple graphs. -/
 @[simp] theorem indepNum_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) :
@@ -130,14 +111,13 @@ lemma homogNum_congr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
 /-- Passing to an induced subgraph cannot increase the homogeneous number. -/
 lemma homogNum_induce_le [Finite V] (G : SimpleGraph V) (s : Set V) :
     (G.induce s).homogNum ≤ G.homogNum := by
-  rw [homogNum_def, homogNum_def, ← cliqueNum_compl, ← cliqueNum_compl, compl_induce]
+  rw [homogNum_def, homogNum_def, ← cliqueNum_compl, ← cliqueNum_compl, ← induce_compl]
   exact max_le_max (Gᶜ.cliqueNum_induce_le s) (G.cliqueNum_induce_le s)
 
 /-- An induced embedding cannot increase the homogeneous number. -/
 lemma Embedding.homogNum_le [Finite W] {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) :
     G.homogNum ≤ H.homogNum := by
-  rw [homogNum_congr (⟨Equiv.ofInjective f f.injective, fun {a b} ↦ f.map_rel_iff'⟩ :
-    G ≃g H.induce (Set.range f))]
+  rw [homogNum_congr f.isoInduceRange]
   exact H.homogNum_induce_le (Set.range f)
 
 lemma indepNum_mul_cliqueNum_le_homogNum_sq (G : SimpleGraph V) :
@@ -147,11 +127,9 @@ lemma indepNum_mul_cliqueNum_le_homogNum_sq (G : SimpleGraph V) :
 /-- Every nonempty finite graph satisfies $\kappa(G) \le \alpha(G)\,\omega(G)$. -/
 lemma homogNum_le_indepNum_mul_cliqueNum [Finite V] [Nonempty V] (G : SimpleGraph V) :
     G.homogNum ≤ G.indepNum * G.cliqueNum := by
-  have hind : 0 < G.indepNum :=
-    cliqueNum_compl (G := G) ▸ Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
   have hcl : 0 < G.cliqueNum := Nat.pos_of_ne_zero G.cliqueNum_ne_zero_of_finite
   rw [homogNum_def]
-  exact max_le (Nat.le_mul_of_pos_right _ hcl) (Nat.le_mul_of_pos_left _ hind)
+  exact max_le (Nat.le_mul_of_pos_right _ hcl) (Nat.le_mul_of_pos_left _ G.indepNum_pos)
 
 end HomogNum
 
@@ -207,22 +185,8 @@ noncomputable def indCopyCount (G : SimpleGraph V) (H : SimpleGraph W) : ℕ := 
 lemma indCopyCount_def (G : SimpleGraph V) (H : SimpleGraph W) :
     G.indCopyCount H = Nat.card (H ↪g G) := rfl
 
-private def embeddingComplEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
-    (Hᶜ ↪g Gᶜ) ≃ (H ↪g G) where
-  toFun f := ⟨f.toEmbedding, fun {a b} ↦ by
-    by_cases hab : a = b
-    · subst hab; simp
-    · have h := f.map_rel_iff' (a := a) (b := b)
-      simp only [compl_adj, ne_eq, f.toEmbedding.injective.eq_iff, hab, not_false_eq_true,
-        true_and] at h
-      exact not_iff_not.mp h⟩
-  invFun f := ⟨f.toEmbedding, fun {a b} ↦ by
-    simp only [compl_adj, ne_eq, f.toEmbedding.injective.eq_iff, f.map_rel_iff']⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
 @[simp, grind =] lemma indCopyCount_compl (G : SimpleGraph V) (H : SimpleGraph W) :
-    Gᶜ.indCopyCount Hᶜ = G.indCopyCount H := Nat.card_congr (embeddingComplEquiv G H)
+    Gᶜ.indCopyCount Hᶜ = G.indCopyCount H := Nat.card_congr Embedding.complEquiv.symm
 
 lemma indCopyCount_congr_left {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (e : G₁ ≃g G₂) (H : SimpleGraph W) : G₁.indCopyCount H = G₂.indCopyCount H :=
@@ -465,8 +429,8 @@ theorem exists_isCograph_homogNum_eq (m : ℕ) :
     (by
       obtain ⟨I, hI⟩ := H.exists_isNIndepSet_indepNum
       have hinj : Set.InjOn Prod.fst (I : Set (Fin m × Fin m)) := fun a ha b hb hab ↦
-        by_contra fun hne ↦ hI.1 ha hb hne ⟨hab, fun h2 ↦ hne (Prod.ext hab h2)⟩
-      exact hI.2.symm ▸ (Finset.card_image_of_injOn hinj).symm ▸
+        by_contra fun hne ↦ hI.isIndepSet ha hb hne ⟨hab, fun h2 ↦ hne (Prod.ext hab h2)⟩
+      exact hI.card_eq.symm ▸ (Finset.card_image_of_injOn hinj).symm ▸
         (Finset.card_le_univ _).trans_eq (Fintype.card_fin m))
     (by
       rcases Nat.eq_zero_or_pos m with rfl | hm; · exact Nat.zero_le _
@@ -482,8 +446,8 @@ theorem exists_isCograph_homogNum_eq (m : ℕ) :
     (by
       obtain ⟨K, hK⟩ := H.exists_isNClique_cliqueNum
       have hinj : Set.InjOn Prod.snd (K : Set (Fin m × Fin m)) := fun a ha b hb hab ↦
-        by_contra fun hne ↦ (hK.1 ha hb hne).2 hab
-      exact hK.2.symm ▸ (Finset.card_image_of_injOn hinj).symm ▸
+        by_contra fun hne ↦ (hK.isClique ha hb hne).2 hab
+      exact hK.card_eq.symm ▸ (Finset.card_image_of_injOn hinj).symm ▸
         (Finset.card_le_univ _).trans_eq (Fintype.card_fin m))
     (by
       rcases Nat.eq_zero_or_pos m with rfl | hm; · exact Nat.zero_le _
@@ -577,7 +541,7 @@ lemma isEpsSparse_of_subsingleton [Subsingleton V] (G : SimpleGraph V) {ε : ℝ
 /-- Every singleton induced subgraph is $\varepsilon$-sparse for every $\varepsilon \ge 0$. -/
 lemma isEpsSparse_induce_singleton (G : SimpleGraph V) (v : V) {ε : ℝ} (hε : 0 ≤ ε) :
     (G.induce ({v} : Set V)).IsEpsSparse ε :=
-  have : Subsingleton ({v} : Set V) := ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  have : Subsingleton ({v} : Set V) := ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   isEpsSparse_of_subsingleton _ hε
 
 lemma Iso.isEpsSparse_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) {ε : ℝ} :
@@ -625,22 +589,22 @@ private lemma natCard_le_mul_indepNum_of_degree_le_aux :
       have hih := ih (Fintype.card s) hs_lt G' hD rfl fun u ↦ (Nat.cast_le.mpr <| by
         rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
         exact Set.ncard_le_ncard (by rintro _ ⟨w, hw, rfl⟩; exact hw) (Set.toFinite _)).trans
-        (hdeg u.1)
+        (hdeg u.val)
       obtain ⟨I', hI'⟩ := G'.exists_isNIndepSet_indepNum
       let I : Finset V := insert v (I'.map ⟨Subtype.val, Subtype.val_injective⟩)
       have hv_not : v ∉ I'.map ⟨Subtype.val, Subtype.val_injective⟩ := by
         simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-        exact fun u _ huv ↦ u.2.1 huv
+        exact fun u _ huv ↦ u.property.1 huv
       have hI_indep : G.IsIndepSet (I : Set V) := fun a ha b hb hab hadj ↦ by
         simp only [I, Finset.coe_insert, Finset.coe_map, Function.Embedding.coeFn_mk,
           Set.mem_insert_iff, Set.mem_image, Finset.mem_coe] at ha hb
         rcases ha with rfl | ⟨u, hu, rfl⟩ <;> rcases hb with rfl | ⟨w, hw, rfl⟩
         · exact hab rfl
-        · exact w.2.2 hadj
-        · exact u.2.2 hadj.symm
-        · exact hI'.1 hu hw (fun h ↦ hab (congrArg Subtype.val h)) hadj
+        · exact w.property.2 hadj
+        · exact u.property.2 hadj.symm
+        · exact hI'.isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h)) hadj
       have hind_r : (G'.indepNum : ℝ) + 1 ≤ (G.indepNum : ℝ) := by
-        exact_mod_cast (by simpa [I, Finset.card_insert_of_notMem hv_not, hI'.2] using
+        exact_mod_cast (by simpa [I, Finset.card_insert_of_notMem hv_not, hI'.card_eq] using
           hI_indep.card_le_indepNum : G'.indepNum + 1 ≤ G.indepNum)
       have hpart : n ≤ Fintype.card s + 1 + (G.neighborSet v).ncard := by
         have hsub : (Finset.univ : Finset V) ⊆
@@ -722,7 +686,7 @@ private lemma hasPolyRodl_compl_imp {H : SimpleGraph W} (hH : HasPolyRodl H) : H
   refine ⟨d, hd, fun n G hn hfree ε hε0 hε1 ↦ ?_⟩
   obtain ⟨S, hres, hcard⟩ := h n Gᶜ hn
     (by rwa [← isInducedSubgraphFree_compl_iff, compl_compl] at hfree) ε hε0 hε1
-  exact ⟨S, by rwa [← compl_induce, isEpsRestricted_compl_iff] at hres, hcard⟩
+  exact ⟨S, by rwa [induce_compl, isEpsRestricted_compl_iff] at hres, hcard⟩
 
 @[simp, grind =]
 lemma hasPolyRodl_compl_iff (H : SimpleGraph W) : HasPolyRodl Hᶜ ↔ HasPolyRodl H :=
@@ -828,7 +792,7 @@ private lemma isViral_compl_imp {H : SimpleGraph W} (hH : IsViral H) : IsViral H
   obtain ⟨d, hd, h⟩ := hH
   refine ⟨d, hd, fun n G hn ε hε0 hε1 hcnt ↦ ?_⟩
   obtain ⟨S, hres, hcard⟩ := h n Gᶜ hn ε hε0 hε1 (by rwa [← indCopyCount_compl, compl_compl])
-  exact ⟨S, by rwa [← compl_induce, isEpsRestricted_compl_iff] at hres, hcard⟩
+  exact ⟨S, by rwa [induce_compl, isEpsRestricted_compl_iff] at hres, hcard⟩
 
 @[simp, grind =]
 lemma isViral_compl_iff (H : SimpleGraph W) : IsViral Hᶜ ↔ IsViral H :=
@@ -872,27 +836,12 @@ private lemma mul_add_three_lt_two_pow (k : ℕ) : (k + 3) * k < 2 ^ (k + 2) := 
     have := hlin k; have : (k + 1 + 3) * (k + 1) = (k + 3) * k + (2 * k + 4) := by ring
     rw [pow_succ]; omega
 
-private lemma cliqueNum_lt_of_cliqueFree {V : Type*} {G : SimpleGraph V} {r : ℕ}
-    (hcf : G.CliqueFree r) : G.cliqueNum < r := by
-  by_contra hge; push Not at hge
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_subset_card_eq (hs.2 ▸ hge)
-  exact hcf t ⟨hs.1.subset ht_sub, ht_card⟩
-
-private lemma cliqueFree_three_of_forall {V : Type*} {G : SimpleGraph V}
-    (h : ∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c) : G.CliqueFree 3 := by
-  classical
-  intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  exact h a b c (hs.1 (by simp) (by simp) hab) (hs.1 (by simp) (by simp) hbc)
-    (hs.1 (by simp) (by simp) hac)
-
 private lemma homogNum_eq_two_of_cliqueFree_three {V : Type*} [Finite V] [Nontrivial V]
-    {G : SimpleGraph V} (h1 : ∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c)
-    (h2 : ∀ a b c : V, Gᶜ.Adj a b → Gᶜ.Adj b c → ¬ Gᶜ.Adj a c) : G.homogNum = 2 := by
+    {G : SimpleGraph V} (h1 : ∀ a b : V, G.Adj a b → ∀ c : V, G.Adj a c → ¬ G.Adj b c)
+    (h2 : ∀ a b : V, Gᶜ.Adj a b → ∀ c : V, Gᶜ.Adj a c → ¬ Gᶜ.Adj b c) : G.homogNum = 2 := by
   apply le_antisymm _ G.two_le_homogNum_of_nontrivial
-  have hc1 := cliqueNum_lt_of_cliqueFree (cliqueFree_three_of_forall h1)
-  have hc2 := cliqueNum_lt_of_cliqueFree (cliqueFree_three_of_forall h2)
+  have hc1 := (cliqueFree_three_iff.mpr h1).cliqueNum_lt
+  have hc2 := (cliqueFree_three_iff.mpr h2).cliqueNum_lt
   rw [homogNum_def, ← cliqueNum_compl]; omega
 
 /-- Negative witness for `SimpleGraph.HasErdosHajnalProperty`: the universal class of all finite
@@ -912,9 +861,9 @@ theorem not_hasErdosHajnalProperty_univ : ¬ HasErdosHajnalProperty (fun _ ↦ T
   obtain ⟨C, h0, h1⟩ := hlt
   let G : SimpleGraph (Fin n) := C.labelGraph 0
   have hmax_le : max G.indepNum G.cliqueNum ≤ r := by
-    have hc1 : G.cliqueNum < r := cliqueNum_lt_of_cliqueFree fun s hs ↦
+    have hc1 : G.cliqueNum < r := CliqueFree.cliqueNum_lt fun s hs ↦
       not_nonempty_iff.mpr h0 ((not_cliqueFree_iff_top_isContained r).mp fun h ↦ h s hs)
-    have hc2 : G.indepNum < r := cliqueNum_compl (G := G) ▸ cliqueNum_lt_of_cliqueFree fun s hs ↦
+    have hc2 : G.indepNum < r := cliqueNum_compl (G := G) ▸ CliqueFree.cliqueNum_lt fun s hs ↦
       not_nonempty_iff.mpr h1 <| TopEdgeLabeling.labelGraph_one_eq_compl C ▸
         (not_cliqueFree_iff_top_isContained r).mp fun h ↦ h s hs
     omega
@@ -966,13 +915,13 @@ theorem indCopyCount_top_fin_two {V : Type*} [Fintype V] (G : SimpleGraph V)
   let e : ((⊤ : SimpleGraph (Fin 2)) ↪g G) ≃ Σ v : V, G.neighborSet v :=
     { toFun := fun f ↦ ⟨f 0, f 1, f.map_rel_iff'.mpr (by decide)⟩
       invFun := fun p ↦
-        { toFun := fun i ↦ if i = 0 then p.1 else p.2.1
+        { toFun := fun i ↦ if i = 0 then p.1 else p.2.val
           inj' := fun i j hij ↦ by
-            have := G.ne_of_adj p.2.2; fin_cases i <;> fin_cases j <;> simp_all
+            have := G.ne_of_adj p.2.property; fin_cases i <;> fin_cases j <;> simp_all
           map_rel_iff' := fun {i j} ↦ by
             fin_cases i <;> fin_cases j <;>
-              first | exact iff_of_true p.2.2 (by decide) |
-                exact iff_of_true p.2.2.symm (by decide) | simp }
+              first | exact iff_of_true p.2.property (by decide) |
+                exact iff_of_true p.2.property.symm (by decide) | simp }
       left_inv := fun f ↦ by ext i; fin_cases i <;> rfl
       right_inv := fun ⟨_, _, _⟩ ↦ rfl }
   rw [indCopyCount_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
@@ -1006,15 +955,16 @@ theorem isViral_top_fin_two : IsViral (⊤ : SimpleGraph (Fin 2)) := by
   have hS_gt : (n : ℝ) / 2 < (S.card : ℝ) := by linarith
   refine ⟨S, Or.inl fun v ↦ ?_, by
     rw [Real.rpow_two]; nlinarith [show ε ^ 2 ≤ 1 / 2 by nlinarith]⟩
-  have hdeg_le : ((G.induce (S : Set (Fin n))).neighborSet v).ncard ≤ G.degree v.1 := by
-    rw [← Set.ncard_image_of_injective _ Subtype.val_injective, ← G.card_neighborSet_eq_degree v.1,
+  have hdeg_le : ((G.induce (S : Set (Fin n))).neighborSet v).ncard ≤ G.degree v.val := by
+    rw [← Set.ncard_image_of_injective _ Subtype.val_injective, ← G.card_neighborSet_eq_degree
+        v.val,
       ← Set.toFinset_card, ← Set.ncard_eq_toFinset_card']
     exact Set.ncard_le_ncard (by rintro _ ⟨w, hw, rfl⟩; exact hw) (Set.toFinite _)
   have h4ε3 : 4 * ε ^ 3 ≤ 1 := by linarith [pow_le_pow_left₀ hε0.le hε1.le 3]
   rw [show (Nat.card (S : Set (Fin n)) : ℝ) = (S.card : ℝ) by simp]
   calc (((G.induce (S : Set (Fin n))).neighborSet v).ncard : ℝ)
-      ≤ (G.degree v.1 : ℝ) := Nat.cast_le.mpr hdeg_le
-    _ ≤ 2 * ε ^ 4 * (n : ℝ) := (Finset.mem_filter.mp v.2).2
+      ≤ (G.degree v.val : ℝ) := Nat.cast_le.mpr hdeg_le
+    _ ≤ 2 * ε ^ 4 * (n : ℝ) := (Finset.mem_filter.mp v.property).2
     _ ≤ 2 * ε ^ 4 * (2 * (S.card : ℝ)) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     _ ≤ ε * (S.card : ℝ) := by nlinarith [mul_nonneg hε0.le (Nat.cast_nonneg (α := ℝ) S.card)]
 

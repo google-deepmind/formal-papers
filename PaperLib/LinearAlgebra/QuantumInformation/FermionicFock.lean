@@ -37,6 +37,11 @@ characterization of Slater-determinant 1-RDMs as Hermitian idempotent matrices.
   `ρ_A ∘ ρ_B` on a Slater determinant in terms of its 1-RDM.
 - `QuantumInformation.exists_slaterDet_oneRDM_eq`: every Hermitian idempotent matrix of trace `r`
   is realized as the 1-RDM of an orthonormal `r`-particle Slater determinant.
+
+## References
+
+* Kevin D. Stubbs, Simon Becker, Lin Lin, *On the Hartree-Fock Ground State Manifold in Magic
+  Angle Twisted Graphene Systems*, arXiv:2403.19890 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,7 +486,8 @@ theorem orbitalAnnihilate_create_anticomm (u v : EuclideanSpace ℂ ι) :
     orbitalAnnihilate u ∘ₗ orbitalCreate v + orbitalCreate v ∘ₗ orbitalAnnihilate u =
       ⟪u, v⟫_ℂ • LinearMap.id := by
   change (orbitalAnnihilate u) * (orbitalCreate v) +
-      (orbitalCreate v) * (orbitalAnnihilate u) = ⟪u, v⟫_ℂ • (1 : Module.End ℂ (FermionicFock ι))
+      (orbitalCreate v) * (orbitalAnnihilate u) =
+      ⟪u, v⟫_ℂ • (1 : Module.End ℂ (FermionicFock ι))
   rw [orbitalAnnihilate_def, orbitalCreate_def, Finset.sum_mul, Finset.sum_mul]
   simp_rw [Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
   rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
@@ -555,14 +561,16 @@ theorem orbitalAnnihilate_slaterDet_of_ortho {r : ℕ} {v : Fin r → EuclideanS
       ih (fun i ↦ hw i.succ), map_zero, neg_zero]
 
 /-- A Slater determinant formed from an orthonormal family of orbitals has unit norm. -/
-theorem inner_slaterDet_self {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι} (hv : Orthonormal ℂ v) :
+theorem inner_slaterDet_self {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
+    (hv : Orthonormal ℂ v) :
     ⟪slaterDet v, slaterDet v⟫_ℂ = 1 := by
   induction r with
   | zero =>
     rw [slaterDet_zero, fockVacuum_def, inner_fockBasis]
     simp
   | succ r ih =>
-    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) := hv.comp Fin.succ (Fin.succ_injective r)
+    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) :=
+      hv.comp Fin.succ (Fin.succ_injective r)
     rw [slaterDet_succ, ← LinearMap.adjoint_inner_right, adjoint_orbitalCreate,
       orbitalAnnihilate_orbitalCreate_apply]
     have h0 : ⟪v 0, v 0⟫_ℂ = 1 := by
@@ -588,7 +596,8 @@ noncomputable def oneRDM (ψ : FermionicFock ι) : Matrix ι ι ℂ :=
   Matrix.of fun b a ↦ ⟪ψ, (fermionCreate a ∘ₗ fermionAnnihilate b) ψ⟫_ℂ
 
 lemma oneRDM_def (ψ : FermionicFock ι) :
-    oneRDM ψ = Matrix.of fun b a ↦ ⟪ψ, (fermionCreate a ∘ₗ fermionAnnihilate b) ψ⟫_ℂ := by rfl
+    oneRDM ψ =
+      Matrix.of fun b a ↦ ⟪ψ, (fermionCreate a ∘ₗ fermionAnnihilate b) ψ⟫_ℂ := by rfl
 
 @[simp]
 lemma oneRDM_apply (ψ : FermionicFock ι) (b a : ι) :
@@ -612,7 +621,8 @@ theorem orbital_oneBody_expectation_slaterDet {r : ℕ} {v : Fin r → Euclidean
     simp [slaterDet_zero]
   | succ r ih =>
     set ψ := slaterDet (fun i : Fin r ↦ v i.succ)
-    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) := hv.comp Fin.succ (Fin.succ_injective r)
+    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) :=
+      hv.comp Fin.succ (Fin.succ_injective r)
     have hkill : orbitalAnnihilate (v 0) ψ = 0 :=
       orbitalAnnihilate_slaterDet_of_ortho fun i ↦ hv.2 (Fin.succ_ne_zero i).symm
     have hkill_w : orbitalAnnihilate (v 0) (orbitalAnnihilate w ψ) = 0 := by
@@ -701,20 +711,24 @@ theorem trace_oneRDM_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
   simp
 
 /-- Orbital two-body Wick's theorem for Slater determinants:
-`⟪Ψ, b†_{u₁} b†_{u₂} b_{w₁} b_{w₂} Ψ⟫ = P(w₂, u₁) P(w₁, u₂) - P(w₁, u₁) P(w₂, u₂)`. -/
+`⟪Ψ, b†_{u₁} b†_{u₂} b_{w₁} b_{w₂} Ψ⟫` equals
+`P(w₂, u₁) P(w₁, u₂) - P(w₁, u₁) P(w₂, u₂)`. -/
 theorem orbital_wick_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
     (hv : Orthonormal ℂ v) (u₁ u₂ w₁ w₂ : EuclideanSpace ℂ ι) :
     ⟪slaterDet v,
         (orbitalCreate u₁ ∘ₗ orbitalCreate u₂ ∘ₗ
           orbitalAnnihilate w₁ ∘ₗ orbitalAnnihilate w₂) (slaterDet v)⟫_ℂ =
-      (∑ i : Fin r, ⟪w₂, v i⟫_ℂ * ⟪v i, u₁⟫_ℂ) * (∑ i : Fin r, ⟪w₁, v i⟫_ℂ * ⟪v i, u₂⟫_ℂ) -
-      (∑ i : Fin r, ⟪w₁, v i⟫_ℂ * ⟪v i, u₁⟫_ℂ) * (∑ i : Fin r, ⟪w₂, v i⟫_ℂ * ⟪v i, u₂⟫_ℂ) := by
+      (∑ i : Fin r, ⟪w₂, v i⟫_ℂ * ⟪v i, u₁⟫_ℂ) *
+          (∑ i : Fin r, ⟪w₁, v i⟫_ℂ * ⟪v i, u₂⟫_ℂ) -
+        (∑ i : Fin r, ⟪w₁, v i⟫_ℂ * ⟪v i, u₁⟫_ℂ) *
+          (∑ i : Fin r, ⟪w₂, v i⟫_ℂ * ⟪v i, u₂⟫_ℂ) := by
   induction r with
   | zero =>
     simp [slaterDet_zero]
   | succ r ih =>
     set ψ := slaterDet (fun i : Fin r ↦ v i.succ)
-    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) := hv.comp Fin.succ (Fin.succ_injective r)
+    have hv' : Orthonormal ℂ (fun i : Fin r ↦ v i.succ) :=
+      hv.comp Fin.succ (Fin.succ_injective r)
     have hkill : orbitalAnnihilate (v 0) ψ = 0 :=
       orbitalAnnihilate_slaterDet_of_ortho fun i ↦ hv.2 (Fin.succ_ne_zero i).symm
     have hkill_w : ∀ w : EuclideanSpace ℂ ι,
@@ -726,15 +740,17 @@ theorem orbital_wick_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
     have hv0 : ⟪v 0, v 0⟫_ℂ = 1 := by
       rw [inner_self_eq_norm_sq_to_K, hv.1 0]; simp
     have hright : orbitalAnnihilate w₁ (orbitalAnnihilate w₂ (orbitalCreate (v 0) ψ)) =
-        ⟪w₂, v 0⟫_ℂ • orbitalAnnihilate w₁ ψ - ⟪w₁, v 0⟫_ℂ • orbitalAnnihilate w₂ ψ +
-        orbitalCreate (v 0) (orbitalAnnihilate w₁ (orbitalAnnihilate w₂ ψ)) := by
+        ⟪w₂, v 0⟫_ℂ • orbitalAnnihilate w₁ ψ -
+          ⟪w₁, v 0⟫_ℂ • orbitalAnnihilate w₂ ψ +
+          orbitalCreate (v 0) (orbitalAnnihilate w₁ (orbitalAnnihilate w₂ ψ)) := by
       rw [orbitalAnnihilate_orbitalCreate_apply w₂ (v 0) ψ, map_sub, map_smul,
         orbitalAnnihilate_orbitalCreate_apply w₁ (v 0), sub_sub_eq_add_sub, add_comm]
       abel
     have hleft : ∀ φ : FermionicFock ι,
         orbitalAnnihilate (v 0) (orbitalCreate u₁ (orbitalCreate u₂ φ)) =
-        ⟪v 0, u₁⟫_ℂ • orbitalCreate u₂ φ - ⟪v 0, u₂⟫_ℂ • orbitalCreate u₁ φ +
-        orbitalCreate u₁ (orbitalCreate u₂ (orbitalAnnihilate (v 0) φ)) := by
+        ⟪v 0, u₁⟫_ℂ • orbitalCreate u₂ φ -
+          ⟪v 0, u₂⟫_ℂ • orbitalCreate u₁ φ +
+          orbitalCreate u₁ (orbitalCreate u₂ (orbitalAnnihilate (v 0) φ)) := by
       intro φ
       rw [orbitalAnnihilate_orbitalCreate_apply (v 0) u₁,
         orbitalAnnihilate_orbitalCreate_apply (v 0) u₂, map_sub, map_smul,
@@ -752,7 +768,8 @@ theorem orbital_wick_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
           -orbitalCreate (v 0) (orbitalCreate u φ) := eq_neg_of_add_eq_zero_left hcomm
       rw [heq, inner_neg_right, hzero_v0, neg_zero]
     have hann_rhs : orbitalAnnihilate (v 0)
-        (⟪w₂, v 0⟫_ℂ • orbitalAnnihilate w₁ ψ - ⟪w₁, v 0⟫_ℂ • orbitalAnnihilate w₂ ψ +
+        (⟪w₂, v 0⟫_ℂ • orbitalAnnihilate w₁ ψ -
+          ⟪w₁, v 0⟫_ℂ • orbitalAnnihilate w₂ ψ +
           orbitalCreate (v 0) (orbitalAnnihilate w₁ (orbitalAnnihilate w₂ ψ))) =
         orbitalAnnihilate w₁ (orbitalAnnihilate w₂ ψ) := by
       rw [map_add, map_sub, map_smul, map_smul, hkill_w w₁, hkill_w w₂,
@@ -848,15 +865,16 @@ theorem expectation_shiftedOneBodyOp {ψ : FermionicFock ι} (hψ : ⟪ψ, ψ⟫
       (A * (oneRDM ψ - (1 / 2 : ℂ) • (1 : Matrix ι ι ℂ))).trace := by
   rw [shiftedOneBodyOp_def, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
     inner_sub_right, inner_smul_right, hψ, mul_one, LinearMap.sum_apply, inner_sum]
-  have hsum : ∑ a : ι, ⟪ψ, (∑ b : ι, A a b • (fermionCreate a ∘ₗ fermionAnnihilate b)) ψ⟫_ℂ =
-      (A * oneRDM ψ).trace := by
+  have hsum : ∑ a : ι,
+      ⟪ψ, (∑ b : ι, A a b • (fermionCreate a ∘ₗ fermionAnnihilate b)) ψ⟫_ℂ =
+        (A * oneRDM ψ).trace := by
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right,
       Matrix.trace, Matrix.diag, Matrix.mul_apply, oneRDM_apply]
   rw [hsum, Matrix.mul_sub, Matrix.trace_sub, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
     smul_eq_mul]
 
-/-- Exact quadratic expectation value of `ρ_A ∘ ρ_B` on an orthonormal Slater determinant `Ψ` with
-1-RDM `P = oneRDM Ψ`:
+/-- Exact quadratic expectation value of `ρ_A ∘ ρ_B` on an orthonormal Slater determinant
+`Ψ` with 1-RDM `P = oneRDM Ψ`:
 `⟪Ψ, (ρ_A ∘ ρ_B) Ψ⟫ = Tr(A Q) Tr(B Q) + Tr(A (I - P) B P)`, where `Q = P - (1/2) I`. -/
 theorem quadratic_expectation_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace ℂ ι}
     (hv : Orthonormal ℂ v) (A B : Matrix ι ι ℂ) :
@@ -882,7 +900,8 @@ theorem quadratic_expectation_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace 
   have hnormal : ∀ a b c d : ι,
       fermionCreate a ∘ₗ fermionAnnihilate b ∘ₗ fermionCreate c ∘ₗ fermionAnnihilate d =
         (if c = b then fermionCreate a ∘ₗ fermionAnnihilate d else 0) +
-        fermionCreate a ∘ₗ fermionCreate c ∘ₗ fermionAnnihilate d ∘ₗ fermionAnnihilate b := by
+        fermionCreate a ∘ₗ fermionCreate c ∘ₗ
+          fermionAnnihilate d ∘ₗ fermionAnnihilate b := by
     intro a b c d
     have hbc : fermionAnnihilate b ∘ₗ fermionCreate c =
         (if c = b then LinearMap.id else 0) - fermionCreate c ∘ₗ fermionAnnihilate b :=
@@ -890,7 +909,8 @@ theorem quadratic_expectation_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace 
     have hbd : fermionAnnihilate b ∘ₗ fermionAnnihilate d =
         -(fermionAnnihilate d ∘ₗ fermionAnnihilate b) :=
       eq_neg_of_add_eq_zero_left (fermionAnnihilate_anticomm b d)
-    calc fermionCreate a ∘ₗ fermionAnnihilate b ∘ₗ fermionCreate c ∘ₗ fermionAnnihilate d
+    calc fermionCreate a ∘ₗ fermionAnnihilate b ∘ₗ
+          fermionCreate c ∘ₗ fermionAnnihilate d
         = fermionCreate a ∘ₗ ((fermionAnnihilate b ∘ₗ fermionCreate c) ∘ₗ
             fermionAnnihilate d) := rfl
       _ = fermionCreate a ∘ₗ (((if c = b then LinearMap.id else 0) -
@@ -912,8 +932,10 @@ theorem quadratic_expectation_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace 
           (A a b * B c d) • (fermionCreate a ∘ₗ fermionAnnihilate b ∘ₗ
             fermionCreate c ∘ₗ fermionAnnihilate d) := by
         change T_A * T_B = _
-        rw [show T_A = ∑ a : ι, ∑ b : ι, A a b • (fermionCreate a ∘ₗ fermionAnnihilate b) from rfl,
-          show T_B = ∑ c : ι, ∑ d : ι, B c d • (fermionCreate c ∘ₗ fermionAnnihilate d) from rfl]
+        rw [show T_A = ∑ a : ι, ∑ b : ι,
+              A a b • (fermionCreate a ∘ₗ fermionAnnihilate b) from rfl,
+          show T_B = ∑ c : ι, ∑ d : ι,
+              B c d • (fermionCreate c ∘ₗ fermionAnnihilate d) from rfl]
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [Finset.sum_mul]
@@ -973,14 +995,16 @@ theorem quadratic_expectation_slaterDet {r : ℕ} {v : Fin r → EuclideanSpace 
       ring
     have hsplit : (∑ a : ι, ∑ b : ι, ∑ c : ι, ∑ d : ι,
         A a b * B c d * ((if c = b then P d a else 0) + (P b a * P d c - P d a * P b c))) =
-        (∑ a : ι, ∑ b : ι, ∑ c : ι, ∑ d : ι, A a b * B c d * (if c = b then P d a else 0)) +
+        (∑ a : ι, ∑ b : ι, ∑ c : ι, ∑ d : ι,
+          A a b * B c d * (if c = b then P d a else 0)) +
         ((∑ a : ι, ∑ b : ι, ∑ c : ι, ∑ d : ι, A a b * B c d * (P b a * P d c)) -
         (∑ a : ι, ∑ b : ι, ∑ c : ι, ∑ d : ι, A a b * B c d * (P d a * P b c))) := by
       simp_rw [mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib]
     rw [hsplit, h1, h2, h3]
     ring
   have hexp : ⟪Ψ, (shiftedOneBodyOp A ∘ₗ shiftedOneBodyOp B) Ψ⟫_ℂ =
-      ⟪Ψ, (T_A ∘ₗ T_B) Ψ⟫_ℂ - cB * ⟪Ψ, T_A Ψ⟫_ℂ - cA * ⟪Ψ, T_B Ψ⟫_ℂ + cA * cB := by
+      ⟪Ψ, (T_A ∘ₗ T_B) Ψ⟫_ℂ - cB * ⟪Ψ, T_A Ψ⟫_ℂ -
+        cA * ⟪Ψ, T_B Ψ⟫_ℂ + cA * cB := by
     have hcomp : (shiftedOneBodyOp A ∘ₗ shiftedOneBodyOp B) Ψ =
         (T_A ∘ₗ T_B) Ψ - cB • T_A Ψ - cA • T_B Ψ + (cA * cB) • Ψ := by
       have hmul_comm : cB * cA = cA * cB := mul_comm cB cA
@@ -1050,9 +1074,9 @@ theorem exists_slaterDet_oneRDM_eq {P : Matrix ι ι ℂ} (hH : P.IsHermitian)
     have : (S.card : ℂ) = (r : ℂ) := htrS.symm.trans htr
     exact_mod_cast this
   let e : Fin r ≃ S := (Fintype.equivFinOfCardEq hcard).symm
-  let v : Fin r → EuclideanSpace ℂ ι := fun j ↦ hH.eigenvectorBasis (e j).1
+  let v : Fin r → EuclideanSpace ℂ ι := fun j ↦ hH.eigenvectorBasis (e j).val
   have hv : Orthonormal ℂ v := by
-    have hinj : Function.Injective (fun j : Fin r ↦ (e j).1) :=
+    have hinj : Function.Injective (fun j : Fin r ↦ (e j).val) :=
       Subtype.val_injective.comp e.injective
     exact hH.eigenvectorBasis.orthonormal.comp _ hinj
   refine ⟨v, hv, ?_⟩
@@ -1062,8 +1086,8 @@ theorem exists_slaterDet_oneRDM_eq {P : Matrix ι ι ℂ} (hH : P.IsHermitian)
       ∑ i ∈ S, (hH.eigenvectorBasis i : ι → ℂ) b *
         star ((hH.eigenvectorBasis i : ι → ℂ) a) := by
     calc ∑ j : Fin r, v j b * star (v j a)
-        = ∑ s : S, (hH.eigenvectorBasis s.1 : ι → ℂ) b *
-            star ((hH.eigenvectorBasis s.1 : ι → ℂ) a) :=
+        = ∑ s : S, (hH.eigenvectorBasis s.val : ι → ℂ) b *
+            star ((hH.eigenvectorBasis s.val : ι → ℂ) a) :=
           Fintype.sum_equiv e _ _ (fun _ ↦ rfl)
       _ = ∑ i ∈ S, (hH.eigenvectorBasis i : ι → ℂ) b *
             star ((hH.eigenvectorBasis i : ι → ℂ) a) :=
@@ -1098,7 +1122,7 @@ section Witnesses
 /-- Concrete two-mode witness: the single-particle Slater determinant occupying mode `0` on `Fin 2`
 has unit norm, 1-RDM `diag(1, 0)`, and satisfies the nontrivial anticommutation relation
 `c†_0 c_0 + c_0 c†_0 = I`. -/
-theorem slaterDet_finTwo_witness :
+example :
     let v : Fin 1 → EuclideanSpace ℂ (Fin 2) := fun _ ↦ EuclideanSpace.single (0 : Fin 2) 1
     Orthonormal ℂ v ∧ ‖slaterDet v‖ = 1 ∧
       oneRDM (slaterDet v) = Matrix.diagonal ![1, 0] ∧

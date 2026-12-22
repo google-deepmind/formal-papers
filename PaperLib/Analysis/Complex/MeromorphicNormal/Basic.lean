@@ -51,6 +51,8 @@ planar sets together with concrete convergence and non-normality witnesses.
 * J. L. Schiff, *Normal Families*, Universitext, Springer, 1993.
 * L. Zalcman, *Normal families: new perspectives*, Bull. Amer. Math. Soc. (N.S.) **35** (1998),
   215–230.
+* Shahar Nevo, Xuecheng Pang, *A Non explicit counterexample to a problem of quasi-normality*,
+  arXiv:1111.0841 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -746,30 +748,32 @@ private lemma isNormalMeromorphicOn_iUnion {ℱ : Set (ℂ → OnePoint ℂ)} {U
       P m (σ ∘ stepTau m σ hσ) (stepLim m σ hσ) := (hstep m σ hσ).choose_spec.2.choose_spec
   let S : ℕ → {s : ℕ → ℕ // StrictMono s} :=
     Nat.rec ⟨id, strictMono_id⟩ fun m cur ↦
-      ⟨cur.1 ∘ stepTau m cur.1 cur.2, cur.2.comp (stepTau_mono m cur.1 cur.2)⟩
-  let g_fn : ℕ → ℂ → OnePoint ℂ := fun m ↦ stepLim m (S m).1 (S m).2
-  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (S (m + 1 + d)).1 = (S (m + 1)).1 ∘ ψ := by
+      ⟨cur.val ∘ stepTau m cur.val cur.property, cur.property.comp
+          (stepTau_mono m cur.val cur.property)⟩
+  let g_fn : ℕ → ℂ → OnePoint ℂ := fun m ↦ stepLim m (S m).val (S m).property
+  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ →
+      ℕ, StrictMono ψ ∧ (S (m + 1 + d)).val = (S (m + 1)).val ∘ ψ := by
     intro d m
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨ψ, hψ, heq⟩ := ih
-      exact ⟨ψ ∘ stepTau (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2,
-        hψ.comp (stepTau_mono (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2),
-        congrArg (· ∘ stepTau (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2) heq⟩
-  let φ : ℕ → ℕ := fun k ↦ (S (k + 1)).1 k
+      exact ⟨ψ ∘ stepTau (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property,
+        hψ.comp (stepTau_mono (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property),
+        congrArg (· ∘ stepTau (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property) heq⟩
+  let φ : ℕ → ℕ := fun k ↦ (S (k + 1)).val k
   have hφ : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
-    let τ := stepTau (k + 1) (S (k + 1)).1 (S (k + 1)).2
+    let τ := stepTau (k + 1) (S (k + 1)).val (S (k + 1)).property
     have hle : k + 1 ≤ τ (k + 1) :=
-      (stepTau_mono (k + 1) (S (k + 1)).1 (S (k + 1)).2).id_le (k + 1)
-    change (S (k + 1)).1 k < (S (k + 1)).1 (τ (k + 1))
-    exact (S (k + 1)).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hle)
-  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ φ k = (S (m + 1)).1 p := by
+      (stepTau_mono (k + 1) (S (k + 1)).val (S (k + 1)).property).id_le (k + 1)
+    change (S (k + 1)).val k < (S (k + 1)).val (τ (k + 1))
+    exact (S (k + 1)).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hle)
+  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ φ k = (S (m + 1)).val p := by
     intro m k hmk
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmk
     obtain ⟨ψ, hψ, heq⟩ := hS_sub d m
-    have heq' : (S (m + d + 1)).1 = (S (m + 1)).1 ∘ ψ := by
+    have heq' : (S (m + d + 1)).val = (S (m + 1)).val ∘ ψ := by
       simpa [Nat.add_assoc, Nat.add_comm 1 d] using heq
     exact ⟨ψ (m + d), hψ.id_le _, congrFun heq' (m + d)⟩
   have hdiag_conv : ∀ m : ℕ, TendstoChordallyOn (fun k ↦ f (φ k)) (g_fn m) atTop (U m) := by
@@ -777,7 +781,8 @@ private lemma isNormalMeromorphicOn_iUnion {ℱ : Set (ℂ → OnePoint ℂ)} {U
     rw [tendstoChordallyOn_iff_forall_isCompact (hU m)]
     intro K hKU hK ε hε
     obtain ⟨N, hN⟩ := eventually_atTop.mp
-      ((stepSpec m (S m).1 (S m).2).2.eventually_sphericalChordalDist_lt_of_isCompact hKU hK hε)
+      ((stepSpec m (S m).val
+          (S m).property).2.eventually_sphericalChordalDist_lt_of_isCompact hKU hK hε)
     refine eventually_atTop.mpr ⟨max m N, fun k hk z hz ↦ ?_⟩
     obtain ⟨p, hpk, hp⟩ := hdiag_mem m k ((le_max_left m N).trans hk)
     rw [hp]
@@ -794,7 +799,7 @@ private lemma isNormalMeromorphicOn_iUnion {ℱ : Set (ℂ → OnePoint ℂ)} {U
     tendstoChordallyOn_iUnion hU fun m ↦ (hdiag_conv m).congr_right (hg_agree m).symm⟩
   intro z hz
   obtain ⟨m, hm⟩ := mem_iUnion.mp hz
-  exact ((((stepSpec m (S m).1 (S m).2).1 z hm).mdifferentiableAt
+  exact ((((stepSpec m (S m).val (S m).property).1 z hm).mdifferentiableAt
     ((hU m).mem_nhds hm)).congr_of_eventuallyEq
       (Eventually.mono ((hU m).mem_nhds hm) (hg_agree m))).mdifferentiableWithinAt
 
@@ -807,10 +812,10 @@ private lemma exists_open_superset_isNormalMeromorphicOn_of_isCompact
     fun z hz ↦ hloc z (hKD hz)
   choose r hr hballD hnorm using hcov
   obtain ⟨F, hF_sub⟩ := hK.elim_finite_subcover
-    (fun z : K ↦ ball z.1 (r z.1 z.2))
+    (fun z : K ↦ ball z.val (r z.val z.property))
     (fun _ ↦ isOpen_ball) fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr z hz)⟩
-  refine ⟨⋃ x ∈ F, ball x.1 (r x.1 x.2), isOpen_biUnion fun _ _ ↦ isOpen_ball,
-    iUnion₂_subset fun x _ ↦ hballD x.1 x.2, hF_sub, ?_⟩
+  refine ⟨⋃ x ∈ F, ball x.val (r x.val x.property), isOpen_biUnion fun _ _ ↦ isOpen_ball,
+    iUnion₂_subset fun x _ ↦ hballD x.val x.property, hF_sub, ?_⟩
   clear hF_sub
   induction F using Finset.induction with
   | empty =>
@@ -820,7 +825,7 @@ private lemma exists_open_superset_isNormalMeromorphicOn_of_isCompact
   | insert a s _ ih =>
     rw [Finset.set_biUnion_insert]
     exact isNormalMeromorphicOn_union isOpen_ball (isOpen_biUnion fun _ _ ↦ isOpen_ball)
-      (hnorm a.1 a.2) ih
+      (hnorm a.val a.property) ih
 
 /-- **Normality is a local property on open planar sets**: on an open set `D ⊆ ℂ`, a family `ℱ` is
 normal on `D` if and only if `ℱ` is normal at every point `z₀ ∈ D`. -/

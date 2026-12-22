@@ -43,6 +43,11 @@ Cameron–Martin path map `fbmCMPath` from `FbmCameronMartin`:
 * `ProbabilityTheory.fbm_joint_sign_symmetry`,
   `ProbabilityTheory.fbm_cameronMartin_shift_symmetric_lower`,
   `ProbabilityTheory.fbm_cameronMartin_shift_holderBall_lower`.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -214,15 +219,15 @@ private def dyadicUnitIcc (n : ℕ) (x : ℝ) : UnitIcc :=
     exact_mod_cast Nat.min_le_left _ _⟩
 
 private lemma tendsto_dyadicUnitIcc {t : UnitIcc} :
-    Tendsto (fun n ↦ dyadicUnitIcc n (t.1 : ℝ)) atTop (𝓝 t) := by
+    Tendsto (fun n ↦ dyadicUnitIcc n (t.val : ℝ)) atTop (𝓝 t) := by
   rw [tendsto_subtype_rng, ← NNReal.tendsto_coe]
-  have ht0 : (0 : ℝ) ≤ (t.1 : ℝ) := t.1.coe_nonneg
-  have ht1 : (t.1 : ℝ) ≤ 1 := NNReal.coe_le_one.mpr t.2.2
-  have hval (n : ℕ) : ((dyadicUnitIcc n (t.1 : ℝ)).1 : ℝ) =
-      (Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) : ℝ) / (2 : ℝ) ^ n := by
-    have hmul : (2 : ℝ) ^ n * (t.1 : ℝ) ≤ (2 : ℝ) ^ n :=
+  have ht0 : (0 : ℝ) ≤ (t.val : ℝ) := t.val.coe_nonneg
+  have ht1 : (t.val : ℝ) ≤ 1 := NNReal.coe_le_one.mpr t.property.2
+  have hval (n : ℕ) : ((dyadicUnitIcc n (t.val : ℝ)).val : ℝ) =
+      (Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) : ℝ) / (2 : ℝ) ^ n := by
+    have hmul : (2 : ℝ) ^ n * (t.val : ℝ) ≤ (2 : ℝ) ^ n :=
       mul_le_of_le_one_right (by positivity) ht1
-    have hle : Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) ≤ 2 ^ n :=
+    have hle : Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) ≤ 2 ^ n :=
       Nat.floor_le_of_le (by exact_mod_cast hmul)
     simp [dyadicUnitIcc, min_eq_right hle]
     rfl
@@ -232,15 +237,15 @@ private lemma tendsto_dyadicUnitIcc {t : UnitIcc} :
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, hval n]
   have hpow : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-  have hfl1 : (Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) : ℝ) ≤ (2 : ℝ) ^ n * (t.1 : ℝ) :=
+  have hfl1 : (Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) : ℝ) ≤ (2 : ℝ) ^ n * (t.val : ℝ) :=
     Nat.floor_le (by positivity)
-  have hfl2 : (2 : ℝ) ^ n * (t.1 : ℝ) < (Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) : ℝ) + 1 :=
+  have hfl2 : (2 : ℝ) ^ n * (t.val : ℝ) < (Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) : ℝ) + 1 :=
     Nat.lt_floor_add_one _
-  have hdiff : |(Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) : ℝ) / (2 : ℝ) ^ n - (t.1 : ℝ)| ≤
+  have hdiff : |(Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) : ℝ) / (2 : ℝ) ^ n - (t.val : ℝ)| ≤
       1 / (2 : ℝ) ^ n := by
     rw [abs_le]
     constructor
-    · have hlt : (2 : ℝ) ^ n * (t.1 : ℝ) - 1 < (Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)) : ℝ) := by
+    · have hlt : (2 : ℝ) ^ n * (t.val : ℝ) - 1 < (Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)) : ℝ) := by
         linarith
       have hdiv := (div_lt_div_iff_of_pos_right hpow).mpr hlt
       rw [sub_div, mul_div_cancel_left₀ _ hpow.ne'] at hdiv
@@ -262,23 +267,23 @@ section CameronMartinShift
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {H : ℝ} {X : ℝ≥0 → Ω → ℝ}
 
 /-- Every fractional Brownian motion yields an `AEMeasurable` path map
-`ω ↦ (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω)` into the product space `Set.Icc (0 : ℝ≥0) 1 → ℝ`. -/
+`ω ↦ (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω)` into the product space `Set.Icc (0 : ℝ≥0) 1 → ℝ`. -/
 theorem IsFractionalBrownianMotion.aemeasurable_pathOnIcc
     (hX : IsFractionalBrownianMotion H X P) :
-    AEMeasurable (fun ω (t : Set.Icc (0 : ℝ≥0) 1) ↦ X t.1 ω) P := by
+    AEMeasurable (fun ω (t : Set.Icc (0 : ℝ≥0) 1) ↦ X t.val ω) P := by
   let Q01 : Type := {q : ℚ // (0 : ℚ) ≤ q ∧ q ≤ 1}
   let qToIcc (q : Q01) : UnitIcc :=
-    ⟨⟨(q.1 : ℝ), by exact_mod_cast q.2.1⟩, zero_le, by
-      change (q.1 : ℝ) ≤ 1; exact_mod_cast q.2.2⟩
-  let Y (q : Q01) : Ω → ℝ := (hX.aemeasurable (qToIcc q).1).mk (X (qToIcc q).1)
-  have hY_meas (q : Q01) : Measurable (Y q) := (hX.aemeasurable (qToIcc q).1).measurable_mk
-  have hY_ae (q : Q01) : X (qToIcc q).1 =ᵐ[P] Y q := (hX.aemeasurable (qToIcc q).1).ae_eq_mk
+    ⟨⟨(q.val : ℝ), by exact_mod_cast q.property.1⟩, zero_le, by
+      change (q.val : ℝ) ≤ 1; exact_mod_cast q.property.2⟩
+  let Y (q : Q01) : Ω → ℝ := (hX.aemeasurable (qToIcc q).val).mk (X (qToIcc q).val)
+  have hY_meas (q : Q01) : Measurable (Y q) := (hX.aemeasurable (qToIcc q).val).measurable_mk
+  have hY_ae (q : Q01) : X (qToIcc q).val =ᵐ[P] Y q := (hX.aemeasurable (qToIcc q).val).ae_eq_mk
   let dyadicQ (n : ℕ) (t : UnitIcc) : Q01 :=
-    let k : ℕ := min (2 ^ n) (Nat.floor ((2 : ℝ) ^ n * (t.1 : ℝ)))
+    let k : ℕ := min (2 ^ n) (Nat.floor ((2 : ℝ) ^ n * (t.val : ℝ)))
     ⟨(k : ℚ) / (2 : ℚ) ^ n, by positivity, by
       rw [div_le_one (by positivity)]; exact_mod_cast Nat.min_le_left _ _⟩
   have hqToIcc_dyadic (n : ℕ) (t : UnitIcc) :
-      qToIcc (dyadicQ n t) = dyadicUnitIcc n (t.1 : ℝ) := by
+      qToIcc (dyadicQ n t) = dyadicUnitIcc n (t.val : ℝ) := by
     apply Subtype.ext; apply NNReal.eq
     simp [qToIcc, dyadicQ, dyadicUnitIcc]
   let X' : UnitIcc → Ω → ℝ := fun t ω ↦
@@ -291,21 +296,22 @@ theorem IsFractionalBrownianMotion.aemeasurable_pathOnIcc
   refine ⟨fun ω t ↦ X' t ω, measurable_pi_iff.mpr hX'_meas, ?_⟩
   filter_upwards [hX.ae_continuous, ae_all_iff.mpr hY_ae] with ω hcont hq
   ext t
-  have htend : Tendsto (fun n ↦ Y (dyadicQ n t) ω) atTop (𝓝 (X t.1 ω)) := by
-    have h1 : Tendsto (fun n ↦ X (dyadicUnitIcc n (t.1 : ℝ)).1 ω) atTop (𝓝 (X t.1 ω)) :=
+  have htend : Tendsto (fun n ↦ Y (dyadicQ n t) ω) atTop (𝓝 (X t.val ω)) := by
+    have h1 :
+        Tendsto (fun n ↦ X (dyadicUnitIcc n (t.val : ℝ)).val ω) atTop (𝓝 (X t.val ω)) :=
       (hcont.continuousAt.tendsto).comp
-        (continuous_subtype_val.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := t)))
+        (continuous_subtypeVal.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := t)))
     refine h1.congr fun n ↦ ?_
     rw [← hqToIcc_dyadic n t, hq (dyadicQ n t)]
   have hpos : Filter.limsup (fun n ↦ ENNReal.ofReal (Y (dyadicQ n t) ω)) atTop =
-      ENNReal.ofReal (X t.1 ω) :=
-    ((ENNReal.continuous_ofReal.tendsto (X t.1 ω)).comp htend).limsup_eq
+      ENNReal.ofReal (X t.val ω) :=
+    ((ENNReal.continuous_ofReal.tendsto (X t.val ω)).comp htend).limsup_eq
   have hneg : Filter.limsup (fun n ↦ ENNReal.ofReal (-(Y (dyadicQ n t) ω))) atTop =
-      ENNReal.ofReal (-(X t.1 ω)) :=
-    ((ENNReal.continuous_ofReal.tendsto (-(X t.1 ω))).comp htend.neg).limsup_eq
+      ENNReal.ofReal (-(X t.val ω)) :=
+    ((ENNReal.continuous_ofReal.tendsto (-(X t.val ω))).comp htend.neg).limsup_eq
   dsimp only [X']
   rw [hpos, hneg]
-  rcases le_or_gt 0 (X t.1 ω) with hnn | hlt
+  rcases le_or_gt 0 (X t.val ω) with hnn | hlt
   · rw [ENNReal.toReal_ofReal hnn, ENNReal.ofReal_eq_zero.mpr (by linarith), ENNReal.toReal_zero,
       sub_zero]
   · rw [ENNReal.ofReal_eq_zero.mpr hlt.le, ENNReal.toReal_zero,
@@ -352,8 +358,8 @@ theorem fbm_cameronMartin_finiteDim_shift (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (I : Finset (Set.Icc (0 : ℝ≥0) 1)) :
     (P.withDensity fun ω ↦
         ENNReal.ofReal (Real.exp ((fbmPaleyWiener hH0 hH1 hX u) ω - ‖u‖ ^ 2 / 2))).map
-      (fun ω (i : I) ↦ X i.1.1 ω) =
-    P.map (fun ω (i : I) ↦ X i.1.1 ω + fbmCMPath u i.1) := by
+      (fun ω (i : I) ↦ X i.val.val ω) =
+    P.map (fun ω (i : I) ↦ X i.val.val ω + fbmCMPath u i.val) := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let Z : Ω → ℝ := fbmPaleyWiener hH0 hH1 hX u
   let w : Ω → ℝ≥0∞ := fun ω ↦ ENNReal.ofReal (Real.exp (Z ω - ‖u‖ ^ 2 / 2))
@@ -362,41 +368,42 @@ theorem fbm_cameronMartin_finiteDim_shift (hH0 : 0 < H) (hH1 : H < 1 / 2)
   have hQ_ac : Q ≪ P := withDensity_absolutelyContinuous P w
   have hZ_meas : Measurable Z := (Lp.stronglyMeasurable (fbmPaleyWiener hH0 hH1 hX u)).measurable
   have hw_meas : Measurable w := ((hZ_meas.sub measurable_const).exp).ennreal_ofReal
-  have hXI_P : AEMeasurable (fun ω (i : I) ↦ X i.1.1 ω) P :=
-    AEMeasurable.of_eval fun i ↦ hX.aemeasurable i.1.1
-  have hXI_Q : AEMeasurable (fun ω (i : I) ↦ X i.1.1 ω) Q := hXI_P.mono_ac hQ_ac
-  have hXI_sh : AEMeasurable (fun ω (i : I) ↦ X i.1.1 ω + fbmCMPath u i.1) P :=
-    AEMeasurable.of_eval fun i ↦ (hX.aemeasurable i.1.1).add aemeasurable_const
+  have hXI_P : AEMeasurable (fun ω (i : I) ↦ X i.val.val ω) P :=
+    AEMeasurable.of_eval fun i ↦ hX.aemeasurable i.val.val
+  have hXI_Q : AEMeasurable (fun ω (i : I) ↦ X i.val.val ω) Q := hXI_P.mono_ac hQ_ac
+  have hXI_sh : AEMeasurable (fun ω (i : I) ↦ X i.val.val ω + fbmCMPath u i.val) P :=
+    AEMeasurable.of_eval fun i ↦ (hX.aemeasurable i.val.val).add aemeasurable_const
   apply (MeasurableEquiv.toLp 2 (I → ℝ)).map_measurableEquiv_injective
   have := isProbMap (P := Q) hXI_Q
-  have := isProbMap (P := Q.map (fun ω (i : I) ↦ X i.1.1 ω))
+  have := isProbMap (P := Q.map (fun ω (i : I) ↦ X i.val.val ω))
     (MeasurableEquiv.toLp 2 (I → ℝ)).measurable.aemeasurable
   have := isProbMap (P := P) hXI_sh
-  have := isProbMap (P := P.map (fun ω (i : I) ↦ X i.1.1 ω + fbmCMPath u i.1))
+  have := isProbMap (P := P.map (fun ω (i : I) ↦ X i.val.val ω + fbmCMPath u i.val))
     (MeasurableEquiv.toLp 2 (I → ℝ)).measurable.aemeasurable
   refine Measure.ext_of_charFun (funext fun c ↦ ?_)
-  let S : Ω → ℝ := fun ω ↦ ∑ i : I, c i * X i.1.1 ω
+  let S : Ω → ℝ := fun ω ↦ ∑ i : I, c i * X i.val.val ω
   have hS_mem : MemLp S 2 P :=
-    memLp_finsetSum Finset.univ fun i _ ↦ (hX.memLp_two i.1.1).const_mul (c i)
+    memLp_finsetSum Finset.univ fun i _ ↦ (hX.memLp_two i.val.val).const_mul (c i)
   have hZ_mem : MemLp Z 2 P := Lp.memLp (fbmPaleyWiener hH0 hH1 hX u)
   have hvZ : ∫ ω, Z ω ^ 2 ∂P = ‖u‖ ^ 2 := by
     rw [show (fun ω ↦ Z ω ^ 2) = fun ω ↦ Z ω * Z ω by ext; ring,
       integral_fbmPaleyWiener_mul, real_inner_self_eq_norm_sq]
-  have hZS : ∫ ω, Z ω * S ω ∂P = ∑ i : I, c i * fbmCMPath u i.1 := by
-    have hterm (i : I) : Integrable (fun ω ↦ c i * (Z ω * X i.1.1 ω)) P :=
-      (hZ_mem.integrable_mul (hX.memLp_two i.1.1)).const_mul (c i)
-    rw [show (fun ω ↦ Z ω * S ω) = fun ω ↦ ∑ i : I, c i * (Z ω * X i.1.1 ω) by
+  have hZS : ∫ ω, Z ω * S ω ∂P = ∑ i : I, c i * fbmCMPath u i.val := by
+    have hterm (i : I) : Integrable (fun ω ↦ c i * (Z ω * X i.val.val ω)) P :=
+      (hZ_mem.integrable_mul (hX.memLp_two i.val.val)).const_mul (c i)
+    rw [show (fun ω ↦ Z ω * S ω) = fun ω ↦ ∑ i : I, c i * (Z ω * X i.val.val ω) by
         ext ω; dsimp [S]; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
       integral_finsetSum Finset.univ fun i _ ↦ hterm i]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [integral_const_mul, fbmCMPath_eq_integral hX]
   have hcomb := hasLaw_add_fbmPaleyWiener_sum hH0 hH1 hX u I (fun i ↦ c i)
-  have hinner_Q (ω : Ω) : ⟪MeasurableEquiv.toLp 2 (I → ℝ) (fun i : I ↦ X i.1.1 ω), c⟫_ℝ = S ω := by
+  have hinner_Q (ω : Ω) :
+      ⟪MeasurableEquiv.toLp 2 (I → ℝ) (fun i : I ↦ X i.val.val ω), c⟫_ℝ = S ω := by
     simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
       MeasurableEquiv.coe_toLp, S]
   have hinner_sh (ω : Ω) :
-      ⟪MeasurableEquiv.toLp 2 (I → ℝ) (fun i : I ↦ X i.1.1 ω + fbmCMPath u i.1), c⟫_ℝ =
-        S ω + ∑ i : I, c i * fbmCMPath u i.1 := by
+      ⟪MeasurableEquiv.toLp 2 (I → ℝ) (fun i : I ↦ X i.val.val ω + fbmCMPath u i.val), c⟫_ℝ =
+        S ω + ∑ i : I, c i * fbmCMPath u i.val := by
     simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
       MeasurableEquiv.coe_toLp, S, mul_add, Finset.sum_add_distrib]
   rw [charFun_apply, charFun_apply,
@@ -413,9 +420,9 @@ theorem fbm_cameronMartin_finiteDim_shift (hH0 : 0 < H) (hH1 : H < 1 / 2)
     integral_exp_mul_cexp_of_jointGaussian hZ_mem hS_mem hcomb, hZS]
   have hlawS : HasLaw S (gaussianReal 0 (∫ ω', S ω' ^ 2 ∂P).toNNReal) P := by
     simpa [S] using hcomb 0 1
-  have hpull : (fun ω ↦ Complex.exp (((S ω + ∑ i : I, c i * fbmCMPath u i.1 : ℝ) : ℂ) *
+  have hpull : (fun ω ↦ Complex.exp (((S ω + ∑ i : I, c i * fbmCMPath u i.val : ℝ) : ℂ) *
       Complex.I)) =
-      fun ω ↦ Complex.exp (((∑ i : I, c i * fbmCMPath u i.1 : ℝ) : ℂ) * Complex.I) *
+      fun ω ↦ Complex.exp (((∑ i : I, c i * fbmCMPath u i.val : ℝ) : ℂ) * Complex.I) *
         Complex.exp ((S ω : ℂ) * Complex.I) := by
     ext ω; rw [← Complex.exp_add]; congr 1; push_cast; ring
   rw [hpull, integral_const_mul,
@@ -434,15 +441,15 @@ for every `u : FbmSobolevSpace H hH0 hH1` and measurable path event
 theorem fbm_cameronMartin_shift_measure (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (u : FbmSobolevSpace H hH0 hH1)
     {A : Set (Set.Icc (0 : ℝ≥0) 1 → ℝ)} (hA : MeasurableSet A) :
-    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω + fbmCMPath u t) ∈ A} =
-      ∫⁻ ω in {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω) ∈ A},
+    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω + fbmCMPath u t) ∈ A} =
+      ∫⁻ ω in {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω) ∈ A},
         ENNReal.ofReal (Real.exp ((fbmPaleyWiener hH0 hH1 hX u) ω - ‖u‖ ^ 2 / 2)) ∂P := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let w : Ω → ℝ≥0∞ :=
     fun ω ↦ ENNReal.ofReal (Real.exp ((fbmPaleyWiener hH0 hH1 hX u) ω - ‖u‖ ^ 2 / 2))
   let Q : Measure Ω := P.withDensity w
   have : IsProbabilityMeasure Q := isProbabilityMeasure_withDensity_fbmPaleyWiener hH0 hH1 hX u
-  let Φ : Ω → (UnitIcc → ℝ) := fun ω t ↦ X t.1 ω
+  let Φ : Ω → (UnitIcc → ℝ) := fun ω t ↦ X t.val ω
   let shift : (UnitIcc → ℝ) → (UnitIcc → ℝ) := fun f t ↦ f t + fbmCMPath u t
   have hshift_meas : Measurable shift :=
     measurable_pi_iff.mpr fun t ↦ (measurable_pi_apply t).add measurable_const
@@ -461,22 +468,22 @@ theorem fbm_cameronMartin_shift_measure (hH0 : 0 < H) (hH1 : H < 1 / 2)
     rw [AEMeasurable.map_map_of_aemeasurable (Finset.measurable_restrict I).aemeasurable hΦ_Q,
       AEMeasurable.map_map_of_aemeasurable (Finset.measurable_restrict I).aemeasurable hΦ_sh]
     exact fbm_cameronMartin_finiteDim_shift hH0 hH1 hX u I
-  calc P {ω | (fun t : UnitIcc ↦ X t.1 ω + fbmCMPath u t) ∈ A}
+  calc P {ω | (fun t : UnitIcc ↦ X t.val ω + fbmCMPath u t) ∈ A}
       = μ₂ A := (Measure.map_apply_of_aemeasurable hΦ_sh hA).symm
     _ = μ₁ A := by rw [hlaw_eq]
-    _ = Q {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A} := Measure.map_apply_of_aemeasurable hΦ_Q hA
-    _ = ∫⁻ ω in {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A}, w ω ∂P := withDensity_apply' w _
+    _ = Q {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A} := Measure.map_apply_of_aemeasurable hΦ_Q hA
+    _ = ∫⁻ ω in {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A}, w ω ∂P := withDensity_apply' w _
 
 /-- **Negative-shift Cameron–Martin formula**:
 `P {X - fbmCMPath u ∈ A} = ∫⁻_{X ∈ A} ofReal (exp (-Z - ‖u‖² / 2)) ∂P`. -/
 theorem fbm_cameronMartin_shift_measure_sub (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (u : FbmSobolevSpace H hH0 hH1)
     {A : Set (Set.Icc (0 : ℝ≥0) 1 → ℝ)} (hA : MeasurableSet A) :
-    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω - fbmCMPath u t) ∈ A} =
-      ∫⁻ ω in {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω) ∈ A},
+    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω - fbmCMPath u t) ∈ A} =
+      ∫⁻ ω in {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω) ∈ A},
         ENNReal.ofReal (Real.exp (-((fbmPaleyWiener hH0 hH1 hX u) ω) - ‖u‖ ^ 2 / 2)) ∂P := by
   have h := fbm_cameronMartin_shift_measure hH0 hH1 hX (-u) hA
-  simp only [fbmCMPath_neg, ContinuousMap.neg_apply, ← sub_eq_add_neg, norm_neg] at h
+  simp only [fbmCMPath_neg, neg_apply, ← sub_eq_add_neg, norm_neg] at h
   rw [h]
   refine lintegral_congr_ae ?_
   have hneg_ae : (fbmPaleyWiener hH0 hH1 hX (-u) : Ω → ℝ) =ᵐ[P]
@@ -499,14 +506,14 @@ theorem fbm_joint_sign_symmetry (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (hX : IsFractionalBrownianMotion H X P) (u : FbmSobolevSpace H hH0 hH1)
     {A : Set (Set.Icc (0 : ℝ≥0) 1 → ℝ)} (hA : MeasurableSet A)
     (hA_symm : ∀ y, -y ∈ A ↔ y ∈ A) :
-    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω) ∈ A ∧
+    P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω) ∈ A ∧
         0 ≤ (fbmPaleyWiener hH0 hH1 hX u) ω} =
-      P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω) ∈ A ∧
+      P {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω) ∈ A ∧
         (fbmPaleyWiener hH0 hH1 hX u) ω ≤ 0} := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let Z : Ω → ℝ := fbmPaleyWiener hH0 hH1 hX u
   have hZ_meas : Measurable Z := (Lp.stronglyMeasurable (fbmPaleyWiener hH0 hH1 hX u)).measurable
-  let Ξ : Ω → (Option UnitIcc → ℝ) := fun ω o ↦ Option.elim o (Z ω) (fun t ↦ X t.1 ω)
+  let Ξ : Ω → (Option UnitIcc → ℝ) := fun ω o ↦ Option.elim o (Z ω) (fun t ↦ X t.val ω)
   let negMap : (Option UnitIcc → ℝ) → (Option UnitIcc → ℝ) := fun g o ↦ -(g o)
   have hneg_meas : Measurable negMap :=
     measurable_pi_iff.mpr fun o ↦ (measurable_pi_apply o).neg
@@ -544,51 +551,51 @@ theorem fbm_joint_sign_symmetry (hH0 : 0 < H) (hH1 : H < 1 / 2)
     refine Measure.ext_of_charFun (funext fun v ↦ ?_)
     let I : Finset UnitIcc := J.preimage Option.some (Option.some_injective _).injOn
     let a : ℝ := if h : none ∈ J then v ⟨none, h⟩ else 0
-    let w : I → ℝ := fun i ↦ v ⟨some i.1, Finset.mem_preimage.mp i.2⟩
-    let W : Ω → ℝ := fun ω ↦ a * Z ω + 1 * ∑ i : I, w i * X i.1.1 ω
+    let w : I → ℝ := fun i ↦ v ⟨some i.val, Finset.mem_preimage.mp i.property⟩
+    let W : Ω → ℝ := fun ω ↦ a * Z ω + 1 * ∑ i : I, w i * X i.val.val ω
     have hinner (ω : Ω) :
         ⟪MeasurableEquiv.toLp 2 (J → ℝ) ((J.restrict ∘ Ξ) ω), v⟫_ℝ = W ω := by
       simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
         MeasurableEquiv.coe_toLp, Function.comp_apply, Finset.restrict_def]
-      have hsplit : ∑ j : J, v.ofLp j * Ξ ω j.1 =
-          a * Z ω + ∑ i : I, w i * X i.1.1 ω := by
-        have hsum_some : ∑ j ∈ Finset.univ.filter (fun j : J ↦ j.1 ≠ none),
-            v.ofLp j * Ξ ω j.1 = ∑ i : I, w i * X i.1.1 ω := by
+      have hsplit : ∑ j : J, v.ofLp j * Ξ ω j.val =
+          a * Z ω + ∑ i : I, w i * X i.val.val ω := by
+        have hsum_some : ∑ j ∈ Finset.univ.filter (fun j : J ↦ j.val ≠ none),
+            v.ofLp j * Ξ ω j.val = ∑ i : I, w i * X i.val.val ω := by
           refine Finset.sum_bij
-            (fun (j : J) (hj : j ∈ Finset.univ.filter (fun j : J ↦ j.1 ≠ none)) ↦
-              (⟨Option.get j.1 (Option.isSome_iff_ne_none.mpr (Finset.mem_filter.mp hj).2),
+            (fun (j : J) (hj : j ∈ Finset.univ.filter (fun j : J ↦ j.val ≠ none)) ↦
+              (⟨Option.get j.val (Option.isSome_iff_ne_none.mpr (Finset.mem_filter.mp hj).2),
                 Finset.mem_preimage.mpr (by simp [Option.some_get])⟩ : I))
             (fun _ _ ↦ Finset.mem_univ _)
             (fun j₁ hj₁ j₂ hj₂ hEq ↦ by
               apply Subtype.ext
-              have h1 : j₁.1 = some (Option.get j₁.1
+              have h1 : j₁.val = some (Option.get j₁.val
                   (Option.isSome_iff_ne_none.mpr (Finset.mem_filter.mp hj₁).2)) :=
                 (Option.some_get _).symm
-              have h2 : j₂.1 = some (Option.get j₂.1
+              have h2 : j₂.val = some (Option.get j₂.val
                   (Option.isSome_iff_ne_none.mpr (Finset.mem_filter.mp hj₂).2)) :=
                 (Option.some_get _).symm
               rw [h1, h2]
               exact congrArg Option.some (Subtype.mk.inj hEq))
-            (fun i _ ↦ ⟨⟨some i.1, Finset.mem_preimage.mp i.2⟩,
+            (fun i _ ↦ ⟨⟨some i.val, Finset.mem_preimage.mp i.property⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.some_ne_none _⟩,
               Subtype.ext rfl⟩)
             (fun j hj ↦ by
-              have hne : j.1 ≠ none := (Finset.mem_filter.mp hj).2
+              have hne : j.val ≠ none := (Finset.mem_filter.mp hj).2
               rcases j with ⟨_ | t, hj_mem⟩
               · exact (hne rfl).elim
               · simp [Ξ, w])
         rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-          (p := fun j : J ↦ j.1 = none)]
-        have hnone : ∑ j ∈ Finset.univ.filter (fun j : J ↦ j.1 = none),
-            v.ofLp j * Ξ ω j.1 = a * Z ω := by
+          (p := fun j : J ↦ j.val = none)]
+        have hnone : ∑ j ∈ Finset.univ.filter (fun j : J ↦ j.val = none),
+            v.ofLp j * Ξ ω j.val = a * Z ω := by
           by_cases h0 : none ∈ J
-          · rw [show Finset.univ.filter (fun j : J ↦ j.1 = none) = {⟨none, h0⟩} by
+          · rw [show Finset.univ.filter (fun j : J ↦ j.val = none) = {⟨none, h0⟩} by
               ext j; simp [Subtype.ext_iff]]
             simp [a, h0, Ξ]
-          · rw [show Finset.univ.filter (fun j : J ↦ j.1 = none) = ∅ by
+          · rw [show Finset.univ.filter (fun j : J ↦ j.val = none) = ∅ by
               ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
                 Finset.notMem_empty, iff_false]
-              exact fun h ↦ h0 (h ▸ j.2)]
+              exact fun h ↦ h0 (h ▸ j.property)]
             simp [a, h0]
         rw [hnone, hsum_some]
       simpa [W] using hsplit
@@ -622,12 +629,12 @@ theorem fbm_joint_sign_symmetry (hH0 : 0 < H) (hH1 : H < 1 / 2)
   rw [Measure.map_apply_of_aemeasurable hΞ_neg_ae hB_meas,
     Measure.map_apply_of_aemeasurable hΞ_ae hB_meas] at hB_eq
   have hpre1 : (negMap ∘ Ξ) ⁻¹' B =
-      {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A ∧ Z ω ≤ 0} := by
+      {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A ∧ Z ω ≤ 0} := by
     ext ω
     simp only [Set.mem_preimage, Function.comp_apply, B, Set.mem_ofPred_eq, negMap, Ξ,
       Option.elim_some, Option.elim_none, Left.nonneg_neg_iff]
-    exact and_congr_left fun _ ↦ hA_symm (fun t : UnitIcc ↦ X t.1 ω)
-  have hpre2 : Ξ ⁻¹' B = {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A ∧ 0 ≤ Z ω} := by
+    exact and_congr_left fun _ ↦ hA_symm (fun t : UnitIcc ↦ X t.val ω)
+  have hpre2 : Ξ ⁻¹' B = {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A ∧ 0 ≤ Z ω} := by
     ext ω; simp [B, Ξ]
   rw [hpre1, hpre2] at hB_eq
   exact hB_eq.symm
@@ -640,13 +647,13 @@ theorem fbm_cameronMartin_shift_symmetric_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
     {A : Set (Set.Icc (0 : ℝ≥0) 1 → ℝ)} (hA : MeasurableSet A)
     (hA_symm : ∀ y, -y ∈ A ↔ y ∈ A) :
     (1 / 2 : ℝ) * Real.exp (-(‖u‖ ^ 2) / 2) *
-        P.real {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω) ∈ A} ≤
-      P.real {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.1 ω - fbmCMPath u t) ∈ A} := by
+        P.real {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω) ∈ A} ≤
+      P.real {ω | (fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t.val ω - fbmCMPath u t) ∈ A} := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let Z : Ω → ℝ := fbmPaleyWiener hH0 hH1 hX u
-  let E : Set Ω := {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A}
-  let E_le : Set Ω := {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A ∧ Z ω ≤ 0}
-  let E_ge : Set Ω := {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A ∧ 0 ≤ Z ω}
+  let E : Set Ω := {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A}
+  let E_le : Set Ω := {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A ∧ Z ω ≤ 0}
+  let E_ge : Set Ω := {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A ∧ 0 ≤ Z ω}
   have hcov : E ⊆ E_le ∪ E_ge := fun ω hω ↦
     (le_total (Z ω) 0).imp (fun h ↦ ⟨hω, h⟩) (fun h ↦ ⟨hω, h⟩)
   have hsymm : P E_ge = P E_le := fbm_joint_sign_symmetry hH0 hH1 hX u hA hA_symm
@@ -662,7 +669,7 @@ theorem fbm_cameronMartin_shift_symmetric_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
     linarith
   have hshift := fbm_cameronMartin_shift_measure_sub hH0 hH1 hX u hA
   have hlow : ENNReal.ofReal (Real.exp (-(‖u‖ ^ 2) / 2)) * P E_le ≤
-      P {ω | (fun t : UnitIcc ↦ X t.1 ω - fbmCMPath u t) ∈ A} := by
+      P {ω | (fun t : UnitIcc ↦ X t.val ω - fbmCMPath u t) ∈ A} := by
     rw [hshift]
     calc ENNReal.ofReal (Real.exp (-(‖u‖ ^ 2) / 2)) * P E_le
         = ∫⁻ _ in E_le, ENNReal.ofReal (Real.exp (-(‖u‖ ^ 2) / 2)) ∂P := by
@@ -684,58 +691,65 @@ theorem fbm_cameronMartin_shift_symmetric_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
       _ ≤ ∫⁻ ω in E, ENNReal.ofReal (Real.exp (-(Z ω) - ‖u‖ ^ 2 / 2)) ∂P :=
             lintegral_mono_set fun _ hω ↦ hω.1
   have hlow_real : Real.exp (-(‖u‖ ^ 2) / 2) * P.real E_le ≤
-      P.real {ω | (fun t : UnitIcc ↦ X t.1 ω - fbmCMPath u t) ∈ A} := by
+      P.real {ω | (fun t : UnitIcc ↦ X t.val ω - fbmCMPath u t) ∈ A} := by
     have htr := ENNReal.toReal_mono (measure_ne_top P _) hlow
     rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le] at htr
   calc (1 / 2 : ℝ) * Real.exp (-(‖u‖ ^ 2) / 2) * P.real E
       = Real.exp (-(‖u‖ ^ 2) / 2) * ((1 / 2 : ℝ) * P.real E) := by ring
     _ ≤ Real.exp (-(‖u‖ ^ 2) / 2) * P.real E_le :=
         mul_le_mul_of_nonneg_left hhalf_real (Real.exp_pos _).le
-    _ ≤ P.real {ω | (fun t : UnitIcc ↦ X t.1 ω - fbmCMPath u t) ∈ A} := hlow_real
+    _ ≤ P.real {ω | (fun t : UnitIcc ↦ X t.val ω - fbmCMPath u t) ∈ A} := hlow_real
 
 private lemma holder_on_Icc_iff_rat {f : UnitIcc → ℝ} (hf : Continuous f)
     {γ : ℝ} (hγ : 0 < γ) (r : ℝ) :
-    (∀ s t : UnitIcc, |f t - f s| ≤ r * |(t.1 : ℝ) - (s.1 : ℝ)| ^ γ) ↔
+    (∀ s t : UnitIcc, |f t - f s| ≤ r * |(t.val : ℝ) - (s.val : ℝ)| ^ γ) ↔
       ∀ p q : {q : ℚ // (0 : ℚ) ≤ q ∧ q ≤ 1},
-        |f ⟨⟨(q.1 : ℝ), by exact_mod_cast q.2.1⟩, zero_le, by
-            change (q.1 : ℝ) ≤ 1; exact_mod_cast q.2.2⟩ -
-          f ⟨⟨(p.1 : ℝ), by exact_mod_cast p.2.1⟩, zero_le, by
-            change (p.1 : ℝ) ≤ 1; exact_mod_cast p.2.2⟩| ≤
-          r * |(q.1 : ℝ) - (p.1 : ℝ)| ^ γ := by
+        |f ⟨⟨(q.val : ℝ), by exact_mod_cast q.property.1⟩, zero_le, by
+            change (q.val : ℝ) ≤ 1; exact_mod_cast q.property.2⟩ -
+          f ⟨⟨(p.val : ℝ), by exact_mod_cast p.property.1⟩, zero_le, by
+            change (p.val : ℝ) ≤ 1; exact_mod_cast p.property.2⟩| ≤
+          r * |(q.val : ℝ) - (p.val : ℝ)| ^ γ := by
   constructor
   · intro h p q; exact h _ _
   · intro h s t
     let dyadicQ (n : ℕ) (x : UnitIcc) : {q : ℚ // (0 : ℚ) ≤ q ∧ q ≤ 1} :=
-      let k : ℕ := min (2 ^ n) (Nat.floor ((2 : ℝ) ^ n * (x.1 : ℝ)))
+      let k : ℕ := min (2 ^ n) (Nat.floor ((2 : ℝ) ^ n * (x.val : ℝ)))
       ⟨(k : ℚ) / (2 : ℚ) ^ n, by positivity, by
         rw [div_le_one (by positivity)]; exact_mod_cast Nat.min_le_left _ _⟩
     have hpt (n : ℕ) :
-        |f (dyadicUnitIcc n (t.1 : ℝ)) - f (dyadicUnitIcc n (s.1 : ℝ))| ≤
-          r * |((dyadicUnitIcc n (t.1 : ℝ)).1 : ℝ) - ((dyadicUnitIcc n (s.1 : ℝ)).1 : ℝ)| ^ γ := by
+        |f (dyadicUnitIcc n (t.val : ℝ)) - f (dyadicUnitIcc n (s.val : ℝ))| ≤
+          r * |((dyadicUnitIcc n (t.val : ℝ)).val : ℝ) -
+            ((dyadicUnitIcc n (s.val : ℝ)).val : ℝ)| ^ γ := by
       have hst := h (dyadicQ n s) (dyadicQ n t)
       have hqeq (x : UnitIcc) :
-          (⟨⟨((dyadicQ n x).1 : ℝ), by exact_mod_cast (dyadicQ n x).2.1⟩, zero_le, by
-            change ((dyadicQ n x).1 : ℝ) ≤ 1; exact_mod_cast (dyadicQ n x).2.2⟩ : UnitIcc) =
-            dyadicUnitIcc n (x.1 : ℝ) := by
+          (⟨⟨((dyadicQ n x).val : ℝ), by exact_mod_cast (dyadicQ n x).property.1⟩, zero_le, by
+            change ((dyadicQ n x).val : ℝ) ≤ 1
+            exact_mod_cast (dyadicQ n x).property.2⟩ : UnitIcc) =
+            dyadicUnitIcc n (x.val : ℝ) := by
         apply Subtype.ext; apply NNReal.eq
         simp [dyadicQ, dyadicUnitIcc]
-      have hval (x : UnitIcc) : ((dyadicQ n x).1 : ℝ) = ((dyadicUnitIcc n (x.1 : ℝ)).1 : ℝ) := by
+      have hval (x : UnitIcc) :
+          ((dyadicQ n x).val : ℝ) = ((dyadicUnitIcc n (x.val : ℝ)).val : ℝ) := by
         simp [dyadicQ, dyadicUnitIcc]
         rfl
       rwa [hqeq t, hqeq s, hval t, hval s] at hst
-    have hlhs : Tendsto (fun n ↦ |f (dyadicUnitIcc n (t.1 : ℝ)) - f (dyadicUnitIcc n (s.1 : ℝ))|)
+    have hlhs :
+        Tendsto (fun n ↦ |f (dyadicUnitIcc n (t.val : ℝ)) - f (dyadicUnitIcc n (s.val : ℝ))|)
         atTop (𝓝 |f t - f s|) :=
       (((hf.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := t))).sub
         (hf.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := s)))).abs)
     have hrhs : Tendsto (fun n ↦
-        r * |((dyadicUnitIcc n (t.1 : ℝ)).1 : ℝ) - ((dyadicUnitIcc n (s.1 : ℝ)).1 : ℝ)| ^ γ)
-        atTop (𝓝 (r * |(t.1 : ℝ) - (s.1 : ℝ)| ^ γ)) := by
-      have ht_coe : Tendsto (fun n ↦ ((dyadicUnitIcc n (t.1 : ℝ)).1 : ℝ)) atTop (𝓝 (t.1 : ℝ)) :=
+        r * |((dyadicUnitIcc n (t.val : ℝ)).val : ℝ) -
+          ((dyadicUnitIcc n (s.val : ℝ)).val : ℝ)| ^ γ)
+        atTop (𝓝 (r * |(t.val : ℝ) - (s.val : ℝ)| ^ γ)) := by
+      have ht_coe :
+          Tendsto (fun n ↦ ((dyadicUnitIcc n (t.val : ℝ)).val : ℝ)) atTop (𝓝 (t.val : ℝ)) :=
         (NNReal.continuous_coe.continuousAt.tendsto.comp
-          (continuous_subtype_val.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := t))))
-      have hs_coe : Tendsto (fun n ↦ ((dyadicUnitIcc n (s.1 : ℝ)).1 : ℝ)) atTop (𝓝 (s.1 : ℝ)) :=
+          (continuous_subtypeVal.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := t))))
+      have hs_coe :
+          Tendsto (fun n ↦ ((dyadicUnitIcc n (s.val : ℝ)).val : ℝ)) atTop (𝓝 (s.val : ℝ)) :=
         (NNReal.continuous_coe.continuousAt.tendsto.comp
-          (continuous_subtype_val.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := s))))
+          (continuous_subtypeVal.continuousAt.tendsto.comp (tendsto_dyadicUnitIcc (t := s))))
       exact (((ht_coe.sub hs_coe).abs).rpow_const (Or.inr hγ.le)).const_mul r
     exact le_of_tendsto_of_tendsto hlhs hrhs (.of_forall hpt)
 
@@ -758,14 +772,14 @@ theorem fbm_cameronMartin_shift_holderBall_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
             r * |t - s| ^ γ} := by
   let Q01 : Type := {q : ℚ // (0 : ℚ) ≤ q ∧ q ≤ 1}
   let qToIcc (q : Q01) : UnitIcc :=
-    ⟨⟨(q.1 : ℝ), by exact_mod_cast q.2.1⟩, zero_le, by
-      change (q.1 : ℝ) ≤ 1; exact_mod_cast q.2.2⟩
+    ⟨⟨(q.val : ℝ), by exact_mod_cast q.property.1⟩, zero_le, by
+      change (q.val : ℝ) ≤ 1; exact_mod_cast q.property.2⟩
   let A : Set (UnitIcc → ℝ) :=
-    {y | ∀ p q : Q01, |y (qToIcc q) - y (qToIcc p)| ≤ r * |(q.1 : ℝ) - (p.1 : ℝ)| ^ γ}
+    {y | ∀ p q : Q01, |y (qToIcc q) - y (qToIcc p)| ≤ r * |(q.val : ℝ) - (p.val : ℝ)| ^ γ}
   have hA_meas : MeasurableSet A := by
     have hEq : A = ⋂ p : Q01, ⋂ q : Q01,
         (fun y : UnitIcc → ℝ ↦ |y (qToIcc q) - y (qToIcc p)|) ⁻¹'
-          Set.Iic (r * |(q.1 : ℝ) - (p.1 : ℝ)| ^ γ) := by
+          Set.Iic (r * |(q.val : ℝ) - (p.val : ℝ)| ^ γ) := by
       ext y; simp [A]
     rw [hEq]
     refine MeasurableSet.iInter fun p ↦ MeasurableSet.iInter fun q ↦
@@ -779,24 +793,24 @@ theorem fbm_cameronMartin_shift_holderBall_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
       ({ω | ContinuousOn (fun t : ℝ ↦ X t.toNNReal ω) (Set.Icc 0 1) ∧
           ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) 1,
             |X t.toNNReal ω - X s.toNNReal ω| ≤ r * |t - s| ^ γ} : Set Ω) =ᵐ[P]
-        {ω | (fun t : UnitIcc ↦ X t.1 ω) ∈ A} := by
+        {ω | (fun t : UnitIcc ↦ X t.val ω) ∈ A} := by
     filter_upwards [hX.ae_continuous] with ω hcont
     have hcontOn : ContinuousOn (fun t : ℝ ↦ X t.toNNReal ω) (Set.Icc 0 1) :=
       (hcont.comp continuous_real_toNNReal).continuousOn
-    have hcontIcc : Continuous (fun t : UnitIcc ↦ X t.1 ω) := hcont.comp continuous_subtype_val
+    have hcontIcc : Continuous (fun t : UnitIcc ↦ X t.val ω) := hcont.comp continuous_subtypeVal
     refine ⟨fun ⟨_, hhol⟩ p q ↦ ?_, fun hrat ↦ ⟨hcontOn, fun s hs t ht ↦ ?_⟩⟩
-    · have hp : (p.1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by exact_mod_cast p.2.1, by exact_mod_cast p.2.2⟩
-      have hq : (q.1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by exact_mod_cast q.2.1, by exact_mod_cast q.2.2⟩
-      have h1 := hhol (p.1 : ℝ) hp (q.1 : ℝ) hq
-      have hpeq : (p.1 : ℝ).toNNReal = (qToIcc p).1 := by
+    · have hp : (p.val : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨by exact_mod_cast p.property.1, by exact_mod_cast p.property.2⟩
+      have hq : (q.val : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨by exact_mod_cast q.property.1, by exact_mod_cast q.property.2⟩
+      have h1 := hhol (p.val : ℝ) hp (q.val : ℝ) hq
+      have hpeq : (p.val : ℝ).toNNReal = (qToIcc p).val := by
         apply NNReal.eq
-        rw [Real.coe_toNNReal (p.1 : ℝ) hp.1]
+        rw [Real.coe_toNNReal (p.val : ℝ) hp.1]
         rfl
-      have hqeq : (q.1 : ℝ).toNNReal = (qToIcc q).1 := by
+      have hqeq : (q.val : ℝ).toNNReal = (qToIcc q).val := by
         apply NNReal.eq
-        rw [Real.coe_toNNReal (q.1 : ℝ) hq.1]
+        rw [Real.coe_toNNReal (q.val : ℝ) hq.1]
         rfl
       simpa [hpeq, hqeq] using h1
     · have hall := (holder_on_Icc_iff_rat hcontIcc hγ r).mpr hrat
@@ -811,30 +825,30 @@ theorem fbm_cameronMartin_shift_holderBall_lower (hH0 : 0 < H) (hH1 : H < 1 / 2)
              (X s.toNNReal ω -
                 fbmCMPath u ⟨s.toNNReal, zero_le, Real.toNNReal_le_iff_le_coe.mpr hs.2⟩)| ≤
               r * |t - s| ^ γ} : Set Ω) =ᵐ[P]
-        {ω | (fun t : UnitIcc ↦ X t.1 ω - fbmCMPath u t) ∈ A} := by
+        {ω | (fun t : UnitIcc ↦ X t.val ω - fbmCMPath u t) ∈ A} := by
     filter_upwards [hX.ae_continuous] with ω hcont
     have hcontOn : ContinuousOn (fun t : ℝ ↦ X t.toNNReal ω) (Set.Icc 0 1) :=
       (hcont.comp continuous_real_toNNReal).continuousOn
-    have hcontIcc : Continuous (fun t : UnitIcc ↦ X t.1 ω - fbmCMPath u t) :=
-      (hcont.comp continuous_subtype_val).sub (fbmCMPath u).continuous
+    have hcontIcc : Continuous (fun t : UnitIcc ↦ X t.val ω - fbmCMPath u t) :=
+      (hcont.comp continuous_subtypeVal).sub (fbmCMPath u).continuous
     refine ⟨fun ⟨_, hhol⟩ p q ↦ ?_, fun hrat ↦ ⟨hcontOn, fun s hs t ht ↦ ?_⟩⟩
-    · have hp : (p.1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by exact_mod_cast p.2.1, by exact_mod_cast p.2.2⟩
-      have hq : (q.1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by exact_mod_cast q.2.1, by exact_mod_cast q.2.2⟩
-      have h1 := hhol (p.1 : ℝ) hp (q.1 : ℝ) hq
-      have hpeq : (p.1 : ℝ).toNNReal = (qToIcc p).1 := by
+    · have hp : (p.val : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨by exact_mod_cast p.property.1, by exact_mod_cast p.property.2⟩
+      have hq : (q.val : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨by exact_mod_cast q.property.1, by exact_mod_cast q.property.2⟩
+      have h1 := hhol (p.val : ℝ) hp (q.val : ℝ) hq
+      have hpeq : (p.val : ℝ).toNNReal = (qToIcc p).val := by
         apply NNReal.eq
-        rw [Real.coe_toNNReal (p.1 : ℝ) hp.1]
+        rw [Real.coe_toNNReal (p.val : ℝ) hp.1]
         rfl
-      have hqeq : (q.1 : ℝ).toNNReal = (qToIcc q).1 := by
+      have hqeq : (q.val : ℝ).toNNReal = (qToIcc q).val := by
         apply NNReal.eq
-        rw [Real.coe_toNNReal (q.1 : ℝ) hq.1]
+        rw [Real.coe_toNNReal (q.val : ℝ) hq.1]
         rfl
-      have hp_icc : (⟨(p.1 : ℝ).toNNReal, zero_le,
+      have hp_icc : (⟨(p.val : ℝ).toNNReal, zero_le,
           Real.toNNReal_le_iff_le_coe.mpr hp.2⟩ : UnitIcc) = qToIcc p :=
         Subtype.ext hpeq
-      have hq_icc : (⟨(q.1 : ℝ).toNNReal, zero_le,
+      have hq_icc : (⟨(q.val : ℝ).toNNReal, zero_le,
           Real.toNNReal_le_iff_le_coe.mpr hq.2⟩ : UnitIcc) = qToIcc q :=
         Subtype.ext hqeq
       simpa [hpeq, hqeq, hp_icc, hq_icc] using h1

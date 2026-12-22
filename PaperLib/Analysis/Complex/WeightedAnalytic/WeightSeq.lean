@@ -29,6 +29,12 @@ $v_{M,\mathbb{D}}(t) = e^{-\omega_M(1/(1-t))}$.
   `IsLogConvexWeightSeq.isGreatest_pow_mul_seqWeight`,
   `IsLogConvexWeightSeq.eq_iSup_pow_mul_seqWeight`.
 * Examples: `isLCWeightSeq_gevreyOne`, `not_isWeightSeq_const_one`.
+
+## References
+
+* Gerhard Schindl, *The differentiation and integration operator on weighted spaces of analytic
+  functions in the weight sequence setting*, arXiv:2610.11902 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -415,7 +421,8 @@ theorem convexOn_assocFun_exp (hM : IsWeightSeq M) :
   dsimp only; rw [assocFun_of_pos M (Real.exp_pos _)]; refine ciSup_le fun p ↦ ?_
   have hsimp : ∀ u : ℝ, Real.log (M 0 * (Real.exp u) ^ p / M p) =
       (p : ℝ) * u - Real.log (M p) := fun u ↦ by
-    rw [hM.zero_eq, one_mul, ← Real.exp_nat_mul, Real.log_div (Real.exp_ne_zero _) (hM.ne_zero p),
+    rw [hM.zero_eq, one_mul, ← Real.exp_natCast_mul,
+      Real.log_div (Real.exp_ne_zero _) (hM.ne_zero p),
       Real.log_exp]
   rw [hsimp (a • x + b • y), smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
   have hx := hM.le_assocFun (Real.exp_pos x) p; rw [hsimp x] at hx

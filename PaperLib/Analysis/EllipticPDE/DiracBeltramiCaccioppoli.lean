@@ -34,6 +34,11 @@ estimates controlled by `‖F‖_{L²}` under standard Lean axioms.
   `EllipticPDE.norm_exteriorFormH1_le_of_isDiracBeltramiSolLoc`:
   interior Caccioppoli cutoff inequalities and interior `H¹(U)` control by `‖F‖_{L²(Ω)}` for
   global and local Dirac--Beltrami solutions.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

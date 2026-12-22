@@ -33,6 +33,11 @@ under `GeneralizedQuasiRiemannHypothesis a`.
 - `DirichletCharacter.exists_zeroDensitySum_ingham_of_gqrh`: Ingham zero-density bound restricted
   to $1 / 2 \le \sigma \le a$ together with vanishing for $\sigma > a$ under
   `GeneralizedQuasiRiemannHypothesis a`.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

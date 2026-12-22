@@ -619,11 +619,11 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
       (∀ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
         MemLp (g I) 2 (expWeightMeasure ((piMeasure n).restrict U) (U.indicator φ))) ∧
       (∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (v I z) * ψ.1 I z * Real.exp (-φ z) ∂(piMeasure n) =
+          ∫ z in U, conj (v I z) * ψ.val I z * Real.exp (-φ z) ∂(piMeasure n) =
         ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
           ∫ z in U, conj (v I z) * g I z * Real.exp (-φ z) ∂(piMeasure n)) ∧
       HasWeakDelBarFormOn (piMeasure n) U (q + 1) g 0 ∧
-      HasWeakDelBarAdjOn (piMeasure n) U φ q g (weightedDelBarAdj φ ψ.1) := by
+      HasWeakDelBarAdjOn (piMeasure n) U φ q g (weightedDelBarAdj φ ψ.val) := by
   classical
   let μ := piMeasure n
   let φ_ind := U.indicator φ
@@ -752,11 +752,11 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
         (hηs : tsupport η ⊆ U) (M : Finset (Fin n))
         (hM : M ∈ powersetCard (q + 2) (Finset.univ : Finset (Fin n))) : H →L[ℂ] ℂ :=
       ∑ j ∈ M.attach,
-        ((-1 : ℂ) ^ #{i ∈ M | i < j.1}) •
-          ((innerSL ℂ ((memLp_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.1).toLp _)).comp
+        ((-1 : ℂ) ^ #{i ∈ M | i < j.val}) •
+          ((innerSL ℂ ((memLp_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.val).toLp _)).comp
             (PiLp.proj 2 (fun _ : FormIdx n (q + 1) ↦ Lp ℂ 2 ν)
-              ⟨M.erase j.1, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
-                rw [Finset.card_erase_of_mem j.2, (Finset.mem_powersetCard.1 hM).2]; rfl⟩⟩))
+              ⟨M.erase j.val, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
+                rw [Finset.card_erase_of_mem j.property, (Finset.mem_powersetCard.1 hM).2]; rfl⟩⟩))
     have hZ_eq : (Z : Set H) =
         ⋂ (η : (Fin n → ℂ) → ℂ) (hη : ContDiff ℝ ∞ η) (hηc : HasCompactSupport η)
           (hηs : tsupport η ⊆ U) (M : Finset (Fin n))
@@ -775,10 +775,10 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
             ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
           rw [← Finset.sum_attach M]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hI : M.erase j.1 ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
+          have hI : M.erase j.val ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
             Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
-              rw [Finset.card_erase_of_mem j.2, (Finset.mem_powersetCard.1 hM).2]; rfl⟩
-          rw [inner_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.1]
+              rw [Finset.card_erase_of_mem j.property, (Finset.mem_powersetCard.1 hM).2]; rfl⟩
+          rw [inner_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.val]
           congr 1
           simp only [evalForm, hI, ↓reduceDIte, dbarC_def]
           rfl
@@ -796,10 +796,10 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
             ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
           rw [← Finset.sum_attach M]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hI : M.erase j.1 ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
+          have hI : M.erase j.val ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
             Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
-              rw [Finset.card_erase_of_mem j.2, (Finset.mem_powersetCard.1 hM).2]; rfl⟩
-          rw [inner_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.1]
+              rw [Finset.card_erase_of_mem j.property, (Finset.mem_powersetCard.1 hM).2]; rfl⟩
+          rw [inner_weighted_dbar_test_open hU hφ_cont hη hηc hηs j.val]
           congr 1
           simp only [evalForm, hI, ↓reduceDIte, dbarC_def]
           rfl
@@ -811,10 +811,10 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
         ContinuousLinearMap.isClosed_ker _
   obtain ⟨Z, hZ_mem, hZ_closed⟩ := hZ_def
   have : CompleteSpace Z := hZ_closed.completeSpace_coe
-  have hψ_mem (I : FormIdx n (q + 1)) : MemLp (ψ.1 I.1) 2 ν :=
-    memLp_two_open_of_continuous_compact hU hφ_cont (ψ.2 I.1 I.2).1.continuous
-      (ψ.2 I.1 I.2).2.1 (ψ.2 I.1 I.2).2.2
-  let Ψ_H : H := WithLp.toLp 2 fun I ↦ (hψ_mem I).toLp (ψ.1 I.1)
+  have hψ_mem (I : FormIdx n (q + 1)) : MemLp (ψ.val I.val) 2 ν :=
+    memLp_two_open_of_continuous_compact hU hφ_cont (ψ.property I.val I.property).1.continuous
+      (ψ.property I.val I.property).2.1 (ψ.property I.val I.property).2.2
+  let Ψ_H : H := WithLp.toLp 2 fun I ↦ (hψ_mem I).toLp (ψ.val I.val)
   obtain ⟨G_H, hG_Z, R_H, hR_orth, hΨ_split⟩ := Z.exists_add_mem_mem_orthogonal Ψ_H
   let g : Finset (Fin n) → (Fin n → ℂ) → ℂ := evalForm G_H
   have hg_mem (I : Finset (Fin n))
@@ -823,8 +823,8 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
   have hinner_eval (p r : Finset (Fin n) → (Fin n → ℂ) → ℂ)
       (hp : ∀ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)), MemLp (p I) 2 ν)
       (hr : ∀ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)), MemLp (r I) 2 ν) :
-      ⟪(WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hp I.1 I.2).toLp (p I.1) : H),
-        (WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hr I.1 I.2).toLp (r I.1) : H)⟫_ℂ =
+      ⟪(WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hp I.val I.property).toLp (p I.val) : H),
+        (WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hr I.val I.property).toLp (r I.val) : H)⟫_ℂ =
         ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
           ∫ z in U, conj (p I z) * r I z * Real.exp (-φ z) ∂μ := by
     rw [PiLp.inner_apply, ← Finset.sum_attach (powersetCard (q + 1) Finset.univ)]
@@ -836,31 +836,32 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
       (hp : ∀ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)), MemLp (p I) 2 ν)
       (hp_cl : HasWeakDelBarFormOn μ U (q + 1) p 0) :
       ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (p I z) * ψ.1 I z * Real.exp (-φ z) ∂μ =
+          ∫ z in U, conj (p I z) * ψ.val I z * Real.exp (-φ z) ∂μ =
         ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
           ∫ z in U, conj (p I z) * g I z * Real.exp (-φ z) ∂μ := by
-    let P_H : H := WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hp I.1 I.2).toLp (p I.1)
+    let P_H : H := WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hp I.val I.property).toLp (p I.val)
     have hP_Z : P_H ∈ Z := by
       rw [hZ_mem]
       refine hp_cl.congr_ae hU (fun I hI ↦ ?_) (fun _ _ ↦ EventuallyEq.rfl)
       simp only [evalForm, P_H, hI, ↓reduceDIte]
       exact (ae_expWeightMeasure_iff hφ_meas).1 (hp I hI).coeFn_toLp.symm
-    have hG_eq : G_H = WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hg_mem I.1 I.2).toLp (g I.1) := by
+    have hG_eq : G_H =
+        WithLp.toLp 2 fun I : FormIdx n (q + 1) ↦ (hg_mem I.val I.property).toLp (g I.val) := by
       ext1 I
       refine Lp.ext ?_
-      filter_upwards [(hg_mem I.1 I.2).coeFn_toLp] with z hz
-      have h1 : g I.1 z = (G_H I : (Fin n → ℂ) → ℂ) z := by
-        simp only [g, evalForm, I.2, ↓reduceDIte]
+      filter_upwards [(hg_mem I.val I.property).coeFn_toLp] with z hz
+      have h1 : g I.val z = (G_H I : (Fin n → ℂ) → ℂ) z := by
+        simp only [g, evalForm, I.property, ↓reduceDIte]
       exact h1.symm.trans hz.symm
-    rw [← hinner_eval p ψ.1 hp (fun I hI ↦ hψ_mem ⟨I, hI⟩),
+    rw [← hinner_eval p ψ.val hp (fun I hI ↦ hψ_mem ⟨I, hI⟩),
       ← hinner_eval p g hp hg_mem]
-    change ⟪P_H, Ψ_H⟫_ℂ = ⟪P_H, WithLp.toLp 2 fun I ↦ (hg_mem I.1 I.2).toLp (g I.1)⟫_ℂ
+    change ⟪P_H, Ψ_H⟫_ℂ = ⟪P_H, WithLp.toLp 2 fun I ↦ (hg_mem I.val I.property).toLp (g I.val)⟫_ℂ
     rw [hΨ_split, inner_add_right, (Submodule.mem_orthogonal Z R_H).1 hR_orth P_H hP_Z,
       add_zero, hG_eq]
   have hθ_loc (K : Finset (Fin n)) (hK : K ∈ powersetCard q (Finset.univ : Finset (Fin n))) :
-      LocallyIntegrableOn (weightedDelBarAdj φ ψ.1 K) U μ := by
-    have hc : ContinuousOn (weightedDelBarAdj φ ψ.1 K) U := by
-      rw [funext (weightedDelBarAdj_def φ ψ.1 K)]
+      LocallyIntegrableOn (weightedDelBarAdj φ ψ.val K) U μ := by
+    have hc : ContinuousOn (weightedDelBarAdj φ ψ.val K) U := by
+      rw [funext (weightedDelBarAdj_def φ ψ.val K)]
       refine (continuousOn_finsetSum _ fun j hj ↦ ?_).neg
       have hI : insert j K ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)) :=
         Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
@@ -868,7 +869,7 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
             (Finset.mem_powersetCard.1 hK).2]⟩
       exact continuousOn_const.mul
         ((contDiffOn_twistedWirtingerDeriv_of_isOpen hU (m := 0) hφ
-          (ψ.2 _ hI).1.contDiffOn (by norm_num) j).continuousOn)
+          (ψ.property _ hI).1.contDiffOn (by norm_num) j).continuousOn)
     exact hc.locallyIntegrableOn hU.measurableSet
   refine ⟨g, hg_mem, hpair_Z hv_mem hv_cl, (hZ_mem G_H).1 hG_Z,
     ⟨fun I hI ↦ ((hZ_mem G_H).1 hG_Z).1 I hI, hθ_loc, fun K hK w hw hwc hws ↦ ?_⟩⟩
@@ -924,21 +925,21 @@ theorem exists_projected_closed_form {n q : ℕ} {U : Set (Fin n → ℂ)} (hU :
   have hp := hpair_Z hdW_mem hdW_cl
   have hRHS_ibp :
       ∑ I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n)),
-          ∫ z in U, conj (delBarCoeff W I z) * ψ.1 I z * Real.exp (-φ z) ∂μ =
-        ∫ z, conj (w z) * weightedDelBarAdj φ ψ.1 K z * Real.exp (-φ z) ∂μ := by
+          ∫ z in U, conj (delBarCoeff W I z) * ψ.val I z * Real.exp (-φ z) ∂μ =
+        ∫ z, conj (w z) * weightedDelBarAdj φ ψ.val K z * Real.exp (-φ z) ∂μ := by
     have hts_W (K' : Finset (Fin n)) :
         HasCompactSupport (W K') ∧ tsupport (W K') ⊆ U :=
       ⟨hwc.of_isClosed_subset (isClosed_tsupport _) (hW_ts K'), (hW_ts K').trans hws⟩
     have hdrop (I : Finset (Fin n))
         (hI : I ∈ powersetCard (q + 1) (Finset.univ : Finset (Fin n))) :
-        ∫ z in U, conj (delBarCoeff W I z) * ψ.1 I z * Real.exp (-φ z) ∂μ =
-          ∫ z, conj (delBarCoeff W I z) * ψ.1 I z * Real.exp (-φ z) ∂μ :=
+        ∫ z in U, conj (delBarCoeff W I z) * ψ.val I z * Real.exp (-φ z) ∂μ =
+          ∫ z, conj (delBarCoeff W I z) * ψ.val I z * Real.exp (-φ z) ∂μ :=
       setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-        simp [image_eq_zero_of_notMem_tsupport fun hm ↦ hz ((ψ.2 I hI).2.2 hm)]
+        simp [image_eq_zero_of_notMem_tsupport fun hm ↦ hz ((ψ.property I hI).2.2 hm)]
     rw [Finset.sum_congr rfl hdrop,
       sum_integral_conj_delBarCoeff_eq_weightedDelBarAdj (μ := μ) hU q
         (hφ.of_le (by norm_num)) (fun K' _ ↦ (hW_c2 K').contDiffOn.of_le (by norm_num))
-        (fun I hI ↦ (ψ.2 I hI).1.contDiffOn.of_le (by norm_num))
+        (fun I hI ↦ (ψ.property I hI).1.contDiffOn.of_le (by norm_num))
         (Or.inl fun K' _ ↦ hts_W K'),
       Finset.sum_eq_single K (fun K' _ hne ↦ by simp [W, hne])
         (fun h ↦ absurd hK h)]

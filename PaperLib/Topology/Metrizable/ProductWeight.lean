@@ -54,6 +54,11 @@ Specifically, we prove:
 - `TopologicalSpace.topologicalWeight_bool`
 - `TopologicalSpace.topologicalWeight_prod_bool`
 - `TopologicalSpace.max_topologicalWeight_bool_lt_prod`
+
+## References
+
+* Jerzy Dydak, Michael Levin, Jeremy Siegert, *Mardesic factorization theorem for asymptotic
+  dimension*, arXiv:2203.03274 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ theorem topologicalWeight_prod_le_mul_lift (X : Type u) (Y : Type v)
   obtain ⟨BX, hBX, hBXcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
   obtain ⟨BY, hBY, hBYcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight Y
   have hprod : IsTopologicalBasis (Set.image2 (· ×ˢ ·) BX BY) := hBX.prod hBY
-  have heq : Set.image2 (· ×ˢ ·) BX BY = Set.range fun p : ↥BX × ↥BY ↦ p.1.1 ×ˢ p.2.1 := by
+  have heq : Set.image2 (· ×ˢ ·) BX BY = Set.range fun p : ↥BX × ↥BY ↦ p.1.val ×ˢ p.2.val := by
     ext s
     simp [Set.mem_image2]
   have hcard : #(Set.image2 (· ×ˢ ·) BX BY) ≤
@@ -221,7 +226,7 @@ theorem topologicalWeight_real : topologicalWeight ℝ = Cardinal.aleph0 := by
   have hd : topologicalDensity ℝ < Cardinal.aleph0 :=
     ((topologicalDensity_le_piWeight ℝ).trans (piWeight_le_topologicalWeight ℝ)).trans_lt hlt
   obtain ⟨D, hD, hcard⟩ := exists_dense_card_eq_topologicalDensity ℝ
-  have hDfin : D.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (hcard.trans_lt hd)
+  have hDfin : D.Finite := mk_set_lt_aleph0_iff.mp (hcard.trans_lt hd)
   have hUniv : D = Set.univ := by
     rw [← hDfin.isClosed.closure_eq, hD.closure_eq]
   have : Finite ℝ := Set.finite_univ_iff.mp (hUniv ▸ hDfin)

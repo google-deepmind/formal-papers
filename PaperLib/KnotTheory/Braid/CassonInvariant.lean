@@ -88,7 +88,7 @@ private theorem heightComponent_succ {k : ℕ} (hk : k < w.length) (p : Fin n) :
     inv_eq_of_mul_eq_one_right (transposition_mul_self w[k].1), Perm.mul_apply]
 
 private theorem heightComponent_eq_of_crossingsAt_outside {a b : ℕ} (hab : a ≤ b)
-    (hb : b ≤ w.length) {p : Fin n} (hout : ∀ x ∈ w.crossingsAt p, x.1 < a ∨ b ≤ x.1) :
+    (hb : b ≤ w.length) {p : Fin n} (hout : ∀ x ∈ w.crossingsAt p, x.val < a ∨ b ≤ x.val) :
     heightComponent w a p = heightComponent w b p := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
   induction d with
@@ -105,23 +105,23 @@ private theorem heightComponent_eq_of_crossingsAt_outside {a b : ℕ} (hab : a �
 
 private theorem heightComponent_succ_eq_nextCrossing {j : Fin w.length} {p : Fin n}
     (hj : j ∈ w.crossingsAt p) :
-    heightComponent w (j.1 + 1) p = heightComponent w (w.nextCrossing p j).1 p := by
+    heightComponent w (j.val + 1) p = heightComponent w (w.nextCrossing p j).val p := by
   obtain ⟨r, hr, hget⟩ := List.getElem_of_mem hj
   have hpair := List.pairwise_iff_getElem.mp
     (List.sortedLT_iff_pairwise.mp (w.sortedLT_crossingsAt p))
   have hmono {a b : ℕ} (ha : a < (w.crossingsAt p).length) (hb : b < (w.crossingsAt p).length)
-      (hab : a ≤ b) : (w.crossingsAt p)[a].1 ≤ (w.crossingsAt p)[b].1 :=
+      (hab : a ≤ b) : (w.crossingsAt p)[a].val ≤ (w.crossingsAt p)[b].val :=
     (eq_or_lt_of_le hab).elim (fun h ↦ h ▸ le_rfl) fun h ↦ (Fin.lt_def.mp (hpair a b ha hb h)).le
   have hnext : w.nextCrossing p j =
       (w.crossingsAt p)[(r + 1) % (w.crossingsAt p).length]'(Nat.mod_lt _ (by omega)) :=
     hget ▸ w.nextCrossing_apply_getElem p r hr
-  have hval_j : (w.crossingsAt p)[r].1 = j.1 := congrArg Fin.val hget
+  have hval_j : (w.crossingsAt p)[r].val = j.val := congrArg Fin.val hget
   by_cases hlast : r + 1 < (w.crossingsAt p).length
   · have hnext' : w.nextCrossing p j = (w.crossingsAt p)[r + 1]'hlast := by
       rw [hnext]; congr 1; exact Nat.mod_eq_of_lt hlast
-    have hval_n : (w.crossingsAt p)[r + 1].1 = (w.nextCrossing p j).1 :=
+    have hval_n : (w.crossingsAt p)[r + 1].val = (w.nextCrossing p j).val :=
       congrArg Fin.val hnext'.symm
-    have hlt : j.1 < (w.nextCrossing p j).1 := by
+    have hlt : j.val < (w.nextCrossing p j).val := by
       rw [← hval_j, ← hval_n]; exact hpair r (r + 1) hr hlast (Nat.lt_succ_self r)
     refine heightComponent_eq_of_crossingsAt_outside w hlt (w.nextCrossing p j).isLt.le
       fun x hx ↦ ?_
@@ -131,12 +131,13 @@ private theorem heightComponent_succ_eq_nextCrossing {j : Fin w.length} {p : Fin
     · exact Or.inr (by have := hmono hlast hs (by omega); omega)
   · have hnext' : w.nextCrossing p j = (w.crossingsAt p)[0]'(by omega) := by
       rw [hnext]; congr 1; rw [show r + 1 = (w.crossingsAt p).length by omega, Nat.mod_self]
-    have hval_n : (w.crossingsAt p)[0].1 = (w.nextCrossing p j).1 := congrArg Fin.val hnext'.symm
-    have htop : heightComponent w (j.1 + 1) p = heightComponent w w.length p :=
+    have hval_n : (w.crossingsAt p)[0].val = (w.nextCrossing p j).val :=
+        congrArg Fin.val hnext'.symm
+    have htop : heightComponent w (j.val + 1) p = heightComponent w w.length p :=
       heightComponent_eq_of_crossingsAt_outside w j.isLt le_rfl fun x hx ↦ by
         obtain ⟨s, hs, rfl⟩ := List.getElem_of_mem hx
         exact Or.inl (by have := hmono hs hr (by omega); omega)
-    have hbot : heightComponent w 0 p = heightComponent w (w.nextCrossing p j).1 p :=
+    have hbot : heightComponent w 0 p = heightComponent w (w.nextCrossing p j).val p :=
       heightComponent_eq_of_crossingsAt_outside w (Nat.zero_le _) (w.nextCrossing p j).isLt.le
         fun x hx ↦ by
           obtain ⟨s, hs, rfl⟩ := List.getElem_of_mem hx
@@ -146,21 +147,21 @@ private theorem heightComponent_succ_eq_nextCrossing {j : Fin w.length} {p : Fin
 private def halfEdgeHeightComp (x : Fin (4 * w.length)) : w.closure.Component :=
   let js := (crossingSlotEquiv w.length).symm x
   match js.2 with
-  | ⟨0, _⟩ => heightComponent w js.1.1 (strandSucc w[js.1.1].1)
-  | ⟨1, _⟩ => heightComponent w (js.1.1 + 1) (strandSucc w[js.1.1].1)
-  | ⟨2, _⟩ => heightComponent w (js.1.1 + 1) (strand w[js.1.1].1)
-  | ⟨3, _⟩ => heightComponent w js.1.1 (strand w[js.1.1].1)
+  | ⟨0, _⟩ => heightComponent w js.1.val (strandSucc w[js.1.val].1)
+  | ⟨1, _⟩ => heightComponent w (js.1.val + 1) (strandSucc w[js.1.val].1)
+  | ⟨2, _⟩ => heightComponent w (js.1.val + 1) (strand w[js.1.val].1)
+  | ⟨3, _⟩ => heightComponent w js.1.val (strand w[js.1.val].1)
 
 private theorem halfEdgeHeightComp_crossing_outgoingSlot {j : Fin w.length} {p : Fin n}
     (hj : j ∈ w.crossingsAt p) :
     halfEdgeHeightComp w (w.closure.crossing j (w.outgoingSlot j p)) =
-      heightComponent w (j.1 + 1) p := by
+      heightComponent w (j.val + 1) p := by
   rcases w.mem_crossingsAt.mp hj with rfl | rfl <;> simp [halfEdgeHeightComp]
 
 private theorem halfEdgeHeightComp_crossing_incomingSlot {j : Fin w.length} {p : Fin n}
     (hj : j ∈ w.crossingsAt p) :
     halfEdgeHeightComp w (w.closure.crossing j (w.incomingSlot j p)) =
-      heightComponent w j.1 p := by
+      heightComponent w j.val p := by
   rcases w.mem_crossingsAt.mp hj with rfl | rfl <;> simp [halfEdgeHeightComp]
 
 private theorem halfEdgeHeightComp_crossingTurn (x : Fin (4 * w.length)) :
@@ -203,8 +204,8 @@ private theorem halfEdgeHeightComp_closingHalfEdge {p : Fin n} (hp : w.crossings
         obtain ⟨s, hs, rfl⟩ := List.getElem_of_mem hx
         have hpair := List.pairwise_iff_getElem.mp
           (List.sortedLT_iff_pairwise.mp (w.sortedLT_crossingsAt p))
-        have hlast_eq : ((w.crossingsAt p).getLast hp).1 =
-            ((w.crossingsAt p)[(w.crossingsAt p).length - 1]'(by omega)).1 :=
+        have hlast_eq : ((w.crossingsAt p).getLast hp).val =
+            ((w.crossingsAt p)[(w.crossingsAt p).length - 1]'(by omega)).val :=
           congrArg Fin.val (List.getLast_eq_getElem hp)
         rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt hs) with rfl | hslt
         · exact Or.inl (by omega)
@@ -239,22 +240,24 @@ private theorem halfEdgeHeightComp_eq_componentOfHalfEdge (x : Fin (4 * w.length
 
 private theorem overComponent_ne_underComponent_closure_iff (j : Fin w.length) :
     w.closure.overComponent j ≠ w.closure.underComponent j ↔
-      heightComponent w j.1 (strand w[j.1].1) ≠ heightComponent w j.1 (strandSucc w[j.1].1) := by
+      heightComponent w j.val (strand w[j.val].1) ≠ heightComponent w j.val
+          (strandSucc w[j.val].1) := by
   rw [OrientedPDCode.overComponent_eq_crossing, OrientedPDCode.underComponent_eq_crossing,
     ← halfEdgeHeightComp_eq_componentOfHalfEdge, ← halfEdgeHeightComp_eq_componentOfHalfEdge]
   have h1 : halfEdgeHeightComp w (w.closure.crossing j 1) =
-      heightComponent w j.1 (strand w[j.1].1) := by
+      heightComponent w j.val (strand w[j.val].1) := by
     rw [crossing_closure]; simp [halfEdgeHeightComp, heightComponent_succ w j.isLt]
   have h0 : halfEdgeHeightComp w (w.closure.crossing j 0) =
-      heightComponent w j.1 (strandSucc w[j.1].1) := by
+      heightComponent w j.val (strandSucc w[j.val].1) := by
     rw [crossing_closure]; simp [halfEdgeHeightComp]
   cases w.closure.overPair j <;> simp only [Bool.false_eq_true, ↓reduceIte, h0, h1, ne_comm]
 
 private theorem doubledTotalLinkingNumber_closure_eq_sum :
     w.closure.doubledTotalLinkingNumber =
       ∑ j : Fin w.length,
-        if heightComponent w j.1 (strand w[j.1].1) ≠ heightComponent w j.1 (strandSucc w[j.1].1)
-        then (w[j.1].2 : ℤ) else 0 := by
+        if heightComponent w j.val (strand w[j.val].1) ≠ heightComponent w j.val
+            (strandSucc w[j.val].1)
+        then (w[j.val].2 : ℤ) else 0 := by
   rw [OrientedPDCode.doubledTotalLinkingNumber_def]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [crossingSign_closure]
@@ -272,7 +275,7 @@ private theorem invCount_swap_adjacent_mod_two {n m : ℕ} (f : Fin n → Fin m)
   set a := strand i; set b := strandSucc i; set σ : Equiv.Perm (Fin n) := transposition i
   have hσ_swap : σ = Equiv.swap a b := transposition_eq_swap i
   have hσσ (x : Fin n) : σ (σ x) = x := by rw [hσ_swap, Equiv.swap_apply_self]
-  have ha : a.1 = i.1 := val_strand i; have hb : b.1 = i.1 + 1 := val_strandSucc i
+  have ha : a.val = i.val := val_strand i; have hb : b.val = i.val + 1 := val_strandSucc i
   have hab : a < b := by rw [Fin.lt_def]; omega
   have hlt_preserve {p q : Fin n} (hpq : p < q) (hne : (p, q) ≠ (a, b)) :
       (σ p, σ q) ≠ (a, b) ∧ σ p < σ q := by
@@ -330,20 +333,20 @@ theorem even_doubledTotalLinkingNumber_closure : Even w.closure.doubledTotalLink
   let e := Fintype.equivFin w.closure.Component
   let inv (k : ℕ) : ℕ := invCount (e ∘ heightComponent w k)
   have hsum_mod : Int.ModEq 2
-      (∑ j : Fin w.length, ((inv (j.1 + 1) : ℤ) - (inv j.1 : ℤ)))
+      (∑ j : Fin w.length, ((inv (j.val + 1) : ℤ) - (inv j.val : ℤ)))
       w.closure.doubledTotalLinkingNumber := by
     rw [doubledTotalLinkingNumber_closure_eq_sum]
     refine int_modEq_sum Finset.univ fun j _ ↦ ?_
     have hinv_eq :
-        inv (j.1 + 1) = invCount ((e ∘ heightComponent w j.1) ∘ transposition w[j.1].1) :=
+        inv (j.val + 1) = invCount ((e ∘ heightComponent w j.val) ∘ transposition w[j.val].1) :=
       congrArg invCount (funext fun p ↦ congrArg e (heightComponent_succ w j.isLt p))
     rw [hinv_eq]
-    refine (invCount_swap_adjacent_mod_two (e ∘ heightComponent w j.1) w[j.1].1).trans ?_
+    refine (invCount_swap_adjacent_mod_two (e ∘ heightComponent w j.val) w[j.val].1).trans ?_
     simp only [Function.comp_apply, e.injective.ne_iff]
     split_ifs
-    · rcases Int.units_eq_one_or w[j.1].2 with hu | hu <;> rw [hu] <;> decide
+    · rcases Int.units_eq_one_or w[j.val].2 with hu | hu <;> rw [hu] <;> decide
     · rfl
-  have htele : (∑ j : Fin w.length, ((inv (j.1 + 1) : ℤ) - (inv j.1 : ℤ))) =
+  have htele : (∑ j : Fin w.length, ((inv (j.val + 1) : ℤ) - (inv j.val : ℤ))) =
       (inv w.length : ℤ) - (inv 0 : ℤ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ (inv (k + 1) : ℤ) - (inv k : ℤ)),
       Finset.sum_range_sub (fun k ↦ (inv k : ℤ))]
@@ -495,14 +498,14 @@ theorem totalLinkingNumber_eq_zero_of_isKnot {β : MarkovBraid} (hβ : β.IsKnot
       rw [twoStrand_def, ← hto, two_mul_totalLinkingNumber_mk,
         BraidWord.doubledTotalLinkingNumber_closure_eq_sum]
       have hterm (j : Fin w.length) :
-          (if BraidWord.heightComponent w j.1 (strand w[j.1].1) ≠
-              BraidWord.heightComponent w j.1 (strandSucc w[j.1].1)
-            then (w[j.1].2 : ℤ) else 0) = 1 := by
-        have hdiff : BraidWord.heightComponent w j.1 (strand w[j.1].1) ≠
-            BraidWord.heightComponent w j.1 (strandSucc w[j.1].1) := fun heq ↦ by
+          (if BraidWord.heightComponent w j.val (strand w[j.val].1) ≠
+              BraidWord.heightComponent w j.val (strandSucc w[j.val].1)
+            then (w[j.val].2 : ℤ) else 0) = 1 := by
+        have hdiff : BraidWord.heightComponent w j.val (strand w[j.val].1) ≠
+            BraidWord.heightComponent w j.val (strandSucc w[j.val].1) := fun heq ↦ by
           simp only [BraidWord.heightComponent, strandComponent_eq_iff, hperm,
             Equiv.Perm.sameCycle_one] at heq
-          exact strand_ne_strandSucc w[j.1].1 ((upwardPerm (w.take j.1))⁻¹.injective heq)
+          exact strand_ne_strandSucc w[j.val].1 ((upwardPerm (w.take j.val))⁻¹.injective heq)
         rw [ite_eq_left hdiff, List.getElem_replicate j.isLt]; rfl
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul, mul_one,
@@ -522,15 +525,15 @@ namespace BraidWord
 open TauCeti.BraidWord OrientedPDCode
 
 private theorem sum_neg_one_ite_eq_neg_countP {n : ℕ} (w : BraidWord n) :
-    (∑ j : Fin w.length, if w[j.1].2 = -1 then (-1 : ℤ) else 0) =
+    (∑ j : Fin w.length, if w[j.val].2 = -1 then (-1 : ℤ) else 0) =
       -(w.countP (fun x ↦ decide (x.2 = -1)) : ℤ) := by
   induction w with
   | nil => simp
   | cons x v ih =>
     have hsum := Fin.sum_univ_succ (f := fun j : Fin (v.length + 1) ↦
-      if (x :: v)[j.1].2 = -1 then (-1 : ℤ) else 0)
+      if (x :: v)[j.val].2 = -1 then (-1 : ℤ) else 0)
     simp only [Fin.val_zero, Fin.val_succ, List.getElem_cons_zero, List.getElem_cons_succ] at hsum
-    change (∑ j : Fin (v.length + 1), if (x :: v)[j.1].2 = -1 then (-1 : ℤ) else 0) = _
+    change (∑ j : Fin (v.length + 1), if (x :: v)[j.val].2 = -1 then (-1 : ℤ) else 0) = _
     rw [hsum, ih, List.countP_cons]; by_cases hx : x.2 = -1 <;> simp [hx]
 
 /-- **Negative-crossing lower bound (doubled form)**: for every braid word `w : BraidWord (n + 1)`,
@@ -544,7 +547,7 @@ theorem neg_countP_neg_one_le_two_mul_totalLinkingNumber {n : ℕ} (w : BraidWor
   refine Finset.sum_le_sum fun j _ ↦ ?_
   rw [crossingSign_closure]
   by_cases h : w.closure.overComponent j ≠ w.closure.underComponent j <;>
-    rcases Int.units_eq_one_or w[j.1].2 with hu | hu <;> simp [h, hu]
+    rcases Int.units_eq_one_or w[j.val].2 with hu | hu <;> simp [h, hu]
 
 /-- **Negative-crossing lower bound**: for every braid word `w : BraidWord (n + 1)`, the total
 linking number of its closure is at least `-⌊c₋(w) / 2⌋`, where `c₋(w)` is the number of negative
@@ -602,14 +605,15 @@ private theorem totalLinkingNumber_sigma_sub_sigma_inv {n : ℕ} (c : BraidGroup
         (if heightComponent v 0 (strand (n := n + 1) i) ≠
             heightComponent v 0 (strandSucc (n := n + 1) i) then (ε : ℤ) else 0) +
         ∑ j : Fin w.length,
-          if heightComponent v (j.1 + 1) (strand w[j.1].1) ≠
-              heightComponent v (j.1 + 1) (strandSucc w[j.1].1)
-          then (w[j.1].2 : ℤ) else 0 := by
+          if heightComponent v (j.val + 1) (strand w[j.val].1) ≠
+              heightComponent v (j.val + 1) (strandSucc w[j.val].1)
+          then (w[j.val].2 : ℤ) else 0 := by
     rw [doubledTotalLinkingNumber_closure_eq_sum]; subst hv
     let u : BraidWord (n + 1) := (i, ε) :: w
     exact Fin.sum_univ_succ (f := fun j : Fin (w.length + 1) ↦
-      if heightComponent u j.1 (strand u[j.1].1) ≠ heightComponent u j.1 (strandSucc u[j.1].1)
-      then (u[j.1].2 : ℤ) else 0)
+      if heightComponent u j.val (strand u[j.val].1) ≠ heightComponent u j.val
+          (strandSucc u[j.val].1)
+      then (u[j.val].2 : ℤ) else 0)
   have hheadPos :
       (heightComponent wPos 0 (strand (n := n + 1) i) ≠
         heightComponent wPos 0 (strandSucc (n := n + 1) i)) ↔

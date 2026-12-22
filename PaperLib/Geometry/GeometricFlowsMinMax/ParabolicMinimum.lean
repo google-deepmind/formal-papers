@@ -4,8 +4,12 @@ public import PaperLib.Geometry.GeometricFlowsMinMax.GeneralMetricFlows
 
 import PaperLib.Geometry.Riemannian.EikonalDescent
 import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -45,6 +49,11 @@ reusable geometric-flow PDEs and comparison theorems under standard Lean axioms:
 * `Manifold.ricciNormSq_le_scalarCurvature_sq_of_nonneg`,
   `Manifold.ricciFlow_ricci_nonneg_preserved_dim_three_on_Ico`,
   `Manifold.ricciFlow_ricci_le_div_scalar_preserved_dim_three_on_Ico`
+
+## References
+
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -90,7 +99,7 @@ private theorem conformal_scalar_variation_terms
     let gsec : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ := fun _ ↦ innerSL ℝ
     let h : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ := fun y ↦ f y • gsec y
     ( -laplaceBeltrami I
-        (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
+        (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x +
       (∑ i, ∑ j, (bilinTensorConn I M).secondCovariantDerivative
         (leviCivitaConnection I M) h x (b i) (b j) (b i) (b j)) -
       bilinTensorInner I M (ricciTensorCLM I M x) (h x)) =
@@ -98,17 +107,17 @@ private theorem conformal_scalar_variation_terms
         f x * (leviCivitaConnection I M).scalarCurvature x := by
   classical
   intro gsec h
-  have htr : (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
+  have htr : (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) =
       (finrank ℝ E : ℝ) • f := by
     funext y; let by_ := stdOrthonormalBasis ℝ (TangentSpace I y)
-    rw [TauCeti.bilinFormTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul]
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ by_, Pi.smul_apply, smul_eq_mul]
     have hdiag (i : _) : (h y).toLinearMap₁₂ (by_ i) (by_ i) = f y := by
       change f y * inner ℝ (by_ i) (by_ i) = f y
       rw [real_inner_self_eq_norm_sq, by_.orthonormal.1 i, one_pow, mul_one]
     simp only [hdiag, Finset.sum_const, Finset.card_univ, Fintype.card_fin, finrank_tangentSpace,
       nsmul_eq_mul]
   have hlap : laplaceBeltrami I
-      (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x =
+      (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h y))) x =
       (finrank ℝ E : ℝ) * laplaceBeltrami I f x := by
     rw [htr]; exact laplaceBeltrami_smul I _ (hf.of_le (m := 2) (by simp)) x
   have hdiv : ∑ i, ∑ j, (bilinTensorConn I M).secondCovariantDerivative
@@ -224,11 +233,12 @@ theorem IsSmoothNormalizedRicciFlowOn.hasDerivAt_scalarCurvature
         smul_eq_mul, metricRicciCLM_eq_ricciTensorCLM (g t) hgt, ricciTensorCLM_apply, hgt]; rfl)
   refine (hasDerivAt_scalarCurvature_family hU hg.smooth ht hgt (hh₁.add_section hh₂)
     hderiv x b).congr_deriv ?_
-  have htr_add : (fun y ↦ TauCeti.bilinFormTrace ((h₁ + h₂) y).toLinearMap₁₂) =
+  have htr_add : (fun y ↦ LinearMap.BilinMap.metricTrace ((h₁ + h₂) y).toLinearMap₁₂) =
       (-2 : ℝ) • (leviCivitaConnection I M).scalarCurvature + fun _ ↦
         (finrank ℝ E : ℝ) * c_r := by
     funext y; let by_ := stdOrthonormalBasis ℝ (TangentSpace I y)
-    rw [TauCeti.bilinFormTrace_eq_sum _ by_]; dsimp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [LinearMap.BilinMap.metricTrace_eq_sum _ by_]
+    dsimp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     change ∑ j, ((h₁ + h₂) y).toLinearMap₁₂ (by_ j) (by_ j) =
       -2 * (leviCivitaConnection I M).scalarCurvature y + (finrank ℝ E : ℝ) * c_r
     rw [(leviCivitaConnection I M).scalarCurvature_eq_sum y by_, Finset.mul_sum]
@@ -240,9 +250,9 @@ theorem IsSmoothNormalizedRicciFlowOn.hasDerivAt_scalarCurvature
     rw [hsum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
     simp [finrank_tangentSpace]
   have hR_c2 : ContMDiff I 𝓘(ℝ) 2 (leviCivitaConnection I M).scalarCurvature :=
-    (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (m := 2) (by simp)
+    ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   have hlap : laplaceBeltrami I
-      (fun y ↦ TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ ((h₁ + h₂) y))) x =
+      (fun y ↦ LinearMap.BilinMap.metricTrace ((h₁ + h₂) y).toLinearMap₁₂) x =
       -2 * laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x := by
     have hsm2 : ContMDiff I 𝓘(ℝ) 2 ((-2 : ℝ) • (leviCivitaConnection I M).scalarCurvature) :=
       contMDiff_const.mul hR_c2
@@ -348,7 +358,7 @@ theorem IsSmoothYamabeFlowOn.hasDerivAt_scalarCurvature
   rw [conformal_scalar_variation_terms hf x b]
   dsimp only [f, Pi.neg_apply]
   rw [laplaceBeltrami_neg I
-    ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)) x]
+    (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)) x]
   ring
 
 /-- **Scalar curvature evolution equation under normalized Yamabe flow** (`∂_t g = (r - R) g`):
@@ -385,7 +395,7 @@ theorem IsSmoothNormalizedYamabeFlowOn.hasDerivAt_scalarCurvature
       -laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x := by
     rw [show f = (fun _ ↦ r) - (leviCivitaConnection I M).scalarCurvature from rfl,
       laplaceBeltrami_sub I contMDiff_const
-        ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)) x,
+        (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)) x,
       laplaceBeltrami_const, zero_sub]
   rw [hsub]; dsimp only [f, r]; ring
 
@@ -405,7 +415,8 @@ private theorem mgradient_eq_zero_of_isLocalMin_pm
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     {f : M → ℝ} {x : M} (hmin : IsLocalMin f x) :
     mgradient I f x = 0 := by
-  have hcrit : mvfderiv I f x = 0 := mem_criticalPoints.1 (hmin.mem_criticalPoints (I := I))
+  have hcrit : mvfderiv I f x = 0 :=
+    mem_criticalPoints.1 (hmin.mem_criticalPoints (I := I) BoundarylessManifold.isInteriorPoint)
   exact inner_self_eq_zero.mp (by rw [inner_mgradient, hcrit]; rfl)
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -465,9 +476,9 @@ theorem parabolic_lower_bound_of_ge_mul_laplaceBeltrami
     let Z : Set (ℝ × M) := S ∩ {p | w p ≤ 0}
     let _ : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_Icc.prod isCompact_univ)
     have hZ_comp : IsCompact Z := by
-      rw [show Z = Subtype.val '' {p : S | w p.1 ≤ 0} by ext p; simp [Z, and_comm]]
+      rw [show Z = Subtype.val '' {p : S | w p.val ≤ 0} by ext p; simp [Z, and_comm]]
       exact (isClosed_le (continuousOn_iff_continuous_domRestrict.mp hw_cont)
-        continuous_const).isCompact.image continuous_subtype_val
+        continuous_const).isCompact.image continuous_subtypeVal
     obtain ⟨t₀, ht₀_mem, ht₀_min⟩ := (hZ_comp.image continuous_fst).exists_isMinOn
       ⟨t₁, ⟨(t₁, x₁), ⟨⟨ht₁, mem_univ x₁⟩, sub_nonpos.mpr hx₁⟩, rfl⟩⟩ continuousOn_id
     obtain ⟨⟨t₀', x₀⟩, ⟨⟨ht₀_Icc, _⟩, hw₀_le⟩, ht₀_eq⟩ := ht₀_mem
@@ -497,7 +508,8 @@ theorem parabolic_lower_bound_of_ge_mul_laplaceBeltrami
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t₀').toRiemannianMetric⟩
     have hlap : 0 ≤ α t₀' x₀ * laplaceBeltrami I (u t₀') x₀ :=
       mul_nonneg (hα_nn t₀' ht₀_Ioc x₀)
-        (laplaceBeltrami_nonneg_of_isLocalMin (hu_space t₀' ht₀_Ioc x₀) hmin_x₀)
+        (laplaceBeltrami_nonneg_of_isLocalMin (hu_space t₀' ht₀_Ioc x₀)
+          BoundarylessManifold.isInteriorPoint hmin_x₀)
     have hgrad : mgradient I (u t₀') x₀ = 0 := mgradient_eq_zero_of_isLocalMin_pm hmin_x₀
     have hψ_deriv : HasDerivWithinAt ψ
         (φ' t₀' - ε * (Real.exp (K * (t₀' - a)) * K)) (Icc a b) t₀' := by
@@ -577,7 +589,7 @@ theorem contMDiff_metricScalarCurvature_slice
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   rw [show (fun y ↦ metricScalarCurvature g y) = (leviCivitaConnection I M).scalarCurvature from
     funext fun y ↦ metricScalarCurvature_eq_scalarCurvature g (fun _ _ _ ↦ rfl) y]
-  exact (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)
+  exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- Joint continuity of `metricScalarCurvature` on `Icc a b ×ˢ univ` for a smooth family on
@@ -911,8 +923,10 @@ private theorem nonneg_ricci_perturbation_3d_at
   let i1 : Fin (finrank ℝ W) := ⟨1, by rw [hfin_W]; decide⟩
   let e₁ : TangentSpace I x := (bW i0 : TangentSpace I x)
   let e₂ : TangentSpace I x := (bW i1 : TangentSpace I x)
-  have hve₁ : inner ℝ v e₁ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i0).2
-  have hve₂ : inner ℝ v e₂ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i1).2
+  have hve₁ : inner ℝ v e₁ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i0).property
+  have hve₂ : inner ℝ v e₂ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW i1).property
   have he₁e₂ : inner ℝ e₁ e₂ = 0 := bW.orthonormal.2 (by simp [Fin.ext_iff, i0, i1])
   let vec : Fin 3 → TangentSpace I x := ![v, e₁, e₂]
   have hvec_orth : Orthonormal ℝ vec := by
@@ -1119,23 +1133,26 @@ private theorem upper_pinching_perturbation_3d_at
     (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) x
   let A_W : W →ₗ[ℝ] W :=
     { toFun := fun u ↦ (InnerProductSpace.toDual ℝ W).symm
-        ((ricciTensorCLM I M x u.1).comp W.subtypeL)
+        ((ricciTensorCLM I M x u.val).comp W.subtypeL)
       map_add' := fun u₁ u₂ ↦ (InnerProductSpace.toDual ℝ W).injective
         (by ext w; simp [ContinuousLinearMap.comp_apply])
       map_smul' := fun c u ↦ (InnerProductSpace.toDual ℝ W).injective
         (by ext w; simp [ContinuousLinearMap.comp_apply]) }
-  have hAW_in (u w : W) : inner ℝ (A_W u) w = (leviCivitaConnection I M).ricciTensor x u.1 w.1 := by
+  have hAW_in (u w : W) : inner ℝ (A_W u) w =
+      (leviCivitaConnection I M).ricciTensor x u.val w.val := by
     change inner ℝ ((InnerProductSpace.toDual ℝ W).symm
-      ((ricciTensorCLM I M x u.1).comp W.subtypeL)) w = _
+      ((ricciTensorCLM I M x u.val).comp W.subtypeL)) w = _
     rw [InnerProductSpace.toDual_symm_apply]; simp [ricciTensorCLM_apply]
   have hAW_sym : A_W.IsSymmetric := fun u w ↦ by
-    rw [hAW_in, real_inner_comm, hAW_in]; exact hsym u.1 w.1
+    rw [hAW_in, real_inner_comm, hAW_in]; exact hsym u.val w.val
   let bW := hAW_sym.eigenvectorBasis hfin_W
   let lamW := hAW_sym.eigenvalues hfin_W
   let e₁ : TangentSpace I x := (bW 0 : TangentSpace I x)
   let e₂ : TangentSpace I x := (bW 1 : TangentSpace I x)
-  have hve₁ : inner ℝ v e₁ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW 0).2
-  have hve₂ : inner ℝ v e₂ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW 1).2
+  have hve₁ : inner ℝ v e₁ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW 0).property
+  have hve₂ : inner ℝ v e₂ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bW 1).property
   have he₁e₂ : inner ℝ e₁ e₂ = 0 := bW.orthonormal.2 (by decide)
   have he₁_eig : (leviCivitaConnection I M).ricciTensor x e₁ e₁ = lamW 0 := by
     rw [← hAW_in (bW 0) (bW 0), hAW_sym.apply_eigenvectorBasis hfin_W 0, real_inner_smul_left,
@@ -1332,7 +1349,7 @@ theorem ricciFlow_ricci_le_div_scalar_preserved_dim_three_of_continuousOn
         bilinTensorLaplacian_smul_innerSL hfR,
         show fR = γ • (leviCivitaConnection I M).scalarCurvature from rfl,
         laplaceBeltrami_smul I γ
-          ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))]
+          (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))]
   have hT_time : ∀ t ∈ Ioc a b, ∀ x (v w : TangentSpace I x),
       HasDerivWithinAt (fun τ ↦ T τ x v w) (T_t t x v w) (Icc a b) t := fun t ht x v w ↦ by
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩

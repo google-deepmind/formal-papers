@@ -16,6 +16,7 @@ import Mathlib.Data.Finset.Sort
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Analytic.ZeroCount
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Conformal.Rouche
 import TauCeti.Analysis.Complex.Rectangle
@@ -77,6 +78,11 @@ high-frequency eigenvalue asymptotics:
   `Complex.modulusOrderedZeroSeq_def`, `Complex.modulusOrderedZeroSeq_spec`,
   `Complex.modulusOrderedZeroSeq_eq_of_ball_count`: Northcott modulus-ordered enumeration of
   zeros with exact multiplicities and annular index identification.
+
+## References
+
+* A. Sinan Ozkan, İbrahim Adalar, *Inverse nodal problems for Sturm-Liouville equation with
+  nonlocal boundary conditions*, arXiv:2202.03336 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -397,7 +403,8 @@ theorem rouche_add_rectangle {f g : ℂ → ℂ} {a b : ℂ}
   have hfgS : ∀ z ∈ ball (0 : ℂ) R, f z + g z = 0 → z ∈ S := fun z hz h0 ↦
     Finset.mem_union_right _ (hfg_fin.mem_toFinset.mpr ⟨ball_subset_closedBall hz, h0⟩)
   have hrouche := TauCeti.rouche_add_nullHomologous isOpen_ball (hf.mono (subset_univ _))
-    (hg.mono (subset_univ _)) hfS hfgS (isPiecewiseC1On_rectBoundary a b)
+    (hg.mono (subset_univ _)) hfS hfgS
+    (isPiecewiseC1On_rectBoundary a b).absolutelyContinuousOnInterval
     (fun t _ ↦ hrect_sub (rectBoundary_mem_rectangle t)) (by simp)
     (TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub)
     (fun t _ ↦ hs _ (rectBoundary_mem_frontier t))

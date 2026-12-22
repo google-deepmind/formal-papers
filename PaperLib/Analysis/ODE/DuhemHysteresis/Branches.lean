@@ -54,6 +54,12 @@ eliminated in favor of canonical input-parameterized ascending and descending br
   order preservation and non-intersection.
 * `DuhemHysteresis.IsDuhemBackwardLipschitz`, `DuhemHysteresis.globalUpBranch`,
   `DuhemHysteresis.globalDownBranch`: global two-sided branch extensions on $\mathbb{R}$.
+
+## References
+
+* M. A. Vasquez-Beltran, B. Jayawardhana, R. Peletier, *Modeling and analysis of Duhem
+  hysteresis operators with butterfly loops*, arXiv:2107.10101 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

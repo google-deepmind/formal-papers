@@ -62,6 +62,11 @@ lies in at most $k$ simple cycles, then $|E| \le |V| + k - 1$ (and $|E| + 1 \le 
 - Classical open-ear background: H. Whitney, *Congruent graphs and the connectivity of graphs*,
   Amer. J. Math. 54 (1932), 150–168; R. Diestel, *Graph Theory*, 5th ed., Springer, 2017,
   Section 3.1.
+
+## References
+
+* Yuanqiu Huang, Licheng Zhang, *On the maximum number of edges of k-cacti*, arXiv:2606.06298
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,7 +412,7 @@ private lemma card_cycles_lt_adjoin_open {V : Type*} [Fintype V] {G : SimpleGrap
     · intro w hw
       rw [Walk.support_copy, Walk.support_map, List.mem_map] at hw
       obtain ⟨z, _, rfl⟩ := hw
-      exact z.2
+      exact z.property
     · intro x hx
       rw [Walk.edges_copy, Walk.edges_map, List.mem_map] at hx
       obtain ⟨y, hy, rfl⟩ := hx
@@ -931,7 +936,7 @@ theorem edgeCycleCount_completeGraph_fin_four {e : Sym2 (Fin 4)}
     rw [← hmap, Iso.edgeCycleCount_map, edgeCycleCount_completeGraph_fin_four_01]
 
 private def bowtieGraph : SimpleGraph (Fin 5) where
-  Adj u v := u ≠ v ∧ ((u.1 ≤ 2 ∧ v.1 ≤ 2) ∨ (2 ≤ u.1 ∧ 2 ≤ v.1))
+  Adj u v := u ≠ v ∧ ((u.val ≤ 2 ∧ v.val ≤ 2) ∨ (2 ≤ u.val ∧ 2 ≤ v.val))
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.imp (fun h1 ↦ ⟨h1.2, h1.1⟩) (fun h2 ↦ ⟨h2.2, h2.1⟩)⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -955,11 +960,11 @@ private def bowtieTriRight : SimpleCycle bowtieGraph :=
     ((Walk.cons_isCycle_iff _ _).mpr ⟨⟨⟨by decide⟩, by decide⟩, by decide⟩)
 
 private lemma bowtie_adj_lt_two_iff :
-    ∀ a b : Fin 5, a ≠ 2 → b ≠ 2 → bowtieGraph.Adj a b → (a.1 < 2 ↔ b.1 < 2) := by
+    ∀ a b : Fin 5, a ≠ 2 → b ≠ 2 → bowtieGraph.Adj a b → (a.val < 2 ↔ b.val < 2) := by
   decide
 
 private lemma bowtie_walk_lt_two_iff {x y : Fin 5} (p : bowtieGraph.Walk x y)
-    (hp : ∀ w ∈ p.support, w ≠ 2) : x.1 < 2 ↔ y.1 < 2 := by
+    (hp : ∀ w ∈ p.support, w ≠ 2) : x.val < 2 ↔ y.val < 2 := by
   induction p with
   | nil => rfl
   | @cons a b _ hab r ih =>
@@ -988,15 +993,15 @@ private lemma bowtie_path_10_edges (q : bowtieGraph.Walk 1 0)
         exact fun h ↦ hnd.1.2 (h ▸ r2.start_mem_support)
       have hy0 : y = 0 := by
         by_contra hy0
-        have hy_gt : ¬ y.1 < 2 := by
-          have h2y_list : ∀ z : Fin 5, bowtieGraph.Adj 2 z → z ≠ 0 → z ≠ 1 → ¬ z.1 < 2 := by
+        have hy_gt : ¬ y.val < 2 := by
+          have h2y_list : ∀ z : Fin 5, bowtieGraph.Adj 2 z → z ≠ 0 → z ≠ 1 → ¬ z.val < 2 := by
             decide
           exact h2y_list y h2y hy0 hy1
         have hr2_no2 : ∀ w ∈ r2.support, w ≠ 2 := by
           simp only [Walk.support_cons, List.nodup_cons, List.mem_cons, not_or] at hnd
           intro w hw rfl
           exact hnd.2.1 hw
-        have hlt := (bowtie_walk_lt_two_iff r2 hr2_no2).mpr (by decide : (0 : Fin 5).1 < 2)
+        have hlt := (bowtie_walk_lt_two_iff r2 hr2_no2).mpr (by decide : (0 : Fin 5).val < 2)
         exact hy_gt hlt
       subst hy0
       cases r2 with
@@ -1040,13 +1045,13 @@ theorem exists_bridgeless_not_card_edgeFinset_le_add_edgeCycleCount :
     have hpre := hbiconn.preconnected_induce_compl_singleton (2 : Fin 5)
     obtain ⟨p⟩ := hpre ⟨0, by simp⟩ ⟨3, by simp⟩
     have hwalk_ind : ∀ {a b : ({(2 : Fin 5)}ᶜ : Set (Fin 5))},
-        (bowtieGraph.induce {(2 : Fin 5)}ᶜ).Walk a b → (a.1.1 < 2 ↔ b.1.1 < 2) := by
+        (bowtieGraph.induce {(2 : Fin 5)}ᶜ).Walk a b → (a.val.val < 2 ↔ b.val.val < 2) := by
       intro a b w
       induction w with
       | nil => rfl
       | @cons x y _ hxy _ ih =>
-        exact (bowtie_adj_lt_two_iff x.1 y.1 x.2 y.2 hxy).trans ih
-    have h03 := (hwalk_ind p).mp (by decide : (0 : Fin 5).1 < 2)
+        exact (bowtie_adj_lt_two_iff x.val y.val x.property y.property hxy).trans ih
+    have h03 := (hwalk_ind p).mp (by decide : (0 : Fin 5).val < 2)
     exact absurd h03 (by decide)
   · rw [mem_edgeSet]; decide
   · have hset : (bowtieGraph.allSimpleCycles.filter fun γ ↦ s(0, 1) ∈ γ.edges) =

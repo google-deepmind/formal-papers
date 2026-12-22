@@ -77,6 +77,12 @@ finite-affine piecewise-linearity, and concrete non-vacuity and sharpness witnes
   `ProbabilityTheory.exists_isMdpSubharmonic_unique_of_pos_weight_bool`,
   `ProbabilityTheory.exists_isMdpSubharmonic_eq_sum_ne_mdpOptimalValue_of_zero_weight`,
   `ProbabilityTheory.not_convexOn_mdpOptimalValue_fin_one_fin_two`.
+
+## References
+
+* Seth Brown, Saumya Sinha, Andrew J Schaefer, *Markov Decision Process Design: A Framework for
+  Integrating Strategic and Operational Decisions*, arXiv:2304.03765 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

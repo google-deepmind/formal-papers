@@ -185,14 +185,14 @@ private lemma fiberCentral_cond5 {sk : CountableSkeleton H N} {x : CantorSpace}
             (fiberSpanVec sk x (Finsupp.single m 1)),
             fiberSpanVec sk x (Finsupp.single m 1)⟫_ℂ).re < (r + 1 : ℝ)⁻¹) := by
   intro M r
-  let Q : fiberSubspace sk x →L[ℂ] fiberSubspace sk x := q.1
+  let Q : fiberSubspace sk x →L[ℂ] fiberSubspace sk x := q.val
   let v : ℕ → fiberSubspace sk x := fun n ↦ fiberSpanVec sk x (Finsupp.single n 1)
   let S : StarSubalgebra ℂ (fiberSubspace sk x →L[ℂ] fiberSubspace sk x) :=
     StarAlgebra.adjoin ℂ (Set.range (fiberOp sk x hgood))
   have hQ_S : Q ∈
       (S : Set (fiberSubspace sk x →L[ℂ] fiberSubspace sk x)).centralizer.centralizer := by
     have hq' : Q ∈ VonNeumannAlgebra.adjoin (Set.range (fiberOp sk x hgood)) := by
-      have hq_mem := Eq.mp (congrArg (Q ∈ ·) (fiberAlg_def (sk := sk) x)) q.2
+      have hq_mem := Eq.mp (congrArg (Q ∈ ·) (fiberAlg_def (sk := sk) x)) q.property
       simp only [hgood, ↓reduceDIte] at hq_mem
       exact hq_mem
     rw [← adjoin_starAlgebraAdjoin] at hq'
@@ -208,13 +208,13 @@ private lemma fiberCentral_cond5 {sk : CountableSkeleton H N} {x : CantorSpace}
     rw [S.closure_image_toPointwiseConvergenceCLM_inter_closedBall]
     exact ⟨Q, ⟨hQ_S, by rw [Metric.mem_closedBall, dist_zero_right]; exact hQ_norm⟩, rfl⟩
   let U : Set (fiberSubspace sk x →Lₚₜ[ℂ] fiberSubspace sk x) :=
-    ⋂ m : Fin M, {F | ‖F (v m.1) - Q (v m.1)‖ < η / 2}
+    ⋂ m : Fin M, {F | ‖F (v m.val) - Q (v m.val)‖ < η / 2}
   have hU_open : IsOpen U :=
     isOpen_iInter_of_finite fun m ↦
-      isOpen_lt ((continuous_eval_const (v m.1)).sub continuous_const).norm continuous_const
+      isOpen_lt ((continuous_eval_const (v m.val)).sub continuous_const).norm continuous_const
   have hQU : qCLM Q ∈ U := by
     simp only [U, Set.mem_iInter, Set.mem_ofPred_eq]
-    intro m; change ‖Q (v m.1) - Q (v m.1)‖ < η / 2; simpa using half_pos hη_pos
+    intro m; change ‖Q (v m.val) - Q (v m.val)‖ < η / 2; simpa using half_pos hη_pos
   obtain ⟨_, hAU, A, ⟨hAS, hAball⟩, rfl⟩ := mem_closure_iff.mp hcl U hU_open hQU
   rw [Metric.mem_closedBall, dist_zero_right] at hAball
   let V : ℝ := ∑ m ∈ Finset.range M, ‖v m‖ + 1
@@ -416,25 +416,25 @@ private lemma fiberCentral_cond3 {sk : CountableSkeleton H N} {x : CantorSpace}
     (hq_cent :
       (q : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) ∈ (fiberAlg (sk := sk) x).center)
     (a m n : ℕ) :
-    ⟪q.1 (fiberSpanVec sk x (Finsupp.single (sk.actIdx (sk.starIdx a) m) 1)),
+    ⟪q.val (fiberSpanVec sk x (Finsupp.single (sk.actIdx (sk.starIdx a) m) 1)),
         fiberSpanVec sk x (Finsupp.single n 1)⟫_ℂ =
-      ⟪q.1 (fiberSpanVec sk x (Finsupp.single m 1)),
+      ⟪q.val (fiberSpanVec sk x (Finsupp.single m 1)),
         fiberSpanVec sk x (Finsupp.single (sk.actIdx a n) 1)⟫_ℂ := by
   have ha_mem : fiberOp sk x hgood a ∈ fiberAlg (sk := sk) x := by
     rw [fiberAlg_def]
     simp only [hgood, ↓reduceDIte]
     exact subset_adjoin _ ⟨a, rfl⟩
-  have hcomm_adj : q.1 * fiberOp sk x hgood (sk.starIdx a) =
-      fiberOp sk x hgood (sk.starIdx a) * q.1 := by
+  have hcomm_adj : q.val * fiberOp sk x hgood (sk.starIdx a) =
+      fiberOp sk x hgood (sk.starIdx a) * q.val := by
     rw [← fiberOp_adjoint hgood a]
     exact ((mem_commutant_iff.mp (mem_center_iff.mp hq_cent).2) _ (star_mem ha_mem)).symm
   have hadj_a : ContinuousLinearMap.adjoint (fiberOp sk x hgood (sk.starIdx a)) =
       fiberOp sk x hgood a := by
     rw [← ContinuousLinearMap.star_eq_adjoint, ← fiberOp_adjoint hgood a, star_star]
   rw [← fiberOp_apply_single hgood (sk.starIdx a) m, ← fiberOp_apply_single hgood a n]
-  have hcom_app : q.1 (fiberOp sk x hgood (sk.starIdx a)
+  have hcom_app : q.val (fiberOp sk x hgood (sk.starIdx a)
         (fiberSpanVec sk x (Finsupp.single m 1))) =
-      fiberOp sk x hgood (sk.starIdx a) (q.1 (fiberSpanVec sk x (Finsupp.single m 1))) :=
+      fiberOp sk x hgood (sk.starIdx a) (q.val (fiberSpanVec sk x (Finsupp.single m 1))) :=
     congrArg (fun T : fiberSubspace sk x →L[ℂ] fiberSubspace sk x ↦
       T (fiberSpanVec sk x (Finsupp.single m 1))) hcomm_adj
   rw [hcom_app, ← ContinuousLinearMap.adjoint_inner_right, hadj_a]
@@ -506,27 +506,27 @@ lemma exists_isFiberCentralMatrix_of_not_isFactor {sk : CountableSkeleton H N} {
     congrArg Subtype.val hq_proj.isSelfAdjoint.star_eq
   have hQ_idem : (q : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) * q = q :=
     congrArg Subtype.val hq_proj.isIdempotentElem.eq
-  have hQ_norm_apply : ∀ w : fiberSubspace sk x, ‖q.1 w‖ ≤ ‖w‖ :=
-    fiberCentral_norm_apply q.1 hQ_sa hQ_idem
+  have hQ_norm_apply : ∀ w : fiberSubspace sk x, ‖q.val w‖ ≤ ‖w‖ :=
+    fiberCentral_norm_apply q.val hQ_sa hQ_idem
   have hQ_norm : ‖(q : fiberSubspace sk x →L[ℂ] fiberSubspace sk x)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound q.1 zero_le_one fun w ↦ by simpa using hQ_norm_apply w
-  refine ⟨fun m n ↦ ⟪q.1 (fiberSpanVec sk x (Finsupp.single m 1)),
+    ContinuousLinearMap.opNorm_le_bound q.val zero_le_one fun w ↦ by simpa using hQ_norm_apply w
+  refine ⟨fun m n ↦ ⟪q.val (fiberSpanVec sk x (Finsupp.single m 1)),
     fiberSpanVec sk x (Finsupp.single n 1)⟫_ℂ,
-    fiberCentral_cond1 hgood q.1 hQ_norm_apply,
-    fiberCentral_cond2 q.1 hQ_sa,
+    fiberCentral_cond1 hgood q.val hQ_norm_apply,
+    fiberCentral_cond2 q.val hQ_sa,
     fiberCentral_cond3 hgood q hq_cent,
-    fiberCentral_cond4 hgood q.1 hQ_sa hQ_idem,
+    fiberCentral_cond4 hgood q.val hQ_sa hQ_idem,
     fiberCentral_cond5 hgood q hQ_sa hQ_idem hQ_norm, ?_, ?_⟩
   · by_contra hall0
     push Not at hall0
-    have hQv : ∀ m : ℕ, q.1 (fiberSpanVec sk x (Finsupp.single m 1)) = 0 := fun m ↦ by
+    have hQv : ∀ m : ℕ, q.val (fiberSpanVec sk x (Finsupp.single m 1)) = 0 := fun m ↦ by
       rw [← inner_self_eq_zero (𝕜 := ℂ)]
-      have h1 := ContinuousLinearMap.adjoint_inner_right q.1
-        (q.1 (fiberSpanVec sk x (Finsupp.single m 1)))
+      have h1 := ContinuousLinearMap.adjoint_inner_right q.val
+        (q.val (fiberSpanVec sk x (Finsupp.single m 1)))
         (fiberSpanVec sk x (Finsupp.single m 1))
       rw [← ContinuousLinearMap.star_eq_adjoint, hQ_sa] at h1
-      have hQ2 : q.1 (q.1 (fiberSpanVec sk x (Finsupp.single m 1))) =
-          q.1 (fiberSpanVec sk x (Finsupp.single m 1)) :=
+      have hQ2 : q.val (q.val (fiberSpanVec sk x (Finsupp.single m 1))) =
+          q.val (fiberSpanVec sk x (Finsupp.single m 1)) :=
         congrArg (fun T : fiberSubspace sk x →L[ℂ] fiberSubspace sk x ↦
           T (fiberSpanVec sk x (Finsupp.single m 1))) hQ_idem
       rw [h1, hQ2]
@@ -534,11 +534,11 @@ lemma exists_isFiberCentralMatrix_of_not_isFactor {sk : CountableSkeleton H N} {
     exact hq0 (Subtype.ext (fiberOp_ext_single fun m n ↦ by rw [hQv m]; simp))
   · by_contra halleq
     push Not at halleq
-    have hQv : ∀ m : ℕ, (1 - q.1) (fiberSpanVec sk x (Finsupp.single m 1)) = 0 := fun m ↦ by
-      rw [← inner_self_eq_zero (𝕜 := ℂ), fiberCentral_one_sub_norm_sq q.1 hQ_sa hQ_idem,
+    have hQv : ∀ m : ℕ, (1 - q.val) (fiberSpanVec sk x (Finsupp.single m 1)) = 0 := fun m ↦ by
+      rw [← inner_self_eq_zero (𝕜 := ℂ), fiberCentral_one_sub_norm_sq q.val hQ_sa hQ_idem,
         inner_fiberSpanVec_eq_kernel hgood]
       exact sub_eq_zero.mpr (halleq m).symm
-    have h1Q0 : (1 : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) - q.1 = 0 :=
+    have h1Q0 : (1 : fiberSubspace sk x →L[ℂ] fiberSubspace sk x) - q.val = 0 :=
       fiberOp_ext_single fun m n ↦ by rw [hQv m]; simp
     exact hq1 (Subtype.ext (sub_eq_zero.mp h1Q0).symm)
 

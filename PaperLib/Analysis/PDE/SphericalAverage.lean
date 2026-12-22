@@ -82,6 +82,11 @@ together with its integrated annular Green flux form:
   `EuclideanSpace.rpow_mul_deriv_sphericalAverage_sub_eq_setIntegral`,
   `EuclideanSpace.sphericalAverage_norm_sub_sq`,
   `EuclideanSpace.deriv_rpow_mul_deriv_sphericalAverage_norm_sub_sq`
+
+## References
+
+* Marius Ghergu, Zhe Yu, *Isolated singularities for elliptic equations with convolution terms
+  in a punctured ball*, arXiv:2511.17149 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +422,7 @@ theorem continuousOn_sphericalAverage {N : ℕ} {R₀ : ℝ} {x₀ : EuclideanSp
   have hcat := continuousAt_integral_smul_of_continuousOn
     (μ := (volume : Measure (EuclideanSpace ℝ (Fin N))).toSphere)
     (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val)
-    (integrable_const (1 : ℝ)) continuous_subtype_val hW hF
+    (integrable_const (1 : ℝ)) continuous_subtypeVal hW hF
     (fun θ ↦ add_smul_sphere_mem_ball_sdiff_center hr₀ θ)
   exact (((continuousAt_const (y := (sphereSurfaceArea N)⁻¹)).mul hcat).congr
     (Eventually.of_forall fun r ↦ by simp [sphericalAverage_eq_integral])).continuousWithinAt
@@ -565,9 +570,9 @@ theorem hasDerivAt_sphericalAverage {N : ℕ} {R₀ : ℝ} {x₀ : EuclideanSpac
     have h1 : ContinuousOn (fun p : ℝ × Metric.sphere (0 : EuclideanSpace ℝ (Fin N)) 1 ↦
         fderiv ℝ u (x₀ + p.1 • (p.2 : EuclideanSpace ℝ (Fin N)))) (Set.Icc a b ×ˢ Set.univ) :=
       hu'.comp (continuous_const.add
-        (continuous_fst.smul (continuous_subtype_val.comp continuous_snd))).continuousOn
+        (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd))).continuousOn
         fun p hp ↦ hmem p.1 hp.1 p.2
-    exact h1.clm_apply (continuous_subtype_val.comp continuous_snd).continuousOn
+    exact h1.clm_apply (continuous_subtypeVal.comp continuous_snd).continuousOn
   obtain ⟨C, hC⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn hF'joint
   have hrIoo : r ∈ Set.Ioo a b := ⟨har, hrb⟩
   have hderiv : HasDerivAt (fun s ↦ ∫ θ, F s θ ∂μ) (∫ θ, F' r θ ∂μ) r := by
@@ -623,7 +628,7 @@ theorem continuousOn_deriv_sphericalAverage {N : ℕ} {R₀ : ℝ} {x₀ : Eucli
   have hcat := continuousAt_integral_smul_of_continuousOn
     (μ := (volume : Measure (EuclideanSpace ℝ (Fin N))).toSphere)
     (g := fun _ ↦ (1 : ℝ)) (ι := Subtype.val)
-    (integrable_const (1 : ℝ)) continuous_subtype_val hW hF
+    (integrable_const (1 : ℝ)) continuous_subtypeVal hW hF
     (fun θ ↦ add_smul_sphere_mem_ball_sdiff_center hr₀ θ)
   have hcat' : ContinuousAt (fun r ↦
       ⨍ θ : Metric.sphere (0 : EuclideanSpace ℝ (Fin N)) 1,

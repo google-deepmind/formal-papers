@@ -27,6 +27,11 @@ This module develops the polyhedral geometry and support cardinality bounds for 
 - `LinearProgramming.convex_primalFeasibleSet`, `LinearProgramming.isClosed_primalFeasibleSet`.
 - `LinearProgramming.mem_extremePoints_primalFeasibleSet_iff`.
 - `LinearProgramming.card_support_le_of_mem_extremePoints_primalFeasibleSet`.
+
+## References
+
+* Melvin Drent, Poulad Moradi, Joachim Arts, *Efficient Emission Reduction Through Dynamic
+  Supply Mode Selection*, arXiv:2207.11099 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ theorem isClosed_primalFeasibleSet (A : Matrix m n ℝ) (b : m → ℝ) :
 theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → ℝ} {x : n → ℝ} :
     x ∈ (primalFeasibleSet A b).extremePoints ℝ ↔
       IsPrimalFeasible A b x ∧
-        LinearIndependent ℝ (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1) := by
+        LinearIndependent ℝ (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val) := by
   classical
   rw [mem_extremePoints_iff_left]
   refine ⟨fun ⟨hx, hext⟩ ↦ ⟨hx, ?_⟩, fun ⟨hx, hli⟩ ↦ ⟨hx, ?_⟩⟩
@@ -94,16 +99,16 @@ theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → 
             refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hj
             simp [d, hj]
-        _ = ∑ j : {j : n // x j ≠ 0}, A i j.1 * d j.1 :=
+        _ = ∑ j : {j : n // x j ≠ 0}, A i j.val * d j.val :=
             Finset.sum_subtype (Finset.univ.filter fun j : n ↦ x j ≠ 0)
               (fun _ ↦ by simp) (fun j ↦ A i j * d j)
-        _ = ∑ j : {j : n // x j ≠ 0}, g j * A i j.1 := by
+        _ = ∑ j : {j : n // x j ≠ 0}, g j * A i j.val := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            simp [d, j.2, mul_comm]
+            simp [d, j.property, mul_comm]
         _ = 0 := hi
-    let xMin : ℝ := Finset.univ.inf' ⟨j₀, Finset.mem_univ j₀⟩ fun j : {j : n // x j ≠ 0} ↦ x j.1
+    let xMin : ℝ := Finset.univ.inf' ⟨j₀, Finset.mem_univ j₀⟩ fun j : {j : n // x j ≠ 0} ↦ x j.val
     have hxMin_pos : 0 < xMin := (Finset.lt_inf'_iff _).mpr fun j _ ↦
-      lt_of_le_of_ne (hx.nonneg j.1) (Ne.symm j.2)
+      lt_of_le_of_ne (hx.nonneg j.val) (Ne.symm j.property)
     let M : ℝ := 1 + ∑ j : n, |d j|
     have hM_pos : 0 < M := by
       have hsum : 0 ≤ ∑ j : n, |d j| := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
@@ -113,7 +118,7 @@ theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → 
     have hbound : ∀ j : n, ε * |d j| ≤ x j := fun j ↦ by
       by_cases hj : x j ≠ 0
       · have hxmin_le : xMin ≤ x j :=
-          Finset.inf'_le (fun u : {j : n // x j ≠ 0} ↦ x u.1) (Finset.mem_univ ⟨j, hj⟩)
+          Finset.inf'_le (fun u : {j : n // x j ≠ 0} ↦ x u.val) (Finset.mem_univ ⟨j, hj⟩)
         have hdj_le : |d j| ≤ 2 * M := by
           have hle : |d j| ≤ ∑ k : n, |d k| :=
             Finset.single_le_sum (fun k _ ↦ abs_nonneg (d k)) (Finset.mem_univ j)
@@ -149,12 +154,12 @@ theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → 
       ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by ext j; simp; ring⟩
     have hyx : x + ε • d = x := hext _ hy _ hz hseg
     have hdj₀ : ε * g j₀ = 0 := by
-      have h0 := congrFun hyx j₀.1
-      have hd0 : d j₀.1 = g j₀ := by
+      have h0 := congrFun hyx j₀.val
+      have hd0 : d j₀.val = g j₀ := by
         dsimp only [d]
         split_ifs with h
         · rfl
-        · exact False.elim (h j₀.2)
+        · exact False.elim (h j₀.property)
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hd0] at h0
       linarith
     exact hj₀ ((mul_eq_zero.mp hdj₀).resolve_left hε_pos.ne')
@@ -166,11 +171,11 @@ theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → 
       have h2 : 0 ≤ bSeg * z j := mul_nonneg hbSeg.le (hz.nonneg j)
       have hay : a * y j = 0 := by linarith
       exact (mul_eq_zero.mp hay).resolve_left ha.ne'
-    have hrel : ∑ j : {j : n // x j ≠ 0}, (y j.1 - x j.1) • (fun i : m ↦ A i j.1) = 0 := by
+    have hrel : ∑ j : {j : n // x j ≠ 0}, (y j.val - x j.val) • (fun i : m ↦ A i j.val) = 0 := by
       ext i
       simp only [Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      calc ∑ j : {j : n // x j ≠ 0}, (y j.1 - x j.1) * A i j.1
-          = ∑ j : {j : n // x j ≠ 0}, A i j.1 * (y j.1 - x j.1) :=
+      calc ∑ j : {j : n // x j ≠ 0}, (y j.val - x j.val) * A i j.val
+          = ∑ j : {j : n // x j ≠ 0}, A i j.val * (y j.val - x j.val) :=
             Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
         _ = ∑ j ∈ Finset.univ.filter (fun j : n ↦ x j ≠ 0), A i j * (y j - x j) := by
             rw [← Finset.sum_subtype (Finset.univ.filter fun j : n ↦ x j ≠ 0)
@@ -182,7 +187,7 @@ theorem mem_extremePoints_primalFeasibleSet_iff {A : Matrix m n ℝ} {b : m → 
         _ = (A *ᵥ y) i - (A *ᵥ x) i := by
             simp [Matrix.mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib]
         _ = 0 := by rw [hy.mulVec_eq, hx.mulVec_eq, sub_self]
-    have hzero := Fintype.linearIndependent_iff.mp hli (fun j ↦ y j.1 - x j.1) hrel
+    have hzero := Fintype.linearIndependent_iff.mp hli (fun j ↦ y j.val - x j.val) hrel
     ext j
     by_cases hj : x j ≠ 0
     · exact sub_eq_zero.mp (hzero ⟨j, hj⟩)

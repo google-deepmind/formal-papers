@@ -50,6 +50,11 @@ $\Lambda = \mathbb{Z}$, and positive and sharpness witnesses under standard Lean
   `MeasureTheory.isFunctionalPackingReal_Ico_zero_one_two_int_not_tiles`,
   `MeasureTheory.not_isFunctionalPackingAEReal_Ico_zero_two_int`: positive and sharpness
   witnesses.
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,14 +72,14 @@ translates $\sum_{s \in S} H(\xi - s)$ are summable with sum at most $1$ everywh
 def IsFunctionalPacking {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
   ∀ ξ : EuclideanSpace ℝ (Fin d),
-    Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1
+    Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1
 
 /-- Definitional equality for `MeasureTheory.IsFunctionalPacking`. -/
 theorem isFunctionalPacking_def {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) :
     IsFunctionalPacking H S =
       (∀ ξ : EuclideanSpace ℝ (Fin d),
-        Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1) := by rfl
+        Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1) := by rfl
 
 /-- Unfolding equivalence for `MeasureTheory.IsFunctionalPacking`. -/
 @[simp, grind =]
@@ -82,56 +87,56 @@ theorem isFunctionalPacking_iff {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → �
     {S : Set (EuclideanSpace ℝ (Fin d))} :
     IsFunctionalPacking H S ↔
       ∀ ξ : EuclideanSpace ℝ (Fin d),
-        Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1 := Iff.rfl
+        Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1 := Iff.rfl
 
 /-- $H : \mathbb{R}^d \to \mathbb{R}$ **functionally packs $\mathbb{R}^d$ a.e.** along $S$ if the
 translates $\sum_{s \in S} H(\xi - s)$ are summable with sum at most $1$ almost everywhere. -/
 def IsFunctionalPackingAE {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
-  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1
+  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1
 
 /-- Definitional equality for `MeasureTheory.IsFunctionalPackingAE`. -/
 theorem isFunctionalPackingAE_def {d : ℕ} (H : EuclideanSpace ℝ (Fin d) → ℝ)
     (S : Set (EuclideanSpace ℝ (Fin d))) :
     IsFunctionalPackingAE H S =
-      (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1) := by rfl
+      (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1) := by rfl
 
 /-- Unfolding equivalence for `MeasureTheory.IsFunctionalPackingAE`. -/
 @[simp, grind =]
 theorem isFunctionalPackingAE_iff {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
     {S : Set (EuclideanSpace ℝ (Fin d))} :
     IsFunctionalPackingAE H S ↔
-      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1 := Iff.rfl
+      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1 := Iff.rfl
 
 /-- One-dimensional pointwise functional packing on $\mathbb{R}$. -/
 def IsFunctionalPackingReal (H : ℝ → ℝ) (S : Set ℝ) : Prop :=
-  ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1
+  ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1
 
 /-- Definitional equality for `MeasureTheory.IsFunctionalPackingReal`. -/
 theorem isFunctionalPackingReal_def (H : ℝ → ℝ) (S : Set ℝ) :
     IsFunctionalPackingReal H S =
-      (∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1) := by rfl
+      (∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1) := by rfl
 
 /-- Unfolding equivalence for `MeasureTheory.IsFunctionalPackingReal`. -/
 @[simp, grind =]
 theorem isFunctionalPackingReal_iff {H : ℝ → ℝ} {S : Set ℝ} :
     IsFunctionalPackingReal H S ↔
-      ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1 := Iff.rfl
+      ∀ ξ : ℝ, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1 := Iff.rfl
 
 /-- One-dimensional almost-everywhere functional packing on $\mathbb{R}$. -/
 def IsFunctionalPackingAEReal (H : ℝ → ℝ) (S : Set ℝ) : Prop :=
-  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1
+  ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1
 
 /-- Definitional equality for `MeasureTheory.IsFunctionalPackingAEReal`. -/
 theorem isFunctionalPackingAEReal_def (H : ℝ → ℝ) (S : Set ℝ) :
     IsFunctionalPackingAEReal H S =
-      (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1) := by rfl
+      (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1) := by rfl
 
 /-- Unfolding equivalence for `MeasureTheory.IsFunctionalPackingAEReal`. -/
 @[simp, grind =]
 theorem isFunctionalPackingAEReal_iff {H : ℝ → ℝ} {S : Set ℝ} :
     IsFunctionalPackingAEReal H S ↔
-      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.1)) ∧ (∑' s : S, H (ξ - s.1)) ≤ 1 := Iff.rfl
+      ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ H (ξ - s.val)) ∧ (∑' s : S, H (ξ - s.val)) ≤ 1 := Iff.rfl
 
 /-- Pointwise functional packing implies almost-everywhere functional packing. -/
 theorem IsFunctionalPacking.isFunctionalPackingAE {d : ℕ} {H : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -175,16 +180,18 @@ private lemma finOne_injective : Function.Injective finOne :=
   fun _ _ h ↦ congrArg (fun y : EuclideanSpace ℝ (Fin 1) ↦ y 0) h
 
 private noncomputable def finOneSetEquiv (S : Set ℝ) : S ≃ (finOne '' S) where
-  toFun s := ⟨finOne s.1, ⟨s.1, s.2, rfl⟩⟩
-  invFun s := ⟨s.1 0, by obtain ⟨t, ht, hteq⟩ := s.2; exact (congrArg (fun y ↦ y 0) hteq) ▸ ht⟩
+  toFun s := ⟨finOne s.val, ⟨s.val, s.property, rfl⟩⟩
+  invFun s := ⟨s.val 0, by
+    obtain ⟨t, ht, hteq⟩ := s.property
+    exact (congrArg (fun y ↦ y 0) hteq) ▸ ht⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (finOne_ext rfl)
 
 private lemma isFunctionalPacking_pointwise_finOne_iff (H : ℝ → ℝ) (S : Set ℝ)
     (ξ : EuclideanSpace ℝ (Fin 1)) :
-    (Summable (fun s : finOne '' S ↦ H ((ξ - s.1) 0)) ∧
-      (∑' s : finOne '' S, H ((ξ - s.1) 0)) ≤ 1) ↔
-    (Summable (fun s : S ↦ H (ξ 0 - s.1)) ∧ (∑' s : S, H (ξ 0 - s.1)) ≤ 1) := by
+    (Summable (fun s : finOne '' S ↦ H ((ξ - s.val) 0)) ∧
+      (∑' s : finOne '' S, H ((ξ - s.val) 0)) ≤ 1) ↔
+    (Summable (fun s : S ↦ H (ξ 0 - s.val)) ∧ (∑' s : S, H (ξ 0 - s.val)) ≤ 1) := by
   rw [← (finOneSetEquiv S).summable_iff, ← (finOneSetEquiv S).tsum_eq]
   simp only [Function.comp_def, finOneSetEquiv, Equiv.coe_fn_mk, PiLp.sub_apply]
 
@@ -300,10 +307,10 @@ theorem countable_of_isFunctionalPackingAE {d : ℕ} {H : EuclideanSpace ℝ (Fi
       have hae_le : ∀ᵐ x ∂(volume.restrict B_MR), (∑ s ∈ F, H (x - s)) ≤ (1 : ℝ) := by
         refine ae_restrict_of_ae (hpack.mono fun x ⟨hsumm, hsum⟩ ↦ ?_)
         let F' : Finset S := F.preimage Subtype.val (fun _ _ _ _ h ↦ Subtype.ext h)
-        have hF_eq : (∑ s ∈ F, H (x - s)) = ∑ s ∈ F', H (x - s.1) := by
+        have hF_eq : (∑ s ∈ F, H (x - s)) = ∑ s ∈ F', H (x - s.val) := by
           refine Finset.sum_bij (fun s hs ↦ (⟨s, (hF hs).1⟩ : S))
             (fun _ hs ↦ Finset.mem_preimage.mpr hs) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun s hs ↦ ⟨s.1, Finset.mem_preimage.mp hs, rfl⟩) fun _ _ ↦ rfl
+            (fun s hs ↦ ⟨s.val, Finset.mem_preimage.mp hs, rfl⟩) fun _ _ ↦ rfl
         rw [hF_eq]
         exact (hsumm.sum_le_tsum F' fun s _ ↦ hH_nonneg _).trans hsum
       have hint_sum : IntegrableOn (fun x ↦ ∑ s ∈ F, H (x - s)) B_MR volume :=
@@ -348,7 +355,7 @@ theorem countable_of_isFunctionalPackingAEReal {H : ℝ → ℝ} {S : Set ℝ}
       rwa [hint]
   have : Countable ↥(finOne '' S) := hcnt.to_subtype
   exact Set.countable_coe_iff.mp (Function.Injective.countable (α := S) (β := ↥(finOne '' S))
-    (f := fun x ↦ ⟨_, x.1, x.2, rfl⟩) fun _ _ hxy ↦
+    (f := fun x ↦ ⟨_, x.val, x.property, rfl⟩) fun _ _ hxy ↦
       Subtype.ext (finOne_injective (congrArg Subtype.val hxy)))
 
 /-! ### 3. Kolountzakis Packing–Tiling Equivalence -/
@@ -423,55 +430,55 @@ private lemma lintegral_ballConv_mul_tsum_shift {d : ℕ}
     {F G : EuclideanSpace ℝ (Fin d) → ℝ≥0∞} {S : Set (EuclideanSpace ℝ (Fin d))}
     [Countable S] (hF_meas : Measurable F) (hG_meas : Measurable G)
     (hG_int1 : ∫⁻ u, G u ∂volume = 1)
-    (hHf_ae : (fun z ↦ ∑' s : S, F (z - s.1)) =ᵐ[volume] 1) (R : ℕ) :
-    ∫⁻ y, ballConv F R y * (∑' s : S, G (y - s.1)) ∂volume =
+    (hHf_ae : (fun z ↦ ∑' s : S, F (z - s.val)) =ᵐ[volume] 1) (R : ℕ) :
+    ∫⁻ y, ballConv F R y * (∑' s : S, G (y - s.val)) ∂volume =
       volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) (R : ℝ)) := by
   let B := closedBall (0 : EuclideanSpace ℝ (Fin d)) (R : ℝ)
   have hB_meas : MeasurableSet B := measurableSet_closedBall
   have hα_meas : Measurable (ballConv F R) := measurable_ballConv hF_meas R
   have hsum_α (u : EuclideanSpace ℝ (Fin d)) :
-      (∑' s : S, ballConv F R (u + s.1)) = volume B := by
+      (∑' s : S, ballConv F R (u + s.val)) = volume B := by
     have hα_shift (s : S) :
-        ballConv F R (u + s.1) = ∫⁻ z in (-u) +ᵥ B, F (z - s.1) ∂volume := by
-      change (∫⁻ x in B, F (x - (u + s.1)) ∂volume) = _
+        ballConv F R (u + s.val) = ∫⁻ z in (-u) +ᵥ B, F (z - s.val) ∂volume := by
+      change (∫⁻ x in B, F (x - (u + s.val)) ∂volume) = _
       rw [← lintegral_indicator hB_meas, ← lintegral_indicator (hB_meas.const_vadd (-u)),
         ← lintegral_add_right_eq_self
-          (fun z ↦ B.indicator (fun x ↦ F (x - (u + s.1))) z) u]
+          (fun z ↦ B.indicator (fun x ↦ F (x - (u + s.val))) z) u]
       refine lintegral_congr fun z ↦ ?_
       by_cases hz : z ∈ (-u) +ᵥ B
       · have hzu : z + u ∈ B := by
           simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, add_comm] using hz
-        simp [hz, hzu, show z + u - (u + s.1) = z - s.1 by abel]
+        simp [hz, hzu, show z + u - (u + s.val) = z - s.val by abel]
       · have hzu : z + u ∉ B := fun h ↦ hz <| by
           simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, add_comm] using h
         simp [hz, hzu]
     rw [tsum_congr hα_shift]
     have htsum_F :
-        ∫⁻ z in (-u) +ᵥ B, (∑' s : S, F (z - s.1)) ∂volume =
-          ∑' s : S, ∫⁻ z in (-u) +ᵥ B, F (z - s.1) ∂volume :=
-      lintegral_tsum (f := fun (s : S) (z : EuclideanSpace ℝ (Fin d)) ↦ F (z - s.1))
+        ∫⁻ z in (-u) +ᵥ B, (∑' s : S, F (z - s.val)) ∂volume =
+          ∑' s : S, ∫⁻ z in (-u) +ᵥ B, F (z - s.val) ∂volume :=
+      lintegral_tsum (f := fun (s : S) (z : EuclideanSpace ℝ (Fin d)) ↦ F (z - s.val))
         (μ := volume.restrict ((-u) +ᵥ B)) fun s ↦
-          (hF_meas.comp (measurable_sub_const s.1)).aemeasurable.restrict
+          (hF_meas.comp (measurable_sub_const s.val)).aemeasurable.restrict
     rw [← htsum_F]
-    calc ∫⁻ z in (-u) +ᵥ B, ∑' s : S, F (z - s.1) ∂volume
+    calc ∫⁻ z in (-u) +ᵥ B, ∑' s : S, F (z - s.val) ∂volume
         = ∫⁻ z in (-u) +ᵥ B, (1 : ℝ≥0∞) ∂volume :=
             lintegral_congr_ae (ae_restrict_of_ae hHf_ae)
       _ = volume ((-u) +ᵥ B) := setLIntegral_one _
       _ = volume B := measure_vadd volume (-u) B
-  calc ∫⁻ y, ballConv F R y * (∑' s : S, G (y - s.1)) ∂volume
-      = ∫⁻ y, ∑' s : S, ballConv F R y * G (y - s.1) ∂volume :=
+  calc ∫⁻ y, ballConv F R y * (∑' s : S, G (y - s.val)) ∂volume
+      = ∫⁻ y, ∑' s : S, ballConv F R y * G (y - s.val) ∂volume :=
           lintegral_congr fun y ↦ ENNReal.tsum_mul_left.symm
-    _ = ∑' s : S, ∫⁻ y, ballConv F R y * G (y - s.1) ∂volume :=
-          lintegral_tsum (f := fun (s : S) y ↦ ballConv F R y * G (y - s.1)) fun s ↦
-            (hα_meas.fun_mul (hG_meas.comp (measurable_sub_const s.1))).aemeasurable
-    _ = ∑' s : S, ∫⁻ u, ballConv F R (u + s.1) * G u ∂volume := by
+    _ = ∑' s : S, ∫⁻ y, ballConv F R y * G (y - s.val) ∂volume :=
+          lintegral_tsum (f := fun (s : S) y ↦ ballConv F R y * G (y - s.val)) fun s ↦
+            (hα_meas.fun_mul (hG_meas.comp (measurable_sub_const s.val))).aemeasurable
+    _ = ∑' s : S, ∫⁻ u, ballConv F R (u + s.val) * G u ∂volume := by
           refine tsum_congr fun s ↦ ?_
           simpa [add_sub_cancel_right] using
-            (lintegral_add_right_eq_self (fun y ↦ ballConv F R y * G (y - s.1)) s.1).symm
-    _ = ∫⁻ u, ∑' s : S, ballConv F R (u + s.1) * G u ∂volume :=
-          (lintegral_tsum (f := fun (s : S) u ↦ ballConv F R (u + s.1) * G u) fun s ↦
-            ((hα_meas.comp (measurable_add_const s.1)).fun_mul hG_meas).aemeasurable).symm
-    _ = ∫⁻ u, G u * (∑' s : S, ballConv F R (u + s.1)) ∂volume := by
+            (lintegral_add_right_eq_self (fun y ↦ ballConv F R y * G (y - s.val)) s.val).symm
+    _ = ∫⁻ u, ∑' s : S, ballConv F R (u + s.val) * G u ∂volume :=
+          (lintegral_tsum (f := fun (s : S) u ↦ ballConv F R (u + s.val) * G u) fun s ↦
+            ((hα_meas.comp (measurable_add_const s.val)).fun_mul hG_meas).aemeasurable).symm
+    _ = ∫⁻ u, G u * (∑' s : S, ballConv F R (u + s.val)) ∂volume := by
           refine lintegral_congr fun u ↦ ?_
           rw [← ENNReal.tsum_mul_left]
           exact tsum_congr fun s ↦ mul_comm _ _
@@ -503,34 +510,34 @@ private lemma tilesAtLevelAE_of_tilesAtLevelAE_of_isFunctionalPackingAE_of_count
   have hG_int1 : ∫⁻ x, G x ∂volume = 1 := by
     rw [← lintegral_congr_ae hG_ae, ← ofReal_integral_eq_lintegral_ofReal hg_int hg_nn,
       hg_one, ENNReal.ofReal_one]
-  let H_f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun z ↦ ∑' s : S, F (z - s.1)
-  let H_g : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun y ↦ ∑' s : S, G (y - s.1)
+  let H_f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun z ↦ ∑' s : S, F (z - s.val)
+  let H_g : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun y ↦ ∑' s : S, G (y - s.val)
   have hHg_meas : Measurable H_g := by
-    change Measurable fun y ↦ ∑' s : S, G (y - s.1)
+    change Measurable fun y ↦ ∑' s : S, G (y - s.val)
     simp_rw [tsum_eq_iSup_sum]
     exact .iSup fun Ffin ↦ Ffin.measurable_fun_sum fun s _ ↦
       hG_meas.comp (measurable_id.sub measurable_const)
   have hHf_ae : H_f =ᵐ[volume] 1 := by
     have hF_shift : ∀ᵐ z ∂volume, ∀ s : S,
-        F (z - s.1) = ENNReal.ofReal (f (z - s.1)) ∧ 0 ≤ f (z - s.1) := by
+        F (z - s.val) = ENNReal.ofReal (f (z - s.val)) ∧ 0 ≤ f (z - s.val) := by
       refine ae_all_iff.mpr fun s ↦ ?_
       have hmp := (measurePreserving_sub_right
-        (volume : Measure (EuclideanSpace ℝ (Fin d))) s.1).quasiMeasurePreserving
+        (volume : Measure (EuclideanSpace ℝ (Fin d))) s.val).quasiMeasurePreserving
       exact ((hmp.ae hF_ae).mono fun _ h ↦ h.symm).and (hmp.ae hf_nn)
     filter_upwards [hf_tile, hF_shift] with z hzt hzs
-    have h1 : H_f z = ∑' s : S, ENNReal.ofReal (f (z - s.1)) :=
+    have h1 : H_f z = ∑' s : S, ENNReal.ofReal (f (z - s.val)) :=
       tsum_congr fun s ↦ (hzs s).1
     rw [h1, ← ENNReal.ofReal_tsum_of_nonneg (fun s ↦ (hzs s).2) hzt.1, hzt.2, ENNReal.ofReal_one]
     rfl
   have hG_shift : ∀ᵐ y ∂volume, ∀ s : S,
-      G (y - s.1) = ENNReal.ofReal (g (y - s.1)) ∧ 0 ≤ g (y - s.1) := by
+      G (y - s.val) = ENNReal.ofReal (g (y - s.val)) ∧ 0 ≤ g (y - s.val) := by
     refine ae_all_iff.mpr fun s ↦ ?_
     have hmp := (measurePreserving_sub_right
-      (volume : Measure (EuclideanSpace ℝ (Fin d))) s.1).quasiMeasurePreserving
+      (volume : Measure (EuclideanSpace ℝ (Fin d))) s.val).quasiMeasurePreserving
     exact ((hmp.ae hG_ae).mono fun _ h ↦ h.symm).and (hmp.ae hg_nn)
   have hHg_ae_le : ∀ᵐ y ∂volume, H_g y ≤ 1 := by
     filter_upwards [hg_pack, hG_shift] with y hyp hys
-    have h1 : H_g y = ∑' s : S, ENNReal.ofReal (g (y - s.1)) :=
+    have h1 : H_g y = ∑' s : S, ENNReal.ofReal (g (y - s.val)) :=
       tsum_congr fun s ↦ (hys s).1
     rw [h1, ← ENNReal.ofReal_tsum_of_nonneg (fun s ↦ (hys s).2) hyp.1]
     exact ENNReal.ofReal_le_one.mpr hyp.2
@@ -604,7 +611,7 @@ private lemma tilesAtLevelAE_of_tilesAtLevelAE_of_isFunctionalPackingAE_of_count
   refine ⟨hyp.1, ?_⟩
   have hH'1 : H'_g y = 1 := le_antisymm (hH'g_le y) (tsub_eq_zero_iff_le.mp hWy)
   have hHg1 : H_g y = 1 := hH'y.symm.trans hH'1
-  have h1 : H_g y = ∑' s : S, ENNReal.ofReal (g (y - s.1)) :=
+  have h1 : H_g y = ∑' s : S, ENNReal.ofReal (g (y - s.val)) :=
     tsum_congr fun s ↦ (hys s).1
   rw [h1, ← ENNReal.ofReal_tsum_of_nonneg (fun s ↦ (hys s).2) hyp.1] at hHg1
   exact ENNReal.ofReal_eq_one.mp hHg1
@@ -689,37 +696,37 @@ Lebesgue null sets. -/
 theorem isFunctionalPackingAEReal_indicator_iff_pairwise_ae_disjoint
     {E : Set ℝ} {S : Set ℝ} (hS : S.Countable) :
     IsFunctionalPackingAEReal (E.indicator 1) S ↔
-      Pairwise (fun s₁ s₂ : S ↦ volume ((s₁.1 +ᵥ E) ∩ (s₂.1 +ᵥ E)) = 0) := by
+      Pairwise (fun s₁ s₂ : S ↦ volume ((s₁.val +ᵥ E) ∩ (s₂.val +ᵥ E)) = 0) := by
   have : Countable S := hS.to_subtype
   have hpt : ∀ ξ : ℝ,
-      (Summable (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.1)) ∧
-        (∑' s : S, E.indicator (1 : ℝ → ℝ) (ξ - s.1)) ≤ 1) ↔
-      (∀ s₁ s₂ : S, s₁ ≠ s₂ → ξ ∉ (s₁.1 +ᵥ E) ∩ (s₂.1 +ᵥ E)) := by
+      (Summable (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.val)) ∧
+        (∑' s : S, E.indicator (1 : ℝ → ℝ) (ξ - s.val)) ≤ 1) ↔
+      (∀ s₁ s₂ : S, s₁ ≠ s₂ → ξ ∉ (s₁.val +ᵥ E) ∩ (s₂.val +ᵥ E)) := by
     intro ξ
     constructor
     · rintro ⟨hsumm, hle⟩ s₁ s₂ hne ⟨h1, h2⟩
-      have h1' : ξ - s₁.1 ∈ E := by
+      have h1' : ξ - s₁.val ∈ E := by
         simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] using h1
-      have h2' : ξ - s₂.1 ∈ E := by
+      have h2' : ξ - s₂.val ∈ E := by
         simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] using h2
-      have hpair : ∑ s ∈ ({s₁, s₂} : Finset S), E.indicator (1 : ℝ → ℝ) (ξ - s.1) = 2 := by
+      have hpair : ∑ s ∈ ({s₁, s₂} : Finset S), E.indicator (1 : ℝ → ℝ) (ξ - s.val) = 2 := by
         rw [Finset.sum_pair hne]
         simp [h1', h2']
         norm_num
-      have hle2 : (2 : ℝ) ≤ ∑' s : S, E.indicator (1 : ℝ → ℝ) (ξ - s.1) := by
+      have hle2 : (2 : ℝ) ≤ ∑' s : S, E.indicator (1 : ℝ → ℝ) (ξ - s.val) := by
         rw [← hpair]
         exact hsumm.sum_le_tsum {s₁, s₂} fun s _ ↦
           Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
       linarith
     · intro hdisj
-      by_cases hex : ∃ s₀ : S, ξ - s₀.1 ∈ E
+      by_cases hex : ∃ s₀ : S, ξ - s₀.val ∈ E
       · obtain ⟨s₀, hs₀⟩ := hex
-        have hfun : (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.1)) =
+        have hfun : (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.val)) =
             fun s : S ↦ if s = s₀ then (1 : ℝ) else 0 := by
           ext s
           by_cases hs : s = s₀
           · subst hs; simp [hs₀]
-          · have hnot : ξ - s.1 ∉ E := by
+          · have hnot : ξ - s.val ∉ E := by
               intro hsE
               apply hdisj s s₀ hs
               refine ⟨?_, ?_⟩
@@ -731,14 +738,14 @@ theorem isFunctionalPackingAEReal_indicator_iff_pairwise_ae_disjoint
           simp only [Finset.mem_singleton] at hs; simp [hs],
           (tsum_ite_eq s₀ (fun _ ↦ (1 : ℝ))).le⟩
       · push Not at hex
-        have hfun : (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.1)) = fun _ ↦ 0 := by
+        have hfun : (fun s : S ↦ E.indicator (1 : ℝ → ℝ) (ξ - s.val)) = fun _ ↦ 0 := by
           ext s; simp [Set.indicator_of_notMem (hex s)]
         rw [hfun]
         exact ⟨summable_zero, by simp⟩
   rw [isFunctionalPackingAEReal_iff]
   simp_rw [hpt]
-  have heq : (∀ᵐ ξ ∂volume, ∀ s₁ s₂ : S, s₁ ≠ s₂ → ξ ∉ (s₁.1 +ᵥ E) ∩ (s₂.1 +ᵥ E)) ↔
-      ∀ s₁ s₂ : S, s₁ ≠ s₂ → volume ((s₁.1 +ᵥ E) ∩ (s₂.1 +ᵥ E)) = 0 := by
+  have heq : (∀ᵐ ξ ∂volume, ∀ s₁ s₂ : S, s₁ ≠ s₂ → ξ ∉ (s₁.val +ᵥ E) ∩ (s₂.val +ᵥ E)) ↔
+      ∀ s₁ s₂ : S, s₁ ≠ s₂ → volume ((s₁.val +ᵥ E) ∩ (s₂.val +ᵥ E)) = 0 := by
     rw [ae_all_iff]
     refine forall_congr' fun s₁ ↦ ?_
     rw [ae_all_iff]
@@ -762,11 +769,11 @@ private lemma false_of_ae_notMem_Ioo {a b : ℝ} (hab : a < b)
 private lemma false_of_unitInterval_tiles_forall_notMem {Λ : Set ℝ}
     (htile : TilesAtLevelAEReal ((Set.Ico (0 : ℝ) 1).indicator 1) Λ 1)
     {a b : ℝ} (hab : a < b)
-    (hno : ∀ ξ ∈ Set.Ioo a b, ∀ s : Λ, ξ - s.1 ∉ Set.Ico (0 : ℝ) 1) : False := by
+    (hno : ∀ ξ ∈ Set.Ioo a b, ∀ s : Λ, ξ - s.val ∉ Set.Ico (0 : ℝ) 1) : False := by
   refine false_of_ae_notMem_Ioo hab ?_
   filter_upwards [htile] with ξ hξ hmem
-  have h0 : (∑' s : Λ, (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1)) = 0 := by
-    have hfun : (fun s : Λ ↦ (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1)) =
+  have h0 : (∑' s : Λ, (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val)) = 0 := by
+    have hfun : (fun s : Λ ↦ (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val)) =
         fun _ ↦ 0 := by
       ext s; simp [Set.indicator_of_notMem (hno ξ hmem s)]
     simp [hfun]
@@ -789,25 +796,25 @@ private lemma add_one_mem_of_unitInterval_tiles {Λ : Set ℝ}
     by_contra hne_a
     have hlt : x + 1 < a := lt_of_le_of_ne ha.2.1 (Ne.symm hne_a)
     refine false_of_unitInterval_tiles_forall_notMem htile hlt fun ξ hξ s hmem ↦ ?_
-    have hs_ge : x + 1 ≤ s.1 := by
-      have hs_gt : x < s.1 := by linarith [hξ.1, hmem.2]
-      have h1 := hsep s.1 s.2 x hx hs_gt.ne'
+    have hs_ge : x + 1 ≤ s.val := by
+      have hs_gt : x < s.val := by linarith [hξ.1, hmem.2]
+      have h1 := hsep s.val s.property x hx hs_gt.ne'
       rw [abs_of_pos (sub_pos.mpr hs_gt)] at h1
       linarith
-    have hs_mem : s.1 ∈ Λ ∩ Set.Ico (x + 1) (x + 2) :=
-      ⟨s.2, hs_ge, by linarith [hmem.1, hξ.2, ha.2.2]⟩
-    have h_eq : s.1 = a := hsub hs_mem ha
+    have hs_mem : s.val ∈ Λ ∩ Set.Ico (x + 1) (x + 2) :=
+      ⟨s.property, hs_ge, by linarith [hmem.1, hξ.2, ha.2.2]⟩
+    have h_eq : s.val = a := hsub hs_mem ha
     linarith [hmem.1, hξ.2, h_eq]
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     refine False.elim (false_of_unitInterval_tiles_forall_notMem htile
       (by linarith : x + 1 < x + 2) fun ξ hξ s hmem ↦ ?_)
-    have hs_ge : x + 1 ≤ s.1 := by
-      have hs_gt : x < s.1 := by linarith [hξ.1, hmem.2]
-      have h1 := hsep s.1 s.2 x hx hs_gt.ne'
+    have hs_ge : x + 1 ≤ s.val := by
+      have hs_gt : x < s.val := by linarith [hξ.1, hmem.2]
+      have h1 := hsep s.val s.property x hx hs_gt.ne'
       rw [abs_of_pos (sub_pos.mpr hs_gt)] at h1
       linarith
-    have hs_mem : s.1 ∈ Λ ∩ Set.Ico (x + 1) (x + 2) :=
-      ⟨s.2, hs_ge, by linarith [hmem.1, hξ.2]⟩
+    have hs_mem : s.val ∈ Λ ∩ Set.Ico (x + 1) (x + 2) :=
+      ⟨s.property, hs_ge, by linarith [hmem.1, hξ.2]⟩
     rw [hne] at hs_mem
     exact hs_mem
 
@@ -829,25 +836,25 @@ private lemma sub_one_mem_of_unitInterval_tiles {Λ : Set ℝ}
     have hlt : b < x - 1 := lt_of_le_of_ne hb.2.2 hne_b
     refine false_of_unitInterval_tiles_forall_notMem htile (by linarith : b + 1 < x)
       fun ξ hξ s hmem ↦ ?_
-    have hs_le : s.1 ≤ x - 1 := by
-      have hs_lt : s.1 < x := by linarith [hξ.2, hmem.1]
-      have h1 := hsep x hx s.1 s.2 hs_lt.ne'
+    have hs_le : s.val ≤ x - 1 := by
+      have hs_lt : s.val < x := by linarith [hξ.2, hmem.1]
+      have h1 := hsep x hx s.val s.property hs_lt.ne'
       rw [abs_of_pos (sub_pos.mpr hs_lt)] at h1
       linarith
-    have hs_mem : s.1 ∈ Λ ∩ Set.Ioc (x - 2) (x - 1) :=
-      ⟨s.2, by linarith [hb.2.1, hξ.1, hmem.2], hs_le⟩
-    have h_eq : s.1 = b := hsub hs_mem hb
+    have hs_mem : s.val ∈ Λ ∩ Set.Ioc (x - 2) (x - 1) :=
+      ⟨s.property, by linarith [hb.2.1, hξ.1, hmem.2], hs_le⟩
+    have h_eq : s.val = b := hsub hs_mem hb
     linarith [hmem.2, hξ.1, h_eq]
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     refine False.elim (false_of_unitInterval_tiles_forall_notMem htile (by linarith : x - 1 < x)
       fun ξ hξ s hmem ↦ ?_)
-    have hs_le : s.1 ≤ x - 1 := by
-      have hs_lt : s.1 < x := by linarith [hξ.2, hmem.1]
-      have h1 := hsep x hx s.1 s.2 hs_lt.ne'
+    have hs_le : s.val ≤ x - 1 := by
+      have hs_lt : s.val < x := by linarith [hξ.2, hmem.1]
+      have h1 := hsep x hx s.val s.property hs_lt.ne'
       rw [abs_of_pos (sub_pos.mpr hs_lt)] at h1
       linarith
-    have hs_mem : s.1 ∈ Λ ∩ Set.Ioc (x - 2) (x - 1) :=
-      ⟨s.2, by linarith [hξ.1, hmem.2], hs_le⟩
+    have hs_mem : s.val ∈ Λ ∩ Set.Ioc (x - 2) (x - 1) :=
+      ⟨s.property, by linarith [hξ.1, hmem.2], hs_le⟩
     rw [hne] at hs_mem
     exact hs_mem
 
@@ -893,24 +900,24 @@ theorem eq_int_of_zero_mem_of_Icc_unit_tiles {Λ : Set ℝ}
     linarith
   have : Countable Λ := hcnt.to_subtype
   have hcongr : ∀ᵐ ξ ∂volume, ∀ s : Λ,
-      (Set.Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1) =
-        (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1) := by
+      (Set.Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val) =
+        (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val) := by
     refine ae_all_iff.mpr fun s ↦ ?_
-    have hnull : volume ({s.1 + 1} : Set ℝ) = 0 := Real.volume_singleton
-    have hae : ∀ᵐ ξ ∂volume, ξ ∉ ({s.1 + 1} : Set ℝ) := ae_iff.mpr (by simp [hnull])
+    have hnull : volume ({s.val + 1} : Set ℝ) = 0 := Real.volume_singleton
+    have hae : ∀ᵐ ξ ∂volume, ξ ∉ ({s.val + 1} : Set ℝ) := ae_iff.mpr (by simp [hnull])
     filter_upwards [hae] with ξ hξ
-    have hne1 : ξ - s.1 ≠ 1 := fun h ↦ hξ (by simp only [Set.mem_singleton_iff]; linarith)
-    by_cases h0 : 0 ≤ ξ - s.1
-    · by_cases h1 : ξ - s.1 < 1
+    have hne1 : ξ - s.val ≠ 1 := fun h ↦ hξ (by simp only [Set.mem_singleton_iff]; linarith)
+    by_cases h0 : 0 ≤ ξ - s.val
+    · by_cases h1 : ξ - s.val < 1
       · simp [h0, h1, h1.le]
-      · have hgt : ¬ ξ - s.1 ≤ 1 := fun hle ↦ hne1 (le_antisymm hle (not_lt.mp h1))
+      · have hgt : ¬ ξ - s.val ≤ 1 := fun hle ↦ hne1 (le_antisymm hle (not_lt.mp h1))
         simp [h1, hgt]
     · simp [h0]
   have htile_ico : TilesAtLevelAEReal ((Set.Ico (0 : ℝ) 1).indicator 1) Λ 1 := by
     rw [tilesAtLevelAEReal_iff]
     filter_upwards [htile, hcongr] with ξ hξ hceq
-    have hfun : (fun s : Λ ↦ (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1)) =
-        fun s : Λ ↦ (Set.Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1) :=
+    have hfun : (fun s : Λ ↦ (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val)) =
+        fun s : Λ ↦ (Set.Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val) :=
       funext fun s ↦ (hceq s).symm
     rwa [hfun]
   exact eq_int_of_zero_mem_of_unitInterval_tiles h0 hsep htile_ico
@@ -927,18 +934,18 @@ theorem isFunctionalPackingReal_Ico_zero_one_int :
     intro ξ
     let t₀ : (Set.range (Int.cast : ℤ → ℝ)) := ⟨(⌊ξ⌋ : ℝ), ⌊ξ⌋, rfl⟩
     have hfun : (fun s : (Set.range (Int.cast : ℤ → ℝ)) ↦
-          (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.1)) =
+          (Set.Ico (0 : ℝ) 1).indicator (1 : ℝ → ℝ) (ξ - s.val)) =
         fun s ↦ if s = t₀ then (1 : ℝ) else 0 := by
       ext s
-      obtain ⟨k, hk⟩ := s.2
+      obtain ⟨k, hk⟩ := s.property
       by_cases hs : s = t₀
-      · have hmem : ξ - t₀.1 ∈ Set.Ico (0 : ℝ) 1 := by
+      · have hmem : ξ - t₀.val ∈ Set.Ico (0 : ℝ) 1 := by
           rw [Set.mem_Ico]
           exact ⟨sub_nonneg.mpr (Int.floor_le ξ), sub_lt_iff_lt_add'.mpr (Int.lt_floor_add_one ξ)⟩
         subst hs
         simp [hmem]
       · have hk_ne : k ≠ ⌊ξ⌋ := fun heq ↦ hs (Subtype.ext (by simp [t₀, ← hk, heq]))
-        have hnotmem : ξ - s.1 ∉ Set.Ico (0 : ℝ) 1 := by
+        have hnotmem : ξ - s.val ∉ Set.Ico (0 : ℝ) 1 := by
           rw [← hk, Set.mem_Ico]
           intro ⟨hlo, hhi⟩
           exact hk_ne (Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩).symm
@@ -960,13 +967,13 @@ theorem isFunctionalPackingReal_Ico_zero_one_two_int_not_tiles :
     by_cases hex : ∃ k : ℤ, ξ - (2 : ℝ) * k ∈ Set.Ico (0 : ℝ) 1
     · obtain ⟨k₀, hk₀⟩ := hex
       let s₀ : S := ⟨(2 : ℝ) * k₀, k₀, rfl⟩
-      have hfun : (fun s : S ↦ H (ξ - s.1)) = fun s : S ↦ if s = s₀ then (1 : ℝ) else 0 := by
+      have hfun : (fun s : S ↦ H (ξ - s.val)) = fun s : S ↦ if s = s₀ then (1 : ℝ) else 0 := by
         ext s
-        obtain ⟨k, hk⟩ := s.2
+        obtain ⟨k, hk⟩ := s.property
         by_cases hs : s = s₀
         · subst hs; simp [H, s₀, hk₀]
         · have hkne : k ≠ k₀ := fun heq ↦ hs (Subtype.ext (by simp [s₀, ← hk, heq]))
-          have hnotmem : ξ - s.1 ∉ Set.Ico (0 : ℝ) 1 := by
+          have hnotmem : ξ - s.val ∉ Set.Ico (0 : ℝ) 1 := by
             rw [← hk, Set.mem_Ico]
             intro ⟨hlo, hhi⟩
             have hf1 : (⌊ξ⌋ : ℤ) = 2 * k := by
@@ -979,8 +986,8 @@ theorem isFunctionalPackingReal_Ico_zero_one_two_int_not_tiles :
       exact ⟨summable_of_ne_finset_zero (s := {s₀}) fun s hs ↦ by
         simp only [Finset.mem_singleton] at hs; simp [hs], (tsum_ite_eq s₀ (fun _ ↦ (1 : ℝ))).le⟩
     · push Not at hex
-      have hfun : (fun s : S ↦ H (ξ - s.1)) = fun _ ↦ 0 := by
-        ext s; obtain ⟨k, hk⟩ := s.2; simp [H, ← hk, Set.indicator_of_notMem (hex k)]
+      have hfun : (fun s : S ↦ H (ξ - s.val)) = fun _ ↦ 0 := by
+        ext s; obtain ⟨k, hk⟩ := s.property; simp [H, ← hk, Set.indicator_of_notMem (hex k)]
       rw [hfun]
       exact ⟨summable_zero, by simp⟩
   have hint : ∫ x : ℝ, H x ∂volume = 1 := by
@@ -989,7 +996,7 @@ theorem isFunctionalPackingReal_Ico_zero_one_two_int_not_tiles :
     intro htile
     refine false_of_unitInterval_tiles_forall_notMem htile (by norm_num : (1 : ℝ) < 2)
       fun ξ hξ s hmem ↦ ?_
-    obtain ⟨k, hk⟩ := s.2
+    obtain ⟨k, hk⟩ := s.property
     rw [← hk, Set.mem_Ico] at hmem
     have hk_le : 2 * k ≤ 1 := by
       by_contra hk_gt
@@ -1013,19 +1020,19 @@ theorem not_isFunctionalPackingAEReal_Ico_zero_two_int :
   have hne : s₀ ≠ s₁ := fun h ↦ zero_ne_one (congrArg Subtype.val h)
   have hae : ∀ᵐ ξ ∂volume, ξ ∉ Set.Ioo (1 : ℝ) 2 := by
     filter_upwards [hpack] with ξ ⟨hsumm, hle⟩ hmem
-    have h0mem : ξ - s₀.1 ∈ Set.Ico (0 : ℝ) 2 := by
+    have h0mem : ξ - s₀.val ∈ Set.Ico (0 : ℝ) 2 := by
       simpa [s₀] using ⟨by linarith [hmem.1], hmem.2⟩
-    have h1mem : ξ - s₁.1 ∈ Set.Ico (0 : ℝ) 2 := by
+    have h1mem : ξ - s₁.val ∈ Set.Ico (0 : ℝ) 2 := by
       simpa [s₁] using ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
     have hpair : ∑ s ∈ ({s₀, s₁} : Finset S),
-        (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.1) = 2 := by
+        (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.val) = 2 := by
       rw [Finset.sum_pair hne]
       simp [h0mem, h1mem]
       norm_num
-    have hge : (2 : ℝ) ≤ ∑' s : S, (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.1) := by
+    have hge : (2 : ℝ) ≤ ∑' s : S, (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.val) := by
       calc (2 : ℝ) = ∑ s ∈ ({s₀, s₁} : Finset S),
-            (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.1) := hpair.symm
-        _ ≤ ∑' s : S, (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.1) :=
+            (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.val) := hpair.symm
+        _ ≤ ∑' s : S, (Set.Ico (0 : ℝ) 2).indicator (1 : ℝ → ℝ) (ξ - s.val) :=
             hsumm.sum_le_tsum {s₀, s₁} fun _ _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
     linarith
   exact false_of_ae_notMem_Ioo (by norm_num : (1 : ℝ) < 2) hae

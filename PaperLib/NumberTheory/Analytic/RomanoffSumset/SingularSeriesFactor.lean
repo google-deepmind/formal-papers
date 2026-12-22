@@ -352,7 +352,7 @@ theorem one_add_quatKloostermanSum_prime_div_eq {p : ℕ} (hp : p.Prime) (_hp2 :
         Int.cast_one, Int.cast_neg, one_mul, neg_one_mul]
       ring
     refine Finset.card_bij
-      (fun x _ ↦ (fun j : I ↦ x j.1, fun j : Fin 4 ↦ if j ∈ I then 0 else (D j : ZMod p) * x j))
+      (fun x _ ↦ (fun j : I ↦ x j.val, fun j : Fin 4 ↦ if j ∈ I then 0 else (D j : ZMod p) * x j))
       ?_ ?_ ?_
     · intro x hx
       refine mem_product.mpr ⟨mem_univ _, mem_filter.mpr ⟨mem_univ _, ?_, fun j hj ↦ by simp [hj]⟩⟩
@@ -397,43 +397,43 @@ private lemma tsum_factor_prime {R : Type*} [NormedCommRing R] [CompleteSpace R]
   let Spos : Set ℕ := {q | 1 ≤ q}
   let Sb : Set ℕ := {b | ¬ p ∣ b}
   let e : ℕ × Sb ≃ Spos :=
-    { toFun := fun x ↦ ⟨p ^ x.1 * x.2.1, Nat.mul_pos (pow_pos hp.pos _)
-        (Nat.pos_of_ne_zero fun h0 ↦ x.2.2 (h0 ▸ dvd_zero p))⟩
-      invFun := fun q ↦ (q.1.factorization p,
-        ⟨q.1 / p ^ q.1.factorization p, fun hpr ↦ by
-          set k := q.1.factorization p
-          have hpow : p ^ k ∣ q.1 := Nat.ordProj_dvd q.1 p
-          have h1 : p ^ (k + 1) ∣ q.1 := by
+    { toFun := fun x ↦ ⟨p ^ x.1 * x.2.val, Nat.mul_pos (pow_pos hp.pos _)
+        (Nat.pos_of_ne_zero fun h0 ↦ x.2.property (h0 ▸ dvd_zero p))⟩
+      invFun := fun q ↦ (q.val.factorization p,
+        ⟨q.val / p ^ q.val.factorization p, fun hpr ↦ by
+          set k := q.val.factorization p
+          have hpow : p ^ k ∣ q.val := Nat.ordProj_dvd q.val p
+          have h1 : p ^ (k + 1) ∣ q.val := by
             rw [pow_succ, ← Nat.mul_div_cancel' hpow]; exact mul_dvd_mul_left _ hpr
-          have hq1 : 1 ≤ q.1 := q.2
+          have hq1 : 1 ≤ q.val := q.property
           have hle := (hp.pow_dvd_iff_le_factorization (by omega)).mp h1
           omega⟩)
       left_inv := fun ⟨k, ⟨b, hb⟩⟩ ↦ by
         have hb0 : b ≠ 0 := fun h0 ↦ hb (h0 ▸ dvd_zero p)
         have hfac : (p ^ k * b).factorization p = k := by
-          rw [Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hb0, Finsupp.add_apply,
-            Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hp.factorization_self, mul_one,
+          rw [Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hb0, add_apply,
+            Nat.factorization_pow, smul_apply, smul_eq_mul, hp.factorization_self, mul_one,
             Nat.factorization_eq_zero_of_not_dvd hb, add_zero]
         refine Prod.ext hfac (Subtype.ext ?_)
         dsimp only; rw [hfac, Nat.mul_div_cancel_left b (pow_pos hp.pos k)]
       right_inv := fun ⟨q, hq⟩ ↦ Subtype.ext (Nat.mul_div_cancel' (Nat.ordProj_dvd q p)) }
   have hsum_k : Summable (fun k : ℕ ↦ ‖f (p ^ k)‖) :=
     hsum.comp_injective (Nat.pow_right_injective hp.two_le)
-  have hsum_b : Summable (fun b : Sb ↦ ‖f b.1‖) := hsum.comp_injective Subtype.val_injective
-  have hprod_eq : (∑' k : ℕ, f (p ^ k)) * (∑' b : Sb, f b.1) = ∑' q : Spos, f q.1 := by
+  have hsum_b : Summable (fun b : Sb ↦ ‖f b.val‖) := hsum.comp_injective Subtype.val_injective
+  have hprod_eq : (∑' k : ℕ, f (p ^ k)) * (∑' b : Sb, f b.val) = ∑' q : Spos, f q.val := by
     rw [tsum_mul_tsum_of_summable_norm hsum_k hsum_b, ← Equiv.tsum_eq e]
     refine tsum_congr fun ⟨k, ⟨b, hb⟩⟩ ↦ ?_
     have hb1 : 1 ≤ b := Nat.pos_of_ne_zero fun h0 ↦ hb (h0 ▸ dvd_zero p)
     have hcop : Nat.Coprime (p ^ k) b := (hp.coprime_iff_not_dvd.mpr hb).pow_left k
     exact (hmul (p ^ k) b (Nat.one_le_pow k p hp.pos) hb1 hcop).symm
-  have hpos_eq : ∑' q : Spos, f q.1 = ∑' q : ℕ, f q := by
+  have hpos_eq : ∑' q : Spos, f q.val = ∑' q : ℕ, f q := by
     rw [tsum_subtype Spos f]
     refine tsum_congr fun q ↦ ?_
     by_cases hq : 1 ≤ q
     · simp [Spos, Set.indicator, hq]
     · have hq0 : q = 0 := by omega
       simp [Spos, Set.indicator, hq0, hf0]
-  have hB_eq : ∑' b : Sb, f b.1 = ∑' b : ℕ, if p ∣ b then 0 else f b := by
+  have hB_eq : ∑' b : Sb, f b.val = ∑' b : ℕ, if p ∣ b then 0 else f b := by
     rw [tsum_subtype Sb f]
     refine tsum_congr fun b ↦ ?_
     by_cases hpb : p ∣ b <;> simp [Sb, Set.indicator, hpb]

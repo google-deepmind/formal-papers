@@ -40,7 +40,7 @@ section FredholmDefs
 `det(1 - T u)`. -/
 def fredholmCoeff {p : ℕ} [Fact p.Prime] {I : Type*} [DecidableEq I] {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (m : ℕ) : ℂ_[p] :=
-  (-1 : ℂ_[p]) ^ m * ∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.1).det
+  (-1 : ℂ_[p]) ^ m * ∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.val).det
 
 /-- Formal Fredholm determinant power series `det(1 - T u) ∈ ℂ_[p][[T]]`. -/
 def fredholmDet {p : ℕ} [Fact p.Prime] {I : Type*} [DecidableEq I] {w : I → PosReal}
@@ -54,7 +54,7 @@ def evalEntire {p : ℕ} [Fact p.Prime] (g : ℕ → ℂ_[p]) (z : ℂ_[p]) : �
 lemma fredholmCoeff_def {p : ℕ} [Fact p.Prime] {I : Type*} [DecidableEq I] {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (m : ℕ) :
     fredholmCoeff u m =
-      (-1 : ℂ_[p]) ^ m * ∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.1).det :=
+      (-1 : ℂ_[p]) ^ m * ∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.val).det :=
   rfl
 
 @[simp]
@@ -114,13 +114,13 @@ lemma det_one_sub_smul_eq_sum_minors {K : Type*} [CommRing K] {α : Type*}
     exact Equiv.Perm.ofSubtype_apply_of_not_mem τ hi
   · intro τ₁ _ τ₂ _ heq
     ext x
-    have hx := Equiv.Perm.congr_fun heq x.1
-    simpa only [Equiv.Perm.ofSubtype_apply_of_mem _ x.2] using hx
+    have hx := Equiv.Perm.congr_fun heq x.val
+    simpa only [Equiv.Perm.ofSubtype_apply_of_mem _ x.property] using hx
   · intro σ hσ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    have hsupp : (σ.support : Set α) ⊆ Set.ofPred (fun x => x ∈ S) := by
+    have hsupp : (σ.supportFinset : Set α) ⊆ Set.ofPred (fun x => x ∈ S) := by
       intro x hx
-      rw [Finset.mem_coe, Equiv.Perm.mem_support] at hx
+      rw [Finset.mem_coe, Equiv.Perm.mem_supportFinset_iff] at hx
       by_contra hnot
       exact hx (hσ x hnot)
     obtain ⟨τ, hτ⟩ := Equiv.Perm.mem_range_ofSubtype_iff.mpr hsupp
@@ -128,13 +128,13 @@ lemma det_one_sub_smul_eq_sum_minors {K : Type*} [CommRing K] {α : Type*}
   · intro τ _
     rw [Equiv.Perm.sign_ofSubtype]
     have hprod : (∏ i ∈ S, (-z) * M (Equiv.Perm.ofSubtype τ i) i) =
-        (-z) ^ S.card * ∏ i : S, M (τ i).1 i.1 := by
+        (-z) ^ S.card * ∏ i : S, M (τ i).val i.val := by
       rw [Finset.prod_mul_distrib, Finset.prod_const, ← Finset.prod_coe_sort S]
       congr 1
       refine Finset.prod_congr rfl fun i _ => ?_
-      rw [Equiv.Perm.ofSubtype_apply_of_mem τ i.2]
+      rw [Equiv.Perm.ofSubtype_apply_of_mem τ i.property]
     rw [hprod]
-    change (-z) ^ S.card * ((Equiv.Perm.sign τ : ℤ) * ∏ i : S, M (τ i).1 i.1) = _
+    change (-z) ^ S.card * ((Equiv.Perm.sign τ : ℤ) * ∏ i : S, M (τ i).val i.val) = _
     ring
 
 /-- Product rule for `PowerSeries.derivative` on finite products. -/
@@ -320,26 +320,26 @@ lemma norm_principalMatrix_det_le {I : Type*} [DecidableEq I] {w : I → PosReal
     ‖((Equiv.Perm.sign σ : ℤ) : ℂ_[p])‖ * ‖∏ i : S, principalMatrix u S (σ i) i‖
         ≤ 1 * ‖∏ i : S, principalMatrix u S (σ i) i‖ :=
           mul_le_mul_of_nonneg_right hsign (norm_nonneg _)
-    _ = ∏ i : S, ‖matrixEntry u (σ i).1 i.1‖ := by
+    _ = ∏ i : S, ‖matrixEntry u (σ i).val i.val‖ := by
           rw [one_mul, norm_prod]; rfl
-    _ = ∏ i : S, (‖matrixEntry u (σ i).1 i.1‖ * ((w (σ i).1).1 / (w i.1).1)) := by
+    _ = ∏ i : S, (‖matrixEntry u (σ i).val i.val‖ * ((w (σ i).val).val / (w i.val).val)) := by
           rw [Finset.prod_mul_distrib]
-          have hwt : (∏ i : S, ((w (σ i).1).1 / (w i.1).1)) = 1 := by
+          have hwt : (∏ i : S, ((w (σ i).val).val / (w i.val).val)) = 1 := by
             rw [Finset.prod_div_distrib]
-            have hperm : (∏ i : S, (w (σ i).1).1) = ∏ i : S, (w i.1).1 :=
-              Equiv.prod_comp σ (fun i : S => (w i.1).1)
+            have hperm : (∏ i : S, (w (σ i).val).val) = ∏ i : S, (w i.val).val :=
+              Equiv.prod_comp σ (fun i : S => (w i.val).val)
             rw [hperm]
-            exact div_self (Finset.prod_ne_zero_iff.mpr fun i _ => (w i.1).2.ne')
+            exact div_self (Finset.prod_ne_zero_iff.mpr fun i _ => (w i.val).property.ne')
           rw [hwt, mul_one]
-    _ ≤ ∏ i : S, rowSup u (σ i).1 :=
+    _ ≤ ∏ i : S, rowSup u (σ i).val :=
           Finset.prod_le_prod₀ (fun i _ => mul_nonneg (norm_nonneg _)
-            (div_nonneg (w (σ i).1).2.le (w i.1).2.le))
-            (fun i _ => weighted_matrixEntry_le_rowSup u (σ i).1 i.1)
-    _ = ∏ i : S, rowSup u i.1 := Equiv.prod_comp σ (fun i : S => rowSup u i.1)
+            (div_nonneg (w (σ i).val).property.le (w i.val).property.le))
+            (fun i _ => weighted_matrixEntry_le_rowSup u (σ i).val i.val)
+    _ = ∏ i : S, rowSup u i.val := Equiv.prod_comp σ (fun i : S => rowSup u i.val)
 
 lemma IsNuclear.summable_fredholmCoeff {I : Type*} [DecidableEq I] {w : I → PosReal}
     {u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w} (hu : IsNuclear u) (m : ℕ) :
-    Summable fun S : { S : Finset I // S.card = m } => (principalMatrix u S.1).det := by
+    Summable fun S : { S : Finset I // S.card = m } => (principalMatrix u S.val).det := by
   classical
   rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero,
     tendsto_zero_iff_norm_tendsto_zero, Metric.tendsto_nhds]
@@ -348,7 +348,7 @@ lemma IsNuclear.summable_fredholmCoeff {I : Type*} [DecidableEq I] {w : I → Po
   | zero =>
     have hfin : (Set.univ : Set { S : Finset I // S.card = 0 }).Finite := by
       refine (Set.finite_singleton (⟨∅, rfl⟩ : { S : Finset I // S.card = 0 })).subset ?_
-      intro S _; exact Subtype.ext (Finset.card_eq_zero.mp S.2)
+      intro S _; exact Subtype.ext (Finset.card_eq_zero.mp S.property)
     have hbot : (cofinite : Filter { S : Finset I // S.card = 0 }) = ⊥ :=
       cofinite_eq_bot_iff.mpr (Set.finite_univ_iff.mp hfin)
     rw [hbot]; simp
@@ -360,24 +360,25 @@ lemma IsNuclear.summable_fredholmCoeff {I : Type*} [DecidableEq I] {w : I → Po
         ext i; simp [not_lt]
       rw [hcompl]; exact hu (Iio_mem_nhds (div_pos hε hM))
     let F : Finset I := hF_fin.toFinset
-    let B : Set { S : Finset I // S.card = m + 1 } := { S | S.1 ⊆ F }
+    let B : Set { S : Finset I // S.card = m + 1 } := { S | S.val ⊆ F }
     have hB_fin : B.Finite := by
       refine (F.powerset.finite_toSet.preimage
         (fun a _ b _ h => Subtype.ext h)).subset ?_
       intro S hS; exact Finset.mem_powerset.mpr hS
     filter_upwards [hB_fin.compl_mem_cofinite] with S hS
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
-    have hnot : ¬ S.1 ⊆ F := hS
+    have hnot : ¬ S.val ⊆ F := hS
     obtain ⟨i0, hi0S, hi0F⟩ := Finset.not_subset.mp hnot
     have hlt0 : rowSup u i0 < ε / M :=
       lt_of_not_ge fun hge => hi0F (hF_fin.mem_toFinset.mpr hge)
-    have hcard : (S.1.erase i0).card = m := by
-      rw [Finset.card_erase_of_mem hi0S, S.2]; omega
+    have hcard : (S.val.erase i0).card = m := by
+      rw [Finset.card_erase_of_mem hi0S, S.property]; omega
     calc
-      ‖(principalMatrix u S.1).det‖ ≤ ∏ i ∈ S.1, rowSup u i := norm_principalMatrix_det_le u S.1
-      _ = rowSup u i0 * ∏ i ∈ S.1.erase i0, rowSup u i :=
-            (Finset.mul_prod_erase S.1 _ hi0S).symm
-      _ ≤ rowSup u i0 * ∏ _i ∈ S.1.erase i0, (‖u‖ + 1) :=
+      ‖(principalMatrix u S.val).det‖ ≤ ∏ i ∈ S.val, rowSup u i :=
+          norm_principalMatrix_det_le u S.val
+      _ = rowSup u i0 * ∏ i ∈ S.val.erase i0, rowSup u i :=
+            (Finset.mul_prod_erase S.val _ hi0S).symm
+      _ ≤ rowSup u i0 * ∏ _i ∈ S.val.erase i0, (‖u‖ + 1) :=
             mul_le_mul_of_nonneg_left
               (Finset.prod_le_prod₀ (fun i _ => rowSup_nonneg u i)
                 (fun i _ => (rowSup_le_norm u i).trans (by linarith)))
@@ -393,7 +394,7 @@ lemma fredholmCoeff_zero {I : Type*} [DecidableEq I] {w : I → PosReal}
   rw [fredholmCoeff, pow_zero, one_mul, tsum_eq_single (⟨∅, rfl⟩ : { S : Finset I // S.card = 0 })]
   · exact Matrix.det_isEmpty
   · intro S hS
-    exfalso; exact hS (Subtype.ext (Finset.card_eq_zero.mp S.2))
+    exfalso; exact hS (Subtype.ext (Finset.card_eq_zero.mp S.property))
 
 lemma fredholmCoeff_one {I : Type*} [DecidableEq I] {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) :
@@ -403,11 +404,11 @@ lemma fredholmCoeff_one {I : Type*} [DecidableEq I] {w : I → PosReal}
   congr 1
   let e : I ≃ { S : Finset I // S.card = 1 } :=
     { toFun := fun i => ⟨{i}, Finset.card_singleton i⟩
-      invFun := fun S => (Finset.card_eq_one.mp S.2).choose
+      invFun := fun S => (Finset.card_eq_one.mp S.property).choose
       left_inv := fun i => by
         have h := (Finset.card_eq_one.mp (Finset.card_singleton i)).choose_spec
         exact Finset.singleton_injective h.symm
-      right_inv := fun S => Subtype.ext (Finset.card_eq_one.mp S.2).choose_spec.symm }
+      right_inv := fun S => Subtype.ext (Finset.card_eq_one.mp S.property).choose_spec.symm }
   rw [← e.tsum_eq]
   refine tsum_congr fun i => ?_
   have hdet : (principalMatrix u ({i} : Finset I)).det = matrixEntry u i i := by
@@ -430,19 +431,19 @@ theorem IsNuclear.isPadicEntire_fredholmCoeff {I : Type*} [DecidableEq I] {w : I
   have hM1 : 1 ≤ M := le_max_left _ _
   refine ⟨M ^ F.card, pow_nonneg (zero_le_one.trans hM1) _, fun m => ?_⟩
   rw [fredholmCoeff, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-  have htsum : ‖∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.1).det‖ ≤
+  have htsum : ‖∑' S : { S : Finset I // S.card = m }, (principalMatrix u S.val).det‖ ≤
       M ^ F.card / R ^ m := by
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
       (div_nonneg (pow_nonneg (zero_le_one.trans hM1) _) (pow_nonneg hR.le m)) fun S => ?_
     rw [le_div_iff₀ (pow_pos hR m)]
     calc
-      ‖(principalMatrix u S.1).det‖ * R ^ m
-          ≤ (∏ i ∈ S.1, rowSup u i) * ∏ _i ∈ S.1, R := by
-            rw [Finset.prod_const, S.2]
+      ‖(principalMatrix u S.val).det‖ * R ^ m
+          ≤ (∏ i ∈ S.val, rowSup u i) * ∏ _i ∈ S.val, R := by
+            rw [Finset.prod_const, S.property]
             exact mul_le_mul_of_nonneg_right
-              (norm_principalMatrix_det_le u S.1) (pow_nonneg hR.le m)
-      _ = ∏ i ∈ S.1, (rowSup u i * R) := (Finset.prod_mul_distrib).symm
-      _ ≤ ∏ i ∈ S.1, (if i ∈ F then M else 1) := by
+              (norm_principalMatrix_det_le u S.val) (pow_nonneg hR.le m)
+      _ = ∏ i ∈ S.val, (rowSup u i * R) := (Finset.prod_mul_distrib).symm
+      _ ≤ ∏ i ∈ S.val, (if i ∈ F then M else 1) := by
             refine Finset.prod_le_prod₀
               (fun i _ => mul_nonneg (rowSup_nonneg u i) hR.le) fun i _ => ?_
             split_ifs with hi
@@ -450,7 +451,7 @@ theorem IsNuclear.isPadicEntire_fredholmCoeff {I : Type*} [DecidableEq I] {w : I
             · have hlt : rowSup u i * R < 1 / 2 :=
                 lt_of_not_ge fun hge => hi (hF_fin.mem_toFinset.mpr hge)
               linarith
-      _ = M ^ (S.1 ∩ F).card := by
+      _ = M ^ (S.val ∩ F).card := by
             rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
             rfl
       _ ≤ M ^ F.card := pow_le_pow_right₀ hM1 (Finset.card_le_card Finset.inter_subset_right)
@@ -463,8 +464,8 @@ lemma fredholmCoeff_smul {I : Type*} [DecidableEq I] {w : I → PosReal} (c : �
   congr 1
   rw [← tsum_mul_left]
   refine tsum_congr fun S => ?_
-  have hmat : principalMatrix (c • u) S.1 = c • principalMatrix u S.1 := rfl
-  rw [hmat, Matrix.det_smul, Fintype.card_coe, S.2]
+  have hmat : principalMatrix (c • u) S.val = c • principalMatrix u S.val := rfl
+  rw [hmat, Matrix.det_smul, Fintype.card_coe, S.property]
 
 lemma fredholmDet_smul {I : Type*} [DecidableEq I] {w : I → PosReal} (c : ℂ_[p])
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) :
@@ -481,12 +482,12 @@ lemma principalMatrix_truncProj_det {I : Type*} [DecidableEq I] {w : I → PosRe
   · simp only [hSF, ↓reduceIte]
     congr 1
     ext i j
-    change matrixEntry ((truncProj F).comp u) i.1 j.1 = matrixEntry u i.1 j.1
-    rw [matrixEntry_truncProj_comp, ite_eq_left (hSF i.2)]
+    change matrixEntry ((truncProj F).comp u) i.val j.val = matrixEntry u i.val j.val
+    rw [matrixEntry_truncProj_comp, ite_eq_left (hSF i.property)]
   · simp only [hSF, ↓reduceIte]
     obtain ⟨i0, hi0S, hi0F⟩ := Finset.not_subset.mp hSF
     refine Matrix.det_eq_zero_of_row_eq_zero ⟨i0, hi0S⟩ fun j => ?_
-    change matrixEntry ((truncProj F).comp u) i0 j.1 = 0
+    change matrixEntry ((truncProj F).comp u) i0 j.val = 0
     rw [matrixEntry_truncProj_comp, ite_eq_right hi0F]
 
 lemma fredholmCoeff_truncProj_comp {I : Type*} [DecidableEq I] {w : I → PosReal} (F : Finset I)
@@ -497,36 +498,36 @@ lemma fredholmCoeff_truncProj_comp {I : Type*} [DecidableEq I] {w : I → PosRea
   rw [fredholmCoeff]
   congr 1
   let emb : { S : Finset I // S ∈ F.powersetCard m } ↪ { S : Finset I // S.card = m } :=
-    ⟨fun S => ⟨S.1, (Finset.mem_powersetCard.mp S.2).2⟩,
+    ⟨fun S => ⟨S.val, (Finset.mem_powersetCard.mp S.property).2⟩,
      fun _ _ h =>
        Subtype.ext (congrArg (Subtype.val : { S : Finset I // S.card = m } → Finset I) h)⟩
   let A : Finset { S : Finset I // S.card = m } := (F.powersetCard m).attach.map emb
   have hsupp : ∀ S : { S : Finset I // S.card = m }, S ∉ A →
-      (principalMatrix ((truncProj F).comp u) S.1).det = 0 := by
+      (principalMatrix ((truncProj F).comp u) S.val).det = 0 := by
     intro S hS
     rw [principalMatrix_truncProj_det]
-    have hnot : ¬ S.1 ⊆ F := by
+    have hnot : ¬ S.val ⊆ F := by
       intro hsub
       apply hS
       rw [Finset.mem_map]
-      refine ⟨⟨S.1, Finset.mem_powersetCard.mpr ⟨hsub, S.2⟩⟩, Finset.mem_attach _ _, rfl⟩
+      refine ⟨⟨S.val, Finset.mem_powersetCard.mpr ⟨hsub, S.property⟩⟩, Finset.mem_attach _ _, rfl⟩
     rw [ite_eq_right hnot]
   rw [tsum_eq_sum hsupp, Finset.sum_map]
   rw [← Finset.sum_attach (F.powersetCard m)]
   refine Finset.sum_congr rfl fun S _ => ?_
-  change (principalMatrix ((truncProj F).comp u) S.1).det = (principalMatrix u S.1).det
-  rw [principalMatrix_truncProj_det, ite_eq_left (Finset.mem_powersetCard.mp S.2).1]
+  change (principalMatrix ((truncProj F).comp u) S.val).det = (principalMatrix u S.val).det
+  rw [principalMatrix_truncProj_det, ite_eq_left (Finset.mem_powersetCard.mp S.property).1]
 
 lemma det_submatrix_coe_eq_principalMatrix {I : Type*} [DecidableEq I] {w : I → PosReal}
     (F : Finset I) (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (T : Finset F) :
     ((principalMatrix u F).submatrix (Subtype.val : T → F) Subtype.val).det =
       (principalMatrix u (T.map (Function.Embedding.subtype _))).det := by
   let e : T ≃ (T.map (Function.Embedding.subtype _) : Finset I) :=
-    { toFun := fun x => ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x => ⟨x.val.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
       invFun := fun y =>
-        ⟨⟨y.1, by obtain ⟨a, _, ha⟩ := Finset.mem_map.mp y.2; exact ha ▸ a.2⟩, by
-          obtain ⟨a, haT, ha⟩ := Finset.mem_map.mp y.2
-          have heq : (⟨y.1, ha ▸ a.2⟩ : F) = a := Subtype.ext ha.symm
+        ⟨⟨y.val, by obtain ⟨a, _, ha⟩ := Finset.mem_map.mp y.property; exact ha ▸ a.property⟩, by
+          obtain ⟨a, haT, ha⟩ := Finset.mem_map.mp y.property
+          have heq : (⟨y.val, ha ▸ a.property⟩ : F) = a := Subtype.ext ha.symm
           rw [heq]; exact haT⟩
       left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ => Subtype.ext rfl }
@@ -588,15 +589,15 @@ lemma fredholmDet_truncProj_comp {I : Type*} [DecidableEq I] {w : I → PosReal}
     refine Finset.mem_powersetCard.mpr ⟨?_, by rw [Finset.card_map, hT]⟩
     intro x hx
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact y.2
+    exact y.property
   · intro T₁ _ T₂ _ heq
     ext x
-    have hx := Finset.ext_iff.mp heq x.1
+    have hx := Finset.ext_iff.mp heq x.val
     simpa only [Finset.mem_map, Function.Embedding.coe_subtype, Subtype.exists, exists_and_right,
-      exists_eq_right, x.2, exists_true_left] using hx
+      exists_eq_right, x.property, exists_true_left] using hx
   · intro S hS
     obtain ⟨hSF, hcard⟩ := Finset.mem_powersetCard.mp hS
-    let T : Finset F := Finset.univ.filter fun x : F => x.1 ∈ S
+    let T : Finset F := Finset.univ.filter fun x : F => x.val ∈ S
     refine ⟨T, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       have hmap : T.map (Function.Embedding.subtype _) = S := by
@@ -680,19 +681,20 @@ lemma norm_fredholmCoeff_sub_truncProj_le {I : Type*} [DecidableEq I] {w : I →
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
       (mul_nonneg hδ (pow_nonneg (le_max_of_le_left zero_le_one) _)) fun S => ?_
     rw [principalMatrix_truncProj_det]
-    by_cases hsub : S.1 ⊆ F
+    by_cases hsub : S.val ⊆ F
     · simp only [hsub, ↓reduceIte, sub_self, norm_zero]
       exact mul_nonneg hδ (pow_nonneg (le_max_of_le_left zero_le_one) _)
     · simp only [hsub, ↓reduceIte, sub_zero]
       obtain ⟨i0, hi0S, hi0F⟩ := Finset.not_subset.mp hsub
-      have hcard : (S.1.erase i0).card = m := by
-        rw [Finset.card_erase_of_mem hi0S, S.2]; omega
+      have hcard : (S.val.erase i0).card = m := by
+        rw [Finset.card_erase_of_mem hi0S, S.property]; omega
       have hM1 : 1 ≤ max 1 ‖u‖ := le_max_left 1 ‖u‖
       calc
-        ‖(principalMatrix u S.1).det‖ ≤ ∏ i ∈ S.1, rowSup u i := norm_principalMatrix_det_le u S.1
-        _ = rowSup u i0 * ∏ i ∈ S.1.erase i0, rowSup u i :=
-              (Finset.mul_prod_erase S.1 _ hi0S).symm
-        _ ≤ δ * ∏ _i ∈ S.1.erase i0, max 1 ‖u‖ :=
+        ‖(principalMatrix u S.val).det‖ ≤ ∏ i ∈ S.val, rowSup u i :=
+            norm_principalMatrix_det_le u S.val
+        _ = rowSup u i0 * ∏ i ∈ S.val.erase i0, rowSup u i :=
+              (Finset.mul_prod_erase S.val _ hi0S).symm
+        _ ≤ δ * ∏ _i ∈ S.val.erase i0, max 1 ‖u‖ :=
               mul_le_mul (hF i0 hi0F)
                 (Finset.prod_le_prod₀ (fun i _ => rowSup_nonneg u i)
                   (fun i _ => (rowSup_le_norm u i).trans (le_max_right 1 ‖u‖)))
@@ -813,10 +815,11 @@ theorem X_mul_derivative_fredholmDet {I : Type*} [DecidableEq I] {w : I → PosR
         refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
           (pow_nonneg hMpos.le _) fun S => ?_
         calc
-          ‖(principalMatrix u S.1).det‖ ≤ ∏ i ∈ S.1, rowSup u i := norm_principalMatrix_det_le u S.1
-          _ ≤ ∏ _i ∈ S.1, M := Finset.prod_le_prod₀ (fun i _ => rowSup_nonneg u i)
+          ‖(principalMatrix u S.val).det‖ ≤ ∏ i ∈ S.val, rowSup u i :=
+              norm_principalMatrix_det_le u S.val
+          _ ≤ ∏ _i ∈ S.val, M := Finset.prod_le_prod₀ (fun i _ => rowSup_nonneg u i)
                 (fun i _ => (rowSup_le_norm u i).trans (le_max_right 1 ‖u‖))
-          _ = M ^ kl.2 := by rw [Finset.prod_const, S.2]
+          _ = M ^ kl.2 := by rw [Finset.prod_const, S.property]
       have htrF_bd : ‖PowerSeries.coeff kl.1 S_F‖ ≤ M ^ kl.1 := by
         simp only [S_F, PowerSeries.coeff_mk]
         split_ifs with hk

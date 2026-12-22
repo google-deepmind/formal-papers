@@ -390,35 +390,36 @@ operators (`TopologicalSpace.IsCechClosureOp`) on $X$. -/
 def pretopologicalSpaceEquivCechClosureOp (X : Type*) :
     {L : Filter X → Set X // IsPretopologicalSpace L} ≃
       {α : Set X → Set X // TopologicalSpace.IsCechClosureOp α} where
-  toFun L := ⟨adherence L.1, isCechClosureOp_adherence L.2.1⟩
-  invFun α := ⟨adherenceLimit α.1, isPretopologicalSpace_adherenceLimit α.2⟩
-  left_inv L := Subtype.ext (adherenceLimit_adherence L.2)
-  right_inv α := Subtype.ext (adherence_adherenceLimit α.2)
+  toFun L := ⟨adherence L.val, isCechClosureOp_adherence L.property.1⟩
+  invFun α := ⟨adherenceLimit α.val, isPretopologicalSpace_adherenceLimit α.property⟩
+  left_inv L := Subtype.ext (adherenceLimit_adherence L.property)
+  right_inv α := Subtype.ext (adherence_adherenceLimit α.property)
 
 /-- Definitional unfolding of `FilterConvergence.pretopologicalSpaceEquivCechClosureOp`. -/
 lemma pretopologicalSpaceEquivCechClosureOp_def (X : Type*) :
     ⇑(pretopologicalSpaceEquivCechClosureOp X) =
-      fun L ↦ ⟨adherence L.1, isCechClosureOp_adherence L.2.1⟩ :=
+      fun L ↦ ⟨adherence L.val, isCechClosureOp_adherence L.property.1⟩ :=
   rfl
 
 /-- Forward evaluation of `FilterConvergence.pretopologicalSpaceEquivCechClosureOp` as a subtype. -/
 lemma pretopologicalSpaceEquivCechClosureOp_apply
     (L : {L : Filter X → Set X // IsPretopologicalSpace L}) :
-    pretopologicalSpaceEquivCechClosureOp X L = ⟨adherence L.1, isCechClosureOp_adherence L.2.1⟩ :=
+    pretopologicalSpaceEquivCechClosureOp X L =
+        ⟨adherence L.val, isCechClosureOp_adherence L.property.1⟩ :=
   rfl
 
 /-- Inverse evaluation of `FilterConvergence.pretopologicalSpaceEquivCechClosureOp` as a subtype. -/
 lemma pretopologicalSpaceEquivCechClosureOp_symm_apply
     (α : {α : Set X → Set X // TopologicalSpace.IsCechClosureOp α}) :
     (pretopologicalSpaceEquivCechClosureOp X).symm α =
-      ⟨adherenceLimit α.1, isPretopologicalSpace_adherenceLimit α.2⟩ :=
+      ⟨adherenceLimit α.val, isPretopologicalSpace_adherenceLimit α.property⟩ :=
   rfl
 
 /-- Forward evaluation of `FilterConvergence.pretopologicalSpaceEquivCechClosureOp`. -/
 @[simp, grind =]
 lemma coe_pretopologicalSpaceEquivCechClosureOp_apply
     (L : {L : Filter X → Set X // IsPretopologicalSpace L}) :
-    (pretopologicalSpaceEquivCechClosureOp X L : Set X → Set X) = adherence L.1 :=
+    (pretopologicalSpaceEquivCechClosureOp X L : Set X → Set X) = adherence L.val :=
   rfl
 
 /-- Inverse evaluation of `FilterConvergence.pretopologicalSpaceEquivCechClosureOp`. -/
@@ -426,7 +427,7 @@ lemma coe_pretopologicalSpaceEquivCechClosureOp_apply
 lemma coe_pretopologicalSpaceEquivCechClosureOp_symm_apply
     (α : {α : Set X → Set X // TopologicalSpace.IsCechClosureOp α}) :
     ((pretopologicalSpaceEquivCechClosureOp X).symm α : Filter X → Set X) =
-      adherenceLimit α.1 :=
+      adherenceLimit α.val :=
   rfl
 
 /-- Every convergence-continuous map induces an adherence-continuous map on adherence operators. -/

@@ -45,6 +45,11 @@ to the open right half-plane `{α : ℂ | 0 < α.re}`, negative-real-axis Hankel
   `Real.integral_exp_neg_sqrt_sq_add_one_div_sqrt_pos`,
   `Real.integral_exp_neg_sqrt_sq_add_one`, `Real.integral_exp_neg_sqrt_sq_add_one_pos`:
   non-vacuity witnesses at `α = 1`, `β = 1`, `γ = 0`.
+
+## References
+
+* Fernando Alonso-Marroquin, Yaoyue Tang, Fatemeh Gharari, M. N. Najafi, *Closed-form solutions
+  for the Salpeter equation*, arXiv:2407.00096 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

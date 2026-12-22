@@ -46,6 +46,12 @@ cone inclusion in real inner product spaces.
   `EuclideanGeometry.exists_notMem_slopeCone_euclideanSpace_fin_two`,
   `EuclideanGeometry.exists_colding_chordal_cone_mem_ball_euclideanSpace_fin_two`: positive and
   negative witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Sutanoya Chakraborty, Arijit Ghosh, Soumi Nandi, *A geometric proof of the infinite $(p,
+  q)$-theorem for hyperplane piercing*, arXiv:2402.10012 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -624,7 +630,7 @@ theorem exists_mem_Icc_line_mem_frontier {Ω : Set E} {x y : E} (hx : x ∈ Ω) 
     simpa [S, γ] using hy
   have hSne : S ≠ Set.univ := fun h ↦ h1 (h ▸ Set.mem_univ _)
   obtain ⟨t, ht⟩ := nonempty_frontier_iff.mpr ⟨⟨_, h0⟩, hSne⟩
-  exact ⟨t.1, t.2, hγ.frontier_preimage_subset Ω ht⟩
+  exact ⟨t.val, t.property, hγ.frontier_preimage_subset Ω ht⟩
 
 /-- For any subset `Ω` of a real seminormed space and any `x₀ ∈ Ω`, the infimum distance from
 `x₀` to `frontier Ω` equals the infimum distance from `x₀` to `Ωᶜ`. -/

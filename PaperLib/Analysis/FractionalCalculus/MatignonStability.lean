@@ -37,6 +37,11 @@ matrices, including non-diagonalizable Jordan blocks.
   `Matrix.IsMatignonStable.exists_rpow_decay`, `Matrix.IsMatignonStable.tendsto_atTop_zero`,
   `Matrix.isMatignonStable_jordanBlockNegOne`: Matignon sectorial stability, algebraic decay,
   and Jordan-block witness.
+
+## References
+
+* K. S. Ojo, S. T. Ogunjo, I. A. Fuwape, *Modified hybrid combination synchronization of chaotic
+  fractional order systems*, arXiv:1809.09576 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -842,7 +847,7 @@ private lemma exists_norm_mittagLeffler_mul_rpow_le {μ : ℝ} (hμ0 : 0 < μ) (
       Complex.mittagLeffler_zero]
     exact (by linarith : ‖(Complex.Gamma b)⁻¹‖ ≤ ‖(Complex.Gamma b)⁻¹‖ + 1).trans (le_max_right _ _)
   have hge : r ≤ |(lam * ((u ^ μ : ℝ) : ℂ)).arg| := by
-    rw [Complex.arg_mul_real (Real.rpow_pos_of_pos hupos μ)]
+    rw [Complex.arg_mul_ofReal _ (Real.rpow_pos_of_pos hupos μ)]
     dsimp only [r]; linarith [min_le_left |lam.arg| (Real.pi * μ)]
   have hnorm : ‖lam * ((u ^ μ : ℝ) : ℂ)‖ = ‖lam‖ * u ^ μ := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_pos_of_pos hupos μ).le]

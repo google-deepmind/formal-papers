@@ -50,6 +50,11 @@ convergence rates on real inner product spaces.
   `Optimization.exists_constrained_projSubgradTraj_closedBall`,
   `Optimization.exists_boundedSubgradOn_closedBall_not_univ`,
   `Optimization.exists_jump_without_isSubdifferentiableOn`.
+
+## References
+
+* Moslem Zamani, François Glineur, *Exact convergence rate of the last iterate in subgradient
+  methods*, arXiv:2307.11134 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

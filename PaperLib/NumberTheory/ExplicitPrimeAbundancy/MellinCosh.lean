@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.Quotient
@@ -497,15 +498,6 @@ theorem integral_exp_div_cosh_pi (x : ℝ) :
       have hden : DifferentiableAt ℂ (fun z : ℂ ↦ Complex.cosh ((Real.pi : ℂ) * z)) w :=
         (hasDerivAt_complex_cosh_mul (Real.pi : ℂ) w).differentiableAt
       exact (hnum.div hden (hcosh_ne w hw.1 hne)).differentiableWithinAt
-    have hmero : ∀ s ∈ ({I / 2} : Finset ℂ), s ∈ U → MeromorphicAt f s := by
-      intro s hs _
-      have hs_eq : s = I / 2 := Finset.mem_singleton.mp hs
-      subst hs_eq
-      have h1 : AnalyticAt ℂ (fun z : ℂ ↦ Complex.exp (I * (x : ℂ) * z)) (I / 2) :=
-        (analyticAt_const.mul analyticAt_id).cexp
-      have h2 : AnalyticAt ℂ (fun z : ℂ ↦ Complex.cosh ((Real.pi : ℂ) * z)) (I / 2) :=
-        analyticAt_complex_cosh_mul (Real.pi : ℂ) (I / 2)
-      exact h1.meromorphicAt.fun_div h2.meromorphicAt
     have hI2_int : I / 2 ∈ interior (Complex.Rectangle z₁ z₂) := by
       have hopen : IsOpen (Set.Ioo (-R) R ×ℂ Set.Ioo (0 : ℝ) 1) :=
         isOpen_Ioo.reProdIm isOpen_Ioo
@@ -521,7 +513,7 @@ theorem integral_exp_div_cosh_pi (x : ℝ) :
       exact mem_interior.mpr ⟨_, hsub, hopen,
         ⟨⟨by simp; linarith, by simp; linarith⟩, ⟨by simp, by simp; norm_num⟩⟩⟩
     have hoff : ∀ t ∈ Set.uIcc (0 : ℝ) 4,
-        Complex.rectBoundary z₁ z₂ t ∉ (↑({I / 2} : Finset ℂ) : Set ℂ) := by
+        Complex.rectBoundary z₁ z₂ t ∉ ({I / 2} : Finset ℂ) := by
       intro t _ hmem
       have hEq : Complex.rectBoundary z₁ z₂ t = I / 2 := by simpa using hmem
       have hfr := Complex.rectBoundary_mem_frontier (z := z₁) (w := z₂) t
@@ -538,7 +530,7 @@ theorem integral_exp_div_cosh_pi (x : ℝ) :
       exact (hf_diff w ⟨hwU, by simpa using hw_ne⟩).differentiableAt hnhds
         |>.continuousAt.continuousWithinAt
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-      hU_open hf_diff hmero (Complex.isPiecewiseC1On_rectBoundary z₁ z₂)
+      hU_open hf_diff (Complex.isPiecewiseC1On_rectBoundary z₁ z₂).absolutelyContinuousOnInterval
       (fun t _ ↦ hRU (Complex.rectBoundary_mem_rectangle t))
       (by simp) hoff (TauCeti.Contour.isNullHomologous_rectBoundary hRU)
     rw [Complex.integral_rectBoundary hcont_fr, Finset.sum_singleton] at hres_thm
@@ -546,7 +538,7 @@ theorem integral_exp_div_cosh_pi (x : ℝ) :
       TauCeti.Contour.windingNumber_rectBoundary_eq_one
         ⟨⟨by simp [z₁]; linarith, by simp [z₂]; linarith⟩,
           ⟨by simp [z₁], by simp [z₂]; norm_num⟩⟩
-    rw [hwind, one_mul, hres] at hres_thm
+    simp only [hwind, smul_eq_mul, one_mul, hres] at hres_thm
     have hrhs_simp :
         2 * (Real.pi : ℂ) * I * (Complex.exp (-(x / 2 : ℝ)) / ((Real.pi : ℂ) * I)) =
           2 * Complex.exp (-(x / 2 : ℝ)) := by
@@ -573,7 +565,7 @@ theorem integral_exp_div_cosh_pi (x : ℝ) :
       simp [z₁, z₂]
     rw [hz_simps.1, hz_simps.2.1, hz_simps.2.2.1, hz_simps.2.2.2] at hres_thm
     simp only [Complex.ofReal_zero, zero_mul, add_zero, Complex.ofReal_one, one_mul,
-      smul_eq_mul, Complex.ofReal_neg] at hres_thm
+      Complex.ofReal_neg] at hres_thm
     have htop_int' : (∫ y in (-R)..R, f ((y : ℂ) + I)) =
         -Complex.exp ((-x : ℝ) : ℂ) * (∫ y in (-R)..R, f (y : ℂ)) := by
       simpa using htop_int
@@ -771,14 +763,14 @@ theorem mellinKernel4_moment0_exp (x : ℝ) :
         simpa [hz1, hz2, Set.uIcc_of_le (by norm_num : (1 : ℝ) ≤ 2)] using hw.1
       exact ⟨by linarith [hre.1], by linarith [hre.2]⟩
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous (S := ∅)
-      hU_open (by simpa using hg_diff) (by simp)
-      (Complex.isPiecewiseC1On_rectBoundary z₁ z₂)
+      hU_open (by simpa using hg_diff)
+      (Complex.isPiecewiseC1On_rectBoundary z₁ z₂).absolutelyContinuousOnInterval
       (fun t _ ↦ hRU (Complex.rectBoundary_mem_rectangle t))
       (by simp) (by simp) (TauCeti.Contour.isNullHomologous_rectBoundary hRU)
     have hcont : ContinuousOn g (frontier (Complex.Rectangle z₁ z₂)) :=
       hg_diff.continuousOn.mono fun w hw ↦
         hRU ((Complex.isClosed_rectangle z₁ z₂).frontier_subset hw)
-    rw [Complex.integral_rectBoundary hcont, Finset.sum_empty, mul_zero] at hres_thm
+    rw [Complex.integral_rectBoundary hcont, Finset.sum_empty, smul_zero] at hres_thm
     have hz : z₁.re = 1 ∧ z₂.re = 2 ∧ z₁.im = -R ∧ z₂.im = R := by simp [z₁, z₂]
     rw [hz.1, hz.2.1, hz.2.2.1, hz.2.2.2] at hres_thm
     simpa [smul_eq_mul] using hres_thm

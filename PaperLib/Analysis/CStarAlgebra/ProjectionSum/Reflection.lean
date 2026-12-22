@@ -34,6 +34,12 @@ Hilbert spaces.
   upward KRS reflection Hilbert space, reflected projection family at scalar
   $1 + \frac{1}{n - 1 - y}$, and dimension formula
   $\dim_{\mathbb{C}} \mathcal{H}' = (n - 1 - y) \dim_{\mathbb{C}} \mathcal{H}$.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -134,19 +140,19 @@ instance instFiniteDimensionalKrsReflectDownSpace {H' : Type u}
 /-- Ambient $v$-th coordinate vector in $H'$ of an element `η : KrsReflectDownSpace H' n P`. -/
 @[expose] def krsReflectDownCoord {H' : Type u} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
     {n : ℕ} {P : Fin n → H' →L[ℂ] H'} (η : KrsReflectDownSpace H' n P) (v : Fin n) : H' :=
-  ((η.1 v : krsDownSummand (P v)) : H')
+  ((η.val v : krsDownSummand (P v)) : H')
 
 @[simp]
 theorem krsReflectDownCoord_mem {H' : Type u} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
     {n : ℕ} {P : Fin n → H' →L[ℂ] H'} (η : KrsReflectDownSpace H' n P) (v : Fin n) :
     krsReflectDownCoord η v ∈ krsDownSummand (P v) :=
-  (η.1 v).2
+  (η.val v).property
 
 @[simp]
 theorem sum_krsReflectDownCoord {H' : Type u} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
     {n : ℕ} {P : Fin n → H' →L[ℂ] H'} (η : KrsReflectDownSpace H' n P) :
     ∑ v : Fin n, krsReflectDownCoord η v = 0 := by
-  simpa [krsReflectDownCoord] using η.2
+  simpa [krsReflectDownCoord] using η.property
 
 /-- Coordinatewise extensionality on `KrsReflectDownSpace H' n P`. -/
 theorem krsReflectDownSpace_ext {H' : Type u} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
@@ -160,7 +166,7 @@ theorem krsReflectDownSpace_inner_eq {H' : Type u} [NormedAddCommGroup H']
     [InnerProductSpace ℂ H'] {n : ℕ} {P : Fin n → H' →L[ℂ] H'}
     (η ζ : KrsReflectDownSpace H' n P) :
     ⟪η, ζ⟫_ℂ = ∑ v : Fin n, ⟪krsReflectDownCoord η v, krsReflectDownCoord ζ v⟫_ℂ :=
-  lp_inner_eq_sum η.1 ζ.1
+  lp_inner_eq_sum η.val ζ.val
 
 /-- Ambient operator defining the downward KRS reflection projections before restriction to
 $\ker(\Sigma)$. -/
@@ -194,7 +200,7 @@ private lemma coe_krsReflectDownRawOp_apply {H' : Type u} [NormedAddCommGroup H'
     rw [sub_apply, smul_apply, smul_apply, ContinuousLinearMap.comp_apply, lp.evalCLM_apply,
       sum_apply]
     rfl
-  rw [hraw, lp.coeFn_sub, lp.coeFn_smul, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+  rw [hraw, FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
     Pi.smul_apply, Submodule.coe_sub, Submodule.coe_smul, Submodule.coe_smul,
     sum_lp_single_apply g w, lp.singleContinuousLinearMap_apply]
   congr 2
@@ -232,10 +238,10 @@ private lemma krsReflectDownRawOp_mem_ker {H' : Type u} [NormedAddCommGroup H']
     [InnerProductSpace ℂ H'] [CompleteSpace H'] {n : ℕ} {α : ℝ}
     {P : Fin n → H' →L[ℂ] H'} (hα : 1 < α)
     (hP : IsProjectionSumFamily H' n α P) (v : Fin n) (η : KrsReflectDownSpace H' n P) :
-    krsReflectDownRawOp H' n α P v η.1 ∈
+    krsReflectDownRawOp H' n α P v η.val ∈
       LinearMap.ker (krsReflectDownSumCLM H' n P).toLinearMap := by
   rw [LinearMap.mem_ker]
-  change krsReflectDownSumCLM H' n P (krsReflectDownRawOp H' n α P v η.1) = 0
+  change krsReflectDownSumCLM H' n P (krsReflectDownRawOp H' n α P v η.val) = 0
   rw [krsReflectDownSumCLM_apply]
   have ha1 : α - 1 ≠ 0 := (sub_pos.mpr hα).ne'
   simp_rw [coe_krsReflectDownRawOp_apply, Finset.sum_sub_distrib, ← Finset.smul_sum,
@@ -256,21 +262,21 @@ theorem krsReflectDownCoord_auxOp {H' : Type u} [NormedAddCommGroup H']
         ((1 / (α - 1) : ℝ) : ℂ) • P w (krsReflectDownCoord η v) := by
   have hmem := krsReflectDownRawOp_mem_ker hα hP v η
   have hproj : (LinearMap.ker (krsReflectDownSumCLM H' n P).toLinearMap).orthogonalProjectionOnto
-      (krsReflectDownRawOp H' n α P v η.1) = ⟨krsReflectDownRawOp H' n α P v η.1, hmem⟩ :=
+      (krsReflectDownRawOp H' n α P v η.val) = ⟨krsReflectDownRawOp H' n α P v η.val, hmem⟩ :=
     Subtype.ext (Submodule.starProjection_eq_self_iff.mpr hmem)
   have happ : (krsReflectDownAuxOp H' n α P v η :
       LinearMap.ker (krsReflectDownSumCLM H' n P).toLinearMap) =
-      ⟨krsReflectDownRawOp H' n α P v η.1, hmem⟩ := by
+      ⟨krsReflectDownRawOp H' n α P v η.val, hmem⟩ := by
     let K := LinearMap.ker (krsReflectDownSumCLM H' n P).toLinearMap
     let ηK : K := η
     change (K.orthogonalProjectionOnto ∘L krsReflectDownRawOp H' n α P v ∘L K.subtypeL) ηK = _
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
     exact hproj
-  have happ1 : (krsReflectDownAuxOp H' n α P v η).1 = krsReflectDownRawOp H' n α P v η.1 :=
+  have happ1 : (krsReflectDownAuxOp H' n α P v η).val = krsReflectDownRawOp H' n α P v η.val :=
     congrArg Subtype.val happ
   dsimp only [krsReflectDownCoord]
   rw [happ1]
-  exact coe_krsReflectDownRawOp_apply n α P v w η.1
+  exact coe_krsReflectDownRawOp_apply n α P v w η.val
 
 /-- Every coordinate `krsReflectDownCoord η v` is fixed by the orthogonal projection `P v`. -/
 theorem krsReflectDownCoord_self_eq {H' : Type u} [NormedAddCommGroup H']
@@ -375,7 +381,7 @@ private lemma trace_eq_finrank_range_of_isStarProjection {H : Type u} [NormedAdd
   have hid : p ∘ₗ ι = LinearMap.id := by
     apply LinearMap.ext
     intro y
-    exact Subtype.ext ((Submodule.starProjection_eq_self_iff (K := K)).mpr y.2)
+    exact Subtype.ext ((Submodule.starProjection_eq_self_iff (K := K)).mpr y.property)
   have hQ_lin : (Q : H →ₗ[ℂ] H) = ι ∘ₗ p :=
     congrArg ContinuousLinearMap.toLinearMap hQ_eq
   calc LinearMap.trace ℂ H (Q : H →ₗ[ℂ] H)

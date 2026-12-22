@@ -156,7 +156,7 @@ private lemma minpoly_restrict_dvd_minpoly {K V : Type*} [Field K] [AddCommGroup
   have hev := LinearMap.congr_fun
     (Module.End.aeval_map_comp_of_comp_eq (σ := RingHom.id K) hcomm (minpoly K f))
     (⟨x, hx⟩ : W)
-  simpa [minpoly.aeval] using hev.symm
+  simp [minpoly.aeval]
 
 private lemma minpoly_mapQ_dvd_minpoly {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     (f : Module.End K V) {W : Submodule K V} (hW : W ≤ W.comap f) :
@@ -185,7 +185,8 @@ theorem exists_krylovAnnihilator_eq_span_minpoly {K V : Type*} [Field K] [AddCom
   let v : V := (Module.AEval'.of f).symm m
   have hann : f.krylovAnnihilator v = Ideal.span {minpoly K f} := by
     rw [← f.ker_toSpanSingleton_aeval_of v, LinearEquiv.apply_symm_apply, hm,
-      Module.AEval.annihilator_eq_ker_aeval, minpoly.ker_aeval_eq_span_minpoly]
+      Module.AEval.annihilator_eq_ker_aeval]
+    exact minpoly.ker_aeval_eq_span_minpoly K f
   have hmon : (minpoly K f).Monic := minpoly.monic (LinearMap.isIntegral f)
   have hfin : finrank K (f.krylovSubmodule v) = (minpoly K f).natDegree := by
     rw [← (f.krylovQuotientEquiv v).finrank_eq,
@@ -253,22 +254,22 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 \mu_{K, A}^{|n|}$. -/
 theorem charpoly_dvd_minpoly_pow (A : Matrix n n K) :
     A.charpoly ∣ (minpoly K A) ^ Fintype.card n := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin', Module.finrank_pi] using
-    LinearMap.charpoly_dvd_minpoly_pow (Matrix.toLin' A)
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin, Module.finrank_pi] using
+    LinearMap.charpoly_dvd_minpoly_pow A.mulVecLin
 
 /-- Over any field $K$ and nonempty finite index type $n$, the minimal polynomial of $A \in
 \mathrm{M}_n(K)$ has positive degree. -/
 theorem natDegree_minpoly_pos [Nonempty n] (A : Matrix n n K) :
     0 < (minpoly K A).natDegree := by
-  rw [← Matrix.minpoly_toLin']
-  exact LinearMap.natDegree_minpoly_pos (Matrix.toLin' A)
+  rw [← Matrix.minpoly_mulVecLin]
+  exact LinearMap.natDegree_minpoly_pos A.mulVecLin
 
 /-- **Sharp Frobenius Radical Divisibility for Matrices**: over any field $K$,
 $\chi_A \mid \mu_{K, A}^{|n| + 1 - \deg(\mu_{K, A})}$. -/
 theorem charpoly_dvd_minpoly_pow_sub_natDegree (A : Matrix n n K) :
     A.charpoly ∣ (minpoly K A) ^ (Fintype.card n + 1 - (minpoly K A).natDegree) := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin', Module.finrank_pi] using
-    LinearMap.charpoly_dvd_minpoly_pow_sub_natDegree (Matrix.toLin' A)
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin, Module.finrank_pi] using
+    LinearMap.charpoly_dvd_minpoly_pow_sub_natDegree A.mulVecLin
 
 end Matrix
 
@@ -403,38 +404,38 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 to $g$. -/
 theorem isCoprime_charpoly_iff_isCoprime_minpoly (A : Matrix n n K) (g : K[X]) :
     IsCoprime A.charpoly g ↔ IsCoprime (minpoly K A) g := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.isCoprime_charpoly_left_iff (Matrix.toLin' A) (q := g)
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.isCoprime_charpoly_left_iff A.mulVecLin (q := g)
 
 /-- Over any field $K$, an irreducible polynomial $q \in K[X]$ divides $\chi_A$ if and only if $q$
 divides $\mu_{K, A}$. -/
 theorem dvd_charpoly_iff_dvd_minpoly_of_irreducible (A : Matrix n n K) {q : K[X]}
     (hq : Irreducible q) :
     q ∣ A.charpoly ↔ q ∣ minpoly K A := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.dvd_charpoly_iff_dvd_minpoly (Matrix.toLin' A) hq
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.dvd_charpoly_iff_dvd_minpoly A.mulVecLin hq
 
 /-- Over any commutative domain $K$-algebra $L$, $\chi_A$ and $\mu_{K, A}$ have the exact same
 roots in $L$. -/
 theorem aeval_charpoly_eq_zero_iff_aeval_minpoly_eq_zero {L : Type*} [CommRing L] [IsDomain L]
     [Algebra K L] (A : Matrix n n K) (x : L) :
     aeval x A.charpoly = 0 ↔ aeval x (minpoly K A) = 0 := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.aeval_charpoly_eq_zero_iff_aeval_minpoly_eq_zero (Matrix.toLin' A) x
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.aeval_charpoly_eq_zero_iff_aeval_minpoly_eq_zero A.mulVecLin x
 
 /-- Membership in `Polynomial.aroots` over any commutative domain $K$-algebra $L$ coincides for
 $\chi_A$ and $\mu_{K, A}$. -/
 theorem mem_aroots_charpoly_iff_mem_aroots_minpoly {L : Type*} [CommRing L] [IsDomain L]
     [Algebra K L] (A : Matrix n n K) (x : L) :
     x ∈ A.charpoly.aroots L ↔ x ∈ (minpoly K A).aroots L := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.mem_aroots_charpoly_iff_mem_aroots_minpoly (Matrix.toLin' A) x
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.mem_aroots_charpoly_iff_mem_aroots_minpoly A.mulVecLin x
 
 /-- A scalar $\mu \in K$ is a root of $\chi_A$ if and only if $\mu$ is a root of $\mu_{K, A}$. -/
 theorem isRoot_charpoly_iff_isRoot_minpoly (A : Matrix n n K) (μ : K) :
     A.charpoly.IsRoot μ ↔ (minpoly K A).IsRoot μ := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.isRoot_charpoly_iff_isRoot_minpoly (Matrix.toLin' A) μ
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.isRoot_charpoly_iff_isRoot_minpoly A.mulVecLin μ
 
 end Matrix
 
@@ -636,15 +637,15 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 $\mu_{K, A} = \chi_A$. -/
 theorem squarefree_charpoly_iff {A : Matrix n n K} :
     Squarefree A.charpoly ↔ Squarefree (minpoly K A) ∧ minpoly K A = A.charpoly := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.squarefree_charpoly_iff (f := Matrix.toLin' A)
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.squarefree_charpoly_iff (f := A.mulVecLin)
 
 /-- Over any field $K$, $\chi_A$ is separable if and only if $\mu_{K, A}$ is separable and
 $\mu_{K, A} = \chi_A$. -/
 theorem separable_charpoly_iff {A : Matrix n n K} :
     A.charpoly.Separable ↔ (minpoly K A).Separable ∧ minpoly K A = A.charpoly := by
-  simpa [Matrix.charpoly_toLin', Matrix.minpoly_toLin'] using
-    LinearMap.separable_charpoly_iff (f := Matrix.toLin' A)
+  simpa [Matrix.charpoly_mulVecLin, Matrix.minpoly_mulVecLin] using
+    LinearMap.separable_charpoly_iff (f := A.mulVecLin)
 
 end Matrix
 

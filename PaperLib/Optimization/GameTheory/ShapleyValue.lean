@@ -242,8 +242,8 @@ private noncomputable def predecessorFiberEquiv (i : ι) {S : Finset ι} (hiS : 
                   simp
                 exact hσ ▸ hmem⟩
            invFun := fun x ↦
-              ⟨(σ.symm x.1 : ℕ), by
-                have hx : x.1 ∈ predecessors σ i := hσ ▸ x.2
+              ⟨(σ.symm x.val : ℕ), by
+                have hx : x.val ∈ predecessors σ i := hσ ▸ x.property
                 rw [mem_predecessors_iff, Fin.lt_def, hpos] at hx
                 exact hx⟩
            left_inv := fun a ↦ by ext; simp
@@ -263,51 +263,51 @@ private noncomputable def predecessorFiberEquiv (i : ι) {S : Finset ι} (hiS : 
                   simp only [Equiv.symm_apply_apply] at hmemP
                   omega⟩
            invFun := fun y ↦
-              ⟨(σ.symm y.1 : ℕ) - S.card - 1, by
-                have hyR := y.2
+              ⟨(σ.symm y.val : ℕ) - S.card - 1, by
+                have hyR := y.property
                 rw [Finset.mem_sdiff, Finset.mem_erase] at hyR
-                have hne_pos : (σ.symm y.1 : ℕ) ≠ S.card := by
+                have hne_pos : (σ.symm y.val : ℕ) ≠ S.card := by
                   intro heq
                   apply hyR.1.1
                   apply σ.symm.injective
                   ext
                   omega
-                have hnlt : ¬ (σ.symm y.1 : ℕ) < S.card := by
+                have hnlt : ¬ (σ.symm y.val : ℕ) < S.card := by
                   rw [← hpos, ← Fin.lt_def, ← mem_predecessors_iff, hσ]
                   exact hyR.2
-                have hlt_n : (σ.symm y.1 : ℕ) < n := (σ.symm y.1).isLt
+                have hlt_n : (σ.symm y.val : ℕ) < n := (σ.symm y.val).isLt
                 omega⟩
            left_inv := fun b ↦ by
               ext
               simp only [Equiv.symm_apply_apply]
               omega
            right_inv := fun y ↦ by
-              have hyR := y.2
+              have hyR := y.property
               rw [Finset.mem_sdiff, Finset.mem_erase] at hyR
-              have hne_pos : (σ.symm y.1 : ℕ) ≠ S.card := by
+              have hne_pos : (σ.symm y.val : ℕ) ≠ S.card := by
                 intro heq
                 apply hyR.1.1
                 apply σ.symm.injective
                 ext
                 omega
-              have hnlt : ¬ (σ.symm y.1 : ℕ) < S.card := by
+              have hnlt : ¬ (σ.symm y.val : ℕ) < S.card := by
                 have hpos' : (σ.symm i : ℕ) = S.card := by
                   rw [← card_predecessors σ i, hσ]
                 rw [← hpos', ← Fin.lt_def, ← mem_predecessors_iff, hσ]
                 exact hyR.2
               ext
               dsimp only
-              have hidx : (⟨S.card + 1 + ((σ.symm y.1 : ℕ) - S.card - 1), by omega⟩ : Fin n) =
-                  σ.symm y.1 := by
+              have hidx : (⟨S.card + 1 + ((σ.symm y.val : ℕ) - S.card - 1), by omega⟩ : Fin n) =
+                  σ.symm y.val := by
                 ext
                 dsimp
                 omega
               rw [hidx, σ.apply_symm_apply] })
       invFun := fun ⟨e₁, e₂⟩ ↦
         let fwd : Fin n → ι := fun m ↦
-          if hm : m.val < S.card then (e₁ ⟨m.val, hm⟩).1
+          if hm : m.val < S.card then (e₁ ⟨m.val, hm⟩).val
           else if hm2 : m.val = S.card then i
-          else (e₂ ⟨m.val - S.card - 1, by omega⟩).1
+          else (e₂ ⟨m.val - S.card - 1, by omega⟩).val
         let bwd : ι → Fin n := fun j ↦
           if hjS : j ∈ S then ⟨(e₁.symm ⟨j, hjS⟩).val, by omega⟩
           else if hji : j = i then ⟨S.card, hs_lt⟩
@@ -324,14 +324,14 @@ private noncomputable def predecessorFiberEquiv (i : ι) {S : Finset ι} (hiS : 
           ext
           dsimp only [fwd, bwd]
           by_cases hm : m.val < S.card
-          · have hmS : (e₁ ⟨m.val, hm⟩).1 ∈ S := (e₁ ⟨m.val, hm⟩).2
+          · have hmS : (e₁ ⟨m.val, hm⟩).val ∈ S := (e₁ ⟨m.val, hm⟩).property
             simp [hm, hmS]
           · by_cases hm2 : m.val = S.card
             · simp [hm2, hiS]
-            · have hmemR := (e₂ ⟨m.val - S.card - 1, by omega⟩).2
-              have hnS : (e₂ ⟨m.val - S.card - 1, by omega⟩).1 ∉ S :=
+            · have hmemR := (e₂ ⟨m.val - S.card - 1, by omega⟩).property
+              have hnS : (e₂ ⟨m.val - S.card - 1, by omega⟩).val ∉ S :=
                 (Finset.mem_sdiff.mp hmemR).2
-              have hni : (e₂ ⟨m.val - S.card - 1, by omega⟩).1 ≠ i :=
+              have hni : (e₂ ⟨m.val - S.card - 1, by omega⟩).val ≠ i :=
                 (Finset.mem_erase.mp (Finset.mem_sdiff.mp hmemR).1).1
               simp only [hm, hm2, hnS, hni, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
               omega

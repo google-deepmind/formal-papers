@@ -58,6 +58,12 @@ coordinate-block / Metropolis-within-Gibbs (MwG) stationarity theorems on produc
 * `ProbabilityTheory.pcnKernel_gaussianReal_witness`,
   `ProbabilityTheory.not_invariant_pcnProposalKernel_uncentered`,
   `ProbabilityTheory.not_isReversible_pcnProposalKernel_uncentered`.
+
+## References
+
+* Sohail Reddy, *Hierarchical Gaussian Random Fields for Multilevel Markov Chain Monte Carlo:
+  Coupling Stochastic Partial Differential Equation and The Karhunen-Loève Decomposition*,
+  arXiv:2503.13830 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

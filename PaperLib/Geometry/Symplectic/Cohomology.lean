@@ -1,14 +1,15 @@
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Algebra
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Interior
 public import TauCeti.Geometry.Symplectic.Manifold.KodairaThurston
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 
 import TauCeti.Geometry.Manifold.DeRham.Sphere
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -51,7 +52,6 @@ cohomological obstructions and rigidity theorems of closed symplectic manifolds:
 ## Main declarations
 
 - `TauCeti.SmoothTwoForm.volumeForm_eq_smul_wedgePow`,
-  `TauCeti.SmoothTwoForm.wedgePow_mem_closedForms`,
   `TauCeti.SmoothTwoForm.volumeForm_mem_closedForms`,
   `TauCeti.SmoothTwoForm.wedgePowClass`, `TauCeti.SmoothTwoForm.volumeFormClass`,
   `TauCeti.SmoothTwoForm.volumeFormClass_eq_smul_wedgePowClass`,
@@ -59,7 +59,6 @@ cohomological obstructions and rigidity theorems of closed symplectic manifolds:
 - `TauCeti.deRhamCohomology.lefschetz`, `TauCeti.deRhamCohomology.lefschetz_wedgePowClass`,
   `TauCeti.deRhamCohomology.map_lefschetz`, `TauCeti.deRhamCohomology.map_lefschetz_apply`.
 - `TauCeti.integralTopForm_pos_of_forall_pos`,
-  `TauCeti.integralTopForm_eq_zero_of_mem_exactForms`,
   `TauCeti.notMem_exactForms_of_integralTopForm_ne_zero`.
 - `TauCeti.SmoothTwoForm.integralTopForm_volumeForm_eq_inv_factorial_mul`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`,
@@ -77,7 +76,6 @@ cohomological obstructions and rigidity theorems of closed symplectic manifolds:
   `TauCeti.not_exists_isSymplectic_of_subsingleton_deRhamCohomology_two`.
 - `TauCeti.not_exists_isSymplectic_sphere_of_two_le`,
   `TauCeti.not_isSymplectic_sphere_of_two_le`,
-  `TauCeti.sphereAreaForm_notMem_exactForms`,
   `TauCeti.wedgePowClass_sphereAreaForm_one_ne_zero`,
   `TauCeti.nontrivial_deRhamCohomology_sphere_two`,
   `TauCeti.KodairaThurston.symplecticForm_notMem_exactForms`,
@@ -115,42 +113,25 @@ theorem volumeForm_eq_smul_wedgePow (σ : SmoothTwoForm I M) (k : ℕ) :
   funext x
   rw [volumeForm_apply, Submodule.coe_smul, Pi.smul_apply, SmoothForm.wedgePow_apply]
 
-/-- A closed smooth two-form lies in `closedForms I M 2`. -/
-theorem mem_closedForms_of_isClosed (hσ : σ.IsClosed) : σ ∈ closedForms I M 2 :=
-  (mem_closedForms I σ).mpr ((SmoothForm.isClosed_def σ).mp hσ)
-
-/-- Every exterior power $\sigma^{\wedge k}$ of a closed smooth two-form $\sigma$ is closed. -/
-theorem wedgePow_mem_closedForms (hσ : σ.IsClosed) (k : ℕ) :
-    SmoothForm.wedgePow σ k ∈ closedForms I M (2 * k) := by
-  induction k with
-  | zero =>
-    rw [mem_closedForms_zero_iff]
-    have hconst : (fun x : M ↦ (SmoothForm.wedgePow σ 0).1 x 0) = fun _ ↦ (1 : ℝ) := by
-      funext x
-      rw [SmoothForm.wedgePow_apply, ContinuousAlternatingMap.wedgePow_zero_apply]
-    rw [hconst]
-    exact IsLocallyConstant.const 1
-  | succ k ih =>
-    rw [SmoothForm.wedgePow_succ]
-    exact SmoothForm.wedge_mem_closedForms ih (mem_closedForms_of_isClosed hσ)
-
 /-- Every normalized volume form $\mathrm{vol}_{\sigma, k} = \frac{1}{k!}\,\sigma^{\wedge k}$ of a
 closed smooth two-form $\sigma$ is closed. -/
 theorem volumeForm_mem_closedForms (hσ : σ.IsClosed) (k : ℕ) :
-    σ.volumeForm k ∈ closedForms I M (2 * k) := by
-  rw [volumeForm_eq_smul_wedgePow]
-  exact Submodule.smul_mem _ _ (σ.wedgePow_mem_closedForms hσ k)
+    σ.volumeForm k ∈ closedForms I M (2 * k) :=
+  SmoothForm.mem_closedForms_iff_isClosed.mpr (σ.isClosed_volumeForm hσ k)
 
 /-- The de Rham cohomology class $[\sigma^{\wedge k}] \in H^{2k}_{\mathrm{dR}}(M)$ of the $k$-th
 exterior power of a closed smooth two-form $\sigma$. -/
 def wedgePowClass (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (k : ℕ) :
     deRhamCohomology I M (2 * k) :=
-  deRhamCohomology.mk I (2 * k) ⟨SmoothForm.wedgePow σ k, σ.wedgePow_mem_closedForms hσ k⟩
+  deRhamCohomology.mk I (2 * k)
+    ⟨SmoothForm.wedgePow σ k,
+      SmoothForm.wedgePow_mem_closedForms (SmoothForm.mem_closedForms_iff_isClosed.mpr hσ) k⟩
 
 /-- Definitional formula for `SmoothTwoForm.wedgePowClass`. -/
 theorem wedgePowClass_def (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (k : ℕ) :
     σ.wedgePowClass hσ k = deRhamCohomology.mk I (2 * k)
-      ⟨SmoothForm.wedgePow σ k, σ.wedgePow_mem_closedForms hσ k⟩ :=
+      ⟨SmoothForm.wedgePow σ k,
+        SmoothForm.wedgePow_mem_closedForms (SmoothForm.mem_closedForms_iff_isClosed.mpr hσ) k⟩ :=
   rfl
 
 /-- The de Rham cohomology class $[\mathrm{vol}_{\sigma, k}] \in H^{2k}_{\mathrm{dR}}(M)$ of the
@@ -194,7 +175,8 @@ theorem volumeFormClass_zero (hσ : σ.IsClosed) :
 /-- In degree two, $[\sigma^{\wedge 1}]$ equals the de Rham class $[\sigma]$. -/
 @[simp, grind =]
 theorem wedgePowClass_one (hσ : σ.IsClosed) :
-    σ.wedgePowClass hσ 1 = deRhamCohomology.mk I 2 ⟨σ, mem_closedForms_of_isClosed hσ⟩ := by
+    σ.wedgePowClass hσ 1 =
+      deRhamCohomology.mk I 2 ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩ := by
   rw [wedgePowClass_def]
   congr 1
   apply Subtype.ext
@@ -210,7 +192,7 @@ theorem wedgePowClass_one (hσ : σ.IsClosed) :
 @[simp, grind =]
 theorem volumeFormClass_one (hσ : σ.IsClosed) :
     σ.volumeFormClass hσ 1 =
-      deRhamCohomology.mk I 2 ⟨σ, mem_closedForms_of_isClosed hσ⟩ := by
+      deRhamCohomology.mk I 2 ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩ := by
   rw [volumeFormClass_eq_smul_wedgePowClass, Nat.factorial_one, Nat.cast_one, inv_one, one_smul,
     wedgePowClass_one]
 
@@ -230,12 +212,12 @@ H^{r + 2}_{\mathrm{dR}}(M)$ associated to a closed smooth two-form $\sigma$, sen
 cohomology class $c$ to $c \wedge [\sigma]$. -/
 def lefschetz (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (r : ℕ) :
     deRhamCohomology I M r →ₗ[ℝ] deRhamCohomology I M (r + 2) :=
-  (wedge I M r 2).flip (mk I 2 ⟨σ, SmoothTwoForm.mem_closedForms_of_isClosed hσ⟩)
+  (wedge I M r 2).flip (mk I 2 ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩)
 
 /-- Definitional formula for `deRhamCohomology.lefschetz`. -/
 theorem lefschetz_def (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (r : ℕ) :
     lefschetz σ hσ r =
-      (wedge I M r 2).flip (mk I 2 ⟨σ, SmoothTwoForm.mem_closedForms_of_isClosed hσ⟩) :=
+      (wedge I M r 2).flip (mk I 2 ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩) :=
   rfl
 
 /-- Evaluation of `deRhamCohomology.lefschetz` as exterior multiplication on the right by
@@ -244,7 +226,7 @@ $[\sigma]$. -/
 theorem lefschetz_apply (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (r : ℕ)
     (c : deRhamCohomology I M r) :
     lefschetz σ hσ r c =
-      wedge I M r 2 c (mk I 2 ⟨σ, SmoothTwoForm.mem_closedForms_of_isClosed hσ⟩) :=
+      wedge I M r 2 c (mk I 2 ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩) :=
   rfl
 
 /-- On the de Rham class of a closed $r$-form $\varphi$, `lefschetz` produces the class of
@@ -253,9 +235,10 @@ $\varphi \wedge \sigma$. -/
 theorem lefschetz_mk (σ : SmoothTwoForm I M) (hσ : σ.IsClosed) (r : ℕ)
     (φ : closedForms I M r) :
     lefschetz σ hσ r (mk I r φ) =
-      mk I (r + 2) ⟨SmoothForm.wedge φ.1 σ,
-        SmoothForm.wedge_mem_closedForms φ.2 (SmoothTwoForm.mem_closedForms_of_isClosed hσ)⟩ :=
-  wedge_mk φ ⟨σ, SmoothTwoForm.mem_closedForms_of_isClosed hσ⟩
+      mk I (r + 2) ⟨SmoothForm.wedge φ.val σ,
+        SmoothForm.wedge_mem_closedForms φ.property
+          (SmoothForm.mem_closedForms_iff_isClosed.mpr hσ)⟩ :=
+  wedge_mk φ ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.mpr hσ⟩
 
 /-- Applying the cohomological Lefschetz operator $L_{\sigma, 2k}$ to $[\sigma^{\wedge k}]$ yields
 $[\sigma^{\wedge (k + 1)}]$. -/
@@ -282,7 +265,7 @@ theorem map_lefschetz_apply (f : N → M) (hf : ContMDiff J I ∞ f)
   congr 1
   apply Subtype.ext
   rw [closedForms.coe_mpullback]
-  exact (SmoothForm.mpullback_wedge f hf φ.1 σ).trans
+  exact (SmoothForm.mpullback_wedge f hf φ.val σ).trans
     (congrArg (fun ψ ↦ SmoothForm.wedge ψ (SmoothForm.mpullback f hf σ))
       (closedForms.coe_mpullback f hf r φ).symm)
 
@@ -313,8 +296,8 @@ positive canonical oriented integral $\int_{(M, o)} \eta > 0$. -/
 theorem integralTopForm_pos_of_forall_pos [IsManifold I 1 M] [CompactSpace M] [Nonempty M]
     {k : ℕ} [NeZero k] (o : Manifold.Orientation I M (Fin k)) {η : SmoothForm I M ℝ k}
     (hη : ∀ x (c : Basis (Fin k) ℝ (TangentSpace I x)),
-      c.orientation = o.orientationAt x → 0 < η.1 x c) :
-    0 < integralTopForm o η.1 := by
+      c.orientation = o.orientationAt x → 0 < η.val x c) :
+    0 < integralTopForm o η.val := by
   obtain ⟨x₀⟩ := ‹Nonempty M›
   have hdim : finrank ℝ (TangentSpace I x₀) = k :=
     (finrank_tangentSpace x₀).trans (o.card_eq.symm.trans (Fintype.card_fin k))
@@ -327,28 +310,14 @@ theorem integralTopForm_pos_of_forall_pos [IsManifold I 1 M] [CompactSpace M] [N
     (fun x c hc ↦ (hη x c hc).le)
     ⟨x₀, b₀, hb₀, hη x₀ b₀ hb₀⟩
 
-/-- On a compact, boundaryless Hausdorff smooth manifold, the canonical oriented integral of any
-exact smooth top form of positive degree $k \ge 1$ vanishes. -/
-theorem integralTopForm_eq_zero_of_mem_exactForms [BoundarylessManifold I M] [T2Space M]
-    [IsManifold I ∞ M] [CompactSpace M] {k : ℕ} (hk : 1 ≤ k)
-    (o : Manifold.Orientation I M (Fin k)) {η : SmoothForm I M ℝ k}
-    (hη : η ∈ exactForms I M k) :
-    integralTopForm o η.1 = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  rw [exactForms_succ, LinearMap.mem_range] at hη
-  obtain ⟨ψ, rfl⟩ := hη
-  rw [mextDerivₗ_apply]
-  exact integralTopForm_mextDeriv_eq_zero o (ψ.isSmoothForm.of_le (by simp))
-    (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
-
 /-- On a compact, boundaryless Hausdorff smooth manifold, a smooth top form of positive degree
 $k \ge 1$ with nonzero canonical oriented integral is not exact. -/
 theorem notMem_exactForms_of_integralTopForm_ne_zero [BoundarylessManifold I M] [T2Space M]
-    [IsManifold I ∞ M] [CompactSpace M] {k : ℕ} (hk : 1 ≤ k)
+    [IsManifold I ∞ M] [CompactSpace M] {k : ℕ} (_hk : 1 ≤ k)
     (o : Manifold.Orientation I M (Fin k)) {η : SmoothForm I M ℝ k}
-    (hη : integralTopForm o η.1 ≠ 0) :
+    (hη : integralTopForm o η.val ≠ 0) :
     η ∉ exactForms I M k :=
-  fun hmem ↦ hη (integralTopForm_eq_zero_of_mem_exactForms hk o hmem)
+  fun hmem ↦ hη (integralTopForm_eq_zero_of_mem_exactForms o hmem)
 
 end ClosedManifoldStokes
 
@@ -367,8 +336,8 @@ $\mathrm{vol}_{\sigma, n}$ equals $\frac{1}{n!}$ times the oriented integral of
 $\sigma^{\wedge n}$. -/
 theorem integralTopForm_volumeForm_eq_inv_factorial_mul (σ : SmoothTwoForm I M) {n : ℕ}
     (o : Manifold.Orientation I M (Fin (2 * n))) :
-    integralTopForm o (σ.volumeForm n).1 =
-      (n.factorial : ℝ)⁻¹ * integralTopForm o (SmoothForm.wedgePow σ n).1 := by
+    integralTopForm o (σ.volumeForm n).val =
+      (n.factorial : ℝ)⁻¹ * integralTopForm o (SmoothForm.wedgePow σ n).val := by
   rw [volumeForm_eq_smul_wedgePow, Submodule.coe_smul, integralTopForm_smul]
 
 variable [CompactSpace M] [Nonempty M] {σ : SmoothTwoForm I M} {n : ℕ}
@@ -379,7 +348,7 @@ nondegenerate two-form $\sigma$ with respect to its canonical symplectic orienta
 $\mathcal{O}_\sigma$ is strictly positive. -/
 theorem IsNondegenerate.integralTopForm_volumeForm_pos (hσ : σ.IsNondegenerate)
     (hn : finrank ℝ E = 2 * n) (hn₀ : 1 ≤ n) :
-    0 < integralTopForm (hσ.volumeOrientation hn) (σ.volumeForm n).1 := by
+    0 < integralTopForm (hσ.volumeOrientation hn) (σ.volumeForm n).val := by
   have : NeZero (2 * n) := ⟨by omega⟩
   exact integralTopForm_pos_of_forall_pos (hσ.volumeOrientation hn)
     (fun _ c hc ↦ (hσ.orientation_eq_orientationAt_volumeOrientation_iff hn c).mp hc)
@@ -389,7 +358,7 @@ exterior power $\sigma^{\wedge n}$ of a fiberwise nondegenerate two-form $\sigma
 its canonical symplectic orientation $\mathcal{O}_\sigma$ is strictly positive. -/
 theorem IsNondegenerate.integralTopForm_wedgePow_pos (hσ : σ.IsNondegenerate)
     (hn : finrank ℝ E = 2 * n) (hn₀ : 1 ≤ n) :
-    0 < integralTopForm (hσ.volumeOrientation hn) (SmoothForm.wedgePow σ n).1 := by
+    0 < integralTopForm (hσ.volumeOrientation hn) (SmoothForm.wedgePow σ n).val := by
   have hpos := hσ.integralTopForm_volumeForm_pos hn hn₀
   rw [integralTopForm_volumeForm_eq_inv_factorial_mul] at hpos
   exact pos_of_mul_pos_right hpos (inv_nonneg.mpr (Nat.cast_nonneg _))
@@ -444,17 +413,17 @@ private theorem wedge_wedgePow_apply {E H M : Type*} [NormedAddCommGroup E] [Nor
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     (φ : SmoothForm I M ℝ 2) (k l : ℕ) (x : M)
     (v : Fin (2 * k + 2 * l) → TangentSpace I x) :
-    (SmoothForm.wedge (SmoothForm.wedgePow φ k) (SmoothForm.wedgePow φ l)).1 x v =
-      (SmoothForm.wedgePow φ (k + l)).1 x (v ∘ Fin.cast (Nat.left_distrib 2 k l)) := by
+    (SmoothForm.wedge (SmoothForm.wedgePow φ k) (SmoothForm.wedgePow φ l)).val x v =
+      (SmoothForm.wedgePow φ (k + l)).val x (v ∘ Fin.cast (Nat.left_distrib 2 k l)) := by
   rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
-  exact wedgePow_add_apply_linear (φ.1 x) k l v
+  exact wedgePow_add_apply_linear (φ.val x) k l v
 
 private theorem mem_exactForms_of_apply_eq_cast {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     {a b : ℕ} (hab : a = b) {φ : SmoothForm I M ℝ a} {ψ : SmoothForm I M ℝ b}
-    (hφψ : ∀ x (v : Fin a → TangentSpace I x), φ.1 x v = ψ.1 x (v ∘ Fin.cast hab.symm))
+    (hφψ : ∀ x (v : Fin a → TangentSpace I x), φ.val x v = ψ.val x (v ∘ Fin.cast hab.symm))
     (hφ : φ ∈ exactForms I M a) : ψ ∈ exactForms I M b := by
   subst hab
   have heq : φ = ψ := by
@@ -503,12 +472,13 @@ theorem IsSymplectic.wedgePow_notMem_exactForms (hσ : σ.IsSymplectic)
   have hprod : SmoothForm.wedge (SmoothForm.wedgePow σ k) (SmoothForm.wedgePow σ (n - k)) ∈
       exactForms I M (2 * k + 2 * (n - k)) :=
     SmoothForm.wedge_mem_exactForms_of_left_mem hexact
-      (σ.wedgePow_mem_closedForms hσ.isClosed (n - k))
+      (SmoothForm.wedgePow_mem_closedForms
+        (SmoothForm.mem_closedForms_iff_isClosed.mpr hσ.isClosed) (n - k))
   have hdeg : 2 * k + 2 * (n - k) = 2 * n := by omega
   have htop : SmoothForm.wedgePow σ n ∈ exactForms I M (2 * n) := by
     refine mem_exactForms_of_apply_eq_cast hdeg (fun x v ↦ ?_) hprod
     rw [wedge_wedgePow_apply, SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply,
-      wedgePow_cast_apply (σ.1 x) (Nat.add_sub_of_le hkn)]
+      wedgePow_cast_apply (σ.val x) (Nat.add_sub_of_le hkn)]
     congr 1
   exact hσ.wedgePow_top_notMem_exactForms hn (hk₁.trans hkn) htop
 
@@ -588,9 +558,9 @@ a smooth vector field satisfying $\mathcal{L}_X \sigma = c\,\sigma$, then $c = 0
 theorem IsSymplectic.eq_zero_of_mlieDerivForm_eq_smul (hσ : σ.IsSymplectic)
     (hn : finrank ℝ E = 2 * n) (hn₀ : 1 ≤ n)
     (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) {c : ℝ}
-    (hX : mlieDerivForm X σ.1 = c • σ.1) : c = 0 := by
+    (hX : mlieDerivForm X σ.val = c • σ.val) : c = 0 := by
   by_contra hc
-  have hd : mextDeriv (σ.interiorₗ X).1 = c • σ.1 := by
+  have hd : mextDeriv (σ.interiorₗ X).val = c • σ.val := by
     rw [coe_interiorₗ,
       ← SmoothForm.mlieDerivForm_eq_mextDeriv_interior (X.contMDiff.mdifferentiable (by simp))
         hσ.isClosed,
@@ -605,7 +575,7 @@ theorem IsSymplectic.eq_zero_of_mlieDerivForm_eq_smul (hσ : σ.IsSymplectic)
 form $\sigma$ admits no smooth Liouville vector field. -/
 theorem IsSymplectic.not_exists_smooth_isLiouvilleVectorField (hσ : σ.IsSymplectic)
     (hn : finrank ℝ E = 2 * n) (hn₀ : 1 ≤ n) :
-    ¬ ∃ Z : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯, IsLiouvilleVectorField σ.1 Z := by
+    ¬ ∃ Z : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯, IsLiouvilleVectorField σ.val Z := by
   rintro ⟨Z, hZ⟩
   rw [isLiouvilleVectorField_iff] at hZ
   have h1 : (1 : ℝ) = 0 := hσ.eq_zero_of_mlieDerivForm_eq_smul hn hn₀ Z
@@ -667,14 +637,6 @@ end EvenSpheres
 section TwoSphereWitness
 
 attribute [local instance] finrank_euclideanSpace_fin_succ_fact
-
-/-- On the unit two-sphere $S^2 \subseteq \mathbb{R}^3$ ($n = 1$), the symplectic area form is not
-exact. -/
-theorem sphereAreaForm_notMem_exactForms :
-    sphereAreaForm ∉ exactForms (𝓡 2) (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) 2 := by
-  have : Nonempty (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    (NormedSpace.sphere_nonempty.mpr zero_le_one).to_subtype
-  exact isSymplectic_sphereAreaForm.notMem_exactForms (n := 1) finrank_euclideanSpace_fin le_rfl
 
 /-- On $S^2 \subseteq \mathbb{R}^3$, the de Rham class $[\sigma_{S^2}] \in H^2_{\mathrm{dR}}(S^2)$
 of the symplectic area form is nonzero. -/

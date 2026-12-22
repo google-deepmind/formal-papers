@@ -55,6 +55,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * G. Elek and B. Szegedy, *A measure-theoretic approach to the theory of dense hypergraphs*,
   Adv. Math. 231 (2012), no. 3–4, 1731–1772.
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -236,7 +238,8 @@ private lemma measure_map_restrictEdge {k r : ℕ} (e : Finset (Fin r)) (φe : F
   refine Measure.pi_eq fun s hs ↦ ?_
   rw [Measure.map_apply (measurable_restrictEdge e φe) (MeasurableSet.univ_pi hs)]
   let emb : ProperSubIdx k ↪ BoundedSubIdx (Fin r) (k - 1) :=
-    ⟨fun T ↦ ⟨T.1.map (φe.toEmbedding.trans (Function.Embedding.subtype _)), by simpa using T.2⟩,
+    ⟨fun T ↦ ⟨T.val.map (φe.toEmbedding.trans (Function.Embedding.subtype _)),
+        by simpa using T.property⟩,
      fun _ _ h ↦ Subtype.ext (Finset.map_injective _ (Subtype.ext_iff.mp h))⟩
   let t : BoundedSubIdx (Fin r) (k - 1) → Set ℝ := fun S ↦
     if h : ∃ T : ProperSubIdx k, emb T = S then s h.choose else Set.univ
@@ -306,19 +309,21 @@ private lemma exists_limit_of_tendsto_homDensity_two_le {k : ℕ} (hk : 2 ≤ k)
     let πr := Measure.pi fun _ : BoundedSubIdx (Fin r) (k - 1) ↦ unitIntervalMeasure
     have hprod_ae :
         (fun ω : BoundedSubIdx (Fin r) (k - 1) → ℝ ↦
-            ∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) ω) =ᵐ[πr]
+            ∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) ω) =ᵐ[πr]
           fun ω ↦ ∏ e ∈ F.edges.attach,
-            Ψ (restrictEdge e.1 (e.1.orderIsoOfFin (F.edge_card e.1 e.2)).toEquiv ω) := by
+            Ψ (restrictEdge e.val
+              (e.val.orderIsoOfFin (F.edge_card e.val e.property)).toEquiv ω) := by
       have heach : ∀ e : EdgeIdx,
-          (fun ω ↦ W.edgeEval e.1 (F.edge_card e.1 e.2) ω) =ᵐ[πr]
-            fun ω ↦ Ψ (restrictEdge e.1 (e.1.orderIsoOfFin (F.edge_card e.1 e.2)).toEquiv ω) := by
+          (fun ω ↦ W.edgeEval e.val (F.edge_card e.val e.property) ω) =ᵐ[πr]
+            fun ω ↦ Ψ (restrictEdge e.val
+              (e.val.orderIsoOfFin (F.edge_card e.val e.property)).toEquiv ω) := by
         intro e
-        let φe := (e.1.orderIsoOfFin (F.edge_card e.1 e.2)).toEquiv
-        have heval : (fun ω ↦ W.edgeEval e.1 (F.edge_card e.1 e.2) ω) =
-            fun ω ↦ W (restrictEdge e.1 φe ω) :=
-          funext fun ω ↦ W.edgeEval_eq_of_equiv e.1 (F.edge_card e.1 e.2) φe ω
+        let φe := (e.val.orderIsoOfFin (F.edge_card e.val e.property)).toEquiv
+        have heval : (fun ω ↦ W.edgeEval e.val (F.edge_card e.val e.property) ω) =
+            fun ω ↦ W (restrictEdge e.val φe ω) :=
+          funext fun ω ↦ W.edgeEval_eq_of_equiv e.val (F.edge_card e.val e.property) φe ω
         rw [heval]
-        refine (ae_map_iff (measurable_restrictEdge e.1 φe).aemeasurable
+        refine (ae_map_iff (measurable_restrictEdge e.val φe).aemeasurable
           (measurableSet_eq_fun W.measurable_toFun hΨ_meas)).mp ?_
         rw [measure_map_restrictEdge]
         exact hW_ae
@@ -327,27 +332,29 @@ private lemma exists_limit_of_tendsto_homDensity_two_le {k : ℕ} (hk : 2 ≤ k)
     let μr := loebMeasure n hn r
     let Φr : LoebSpace n r → (BoundedSubIdx (Fin r) (k - 1) → ℝ) := fun x S ↦ symmUniformRV βOf S x
     have hΦr_meas : Measurable Φr := Measurable.of_eval fun S ↦
-      ((βOf #S.1 S.2.1).measurable_toRV rfl).mono (loebSub_le n r S.1) le_rfl
+      ((βOf #S.val S.property.1).measurable_toRV rfl).mono (loebSub_le n r S.val) le_rfl
     have hΦr_map : μr.map Φr = πr := symmUniformRV_joint_pi hn hk βOf hβOf r
     have hW_int : W.homDensity F =
         ∫ x : LoebSpace n r,
           ∏ e ∈ F.edges.attach,
-            Ψ (restrictEdge e.1 (e.1.orderIsoOfFin (F.edge_card e.1 e.2)).toEquiv (Φr x))
+            Ψ (restrictEdge e.val
+              (e.val.orderIsoOfFin (F.edge_card e.val e.property)).toEquiv (Φr x))
           ∂μr := by
       rw [W.homDensity_def, integral_congr_ae hprod_ae, ← hΦr_map]
       refine integral_map hΦr_meas.aemeasurable ?_
       exact (Finset.measurable_prod F.edges.attach fun e _ ↦
-        hΨ_meas.comp (measurable_restrictEdge e.1 _)).aestronglyMeasurable
+        hΨ_meas.comp (measurable_restrictEdge e.val _)).aestronglyMeasurable
     -- Step 3: Replace `Ψ ∘ restrictEdge` by conditional expectations and telescope to `ultraLim`.
     have hloeb_ae :
         (fun x : LoebSpace n r ↦
             ∏ e ∈ F.edges.attach,
-              Ψ (restrictEdge e.1 (e.1.orderIsoOfFin (F.edge_card e.1 e.2)).toEquiv (Φr x))) =ᵐ[μr]
+              Ψ (restrictEdge e.val
+                (e.val.orderIsoOfFin (F.edge_card e.val e.property)).toEquiv (Φr x))) =ᵐ[μr]
           fun x ↦ ∏ e ∈ F.edges.attach,
-            μr[(internalSet e.1 (edgeSubTuples G e.1)).indicator (1 : LoebSpace n r → ℝ) |
-              loebLower n r e.1] x := by
+            μr[(internalSet e.val (edgeSubTuples G e.val)).indicator (1 : LoebSpace n r → ℝ) |
+              loebLower n r e.val] x := by
       filter_upwards [ae_all_iff.mpr fun e : EdgeIdx ↦
-        hΨ_edge r e.1 (F.edge_card e.1 e.2)] with x hall
+        hΨ_edge r e.val (F.edge_card e.val e.property)] with x hall
       exact Finset.prod_congr rfl fun e _ ↦ hall e
     rw [hW_int, integral_congr_ae hloeb_ae, telescope_edge_condExp_prod hn G F, hlim_ultra]
 
@@ -379,7 +386,7 @@ theorem exists_subseq_tendstoGraphs {k : ℕ} (hk : 1 ≤ k) {n : ℕ → ℕ}
     ∃ (φ : ℕ → ℕ) (W : Hypergraphon k),
       StrictMono φ ∧ TendstoGraphs (fun m ↦ G (φ m)) W := by
   let Idx := Σ r : ℕ, {E : Finset (Finset (Fin r)) // ∀ e ∈ E, #e = k}
-  let FOf : (p : Idx) → UniformHypergraph k (Fin p.1) := fun p ↦ ⟨p.2.1, p.2.2⟩
+  let FOf : (p : Idx) → UniformHypergraph k (Fin p.fst) := fun p ↦ ⟨p.snd.val, p.snd.property⟩
   let seq : ℕ → Idx → Set.Icc (0 : ℝ) 1 := fun m p ↦
     ⟨((FOf p).homDensity (G m) : ℝ),
       Rat.cast_nonneg.mpr (FOf p).homDensity_nonneg,
@@ -390,10 +397,10 @@ theorem exists_subseq_tendstoGraphs {k : ℕ} (hk : 1 ≤ k) {n : ℕ → ℕ}
       ∃ c : ℝ, Tendsto (fun m ↦ ((F.homDensity (G (φ m)) : ℝ))) atTop (𝓝 c) := by
     intro r F
     let p : Idx := ⟨r, ⟨F.edges, F.edge_card⟩⟩
-    refine ⟨(lim p).1, ?_⟩
+    refine ⟨(lim p).val, ?_⟩
     have hcoord : Tendsto (fun m ↦ seq (φ m) p) atTop (𝓝 (lim p)) :=
       (continuous_apply p).tendsto lim |>.comp hφ_tend
-    exact continuous_subtype_val.tendsto (lim p) |>.comp hcoord
+    exact continuous_subtypeVal.tendsto (lim p) |>.comp hcoord
   obtain ⟨W, hW⟩ := exists_limit_of_tendsto_homDensity hk
     (fun m ↦ hn (φ m)) (hgrow.comp hφ_mono.tendsto_atTop) (fun m ↦ G (φ m)) hlim_sub
   exact ⟨φ, W, hφ_mono, hW⟩

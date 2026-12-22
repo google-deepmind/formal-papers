@@ -51,6 +51,11 @@ its half-integer specializations at `s ∈ {1/2, 3/2, 5/2}` showing sharpness of
   `Real.tendsto_neg_boseEinsteinIntegral_five_halves_atBot`,
   `Real.tendsto_three_mul_boseEinsteinIntegral_sq_div_five_atBot`: Sommerfeld's degenerate
   Fermi–Dirac asymptotic as `y → -∞`, half-integer specializations, and optimality of `3 / 5`.
+
+## References
+
+* Ruo Li, Yixiao Lu, Yanli Wang, *A highly efficient asymptotic preserving IMEX method for the
+  quantum BGK equation*, arXiv:2312.16585 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ private lemma hasSum_kernel_geometric {s w x : ℝ} (hw : |w| ≤ 1) (hx : 0 < x
     field_simp [hsub, h1, (Real.exp_pos x).ne']
   rw [← hval]
   refine hgeom.congr_fun fun n ↦ ?_
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← exp_natCast_mul]
   have hexp_eq : Real.exp (-x) * Real.exp ((n : ℝ) * -x) = Real.exp (-((n + 1 : ℝ) * x)) := by
     rw [← Real.exp_add]; congr 1; ring
   rw [← hexp_eq, pow_succ']

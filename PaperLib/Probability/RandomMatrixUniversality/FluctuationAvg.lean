@@ -602,7 +602,7 @@ private lemma card_tuples_image_eq_le (N p k : ℕ) :
   · let T := (Fin k → Fin N) × (Fin (2 * p) → Fin k)
     let φ : {I // I ∈ S} → T := fun ⟨I, hI⟩ ↦
       let hc : (Finset.univ.image I).card = k := (Finset.mem_filter.mp hI).2
-      (fun j ↦ ((Finset.univ.image I).orderIsoOfFin hc j).1,
+      (fun j ↦ ((Finset.univ.image I).orderIsoOfFin hc j).val,
         fun t ↦ ((Finset.univ.image I).orderIsoOfFin hc).symm
           ⟨I t, Finset.mem_image_of_mem I (Finset.mem_univ t)⟩)
     have hφ : Function.Injective φ := fun ⟨I₁, hI₁⟩ ⟨I₂, hI₂⟩ heq ↦ Subtype.ext (funext fun t ↦ by
@@ -860,7 +860,7 @@ private lemma fluctuation_averaging_branch_le {Ω : Type*} [MeasurableSpace Ω] 
     let D_det := 2 + z.im⁻¹ + B + ‖z‖ + (N : ℝ) * B ^ 2 / z.im
     let S := Finset.univ.image I
     let S_sing := S.filter fun r ↦ (Finset.univ.filter fun t ↦ I t = r).card = 1
-    let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.1 < p then x else star x
+    let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.val < p then x else star x
     ‖∫ ω, ∏ t : Fin (2 * p),
         σ t (flucRow H P (I t) (fun M ↦ (U t).evalCentered S_var M z) (H ω)) ∂P‖ ≤
       (4 * (2 * M₀ + 2) ^ (8 * p + 5)) ^ (2 * p) * (2 * Ψ) ^ (2 * p + S_sing.card) +
@@ -1208,7 +1208,7 @@ private lemma fluctuation_averaging_tuple_le {Ω : Type*} [MeasurableSpace Ω] {
     let D_det := 2 + z.im⁻¹ + B + ‖z‖ + (N : ℝ) * B ^ 2 / z.im
     let S := Finset.univ.image I
     let S_sing := S.filter fun r ↦ (Finset.univ.filter fun t ↦ I t = r).card = 1
-    let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.1 < p then x else star x
+    let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.val < p then x else star x
     ‖∫ ω, ∏ t : Fin (2 * p),
         σ t (flucRow H P (I t) (fun M ↦ (M - z • 1)⁻¹ (I t) (I t)) (H ω)) ∂P‖ ≤
       (8 * (p : ℝ) + 6) ^ (4 * p ^ 2) *
@@ -1357,7 +1357,7 @@ theorem fluctuation_averaging_Q_moment_offDiag {Ω : Type*} [MeasurableSpace Ω]
   have hH_m : Measurable H := Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ hmeas a b
   have hins_herm := isHermitian_insertRowCol_zeroRowsCols hherm
   let q : Fin N → Ω → ℂ := fun i ω ↦ flucRow H P i (fun M ↦ (M - z • 1)⁻¹ i i) (H ω)
-  let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.1 < p then x else star x
+  let σ : Fin (2 * p) → ℂ → ℂ := fun t x ↦ if t.val < p then x else star x
   have hpow_eq (ω : Ω) : ‖((N : ℂ)⁻¹) * ∑ i : Fin N, q i ω‖ ^ (2 * p) =
       ((N : ℝ) ^ (2 * p))⁻¹ *
         (∑ I : Fin (2 * p) → Fin N, ∏ t : Fin (2 * p), σ t (q (I t) ω)).re := by
@@ -1370,19 +1370,19 @@ theorem fluctuation_averaging_Q_moment_offDiag {Ω : Type*} [MeasurableSpace Ω]
         ∑ I : Fin (2 * p) → Fin N, ∏ t : Fin (2 * p), σ t (q (I t) ω) := by
       rw [← Fintype.prod_sum fun t i ↦ σ t (q i ω),
         show (Finset.univ : Finset (Fin (2 * p))) =
-          (Finset.univ.filter fun t : Fin (2 * p) ↦ t.1 < p) ∪
-          (Finset.univ.filter fun t : Fin (2 * p) ↦ ¬ t.1 < p) by ext t; simp; omega,
+          (Finset.univ.filter fun t : Fin (2 * p) ↦ t.val < p) ∪
+          (Finset.univ.filter fun t : Fin (2 * p) ↦ ¬ t.val < p) by ext t; simp; omega,
         Finset.prod_union (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1)]
-      have hc1 : (Finset.univ.filter fun t : Fin (2 * p) ↦ t.1 < p).card = p := by
-        rw [show (Finset.univ.filter fun t : Fin (2 * p) ↦ t.1 < p) =
+      have hc1 : (Finset.univ.filter fun t : Fin (2 * p) ↦ t.val < p).card = p := by
+        rw [show (Finset.univ.filter fun t : Fin (2 * p) ↦ t.val < p) =
             Finset.univ.image (Fin.castLE (by omega : p ≤ 2 * p)) by
           ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-          exact ⟨fun ht ↦ ⟨⟨t.1, ht⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩,
+          exact ⟨fun ht ↦ ⟨⟨t.val, ht⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩,
           Finset.card_image_of_injective _ (Fin.castLE_injective _), Finset.card_univ,
           Fintype.card_fin]
-      have hc2 : (Finset.univ.filter fun t : Fin (2 * p) ↦ ¬ t.1 < p).card = p := by
+      have hc2 : (Finset.univ.filter fun t : Fin (2 * p) ↦ ¬ t.val < p).card = p := by
         have := Finset.card_filter_add_card_filter_not
-          (s := (Finset.univ : Finset (Fin (2 * p)))) (p := fun t : Fin (2 * p) ↦ t.1 < p)
+          (s := (Finset.univ : Finset (Fin (2 * p)))) (p := fun t : Fin (2 * p) ↦ t.val < p)
         rw [hc1, Finset.card_univ, Fintype.card_fin] at this; omega
       rw [Finset.prod_congr (g := fun _ ↦ s) rfl fun t ht ↦ by
           simp only [Finset.mem_filter] at ht; simp only [σ, ht.2, ite_true, s],

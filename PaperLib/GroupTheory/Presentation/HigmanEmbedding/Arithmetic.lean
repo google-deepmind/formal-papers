@@ -7,7 +7,13 @@ import PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic
 import PaperLib.GroupTheory.Presentation.FinitelyPresented.Extension
 import Mathlib.GroupTheory.FreeGroup.Reduce
 import Mathlib.NumberTheory.SumFourSquares
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Arithmetic of Benign Sets and Partial-Automorphism Closure for Higman's Embedding Theorem
@@ -30,6 +36,11 @@ partial-automorphism closure theorem used to encode recursive enumerability into
 * `HigmanEmbedding.partialAutClosure`, `isBenign_partialAutClosure`.
 * `HigmanEmbedding.conjSubgroup_nonneg_one_ne_bot`, `conjSubgroup_nonneg_one_ne_top`,
   `exists_nontrivial_isBenignSet`.
+
+## References
+
+* Igor Dolinka, Robert D. Gray, *Prefix monoids of groups and right units of special inverse
+  monoids*, arXiv:2304.08084 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -937,7 +948,7 @@ private lemma isBenignSet_sq_coords {m : ℕ} (i j : Fin m) (hij : i ≠ j) :
   have hσ0 : σ i0 = i := by
     change Equiv.swap (σ₁ i1) j (σ₁ i0) = i; have h1 : σ₁ i0 = i := Equiv.swap_apply_left i0 i
     rw [h1]; refine Equiv.swap_apply_of_ne_of_ne (fun hEq ↦ ?_) hij
-    exact (show i0.1 ≠ i1.1 by simp [i0, i1]) (congrArg Fin.val (σ₁.injective (h1.trans hEq)))
+    exact (show i0.val ≠ i1.val by simp [i0, i1]) (congrArg Fin.val (σ₁.injective (h1.trans hEq)))
   have hσ1 : σ i1 = j := Equiv.swap_apply_left (σ₁ i1) j
   rw [show {v : Fin (2 + k) → ℤ | v j = v i * v i} =
       permAddEquiv σ ⁻¹' {v : Fin (2 + k) → ℤ | v i1 = v i0 * v i0} by

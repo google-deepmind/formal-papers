@@ -24,6 +24,11 @@ the Ulam metric and the sharp length-$n$ impossibility theorem.
   `UlamString.ulamDist_ofBinaryVec_eq_two_mul_hammingDist`,
   `UlamString.not_exists_length_n_scale_two_editDist_hammingDist`: factor-$2$ Ulam embeddings of
   Hamming spaces and permutations, together with the length-$n$ impossibility theorem.
+
+## References
+
+* Pat Devlin, Leo Douhovnikoff, *Diametric problem for permutations with the Ulam metric
+  (optimal anticodes)*, arXiv:2403.02276 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

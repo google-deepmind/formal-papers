@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Hahn
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -52,6 +53,11 @@ Chapter III–IV):
 * `MeasureTheory.Lp.norm_bochnerDualPairing_le`
 * `MeasureTheory.exists_stronglyMeasurable_radonNikodym_of_le`
 * `MeasureTheory.Lp.exists_bochnerDual_eq_of_isReflexive`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -65,20 +71,21 @@ section Helpers
 
 private lemma exists_nat_strongRec_seq {α : Type*} (P : ∀ n : ℕ, (Fin n → α) → α → Prop)
     (hstep : ∀ (n : ℕ) (prev : Fin n → α),
-      (∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ prev ⟨j.1, lt_trans j.2 i.2⟩) (prev i)) →
+      (∀ i : Fin n, P i.val (fun j : Fin i.val ↦ prev ⟨j.val, lt_trans j.isLt i.isLt⟩) (prev i)) →
       ∃ a : α, P n prev a) :
-    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.1) (u n) := by
+    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.val) (u n) := by
   classical
   let a₀ : α := Classical.choose (hstep 0 Fin.elim0 fun i ↦ Fin.elim0 i)
   let u : ℕ → α := Nat.strongRec fun n ih ↦
-    if h : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ ih j.1 (lt_trans j.2 i.2)) (ih i.1 i.2) then
-      Classical.choose (hstep n (fun i : Fin n ↦ ih i.1 i.2) h)
+    if h : ∀ i : Fin n,
+      P i.val (fun j : Fin i.val ↦ ih j.val (lt_trans j.isLt i.isLt)) (ih i.val i.isLt) then
+      Classical.choose (hstep n (fun i : Fin n ↦ ih i.val i.isLt) h)
     else a₀
   refine ⟨u, fun n ↦ Nat.strong_induction_on n fun n ih ↦ ?_⟩
-  have hp : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ u j.1) (u i.1) := fun i ↦ ih i.1 i.2
-  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.1) hp) := by
+  have hp : ∀ i : Fin n, P i.val (fun j : Fin i.val ↦ u j.val) (u i.val) := fun i ↦ ih i.val i.isLt
+  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.val) hp) := by
     unfold u; rw [Nat.strongRec_eq]; exact dite_eq_left hp
-  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.1) hp)
+  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.val) hp)
 
 private lemma dist_eq_norm_sub {Z : Type*} [NormedAddCommGroup Z] (x y : Z) :
     dist x y = ‖x - y‖ := by
@@ -274,7 +281,7 @@ private lemma isSeparable_closure_convexHull_of_countable {Z : Type*} [NormedAdd
     TopologicalSpace.IsSeparable (closure (convexHull ℝ D)) := by
   refine TopologicalSpace.IsSeparable.closure ?_
   have : Countable D := hD.to_subtype
-  let Q : Set Z := ⋃ (s : Finset D) (q : s → ℚ), {∑ i : s, (q i : ℝ) • (i.1.1 : Z)}
+  let Q : Set Z := ⋃ (s : Finset D) (q : s → ℚ), {∑ i : s, (q i : ℝ) • (i.val.val : Z)}
   refine ⟨Q, Set.countable_iUnion fun _ ↦ Set.countable_iUnion fun _ ↦ Set.countable_singleton _,
     fun x hx ↦ ?_⟩
   rw [Metric.mem_closure_iff]; intro ε hε
@@ -282,37 +289,37 @@ private lemma isSeparable_closure_convexHull_of_countable {Z : Type*} [NormedAdd
   classical
   let s : Finset D := Finset.univ.image fun i : ι ↦ (⟨z i, hz_mem i⟩ : D)
   let w' : D → ℝ := fun d ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ (⟨z i, hz_mem i⟩ : D) = d), w i
-  have h_sum_eq : ∑ i : ι, w i • z i = ∑ d ∈ s, w' d • (d.1 : Z) := by
+  have h_sum_eq : ∑ i : ι, w i • z i = ∑ d ∈ s, w' d • (d.val : Z) := by
     rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := s)
       (g := fun i : ι ↦ (⟨z i, hz_mem i⟩ : D))
       (fun i _ ↦ Finset.mem_image_of_mem _ (Finset.mem_univ i)) (fun i ↦ w i • z i)]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     dsimp [w']; rw [Finset.sum_smul]
     exact Finset.sum_congr rfl fun i hi ↦ by
-      have hd : z i = d.1 := congrArg Subtype.val (Finset.mem_filter.mp hi).2; rw [hd]
+      have hd : z i = d.val := congrArg Subtype.val (Finset.mem_filter.mp hi).2; rw [hd]
   rw [h_sum_eq]
-  let M : ℝ := (∑ d ∈ s, ‖(d.1 : Z)‖) + 1
+  let M : ℝ := (∑ d ∈ s, ‖(d.val : Z)‖) + 1
   have hM_pos : 0 < M :=
     add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) zero_lt_one
   let δ : ℝ := ε / ((s.card + 1 : ℝ) * M)
   have hδ_pos : 0 < δ := div_pos hε (by positivity)
-  choose q hq_lt using fun d : s ↦ exists_rat_btwn (sub_lt_self (w' d.1) hδ_pos)
-  refine ⟨∑ i : s, (q i : ℝ) • (i.1.1 : Z),
+  choose q hq_lt using fun d : s ↦ exists_rat_btwn (sub_lt_self (w' d.val) hδ_pos)
+  refine ⟨∑ i : s, (q i : ℝ) • (i.val.val : Z),
     Set.mem_iUnion.mpr ⟨s, Set.mem_iUnion.mpr ⟨q, rfl⟩⟩, ?_⟩
-  have h_lhs : ∑ d ∈ s, w' d • (d.1 : Z) = ∑ i : s, w' i.1 • (i.1.1 : Z) :=
-    (Finset.sum_coe_sort s (fun d : D ↦ w' d • (d.1 : Z))).symm
+  have h_lhs : ∑ d ∈ s, w' d • (d.val : Z) = ∑ i : s, w' i.val • (i.val.val : Z) :=
+    (Finset.sum_coe_sort s (fun d : D ↦ w' d • (d.val : Z))).symm
   rw [dist_eq_norm_sub, h_lhs, ← Finset.sum_sub_distrib]
-  calc ‖∑ i : s, (w' i.1 • (i.1.1 : Z) - (q i : ℝ) • (i.1.1 : Z))‖
-    _ ≤ ∑ i : s, ‖(w' i.1 - (q i : ℝ)) • (i.1.1 : Z)‖ := by
+  calc ‖∑ i : s, (w' i.val • (i.val.val : Z) - (q i : ℝ) • (i.val.val : Z))‖
+    _ ≤ ∑ i : s, ‖(w' i.val - (q i : ℝ)) • (i.val.val : Z)‖ := by
         simpa only [sub_smul] using norm_sum_le Finset.univ _
-    _ = ∑ i : s, |w' i.1 - (q i : ℝ)| * ‖(i.1.1 : Z)‖ := by
+    _ = ∑ i : s, |w' i.val - (q i : ℝ)| * ‖(i.val.val : Z)‖ := by
         simp_rw [norm_smul, Real.norm_eq_abs]
     _ ≤ ∑ _i : s, δ * M := Finset.sum_le_sum fun i _ ↦ by
-        have h1 : |w' i.1 - (q i : ℝ)| ≤ δ :=
+        have h1 : |w' i.val - (q i : ℝ)| ≤ δ :=
           abs_le.mpr ⟨by linarith [(hq_lt i).2], by linarith [(hq_lt i).1]⟩
-        have h2 : ‖(i.1.1 : Z)‖ ≤ M := by
-          have := Finset.single_le_sum (s := s) (f := fun d' : D ↦ ‖(d'.1 : Z)‖)
-            (fun _ _ ↦ norm_nonneg _) i.2
+        have h2 : ‖(i.val.val : Z)‖ ≤ M := by
+          have := Finset.single_le_sum (s := s) (f := fun d' : D ↦ ‖(d'.val : Z)‖)
+            (fun _ _ ↦ norm_nonneg _) i.property
           linarith
         exact mul_le_mul h1 h2 (norm_nonneg _) hδ_pos.le
     _ = ε * ((s.card : ℝ) / (s.card + 1 : ℝ)) := by simp [δ]; field_simp
@@ -486,13 +493,15 @@ private lemma exists_slice_diam_le_of_isReflexive {Z : Type*} [NormedAddCommGrou
   have : Nonempty W := hW_ne.to_subtype
   obtain ⟨k₀, h_int_ne⟩ := nonempty_interior_of_iUnion_of_closed
     (f := fun k ↦ ((↑) : W → WeakSpace ℝ Z) ⁻¹' B k)
-    (fun k ↦ (hB_comp k).isClosed.preimage continuous_subtype_val)
-    (Set.eq_univ_iff_forall.mpr fun w ↦ Set.mem_iUnion.mpr (by simpa using hW₀_cover (hW_sub w.2)))
+    (fun k ↦ (hB_comp k).isClosed.preimage continuous_subtypeVal)
+    (Set.eq_univ_iff_forall.mpr fun w ↦
+      Set.mem_iUnion.mpr (by
+        simpa using hW₀_cover (hW_sub w.property)))
   rcases h_int_ne with ⟨w₀, hw₀_int⟩
   rw [mem_interior_iff_mem_nhds, nhds_induced] at hw₀_int
   rcases hw₀_int with ⟨U, hU_nhds, hU_sub⟩
   rcases mem_nhds_iff.mp hU_nhds with ⟨V, hVU, hV_open, hw₀V⟩
-  obtain ⟨e₀, he₀V, he₀E⟩ : (V ∩ E₀).Nonempty := mem_closure_iff.mp w₀.2 V hV_open hw₀V
+  obtain ⟨e₀, he₀V, he₀E⟩ : (V ∩ E₀).Nonempty := mem_closure_iff.mp w₀.property V hV_open hw₀V
   have hEV_sub : E₀ ∩ V ⊆ B k₀ := fun e ⟨heE, heV⟩ ↦
     @hU_sub ⟨e, subset_closure heE⟩ (hVU heV)
   let S₁ : Set (WeakSpace ℝ Z) := E₀ \ V
@@ -558,7 +567,7 @@ private lemma exists_slice_diam_le_of_isReflexive {Z : Type*} [NormedAddCommGrou
       · exact Set.mem_union_left _ (subset_closure (subset_convexHull ℝ S₁ ⟨heE, heV⟩))
     have h_eval_cont : ∀ φ : StrongDual ℝ Z,
         Continuous fun v : WeakSpace ℝ Z ↦ φ ((toWeakSpace ℝ Z).symm v) :=
-      fun φ ↦ WeakBilin.eval_continuous (topDualPairing ℝ Z).flip φ
+      fun φ ↦ LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ Z).flip) φ
     have he₀_not_C₁ : e₀ ∉ C₁ := by
       intro he₀_C₁
       have he₀_ext_C₁ : e₀ ∈ C₁.extremePoints ℝ :=
@@ -570,7 +579,7 @@ private lemma exists_slice_diam_le_of_isReflexive {Z : Type*} [NormedAddCommGrou
       have he₀_not_T : e₀ ∉ T := fun he₀T ↦
         (hV_open.isClosed_compl.closure_subset_iff.mpr (fun _ (h : _ ∈ E₀ \ V) ↦ h.2) he₀T) he₀V
       have hex_piece : ∀ t : T, ∃ (U_t K_t : Set (WeakSpace ℝ Z)),
-          IsOpen U_t ∧ t.1 ∈ U_t ∧ IsCompact K_t ∧ Convex ℝ K_t ∧
+          IsOpen U_t ∧ t.val ∈ U_t ∧ IsCompact K_t ∧ Convex ℝ K_t ∧
           K_t.Nonempty ∧ K_t ⊆ C₁ ∧ C₁ ∩ U_t ⊆ K_t ∧ e₀ ∉ K_t := by
         rintro ⟨t, htT⟩
         let d_t : Z := (toWeakSpace ℝ Z).symm t - z₀
@@ -610,7 +619,7 @@ private lemma exists_slice_diam_le_of_isReflexive {Z : Type*} [NormedAddCommGrou
         · exact ⟨t, hT_sub htT, by simp [f_t, hδ_pos.le]⟩
         · exact fun v ⟨hv1, hv2⟩ ↦ ⟨hv1, (le_of_lt hv2 : |f_t v - f_t t| ≤ δ_t)⟩
         · rintro ⟨_, he₀_le⟩
-          simp only [Set.mem_ofPred_eq, f_t, LinearMap.coe_comp, LinearEquiv.coe_coe,
+          simp only [Set.mem_ofPred_eq, f_t, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
             Function.comp_apply, ContinuousLinearMap.coe_coe] at he₀_le
           have h_eq : Λ ((toWeakSpace ℝ Z).symm e₀) - Λ ((toWeakSpace ℝ Z).symm t) = -Λ d_t := by
             have hsub : (toWeakSpace ℝ Z).symm e₀ - (toWeakSpace ℝ Z).symm t = -d_t := by
@@ -1004,17 +1013,17 @@ theorem exists_stronglyMeasurable_radonNikodym_of_le
       (ENNReal.summable_toReal
         (by rw [← measure_iUnion hE_disj hE_meas]; exact measure_ne_top μ _)).tendsto_atTop_zero
     have h_le_all : ∀ n, (μ E_star).toReal / 2 ≤ (μ (E_seq n)).toReal := fun n ↦ by
-      let R_n := univ \ ⋃ i : Fin n, E_seq i.1
+      let R_n := univ \ ⋃ i : Fin n, E_seq i.val
       have hE_star_Rn : E_star ⊆ R_n := hE_star_sub.trans fun ω hω ↦
         ⟨trivial, fun hmem ↦ by
-          rcases mem_iUnion.mp hmem with ⟨i, hωi⟩; exact hω.2 (mem_iUnion.mpr ⟨i.1, hωi⟩)⟩
+          rcases mem_iUnion.mp hmem with ⟨i, hωi⟩; exact hω.2 (mem_iUnion.mpr ⟨i.val, hωi⟩)⟩
       have hS_bdd : BddAbove {r | ∃ F ⊆ R_n, Good ε F ∧ (μ F).toReal = r} := ⟨(μ univ).toReal, by
         rintro _ ⟨F, _, _, rfl⟩
         exact ENNReal.toReal_mono (measure_ne_top μ univ) (measure_mono (subset_univ F))⟩
       exact (div_le_div_of_nonneg_right
         (le_csSup hS_bdd ⟨E_star, hE_star_Rn, hE_star_good, rfl⟩) zero_le_two).trans
         ((hE_spec n).2.2.2 R_n rfl
-          (MeasurableSet.univ.diff (MeasurableSet.iUnion fun i ↦ hE_meas i.1))
+          (MeasurableSet.univ.diff (MeasurableSet.iUnion fun i ↦ hE_meas i.val))
           (hE_star_good.2.1.trans_le (measure_mono hE_star_Rn)))
     have h_star_pos : 0 < (μ E_star).toReal / 2 :=
       half_pos (ENNReal.toReal_pos hE_star_good.2.1.ne' (measure_ne_top μ E_star))

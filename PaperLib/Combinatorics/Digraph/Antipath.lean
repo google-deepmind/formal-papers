@@ -38,6 +38,11 @@ oriented path conjecture equivalences
   `Digraph.steinOrientedPathConjecture_iff_two_mul_minSemidegree`,
   `Digraph.steinPseudoSemidegreeAntipathConjecture_iff_two_mul_sub_one`,
   `Digraph.containsAntipath_one_of_one_le_minPseudoSemidegree`
+
+## References
+
+* Yuping Gao, Allan Lo, *Long antipaths in oriented graphs*, arXiv:2607.24738 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -150,11 +150,11 @@ section FirstStepDecomp
 def headZeroEquiv (m : ℕ) :
     { p : LukasiewiczPath (m + 1) // p.steps 0 = 0 } ≃ LukasiewiczPath m where
   toFun p :=
-    have hp1 : p.1.prefixHeight 1 = 0 := by
-      have h := p.1.intCast_prefixHeight_succ (Nat.succ_pos m)
-      change (p.1.prefixHeight 1 : ℤ) = (p.1.prefixHeight 0 : ℤ) + p.1.steps 0 at h
-      rw [prefixHeight_zero, Nat.cast_zero, zero_add, p.2] at h; omega
-    (p.1.drop 1 (Nat.succ_le_succ (Nat.zero_le m)) hp1).cast (by omega)
+    have hp1 : p.val.prefixHeight 1 = 0 := by
+      have h := p.val.intCast_prefixHeight_succ (Nat.succ_pos m)
+      change (p.val.prefixHeight 1 : ℤ) = (p.val.prefixHeight 0 : ℤ) + p.val.steps 0 at h
+      rw [prefixHeight_zero, Nat.cast_zero, zero_add, p.property] at h; omega
+    (p.val.drop 1 (Nat.succ_le_succ (Nat.zero_le m)) hp1).cast (by omega)
   invFun q :=
     ⟨(horizOne.append q).cast (Nat.add_comm 1 m), by
       rw [cast_steps,
@@ -165,124 +165,125 @@ def headZeroEquiv (m : ℕ) :
     rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
     · rw [cast_steps, show i.cast (Nat.add_comm 1 m).symm = Fin.castAdd m 0 from
         Fin.ext (by simp [hi0]), steps_append_castAdd, horizOne_steps,
-        show i = 0 from Fin.ext hi0, p.2]
+        show i = 0 from Fin.ext hi0, p.property]
     · rw [cast_steps, show i.cast (Nat.add_comm 1 m).symm =
-        Fin.natAdd 1 ⟨i.1 - 1, by omega⟩ from Fin.ext (by simp; omega),
+        Fin.natAdd 1 ⟨i.val - 1, by omega⟩ from Fin.ext (by simp; omega),
         steps_append_natAdd, cast_steps, steps_drop]
       congr 1; ext; simp; omega
   right_inv q := by
     ext i
     rw [cast_steps, steps_drop, cast_steps,
-      show (⟨1 + (i.cast _).1, _⟩ : Fin (m + 1)).cast (Nat.add_comm 1 m).symm =
+      show (⟨1 + (i.cast _).val, _⟩ : Fin (m + 1)).cast (Nat.add_comm 1 m).symm =
         Fin.natAdd 1 i from Fin.ext (by simp)]
     exact steps_append_natAdd horizOne q i
 
 private theorem sum_ite_lt_succ {n t : ℕ} (ht : t < n) (g : Fin n → ℤ) :
-    (∑ i : Fin n, if i.1 < t + 1 then g i else 0) =
-      (∑ i : Fin n, if i.1 < t then g i else 0) + g ⟨t, ht⟩ := by
+    (∑ i : Fin n, if i.val < t + 1 then g i else 0) =
+      (∑ i : Fin n, if i.val < t then g i else 0) + g ⟨t, ht⟩ := by
   have hsingle : g ⟨t, ht⟩ = ∑ i : Fin n, if i = ⟨t, ht⟩ then g i else 0 := by simp
   conv_rhs => rw [hsingle]
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rcases lt_trichotomy i.1 t with h1 | h2 | h3
-  · simp [h1, show i.1 < t + 1 by omega, Fin.ext_iff, Nat.ne_of_lt h1]
+  rcases lt_trichotomy i.val t with h1 | h2 | h3
+  · simp [h1, show i.val < t + 1 by omega, Fin.ext_iff, Nat.ne_of_lt h1]
   · simp [h2, Fin.ext_iff]
-  · simp [show ¬i.1 < t by omega, show ¬i.1 < t + 1 by omega, Fin.ext_iff, Nat.ne_of_gt h3]
+  · simp [show ¬i.val < t by omega, show ¬i.val < t + 1 by omega, Fin.ext_iff, Nat.ne_of_gt h3]
 
-private def assembleSteps (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.1)
-    (q₂ : LukasiewiczPath (m - r.1)) (i : Fin (m + 1)) : ℤ :=
-  if h0 : i.1 = 0 then (k + 1 : ℤ)
-  else if h1 : i.1 ≤ r.1 then q₁.steps ⟨i.1 - 1, by omega⟩
-  else if h2 : i.1 = r.1 + 1 then -1
-  else q₂.steps ⟨i.1 - (r.1 + 1), by omega⟩
+private def assembleSteps (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.val)
+    (q₂ : LukasiewiczPath (m - r.val)) (i : Fin (m + 1)) : ℤ :=
+  if h0 : i.val = 0 then (k + 1 : ℤ)
+  else if h1 : i.val ≤ r.val then q₁.steps ⟨i.val - 1, by omega⟩
+  else if h2 : i.val = r.val + 1 then -1
+  else q₂.steps ⟨i.val - (r.val + 1), by omega⟩
 
-private theorem sum_assembleSteps_left (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.1)
-    (q₂ : LukasiewiczPath (m - r.1)) {u : ℕ} (hu : u ≤ r.1) :
-    (∑ i : Fin (m + 1), if i.1 < u + 1 then assembleSteps k r q₁ q₂ i else 0) =
+private theorem sum_assembleSteps_left (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.val)
+    (q₂ : LukasiewiczPath (m - r.val)) {u : ℕ} (hu : u ≤ r.val) :
+    (∑ i : Fin (m + 1), if i.val < u + 1 then assembleSteps k r q₁ q₂ i else 0) =
       (k + 1 : ℤ) + (q₁.prefixHeight u : ℤ) := by
   induction u with
   | zero =>
     rw [sum_ite_lt_succ (Nat.succ_pos m)]; simp [assembleSteps]
   | succ u ih =>
     rw [sum_ite_lt_succ (by have := r.isLt; omega), ih (by omega),
-      q₁.intCast_prefixHeight_succ (by omega : u < r.1)]
+      q₁.intCast_prefixHeight_succ (by omega : u < r.val)]
     simp only [assembleSteps, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte, hu,
       Nat.add_sub_cancel]; ring
 
-private theorem sum_assembleSteps_right (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.1)
-    (q₂ : LukasiewiczPath (m - r.1)) (hq₂ : q₂.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ))
-    {v : ℕ} (hv : v ≤ m - 1 - r.1) :
-    (∑ i : Fin (m + 1), if i.1 < r.1 + 2 + v then assembleSteps k r q₁ q₂ i else 0) =
+private theorem sum_assembleSteps_right (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.val)
+    (q₂ : LukasiewiczPath (m - r.val)) (hq₂ : q₂.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ))
+    {v : ℕ} (hv : v ≤ m - 1 - r.val) :
+    (∑ i : Fin (m + 1), if i.val < r.val + 2 + v then assembleSteps k r q₁ q₂ i else 0) =
       (q₂.prefixHeight (v + 1) : ℤ) := by
   induction v with
   | zero =>
     have hq₂1 := q₂.intCast_prefixHeight_succ (k := 0) (by have := r.isLt; omega)
     rw [prefixHeight_zero, Nat.cast_zero, zero_add, hq₂] at hq₂1
-    change (∑ i : Fin (m + 1), if i.1 < (r.1 + 1) + 1 then assembleSteps k r q₁ q₂ i else 0) =
+    change (∑ i : Fin (m + 1), if i.val < (r.val + 1) + 1 then assembleSteps k r q₁ q₂ i else 0) =
       (q₂.prefixHeight 1 : ℤ)
     rw [sum_ite_lt_succ (by have := r.isLt; omega), sum_assembleSteps_left k r q₁ q₂ le_rfl,
       q₁.prefixHeight_self, Nat.cast_zero, add_zero, hq₂1]
     simp [assembleSteps]
   | succ v ih =>
     change (∑ i : Fin (m + 1),
-        if i.1 < (r.1 + 2 + v) + 1 then assembleSteps k r q₁ q₂ i else 0) = _
+        if i.val < (r.val + 2 + v) + 1 then assembleSteps k r q₁ q₂ i else 0) = _
     rw [sum_ite_lt_succ (by have := r.isLt; omega), ih (by omega),
       q₂.intCast_prefixHeight_succ (k := v + 1) (by have := r.isLt; omega)]
-    simp only [assembleSteps, show r.1 + 2 + v ≠ 0 by omega, ↓reduceDIte,
-      show ¬r.1 + 2 + v ≤ r.1 by omega, show r.1 + 2 + v ≠ r.1 + 1 by omega]
+    simp only [assembleSteps, show r.val + 2 + v ≠ 0 by omega, ↓reduceDIte,
+      show ¬r.val + 2 + v ≤ r.val by omega, show r.val + 2 + v ≠ r.val + 1 by omega]
     congr 2; ext; dsimp; omega
 
-private def assembleHeadSucc (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.1)
-    (q₂ : { q : LukasiewiczPath (m - r.1) //
+private def assembleHeadSucc (k : ℕ) {m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.val)
+    (q₂ : { q : LukasiewiczPath (m - r.val) //
       q.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ) }) :
     { p : LukasiewiczPath (m + 1) // p.steps 0 = (k + 1 : ℤ) } :=
-  ⟨{ steps := assembleSteps k r q₁ q₂.1
+  ⟨{ steps := assembleSteps k r q₁ q₂.val
      step_ge i := by
        simp only [assembleSteps]
-       split_ifs <;> [omega; exact q₁.step_ge _; omega; exact q₂.1.step_ge _]
+       split_ifs <;> [omega; exact q₁.step_ge _; omega; exact q₂.val.step_ge _]
      prefix_nonneg t ht := by
        rcases Nat.eq_zero_or_pos t with rfl | htpos
        · simp
-       · by_cases hle : t ≤ r.1 + 1
-         · have h := sum_assembleSteps_left k r q₁ q₂.1 (u := t - 1) (by omega)
+       · by_cases hle : t ≤ r.val + 1
+         · have h := sum_assembleSteps_left k r q₁ q₂.val (u := t - 1) (by omega)
            rw [show t - 1 + 1 = t by omega] at h; rw [h]; omega
-         · have h := sum_assembleSteps_right k r q₁ q₂.1 q₂.2 (v := t - (r.1 + 2)) (by omega)
-           rw [show r.1 + 2 + (t - (r.1 + 2)) = t by omega] at h; rw [h]; omega
+         · have h := sum_assembleSteps_right k r q₁ q₂.val q₂.property (v :=
+             t - (r.val + 2)) (by omega)
+           rw [show r.val + 2 + (t - (r.val + 2)) = t by omega] at h; rw [h]; omega
      final_zero := by
-       have hall : (∑ i : Fin (m + 1), assembleSteps k r q₁ q₂.1 i) =
-           ∑ i : Fin (m + 1), if i.1 < m + 1 then assembleSteps k r q₁ q₂.1 i else 0 :=
+       have hall : (∑ i : Fin (m + 1), assembleSteps k r q₁ q₂.val i) =
+           ∑ i : Fin (m + 1), if i.val < m + 1 then assembleSteps k r q₁ q₂.val i else 0 :=
          Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
-       have hs := sum_assembleSteps_right k r q₁ q₂.1 q₂.2 (v := m - 1 - r.1) le_rfl
-       rw [show r.1 + 2 + (m - 1 - r.1) = m + 1 by have := r.isLt; omega,
-         show m - 1 - r.1 + 1 = m - r.1 by have := r.isLt; omega,
-         q₂.1.prefixHeight_self] at hs
+       have hs := sum_assembleSteps_right k r q₁ q₂.val q₂.property (v := m - 1 - r.val) le_rfl
+       rw [show r.val + 2 + (m - 1 - r.val) = m + 1 by have := r.isLt; omega,
+         show m - 1 - r.val + 1 = m - r.val by have := r.isLt; omega,
+         q₂.val.prefixHeight_self] at hs
        exact hall.trans hs },
    by simp [assembleSteps]⟩
 
 private noncomputable def firstDropIdx (k : ℕ) {m : ℕ} (hm : 0 < m)
     (p : LukasiewiczPath (m + 1)) : Fin m :=
-  (Finset.univ.filter fun r : Fin m ↦ p.prefixHeight (r.1 + 2) ≤ k).min'
+  (Finset.univ.filter fun r : Fin m ↦ p.prefixHeight (r.val + 2) ≤ k).min'
     ⟨⟨m - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       by rw [show m - 1 + 2 = m + 1 by omega, p.prefixHeight_self]; exact Nat.zero_le k⟩⟩
 
 private theorem firstDropIdx_spec (k : ℕ) {m : ℕ} (hm : 0 < m) (p : LukasiewiczPath (m + 1)) :
-    p.prefixHeight ((firstDropIdx k hm p).1 + 2) ≤ k :=
+    p.prefixHeight ((firstDropIdx k hm p).val + 2) ≤ k :=
   (Finset.mem_filter.mp (Finset.min'_mem
-    (Finset.univ.filter fun r : Fin m ↦ p.prefixHeight (r.1 + 2) ≤ k) _)).2
+    (Finset.univ.filter fun r : Fin m ↦ p.prefixHeight (r.val + 2) ≤ k) _)).2
 
 private theorem firstDropIdx_le (k : ℕ) {m : ℕ} (hm : 0 < m) (p : LukasiewiczPath (m + 1))
-    {j : Fin m} (hj : p.prefixHeight (j.1 + 2) ≤ k) : firstDropIdx k hm p ≤ j :=
+    {j : Fin m} (hj : p.prefixHeight (j.val + 2) ≤ k) : firstDropIdx k hm p ≤ j :=
   Finset.min'_le _ j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
 
 private theorem prefixHeight_ge_before_firstDropIdx (k : ℕ) {m : ℕ} (hm : 0 < m)
     (p : LukasiewiczPath (m + 1)) (hp0 : p.steps 0 = (k + 1 : ℤ)) {t : ℕ} (ht1 : 1 ≤ t)
-    (ht2 : t ≤ (firstDropIdx k hm p).1 + 1) : k + 1 ≤ p.prefixHeight t := by
+    (ht2 : t ≤ (firstDropIdx k hm p).val + 1) : k + 1 ≤ p.prefixHeight t := by
   rcases eq_or_lt_of_le ht1 with rfl | htgt
   · have h1 := p.intCast_prefixHeight_succ (Nat.succ_pos m)
     change (p.prefixHeight 1 : ℤ) = (p.prefixHeight 0 : ℤ) + p.steps 0 at h1
     rw [prefixHeight_zero, Nat.cast_zero, zero_add, hp0] at h1; omega
   · by_contra hlt
-    have hmin : (firstDropIdx k hm p).1 ≤ t - 2 :=
+    have hmin : (firstDropIdx k hm p).val ≤ t - 2 :=
       Fin.le_iff_val_le_val.mp <|
         firstDropIdx_le k hm p (j := ⟨t - 2, by have := (firstDropIdx k hm p).isLt; omega⟩)
           (by rw [show t - 2 + 2 = t by omega]; omega)
@@ -290,21 +291,21 @@ private theorem prefixHeight_ge_before_firstDropIdx (k : ℕ) {m : ℕ} (hm : 0 
 
 private theorem firstDropIdx_exact (k : ℕ) {m : ℕ} (hm : 0 < m)
     (p : LukasiewiczPath (m + 1)) (hp0 : p.steps 0 = (k + 1 : ℤ)) :
-    p.prefixHeight ((firstDropIdx k hm p).1 + 1) = k + 1 ∧
-      p.steps ⟨(firstDropIdx k hm p).1 + 1, by have := (firstDropIdx k hm p).isLt; omega⟩ = -1 ∧
-      p.prefixHeight ((firstDropIdx k hm p).1 + 2) = k := by
+    p.prefixHeight ((firstDropIdx k hm p).val + 1) = k + 1 ∧
+      p.steps ⟨(firstDropIdx k hm p).val + 1, by have := (firstDropIdx k hm p).isLt; omega⟩ = -1 ∧
+      p.prefixHeight ((firstDropIdx k hm p).val + 2) = k := by
   have hge := prefixHeight_ge_before_firstDropIdx k hm p hp0 (by omega) le_rfl
   have hle := firstDropIdx_spec k hm p
-  have hlt : (firstDropIdx k hm p).1 + 1 < m + 1 := by have := (firstDropIdx k hm p).isLt; omega
-  have hstep := p.step_ge ⟨(firstDropIdx k hm p).1 + 1, hlt⟩
-  have hsucc := p.intCast_prefixHeight_succ (k := (firstDropIdx k hm p).1 + 1) hlt
-  rw [show (firstDropIdx k hm p).1 + 1 + 1 = (firstDropIdx k hm p).1 + 2 by omega] at hsucc
+  have hlt : (firstDropIdx k hm p).val + 1 < m + 1 := by have := (firstDropIdx k hm p).isLt; omega
+  have hstep := p.step_ge ⟨(firstDropIdx k hm p).val + 1, hlt⟩
+  have hsucc := p.intCast_prefixHeight_succ (k := (firstDropIdx k hm p).val + 1) hlt
+  rw [show (firstDropIdx k hm p).val + 1 + 1 = (firstDropIdx k hm p).val + 2 by omega] at hsucc
   omega
 
 private theorem sum_shift_interior {m : ℕ} (p : LukasiewiczPath (m + 1)) {r u : ℕ}
     (hr : r < m) (hu : u ≤ r) :
     (p.prefixHeight (u + 1) : ℤ) =
-      p.steps 0 + ∑ i : Fin r, if i.1 < u then p.steps ⟨i.1 + 1, by omega⟩ else 0 := by
+      p.steps 0 + ∑ i : Fin r, if i.val < u then p.steps ⟨i.val + 1, by omega⟩ else 0 := by
   induction u with
   | zero =>
     have h1 := p.intCast_prefixHeight_succ (Nat.succ_pos m)
@@ -317,8 +318,8 @@ private theorem sum_shift_interior {m : ℕ} (p : LukasiewiczPath (m + 1)) {r u 
 private theorem sum_shift_tail (k : ℕ) {m : ℕ} (p : LukasiewiczPath (m + 1)) {r t : ℕ}
     (hr : r < m) (hht : p.prefixHeight (r + 2) = k) (ht : t ≤ m - r) :
     (∑ i : Fin (m - r),
-        if i.1 < t then
-          (if i.1 = 0 then (k : ℤ) else p.steps ⟨r + 1 + i.1, by omega⟩)
+        if i.val < t then
+          (if i.val = 0 then (k : ℤ) else p.steps ⟨r + 1 + i.val, by omega⟩)
         else 0) =
       if t = 0 then 0 else (p.prefixHeight (r + 1 + t) : ℤ) := by
   induction t with
@@ -333,14 +334,14 @@ private theorem sum_shift_tail (k : ℕ) {m : ℕ} (p : LukasiewiczPath (m + 1))
 
 private def mkHeadSuccSplit (k : ℕ) {m : ℕ} (r : Fin m) (p : LukasiewiczPath (m + 1))
     (hp0 : p.steps 0 = (k + 1 : ℤ))
-    (hbef : ∀ u ≤ r.1, k + 1 ≤ p.prefixHeight (u + 1))
-    (hex1 : p.prefixHeight (r.1 + 1) = k + 1)
-    (hex2 : p.prefixHeight (r.1 + 2) = k) :
-    Σ j : Fin m, LukasiewiczPath j.1 ×
-      { q : LukasiewiczPath (m - j.1) //
+    (hbef : ∀ u ≤ r.val, k + 1 ≤ p.prefixHeight (u + 1))
+    (hex1 : p.prefixHeight (r.val + 1) = k + 1)
+    (hex2 : p.prefixHeight (r.val + 2) = k) :
+    Σ j : Fin m, LukasiewiczPath j.val ×
+      { q : LukasiewiczPath (m - j.val) //
         q.steps ⟨0, by have := j.isLt; omega⟩ = (k : ℤ) } :=
-  let q₁ : LukasiewiczPath r.1 :=
-    { steps i := p.steps ⟨i.1 + 1, by have := r.isLt; omega⟩
+  let q₁ : LukasiewiczPath r.val :=
+    { steps i := p.steps ⟨i.val + 1, by have := r.isLt; omega⟩
       step_ge _ := p.step_ge _
       prefix_nonneg u hu := by
         have hs := sum_shift_interior p r.isLt hu
@@ -348,28 +349,28 @@ private def mkHeadSuccSplit (k : ℕ) {m : ℕ} (r : Fin m) (p : LukasiewiczPath
         rw [hp0] at hs; omega
       final_zero := by
         have hs := sum_shift_interior p r.isLt le_rfl
-        have hall : (∑ i : Fin r.1, p.steps ⟨i.1 + 1, by have := r.isLt; omega⟩) =
-            ∑ i : Fin r.1, if i.1 < r.1 then
-              p.steps ⟨i.1 + 1, by have := r.isLt; omega⟩ else 0 :=
+        have hall : (∑ i : Fin r.val, p.steps ⟨i.val + 1, by have := r.isLt; omega⟩) =
+            ∑ i : Fin r.val, if i.val < r.val then
+              p.steps ⟨i.val + 1, by have := r.isLt; omega⟩ else 0 :=
           Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
         rw [← hall, hp0, hex1] at hs; omega }
-  let q₂ : LukasiewiczPath (m - r.1) :=
-    { steps i := if i.1 = 0 then (k : ℤ)
-        else p.steps ⟨r.1 + 1 + i.1, by have := r.isLt; omega⟩
+  let q₂ : LukasiewiczPath (m - r.val) :=
+    { steps i := if i.val = 0 then (k : ℤ)
+        else p.steps ⟨r.val + 1 + i.val, by have := r.isLt; omega⟩
       step_ge i := by split_ifs <;> [omega; exact p.step_ge _]
       prefix_nonneg t ht := by
         rw [sum_shift_tail k p r.isLt hex2 ht]; split_ifs <;> omega
       final_zero := by
-        have hall : (∑ i : Fin (m - r.1),
-            if i.1 = 0 then (k : ℤ)
-            else p.steps ⟨r.1 + 1 + i.1, by have := r.isLt; omega⟩) =
-            ∑ i : Fin (m - r.1), if i.1 < m - r.1 then
-              (if i.1 = 0 then (k : ℤ)
-                else p.steps ⟨r.1 + 1 + i.1, by have := r.isLt; omega⟩) else 0 :=
+        have hall : (∑ i : Fin (m - r.val),
+            if i.val = 0 then (k : ℤ)
+            else p.steps ⟨r.val + 1 + i.val, by have := r.isLt; omega⟩) =
+            ∑ i : Fin (m - r.val), if i.val < m - r.val then
+              (if i.val = 0 then (k : ℤ)
+                else p.steps ⟨r.val + 1 + i.val, by have := r.isLt; omega⟩) else 0 :=
           Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
         rw [hall, sum_shift_tail k p r.isLt hex2 le_rfl,
           ite_eq_right (by have := r.isLt; omega),
-          show r.1 + 1 + (m - r.1) = m + 1 by have := r.isLt; omega, p.prefixHeight_self]
+          show r.val + 1 + (m - r.val) = m + 1 by have := r.isLt; omega, p.prefixHeight_self]
         rfl }
   ⟨r, q₁, ⟨q₂, by simp [q₂]⟩⟩
 
@@ -379,76 +380,78 @@ interior Łukasiewicz path of length `r` and a residual Łukasiewicz path of len
 with `k`. -/
 noncomputable def headSuccEquiv (k m : ℕ) :
     { p : LukasiewiczPath (m + 1) // p.steps 0 = (k + 1 : ℤ) } ≃
-      Σ r : Fin m, LukasiewiczPath r.1 ×
-        { q : LukasiewiczPath (m - r.1) //
+      Σ r : Fin m, LukasiewiczPath r.val ×
+        { q : LukasiewiczPath (m - r.val) //
           q.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ) } where
   toFun p :=
     have hm : 0 < m := by
-      have hle := p.1.steps_le_sub_one_sub 0; rw [p.2] at hle; simp at hle; omega
-    have hex := firstDropIdx_exact k hm p.1 p.2
-    mkHeadSuccSplit k (firstDropIdx k hm p.1) p.1 p.2
-      (fun u hu ↦ prefixHeight_ge_before_firstDropIdx k hm p.1 p.2
+      have hle := p.val.steps_le_sub_one_sub 0; rw [p.property] at hle; simp at hle; omega
+    have hex := firstDropIdx_exact k hm p.val p.property
+    mkHeadSuccSplit k (firstDropIdx k hm p.val) p.val p.property
+      (fun u hu ↦ prefixHeight_ge_before_firstDropIdx k hm p.val p.property
         (t := u + 1) (by omega) (by omega))
       hex.1 hex.2.2
   invFun x := assembleHeadSucc k x.1 x.2.1 x.2.2
   left_inv p := Subtype.ext <| by
     have hm : 0 < m := by
-      have hle := p.1.steps_le_sub_one_sub 0; rw [p.2] at hle; simp at hle; omega
-    have hex := firstDropIdx_exact k hm p.1 p.2
+      have hle := p.val.steps_le_sub_one_sub 0; rw [p.property] at hle; simp at hle; omega
+    have hex := firstDropIdx_exact k hm p.val p.property
     ext i
     dsimp only [assembleHeadSucc, assembleSteps, mkHeadSuccSplit]
     split_ifs with h0 h1 h2 h3
-    · rw [show i = 0 from Fin.ext h0, p.2]
+    · rw [show i = 0 from Fin.ext h0, p.property]
     · congr 1; ext; dsimp; omega
-    · rw [show i = ⟨(firstDropIdx k hm p.1).1 + 1, by omega⟩ from Fin.ext h2, hex.2.1]
+    · rw [show i = ⟨(firstDropIdx k hm p.val).val + 1, by omega⟩ from Fin.ext h2, hex.2.1]
     · omega
     · congr 1; ext; dsimp; omega
   right_inv := fun ⟨r, q₁, q₂⟩ ↦ by
     have hm : 0 < m := Nat.zero_lt_of_lt r.isLt
     let p := assembleHeadSucc k r q₁ q₂
-    have hr_eq : firstDropIdx k hm p.1 = r := by
-      refine le_antisymm (firstDropIdx_le k hm p.1 ?_) ?_
-      · have hs := sum_assembleSteps_right k r q₁ q₂.1 q₂.2 (v := 0) (by omega)
-        have hp_ht := p.1.intCast_prefixHeight (r.1 + 2)
-        have hq₂1 := q₂.1.intCast_prefixHeight_succ (k := 0) (by have := r.isLt; omega)
-        rw [prefixHeight_zero, Nat.cast_zero, zero_add, q₂.2] at hq₂1
-        change (p.1.prefixHeight (r.1 + 2) : ℤ) =
-          ∑ i : Fin (m + 1), if i.1 < r.1 + 2 then assembleSteps k r q₁ q₂.1 i else 0 at hp_ht
-        change (∑ i : Fin (m + 1), if i.1 < r.1 + 2 then assembleSteps k r q₁ q₂.1 i else 0) =
-          (q₂.1.prefixHeight 1 : ℤ) at hs
+    have hr_eq : firstDropIdx k hm p.val = r := by
+      refine le_antisymm (firstDropIdx_le k hm p.val ?_) ?_
+      · have hs := sum_assembleSteps_right k r q₁ q₂.val q₂.property (v := 0) (by omega)
+        have hp_ht := p.val.intCast_prefixHeight (r.val + 2)
+        have hq₂1 := q₂.val.intCast_prefixHeight_succ (k := 0) (by have := r.isLt; omega)
+        rw [prefixHeight_zero, Nat.cast_zero, zero_add, q₂.property] at hq₂1
+        change (p.val.prefixHeight (r.val + 2) : ℤ) =
+          ∑ i : Fin (m + 1), if i.val < r.val + 2 then assembleSteps k r q₁ q₂.val i else 0 at hp_ht
+        change (∑ i : Fin (m + 1), if i.val < r.val + 2 then assembleSteps k r q₁ q₂.val i else 0) =
+          (q₂.val.prefixHeight 1 : ℤ) at hs
         omega
       · by_contra hlt
-        let r' := firstDropIdx k hm p.1
-        have hr'lt : r'.1 < r.1 := not_le.mp hlt
-        have hspec : p.1.prefixHeight (r'.1 + 2) ≤ k := firstDropIdx_spec k hm p.1
-        have hs := sum_assembleSteps_left k r q₁ q₂.1 (u := r'.1 + 1) (by omega)
-        have hp_ht := p.1.intCast_prefixHeight (r'.1 + 2)
-        change (p.1.prefixHeight (r'.1 + 2) : ℤ) =
-          ∑ i : Fin (m + 1), if i.1 < r'.1 + 2 then assembleSteps k r q₁ q₂.1 i else 0 at hp_ht
-        change (∑ i : Fin (m + 1), if i.1 < r'.1 + 2 then assembleSteps k r q₁ q₂.1 i else 0) =
-          (k + 1 : ℤ) + (q₁.prefixHeight (r'.1 + 1) : ℤ) at hs
+        let r' := firstDropIdx k hm p.val
+        have hr'lt : r'.val < r.val := not_le.mp hlt
+        have hspec : p.val.prefixHeight (r'.val + 2) ≤ k := firstDropIdx_spec k hm p.val
+        have hs := sum_assembleSteps_left k r q₁ q₂.val (u := r'.val + 1) (by omega)
+        have hp_ht := p.val.intCast_prefixHeight (r'.val + 2)
+        change (p.val.prefixHeight (r'.val + 2) : ℤ) =
+          ∑ i : Fin (m + 1), if i.val < r'.val +
+              2 then assembleSteps k r q₁ q₂.val i else 0 at hp_ht
+        change (∑ i : Fin (m + 1), if i.val < r'.val +
+            2 then assembleSteps k r q₁ q₂.val i else 0) =
+          (k + 1 : ℤ) + (q₁.prefixHeight (r'.val + 1) : ℤ) at hs
         omega
     dsimp only
     suffices ∀ (r' : Fin m) (_ : r' = r)
-        (hbef : ∀ u ≤ r'.1, k + 1 ≤ p.1.prefixHeight (u + 1))
-        (hex1 : p.1.prefixHeight (r'.1 + 1) = k + 1)
-        (hex2 : p.1.prefixHeight (r'.1 + 2) = k),
-        mkHeadSuccSplit k r' p.1 p.2 hbef hex1 hex2 = ⟨r, q₁, q₂⟩ from
+        (hbef : ∀ u ≤ r'.val, k + 1 ≤ p.val.prefixHeight (u + 1))
+        (hex1 : p.val.prefixHeight (r'.val + 1) = k + 1)
+        (hex2 : p.val.prefixHeight (r'.val + 2) = k),
+        mkHeadSuccSplit k r' p.val p.property hbef hex1 hex2 = ⟨r, q₁, q₂⟩ from
       this _ hr_eq _ _ _
     rintro r' rfl _ _ _
     dsimp only [mkHeadSuccSplit]
     refine Sigma.ext rfl (heq_of_eq (Prod.ext ?_ (Subtype.ext ?_)))
     · ext i
-      change assembleSteps k r' q₁ q₂.1 ⟨i.1 + 1, _⟩ = q₁.steps i
+      change assembleSteps k r' q₁ q₂.val ⟨i.val + 1, _⟩ = q₁.steps i
       simp [assembleSteps, Nat.succ_le_of_lt i.isLt]
     · ext i
-      rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+      rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
       · simp only [hi0, ↓reduceIte]
-        rw [show i = ⟨0, by have := r'.isLt; omega⟩ from Fin.ext hi0, q₂.2]
+        rw [show i = ⟨0, by have := r'.isLt; omega⟩ from Fin.ext hi0, q₂.property]
       · simp only [Nat.ne_of_gt hipos, ↓reduceIte]
-        change assembleSteps k r' q₁ q₂.1 ⟨r'.1 + 1 + i.1, _⟩ = q₂.1.steps i
-        simp only [assembleSteps, show r'.1 + 1 + i.1 ≠ 0 by omega, ↓reduceDIte,
-          show ¬r'.1 + 1 + i.1 ≤ r'.1 by omega, show r'.1 + 1 + i.1 ≠ r'.1 + 1 by omega]
+        change assembleSteps k r' q₁ q₂.val ⟨r'.val + 1 + i.val, _⟩ = q₂.val.steps i
+        simp only [assembleSteps, show r'.val + 1 + i.val ≠ 0 by omega, ↓reduceDIte,
+          show ¬r'.val + 1 + i.val ≤ r'.val by omega, show r'.val + 1 + i.val ≠ r'.val + 1 by omega]
         congr 1; ext; dsimp; omega
 
 end FirstStepDecomp
@@ -564,7 +567,7 @@ private theorem upWeight_eq_mul_tailUpWeight {R : Type*} [CommSemiring R] (f : �
   rw [upWeight_eq_prod_steps, Fin.prod_univ_succ, hp0]; simp [stepFactor, tailUpWeight]
 
 private theorem tailUpWeight_headZeroEquiv_symm {R : Type*} [CommSemiring R] (f : ℕ → R) {m : ℕ}
-    (q : LukasiewiczPath m) : tailUpWeight f ((headZeroEquiv m).symm q).1 = q.upWeight f := by
+    (q : LukasiewiczPath m) : tailUpWeight f ((headZeroEquiv m).symm q).val = q.upWeight f := by
   rw [upWeight_eq_prod_steps, tailUpWeight]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   change stepFactor f (((horizOne.append q).cast (Nat.add_comm 1 m)).steps i.succ) =
@@ -574,19 +577,19 @@ private theorem tailUpWeight_headZeroEquiv_symm {R : Type*} [CommSemiring R] (f 
     steps_append_natAdd]
 
 private theorem tailUpWeight_headSuccEquiv_symm {R : Type*} [CommSemiring R] (f : ℕ → R)
-    {k m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.1)
-    (q₂ : { q : LukasiewiczPath (m - r.1) //
+    {k m : ℕ} (r : Fin m) (q₁ : LukasiewiczPath r.val)
+    (q₂ : { q : LukasiewiczPath (m - r.val) //
       q.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ) }) :
-    tailUpWeight f ((headSuccEquiv k m).symm ⟨r, q₁, q₂⟩).1 =
+    tailUpWeight f ((headSuccEquiv k m).symm ⟨r, q₁, q₂⟩).val =
       q₁.upWeight f *
         tailUpWeight f
-          (q₂.1.cast (show m - r.1 = (m - 1 - r.1) + 1 by have := r.isLt; omega)) := by
+          (q₂.val.cast (show m - r.val = (m - 1 - r.val) + 1 by have := r.isLt; omega)) := by
   rw [upWeight_eq_prod_steps, tailUpWeight, tailUpWeight]
-  have hcast : m = (r.1 + 1) + (m - 1 - r.1) := by have := r.isLt; omega
-  change (∏ i : Fin m, stepFactor f (assembleSteps k r q₁ q₂.1 i.succ)) = _
+  have hcast : m = (r.val + 1) + (m - 1 - r.val) := by have := r.isLt; omega
+  change (∏ i : Fin m, stepFactor f (assembleSteps k r q₁ q₂.val i.succ)) = _
   rw [← Equiv.prod_comp (finCongr hcast.symm), Fin.prod_univ_add, Fin.prod_univ_castSucc]
-  have hlast : stepFactor f (assembleSteps k r q₁ q₂.1
-      (finCongr hcast.symm (Fin.castAdd _ (Fin.last r.1))).succ) = 1 := by
+  have hlast : stepFactor f (assembleSteps k r q₁ q₂.val
+      (finCongr hcast.symm (Fin.castAdd _ (Fin.last r.val))).succ) = 1 := by
     simp [assembleSteps, stepFactor]
   rw [hlast, mul_one]
   congr 1
@@ -595,23 +598,23 @@ private theorem tailUpWeight_headSuccEquiv_symm {R : Type*} [CommSemiring R] (f 
   · refine Finset.prod_congr rfl fun b _ ↦ ?_
     rw [cast_steps]
     simp only [finCongr_apply, Fin.val_succ, Fin.val_cast, Fin.val_natAdd, assembleSteps,
-      show r.1 + 1 + b.1 + 1 ≠ 0 by omega, ↓reduceDIte,
-      show ¬r.1 + 1 + b.1 + 1 ≤ r.1 by omega, show r.1 + 1 + b.1 + 1 ≠ r.1 + 1 by omega]
+      show r.val + 1 + b.val + 1 ≠ 0 by omega, ↓reduceDIte,
+      show ¬r.val + 1 + b.val + 1 ≤ r.val by omega, show r.val + 1 + b.val + 1 ≠ r.val + 1 by omega]
     congr 2; ext; dsimp; omega
 
 private theorem sum_tailUpWeight_eq_coeff_pow {R : Type*} [CommSemiring R] (f : ℕ → R) :
     ∀ k m : ℕ,
-      (∑ p : { p : LukasiewiczPath (m + 1) // p.steps 0 = (k : ℤ) }, tailUpWeight f p.1) =
+      (∑ p : { p : LukasiewiczPath (m + 1) // p.steps 0 = (k : ℤ) }, tailUpWeight f p.val) =
         coeff (m + 1) ((X * lukasiewiczSeries f) ^ (k + 1))
   | 0, m => by
     rw [Nat.cast_zero, pow_one, coeff_succ_X_mul, coeff_lukasiewiczSeries,
       ← (headZeroEquiv m).symm.sum_comp
-        (fun p : { p : LukasiewiczPath (m + 1) // p.steps 0 = 0 } ↦ tailUpWeight f p.1)]
+        (fun p : { p : LukasiewiczPath (m + 1) // p.steps 0 = 0 } ↦ tailUpWeight f p.val)]
     exact Finset.sum_congr rfl fun q _ ↦ tailUpWeight_headZeroEquiv_symm f q
   | k + 1, m => by
     rw [Nat.cast_add, Nat.cast_one,
       ← (headSuccEquiv k m).symm.sum_comp
-        (fun p : { p : LukasiewiczPath (m + 1) // p.steps 0 = (k : ℤ) + 1 } ↦ tailUpWeight f p.1),
+        (fun p : { p : LukasiewiczPath (m + 1) // p.steps 0 = (k : ℤ) + 1 } ↦ tailUpWeight f p.val),
       Fintype.sum_sigma]
     simp_rw [Fintype.sum_prod_type]
     have hpow : (X * lukasiewiczSeries f) ^ (k + 2) =
@@ -623,18 +626,18 @@ private theorem sum_tailUpWeight_eq_coeff_pow {R : Type*} [CommSemiring R] (f : 
         rw [mul_pow, coeff_X_pow_mul', ite_eq_right (by omega)],
       mul_zero, add_zero, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hm_sub : m - r.1 = (m - 1 - r.1) + 1 := by have := r.isLt; omega
+    have hm_sub : m - r.val = (m - 1 - r.val) + 1 := by have := r.isLt; omega
     let eCast :
-        { q : LukasiewiczPath (m - r.1) //
+        { q : LukasiewiczPath (m - r.val) //
             q.steps ⟨0, by have := r.isLt; omega⟩ = (k : ℤ) } ≃
-          { q : LukasiewiczPath ((m - 1 - r.1) + 1) // q.steps 0 = (k : ℤ) } :=
-      { toFun q := ⟨q.1.cast hm_sub, by rw [cast_steps]; exact q.2⟩
-        invFun q := ⟨q.1.cast hm_sub.symm, by rw [cast_steps]; exact q.2⟩
+          { q : LukasiewiczPath ((m - 1 - r.val) + 1) // q.steps 0 = (k : ℤ) } :=
+      { toFun q := ⟨q.val.cast hm_sub, by rw [cast_steps]; exact q.property⟩
+        invFun q := ⟨q.val.cast hm_sub.symm, by rw [cast_steps]; exact q.property⟩
         left_inv q := Subtype.ext (by simp)
         right_inv q := Subtype.ext (by simp) }
-    have hrec := sum_tailUpWeight_eq_coeff_pow f k (m - 1 - r.1)
-    rw [show coeff (m - r.1) ((X * lukasiewiczSeries f) ^ (k + 1)) =
-          coeff ((m - 1 - r.1) + 1) ((X * lukasiewiczSeries f) ^ (k + 1)) by rw [hm_sub],
+    have hrec := sum_tailUpWeight_eq_coeff_pow f k (m - 1 - r.val)
+    rw [show coeff (m - r.val) ((X * lukasiewiczSeries f) ^ (k + 1)) =
+          coeff ((m - 1 - r.val) + 1) ((X * lukasiewiczSeries f) ^ (k + 1)) by rw [hm_sub],
       coeff_lukasiewiczSeries, ← hrec, ← eCast.sum_comp, Finset.sum_mul]
     refine Finset.sum_congr rfl fun q₁ _ ↦ ?_
     rw [Finset.mul_sum]
@@ -678,13 +681,13 @@ theorem lukasiewiczSeries_eq_subst (f : ℕ → R) :
     let eFib : { p : LukasiewiczPath (m + 1) // p.steps 0 = (k : ℤ) } ≃
         { p : LukasiewiczPath (m + 1) //
           p ∈ Finset.univ.filter (fun p : LukasiewiczPath (m + 1) ↦ (p.steps 0).toNat = k) } :=
-      { toFun p := ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [p.2]; simp⟩⟩
-        invFun p := ⟨p.1, by
-          have h := (Finset.mem_filter.mp p.2).2; have h0 := p.1.steps_zero_nonneg; omega⟩
+      { toFun p := ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [p.property]; simp⟩⟩
+        invFun p := ⟨p.val, by
+          have h := (Finset.mem_filter.mp p.property).2; have h0 := p.val.steps_zero_nonneg; omega⟩
         left_inv _ := Subtype.ext rfl
         right_inv _ := Subtype.ext rfl }
     rw [← Finset.sum_coe_sort, ← eFib.sum_comp]
-    exact Finset.sum_congr rfl fun p _ ↦ upWeight_eq_mul_tailUpWeight f p.1 p.2
+    exact Finset.sum_congr rfl fun p _ ↦ upWeight_eq_mul_tailUpWeight f p.val p.property
 
 /-- Shifted implicit functional equation $X L_f(X) = X F_f(X L_f(X))$. -/
 theorem X_mul_lukasiewiczSeries_eq_X_mul_subst (f : ℕ → R) :

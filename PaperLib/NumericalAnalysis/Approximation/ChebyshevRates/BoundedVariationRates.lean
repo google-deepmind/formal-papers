@@ -30,6 +30,11 @@ derivative has bounded variation:
 * `Polynomial.Chebyshev.abs_integral_mul_sin_le_of_boundedVariationOn`
 * `Polynomial.Chebyshev.chebyshevCosCoeff_eq_sub_of_hasDerivWithinAt`
 * `Polynomial.Chebyshev.exists_norm_sub_clenshawCurtisProjector_le_of_boundedVariation`
+
+## References
+
+* Daniele Avitabile, *Projection methods for Neural Field equations*, arXiv:2112.03244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ private lemma norm_T_toContinuousMapOn_Icc_le_one (k : ℤ) :
     ‖(T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)‖ ≤ 1 := by
   refine (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ ?_
   rw [Real.norm_eq_abs, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
-    ← Real.cos_arccos x.2.1 x.2.2, T_real_cos]
+    ← Real.cos_arccos x.property.1 x.property.2, T_real_cos]
   exact Real.abs_cos_le_one _
 
 /-- **Chebyshev–Lobatto aliasing series bound**: if `f` is continuous on `[-1, 1]` and its
@@ -94,10 +99,10 @@ Chebyshev cosine coefficients are absolutely summable, then for every `n ≥ 1`,
 theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc (-1) 1))
     (hsum : Summable (fun k : ℕ ↦ |chebyshevCosCoeff f k|)) {n : ℕ} (hn : 1 ≤ n) :
-    ‖(⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+    ‖(⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
         C(Set.Icc (-1 : ℝ) 1, ℝ)) -
       clenshawCurtisProjector n
-        ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+        ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
       2 * ∑' k : ℕ, |chebyshevCosCoeff f (k + (n + 1))| := by
   let hT : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   let G : ℝ → ℂ := fun θ ↦ (f (Real.cos θ) : ℂ)
@@ -105,15 +110,16 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
   have hG_cont : Continuous G := Complex.continuous_ofReal.comp
     (hf.comp_continuous Real.continuous_cos fun θ ↦ ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩)
   set g := AddCircle.liftPeriodic (T := 2 * Real.pi) G hG_per hG_cont
-  have hfc : ∀ m : ℤ, fourierCoeff g m = ((chebyshevCosCoeff f m.natAbs / 2 : ℝ) : ℂ) := by
+  have hfc : ∀ m : ℤ, AddCircle.fourierCoeff g m =
+      ((chebyshevCosCoeff f m.natAbs / 2 : ℝ) : ℂ) := by
     intro m
-    rw [fourierCoeff_eq_intervalIntegral g m (-Real.pi),
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral g m (-Real.pi),
       show -Real.pi + 2 * Real.pi = Real.pi by ring]
-    set h_int : ℝ → ℂ := fun x ↦ fourier (-m) (x : AddCircle (2 * Real.pi)) • G x
+    set h_int : ℝ → ℂ := fun x ↦ AddCircle.fourier (-m) (x : AddCircle (2 * Real.pi)) • G x
     have hint_cont : Continuous h_int :=
-      ((fourier (-m)).continuous.comp (AddCircle.continuous_mk' _)).smul hG_cont
+      ((AddCircle.fourier (-m)).continuous.comp (AddCircle.continuous_mk' _)).smul hG_cont
     have hg_int : (∫ x in (-Real.pi)..Real.pi,
-        fourier (-m) (x : AddCircle (2 * Real.pi)) • g (x : AddCircle (2 * Real.pi))) =
+        AddCircle.fourier (-m) (x : AddCircle (2 * Real.pi)) • g (x : AddCircle (2 * Real.pi))) =
         ∫ x in (-Real.pi)..Real.pi, h_int x := by
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       dsimp only [h_int, g]; rw [AddCircle.liftPeriodic_coe]
@@ -131,7 +137,7 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
     rw [hg_int, hsplit_int]
     have hpair : ∀ θ : ℝ, h_int (-θ) + h_int θ =
         ((2 * (f (Real.cos θ) * Real.cos ((m.natAbs : ℝ) * θ)) : ℝ) : ℂ) := fun θ ↦ by
-      simp only [h_int, G, Real.cos_neg, smul_eq_mul, ← add_mul, fourier_coe_apply]
+      simp only [h_int, G, Real.cos_neg, smul_eq_mul, ← add_mul, AddCircle.fourier_coe_apply]
       have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
       set ψ : ℂ := (((m : ℝ) * θ : ℝ) : ℂ)
       have he1 : 2 * ↑Real.pi * Complex.I * ↑(-m) * ↑(-θ) / ↑(2 * Real.pi) = ψ * Complex.I := by
@@ -153,7 +159,7 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
     push_cast
     have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
     field_simp [hpi]
-  have hsum_fc : Summable (fourierCoeff g) := by
+  have hsum_fc : Summable (AddCircle.fourierCoeff g) := by
     refine Summable.of_norm (Summable.of_nat_of_neg_add_one ?_ ?_)
     · refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) (hsum.div_const 2)
       rw [hfc (k : ℤ), Int.natAbs_natCast, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_two]
@@ -162,7 +168,7 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
       rw [hfc (-((k : ℤ) + 1)), show (-((k : ℤ) + 1)).natAbs = k + 1 by omega,
         Complex.norm_real, Real.norm_eq_abs, abs_div, abs_two]
   let f_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   let a : ℕ → ℝ := fun k ↦ if k = 0 then chebyshevCosCoeff f 0 / 2 else chebyshevCosCoeff f k
   have ha_sum : Summable (fun k : ℕ ↦ a k • (T ℝ k).toContinuousMapOn (Set.Icc (-1) 1)) := by
     refine Summable.of_norm_bounded hsum fun k ↦ ?_
@@ -178,35 +184,40 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
       have heval := (ha_sum.hasSum.map (ContinuousMap.evalCLM ℝ x)
         (ContinuousMap.evalCLM ℝ x).continuous).tsum_eq
       rw [ContinuousMap.evalCLM_apply] at heval; rw [← heval]
-      set θ : ℝ := Real.arccos x.1
-      have hcosθ : Real.cos θ = x.1 := Real.cos_arccos x.2.1 x.2.2
-      have hpt := has_pointwise_sum_fourier_series_of_summable hsum_fc (θ : AddCircle (2 * Real.pi))
+      set θ : ℝ := Real.arccos x.val
+      have hcosθ : Real.cos θ = x.val := Real.cos_arccos x.property.1 x.property.2
+      have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_fc (θ : AddCircle
+          (2 * Real.pi))
       have hpos : Summable (fun k : ℕ ↦
-          fourierCoeff g k • fourier (k : ℤ) (θ : AddCircle (2 * Real.pi))) := by
+          AddCircle.fourierCoeff g k • AddCircle.fourier (k : ℤ) (θ : AddCircle
+              (2 * Real.pi))) := by
         refine Summable.of_norm_bounded (hsum_fc.norm.comp_injective Nat.cast_injective)
           fun k ↦ ?_
         rw [norm_smul, Function.comp_apply]
         exact mul_le_of_le_one_right (norm_nonneg _)
-          ((ContinuousMap.norm_coe_le_norm (fourier (k : ℤ)) _).trans_eq (fourier_norm (k : ℤ)))
+          ((ContinuousMap.norm_coe_le_norm (AddCircle.fourier (k : ℤ)) _).trans_eq
+              (AddCircle.fourier_norm (k : ℤ)))
       let negSucc : ℕ → ℤ := fun k ↦ -((k : ℤ) + 1)
       have hneg_inj : Function.Injective negSucc := fun i j hij ↦ by dsimp [negSucc] at hij; omega
-      have hneg0 : Summable (fun k : ℕ ↦ fourierCoeff g (negSucc k) •
-          fourier (negSucc k) (θ : AddCircle (2 * Real.pi))) := by
+      have hneg0 : Summable (fun k : ℕ ↦ AddCircle.fourierCoeff g (negSucc k) •
+          AddCircle.fourier (negSucc k) (θ : AddCircle (2 * Real.pi))) := by
         refine Summable.of_norm_bounded (hsum_fc.norm.comp_injective hneg_inj) fun k ↦ ?_
         rw [norm_smul, Function.comp_apply]
         exact mul_le_of_le_one_right (norm_nonneg _) ((ContinuousMap.norm_coe_le_norm
-          (fourier (negSucc k)) _).trans_eq (fourier_norm (negSucc k)))
+          (AddCircle.fourier (negSucc k)) _).trans_eq (AddCircle.fourier_norm (negSucc k)))
       have hneg : HasSum (fun k : ℕ ↦ if k = 0 then (0 : ℂ) else
-          fourierCoeff g (-(k : ℤ)) • fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)))
-          (∑' k : ℕ, fourierCoeff g (negSucc k) •
-            fourier (negSucc k) (θ : AddCircle (2 * Real.pi))) := by
+          AddCircle.fourierCoeff g (-(k : ℤ)) • AddCircle.fourier (-(k : ℤ)) (θ : AddCircle
+              (2 * Real.pi)))
+          (∑' k : ℕ, AddCircle.fourierCoeff g (negSucc k) •
+            AddCircle.fourier (negSucc k) (θ : AddCircle (2 * Real.pi))) := by
         rw [← hasSum_nat_add_iff' 1]
         simp only [Finset.sum_range_one, ↓reduceIte, sub_zero, Nat.add_eq_zero_iff, one_ne_zero,
           and_false]
         exact hneg0.hasSum.congr_fun fun m ↦ by dsimp only [negSucc]; push_cast; rfl
       have hcomb := hpos.hasSum.add hneg
       have htot := HasSum.of_nat_of_neg_add_one
-        (f := fun n : ℤ ↦ fourierCoeff g n • fourier n (θ : AddCircle (2 * Real.pi)))
+        (f := fun n : ℤ ↦ AddCircle.fourierCoeff g n • AddCircle.fourier n (θ : AddCircle
+            (2 * Real.pi)))
         hpos.hasSum (hneg0.hasSum.congr_fun fun k ↦ by dsimp only [negSucc])
       rw [htot.unique hpt, show g (θ : AddCircle (2 * Real.pi)) = G θ from
         AddCircle.liftPeriodic_coe G hG_per hG_cont θ] at hcomb
@@ -214,14 +225,14 @@ theorem norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff {f : ℝ → 
       simp only [G, hcosθ, Complex.reCLM_apply, Complex.ofReal_re] at hre
       refine Eq.trans ?_ hre.tsum_eq
       congr 1 with k
-      simp only [Function.comp_def, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply,
+      simp only [Function.comp_def, ContinuousMap.evalCLM_apply, smul_apply,
         smul_eq_mul, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
         Complex.reCLM_apply, ← hcosθ, T_real_cos, Int.cast_natCast]
       have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
       rcases eq_or_ne k 0 with rfl | hk0
       · simp [a, hfc 0]
       · simp only [a, hk0, ↓reduceIte, hfc (k : ℤ), hfc (-(k : ℤ)), Int.natAbs_natCast,
-          Int.natAbs_neg, fourier_coe_apply]
+          Int.natAbs_neg, AddCircle.fourier_coe_apply]
         set ψ : ℂ := (((k : ℝ) * θ : ℝ) : ℂ)
         have he1 : 2 * ↑Real.pi * Complex.I * ↑(k : ℤ) * ↑θ / ↑(2 * Real.pi) = ψ * Complex.I := by
           dsimp only [ψ]; push_cast; field_simp [hpi]
@@ -592,12 +603,12 @@ theorem exists_norm_sub_clenshawCurtisProjector_le_of_boundedVariation {m : ℕ}
       eVariationOn (iteratedDerivWithin m f (Set.Icc (-1) 1)) (Set.Icc (-1) 1) ≤
         ENNReal.ofReal V →
       ∀ n : ℕ, m < n →
-        ‖(⟨fun x ↦ f x.1,
-            hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+        ‖(⟨fun x ↦ f x.val,
+            hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
               C(Set.Icc (-1 : ℝ) 1, ℝ)) -
           clenshawCurtisProjector n
-            ⟨fun x ↦ f x.1,
-              hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+            ⟨fun x ↦ f x.val,
+              hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
           C * V / (n : ℝ) ^ m := by
   have hu : UniqueDiffOn ℝ (Set.Icc (-1 : ℝ) 1) := uniqueDiffOn_Icc (by norm_num)
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm

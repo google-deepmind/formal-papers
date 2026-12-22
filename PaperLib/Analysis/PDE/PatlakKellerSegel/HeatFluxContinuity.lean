@@ -8,7 +8,9 @@ module
 public import PaperLib.Analysis.PDE.PatlakKellerSegel.MildSolution
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Symmetrized Heat-Drift Kernel and Joint Flux Continuity for 2D Patlak–Keller–Segel
@@ -57,6 +59,9 @@ parabolic–elliptic Patlak–Keller–Segel system on `EuclideanSpace ℝ (Fin 
 * Olga A. Ladyženskaja, Vsevolod A. Solonnikov, and Nina N. Ural'ceva,
   *Linear and Quasi-linear Equations of Parabolic Type*, Amer. Math. Soc., 1968,
   DOI: `10.1090/mmono/023`.
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -648,10 +653,10 @@ private lemma continuousOn_integral_prod_c0 {T : ℝ} {n : ℝ → E2 → ℝ}
   have hA_cover : ∀ x ∈ K, ∃ i : Fin m, x ∈ A i := fun x hx ↦ by
     classical
     have hex : ∃ k : ℕ, ∃ hk : k < m, x ∈ Metric.ball (c ⟨k, hk⟩) ρ := by
-      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hK_sub hx); exact ⟨i.1, i.2, hi⟩
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hK_sub hx); exact ⟨i.val, i.isLt, hi⟩
     obtain ⟨hk₀, hball⟩ := Nat.find_spec hex
     refine ⟨⟨Nat.find hex, hk₀⟩, ⟨hx, hball⟩, ?_⟩; simp only [Set.mem_iUnion, not_exists]
-    exact fun j hj hmemj ↦ Nat.find_min hex (show j.1 < Nat.find hex from hj) ⟨j.2, hmemj⟩
+    exact fun j hj hmemj ↦ Nat.find_min hex (show j.val < Nat.find hex from hj) ⟨j.isLt, hmemj⟩
   set ind : Fin m → E2 → ℝ := fun i ↦ (A i).indicator (fun _ ↦ (1 : ℝ))
   set ψ_app : E2 × E2 → ℝ := fun p ↦
     ∑ k : Fin m × Fin m, ψ (c k.1, c k.2) * ind k.1 p.1 * ind k.2 p.2
@@ -666,7 +671,7 @@ private lemma continuousOn_integral_prod_c0 {T : ℝ} {n : ℝ → E2 → ℝ}
             simp [Set.indicator_of_notMem (Set.disjoint_left.mp (hA_disj hj.symm) hj₀)]
           · simp [Set.indicator_of_notMem (Set.disjoint_left.mp (hA_disj (Ne.symm hi)) hi₀)]
         · intro h; exact absurd (Finset.mem_univ _) h]
-      exact (hρ (y, w) hmem (c i₀, c j₀) ⟨(L.get i₀).2, (L.get j₀).2⟩ (by
+      exact (hρ (y, w) hmem (c i₀, c j₀) ⟨(L.get i₀).property, (L.get j₀).property⟩ (by
         rw [Prod.dist_eq, max_lt_iff]; exact ⟨Metric.mem_ball.mp hi₀.1.2,
           Metric.mem_ball.mp hj₀.1.2⟩)).le
     · rw [show ψ_app (y, w) = 0 from Finset.sum_eq_zero fun k _ ↦ by

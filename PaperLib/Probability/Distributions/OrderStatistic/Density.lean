@@ -13,10 +13,11 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Beta.Basic
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Basic
@@ -60,6 +61,12 @@ finite-sample order statistics `TauCeti.orderStatistic`:
   `ProbabilityTheory.hasLaw_orderStatistic_iid_expMeasure`,
   `ProbabilityTheory.integral_orderStatistic_expMeasure`: joint and marginal Rényi spacing
   representations and harmonic-sum mean formula for exponential order statistics.
+
+## References
+
+* Qingchao Li, Mohammed El-Hajjar, Ibrahim Hemadeh, Arman Shojaeifard, Alain A. M. Mourad, et
+  al., *Reconfigurable Intelligent Surfaces Relying on Non-Diagonal Phase Shift Matrices*,
+  arXiv:2203.08184 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,7 +508,7 @@ theorem integral_orderStatistic_pi_withDensity_eq {E : Type*} [NormedAddCommGrou
   have hpdf_nn : 0 ≤ᵐ[volume] orderStatisticPDFReal n k (cdf μ) f :=
     .of_forall fun u ↦ orderStatisticPDFReal_nonneg k (cdf_nonneg μ u) (cdf_le_one μ u)
       (hf_nonneg u)
-  exact integral_withDensity_ofReal hpdf_meas hpdf_nn g
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal hpdf_meas hpdf_nn g
 
 /-- Bochner integral of `g (TauCeti.orderStatistic k (fun i ↦ X i ω))` for an independent
 identically distributed sample with density `f`. -/
@@ -528,7 +535,7 @@ theorem integral_orderStatistic_iid_eq {Ω E : Type*} [MeasurableSpace Ω] [Norm
   have hpdf_nn : 0 ≤ᵐ[volume] orderStatisticPDFReal n k (cdf μ) f :=
     .of_forall fun u ↦ orderStatisticPDFReal_nonneg k (cdf_nonneg μ u) (cdf_le_one μ u)
       (hf_nonneg u)
-  exact integral_withDensity_ofReal hpdf_meas hpdf_nn g
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal hpdf_meas hpdf_nn g
 
 end Density
 

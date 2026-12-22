@@ -59,6 +59,12 @@ Binomial count chains arising from Gamma--Beta thinning:
   `ProbabilityTheory.integrable_prod_pow_mul_exp`, `ProbabilityTheory.condExp_pow_mul_exp_succ`,
   `ProbabilityTheory.condExp_prod_pow_mul_exp`, `ProbabilityTheory.condExp_prod_pow`,
   `ProbabilityTheory.condExp_prod_pow_natural`.
+
+## References
+
+* Jae Youn Ahn, Himchan Jeong, Yang Lu, Mario V. Wüthrich, *A Classification of
+  Observation-Driven State-Space Count Models for Panel Data*, arXiv:2308.16058 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1021,9 +1027,9 @@ include hp0 hp1 hq0 hq1 hlam hβ0 hβ hY_adapt hα0_meas hα0_nonneg hα_rec
 right half-plane `0 ≤ u.re`. -/
 theorem integrable_prod_pow_mul_exp (k t : ℕ) (z : Fin k → ℂ) (hz : ∀ j, ‖z j‖ ≤ 1)
     {u : ℂ} (hu : 0 ≤ u.re) :
-    Integrable (fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω) *
+    Integrable (fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω) *
       Complex.exp (-u * (α (t + k) ω : ℂ))) P := by
-  have hm : Measurable (fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω) *
+  have hm : Measurable (fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω) *
       Complex.exp (-u * (α (t + k) ω : ℂ))) :=
     (Finset.measurable_prod Finset.univ fun j _ =>
       (measurable_of_countable (fun n : ℕ => z j ^ n)).comp ((hY_adapt _).mono (ℱ.le _) le_rfl)).mul
@@ -1033,7 +1039,7 @@ theorem integrable_prod_pow_mul_exp (k t : ℕ) (z : Fin k → ℂ) (hz : ∀ j,
   filter_upwards [ae_nonneg_affineShape hp0 hp1 hq0 hq1 hlam hβ0 hβ hα0_nonneg hα_rec (t + k)]
     with ω hω
   rw [norm_mul, norm_prod]
-  have h1 : (∏ j : Fin k, ‖z j ^ Y (t + 1 + j.1) ω‖) ≤ 1 := Finset.prod_le_one₀
+  have h1 : (∏ j : Fin k, ‖z j ^ Y (t + 1 + j.val) ω‖) ≤ 1 := Finset.prod_le_one₀
     (fun j _ => norm_nonneg _)
     (fun j _ => by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) (hz j))
   have h2 : ‖Complex.exp (-u * (α (t + k) ω : ℂ))‖ ≤ 1 := by
@@ -1063,7 +1069,7 @@ theorem condExp_pow_mul_exp_succ (t : ℕ) {w v : ℂ} (hw : ‖w‖ ≤ 1) (hv 
     change w ^ Y (t + 1) ω * Complex.exp (-v * ((ν ω + (Y (t + 1) ω : ℝ) : ℝ) : ℂ)) =
       Complex.exp (-v * (ν ω : ℂ)) * (w * Complex.exp (-v)) ^ Y (t + 1) ω
     push_cast
-    rw [mul_add, Complex.exp_add, mul_comm (-v) (Y (t + 1) ω : ℂ), Complex.exp_nat_mul, mul_pow]
+    rw [mul_add, Complex.exp_add, mul_comm (-v) (Y (t + 1) ω : ℂ), Complex.exp_natCast_mul, mul_pow]
     ring]
   have hpre_sm : StronglyMeasurable[ℱ t] pre :=
     (Continuous.cexp (continuous_const.mul Complex.continuous_ofReal)).comp_stronglyMeasurable
@@ -1100,7 +1106,7 @@ theorem condExp_pow_mul_exp_succ (t : ℕ) {w v : ℂ} (hw : ‖w‖ ≤ 1) (hv 
 `ℱ_t`. -/
 theorem condExp_prod_pow_mul_exp (k t : ℕ) {z : Fin k → ℂ} (hz : ∀ j, ‖z j‖ ≤ 1)
     {u : ℂ} (hu : 0 ≤ u.re) :
-    P[fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω) *
+    P[fun ω => (∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω) *
         Complex.exp (-u * (α (t + k) ω : ℂ)) | ℱ t] =ᵐ[P]
       fun ω => Complex.exp (-iteratedAffineU p q lam β t k z u * (α t ω : ℂ) -
         iteratedAffineB p q lam β t k z u) := by
@@ -1117,12 +1123,12 @@ theorem condExp_prod_pow_mul_exp (k t : ℕ) {z : Fin k → ℂ} (hz : ∀ j, �
         hα0_nonneg hα_rec 0 t z hz hu
     rw [condExp_of_stronglyMeasurable (ℱ.le t) hsm hint]
   | succ k ih =>
-    let F : Ω → ℂ := fun ω => (∏ j : Fin k, (Fin.tail z) j ^ Y (t + 1 + 1 + j.1) ω) *
+    let F : Ω → ℂ := fun ω => (∏ j : Fin k, (Fin.tail z) j ^ Y (t + 1 + 1 + j.val) ω) *
       Complex.exp (-u * (α (t + 1 + k) ω : ℂ))
-    rw [show (fun ω => (∏ j : Fin (k + 1), z j ^ Y (t + 1 + j.1) ω) *
+    rw [show (fun ω => (∏ j : Fin (k + 1), z j ^ Y (t + 1 + j.val) ω) *
         Complex.exp (-u * (α (t + (k + 1)) ω : ℂ))) = fun ω => z 0 ^ Y (t + 1) ω * F ω by
       ext ω; rw [Fin.prod_univ_succ, mul_assoc]
-      have hidx : ∀ j : Fin k, t + 1 + (j.1 + 1) = t + 1 + 1 + j.1 := fun j => by omega
+      have hidx : ∀ j : Fin k, t + 1 + (j.val + 1) = t + 1 + 1 + j.val := fun j => by omega
       have hidx2 : t + (k + 1) = t + 1 + k := by omega
       simp only [Fin.val_zero, add_zero, Fin.tail, Fin.val_succ, F, hidx, hidx2]]
     have hF_int : Integrable F P := integrable_prod_pow_mul_exp hp0 hp1 hq0 hq1 hlam hβ0 hβ
@@ -1172,7 +1178,7 @@ theorem condExp_prod_pow_mul_exp (k t : ℕ) {z : Fin k → ℂ} (hz : ∀ j, �
 /-- Multi-step conditional probability generating function of `(Y_{t+1}, ..., Y_{t+k})` given
 `ℱ_t`. -/
 theorem condExp_prod_pow (k t : ℕ) {z : Fin k → ℂ} (hz : ∀ j, ‖z j‖ ≤ 1) :
-    P[fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω | ℱ t] =ᵐ[P]
+    P[fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω | ℱ t] =ᵐ[P]
       fun ω => Complex.exp (-iteratedAffineA p q lam β t k z * (α t ω : ℂ) -
         iteratedAffineB p q lam β t k z 0) := by
   simpa [iteratedAffineA_def] using condExp_prod_pow_mul_exp hp0 hp1 hq0 hq1 hlam hβ0 hβ
@@ -1200,7 +1206,7 @@ theorem condExp_prod_pow_natural {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Me
     (hκ_eq : ∀ t, ∀ᵐ ω ∂P, κ t ω = TauCeti.Probability.negativeBinomialMeasure
       (p * q * α t ω + q * (1 - p) * β t) (q * β t / (q * β t + lam)))
     (k t : ℕ) {z : Fin k → ℂ} (hz : ∀ j, ‖z j‖ ≤ 1) :
-    P[fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.1) ω |
+    P[fun ω => ∏ j : Fin k, z j ^ Y (t + 1 + j.val) ω |
         Filtration.natural Y (fun s => (hY_meas s).stronglyMeasurable) t] =ᵐ[P]
       fun ω => Complex.exp (-iteratedAffineA p q lam β t k z * (α t ω : ℂ) -
         iteratedAffineB p q lam β t k z 0) :=

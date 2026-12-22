@@ -26,6 +26,11 @@ weighted bounds, dyadic Reverse Hölder inequalities, and Buckley's strong-type 
    dyadic Reverse Hölder (`IsDyadicMuckenhouptWeight1D.rpow_setLAverage_interval_le_two_mul`), and
    Buckley's strong-type `(p, p)` bound (`buckleyDyadicBound1D`,
    `eLpNorm_dyadicMaximal1D_withDensity_le`).
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,11 +1,10 @@
 module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.PrimeZetaEm
+public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFixedPoint
 
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Pure-`Nat` Verified Logarithm, Exponential, Square-Root, and Phase Arithmetic
@@ -16,37 +15,37 @@ integer square roots (`isqrtBits`, `isqrtUp12`), together with (under standard L
 error bounds.
 -/
 
-@[expose] public section
-
 open Real Set
 
 namespace ExplicitPrimeAbundancy
 
+public section
+
 /-! ### 1. Fixed-point scales and pure-`Nat` arithmetic primitives -/
 
 /-- High-precision fixed-point scale `10 ^ 13` for angles and logarithms. -/
-def signSL : ℕ := 10000000000000
+@[expose] def signSL : ℕ := 10000000000000
 
 /-- Standard fixed-point scale `10 ^ 8` for amplitudes and trig values. -/
-def signS : ℕ := 100000000
+@[expose] def signS : ℕ := 100000000
 
 /-- Conversion ratio `signSL / signS = 10 ^ 5`. -/
-def signSPerL : ℕ := 100000
+@[expose] def signSPerL : ℕ := 100000
 
 /-- Fixed-point approximation of `π` scaled by `signSL`. -/
-def signPiL : ℕ := 31415926535898
+@[expose] def signPiL : ℕ := 31415926535898
 
 /-- Fixed-point approximation of `2 * π` scaled by `signSL`. -/
-def signTwoPiL : ℕ := 62831853071796
+@[expose] def signTwoPiL : ℕ := 62831853071796
 
 /-- Fixed-point approximation of `π / 8` scaled by `signSL`. -/
-def signEigPiL : ℕ := 3926990816987
+@[expose] def signEigPiL : ℕ := 3926990816987
 
 /-- Fixed-point approximation of `π / 2` scaled by `signS`. -/
-def signHalfPiS : ℕ := 157079633
+@[expose] def signHalfPiS : ℕ := 157079633
 
 /-- Fixed-point approximation of `π / 4` scaled by `signS`. -/
-def signQtrPiS : ℕ := 78539816
+@[expose] def signQtrPiS : ℕ := 78539816
 
 /-- Defining value of `signSL`. -/
 theorem signSL_def : signSL = 10000000000000 := rfl
@@ -67,7 +66,7 @@ theorem signHalfPiS_def : signHalfPiS = 157079633 := rfl
 theorem signQtrPiS_def : signQtrPiS = 78539816 := rfl
 
 /-- Seven-term series approximation to `2 * signSL * atanh (num / den)` for `7 * num ≤ den`. -/
-def atanh2Nat (num den : ℕ) : ℕ :=
+@[expose] def atanh2Nat (num den : ℕ) : ℕ :=
   let n2 := num * num
   let d2 := den * den
   let p0 := num; let q0 := den
@@ -82,21 +81,21 @@ def atanh2Nat (num den : ℕ) : ℕ :=
     (2 * signSL * p5) / (11 * q5) + (2 * signSL * p6) / (13 * q6)
 
 /-- Fixed-point approximation to `log (4 / 3)` scaled by `signSL`. -/
-def signLog43L : ℕ := atanh2Nat 1 7
+@[expose] def signLog43L : ℕ := atanh2Nat 1 7
 
 /-- Fixed-point approximation to `log (9 / 8)` scaled by `signSL`. -/
-def signLog98L : ℕ := atanh2Nat 1 17
+@[expose] def signLog98L : ℕ := atanh2Nat 1 17
 
 /-- Fixed-point approximation to `log 2` scaled by `signSL`. -/
-def signLog2L : ℕ := 2 * signLog43L + signLog98L
+@[expose] def signLog2L : ℕ := 2 * signLog43L + signLog98L
 
 /-- Fixed-point approximation to `log (2 * π)` scaled by `signSL`. -/
-def signLog2PiL : ℕ :=
+@[expose] def signLog2PiL : ℕ :=
   2 * signLog2L + signLog43L + atanh2Nat (3 * signPiL - 8 * signSL) (3 * signPiL + 8 * signSL)
 
 /-- Branchless 4-step binary search finding `(e, q * 2 ^ e)` with `q * 2 ^ e ≤ p < q * 2 ^ (e + 1)`
 for `q ≤ p < 65536 * q`. -/
-def findExp (p q : ℕ) : ℕ × ℕ :=
+@[expose] def findExp (p q : ℕ) : ℕ × ℕ :=
   let (e, q2) := if q * 256 ≤ p then (8, q * 256) else (0, q)
   let (e, q2) := if q2 * 16 ≤ p then (e + 4, q2 * 16) else (e, q2)
   let (e, q2) := if q2 * 4 ≤ p then (e + 2, q2 * 4) else (e, q2)
@@ -104,7 +103,7 @@ def findExp (p q : ℕ) : ℕ × ℕ :=
   (e, q2)
 
 /-- Fixed-point approximation to `log (p / q)` scaled by `signSL` for `0 < q ≤ p < 65536 * q`. -/
-def logRatNat (p q : ℕ) : ℕ :=
+@[expose] def logRatNat (p q : ℕ) : ℕ :=
   let (e, q2) := findExp p q
   if 3 * p ≤ 4 * q2 then
     e * signLog2L + atanh2Nat (p - q2) (p + q2)
@@ -114,7 +113,7 @@ def logRatNat (p q : ℕ) : ℕ :=
     (e + 1) * signLog2L - atanh2Nat (2 * q2 - p) (2 * q2 + p)
 
 /-- Fixed-point approximation to `exp (-yL / signSL)` scaled by `signS`. -/
-def expNegNat (yL : ℕ) : ℕ :=
+@[expose] def expNegNat (yL : ℕ) : ℕ :=
   let q := yL / signLog2L
   if 30 ≤ q then 0
   else
@@ -133,14 +132,14 @@ def expNegNat (yL : ℕ) : ℕ :=
     (pos - neg) / (2 ^ q)
 
 /-- Fixed-point approximation to `thetaMain (tNum / 1024) + 8 * π` scaled by `signSL`. -/
-def thetaShiftNat (tNum : ℕ) : ℕ :=
+@[expose] def thetaShiftNat (tNum : ℕ) : ℕ :=
   let lt := logRatNat tNum 1024
   let pos := 4 * signTwoPiL + (tNum * (lt - signLog2PiL)) / 2048
   let neg := (tNum * signSL) / 2048 + signEigPiL
   pos - neg
 
 /-- Structural-recursive exact floor square root for `n < 4 ^ d`. -/
-def isqrtBits : ℕ → ℕ → ℕ
+@[expose] def isqrtBits : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, n =>
     let r := isqrtBits d (n / 4)
@@ -148,13 +147,13 @@ def isqrtBits : ℕ → ℕ → ℕ
     if c * c ≤ n then c else 2 * r
 
 /-- Exact ceiling square root for `n < 4 ^ 12`. -/
-def isqrtUp12 (n : ℕ) : ℕ :=
+@[expose] def isqrtUp12 (n : ℕ) : ℕ :=
   let r := isqrtBits 12 n
   if r * r == n then r else r + 1
 
 /-- Signed real value represented by a `(isPos, mag)` pair. -/
-def signedVal (isPos : Bool) (mag : ℕ) : ℝ :=
-  if isPos then (mag : ℝ) else -(mag : ℝ)
+@[expose] noncomputable def signedVal (isPos : Bool) (mag : ℕ) : ℝ :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.signedVal isPos mag
 
 @[simp]
 theorem signedVal_true (mag : ℕ) : signedVal true mag = (mag : ℝ) := rfl
@@ -164,29 +163,19 @@ theorem signedVal_false (mag : ℕ) : signedVal false mag = -(mag : ℝ) := rfl
 
 @[simp]
 theorem signedVal_not (isPos : Bool) (mag : ℕ) :
-    signedVal (!isPos) mag = -signedVal isPos mag := by
-  cases isPos <;> simp
+    signedVal (!isPos) mag = -signedVal isPos mag :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.signedVal_not isPos mag
 
 /-! ### 2. Elementary integer division, square-root, and `π` bounds -/
 
 /-- Real upper bound on natural-number floor division. -/
-theorem natDiv_real_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / (b : ℝ) := by
-  rcases Nat.eq_zero_or_pos b with rfl | hb
-  · simp
-  · rw [le_div_iff₀ (Nat.cast_pos.mpr hb)]
-    exact_mod_cast Nat.div_mul_le_self a b
+theorem natDiv_real_le (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / (b : ℝ) :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.natDiv_real_le a b
 
 /-- Real lower bound on natural-number floor division. -/
 theorem natDiv_real_gt (a : ℕ) {b : ℕ} (hb : 0 < b) :
-    (a : ℝ) / (b : ℝ) - 1 < ((a / b : ℕ) : ℝ) := by
-  have hlt : a < (a / b + 1) * b := by
-    have h1 := Nat.div_add_mod a b
-    have h2 := Nat.mod_lt a hb
-    nlinarith
-  have hltR : (a : ℝ) < (((a / b : ℕ) : ℝ) + 1) * (b : ℝ) := by exact_mod_cast hlt
-  have hbR : (0 : ℝ) < (b : ℝ) := Nat.cast_pos.mpr hb
-  rw [sub_lt_iff_lt_add, div_lt_iff₀ hbR]
-  exact hltR
+    (a : ℝ) / (b : ℝ) - 1 < ((a / b : ℕ) : ℝ) :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.natDiv_real_gt a hb
 
 /-- Exact specification of `isqrtBits`: floor square root for all `n < 4 ^ d`. -/
 theorem isqrtBits_spec : ∀ (d n : ℕ), n < 4 ^ d →
@@ -280,101 +269,28 @@ theorem nonneg_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} {b : ℝ} (hb : 0 ≤ b
     (hf0 : 0 ≤ f 0)
     (hderiv : ∀ x ∈ Icc 0 b, HasDerivAt f (f' x) x)
     (hf' : ∀ x ∈ Icc 0 b, 0 ≤ f' x) :
-    ∀ x ∈ Icc 0 b, 0 ≤ f x := by
-  have hcont : ContinuousOn f (Icc 0 b) := fun x hx ↦
-    (hderiv x hx).continuousAt.continuousWithinAt
-  have hdiff : DifferentiableOn ℝ f (interior (Icc 0 b)) := fun x hx ↦
-    (hderiv x (interior_subset hx)).differentiableAt.differentiableWithinAt
-  have hmono : MonotoneOn f (Icc 0 b) := monotoneOn_of_deriv_nonneg (convex_Icc 0 b) hcont hdiff
-    fun x hx ↦ by rw [(hderiv x (interior_subset hx)).deriv]; exact hf' x (interior_subset hx)
-  intro x hx
-  exact hf0.trans (hmono ⟨le_rfl, hb⟩ hx hx.1)
+    ∀ x ∈ Icc 0 b, 0 ≤ f x :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.nonneg_of_hasDerivAt_nonneg hb hf0 hderiv hf'
 
 /-- Fixed-point multiplication error bound for `(a * b) / signS`. -/
 theorem mulDivS_err {a b : ℕ} {x y ea eb : ℝ}
     (ha : |(a : ℝ) / (signS : ℝ) - x| ≤ ea / (signS : ℝ))
     (hb : |(b : ℝ) / (signS : ℝ) - y| ≤ eb / (signS : ℝ))
     (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hb1 : (b : ℝ) / (signS : ℝ) ≤ 1) :
-    |(((a * b) / signS : ℕ) : ℝ) / (signS : ℝ) - x * y| ≤ (ea + eb + 1) / (signS : ℝ) := by
-  have hS : (0 : ℝ) < (signS : ℝ) := by norm_num [signS]
-  have hle := natDiv_real_le (a * b) signS
-  have hgt := natDiv_real_gt (a * b) (b := signS) (by norm_num [signS])
-  have hdiv_lo : (a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) - 1 / (signS : ℝ) ≤
-      (((a * b) / signS : ℕ) : ℝ) / (signS : ℝ) := by
-    rw [le_div_iff₀ hS]
-    have h1 : (a : ℝ) * (b : ℝ) / (signS : ℝ) - 1 < (((a * b) / signS : ℕ) : ℝ) := by
-      simpa [Nat.cast_mul] using hgt
-    have h2 : ((a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) - 1 / (signS : ℝ)) * (signS : ℝ) =
-        (a : ℝ) * (b : ℝ) / (signS : ℝ) - 1 := by field_simp [hS.ne']
-    linarith
-  have hdiv_hi : (((a * b) / signS : ℕ) : ℝ) / (signS : ℝ) ≤
-      (a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) := by
-    rw [div_le_iff₀ hS]
-    have h1 : (((a * b) / signS : ℕ) : ℝ) ≤ (a : ℝ) * (b : ℝ) / (signS : ℝ) := by
-      simpa [Nat.cast_mul] using hle
-    have h2 : (a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) * (signS : ℝ) =
-        (a : ℝ) * (b : ℝ) / (signS : ℝ) := by field_simp [hS.ne']
-    linarith
-  have hprod : |(a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) - x * y| ≤
-      (ea + eb) / (signS : ℝ) := by
-    have hsplit : (a : ℝ) / (signS : ℝ) * ((b : ℝ) / (signS : ℝ)) - x * y =
-        ((a : ℝ) / (signS : ℝ) - x) * ((b : ℝ) / (signS : ℝ)) +
-          x * ((b : ℝ) / (signS : ℝ) - y) := by ring
-    rw [hsplit]
-    have htri := abs_add_le (((a : ℝ) / (signS : ℝ) - x) * ((b : ℝ) / (signS : ℝ)))
-      (x * ((b : ℝ) / (signS : ℝ) - y))
-    rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (b : ℝ) / (signS : ℝ)),
-      abs_of_nonneg hx0] at htri
-    have h1 : |(a : ℝ) / (signS : ℝ) - x| * ((b : ℝ) / (signS : ℝ)) ≤ ea / (signS : ℝ) := by
-      have ha0 : 0 ≤ ea / (signS : ℝ) := (abs_nonneg _).trans ha
-      calc |(a : ℝ) / (signS : ℝ) - x| * ((b : ℝ) / (signS : ℝ))
-          ≤ (ea / (signS : ℝ)) * 1 := mul_le_mul ha hb1 (by positivity) ha0
-        _ = ea / (signS : ℝ) := mul_one _
-    have h2 : x * |(b : ℝ) / (signS : ℝ) - y| ≤ eb / (signS : ℝ) := by
-      calc x * |(b : ℝ) / (signS : ℝ) - y|
-          ≤ 1 * (eb / (signS : ℝ)) := mul_le_mul hx1 hb (abs_nonneg _) zero_le_one
-        _ = eb / (signS : ℝ) := one_mul _
-    linarith [show ea / (signS : ℝ) + eb / (signS : ℝ) = (ea + eb) / (signS : ℝ) by ring]
-  have hp := abs_le.mp hprod
-  rw [abs_le]
-  constructor <;> linarith [show (ea + eb + 1) / (signS : ℝ) =
-    (ea + eb) / (signS : ℝ) + 1 / (signS : ℝ) by ring]
+    |(((a * b) / signS : ℕ) : ℝ) / (signS : ℝ) - x * y| ≤ (ea + eb + 1) / (signS : ℝ) :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.mulDivScaled_err (by norm_num [signS])
+    ha hb hx0 hx1 hb1
 
 /-- Closure of `[0, signS]` under `(a * b) / signS`. -/
 theorem mulDivS_le_S {a b : ℕ} (ha : a ≤ signS) (hb : b ≤ signS) :
     (a * b) / signS ≤ signS :=
-  Nat.div_le_of_le_mul (Nat.mul_le_mul ha hb)
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.mulDivScaled_le ha hb
 
 /-- Fixed-point division by a positive constant `k`. -/
 theorem divConst_err {a k : ℕ} {v ev : ℝ} (hk : 0 < k)
     (ha : |(a : ℝ) / (signS : ℝ) - v| ≤ ev / (signS : ℝ)) :
-    |((a / k : ℕ) : ℝ) / (signS : ℝ) - v / (k : ℝ)| ≤ (ev / (k : ℝ) + 1) / (signS : ℝ) := by
-  have hS : (0 : ℝ) < (signS : ℝ) := by norm_num [signS]
-  have hkR : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
-  have h1 := natDiv_real_le a k
-  have h2 := natDiv_real_gt a hk
-  have h3 := abs_le.mp ha
-  rw [abs_le]
-  have hlo : (a : ℝ) / (k : ℝ) / (signS : ℝ) - 1 / (signS : ℝ) ≤
-      ((a / k : ℕ) : ℝ) / (signS : ℝ) := by
-    rw [← sub_div, div_le_div_iff_of_pos_right hS]; linarith
-  have hhi : ((a / k : ℕ) : ℝ) / (signS : ℝ) ≤ (a : ℝ) / (k : ℝ) / (signS : ℝ) :=
-    div_le_div_of_nonneg_right h1 hS.le
-  have h3a : -(ev / (k : ℝ) / (signS : ℝ)) ≤ (a : ℝ) / (k : ℝ) / (signS : ℝ) - v / (k : ℝ) := by
-    have hd := div_le_div_of_nonneg_right h3.1 hkR.le
-    have e1 : ((a : ℝ) / (signS : ℝ) - v) / (k : ℝ) =
-        (a : ℝ) / (k : ℝ) / (signS : ℝ) - v / (k : ℝ) := by ring
-    have e2 : -(ev / (signS : ℝ)) / (k : ℝ) = -(ev / (k : ℝ) / (signS : ℝ)) := by ring
-    linarith
-  have h3b : (a : ℝ) / (k : ℝ) / (signS : ℝ) - v / (k : ℝ) ≤ ev / (k : ℝ) / (signS : ℝ) := by
-    have hd := div_le_div_of_nonneg_right h3.2 hkR.le
-    have e1 : ((a : ℝ) / (signS : ℝ) - v) / (k : ℝ) =
-        (a : ℝ) / (k : ℝ) / (signS : ℝ) - v / (k : ℝ) := by ring
-    have e2 : ev / (signS : ℝ) / (k : ℝ) = ev / (k : ℝ) / (signS : ℝ) := by ring
-    linarith
-  have hs : (ev / (k : ℝ) + 1) / (signS : ℝ) =
-      ev / (k : ℝ) / (signS : ℝ) + 1 / (signS : ℝ) := by ring
-  constructor <;> linarith
+    |((a / k : ℕ) : ℝ) / (signS : ℝ) - v / (k : ℝ)| ≤ (ev / (k : ℝ) + 1) / (signS : ℝ) :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.divConstScaled_err (by norm_num [signS]) hk ha
 
 /-- Tight bound on `signPiL / signSL - π`. -/
 theorem abs_signPiL_sub_pi :
@@ -410,69 +326,6 @@ theorem abs_signHalfPiS_sub_pi_div_two :
 
 /-! ### 3. Verified bounds for `atanh2Nat`, logarithm constants, and `logRatNat` -/
 
-private lemma atanh_series_bounds {u : ℝ} (hu0 : 0 ≤ u) (hu7 : u ≤ 1 / 7) :
-    0 ≤ Real.log ((1 + u) / (1 - u)) -
-        2 * (u + u ^ 3 / 3 + u ^ 5 / 5 + u ^ 7 / 7 +
-          u ^ 9 / 9 + u ^ 11 / 11 + u ^ 13 / 13) ∧
-      Real.log ((1 + u) / (1 - u)) -
-        2 * (u + u ^ 3 / 3 + u ^ 5 / 5 + u ^ 7 / 7 +
-          u ^ 9 / 9 + u ^ 11 / 11 + u ^ 13 / 13) ≤ (49 / 360) * u ^ 15 := by
-  set g : ℝ → ℝ := fun x ↦
-    Real.log (1 + x) - Real.log (1 - x) -
-      2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11 + x ^ 13 / 13)
-  have hg_eq : ∀ x ∈ Icc (0 : ℝ) (1 / 7),
-      g x = Real.log ((1 + x) / (1 - x)) -
-        2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11 + x ^ 13 / 13) := by
-    intro x hx
-    simp only [g]
-    rw [Real.log_div (by linarith [hx.1]) (by linarith [hx.2])]
-  have hg_deriv : ∀ x ∈ Icc (0 : ℝ) (1 / 7),
-      HasDerivAt g (2 * x ^ 14 / (1 - x ^ 2)) x := by
-    intro x hx
-    have h1p : (1 + x : ℝ) ≠ 0 := by linarith [hx.1]
-    have h1m : (1 - x : ℝ) ≠ 0 := by linarith [hx.2]
-    have hlog1 : HasDerivAt (fun t : ℝ ↦ Real.log (1 + t)) (1 / (1 + x)) x := by
-      simpa using ((hasDerivAt_id x).const_add 1).log h1p
-    have hlog2 : HasDerivAt (fun t : ℝ ↦ Real.log (1 - t)) (-1 / (1 - x)) x := by
-      simpa using ((hasDerivAt_id x).const_sub 1).log h1m
-    have d1 : HasDerivAt (fun t : ℝ ↦ t) 1 x := hasDerivAt_id x
-    have d3 : HasDerivAt (fun t : ℝ ↦ t ^ 3 / 3) (x ^ 2) x := by
-      convert (hasDerivAt_pow 3 x).div_const 3 using 1; norm_num
-    have d5 : HasDerivAt (fun t : ℝ ↦ t ^ 5 / 5) (x ^ 4) x := by
-      convert (hasDerivAt_pow 5 x).div_const 5 using 1; norm_num
-    have d7 : HasDerivAt (fun t : ℝ ↦ t ^ 7 / 7) (x ^ 6) x := by
-      convert (hasDerivAt_pow 7 x).div_const 7 using 1; norm_num
-    have d9 : HasDerivAt (fun t : ℝ ↦ t ^ 9 / 9) (x ^ 8) x := by
-      convert (hasDerivAt_pow 9 x).div_const 9 using 1; norm_num
-    have d11 : HasDerivAt (fun t : ℝ ↦ t ^ 11 / 11) (x ^ 10) x := by
-      convert (hasDerivAt_pow 11 x).div_const 11 using 1; norm_num
-    have d13 : HasDerivAt (fun t : ℝ ↦ t ^ 13 / 13) (x ^ 12) x := by
-      convert (hasDerivAt_pow 13 x).div_const 13 using 1; norm_num
-    have hpoly := ((((((d1.fun_add d3).fun_add d5).fun_add d7).fun_add d9).fun_add d11).fun_add
-      d13).const_mul 2
-    have hsub := (hlog1.fun_sub hlog2).fun_sub hpoly
-    convert hsub using 1
-    have h1m2 : 1 - x ^ 2 ≠ 0 := by nlinarith [hx.1, hx.2]
-    field_simp [h1p, h1m, h1m2]
-    ring
-  have hlo : 0 ≤ g u := nonneg_of_hasDerivAt_nonneg (by norm_num) (by norm_num [g]) hg_deriv
-    (fun x hx ↦ div_nonneg (by positivity) (by nlinarith [hx.1, hx.2])) u ⟨hu0, hu7⟩
-  have hhi_fn : 0 ≤ (49 / 360) * u ^ 15 - g u := by
-    refine nonneg_of_hasDerivAt_nonneg (f := fun t ↦ (49 / 360 : ℝ) * t ^ 15 - g t)
-      (f' := fun t ↦ (49 / 24 : ℝ) * t ^ 14 - 2 * t ^ 14 / (1 - t ^ 2))
-      (by norm_num) (by norm_num [g]) (fun x hx ↦ ?_) (fun x hx ↦ ?_) u ⟨hu0, hu7⟩
-    · have hp15 : HasDerivAt (fun t : ℝ ↦ (49 / 360 : ℝ) * t ^ 15) ((49 / 24 : ℝ) * x ^ 14) x := by
-        convert (hasDerivAt_pow 15 x).const_mul (49 / 360 : ℝ) using 1; ring
-      exact hp15.fun_sub (hg_deriv x hx)
-    · have h1m2 : 0 < 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
-      have hnum : 0 ≤ 1 - 49 * x ^ 2 := by nlinarith [hx.1, hx.2]
-      have heq : (49 / 24 : ℝ) * x ^ 14 - 2 * x ^ 14 / (1 - x ^ 2) =
-          x ^ 14 * (1 - 49 * x ^ 2) / (24 * (1 - x ^ 2)) := by
-        field_simp [h1m2.ne']; ring
-      rw [heq]; positivity
-  have hgu := hg_eq u ⟨hu0, hu7⟩
-  constructor <;> linarith
-
 /-- Verified two-sided bound for `atanh2Nat num den` when `0 < den` and `7 * num ≤ den`. -/
 theorem atanh2Nat_bounds {num den : ℕ} (hden : 0 < den) (h7 : 7 * num ≤ den) :
     Real.log ((1 + (num : ℝ) / (den : ℝ)) / (1 - (num : ℝ) / (den : ℝ))) -
@@ -488,7 +341,7 @@ theorem atanh2Nat_bounds {num den : ℕ} (hden : 0 < den) (h7 : 7 * num ≤ den)
     rw [div_le_div_iff₀ hdenR (by norm_num : (0 : ℝ) < 7)]
     have h7R : 7 * (num : ℝ) ≤ (den : ℝ) := by exact_mod_cast h7
     linarith
-  have hser := atanh_series_bounds hu0 hu7
+  have hser := PaperLib.NumberTheory.ExplicitPrimeAbundancy.atanh_series_bounds_seven hu0 hu7
   have htail : (49 / 360 : ℝ) * u ^ 15 ≤ 1 / (signSL : ℝ) := by
     have hpow : u ^ 15 ≤ (1 / 7 : ℝ) ^ 15 := pow_le_pow_left₀ hu0 hu7 15
     have hnum : (49 / 360 : ℝ) * (1 / 7 : ℝ) ^ 15 ≤ 1 / (signSL : ℝ) := by norm_num [signSL]
@@ -811,73 +664,6 @@ theorem abs_logRatNat_sub_log {p q : ℕ} (hq : 0 < q) (hle : q ≤ p) (hlt : p 
 
 /-! ### 4. Verified bounds for `expNegNat` and `thetaShiftNat` -/
 
-private lemma exp_neg_taylor_bounds {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    0 ≤ (1 - x + x ^ 2 / 2 - x ^ 3 / 6 + x ^ 4 / 24 - x ^ 5 / 120 +
-        x ^ 6 / 720 - x ^ 7 / 5040 + x ^ 8 / 40320 - x ^ 9 / 362880 + x ^ 10 / 3628800) -
-        Real.exp (-x) ∧
-      (1 - x + x ^ 2 / 2 - x ^ 3 / 6 + x ^ 4 / 24 - x ^ 5 / 120 +
-        x ^ 6 / 720 - x ^ 7 / 5040 + x ^ 8 / 40320 - x ^ 9 / 362880 + x ^ 10 / 3628800) -
-        Real.exp (-x) ≤ x ^ 11 / 39916800 := by
-  set P10 : ℝ → ℝ := fun t ↦ 1 - t + t ^ 2 / 2 - t ^ 3 / 6 + t ^ 4 / 24 - t ^ 5 / 120 +
-    t ^ 6 / 720 - t ^ 7 / 5040 + t ^ 8 / 40320 - t ^ 9 / 362880 + t ^ 10 / 3628800
-  have hP10_d : ∀ t : ℝ, HasDerivAt P10
-      (-1 + t - t ^ 2 / 2 + t ^ 3 / 6 - t ^ 4 / 24 + t ^ 5 / 120 -
-        t ^ 6 / 720 + t ^ 7 / 5040 - t ^ 8 / 40320 + t ^ 9 / 362880) t := by
-    intro t
-    have d0 : HasDerivAt (fun _ : ℝ ↦ (1 : ℝ)) 0 t := hasDerivAt_const t 1
-    have d1 : HasDerivAt (fun u : ℝ ↦ u) 1 t := hasDerivAt_id t
-    have d2 : HasDerivAt (fun u : ℝ ↦ u ^ 2 / 2) t t := by
-      convert (hasDerivAt_pow 2 t).div_const 2 using 1; norm_num
-    have d3 : HasDerivAt (fun u : ℝ ↦ u ^ 3 / 6) (t ^ 2 / 2) t := by
-      convert (hasDerivAt_pow 3 t).div_const 6 using 1; norm_num; ring
-    have d4 : HasDerivAt (fun u : ℝ ↦ u ^ 4 / 24) (t ^ 3 / 6) t := by
-      convert (hasDerivAt_pow 4 t).div_const 24 using 1; norm_num; ring
-    have d5 : HasDerivAt (fun u : ℝ ↦ u ^ 5 / 120) (t ^ 4 / 24) t := by
-      convert (hasDerivAt_pow 5 t).div_const 120 using 1; norm_num; ring
-    have d6 : HasDerivAt (fun u : ℝ ↦ u ^ 6 / 720) (t ^ 5 / 120) t := by
-      convert (hasDerivAt_pow 6 t).div_const 720 using 1; norm_num; ring
-    have d7 : HasDerivAt (fun u : ℝ ↦ u ^ 7 / 5040) (t ^ 6 / 720) t := by
-      convert (hasDerivAt_pow 7 t).div_const 5040 using 1; norm_num; ring
-    have d8 : HasDerivAt (fun u : ℝ ↦ u ^ 8 / 40320) (t ^ 7 / 5040) t := by
-      convert (hasDerivAt_pow 8 t).div_const 40320 using 1; norm_num; ring
-    have d9 : HasDerivAt (fun u : ℝ ↦ u ^ 9 / 362880) (t ^ 8 / 40320) t := by
-      convert (hasDerivAt_pow 9 t).div_const 362880 using 1; norm_num; ring
-    have d10 : HasDerivAt (fun u : ℝ ↦ u ^ 10 / 3628800) (t ^ 9 / 362880) t := by
-      convert (hasDerivAt_pow 10 t).div_const 3628800 using 1; norm_num; ring
-    have h := (((((((((d0.fun_sub d1).fun_add d2).fun_sub d3).fun_add d4).fun_sub d5).fun_add
-      d6).fun_sub d7).fun_add d8).fun_sub d9).fun_add d10
-    convert h using 1; ring
-  have hlo_e : 0 ≤ Real.exp x * P10 x - 1 := by
-    refine nonneg_of_hasDerivAt_nonneg (f := fun t ↦ Real.exp t * P10 t - 1)
-      (f' := fun t ↦ Real.exp t * (t ^ 10 / 3628800))
-      zero_le_one (by norm_num [P10]) (fun t _ ↦ ?_) (fun t ht ↦ ?_) x ⟨hx0, hx1⟩
-    · have h := ((Real.hasDerivAt_exp t).fun_mul (hP10_d t)).fun_sub (hasDerivAt_const t 1)
-      convert h using 1; simp only [P10]; ring
-    · have ht0 : 0 ≤ t := ht.1; positivity
-  have hhi_e : 0 ≤ 1 - Real.exp x * (P10 x - x ^ 11 / 39916800) := by
-    refine nonneg_of_hasDerivAt_nonneg
-      (f := fun t ↦ 1 - Real.exp t * (P10 t - t ^ 11 / 39916800))
-      (f' := fun t ↦ Real.exp t * (t ^ 11 / 39916800))
-      zero_le_one (by norm_num [P10]) (fun t _ ↦ ?_) (fun t ht ↦ ?_) x ⟨hx0, hx1⟩
-    · have d11 : HasDerivAt (fun u : ℝ ↦ u ^ 11 / 39916800) (t ^ 10 / 3628800) t := by
-        convert (hasDerivAt_pow 11 t).div_const 39916800 using 1; norm_num; ring
-      have h := (hasDerivAt_const t (1 : ℝ)).fun_sub
-        ((Real.hasDerivAt_exp t).fun_mul ((hP10_d t).fun_sub d11))
-      convert h using 1; simp only [P10]; ring
-    · have ht0 : 0 ≤ t := ht.1; positivity
-  have hmul_lo : Real.exp (-x) ≤ P10 x := by
-    have h1 := mul_le_mul_of_nonneg_left hlo_e (Real.exp_pos (-x)).le
-    rw [mul_zero, mul_sub, mul_one, ← mul_assoc, ← Real.exp_add, neg_add_cancel,
-      Real.exp_zero, one_mul] at h1
-    linarith
-  have hmul_hi : P10 x - x ^ 11 / 39916800 ≤ Real.exp (-x) := by
-    have h1 := mul_le_mul_of_nonneg_left hhi_e (Real.exp_pos (-x)).le
-    rw [mul_zero, mul_sub, mul_one, ← mul_assoc, ← Real.exp_add, neg_add_cancel,
-      Real.exp_zero, one_mul] at h1
-    linarith
-  dsimp only [P10] at hmul_lo hmul_hi
-  exact ⟨by linarith, by linarith⟩
-
 private lemma expNegNat_poly_err {r : ℕ} (hr7 : (r : ℝ) / (signS : ℝ) ≤ 7 / 10) :
     let r2 := (r * r) / signS; let r3 := (r2 * r) / signS; let r4 := (r2 * r2) / signS
     let r5 := (r4 * r) / signS; let r6 := (r4 * r2) / signS; let r7 := (r6 * r) / signS
@@ -945,7 +731,7 @@ private lemma expNegNat_poly_err {r : ℕ} (hr7 : (r : ℝ) / (signS : ℝ) ≤ 
       simp only [pos, neg, x, Nat.cast_add]; field_simp [hS.ne']; ring
     rw [hexp, abs_le]
     constructor <;> linarith [hsum12]
-  have htay := exp_neg_taylor_bounds hx0 hx1
+  have htay := PaperLib.NumberTheory.ExplicitPrimeAbundancy.exp_neg_taylor_bounds hx0 hx1
   have hrem : x ^ 11 / 39916800 ≤ 1 / (signS : ℝ) := by
     have hp : x ^ 11 ≤ (7 / 10 : ℝ) ^ 11 := pow_le_pow_left₀ hx0 hr7 11
     have hn : (7 / 10 : ℝ) ^ 11 / 39916800 ≤ 1 / (signS : ℝ) := by norm_num [signS]
@@ -971,30 +757,6 @@ private lemma expNegNat_poly_err {r : ℕ} (hr7 : (r : ℝ) / (signS : ℝ) ≤ 
     exact_mod_cast hR
   refine ⟨hpos_ge_neg, ?_⟩
   rwa [Nat.cast_sub hpos_ge_neg]
-
-private lemma abs_exp_neg_sub_exp_neg_le {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    |Real.exp (-a) - Real.exp (-b)| ≤ |a - b| := by
-  have hone : ∀ u : ℝ, 0 ≤ u → 1 - u ≤ Real.exp (-u) := fun u _ ↦ by
-    linarith [Real.add_one_le_exp (-u)]
-  rcases le_total a b with hab | hba
-  · have hpos : 0 ≤ Real.exp (-a) - Real.exp (-b) := by
-      linarith [Real.exp_le_exp.mpr (neg_le_neg hab)]
-    rw [abs_of_nonneg hpos, abs_of_nonpos (by linarith)]
-    have hfac : Real.exp (-a) - Real.exp (-b) = Real.exp (-a) * (1 - Real.exp (-(b - a))) := by
-      rw [mul_sub, mul_one, ← Real.exp_add]; congr 2; ring
-    rw [hfac]
-    have h1 : 1 - Real.exp (-(b - a)) ≤ b - a := by linarith [hone (b - a) (by linarith)]
-    have h2 : Real.exp (-a) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    nlinarith [Real.exp_pos (-a)]
-  · have hneg : Real.exp (-a) - Real.exp (-b) ≤ 0 := by
-      linarith [Real.exp_le_exp.mpr (neg_le_neg hba)]
-    rw [abs_of_nonpos hneg, abs_of_nonneg (by linarith)]
-    have hfac : Real.exp (-b) - Real.exp (-a) = Real.exp (-b) * (1 - Real.exp (-(a - b))) := by
-      rw [mul_sub, mul_one, ← Real.exp_add]; congr 2; ring
-    rw [neg_sub, hfac]
-    have h1 : 1 - Real.exp (-(a - b)) ≤ a - b := by linarith [hone (a - b) (by linarith)]
-    have h2 : Real.exp (-b) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    nlinarith [Real.exp_pos (-b)]
 
 /-- Verified error bound for `expNegNat yL` approximating `exp (-yL / signSL)`. -/
 theorem abs_expNegNat_sub_exp (yL : ℕ) :
@@ -1031,7 +793,7 @@ theorem abs_expNegNat_sub_exp (yL : ℕ) :
           gcongr
           have h2e : (5 / 2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
           calc (5 / 2 : ℝ) ^ 20 ≤ (Real.exp 1) ^ 20 := pow_le_pow_left₀ (by norm_num) h2e 20
-            _ = Real.exp 20 := by rw [← Real.exp_nat_mul]; norm_num
+            _ = Real.exp 20 := by rw [← exp_natCast_mul]; norm_num
       _ ≤ 25 / (signS : ℝ) := by norm_num [signS]
   · push Not at hq30
     set rem := yL % signLog2L
@@ -1083,7 +845,7 @@ theorem abs_expNegNat_sub_exp (yL : ℕ) :
     have hq_exp : Real.exp (-((q : ℝ) * Real.log 2 + x)) = Real.exp (-x) / (2 : ℝ) ^ q := by
       rw [neg_add, Real.exp_add, mul_comm (Real.exp (-((q : ℝ) * Real.log 2))),
         Real.exp_neg ((q : ℝ) * Real.log 2), ← div_eq_mul_inv,
-        Real.exp_nat_mul, Real.exp_log (by norm_num)]
+        exp_natCast_mul, Real.exp_log (by norm_num)]
     have harg_err : |(yL : ℝ) / (signSL : ℝ) - ((q : ℝ) * Real.log 2 + x)| ≤ 2 / (signS : ℝ) := by
       have hy_eq : (yL : ℝ) / (signSL : ℝ) =
           (q : ℝ) * ((signLog2L : ℝ) / (signSL : ℝ)) + (rem : ℝ) / (signSL : ℝ) := by
@@ -1113,8 +875,9 @@ theorem abs_expNegNat_sub_exp (yL : ℕ) :
       have h1S : (1 : ℝ) / (signS : ℝ) ≤ 2 / (signS : ℝ) := by norm_num [signS]
       rw [hy_eq, abs_le]; constructor <;> linarith [hq_lo, hq_hi, hq_diff, hrem_x_lo, hrem_x_hi,
         h2S, h1S]
-    have hexp_lip := abs_exp_neg_sub_exp_neg_le (a := (yL : ℝ) / (signSL : ℝ))
-      (b := (q : ℝ) * Real.log 2 + x) (by positivity) (by positivity)
+    have hexp_lip := PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_exp_neg_sub_exp_neg_le
+      (a := (yL : ℝ) / (signSL : ℝ)) (b := (q : ℝ) * Real.log 2 + x)
+      (by positivity) (by positivity)
     have htri := abs_le.mp hdiv_step
     have hlip := abs_le.mp (hexp_lip.trans harg_err)
     have h25 : (14 : ℝ) / (signS : ℝ) + 2 / (signS : ℝ) ≤ 25 / (signS : ℝ) := by norm_num [signS]
@@ -1265,7 +1028,7 @@ theorem abs_thetaShiftNat_sub_thetaMain {tNum : ℕ}
           have h27 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
           calc (2000 : ℝ) ≤ (27 / 10 : ℝ) ^ 8 := by norm_num
             _ ≤ (Real.exp 1) ^ 8 := pow_le_pow_left₀ (by norm_num) h27 8
-            _ = Real.exp 8 := by rw [← Real.exp_nat_mul]; norm_num
+            _ = Real.exp 8 := by rw [← exp_natCast_mul]; norm_num
         linarith
       calc Real.log (t / (2 * π)) ≤ Real.log (Real.exp 8) := Real.log_le_log (by positivity) hlt_e8
         _ = 8 := Real.log_exp 8
@@ -1278,5 +1041,7 @@ theorem abs_thetaShiftNat_sub_thetaMain {tNum : ℕ}
     rw [Nat.cast_mul, Nat.cast_ofNat]
     exact (div_le_iff₀ hSL).mp hub_R
   exact_mod_cast hub_R'
+
+end
 
 end ExplicitPrimeAbundancy

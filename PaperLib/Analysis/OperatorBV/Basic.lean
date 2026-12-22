@@ -21,7 +21,8 @@ import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -61,6 +62,11 @@ $\mathrm{BV}^{\mathbb{A}}(\Omega)$ for `firstOrderApply A`:
   `OperatorBV.StrictTendstoBVA`, `OperatorBV.exists_testFunction_strictTendsto_top`.
 * `OperatorBV.aTotalVariationOn_const`, `OperatorBV.frobeniusEquiv2D`,
   `OperatorBV.memBVA_fullGrad_id_unitBall2D`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -974,7 +980,7 @@ structure BVA (A : E →L[ℝ] (V →L[ℝ] W)) (μ : Measure E) (Ω : Opens E) 
 
 namespace BVA
 /-- The underlying `L¹(Ω; V)` class of a `BVA` element. -/
-def toLp (u : BVA A μ Ω) : E →₁[μ.restrict Ω] V := u.toSubmodule.1
+def toLp (u : BVA A μ Ω) : E →₁[μ.restrict Ω] V := u.toSubmodule.val
 
 instance : CoeFun (BVA A μ Ω) (fun _ ↦ E → V) := ⟨fun u ↦ u.toLp⟩
 
@@ -986,7 +992,8 @@ theorem toLp_injective : Function.Injective (toLp : BVA A μ Ω → E →₁[μ.
 
 theorem integrableOn (u : BVA A μ Ω) : IntegrableOn (u : E → V) Ω μ := L1.integrable_coeFn u.toLp
 
-theorem aTotalVariationOn_lt_top (u : BVA A μ Ω) : aTotalVariationOn A μ Ω u < ⊤ := u.toSubmodule.2
+theorem aTotalVariationOn_lt_top (u : BVA A μ Ω) : aTotalVariationOn A μ Ω u < ⊤ :=
+    u.toSubmodule.property
 
 theorem memBVA (u : BVA A μ Ω) : MemBVA A μ Ω u := ⟨u.integrableOn, u.aTotalVariationOn_lt_top⟩
 

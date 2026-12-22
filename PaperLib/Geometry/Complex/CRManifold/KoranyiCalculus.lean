@@ -26,6 +26,11 @@ $\det D(\kappa_1 \circ g \circ \kappa_1^{-1})(\kappa_1(p)) = |(Z g_1)(p)|^4$.
 - `CRHeisenberg.euclidJacobianDet`, `CRHeisenberg.IsAnalyticCRMapOn.vertTC_complexPotential_sub`,
   `CRHeisenberg.IsAnalyticCRMapOn.vertTC_comp`,
   `CRHeisenberg.IsAnalyticCRMapOn.euclidJacobianDet_eq`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

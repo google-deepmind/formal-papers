@@ -6,7 +6,8 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.WeightedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -61,18 +62,12 @@ theorem wderivC_zero [DecidableEq ι] (j : ι) (z : ι → ℂ) : wderivC (0 : (
   simp [wderivC]
 
 theorem continuous_conjWirtingerDeriv_c1 {g : (ι → ℂ) → ℂ} (hg : ContDiff ℝ 1 g)
-    (v : ι → ℂ) : Continuous fun z ↦ conjWirtingerDeriv g z v := by
-  have d := hg.continuous_fderiv one_ne_zero
-  simp only [conjWirtingerDeriv_apply]
-  exact (((d.clm_apply continuous_const).add
-    ((d.clm_apply continuous_const).const_smul Complex.I)).const_smul (2 : ℂ)⁻¹)
+    (v : ι → ℂ) : Continuous fun z ↦ conjWirtingerDeriv g z v :=
+  hg.continuous_conjWirtingerDeriv_apply v
 
 theorem continuous_wirtingerDeriv_c1 {g : (ι → ℂ) → ℂ} (hg : ContDiff ℝ 1 g)
-    (v : ι → ℂ) : Continuous fun z ↦ wirtingerDeriv g z v := by
-  have d := hg.continuous_fderiv one_ne_zero
-  simp only [wirtingerDeriv_apply]
-  exact (((d.clm_apply continuous_const).sub
-    ((d.clm_apply continuous_const).const_smul Complex.I)).const_smul (2 : ℂ)⁻¹)
+    (v : ι → ℂ) : Continuous fun z ↦ wirtingerDeriv g z v :=
+  hg.continuous_wirtingerDeriv_apply v
 
 theorem tsupport_conjWirtingerDeriv_subset' (g : (ι → ℂ) → ℂ) (v : ι → ℂ) :
     tsupport (fun z ↦ conjWirtingerDeriv g z v) ⊆ tsupport g :=
@@ -116,22 +111,22 @@ theorem exists_compact_pad_subset {U K : Set (ι → ℂ)} (hU : IsOpen U) (hK :
         exact ⟨ε / 3, by positivity, fun _ ↦ (closedBall_subset_ball (by linarith)).trans hball⟩
       · exact ⟨1, one_pos, fun h ↦ absurd h hz⟩
     choose r hr_pos hr_sub using hopen_r
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.1 (r z.1))
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.val (r z.val))
       (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr_pos z)⟩)
     rcases t.eq_empty_or_nonempty with rfl | htne
     · obtain ⟨z₀, hz₀⟩ := hKne; exfalso; simpa using ht hz₀
-    · let δ : ℝ := t.inf' htne fun c ↦ r c.1
-      have hδ_pos : 0 < δ := (Finset.lt_inf'_iff htne).2 fun c _ ↦ hr_pos c.1
+    · let δ : ℝ := t.inf' htne fun c ↦ r c.val
+      have hδ_pos : 0 < δ := (Finset.lt_inf'_iff htne).2 fun c _ ↦ hr_pos c.val
       refine ⟨δ, hδ_pos, ?_, hK.add (isCompact_closedBall 0 δ)⟩
       rintro w ⟨x, hxK, y, hy, rfl⟩
       obtain ⟨c, hct, hxc⟩ := mem_iUnion₂.mp (ht hxK)
-      have hδ_le : δ ≤ r c.1 := Finset.inf'_le (fun a : K ↦ r a.1) hct
-      have hdist : dist (x + y) c.1 ≤ 2 * r c.1 := by
-        calc dist (x + y) c.1 ≤ dist (x + y) x + dist x c.1 := dist_triangle _ _ _
-          _ = ‖y‖ + dist x c.1 := by rw [dist_eq_norm, add_sub_cancel_left]
-          _ ≤ δ + r c.1 := add_le_add (mem_closedBall_zero_iff.1 hy) (mem_ball.1 hxc).le
-          _ ≤ 2 * r c.1 := by linarith
-      exact hr_sub c.1 c.2 (mem_closedBall.2 hdist)
+      have hδ_le : δ ≤ r c.val := Finset.inf'_le (fun a : K ↦ r a.val) hct
+      have hdist : dist (x + y) c.val ≤ 2 * r c.val := by
+        calc dist (x + y) c.val ≤ dist (x + y) x + dist x c.val := dist_triangle _ _ _
+          _ = ‖y‖ + dist x c.val := by rw [dist_eq_norm, add_sub_cancel_left]
+          _ ≤ δ + r c.val := add_le_add (mem_closedBall_zero_iff.1 hy) (mem_ball.1 hxc).le
+          _ ≤ 2 * r c.val := by linarith
+      exact hr_sub c.val c.property (mem_closedBall.2 hdist)
 
 end MollifierSupport
 
@@ -153,6 +148,7 @@ theorem contDiff_mollifyForm {F : (ι → ℂ) → ℂ} (hF : LocallyIntegrable 
   let ρ := ContDiffBump.shrinking (c := (0 : ι → ℂ)) one_pos m
   ρ.hasCompactSupport_normed.contDiff_convolution_left _ (ρ.contDiff_normed (n := (⊤ : ℕ∞))) hF
 
+omit [BorelSpace (ι → ℂ)] [μ.IsAddHaarMeasure] in
 theorem tsupport_mollifyForm_subset {K : Set (ι → ℂ)} {δ : ℝ} {q : (ι → ℂ) → ℂ}
     (hq : tsupport q ⊆ K) {m : ℕ}
     (hm : (ContDiffBump.shrinking (c := (0 : ι → ℂ)) one_pos m).rOut ≤ δ) :
@@ -483,12 +479,12 @@ theorem delBarCoeff_mollifyForm_cutoff_eq {U : Set (ι → ℂ)} {q : ℕ}
   have hi1 (j : ι) (hj : j ∈ M) :
       Integrable (fun y ↦ (χC y * g (M.erase j) y) * dbarC η j y) μ :=
     (hh_loc _ (hMem_erase j hj)).integrable_smul_right_of_hasCompactSupport
-      (continuous_conjWirtingerDeriv_c1 (hη_sm.of_le (by simp)) _)
+      ((hη_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)
       (hasCompactSupport_conjWirtingerDeriv' hη_cpt _)
   have hi2 (j : ι) (hj : j ∈ M) :
       Integrable (fun y ↦ (dbarC χC j y * g (M.erase j) y) * η y) μ :=
     (locallyIntegrableOn_integrable_mul_left (hweak.1 _ (hMem_erase j hj))
-      ((continuous_conjWirtingerDeriv_c1 (hχC_sm.of_le (by simp)) _).mul hη_sm.continuous)
+      (((hχC_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _).mul hη_sm.continuous)
       ((hasCompactSupport_conjWirtingerDeriv' hχC_cpt _).mul_right)
       ((tsupport_mul_subset_left).trans
         ((tsupport_conjWirtingerDeriv_subset' _ _).trans hχC_sub))).congr
@@ -572,7 +568,7 @@ theorem weightedDelBarAdj_mollifyForm_cutoff_eq {U : Set (ι → ℂ)}
   have hχC_cpt : HasCompactSupport χC := hχ_cpt.comp_left ofReal_zero
   have hχC_sub : tsupport χC ⊆ U := (tsupport_comp_subset ofReal_zero χ).trans hχ_sub
   have hdφ_cont (j : ι) : Continuous (dφ j) :=
-    continuous_wirtingerDeriv_c1 (ofRealCLM.contDiff.comp (hφ_ext.of_le (by norm_num))) _
+    (ofRealCLM.contDiff.comp (hφ_ext.of_le (by norm_num))).continuous_wirtingerDeriv_apply _
   let u_re : (ι → ℂ) → ℝ := fun y ↦
     Real.exp (φ_ext y) * (χ y *
       (ContDiffBump.shrinking (c := (0 : ι → ℂ)) one_pos m).normed μ (x - y))
@@ -649,7 +645,7 @@ theorem weightedDelBarAdj_mollifyForm_cutoff_eq {U : Set (ι → ℂ)}
     (((hh_loc _ (hMem_ins j hj)).integrable_smul_left_of_hasCompactSupport
         ((hdφ_cont j).mul hη_sm.continuous) hη_cpt.mul_left).add
       (locallyIntegrableOn_integrable_mul_left (hweak.1 _ (hMem_ins j hj))
-        ((continuous_wirtingerDeriv_c1 (hχC_sm.of_le (by simp)) _).mul hη_sm.continuous)
+        (((hχC_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _).mul hη_sm.continuous)
         ((hasCompactSupport_wirtingerDeriv' hχC_cpt _).mul_right)
         ((tsupport_mul_subset_left).trans
           ((tsupport_wirtingerDeriv_subset' _ _).trans hχC_sub)))).congr
@@ -657,7 +653,7 @@ theorem weightedDelBarAdj_mollifyForm_cutoff_eq {U : Set (ι → ℂ)}
   have hi_3 (j : ι) (hj : j ∈ Finset.univ \ K) :
       Integrable (fun y ↦ (χC y * g (insert j K) y) * wderivC η j y) μ :=
     (hh_loc _ (hMem_ins j hj)).integrable_smul_right_of_hasCompactSupport
-      (continuous_wirtingerDeriv_c1 (hη_sm.of_le (by simp)) _)
+      ((hη_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _)
       (hasCompactSupport_wirtingerDeriv' hη_cpt _)
   have hi_θ : Integrable (fun y ↦ χC y * θ K y * η y) μ :=
     (locallyIntegrableOn_integrable_mul_left (hweak.2.1 K hK)
@@ -795,12 +791,12 @@ theorem cutoff_compound_hormander_estimate {U : Set (ι → ℂ)} (hU : IsOpen U
         Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, by
           rw [Finset.card_erase_of_mem hj, (Finset.mem_powersetCard.1 hM).2]; rfl⟩
       exact hsub (hg_mem _ hKm)
-        (continuous_const.mul (continuous_conjWirtingerDeriv_c1 (hχC_sm.of_le (by simp)) _))
+        (continuous_const.mul ((hχC_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _))
         fun _ hz ↦ by simp [(hdχ_zero j hz).1]
     exact ⟨h1.1.add h2.1, (tsupport_add _ _).trans (union_subset h1.2 h2.2)⟩
   let dφ (j : ι) (z : ι → ℂ) : ℂ := wderivC (fun y ↦ (φ_ext y : ℂ)) j z
   have hdφ_cont (j : ι) : Continuous (dφ j) :=
-    continuous_wirtingerDeriv_c1 (ofRealCLM.contDiff.comp (hφ_ext_c2.of_le (by norm_num))) _
+    (ofRealCLM.contDiff.comp (hφ_ext_c2.of_le (by norm_num))).continuous_wirtingerDeriv_apply _
   let divTerm (K : Finset ι) (z : ι → ℂ) : ℂ :=
     χC z * θ K z - ∑ j ∈ Finset.univ \ K, (-1 : ℂ) ^ #{i ∈ K | i < j} *
       wderivC χC j z * g (insert j K) z
@@ -817,7 +813,7 @@ theorem cutoff_compound_hormander_estimate {U : Set (ι → ℂ)} (hU : IsOpen U
           rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.1 hj).2,
             (Finset.mem_powersetCard.1 hK).2]⟩
       exact hsub (hg_mem _ hIm)
-        (continuous_const.mul (continuous_wirtingerDeriv_c1 (hχC_sm.of_le (by simp)) _))
+        (continuous_const.mul ((hχC_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _))
         fun _ hz ↦ by simp [(hdχ_zero j hz).2]
     exact ⟨h1.1.sub h2.1, (tsupport_sub _ _).trans (union_subset h1.2 h2.2)⟩
   have hraw_prop (K : Finset ι) (hK : K ∈ powersetCard q (Finset.univ : Finset ι)) :
@@ -925,7 +921,7 @@ theorem cutoff_compound_hormander_estimate {U : Set (ι → ℂ)} (hU : IsOpen U
       filter_upwards [hAm_supp] with m hsupp
       refine (Continuous.neg (continuous_finsetSum (Finset.univ \ K) fun j _ ↦
         continuous_const.mul
-          ((continuous_wirtingerDeriv_c1 ((hfm_c2 m _).of_le (by norm_num)) _).sub
+          ((((hfm_c2 m _).of_le (by norm_num)).continuous_wirtingerDeriv_apply _).sub
             ((hdφ_cont j).mul (hfm_c2 m _).continuous)))).memLp_of_hasCompactSupport
         (HasCompactSupport.intro hB_cpt hsupp)
     let err (m : ℕ) : ℝ≥0∞ := eLpNorm (mollifyForm μ m (rawDiv K) - rawDiv K) 2 μ +

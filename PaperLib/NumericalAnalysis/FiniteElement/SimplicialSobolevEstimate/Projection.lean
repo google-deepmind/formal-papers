@@ -53,14 +53,14 @@ theorem exists_supNormOn_le_mul_sSup_of_integral_zero [NeZero d] (k : ℕ) :
   have _ : CompactSpace KHat := isCompact_iff_compactSpace.mp hK_comp
   let P := Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k
   let meanLM : P →ₗ[ℝ] ℝ :=
-    { toFun := fun p ↦ ∫ u in KHat, p.1 u
+    { toFun := fun p ↦ ∫ u in KHat, p.val u
       map_add' := fun p₁ p₂ ↦ integral_add
         ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          p₁.2).1.continuous.continuousOn.integrableOn_compact hK_comp)
+          p₁.property).1.continuous.continuousOn.integrableOn_compact hK_comp)
         ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          p₂.2).1.continuous.continuousOn.integrableOn_compact hK_comp)
+          p₂.property).1.continuous.continuousOn.integrableOn_compact hK_comp)
       map_smul' := fun c p ↦ by
-        change ∫ u in KHat, c * p.1 u = c * ∫ u in KHat, p.1 u
+        change ∫ u in KHat, c * p.val u = c * ∫ u in KHat, p.val u
         exact integral_const_mul c _ }
   let P₀ : Submodule ℝ P := LinearMap.ker meanLM
   have _ : Module.Free ℝ P₀ := Module.Free.of_divisionRing ℝ P₀
@@ -82,16 +82,17 @@ theorem exists_supNormOn_le_mul_sSup_of_integral_zero [NeZero d] (k : ℕ) :
           exact mul_le_mul_of_nonneg_right (norm_le_pi_norm v i) (norm_nonneg _)
       _ = (∑ i, ‖ιVal (Pi.single i 1)‖) * ‖v‖ := by rw [← Finset.mul_sum, mul_comm]
       _ ≤ M * ‖v‖ := mul_le_mul_of_nonneg_right (by dsimp only [M]; linarith) (norm_nonneg _)
-  let Φ : (Fin n₀ → ℝ) → ℝ := fun v ↦ sSup ((e v).1.1 '' KHat)
+  let Φ : (Fin n₀ → ℝ) → ℝ := fun v ↦ sSup ((e v).val.val '' KHat)
   have hΦ_lip : ∀ v₁ v₂ : Fin n₀ → ℝ, |Φ v₁ - Φ v₂| ≤ M * ‖v₁ - v₂‖ := fun v₁ v₂ ↦ by
     have hbdd₁ := (hK_comp.image
       (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-        (e v₁).1.2).1.continuous).bddAbove
+        (e v₁).val.property).1.continuous).bddAbove
     have hbdd₂ := (hK_comp.image
       (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-        (e v₂).1.2).1.continuous).bddAbove
-    have hdiff_le : ∀ u ∈ KHat, |(e v₁).1.1 u - (e v₂).1.1 u| ≤ M * ‖v₁ - v₂‖ := fun u hu ↦ by
-      have h1 : |(e v₁).1.1 u - (e v₂).1.1 u| = ‖ιVal (v₁ - v₂) ⟨u, hu⟩‖ := by
+        (e v₂).val.property).1.continuous).bddAbove
+    have hdiff_le : ∀ u ∈ KHat, |(e v₁).val.val u - (e v₂).val.val u| ≤ M * ‖v₁ - v₂‖ :=
+        fun u hu ↦ by
+      have h1 : |(e v₁).val.val u - (e v₂).val.val u| = ‖ιVal (v₁ - v₂) ⟨u, hu⟩‖ := by
         rw [Real.norm_eq_abs]; simp [ιVal, map_sub]
       rw [h1]
       exact (ContinuousMap.norm_coe_le_norm (ιVal (v₁ - v₂)) ⟨u, hu⟩).trans (hM_bound (v₁ - v₂))
@@ -110,7 +111,7 @@ theorem exists_supNormOn_le_mul_sSup_of_integral_zero [NeZero d] (k : ℕ) :
     by_cases hn : n₀ = 0
     · refine ⟨1, zero_lt_one, fun r hr hmean ↦ ?_⟩
       have hv0 : e.symm ⟨⟨r, hr⟩, hmean⟩ = 0 := by ext i; exact Fin.elim0 (hn ▸ i)
-      have hr0 : r = 0 := congrArg (fun z : P₀ ↦ z.1.1)
+      have hr0 : r = 0 := congrArg (fun z : P₀ ↦ z.val.val)
         ((e.apply_symm_apply ⟨⟨r, hr⟩, hmean⟩).symm.trans (by rw [hv0, map_zero]))
       subst hr0
       have himg : (0 : EuclideanSpace ℝ (Fin d) → ℝ) '' KHat = {0} := by ext y; simp [hK_ne]
@@ -120,56 +121,56 @@ theorem exists_supNormOn_le_mul_sSup_of_integral_zero [NeZero d] (k : ℕ) :
       obtain ⟨v_min, hv_sphere, hv_min⟩ :=
         (isCompact_sphere (0 : Fin n₀ → ℝ) 1).exists_isMinOn
           ⟨Pi.single ⟨0, hpos_n⟩ 1, by simp [Pi.norm_single]⟩ hΦ_cont.continuousOn
-      have hr_ne : (e v_min).1.1 ≠ 0 := fun h0 ↦ by
+      have hr_ne : (e v_min).val.val ≠ 0 := fun h0 ↦ by
         have hv0 : v_min = 0 := e.injective (Subtype.ext (Subtype.ext (by simpa using h0)))
         simp [hv0] at hv_sphere
       have hΦ_pos : 0 < Φ v_min := by
         by_contra hle; push Not at hle
-        have hr_le : ∀ u ∈ KHat, (e v_min).1.1 u ≤ 0 := fun u hu ↦
+        have hr_le : ∀ u ∈ KHat, (e v_min).val.val u ≤ 0 := fun u hu ↦
           (le_csSup (hK_comp.image (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (e v_min).1.2).1.continuous).bddAbove ⟨u, hu, rfl⟩).trans hle
-        have hzero_int : ∀ u ∈ interior KHat, (e v_min).1.1 u = 0 := fun u₀ hu₀ ↦ by
+            (e v_min).val.property).1.continuous).bddAbove ⟨u, hu, rfl⟩).trans hle
+        have hzero_int : ∀ u ∈ interior KHat, (e v_min).val.val u = 0 := fun u₀ hu₀ ↦ by
           by_contra hnz
-          let c₀ : ℝ := (e v_min).1.1 u₀ / 2
+          let c₀ : ℝ := (e v_min).val.val u₀ / 2
           have hc₀_neg : c₀ < 0 := by
             dsimp only [c₀]; linarith [lt_of_le_of_ne (hr_le u₀ (interior_subset hu₀)) hnz]
-          let U : Set (EuclideanSpace ℝ (Fin d)) := interior KHat ∩ {u | (e v_min).1.1 u < c₀}
+          let U : Set (EuclideanSpace ℝ (Fin d)) := interior KHat ∩ {u | (e v_min).val.val u < c₀}
           have hU_open : IsOpen U := isOpen_interior.inter <| isOpen_lt
             (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-              (e v_min).1.2).1.continuous continuous_const
+              (e v_min).val.property).1.continuous continuous_const
           have hU_sub : U ⊆ KHat := Set.inter_subset_left.trans interior_subset
           have hU_pos : 0 < volume.real U :=
             ENNReal.toReal_pos (hU_open.measure_pos volume
-                ⟨u₀, hu₀, show (e v_min).1.1 u₀ < c₀ by
+                ⟨u₀, hu₀, show (e v_min).val.val u₀ < c₀ by
                   dsimp only [c₀] at hc₀_neg ⊢; linarith⟩).ne'
               (ne_top_of_le_ne_top hK_comp.measure_lt_top.ne (measure_mono hU_sub))
-          have hint_r : IntegrableOn (e v_min).1.1 KHat volume :=
+          have hint_r : IntegrableOn (e v_min).val.val KHat volume :=
             (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-              (e v_min).1.2).1.continuous.continuousOn.integrableOn_compact hK_comp
-          have hU_int : ∫ u in U, (e v_min).1.1 u ≤ c₀ * volume.real U := by
+              (e v_min).val.property).1.continuous.continuousOn.integrableOn_compact hK_comp
+          have hU_int : ∫ u in U, (e v_min).val.val u ≤ c₀ * volume.real U := by
             rw [show c₀ * volume.real U = ∫ _ in U, c₀ by
               rw [setIntegral_const, smul_eq_mul, mul_comm]]
             exact setIntegral_mono_on (hint_r.mono_set hU_sub)
               (integrableOn_const
                 (ne_top_of_le_ne_top hK_comp.measure_lt_top.ne (measure_mono hU_sub)))
               hU_open.measurableSet fun _ hu ↦ le_of_lt hu.2
-          have hdiff_sub : ∫ u in KHat \ U, (e v_min).1.1 u ≤ 0 :=
+          have hdiff_sub : ∫ u in KHat \ U, (e v_min).val.val u ≤ 0 :=
             setIntegral_nonpos ((isClosed_closedInterior _).measurableSet.diff
               hU_open.measurableSet) fun _ hu ↦ hr_le _ hu.1
-          have hsplit : ∫ u in KHat, (e v_min).1.1 u =
-              (∫ u in U, (e v_min).1.1 u) + ∫ u in KHat \ U, (e v_min).1.1 u := by
+          have hsplit : ∫ u in KHat, (e v_min).val.val u =
+              (∫ u in U, (e v_min).val.val u) + ∫ u in KHat \ U, (e v_min).val.val u := by
             rw [← setIntegral_union disjoint_sdiff_self_right
               ((isClosed_closedInterior _).measurableSet.diff hU_open.measurableSet)
               (hint_r.mono_set hU_sub) (hint_r.mono_set Set.sdiff_subset),
               Set.union_sdiff_cancel hU_sub]
-          have hmean0 : ∫ u in KHat, (e v_min).1.1 u = 0 := (e v_min).2
-          have hsum_neg : (∫ u in U, (e v_min).1.1 u) +
-              ∫ u in KHat \ U, (e v_min).1.1 u < 0 :=
+          have hmean0 : ∫ u in KHat, (e v_min).val.val u = 0 := (e v_min).property
+          have hsum_neg : (∫ u in U, (e v_min).val.val u) +
+              ∫ u in KHat \ U, (e v_min).val.val u < 0 :=
             add_lt_of_lt_of_nonpos
               (hU_int.trans_lt (mul_neg_of_neg_of_pos hc₀_neg hU_pos)) hdiff_sub
           exact absurd hmean0 (by rw [hsplit]; exact hsum_neg.ne)
         exact hr_ne (polyFunSubmodule_eq_zero_of_eqOn_zero (by rwa [interior_interior])
-          (e v_min).1.2 hzero_int)
+          (e v_min).val.property hzero_int)
       refine ⟨M * (Φ v_min)⁻¹, mul_pos hM_pos (inv_pos.mpr hΦ_pos), fun r hr hmean ↦ ?_⟩
       let v : Fin n₀ → ℝ := e.symm ⟨⟨r, hr⟩, hmean⟩
       have hev : e v = ⟨⟨r, hr⟩, hmean⟩ := e.apply_symm_apply _
@@ -193,9 +194,9 @@ theorem exists_supNormOn_le_mul_sSup_of_integral_zero [NeZero d] (k : ℕ) :
           (by simp [norm_smul, inv_mul_cancel₀ hvn_pos.ne'])
         have hΦ_w : Φ (‖v‖⁻¹ • v) = ‖v‖⁻¹ * Φ v := by
           dsimp only [Φ]
-          have himg : (e (‖v‖⁻¹ • v)).1.1 '' KHat = ‖v‖⁻¹ • ((e v).1.1 '' KHat) := by
+          have himg : (e (‖v‖⁻¹ • v)).val.val '' KHat = ‖v‖⁻¹ • ((e v).val.val '' KHat) := by
             ext z; constructor
-            · rintro ⟨u, hu, rfl⟩; refine ⟨(e v).1.1 u, ⟨u, hu, rfl⟩, ?_⟩; rw [map_smul]; rfl
+            · rintro ⟨u, hu, rfl⟩; refine ⟨(e v).val.val u, ⟨u, hu, rfl⟩, ?_⟩; rw [map_smul]; rfl
             · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩; refine ⟨u, hu, ?_⟩; rw [map_smul]; rfl
           rw [himg, Real.sSup_smul_of_nonneg (inv_nonneg.mpr hvn_pos.le)]; rfl
         rw [hΦ_w] at hmin_w
@@ -273,10 +274,10 @@ noncomputable def simplexL2Proj [NeZero d]
   classical
   exact if hf : IntegrableOn f T.closedInterior volume then
     l2RieszRepLM volume k (isCompact_closedInterior T) (nonempty_interior_closedInterior T)
-      { toFun := fun q ↦ ∫ x in T.closedInterior, f x * q.1 x
+      { toFun := fun q ↦ ∫ x in T.closedInterior, f x * q.val x
         map_add' := fun q₁ q₂ ↦ by
-          simpa [mul_add] using integral_add (integrableOn_mul_poly T hf q₁.2)
-            (integrableOn_mul_poly T hf q₂.2)
+          simpa [mul_add] using integral_add (integrableOn_mul_poly T hf q₁.property)
+            (integrableOn_mul_poly T hf q₂.property)
         map_smul' := fun c q ↦ by
           simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
           simpa [mul_left_comm] using integral_const_mul c _ }
@@ -287,10 +288,10 @@ theorem simplexL2Proj_def [NeZero d] (T : Affine.Simplex ℝ (EuclideanSpace ℝ
     (hf : IntegrableOn f T.closedInterior volume) :
     simplexL2Proj T k f =
       l2RieszRepLM volume k (isCompact_closedInterior T) (nonempty_interior_closedInterior T)
-        { toFun := fun q ↦ ∫ x in T.closedInterior, f x * q.1 x
+        { toFun := fun q ↦ ∫ x in T.closedInterior, f x * q.val x
           map_add' := fun q₁ q₂ ↦ by
-            simpa [mul_add] using integral_add (integrableOn_mul_poly T hf q₁.2)
-              (integrableOn_mul_poly T hf q₂.2)
+            simpa [mul_add] using integral_add (integrableOn_mul_poly T hf q₁.property)
+              (integrableOn_mul_poly T hf q₂.property)
           map_smul' := fun c q ↦ by
             simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
             simpa [mul_left_comm] using integral_const_mul c _ } := by
@@ -301,8 +302,8 @@ theorem setIntegral_simplexL2Proj_mul [NeZero d]
     (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (k : ℕ)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : IntegrableOn f T.closedInterior volume)
     (v : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k) :
-    ∫ x in T.closedInterior, (simplexL2Proj T k f).1 x * v.1 x =
-      ∫ x in T.closedInterior, f x * v.1 x := by
+    ∫ x in T.closedInterior, (simplexL2Proj T k f).val x * v.val x =
+      ∫ x in T.closedInterior, f x * v.val x := by
   rw [simplexL2Proj_def T k f hf, setIntegral_l2RieszRepLM_mul]
   rfl
 
@@ -312,7 +313,7 @@ theorem simplexL2Proj_eq_of_var [NeZero d]
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : IntegrableOn f T.closedInterior volume)
     {π : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k}
     (hπ : ∀ v : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k,
-      ∫ x in T.closedInterior, π.1 x * v.1 x = ∫ x in T.closedInterior, f x * v.1 x) :
+      ∫ x in T.closedInterior, π.val x * v.val x = ∫ x in T.closedInterior, f x * v.val x) :
     π = simplexL2Proj T k f := by
   rw [simplexL2Proj_def T k f hf]
   exact l2RieszRepLM_unique volume k (isCompact_closedInterior T)
@@ -333,32 +334,33 @@ theorem simplexL2Proj_of_mem [NeZero d]
 theorem setIntegral_simplexL2Proj_eq [NeZero d]
     (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (k : ℕ)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : IntegrableOn f T.closedInterior volume) :
-    ∫ x in T.closedInterior, (simplexL2Proj T k f).1 x = ∫ x in T.closedInterior, f x := by
+    ∫ x in T.closedInterior, (simplexL2Proj T k f).val x = ∫ x in T.closedInterior, f x := by
   simpa using setIntegral_simplexL2Proj_mul T k hf
     ⟨fun _ ↦ (1 : ℝ), const_mem_polyFunSubmodule k 1⟩
 
 theorem simplexL2Proj_sub_const [NeZero d]
     (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (k : ℕ)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : IntegrableOn f T.closedInterior volume) (c : ℝ) :
-    (simplexL2Proj T k (fun x ↦ f x - c)).1 = fun x ↦ (simplexL2Proj T k f).1 x - c := by
+    (simplexL2Proj T k (fun x ↦ f x - c)).val = fun x ↦ (simplexL2Proj T k f).val x - c := by
   have hsub_int : IntegrableOn (fun x ↦ f x - c) T.closedInterior volume :=
     hf.sub (integrableOn_const (isCompact_closedInterior T).measure_lt_top.ne)
   let π : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k :=
     simplexL2Proj T k f - ⟨fun _ ↦ c, const_mem_polyFunSubmodule k c⟩
   have hπ : π = simplexL2Proj T k (fun x ↦ f x - c) :=
     simplexL2Proj_eq_of_var T k hsub_int fun v ↦ by
-      have hf1 := integrableOn_mul_poly T hf v.2
+      have hf1 := integrableOn_mul_poly T hf v.property
       have hπ1 := integrableOn_mul_poly T
         ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          (simplexL2Proj T k f).2).1.continuous.continuousOn.integrableOn_compact
-          (isCompact_closedInterior T)) v.2
-      have hc1 : IntegrableOn (fun x ↦ c * v.1 x) T.closedInterior volume :=
+          (simplexL2Proj T k f).property).1.continuous.continuousOn.integrableOn_compact
+          (isCompact_closedInterior T)) v.property
+      have hc1 : IntegrableOn (fun x ↦ c * v.val x) T.closedInterior volume :=
         integrableOn_mul_poly T
-          (continuous_const.continuousOn.integrableOn_compact (isCompact_closedInterior T)) v.2
-      have hlhs : (fun x ↦ π.1 x * v.1 x) =
-          fun x ↦ (simplexL2Proj T k f).1 x * v.1 x - c * v.1 x := by
+          (continuous_const.continuousOn.integrableOn_compact
+              (isCompact_closedInterior T)) v.property
+      have hlhs : (fun x ↦ π.val x * v.val x) =
+          fun x ↦ (simplexL2Proj T k f).val x * v.val x - c * v.val x := by
         ext x; simp [π, sub_mul]
-      have hrhs : (fun x ↦ (f x - c) * v.1 x) = fun x ↦ f x * v.1 x - c * v.1 x := by
+      have hrhs : (fun x ↦ (f x - c) * v.val x) = fun x ↦ f x * v.val x - c * v.val x := by
         ext x; ring
       rw [hlhs, hrhs, integral_sub hπ1 hc1, integral_sub hf1 hc1,
         setIntegral_simplexL2Proj_mul T k hf v]
@@ -369,45 +371,45 @@ theorem sqrt_setIntegral_simplexL2Proj_sq_le [NeZero d]
     (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (k : ℕ)
     {f : EuclideanSpace ℝ (Fin d) → ℝ}
     (hf : MemLp f 2 (volume.restrict T.closedInterior)) :
-    Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k f).1 x) ^ 2) ≤
+    Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k f).val x) ^ 2) ≤
       Real.sqrt (∫ x in T.closedInterior, (f x) ^ 2) := by
   have : IsFiniteMeasure (volume.restrict T.closedInterior) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact (isCompact_closedInterior T).measure_lt_top⟩
   have hf_int : IntegrableOn f T.closedInterior volume := hf.integrable one_le_two
   let π := simplexL2Proj T k f
-  have hπ_mem : MemLp π.1 2 (volume.restrict T.closedInterior) :=
+  have hπ_mem : MemLp π.val 2 (volume.restrict T.closedInterior) :=
     (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      π.2).1.continuous.continuousOn.memLp_restrict_of_subset_isCompact
+      π.property).1.continuous.continuousOn.memLp_restrict_of_subset_isCompact
       (isCompact_closedInterior T)
       (isClosed_closedInterior T).measurableSet subset_rfl 2
   have hvar := setIntegral_simplexL2Proj_mul T k hf_int π
-  have hsq : ∫ x in T.closedInterior, (π.1 x) ^ 2 =
-      ∫ x in T.closedInterior, f x * π.1 x := by simpa [sq] using hvar
-  have hcs : ∫ x in T.closedInterior, |f x| * |π.1 x| ≤
+  have hsq : ∫ x in T.closedInterior, (π.val x) ^ 2 =
+      ∫ x in T.closedInterior, f x * π.val x := by simpa [sq] using hvar
+  have hcs : ∫ x in T.closedInterior, |f x| * |π.val x| ≤
       Real.sqrt (∫ x in T.closedInterior, (f x) ^ 2) *
-        Real.sqrt (∫ x in T.closedInterior, (π.1 x) ^ 2) := by
+        Real.sqrt (∫ x in T.closedInterior, (π.val x) ^ 2) := by
     have hhc : Real.HolderConjugate (2 : ℝ) 2 := by constructor <;> norm_num
     have hfa : MemLp (fun x ↦ |f x|) 2 (volume.restrict T.closedInterior) := by
       simpa only [Real.norm_eq_abs] using hf.norm
-    have hπa : MemLp (fun x ↦ |π.1 x|) 2 (volume.restrict T.closedInterior) := by
+    have hπa : MemLp (fun x ↦ |π.val x|) 2 (volume.restrict T.closedInterior) := by
       simpa only [Real.norm_eq_abs] using hπ_mem.norm
     simpa [Real.rpow_two, one_div, Real.sqrt_eq_rpow] using
       MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg
         (μ := volume.restrict T.closedInterior) hhc
         (Eventually.of_forall fun _ ↦ abs_nonneg _) (Eventually.of_forall fun _ ↦ abs_nonneg _)
         (by simpa using hfa) (by simpa using hπa)
-  have hle_abs : ∫ x in T.closedInterior, f x * π.1 x ≤
-      ∫ x in T.closedInterior, |f x| * |π.1 x| :=
-    integral_mono (integrableOn_mul_poly T hf_int π.2)
-      (by simpa only [abs_mul] using (integrableOn_mul_poly T hf_int π.2).abs)
-      fun x ↦ (abs_mul (f x) (π.1 x)) ▸ le_abs_self _
-  have hprod : Real.sqrt (∫ x in T.closedInterior, (π.1 x) ^ 2) *
-        Real.sqrt (∫ x in T.closedInterior, (π.1 x) ^ 2) ≤
+  have hle_abs : ∫ x in T.closedInterior, f x * π.val x ≤
+      ∫ x in T.closedInterior, |f x| * |π.val x| :=
+    integral_mono (integrableOn_mul_poly T hf_int π.property)
+      (by simpa only [abs_mul] using (integrableOn_mul_poly T hf_int π.property).abs)
+      fun x ↦ (abs_mul (f x) (π.val x)) ▸ le_abs_self _
+  have hprod : Real.sqrt (∫ x in T.closedInterior, (π.val x) ^ 2) *
+        Real.sqrt (∫ x in T.closedInterior, (π.val x) ^ 2) ≤
       Real.sqrt (∫ x in T.closedInterior, (f x) ^ 2) *
-        Real.sqrt (∫ x in T.closedInterior, (π.1 x) ^ 2) := by
+        Real.sqrt (∫ x in T.closedInterior, (π.val x) ^ 2) := by
     conv_lhs => rw [Real.mul_self_sqrt (integral_nonneg fun _ ↦ sq_nonneg _), hsq]
     exact hle_abs.trans hcs
-  by_cases h0 : Real.sqrt (∫ x in T.closedInterior, (π.1 x) ^ 2) = 0
+  by_cases h0 : Real.sqrt (∫ x in T.closedInterior, (π.val x) ^ 2) = 0
   · rw [h0]; exact Real.sqrt_nonneg _
   · exact le_of_mul_le_mul_right hprod (lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm h0))
 
@@ -417,7 +419,7 @@ theorem exists_supNormOn_simplexL2Proj_le [NeZero d] (k : ℕ) :
     ∃ C > 0, ∀ (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
       {f : EuclideanSpace ℝ (Fin d) → ℝ} {M : ℝ}, 0 ≤ M →
       IntegrableOn f T.closedInterior volume → (∀ x ∈ T.closedInterior, |f x| ≤ M) →
-      supNormOn T.closedInterior (simplexL2Proj T k f).1 ≤ C * M := by
+      supNormOn T.closedInterior (simplexL2Proj T k f).val ≤ C * M := by
   obtain ⟨C₀, hC₀_nn, hC₀⟩ := exists_abs_l2Proj_polyFunSubmodule_affine_le
     (E := EuclideanSpace ℝ (Fin d)) volume k
     (isClosed_closedInterior (refSimplex d)).measurableSet
@@ -426,7 +428,7 @@ theorem exists_supNormOn_simplexL2Proj_le [NeZero d] (k : ℕ) :
     fun T {f M} hM hf hbdd ↦ ?_⟩
   have hvar : ∀ v ∈ Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k,
       ∫ y in (simplexChart T) '' (refSimplex d).closedInterior,
-          (simplexL2Proj T k f).1 y * v y =
+          (simplexL2Proj T k f).val y * v y =
         ∫ y in (simplexChart T) '' (refSimplex d).closedInterior, f y * v y := by
     intro v hv
     rw [image_closedInterior_simplexChart T]
@@ -435,7 +437,7 @@ theorem exists_supNormOn_simplexL2Proj_le [NeZero d] (k : ℕ) :
     fun x hx ↦ ?_
   have hpt := hC₀ (simplexChart T) hM
     (fun y hy ↦ hbdd y ((image_closedInterior_simplexChart T).symm ▸ hy))
-    (simplexL2Proj T k f).2 hvar x ((image_closedInterior_simplexChart T).symm ▸ hx)
+    (simplexL2Proj T k f).property hvar x ((image_closedInterior_simplexChart T).symm ▸ hx)
   exact hpt.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hM)
 
 /-- **$H^1$ stability of `simplexL2Proj T k`** on shape-regular `d`-simplices. -/
@@ -443,7 +445,7 @@ theorem exists_fderiv_simplexL2Proj_le [NeZero d] (k : ℕ) (σ : ℝ) :
     ∃ C > 0, ∀ (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d),
       IsShapeRegularSimplex T σ →
       ∀ {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContDiff ℝ 1 f →
-      Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k f).1 x‖ ^ 2) ≤
+      Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k f).val x‖ ^ 2) ≤
         C * Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ f x‖ ^ 2) := by
   obtain ⟨C_inv, hCinv_pos, hCinv⟩ := exists_simplicial_poly_fderiv_l2_inverse (d := d) k σ
   let σ₀ : ℝ := max σ 2
@@ -456,22 +458,22 @@ theorem exists_fderiv_simplexL2Proj_le [NeZero d] (k : ℕ) (σ : ℝ) :
   have hg_mem : MemLp g 2 (volume.restrict T.closedInterior) :=
     (hf.continuous.sub continuous_const).continuousOn.memLp_restrict_of_subset_isCompact
       (isCompact_closedInterior T) (isClosed_closedInterior T).measurableSet subset_rfl 2
-  have hfd_eq : fderiv ℝ (simplexL2Proj T k f).1 = fderiv ℝ (simplexL2Proj T k g).1 := by
+  have hfd_eq : fderiv ℝ (simplexL2Proj T k f).val = fderiv ℝ (simplexL2Proj T k g).val := by
     ext x v
     have hsub := simplexL2Proj_sub_const T k hf_int c
     rw [show g = fun y ↦ f y - c from rfl, hsub]
     have hdiff := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      (simplexL2Proj T k f).2).1 x
-    have hfd_sub : fderiv ℝ (fun y ↦ (simplexL2Proj T k f).1 y - c) x =
-        fderiv ℝ (simplexL2Proj T k f).1 x := by
+      (simplexL2Proj T k f).property).1 x
+    have hfd_sub : fderiv ℝ (fun y ↦ (simplexL2Proj T k f).val y - c) x =
+        fderiv ℝ (simplexL2Proj T k f).val x := by
       have hsub_f := fderiv_sub hdiff (differentiableAt_const c)
       simpa [Pi.sub_def] using hsub_f
     rw [hfd_sub]
-  have h1 : Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k g).1 x‖ ^ 2) ≤
+  have h1 : Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k g).val x‖ ^ 2) ≤
       C_inv * (Metric.diam T.closedInterior)⁻¹ *
-        Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).1 x) ^ 2) :=
-    hCinv T hσ (simplexL2Proj T k g).2
-  have h2 : Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).1 x) ^ 2) ≤
+        Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).val x) ^ 2) :=
+    hCinv T hσ (simplexL2Proj T k g).property
+  have h2 : Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).val x) ^ 2) ≤
       Real.sqrt (∫ x in T.closedInterior, (g x) ^ 2) :=
     sqrt_setIntegral_simplexL2Proj_sq_le T k hg_mem
   have h3 : Real.sqrt (∫ x in T.closedInterior, (g x) ^ 2) ≤
@@ -483,9 +485,9 @@ theorem exists_fderiv_simplexL2Proj_le [NeZero d] (k : ℕ) (σ : ℝ) :
     have hsq := Real.sqrt_le_sqrt hpw
     rwa [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)] at hsq
   rw [hfd_eq]
-  calc Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k g).1 x‖ ^ 2)
+  calc Real.sqrt (∫ x in T.closedInterior, ‖fderiv ℝ (simplexL2Proj T k g).val x‖ ^ 2)
       ≤ C_inv * (Metric.diam T.closedInterior)⁻¹ *
-          Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).1 x) ^ 2) := h1
+          Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k g).val x) ^ 2) := h1
     _ ≤ C_inv * (Metric.diam T.closedInterior)⁻¹ *
           Real.sqrt (∫ x in T.closedInterior, (g x) ^ 2) :=
         mul_le_mul_of_nonneg_left h2 (by positivity)
@@ -499,9 +501,9 @@ theorem exists_fderiv_simplexL2Proj_le [NeZero d] (k : ℕ) (σ : ℝ) :
 /-- The `L²`-projection `simplexL2Proj T k u` is in `L²(T)`. -/
 theorem memLp_simplexL2Proj [NeZero d] (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
     (k : ℕ) (u : Lp ℝ 2 (volume.restrict T.closedInterior)) :
-    MemLp (simplexL2Proj T k u).1 2 (volume.restrict T.closedInterior) :=
+    MemLp (simplexL2Proj T k u).val 2 (volume.restrict T.closedInterior) :=
   (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-    (simplexL2Proj T k u).2).1.continuous.continuousOn.memLp_restrict_of_subset_isCompact
+    (simplexL2Proj T k u).property).1.continuous.continuousOn.memLp_restrict_of_subset_isCompact
     (isCompact_closedInterior T) (isClosed_closedInterior T).measurableSet subset_rfl 2
 
 /-- Simplicial $L^2$-projection as a bounded linear contraction on
@@ -511,7 +513,7 @@ noncomputable def simplexL2ProjLp [NeZero d]
     Lp ℝ 2 (volume.restrict T.closedInterior) →L[ℝ] Lp ℝ 2 (volume.restrict T.closedInterior) :=
   let toLpFun (u : Lp ℝ 2 (volume.restrict T.closedInterior)) :
       Lp ℝ 2 (volume.restrict T.closedInterior) :=
-    (memLp_simplexL2Proj T k u).toLp (simplexL2Proj T k u).1
+    (memLp_simplexL2Proj T k u).toLp (simplexL2Proj T k u).val
   have hlin : ∀ (u : Lp ℝ 2 (volume.restrict T.closedInterior)) (c : ℝ)
       (v : Lp ℝ 2 (volume.restrict T.closedInterior)),
       toLpFun (u + v) = toLpFun u + toLpFun v ∧ toLpFun (c • u) = c • toLpFun u := by
@@ -527,51 +529,53 @@ noncomputable def simplexL2ProjLp [NeZero d]
     have hadd_poly : simplexL2Proj T k u + simplexL2Proj T k v =
         simplexL2Proj T k (u + v : Lp ℝ 2 (volume.restrict T.closedInterior)) :=
       simplexL2Proj_eq_of_var T k huv fun q ↦ by
-        have h1 : IntegrableOn (fun x ↦ (simplexL2Proj T k u).1 x * q.1 x)
+        have h1 : IntegrableOn (fun x ↦ (simplexL2Proj T k u).val x * q.val x)
             T.closedInterior volume :=
           integrableOn_mul_poly T ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (simplexL2Proj T k u).2).1.continuous.continuousOn.integrableOn_compact
-            (isCompact_closedInterior T)) q.2
-        have h2 : IntegrableOn (fun x ↦ (simplexL2Proj T k v).1 x * q.1 x)
+            (simplexL2Proj T k u).property).1.continuous.continuousOn.integrableOn_compact
+            (isCompact_closedInterior T)) q.property
+        have h2 : IntegrableOn (fun x ↦ (simplexL2Proj T k v).val x * q.val x)
             T.closedInterior volume :=
           integrableOn_mul_poly T ((differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-            (simplexL2Proj T k v).2).1.continuous.continuousOn.integrableOn_compact
-            (isCompact_closedInterior T)) q.2
-        have hL : (fun x ↦ (simplexL2Proj T k u + simplexL2Proj T k v).1 x * q.1 x) =
-            fun x ↦ (simplexL2Proj T k u).1 x * q.1 x + (simplexL2Proj T k v).1 x * q.1 x := by
+            (simplexL2Proj T k v).property).1.continuous.continuousOn.integrableOn_compact
+            (isCompact_closedInterior T)) q.property
+        have hL : (fun x ↦ (simplexL2Proj T k u + simplexL2Proj T k v).val x * q.val x) =
+            fun x ↦ (simplexL2Proj T k u).val x * q.val x +
+                (simplexL2Proj T k v).val x * q.val x := by
           ext x; simp [add_mul]
         have hR : ∫ x in T.closedInterior, (u + v : Lp ℝ 2 (volume.restrict T.closedInterior)) x *
-            q.1 x = ∫ x in T.closedInterior, u x * q.1 x + v x * q.1 x :=
+            q.val x = ∫ x in T.closedInterior, u x * q.val x + v x * q.val x :=
           integral_congr_ae ((Lp.coeFn_add u v).mono fun x hx ↦ by
             dsimp only; rw [hx, Pi.add_apply, add_mul])
         rw [hL, integral_add h1 h2, hR,
-          integral_add (integrableOn_mul_poly T hu q.2) (integrableOn_mul_poly T hv q.2),
+          integral_add (integrableOn_mul_poly T hu q.property)
+              (integrableOn_mul_poly T hv q.property),
           setIntegral_simplexL2Proj_mul T k hu q, setIntegral_simplexL2Proj_mul T k hv q]
     have hsmul_poly : c • simplexL2Proj T k u =
         simplexL2Proj T k (c • u : Lp ℝ 2 (volume.restrict T.closedInterior)) :=
       simplexL2Proj_eq_of_var T k hcu fun q ↦ by
-        have hL : (fun x ↦ (c • simplexL2Proj T k u).1 x * q.1 x) =
-            fun x ↦ c * ((simplexL2Proj T k u).1 x * q.1 x) := by
+        have hL : (fun x ↦ (c • simplexL2Proj T k u).val x * q.val x) =
+            fun x ↦ c * ((simplexL2Proj T k u).val x * q.val x) := by
           ext x; simp [mul_assoc]
         have hR : ∫ x in T.closedInterior, (c • u : Lp ℝ 2 (volume.restrict T.closedInterior)) x *
-            q.1 x = ∫ x in T.closedInterior, c * (u x * q.1 x) :=
+            q.val x = ∫ x in T.closedInterior, c * (u x * q.val x) :=
           integral_congr_ae ((Lp.coeFn_smul c u).mono fun x hx ↦ by
             dsimp only; rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc])
         rw [hL, integral_const_mul, hR, integral_const_mul,
           setIntegral_simplexL2Proj_mul T k hu q]
     have h1_uv : (toLpFun (u + v) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
         volume.restrict T.closedInterior]
-        (simplexL2Proj T k (u + v : Lp ℝ 2 (volume.restrict T.closedInterior))).1 :=
+        (simplexL2Proj T k (u + v : Lp ℝ 2 (volume.restrict T.closedInterior))).val :=
       MemLp.coeFn_toLp (memLp_simplexL2Proj T k (u + v))
     have h1_cu : (toLpFun (c • u) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
         volume.restrict T.closedInterior]
-        (simplexL2Proj T k (c • u : Lp ℝ 2 (volume.restrict T.closedInterior))).1 :=
+        (simplexL2Proj T k (c • u : Lp ℝ 2 (volume.restrict T.closedInterior))).val :=
       MemLp.coeFn_toLp (memLp_simplexL2Proj T k (c • u))
     have h1_u : (toLpFun u : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
-        volume.restrict T.closedInterior] (simplexL2Proj T k u).1 :=
+        volume.restrict T.closedInterior] (simplexL2Proj T k u).val :=
       MemLp.coeFn_toLp (memLp_simplexL2Proj T k u)
     have h1_v : (toLpFun v : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
-        volume.restrict T.closedInterior] (simplexL2Proj T k v).1 :=
+        volume.restrict T.closedInterior] (simplexL2Proj T k v).val :=
       MemLp.coeFn_toLp (memLp_simplexL2Proj T k v)
     refine ⟨Lp.ext ?_, Lp.ext ?_⟩
     · filter_upwards [h1_uv, Lp.coeFn_add (toLpFun u) (toLpFun v), h1_u, h1_v] with x h1 h2 h3 h4
@@ -585,12 +589,12 @@ noncomputable def simplexL2ProjLp [NeZero d]
     1 fun u ↦ by
       rw [one_mul]
       have hL : ‖toLpFun u‖ =
-          Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k u).1 x) ^ 2) := by
+          Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k u).val x) ^ 2) := by
         rw [← Real.sqrt_sq (norm_nonneg _), ← MeasureTheory.Lp.integral_norm_sq_eq_norm_sq]
         congr 1
         exact integral_congr_ae ((MemLp.coeFn_toLp (memLp_simplexL2Proj T k u)).mono
           fun x hx ↦ by
-            change ‖((memLp_simplexL2Proj T k u).toLp (simplexL2Proj T k u).1 : _ → ℝ) x‖ ^ 2 = _
+            change ‖((memLp_simplexL2Proj T k u).toLp (simplexL2Proj T k u).val : _ → ℝ) x‖ ^ 2 = _
             rw [hx, Real.norm_eq_abs, sq_abs])
       have hR : ‖u‖ = Real.sqrt (∫ x in T.closedInterior, (u x) ^ 2) := by
         rw [← Real.sqrt_sq (norm_nonneg _), ← MeasureTheory.Lp.integral_norm_sq_eq_norm_sq]
@@ -603,14 +607,14 @@ noncomputable def simplexL2ProjLp [NeZero d]
 theorem simplexL2ProjLp_coeFn [NeZero d] (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
     (k : ℕ) (u : Lp ℝ 2 (volume.restrict T.closedInterior)) :
     (simplexL2ProjLp T k u : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict T.closedInterior]
-      (simplexL2Proj T k u).1 :=
+      (simplexL2Proj T k u).val :=
   MemLp.coeFn_toLp (memLp_simplexL2Proj T k u)
 
 theorem norm_simplexL2ProjLp_le [NeZero d] (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
     (k : ℕ) (u : Lp ℝ 2 (volume.restrict T.closedInterior)) :
     ‖simplexL2ProjLp T k u‖ ≤ ‖u‖ := by
   have hL : ‖simplexL2ProjLp T k u‖ =
-      Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k u).1 x) ^ 2) := by
+      Real.sqrt (∫ x in T.closedInterior, ((simplexL2Proj T k u).val x) ^ 2) := by
     rw [← Real.sqrt_sq (norm_nonneg _), ← MeasureTheory.Lp.integral_norm_sq_eq_norm_sq]
     congr 1
     exact integral_congr_ae ((simplexL2ProjLp_coeFn T k u).mono
@@ -684,7 +688,7 @@ simplex `T.closedInterior`. -/
 theorem exists_supNormOn_sub_simplexL2Proj_le_iteratedFDeriv [NeZero d] (k : ℕ) :
     ∃ C > 0, ∀ (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
       {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContDiffOn ℝ (k + 1) f T.closedInterior →
-      supNormOn T.closedInterior (fun x ↦ f x - (simplexL2Proj T k f).1 x) ≤
+      supNormOn T.closedInterior (fun x ↦ f x - (simplexL2Proj T k f).val x) ≤
         C * (Metric.diam T.closedInterior) ^ (k + 1) *
           supNormOn T.closedInterior
             (fun x ↦ ‖iteratedFDerivWithin ℝ (k + 1) f T.closedInterior x‖) := by
@@ -826,42 +830,44 @@ theorem exists_supNormOn_sub_simplexL2Proj_le_iteratedFDeriv [NeZero d] (k : ℕ
   have hq_int : IntegrableOn q T.closedInterior volume :=
     (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
       hq_mem).1.continuous.continuousOn.integrableOn_compact (isCompact_closedInterior T)
-  have hπ_int : IntegrableOn (simplexL2Proj T k f).1 T.closedInterior volume :=
+  have hπ_int : IntegrableOn (simplexL2Proj T k f).val T.closedInterior volume :=
     (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      (simplexL2Proj T k f).2).1.continuous.continuousOn.integrableOn_compact
+      (simplexL2Proj T k f).property).1.continuous.continuousOn.integrableOn_compact
       (isCompact_closedInterior T)
   have hsub_int : IntegrableOn (fun x ↦ f x - q x) T.closedInterior volume := hf_int.sub hq_int
   have hproj_sub : simplexL2Proj T k f - ⟨q, hq_mem⟩ = simplexL2Proj T k (fun x ↦ f x - q x) :=
     simplexL2Proj_eq_of_var T k hsub_int fun v ↦ by
-      have hl : (fun x ↦ (simplexL2Proj T k f - ⟨q, hq_mem⟩).1 x * v.1 x) =
-          fun x ↦ (simplexL2Proj T k f).1 x * v.1 x - q x * v.1 x := by
+      have hl : (fun x ↦ (simplexL2Proj T k f - ⟨q, hq_mem⟩).val x * v.val x) =
+          fun x ↦ (simplexL2Proj T k f).val x * v.val x - q x * v.val x := by
         ext x; simp [sub_mul]
-      have hr : (fun x ↦ (f x - q x) * v.1 x) = fun x ↦ f x * v.1 x - q x * v.1 x := by
+      have hr : (fun x ↦ (f x - q x) * v.val x) = fun x ↦ f x * v.val x - q x * v.val x := by
         ext x; ring
       rw [hl, hr,
-        integral_sub (integrableOn_mul_poly T hπ_int v.2) (integrableOn_mul_poly T hq_int v.2),
-        integral_sub (integrableOn_mul_poly T hf_int v.2) (integrableOn_mul_poly T hq_int v.2),
+        integral_sub (integrableOn_mul_poly T hπ_int v.property)
+            (integrableOn_mul_poly T hq_int v.property),
+        integral_sub (integrableOn_mul_poly T hf_int v.property)
+            (integrableOn_mul_poly T hq_int v.property),
         setIntegral_simplexL2Proj_mul T k hf_int v]
   have hproj_bound := hCproj T (by positivity) hsub_int hrem_T
   refine supNormOn_le_of_forall ((nonempty_interior_closedInterior T).mono interior_subset)
     fun x hx ↦ ?_
-  have hbdd_err : BddAbove ((fun z ↦ |(simplexL2Proj T k (fun y ↦ f y - q y)).1 z|) ''
+  have hbdd_err : BddAbove ((fun z ↦ |(simplexL2Proj T k (fun y ↦ f y - q y)).val z|) ''
       T.closedInterior) :=
     (isCompact_closedInterior T).image
       (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      (simplexL2Proj T k (fun y ↦ f y - q y)).2).1.continuous.abs |>.bddAbove
-  have hpx : |(simplexL2Proj T k (fun y ↦ f y - q y)).1 x| ≤ C_proj * (M / (k.factorial : ℝ)) :=
+      (simplexL2Proj T k (fun y ↦ f y - q y)).property).1.continuous.abs |>.bddAbove
+  have hpx : |(simplexL2Proj T k (fun y ↦ f y - q y)).val x| ≤ C_proj * (M / (k.factorial : ℝ)) :=
     (abs_apply_le_supNormOn hbdd_err hx).trans hproj_bound
-  have heq : f x - (simplexL2Proj T k f).1 x =
-      (f x - q x) - (simplexL2Proj T k (fun y ↦ f y - q y)).1 x := by
-    have h := congrArg (fun p : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k ↦ p.1 x)
+  have heq : f x - (simplexL2Proj T k f).val x =
+      (f x - q x) - (simplexL2Proj T k (fun y ↦ f y - q y)).val x := by
+    have h := congrArg (fun p : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k ↦ p.val x)
       hproj_sub
-    change (simplexL2Proj T k f).1 x - q x =
-      (simplexL2Proj T k (fun y ↦ f y - q y)).1 x at h
+    change (simplexL2Proj T k f).val x - q x =
+      (simplexL2Proj T k (fun y ↦ f y - q y)).val x at h
     linarith
   rw [heq]
-  calc |(f x - q x) - (simplexL2Proj T k (fun y ↦ f y - q y)).1 x|
-      ≤ |f x - q x| + |(simplexL2Proj T k (fun y ↦ f y - q y)).1 x| := abs_sub _ _
+  calc |(f x - q x) - (simplexL2Proj T k (fun y ↦ f y - q y)).val x|
+      ≤ |f x - q x| + |(simplexL2Proj T k (fun y ↦ f y - q y)).val x| := abs_sub _ _
     _ ≤ M / (k.factorial : ℝ) + C_proj * (M / (k.factorial : ℝ)) := add_le_add (hrem_T x hx) hpx
     _ = ((1 + C_proj) / (k.factorial : ℝ)) *
           (Metric.diam T.closedInterior) ^ (k + 1) *

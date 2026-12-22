@@ -162,7 +162,7 @@ theorem exp_neg_mul_pow_le {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     have hpow : (x / (m : ℝ)) ^ m ≤ (Real.exp (x / (m : ℝ) - 1)) ^ m :=
       pow_le_pow_left₀ (div_nonneg hx hm_pos.le) h1 m
     have hexp : (Real.exp (x / (m : ℝ) - 1)) ^ m = Real.exp x / (Real.exp 1) ^ m := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_sub]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_sub]
       congr 1
       field_simp [hm_pos.ne']
     rw [hexp, div_pow, div_le_div_iff₀ (pow_pos hm_pos m) (pow_pos (Real.exp_pos 1) m)] at hpow
@@ -321,7 +321,7 @@ theorem isBigO_expDirichletTaylorCoeff_of_abs_summable {α lam : ℕ → ℝ}
   have hsplit : ∀ n : ℕ, expDirichletTaylorCoeff α lam τ n =
       (∑ j ∈ S, α j * Real.exp (-lam j * τ) * ((-lam j) ^ n / (n.factorial : ℝ))) +
         ∑' j : {j : ℕ // j ∉ S},
-          α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ)) := fun n ↦ by
+          α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ)) := fun n ↦ by
     rw [expDirichletTaylorCoeff_def]
     exact ((summable_expDirichletTaylorCoeff_of_abs_summable hfin hα hτ
       n).sum_add_tsum_subtype_compl S).symm
@@ -331,32 +331,32 @@ theorem isBigO_expDirichletTaylorCoeff_of_abs_summable {α lam : ℕ → ℝ}
     isBigO_finset_sum S fun j _ ↦
       (isBigO_pow_div_factorial_inv_pow_sqrt hτ).const_mul_left (α j * Real.exp (-lam j * τ))
   have htail_norm : ∀ (n : ℕ) (j : {j : ℕ // j ∉ S}),
-      ‖α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))‖ ≤
-        |α j.1| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) := fun n j ↦
-    abs_taylor_term_le (lt_of_not_ge (by simpa [S] using j.2)) hτ n
+      ‖α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ))‖ ≤
+        |α j.val| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) := fun n j ↦
+    abs_taylor_term_le (lt_of_not_ge (by simpa [S] using j.property)) hτ n
   have htail_le : ∀ n : ℕ,
       ‖∑' j : {j : ℕ // j ∉ S},
-          α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))‖ ≤
+          α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ))‖ ≤
         (∑' j : ℕ, |α j|) * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) := fun n ↦ by
     have hsub_mul : Summable fun j : {j : ℕ // j ∉ S} ↦
-        |α j.1| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) :=
+        |α j.val| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) :=
       (hα.subtype _).mul_right _
     have hnorm_sum : Summable fun j : {j : ℕ // j ∉ S} ↦
-        ‖α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))‖ :=
+        ‖α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ))‖ :=
       Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (htail_norm n) hsub_mul
-    have hs_le : ∑' j : {j : ℕ // j ∉ S}, |α j.1| ≤ ∑' j : ℕ, |α j| := by
+    have hs_le : ∑' j : {j : ℕ // j ∉ S}, |α j.val| ≤ ∑' j : ℕ, |α j| := by
       have hs := hα.sum_add_tsum_subtype_compl S
       linarith [Finset.sum_nonneg (s := S) fun j _ ↦ abs_nonneg (α j)]
     calc
       ‖∑' j : {j : ℕ // j ∉ S},
-          α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))‖
+          α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ))‖
           ≤ ∑' j : {j : ℕ // j ∉ S},
-              ‖α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))‖ :=
+              ‖α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n / (n.factorial : ℝ))‖ :=
             norm_tsum_le_tsum_norm hnorm_sum
       _ ≤ ∑' j : {j : ℕ // j ∉ S},
-              |α j.1| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) :=
+              |α j.val| * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) :=
             hnorm_sum.tsum_le_tsum (htail_norm n) hsub_mul
-      _ = (∑' j : {j : ℕ // j ∉ S}, |α j.1|) *
+      _ = (∑' j : {j : ℕ // j ∉ S}, |α j.val|) *
             (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) := tsum_mul_right
       _ ≤ (∑' j : ℕ, |α j|) * (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ)) := by gcongr
   have hstirling_tau :
@@ -373,10 +373,12 @@ theorem isBigO_expDirichletTaylorCoeff_of_abs_summable {α lam : ℕ → ℝ}
       isBigO_pow_div_exp_div_factorial_sqrt).congr_right fun n ↦ by ring
   have htail_bigO :
       (fun n : ℕ ↦ ∑' j : {j : ℕ // j ∉ S},
-        α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))) =O[Filter.atTop]
+        α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n /
+          (n.factorial : ℝ))) =O[Filter.atTop]
           (fun n : ℕ ↦ 1 / (τ ^ n * Real.sqrt n)) := by
     have hbound : (fun n : ℕ ↦ ∑' j : {j : ℕ // j ∉ S},
-        α j.1 * Real.exp (-lam j.1 * τ) * ((-lam j.1) ^ n / (n.factorial : ℝ))) =O[Filter.atTop]
+        α j.val * Real.exp (-lam j.val * τ) * ((-lam j.val) ^ n /
+          (n.factorial : ℝ))) =O[Filter.atTop]
           (fun n : ℕ ↦ (∑' j : ℕ, |α j|) *
             (((n : ℝ) / (Real.exp 1 * τ)) ^ n / (n.factorial : ℝ))) :=
       Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun n ↦ by

@@ -56,6 +56,11 @@ and over Rached–Alajaji–Campbell essential and inessential-reachable classes
   `Matrix.perronRoot_fin_two_diag_three_two`,
   `Matrix.selfCommMaxPerronRoot_fin_two_diag_three_two`,
   `Matrix.inessentialReachMaxPerronRoot_fin_two_diag_three_two`.
+
+## References
+
+* Ferenc Cole Thierrin, Fady Alajaji, Tamás Linder, *On the R\'{e}nyi Cross-Entropy*,
+  arXiv:2206.14329 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -364,12 +369,12 @@ theorem perronRoot_submatrixClass_singleton {ι : Type*}
   classical
   have hirr : (submatrixClass A {x}).IsIrreducible := by
     have hnn : ∀ a b : ({x} : Set ι), 0 ≤ submatrixClass A {x} a b := fun a b ↦ by
-      rw [submatrixClass_apply, a.2, b.2]
+      rw [submatrixClass_apply, a.property, b.property]
       exact hx.le
     rw [isIrreducible_iff_forall_hasAccess hnn]
     intro a b
     refine ⟨1, le_rfl, ?_⟩
-    rw [pow_one, submatrixClass_apply, a.2, b.2]
+    rw [pow_one, submatrixClass_apply, a.property, b.property]
     exact hx
   refine perronRoot_eq_of_isIrreducible_mulVec hirr hx.le (u := fun _ ↦ 1)
     (fun _ ↦ zero_lt_one) ?_
@@ -378,7 +383,7 @@ theorem perronRoot_submatrixClass_singleton {ι : Type*}
     ext b; simp [Subtype.ext_iff]
   simp only [mulVec, dotProduct, huniv, Finset.sum_singleton, submatrixClass_apply,
     Pi.smul_apply, smul_eq_mul, mul_one]
-  rw [a.2]
+  rw [a.property]
 
 end RowPosExistence
 

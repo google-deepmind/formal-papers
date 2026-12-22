@@ -145,7 +145,7 @@ private lemma nat_choose_le_exp_div_pow {N s : ℕ} (hs : 1 ≤ s) :
         (fun _ _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self s))).trans hsum
     have hfact_pos : (0 : ℝ) < s.factorial := Nat.cast_pos.mpr (Nat.factorial_pos s)
     rw [div_le_iff₀ hfact_pos] at hsingle
-    rw [div_pow, ← Real.exp_nat_mul, mul_one, div_le_iff₀ (Real.exp_pos _)]
+    rw [div_pow, ← exp_natCast_mul, mul_one, div_le_iff₀ (Real.exp_pos _)]
     linarith
   have hpow_pos : (0 : ℝ) < ((s : ℝ) / Real.exp 1) ^ s := by positivity
   have h1 : ((s : ℝ) / Real.exp 1) ^ s * (N.choose s : ℝ) ≤ (N : ℝ) ^ s :=
@@ -1230,7 +1230,7 @@ theorem lpFin_fpru_lower_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
         ∀ (M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p))),
           Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m →
           ∀ {ε : ℝ}, 0 ≤ ε →
-            (∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+            (∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
               ε * ‖x‖) →
             c₁ * (min 1 (Real.log (Real.exp 1 * N / m) / m)) ^ (1 / p - 1 / q) ≤ ε := by
   have hq0 : 0 < q := hp0.trans hpq
@@ -1257,7 +1257,7 @@ theorem lpFin_fpru_lower_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
     simpa [Lval, Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) hexp_lt
   have hLval_pos : 0 < Lval := zero_lt_one.trans hLval_gt1
   let e_lp : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ≃ₗ[𝕜] (Fin N → 𝕜) :=
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ ⇑x
       invFun := fun v ↦ ⟨v, Memℓp.all v⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
@@ -1298,7 +1298,7 @@ theorem lpFin_fpru_lower_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
       (fun i _ ↦ norm_nonneg (x i)) hp0 hpq.le
     simp only [Finset.card_univ, Fintype.card_fin] at hhold
     have hx_le : ‖x‖ ≤ (N : ℝ) ^ (1 / p - 1 / q) * (ε * ‖x‖) := by
-      let xq : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q) := ⟨x.1, Memℓp.all x.1⟩
+      let xq : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q) := ⟨⇑x, Memℓp.all ⇑x⟩
       have hp_eq : ‖x‖ = (∑ i : Fin N, ‖x i‖ ^ p) ^ (1 / p) := quasiLp_norm_eq_sum_rpow hp0 x
       have hq_eq : ‖xq‖ = (∑ i : Fin N, ‖x i‖ ^ q) ^ (1 / q) := by
         simpa [xq] using quasiLp_norm_eq_sum_rpow hq0 xq

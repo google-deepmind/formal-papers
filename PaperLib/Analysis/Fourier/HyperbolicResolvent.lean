@@ -35,6 +35,12 @@ uniqueness on `L¹(ℝ)`.
   `(2π)⁻¹ K_{2u} + 2 (K_{2u} ⋆ Φ_u) + 4π Φ_u = 0`.
 * `Fourier.hyperbolicFredholm_exists`, `Fourier.hyperbolicFredholm_unique`,
   `Fourier.hyperbolicFredholm_unique_ae`: global `L¹(ℝ)` existence and uniqueness.
+
+## References
+
+* Parameshwar R. Pasnoori, Patrick Azaria, *Interplay between Symmetry Breaking and Interactions
+  in a Symmetry Protected Topological Phase*, arXiv:2506.19771 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

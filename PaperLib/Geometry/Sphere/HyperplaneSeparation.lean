@@ -39,6 +39,11 @@ origin is `μ`-null, every open half-space has measure `1 / 2`, and for nonzero 
   `measureReal_inner_mul_pos`, `stdGaussian_measureReal_inner_mul_neg`,
   `stdGaussian_measureReal_sign_inner_eq`, `uniformSphereMeasure_measureReal_inner_mul_neg`,
   `uniformSphereMeasure_measureReal_sign_inner_eq`, `stdGaussian_sign_collision_orthogonal_finTwo`.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,10 +142,10 @@ theorem isOrthogonallyInvariant_map_uniformSphereMeasure :
     IsOrthogonallyInvariant
       ((TauCeti.Probability.uniformSphereMeasure E).map ((↑) : sphere (0 : E) 1 → E)) := by
   intro f
-  have hm_coe : Measurable ((↑) : sphere (0 : E) 1 → E) := measurable_subtype_coe
+  have hm_coe : Measurable ((↑) : sphere (0 : E) 1 → E) := measurable_subtypeVal
   let g : sphere (0 : E) 1 → sphere (0 : E) 1 :=
     Subtype.map f fun x hx ↦ by rw [mem_sphere_zero_iff_norm] at hx ⊢; simpa using hx
-  have hm_sub : Measurable g := (f.continuous.comp continuous_subtype_val).measurable.subtype_mk
+  have hm_sub : Measurable g := (f.continuous.comp continuous_subtypeVal).measurable.subtype_mk
   rw [Measure.map_map f.continuous.measurable hm_coe,
     show (f : E → E) ∘ ((↑) : sphere (0 : E) 1 → E) = ((↑) : sphere (0 : E) 1 → E) ∘ g from rfl,
     ← Measure.map_map hm_coe hm_sub]
@@ -151,7 +156,7 @@ theorem isOrthogonallyInvariant_map_uniformSphereMeasure :
 theorem map_uniformSphereMeasure_singleton_zero :
     ((TauCeti.Probability.uniformSphereMeasure E).map ((↑) : sphere (0 : E) 1 → E)) {(0 : E)} =
       0 := by
-  rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton (0 : E))]
+  rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton (0 : E))]
   have hpre : ((↑) : sphere (0 : E) 1 → E) ⁻¹' {(0 : E)} = ∅ := by
     ext ⟨x, hx⟩
     simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
@@ -163,7 +168,7 @@ theorem map_uniformSphereMeasure_singleton_zero :
 theorem isProbabilityMeasure_map_uniformSphereMeasure [Nontrivial E] :
     IsProbabilityMeasure
       ((TauCeti.Probability.uniformSphereMeasure E).map ((↑) : sphere (0 : E) 1 → E)) :=
-  ⟨by rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ,
+  ⟨by rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ,
     measure_univ]⟩
 
 end Examples
@@ -709,7 +714,7 @@ theorem IsOrthogonallyInvariant.measureReal_inner_mul_neg {μ : Measure E} [IsPr
         fun z ↦ (AddCircle.equivIco (2 * Real.pi) (-(Real.pi / 2)) z : ℝ)
       let t : E → ℝ := chart ∘ planeAngle e₁ e₂
       have hm_chart : Measurable chart :=
-        measurable_subtype_coe.comp
+        measurable_subtypeVal.comp
           (AddCircle.measurableEquivIco (2 * Real.pi) (-(Real.pi / 2))).measurable
       have hm_t : Measurable t := hm_chart.comp (measurable_planeAngle e₁ e₂)
       have hmap_t : μ.map t =
@@ -858,7 +863,7 @@ theorem uniformSphereMeasure_measureReal_inner_mul_neg {u v : E} (hu : u ≠ 0) 
     isOpen_lt (by fun_prop) continuous_const |>.measurableSet
   have hpush := isOrthogonallyInvariant_map_uniformSphereMeasure.measureReal_inner_mul_neg
     (E := E) map_uniformSphereMeasure_singleton_zero hu hv
-  rwa [map_measureReal_apply measurable_subtype_coe hm_sep] at hpush
+  rwa [map_measureReal_apply measurable_subtypeVal hm_sep] at hpush
 
 /-- Uniform unit-sphere sign-collision probability: for `u ≠ 0` and `v ≠ 0`,
 `(TauCeti.Probability.uniformSphereMeasure E).real
@@ -890,7 +895,7 @@ theorem uniformSphereMeasure_measureReal_sign_inner_eq {u v : E} (hu : u ≠ 0) 
     measurableSet_eq_fun (hm_sign.comp hm_in_u) (hm_sign.comp hm_in_v)
   have hpush := isOrthogonallyInvariant_map_uniformSphereMeasure.measureReal_sign_inner_eq
     (E := E) map_uniformSphereMeasure_singleton_zero hu hv
-  rwa [map_measureReal_apply measurable_subtype_coe hm_eq] at hpush
+  rwa [map_measureReal_apply measurable_subtypeVal hm_eq] at hpush
 
 /-- Concrete non-vacuity sanity check on `EuclideanSpace ℝ (Fin 2)`: the standard basis vectors
 have sign-collision probability `1 / 2` under `stdGaussian`. -/

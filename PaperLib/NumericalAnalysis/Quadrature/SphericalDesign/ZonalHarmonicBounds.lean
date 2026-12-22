@@ -7,15 +7,14 @@ import PaperLib.Analysis.OrthogonalPolynomials.GegenbauerKernel
 import PaperLib.NumericalAnalysis.SphericalDesign.ValleePoussin
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import Mathlib.Analysis.PSeries
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Zonal Harmonic Oscillation Bounds and Flat-Top Zonal Kernels
 
 This module proves quantitative oscillation estimates for zonal harmonics on the unit sphere
-`UnitSphere d`, cumulative lower bounds for the dimensions of spherical harmonic spaces,
-uniformly `L¹`-bounded flat-top zonal kernels in every dimension `d ≥ 1`, and elementary
-power-sum and `p`-series tail inequalities.
+`UnitSphere d`, cumulative lower bounds for the dimensions of spherical harmonic spaces, and
+uniformly `L¹`-bounded flat-top zonal kernels in every dimension `d ≥ 1`.
 
 All results are proved under standard Lean axioms.
 
@@ -29,10 +28,6 @@ All results are proved under standard Lean axioms.
   `L^d / d! ≤ ∑_{m=1}^L dim H_m(S^d)` for `d ≥ 1`, `L ≥ 1`.
 - `PaperLib.Quadrature.exists_flatTop_zonalKernel_l1_bound`: existence of flat-top zonal kernels
   supported on degrees `[1, 2L]` with uniform `L¹(σ_d)` bound for every `d ≥ 1`.
-- `PaperLib.Quadrature.tsum_nat_add_rpow_neg_le`: `p`-series tail bound
-  `∑'_{k} (M + 1 + k)^(-α) ≤ (α - 1)⁻¹ * M^(1 - α)` for `α > 1`, `M ≥ 1`.
-- `PaperLib.Quadrature.sum_Icc_rpow_le`: power-sum upper bound
-  `∑_{m=1}^M m^γ ≤ (1 + (γ + 1)⁻¹) * M^(γ + 1)` for `γ > -1`, `M ≥ 1`.
 
 ## References
 
@@ -41,6 +36,8 @@ All results are proved under standard Lean axioms.
 - J. S. Brauchart, E. B. Saff, I. H. Sloan, and R. S. Womersley,
   *QMC designs: optimal order Quasi Monte Carlo integration schemes on the sphere*,
   Math. Comp. **83** (2014), no. 290, 2821–2851, doi:10.1090/S0025-5718-2014-02839-1.
+* Weibo Fu, Guanyang Wang, Jun Yan, *On the Minimax Spherical Designs*, arXiv:2102.04599 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +55,8 @@ private lemma inner_eq_cos_sphericalDist {d : ℕ} (x y : UnitSphere d) :
     ⟪(x : EuclideanSpace ℝ (Fin (d + 1))), (y : EuclideanSpace ℝ (Fin (d + 1)))⟫ =
       Real.cos (Metric.sphericalDist x y) := by
   rw [Metric.sphericalDist_eq_angle, InnerProductGeometry.cos_angle,
-    mem_sphere_zero_iff_norm.mp x.2, mem_sphere_zero_iff_norm.mp y.2, mul_one, div_one]
+    mem_sphere_zero_iff_norm.mp x.property, mem_sphere_zero_iff_norm.mp y.property, mul_one,
+        div_one]
 
 private lemma one_sub_cos_le_half_sq (u : ℝ) : 1 - Real.cos u ≤ u ^ 2 / 2 := by
   have h1 : 1 - Real.cos u = 2 * Real.sin (u / 2) ^ 2 := by
@@ -338,7 +336,7 @@ private lemma flatTop_zonalKernel_ge_two {d : ℕ} (hd : 2 ≤ d) :
       ⟪(x : EuclideanSpace ℝ (Fin (d + 1))), (y : EuclideanSpace ℝ (Fin (d + 1)))⟫
   have hg_cont : Continuous g :=
     (MeasureTheory.continuous_zonalKernel (d := d + 1) (B := 2) hη_ge_two hL).comp
-      (continuous_const.inner continuous_subtype_val)
+      (continuous_const.inner continuous_subtypeVal)
   have hint1 : Integrable (fun y : UnitSphere d ↦ |g y - 1|) (sphereProbMeasure d) :=
     (hg_cont.sub continuous_const).abs.integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
@@ -352,36 +350,6 @@ private lemma flatTop_zonalKernel_ge_two {d : ℕ} (hd : 2 ≤ d) :
         rw [integral_add hint2 (integrable_const 1), integral_const, probReal_univ,
           smul_eq_mul, mul_one]
     _ ≤ C₀ + 1 := by rw [sphereProbMeasure_def]; linarith [hC₀ L hL x]
-
-private lemma sum_range_rpow_le_integral {p : ℝ} (hp : p ≤ 0) {a K : ℕ} (ha : 1 ≤ a) :
-    ∑ k ∈ range K, ((a + 1 + k : ℕ) : ℝ) ^ p ≤
-      ∫ t in (a : ℝ)..((a + K : ℕ) : ℝ), t ^ p := by
-  have hint : ∀ k : ℕ,
-      IntervalIntegrable (fun t : ℝ ↦ t ^ p) volume ((a + k : ℕ) : ℝ) ((a + (k + 1) : ℕ) : ℝ) := by
-    intro k
-    have hapos : (0 : ℝ) < ((a + k : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hab : ((a + k : ℕ) : ℝ) ≤ ((a + (k + 1) : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ _
-    refine ContinuousOn.intervalIntegrable ?_
-    rw [Set.uIcc_of_le hab]
-    exact continuousOn_id.rpow_const fun t ht ↦ Or.inl (lt_of_lt_of_le hapos ht.1).ne'
-  have hstep : ∀ k ∈ range K,
-      ((a + 1 + k : ℕ) : ℝ) ^ p ≤
-        ∫ t in ((a + k : ℕ) : ℝ)..((a + (k + 1) : ℕ) : ℝ), t ^ p := by
-    intro k _
-    have hapos : (0 : ℝ) < ((a + k : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hab : ((a + k : ℕ) : ℝ) ≤ ((a + (k + 1) : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ _
-    calc ((a + 1 + k : ℕ) : ℝ) ^ p
-        = ∫ _t in ((a + k : ℕ) : ℝ)..((a + (k + 1) : ℕ) : ℝ), ((a + 1 + k : ℕ) : ℝ) ^ p := by
-          rw [intervalIntegral.integral_const, smul_eq_mul]; push_cast; ring
-      _ ≤ ∫ t in ((a + k : ℕ) : ℝ)..((a + (k + 1) : ℕ) : ℝ), t ^ p := by
-          refine intervalIntegral.integral_mono_on hab
-            intervalIntegrable_const (hint k) fun t ht ↦ ?_
-          have ht_le : t ≤ ((a + 1 + k : ℕ) : ℝ) := by
-            simpa only [show a + 1 + k = a + (k + 1) by omega] using ht.2
-          exact Real.rpow_le_rpow_of_nonpos (lt_of_lt_of_le hapos ht.1) ht_le hp
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals
-    (f := fun t : ℝ ↦ t ^ p) (a := fun k : ℕ ↦ ((a + k : ℕ) : ℝ)) (n := K) fun k _ ↦ hint k
-  exact (sum_le_sum hstep).trans_eq (by simpa only [add_zero] using hsum)
 
 /-! ### Main theorems -/
 
@@ -557,75 +525,6 @@ theorem exists_flatTop_zonalKernel_l1_bound {d : ℕ} (hd : 1 ≤ d) :
   rcases eq_or_lt_of_le hd with rfl | hd2
   · exact flatTop_zonalKernel_d1
   · exact flatTop_zonalKernel_ge_two hd2
-
-/-- Tail bound for the `p`-series: `∑'_{k} (M + 1 + k)^(-α) ≤ (α - 1)⁻¹ * M^(1 - α)` for
-`α > 1` and `M ≥ 1`. -/
-theorem tsum_nat_add_rpow_neg_le {α : ℝ} (hα : 1 < α) {M : ℕ} (hM : 1 ≤ M) :
-    ∑' k : ℕ, ((M + 1 + k : ℕ) : ℝ) ^ (-α) ≤ (α - 1)⁻¹ * (M : ℝ) ^ (1 - α) := by
-  have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hsum_base : Summable (fun n : ℕ ↦ (n : ℝ) ^ (-α)) :=
-    (Real.summable_nat_rpow_inv.mpr hα).congr fun n ↦ (Real.rpow_neg (Nat.cast_nonneg n) α).symm
-  have hsum : Summable (fun k : ℕ ↦ ((M + 1 + k : ℕ) : ℝ) ^ (-α)) :=
-    ((summable_nat_add_iff (M + 1)).mpr hsum_base).congr fun k ↦ by congr 2; omega
-  refine hsum.tsum_le_of_sum_range_le fun K ↦ ?_
-  have hzero : (0 : ℝ) ∉ Set.uIcc (M : ℝ) ((M + K : ℕ) : ℝ) := by
-    rw [Set.uIcc_of_le (by exact_mod_cast Nat.le_add_right M K), Set.mem_Icc]
-    intro h; linarith
-  calc ∑ k ∈ range K, ((M + 1 + k : ℕ) : ℝ) ^ (-α)
-      ≤ ∫ t in (M : ℝ)..((M + K : ℕ) : ℝ), t ^ (-α) :=
-        sum_range_rpow_le_integral (by linarith) hM
-    _ = (((M + K : ℕ) : ℝ) ^ (1 - α) - (M : ℝ) ^ (1 - α)) / (1 - α) := by
-        rw [integral_rpow (Or.inr ⟨by linarith, hzero⟩), show -α + 1 = 1 - α by ring]
-    _ = ((M : ℝ) ^ (1 - α) - ((M + K : ℕ) : ℝ) ^ (1 - α)) / (α - 1) := by
-        rw [show (1 - α : ℝ) = -(α - 1) by ring, div_neg, ← neg_div, neg_sub]
-    _ ≤ (M : ℝ) ^ (1 - α) / (α - 1) := by
-        refine div_le_div_of_nonneg_right ?_ (by linarith)
-        linarith [Real.rpow_nonneg (Nat.cast_nonneg (M + K)) (1 - α)]
-    _ = (α - 1)⁻¹ * (M : ℝ) ^ (1 - α) := by ring
-
-/-- Upper bound for partial power sums: `∑_{m=1}^M m^γ ≤ (1 + (γ + 1)⁻¹) * M^(γ + 1)` for
-`γ > -1` and `M ≥ 1`. -/
-theorem sum_Icc_rpow_le {γ : ℝ} (hγ : -1 < γ) {M : ℕ} (hM : 1 ≤ M) :
-    ∑ m ∈ Icc 1 M, (m : ℝ) ^ γ ≤ (1 + (γ + 1)⁻¹) * (M : ℝ) ^ (γ + 1) := by
-  have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hγ1 : 0 < γ + 1 := by linarith
-  rcases le_or_gt 0 γ with hγ0 | hγ0
-  · calc ∑ m ∈ Icc 1 M, (m : ℝ) ^ γ
-        ≤ ∑ _m ∈ Icc 1 M, (M : ℝ) ^ γ :=
-          sum_le_sum fun m hm ↦
-            Real.rpow_le_rpow (Nat.cast_nonneg m) (by exact_mod_cast (mem_Icc.mp hm).2) hγ0
-      _ = (M : ℝ) ^ (γ + 1) := by
-          rw [sum_const, Nat.card_Icc, show M + 1 - 1 = M by omega, nsmul_eq_mul,
-            Real.rpow_add_one hMpos.ne', mul_comm]
-      _ ≤ (1 + (γ + 1)⁻¹) * (M : ℝ) ^ (γ + 1) := by
-          nlinarith [Real.rpow_nonneg hMpos.le (γ + 1), inv_pos.mpr hγ1]
-  · have hsplit :
-        ∑ m ∈ Icc 1 M, (m : ℝ) ^ γ =
-          1 + ∑ k ∈ range (M - 1), ((1 + 1 + k : ℕ) : ℝ) ^ γ := by
-      have hIcc : Icc 1 M = insert 1 (Icc 2 M) := by
-        ext k; simp only [mem_Icc, mem_insert]; omega
-      rw [hIcc, sum_insert (by simp), Nat.cast_one, Real.one_rpow]
-      congr 1
-      refine sum_bij (fun m _ ↦ m - 2) ?_ ?_ ?_ ?_
-      · intro m hm; rw [mem_range]; have := mem_Icc.mp hm; omega
-      · intro m₁ hm₁ m₂ hm₂ h; have := mem_Icc.mp hm₁; have := mem_Icc.mp hm₂; omega
-      · intro k hk
-        exact ⟨k + 2, mem_Icc.mpr ⟨by omega, by have := mem_range.mp hk; omega⟩, by omega⟩
-      · intro m hm; congr 2; have := mem_Icc.mp hm; omega
-    have hzero : (0 : ℝ) ∉ Set.uIcc (1 : ℝ) (M : ℝ) := by
-      rw [Set.uIcc_of_le (by exact_mod_cast hM), Set.mem_Icc]; intro h; linarith
-    have hone_le : (1 : ℝ) ≤ (M : ℝ) ^ (γ + 1) :=
-      Real.one_le_rpow (by exact_mod_cast hM) hγ1.le
-    have hM_eq : ((1 + (M - 1) : ℕ) : ℝ) = (M : ℝ) := by exact_mod_cast Nat.add_sub_of_le hM
-    rw [hsplit]
-    calc 1 + ∑ k ∈ range (M - 1), ((1 + 1 + k : ℕ) : ℝ) ^ γ
-        ≤ 1 + ∫ t in (1 : ℝ)..(M : ℝ), t ^ γ := by
-          have h := sum_range_rpow_le_integral hγ0.le (a := 1) (K := M - 1) le_rfl
-          simpa only [Nat.cast_one, hM_eq] using add_le_add le_rfl h
-      _ = 1 + ((M : ℝ) ^ (γ + 1) - 1) / (γ + 1) := by
-          rw [integral_rpow (Or.inr ⟨by linarith, hzero⟩), Real.one_rpow]
-      _ ≤ (M : ℝ) ^ (γ + 1) + (M : ℝ) ^ (γ + 1) / (γ + 1) := by gcongr; linarith
-      _ = (1 + (γ + 1)⁻¹) * (M : ℝ) ^ (γ + 1) := by ring
 
 /-- Concrete non-vacuity witness at `d = 1`, `m = 1` for orthogonal points on the unit circle. -/
 private theorem finrank_sub_zonalHarmonic_one_one_witness :

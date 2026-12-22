@@ -36,6 +36,11 @@ degree-`4` discriminant identities, and Dubickas's palindromic discriminant form
   `Polynomial.two_mul_eval_one_of_X_add_one_mul`, `Polynomial.eval_neg_one_of_X_add_one_mul`,
   `Polynomial.IsSelfReciprocal.discr_of_even_natDegree`: Dubickas's even/odd palindromic
   discriminant formulas and `[Nontrivial]` witnesses over `ℤ` and `ℚ`.
+
+## References
+
+* Mohammed Seddik, *Index, Prime Ideal Factorization in simplest Quartic Fields and counting
+  their discriminants*, arXiv:1801.02232 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -804,7 +809,7 @@ theorem isQuasipalindromic_quadratic_witness {R : Type*} [CommRing R] [Nontrivia
   interval_cases k <;>
     simp only [Nat.sub_zero, Nat.reduceSub, pow_zero, pow_one, mul_one, coeff_add, coeff_X_pow,
       coeff_C_mul, coeff_X, coeff_C, ↓reduceIte, OfNat.ofNat_ne_zero, OfNat.zero_ne_ofNat,
-      one_ne_zero, (by decide : (1 : ℕ) ≠ 2), zero_add, add_zero, one_mul, mul_zero]
+      zero_ne_one, (by decide : (2 : ℕ) ≠ 1), zero_add, add_zero, one_mul, mul_zero]
 
 /-- Positive witness over `ℤ`: `X ^ 2 + C 2 * X + C 4` satisfies `IsQuasipalindromic 2 2`. -/
 theorem exists_isQuasipalindromic_int : ∃ h : ℤ[X], h.IsQuasipalindromic 2 2 :=

@@ -61,6 +61,12 @@ This module develops three foundational structures on the complex unit circle `C
   `Circle.separates_one_neg_one_exp_pi_div_two_exp_neg_pi_div_two`,
   `Circle.not_separates_one_exp_pi_div_two_neg_one_exp_neg_pi_div_two`: explicit positive and
   negative witnesses at `1`, `exp (π / 2)`, `-1`, `exp (-π / 2)`.
+
+## References
+
+* Chetan Gupta, Vimal Raj Sharma, Raghunath Tewari, *Efficient Isolation of Perfect Matching in
+  $\boldsymbol{O}(\log \boldsymbol{n})$ Genus Bipartite Graphs*, doi:10.4230/LIPIcs.MFCS.2020.43
+  (2020) (source licensed under CC BY 3.0).
 -/
 
 public section

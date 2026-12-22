@@ -50,6 +50,11 @@ jump-stability matching bounds on `ProbabilityTheory.SkorokhodD01` ($\mathcal{D}
   `ProbabilityTheory.SkorokhodD01.stepHalf_jumpCountGt_one`,
   `ProbabilityTheory.SkorokhodD01.stepHalf_oscillation_of_pos`,
   `ProbabilityTheory.SkorokhodD01.exists_infinite_jumpSetGt_zero`.
+
+## References
+
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,14 +320,14 @@ lemma continuousAt_iff_jump_eq_zero (f : SkorokhodD01) (t : I) :
   have hleft : ∃ δ₁ > 0, ∀ s : I, s < t → dist s t < δ₁ → |f s - f t| < ε := by
     rcases eq_or_lt_of_le (unitInterval.nonneg' (t := t)) with ht0 | ht0
     · refine ⟨1, zero_lt_one, fun s hst _ ↦ ?_⟩
-      exact absurd (Subtype.coe_lt_coe.mpr (ht0 ▸ hst)) (not_lt_of_ge s.2.1)
+      exact absurd (Subtype.coe_lt_coe.mpr (ht0 ▸ hst)) (not_lt_of_ge s.property.1)
     · have hL : Tendsto f (𝓝[<] t) (𝓝 (f t)) := hjump ▸ f.tendsto_nhdsLT_leftLim ht0
       rcases Metric.tendsto_nhdsWithin_nhds.mp hL ε hε with ⟨δ₁, hδ₁, h1⟩
       exact ⟨δ₁, hδ₁, fun s hst hds ↦ by simpa [Real.dist_eq] using h1 hst hds⟩
   have hright : ∃ δ₂ > 0, ∀ s : I, t < s → dist s t < δ₂ → |f s - f t| < ε := by
     rcases eq_or_lt_of_le (unitInterval.le_one' (t := t)) with ht1 | ht1
     · refine ⟨1, zero_lt_one, fun s hts _ ↦ ?_⟩
-      exact absurd (Subtype.coe_lt_coe.mpr (ht1 ▸ hts)) (not_lt_of_ge s.2.2)
+      exact absurd (Subtype.coe_lt_coe.mpr (ht1 ▸ hts)) (not_lt_of_ge s.property.2)
     · rcases Metric.tendsto_nhdsWithin_nhds.mp (f.isCadlag.tendsto_nhdsGT ht1) ε hε with
         ⟨δ₂, hδ₂, h2⟩
       exact ⟨δ₂, hδ₂, fun s hts hds ↦ by simpa [Real.dist_eq] using h2 hts hds⟩
@@ -356,7 +361,7 @@ private lemma exists_mem_Ico_partition {k : ℕ} {s : Fin (k + 2) → I}
     by_contra! hge
     rw [le_antisymm (Fin.le_last m) hge, hs1] at hm_le
     exact not_lt_of_ge hm_le ht1
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩
   have hcs : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hcs.symm ▸ hm_le, ?_⟩
   by_contra! hle
@@ -730,7 +735,7 @@ private lemma not_eventually_le_dyadicTwoStepOsc_of_jump_le (f : SkorokhodD01) {
       intro s ψ hψ hs_lim hs_ge
       rcases eq_or_lt_of_le (unitInterval.le_one' (t := tStarI)) with ht1 | ht1
       · have hconst : (fun k ↦ f (s (φ (ψ k)))) = fun _ ↦ f tStarI :=
-          funext fun k ↦ congrArg f (le_antisymm (ht1 ▸ (s (φ (ψ k))).2.2) (hs_ge k))
+          funext fun k ↦ congrArg f (le_antisymm (ht1 ▸ (s (φ (ψ k))).property.2) (hs_ge k))
         rw [hconst]
         exact tendsto_const_nhds
       · exact (tendsto_nhdsGE_of_rightContinuous f ht1).comp
@@ -848,7 +853,7 @@ private lemma eventually_dyadicJumpCount_eq_jumpCountGt (f : SkorokhodD01) {c : 
       intro t htS
       have ht_pos : (0 : ℝ) < (t : ℝ) := by
         have hne : t ≠ 0 := fun h ↦ h0_not (h ▸ htS)
-        exact lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.mpr hne).symm
+        exact lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.mpr hne).symm
       have hx_pos : 0 < (t : ℝ) * (2 : ℝ) ^ k := mul_pos ht_pos hpow_pos
       have hbounds : (binIdx t : ℝ) < (t : ℝ) * (2 : ℝ) ^ k ∧
           (t : ℝ) * (2 : ℝ) ^ k ≤ (binIdx t : ℝ) + 1 := by
@@ -866,7 +871,7 @@ private lemma eventually_dyadicJumpCount_eq_jumpCountGt (f : SkorokhodD01) {c : 
       refine ⟨⟨(div_lt_iff₀ hpow_pos).mpr hbounds.1, (le_div_iff₀ hpow_pos).mpr hbounds.2⟩, ?_⟩
       have hlt_pow : (binIdx t : ℝ) < ((2 ^ k : ℕ) : ℝ) := by
         push_cast
-        exact hbounds.1.trans_le (mul_le_of_le_one_left hpow_pos.le t.2.2)
+        exact hbounds.1.trans_le (mul_le_of_le_one_left hpow_pos.le t.property.2)
       exact_mod_cast hlt_pow
     refine (Finset.card_nbij binIdx ?_ ?_ ?_).symm
     · intro t htS
@@ -955,18 +960,18 @@ section Witnesses
 
 /-- Non-vacuity witness: the unit step path $\mathbf{1}_{[1/2, 1]} \in \mathcal{D}[0, 1]$. -/
 noncomputable def stepHalf : SkorokhodD01 :=
-  ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩
+  ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩
 
 @[simp, grind =]
 lemma stepHalf_apply (t : I) :
-    stepHalf t = if (1 / 2 : ℝ) ≤ t.1 then (1 : ℝ) else 0 := rfl
+    stepHalf t = if (1 / 2 : ℝ) ≤ t.val then (1 : ℝ) else 0 := rfl
 
 private lemma stepHalf_continuousAt_ne {t : I} (ht : t ≠ ⟨1 / 2, by norm_num, by norm_num⟩) :
     ContinuousAt stepHalf t := by
   have hne : (t : ℝ) ≠ 1 / 2 := fun h ↦ ht (Subtype.ext h)
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have hopen : IsOpen {s : I | (s : ℝ) < 1 / 2} :=
-      isOpen_lt continuous_subtype_val continuous_const
+      isOpen_lt continuous_subtypeVal continuous_const
     exact (continuousOn_const (c := (0 : ℝ))).continuousAt
       (hopen.mem_nhds hlt) |>.congr (Filter.eventually_of_mem (hopen.mem_nhds hlt) fun s hs ↦ by
         have hslt : (s : ℝ) < 1 / 2 := hs
@@ -974,7 +979,7 @@ private lemma stepHalf_continuousAt_ne {t : I} (ht : t ≠ ⟨1 / 2, by norm_num
         · exact absurd h (not_le.mpr hslt)
         · rfl)
   · have hopen : IsOpen {s : I | 1 / 2 < (s : ℝ)} :=
-      isOpen_lt continuous_const continuous_subtype_val
+      isOpen_lt continuous_const continuous_subtypeVal
     exact (continuousOn_const (c := (1 : ℝ))).continuousAt
       (hopen.mem_nhds hgt) |>.congr (Filter.eventually_of_mem (hopen.mem_nhds hgt) fun s hs ↦ by
         have hsgt : 1 / 2 < (s : ℝ) := hs
@@ -1047,8 +1052,8 @@ lemma stepHalf_oscillation_of_pos {Δ : ℝ} (hΔ : 0 < Δ) : stepHalf.oscillati
       rw [hsub, abs_of_pos hδ_pos]
       exact (min_le_left _ _).trans (by linarith)
     have hval : |stepHalf s - stepHalf t| = 1 := by
-      have hs_ge : (1 / 2 : ℝ) ≤ s.1 := by norm_num [s]
-      have ht_lt : ¬ (1 / 2 : ℝ) ≤ t.1 := by change ¬ (1 / 2 : ℝ) ≤ 1 / 2 - δ; linarith
+      have hs_ge : (1 / 2 : ℝ) ≤ s.val := by norm_num [s]
+      have ht_lt : ¬ (1 / 2 : ℝ) ≤ t.val := by change ¬ (1 / 2 : ℝ) ≤ 1 / 2 - δ; linarith
       simp only [stepHalf_apply, hs_ge, ht_lt, ↓reduceIte]
       norm_num
     calc (1 : ℝ) = |stepHalf s - stepHalf t| := hval.symm
@@ -1075,7 +1080,7 @@ private lemma isCadlagOnIcc_staircaseFun : IsCadlagOnIcc staircaseFun := by
         (one_div_lt (by positivity) h1t).mpr hfl
       linarith
     have hopen : IsOpen {s : I | (s : ℝ) < 1 - 1 / ((k : ℝ) + 1)} :=
-      isOpen_lt continuous_subtype_val continuous_const
+      isOpen_lt continuous_subtypeVal continuous_const
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h_ub), self_mem_nhdsWithin] with s hs_lt hts
     have hs_lt' : (s : ℝ) < 1 - 1 / ((k : ℝ) + 1) := hs_lt
@@ -1114,7 +1119,7 @@ private lemma isCadlagOnIcc_staircaseFun : IsCadlagOnIcc staircaseFun := by
       · exact absurd hs1 h
     · have h1t : 0 < 1 - (t : ℝ) := sub_pos.mpr ht1
       have hxt : 1 < 1 / (1 - (t : ℝ)) :=
-        (one_lt_div h1t).mpr (by linarith [show (0 : ℝ) < t.1 from ht])
+        (one_lt_div h1t).mpr (by linarith [show (0 : ℝ) < t.val from ht])
       by_cases hint : 1 / (1 - (t : ℝ)) = (⌊1 / (1 - (t : ℝ))⌋₊ : ℝ)
       · let k : ℕ := ⌊1 / (1 - (t : ℝ))⌋₊
         have hk2 : 2 ≤ k := by
@@ -1134,7 +1139,7 @@ private lemma isCadlagOnIcc_staircaseFun : IsCadlagOnIcc staircaseFun := by
           linarith
         refine ⟨1 - 1 / ((k - 1 : ℕ) : ℝ), tendsto_const_nhds.congr' ?_⟩
         have hopen : IsOpen {s : I | 1 - 1 / ((k : ℝ) - 1) < (s : ℝ)} :=
-          isOpen_lt continuous_const continuous_subtype_val
+          isOpen_lt continuous_const continuous_subtypeVal
         filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h_lb), self_mem_nhdsWithin] with s hs hst
         have hs' : 1 - 1 / ((k : ℝ) - 1) < (s : ℝ) := hs
         have hs1 : s < 1 := lt_trans hst ht1
@@ -1160,7 +1165,7 @@ private lemma isCadlagOnIcc_staircaseFun : IsCadlagOnIcc staircaseFun := by
           linarith
         refine ⟨1 - 1 / (k : ℝ), tendsto_const_nhds.congr' ?_⟩
         have hopen : IsOpen {s : I | 1 - 1 / (k : ℝ) < (s : ℝ)} :=
-          isOpen_lt continuous_const continuous_subtype_val
+          isOpen_lt continuous_const continuous_subtypeVal
         filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h_lb), self_mem_nhdsWithin] with s hs hst
         have hs' : 1 - 1 / (k : ℝ) < (s : ℝ) := hs
         have hs1 : s < 1 := lt_trans hst ht1
@@ -1215,7 +1220,7 @@ theorem exists_infinite_jumpSetGt_zero : ∃ f : SkorokhodD01, ¬ (f.jumpSetGt 0
           one_div_lt_one_div_of_lt (by positivity) (by linarith)
         linarith
       have hopen : IsOpen {s : I | 1 - 1 / ((k : ℝ) + 1) < (s : ℝ)} :=
-        isOpen_lt continuous_const continuous_subtype_val
+        isOpen_lt continuous_const continuous_subtypeVal
       filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h_lb), self_mem_nhdsWithin] with s hs hsk
       have hs' : 1 - 1 / ((k : ℝ) + 1) < (s : ℝ) := hs
       have hs1 : s < 1 := lt_trans hsk hk1
@@ -1386,11 +1391,11 @@ theorem exists_inj_jumpFinsetGt_of_skorokhodJ1Dist_le (x y : SkorokhodD01)
         rwa [hlam_s, abs_sub_comm] at h1
       exact ⟨hs_mem, hη₂_close t ht s hs_mem
         (hs_time.trans_le (by linarith [min_le_right η₁ η₂]))⟩
-    refine ⟨⟨fun t ↦ ⟨lam⁻¹ t.1, (hs_prop t.1 t.2).1⟩, fun t₁ t₂ heq ↦ ?_⟩,
-      fun t ↦ (hs_prop t.1 t.2).2⟩
-    have hlam_eq : lam⁻¹ t₁.1 = lam⁻¹ t₂.1 := congrArg Subtype.val heq
+    refine ⟨⟨fun t ↦ ⟨lam⁻¹ t.val, (hs_prop t.val t.property).1⟩, fun t₁ t₂ heq ↦ ?_⟩,
+      fun t ↦ (hs_prop t.val t.property).2⟩
+    have hlam_eq : lam⁻¹ t₁.val = lam⁻¹ t₂.val := congrArg Subtype.val heq
     exact Subtype.ext (lam⁻¹.injective hlam_eq)
-  · have h_empty : IsEmpty Sx := ⟨fun t ↦ hne ⟨t.1, t.2⟩⟩
+  · have h_empty : IsEmpty Sx := ⟨fun t ↦ hne ⟨t.val, t.property⟩⟩
     exact ⟨Function.Embedding.ofIsEmpty, fun t ↦ (IsEmpty.false t).elim⟩
 
 /-- Monotonicity of jump counts under $J_1$-proximity: if $d_{J_1}(x, y) \le r$ and

@@ -611,8 +611,8 @@ private lemma hessian_sq_diff {V : Type*} [NormedAddCommGroup V] [InnerProductSp
     funext fun y ↦ by
       change NormedSpace.fromTangentSpace y (Manifold.mgradient 𝓘(ℝ, V) _ y) = L y
       rw [mgradient_sq_diff, (NormedSpace.fromTangentSpace y).apply_symm_apply]; simp [L, mul_smul]
-  rw [Manifold.hessian_def, Manifold.inner_tangentSpace_vectorSpace,
-    leviCivita_model_linear L hgrad]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+    Manifold.inner_tangentSpace_vectorSpace, leviCivita_model_linear L hgrad]
   simp only [L, sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
     inner_sub_left, real_inner_smul_left]; ring
 

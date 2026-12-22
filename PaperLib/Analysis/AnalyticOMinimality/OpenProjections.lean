@@ -598,10 +598,10 @@ private lemma isLocallyClosed_bandLower_aux {n' : ℕ} {B : Set (Fin n' → ℝ)
       {z | f (Fin.init z) < z (Fin.last n')}) := by
     have hEq : (Subtype.val : P → Fin (n' + 1) → ℝ) ⁻¹'
         {z | f (Fin.init z) < z (Fin.last n')} =
-        (fun w : P ↦ w.1 (Fin.last n') - f (Fin.init w.1)) ⁻¹' Ioi 0 := by
+        (fun w : P ↦ w.val (Fin.last n') - f (Fin.init w.val)) ⁻¹' Ioi 0 := by
       ext w; simp [sub_pos]
     rw [hEq]
-    exact isOpen_Ioi.preimage (hcont.comp_continuous continuous_subtype_val fun w ↦ w.2)
+    exact isOpen_Ioi.preimage (hcont.comp_continuous continuous_subtypeVal fun w ↦ w.property)
   obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp hsub_open
   have hEq : {z : Fin (n' + 1) → ℝ | Fin.init z ∈ B ∧ f (Fin.init z) < z (Fin.last n')} =
       P ∩ U := by
@@ -632,10 +632,10 @@ private lemma isLocallyClosed_bandUpper_aux {n' : ℕ} {B : Set (Fin n' → ℝ)
       {z | z (Fin.last n') < g (Fin.init z)}) := by
     have hEq : (Subtype.val : P → Fin (n' + 1) → ℝ) ⁻¹'
         {z | z (Fin.last n') < g (Fin.init z)} =
-        (fun w : P ↦ g (Fin.init w.1) - w.1 (Fin.last n')) ⁻¹' Ioi 0 := by
+        (fun w : P ↦ g (Fin.init w.val) - w.val (Fin.last n')) ⁻¹' Ioi 0 := by
       ext w; simp [sub_pos]
     rw [hEq]
-    exact isOpen_Ioi.preimage (hcont.comp_continuous continuous_subtype_val fun w ↦ w.2)
+    exact isOpen_Ioi.preimage (hcont.comp_continuous continuous_subtypeVal fun w ↦ w.property)
   obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp hsub_open
   have hEq : {z : Fin (n' + 1) → ℝ | Fin.init z ∈ B ∧ z (Fin.last n') < g (Fin.init z)} =
       P ∩ U := by
@@ -826,7 +826,7 @@ theorem hasBoundedComponents_iUnion_monotone {E : Type*} [TopologicalSpace E] {N
     ∀ a ∈ t, ∀ b ∈ t, a ≠ b → b ∉ connectedComponentIn U a
   have hnot : ¬ P (N + 1) := by
     rintro ⟨t, hcard, htU, hsep⟩
-    have hidx : ∀ a : {a // a ∈ t}, ∃ j, a.1 ∈ F j := fun a ↦ Set.mem_iUnion.mp (htU a.2)
+    have hidx : ∀ a : {a // a ∈ t}, ∃ j, a.val ∈ F j := fun a ↦ Set.mem_iUnion.mp (htU a.property)
     choose idx hidx_mem using hidx
     let M : ℕ := t.attach.sup idx
     have htFM : (t : Set E) ⊆ F M := fun a ha ↦

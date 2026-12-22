@@ -9,9 +9,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Multi-Index Eigenvalue Resonances and Homological Denominators
 
-For a finite index type `ι` and an eigenvalue tuple `eig : ι → R`, formal conjugacy of a nonlinear
+For a finite index type `ι` and an eigenvalue tuple `eig: ι → R`, formal conjugacy of a nonlinear
 local map to its diagonal linear part `xᵢ ↦ eig i * xᵢ` reduces degree-by-degree to solving scalar
-homological equations `(∏ i, eig i ^ m i - eig j) * c = b` for multi-indices `m : ι → ℕ` of total
+homological equations `(∏ i, eig i ^ m i - eig j) * c = b` for multi-indices `m: ι → ℕ` of total
 degree `∑ i, m i ≥ 2`. This module develops multi-index total degrees, eigenvalue monomials,
 homological resonance denominators, resonance and non-resonance predicates, invertible-denominator
 typeclasses over commutative rings and fields, the single-step homological linearizer solver, and
@@ -20,7 +20,7 @@ concrete positive and negative witnesses over `ℚ` and `ℤ`.
 ## Main declarations
 
 - `Dynamics.multiIndexDegree`, `Dynamics.multiIndexMonomial`: total degree `∑ i, m i` and
-  monomial `∏ i, eig i ^ m i` of a finite multi-index `m : ι → ℕ`, together with bridges to
+  monomial `∏ i, eig i ^ m i` of a finite multi-index `m: ι → ℕ`, together with bridges to
   `Finsupp.degree` and `Finsupp.prod` and invariance under index equivalences.
 - `Dynamics.resonanceDenom`, `Dynamics.IsResonantMultiIndex`, `Dynamics.HasResonance`,
   `Dynamics.IsNonResonant`: homological resonance denominators `∏ i, eig i ^ m i - eig j` and
@@ -38,17 +38,17 @@ concrete positive and negative witnesses over `ℚ` and `ℤ`.
 
 ## Source correspondence
 
-- `\label{sec:dynamics_nonarchimedean}`, `\label{subsec:eigenvalue_resonances}`: finite-index
+-: finite-index
   eigenvalue monomials, homological resonance denominators, and formal linearization denominators.
-- `\label{def:eigenvalue_resonances}`: `Dynamics.multiIndexDegree`,
+- `Dynamics.multiIndexDegree`,
   `Dynamics.multiIndexDegree_finsupp`, `Dynamics.multiIndexDegree_finsupp_eq_degree`,
   `Dynamics.multiIndexMonomial`, `Dynamics.multiIndexMonomial_finsupp`, `Dynamics.resonanceDenom`,
   `Dynamics.resonanceDenom_finsupp`, `Dynamics.IsResonantMultiIndex`, `Dynamics.HasResonance`,
   `Dynamics.IsNonResonant`, `Dynamics.HasUnitResonanceDenoms`.
-- `\label{rem:resonance_linear_and_ring_sensitivity}`: `Dynamics.not_isResonantMultiIndex_single`,
+- `Dynamics.not_isResonantMultiIndex_single`,
   `Dynamics.isNonResonant_const_two_int`, `Dynamics.not_hasUnitResonanceDenoms_const_two_int`,
   `Dynamics.isNonResonant_const_two_rat`, `Dynamics.instHasUnitResonanceDenomsConstTwoRat`.
-- `\label{prop:resonance_properties}`: `Dynamics.multiIndexDegree_single`,
+- `Dynamics.multiIndexDegree_single`,
   `Dynamics.not_isResonantMultiIndex_single`, `Dynamics.isResonantMultiIndex_const_one`,
   `Dynamics.hasResonance_const_one`, `Dynamics.not_isNonResonant_const_one`,
   `Dynamics.not_hasUnitResonanceDenoms_const_one`,
@@ -60,7 +60,7 @@ concrete positive and negative witnesses over `ℚ` and `ℤ`.
   `Dynamics.isNonResonant_const_prime_rat`, `Dynamics.isNonResonant_const_two_rat`,
   `Dynamics.isNonResonant_two_two_rat`, `Dynamics.instHasUnitResonanceDenomsConstTwoRat`,
   `Dynamics.isNonResonant_const_two_int`, `Dynamics.not_hasUnitResonanceDenoms_const_two_int`.
-- `\label{lem:formal_linearizer_step}`: `Dynamics.formalLinearizerStep`,
+- `Dynamics.formalLinearizerStep`,
   `Dynamics.formalLinearizerStep_spec`, `Dynamics.formalLinearizerStep_unique`.
 -/
 

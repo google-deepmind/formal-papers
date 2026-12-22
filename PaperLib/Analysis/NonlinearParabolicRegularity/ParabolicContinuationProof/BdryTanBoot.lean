@@ -5,9 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import
-PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryTangentialStep
+public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryTangentialStep
+public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.JetLocalization
 
+import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.HalfSpaceDirichlet
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.InteriorBaseStep
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
@@ -47,7 +48,7 @@ private lemma bootJetOf_restrictL {α : ℝ≥0} {τ τ' : ℝ} (hτ : 0 < τ) (
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (y : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ') :
     bootJetOf (restrictL le_rfl hle hτ' w) y t =
-      bootJetOf w y ⟨t.1, t.2.1, t.2.2.trans hle⟩ := by
+      bootJetOf w y ⟨t.val, t.property.1, t.property.2.trans hle⟩ := by
   simp only [bootJetOf_apply, jet4Of_apply, restrictL_apply, inclusion_slabMk]
 
 private lemma halfBall_eq_of_open_eq (hn : 0 < n) {r : ℝ}
@@ -305,7 +306,7 @@ private lemma boundary_tangential_box_succ_zero {n : ℕ} (hn : 0 < n)
     (hτ_bdy_pos : 0 < τ_bdy) (hτ_bdy_le1 : τ_bdy ≤ 1) (hδ_fr_pos : 0 < δ_fr)
     (ζ₀ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ)
     (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1)
-    (hζ_supp : ∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
+    (hζ_supp : ∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy,
       ∀ t : Icc (0 : ℝ) τ_bdy, ζ₀ (slabMk x t) = 1)
     (v_res : ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos)
@@ -316,7 +317,7 @@ private lemma boundary_tangential_box_succ_zero {n : ℕ} (hn : 0 < n)
         (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ),
       (∀ i j, ‖a i j‖ ≤ tangFrozenMa n M₁ M₂ ‖v_res 0‖) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ_bdy_pos.le⟩)‖ ≤ δ_fr)
     (hv_res_mem : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r₀, 0 ≤ y (lastIdx hn) →
       ∀ t : Icc (0 : ℝ) τ_bdy, bootJetOf (v_res 0) y t ∈ K_tube)
@@ -422,7 +423,7 @@ private lemma boundary_tangential_box_succ_zero {n : ℕ} (hn : 0 < n)
           hs (by simp; omega) 0 (Nat.zero_le _) y
           (ball_subset_ball (hrad_anti _ _ (by
             simp only [List.length_cons, List.length_ofFn]
-            have := Nat.mul_le_mul_right (2 * M + 1) (show l.1 + 1 ≤ m by omega)
+            have := Nat.mul_le_mul_right (2 * M + 1) (show l.val + 1 ≤ m by omega)
             omega)).le hy) hy_l t)
       exact tangential_lowerPDEForcing_eq_on_halfBall hn hF_cd W_prev
         (fun L' hL'_t hL' j hj y hy' hy_l' t' ↦
@@ -462,7 +463,7 @@ private lemma boundary_tangential_box_succ_zero {n : ℕ} (hn : 0 < n)
   choose W_new hW_new using fun
       (p : {s : Fin n // s ≠ lastIdx hn} ×
         {L : List (Fin n) // (∀ q ∈ L, q ≠ lastIdx hn) ∧ L.length = m}) ↦
-    hbuild p.1.1 p.2.1 p.1.2 p.2.2.1 p.2.2.2
+    hbuild p.1.val p.2.val p.1.property p.2.property.1 p.2.property.2
   let W : List (Fin n) → ℕ →
       ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos := fun L k ↦
     if hL : L.length = m + 1 then
@@ -590,7 +591,7 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
     (hτ_bdy_pos : 0 < τ_bdy) (hτ_bdy_le1 : τ_bdy ≤ 1) (hδ_fr_pos : 0 < δ_fr)
     (ζ₀ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ)
     (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1)
-    (hζ_supp : ∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
+    (hζ_supp : ∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy,
       ∀ t : Icc (0 : ℝ) τ_bdy, ζ₀ (slabMk x t) = 1)
     (v_res : ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos)
@@ -601,7 +602,7 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
         (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ),
       (∀ i j, ‖a i j‖ ≤ tangFrozenMa n M₁ M₂ ‖v_res 0‖) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ_bdy_pos.le⟩)‖ ≤ δ_fr)
     (hv_res_mem : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r₀, 0 ≤ y (lastIdx hn) →
       ∀ t : Icc (0 : ℝ) τ_bdy, bootJetOf (v_res 0) y t ∈ K_tube)
@@ -679,13 +680,13 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
           · exact (hrad_anti _ _ hlt).le) hy) hy_l t)
       (fun l σ j hσ_tan y hy hy_l t ↦ hWk_dx s (List.ofFn σ)
         (fun q hq ↦ by rw [List.mem_ofFn] at hq; rcases hq with ⟨r, rfl⟩; exact hσ_tan r)
-        hs (by simp; omega) j.1 (fun _ ↦ by simp; omega) (fun _ ↦ by omega) y
+        hs (by simp; omega) j.val (fun _ ↦ by simp; omega) (fun _ ↦ by omega) y
         (ball_subset_ball (by
-          have hle : (s :: List.ofFn σ).length * (2 * M + 1) + j.1 ≤
+          have hle : (s :: List.ofFn σ).length * (2 * M + 1) + j.val ≤
               (m + 1) * (2 * M + 1) + K := by
             simp only [List.length_cons, List.length_ofFn]
-            have hl : l.1 + 1 ≤ m + 1 := by omega
-            have hj : j.1 ≤ K := by omega
+            have hl : l.val + 1 ≤ m + 1 := by omega
+            have hj : j.val ≤ K := by omega
             exact Nat.add_le_add (Nat.mul_le_mul_right _ hl) hj
           rcases eq_or_lt_of_le hle with heq | hlt
           · exact (congrArg (tangRad r_bdy) heq).symm.le
@@ -696,7 +697,7 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
         (fun heq ↦ by simp at heq; omega) y
         (ball_subset_ball (hrad_anti _ _ (by
           simp only [List.length_cons, List.length_ofFn]
-          have hl : l.1 + 1 ≤ m := by omega
+          have hl : l.val + 1 ≤ m := by omega
           have hml := Nat.mul_le_mul_right (2 * M + 1) hl
           simp only [Nat.add_mul, one_mul] at hml ⊢
           omega)).le hy) hy_l t)
@@ -742,7 +743,7 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
   choose W_new hW_new using fun
       (p : {s : Fin n // s ≠ lastIdx hn} ×
         {L : List (Fin n) // (∀ q ∈ L, q ≠ lastIdx hn) ∧ L.length = m}) ↦
-    hbuild p.1.1 p.2.1 p.1.2 p.2.2.1 p.2.2.2
+    hbuild p.1.val p.2.val p.1.property p.2.property.1 p.2.property.2
   let W : List (Fin n) → ℕ →
       ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos := fun L k ↦
     if hL : L.length = m + 1 then
@@ -842,20 +843,20 @@ private lemma boundary_tangential_box_succ_step {n : ℕ} (hn : 0 < n)
           have hd_L : HasDerivWithinAt
               (fun r ↦ timeExtension hτ_bdy_pos.le (spatialFDerivL (W_k L' K)) z r
                 (EuclideanSpace.single s 1))
-              (timeDerivL (W (s :: L') K) (slabMk z t)) (Icc 0 τ_bdy) t.1 :=
+              (timeDerivL (W (s :: L') K) (slabMk z t)) (Icc 0 τ_bdy) t.val :=
             ((W (s :: L') K).hasTimeDerivWithinAt z t).congr_of_eventuallyEq
-              (Eventually.of_forall (congrFun hev_t.symm)) (congrFun hev_t.symm t.1)
+              (Eventually.of_forall (congrFun hev_t.symm)) (congrFun hev_t.symm t.val)
           have hd_R : HasDerivWithinAt
               (fun r ↦ timeExtension hτ_bdy_pos.le (spatialFDerivL (W_k L' K)) z r
                 (EuclideanSpace.single s 1))
               (spatialFDerivL (W_k L' (K + 1)) (slabMk z t) (EuclideanSpace.single s 1))
-              (Icc 0 τ_bdy) t.1 := by
+              (Icc 0 τ_bdy) t.val := by
             simpa [Function.comp_def] using
               ((ContinuousLinearMap.apply ℝ ℝ
-                (EuclideanSpace.single s 1)).hasFDerivAt.comp_hasDerivWithinAt t.1 hcomm.2.1)
+                (EuclideanSpace.single s 1)).hasFDerivAt.comp_hasDerivWithinAt t.val hcomm.2.1)
           rw [hdx1 z hz hz_pos.le t]
-          exact (hd_R.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.2)).symm.trans
-            (hd_L.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.2))
+          exact (hd_R.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.property)).symm.trans
+            (hd_L.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.property))
         · have hk_ne : k ≠ K + 1 := by omega
           have hk1_ne : k + 1 ≠ K + 1 := by omega
           dsimp only [W]; simp only [heq_m1, ↓reduceDIte, hk_ne, hk1_ne, ↓reduceIte]
@@ -961,7 +962,7 @@ private lemma boundary_tangential_box_exists {n : ℕ} (hn : 0 < n)
     (hτ_bdy_pos : 0 < τ_bdy) (hτ_bdy_le1 : τ_bdy ≤ 1) (hδ_fr_pos : 0 < δ_fr)
     (ζ₀ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ)
     (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1)
-    (hζ_supp : ∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
+    (hζ_supp : ∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy,
       ∀ t : Icc (0 : ℝ) τ_bdy, ζ₀ (slabMk x t) = 1)
     (v_res : ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos)
@@ -972,7 +973,7 @@ private lemma boundary_tangential_box_exists {n : ℕ} (hn : 0 < n)
         (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ),
       (∀ i j, ‖a i j‖ ≤ tangFrozenMa n M₁ M₂ ‖v_res 0‖) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ_bdy_pos.le⟩)‖ ≤ δ_fr)
     (hv_res_mem : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r₀, 0 ≤ y (lastIdx hn) →
       ∀ t : Icc (0 : ℝ) τ_bdy, bootJetOf (v_res 0) y t ∈ K_tube)
@@ -1087,7 +1088,8 @@ theorem boundary_tangential_bootstrap {n : ℕ} (hn : 0 < n)
       ∃ W_tan : List (Fin n) → ℕ →
           ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy,
         (∀ k, ∀ y (t : Icc (0 : ℝ) τ_bdy),
-          W_tan [] k (slabMk y t) = v k (slabMk y ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)) ∧
+          W_tan [] k (slabMk y t) =
+            v k (slabMk y ⟨t.val, t.property.1, t.property.2.trans hτ_le⟩)) ∧
         (∀ (L : List (Fin n)) (s : Fin n) (k : ℕ),
           (∀ q ∈ L, q ≠ lastIdx hn) → s ≠ lastIdx hn →
           ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r_tan, 0 ≤ y (lastIdx hn) →
@@ -1126,10 +1128,9 @@ theorem boundary_tangential_bootstrap {n : ℕ} (hn : 0 < n)
     obtain ⟨r, hr_def⟩ :
         ∃ r : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ_bdy_pos,
           r = restrictL le_rfl hτ_bdy_le hτ_bdy_pos (v 0) := ⟨_, rfl⟩
-    have h1 := ContinuousLinearMap.le_of_opNorm_le _
-      (norm_restrictL_le (α := (1 / 2 : ℝ≥0)) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
-        (hab := hτ) le_rfl hτ_bdy_le hτ_bdy_pos) (v 0)
-    rw [one_mul, ← hr_def, ParabolicC2HolderSpace.norm_eq r,
+    have h1 := norm_restrictL_le (α := (1 / 2 : ℝ≥0)) (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
+      (hab := hτ) le_rfl hτ_bdy_le hτ_bdy_pos (v 0)
+    rw [← hr_def, ParabolicC2HolderSpace.norm_eq r,
       ParabolicC2HolderSpace.norm_eq (v 0)] at h1
     dsimp only [v_res]
     rw [← hr_def, ParabolicC2HolderSpace.norm_eq r, ParabolicC2HolderSpace.norm_eq (v 0)]
@@ -1156,7 +1157,7 @@ theorem boundary_tangential_bootstrap {n : ℕ} (hn : 0 < n)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy) ℝ),
       (∀ i j, ‖a i j‖ ≤ tangFrozenMa n M₁ M₂ ‖v_res 0‖) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ_bdy),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ_bdy_pos.le⟩)‖ ≤ δ_fr :=
     fun a ha_n i j p hp ↦ ha_osc_Ma a (fun i' j' ↦ (ha_n i' j').trans hMa_res) i j p hp
   let φ_of : List (Fin n) → ℕ → EuclideanSpace ℝ (Fin n) → ℝ := tangInitSlice φ_init
@@ -1298,8 +1299,8 @@ theorem boundary_tangential_bootstrap {n : ℕ} (hn : 0 < n)
     have hd₁ := (W_of M₁ L k).hasTimeDerivWithinAt y t
     have hd₂ := (W_of M₂ L k).hasTimeDerivWithinAt y t
     rw [hev_t] at hd₁
-    have heq_td := (hd₁.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.2)).symm.trans
-      (hd₂.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.2))
+    have heq_td := (hd₁.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.property)).symm.trans
+      (hd₂.derivWithin (uniqueDiffOn_Icc hτ_bdy_pos _ t.property))
     dsimp only [W_tan]
     rw [heq_td]
     exact (hW_of M₂).2.2.1 L hL_tan hM₂_le k hk₂_lt y hy₂ hy_l t

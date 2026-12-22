@@ -182,11 +182,10 @@ noncomputable instance instPreservesFiniteLimitsPullbackOfFlat [Flat f] :
       e.hom.app S.X₁ ≫ F_sh.map (PY.ι.map S.f) ≫ e.inv.app S.X₂ :=
     (NatIso.naturality_2 e S.f).symm
   rw [hnat]
-  have : Mono (C := Y.Modules) S.f.hom := (PY.mono_iff S.f).1 hS.mono_f
-  have : S.X₁.obj.IsQuasicoherent := S.X₁.property
-  have : S.X₂.obj.IsQuasicoherent := S.X₂.property
+  have : Mono (PY.ι.map S.f) := (PY.mono_iff S.f).1 hS.mono_f
+  have : F_sh.PreservesMonomorphisms := Scheme.Modules.preservesMonomorphisms_pullback_of_flat f
   have hm : Mono (C := _root_.SheafOfModules X.ringCatSheaf) (F_sh.map (PY.ι.map S.f)) :=
-    f.mono_pullback_map_of_flat S.f.hom
+    F_sh.map_mono (PY.ι.map S.f)
   exact mono_comp' (IsIso.mono_of_iso _) (mono_comp' hm (IsIso.mono_of_iso _))
 
 section DerivedFlatPullback

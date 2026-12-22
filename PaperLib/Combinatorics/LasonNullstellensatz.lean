@@ -46,6 +46,11 @@ exponents (`t ≤ u`).
   `MvPolynomial.eval_eq_zero_finOne_witness`: concrete non-vacuity and sharpness witnesses
   separating Lasoń's theorem from Alon's criterion and demonstrating necessity of both maximality
   and the strict grid-size bound `t i < #(S i)`.
+
+## References
+
+* Alexey Gordeev, *Combinatorial Nullstellensatz and Tur\'an numbers of complete $r$-partite
+  $r$-uniform hypergraphs*, arXiv:2307.04447 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,7 +166,7 @@ private lemma coeff_coeffProj {σ R : Type*} [CommRing R] (u : σ →₀ ℕ)
     (coeffProj u A).coeff m = (A.coeff m).coeff u := by
   classical
   simp only [coeffProj, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial,
-    Finsupp.single_apply, Finset.sum_ite_eq']
+    Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hm
   · rfl
   · simp [Polynomial.notMem_support_iff.mp hm]
@@ -371,7 +376,7 @@ private lemma finTwo_witness_coeff (u : Fin 2 →₀ ℕ) :
   have h2 : (X 0 ^ 3 : MvPolynomial (Fin 2) ℚ) = monomial (Finsupp.single 0 3) 1 := by
     rw [X_pow_eq_monomial]
   rw [h1, h2]
-  simp
+  simp [eq_comm (a := u)]
 
 /-- Separation from Alon's theorem: in `f = X 0 * X 1 + X 0 ^ 3 : MvPolynomial (Fin 2) ℚ`, the
 exponent `t = Finsupp.single 0 1 + Finsupp.single 1 1` is a maximal monomial. -/
@@ -439,7 +444,7 @@ private lemma finOne_witness_coeff (u : Fin 1 →₀ ℕ) :
   have h1 : (X 0 : MvPolynomial (Fin 1) ℚ) = monomial (Finsupp.single 0 1) 1 := by
     rw [X]
   rw [hring, h2, h1]
-  simp
+  simp [eq_comm (a := u)]
 
 /-- Sharpness of maximality: `g = (X 0 - 1) * X 0 : MvPolynomial (Fin 1) ℚ` has nonzero
 coefficient at `t₁ = Finsupp.single 0 1`, yet `t₁` is not maximal in `g`. -/

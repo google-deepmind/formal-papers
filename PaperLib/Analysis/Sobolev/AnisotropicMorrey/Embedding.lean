@@ -10,7 +10,9 @@ public import PaperLib.Analysis.Sobolev.AnisotropicMorrey.Basic
 import PaperLib.Analysis.Sobolev.AnisotropicMorrey.HeatKernel
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Anisotropic $W^{(2,1)}_q(\mathbb{R}^2) \hookrightarrow C_0 \cap L^\infty$ Embedding and Stability
@@ -70,7 +72,9 @@ private lemma convolution_normedBump_memLp {q : ℝ} (hq : 1 ≤ q) (ρ : ContDi
     MemLp (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f)
       (ENNReal.ofReal q) volume :=
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
-  (eLpNorm_normed_convolution_le ENNReal.ofReal_ne_top ρ hf).trans_lt hf.eLpNorm_lt_top
+  have hq0 : ENNReal.ofReal q ≠ 0 := ENNReal.ofReal_ne_zero_iff.2 (by linarith)
+  (memLp_iff_eLpNorm_of_ne_zero hq0).2 <|
+    (eLpNorm_normed_convolution_le ENNReal.ofReal_ne_top ρ hf).trans_lt hf.eLpNorm_lt_top
 
 private lemma fderiv_convolution_normedBump_y {q : ℝ} (hq : 1 ≤ q)
     (ρ : ContDiffBump (0 : E₂)) {u uxx uy : E₂ → ℝ} (h : MemAnisoW21 q u uxx uy) (z : E₂) :

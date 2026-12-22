@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -87,7 +87,7 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure 
 square-integrable kernel `K : Lp ℂ 2 (μ.prod μ)` and a vector `u : Lp ℂ 2 μ`. -/
 private noncomputable def hsFunctional (K : Lp ℂ 2 (μ.prod μ)) (u : Lp ℂ 2 μ) :
     Lp ℂ 2 μ →L[ℂ] ℂ :=
-  (innerSL ℂ K).comp (Lp.prodMulL.flip (star u))
+  (innerSL ℂ K).comp ((Lp.prodMulL ℂ).flip (star u))
 
 omit [IsProbabilityMeasure μ] in
 private lemma hsFunctional_apply (K : Lp ℂ 2 (μ.prod μ)) (u v : Lp ℂ 2 μ) :
@@ -389,27 +389,27 @@ theorem Ergodic.isWeaklyMixing_of_koopmanPointSpectrum_subset_singleton
       rw [hB_U_comm]
       exact (U.map_smul c w).symm ▸ congrArg U hw
     let UV : Module.End ℂ V :=
-      { toFun w := ⟨U w.1, hU_maps w.1 w.2⟩
-        map_add' w₁ w₂ := Subtype.ext (U.map_add w₁.1 w₂.1)
-        map_smul' a w := Subtype.ext (U.map_smul a w.1) }
+      { toFun w := ⟨U w.val, hU_maps w.val w.property⟩
+        map_add' w₁ w₂ := Subtype.ext (U.map_add w₁.val w₂.val)
+        map_smul' a w := Subtype.ext (U.map_smul a w.val) }
     obtain ⟨lam, hlam⟩ := Module.End.exists_eigenvalue UV
     obtain ⟨w, hw_eig⟩ := hlam.exists_hasEigenvector
     have hw_ne : (w : Lp ℂ 2 μ) ≠ 0 := fun h0 ↦ hw_eig.2 (Subtype.ext h0)
-    have hw_U : Lp.compMeasurePreservingₗᵢ ℂ T hmp w.1 = lam • w.1 := by
-      have h1 : (UV w : Lp ℂ 2 μ) = lam • w.1 := congrArg Subtype.val hw_eig.apply_eq_smul
+    have hw_U : Lp.compMeasurePreservingₗᵢ ℂ T hmp w.val = lam • w.val := by
+      have h1 : (UV w : Lp ℂ 2 μ) = lam • w.val := congrArg Subtype.val hw_eig.apply_eq_smul
       simpa [UV, U] using h1
-    have hkf : IsKoopmanEigenfunction T μ lam w.1 :=
+    have hkf : IsKoopmanEigenfunction T μ lam w.val :=
       hmp.isKoopmanEigenfunction_of_koopman_smul hw_ne hw_U
     have hlam1 : lam = 1 := Set.mem_singleton_iff.mp (hspec hkf.mem_koopmanPointSpectrum)
     rw [hlam1, one_smul] at hw_U
     have hw_const_kf : IsKoopmanEigenfunction T μ 1 u₁ := by
       refine (isKoopmanEigenfunction_const_one T (IsProbabilityMeasure.ne_zero μ)).congr_ae
         hmp.quasiMeasurePreserving hu₁_coe.symm
-    have hw_kf1 : IsKoopmanEigenfunction T μ 1 w.1 := hlam1 ▸ hkf
+    have hw_kf1 : IsKoopmanEigenfunction T μ 1 w.val := hlam1 ▸ hkf
     obtain ⟨a, _, ha_ae⟩ :=
       Ergodic.exists_smul_of_isKoopmanEigenfunction_of_isFiniteMeasure hT hw_const_kf hw_kf1
-    have hw_eq_u₁ : w.1 = a • u₁ := Lp.ext <| ha_ae.trans (Lp.coeFn_smul a u₁).symm
-    have hBw : B_op w.1 = c • w.1 := Module.End.mem_eigenspace_iff.mp w.2
+    have hw_eq_u₁ : w.val = a • u₁ := Lp.ext <| ha_ae.trans (Lp.coeFn_smul a u₁).symm
+    have hBw : B_op w.val = c • w.val := Module.End.mem_eigenspace_iff.mp w.property
     rw [hw_eq_u₁, map_smul, hB_u₁, smul_zero] at hBw
     rw [← hw_eq_u₁] at hBw
     exact hc_ne ((smul_eq_zero.mp hBw.symm).resolve_right hw_ne)
@@ -424,7 +424,7 @@ theorem Ergodic.isWeaklyMixing_of_koopmanPointSpectrum_subset_singleton
     rw [star_star, show hsKernelOp H = A_op from rfl, hA_zero, zero_apply, inner_zero_right] at h1
     exact h1.symm
   have hH_ae_zero : ⇑H =ᵐ[μ.prod μ] 0 :=
-    Lp.ae_eq_zero_of_forall_setIntegral_eq_zero H (by norm_num) (by norm_num)
+    Lp.ae_eq_zero_of_forall_setIntegral_eq_zero H (by norm_num)
       (fun s _ hs' ↦ integrableOn_Lp_of_measure_ne_top H one_le_two hs'.ne)
       (fun s hs hs' ↦ TauCeti.setIntegral_eq_zero_of_forall_inner hH_orth s hs hs')
   have hh_ae_zero : h_fn =ᵐ[μ.prod μ] 0 := hH_coe.symm.trans hH_ae_zero
@@ -472,12 +472,13 @@ section ChaconWeakMixing
 
 private lemma continuous_window_lift {α : Type*} [TopologicalSpace α] (M : ℕ)
     (Φ : List Bool → α) :
-    Continuous (fun x : chaconSubshift ↦ Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))) :=
+    Continuous (fun x : chaconSubshift ↦ Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))) :=
   IsLocallyConstant.continuous <|
     (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦
       Filter.mem_of_superset
-        (((isOpen_cylinder (Finset.Ico (-(M : ℤ)) (-(M : ℤ) + ((2 * M + 1 : ℕ) : ℤ))) x.1).preimage
-          continuous_subtype_val).mem_nhds fun _ _ ↦ rfl)
+        (((isOpen_cylinder (Finset.Ico (-(M : ℤ)) (-(M : ℤ) + ((2 * M +
+            1 : ℕ) : ℤ))) x.val).preimage
+          continuous_subtypeVal).mem_nhds fun _ _ ↦ rfl)
         fun y hy ↦ congrArg Φ <|
           List.ext_getElem (by simp) fun k hk _ ↦ by
             rw [InfiniteWord.length_biSlice] at hk
@@ -485,7 +486,7 @@ private lemma continuous_window_lift {α : Type*} [TopologicalSpace α] (M : ℕ
             exact hy _ (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
 
 private def chaconWindowIndicator (M : ℕ) (u : List Bool) : C(chaconSubshift, ℂ) where
-  toFun x := if InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1) = u then 1 else 0
+  toFun x := if InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1) = u then 1 else 0
   continuous_toFun := continuous_window_lift M fun v ↦ if v = u then 1 else 0
 
 /-- Every continuous `ℂ`-valued observable on `chaconSubshift` can be uniformly approximated within
@@ -493,23 +494,23 @@ any `ε > 0` by a continuous function depending only on the symmetric window `[-
 private lemma exists_window_approx_continuousMap (F : C(chaconSubshift, ℂ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (M : ℕ) (Φ : List Bool → ℂ),
       ∀ x : chaconSubshift,
-        ‖F x - Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))‖ < ε := by
+        ‖F x - Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))‖ < ε := by
   let A : StarSubalgebra ℂ C(chaconSubshift, ℂ) :=
     StarAlgebra.adjoin ℂ
       {g : C(chaconSubshift, ℂ) | ∃ (M : ℕ) (u : List Bool), g = chaconWindowIndicator M u}
   have hsep : A.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨k, hk⟩ : ∃ k : ℤ, x.1 k ≠ y.1 k := by
+    obtain ⟨k, hk⟩ : ∃ k : ℤ, x.val k ≠ y.val k := by
       by_contra h; push Not at h; exact hxy (Subtype.ext (funext h))
     let M : ℕ := k.natAbs
-    let u : List Bool := InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1)
+    let u : List Bool := InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1)
     refine ⟨chaconWindowIndicator M u,
       ⟨chaconWindowIndicator M u, StarAlgebra.subset_adjoin ℂ _ ⟨M, u, rfl⟩, rfl⟩, ?_⟩
     have hx_eq : chaconWindowIndicator M u x = 1 := by simp [chaconWindowIndicator, u]
-    have hy_ne : InfiniteWord.biSlice y.1 (-(M : ℤ)) (2 * M + 1) ≠ u := by
+    have hy_ne : InfiniteWord.biSlice y.val (-(M : ℤ)) (2 * M + 1) ≠ u := by
       intro heq
       let idx : ℕ := (k + (M : ℤ)).toNat
       have hidx_lt : idx < 2 * M + 1 := by dsimp [idx, M]; omega
-      have hget : (InfiniteWord.biSlice y.1 (-(M : ℤ)) (2 * M + 1))[idx]'(by
+      have hget : (InfiniteWord.biSlice y.val (-(M : ℤ)) (2 * M + 1))[idx]'(by
           rw [InfiniteWord.length_biSlice]; exact hidx_lt) =
           u[idx]'(by dsimp [u]; rw [InfiniteWord.length_biSlice]; exact hidx_lt) := by
         simp_rw [heq]
@@ -526,37 +527,37 @@ private lemma exists_window_approx_continuousMap (F : C(chaconSubshift, ℂ)) {�
     rw [← StarSubalgebra.topologicalClosure_coe, htop]; trivial
   obtain ⟨G, hGA, hdist⟩ := Metric.mem_closure_iff.mp hmem_cl ε hε
   suffices hlocal : ∀ H ∈ A, ∃ M : ℕ, ∀ x y : chaconSubshift,
-      InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1) =
-        InfiniteWord.biSlice y.1 (-(M : ℤ)) (2 * M + 1) → H x = H y by
+      InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1) =
+        InfiniteWord.biSlice y.val (-(M : ℤ)) (2 * M + 1) → H x = H y by
     obtain ⟨M, hM⟩ := hlocal G hGA
     classical
     let Φ : List Bool → ℂ := fun u ↦
-      if h : ∃ z : chaconSubshift, InfiniteWord.biSlice z.1 (-(M : ℤ)) (2 * M + 1) = u then
+      if h : ∃ z : chaconSubshift, InfiniteWord.biSlice z.val (-(M : ℤ)) (2 * M + 1) = u then
         G h.choose
       else 0
     refine ⟨M, Φ, fun x ↦ ?_⟩
     have hex : ∃ z : chaconSubshift,
-        InfiniteWord.biSlice z.1 (-(M : ℤ)) (2 * M + 1) =
-          InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1) := ⟨x, rfl⟩
-    have hGx : Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1)) = G x := by
+        InfiniteWord.biSlice z.val (-(M : ℤ)) (2 * M + 1) =
+          InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1) := ⟨x, rfl⟩
+    have hGx : Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1)) = G x := by
       simp only [Φ, hex, ↓reduceDIte]
       exact hM hex.choose x hex.choose_spec
     rw [hGx, ← dist_eq_norm]
     exact (ContinuousMap.dist_apply_le_dist x).trans_lt hdist
   have slice_mono : ∀ {M₁ M₂ : ℕ}, M₁ ≤ M₂ → ∀ {x y : chaconSubshift},
-      InfiniteWord.biSlice x.1 (-(M₂ : ℤ)) (2 * M₂ + 1) =
-        InfiniteWord.biSlice y.1 (-(M₂ : ℤ)) (2 * M₂ + 1) →
-      InfiniteWord.biSlice x.1 (-(M₁ : ℤ)) (2 * M₁ + 1) =
-        InfiniteWord.biSlice y.1 (-(M₁ : ℤ)) (2 * M₁ + 1) := by
+      InfiniteWord.biSlice x.val (-(M₂ : ℤ)) (2 * M₂ + 1) =
+        InfiniteWord.biSlice y.val (-(M₂ : ℤ)) (2 * M₂ + 1) →
+      InfiniteWord.biSlice x.val (-(M₁ : ℤ)) (2 * M₁ + 1) =
+        InfiniteWord.biSlice y.val (-(M₁ : ℤ)) (2 * M₁ + 1) := by
     intro M₁ M₂ hle x y heq
     refine List.ext_getElem (by simp) fun k hk _ ↦ ?_
     rw [InfiniteWord.length_biSlice] at hk
     rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice]
     let j : ℕ := k + (M₂ - M₁)
     have hj : j < 2 * M₂ + 1 := by omega
-    have h1 : (InfiniteWord.biSlice x.1 (-(M₂ : ℤ)) (2 * M₂ + 1))[j]'(by
+    have h1 : (InfiniteWord.biSlice x.val (-(M₂ : ℤ)) (2 * M₂ + 1))[j]'(by
         rw [InfiniteWord.length_biSlice]; exact hj) =
-        (InfiniteWord.biSlice y.1 (-(M₂ : ℤ)) (2 * M₂ + 1))[j]'(by
+        (InfiniteWord.biSlice y.val (-(M₂ : ℤ)) (2 * M₂ + 1))[j]'(by
           rw [InfiniteWord.length_biSlice]; exact hj) := by
       simp_rw [heq]
     rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice] at h1
@@ -582,24 +583,24 @@ private lemma exists_window_approx_continuousMap (F : C(chaconSubshift, ℂ)) {�
 `{x ∈ chaconSubshift | biSlice x (-M) (2M+1) = biSlice x (s - M) (2M+1)}`. -/
 private def chaconMatchEvent (M s : ℕ) : C(chaconSubshift, ℝ) where
   toFun x :=
-    if InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1) =
-        InfiniteWord.biSlice x.1 ((s : ℤ) - (M : ℤ)) (2 * M + 1) then 1 else 0
+    if InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1) =
+        InfiniteWord.biSlice x.val ((s : ℤ) - (M : ℤ)) (2 * M + 1) then 1 else 0
   continuous_toFun := by
     let B : ℕ := s + 2 * M + 1
     refine IsLocallyConstant.continuous <|
       (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦
         Filter.mem_of_superset
-          (((isOpen_cylinder (Finset.Ico (-(M : ℤ)) (-(M : ℤ) + (B : ℤ))) x.1).preimage
-            continuous_subtype_val).mem_nhds fun _ _ ↦ rfl)
+          (((isOpen_cylinder (Finset.Ico (-(M : ℤ)) (-(M : ℤ) + (B : ℤ))) x.val).preimage
+            continuous_subtypeVal).mem_nhds fun _ _ ↦ rfl)
           fun y hy ↦ ?_
-    have hleft : InfiniteWord.biSlice y.1 (-(M : ℤ)) (2 * M + 1) =
-        InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1) :=
+    have hleft : InfiniteWord.biSlice y.val (-(M : ℤ)) (2 * M + 1) =
+        InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1) :=
       List.ext_getElem (by simp) fun k hk _ ↦ by
         rw [InfiniteWord.length_biSlice] at hk
         rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice]
         exact hy _ (Finset.mem_Ico.mpr ⟨by omega, by dsimp [B]; omega⟩)
-    have hright : InfiniteWord.biSlice y.1 ((s : ℤ) - (M : ℤ)) (2 * M + 1) =
-        InfiniteWord.biSlice x.1 ((s : ℤ) - (M : ℤ)) (2 * M + 1) :=
+    have hright : InfiniteWord.biSlice y.val ((s : ℤ) - (M : ℤ)) (2 * M + 1) =
+        InfiniteWord.biSlice x.val ((s : ℤ) - (M : ℤ)) (2 * M + 1) :=
       List.ext_getElem (by simp) fun k hk _ ↦ by
         rw [InfiniteWord.length_biSlice] at hk
         rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice]
@@ -880,7 +881,7 @@ private lemma mul_norm_pow_sub_one_le_of_matchEvent {c : ℂ} {g : chaconSubshif
     (hg_iter : g ∘ (chaconSubshift.restrictShift 1)^[s]
         =ᵐ[isUniquelyErgodic_chaconSubshift.uniqueErgodicMeasure] fun x ↦ c ^ s * g x)
     (Φ : List Bool → ℂ) {η : ℝ}
-    (hη : ∫ x, ‖g x - Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))‖
+    (hη : ∫ x, ‖g x - Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))‖
         ∂isUniquelyErgodic_chaconSubshift.uniqueErgodicMeasure ≤ η) :
     (∫ x, chaconMatchEvent M s x ∂isUniquelyErgodic_chaconSubshift.uniqueErgodicMeasure) *
         ‖c ^ s - 1‖ ≤ 2 * η := by
@@ -891,7 +892,7 @@ private lemma mul_norm_pow_sub_one_le_of_matchEvent {c : ℂ} {g : chaconSubshif
   have hσ : MeasurePreserving σ μ μ :=
     isUniquelyErgodic_chaconSubshift.measurePreserving_uniqueErgodicMeasure
   have hσs : MeasurePreserving (σ^[s]) μ μ := hσ.iterate s
-  let ψ : chaconSubshift → ℂ := fun x ↦ Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))
+  let ψ : chaconSubshift → ℂ := fun x ↦ Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))
   have hψ_cont : Continuous ψ := continuous_window_lift M Φ
   have hg_int : Integrable (fun x ↦ ‖g x - ψ x‖) μ := by
     have hg_mem : Integrable g μ :=
@@ -920,9 +921,9 @@ private lemma mul_norm_pow_sub_one_le_of_matchEvent {c : ℂ} {g : chaconSubshif
         congr 1
         refine List.ext_getElem (by simp) fun k hk _ ↦ ?_
         rw [InfiniteWord.length_biSlice] at hk
-        have h2 : (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))[k]'(by
+        have h2 : (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))[k]'(by
             rw [InfiniteWord.length_biSlice]; exact hk) =
-            (InfiniteWord.biSlice x.1 ((s : ℤ) - (M : ℤ)) (2 * M + 1))[k]'(by
+            (InfiniteWord.biSlice x.val ((s : ℤ) - (M : ℤ)) (2 * M + 1))[k]'(by
               rw [InfiniteWord.length_biSlice]; exact hk) := by simp_rw [hmatch]
         rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice] at h2
         rw [InfiniteWord.getElem_biSlice, InfiniteWord.getElem_biSlice,
@@ -984,7 +985,7 @@ theorem eq_one_of_isKoopmanEigenfunction_chaconSubshift {c : ℂ} {f : chaconSub
   -- For any `η > 0`, approximate `g` in `L²(μ)` (hence in `L¹(μ)`) by a continuous window function:
   have hex_approx : ∀ η : ℝ, 0 < η →
       ∃ (M : ℕ) (Φ : List Bool → ℂ),
-        ∫ x, ‖g x - Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))‖ ∂μ ≤ η := by
+        ∫ x, ‖g x - Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))‖ ∂μ ≤ η := by
     intro η hη
     have hd : DenseRange (ContinuousMap.toLp (2 : ℝ≥0∞) μ ℂ :
         C(chaconSubshift, ℂ) →L[ℂ] Lp ℂ 2 μ) :=
@@ -993,7 +994,7 @@ theorem eq_one_of_isKoopmanEigenfunction_chaconSubshift {c : ℂ} {f : chaconSub
       Metric.mem_closure_iff.mp (hd (hg_memLp.toLp g)) (η / 2) (half_pos hη)
     obtain ⟨M, Φ, hMΦ⟩ := exists_window_approx_continuousMap F (half_pos hη)
     refine ⟨M, Φ, ?_⟩
-    let ψ : chaconSubshift → ℂ := fun x ↦ Φ (InfiniteWord.biSlice x.1 (-(M : ℤ)) (2 * M + 1))
+    let ψ : chaconSubshift → ℂ := fun x ↦ Φ (InfiniteWord.biSlice x.val (-(M : ℤ)) (2 * M + 1))
     have hψ_cont : Continuous ψ := continuous_window_lift M Φ
     have hint_gF : ∫ x, ‖g x - F x‖ ∂μ ≤ η / 2 := by
       let diffLp : Lp ℂ 2 μ := hg_memLp.toLp g - ContinuousMap.toLp (2 : ℝ≥0∞) μ ℂ F
@@ -1156,13 +1157,13 @@ theorem not_hasDiscreteSpectrum_chaconSubshift :
   have : IsProbabilityMeasure μ :=
     isUniquelyErgodic_chaconSubshift.isProbabilityMeasure_uniqueErgodicMeasure
   refine isWeaklyMixing_chaconSubshift.not_hasDiscreteSpectrum_of_exists_measurableSet ?_
-  let A : Set chaconSubshift := {x : chaconSubshift | x.1 0 = true}
+  let A : Set chaconSubshift := {x : chaconSubshift | x.val 0 = true}
   have hA_open : IsOpen A := by
-    have hclosed_false : IsClosed {x : chaconSubshift | x.1 0 = false} :=
-      isClosed_eq ((continuous_apply (0 : ℤ)).comp continuous_subtype_val) continuous_const
+    have hclosed_false : IsClosed {x : chaconSubshift | x.val 0 = false} :=
+      isClosed_eq ((continuous_apply (0 : ℤ)).comp continuous_subtypeVal) continuous_const
     convert hclosed_false.isOpen_compl using 1
     ext x; simp [A]
-  have hA_closed : IsClosed A := isClosed_eq ((continuous_apply 0).comp continuous_subtype_val)
+  have hA_closed : IsClosed A := isClosed_eq ((continuous_apply 0).comp continuous_subtypeVal)
     continuous_const
   have hpos_of_open : ∀ {U : Set chaconSubshift}, IsOpen U → U.Nonempty → μ U ≠ 0 := by
     intro U hU ⟨xU, hxU⟩ h0

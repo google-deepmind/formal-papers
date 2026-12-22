@@ -180,14 +180,14 @@ private lemma exists_isotropic_normalization_of_smul_one_le
   have hH₁_inv_mul : H₁⁻¹ * H₁ = 1 := nonsing_inv_mul H₁ hH₁_det
   have hH₁_mul_inv : H₁ * H₁⁻¹ = 1 := mul_nonsing_inv H₁ hH₁_det
   have hH₁_inv_symm : (H₁⁻¹)ᵀ = H₁⁻¹ := by rw [transpose_nonsing_inv, hH₁_symm]
-  let uHat : ↥T → d₁ → ℝ := fun i ↦ H₁⁻¹ *ᵥ u i.1
-  have huHat_dot (i : ↥T) (x : d₁ → ℝ) : uHat i ⬝ᵥ (H₁ *ᵥ x) = u i.1 ⬝ᵥ x := by
-    change (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ (H₁ *ᵥ x) = u i.1 ⬝ᵥ x
-    calc (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ (H₁ *ᵥ x)
-        = (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ (H₁ᵀ *ᵥ x) := by rw [hH₁_symm]
-      _ = x ⬝ᵥ (H₁ *ᵥ (H₁⁻¹ *ᵥ u i.1)) := dotProduct_transpose_mulVec H₁ _ x
-      _ = x ⬝ᵥ u i.1 := by rw [mulVec_mulVec, hH₁_mul_inv, one_mulVec]
-      _ = u i.1 ⬝ᵥ x := dotProduct_comm x (u i.1)
+  let uHat : ↥T → d₁ → ℝ := fun i ↦ H₁⁻¹ *ᵥ u i.val
+  have huHat_dot (i : ↥T) (x : d₁ → ℝ) : uHat i ⬝ᵥ (H₁ *ᵥ x) = u i.val ⬝ᵥ x := by
+    change (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ (H₁ *ᵥ x) = u i.val ⬝ᵥ x
+    calc (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ (H₁ *ᵥ x)
+        = (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ (H₁ᵀ *ᵥ x) := by rw [hH₁_symm]
+      _ = x ⬝ᵥ (H₁ *ᵥ (H₁⁻¹ *ᵥ u i.val)) := dotProduct_transpose_mulVec H₁ _ x
+      _ = x ⬝ᵥ u i.val := by rw [mulVec_mulVec, hH₁_mul_inv, one_mulVec]
+      _ = u i.val ⬝ᵥ x := dotProduct_comm x (u i.val)
   have hH₁_norm (x : d₁ → ℝ) : (H₁ *ᵥ x) ⬝ᵥ (H₁ *ᵥ x) = x ⬝ᵥ G₁ *ᵥ x := by
     calc (H₁ *ᵥ x) ⬝ᵥ (H₁ *ᵥ x)
         = (H₁ *ᵥ x) ⬝ᵥ (H₁ᵀ *ᵥ x) := by rw [hH₁_symm]
@@ -231,19 +231,20 @@ private lemma exists_isotropic_normalization_of_smul_one_le
         (hc1_pd.range_toEuclideanLin_eq_top.trans hG₁_pd.range_toEuclideanLin_eq_top.symm)
       simpa only [hermitianPseudoInverse_of_posDef hG₁_pd, hermitianPseudoInverse_smul,
         hermitianPseudoInverse_of_posDef PosDef.one, inv_one] using hpinv
-    have hquad_eq : uHat i ⬝ᵥ uHat i = u i.1 ⬝ᵥ G₁⁻¹ *ᵥ u i.1 := by
-      change (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ (H₁⁻¹ *ᵥ u i.1) = u i.1 ⬝ᵥ G₁⁻¹ *ᵥ u i.1
-      calc (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ (H₁⁻¹ *ᵥ u i.1)
-          = (H₁⁻¹ *ᵥ u i.1) ⬝ᵥ ((H₁⁻¹)ᵀ *ᵥ u i.1) := by rw [hH₁_inv_symm]
-        _ = u i.1 ⬝ᵥ (H₁⁻¹ *ᵥ (H₁⁻¹ *ᵥ u i.1)) := dotProduct_transpose_mulVec H₁⁻¹ _ (u i.1)
-        _ = u i.1 ⬝ᵥ G₁⁻¹ *ᵥ u i.1 := by rw [mulVec_mulVec, hinv_eq]
+    have hquad_eq : uHat i ⬝ᵥ uHat i = u i.val ⬝ᵥ G₁⁻¹ *ᵥ u i.val := by
+      change (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ (H₁⁻¹ *ᵥ u i.val) = u i.val ⬝ᵥ G₁⁻¹ *ᵥ u i.val
+      calc (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ (H₁⁻¹ *ᵥ u i.val)
+          = (H₁⁻¹ *ᵥ u i.val) ⬝ᵥ ((H₁⁻¹)ᵀ *ᵥ u i.val) := by rw [hH₁_inv_symm]
+        _ = u i.val ⬝ᵥ (H₁⁻¹ *ᵥ (H₁⁻¹ *ᵥ u i.val)) := dotProduct_transpose_mulVec H₁⁻¹ _ (u i.val)
+        _ = u i.val ⬝ᵥ G₁⁻¹ *ᵥ u i.val := by rw [mulVec_mulVec, hinv_eq]
     calc uHat i ⬝ᵥ uHat i
-        = u i.1 ⬝ᵥ G₁⁻¹ *ᵥ u i.1 := hquad_eq
-      _ ≤ u i.1 ⬝ᵥ (c⁻¹ • (1 : Matrix d₁ d₁ ℝ)) *ᵥ u i.1 :=
-          dotProduct_mulVec_le_of_le_real hG₁_inv_le (u i.1)
-      _ = c⁻¹ * (u i.1 ⬝ᵥ u i.1) := by rw [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+        = u i.val ⬝ᵥ G₁⁻¹ *ᵥ u i.val := hquad_eq
+      _ ≤ u i.val ⬝ᵥ (c⁻¹ • (1 : Matrix d₁ d₁ ℝ)) *ᵥ u i.val :=
+          dotProduct_mulVec_le_of_le_real hG₁_inv_le (u i.val)
+      _ = c⁻¹ * (u i.val ⬝ᵥ u i.val) := by
+          rw [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
       _ ≤ c⁻¹ * (ε * c) :=
-          mul_le_mul_of_nonneg_left (hu_norm i.1 i.2) (inv_nonneg.mpr hc.le)
+          mul_le_mul_of_nonneg_left (hu_norm i.val i.property) (inv_nonneg.mpr hc.le)
       _ = ε := by field_simp [hc.ne']
 
 private lemma exists_spectral_padding_of_posSemidef_le_one
@@ -377,15 +378,16 @@ theorem exists_two_block_bipartition
   obtain ⟨H₁, uHat, huHat_iso, huHat_norm, huHat_sub, hH₁_norm⟩ :=
     exists_isotropic_normalization_of_smul_one_le T u hc hu_lo hu_norm
   have h1sub : 0 < 1 - δ := sub_pos.mpr hδ1
-  let wHat : ↥T → d₂ → ℝ := fun i ↦ (1 / Real.sqrt C) • w i.1
+  let wHat : ↥T → d₂ → ℝ := fun i ↦ (1 / Real.sqrt C) • w i.val
   have hsqrtC_sq : (1 / Real.sqrt C) * (1 / Real.sqrt C) = C⁻¹ := by
     rw [one_div_mul_one_div, Real.mul_self_sqrt hC.le, one_div]
   have hwHat_norm (i : ↥T) : wHat i ⬝ᵥ wHat i ≤ ε := by
     calc wHat i ⬝ᵥ wHat i
-        = ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.1 ⬝ᵥ w i.1) := by
+        = ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.val ⬝ᵥ w i.val) := by
           simp only [wHat, dotProduct_smul, smul_dotProduct, smul_eq_mul, mul_assoc]
-      _ = C⁻¹ * (w i.1 ⬝ᵥ w i.1) := by rw [hsqrtC_sq]
-      _ ≤ C⁻¹ * (ε * C) := mul_le_mul_of_nonneg_left (hw_norm i.1 i.2) (inv_nonneg.mpr hC.le)
+      _ = C⁻¹ * (w i.val ⬝ᵥ w i.val) := by rw [hsqrtC_sq]
+      _ ≤ C⁻¹ * (ε * C) :=
+          mul_le_mul_of_nonneg_left (hw_norm i.val i.property) (inv_nonneg.mpr hC.le)
       _ = ε := by field_simp [hC.ne']
   set S₂ : Matrix d₂ d₂ ℝ := sumVecMulVec wHat
   have hS₂_quad (y : d₂ → ℝ) : y ⬝ᵥ S₂ *ᵥ y = C⁻¹ * (y ⬝ᵥ finsetSumVecMulVec T w *ᵥ y) := by
@@ -393,9 +395,9 @@ theorem exists_two_block_bipartition
       ← Finset.sum_coe_sort T]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [wHat, smul_dotProduct, smul_eq_mul]
-    calc (1 / Real.sqrt C * (w i.1 ⬝ᵥ y)) ^ 2
-        = ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.1 ⬝ᵥ y) ^ 2 := by ring
-      _ = C⁻¹ * (w i.1 ⬝ᵥ y) ^ 2 := by rw [hsqrtC_sq]
+    calc (1 / Real.sqrt C * (w i.val ⬝ᵥ y)) ^ 2
+        = ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.val ⬝ᵥ y) ^ 2 := by ring
+      _ = C⁻¹ * (w i.val ⬝ᵥ y) ^ 2 := by rw [hsqrtC_sq]
   have hS₂_le_one : S₂ ≤ (1 : Matrix d₂ d₂ ℝ) := by
     rw [real_matrix_le_iff_dotProduct_mulVec (posSemidef_sumVecMulVec wHat).isHermitian
       isHermitian_one]
@@ -570,7 +572,7 @@ theorem exists_two_block_bipartition
   refine ⟨T', ?_, ?_, ?_, ?_⟩
   · intro j hj
     obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hj
-    exact i.2
+    exact i.property
   · rw [Finset.card_map]
     exact hP_card
   · rw [real_matrix_le_iff_dotProduct_mulVec (isHermitian_real_smul_one _)
@@ -632,14 +634,14 @@ theorem exists_two_block_bipartition
         ∑ i ∈ Q, (v (Sum.inl i) ⬝ᵥ z) ^ 2
       rw [dotProduct_finsetSumVecMulVec_mulVec, Finset.sum_map, Finset.mul_sum]
       refine le_of_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
-      have hd : v (Sum.inl i) ⬝ᵥ z = θ * ((1 / Real.sqrt C) * (w i.1 ⬝ᵥ y)) := by
+      have hd : v (Sum.inl i) ⬝ᵥ z = θ * ((1 / Real.sqrt C) * (w i.val ⬝ᵥ y)) := by
         simp [z, hv_dot_inl, wHat, smul_dotProduct, smul_eq_mul]
-      change ((1 - δ) * C⁻¹) * (w i.1 ⬝ᵥ y) ^ 2 = (v (Sum.inl i) ⬝ᵥ z) ^ 2
+      change ((1 - δ) * C⁻¹) * (w i.val ⬝ᵥ y) ^ 2 = (v (Sum.inl i) ⬝ᵥ z) ^ 2
       rw [hd]
       symm
-      calc (θ * ((1 / Real.sqrt C) * (w i.1 ⬝ᵥ y))) ^ 2
-          = θ ^ 2 * ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.1 ⬝ᵥ y) ^ 2 := by ring
-        _ = (1 - δ) * C⁻¹ * (w i.1 ⬝ᵥ y) ^ 2 := by rw [hθ_sq, hsqrtC_sq]
+      calc (θ * ((1 / Real.sqrt C) * (w i.val ⬝ᵥ y))) ^ 2
+          = θ ^ 2 * ((1 / Real.sqrt C) * (1 / Real.sqrt C)) * (w i.val ⬝ᵥ y) ^ 2 := by ring
+        _ = (1 - δ) * C⁻¹ * (w i.val ⬝ᵥ y) ^ 2 := by rw [hθ_sq, hsqrtC_sq]
     have hstep := hPz_lo.trans (hP_quad z).2
     rw [hsqrt_α, hAz] at hstep
     have hpos_scale : 0 < C / (1 - δ) := div_pos hC h1sub

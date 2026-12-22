@@ -41,6 +41,12 @@ Euclidean space, proved under standard Lean axioms (`propext`, `Classical.choice
   `MeasureTheory.isOpenPosMeasure_comap_subtype_closedBall`,
   `MeasureTheory.not_isOpenPosMeasure_comap_subtype_singleton`,
   `MeasureTheory.exists_nontrivial_compactDomainVolume_witness`.
+
+## References
+
+* Ricardo Carrizo Vergara, *Necessary and sufficient conditions for a family of continuous
+  functions to form a Karhunen-Lo\`eve basis*, arXiv:2208.14779 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -135,7 +141,7 @@ variable {d : ℕ} {D : Set (EuclideanSpace ℝ (Fin d))}
 `Measure.comap Subtype.val volume` on `D` is finite. -/
 theorem isFiniteMeasure_comap_subtype_volume (hD : IsCompact D) :
     IsFiniteMeasure (Measure.comap (Subtype.val : D → EuclideanSpace ℝ (Fin d)) volume) :=
-  ⟨by rw [comap_subtype_coe_apply hD.isClosed.measurableSet, Subtype.coe_image_univ]
+  ⟨by rw [comap_subtypeVal_apply hD.isClosed.measurableSet, Subtype.coe_image_univ]
       exact hD.measure_lt_top⟩
 
 /-- Evaluation of the induced Lebesgue subtype measure on a compact domain `D ⊆ ℝ^d` on any subset
@@ -143,7 +149,7 @@ theorem isFiniteMeasure_comap_subtype_volume (hD : IsCompact D) :
 theorem comap_subtype_volume_apply (hD : IsCompact D) (s : Set D) :
     (Measure.comap (Subtype.val : D → EuclideanSpace ℝ (Fin d)) volume) s =
       volume (Subtype.val '' s) :=
-  comap_subtype_coe_apply hD.isClosed.measurableSet volume s
+  comap_subtypeVal_apply hD.isClosed.measurableSet volume s
 
 /-- Bridge from Bochner integration against `Measure.comap Subtype.val volume` on a compact subset
 `D ⊆ ℝ^d` to the ambient set integral `∫ x in D, g' x`. -/
@@ -164,7 +170,7 @@ theorem isOpenPosMeasure_comap_subtype_volume_of_subset_closure_interior (hD : I
   rw [comap_subtype_volume_apply hD]
   obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hU
   have hne : (V ∩ interior D).Nonempty :=
-    mem_closure_iff.mp (hD_int x₀.2) V hV_open hx₀
+    mem_closure_iff.mp (hD_int x₀.property) V hV_open hx₀
   refine (((hV_open.inter isOpen_interior).measure_pos volume hne).trans_le (measure_mono ?_)).ne'
   rintro y ⟨hyV, hy_int⟩
   exact ⟨⟨y, interior_subset hy_int⟩, hyV, rfl⟩

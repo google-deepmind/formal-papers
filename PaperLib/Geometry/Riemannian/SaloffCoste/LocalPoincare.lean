@@ -37,6 +37,12 @@ integration from `BishopGromov` and `BishopGromovPolar`.
   explicit Bishop–Gromov doubling on balls under `Ric ≥ -(n - 1) κ g`.
 * `lintegral_abs_sub_avg_ball_le`, `integral_abs_sub_avg_ball_le`: local `(1, 1)`-Poincaré.
 * `integral_sq_sub_avg_ball_le`: local `(2, 2)`-Poincaré.
+
+## References
+
+* Zhen Qiu, Youde Wang, Jun Yang, *Gradient estimates for $p$-Laplacian equation with cubic
+  polynomial nonlinearity on Riemannian manifolds*, arXiv:2603.00933 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -50,19 +56,6 @@ namespace TauCeti.Manifold
 /-! ### 1. Quantitative Bishop–Gromov doubling for `Ric ≥ -(n - 1) κ g` -/
 
 section ModelComparison
-
-private theorem self_le_sinh_of_nonneg {x : ℝ} (hx : 0 ≤ x) : x ≤ Real.sinh x := by
-  let f : ℝ → ℝ := fun t ↦ Real.sinh t - t
-  have hf_d : ∀ t, HasDerivAt f (Real.cosh t - 1) t := fun t ↦
-    (Real.hasDerivAt_sinh t).sub (hasDerivAt_id t)
-  have hmono : MonotoneOn f (Ici 0) := monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    (fun t _ ↦ (hf_d t).continuousAt.continuousWithinAt)
-    (fun t _ ↦ (hf_d t).differentiableAt.differentiableWithinAt)
-    fun t _ ↦ by
-      rw [(hf_d t).deriv]
-      nlinarith [Real.cosh_sq_sub_sinh_sq t, Real.cosh_pos t, sq_nonneg (Real.sinh t)]
-  have h0 : f 0 ≤ f x := hmono self_mem_Ici hx hx
-  dsimp only [f] at h0; simp only [Real.sinh_zero, sub_zero] at h0; linarith
 
 private theorem sinh_le_mul_exp {x : ℝ} : Real.sinh x ≤ x * Real.exp x := by
   rw [Real.sinh_eq]
@@ -78,7 +71,7 @@ private theorem self_le_modelSine_neg {κ r : ℝ} (hκ : 0 ≤ κ) (hr : 0 ≤ 
   · simp
   · have hsq : 0 < Real.sqrt κ := Real.sqrt_pos.mpr hκpos
     rw [modelSine_of_neg (neg_lt_zero.mpr hκpos), neg_neg, le_div_iff₀ hsq, mul_comm]
-    exact self_le_sinh_of_nonneg (mul_nonneg hsq.le hr)
+    exact Real.self_le_sinh_iff.mpr (mul_nonneg hsq.le hr)
 
 /-- Upper bound `s_{-κ}(r) ≤ r * exp(√κ · r)` for `κ ≥ 0` and `r : ℝ`. -/
 private theorem modelSine_neg_le_mul_exp {κ : ℝ} (hκ : 0 ≤ κ) (r : ℝ) :
@@ -113,7 +106,7 @@ private theorem modelSine_neg_div_pow_le {n : ℕ} (hn : 1 ≤ n) {κ s t : ℝ}
         pow_le_pow_left₀ (div_nonneg ht_nn hs_pos.le) hdiv _
     _ = (t / s) ^ (n - 1) * (Real.exp (Real.sqrt κ * t)) ^ (n - 1) := mul_pow _ _ _
     _ = (t / s) ^ (n - 1) * Real.exp (((n : ℝ) - 1) * Real.sqrt κ * t) := by
-        congr 1; rw [← Real.exp_nat_mul]; congr 1; rw [Nat.cast_sub hn, Nat.cast_one]; ring
+        congr 1; rw [← Real.exp_natCast_mul]; congr 1; rw [Nat.cast_sub hn, Nat.cast_one]; ring
 
 /-- Quantitative model-ball volume ratio bound
 `V_{-κ}(R) / V_{-κ}(r) ≤ (R / r)^n * exp((n - 1) √κ R)`
@@ -155,7 +148,7 @@ private theorem modelBallVolume_neg_div_le {n : ℕ} (hn : 1 ≤ n) {κ r R : �
           pow_le_pow_left₀ (ht.1.trans (self_le_modelSine_neg hκ ht.1)) hle _
       _ = t ^ (n - 1) * (Real.exp (Real.sqrt κ * R)) ^ (n - 1) := mul_pow _ _ _
       _ = t ^ (n - 1) * Real.exp (((n : ℝ) - 1) * Real.sqrt κ * R) := by
-          congr 1; rw [← Real.exp_nat_mul]; congr 1; rw [Nat.cast_sub hn, Nat.cast_one]; ring
+          congr 1; rw [← Real.exp_natCast_mul]; congr 1; rw [Nat.cast_sub hn, Nat.cast_one]; ring
   have hrn_pos : 0 < r ^ n / (n : ℝ) := div_pos (pow_pos hr n) (by exact_mod_cast hn)
   have hus_pos : 0 < unitSphereVolume n := unitSphereVolume_pos hn
   rw [modelBallVolume_def, modelBallVolume_def, modelBallRadius_of_nonpos hK hR,
@@ -424,13 +417,13 @@ private theorem lintegral_segment_half_ball_le (hdim : 2 ≤ Module.finrank ℝ 
     let d := Module.finrank ℝ E
     ∫⁻ v : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
       ∫⁻ t in Ioo (0 : ℝ) (2 * r),
-        (if ENNReal.ofReal t < cutTime I M p (tangentEquivEuclidean (I := I) p v.1)
+        (if ENNReal.ofReal t < cutTime I M p (tangentEquivEuclidean (I := I) p v.val)
          then (Metric.ball x r).indicator (fun _ ↦
              ENNReal.ofReal
-               (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.1) t) *
+               (radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.val) t) *
              ∫⁻ s in Ioo (t / 2) t,
-               g (riemannianExp I M p (s • tangentEquivEuclidean (I := I) p v.1)) ∂volume)
-           (riemannianExp I M p (t • tangentEquivEuclidean (I := I) p v.1))
+               g (riemannianExp I M p (s • tangentEquivEuclidean (I := I) p v.val)) ∂volume)
+           (riemannianExp I M p (t • tangentEquivEuclidean (I := I) p v.val))
          else 0)
       ∂volume ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere ≤
       ENNReal.ofReal (2 ^ d * r * Real.exp (2 * ((d : ℝ) - 1) * Real.sqrt κ * r)) *
@@ -456,15 +449,15 @@ private theorem lintegral_segment_half_ball_le (hdim : 2 ≤ Module.finrank ℝ 
     ← lintegral_const_mul (ENNReal.ofReal C_ball) hmeas_ind,
     lintegral_riemannianVolume_eq_polar (I := I) (by omega) p hmeas_mul]
   refine lintegral_mono fun v ↦ ?_
-  set w := e v.1
+  set w := e v.val
   have hw : ‖w‖ = 1 := by
-    rw [show w = e v.1 from rfl, e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+    rw [show w = e v.val from rfl, e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
   have hγ_cont : Continuous fun s : ℝ ↦ riemannianExp I M p (s • w) :=
     hexp_cont.comp (continuous_id.smul continuous_const)
   have hA_cont : Continuous fun s : ℝ ↦ radialAreaDensity I M p w s := by
     have heq : (fun s : ℝ ↦ radialAreaDensity I M p w s) = fun s ↦
         s ^ (d - 1) * LinearMap.normDet (mfderiv 𝓘(ℝ, TangentSpace I p) I
-          (riemannianExp I M p) (e (s • v.1))).toLinearMap :=
+          (riemannianExp I M p) (e (s • v.val))).toLinearMap :=
       funext fun s ↦ by rw [radialAreaDensity_def, map_smul]
     rw [heq]
     exact (continuous_pow _).mul ((continuous_normDet_mfderiv_riemannianExp (I := I) p).comp
@@ -929,22 +922,22 @@ private theorem measurable_halfSegKernel (x : M) {r : ℝ} (hr : 0 < r)
       exact MeasurableSet.univ
     · have hc_pos : 0 < c := pos_iff_ne_zero.mpr hc0
       let S : Set (((M × M) × ℝ) × K₀) :=
-        {z | dist z.1.1.1 z.2.1 = z.1.2 * dist z.1.1.1 z.1.1.2 ∧
-          dist z.2.1 z.1.1.2 = (1 - z.1.2) * dist z.1.1.1 z.1.1.2 ∧ c ≤ g z.2.1}
+        {z | dist z.1.1.1 z.2.val = z.1.2 * dist z.1.1.1 z.1.1.2 ∧
+          dist z.2.val z.1.1.2 = (1 - z.1.2) * dist z.1.1.1 z.1.1.2 ∧ c ≤ g z.2.val}
       have hS_closed : IsClosed S := by
-        have h1 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦ dist z.1.1.1 z.2.1 :=
-          continuous_fst.fst.fst.dist (continuous_subtype_val.comp continuous_snd)
+        have h1 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦ dist z.1.1.1 z.2.val :=
+          continuous_fst.fst.fst.dist (continuous_subtypeVal.comp continuous_snd)
         have h2 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦
             z.1.2 * dist z.1.1.1 z.1.1.2 :=
           continuous_fst.snd.mul (continuous_fst.fst.fst.dist continuous_fst.fst.snd)
-        have h3 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦ dist z.2.1 z.1.1.2 :=
-          (continuous_subtype_val.comp continuous_snd).dist continuous_fst.fst.snd
+        have h3 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦ dist z.2.val z.1.1.2 :=
+          (continuous_subtypeVal.comp continuous_snd).dist continuous_fst.fst.snd
         have h4 : Continuous fun z : ((M × M) × ℝ) × K₀ ↦
             (1 - z.1.2) * dist z.1.1.1 z.1.1.2 :=
           (continuous_const.sub continuous_fst.snd).mul
             (continuous_fst.fst.fst.dist continuous_fst.fst.snd)
         exact (isClosed_eq h1 h2).inter ((isClosed_eq h3 h4).inter
-          (isClosed_Ici.preimage (hg.comp (continuous_subtype_val.comp continuous_snd))))
+          (isClosed_Ici.preimage (hg.comp (continuous_subtypeVal.comp continuous_snd))))
       have hfst_closed : IsClosed (Prod.fst '' S) :=
         isClosedMap_fst_of_compactSpace S hS_closed
       have hU_open : IsOpen U := (Metric.isOpen_ball.prod Metric.isOpen_ball).prod isOpen_Ioo
@@ -987,7 +980,7 @@ private theorem measurable_halfSegKernel (x : M) {r : ℝ} (hr : 0 < r)
           exact hle.trans (hseg_eq ▸ hy_sup.symm).le
         · rintro ⟨hpqt, ⟨⟨_, y⟩, hyS, rfl⟩⟩
           rw [indicator_of_mem hpqt]
-          exact hyS.2.2.trans (le_iSup₂ (f := fun z _ ↦ g z) y.1 ⟨hyS.1, hyS.2.1⟩)
+          exact hyS.2.2.trans (le_iSup₂ (f := fun z _ ↦ g z) y.val ⟨hyS.1, hyS.2.1⟩)
       rw [heq]
       exact hU_open.measurableSet.inter hfst_closed.measurableSet
   have hker_eq : Function.uncurry (halfSegKernel x r g) =
@@ -1098,9 +1091,9 @@ private theorem lintegral_halfSegKernel_ball_le (hdim : 2 ≤ Module.finrank ℝ
     refine (lintegral_mono fun v ↦ ?_).trans
       (lintegral_segment_half_ball_le hdim hκ hRic hg_cont.measurable x hr p)
     set e := tangentEquivEuclidean (I := I) p
-    set w := e v.1
+    set w := e v.val
     have hw : ‖w‖ = 1 := by
-      rw [show w = e v.1 from rfl, e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+      rw [show w = e v.val from rfl, e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
     rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioo]
     refine lintegral_mono fun t ↦ ?_
     by_cases ht0 : 0 < t
@@ -1192,12 +1185,10 @@ private theorem setLIntegral_le_of_notMem_cutLocus {B : Set M} (hB : MeasurableS
     ∫⁻ q in B, φ q ∂TauCeti.riemannianVolume I M ≤
       ∫⁻ q in B, ψ q ∂TauCeti.riemannianVolume I M := by
   refine lintegral_mono_ae ?_
-  have hnull : TauCeti.riemannianVolume I M (B ∩ cutLocus I M p) = 0 :=
-    measure_mono_null inter_subset_right (riemannianVolume_cutLocus_eq_zero p)
   have h1 : ∀ᵐ q ∂((TauCeti.riemannianVolume I M).restrict B), q ∈ B := ae_restrict_mem hB
-  have h2 : ∀ᵐ q ∂((TauCeti.riemannianVolume I M).restrict B), q ∉ cutLocus I M p := by
-    rw [ae_iff, Measure.restrict_apply' hB]
-    simpa [not_not, inter_comm] using hnull
+  have h2 : ∀ᵐ q ∂((TauCeti.riemannianVolume I M).restrict B), q ∉ cutLocus I M p :=
+    ae_restrict_of_ae
+      (MeasureTheory.ae_iff.mpr (by simpa using riemannianVolume_cutLocus_eq_zero (I := I) p))
   filter_upwards [h1, h2] with q hq hq_nc
   exact hpt q hq hq_nc
 

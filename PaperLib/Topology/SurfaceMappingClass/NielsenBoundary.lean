@@ -292,7 +292,7 @@ theorem isHyperbolic_iff_not_isOfFinOrder_of_cocompact (Γ : Subgroup PSL(2, ℝ
       Finite.exists_ne_map_eq_of_infinite (f := fun n : ℕ ↦ (⟨((⟨(A : PSL(2, ℝ)), hgΓ⟩ : Γ) ^ n),
         hpow_mem n⟩ : {k : Γ | (k : PSL(2, ℝ)) • w = w}))
     have hpow_eq : (A : PSL(2, ℝ)) ^ m = (A : PSL(2, ℝ)) ^ n :=
-      congrArg (fun x ↦ (x.1 : PSL(2, ℝ))) heq_pow
+      congrArg (fun x ↦ (x.val : PSL(2, ℝ))) heq_pow
     apply hinf
     rw [isOfFinOrder_iff_pow_eq_one]
     rcases lt_or_gt_of_ne hmn with hlt' | hgt'
@@ -514,7 +514,7 @@ private theorem exists_attractingFixedPoint_in_ball_of_contraction (Γ : Subgrou
     have hpow_lt : ((1 : ℝ) / 2) ^ m < 1 := pow_lt_one₀ (by norm_num) (by norm_num) hm.ne'
     nlinarith
   have hh : IsHyperbolic (h : PSL(2, ℝ)) :=
-    (isHyperbolic_iff_not_isOfFinOrder_of_cocompact Γ h.2).mpr hh_inf
+    (isHyperbolic_iff_not_isOfFinOrder_of_cocompact Γ h.property).mpr hh_inf
   refine ⟨hh, ?_⟩
   have hchoice : ∃ ξ : OnePoint ℝ,
       ‖(cayleyBoundary ξ : ℂ) - (cayleyBoundary c : ℂ)‖ ≤ r ∧ ξ ≠ repellingFixedPoint hh := by
@@ -524,7 +524,7 @@ private theorem exists_attractingFixedPoint_in_ball_of_contraction (Γ : Subgrou
   obtain ⟨ξ, hξ_ball, hξ_ne⟩ := hchoice
   have hlim : Tendsto (fun n : ℕ ↦ (cayleyBoundary (((h : PSL(2, ℝ)) ^ n) • ξ) : ℂ)) atTop
       (𝓝 (cayleyBoundary (attractingFixedPoint hh) : ℂ)) :=
-    (continuous_subtype_val.comp cayleyBoundary.continuous).continuousAt.tendsto.comp
+    (continuous_subtypeVal.comp cayleyBoundary.continuous).continuousAt.tendsto.comp
       (tendsto_pow_smul_attractingFixedPoint hh hξ_ne)
   have hclosed : IsClosed {w : ℂ | ‖w - (cayleyBoundary c : ℂ)‖ ≤ r} :=
     isClosed_le ((continuous_id.sub continuous_const).norm) continuous_const
@@ -982,7 +982,7 @@ theorem boundaryHomeomorph_smul (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ
 theorem isHyperbolic_map_of_cocompact (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ]
     [CompactSpace (MulAction.orbitRel.Quotient Γ ℍ)] (φ : MulAut Γ) {γ : Γ}
     (hγ : IsHyperbolic (γ : PSL(2, ℝ))) : IsHyperbolic (φ γ : PSL(2, ℝ)) := by
-  rw [isHyperbolic_iff_not_isOfFinOrder_of_cocompact Γ (φ γ).2]
+  rw [isHyperbolic_iff_not_isOfFinOrder_of_cocompact Γ (φ γ).property]
   intro hfin
   rw [isOfFinOrder_iff_pow_eq_one] at hfin
   obtain ⟨n, hn, hpow⟩ := hfin

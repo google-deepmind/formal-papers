@@ -13,7 +13,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Dynamics.Ergodic.Function
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Invariant Quotient Measures, Unfolding Integration, and Koopman Unitary Representations
@@ -171,7 +171,7 @@ theorem smulInvariantMeasure_quotientMeasure [μ.IsMulLeftInvariant] {𝓕 : Set
   measure_preimage_smul g A hA := by
     have h𝓕g : IsFundamentalDomain Γ.op ((g⁻¹ * ·) ⁻¹' 𝓕) μ :=
       h𝓕.preimage_of_equiv (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving
-        Function.bijective_id fun γ x ↦ (mul_assoc g⁻¹ x (MulOpposite.unop γ.1)).symm
+        Function.bijective_id fun γ x ↦ (mul_assoc g⁻¹ x (MulOpposite.unop γ.val)).symm
     rw [quotientMeasure_apply ((measurable_const_smul g) hA), quotientMeasure_eq h𝓕 h𝓕g,
       quotientMeasure_apply hA]
     have hset : (QuotientGroup.mk ⁻¹' ((g • · : G ⧸ Γ → G ⧸ Γ) ⁻¹' A)) ∩ 𝓕 =
@@ -211,9 +211,9 @@ private lemma preimage_sdiff_quotient_null {𝓕 : Set G} (h𝓕 : IsFundamental
   rw [quotientMeasure_apply (hBm.diff hCm)] at hnull
   refine h𝓕.measure_zero_of_invariant _ (fun γ ↦ ?_) hnull
   ext y; rw [mem_smul_set_iff_inv_smul_mem]; simp only [Set.mem_sdiff, mem_preimage]
-  change ((y * MulOpposite.unop γ⁻¹.1 : G) : G ⧸ Γ) ∈ B ∧
-      ((y * MulOpposite.unop γ⁻¹.1 : G) : G ⧸ Γ) ∉ C ↔ (y : G ⧸ Γ) ∈ B ∧ (y : G ⧸ Γ) ∉ C
-  rw [QuotientGroup.mk_mul_of_mem y (Subgroup.mem_op.mp γ⁻¹.2)]
+  change ((y * MulOpposite.unop γ⁻¹.val : G) : G ⧸ Γ) ∈ B ∧
+      ((y * MulOpposite.unop γ⁻¹.val : G) : G ⧸ Γ) ∉ C ↔ (y : G ⧸ Γ) ∈ B ∧ (y : G ⧸ Γ) ∉ C
+  rw [QuotientGroup.mk_mul_of_mem y (Subgroup.mem_op.mp γ⁻¹.property)]
 
 /-- Left `G`-ergodicity on `(G ⧸ Γ, quotientMeasure Γ μ 𝓕)` for `SFinite` bi-invariant `μ`. -/
 theorem ergodicSMul_quotientMeasure {𝓕 : Set G} (h𝓕 : IsFundamentalDomain Γ.op 𝓕 μ) :
@@ -267,8 +267,8 @@ theorem isOpenPosMeasure_map_quotientGroup_mk {m : MeasurableSpace (G ⧸ Γ)}
   refine ((hU.preimage QuotientGroup.continuous_mk).measure_ne_zero μ ⟨g, hx⟩)
     (h𝓕.measure_zero_of_invariant _ (fun γ ↦ ?_) h0)
   ext y; rw [mem_smul_set_iff_inv_smul_mem]; simp only [mem_preimage]
-  change ((y * MulOpposite.unop γ⁻¹.1 : G) : G ⧸ Γ) ∈ U ↔ (y : G ⧸ Γ) ∈ U
-  rw [QuotientGroup.mk_mul_of_mem y (Subgroup.mem_op.mp γ⁻¹.2)]
+  change ((y * MulOpposite.unop γ⁻¹.val : G) : G ⧸ Γ) ∈ U ↔ (y : G ⧸ Γ) ∈ U
+  rw [QuotientGroup.mk_mul_of_mem y (Subgroup.mem_op.mp γ⁻¹.property)]
 
 /-- Open-positivity of `quotientMeasure Γ μ 𝓕` on a Borel topological group `(G, μ)`. -/
 theorem isOpenPosMeasure_quotientMeasure {𝓕 : Set G} (h𝓕 : IsFundamentalDomain Γ.op 𝓕 μ) :
@@ -340,7 +340,7 @@ private lemma ae_all_coset_eq {E : Type*} {f₁ f₂ : G → E} (heq : f₁ =ᵐ
     ext g; simp only [B, mem_preimage, mem_image]
     refine ⟨fun ⟨g', hg'N, hg'eq⟩ ↦ ?_, fun hgN ↦ ⟨g, hgN, rfl⟩⟩
     obtain ⟨γ, hγ⟩ := mem_iUnion.mp hg'N; have hmem : g'⁻¹ * g ∈ Γ := QuotientGroup.eq.mp hg'eq
-    exact mem_iUnion.mpr ⟨⟨(g'⁻¹ * g)⁻¹ * γ, Γ.mul_mem (Γ.inv_mem hmem) γ.2⟩,
+    exact mem_iUnion.mpr ⟨⟨(g'⁻¹ * g)⁻¹ * γ, Γ.mul_mem (Γ.inv_mem hmem) γ.property⟩,
       by simpa [mul_assoc] using hγ⟩
   have hB_null : quotientMeasure Γ μ 𝓕 B = 0 := by
     rw [quotientMeasure_apply (measurableSet_quotient.mpr (hpreB ▸ hN_meas)), hpreB]
@@ -754,7 +754,7 @@ private lemma invariants_eq_span_one_iff_invariants_meanZeroLp_eq_bot :
       simpa only [ContRepresentation.restrict_apply, Subgroup.coe_subtype,
         coe_koopmanMeanZeroRep_apply] using congrArg Subtype.val (hu h)
     rw [hspan, Submodule.mem_span_singleton] at hu_inv; obtain ⟨c, hc⟩ := hu_inv
-    have hint0 : ∫ x, (u : Lp 𝕜 2 ν) x ∂ν = 0 := (mem_meanZeroLp_iff 𝕜 ν).mp u.2
+    have hint0 : ∫ x, (u : Lp 𝕜 2 ν) x ∂ν = 0 := (mem_meanZeroLp_iff 𝕜 ν).mp u.property
     rw [← hc, integral_smul_constOneLp 𝕜 ν c] at hint0
     subst hint0; ext1; exact hc.symm.trans (zero_smul 𝕜 _)
   · ext φ; rw [ContRepresentation.mem_invariants]; refine ⟨fun hφ ↦ ?_, fun hsp h ↦ ?_⟩
@@ -871,7 +871,7 @@ private lemma isFundamentalDomain_intMulSubgroup_Ioc :
   have hf_bij : Function.Bijective f :=
     ⟨fun a b hab ↦ Int.cast_injective (α := ℝ) (Multiplicative.ofAdd.injective
       (congrArg Subtype.val (intMulSubgroup.equivOp.injective hab))),
-     fun y ↦ let ⟨n, hn⟩ := mem_intMulSubgroup_iff.mp (intMulSubgroup.equivOp.symm y).2
+     fun y ↦ let ⟨n, hn⟩ := mem_intMulSubgroup_iff.mp (intMulSubgroup.equivOp.symm y).property
        ⟨n, intMulSubgroup.equivOp.symm.injective
          ((Equiv.symm_apply_apply _ _).trans (Subtype.ext hn.symm))⟩⟩
   refine hf_bij.existsUnique_iff.mpr ?_; convert hex using 1; ext n
@@ -941,7 +941,7 @@ theorem not_ergodicSMul_bot_mulRealUnitQuotientProb :
   have hinv : ∀ h : (⊥ : Subgroup (Multiplicative ℝ)),
       (h • ·) ⁻¹' U =ᵐ[mulRealUnitQuotientProb] U := fun h ↦ by
     have hpre : (h • · : Multiplicative ℝ ⧸ intMulSubgroup → _) ⁻¹' U = U := by
-      ext x; change (h.1 • x ∈ U) ↔ x ∈ U; rw [Subgroup.mem_bot.mp h.2, one_smul]
+      ext x; change (h.val • x ∈ U) ↔ x ∈ U; rw [Subgroup.mem_bot.mp h.property, one_smul]
     exact hpre.eventuallyEqSet
   have hpos : mulRealUnitQuotientProb U ≠ 0 := by
     rw [mulRealUnitQuotientProb_apply hU_meas]
@@ -986,7 +986,7 @@ theorem exists_nontrivial_mem_meanZeroLp_and_not (𝕜 : Type*) [RCLike 𝕜] :
     (⊥ : Subgroup (Multiplicative ℝ))] at hnot_erg
   obtain ⟨w, _, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnot_erg
   let oneX : Lp 𝕜 2 ν := indicatorConstLp 2 MeasurableSet.univ (measure_ne_top ν Set.univ) (1 : 𝕜)
-  refine ⟨⟨(w : Lp 𝕜 2 ν), fun h0 ↦ hw_ne (Subtype.ext h0), w.2⟩, ⟨oneX, ?_⟩⟩
+  refine ⟨⟨(w : Lp 𝕜 2 ν), fun h0 ↦ hw_ne (Subtype.ext h0), w.property⟩, ⟨oneX, ?_⟩⟩
   rw [mem_meanZeroLp_iff]
   have hint : ∫ x, (oneX : _ → 𝕜) x ∂ν = 1 := by
     dsimp [oneX]; rw [integral_indicatorConstLp MeasurableSet.univ (measure_ne_top ν Set.univ)

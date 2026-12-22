@@ -198,36 +198,47 @@ private lemma surjective_of_isPushout_range {R₀ A B C : CommRingCat.{u}} {D : 
     (by rw [← Category.assoc, H.inl_desc, hinl, Category.comp_id])
     (by rw [← Category.assoc, H.inr_desc, hinr, Category.comp_id])
   intro c
-  have hc : (d c).1 = c := ConcreteCategory.congr_hom hd c
-  obtain ⟨y, hy⟩ := (d c).2
+  have hc : (d c).val = c := ConcreteCategory.congr_hom hd c
+  obtain ⟨y, hy⟩ := (d c).property
   exact ⟨y, hy.trans hc⟩
+
+private lemma map_homOfLE_refl {X : Scheme.{u}} {U : X.Opens} (x : Γ(X, U)) :
+    X.presheaf.map (homOfLE le_rfl).op x = x := by
+  simp
 
 private lemma sectionRatio_tmul_pullback_left {X Y₁ Y₂ : Scheme.{u}}
     (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) (L₁ : InvertibleSheaf Y₁) (L₂ : InvertibleSheaf Y₂)
-    (s₁ t₁ : Γ(L₁.obj, ⊤)) (s₂ : Γ(L₂.obj, ⊤)) {U : X.Opens}
-    (hU₁ : U ≤ f₁ ⁻¹ᵁ L₁.obj.nonvanishingLocus s₁)
-    (hU : U ≤ (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
+    (s₁ t₁ : Γ(L₁.obj, ⊤)) (s₂ : Γ(L₂.obj, ⊤))
+    (hU₁ : (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
         ((InvertibleSheaf.pullback f₂).obj L₂)).obj.nonvanishingLocus
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
-        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂))) :
+        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) ≤
+      f₁ ⁻¹ᵁ L₁.obj.nonvanishingLocus s₁) :
     InvertibleSheaf.sectionRatio
       (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
         ((InvertibleSheaf.pullback f₂).obj L₂))
+      (fun x ↦ x)
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
         (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂))
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ t₁)
-        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) hU =
-    f₁.appLE (L₁.obj.nonvanishingLocus s₁) U hU₁ (L₁.sectionRatio s₁ t₁ le_rfl) := by
+        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) =
+    f₁.appLE (L₁.obj.nonvanishingLocus s₁) _ hU₁ (L₁.sectionRatio (fun x ↦ x) s₁ t₁) := by
   symm
-  refine InvertibleSheaf.eq_sectionRatio_of_smul_eq _ _ _ hU ?_
+  refine Eq.trans ?_ (map_homOfLE_refl _)
+  refine (InvertibleSheaf.eq_map_sectionRatio_iff _ (fun x ↦ x) _ _ le_rfl _).mpr ?_
   rw [InvertibleSheaf.map_tmulSection, InvertibleSheaf.map_tmulSection,
     ← InvertibleSheaf.tmulSection_smul_left]
   congr 1
+  generalize (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
+      ((InvertibleSheaf.pullback f₂).obj L₂)).obj.nonvanishingLocus
+    (InvertibleSheaf.tmulSection _ _ ⊤
+      (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
+      (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) = U at hU₁ ⊢
   rw [InvertibleSheaf.pullbackGlobalSection_def, InvertibleSheaf.pullbackGlobalSection_def]
-  change f₁.appLE _ U hU₁ (L₁.sectionRatio s₁ t₁ le_rfl) •
+  change f₁.appLE _ U hU₁ (L₁.sectionRatio (fun x ↦ x) s₁ t₁) •
     ((Scheme.Modules.pullback f₁).obj L₁.obj).presheaf.map U.leTop.op
       (f₁.pullbackSectionsLE L₁.obj ⊤ ⊤ f₁.preimage_top.ge s₁) =
     ((Scheme.Modules.pullback f₁).obj L₁.obj).presheaf.map U.leTop.op
@@ -241,34 +252,43 @@ private lemma sectionRatio_tmul_pullback_left {X Y₁ Y₂ : Scheme.{u}}
       (L₁.obj.nonvanishingLocus s₁).leTop hU₁ u, Scheme.Hom.pullbackSectionsLE_apply,
       Scheme.Hom.pullbackSectionsLE_apply, ← Functor.map_comp_apply, ← op_comp,
       Subsingleton.elim (_ ≫ _) _]
-  rw [hres s₁, hres t₁, ← map_smulₛₗ, L₁.sectionRatio_smul]
+  have hsmul := L₁.map_sectionRatio_smul (fun x ↦ x) s₁ t₁ le_rfl
+  rw [map_homOfLE_refl] at hsmul
+  rw [hres s₁, hres t₁, ← map_smulₛₗ, hsmul]
 
 private lemma sectionRatio_tmul_pullback_right {X Y₁ Y₂ : Scheme.{u}}
     (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) (L₁ : InvertibleSheaf Y₁) (L₂ : InvertibleSheaf Y₂)
-    (s₁ : Γ(L₁.obj, ⊤)) (s₂ t₂ : Γ(L₂.obj, ⊤)) {U : X.Opens}
-    (hU₂ : U ≤ f₂ ⁻¹ᵁ L₂.obj.nonvanishingLocus s₂)
-    (hU : U ≤ (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
+    (s₁ : Γ(L₁.obj, ⊤)) (s₂ t₂ : Γ(L₂.obj, ⊤))
+    (hU₂ : (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
         ((InvertibleSheaf.pullback f₂).obj L₂)).obj.nonvanishingLocus
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
-        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂))) :
+        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) ≤
+      f₂ ⁻¹ᵁ L₂.obj.nonvanishingLocus s₂) :
     InvertibleSheaf.sectionRatio
       (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
         ((InvertibleSheaf.pullback f₂).obj L₂))
+      (fun x ↦ x)
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
         (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂))
       (InvertibleSheaf.tmulSection _ _ ⊤
         (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
-        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ t₂)) hU =
-    f₂.appLE (L₂.obj.nonvanishingLocus s₂) U hU₂ (L₂.sectionRatio s₂ t₂ le_rfl) := by
+        (InvertibleSheaf.pullbackGlobalSection f₂ L₂ t₂)) =
+    f₂.appLE (L₂.obj.nonvanishingLocus s₂) _ hU₂ (L₂.sectionRatio (fun x ↦ x) s₂ t₂) := by
   symm
-  refine InvertibleSheaf.eq_sectionRatio_of_smul_eq _ _ _ hU ?_
+  refine Eq.trans ?_ (map_homOfLE_refl _)
+  refine (InvertibleSheaf.eq_map_sectionRatio_iff _ (fun x ↦ x) _ _ le_rfl _).mpr ?_
   rw [InvertibleSheaf.map_tmulSection, InvertibleSheaf.map_tmulSection,
     ← InvertibleSheaf.tmulSection_smul_right]
   congr 1
+  generalize (((InvertibleSheaf.pullback f₁).obj L₁).tensorProduct
+      ((InvertibleSheaf.pullback f₂).obj L₂)).obj.nonvanishingLocus
+    (InvertibleSheaf.tmulSection _ _ ⊤
+      (InvertibleSheaf.pullbackGlobalSection f₁ L₁ s₁)
+      (InvertibleSheaf.pullbackGlobalSection f₂ L₂ s₂)) = U at hU₂ ⊢
   rw [InvertibleSheaf.pullbackGlobalSection_def, InvertibleSheaf.pullbackGlobalSection_def]
-  change f₂.appLE _ U hU₂ (L₂.sectionRatio s₂ t₂ le_rfl) •
+  change f₂.appLE _ U hU₂ (L₂.sectionRatio (fun x ↦ x) s₂ t₂) •
     ((Scheme.Modules.pullback f₂).obj L₂.obj).presheaf.map U.leTop.op
       (f₂.pullbackSectionsLE L₂.obj ⊤ ⊤ f₂.preimage_top.ge s₂) =
     ((Scheme.Modules.pullback f₂).obj L₂.obj).presheaf.map U.leTop.op
@@ -282,7 +302,9 @@ private lemma sectionRatio_tmul_pullback_right {X Y₁ Y₂ : Scheme.{u}}
       (L₂.obj.nonvanishingLocus s₂).leTop hU₂ u, Scheme.Hom.pullbackSectionsLE_apply,
       Scheme.Hom.pullbackSectionsLE_apply, ← Functor.map_comp_apply, ← op_comp,
       Subsingleton.elim (_ ≫ _) _]
-  rw [hres s₂, hres t₂, ← map_smulₛₗ, L₂.sectionRatio_smul]
+  have hsmul := L₂.map_sectionRatio_smul (fun x ↦ x) s₂ t₂ le_rfl
+  rw [map_homOfLE_refl] at hsmul
+  rw [hres s₂, hres t₂, ← map_smulₛₗ, hsmul]
 
 end SegreHelpers
 
@@ -554,7 +576,7 @@ instance instIsClosedImmersionSegreEmbedding : IsClosedImmersion (segreEmbedding
     exact sectionRatio_tmul_pullback_left fst snd (projectiveSpaceTwistingOne R n)
       (projectiveSpaceTwistingOne R m) (projectiveSpaceCoordSection R n u)
       (projectiveSpaceCoordSection R n (u.succAbove j))
-      (projectiveSpaceCoordSection R m v) _ le_rfl
+      (projectiveSpaceCoordSection R m v) _
   · let k' := segreIndexEquiv n m (u, v.succAbove j)
     have hk' : k' ≠ k := fun h ↦ Fin.succAbove_ne v j <|
       congrArg Prod.snd <|
@@ -572,7 +594,7 @@ instance instIsClosedImmersionSegreEmbedding : IsClosedImmersion (segreEmbedding
     exact sectionRatio_tmul_pullback_right fst snd (projectiveSpaceTwistingOne R n)
       (projectiveSpaceTwistingOne R m) (projectiveSpaceCoordSection R n u)
       (projectiveSpaceCoordSection R m v)
-      (projectiveSpaceCoordSection R m (v.succAbove j)) _ le_rfl
+      (projectiveSpaceCoordSection R m (v.succAbove j)) _
 
 /-- `segreEmbedding R n m` is an immersion of schemes. -/
 scoped instance instIsImmersionSegreEmbedding : IsImmersion (segreEmbedding R n m) := inferInstance

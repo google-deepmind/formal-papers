@@ -35,6 +35,11 @@ non-linear complex polynomials $P \in \mathbb{C}[z]$ ($\deg P \ge 2$):
   higher-order inequalities for $2 \le k \le \deg P$.
 * `Polynomial.sInf_crit_norm_sub_div_le_four_mul`: infimum/minimum formulation of Smale's mean
   value theorem over the finite nonempty critical set of $P$.
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Smale Mean Value Conjecture and Dubinin-Sugawa Dual Mean
+  Value Conjecture*, arXiv:2206.08154 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

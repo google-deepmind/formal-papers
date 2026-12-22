@@ -103,10 +103,10 @@ lemma exists_parabolic_holder_of_compact_contDiff1 {E : Type*} [NormedAddCommGro
         fun w hw ↦ (hr_sub w hw).2
       simpa only [dist_eq_norm] using Convex.norm_image_sub_le_of_norm_fderiv_le
         hdiff hnorm (convex_ball z r) hw₂ hw₁
-    choose r hr_pos L hL_nn hlip using fun z : S ↦ hloc z.1 z.2
-    have hcov : S ⊆ ⋃ z : S, ball z.1 (r z / 2) := fun z hz ↦
+    choose r hr_pos L hL_nn hlip using fun z : S ↦ hloc z.val z.property
+    have hcov : S ⊆ ⋃ z : S, ball z.val (r z / 2) := fun z hz ↦
       mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (half_pos (hr_pos ⟨z, hz⟩))⟩
-    obtain ⟨F, hF⟩ := hS.elim_finite_subcover (fun z : S ↦ ball z.1 (r z / 2))
+    obtain ⟨F, hF⟩ := hS.elim_finite_subcover (fun z : S ↦ ball z.val (r z / 2))
       (fun _ ↦ isOpen_ball) hcov
     have hFne : F.Nonempty := by
       obtain ⟨z₀, hz₀⟩ := hSne
@@ -130,12 +130,12 @@ lemma exists_parabolic_holder_of_compact_contDiff1 {E : Type*} [NormedAddCommGro
     by_cases hlt : dist z₁ z₂ < r_min
     · obtain ⟨zk, hzkF, hzk⟩ := mem_iUnion₂.mp (hF hz₁)
       have hrk : r_min ≤ r zk / 2 := (min_le_right _ _).trans (Finset.inf'_le _ hzkF)
-      have hz₁_in : z₁ ∈ ball zk.1 (r zk) :=
+      have hz₁_in : z₁ ∈ ball zk.val (r zk) :=
         (mem_ball.mp hzk).trans (by linarith [hr_pos zk])
-      have hz₂_in : z₂ ∈ ball zk.1 (r zk) := by
+      have hz₂_in : z₂ ∈ ball zk.val (r zk) := by
         rw [mem_ball]
-        calc dist z₂ zk.1 ≤ dist z₂ z₁ + dist z₁ zk.1 := dist_triangle z₂ z₁ zk.1
-          _ = dist z₁ z₂ + dist z₁ zk.1 := by rw [dist_comm]
+        calc dist z₂ zk.val ≤ dist z₂ z₁ + dist z₁ zk.val := dist_triangle z₂ z₁ zk.val
+          _ = dist z₁ z₂ + dist z₁ zk.val := by rw [dist_comm]
           _ < r_min + r zk / 2 := add_lt_add hlt (mem_ball.mp hzk)
           _ ≤ r zk := by linarith
       have hdist_le1 : dist z₁ z₂ ≤ 1 := hlt.le.trans hrmin_le1

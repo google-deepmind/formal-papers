@@ -38,6 +38,11 @@ the point-stabilizer alternating subgroup and `alternatingGroup {x : α // x ≠
 - `Equiv.Perm.alternatingInfStabilizerMulEquiv`: canonical multiplicative isomorphism
   `↥(alternatingGroup α ⊓ MulAction.stabilizer (Equiv.Perm α) u₀) ≃*`
   `alternatingGroup {x // x ≠ u₀}`.
+
+## References
+
+* Viren Khandal, *Modeling the 15 Tile Puzzle Through the Lens of Group Theory*,
+  arXiv:2112.11634 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,8 @@ theorem conj_threeCycle (σ : Perm α) (a b c : α) :
 /-- Extending a product of two adjacent subtype swaps via `Equiv.Perm.ofSubtype` yields the
 corresponding product of swaps in `α`. -/
 theorem ofSubtype_threeCycle (P : α → Prop) [DecidablePred P] (x y z : {w : α // P w}) :
-    ofSubtype (Equiv.swap x y * Equiv.swap y z) = Equiv.swap x.1 y.1 * Equiv.swap y.1 z.1 := by
+    ofSubtype (Equiv.swap x y * Equiv.swap y z) =
+      Equiv.swap x.val y.val * Equiv.swap y.val z.val := by
   rw [map_mul, Equiv.Perm.ofSubtype_swap_eq, Equiv.Perm.ofSubtype_swap_eq]
 
 /-- Four-point decomposition `(a b)(b c) = (a d)(d c) * (b d)(d a)` for pairwise distinct
@@ -369,13 +375,13 @@ theorem ThreeCyclesIn.mem_of_alternatingGroup_support_subset {H : Subgroup (Perm
   have hle : alternatingGroup {x : α // x ∈ S} ≤ H.comap ofSubtype := by
     rw [← closure_three_cycles_eq_alternating, Subgroup.closure_le]
     rintro g hg
-    obtain ⟨a, ha⟩ := hg.isCycle.nonempty_support
-    have hnodup := hg.nodup_iff_mem_support.mpr ha
-    have hfac := hg.eq_swap_mul_swap_iff_mem_support.mpr ha
+    obtain ⟨a, ha⟩ := hg.isCycle.nonempty_supportFinset
+    have hnodup := hg.nodup_iff_mem_supportFinset.mpr ha
+    have hfac := hg.eq_swap_mul_swap_iff_mem_supportFinset.mpr ha
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnodup
     change ofSubtype g ∈ H
     rw [hfac, map_mul, ofSubtype_swap_eq, ofSubtype_swap_eq]
-    exact hH a.1 a.2 (g a).1 (g a).2 (g (g a)).1 (g (g a)).2
+    exact hH a.val a.property (g a).val (g a).property (g (g a)).val (g (g a)).property
       (Subtype.val_injective.ne hnodup.1.1)
       (Subtype.val_injective.ne hnodup.2.1)
       (Subtype.val_injective.ne hnodup.1.2)
@@ -463,8 +469,8 @@ theorem exists_sign_eq_neg_one_fix_iff_three_le_card (v₀ : α) :
       omega
     have hnt : Nontrivial {x : α // x ≠ v₀} := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
     obtain ⟨a, b, hab⟩ := exists_pair_ne {x : α // x ≠ v₀}
-    exact ⟨Equiv.swap a.1 b.1, sign_swap (Subtype.val_injective.ne hab),
-      Equiv.swap_apply_of_ne_of_ne a.2.symm b.2.symm⟩
+    exact ⟨Equiv.swap a.val b.val, sign_swap (Subtype.val_injective.ne hab),
+      Equiv.swap_apply_of_ne_of_ne a.property.symm b.property.symm⟩
 
 /-- Canonical group isomorphism restricting even permutations fixing `u₀ : α` to the alternating
 group on the complement subtype `{x : α // x ≠ u₀}`. -/
@@ -472,27 +478,27 @@ def alternatingInfStabilizerMulEquiv (u₀ : α) :
     ↥(alternatingGroup α ⊓ MulAction.stabilizer (Perm α) u₀) ≃*
       ↥(alternatingGroup {x : α // x ≠ u₀}) where
   toFun σ :=
-    ⟨σ.1.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
-        have hfix : σ.1 u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.2.2
-        not_congr ⟨fun h ↦ σ.1.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩,
+    ⟨σ.val.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
+        have hfix : σ.val u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.property.2
+        not_congr ⟨fun h ↦ σ.val.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩,
       by
-        have hsub : ofSubtype (σ.1.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
-            have hfix : σ.1 u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.2.2
-            not_congr ⟨fun h ↦ σ.1.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩) = σ.1 := by
+        have hsub : ofSubtype (σ.val.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
+            have hfix : σ.val u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.property.2
+            not_congr ⟨fun h ↦ σ.val.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩) = σ.val := by
           ext x
           by_cases hx : x ≠ u₀
           · lift x to {y : α // y ≠ u₀} using hx
             exact ofSubtype_apply_coe _ x
           · push Not at hx
-            have hfix : σ.1 u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.2.2
+            have hfix : σ.val u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.property.2
             rw [hx, ofSubtype_apply_of_not_mem _ (by simp), hfix]
         rw [mem_alternatingGroup, ← sign_ofSubtype, hsub]
-        exact mem_alternatingGroup.mp σ.2.1⟩
+        exact mem_alternatingGroup.mp σ.property.1⟩
   invFun τ :=
-    ⟨ofSubtype τ.1, Subgroup.mem_inf.mpr
+    ⟨ofSubtype τ.val, Subgroup.mem_inf.mpr
       ⟨mem_alternatingGroup.mpr
-        ((sign_ofSubtype τ.1).trans (mem_alternatingGroup.mp τ.2)),
-       MulAction.mem_stabilizer_iff.mpr (ofSubtype_apply_of_not_mem τ.1 (by simp))⟩⟩
+        ((sign_ofSubtype τ.val).trans (mem_alternatingGroup.mp τ.property)),
+       MulAction.mem_stabilizer_iff.mpr (ofSubtype_apply_of_not_mem τ.val (by simp))⟩⟩
   left_inv σ := by
     apply Subtype.ext
     ext x
@@ -500,10 +506,10 @@ def alternatingInfStabilizerMulEquiv (u₀ : α) :
     · lift x to {y : α // y ≠ u₀} using hx
       exact ofSubtype_apply_coe _ x
     · push Not at hx
-      have hfix : σ.1 u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.2.2
+      have hfix : σ.val u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.property.2
       rw [hx, ofSubtype_apply_of_not_mem _ (by simp), hfix]
   right_inv τ :=
-    Subtype.ext (Equiv.ext fun x ↦ Subtype.ext (ofSubtype_apply_coe τ.1 x))
+    Subtype.ext (Equiv.ext fun x ↦ Subtype.ext (ofSubtype_apply_coe τ.val x))
   map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ Subtype.ext rfl)
 
 /-- Definitional characterization of `alternatingInfStabilizerMulEquiv` on underlying subtype
@@ -511,21 +517,21 @@ permutations. -/
 theorem alternatingInfStabilizerMulEquiv_def (u₀ : α)
     (σ : ↥(alternatingGroup α ⊓ MulAction.stabilizer (Perm α) u₀)) :
     (alternatingInfStabilizerMulEquiv u₀ σ : Perm {x : α // x ≠ u₀}) =
-      σ.1.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
-        have hfix : σ.1 u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.2.2
-        not_congr ⟨fun h ↦ σ.1.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩ := rfl
+      σ.val.subtypePerm (p := fun x ↦ x ≠ u₀) fun x ↦
+        have hfix : σ.val u₀ = u₀ := MulAction.mem_stabilizer_iff.mp σ.property.2
+        not_congr ⟨fun h ↦ σ.val.injective (h.trans hfix.symm), fun h ↦ h ▸ hfix⟩ := rfl
 
 /-- Action of `alternatingInfStabilizerMulEquiv` on subtype elements `x : {x : α // x ≠ u₀}`. -/
 @[simp, grind =]
 theorem alternatingInfStabilizerMulEquiv_apply_coe (u₀ : α)
     (σ : ↥(alternatingGroup α ⊓ MulAction.stabilizer (Perm α) u₀)) (x : {y : α // y ≠ u₀}) :
-    ((alternatingInfStabilizerMulEquiv u₀ σ : Perm {y : α // y ≠ u₀}) x : α) = σ.1 x.1 := rfl
+    ((alternatingInfStabilizerMulEquiv u₀ σ : Perm {y : α // y ≠ u₀}) x : α) = σ.val x.val := rfl
 
 /-- Inverse of `alternatingInfStabilizerMulEquiv` embeds `τ` via `Equiv.Perm.ofSubtype`. -/
 @[simp, grind =]
 theorem alternatingInfStabilizerMulEquiv_symm_coe (u₀ : α)
     (τ : ↥(alternatingGroup {x : α // x ≠ u₀})) :
-    ((alternatingInfStabilizerMulEquiv u₀).symm τ : Perm α) = ofSubtype τ.1 := rfl
+    ((alternatingInfStabilizerMulEquiv u₀).symm τ : Perm α) = ofSubtype τ.val := rfl
 
 end AlternatingGeneration
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -54,6 +54,12 @@ $\bigcap_{i \in I} \ker T_i$ of all facet traces.
 * `TauCeti.W1p.polyhedronFacetTrace_const_one_unitCube`,
   `TauCeti.W1p.exists_polyhedronFacetTrace_ne_zero_and_notMem_w1p0Submodule_unitCube`: concrete
   unit-cube non-vacuity witnesses.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -235,14 +241,14 @@ theorem W1p.denseRange_restrictL_ofTestFunctionₗ_openPolyhedron (hp : p ≠ (�
 the value inclusion `W^{1,p}(Ω) →L[ℝ] L^p(Ω)` is a compact linear operator. -/
 theorem W1p.isCompactOperator_valueL_openPolyhedron {ν : ι → F} {c : ι → ℝ}
     (hbdd : IsBounded (openPolyhedron ν c)) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)) := by
   obtain ⟨T, hT⟩ := W1p.exists_extensionL_openPolyhedron (p := p) hbdd
   have hK : IsCompactOperator
-      ((W1p.valueL (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)).comp
+      ((W1p.value (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)).comp
         (W1p.restrictL le_top)) :=
-    W1p.isCompactOperator_valueL_restrictL hbdd.isCompact_closure (subset_univ _)
-  have heq : W1p.valueL (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p) =
-      ((W1p.valueL (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)).comp
+    W1p.isCompactOperator_value_restrictL hbdd.isCompact_closure (subset_univ _)
+  have heq : W1p.value (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p) =
+      ((W1p.value (mu := volume) (Omega := openPolyhedronOpens ν c) (p := p)).comp
         (W1p.restrictL le_top)).comp T := by
     rw [ContinuousLinearMap.comp_assoc, hT, ContinuousLinearMap.comp_id]
   rw [heq]
@@ -288,34 +294,9 @@ theorem W1p.exists_isCompactOperator_openPolyhedron {q : ℝ≥0∞} [Fact (1 �
   let e := modelAffineIsometry F
   obtain ⟨L, hLip⟩ := (convex_openPolyhedron ν c).exists_isLipschitzDomainWith_image_of_isBounded
     (isOpen_openPolyhedron ν c) hbdd e
-  have hb_img : IsBounded (modelImageOpens Ω : Set (WithLp 2 (ℝ × ModelTangential F))) :=
-    e.lipschitzWith.isBounded_image hbdd
-  have hpq' : p⁻¹ < q⁻¹ + (finrank ℝ (WithLp 2 (ℝ × ModelTangential F)) : ℝ≥0∞)⁻¹ := by
-    rwa [finrank_withLp_modelTangential F]
-  obtain ⟨S₀, hK₀, hS₀⟩ :=
-    W1p.exists_isCompactOperator_of_isLipschitzDomainWith (p := p) hq hpq' hLip hb_img
-  have hmp : MeasurePreserving e (volume.restrict (openPolyhedron ν c))
-      (volume.restrict (modelImageOpens Ω : Set _)) := by
-    have hres := e.measurePreserving.restrict_preimage_emb e.toHomeomorph.measurableEmbedding
-      (modelImageOpens Ω : Set _)
-    rwa [← preimage_modelImageOpens Ω] at hres
-  let pullLp : Lp ℝ q
-      (volume.restrict (modelImageOpens Ω : Set (WithLp 2 (ℝ × ModelTangential F)))) →L[ℝ]
-      Lp ℝ q (volume.restrict (openPolyhedron ν c)) :=
-    (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := q) ℝ e hmp).toContinuousLinearMap
-  let pushΩ : W1p volume Ω p →L[ℝ] W1p volume (modelImageOpens Ω) p :=
-    W1p.compAffineIsometryEquivL e.symm (coe_modelImageOpens_eq_preimage Ω)
-  refine ⟨pullLp.comp (S₀.comp pushΩ), (hK₀.clm_comp pullLp).comp_clm pushΩ, fun u => ?_⟩
-  have hval_push := W1p.value_compAffineIsometryEquivL_ae e.symm
-    (coe_modelImageOpens_eq_preimage Ω) u
-  have hae_model : ∀ᵐ z ∂volume.restrict (modelImageOpens Ω : Set _),
-      S₀ (pushΩ u) z = W1p.value u (e.symm z) :=
-    (hS₀ (pushΩ u)).trans hval_push
-  filter_upwards [Lp.coeFn_compMeasurePreserving (S₀ (pushΩ u)) hmp,
-    hmp.quasiMeasurePreserving.ae hae_model] with x hx1 hx2
-  simp only [ContinuousLinearMap.comp_apply, pullLp, LinearIsometry.coe_toContinuousLinearMap,
-    Lp.compMeasurePreservingₗᵢ_apply]
-  exact hx1.trans (by simpa [e] using hx2)
+  have hLip' : (Ω : Set F).IsLipschitzDomain (ModelTangential F) :=
+    (Set.isLipschitzDomain_image_iff e).mp hLip.isLipschitzDomain
+  exact W1p.exists_isCompactOperator_of_isLipschitzDomain hq hpq hLip' hbdd
 
 /-- **Supercritical Morrey embedding on bounded open convex polyhedra.** When
 `finrank ℝ F < q < ∞`, every `u ∈ W^{1,q}(Ω)` admits a unique representative in
@@ -328,7 +309,7 @@ theorem W1p.exists_morreyEmbeddingL_openPolyhedron {q : ℝ≥0} [Fact (1 ≤ (q
       ∀ u, ∀ᵐ x ∂volume, ∀ hx : x ∈ openPolyhedron ν c,
         M u ⟨x, subset_closure hx⟩ = W1p.value u x := by
   obtain ⟨X, hX⟩ := W1p.exists_extensionL_openPolyhedron (p := q) hbdd
-  refine ⟨(HolderSpace.compLipschitzL Subtype.val (LipschitzWith.subtype_val _)).comp
+  refine ⟨(HolderSpace.compLipschitzL Subtype.val (LipschitzWith.subtypeVal _)).comp
     ((W1p.morreyEmbedding hq).comp X), fun u => ?_⟩
   have hu : W1p.restrictL le_top (X u) = u := by
     rw [← ContinuousLinearMap.comp_apply, hX, ContinuousLinearMap.id_apply]
@@ -611,10 +592,10 @@ theorem W1p.setIntegral_openPolyhedron_fderiv_mul_value_add_mul_inner_gradient
   have hbulk_cont : Continuous fun w : W1p volume Ω p =>
       ∫ x in openPolyhedron ν c,
         (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫) := by
-    simp_rw [hbulk_eq, ← W1p.valueL_apply, ← W1p.gradientL_apply]
+    simp_rw [hbulk_eq]
     refine Continuous.add ?_ ?_
-    · exact D_pair.continuous.comp (W1p.valueL (mu := volume) (Omega := Ω) (p := p)).continuous
-    · exact G_pair.continuous.comp (W1p.gradientL (mu := volume) (Omega := Ω) (p := p)).continuous
+    · exact D_pair.continuous.comp (W1p.value (mu := volume) (Omega := Ω) (p := p)).continuous
+    · exact G_pair.continuous.comp (W1p.gradient (mu := volume) (Omega := Ω) (p := p)).continuous
   -- Step 2: Continuity of each facet boundary functional in `w ∈ W1p volume Ω p`
   have hfacet_cont : ∀ i : κ, Continuous fun w : W1p volume Ω p =>
       ⟪v, ν i⟫ * ∫ x in polyhedronFacet ν c i,

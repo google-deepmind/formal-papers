@@ -57,6 +57,8 @@ Shannon–McMillan–Breiman theorem unconditionally under standard Lean axioms 
 
 * K. L. Chung, *A note on the ergodic theorem of information theory*,
   Annals of Mathematical Statistics 32 (1961), no. 2, 612–614.
+* Meijie Zhao, Xiao Wen, *Topological and Metric Pressure for Singular Flows*, arXiv:2510.27216
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -401,20 +403,20 @@ private lemma condExp_indicator_generateFrom_countable_ae_eq {μ : Measure Ω}
     (fun _ _ _ ↦ hg_int.integrableOn) (fun s hs _ ↦ ?_) hg_sm.aestronglyMeasurable).symm
   rw [generateFrom_parts_eq_comap_indexOf] at hs
   obtain ⟨U, -, rfl⟩ := hs
-  have hs_eq : η.indexOf ⁻¹' U = ⋃ j : U, η.parts j.1 := by
+  have hs_eq : η.indexOf ⁻¹' U = ⋃ j : U, η.parts j.val := by
     ext x; simp [← CountablePartition.indexOf_eq_iff]
-  have hdisj : Pairwise (Disjoint on fun j : U ↦ η.parts j.1) :=
+  have hdisj : Pairwise (Disjoint on fun j : U ↦ η.parts j.val) :=
     fun i j hij ↦ η.pairwiseDisjoint (Subtype.coe_ne_coe.mpr hij)
-  have hmeas_u : ∀ j : U, MeasurableSet (η.parts j.1) := fun j ↦ hηm j.1
+  have hmeas_u : ∀ j : U, MeasurableSet (η.parts j.val) := fun j ↦ hηm j.val
   rw [hs_eq, integral_iUnion hmeas_u hdisj hg_int.integrableOn,
     integral_iUnion hmeas_u hdisj ((integrable_const (1 : ℝ)).indicator hA).integrableOn]
   refine tsum_congr fun j ↦ ?_
-  have hg_on : ∀ x ∈ η.parts j.1, g x = μ.real (A ∩ η.parts j.1) / μ.real (η.parts j.1) :=
+  have hg_on : ∀ x ∈ η.parts j.val, g x = μ.real (A ∩ η.parts j.val) / μ.real (η.parts j.val) :=
     fun x hx ↦ by dsimp only [g]; rw [η.cell_eq_of_mem hx]
-  rw [setIntegral_congr_fun (hηm j.1) hg_on, setIntegral_const, smul_eq_mul,
+  rw [setIntegral_congr_fun (hηm j.val) hg_on, setIntegral_const, smul_eq_mul,
     setIntegral_indicator hA, setIntegral_const, smul_eq_mul, mul_one, Set.inter_comm]
-  by_cases h0 : μ.real (η.parts j.1) = 0
-  · have hA0 : μ.real (η.parts j.1 ∩ A) = 0 :=
+  by_cases h0 : μ.real (η.parts j.val) = 0
+  · have hA0 : μ.real (η.parts j.val ∩ A) = 0 :=
       le_antisymm ((measureReal_mono Set.inter_subset_left).trans_eq h0) measureReal_nonneg
     rw [h0, hA0, zero_mul]
   · exact mul_div_cancel₀ _ h0

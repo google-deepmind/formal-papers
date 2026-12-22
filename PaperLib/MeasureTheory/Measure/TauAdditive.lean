@@ -71,6 +71,9 @@ all compact-inner-regular (Radon) measures on arbitrary topological spaces are $
   American Mathematical Society, 2018, doi:10.1090/surv/234.
 * J. D. Knowles, *Measures on Topological Spaces*, Proc. London Math. Soc. (3) 17 (1967),
   139–156, doi:10.1112/plms/s3-17.1.139.
+* J. M. Aldaz, A. Caldera, *Boundedness properties of modified averaging operators and
+  geometrically doubling metric spaces*, arXiv:2403.10445 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -186,7 +189,7 @@ theorem IsTauAdditive.measure_iUnion {ι : Type*} {μ : Measure X} [IsTauAdditiv
   have hmem : ∀ S ∈ Set.range U, IsOpen S := by rintro _ ⟨i, rfl⟩; exact hU i
   rw [← sUnion_range, IsTauAdditive.measure_sUnion hmem]
   refine iSup₂_le fun 𝒢 h𝒢 ↦ ?_
-  have hchoose : ∀ S : 𝒢, ∃ i : ι, U i = S.1 := fun S ↦ h𝒢 S.2
+  have hchoose : ∀ S : 𝒢, ∃ i : ι, U i = S.val := fun S ↦ h𝒢 S.property
   choose idx hidx using hchoose
   let ℱ : Finset ι := Finset.univ.image idx
   refine le_trans (measure_mono ?_) (le_iSup (fun ℱ' : Finset ι ↦ μ (⋃ i ∈ ℱ', U i)) ℱ)
@@ -202,7 +205,7 @@ theorem isTauAdditive_iff_iUnion {μ : Measure X} :
         μ (⋃ i, U i) = ⨆ (ℱ : Finset ι), μ (⋃ i ∈ ℱ, U i) := by
   refine ⟨fun h {ι} U hU ↦ @IsTauAdditive.measure_iUnion _ _ _ _ _ h U hU, fun h ↦ ⟨fun 𝒰 h𝒰 ↦ ?_⟩⟩
   refine le_antisymm ?_ (Measure.iSup_finset_measure_sUnion_le μ 𝒰)
-  have heq := h (fun S : 𝒰 ↦ (S : Set X)) (fun S ↦ h𝒰 S.1 S.2)
+  have heq := h (fun S : 𝒰 ↦ (S : Set X)) (fun S ↦ h𝒰 S.val S.property)
   rw [show (⋃ S : 𝒰, (S : Set X)) = ⋃₀ 𝒰 from by ext x; simp] at heq
   rw [heq]
   refine iSup_le fun ℱ ↦ ?_
@@ -210,11 +213,11 @@ theorem isTauAdditive_iff_iUnion {μ : Measure X} :
   have h𝒢 : (𝒢 : Set (Set X)) ⊆ 𝒰 := by
     intro S hS
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hS) with ⟨S', -, rfl⟩
-    exact S'.2
+    exact S'.property
   refine le_trans (measure_mono ?_) (Measure.measure_sUnion_finset_le_iSup_of_subset μ h𝒢)
   intro x hx
   rcases mem_iUnion₂.mp hx with ⟨S', hS'ℱ, hxS'⟩
-  exact mem_sUnion.mpr ⟨S'.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hS'ℱ), hxS'⟩
+  exact mem_sUnion.mpr ⟨S'.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hS'ℱ), hxS'⟩
 
 /-- Every `τ`-additive measure assigns zero mass to the complement of its topological support. -/
 theorem IsTauAdditive.measure_compl_support (μ : Measure X) [IsTauAdditive μ] :
@@ -282,7 +285,7 @@ instance instIsTauAdditiveSMul (c : ℝ≥0∞) (μ : Measure X) [IsTauAdditive 
     rw [iSup_subtype', ENNReal.mul_iSup]
     refine iSup_le fun ℱ ↦ ?_
     rw [← smul_eq_mul, ← smul_apply]
-    exact Measure.measure_sUnion_finset_le_iSup_of_subset (c • μ) ℱ.2
+    exact Measure.measure_sUnion_finset_le_iSup_of_subset (c • μ) ℱ.property
 
 /-- Pushforward of a `τ`-additive measure along a continuous map into a Borel space is
 `τ`-additive whenever open sets in the domain are measurable. -/
@@ -299,7 +302,7 @@ theorem IsTauAdditive.map_of_continuous [OpensMeasurableSpace X] {Y : Type*}
   rw [hbi, IsTauAdditive.measure_sUnion (μ := μ) hopen_pre]
   refine iSup₂_le fun 𝒢 h𝒢 ↦ ?_
   classical
-  have hpre : ∀ S : 𝒢, ∃ U ∈ 𝒰, f ⁻¹' U = S.1 := fun S ↦ h𝒢 S.2
+  have hpre : ∀ S : 𝒢, ∃ U ∈ 𝒰, f ⁻¹' U = S.val := fun S ↦ h𝒢 S.property
   choose preU hpreU_mem hpreU_eq using hpre
   let ℱ : Finset (Set Y) := Finset.univ.image preU
   have hℱ : (ℱ : Set (Set Y)) ⊆ 𝒰 := by
@@ -399,7 +402,7 @@ theorem isTauAdditive_of_hasFullSupport_of_finite_closedBall [OpensMeasurableSpa
   · rw [iUnion_of_empty U, measure_empty]
     exact bot_le
   · let Vsub : ι → Set (↥μ.support) := fun i ↦ (Subtype.val : ↥μ.support → X) ⁻¹' U i
-    have hVsub_open : ∀ i, IsOpen (Vsub i) := fun i ↦ (hU i).preimage continuous_subtype_val
+    have hVsub_open : ∀ i, IsOpen (Vsub i) := fun i ↦ (hU i).preimage continuous_subtypeVal
     have hlind : IsLindelof (⋃ i, Vsub i) :=
       HereditarilyLindelofSpace.isLindelof (⋃ i, Vsub i)
     obtain ⟨f, hsub⟩ := hlind.indexed_countable_subcover Vsub hVsub_open Subset.rfl

@@ -74,8 +74,8 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bo
 private lemma continuous_sphere_twoPoint_diff [NormedSpace ℝ E] {g : E → ℝ} (hg : Continuous g)
     (ε : ℝ) (x : E) :
     Continuous (fun u : sphere (0 : E) 1 ↦ g (x + ε • (u : E)) - g (x - ε • (u : E))) :=
-  (hg.comp (continuous_const.add (continuous_const.smul continuous_subtype_val))).sub
-    (hg.comp (continuous_const.sub (continuous_const.smul continuous_subtype_val)))
+  (hg.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal))).sub
+    (hg.comp (continuous_const.sub (continuous_const.smul continuous_subtypeVal)))
 
 private lemma memLp_two_sphere_of_continuous {Y : Type*} [NormedAddCommGroup Y]
     {f : sphere (0 : E) 1 → Y} (hf : Continuous f) :
@@ -114,11 +114,11 @@ theorem integral_onePointEstimator_eq_gradient_ballSmoothedFun (h1 : 1 ≤ finra
   let hPlus : sphere (0 : E) 1 → E := fun u ↦ (d / (2 * ε) * g (x + ε • (u : E))) • (u : E)
   let hMinus : sphere (0 : E) 1 → E := fun u ↦ (d / (2 * ε) * g (x - ε • (u : E))) • (u : E)
   have hPlus_cont : Continuous hPlus := (continuous_const.mul (hg.continuous.comp
-    (continuous_const.add (continuous_const.smul continuous_subtype_val)))).smul
-    continuous_subtype_val
+    (continuous_const.add (continuous_const.smul continuous_subtypeVal)))).smul
+    continuous_subtypeVal
   have hMinus_cont : Continuous hMinus := (continuous_const.mul (hg.continuous.comp
-    (continuous_const.sub (continuous_const.smul continuous_subtype_val)))).smul
-    continuous_subtype_val
+    (continuous_const.sub (continuous_const.smul continuous_subtypeVal)))).smul
+    continuous_subtypeVal
   have hanti : ∫ u : sphere (0 : E) 1, hMinus u ∂μS = -∫ u : sphere (0 : E) 1, hPlus u ∂μS := by
     let f : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
     let φ : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map f fun u hu ↦ by simpa using hu
@@ -250,11 +250,11 @@ theorem sphereDualNormFourthMoment_le_of_bound (e : E ≃L[ℝ] F) {B : ℝ} (hB
     sphereDualNormFourthMoment e ≤ B ^ 2 := by
   rw [sphereDualNormFourthMoment_def]
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _; simp [hzero, sq_nonneg B]
+  · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _; simp [sq_nonneg B]
   · have hle : ∫ u : sphere (0 : E) 1, ‖dualOfInner e (u : E)‖ ^ 4 ∂uniformSphereMeasure E ≤
         B ^ 4 :=
       (integral_mono (integrable_sphere_of_continuous
-        ((((continuous_dualOfInner e).comp continuous_subtype_val).norm).pow 4))
+        ((((continuous_dualOfInner e).comp continuous_subtypeVal).norm).pow 4))
         (integrable_const _) fun u ↦ pow_le_pow_left₀ (norm_nonneg _) (hbound u) 4).trans_eq
         (by simp)
     exact (Real.rpow_le_rpow (z := (1 : ℝ) / 2) (integral_nonneg fun _ ↦ by positivity) hle
@@ -488,7 +488,7 @@ theorem integral_homog_twoPointEstimator_sq_le (h1 : 1 ≤ finrank ℝ E)
       (Eventually.of_forall fun _ ↦ sq_nonneg _ : (0 : sphere (0 : E) 1 → ℝ) ≤ᵐ[μS] f)
       (Eventually.of_forall fun _ ↦ sq_nonneg _ : (0 : sphere (0 : E) 1 → ℝ) ≤ᵐ[μS] h)
       (memLp_two_sphere_of_continuous ((continuous_sphere_twoPoint_diff hg.continuous ε x).pow 2))
-      (memLp_two_sphere_of_continuous ((hp_cont.comp continuous_subtype_val).pow 2))
+      (memLp_two_sphere_of_continuous ((hp_cont.comp continuous_subtypeVal).pow 2))
     rwa [show (fun u : sphere (0 : E) 1 ↦ f u ^ (2 : ℝ)) =
           fun u : sphere (0 : E) 1 ↦ (g (x + ε • (u : E)) - g (x - ε • (u : E))) ^ 4 by
           ext u; dsimp [f]; rw [Real.rpow_two, ← pow_mul],
@@ -564,7 +564,7 @@ theorem integral_norm_dualOfInner_twoPointEstimator_sq_le_of_bound {F : Type*}
           ((g (x + ε • (u : E)) - g (x - ε • (u : E))) • (u : E)) from
         funext fun u ↦ twoPointEstimator_def g ε x (u : E)]
     exact continuous_const.smul ((continuous_sphere_twoPoint_diff hg.continuous ε x).smul
-      continuous_subtype_val)
+      continuous_subtypeVal)
   calc ∫ u : sphere (0 : E) 1, ‖dualOfInner e (twoPointEstimator g ε x (u : E))‖ ^ 2
           ∂uniformSphereMeasure E
       ≤ B ^ 2 * ∫ u : sphere (0 : E) 1, ‖twoPointEstimator g ε x (u : E)‖ ^ 2

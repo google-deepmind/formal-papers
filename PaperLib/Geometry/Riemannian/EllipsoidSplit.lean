@@ -7,6 +7,12 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 # Biaxial Ellipsoid Dihedral Symmetry, Variational Inertia Splitting, and Pair Degeneracy
 `O(2)` isometries of `Ellipsoid hA hA hB`, Courant–Fischer threshold and orthogonal additivity for
 `LinearMap.BilinForm.negInertiaIndex`, and discrete `D_{2 L + 1}` pairing of eigenvalues.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 public section
 noncomputable section
@@ -355,10 +361,10 @@ private theorem exists_nonneg_codim {q : BilinForm ℝ X} (V₀ : Submodule ℝ 
   have hBdd₀ := q.negDefDims_bddAbove_of_finite V₀
   obtain ⟨N, hNV₀, hNFin, hNNeg, hNDim⟩ := Nat.sSup_mem (q.negDefDims_nonempty V₀) hBdd₀
   let bN := Module.finBasis ℝ N
-  let Φ : V₀ →ₗ[ℝ] (Fin (Module.finrank ℝ N) → ℝ) := LinearMap.pi fun i ↦ (q (bN i).1 + q.flip (bN
-    i).1).domRestrict V₀
+  let Φ : V₀ →ₗ[ℝ] (Fin (Module.finrank ℝ N) → ℝ) := LinearMap.pi fun i ↦ (q (bN i).val + q.flip (bN
+    i).val).domRestrict V₀
   let P : Submodule ℝ X := (LinearMap.ker Φ).map V₀.subtype
-  have hPV₀ : P ≤ V₀ := fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.2
+  have hPV₀ : P ≤ V₀ := fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.property
   let eKP : LinearMap.ker Φ ≃ₗ[ℝ] P := Submodule.equivMapOfInjective V₀.subtype
     Subtype.coe_injective (LinearMap.ker Φ)
   have horth_N : ∀ p ∈ P, ∀ n ∈ N, q n p + q p n = 0 := by
@@ -369,7 +375,7 @@ private theorem exists_nonneg_codim {q : BilinForm ℝ X} (V₀ : Submodule ℝ 
     change (q.flip (V₀.subtype v) + q (V₀.subtype v)) n = 0
     rw [hrep, map_sum]
     exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [map_smul, smul_eq_mul, show (q.flip (V₀.subtype v) + q (V₀.subtype v)) (bN i).1 = 0 from
+      rw [map_smul, smul_eq_mul, show (q.flip (V₀.subtype v) + q (V₀.subtype v)) (bN i).val = 0 from
         congr_fun (LinearMap.mem_ker.mp hvK) i, mul_zero]
   refine ⟨P, hPV₀, Module.Finite.equiv eKP, fun p hpP ↦ ?_, by
     have ⟨hrn, hran, hKP⟩ := (⟨LinearMap.finrank_range_add_finrank_ker Φ, Submodule.finrank_le
@@ -412,7 +418,7 @@ private theorem finrank_le_add_idx {q : BilinForm ℝ X} {Y Z W : Submodule ℝ 
     (hW : W ≤ Y ⊔ Z) [Module.Finite ℝ W] (hNeg : q.IsNegDefOn W) : Module.finrank ℝ W ≤
     q.negInertiaIndex Y + q.negInertiaIndex Z := by
   let bW := Module.finBasis ℝ W
-  choose y_fn hy_mem z_fn hz_mem hyz_eq using fun i ↦ Submodule.mem_sup.mp (hW (bW i).2)
+  choose y_fn hy_mem z_fn hz_mem hyz_eq using fun i ↦ Submodule.mem_sup.mp (hW (bW i).property)
   let Y₀ : Submodule ℝ X := Submodule.span ℝ (Set.range y_fn)
   let Z₀ : Submodule ℝ X := Submodule.span ℝ (Set.range z_fn)
   have ⟨hY₀Y, hZ₀Z⟩ : Y₀ ≤ Y ∧ Z₀ ≤ Z := ⟨Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ hy_mem i,
@@ -648,14 +654,14 @@ def biaxialAxisymSubmodule {A B : ℝ} (hA : 0 < A) (hB : 0 < B) (L : ℕ) : Sub
 def biaxialAvgProj {A B : ℝ} (hA : 0 < A) (hB : 0 < B) (L : ℕ) : Module.End ℝ (ContMDiffMap (𝓡 2)
     𝓘(ℝ, ℝ) (Ellipsoid hA hA hB) ℝ ∞) := (((2 * L + 1 : ℕ) : ℝ))⁻¹ • ∑ r : Fin (2 * L + 1),
     ((smoothMapIsometryEquiv (biaxialRotIso hA hB (2 * Real.pi / ((2 * L + 1 : ℕ) :
-    ℝ)))).toLinearMap ^ r.1)
+    ℝ)))).toLinearMap ^ r.val)
 
 /-- Discrete `k`-th Fourier cosine projection `(2 / (2 L + 1)) • ∑ r, cos(k r ζ) • T ^ r.1`. -/
 def biaxialModeProj {A B : ℝ} (hA : 0 < A) (hB : 0 < B) (L k : ℕ) : Module.End ℝ (ContMDiffMap (𝓡 2)
     𝓘(ℝ, ℝ) (Ellipsoid hA hA hB) ℝ ∞) := (2 / ((2 * L + 1 : ℕ) : ℝ)) • ∑ r : Fin (2 * L + 1),
-    Real.cos ((k : ℝ) * (r.1 : ℝ) * (2 * Real.pi / ((2 * L + 1 : ℕ) : ℝ))) •
+    Real.cos ((k : ℝ) * (r.val : ℝ) * (2 * Real.pi / ((2 * L + 1 : ℕ) : ℝ))) •
     ((smoothMapIsometryEquiv (biaxialRotIso hA hB (2 * Real.pi / ((2 * L + 1 : ℕ) :
-    ℝ)))).toLinearMap ^ r.1)
+    ℝ)))).toLinearMap ^ r.val)
 
 /-- Normalized discrete skew-rotation operator `S_k := (2 sin(k ζ))⁻¹ • (T - T⁻¹)`. -/
 def biaxialSkewMap {A B : ℝ} (hA : 0 < A) (hB : 0 < B) (L k : ℕ) : Module.End ℝ (ContMDiffMap (𝓡 2)
@@ -1065,32 +1071,35 @@ private theorem skew_mem_range {A B : ℝ} {hA : 0 < A} {hB : 0 < B} (L k : ℕ)
 /-- Linear equivalence `biaxialCosMode hA hB L k ≃ₗ[ℝ] biaxialSinMode hA hB L k` (`1 ≤ k ≤ L`). -/
 def biaxialModeEquiv {A B : ℝ} (hA : 0 < A) (hB : 0 < B) {L k : ℕ} (hk1 : 1 ≤ k) (hkL : k ≤ L) :
     biaxialCosMode hA hB L k ≃ₗ[ℝ] biaxialSinMode hA hB L k where
-  toFun f := ⟨biaxialSkewMap hA hB L k f.1, skew_mem_range L k f.2.1,
-    (biaxialSkewMap_identities hA hB hk1 hkL f.2.1 f.1).2.2.trans
-      (congrArg (-biaxialSkewMap hA hB L k ·) f.2.2)⟩
-  invFun g := ⟨-biaxialSkewMap hA hB L k g.1, Submodule.neg_mem _ (skew_mem_range L k g.2.1), by
-    change smoothMapIsometryEquiv (biaxialReflIso hA hB) (-biaxialSkewMap hA hB L k g.1) = _
-    rw [map_neg, (biaxialSkewMap_identities hA hB hk1 hkL g.2.1 g.1).2.2, neg_neg]
-    exact (congrArg (biaxialSkewMap hA hB L k) g.2.2).trans (map_neg _ _)⟩
-  left_inv f := Subtype.ext <| (congrArg (-·) (biaxialSkewMap_identities hA hB hk1 hkL f.2.1
-    0).2.1).trans (neg_neg f.1)
+  toFun f := ⟨biaxialSkewMap hA hB L k f.val, skew_mem_range L k f.property.1,
+    (biaxialSkewMap_identities hA hB hk1 hkL f.property.1 f.val).2.2.trans
+      (congrArg (-biaxialSkewMap hA hB L k ·) f.property.2)⟩
+  invFun g := ⟨-biaxialSkewMap hA hB L k g.val, Submodule.neg_mem _
+      (skew_mem_range L k g.property.1), by
+    change smoothMapIsometryEquiv (biaxialReflIso hA hB) (-biaxialSkewMap hA hB L k g.val) = _
+    rw [map_neg, (biaxialSkewMap_identities hA hB hk1 hkL g.property.1 g.val).2.2, neg_neg]
+    exact (congrArg (biaxialSkewMap hA hB L k) g.property.2).trans (map_neg _ _)⟩
+  left_inv f := Subtype.ext <| (congrArg (-·) (biaxialSkewMap_identities hA hB hk1 hkL f.property.1
+    0).2.1).trans (neg_neg f.val)
   right_inv g := Subtype.ext <| ((map_neg _ _).trans (congrArg (-·) (biaxialSkewMap_identities hA hB
-    hk1 hkL g.2.1 0).2.1)).trans (neg_neg g.1)
-  map_add' f₁ f₂ := Subtype.ext (map_add (biaxialSkewMap hA hB L k) f₁.1 f₂.1)
-  map_smul' c f := Subtype.ext (map_smul (biaxialSkewMap hA hB L k) c f.1)
+    hk1 hkL g.property.1 0).2.1)).trans (neg_neg g.val)
+  map_add' f₁ f₂ := Subtype.ext (map_add (biaxialSkewMap hA hB L k) f₁.val f₂.val)
+  map_smul' c f := Subtype.ext (map_smul (biaxialSkewMap hA hB L k) c f.val)
 
 private theorem negDefDims_subset_of_equiv {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {q : BilinForm
-    ℝ Y} {U₁ U₂ : Submodule ℝ Y} (e : U₁ ≃ₗ[ℝ] U₂) (hq : ∀ x : U₁, q (e x).1 (e x).1 = q x.1 x.1) :
+    ℝ Y} {U₁ U₂ : Submodule ℝ Y} (e : U₁ ≃ₗ[ℝ] U₂) (hq : ∀ x : U₁, q (e x).val (e x).val =
+        q x.val x.val) :
     q.negDefDims U₁ ⊆ q.negDefDims U₂ := by
   rintro d ⟨W, hWU₁, hFin, hNeg, rfl⟩
   let f : W →ₗ[ℝ] Y := U₂.subtype.comp (e.toLinearMap.comp (Submodule.inclusion hWU₁))
   let eW : W ≃ₗ[ℝ] LinearMap.range f := LinearEquiv.ofInjective f (Subtype.coe_injective.comp
     (e.injective.comp (Submodule.inclusion_injective hWU₁)))
-  refine ⟨LinearMap.range f, fun _ ⟨w, hw⟩ ↦ hw ▸ (e ⟨w.1, hWU₁ w.2⟩).2, Module.Finite.equiv eW, fun
+  refine ⟨LinearMap.range f, fun _ ⟨w, hw⟩ ↦ hw ▸
+      (e ⟨w.val, hWU₁ w.property⟩).property, Module.Finite.equiv eW, fun
     _ ⟨w, hw⟩ hfw ↦ ?_, eW.symm.finrank_eq⟩
   subst hw
-  change q (e ⟨w.1, hWU₁ w.2⟩).1 (e ⟨w.1, hWU₁ w.2⟩).1 < 0
-  exact (hq _).trans_lt (hNeg w.1 w.2 fun h0 ↦ hfw (by
+  change q (e ⟨w.val, hWU₁ w.property⟩).val (e ⟨w.val, hWU₁ w.property⟩).val < 0
+  exact (hq _).trans_lt (hNeg w.val w.property fun h0 ↦ hfw (by
     rw [show w = 0 from Subtype.ext h0, map_zero]))
 
 private theorem ortho_range_of_comp_zero {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {q : BilinForm ℝ
@@ -1152,8 +1161,8 @@ theorem exists_negInertiaIndex_biaxial_even_jump {A B : ℝ} (hA : 0 < A) (hB : 
         smul_eq_mul, (closedForms_biaxialReflIso hA hB u v).1,
         (closedForms_biaxialReflIso hA hB u v).2]
     let eMode := biaxialModeEquiv hA hB hk1 hkL
-    have he_q (x : biaxialCosMode hA hB L k) : q (eMode x).1 (eMode x).1 = q x.1 x.1 :=
-      bilin_skew_mem_range hk1 hkL hq_rot x.2.1
+    have he_q (x : biaxialCosMode hA hB L k) : q (eMode x).val (eMode x).val = q x.val x.val :=
+      bilin_skew_mem_range hk1 hkL hq_rot x.property.1
     have hEq_eo : q.negInertiaIndex (biaxialCosMode hA hB L k) = q.negInertiaIndex (biaxialSinMode
       hA hB L k) := by
       rw [BilinForm.negInertiaIndex_def, BilinForm.negInertiaIndex_def, Set.Subset.antisymm
@@ -1172,15 +1181,16 @@ theorem exists_negInertiaIndex_biaxial_even_jump {A B : ℝ} (hA : 0 < A) (hB : 
   exact congrArg (_ + ·) (Finset.sum_congr rfl hEach_double)
 
 private theorem poly_coeff_zero_of_vanish_Ioo {n : ℕ} {c : Fin n → ℝ} (hvan : ∀ s : ℝ, 0 < s → s < 1
-    → ∑ j : Fin n, c j * s ^ j.1 = 0) (j : Fin n) : c j = 0 := by
-  let p : Polynomial ℝ := ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ i.1
-  have hev (s : ℝ) (S : Finset (Fin n)) : (∑ i ∈ S, Polynomial.C (c i) * Polynomial.X ^ i.1).eval s
-    = ∑ i ∈ S, c i * s ^ i.1 :=
+    → ∑ j : Fin n, c j * s ^ j.val = 0) (j : Fin n) : c j = 0 := by
+  let p : Polynomial ℝ := ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ i.val
+  have hev (s : ℝ) (S : Finset (Fin n)) : (∑ i ∈ S, Polynomial.C
+      (c i) * Polynomial.X ^ i.val).eval s
+    = ∑ i ∈ S, c i * s ^ i.val :=
     Finset.induction_on S (by simp) fun i S hi ih ↦ by simp [Finset.sum_insert hi, ih]
   have hp0 : p = 0 := p.eq_zero_of_infinite_isRoot <| Set.Infinite.mono (fun s hs ↦ (hev s
     Finset.univ).trans (hvan s (Set.mem_Ioo.mp hs).1 (Set.mem_Ioo.mp hs).2)) (Set.Ioo_infinite
     (zero_lt_one : (0 : ℝ) < 1))
-  simpa [p, Fin.val_inj] using congrArg (fun q : Polynomial ℝ ↦ q.coeff j.1) hp0
+  simpa [p, Fin.val_inj] using congrArg (fun q : Polynomial ℝ ↦ q.coeff j.val) hp0
 
 /-- Every smooth ellipsoid `Ellipsoid hA hB hC` has a nonempty `k`-th smooth Courant–Fischer set. -/
 theorem nonempty_courantFischerSet_ellipsoid {A B C : ℝ} (hA : 0 < A) (hB : 0 < B) (hC : 0 < C) (k :
@@ -1191,7 +1201,7 @@ theorem nonempty_courantFischerSet_ellipsoid {A B C : ℝ} (hA : 0 < A) (hB : 0 
     ℝ).contDiff.comp_contMDiff (contMDiff_coe_sphere.comp WithMetric.contMDiff_ofWithMetric)).congr
     fun _ ↦ rfl⟩
   let g (j : Fin (k + 1)) : ContMDiffMap (𝓡 2) 𝓘(ℝ, ℝ) (Ellipsoid hA hB hC) ℝ ∞ := ⟨fun p ↦ (zSmooth
-    p) ^ j.1, zSmooth.contMDiff.pow j.1⟩
+    p) ^ j.val, zSmooth.contMDiff.pow j.val⟩
   have hli : LinearIndependent ℝ g := Fintype.linearIndependent_iff.mpr fun c hc ↦
     poly_coeff_zero_of_vanish_Ioo fun s hs0 hs1 ↦ by
       let u_s : UnitSphereTwo := ⟨WithLp.toLp 2 fun
@@ -1204,10 +1214,10 @@ theorem nonempty_courantFischerSet_ellipsoid {A B C : ℝ} (hA : 0 < A) (hB : 0 
       let p_s := WithMetric.toWithMetric (ellipsoidMetric hA hB hC) u_s
       have hp_z : zSmooth p_s = s := congrArg (fun u : UnitSphereTwo ↦ (u : EllipsoidAmbient) 2)
         (WithMetric.ofWithMetric_toWithMetric (ellipsoidMetric hA hB hC) u_s)
-      have heval (S : Finset (Fin (k + 1))) : (∑ j ∈ S, c j • g j) p_s = ∑ j ∈ S, c j * s ^ j.1 :=
+      have heval (S : Finset (Fin (k + 1))) : (∑ j ∈ S, c j • g j) p_s = ∑ j ∈ S, c j * s ^ j.val :=
         Finset.induction_on S rfl fun j S hj ih ↦ by
           rw [Finset.sum_insert hj, Finset.sum_insert hj]
-          exact congrArg₂ (· + ·) (congrArg (c j * ·) (congrArg (· ^ j.1) hp_z)) ih
+          exact congrArg₂ (· + ·) (congrArg (c j * ·) (congrArg (· ^ j.val) hp_z)) ih
       exact (heval Finset.univ).symm.trans (DFunLike.congr_fun hc p_s)
   exact ⟨_, Submodule.span ℝ (Set.range g), ⟨le_top, Module.Finite.span_of_finite ℝ
     (Set.finite_range g), by rw [finrank_span_eq_card hli, Fintype.card_fin]⟩, rfl⟩
@@ -1278,7 +1288,7 @@ theorem laplaceEigenvalue_biaxial_pair_eq {A B : ℝ} (hA : 0 < A) (hB : 0 < B) 
 theorem biaxialRotIso_ofWithMetric_and_mem {A B : ℝ} (hA : 0 < A) (hB : 0 < B) (θ : ℝ)
     (p : Ellipsoid hA hA hB) (L : ℕ)
     (f : ContMDiffMap (𝓡 2) 𝓘(ℝ, ℝ) (Ellipsoid hA hA hB) ℝ ∞) :
-    ((biaxialRotIso hA hB θ p).ofWithMetric : EllipsoidAmbient) = xyRotIso θ p.ofWithMetric.1 ∧
+    ((biaxialRotIso hA hB θ p).ofWithMetric : EllipsoidAmbient) = xyRotIso θ p.ofWithMetric.val ∧
       (f ∈ biaxialAxisymSubmodule hA hB L ↔
         smoothMapIsometryEquiv (biaxialRotIso hA hB (2 * Real.pi / ((2 * L + 1 : ℕ) : ℝ))) f =
           f) :=
@@ -1356,11 +1366,11 @@ theorem oblate_dihedral_producer_identities (p : Ellipsoid two_pos two_pos one_p
 /-- Concrete partition-of-unity, range, and Dirichlet-preservation identities on `E_{2, 2, 1}`. -/
 theorem oblate_mode_producer_identities (f : oblateCosMode) : oblateAvgProj + oblateModeProj =
     LinearMap.id ∧ LinearMap.range oblateAvgProj = oblateAxisymSubmodule ∧ closedDirichletBilinForm
-    (𝓡 2) (Ellipsoid two_pos two_pos one_pos) (oblateSkewMap f.1) (oblateModeEquiv f).1 =
-    closedDirichletBilinForm (𝓡 2) (Ellipsoid two_pos two_pos one_pos) f.1 f.1 :=
+    (𝓡 2) (Ellipsoid two_pos two_pos one_pos) (oblateSkewMap f.val) (oblateModeEquiv f).val =
+    closedDirichletBilinForm (𝓡 2) (Ellipsoid two_pos two_pos one_pos) f.val f.val :=
   ⟨by simpa [oblateAvgProj, oblateModeProj] using
       (biaxialAvgProj_range_and_sum two_pos one_pos 1).2,
     (biaxialAvgProj_range_and_sum two_pos one_pos 1).1,
-    (closedForms_biaxialSkewMap_mem_range two_pos one_pos le_rfl le_rfl f.2.1).2⟩
+    (closedForms_biaxialSkewMap_mem_range two_pos one_pos le_rfl le_rfl f.property.1).2⟩
 end TauCeti.Manifold
 end

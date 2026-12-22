@@ -333,7 +333,7 @@ private theorem tendsto_starProjection_of_forall_inner_tendsto
       exact ⟨c * L, by simpa only [inner_smul_right] using hL.const_mul c⟩
   let S := spanPrefix D K
   let b := stdOrthonormalBasis ℝ S
-  choose L hL using fun i ↦ hspan (b i : H) (b i).2
+  choose L hL using fun i ↦ hspan (b i : H) (b i).property
   refine ⟨∑ i, L i • (b i : H), ?_⟩
   have hsum : ∀ m, S.starProjection (y m) = ∑ i, ⟪y m, (b i : H)⟫_ℝ • (b i : H) := fun m ↦ by
     have hcoe := congrArg (fun v : S ↦ (v : H)) (b.sum_repr' (S.orthogonalProjectionOnto (y m)))
@@ -342,7 +342,7 @@ private theorem tendsto_starProjection_of_forall_inner_tendsto
     rw [← hcoe]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
-    have horth := S.starProjection_inner_eq_zero (y m) (b i : H) (b i).2
+    have horth := S.starProjection_inner_eq_zero (y m) (b i : H) (b i).property
     have heq : ⟪S.starProjection (y m), (b i : H)⟫_ℝ = ⟪y m, (b i : H)⟫_ℝ := by
       linarith [inner_sub_left (𝕜 := ℝ) (y m) (S.starProjection (y m)) (b i : H)]
     change ⟪(b i : H), S.starProjection (y m)⟫_ℝ = ⟪y m, (b i : H)⟫_ℝ
@@ -542,7 +542,8 @@ private theorem continuous_gradient_of_contDiff_infty {N : ℕ}
 private theorem monomial_subalgebra_dense {N : ℕ} {K : Set (EuclideanSpace ℝ (Fin N))}
     [CompactSpace K] {e : ℕ → Fin N → ℕ} (he_surj : Function.Surjective e) :
     let ψK : ℕ → C(K, ℝ) := fun k ↦
-      ⟨fun x ↦ monomial (e k) x.1, (contDiff_monomial (e k)).continuous.comp continuous_subtype_val⟩
+      ⟨fun x ↦ monomial (e k) x.val, (contDiff_monomial
+          (e k)).continuous.comp continuous_subtypeVal⟩
     (Submodule.span ℝ (Set.range ψK)).topologicalClosure = ⊤ := by
   intro ψK
   let S : Submodule ℝ C(K, ℝ) := Submodule.span ℝ (Set.range ψK)
@@ -578,12 +579,12 @@ private theorem monomial_subalgebra_dense {N : ℕ} {K : Set (EuclideanSpace ℝ
         rw [Algebra.algebraMap_eq_smul_one]; exact S.smul_mem r hone }
   have hsep : A.SeparatesPoints := by
     intro x y hxy
-    have hex : ∃ i : Fin N, x.1 i ≠ y.1 i := by
+    have hex : ∃ i : Fin N, x.val i ≠ y.val i := by
       by_contra h; push Not at h; exact Subtype.coe_ne_coe.mpr hxy (PiLp.ext h)
     obtain ⟨i, hi⟩ := hex
     obtain ⟨k, hk⟩ := he_surj (Pi.single i 1)
     refine ⟨⇑(ψK k), ⟨ψK k, Submodule.subset_span ⟨k, rfl⟩, rfl⟩, ?_⟩
-    have heval : ∀ z : K, ψK k z = z.1 i := fun z ↦ by simp [ψK, monomial, hk, Pi.single_apply]
+    have heval : ∀ z : K, ψK k z = z.val i := fun z ↦ by simp [ψK, monomial, hk, Pi.single_apply]
     rw [heval x, heval y]; exact hi
   have hA := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep
   refine Submodule.eq_top_iff'.mpr fun f ↦ ?_
@@ -633,7 +634,7 @@ theorem exists_countable_smooth_dense_L2 {N : ℕ} {Ω : Set (EuclideanSpace ℝ
   refine ⟨ψ, hψ_Lp, hψ_smooth, fun k ↦ by
     obtain ⟨C, hC⟩ := hψ_bdd_cl k; exact ⟨C, fun x hx ↦ hC x (subset_closure hx)⟩, ?_⟩
   let ψK : ℕ → C(closure Ω, ℝ) := fun k ↦
-    ⟨fun x ↦ ψ k x.1, (hψ_smooth k).continuous.comp continuous_subtype_val⟩
+    ⟨fun x ↦ ψ k x.val, (hψ_smooth k).continuous.comp continuous_subtypeVal⟩
   let M : Submodule ℝ (Lp ℝ 2 (volume.restrict Ω)) :=
     Submodule.span ℝ (Set.range fun k ↦ (hψ_Lp k).toLp (ψ k))
   have hlift : ∀ q ∈ Submodule.span ℝ (Set.range ψK), ∃ p ∈ M,
@@ -665,7 +666,7 @@ theorem exists_countable_smooth_dense_L2 {N : ℕ} {Ω : Set (EuclideanSpace ℝ
   obtain ⟨g, -, hfg, hg_cont, hg_mem⟩ :=
     (Lp.memLp f).exists_hasCompactSupport_eLpNorm_sub_le (by norm_num : (2 : ℝ≥0∞) ≠ ∞)
       (ENNReal.ofReal_pos.mpr (by positivity : 0 < ε / 2)).ne'
-  let gK : C(closure Ω, ℝ) := ⟨fun x ↦ g x.1, hg_cont.comp continuous_subtype_val⟩
+  let gK : C(closure Ω, ℝ) := ⟨fun x ↦ g x.val, hg_cont.comp continuous_subtypeVal⟩
   let R : ℝ := ((volume Ω).toReal ^ (1 / 2 : ℝ)) + 1
   have hR_pos : 0 < R := by positivity
   have hgK_cl : gK ∈ closure (Submodule.span ℝ (Set.range ψK) : Set C(closure Ω, ℝ)) := by

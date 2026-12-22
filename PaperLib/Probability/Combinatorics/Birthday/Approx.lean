@@ -62,6 +62,11 @@ probability is $N^{\underline{n}} / N^n = \prod_{k=0}^{n-1} (1 - k / N)$. We est
   `PaperLib.ProbabilityTheory.fixedTargetMatch_lt_half_of_lt_half_mul`:
   Poisson threshold inversion, $\Theta(\sqrt{N})$ collision threshold, and $\Theta(N)$ fixed-target
   threshold.
+
+## References
+
+* Chijul B. Tripathy, *The Strong Birthday Problem Revisited*, arXiv:2510.26056 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -757,7 +762,7 @@ theorem fixedTargetNoMatch_le_exp (m : ℕ) {N : ℕ} (hN : 0 < N) :
   calc
     (((N - 1 : ℕ) : ℝ) / (N : ℝ)) ^ m
         ≤ (Real.exp (-(1 / (N : ℝ)))) ^ m := pow_le_pow_left₀ hbase_nonneg hstep m
-    _ = Real.exp ((m : ℝ) * (-(1 / (N : ℝ)))) := (Real.exp_nat_mul _ m).symm
+    _ = Real.exp ((m : ℝ) * (-(1 / (N : ℝ)))) := (Real.exp_natCast_mul m _).symm
     _ = Real.exp (-(m : ℝ) / (N : ℝ)) := by congr 1; ring
 
 /-- Linear upper threshold for matching a fixed target element: if `N * log 2 ≤ m`, then the

@@ -2,7 +2,11 @@ module
 
 public import PaperLib.GroupTheory.FiniteSimpleGroup.DirectPowerMaximal
 
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Product Bases, Difference Bases, and Subset Decomposition Numbers of Groups
@@ -35,6 +39,11 @@ sizes, and Kozma–Lev's asymmetric decomposition induction under standard Lean 
   `Group.satisfiesAsymmetricDecomposition_alternatingGroup_fin_five`:
   exact sharpness $d(\mathbb{Z}/3\mathbb{Z}) = 4 = (4/\sqrt{3})\sqrt{3}$ and verification on $A_5$
   under standard Lean axioms.
+
+## References
+
+* Chuck Akemann, *Thick Difference Sets of Haar Null Compact Sets in Locally Compact Groups*,
+  arXiv:2603.27479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -718,7 +727,7 @@ theorem exists_isSubsetFactorization_of_subgroup_le {G : Type*} [Group G] [Finit
     have hmem : (sec q)⁻¹ * g⁻¹ ∈ H := QuotientGroup.eq.mp (Quotient.out_eq q)
     let h_el : H := ⟨g * sec q, by simpa [mul_assoc] using H.inv_mem hmem⟩
     obtain ⟨a₀, ha₀, b₀, hb₀, hab₀⟩ := isSubsetFactorization_iff_forall.mp hAB₀ h_el
-    refine ⟨a₀.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a₀, ha₀, rfl⟩), b₀.1 * (sec q)⁻¹,
+    refine ⟨a₀.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a₀, ha₀, rfl⟩), b₀.val * (sec q)⁻¹,
       Finset.mem_coe.mpr (Finset.mul_mem_mul (Finset.mem_map.mpr ⟨b₀, hb₀, rfl⟩)
         (Finset.mem_image.mpr ⟨q, Finset.mem_univ q, rfl⟩)), ?_⟩
     have hval : (a₀ : G) * b₀ = g * sec q := congrArg Subtype.val hab₀
@@ -835,7 +844,7 @@ theorem satisfiesAsymmetricDecomposition_of_normal_and_quotient {G : Type*} [Gro
     · let φ : N × {q : G ⧸ N // q ∈ AQ} ≃ {g : G // g ∈ A} :=
         { toFun := fun ⟨n, ⟨q, hq⟩⟩ ↦ ⟨(n : G) * sec q, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             by
-              have hker : π (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.2
+              have hker : π (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.property
               rw [map_mul, hker, one_mul, hsec q]; exact hq⟩⟩
           invFun := fun ⟨g, hg⟩ ↦
             ⟨⟨g * (sec (π g))⁻¹, (QuotientGroup.eq_one_iff (g * (sec (π g))⁻¹)).mp <| by
@@ -843,7 +852,7 @@ theorem satisfiesAsymmetricDecomposition_of_normal_and_quotient {G : Type*} [Gro
               rw [map_mul, map_inv, hsec (π g), mul_inv_cancel]⟩,
              ⟨π g, (Finset.mem_filter.mp hg).2⟩⟩
           left_inv := fun ⟨n, ⟨q, hq⟩⟩ ↦ by
-            have hker : π (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.2
+            have hker : π (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.property
             have hπ : π ((n : G) * sec q) = q := by rw [map_mul, hker, one_mul, hsec q]
             exact Prod.ext (Subtype.ext (by
               change ((n : G) * sec q) * (sec (π ((n : G) * sec q)))⁻¹ = n

@@ -199,7 +199,7 @@ theorem finiteMinSol_kruzkov_entropy_ineq {n : ℕ} {f : ℝ → ℝ}
           rw [abs_of_neg (sub_neg.mpr hs_lt), div_neg, div_self (sub_ne_zero.mpr hs_lt.ne)]
           ring
         rwa [hval] at hlim
-  have hts_ne : (tsupport φ).Nonempty := nonempty_iff_ne_empty.mpr hts_empty
+  have hts_ne : (tsupport φ).Nonempty := ne_empty_iff_nonempty.mp hts_empty
   obtain ⟨p_min, hp_min, hp_min_le⟩ := hts_comp.exists_isMinOn hts_ne continuous_fst.continuousOn
   obtain ⟨p_max, hp_max, hp_max_ge⟩ := hts_comp.exists_isMaxOn hts_ne continuous_fst.continuousOn
   obtain ⟨Rφ, hRφ⟩ := hts_comp.isBounded.subset_closedBall (0 : ℝ × ℝ)
@@ -624,7 +624,7 @@ theorem laxOleinikSol_kruzkov_entropy_ineq_of_deriv2_pos {f U₀ : ℝ → ℝ} 
     have hdx0 : ∀ p : ℝ × ℝ, deriv (fun w ↦ φ (p.1, w)) p.2 = 0 := fun p ↦ by
       simp [show (fun w ↦ φ (p.1, w)) = 0 from funext fun _ ↦ hφ0 _]
     simp [hdt0, hdx0]
-  have hts_ne : (tsupport φ).Nonempty := nonempty_iff_ne_empty.mpr hts_empty
+  have hts_ne : (tsupport φ).Nonempty := ne_empty_iff_nonempty.mp hts_empty
   obtain ⟨p_min, hp_min, hp_min_le⟩ := hts_comp.exists_isMinOn hts_ne continuous_fst.continuousOn
   obtain ⟨p_max, hp_max, hp_max_ge⟩ := hts_comp.exists_isMaxOn hts_ne continuous_fst.continuousOn
   obtain ⟨Rφ, hRφ⟩ := hts_comp.isBounded.subset_closedBall (0 : ℝ × ℝ)

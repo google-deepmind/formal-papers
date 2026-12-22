@@ -25,6 +25,11 @@ Ebenfelt's SOS Conjecture (Ebenfelt 2017) with explicit witnesses.
 * `MvPolynomial.EbenfeltSOSConjecture`, `MvPolynomial.ebenfeltSOSConjecture_witness_one`,
   `MvPolynomial.ebenfeltSOSConjecture_witness_normSqPoly_two`,
   `MvPolynomial.exists_hermitianPoly_not_isHermitianSOS`
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *On the rank of Hermitian polynomials and the SOS Conjecture*,
+  arXiv:2112.11655 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

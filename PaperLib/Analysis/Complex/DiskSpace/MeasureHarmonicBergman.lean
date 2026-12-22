@@ -62,6 +62,11 @@ point-evaluation functionals `evalCLM w z hz`, unique Riesz reproducing kernels
   `Complex.DiskMeasureHarmonicBergmanSpace.reproducingKernel_one_zero_apply`:
   compact point-evaluation bounds, Hilbert completeness, Riesz reproducing kernels, and origin
   kernel check for the constant unit weight.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

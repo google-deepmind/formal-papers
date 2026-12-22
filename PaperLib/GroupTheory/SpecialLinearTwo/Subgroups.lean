@@ -65,6 +65,11 @@ over fields $k$, together with Ribet's lemma for finite products of perfect grou
   `Matrix.SpecialLinearGroup.natCard_nonSplitCartanZMod`,
   `Matrix.SpecialLinearGroup.natCard_le_two_of_conj_borel_nonSplitCartanZMod`,
   `Matrix.SpecialLinearGroup.exists_proper_subgroup_no_bounded_index_conj_borel_over_base_field`.
+
+## References
+
+* Marco Barbieri, Pablo Spiga, *On the proportion of derangements and on suborbits in finite
+  transitive groups*, arXiv:2402.05089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,9 +210,9 @@ theorem not_isSimpleGroup_of_two_ne_zero {k : Type*} [Field k] [NeZero (2 : k)] 
       rw [htop]; trivial
     rcases mem_center_iff_eq_one_or_eq_neg_one.mp hmem with h1 | hneg
     · have h01 := congrArg (fun M : SL(2, k) ↦ (M : Matrix (Fin 2) (Fin 2) k) 0 1) h1
-      simp [transvection_coe] at h01
+      simp at h01
     · have h01 := congrArg (fun M : SL(2, k) ↦ (M : Matrix (Fin 2) (Fin 2) k) 0 1) hneg
-      simp [transvection_coe] at h01
+      simp at h01
   rcases hsimp.eq_bot_or_eq_top_of_normal (Subgroup.center SL(2, k)) with hbot | htop
   · exact hcent_ne_bot hbot
   · exact hcent_ne_top htop
@@ -250,8 +255,8 @@ private theorem eq_top_fin_of_surjective_pair_of_commutator_eq_top :
     ∀ (n : ℕ) {G : Fin n → Type*} [∀ i, Group (G i)]
       (_ : ∀ i, _root_.commutator (G i) = ⊤)
       {H : Subgroup (∀ i, G i)}
-      (_ : ∀ i, Function.Surjective fun x : H ↦ x.1 i)
-      (_ : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.1 i, x.1 j)),
+      (_ : ∀ i, Function.Surjective fun x : H ↦ x.val i)
+      (_ : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.val i, x.val j)),
       H = ⊤
   | 0, _, _, _, _, _, _ => by
     ext x; simp [Subsingleton.elim x 1]
@@ -354,8 +359,8 @@ theorem eq_top_of_surjective_pair_of_commutator_eq_top {ι : Type*} [Finite ι]
     {G : ι → Type*} [∀ i, Group (G i)]
     (hperf : ∀ i, _root_.commutator (G i) = ⊤)
     {H : Subgroup (∀ i, G i)}
-    (h1 : ∀ i, Function.Surjective fun x : H ↦ x.1 i)
-    (h2 : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.1 i, x.1 j)) :
+    (h1 : ∀ i, Function.Surjective fun x : H ↦ x.val i)
+    (h2 : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.val i, x.val j)) :
     H = ⊤ := by
   classical
   cases nonempty_fintype ι
@@ -389,7 +394,7 @@ theorem eq_top_of_surjective_pair_of_commutator_eq_top_of_nontrivial {ι : Type*
     [Nontrivial ι] {G : ι → Type*} [∀ i, Group (G i)]
     (hperf : ∀ i, _root_.commutator (G i) = ⊤)
     {H : Subgroup (∀ i, G i)}
-    (h2 : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.1 i, x.1 j)) :
+    (h2 : ∀ i j, i ≠ j → Function.Surjective fun x : H ↦ (x.val i, x.val j)) :
     H = ⊤ := by
   refine eq_top_of_surjective_pair_of_commutator_eq_top hperf (fun i y ↦ ?_) h2
   obtain ⟨j, hji⟩ := exists_ne i
@@ -473,7 +478,7 @@ theorem natCard_upperUnipotent (R : Type*) [CommRing R] :
   refine (Nat.card_congr (Equiv.ofBijective
     (fun x : R ↦ (⟨transvection (zero_ne_one' (Fin 2)) x, ⟨x, rfl⟩⟩ : upperUnipotent R))
     ⟨fun x y h ↦ ?_, fun ⟨_, x, rfl⟩ ↦ ⟨x, rfl⟩⟩)).symm
-  have h01 := congrArg (fun M : upperUnipotent R ↦ (M.1 : Matrix (Fin 2) (Fin 2) R) 0 1) h
+  have h01 := congrArg (fun M : upperUnipotent R ↦ (M.val : Matrix (Fin 2) (Fin 2) R) 0 1) h
   simpa [transvection_coe] using h01
 
 /-- `lowerUnipotent R` has the same cardinality as `R`. -/
@@ -482,7 +487,7 @@ theorem natCard_lowerUnipotent (R : Type*) [CommRing R] :
   refine (Nat.card_congr (Equiv.ofBijective
     (fun y : R ↦ (⟨transvection (one_ne_zero' (Fin 2)) y, ⟨y, rfl⟩⟩ : lowerUnipotent R))
     ⟨fun x y h ↦ ?_, fun ⟨_, y, rfl⟩ ↦ ⟨y, rfl⟩⟩)).symm
-  have h10 := congrArg (fun M : lowerUnipotent R ↦ (M.1 : Matrix (Fin 2) (Fin 2) R) 1 0) h
+  have h10 := congrArg (fun M : lowerUnipotent R ↦ (M.val : Matrix (Fin 2) (Fin 2) R) 1 0) h
   simpa [transvection_coe] using h10
 
 /-- `upperUnipotent R` and `lowerUnipotent R` intersect trivially. -/
@@ -631,7 +636,7 @@ theorem isParabolic_of_pow_char_pow_eq_one {k : Type*} [Field k] [NeZero (2 : k)
     exact hpow
   have hp_ne2 : p ≠ 2 := fun h ↦ by
     subst h; exact NeZero.ne (2 : k) (CharP.cast_eq_zero k 2)
-  have hodd : Odd (p ^ n) := (Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)).pow
+  have hodd : Odd (p ^ n) := (Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)).pow
   obtain ⟨M, hMg, hMp⟩ : ∃ M : SL(2, k), (M : PSL(2, k)) = M₀ ∧ M ^ (p ^ n) = 1 := by
     rcases hM0_pow with h1 | hneg
     · exact ⟨M₀, rfl, h1⟩
@@ -693,7 +698,7 @@ theorem exists_conj_eq_upperUnipotent_of_natCard {k : Type*} [Field k] [Finite k
   rw [natCard_upperUnipotent, ← hcard]
   have heq : Nat.card (P.map (MulAut.conj σ⁻¹).toMonoidHom) = Nat.card P :=
     Nat.card_congr (Equiv.ofBijective
-      (fun x : P ↦ (⟨(MulAut.conj σ⁻¹) x.1, Subgroup.mem_map_of_mem _ x.2⟩ :
+      (fun x : P ↦ (⟨(MulAut.conj σ⁻¹) x.val, Subgroup.mem_map_of_mem _ x.property⟩ :
         P.map (MulAut.conj σ⁻¹).toMonoidHom))
       ⟨fun _ _ h ↦ Subtype.ext ((MulAut.conj σ⁻¹).injective (congrArg Subtype.val h)),
        fun ⟨_, x, hx, h⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext h⟩⟩).symm
@@ -775,7 +780,7 @@ theorem natCard_nonSplitCartanZMod (p : ℕ) [hp : Fact p.Prime] (hp4 : p % 4 = 
   have h2ne : (2 : ZMod p) ≠ 0 := by
     intro h
     have hle := Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h))
-    have := hp.1.two_le; omega
+    have := hp.out.two_le; omega
   let toMat : Option (ZMod p) → nonSplitCartanZMod p
     | Option.none => ⟨-1, by simp⟩
     | Option.some t =>
@@ -783,9 +788,9 @@ theorem natCard_nonSplitCartanZMod (p : ℕ) [hp : Fact p.Prime] (hp4 : p % 4 = 
         have hd : t ^ 2 + 1 ≠ 0 := hno_sq t
         field_simp [hd]; ring)
   let fromMat : nonSplitCartanZMod p → Option (ZMod p) := fun M ↦
-    if (M.1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 = -1 then Option.none
-    else Option.some ((M.1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 1 0 *
-      ((M.1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 + 1)⁻¹)
+    if (M.val : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 = -1 then Option.none
+    else Option.some ((M.val : Matrix (Fin 2) (Fin 2) (ZMod p)) 1 0 *
+      ((M.val : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 + 1)⁻¹)
   have hleft : Function.LeftInverse fromMat toMat := by
     intro o
     cases o with
@@ -799,9 +804,9 @@ theorem natCard_nonSplitCartanZMod (p : ℕ) [hp : Fact p.Prime] (hp4 : p % 4 = 
         have h0 : (1 - t ^ 2) * (t ^ 2 + 1)⁻¹ + 1 = 0 := by linear_combination h
         rw [ha1] at h0
         exact mul_ne_zero h2ne (inv_ne_zero hd) h0
-      have h00 : ((toMat (Option.some t)).1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 =
+      have h00 : ((toMat (Option.some t)).val : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0 =
           (1 - t ^ 2) * (t ^ 2 + 1)⁻¹ := rfl
-      have h10 : ((toMat (Option.some t)).1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 1 0 =
+      have h10 : ((toMat (Option.some t)).val : Matrix (Fin 2) (Fin 2) (ZMod p)) 1 0 =
           2 * t * (t ^ 2 + 1)⁻¹ := rfl
       dsimp only [fromMat]
       rw [h00, h10, ite_eq_right_iff.mpr (fun h ↦ absurd h ha_ne), ha1]
@@ -855,7 +860,7 @@ cardinality at most `2`. -/
 theorem natCard_le_two_of_conj_borel_nonSplitCartanZMod {p : ℕ} [hp : Fact p.Prime]
     (hp4 : p % 4 = 3) {H' : Subgroup SL(2, ZMod p)} (hH' : H' ≤ nonSplitCartanZMod p)
     {P : GL (Fin 2) (ZMod p)}
-    (hconj : ∀ h ∈ H', ∃ b : TauCeti.SL2Borel (ZMod p), P * toGL h * P⁻¹ = toGL b.1) :
+    (hconj : ∀ h ∈ H', ∃ b : TauCeti.SL2Borel (ZMod p), P * toGL h * P⁻¹ = toGL b.val) :
     Nat.card H' ≤ 2 := by
   have hno_sq : ∀ x : ZMod p, x ^ 2 ≠ -1 := by
     intro x hx
@@ -870,10 +875,10 @@ theorem natCard_le_two_of_conj_borel_nonSplitCartanZMod {p : ℕ} [hp : Fact p.P
       have hd := h.det_coe
       rw [Matrix.det_fin_two, ← h0, h1] at hd
       linear_combination hd
-    set lam := (b.1 : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0
-    have htr : (b.1 : Matrix (Fin 2) (Fin 2) (ZMod p)).trace =
+    set lam := (b.val : Matrix (Fin 2) (Fin 2) (ZMod p)) 0 0
+    have htr : (b.val : Matrix (Fin 2) (Fin 2) (ZMod p)).trace =
         (h : Matrix (Fin 2) (Fin 2) (ZMod p)).trace := by
-      have hmat : (b.1 : Matrix (Fin 2) (Fin 2) (ZMod p)) =
+      have hmat : (b.val : Matrix (Fin 2) (Fin 2) (ZMod p)) =
           (P : Matrix (Fin 2) (Fin 2) (ZMod p)) * (h : Matrix (Fin 2) (Fin 2) (ZMod p)) *
             ((P⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) := by
         simpa [coe_GL_coe_matrix] using congrArg Units.val hb.symm
@@ -883,7 +888,7 @@ theorem natCard_le_two_of_conj_borel_nonSplitCartanZMod {p : ℕ} [hp : Fact p.P
       rw [hmat, Matrix.trace_mul_cycle, hPinv, one_mul]
     have hchar : lam ^ 2 - (h : Matrix (Fin 2) (Fin 2) (ZMod p)).trace * lam + 1 = 0 := by
       rw [← htr, Matrix.trace_fin_two]
-      have hbdet := b.1.det_coe
+      have hbdet := b.val.det_coe
       rw [Matrix.det_fin_two, TauCeti.SL2Borel.apply_one_zero b, mul_zero, sub_zero] at hbdet
       linear_combination -hbdet
     have htr_a : (h : Matrix (Fin 2) (Fin 2) (ZMod p)).trace = 2 * a := by
@@ -916,7 +921,7 @@ theorem exists_proper_subgroup_no_bounded_index_conj_borel_over_base_field (C : 
       ∃ H : Subgroup SL(2, ZMod p), H ≠ ⊤ ∧
         ∀ (H' : Subgroup SL(2, ZMod p)), H' ≤ H → (H'.subgroupOf H).index ≤ C →
           ∀ P : GL (Fin 2) (ZMod p),
-            ¬ ∀ h ∈ H', ∃ b : TauCeti.SL2Borel (ZMod p), P * toGL h * P⁻¹ = toGL b.1 := by
+            ¬ ∀ h ∈ H', ∃ b : TauCeti.SL2Borel (ZMod p), P * toGL h * P⁻¹ = toGL b.val := by
   obtain ⟨p, hp_gt, hp_prime, hp_mod⟩ :=
     Nat.forall_exists_prime_gt_and_modEq (2 * C) (q := 4) (a := 3) (by decide) (by decide)
   have : Fact p.Prime := ⟨hp_prime⟩
@@ -932,7 +937,9 @@ theorem exists_proper_subgroup_no_bounded_index_conj_borel_over_base_field (C : 
     have hlag := Subgroup.card_mul_index (H'.subgroupOf (nonSplitCartanZMod p))
     have hsub_card : Nat.card (H'.subgroupOf (nonSplitCartanZMod p)) = Nat.card H' :=
       Nat.card_congr
-        ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, hH' x.2⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun x ↦ ⟨⟨x.val, hH' x.property⟩, x.property⟩, fun _ ↦
+          rfl,
+          fun _ ↦ rfl⟩
     rw [hsub_card, hcard_H] at hlag
     have : p + 1 ≤ 2 * C := by
       calc p + 1 = Nat.card H' * (H'.subgroupOf (nonSplitCartanZMod p)).index := hlag.symm

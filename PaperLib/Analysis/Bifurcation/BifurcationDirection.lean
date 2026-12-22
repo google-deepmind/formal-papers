@@ -41,6 +41,11 @@ Banach spaces $E$ and $Y$:
   `Bifurcation.iteratedDeriv_two_crandallRabinowitzParam_coupledQuadraticMap`,
   `Bifurcation.isCrandallRabinowitzAt_planarPitchfork`,
   `Bifurcation.crandallRabinowitz_even_odd_planarPitchfork`.
+
+## References
+
+* Sultan Aitzhan, Benjamin F. Akers, David M. Ambrose, *Coherent Structures in Flame Fronts*,
+  arXiv:2507.20918 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,8 +364,8 @@ theorem existsUnique_crandallRabinowitzCorrector {F : ℝ × E → Y} {μ₀ : �
   let q₀ : (spatialFDeriv (𝕜 := ℝ) F 0 μ₀).range :=
     ⟨fderiv ℝ (fderiv ℝ F) (μ₀, 0) (0, v₀) (0, v₀), hquad⟩
   let w₀ : S.domCompl := -S.equivRange.symm q₀
-  refine ⟨(w₀ : E), ⟨w₀.2, ?_⟩, fun w₁ ⟨hw₁_Z, hw₁_eq⟩ ↦ ?_⟩
-  · have hLw : spatialFDeriv (𝕜 := ℝ) F 0 μ₀ (w₀ : E) = -q₀.1 := by
+  refine ⟨(w₀ : E), ⟨w₀.property, ?_⟩, fun w₁ ⟨hw₁_Z, hw₁_eq⟩ ↦ ?_⟩
+  · have hLw : spatialFDeriv (𝕜 := ℝ) F 0 μ₀ (w₀ : E) = -q₀.val := by
       rw [Submodule.coe_neg, map_neg, ← S.coe_equivRange (S.equivRange.symm q₀),
         S.equivRange.apply_symm_apply]
     rw [hLw, neg_add_cancel]
@@ -370,7 +375,7 @@ theorem existsUnique_crandallRabinowitzCorrector {F : ℝ × E → Y} {μ₀ : �
         ← S.coe_equivRange (S.equivRange.symm q₀), S.equivRange.apply_symm_apply, sub_self]
     rw [h.ker_eq] at hdiff_ker
     have h0 := Submodule.disjoint_def.mp hZ_compl.disjoint (w₁ - (w₀ : E)) hdiff_ker
-      (Z.sub_mem hw₁_Z w₀.2)
+      (Z.sub_mem hw₁_Z w₀.property)
     exact sub_eq_zero.mp h0
 
 /-- The unique quadratic corrector $w_2 \in Z$ solving
@@ -452,7 +457,7 @@ theorem crandallRabinowitzCorrector_eq_fderiv_complementMap {F : ℝ × E → Y}
   have hk2 : (2 : WithTop ℕ∞) ≤ (k + 1 : ℕ∞) := WithTop.coe_le_coe.mpr (add_le_add_left hk 1)
   let w := fderiv ℝ (fderiv ℝ (S.complementMap hU hmem hF (WithTop.coe_ne_zero.mpr (by simp))))
     (μ₀, 0) (0, ⟨v₀, h.mem_ker⟩) (0, ⟨v₀, h.mem_ker⟩)
-  refine crandallRabinowitzCorrector_unique h hZ_cl hZ_compl hquad w.2 ?_
+  refine crandallRabinowitzCorrector_unique h hZ_cl hZ_compl hquad w.property ?_
   have hjet := S.fderiv_fderiv_complementMap_inr_inr hU hmem hF hk2 h.eventually_zero
     ⟨v₀, h.mem_ker⟩ ⟨v₀, h.mem_ker⟩
   have hproj : S.projRange (fderiv ℝ (fderiv ℝ F) (μ₀, 0) (0, v₀) (0, v₀)) =

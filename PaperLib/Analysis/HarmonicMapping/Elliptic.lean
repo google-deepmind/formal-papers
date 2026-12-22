@@ -46,6 +46,11 @@ harmonic mappings on planar domains `Ω ⊆ ℂ`:
 * `Complex.isEllipticHarmonicOn_affineBeltramiMap`,
   `Complex.isQuasiconformalHarmonicOn_affineBeltramiMap`, `Complex.not_isEllipticOn_conj`,
   `Complex.not_isEllipticHarmonicOn_zero`: positive and negative witnesses.
+
+## References
+
+* Vasudevarao Allu, Rohit Kumar, *Landau-Bloch type theorem for elliptic and $K$-quasiregular
+  harmonic mappings*, arXiv:2212.09021 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -416,18 +421,18 @@ theorem IsQuasiregularHarmonicOn.isKQuasiregularOn {K : ℝ} {f : ℂ → ℂ} {
 /-- A planar map `f : ℂ → ℂ` is a *`K`-quasiconformal harmonic mapping from `Ω` onto `Ω'`* if it
 is `K`-quasiregular harmonic on `Ω` and restricts to a homeomorphism `Ω ≃ₜ Ω'`. -/
 def IsQuasiconformalHarmonicOn (K : ℝ) (f : ℂ → ℂ) (Ω Ω' : Set ℂ) : Prop :=
-  IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1
+  IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val
 
 /-- Explicit propositional formula for `Complex.IsQuasiconformalHarmonicOn`. -/
 lemma isQuasiconformalHarmonicOn_def (K : ℝ) (f : ℂ → ℂ) (Ω Ω' : Set ℂ) :
     IsQuasiconformalHarmonicOn K f Ω Ω' =
-      (IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1) := rfl
+      (IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val) := rfl
 
 /-- Definitional characterization of `Complex.IsQuasiconformalHarmonicOn`. -/
 @[simp, grind =]
 lemma isQuasiconformalHarmonicOn_iff {K : ℝ} {f : ℂ → ℂ} {Ω Ω' : Set ℂ} :
     IsQuasiconformalHarmonicOn K f Ω Ω' ↔
-      IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.1 := Iff.rfl
+      IsQuasiregularHarmonicOn K f Ω ∧ ∃ e : Ω ≃ₜ Ω', ∀ z : Ω, (e z : ℂ) = f z.val := Iff.rfl
 
 /-- Parameter monotonicity for `Complex.IsQuasiconformalHarmonicOn`. -/
 theorem IsQuasiconformalHarmonicOn.mono {K₁ K₂ : ℝ} {f : ℂ → ℂ} {Ω Ω' : Set ℂ}

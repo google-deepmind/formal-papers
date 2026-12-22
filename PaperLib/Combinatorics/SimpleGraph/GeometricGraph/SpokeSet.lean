@@ -28,6 +28,11 @@ nonempty finite planar point set `P` admits a spoke set `S` of cardinality `F.ca
   `(⋃ L ∈ S, (L : Set (EuclideanSpace ℝ (Fin 2))))ᶜ` contains at least one point of `P`.
 * `PaperLib.EuclideanGeometry.exists_spokeSet_of_crossingFamily`: existence of a spoke set `S` with
   `S.card = F.card` for any crossing family `F` on a nonempty finite set `P`.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,8 +392,8 @@ private lemma connectedComponentIn_compl_spokeLines {k : ℕ}
     refine ⟨fun h i ↦ le_of_lt (h i), fun h i ↦ lt_of_le_of_ne (h i) ?_⟩
     exact (mul_ne_zero (hσ_ne i) ((mem_U_iff y).mp hyU i)).symm
   have hA_clopen : IsClopen (Subtype.val ⁻¹' C : Set U) :=
-    ⟨h_pre_eq ▸ hC'_closed.preimage continuous_subtype_val,
-      hC_open.preimage continuous_subtype_val⟩
+    ⟨h_pre_eq ▸ hC'_closed.preimage continuous_subtypeVal,
+      hC_open.preimage continuous_subtypeVal⟩
   have h_comp : connectedComponent (⟨x, hxU⟩ : U) ⊆ Subtype.val ⁻¹' C :=
     IsClopen.connectedComponent_subset hA_clopen hxC
   refine Set.Subset.antisymm ?_ hC_sub
@@ -613,23 +618,23 @@ theorem exists_spokeSet_of_crossingFamily
     set k := F.card
     have hk_pos : 0 < k := Finset.card_pos.mpr hF_ne
     let e := F.equivFin.symm
-    let a : Fin k → EuclideanSpace ℝ (Fin 2) := fun i ↦ (e i).1.out.1
-    let b : Fin k → EuclideanSpace ℝ (Fin 2) := fun i ↦ (e i).1.out.2
-    have hab_eq : ∀ i : Fin k, s(a i, b i) = (e i).1 := fun i ↦ (e i).1.out_eq
+    let a : Fin k → EuclideanSpace ℝ (Fin 2) := fun i ↦ (e i).val.out.1
+    let b : Fin k → EuclideanSpace ℝ (Fin 2) := fun i ↦ (e i).val.out.2
+    have hab_eq : ∀ i : Fin k, s(a i, b i) = (e i).val := fun i ↦ (e i).val.out_eq
     have haP : ∀ i : Fin k, a i ∈ P := fun i ↦
-      hF_mem (e i).1 (e i).2 (a i) (hab_eq i ▸ Sym2.mem_mk_left (a i) (b i))
+      hF_mem (e i).val (e i).property (a i) (hab_eq i ▸ Sym2.mem_mk_left (a i) (b i))
     have hbP : ∀ i : Fin k, b i ∈ P := fun i ↦
-      hF_mem (e i).1 (e i).2 (b i) (hab_eq i ▸ Sym2.mem_mk_right (a i) (b i))
+      hF_mem (e i).val (e i).property (b i) (hab_eq i ▸ Sym2.mem_mk_right (a i) (b i))
     have hab_ne : ∀ i : Fin k, a i ≠ b i := fun i ↦ by
-      have hnd := hF_diag (e i).1 (e i).2
+      have hnd := hF_diag (e i).val (e i).property
       rw [← hab_eq i, Sym2.mk_isDiag_iff] at hnd
       exact hnd
     have hcross : ∀ i j : Fin k, i ≠ j → AreCrossingSegments (a i) (b i) (a j) (b j) := by
       intro i j hij
-      have hij_edge : (e i).1 ≠ (e j).1 := fun heq ↦
+      have hij_edge : (e i).val ≠ (e j).val := fun heq ↦
         hij (e.injective (Subtype.ext heq))
       obtain ⟨c₁, c₂, d₁, d₂, hc, hd, hcr⟩ :=
-        hF_cross (e i).1 (e i).2 (e j).1 (e j).2 hij_edge
+        hF_cross (e i).val (e i).property (e j).val (e j).property hij_edge
       have hs1 : s(a i, b i) = s(c₁, c₂) := (hab_eq i).trans hc
       have hs2 : s(a j, b j) = s(d₁, d₂) := (hab_eq j).trans hd
       rcases Sym2.eq_iff.mp hs1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>

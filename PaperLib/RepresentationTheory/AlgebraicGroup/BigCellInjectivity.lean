@@ -290,7 +290,8 @@ theorem bigCellMulHom_injective {C : Type u} [Field C] [IsAlgClosed C] [CharZero
   have hcomap : mH = mB.comap (bigCellMulHom H l).toRingHom := by
     ext x; change counitAlgHom C H x = 0 ↔ counitAlgHom C (BigCellAlg H l) (bigCellMulHom H l x) = 0
     rw [← AlgHom.comp_apply, counitAlgHom_comp_bigCellMulHom H l]
-  rw [RingHom.injective_iff_ker_eq_bot]; change RingHom.ker (bigCellMulHom H l).toRingHom = ⊥
+  change Function.Injective (bigCellMulHom H l).toRingHom
+  rw [RingHom.injective_iff_ker_eq_bot]
   by_contra hP_ne; let P : Ideal H := RingHom.ker (bigCellMulHom H l).toRingHom
   have hP_prime : P.IsPrime := RingHom.ker_isPrime (bigCellMulHom H l).toRingHom
   obtain ⟨x₀, hx₀P, hx₀_ne⟩ : ∃ x ∈ P, x ≠ 0 := by by_contra! h; exact hP_ne (eq_bot_iff.mpr h)

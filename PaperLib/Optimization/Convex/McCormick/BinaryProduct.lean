@@ -61,6 +61,9 @@ over symmetric hyperboxes.
   DOI `10.1002/9781118627372`.
 - H. D. Sherali and W. P. Adams, *A Reformulation-Linearization Technique for Solving Discrete
   and Continuous Nonconvex Problems*, Springer, 1999, DOI `10.1007/978-1-4757-4388-3`.
+* Xinyi Zhao, Lei Fan, Fei Ding, Weijia Liu, Chaoyue Zhao, *A Distributionally Robust
+  Optimization Framework for Stochastic Assessment of Power System Flexibility in Economic
+  Dispatch*, arXiv:2407.14947 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

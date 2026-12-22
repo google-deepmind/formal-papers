@@ -48,6 +48,11 @@ proved under standard Lean axioms.
   `FiniteField.binaryKloostermanSum_eq_zero_of_binaryDegree_eq_two`: symmetries, unit first
   moment, modulo-$4$ divisibility for $[F : \mathbb{F}_2] \ge 2$, sharpness at $\mathbb{F}_2$,
   and complete degree-$2$ evaluation.
+
+## References
+
+* Lucien Lapierre, Petr Lisonek, *Non-existence results for vectorial bent functions with Dillon
+  exponent*, arXiv:2110.15585 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

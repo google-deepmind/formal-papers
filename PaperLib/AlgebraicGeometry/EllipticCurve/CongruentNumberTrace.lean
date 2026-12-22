@@ -69,6 +69,11 @@ whenever $-1$ is a square in the base field:
 - `WeierstrassCurve.frobeniusTrace_curveX3SubX_zmod_five_witness`,
   `WeierstrassCurve.frobeniusTrace_curveX3SubX_zmod_thirteen_witness`,
   `WeierstrassCurve.frobeniusTrace_curveX3SubX_zmod_twentyNine_witness`: concrete witnesses.
+
+## References
+
+* Daniel A. N. Vargas, *Dynamical structure of AGM over finite fields with order congruent to 5
+  mod 8*, arXiv:2504.07973 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,16 +107,16 @@ theorem frobeniusTrace_curveX3SubX_eq_neg_sum_quadraticChar (F : Type*) [Field F
     have heq :
         {p : F × F // (curve F).toAffine.Equation p.1 p.2} ≃
           Σ x : F, {y : F // y ^ 2 = x ^ 3 - x} :=
-      { toFun p := ⟨p.1.1, ⟨p.1.2, (equation_iff p.1.1 p.1.2).mp p.2⟩⟩
-        invFun q := ⟨(q.1, q.2.1), (equation_iff q.1 q.2.1).mpr q.2.2⟩
+      { toFun p := ⟨p.val.1, ⟨p.val.2, (equation_iff p.val.1 p.val.2).mp p.property⟩⟩
+        invFun q := ⟨(q.1, q.2.val), (equation_iff q.1 q.2.val).mpr q.2.property⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_sigma, Nat.cast_sum]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     have hfib :
         ({y : F // y ^ 2 = x ^ 3 - x}) ≃ ↥({y : F | y ^ 2 = x ^ 3 - x}.toFinset) :=
-      { toFun y := ⟨y.1, by simp [y.2]⟩
-        invFun y := ⟨y.1, by simpa using y.2⟩
+      { toFun y := ⟨y.val, by simp [y.property]⟩
+        invFun y := ⟨y.val, by simpa using y.property⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     rw [Fintype.card_congr hfib, Fintype.card_coe]
@@ -833,12 +838,12 @@ affine points of `WeierstrassCurve.shortCurve 4 0 : Y² = X³ + 4X` via `(x, y) 
 def twoMulXOneAddXSqEquivShortCurveFourZero (K : Type*) [Field K] [NeZero (2 : K)] :
     {p : K × K // p.2 ^ 2 = 2 * p.1 * (1 + p.1 ^ 2)} ≃
       {p : K × K // (shortCurve (4 : K) 0).toAffine.Equation p.1 p.2} where
-  toFun p := ⟨(2 * p.1.1, 2 * p.1.2), by
+  toFun p := ⟨(2 * p.val.1, 2 * p.val.2), by
     rw [shortCurve_equation_iff]
-    linear_combination 4 * p.2⟩
-  invFun q := ⟨(q.1.1 / 2, q.1.2 / 2), by
+    linear_combination 4 * p.property⟩
+  invFun q := ⟨(q.val.1 / 2, q.val.2 / 2), by
     have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
-    have hq := (shortCurve_equation_iff 4 0 q.1.1 q.1.2).mp q.2
+    have hq := (shortCurve_equation_iff 4 0 q.val.1 q.val.2).mp q.property
     field_simp
     linear_combination hq⟩
   left_inv p := by
@@ -851,12 +856,12 @@ def twoMulXOneAddXSqEquivShortCurveFourZero (K : Type*) [Field K] [NeZero (2 : K
 @[simp]
 theorem twoMulXOneAddXSqEquivShortCurveFourZero_apply (K : Type*) [Field K] [NeZero (2 : K)]
     (p : {p : K × K // p.2 ^ 2 = 2 * p.1 * (1 + p.1 ^ 2)}) :
-    (twoMulXOneAddXSqEquivShortCurveFourZero K p).1 = (2 * p.1.1, 2 * p.1.2) := rfl
+    (twoMulXOneAddXSqEquivShortCurveFourZero K p).val = (2 * p.val.1, 2 * p.val.2) := rfl
 
 @[simp]
 theorem twoMulXOneAddXSqEquivShortCurveFourZero_symm_apply (K : Type*) [Field K] [NeZero (2 : K)]
     (q : {p : K × K // (shortCurve (4 : K) 0).toAffine.Equation p.1 p.2}) :
-    ((twoMulXOneAddXSqEquivShortCurveFourZero K).symm q).1 = (q.1.1 / 2, q.1.2 / 2) := rfl
+    ((twoMulXOneAddXSqEquivShortCurveFourZero K).symm q).val = (q.val.1 / 2, q.val.2 / 2) := rfl
 
 /-- When `-1` is a square in a field `K` with `2 ≠ 0` (`i² = -1`), `(1 + i)⁴ = -4`, so the pure
 scaling `(1 + i)⁻¹` transforms `y² = x³ - x` into `Y² = X³ + 4X`. -/

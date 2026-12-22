@@ -31,6 +31,11 @@ specification kernels `preModKernel`, and boundary-conditioned specifications
   `ProbabilityTheory.integral_preModKernel`, `ProbabilityTheory.preModKernel_bind_eq`.
 * `ProbabilityTheory.boundarySpecKernel`,
   `ProbabilityTheory.isBoundaryOnlyVolKernel_boundarySpecKernel`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ theorem patchFinset_empty (ξ : ↥(∅ : Finset V) → S) (η : V → S) :
 
 /-- `patchFinset Λ (fun k ↦ σ k.1) η` agrees with `spliceConfig Λ σ η`. -/
 theorem patchFinset_eq_spliceConfig (Λ : Finset V) (σ η : V → S) :
-    patchFinset Λ (fun k : ↥Λ ↦ σ k.1) η = spliceConfig Λ σ η := by
+    patchFinset Λ (fun k : ↥Λ ↦ σ k.val) η = spliceConfig Λ σ η := by
   ext k; by_cases hk : k ∈ Λ <;> simp [hk]
 
 /-- `spliceConfig Λ (patchFinset Λ ξ η) η` simplifies to `patchFinset Λ ξ η`. -/
@@ -129,7 +134,7 @@ theorem spliceSet_of_notMem {Δ : Set V} (σΔ : ↥Δ → S) (ω : V → S) {k 
 /-- Restricting `spliceSet Δ σΔ ω` back to `Δ` recovers `σΔ`. -/
 @[simp, grind =]
 theorem spliceSet_restrict (Δ : Set V) (σΔ : ↥Δ → S) (ω : V → S) :
-    Δ.domRestrict (spliceSet Δ σΔ ω) = σΔ := by ext d; exact spliceSet_of_mem σΔ ω d.2
+    Δ.domRestrict (spliceSet Δ σΔ ω) = σΔ := by ext d; exact spliceSet_of_mem σΔ ω d.property
 
 /-- Joint measurability of `spliceSet Δ`. -/
 theorem measurable_uncurry_spliceSet [MeasurableSpace S] (Δ : Set V) :
@@ -224,42 +229,42 @@ theorem preModRefKernel_bind_eq (χ : Measure S) [IsProbabilityMeasure χ]
   let π₁ : Measure (↥Λ₁ → S) := Measure.pi fun _ ↦ χ
   let π₂ : Measure (↥Λ₂ → S) := Measure.pi fun _ ↦ χ
   let merge : (↥Λ₂ → S) × (↥Λ₁ → S) → (↥Λ₂ → S) := fun p k ↦
-    @dite S (k.1 ∈ Λ₁) (Classical.propDecidable _) (fun hk ↦ p.2 ⟨k.1, hk⟩) (fun _ ↦ p.1 k)
+    @dite S (k.val ∈ Λ₁) (Classical.propDecidable _) (fun hk ↦ p.2 ⟨k.val, hk⟩) (fun _ ↦ p.1 k)
   have hmerge_m : Measurable merge := by
-    rw [measurable_pi_iff]; intro k; by_cases hk : k.1 ∈ Λ₁
+    rw [measurable_pi_iff]; intro k; by_cases hk : k.val ∈ Λ₁
     · simp_rw [merge, dite_eq_left hk]
-      exact (measurable_pi_apply (⟨k.1, hk⟩ : ↥Λ₁)).comp measurable_snd
+      exact (measurable_pi_apply (⟨k.val, hk⟩ : ↥Λ₁)).comp measurable_snd
     · simp_rw [merge, dite_eq_right hk]; exact (measurable_pi_apply k).comp measurable_fst
   have hmap_pi : (π₂.prod π₁).map merge = π₂ := by
     refine (Measure.pi_eq fun s hs ↦ ?_).symm
     classical
-    let t₂ : ↥Λ₂ → Set S := fun k ↦ if k.1 ∈ Λ₁ then Set.univ else s k
-    let t₁ : ↥Λ₁ → Set S := fun j ↦ s ⟨j.1, hΛ j.2⟩
+    let t₂ : ↥Λ₂ → Set S := fun k ↦ if k.val ∈ Λ₁ then Set.univ else s k
+    let t₁ : ↥Λ₁ → Set S := fun j ↦ s ⟨j.val, hΛ j.property⟩
     have hpre : merge ⁻¹' (Set.univ.pi s) = (Set.univ.pi t₂) ×ˢ (Set.univ.pi t₁) := by
       ext ⟨ξ₂, ξ₁⟩; simp only [mem_preimage, mem_univ_pi, mem_prod, merge, t₂, t₁]
       refine ⟨fun h ↦ ⟨fun k ↦ ?_, fun j ↦ ?_⟩, fun ⟨h2, h1⟩ k ↦ ?_⟩
-      · by_cases hk : k.1 ∈ Λ₁ <;> [simp [hk]; simpa [hk] using h k]
-      · simpa [j.2] using h ⟨j.1, hΛ j.2⟩
-      · by_cases hk : k.1 ∈ Λ₁ <;> [simpa [hk] using h1 ⟨k.1, hk⟩; simpa [hk] using h2 k]
+      · by_cases hk : k.val ∈ Λ₁ <;> [simp [hk]; simpa [hk] using h k]
+      · simpa [j.property] using h ⟨j.val, hΛ j.property⟩
+      · by_cases hk : k.val ∈ Λ₁ <;> [simpa [hk] using h1 ⟨k.val, hk⟩; simpa [hk] using h2 k]
     rw [Measure.map_apply hmerge_m (MeasurableSet.univ_pi hs), hpre, Measure.prod_prod,
       Measure.pi_pi, Measure.pi_pi]
     have hp2 : ∏ k : ↥Λ₂, χ (t₂ k) =
-        ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ k.1 ∉ Λ₁), χ (s k) := by
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun k : ↥Λ₂ ↦ k.1 ∉ Λ₁)]
-      have h1 : ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ ¬k.1 ∉ Λ₁), χ (t₂ k) = 1 :=
+        ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ k.val ∉ Λ₁), χ (s k) := by
+      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun k : ↥Λ₂ ↦ k.val ∉ Λ₁)]
+      have h1 : ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ ¬k.val ∉ Λ₁), χ (t₂ k) = 1 :=
         Finset.prod_eq_one fun k hk ↦ by simp [t₂, not_not.mp (Finset.mem_filter.mp hk).2]
       rw [h1, mul_one]
       exact Finset.prod_congr rfl fun k hk ↦ by simp [t₂, (Finset.mem_filter.mp hk).2]
     have hp1 : ∏ j : ↥Λ₁, χ (t₁ j) =
-        ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ k.1 ∈ Λ₁), χ (s k) :=
-      Finset.prod_bij (fun j _ ↦ ⟨j.1, hΛ j.2⟩)
-        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+        ∏ k ∈ Finset.univ.filter (fun k : ↥Λ₂ ↦ k.val ∈ Λ₁), χ (s k) :=
+      Finset.prod_bij (fun j _ ↦ ⟨j.val, hΛ j.property⟩)
+        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩)
         (fun _ _ _ _ heq ↦ Subtype.ext (congrArg (Subtype.val : ↥Λ₂ → V) heq))
-        (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+        (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hp2, hp1, mul_comm]
     simpa [not_not] using Finset.prod_filter_mul_prod_filter_not Finset.univ
-      (fun k : ↥Λ₂ ↦ k.1 ∈ Λ₁) (fun k ↦ χ (s k))
+      (fun k : ↥Λ₂ ↦ k.val ∈ Λ₁) (fun k ↦ χ (s k))
   have hpatch : ∀ (ξ₂ : ↥Λ₂ → S) (ξ₁ : ↥Λ₁ → S),
       patchFinset Λ₁ ξ₁ (patchFinset Λ₂ ξ₂ η) = patchFinset Λ₂ (merge (ξ₂, ξ₁)) η := by
     intro ξ₂ ξ₁; ext k
@@ -465,12 +470,12 @@ theorem preModKernel_apply_eq_of_eqOn_vertexBoundary {H : Hypergraph V} (hH : H.
   have hA_pi : MeasurableSet A := cylinderEvents_le_pi A hA
   have hA_eq : ∀ ξ : ↥Λ → S, patchFinset Λ ξ η ∈ A ↔ patchFinset Λ ξ ζ ∈ A := by
     intro ξ
-    have hcm : MeasurableSet[MeasurableSpace.comap (fun (σ : V → S) (k : (Λ : Set V)) ↦ σ k.1)
+    have hcm : MeasurableSet[MeasurableSpace.comap (fun (σ : V → S) (k : (Λ : Set V)) ↦ σ k.val)
         inferInstance] A := cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) (Λ : Set V) ▸ hA
     rcases hcm with ⟨B, _, hB⟩
-    have hr : (fun k : (Λ : Set V) ↦ patchFinset Λ ξ η k.1) =
-        (fun k : (Λ : Set V) ↦ patchFinset Λ ξ ζ k.1) := by
-      ext k; simp [Finset.mem_coe.mp k.2]
+    have hr : (fun k : (Λ : Set V) ↦ patchFinset Λ ξ η k.val) =
+        (fun k : (Λ : Set V) ↦ patchFinset Λ ξ ζ k.val) := by
+      ext k; simp [Finset.mem_coe.mp k.property]
     change patchFinset Λ ξ η ∈ A ↔ patchFinset Λ ξ ζ ∈ A
     rw [← hB, mem_preimage, mem_preimage, hr]
   have hm_prod : Measurable fun σ ↦
@@ -508,7 +513,7 @@ theorem preModKernel_map_domRestrict_eq_of_eqOn_vertexBoundary {H : Hypergraph V
     (preModKernel H hH h χ Λ η).map ((Λ : Set V).domRestrict) =
       (preModKernel H hH h χ Λ ζ).map ((Λ : Set V).domRestrict) := by
   have hr : Measurable ((Λ : Set V).domRestrict : (V → S) → (↥(Λ : Set V) → S)) :=
-    measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1
+    measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val
   ext B hB
   rw [Measure.map_apply hr hB, Measure.map_apply hr hB]
   refine preModKernel_apply_eq_of_eqOn_vertexBoundary hH hw χ Λ heq ?_
@@ -698,14 +703,15 @@ theorem boundarySpecKernel_apply (γ : Finset V → Kernel (V → S) (V → S))
     boundarySpecKernel γ Δ ω Λ σΔ =
       (γ (Λ.map ⟨Subtype.val, Subtype.val_injective⟩) (spliceSet Δ σΔ ω)).map Δ.domRestrict := by
   rw [boundarySpecKernel_def,
-    Kernel.map_apply _ (measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.1), Kernel.comap_apply]
+    Kernel.map_apply _ (measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.val),
+        Kernel.comap_apply]
 
 /-- `boundarySpecKernel γ Δ ω Λ` is a Markov kernel whenever `γ (Λ.map ...)` is. -/
 instance instIsMarkovKernelBoundarySpecKernel (γ : Finset V → Kernel (V → S) (V → S))
     (Δ : Set V) (ω : V → S) (Λ : Finset ↥Δ)
     [IsMarkovKernel (γ (Λ.map ⟨Subtype.val, Subtype.val_injective⟩))] :
     IsMarkovKernel (boundarySpecKernel γ Δ ω Λ) :=
-  Kernel.IsMarkovKernel.map _ (measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.1)
+  Kernel.IsMarkovKernel.map _ (measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.val)
 
 /-- `boundarySpecKernel γ Δ ω` is boundary-only whenever `γ` is boundary-only. -/
 theorem isBoundaryOnlyVolKernel_boundarySpecKernel

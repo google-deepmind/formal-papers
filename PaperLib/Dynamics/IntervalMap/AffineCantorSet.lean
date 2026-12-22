@@ -57,6 +57,11 @@ function systems (including the classical middle-third ternary Cantor system).
   `Dynamics.dimH_preimage_add_mul_le`, `Dynamics.le_dimH_of_affine_ifs_add_mul`,
   `Dynamics.middleThirdIFS`, `Dynamics.middleThirdIFS_def`, `Dynamics.middleThirdIFS_apply`,
   `Dynamics.le_dimH_of_middleThirdIFS`
+
+## References
+
+* Mumtaz Hussain, Benjamin Ward, *Liminf approximation sets for abstract rationals*,
+  arXiv:2309.13338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -387,7 +392,7 @@ lemma map_uniformCylinderMeasure_apply_le_of_ediam_le {X : Type*} [MetricSpace X
             measure_mono
               (preimage_subset_pi_singleton_of_ediam_lt hδ.le hr₀.le hr₁.le hsep hα₀ hlt_V)
           _ = ((N : ℝ≥0∞)⁻¹) ^ (n + 1) := uniformCylinderMeasure_pi_singleton (n + 1) α₀
-          _ ≤ ((N : ℝ≥0∞)⁻¹) ^ n := pow_le_pow_right_of_le_one'
+          _ ≤ ((N : ℝ≥0∞)⁻¹) ^ n := pow_le_pow_right_of_le_one
               (ENNReal.inv_le_one.mpr (by exact_mod_cast (by omega : 1 ≤ N))) (Nat.le_succ n)
       have hreal := inv_nat_pow_le_inv_mul_rpow_of_mul_pow_le hN hδ hr₀ hr₁
         ((le_div_iff₀' hδ).mp hn_le)
@@ -730,17 +735,17 @@ theorem le_dimH_of_affine_ifs_add_mul {N : ℕ} (hN : 2 ≤ N) {r : ℝ} (hr₀ 
 /-- The classical middle-third Cantor affine iterated function system on $\mathbb{R}$, given by
 $T_0(u) = u / 3$ and $T_1(u) = u / 3 + 2 / 3$ for $i \in \mathrm{Fin}\,2$. -/
 noncomputable def middleThirdIFS : Fin 2 → ℝ → ℝ :=
-  fun i u ↦ if i.1 = 0 then u / 3 else u / 3 + 2 / 3
+  fun i u ↦ if i.val = 0 then u / 3 else u / 3 + 2 / 3
 
 /-- Explicit unfolding equation for `Dynamics.middleThirdIFS`. -/
 lemma middleThirdIFS_def :
-    middleThirdIFS = fun (i : Fin 2) (u : ℝ) ↦ if i.1 = 0 then u / 3 else u / 3 + 2 / 3 :=
+    middleThirdIFS = fun (i : Fin 2) (u : ℝ) ↦ if i.val = 0 then u / 3 else u / 3 + 2 / 3 :=
   rfl
 
 /-- Pointwise evaluation formula for `Dynamics.middleThirdIFS`. -/
 @[simp, grind =]
 lemma middleThirdIFS_apply (i : Fin 2) (u : ℝ) :
-    middleThirdIFS i u = if i.1 = 0 then u / 3 else u / 3 + 2 / 3 :=
+    middleThirdIFS i u = if i.val = 0 then u / 3 else u / 3 + 2 / 3 :=
   rfl
 
 /-- **Middle-third Cantor set Hausdorff dimension lower bound**: any set $S \subseteq \mathbb{R}$
@@ -761,7 +766,7 @@ theorem le_dimH_of_middleThirdIFS {S : Set ℝ}
     (fun i ↦ by simp only [middleThirdIFS_apply]; split_ifs <;> norm_num)
     (fun i ↦ by simp only [middleThirdIFS_apply]; split_ifs <;> norm_num)
     (fun i j hij ↦ ?_) hmem
-  rcases Nat.eq_zero_or_pos i.1 with hi | hi <;> rcases Nat.eq_zero_or_pos j.1 with hj | hj
+  rcases Nat.eq_zero_or_pos i.val with hi | hi <;> rcases Nat.eq_zero_or_pos j.val with hj | hj
   · exact absurd (Fin.ext (hi.trans hj.symm)) hij
   · left
     simp only [middleThirdIFS_apply, hi, hj.ne', ↓reduceIte]

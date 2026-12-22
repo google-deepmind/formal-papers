@@ -7,7 +7,7 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 
 import PaperLib.Analysis.Fourier.CosineSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!
@@ -58,6 +58,13 @@ Neumann Laplacian `neumannZeroMeanLaplacian1D` on a bounded interval $(a, b)$ ($
   `IntervalLaplacian.neumannZeroMeanLaplacian1D_resolvent_zero_eq`,
   `IntervalLaplacian.isCompactOperator_resolvent_neumannZeroMeanLaplacian1D`,
   `IntervalLaplacian.hasCompactResolvent_neumannZeroMeanLaplacian1D`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -520,7 +527,7 @@ theorem span_orthogonal_intervalCosineZeroMeanModeLp_eq_bot {a b : ℝ} (hab : a
     have hIoo0 := mul_eq_zero.mp h0 |>.resolve_left (Complex.ofReal_ne_zero.mpr hsqrt)
     rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
     exact hIoo0
-  have hmean0 : ∫ x in a..b, ((f : intervalL2 a b) : ℝ → ℂ) x = 0 := f.2
+  have hmean0 : ∫ x in a..b, ((f : intervalL2 a b) : ℝ → ℂ) x = 0 := f.property
   have hmean_re_im := integral_re_im_mul_eq_zero hab.le (f : intervalL2 a b) (fun _ ↦ 1)
     continuous_const (by simpa only [Complex.ofReal_one, mul_one] using hmean0)
   simp only [mul_one] at hmean_re_im
@@ -799,7 +806,7 @@ private lemma tendsto_norm_invNegEigenvalueSeq_cofinite {a b : ℝ} (hab : a < b
 
 private lemma resolvent_zero_eq_of_repr_mul {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] {A : H →ₗ.[ℂ] H} (b : HilbertBasis ℕ ℂ H)
-    {a c : ℝ} (hac : a < c) (h0 : (0 : ℂ) ∈ A.resolventSet)
+    {a c : ℝ} (hac : a < c) (h0 : (0 : ℂ) ∈ A.continuousResolventSet)
     (hrepr : ∀ (x : A.domain) (n : ℕ),
       b.repr (A x) n = (intervalEigenvalue a c n : ℂ) * b.repr (x : H) n) :
     A.resolvent 0 =
@@ -858,9 +865,10 @@ theorem hasCompactResolvent_dirichletLaplacian1D (a b : ℝ) (hab : a < b) :
     (zero_mem_resolventSet_dirichletLaplacian1D a b hab)
     (isCompactOperator_resolvent_zero_dirichletLaplacian1D a b hab)
 
-/-- Every resolvent `(dirichletLaplacian1D a b hab).resolvent z` (`z ∈ resolventSet`) is compact. -/
+/-- Every resolvent `(dirichletLaplacian1D a b hab).resolvent z` (`z ∈ continuousResolventSet`) is
+compact. -/
 theorem isCompactOperator_resolvent_dirichletLaplacian1D (a b : ℝ) (hab : a < b) {z : ℂ}
-    (hz : z ∈ (dirichletLaplacian1D a b hab).resolventSet) :
+    (hz : z ∈ (dirichletLaplacian1D a b hab).continuousResolventSet) :
     IsCompactOperator ((dirichletLaplacian1D a b hab).resolvent z) :=
   (hasCompactResolvent_dirichletLaplacian1D a b hab).isCompactOperator_resolvent hz
 
@@ -893,10 +901,10 @@ theorem hasCompactResolvent_neumannZeroMeanLaplacian1D (a b : ℝ) (hab : a < b)
     (zero_mem_resolventSet_neumannZeroMeanLaplacian1D a b hab)
     (isCompactOperator_resolvent_zero_neumannZeroMeanLaplacian1D a b hab)
 
-/-- Every resolvent `(neumannZeroMeanLaplacian1D a b hab).resolvent z` (`z ∈ resolventSet`) is
-compact. -/
+/-- Every resolvent `(neumannZeroMeanLaplacian1D a b hab).resolvent z`
+(`z ∈ continuousResolventSet`) is compact. -/
 theorem isCompactOperator_resolvent_neumannZeroMeanLaplacian1D (a b : ℝ) (hab : a < b) {z : ℂ}
-    (hz : z ∈ (neumannZeroMeanLaplacian1D a b hab).resolventSet) :
+    (hz : z ∈ (neumannZeroMeanLaplacian1D a b hab).continuousResolventSet) :
     IsCompactOperator ((neumannZeroMeanLaplacian1D a b hab).resolvent z) :=
   (hasCompactResolvent_neumannZeroMeanLaplacian1D a b hab).isCompactOperator_resolvent hz
 

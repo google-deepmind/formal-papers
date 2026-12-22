@@ -54,6 +54,11 @@ $\mathbb{R}$.
   `Dynamics.exists_collinear_posSemidef_shiftedWintnerConley_ne_zero`,
   `Dynamics.exists_not_posSemidef_shiftedWintnerConley_mul_diagonal`: positive and negative
   witnesses across nontrivial real inner-product spaces.
+
+## References
+
+* Alain Albouy, Antonio Carlos Fernandes, *A limit of nonplanar 5-body central configurations is
+  nonplanar*, arXiv:2308.12901 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,18 +69,19 @@ section MatrixRankSemicontinuity
 nontrivial filter $l$ and $\mathrm{rank}(A_\kappa) \le r$ eventually along $l$, then
 $\mathrm{rank}(A_0) \le r$. -/
 theorem _root_.Matrix.rank_le_of_tendsto {ι : Type*} {l : Filter ι} {m n : Type*}
-    [Finite m] [Fintype n] [Filter.NeBot l] {A : ι → Matrix m n ℝ} {A₀ : Matrix m n ℝ}
+    [Finite m] [Finite n] [Filter.NeBot l] {A : ι → Matrix m n ℝ} {A₀ : Matrix m n ℝ}
     {r : ℕ} (hA : Filter.Tendsto A l (nhds A₀)) (hle : ∀ᶠ κ in l, (A κ).rank ≤ r) :
     A₀.rank ≤ r := by
   classical
   have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
   let L : Matrix m n ℝ →ₗ[ℝ] ((n → ℝ) →L[ℝ] (m → ℝ)) :=
     LinearMap.toContinuousLinearMap.toLinearMap.comp Matrix.toLin'.toLinearMap
   have hrank_eq : ∀ B : Matrix m n ℝ,
       ((L B : (n → ℝ) →L[ℝ] (m → ℝ)) : (n → ℝ) →ₗ[ℝ] (m → ℝ)).rank =
         (B.rank : Cardinal) := by
     intro B; change (B.mulVecLin : (n → ℝ) →ₗ[ℝ] (m → ℝ)).rank = (B.rank : Cardinal)
-    rw [Matrix.rank, LinearMap.rank, Submodule.finrank_eq_rank]
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.rank, Submodule.finrank_eq_rank]
   have hopen : IsOpen { B : Matrix m n ℝ | A₀.rank ≤ B.rank } := by
     rw [show { B : Matrix m n ℝ | A₀.rank ≤ B.rank } =
         L ⁻¹' { f : (n → ℝ) →L[ℝ] (m → ℝ) |
@@ -181,16 +187,16 @@ theorem eventually_le_configDim_of_tendsto {ι : Type*} {l : Filter ι} {N : ℕ
       exists_affineIndependent_of_finiteDimensional ℝ E (Set.range q₀)
     have hfin : s.Finite := (Set.finite_range q₀).subset hs_sub
     classical
-    choose g hg using fun x : hfin.toFinset ↦ hs_sub (hfin.mem_toFinset.mp x.2)
+    choose g hg using fun x : hfin.toFinset ↦ hs_sub (hfin.mem_toFinset.mp x.property)
     have ht_card : hfin.toFinset.card = configDim q₀ + 1 := by
       have h1 : (hfin.toFinset.card : ℕ) = s.ncard := (Set.ncard_eq_toFinset_card _ hfin).symm
       rw [h1, hs_card, AffineSubspace.finDim_eq_finrank
         (mt (affineSpan_eq_bot ℝ).mp (Set.range_nonempty q₀).ne_empty),
         direction_affineSpan, configDim_def]; rfl
     have ht_indep : AffineIndependent ℝ (fun x : hfin.toFinset ↦ q₀ (g x)) := by
-      rw [show (fun x : hfin.toFinset ↦ q₀ (g x)) = fun x : hfin.toFinset ↦ x.1
+      rw [show (fun x : hfin.toFinset ↦ q₀ (g x)) = fun x : hfin.toFinset ↦ x.val
         from funext hg]
-      exact hs_indep.comp_embedding ⟨fun x ↦ ⟨x.1, hfin.mem_toFinset.mp x.2⟩,
+      exact hs_indep.comp_embedding ⟨fun x ↦ ⟨x.val, hfin.mem_toFinset.mp x.property⟩,
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     have hcont : Continuous (fun (p : Fin N → E) (x : hfin.toFinset) ↦ p (g x)) :=
       continuous_pi fun x ↦ continuous_apply (g x)
@@ -489,7 +495,7 @@ private lemma rank_add_finrank_vecMul_ker (A : Matrix (Fin N) (Fin N) ℝ) :
     A.rank + Module.finrank ℝ (LinearMap.ker A.vecMulLinear) = N := by
   have h := A.vecMulLinear.finrank_range_add_finrank_ker
   have hrank : A.rank = Module.finrank ℝ (LinearMap.range A.vecMulLinear) := by
-    rw [← Matrix.rank_transpose, Matrix.rank, Matrix.mulVecLin_transpose]
+    rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin, Matrix.mulVecLin_transpose]
   rw [← hrank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h; exact h
 
 /-- **Rank–dimension inequality**: for any positive-mass central configuration with $N \ge 1$,
@@ -531,7 +537,7 @@ theorem exists_nontrivial_leftKer_iff {m : Fin N → ℝ} (hm : ∀ k, 0 < m k) 
     have hnot_le : ¬ LinearMap.ker (shiftedWintnerConley m q lam).vecMulLinear ≤
         affineFunctionalSubspace q := fun hle' ↦ by
       rw [le_antisymm hsub hle'] at hlt_dim; exact lt_irrefl _ hlt_dim
-    obtain ⟨ζ, hζ_ker, hζ_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+    obtain ⟨ζ, hζ_ker, hζ_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
     rw [LinearMap.mem_ker, Matrix.vecMulLinear_apply] at hζ_ker; exact ⟨ζ, hζ_ker, hζ_not⟩
 
 end CentralConfigChar
@@ -833,17 +839,17 @@ theorem affineIndependent_of_equilateral {q : Fin N → E} (hq : IsCollisionFree
     rw [affineIndependent_iff_linearIndependent_vsub ℝ q i₀, Fintype.linearIndependent_iff]
     intro c hc
     have hinner_jk : ∀ j k : { j : Fin N // j ≠ i₀ },
-        ⟪q j.1 - q i₀, q k.1 - q i₀⟫_ℝ = if j = k then d ^ 2 else d ^ 2 / 2 := by
+        ⟪q j.val - q i₀, q k.val - q i₀⟫_ℝ = if j = k then d ^ 2 else d ^ 2 / 2 := by
       intro j k
       by_cases hjk : j = k
-      · subst hjk; simp [hdist j.1 i₀ j.2]
-      · have hne : j.1 ≠ k.1 := fun h ↦ hjk (Subtype.ext h)
-        have hsq := norm_sub_sq_real (q j.1 - q i₀) (q k.1 - q i₀)
-        rw [show (q j.1 - q i₀) - (q k.1 - q i₀) = q j.1 - q k.1 by abel,
-          hdist j.1 k.1 hne, hdist j.1 i₀ j.2, hdist k.1 i₀ k.2] at hsq
+      · subst hjk; simp [hdist j.val i₀ j.property]
+      · have hne : j.val ≠ k.val := fun h ↦ hjk (Subtype.ext h)
+        have hsq := norm_sub_sq_real (q j.val - q i₀) (q k.val - q i₀)
+        rw [show (q j.val - q i₀) - (q k.val - q i₀) = q j.val - q k.val by abel,
+          hdist j.val k.val hne, hdist j.val i₀ j.property, hdist k.val i₀ k.property] at hsq
         simp [hjk]; linarith
-    have h0 : ⟪∑ j : { j : Fin N // j ≠ i₀ }, c j • (q j.1 -ᵥ q i₀),
-        ∑ k : { j : Fin N // j ≠ i₀ }, c k • (q k.1 -ᵥ q i₀)⟫_ℝ = 0 := by
+    have h0 : ⟪∑ j : { j : Fin N // j ≠ i₀ }, c j • (q j.val -ᵥ q i₀),
+        ∑ k : { j : Fin N // j ≠ i₀ }, c k • (q k.val -ᵥ q i₀)⟫_ℝ = 0 := by
       rw [hc, inner_zero_left]
     simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
       vsub_eq_sub, hinner_jk] at h0
@@ -1229,7 +1235,7 @@ configuration with $N \ge 4$, no $(N - 1)$ bodies can be collinear. -/
 theorem not_subconfig_collinear_of_noncollinear_centralConfig {m : Fin N → ℝ}
     (hm : ∀ k, 0 < m k) (hN : 4 ≤ N) {q : Fin N → E} {lam : ℝ}
     (hq : IsCentralConfigWith m q lam) (hdim : 2 ≤ configDim q) (i₀ : Fin N) :
-    ¬ (Collinear ℝ (Set.range (fun j : { j : Fin N // j ≠ i₀ } ↦ q j.1))) := by
+    ¬ (Collinear ℝ (Set.range (fun j : { j : Fin N // j ≠ i₀ } ↦ q j.val))) := by
   intro hcol; have hM := totalMass_ne_zero (by omega) hm
   let s₁ := Finset.univ.erase i₀
   have hs₁_card : s₁.card = N - 1 := by
@@ -1252,7 +1258,7 @@ theorem not_subconfig_collinear_of_noncollinear_centralConfig {m : Fin N → ℝ
   let v : E := q j₂ - q j₁
   have hv_ne : v ≠ 0 := sub_ne_zero.mpr (hq.isCollisionFree.ne hj₂_ne1)
   have hv_sq_pos : 0 < ‖v‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv_ne)
-  let qsub : { j : Fin N // j ≠ i₀ } → E := fun j ↦ q j.1
+  let qsub : { j : Fin N // j ≠ i₀ } → E := fun j ↦ q j.val
   let V₀ := vectorSpan ℝ (Set.range qsub)
   have hspan_le : Submodule.span ℝ {v} ≤ V₀ := Submodule.span_le.mpr
     (Set.singleton_subset_iff.mpr (vsub_mem_vectorSpan ℝ

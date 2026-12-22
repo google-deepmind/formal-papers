@@ -45,6 +45,12 @@ standard Lean axioms:
   `Real.kummerParamRoot_strictMono_right`, `Real.deriv_kummerParamRoot_pos`,
   `Real.tendsto_kummerParamRoot_atTop`, `Real.tendsto_kummerParamRoot_nhdsGT_zero`,
   `Real.kummerParamRoot_one_strictAnti_left`, `Real.kummerParamRoot_self_one`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,12 +116,12 @@ private lemma exists_contDiffAt_implicit_root {F : (ℝ × ℝ) × ℝ → ℝ} 
       (c⁻¹ • (ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ -
         L₁.comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ)))
   let Φ'_equiv : ((ℝ × ℝ) × ℝ) ≃L[ℝ] ((ℝ × ℝ) × ℝ) :=
-    ContinuousLinearEquiv.equivOfInverse Φ₁ Φ₂
-      (fun v ↦ by ext <;> simp [Φ₁, Φ₂, hD_decomp, hdz])
-      (fun w ↦ Prod.ext rfl (by
+    ContinuousLinearEquiv.ofContinuousLinearMap Φ₁ Φ₂
+      (ContinuousLinearMap.ext fun w ↦ Prod.ext rfl (by
         change D (w.1, c⁻¹ * (w.2 - L₁ w.1)) = w.2
         rw [hD_decomp]; dsimp
         rw [← mul_assoc, mul_inv_cancel₀ hdz, one_mul, add_sub_cancel]))
+      (ContinuousLinearMap.ext fun v ↦ by ext <;> simp [Φ₁, Φ₂, hD_decomp, hdz])
   have hΦ_cd : ContDiffAt ℝ ∞ Φ (q₀, z₀) := contDiffAt_fst.prodMk hF
   have hΦ_fderiv : HasFDerivAt Φ (Φ'_equiv : ((ℝ × ℝ) × ℝ) →L[ℝ] ((ℝ × ℝ) × ℝ)) (q₀, z₀) :=
     (hasFDerivAt_fst.prodMk hF_diff.hasFDerivAt).congr_fderiv
@@ -160,17 +166,17 @@ private lemma exists_contDiffAt_implicit_root {F : (ℝ × ℝ) × ℝ → ℝ} 
 
 private lemma exists_sep_radius_kummerPosRoot {m : ℕ} (hm : 1 ≤ m) {q₀ : ℝ × ℝ}
     (ha₀ : q₀.1 < -((m : ℝ) - 1)) (hb₀ : 0 < q₀.2) (ε : Fin m → ℝ) (hε : ∀ j, 0 < ε j) :
-    let r₀ : Fin m → ℝ := fun j ↦ kummerPosRoot q₀.1 q₀.2 (j.1 + 1)
+    let r₀ : Fin m → ℝ := fun j ↦ kummerPosRoot q₀.1 q₀.2 (j.val + 1)
     ∃ η > 0, (∀ z ∈ Ioc (r₀ ⟨m - 1, by omega⟩) (r₀ ⟨m - 1, by omega⟩ + η),
         kummerM q₀.1 q₀.2 z ≠ 0) ∧
       η < r₀ ⟨0, by omega⟩ / 2 ∧ (∀ j : Fin m, η < ε j) ∧
       (∀ j₁ j₂ : Fin m, j₁ < j₂ → 2 * η < r₀ j₂ - r₀ j₁) := by
   intro r₀
   have hr₀_pos : ∀ j : Fin m, 0 < r₀ j := fun j ↦ kummerPosRoot_pos (by omega)
-    (by have : ((j.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith) hb₀
+    (by have : ((j.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith) hb₀
   have hr₀_mono : StrictMono r₀ := fun j₁ j₂ hlt ↦ kummerPosRoot_strictMono_index (by omega)
-    (by have : j₁.1 < j₂.1 := hlt; omega)
-    (by have : ((j₂.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith) hb₀
+    (by have : j₁.val < j₂.val := hlt; omega)
+    (by have : ((j₂.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith) hb₀
   set rm : ℝ := r₀ ⟨m - 1, by omega⟩
   have hfin₀ := finite_posZeros_kummerM q₀.1 hb₀
   let Z_gt : Finset ℝ := hfin₀.toFinset.filter (rm < ·)
@@ -215,12 +221,12 @@ theorem contDiffOn_kummerPosRoot {m : ℕ} (hm : 1 ≤ m) :
       {p : ℝ × ℝ | p.1 < -((m : ℝ) - 1) ∧ 0 < p.2} := by
   rw [(isOpen_posRootDom m).contDiffOn_iff]
   intro q₀ ⟨ha₀, hb₀⟩
-  let r₀ : Fin m → ℝ := fun j ↦ kummerPosRoot q₀.1 q₀.2 (j.1 + 1)
-  have hr₀_adm : ∀ j : Fin m, q₀.1 < -(((j.1 + 1 : ℕ) : ℝ) - 1) := fun j ↦ by
-    have : ((j.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith
+  let r₀ : Fin m → ℝ := fun j ↦ kummerPosRoot q₀.1 q₀.2 (j.val + 1)
+  have hr₀_adm : ∀ j : Fin m, q₀.1 < -(((j.val + 1 : ℕ) : ℝ) - 1) := fun j ↦ by
+    have : ((j.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith
   have hr₀_pos : ∀ j : Fin m, 0 < r₀ j := fun j ↦ kummerPosRoot_pos (by omega) (hr₀_adm j) hb₀
   have hr₀_mono : StrictMono r₀ := fun j₁ j₂ hlt ↦ kummerPosRoot_strictMono_index (by omega)
-    (by have : j₁.1 < j₂.1 := hlt; omega) (hr₀_adm j₂) hb₀
+    (by have : j₁.val < j₂.val := hlt; omega) (hr₀_adm j₂) hb₀
   let F : (ℝ × ℝ) × ℝ → ℝ := fun x ↦ kummerM x.1.1 x.1.2 x.2
   have hF_cd : ∀ z : ℝ, ContDiffAt ℝ ∞ F (q₀, z) := fun z ↦ by
     have hopen : IsOpen {p : ℝ × ℝ × ℝ | 0 < p.2.1} :=
@@ -264,14 +270,14 @@ theorem contDiffOn_kummerPosRoot {m : ℕ} (hm : 1 ≤ m) :
     (contDiffOn_kummerM_uncurry.comp
       (show ContDiff ℝ ∞ (fun x : (ℝ × ℝ) × ℝ ↦ (x.1.1, x.1.2, x.2)) by fun_prop).contDiffOn
       fun x (hx : x ∈ B₀ ×ˢ K) ↦ hB₀_pos x.1 hx.1).continuousOn
-  let G : ↥(B₀ ×ˢ K) → ℝ := fun x ↦ F x.1
-  have hG_cont : Continuous G := hF_cont_BK.comp_continuous continuous_subtype_val fun x ↦ x.2
+  let G : ↥(B₀ ×ˢ K) → ℝ := fun x ↦ F x.val
+  have hG_cont : Continuous G := hF_cont_BK.comp_continuous continuous_subtypeVal fun x ↦ x.property
   have _ : CompactSpace ↥(B₀ ×ˢ K) :=
     isCompact_iff_compactSpace.mp ((isCompact_closedBall _ _).prod hK_compact)
-  let P_bad : Set (ℝ × ℝ) := (fun x : ↥(B₀ ×ˢ K) ↦ x.1.1) '' (G ⁻¹' {0})
+  let P_bad : Set (ℝ × ℝ) := (fun x : ↥(B₀ ×ˢ K) ↦ x.val.1) '' (G ⁻¹' {0})
   have hP_compact : IsCompact P_bad :=
     (isClosed_singleton.preimage hG_cont).isCompact.image
-      (continuous_fst.comp continuous_subtype_val)
+      (continuous_fst.comp continuous_subtypeVal)
   have hq₀_not_bad : q₀ ∉ P_bad := fun ⟨⟨⟨q, z⟩, hqz⟩, hz0, hqq₀⟩ ↦ by
     have hF0 : F (q, z) = 0 := hz0
     dsimp at hqq₀; rw [hqq₀] at hF0; exact hK_no_zero z hqz.2 hF0
@@ -319,22 +325,22 @@ theorem contDiffOn_kummerPosRoot {m : ℕ} (hm : 1 ≤ m) :
     · have hm_z := hfin_q.mem_toFinset.mp hzZ
       obtain ⟨j, rfl⟩ := honly_g z ⟨hm_z.1, hz_le.trans (hq_η ⟨m - 1, by omega⟩).2.le⟩ hm_z.2
       exact Finset.mem_image_of_mem _ (Finset.mem_univ j)
-  let Km : Finset ℝ := Finset.univ.image fun j : Fin m ↦ kummerPosRoot q.1 q.2 (j.1 + 1)
-  have hKm_mono : StrictMono (fun j : Fin m ↦ kummerPosRoot q.1 q.2 (j.1 + 1)) :=
+  let Km : Finset ℝ := Finset.univ.image fun j : Fin m ↦ kummerPosRoot q.1 q.2 (j.val + 1)
+  have hKm_mono : StrictMono (fun j : Fin m ↦ kummerPosRoot q.1 q.2 (j.val + 1)) :=
     fun j₁ j₂ hlt ↦ kummerPosRoot_strictMono_index (by omega)
-      (by have : j₁.1 < j₂.1 := hlt; omega)
-      (by have : ((j₂.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [hqU.1])
+      (by have : j₁.val < j₂.val := hlt; omega)
+      (by have : ((j₂.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [hqU.1])
       hqU.2
   set km_top := kummerPosRoot q.1 q.2 m
   have hKm_eq : Km = Zq.filter (· ≤ km_top) := by
     ext z; simp only [Finset.mem_filter]
     refine ⟨fun hz ↦ ?_, fun ⟨hzZ, hz_le⟩ ↦ ?_⟩
     · obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hz
-      have hj_adm : q.1 < -(((j.1 + 1 : ℕ) : ℝ) - 1) := by
-        have : ((j.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [hqU.1]
+      have hj_adm : q.1 < -(((j.val + 1 : ℕ) : ℝ) - 1) := by
+        have : ((j.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [hqU.1]
       refine ⟨hfin_q.mem_toFinset.mpr ⟨kummerPosRoot_pos (by omega) hj_adm hqU.2,
         kummerM_kummerPosRoot (by omega) hj_adm hqU.2⟩, ?_⟩
-      have heq_m : kummerPosRoot q.1 q.2 ((⟨m - 1, by omega⟩ : Fin m).1 + 1) = km_top := by
+      have heq_m : kummerPosRoot q.1 q.2 ((⟨m - 1, by omega⟩ : Fin m).val + 1) = km_top := by
         dsimp [km_top]; rw [show m - 1 + 1 = m by omega]
       rw [← heq_m]; exact hKm_mono.monotone (Fin.mk_le_mk.mpr (by omega))
     · have hm_z := hfin_q.mem_toFinset.mp hzZ
@@ -439,13 +445,13 @@ theorem tendsto_kummerPosRoot_atTop {b : ℝ} {m : ℕ} (hm : 1 ≤ m) (hb : 0 <
   have ha_seq_lim : Tendsto a_seq atTop (𝓝 a_star) := by
     simpa [a_seq] using
       (tendsto_const_nhds (x := a_star)).sub tendsto_one_div_add_atTop_nhds_zero_nat
-  let x_seq : ℕ → Fin m → ℝ := fun n j ↦ kummerPosRoot (a_seq n) b (j.1 + 1)
-  have hx_adm : ∀ (n : ℕ) (j : Fin m), a_seq n < -(((j.1 + 1 : ℕ) : ℝ) - 1) := fun n j ↦ by
-    have : ((j.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [ha_seq_lt n]
+  let x_seq : ℕ → Fin m → ℝ := fun n j ↦ kummerPosRoot (a_seq n) b (j.val + 1)
+  have hx_adm : ∀ (n : ℕ) (j : Fin m), a_seq n < -(((j.val + 1 : ℕ) : ℝ) - 1) := fun n j ↦ by
+    have : ((j.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (by omega); linarith [ha_seq_lt n]
   have hx_mem : ∀ n : ℕ, x_seq n ∈ Set.pi univ (fun _ : Fin m ↦ Icc (0 : ℝ) (max B 1)) :=
     fun n j _ ↦ ⟨(kummerPosRoot_pos (by omega) (hx_adm n j) hb).le, by
       have hle_m : x_seq n j ≤ kummerPosRoot (a_seq n) b m := by
-        rcases eq_or_lt_of_le (show j.1 + 1 ≤ m by omega) with heq | hlt
+        rcases eq_or_lt_of_le (show j.val + 1 ≤ m by omega) with heq | hlt
         · dsimp [x_seq]; rw [heq]
         · exact (kummerPosRoot_strictMono_index (by omega) hlt (ha_seq_lt n) hb).le
       exact hle_m.trans (hbdd (a_seq n) (ha_seq_lt n)).le⟩
@@ -465,12 +471,12 @@ theorem tendsto_kummerPosRoot_atTop {b : ℝ} {m : ℕ} (hm : 1 ≤ m) (hb : 0 <
   have hy_strict : StrictMono y := fun j₁ j₂ hlt ↦ by
     have hle : y j₁ ≤ y j₂ := le_of_tendsto_of_tendsto (hy_coord j₁) (hy_coord j₂)
       (Eventually.of_forall fun n ↦ (kummerPosRoot_strictMono_index (by omega)
-        (by have : j₁.1 < j₂.1 := hlt; omega) (hx_adm (sub n) j₂) hb).le)
+        (by have : j₁.val < j₂.val := hlt; omega) (hx_adm (sub n) j₂) hb).le)
     refine lt_of_le_of_ne hle fun heq ↦ ?_
     have hrolle : ∀ n : ℕ, ∃ ξ ∈ Ioo (x_seq (sub n) j₁) (x_seq (sub n) j₂),
         deriv (kummerM (a_seq (sub n)) b) ξ = 0 := fun n ↦
       exists_deriv_eq_zero
-        (kummerPosRoot_strictMono_index (by omega) (by have : j₁.1 < j₂.1 := hlt; omega)
+        (kummerPosRoot_strictMono_index (by omega) (by have : j₁.val < j₂.val := hlt; omega)
           (hx_adm (sub n) j₂) hb)
         (continuous_kummerM _ (add_natCast_ne_zero_of_pos' hb)).continuousOn
         ((kummerM_kummerPosRoot (by omega) (hx_adm (sub n) j₁) hb).trans
@@ -531,16 +537,16 @@ theorem tendsto_kummerPosRoot_atBot {b : ℝ} {m : ℕ} (hm : 1 ≤ m) (hb : 0 <
   have hν_ne : ∀ n : ℕ, ν + 1 + n ≠ 0 := fun n ↦ by
     dsimp [ν]; ring_nf; linarith [Nat.cast_nonneg (α := ℝ) n]
   have hbC : ∀ n : ℕ, (b : ℂ) + n ≠ 0 := fun n ↦ by exact_mod_cast add_natCast_ne_zero_of_pos' hb n
-  let bzero : Fin m → ℝ := fun j ↦ besselJOrderZero ν (j.1 + 1)
+  let bzero : Fin m → ℝ := fun j ↦ besselJOrderZero ν (j.val + 1)
   have hbzero_pos : ∀ j : Fin m, 0 < bzero j := fun j ↦ besselJOrderZero_pos hν (by omega)
   have hbzero_mono : StrictMono bzero := fun j₁ j₂ hlt ↦
-    strictMono_besselJOrderZero hν (by have : j₁.1 < j₂.1 := hlt; omega)
+    strictMono_besselJOrderZero hν (by have : j₁.val < j₂.val := hlt; omega)
   have hex_bracket : ∀ j : Fin m, ∃ δ > 0, δ < bzero j / 2 ∧
       (∀ j' : Fin m, j' ≠ j → δ ≤ |bzero j' - bzero j| / 3) ∧
       besselJ ν (bzero j - δ) * besselJ ν (bzero j + δ) < 0 := fun j ↦ by
     have hd := hasDerivAt_besselJ ν (hbzero_pos j)
     have hd_ne : deriv (besselJ ν) (bzero j) ≠ 0 :=
-      deriv_besselJ_besselJOrderZero_ne_zero hν (m := j.1 + 1) (by omega)
+      deriv_besselJ_besselJOrderZero_ne_zero hν (m := j.val + 1) (by omega)
     obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhdsWithin_iff.mp (eventually_mul_neg_of_hasDerivAt_zero
       (besselJ_besselJOrderZero hν (by omega)) hd (hd.deriv ▸ hd_ne))
     let S_gap : Finset ℝ := (Finset.univ.filter fun j' : Fin m ↦ j' ≠ j).image
@@ -647,7 +653,7 @@ theorem tendsto_kummerPosRoot_atBot {b : ℝ} {m : ℕ} (hm : 1 ≤ m) (hb : 0 <
     exact ((hzr_mem j).2.trans (div_le_div_of_nonneg_right (div_le_div_of_nonneg_right
       (pow_le_pow_left₀ (hv_pos j).le hv_le 2) (by norm_num)) hneg_a_pos.le)).trans_lt hvm_lt_ε
   by_contra hge_ε; push Not at hge_ε
-  have hlt_km : ∀ j : Fin m, ∃ k : Fin (m - 1), zr j = kummerPosRoot a b (k.1 + 1) := fun j ↦ by
+  have hlt_km : ∀ j : Fin m, ∃ k : Fin (m - 1), zr j = kummerPosRoot a b (k.val + 1) := fun j ↦ by
     obtain ⟨k, _, hk_adm, hzk⟩ :=
       (kummerM_eq_zero_iff_exists_kummerPosRoot a hb (hzr_pos j)).mp (hzr_root j)
     have hk_lt_m : k < m := by

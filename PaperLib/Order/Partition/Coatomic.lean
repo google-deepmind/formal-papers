@@ -61,6 +61,8 @@ All results are proved unconditionally under standard Lean axioms.
   University Press, New York, 2002, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in Advanced
   Mathematics 49, Cambridge University Press, 2012, ISBN 978-1-107-60262-5.
+* G. Marrelec, A. Giron, *Inferring the finest pattern of mutual independence from data*,
+  arXiv:2306.12984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,8 +419,9 @@ private lemma eq_of_le_of_coatoms_le {P M : Finpartition s} (hPM : P ≤ M)
   by_contra hy_not
   have hPx_ne : (P.part x).Nonempty := ⟨x, P.mem_part hxs⟩
   have hs_diff_ne : (s \ P.part x).Nonempty := ⟨y, Finset.mem_sdiff.mpr ⟨hys, hy_not⟩⟩
-  let Q : Finpartition s := splitPartition s (P.part x) hPx_ne (P.part_subset x)
-  have hQ_parts : Q.parts = {P.part x, s \ P.part x} := parts_splitPartition hs_diff_ne
+  let Q : Finpartition s := splitPartition s (P.part x)
+  have hQ_parts : Q.parts = {P.part x, s \ P.part x} :=
+    parts_splitPartition_of_le (P.part_subset x) hPx_ne.ne_empty hs_diff_ne.ne_empty
   have hne_blocks : P.part x ≠ s \ P.part x := fun heq ↦
     (Finset.mem_sdiff.mp (heq ▸ P.mem_part hxs)).2 (P.mem_part hxs)
   have hQ_coatom : IsCoatom Q := by
@@ -432,7 +435,7 @@ private lemma eq_of_le_of_coatoms_le {P M : Finpartition s} (hPM : P ≤ M)
       exact Finset.mem_sdiff.mpr ⟨P.le hB hz,
         fun hzx ↦ hB_eq (P.eq_of_mem_parts hB (P.part_mem.mpr hxs) hz hzx)⟩
   have hyQ : y ∈ Q.part x := part_mono (hco Q hQ_coatom hPQ) x hy
-  rw [part_splitPartition_of_mem (P.mem_part hxs)] at hyQ
+  rw [part_splitPartition_of_subset_of_mem (P.part_subset x) (P.mem_part hxs)] at hyQ
   exact hy_not hyQ
 
 /-- Every finite partition `P : Finpartition s` equals the finset infimum of all coatoms of
@@ -462,27 +465,29 @@ variable {α : Type*} [DecidableEq α] {s : Finset α}
 `Finpartition P.parts`, induced by `P.coarseningOrderIsoParts`. -/
 def twoBlockPartitionsIciEquiv (P : Finpartition s) :
     {Q : Finpartition s // IsCoatom Q ∧ P ≤ Q} ≃ {C : Finpartition P.parts // IsCoatom C} where
-  toFun Q := ⟨P.coarseningOrderIsoParts.symm ⟨Q.1, Q.2.2⟩, by
+  toFun Q := ⟨P.coarseningOrderIsoParts.symm ⟨Q.val, Q.property.2⟩, by
     rw [OrderIso.isCoatom_iff]
-    exact Q.2.1.Ici Q.2.2⟩
-  invFun C := ⟨(P.coarseningOrderIsoParts C.1).1,
-    IsCoatom.of_isCoatom_coe_Ici ((P.coarseningOrderIsoParts.isCoatom_iff C.1).mpr C.2),
-    (P.coarseningOrderIsoParts C.1).2⟩
+    exact Q.property.1.Ici Q.property.2⟩
+  invFun C := ⟨(P.coarseningOrderIsoParts C.val).val,
+    IsCoatom.of_isCoatom_coe_Ici ((P.coarseningOrderIsoParts.isCoatom_iff C.val).mpr C.property),
+    (P.coarseningOrderIsoParts C.val).property⟩
   left_inv Q := Subtype.ext <| by
-    have h := congrArg Subtype.val (P.coarseningOrderIsoParts.apply_symm_apply ⟨Q.1, Q.2.2⟩)
+    have h := congrArg Subtype.val
+        (P.coarseningOrderIsoParts.apply_symm_apply ⟨Q.val, Q.property.2⟩)
     exact h
-  right_inv C := Subtype.ext <| P.coarseningOrderIsoParts.symm_apply_apply C.1
+  right_inv C := Subtype.ext <| P.coarseningOrderIsoParts.symm_apply_apply C.val
 
 @[simp, grind =]
 theorem twoBlockPartitionsIciEquiv_apply (P : Finpartition s)
     (Q : {Q : Finpartition s // IsCoatom Q ∧ P ≤ Q}) :
-    (P.twoBlockPartitionsIciEquiv Q).1 = P.coarseningOrderIsoParts.symm ⟨Q.1, Q.2.2⟩ := by
+    (P.twoBlockPartitionsIciEquiv Q).val =
+        P.coarseningOrderIsoParts.symm ⟨Q.val, Q.property.2⟩ := by
   rfl
 
 @[simp, grind =]
 theorem twoBlockPartitionsIciEquiv_symm_apply (P : Finpartition s)
     (C : {C : Finpartition P.parts // IsCoatom C}) :
-    (P.twoBlockPartitionsIciEquiv.symm C).1 = P.coarsenPartitionParts C.1 := by
+    (P.twoBlockPartitionsIciEquiv.symm C).val = P.coarsenPartitionParts C.val := by
   rfl
 
 /-- For any nonempty finite set `s`, the number of 2-block partitions of `s` is
@@ -513,9 +518,8 @@ end Enumeration
 
 section Witnesses
 
-private noncomputable def splitFin4 (u : Finset (Fin 4)) (hu : u.Nonempty) :
-    Finpartition (Finset.univ : Finset (Fin 4)) :=
-  splitPartition Finset.univ u hu (Finset.subset_univ u)
+private def splitFin4 (u : Finset (Fin 4)) : Finpartition (Finset.univ : Finset (Fin 4)) :=
+  splitPartition Finset.univ u
 
 /-- On `Fin 3`, the type of coatoms of `Finpartition (Finset.univ : Finset (Fin 3))` has
 cardinality `3` and is nontrivial. -/
@@ -565,10 +569,12 @@ theorem exists_coatoms_sep_fin_four :
   have hv_ne : v.Nonempty := ⟨0, by decide⟩
   have huc_ne : (Finset.univ \ u).Nonempty := ⟨2, by decide⟩
   have hvc_ne : (Finset.univ \ v).Nonempty := ⟨1, by decide⟩
-  let P := splitFin4 u hu_ne
-  let Q₂ := splitFin4 v hv_ne
-  have hP_parts : P.parts = {u, Finset.univ \ u} := parts_splitPartition huc_ne
-  have hQ₂_parts : Q₂.parts = {v, Finset.univ \ v} := parts_splitPartition hvc_ne
+  let P := splitFin4 u
+  let Q₂ := splitFin4 v
+  have hP_parts : P.parts = {u, Finset.univ \ u} :=
+    parts_splitPartition_of_le (Finset.subset_univ u) hu_ne.ne_empty huc_ne.ne_empty
+  have hQ₂_parts : Q₂.parts = {v, Finset.univ \ v} :=
+    parts_splitPartition_of_le (Finset.subset_univ v) hv_ne.ne_empty hvc_ne.ne_empty
   have hP_card : #P.parts = 2 := by
     rw [hP_parts]; decide
   have hQ₂_card : #Q₂.parts = 2 := by

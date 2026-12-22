@@ -402,11 +402,11 @@ theorem center_eq_zpowers_fullTwist {n : ℕ} (hn : 3 ≤ n) :
     have hfix_last : permHom (m + 1) b (Fin.last m) = Fin.last m := by
       by_contra hne
       let k := permHom (m + 1) b (Fin.last m)
-      have hk_lt : k.1 < m := by
-        have hk_ne : k.1 ≠ m := fun h ↦ hne (Fin.ext h)
-        have := k.2
+      have hk_lt : k.val < m := by
+        have hk_ne : k.val ≠ m := fun h ↦ hne (Fin.ext h)
+        have := k.isLt
         omega
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · let s : Fin ((m + 1) - 1) := ⟨0, by omega⟩
         have hs_move : transposition s k ≠ k := by
           rw [transposition_eq_swap]
@@ -423,7 +423,7 @@ theorem center_eq_zpowers_fullTwist {n : ℕ} (hn : 3 ≤ n) :
         have happ := congrArg (fun π : Equiv.Perm (Fin (m + 1)) ↦ π (Fin.last m)) hcomm
         simp only [Equiv.Perm.mul_apply, hs_last] at happ
         exact hs_move happ
-      · let s : Fin ((m + 1) - 1) := ⟨k.1 - 1, by omega⟩
+      · let s : Fin ((m + 1) - 1) := ⟨k.val - 1, by omega⟩
         have hs_move : transposition s k ≠ k := by
           rw [transposition_eq_swap]
           have hkr : k = strandSucc s := Fin.ext (by simp [s]; omega)
@@ -468,18 +468,18 @@ theorem center_pureSubgroup_eq_zpowers (n : ℕ) :
   refine le_antisymm ?_ (Subgroup.zpowers_le.mpr ?_)
   · rcases n with _ | _ | r
     · intro p _
-      have hp : p = 1 := Subtype.ext (eq_one_of_le_one (Nat.zero_le 1) p.1)
+      have hp : p = 1 := Subtype.ext (eq_one_of_le_one (Nat.zero_le 1) p.val)
       rw [hp]
       exact one_mem _
     · intro p _
-      have hp : p = 1 := Subtype.ext (eq_one_of_le_one le_rfl p.1)
+      have hp : p = 1 := Subtype.ext (eq_one_of_le_one le_rfl p.val)
       rw [hp]
       exact one_mem _
     · rcases r with _ | m
       · change Subgroup.center (pureSubgroup 2) ≤ Subgroup.zpowers (pureFullTwist 2)
         intro p _
-        obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (braidGroup_two_mem_zpowers p.1)
-        have hpure : sigma (0 : Fin (2 - 1)) ^ k ∈ pureSubgroup 2 := hk.symm ▸ p.2
+        obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (braidGroup_two_mem_zpowers p.val)
+        have hpure : sigma (0 : Fin (2 - 1)) ^ k ∈ pureSubgroup 2 := hk.symm ▸ p.property
         obtain ⟨q, hq⟩ := (sigma_zpow_mem_pureSubgroup_iff (0 : Fin (2 - 1)) k).mp hpure
         rw [Subgroup.mem_zpowers_iff]
         refine ⟨q, Subtype.ext ?_⟩
@@ -489,7 +489,7 @@ theorem center_pureSubgroup_eq_zpowers (n : ℕ) :
       · set M := m + 2
         have hM2 : 2 ≤ M := by omega
         intro p hp
-        obtain ⟨xp, hxp⟩ := pureSubgroup_le_range_mixedBraidHom M p.2
+        obtain ⟨xp, hxp⟩ := pureSubgroup_le_range_mixedBraidHom M p.property
         obtain ⟨kp, hkp⟩ := mixedBraidHom_eq_zpow_of_comm_pureLastHom hM2 xp fun u ↦ by
           let pu : pureSubgroup (M + 1) := ⟨pureLastHom M u, pureLastHom_mem_pureSubgroup u⟩
           have hcomm_sub := (Subgroup.mem_center_iff.mp hp pu).symm
@@ -502,7 +502,7 @@ theorem center_pureSubgroup_eq_zpowers (n : ℕ) :
           zpow_orderedGenProd_inv_fullTwist M kp, ← hkp, hxp]
   · rw [Subgroup.mem_center_iff]
     intro q
-    exact Subtype.ext (Subgroup.mem_center_iff.mp (fullTwist_mem_center n) q.1)
+    exact Subtype.ext (Subgroup.mem_center_iff.mp (fullTwist_mem_center n) q.val)
 
 /-- For `n ≥ 2`, `pureFullTwist n` has infinite order in `pureSubgroup n`. -/
 theorem orderOf_pureFullTwist {n : ℕ} (hn : 2 ≤ n) : orderOf (pureFullTwist n) = 0 := by

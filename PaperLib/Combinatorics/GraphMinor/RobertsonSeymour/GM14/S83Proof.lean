@@ -1059,8 +1059,8 @@ private theorem theorem_10_4_p2 {S_comp S₀ : Society α β} {N : Neighborhood 
       refine hY₁ v hvG ?_
       have hqm : q ∈ graphDrawingVertexSet Γ v := hq ▸ mem_singleton q
       have hjle : j ≤ last := by
-        have hjlt : j.1 < 2 := j.2
-        exact Fin.mk_le_mk.mpr (by change j.1 ≤ 1; omega)
+        have hjlt : j.val < 2 := j.isLt
+        exact Fin.mk_le_mk.mpr (by change j.val ≤ 1; omega)
       have hqD : q ∈ D last := by
         refine hDm j last hjle (GM09.subBd_subset_of_isClosed (isClosed_of_isClosedDisc (hDd j).1)
             ?_)
@@ -1078,7 +1078,7 @@ private theorem theorem_10_4_p2 {S_comp S₀ : Society α β} {N : Neighborhood 
   have hKfin : V(C last).Finite := N.finite_V.subset hKG.vertexSet_mono
   obtain ⟨φ, hφ_cw⟩ := exists_isClockwiseDiscHomeo (hDd last).1
   let ν : α → EuclideanPlane := fun v =>
-    if h : v ∈ V(N.G) then (Γ.iso.vertexEquiv ⟨v, h⟩).1 else 0
+    if h : v ∈ V(N.G) then (Γ.iso.vertexEquiv ⟨v, h⟩).val else 0
   have hν : ∀ v (h : v ∈ V(N.G)), graphDrawingVertexSet Γ v = {ν v} := by
     intro v h
     rw [graphDrawingVertexSet_eq_singleton Γ h]
@@ -1137,8 +1137,8 @@ private theorem theorem_10_4_p2 {S_comp S₀ : Society α β} {N : Neighborhood 
     · rw [hP₁U _ (hCH₁ j)]
       exact (hDd j).2
     · rw [hP₁Δ, hP₁Δ₀]
-      have hjlt : j.1 < 2 := j.2
-      exact ⟨(hDs j).1, hDm j last (Fin.mk_le_mk.mpr (by change j.1 ≤ 1; omega))⟩
+      have hjlt : j.val < 2 := j.isLt
+      exact ⟨(hDs j).1, hDm j last (Fin.mk_le_mk.mpr (by change j.val ≤ 1; omega))⟩
   have hPN : ∀ i, IsGraphPathWithEnds N.G (P i) (x i) (t i) := fun i => (hP i).1.1
   have hsplit : ∀ i, ∃ (y : α) (R W : Graph α β), y ∈ V(C last) ∧
       IsGraphPathWithEnds H₂ R (x i) y ∧ V(R) ⊆ V(P i) ∧ V(R) ∩ V(C last) = {y} ∧

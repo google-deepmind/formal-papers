@@ -55,6 +55,11 @@ $(\iota \to \mathrm{Bool}) \to \mathbb{R}$.
   `BooleanFunction.tribesFun_maxCoordInf_sandwich`: exact maximal influence of
   `BooleanFunction.tribesFun` and the two-sided $\Theta((\log n_w) / n_w)$ minimax rate combining
   the Kahn–Kalai–Linial lower bound with the Ben-Or–Linial upper bound.
+
+## References
+
+* Aniruddha Biswas, Palash Sarkar, *Influence of a Set of Variables on a Boolean Function*,
+  arXiv:2107.08676 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,7 +374,7 @@ private lemma exp_one_lt_three : Real.exp 1 < 3 := by
   have hpow : (5 / 6 : ℝ) ^ 6 < Real.exp (-1) := by
     calc (5 / 6 : ℝ) ^ 6 < (Real.exp (-1 / 6)) ^ 6 :=
           pow_lt_pow_left₀ h56 (by norm_num) (by norm_num)
-      _ = Real.exp (((6 : ℕ) : ℝ) * (-1 / 6)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((6 : ℕ) : ℝ) * (-1 / 6)) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (-1) := by congr 1; norm_num
   have h13 : (3 : ℝ)⁻¹ < (Real.exp 1)⁻¹ := by
     simpa only [Real.exp_neg, one_div] using lt_trans (by norm_num : (1 / 3 : ℝ) < (5 / 6) ^ 6) hpow

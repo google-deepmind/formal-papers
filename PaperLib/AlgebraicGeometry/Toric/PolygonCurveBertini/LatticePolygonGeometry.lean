@@ -750,7 +750,7 @@ theorem exists_planarLatticePolygon
   have hA_card : A.card = E.card := Finset.card_image_of_injOn harg_inj
   set r : ℕ := E.card
   let eA : Fin r ≃o A := A.orderIsoOfFin hA_card
-  have hex_z (i : Fin r) : ∃ m ∈ E, argOf m = (eA i).1 := Finset.mem_image.1 (eA i).2
+  have hex_z (i : Fin r) : ∃ m ∈ E, argOf m = (eA i).val := Finset.mem_image.1 (eA i).property
   choose z hz_E hz_arg using hex_z
   have hz_ext (i : Fin r) : intCastVec (z i) ∈ (newtonPolygonHull S).extremePoints ℝ :=
     (Finset.mem_filter.1 (hz_E i)).2
@@ -772,7 +772,7 @@ theorem exists_planarLatticePolygon
         (intCastVec m 0 - p 0) * v 0 + (intCastVec m 1 - p 1) * v 1 = 0 := by
       rcases hr_cases with hr0 | hr1 | hr2
       · refine ⟨0, ![1, 0], fun h ↦ by simpa using congrFun h 0, fun m hm ↦ ?_⟩
-        obtain ⟨i, _⟩ := hz_surj m hm; exact absurd i.2 (by omega)
+        obtain ⟨i, _⟩ := hz_surj m hm; exact absurd i.isLt (by omega)
       · let m₀ := z ⟨0, by omega⟩
         refine ⟨intCastVec m₀, ![1, 0], fun h ↦ by simpa using congrFun h 0, fun m hm ↦ ?_⟩
         obtain ⟨i, rfl⟩ := hz_surj m hm
@@ -793,7 +793,7 @@ theorem exists_planarLatticePolygon
         refine ⟨intCastVec m₀, v, hv, fun m hm ↦ ?_⟩
         obtain ⟨i, rfl⟩ := hz_surj m hm
         have hi : i = ⟨0, by omega⟩ ∨ i = ⟨1, by omega⟩ := by
-          rcases (show i.1 = 0 ∨ i.1 = 1 by omega) with h | h
+          rcases (show i.val = 0 ∨ i.val = 1 by omega) with h | h
           · exact Or.inl (Fin.ext h)
           · exact Or.inr (Fin.ext h)
         rcases hi with rfl | rfl
@@ -842,10 +842,10 @@ theorem exists_planarLatticePolygon
   have hθ_range (i : Fin r) : -π < θ i ∧ θ i ≤ π :=
     ⟨Complex.neg_pi_lt_arg _, Complex.arg_le_pi _⟩
   let gap (i : Fin r) : ℝ :=
-    if i.1 + 1 < r then θ (finRotate r i) - θ i else θ (finRotate r i) + 2 * π - θ i
+    if i.val + 1 < r then θ (finRotate r i) - θ i else θ (finRotate r i) + 2 * π - θ i
   have hgap_pos (i : Fin r) : 0 < gap i := by
     dsimp only [gap]; split_ifs with h
-    · have hrot : finRotate r i = ⟨i.1 + 1, h⟩ :=
+    · have hrot : finRotate r i = ⟨i.val + 1, h⟩ :=
         Fin.ext (Fin.coe_finRotate_of_add_one_lt h)
       rw [hrot]; exact sub_pos.2 (hθ_strict (Fin.mk_lt_mk.2 (by omega)))
     · have h1 := (hθ_range (finRotate r i)).1; have h2 := (hθ_range i).2; linarith
@@ -856,10 +856,10 @@ theorem exists_planarLatticePolygon
       intro k
       dsimp only [α, gap]
       split_ifs with hi
-      · have hrot : finRotate r i = ⟨i.1 + 1, hi⟩ :=
+      · have hrot : finRotate r i = ⟨i.val + 1, hi⟩ :=
           Fin.ext (Fin.coe_finRotate_of_add_one_lt hi)
         have hgap_eq : gap i = θ (finRotate r i) - θ i := by simp [gap, hi]
-        by_cases hle : k.1 ≤ i.1
+        by_cases hle : k.val ≤ i.val
         · have hθk : θ k ≤ θ i := by
             rcases hle.lt_or_eq with hlt | heq
             · exact (hθ_strict hlt).le
@@ -870,7 +870,7 @@ theorem exists_planarLatticePolygon
             linarith
           rw [← Real.cos_add_two_pi]
           exact cos_nonpos_of_pi_div_two_le_le_three_pi_div_two hlo hhi
-        · have hge_rot : (finRotate r i).1 ≤ k.1 := by rw [hrot]; dsimp; omega
+        · have hge_rot : (finRotate r i).val ≤ k.val := by rw [hrot]; dsimp; omega
           have hθk : θ (finRotate r i) ≤ θ k := by
             rcases hge_rot.lt_or_eq with hlt | heq
             · exact (hθ_strict hlt).le
@@ -879,17 +879,17 @@ theorem exists_planarLatticePolygon
           have hhi : θ k - (θ i + (θ (finRotate r i) - θ i) / 2) ≤ 3 * π / 2 := by
             have := (hθ_range k).2; have := (hθ_range i).1; linarith
           exact cos_nonpos_of_pi_div_two_le_le_three_pi_div_two hlo hhi
-      · have hi_last : i.1 = r - 1 := by omega
+      · have hi_last : i.val = r - 1 := by omega
         have hrot0 : finRotate r i = ⟨0, by omega⟩ := by
           ext; rw [Fin.coe_finRotate_eq_ite]; simp [hi_last]; omega
         have hθ_ge0 : θ (finRotate r i) ≤ θ k := by
           rw [hrot0]
-          rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+          rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
           · have hk_eq : k = ⟨0, by omega⟩ := Fin.ext hk0
             rw [hk_eq]
           · exact (hθ_strict (Fin.mk_lt_mk.2 hkpos)).le
         have hθ_lei : θ k ≤ θ i := by
-          rcases (show k.1 ≤ i.1 by omega).lt_or_eq with hlt | heq
+          rcases (show k.val ≤ i.val by omega).lt_or_eq with hlt | heq
           · exact (hθ_strict hlt).le
           · rw [Fin.ext heq]
         have hgap_eq : gap i = θ (finRotate r i) + 2 * π - θ i := by simp [gap, hi]
@@ -964,29 +964,29 @@ theorem exists_planarLatticePolygon
     have hβ_gt_gap : gap i < β := by
       dsimp only [gap, β]
       split_ifs with h1 h2 h3
-      · have hrot : j = ⟨i.1 + 1, h1⟩ := Fin.ext (Fin.coe_finRotate_of_add_one_lt h1)
-        have hki' : i.1 < k.1 := by
+      · have hrot : j = ⟨i.val + 1, h1⟩ := Fin.ext (Fin.coe_finRotate_of_add_one_lt h1)
+        have hki' : i.val < k.val := by
           by_contra hle; push Not at hle
           rcases hle.lt_or_eq with hlt | heq
           · exact absurd (hθ_strict hlt) (not_lt.2 h2.le)
           · exact hki (Fin.ext heq)
         have hjk : j < k := by
           rw [hrot, Fin.lt_def]; dsimp
-          have : k.1 ≠ i.1 + 1 := fun heq ↦ hkr (Fin.ext (by rw [hrot]; exact heq))
+          have : k.val ≠ i.val + 1 := fun heq ↦ hkr (Fin.ext (by rw [hrot]; exact heq))
           omega
         linarith [hθ_strict hjk]
       · have := (hθ_range k).1; have := (hθ_range j).2; linarith
       · exfalso
-        have hi_last : i.1 = r - 1 := by omega
-        have hki' : k.1 < i.1 := by
-          have : k.1 ≠ i.1 := fun heq ↦ hki (Fin.ext heq); omega
+        have hi_last : i.val = r - 1 := by omega
+        have hki' : k.val < i.val := by
+          have : k.val ≠ i.val := fun heq ↦ hki (Fin.ext heq); omega
         exact absurd (hθ_strict hki') (not_lt.2 h3.le)
-      · have hi_last : i.1 = r - 1 := by omega
+      · have hi_last : i.val = r - 1 := by omega
         have hrot0 : j = ⟨0, by omega⟩ := by
           ext; rw [Fin.coe_finRotate_eq_ite]; simp [hi_last]; omega
         have hjk : j < k := by
           rw [hrot0, Fin.lt_def]; dsimp
-          have : k.1 ≠ 0 := fun heq ↦ hkr (Fin.ext (by rw [hrot0]; exact heq))
+          have : k.val ≠ 0 := fun heq ↦ hkr (Fin.ext (by rw [hrot0]; exact heq))
           omega
         linarith [hθ_strict hjk]
     have hβ_lt_2pi : β < 2 * π := by

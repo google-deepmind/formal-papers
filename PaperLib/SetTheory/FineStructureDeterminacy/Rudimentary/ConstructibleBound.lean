@@ -58,7 +58,7 @@ private noncomputable def NormRud.eval : {n : ℕ} → NormRud n → (Fin n → 
   | _, .proj i, xs => xs i
   | _, .sdiff c₁ c₂, xs => eval c₁ xs \ eval c₂ xs
   | _, .upair c₁ c₂, xs => {eval c₁ xs, eval c₂ xs}
-  | _, .biUnion b g, xs => ⋃ z : eval b xs, eval g (Fin.cons z.1 xs)
+  | _, .biUnion b g, xs => ⋃ z : eval b xs, eval g (Fin.cons z.val xs)
 
 private def NormRud.rename : {k n : ℕ} → (Fin k → Fin n) → NormRud k → NormRud n
   | _, _, _, .empty => .empty
@@ -81,8 +81,8 @@ private lemma NormRud.eval_rename :
           (g.rename (Fin.cons 0 (Fin.succ ∘ π))).eval (Fin.cons y xs) =
             g.eval (Fin.cons y (xs ∘ π)) := fun y ↦ by
         rw [eval_rename]; exact congrArg g.eval (funext (Fin.cases rfl fun _ ↦ rfl))
-      exact ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.1, hb ▸ z.2⟩, harg z.1 ▸ hz⟩,
-        fun ⟨z, hz⟩ ↦ ⟨⟨z.1, hb.symm ▸ z.2⟩, (harg z.1).symm ▸ hz⟩⟩
+      exact ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.val, hb ▸ z.property⟩, harg z.val ▸ hz⟩,
+        fun ⟨z, hz⟩ ↦ ⟨⟨z.val, hb.symm ▸ z.property⟩, (harg z.val).symm ▸ hz⟩⟩
 
 private def NormRud.subst : {k n : ℕ} → NormRud k → (Fin k → NormRud n) → NormRud n
   | _, _, .empty, _ => .empty
@@ -108,8 +108,8 @@ private lemma NormRud.eval_subst :
         rw [eval_subst]
         refine congrArg g.eval (funext (Fin.cases rfl fun j' ↦ ?_))
         simpa using eval_rename Fin.succ (hs j') (Fin.cons y xs)
-      exact ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.1, hb ▸ z.2⟩, harg z.1 ▸ hz⟩,
-        fun ⟨z, hz⟩ ↦ ⟨⟨z.1, hb.symm ▸ z.2⟩, (harg z.1).symm ▸ hz⟩⟩
+      exact ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.val, hb ▸ z.property⟩, harg z.val ▸ hz⟩,
+        fun ⟨z, hz⟩ ↦ ⟨⟨z.val, hb.symm ▸ z.property⟩, (harg z.val).symm ▸ hz⟩⟩
 
 private def toNormRud : {n : ℕ} → RudCode n → NormRud n
   | _, .empty => .empty
@@ -133,7 +133,7 @@ private lemma eval_toNormRud :
   | _, .biUnion g, xs => by
       dsimp only [toNormRud]; rw [NormRud.eval, eval_biUnion]
       ext w; rw [mem_iUnion, mem_iUnion]
-      refine ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.1, z.2⟩, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨⟨z.1, z.2⟩, ?_⟩⟩
+      refine ⟨fun ⟨z, hz⟩ ↦ ⟨⟨z.val, z.property⟩, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨⟨z.val, z.property⟩, ?_⟩⟩
       · rw [NormRud.eval_rename, eval_toNormRud g] at hz
         exact (congrArg (w ∈ g.eval ·) (funext (Fin.cases rfl fun _ ↦ rfl))).mp hz
       · rw [NormRud.eval_rename, eval_toNormRud g]
@@ -163,7 +163,7 @@ private def NormRud.SubSub (M : ZFSet.{u}) : {n : ℕ} → NormRud n → (Fin n 
   | _, .upair c₁ c₂, xs =>
       SubSub M c₁ xs ∧ SubSub M c₂ xs ∧ c₁.eval xs ⊆ M ∧ c₂.eval xs ⊆ M
   | _, .biUnion b g, xs =>
-      SubSub M b xs ∧ b.eval xs ⊆ M ∧ ∀ z : b.eval xs, SubSub M g (Fin.cons z.1 xs)
+      SubSub M b xs ∧ b.eval xs ⊆ M ∧ ∀ z : b.eval xs, SubSub M g (Fin.cons z.val xs)
 
 private lemma NormRud.subSub_mono {M N : ZFSet.{u}} (hMN : M ⊆ N) :
     ∀ {n : ℕ} (c : NormRud n) {xs : Fin n → ZFSet.{u}}, c.SubSub M xs → c.SubSub N xs
@@ -179,7 +179,7 @@ private lemma NormRud.realize_memFormula {M : ZFSet.{u}} (hM : M.IsTransitive) :
     ∀ {n : ℕ} (c : NormRud n) (xs : Fin n → (M : ZFClass.{u})),
       c.SubSub M (Subtype.val ∘ xs) → ∀ w : (M : ZFClass.{u}),
         c.memFormula.Realize (Sum.elim xs (fun _ : Unit ↦ w)) ↔
-          w.1 ∈ c.eval (Subtype.val ∘ xs) := by
+          w.val ∈ c.eval (Subtype.val ∘ xs) := by
   intro n c; induction c with
   | empty => intro _ _ _; simp [NormRud.memFormula, NormRud.eval]
   | proj _ => intro _ _ _; exact Iff.rfl
@@ -191,12 +191,12 @@ private lemma NormRud.realize_memFormula {M : ZFSet.{u}} (hM : M.IsTransitive) :
     intro xs ⟨h₁, h₂, hs₁, hs₂⟩ w
     have heq_case : ∀ (d : NormRud _)
         (ihd : ∀ w : (M : ZFClass.{u}), d.memFormula.Realize (Sum.elim xs fun _ : Unit ↦ w) ↔
-          w.1 ∈ d.eval (Subtype.val ∘ xs))
+          w.val ∈ d.eval (Subtype.val ∘ xs))
         (hsd : d.eval (Subtype.val ∘ xs) ⊆ M),
         Formula.Realize
           (((Term.var (Sum.inr 0)).bdMem (Term.var (Sum.inl (Sum.inr ())))).iff
             (formulaToBounded (Sum.elim (Sum.inl ∘ Sum.inl) (fun _ ↦ Sum.inr 0)) d.memFormula)).all
-          (Sum.elim xs (fun _ : Unit ↦ w)) ↔ w.1 = d.eval (Subtype.val ∘ xs) := fun d ihd hsd ↦ by
+          (Sum.elim xs (fun _ : Unit ↦ w)) ↔ w.val = d.eval (Subtype.val ∘ xs) := fun d ihd hsd ↦ by
       simp only [Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_iff,
         realize_formulaToBounded, Term.realize_bdMem, ZFClass.relMap_memSymb,
         Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_var, Sum.elim_inl, Sum.elim_inr]
@@ -208,14 +208,15 @@ private lemma NormRud.realize_memFormula {M : ZFSet.{u}} (hM : M.IsTransitive) :
           d.memFormula.Realize (Sum.elim (Sum.elim xs fun _ : Unit ↦ w)
             (Fin.snoc (default : Fin 0 → (M : ZFClass.{u})) u) ∘
             Sum.elim (Sum.inl ∘ Sum.inl) fun _ ↦ Sum.inr 0) ↔
-            u.1 ∈ d.eval (Subtype.val ∘ xs) := fun u ↦ by
+            u.val ∈ d.eval (Subtype.val ∘ xs) := fun u ↦ by
         refine (iff_of_eq (congrArg (Formula.Realize d.memFormula) (funext fun x ↦ ?_))).trans
           (ihd u)
         exact x.casesOn (fun _ ↦ rfl) fun _ ↦ hsnoc0 u
       refine ⟨fun hall ↦ ?_, fun heq u ↦ ?_⟩
       · ext u
         exact ⟨fun huw ↦
-          (hstep ⟨u, hM.mem_trans huw w.2⟩).mp ((hall ⟨u, hM.mem_trans huw w.2⟩).mp huw),
+          (hstep ⟨u, hM.mem_trans huw w.property⟩).mp
+              ((hall ⟨u, hM.mem_trans huw w.property⟩).mp huw),
           fun hud ↦ (hall ⟨u, hsd hud⟩).mpr ((hstep ⟨u, hsd hud⟩).mpr hud)⟩
       · rw [congrArg Subtype.val (hsnoc0 u), heq]; exact (hstep u).symm
     dsimp only [NormRud.memFormula]
@@ -233,25 +234,25 @@ private lemma NormRud.realize_memFormula {M : ZFSet.{u}} (hM : M.IsTransitive) :
         b.memFormula.Realize (Sum.elim (Sum.elim xs fun _ : Unit ↦ w)
           (Fin.snoc (default : Fin 0 → (M : ZFClass.{u})) z) ∘
           Sum.elim (Sum.inl ∘ Sum.inl) fun _ ↦ Sum.inr 0) ↔
-          z.1 ∈ b.eval (Subtype.val ∘ xs) := fun z ↦ by
+          z.val ∈ b.eval (Subtype.val ∘ xs) := fun z ↦ by
       refine (iff_of_eq (congrArg (Formula.Realize b.memFormula) (funext fun x ↦ ?_))).trans
         (ihb xs hb z)
       exact x.casesOn (fun _ ↦ rfl) fun _ ↦ hsnoc0 z
-    have hg_step : ∀ (z : (M : ZFClass.{u})) (hz : z.1 ∈ b.eval (Subtype.val ∘ xs)),
+    have hg_step : ∀ (z : (M : ZFClass.{u})) (hz : z.val ∈ b.eval (Subtype.val ∘ xs)),
         g.memFormula.Realize (Sum.elim (Sum.elim xs fun _ : Unit ↦ w)
           (Fin.snoc (default : Fin 0 → (M : ZFClass.{u})) z) ∘
           Sum.elim (Fin.cases (Sum.inr 0) (Sum.inl ∘ Sum.inl)) (Sum.inl ∘ Sum.inr)) ↔
-          w.1 ∈ g.eval (Fin.cons z.1 (Subtype.val ∘ xs)) := fun z hz ↦ by
-      have hcons : Subtype.val ∘ Fin.cons z xs = Fin.cons z.1 (Subtype.val ∘ xs) :=
+          w.val ∈ g.eval (Fin.cons z.val (Subtype.val ∘ xs)) := fun z hz ↦ by
+      have hcons : Subtype.val ∘ Fin.cons z xs = Fin.cons z.val (Subtype.val ∘ xs) :=
         funext (Fin.cases rfl fun _ ↦ rfl)
-      have hrel := ihg (Fin.cons z xs) (hcons.symm ▸ hg ⟨z.1, hz⟩) w
+      have hrel := ihg (Fin.cons z xs) (hcons.symm ▸ hg ⟨z.val, hz⟩) w
       rw [hcons] at hrel
       refine (iff_of_eq (congrArg (Formula.Realize g.memFormula) (funext fun x ↦ ?_))).trans hrel
       exact x.casesOn (Fin.cases (hsnoc0 z) fun _ ↦ rfl) fun _ ↦ rfl
     refine ⟨?_, ?_⟩
     · rintro ⟨z, hzb, hzg⟩
-      have hz : z.1 ∈ b.eval (Subtype.val ∘ xs) := (hb_step z).mp hzb
-      exact ⟨⟨z.1, hz⟩, (hg_step z hz).mp hzg⟩
+      have hz : z.val ∈ b.eval (Subtype.val ∘ xs) := (hb_step z).mp hzb
+      exact ⟨⟨z.val, hz⟩, (hg_step z hz).mp hzg⟩
     · rintro ⟨⟨z, hz⟩, hw⟩
       let zM : (M : ZFClass.{u}) := ⟨z, hsb hz⟩
       exact ⟨zM, (hb_step zM).mpr hz, (hg_step zM hz).mpr hw⟩
@@ -330,11 +331,11 @@ private lemma NormRud.subSub_and_subset_constructible {n : ℕ} (c : NormRud n) 
       constructible_subset_of_le (heq ▸ le_self_add)
     have hg_all : ∀ z : b.eval xs,
         g.SubSub (constructible (β + (b.sBound : Ordinal.{u}) + (g.sBound : Ordinal.{u})))
-          (Fin.cons z.1 xs) ∧
-        g.eval (Fin.cons z.1 xs) ⊆
+          (Fin.cons z.val xs) ∧
+        g.eval (Fin.cons z.val xs) ⊆
           constructible (β + (b.sBound : Ordinal.{u}) + (g.sBound : Ordinal.{u})) := fun z ↦
-      ihg (Fin.cons z.1 xs)
-        (Fin.cases (hsub_b z.2) fun i ↦ constructible_subset_of_le le_self_add (hxs i))
+      ihg (Fin.cons z.val xs)
+        (Fin.cases (hsub_b z.property) fun i ↦ constructible_subset_of_le le_self_add (hxs i))
     refine ⟨⟨subSub_mono hle b hsb, hsub_b.trans hle, fun z ↦ heq.symm ▸ (hg_all z).1⟩, ?_⟩
     intro w hw; obtain ⟨z, hwz⟩ := mem_iUnion.mp hw
     change w ∈ constructible (β + ((b.sBound + g.sBound : ℕ) : Ordinal.{u}))

@@ -71,6 +71,11 @@ closed fields, and complexifications of real matrices:
   `Matrix.rado_sharpness_mul_eq_counterexample`,
   `Matrix.brauer_sharpness_eigenvector_counterexample`,
   `Matrix.brauer_sharpness_ne_zero_counterexample`
+
+## References
+
+* Ana I. Julio, Oscar Rojo, Ricardo L. Soto, *Centrosymmetric nonnegative realization of
+  spectra*, arXiv:1902.09354 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ private lemma charpoly_restrict_range_mulVecLin {ι κ K : Type*} [Fintype ι]
   have hconj : eW.conj B.mulVecLin = A.mulVecLin.restrict hA := by
     refine LinearMap.ext fun w ↦ Subtype.ext ?_
     obtain ⟨u, rfl⟩ := eW.surjective w
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       eW.symm_apply_apply]
     change X *ᵥ (B *ᵥ u) = A *ᵥ (X *ᵥ u)
     rw [mulVec_mulVec, ← hAB, ← mulVec_mulVec]
@@ -696,7 +701,7 @@ private lemma charpoly_fin_three_eq {K : Type*} [CommRing K] (A : Matrix (Fin 3)
   ring
 
 private lemma shiftThree_charpoly (K : Type*) [Field K] :
-    (of (fun i j : Fin 3 ↦ if i.1 = j.1 + 1 then (1 : K) else 0)).charpoly =
+    (of (fun i j : Fin 3 ↦ if i.val = j.val + 1 then (1 : K) else 0)).charpoly =
       Polynomial.X ^ 3 := by
   rw [charpoly_fin_three_eq]
   simp
@@ -704,7 +709,7 @@ private lemma shiftThree_charpoly (K : Type*) [Field K] :
 
 private lemma cycleThree_charpoly (K : Type*) [Field K] :
     (of (fun i j : Fin 3 ↦
-        if i.1 = j.1 + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0)).charpoly =
+        if i.val = j.val + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0)).charpoly =
       Polynomial.X ^ 3 - 1 := by
   rw [charpoly_fin_three_eq]
   simp
@@ -900,8 +905,8 @@ theorem rado_sharpness_mul_eq_counterexample (K : Type*) [Field K] :
         (M + X * C).charpoly * Ω.charpoly ≠ M.charpoly * (Ω + C * X).charpoly ∧
         ¬ ∃ Q : Polynomial K,
           M.charpoly = Ω.charpoly * Q ∧ (M + X * C).charpoly = (Ω + C * X).charpoly * Q := by
-  let M : Matrix (Fin 3) (Fin 3) K := of fun i j ↦ if i.1 = j.1 + 1 then 1 else 0
-  let Xmat : Matrix (Fin 3) (Fin 2) K := of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let M : Matrix (Fin 3) (Fin 3) K := of fun i j ↦ if i.val = j.val + 1 then 1 else 0
+  let Xmat : Matrix (Fin 3) (Fin 2) K := of fun i j ↦ if i.val = j.val then 1 else 0
   let Ω : Matrix (Fin 2) (Fin 2) K := 0
   let Cmat : Matrix (Fin 2) (Fin 3) K := of fun i j ↦ if i = 0 ∧ j = 2 then 1 else 0
   have hXinj : Function.Injective Xmat.mulVecLin := by
@@ -921,7 +926,7 @@ theorem rado_sharpness_mul_eq_counterexample (K : Type*) [Field K] :
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Cmat, Xmat, Matrix.mul_apply, Fin.sum_univ_three]
   have hMXC : M + Xmat * Cmat =
-      of fun i j : Fin 3 ↦ if i.1 = j.1 + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0 := by
+      of fun i j : Fin 3 ↦ if i.val = j.val + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [M, Xmat, Cmat, Matrix.mul_apply]
@@ -955,7 +960,7 @@ theorem brauer_sharpness_eigenvector_counterexample (K : Type*) [Field K] :
         ¬ ∃ Q : Polynomial K,
           M.charpoly = (Polynomial.X - Polynomial.C μ) * Q ∧
             (M + vecMulVec v q).charpoly = (Polynomial.X - Polynomial.C (μ + v ⬝ᵥ q)) * Q := by
-  let M : Matrix (Fin 3) (Fin 3) K := of fun i j ↦ if i.1 = j.1 + 1 then 1 else 0
+  let M : Matrix (Fin 3) (Fin 3) K := of fun i j ↦ if i.val = j.val + 1 then 1 else 0
   let v : Fin 3 → K := ![1, 0, 0]
   let q : Fin 3 → K := ![0, 0, 1]
   have hv : v ≠ 0 := by
@@ -969,7 +974,7 @@ theorem brauer_sharpness_eigenvector_counterexample (K : Type*) [Field K] :
   have hdot : v ⬝ᵥ q = 0 := by
     simp [v, q, dotProduct, Fin.sum_univ_three]
   have hMvq : M + vecMulVec v q =
-      of fun i j : Fin 3 ↦ if i.1 = j.1 + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0 := by
+      of fun i j : Fin 3 ↦ if i.val = j.val + 1 ∨ (i = 0 ∧ j = 2) then (1 : K) else 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [M, v, q]
   have hneq : (M + vecMulVec v q).charpoly * (Polynomial.X - Polynomial.C (0 : K)) ≠

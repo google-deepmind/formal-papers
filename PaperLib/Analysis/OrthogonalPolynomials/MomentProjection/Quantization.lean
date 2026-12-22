@@ -49,6 +49,12 @@ and `Polynomial.oppqTwoByTwoDet_eq_mul`.
 * `Polynomial.oppqDet_qes_witness`, `Polynomial.not_oppqDet_eq_zero_witness`,
   `Polynomial.oppqTwoByTwoDet_factorization_witness`: concrete QES vanishing, non-vanishing, and
   polynomial factorization non-vacuity witnesses.
+
+## References
+
+* Carlos R. Handy, Daniel Vrinceanu, Rahul Gupta, *A Moments' Analysis of Quasi-Exactly Solvable
+  Systems: A New Perspective on the Sextic Anharmonic and Bender-Dunne Potentials*,
+  arXiv:1402.5868 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -61,24 +67,24 @@ namespace Polynomial
 /-! ### Linear moment-equation OPPQ matrix and determinant -/
 
 /-- The `(m_s + 1) × (m_s + 1)` OPPQ moment-equation matrix with `(η, ℓ)` entry
-`∑ i ∈ Finset.range (N + η.1 + 1), Ξ (N + η.1) i * M i ℓ`. -/
+`∑ i ∈ Finset.range (N + η.val + 1), Ξ (N + η.val) i * M i ℓ`. -/
 @[expose]
 def oppqMatrix (Ξ M : ℕ → ℕ → ℝ) (N m_s : ℕ) : Matrix (Fin (m_s + 1)) (Fin (m_s + 1)) ℝ :=
   Matrix.of fun (η ℓ : Fin (m_s + 1)) ↦
-    ∑ i ∈ Finset.range (N + η.1 + 1), Ξ (N + η.1) i * M i ℓ
+    ∑ i ∈ Finset.range (N + η.val + 1), Ξ (N + η.val) i * M i ℓ
 
 /-- Definitional unfolding of `Polynomial.oppqMatrix`. -/
 theorem oppqMatrix_def (Ξ M : ℕ → ℕ → ℝ) (N m_s : ℕ) :
     oppqMatrix Ξ M N m_s =
       Matrix.of fun (η ℓ : Fin (m_s + 1)) ↦
-        ∑ i ∈ Finset.range (N + η.1 + 1), Ξ (N + η.1) i * M i ℓ :=
+        ∑ i ∈ Finset.range (N + η.val + 1), Ξ (N + η.val) i * M i ℓ :=
   rfl
 
 /-- Pointwise entry formula for `Polynomial.oppqMatrix`. -/
 @[simp, grind =]
 theorem oppqMatrix_apply (Ξ M : ℕ → ℕ → ℝ) (N m_s : ℕ) (η ℓ : Fin (m_s + 1)) :
     oppqMatrix Ξ M N m_s η ℓ =
-      ∑ i ∈ Finset.range (N + η.1 + 1), Ξ (N + η.1) i * M i ℓ :=
+      ∑ i ∈ Finset.range (N + η.val + 1), Ξ (N + η.val) i * M i ℓ :=
   rfl
 
 /-- The `(m_s + 1) × (m_s + 1)` OPPQ determinant `(oppqMatrix Ξ M N m_s).det`. -/
@@ -147,21 +153,21 @@ theorem oppqDet_eq_zero_of_orthoProjCoeff_eq_zero {s : Set ℝ} {P : ℕ → ℝ
     (hzero : ∀ η ≤ m_s, orthoProjCoeff s P Ψ (N + η) = 0) :
     oppqDet Ξ M N m_s = 0 := by
   obtain ⟨ℓ₀, hℓ₀_le, hℓ₀_ne⟩ := hμ
-  let v : Fin (m_s + 1) → ℝ := fun ℓ ↦ μ₀ ℓ.1
+  let v : Fin (m_s + 1) → ℝ := fun ℓ ↦ μ₀ ℓ.val
   have hv : v ≠ 0 := by
     intro hv0
     have hval : v ⟨ℓ₀, Nat.lt_succ_of_le hℓ₀_le⟩ = 0 := congrFun hv0 _
     exact hℓ₀_ne hval
   have hmul : (oppqMatrix Ξ M N m_s) *ᵥ v = 0 := by
     ext η
-    have hη : η.1 ≤ m_s := Nat.le_of_lt_succ η.2
+    have hη : η.val ≤ m_s := Nat.le_of_lt_succ η.isLt
     simp only [Matrix.mulVec, dotProduct, oppqMatrix_apply, v, Pi.zero_apply]
     rw [Fin.sum_univ_eq_sum_range
-      (fun ℓ ↦ (∑ i ∈ Finset.range (N + η.1 + 1), Ξ (N + η.1) i * M i ℓ) * μ₀ ℓ)]
-    have hproj := orthoProjCoeff_eq_sum_oppq (hdeg η.1 hη) (hΞ η.1 hη)
+      (fun ℓ ↦ (∑ i ∈ Finset.range (N + η.val + 1), Ξ (N + η.val) i * M i ℓ) * μ₀ ℓ)]
+    have hproj := orthoProjCoeff_eq_sum_oppq (hdeg η.val hη) (hΞ η.val hη)
       (fun i hi ↦ hInt i (hi.trans (Nat.add_le_add_left hη N)))
       (fun i hi ↦ hMom i (hi.trans (Nat.add_le_add_left hη N)))
-    rw [← hproj, hzero η.1 hη]
+    rw [← hproj, hzero η.val hη]
   rw [oppqDet_def]
   exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨v, hv, hmul⟩
 
@@ -189,18 +195,18 @@ theorem IsOrthonormalOn.qes_oppqDet_eq_zero_of_le {s : Set ℝ} {w : ℝ → ℝ
 /-! ### Polynomial-ring 2 × 2 OPPQ determinant divisibility and factorization -/
 
 /-- The `2 × 2` polynomial-ring OPPQ matrix over `ℝ[X]` with `(η, ℓ)` entry
-`∑ i ∈ Finset.range (N + η.1 + 1), C (Ξ (N + η.1) i) * M i ℓ`. -/
+`∑ i ∈ Finset.range (N + η.val + 1), C (Ξ (N + η.val) i) * M i ℓ`. -/
 @[expose]
 noncomputable def oppqTwoByTwoMatrix (Ξ : ℕ → ℕ → ℝ) (M : ℕ → Fin 2 → ℝ[X]) (N : ℕ) :
     Matrix (Fin 2) (Fin 2) ℝ[X] :=
   Matrix.of fun (η ℓ : Fin 2) ↦
-    ∑ i ∈ Finset.range (N + η.1 + 1), C (Ξ (N + η.1) i) * M i ℓ
+    ∑ i ∈ Finset.range (N + η.val + 1), C (Ξ (N + η.val) i) * M i ℓ
 
 /-- Definitional unfolding of `Polynomial.oppqTwoByTwoMatrix`. -/
 theorem oppqTwoByTwoMatrix_def (Ξ : ℕ → ℕ → ℝ) (M : ℕ → Fin 2 → ℝ[X]) (N : ℕ) :
     oppqTwoByTwoMatrix Ξ M N =
       Matrix.of fun (η ℓ : Fin 2) ↦
-        ∑ i ∈ Finset.range (N + η.1 + 1), C (Ξ (N + η.1) i) * M i ℓ :=
+        ∑ i ∈ Finset.range (N + η.val + 1), C (Ξ (N + η.val) i) * M i ℓ :=
   rfl
 
 /-- Pointwise entry formula for `Polynomial.oppqTwoByTwoMatrix`. -/
@@ -208,7 +214,7 @@ theorem oppqTwoByTwoMatrix_def (Ξ : ℕ → ℕ → ℝ) (M : ℕ → Fin 2 →
 theorem oppqTwoByTwoMatrix_apply (Ξ : ℕ → ℕ → ℝ) (M : ℕ → Fin 2 → ℝ[X]) (N : ℕ)
     (η ℓ : Fin 2) :
     oppqTwoByTwoMatrix Ξ M N η ℓ =
-      ∑ i ∈ Finset.range (N + η.1 + 1), C (Ξ (N + η.1) i) * M i ℓ :=
+      ∑ i ∈ Finset.range (N + η.val + 1), C (Ξ (N + η.val) i) * M i ℓ :=
   rfl
 
 /-- The `2 × 2` polynomial-ring OPPQ determinant `(oppqTwoByTwoMatrix Ξ M N).det`. -/

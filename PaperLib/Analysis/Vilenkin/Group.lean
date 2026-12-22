@@ -37,6 +37,11 @@ clopen cylinder neighborhoods, Vilenkin intervals, and finite-coordinate integra
   identities for functions depending on finitely many coordinates.
 - `Vilenkin.radix_const_two`, `Vilenkin.isBounded_const_two`: specialization to the Walsh--Paley
   sequence $m \equiv 2$.
+
+## References
+
+* G. Tutberidze, *A note on the strong convergence of partial sums with respect to Vilenkin
+  system*, arXiv:1802.00341 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -327,12 +332,11 @@ instance isAddLeftInvariant_haarMeasure (m : ℕ → ℕ) (hm : ∀ k, 2 ≤ m k
   rw [haarMeasure_def]
   refine Measure.eq_infinitePi
     (fun k ↦ ((m k : ℝ≥0∞)⁻¹ • Measure.count : Measure (ZMod (m k)))) fun s t ht ↦ ?_
-  rw [Measure.map_apply (measurable_const_add g)
-    (MeasurableSet.pi s.countable_toSet fun k _ ↦ ht k)]
+  rw [Measure.map_apply (measurable_const_add g) (MeasurableSet.pi s.countable_toSet ht)]
   have hpre : (g + ·) ⁻¹' (s : Set ℕ).pi t = (s : Set ℕ).pi fun k ↦ (g k + ·) ⁻¹' t k := by
     ext x
     simp
-  rw [hpre, Measure.infinitePi_pi _ fun k _ ↦ (ht k).preimage (measurable_const_add (g k))]
+  rw [hpre, Measure.infinitePi_pi _ fun k hk ↦ (ht k hk).preimage (measurable_const_add (g k))]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, measure_preimage_add]
 
@@ -345,11 +349,11 @@ instance isNegInvariant_haarMeasure (m : ℕ → ℕ) (hm : ∀ k, 2 ≤ m k) :
   rw [Measure.neg_def, haarMeasure_def]
   refine Measure.eq_infinitePi
     (fun k ↦ ((m k : ℝ≥0∞)⁻¹ • Measure.count : Measure (ZMod (m k)))) fun s t ht ↦ ?_
-  rw [Measure.map_apply measurable_neg (MeasurableSet.pi s.countable_toSet fun k _ ↦ ht k)]
+  rw [Measure.map_apply measurable_neg (MeasurableSet.pi s.countable_toSet ht)]
   have hpre : Neg.neg ⁻¹' (s : Set ℕ).pi t = (s : Set ℕ).pi fun k ↦ Neg.neg ⁻¹' t k := by
     ext x
     simp
-  rw [hpre, Measure.infinitePi_pi _ fun k _ ↦ (ht k).preimage measurable_neg]
+  rw [hpre, Measure.infinitePi_pi _ fun k hk ↦ (ht k hk).preimage measurable_neg]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
   congr 1
@@ -873,24 +877,24 @@ theorem integral_eq_sum_succ_of_dependsOn_range {E : Type*} [NormedAddCommGroup 
     let e : (ZMod (m N) × (∀ k : Finset.range N, ZMod (m k))) ≃
         (∀ k : Finset.range (N + 1), ZMod (m k)) :=
       { toFun := fun p k ↦
-          if hk : k.1 < N then p.2 ⟨k.1, Finset.mem_range.2 hk⟩
+          if hk : k.val < N then p.2 ⟨k.val, Finset.mem_range.2 hk⟩
           else cast (congrArg (fun t ↦ ZMod (m t))
-            (show N = k.1 by have := Finset.mem_range.1 k.2; omega)) p.1
+            (show N = k.val by have := Finset.mem_range.1 k.property; omega)) p.1
         invFun := fun y ↦
           (y ⟨N, Finset.mem_range.2 (Nat.lt_succ_self N)⟩,
-            fun k ↦ y ⟨k.1, Finset.mem_range.2 (lt_trans (Finset.mem_range.1 k.2)
+            fun k ↦ y ⟨k.val, Finset.mem_range.2 (lt_trans (Finset.mem_range.1 k.property)
               (Nat.lt_succ_self N))⟩)
         left_inv := by
           rintro ⟨a, z⟩
           ext
           · simp
           · rename_i k
-            simp [Finset.mem_range.1 k.2]
+            simp [Finset.mem_range.1 k.property]
         right_inv := fun y ↦ by
           ext k
-          by_cases hk : k.1 < N
+          by_cases hk : k.val < N
           · simp [hk]
-          · have hkN : k.1 = N := by have := Finset.mem_range.1 k.2; omega
+          · have hkN : k.val = N := by have := Finset.mem_range.1 k.property; omega
             simp only [hk, ↓reduceDIte]
             cases k with
             | mk kv hkv =>

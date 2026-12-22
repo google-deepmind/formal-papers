@@ -34,6 +34,11 @@ with a concrete non-vacuity witness over `ℚ`.
 - `Algebra.CoendAlg.homFieldEquiv`, `Algebra.CoendAlg.homFieldEquiv_basis_apply`: specialization
   to $C = k$ identifying characters $a(A, B) \to k$ with algebra homomorphisms $B \to A$.
 - `Algebra.CoendAlg.homFieldEquiv_rat_witness`: concrete non-vacuity witness over `ℚ`.
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

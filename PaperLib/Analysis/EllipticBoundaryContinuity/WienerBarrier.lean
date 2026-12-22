@@ -933,7 +933,7 @@ private theorem dirichletCapacity_le_affineIsometry
         rw [fderiv_comp y (φ.contDiff.differentiable (by simp) _)
           (hg_cd.differentiable (by simp) _), hg_fderiv]
       rw [hchain, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
-      refine congrArg ENNReal.ofNNReal (Subtype.ext ?_)
+      refine congrArg ENNReal.ofNNReal (NNReal.eq ?_)
       refine (congrArg (fun T ↦ ‖(fderiv ℝ (φ : E → ℝ) (g y)).comp T‖) ?_).trans
         (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv (fderiv ℝ (φ : E → ℝ) (g y)) L.symm)
       ext z; rfl

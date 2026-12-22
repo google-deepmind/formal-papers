@@ -29,6 +29,11 @@ witness.
   `PipeDream.rowMoment_eq_sum_rowWeight`, `rowMoment_add_of_ladderStep`,
   `isSingleMonomial_schubertPoly_iff_isDominant`, `schubertPoly_int_perm4132`,
   `not_isSingleMonomial_schubertPoly_perm4132`.
+
+## References
+
+* Dora Woodruff, *Single-SEM Schubert Polynomials*, arXiv:2503.03903 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,7 +447,7 @@ private lemma pipeDreamFold_eq_sum {n : ℕ} {R : Type*} [CommSemiring R]
         rw [subword, List.filterMap_append, List.filterMap_cons,
           ite_eq_left_iff.mpr (fun h ↦ absurd (Finset.mem_insert_self q S) h),
           List.filterMap_nil, subword]
-        congr 1; exact List.filterMap_congr fun p hp ↦ by
+        congr 1; exact List.filterMap_congr rfl fun p hp ↦ by
           have hpq : p ≠ q := fun h ↦ hq_not_L (h ▸ hp)
           simp [hpq]
       rw [nilAct_smul, smul_smul, Finset.prod_insert hqS, hsw, List.foldl_append,
@@ -722,6 +727,8 @@ theorem coeff_schubertPoly_eq_card_reducedPipeDreams {R : Type*} [CommRing R] {n
       (((reducedPipeDreams n w).filter fun D ↦ D.rowWeight = m).card : R) := by
   rw [schubertPoly_eq_sum_reducedPipeDreams hw, MvPolynomial.coeff_sum]
   simp_rw [PipeDream.weight_def, MvPolynomial.coeff_monomial, Finset.sum_boole]
+  congr 2
+  exact Finset.filter_congr fun _ _ ↦ eq_comm
 
 /-- Positivity: every monomial coefficient of $\mathfrak{S}_w(x) \in \mathbb{Z}[x]$ is nonnegative.
 -/
@@ -752,7 +759,7 @@ theorem lex_lehmerCode_le_of_coeff_schubertPoly_ne_zero {R : Type*} [CommRing R]
   obtain ⟨n, hw⟩ := exists_mem_symmSubgroup w
   rw [coeff_schubertPoly_eq_card_reducedPipeDreams hw m] at hm
   have hne : ((reducedPipeDreams n w).filter fun D ↦ D.rowWeight = m).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro he; simp [he] at hm
+    rw [← Finset.ne_empty_iff_nonempty]; intro he; simp [he] at hm
   obtain ⟨D, hD⟩ := hne
   rcases Finset.mem_filter.mp hD with ⟨hDrp, rfl⟩
   exact lex_lehmerCode_le_rowWeight_of_mem_reducedPipeDreams hw hDrp
@@ -896,9 +903,8 @@ theorem isSingleMonomial_schubertPoly_iff_isDominant {R : Type*} [CommRing R] [N
   have h2 := congrArg (fun p : MvPolynomial ℕ R ↦ p.coeff D₁.rowWeight) hm
   rw [coeff_schubertPoly_lehmerCode, MvPolynomial.coeff_monomial] at h1
   rw [hcoeff1, MvPolynomial.coeff_monomial] at h2
-  have hm_eq1 : m = lehmerCode w := by by_contra h; simp [h] at h1
-  have hm_eq2 : m = D₁.rowWeight := by by_contra h; simp [h] at h2
-  have hwt_eq : D₁.rowWeight = lehmerCode w := hm_eq2.symm.trans hm_eq1
+  simp at h1 h2
+  have hwt_eq : D₁.rowWeight = lehmerCode w := h2.trans h1.symm
   rw [hwt_eq, rowWeight_bottomPipeDream hw] at hrow₁_eq
   omega
 
@@ -939,11 +945,10 @@ theorem not_isSingleMonomial_schubertPoly_perm4132 :
   rw [hx1, hx2] at hm
   have h1 := congrArg (fun p : MvPolynomial ℕ ℤ ↦ p.coeff m₁) hm
   have h2 := congrArg (fun p : MvPolynomial ℕ ℤ ↦ p.coeff m₂) hm
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_monomial,
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_monomial,
     hne, hne.symm, ↓reduceIte, add_zero, zero_add] at h1 h2
-  have hm1 : m = m₁ := by by_contra h; simp [h] at h1
-  have hm2 : m = m₂ := by by_contra h; simp [h] at h2
-  exact hne (hm1.symm.trans hm2)
+  simp at h1 h2
+  exact hne (h1.trans h2.symm)
 
 end ConsequencesAndWitnesses
 

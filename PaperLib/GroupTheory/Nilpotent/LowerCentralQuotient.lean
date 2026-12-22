@@ -10,7 +10,10 @@ public import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 public import PaperLib.GroupTheory.Nilpotent.CentralSeries
 public import PaperLib.GroupTheory.Nilpotent.LocallyNilpotent
 
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Lower Central Series Congruences, Quotient Factors, and Torsion Criteria
@@ -75,6 +78,12 @@ $[G, G] \le \tau(G)$, and concrete positive and sharpness witnesses on `Dihedral
   `TauCeti.HeisenbergGroup.isMulTorsionFree_lowerCentralSeries_one_int`,
   `TauCeti.HeisenbergGroup.not_lowerCentralSeries_one_le_periodicTorsion_int`,
   `TauCeti.HeisenbergGroup.lowerCentralQuotient_sharpness_witness_int`.
+
+## References
+
+* Wagner C. Sgobbi, Dalton C. Silva, Daniel Vendrúscolo, *The $R_\infty$ property for nilpotent
+  quotients of generalized solvable Baumslag-Solitar groups*, arXiv:2208.02647 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +146,7 @@ theorem commutatorElement_mem_lowerCentralSeries {a b : ℕ} {x y : G}
     (hx : x ∈ (⊤ : Subgroup G).lowerCentralSeries a)
     (hy : y ∈ (⊤ : Subgroup G).lowerCentralSeries b) :
     ⁅x, y⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (a + b + 1) :=
-  commutator_lowerCentralSeries_le a b (commutator_mem_commutator hx hy)
+  commutator_lowerCentralSeries_le (⊤ : Subgroup G) a b (commutator_mem_commutator hx hy)
 
 end Subgroup
 
@@ -388,7 +397,7 @@ def lowerCentralFactorMap (f : G →* Q) (k : ℕ) :
     (((⊤ : Subgroup Q).lowerCentralSeries (k + 1)).subgroupOf
       ((⊤ : Subgroup Q).lowerCentralSeries k))
     { toFun := fun x ↦
-        ⟨f x.1, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.2)⟩
+        ⟨f x.val, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.property)⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp }
     fun x hx ↦ by
@@ -405,7 +414,8 @@ theorem lowerCentralFactorMap_def (f : G →* Q) (k : ℕ) :
         (((⊤ : Subgroup Q).lowerCentralSeries (k + 1)).subgroupOf
           ((⊤ : Subgroup Q).lowerCentralSeries k))
         { toFun := fun x ↦
-            ⟨f x.1, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.2)⟩
+            ⟨f x.val, Subgroup.map_top_lowerCentralSeries_le f k
+                (Subgroup.mem_map_of_mem f x.property)⟩
           map_one' := by ext; simp
           map_mul' := fun _ _ ↦ by ext; simp }
         (fun x hx ↦ by
@@ -420,7 +430,8 @@ theorem lowerCentralFactorMap_mk (f : G →* Q) (k : ℕ)
     (x : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     lowerCentralFactorMap f k (QuotientGroup.mk x) =
       QuotientGroup.mk
-        ⟨f x.1, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.2)⟩ :=
+        ⟨f x.val, Subgroup.map_top_lowerCentralSeries_le f k
+            (Subgroup.mem_map_of_mem f x.property)⟩ :=
   rfl
 
 omit [Group Q] in
@@ -443,9 +454,9 @@ surjective. -/
 theorem lowerCentralFactorMap_surjective {f : G →* Q} (hf : Function.Surjective f) (k : ℕ) :
     Function.Surjective (lowerCentralFactorMap f k) := fun q ↦ by
   obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-  have hy : y.1 ∈ ((⊤ : Subgroup G).lowerCentralSeries k).map f := by
+  have hy : y.val ∈ ((⊤ : Subgroup G).lowerCentralSeries k).map f := by
     rw [Subgroup.map_top_lowerCentralSeries_of_surjective hf k]
-    exact y.2
+    exact y.property
   obtain ⟨x, hx, hfx⟩ := Subgroup.mem_map.mp hy
   refine ⟨QuotientGroup.mk ⟨x, hx⟩, ?_⟩
   rw [lowerCentralFactorMap_mk]
@@ -462,14 +473,14 @@ theorem ker_lowerCentralFactorMap_eq_bot {f : G →* Q} (hf : Function.Surjectiv
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   rw [MonoidHom.mem_ker, lowerCentralFactorMap_mk, QuotientGroup.eq_one_iff,
     Subgroup.mem_subgroupOf] at hq
-  have hfx : f x.1 ∈ ((⊤ : Subgroup G).lowerCentralSeries (k + 1)).map f := by
+  have hfx : f x.val ∈ ((⊤ : Subgroup G).lowerCentralSeries (k + 1)).map f := by
     rw [Subgroup.map_top_lowerCentralSeries_of_surjective hf (k + 1)]
     exact hq
   obtain ⟨y, hy, hfy⟩ := Subgroup.mem_map.mp hfx
-  have hyx_ker : y⁻¹ * x.1 ∈ f.ker := by
+  have hyx_ker : y⁻¹ * x.val ∈ f.ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hfy, inv_mul_cancel]
-  have hx_mem : x.1 ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 1) := by
-    rw [show x.1 = y * (y⁻¹ * x.1) by group]
+  have hx_mem : x.val ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 1) := by
+    rw [show x.val = y * (y⁻¹ * x.val) by group]
     exact Subgroup.mul_mem _ hy (hker hyx_ker)
   exact Subgroup.mem_bot.mpr ((QuotientGroup.eq_one_iff x).mpr hx_mem)
 
@@ -508,7 +519,8 @@ theorem lowerCentralFactorEquivOfSurjective_mk (f : G →* Q) (k : ℕ)
     (x : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     lowerCentralFactorEquivOfSurjective f k hf hker (QuotientGroup.mk x) =
       QuotientGroup.mk
-        ⟨f x.1, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.2)⟩ :=
+        ⟨f x.val, Subgroup.map_top_lowerCentralSeries_le f k
+            (Subgroup.mem_map_of_mem f x.property)⟩ :=
   rfl
 
 /-- Inverse evaluation of `QuotientGroup.lowerCentralFactorEquivOfSurjective` on image cosets. -/
@@ -518,7 +530,8 @@ theorem lowerCentralFactorEquivOfSurjective_symm_mk (f : G →* Q) (k : ℕ)
     (x : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     (lowerCentralFactorEquivOfSurjective f k hf hker).symm
         (QuotientGroup.mk
-          ⟨f x.1, Subgroup.map_top_lowerCentralSeries_le f k (Subgroup.mem_map_of_mem f x.2)⟩) =
+          ⟨f x.val, Subgroup.map_top_lowerCentralSeries_le f k
+              (Subgroup.mem_map_of_mem f x.property)⟩) =
       QuotientGroup.mk x := by
   rw [← lowerCentralFactorEquivOfSurjective_mk f k hf hker x, MulEquiv.symm_apply_apply]
 
@@ -555,9 +568,9 @@ theorem lowerCentralFactorQuotientEquiv_mk (N : Subgroup G) [N.Normal] (k : ℕ)
     (x : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     lowerCentralFactorQuotientEquiv N k hN
         (QuotientGroup.mk
-          ⟨QuotientGroup.mk' N x.1,
+          ⟨QuotientGroup.mk' N x.val,
             Subgroup.map_top_lowerCentralSeries_le (QuotientGroup.mk' N) k
-              (Subgroup.mem_map_of_mem (QuotientGroup.mk' N) x.2)⟩) =
+              (Subgroup.mem_map_of_mem (QuotientGroup.mk' N) x.property)⟩) =
       QuotientGroup.mk x := by
   rw [lowerCentralFactorQuotientEquiv_def, lowerCentralFactorEquivOfSurjective_symm_mk]
 
@@ -570,9 +583,9 @@ theorem lowerCentralFactorQuotientEquiv_symm_mk (N : Subgroup G) [N.Normal] (k :
     (x : ↥((⊤ : Subgroup G).lowerCentralSeries k)) :
     (lowerCentralFactorQuotientEquiv N k hN).symm (QuotientGroup.mk x) =
       QuotientGroup.mk
-        ⟨QuotientGroup.mk' N x.1,
+        ⟨QuotientGroup.mk' N x.val,
           Subgroup.map_top_lowerCentralSeries_le (QuotientGroup.mk' N) k
-            (Subgroup.mem_map_of_mem (QuotientGroup.mk' N) x.2)⟩ :=
+            (Subgroup.mem_map_of_mem (QuotientGroup.mk' N) x.property)⟩ :=
   (lowerCentralFactorQuotientEquiv N k hN).symm_apply_eq.mpr
     (lowerCentralFactorQuotientEquiv_mk N k hN x).symm
 
@@ -628,10 +641,12 @@ instance instIsMulCommutativeLowerCentralFactor (G : Type*) [Group G] (k : ℕ) 
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective a
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
     rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq, Subgroup.mem_subgroupOf]
-    change (x.1 * y.1)⁻¹ * (y.1 * x.1) ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 1)
-    rw [show (x.1 * y.1)⁻¹ * (y.1 * x.1) = ⁅y.1⁻¹, x.1⁻¹⁆ by rw [commutatorElement_def]; group]
+    change (x.val * y.val)⁻¹ * (y.val * x.val) ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 1)
+    rw [show (x.val * y.val)⁻¹ * (y.val * x.val) =
+        ⁅y.val⁻¹, x.val⁻¹⁆ by rw [commutatorElement_def]; group]
     exact (⊤ : Subgroup G).lowerCentralSeries_antitone (by omega)
-      (Subgroup.commutatorElement_mem_lowerCentralSeries (inv_mem y.2) (inv_mem x.2))⟩⟩
+      (Subgroup.commutatorElement_mem_lowerCentralSeries (inv_mem y.property)
+          (inv_mem x.property))⟩⟩
 
 /-- Every lower central factor quotient is commutative (`IsMulCommutative`). -/
 theorem isMulCommutative_lowerCentralSeries_quotient (G : Type*) [Group G] (k : ℕ) :
@@ -721,14 +736,14 @@ theorem closure_mk_leftIteratedComm_eq_top {X : Set G} (hX : Subgroup.closure X 
       ⊤ := by
   let L := (⊤ : Subgroup G).lowerCentralSeries
   let S : Subgroup ↥(L k) := Subgroup.closure
-    { x : ↥(L k) | ∃ f : Fin (k + 1) → G, (∀ i, f i ∈ X) ∧ x.1 = Group.leftIteratedComm k f }
+    { x : ↥(L k) | ∃ f : Fin (k + 1) → G, (∀ i, f i ∈ X) ∧ x.val = Group.leftIteratedComm k f }
   let K : Subgroup ↥(L k) := (L (k + 1)).subgroupOf (L k)
   have hSK_map : (S ⊔ K).map (L k).subtype = L k := by
     rw [Subgroup.map_sup, MonoidHom.map_closure,
       Subgroup.map_subgroupOf_eq_of_le ((⊤ : Subgroup G).lowerCentralSeries_antitone
         (Nat.le_succ k))]
     have hset : (L k).subtype '' { x : ↥(L k) |
-        ∃ f : Fin (k + 1) → G, (∀ i, f i ∈ X) ∧ x.1 = Group.leftIteratedComm k f } =
+        ∃ f : Fin (k + 1) → G, (∀ i, f i ∈ X) ∧ x.val = Group.leftIteratedComm k f } =
         { g : G | ∃ f : Fin (k + 1) → G,
           (∀ i, f i ∈ X) ∧ g = Group.leftIteratedComm k f } := by
       ext g
@@ -789,7 +804,7 @@ theorem fg_quotient_lowerCentralSeries_of_finite {X : Set G} (hX : Subgroup.clos
     ext q
     refine ⟨?_, ?_⟩
     · rintro ⟨f, rfl⟩
-      exact ⟨fun i ↦ (f i : G), fun i ↦ (f i).2, rfl⟩
+      exact ⟨fun i ↦ (f i : G), fun i ↦ (f i).property, rfl⟩
     · rintro ⟨f, hfX, rfl⟩
       exact ⟨fun i ↦ ⟨f i, hfX i⟩, rfl⟩
   rw [Group.fg_iff]
@@ -1081,7 +1096,7 @@ theorem dihedralFour_prod_int_lowerCentralQuotient_witness :
           ((⊤ : Subgroup G).lowerCentralSeries 0).subtype)
         fun x hx ↦ by
           rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype]
-          have hx1 : x.1 ∈ ((⊤ : Subgroup (DihedralGroup 4)).lowerCentralSeries 1).prod
+          have hx1 : x.val ∈ ((⊤ : Subgroup (DihedralGroup 4)).lowerCentralSeries 1).prod
               (⊥ : Subgroup (Multiplicative ℤ)) := hL1 ▸ Subgroup.mem_subgroupOf.mp hx
           exact Subgroup.mem_bot.mp hx1.2
     have hproj_surj : Function.Surjective proj := fun z ↦
@@ -1150,7 +1165,7 @@ theorem quotientLowerCentralSeriesOneMulEquivInt_def :
 theorem quotientLowerCentralSeriesOneMulEquivInt_mk
     (a : ↥((⊤ : Subgroup (HeisenbergGroup ℤ)).lowerCentralSeries 1)) :
     quotientLowerCentralSeriesOneMulEquivInt (QuotientGroup.mk a) =
-      Multiplicative.ofAdd a.1.z := by
+      Multiplicative.ofAdd a.val.z := by
   rw [quotientLowerCentralSeriesOneMulEquivInt_def, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk, MulEquiv.trans_apply, MulEquiv.trans_apply,
     zAxisMulEquivInt_apply]

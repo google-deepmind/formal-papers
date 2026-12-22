@@ -18,6 +18,11 @@ budget monotonicity.
 
 - `Optimization.OptimalSearch.exists_uniformlyOptimalPlan_count`
 - `Optimization.OptimalSearch.exists_uniformlyOptimalPlan_count_of_isEffortSchedule`
+
+## References
+
+* Liang Hong, *The true detection probability versus the subjective detection probability of a
+  uniformly optimal search plan*, arXiv:2601.00350 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -94,8 +99,9 @@ private lemma summable_discreteProb_term {X : Type*} [MeasurableSpace X]
     (hπ : IsTargetDensityOn Measure.count s π) (hd : IsDetectionFunctionOn s d)
     {f : s → ℝ} (hf : ∀ x : s, 0 ≤ f x) :
     Summable (fun x : s ↦ d x (f x) * π x) :=
-  Summable.of_nonneg_of_le (fun x ↦ mul_nonneg (hd.1 x x.2 (f x) (hf x)).1 (hπ.1 x x.2))
-    (fun x ↦ mul_le_of_le_one_left (hπ.1 x x.2) (hd.1 x x.2 (f x) (hf x)).2)
+  Summable.of_nonneg_of_le (fun x ↦
+    mul_nonneg (hd.1 x x.property (f x) (hf x)).1 (hπ.1 x x.property))
+    (fun x ↦ mul_le_of_le_one_left (hπ.1 x x.property) (hd.1 x x.property (f x) (hf x)).2)
     (integrableOn_count_iff.mp hπ.2.2.1)
 
 private lemma continuousOn_discreteProb {X : Type*} [MeasurableSpace X]
@@ -104,11 +110,11 @@ private lemma continuousOn_discreteProb {X : Type*} [MeasurableSpace X]
     (hd_cont : ∀ x ∈ s, ContinuousOn (d x) (Ici 0)) (K : ℝ) :
     ContinuousOn (discreteProb s π d) (cubeSet s K) := by
   refine continuousOn_tsum (fun x ↦ ?_) (integrableOn_count_iff.mp hπ.2.2.1) (fun x f hf ↦ ?_)
-  · exact ((hd_cont x x.2).comp (continuous_apply x).continuousOn
+  · exact ((hd_cont x x.property).comp (continuous_apply x).continuousOn
       (fun f hf ↦ (hf x trivial).1)).mul continuousOn_const
-  · obtain ⟨hd0, hd1⟩ := hd.1 x x.2 (f x) (hf x trivial).1
-    rw [Real.norm_of_nonneg (mul_nonneg hd0 (hπ.1 x x.2))]
-    exact mul_le_of_le_one_left (hπ.1 x x.2) hd1
+  · obtain ⟨hd0, hd1⟩ := hd.1 x x.property (f x) (hf x trivial).1
+    rw [Real.norm_of_nonneg (mul_nonneg hd0 (hπ.1 x x.property))]
+    exact mul_le_of_le_one_left (hπ.1 x x.property) hd1
 
 private lemma one_sub_exp_mem_Icc {y : ℝ} (hy : 0 ≤ y) :
     1 - Real.exp (-y) ∈ Icc (0 : ℝ) 1 := by
@@ -154,9 +160,9 @@ private lemma concaveOn_discreteProb {X : Type*} [MeasurableSpace X]
   simp only [discreteProb, smul_eq_mul]
   rw [← hsf.tsum_mul_left a, ← hsg.tsum_mul_left b, ← (hsf.mul_left a).tsum_add (hsg.mul_left b)]
   refine ((hsf.mul_left a).add (hsg.mul_left b)).tsum_le_tsum (fun x ↦ ?_) hsfg
-  have hconc := (hd_conc x x.2).2 (hf.1 x trivial).1 (hg.1 x trivial).1 ha hb hab
+  have hconc := (hd_conc x x.property).2 (hf.1 x trivial).1 (hg.1 x trivial).1 ha hb hab
   simpa [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc] using
-    mul_le_mul_of_nonneg_right hconc (hπ.1 x x.2)
+    mul_le_mul_of_nonneg_right hconc (hπ.1 x x.property)
 
 private lemma strictConcaveOn_tieBreakVal {α : Type*} {w : α → ℝ} (hw_pos : ∀ x, 0 < w x)
     (hw_sum : Summable w) (K : ℝ) :
@@ -272,7 +278,8 @@ private lemma tsum_eq_of_isLexMaxDiscrete {X : Type*} [MeasurableSpace X]
     by_cases hx : x = x₀
     · subst hx; simp only [g, Function.update_self]
       exact mul_le_mul_of_nonneg_right
-        (hd_mono x₀ x₀.2 (hf0 x₀) hy_mem (le_add_of_nonneg_right hδ.le)) (hπ.1 x₀ x₀.2)
+        (hd_mono x₀ x₀.property (hf0 x₀) hy_mem (le_add_of_nonneg_right hδ.le))
+          (hπ.1 x₀ x₀.property)
     · simp [g, hx]
   have hgmax : IsMaxOn (discreteProb s π d) (budgetSimplex s K) g :=
     fun h hhA ↦ (hfStar.2.1 hhA).trans hP_le
@@ -401,11 +408,11 @@ private lemma lexMaxDiscrete_mono {X : Type*} [MeasurableSpace X]
       by_cases hx : x ∈ A
       · simp only [uTilde, vTilde, hx, ↓reduceIte]; linarith
       · simp only [uTilde, vTilde, hx, ↓reduceIte]
-        have hc1 := (hd_conc x x.2).2 (hu0 x) (hv0 x) h1θ_pos.le hθ_pos.le (by ring)
-        have hc2 := (hd_conc x x.2).2 (hu0 x) (hv0 x) hθ_pos.le h1θ_pos.le (by ring)
+        have hc1 := (hd_conc x x.property).2 (hu0 x) (hv0 x) h1θ_pos.le hθ_pos.le (by ring)
+        have hc2 := (hd_conc x x.property).2 (hu0 x) (hv0 x) hθ_pos.le h1θ_pos.le (by ring)
         simp only [smul_eq_mul] at hc1 hc2
         have hmul := mul_le_mul_of_nonneg_right (by linarith : d x (u x) + d x (v x) ≤
-            d x ((1 - θ) * u x + θ * v x) + d x (θ * u x + (1 - θ) * v x)) (hπ.1 x x.2)
+            d x ((1 - θ) * u x + θ * v x) + d x (θ * u x + (1 - θ) * v x)) (hπ.1 x x.property)
         linarith
     have hPuT_le : discreteProb s π d uTilde ≤ discreteProb s π d u := hu.2.1 huTK₁
     have hPvT_le : discreteProb s π d vTilde ≤ discreteProb s π d v := hv.2.1 hvTK₂
@@ -492,25 +499,25 @@ public theorem exists_uniformlyOptimalPlan_count {X : Type*} [MeasurableSpace X]
     refine ⟨fun x hx ↦ ?_, fun x hx ↦ by simp [φStar, hx], ?_⟩
     · simp only [φStar, hx, ↓reduceDIte]; exact (hlex.1.1 ⟨x, hx⟩ trivial).1
     · rw [integrableOn_count_iff]
-      have heq : (fun x : s ↦ φStar x.1 t) = fStar (E t) := by ext x; simp [φStar, x.2]
+      have heq : (fun x : s ↦ φStar x.val t) = fStar (E t) := by ext x; simp [φStar, x.property]
       exact heq ▸ summable_of_mem_budgetSimplex hlex.1
   · simp only [φStar, hx, ↓reduceDIte]
     exact lexMaxDiscrete_mono hπ hd hd_conc hw_pos hw_sum (hE_mono ht₁ ht₂ hle)
       (hfStar_spec (hE_nonneg t₁ ht₁)) (hfStar_spec (hE_nonneg t₂ ht₂))
       (hfStar_uniq (hE_nonneg t₁ ht₁)) ⟨x, hx⟩
   · rw [effortCost_count]
-    have heq : (fun x : s ↦ φStar x.1 t) = fStar (E t) := by ext x; simp [φStar, x.2]
+    have heq : (fun x : s ↦ φStar x.val t) = fStar (E t) := by ext x; simp [φStar, x.property]
     exact heq ▸ tsum_eq_of_isLexMaxDiscrete hπ hd hd_mono hw_pos hw_sum
       (hfStar_spec (hE_nonneg t ht))
   · have hlex := hfStar_spec (hE_nonneg t ht)
     have hφ_alloc := hφ.1.1 t ht
-    have hφ_cost : ∑' x : s, φ x.1 t = E t := by
+    have hφ_cost : ∑' x : s, φ x.val t = E t := by
       rw [← effortCost_count s (fun x ↦ φ x t)]; exact hφ.2 t ht
-    have hφ_mem := mem_budgetSimplex_of_summable (fun x : s ↦ hφ_alloc.1 x.1 x.2)
+    have hφ_mem := mem_budgetSimplex_of_summable (fun x : s ↦ hφ_alloc.1 x.val x.property)
       (integrableOn_count_iff.mp hφ_alloc.2.2) hφ_cost.le
     rw [subjectiveDetectionProb_count, subjectiveDetectionProb_count]
-    have heq : (fun x : s ↦ d x.1 (φStar x.1 t) * π x.1) =
-        fun x : s ↦ d x.1 (fStar (E t) x) * π x.1 := by ext x; simp [φStar, x.2]
+    have heq : (fun x : s ↦ d x.val (φStar x.val t) * π x.val) =
+        fun x : s ↦ d x.val (fStar (E t) x) * π x.val := by ext x; simp [φStar, x.property]
     exact heq ▸ hlex.2.1 hφ_mem
 
 /-- Existence of a uniformly optimal dynamic search plan on a countable discrete space equipped

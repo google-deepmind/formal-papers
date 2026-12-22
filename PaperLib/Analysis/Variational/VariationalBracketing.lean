@@ -8,7 +8,6 @@ module
 public import PaperLib.Analysis.Spectral.QuantumErgodicity
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.Variational.Compatibility
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
@@ -495,7 +494,7 @@ private lemma lt_of_orthogonal_low_modes {H' : Type*} [NormedAddCommGroup H']
     simp only [innerSL_apply_apply, inner_smul_right, b.repr_apply_apply, real_inner_comm (J' w)]
     ring
   have hsum_norm : HasSum (fun i : ι ↦ ⟪b i, J' w⟫_ℝ ^ 2) (‖J' w‖ ^ 2) := by
-    simpa only [Real.norm_eq_abs, sq_abs] using b.hasSum_norm_sq_inner (J' w)
+    simpa only [Real.norm_eq_abs, sq_abs] using b.hasSum_norm_inner_sq (J' w)
   have hsum_scaled : HasSum (fun i : ι ↦ (x + 1)⁻¹ * ⟪b i, J' w⟫_ℝ ^ 2)
       ((x + 1)⁻¹ * ‖J' w‖ ^ 2) :=
     hsum_norm.mul_left (x + 1)⁻¹
@@ -504,7 +503,7 @@ private lemma lt_of_orthogonal_low_modes {H' : Type*} [NormedAddCommGroup H']
     apply hJw0
     apply b.repr.injective
     ext i
-    rw [b.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply, hall i]
+    rw [b.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, hall i]
   have hi₀_gt : x < lam i₀ := lt_of_not_ge fun hle ↦ hi₀ (horth i₀ hle)
   have hterm_le (i : ι) :
       (lam i + 1)⁻¹ * ⟪b i, J' w⟫_ℝ ^ 2 ≤ (x + 1)⁻¹ * ⟪b i, J' w⟫_ℝ ^ 2 := by
@@ -559,23 +558,25 @@ private lemma isGreatest_variationalEigenCount_of_eigenbasis_aux
   have hFcard : F.card = {i : ι | lam i ≤ x}.ncard :=
     (Set.ncard_eq_toFinset_card {i : ι | lam i ≤ x} hFfin).symm
   constructor
-  · let W₀ : Submodule ℝ V := Submodule.span ℝ (Set.range (fun i : F ↦ u i.1))
-    have hli : LinearIndependent ℝ (fun i : F ↦ u i.1) := by
+  · let W₀ : Submodule ℝ V := Submodule.span ℝ (Set.range (fun i : F ↦ u i.val))
+    have hli : LinearIndependent ℝ (fun i : F ↦ u i.val) := by
       refine LinearIndependent.of_comp J'.toLinearMap ?_
       simpa only [Function.comp_def, ContinuousLinearMap.coe_coe, hJu] using
         b.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
     refine ⟨W₀, FiniteDimensional.span_of_finite ℝ (Set.finite_range _),
       by rw [finrank_span_eq_card hli, Fintype.card_coe, hFcard], fun w hw ↦ ?_⟩
     obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hw
-    have hEw : E (∑ i : F, c i • u i.1) (∑ j : F, c j • u j.1) = ∑ i : F, lam i.1 * c i ^ 2 := by
+    have hEw : E (∑ i : F, c i • u i.val) (∑ j : F, c j • u j.val) =
+        ∑ i : F, lam i.val * c i ^ 2 := by
       simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.sum_eq_single i (fun j _ hji ↦ by
-        rw [heig j.1 (u i.1), hJu j.1, hJu i.1, b.orthonormal.2 (Subtype.coe_ne_coe.mpr hji),
+        rw [heig j.val (u i.val), hJu j.val, hJu i.val, b.orthonormal.2
+            (Subtype.coe_ne_coe.mpr hji),
           mul_zero, mul_zero]) (fun hi ↦ (hi (Finset.mem_univ i)).elim)]
-      rw [heig i.1 (u i.1), hJu i.1, real_inner_self_eq_norm_sq, b.orthonormal.1 i.1]
+      rw [heig i.val (u i.val), hJu i.val, real_inner_self_eq_norm_sq, b.orthonormal.1 i.val]
       ring
-    have hJw : ‖J (∑ i : F, c i • u i.1)‖ ^ 2 = ∑ i : F, c i ^ 2 := by
+    have hJw : ‖J (∑ i : F, c i • u i.val)‖ ^ 2 = ∑ i : F, c i ^ 2 := by
       rw [← hnorm, ← real_inner_self_eq_norm_sq]
       simp only [map_sum, map_smul, hJu, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
         RCLike.conj_to_real]
@@ -583,16 +584,16 @@ private lemma isGreatest_variationalEigenCount_of_eigenbasis_aux
       rw [Finset.sum_eq_single i (fun j _ hji ↦ by
         rw [b.orthonormal.2 (Subtype.coe_ne_coe.mpr hji), mul_zero])
         (fun hi ↦ (hi (Finset.mem_univ i)).elim)]
-      rw [real_inner_self_eq_norm_sq, b.orthonormal.1 i.1]
+      rw [real_inner_self_eq_norm_sq, b.orthonormal.1 i.val]
       ring
     rw [hEw, hJw, Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ ↦
-      mul_le_mul_of_nonneg_right (hFfin.mem_toFinset.mp i.2) (sq_nonneg _)
+      mul_le_mul_of_nonneg_right (hFfin.mem_toFinset.mp i.property) (sq_nonneg _)
   · rintro d ⟨W, _hWfin, rfl, hW⟩
     by_contra hlt
     push Not at hlt
     let φ : W →ₗ[ℝ] (F → ℝ) :=
-      { toFun := fun w i ↦ ⟪b i.1, J' w.1⟫_ℝ
+      { toFun := fun w i ↦ ⟪b i.val, J' w.val⟫_ℝ
         map_add' := fun _ _ ↦ by ext i; simp [map_add, inner_add_right]
         map_smul' := fun _ _ ↦ by ext i; simp [map_smul, inner_smul_right] }
     have hker_ne : LinearMap.ker φ ≠ ⊥ := fun hbot ↦ by
@@ -602,12 +603,12 @@ private lemma isGreatest_variationalEigenCount_of_eigenbasis_aux
         smul_eq_mul, mul_one] at hle
       omega
     obtain ⟨w, hw_ker, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-    have horth : ∀ i : ι, lam i ≤ x → ⟪b i, J' w.1⟫_ℝ = 0 := fun i hi ↦ by
+    have horth : ∀ i : ι, lam i ≤ x → ⟪b i, J' w.val⟫_ℝ = 0 := fun i hi ↦ by
       simpa [φ] using congrFun (LinearMap.mem_ker.mp hw_ker) ⟨i, hFfin.mem_toFinset.mpr hi⟩
     have hstrict := lt_of_orthogonal_low_modes hcoerc hsymm hnonneg b hJu heig
       (fun h ↦ hw_ne (Subtype.ext h)) horth
     rw [hnorm] at hstrict
-    linarith [hW w.1 w.2]
+    linarith [hW w.val w.property]
 
 /-- **Spectral theorem and Courant--Fischer counting identity** for a shift-coercive symmetric
 nonnegative continuous bilinear form `E` paired with a compact map `J : V →L[ℝ] H` (without
@@ -758,7 +759,7 @@ theorem exists_nat_hilbertBasis_variationalEigenvalues_of_infinite {E : V →L[�
     refine le_antisymm (fun x hx ↦ (Submodule.mem_bot ℝ).mpr ?_) bot_le
     apply b₀.repr.injective
     ext i
-    rw [b₀.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply, real_inner_comm]
+    rw [b₀.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, real_inner_comm]
     exact (Submodule.mem_orthogonal' _ x).mp hx (b₀ i)
       (Submodule.subset_span ⟨e.symm i, by simp⟩)
   let b : HilbertBasis ℕ ℝ H := HilbertBasis.mkOfOrthogonalEqBot horth_e hspan_e
@@ -827,8 +828,10 @@ theorem variationalEigenCount_le_restrict_add_finrank {x : ℝ} {E : V →L[ℝ]
     Submodule.finrank_le _
   let S₀ : Submodule ℝ W := S.comap W.subtype
   let eker : LinearMap.ker φ ≃ₗ[ℝ] S₀ :=
-    { toFun := fun s ↦ ⟨⟨s.1.1, (Submodule.Quotient.mk_eq_zero W).mp s.2⟩, s.1.2⟩
-      invFun := fun w ↦ ⟨⟨w.1.1, w.2⟩, (Submodule.Quotient.mk_eq_zero W).mpr w.1.2⟩
+    { toFun := fun s ↦ ⟨⟨s.val.val,
+        (Submodule.Quotient.mk_eq_zero W).mp s.property⟩, s.val.property⟩
+      invFun := fun w ↦ ⟨⟨w.val.val, w.property⟩,
+          (Submodule.Quotient.mk_eq_zero W).mpr w.val.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -836,7 +839,7 @@ theorem variationalEigenCount_le_restrict_add_finrank {x : ℝ} {E : V →L[ℝ]
   have : Module.Finite ℝ S₀ := Module.Finite.equiv eker
   have hS₀_le : Module.finrank ℝ S₀ ≤
       variationalEigenCount x (E.bilinearComp W.subtypeL W.subtypeL) (J.comp W.subtypeL) :=
-    finrank_le_variationalEigenCount hbddW fun w hw ↦ hS w.1 hw
+    finrank_le_variationalEigenCount hbddW fun w hw ↦ hS w.val hw
   rw [← eker.finrank_eq] at hS₀_le
   omega
 
@@ -954,7 +957,7 @@ theorem variationalEigenCount_directSum [Fintype ι] [∀ i, CompleteSpace (V i)
     by_contra hlt
     push Not at hlt
     let φ : W →ₗ[ℝ] ((Σ i : ι, F i) → ℝ) :=
-      { toFun := fun w p ↦ ⟪b p.1 p.2.1, rangeClosureMap (J p.1) (w.1 p.1)⟫_ℝ
+      { toFun := fun w p ↦ ⟪b p.1 p.2.val, rangeClosureMap (J p.1) (w.val p.1)⟫_ℝ
         map_add' := fun _ _ ↦ by ext p; simp [map_add, inner_add_right]
         map_smul' := fun _ _ ↦ by ext p; simp [map_smul, inner_smul_right] }
     have hker_ne : LinearMap.ker φ ≠ ⊥ := fun hbot ↦ by
@@ -986,7 +989,7 @@ theorem variationalEigenCount_directSum [Fintype ι] [∀ i, CompleteSpace (V i)
       · simp [hwi]
       · exact (hcomp_lt i hwi).le
     rw [← Finset.mul_sum, ← norm_directSumMap_sq, ← directSumForm_apply] at hsum_lt
-    linarith [hW w.1 w.2]
+    linarith [hW w.val w.property]
   have hopt (i : ι) :=
     (isGreatest_variationalEigenCount (hcoerc i) (hsymm i) (hnonneg i) (hJ i) x).1
   choose W hWfin hWdim hWbound using hopt
@@ -996,8 +999,8 @@ theorem variationalEigenCount_directSum [Fintype ι] [∀ i, CompleteSpace (V i)
       zero_mem' := fun i ↦ (W i).zero_mem
       smul_mem' := fun r _ ha i ↦ (W i).smul_mem r (ha i) }
   let eW : Wsum ≃ₗ[ℝ] (∀ i : ι, W i) :=
-    { toFun := fun w i ↦ ⟨w.1 i, w.2 i⟩
-      invFun := fun f ↦ ⟨WithLp.toLp 2 (fun i ↦ (f i).1), fun i ↦ (f i).2⟩
+    { toFun := fun w i ↦ ⟨w.val i, w.property i⟩
+      invFun := fun f ↦ ⟨WithLp.toLp 2 (fun i ↦ (f i).val), fun i ↦ (f i).property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ Subtype.ext (PiLp.ext fun _ ↦ rfl)
@@ -1128,8 +1131,8 @@ theorem posVariationalEigenCount_restrict_add_finrank_ker_le {E : V →L[ℝ] V 
       posVariationalEigenCount x E J +
         Module.finrank ℝ (LinearMap.ker (E : V →ₗ[ℝ] V →L[ℝ] ℝ)) := by
   have : CompleteSpace W := hWclosed.completeSpace_coe
-  rw [posVariationalEigenCount_add_finrank_ker (hcoerc.restrict W) (fun a b ↦ hsymm a.1 b.1)
-      (fun a ↦ hnonneg a.1) (hJ.comp_clm W.subtypeL) hx,
+  rw [posVariationalEigenCount_add_finrank_ker (hcoerc.restrict W) (fun a b ↦ hsymm a.val b.val)
+      (fun a ↦ hnonneg a.val) (hJ.comp_clm W.subtypeL) hx,
     posVariationalEigenCount_add_finrank_ker hcoerc hsymm hnonneg hJ hx]
   exact variationalEigenCount_restrict_le hcoerc hsymm hnonneg hJ W x
 
@@ -1150,11 +1153,11 @@ theorem posVariationalEigenCount_add_finrank_ker_le_restrict {E : V →L[ℝ] V 
   have hcoercW := hcoerc.restrict W
   have hJW := hJ.comp_clm W.subtypeL
   rw [posVariationalEigenCount_add_finrank_ker hcoerc hsymm hnonneg hJ hx,
-    posVariationalEigenCount_add_finrank_ker hcoercW (fun a b ↦ hsymm a.1 b.1)
-      (fun a ↦ hnonneg a.1) hJW hx]
+    posVariationalEigenCount_add_finrank_ker hcoercW (fun a b ↦ hsymm a.val b.val)
+      (fun a ↦ hnonneg a.val) hJW hx]
   exact variationalEigenCount_le_restrict_add_finrank W
-    (bddAbove_variationalEigenCount_set hcoercW (fun a b ↦ hsymm a.1 b.1)
-      (fun a ↦ hnonneg a.1) hJW x)
+    (bddAbove_variationalEigenCount_set hcoercW (fun a b ↦ hsymm a.val b.val)
+      (fun a ↦ hnonneg a.val) hJW x)
 
 /-- Direct-sum additivity of `posVariationalEigenCount` across finite `ℓ²` direct sums. -/
 theorem posVariationalEigenCount_directSum {ι : Type*} [Fintype ι]
@@ -1328,8 +1331,8 @@ private lemma twoPointDirichlet_energy (w : twoPointDirichletSubspace) :
       twoPointDirichletSubspace.subtypeL) w w =
       ‖(ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))).comp
         twoPointDirichletSubspace.subtypeL w‖ ^ 2 := by
-  have hw0 : w.1 0 = 0 := (mem_twoPointDirichletSubspace_iff w.1).mp w.2
-  have hsq : ‖w.1‖ ^ 2 = w.1 0 ^ 2 + w.1 1 ^ 2 := by
+  have hw0 : w.val 0 = 0 := (mem_twoPointDirichletSubspace_iff w.val).mp w.property
+  have hsq : ‖w.val‖ ^ 2 = w.val 0 ^ 2 + w.val 1 ^ 2 := by
     rw [PiLp.norm_sq_eq_of_L2]; simp [Fin.sum_univ_two]
   simp only [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.id_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
@@ -1339,13 +1342,13 @@ private lemma twoPointDirichlet_energy (w : twoPointDirichletSubspace) :
 private lemma finrank_twoPointDirichletSubspace :
     Module.finrank ℝ twoPointDirichletSubspace = 1 := by
   let e : twoPointDirichletSubspace ≃ₗ[ℝ] ℝ :=
-    { toFun := fun w ↦ w.1 1
+    { toFun := fun w ↦ w.val 1
       invFun := fun r ↦ ⟨WithLp.toLp 2 ![0, r], (mem_twoPointDirichletSubspace_iff _).mpr rfl⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun w ↦ Subtype.ext (PiLp.ext fun i ↦ by
         fin_cases i
-        · exact ((mem_twoPointDirichletSubspace_iff w.1).mp w.2).symm
+        · exact ((mem_twoPointDirichletSubspace_iff w.val).mp w.property).symm
         · rfl)
       right_inv := fun _ ↦ rfl }
   rw [e.finrank_eq, Module.finrank_self]

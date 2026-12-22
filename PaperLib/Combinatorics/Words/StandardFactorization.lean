@@ -47,6 +47,11 @@ $b_1 a_2 + 1 = a_1 b_2$.
 - `List.not_isLowerChristoffel_true_false`, `List.lowerChristoffel_two_three_factorization`:
   non-example (`[true, false]` is not a lower Christoffel word) and explicit length-$5$
   standard factorization example.
+
+## References
+
+* Mikihiro Fujiwara, *Farey Structure in Modulo Krinkle Tilings: Mediant Splicing and Generation
+  of Prototiles from a Single Edge*, arXiv:2609.01270 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,11 +304,11 @@ private lemma eq_of_mul_mod_eq_of_coprime {b k j₁ j₂ : ℕ} (hcop : Nat.Copr
 
 private lemma coprime_of_det_eq_one {a₁ b₁ a₂ b₂ : ℕ} (hdet : b₁ * a₂ + 1 = a₁ * b₂) :
     Nat.Coprime a₁ b₁ ∧ Nat.Coprime a₂ b₂ := by
-  refine ⟨Nat.coprime_of_dvd' fun p _ ha₁ hb₁ ↦ ?_, Nat.coprime_of_dvd' fun p _ ha₂ hb₂ ↦ ?_⟩
-  · exact (Nat.dvd_add_right (dvd_mul_of_dvd_left hb₁ a₂)).mp
-      (hdet ▸ dvd_mul_of_dvd_left ha₁ b₂)
-  · exact (Nat.dvd_add_right (dvd_mul_of_dvd_right ha₂ b₁)).mp
-      (hdet ▸ dvd_mul_of_dvd_right hb₂ a₁)
+  refine ⟨Nat.dvd_one.mp ?_, Nat.dvd_one.mp ?_⟩
+  · exact (Nat.dvd_add_right (dvd_mul_of_dvd_left (Nat.gcd_dvd_right a₁ b₁) a₂)).mp
+      (hdet ▸ dvd_mul_of_dvd_left (Nat.gcd_dvd_left a₁ b₁) b₂)
+  · exact (Nat.dvd_add_right (dvd_mul_of_dvd_right (Nat.gcd_dvd_left a₂ b₂) b₁)).mp
+      (hdet ▸ dvd_mul_of_dvd_right (Nat.gcd_dvd_right a₂ b₂) a₁)
 
 /-- **Converse Christoffel Concatenation Theorem**: if a lower Christoffel word of coprime
 parameters `(a, b)` equals the concatenation of two lower Christoffel words of coprime parameters

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.RingTheory.Jacobson.Ideal
+public import TauCeti.Algebra.Ring.Idempotent.Pair
 public import TauCeti.RingTheory.Idempotents.Hom
 
 import TauCeti.RingTheory.Idempotents.Conjugate
@@ -53,6 +54,11 @@ when `(u : R) * e * ↑u⁻¹ = f` for some `u : Rˣ`. Over a ring `R`, the *Kat
 * `Ideal.Quotient.isUnit_mk_iff_of_le_jacobson`,
   `IsIdempotentElem.areUnitConjugate_quotient_mk_iff`,
   `IsIdempotentElem.isKaplanskyEquiv_quotient_mk_iff`
+
+## References
+
+* Mina Doostalizadeh, Ahmad Moussavi, Peter Danchev, *Unit Uniquely Clean Rings*,
+  arXiv:2509.17573 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,36 +202,36 @@ Neumann witnesses `a ∈ e R f` and `b ∈ f R e` with `a * b = e` and `b * a = 
 def cornerRingEquivOfMul (he : IsIdempotentElem e) (hf : IsIdempotentElem f) (a b : R)
     (hea : e * a = a) (haf : a * f = a) (hfb : f * b = b) (hbe : b * e = b)
     (hab : a * b = e) (hba : b * a = f) : he.Corner ≃+* hf.Corner where
-  toFun c := ⟨b * c.1 * a, (Subsemigroup.mem_corner_iff hf).mpr
+  toFun c := ⟨b * c.val * a, (Subsemigroup.mem_corner_iff hf).mpr
     ⟨by rw [← mul_assoc, ← mul_assoc, hfb], by rw [mul_assoc, haf]⟩⟩
-  invFun d := ⟨a * d.1 * b, (Subsemigroup.mem_corner_iff he).mpr
+  invFun d := ⟨a * d.val * b, (Subsemigroup.mem_corner_iff he).mpr
     ⟨by rw [← mul_assoc, ← mul_assoc, hea], by rw [mul_assoc, hbe]⟩⟩
   left_inv c := Subtype.ext <| by
-    calc a * (b * c.1 * a) * b = (a * b) * c.1 * (a * b) := by simp only [mul_assoc]
-      _ = c.1 := by rw [hab, he.mul_corner_val, he.corner_val_mul]
+    calc a * (b * c.val * a) * b = (a * b) * c.val * (a * b) := by simp only [mul_assoc]
+      _ = c.val := by rw [hab, he.mul_corner_val, he.corner_val_mul]
   right_inv d := Subtype.ext <| by
-    calc b * (a * d.1 * b) * a = (b * a) * d.1 * (b * a) := by simp only [mul_assoc]
-      _ = d.1 := by rw [hba, hf.mul_corner_val, hf.corner_val_mul]
+    calc b * (a * d.val * b) * a = (b * a) * d.val * (b * a) := by simp only [mul_assoc]
+      _ = d.val := by rw [hba, hf.mul_corner_val, hf.corner_val_mul]
   map_mul' c₁ c₂ := Subtype.ext <| by
-    calc b * (c₁ * c₂).1 * a = b * (c₁.1 * (a * b) * c₂.1) * a := by
+    calc b * (c₁ * c₂).val * a = b * (c₁.val * (a * b) * c₂.val) * a := by
           rw [hab, he.corner_val_mul]; rfl
-      _ = (b * c₁.1 * a) * (b * c₂.1 * a) := by simp only [mul_assoc]
+      _ = (b * c₁.val * a) * (b * c₂.val * a) := by simp only [mul_assoc]
   map_add' c₁ c₂ := Subtype.ext <| by
-    change b * (c₁.1 + c₂.1) * a = b * c₁.1 * a + b * c₂.1 * a; rw [mul_add, add_mul]
+    change b * (c₁.val + c₂.val) * a = b * c₁.val * a + b * c₂.val * a; rw [mul_add, add_mul]
 
 /-- Underlying value of `IsIdempotentElem.cornerRingEquivOfMul`. -/
 @[simp, grind =]
 theorem val_cornerRingEquivOfMul_apply (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (a b : R) (hea : e * a = a) (haf : a * f = a) (hfb : f * b = b) (hbe : b * e = b)
     (hab : a * b = e) (hba : b * a = f) (c : he.Corner) :
-    (he.cornerRingEquivOfMul hf a b hea haf hfb hbe hab hba c).1 = b * c.1 * a := by rfl
+    (he.cornerRingEquivOfMul hf a b hea haf hfb hbe hab hba c).val = b * c.val * a := by rfl
 
 /-- Underlying value of the inverse of `IsIdempotentElem.cornerRingEquivOfMul`. -/
 @[simp, grind =]
 theorem val_cornerRingEquivOfMul_symm_apply (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (a b : R) (hea : e * a = a) (haf : a * f = a) (hfb : f * b = b) (hbe : b * e = b)
     (hab : a * b = e) (hba : b * a = f) (d : hf.Corner) :
-    ((he.cornerRingEquivOfMul hf a b hea haf hfb hbe hab hba).symm d).1 = a * d.1 * b := by rfl
+    ((he.cornerRingEquivOfMul hf a b hea haf hfb hbe hab hba).symm d).val = a * d.val * b := by rfl
 end Semiring
 section Ring
 
@@ -303,12 +309,12 @@ noncomputable def cornerRingEquiv (h : IsKaplanskyEquiv e f) :
 /-- Underlying value of `Ring.IsKaplanskyEquiv.cornerRingEquiv`. -/
 @[simp, grind =] theorem val_cornerRingEquiv_apply (h : IsKaplanskyEquiv e f)
     (c : h.isIdempotentElem_left.Corner) :
-    (h.cornerRingEquiv c).1 = h.rightWitness * c.1 * h.leftWitness := by rfl
+    (h.cornerRingEquiv c).val = h.rightWitness * c.val * h.leftWitness := by rfl
 
 /-- Underlying value of the inverse of `Ring.IsKaplanskyEquiv.cornerRingEquiv`. -/
 @[simp, grind =] theorem val_cornerRingEquiv_symm_apply (h : IsKaplanskyEquiv e f)
     (d : h.isIdempotentElem_right.Corner) :
-    (h.cornerRingEquiv.symm d).1 = h.leftWitness * d.1 * h.rightWitness := by rfl
+    (h.cornerRingEquiv.symm d).val = h.leftWitness * d.val * h.rightWitness := by rfl
 end Semiring
 end Ring.IsKaplanskyEquiv
 
@@ -346,40 +352,43 @@ theorem isIdempotentElem_prodMatrixRatRightIdemp : IsIdempotentElem prodMatrixRa
 def prodMatrixRatCornerRingEquiv :
     isIdempotentElem_prodMatrixRatLeftIdemp.Corner ≃+*
       isIdempotentElem_prodMatrixRatRightIdemp.Corner where
-  toFun c := ⟨(0, c.1.1 0 0),
+  toFun c := ⟨(0, c.val.1 0 0),
     (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatRightIdemp).mpr
       ⟨by simp [prodMatrixRatRightIdemp_def], by simp [prodMatrixRatRightIdemp_def]⟩⟩
-  invFun d := ⟨(Matrix.single 0 0 d.1.2, 0),
+  invFun d := ⟨(Matrix.single 0 0 d.val.2, 0),
     (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mpr
       ⟨by simp [prodMatrixRatLeftIdemp_def], by simp [prodMatrixRatLeftIdemp_def]⟩⟩
   left_inv c := Subtype.ext <| by
-    obtain ⟨hl, hr⟩ := (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp c.2
-    have hfst : c.1.1 ∈ Subsemigroup.corner (Matrix.single (0 : Fin 2) 0 (1 : ℚ)) :=
+    obtain ⟨hl, hr⟩ :=
+      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp c.property
+    have hfst : c.val.1 ∈ Subsemigroup.corner (Matrix.single (0 : Fin 2) 0 (1 : ℚ)) :=
       (Subsemigroup.mem_corner_iff (Matrix.isIdempotentElem_single_one 0)).mpr
         ⟨congrArg Prod.fst hl, congrArg Prod.fst hr⟩
-    have hsnd : c.1.2 = 0 := by simpa [prodMatrixRatLeftIdemp_def] using (congrArg Prod.snd hl).symm
+    have hsnd : c.val.2 = 0 := by
+      simpa [prodMatrixRatLeftIdemp_def] using (congrArg Prod.snd hl).symm
     exact Prod.ext (Matrix.single_apply_eq_of_mem_corner hfst) hsnd.symm
   right_inv d := Subtype.ext <| by
-    obtain ⟨hl, _⟩ := (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatRightIdemp).mp d.2
-    have hfst : d.1.1 = 0 := by
+    obtain ⟨hl, _⟩ :=
+      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatRightIdemp).mp d.property
+    have hfst : d.val.1 = 0 := by
       simpa [prodMatrixRatRightIdemp_def] using (congrArg Prod.fst hl).symm
     exact Prod.ext hfst.symm (by simp)
   map_mul' x y := Subtype.ext <| by
     obtain ⟨hlx, hrx⟩ :=
-      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp x.2
+      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp x.property
     obtain ⟨hly, hry⟩ :=
-      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp y.2
-    have hx : Matrix.single (0 : Fin 2) 0 (x.1.1 0 0) = x.1.1 :=
+      (Subsemigroup.mem_corner_iff isIdempotentElem_prodMatrixRatLeftIdemp).mp y.property
+    have hx : Matrix.single (0 : Fin 2) 0 (x.val.1 0 0) = x.val.1 :=
       Matrix.single_apply_eq_of_mem_corner
         ((Subsemigroup.mem_corner_iff (Matrix.isIdempotentElem_single_one 0)).mpr
           ⟨congrArg Prod.fst hlx, congrArg Prod.fst hrx⟩)
-    have hy : Matrix.single (0 : Fin 2) 0 (y.1.1 0 0) = y.1.1 :=
+    have hy : Matrix.single (0 : Fin 2) 0 (y.val.1 0 0) = y.val.1 :=
       Matrix.single_apply_eq_of_mem_corner
         ((Subsemigroup.mem_corner_iff (Matrix.isIdempotentElem_single_one 0)).mpr
           ⟨congrArg Prod.fst hly, congrArg Prod.fst hry⟩)
     rw [IsIdempotentElem.Corner.val_mul]
     refine Prod.ext (zero_mul 0).symm ?_
-    change (x.1.1 * y.1.1) 0 0 = x.1.1 0 0 * y.1.1 0 0
+    change (x.val.1 * y.val.1) 0 0 = x.val.1 0 0 * y.val.1 0 0
     rw [← hx, ← hy]; simp
   map_add' x y := Subtype.ext <| by
     rw [IsIdempotentElem.Corner.val_add]; exact Prod.ext (zero_add 0).symm rfl
@@ -387,12 +396,12 @@ def prodMatrixRatCornerRingEquiv :
 /-- Underlying value of `Ring.prodMatrixRatCornerRingEquiv`. -/
 @[simp, grind =] theorem val_prodMatrixRatCornerRingEquiv_apply
     (c : isIdempotentElem_prodMatrixRatLeftIdemp.Corner) :
-    (prodMatrixRatCornerRingEquiv c).1 = (0, c.1.1 0 0) := by rfl
+    (prodMatrixRatCornerRingEquiv c).val = (0, c.val.1 0 0) := by rfl
 
 /-- Underlying value of the inverse of `Ring.prodMatrixRatCornerRingEquiv`. -/
 @[simp, grind =] theorem val_prodMatrixRatCornerRingEquiv_symm_apply
     (d : isIdempotentElem_prodMatrixRatRightIdemp.Corner) :
-    (prodMatrixRatCornerRingEquiv.symm d).1 = (Matrix.single 0 0 d.1.2, 0) := by rfl
+    (prodMatrixRatCornerRingEquiv.symm d).val = (Matrix.single 0 0 d.val.2, 0) := by rfl
 
 /-- Although `e = (E₁₁, 0)` and `f = (0, 1)` have isomorphic corner rings in the nontrivial ring
 `Matrix (Fin 2) (Fin 2) ℚ × ℚ`, they are not Kaplansky--von Neumann equivalent. -/
@@ -501,12 +510,12 @@ def spanSingletonLinearEquivOfMul (he : IsIdempotentElem e) (hf : IsIdempotentEl
   LinearEquiv.ofLinearMap (TauCeti.cornerToSpanSingletonHom a')
     (TauCeti.cornerToSpanSingletonHom b')
     (by
-      ext y; obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp y.2
+      ext y; obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp y.property
       simp only [LinearMap.comp_apply, TauCeti.coe_cornerToSpanSingletonHom_apply,
         LinearMap.id_apply]
       change (y : R) * b * a = y; rw [mul_assoc, hba, ← hr, mul_assoc, hf.eq])
     (by
-      ext x; obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp x.2
+      ext x; obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp x.property
       simp only [LinearMap.comp_apply, TauCeti.coe_cornerToSpanSingletonHom_apply,
         LinearMap.id_apply]
       change (x : R) * a * b = x; rw [mul_assoc, hab, ← hr, mul_assoc, he.eq])
@@ -772,47 +781,18 @@ theorem one_sub_mul_katoIntertwiner_eq (he : IsIdempotentElem e) (hf : IsIdempot
     (1 - e) * Ring.katoIntertwiner e f = Ring.katoIntertwiner e f * (1 - f) := by
   rw [he.one_sub_mul_katoIntertwiner f, katoIntertwiner_mul_one_sub e hf]
 
-private lemma sub_sq_eq (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    (e - f) ^ 2 = e - e * f - f * e + f := by
-  have hexp : (e - f) ^ 2 = e * e - e * f - f * e + f * f := by noncomm_ring
-  rw [hexp, he.eq, hf.eq]
-
-/-- For idempotents `e, f` in a ring `R`, `(e - f) ^ 2` commutes with `e`. -/
-theorem commute_sub_sq_left (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    Commute ((e - f) ^ 2) e := by
-  rw [commute_iff_eq, he.sub_sq_eq hf]
-  have lhs : (e - e * f - f * e + f) * e = e * e - e * f * e - f * (e * e) + f * e := by
-    noncomm_ring
-  have rhs : e * (e - e * f - f * e + f) = e * e - (e * e) * f - e * f * e + e * f := by
-    noncomm_ring
-  rw [lhs, rhs, he.eq]; abel
-
-/-- For idempotents `e, f` in a ring `R`, `(e - f) ^ 2` commutes with `f`. -/
-theorem commute_sub_sq_right (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    Commute ((e - f) ^ 2) f := by
-  have hsym : (e - f) ^ 2 = (f - e) ^ 2 := by noncomm_ring
-  rw [hsym]; exact hf.commute_sub_sq_left he
-
 /-- **Kato's product identity**: `u(e, f) * u(f, e) = 1 - (e - f) ^ 2`. -/
 theorem katoIntertwiner_mul_swap (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
     Ring.katoIntertwiner e f * Ring.katoIntertwiner f e = 1 - (e - f) ^ 2 := by
-  have h1 : Ring.katoIntertwiner e f * Ring.katoIntertwiner f e =
-      Ring.katoIntertwiner e f * (f * e) + Ring.katoIntertwiner e f * ((1 - f) * (1 - e)) := by
-    rw [Ring.katoIntertwiner_def f e, mul_add]
-  have h2 : Ring.katoIntertwiner e f * (f * e) = e * f * e := by
-    rw [← mul_assoc, katoIntertwiner_mul e hf]
-  have h3 : Ring.katoIntertwiner e f * ((1 - f) * (1 - e)) = (1 - e) * (1 - f) * (1 - e) := by
-    rw [← mul_assoc, katoIntertwiner_mul_one_sub e hf]
-  rw [h1, h2, h3, he.sub_sq_eq hf]
-  have hexp : e * f * e + (1 - e) * (1 - f) * (1 - e) =
-      1 - e - e + e * e - f + e * f + f * e := by noncomm_ring
-  rw [hexp, he.eq]; abel
+  rw [Ring.katoIntertwiner_def, Ring.katoIntertwiner_def, ← TauCeti.intertwiner_def,
+    ← TauCeti.intertwiner_def]
+  exact he.intertwiner_swap_mul_intertwiner hf
 
 /-- Symmetric Kato product identity: `u(f, e) * u(e, f) = 1 - (e - f) ^ 2`. -/
 theorem swap_mul_katoIntertwiner (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
     Ring.katoIntertwiner f e * Ring.katoIntertwiner e f = 1 - (e - f) ^ 2 := by
-  have hsym : (f - e) ^ 2 = (e - f) ^ 2 := by noncomm_ring
-  rw [hf.katoIntertwiner_mul_swap he, hsym]
+  rw [← neg_sub f e, neg_sq]
+  exact hf.katoIntertwiner_mul_swap he
 
 /-- Explicit unit of `Rˣ` with underlying element `Ring.katoIntertwiner e f` when
 `hu : IsUnit (1 - (e - f) ^ 2)`, with inverse `Ring.katoIntertwiner f e * ↑hu.unit⁻¹`. -/
@@ -824,10 +804,11 @@ noncomputable def katoUnit (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
   inv_val := by
     have hsq : Commute (1 - (e - f) ^ 2) (Ring.katoIntertwiner f e) := by
       rw [Ring.katoIntertwiner_def]
-      exact (Commute.one_left _).sub_left
-        (((he.commute_sub_sq_right hf).mul_right (he.commute_sub_sq_left hf)).add_right
-          (((Commute.one_right _).sub_right (he.commute_sub_sq_right hf)).mul_right
-            ((Commute.one_right _).sub_right (he.commute_sub_sq_left hf))))
+      have hc : Commute (f * e + (1 - f) * (1 - e)) ((e - f) ^ 2) :=
+        ((he.commute_sub_sq_right hf).mul_left (he.commute_sub_sq_left hf)).add_left
+          (((Commute.one_left _).sub_left (he.commute_sub_sq_right hf)).mul_left
+            ((Commute.one_left _).sub_left (he.commute_sub_sq_left hf)))
+      exact (Commute.one_left _).sub_left hc.symm
     have hcomm : Ring.katoIntertwiner f e * ↑hu.unit⁻¹ =
         ↑hu.unit⁻¹ * Ring.katoIntertwiner f e := by
       symm
@@ -974,7 +955,7 @@ theorem isKaplanskyEquiv_quotient_mk_iff (hI : I ≤ Ring.jacobson R)
       rw [neg_mul, mul_sub, he.eq, he.mul_corner_val abC, neg_sub, add_sub_cancel]
     exact heq ▸ hu1
   obtain ⟨u, hu⟩ := huC
-  let w : R := (↑u⁻¹ : he.Corner).1
+  let w : R := (↑u⁻¹ : he.Corner).val
   have hwe : w * e = w := he.corner_val_mul ↑u⁻¹
   have habw : a * b * w = e := by
     have h := congrArg Subtype.val u.mul_inv; rwa [Corner.val_mul, hu, Corner.val_one] at h
@@ -1009,7 +990,7 @@ theorem isKaplanskyEquiv_quotient_mk_iff (hI : I ≤ Ring.jacobson R)
         _ = Ideal.Quotient.mk I f := by rw [hbe, map_mul, hmk_b, hmk_a, hbaQ]
     rw [hmk_b'a, sub_self]
   have hdiff_zero : f - b' * a = 0 :=
-    hdiff_idem.eq_zero_of_mem_jacobson_bot (by rw [Ideal.jacobson_bot]; exact hI hdiff_mem_I)
+    hdiff_idem.eq_zero_of_mem_jacobson (hI hdiff_mem_I)
   exact ⟨a, b', hea, haf, hfb', hb'e, hab', (sub_eq_zero.mp hdiff_zero).symm⟩
 end QuotientLifting
 end IsIdempotentElem

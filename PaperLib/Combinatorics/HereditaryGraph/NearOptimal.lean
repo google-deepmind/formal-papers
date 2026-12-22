@@ -9,7 +9,10 @@ public import PaperLib.Combinatorics.SimpleGraph.OddIndependence
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.NumberTheory.PseudoCographsPolar.Cograph
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Near-Optimal Colourability, Comparable Vertices, Linear Forests, and Paw-Free Graphs
@@ -47,6 +50,11 @@ graphs on canonical Mathlib `SimpleGraph` carriers.
   `SimpleGraph.Connected.isInducedSubgraphFree_pawGraph_iff`,
   `SimpleGraph.isInducedSubgraphFree_pawGraph_iff_forall_connectedComponent`,
   `SimpleGraph.isNearOptimalColorable_pawGraph_iff_cliqueThree`.
+
+## References
+
+* Yiao Ju, Shenwei Huang, *Near Optimal Colourability on Hereditary Graph Families*,
+  arXiv:2303.18003 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -595,46 +603,46 @@ theorem cliqueNum_induce_compl_singleton_of_neighborSet_subset [Finite V] {G : S
   obtain ⟨K, hK⟩ := G.exists_isNClique_cliqueNum
   have hnadj : ¬ G.Adj u₁ u₂ := not_adj_of_neighborSet_subset hsub
   by_cases hu₁ : u₁ ∈ K
-  · have hu₂ : u₂ ∉ K := fun hu₂ ↦ hnadj (hK.1 hu₁ hu₂ hne)
+  · have hu₂ : u₂ ∉ K := fun hu₂ ↦ hnadj (hK.isClique hu₁ hu₂ hne)
     let K' : Finset V := insert u₂ (K.erase u₁)
     have hu₂_erase : u₂ ∉ K.erase u₁ := fun h ↦ hu₂ (Finset.mem_of_mem_erase h)
     have hK'_card : K'.card = G.cliqueNum := by
-      rw [Finset.card_insert_of_notMem hu₂_erase, Finset.card_erase_of_mem hu₁, hK.2]
+      rw [Finset.card_insert_of_notMem hu₂_erase, Finset.card_erase_of_mem hu₁, hK.card_eq]
       have : 1 ≤ K.card := Finset.card_pos.mpr ⟨u₁, hu₁⟩
-      rw [← hK.2]; omega
+      rw [← hK.card_eq]; omega
     have hK'_cl : G.IsClique (K' : Set V) := by
       intro x hx y hy hxy
       simp only [K', Finset.coe_insert, Finset.coe_erase, Set.mem_insert_iff,
         Set.mem_sdiff, Set.mem_singleton_iff] at hx hy
       rcases hx with rfl | ⟨hxK, hxu₁⟩ <;> rcases hy with rfl | ⟨hyK, hyu₁⟩
       · exact absurd rfl hxy
-      · exact hsub (hK.1 hu₁ hyK (Ne.symm hyu₁))
-      · exact (hsub (hK.1 hu₁ hxK (Ne.symm hxu₁))).symm
-      · exact hK.1 hxK hyK hxy
+      · exact hsub (hK.isClique hu₁ hyK (Ne.symm hyu₁))
+      · exact (hsub (hK.isClique hu₁ hxK (Ne.symm hxu₁))).symm
+      · exact hK.isClique hxK hyK hxy
     have hK'_sub : ∀ x ∈ K', x ≠ u₁ := fun x hx ↦
       (Finset.mem_insert.mp hx).elim (fun h ↦ h ▸ hne.symm) fun h ↦ (Finset.mem_erase.mp h).1
     let fL₁ : K' ↪ ({u₁}ᶜ : Set V) :=
-      ⟨fun x ↦ ⟨x.1, hK'_sub x.1 x.2⟩,
+      ⟨fun x ↦ ⟨x.val, hK'_sub x.val x.property⟩,
        fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p := (· ∈ ({u₁}ᶜ : Set V)))) h)⟩
     let L : Finset ({u₁}ᶜ : Set V) := K'.attach.map fL₁
     have hL : (G.induce ({u₁}ᶜ : Set V)).IsClique (L : Set ({u₁}ᶜ : Set V)) := by
       intro a ha b hb hab
       obtain ⟨xa, _, rfl⟩ := Finset.mem_map.mp ha
       obtain ⟨xb, _, rfl⟩ := Finset.mem_map.mp hb
-      exact hK'_cl xa.2 xb.2 (fun h ↦ hab (Subtype.ext h))
+      exact hK'_cl xa.property xb.property (fun h ↦ hab (Subtype.ext h))
     have hle := hL.card_le_cliqueNum
     rwa [Finset.card_map, Finset.card_attach, hK'_card] at hle
   · let fL₂ : K ↪ ({u₁}ᶜ : Set V) :=
-      ⟨fun x ↦ ⟨x.1, fun h ↦ hu₁ (h ▸ x.2)⟩,
+      ⟨fun x ↦ ⟨x.val, fun h ↦ hu₁ (h ▸ x.property)⟩,
        fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p := (· ∈ ({u₁}ᶜ : Set V)))) h)⟩
     let L : Finset ({u₁}ᶜ : Set V) := K.attach.map fL₂
     have hL : (G.induce ({u₁}ᶜ : Set V)).IsClique (L : Set ({u₁}ᶜ : Set V)) := by
       intro a ha b hb hab
       obtain ⟨xa, _, rfl⟩ := Finset.mem_map.mp ha
       obtain ⟨xb, _, rfl⟩ := Finset.mem_map.mp hb
-      exact hK.1 xa.2 xb.2 (fun h ↦ hab (Subtype.ext h))
+      exact hK.isClique xa.property xb.property (fun h ↦ hab (Subtype.ext h))
     have hle := hL.card_le_cliqueNum
-    rwa [Finset.card_map, Finset.card_attach, hK.2] at hle
+    rwa [Finset.card_map, Finset.card_attach, hK.card_eq] at hle
 
 /-- Every finite simple graph `G` admits a vertex subset `S ⊆ V` such that `G.induce S` has no
 distinct comparable vertices and preserves both `chromaticNumber` and `cliqueNum`. -/
@@ -668,14 +676,14 @@ theorem exists_induce_no_comparable_chromaticNumber_cliqueNum [Finite V] (G : Si
       obtain ⟨u₁, u₂, hne, hsub⟩ : ∃ u₁ u₂ : U, u₁ ≠ u₂ ∧
           (G.induce U).neighborSet u₁ ⊆ (G.induce U).neighborSet u₂ :=
         hcomp.elim (fun h ↦ ⟨x, y, hxy, h⟩) (fun h ↦ ⟨y, x, hxy.symm, h⟩)
-      let U' : Set V := U \ {u₁.1}
+      let U' : Set V := U \ {u₁.val}
       have hU'_ncard : U'.ncard ≤ n := by
-        have hdiff : U'.ncard = U.ncard - 1 := Set.ncard_sdiff_singleton_of_mem u₁.2
-        have hpos : 1 ≤ U.ncard := (Set.ncard_pos (Set.toFinite U)).mpr ⟨u₁.1, u₁.2⟩
+        have hdiff : U'.ncard = U.ncard - 1 := Set.ncard_sdiff_singleton_of_mem u₁.property
+        have hpos : 1 ≤ U.ncard := (Set.ncard_pos (Set.toFinite U)).mpr ⟨u₁.val, u₁.property⟩
         omega
       let iso : G.induce U' ≃g (G.induce U).induce ({u₁}ᶜ : Set U) :=
-        { toFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, fun h ↦ z.2.2 (congrArg Subtype.val h)⟩
-          invFun := fun z ↦ ⟨z.1.1, ⟨z.1.2, fun h ↦ z.2 (Subtype.ext h)⟩⟩
+        { toFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, fun h ↦ z.property.2 (congrArg Subtype.val h)⟩
+          invFun := fun z ↦ ⟨z.val.val, ⟨z.val.property, fun h ↦ z.property (Subtype.ext h)⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
       have hchi_step : (G.induce U').chromaticNumber = (G.induce U).chromaticNumber :=
         (chromaticNumber_congr iso).trans
@@ -731,27 +739,28 @@ theorem isClawFree_iff_isInducedSubgraphFree_optionStarGraph_three (G : SimpleGr
       by rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]⟩
     exact h (f none) s hs_sub hs_ind
   · classical
-    obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hnt.2] : Fintype.card t = 3)
+    obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hnt.card_eq] : Fintype.card t = 3)
     let φ : Option (Fin 3) → V
       | none => v
-      | some i => (e.symm i).1
+      | some i => (e.symm i).val
     have hφ_inj : Function.Injective φ := by
       rintro (_ | i) (_ | j) heq
       · rfl
       · dsimp [φ] at heq
-        have hv : G.Adj v (e.symm j).1 := ht (e.symm j).2
+        have hv : G.Adj v (e.symm j).val := ht (e.symm j).property
         rw [← heq] at hv; exact (G.loopless.irrefl v hv).elim
       · dsimp [φ] at heq
-        have hv : G.Adj v (e.symm i).1 := ht (e.symm i).2
+        have hv : G.Adj v (e.symm i).val := ht (e.symm i).property
         rw [heq] at hv; exact (G.loopless.irrefl v hv).elim
       · exact congrArg some (e.symm.injective (Subtype.ext heq))
     refine h.false ⟨⟨φ, hφ_inj⟩, fun {a b} ↦ ?_⟩
     rcases a with _ | i <;> rcases b with _ | j
     · simp [φ]
-    · simp only [φ, optionStarGraph_adj_none_some, iff_true]; exact ht (e.symm j).2
-    · simp only [φ, optionStarGraph_adj_some_none, iff_true]; exact (ht (e.symm i).2).symm
+    · simp only [φ, optionStarGraph_adj_none_some, iff_true]; exact ht (e.symm j).property
+    · simp only [φ, optionStarGraph_adj_some_none, iff_true]; exact (ht (e.symm i).property).symm
     · simp only [φ, not_optionStarGraph_adj_some_some, iff_false]
-      exact fun hadj ↦ hnt.1 (e.symm i).2 (e.symm j).2 (G.ne_of_adj hadj) hadj
+      exact fun hadj ↦ hnt.isIndepSet (e.symm i).property (e.symm j).property
+          (G.ne_of_adj hadj) hadj
 
 /-- **Claw-free characterization of linear forests.** On any simple graph `G`, `G` is a linear
 forest if and only if `G` is acyclic and claw-free. -/
@@ -760,7 +769,7 @@ theorem isLinearForest_iff_isAcyclic_and_isClawFree (G : SimpleGraph V) :
   rw [isLinearForest_def, isClawFree_iff]
   refine and_congr_right fun hA ↦ ⟨fun hdeg v t ht hnt ↦ ?_, fun hclaw v ↦ ?_⟩
   · have hle := Set.ncard_le_ncard ht (hdeg v).1
-    rw [Set.ncard_coe_finset, hnt.2] at hle
+    rw [Set.ncard_coe_finset, hnt.card_eq] at hle
     have := (hdeg v).2; omega
   · classical
     by_contra hbad
@@ -780,7 +789,7 @@ theorem isLinearForest_iff_isAcyclic_and_isClawFree (G : SimpleGraph V) :
       have hp1 : (Walk.cons hvx (Walk.cons hadj Walk.nil)).IsPath := by
         rw [Walk.isPath_def]; simp [hvx.ne, hadj.ne, hvy.ne]
       have hp2 : (Walk.cons hvy Walk.nil).IsPath := by rw [Walk.isPath_def]; simp [hvy.ne]
-      have hlen := congrArg (fun p : G.Path v y ↦ p.1.length)
+      have hlen := congrArg (fun p : G.Path v y ↦ p.val.length)
         ((hA.subsingleton_path v y).elim ⟨_, hp1⟩ ⟨_, hp2⟩)
       simp at hlen
     exact hclaw v t ht_sub ⟨ht_ind, ht_card⟩
@@ -823,23 +832,23 @@ theorem isLinearForest_pathGraph (n : ℕ) : (pathGraph n).IsLinearForest := by
         {w : Fin n | (v : ℕ) + 1 = (w : ℕ) ∨ (w : ℕ) + 1 = (v : ℕ)} := fun w hw ↦ by
       rwa [mem_neighborSet, pathGraph_adj] at hw
     let S : Finset (Fin n) :=
-      (if h1 : v.1 + 1 < n then {⟨v.1 + 1, h1⟩} else ∅) ∪
-      (if h2 : 1 ≤ v.1 then {⟨v.1 - 1, by omega⟩} else ∅)
+      (if h1 : v.val + 1 < n then {⟨v.val + 1, h1⟩} else ∅) ∪
+      (if h2 : 1 ≤ v.val then {⟨v.val - 1, by omega⟩} else ∅)
     have hS : {w : Fin n | (v : ℕ) + 1 = (w : ℕ) ∨ (w : ℕ) + 1 = (v : ℕ)} ⊆ (S : Set (Fin n)) := by
       intro w hw
       simp only [S, Finset.coe_union, Set.mem_union]
       rcases hw with hw1 | hw2
       · refine Or.inl ?_
-        have hlt : v.1 + 1 < n := hw1 ▸ w.2
+        have hlt : v.val + 1 < n := hw1 ▸ w.isLt
         simp [hlt, Fin.ext_iff, hw1.symm]
       · refine Or.inr ?_
-        have hge : 1 ≤ v.1 := by omega
+        have hge : 1 ≤ v.val := by omega
         simp [hge, Fin.ext_iff]; omega
     calc ((pathGraph n).neighborSet v).ncard
         ≤ (S : Set (Fin n)).ncard := Set.ncard_le_ncard (hsub.trans hS) (Set.toFinite _)
       _ = S.card := Set.ncard_coe_finset S
-      _ ≤ (if h1 : v.1 + 1 < n then ({⟨v.1 + 1, h1⟩} : Finset (Fin n)).card else 0) +
-          (if h2 : 1 ≤ v.1 then ({⟨v.1 - 1, by omega⟩} : Finset (Fin n)).card else 0) := by
+      _ ≤ (if h1 : v.val + 1 < n then ({⟨v.val + 1, h1⟩} : Finset (Fin n)).card else 0) +
+          (if h2 : 1 ≤ v.val then ({⟨v.val - 1, by omega⟩} : Finset (Fin n)).card else 0) := by
           refine (Finset.card_union_le _ _).trans (add_le_add ?_ ?_) <;> (split_ifs <;> simp)
       _ ≤ 1 + 1 := add_le_add (by split_ifs <;> simp) (by split_ifs <;> simp)
       _ = 2 := rfl
@@ -995,17 +1004,17 @@ theorem colorable_choose_add_one_two_of_twoK2Graph_free_of_cliqueFree {V : Type*
     have : IsEmpty V := cliqueFree_one.mp hcf1
     exact Colorable.of_isEmpty _
   · obtain ⟨K, hK⟩ := G.exists_isNClique_cliqueNum
-    have hK_card : K.card = k := hK.2
+    have hK_card : K.card = k := hK.card_eq
     obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hK_card] : Fintype.card K = k)
-    let v : Fin k → V := fun i ↦ (e.symm i).1
-    have hv_mem : ∀ i : Fin k, v i ∈ K := fun i ↦ (e.symm i).2
+    let v : Fin k → V := fun i ↦ (e.symm i).val
+    have hv_mem : ∀ i : Fin k, v i ∈ K := fun i ↦ (e.symm i).property
     have hv_inj : Function.Injective v := fun _ _ h ↦ e.symm.injective (Subtype.ext h)
     have hv_adj : ∀ {i j : Fin k}, i ≠ j → G.Adj (v i) (v j) :=
-      fun hij ↦ hK.1 (hv_mem _) (hv_mem _) (hv_inj.ne hij)
+      fun hij ↦ hK.isClique (hv_mem _) (hv_mem _) (hv_inj.ne hij)
     let Pairs := (Finset.univ : Finset (Fin k)).powersetCard 2
     let U : Fin k → Set V := fun i ↦
       {x : V | x = v i ∨ (x ∉ K ∧ ¬ G.Adj x (v i) ∧ ∀ j : Fin k, j ≠ i → G.Adj x (v j))}
-    let S : Pairs → Set V := fun p ↦ {x : V | x ∉ K ∧ ∀ i ∈ p.1, ¬ G.Adj x (v i)}
+    let S : Pairs → Set V := fun p ↦ {x : V | x ∉ K ∧ ∀ i ∈ p.val, ¬ G.Adj x (v i)}
     have mem_to_idx : ∀ {z : V} (hz : z ∈ K), z = v (e ⟨z, hz⟩) :=
       fun hz ↦ congrArg Subtype.val (e.symm_apply_apply ⟨_, hz⟩).symm
     have hU_indep : ∀ i : Fin k, G.IsIndepSet (U i) := by
@@ -1036,15 +1045,15 @@ theorem colorable_choose_add_one_two_of_twoK2Graph_free_of_cliqueFree {V : Type*
           · rw [mem_to_idx hbK]; exact hy_all _ (idx_ne hbK hbne)
           · rw [mem_to_idx haK]; exact (hx_all _ (idx_ne haK hane)).symm
           · rw [mem_to_idx haK]; exact (hy_all _ (idx_ne haK hane)).symm
-          · exact hK.1 haK hbK hab
+          · exact hK.isClique haK hbK hab
         have hle := hK'_cl.card_le_cliqueNum
         rw [Finset.card_insert_of_notMem hx_not_in, Finset.card_insert_of_notMem hy_not_in,
           Finset.card_erase_of_mem (hv_mem i), hK_card] at hle; omega
     have hS_indep : ∀ p : Pairs, G.IsIndepSet (S p) := by
       intro p x ⟨_, hx⟩ y ⟨_, hy⟩ _ hadj
-      obtain ⟨i, j, hij, hp_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp p.2).2
-      have hi : i ∈ p.1 := hp_eq ▸ Finset.mem_insert_self i {j}
-      have hj : j ∈ p.1 := hp_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self j)
+      obtain ⟨i, j, hij, hp_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp p.property).2
+      have hi : i ∈ p.val := hp_eq ▸ Finset.mem_insert_self i {j}
+      have hj : j ∈ p.val := hp_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self j)
       exact (isInducedSubgraphFree_iff G twoK2Graph).mp hfree |>.false
         (twoK2GraphEmbedding hadj (hv_adj hij) (hx i hi) (hx j hj) (hy i hi) (hy j hj))
     have hcov : ∀ x : V, (∃ i : Fin k, x ∈ U i) ∨ ∃ p : Pairs, x ∈ S p := by
@@ -1065,7 +1074,7 @@ theorem colorable_choose_add_one_two_of_twoK2Graph_free_of_cliqueFree {V : Type*
             · exact absurd rfl hab
             · rw [mem_to_idx hbK]; exact hall _
             · rw [mem_to_idx haK]; exact (hall _).symm
-            · exact hK.1 haK hbK hab
+            · exact hK.isClique haK hbK hab
           have hle := hcl.card_le_cliqueNum
           rw [Finset.card_insert_of_notMem hxK, hK_card] at hle; omega
         by_cases hcard1 : nonNbrs.card ≤ 1
@@ -1198,7 +1207,7 @@ def pawGraphEmbedding {G : SimpleGraph V} {a b c d : V}
 
 /-- Canonical triangle embedding `(⊤ : SimpleGraph (Fin 3)) ↪g pawGraph`. -/
 def topFinThreeEmbeddingPawGraph : (⊤ : SimpleGraph (Fin 3)) ↪g pawGraph where
-  toFun i := ⟨i.1, by omega⟩
+  toFun i := ⟨i.val, by omega⟩
   inj' _ _ h := Fin.ext (Fin.mk.inj h)
   map_rel_iff' {i j} := by fin_cases i <;> fin_cases j <;> decide
 

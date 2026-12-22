@@ -72,6 +72,8 @@ completely Jónsson cardinals unconditionally under standard Lean axioms:
 * P. Erdős and A. Hajnal, *Non-existence of a two-valued σ-measure for the first uncountable
   inaccessible cardinal*, Acta Math. Acad. Sci. Hungar. 13 (1962), 223–226,
   doi:10.1007/bf02033641.
+* Todd Eisworth, *Galvin's Conjecture and Weakly Precipitous Ideals*, arXiv:2307.07369 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,14 +109,14 @@ theorem isRamsey_iff {lam : Cardinal.{u}} :
 theorem IsRamsey.aleph0_lt {lam : Cardinal.{u}} (h : lam.IsRamsey) : ℵ₀ < lam := h.1
 
 private noncomputable def toOrdVal {o : Ordinal.{u}} (x : o.ToType) : Ordinal.{u} :=
-  ((Ordinal.ToType.mk (o := o)).symm x).1
+  ((Ordinal.ToType.mk (o := o)).symm x).val
 
 private noncomputable abbrev mkOrdVal {o : Ordinal.{u}} (a : Ordinal.{u}) (ha : a < o) :
     o.ToType :=
   Ordinal.ToType.mk ⟨a, ha⟩
 
 private lemma toOrdVal_lt {o : Ordinal.{u}} (x : o.ToType) : toOrdVal x < o :=
-  ((Ordinal.ToType.mk (o := o)).symm x).2
+  ((Ordinal.ToType.mk (o := o)).symm x).property
 
 @[simp] private lemma toOrdVal_mk {o a : Ordinal.{u}} (ha : a < o) :
     toOrdVal (mkOrdVal a ha) = a := by simp [toOrdVal]
@@ -138,7 +140,7 @@ private lemma exists_orderEmbedding_of_card_eq {lam : Cardinal.{u}} {H : Set lam
   have hle : lam.ord ≤ Ordinal.type ((· < ·) : H → H → Prop) := by
     have h0 := Cardinal.ord_le_type ((· < ·) : H → H → Prop); rwa [hH] at h0
   let inc : Set.Iio lam.ord ↪o Set.Iio (Ordinal.type ((· < ·) : H → H → Prop)) :=
-    OrderEmbedding.ofMapLEIff (fun x ↦ ⟨x.1, x.2.trans_le hle⟩) fun _ _ ↦ Iff.rfl
+    OrderEmbedding.ofMapLEIff (fun x ↦ ⟨x.val, x.property.trans_le hle⟩) fun _ _ ↦ Iff.rfl
   let enumIso := OrderIso.ofRelIsoLT (Ordinal.enum ((· < ·) : H → H → Prop))
   exact ⟨Ordinal.ToType.mk.symm.toOrderEmbedding.trans (inc.trans enumIso.toOrderEmbedding)⟩
 
@@ -211,26 +213,26 @@ theorem IsRamsey.exists_homogeneous_of_card_lt {lam : Cardinal.{u}} (hlam : lam.
   have hn_ord_lt : (n : Ordinal.{u}) < lam.ord := natCast_lt_ord_of_aleph0_lt hlam.1 n
   have hidx_lt : ∀ (ξ : lam.ord.ToType) (k : Fin n),
       (n : Ordinal.{u}) * toOrdVal ξ + (k.val : Ordinal.{u}) < lam.ord := fun ξ k ↦
-    hadd_prin (hmul_prin hn_ord_lt (toOrdVal_lt ξ)) ((Nat.cast_lt.mpr k.2).trans hn_ord_lt)
+    hadd_prin (hmul_prin hn_ord_lt (toOrdVal_lt ξ)) ((Nat.cast_lt.mpr k.isLt).trans hn_ord_lt)
   let pt (ξ : lam.ord.ToType) (k : Fin n) : lam.ord.ToType :=
-    (e (mkOrdVal ((n : Ordinal.{u}) * toOrdVal ξ + (k.val : Ordinal.{u})) (hidx_lt ξ k))).1
+    (e (mkOrdVal ((n : Ordinal.{u}) * toOrdVal ξ + (k.val : Ordinal.{u})) (hidx_lt ξ k))).val
   have hpt_lt_within : ∀ ξ {k₁ k₂ : Fin n}, k₁ < k₂ → pt ξ k₁ < pt ξ k₂ := by
-    intro ξ k₁ k₂ hk; refine ((Subtype.strictMono_coe _).comp e.strictMono) ?_
+    intro ξ k₁ k₂ hk; refine ((Subtype.val_strictMono _).comp e.strictMono) ?_
     rw [← toOrdVal_lt_iff, toOrdVal_mk, toOrdVal_mk]
     exact (Ordinal.isNormal_add_right _).strictMono (Nat.cast_lt.mpr hk)
   have hpt_lt_across : ∀ {ξ₁ ξ₂ : lam.ord.ToType}, ξ₁ < ξ₂ → ∀ k₁ k₂, pt ξ₁ k₁ < pt ξ₂ k₂ := by
-    intro ξ₁ ξ₂ hξ k₁ k₂; refine ((Subtype.strictMono_coe _).comp e.strictMono) ?_
+    intro ξ₁ ξ₂ hξ k₁ k₂; refine ((Subtype.val_strictMono _).comp e.strictMono) ?_
     rw [← toOrdVal_lt_iff, toOrdVal_mk, toOrdVal_mk]
     have hξ_ord : toOrdVal ξ₁ + 1 ≤ toOrdVal ξ₂ := Order.add_one_le_of_lt (toOrdVal_lt_iff.mpr hξ)
     calc (n : Ordinal.{u}) * toOrdVal ξ₁ + (k₁.val : Ordinal.{u})
         < (n : Ordinal.{u}) * toOrdVal ξ₁ + (n : Ordinal.{u}) :=
-          (Ordinal.isNormal_add_right _).strictMono (Nat.cast_lt.mpr k₁.2)
+          (Ordinal.isNormal_add_right _).strictMono (Nat.cast_lt.mpr k₁.isLt)
       _ = (n : Ordinal.{u}) * (toOrdVal ξ₁ + 1) := (mul_add_one _ _).symm
       _ ≤ (n : Ordinal.{u}) * toOrdVal ξ₂ := mul_le_mul_right hξ_ord _
       _ ≤ (n : Ordinal.{u}) * toOrdVal ξ₂ + (k₂.val : Ordinal.{u}) := le_self_add
   let block (ξ : lam.ord.ToType) : Finset lam.ord.ToType := Finset.univ.image (pt ξ)
   have hblock_sub : ∀ ξ, (block ξ : Set lam.ord.ToType) ⊆ H := fun ξ x hx ↦ by
-    rcases Finset.mem_image.mp hx with ⟨k, _, rfl⟩; exact (e _).2
+    rcases Finset.mem_image.mp hx with ⟨k, _, rfl⟩; exact (e _).property
   have hblock_card : ∀ ξ, (block ξ).card = n := fun ξ ↦ by
     rw [Finset.card_image_of_injective _ (StrictMono.injective fun _ _ h ↦ hpt_lt_within ξ h),
       Finset.card_fin]
@@ -280,8 +282,8 @@ theorem IsRamsey.exists_homogeneous_of_card_lt {lam : Cardinal.{u}} (hlam : lam.
     rcases Finset.mem_image.mp hy with ⟨k, _, rfl⟩
     have hmU_lt_ξ : mU < ξ_top := by
       rw [← toOrdVal_lt_iff, toOrdVal_mk]; exact Order.lt_add_one_iff.mpr le_rfl
-    have hid : ∀ z : lam.ord.ToType, z ≤ (e z).1 :=
-      StrictMono.id_le ((Subtype.strictMono_coe _).comp e.strictMono)
+    have hid : ∀ z : lam.ord.ToType, z ≤ (e z).val :=
+      StrictMono.id_le ((Subtype.val_strictMono _).comp e.strictMono)
     have hξ_le_pt : ξ_top ≤ pt ξ_top k := by
       refine le_trans ?_ (hid _); rw [← toOrdVal_le_iff, toOrdVal_mk (hidx_lt ξ_top k)]
       calc toOrdVal ξ_top = 1 * toOrdVal ξ_top := (one_mul _).symm
@@ -346,7 +348,7 @@ theorem IsRamsey.isRegular {lam : Cardinal.{u}} (hlam : lam.IsRamsey) : lam.IsRe
     have hcard_le := Cardinal.mk_le_mk_of_subset hsub_Iic
     rw [hHcard] at hcard_le; exact hcard_le.not_gt hIic_lt
   · obtain rfl : j = 0 := Subsingleton.elim j 0
-    have hinj : Function.Injective (fun x : H ↦ (⟨idx x.1, hidx_mem x.1⟩ : C)) := by
+    have hinj : Function.Injective (fun x : H ↦ (⟨idx x.val, hidx_mem x.val⟩ : C)) := by
       intro ⟨x, hx⟩ ⟨y, hy⟩ hxy_sub
       have hxy : idx x = idx y := congrArg Subtype.val hxy_sub
       rcases lt_trichotomy x y with hlt | rfl | hgt
@@ -393,9 +395,9 @@ theorem IsRamsey.isStrongLimit {lam : Cardinal.{u}} (hlam : lam.IsRamsey) : lam.
   have hU4_lt : #(ULift.{u} (Fin 4)) < lam := by refine lt_trans ?_ hlam.aleph0_lt; simp
   obtain ⟨H, hHcard, hHmono⟩ := hlam.exists_homogeneous_of_card_lt hU4_lt c
   obtain ⟨e⟩ := exists_orderEmbedding_of_card_eq hHcard
-  let g (ξ : lam.ord.ToType) : lam.ord.ToType := (e ξ).1
-  have hg_mem : ∀ ξ, g ξ ∈ H := fun ξ ↦ (e ξ).2
-  have hg_strict : StrictMono g := (Subtype.strictMono_coe _).comp e.strictMono
+  let g (ξ : lam.ord.ToType) : lam.ord.ToType := (e ξ).val
+  have hg_mem : ∀ ξ, g ξ ∈ H := fun ξ ↦ (e ξ).property
+  have hg_strict : StrictMono g := (Subtype.val_strictMono _).comp e.strictMono
   obtain ⟨a₂, ha₂⟩ := hHmono 2; obtain ⟨a₃, ha₃⟩ := hHmono 3
   have hpair_eval : ∀ {x y : lam.ord.ToType} (hxy : x < y),
       c {x, y} = ULift.up (if f x (delta x y hxy.ne) = false then 0 else 1) := by
@@ -830,10 +832,10 @@ and whose intersection with `lam.ord.toZFSet` has cardinality `lam` is generaliz
     ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
       Set.CountableSubset.IsStationary S → Set.IsGenStationary
         {X : Set (V_ lam.ord : Set ZFSet.{u}) |
-          (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
-              (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
+          (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.val ∈ V_ lam.ord,
+              (⟨z.val, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
             (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
-          #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+          #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.val ∈ lam.ord.toZFSet} =
             Cardinal.lift.{u + 1, u} lam}
 
 /-- Unfolding equality for `Cardinal.IsCompletelyJonsson`. -/
@@ -843,10 +845,10 @@ theorem isCompletelyJonsson_def (lam : Cardinal.{u}) :
         ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
           Set.CountableSubset.IsStationary S → Set.IsGenStationary
             {X : Set (V_ lam.ord : Set ZFSet.{u}) |
-              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
-                  (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
+              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.val ∈ V_ lam.ord,
+                  (⟨z.val, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
                 (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
-              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.val ∈ lam.ord.toZFSet} =
                 Cardinal.lift.{u + 1, u} lam}) := rfl
 
 /-- Characterization of `Cardinal.IsCompletelyJonsson`. -/
@@ -856,10 +858,10 @@ theorem isCompletelyJonsson_iff {lam : Cardinal.{u}} :
         ∀ S : Set (Set.CountableSubset (H_ θ : Set ZFSet.{u})),
           Set.CountableSubset.IsStationary S → Set.IsGenStationary
             {X : Set (V_ lam.ord : Set ZFSet.{u}) |
-              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.1 ∈ V_ lam.ord,
-                  (⟨z.1, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
+              (∃ hcnt : {z : (H_ θ : Set ZFSet.{u}) | ∃ hV : z.val ∈ V_ lam.ord,
+                  (⟨z.val, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X}.Countable,
                 (⟨_, hcnt⟩ : Set.CountableSubset (H_ θ : Set ZFSet.{u})) ∈ S) ∧
-              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+              #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.val ∈ lam.ord.toZFSet} =
                 Cardinal.lift.{u + 1, u} lam} := Iff.rfl
 
 /-- Every completely Jónsson cardinal is strictly greater than `ℵ₁` (`aleph 1 < lam`). -/
@@ -896,7 +898,7 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
   let A := (V_ lam.ord : Set ZFSet.{u}); let B := (H_ θ : Set ZFSet.{u})
   have hB_sub_V : H_ θ ⊆ V_ lam.ord := (ZFSet.hereditarilyLt_subset_vonNeumann_ord θ).trans
     (ZFSet.vonNeumann_subset_of_le (Cardinal.ord_le_ord.mpr hθ_lt.le))
-  let embB (z : B) : A := ⟨z.1, hB_sub_V z.2⟩
+  let embB (z : B) : A := ⟨z.val, hB_sub_V z.property⟩
   have hembB_inj : Function.Injective embB :=
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : A → ZFSet.{u}) h)
   have hord_mem_V : ∀ ξ : lam.ord.ToType, (toOrdVal ξ).toZFSet ∈ V_ lam.ord := fun ξ ↦ by
@@ -909,7 +911,8 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
   have hBS_card : #BS = (H_ θ).card := rfl
   have hHθ_card_lt : (H_ θ).card < lam := by
     rw [ZFSet.card_hereditarilyLt hθ_unc.le]
-    exact (ciSup_le' fun μ : Set.Iio θ ↦ Cardinal.power_le_power_left two_ne_zero μ.2.le).trans_lt
+    exact (ciSup_le' fun μ : Set.Iio θ ↦ Cardinal.power_le_power_left two_ne_zero
+        μ.property.le).trans_lt
       (hlam.isStrongLimit.isStrongPrelimit hθ_lt)
   have hBS_inf : Infinite BS := by
     rw [← Cardinal.aleph0_le_mk_iff, hBS_card]
@@ -930,12 +933,12 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
   obtain ⟨eH⟩ := exists_orderEmbedding_of_card_eq hHcard
   let canonFinset (n : ℕ) : Finset lam.ord.ToType :=
     (Finset.range n).image fun k : ℕ ↦ (eH (mkOrdVal (k : Ordinal.{u})
-      (natCast_lt_ord_of_aleph0_lt hlam.1 k))).1
+      (natCast_lt_ord_of_aleph0_lt hlam.1 k))).val
   have hcanon_sub : ∀ n, (canonFinset n : Set lam.ord.ToType) ⊆ H := fun n x hx ↦ by
-    rcases Finset.mem_image.mp hx with ⟨k, _, rfl⟩; exact (eH _).2
+    rcases Finset.mem_image.mp hx with ⟨k, _, rfl⟩; exact (eH _).property
   have hcanon_card : ∀ n, (canonFinset n).card = n := fun n ↦ by
     rw [Finset.card_image_of_injective, Finset.card_range]
-    refine StrictMono.injective fun i j hij ↦ ((Subtype.strictMono_coe _).comp eH.strictMono) ?_
+    refine StrictMono.injective fun i j hij ↦ ((Subtype.val_strictMono _).comp eH.strictMono) ?_
     rw [← toOrdVal_lt_iff, toOrdVal_mk, toOrdVal_mk]; exact Nat.cast_lt.mpr hij
   have hprofile_cnt : ∀ (n : ℕ) (a : Finset BS), (eBS.symm '' profile n a).Countable := fun n a ↦ by
     rw [(hprofile n (canonFinset n) (hcanon_sub n) (hcanon_card n)).symm]
@@ -951,13 +954,13 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
     (Set.CountableSubset.isClub_skolemClosedSet hSkol)
   let X : Set A := skolemHull F ((embB '' (M : Set B)) ∪ (embOrd '' H))
   refine ⟨X, ⟨?_, ?_⟩, skolemHull_mem_skolemClosureSets F _⟩
-  · have htrace_eq : {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} = (M : Set B) := by
+  · have htrace_eq : {z : B | ∃ hV : z.val ∈ V_ lam.ord, (⟨z.val, hV⟩ : A) ∈ X} = (M : Set B) := by
       ext z
-      refine ⟨fun ⟨_, hzX⟩ ↦ ?_, fun hzM ↦ ⟨hB_sub_V z.2, subset_skolemHull F _
+      refine ⟨fun ⟨_, hzX⟩ ↦ ?_, fun hzM ↦ ⟨hB_sub_V z.property, subset_skolemHull F _
         (Set.mem_union_left _ (Set.mem_image_of_mem embB hzM))⟩⟩
       dsimp only [X] at hzX; rw [skolemHull_union_eq_biUnion_finset, Set.mem_iUnion₂] at hzX
       obtain ⟨sA, hsA, hz_sA⟩ := hzX
-      choose preOrd hpreOrd_mem hpreOrd_eq using fun x : sA ↦ hsA x.2
+      choose preOrd hpreOrd_mem hpreOrd_eq using fun x : sA ↦ hsA x.property
       let s : Finset lam.ord.ToType := sA.attach.image preOrd
       have hs_sub : (s : Set lam.ord.ToType) ⊆ H := fun ξ hξ ↦ by
         rcases Finset.mem_image.mp hξ with ⟨x, _, rfl⟩; exact hpreOrd_mem x
@@ -970,7 +973,7 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
         rw [Set.union_comm]; exact skolemHull_mono F (Set.union_subset_union_right _ hsA_sub) hz_sA
       rw [skolemHull_union_eq_biUnion_finset, Set.mem_iUnion₂] at hz_s
       obtain ⟨tA, htA, hz_tA⟩ := hz_s
-      choose preB hpreB_mem hpreB_eq using fun x : tA ↦ htA x.2
+      choose preB hpreB_mem hpreB_eq using fun x : tA ↦ htA x.property
       let u : List B := tA.attach.toList.map preB
       have hu_mem : ∀ b ∈ u, b ∈ M := fun b hb ↦ by
         rcases List.mem_map.mp hb with ⟨x, _, rfl⟩; exact hpreB_mem x
@@ -992,36 +995,37 @@ theorem IsRamsey.isCompletelyJonsson {lam : Cardinal.{u}} (hlam : lam.IsRamsey) 
     rwa [hsub_eq]
   · -- Step 4: Verify `#(X ∩ lam.ord.toZFSet) = lift lam` via `embOrd '' H`.
     refine le_antisymm ?_ ?_
-    · have hle_ord : #{x : A // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} ≤ #(lam.ord.toZFSet) :=
-        Cardinal.mk_le_of_injective (f := fun x ↦ (⟨x.1.1, x.2.2⟩ : lam.ord.toZFSet)) fun _ _ hxy ↦
+    · have hle_ord : #{x : A // x ∈ X ∧ x.val ∈ lam.ord.toZFSet} ≤ #(lam.ord.toZFSet) :=
+        Cardinal.mk_le_of_injective (f :=
+            fun x ↦ (⟨x.val.val, x.property.2⟩ : lam.ord.toZFSet)) fun _ _ hxy ↦
           Subtype.ext (Subtype.ext (congrArg (Subtype.val : lam.ord.toZFSet → ZFSet.{u}) hxy))
       rwa [ZFSet.cardinalMk_coe_sort, Ordinal.card_toZFSet, Cardinal.card_ord] at hle_ord
     · rw [show Cardinal.lift.{u + 1, u} lam = #(ULift.{u + 1} H) by rw [Cardinal.mk_uLift, hHcard]]
       refine Cardinal.mk_le_of_injective
         (f := fun y : ULift.{u + 1} H ↦
-          ⟨embOrd y.down.1,
-            ⟨subset_skolemHull F _ (Set.mem_union_right _ ⟨y.down.1, y.down.2, rfl⟩),
-              Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt y.down.1)⟩⟩) fun _ _ h ↦
+          ⟨embOrd y.down.val,
+            ⟨subset_skolemHull F _ (Set.mem_union_right _ ⟨y.down.val, y.down.property, rfl⟩),
+              Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt y.down.val)⟩⟩) fun _ _ h ↦
         ULift.ext (Subtype.ext (hembOrd_inj (congrArg Subtype.val h)))
 
 private lemma card_traceOrd_eq {lam : Cardinal.{u}} {X : Set (V_ lam.ord : Set ZFSet.{u})}
-    (hX_card : #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.1 ∈ lam.ord.toZFSet} =
+    (hX_card : #{x : (V_ lam.ord : Set ZFSet.{u}) // x ∈ X ∧ x.val ∈ lam.ord.toZFSet} =
       Cardinal.lift.{u + 1, u} lam) :
     #{ξ : lam.ord.ToType | ∃ hV : (toOrdVal ξ).toZFSet ∈ V_ lam.ord,
       (⟨(toOrdVal ξ).toZFSet, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X} = lam := by
   refine le_antisymm ((Cardinal.mk_set_le _).trans_eq (by rw [mk_toType, card_ord])) ?_
   rw [← Cardinal.lift_le.{u + 1}, ← hX_card, ← Cardinal.mk_uLift]
   refine Cardinal.mk_le_of_injective (f := fun x ↦ ?_) fun x₁ x₂ h ↦ ?_
-  · have hβ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x.2.2)
+  · have hβ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x.property.2)
     refine ULift.up ⟨mkOrdVal _ hβ.1, ?_⟩
     change ∃ hV : (toOrdVal (mkOrdVal _ hβ.1)).toZFSet ∈ V_ lam.ord,
       (⟨(toOrdVal (mkOrdVal _ hβ.1)).toZFSet, hV⟩ : (V_ lam.ord : Set ZFSet.{u})) ∈ X
-    rw [toOrdVal_mk hβ.1, hβ.2]; exact ⟨x.1.2, x.2.1⟩
-  · have hβ₁ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₁.2.2)
-    have hβ₂ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₂.2.2)
-    have hord_eq : Classical.choose (Ordinal.mem_toZFSet_iff.mp x₁.2.2) =
-        Classical.choose (Ordinal.mem_toZFSet_iff.mp x₂.2.2) := by
-      simpa using congrArg toOrdVal (congrArg (fun w ↦ w.down.1) h)
+    rw [toOrdVal_mk hβ.1, hβ.2]; exact ⟨x.val.property, x.property.1⟩
+  · have hβ₁ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₁.property.2)
+    have hβ₂ := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp x₂.property.2)
+    have hord_eq : Classical.choose (Ordinal.mem_toZFSet_iff.mp x₁.property.2) =
+        Classical.choose (Ordinal.mem_toZFSet_iff.mp x₂.property.2) := by
+      simpa using congrArg toOrdVal (congrArg (fun w ↦ w.down.val) h)
     exact Subtype.ext (Subtype.ext
       (hβ₁.2.symm.trans ((congrArg Ordinal.toZFSet hord_eq).trans hβ₂.2)))
 
@@ -1037,12 +1041,12 @@ theorem IsCompletelyJonsson.exists_ssubset_skolemClosureSets {lam : Cardinal.{u}
     rw [ZFSet.mem_vonNeumann, Ordinal.rank_toZFSet]; exact toOrdVal_lt ξ
   let embOrd (ξ : lam.ord.ToType) : A := ⟨(toOrdVal ξ).toZFSet, hord_mem_V ξ⟩
   let decode (a : A) : lam.ord.ToType :=
-    if h : a.1 ∈ lam.ord.toZFSet then
+    if h : a.val ∈ lam.ord.toZFSet then
       mkOrdVal (Classical.choose (Ordinal.mem_toZFSet_iff.mp h))
         (Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp h)).1
     else mkOrdVal 0 (Cardinal.ord_pos.mpr (aleph0_pos.trans hlam.aleph0_lt))
   have hdecode_emb : ∀ ξ : lam.ord.ToType, decode (embOrd ξ) = ξ := fun ξ ↦ by
-    have hmem : (embOrd ξ).1 ∈ lam.ord.toZFSet :=
+    have hmem : (embOrd ξ).val ∈ lam.ord.toZFSet :=
       Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt ξ)
     dsimp only [decode]; rw [dite_eq_left hmem]
     have hspec := Classical.choose_spec (Ordinal.mem_toZFSet_iff.mp hmem)
@@ -1067,16 +1071,16 @@ theorem IsCompletelyJonsson.exists_ssubset_skolemClosureSets {lam : Cardinal.{u}
         (ZFSet.isOrdinal_toZFSet _).isTransitive.transitiveClosure_eq, Ordinal.card_toZFSet]
       exact Cardinal.lt_ord.mp (toOrdVal_lt i)
     let hitB (i : (aleph 1 : Cardinal.{u}).ord.ToType) :
-        {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := by
+        {z : B | ∃ hV : z.val ∈ V_ lam.ord, (⟨z.val, hV⟩ : A) ∈ X} := by
       have hξ := huniv (Set.mem_univ (mkOrdVal (toOrdVal i) ((toOrdVal_lt i).trans hω₁_lt)))
       refine ⟨⟨(toOrdVal i).toZFSet, hmem_H i⟩, ?_⟩
       simpa [Xord] using hξ
     have hhitB_inj : Function.Injective hitB := fun i j hij ↦ by
       have hord_eq : toOrdVal i = toOrdVal j :=
-        Ordinal.toZFSet_injective (congrArg (fun q ↦ q.1.1) hij)
+        Ordinal.toZFSet_injective (congrArg (fun q ↦ q.val.val) hij)
       exact (Ordinal.ToType.mk (o := (aleph 1 : Cardinal.{u}).ord)).symm.injective
         (Subtype.ext hord_eq)
-    have : Countable {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := hX_cnt.to_subtype
+    have : Countable {z : B | ∃ hV : z.val ∈ V_ lam.ord, (⟨z.val, hV⟩ : A) ∈ X} := hX_cnt.to_subtype
     have hcnt_dom : Countable (aleph 1 : Cardinal.{u}).ord.ToType := hhitB_inj.countable
     have hle_aleph0 : #(aleph 1 : Cardinal.{u}).ord.ToType ≤ ℵ₀ := Cardinal.mk_le_aleph0
     rw [Cardinal.mk_toType, Cardinal.card_ord] at hle_aleph0
@@ -1110,26 +1114,26 @@ theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}}
     rw [ZFSet.mem_hereditarilyLt_iff,
       (ZFSet.isOrdinal_toZFSet β).isTransitive.transitiveClosure_eq, Ordinal.card_toZFSet]
     exact Cardinal.lt_ord.mp hβ
-  have hex_inj : ∀ x : A, x.1 ∈ lam.ord.toZFSet →
-      ∃ g : {y : A // y.1 ∈ x.1} → {z : ZFSet.{u} // z ∈ θ.ord.toZFSet},
+  have hex_inj : ∀ x : A, x.val ∈ lam.ord.toZFSet →
+      ∃ g : {y : A // y.val ∈ x.val} → {z : ZFSet.{u} // z ∈ θ.ord.toZFSet},
         Function.Injective g := fun x hx ↦ by
     obtain ⟨α, hα, hx_eq⟩ := Ordinal.mem_toZFSet_iff.mp hx
-    have hcard_le : #{y : A // y.1 ∈ x.1} ≤ #(θ.ord.toZFSet) := by
-      have h1 : #{y : A // y.1 ∈ x.1} ≤ #(α.toZFSet) :=
+    have hcard_le : #{y : A // y.val ∈ x.val} ≤ #(θ.ord.toZFSet) := by
+      have h1 : #{y : A // y.val ∈ x.val} ≤ #(α.toZFSet) :=
         Cardinal.mk_le_of_injective
-          (f := fun y ↦ (⟨y.1.1, by rw [hx_eq]; exact y.2⟩ : α.toZFSet)) fun _ _ h ↦
+          (f := fun y ↦ (⟨y.val.val, by rw [hx_eq]; exact y.property⟩ : α.toZFSet)) fun _ _ h ↦
           Subtype.ext (Subtype.ext (congrArg (Subtype.val : α.toZFSet → ZFSet.{u}) h))
       refine h1.trans ?_
       rw [ZFSet.cardinalMk_coe_sort, ZFSet.cardinalMk_coe_sort, Cardinal.lift_le,
         Ordinal.card_toZFSet, Ordinal.card_toZFSet, Cardinal.card_ord]
       exact Order.lt_succ_iff.mp (Cardinal.lt_ord.mp hα)
     obtain ⟨g⟩ := (Cardinal.le_def _ _).mp hcard_le; exact ⟨g, g.injective⟩
-  choose gInj hgInj using fun (x : {x : A // x.1 ∈ lam.ord.toZFSet}) ↦ hex_inj x.1 x.2
+  choose gInj hgInj using fun (x : {x : A // x.val ∈ lam.ord.toZFSet}) ↦ hex_inj x.val x.property
   let F : List A → A
     | [x, y] =>
-        if h : x.1 ∈ lam.ord.toZFSet ∧ y.1 ∈ x.1 then
+        if h : x.val ∈ lam.ord.toZFSet ∧ y.val ∈ x.val then
           let z := gInj ⟨x, h.1⟩ ⟨y, h.2⟩
-          ⟨z.1, hB_sub_V (hθ_sub_B z.2)⟩
+          ⟨z.val, hB_sub_V (hθ_sub_B z.property)⟩
         else ⟨∅, h0_mem_V⟩
     | _ => ⟨∅, h0_mem_V⟩
   -- Step 2: Apply `hCJ` to `Set.univ` at `θ` to obtain an `F`-closed `X` with `|X ∩ lam| = lam`.
@@ -1144,44 +1148,45 @@ theorem not_isCompletelyJonsson_succ_of_isRegular {θ : Cardinal.{u}}
   obtain ⟨e⟩ := exists_orderEmbedding_of_card_eq hXord_card
   have hω₁_lt : (aleph 1 : Cardinal.{u}).ord < lam.ord :=
     Cardinal.ord_lt_ord.mpr ((Cardinal.aleph_one_le_iff.mpr hθ_unc).trans_lt hθ_lt)
-  let topPt : lam.ord.ToType := (e (mkOrdVal (aleph 1 : Cardinal.{u}).ord hω₁_lt)).1
-  obtain ⟨htop_V, htop_X⟩ := (e (mkOrdVal (aleph 1 : Cardinal.{u}).ord hω₁_lt)).2
+  let topPt : lam.ord.ToType := (e (mkOrdVal (aleph 1 : Cardinal.{u}).ord hω₁_lt)).val
+  obtain ⟨htop_V, htop_X⟩ := (e (mkOrdVal (aleph 1 : Cardinal.{u}).ord hω₁_lt)).property
   let xTop : A := ⟨(toOrdVal topPt).toZFSet, htop_V⟩
-  have hxTop_ord : xTop.1 ∈ lam.ord.toZFSet :=
+  have hxTop_ord : xTop.val ∈ lam.ord.toZFSet :=
     Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt topPt)
   let subPt (i : (aleph 1 : Cardinal.{u}).ord.ToType) : lam.ord.ToType :=
-    (e (mkOrdVal (toOrdVal i) ((toOrdVal_lt i).trans hω₁_lt))).1
+    (e (mkOrdVal (toOrdVal i) ((toOrdVal_lt i).trans hω₁_lt))).val
   have hsub_lt : StrictMono subPt := fun i j hij ↦ by
-    refine ((Subtype.strictMono_coe _).comp e.strictMono) ?_
+    refine ((Subtype.val_strictMono _).comp e.strictMono) ?_
     rw [← toOrdVal_lt_iff, toOrdVal_mk, toOrdVal_mk]; exact toOrdVal_lt_iff.mpr hij
-  have hsub_mem : ∀ i, subPt i ∈ Xord := fun _ ↦ (e _).2
+  have hsub_mem : ∀ i, subPt i ∈ Xord := fun _ ↦ (e _).property
   let ySub (i : (aleph 1 : Cardinal.{u}).ord.ToType) : A :=
     ⟨(toOrdVal (subPt i)).toZFSet, (hsub_mem i).choose⟩
-  have hy_in_xTop : ∀ i, (ySub i).1 ∈ xTop.1 := fun i ↦ by
+  have hy_in_xTop : ∀ i, (ySub i).val ∈ xTop.val := fun i ↦ by
     refine Ordinal.toZFSet_mem_toZFSet_iff.mpr (toOrdVal_lt_iff.mpr ?_)
-    refine ((Subtype.strictMono_coe _).comp e.strictMono) ?_
+    refine ((Subtype.val_strictMono _).comp e.strictMono) ?_
     rw [← toOrdVal_lt_iff, toOrdVal_mk, toOrdVal_mk]; exact toOrdVal_lt i
   let hitB (i : (aleph 1 : Cardinal.{u}).ord.ToType) :
-      {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := by
+      {z : B | ∃ hV : z.val ∈ V_ lam.ord, (⟨z.val, hV⟩ : A) ∈ X} := by
     let valA : A := F [xTop, ySub i]
     have hvalX : valA ∈ X := hXF [xTop, ySub i] fun a ha ↦
       (List.mem_cons.mp ha).elim (· ▸ htop_X) fun h ↦
         (List.mem_cons.mp h).elim (· ▸ (hsub_mem i).choose_spec) (by intro hc; cases hc)
-    have hval_in_B : valA.1 ∈ H_ θ := by
+    have hval_in_B : valA.val ∈ H_ θ := by
       dsimp only [valA, F]; rw [dite_eq_left ⟨hxTop_ord, hy_in_xTop i⟩]
-      exact hθ_sub_B (gInj _ _).2
-    exact ⟨⟨valA.1, hval_in_B⟩, valA.2, hvalX⟩
+      exact hθ_sub_B (gInj _ _).property
+    exact ⟨⟨valA.val, hval_in_B⟩, valA.property, hvalX⟩
   have hhitB_inj : Function.Injective hitB := fun i j hij ↦ by
-    have hval_eq : (F [xTop, ySub i]).1 = (F [xTop, ySub j]).1 := congrArg (fun q ↦ q.1.1) hij
+    have hval_eq : (F [xTop, ySub i]).val = (F [xTop, ySub j]).val :=
+        congrArg (fun q ↦ q.val.val) hij
     dsimp only [F] at hval_eq
     rw [dite_eq_left ⟨hxTop_ord, hy_in_xTop i⟩, dite_eq_left ⟨hxTop_ord, hy_in_xTop j⟩] at hval_eq
     have hy_eq : ySub i = ySub j :=
-      congrArg (Subtype.val : {y : A // y.1 ∈ xTop.1} → A)
+      congrArg (Subtype.val : {y : A // y.val ∈ xTop.val} → A)
         (hgInj ⟨xTop, hxTop_ord⟩ (Subtype.ext hval_eq))
     have hord_eq := Ordinal.toZFSet_injective (congrArg (Subtype.val : A → ZFSet.{u}) hy_eq)
     exact hsub_lt.injective <|
       (Ordinal.ToType.mk (o := lam.ord)).symm.injective (Subtype.ext hord_eq)
-  have : Countable {z : B | ∃ hV : z.1 ∈ V_ lam.ord, (⟨z.1, hV⟩ : A) ∈ X} := hX_cnt.to_subtype
+  have : Countable {z : B | ∃ hV : z.val ∈ V_ lam.ord, (⟨z.val, hV⟩ : A) ∈ X} := hX_cnt.to_subtype
   have hcnt_dom : Countable (aleph 1 : Cardinal.{u}).ord.ToType := hhitB_inj.countable
   have hle_aleph0 : #(aleph 1 : Cardinal.{u}).ord.ToType ≤ ℵ₀ := Cardinal.mk_le_aleph0
   rw [Cardinal.mk_toType, Cardinal.card_ord] at hle_aleph0

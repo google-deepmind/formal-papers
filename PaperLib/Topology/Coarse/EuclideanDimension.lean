@@ -62,17 +62,17 @@ private lemma two_mul_succ_mul_brickDelta (d : ℕ) :
 
 private noncomputable def brickInterval (d : ℕ) (c : Fin (d + 1)) (p : ℤ × Bool) : Set ℝ :=
   if p.2 then
-    Set.Icc ((p.1 : ℝ) - (c.1 : ℝ) * brickDelta d) ((p.1 : ℝ) + (c.1 : ℝ) * brickDelta d)
+    Set.Icc ((p.1 : ℝ) - (c.val : ℝ) * brickDelta d) ((p.1 : ℝ) + (c.val : ℝ) * brickDelta d)
   else
-    Set.Icc ((p.1 : ℝ) + ((c.1 : ℝ) + 1) * brickDelta d)
-      ((p.1 : ℝ) + 1 - ((c.1 : ℝ) + 1) * brickDelta d)
+    Set.Icc ((p.1 : ℝ) + ((c.val : ℝ) + 1) * brickDelta d)
+      ((p.1 : ℝ) + 1 - ((c.val : ℝ) + 1) * brickDelta d)
 
 private lemma abs_sub_le_one_of_mem_brickInterval {d : ℕ} {c : Fin (d + 1)} {p : ℤ × Bool}
     {x y : ℝ} (hx : x ∈ brickInterval d c p) (hy : y ∈ brickInterval d c p) : |x - y| ≤ 1 := by
   have hδ : 0 < brickDelta d := brickDelta_pos d
-  have hcd : ((c.1 : ℝ) + 1) ≤ (d + 1 : ℝ) := by exact_mod_cast c.isLt
-  have htop : 2 * ((c.1 : ℝ) + 1) * brickDelta d ≤ 1 := by
-    calc 2 * ((c.1 : ℝ) + 1) * brickDelta d
+  have hcd : ((c.val : ℝ) + 1) ≤ (d + 1 : ℝ) := by exact_mod_cast c.isLt
+  have htop : 2 * ((c.val : ℝ) + 1) * brickDelta d ≤ 1 := by
+    calc 2 * ((c.val : ℝ) + 1) * brickDelta d
         ≤ 2 * (d + 1 : ℝ) * brickDelta d := by nlinarith
       _ = 1 := two_mul_succ_mul_brickDelta d
   cases hb : p.2 <;> simp only [brickInterval, hb, Bool.false_eq_true, ↓reduceIte, mem_Icc] at hx hy
@@ -94,9 +94,9 @@ private lemma brickDelta_le_abs_sub_of_ne {d : ℕ} {c : Fin (d + 1)} {p₁ p₂
     (hne : p₁ ≠ p₂) {x y : ℝ} (hx : x ∈ brickInterval d c p₁)
     (hy : y ∈ brickInterval d c p₂) : brickDelta d ≤ |x - y| := by
   have hδ : 0 < brickDelta d := brickDelta_pos d
-  have hcd : ((c.1 : ℝ) + 1) ≤ (d + 1 : ℝ) := by exact_mod_cast c.isLt
-  have htop : 2 * ((c.1 : ℝ) + 1) * brickDelta d ≤ 1 := by
-    calc 2 * ((c.1 : ℝ) + 1) * brickDelta d
+  have hcd : ((c.val : ℝ) + 1) ≤ (d + 1 : ℝ) := by exact_mod_cast c.isLt
+  have htop : 2 * ((c.val : ℝ) + 1) * brickDelta d ≤ 1 := by
+    calc 2 * ((c.val : ℝ) + 1) * brickDelta d
         ≤ 2 * (d + 1 : ℝ) * brickDelta d := by nlinarith
       _ = 1 := two_mul_succ_mul_brickDelta d
   rcases p₁ with ⟨k₁, b₁⟩; rcases p₂ with ⟨k₂, b₂⟩
@@ -124,12 +124,12 @@ private noncomputable def coordDistInt (t : ℝ) : ℝ :=
   min (t - (⌊t⌋ : ℝ)) ((⌊t⌋ : ℝ) + 1 - t)
 
 private lemma exists_mem_brickInterval_of_notMem_Ioo {d : ℕ} {c : Fin (d + 1)} {t : ℝ}
-    (ht : coordDistInt t ∉ Set.Ioo ((c.1 : ℝ) * brickDelta d)
-      (((c.1 : ℝ) + 1) * brickDelta d)) :
+    (ht : coordDistInt t ∉ Set.Ioo ((c.val : ℝ) * brickDelta d)
+      (((c.val : ℝ) + 1) * brickDelta d)) :
     ∃ p : ℤ × Bool, t ∈ brickInterval d c p := by
   have hfl : (⌊t⌋ : ℝ) ≤ t := Int.floor_le t
   have hlt : t < (⌊t⌋ : ℝ) + 1 := Int.lt_floor_add_one t
-  have hδ : 0 ≤ (c.1 : ℝ) * brickDelta d := mul_nonneg (Nat.cast_nonneg _) (brickDelta_pos d).le
+  have hδ : 0 ≤ (c.val : ℝ) * brickDelta d := mul_nonneg (Nat.cast_nonneg _) (brickDelta_pos d).le
   simp only [mem_Ioo, not_and_or, not_lt] at ht
   rcases ht with hle | hge
   · rcases min_le_iff.mp hle with h1 | h2
@@ -146,8 +146,8 @@ private lemma exists_mem_brickInterval_of_notMem_Ioo {d : ℕ} {c : Fin (d + 1)}
 
 private lemma exists_color_avoiding_Ioo (d : ℕ) (x : Fin d → ℝ) :
     ∃ c : Fin (d + 1), ∀ i : Fin d,
-      coordDistInt (x i) ∉ Set.Ioo ((c.1 : ℝ) * brickDelta d)
-        (((c.1 : ℝ) + 1) * brickDelta d) := by
+      coordDistInt (x i) ∉ Set.Ioo ((c.val : ℝ) * brickDelta d)
+        (((c.val : ℝ) + 1) * brickDelta d) := by
   by_contra h
   push Not at h
   choose f hf using h
@@ -157,12 +157,12 @@ private lemma exists_color_avoiding_Ioo (d : ℕ) (x : Fin d → ℝ) :
     have hδ : 0 < brickDelta d := brickDelta_pos d
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hc : (c₁.1 : ℝ) + 1 ≤ (c₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-      have : ((c₁.1 : ℝ) + 1) * brickDelta d ≤ (c₂.1 : ℝ) * brickDelta d :=
+    · have hc : (c₁.val : ℝ) + 1 ≤ (c₂.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+      have : ((c₁.val : ℝ) + 1) * brickDelta d ≤ (c₂.val : ℝ) * brickDelta d :=
         mul_le_mul_of_nonneg_right hc hδ.le
       linarith [h1.2, h2.1]
-    · have hc : (c₂.1 : ℝ) + 1 ≤ (c₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
-      have : ((c₂.1 : ℝ) + 1) * brickDelta d ≤ (c₁.1 : ℝ) * brickDelta d :=
+    · have hc : (c₂.val : ℝ) + 1 ≤ (c₁.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
+      have : ((c₂.val : ℝ) + 1) * brickDelta d ≤ (c₁.val : ℝ) * brickDelta d :=
         mul_le_mul_of_nonneg_right hc hδ.le
       linarith [h2.2, h1.1]
   have hcard := Fintype.card_le_of_injective f hf_inj
@@ -224,9 +224,9 @@ theorem not_hasAsymptoticDimLE_nonnegOrthant {k d : ℕ} (hk : k < d) :
   set lam : ℝ := (M + 3) / δ
   have hlam : 0 < lam := div_pos (by linarith) hδ
   let scale : Icc (0 : Fin d → ℝ) 1 → Q := fun x ↦
-    ⟨lam • x.1, fun i ↦ mul_nonneg hlam.le (x.2.1 i)⟩
+    ⟨lam • x.val, fun i ↦ mul_nonneg hlam.le (x.property.1 i)⟩
   have hscale_cont : Continuous scale :=
-    (continuous_subtype_val.const_smul lam).subtype_mk _
+    (continuous_subtypeVal.const_smul lam).subtype_mk _
   have hscale_dist : ∀ x y : Icc (0 : Fin d → ℝ) 1, dist (scale x) (scale y) = lam * dist x y :=
     fun x y ↦ by
       rw [Subtype.dist_eq, Subtype.dist_eq, dist_smul₀, Real.norm_eq_abs, abs_of_pos hlam]
@@ -239,19 +239,19 @@ theorem not_hasAsymptoticDimLE_nonnegOrthant {k d : ℕ} (hk : k < d) :
     exact mem_iUnion.mpr ⟨⟨U, hU⟩, mem_biUnion hxu (Metric.mem_ball_self zero_lt_one)⟩
   obtain ⟨t, ht_cov⟩ := isCompact_univ.elim_finite_subcover V₀ hV₀_open hV₀_cov
   let e := t.equivFin
-  let V : Fin t.card → Set (Icc (0 : Fin d → ℝ) 1) := fun i ↦ V₀ (e.symm i).1
-  refine ⟨t.card, V, fun i ↦ hV₀_open (e.symm i).1,
+  let V : Fin t.card → Set (Icc (0 : Fin d → ℝ) 1) := fun i ↦ V₀ (e.symm i).val
+  refine ⟨t.card, V, fun i ↦ hV₀_open (e.symm i).val,
     eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_, fun i x hx y hy ↦ ?_⟩
   · obtain ⟨U, hUt, hxU⟩ := mem_iUnion₂.mp (ht_cov (mem_univ x))
     exact mem_iUnion.mpr ⟨e ⟨U, hUt⟩, by simpa [V] using hxU⟩
-  · let g : Fin t.card → Set Q := fun i ↦ ((e.symm i).1 : Set Q)
+  · let g : Fin t.card → Set Q := fun i ↦ ((e.symm i).val : Set Q)
     have hg_inj : Function.Injective g :=
       Subtype.val_injective.comp (Subtype.val_injective.comp e.symm.injective)
     have hsub : g '' {i : Fin t.card | x ∈ V i} ⊆
         {U ∈ 𝒰 | (Metric.closedBall (scale x) 1 ∩ U).Nonempty} := by
       rintro _ ⟨i, hi, rfl⟩
       rcases mem_iUnion₂.mp hi with ⟨u, huU, hxu⟩
-      refine ⟨(e.symm i).1.2, u, ?_, huU⟩
+      refine ⟨(e.symm i).val.property, u, ?_, huU⟩
       rw [Metric.mem_closedBall, dist_comm]; exact (Metric.mem_ball.mp hxu).le
     have henc : ({i : Fin t.card | x ∈ V i} : Set (Fin t.card)).encard ≤ (k + 1 : ℕ) := by
       calc ({i : Fin t.card | x ∈ V i} : Set (Fin t.card)).encard
@@ -261,7 +261,7 @@ theorem not_hasAsymptoticDimLE_nonnegOrthant {k d : ℕ} (hk : k < d) :
     exact ((Set.encard_le_coe_iff_finite_ncard_le.mp henc).2).trans (Nat.succ_le_of_lt hk)
   · rcases mem_iUnion₂.mp hx with ⟨u, huU, hxu⟩
     rcases mem_iUnion₂.mp hy with ⟨v, hvU, hyv⟩
-    have huv : dist u v ≤ M := hBdd _ (e.symm i).1.2 u huU v hvU
+    have huv : dist u v ≤ M := hBdd _ (e.symm i).val.property u huU v hvU
     have hlt : lam * dist x y < lam * δ := by
       have hlamδ : lam * δ = M + 3 := div_mul_cancel₀ (M + 3) hδ.ne'
       have hx' : dist (scale x) u < 1 := Metric.mem_ball.mp hxu
@@ -325,11 +325,11 @@ private lemma isometry_intCast_pi (d : ℕ) :
 
 private lemma isometry_nonnegPiInt_nonnegOrthant (d : ℕ) :
     Isometry (fun z : {z : Fin d → ℤ | ∀ i, 0 ≤ z i} ↦
-      (⟨fun i ↦ (z.1 i : ℝ), fun i ↦ by dsimp only; exact_mod_cast z.2 i⟩ :
+      (⟨fun i ↦ (z.val i : ℝ), fun i ↦ by dsimp only; exact_mod_cast z.property i⟩ :
         {x : Fin d → ℝ | ∀ i, 0 ≤ x i})) :=
   Isometry.of_dist_eq fun z₁ z₂ ↦ by
     rw [Subtype.dist_eq, Subtype.dist_eq]
-    exact (isometry_intCast_pi d).dist_eq z₁.1 z₂.1
+    exact (isometry_intCast_pi d).dist_eq z₁.val z₂.val
 
 /-- Exact Gromov asymptotic dimension of `Fin d → ℝ`: `asdim (Fin d → ℝ) = d`. -/
 @[simp] theorem asymptoticDim_pi_real (d : ℕ) :
@@ -452,11 +452,11 @@ equals `d`. -/
     @CoarseSpace.asymptoticDim {z : Fin d → ℤ | ∀ i, 0 ≤ z i}
       (CoarseSpace.ofPseudoMetricSpace _) = d := by
   have hEqv := isCoarseEquiv_of_isometry_dense (isometry_nonnegPiInt_nonnegOrthant d) zero_le_one
-    fun y ↦ ⟨⟨fun i ↦ ⌊y.1 i⌋, fun i ↦ Int.floor_nonneg.mpr (y.2 i)⟩, by
+    fun y ↦ ⟨⟨fun i ↦ ⌊y.val i⌋, fun i ↦ Int.floor_nonneg.mpr (y.property i)⟩, by
       rw [Subtype.dist_eq]
       refine (dist_pi_le_iff zero_le_one).mpr fun i ↦ ?_
       rw [Real.dist_eq, abs_le]
-      constructor <;> linarith [Int.floor_le (y.1 i), Int.lt_floor_add_one (y.1 i)]⟩
+      constructor <;> linarith [Int.floor_le (y.val i), Int.lt_floor_add_one (y.val i)]⟩
   rw [@CoarseSpace.IsCoarseEquiv.asymptoticDim_eq _ _ (CoarseSpace.ofPseudoMetricSpace _)
     (CoarseSpace.ofPseudoMetricSpace _) _ hEqv]
   exact asymptoticDim_nonnegOrthant d

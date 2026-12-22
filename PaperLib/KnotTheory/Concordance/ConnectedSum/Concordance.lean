@@ -5,6 +5,7 @@ public import TauCeti.KnotTheory.ConnectedSum.Commutativity
 public import TauCeti.KnotTheory.ConnectedSum.Isotopy
 public import TauCeti.KnotTheory.Slice.Concordance
 
+import TauCeti.Analysis.Complex.Inner
 import TauCeti.KnotTheory.ConnectedSum.BoostConcordance
 
 /-!

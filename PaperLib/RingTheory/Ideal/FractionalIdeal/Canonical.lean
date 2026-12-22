@@ -105,14 +105,15 @@ private lemma length_quotient_chain {A B C : Submodule R Q} (hAB : A ≤ B) (hBC
   have hfil := TauCeti.length_quotient_eq_length_quotient_comap_subtype_add
     (M := ↥C) (P := A.comap C.subtype) (N := B.comap C.subtype) (Submodule.comap_mono hAB)
   let eB : ↥(B.comap C.subtype) ≃ₗ[R] ↥B :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, hBC x.2⟩, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, hBC x.property⟩, x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have eQ := Submodule.Quotient.equiv ((A.comap C.subtype).comap (B.comap C.subtype).subtype)
     (A.comap B.subtype) eB <| by
       ext ⟨x, hx⟩
       refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun hxA ↦ ⟨⟨⟨x, hBC hx⟩, hx⟩, hxA, rfl⟩⟩
-      have hv : a.1.1 = x := congrArg Subtype.val hax
+      have hv : a.val.val = x := congrArg Subtype.val hax
       exact hv ▸ ha
   rwa [eQ.length_eq] at hfil
 
@@ -128,7 +129,7 @@ private lemma eq_of_lenFrac_eq_zero {A B : FractionalIdeal R⁰ Q} (hle : A ≤ 
 
 private lemma lenFrac_eq_zero_of_ge {A B : FractionalIdeal R⁰ Q} (h : B ≤ A) : lenFrac A B = 0 :=
   Module.length_eq_zero_iff.mpr
-    (Submodule.Quotient.subsingleton_iff.mpr (eq_top_iff.mpr fun x _ ↦ h x.2))
+    (Submodule.Quotient.subsingleton_iff.mpr (eq_top_iff.mpr fun x _ ↦ h x.property))
 
 private lemma isSimpleModule_quotient_of_covBy {A B : Submodule R Q} (hcov : A ⋖ B) :
     IsSimpleModule R (↥B ⧸ A.comap B.subtype) := by
@@ -138,10 +139,10 @@ private lemma isSimpleModule_quotient_of_covBy {A B : Submodule R Q} (hcov : A �
     have h1' : A < N.map B.subtype := lt_of_le_of_ne
       (fun x hxA ↦ ⟨⟨x, hcov.le hxA⟩, h1.le hxA, rfl⟩)
       (fun heq ↦ h1.ne (le_antisymm h1.le fun x hxN ↦
-        show x.1 ∈ A by rw [heq]; exact ⟨x, hxN, rfl⟩))
-    exact hcov.2 h1' (lt_of_le_of_ne (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2) fun heq ↦
+        show x.val ∈ A by rw [heq]; exact ⟨x, hxN, rfl⟩))
+    exact hcov.2 h1' (lt_of_le_of_ne (fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property) fun heq ↦
       h2.ne (eq_top_iff.mpr fun x _ ↦ by
-        obtain ⟨y, hyN, hyx⟩ : x.1 ∈ N.map B.subtype := by rw [heq]; exact x.2
+        obtain ⟨y, hyN, hyx⟩ : x.val ∈ N.map B.subtype := by rw [heq]; exact x.property
         exact Subtype.ext hyx ▸ hyN))
   exact (Submodule.Quotient.equiv _ _ (Submodule.topEquiv (R := R) (M := ↥B))
     (by ext x; simp)).isSimpleModule_iff.mp
@@ -344,7 +345,7 @@ theorem spanSingleton_mul_colon (J I : FractionalIdeal R⁰ Q) (hI : IsRegular I
     (colon J I hI : Submodule R Q) ≃ₗ[R] (I →ₗ[R] J) :=
   LinearEquiv.ofBijective
     ({ toFun := fun x ↦
-        { toFun := fun y ↦ ⟨(x : Q) * (y : Q), x.2 y.1 y.2⟩
+        { toFun := fun y ↦ ⟨(x : Q) * (y : Q), x.property y.val y.property⟩
           map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
           map_smul' := fun c y ↦ Subtype.ext (by
             change (x : Q) * (c • (y : Q)) = c • ((x : Q) * (y : Q)); rw [mul_smul_comm]) }
@@ -377,7 +378,7 @@ theorem spanSingleton_mul_colon (J I : FractionalIdeal R⁰ Q) (hI : IsRegular I
               = (↑ur⁻¹ : Q) * ((y : Q) * (φ ⟨algebraMap R Q r, hrI⟩ : Q)) := by dsimp [x]; ring
             _ = (↑ur⁻¹ : Q) * ((ur : Q) * (φ y : Q)) := by rw [← hcancel]; rfl
             _ = (φ y : Q) := by rw [← mul_assoc, Units.inv_mul, one_mul]
-        exact ⟨⟨x, fun y hy ↦ (hxy ⟨y, hy⟩).symm ▸ (φ ⟨y, hy⟩).2⟩,
+        exact ⟨⟨x, fun y hy ↦ (hxy ⟨y, hy⟩).symm ▸ (φ ⟨y, hy⟩).property⟩,
           LinearMap.ext fun y ↦ Subtype.ext (hxy y)⟩)
 
 @[grind =] theorem colonLinearEquivHom_apply (J I : FractionalIdeal R⁰ Q) (hI : IsRegular I)
@@ -493,7 +494,7 @@ theorem IsRegular.isFiniteLength_quotient_of_le [IsNoetherianRing R] [Ring.Krull
   refine TauCeti.isFiniteLength_of_nonZeroDivisor_mem_annihilator ?_ hr0
   rw [Module.mem_annihilator]; intro x; obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-  have hry : r • y.1 ∈ (I : Submodule R Q) := hrI y.1 y.2
+  have hry : r • y.val ∈ (I : Submodule R Q) := hrI y.val y.property
   rw [← hmap] at hry; obtain ⟨z, hz, hzy⟩ := hry
   exact (Subtype.ext hzy : z = r • y) ▸ hz
 
@@ -523,7 +524,7 @@ private lemma length_quotient_smul_eq_of_le [IsNoetherianRing R] [Ring.KrullDimL
     let eB := Submodule.equivMapOfInjective φ hφinj (B : Submodule R Q)
     exact (Submodule.Quotient.equiv _ _ eB (by
       ext ⟨y, hy⟩; simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, eB, rA]
-      exact ⟨fun ⟨a, haA, hay⟩ ↦ ⟨a.1, haA, congrArg Subtype.val hay⟩,
+      exact ⟨fun ⟨a, haA, hay⟩ ↦ ⟨a.val, haA, congrArg Subtype.val hay⟩,
         fun ⟨a, haA, hay⟩ ↦ ⟨⟨a, hle haA⟩, haA, Subtype.ext hay⟩⟩)).length_eq.symm
   have hAfin : Module.length R (↥(A : Submodule R Q) ⧸ rA.comap (A : Submodule R Q).subtype) ≠ ⊤ :=
     let ur : Qˣ := (IsLocalization.map_units Q ⟨r, hr⟩).unit
@@ -559,7 +560,7 @@ private lemma length_colon_le_of_covBy [IsLocalRing R]
     lenFrac (colon J I' hI') (colon J I hI) ≤
       lenFrac J (colon J (IsLocalRing.maximalIdeal R : FractionalIdeal R⁰ Q) hM) := by
   let p := (I : Submodule R Q).comap (I' : Submodule R Q).subtype
-  obtain ⟨z, hzI', hzI⟩ := IsConcreteLE.exists_of_lt hcov.lt
+  obtain ⟨z, hzI', hzI⟩ := exists_mem_notMem_of_lt hcov.lt
   let qz : ↥(I' : Submodule R Q) ⧸ p := Submodule.Quotient.mk ⟨z, hzI'⟩
   have hqz_ne : qz ≠ 0 := fun h0 ↦ hzI ((Submodule.Quotient.mk_eq_zero p).mp h0)
   let ψ : R →ₗ[R] (↥(I' : Submodule R Q) ⧸ p) := LinearMap.toSpanSingleton R _ qz
@@ -590,7 +591,7 @@ private lemma length_colon_le_of_covBy [IsLocalRing R]
   let f : ↥(colon J I hI : Submodule R Q) →ₗ[R] (↥Jm ⧸ qJm) := qJm.mkQ.comp
     ({ toFun := fun x ↦ ⟨(x : Q) * z, fun y hy ↦ by
          obtain ⟨m, hm, rfl⟩ := (mem_coeIdeal R⁰).mp hy
-         rw [mul_assoc, mul_comm z]; exact x.2 _ (hm_z m hm)⟩
+         rw [mul_assoc, mul_comm z]; exact x.property _ (hm_z m hm)⟩
        map_add' := fun _ _ ↦ Subtype.ext (add_mul _ _ _)
        map_smul' := fun c x ↦ Subtype.ext (by
          change (c • (x : Q)) * z = c • ((x : Q) * z); rw [smul_mul_assoc]) } :
@@ -636,14 +637,14 @@ private lemma length_colon_le_of_length_le_one [IsLocalRing R] [IsNoetherianRing
       change (Submodule.Quotient.mk (⟨x, hle hxI⟩ : ↥(I' : Submodule R Q)) :
         ↥(I' : Submodule R Q) ⧸ p) ∈ s prevIdx
       rw [(Submodule.Quotient.mk_eq_zero p).mpr hxI]; exact (s prevIdx).zero_mem, rfl⟩
-    have hK_le_I' : Ksub ≤ (I' : Submodule R Q) := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+    have hK_le_I' : Ksub ≤ (I' : Submodule R Q) := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
     let K : FractionalIdeal R⁰ Q := ⟨Ksub, isFractional_of_le hK_le_I'⟩
     have hK_reg : IsRegular K := hI.mono hI_le_K
     have hcov_K : (K : Submodule R Q) ⋖ (I' : Submodule R Q) := by
       refine ⟨lt_of_le_of_ne hK_le_I' fun heq ↦ hcov_s.ne (eq_top_iff.mpr fun q _ ↦ ?_),
         fun L hKL hLI' ↦ ?_⟩
       · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-        obtain ⟨y, hy, hyx⟩ : x.1 ∈ (K : Submodule R Q) := by rw [heq]; exact x.2
+        obtain ⟨y, hy, hyx⟩ : x.val ∈ (K : Submodule R Q) := by rw [heq]; exact x.property
         exact Subtype.ext hyx ▸ hy
       · let Lq : Submodule R (↥(I' : Submodule R Q) ⧸ p) :=
           (L.comap (I' : Submodule R Q).subtype).map p.mkQ
@@ -699,23 +700,25 @@ private lemma length_colon_eq_of_length_le_one [IsLocalRing R] [IsNoetherianRing
     let e : ↥(colon J rI' hrI'_reg : Submodule R Q) ≃ₗ[R]
         ↥(colon J I' hI' : Submodule R Q) :=
       { toFun := fun x ↦ ⟨(ur : Q) * (x : Q), by
-          have hx : (x : Q) ∈ spanSingleton R⁰ (↑ur⁻¹ : Q) * colon J I' hI' := hcol_eq ▸ x.2
+          have hx : (x : Q) ∈ spanSingleton R⁰ (↑ur⁻¹ : Q) * colon J I' hI' := hcol_eq ▸ x.property
           change (ur : Q) * (x : Q) ∈ colon J I' hI'
           simpa only [inv_inv] using (mem_spanSingleton_unit_mul_iff ur⁻¹).mp hx⟩
         invFun := fun y ↦ ⟨(↑ur⁻¹ : Q) * (y : Q), by
           change (↑ur⁻¹ : Q) * (y : Q) ∈ colon J rI' hrI'_reg
           rw [hcol_eq, mem_spanSingleton_unit_mul_iff ur⁻¹, inv_inv, ← mul_assoc, Units.mul_inv,
-            one_mul]; exact y.2⟩
+            one_mul]; exact y.property⟩
         left_inv := fun _ ↦ Subtype.ext (by simp [← mul_assoc])
         right_inv := fun _ ↦ Subtype.ext (by simp [← mul_assoc])
         map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
         map_smul' := fun c x ↦ Subtype.ext (by
           change (ur : Q) * (c • (x : Q)) = c • ((ur : Q) * (x : Q)); rw [mul_smul_comm]) }
     exact (Submodule.Quotient.equiv _ _ e (by
-      ext y; exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.1, hx⟩, Subtype.ext
-          ((Algebra.smul_def r x.1).trans (congrArg Subtype.val hxy))⟩,
-        fun ⟨z, hzy⟩ ↦ ⟨⟨z.1, (colon_antitone_right J hrI'_reg hI' (hrI'_le_I.trans hle)) z.2⟩,
-          z.2, Subtype.ext ((Algebra.smul_def r z.1).symm.trans (congrArg Subtype.val hzy))⟩⟩)
+      ext y; exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.val, hx⟩, Subtype.ext
+          ((Algebra.smul_def r x.val).trans (congrArg Subtype.val hxy))⟩,
+        fun ⟨z, hzy⟩ ↦ ⟨⟨z.val, (colon_antitone_right J hrI'_reg hI'
+            (hrI'_le_I.trans hle)) z.property⟩,
+          z.property, Subtype.ext ((Algebra.smul_def r z.val).symm.trans
+              (congrArg Subtype.val hzy))⟩⟩)
       ).length_eq
   exact eq_of_add_eq_add_of_le (length_colon_le_of_length_le_one hM hmu hI hI' hle)
     (length_colon_le_of_length_le_one hM hmu hrI'_reg hI hrI'_le_I)
@@ -858,16 +861,16 @@ theorem isCanonical_one_iff_isIwanagaGorenstein [IsLocalRing R] [TauCeti.Ring.Is
   let f : ↥((Ideal.span ({x} : Set R)).colon (IsLocalRing.maximalIdeal R)) →ₗ[R]
       ↥(colon (1 : FractionalIdeal R⁰ Q)
         (IsLocalRing.maximalIdeal R : FractionalIdeal R⁰ Q) hM : Submodule R Q) :=
-    { toFun := fun r ↦ ⟨algebraMap R Q r.1 * (↑ux⁻¹ : Q), fun y hy ↦ by
+    { toFun := fun r ↦ ⟨algebraMap R Q r.val * (↑ux⁻¹ : Q), fun y hy ↦ by
         obtain ⟨m, hm, rfl⟩ := (mem_coeIdeal R⁰).mp hy
         obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp
-          (by simpa [smul_eq_mul] using (Submodule.mem_colon.mp r.2) m hm)
+          (by simpa [smul_eq_mul] using (Submodule.mem_colon.mp r.property) m hm)
         refine (mem_one_iff R⁰).mpr ⟨a, (hux_cancel _).symm.trans ?_⟩
         change algebraMap R Q x * algebraMap R Q a * (↑ux⁻¹ : Q) = _
         rw [← map_mul, ← ha, map_mul]; ring⟩
       map_add' := fun a b ↦ Subtype.ext (by
-        change algebraMap R Q (a.1 + b.1) * (↑ux⁻¹ : Q) =
-          algebraMap R Q a.1 * (↑ux⁻¹ : Q) + algebraMap R Q b.1 * (↑ux⁻¹ : Q)
+        change algebraMap R Q (a.val + b.val) * (↑ux⁻¹ : Q) =
+          algebraMap R Q a.val * (↑ux⁻¹ : Q) + algebraMap R Q b.val * (↑ux⁻¹ : Q)
         rw [map_add, add_mul])
       map_smul' := fun c r ↦ Subtype.ext (by
         simp only [SetLike.val_smul, smul_eq_mul, RingHom.id_apply, Algebra.smul_def, map_mul,
@@ -875,9 +878,9 @@ theorem isCanonical_one_iff_isIwanagaGorenstein [IsLocalRing R] [TauCeti.Ring.Is
   have hf_bij : Function.Bijective f := by
     refine ⟨fun r₁ r₂ h ↦ Subtype.ext (IsFractionRing.injective R Q
         (ux⁻¹.isUnit.mul_right_cancel (congrArg Subtype.val h))), fun q ↦ ?_⟩
-    obtain ⟨r, hr⟩ := (mem_one_iff R⁰).mp (q.2 _ (mem_coeIdeal_of_mem R⁰ hxm))
+    obtain ⟨r, hr⟩ := (mem_one_iff R⁰).mp (q.property _ (mem_coeIdeal_of_mem R⁰ hxm))
     refine ⟨⟨r, Submodule.mem_colon.mpr fun m hm ↦ ?_⟩, Subtype.ext ?_⟩
-    · obtain ⟨a, ha⟩ := (mem_one_iff R⁰).mp (q.2 _ (mem_coeIdeal_of_mem R⁰ hm))
+    · obtain ⟨a, ha⟩ := (mem_one_iff R⁰).mp (q.property _ (mem_coeIdeal_of_mem R⁰ hm))
       refine Ideal.mem_span_singleton.mpr ⟨a, IsFractionRing.injective R Q ?_⟩
       calc algebraMap R Q (r * m) = ((q : Q) * algebraMap R Q x) * algebraMap R Q m := by
             rw [map_mul, hr]
@@ -897,7 +900,7 @@ theorem isCanonical_one_iff_isIwanagaGorenstein [IsLocalRing R] [TauCeti.Ring.Is
         rw [Submodule.coe_subtype] at ha
         rw [Submodule.mem_comap, Submodule.coe_subtype, mem_coeToSubmodule, mem_one_iff]
         refine ⟨a, ?_⟩; rw [← congrArg Subtype.val hrq]
-        change algebraMap R Q a = algebraMap R Q r.1 * (↑ux⁻¹ : Q)
+        change algebraMap R Q a = algebraMap R Q r.val * (↑ux⁻¹ : Q)
         rw [ha, map_mul]; exact (hux_cancel _).symm
       · obtain ⟨a, ha⟩ := (mem_one_iff R⁰).mp hq; rw [Submodule.coe_subtype] at ha
         refine ⟨⟨x * a, Ideal.le_colon (Ideal.mem_span_singleton.mpr ⟨a, rfl⟩)⟩,

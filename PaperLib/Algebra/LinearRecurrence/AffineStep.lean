@@ -90,6 +90,12 @@ This module develops two complementary pieces of discrete recurrence infrastruct
   `LinearRecurrence.exists_affineStepClosedForm_witness_int`,
   `LinearRecurrence.exists_not_affineStepClosedForm_witness_int`,
   `Function.isLeastPosPeriod_mod_four`, `Function.not_isLeastPosPeriod_mod_two_four`
+
+## References
+
+* Feihu Liu, Jinlong Tang, Guoce Xin, Chen Zhang, *Counterexamples to the Minimum Period
+  Conjecture for Restricted Partition Functions*, arXiv:2608.02085 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -54,6 +54,11 @@ an algebra endomorphism `σ : R →ₐ[k] R`, extending `TauCeti.Algebra.OreExte
 - `TauCeti.SigmaDerivation.exists_isInner_and_ne_zero_matrix_int`,
   `TauCeti.SigmaDerivation.derivative_int_ne_zero_and_not_isInner`: nontrivial positive and
   negative innerness witnesses over `ℤ`.
+
+## References
+
+* Jooyoung Shin, *Jacobson radicals of Ore extensions*, arXiv:2405.16342 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,15 +272,6 @@ section RingAddCommGroup
 
 variable {k R : Type*} [CommSemiring k] [Ring R] [Algebra k R] {σ : R →ₐ[k] R}
 
-/-- Pointwise negation of a `σ`-derivation. -/
-instance instNeg : Neg (SigmaDerivation σ) where
-  neg δ :=
-    { toLinearMap := -δ.toLinearMap
-      leibniz' a b := by
-        simp only [LinearMap.neg_apply, coe_toLinearMap, leibniz, neg_add_rev, mul_neg, neg_mul,
-          add_comm]
-      map_one' := by simp }
-
 /-- Pointwise subtraction of `σ`-derivations. -/
 instance instSub : Sub (SigmaDerivation σ) where
   sub δ ε :=
@@ -307,11 +303,6 @@ theorem sub_apply (δ ε : SigmaDerivation σ) (a : R) : (δ - ε) a = δ a - ε
 /-- Pointwise evaluation of an integer multiple of a `σ`-derivation. -/
 @[simp, grind =]
 theorem zsmul_apply (z : ℤ) (δ : SigmaDerivation σ) (a : R) : (z • δ) a = z • δ a :=
-  rfl
-
-/-- Coercion to functions commutes with negation of `σ`-derivations. -/
-@[simp, grind =]
-theorem coe_neg (δ : SigmaDerivation σ) : ⇑(-δ) = -⇑δ :=
   rfl
 
 /-- Coercion to functions commutes with subtraction of `σ`-derivations. -/

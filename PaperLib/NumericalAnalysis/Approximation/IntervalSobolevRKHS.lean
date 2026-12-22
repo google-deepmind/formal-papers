@@ -24,6 +24,12 @@ order-$m$ smoothing splines with the Wahba--Duchon polynomial-plus-kernel repres
 * Kimeldorf & Wahba (1971), J. Math. Anal. Appl. 33, 82--95; Wahba, *Spline Models for
   Observational Data*, SIAM (1990), Ch. 1--2; Berlinet & Thomas-Agnan, *Reproducing Kernel Hilbert
   Spaces in Probability and Statistics*, Springer (2004), Ch. 7.
+
+## References
+
+* Parsa Moradi, Behrooz Tahmasebi, Mohammad Ali Maddah-Ali, *Coded Computing for Resilient
+  Distributed Computing: A Learning-Theoretic Framework*, arXiv:2406.00300 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +354,7 @@ variable {a b : ℝ} {m : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 /-- Reconstructed $k$-th derivative $u^{(k)}(t)$ ($0 \le k < m$) via Taylor--Peano. -/
 def derivK (k : ℕ) (u : IntervalHm a b m E) (t : ℝ) : E :=
   if k < m then
-    (∑ j : Fin m with k ≤ j.1, ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • u.jetA j) +
+    (∑ j : Fin m with k ≤ j.val, ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • u.jetA j) +
       ∫ x in a..t, ((t - x) ^ (m - 1 - k) / ((m - 1 - k).factorial : ℝ)) • (u.derivM : ℝ → E) x
   else 0
 
@@ -358,28 +364,29 @@ def eval (u : IntervalHm a b m E) (t : ℝ) : E := u.derivK 0 t
 /-- **Taylor--Peano integral remainder formula** for every reconstructed derivative `u.derivK k`. -/
 theorem derivK_eq_taylor (u : IntervalHm a b m E) {k : ℕ} (hk : k < m) (t : ℝ) :
     u.derivK k t =
-      (∑ j : Fin m with k ≤ j.1, ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • u.jetA j) +
+      (∑ j : Fin m with k ≤
+        j.val, ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • u.jetA j) +
         ∫ x in a..t,
           ((t - x) ^ (m - 1 - k) / ((m - 1 - k).factorial : ℝ)) • (u.derivM : ℝ → E) x := by
   simp only [derivK, hk, ite_true]
 
 /-- **Taylor--Peano integral remainder formula** for `u.eval` (`m ≥ 1`). -/
 theorem eval_eq_taylor (hm : 1 ≤ m) (u : IntervalHm a b m E) (t : ℝ) :
-    u.eval t = (∑ j : Fin m, ((t - a) ^ j.1 / (j.1.factorial : ℝ)) • u.jetA j) +
+    u.eval t = (∑ j : Fin m, ((t - a) ^ j.val / (j.val.factorial : ℝ)) • u.jetA j) +
       ∫ x in a..t, ((t - x) ^ (m - 1) / ((m - 1).factorial : ℝ)) • (u.derivM : ℝ → E) x := by
   simpa [eval] using u.derivK_eq_taylor hm t
 
 theorem derivK_pred (u : IntervalHm a b m E) (hm : 1 ≤ m) (t : ℝ) :
     u.derivK (m - 1) t = u.jetA ⟨m - 1, by omega⟩ + ∫ x in a..t, u.derivM x := by
-  rw [u.derivK_eq_taylor (by omega), show (Finset.univ.filter fun j : Fin m ↦ m - 1 ≤ j.1) =
+  rw [u.derivK_eq_taylor (by omega), show (Finset.univ.filter fun j : Fin m ↦ m - 1 ≤ j.val) =
     {⟨m - 1, by omega⟩} by ext j; simp [Fin.ext_iff]; omega]; simp
 
 @[simp, grind =] theorem derivK_left (u : IntervalHm a b m E) {k : ℕ} (hk : k < m) :
     u.derivK k a = u.jetA ⟨k, hk⟩ := by
   rw [u.derivK_eq_taylor hk, intervalIntegral.integral_same, add_zero, Finset.sum_eq_single ⟨k, hk⟩]
   · simp
-  · intro j hj hne; have hjk : k ≤ j.1 := (Finset.mem_filter.mp hj).2
-    have hne' : j.1 - k ≠ 0 := fun h ↦ hne (Fin.ext (show j.1 = k by omega)); simp [hne']
+  · intro j hj hne; have hjk : k ≤ j.val := (Finset.mem_filter.mp hj).2
+    have hne' : j.val - k ≠ 0 := fun h ↦ hne (Fin.ext (show j.val = k by omega)); simp [hne']
   · simp
 
 private lemma ae_uIoc_of_ae_Ioc {t : ℝ} (ht : t ∈ Icc a b)
@@ -423,11 +430,12 @@ theorem derivK_smul_add (c : ℝ) (u v : IntervalHm a b m E) (k : ℕ) {t : ℝ}
     rw [intervalIntegral.integral_congr_ae hae,
       intervalIntegral.integral_add hu_i (v.intervalIntegrable_taylorKernel _ ht),
       intervalIntegral.integral_smul, smul_add, Finset.smul_sum,
-      show (∑ j : Fin m with k ≤ j.1, ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) •
+      show (∑ j : Fin m with k ≤ j.val, ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) •
           (c • u + v).jetA j) =
-          (∑ j : Fin m with k ≤ j.1, c • (((t - a) ^ (j.1 - k) /
-            ((j.1 - k).factorial : ℝ)) • u.jetA j)) +
-          ∑ j : Fin m with k ≤ j.1, ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • v.jetA j
+          (∑ j : Fin m with k ≤ j.val, c • (((t - a) ^ (j.val - k) /
+            ((j.val - k).factorial : ℝ)) • u.jetA j)) +
+          ∑ j : Fin m with k ≤
+            j.val, ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • v.jetA j
         by rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun j _ ↦ by
             rw [add_jetA, Pi.add_apply, smul_jetA, Pi.smul_apply, smul_add, smul_comm]]
     abel
@@ -550,8 +558,8 @@ private lemma continuousOn_taylorRemainder [CompleteSpace E] (hab : a ≤ b) {f 
 theorem continuousOn_derivK [CompleteSpace E] (hab : a ≤ b) (u : IntervalHm a b m E) (k : ℕ) :
     ContinuousOn (u.derivK k) (Icc a b) := by
   by_cases hk : k < m
-  · exact ((by fun_prop : Continuous fun t : ℝ ↦ ∑ j : Fin m with k ≤ j.1,
-        ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • u.jetA j).continuousOn.add
+  · exact ((by fun_prop : Continuous fun t : ℝ ↦ ∑ j : Fin m with k ≤ j.val,
+        ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • u.jetA j).continuousOn.add
       (continuousOn_taylorRemainder hab u.integrableOn_derivM (m - 1 - k))).congr fun t _ ↦
         u.derivK_eq_taylor hk t
   · exact (continuousOn_const : ContinuousOn (fun _ : ℝ ↦ (0 : E)) (Icc a b)).congr
@@ -574,15 +582,15 @@ theorem derivK_lt_pred [CompleteSpace E] (hab : a ≤ b) (u : IntervalHm a b m E
     integral_integral_pow_sub_smul u.integrableOn_derivM _ ht,
     show m - 1 - (k + 1) + 1 = m - 1 - k by omega, u.derivK_eq_taylor (by omega), ← add_assoc]
   congr 1
-  rw [show (∑ j : Fin m with k + 1 ≤ j.1, ∫ r in a..t, ((r - a) ^ (j.1 - (k + 1)) /
-        ((j.1 - (k + 1)).factorial : ℝ)) • u.jetA j) = ∑ j : Fin m with k + 1 ≤ j.1,
-        ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • u.jetA j from
+  rw [show (∑ j : Fin m with k + 1 ≤ j.val, ∫ r in a..t, ((r - a) ^ (j.val - (k + 1)) /
+        ((j.val - (k + 1)).factorial : ℝ)) • u.jetA j) = ∑ j : Fin m with k + 1 ≤ j.val,
+        ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • u.jetA j from
       Finset.sum_congr rfl fun j hj ↦ by
         have := (Finset.mem_filter.mp hj).2
         rw [intervalIntegral.integral_smul_const, integral_pow_sub_div_factorial,
-          show j.1 - (k + 1) + 1 = j.1 - k by omega],
-    show (Finset.univ.filter fun j : Fin m ↦ k ≤ j.1) =
-      insert ⟨k, by omega⟩ (Finset.univ.filter fun j : Fin m ↦ k + 1 ≤ j.1) by
+          show j.val - (k + 1) + 1 = j.val - k by omega],
+    show (Finset.univ.filter fun j : Fin m ↦ k ≤ j.val) =
+      insert ⟨k, by omega⟩ (Finset.univ.filter fun j : Fin m ↦ k + 1 ≤ j.val) by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff]; omega, Finset.sum_insert (by simp)]
   simp
@@ -635,7 +643,7 @@ theorem equivIntervalH2_eval [CompleteSpace E] (hab : a ≤ b) (u : IntervalHm a
 /-- Canonical embedding of a $C^m([a, b]; E)$ function into `IntervalHm a b m E`. -/
 def ofContDiff (hab : a < b) (f : ℝ → E) (hf : ContDiffOn ℝ m f (Icc a b)) :
     IntervalHm a b m E :=
-  ⟨fun j ↦ iteratedDerivWithin j.1 f (Icc a b) a,
+  ⟨fun j ↦ iteratedDerivWithin j.val f (Icc a b) a,
     (memLp_of_continuousOn_Icc
       (hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab))).toLp _⟩
 
@@ -688,14 +696,14 @@ theorem ofContDiff_eval [CompleteSpace E] (hm : 1 ≤ m) (hab : a < b) (f : ℝ 
 
 /-- Classical Sobolev $W^{m,2}(a, b; E)$ inner product on `IntervalHm a b m E`. -/
 def sobolevInner (u v : IntervalHm a b m E) : ℝ :=
-  (∑ k : Fin m, ∫ t in Ioc a b, ⟪u.derivK k.1 t, v.derivK k.1 t⟫_ℝ) + ⟪u.derivM, v.derivM⟫_ℝ
+  (∑ k : Fin m, ∫ t in Ioc a b, ⟪u.derivK k.val t, v.derivK k.val t⟫_ℝ) + ⟪u.derivM, v.derivM⟫_ℝ
 
 /-- Classical Sobolev $W^{m,2}(a, b; E)$ norm on `IntervalHm a b m E`. -/
 def sobolevNorm (u : IntervalHm a b m E) : ℝ :=
-  Real.sqrt ((∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.1 t‖ ^ 2) + ‖u.derivM‖ ^ 2)
+  Real.sqrt ((∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.val t‖ ^ 2) + ‖u.derivM‖ ^ 2)
 
 theorem sobolevNorm_sq (u : IntervalHm a b m E) :
-    u.sobolevNorm ^ 2 = (∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.1 t‖ ^ 2) + ‖u.derivM‖ ^ 2 :=
+    u.sobolevNorm ^ 2 = (∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.val t‖ ^ 2) + ‖u.derivM‖ ^ 2 :=
   Real.sq_sqrt (add_nonneg (Finset.sum_nonneg fun _ _ ↦
     setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ sq_nonneg _) (sq_nonneg _))
 
@@ -705,14 +713,15 @@ theorem sobolevInner_self (u : IntervalHm a b m E) : u.sobolevInner u = u.sobole
 
 private lemma norm_derivK_le (hab : a ≤ b) (u : IntervalHm a b m E) {k : ℕ} (hk : k < m)
     {t : ℝ} (ht : t ∈ Icc a b) :
-    ‖u.derivK k t‖ ≤ ((∑ j : Fin m with k ≤ j.1, (b - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) +
+    ‖u.derivK k t‖ ≤ ((∑ j : Fin m with k ≤
+      j.val, (b - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) +
       ((b - a) ^ (m - 1 - k) / ((m - 1 - k).factorial : ℝ)) * Real.sqrt (b - a)) * ‖u‖ := by
   have hL : 0 ≤ b - a := sub_nonneg.mpr hab; have hta : 0 ≤ t - a := sub_nonneg.mpr ht.1
-  have hpoly : ‖∑ j : Fin m with k ≤ j.1,
-      ((t - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) • u.jetA j‖ ≤
-      (∑ j : Fin m with k ≤ j.1, (b - a) ^ (j.1 - k) / ((j.1 - k).factorial : ℝ)) * ‖u‖ :=
+  have hpoly : ‖∑ j : Fin m with k ≤ j.val,
+      ((t - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) • u.jetA j‖ ≤
+      (∑ j : Fin m with k ≤ j.val, (b - a) ^ (j.val - k) / ((j.val - k).factorial : ℝ)) * ‖u‖ :=
     (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun j _ ↦ by
-      have hfac : (0 : ℝ) < ((j.1 - k).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+      have hfac : (0 : ℝ) < ((j.val - k).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
       rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact mul_le_mul (div_le_div_of_nonneg_right
         (pow_le_pow_left₀ hta (sub_le_sub_right ht.2 a) _) hfac.le)
@@ -726,7 +735,7 @@ def evalCLM (hab : a ≤ b) (hm : 1 ≤ m) (t : ℝ) (ht : t ∈ Icc a b) :
     IntervalHm a b m E →L[ℝ] E :=
   LinearMap.mkContinuous
     ⟨⟨fun u ↦ u.eval t, fun u v ↦ derivK_add u v 0 ht⟩, fun c u ↦ derivK_smul c u 0 ht⟩
-    ((∑ j : Fin m, (b - a) ^ j.1 / (j.1.factorial : ℝ)) +
+    ((∑ j : Fin m, (b - a) ^ j.val / (j.val.factorial : ℝ)) +
       ((b - a) ^ (m - 1) / ((m - 1).factorial : ℝ)) * Real.sqrt (b - a)) fun u ↦ by
       simpa [eval] using u.norm_derivK_le hab hm ht
 
@@ -741,15 +750,16 @@ theorem sobolevNorm_equiv [CompleteSpace E] (hab : a < b) :
   have hlo : ∀ u : IntervalHm a b m E, ‖u‖ ^ 2 ≤ (2 / L + 2 * L + 1) * u.sobolevNorm ^ 2 := by
     intro u; rw [u.norm_sq_eq, u.sobolevNorm_sq]
     let I : ℕ → ℝ := fun k ↦ if k < m then ∫ t in Ioc a b, ‖u.derivK k t‖ ^ 2 else ‖u.derivM‖ ^ 2
-    have hstep : ∀ k : Fin m, ‖u.jetA k‖ ^ 2 ≤ (2 / L) * I k.1 + 2 * L * I (k.1 + 1) := fun k ↦ by
-      simpa only [I, k.2, ite_true] using
-        (setIntegral_sq_step_bounds hab (u.continuousOn_derivK hab.le k.1) (c := u.jetA k)
-          (B := I (k.1 + 1)) fun x hx ↦ by
+    have hstep : ∀ k : Fin m, ‖u.jetA k‖ ^ 2 ≤ (2 / L) * I k.val + 2 * L * I (k.val + 1) :=
+      fun k ↦ by
+      simpa only [I, k.isLt, ite_true] using
+        (setIntegral_sq_step_bounds hab (u.continuousOn_derivK hab.le k.val) (c := u.jetA k)
+          (B := I (k.val + 1)) fun x hx ↦ by
             dsimp only [I]; split_ifs with hk1
             · rw [u.derivK_lt_pred hab.le hk1 (Ioc_subset_Icc_self hx), add_sub_cancel_left]
-              exact norm_intervalIntegral_sq_le hab.le (u.continuousOn_derivK hab.le (k.1 + 1))
+              exact norm_intervalIntegral_sq_le hab.le (u.continuousOn_derivK hab.le (k.val + 1))
                 (Ioc_subset_Icc_self hx)
-            · have hkm : k.1 = m - 1 := by omega
+            · have hkm : k.val = m - 1 := by omega
               rw [hkm, u.derivK_pred (by omega), congrArg u.jetA (Fin.ext hkm.symm),
                 add_sub_cancel_left]
               have hn := u.norm_taylorRemainder_le hab.le 0 (Ioc_subset_Icc_self hx)
@@ -757,7 +767,7 @@ theorem sobolevNorm_equiv [CompleteSpace E] (hab : a < b) :
                 at hn
               calc _ ≤ (Real.sqrt L * ‖u.derivM‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hn 2
                 _ = L * ‖u.derivM‖ ^ 2 := by rw [mul_pow, Real.sq_sqrt hL.le]).2
-    have hshift : ∑ k : Fin m, I (k.1 + 1) ≤ (∑ k : Fin m, I k.1) + ‖u.derivM‖ ^ 2 := by
+    have hshift : ∑ k : Fin m, I (k.val + 1) ≤ (∑ k : Fin m, I k.val) + ‖u.derivM‖ ^ 2 := by
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ I (k + 1)), Fin.sum_univ_eq_sum_range I]
       have h1 := Finset.sum_range_succ' I m; have h2 := Finset.sum_range_succ I m
       have h0 : 0 ≤ I 0 := by
@@ -766,19 +776,19 @@ theorem sobolevNorm_equiv [CompleteSpace E] (hab : a < b) :
         · exact sq_nonneg _
       have hIm : I m = ‖u.derivM‖ ^ 2 := by simp [I]
       linarith
-    have hsumI : ∑ k : Fin m, I k.1 = ∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.1 t‖ ^ 2 :=
-      Finset.sum_congr rfl fun k _ ↦ by simp [I, k.2]
+    have hsumI : ∑ k : Fin m, I k.val = ∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.val t‖ ^ 2 :=
+      Finset.sum_congr rfl fun k _ ↦ by simp [I, k.isLt]
     have hsum_step : ∑ k : Fin m, ‖u.jetA k‖ ^ 2 ≤
-        (2 / L) * (∑ k : Fin m, I k.1) + 2 * L * ∑ k : Fin m, I (k.1 + 1) :=
+        (2 / L) * (∑ k : Fin m, I k.val) + 2 * L * ∑ k : Fin m, I (k.val + 1) :=
       (Finset.sum_le_sum fun k _ ↦ hstep k).trans_eq <| by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-    have hInn : 0 ≤ ∑ k : Fin m, I k.1 := by
+    have hInn : 0 ≤ ∑ k : Fin m, I k.val := by
       rw [hsumI]; exact Finset.sum_nonneg fun _ _ ↦
         setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ sq_nonneg _
     rw [← hsumI]; nlinarith [sq_nonneg ‖u.derivM‖, div_pos (by norm_num : (0 : ℝ) < 2) hL]
   let C : Fin m → ℝ := fun k ↦
-    (∑ j : Fin m with k.1 ≤ j.1, L ^ (j.1 - k.1) / ((j.1 - k.1).factorial : ℝ)) +
-      (L ^ (m - 1 - k.1) / ((m - 1 - k.1).factorial : ℝ)) * Real.sqrt L
+    (∑ j : Fin m with k.val ≤ j.val, L ^ (j.val - k.val) / ((j.val - k.val).factorial : ℝ)) +
+      (L ^ (m - 1 - k.val) / ((m - 1 - k.val).factorial : ℝ)) * Real.sqrt L
   set Cup : ℝ := L * (∑ k : Fin m, C k ^ 2) + 1; set Clo : ℝ := 2 / L + 2 * L + 1
   have hCup : 0 < Cup := by
     have : 0 ≤ ∑ k : Fin m, C k ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _; positivity
@@ -790,18 +800,18 @@ theorem sobolevNorm_equiv [CompleteSpace E] (hab : a < b) :
       (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
   · refine le_of_sq_le_sq (by
       rw [mul_pow, Real.sq_sqrt hCup.le, u.sobolevNorm_sq]
-      have hterm : ∀ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.1 t‖ ^ 2 ≤ L * C k ^ 2 * ‖u‖ ^ 2 := by
+      have hterm : ∀ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.val t‖ ^ 2 ≤ L * C k ^ 2 * ‖u‖ ^ 2 := by
         intro k
-        have hint : IntegrableOn (fun t ↦ ‖u.derivK k.1 t‖ ^ 2) (Ioc a b) volume :=
-          (((u.continuousOn_derivK hab.le k.1).norm.pow 2).integrableOn_Icc).mono_set
+        have hint : IntegrableOn (fun t ↦ ‖u.derivK k.val t‖ ^ 2) (Ioc a b) volume :=
+          (((u.continuousOn_derivK hab.le k.val).norm.pow 2).integrableOn_Icc).mono_set
             Ioc_subset_Icc_self
         have h := setIntegral_mono_on hint
           (integrableOn_const (C := (C k * ‖u‖) ^ 2) (hs := measure_Ioc_lt_top.ne))
           measurableSet_Ioc fun t ht ↦ pow_le_pow_left₀ (norm_nonneg _)
-            (u.norm_derivK_le hab.le k.2 (Ioc_subset_Icc_self ht)) 2
+            (u.norm_derivK_le hab.le k.isLt (Ioc_subset_Icc_self ht)) 2
         rw [setIntegral_const, Real.volume_real_Ioc_of_le hab.le, smul_eq_mul, mul_pow] at h
         linarith
-      have hsum : ∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.1 t‖ ^ 2 ≤
+      have hsum : ∑ k : Fin m, ∫ t in Ioc a b, ‖u.derivK k.val t‖ ^ 2 ≤
           L * (∑ k : Fin m, C k ^ 2) * ‖u‖ ^ 2 :=
         (Finset.sum_le_sum fun k _ ↦ hterm k).trans_eq <| by rw [Finset.mul_sum, Finset.sum_mul]
       dsimp only [Cup]; linarith [pow_le_pow_left₀ (norm_nonneg _) u.norm_derivM_le 2])
@@ -936,7 +946,7 @@ theorem intervalHm0Kernel_eq_posPartPow (a b : ℝ) {m : ℕ} (hm : 2 ≤ m) (t 
 /-- Full Kimeldorf--Wahba order-$m$ Sobolev reproducing kernel
 $K(t, s) = \sum_{j=0}^{m-1} \frac{(t - a)^j (s - a)^j}{(j!)^2} + K_0(t, s)$. -/
 def intervalHmKernel (a b : ℝ) (m : ℕ) (t s : ℝ) : ℝ :=
-  (∑ j : Fin m, (t - a) ^ j.1 * (s - a) ^ j.1 / ((j.1.factorial : ℝ) ^ 2)) +
+  (∑ j : Fin m, (t - a) ^ j.val * (s - a) ^ j.val / ((j.val.factorial : ℝ) ^ 2)) +
     intervalHm0Kernel a b m t s
 
 /-- Explicit reproducing feature vector $k_{0, t} \in H^m_0(a, b; \mathbb{R})$ at $t$. -/
@@ -945,7 +955,7 @@ def intervalHm0Feature (a b : ℝ) (m : ℕ) (t : ℝ) : IntervalHm0 a b m ℝ :
 
 /-- Explicit reproducing feature vector $k_t \in H^m(a, b; \mathbb{R})$ at $t$. -/
 def intervalHmFeature (a b : ℝ) (m : ℕ) (t : ℝ) : IntervalHm a b m ℝ :=
-  ⟨fun j ↦ (t - a) ^ j.1 / (j.1.factorial : ℝ), (memLp_greenSlice a b m t).toLp _⟩
+  ⟨fun j ↦ (t - a) ^ j.val / (j.val.factorial : ℝ), (memLp_greenSlice a b m t).toLp _⟩
 
 /-- Reproducing property on `IntervalHm0 a b m ℝ`: $\langle u, k_{0, t} \rangle_{H^m_0} = u(t)$. -/
 theorem inner_intervalHm0Feature_eq_eval {a b : ℝ} {m : ℕ} (hm : 1 ≤ m)
@@ -981,7 +991,7 @@ theorem inner_intervalHmFeature_eq_eval {a b : ℝ} {m : ℕ} (hm : 1 ≤ m)
     ⟪u, intervalHmFeature a b m t⟫_ℝ = u.eval t := by
   rw [IntervalHm.inner_def, u.eval_eq_taylor hm]
   have h1 : (∑ j : Fin m, ⟪u.jetA j, (intervalHmFeature a b m t).jetA j⟫_ℝ) =
-      ∑ j : Fin m, ((t - a) ^ j.1 / (j.1.factorial : ℝ)) • u.jetA j :=
+      ∑ j : Fin m, ((t - a) ^ j.val / (j.val.factorial : ℝ)) • u.jetA j :=
     Finset.sum_congr rfl fun _ _ ↦ by
       simp only [intervalHmFeature, RCLike.inner_apply, conj_trivial, smul_eq_mul]
   have h0 := inner_intervalHm0Feature_eq_eval hm (⟨u.derivM⟩ : IntervalHm0 a b m ℝ) ht
@@ -1011,7 +1021,7 @@ theorem IntervalHm.eq_zero_of_eval_eq_zero {a b : ℝ} {m : ℕ} (hab : a < b) (
         ((hasDerivWithinAt_const t (Icc a b) (0 : ℝ)).congr
           (fun r hr ↦ ih (by omega) r hr) (ih (by omega) t ht))
   have hjet : u.jetA = 0 := funext fun j ↦ by
-    rw [← u.derivK_left j.2]; exact hdz j.1 j.2 a ⟨le_rfl, hab.le⟩
+    rw [← u.derivK_left j.isLt]; exact hdz j.val j.isLt a ⟨le_rfl, hab.le⟩
   have hint0 : ∀ t ∈ Icc a b, ∫ x in a..t, (u.derivM : ℝ → ℝ) x = 0 := fun t ht ↦ by
     have h1 := hdz (m - 1) (by omega) t ht
     rw [u.derivK_pred hm, hjet, Pi.zero_apply, zero_add] at h1; exact h1
@@ -1029,7 +1039,8 @@ theorem IntervalHm.eq_zero_of_eval_eq_zero {a b : ℝ} {m : ℕ} (hab : a < b) (
 /-- `RKHS` instance on `IntervalHm a b m ℝ` over `Set.Icc a b` (`a < b`, `1 ≤ m`). -/
 instance IntervalHm.instRKHS (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ m)] :
     RKHS ℝ (IntervalHm a b m ℝ) (Icc a b) ℝ where
-  coeCLM := ContinuousLinearMap.pi fun x ↦ IntervalHm.evalCLM (Fact.out : a < b).le Fact.out x.1 x.2
+  coeCLM := ContinuousLinearMap.pi fun x ↦
+    IntervalHm.evalCLM (Fact.out : a < b).le Fact.out x.val x.property
   coeCLM_injective := fun u v huv ↦ sub_eq_zero.mp <|
     IntervalHm.eq_zero_of_eval_eq_zero Fact.out Fact.out fun t ht ↦ by
       rw [IntervalHm.eval_sub u v ht, sub_eq_zero]; exact congrFun huv ⟨t, ht⟩
@@ -1044,28 +1055,29 @@ instance IntervalHm0.instRKHS (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ 
 
 /-- Identification of `RKHS.kerFun` on `IntervalHm a b m ℝ` with `intervalHmFeature`. -/
 theorem kerFun_intervalHm_one (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ m)] (x : Icc a b) :
-    RKHS.kerFun (IntervalHm a b m ℝ) x (1 : ℝ) = intervalHmFeature a b m x.1 :=
+    RKHS.kerFun (IntervalHm a b m ℝ) x (1 : ℝ) = intervalHmFeature a b m x.val :=
   ext_inner_left ℝ fun u ↦ by
-    rw [RKHS.inner_kerFun, inner_intervalHmFeature_eq_eval Fact.out u x.2]
+    rw [RKHS.inner_kerFun, inner_intervalHmFeature_eq_eval Fact.out u x.property]
     simp only [RCLike.inner_apply, conj_trivial, one_mul]; rfl
 
 /-- Identification of `RKHS.kernel` on `IntervalHm a b m ℝ` with `intervalHmKernel`. -/
 theorem kernel_intervalHm_one (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ m)] (x y : Icc a b) :
-    RKHS.kernel (IntervalHm a b m ℝ) x y (1 : ℝ) = intervalHmKernel a b m x.1 y.1 := by
-  rw [← RKHS.kerFun_apply, kerFun_intervalHm_one a b m]; exact intervalHmFeature_eval Fact.out x.2
+    RKHS.kernel (IntervalHm a b m ℝ) x y (1 : ℝ) = intervalHmKernel a b m x.val y.val := by
+  rw [← RKHS.kerFun_apply,
+    kerFun_intervalHm_one a b m]; exact intervalHmFeature_eval Fact.out x.property
 
 /-- Identification of `RKHS.kerFun` on `IntervalHm0 a b m ℝ` with `intervalHm0Feature`. -/
 theorem kerFun_intervalHm0_one (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ m)] (x : Icc a b) :
-    RKHS.kerFun (IntervalHm0 a b m ℝ) x (1 : ℝ) = intervalHm0Feature a b m x.1 :=
+    RKHS.kerFun (IntervalHm0 a b m ℝ) x (1 : ℝ) = intervalHm0Feature a b m x.val :=
   ext_inner_left ℝ fun u ↦ by
-    rw [RKHS.inner_kerFun, inner_intervalHm0Feature_eq_eval Fact.out u x.2]
+    rw [RKHS.inner_kerFun, inner_intervalHm0Feature_eq_eval Fact.out u x.property]
     simp only [RCLike.inner_apply, conj_trivial, one_mul]; rfl
 
 /-- Identification of `RKHS.kernel` on `IntervalHm0 a b m ℝ` with `intervalHm0Kernel`. -/
 theorem kernel_intervalHm0_one (a b : ℝ) (m : ℕ) [Fact (a < b)] [Fact (1 ≤ m)] (x y : Icc a b) :
-    RKHS.kernel (IntervalHm0 a b m ℝ) x y (1 : ℝ) = intervalHm0Kernel a b m x.1 y.1 := by
+    RKHS.kernel (IntervalHm0 a b m ℝ) x y (1 : ℝ) = intervalHm0Kernel a b m x.val y.val := by
   rw [← RKHS.kerFun_apply, kerFun_intervalHm0_one a b m]
-  exact intervalHm0Feature_eval Fact.out x.2
+  exact intervalHm0Feature_eval Fact.out x.property
 
 /-- Under the equivalent classical Sobolev $W^{m,2}(a, b)$ inner product `sobolevInner`, every
 point evaluation $u \mapsto u(t)$ ($t \in [a, b]$) admits a unique reproducing kernel representer
@@ -1075,44 +1087,34 @@ theorem IntervalHm.existsUnique_sobolevInner_eq_eval {a b : ℝ} {m : ℕ} (hab 
     ∃! k : IntervalHm a b m ℝ, ∀ u : IntervalHm a b m ℝ, u.sobolevInner k = u.eval t := by
   obtain ⟨c₁, hc₁, c₂, _, hequiv⟩ :=
     IntervalHm.sobolevNorm_equiv (a := a) (b := b) (m := m) (E := ℝ) hab
+  have hmem (u : IntervalHm a b m ℝ) (k : Fin m) :=
+    memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.val)
   let Φ₀ : IntervalHm a b m ℝ →ₗ[ℝ]
       WithLp 2 (PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 (volume.restrict (Ioc a b))) ×
         Lp ℝ 2 (volume.restrict (Ioc a b))) :=
-    { toFun := fun u ↦ WithLp.toLp 2 (WithLp.toLp 2 (fun k : Fin m ↦
-        (memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).toLp _), u.derivM)
+    { toFun := fun u ↦ WithLp.toLp 2 (WithLp.toLp 2 (fun k ↦ (hmem u k).toLp _), u.derivM)
       map_add' := fun u v ↦ WithLp.ofLp_injective 2 <| Prod.ext
         (WithLp.ofLp_injective 2 <| funext fun k ↦ Lp.ext <| by
-          change (((memLp_of_continuousOn_Icc ((u + v).continuousOn_derivK hab.le k.1)).toLp _
-              : ℝ → ℝ)) =ᵐ[_]
-            ((((memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).toLp _ +
-              (memLp_of_continuousOn_Icc (v.continuousOn_derivK hab.le k.1)).toLp _ : Lp ℝ 2 _)
-              : ℝ → ℝ))
-          filter_upwards [(memLp_of_continuousOn_Icc ((u + v).continuousOn_derivK hab.le k.1)
-              ).coeFn_toLp,
-            (memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).coeFn_toLp,
-            (memLp_of_continuousOn_Icc (v.continuousOn_derivK hab.le k.1)).coeFn_toLp,
-            Lp.coeFn_add ((memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).toLp _)
-              ((memLp_of_continuousOn_Icc (v.continuousOn_derivK hab.le k.1)).toLp _),
+          change ((hmem (u + v) k).toLp _ : ℝ → ℝ) =ᵐ[_]
+            (((hmem u k).toLp _ + (hmem v k).toLp _ : Lp ℝ 2 _) : ℝ → ℝ)
+          filter_upwards [(hmem (u + v) k).coeFn_toLp, (hmem u k).coeFn_toLp,
+            (hmem v k).coeFn_toLp, Lp.coeFn_add ((hmem u k).toLp _) ((hmem v k).toLp _),
             ae_restrict_mem measurableSet_Ioc] with x h1 h2 h3 h4 hx
-          rw [h1, h4, Pi.add_apply, h2, h3, IntervalHm.derivK_add u v k.1 (Ioc_subset_Icc_self hx)])
-        rfl
+          simpa only [h4, Pi.add_apply, h1, h2, h3] using
+            IntervalHm.derivK_add u v k.val (Ioc_subset_Icc_self hx)) rfl
       map_smul' := fun r u ↦ WithLp.ofLp_injective 2 <| Prod.ext
         (WithLp.ofLp_injective 2 <| funext fun k ↦ Lp.ext <| by
-          change (((memLp_of_continuousOn_Icc ((r • u).continuousOn_derivK hab.le k.1)).toLp _
-              : ℝ → ℝ)) =ᵐ[_]
-            (((r • (memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).toLp _
-              : Lp ℝ 2 _) : ℝ → ℝ))
-          filter_upwards [(memLp_of_continuousOn_Icc ((r • u).continuousOn_derivK hab.le k.1)
-              ).coeFn_toLp,
-            (memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).coeFn_toLp,
-            Lp.coeFn_smul r ((memLp_of_continuousOn_Icc (u.continuousOn_derivK hab.le k.1)).toLp _),
+          change ((hmem (r • u) k).toLp _ : ℝ → ℝ) =ᵐ[_]
+            ((r • (hmem u k).toLp _ : Lp ℝ 2 _) : ℝ → ℝ)
+          filter_upwards [(hmem (r • u) k).coeFn_toLp, (hmem u k).coeFn_toLp,
+            Lp.coeFn_smul r ((hmem u k).toLp _),
             ae_restrict_mem measurableSet_Ioc] with x h1 h2 h3 hx
-          rw [h1, h3, Pi.smul_apply, h2, IntervalHm.derivK_smul r u k.1 (Ioc_subset_Icc_self hx)])
-        rfl }
+          simpa only [h3, Pi.smul_apply, h1, h2] using
+            IntervalHm.derivK_smul r u k.val (Ioc_subset_Icc_self hx)) rfl }
   have hΦ_inner : ∀ u v : IntervalHm a b m ℝ, ⟪Φ₀ u, Φ₀ v⟫_ℝ = u.sobolevInner v := fun u v ↦ by
     rw [WithLp.prod_inner_apply, PiLp.inner_apply, IntervalHm.sobolevInner]
     exact congrArg (· + _) (Finset.sum_congr rfl fun k _ ↦
-      l2_inner_toLp (u.continuousOn_derivK hab.le k.1) (v.continuousOn_derivK hab.le k.1))
+      l2_inner_toLp (u.continuousOn_derivK hab.le k.val) (v.continuousOn_derivK hab.le k.val))
   let Φ := Φ₀.mkContinuous c₂ fun u ↦ by
     have hnorm : ‖Φ₀ u‖ = u.sobolevNorm :=
       (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp <| by
@@ -1138,7 +1140,7 @@ def IntervalHm.ofPoly {m : ℕ} {E : Type*} [NormedAddCommGroup E] (a b : ℝ) (
 theorem IntervalHm.ofPoly_eval {a b : ℝ} {m : ℕ} {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (hm : 1 ≤ m) (c : Fin m → E) {t : ℝ} (ht : t ∈ Icc a b) :
     (IntervalHm.ofPoly a b c).eval t =
-      ∑ j : Fin m, ((t - a) ^ j.1 / (j.1.factorial : ℝ)) • c j := by
+      ∑ j : Fin m, ((t - a) ^ j.val / (j.val.factorial : ℝ)) • c j := by
   rw [IntervalHm.eval_eq_taylor hm, ofPoly,
     intervalIntegral.integral_congr_ae <|
       (IntervalHm.ae_uIoc_of_ae_Ioc ht (Lp.coeFn_zero E 2 _)).mono fun _ hx hmem ↦ by
@@ -1173,39 +1175,41 @@ def smoothingSplineHmBilin (hab : a ≤ b) (hm : 1 ≤ m) (t : Fin n → ℝ) (h
 private lemma jetA_eq_lagrange_sum {s : Fin m → ℝ} (hs : Function.Injective s) (a : ℝ)
     (c : Fin m → E) (j : Fin m) :
     c j = ∑ k : Fin m,
-      ((j.1.factorial : ℝ) *
-        ((Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.1)) •
-        (∑ r : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) • c r) := by
-  let L : Fin m → ℝ := fun k ↦ (Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.1
+      ((j.val.factorial : ℝ) *
+        ((Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.val)) •
+        (∑ r : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) • c r) := by
+  let L : Fin m → ℝ := fun k ↦ (Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.val
   have hbasis_id : ∀ r : Fin m,
-      (∑ k : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) * L k) =
-        if r = j then (j.1.factorial : ℝ)⁻¹ else 0 := fun r ↦ by
-    let P : ℝ[X] := Polynomial.C ((r.1.factorial : ℝ)⁻¹) * Polynomial.X ^ r.1
+      (∑ k : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) * L k) =
+        if r = j then (j.val.factorial : ℝ)⁻¹ else 0 := fun r ↦ by
+    let P : ℝ[X] := Polynomial.C ((r.val.factorial : ℝ)⁻¹) * Polynomial.X ^ r.val
     have hdeg : P.degree < (Finset.univ : Finset (Fin m)).card := by
       rw [Finset.card_univ, Fintype.card_fin]
-      exact (Polynomial.degree_C_mul_X_pow_le r.1 _).trans_lt (Nat.cast_lt.mpr r.2)
-    have hcoeff := congrArg (Polynomial.lcoeff ℝ j.1)
+      exact (Polynomial.degree_C_mul_X_pow_le r.val _).trans_lt (Nat.cast_lt.mpr r.isLt)
+    have hcoeff := congrArg (Polynomial.lcoeff ℝ j.val)
       (Lagrange.eq_interpolate (v := fun i : Fin m ↦ s i - a)
         (fun _ _ _ _ h ↦ hs (sub_left_inj.mp h)) hdeg)
     rw [Lagrange.interpolate_apply, map_sum] at hcoeff
     simp only [Polynomial.lcoeff_apply] at hcoeff
-    have hLHS : P.coeff j.1 = if r = j then (j.1.factorial : ℝ)⁻¹ else 0 := by
-      rw [show P.coeff j.1 = if j.1 = r.1 then (r.1.factorial : ℝ)⁻¹ else 0 by simp [P]]
+    have hLHS : P.coeff j.val = if r = j then (j.val.factorial : ℝ)⁻¹ else 0 := by
+      rw [show P.coeff j.val = if j.val = r.val then (r.val.factorial : ℝ)⁻¹ else 0 by simp [P]]
       split_ifs with h1 h2 h2 <;>
         first | (subst h2; rfl) | (exfalso; exact h2 (Fin.ext h1.symm)) |
           (exfalso; exact h1 (congrArg Fin.val h2.symm)) | rfl
     rw [hLHS] at hcoeff; rw [hcoeff]; exact Finset.sum_congr rfl fun _ _ ↦ by
       simp only [P, L, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
         Polynomial.eval_X, Polynomial.coeff_C_mul, div_eq_mul_inv, mul_comm]
-  have hfac : (j.1.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)
-  change c j = ∑ k : Fin m, ((j.1.factorial : ℝ) * L k) •
-    ∑ r : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) • c r
+  have hfac : (j.val.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
+  change c j = ∑ k : Fin m, ((j.val.factorial : ℝ) * L k) •
+    ∑ r : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) • c r
   simp_rw [Finset.smul_sum, smul_smul]; rw [Finset.sum_comm]
-  have hinner : ∀ r : Fin m, (∑ k : Fin m, ((j.1.factorial : ℝ) * L k *
-      ((s k - a) ^ r.1 / (r.1.factorial : ℝ))) • c r) = (if r = j then (1 : ℝ) else 0) • c r := by
+  have hinner : ∀ r : Fin m, (∑ k : Fin m, ((j.val.factorial : ℝ) * L k *
+      ((s k - a) ^ r.val / (r.val.factorial : ℝ))) • c r) = (if r =
+        j then (1 : ℝ) else 0) • c r := by
     intro r; rw [← Finset.sum_smul]; congr 1
-    rw [show (∑ k : Fin m, (j.1.factorial : ℝ) * L k * ((s k - a) ^ r.1 / (r.1.factorial : ℝ))) =
-        (j.1.factorial : ℝ) * ∑ k : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) * L k by
+    rw [show (∑ k : Fin m, (j.val.factorial : ℝ) * L k * ((s k -
+      a) ^ r.val / (r.val.factorial : ℝ))) =
+        (j.val.factorial : ℝ) * ∑ k : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) * L k by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring, hbasis_id r]
     split_ifs <;> simp [hfac]
   simp_rw [hinner, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -1221,7 +1225,7 @@ theorem isCoercive_smoothingSplineHmBilin (hab : a ≤ b) (hm : 1 ≤ m) (t : Fi
     subst h0; exact (idx ⟨0, hm⟩).elim0)
   let s : Fin m → ℝ := t ∘ idx
   let Lc : Fin m → Fin m → ℝ := fun j k ↦
-    (j.1.factorial : ℝ) * (Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.1
+    (j.val.factorial : ℝ) * (Lagrange.basis Finset.univ (fun i : Fin m ↦ s i - a) k).coeff j.val
   let M_L : ℝ := ∑ j : Fin m, ∑ k : Fin m, |Lc j k| ^ 2
   let C_r : ℝ := ((b - a) ^ (m - 1) / ((m - 1).factorial : ℝ)) * Real.sqrt (b - a)
   have hML_nn : 0 ≤ M_L := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -1246,13 +1250,14 @@ theorem isCoercive_smoothingSplineHmBilin (hab : a ≤ b) (hm : 1 ≤ m) (t : Fi
     have : 0 ≤ (1 / (n : ℝ)) * ∑ i : Fin n, ‖u.eval (t i)‖ ^ 2 :=
       mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
     dsimp only [Bv]; linarith
-  have hsum_p : ∑ k : Fin m, ‖∑ r : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) • u.jetA r‖ ^ 2 ≤
+  have hsum_p : ∑ k : Fin m, ‖∑ r : Fin m, ((s k -
+    a) ^ r.val / (r.val.factorial : ℝ)) • u.jetA r‖ ^ 2 ≤
       2 * (∑ k : Fin m, ‖u.eval (s k)‖ ^ 2) + 2 * (m : ℝ) * C_r ^ 2 * ‖u.derivM‖ ^ 2 := by
     calc _ ≤ ∑ k : Fin m, (2 * ‖u.eval (s k)‖ ^ 2 + 2 * C_r ^ 2 * ‖u.derivM‖ ^ 2) :=
           Finset.sum_le_sum fun k _ ↦ by
-            have hnorm : ‖∑ r : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) • u.jetA r‖ ≤
+            have hnorm : ‖∑ r : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) • u.jetA r‖ ≤
                 ‖u.eval (s k)‖ + C_r * ‖u.derivM‖ := by
-              rw [show (∑ r : Fin m, ((s k - a) ^ r.1 / (r.1.factorial : ℝ)) • u.jetA r) =
+              rw [show (∑ r : Fin m, ((s k - a) ^ r.val / (r.val.factorial : ℝ)) • u.jetA r) =
                 u.eval (s k) - ∫ x in a..s k,
                   ((s k - x) ^ (m - 1) / ((m - 1).factorial : ℝ)) • (u.derivM : ℝ → E) x by
                 rw [u.eval_eq_taylor hm (s k)]; abel]
@@ -1373,9 +1378,9 @@ theorem smoothingSplineHm_ofPoly (hab : a ≤ b) (hm : 1 ≤ m) (t : Fin n → �
     (ht : ∀ i, t i ∈ Icc a b) (hdistinct : ∃ idx : Fin m ↪ Fin n, Function.Injective (t ∘ idx))
     {lam : ℝ} (hlam : 0 < lam) (c : Fin m → E) :
     smoothingSplineHm hab hm t ht hdistinct hlam
-        (fun i ↦ ∑ j : Fin m, ((t i - a) ^ j.1 / (j.1.factorial : ℝ)) • c j) =
+        (fun i ↦ ∑ j : Fin m, ((t i - a) ^ j.val / (j.val.factorial : ℝ)) • c j) =
       IntervalHm.ofPoly a b c := by
-  let y : Fin n → E := fun i ↦ ∑ j : Fin m, ((t i - a) ^ j.1 / (j.1.factorial : ℝ)) • c j
+  let y : Fin n → E := fun i ↦ ∑ j : Fin m, ((t i - a) ^ j.val / (j.val.factorial : ℝ)) • c j
   refine (existsUnique_isMinOn_smoothingSplineHmObjective (E := E) hab hm t ht hdistinct hlam
     y).unique (isMinOn_smoothingSplineHm hab hm t ht hdistinct hlam y) fun u _ ↦ ?_
   change smoothingSplineHmObjective t y lam (IntervalHm.ofPoly a b c) ≤
@@ -1399,7 +1404,7 @@ theorem exists_kernel_repr_smoothingSplineHm {a b : ℝ} {m n : ℕ} (hab : a �
     {lam : ℝ} (hlam : 0 < lam) (y : Fin n → ℝ) :
     ∃ (d : Fin m → ℝ) (c : Fin n → ℝ), ∀ x ∈ Icc a b,
       (smoothingSplineHm hab hm t ht hdistinct hlam y).eval x =
-        (∑ j : Fin m, d j * (x - a) ^ j.1) +
+        (∑ j : Fin m, d j * (x - a) ^ j.val) +
           ∑ i : Fin n, c i * intervalHm0Kernel a b m x (t i) := by
   set u := smoothingSplineHm hab hm t ht hdistinct hlam y
   let u₀ : IntervalHm0 a b m ℝ := ⟨u.derivM⟩
@@ -1419,7 +1424,7 @@ theorem exists_kernel_repr_smoothingSplineHm {a b : ℝ} {m n : ℕ} (hab : a �
           ← inner_intervalHm0Feature_eq_eval hm w₀ (ht i), ← inner_sub_left]
         exact V.starProjection_inner_eq_zero u₀ _ (Submodule.subset_span ⟨i, rfl⟩)
       have hs : ∀ v : IntervalHm a b m ℝ, v.eval (t i) =
-          (∑ j : Fin m, ((t i - a) ^ j.1 / (j.1.factorial : ℝ)) • v.jetA j) +
+          (∑ j : Fin m, ((t i - a) ^ j.val / (j.val.factorial : ℝ)) • v.jetA j) +
             (⟨v.derivM⟩ : IntervalHm0 a b m ℝ).eval (t i) := fun v ↦ by
         rw [v.eval_eq_taylor hm, IntervalHm0.eval, IntervalHm.eval_eq_taylor hm]; simp
       have := hs u; have := hs w; dsimp only [w, u₀] at *; linarith
@@ -1431,7 +1436,7 @@ theorem exists_kernel_repr_smoothingSplineHm {a b : ℝ} {m n : ℕ} (hab : a �
       nlinarith
     exact hobj_lt.not_ge (isMinOn_smoothingSplineHm hab hm t ht hdistinct hlam y (Set.mem_univ w))
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hu₀_mem
-  refine ⟨fun j ↦ u.jetA j / (j.1.factorial : ℝ), c, fun x hx ↦ ?_⟩
+  refine ⟨fun j ↦ u.jetA j / (j.val.factorial : ℝ), c, fun x hx ↦ ?_⟩
   rw [u.eval_eq_taylor hm]; congr 1
   · exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_eq_mul]; ring
   · rw [show (∫ r in a..x, ((x - r) ^ (m - 1) / ((m - 1).factorial : ℝ)) • (u.derivM : ℝ → ℝ) r) =
@@ -1458,7 +1463,7 @@ theorem not_unique_smoothingSplineHm_fewer_knots {a b : ℝ} {m n : ℕ} (hm : 1
     have h1 : ∀ i : Fin n, (Polynomial.X - Polynomial.C (t i - a)).natDegree = 1 :=
       fun i ↦ Polynomial.natDegree_X_sub_C (t i - a)
     simp_rw [h1]; simp
-  let c : Fin m → ℝ := fun j ↦ (j.1.factorial : ℝ) * P.coeff j.1
+  let c : Fin m → ℝ := fun j ↦ (j.val.factorial : ℝ) * P.coeff j.val
   let u : IntervalHm a b m ℝ := IntervalHm.ofPoly a b c
   have hu_ne : u ≠ 0 := fun h0 ↦ by
     have hcoeff := congrFun (congrArg IntervalHm.jetA h0) ⟨n, hnm⟩
@@ -1467,10 +1472,11 @@ theorem not_unique_smoothingSplineHm_fewer_knots {a b : ℝ} {m n : ℕ} (hm : 1
     exact (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) hcoeff
   have hu_eval : ∀ i : Fin n, u.eval (t i) = 0 := fun i ↦ by
     rw [IntervalHm.ofPoly_eval hm c (ht i),
-      show (∑ j : Fin m, ((t i - a) ^ j.1 / (j.1.factorial : ℝ)) • c j) = P.eval (t i - a) by
+      show (∑ j : Fin m, ((t i - a) ^ j.val / (j.val.factorial : ℝ)) • c j) = P.eval (t i - a) by
         rw [Polynomial.eval_eq_sum_range' (lt_of_eq_of_lt hP_deg hnm), ← Fin.sum_univ_eq_sum_range]
         exact Finset.sum_congr rfl fun j _ ↦ by
-          have hfac : (j.1.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)
+          have hfac : (j.val.factorial : ℝ) ≠ 0 :=
+            Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
           simp only [c, smul_eq_mul]; field_simp [hfac],
       Polynomial.eval_prod]
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)

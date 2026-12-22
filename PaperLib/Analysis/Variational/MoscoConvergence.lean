@@ -4,10 +4,15 @@ public import PaperLib.Analysis.Variational.DirectMethod
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import TauCeti.Topology.Semicontinuity.GammaConvergence
 
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Mosco Variational Convergence in Normed, Reflexive, and Hilbert Spaces
@@ -36,7 +41,7 @@ of proximal points on real Hilbert spaces.
   `TauCeti.TendstoMosco.comp`, `TauCeti.TendstoMosco.add_strongDual`,
   `TauCeti.tendstoMosco_const_iff`.
 * `TauCeti.TendstoGamma.convex_epigraph`, `TauCeti.TendstoMosco.convex_epigraph`,
-  `TauCeti.TendstoMosco.isWeakSeqLowerSemicontinuous_of_convex_epigraph`,
+  `TauCeti.TendstoMosco.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph`,
   `TauCeti.tendstoMosco_iff_tendstoGamma`,
   `TauCeti.tendstoGamma_and_not_tendstoMosco_of_apply_lp_single_two`,
   `TauCeti.tendstoGamma_and_not_tendstoMosco_indicator_lp_single_two`,
@@ -49,6 +54,12 @@ of proximal points on real Hilbert spaces.
   `TauCeti.TendstoMosco.tendsto_norm_proximalMap_sub`.
 * `TauCeti.exists_nontrivial_hilbert_mosco_proximal_witness`,
   `TauCeti.exists_isUniformNormCoercive_and_not_isUniformNormCoercive`.
+
+## References
+
+* Jacek Gondzio, Matti Lassas, Salla-Maaria Latva-Äijö, Samuli Siltanen, Filippo Zanetti,
+  *Material-separating regularizer for multi-energy X-ray tomography*, arXiv:2107.03535 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,12 +268,19 @@ theorem TendstoMosco.add_strongDual {F : ℕ → E → EReal} {f : E → EReal} 
       _ ≤ f x + (ℓ₀ x : EReal) := by rw [hlim.limsup_eq]; exact add_le_add hle le_rfl
 
 /-- The constant sequence `fun _ ↦ f` Mosco-converges to `f` if and only if `f` is sequentially
-weakly lower semicontinuous. -/
+weakly lower semicontinuous on `WeakSpace ℝ E`. -/
 theorem tendstoMosco_const_iff {f : E → EReal} :
-    TendstoMosco (fun _ : ℕ ↦ f) f ↔ IsWeakSeqLowerSemicontinuous f :=
-  ⟨fun h ↦ isWeakSeqLowerSemicontinuous_iff.2 fun _ _ hu ↦ h.le_liminf hu,
-    fun hf ↦ ⟨fun _ _ hu ↦ isWeakSeqLowerSemicontinuous_iff.1 hf hu,
-      fun x ↦ ⟨fun _ ↦ x, tendsto_const_nhds, by simp⟩⟩⟩
+    TendstoMosco (fun _ : ℕ ↦ f) f ↔
+      SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w)) :=
+  ⟨fun h ↦ seqLowerSemicontinuous_iff_le_liminf.2 fun w v hv ↦ by
+    have hv' : Tendsto (fun n ↦ toWeakSpace ℝ E ((toWeakSpace ℝ E).symm (v n))) atTop
+        (𝓝 (toWeakSpace ℝ E ((toWeakSpace ℝ E).symm w))) := by
+      simpa only [LinearEquiv.apply_symm_apply] using hv
+    exact h.le_liminf hv',
+  fun hf ↦ ⟨fun x u hu ↦ by
+    simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
+      seqLowerSemicontinuous_iff_le_liminf.1 hf (toWeakSpace ℝ E x) hu,
+    fun x ↦ ⟨fun _ ↦ x, tendsto_const_nhds, by simp⟩⟩⟩
 
 /-- **Convexity stability under norm `Γ`-convergence.** If each `F n` has convex real epigraph and
 `F` `Γ`-converges in norm to `f`, then `f` also has convex real epigraph. -/
@@ -305,15 +323,15 @@ theorem TendstoMosco.convex_epigraph {F : ℕ → E → EReal} {f : E → EReal}
   h.tendstoGamma.convex_epigraph hconv
 
 /-- If each `F n` has convex real epigraph and `F_n →^M f`, then `f` is both weakly lower
-semicontinuous on `WeakSpace ℝ E` and sequentially weakly lower semicontinuous on `E`. -/
-theorem TendstoMosco.isWeakSeqLowerSemicontinuous_of_convex_epigraph
+semicontinuous and sequentially weakly lower semicontinuous on `WeakSpace ℝ E`. -/
+theorem TendstoMosco.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph
     {F : ℕ → E → EReal} {f : E → EReal} (h : TendstoMosco F f)
     (hconv : ∀ n, Convex ℝ {p : E × ℝ | F n p.1 ≤ p.2}) :
     LowerSemicontinuous (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w)) ∧
-      IsWeakSeqLowerSemicontinuous f :=
+      SeqLowerSemicontinuous (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w)) :=
   ⟨(lowerSemicontinuous_iff_weakSpace_of_convex_epigraph (h.convex_epigraph hconv)).1
     h.lowerSemicontinuous,
-    h.lowerSemicontinuous.isWeakSeqLowerSemicontinuous_of_convex_epigraph
+    h.lowerSemicontinuous.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph
       (h.convex_epigraph hconv)⟩
 
 end BasicProperties
@@ -638,13 +656,21 @@ private lemma tendsto_moreauEnvelope_and_proximalMap_aux
           (𝓝 (toWeakSpace ℝ H (x - q))) := by
         have h1 : Tendsto (fun _ : ℕ ↦ (toWeakSpaceCLM ℝ H) x) atTop (𝓝 ((toWeakSpaceCLM ℝ H) x)) :=
           tendsto_const_nhds
-        simpa only [toWeakSpaceCLM_eq_toWeakSpace, map_sub] using h1.sub hq_weak
+        simpa only [toWeakSpaceCLM_apply, map_sub] using h1.sub hq_weak
       have hpen_liminf : ((‖x - q‖ ^ 2 / (2 * (τ : ℝ)) : ℝ) : EReal) ≤
           liminf (fun j ↦ ((‖x - pn (φ (ψ j))‖ ^ 2 / (2 * (τ : ℝ)) : ℝ) : EReal)) atTop := by
-        have hc_div : 0 ≤ (1 / (2 * (τ : ℝ))) := by positivity
-        have h1 := isWeakSeqLowerSemicontinuous_iff.1
-          ((isWeakSeqLowerSemicontinuous_rpow_norm (E := H) one_le_two).const_mul hc_div) hsub_weak
-        simpa only [← EReal.coe_mul, one_div_mul_eq_div, Real.rpow_two] using h1
+        have hlsc_sq : LowerSemicontinuous
+            (fun w : WeakSpace ℝ H ↦ ‖(toWeakSpace ℝ H).symm w‖ ^ (2 : ℝ)) :=
+          TauCeti.lowerSemicontinuous_norm_rpow_comp_toWeakSpace_symm zero_le_two
+        have h1 := (seqLowerSemicontinuousAt_real_iff_le_liminf_ereal.1
+          (hlsc_sq.seqLowerSemicontinuous.seqLowerSemicontinuousAt (toWeakSpace ℝ H (x - q))))
+          hsub_weak
+        simp only [LinearEquiv.symm_apply_apply, Real.rpow_two] at h1
+        have hc_div : (0 : ℝ) ≤ (2 * (τ : ℝ))⁻¹ := by positivity
+        have hmul := mul_le_mul_of_nonneg_left h1 (EReal.coe_nonneg.2 hc_div)
+        rw [← EReal.liminf_const_mul_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc_div)
+          (EReal.coe_ne_top _)] at hmul
+        simpa only [← EReal.coe_mul, inv_mul_eq_div] using hmul
       have hF_liminf : f q ≤ liminf (fun j ↦ F (φ (ψ j)) (pn (φ (ψ j)))) atTop :=
         (hM.comp (hφ_mono.comp hψ_mono).tendsto_atTop).le_liminf hq_weak
       have hsum_le : ((moreauEnvelope f τ x : ℝ) : EReal) ≤
@@ -830,8 +856,8 @@ theorem exists_nontrivial_hilbert_mosco_proximal_witness
   have hf_prop : IsProper f := isProper_half_norm_sq
   have hf_conv : Convex ℝ {p : H × ℝ | f p.1 ≤ p.2} := convex_epigraph_half_norm_sq
   have hf_lsc : LowerSemicontinuous f := lowerSemicontinuous_half_norm_sq
-  have hf_wlsc : IsWeakSeqLowerSemicontinuous f :=
-    hf_lsc.isWeakSeqLowerSemicontinuous_of_convex_epigraph hf_conv
+  have hf_wlsc : SeqLowerSemicontinuous (fun w : WeakSpace ℝ H ↦ f ((toWeakSpace ℝ H).symm w)) :=
+    hf_lsc.seqLowerSemicontinuous_toWeakSpace_of_convex_epigraph hf_conv
   have hℓ_lim : Tendsto ℓ atTop (𝓝 0) := by
     have hv_lim : Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹ • v₀)) atTop (𝓝 0) := by
       simpa only [one_div, zero_smul] using

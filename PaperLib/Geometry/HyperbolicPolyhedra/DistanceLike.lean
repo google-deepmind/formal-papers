@@ -400,15 +400,17 @@ variable {k : ℕ}
 
 /-- The closed domain interval of the `i`-th piece of `f`. -/
 def pieceClosedInterval (f : PiecewiseDistanceLike k) (i : Fin (k + 1)) : Set ℝ :=
-  {x : ℝ | (∀ h : 0 < i.1, f.kinks ⟨i.1 - 1, by omega⟩ ≤ x) ∧ (∀ h : i.1 < k, x ≤ f.kinks ⟨i.1, h⟩)}
+  {x : ℝ | (∀ h : 0 < i.val, f.kinks ⟨i.val - 1, by omega⟩ ≤ x) ∧
+    (∀ h : i.val < k, x ≤ f.kinks ⟨i.val, h⟩)}
 
 theorem pieceClosedInterval_def (f : PiecewiseDistanceLike k) (i : Fin (k + 1)) :
-    f.pieceClosedInterval i = {x : ℝ | (∀ h : 0 < i.1, f.kinks ⟨i.1 - 1, by omega⟩ ≤ x) ∧
-      (∀ h : i.1 < k, x ≤ f.kinks ⟨i.1, h⟩)} := rfl
+    f.pieceClosedInterval i = {x : ℝ | (∀ h : 0 < i.val, f.kinks ⟨i.val - 1, by omega⟩ ≤ x) ∧
+      (∀ h : i.val < k, x ≤ f.kinks ⟨i.val, h⟩)} := rfl
 
 @[simp, grind =] theorem mem_pieceClosedInterval_iff (f : PiecewiseDistanceLike k)
     (i : Fin (k + 1)) (x : ℝ) : x ∈ f.pieceClosedInterval i ↔
-      (∀ h : 0 < i.1, f.kinks ⟨i.1 - 1, by omega⟩ ≤ x) ∧ (∀ h : i.1 < k, x ≤ f.kinks ⟨i.1, h⟩) :=
+      (∀ h : 0 < i.val, f.kinks ⟨i.val - 1, by omega⟩ ≤ x) ∧
+        (∀ h : i.val < k, x ≤ f.kinks ⟨i.val, h⟩) :=
   Iff.rfl
 
 @[simp, grind =] theorem pieceClosedInterval_zero_k (f : PiecewiseDistanceLike 0) :
@@ -455,9 +457,9 @@ theorem exists_mem_pieceClosedInterval (f : PiecewiseDistanceLike k) (x : ℝ) :
     have hS : S.Nonempty := let ⟨m, hm⟩ := h; ⟨m, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩⟩
     let m₀ := S.min' hS
     refine ⟨m₀.castSucc, fun hpos ↦ ?_, fun _ ↦ (Finset.mem_filter.mp (S.min'_mem hS)).2⟩
-    have hm₀_pos : 0 < m₀.1 := by simpa [Fin.val_castSucc] using hpos
+    have hm₀_pos : 0 < m₀.val := by simpa [Fin.val_castSucc] using hpos
     by_contra hnot; push Not at hnot
-    exact not_le_of_gt (show (⟨m₀.1 - 1, by omega⟩ : Fin k) < m₀ by simp [Fin.lt_def]; omega)
+    exact not_le_of_gt (show (⟨m₀.val - 1, by omega⟩ : Fin k) < m₀ by simp [Fin.lt_def]; omega)
       (S.min'_le _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         by simpa [Fin.val_castSucc] using hnot.le⟩))
   · push Not at h; exact ⟨Fin.last k, fun _ ↦ (h _).le, fun hlt ↦ by simp at hlt⟩
@@ -475,21 +477,21 @@ private lemma piece_le_of_mem_interval (f : PiecewiseDistanceLike k) {i j : Fin 
     (eq_or_lt_of_le hm).elim (fun h ↦ h ▸ (f.continuous_at_kink m).symm.le) fun hlt ↦
       (distanceLike_lt_of_eq_of_a_lt_of_gt (f.b_pos m.castSucc)
         (f.continuous_at_kink m) (f.strictMono_a m.castSucc_lt_succ) hlt).le
-  rcases le_or_gt j.1 i.1 with hji | hij
-  · have hstep (n : ℕ) (hn : j.1 ≤ n) : ∀ (h2 : n ≤ k), distanceLike (f.a j) (f.b j) x ≤
+  rcases le_or_gt j.val i.val with hji | hij
+  · have hstep (n : ℕ) (hn : j.val ≤ n) : ∀ (h2 : n ≤ k), distanceLike (f.a j) (f.b j) x ≤
         distanceLike (f.a ⟨n, by omega⟩) (f.b ⟨n, by omega⟩) x := by
       induction n, hn using Nat.le_induction with
       | base => exact fun _ ↦ le_rfl
       | succ n hjn ih => exact fun _ ↦ (ih (by omega)).trans (hup ⟨n, by omega⟩
           ((hx.2 (by omega)).trans (f.strictMono_kinks.monotone (by simp [Fin.le_def, hjn]))))
-    exact hstep i.1 hji (by omega)
-  · have hstep (n : ℕ) (hn : i.1 ≤ n) : ∀ (h2 : n ≤ j.1), distanceLike (f.a ⟨n, by omega⟩)
+    exact hstep i.val hji (by omega)
+  · have hstep (n : ℕ) (hn : i.val ≤ n) : ∀ (h2 : n ≤ j.val), distanceLike (f.a ⟨n, by omega⟩)
         (f.b ⟨n, by omega⟩) x ≤ distanceLike (f.a i) (f.b i) x := by
       induction n, hn using Nat.le_induction with
       | base => exact fun _ ↦ le_rfl
       | succ n hin ih => exact fun _ ↦ (hdn ⟨n, by omega⟩ ((f.strictMono_kinks.monotone
           (by simp only [Fin.le_def]; omega)).trans (hx.1 (by omega)))).trans (ih (by omega))
-    exact hstep j.1 hij.le le_rfl
+    exact hstep j.val hij.le le_rfl
 
 /-- `f.eval x` is bounded above by every piece `distanceLike (f.a i) (f.b i) x`. -/
 theorem eval_le_piece (f : PiecewiseDistanceLike k) (i : Fin (k + 1)) (x : ℝ) :
@@ -526,12 +528,12 @@ theorem eval_lt_piece_of_notMem (f : PiecewiseDistanceLike k) {i : Fin (k + 1)} 
     (hx : x ∉ f.pieceClosedInterval i) : f.eval x < distanceLike (f.a i) (f.b i) x := by
   rcases not_and_or.mp ((mem_pieceClosedInterval_iff f i x).not.mp hx) with hleft | hright
   · push Not at hleft; rcases hleft with ⟨hpos, hlt⟩
-    let m : Fin k := ⟨i.1 - 1, by omega⟩
+    let m : Fin k := ⟨i.val - 1, by omega⟩
     exact (f.eval_le_piece m.castSucc x).trans_lt ((Fin.ext (by simp [m]; omega) : m.succ = i) ▸
       distanceLike_lt_of_eq_of_a_lt_of_lt (f.b_pos m.castSucc) (f.continuous_at_kink m)
         (f.strictMono_a m.castSucc_lt_succ) hlt)
   · push Not at hright; rcases hright with ⟨hik, hgt⟩
-    let m : Fin k := ⟨i.1, hik⟩
+    let m : Fin k := ⟨i.val, hik⟩
     exact (f.eval_le_piece m.succ x).trans_lt ((Fin.ext (by simp [m]) : m.castSucc = i) ▸
       distanceLike_lt_of_eq_of_a_lt_of_gt (f.b_pos m.castSucc) (f.continuous_at_kink m)
         (f.strictMono_a m.castSucc_lt_succ) hgt)
@@ -621,9 +623,9 @@ theorem eq_zero_and_eval_eq_of_shared_ends_of_eval_le (f : PiecewiseDistanceLike
   have hk0 : k = 0 := by
     by_contra hkne
     obtain ⟨y, hy⟩ : ∃ y, y ∉ f.pieceClosedInterval i := by
-      by_cases hik : i.1 < k
-      · exact ⟨f.kinks ⟨i.1, hik⟩ + 1, fun hm ↦ by linarith [hm.2 hik]⟩
-      · exact ⟨f.kinks ⟨i.1 - 1, by omega⟩ - 1, fun hm ↦ by linarith [hm.1 (by omega)]⟩
+      by_cases hik : i.val < k
+      · exact ⟨f.kinks ⟨i.val, hik⟩ + 1, fun hm ↦ by linarith [hm.2 hik]⟩
+      · exact ⟨f.kinks ⟨i.val - 1, by omega⟩ - 1, fun hm ↦ by linarith [hm.1 (by omega)]⟩
     linarith [hparams.1 ▸ hparams.2 ▸ f.eval_lt_piece_of_notMem hy, hall y]
   refine ⟨hk0, ?_⟩; subst hk0
   have hi0 : i = 0 := Fin.ext (by omega)
@@ -925,19 +927,19 @@ theorem exists_not_isDistanceLike : ∃ ρ : ℝ → ℝ, ¬ IsDistanceLike ρ :
 /-- Concrete `k = 2` concave piecewise distance-like function with nontrivial kinks `(-1, 1)` on
 `Fin 2`, centers `(-2, 0, 2)` on `Fin 3`, and unit amplitudes `(1, 1, 1)`. -/
 noncomputable def examplePiecewiseDistanceLike : PiecewiseDistanceLike 2 where
-  kinks i := 2 * (i.1 : ℝ) - 1
+  kinks i := 2 * (i.val : ℝ) - 1
   strictMono_kinks := fun _ _ h ↦ by linarith [show (_ : ℝ) < _ from Nat.cast_lt.mpr h]
-  a i := 2 * (i.1 : ℝ) - 2
+  a i := 2 * (i.val : ℝ) - 2
   b _ := 1
   b_pos _ := zero_lt_one
   continuous_at_kink i := by
     simp only [distanceLike_def, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one,
-      one_mul, show 2 * (i.1 : ℝ) - 1 - (2 * (i.1 : ℝ) - 2) = 1 by ring,
-      show 2 * (i.1 : ℝ) - 1 - (2 * ((i.1 : ℝ) + 1) - 2) = -1 by ring, Real.cosh_neg]
+      one_mul, show 2 * (i.val : ℝ) - 1 - (2 * (i.val : ℝ) - 2) = 1 by ring,
+      show 2 * (i.val : ℝ) - 1 - (2 * ((i.val : ℝ) + 1) - 2) = -1 by ring, Real.cosh_neg]
   strictConcave_at_kink i := by
     simp only [deriv_distanceLike, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one,
-      one_mul, show 2 * (i.1 : ℝ) - 1 - (2 * (i.1 : ℝ) - 2) = 1 by ring,
-      show 2 * (i.1 : ℝ) - 1 - (2 * ((i.1 : ℝ) + 1) - 2) = -1 by ring, Real.cosh_neg]
+      one_mul, show 2 * (i.val : ℝ) - 1 - (2 * (i.val : ℝ) - 2) = 1 by ring,
+      show 2 * (i.val : ℝ) - 1 - (2 * ((i.val : ℝ) + 1) - 2) = -1 by ring, Real.cosh_neg]
     apply div_lt_div_of_pos_right _ (Real.sqrt_pos.mpr (by positivity))
     rw [Real.sinh_neg]; linarith [Real.sinh_pos_iff.mpr (zero_lt_one : (0 : ℝ) < 1)]
 

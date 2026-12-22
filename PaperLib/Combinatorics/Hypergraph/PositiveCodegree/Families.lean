@@ -31,6 +31,11 @@ positive codegree Andrásfai–Erdős–Sós theorems:
 
 - `TauCeti.UniformHypergraph.genTriangle`, `sigmaFamily`
 - `TauCeti.UniformHypergraph.wheelFiveHypergraph`, `wheelFiveHypergraphBlowup`
+
+## References
+
+* Xizhi Liu, Sijie Ren, Jian Wang, *Positive codegree Andr\'{a}sfai--Erd\H{o}s--S\'{o}s theorem
+  for the generalized triangle*, arXiv:2411.07090 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,24 +53,24 @@ variable {r : ℕ} {V : Type*}
 def genTriangle (r : ℕ) : UniformHypergraph r (Fin (2 * r - 1)) where
   edges :=
     if hr : 2 ≤ r then
-      let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.1 < r - 1)
+      let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.val < r - 1)
       { insert ⟨r - 1, by omega⟩ base,
         insert ⟨r, by omega⟩ base,
-        univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.1) }
+        univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.val) }
     else ∅
   edge_card e he := by
     split_ifs at he with hr
     · dsimp only at he
-      have hbase_card : #(univ.filter (fun x : Fin (2 * r - 1) ↦ x.1 < r - 1)) = r - 1 := by
+      have hbase_card : #(univ.filter (fun x : Fin (2 * r - 1) ↦ x.val < r - 1)) = r - 1 := by
         refine Eq.trans ?_ (card_range (r - 1))
-        refine card_bij (fun x _ ↦ x.1)
+        refine card_bij (fun x _ ↦ x.val)
           (fun x hx ↦ mem_range.mpr (mem_filter.mp hx).2)
           (fun _ _ _ _ h ↦ Fin.ext h)
           (fun k hk ↦ ⟨⟨k, by rw [mem_range] at hk; omega⟩,
             mem_filter.mpr ⟨mem_univ _, mem_range.mp hk⟩, rfl⟩)
-      have htail_card : #(univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.1)) = r := by
+      have htail_card : #(univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.val)) = r := by
         refine Eq.trans ?_ (card_range r)
-        refine card_bij (fun x _ ↦ x.1 - (r - 1))
+        refine card_bij (fun x _ ↦ x.val - (r - 1))
           (fun x hx ↦ mem_range.mpr (by have := x.isLt; have := (mem_filter.mp hx).2; omega))
           (fun x₁ hx₁ x₂ hx₂ h ↦ Fin.ext (by
             have h1 := (mem_filter.mp hx₁).2
@@ -83,10 +88,10 @@ def genTriangle (r : ℕ) : UniformHypergraph r (Fin (2 * r - 1)) where
 /-- Definitional unfolding of `(genTriangle r).edges` when `2 ≤ r`. -/
 lemma genTriangle_edges_eq {r : ℕ} (hr : 2 ≤ r) :
     (genTriangle r).edges =
-      let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.1 < r - 1)
+      let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.val < r - 1)
       { insert ⟨r - 1, by omega⟩ base,
         insert ⟨r, by omega⟩ base,
-        univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.1) } := by
+        univ.filter (fun x : Fin (2 * r - 1) ↦ r - 1 ≤ x.val) } := by
   dsimp [genTriangle]
   exact dite_eq_left hr
 
@@ -109,20 +114,20 @@ theorem embeds_genTriangle_iff [DecidableEq V] {r : ℕ} (hr : 2 ≤ r)
   constructor
   · rintro ⟨f, hf⟩
     rcases isEmbed_iff.mp hf with ⟨hinj, hhom⟩
-    let base₀ : Finset (Fin (2 * r - 1)) := univ.filter (fun i ↦ i.1 < r - 1)
-    let tail₀ : Finset (Fin (2 * r - 1)) := univ.filter (fun i ↦ r + 1 ≤ i.1)
+    let base₀ : Finset (Fin (2 * r - 1)) := univ.filter (fun i ↦ i.val < r - 1)
+    let tail₀ : Finset (Fin (2 * r - 1)) := univ.filter (fun i ↦ r + 1 ≤ i.val)
     let i_x : Fin (2 * r - 1) := ⟨r - 1, by omega⟩
     let i_y : Fin (2 * r - 1) := ⟨r, by omega⟩
     have hbase₀_card : #base₀ = r - 1 := by
       refine Eq.trans ?_ (card_range (r - 1))
-      refine card_bij (fun i _ ↦ i.1)
+      refine card_bij (fun i _ ↦ i.val)
         (fun i hi ↦ mem_range.mpr (mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun k hk ↦ ⟨⟨k, by rw [mem_range] at hk; omega⟩,
           mem_filter.mpr ⟨mem_univ _, mem_range.mp hk⟩, rfl⟩)
     have htail₀_card : #tail₀ = r - 2 := by
       refine Eq.trans ?_ (card_range (r - 2))
-      refine card_bij (fun i _ ↦ i.1 - (r + 1))
+      refine card_bij (fun i _ ↦ i.val - (r + 1))
         (fun i hi ↦ mem_range.mpr (by have := i.isLt; have := (mem_filter.mp hi).2; omega))
         (fun i₁ hi₁ i₂ hi₂ h ↦ Fin.ext (by
           have h1 := (mem_filter.mp hi₁).2
@@ -134,7 +139,7 @@ theorem embeds_genTriangle_iff [DecidableEq V] {r : ℕ} (hr : 2 ≤ r)
       (isHom_iff.mp hhom) _ (by rw [genTriangle_edges_eq hr]; simp [base₀, i_x])
     have himg2 : (insert i_y base₀).image f ∈ H.edges :=
       (isHom_iff.mp hhom) _ (by rw [genTriangle_edges_eq hr]; simp [base₀, i_y])
-    have h3_eq : (univ.filter (fun i : Fin (2 * r - 1) ↦ r - 1 ≤ i.1)) =
+    have h3_eq : (univ.filter (fun i : Fin (2 * r - 1) ↦ r - 1 ≤ i.val)) =
         insert i_x (insert i_y tail₀) := by
       ext i
       simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff, i_x, i_y, tail₀]
@@ -177,115 +182,116 @@ theorem embeds_genTriangle_iff [DecidableEq V] {r : ℕ} (hr : 2 ≤ r)
   · rintro ⟨S, x, y, T, hS, hT, hxS, hyS, hxy, hST, hxT, hyT, he1, he2, he3⟩
     let eS : Fin (r - 1) ≃ S := (Fin.castOrderIso hS.symm).toEquiv.trans S.equivFin.symm
     let eT : Fin (r - 2) ≃ T := (Fin.castOrderIso hT.symm).toEquiv.trans T.equivFin.symm
-    have hS_inj : ∀ a b : Fin (r - 1), (eS a).1 = (eS b).1 → a = b :=
+    have hS_inj : ∀ a b : Fin (r - 1), (eS a).val = (eS b).val → a = b :=
       fun a b h ↦ eS.injective (Subtype.ext h)
-    have hT_inj : ∀ a b : Fin (r - 2), (eT a).1 = (eT b).1 → a = b :=
+    have hT_inj : ∀ a b : Fin (r - 2), (eT a).val = (eT b).val → a = b :=
       fun a b h ↦ eT.injective (Subtype.ext h)
     let f : Fin (2 * r - 1) → V := fun i ↦
-      if h1 : i.1 < r - 1 then (eS ⟨i.1, h1⟩).1
-      else if h2 : i.1 = r - 1 then x
-      else if h3 : i.1 = r then y
-      else (eT ⟨i.1 - (r + 1), by omega⟩).1
-    have f_lt : ∀ {i : Fin (2 * r - 1)} (h : i.1 < r - 1), f i = (eS ⟨i.1, h⟩).1 :=
+      if h1 : i.val < r - 1 then (eS ⟨i.val, h1⟩).val
+      else if h2 : i.val = r - 1 then x
+      else if h3 : i.val = r then y
+      else (eT ⟨i.val - (r + 1), by omega⟩).val
+    have f_lt : ∀ {i : Fin (2 * r - 1)} (h : i.val < r - 1), f i = (eS ⟨i.val, h⟩).val :=
       fun h ↦ dite_eq_left h
-    have f_eq1 : ∀ {i : Fin (2 * r - 1)} (h : i.1 = r - 1), f i = x :=
+    have f_eq1 : ∀ {i : Fin (2 * r - 1)} (h : i.val = r - 1), f i = x :=
       fun h ↦ (dite_eq_right (by omega)).trans (dite_eq_left h)
-    have f_eq2 : ∀ {i : Fin (2 * r - 1)} (h : i.1 = r), f i = y :=
+    have f_eq2 : ∀ {i : Fin (2 * r - 1)} (h : i.val = r), f i = y :=
       fun h ↦ (dite_eq_right (by omega)).trans ((dite_eq_right (by omega)).trans (dite_eq_left h))
-    have f_gt : ∀ {i : Fin (2 * r - 1)} (h : r < i.1), f i = (eT ⟨i.1 - (r + 1), by omega⟩).1 :=
+    have f_gt : ∀ {i : Fin (2 * r - 1)} (h : r < i.val), f i =
+        (eT ⟨i.val - (r + 1), by omega⟩).val :=
       fun h ↦ (dite_eq_right (by omega)).trans
         ((dite_eq_right (by omega)).trans (dite_eq_right (by omega)))
     have hf_inj : Function.Injective f := by
       intro i j hij
-      rcases lt_or_ge i.1 (r - 1) with hi1 | hi1
-      · rcases lt_or_ge j.1 (r - 1) with hj1 | hj1
+      rcases lt_or_ge i.val (r - 1) with hi1 | hi1
+      · rcases lt_or_ge j.val (r - 1) with hj1 | hj1
         · rw [f_lt hi1, f_lt hj1] at hij
-          exact Fin.ext (Fin.mk.inj (hS_inj ⟨i.1, hi1⟩ ⟨j.1, hj1⟩ hij))
+          exact Fin.ext (Fin.mk.inj (hS_inj ⟨i.val, hi1⟩ ⟨j.val, hj1⟩ hij))
         · exfalso
-          have hiS : (eS ⟨i.1, hi1⟩).1 ∈ S := (eS _).2
+          have hiS : (eS ⟨i.val, hi1⟩).val ∈ S := (eS _).property
           rw [f_lt hi1] at hij
-          by_cases hj2 : j.1 = r - 1
+          by_cases hj2 : j.val = r - 1
           · rw [f_eq1 hj2] at hij; exact hxS (hij ▸ hiS)
-          · by_cases hj3 : j.1 = r
+          · by_cases hj3 : j.val = r
             · rw [f_eq2 hj3] at hij; exact hyS (hij ▸ hiS)
-            · have hj4 : r < j.1 := by omega
+            · have hj4 : r < j.val := by omega
               rw [f_gt hj4] at hij
-              exact Finset.disjoint_left.mp hST hiS (hij ▸ (eT _).2)
-      · rcases lt_or_ge j.1 (r - 1) with hj1 | hj1
+              exact Finset.disjoint_left.mp hST hiS (hij ▸ (eT _).property)
+      · rcases lt_or_ge j.val (r - 1) with hj1 | hj1
         · exfalso
-          have hjS : (eS ⟨j.1, hj1⟩).1 ∈ S := (eS _).2
+          have hjS : (eS ⟨j.val, hj1⟩).val ∈ S := (eS _).property
           rw [f_lt hj1] at hij
-          by_cases hi2 : i.1 = r - 1
+          by_cases hi2 : i.val = r - 1
           · rw [f_eq1 hi2] at hij; exact hxS (hij.symm ▸ hjS)
-          · by_cases hi3 : i.1 = r
+          · by_cases hi3 : i.val = r
             · rw [f_eq2 hi3] at hij; exact hyS (hij.symm ▸ hjS)
-            · have hi4 : r < i.1 := by omega
+            · have hi4 : r < i.val := by omega
               rw [f_gt hi4] at hij
-              exact Finset.disjoint_left.mp hST hjS (hij.symm ▸ (eT _).2)
-        · by_cases hi2 : i.1 = r - 1 <;> by_cases hj2 : j.1 = r - 1
+              exact Finset.disjoint_left.mp hST hjS (hij.symm ▸ (eT _).property)
+        · by_cases hi2 : i.val = r - 1 <;> by_cases hj2 : j.val = r - 1
           · exact Fin.ext (hi2.trans hj2.symm)
           · exfalso
             rw [f_eq1 hi2] at hij
-            by_cases hj3 : j.1 = r
+            by_cases hj3 : j.val = r
             · rw [f_eq2 hj3] at hij; exact hxy hij
-            · have hj4 : r < j.1 := by omega
-              rw [f_gt hj4] at hij; exact hxT (hij ▸ (eT _).2)
+            · have hj4 : r < j.val := by omega
+              rw [f_gt hj4] at hij; exact hxT (hij ▸ (eT _).property)
           · exfalso
             rw [f_eq1 hj2] at hij
-            by_cases hi3 : i.1 = r
+            by_cases hi3 : i.val = r
             · rw [f_eq2 hi3] at hij; exact hxy hij.symm
-            · have hi4 : r < i.1 := by omega
-              rw [f_gt hi4] at hij; exact hxT (hij.symm ▸ (eT _).2)
-          · by_cases hi3 : i.1 = r <;> by_cases hj3 : j.1 = r
+            · have hi4 : r < i.val := by omega
+              rw [f_gt hi4] at hij; exact hxT (hij.symm ▸ (eT _).property)
+          · by_cases hi3 : i.val = r <;> by_cases hj3 : j.val = r
             · exact Fin.ext (hi3.trans hj3.symm)
             · exfalso
-              have hj4 : r < j.1 := by omega
+              have hj4 : r < j.val := by omega
               rw [f_eq2 hi3, f_gt hj4] at hij
-              exact hyT (hij ▸ (eT _).2)
+              exact hyT (hij ▸ (eT _).property)
             · exfalso
-              have hi4 : r < i.1 := by omega
+              have hi4 : r < i.val := by omega
               rw [f_gt hi4, f_eq2 hj3] at hij
-              exact hyT (hij.symm ▸ (eT _).2)
-            · have hi4 : r < i.1 := by omega
-              have hj4 : r < j.1 := by omega
+              exact hyT (hij.symm ▸ (eT _).property)
+            · have hi4 : r < i.val := by omega
+              have hj4 : r < j.val := by omega
               rw [f_gt hi4, f_gt hj4] at hij
               have hIdx := Fin.ext_iff.mp (hT_inj _ _ hij)
               dsimp at hIdx
               exact Fin.ext (by omega)
-    have hbase_img : (univ.filter (fun i : Fin (2 * r - 1) ↦ i.1 < r - 1)).image f = S := by
+    have hbase_img : (univ.filter (fun i : Fin (2 * r - 1) ↦ i.val < r - 1)).image f = S := by
       ext v
       simp only [mem_image, mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨i, hi, rfl⟩
         rw [f_lt hi]
-        exact (eS _).2
+        exact (eS _).property
       · intro hv
         let idx := eS.symm ⟨v, hv⟩
-        refine ⟨⟨idx.1, by omega⟩, idx.2, ?_⟩
-        rw [f_lt idx.2]
+        refine ⟨⟨idx.val, by omega⟩, idx.isLt, ?_⟩
+        rw [f_lt idx.isLt]
         exact congrArg Subtype.val (eS.apply_symm_apply ⟨v, hv⟩)
-    have htail_img : (univ.filter (fun i : Fin (2 * r - 1) ↦ r - 1 ≤ i.1)).image f =
+    have htail_img : (univ.filter (fun i : Fin (2 * r - 1) ↦ r - 1 ≤ i.val)).image f =
         insert x (insert y T) := by
       ext v
       simp only [mem_image, mem_filter, mem_univ, true_and, mem_insert]
       constructor
       · rintro ⟨i, hi, rfl⟩
-        by_cases hi2 : i.1 = r - 1
+        by_cases hi2 : i.val = r - 1
         · exact Or.inl (f_eq1 hi2)
-        · by_cases hi3 : i.1 = r
+        · by_cases hi3 : i.val = r
           · exact Or.inr (Or.inl (f_eq2 hi3))
-          · have hi4 : r < i.1 := by omega
+          · have hi4 : r < i.val := by omega
             refine Or.inr (Or.inr ?_)
             rw [f_gt hi4]
-            exact (eT _).2
+            exact (eT _).property
       · rintro (rfl | rfl | hvT)
         · exact ⟨⟨r - 1, by omega⟩, by dsimp; omega, f_eq1 rfl⟩
         · exact ⟨⟨r, by omega⟩, by dsimp; omega, f_eq2 rfl⟩
         · let idx := eT.symm ⟨v, hvT⟩
-          refine ⟨⟨idx.1 + (r + 1), by omega⟩, by dsimp; omega, ?_⟩
-          have hi4 : r < (⟨idx.1 + (r + 1), by omega⟩ : Fin (2 * r - 1)).1 := by dsimp; omega
+          refine ⟨⟨idx.val + (r + 1), by omega⟩, by dsimp; omega, ?_⟩
+          have hi4 : r < (⟨idx.val + (r + 1), by omega⟩ : Fin (2 * r - 1)).val := by dsimp; omega
           rw [f_gt hi4]
-          have hsub : (⟨(idx.1 + (r + 1)) - (r + 1), by omega⟩ : Fin (r - 2)) = idx :=
+          have hsub : (⟨(idx.val + (r + 1)) - (r + 1), by omega⟩ : Fin (r - 2)) = idx :=
             Fin.ext (by dsimp; omega)
           rw [hsub]
           exact congrArg Subtype.val (eT.apply_symm_apply ⟨v, hvT⟩)
@@ -353,38 +359,38 @@ theorem not_embeds_genTriangle_of_isRPartite [DecidableEq V] {r : ℕ} (hr : 2 �
 theorem not_cliqueFree_shadowGraph_genTriangle {r : ℕ} (hr : 3 ≤ r) :
     ¬ (genTriangle r).shadowGraph.CliqueFree (r + 1) := by
   rw [not_cliqueFree_shadowGraph_iff (genTriangle r) (by omega) (r + 1)]
-  let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.1 < r - 1)
+  let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.val < r - 1)
   let ix : Fin (2 * r - 1) := ⟨r - 1, by omega⟩
   let iy : Fin (2 * r - 1) := ⟨r, by omega⟩
-  let tail : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ r - 1 ≤ x.1)
-  let S : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.1 ≤ r)
+  let tail : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ r - 1 ≤ x.val)
+  let S : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.val ≤ r)
   have hScard : #S = r + 1 := by
     refine Eq.trans ?_ (card_range (r + 1))
-    refine card_bij (fun x _ ↦ x.1)
+    refine card_bij (fun x _ ↦ x.val)
       (fun x hx ↦ mem_range.mpr (by have := (mem_filter.mp hx).2; omega))
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun k hk ↦ ?_)
     have hk_le : k ≤ r := Nat.lt_succ_iff.mp (mem_range.mp hk)
     exact ⟨⟨k, by omega⟩, mem_filter.mpr ⟨mem_univ _, hk_le⟩, rfl⟩
   refine ⟨S, hScard, fun u hu v hv huv ↦ ?_⟩
-  have hu_le : u.1 ≤ r := (mem_filter.mp hu).2
-  have hv_le : v.1 ≤ r := (mem_filter.mp hv).2
-  have h_pair_le : ∀ a b : Fin (2 * r - 1), a.1 < b.1 → b.1 ≤ r →
+  have hu_le : u.val ≤ r := (mem_filter.mp hu).2
+  have hv_le : v.val ≤ r := (mem_filter.mp hv).2
+  have h_pair_le : ∀ a b : Fin (2 * r - 1), a.val < b.val → b.val ≤ r →
       ∃ E ∈ (genTriangle r).edges, {a, b} ⊆ E := fun a b hab hb ↦ by
     rw [genTriangle_edges_eq (by omega)]
     dsimp only
-    by_cases hbr : b.1 < r - 1
+    by_cases hbr : b.val < r - 1
     · refine ⟨insert ix base, mem_insert_self _ _, insert_subset_iff.mpr
         ⟨mem_insert_of_mem (mem_filter.mpr ⟨mem_univ _, by omega⟩),
          singleton_subset_iff.mpr (mem_insert_of_mem (mem_filter.mpr ⟨mem_univ _, hbr⟩))⟩⟩
-    · by_cases hbeq : b.1 = r - 1
+    · by_cases hbeq : b.val = r - 1
       · have hbx : b = ix := Fin.ext hbeq
         refine ⟨insert ix base, mem_insert_self _ _, insert_subset_iff.mpr
           ⟨mem_insert_of_mem (mem_filter.mpr ⟨mem_univ _, by omega⟩),
            singleton_subset_iff.mpr (hbx ▸ mem_insert_self ix base)⟩⟩
-      · have hbr_eq : b.1 = r := by omega
+      · have hbr_eq : b.val = r := by omega
         have hby : b = iy := Fin.ext hbr_eq
-        by_cases ha : a.1 < r - 1
+        by_cases ha : a.val < r - 1
         · refine ⟨insert iy base, mem_insert_of_mem (mem_insert_self _ _), insert_subset_iff.mpr
             ⟨mem_insert_of_mem (mem_filter.mpr ⟨mem_univ _, ha⟩),
              singleton_subset_iff.mpr (hby ▸ mem_insert_self iy base)⟩⟩
@@ -412,12 +418,12 @@ lemma sigmaFamily_def (r : ℕ) :
 /-- For `2 ≤ r`, the generalized triangle `genTriangle r` belongs to `sigmaFamily r`. -/
 theorem genTriangle_mem_sigmaFamily {r : ℕ} (hr : 2 ≤ r) :
     (⟨2 * r - 1, genTriangle r⟩ : Σ m : ℕ, UniformHypergraph r (Fin m)) ∈ sigmaFamily r := by
-  let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.1 < r - 1)
+  let base : Finset (Fin (2 * r - 1)) := univ.filter (fun x ↦ x.val < r - 1)
   let x : Fin (2 * r - 1) := ⟨r - 1, by omega⟩
   let y : Fin (2 * r - 1) := ⟨r, by omega⟩
   let A := insert x base
   let B := insert y base
-  let C := univ.filter (fun z : Fin (2 * r - 1) ↦ r - 1 ≤ z.1)
+  let C := univ.filter (fun z : Fin (2 * r - 1) ↦ r - 1 ≤ z.val)
   have hxy : x ≠ y := fun h ↦ by have := Fin.ext_iff.mp h; dsimp [x, y] at this; omega
   have hxB : x ∉ B := fun h ↦ by
     simp only [B, base, x, y, mem_insert, mem_filter, mem_univ, true_and, Fin.ext_iff] at h
@@ -449,7 +455,7 @@ theorem genTriangle_mem_sigmaFamily {r : ℕ} (hr : 2 ≤ r) :
       exact ⟨Or.inr hz, Or.inr hz⟩
   have hbase_card : #base = r - 1 := by
     refine Eq.trans ?_ (card_range (r - 1))
-    refine card_bij (fun z _ ↦ z.1)
+    refine card_bij (fun z _ ↦ z.val)
       (fun z hz ↦ mem_range.mpr (mem_filter.mp hz).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun k hk ↦ ⟨⟨k, by rw [mem_range] at hk; omega⟩,
@@ -574,10 +580,10 @@ theorem isFree_sigmaFamily_iff [DecidableEq V] {r : ℕ} (hr : 2 ≤ r)
     have hF_mem : (⟨#U, F⟩ : Σ m : ℕ, UniformHypergraph r (Fin m)) ∈ sigmaFamily r :=
       ⟨hF_card, A.image ψ, by simp [F], B.image ψ, by simp [F], C.image ψ, by simp [F],
         hF_inter, hF_symm⟩
-    refine hfree ⟨#U, F⟩ hF_mem (embeds_iff.mpr ⟨fun i ↦ (φ.symm i).1, isEmbed_iff.mpr
+    refine hfree ⟨#U, F⟩ hF_mem (embeds_iff.mpr ⟨fun i ↦ (φ.symm i).val, isEmbed_iff.mpr
       ⟨fun i₁ i₂ h ↦ φ.symm.injective (Subtype.ext h), isHom_iff.mpr fun e he ↦ ?_⟩⟩)
     have hmap_eq : ∀ E : Finset V, E ⊆ U →
-        (E.image ψ).image (fun i ↦ (φ.symm i).1) = E := fun E hEU ↦ by
+        (E.image ψ).image (fun i ↦ (φ.symm i).val) = E := fun E hEU ↦ by
       ext z
       simp only [mem_image]
       constructor
@@ -867,7 +873,7 @@ theorem isFree_sigmaFamily_wheelFiveHypergraphBlowup {r : ℕ} (hr : 2 ≤ r)
         (mem_inter.mp (mem_filter.mp hw₂).1).1]
     have hhub_inter_le : #F_hub ≤ r - 2 := by
       refine (card_le_card_of_injOn
-        (fun w ↦ match w with | Sum.inl p => p.1.1 | Sum.inr _ => 0)
+        (fun w ↦ match w with | Sum.inl p => p.1.val | Sum.inr _ => 0)
         (fun w hw ↦ ?_) (fun w₁ hw₁ w₂ hw₂ hEq ↦ ?_)).trans (by rw [card_range])
       · rcases (mem_filter.mp (mem_coe.mp hw)).2 with ⟨i, c, rfl⟩
         exact mem_coe.mpr (mem_range.mpr i.isLt)

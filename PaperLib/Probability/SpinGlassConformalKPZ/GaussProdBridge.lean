@@ -576,7 +576,7 @@ theorem abs_integral_log_sum_exp_sub_satL {Ω S : Type*} [MeasurableSpace Ω] [F
           refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun t _ ↦
             mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hp s) (hp t))) (by positivity)
           have ham := two_mul_le_add_sq (Real.exp |Y ω s|) (Real.exp ((3 / 2 : ℝ) * |Y ω t|))
-          rw [← Real.exp_nat_mul, ← Real.exp_nat_mul] at ham
+          rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul] at ham
           have h3 : ((2 : ℕ) : ℝ) * ((3 / 2 : ℝ) * |Y ω t|) = 3 * |Y ω t| := by norm_num; ring
           have h2 : ((2 : ℕ) : ℝ) * |Y ω s| = 2 * |Y ω s| := by norm_num
           rw [h2, h3] at ham
@@ -828,8 +828,8 @@ theorem continuousOn_gaussProdExpect {f : ℝ → ℝ} (hf : Continuous f) {M : 
   have hD : ContinuousOn (fun A : Fin r → Fin r → ℝ ↦ gaussProdExpect f r (Matrix.of A)) D := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine continuous_iff_seqContinuous.mpr fun S L hS ↦ ?_
-    exact tendsto_gaussProdExpect_of_tendsto hf hM0 hfM r (fun n ↦ (S n).2) L.2
-      ((continuous_matrix_of.tendsto L.1).comp ((continuous_subtype_val.tendsto L).comp hS))
+    exact tendsto_gaussProdExpect_of_tendsto hf hM0 hfM r (fun n ↦ (S n).property) L.property
+      ((continuous_matrix_of.tendsto L.val).comp ((continuous_subtypeVal.tendsto L).comp hS))
   let toFun : Matrix (Fin r) (Fin r) ℝ → (Fin r → Fin r → ℝ) := fun A i j ↦ A i j
   have htoFun : Continuous toFun :=
     continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_matrix_entry i j

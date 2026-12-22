@@ -31,6 +31,12 @@ standard Lean axioms:
   `Dynamics.hasDiscreteISS_cascade_prod`.
 - `Dynamics.witness_linear_contraction_isDiscreteISS`,
   `Dynamics.witness_bounded_q_not_hasDiscreteISS`.
+
+## References
+
+* Claus Danielson, Scott A. Bortoff, Ankush Chakrabarty, *Extremum Seeking Control with an
+  Adaptive Gain Based On Gradient Estimation Error*, arXiv:2107.01176 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1102,7 +1108,7 @@ theorem witness_linear_contraction_isDiscreteISS :
   have hpow_le : (1 / 2 : ℝ) ^ t ≤ Real.exp (-(1 / 2 : ℝ) * t) := calc
     (1 / 2 : ℝ) ^ t ≤ (Real.exp (-(1 / 2 : ℝ))) ^ t :=
       pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (-(1 / 2 : ℝ))]) t
-    _ = Real.exp (-(1 / 2 : ℝ) * t) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (-(1 / 2 : ℝ) * t) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hmul := mul_le_mul_of_nonneg_right hpow_le (abs_nonneg x₀)
   rw [mul_comm (Real.exp _)] at hmul
   simpa [dInf, sub_zero, Real.norm_eq_abs] using (hgeom t).trans (add_le_add hmul le_rfl)

@@ -42,6 +42,11 @@ Lipschitz smoothing of lower-threshold block-maximum indicators.
 - `isAlphaMDependent_zero_realCoinFlip`, `isAlphaMixing_realCoinFlip`,
   `not_isAlphaMixing_constRealBool`, `exists_nontrivial_isAlphaMixing`,
   `exists_nontrivial_not_isAlphaMixing`: positive and negative separation witnesses.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

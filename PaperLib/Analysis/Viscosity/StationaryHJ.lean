@@ -47,6 +47,11 @@ in the Bardi–Capuzzo-Dolcetta and Crandall–Lions conventions:
 * `Viscosity.not_differentiableAt_eikonalCone_fin1`,
   `Viscosity.isStationaryHJSolutionOn_eikonalCone_fin1`,
   `Viscosity.not_isStationaryHJSolutionOn_neg_eikonalCone_fin1`.
+
+## References
+
+* Mallory E. Gaspard, Alexander Vladimirsky, *Optimal Driving Under Traffic Signal Uncertainty*,
+  arXiv:2201.04521 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

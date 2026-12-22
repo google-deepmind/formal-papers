@@ -350,7 +350,7 @@ theorem card_crossingEdgeFinset_add_sum_card_induce [Fintype V] [DecidableEq V]
       | _ x y =>
         simp only [mem_edgeFinset, mem_edgeSet, induce_adj] at he
         simp only [inside, Finset.mem_filter, mem_edgeFinset, Sym2.map_mk]
-        exact ⟨he, fun v hv ↦ (Sym2.mem_iff.mp hv).elim (· ▸ x.2) (· ▸ y.2)⟩
+        exact ⟨he, fun v hv ↦ (Sym2.mem_iff.mp hv).elim (· ▸ x.property) (· ▸ y.property)⟩
     · intro e he
       induction e using Sym2.inductionOn with
       | _ u v =>

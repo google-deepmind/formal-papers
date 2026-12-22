@@ -7,7 +7,8 @@ module
 public import PaperLib.NumberTheory.Padics.MoritaProduct
 
 import Mathlib.NumberTheory.Wilson
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Morita's $p$-adic Gamma Modulo-$p^2$ Shift Linearity and Reflection Congruences
@@ -34,6 +35,11 @@ with the resulting reflection-shift compatibility and shifted power congruences 
 * `PadicInt.moritaSeq_add_mul_prime_modEq_sq_five_witness`,
   `PadicInt.moritaSeq_two_add_prime_counterexample`: concrete `p = 5` non-vacuity witness and
   `p = 2` counterexample showing oddness `p ≠ 2` is essential.
+
+## References
+
+* Haihong He, Xiaoxia Wang, *Two curious q-supercongruences and their extensions*,
+  arXiv:2304.00960 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

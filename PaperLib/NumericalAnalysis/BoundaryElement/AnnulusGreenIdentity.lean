@@ -42,6 +42,12 @@ singularities inside the hole such as $\log |z|$ or $K_0(|z|)$.
   `BoundaryElement.green_third_identity_modifiedHelmholtz_unitCircle_zero`,
   `BoundaryElement.green_third_identity_annulus_log_concentric`,
   `BoundaryElement.green_third_identity_modifiedHelmholtz_annulus_kernel_concentric`.
+
+## References
+
+* Min-Jhe Lu, Wenrui Hao, Chun Liu, John Lowengrub, Shuwang Li, *Nonlinear simulation of
+  vascular tumor growth with chemotaxis and the control of necrosis*, arXiv:2107.11701 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

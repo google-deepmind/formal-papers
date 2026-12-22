@@ -192,7 +192,8 @@ theorem isGloballyCohenMacaulay_iff_isCohenMacaulay [IsLocalRing R] [IsNoetheria
   rw [isGloballyCohenMacaulay_iff_forall_satisfiesSerreS]
   refine ⟨fun h ↦ ?_, fun h _ ↦ h.satisfiesSerreS⟩
   have hu : ∀ x : (maximalIdeal R).primeCompl, IsUnit (x : R) := fun x ↦ by
-    simpa only [Ideal.mem_primeCompl_iff, mem_maximalIdeal, mem_nonunits_iff, not_not] using x.2
+    simpa only [Ideal.mem_primeCompl_iff, mem_maximalIdeal, mem_nonunits_iff,
+      not_not] using x.property
   have : IsLocalization.AtPrime R (maximalIdeal R) :=
     IsLocalization.of_le_isUnit fun _ hx ↦ hu ⟨_, hx⟩
   have : IsLocalizedModule (maximalIdeal R).primeCompl LinearMap.id :=
@@ -252,13 +253,13 @@ private theorem isLocalizedModule_of_surjective_algebraMap {R : Type u} {T : Typ
       fun y ↦ let ⟨x, hx⟩ := hu.2 y; ⟨x, by simpa [algebraMap_smul] using hx⟩⟩
   · obtain ⟨⟨n, s⟩, hns⟩ := IsLocalizedModule.surj q.primeCompl
       (LocalizedModule.mkLinearMap q.primeCompl N) z
-    obtain ⟨r, hr⟩ := hsurj s.1
-    exact ⟨(n, ⟨r, by change algebraMap R T r ∉ q; rw [hr]; exact s.2⟩),
+    obtain ⟨r, hr⟩ := hsurj s.val
+    exact ⟨(n, ⟨r, by change algebraMap R T r ∉ q; rw [hr]; exact s.property⟩),
       by simpa [Submonoid.smul_def, ← algebraMap_smul T, hr] using hns⟩
   · obtain ⟨s, hs⟩ := IsLocalizedModule.exists_of_eq (S := q.primeCompl)
       (f := LocalizedModule.mkLinearMap q.primeCompl N) hn
-    obtain ⟨r, hr⟩ := hsurj s.1
-    exact ⟨⟨r, by change algebraMap R T r ∉ q; rw [hr]; exact s.2⟩,
+    obtain ⟨r, hr⟩ := hsurj s.val
+    exact ⟨⟨r, by change algebraMap R T r ∉ q; rw [hr]; exact s.property⟩,
       by simpa [Submonoid.smul_def, ← algebraMap_smul T, hr] using hs⟩
 
 /-- Along a surjective algebra map `R → T` over Noetherian `R`, `N` is globally Cohen–Macaulay over
@@ -281,9 +282,9 @@ theorem isGloballyCohenMacaulay_restrictScalars_iff_of_surjective {R : Type u} {
     let _ : Algebra A B := (IsLocalization.map B (algebraMap R T) hle).toAlgebra
     have hφ_surj : Function.Surjective (algebraMap A B) := fun z ↦ by
       obtain ⟨⟨t, s⟩, hts⟩ := IsLocalization.surj q.primeCompl z
-      obtain ⟨r, rfl⟩ := hsurj t; obtain ⟨u, hu⟩ := hsurj s.1
+      obtain ⟨r, rfl⟩ := hsurj t; obtain ⟨u, hu⟩ := hsurj s.val
       have hup : u ∈ p.primeCompl := by
-        rw [Ideal.mem_primeCompl_iff, hp, Ideal.mem_comap, hu]; exact s.2
+        rw [Ideal.mem_primeCompl_iff, hp, Ideal.mem_comap, hu]; exact s.property
       refine ⟨IsLocalization.mk' A r ⟨u, hup⟩, ?_⟩
       change IsLocalization.map B _ hle _ = z
       rw [IsLocalization.map_mk', IsLocalization.mk'_eq_iff_eq_mul]
@@ -327,7 +328,8 @@ theorem isGloballyCohenMacaulay_restrictScalars_iff_of_surjective {R : Type u} {
           (LocalizedModule.mkLinearMap p.primeCompl N) z
         have hrn : r • n = 0 := by rw [← algebraMap_smul T, RingHom.mem_ker.mp hrk, zero_smul]
         refine ((Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units
-          (LocalizedModule.mkLinearMap p.primeCompl N) ⟨r * s, p.primeCompl.mul_mem hrp s.2⟩)).1 ?_
+          (LocalizedModule.mkLinearMap p.primeCompl N) ⟨r * s,
+            p.primeCompl.mul_mem hrp s.property⟩)).1 ?_
         change (r * (s : R)) • z = (r * (s : R)) • 0
         rw [smul_zero, mul_smul]; rw [Submonoid.smul_def] at hns
         rw [hns, ← LinearMap.map_smul, hrn, map_zero]

@@ -9,16 +9,17 @@ public import PaperLib.Optimization.VariationalAnalysis.VariationalPrinciple
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
-import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Distance Subdifferentials, Unbounded-Below Convex Error Bounds, and Linear Covering Moduli
@@ -86,6 +87,11 @@ error bounds, and the exact linear covering modulus of continuous linear operato
   `VariationalAnalysis.inlFin1ToFin2_def`, `VariationalAnalysis.inlFin1ToFin2_apply`,
   `VariationalAnalysis.not_surjective_inlFin1ToFin2`,
   `VariationalAnalysis.linearCoveringBound_inlFin1ToFin2`.
+
+## References
+
+* Amos Uderzo, *On a robust approach to "split" feasibility problems: solvability and global
+  error bound conditions*, arXiv:2505.01787 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,32 +455,89 @@ theorem le_descendingSlope_of_forall_mem_subdifferential [CompleteSpace H] {φ :
         (sub_add_cancel 1 t)
       simp only [smul_eq_mul] at hconv_pt
       exact le_of_mul_le_mul_left (by linarith) ht_pos
-  let f₁ : H → EReal := fun z ↦ (φ z : EReal)
-  let f₂ : H → EReal := fun z ↦ ((r * ‖z - x‖ : ℝ) : EReal)
-  have hf₁_epi : Convex ℝ {p : H × ℝ | f₁ p.1 ≤ p.2} := by
-    simpa only [Set.mem_univ, ite_true] using TauCeti.convexOn_iff_convex_epigraph_ite.1 hf
-  have hf₂_epi : Convex ℝ {q : H × ℝ | f₂ q.1 ≤ q.2} := by
-    simpa only [Set.mem_univ, ite_true] using
-      TauCeti.convexOn_iff_convex_epigraph_ite.1 hr_norm_conv
-  have hqual : ∃ x₀ : H, f₁ x₀ ≠ ⊤ ∧ f₂ x₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, f₂ w ≤ M := by
-    refine ⟨x, EReal.coe_ne_top _, EReal.coe_ne_top _, 1, ?_⟩
-    have hcont : Continuous (fun w : H ↦ r * ‖w - x‖) :=
-      continuous_const.mul (continuous_id.sub continuous_const).norm
-    have hev : ∀ᶠ w in 𝓝 x, r * ‖w - x‖ < 1 :=
-      (hcont.tendsto x).eventually (gt_mem_nhds (by simp))
-    exact hev.mono fun _ hw ↦ EReal.coe_le_coe_iff.2 hw.le
-  have hzero_mem : (0 : H) ∈ TauCeti.subdifferential (innerₗ H) (f₁ + f₂) x := by
-    have heq : f₁ + f₂ = fun z ↦ (g z : EReal) := by ext z; exact (EReal.coe_add _ _).symm
-    rw [heq, TauCeti.mem_subdifferential_coe_iff]; intro z
-    simpa only [map_zero, LinearMap.zero_apply, add_zero] using hg_min z
-  rw [TauCeti.subdifferential_innerₗ_add_eq hf₁_epi hf₂_epi (fun _ ↦ EReal.coe_ne_bot _)
-      (fun _ ↦ EReal.coe_ne_bot _) hqual x,
-    subdifferential_innerₗ_mul_norm_sub_self hr_pos.le x, Set.mem_add] at hzero_mem
-  obtain ⟨v, hv, w, hw, hvw⟩ := hzero_mem
-  rw [Metric.mem_closedBall, dist_zero_right] at hw
-  have hv_eq : v = -w := eq_neg_of_add_eq_zero_left hvw
-  have hv_norm : ‖v‖ ≤ r := by rw [hv_eq, norm_neg]; exact hw
-  linarith [hsub v hv]
+  let A : Set (H × ℝ) := {p | φ p.1 ≤ p.2}
+  let B : Set (H × ℝ) := {p | p.2 < φ x - r * ‖p.1 - x‖}
+  have hA_conv : Convex ℝ A := by
+    rintro ⟨y₁, t₁⟩ h₁ ⟨y₂, t₂⟩ h₂ a b ha hb hab
+    change φ (a • y₁ + b • y₂) ≤ a * t₁ + b * t₂
+    have hφ := hf.2 (mem_univ y₁) (mem_univ y₂) ha hb hab
+    simp only [smul_eq_mul] at hφ
+    nlinarith [mul_le_mul_of_nonneg_left h₁ ha, mul_le_mul_of_nonneg_left h₂ hb]
+  have hB_conv : Convex ℝ B := by
+    rintro ⟨y₁, t₁⟩ (h₁ : t₁ < φ x - r * ‖y₁ - x‖) ⟨y₂, t₂⟩ (h₂ : t₂ < φ x - r * ‖y₂ - x‖)
+      a b ha hb hab
+    change a * t₁ + b * t₂ < φ x - r * ‖a • y₁ + b • y₂ - x‖
+    have hnorm := hr_norm_conv.2 (mem_univ y₁) (mem_univ y₂) ha hb hab
+    simp only [smul_eq_mul] at hnorm
+    rcases eq_or_lt_of_le ha with rfl | ha_pos
+    · have hb1 : b = 1 := by linarith
+      subst hb1; simp only [zero_mul, one_mul, zero_add] at hnorm ⊢; linarith
+    · have h1' : a * t₁ < a * (φ x - r * ‖y₁ - x‖) := mul_lt_mul_of_pos_left h₁ ha_pos
+      have h2' : b * t₂ ≤ b * (φ x - r * ‖y₂ - x‖) := mul_le_mul_of_nonneg_left h₂.le hb
+      have hadd : a * φ x + b * φ x = φ x := by rw [← add_mul, hab, one_mul]
+      linarith
+  have hB_open : IsOpen B :=
+    isOpen_lt continuous_snd
+      (continuous_const.sub (continuous_const.mul (continuous_fst.sub continuous_const).norm))
+  have hdisj : Disjoint B A := Set.disjoint_left.2 fun ⟨y, t⟩ hB hA ↦ by
+    have hy : φ x ≤ φ y + r * ‖y - x‖ := by
+      simpa [g, sub_self, norm_zero, mul_zero, add_zero] using hg_min y
+    change t < φ x - r * ‖y - x‖ at hB
+    change φ y ≤ t at hA
+    linarith
+  obtain ⟨L, α, hLB, hLA⟩ := geometric_hahn_banach_open hB_conv hB_open hA_conv hdisj
+  let ℓ : H →L[ℝ] ℝ := L.comp (ContinuousLinearMap.inl ℝ H ℝ)
+  let c : ℝ := L (0, 1)
+  have hL_eq : ∀ (y : H) (t : ℝ), L (y, t) = ℓ y + c * t := fun y t ↦ by
+    have hdecomp : (y, t) = ContinuousLinearMap.inl ℝ H ℝ y + t • ((0 : H), (1 : ℝ)) := by
+      ext <;> simp
+    conv_lhs => rw [hdecomp]
+    rw [map_add, map_smul, smul_eq_mul, mul_comm]
+    rfl
+  have hxA : α ≤ ℓ x + c * φ x := by
+    have hmem : (x, φ x) ∈ A := le_refl (φ x)
+    simpa only [hL_eq] using hLA (x, φ x) hmem
+  have hxB : ∀ ε : ℝ, 0 < ε → ℓ x + c * (φ x - ε) < α := fun ε hε ↦ by
+    have hmem : (x, φ x - ε) ∈ B := by simp [B, hε]
+    simpa only [hL_eq] using hLB (x, φ x - ε) hmem
+  have hc_pos : 0 < c := by linarith [hxB 1 zero_lt_one]
+  let f : StrongDual ℝ H := (-c⁻¹) • ℓ
+  let v : H := (InnerProductSpace.toDual ℝ H).symm f
+  have hf_eq : ∀ y : H, ℓ y = -(c * ⟪v, y⟫_ℝ) := fun y ↦ by
+    have hfv : ⟪v, y⟫_ℝ = -(c⁻¹ * ℓ y) := by
+      rw [show ⟪v, y⟫_ℝ = f y from InnerProductSpace.toDual_symm_apply]
+      simp [f]
+    rw [hfv, mul_neg, neg_neg, ← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul]
+  have hv_mem : v ∈ TauCeti.subdifferential (innerₗ H) (fun z ↦ (φ z : EReal)) x := by
+    rw [TauCeti.mem_subdifferential_coe_iff]
+    intro y
+    rw [innerₗ_apply_apply, real_inner_comm]
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    have hmem : (y, φ y) ∈ A := le_refl (φ y)
+    have hyA : α ≤ ℓ y + c * φ y := by simpa only [hL_eq] using hLA (y, φ y) hmem
+    have hlt : ℓ x + c * (φ x - ε) < ℓ y + c * φ y := (hxB ε hε).trans_le hyA
+    rw [hf_eq x, hf_eq y] at hlt
+    rw [inner_sub_right]
+    nlinarith [hc_pos]
+  have hv_norm : ‖v‖ ≤ r := by
+    have hfv_le : ∀ y : H, ⟪v, x - y⟫_ℝ ≤ r * ‖y - x‖ := fun y ↦ by
+      refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+      have hyB : ℓ y + c * (φ x - r * ‖y - x‖ - ε) < α := by
+        have hmem : (y, φ x - r * ‖y - x‖ - ε) ∈ B := by
+          change φ x - r * ‖y - x‖ - ε < φ x - r * ‖y - x‖
+          linarith
+        simpa only [hL_eq] using hLB (y, φ x - r * ‖y - x‖ - ε) hmem
+      have hlt : ℓ y + c * (φ x - r * ‖y - x‖ - ε) < ℓ x + c * φ x := hyB.trans_le hxA
+      rw [hf_eq x, hf_eq y] at hlt
+      rw [inner_sub_right]
+      nlinarith [hc_pos]
+    have hself := hfv_le (x - v)
+    rw [sub_sub_cancel, show (x - v) - x = -v by abel, norm_neg,
+      real_inner_self_eq_norm_sq] at hself
+    rcases eq_or_lt_of_le (norm_nonneg v) with h0 | hpos
+    · linarith
+    · nlinarith
+  linarith [hsub v hv_mem]
 
 /-- Any subgradient `v ∈ TauCeti.subdifferential (innerₗ H) (fun z ↦ (φ z : EReal)) x` bounds
 `TauCeti.descendingSlope (fun z ↦ (φ z : EReal)) x` above by `‖v‖ₑ`. -/
@@ -676,7 +739,7 @@ private lemma isClosed_image_closedBall {H₁ H₂ : Type*}
     exact TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 h_id (g.comp A)
   have hK₂_closed : IsClosed (Aw '' K₁) := (hK₁.image hAw_cont).isClosed
   have hpre : (toWeakSpaceCLM ℝ H₂) ⁻¹' (Aw '' K₁) = A '' Metric.closedBall (0 : H₁) 1 := by
-    ext y; simp only [Set.mem_preimage, Set.mem_image, K₁, Aw, toWeakSpaceCLM_eq_toWeakSpace]
+    ext y; simp only [Set.mem_preimage, Set.mem_image, K₁, Aw, toWeakSpaceCLM_apply]
     constructor
     · rintro ⟨_, ⟨x, hx, rfl⟩, hy⟩
       exact ⟨x, hx, by simpa only [LinearEquiv.symm_apply_apply] using
@@ -825,7 +888,7 @@ theorem linearCoveringBound_eq_infDist_adjoint_sphere (A : H₁ →L[ℝ] H₂) 
     have himg : (dist (0 : H₁) ·) '' (ContinuousLinearMap.adjoint A '' Metric.sphere (0 : H₂) 1) =
         (fun u : H₂ ↦ ‖ContinuousLinearMap.adjoint A u‖) '' Metric.sphere (0 : H₂) 1 := by
       ext r; simp [dist_zero_left]
-    rw [← himg]; exact (Metric.isGLB_infDist (x := (0 : H₁)) hne).csInf_eq (hne.image _)
+    rw [← himg]; exact (Metric.isGLB_infDist (x := (0 : H₁)) hne).sInf_eq
 
 end LinearCoveringBoundHilbert
 

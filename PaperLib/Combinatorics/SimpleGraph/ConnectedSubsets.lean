@@ -57,6 +57,10 @@ $G$ has degree at most $d$:
   `SimpleGraph.ncard_setOf_connected_induce_top_fin_four_two`,
   `SimpleGraph.not_ncard_setOf_connected_induce_lt_exp_mul_pow_zero`: positive and sharpness
   witnesses.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +112,7 @@ theorem cast_choose_mul_sub_one_lt_exp_mul_pow {d w : ℕ} (hd : 1 ≤ d) (hw : 
       _ ≤ ∑ i ∈ Finset.range (w + 1), (w : ℝ) ^ i / (i ! : ℝ) :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun i _ _ ↦ by positivity
       _ ≤ Real.exp (w : ℝ) := Real.sum_le_exp_of_nonneg (Nat.cast_nonneg w) (w + 1)
-      _ = (Real.exp 1) ^ w := by rw [← Real.exp_nat_mul, mul_one]
+      _ = (Real.exp 1) ^ w := by rw [← Real.exp_natCast_mul, mul_one]
   have hterm_lt : (w : ℝ) ^ w / (w ! : ℝ) < (Real.exp 1) ^ w := by linarith
   have hd_pos : (0 : ℝ) < (d : ℝ) ^ w := by
     have hd0 : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
@@ -131,17 +135,18 @@ variable {V : Type*}
 
 private def decodeChildren (L : V → List V) (d : ℕ) (hL_len : ∀ x, (L x).length ≤ d)
     (x : V) (S : Finset (Fin d)) : List V :=
-  ((List.finRange (L x).length).filter fun k ↦ ⟨k.1, k.2.trans_le (hL_len x)⟩ ∈ S).map (L x).get
+  ((List.finRange (L x).length).filter fun k ↦ ⟨k.val,
+    k.isLt.trans_le (hL_len x)⟩ ∈ S).map (L x).get
 
 private def encodeChildren [DecidableEq V] (L : V → List V) (d : ℕ)
     (hL_len : ∀ x, (L x).length ≤ d) (W : Finset V) (Q : List V) (x : V) : Finset (Fin d) :=
   (((List.finRange (L x).length).filter fun k ↦ (L x).get k ∈ W ∧ (L x).get k ∉ Q).map
-    fun k ↦ (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d)).toFinset
+    fun k ↦ (⟨k.val, k.isLt.trans_le (hL_len x)⟩ : Fin d)).toFinset
 
 private lemma mem_encodeChildren_cast [DecidableEq V] (L : V → List V) (d : ℕ)
     (hL_len : ∀ x, (L x).length ≤ d) (W : Finset V) (Q : List V) (x : V)
     (k : Fin (L x).length) :
-    (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d) ∈ encodeChildren L d hL_len W Q x ↔
+    (⟨k.val, k.isLt.trans_le (hL_len x)⟩ : Fin d) ∈ encodeChildren L d hL_len W Q x ↔
       (L x).get k ∈ W ∧ (L x).get k ∉ Q := by
   simp only [encodeChildren, List.mem_toFinset, List.mem_map, List.mem_filter,
     List.mem_finRange, true_and]
@@ -171,7 +176,8 @@ private lemma card_encodeChildren [DecidableEq V] (L : V → List V) (d : ℕ)
   set K := (List.finRange (L x).length).filter fun k ↦ (L x).get k ∈ W ∧ (L x).get k ∉ Q
   have hK_nodup : K.Nodup := (List.nodup_finRange _).filter _
   have hinj :
-      Function.Injective (fun k : Fin (L x).length ↦ (⟨k.1, k.2.trans_le (hL_len x)⟩ : Fin d)) :=
+      Function.Injective (fun k : Fin (L x).length ↦ (⟨k.val,
+        k.isLt.trans_le (hL_len x)⟩ : Fin d)) :=
     fun a b h ↦ Fin.ext (Fin.mk.inj h)
   change #(K.map _).toFinset = (K.map (L x).get).length
   rw [List.toFinset_card_of_nodup (hK_nodup.map hinj), List.length_map, List.length_map]
@@ -346,12 +352,13 @@ private lemma bfsQueue_toFinset_eq_of_connected [DecidableEq V] {G : SimpleGraph
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp ha
     exact bfsQueue_neighbor_closed L d hL_len u W w k (Nat.lt_trans hk hQ_len_lt) Q[k]
       (List.getElem?_eq_some_iff.mpr ⟨hk, rfl⟩) b ((hL_mem Q[k] b).mpr hadj) hb
-  have hwalk_mem : ∀ {x y : (W : Set V)}, (G.induce (W : Set V)).Walk x y → x.1 ∈ Q → y.1 ∈ Q := by
+  have hwalk_mem : ∀ {x y : (W : Set V)}, (G.induce (W : Set V)).Walk x y → x.val ∈ Q →
+    y.val ∈ Q := by
     intro x y p hxQ
     induction p with
     | nil => exact hxQ
     | @cons a b c hab _ ih =>
-      exact ih (hclosed a.1 hxQ b.1 (Finset.mem_coe.mp b.2) hab)
+      exact ih (hclosed a.val hxQ b.val (Finset.mem_coe.mp b.property) hab)
   have hW_sub : W ⊆ Q.toFinset := by
     intro z hz
     rw [List.mem_toFinset]
@@ -423,9 +430,9 @@ theorem card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
   let rowEmb : Fin w → Fin d ↪ Fin w × Fin d :=
     fun i ↦ ⟨Prod.mk i, fun _ _ h ↦ (Prod.mk.inj h).2⟩
   let code : Finset V → Finset (Fin w × Fin d) := fun W ↦
-    Finset.univ.biUnion fun i : Fin w ↦ (bfsStepSet L d hL_len u W i.1).map (rowEmb i)
+    Finset.univ.biUnion fun i : Fin w ↦ (bfsStepSet L d hL_len u W i.val).map (rowEmb i)
   have hmem_code : ∀ (W : Finset V) (i : Fin w) (c : Fin d),
-      (i, c) ∈ code W ↔ c ∈ bfsStepSet L d hL_len u W i.1 := by
+      (i, c) ∈ code W ↔ c ∈ bfsStepSet L d hL_len u W i.val := by
     intro W i c
     simp only [code, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
@@ -445,7 +452,7 @@ theorem card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
     refine ⟨Finset.subset_univ _, ?_⟩
     have hdisj :
         ((Finset.univ : Finset (Fin w)) : Set (Fin w)).PairwiseDisjoint fun i : Fin w ↦
-          (bfsStepSet L d hL_len u W i.1).map (rowEmb i) := by
+          (bfsStepSet L d hL_len u W i.val).map (rowEmb i) := by
       intro i₁ _ i₂ _ hne
       refine Finset.disjoint_left.mpr fun p hp₁ hp₂ ↦ ?_
       rw [Finset.mem_map] at hp₁ hp₂

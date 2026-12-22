@@ -43,11 +43,17 @@ index type `V` under standard Lean axioms, following Ravikumar, Wainwright, Rask
 
 ## Source correspondence
 Ravikumar, Wainwright, Raskutti, and Yu, *Electron. J. Stat.* 5 (2011), 935–980
-(`\label{sec:glasso-main}`): `\label{def:glasso-norms}`, `\label{prop:glasso-norm-algebra}`,
-`\label{def:glasso-loss-subgrad}`, `\label{thm:glasso-kkt}`,
-`\label{thm:glasso-coercivity-existence}`, `\label{def:glasso-support-hessian-incoherence}`,
-`\label{prop:glasso-hessian-incoherence-props}`, `\label{lem:glasso-remainder-bound}`,
-`\label{thm:glasso-primal-dual-witness}`, `\label{prop:glasso-witnesses}`.
+:
+
+
+
+.
+
+## References
+
+* Lennie Wells, Kumar Thurimella, Sergio Bacallado, *Regularised Canonical Correlation Analysis:
+  graphical lasso, biplots and beyond*, arXiv:2403.02979 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -763,28 +769,28 @@ theorem frobenius_norm_le_sqrt_card_glassoSupport_mul_maxEntryNorm {Ω Δ : Matr
 $\Sigma = \Omega^{-1}$) indexed by `glassoSupport Ω`. -/
 noncomputable def kroneckerHessianOnSupport (Ω : Matrix V V ℝ) :
     Matrix (glassoSupport Ω) (glassoSupport Ω) ℝ :=
-  Matrix.of fun e₁ e₂ ↦ Ω⁻¹ e₁.1.1 e₂.1.1 * Ω⁻¹ e₁.1.2 e₂.1.2
+  Matrix.of fun e₁ e₂ ↦ Ω⁻¹ e₁.val.1 e₂.val.1 * Ω⁻¹ e₁.val.2 e₂.val.2
 /-- Definitional expansion of `Matrix.kroneckerHessianOnSupport`. -/
 theorem kroneckerHessianOnSupport_def (Ω : Matrix V V ℝ) :
     kroneckerHessianOnSupport Ω =
-      Matrix.of fun e₁ e₂ ↦ Ω⁻¹ e₁.1.1 e₂.1.1 * Ω⁻¹ e₁.1.2 e₂.1.2 := rfl
+      Matrix.of fun e₁ e₂ ↦ Ω⁻¹ e₁.val.1 e₂.val.1 * Ω⁻¹ e₁.val.2 e₂.val.2 := rfl
 @[simp, grind =] theorem kroneckerHessianOnSupport_apply (Ω : Matrix V V ℝ)
     (e₁ e₂ : glassoSupport Ω) :
-    kroneckerHessianOnSupport Ω e₁ e₂ = Ω⁻¹ e₁.1.1 e₂.1.1 * Ω⁻¹ e₁.1.2 e₂.1.2 := rfl
+    kroneckerHessianOnSupport Ω e₁ e₂ = Ω⁻¹ e₁.val.1 e₂.val.1 * Ω⁻¹ e₁.val.2 e₂.val.2 := rfl
 /-- Symmetry of `Matrix.kroneckerHessianOnSupport Ω` whenever `Ω` is symmetric. -/
 theorem isSymm_kroneckerHessianOnSupport {Ω : Matrix V V ℝ} (hΩ : Ω.IsSymm) :
     (kroneckerHessianOnSupport Ω).IsSymm := by
   have hinv := real_isSymm (real_isHerm hΩ).inv
   ext e₁ e₂; simp only [transpose_apply, kroneckerHessianOnSupport_apply]
-  rw [sym_apply hinv e₁.1.1 e₂.1.1, sym_apply hinv e₁.1.2 e₂.1.2]
+  rw [sym_apply hinv e₁.val.1 e₂.val.1, sym_apply hinv e₁.val.2 e₂.val.2]
 private lemma sum_glassoSupport_eq_univ {Ω : Matrix V V ℝ} (f : V × V → ℝ)
     (hf : ∀ p : V × V, p ∉ glassoSupport Ω → f p = 0) :
-    (∑ e : glassoSupport Ω, f e.1) = ∑ p : V × V, f p :=
+    (∑ e : glassoSupport Ω, f e.val) = ∑ p : V × V, f p :=
   (Finset.sum_coe_sort (glassoSupport Ω) f).trans <|
     Finset.sum_subset (Finset.subset_univ (glassoSupport Ω)) fun p _ hp ↦ hf p hp
 private lemma sum_kronecker_support_eq_sandwich {Ω Δ : Matrix V V ℝ} (hΩ : Ω.IsSymm)
     (hΔ : ∀ i j : V, (i, j) ∉ glassoSupport Ω → Δ i j = 0) (i j : V) :
-    (∑ e' : glassoSupport Ω, (Ω⁻¹ i e'.1.1 * Ω⁻¹ j e'.1.2) * Δ e'.1.1 e'.1.2) =
+    (∑ e' : glassoSupport Ω, (Ω⁻¹ i e'.val.1 * Ω⁻¹ j e'.val.2) * Δ e'.val.1 e'.val.2) =
       (Ω⁻¹ * Δ * Ω⁻¹) i j := by
   have hinv := real_isSymm (real_isHerm hΩ).inv
   rw [sum_glassoSupport_eq_univ (fun p : V × V ↦ (Ω⁻¹ i p.1 * Ω⁻¹ j p.2) * Δ p.1 p.2)
@@ -797,9 +803,9 @@ private lemma sum_kronecker_support_eq_sandwich {Ω Δ : Matrix V V ℝ} (hΩ : 
 /-- Action of `kroneckerHessianOnSupport Ω` on a matrix `Δ` supported on `glassoSupport Ω`. -/
 theorem kroneckerHessianOnSupport_mulVec_of_support {Ω Δ : Matrix V V ℝ} (hΩ : Ω.IsSymm)
     (hΔ : ∀ i j : V, (i, j) ∉ glassoSupport Ω → Δ i j = 0) (e : glassoSupport Ω) :
-    (kroneckerHessianOnSupport Ω *ᵥ fun e' : glassoSupport Ω ↦ Δ e'.1.1 e'.1.2) e =
-      (Ω⁻¹ * Δ * Ω⁻¹) e.1.1 e.1.2 :=
-  sum_kronecker_support_eq_sandwich hΩ hΔ e.1.1 e.1.2
+    (kroneckerHessianOnSupport Ω *ᵥ fun e' : glassoSupport Ω ↦ Δ e'.val.1 e'.val.2) e =
+      (Ω⁻¹ * Δ * Ω⁻¹) e.val.1 e.val.2 :=
+  sum_kronecker_support_eq_sandwich hΩ hΔ e.val.1 e.val.2
 /-- Positive definiteness of `Matrix.kroneckerHessianOnSupport Ω` whenever `Ω.PosDef`. -/
 theorem posDef_kroneckerHessianOnSupport {Ω : Matrix V V ℝ} (hΩ : Ω.PosDef) :
     (kroneckerHessianOnSupport Ω).PosDef := by
@@ -813,8 +819,8 @@ theorem posDef_kroneckerHessianOnSupport {Ω : Matrix V V ℝ} (hΩ : Ω.PosDef)
     if h : (i, j) ∈ glassoSupport Ω then v ⟨(i, j), h⟩ else 0
   have hM_supp : ∀ i j, (i, j) ∉ glassoSupport Ω → M i j = 0 := fun i j hij ↦ by
     dsimp [M]; rw [dite_eq_right_of_eq_false (eq_false hij)]
-  have hM_mem : ∀ e : glassoSupport Ω, M e.1.1 e.1.2 = v e := fun e ↦ by
-    dsimp [M]; rw [dite_eq_left_of_eq_true (eq_true e.2)]
+  have hM_mem : ∀ e : glassoSupport Ω, M e.val.1 e.val.2 = v e := fun e ↦ by
+    dsimp [M]; rw [dite_eq_left_of_eq_true (eq_true e.property)]
   let W : Matrix V V ℝ := Bmᵀ * M * Bm
   have hW_ne : W ≠ 0 := fun h0 ↦ hv <| by
     have hM0 : M = 0 := calc
@@ -822,17 +828,17 @@ theorem posDef_kroneckerHessianOnSupport {Ω : Matrix V V ℝ} (hΩ : Ω.PosDef)
           rw [← transpose_mul, show Bm * Bi = 1 by simp [Bm, Bi], transpose_one, one_mul, mul_one]
       _ = Biᵀ * W * Bi := by simp only [W, Matrix.mul_assoc]
       _ = 0 := by rw [h0, mul_zero, zero_mul]
-    ext e; rw [← hM_mem e, congrFun (congrFun hM0 e.1.1) e.1.2]; rfl
+    ext e; rw [← hM_mem e, congrFun (congrFun hM0 e.val.1) e.val.2]; rfl
   have htr : ∀ A C : Matrix V V ℝ,
       (Aᵀ * C).trace = ∑ i : V, ∑ j : V, A i j * C i j := fun A C ↦ by
     simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply]; rw [Finset.sum_comm]
   have hquad : star v ⬝ᵥ (kroneckerHessianOnSupport Ω *ᵥ v) = ∑ a : V, ∑ b : V, (W a b) ^ 2 := by
     have h1 : star v ⬝ᵥ (kroneckerHessianOnSupport Ω *ᵥ v) = (Mᵀ * (Ω⁻¹ * M * Ω⁻¹)).trace := by
-      have hv_eq : v = fun e' : glassoSupport Ω ↦ M e'.1.1 e'.1.2 :=
+      have hv_eq : v = fun e' : glassoSupport Ω ↦ M e'.val.1 e'.val.2 :=
         funext fun e' ↦ (hM_mem e').symm
       simp only [dotProduct, star_trivial]
       rw [show (∑ e : glassoSupport Ω, v e * (kroneckerHessianOnSupport Ω *ᵥ v) e) =
-          ∑ e : glassoSupport Ω, M e.1.1 e.1.2 * (Ω⁻¹ * M * Ω⁻¹) e.1.1 e.1.2 from
+          ∑ e : glassoSupport Ω, M e.val.1 e.val.2 * (Ω⁻¹ * M * Ω⁻¹) e.val.1 e.val.2 from
         Finset.sum_congr rfl fun e _ ↦ by
           rw [hM_mem e, hv_eq, kroneckerHessianOnSupport_mulVec_of_support hΩsym hM_supp e],
         sum_glassoSupport_eq_univ (fun p : V × V ↦ M p.1 p.2 * (Ω⁻¹ * M * Ω⁻¹) p.1 p.2)
@@ -864,21 +870,21 @@ def IsGlassoIncoherent (Ω : Matrix V V ℝ) (kS kG α : ℝ) : Prop :=
     maxRowL1Norm (kroneckerHessianOnSupport Ω)⁻¹ ≤ kG ∧
     ∀ e : V × V, e ∉ glassoSupport Ω → ∑ e' : glassoSupport Ω,
       |∑ e'' : glassoSupport Ω,
-        (Ω⁻¹ e.1 e''.1.1 * Ω⁻¹ e.2 e''.1.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤ 1 - α
+        (Ω⁻¹ e.1 e''.val.1 * Ω⁻¹ e.2 e''.val.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤ 1 - α
 /-- Definitional unfolding of `Matrix.IsGlassoIncoherent`. -/
 theorem isGlassoIncoherent_def (Ω : Matrix V V ℝ) (kS kG α : ℝ) :
     IsGlassoIncoherent Ω kS kG α = (Ω.PosDef ∧ 0 < α ∧ α ≤ 1 ∧ maxRowL1Norm Ω⁻¹ ≤ kS ∧
       maxRowL1Norm (kroneckerHessianOnSupport Ω)⁻¹ ≤ kG ∧
       ∀ e : V × V, e ∉ glassoSupport Ω → ∑ e' : glassoSupport Ω,
         |∑ e'' : glassoSupport Ω,
-          (Ω⁻¹ e.1 e''.1.1 * Ω⁻¹ e.2 e''.1.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤
+          (Ω⁻¹ e.1 e''.val.1 * Ω⁻¹ e.2 e''.val.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤
         1 - α) := rfl
 @[simp, grind =] theorem isGlassoIncoherent_iff (Ω : Matrix V V ℝ) (kS kG α : ℝ) :
     IsGlassoIncoherent Ω kS kG α ↔ Ω.PosDef ∧ 0 < α ∧ α ≤ 1 ∧ maxRowL1Norm Ω⁻¹ ≤ kS ∧
       maxRowL1Norm (kroneckerHessianOnSupport Ω)⁻¹ ≤ kG ∧
       ∀ e : V × V, e ∉ glassoSupport Ω → ∑ e' : glassoSupport Ω,
         |∑ e'' : glassoSupport Ω,
-          (Ω⁻¹ e.1 e''.1.1 * Ω⁻¹ e.2 e''.1.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤
+          (Ω⁻¹ e.1 e''.val.1 * Ω⁻¹ e.2 e''.val.2) * (kroneckerHessianOnSupport Ω)⁻¹ e'' e'| ≤
         1 - α := Iff.rfl
 /-- Under `IsGlassoIncoherent Ω kS kG α` on nonempty `V`, both norm bounds `kS` and `kG` are
 strictly positive and every diagonal covariance entry satisfies `1 / (kS * kG) ≤ Ω⁻¹ i i`. -/
@@ -918,7 +924,7 @@ theorem IsGlassoIncoherent.params_pos_and_inv_diag_ge [Nonempty V] {Ω : Matrix 
         rw [colL1Norm_def, Finset.mul_sum]; simp only [Real.norm_eq_abs]
         exact (Finset.abs_sum_le_sum_abs _ _).trans <| Finset.sum_le_sum fun e _ ↦
           (abs_mul _ _).le.trans
-            (mul_le_mul_of_nonneg_right (hentry_bd e.1.1 e.1.2) (abs_nonneg _))
+            (mul_le_mul_of_nonneg_right (hentry_bd e.val.1 e.val.2) (abs_nonneg _))
     _ ≤ (Ω⁻¹ i i * kS) * kG := mul_le_mul_of_nonneg_left
         (by rw [colL1Norm_eq_rowL1Norm_transpose, (real_isSymm hG_pd.isHermitian.inv).eq]
             exact (rowL1Norm_le_maxRowL1Norm _ ei).trans hkG) hnn
@@ -961,7 +967,7 @@ private lemma posDef_add_of_maxRowL1Norm_lt_one {Ω Δ : Matrix V V ℝ} (hΩ : 
           Continuous fun t : ℝ ↦
             (⟨Ω, isHermitian_iff_isSelfAdjoint.mp hΩ.isHermitian⟩ : selfAdjoint (Matrix V V ℝ)) +
             t • ⟨Δ, isHermitian_iff_isSelfAdjoint.mp (real_isHerm hΔ)⟩)).preimage
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
   have : ConnectedSpace T := Subtype.connectedSpace (isConnected_Icc zero_le_one)
   have h1 : (⟨1, Set.right_mem_Icc.mpr zero_le_one⟩ : T) ∈ ({x : T | (x : ℝ) ∈ U} : Set T) := by
     rw [hclopen.eq_univ ⟨⟨0, Set.left_mem_Icc.mpr zero_le_one⟩, by simp [U, hΩ]⟩]; trivial
@@ -1033,15 +1039,16 @@ private lemma glasso_brouwer_step {Ω C Z_S : Matrix V V ℝ} {kS kG α lam r : 
       Δ.IsSymm ∧ (∀ i j, (i, j) ∉ glassoSupport Ω → Δ i j = 0) ∧ maxEntryNorm Δ ≤ r ∧
       (Ω + Δ).PosDef ∧ maxEntryNorm (glassoRemainder Ω Δ) ≤ (α / 8) * lam ∧
       (∀ i j, (i, j) ∈ glassoSupport Ω → (-(Ω + Δ)⁻¹ + C + lam • Z_S) i j = 0) ∧
-      ∀ e : glassoSupport Ω, Δ e.1.1 e.1.2 =
+      ∀ e : glassoSupport Ω, Δ e.val.1 e.val.2 =
         ((kroneckerHessianOnSupport Ω)⁻¹ *ᵥ fun e' : glassoSupport Ω ↦
-          glassoRemainder Ω Δ e'.1.1 e'.1.2 - (C - Ω⁻¹) e'.1.1 e'.1.2 - lam * Z_S e'.1.1 e'.1.2)
+          glassoRemainder Ω Δ e'.val.1 e'.val.2 - (C - Ω⁻¹) e'.val.1 e'.val.2 -
+              lam * Z_S e'.val.1 e'.val.2)
           e := by
   have hΩsym := real_isSymm hΩ.isHermitian; have hΩinv_sym := real_isSymm hΩ.isHermitian.inv
   have hr_pos : 0 < r := hr_eq ▸ mul_pos (mul_pos zero_lt_two hkG_pos)
     (add_pos_of_nonneg_of_pos (maxEntryNorm_nonneg _) hlam)
   let swapIdx : glassoSupport Ω → glassoSupport Ω :=
-    fun e ↦ ⟨e.1.swap, swap_mem_glassoSupport_of_isSymm hΩsym e.2⟩
+    fun e ↦ ⟨e.val.swap, swap_mem_glassoSupport_of_isSymm hΩsym e.property⟩
   let lift : (glassoSupport Ω → ℝ) → Matrix V V ℝ := fun v ↦
     Matrix.of fun i j ↦ if h : (i, j) ∈ glassoSupport Ω then v ⟨(i, j), h⟩ else 0
   let K : Set (glassoSupport Ω → ℝ) :=
@@ -1100,11 +1107,13 @@ private lemma glasso_brouwer_step {Ω C Z_S : Matrix V V ℝ} {kS kG α lam r : 
     rw [nonsing_inv_mul _ hG_u, one_mulVec] at hmul; exact fun e ↦ congrFun hmul e
   let F : (glassoSupport Ω → ℝ) → (glassoSupport Ω → ℝ) := fun v ↦
     G⁻¹ *ᵥ fun e : glassoSupport Ω ↦
-      glassoRemainder Ω (lift v) e.1.1 e.1.2 - (C - Ω⁻¹) e.1.1 e.1.2 - lam * Z_S e.1.1 e.1.2
+      glassoRemainder Ω (lift v) e.val.1 e.val.2 - (C - Ω⁻¹) e.val.1 e.val.2 -
+          lam * Z_S e.val.1 e.val.2
   have hF_maps : Set.MapsTo F K K := fun v hv ↦ by
     have hv_rem := hlift_rem v hv
     let rhs : glassoSupport Ω → ℝ := fun e ↦
-      glassoRemainder Ω (lift v) e.1.1 e.1.2 - (C - Ω⁻¹) e.1.1 e.1.2 - lam * Z_S e.1.1 e.1.2
+      glassoRemainder Ω (lift v) e.val.1 e.val.2 - (C - Ω⁻¹) e.val.1 e.val.2 -
+          lam * Z_S e.val.1 e.val.2
     have hrhs_sym : ∀ e, rhs (swapIdx e) = rhs e := fun e ↦ by
       have hR_sym : (glassoRemainder Ω (lift v)).IsSymm := by
         rw [glassoRemainder_def, IsSymm, transpose_add, transpose_sub, transpose_mul,
@@ -1115,13 +1124,13 @@ private lemma glasso_brouwer_step {Ω C Z_S : Matrix V V ℝ} {kS kG α lam r : 
     have hrhs_bd : ‖rhs‖ ≤ 2 * (maxEntryNorm (C - Ω⁻¹) + lam) :=
       (pi_norm_le_iff_of_nonneg (by nlinarith [maxEntryNorm_nonneg (C - Ω⁻¹)])).mpr fun e ↦ by
         rw [Real.norm_eq_abs]
-        have h3 : |lam * Z_S e.1.1 e.1.2| ≤ lam := by
+        have h3 : |lam * Z_S e.val.1 e.val.2| ≤ lam := by
           rw [abs_mul, abs_of_pos hlam]
           exact (mul_le_mul_of_nonneg_left (hZS_sub _ _) hlam.le).trans_eq (mul_one lam)
-        nlinarith [abs_sub_sub_le (glassoRemainder Ω (lift v) e.1.1 e.1.2)
-            ((C - Ω⁻¹) e.1.1 e.1.2) (lam * Z_S e.1.1 e.1.2),
-          (abs_apply_le_maxEntryNorm (glassoRemainder Ω (lift v)) e.1.1 e.1.2).trans hv_rem.2,
-          abs_apply_le_maxEntryNorm (C - Ω⁻¹) e.1.1 e.1.2, maxEntryNorm_nonneg (C - Ω⁻¹)]
+        nlinarith [abs_sub_sub_le (glassoRemainder Ω (lift v) e.val.1 e.val.2)
+            ((C - Ω⁻¹) e.val.1 e.val.2) (lam * Z_S e.val.1 e.val.2),
+          (abs_apply_le_maxEntryNorm (glassoRemainder Ω (lift v)) e.val.1 e.val.2).trans hv_rem.2,
+          abs_apply_le_maxEntryNorm (C - Ω⁻¹) e.val.1 e.val.2, maxEntryNorm_nonneg (C - Ω⁻¹)]
     exact ⟨hGinv_swap rhs hrhs_sym, fun e ↦
       ((by simpa [Real.norm_eq_abs] using norm_le_pi_norm (F v) e : |F v e| ≤ ‖F v‖).trans
         ((norm_mulVec_le_maxRowL1Norm_mul G⁻¹ rhs).trans
@@ -1141,20 +1150,20 @@ private lemma glasso_brouwer_step {Ω C Z_S : Matrix V V ℝ} {kS kG α lam r : 
         ((continuous_const.matrix_mul hlift_c).matrix_mul continuous_const).continuousOn
     exact (continuous_const.matrix_mulVec continuous_id).comp_continuousOn <|
       continuousOn_pi.mpr fun e ↦
-        ((((continuous_apply e.1.2).comp (continuous_apply e.1.1)).comp_continuousOn hrem_c).sub
+        ((((continuous_apply e.val.2).comp (continuous_apply e.val.1)).comp_continuousOn hrem_c).sub
           continuousOn_const).sub continuousOn_const
   obtain ⟨vStar, hvStar_K, hvStar_fix⟩ := TauCeti.brouwerFixedPoint_compactConvex_continuousOn
     hK_comp hK_conv ⟨0, fun _ ↦ rfl, fun _ ↦ by simpa using hr_pos.le⟩ hF_cont hF_maps
   let Δ := lift vStar
-  have hΔ_mem : ∀ e : glassoSupport Ω, Δ e.1.1 e.1.2 = vStar e := fun e ↦ by
-    dsimp [Δ, lift]; rw [dite_eq_left_of_eq_true (eq_true e.2)]
+  have hΔ_mem : ∀ e : glassoSupport Ω, Δ e.val.1 e.val.2 = vStar e := fun e ↦ by
+    dsimp [Δ, lift]; rw [dite_eq_left_of_eq_true (eq_true e.property)]
   refine ⟨Δ, hlift_sym vStar hvStar_K, hlift_supp vStar, hlift_norm vStar hvStar_K,
     (hlift_rem vStar hvStar_K).1, (hlift_rem vStar hvStar_K).2, fun i j hij ↦ ?_, fun e ↦ by
       rw [hΔ_mem e]; exact (congrFun hvStar_fix e).symm⟩
   have hmul := congrArg (G *ᵥ ·) hvStar_fix
   rw [mulVec_mulVec, mul_nonsing_inv _ hG_u, one_mulVec] at hmul
   have hact : (G *ᵥ vStar) ⟨(i, j), hij⟩ = (Ω⁻¹ * Δ * Ω⁻¹) i j := by
-    rw [show vStar = fun e' : glassoSupport Ω ↦ Δ e'.1.1 e'.1.2 from
+    rw [show vStar = fun e' : glassoSupport Ω ↦ Δ e'.val.1 e'.val.2 from
       funext fun e' ↦ (hΔ_mem e').symm]
     exact kroneckerHessianOnSupport_mulVec_of_support hΩsym (hlift_supp vStar) ⟨(i, j), hij⟩
   have h := hact.symm.trans (congrFun hmul ⟨(i, j), hij⟩).symm
@@ -1269,25 +1278,27 @@ theorem glasso_primal_dual_witness [Nonempty V] {Ω C : Matrix V V ℝ} {kS kG �
         simp only [Z, of_apply, hmem, ↓reduceIte, abs_div, abs_of_pos hlam, div_le_one hlam]
         let G := kroneckerHessianOnSupport Ω
         let rhs : glassoSupport Ω → ℝ := fun e ↦
-          glassoRemainder Ω Δ e.1.1 e.1.2 - (C - Ω⁻¹) e.1.1 e.1.2 - lam * Z_S e.1.1 e.1.2
+          glassoRemainder Ω Δ e.val.1 e.val.2 - (C - Ω⁻¹) e.val.1 e.val.2 -
+              lam * Z_S e.val.1 e.val.2
         have hcross : (Ω⁻¹ * Δ * Ω⁻¹) i j = ∑ e' : glassoSupport Ω,
-            (∑ e'' : glassoSupport Ω, (Ω⁻¹ i e''.1.1 * Ω⁻¹ j e''.1.2) * G⁻¹ e'' e') * rhs e' := by
+            (∑ e'' : glassoSupport Ω,
+                (Ω⁻¹ i e''.val.1 * Ω⁻¹ j e''.val.2) * G⁻¹ e'' e') * rhs e' := by
           rw [← sum_kronecker_support_eq_sandwich hΩsym hΔ_supp i j]
           simp_rw [fun e'' ↦ (by simpa [G, mulVec, dotProduct, rhs] using hΔ_fix e'' :
-            Δ e''.1.1 e''.1.2 = ∑ e' : glassoSupport Ω, G⁻¹ e'' e' * rhs e'), Finset.mul_sum]
+            Δ e''.val.1 e''.val.2 = ∑ e' : glassoSupport Ω, G⁻¹ e'' e' * rhs e'), Finset.mul_sum]
           rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ by
             rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
         have hcross_bd : |(Ω⁻¹ * Δ * Ω⁻¹) i j| ≤ (1 - α) * ((α / 4) * lam + lam) := by
           rw [hcross]
           have hrhs_le : ∀ e' : glassoSupport Ω, |rhs e'| ≤ (α / 4) * lam + lam := fun e' ↦ by
-            have h3 : |lam * Z_S e'.1.1 e'.1.2| ≤ lam := by
+            have h3 : |lam * Z_S e'.val.1 e'.val.2| ≤ lam := by
               rw [abs_mul, abs_of_pos hlam]
               exact (mul_le_mul_of_nonneg_left (hZS_sub.norm_apply_le_one _ _) hlam.le).trans_eq
                 (mul_one lam)
-            linarith [abs_sub_sub_le (glassoRemainder Ω Δ e'.1.1 e'.1.2)
-                ((C - Ω⁻¹) e'.1.1 e'.1.2) (lam * Z_S e'.1.1 e'.1.2),
-              (abs_apply_le_maxEntryNorm (glassoRemainder Ω Δ) e'.1.1 e'.1.2).trans hΔ_rem,
-              (abs_apply_le_maxEntryNorm (C - Ω⁻¹) e'.1.1 e'.1.2).trans herr]
+            linarith [abs_sub_sub_le (glassoRemainder Ω Δ e'.val.1 e'.val.2)
+                ((C - Ω⁻¹) e'.val.1 e'.val.2) (lam * Z_S e'.val.1 e'.val.2),
+              (abs_apply_le_maxEntryNorm (glassoRemainder Ω Δ) e'.val.1 e'.val.2).trans hΔ_rem,
+              (abs_apply_le_maxEntryNorm (C - Ω⁻¹) e'.val.1 e'.val.2).trans herr]
           refine ((Finset.abs_sum_le_sum_abs _ _).trans <| Finset.sum_le_sum fun e' _ ↦
             (abs_mul _ _).le.trans (mul_le_mul_of_nonneg_left (hrhs_le e') (abs_nonneg _))).trans ?_
           rw [← Finset.sum_mul]
@@ -1334,10 +1345,10 @@ theorem isGlassoIncoherent_one_finTwo :
       fun h ↦ (mem_glassoSupport_iff _ _).mpr (Or.inl h)⟩
   have hG_one : kroneckerHessianOnSupport (1 : Matrix (Fin 2) (Fin 2) ℝ) = 1 := by
     ext e₁ e₂; rw [kroneckerHessianOnSupport_apply, inv_one]
-    have h1 := (hsupp e₁.1).mp e₁.2; have h2 := (hsupp e₂.1).mp e₂.2
+    have h1 := (hsupp e₁.val).mp e₁.property; have h2 := (hsupp e₂.val).mp e₂.property
     by_cases he : e₁ = e₂
     · subst he; simp [one_apply_eq]
-    · simp [one_apply_ne he, one_apply_ne (show e₁.1.1 ≠ e₂.1.1 from
+    · simp [one_apply_ne he, one_apply_ne (show e₁.val.1 ≠ e₂.val.1 from
         fun h ↦ he (Subtype.ext (Prod.ext h (by rw [← h1, ← h2, h]))))]
   refine ⟨PosDef.one, zero_lt_one, le_rfl,
     by rw [inv_one]; exact (maxRowL1Norm_le_iff _).mpr ⟨zero_le_one, fun i ↦ by
@@ -1349,8 +1360,8 @@ theorem isGlassoIncoherent_one_finTwo :
       have hne : e.1 ≠ e.2 := fun h ↦ he ((hsupp e).mpr h); rw [sub_self]
       refine le_of_eq (Finset.sum_eq_zero fun _ _ ↦ abs_eq_zero.mpr <|
         Finset.sum_eq_zero fun e'' _ ↦ ?_)
-      rw [inv_one, (hsupp e''.1).mp e''.2]; by_cases h1 : e.1 = e''.1.2
-      · simp [one_apply_ne (show e.2 ≠ e''.1.2 from fun h ↦ hne (h1.trans h.symm))]
+      rw [inv_one, (hsupp e''.val).mp e''.property]; by_cases h1 : e.1 = e''.val.2
+      · simp [one_apply_ne (show e.2 ≠ e''.val.2 from fun h ↦ hne (h1.trans h.symm))]
       · simp [one_apply_ne h1]⟩
 /-- Non-diagonal `3 × 3` block-chain precision matrix `diag([[2, 1/2], [1/2, 2]], 1)`. -/
 noncomputable def glassoChainBlockWitness : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -1387,7 +1398,7 @@ theorem isGlassoIncoherent_glassoChainBlockWitness :
   have hsupp : ∀ p : Fin 3 × Fin 3, p ∈ glassoSupport Ω ↔ (p.1 = 2 ↔ p.2 = 2) := fun ⟨i, j⟩ ↦ by
     rw [mem_glassoSupport_iff]; fin_cases i <;> fin_cases j <;> simp [Ω]
   let Ginv : Matrix (glassoSupport Ω) (glassoSupport Ω) ℝ :=
-    Matrix.of fun e₁ e₂ ↦ Ω e₁.1.1 e₂.1.1 * Ω e₁.1.2 e₂.1.2
+    Matrix.of fun e₁ e₂ ↦ Ω e₁.val.1 e₂.val.1 * Ω e₁.val.2 e₂.val.2
   have hSm0 : ∀ u v : Fin 3, (u = 2 ↔ v ≠ 2) → Sm u v = 0 := fun u v h ↦ by
     fin_cases u <;> fin_cases v <;> simp_all [Sm]
   have hcross0 : ∀ i j a b : Fin 3, (i = 2 ↔ j = 2) → (a = 2 ↔ b ≠ 2) →
@@ -1403,17 +1414,18 @@ theorem isGlassoIncoherent_glassoChainBlockWitness :
     rw [Matrix.mul_apply,
       show (∑ e : glassoSupport Ω, kroneckerHessianOnSupport Ω e₁ e * Ginv e e₂) =
         ∑ e : glassoSupport Ω,
-          (Ω⁻¹ e₁.1.1 e.1.1 * Ω⁻¹ e₁.1.2 e.1.2) * (Ω e.1.1 e₂.1.1 * Ω e.1.2 e₂.1.2) from rfl,
+          (Ω⁻¹ e₁.val.1 e.val.1 * Ω⁻¹ e₁.val.2 e.val.2) *
+              (Ω e.val.1 e₂.val.1 * Ω e.val.2 e₂.val.2) from rfl,
       sum_glassoSupport_eq_univ
         (fun p : Fin 3 × Fin 3 ↦
-          (Ω⁻¹ e₁.1.1 p.1 * Ω⁻¹ e₁.1.2 p.2) * (Ω p.1 e₂.1.1 * Ω p.2 e₂.1.2))
+          (Ω⁻¹ e₁.val.1 p.1 * Ω⁻¹ e₁.val.2 p.2) * (Ω p.1 e₂.val.1 * Ω p.2 e₂.val.2))
         fun ⟨a, b⟩ hab ↦ by
-          rw [hΩinv, hcross0 _ _ a b ((hsupp e₁.1).mp e₁.2) (by
+          rw [hΩinv, hcross0 _ _ a b ((hsupp e₁.val).mp e₁.property) (by
             have h := mt (hsupp (a, b)).mpr hab; by_cases ha : a = 2 <;> simp_all), zero_mul],
       Fintype.sum_prod_type]
     have hfac : (∑ a : Fin 3, ∑ b : Fin 3,
-          (Ω⁻¹ e₁.1.1 a * Ω⁻¹ e₁.1.2 b) * (Ω a e₂.1.1 * Ω b e₂.1.2)) =
-        (Ω⁻¹ * Ω) e₁.1.1 e₂.1.1 * (Ω⁻¹ * Ω) e₁.1.2 e₂.1.2 := by
+          (Ω⁻¹ e₁.val.1 a * Ω⁻¹ e₁.val.2 b) * (Ω a e₂.val.1 * Ω b e₂.val.2)) =
+        (Ω⁻¹ * Ω) e₁.val.1 e₂.val.1 * (Ω⁻¹ * Ω) e₁.val.2 e₂.val.2 := by
       rw [Matrix.mul_apply, Matrix.mul_apply, Finset.sum_mul]
       exact Finset.sum_congr rfl fun _ _ ↦ by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -1421,7 +1433,7 @@ theorem isGlassoIncoherent_glassoChainBlockWitness :
     by_cases he : e₁ = e₂
     · subst he; simp [one_apply_eq]
     · rw [one_apply_ne he]
-      rcases (show e₁.1.1 ≠ e₂.1.1 ∨ e₁.1.2 ≠ e₂.1.2 by
+      rcases (show e₁.val.1 ≠ e₂.val.1 ∨ e₁.val.2 ≠ e₂.val.2 by
         by_contra h; push Not at h; exact he (Subtype.ext (Prod.ext h.1 h.2))) with h | h <;>
         simp [one_apply_ne h]
   refine ⟨hΩ_pd, zero_lt_one, le_rfl,
@@ -1432,7 +1444,7 @@ theorem isGlassoIncoherent_glassoChainBlockWitness :
       calc ∑ e' : glassoSupport Ω, ‖Ginv ⟨(i, j), ‹_›⟩ e'‖
           ≤ ∑ p : Fin 3 × Fin 3, |Ω i p.1 * Ω j p.2| := by
             rw [show (∑ e' : glassoSupport Ω, ‖Ginv ⟨(i, j), ‹_›⟩ e'‖) =
-                ∑ e' : glassoSupport Ω, |Ω i e'.1.1 * Ω j e'.1.2| from rfl,
+                ∑ e' : glassoSupport Ω, |Ω i e'.val.1 * Ω j e'.val.2| from rfl,
               Finset.sum_coe_sort (glassoSupport Ω) (fun p : Fin 3 × Fin 3 ↦ |Ω i p.1 * Ω j p.2|)]
             exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ abs_nonneg _
         _ = (∑ a : Fin 3, |Ω i a|) * (∑ b : Fin 3, |Ω j b|) := by

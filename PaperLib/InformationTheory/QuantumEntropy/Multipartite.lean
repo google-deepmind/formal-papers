@@ -28,6 +28,12 @@ Finite-dimensional multipartite matrix calculus on `∀ j : ι, α j` over rings
 * `Matrix.SupportIdx`, `Matrix.supportIsometry`, `Matrix.supportState`, `Matrix.piIsometry`,
   `Matrix.support_localization_of_marginals`, `Matrix.exists_multipartite_witnesses`: kernel-support
   compression, multipartite support localization, and `Fin 2 → Fin 2` witnesses.
+
+## References
+
+* Michał Białończyk, Fernando Javier Gómez-Ruiz, Adolfo del Campo, *Uhlmann Fidelity and
+  Fidelity Susceptibility for Integrable Spin Chains at Finite Temperature: Exact Results*,
+  arXiv:2105.05055 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +58,7 @@ theorem piSplitRight_def (i : ι) (α : ι → Type*) :
     piSplitRight i α = (Equiv.piSplitAt i α).trans (Equiv.prodComm _ _) := by rfl
 
 @[simp, grind =] theorem piSplitRight_apply_fst (i : ι) (σ : ∀ j, α j) :
-    (piSplitRight i α σ).1 = fun j : {j : ι // j ≠ i} ↦ σ j.1 := by rfl
+    (piSplitRight i α σ).1 = fun j : {j : ι // j ≠ i} ↦ σ j.val := by rfl
 
 @[simp, grind =] theorem piSplitRight_apply_snd (i : ι) (σ : ∀ j, α j) :
     (piSplitRight i α σ).2 = σ i := by rfl
@@ -251,7 +257,7 @@ theorem subsystemLift_def [MulZeroOneClass R] (i : ι) (A : Matrix (α i) (α i)
 @[simp, grind =] theorem subsystemLift_apply [MulZeroOneClass R] (i : ι)
     (A : Matrix (α i) (α i) R) (σ τ : ∀ j, α j) :
     subsystemLift i A σ τ = if ∀ j, j ≠ i → σ j = τ j then A (σ i) (τ i) else 0 := by
-  have hfun : ((fun j : {j : ι // j ≠ i} ↦ σ j.1) = (fun j : {j : ι // j ≠ i} ↦ τ j.1)) ↔
+  have hfun : ((fun j : {j : ι // j ≠ i} ↦ σ j.val) = (fun j : {j : ι // j ≠ i} ↦ τ j.val)) ↔
       ∀ j, j ≠ i → σ j = τ j := by
     simp [funext_iff]
   simp [subsystemLift_def, Matrix.one_apply, hfun]
@@ -531,23 +537,23 @@ theorem trace_piKronecker [DecidableEq ι] [CommSemiring R] [∀ i, Fintype (α 
 theorem sitePerm_piKronecker [DecidableEq ι] [CommMonoid R] (i : ι)
     (M : ∀ j, Matrix (α j) (α j) R) :
     sitePerm i (piKronecker M) =
-      piKronecker (fun j : {j : ι // j ≠ i} ↦ M j.1) ⊗ₖ M i := by
+      piKronecker (fun j : {j : ι // j ≠ i} ↦ M j.val) ⊗ₖ M i := by
   ext ⟨τ₁, a₁⟩ ⟨τ₂, a₂⟩
   simp only [sitePerm_apply, piKronecker_apply, kronecker_apply]
   rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, piSplitRight_symm_apply_self,
     piSplitRight_symm_apply_self, mul_comm]; congr 1
   exact Finset.prod_congr rfl fun j _ ↦ by
-    rw [piSplitRight_symm_apply_ne j.2, piSplitRight_symm_apply_ne j.2]
+    rw [piSplitRight_symm_apply_ne j.property, piSplitRight_symm_apply_ne j.property]
 
 theorem marginal_piKronecker [DecidableEq ι] [CommSemiring R] [∀ j, Fintype (α j)] (i : ι)
     (M : ∀ j, Matrix (α j) (α j) R) :
-    marginal i (piKronecker M) = (∏ j : {j : ι // j ≠ i}, (M j.1).trace) • M i := by
+    marginal i (piKronecker M) = (∏ j : {j : ι // j ≠ i}, (M j.val).trace) • M i := by
   rw [marginal_def, sitePerm_piKronecker, partialTraceLeft_kronecker, trace_piKronecker]
 
 theorem marginal_piKronecker_of_trace_one [DecidableEq ι] [CommSemiring R] [∀ j, Fintype (α j)]
     {i : ι} (M : ∀ j, Matrix (α j) (α j) R) (htr : ∀ j, j ≠ i → (M j).trace = 1) :
     marginal i (piKronecker M) = M i := by
-  rw [marginal_piKronecker, Finset.prod_eq_one (fun j _ ↦ htr j.1 j.2), one_smul]
+  rw [marginal_piKronecker, Finset.prod_eq_one (fun j _ ↦ htr j.val j.property), one_smul]
 
 theorem IsHermitian.piKronecker [CommMonoid R] [StarMul R] {M : ∀ i, Matrix (α i) (α i) R}
     (hM : ∀ i, (M i).IsHermitian) : (piKronecker M).IsHermitian := by
@@ -566,7 +572,7 @@ theorem PosSemidef.piKronecker {𝕜 : Type*} [RCLike 𝕜] [∀ j, Finite (α j
   | succ n ih =>
     obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
     rw [← posSemidef_sitePerm_iff i₀, sitePerm_piKronecker]
-    exact (ih (fun j ↦ hM j.1) (by rw [Fintype.card_subtype_compl, hn]; simp)).kronecker (hM i₀)
+    exact (ih (fun j ↦ hM j.val) (by rw [Fintype.card_subtype_compl, hn]; simp)).kronecker (hM i₀)
 
 theorem PosDef.piKronecker {𝕜 : Type*} [RCLike 𝕜] [∀ j, Finite (α j)]
     {M : ∀ i, Matrix (α i) (α i) 𝕜} (hM : ∀ i, (M i).PosDef) : (piKronecker M).PosDef := by
@@ -576,7 +582,7 @@ theorem PosDef.piKronecker {𝕜 : Type*} [RCLike 𝕜] [∀ j, Finite (α j)]
   | succ n ih =>
     obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
     rw [← posDef_sitePerm_iff i₀, sitePerm_piKronecker]
-    exact (ih (fun j ↦ hM j.1) (by rw [Fintype.card_subtype_compl, hn]; simp)).kronecker (hM i₀)
+    exact (ih (fun j ↦ hM j.val) (by rw [Fintype.card_subtype_compl, hn]; simp)).kronecker (hM i₀)
 end PiKronecker
 
 section MultiKroneckerSum
@@ -632,7 +638,7 @@ private lemma sitePerm_subsystemLift_of_ne [MulZeroOneClass R] {i k : ι} (hk : 
     have hiff : (∀ j, j ≠ k → (piSplitRight i α).symm (τ₁, a₁) j =
           (piSplitRight i α).symm (τ₂, a₁) j) ↔
         ∀ j : {j : ι // j ≠ i}, j ≠ ⟨k, hk⟩ → τ₁ j = τ₂ j :=
-      ⟨fun h j hjk ↦ by simpa [j.2] using h j.1 (fun heq ↦ hjk (Subtype.ext heq)),
+      ⟨fun h j hjk ↦ by simpa [j.property] using h j.val (fun heq ↦ hjk (Subtype.ext heq)),
        fun h j hjk ↦ if hji : j = i then by subst hji; simp else by
          simpa [hji] using h ⟨j, hji⟩ (fun heq ↦ hjk (congrArg Subtype.val heq))⟩
     by_cases hcond : ∀ j : {j : ι // j ≠ i}, j ≠ ⟨k, hk⟩ → τ₁ j = τ₂ j
@@ -646,28 +652,28 @@ private lemma sitePerm_subsystemLift_of_ne [MulZeroOneClass R] {i k : ι} (hk : 
 `multiKroneckerSum (fun j : {j : ι // j ≠ i} ↦ U j.1)` and `U i`. -/
 theorem sitePerm_multiKroneckerSum [Semiring R] (i : ι) (U : ∀ j, Matrix (α j) (α j) R) :
     sitePerm i (multiKroneckerSum U) =
-      kroneckerSum (multiKroneckerSum (fun j : {j : ι // j ≠ i} ↦ U j.1)) (U i) := by
+      kroneckerSum (multiKroneckerSum (fun j : {j : ι // j ≠ i} ↦ U j.val)) (U i) := by
   rw [multiKroneckerSum_def, kroneckerSum_def, multiKroneckerSum_def,
     show sitePerm i (∑ k, subsystemLift k (U k)) =
       ∑ k, sitePerm i (subsystemLift k (U k)) by ext p q; simp [Matrix.sum_apply],
     ← Finset.add_sum_erase _ _ (Finset.mem_univ i), sitePerm_subsystemLift_self, add_comm,
-    show (∑ j : {j : ι // j ≠ i}, subsystemLift j (U j.1)) ⊗ₖ
+    show (∑ j : {j : ι // j ≠ i}, subsystemLift j (U j.val)) ⊗ₖ
         (1 : Matrix (α i) (α i) R) =
-      ∑ j : {j : ι // j ≠ i}, subsystemLift j (U j.1) ⊗ₖ (1 : Matrix (α i) (α i) R) by
+      ∑ j : {j : ι // j ≠ i}, subsystemLift j (U j.val) ⊗ₖ (1 : Matrix (α i) (α i) R) by
       ext p q; simp [Matrix.sum_apply, Finset.sum_mul]]
-  congr 1; exact (Finset.sum_bij (fun j _ ↦ j.1)
-    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+  congr 1; exact (Finset.sum_bij (fun j _ ↦ j.val)
+    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, Finset.ne_of_mem_erase hk⟩, Finset.mem_univ _, rfl⟩)
-    fun j _ ↦ (sitePerm_subsystemLift_of_ne j.2 (U j.1)).symm).symm
+    fun j _ ↦ (sitePerm_subsystemLift_of_ne j.property (U j.val)).symm).symm
 
 /-- Site-isolation formula for `multiKroneckerSum` with site `i` updated to `V`. -/
 theorem sitePerm_multiKroneckerSum_update [Semiring R] (U : ∀ j, Matrix (α j) (α j) R)
     (i : ι) (V : Matrix (α i) (α i) R) :
     sitePerm i (multiKroneckerSum (Function.update U i V)) =
-      kroneckerSum (multiKroneckerSum (fun j : {j : ι // j ≠ i} ↦ U j.1)) V := by
+      kroneckerSum (multiKroneckerSum (fun j : {j : ι // j ≠ i} ↦ U j.val)) V := by
   rw [sitePerm_multiKroneckerSum]; simp only [Function.update_self]
-  congr 2; ext j; simp [Function.update_of_ne j.2]
+  congr 2; ext j; simp [Function.update_of_ne j.property]
 
 /-- Adding scalar multiples `c i • 1` with `∑ i, c i = 0` leaves `multiKroneckerSum`
 unchanged. -/
@@ -796,16 +802,16 @@ abbrev SupportIdx {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) : Type _ :=
 
 /-- Isometric embedding from the support eigenbasis `SupportIdx hγ` into `n`. -/
 def supportIsometry {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) : Matrix n (SupportIdx hγ) 𝕜 :=
-  of fun a k ↦ (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.1
+  of fun a k ↦ (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.val
 
 /-- Definitional expansion of `Matrix.supportIsometry`. -/
 theorem supportIsometry_def {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
     supportIsometry hγ =
-      of fun a k ↦ (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.1 := by rfl
+      of fun a k ↦ (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.val := by rfl
 
 @[simp, grind =] theorem supportIsometry_apply {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) (a : n)
     (k : SupportIdx hγ) :
-    supportIsometry hγ a k = (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.1 := by rfl
+    supportIsometry hγ a k = (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.val := by rfl
 
 /-- Compression `(supportIsometry hγ)ᴴ * γ * supportIsometry hγ` of a positive semidefinite
 matrix `γ` onto its support subspace `SupportIdx hγ`. -/
@@ -820,22 +826,22 @@ theorem supportState_def {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
 @[simp] theorem conjTranspose_mul_supportIsometry {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
     (supportIsometry hγ)ᴴ * supportIsometry hγ = 1 := by
   ext k₁ k₂; simpa [Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff] using
-    congr_fun₂ (Unitary.coe_star_mul_self hγ.isHermitian.eigenvectorUnitary) k₁.1 k₂.1
+    congr_fun₂ (Unitary.coe_star_mul_self hγ.isHermitian.eigenvectorUnitary) k₁.val k₂.val
 
 theorem supportState_eq_diagonal {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
-    supportState hγ = diagonal fun k ↦ (hγ.isHermitian.eigenvalues k.1 : 𝕜) := by
+    supportState hγ = diagonal fun k ↦ (hγ.isHermitian.eigenvalues k.val : 𝕜) := by
   have hdiag := hγ.isHermitian.conjStarAlgAut_star_eigenvectorUnitary
   rw [Unitary.conjStarAlgAut_star_apply] at hdiag; ext k₁ k₂
-  have h1 := congr_fun₂ hdiag k₁.1 k₂.1
+  have h1 := congr_fun₂ hdiag k₁.val k₂.val
   change ((star (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) * γ) *
-    (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)) k₁.1 k₂.1 = _ at h1
+    (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)) k₁.val k₂.val = _ at h1
   simp_rw [Matrix.mul_apply] at h1; simp_rw [supportState_def, Matrix.mul_apply]
   simpa [conjTranspose_apply, supportIsometry_apply, diagonal_apply, Function.comp_apply,
     Subtype.ext_iff] using h1
 
 theorem posDef_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
     (supportState hγ).PosDef := by
-  rw [supportState_eq_diagonal, posDef_diagonal_iff]; exact fun k ↦ RCLike.ofReal_pos.mpr k.2
+  rw [supportState_eq_diagonal, posDef_diagonal_iff]; exact fun k ↦ RCLike.ofReal_pos.mpr k.property
 
 @[simp] theorem supportIsometry_conj_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
     supportIsometry hγ * supportState hγ * (supportIsometry hγ)ᴴ = γ := by
@@ -844,7 +850,7 @@ theorem posDef_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
     ← Fintype.sum_subtype_add_sum_subtype (fun k : n ↦ 0 < hγ.isHermitian.eigenvalues k)]
   simp only [mul_diagonal, supportIsometry_apply, conjTranspose_apply]
   rw [Finset.sum_eq_zero fun (k : {k : n // ¬ 0 < hγ.isHermitian.eigenvalues k}) _ ↦ by
-    simp [le_antisymm (not_lt.mp k.2) (hγ.eigenvalues_nonneg k.1)], add_zero]
+    simp [le_antisymm (not_lt.mp k.property) (hγ.eigenvalues_nonneg k.val)], add_zero]
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 @[simp] theorem trace_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
@@ -923,12 +929,12 @@ private lemma piIsometry_split [DecidableEq ι] {R : Type*} [CommMonoid R] {β :
     (i : ι) (W : ∀ j, Matrix (α j) (β j) R) (τ : ∀ j : {j : ι // j ≠ i}, α j) (a : α i)
     (ν : ∀ j : {j : ι // j ≠ i}, β j) (c : β i) :
     piIsometry W ((piSplitRight i α).symm (τ, a)) ((piSplitRight i β).symm (ν, c)) =
-      W i a c * piIsometry (fun j : {j : ι // j ≠ i} ↦ W j.1) τ ν := by
+      W i a c * piIsometry (fun j : {j : ι // j ≠ i} ↦ W j.val) τ ν := by
   simp only [piIsometry_apply]
   rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, piSplitRight_symm_apply_self,
     piSplitRight_symm_apply_self]; congr 1
   exact Finset.prod_congr rfl fun j _ ↦ by
-    rw [piSplitRight_symm_apply_ne j.2, piSplitRight_symm_apply_ne j.2]
+    rw [piSplitRight_symm_apply_ne j.property, piSplitRight_symm_apply_ne j.property]
 
 /-- Marginal intertwining for tensor isometries: if each `W j` is an isometry
 (`(W j)ᴴ * W j = 1`), then
@@ -938,9 +944,9 @@ theorem marginal_piIsometry_conj [DecidableEq ι] [∀ j, Fintype (α j)] {R : T
     [∀ j, DecidableEq (β j)] (W : ∀ i, Matrix (α i) (β i) R)
     (hW : ∀ j, (W j)ᴴ * W j = 1) (i : ι) (G : Matrix (∀ j, β j) (∀ j, β j) R) :
     marginal i (piIsometry W * G * (piIsometry W)ᴴ) = W i * marginal i G * (W i)ᴴ := by
-  let Wne : ∀ j : {j : ι // j ≠ i}, Matrix (α j.1) (β j.1) R := fun j ↦ W j.1
+  let Wne : ∀ j : {j : ι // j ≠ i}, Matrix (α j.val) (β j.val) R := fun j ↦ W j.val
   have hiso : (piIsometry Wne)ᴴ * piIsometry Wne = 1 :=
-    conjTranspose_mul_piIsometry_of_isometry Wne fun j ↦ hW j.1
+    conjTranspose_mul_piIsometry_of_isometry Wne fun j ↦ hW j.val
   ext a b; simp only [marginal_apply, Matrix.mul_apply, piIsometry_conjTranspose,
     conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
   let f (p₁ p₂ : (∀ j : {j : ι // j ≠ i}, β j) × β i) : R :=
@@ -991,7 +997,8 @@ private lemma subsystemLift_eq_piKronecker_update [DecidableEq ι] [∀ j, Decid
       piKronecker (Function.update (fun j ↦ (1 : Matrix (α j) (α j) R)) i A) := by
   ext σ τ; rw [subsystemLift_apply, piKronecker_apply, Fintype.prod_eq_mul_prod_subtype_ne _ i,
     Function.update_self]; split_ifs with h
-  · rw [Finset.prod_eq_one fun j _ ↦ by simp [Function.update_of_ne j.2, h j.1 j.2], mul_one]
+  · rw [Finset.prod_eq_one fun j _ ↦ by simp [Function.update_of_ne j.property, h j.val
+      j.property], mul_one]
   · push Not at h; obtain ⟨j, hj, hne⟩ := h
     rw [Finset.prod_eq_zero (Finset.mem_univ (⟨j, hj⟩ : {k : ι // k ≠ i}))
       (by simp [Function.update_of_ne hj, hne]), mul_zero]
@@ -1071,16 +1078,16 @@ private lemma card_supportIdx_eq_one_of_sq_eq_self_trace_one {n 𝕜 : Type*} [F
       (fun k : n ↦ 0 < hγ.isHermitian.eigenvalues k) hγ.isHermitian.eigenvalues
     rw [← hpart]
     have hzero : ∑ k : {k : n // ¬ 0 < hγ.isHermitian.eigenvalues k},
-        hγ.isHermitian.eigenvalues k.1 = 0 :=
+        hγ.isHermitian.eigenvalues k.val = 0 :=
       Finset.sum_eq_zero fun k _ ↦
-        le_antisymm (not_lt.mp k.2) (hγ.eigenvalues_nonneg k.1)
+        le_antisymm (not_lt.mp k.property) (hγ.eigenvalues_nonneg k.val)
     rw [hzero, add_zero]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hx := heig_sq k.1
-    have hmul0 : hγ.isHermitian.eigenvalues k.1 * (hγ.isHermitian.eigenvalues k.1 - 1) = 0 := by
+    have hx := heig_sq k.val
+    have hmul0 : hγ.isHermitian.eigenvalues k.val * (hγ.isHermitian.eigenvalues k.val - 1) = 0 := by
       linarith
     rcases mul_eq_zero.mp hmul0 with h0 | h1
-    · exact absurd h0 (ne_of_gt k.2)
+    · exact absurd h0 (ne_of_gt k.property)
     · exact (sub_eq_zero.mp h1).symm
   have htr1 : ∑ k : n, hγ.isHermitian.eigenvalues k = 1 := by
     have := congrArg RCLike.re htr

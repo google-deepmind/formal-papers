@@ -81,6 +81,11 @@ exponent $\wp(X)$, and the Doust–Weston $p$-negative type gap:
   `Metric.pNegativeTypeGap_one_collinear_three`,
   `Metric.pNegativeTypeGap_two_collinear_three`,
   `Metric.isLeast_sanchez_collinear_three`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Beyond trees: the metric geometry of subsets of weighted Hamming
+  cubes*, arXiv:2404.06684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ private lemma hasGeneralizedRoundness_of_isPNegativeType {X : Type*} [PseudoMetr
   have hle : ⟪pDistLin p s ((∑ i, basisVec (a' i)) - ∑ j, basisVec (b' j)),
       (∑ i, basisVec (a' i)) - ∑ j, basisVec (b' j)⟫_ℝ ≤ 0 :=
     isPNegativeType_iff.mp h s _ hmem
-  have hdist : ∀ u v : s, distPow p u v = distPow p u.1 v.1 := fun u v ↦ by
+  have hdist : ∀ u v : s, distPow p u v = distPow p u.val v.val := fun u v ↦ by
     simp only [distPow_def, Subtype.dist_eq]
   simp_rw [hdist] at hquad
   rw [hquad] at hle
@@ -398,7 +403,7 @@ private lemma isPNegativeType_of_hasGeneralizedRoundness {X : Type*} [PseudoMetr
   · classical
     obtain ⟨z₀⟩ := hne_s
     have : Nonempty s := ⟨z₀⟩
-    have hgr_s : HasGeneralizedRoundness p s := isometry_subtype_coe.hasGeneralizedRoundness hgr
+    have hgr_s : HasGeneralizedRoundness p s := isometry_subtypeVal.hasGeneralizedRoundness hgr
     have hcont : Continuous (fun η : EuclideanSpace ℝ s ↦ ⟪pDistLin p s η, η⟫_ℝ) :=
       (continuous_pDistQuad s).comp (Continuous.prodMk_right p)
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
@@ -1195,7 +1200,7 @@ theorem pNegativeTypeGap_two_collinear_three (instF : Fintype ({0, 1, 2} : Set �
   let e := equivFinThreeCollinear
   have : Nontrivial ({0, 1, 2} : Set ℝ) := ⟨⟨e 0, e 1, e.injective.ne (by decide)⟩⟩
   have hp2 : IsPNegativeType 2 ({0, 1, 2} : Set ℝ) :=
-    isometry_subtype_coe.isPNegativeType (isPNegativeType_two_of_innerProductSpace ℝ)
+    isometry_subtypeVal.isPNegativeType (isPNegativeType_two_of_innerProductSpace ℝ)
   have hne_top : supremalPNegativeType ({0, 1, 2} : Set ℝ) ≠ ⊤ := by
     rw [supremalPNegativeType_collinear_three]; simp
   have hnot_strict : ¬ IsStrictPNegativeType 2 ({0, 1, 2} : Set ℝ) := by

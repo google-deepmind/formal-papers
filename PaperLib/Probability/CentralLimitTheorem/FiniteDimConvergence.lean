@@ -79,6 +79,12 @@ Lean axioms:
   `ProbabilityTheory.integral_mul_whiteNoise`, `ProbabilityTheory.covariance_whiteNoise`,
   `ProbabilityTheory.exists_tendstoInFiniteDimDist_witness`,
   `ProbabilityTheory.exists_whiteNoise_unit_witness`: canonical white noise and witnesses.
+
+## References
+
+* Amin Radbord, Italo Atzeni, Antti Tölli, *Enhanced Uplink Data Detection for Massive MIMO with
+  1-Bit ADCs: Analysis and Joint Detection*, arXiv:2312.04183 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -439,8 +445,8 @@ theorem tendstoInFiniteDimDist_const_of_isCenteredGaussianProcess_cov_eq
     aemeasurable_pi_iff.mpr fun j ↦ hZ.isGaussianProcess.aemeasurable (p j), ?_⟩
   have hmap := map_fin_eq_of_isCenteredGaussianProcess_cov_eq hX hZ hcov p
   have hprob :
-      (⟨P.map (fun ω j ↦ X (p j) ω), inferInstance⟩ : ProbabilityMeasure (Fin k → ℝ)) =
-        ⟨P'.map (fun ω j ↦ Z (p j) ω), inferInstance⟩ := Subtype.ext hmap
+      (P.map (fun ω j ↦ X (p j) ω)).toProbabilityMeasure =
+        (P'.map (fun ω j ↦ Z (p j) ω)).toProbabilityMeasure := Subtype.ext hmap
   change Tendsto (β := ProbabilityMeasure (Fin k → ℝ)) _ l _
   simp_rw [hprob]
   exact tendsto_const_nhds

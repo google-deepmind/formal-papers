@@ -31,6 +31,11 @@ $\mathcal{V} = \{[0, 2/3),\, (1/3, 1]\}$ on $[0, 1]^m$.
 - `Topology.cubeBinaryCover`, `Topology.coverMinOrder_finsetCoverPow_cubeBinaryCover`: essential
   open cover $\mathcal{V} = \{[0, 2/3),\, (1/3, 1]\}$ of $[0, 1]$ and exact reduced cover order
   $D(\mathcal{V}^m) = m$.
+
+## References
+
+* Xianqiang Li, Zhuowei Liu, *A Hard-Core Subshift Whose Sofic Mean Dimension Depends on the
+  Sofic Approximation*, arXiv:2607.21398 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,11 +123,11 @@ theorem mem_finsetCoverPowRestrict_iff {𝒰 : Finset (Set X)} {d : ℕ} {Y : Se
 theorem mem_finsetCoverPowRestrict_iff_pi {𝒰 : Finset (Set X)} {d : ℕ} {Y : Set (Fin d → X)}
     {V : Set Y} :
     V ∈ finsetCoverPowRestrict 𝒰 Y ↔
-      ∃ f : Fin d → Set X, (∀ k, f k ∈ 𝒰) ∧ {y : Y | ∀ k : Fin d, y.1 k ∈ f k} = V := by
+      ∃ f : Fin d → Set X, (∀ k, f k ∈ 𝒰) ∧ {y : Y | ∀ k : Fin d, y.val k ∈ f k} = V := by
   rw [mem_finsetCoverPowRestrict_iff]
   refine exists_congr fun f ↦ and_congr_right fun _ ↦ ?_
   have heq : (Subtype.val ⁻¹' ⋂ k : Fin d, (fun φ : Fin d → X ↦ φ k) ⁻¹' f k) =
-      {y : Y | ∀ k : Fin d, y.1 k ∈ f k} := by
+      {y : Y | ∀ k : Fin d, y.val k ∈ f k} := by
     ext y; simp
   rw [heq]
 
@@ -130,7 +135,7 @@ theorem isOpen_mem_finsetCoverPowRestrict [TopologicalSpace X] {𝒰 : Finset (S
     (h𝒰 : ∀ U ∈ 𝒰, IsOpen U) {d : ℕ} {Y : Set (Fin d → X)} {V : Set Y}
     (hV : V ∈ finsetCoverPowRestrict 𝒰 Y) : IsOpen V := by
   rw [finsetCoverPowRestrict_def] at hV
-  exact Topology.isOpen_mem_finsetCoverPreimage continuous_subtype_val
+  exact Topology.isOpen_mem_finsetCoverPreimage continuous_subtypeVal
     (fun _ hW ↦ isOpen_mem_finsetCoverPow h𝒰 hW) hV
 
 theorem iUnion_finsetCoverPowRestrict_eq_univ {𝒰 : Finset (Set X)}
@@ -215,7 +220,7 @@ theorem coverMinOrderWithBot_le_widimWithBot_of_lebesgue {X : Type*} [Topologica
     {ε : ℝ} (_hε : 0 < ε) (hleb : ∀ x : X, ∃ U ∈ 𝒰, ∀ y : X, ρ y x < ε → y ∈ U)
     {d : ℕ} {Y : Set (Fin d → X)} (hY : IsCompact Y) :
     coverMinOrderWithBot (finsetCoverPowRestrict 𝒰 Y) ≤
-      widimWithBot (fun a b : Y ↦ prodDistInfty ρ a.1 b.1) ε := by
+      widimWithBot (fun a b : Y ↦ prodDistInfty ρ a.val b.val) ε := by
   rcases isEmpty_or_nonempty Y with _ | _
   · simp
   · rw [coverMinOrderWithBot_eq_coe, widimWithBot_eq_coe, WithBot.coe_le_coe]
@@ -243,14 +248,14 @@ theorem coverMinOrderWithBot_le_widimWithBot_of_lebesgue {X : Type*} [Topologica
           refine Topology.IsCoverCompatible.of_fiber_preimage hf.continuous
             (fun _ hV ↦ isOpen_mem_finsetCoverPowRestrict h𝒰_open hV) ?_
           rintro p ⟨y₀, rfl⟩
-          choose U hU_mem hU_sub using fun j : Fin d ↦ hleb (y₀.1 j)
+          choose U hU_mem hU_sub using fun j : Fin d ↦ hleb (y₀.val j)
           refine ⟨Subtype.val ⁻¹' ⋂ j : Fin d, (fun φ : Fin d → X ↦ φ j) ⁻¹' U j,
             mem_finsetCoverPowRestrict_iff.mpr ⟨U, hU_mem, rfl⟩, fun y hy ↦ ?_⟩
-          have hdist : prodDistInfty ρ y.1 y₀.1 < ε := hf.lt_of_eq hy
+          have hdist : prodDistInfty ρ y.val y₀.val < ε := hf.lt_of_eq hy
           rw [prodDistInfty_lt_iff hd] at hdist
           simp only [Set.mem_preimage, Set.mem_iInter]
           intro j
-          exact hU_sub j (y.1 j) (hdist j)
+          exact hU_sub j (y.val j) (hdist j)
         have hle_k := Topology.coverMinOrder_le_of_isCoverCompatible hP_dim hf_compat
         exact Nat.cast_le.mpr hle_k
 
@@ -263,14 +268,14 @@ theorem widimWithBot_le_coverMinOrderWithBot_of_diam_lt {X : Type*} [Topological
     (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U) (h𝒰_cov : (⋃ U ∈ 𝒰, U) = Set.univ)
     {ε : ℝ} (hε : 0 < ε) (hdiam : ∀ U ∈ 𝒰, ∀ x ∈ U, ∀ y ∈ U, ρ x y < ε)
     {d : ℕ} {Y : Set (Fin d → X)} (hY : IsCompact Y) :
-    widimWithBot (fun a b : Y ↦ prodDistInfty ρ a.1 b.1) ε ≤
+    widimWithBot (fun a b : Y ↦ prodDistInfty ρ a.val b.val) ε ≤
       coverMinOrderWithBot (finsetCoverPowRestrict 𝒰 Y) := by
   rcases isEmpty_or_nonempty Y with _ | _
   · simp
   · rw [widimWithBot_eq_coe, coverMinOrderWithBot_eq_coe, WithBot.coe_le_coe]
     have : CompactSpace Y := isCompact_iff_compactSpace.mp hY
     rcases Nat.eq_zero_or_pos d with rfl | hd
-    · have h0 : widimWith (fun a b : Y ↦ prodDistInfty ρ a.1 b.1) ε ≤ (0 : ℕ∞) := by
+    · have h0 : widimWith (fun a b : Y ↦ prodDistInfty ρ a.val b.val) ε ≤ (0 : ℕ∞) := by
         rw [widimWith_def]
         exact sInf_le ⟨PUnit, inferInstance, inferInstance, inferInstance, inferInstance,
           fun _ ↦ PUnit.unit, ⟨continuous_const, fun _ _ _ ↦ by simpa using hε⟩,
@@ -284,34 +289,34 @@ theorem widimWithBot_le_coverMinOrderWithBot_of_diam_lt {X : Type*} [Topological
       obtain ⟨𝒱, h𝒱_open, h𝒱_cov, h𝒱_ref, h𝒱_ord⟩ :=
         (Topology.coverMinOrder_le_iff hres_open hres_cov (n := k)).mp le_rfl
       let eqv := 𝒱.equivFin
-      let V : Fin 𝒱.card → Set Y := fun j ↦ (eqv.symm j).1
-      have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱_open _ (eqv.symm j).2
+      let V : Fin 𝒱.card → Set Y := fun j ↦ (eqv.symm j).val
+      have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱_open _ (eqv.symm j).property
       have hVc : (⋃ j, V j) = Set.univ := Set.eq_univ_of_forall fun y ↦ by
         obtain ⟨W, hW, hyW⟩ := Set.mem_iUnion₂.mp (h𝒱_cov ▸ Set.mem_univ y)
         exact Set.mem_iUnion.mpr ⟨eqv ⟨W, hW⟩, by simpa [V] using hyW⟩
       have hVmult : ∀ y : Y, {j : Fin 𝒱.card | y ∈ V j}.ncard ≤ k + 1 := fun y ↦ by
-        have hinj : Function.Injective fun j : Fin 𝒱.card ↦ (eqv.symm j).1 :=
+        have hinj : Function.Injective fun j : Fin 𝒱.card ↦ (eqv.symm j).val :=
           Subtype.val_injective.comp eqv.symm.injective
         rw [← Set.ncard_image_of_injective _ hinj]
-        have hsub : (fun j : Fin 𝒱.card ↦ (eqv.symm j).1) '' {j : Fin 𝒱.card | y ∈ V j} ⊆
+        have hsub : (fun j : Fin 𝒱.card ↦ (eqv.symm j).val) '' {j : Fin 𝒱.card | y ∈ V j} ⊆
             {W : Set Y | W ∈ 𝒱 ∧ y ∈ W} := by
           rintro W ⟨j, hj, rfl⟩
-          exact ⟨(eqv.symm j).2, hj⟩
+          exact ⟨(eqv.symm j).property, hj⟩
         have hfin : {W : Set Y | W ∈ 𝒱 ∧ y ∈ W}.Finite :=
           𝒱.finite_toSet.subset fun _ hW ↦ hW.1
         exact (Set.ncard_le_ncard hsub hfin).trans (coverOrder_le_iff.mp h𝒱_ord y)
-      have hVmesh : ∀ j, ∀ a ∈ V j, ∀ b ∈ V j, prodDistInfty ρ a.1 b.1 < ε := by
+      have hVmesh : ∀ j, ∀ a ∈ V j, ∀ b ∈ V j, prodDistInfty ρ a.val b.val < ε := by
         intro j a ha b hb
-        obtain ⟨W, hW, hVW⟩ := h𝒱_ref (V j) (eqv.symm j).2
+        obtain ⟨W, hW, hVW⟩ := h𝒱_ref (V j) (eqv.symm j).property
         obtain ⟨f, hf, hW_eq⟩ := mem_finsetCoverPowRestrict_iff.mp hW
         have haW : a ∈ W := hVW ha
         have hbW : b ∈ W := hVW hb
         rw [← hW_eq, Set.mem_preimage, Set.mem_iInter] at haW hbW
         rw [prodDistInfty_lt_iff hd]
         intro m
-        exact hdiam (f m) (hf m) (a.1 m) (haW m) (b.1 m) (hbW m)
+        exact hdiam (f m) (hf m) (a.val m) (haW m) (b.val m) (hbW m)
       have hcompatY : TopologicalSpace.IsCompatibleMetric
-          (fun a b : Y ↦ prodDistInfty ρ a.1 b.1) :=
+          (fun a b : Y ↦ prodDistInfty ρ a.val b.val) :=
         (hρ.prodDistInfty hd).comap Topology.IsEmbedding.subtypeVal
       exact (widimWith_le_nat_iff_exists_isOpen_cover hcompatY).mpr
         ⟨𝒱.card, V, hVo, hVc, hVmult, hVmesh⟩
@@ -329,7 +334,7 @@ noncomputable def soficOpenCoverMeanDimWith (G : Type*) {X : Type*} [SMul G X]
   ⨆ (𝒰 : {𝒰 : Finset (Set X) // (∀ U ∈ 𝒰, IsOpen U) ∧ (⋃ U ∈ 𝒰, U) = Set.univ}),
     ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
       Filter.limsup (fun i ↦ divNatWithBot
-        (coverMinOrderWithBot (finsetCoverPowRestrict 𝒰.1 (soficMapSet G ρ F δ.1 (σ i))))
+        (coverMinOrderWithBot (finsetCoverPowRestrict 𝒰.val (soficMapSet G ρ F δ.val (σ i))))
         (d i)) atTop
 
 theorem soficOpenCoverMeanDimWith_def (G : Type*) {X : Type*} [SMul G X] [TopologicalSpace X]
@@ -338,7 +343,7 @@ theorem soficOpenCoverMeanDimWith_def (G : Type*) {X : Type*} [SMul G X] [Topolo
       ⨆ (𝒰 : {𝒰 : Finset (Set X) // (∀ U ∈ 𝒰, IsOpen U) ∧ (⋃ U ∈ 𝒰, U) = Set.univ}),
         ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
           Filter.limsup (fun i ↦ divNatWithBot
-            (coverMinOrderWithBot (finsetCoverPowRestrict 𝒰.1 (soficMapSet G ρ F δ.1 (σ i))))
+            (coverMinOrderWithBot (finsetCoverPowRestrict 𝒰.val (soficMapSet G ρ F δ.val (σ i))))
             (d i)) atTop := by rfl
 
 private lemma exists_finset_open_cover_diam_lt_of_compact {X : Type*} [TopologicalSpace X]
@@ -384,27 +389,28 @@ theorem soficOpenCoverMeanDimWith_eq_soficMeanDimWith (G : Type*) {X : Type*} [S
   · rw [soficOpenCoverMeanDimWith_def, soficMeanDimWith_def]
     refine iSup_le fun 𝒰 ↦ ?_
     obtain ⟨ε, hε, hleb⟩ :
-        ∃ ε > 0, ∀ x : X, ∃ U ∈ 𝒰.1, ∀ y : X, ρ y x < ε → y ∈ U := by
+        ∃ ε > 0, ∀ x : X, ∃ U ∈ 𝒰.val, ∀ y : X, ρ y x < ε → y ∈ U := by
       rcases isEmpty_or_nonempty X with _ | _
       · exact ⟨1, zero_lt_one, fun x ↦ isEmptyElim x⟩
-      · exact exists_lebesgue_number_finset_cover hρ 𝒰.2.1 𝒰.2.2
+      · exact exists_lebesgue_number_finset_cover hρ 𝒰.property.1 𝒰.property.2
     refine le_trans (iInf₂_mono fun F δ ↦ Filter.limsup_le_limsup (Eventually.of_forall fun i ↦
       divNatWithBot_mono_left (coverMinOrderWithBot_le_widimWithBot_of_lebesgue
-        𝒰.2.1 𝒰.2.2 hε hleb (isCompact_soficMapSet G hρ F δ.1 (σ i))) (d i))) ?_
+        𝒰.property.1 𝒰.property.2 hε hleb (isCompact_soficMapSet G hρ F δ.val (σ i))) (d i))) ?_
     exact le_iSup (fun e : {e : ℝ // 0 < e} ↦ ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
       Filter.limsup (fun i ↦ divNatWithBot
-        (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.1 (σ i)) ↦ prodDistInfty ρ a.1 b.1) e.1)
+        (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.val
+            (σ i)) ↦ prodDistInfty ρ a.val b.val) e.val)
         (d i)) atTop) ⟨ε, hε⟩
   · rw [soficMeanDimWith_def, soficOpenCoverMeanDimWith_def]
     refine iSup_le fun ε ↦ ?_
-    obtain ⟨𝒰, h𝒰o, h𝒰c, hdiam⟩ := exists_finset_open_cover_diam_lt_of_compact hρ ε.2
+    obtain ⟨𝒰, h𝒰o, h𝒰c, hdiam⟩ := exists_finset_open_cover_diam_lt_of_compact hρ ε.property
     refine le_trans (iInf₂_mono fun F δ ↦ Filter.limsup_le_limsup (Eventually.of_forall fun i ↦
       divNatWithBot_mono_left (widimWithBot_le_coverMinOrderWithBot_of_diam_lt
-        hρ h𝒰o h𝒰c ε.2 hdiam (isCompact_soficMapSet G hρ F δ.1 (σ i))) (d i))) ?_
+        hρ h𝒰o h𝒰c ε.property hdiam (isCompact_soficMapSet G hρ F δ.val (σ i))) (d i))) ?_
     exact le_iSup (fun V : {V : Finset (Set X) // (∀ U ∈ V, IsOpen U) ∧ (⋃ U ∈ V, U) = Set.univ} ↦
       ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
         Filter.limsup (fun i ↦ divNatWithBot
-          (coverMinOrderWithBot (finsetCoverPowRestrict V.1 (soficMapSet G ρ F δ.1 (σ i))))
+          (coverMinOrderWithBot (finsetCoverPowRestrict V.val (soficMapSet G ρ F δ.val (σ i))))
           (d i)) atTop) ⟨𝒰, h𝒰o, h𝒰c⟩
 
 /-- Metric independence of `Dynamics.soficOpenCoverMeanDimWith` on compact spaces. -/
@@ -469,8 +475,8 @@ theorem widimWithBot_soficMapSet_permCongr (G : Type*) {X : Type*} [SMul G X]
     (σ : G → Equiv.Perm (Fin d)) (τ : Equiv.Perm (Fin d)) :
     widimWithBot
         (fun a b : ↥(soficMapSet G ρ F δ (fun g ↦ Equiv.permCongr τ (σ g))) ↦
-          prodDistInfty ρ a.1 b.1) ε =
-      widimWithBot (fun a b : ↥(soficMapSet G ρ F δ σ) ↦ prodDistInfty ρ a.1 b.1) ε := by
+          prodDistInfty ρ a.val b.val) ε =
+      widimWithBot (fun a b : ↥(soficMapSet G ρ F δ σ) ↦ prodDistInfty ρ a.val b.val) ε := by
   let toFun : (Fin d → X) → (Fin d → X) := fun φ ↦ φ ∘ τ.symm
   let invFun : (Fin d → X) → (Fin d → X) := fun ψ ↦ ψ ∘ τ
   have hto_cont : Continuous toFun := continuous_pi fun k ↦ continuous_apply (τ.symm k)
@@ -493,18 +499,18 @@ theorem widimWithBot_soficMapSet_permCongr (G : Type*) {X : Type*} [SMul G X]
     exact hψ s hs
   let f₁ : ↥(soficMapSet G ρ F δ σ) →
       ↥(soficMapSet G ρ F δ (fun g ↦ Equiv.permCongr τ (σ g))) :=
-    fun a ↦ ⟨toFun a.1, hmem_to a.1 a.2⟩
+    fun a ↦ ⟨toFun a.val, hmem_to a.val a.property⟩
   let f₂ : ↥(soficMapSet G ρ F δ (fun g ↦ Equiv.permCongr τ (σ g))) →
       ↥(soficMapSet G ρ F δ σ) :=
-    fun b ↦ ⟨invFun b.1, hmem_inv b.1 b.2⟩
-  have hf₁_cont : Continuous f₁ := (hto_cont.comp continuous_subtype_val).subtype_mk _
-  have hf₂_cont : Continuous f₂ := (hinv_cont.comp continuous_subtype_val).subtype_mk _
+    fun b ↦ ⟨invFun b.val, hmem_inv b.val b.property⟩
+  have hf₁_cont : Continuous f₁ := (hto_cont.comp continuous_subtypeVal).subtype_mk _
+  have hf₂_cont : Continuous f₂ := (hinv_cont.comp continuous_subtypeVal).subtype_mk _
   refine le_antisymm ?_ ?_
   · refine widimWithBot_le_of_distanceIncreasing hf₂_cont fun a b ↦ ?_
-    change prodDistInfty ρ a.1 b.1 ≤ prodDistInfty ρ (a.1 ∘ τ) (b.1 ∘ τ)
+    change prodDistInfty ρ a.val b.val ≤ prodDistInfty ρ (a.val ∘ τ) (b.val ∘ τ)
     rw [prodDistInfty_comp_perm]
   · refine widimWithBot_le_of_distanceIncreasing hf₁_cont fun a b ↦ ?_
-    change prodDistInfty ρ a.1 b.1 ≤ prodDistInfty ρ (a.1 ∘ τ.symm) (b.1 ∘ τ.symm)
+    change prodDistInfty ρ a.val b.val ≤ prodDistInfty ρ (a.val ∘ τ.symm) (b.val ∘ τ.symm)
     rw [prodDistInfty_comp_perm]
 
 end PermConjugation
@@ -516,52 +522,52 @@ namespace Topology
 section CubeBinaryCover
 
 private noncomputable def unitIntervalLower : Set (Set.Icc (0 : ℝ) 1) :=
-  {x : Set.Icc (0 : ℝ) 1 | x.1 < 2 / 3}
+  {x : Set.Icc (0 : ℝ) 1 | x.val < 2 / 3}
 
 private noncomputable def unitIntervalUpper : Set (Set.Icc (0 : ℝ) 1) :=
-  {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.1}
+  {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.val}
 
 /-- The standard two-element open cover $\{[0, 2/3),\, (1/3, 1]\}$ of the unit interval $[0, 1]$. -/
 noncomputable def cubeBinaryCover : Finset (Set (Set.Icc (0 : ℝ) 1)) :=
   let := Classical.decEq (Set (Set.Icc (0 : ℝ) 1))
-  {{x : Set.Icc (0 : ℝ) 1 | x.1 < 2 / 3}, {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.1}}
+  {{x : Set.Icc (0 : ℝ) 1 | x.val < 2 / 3}, {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.val}}
 
 theorem cubeBinaryCover_def :
     cubeBinaryCover =
       let := Classical.decEq (Set (Set.Icc (0 : ℝ) 1))
-      {{x : Set.Icc (0 : ℝ) 1 | x.1 < 2 / 3}, {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.1}} := by rfl
+      {{x : Set.Icc (0 : ℝ) 1 | x.val < 2 / 3}, {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.val}} := by rfl
 
 @[simp, grind =]
 theorem mem_cubeBinaryCover_iff {U : Set (Set.Icc (0 : ℝ) 1)} :
     U ∈ cubeBinaryCover ↔
-      U = {x : Set.Icc (0 : ℝ) 1 | x.1 < 2 / 3} ∨
-        U = {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.1} := by
+      U = {x : Set.Icc (0 : ℝ) 1 | x.val < 2 / 3} ∨
+        U = {x : Set.Icc (0 : ℝ) 1 | 1 / 3 < x.val} := by
   classical simp [cubeBinaryCover_def]
 
 theorem isOpen_mem_cubeBinaryCover {U : Set (Set.Icc (0 : ℝ) 1)} (hU : U ∈ cubeBinaryCover) :
     IsOpen U := by
   rcases mem_cubeBinaryCover_iff.mp hU with rfl | rfl
-  · exact isOpen_Iio.preimage continuous_subtype_val
-  · exact isOpen_Ioi.preimage continuous_subtype_val
+  · exact isOpen_Iio.preimage continuous_subtypeVal
+  · exact isOpen_Ioi.preimage continuous_subtypeVal
 
 theorem iUnion_cubeBinaryCover_eq_univ : (⋃ U ∈ cubeBinaryCover, U) = Set.univ := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
-  by_cases hx : x.1 < 2 / 3
+  by_cases hx : x.val < 2 / 3
   · exact Set.mem_iUnion₂.mpr ⟨_, mem_cubeBinaryCover_iff.mpr (Or.inl rfl), hx⟩
   · refine Set.mem_iUnion₂.mpr ⟨_, mem_cubeBinaryCover_iff.mpr (Or.inr rfl), ?_⟩
-    change (1 / 3 : ℝ) < x.1
+    change (1 / 3 : ℝ) < x.val
     linarith
 
 private noncomputable def piUnitIntervalHomeomorph (m : ℕ) :
     (Fin m → Set.Icc (0 : ℝ) 1) ≃ₜ Set.Icc (0 : Fin m → ℝ) 1 where
-  toFun x := ⟨fun j ↦ (x j).1, fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩
-  invFun y j := ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+  toFun x := ⟨fun j ↦ (x j).val, fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩
+  invFun y j := ⟨y.val j, y.property.1 j, y.property.2 j⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).subtype_mk _
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j)).subtype_mk _
   continuous_invFun :=
-    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
 
 private lemma dist_piUnitInterval_lt_of_mem_finsetCoverPow {m : ℕ}
     {W : Set (Fin m → Set.Icc (0 : ℝ) 1)} (hW : W ∈ Dynamics.finsetCoverPow cubeBinaryCover m)
@@ -576,13 +582,13 @@ private lemma dist_piUnitInterval_lt_of_mem_finsetCoverPow {m : ℕ}
   rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
   rcases mem_cubeBinaryCover_iff.mp (hf j) with hU | hU
   · rw [hU] at hxj hyj
-    change (x j).1 < 2 / 3 at hxj
-    change (y j).1 < 2 / 3 at hyj
-    constructor <;> linarith [(x j).2.1, (y j).2.1]
+    change (x j).val < 2 / 3 at hxj
+    change (y j).val < 2 / 3 at hyj
+    constructor <;> linarith [(x j).property.1, (y j).property.1]
   · rw [hU] at hxj hyj
-    change (1 / 3 : ℝ) < (x j).1 at hxj
-    change (1 / 3 : ℝ) < (y j).1 at hyj
-    constructor <;> linarith [(x j).2.2, (y j).2.2]
+    change (1 / 3 : ℝ) < (x j).val at hxj
+    change (1 / 3 : ℝ) < (y j).val at hyj
+    constructor <;> linarith [(x j).property.2, (y j).property.2]
 
 /-- **Essential cube cover theorem**: for $\mathcal{V} = \{[0, 2/3),\, (1/3, 1]\}$ on $[0, 1]$ and
 every $m \in \mathbb{N}$, $D(\mathcal{V}^m) = m$. -/
@@ -603,24 +609,24 @@ theorem coverMinOrder_finsetCoverPow_cubeBinaryCover (m : ℕ) :
     obtain ⟨𝒱, h𝒱_open, h𝒱_cov, h𝒱_ref, h𝒱_ord⟩ :=
       (coverMinOrder_le_iff hcov_open hcov_univ (n := k)).mp le_rfl
     let eqv := 𝒱.equivFin
-    let V : Fin 𝒱.card → Set (Fin m → Set.Icc (0 : ℝ) 1) := fun j ↦ (eqv.symm j).1
-    have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱_open _ (eqv.symm j).2
+    let V : Fin 𝒱.card → Set (Fin m → Set.Icc (0 : ℝ) 1) := fun j ↦ (eqv.symm j).val
+    have hVo : ∀ j, IsOpen (V j) := fun j ↦ h𝒱_open _ (eqv.symm j).property
     have hVc : (⋃ j, V j) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
       obtain ⟨A, hA, hxA⟩ := Set.mem_iUnion₂.mp (h𝒱_cov ▸ Set.mem_univ x)
       exact Set.mem_iUnion.mpr ⟨eqv ⟨A, hA⟩, by simpa [V] using hxA⟩
     have hVmult : ∀ x, {j : Fin 𝒱.card | x ∈ V j}.ncard ≤ k + 1 := fun x ↦ by
-      have hinj : Function.Injective fun j : Fin 𝒱.card ↦ (eqv.symm j).1 :=
+      have hinj : Function.Injective fun j : Fin 𝒱.card ↦ (eqv.symm j).val :=
         Subtype.val_injective.comp eqv.symm.injective
       rw [← Set.ncard_image_of_injective _ hinj]
-      have hsub : (fun j : Fin 𝒱.card ↦ (eqv.symm j).1) '' {j : Fin 𝒱.card | x ∈ V j} ⊆
+      have hsub : (fun j : Fin 𝒱.card ↦ (eqv.symm j).val) '' {j : Fin 𝒱.card | x ∈ V j} ⊆
           {A | A ∈ 𝒱 ∧ x ∈ A} := by
         rintro A ⟨j, hj, rfl⟩
-        exact ⟨(eqv.symm j).2, hj⟩
+        exact ⟨(eqv.symm j).property, hj⟩
       have hfin : {A | A ∈ 𝒱 ∧ x ∈ A}.Finite := 𝒱.finite_toSet.subset fun _ hA ↦ hA.1
       exact (Set.ncard_le_ncard hsub hfin).trans (Dynamics.coverOrder_le_iff.mp h𝒱_ord x)
     have hVmesh : ∀ j, ∀ x ∈ V j, ∀ y ∈ V j, dist x y < 2 / 3 := by
       intro j x hx y hy
-      obtain ⟨W, hW, hVW⟩ := h𝒱_ref (V j) (eqv.symm j).2
+      obtain ⟨W, hW, hVW⟩ := h𝒱_ref (V j) (eqv.symm j).property
       exact dist_piUnitInterval_lt_of_mem_finsetCoverPow hW (hVW hx) (hVW hy)
     have hwidim_le : Metric.widim (2 / 3) (Fin m → Set.Icc (0 : ℝ) 1) ≤ (k : ℕ∞) :=
       Metric.widim_le_nat_iff_exists_isOpen_cover.mpr ⟨𝒱.card, V, hVo, hVc, hVmult, hVmesh⟩

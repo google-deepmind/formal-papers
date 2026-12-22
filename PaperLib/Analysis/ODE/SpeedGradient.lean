@@ -7,6 +7,7 @@ import PaperLib.Analysis.ODE.CompactExit
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Fradkov's Speed-Gradient Method and Adaptive Diffusive Synchronization
@@ -62,6 +63,11 @@ spaces (Fradkov 1990; Miroshnik, Nikiforov & Fradkov 2000; Fradkov 2007):
 * `ODE.exists_adaptive_coupled_planar_destabilizing_init_witness`,
   `ODE.not_tendsto_zero_adaptive_coupled_planar_alpha_zero`,
   `ODE.exists_coupled_continuous_finite_time_sync`.
+
+## References
+
+* A. V. Rybalko, D. M. Semenov, A. L. Fradkov, *Synchronization of Morris-Lecar mathematical
+  models of neural activity*, arXiv:2311.06955 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +183,8 @@ theorem antitoneOn_speedGradientLyapunov {Q Q' : ℝ → ℝ} {θ g : ℝ → P}
     hasDerivWithinAt_speedGradientLyapunov hγ (hQd t ht) (hθd t ht)
   have hVc : ContinuousOn V (Ici t₀) := fun t ht ↦ (hVd t ht).continuousWithinAt
   intro a ha b _ hab
-  have hle := le_mul_exp_of_hasDerivWithinAt_le_neg_mul (V := V) (V' := V') (a := a) (lam := 0)
+  have hle := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+    (g := V) (g' := V') (T := a) (lam := 0)
     (hVc.mono (Ici_subset_Ici.mpr ha))
     (fun s hs ↦ (hVd s (ha.trans hs)).mono (Ici_subset_Ici.mpr (ha.trans hs)))
     (fun s hs ↦ by simp only [neg_zero, zero_mul]; exact hdiss s (ha.trans hs)) hab
@@ -351,16 +358,16 @@ theorem exists_tendsto_of_speedGradient_scalar_nonpos {Q Q' θ g : ℝ → ℝ}
     have hθc : ContinuousOn (fun t ↦ -θ t) (Ici t₀) :=
       fun t ht ↦ (hθd t ht).neg.continuousWithinAt
     intro a ha b _ hab
-    have hle := le_mul_exp_of_hasDerivWithinAt_le_neg_mul (V := fun t ↦ -θ t)
-      (V' := fun t ↦ γ * g t) (a := a) (lam := 0)
+    have hle := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := fun t ↦ -θ t)
+      (g' := fun t ↦ γ * g t) (T := a) (lam := 0)
       (hθc.mono (Ici_subset_Ici.mpr ha))
       (fun s hs ↦ (((hθd s (ha.trans hs)).neg).congr_deriv (by ring)).mono
         (Ici_subset_Ici.mpr (ha.trans hs)))
       (fun s hs ↦ by
-        simp only [ neg_zero, zero_mul]
+        simp only [neg_zero, zero_mul]
         exact mul_nonpos_of_nonneg_of_nonpos hγ.le (hg_np s (ha.trans hs)))
       hab
-    simp only [neg_zero, zero_mul, Real.exp_zero, mul_one] at hle
+    simp only [zero_mul, neg_zero, Real.exp_zero, mul_one] at hle
     linarith
   let B : ℝ := θStar + Real.sqrt (2 * γ * speedGradientLyapunov γ θStar (Q t₀) (θ t₀))
   have hub : ∀ t ∈ Ici t₀, θ t ≤ B := fun t ht ↦ by

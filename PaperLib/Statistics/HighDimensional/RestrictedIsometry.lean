@@ -732,10 +732,10 @@ private lemma exists_top_subset_of_finset {n : Type*} [DecidableEq n] (s : ℕ) 
     (R : Finset n) :
     ∃ B : Finset n, B ⊆ R ∧ B.card = min s R.card ∧
       ∀ i ∈ B, ∀ j ∈ R \ B, |h j| ≤ |h i| := by
-  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ h i.1)
+  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ h i.val)
   obtain ⟨hScard, hSmax⟩ := isTopMagnitudeSupport_iff.mp hS
   refine ⟨S.map (Function.Embedding.subtype _), fun x hx ↦ ?_, ?_, fun i hi j hj ↦ ?_⟩
-  · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩; exact a.2
+  · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩; exact a.property
   · rw [Finset.card_map, hScard, Fintype.card_coe]
   · rcases Finset.mem_map.mp hi with ⟨a, haS, rfl⟩
     rcases Finset.mem_sdiff.mp hj with ⟨hjR, hjB⟩
@@ -778,7 +778,7 @@ private lemma sum_abs_le_of_isTopMagnitudeSupport {s : ℕ} {v : n → ℝ}
     by_cases hemp : (T \ S) = ∅
     · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
     obtain ⟨i₀, hi₀, hmax⟩ := Finset.exists_max_image (T \ S) (fun i' ↦ |v i'|)
-      (Finset.nonempty_iff_ne_empty.mpr hemp)
+      (Finset.ne_empty_iff_nonempty.mp hemp)
     exact ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
       (nsmul_le_nsmul_left (abs_nonneg (v i₀)) hcard_sdiff)).trans <|
       Finset.card_nsmul_le_sum (S \ T) (fun i ↦ |v i|) |v i₀| fun i hi ↦

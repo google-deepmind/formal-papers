@@ -18,6 +18,11 @@ numerical comparison inequalities for the error factor arising in Fourier-analyt
 estimates of additive linear equation counts over cyclic groups.
 
 All results are proved under the standard Lean axioms.
+
+## References
+
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private lemma cos_pow_le_exp {ℓ : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ R
     Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], ht⟩
   have h1 : Real.cos t ^ ℓ ≤ (Real.exp (-(t ^ 2 / 2))) ^ ℓ :=
     pow_le_pow_left₀ hcos_nn (cos_le_exp_neg_sq_div_two ht0 ht) ℓ
-  rw [← Real.exp_nat_mul] at h1
+  rw [← Real.exp_natCast_mul] at h1
   convert h1 using 2
   ring
 

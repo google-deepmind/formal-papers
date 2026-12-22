@@ -7,6 +7,8 @@ module
 
 public import PaperLib.GroupTheory.SpecificGroups.Semidihedral
 
+import Mathlib.GroupTheory.IndexNormal
+
 /-!
 # Solitary Subgroups and the Kaplan–Levy Complete Lattice
 
@@ -55,6 +57,8 @@ semidihedral $2$-group $SD_{16}$ (`SemidihedralGroup 0`).
   Walter de Gruyter, Berlin, 1994, `doi:10.1515/9783110868647`.
 * D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics
   **80**, Springer, New York, 1996, `doi:10.1007/978-1-4419-8594-1`.
+* Marius Tărnăuceanu, *Finite groups with dense solitary subgroups*, arXiv:2412.08782 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -289,7 +293,7 @@ theorem isSolitary_sSup {S : Set (Subgroup G)} (hS : ∀ H ∈ S, H.IsSolitary) 
   have hf_range : f.range = K := by
     ext g
     simp only [MonoidHom.mem_range, f, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_subtype]
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e.symm y).2,
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e.symm y).property,
       fun hg ↦ ⟨e ⟨g, hg⟩, by simp⟩⟩
   have hmap_eq : ∀ H ∈ S, (H.subgroupOf J).map f = H := fun H hH ↦
     (hS H hH).eq_of_mulEquiv
@@ -309,7 +313,7 @@ theorem isSolitary_sSup {S : Set (Subgroup G)} (hS : ∀ H ∈ S, H.IsSolitary) 
       exact le_sSup hH hmem
     rw [← hf_range]
     rintro _ ⟨y, rfl⟩
-    obtain ⟨z, hz, hzy⟩ := mem_map.mp (hJ_le_M y.2)
+    obtain ⟨z, hz, hzy⟩ := mem_map.mp (hJ_le_M y.property)
     have hzeq : z = y := Subtype.ext hzy
     exact hzeq ▸ hz
   exact le_antisymm hK_le_J hJ_le_K
@@ -777,7 +781,7 @@ private lemma isSolitary_quatMaximalZero : quatMaximalZero.IsSolitary := by
       have hk_eq : k₁ = k₂ := e.injective (Subtype.ext <|
         ((orderOf_eq_two_quatMaximalZero_iff (e k₁)).mp hk₁_ord).trans
           ((orderOf_eq_two_quatMaximalZero_iff (e k₂)).mp hk₂_ord).symm)
-      have hr := congrArg (fun z : K ↦ z.1.right) hk_eq
+      have hr := congrArg (fun z : K ↦ z.val.right) hk_eq
       exact absurd (Multiplicative.ofAdd.injective hr) (by decide)
   -- Step 3: Equal cardinality `|K| = |quatMaximalZero| = 8` upgrades `K ≤ quatMaximalZero` to `=`.
   exact Subgroup.eq_of_le_of_card_ge hle (by rw [hcardK, natCard_quatMaximalZero])

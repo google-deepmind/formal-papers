@@ -50,6 +50,12 @@ built directly on `IsPreBrownianReal` / `IsBrownianReal` and `geometricBrownianM
   `ProbabilityTheory.IsBrownianReal.integrable_rpow_expBrownianFunctional`,
   `ProbabilityTheory.IsBrownianReal.memLp_expBrownianFunctional`,
   `ProbabilityTheory.IsBrownianReal.integral_rpow_expBrownianFunctional_pos`.
+
+## References
+
+* Jared C. Bronski, Lingyun Ding, Richard M. McLaughlin, *Correlation function of a random
+  scalar field evolving with a rapidly fluctuating Gaussian process*, arXiv:2202.11223 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1136,7 +1142,7 @@ theorem IsBrownianReal.memLp_expBrownianFunctional (hB : IsBrownianReal B P) (μ
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t) with rfl | ht
   · simp [expBrownianFunctional_def]
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr haesm
+  · exact memLp_zero_iff.mpr ⟨haesm, measure_lt_top P _⟩
   · refine (integrable_norm_rpow_iff haesm hp0 hp).mp ?_
     refine (hB.integrable_rpow_expBrownianFunctional μ ht p.toReal).congr
       (Eventually.of_forall fun ω ↦ ?_)

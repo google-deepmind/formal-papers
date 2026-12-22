@@ -62,7 +62,7 @@ abbrev IrregPoly := {q : ℚ // q < 0} →₀ ℂ
 /-- Euler derivative `Q ↦ t Q'(t) = ∑_{q < 0} q c_q t^q` as an additive homomorphism
 `IrregPoly →+ HahnSeries ℚ ℂ`. -/
 noncomputable def irregPolyEulerDeriv : IrregPoly →+ HahnSeries ℚ ℂ where
-  toFun Q := Q.sum fun q c ↦ single q.1 ((q.1 : ℂ) * c)
+  toFun Q := Q.sum fun q c ↦ single q.val ((q.val : ℂ) * c)
   map_zero' := Finsupp.sum_zero_index
   map_add' Q₁ Q₂ := by
     refine Finsupp.sum_add_index' (fun q ↦ by simp) (fun q c₁ c₂ ↦ ?_)
@@ -71,7 +71,7 @@ noncomputable def irregPolyEulerDeriv : IrregPoly →+ HahnSeries ℚ ℂ where
 @[simp] theorem coeff_irregPolyEulerDeriv (Q : IrregPoly) (q : ℚ) :
     (irregPolyEulerDeriv Q).coeff q =
       if hq : q < 0 then (q : ℂ) * Q ⟨q, hq⟩ else 0 := by
-  change (Q.sum fun x c ↦ single x.1 ((x.1 : ℂ) * c)).coeff q = _
+  change (Q.sum fun x c ↦ single x.val ((x.val : ℂ) * c)).coeff q = _
   rw [Finsupp.sum, ← coeff.addMonoidHom_apply, map_sum]
   simp only [coeff.addMonoidHom_apply]
   split_ifs with hq
@@ -79,16 +79,16 @@ noncomputable def irregPolyEulerDeriv : IrregPoly →+ HahnSeries ℚ ℂ where
     · rw [Finset.sum_eq_single ⟨q, hq⟩]
       · simp
       · intro x _ hne
-        have hval : x.1 ≠ q := fun h ↦ hne (Subtype.ext h)
+        have hval : x.val ≠ q := fun h ↦ hne (Subtype.ext h)
         exact coeff_single_of_ne (Ne.symm hval)
       · intro hnot; exact (hnot hmem).elim
     · have hzero : Q ⟨q, hq⟩ = 0 := Finsupp.notMem_support_iff.mp hmem
       rw [hzero, mul_zero]
       refine Finset.sum_eq_zero fun x hx ↦ ?_
-      have hval : x.1 ≠ q := fun h ↦ hmem (by convert hx using 1; exact Subtype.ext h.symm)
+      have hval : x.val ≠ q := fun h ↦ hmem (by convert hx using 1; exact Subtype.ext h.symm)
       exact coeff_single_of_ne (Ne.symm hval)
   · refine Finset.sum_eq_zero fun x _ ↦ ?_
-    have hval : x.1 ≠ q := fun h ↦ hq (h ▸ x.2)
+    have hval : x.val ≠ q := fun h ↦ hq (h ▸ x.property)
     exact coeff_single_of_ne (Ne.symm hval)
 
 theorem coeff_zero_irregPolyEulerDeriv (Q : IrregPoly) :
@@ -99,20 +99,20 @@ theorem irregPolyEulerDeriv_ne_zero {Q : IrregPoly} (hQ : Q ≠ 0) :
     irregPolyEulerDeriv Q ≠ 0 := by
   obtain ⟨q, hq⟩ := Finsupp.ne_iff.mp hQ
   intro h0
-  have hc := congrArg (fun f : HahnSeries ℚ ℂ ↦ f.coeff q.1) h0
-  simp only [coeff_irregPolyEulerDeriv, q.2, ↓reduceDIte, coeff_zero] at hc
-  have hq_ne : (q.1 : ℂ) ≠ 0 := Rat.cast_ne_zero.mpr (ne_of_lt q.2)
+  have hc := congrArg (fun f : HahnSeries ℚ ℂ ↦ f.coeff q.val) h0
+  simp only [coeff_irregPolyEulerDeriv, q.property, ↓reduceDIte, coeff_zero] at hc
+  have hq_ne : (q.val : ℂ) ≠ 0 := Rat.cast_ne_zero.mpr (ne_of_lt q.property)
   exact mul_ne_zero hq_ne hq hc
 
 theorem order_irregPolyEulerDeriv_lt_zero {Q : IrregPoly} (hQ : Q ≠ 0) :
     (irregPolyEulerDeriv Q).order < 0 := by
   obtain ⟨q, hq⟩ := Finsupp.ne_iff.mp hQ
-  have hc : (irregPolyEulerDeriv Q).coeff q.1 ≠ 0 := by
-    simp only [coeff_irregPolyEulerDeriv, q.2, ↓reduceDIte]
-    exact mul_ne_zero (Rat.cast_ne_zero.mpr (ne_of_lt q.2)) hq
+  have hc : (irregPolyEulerDeriv Q).coeff q.val ≠ 0 := by
+    simp only [coeff_irregPolyEulerDeriv, q.property, ↓reduceDIte]
+    exact mul_ne_zero (Rat.cast_ne_zero.mpr (ne_of_lt q.property)) hq
   have htop := orderTop_le_of_coeff_ne_zero hc
   rw [← order_eq_orderTop_of_ne_zero (irregPolyEulerDeriv_ne_zero hQ), WithTop.coe_le_coe] at htop
-  exact htop.trans_lt q.2
+  exact htop.trans_lt q.property
 
 /-- Formal Nilsson-exponential differential ring `NilssonRing[IrregPoly]`, whose homogeneous
 basis elements `AddMonoidAlgebra.single Q P` represent `P(t, log t) * exp(Q(t))`. -/
@@ -305,9 +305,9 @@ theorem eulerDerivExp_single_eq_zero_iff {Q : IrregPoly} {P : NilssonRing} :
       have hneg := (coeff_zero_eq_of_eulerDerivNilsson_eq_mul hP heq).1
       have hQ0 : Q = 0 := by
         ext q
-        have hq := hneg q.1 q.2
-        simp only [coeff_neg, coeff_irregPolyEulerDeriv, q.2, ↓reduceDIte, neg_eq_zero] at hq
-        exact (mul_eq_zero.mp hq).resolve_left (Rat.cast_ne_zero.mpr (ne_of_lt q.2))
+        have hq := hneg q.val q.property
+        simp only [coeff_neg, coeff_irregPolyEulerDeriv, q.property, ↓reduceDIte, neg_eq_zero] at hq
+        exact (mul_eq_zero.mp hq).resolve_left (Rat.cast_ne_zero.mpr (ne_of_lt q.property))
       subst hQ0
       rw [shiftedEulerOp_zero_weight] at h
       exact ⟨rfl, eulerDerivNilsson_eq_zero_iff.mp h⟩
@@ -995,10 +995,10 @@ theorem nilssonValReal_ramifyNilsson (q : ℕ+) (P : NilssonRing) :
     rw [nilssonValReal_def, hord, fst_ramifyLexComplex, nilssonValReal_def]
 
 private def ramifyNegRat (q : ℕ+) : {r : ℚ // r < 0} ≃ {r : ℚ // r < 0} where
-  toFun r := ⟨r.1 / q, div_neg_of_neg_of_pos r.2 (Nat.cast_pos.mpr q.pos)⟩
-  invFun r := ⟨r.1 * q, mul_neg_of_neg_of_pos r.2 (Nat.cast_pos.mpr q.pos)⟩
-  left_inv r := Subtype.ext (div_mul_cancel₀ r.1 (Nat.cast_ne_zero.mpr q.ne_zero))
-  right_inv r := Subtype.ext (mul_div_cancel_right₀ r.1 (Nat.cast_ne_zero.mpr q.ne_zero))
+  toFun r := ⟨r.val / q, div_neg_of_neg_of_pos r.property (Nat.cast_pos.mpr q.pos)⟩
+  invFun r := ⟨r.val * q, mul_neg_of_neg_of_pos r.property (Nat.cast_pos.mpr q.pos)⟩
+  left_inv r := Subtype.ext (div_mul_cancel₀ r.val (Nat.cast_ne_zero.mpr q.ne_zero))
+  right_inv r := Subtype.ext (mul_div_cancel_right₀ r.val (Nat.cast_ne_zero.mpr q.ne_zero))
 
 /-- Additive automorphism of `IrregPoly` scaling negative rational exponents by `(q : ℚ)⁻¹`. -/
 noncomputable def ramifyIrregPoly (q : ℕ+) : IrregPoly ≃+ IrregPoly :=
@@ -1081,7 +1081,9 @@ theorem ramifyNilssonExp_eulerDerivExp (q : ℕ+) (x : NilssonExpRing) :
     eulerDerivExp (ramifyNilssonExp q x) =
       (q : ℂ)⁻¹ • ramifyNilssonExp q (eulerDerivExp x) := by
   induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp
+  | zero =>
+    have h0 : ramifyNilssonExp q 0 = 0 := map_zero (ramifyNilssonExp q).toRingEquiv
+    rw [h0, map_zero, h0, smul_zero]
   | add x y hx hy => simp [hx, hy, smul_add]
   | single Q P =>
     rw [ramifyNilssonExp_single, eulerDerivExp_single, eulerDerivExp_single,

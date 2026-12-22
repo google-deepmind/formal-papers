@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.Hyperbolic.Splitting
 public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Operator.NNNorm
 
 /-!
@@ -24,7 +25,8 @@ nonlinear linearization and non-hyperbolic failure witnesses.
   Lipschitz perturbations and two-sided continuous linear coboundary inversion on `E →ᵇ E`.
 - `Dynamics.moserSemiconjDisp`, `Dynamics.moserConjDisp`, `Dynamics.moserConjHomeomorph`,
   `Dynamics.hartmanGrobmanDisp`, `Dynamics.hartmanGrobmanHomeomorph`,
-  `Dynamics.isTwoSidedExpansive_perturbedHyperbolicHomeomorph`: Moser structural stability, global
+  `Dynamics.eq_of_forall_dist_zpow_perturbedHyperbolicHomeomorph_le`,
+  `Dynamics.exists_lt_dist_zpow_perturbedHyperbolicHomeomorph`: Moser structural stability, global
   Hartman–Grobman linearization, and inherited metric two-sided expansivity.
 - `Dynamics.lipschitzShadowingOrbit`, `Dynamics.existsUnique_lipschitzShadowingOrbit`,
   `Dynamics.norm_lipschitzShadowingOrbit_sub_le`: unique bi-infinite shadowing orbits and sharp
@@ -32,6 +34,11 @@ nonlinear linearization and non-hyperbolic failure witnesses.
 - `Dynamics.exists_nontrivial_hartmanGrobman_linearization`,
   `Dynamics.not_exists_semiconj_add_const_of_ne_zero`: `[Nontrivial]` positive nonlinear and
   negative non-hyperbolic witnesses.
+
+## References
+
+* Shamanth Sreekanth, *Contraction Mapping: Case Studies*, arXiv:2512.01050 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -108,7 +115,7 @@ private lemma contractingWith_comp_clm_of_dist_le {F G : Type*} [NormedAddCommGr
     (hΨ : ∀ w₁ w₂ : G, dist (Ψ w₁) (Ψ w₂) ≤ (L : ℝ) * dist w₁ w₂) (hκ : M * (L : ℝ) < 1) :
     ContractingWith ⟨M * (L : ℝ), mul_nonneg hM0 L.coe_nonneg⟩ (fun w ↦ R (Ψ w)) := by
   let κ : ℝ≥0 := ⟨M * (L : ℝ), mul_nonneg hM0 L.coe_nonneg⟩
-  refine ⟨Subtype.mk_lt_mk.mpr hκ, lipschitzWith_iff_dist_le_mul.mpr fun w₁ w₂ ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hκ, lipschitzWith_iff_dist_le_mul.mpr fun w₁ w₂ ↦ ?_⟩
   have hκ_coe : (κ : ℝ) = M * (L : ℝ) := rfl
   rw [hκ_coe, dist_eq_norm, ← map_sub]
   exact (hR _).trans ((mul_le_mul_of_nonneg_left
@@ -185,7 +192,7 @@ theorem bijective_perturbedHyperbolicMap {φ : E → E} {L : ℝ≥0} (hφ : Lip
   let K : ℝ≥0 := ⟨(L : ℝ) * ‖(T.symm : E →L[ℝ] E)‖, by positivity⟩
   let Φ : E → E := fun x ↦ T.symm (y - φ x)
   have hΦ : ContractingWith K Φ :=
-    ⟨Subtype.mk_lt_mk.mpr hL, lipschitzWith_iff_dist_le_mul.mpr fun x₁ x₂ ↦ by
+    ⟨NNReal.coe_lt_coe.mp hL, lipschitzWith_iff_dist_le_mul.mpr fun x₁ x₂ ↦ by
       dsimp only [Φ, K]; rw [dist_eq_norm, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_left]
       have hφ_le : ‖φ x₂ - φ x₁‖ ≤ (L : ℝ) * ‖x₁ - x₂‖ := by
         rw [norm_sub_rev]; simpa only [dist_eq_norm] using hφ.dist_le_mul x₁ x₂
@@ -498,8 +505,9 @@ theorem coboundaryInvCLM_comp_sub_apply (h : HasDiscreteDichotomyWith T P C lam)
 /-- Continuous linear equivalence `(E →ᵇ E) ≃L[ℝ] (E →ᵇ E)` inverting `coboundaryDiffCLM T g`. -/
 noncomputable def coboundaryInvCLE (h : HasDiscreteDichotomyWith T P C lam) (g : E ≃ₜ E) :
     (E →ᵇ E) ≃L[ℝ] (E →ᵇ E) :=
-  ContinuousLinearEquiv.equivOfInverse (coboundaryDiffCLM T g) (coboundaryInvCLM h g)
-    (coboundaryInvCLM_coboundaryDiffCLM h g) (coboundaryDiffCLM_coboundaryInvCLM h g)
+  ContinuousLinearEquiv.ofContinuousLinearMap (coboundaryDiffCLM T g) (coboundaryInvCLM h g)
+    (ContinuousLinearMap.ext (coboundaryDiffCLM_coboundaryInvCLM h g))
+    (ContinuousLinearMap.ext (coboundaryInvCLM_coboundaryDiffCLM h g))
 
 @[simp] lemma coboundaryInvCLE_apply (h : HasDiscreteDichotomyWith T P C lam) (g : E ≃ₜ E)
     (w : E →ᵇ E) : coboundaryInvCLE h g w = coboundaryDiffCLM T g w := rfl
@@ -757,21 +765,22 @@ theorem norm_hartmanGrobmanDisp_le (h : HasDiscreteDichotomyWith T P C lam) {φ 
   have hz : LipschitzWith L ⇑(0 : E →ᵇ E) := (LipschitzWith.const' (0 : E)).weaken zero_le
   have hle := norm_moserConjDisp_le (ψ := 0) h hφ hz hLT hκ; rwa [sub_zero] at hle
 
-/-- Every globally small bounded Lipschitz perturbation of a hyperbolic linear automorphism is
-metric two-sided expansive on the (possibly non-compact, infinite-dimensional) Banach space `E`. -/
-theorem isTwoSidedExpansive_perturbedHyperbolicHomeomorph (h : HasDiscreteDichotomyWith T P C lam)
-    {φ : E →ᵇ E} {L : ℝ≥0} (hφ : LipschitzWith L ⇑φ)
+/-- Every globally small bounded Lipschitz perturbation of a hyperbolic linear automorphism
+separates distinct orbits beyond any constant `c : ℝ` on the (possibly non-compact,
+infinite-dimensional) Banach space `E`. -/
+theorem eq_of_forall_dist_zpow_perturbedHyperbolicHomeomorph_le
+    (h : HasDiscreteDichotomyWith T P C lam) {φ : E →ᵇ E} {L : ℝ≥0} (hφ : LipschitzWith L ⇑φ)
     (hLT : (L : ℝ) * ‖(T.symm : E →L[ℝ] E)‖ < 1)
-    (hκ : C * (1 + lam) / (1 - lam) * (L : ℝ) < 1) :
-    IsTwoSidedExpansive (perturbedHyperbolicHomeomorph T hφ hLT) := by
+    (hκ : C * (1 + lam) / (1 - lam) * (L : ℝ) < 1) {c : ℝ} {x y : E}
+    (hdist : ∀ n : ℤ,
+      dist (((perturbedHyperbolicHomeomorph T hφ hLT) ^ n) x)
+        (((perturbedHyperbolicHomeomorph T hφ hLT) ^ n) y) ≤ c) : x = y := by
   set H := hartmanGrobmanHomeomorph h hφ hLT hκ
   set w := hartmanGrobmanDisp h hφ hLT hκ
-  refine ⟨1, isTwoSidedExpansiveWith_iff.mpr ⟨one_pos, fun x y hdist ↦ H.symm.injective ?_⟩⟩
   have hconj_n := homeo_semiconj_zpow (semiconj_hartmanGrobmanHomeomorph h hφ hLT hκ)
-  refine (isTwoSidedExpansiveWith_iff.mp
-    (h.isTwoSidedExpansiveWith (by positivity : 0 < 1 + 2 * ‖w‖))).2 fun n ↦ ?_
+  refine H.symm.injective (h.eq_of_forall_dist_zpow_le (c := c + 2 * ‖w‖) fun n ↦ ?_)
   set a := (T.toHomeomorph ^ n) (H.symm x); set b := (T.toHomeomorph ^ n) (H.symm y)
-  have hfn : ‖H a - H b‖ ≤ 1 := by
+  have hfn : ‖H a - H b‖ ≤ c := by
     rw [← dist_eq_norm, hconj_n n (H.symm x), hconj_n n (H.symm y), H.apply_symm_apply,
       H.apply_symm_apply]
     exact hdist n
@@ -780,6 +789,17 @@ theorem isTwoSidedExpansive_perturbedHyperbolicHomeomorph (h : HasDiscreteDichot
   exact ((norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)).trans
     ((add_le_add (add_le_add hfn (w.norm_coe_le_norm a)) (w.norm_coe_le_norm b)).trans_eq
       (by ring))
+
+/-- Metric two-sided expansivity of `perturbedHyperbolicHomeomorph T hφ hLT` with any constant
+`c : ℝ` on the (possibly non-compact, infinite-dimensional) Banach space `E`. -/
+theorem exists_lt_dist_zpow_perturbedHyperbolicHomeomorph
+    (h : HasDiscreteDichotomyWith T P C lam) {φ : E →ᵇ E} {L : ℝ≥0} (hφ : LipschitzWith L ⇑φ)
+    (hLT : (L : ℝ) * ‖(T.symm : E →L[ℝ] E)‖ < 1)
+    (hκ : C * (1 + lam) / (1 - lam) * (L : ℝ) < 1) (c : ℝ) {x y : E} (hxy : x ≠ y) :
+    ∃ n : ℤ, c < dist (((perturbedHyperbolicHomeomorph T hφ hLT) ^ n) x)
+      (((perturbedHyperbolicHomeomorph T hφ hLT) ^ n) y) := by
+  by_contra! hdist
+  exact hxy (eq_of_forall_dist_zpow_perturbedHyperbolicHomeomorph_le h hφ hLT hκ hdist)
 end MoserAndHartmanGrobman
 /-! ### Section 4: Quantitative bi-infinite Lipschitz shadowing -/
 section ShadowingHelpers

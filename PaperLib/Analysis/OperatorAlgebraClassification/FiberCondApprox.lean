@@ -200,43 +200,43 @@ lemma measurableSet_cond10Set (sk : CountableSkeleton H N) {F : Set CantorSpace}
               complexRat (q (triCode r i j')) *
               matEntry (σ x) n r j' j m m).re < (res + 1 : ℝ)⁻¹} =
         ⋂ m : Fin M, {x : CantorSpace |
-          (fiberKernel sk x (sk.actIdx k m.1) (sk.actIdx k m.1)).re -
+          (fiberKernel sk x (sk.actIdx k m.val) (sk.actIdx k m.val)).re -
             2 * (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r),
               star (complexRat (q (triCode r i j))) *
-                matEntry (σ x) n r i j m.1 (sk.actIdx k m.1)).re +
+                matEntry (σ x) n r i j m.val (sk.actIdx k m.val)).re +
             (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r), ∑ j' : Fin (d r),
               star (complexRat (q (triCode r i j))) *
                 complexRat (q (triCode r i j')) *
-                matEntry (σ x) n r j' j m.1 m.1).re < (res + 1 : ℝ)⁻¹} := by
+                matEntry (σ x) n r j' j m.val m.val).re < (res + 1 : ℝ)⁻¹} := by
       ext x; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Fin.forall_iff]
     rw [heq]
     refine MeasurableSet.iInter fun m ↦ measurableSet_lt ?_ measurable_const
     have hA : Measurable (fun x : CantorSpace ↦
-        (fiberKernel sk x (sk.actIdx k m.1) (sk.actIdx k m.1)).re) :=
+        (fiberKernel sk x (sk.actIdx k m.val) (sk.actIdx k m.val)).re) :=
       Complex.continuous_re.measurable.comp
-        (measurable_fiberKernel sk (sk.actIdx k m.1) (sk.actIdx k m.1))
+        (measurable_fiberKernel sk (sk.actIdx k m.val) (sk.actIdx k m.val))
     have hB : Measurable (fun x : CantorSpace ↦
         2 * (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r),
           star (complexRat (q (triCode r i j))) *
-            matEntry (σ x) n r i j m.1 (sk.actIdx k m.1)).re) := by
+            matEntry (σ x) n r i j m.val (sk.actIdx k m.val)).re) := by
       refine measurable_const.mul (Complex.continuous_re.measurable.comp ?_)
       refine Finset.measurable_sum Finset.univ fun r _ ↦
         Finset.measurable_sum Finset.univ fun i _ ↦
         Finset.measurable_sum Finset.univ fun j _ ↦ ?_
-      exact measurable_const.mul ((measurable_pi_apply (sk.actIdx k m.1)).comp
-        ((measurable_pi_apply m.1).comp (measurable_matEntry_sigma hσ n r i j)))
+      exact measurable_const.mul ((measurable_pi_apply (sk.actIdx k m.val)).comp
+        ((measurable_pi_apply m.val).comp (measurable_matEntry_sigma hσ n r i j)))
     have hC : Measurable (fun x : CantorSpace ↦
         (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r), ∑ j' : Fin (d r),
           star (complexRat (q (triCode r i j))) *
             complexRat (q (triCode r i j')) *
-            matEntry (σ x) n r j' j m.1 m.1).re) := by
+            matEntry (σ x) n r j' j m.val m.val).re) := by
       refine Complex.continuous_re.measurable.comp ?_
       refine Finset.measurable_sum Finset.univ fun r _ ↦
         Finset.measurable_sum Finset.univ fun i _ ↦
         Finset.measurable_sum Finset.univ fun j _ ↦
         Finset.measurable_sum Finset.univ fun j' _ ↦ ?_
-      exact measurable_const.mul ((measurable_pi_apply m.1).comp
-        ((measurable_pi_apply m.1).comp (measurable_matEntry_sigma hσ n r j' j)))
+      exact measurable_const.mul ((measurable_pi_apply m.val).comp
+        ((measurable_pi_apply m.val).comp (measurable_matEntry_sigma hσ n r j' j)))
     exact (hA.sub hB).add hC
   exact hF.inter (hR_meas.inter (hd_meas.inter (h10a_meas.inter h10b_meas)))
 
@@ -322,10 +322,10 @@ lemma exists_tail_lt_of_disj10 (sk : CountableSkeleton H N)
     exact ((integrable_const (1 : ℝ)).add hk).integrableOn
   have hK1 : ∀ m : Fin M, ∃ K : ℕ,
       ∫ x in F \ ⋃ t ∈ Finset.range K, D t,
-        (1 + (fiberKernel sk x (sk.actIdx k m.1) (sk.actIdx k m.1)).re)
+        (1 + (fiberKernel sk x (sk.actIdx k m.val) (sk.actIdx k m.val)).re)
         ∂skMeasure sk < ε := fun m ↦ by
-    let g := fun x ↦ 1 + (fiberKernel sk x (sk.actIdx k m.1) (sk.actIdx k m.1)).re
-    have hg := h1_int m.1
+    let g := fun x ↦ 1 + (fiberKernel sk x (sk.actIdx k m.val) (sk.actIdx k m.val)).re
+    have hg := h1_int m.val
     have htend : Tendsto (fun K : ℕ ↦
         ∫ x in ⋃ t ∈ Finset.range K, D t, g x ∂skMeasure sk)
         atTop (𝓝 (∫ x in F, g x ∂skMeasure sk)) := by
@@ -353,7 +353,7 @@ lemma exists_tail_lt_of_disj10 (sk : CountableSkeleton H N)
     have hK0 := hK K le_rfl
     have hgnn : ∀ᵐ x ∂skMeasure sk, 0 ≤ g x := by
       filter_upwards [ae_goodFiber sk] with x hgood
-      have h := hgood.psd (Finsupp.single (sk.actIdx k m.1) 1)
+      have h := hgood.psd (Finsupp.single (sk.actIdx k m.val) 1)
       simp only [gramForm_single] at h
       dsimp only [g]; linarith
     have hnn : 0 ≤ ∫ x in F \ ⋃ t ∈ Finset.range K, D t, g x ∂skMeasure sk :=
@@ -418,8 +418,8 @@ lemma compressOp_star {p : H →L[ℂ] H} (hp : IsStarProjection p) (A : H →L[
 
 lemma norm_compressOp_le (p T : H →L[ℂ] H) : ‖compressOp p T‖ ≤ ‖T‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun x ↦
-    ((cornerSubspace p).norm_orthogonalProjectionOnto_apply_le (T x.1)).trans
-      (by simpa using T.le_opNorm x.1)
+    ((cornerSubspace p).norm_orthogonalProjectionOnto_apply_le (T x.val)).trans
+      (by simpa using T.le_opNorm x.val)
 
 end BasicCompressOps
 
@@ -434,8 +434,8 @@ lemma cantorProj_mul_gluedMatUnit_inter (sk : CountableSkeleton H N)
     (hR : ∀ x ∈ F, σ x 0 (codeR n) = (R : ℂ))
     (hd : ∀ x ∈ F, ∀ r : Fin R, σ x 0 (codeD n r) = (d r : ℂ))
     (r : Fin R) (i j : Fin (d r)) :
-    cantorProj sk hB * gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1 =
-      gluedMatUnit sk (hF.inter hB) hσ (fun x hx ↦ hσ_mem x hx.1) n r.1 i.1 j.1 := by
+    cantorProj sk hB * gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val =
+      gluedMatUnit sk (hF.inter hB) hσ (fun x hx ↦ hσ_mem x hx.1) n r.val i.val j.val := by
   have hF₁ : MeasurableSet (F ∩ B) := hF.inter hB
   have hF₂ : MeasurableSet (F \ B) := hF.diff hB
   have hmem₁ : ∀ x ∈ F ∩ B, IsFiberAFDTowerMatrix sk x (σ x) := fun x hx ↦ hσ_mem x hx.1
@@ -445,21 +445,21 @@ lemma cantorProj_mul_gluedMatUnit_inter (sk : CountableSkeleton H N)
     fun x hx ↦ hσ_mem x (hunion ▸ hx)
   have hdisj : Disjoint (F ∩ B) (F \ B) :=
     Set.disjoint_left.mpr fun _ h1 h2 ↦ h2.2 h1.2
-  have hgl : gluedMatUnit sk hF hσ hσ_mem n r.1 i.1 j.1 =
-      gluedMatUnit sk hF₁ hσ hmem₁ n r.1 i.1 j.1 +
-        gluedMatUnit sk hF₂ hσ hmem₂ n r.1 i.1 j.1 := by
+  have hgl : gluedMatUnit sk hF hσ hσ_mem n r.val i.val j.val =
+      gluedMatUnit sk hF₁ hσ hmem₁ n r.val i.val j.val +
+        gluedMatUnit sk hF₂ hσ hmem₂ n r.val i.val j.val := by
     rw [gluedMatUnit_congr sk hF (hF₁.union hF₂) hunion.symm hσ hσ_mem hmem_u,
       gluedMatUnit_union_disjoint sk hF₁ hF₂ hdisj hσ hmem_u]
   rw [hgl, mul_add]
-  have h1 : cantorProj sk hB * gluedMatUnit sk hF₁ hσ hmem₁ n r.1 i.1 j.1 =
-      gluedMatUnit sk hF₁ hσ hmem₁ n r.1 i.1 j.1 := by
+  have h1 : cantorProj sk hB * gluedMatUnit sk hF₁ hσ hmem₁ n r.val i.val j.val =
+      gluedMatUnit sk hF₁ hσ hmem₁ n r.val i.val j.val := by
     have hself := cantorProj_mul_gluedMatUnit_self sk hF₁ hσ hmem₁
       (fun x hx ↦ hR x hx.1) (fun x hx r' ↦ hd x hx.1 r') r i j
     have heq : B ∩ (F ∩ B) = F ∩ B := by
       ext x; exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.2, h⟩⟩
     conv_lhs => rw [← hself, ← mul_assoc, cantorProj_mul sk hB hF₁,
       cantorProj_congr sk (hB.inter hF₁) hF₁ heq, hself]
-  have h2 : cantorProj sk hB * gluedMatUnit sk hF₂ hσ hmem₂ n r.1 i.1 j.1 = 0 :=
+  have h2 : cantorProj sk hB * gluedMatUnit sk hF₂ hσ hmem₂ n r.val i.val j.val = 0 :=
     cantorProj_mul_gluedMatUnit_disjoint sk hF₂ hB disjoint_sdiff_self_right hσ hmem₂
       (fun x hx ↦ hR x hx.1) (fun x hx r' ↦ hd x hx.1 r') r i j
   rw [h1, h2, add_zero]
@@ -475,9 +475,9 @@ noncomputable def approxPiece10 (sk : CountableSkeleton H N)
   let d := (cond10Enum t).2.1.2
   let q := (cond10Enum t).2.2
   ∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r),
-    complexRat (q (triCode r.1 i.1 j.1)) •
+    complexRat (q (triCode r.val i.val j.val)) •
       gluedMatUnit sk (measurableSet_disj10Set sk hF hσ k M res t) hσ
-        (fun x hx ↦ hσ_mem x hx.1.1) n r.1 i.1 j.1
+        (fun x hx ↦ hσ_mem x hx.1.1) n r.val i.val j.val
 
 private lemma disj10_hR (sk : CountableSkeleton H N) (F : Set CantorSpace)
     (σ : CantorSpace → ℕ → ℕ → ℂ) (k M res t : ℕ) :
@@ -544,10 +544,10 @@ private lemma approxPiece10_star_mul_self (sk : CountableSkeleton H N)
         ∑ i : Fin ((cond10Enum t).2.1.2 r),
         ∑ j : Fin ((cond10Enum t).2.1.2 r),
         ∑ j' : Fin ((cond10Enum t).2.1.2 r),
-          (star (complexRat ((cond10Enum t).2.2 (triCode r.1 i.1 j.1))) *
-            complexRat ((cond10Enum t).2.2 (triCode r.1 i.1 j'.1))) •
+          (star (complexRat ((cond10Enum t).2.2 (triCode r.val i.val j.val))) *
+            complexRat ((cond10Enum t).2.2 (triCode r.val i.val j'.val))) •
             gluedMatUnit sk (measurableSet_disj10Set sk hF hσ k M res t) hσ
-              (fun x hx ↦ hσ_mem x hx.1.1) (cond10Enum t).1 r.1 j.1 j'.1 := by
+              (fun x hx ↦ hσ_mem x hx.1.1) (cond10Enum t).1 r.val j.val j'.val := by
   let D := disj10Set sk F σ k M res t
   let hD := measurableSet_disj10Set sk hF hσ k M res t
   let hmem : ∀ x ∈ D, IsFiberAFDTowerMatrix sk x (σ x) := fun x hx ↦ hσ_mem x hx.1.1
@@ -556,9 +556,9 @@ private lemma approxPiece10_star_mul_self (sk : CountableSkeleton H N)
   let d := (cond10Enum t).2.1.2
   let q := (cond10Enum t).2.2
   let c : ∀ r : Fin R, Fin (d r) → Fin (d r) → ℂ := fun r i j ↦
-    complexRat (q (triCode r.1 i.1 j.1))
+    complexRat (q (triCode r.val i.val j.val))
   let U : ∀ r : Fin R, Fin (d r) → Fin (d r) → H →L[ℂ] H := fun r i j ↦
-    gluedMatUnit sk hD hσ hmem n r.1 i.1 j.1
+    gluedMatUnit sk hD hσ hmem n r.val i.val j.val
   have hstar : star (approxPiece10 sk hF hσ hσ_mem k M res t) =
       ∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r), star (c r i j) • U r j i := by
     dsimp only [approxPiece10]
@@ -608,7 +608,7 @@ private lemma approxPiece10_star_mul_self (sk : CountableSkeleton H N)
                 (disj10_hd sk F σ k M res t) r' r' j i i' j']
               by_cases hii' : i' = i
               · subst hii'; dsimp only [n]; simp
-              · have hne : i.1 ≠ i'.1 := fun h ↦ hii' (Fin.ext h.symm)
+              · have hne : i.val ≠ i'.val := fun h ↦ hii' (Fin.ext h.symm)
                 simp [hne, hii']
           simp_rw [hj_term]
           split_ifs with hii'
@@ -625,7 +625,7 @@ private lemma approxPiece10_star_mul_self (sk : CountableSkeleton H N)
         dsimp only [U]
         rw [gluedMatUnit_mul sk hD hσ hmem (disj10_hR sk F σ k M res t)
           (disj10_hd sk F σ k M res t) r r' j i i' j']
-        have hne : r.1 ≠ r'.1 := fun h ↦ hrr' (Fin.ext h.symm)
+        have hne : r.val ≠ r'.val := fun h ↦ hrr' (Fin.ext h.symm)
         simp [hne]
     simp_rw [hcollapse]
     simp
@@ -652,16 +652,16 @@ private lemma norm_sq_approxPiece10_skSpanVec (sk : CountableSkeleton H N)
   let T := approxPiece10 sk hF hσ hσ_mem k M res t
   let v := skSpanVec sk (ratToComplexFinsupp g)
   let c : ∀ r : Fin R, Fin (d r) → Fin (d r) → ℂ := fun r i j ↦
-    complexRat (q (triCode r.1 i.1 j.1))
+    complexRat (q (triCode r.val i.val j.val))
   let hterm_int : ∀ (r : Fin R) (j j' : Fin (d r)),
-      IntegrableOn (fun x ↦ gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+      IntegrableOn (fun x ↦ gramForm (matEntry (σ x) n r.val j'.val j.val)
         (ratToComplexFinsupp g) (ratToComplexFinsupp g)) D (skMeasure sk) := fun r j j' ↦
-    integrableOn_gramForm_mat sk hD (measurable_matEntry_sigma hσ n r.1 j'.1 j.1)
-      (fun x hx _ f1 f2 ↦ (hmem x hx).2.2.2.1 n r.1 j'.1 j.1 f1 f2) _ _
+    integrableOn_gramForm_mat sk hD (measurable_matEntry_sigma hσ n r.val j'.val j.val)
+      (fun x hx _ f1 f2 ↦ (hmem x hx).2.2.2.1 n r.val j'.val j.val f1 f2) _ _
   have hinner_eq : ((‖T v‖ ^ 2 : ℝ) : ℂ) =
       ∫ x in D, (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r), ∑ j' : Fin (d r),
         star (c r i j) * c r i j' *
-          gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+          gramForm (matEntry (σ x) n r.val j'.val j.val)
             (ratToComplexFinsupp g) (ratToComplexFinsupp g)) ∂skMeasure sk := by
     have h1 : ((‖T v‖ ^ 2 : ℝ) : ℂ) = ⟪(star T * T) v, v⟫_ℂ := by
       have h0 : ((‖T v‖ ^ 2 : ℝ) : ℂ) = ⟪T v, T v⟫_ℂ := by
@@ -675,20 +675,20 @@ private lemma norm_sq_approxPiece10_skSpanVec (sk : CountableSkeleton H N)
     simp only [sum_apply, smul_apply, sum_inner, inner_smul_left]
     have hint_j : ∀ (r : Fin R) (i j : Fin (d r)),
         IntegrableOn (fun x ↦ ∑ j' : Fin (d r), star (c r i j) * c r i j' *
-          gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+          gramForm (matEntry (σ x) n r.val j'.val j.val)
             (ratToComplexFinsupp g) (ratToComplexFinsupp g)) D (skMeasure sk) :=
       fun r i j ↦ integrable_finset_sum_cond10 Finset.univ
         fun j' _ ↦ (hterm_int r j j').const_mul _
     have hint_i : ∀ (r : Fin R) (i : Fin (d r)),
         IntegrableOn (fun x ↦ ∑ j : Fin (d r), ∑ j' : Fin (d r),
           star (c r i j) * c r i j' *
-            gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+            gramForm (matEntry (σ x) n r.val j'.val j.val)
               (ratToComplexFinsupp g) (ratToComplexFinsupp g)) D (skMeasure sk) :=
       fun r i ↦ integrable_finset_sum_cond10 Finset.univ fun j _ ↦ hint_j r i j
     have hint_r : ∀ r : Fin R,
         IntegrableOn (fun x ↦ ∑ i : Fin (d r), ∑ j : Fin (d r), ∑ j' : Fin (d r),
           star (c r i j) * c r i j' *
-            gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+            gramForm (matEntry (σ x) n r.val j'.val j.val)
               (ratToComplexFinsupp g) (ratToComplexFinsupp g)) D (skMeasure sk) :=
       fun r ↦ integrable_finset_sum_cond10 Finset.univ fun i _ ↦ hint_i r i
     rw [integral_finset_sum_cond10 Finset.univ fun r _ ↦ hint_r r]
@@ -704,11 +704,11 @@ private lemma norm_sq_approxPiece10_skSpanVec (sk : CountableSkeleton H N)
     dsimp only [v]
     rw [map_mul, show (starRingEnd ℂ) (star (c r i j')) = c r i j' from star_star _,
       show (starRingEnd ℂ) (c r i j) = star (c r i j) from rfl, mul_comm (c r i j'),
-      inner_gluedMatUnit_skSpanVec sk hD hσ hmem n r.1 j'.1 j.1
+      inner_gluedMatUnit_skSpanVec sk hD hσ hmem n r.val j'.val j.val
         (ratToComplexFinsupp g) (ratToComplexFinsupp g), ← integral_const_mul]
   have hint_all : IntegrableOn (fun x ↦ ∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r),
       ∑ j' : Fin (d r), star (c r i j) * c r i j' *
-        gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+        gramForm (matEntry (σ x) n r.val j'.val j.val)
           (ratToComplexFinsupp g) (ratToComplexFinsupp g)) D (skMeasure sk) :=
     integrable_finset_sum_cond10 Finset.univ fun r _ ↦
       integrable_finset_sum_cond10 Finset.univ fun i _ ↦
@@ -718,7 +718,7 @@ private lemma norm_sq_approxPiece10_skSpanVec (sk : CountableSkeleton H N)
   have hre_eq : ‖T v‖ ^ 2 =
       ∫ x in D, (∑ r : Fin R, ∑ i : Fin (d r), ∑ j : Fin (d r), ∑ j' : Fin (d r),
         star (c r i j) * c r i j' *
-          gramForm (matEntry (σ x) n r.1 j'.1 j.1)
+          gramForm (matEntry (σ x) n r.val j'.val j.val)
             (ratToComplexFinsupp g) (ratToComplexFinsupp g)).re ∂skMeasure sk := by
     have hre := congrArg Complex.re hinner_eq
     rw [Complex.ofReal_re] at hre
@@ -890,8 +890,8 @@ private lemma piece10_inner_TPw (sk : CountableSkeleton H N)
         (∑ r' : Fin (cond10Enum t).2.1.1,
           ∑ i : Fin ((cond10Enum t).2.1.2 r'),
           ∑ j : Fin ((cond10Enum t).2.1.2 r'),
-          star (complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j.1))) *
-            matEntry (σ x) (cond10Enum t).1 r'.1 i.1 j.1 m (sk.actIdx k m))
+          star (complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j.val))) *
+            matEntry (σ x) (cond10Enum t).1 r'.val i.val j.val m (sk.actIdx k m))
         ∂skMeasure sk := by
   let D := disj10Set sk F σ k M res t
   let hD := measurableSet_disj10Set sk hF hσ k M res t
@@ -910,12 +910,12 @@ private lemma piece10_inner_TPw (sk : CountableSkeleton H N)
   have hint_term : ∀ (r' : Fin (cond10Enum t).2.1.1)
       (i j : Fin ((cond10Enum t).2.1.2 r')),
       IntegrableOn (fun x ↦
-        star (complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j.1))) *
-          matEntry (σ x) (cond10Enum t).1 r'.1 i.1 j.1 m (sk.actIdx k m))
+        star (complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j.val))) *
+          matEntry (σ x) (cond10Enum t).1 r'.val i.val j.val m (sk.actIdx k m))
         D (skMeasure sk) := fun r' i j ↦ by
     have h0 := integrableOn_gramForm_mat sk hD
-      (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.1 i.1 j.1)
-      (fun x hx _ f1 f2 ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.1 i.1 j.1 f1 f2)
+      (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.val i.val j.val)
+      (fun x hx _ f1 f2 ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.val i.val j.val f1 f2)
       (Finsupp.single m 1) (Finsupp.single (sk.actIdx k m) 1)
     simp only [gramForm_single] at h0
     exact h0.const_mul _
@@ -942,9 +942,9 @@ private lemma piece10_norm_Tv (sk : CountableSkeleton H N)
           ∑ i : Fin ((cond10Enum t).2.1.2 r'),
           ∑ j : Fin ((cond10Enum t).2.1.2 r'),
           ∑ j' : Fin ((cond10Enum t).2.1.2 r'),
-          star (complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j.1))) *
-            complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j'.1)) *
-            matEntry (σ x) (cond10Enum t).1 r'.1 j'.1 j.1 m m)
+          star (complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j.val))) *
+            complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j'.val)) *
+            matEntry (σ x) (cond10Enum t).1 r'.val j'.val j.val m m)
         ∂skMeasure sk := by
   let D := disj10Set sk F σ k M res t
   let hD := measurableSet_disj10Set sk hF hσ k M res t
@@ -965,13 +965,13 @@ private lemma piece10_norm_Tv (sk : CountableSkeleton H N)
   have hterm_int : ∀ (r' : Fin (cond10Enum t).2.1.1)
       (i j j' : Fin ((cond10Enum t).2.1.2 r')),
       IntegrableOn (fun x ↦
-        star (complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j.1))) *
-          complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j'.1)) *
-          matEntry (σ x) (cond10Enum t).1 r'.1 j'.1 j.1 m m)
+        star (complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j.val))) *
+          complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j'.val)) *
+          matEntry (σ x) (cond10Enum t).1 r'.val j'.val j.val m m)
         D (skMeasure sk) := fun r' i j j' ↦ by
     have hg := integrableOn_gramForm_mat sk hD
-      (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.1 j'.1 j.1)
-      (fun x hx _ f1 f2 ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.1 j'.1 j.1 f1 f2)
+      (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.val j'.val j.val)
+      (fun x hx _ f1 f2 ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.val j'.val j.val f1 f2)
       (Finsupp.single m 1) (Finsupp.single m 1)
     simp only [gramForm_single] at hg
     exact hg.const_mul _
@@ -1012,14 +1012,14 @@ private lemma piece10_dist_sq_le (sk : CountableSkeleton H N)
   let R_c := (cond10Enum t).2.1.1
   let d_c := (cond10Enum t).2.1.2
   let c : ∀ r' : Fin R_c, Fin (d_c r') → Fin (d_c r') → ℂ := fun r' i j ↦
-    complexRat ((cond10Enum t).2.2 (triCode r'.1 i.1 j.1))
+    complexRat ((cond10Enum t).2.2 (triCode r'.val i.val j.val))
   let g1 : CantorSpace → ℂ := fun x ↦ fiberKernel sk x (sk.actIdx k m) (sk.actIdx k m)
   let g2 : CantorSpace → ℂ := fun x ↦
     ∑ r' : Fin R_c, ∑ i : Fin (d_c r'), ∑ j : Fin (d_c r'),
-      star (c r' i j) * matEntry (σ x) (cond10Enum t).1 r'.1 i.1 j.1 m (sk.actIdx k m)
+      star (c r' i j) * matEntry (σ x) (cond10Enum t).1 r'.val i.val j.val m (sk.actIdx k m)
   let g3 : CantorSpace → ℂ := fun x ↦
     ∑ r' : Fin R_c, ∑ i : Fin (d_c r'), ∑ j : Fin (d_c r'), ∑ j' : Fin (d_c r'),
-      star (c r' i j) * c r' i j' * matEntry (σ x) (cond10Enum t).1 r'.1 j'.1 j.1 m m
+      star (c r' i j) * c r' i j' * matEntry (σ x) (cond10Enum t).1 r'.val j'.val j.val m m
   have hg1 : IntegrableOn g1 D (skMeasure sk) := by
     simpa [g1, gramForm_single] using (integrable_gramForm_fiberKernel sk
       (Finsupp.single (sk.actIdx k m) 1) (Finsupp.single (sk.actIdx k m) 1)).integrableOn
@@ -1028,8 +1028,8 @@ private lemma piece10_dist_sq_le (sk : CountableSkeleton H N)
     integrable_finset_sum_cond10 Finset.univ fun i _ ↦
     integrable_finset_sum_cond10 Finset.univ fun j _ ↦ by
       have hg := integrableOn_gramForm_mat sk hD
-        (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.1 i.1 j.1)
-        (fun x hx _ a b ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.1 i.1 j.1 a b)
+        (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.val i.val j.val)
+        (fun x hx _ a b ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.val i.val j.val a b)
         (Finsupp.single m 1) (Finsupp.single (sk.actIdx k m) 1)
       simp only [gramForm_single] at hg
       exact hg.const_mul _
@@ -1039,8 +1039,8 @@ private lemma piece10_dist_sq_le (sk : CountableSkeleton H N)
     integrable_finset_sum_cond10 Finset.univ fun j _ ↦
     integrable_finset_sum_cond10 Finset.univ fun j' _ ↦ by
       have hg := integrableOn_gramForm_mat sk hD
-        (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.1 j'.1 j.1)
-        (fun x hx _ a b ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.1 j'.1 j.1 a b)
+        (measurable_matEntry_sigma hσ (cond10Enum t).1 r'.val j'.val j.val)
+        (fun x hx _ a b ↦ (hσ_mem x hx.1.1).2.2.2.1 (cond10Enum t).1 r'.val j'.val j.val a b)
         (Finsupp.single m 1) (Finsupp.single m 1)
       simp only [gramForm_single] at hg
       exact hg.const_mul _
@@ -1302,7 +1302,7 @@ lemma compressOp_a0_mem_of_approx10 (sk : CountableSkeleton H N)
       let e := cond10Enum t
       ∀ (r : Fin e.2.1.1) (i j : Fin (e.2.1.2 r)),
         compressOp w (gluedMatUnit sk (measurableSet_disj10Set sk hF hσ k M res t) hσ
-          (fun x hx ↦ hσ_mem x hx.1.1) e.1 r.1 i.1 j.1) ∈ V) :
+          (fun x hx ↦ hσ_mem x hx.1.1) e.1 r.val i.val j.val) ∈ V) :
     compressOp w (sk.a₀ k) ∈ V := by
   obtain ⟨S, hS_eq, hS_norm, hS_tend⟩ := approxSeq10_tendsto_v0 sk hF hσ hσ_mem k
   have hSV : ∀ r, compressOp w (S r) ∈ V := fun r ↦ by

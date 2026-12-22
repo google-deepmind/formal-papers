@@ -60,14 +60,14 @@ theorem OrthochronousLorentz.eq_one_of_smul_sphere_eq (hdim : 2 ≤ Module.finra
     ⟨‖e₁‖⁻¹ • e₁, mem_sphere_zero_iff_norm.mpr (unit_smul_norm he₁)⟩
   let θ₂ : Metric.sphere (0 : V) 1 :=
     ⟨-(θ₁ : V), by
-      rw [mem_sphere_zero_iff_norm, norm_neg]; exact mem_sphere_zero_iff_norm.mp θ₁.2⟩
+      rw [mem_sphere_zero_iff_norm, norm_neg]; exact mem_sphere_zero_iff_norm.mp θ₁.property⟩
   let θ₃ : Metric.sphere (0 : V) 1 :=
     ⟨‖v‖⁻¹ • v, mem_sphere_zero_iff_norm.mpr (unit_smul_norm hv0)⟩
   have hθ12 : θ₁ ≠ θ₂ := fun heq ↦ by
     have hval : (θ₁ : V) = -(θ₁ : V) := congrArg Subtype.val heq
     have h2 : (2 : ℝ) • (θ₁ : V) = 0 := by
       rw [two_smul]; exact add_eq_zero_iff_eq_neg.mpr hval
-    have h1 : ‖(θ₁ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ₁.2
+    have h1 : ‖(θ₁ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ₁.property
     rw [(smul_eq_zero.mp h2).resolve_left two_ne_zero, norm_zero] at h1
     exact zero_ne_one h1
   have hθ31 : θ₃ ≠ θ₁ := fun heq ↦ hv <| by
@@ -93,7 +93,8 @@ theorem OrthochronousLorentz.eq_one_of_smul_sphere_eq (hdim : 2 ≤ Module.finra
       rw [lorentzForm_apply, one_mul]
       intro hzero
       have hsq : ‖(a : V) - (b : V)‖ ^ 2 = 0 := by
-        rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp a.2, mem_sphere_zero_iff_norm.mp b.2]
+        rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp a.property, mem_sphere_zero_iff_norm.mp
+            b.property]
         linarith
       exact hab (Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))))
     have hfac : ((g (1, (a : V))).1 * (g (1, (b : V))).1 - 1) *
@@ -158,7 +159,7 @@ theorem OrthochronousLorentz.ext_on_sphere (hdim : 2 ≤ Module.finrank ℝ V)
 theorem OrthochronousLorentz.exists_smul_sphere_eq (θ₁ θ₂ : Metric.sphere (0 : V) 1) :
     ∃ g : OrthochronousLorentz V, g • θ₁ = θ₂ := by
   have hnorm : ‖(θ₁ : V)‖ = ‖(θ₂ : V)‖ := by
-    rw [mem_sphere_zero_iff_norm.mp θ₁.2, mem_sphere_zero_iff_norm.mp θ₂.2]
+    rw [mem_sphere_zero_iff_norm.mp θ₁.property, mem_sphere_zero_iff_norm.mp θ₂.property]
   obtain ⟨R, hR⟩ := exists_linearIsometryEquiv_map_eq hnorm
   exact ⟨lorentzOfLinearIsometryEquiv R, Subtype.ext (by
     simp [OrthochronousLorentz.coe_smul_sphere, hR])⟩
@@ -197,18 +198,18 @@ theorem lorentzBaseStabilizer_norm_snd {g : OrthochronousLorentz V}
 /-- Extract the underlying `V ≃ₗᵢ[ℝ] V` from `g ∈ lorentzBaseStabilizer V`. -/
 def lorentzBaseStabilizerToLinearIsometryEquiv (g : lorentzBaseStabilizer V) :
     V ≃ₗᵢ[ℝ] V where
-  toFun x := (g.1 (0, x)).2
-  invFun x := (g.1⁻¹ (0, x)).2
+  toFun x := (g.val (0, x)).2
+  invFun x := (g.val⁻¹ (0, x)).2
   left_inv x := by
-    have h0 : g.1 (0, x) = (0, (g.1 (0, x)).2) :=
-      Prod.ext (lorentzBaseStabilizer_snd_time_zero g.2 x) rfl
-    have h1 := congrArg Prod.snd (g.1.inv_apply_apply (0, x))
+    have h0 : g.val (0, x) = (0, (g.val (0, x)).2) :=
+      Prod.ext (lorentzBaseStabilizer_snd_time_zero g.property x) rfl
+    have h1 := congrArg Prod.snd (g.val.inv_apply_apply (0, x))
     rw [h0] at h1; exact h1
   right_inv x := by
-    have hinv : g.1⁻¹ ∈ lorentzBaseStabilizer V := (lorentzBaseStabilizer V).inv_mem g.2
-    have h0 : g.1⁻¹ (0, x) = (0, (g.1⁻¹ (0, x)).2) :=
+    have hinv : g.val⁻¹ ∈ lorentzBaseStabilizer V := (lorentzBaseStabilizer V).inv_mem g.property
+    have h0 : g.val⁻¹ (0, x) = (0, (g.val⁻¹ (0, x)).2) :=
       Prod.ext (lorentzBaseStabilizer_snd_time_zero hinv x) rfl
-    have h1 := congrArg Prod.snd (g.1.apply_inv_apply (0, x))
+    have h1 := congrArg Prod.snd (g.val.apply_inv_apply (0, x))
     rw [h0] at h1; exact h1
   map_add' x y := by
     have h : ((0 : ℝ), x + y) = ((0 : ℝ), x) + ((0 : ℝ), y) := by ext <;> simp
@@ -216,16 +217,16 @@ def lorentzBaseStabilizerToLinearIsometryEquiv (g : lorentzBaseStabilizer V) :
   map_smul' r x := by
     have h : ((0 : ℝ), r • x) = r • ((0 : ℝ), x) := by ext <;> simp
     rw [h, map_smul]; rfl
-  norm_map' x := lorentzBaseStabilizer_norm_snd g.2 x
+  norm_map' x := lorentzBaseStabilizer_norm_snd g.property x
 
 theorem lorentzOfLinearIsometryEquiv_lorentzBaseStabilizerToLinearIsometryEquiv
     (g : lorentzBaseStabilizer V) :
-    lorentzOfLinearIsometryEquiv (lorentzBaseStabilizerToLinearIsometryEquiv g) = g.1 := by
+    lorentzOfLinearIsometryEquiv (lorentzBaseStabilizerToLinearIsometryEquiv g) = g.val := by
   apply OrthochronousLorentz.ext
   rintro ⟨t, x⟩
   have hdecomp : (t, x) = t • ((1 : ℝ), (0 : V)) + ((0 : ℝ), x) := by ext <;> simp
-  have ht0 := lorentzBaseStabilizer_snd_time_zero g.2 x
-  have hbase : g.1 (1, 0) = (1, 0) := g.2
+  have ht0 := lorentzBaseStabilizer_snd_time_zero g.property x
+  have hbase : g.val (1, 0) = (1, 0) := g.property
   rw [lorentzOfLinearIsometryEquiv_apply]
   conv_rhs => rw [hdecomp, map_add, map_smul, hbase]
   ext
@@ -243,9 +244,9 @@ def lorentzBaseStabilizerMulEquiv : lorentzBaseStabilizer V ≃* (V ≃ₗᵢ[�
     change (lorentzOfLinearIsometryEquiv R (0, x)).2 = R x
     rw [lorentzOfLinearIsometryEquiv_apply]
   map_mul' g₁ g₂ := LinearIsometryEquiv.ext fun x ↦ by
-    have h0 : g₂.1 (0, x) = (0, (g₂.1 (0, x)).2) :=
-      Prod.ext (lorentzBaseStabilizer_snd_time_zero g₂.2 x) rfl
-    change ((g₁.1 * g₂.1) (0, x)).2 = (g₁.1 (0, (g₂.1 (0, x)).2)).2
+    have h0 : g₂.val (0, x) = (0, (g₂.val (0, x)).2) :=
+      Prod.ext (lorentzBaseStabilizer_snd_time_zero g₂.property x) rfl
+    change ((g₁.val * g₂.val) (0, x)).2 = (g₁.val (0, (g₂.val (0, x)).2)).2
     rw [OrthochronousLorentz.mul_apply, h0]
 
 variable (V) in
@@ -254,7 +255,7 @@ def specialLorentzBaseStabilizer : Subgroup (SpecialOrthochronousLorentz V) :=
   (lorentzBaseStabilizer V).comap (specialOrthochronousLorentzSubgroup V).subtype
 
 @[simp] theorem mem_specialLorentzBaseStabilizer_iff {g : SpecialOrthochronousLorentz V} :
-    g ∈ specialLorentzBaseStabilizer V ↔ g.1 (1, 0) = (1, 0) := Iff.rfl
+    g ∈ specialLorentzBaseStabilizer V ↔ g.val (1, 0) = (1, 0) := Iff.rfl
 
 section CompactAndDet
 
@@ -379,15 +380,15 @@ theorem mem_specialOrthochronousLorentz_of_continuous_path {f : ℝ → Orthochr
 /-- For `2 ≤ Module.finrank ℝ V`, `SO⁺(V)` acts transitively on `Metric.sphere (0 : V) 1`. -/
 theorem SpecialOrthochronousLorentz.exists_smul_sphere_eq (hdim : 2 ≤ Module.finrank ℝ V)
     (θ₁ θ₂ : Metric.sphere (0 : V) 1) :
-    ∃ g : SpecialOrthochronousLorentz V, g.1 • θ₁ = θ₂ := by
+    ∃ g : SpecialOrthochronousLorentz V, g.val • θ₁ = θ₂ := by
   have hnorm : ‖(θ₁ : V)‖ = ‖(θ₂ : V)‖ := by
-    rw [mem_sphere_zero_iff_norm.mp θ₁.2, mem_sphere_zero_iff_norm.mp θ₂.2]
+    rw [mem_sphere_zero_iff_norm.mp θ₁.property, mem_sphere_zero_iff_norm.mp θ₂.property]
   obtain ⟨R, hR⟩ := exists_linearIsometryEquiv_map_eq hnorm
   rcases OrthochronousLorentz.det_eq_one_or_neg_one (lorentzOfLinearIsometryEquiv R) with h1 | hm1
   · exact ⟨⟨lorentzOfLinearIsometryEquiv R, mem_specialOrthochronousLorentzSubgroup.mpr h1⟩,
       Subtype.ext (by simp [OrthochronousLorentz.coe_smul_sphere, hR])⟩
   · have hθ₂_ne : (θ₂ : V) ≠ 0 := fun h0 ↦ by
-      have hn : ‖(θ₂ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ₂.2
+      have hn : ‖(θ₂ : V)‖ = 1 := mem_sphere_zero_iff_norm.mp θ₂.property
       rw [h0, norm_zero] at hn; exact zero_ne_one hn
     have hperp_pos : 0 < Module.finrank ℝ (ℝ ∙ (θ₂ : V))ᗮ := by
       have hsum := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (θ₂ : V))
@@ -400,7 +401,7 @@ theorem SpecialOrthochronousLorentz.exists_smul_sphere_eq (hdim : 2 ≤ Module.f
     let S : V ≃ₗᵢ[ℝ] V := (ℝ ∙ (u : V))ᗮ.reflection
     have hS_θ₂ : S (θ₂ : V) = (θ₂ : V) := Submodule.reflection_mem_subspace_eq_self <|
       Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
-        (Submodule.mem_orthogonal_singleton_iff_inner_left.mp u.2)
+        (Submodule.mem_orthogonal_singleton_iff_inner_left.mp u.property)
     have hS_det : S.toLinearMap.det = -1 := by
       have hdet := Submodule.det_reflection (ℝ ∙ (u : V))ᗮ
       rw [Submodule.orthogonal_orthogonal, finrank_span_singleton hu_ne, pow_one] at hdet
@@ -483,7 +484,7 @@ theorem exists_stereoToSphere_eq {θ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1
     (hθ : θ ≠ sphereInfinity) : ∃ z : E, stereoToSphere z = θ := by
   have hsq : ‖(θ : WithLp 2 (E × ℝ)).fst‖ ^ 2 + (θ : WithLp 2 (E × ℝ)).snd ^ 2 = 1 := by
     have h1 : ‖(θ : WithLp 2 (E × ℝ))‖ ^ 2 = 1 := by
-      rw [mem_sphere_zero_iff_norm.mp θ.2, one_pow]
+      rw [mem_sphere_zero_iff_norm.mp θ.property, one_pow]
     rw [← real_inner_self_eq_norm_sq, WithLp.prod_inner_apply] at h1
     simpa [real_inner_self_eq_norm_sq] using h1
   have hsnd_lt : (θ : WithLp 2 (E × ℝ)).snd < 1 := by

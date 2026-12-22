@@ -39,6 +39,11 @@ elliptic minimum-angle and unit-sphere quotient specializations.
   `Projectivization.Elliptic.dist_eq_angularDist`.
 - `Projectivization.angularDist_mk_real`, `Projectivization.angularDist_eq_min_angle_unitRep`,
   `Projectivization.angularDist_eq_sInf_sphere_angle`.
+
+## References
+
+* Michael Q. Rieck, *Related Problems in Spherical and Solid Geometry*, arXiv:2212.14017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

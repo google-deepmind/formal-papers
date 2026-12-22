@@ -35,6 +35,12 @@ $\mathrm{P} = \mathrm{NP}$ collapse criterion under standard Lean axioms.
   `Computability.inP_threeColorableLanguage_iff_eq`,
   `Computability.threeSATToThreeColorable_satWitness_mem`,
   `Computability.threeSATToThreeColorable_unsatWitness_not_mem`.
+
+## References
+
+* Divya Padmanabhan, Selin Damla Ahipasaoglu, Arjun Ramachandra, Karthik Natarajan, *Extremal
+  Probability Bounds in Combinatorial Optimization*, arXiv:2109.01591 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,31 +147,31 @@ private lemma pgetD {f : α → List Bool} {g : α → ℕ} (hf : ComputableInPo
 end LocalCombinators
 
 private lemma encodeFinGraph_getElem (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I)[i.1 * I.1 + j.1]'(by
-        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.2, j.2]) =
+    (SimpleGraph.encodeFinGraph I)[i.val * I.1 + j.val]'(by
+        rw [SimpleGraph.length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]) =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   classical
   let f : Fin I.1 → List Bool := fun a ↦ (List.finRange I.1).map fun b ↦ decide (I.2.Adj a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
   have haux : ∀ (L : List (Fin I.1)) (k : ℕ) (hk : k < L.length),
-      (L.flatMap f)[k * I.1 + j.1]'(by
+      (L.flatMap f)[k * I.1 + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
-            List.sum_replicate, smul_eq_mul]; nlinarith [j.2]) =
-        (f (L[k]'hk))[j.1]'(by rw [hlen]; exact j.2) := by
+            List.sum_replicate, smul_eq_mul]; nlinarith [j.isLt]) =
+        (f (L[k]'hk))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L; induction L with
     | nil => intro _ hk; cases hk
     | cons a as ih =>
       intro k hk; cases k with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen]; nlinarith)]
-        have hsub : (k + 1) * I.1 + j.1 - (f a).length = k * I.1 + j.1 := by
+        have hsub : (k + 1) * I.1 + j.val - (f a).length = k * I.1 + j.val := by
           rw [hlen, Nat.add_one_mul]; omega
         simp only [hsub]; exact ih k (Nat.lt_of_succ_lt_succ hk)
-  have hres := haux (List.finRange I.1) i.1 (by simp)
+  have hres := haux (List.finRange I.1) i.val (by simp)
   have hdef := SimpleGraph.encodeFinGraph_def I
   simp only [hdef]
   rw [hres]
@@ -179,7 +185,7 @@ private lemma getD_encodeFinGraph_eq (I : SimpleGraph.FinGraph) {k : ℕ}
   have hpos : 0 < I.1 := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk
   let i : Fin I.1 := ⟨k / I.1, Nat.div_lt_of_lt_mul hk⟩
   let j : Fin I.1 := ⟨k % I.1, Nat.mod_lt k hpos⟩
-  have hmul : i.1 * I.1 + j.1 = k := by
+  have hmul : i.val * I.1 + j.val = k := by
     dsimp only [i, j]; rw [Nat.mul_comm]; exact Nat.div_add_mod k I.1
   have hklen : k < (SimpleGraph.encodeFinGraph I).length := by
     rw [SimpleGraph.length_encodeFinGraph]; exact hk
@@ -255,7 +261,7 @@ theorem threeColorableLanguage_inNP : InNP SimpleGraph.encodeFinGraph threeColor
   constructor
   · rintro ⟨C⟩
     let g : ℕ → List Bool := fun u ↦
-      if h : u < I.1 then [decide ((C ⟨u, h⟩).1 = 2), decide ((C ⟨u, h⟩).1 = 1)]
+      if h : u < I.1 then [decide ((C ⟨u, h⟩).val = 2), decide ((C ⟨u, h⟩).val = 1)]
       else [false, false]
     have hg : ∀ u, (g u).length = 2 := fun u ↦ by by_cases h : u < I.1 <;> simp [g, h]
     let w := (List.range I.1).flatMap g
@@ -263,8 +269,8 @@ theorem threeColorableLanguage_inNP : InNP SimpleGraph.encodeFinGraph threeColor
       simp only [w, List.length_flatMap, List.map_congr_left (fun u _ ↦ hg u),
         List.map_const', List.length_range, List.sum_replicate, smul_eq_mul, mul_comm]
     have hwget : ∀ {u : ℕ} (hu : u < I.1),
-        w.getD (2 * u) false = decide ((C ⟨u, hu⟩).1 = 2) ∧
-        w.getD (2 * u + 1) false = decide ((C ⟨u, hu⟩).1 = 1) := fun {u} hu ↦ by
+        w.getD (2 * u) false = decide ((C ⟨u, hu⟩).val = 2) ∧
+        w.getD (2 * u + 1) false = decide ((C ⟨u, hu⟩).val = 1) := fun {u} hu ↦ by
       have h0 := getD_flatMap_two I.1 g hg (r := 0) hu (by omega)
       have h1 := getD_flatMap_two I.1 g hg (r := 1) hu (by omega)
       simp only [add_zero] at h0
@@ -275,7 +281,7 @@ theorem threeColorableLanguage_inNP : InNP SimpleGraph.encodeFinGraph threeColor
       rcases I.1 with _ | _ | m <;> nlinarith
     · dsimp only [Function.comp_apply]
       rw [(hwget hu).1, (hwget hu).2]
-      by_cases h2 : (C ⟨u, hu⟩).1 = 2 <;> simp [h2]
+      by_cases h2 : (C ⟨u, hu⟩).val = 2 <;> simp [h2]
     · by_cases hbit : (SimpleGraph.encodeFinGraph I).getD k false = true
       · right
         have hadj := (getD_encodeFinGraph_eq I hk).mp hbit
@@ -291,34 +297,34 @@ theorem threeColorableLanguage_inNP : InNP SimpleGraph.encodeFinGraph threeColor
         apply hne
         ext
         rcases hpair with ⟨h2, h1⟩
-        have hc1 := (C ⟨k / I.1, hu_lt⟩).2
-        have hc2 := (C ⟨k % I.1, hv_lt⟩).2
-        have hd2 : ((C ⟨k / I.1, hu_lt⟩).1 = 2) ↔ ((C ⟨k % I.1, hv_lt⟩).1 = 2) := by
+        have hc1 := (C ⟨k / I.1, hu_lt⟩).isLt
+        have hc2 := (C ⟨k % I.1, hv_lt⟩).isLt
+        have hd2 : ((C ⟨k / I.1, hu_lt⟩).val = 2) ↔ ((C ⟨k % I.1, hv_lt⟩).val = 2) := by
           simpa using congrArg (· = true) h2
-        have hd1 : ((C ⟨k / I.1, hu_lt⟩).1 = 1) ↔ ((C ⟨k % I.1, hv_lt⟩).1 = 1) := by
+        have hd1 : ((C ⟨k / I.1, hu_lt⟩).val = 1) ↔ ((C ⟨k % I.1, hv_lt⟩).val = 1) := by
           simpa using congrArg (· = true) h1
         omega
       · left; exact Bool.eq_false_iff.mpr hbit
   · rintro ⟨w, _, ⟨_, hcol⟩, hadj⟩
     let colVal (u : Fin I.1) : ℕ :=
-      (if w.getD (2 * u.1) false then 2 else 0) + (if w.getD (2 * u.1 + 1) false then 1 else 0)
+      (if w.getD (2 * u.val) false then 2 else 0) + (if w.getD (2 * u.val + 1) false then 1 else 0)
     have hcolLt : ∀ u : Fin I.1, colVal u < 3 := fun u ↦ by
-      have hcu : w[2 * u.1]?.getD false = false ∨ w[2 * u.1 + 1]?.getD false = false := by
-        simpa only [Function.comp_apply, List.getD_eq_getElem?_getD] using hcol u.1 u.2
+      have hcu : w[2 * u.val]?.getD false = false ∨ w[2 * u.val + 1]?.getD false = false := by
+        simpa only [Function.comp_apply, List.getD_eq_getElem?_getD] using hcol u.val u.isLt
       dsimp only [colVal]
       simp only [List.getD_eq_getElem?_getD]
       rcases hcu with h0 | h1
-      · rw [h0]; cases w[2 * u.1 + 1]?.getD false <;> decide
-      · rw [h1]; cases w[2 * u.1]?.getD false <;> decide
+      · rw [h0]; cases w[2 * u.val + 1]?.getD false <;> decide
+      · rw [h1]; cases w[2 * u.val]?.getD false <;> decide
     refine ⟨SimpleGraph.Coloring.mk (fun u ↦ ⟨colVal u, hcolLt u⟩) ?_⟩
     intro u v huv heq
-    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.2
-    let k := u.1 * I.1 + v.1
-    have hk : k < I.1 * I.1 := by dsimp only [k]; nlinarith [u.2, v.2]
-    have hdiv : k / I.1 = u.1 := by
-      dsimp only [k]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.2, add_zero]
-    have hmod : k % I.1 = v.1 := by
-      dsimp only [k]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.2]
+    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) u.isLt
+    let k := u.val * I.1 + v.val
+    have hk : k < I.1 * I.1 := by dsimp only [k]; nlinarith [u.isLt, v.isLt]
+    have hdiv : k / I.1 = u.val := by
+      dsimp only [k]; rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt v.isLt, add_zero]
+    have hmod : k % I.1 = v.val := by
+      dsimp only [k]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt v.isLt]
     have hbit : (SimpleGraph.encodeFinGraph I).getD k false = true :=
       (getD_encodeFinGraph_eq I hk).mpr (by convert huv)
     rcases hadj k hk with hno | hdiff
@@ -330,8 +336,8 @@ theorem threeColorableLanguage_inNP : InNP SimpleGraph.encodeFinGraph threeColor
       simp only [colVal, List.getD_eq_getElem?_getD] at hv_eq
       simp only [List.getD_eq_getElem?_getD] at hdiff
       rcases hdiff with hdiff | hdiff <;>
-        cases h0u : w[2 * u.1]?.getD false <;> cases h1u : w[2 * u.1 + 1]?.getD false <;>
-        cases h0v : w[2 * v.1]?.getD false <;> cases h1v : w[2 * v.1 + 1]?.getD false <;>
+        cases h0u : w[2 * u.val]?.getD false <;> cases h1u : w[2 * u.val + 1]?.getD false <;>
+        cases h0v : w[2 * v.val]?.getD false <;> cases h1v : w[2 * v.val + 1]?.getD false <;>
         simp [h0u, h1u, h0v, h1v] at hdiff hv_eq
 
 /-! ### Section 4: Karp Reduction `threeSATToThreeColorable` -/
@@ -383,7 +389,7 @@ def threeSATToThreeColorable (Φ : ThreeSATInstance) : SimpleGraph.FinGraph :=
        (decide (r = 5) && (decide (v = 1) || decide (v = 2))))
     pal || var || cl
   ⟨off + 6 * m,
-    { Adj := fun u v ↦ u ≠ v ∧ (dir u.1 v.1 || dir v.1 u.1) = true
+    { Adj := fun u v ↦ u ≠ v ∧ (dir u.val v.val || dir v.val u.val) = true
       symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, Bool.or_comm _ _ ▸ h⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩
 
@@ -411,20 +417,21 @@ lemma threeSATToThreeColorable_def (Φ : ThreeSATInstance) :
             (decide (r = 5) && (decide (v = 1) || decide (v = 2))))
          pal || var || cl
        ⟨off + 6 * m,
-         { Adj := fun u v ↦ u ≠ v ∧ (dir u.1 v.1 || dir v.1 u.1) = true
+         { Adj := fun u v ↦ u ≠ v ∧ (dir u.val v.val || dir v.val u.val) = true
            symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, Bool.or_comm _ _ ▸ h⟩⟩
            loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩) := rfl
 
 private lemma threeColor_adj_iff (Φ : ThreeSATInstance)
     (u v : Fin (threeSATToThreeColorable Φ).1) :
     (threeSATToThreeColorable Φ).2.Adj u v ↔
-      u ≠ v ∧ (threeColorDirEdge Φ u.1 v.1 = true ∨ threeColorDirEdge Φ v.1 u.1 = true) := by
-  change (u ≠ v ∧ (threeColorDirEdge Φ u.1 v.1 || threeColorDirEdge Φ v.1 u.1) = true) ↔ _
+      u ≠ v ∧ (threeColorDirEdge Φ u.val v.val = true ∨
+          threeColorDirEdge Φ v.val u.val = true) := by
+  change (u ≠ v ∧ (threeColorDirEdge Φ u.val v.val || threeColorDirEdge Φ v.val u.val) = true) ↔ _
   simp [Bool.or_eq_true]
 
 private lemma threeColor_adj_of_dir {Φ : ThreeSATInstance}
-    {u v : Fin (threeSATToThreeColorable Φ).1} (hne : u.1 ≠ v.1)
-    (h : threeColorDirEdge Φ u.1 v.1 = true) :
+    {u v : Fin (threeSATToThreeColorable Φ).1} (hne : u.val ≠ v.val)
+    (h : threeColorDirEdge Φ u.val v.val = true) :
     (threeSATToThreeColorable Φ).2.Adj u v :=
   (threeColor_adj_iff Φ u v).mpr ⟨fun heq ↦ hne (congrArg Fin.val heq), Or.inl h⟩
 
@@ -455,9 +462,9 @@ private lemma clauseLit_lt_off (Φ : ThreeSATInstance) {j : ℕ} (hj : j < Φ.cl
     3 + 2 * clauseLit3Var Φ j + cond (clauseLit3Pol Φ j) 0 1 < 3 + 2 * Φ.numVars := by
   simp only [clauseLit1Var_of_lt hj, clauseLit2Var_of_lt hj, clauseLit3Var_of_lt hj,
     clauseLit1Pol_of_lt hj, clauseLit2Pol_of_lt hj, clauseLit3Pol_of_lt hj]
-  have h1 := (Φ.clauses[j]'hj).1.1.2
-  have h2 := (Φ.clauses[j]'hj).2.1.1.2
-  have h3 := (Φ.clauses[j]'hj).2.2.1.2
+  have h1 := (Φ.clauses[j]'hj).1.1.isLt
+  have h2 := (Φ.clauses[j]'hj).2.1.1.isLt
+  have h3 := (Φ.clauses[j]'hj).2.2.1.isLt
   refine ⟨?_, ?_, ?_⟩
   · cases (Φ.clauses[j]'hj).1.2 <;> simp only [Bool.cond_false, Bool.cond_true] <;> omega
   · cases (Φ.clauses[j]'hj).2.1.2 <;> simp only [Bool.cond_false, Bool.cond_true] <;> omega
@@ -531,29 +538,29 @@ private lemma threeSATToThreeColorable_sound (Φ : ThreeSATInstance)
   have hC1 : C v1 = 1 := hσ1
   have hC2 : C v2 = 2 := hσ2
   have hpos_bool : ∀ i : Fin Φ.numVars,
-      C ⟨3 + 2 * i.1, by omega⟩ ≠ 2 ∧ C ⟨3 + 2 * i.1 + 1, by omega⟩ ≠ 2 := by
+      C ⟨3 + 2 * i.val, by omega⟩ ≠ 2 ∧ C ⟨3 + 2 * i.val + 1, by omega⟩ ≠ 2 := by
     intro i
-    have hp2 : (threeSATToThreeColorable Φ).2.Adj ⟨3 + 2 * i.1, by omega⟩ v2 :=
+    have hp2 : (threeSATToThreeColorable Φ).2.Adj ⟨3 + 2 * i.val, by omega⟩ v2 :=
       threeColor_adj_of_dir (by dsimp [v2]; omega) (by
         simp only [threeColorDirEdge, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
         left; right; exact ⟨⟨by omega, by omega⟩, Or.inl rfl⟩)
-    have hn2 : (threeSATToThreeColorable Φ).2.Adj ⟨3 + 2 * i.1 + 1, by omega⟩ v2 :=
+    have hn2 : (threeSATToThreeColorable Φ).2.Adj ⟨3 + 2 * i.val + 1, by omega⟩ v2 :=
       threeColor_adj_of_dir (by dsimp [v2]; omega) (by
         simp only [threeColorDirEdge, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
         left; right; exact ⟨⟨by omega, by omega⟩, Or.inl rfl⟩)
     exact ⟨fun he ↦ C.valid hp2 (he.trans hC2.symm), fun he ↦ C.valid hn2 (he.trans hC2.symm)⟩
   have hvar_diff : ∀ i : Fin Φ.numVars,
-      C ⟨3 + 2 * i.1, by omega⟩ ≠ C ⟨3 + 2 * i.1 + 1, by omega⟩ := by
+      C ⟨3 + 2 * i.val, by omega⟩ ≠ C ⟨3 + 2 * i.val + 1, by omega⟩ := by
     intro i
-    let uPos : Fin N := ⟨3 + 2 * i.1, by omega⟩
-    let uNeg : Fin N := ⟨3 + 2 * i.1 + 1, by omega⟩
+    let uPos : Fin N := ⟨3 + 2 * i.val, by omega⟩
+    let uNeg : Fin N := ⟨3 + 2 * i.val + 1, by omega⟩
     have hpn : (threeSATToThreeColorable Φ).2.Adj uPos uNeg :=
       threeColor_adj_of_dir (by dsimp [uPos, uNeg]; omega) (by
         simp only [threeColorDirEdge, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
           uPos, uNeg]
         left; right; exact ⟨⟨by omega, by omega⟩, Or.inr ⟨by omega, trivial⟩⟩)
     exact C.valid hpn
-  let τ : Fin Φ.numVars → Bool := fun i ↦ decide (C ⟨3 + 2 * i.1, by omega⟩ = 0)
+  let τ : Fin Φ.numVars → Bool := fun i ↦ decide (C ⟨3 + 2 * i.val, by omega⟩ = 0)
   refine ⟨τ, fun c hc ↦ ?_⟩
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
   let base := 3 + 2 * Φ.numVars + 6 * j
@@ -588,40 +595,40 @@ private lemma threeSATToThreeColorable_sound (Φ : ThreeSATInstance)
     hC1 ▸ C.valid (threeColor_adj_of_dir (by dsimp [q3, v1]; omega) hed.2.2.2.2.2.2.2.2.2.2.2.1)
   have hq32 : C q3 ≠ 2 :=
     hC2 ▸ C.valid (threeColor_adj_of_dir (by dsimp [q3, v2]; omega) hed.2.2.2.2.2.2.2.2.2.2.2.2)
-  have hlit_sat : ∀ (v : Fin Φ.numVars) (pol : Bool) (hvu : 3 + 2 * v.1 + cond pol 0 1 < N),
-      C ⟨3 + 2 * v.1 + cond pol 0 1, hvu⟩ = 0 → τ v = pol := by
+  have hlit_sat : ∀ (v : Fin Φ.numVars) (pol : Bool) (hvu : 3 + 2 * v.val + cond pol 0 1 < N),
+      C ⟨3 + 2 * v.val + cond pol 0 1, hvu⟩ = 0 → τ v = pol := by
     intro v pol hvu hcol0
     have hdiff := hvar_diff v
     cases pol
     · simp only [Bool.cond_false] at hcol0
-      have hp0 : C ⟨3 + 2 * v.1, by omega⟩ ≠ 0 := fun h ↦ hdiff (h.trans hcol0.symm)
+      have hp0 : C ⟨3 + 2 * v.val, by omega⟩ ≠ 0 := fun h ↦ hdiff (h.trans hcol0.symm)
       simp [τ, hp0]
     · simp only [Bool.cond_true, add_zero] at hcol0
       simp [τ, hcol0]
-  have hlit_ne2 : ∀ (v : Fin Φ.numVars) (pol : Bool) (hvu : 3 + 2 * v.1 + cond pol 0 1 < N),
-      C ⟨3 + 2 * v.1 + cond pol 0 1, hvu⟩ ≠ 2 := fun v pol _ ↦ by
+  have hlit_ne2 : ∀ (v : Fin Φ.numVars) (pol : Bool) (hvu : 3 + 2 * v.val + cond pol 0 1 < N),
+      C ⟨3 + 2 * v.val + cond pol 0 1, hvu⟩ ≠ 2 := fun v pol _ ↦ by
     cases pol
     · exact (hpos_bool v).2
     · exact (hpos_bool v).1
-  have hu1_lt : 3 + 2 * (Φ.clauses[j]'hj).1.1.1 + cond (Φ.clauses[j]'hj).1.2 0 1 < N := by
-    have := (Φ.clauses[j]'hj).1.1.2
+  have hu1_lt : 3 + 2 * (Φ.clauses[j]'hj).1.1.val + cond (Φ.clauses[j]'hj).1.2 0 1 < N := by
+    have := (Φ.clauses[j]'hj).1.1.isLt
     have hle : cond (Φ.clauses[j]'hj).1.2 0 1 ≤ 1 := by cases (Φ.clauses[j]'hj).1.2 <;> decide
     dsimp only [N]; omega
-  have hu2_lt : 3 + 2 * (Φ.clauses[j]'hj).2.1.1.1 + cond (Φ.clauses[j]'hj).2.1.2 0 1 < N := by
-    have := (Φ.clauses[j]'hj).2.1.1.2
+  have hu2_lt : 3 + 2 * (Φ.clauses[j]'hj).2.1.1.val + cond (Φ.clauses[j]'hj).2.1.2 0 1 < N := by
+    have := (Φ.clauses[j]'hj).2.1.1.isLt
     have hle : cond (Φ.clauses[j]'hj).2.1.2 0 1 ≤ 1 := by
       cases (Φ.clauses[j]'hj).2.1.2 <;> decide
     dsimp only [N]; omega
-  have hu3_lt : 3 + 2 * (Φ.clauses[j]'hj).2.2.1.1 + cond (Φ.clauses[j]'hj).2.2.2 0 1 < N := by
-    have := (Φ.clauses[j]'hj).2.2.1.2
+  have hu3_lt : 3 + 2 * (Φ.clauses[j]'hj).2.2.1.val + cond (Φ.clauses[j]'hj).2.2.2 0 1 < N := by
+    have := (Φ.clauses[j]'hj).2.2.1.isLt
     have hle : cond (Φ.clauses[j]'hj).2.2.2 0 1 ≤ 1 := by
       cases (Φ.clauses[j]'hj).2.2.2 <;> decide
     dsimp only [N]; omega
-  have hu1_eq : u1 = ⟨3 + 2 * (Φ.clauses[j]'hj).1.1.1 + cond (Φ.clauses[j]'hj).1.2 0 1,
+  have hu1_eq : u1 = ⟨3 + 2 * (Φ.clauses[j]'hj).1.1.val + cond (Φ.clauses[j]'hj).1.2 0 1,
       hu1_lt⟩ := Fin.ext (by simp [u1, clauseLit1Var_of_lt hj, clauseLit1Pol_of_lt hj])
-  have hu2_eq : u2 = ⟨3 + 2 * (Φ.clauses[j]'hj).2.1.1.1 + cond (Φ.clauses[j]'hj).2.1.2 0 1,
+  have hu2_eq : u2 = ⟨3 + 2 * (Φ.clauses[j]'hj).2.1.1.val + cond (Φ.clauses[j]'hj).2.1.2 0 1,
       hu2_lt⟩ := Fin.ext (by simp [u2, clauseLit2Var_of_lt hj, clauseLit2Pol_of_lt hj])
-  have hu3_eq : u3 = ⟨3 + 2 * (Φ.clauses[j]'hj).2.2.1.1 + cond (Φ.clauses[j]'hj).2.2.2 0 1,
+  have hu3_eq : u3 = ⟨3 + 2 * (Φ.clauses[j]'hj).2.2.1.val + cond (Φ.clauses[j]'hj).2.2.2 0 1,
       hu3_lt⟩ := Fin.ext (by simp [u3, clauseLit3Var_of_lt hj, clauseLit3Pol_of_lt hj])
   have hu1_ne2 : C u1 ≠ 2 := hu1_eq ▸ hlit_ne2 _ _ hu1_lt
   have hu2_ne2 : C u2 ≠ 2 := hu2_eq ▸ hlit_ne2 _ _ hu2_lt
@@ -630,19 +637,19 @@ private lemma threeSATToThreeColorable_sound (Φ : ThreeSATInstance)
     by_contra hnot
     push Not at hnot
     rcases hnot with ⟨hu1_ne0, hu2_ne0, hu3_ne0⟩
-    have hval : ∀ {x y : Fin 3}, x ≠ y → x.1 ≠ y.1 := fun h he ↦ h (Fin.ext he)
+    have hval : ∀ {x y : Fin 3}, x ≠ y → x.val ≠ y.val := fun h he ↦ h (Fin.ext he)
     have hp12' := hval hp12; have hp13' := hval hp13; have hp23' := hval hp23
     have hq12' := hval hq12; have hq13' := hval hq13; have hq23' := hval hq23
     have hp1l' := hval hp1l; have hp2l' := hval hp2l; have hqp' := hval hqp
     have hq2l' := hval hq2l; have hq31' := hval hq31; have hq32' := hval hq32
     have hu1_0 := hval hu1_ne0; have hu2_0 := hval hu2_ne0; have hu3_0 := hval hu3_ne0
     have hu1_2 := hval hu1_ne2; have hu2_2 := hval hu2_ne2; have hu3_2 := hval hu3_ne2
-    have := (C p1).2; have := (C p2).2; have := (C p3).2
-    have := (C q1).2; have := (C q2).2; have := (C q3).2
-    have := (C u1).2; have := (C u2).2; have := (C u3).2
-    change (C q3).1 ≠ 1 at hq31'; change (C q3).1 ≠ 2 at hq32'
-    change (C u1).1 ≠ 0 at hu1_0; change (C u2).1 ≠ 0 at hu2_0; change (C u3).1 ≠ 0 at hu3_0
-    change (C u1).1 ≠ 2 at hu1_2; change (C u2).1 ≠ 2 at hu2_2; change (C u3).1 ≠ 2 at hu3_2
+    have := (C p1).isLt; have := (C p2).isLt; have := (C p3).isLt
+    have := (C q1).isLt; have := (C q2).isLt; have := (C q3).isLt
+    have := (C u1).isLt; have := (C u2).isLt; have := (C u3).isLt
+    change (C q3).val ≠ 1 at hq31'; change (C q3).val ≠ 2 at hq32'
+    change (C u1).val ≠ 0 at hu1_0; change (C u2).val ≠ 0 at hu2_0; change (C u3).val ≠ 0 at hu3_0
+    change (C u1).val ≠ 2 at hu1_2; change (C u2).val ≠ 2 at hu2_2; change (C u3).val ≠ 2 at hu3_2
     omega
   rw [ThreeSATClause.satisfies_iff]
   rcases hor0 with h1 | h2 | h3
@@ -669,42 +676,42 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
   let N := (threeSATToThreeColorable Φ).1
   have hN : N = off + 6 * m := rfl
   let col (u : Fin N) : Fin 3 :=
-    if hu3 : u.1 < 3 then ⟨u.1, hu3⟩
-    else if huoff : u.1 < off then
-      let i : Fin n := ⟨(u.1 - 3) / 2, by omega⟩
-      let bit := if (u.1 - 3) % 2 = 0 then τ i else !τ i
+    if hu3 : u.val < 3 then ⟨u.val, hu3⟩
+    else if huoff : u.val < off then
+      let i : Fin n := ⟨(u.val - 3) / 2, by omega⟩
+      let bit := if (u.val - 3) % 2 = 0 then τ i else !τ i
       if bit then 0 else 1
     else
-      let j := (u.1 - off) / 6
-      let r := (u.1 - off) % 6
+      let j := (u.val - off) / 6
+      let r := (u.val - off) % 6
       have hj : j < m := by dsimp [j]; omega
       let c := Φ.clauses[j]'hj
       clauseColor (τ c.1.1 == c.1.2) (τ c.2.1.1 == c.2.1.2) r
-  have hcol_lit : ∀ (v : Fin n) (pol : Bool) (hv : 3 + 2 * v.1 + cond pol 0 1 < N),
-      col ⟨3 + 2 * v.1 + cond pol 0 1, hv⟩ = if τ v == pol then 0 else 1 := by
+  have hcol_lit : ∀ (v : Fin n) (pol : Bool) (hv : 3 + 2 * v.val + cond pol 0 1 < N),
+      col ⟨3 + 2 * v.val + cond pol 0 1, hv⟩ = if τ v == pol then 0 else 1 := by
     intro v pol hv
-    have hlt_off : 3 + 2 * v.1 + cond pol 0 1 < off := by cases pol <;> simp [off]; omega
-    have hge3 : ¬ (3 + 2 * v.1 + cond pol 0 1 < 3) := by omega
+    have hlt_off : 3 + 2 * v.val + cond pol 0 1 < off := by cases pol <;> simp [off]; omega
+    have hge3 : ¬ (3 + 2 * v.val + cond pol 0 1 < 3) := by omega
     dsimp only [col]
     simp only [hge3, hlt_off, ↓reduceDIte]
     cases pol
-    · have hdiv : (3 + 2 * v.1 + cond false 0 1 - 3) / 2 = v.1 := by
-        change (3 + 2 * v.1 + 1 - 3) / 2 = v.1; omega
-      have hmod : (3 + 2 * v.1 + cond false 0 1 - 3) % 2 = 1 := by
-        change (3 + 2 * v.1 + 1 - 3) % 2 = 1; omega
-      have hfin : (⟨(3 + 2 * v.1 + cond false 0 1 - 3) / 2, by omega⟩ : Fin n) = v :=
+    · have hdiv : (3 + 2 * v.val + cond false 0 1 - 3) / 2 = v.val := by
+        change (3 + 2 * v.val + 1 - 3) / 2 = v.val; omega
+      have hmod : (3 + 2 * v.val + cond false 0 1 - 3) % 2 = 1 := by
+        change (3 + 2 * v.val + 1 - 3) % 2 = 1; omega
+      have hfin : (⟨(3 + 2 * v.val + cond false 0 1 - 3) / 2, by omega⟩ : Fin n) = v :=
         Fin.ext hdiv
       simp only [hmod, one_ne_zero, ↓reduceIte, hfin]
       cases τ v <;> rfl
-    · have hdiv : (3 + 2 * v.1 + cond true 0 1 - 3) / 2 = v.1 := by
-        change (3 + 2 * v.1 + 0 - 3) / 2 = v.1; omega
-      have hmod : (3 + 2 * v.1 + cond true 0 1 - 3) % 2 = 0 := by
-        change (3 + 2 * v.1 + 0 - 3) % 2 = 0; omega
-      have hfin : (⟨(3 + 2 * v.1 + cond true 0 1 - 3) / 2, by omega⟩ : Fin n) = v :=
+    · have hdiv : (3 + 2 * v.val + cond true 0 1 - 3) / 2 = v.val := by
+        change (3 + 2 * v.val + 0 - 3) / 2 = v.val; omega
+      have hmod : (3 + 2 * v.val + cond true 0 1 - 3) % 2 = 0 := by
+        change (3 + 2 * v.val + 0 - 3) % 2 = 0; omega
+      have hfin : (⟨(3 + 2 * v.val + cond true 0 1 - 3) / 2, by omega⟩ : Fin n) = v :=
         Fin.ext hdiv
       simp only [hmod, ↓reduceIte, hfin]
       cases τ v <;> rfl
-  have hdir_ne : ∀ u v : Fin N, threeColorDirEdge Φ u.1 v.1 = true → col u ≠ col v := by
+  have hdir_ne : ∀ u v : Fin N, threeColorDirEdge Φ u.val v.val = true → col u ≠ col v := by
     intro u v hdir
     simp only [threeColorDirEdge, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
       Bool.not_eq_true', decide_eq_false_iff_not] at hdir
@@ -713,74 +720,74 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
       simp only [hu3, hv3, ↓reduceDIte]
       exact fun he ↦ huv (Fin.mk.inj he)
     · have hcol_u_ne2 : col u ≠ 2 := by
-        have hu3' : ¬ u.1 < 3 := by omega
+        have hu3' : ¬ u.val < 3 := by omega
         dsimp only [col, off, n]; simp only [hu3', huoff, ↓reduceDIte]
         split_ifs <;> decide
       rcases hvar with hv2 | ⟨hmod, hv_eq⟩
       · have hcol_v : col v = 2 := by
-          have hv3 : v.1 < 3 := by omega
+          have hv3 : v.val < 3 := by omega
           dsimp only [col]; simp only [hv3, ↓reduceDIte]
           exact Fin.ext (by simp [hv2])
         exact hcol_v ▸ hcol_u_ne2
-      · have hv3 : ¬ (v.1 < 3) := by omega
-        have hvoff : v.1 < 3 + 2 * Φ.numVars := by omega
-        have hu3' : ¬ u.1 < 3 := by omega
+      · have hv3 : ¬ (v.val < 3) := by omega
+        have hvoff : v.val < 3 + 2 * Φ.numVars := by omega
+        have hu3' : ¬ u.val < 3 := by omega
         dsimp only [col, off, n]
         simp only [hu3', huoff, hv3, hvoff, ↓reduceDIte]
-        have hdiv : (v.1 - 3) / 2 = (u.1 - 3) / 2 := by omega
-        have hmodv : (v.1 - 3) % 2 = 1 := by omega
-        have hfin : (⟨(v.1 - 3) / 2, by omega⟩ : Fin Φ.numVars) =
-            ⟨(u.1 - 3) / 2, by omega⟩ := Fin.ext hdiv
+        have hdiv : (v.val - 3) / 2 = (u.val - 3) / 2 := by omega
+        have hmodv : (v.val - 3) % 2 = 1 := by omega
+        have hfin : (⟨(v.val - 3) / 2, by omega⟩ : Fin Φ.numVars) =
+            ⟨(u.val - 3) / 2, by omega⟩ := Fin.ext hdiv
         simp only [hmod, ↓reduceIte, hfin, hmodv, one_ne_zero]
-        cases τ ⟨(u.1 - 3) / 2, by omega⟩ <;> decide
-    · have hj : (u.1 - off) / 6 < m := by omega
-      have hj' : (u.1 - (3 + 2 * Φ.numVars)) / 6 < Φ.clauses.length := hj
-      have hr : (u.1 - off) % 6 < 6 := Nat.mod_lt _ (by omega)
+        cases τ ⟨(u.val - 3) / 2, by omega⟩ <;> decide
+    · have hj : (u.val - off) / 6 < m := by omega
+      have hj' : (u.val - (3 + 2 * Φ.numVars)) / 6 < Φ.clauses.length := hj
+      have hr : (u.val - off) % 6 < 6 := Nat.mod_lt _ (by omega)
       have hcol_u : col u = clauseColor
-          (τ (Φ.clauses[(u.1 - off) / 6]'hj).1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).1.2)
-          (τ (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2)
-          ((u.1 - off) % 6) := by
-        have hu3' : ¬ u.1 < 3 := by omega
-        have huoff' : ¬ u.1 < off := by omega
+          (τ (Φ.clauses[(u.val - off) / 6]'hj).1.1 == (Φ.clauses[(u.val - off) / 6]'hj).1.2)
+          (τ (Φ.clauses[(u.val - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.val - off) / 6]'hj).2.1.2)
+          ((u.val - off) % 6) := by
+        have hu3' : ¬ u.val < 3 := by omega
+        have huoff' : ¬ u.val < off := by omega
         dsimp only [col]; simp only [hu3', huoff', ↓reduceDIte]
-      have hsame : ∀ k : ℕ, (u.1 - off) % 6 + k < 6 → v.1 = u.1 + k →
+      have hsame : ∀ k : ℕ, (u.val - off) % 6 + k < 6 → v.val = u.val + k →
           col v = clauseColor
-            (τ (Φ.clauses[(u.1 - off) / 6]'hj).1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).1.2)
-            (τ (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2)
-            ((u.1 - off) % 6 + k) := fun k hk hv_eq ↦ by
-        have hdiv : (v.1 - off) / 6 = (u.1 - off) / 6 := by omega
-        have hmod : (v.1 - off) % 6 = (u.1 - off) % 6 + k := by omega
-        have hv3 : ¬ v.1 < 3 := by omega
-        have hvoff : ¬ v.1 < off := by omega
+            (τ (Φ.clauses[(u.val - off) / 6]'hj).1.1 == (Φ.clauses[(u.val - off) / 6]'hj).1.2)
+            (τ (Φ.clauses[(u.val - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.val - off) / 6]'hj).2.1.2)
+            ((u.val - off) % 6 + k) := fun k hk hv_eq ↦ by
+        have hdiv : (v.val - off) / 6 = (u.val - off) / 6 := by omega
+        have hmod : (v.val - off) % 6 = (u.val - off) % 6 + k := by omega
+        have hv3 : ¬ v.val < 3 := by omega
+        have hvoff : ¬ v.val < off := by omega
         dsimp only [col]; simp only [hv3, hvoff, hdiv, hmod, ↓reduceDIte]
-      have hsub1 : (u.1 - off) % 6 = 3 → v.1 = u.1 - 1 →
+      have hsub1 : (u.val - off) % 6 = 3 → v.val = u.val - 1 →
           col v = clauseColor
-            (τ (Φ.clauses[(u.1 - off) / 6]'hj).1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).1.2)
-            (τ (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2)
+            (τ (Φ.clauses[(u.val - off) / 6]'hj).1.1 == (Φ.clauses[(u.val - off) / 6]'hj).1.2)
+            (τ (Φ.clauses[(u.val - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.val - off) / 6]'hj).2.1.2)
             2 := fun hr3 hv_eq ↦ by
-        have hdiv : (v.1 - off) / 6 = (u.1 - off) / 6 := by omega
-        have hmod : (v.1 - off) % 6 = 2 := by omega
-        have hv3 : ¬ v.1 < 3 := by omega
-        have hvoff : ¬ v.1 < off := by omega
+        have hdiv : (v.val - off) / 6 = (u.val - off) / 6 := by omega
+        have hmod : (v.val - off) % 6 = 2 := by omega
+        have hv3 : ¬ v.val < 3 := by omega
+        have hvoff : ¬ v.val < off := by omega
         dsimp only [col]; simp only [hv3, hvoff, hdiv, hmod, ↓reduceDIte]
       have hsat := ThreeSATClause.satisfies_iff.mp
-        (hτ (Φ.clauses[(u.1 - off) / 6]'hj) (List.getElem_mem hj))
-      set b1 := τ (Φ.clauses[(u.1 - off) / 6]'hj).1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).1.2
-      set b2 := τ (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2
-      set b3 := τ (Φ.clauses[(u.1 - off) / 6]'hj).2.2.1 == (Φ.clauses[(u.1 - off) / 6]'hj).2.2.2
+        (hτ (Φ.clauses[(u.val - off) / 6]'hj) (List.getElem_mem hj))
+      set b1 := τ (Φ.clauses[(u.val - off) / 6]'hj).1.1 == (Φ.clauses[(u.val - off) / 6]'hj).1.2
+      set b2 := τ (Φ.clauses[(u.val - off) / 6]'hj).2.1.1 == (Φ.clauses[(u.val - off) / 6]'hj).2.1.2
+      set b3 := τ (Φ.clauses[(u.val - off) / 6]'hj).2.2.1 == (Φ.clauses[(u.val - off) / 6]'hj).2.2.2
       rcases hcl with ((((⟨hr0, hv⟩ | ⟨hr1, hv⟩) | ⟨hr2, hv⟩) | ⟨hr3, hv⟩) | ⟨hr4, hv⟩) | ⟨hr5, hv⟩
       · rw [hcol_u, hr0]
         rcases hv with (hv | hv) | hv
         · rw [hsame 1 (by omega) hv, hr0]; cases b1 <;> cases b2 <;> decide
         · rw [hsame 2 (by omega) hv, hr0]; cases b1 <;> cases b2 <;> decide
-        · have hv_lt : 3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).1.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).1.2 0 1 < N := by
-            have h1 := (Φ.clauses[(u.1 - off) / 6]'hj).1.1.2
-            have hle : cond (Φ.clauses[(u.1 - off) / 6]'hj).1.2 0 1 ≤ 1 := by
-              cases (Φ.clauses[(u.1 - off) / 6]'hj).1.2 <;> decide
+        · have hv_lt : 3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).1.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).1.2 0 1 < N := by
+            have h1 := (Φ.clauses[(u.val - off) / 6]'hj).1.1.isLt
+            have hle : cond (Φ.clauses[(u.val - off) / 6]'hj).1.2 0 1 ≤ 1 := by
+              cases (Φ.clauses[(u.val - off) / 6]'hj).1.2 <;> decide
             dsimp only [N, n]; omega
-          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).1.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).1.2 0 1, hv_lt⟩ := by
+          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).1.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).1.2 0 1, hv_lt⟩ := by
             ext; dsimp only [off, n]
             simpa [clauseLit1Var_of_lt hj', clauseLit1Pol_of_lt hj'] using hv
           rw [hv_eq, hcol_lit]
@@ -789,14 +796,14 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
       · rw [hcol_u, hr1]
         rcases hv with hv | hv
         · rw [hsame 1 (by omega) hv, hr1]; cases b1 <;> cases b2 <;> decide
-        · have hv_lt : 3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2 0 1 < N := by
-            have h2 := (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1.2
-            have hle : cond (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2 0 1 ≤ 1 := by
-              cases (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2 <;> decide
+        · have hv_lt : 3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).2.1.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).2.1.2 0 1 < N := by
+            have h2 := (Φ.clauses[(u.val - off) / 6]'hj).2.1.1.isLt
+            have hle : cond (Φ.clauses[(u.val - off) / 6]'hj).2.1.2 0 1 ≤ 1 := by
+              cases (Φ.clauses[(u.val - off) / 6]'hj).2.1.2 <;> decide
             dsimp only [N, n]; omega
-          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).2.1.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).2.1.2 0 1, hv_lt⟩ := by
+          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).2.1.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).2.1.2 0 1, hv_lt⟩ := by
             ext; dsimp only [off, n]
             simpa [clauseLit2Var_of_lt hj', clauseLit2Pol_of_lt hj'] using hv
           rw [hv_eq, hcol_lit]
@@ -804,7 +811,7 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
           cases b1 <;> cases b2 <;> decide
       · rw [hcol_u, hr2]
         have hcol_v : col v = 2 := by
-          have hv3 : v.1 < 3 := by omega
+          have hv3 : v.val < 3 := by omega
           dsimp only [col]; simp only [hv3, ↓reduceDIte]; exact Fin.ext (by simp [hv])
         rw [hcol_v]; cases b1 <;> cases b2 <;> decide
       · rw [hcol_u, hr3]
@@ -815,14 +822,14 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
       · rw [hcol_u, hr4]
         rcases hv with hv | hv
         · rw [hsame 1 (by omega) hv, hr4]; cases b1 <;> cases b2 <;> decide
-        · have hv_lt : 3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).2.2.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).2.2.2 0 1 < N := by
-            have h3 := (Φ.clauses[(u.1 - off) / 6]'hj).2.2.1.2
-            have hle : cond (Φ.clauses[(u.1 - off) / 6]'hj).2.2.2 0 1 ≤ 1 := by
-              cases (Φ.clauses[(u.1 - off) / 6]'hj).2.2.2 <;> decide
+        · have hv_lt : 3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).2.2.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).2.2.2 0 1 < N := by
+            have h3 := (Φ.clauses[(u.val - off) / 6]'hj).2.2.1.isLt
+            have hle : cond (Φ.clauses[(u.val - off) / 6]'hj).2.2.2 0 1 ≤ 1 := by
+              cases (Φ.clauses[(u.val - off) / 6]'hj).2.2.2 <;> decide
             dsimp only [N, n]; omega
-          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.1 - off) / 6]'hj).2.2.1.1 +
-              cond (Φ.clauses[(u.1 - off) / 6]'hj).2.2.2 0 1, hv_lt⟩ := by
+          have hv_eq : v = ⟨3 + 2 * (Φ.clauses[(u.val - off) / 6]'hj).2.2.1.val +
+              cond (Φ.clauses[(u.val - off) / 6]'hj).2.2.2 0 1, hv_lt⟩ := by
             ext; dsimp only [off, n]
             simpa [clauseLit3Var_of_lt hj', clauseLit3Pol_of_lt hj'] using hv
           rw [hv_eq, hcol_lit]
@@ -834,11 +841,11 @@ private lemma threeSATToThreeColorable_complete (Φ : ThreeSATInstance)
       · rw [hcol_u, hr5]
         rcases hv with hv | hv
         · have hcv : col v = 1 := by
-            have hv3 : v.1 < 3 := by omega
+            have hv3 : v.val < 3 := by omega
             dsimp only [col]; simp only [hv3, ↓reduceDIte]; exact Fin.ext (by simp [hv])
           rw [hcv]; cases b1 <;> cases b2 <;> decide
         · have hcv : col v = 2 := by
-            have hv3 : v.1 < 3 := by omega
+            have hv3 : v.val < 3 := by omega
             dsimp only [col]; simp only [hv3, ↓reduceDIte]; exact Fin.ext (by simp [hv])
           rw [hcv]; cases b1 <;> cases b2 <;> decide
   refine ⟨SimpleGraph.Coloring.mk col fun {u v} hadj ↦ ?_⟩
@@ -930,7 +937,7 @@ theorem computableInPolyTime_threeSATToThreeColorable :
   have hv_lt : k % I.1 < I.1 := Nat.mod_lt k hpos
   let u : Fin I.1 := ⟨k / I.1, hu_lt⟩
   let v : Fin I.1 := ⟨k % I.1, hv_lt⟩
-  have hmul : u.1 * I.1 + v.1 = k := by
+  have hmul : u.val * I.1 + v.val = k := by
     dsimp only [u, v]; rw [Nat.mul_comm]; exact Nat.div_add_mod k I.1
   have hget := encodeFinGraph_getElem I u v
   simp only [hmul] at hget

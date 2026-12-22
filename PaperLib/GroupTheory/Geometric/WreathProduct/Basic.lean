@@ -30,6 +30,11 @@ formulas, and degenerate base/index equivalences.
   `RestrictedWreathProduct.infinite_iff`, `RestrictedWreathProduct.card`,
   `RestrictedWreathProduct.subsingletonBaseMulEquiv`,
   `RestrictedWreathProduct.emptyIndexMulEquiv`.
+
+## References
+
+* Bogdan Stankov, *Exact descriptions of F{\o}lner functions and sets on wreath products and
+  Baumslag-Solitar groups*, arXiv:2111.09158 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +255,7 @@ def semidirectHomEquiv (H : Type*) [Group H] :
           p.2 γ * p.1 f * (p.2 γ)⁻¹ = p.1 (RestrictedBase.shiftHom A Γ I γ f) } where
   toFun Ψ := ⟨(Ψ.comp SemidirectProduct.inl, Ψ.comp SemidirectProduct.inr), fun γ f ↦ by
     simp only [MonoidHom.comp_apply]; rw [← map_inv Ψ, ← map_mul Ψ, ← map_mul Ψ, inr_conj_inl]⟩
-  invFun p := SemidirectProduct.lift p.1.1 p.1.2 fun γ ↦ by ext f; exact (p.2 γ f).symm
+  invFun p := SemidirectProduct.lift p.val.1 p.val.2 fun γ ↦ by ext f; exact (p.property γ f).symm
   left_inv Ψ := by apply SemidirectProduct.hom_ext <;> simp
   right_inv p := by ext : 1; exact Prod.ext (by simp) (by simp)
 
@@ -258,13 +263,13 @@ def semidirectHomEquiv (H : Type*) [Group H] :
 @[simp]
 theorem semidirectHomEquiv_apply_fst {H : Type*} [Group H]
     (Ψ : RestrictedWreathProduct A Γ I →* H) :
-    (semidirectHomEquiv H Ψ).1.1 = Ψ.comp SemidirectProduct.inl := by rfl
+    (semidirectHomEquiv H Ψ).val.1 = Ψ.comp SemidirectProduct.inl := by rfl
 
 /-- The acting-group component of `semidirectHomEquiv H Ψ` is `Ψ.comp SemidirectProduct.inr`. -/
 @[simp]
 theorem semidirectHomEquiv_apply_snd {H : Type*} [Group H]
     (Ψ : RestrictedWreathProduct A Γ I →* H) :
-    (semidirectHomEquiv H Ψ).1.2 = Ψ.comp SemidirectProduct.inr := by rfl
+    (semidirectHomEquiv H Ψ).val.2 = Ψ.comp SemidirectProduct.inr := by rfl
 
 /-- Evaluation of the inverse `(semidirectHomEquiv H).symm p` on `w`. -/
 @[simp]
@@ -273,7 +278,7 @@ theorem semidirectHomEquiv_symm_apply {H : Type*} [Group H]
       ∀ (γ : Γ) (f : RestrictedBase A I),
         p.2 γ * p.1 f * (p.2 γ)⁻¹ = p.1 (RestrictedBase.shiftHom A Γ I γ f) })
     (w : RestrictedWreathProduct A Γ I) :
-    (semidirectHomEquiv H).symm p w = p.1.1 w.left * p.1.2 w.right := by rfl
+    (semidirectHomEquiv H).symm p w = p.val.1 w.left * p.val.2 w.right := by rfl
 
 /-- Coordinate-equivariant universal property bijection identifying
 `RestrictedWreathProduct A Γ I →* H` with pairwise-commuting coordinate homomorphisms
@@ -287,11 +292,11 @@ noncomputable def homEquiv (H : Type*) [Group H] :
     ⟨fun _ _ hij a b ↦ (commute_single_of_ne hij a b).map Ψ, fun γ i a ↦ by
       simp only [MonoidHom.comp_apply]
       rw [← map_inv Ψ, ← map_mul Ψ, ← map_mul Ψ, inr_conj_single]⟩⟩
-  invFun p := SemidirectProduct.lift (RestrictedBase.lift p.1.1 p.2.1) p.1.2 fun γ ↦ by
+  invFun p := SemidirectProduct.lift (RestrictedBase.lift p.val.1 p.property.1) p.val.2 fun γ ↦ by
     refine RestrictedBase.hom_ext fun i ↦ ?_; ext a
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, RestrictedBase.shiftHom_single,
       RestrictedBase.lift_single, MulAut.conj_apply]
-    exact (p.2.2 γ i a).symm
+    exact (p.property.2 γ i a).symm
   left_inv Ψ := by
     refine SemidirectProduct.hom_ext (RestrictedBase.hom_ext fun i ↦ ?_) (by simp)
     ext a; simp [single_def]
@@ -302,12 +307,12 @@ noncomputable def homEquiv (H : Type*) [Group H] :
 @[simp]
 theorem homEquiv_apply_fst {H : Type*} [Group H]
     (Ψ : RestrictedWreathProduct A Γ I →* H) (i : I) :
-    (homEquiv H Ψ).1.1 i = Ψ.comp (single i) := by rfl
+    (homEquiv H Ψ).val.1 i = Ψ.comp (single i) := by rfl
 
 /-- The acting-group restriction under `homEquiv H Ψ` is `Ψ.comp SemidirectProduct.inr`. -/
 @[simp]
 theorem homEquiv_apply_snd {H : Type*} [Group H] (Ψ : RestrictedWreathProduct A Γ I →* H) :
-    (homEquiv H Ψ).1.2 = Ψ.comp SemidirectProduct.inr := by rfl
+    (homEquiv H Ψ).val.2 = Ψ.comp SemidirectProduct.inr := by rfl
 
 /-- Evaluation formula for `(homEquiv H).symm p` via `Finset.noncommProd` over `w.left.support`. -/
 theorem homEquiv_symm_apply {H : Type*} [Group H]
@@ -316,9 +321,9 @@ theorem homEquiv_symm_apply {H : Type*} [Group H]
         ∀ (γ : Γ) (i : I) (a : A), p.2 γ * p.1 i a * (p.2 γ)⁻¹ = p.1 (γ • i) a })
     (w : RestrictedWreathProduct A Γ I) :
     (homEquiv H).symm p w =
-      w.left.support.noncommProd (fun i ↦ p.1.1 i ((w.left : I → A) i))
-        (fun ⦃_⦄ _ ⦃_⦄ _ hij ↦ p.2.1 hij _ _) * p.1.2 w.right :=
-  congrArg (· * p.1.2 w.right) (RestrictedBase.lift_apply p.1.1 p.2.1 w.left)
+      w.left.support.noncommProd (fun i ↦ p.val.1 i ((w.left : I → A) i))
+        (fun ⦃_⦄ _ ⦃_⦄ _ hij ↦ p.property.1 hij _ _) * p.val.2 w.right :=
+  congrArg (· * p.val.2 w.right) (RestrictedBase.lift_apply p.val.1 p.property.1 w.left)
 
 /-- Evaluation of `(homEquiv H).symm p` on a coordinate inclusion `single i a`. -/
 @[simp]
@@ -327,7 +332,7 @@ theorem homEquiv_symm_single {H : Type*} [Group H]
       (∀ ⦃i j : I⦄, i ≠ j → ∀ a b : A, Commute (p.1 i a) (p.1 j b)) ∧
         ∀ (γ : Γ) (i : I) (a : A), p.2 γ * p.1 i a * (p.2 γ)⁻¹ = p.1 (γ • i) a })
     (i : I) (a : A) :
-    (homEquiv H).symm p (single i a) = p.1.1 i a := by simp [homEquiv, single_def]
+    (homEquiv H).symm p (single i a) = p.val.1 i a := by simp [homEquiv, single_def]
 
 /-- Evaluation of `(homEquiv H).symm p` on `SemidirectProduct.inr γ`. -/
 @[simp]
@@ -336,7 +341,7 @@ theorem homEquiv_symm_inr {H : Type*} [Group H]
       (∀ ⦃i j : I⦄, i ≠ j → ∀ a b : A, Commute (p.1 i a) (p.1 j b)) ∧
         ∀ (γ : Γ) (i : I) (a : A), p.2 γ * p.1 i a * (p.2 γ)⁻¹ = p.1 (γ • i) a })
     (γ : Γ) :
-    (homEquiv H).symm p (SemidirectProduct.inr γ) = p.1.2 γ := by simp [homEquiv]
+    (homEquiv H).symm p (SemidirectProduct.inr γ) = p.val.2 γ := by simp [homEquiv]
 
 end Universal
 

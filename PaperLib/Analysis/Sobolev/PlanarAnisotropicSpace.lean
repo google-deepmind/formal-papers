@@ -103,7 +103,8 @@ theorem memLp_kpTriple_of_hasCompactSupport {g : E₂ → ℝ} (hg : ContDiff �
 
 private abbrev kpGen (g : {g : E₂ → ℝ // ContDiff ℝ ∞ g ∧ HasCompactSupport g}) :
     Lp F₃ 2 (volume : Measure E₂) :=
-  (memLp_kpTriple_of_hasCompactSupport (g.2.1.of_le (by simp)) g.2.2).toLp (kpTriple g.1)
+  (memLp_kpTriple_of_hasCompactSupport (g.property.1.of_le (by simp)) g.property.2).toLp
+    (kpTriple g.val)
 
 /-- Closed submodule of `Lp F₃ 2 volume` spanned by `kpTriple g` for `g ∈ C_c^∞(ℝ²)`. -/
 def kpGeneratorSubmodule : ClosedSubmodule ℝ (Lp F₃ 2 (volume : Measure E₂)) :=
@@ -160,19 +161,27 @@ theorem toLp_injective : Function.Injective PlanarKPEnergy.toLp := fun _ _ h ↦
 
 instance : Zero PlanarKPEnergy := ⟨⟨0, kpGeneratorSubmodule.zero_mem⟩⟩
 
-instance : Add PlanarKPEnergy := ⟨fun u v ↦ ⟨u.toLp + v.toLp, kpGeneratorSubmodule.add_mem u.2 v.2⟩⟩
+instance : Add PlanarKPEnergy :=
+    ⟨fun u v ↦ ⟨u.toLp +
+      v.toLp, kpGeneratorSubmodule.add_mem u.mem_kpGeneratorSubmodule v.mem_kpGeneratorSubmodule⟩⟩
 
-instance : Neg PlanarKPEnergy := ⟨fun u ↦ ⟨-u.toLp, kpGeneratorSubmodule.neg_mem u.2⟩⟩
+instance : Neg PlanarKPEnergy :=
+    ⟨fun u ↦ ⟨-u.toLp, kpGeneratorSubmodule.neg_mem u.mem_kpGeneratorSubmodule⟩⟩
 
-instance : Sub PlanarKPEnergy := ⟨fun u v ↦ ⟨u.toLp - v.toLp, kpGeneratorSubmodule.sub_mem u.2 v.2⟩⟩
+instance : Sub PlanarKPEnergy :=
+    ⟨fun u v ↦ ⟨u.toLp -
+      v.toLp, kpGeneratorSubmodule.sub_mem u.mem_kpGeneratorSubmodule v.mem_kpGeneratorSubmodule⟩⟩
 
-instance : SMul ℝ PlanarKPEnergy := ⟨fun c u ↦ ⟨c • u.toLp, kpGeneratorSubmodule.smul_mem c u.2⟩⟩
+instance : SMul ℝ PlanarKPEnergy :=
+    ⟨fun c u ↦ ⟨c • u.toLp, kpGeneratorSubmodule.smul_mem c u.mem_kpGeneratorSubmodule⟩⟩
 
 instance : SMul ℕ PlanarKPEnergy :=
-  ⟨fun n u ↦ ⟨n • u.toLp, kpGeneratorSubmodule.toAddSubmonoid.nsmul_mem u.2 n⟩⟩
+  ⟨fun n u ↦ ⟨n • u.toLp,
+    kpGeneratorSubmodule.toAddSubmonoid.nsmul_mem u.mem_kpGeneratorSubmodule n⟩⟩
 
 instance : SMul ℤ PlanarKPEnergy :=
-  ⟨fun n u ↦ ⟨n • u.toLp, kpGeneratorSubmodule.toAddSubgroup.zsmul_mem u.2 n⟩⟩
+  ⟨fun n u ↦ ⟨n • u.toLp,
+    kpGeneratorSubmodule.toAddSubgroup.zsmul_mem u.mem_kpGeneratorSubmodule n⟩⟩
 
 @[simp] theorem toLp_zero : (0 : PlanarKPEnergy).toLp = 0 := by rfl
 
@@ -313,7 +322,7 @@ def antiderivDyCLM : PlanarKPEnergy →L[ℝ] Lp ℝ 2 (volume : Measure E₂) :
 
 /-- Canonical linear isometry equivalence between `PlanarKPEnergy` and `kpGeneratorSubmodule`. -/
 def toClosedSubmoduleEquiv : PlanarKPEnergy ≃ₗᵢ[ℝ] kpGeneratorSubmodule where
-  toFun u := ⟨u.toLp, u.mem_kpGeneratorSubmodule⟩; invFun u := ⟨u.1, u.2⟩
+  toFun u := ⟨u.toLp, u.mem_kpGeneratorSubmodule⟩; invFun u := ⟨u.val, u.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
   norm_map' u := norm_toLp u
 
@@ -321,7 +330,7 @@ def toClosedSubmoduleEquiv : PlanarKPEnergy ≃ₗᵢ[ℝ] kpGeneratorSubmodule 
     (toClosedSubmoduleEquiv u : Lp F₃ 2 (volume : Measure E₂)) = u.toLp := by rfl
 
 @[simp] theorem toClosedSubmoduleEquiv_symm_apply (u : kpGeneratorSubmodule) :
-    (toClosedSubmoduleEquiv.symm u).toLp = u.1 := by rfl
+    (toClosedSubmoduleEquiv.symm u).toLp = u.val := by rfl
 
 /-- Completeness of `PlanarKPEnergy` inherited from the closed subspace `kpGeneratorSubmodule`. -/
 instance instCompleteSpace : CompleteSpace PlanarKPEnergy :=
@@ -339,7 +348,7 @@ section WeakDerivativesAndInjectivity
 private theorem lp_inner_schwartz_eq (f : Lp ℝ 2 (volume : Measure E₂)) (φ : 𝓢(E₂, ℝ)) :
     ⟪f, φ.toLp 2 volume⟫_ℝ = ∫ z, f z * φ z := by
   rw [L2.inner_def]; refine integral_congr_ae ?_
-  filter_upwards [φ.coeFn_toLp 2 volume] with z hz
+  filter_upwards [φ.coeFn_toLp (p := 2) two_ne_zero volume] with z hz
   rw [RCLike.inner_apply, conj_trivial, hz, mul_comm]
 
 private theorem integral_fderiv_mul_schwartz_eq_neg {g : E₂ → ℝ} (hg : ContDiff ℝ 1 g)
@@ -356,7 +365,7 @@ private theorem integral_fderiv_mul_schwartz_eq_neg {g : E₂ → ℝ} (hg : Con
 
 private theorem vanish_inner_pair (u : PlanarKPEnergy) (i : Fin 3) (s : ℝ) (φ ψ : 𝓢(E₂, ℝ))
     (hgen : ∀ g : {g : E₂ → ℝ // ContDiff ℝ ∞ g ∧ HasCompactSupport g},
-      (∫ z, kpTriple g.1 z i * φ z) + s * (∫ z, kpTriple g.1 z 0 * ψ z) = 0) :
+      (∫ z, kpTriple g.val z i * φ z) + s * (∫ z, kpTriple g.val z 0 * ψ z) = 0) :
     (∫ z, projCLM i u.toLp z * φ z) + s * (∫ z, u.val z * ψ z) = 0 := by
   let L : Lp F₃ 2 (volume : Measure E₂) →L[ℝ] ℝ :=
     ((innerSL ℝ (φ.toLp 2 volume)).comp (projCLM i)) +
@@ -371,10 +380,11 @@ private theorem vanish_inner_pair (u : PlanarKPEnergy) (i : Fin 3) (s : ℝ) (φ
     conv_lhs => lhs; rw [real_inner_comm]
     conv_lhs => rhs; arg 2; rw [real_inner_comm]
     have hi : ∀ (k : Fin 3) (T : 𝓢(E₂, ℝ)),
-        ⟪projCLM k (kpGen g), T.toLp 2 volume⟫_ℝ = ∫ z, kpTriple g.1 z k * T z := fun k T ↦ by
+        ⟪projCLM k (kpGen g), T.toLp 2 volume⟫_ℝ = ∫ z, kpTriple g.val z k * T z := fun k T ↦ by
       rw [lp_inner_schwartz_eq]; refine integral_congr_ae ?_
       filter_upwards [projCLM_coeFn k (kpGen g),
-        (memLp_kpTriple_of_hasCompactSupport (g.2.1.of_le (by simp)) g.2.2).coeFn_toLp]
+        (memLp_kpTriple_of_hasCompactSupport (g.property.1.of_le
+          (by simp)) g.property.2).coeFn_toLp]
         with z hz hzt; rw [hz, hzt]
     rw [hi i φ, hi 0 ψ]; exact hgen g
   have hL := hker u.mem_kpGeneratorSubmodule
@@ -389,8 +399,8 @@ theorem integral_dx_mul_schwartz (u : PlanarKPEnergy) (φ : 𝓢(E₂, ℝ)) :
   have h := vanish_inner_pair u 1 1 φ (∂_{e₀} φ) fun g ↦ by
     simp only [kpTriple_apply_one, kpTriple_apply_zero, one_mul]
     rw [integral_fderiv_mul_schwartz_eq_neg
-      ((g.2.1.fderiv_right (m := 1) (by simp)).clm_apply contDiff_const)
-      (g.2.2.fderiv_apply (𝕜 := ℝ) e₀) e₀ φ, neg_add_cancel]
+      ((g.property.1.fderiv_right (m := 1) (by simp)).clm_apply contDiff_const)
+      (g.property.2.fderiv_apply (𝕜 := ℝ) e₀) e₀ φ, neg_add_cancel]
   change (∫ z, u.dx z * φ z) + 1 * (∫ z, u.val z * ∂_{e₀} φ z) = 0 at h; linarith
 
 /-- Weak `∂_x (∂_x⁻¹ ∂_y u) = ∂_y u` integration by parts on `PlanarKPEnergy`. -/
@@ -398,10 +408,10 @@ theorem integral_antiderivDy_mul_lineDeriv_schwartz (u : PlanarKPEnergy) (φ : �
     ∫ z, u.antiderivDy z * ∂_{e₀} φ z = ∫ z, u.val z * ∂_{e₁} φ z := by
   have h := vanish_inner_pair u 2 (-1) (∂_{e₀} φ) (∂_{e₁} φ) fun g ↦ by
     simp only [kpTriple_apply_two, kpTriple_apply_zero]
-    have hg1 : ContDiff ℝ 1 g.1 := g.2.1.of_le (by simp)
-    rw [integral_fderiv_mul_schwartz_eq_neg hg1 g.2.2 e₁ (∂_{e₀} φ),
+    have hg1 : ContDiff ℝ 1 g.val := g.property.1.of_le (by simp)
+    rw [integral_fderiv_mul_schwartz_eq_neg hg1 g.property.2 e₁ (∂_{e₀} φ),
       SchwartzMap.lineDerivOp_comm φ e₁ e₀,
-      integral_fderiv_mul_schwartz_eq_neg hg1 g.2.2 e₀ (∂_{e₁} φ)]; ring
+      integral_fderiv_mul_schwartz_eq_neg hg1 g.property.2 e₀ (∂_{e₁} φ)]; ring
   change (∫ z, u.antiderivDy z * ∂_{e₀} φ z) + (-1) * (∫ z, u.val z * ∂_{e₁} φ z) = 0 at h; linarith
 
 /-- Injectivity of `PlanarKPEnergy.val`: if `u.val = 0` in `L²(ℝ²)`, then `u = 0`. -/
@@ -430,11 +440,12 @@ theorem val_injective : Function.Injective PlanarKPEnergy.val := by
           (((w.antiderivDy z * ∂_{e₀} (φ.postcompCLM Complex.reCLM) z : ℝ) : ℂ) +
             Complex.I * ((w.antiderivDy z * ∂_{e₀} (φ.postcompCLM Complex.imCLM) z : ℝ) : ℂ)) :=
         funext fun z ↦ by
-          simp only [lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
+          simp only [SchwartzMap.lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
             Complex.reCLM_apply, Complex.imCLM_apply]; apply Complex.ext <;> simp [mul_comm]
       have hint : ∀ C : ℂ →L[ℝ] ℝ, Integrable (fun z ↦
           ((w.antiderivDy z * ∂_{e₀} (φ.postcompCLM C) z : ℝ) : ℂ)) volume := fun C ↦
-        ((Lp.memLp w.antiderivDy).integrable_mul ((∂_{e₀} (φ.postcompCLM C)).memLp 2 volume)).ofReal
+        ((Lp.memLp w.antiderivDy).integrable_mul
+          ((∂_{e₀} (φ.postcompCLM C)).memLp 2 two_ne_zero volume)).ofReal
       rw [hsplit, integral_add (hint _) ((hint _).const_mul Complex.I), integral_complex_ofReal,
         integral_const_mul, integral_complex_ofReal, hz0, hz0]; simp
     have hfour := congrArg 𝓕 hdist0
@@ -548,17 +559,22 @@ theorem exists_ofCompactSupport_norm_sub_lt (u : PlanarKPEnergy) {ε : ℝ} (hε
   obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp hmem ε hε
   obtain ⟨g, rfl⟩ : y ∈ Set.range kpGen := Submodule.span_induction (fun _ hx ↦ hx)
     ⟨⟨0, contDiff_const, HasCompactSupport.zero⟩, (congrArg toLp ofCompactSupport_zero).trans rfl⟩
-    (fun _ _ _ _ ⟨g₁, h1⟩ ⟨g₂, h2⟩ ↦ h1 ▸ h2 ▸ ⟨⟨g₁.1 + g₂.1, g₁.2.1.add g₂.2.1,
-      g₁.2.2.add g₂.2.2⟩, (congrArg toLp (ofCompactSupport_add g₁.2.1 g₁.2.2 g₂.2.1 g₂.2.2)).trans
+    (fun _ _ _ _ ⟨g₁, h1⟩ ⟨g₂, h2⟩ ↦ h1 ▸ h2 ▸ ⟨⟨g₁.val + g₂.val, g₁.property.1.add g₂.property.1,
+      g₁.property.2.add g₂.property.2⟩,
+        (congrArg toLp
+          (ofCompactSupport_add g₁.property.1 g₁.property.2 g₂.property.1 g₂.property.2)).trans
         (toLp_add _ _)⟩)
-    (fun c _ _ ⟨g, hg⟩ ↦ hg ▸ ⟨⟨c • g.1, g.2.1.const_smul c, g.2.2.comp_left (smul_zero c)⟩,
-      (congrArg toLp (ofCompactSupport_smul c g.2.1 g.2.2)).trans (toLp_smul _ _)⟩) hy_span
-  exact ⟨g.1, g.2.1, g.2.2, by rw [← norm_toLp, toLp_sub, ← dist_eq_norm]; exact hy_dist⟩
+    (fun c _ _ ⟨g, hg⟩ ↦ hg ▸ ⟨⟨c • g.val, g.property.1.const_smul c,
+      g.property.2.comp_left (smul_zero c)⟩,
+      (congrArg toLp (ofCompactSupport_smul c g.property.1 g.property.2)).trans
+        (toLp_smul _ _)⟩) hy_span
+  exact ⟨g.val, g.property.1, g.property.2, by
+    rw [← norm_toLp, toLp_sub, ← dist_eq_norm]; exact hy_dist⟩
 
 /-- Smooth compactly supported generators are dense in `PlanarKPEnergy`. -/
 theorem denseRange_ofCompactSupport :
     Dense (Set.range (fun g : {g : E₂ → ℝ // ContDiff ℝ ∞ g ∧ HasCompactSupport g} ↦
-      ofCompactSupport g.2.1 g.2.2)) := by
+      ofCompactSupport g.property.1 g.property.2)) := by
   rw [Metric.dense_iff]; intro u ε hε
   obtain ⟨g, hg, hc, hlt⟩ := exists_ofCompactSupport_norm_sub_lt u hε
   exact ⟨ofCompactSupport hg hc, by simpa [dist_comm, dist_eq_norm] using hlt, ⟨⟨g, hg, hc⟩, rfl⟩⟩
@@ -578,8 +594,8 @@ private theorem schwartzTripleCLM_coeFn (g : 𝓢(E₂, ℝ)) :
       (EuclideanSpace.equiv (Fin 3) ℝ).symm ![∂_{e₀} g z, ∂_{e₀} (∂_{e₀} g) z, ∂_{e₁} g z] := by
   have hcomp : ∀ (i : Fin 3) (f : 𝓢(E₂, ℝ)), ((kpSingleCLM i).compLpL 2 (volume : Measure E₂)
       (f.toLp 2 volume) : E₂ → F₃) =ᵐ[volume] fun z ↦ EuclideanSpace.single i (f z) := fun i f ↦ by
-    filter_upwards [(kpSingleCLM i).coeFn_compLp (f.toLp 2 volume), f.coeFn_toLp 2 volume]
-      with z h1 h2
+    filter_upwards [(kpSingleCLM i).coeFn_compLp (f.toLp 2 volume),
+      f.coeFn_toLp (p := 2) two_ne_zero volume] with z h1 h2
     change ((kpSingleCLM i).compLp (f.toLp 2 volume) : E₂ → F₃) z = _
     rw [h1, h2]; ext j; fin_cases i <;> fin_cases j <;> simp [kpSingleCLM]
   filter_upwards [hcomp 0 (∂_{e₀} g), hcomp 1 (∂_{e₀} (∂_{e₀} g)), hcomp 2 (∂_{e₁} g),
@@ -635,7 +651,7 @@ private theorem ofSchwartz_projCLM (g : 𝓢(E₂, ℝ)) (i : Fin 3) (f : 𝓢(E
     (hf : ∀ z : E₂, (![∂_{e₀} g z, ∂_{e₀} (∂_{e₀} g) z, ∂_{e₁} g z] : Fin 3 → ℝ) i = f z) :
     projCLM i (ofSchwartz g).toLp = f.toLp 2 volume := by
   rw [Lp.ext_iff]; filter_upwards [projCLM_coeFn i (ofSchwartz g).toLp,
-    schwartzTripleCLM_coeFn g, f.coeFn_toLp 2 volume] with z hzi hzt hfz
+    schwartzTripleCLM_coeFn g, f.coeFn_toLp (p := 2) two_ne_zero volume] with z hzi hzt hfz
   rw [hzi]; change (schwartzTripleCLM g : E₂ → F₃) z i = _; rw [hzt, hfz, ← hf z]; rfl
 
 @[simp] theorem ofSchwartz_val (g : 𝓢(E₂, ℝ)) : (ofSchwartz g).val = (∂_{e₀} g).toLp 2 volume :=
@@ -651,17 +667,17 @@ private theorem ofSchwartz_projCLM (g : 𝓢(E₂, ℝ)) (i : Fin 3) (f : 𝓢(E
 
 /-- The value component of `ofSchwartz g` agrees a.e. with `∂_{e₀} g`. -/
 theorem ofSchwartz_val_ae (g : 𝓢(E₂, ℝ)) : (ofSchwartz g).val =ᵐ[volume] fun z ↦ ∂_{e₀} g z :=
-  ofSchwartz_val g ▸ (∂_{e₀} g).coeFn_toLp 2 volume
+  ofSchwartz_val g ▸ (∂_{e₀} g).coeFn_toLp (p := 2) two_ne_zero volume
 
 /-- The `∂_x` component of `ofSchwartz g` agrees a.e. with `∂_{e₀} (∂_{e₀} g)`. -/
 theorem ofSchwartz_dx_ae (g : 𝓢(E₂, ℝ)) :
     (ofSchwartz g).dx =ᵐ[volume] fun z ↦ ∂_{e₀} (∂_{e₀} g) z :=
-  ofSchwartz_dx g ▸ (∂_{e₀} (∂_{e₀} g)).coeFn_toLp 2 volume
+  ofSchwartz_dx g ▸ (∂_{e₀} (∂_{e₀} g)).coeFn_toLp (p := 2) two_ne_zero volume
 
 /-- The `∂_x⁻¹ ∂_y` component of `ofSchwartz g` agrees a.e. with `∂_{e₁} g`. -/
 theorem ofSchwartz_antiderivDy_ae (g : 𝓢(E₂, ℝ)) :
     (ofSchwartz g).antiderivDy =ᵐ[volume] fun z ↦ ∂_{e₁} g z :=
-  ofSchwartz_antiderivDy g ▸ (∂_{e₁} g).coeFn_toLp 2 volume
+  ofSchwartz_antiderivDy g ▸ (∂_{e₁} g).coeFn_toLp (p := 2) two_ne_zero volume
 
 /-- For compactly supported Schwartz functions, `ofSchwartz` agrees with `ofCompactSupport`. -/
 theorem ofSchwartz_eq_ofCompactSupport (g : 𝓢(E₂, ℝ)) (hc : HasCompactSupport (g : E₂ → ℝ)) :
@@ -704,13 +720,15 @@ private def translateLpₗᵢ (z : E₂) :
 
 private theorem translateLpₗᵢ_kpGen (z : E₂)
     (g : {g : E₂ → ℝ // ContDiff ℝ ∞ g ∧ HasCompactSupport g}) :
-    translateLpₗᵢ z (kpGen g) = kpGen ⟨fun w ↦ g.1 (w - z),
-      g.2.1.comp (contDiff_id.sub contDiff_const), g.2.2.comp_homeomorph (.subRight z)⟩ := by
-  have hg' : ContDiff ℝ ∞ (fun w ↦ g.1 (w - z)) := g.2.1.comp (contDiff_id.sub contDiff_const)
-  have hc' : HasCompactSupport (fun w ↦ g.1 (w - z)) := g.2.2.comp_homeomorph (.subRight z)
+    translateLpₗᵢ z (kpGen g) = kpGen ⟨fun w ↦ g.val (w - z),
+      g.property.1.comp (contDiff_id.sub contDiff_const),
+        g.property.2.comp_homeomorph (.subRight z)⟩ := by
+  have hg' : ContDiff ℝ ∞ (fun w ↦ g.val (w - z)) :=
+    g.property.1.comp (contDiff_id.sub contDiff_const)
+  have hc' : HasCompactSupport (fun w ↦ g.val (w - z)) := g.property.2.comp_homeomorph (.subRight z)
   rw [Lp.ext_iff]; filter_upwards [Lp.coeFn_compMeasurePreserving (kpGen g) (subMp z),
     (subMp z).quasiMeasurePreserving.ae_eq_comp
-      (memLp_kpTriple_of_hasCompactSupport (g.2.1.of_le (by simp)) g.2.2).coeFn_toLp,
+      (memLp_kpTriple_of_hasCompactSupport (g.property.1.of_le (by simp)) g.property.2).coeFn_toLp,
     (memLp_kpTriple_of_hasCompactSupport (hg'.of_le (by simp)) hc').coeFn_toLp] with w hw1 hw2 hw3
   dsimp only [translateLpₗᵢ, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
     Function.comp_apply] at hw1 hw2 ⊢; rw [hw1, hw2, hw3]
@@ -720,17 +738,17 @@ private theorem translateLpₗᵢ_kpGen (z : E₂)
     change HasFDerivAt (fun t ↦ u (t - z))
       ((fderiv ℝ u (x - z)).comp (ContinuousLinearMap.id ℝ E₂)) x at hcomp
     rw [hcomp.fderiv, ContinuousLinearMap.comp_id]
-  have hdiff0 := g.2.1.differentiable (by simp)
-  have hdiff1 := ((g.2.1.fderiv_right (m := 1) (by simp)).clm_apply
+  have hdiff0 := g.property.1.differentiable (by simp)
+  have hdiff1 := ((g.property.1.fderiv_right (m := 1) (by simp)).clm_apply
     (contDiff_const (c := e₀))).differentiable (by simp)
   ext i; fin_cases i
-  · change kpTriple g.1 (w - z) 0 = kpTriple (fun w ↦ g.1 (w - z)) w 0
+  · change kpTriple g.val (w - z) 0 = kpTriple (fun w ↦ g.val (w - z)) w 0
     simp [hfderiv1 _ hdiff0 e₀ w]
-  · change kpTriple g.1 (w - z) 1 = kpTriple (fun w ↦ g.1 (w - z)) w 1
+  · change kpTriple g.val (w - z) 1 = kpTriple (fun w ↦ g.val (w - z)) w 1
     simp only [kpTriple_apply_one]
-    rw [show (fun t ↦ fderiv ℝ (fun y ↦ g.1 (y - z)) t e₀) = fun t ↦ fderiv ℝ g.1 (t - z) e₀
+    rw [show (fun t ↦ fderiv ℝ (fun y ↦ g.val (y - z)) t e₀) = fun t ↦ fderiv ℝ g.val (t - z) e₀
       from funext fun t ↦ hfderiv1 _ hdiff0 e₀ t, hfderiv1 _ hdiff1 e₀ w]
-  · change kpTriple g.1 (w - z) 2 = kpTriple (fun w ↦ g.1 (w - z)) w 2
+  · change kpTriple g.val (w - z) 2 = kpTriple (fun w ↦ g.val (w - z)) w 2
     simp [hfderiv1 _ hdiff0 e₁ w]
 
 private theorem translateLpₗᵢ_mem (z : E₂) {f : Lp F₃ 2 (volume : Measure E₂)}
@@ -993,8 +1011,8 @@ theorem integral_fourth_deriv_sub_dyy_of_weak_schwartz {u : PlanarKPEnergy} {W H
       (∫ z, u.val z * ∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ))) z) -
         ∫ z, u.val z * ∂_{e₁} (∂_{e₁} φ) z := by
     simp_rw [mul_sub]; exact integral_sub ((Lp.memLp u.val).integrable_mul
-      ((∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ)))).memLp 2 volume))
-      ((Lp.memLp u.val).integrable_mul ((∂_{e₁} (∂_{e₁} φ)).memLp 2 volume))
+      ((∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ)))).memLp 2 two_ne_zero volume))
+      ((Lp.memLp u.val).integrable_mul ((∂_{e₁} (∂_{e₁} φ)).memLp 2 two_ne_zero volume))
   have hR : ∫ z, (W z * u.val z - H z) * ∂_{e₀} (∂_{e₀} φ) z =
       (∫ z, W z * u.val z * ∂_{e₀} (∂_{e₀} φ) z) - ∫ z, H z * ∂_{e₀} (∂_{e₀} φ) z := by
     simp_rw [sub_mul]; exact integral_sub hW hH
@@ -1016,13 +1034,13 @@ theorem integral_sub_laplacian_add_fourth_deriv_of_weak_schwartz
     simp only [SchwartzMap.laplacian_eq_sum (EuclideanSpace.basisFun (Fin 2) ℝ),
       Fin.sum_univ_two, EuclideanSpace.basisFun_apply, add_apply]
   have hint_x2 : Integrable (fun z ↦ u.val z * ∂_{e₀} (∂_{e₀} φ) z) volume :=
-    (Lp.memLp u.val).integrable_mul ((∂_{e₀} (∂_{e₀} φ)).memLp 2 volume)
+    (Lp.memLp u.val).integrable_mul ((∂_{e₀} (∂_{e₀} φ)).memLp 2 two_ne_zero volume)
   have hL : ∫ z, u.val z * (-Δ φ z + ∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ))) z) =
       (∫ z, u.val z * (∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ))) z - ∂_{e₁} (∂_{e₁} φ) z)) -
         ∫ z, u.val z * ∂_{e₀} (∂_{e₀} φ) z := by
     rw [← integral_sub ((((Lp.memLp u.val).integrable_mul
-        ((∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ)))).memLp 2 volume)).sub
-      ((Lp.memLp u.val).integrable_mul ((∂_{e₁} (∂_{e₁} φ)).memLp 2 volume))).congr
+        ((∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ)))).memLp 2 two_ne_zero volume)).sub
+      ((Lp.memLp u.val).integrable_mul ((∂_{e₁} (∂_{e₁} φ)).memLp 2 two_ne_zero volume))).congr
       (.of_forall fun z ↦ by simp only [Pi.sub_apply, Pi.mul_apply]; ring)) hint_x2]
     exact integral_congr_ae (.of_forall fun z ↦ by dsimp only; rw [hlap z]; ring)
   have hR : ∫ z, ((W z - 1) * u.val z - H z) * ∂_{e₀} (∂_{e₀} φ) z =
@@ -1066,7 +1084,7 @@ theorem integral_sub_laplacian_add_fourth_deriv_of_weak_compactSupport
         ⟪u.dx, w.dx⟫_ℝ + ⟪u.antiderivDy, w.antiderivDy⟫_ℝ + ∫ z, W z * u.val z * w.val z) := by
       simp_rw [hWu_eq, ← dxCLM_apply, ← antiderivDyCLM_apply, ← valCLM_apply]; fun_prop
     have hsub : Set.range (fun g : {g : E₂ → ℝ // ContDiff ℝ ∞ g ∧ HasCompactSupport g} ↦
-        ofCompactSupport g.2.1 g.2.2) ⊆
+        ofCompactSupport g.property.1 g.property.2) ⊆
         {w : PlanarKPEnergy |
           ⟪u.dx, w.dx⟫_ℝ + ⟪u.antiderivDy, w.antiderivDy⟫_ℝ + ∫ z, W z * u.val z * w.val z =
             ∫ z, H z * w.val z} := by rintro _ ⟨⟨g, hg, hc⟩, rfl⟩; exact hweak g hg hc
@@ -1259,10 +1277,10 @@ private theorem bump_prod_norm_sq_le (χ : ContDiffBump (0 : ℝ))
       Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   have hae : (fun z ↦ (φ.toLp 2 volume) z * φ z) =ᵐ[volume] fun z ↦ (φfun z) ^ 2 :=
-    (φ.coeFn_toLp 2 volume).mono fun z hz ↦ by dsimp only; rw [hz, sq]; rfl
+    (φ.coeFn_toLp (p := 2) two_ne_zero volume).mono fun z hz ↦ by dsimp only; rw [hz, sq]; rfl
   rw [← real_inner_self_eq_norm_sq, lp_inner_schwartz_eq, integral_congr_ae hae]
   calc ∫ z, (φfun z) ^ 2 ≤ ∫ z, box.indicator (fun _ ↦ (1 : ℝ)) z := by
-        refine integral_mono ((φ.memLp 2 volume).integrable_sq) hint_box fun z ↦ ?_
+        refine integral_mono ((φ.memLp 2 two_ne_zero volume).integrable_sq) hint_box fun z ↦ ?_
         by_cases hzm : z ∈ box
         · rw [indicator_of_mem hzm]
           have h01 : 0 ≤ φfun z ∧ φfun z ≤ 1 := ⟨mul_nonneg χ.nonneg χ.nonneg,

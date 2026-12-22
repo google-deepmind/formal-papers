@@ -58,6 +58,11 @@ integrality gap bounds under standard Lean axioms:
   `Optimization.exists_isSetCoverOn_card_le_logb_two`.
 * `Optimization.exists_tight_logb_two_setCover_two`,
   `Optimization.exists_singleton_not_le_logb_two`.
+
+## References
+
+* Nati Linial, Adi Shraibman, *Larger Corner-Free Sets from Better NOF Exactly-$N$ Protocols*,
+  arXiv:2102.00421 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -620,7 +625,7 @@ private lemma log_two_le_three_fourths : Real.log 2 ≤ 3 / 4 := by
       _ = (1 + 3 / 32 : ℝ) ^ 8 := by norm_num
       _ ≤ (Real.exp (3 / 32)) ^ 8 := pow_le_pow_left₀ (by norm_num) h1 8
       _ = Real.exp (3 / 4) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
   have hlog := Real.log_le_log (by norm_num) h2
   rwa [Real.log_exp] at hlog

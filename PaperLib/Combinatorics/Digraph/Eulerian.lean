@@ -23,10 +23,10 @@ walks (`Digraph.AdjHom`, `TauCeti.ArrowWalk`, `Digraph.deleteArrows`):
    `TauCeti.ArrowWalk.IsCycle`), `Digraph.exists_closed_isEulerianTrail_iff`,
    `Digraph.exists_open_isEulerianTrail_iff`, and `[Nontrivial]` witnesses on `Fin 2` and `Fin 3`.
 
-### Boundary regimes (`\label{rem:euler_isolated_and_auxiliary_vertex}`)
+### Boundary regimes
 Restricting undirected connectivity to `Digraph.IsActive` vertices permits isolated vertices outside
 the active component and covers `⊥` via `TauCeti.ArrowWalk.nil v`. Self-loops contribute `1` to both
-degrees and splice as length-`1` cycles. For open trails (`s ≠ t`), adjoining `none : Option V` with
+degrees and splice as length-`1` cycles. For open trails (`s ≠ t`), adjoining `none: Option V` with
 arcs `some t → none` and `none → some s` avoids colliding with any existing arc `t → s`.
 
 ## Main declarations
@@ -40,6 +40,12 @@ arcs `some t → none` and `none → some s` avoids colliding with any existing 
   `Digraph.IsBalanced.reflTransGen_iff_reachable`, `Digraph.IsBalanced.equivalence_reflTransGen`
 - `Digraph.isBalanced_iff_exists_cycle_decomposition`,
   `Digraph.exists_closed_isEulerianTrail_iff`, `Digraph.exists_open_isEulerianTrail_iff`
+
+## References
+
+* Fernando H. C. Dias, Lucia Williams, Brendan Mumey, Alexandru I. Tomescu, *Minimum Flow
+  Decomposition in Graphs with Cycles using Integer Linear Programming*, arXiv:2209.00042 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SeveralComplexVariables.BohrRadius.Defs
 
 import PaperLib.Analysis.Complex.PositiveRealPart
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
@@ -39,6 +40,11 @@ the exact multivariate $p$-powered Bohr radius `H^n_p(B_{\ell^n_q})` for `p ≥ 
   `Complex.poweredBohrRadius_lpUnitBall_of_two_le`: distinguished polydisc Parseval estimate and
   exact multivariate $p$-powered Bohr radius `H^n_p(B_{\ell^n_q}) = ((2^p - 1)/(2^{p+1} - 1))^{1/p}`
   for all `2 ≤ p`, `1 ≤ q`, and `1 ≤ n`.
+
+## References
+
+* Vasudevarao Allu, Himadri Halder, Subhadip Pal, *Arithmetic Bohr radius for the Minkowski
+  space*, arXiv:2309.15550 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,11 +175,11 @@ theorem hasSum_homogTaylorPoly_of_isCompleteReinhardt {n : ℕ} {f : (Fin n → 
       right_inv := fun _ ↦ rfl }
   have hsum_sigma : HasSum
       (fun p : Σ m : ℕ, {α : Fin n → ℕ // α ∈ Finset.Nat.antidiagonalTuple n m} ↦
-        (∏ j, z j ^ p.2.1 j) • holomorphicTaylorCoeff f 0 p.2.1) (f z) :=
+        (∏ j, z j ^ p.2.val j) • holomorphicTaylorCoeff f 0 p.2.val) (f z) :=
     (e.hasSum_iff).mpr hsum
   refine hsum_sigma.sigma fun m : ℕ ↦ ?_
   have hf := hasSum_fintype (fun α : {α : Fin n → ℕ // α ∈ Finset.Nat.antidiagonalTuple n m} ↦
-    (∏ j, z j ^ α.1 j) • holomorphicTaylorCoeff f 0 α.1)
+    (∏ j, z j ^ α.val j) • holomorphicTaylorCoeff f 0 α.val)
   rwa [Finset.sum_coe_sort (Finset.Nat.antidiagonalTuple n m)
     (fun α ↦ (∏ j, z j ^ α j) • holomorphicTaylorCoeff f 0 α)] at hf
 
@@ -271,7 +277,7 @@ theorem one_add_half_homogTaylorPoly_mem_homogCaratheodoryClass {n : ℕ} {Ω : 
   rw [mem_homogCaratheodoryClass_iff, mem_caratheodoryClass_iff]
   have hsmul_hom : ((1 / 2 : ℂ) • P).IsHomogeneous m := by
     intro d hd
-    simp only [MvPolynomial.coeff_smul, smul_eq_mul, ne_eq, mul_eq_zero, not_or] at hd
+    simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, not_or] at hd
     exact hP_hom hd.2
   refine ⟨⟨((differentiable_homogTaylorPoly f m).const_mul (1 / 2 : ℂ)).const_add 1
       |>.differentiableOn, fun z hz ↦ ?_, ?_⟩,
@@ -355,7 +361,7 @@ private lemma holomorphicTaylorCoeff_fin_one_eq_iteratedDeriv {f : (Fin 1 → �
       have hcard_eq : Fintype.card {i : Fin (∑ j : Fin 1, (fun _ : Fin 1 ↦ m) j) // a i = 0} =
           Fintype.card (Fin (∑ i : Fin 1, m)) :=
         Fintype.card_congr
-          { toFun := fun i ↦ i.1
+          { toFun := fun i ↦ i.val
             invFun := fun i ↦ ⟨i, Fin.eq_zero (a i)⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
@@ -683,7 +689,7 @@ theorem classicalBohrRadius_lpUnitBall_top_one :
     let e : ℕ ≃ ↥({0} : Set (Fin 1 → ℕ))ᶜ :=
       { toFun := fun k ↦ ⟨fun _ ↦ k + 1, fun h0 ↦ by
           have := congr_fun (mem_singleton_iff.mp h0) 0; simp at this⟩
-        invFun := fun α ↦ α.1 0 - 1
+        invFun := fun α ↦ α.val 0 - 1
         left_inv := fun k ↦ by simp
         right_inv := fun ⟨α, hα⟩ ↦ by
           ext j; rw [Fin.eq_zero j]
@@ -773,7 +779,7 @@ theorem classicalBohrRadius_lpUnitBall_top_one :
             ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.one_le_iff_ne_zero.mp hk), zero_div]
         rw [← sum_add_tsum_compl ({0} : Finset (Fin 1 → ℕ)), Finset.sum_singleton]
         have htsum0 : (∑' α : ↥({0} : Set (Fin 1 → ℕ))ᶜ,
-            ENNReal.ofReal (‖holomorphicTaylorCoeff f 0 α.1‖ * ∏ j, ‖z j‖ ^ α.1 j)) = 0 := by
+            ENNReal.ofReal (‖holomorphicTaylorCoeff f 0 α.val‖ * ∏ j, ‖z j‖ ^ α.val j)) = 0 := by
           refine tsum_eq_zero_iff.mpr fun ⟨α, hα⟩ ↦ ?_
           rw [hcoeff_zero α (by simpa using hα)]; simp
         rw [Finset.coe_singleton 0, htsum0, add_zero, hM_eq]
@@ -845,7 +851,7 @@ theorem classicalBohrRadius_lpUnitBall_top_one :
         let e : ℕ ≃ ↥({0} : Set (Fin 1 → ℕ))ᶜ :=
           { toFun := fun k ↦ ⟨fun _ ↦ k + 1, fun h0 ↦ by
               have := congr_fun (mem_singleton_iff.mp h0) 0; simp at this⟩
-            invFun := fun α ↦ α.1 0 - 1
+            invFun := fun α ↦ α.val 0 - 1
             left_inv := fun k ↦ by simp
             right_inv := fun ⟨α, hα⟩ ↦ by
               ext j; rw [Fin.eq_zero j]
@@ -1266,7 +1272,7 @@ theorem poweredBohrRadius_lpUnitBall_of_two_le {n : ℕ} (hn : 1 ≤ n) {q : ℝ
                     (j₀ : Fin n) = j₀} =
                   Fintype.card (Fin (∑ i : Fin n, (Finsupp.single j₀ m : Fin n → ℕ) i)) :=
                 Fintype.card_congr
-                  { toFun := fun l ↦ l.1
+                  { toFun := fun l ↦ l.val
                     invFun := fun l ↦ ⟨l, rfl⟩
                     left_inv := fun _ ↦ rfl
                     right_inv := fun _ ↦ rfl }

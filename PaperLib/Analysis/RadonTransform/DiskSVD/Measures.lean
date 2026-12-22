@@ -39,6 +39,12 @@ decomposition of the planar Radon transform on the open unit disk $\mathbb{D} = 
 - `MeasureTheory.radonDiskMeasure`, `MeasureTheory.radonDiskMeasure_def`,
   `MeasureTheory.radonDiskMeasure_univ`, `MeasureTheory.radonDiskMeasure_compl_Ioo`,
   `MeasureTheory.radonDiskMeasure_compl_Icc`.
+
+## References
+
+* Andrea Aspri, Leon Frischauf, Otmar Scherzer, *Spectral Function Space Learning and Numerical
+  Linear Algebra Networks for Solving Linear Inverse Problems*, arXiv:2408.10690 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

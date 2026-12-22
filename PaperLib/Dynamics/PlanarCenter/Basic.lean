@@ -59,6 +59,11 @@ systems, and linear involutive reversibility.
   `Dynamics.rotationalHamiltonian`, `Dynamics.potentialVectorField`,
   `Dynamics.potentialHamiltonian`, `Dynamics.IsLinearInvolution`, `Dynamics.planarFlipY`,
   `Dynamics.IsReversibleOn`: canonical center families, reversibility, and benchmark witnesses.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -532,9 +537,8 @@ theorem IsAnalyticDiffeomorph.fderiv_comp_fderiv_symm (hh : IsAnalyticDiffeomorp
 /-- Bundled continuous linear equivalence `Dh(q) : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ)` at `q ∈ h.source`. -/
 noncomputable def IsAnalyticDiffeomorph.fderivEquiv (hh : IsAnalyticDiffeomorph h)
     (hq : q ∈ h.source) : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse (fderiv ℝ h q) (fderiv ℝ h.symm (h q))
-    (fun v ↦ DFunLike.congr_fun (hh.fderiv_symm_comp_fderiv hq) v)
-    (fun w ↦ DFunLike.congr_fun (hh.fderiv_comp_fderiv_symm hq) w)
+  ContinuousLinearEquiv.ofContinuousLinearMap (fderiv ℝ h q) (fderiv ℝ h.symm (h q))
+    (hh.fderiv_comp_fderiv_symm hq) (hh.fderiv_symm_comp_fderiv hq)
 
 @[simp] theorem IsAnalyticDiffeomorph.coe_fderivEquiv (hh : IsAnalyticDiffeomorph h)
     (hq : q ∈ h.source) : (hh.fderivEquiv hq : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) = fderiv ℝ h q := rfl

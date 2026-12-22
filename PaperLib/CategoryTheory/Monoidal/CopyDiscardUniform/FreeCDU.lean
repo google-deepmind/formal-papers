@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.CategoryTheory.Monoidal.CopyDiscardUniform.Basic
-public import TauCeti.CategoryTheory.Monoidal.Presentation
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Basic
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Braided
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Braided.Interpretation
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid
 
 /-!
 # Free Copy-Discard-Uniform Categories on Tensor Signatures
@@ -37,6 +40,11 @@ CDU category `D` and the structural induction principle `FreeCDU.Hom.inductionOn
   `quotientFunctor_comp_lift`.
 - `CategoryTheory.FreeCDU.Hom.inductionOn`: structural induction principle for morphisms of
   `FreeCDU S`.
+
+## References
+
+* Bart Jacobs, Aleks Kissinger, Fabio Zanasi, *Causal Inference by String Diagram Surgery*,
+  arXiv:1811.08338 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

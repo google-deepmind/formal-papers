@@ -278,10 +278,10 @@ structure TwoStepEmbedding (G : Type*) [Group G] where
   inj_xy : ∀ g h, xInt g = xInt h → yInt g = yInt h → g = h
   /-- Generating sets span $\mathbb{R}^a$ in the first coordinate. -/
   span_x : ∀ S : Finset G, Subgroup.closure (S : Set G) = ⊤ →
-    Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.1).1) = ⊤
+    Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.val).1) = ⊤
   /-- Commutators of generating sets span $\mathbb{R}^b$ via $\omega$. -/
   span_comm : ∀ S : Finset G, Subgroup.closure (S : Set G) = ⊤ →
-    Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.1).1 (Φ p.2.1).1) = ⊤
+    Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.val).1 (Φ p.2.val).1) = ⊤
   /-- Homogeneous dimension $a + 2b = D_{\mathrm{BG}}(G, 2)$. -/
   deg_eq : a + 2 * b = Group.bassGuivarchStepSum G 2
 
@@ -515,7 +515,8 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
     Subgroup.wellFoundedGT_iff_forall_fg.mp Subgroup.wellFoundedGT_of_fg_of_isNilpotent A
   let _ : CommGroup A :=
     { (inferInstance : Group A) with
-      mul_comm := fun x y ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hA_center x.2) y.1).symm }
+      mul_comm := fun x y ↦ Subtype.ext (Subgroup.mem_center_iff.mp
+          (hA_center x.property) y.val).symm }
   let Q := G ⧸ A
   have hfgQ : Group.FG Q := Group.fg_of_surjective (QuotientGroup.mk'_surjective A)
   let _ : CommGroup Q :=
@@ -533,14 +534,14 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
       (Group.lowerCentralSeriesOne G 2).powSaturated_isolator
   have htfA : IsMulTorsionFree A :=
     Group.isMulTorsionFree_iff_pow_eq_one.mpr fun m hm x hx ↦
-      Subtype.ext (Group.isMulTorsionFree_iff_pow_eq_one.mp inferInstance m hm x.1
+      Subtype.ext (Group.isMulTorsionFree_iff_pow_eq_one.mp inferInstance m hm x.val
         (by simpa using congrArg Subtype.val hx))
   have hrkQ : Group.mulTorsionFreeRank Q = Group.lowerCentralFactorRank G 1 := by
     let _ : CommGroup (Group.LowerCentralFactor G 1) := Group.commGroupLowerCentralFactor G 1
     let φ : Group.LowerCentralFactor G 1 →* Q :=
       QuotientGroup.lift
         ((Group.lowerCentralSeriesOne G 2).subgroupOf (Group.lowerCentralSeriesOne G 1))
-        { toFun := fun x ↦ QuotientGroup.mk x.1
+        { toFun := fun x ↦ QuotientGroup.mk x.val
           map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
         fun _ hx ↦
           (QuotientGroup.eq_one_iff _).mpr ((Group.lowerCentralSeriesOne G 2).le_isolator hx)
@@ -588,7 +589,7 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
     let φ : Group.LowerCentralFactor G 2 →* A :=
       QuotientGroup.lift
         ((Group.lowerCentralSeriesOne G 3).subgroupOf (Group.lowerCentralSeriesOne G 2))
-        { toFun := fun x ↦ ⟨x.1, (Group.lowerCentralSeriesOne G 2).le_isolator x.2⟩
+        { toFun := fun x ↦ ⟨x.val, (Group.lowerCentralSeriesOne G 2).le_isolator x.property⟩
           map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
         fun x hx ↦ Subtype.ext (Subgroup.mem_bot.mp (h3bot ▸ hx))
     have hφ_inj : Function.Injective φ := (injective_iff_map_eq_one φ).mpr fun q hq ↦ by
@@ -601,10 +602,10 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
       refine (Group.finite_iff_mulTorsionFreeRank_eq_zero (A ⧸ φ.range)).mpr <|
         AddCommGroup.torsionFreeRank_eq_zero_of_isAddTorsion fun x ↦ ?_
       obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (Additive.toMul x)
-      obtain ⟨m, hm, ham⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp a.2
+      obtain ⟨m, hm, ham⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp a.property
       refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨m, hm, Additive.toMul.injective ?_⟩
       rw [toMul_nsmul, toMul_zero, ← ha, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-      exact ⟨QuotientGroup.mk ⟨a.1 ^ m, ham⟩, Subtype.ext rfl⟩
+      exact ⟨QuotientGroup.mk ⟨a.val ^ m, ham⟩, Subtype.ext rfl⟩
     rw [← Group.mulTorsionFreeRank_eq_of_injective_of_finite_quotient φ hφ_inj]
     rfl
   obtain ⟨eQ⟩ := exists_freeAbelian_equiv (Q := Q)
@@ -697,24 +698,24 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
       obtain ⟨k, _, hz1⟩ := List.mem_flatMap.mp hz
       obtain ⟨i, _, rfl⟩ := List.mem_map.mp hz1
       exact Subgroup.zpow_mem _ (hcomm_A (u i) (u k)) _
-    have hgh_eq : (σ (xInt (g * h)))⁻¹ * (g * h) = ag.1 * ah.1 * commProd := by
-      have hg_eq : g = σ (xInt g) * ag.1 := (mul_inv_cancel_left (σ (xInt g)) g).symm
-      have hh_eq : h = σ (xInt h) * ah.1 := (mul_inv_cancel_left (σ (xInt h)) h).symm
-      have hag_c : Commute ag.1 (σ (xInt h)) :=
-        (Subgroup.mem_center_iff.mp (hA_center ag.2) _).symm
-      have hcomm_c : Commute commProd (ag.1 * ah.1) :=
+    have hgh_eq : (σ (xInt (g * h)))⁻¹ * (g * h) = ag.val * ah.val * commProd := by
+      have hg_eq : g = σ (xInt g) * ag.val := (mul_inv_cancel_left (σ (xInt g)) g).symm
+      have hh_eq : h = σ (xInt h) * ah.val := (mul_inv_cancel_left (σ (xInt h)) h).symm
+      have hag_c : Commute ag.val (σ (xInt h)) :=
+        (Subgroup.mem_center_iff.mp (hA_center ag.property) _).symm
+      have hcomm_c : Commute commProd (ag.val * ah.val) :=
         (Subgroup.mem_center_iff.mp (hA_center hcommProd_mem) _).symm
       have hσ_sum : σ (xInt (g * h)) = σ (xInt g + xInt h) := by rw [hx_mul]
-      have hprod : g * h = σ (xInt g + xInt h) * (ag.1 * ah.1 * commProd) := by
-        calc g * h = (σ (xInt g) * ag.1) * (σ (xInt h) * ah.1) := by
+      have hprod : g * h = σ (xInt g + xInt h) * (ag.val * ah.val * commProd) := by
+        calc g * h = (σ (xInt g) * ag.val) * (σ (xInt h) * ah.val) := by
               conv_lhs => rw [hg_eq, hh_eq]
-          _ = σ (xInt g) * (ag.1 * σ (xInt h)) * ah.1 := by group
-          _ = σ (xInt g) * (σ (xInt h) * ag.1) * ah.1 := by rw [hag_c.eq]
-          _ = (σ (xInt g) * σ (xInt h)) * (ag.1 * ah.1) := by group
-          _ = (σ (xInt g + xInt h) * commProd) * (ag.1 * ah.1) := by
+          _ = σ (xInt g) * (ag.val * σ (xInt h)) * ah.val := by group
+          _ = σ (xInt g) * (σ (xInt h) * ag.val) * ah.val := by rw [hag_c.eq]
+          _ = (σ (xInt g) * σ (xInt h)) * (ag.val * ah.val) := by group
+          _ = (σ (xInt g + xInt h) * commProd) * (ag.val * ah.val) := by
               rw [show σ (xInt g) * σ (xInt h) = σ (xInt g + xInt h) * commProd from hσ_prod]
-          _ = σ (xInt g + xInt h) * (commProd * (ag.1 * ah.1)) := by group
-          _ = σ (xInt g + xInt h) * (ag.1 * ah.1 * commProd) := by rw [hcomm_c.eq]
+          _ = σ (xInt g + xInt h) * (commProd * (ag.val * ah.val)) := by group
+          _ = σ (xInt g + xInt h) * (ag.val * ah.val * commProd) := by rw [hcomm_c.eq]
       rw [hσ_sum, hprod, inv_mul_cancel_left]
     have heA_eq : (⟨(σ (xInt (g * h)))⁻¹ * (g * h), hrem_mem (g * h)⟩ : A) =
         ag * ah * ⟨commProd, hcommProd_mem⟩ := Subtype.ext hgh_eq
@@ -814,14 +815,14 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
     rw [hx] at hval
     exact mul_left_cancel hval
   have hspan_x (S : Finset G) (hS : Subgroup.closure (S : Set G) = ⊤) :
-      Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.1).1) = ⊤ := by
+      Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.val).1) = ⊤ := by
     rw [eq_top_iff]
     intro v _
     have hbasis (i : Fin a) : Pi.single i (1 : ℝ) ∈
-        Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.1).1) := by
+        Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.val).1) := by
       have hu_mem : u i ∈ Subgroup.closure (S : Set G) := hS ▸ Subgroup.mem_top _
       have hgen_sub : ∀ g ∈ Subgroup.closure (S : Set G),
-          (Φ g).1 ∈ Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.1).1) := fun g hg ↦ by
+          (Φ g).1 ∈ Submodule.span ℝ (Set.range fun s : S ↦ (Φ s.val).1) := fun g hg ↦ by
         refine Subgroup.closure_induction (fun s hs ↦ Submodule.subset_span ⟨⟨s, hs⟩, rfl⟩) ?_
           (fun x y _ _ hx hy ↦ ?_) (fun x _ hx ↦ ?_) hg
         · rw [hΦ_one]; exact Submodule.zero_mem _
@@ -839,8 +840,8 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
     rw [hv_eq]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hbasis i)
   have hspan_comm (S : Finset G) (hS : Subgroup.closure (S : Set G) = ⊤) :
-      Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.1).1 (Φ p.2.1).1) = ⊤ := by
-    set W := Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.1).1 (Φ p.2.1).1)
+      Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.val).1 (Φ p.2.val).1) = ⊤ := by
+    set W := Submodule.span ℝ (Set.range fun p : S × S ↦ law.ω (Φ p.1.val).1 (Φ p.2.val).1)
     have hΦ_comm (g h : G) : Φ ⁅g, h⁆ = (0, law.ω (Φ g).1 (Φ h).1) := by
       rw [commutatorElement_def, hΦ_mul, hΦ_mul, hΦ_mul, hΦ_inv, hΦ_inv, law.comm_eq]
     have hcomm_in_W (g h : G) : (Φ ⁅g, h⁆).2 ∈ W := by
@@ -885,29 +886,29 @@ theorem exists_twoStepEmbedding {G : Type*} [Group G] [Group.FG G] [IsMulTorsion
         exact Submodule.add_mem _ hW₁ hW₂
       · rw [hΦ_inv]; exact Submodule.neg_mem _ hW₁
     have hmem_A (z : A) : (fun j ↦ ((eA z j).toAdd : ℝ)) ∈ W := by
-      obtain ⟨m, hm, hzm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp z.2
+      obtain ⟨m, hm, hzm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp z.property
       have hx0 (w : G) (hw : w ∈ A) : (Φ w).1 = 0 := by
         ext i; simp only [Φ, xInt, Pi.zero_apply, Int.cast_eq_zero]
         have h1 : (QuotientGroup.mk w : Q) = 1 := (QuotientGroup.eq_one_iff w).mpr hw
         simp [h1]
-      have hΦA (w : A) : (Φ w.1).2 = fun j ↦ ((eA w j).toAdd : ℝ) := by
-        have hw1 : (Φ w.1).1 = 0 := hx0 w.1 w.2
-        have hxInt0 : xInt w.1 = 0 := by
+      have hΦA (w : A) : (Φ w.val).2 = fun j ↦ ((eA w j).toAdd : ℝ) := by
+        have hw1 : (Φ w.val).1 = 0 := hx0 w.val w.property
+        have hxInt0 : xInt w.val = 0 := by
           ext i
-          have h0 : (xInt w.1 i : ℝ) = 0 := congrFun hw1 i
+          have h0 : (xInt w.val i : ℝ) = 0 := congrFun hw1 i
           exact_mod_cast h0
         have hσ0 : σ 0 = 1 := by dsimp only [σ]; simp [List.map_const']
-        have hsub : (⟨(σ (xInt w.1))⁻¹ * w.1, hrem_mem w.1⟩ : A) = w :=
+        have hsub : (⟨(σ (xInt w.val))⁻¹ * w.val, hrem_mem w.val⟩ : A) = w :=
           Subtype.ext (by simp [hxInt0, hσ0])
         ext j
         simp only [Φ, yInt, hsub]
         simp [hxInt0, B]
       have hpow_W : ((m : ℝ) • (fun j ↦ ((eA z j).toAdd : ℝ))) ∈ W := by
-        have h1 := hmem_lcs2 (z.1 ^ m) hzm
-        have hpow_eq : (Φ (z.1 ^ m)).2 = (m : ℝ) • (fun j ↦ ((eA z j).toAdd : ℝ)) := by
+        have h1 := hmem_lcs2 (z.val ^ m) hzm
+        have hpow_eq : (Φ (z.val ^ m)).2 = (m : ℝ) • (fun j ↦ ((eA z j).toAdd : ℝ)) := by
           have := hΦA (z ^ m)
           ext j
-          have hsub : (z ^ m).1 = z.1 ^ m := rfl
+          have hsub : (z ^ m).val = z.val ^ m := rfl
           rw [← hsub, this]
           dsimp only [Pi.smul_apply, smul_eq_mul]
           rw [map_pow, Pi.pow_apply, toAdd_pow, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]

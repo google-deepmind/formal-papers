@@ -92,6 +92,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - Judit X. Madarász, Mike Stannett, and Gergely Székely (2026),
   *Definable coordinate geometries over fields*, The Review of Symbolic Logic, pp. 1–32,
   `doi:10.1017/S175502032610118X`, Theorem 6.12 (due to András Simon).
+* Mike Stannett, *Definability from Factorised Symmetry in Ultrapowers*, arXiv:2607.29366 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +239,7 @@ nonempty. -/
 @[simp]
 theorem relExtension_nonempty_iff (U : Ultrafilter I) {n : ℕ} {R : Set (Fin n → M)} :
     (relExtension U R).Nonempty ↔ R.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, Set.nonempty_iff_ne_empty, ← relExtension_empty U, ne_eq,
+  rw [← Set.ne_empty_iff_nonempty, ← Set.ne_empty_iff_nonempty, ← relExtension_empty U, ne_eq,
     relExtension_inj]
 
 end RelExtension
@@ -312,7 +314,7 @@ def principalEquiv (L : Language.{u, v}) (M : Type w) [L.Structure M] (i₀ : I)
     Ultrapower (pure i₀ : Ultrafilter I) M ≃[L] M where
   toFun x := Quotient.liftOn' x (fun f ↦ f i₀) fun _ _ h ↦ h
   invFun := const (pure i₀)
-  left_inv x := Quotient.inductionOn' x fun _ ↦ Quotient.sound' (mem_pure.mpr rfl)
+  left_inv x := Quotient.inductionOn x fun _ ↦ Quotient.sound' (mem_pure.mpr rfl)
   right_inv _ := rfl
   map_fun' {_} f xs := Quotient.induction_on_pi xs fun g ↦ by
     change Quotient.liftOn' (Structure.funMap f fun k ↦ (g k : Ultrapower (pure i₀) M))
@@ -371,9 +373,9 @@ def mapULiftEquiv (L : Language.{u, v}) (M : Type w) [L.Structure M] (U : Ultraf
     Ultrapower (U.map ULift.up : Ultrafilter (ULift.{z', z} I)) M ≃[L] Ultrapower U M where
   toFun := Quotient.map' (fun g i ↦ g (ULift.up i)) fun _ _ h ↦ h
   invFun := Quotient.map' (fun f j ↦ f j.down) fun _ _ h ↦ h
-  left_inv x := Quotient.inductionOn' x fun _ ↦ Quotient.sound' <|
+  left_inv x := Quotient.inductionOn x fun _ ↦ Quotient.sound' <|
     Filter.Eventually.of_forall fun _ ↦ rfl
-  right_inv x := Quotient.inductionOn' x fun _ ↦ Quotient.sound' <|
+  right_inv x := Quotient.inductionOn x fun _ ↦ Quotient.sound' <|
     Filter.Eventually.of_forall fun _ ↦ rfl
   map_fun' {_} f xs := Quotient.induction_on_pi xs fun g ↦ by
     change Quotient.map' (fun h i ↦ h (ULift.up i)) _

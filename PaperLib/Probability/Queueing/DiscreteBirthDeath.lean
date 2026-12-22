@@ -75,6 +75,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Soc. **86** (1957), no. 2, 366–400, `doi:10.1090/s0002-9947-1957-0094854-8`.
 - G. Fort and E. Moulines, *Polynomial ergodicity of Markov transition kernels*, Stochastic
   Process. Appl. **103** (2002), no. 1, 57–99, `doi:10.1016/s0304-4149(02)00182-5`.
+* Muhammad El-Taha, *Classification of Discrete-Time Queues*, arXiv:2509.01696 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -1035,7 +1037,8 @@ theorem discreteBDTransition_const (p q : ℝ) (x y : ℕ) :
 
 /-- Homogeneous transition kernel bridge to `slottedBernoulliKernel p q`. -/
 theorem discreteBDKernel_const (p q : unitInterval) :
-    discreteBDKernel (fun _ : ℕ ↦ ⟨p.2.1, p.2.2⟩) (fun _ : ℕ ↦ ⟨q.2.1, q.2.2⟩) =
+    discreteBDKernel (fun _ : ℕ ↦ ⟨p.property.1, p.property.2⟩)
+        (fun _ : ℕ ↦ ⟨q.property.1, q.property.2⟩) =
       slottedBernoulliKernel p q := by
   refine Kernel.ext fun x ↦ Measure.ext_iff_singleton.mpr fun y ↦ ?_
   rw [discreteBDKernel_apply_singleton, slottedBernoulliKernel_apply_singleton,

@@ -102,6 +102,9 @@ characterization, and exact evaluations and fort witnesses on $P_3$.
   DOI: `10.1007/978-3-662-53622-3`.
 - B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics, Springer, 1998.
   DOI: `10.1007/978-1-4612-0619-4`.
+* Ryan Moruzzi Jr, Sagar Shah, Aaditeya Tripathi, *Leaky Zero Forcing on Subgraphs of
+  $d$-dimensional Grid Graphs with an Application to Diamond Rectangles*, arXiv:2509.21529
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -679,7 +682,7 @@ theorem isLeakyFort_zero_iff_isProperStalledZeroForcingSet_compl {G : SimpleGrap
   rw [isLeakyFort_iff, isProperStalledZeroForcingSet_iff,
     isStalledZeroForcingSet_iff_forall_not_zeroForces]
   refine and_congr ⟨fun ⟨v, hv⟩ h ↦ (h ▸ Set.mem_univ v : v ∈ Sᶜ) hv,
-    fun h ↦ Set.nonempty_iff_ne_empty.mpr fun hemp ↦ h (by simp [hemp])⟩ ⟨?_, ?_⟩
+    fun h ↦ Set.ne_empty_iff_nonempty.mp fun hemp ↦ h (by simp [hemp])⟩ ⟨?_, ?_⟩
   · rintro ⟨hfin, hle⟩ u v hf
     have hemp : leakyFortBoundary G S = ∅ := (Set.ncard_eq_zero hfin).mp (Nat.le_zero.mp hle)
     obtain ⟨hu, hv, hadj, huniq⟩ := (G.zeroForces_iff Sᶜ u v).mp hf
@@ -797,17 +800,17 @@ private lemma IsForcingSeq.append_seq {G : SimpleGraph V} {B : Set V} {L₁ L₂
     (h₁ : G.IsForcingSeq B L₁) (h₂ : G.IsForcingSeq (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂) :
     G.IsForcingSeq B (L₁ ++ L₂) := by
   rw [isForcingSeq_iff] at h₁ h₂ ⊢
-  intro i; by_cases hi : i.1 < L₁.length
-  · rw [show forcingPrefix B (L₁ ++ L₂) i.1 = forcingPrefix B L₁ i.1 by
+  intro i; by_cases hi : i.val < L₁.length
+  · rw [show forcingPrefix B (L₁ ++ L₂) i.val = forcingPrefix B L₁ i.val by
       ext v; simp [mem_forcingPrefix, List.take_append_of_le_length hi.le]]
-    simpa [List.getElem_append_left hi] using h₁ ⟨i.1, hi⟩
-  · have hlen : i.1 < L₁.length + L₂.length := List.length_append ▸ i.2
-    rw [show forcingPrefix B (L₁ ++ L₂) i.1 =
-        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.1 - L₁.length) by
+    simpa [List.getElem_append_left hi] using h₁ ⟨i.val, hi⟩
+  · have hlen : i.val < L₁.length + L₂.length := List.length_append ▸ i.isLt
+    rw [show forcingPrefix B (L₁ ++ L₂) i.val =
+        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.val - L₁.length) by
       ext v; simp only [mem_forcingPrefix, List.take_append,
         List.take_of_length_le (Nat.le_of_not_lt hi), List.map_append, List.mem_append,
         Set.mem_union, Set.mem_ofPred_eq]; tauto]
-    simpa [List.getElem_append_right (Nat.le_of_not_lt hi)] using h₂ ⟨i.1 - L₁.length, by omega⟩
+    simpa [List.getElem_append_right (Nat.le_of_not_lt hi)] using h₂ ⟨i.val - L₁.length, by omega⟩
 
 /-- Every vertex forced along an `L`-avoiding forcing sequence from `B` belongs to
 `leakyForcingClosure G L B`. -/
@@ -847,19 +850,20 @@ private lemma exists_isForcingSeq_leakyForcingStep [Finite V] (G : SimpleGraph V
   let M : List (V × V) := l.map fun v ↦ (f v, v)
   have hmap : M.map Prod.snd = l := by simp [M, Function.comp_def]
   refine ⟨M, (G.isForcingSeq_iff C M).mpr fun i ↦ ?_, ?_, ?_⟩
-  · have hi : i.1 < l.length := by simpa [M] using i.2
-    have hli : l[i.1] ∈ D := (hlmem _).mp (List.getElem_mem hi)
-    have hlf : LeakyForces G L C (f l[i.1]) l[i.1] := by
-      simpa [f, hli] using Classical.choose_spec (hforce l[i.1] hli)
-    have hsubC : C ⊆ forcingPrefix C M i.1 := fun _ h ↦ (mem_forcingPrefix C M i.1 _).mpr (Or.inl h)
-    have hnotmem : l[i.1] ∉ forcingPrefix C M i.1 := by
+  · have hi : i.val < l.length := by simpa [M] using i.isLt
+    have hli : l[i.val] ∈ D := (hlmem _).mp (List.getElem_mem hi)
+    have hlf : LeakyForces G L C (f l[i.val]) l[i.val] := by
+      simpa [f, hli] using Classical.choose_spec (hforce l[i.val] hli)
+    have hsubC : C ⊆ forcingPrefix C M i.val :=
+        fun _ h ↦ (mem_forcingPrefix C M i.val _).mpr (Or.inl h)
+    have hnotmem : l[i.val] ∉ forcingPrefix C M i.val := by
       intro hmem
-      rcases (mem_forcingPrefix C M i.1 l[i.1]).mp hmem with hC | htake
+      rcases (mem_forcingPrefix C M i.val l[i.val]).mp hmem with hC | htake
       · exact hli.2 hC
       · simp only [M, List.map_take, List.map_map, Function.comp_def, List.map_id'] at htake
         obtain ⟨j, hj, hjeq⟩ := List.mem_take_iff_getElem.mp htake
-        have hji : j = i.1 := Fin.val_eq_of_eq <| (List.nodup_iff_injective_getElem.mp hlnodup)
-          (a₁ := ⟨j, by omega⟩) (a₂ := ⟨i.1, hi⟩) hjeq
+        have hji : j = i.val := Fin.val_eq_of_eq <| (List.nodup_iff_injective_getElem.mp hlnodup)
+          (a₁ := ⟨j, by omega⟩) (a₂ := ⟨i.val, hi⟩) hjeq
         omega
     simpa [M, List.getElem_map] using ZeroForces.mono_of_notMem hlf.zeroForces hsubC hnotmem
   · intro p hp
@@ -928,20 +932,21 @@ private lemma Iso.isOriginatingForce_map {G : SimpleGraph V} {H : SimpleGraph W}
   obtain ⟨M, hM, hmem⟩ := h
   refine ⟨M.map (Prod.map e e), (H.isForcingSeq_iff _ _).mpr fun i ↦ ?_,
     List.mem_map_of_mem (f := Prod.map e e) hmem⟩
-  have hi : i.1 < M.length := by simpa using i.2
+  have hi : i.val < M.length := by simpa using i.isLt
   have hmap_take :
-      ((M.map (Prod.map e e)).take i.1).map Prod.snd = ((M.take i.1).map Prod.snd).map e := by
+      ((M.map (Prod.map e e)).take i.val).map Prod.snd = ((M.take i.val).map Prod.snd).map e := by
     rw [← List.map_take, List.map_map, List.map_map]; rfl
-  have hpref : forcingPrefix (e '' B) (M.map (Prod.map e e)) i.1 = e '' forcingPrefix B M i.1 := by
+  have hpref : forcingPrefix (e '' B) (M.map (Prod.map e e)) i.val =
+      e '' forcingPrefix B M i.val := by
     ext w'; simp only [mem_forcingPrefix, hmap_take, Set.mem_image]
     rw [List.mem_map]
     exact ⟨fun h ↦ h.elim (fun ⟨x, hx, he⟩ ↦ ⟨x, Or.inl hx, he⟩)
         (fun ⟨x, hx, he⟩ ↦ ⟨x, Or.inr hx, he⟩),
       fun ⟨x, hx, he⟩ ↦ hx.elim (fun hxB ↦ Or.inl ⟨x, hxB, he⟩)
         (fun hxt ↦ Or.inr ⟨x, hxt, he⟩)⟩
-  rw [hpref, show (M.map (Prod.map e e))[i] = (e M[i.1].1, e M[i.1].2) by simp; rfl]
-  exact (e.zeroForces_iff (forcingPrefix B M i.1) M[i.1].1 M[i.1].2).mpr
-    ((G.isForcingSeq_iff B M).mp hM ⟨i.1, hi⟩)
+  rw [hpref, show (M.map (Prod.map e e))[i] = (e M[i.val].1, e M[i.val].2) by simp; rfl]
+  exact (e.zeroForces_iff (forcingPrefix B M i.val) M[i.val].1 M[i.val].2).mpr
+    ((G.isForcingSeq_iff B M).mp hM ⟨i.val, hi⟩)
 
 lemma Iso.isOriginatingForce_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (B : Set V) (u v : V) :

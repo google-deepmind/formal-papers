@@ -9,7 +9,7 @@ public import PaperLib.Optimization.FirstOrder.Smoothness
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Data.Matrix.Sinkhorn.Basic
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
+import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Data.Matrix.Scaling.Support
 
 /-!
@@ -26,11 +26,18 @@ partial-minimization `L`-smoothness preservation on `WithLp 2 (H₁ × H₂)`.
   coupling, weak duality, zero-gap iff, gap identity, and `sparseEntropicDual_optimality_tfae`.
 * `Matrix.HasStrictSupportFeasible`, `Matrix.exists_isMinOn_sparseEntropicDual_iff`,
   `Matrix.sInf_sparseEntropicObj_eq_neg_sInf_sparseEntropicDual`: Sinkhorn–Brualdi–Menon
-  attainment and unconditional strong duality via `TauCeti.fenchel_rockafellar_duality`.
+  attainment and unconditional strong duality via
+  `TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt`.
 * `Matrix.tendsto_sinkhornPlan_iterate_sparseEntropicOpt`: Sinkhorn convergence bridge.
 * `TauCeti.convexOn_partialMin`, `TauCeti.HasLipschitzGrad.partialMin_cocoercive`,
   `TauCeti.HasLipschitzGrad.partialMin`, `TauCeti.strict_smoothness_improvement_witness`.
 * Non-vacuity and sharpness witnesses on `Fin 2 × Fin 2`.
+
+## References
+
+* Ekaterina Kotliarova, Alexander Gasnikov, Evgenia Gasnikova, Demyan Yarmoshik, *Finding
+  equilibrium in two-stage traffic assignment model*, arXiv:2012.04516 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,7 +420,7 @@ theorem continuous_sparseEntropicDual_joint {S : Finset (ι × κ)} (hS : S.None
       sparseEntropicDual S γ a b x.1 x.2.1 x.2.2) := by
   exact ((((continuous_const (y := γ)).mul ((by fun_prop : Continuous fun
     x : Matrix ι κ ℝ × (ι → ℝ) × (κ → ℝ) ↦ ∑ p ∈ S, Real.exp ((-x.1 p.1 p.2 + x.2.1 p.1 +
-      x.2.2 p.2) / γ)).log fun _ ↦ (Finset.sum_exp_pos hS _).ne')).sub
+      x.2.2 p.2) / γ)).log fun _ ↦ (Finset.sum_exp_pos S hS _).ne')).sub
     (by fun_prop : Continuous fun x : Matrix ι κ ℝ × (ι → ℝ) × (κ → ℝ) ↦
       ∑ i, a i * x.2.1 i)).sub (by fun_prop : Continuous fun x : Matrix ι κ ℝ × (ι → ℝ) × (κ → ℝ) ↦
       ∑ j, b j * x.2.2 j)).congr fun _ ↦ by simp [sparseEntropicDual_def, Finset.logSumExp_def]
@@ -527,7 +534,7 @@ private lemma hasDerivAt_sparseEntropicDual_dir (hS : S.Nonempty) (hγ : γ ≠ 
         (-C p.1 p.2)).add (((hasDerivAt_id (0 : ℝ)).mul_const (e p.2)).const_add (v p.2))
         |>.div_const γ).exp
   have hZ0 : Z 0 = ∑ p ∈ S, Real.exp (f0 p) := by simp [Z, f0]
-  have hZ0p : 0 < Z 0 := hZ0 ▸ Finset.sum_exp_pos hS f0
+  have hZ0p : 0 < Z 0 := hZ0 ▸ Finset.sum_exp_pos S hS f0
   have hlog : HasDerivAt (fun t : ℝ ↦ γ * Real.log (Z t))
       (∑ p ∈ S, S.softmax f0 p * (d p.1 + e p.2)) 0 := by
     convert (hZ.log hZ0p.ne').const_mul γ using 1; rw [hZ0, Finset.sum_div, Finset.mul_sum]
@@ -818,12 +825,8 @@ theorem sInf_sparseEntropicObj_eq_neg_sInf_sparseEntropicDual {S : Finset (ι ×
        rw [hlin]; simp only [smul_eq_mul] at hlse; nlinarith
   have hgR_cont : Continuous gR := ((continuous_const (y := γ)).mul ((by fun_prop : Continuous fun
     z : ι × κ → ℝ ↦ ∑ p ∈ S, Real.exp ((-C p.1 p.2 + z p) / γ)).log fun _ ↦
-      (Finset.sum_exp_pos hS _).ne')).congr fun _ ↦ by simp [gR, Finset.logSumExp_def]
-  have hqual : ∃ x₀ : (ι → ℝ) × (κ → ℝ), dualLinObj a b x₀ ≠ ⊤ ∧ g (A x₀) ≠ ⊤ ∧
-      ∃ M : ℝ, ∀ᶠ w in 𝓝 (A x₀), g w ≤ M :=
-    ⟨(0, 0), EReal.coe_ne_top _, EReal.coe_ne_top _, gR (A (0, 0)) + 1,
-      (hgR_cont.continuousAt.eventually (Iio_mem_nhds (lt_add_one _))).mono fun _ hw ↦
-        EReal.coe_le_coe_iff.2 hw.le⟩
+      (Finset.sum_exp_pos S hS _).ne')).congr fun _ ↦ by simp [gR, Finset.logSumExp_def]
+  have hg_cont : ContinuousAt g (A (0, 0)) := (continuous_coe_real_ereal.comp hgR_cont).continuousAt
   have hA : ∀ uv p, A uv p = uv.1 p.1 + uv.2 p.2 := fun _ _ ↦ rfl
   have hiInf_eq : (⨅ uv : (ι → ℝ) × (κ → ℝ), (dualLinObj a b uv + g (A uv))) = (dInf : EReal) := by
     simp_rw [show ∀ uv : (ι → ℝ) × (κ → ℝ), dualLinObj a b uv + g (A uv) =
@@ -841,17 +844,29 @@ theorem sInf_sparseEntropicObj_eq_neg_sInf_sparseEntropicDual {S : Finset (ι ×
     rw [← EReal.coe_toReal ht hb, EReal.coe_le_coe_iff]
     exact le_csInf ⟨_, ⟨(0, 0), rfl⟩⟩ fun _ ⟨uv, h⟩ ↦
       h ▸ EReal.coe_le_coe_iff.1 ((EReal.coe_toReal ht hb).symm ▸ iInf_le _ uv)
-  obtain ⟨_, ⟨ψ, hψf, hψg, hgap⟩, _⟩ := TauCeti.fenchel_rockafellar_duality A hf_conv hg_conv
-    (fun _ ↦ EReal.coe_ne_bot _) (fun _ ↦ EReal.coe_ne_bot _) hqual
-    (by rw [hiInf_eq]; exact EReal.coe_ne_bot dInf)
+  obtain ⟨u, hgap_u⟩ := TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt
+    hf_conv hg_conv A (EReal.coe_ne_top _) (EReal.coe_ne_top _) hg_cont
+  let ψ : StrongDual ℝ (ι × κ → ℝ) := -u
+  have hgap : (dInf : EReal) =
+      -TauCeti.fenchelConjugate (topDualPairing ℝ ((ι → ℝ) × (κ → ℝ))).flip
+          (dualLinObj a b) (ψ.comp A) -
+        TauCeti.fenchelConjugate (topDualPairing ℝ (ι × κ → ℝ)).flip g (-ψ) := by
+    simpa only [hiInf_eq, ψ, ContinuousLinearMap.neg_comp, neg_neg] using hgap_u
+  let M := TauCeti.fenchelConjugate (topDualPairing ℝ (ι × κ → ℝ)).flip g (-ψ)
+  have hM_nb : M ≠ ⊥ :=
+    TauCeti.fenchelConjugate_ne_bot (f := g) (x := 0) _ (EReal.coe_ne_top _) (-ψ)
+  have hψf : TauCeti.fenchelConjugate (topDualPairing ℝ ((ι → ℝ) × (κ → ℝ))).flip
+      (dualLinObj a b) (ψ.comp A) ≠ ⊤ := fun htop ↦ by
+    rw [htop, EReal.neg_top, sub_eq_add_neg, EReal.bot_add] at hgap
+    exact EReal.coe_ne_bot dInf hgap
   obtain ⟨hmarg, hψ_eval, hfconj_zero⟩ := dual_linear_conj_zero_and_marginals ψ A hA hψf
   let P : Matrix ι κ ℝ := Matrix.of fun i j ↦ -ψ (Pi.single (i, j) 1)
-  let M := TauCeti.fenchelConjugate (topDualPairing ℝ (ι × κ → ℝ)).flip g (-ψ)
-  have hM_coe : (M.toReal : EReal) = M := EReal.coe_toReal hψg
-    (TauCeti.fenchelConjugate_ne_bot (f := g) (x := 0) _ (EReal.coe_ne_top _) (-ψ))
+  have hM_eq_neg : (dInf : EReal) = -M := by
+    simpa only [hfconj_zero, neg_zero, zero_sub] using hgap
+  have hψg : M ≠ ⊤ := fun htop ↦ by simp [htop] at hM_eq_neg
+  have hM_coe : (M.toReal : EReal) = M := EReal.coe_toReal hψg hM_nb
   have hM_eq : M.toReal = -dInf := by
-    rw [hiInf_eq, hfconj_zero, neg_zero, zero_sub] at hgap; change (dInf : EReal) = -M at hgap
-    rw [← hM_coe, ← EReal.coe_neg, EReal.coe_eq_coe_iff] at hgap; linarith
+    rw [← hM_coe, ← EReal.coe_neg, EReal.coe_eq_coe_iff] at hM_eq_neg; linarith
   have hM_bound (z : ι × κ → ℝ) : (∑ p : ι × κ, z p * P p.1 p.2) - gR z ≤ M.toReal := by
     have hle : (((-ψ) z : ℝ) : EReal) - g z ≤ M := by
       simpa [LinearMap.flip_apply, topDualPairing_apply] using

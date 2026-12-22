@@ -27,6 +27,11 @@ supercomponent amalgamation framework for the two-path coarse Menger theorem fro
   and `7`/`23`) for `6 ≤ c` and `2 * c + 3 ≤ ℓ`.
 * `SimpleGraph.superComp_to_walk_dist_ge_tight`: distance `≥ 3` from vertices of `F₁` to any walk
   of length `≤ c + 1` from `F₂ ≠ F₁` to `V(R)` for `6 ≤ c` and `2 * c + 3 ≤ ℓ`.
+
+## References
+
+* Júlia Baligács, Václav Blažej, Jadwiga Czyżewska, Michał Pilipczuk, Evangelos Protopapas, *A
+  coarse block-cut tree theorem*, arXiv:2607.07111 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

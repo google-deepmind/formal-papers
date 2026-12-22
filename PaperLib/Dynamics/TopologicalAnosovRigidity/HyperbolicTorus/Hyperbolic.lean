@@ -39,6 +39,11 @@ witnesses in dimension $2$ via Arnold's cat map (`TauCeti.catMap`).
   `Dynamics.not_isEuclideanHyperbolicMatrix_one_matrix_two`,
   `Dynamics.not_isConjugateToLinearAnosov_refl_two`: hyperbolicity and two-sided expansivity of
   Arnold's cat map `TauCeti.catMap`, alongside negative witnesses in dimension $2$.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Margoth Tacuri, *Sensitivity, local stable/unstable sets
+  and shadowing*, arXiv:2012.08894 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -169,7 +169,10 @@ lemma binaryFlipVec_apply {N : ℕ} (v : Fin N → ℝ) (S : Finset (Fin N))
 /-- Flipping any subset of coordinates preserves binarity. -/
 theorem isBinaryVec_binaryFlipVec {N : ℕ} {v : Fin N → ℝ} (hv : IsBinaryVec v)
     (S : Finset (Fin N)) : IsBinaryVec (binaryFlipVec v S) := fun i ↦ by
-  rw [binaryFlipVec_apply]; split_ifs <;> [exact (hv i).one_sub; exact hv i]
+  rw [binaryFlipVec_apply]
+  split_ifs
+  · exact (hv i).elim (fun h ↦ Or.inr (by simp [h])) (fun h ↦ Or.inl (by simp [h]))
+  · exact hv i
 
 /-- For binary `v`, the coordinates where `binaryFlipVec v S` differs from `v` are `S`. -/
 lemma filter_ne_binaryFlipVec_self {N : ℕ} {v : Fin N → ℝ} (hv : IsBinaryVec v)

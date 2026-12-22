@@ -9,7 +9,9 @@ public import PaperLib.Analysis.SemilinearEllipticSplitting.KwongSobolevTools
 public import PaperLib.Analysis.SemilinearEllipticSplitting.GroundState.Defs
 
 import PaperLib.Analysis.Sobolev.Stampacchia.Lattice
+import PaperLib.MeasureTheory.Function.BrezisLieb
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.InnerProductSpace.NormPow
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
@@ -61,19 +63,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 section InnerAndAbs
 
-private lemma inner_eq_of_norm_sq_eq {H H₁ H₂ : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂]
-    (f : H →ₗ[ℝ] H₁) (g : H →ₗ[ℝ] H₂)
-    (hnorm : ∀ x, ‖x‖ ^ 2 = ‖f x‖ ^ 2 + ‖g x‖ ^ 2) (u v : H) :
-    ⟪u, v⟫_ℝ = ⟪f u, f v⟫_ℝ + ⟪g u, g v⟫_ℝ := by
-  have hadd := hnorm (u + v)
-  have hsub := hnorm (u - v)
-  rw [map_add, map_add, norm_add_sq_real, norm_add_sq_real, norm_add_sq_real] at hadd
-  rw [map_sub, map_sub, norm_sub_sq_real, norm_sub_sq_real, norm_sub_sq_real] at hsub
-  linarith
-
 private lemma norm_smul_sq_of_pos {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {t : ℝ} (ht : 0 < t) (u : H) : ‖t • u‖ ^ 2 = t ^ 2 * ‖u‖ ^ 2 := by
   rw [norm_smul, Real.norm_of_nonneg ht.le, mul_pow]
@@ -100,27 +89,31 @@ private lemma tendsto_sub_sq_of_real {a b : ℕ → ℝ} {m c : ℝ}
 
 private lemma w1p0_value_add {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
     W1p.value ((u + v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-      W1p.value (u : H¹(⊤Ω[N])) + W1p.value (v : H¹(⊤Ω[N])) := W1p.value_add _ _
+      W1p.value (u : H¹(⊤Ω[N])) + W1p.value (v : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_add, map_add]
 
 private lemma w1p0_value_sub {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
     W1p.value ((u - v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-      W1p.value (u : H¹(⊤Ω[N])) - W1p.value (v : H¹(⊤Ω[N])) := W1p.value_sub _ _
+      W1p.value (u : H¹(⊤Ω[N])) - W1p.value (v : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_sub, map_sub]
 
 private lemma w1p0_gradient_add {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
     W1p.gradient ((u + v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-      W1p.gradient (u : H¹(⊤Ω[N])) + W1p.gradient (v : H¹(⊤Ω[N])) := W1p.gradient_add _ _
+      W1p.gradient (u : H¹(⊤Ω[N])) + W1p.gradient (v : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_add, map_add]
 
 private lemma w1p0_gradient_sub {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
     W1p.gradient ((u - v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-      W1p.gradient (u : H¹(⊤Ω[N])) - W1p.gradient (v : H¹(⊤Ω[N])) := W1p.gradient_sub _ _
+      W1p.gradient (u : H¹(⊤Ω[N])) - W1p.gradient (v : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_sub, map_sub]
 
 private lemma w1p0_value_smul {N : ℕ} (c : ℝ) (u : H₀¹(⊤Ω[N])) :
-    W1p.value ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) = c • W1p.value (u : H¹(⊤Ω[N])) :=
-  W1p.value_smul _ _
+    W1p.value ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) = c • W1p.value (u : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_smul, map_smul]
 
 private lemma w1p0_gradient_smul {N : ℕ} (c : ℝ) (u : H₀¹(⊤Ω[N])) :
-    W1p.gradient ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) = c • W1p.gradient (u : H¹(⊤Ω[N])) :=
-  W1p.gradient_smul _ _
+    W1p.gradient ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) = c • W1p.gradient (u : H¹(⊤Ω[N])) := by
+  rw [Submodule.coe_smul, map_smul]
 
 private lemma w1p0_value_smul_ae {N : ℕ} (c : ℝ) (u : H₀¹(⊤Ω[N])) :
     (W1p.value ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ) =ᵐ[volume]
@@ -156,7 +149,7 @@ private lemma w1p0_value_zero_lp_zero {N : ℕ} {p : ℝ} (hp : 0 < p) :
     ((Lp.coeFn_zero ℝ 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N]))).filter_mono
       (ae_mono (by rw [Opens.coe_top, Measure.restrict_univ]))).mono fun x hx ↦ by
       change |W1p.value ((0 : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) x| ^ p = 0
-      rw [Submodule.coe_zero, W1p.value_zero, hx, Pi.zero_apply, abs_zero, Real.zero_rpow hp.ne']
+      rw [Submodule.coe_zero, map_zero, hx, Pi.zero_apply, abs_zero, Real.zero_rpow hp.ne']
   rw [integral_congr_ae hae, Pi.zero_def, integral_zero]
 
 private lemma w1p0_integral_abs_rpow_pos {N : ℕ} {p : ℝ} (hp : 0 < p) {u : H₀¹(⊤Ω[N])}
@@ -177,7 +170,7 @@ private lemma w1p0_integral_abs_rpow_pos {N : ℕ} {p : ℝ} (hp : 0 < p) {u : H
     filter_upwards [hae0', h0] with x hx hz
     rw [hz, Pi.zero_apply]
     exact abs_eq_zero.mp ((Real.rpow_eq_zero (abs_nonneg _) hp.ne').mp hx)
-  exact hu (W1p0.ext_value (by rwa [Submodule.coe_zero, W1p.value_zero]))
+  exact hu (W1p0.ext_value (by rwa [Submodule.coe_zero, map_zero]))
 
 section GeneralSobolev
 
@@ -188,21 +181,13 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-- Polarization identity for the $W_0^{1,2}(\Omega, \mu)$ Hilbert inner product. -/
 public theorem w1p0_inner_eq (u v : W1p0 mu Omega 2) :
     ⟪u, v⟫_ℝ = ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ +
-      ⟪W1p.gradient (u : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ := by
-  have h := inner_eq_of_norm_sq_eq
-    ((W1p.valueL.comp (w1p0Submodule mu Omega 2).subtypeL).toLinearMap)
-    ((W1p.gradientL.comp (w1p0Submodule mu Omega 2).subtypeL).toLinearMap)
-    (fun x ↦ by
-      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-        Submodule.subtypeL_apply, W1p.valueL_apply, W1p.gradientL_apply]
-      exact W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq (x : W1p mu Omega 2)) u v
-  simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, W1p.valueL_apply, W1p.gradientL_apply] using h
+      ⟪W1p.gradient (u : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ :=
+  W1p.inner_eq_inner_value_add_inner_gradient (u : W1p mu Omega 2) (v : W1p mu Omega 2)
 
 /-- Pointwise Sobolev modulus $|u| \in W_0^{1,p}(\Omega, \mu)$ for $1 \le p < \infty$. -/
 public def w1p0Abs {p : ENNReal} [Fact (1 ≤ p)] (hp : p ≠ ∞) (u : W1p0 mu Omega p) :
     W1p0 mu Omega p :=
-  ⟨W1p.abs hp (u : W1p mu Omega p), W1p.abs_mem_w1p0Submodule hp u.2⟩
+  ⟨W1p.abs hp (u : W1p mu Omega p), W1p.abs_mem_w1p0Submodule hp u.property⟩
 
 /-- Almost-everywhere value formula for `w1p0Abs` on $(\Omega, \mu)$. -/
 public theorem value_w1p0Abs_ae {p : ENNReal} [Fact (1 ≤ p)] (hp : p ≠ ∞)
@@ -309,8 +294,8 @@ private def diagBuild {P : ℕ → (ℕ → ℕ) → Prop}
   | 0 => ⟨id, strictMono_id⟩
   | m + 1 =>
     let prev := diagBuild hstep m
-    let h := hstep m prev.1 prev.2
-    ⟨prev.1 ∘ h.choose, prev.2.comp h.choose_spec.1⟩
+    let h := hstep m prev.val prev.property
+    ⟨prev.val ∘ h.choose, prev.property.comp h.choose_spec.1⟩
 
 /-- Generic Cantor diagonal subsequence extractor for countable families of properties preserved
 under subsequences. -/
@@ -319,13 +304,13 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     (hsub : ∀ {m : ℕ} {ρ₁ ρ₂ : ℕ → ℕ}, P m ρ₁ →
       (∃ N₀ : ℕ, ∀ k, ∃ j, ρ₂ (N₀ + k) = ρ₁ j ∧ k ≤ j) → P m ρ₂) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ m : ℕ, P m φ := by
-  let φ : ℕ → ℕ := fun k ↦ (diagBuild hstep k).1 k
+  let φ : ℕ → ℕ := fun k ↦ (diagBuild hstep k).val k
   have hbuild_step : ∀ m k,
-      ∃ j, (diagBuild hstep (m + 1)).1 k = (diagBuild hstep m).1 j ∧ k ≤ j := fun m k ↦
-    ⟨(hstep m (diagBuild hstep m).1 (diagBuild hstep m).2).choose k, rfl,
-      (hstep m (diagBuild hstep m).1 (diagBuild hstep m).2).choose_spec.1.id_le k⟩
+      ∃ j, (diagBuild hstep (m + 1)).val k = (diagBuild hstep m).val j ∧ k ≤ j := fun m k ↦
+    ⟨(hstep m (diagBuild hstep m).val (diagBuild hstep m).property).choose k, rfl,
+      (hstep m (diagBuild hstep m).val (diagBuild hstep m).property).choose_spec.1.id_le k⟩
   have hbuild_le : ∀ {m n} (_hmn : m ≤ n) (k : ℕ),
-      ∃ j, (diagBuild hstep n).1 k = (diagBuild hstep m).1 j ∧ k ≤ j := by
+      ∃ j, (diagBuild hstep n).val k = (diagBuild hstep m).val j ∧ k ≤ j := by
     intro m n hmn
     induction hmn with
     | refl => intro k; exact ⟨k, rfl, le_rfl⟩
@@ -337,12 +322,12 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
   have hφ_mono : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
     obtain ⟨j, hj, hkj⟩ := hbuild_step k (k + 1)
-    change (diagBuild hstep k).1 k < (diagBuild hstep (k + 1)).1 (k + 1)
+    change (diagBuild hstep k).val k < (diagBuild hstep (k + 1)).val (k + 1)
     rw [hj]
-    exact (diagBuild hstep k).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hkj)
+    exact (diagBuild hstep k).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hkj)
   refine ⟨φ, hφ_mono, fun m ↦ ?_⟩
-  have hPm : P m (diagBuild hstep (m + 1)).1 :=
-    (hstep m (diagBuild hstep m).1 (diagBuild hstep m).2).choose_spec.2
+  have hPm : P m (diagBuild hstep (m + 1)).val :=
+    (hstep m (diagBuild hstep m).val (diagBuild hstep m).property).choose_spec.2
   refine hsub hPm ⟨m + 1, fun k ↦ ?_⟩
   obtain ⟨j, hj, hkj⟩ := hbuild_le (Nat.le_add_right (m + 1) k) (m + 1 + k)
   exact ⟨j, hj, (Nat.le_add_left k (m + 1)).trans hkj⟩
@@ -467,10 +452,10 @@ private theorem exists_subseq_strong_single_ball {N : ℕ}
     (isCompact_closedBall (0 : ℝ^[N]) (m + 1 : ℝ)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall
   let Km : H¹(⊤Ω[N]) →L[ℝ] Lp ℝ 2 (volume.restrict (Bm : Set ℝ^[N])) :=
-    (W1p.valueL (mu := volume) (Omega := Bm) (p := 2)).comp
+    (W1p.value (mu := volume) (Omega := Bm) (p := 2)).comp
       (W1p.restrictL (le_top : Bm ≤ ⊤Ω[N]))
   have hKm_comp : IsCompactOperator Km :=
-    W1p.isCompactOperator_valueL_restrictL (mu := volume) (Omega := ⊤Ω[N]) (V := Bm) (p := 2)
+    W1p.isCompactOperator_value_restrictL (mu := volume) (Omega := ⊤Ω[N]) (V := Bm) (p := 2)
       hVc (subset_univ _)
   have hC_comp : IsCompact (closure (Km '' closedBall 0 M)) :=
     hKm_comp.isCompact_closure_image_closedBall M
@@ -513,13 +498,13 @@ private theorem exists_subseq_strong_single_ball {N : ℕ}
   let dH : H¹(⊤Ω[N]) := (v (ρ (χ k)) : H¹(⊤Ω[N])) - (u₀ : H¹(⊤Ω[N]))
   have hsub_eq : Km (v (ρ (χ k)) : H¹(⊤Ω[N])) - Km (u₀ : H¹(⊤Ω[N])) =
       W1p.value (W1p.restrictL (le_top : Bm ≤ ⊤Ω[N]) dH) := by
-    simp only [Km, dH, ContinuousLinearMap.comp_apply, W1p.valueL_apply, ← W1p.value_sub, ← map_sub]
+    simp only [Km, dH, ContinuousLinearMap.comp_apply, ← map_sub]
   rw [hsub_eq, ← W1p.integral_value_sq_eq_norm_value_sq]
   refine integral_congr_ae ?_
   have h1 := W1p.value_restrictL_ae (le_top : Bm ≤ ⊤Ω[N]) dH
   have h2 : (W1p.value dH : ℝ^[N] → ℝ) =ᵐ[volume.restrict (Bm : Set ℝ^[N])]
       fun x ↦ W1p.value (v (ρ (χ k)) : H¹(⊤Ω[N])) x - W1p.value (u₀ : H¹(⊤Ω[N])) x := by
-    dsimp only [dH]; rw [W1p.value_sub]
+    dsimp only [dH]; rw [map_sub]
     exact ae_restrict_of_ae_restrict_of_subset (subset_univ _)
       (Lp.coeFn_sub (W1p.value (v (ρ (χ k)) : H¹(⊤Ω[N]))) (W1p.value (u₀ : H¹(⊤Ω[N]))))
   exact (h1.trans h2).mono fun _ hx ↦ by dsimp only at hx ⊢; rw [hx]
@@ -718,36 +703,6 @@ private lemma nehari_lb_alg {p m a : ℝ} (hp2 : 2 < p) (hm : 0 < m) (ha : 0 < a
   rwa [← Real.rpow_mul ha.le,
     show ((p - 2) / p) * (p / (p - 2)) = 1 by field_simp [hpne, hp2ne], Real.rpow_one] at hpow
 
-private lemma hasDerivAt_abs_rpow {p : ℝ} (hp : 2 < p) (s : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ |t| ^ p) (p * |s| ^ (p - 2) * s) s := by
-  rcases lt_trichotomy s 0 with hs | rfl | hs
-  · have hev : (fun t : ℝ ↦ |t| ^ p) =ᶠ[𝓝 s] fun t ↦ (-t) ^ p :=
-      (isOpen_Iio.eventually_mem hs).mono fun t ht ↦ by dsimp only; rw [abs_of_neg ht]
-    have hd : HasDerivAt (fun t : ℝ ↦ (-t) ^ p) (p * (-s) ^ (p - 1) * (-1)) s := by
-      have h1 := Real.hasDerivAt_rpow_const (p := p) (x := -s) (Or.inl (neg_pos.mpr hs).ne')
-      exact h1.comp s (hasDerivAt_neg s)
-    refine (hd.congr_of_eventuallyEq hev).congr_deriv ?_
-    rw [abs_of_neg hs]
-    have hpow := rpow_sub_two_mul (q := p) (neg_pos.mpr hs)
-    calc p * (-s) ^ (p - 1) * (-1) = -(p * ((-s) ^ (p - 2) * (-s))) := by rw [hpow]; ring
-      _ = p * (-s) ^ (p - 2) * s := by ring
-  · rw [hasDerivAt_iff_tendsto_slope_zero, show p * |(0 : ℝ)| ^ (p - 2) * 0 = 0 by ring]
-    have hcont : Tendsto (fun t : ℝ ↦ |t| ^ (p - 1)) (𝓝[≠] 0) (𝓝 0) := by
-      have h0 := ((continuous_abs.rpow_const (p := p - 1) fun _ ↦ Or.inr (by linarith)).tendsto 0
-        ).mono_left (nhdsWithin_le_nhds (s := ({0}ᶜ : Set ℝ)))
-      simpa only [abs_zero, Real.zero_rpow (by linarith : p - 1 ≠ 0)] using h0
-    refine tendsto_zero_iff_norm_tendsto_zero.mpr (hcont.congr' ?_)
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    have hpos : 0 < |t| := abs_pos.mpr ht
-    simp only [zero_add, abs_zero, Real.zero_rpow (by linarith : p ≠ 0), sub_zero, smul_eq_mul,
-      Real.norm_eq_abs, abs_mul, abs_inv, abs_of_nonneg (Real.rpow_nonneg hpos.le p)]
-    rw [← Real.rpow_neg_one, ← Real.rpow_add hpos]; congr 1; ring
-  · have hev : (fun t : ℝ ↦ |t| ^ p) =ᶠ[𝓝 s] fun t ↦ t ^ p :=
-      (isOpen_Ioi.eventually_mem hs).mono fun t ht ↦ by dsimp only; rw [abs_of_pos ht]
-    refine ((Real.hasDerivAt_rpow_const (p := p) (x := s) (Or.inl hs.ne')).congr_of_eventuallyEq
-      hev).congr_deriv ?_
-    rw [abs_of_pos hs, ← rpow_sub_two_mul (q := p) hs]; ring
-
 private lemma young_pow_pred_mul {p a b : ℝ} (hp : 2 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     a ^ (p - 1) * b ≤ a ^ p + b ^ p := by
   rcases le_total a b with h | h
@@ -835,7 +790,7 @@ private lemma hasDerivAt_integral_abs_add_smul_rpow {N : ℕ} {p : ℝ} (hp2 : 2
     Eventually.of_forall fun x ε _ ↦ by
       have hlin : HasDerivAt (fun t : ℝ ↦ fu x + t * fφ x) (fφ x) ε := by
         simpa using ((hasDerivAt_id ε).mul_const (fφ x)).const_add (fu x)
-      exact (hasDerivAt_abs_rpow hp2 (fu x + ε * fφ x)).comp ε hlin
+      exact (_root_.hasDerivAt_abs_rpow (fu x + ε * fφ x) (by linarith : 1 < p)).comp ε hlin
   have hdom := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (ball_mem_nhds (0 : ℝ) zero_lt_one) hF_meas hF0_int hF'0_meas h_bound hbound_int h_diff
   have hint_clean : Integrable (fun x ↦ |fu x| ^ (p - 2) * fu x * fφ x) volume := by
@@ -934,14 +889,14 @@ private lemma weightedInner_eq_inner_dual {N : ℕ} (lam : ℝ) (u₀ : H₀¹(�
     ∃ y : H₀¹(⊤Ω[N]), ∀ v : H₀¹(⊤Ω[N]), weightedInner lam u₀ v = ⟪y, v⟫_ℝ := by
   let subL : H₀¹(⊤Ω[N]) →L[ℝ] H¹(⊤Ω[N]) := (w1p0Submodule volume ⊤Ω[N] 2).subtypeL
   let gL : H₀¹(⊤Ω[N]) →L[ℝ] ℝ :=
-    (innerSL ℝ (W1p.gradient (u₀ : H¹(⊤Ω[N])))).comp (W1p.gradientL.comp subL) +
-      lam • ((innerSL ℝ (W1p.value (u₀ : H¹(⊤Ω[N])))).comp (W1p.valueL.comp subL))
+    (innerSL ℝ (W1p.gradient (u₀ : H¹(⊤Ω[N])))).comp (W1p.gradient.comp subL) +
+      lam • ((innerSL ℝ (W1p.value (u₀ : H¹(⊤Ω[N])))).comp (W1p.value.comp subL))
   refine ⟨(InnerProductSpace.toDual ℝ H₀¹(⊤Ω[N])).symm gL, fun v ↦ ?_⟩
   have h1 := congrArg (fun T : H₀¹(⊤Ω[N]) →L[ℝ] ℝ ↦ T v)
     ((InnerProductSpace.toDual ℝ H₀¹(⊤Ω[N])).apply_symm_apply gL)
   simpa only [InnerProductSpace.toDual_apply_apply, gL, subL, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.gradientL_apply,
-    W1p.valueL_apply, Submodule.subtypeL_apply, smul_eq_mul, weightedInner] using h1.symm
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply, Submodule.subtypeL_apply, smul_eq_mul,
+    weightedInner] using h1.symm
 
 private lemma autonomousAction_eq_of_nehari {N : ℕ} {p lam : ℝ} {u : H₀¹(⊤Ω[N])}
     (hu : IsMassNehariMember ⊤Ω[N] p lam 0 u) :
@@ -960,7 +915,7 @@ private lemma exists_unit_lp_element {N : ℕ} {p : ℝ} (hp : IsEnergySubcritic
   have huEx := W1p0.exists_value_ne_zero (mu := volume) (Omega := ⊤Ω[N]) (p := 2) Set.univ_nonempty
   let u : H₀¹(⊤Ω[N]) := huEx.choose
   have hu_ne : u ≠ 0 := fun h0 ↦ huEx.choose_spec
-    (by change W1p.value (u : H¹(⊤Ω[N])) = 0; rw [h0, Submodule.coe_zero, W1p.value_zero])
+    (by change W1p.value (u : H¹(⊤Ω[N])) = 0; rw [h0, Submodule.coe_zero, map_zero])
   have hI_int : Integrable (fun x : ℝ^[N] ↦ |W1p.value (u : H¹(⊤Ω[N])) x| ^ p) volume :=
     ((kwong_memLp_of_le_sobolevCritical hhp.1 hp2.le
       (fun h3 ↦ (hhp.2.2 h3).le)).choose_spec.2 u).2.1
@@ -1250,7 +1205,7 @@ private lemma unit_minimizer_of_weak_limit {N : ℕ} {p lam mQ δ : ℝ} {R₀ :
   have hu0_ne : u₀ ≠ 0 := by
     intro h0
     have hval0 : W1p.value (u₀ : H¹(⊤Ω[N])) = 0 :=
-      (congrArg (fun z : H₀¹(⊤Ω[N]) ↦ W1p.value (z : H¹(⊤Ω[N]))) h0).trans W1p.value_zero
+      (congrArg (fun z : H₀¹(⊤Ω[N]) ↦ W1p.value (z : H¹(⊤Ω[N]))) h0).trans (map_zero W1p.value)
     have hlim0 : Tendsto (fun k ↦ ∫ x in ball (0 : ℝ^[N]) (R₀ + 1 : ℝ),
         (W1p.value (u k : H¹(⊤Ω[N])) x) ^ 2) atTop (𝓝 0) := by
       refine hu_ball_lim.congr fun k ↦ integral_congr_ae ?_
@@ -1264,12 +1219,26 @@ private lemma unit_minimizer_of_weak_limit {N : ℕ} {p lam mQ δ : ℝ} {R₀ :
     linarith [ge_of_tendsto hlim0 (Eventually.of_forall hu_ball)]
   let t : ℝ := ∫ x : ℝ^[N], |W1p.value (u₀ : H¹(⊤Ω[N])) x| ^ p
   have ht_pos : 0 < t := w1p0_integral_abs_rpow_pos hp_pos hu0_ne (hCs u₀).2.1
-  have hBL := kwong_brezisLieb_integral (by linarith : (1 : ℝ) ≤ p)
+  have hbdd : ∀ k, eLpNorm (W1p.value (u k : H¹(⊤Ω[N])) : ℝ^[N] → ℝ)
+      (ENNReal.ofReal p) volume ≤ 1 := fun k ↦ by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
+      ENNReal.ofReal_ne_top ((Lp.aestronglyMeasurable _).mono_measure (by simp)),
+      ENNReal.toReal_ofReal hp_pos.le]
+    have hlint : (∫⁻ x : ℝ^[N], ‖W1p.value (u k : H¹(⊤Ω[N])) x‖ₑ ^ p) = 1 := by
+      have hcongr : (fun x : ℝ^[N] ↦ ‖W1p.value (u k : H¹(⊤Ω[N])) x‖ₑ ^ p) =
+          fun x ↦ ENNReal.ofReal (|W1p.value (u k : H¹(⊤Ω[N])) x| ^ p) := by
+        ext x
+        rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp_pos.le]
+      rw [hcongr, ← ofReal_integral_eq_lintegral_ofReal (hCs (u k)).2.1
+        (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (abs_nonneg _) p), hu_lp k,
+        ENNReal.ofReal_one]
+    rw [hlint, ENNReal.one_rpow]
+  have hBL := MeasureTheory.tendsto_integral_norm_rpow_sub_ofReal hp_pos
     (f := fun k ↦ (W1p.value (u k : H¹(⊤Ω[N])) : ℝ^[N] → ℝ))
-    (g := (W1p.value (u₀ : H¹(⊤Ω[N])) : ℝ^[N] → ℝ)) (M := 1)
+    (g := (W1p.value (u₀ : H¹(⊤Ω[N])) : ℝ^[N] → ℝ))
     (fun k ↦ (Lp.aestronglyMeasurable _).mono_measure (by simp))
-    (fun k ↦ (hCs (u k)).2.1) (fun k ↦ (hu_lp k).le)
-    (hCs u₀).2.1 ((Lp.aestronglyMeasurable _).mono_measure (by simp)) hu_ae
+    (hCs u₀).1 hu_ae ⟨1, by simp, Eventually.of_forall hbdd⟩
+  simp_rw [Real.norm_eq_abs] at hBL
   have hdiff_lp_lim : Tendsto (fun k ↦
       ∫ x : ℝ^[N], |W1p.value ((u k - u₀ : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) x| ^ p) atTop (𝓝 (1 - t)) := by
     have h2 : Tendsto (fun k ↦

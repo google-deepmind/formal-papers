@@ -37,6 +37,11 @@ and vanishing-weight witnesses.
   `PaperLib.NumericalAnalysis.barycentricDen_eq_zero_iff_exists_generalizedEigenvector`,
   `PaperLib.NumericalAnalysis.barycentricNum_eq_zero_iff_exists_generalizedEigenvector`: Froissart
   doublet removal and `N × N` generalized eigenvalue pencils for poles and zeros.
+
+## References
+
+* William Mitchell, *Two intriguing variants of the AAA algorithm for rational approximation*,
+  arXiv:2508.11169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,13 +77,16 @@ def barycentricQuot (s : Finset ι) (z w f : ι → 𝕜) (x : 𝕜) : 𝕜 :=
 theorem barycentricQuot_def (s : Finset ι) (z w f : ι → 𝕜) (x : 𝕜) :
     barycentricQuot s z w f x = barycentricNum s z w f x / barycentricDen s z w x := by rfl
 
-/-- Monic nodal product polynomial `∏ k ∈ s, (X - C (z k))` associated with nodes `z` on `s`. -/
+/-- Monic nodal product polynomial `∏ k ∈ s, (X - C (z k))` associated with nodes `z` on `s`,
+factored directly onto Mathlib's `Lagrange.nodal`. -/
+@[expose]
 noncomputable def barycentricNodeProd (s : Finset ι) (z : ι → 𝕜) : Polynomial 𝕜 :=
-  ∏ k ∈ s, (Polynomial.X - Polynomial.C (z k))
+  Lagrange.nodal s z
 
 /-- Unfolding lemma for `PaperLib.NumericalAnalysis.barycentricNodeProd`. -/
 theorem barycentricNodeProd_def (s : Finset ι) (z : ι → 𝕜) :
-    barycentricNodeProd s z = ∏ k ∈ s, (Polynomial.X - Polynomial.C (z k)) := by rfl
+    barycentricNodeProd s z = ∏ k ∈ s, (Polynomial.X - Polynomial.C (z k)) :=
+  Lagrange.nodal_eq s z
 
 /-- Expresses `barycentricNum` as `barycentricDen` with product weights `j ↦ w j * f j`. -/
 theorem barycentricNum_eq_barycentricDen_mul (s : Finset ι) (z w f : ι → 𝕜) (x : 𝕜) :
@@ -102,7 +110,7 @@ theorem barycentricNodeProd_eq_nodal (s : Finset ι) (z : ι → 𝕜) :
 
 /-- The nodal product over the empty index set is `1`. -/
 @[simp, grind =] theorem barycentricNodeProd_empty (z : ι → 𝕜) :
-    barycentricNodeProd ∅ z = 1 := by simp [barycentricNodeProd_def]
+    barycentricNodeProd ∅ z = 1 := Lagrange.nodal_empty
 
 /-- The barycentric numerator on `{j}` is `w j * f j / (x - z j)`. -/
 @[simp, grind =] theorem barycentricNum_singleton (j : ι) (z w f : ι → 𝕜) (x : 𝕜) :
@@ -452,17 +460,17 @@ theorem barycentricNumPoly_eval_eq_zero_iff {s : Finset ι} {z : ι → 𝕜} (w
 
 private theorem algebraMap_barycentricDenPoly_eq_mul (s : Finset ι) (z w : ι → 𝕜) :
     algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (barycentricDenPoly s z w) =
-      algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (barycentricNodeProd s z) *
+      algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (Lagrange.nodal s z) *
         ∑ j ∈ s, RatFunc.C (w j) / (RatFunc.X - RatFunc.C (z j)) := by
   rw [barycentricDenPoly_def, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hlin : RatFunc.X - RatFunc.C (z j) ≠ 0 := by
     rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub]
     exact RatFunc.algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero (z j))
-  have hnodal : algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (barycentricNodeProd s z) =
+  have hnodal : algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (Lagrange.nodal s z) =
       (RatFunc.X - RatFunc.C (z j)) * algebraMap (Polynomial 𝕜) (RatFunc 𝕜)
         (∏ k ∈ s.erase j, (Polynomial.X - Polynomial.C (z k))) := by
-    rw [barycentricNodeProd_def, ← Finset.mul_prod_erase s _ hj, map_mul, map_sub,
+    rw [Lagrange.nodal_eq_mul_nodal_erase hj, Lagrange.nodal_eq, map_mul, map_sub,
       RatFunc.algebraMap_X, RatFunc.algebraMap_C]
   rw [map_mul, RatFunc.algebraMap_C, hnodal, mul_comm (RatFunc.X - RatFunc.C (z j)),
     mul_assoc, mul_div_cancel₀ _ hlin, mul_comm]
@@ -475,7 +483,7 @@ theorem barycentricRatFunc_eq_div_sum (s : Finset ι) (z w f : ι → 𝕜) :
   rw [barycentricRatFunc_def, barycentricNumPoly_eq_barycentricDenPoly_mul,
     algebraMap_barycentricDenPoly_eq_mul s z (fun j ↦ w j * f j),
     algebraMap_barycentricDenPoly_eq_mul s z w,
-    mul_div_mul_left _ _ (RatFunc.algebraMap_ne_zero (barycentricNodeProd_ne_zero s z))]
+    mul_div_mul_left _ _ (RatFunc.algebraMap_ne_zero Lagrange.nodal_ne_zero)]
 
 /-- For constant data `fun _ ↦ c`, `barycentricNumPoly` equals `C c * barycentricDenPoly`. -/
 @[simp] theorem barycentricNumPoly_const (s : Finset ι) (z w : ι → 𝕜) (c : 𝕜) :
@@ -504,18 +512,20 @@ end PolynomialPair
 section Generality
 variable {ι 𝕜 : Type*} [DecidableEq ι] [Field 𝕜]
 
-/-- Canonical polynomial barycentric weights `(∏ k ∈ s.erase j, (z j - z k))⁻¹`. -/
+/-- Canonical polynomial barycentric weights `(∏ k ∈ s.erase j, (z j - z k))⁻¹`, factored
+directly onto Mathlib's `Lagrange.nodalWeight`. -/
+@[expose]
 def barycentricPolyWeights (s : Finset ι) (z : ι → 𝕜) (j : ι) : 𝕜 :=
-  (∏ k ∈ s.erase j, (z j - z k))⁻¹
+  Lagrange.nodalWeight s z j
 
 /-- Unfolding lemma for `PaperLib.NumericalAnalysis.barycentricPolyWeights`. -/
 theorem barycentricPolyWeights_def (s : Finset ι) (z : ι → 𝕜) (j : ι) :
-    barycentricPolyWeights s z j = (∏ k ∈ s.erase j, (z j - z k))⁻¹ := by rfl
+    barycentricPolyWeights s z j = (∏ k ∈ s.erase j, (z j - z k))⁻¹ := by
+  rw [barycentricPolyWeights, Lagrange.nodalWeight, Finset.prod_inv_distrib]
 
 /-- Identifies `barycentricPolyWeights` with `Lagrange.nodalWeight`. -/
 theorem barycentricPolyWeights_eq_nodalWeight (s : Finset ι) (z : ι → 𝕜) (j : ι) :
-    barycentricPolyWeights s z j = Lagrange.nodalWeight s z j := by
-  rw [barycentricPolyWeights_def, Lagrange.nodalWeight, Finset.prod_inv_distrib]
+    barycentricPolyWeights s z j = Lagrange.nodalWeight s z j := by rfl
 
 /-- Over the empty index set, `barycentricPolyWeights` equals `1`. -/
 @[simp, grind =] theorem barycentricPolyWeights_empty (z : ι → 𝕜) (j : ι) :

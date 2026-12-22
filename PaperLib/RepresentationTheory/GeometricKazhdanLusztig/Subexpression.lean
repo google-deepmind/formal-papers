@@ -12,7 +12,7 @@ For any Coxeter system `cs : CoxeterSystem M W` on `B`, word `ω : List B`, and 
 `σ : Fin ω.length → Bool`, we define right-to-left suffix products `cs.subexprSuffix ω σ k`,
 targets `cs.subexprProd ω σ`, Deodhar step types (`U₁, U₀, D₁, D₀`), step and total defects
 `cs.subexprStepDefect` and `cs.deodharDefect`, and `cs.defectLaurentPoly S ω x`. In
-`IwahoriHeckeAlgebra.SoergelHeckeAlgebra M S` ($c = v^{-1} - v$), we define `klSimpleElem`,
+`CoxeterMatrix.HeckeAlgebra.SoergelHeckeAlgebra M S` ($c = v^{-1} - v$), we define `klSimpleElem`,
 `bottSamelsonElem`, and `klHeckeBar`, proving Deodhar's Bott--Samelson expansion, bar symmetry,
 functorial base change, and rank-two $A_2$ defect separation on `[0, 1, 0]`.
 
@@ -24,11 +24,11 @@ functorial base change, and rank-two $A_2$ defect separation on `[0, 1, 0]`.
   `CoxeterSystem.subexprStepFilter`, `CoxeterSystem.subexprStepDefect`,
   `CoxeterSystem.deodharDefect`, `CoxeterSystem.defectLaurentPoly`: Deodhar step classification,
   step defect, total Deodhar defect, and defect Laurent polynomial.
-* `IwahoriHeckeAlgebra.soergelParam`, `IwahoriHeckeAlgebra.SoergelHeckeAlgebra`,
-  `IwahoriHeckeAlgebra.klSimpleElem`, `IwahoriHeckeAlgebra.bottSamelsonElem`,
-  `IwahoriHeckeAlgebra.klHeckeBar`, `IwahoriHeckeAlgebra.klHeckeBarRingEquiv`,
-  `IwahoriHeckeAlgebra.soergelRingMap`: Soergel-normalized Iwahori--Hecke algebra, Bott--Samelson
-  elements, bar involution, and functorial base change.
+* `CoxeterMatrix.HeckeAlgebra.soergelParam`, `CoxeterMatrix.HeckeAlgebra.SoergelHeckeAlgebra`,
+  `CoxeterMatrix.HeckeAlgebra.klSimpleElem`, `CoxeterMatrix.HeckeAlgebra.bottSamelsonElem`,
+  `CoxeterMatrix.HeckeAlgebra.klHeckeBar`, `CoxeterMatrix.HeckeAlgebra.klHeckeBarRingEquiv`,
+  `CoxeterMatrix.HeckeAlgebra.soergelRingMap`: Soergel-normalized Iwahori--Hecke algebra,
+  Bott--Samelson elements, bar involution, and functorial base change.
 -/
 
 public section
@@ -833,7 +833,7 @@ end RankTwoSeparation
 
 end CoxeterSystem
 
-namespace IwahoriHeckeAlgebra
+namespace CoxeterMatrix.HeckeAlgebra
 
 /-! ### 6. Soergel-Normalized Iwahori--Hecke Algebra, Bott--Samelson Elements & Bar Involution -/
 section SoergelHecke
@@ -857,7 +857,7 @@ lemma soergelParam_def : soergelParam S = LaurentPolynomial.T (-1) - LaurentPoly
     AddMonoidAlgebra.mapRingHom_single, AddMonoidAlgebra.mapRingHom_single, map_one]; rfl
 
 /-- The Soergel-normalized Iwahori--Hecke algebra $\mathcal{H}(M, S[v, v^{-1}], v^{-1} - v)$. -/
-abbrev SoergelHeckeAlgebra : Type _ := IwahoriHeckeAlgebra M (LaurentPolynomial S) (soergelParam S)
+abbrev SoergelHeckeAlgebra : Type _ := M.HeckeAlgebra (soergelParam S)
 
 /-- The Kazhdan--Lusztig simple generator $\underline{H}_{s_i} := H_{s_i} + v \cdot 1$. -/
 noncomputable def klSimpleElem (i : B) : SoergelHeckeAlgebra M S :=
@@ -925,7 +925,7 @@ private lemma prod_map_coe_unitT (ω : List B) :
     (((ω.map (unitT M (R := LaurentPolynomial S) (soergelParam S))).prod :
       (SoergelHeckeAlgebra M S)ˣ) : SoergelHeckeAlgebra M S) =
       (ω.map (T M (soergelParam S))).prod := by
-  simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, coe_unitT] using
+  simpa only [List.map_map, Function.comp_def, Units.coeHom_apply, val_unitT] using
     (Units.coeHom (SoergelHeckeAlgebra M S)).map_list_prod (ω.map (unitT M (soergelParam S)))
 
 private lemma prod_map_coe_unitT_inv (ω : List B) :
@@ -940,21 +940,20 @@ private lemma prod_map_coe_unitT_inv (ω : List B) :
       List.map_singleton, List.prod_singleton, mul_inv_rev, Units.val_mul]
 
 private noncomputable def barInvertHom :
-    SoergelHeckeAlgebra M S →+* IwahoriHeckeAlgebra M (LaurentPolynomial S)
-      (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) :=
+    SoergelHeckeAlgebra M S →+* M.HeckeAlgebra
+      (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : LaurentPolynomial S) :=
   ringMap M (f := (LaurentPolynomial.invert (R := S)).toRingHom) (invert_soergelParam S)
 
 private noncomputable def barInvGenAlgHom :
-    IwahoriHeckeAlgebra M (LaurentPolynomial S)
-      (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) →ₐ[LaurentPolynomial S]
-        SoergelHeckeAlgebra M S :=
-  lift M (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1))
+    M.HeckeAlgebra (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : LaurentPolynomial S)
+      →ₐ[LaurentPolynomial S] SoergelHeckeAlgebra M S :=
+  lift (M := M) (c := (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) : LaurentPolynomial S))
     (fun i ↦ ↑(unitT M (R := LaurentPolynomial S) (soergelParam S) i)⁻¹)
     (fun i ↦ by
       have hc : LaurentPolynomial.T 1 - LaurentPolynomial.T (-1 : ℤ) = -(soergelParam S) := by
         simp [soergelParam_def]
       have hcomm := Algebra.commutes (soergelParam S) (T M (soergelParam S) i)
-      rw [hc, coe_unitT_inv, Algebra.smul_def, map_neg, sub_mul, mul_sub, mul_sub, T_mul_self,
+      rw [hc, val_inv_unitT, Algebra.smul_def, map_neg, sub_mul, mul_sub, mul_sub, T_mul_self,
         Algebra.smul_def, hcomm]
       have hn := _root_.neg_mul
         ((algebraMap (LaurentPolynomial S) (SoergelHeckeAlgebra M S)) (soergelParam S))
@@ -989,7 +988,7 @@ $\overline{T_i} = T_i + (v - v^{-1}) \cdot 1$. -/
       algebraMap (LaurentPolynomial S) _ (LaurentPolynomial.T 1 - LaurentPolynomial.T (-1)) := by
   have hneg : -(soergelParam S) = LaurentPolynomial.T 1 - LaurentPolynomial.T (-1) := by
     rw [soergelParam_def, neg_sub]
-  rw [klHeckeBar_T_eq_unitT_inv, coe_unitT_inv, sub_eq_add_neg, ← map_neg, hneg]
+  rw [klHeckeBar_T_eq_unitT_inv, val_inv_unitT, sub_eq_add_neg, ← map_neg, hneg]
 
 /-- Action of `klHeckeBar` on scalars: $\overline{f \cdot 1} = \overline{f} \cdot 1$. -/
 @[simp, grind =] theorem klHeckeBar_algebraMap (f : LaurentPolynomial S) :
@@ -1045,9 +1044,9 @@ noncomputable def klHeckeBarRingEquiv : SoergelHeckeAlgebra M S ≃+* SoergelHec
   have hcomp : ⇑(klHeckeBar M S) ∘ T M (soergelParam S) =
       fun j ↦ (↑(unitT M (R := LaurentPolynomial S) (soergelParam S) j)⁻¹ :
         SoergelHeckeAlgebra M S) := funext (klHeckeBar_T_eq_unitT_inv M S)
-  rw [Tw_wordProd cs hω, map_list_prod, List.map_map, hcomp, prod_map_coe_unitT_inv]
+  rw [Tw_wordProd hω, map_list_prod, List.map_map, hcomp, prod_map_coe_unitT_inv]
   congr 2; apply Units.ext
-  rw [prod_map_coe_unitT, coe_unitTw, ← cs.wordProd_reverse, Tw_wordProd cs hω.reverse]
+  rw [prod_map_coe_unitT, coe_unitTw, ← cs.wordProd_reverse, Tw_wordProd hω.reverse]
 
 /-- Every Kazhdan--Lusztig simple generator $\underline{H}_{s_i}$ is bar-invariant. -/
 @[simp, grind =] theorem klHeckeBar_klSimpleElem (i : B) :
@@ -1122,8 +1121,8 @@ theorem basisTw_repr_klSimpleElem_mul {W : Type*} [Group W] (cs : CoxeterSystem 
       (basisTw (soergelParam S) cs).repr h (cs.simple i * x) +
         (if cs.IsLeftDescent x i then LaurentPolynomial.T (-1) else LaurentPolynomial.T 1) *
           (basisTw (soergelParam S) cs).repr h x := by
-  rw [klSimpleElem_def, add_mul, map_add, Finsupp.add_apply, basisTw_repr_T_mul,
-    ← Algebra.smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [klSimpleElem_def, add_mul, map_add, add_apply, basisTw_repr_T_mul,
+    ← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
   by_cases hx : cs.IsLeftDescent x i
   · simp only [hx, ↓reduceIte, soergelParam_def]; ring
   · simp only [hx, ↓reduceIte, zero_add]
@@ -1137,7 +1136,7 @@ theorem basisTw_repr_klSimpleElem_mul {W : Type*} [Group W] (cs : CoxeterSystem 
   classical
   induction ω generalizing x with
   | nil =>
-    rw [bottSamelsonElem_nil, ← Tw_one cs, ← coe_basisTw, Module.Basis.repr_self,
+    rw [bottSamelsonElem_nil, ← Tw_one (soergelParam S) cs, ← coe_basisTw, Module.Basis.repr_self,
       cs.defectLaurentPoly_nil]; by_cases hx : x = 1 <;> simp [hx]
   | cons i η ih =>
     rw [bottSamelsonElem_cons, basisTw_repr_klSimpleElem_mul, ih, ih, cs.defectLaurentPoly_cons]
@@ -1148,7 +1147,7 @@ theorem bottSamelsonElem_eq_sum_bruhatLE_demazureProd {W : Type*} [Group W]
     (cs : CoxeterSystem M W) (ω : List B) : bottSamelsonElem M S ω =
       ∑ x ∈ cs.demazureBruhatFinset ω, cs.defectLaurentPoly S ω x • Tw (soergelParam S) cs x := by
   apply (basisTw (soergelParam S) cs).repr.injective; ext x : 1
-  rw [basisTw_repr_bottSamelsonElem, map_sum, Finset.sum_apply']; classical
+  rw [basisTw_repr_bottSamelsonElem, map_sum, sum_apply]; classical
   by_cases hx : x ∈ cs.demazureBruhatFinset ω
   · symm; rw [Finset.sum_eq_single x]
     · simp [← coe_basisTw]
@@ -1170,6 +1169,6 @@ theorem klHeckeBar_algebraMap_T_one_ne_self [Nontrivial S] :
     (algebraMap_injective M (LaurentPolynomial S) (soergelParam S) h)
 end SoergelHecke
 
-end IwahoriHeckeAlgebra
+end CoxeterMatrix.HeckeAlgebra
 
 end

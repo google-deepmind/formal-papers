@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Topology.MetricSpace.AlmostHomogeneous
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Doubling
@@ -12,19 +13,20 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 /-!
 # Assouad-like $\Phi$-Dimensions: Foundations
 
-This module formalizes open-ball covering numbers (`Metric.openBallCoveringNumber`), dimension
-functions (`Metric.IsDimFunction`, `Metric.IsLargeDimFunction`, `Metric.IsSmallDimFunction`),
-upper and lower $\Phi$-dimensions of sets (`Metric.upperPhiDimSet`, `Metric.lowerPhiDimSet`) and
-measures (`Metric.upperPhiDimMeasure`, `Metric.lowerPhiDimMeasure`), support doubling
+This module formalizes the `ℝ≥0`-indexed open-ball covering number adapter
+(`Metric.openBallCoveringNumber`, factored onto `Metric.openCoveringNumber`), dimension functions
+(`Metric.IsDimFunction`, `Metric.IsLargeDimFunction`, `Metric.IsSmallDimFunction`), upper and
+lower $\Phi$-dimensions of sets (`Metric.upperPhiDimSet`, `Metric.lowerPhiDimSet`) and measures
+(`Metric.upperPhiDimMeasure`, `Metric.lowerPhiDimMeasure`), support doubling
 (`Metric.IsSupportDoubling`), and the associated quasi-Assouad and Assouad-type dimensions
 (`Metric.quasiLowerDimSet`, `Metric.quasiAssouadDimMeasure`, `Metric.quasiLowerDimMeasure`,
 `Metric.upperAssouadDimMeasure`, `Metric.lowerAssouadDimMeasure`).
 
 ## Main declarations
 
-- `Metric.openBallCoveringNumber`: minimum extended cardinality of a cover by open balls of radius
-  $r$, together with comparison inequalities to `Metric.externalCoveringNumber` and finite/union
-  API.
+- `Metric.openBallCoveringNumber`, `Metric.openBallCoveringNumber_eq_openCoveringNumber`:
+  `ℝ≥0`-indexed wrapper around `Metric.openCoveringNumber`, together with comparison inequalities to
+  `Metric.externalCoveringNumber` and finite/union API.
 - `Metric.IsDimFunction`, `Metric.IsLargeDimFunction`, `Metric.IsSmallDimFunction`: dimension
   functions and the large/small threshold dichotomy, with scale-factor characterizations
   `Metric.isLargeDimFunction_iff_exists_scale`, `Metric.isSmallDimFunction_iff_exists_scale` and
@@ -39,9 +41,14 @@ measures (`Metric.upperPhiDimMeasure`, `Metric.lowerPhiDimMeasure`), support dou
 - `Metric.quasiLowerDimSet`, `Metric.quasiAssouadDimMeasure`, `Metric.quasiLowerDimMeasure`,
   `Metric.upperAssouadDimMeasure`, `Metric.lowerAssouadDimMeasure`: quasi-Assouad, quasi-lower,
   and Assouad-type measure dimensions.
+
+## References
+
+* Kathryn E. Hare, Franklin Mendivil, *The attainable almost sure large dimensions*,
+  arXiv:2604.09899 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
@@ -55,25 +62,31 @@ section OpenBallCoveringNumber
 variable {X : Type*} [PseudoMetricSpace X]
 
 /-- The open-ball $r$-covering number $\mathcal{N}_r(S) \in \mathbb{N} \cup \{\infty\}$ of a
-subset $S \subseteq X$ is the least extended cardinality of a set $D \subseteq X$ whose open balls
-$B(x, r)$ ($x \in D$) cover $S$. -/
+subset $S \subseteq X$, factored onto `Metric.openCoveringNumber`. -/
+@[expose]
 noncomputable def openBallCoveringNumber (r : ℝ≥0) (S : Set X) : ℕ∞ :=
-  ⨅ (D : Set X) (_ : S ⊆ ⋃ x ∈ D, ball x r), D.encard
+  openCoveringNumber S r
+
+/-- Bridge relating `Metric.openBallCoveringNumber` to `Metric.openCoveringNumber`. -/
+theorem openBallCoveringNumber_eq_openCoveringNumber (r : ℝ≥0) (S : Set X) :
+    openBallCoveringNumber r S = openCoveringNumber S r :=
+  rfl
 
 /-- Definitional unfolding of `Metric.openBallCoveringNumber`. -/
 theorem openBallCoveringNumber_def (r : ℝ≥0) (S : Set X) :
     openBallCoveringNumber r S = ⨅ (D : Set X) (_ : S ⊆ ⋃ x ∈ D, ball x r), D.encard :=
-  rfl
+  openCoveringNumber_eq_iInf_encard S r
 
 /-- Any open-ball $r$-cover $D$ of $S$ bounds `Metric.openBallCoveringNumber r S` by `D.encard`. -/
 theorem openBallCoveringNumber_le_encard {r : ℝ≥0} {S D : Set X}
     (hD : S ⊆ ⋃ x ∈ D, ball x r) : openBallCoveringNumber r S ≤ D.encard :=
-  iInf₂_le D hD
+  openCoveringNumber_le_encard hD
 
 /-- Since open balls are contained in closed balls of the same radius, the external covering number
 is at most the open-ball covering number. -/
 theorem externalCoveringNumber_le_openBallCoveringNumber (r : ℝ≥0) (S : Set X) :
     externalCoveringNumber r S ≤ openBallCoveringNumber r S := by
+  rw [openBallCoveringNumber_def]
   refine le_iInf₂ fun D hD ↦ ?_
   have hcov : IsCover r S D := by
     rw [isCover_iff_subset_iUnion_closedBall]
@@ -99,98 +112,59 @@ theorem openBallCoveringNumber_le_externalCoveringNumber_half {r : ℝ≥0} (hr 
 @[gcongr]
 theorem openBallCoveringNumber_mono_set {r : ℝ≥0} {A B : Set X} (hAB : A ⊆ B) :
     openBallCoveringNumber r A ≤ openBallCoveringNumber r B :=
-  le_iInf₂ fun _ hD ↦ openBallCoveringNumber_le_encard (hAB.trans hD)
+  openCoveringNumber_mono_set hAB
 
 /-- Antitonicity of `Metric.openBallCoveringNumber` in the radius. -/
 theorem openBallCoveringNumber_anti {r₁ r₂ : ℝ≥0} (hr : r₁ ≤ r₂) (S : Set X) :
-    openBallCoveringNumber r₂ S ≤ openBallCoveringNumber r₁ S := by
-  refine le_iInf₂ fun _ hD ↦ openBallCoveringNumber_le_encard ?_
-  intro z hz
-  rcases mem_iUnion₂.mp (hD hz) with ⟨y, hyD, hzy⟩
-  exact mem_iUnion₂.mpr ⟨y, hyD, ball_subset_ball (NNReal.coe_le_coe.mpr hr) hzy⟩
+    openBallCoveringNumber r₂ S ≤ openBallCoveringNumber r₁ S :=
+  openCoveringNumber_anti_radius (NNReal.coe_le_coe.mpr hr)
 
 /-- The empty set has open-ball covering number $0$. -/
 @[simp]
 theorem openBallCoveringNumber_empty (r : ℝ≥0) :
     openBallCoveringNumber r (∅ : Set X) = 0 :=
-  le_antisymm ((openBallCoveringNumber_le_encard (D := ∅) (by simp)).trans_eq encard_empty) zero_le
+  openCoveringNumber_empty r
 
 /-- The open-ball covering number of $S$ is positive if and only if $S$ is nonempty. -/
 theorem openBallCoveringNumber_pos_iff {r : ℝ≥0} {S : Set X} :
-    0 < openBallCoveringNumber r S ↔ S.Nonempty := by
-  constructor
-  · intro h
-    by_contra hempty
-    rw [not_nonempty_iff_eq_empty] at hempty
-    simp [hempty] at h
-  · rintro ⟨x, hx⟩
-    suffices (1 : ℕ∞) ≤ openBallCoveringNumber r S from lt_of_lt_of_le zero_lt_one this
-    refine le_iInf₂ fun _ hD ↦ ?_
-    rcases mem_iUnion₂.mp (hD hx) with ⟨y, hyD, _⟩
-    exact Set.one_le_encard_iff_nonempty.mpr ⟨y, hyD⟩
+    0 < openBallCoveringNumber r S ↔ S.Nonempty :=
+  openCoveringNumber_pos_iff
 
 /-- For $r > 0$, `openBallCoveringNumber r S = 0` if and only if $S = \emptyset$. -/
 theorem openBallCoveringNumber_eq_zero {r : ℝ≥0} {S : Set X} :
-    openBallCoveringNumber r S = 0 ↔ S = ∅ := by
-  rw [← not_ne_iff, ← pos_iff_ne_zero, openBallCoveringNumber_pos_iff, not_nonempty_iff_eq_empty]
+    openBallCoveringNumber r S = 0 ↔ S = ∅ :=
+  openCoveringNumber_eq_zero
 
 /-- For $r > 0$, covering $S$ by open $r$-balls centered at its own points gives
 `openBallCoveringNumber r S ≤ S.encard`. -/
 theorem openBallCoveringNumber_le_encard_self {r : ℝ≥0} (hr : 0 < r) (S : Set X) :
     openBallCoveringNumber r S ≤ S.encard :=
-  openBallCoveringNumber_le_encard fun x hx ↦
-    mem_iUnion₂.mpr ⟨x, hx, mem_ball_self (NNReal.coe_pos.mpr hr)⟩
+  openCoveringNumber_le_encard_self (NNReal.coe_pos.mpr hr) S
 
 /-- For a finite set $S$ and $r > 0$, `openBallCoveringNumber r S` is at most the cardinality of
 $S$. -/
 theorem openBallCoveringNumber_le_card_of_finite {r : ℝ≥0} (hr : 0 < r) {S : Set X}
     (hS : S.Finite) : openBallCoveringNumber r S ≤ hS.toFinset.card :=
-  (openBallCoveringNumber_le_encard_self hr S).trans_eq hS.encard_eq_coe_toFinset_card
+  openCoveringNumber_le_card_of_finite (NNReal.coe_pos.mpr hr) hS
 
 /-- If `openBallCoveringNumber r S ≠ ⊤`, there exists a finite open-ball $r$-cover of $S$ achieving
 the exact infimum. -/
 theorem exists_set_encard_eq_openBallCoveringNumber {r : ℝ≥0} {S : Set X}
     (h : openBallCoveringNumber r S ≠ ⊤) :
-    ∃ D : Set X, D.Finite ∧ (S ⊆ ⋃ x ∈ D, ball x r) ∧ D.encard = openBallCoveringNumber r S := by
-  simp only [openBallCoveringNumber, ne_eq, iInf_eq_top, encard_eq_top_iff, not_forall,
-    not_infinite] at h
-  obtain ⟨D', hD'_cov, hD'_fin⟩ := h
-  have : Nonempty {D : Set X // S ⊆ ⋃ x ∈ D, ball x r} := ⟨D', hD'_cov⟩
-  obtain ⟨D, hD⟩ :=
-    ENat.exists_eq_iInf (fun D : {D : Set X // S ⊆ ⋃ x ∈ D, ball x r} ↦ (D : Set X).encard)
-  refine ⟨D, Set.encard_lt_top_iff.mp ?_, D.2, by rw [hD]; simp_rw [iInf_subtype]; rfl⟩
-  simpa only [hD, iInf_lt_top, encard_lt_top_iff, Subtype.exists, exists_prop] using
-    ⟨D', hD'_cov, hD'_fin⟩
+    ∃ D : Set X, D.Finite ∧ (S ⊆ ⋃ x ∈ D, ball x r) ∧ D.encard = openBallCoveringNumber r S :=
+  exists_set_encard_eq_openCoveringNumber h
 
 /-- Finite subadditivity of `Metric.openBallCoveringNumber` under binary union. -/
 theorem openBallCoveringNumber_union_le (r : ℝ≥0) (A B : Set X) :
     openBallCoveringNumber r (A ∪ B) ≤
-      openBallCoveringNumber r A + openBallCoveringNumber r B := by
-  by_cases hA : openBallCoveringNumber r A = ⊤
-  · simp [hA]
-  by_cases hB : openBallCoveringNumber r B = ⊤
-  · simp [hB]
-  obtain ⟨D₁, _, hD₁, hc₁⟩ := exists_set_encard_eq_openBallCoveringNumber hA
-  obtain ⟨D₂, _, hD₂, hc₂⟩ := exists_set_encard_eq_openBallCoveringNumber hB
-  have hcov : A ∪ B ⊆ ⋃ x ∈ D₁ ∪ D₂, ball x r := by
-    rintro x (hx | hx)
-    · rcases mem_iUnion₂.mp (hD₁ hx) with ⟨y, hy, hxy⟩
-      exact mem_iUnion₂.mpr ⟨y, Or.inl hy, hxy⟩
-    · rcases mem_iUnion₂.mp (hD₂ hx) with ⟨y, hy, hxy⟩
-      exact mem_iUnion₂.mpr ⟨y, Or.inr hy, hxy⟩
-  exact (openBallCoveringNumber_le_encard hcov).trans
-    ((encard_union_le D₁ D₂).trans_eq (by rw [hc₁, hc₂]))
+      openBallCoveringNumber r A + openBallCoveringNumber r B :=
+  openCoveringNumber_union_le A B r
 
 /-- Finite subadditivity of `Metric.openBallCoveringNumber` over a `Finset`. -/
 theorem openBallCoveringNumber_biUnion_le {ι : Type*} (r : ℝ≥0) (F : Finset ι)
     (S : ι → Set X) :
-    openBallCoveringNumber r (⋃ i ∈ F, S i) ≤ ∑ i ∈ F, openBallCoveringNumber r (S i) := by
-  classical
-  induction F using Finset.induction_on with
-  | empty => simp
-  | @insert a F ha ih =>
-    rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
-    exact (openBallCoveringNumber_union_le r _ _).trans (add_le_add le_rfl ih)
+    openBallCoveringNumber r (⋃ i ∈ F, S i) ≤ ∑ i ∈ F, openBallCoveringNumber r (S i) :=
+  openCoveringNumber_biUnion_le F S r
 
 end OpenBallCoveringNumber
 
@@ -201,6 +175,7 @@ section DimensionFunctions
 /-- A map $\Phi : \mathbb{R} \to \mathbb{R}$ is a **dimension function** if it is nonnegative on
 $(0, 1)$, the scale function $t \mapsto t^{1 + \Phi(t)}$ is monotone nondecreasing on $(0, 1)$ and
 tends to $0$ as $t \to 0^+$, and $t \mapsto t^{1 + \Phi(t)}$ is doubling near $0$. -/
+@[expose]
 def IsDimFunction (Φ : ℝ → ℝ) : Prop :=
   (∀ t ∈ Ioo (0 : ℝ) 1, 0 ≤ Φ t) ∧
     MonotoneOn (fun t ↦ t ^ (1 + Φ t)) (Ioo 0 1) ∧
@@ -258,6 +233,7 @@ theorem IsDimFunction.rpow_le_self {Φ : ℝ → ℝ} (hΦ : IsDimFunction Φ) {
 
 /-- A dimension function $\Phi$ is **large** if
 $\Phi(t) \cdot |\log t| / \log |\log t| \to \infty$ as $t \to 0^+$. -/
+@[expose]
 def IsLargeDimFunction (Φ : ℝ → ℝ) : Prop :=
   IsDimFunction Φ ∧
     Tendsto (fun t ↦ Φ t * |Real.log t| / Real.log |Real.log t|) (𝓝[>] 0) atTop
@@ -279,6 +255,7 @@ theorem isLargeDimFunction_iff (Φ : ℝ → ℝ) :
 
 /-- A dimension function $\Phi$ is **small** if
 $\Phi(t) \cdot |\log t| / \log |\log t| \to 0$ as $t \to 0^+$. -/
+@[expose]
 def IsSmallDimFunction (Φ : ℝ → ℝ) : Prop :=
   IsDimFunction Φ ∧
     Tendsto (fun t ↦ Φ t * |Real.log t| / Real.log |Real.log t|) (𝓝[>] 0) (𝓝 0)
@@ -430,6 +407,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- Upper $\Phi$-dimension exponent predicate for a subset $E \subseteq X$: there exist
 $C_1, C_2 > 0$ such that for all $z \in E$ and all $r, R > 0$ with $r \le R^{1 + \Phi(R)}$ and
 $R < \min(C_1, 1)$, $\mathcal{N}_r(E \cap B(z, R)) \le C_2 (R / r)^d$ in $[0, \infty]$. -/
+@[expose]
 def HasUpperPhiDimSet (Φ : ℝ → ℝ) (d : ℝ≥0) (E : Set X) : Prop :=
   ∃ C₁ > 0, ∃ C₂ > 0, ∀ ⦃z : X⦄, z ∈ E → ∀ ⦃r R : ℝ≥0⦄,
     0 < r → 0 < R → (r : ℝ) ≤ (R : ℝ) ^ (1 + Φ R) → (R : ℝ) < min C₁ 1 →
@@ -438,6 +416,7 @@ def HasUpperPhiDimSet (Φ : ℝ → ℝ) (d : ℝ≥0) (E : Set X) : Prop :=
 
 /-- The upper $\Phi$-dimension $\overline{\dim}_{\Phi}(E) \in [0, \infty]$ of a subset
 $E \subseteq X$. -/
+@[expose]
 noncomputable def upperPhiDimSet (Φ : ℝ → ℝ) (E : Set X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : HasUpperPhiDimSet Φ d E), (d : ℝ≥0∞)
 
@@ -445,6 +424,7 @@ noncomputable def upperPhiDimSet (Φ : ℝ → ℝ) (E : Set X) : ℝ≥0∞ :=
 there exist $C_1, C_2 > 0$ such that for all $z \in E$ and all $r, R > 0$ with
 $r \le R^{1 + \Phi(R)}$ and $R < \min(C_1, 1)$,
 $C_2 (R / r)^d \le \mathcal{N}_r(E \cap B(z, R))$ in $[0, \infty]$. -/
+@[expose]
 def HasLowerPhiDimSet (Φ : ℝ → ℝ) (d : ℝ≥0) (E : Set X) : Prop :=
   E.Nonempty ∧ ∃ C₁ > 0, ∃ C₂ > 0, ∀ ⦃z : X⦄, z ∈ E → ∀ ⦃r R : ℝ≥0⦄,
     0 < r → 0 < R → (r : ℝ) ≤ (R : ℝ) ^ (1 + Φ R) → (R : ℝ) < min C₁ 1 →
@@ -453,11 +433,13 @@ def HasLowerPhiDimSet (Φ : ℝ → ℝ) (d : ℝ≥0) (E : Set X) : Prop :=
 
 /-- The lower $\Phi$-dimension $\underline{\dim}_{\Phi}(E) \in [0, \infty]$ of a subset
 $E \subseteq X$. -/
+@[expose]
 noncomputable def lowerPhiDimSet (Φ : ℝ → ℝ) (E : Set X) : ℝ≥0∞ :=
   ⨆ (d : ℝ≥0) (_ : HasLowerPhiDimSet Φ d E), (d : ℝ≥0∞)
 
 /-- The quasi-lower dimension $\dim_{\mathrm{qL}}(E) = \inf_{\theta \in (0, 1)}
 \underline{\dim}_{1/\theta - 1}(E)$ of a subset $E \subseteq X$. -/
+@[expose]
 noncomputable def quasiLowerDimSet (E : Set X) : ℝ≥0∞ :=
   ⨅ θ ∈ Ioo (0 : ℝ) 1, lowerPhiDimSet (fun _ ↦ 1 / θ - 1) E
 
@@ -627,12 +609,14 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 /-- Upper $\Phi$-dimension exponent predicate for a measure $\mu$: there exist $C_1, C_2 > 0$ such
 that for all $x \in \mathrm{supp} \mu$ and all $r, R > 0$ with $r \le R^{1 + \Phi(R)}$ and
 $R < \min(C_1, 1)$, $\mu(B(x, R)) \le C_2 (R / r)^d \mu(B(x, r))$. -/
+@[expose]
 def HasUpperPhiDimMeasure (Φ : ℝ → ℝ) (d : ℝ≥0) (μ : Measure X) : Prop :=
   ∃ C₁ > 0, ∃ C₂ > 0, ∀ ⦃x : X⦄, x ∈ μ.support → ∀ ⦃r R : ℝ≥0⦄,
     0 < r → 0 < R → (r : ℝ) ≤ (R : ℝ) ^ (1 + Φ R) → (R : ℝ) < min C₁ 1 →
       μ (ball x R) ≤ ENNReal.ofReal C₂ * ((R : ℝ≥0∞) / r) ^ (d : ℝ) * μ (ball x r)
 
 /-- The upper $\Phi$-dimension $\overline{\dim}_{\Phi}(\mu) \in [0, \infty]$ of a measure $\mu$. -/
+@[expose]
 noncomputable def upperPhiDimMeasure (Φ : ℝ → ℝ) (μ : Measure X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : HasUpperPhiDimMeasure Φ d μ), (d : ℝ≥0∞)
 
@@ -640,39 +624,46 @@ noncomputable def upperPhiDimMeasure (Φ : ℝ → ℝ) (μ : Measure X) : ℝ�
 nonempty and there exist $C_1, C_2 > 0$ such that for all $x \in \mathrm{supp} \mu$ and all
 $r, R > 0$ with $r \le R^{1 + \Phi(R)}$ and $R < \min(C_1, 1)$,
 $C_2 (R / r)^d \mu(B(x, r)) \le \mu(B(x, R))$. -/
+@[expose]
 def HasLowerPhiDimMeasure (Φ : ℝ → ℝ) (d : ℝ≥0) (μ : Measure X) : Prop :=
   μ.support.Nonempty ∧ ∃ C₁ > 0, ∃ C₂ > 0, ∀ ⦃x : X⦄, x ∈ μ.support → ∀ ⦃r R : ℝ≥0⦄,
     0 < r → 0 < R → (r : ℝ) ≤ (R : ℝ) ^ (1 + Φ R) → (R : ℝ) < min C₁ 1 →
       ENNReal.ofReal C₂ * ((R : ℝ≥0∞) / r) ^ (d : ℝ) * μ (ball x r) ≤ μ (ball x R)
 
 /-- The lower $\Phi$-dimension $\underline{\dim}_{\Phi}(\mu) \in [0, \infty]$ of a measure $\mu$. -/
+@[expose]
 noncomputable def lowerPhiDimMeasure (Φ : ℝ → ℝ) (μ : Measure X) : ℝ≥0∞ :=
   ⨆ (d : ℝ≥0) (_ : HasLowerPhiDimMeasure Φ d μ), (d : ℝ≥0∞)
 
 /-- A measure $\mu$ is locally doubling on its support if there exist $D > 0$ and $r_0 > 0$ such
 that $\mu(B(x, 2 r)) \le D \cdot \mu(B(x, r))$ for all $x \in \mathrm{supp} \mu$ and all
 $r \in (0, r_0)$. -/
+@[expose]
 def IsSupportDoubling (μ : Measure X) : Prop :=
   ∃ D > 0, ∃ r₀ > 0, ∀ ⦃x : X⦄, x ∈ μ.support → ∀ ⦃r : ℝ⦄, 0 < r → r < r₀ →
     μ (ball x (2 * r)) ≤ ENNReal.ofReal D * μ (ball x r)
 
 /-- The quasi-Assouad dimension $\dim_{\mathrm{qA}}(\mu) = \sup_{\theta \in (0, 1)}
 \overline{\dim}_{1/\theta - 1}(\mu)$ of a measure $\mu$. -/
+@[expose]
 noncomputable def quasiAssouadDimMeasure (μ : Measure X) : ℝ≥0∞ :=
   ⨆ θ ∈ Ioo (0 : ℝ) 1, upperPhiDimMeasure (fun _ ↦ 1 / θ - 1) μ
 
 /-- The quasi-lower dimension $\dim_{\mathrm{qL}}(\mu) = \inf_{\theta \in (0, 1)}
 \underline{\dim}_{1/\theta - 1}(\mu)$ of a measure $\mu$. -/
+@[expose]
 noncomputable def quasiLowerDimMeasure (μ : Measure X) : ℝ≥0∞ :=
   ⨅ θ ∈ Ioo (0 : ℝ) 1, lowerPhiDimMeasure (fun _ ↦ 1 / θ - 1) μ
 
 /-- The upper Assouad (upper regularity) dimension $\dim_{\mathrm{A}}(\mu) =
 \overline{\dim}_0(\mu)$ of a measure $\mu$. -/
+@[expose]
 noncomputable def upperAssouadDimMeasure (μ : Measure X) : ℝ≥0∞ :=
   upperPhiDimMeasure (fun _ ↦ 0) μ
 
 /-- The lower Assouad (lower regularity) dimension $\dim_{\mathrm{L}}(\mu) =
 \underline{\dim}_0(\mu)$ of a measure $\mu$. -/
+@[expose]
 noncomputable def lowerAssouadDimMeasure (μ : Measure X) : ℝ≥0∞ :=
   lowerPhiDimMeasure (fun _ ↦ 0) μ
 

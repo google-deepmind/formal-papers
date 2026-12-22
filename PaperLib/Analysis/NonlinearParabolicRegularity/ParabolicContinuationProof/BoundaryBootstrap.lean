@@ -1,11 +1,8 @@
 module
 
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryNormalDeriv
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryPullback
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SeeleyCorner
+public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryNormalDeriv
+public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.BoundaryPullback
+public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SeeleyCorner
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.BoundaryCharts
 

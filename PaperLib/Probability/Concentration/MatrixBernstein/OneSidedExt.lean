@@ -6,25 +6,37 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Finset.Powerset
 import Mathlib.MeasureTheory.Constructions.Pi
+import PaperLib.Analysis.Matrix.LiebConcavity
+import PaperLib.Probability.Concentration.LeverageScoreSampling
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # One-Sided Matrix Bernstein Inequalities and Empirical Covariance Shrinkage
 
-This module extends the intrinsic-dimension Matrix Bernstein framework of
-`PaperLib.Probability.Concentration.MatrixBernstein.Intrinsic` from two-sided operator-norm
-bounds (`‖Z i‖ ≤ b`) to **one-sided upper eigenvalue bounds** (`Z i ≤ b • 1`), derives
-without-replacement concentration over uniform `m`-subsets (`Finset.powersetCard m`), and proves
-the matrix empirical covariance shrinkage bound of Rudi–Camoriano–Rosasco (2015, Proposition 8):
+This module establishes the canonical one-sided scalar, Hermitian continuous functional calculus
+(CFC), and $L^2$ iterated-Lieb Matrix Bernstein moment-generating function (MGF) bridge over any
+`RCLike` scalar field `𝕜` ($\mathbb{R}$ or $\mathbb{C}$), extends the intrinsic-dimension Matrix
+Bernstein framework of `PaperLib.Probability.Concentration.MatrixBernstein.Intrinsic` from
+two-sided operator-norm bounds (`‖Z i‖ ≤ b`) to **one-sided upper eigenvalue bounds**
+(`Z i ≤ b • 1`), derives without-replacement concentration over uniform `m`-subsets
+(`Finset.powersetCard m`), and proves the matrix empirical covariance shrinkage bound of
+Rudi–Camoriano–Rosasco (2015, Proposition 8):
 
-1. **One-sided scalar and matrix Bernstein MGF inequalities**:
+1. **One-sided scalar, `[RCLike 𝕜]` CFC, and $L^2$ iterated-Lieb MGF bounds**:
    - `Real.exp_mul_le_one_add_add_sq_of_le`: for `x ≤ b`, `0 ≤ b`, `0 ≤ θ`, `θ * b < 3`,
      `Real.exp (θ * x) ≤ 1 + θ * x + (θ ^ 2 / (2 * (1 - θ * b / 3))) * x ^ 2` with no lower
      bound on `x`.
-   - `Matrix.exp_smul_le_one_add_add_sq_of_le`: symmetric matrix lift via continuous functional
-     calculus (`A ≤ b • 1`).
+   - `PaperLib.Matrix.exp_smul_le_one_add_add_sq_of_le` (and real-symmetric specialization
+     `Matrix.exp_smul_le_one_add_add_sq_of_le`): Hermitian matrix lift via continuous functional
+     calculus (`A ≤ b • 1`) over any `[RCLike 𝕜]`.
+   - `PaperLib.Matrix.integrable_re_trace_exp_sum_of_le`,
+     `PaperLib.Matrix.integral_re_trace_exp_sum_le_re_trace_exp_of_le`, and
+     `PaperLib.Matrix.integral_re_trace_exp_sum_le_of_le`: closed-ball indicator truncation,
+     dominated convergence, and Fatou extension of iterated Lieb concavity to independent centered
+     `L²` Hermitian summands bounded only above (`Z i ω ≤ b • 1` a.e.).
 2. **One-sided intrinsic-dimension Matrix Bernstein**:
    - Independent sums (`Matrix.integral_trace_exp_sum_sub_one_le_of_le`,
      `Matrix.intrinsic_matrix_bernstein_lambdaMax_of_le`), requiring only an arbitrary norm bound
@@ -42,24 +54,32 @@ the matrix empirical covariance shrinkage bound of Rudi–Camoriano–Rosasco (2
      root `CγInvSqrt := cfc (fun t : ℝ ↦ (Real.sqrt t)⁻¹) (C + γ • 1)`, and uniform `m`-subset
      empirical covariance `C_m ω`, proves `Matrix.probReal_empiricalCov_nystrom_shrinkage_le` and
      the complementary event `Matrix.one_sub_le_probReal_empiricalCov_nystrom_shrinkage`.
-4. **Concrete `Fin 2` positive and negative witnesses**:
-   - One-sided vs. two-sided Matrix Bernstein witness (`b = 1` with `‖X 0‖ = 10`).
-   - Empirical covariance shrinkage witness on `Fin 2`.
-   - Negative sharpness witness showing dropping `x ≤ b` violates the scalar and matrix MGF bounds.
+4. **Sharpness and non-vacuity checks**:
+   - Public negative sharpness check `Matrix.not_exp_smul_le_one_add_add_sq_of_gt_fin_two` showing
+     dropping `x ≤ b` violates the scalar and matrix MGF bounds, plus private `Fin 2` non-vacuity
+     witnesses for one-sided without-replacement Matrix Bernstein and empirical covariance
+     shrinkage.
 
 ## Main declarations
 
-* `Real.exp_mul_le_one_add_add_sq_of_le`, `Matrix.exp_smul_le_one_add_add_sq_of_le`
-* `Matrix.integral_trace_exp_sum_sub_one_le_of_le`,
+* `Real.exp_mul_le_one_add_add_sq_of_le`, `Real.bernstein_exp_neg_le_of_quantile`
+* `PaperLib.Matrix.exp_smul_le_one_add_add_sq_of_le`,
+  `PaperLib.Matrix.integrable_re_trace_exp_sum_of_le`,
+  `PaperLib.Matrix.integral_re_trace_exp_sum_le_re_trace_exp_of_le`,
+  `PaperLib.Matrix.integral_re_trace_exp_sum_le_of_le`
+* `Matrix.exp_smul_le_one_add_add_sq_of_le`, `Matrix.integral_trace_exp_sum_sub_one_le_of_le`,
   `Matrix.intrinsic_matrix_bernstein_lambdaMax_of_le`
 * `Matrix.probReal_lambdaMax_sum_withoutReplacement_ge_le_of_le`,
   `Matrix.probReal_lambdaMax_sum_powersetCard_ge_le_of_le`
-* `Real.bernstein_exp_neg_le_of_quantile`
 * `Matrix.probReal_empiricalCov_nystrom_shrinkage_le`,
   `Matrix.one_sub_le_probReal_empiricalCov_nystrom_shrinkage`
-* `Matrix.oneSided_matrix_bernstein_witness_fin_two`,
-  `Matrix.empiricalCov_nystrom_shrinkage_witness_fin_two`,
-  `Matrix.not_exp_smul_le_one_add_add_sq_of_gt_fin_two`
+* `Matrix.not_exp_smul_le_one_add_add_sq_of_gt_fin_two`
+
+## References
+
+* Edoardo Caldarelli, Antoine Chatalic, Adrià Colomé, Cesare Molinari, Carlos Ocampo-Martinez,
+  et al., *Linear quadratic control of nonlinear systems with Koopman operator learning and the
+  Nyström method*, arXiv:2403.02811 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,32 +89,21 @@ noncomputable section
 open Finset MeasureTheory NormedSpace ProbabilityTheory Set
 open scoped ENNReal MatrixOrder Matrix.Norms.L2Operator
 
-/-! ### 1. One-Sided Scalar and Matrix Bernstein MGF Inequalities -/
+/-! ### 1. One-Sided Scalar, `[RCLike 𝕜]` CFC, and $L^2$ Iterated-Lieb MGF Bounds -/
 
 namespace Real
 
 private lemma exp_le_one_add_add_half_sq_of_nonpos {u : ℝ} (hu : u ≤ 0) :
     Real.exp u ≤ 1 + u + u ^ 2 / 2 := by
-  let g : ℝ → ℝ := fun t ↦ 1 + t + t ^ 2 / 2 - Real.exp t
-  have hderiv : ∀ t ∈ Icc u 0, HasDerivWithinAt g (1 + t - Real.exp t) (Icc u 0) t := by
-    intro t _
-    have h1 : HasDerivAt (fun x : ℝ ↦ (1 : ℝ) + x + x ^ 2 / 2) (1 + t) t := by
-      have hsq : HasDerivAt (fun x : ℝ ↦ x ^ 2 / 2) t t := by
-        simpa using (hasDerivAt_pow 2 t).div_const (2 : ℝ)
-      have hlin : HasDerivAt (fun x : ℝ ↦ (1 : ℝ) + x) 1 t := by
-        simpa using (hasDerivAt_id t).const_add (1 : ℝ)
-      exact hlin.add hsq
-    exact (h1.sub (Real.hasDerivAt_exp t)).hasDerivWithinAt
-  have hanti : AntitoneOn g (Icc u 0) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun t ↦ 1 + t - Real.exp t)
-      (convex_Icc u 0) ?_ ?_ ?_
-    · exact fun t ht ↦ (hderiv t ht).continuousWithinAt
-    · exact fun t ht ↦ (hderiv t (interior_subset ht)).mono interior_subset
-    · intro t _; linarith [Real.add_one_le_exp t]
-  have hle := hanti ⟨le_rfl, hu⟩ ⟨hu, le_rfl⟩ hu
-  simp only [g, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-    add_zero, Real.exp_zero, sub_self] at hle
-  linarith
+  let f : ℝ → ℝ := fun v ↦ 1 - v + v ^ 2 / 2 - Real.exp (-v)
+  have hf_deriv (v : ℝ) : HasDerivAt f (-1 + v + Real.exp (-v)) v :=
+    (((hasDerivAt_const v (1 : ℝ)).sub (hasDerivAt_id' v)).add
+      (((hasDerivAt_id' v).pow 2).div_const 2) |>.sub
+      (hasDerivAt_id' v).neg.exp).congr_deriv (by dsimp; ring)
+  have h0u := monotone_of_deriv_nonneg (fun v ↦ (hf_deriv v).differentiableAt)
+    (fun v ↦ by rw [(hf_deriv v).deriv]; linarith [Real.add_one_le_exp (-v)])
+    (show 0 ≤ -u by linarith)
+  dsimp only [f] at h0u; norm_num at h0u; linarith
 
 private lemma two_mul_three_pow_le_factorial_local (k : ℕ) :
     2 * 3 ^ k ≤ (k + 2).factorial := by
@@ -181,22 +190,411 @@ theorem bernstein_exp_neg_le_of_quantile {b v w : ℝ} (hb : 0 ≤ b) (hv : 0 �
 
 end Real
 
+namespace PaperLib
+
+section RCLikeOneSidedMGF
+
+open Filter Topology
+open scoped ComplexOrder InnerProductSpace
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+private lemma isHermitian_smul_real {𝕜 d : Type*} [RCLike 𝕜] {A : Matrix d d 𝕜}
+    (hA : A.IsHermitian) (c : ℝ) : (c • A).IsHermitian := by
+  rw [Matrix.IsHermitian, Matrix.conjTranspose_smul, star_trivial, hA.eq]
+
+private lemma isHermitian_finsetSum_rclike {𝕜 d ι : Type*} [RCLike 𝕜] {s : Finset ι}
+    {f : ι → Matrix d d 𝕜} (hf : ∀ i ∈ s, (f i).IsHermitian) : (∑ i ∈ s, f i).IsHermitian :=
+  Finset.sum_induction f Matrix.IsHermitian (fun _ _ h₁ h₂ ↦ h₁.add h₂) Matrix.isHermitian_zero hf
+
+private lemma continuous_re_trace_rclike {𝕜 d : Type*} [RCLike 𝕜] [Fintype d] :
+    Continuous (fun M : Matrix d d 𝕜 ↦ RCLike.re M.trace) :=
+  RCLike.continuous_re.comp (show Continuous fun M : Matrix d d 𝕜 ↦ ∑ i : d, M i i by fun_prop)
+
+private lemma aemeasurable_finsetSum_rclike {𝕜 d ι Ω : Type*} [RCLike 𝕜] [Finite d]
+    [MeasurableSpace Ω] {μ : Measure Ω} {Z : ι → Ω → Matrix d d 𝕜}
+    (hZm : ∀ i, AEMeasurable (Z i) μ) (s : Finset ι) :
+    AEMeasurable (fun ω ↦ ∑ i ∈ s, Z i ω) μ := by
+  classical
+  induction s using Finset.induction with
+  | empty => exact aemeasurable_const
+  | @insert a s' ha ih => simp_rw [Finset.sum_insert ha]; exact (hZm a).add ih
+
+private lemma posSemidef_sq_of_isHermitian {𝕜 d : Type*} [RCLike 𝕜] [Fintype d] [DecidableEq d]
+    {M : Matrix d d 𝕜} (hM : M.IsHermitian) : (M ^ 2).PosSemidef := by
+  rw [show M ^ 2 = M.conjTranspose * M by rw [sq, hM.eq]]
+  exact Matrix.posSemidef_conjTranspose_mul_self M
+
+variable {𝕜 d : Type*} [RCLike 𝕜] [Fintype d] [DecidableEq d]
+
+private lemma cfc_real_exp_eq_exp_rclike {A : Matrix d d 𝕜} (hA : A.IsHermitian) :
+    cfc Real.exp A = exp A := CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint
+
+private lemma continuous_exp_rclike : Continuous (exp : Matrix d d 𝕜 → Matrix d d 𝕜) := by
+  let +nondep : NormedAlgebra ℚ (Matrix d d 𝕜) := .restrictScalars ℚ ℝ (Matrix d d 𝕜)
+  exact NormedSpace.exp_continuous
+
+private lemma norm_exp_le_of_isHermitian_rclike {A : Matrix d d 𝕜} (hA : A.IsHermitian) {r : ℝ}
+    (hAr : ‖A‖ ≤ r) : ‖exp A‖ ≤ Real.exp r := by
+  rw [← cfc_real_exp_eq_exp_rclike hA]
+  refine norm_cfc_le (Real.exp_nonneg r) fun x hx ↦ ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg x)]
+  rw [hA.spectrum_real_eq_range_eigenvalues] at hx; obtain ⟨i, rfl⟩ := hx
+  exact Real.exp_le_exp.mpr ((le_abs_self _).trans ((show |hA.eigenvalues i| ≤ ‖A‖ by
+    rw [hA.l2_opNorm_eq_norm_eigenvalues]
+    simpa only [Real.norm_eq_abs] using norm_le_pi_norm hA.eigenvalues i).trans hAr))
+
+private lemma eigenvalues_le_of_le_smul_one_rclike {A : Matrix d d 𝕜} (hA : A.IsHermitian)
+    {b : ℝ} (hle : A ≤ b • (1 : Matrix d d 𝕜)) (i : d) : hA.eigenvalues i ≤ b := by
+  have hi := inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) (hA.eigenvectorBasis i)
+  rw [EuclideanSpace.inner_eq_star_dotProduct, hA.eigenvectorBasis.norm_eq_one i,
+    dotProduct_comm] at hi
+  have h1 : RCLike.re (star (hA.eigenvectorBasis i).ofLp ⬝ᵥ (hA.eigenvectorBasis i).ofLp) = 1 := by
+    simpa only [one_pow, RCLike.ofReal_one, RCLike.one_re] using congrArg RCLike.re hi
+  have hq := (Matrix.le_iff.mp hle).re_dotProduct_nonneg (hA.eigenvectorBasis i).ofLp
+  simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+    hA.mulVec_eigenvectorBasis i, dotProduct_sub, dotProduct_smul, map_sub, RCLike.smul_re,
+    h1, mul_one, sub_nonneg] at hq
+  exact hq
+
+/-- **One-sided Hermitian Matrix Bernstein MGF inequality over `RCLike`**: for Hermitian
+`A : Matrix d d 𝕜` with `A ≤ b • 1` (`0 ≤ b`, `0 ≤ θ`, `θ * b < 3`),
+`exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • A ^ 2`, requiring no lower
+bound on the eigenvalues of `A`. -/
+theorem Matrix.exp_smul_le_one_add_add_sq_of_le {A : Matrix d d 𝕜} (hA : A.IsHermitian)
+    {b θ : ℝ} (hAb : A ≤ b • (1 : Matrix d d 𝕜)) (hb : 0 ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • A ^ 2 := by
+  set c : ℝ := θ ^ 2 / (2 * (1 - θ * b / 3)); have hfin := A.finite_real_spectrum
+  rw [← cfc_real_exp_eq_exp_rclike (isHermitian_smul_real hA θ),
+    ← cfc_comp_smul θ Real.exp A Real.continuous_exp.continuousOn hA.isSelfAdjoint,
+    show (1 : Matrix d d 𝕜) + θ • A + c • A ^ 2 = cfc (fun x : ℝ ↦ 1 + θ * x + c * x ^ 2) A by
+      rw [cfc_add A (fun x : ℝ ↦ 1 + θ * x) (fun x : ℝ ↦ c * x ^ 2)
+          (hfin.continuousOn _) (hfin.continuousOn _),
+        cfc_add A (fun _ : ℝ ↦ (1 : ℝ)) (fun x : ℝ ↦ θ * x)
+          (hfin.continuousOn _) (hfin.continuousOn _),
+        cfc_const (1 : ℝ) A, map_one, cfc_const_mul θ _ A (hfin.continuousOn _),
+        cfc_id' ℝ A hA.isSelfAdjoint, cfc_const_mul c _ A (hfin.continuousOn _),
+        cfc_pow_id A 2 hA.isSelfAdjoint]]
+  refine cfc_mono (fun x hx ↦ ?_) (hfin.continuousOn _) (hfin.continuousOn _)
+  rw [hA.spectrum_real_eq_range_eigenvalues] at hx; obtain ⟨i, rfl⟩ := hx
+  exact Real.exp_mul_le_one_add_add_sq_of_le (eigenvalues_le_of_le_smul_one_rclike hA hAb i)
+    hb hθ hθb
+
+private def truncClosedBall (R : ℝ) : Matrix d d 𝕜 → Matrix d d 𝕜 :=
+  (Metric.closedBall (0 : Matrix d d 𝕜) R).indicator id
+
+private lemma measurable_truncClosedBall (R : ℝ) :
+    Measurable (truncClosedBall R : Matrix d d 𝕜 → Matrix d d 𝕜) :=
+  measurable_id.indicator Metric.isClosed_closedBall.measurableSet
+
+private lemma truncClosedBall_of_norm_le {R : ℝ} {M : Matrix d d 𝕜} (hM : ‖M‖ ≤ R) :
+    truncClosedBall R M = M :=
+  indicator_of_mem (by simpa [Metric.mem_closedBall, dist_zero_right] using hM) id
+
+private lemma truncClosedBall_of_lt_norm {R : ℝ} {M : Matrix d d 𝕜} (hM : R < ‖M‖) :
+    truncClosedBall R M = 0 :=
+  indicator_of_notMem (by simpa [Metric.mem_closedBall, dist_zero_right, not_le] using hM) id
+
+private lemma norm_truncClosedBall_le_self (R : ℝ) (M : Matrix d d 𝕜) :
+    ‖truncClosedBall R M‖ ≤ ‖M‖ := by
+  rcases le_or_gt ‖M‖ R with h | h
+  · rw [truncClosedBall_of_norm_le h]
+  · rw [truncClosedBall_of_lt_norm h, norm_zero]; exact norm_nonneg M
+
+private lemma norm_truncClosedBall_le {R : ℝ} (hR : 0 ≤ R) (M : Matrix d d 𝕜) :
+    ‖truncClosedBall R M‖ ≤ R := by
+  rcases le_or_gt ‖M‖ R with h | h
+  · rwa [truncClosedBall_of_norm_le h]
+  · rw [truncClosedBall_of_lt_norm h, norm_zero]; exact hR
+
+private lemma isHermitian_truncClosedBall (R : ℝ) {M : Matrix d d 𝕜} (hM : M.IsHermitian) :
+    (truncClosedBall R M).IsHermitian := by
+  rcases le_or_gt ‖M‖ R with h | h
+  · rwa [truncClosedBall_of_norm_le h]
+  · rw [truncClosedBall_of_lt_norm h]; exact Matrix.isHermitian_zero
+
+private lemma truncClosedBall_le_smul_one (R : ℝ) {b : ℝ} (hb : 0 ≤ b)
+    {M : Matrix d d 𝕜} (hM : M ≤ b • (1 : Matrix d d 𝕜)) :
+    truncClosedBall R M ≤ b • (1 : Matrix d d 𝕜) := by
+  rcases le_or_gt ‖M‖ R with h | h
+  · rwa [truncClosedBall_of_norm_le h]
+  · rw [truncClosedBall_of_lt_norm h, Matrix.le_iff, sub_zero]
+    exact Matrix.PosDef.one.posSemidef.smul hb
+
+private lemma truncClosedBall_sq_le_sq (R : ℝ) {M : Matrix d d 𝕜} (hM : M.IsHermitian) :
+    (truncClosedBall R M) ^ 2 ≤ M ^ 2 := by
+  rcases le_or_gt ‖M‖ R with h | h
+  · rw [truncClosedBall_of_norm_le h]
+  · rw [truncClosedBall_of_lt_norm h, zero_pow (by decide : 2 ≠ 0)]
+    exact Matrix.nonneg_iff_posSemidef.mpr (posSemidef_sq_of_isHermitian hM)
+
+private lemma isHermitian_integral_rclike {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → Matrix d d 𝕜} (hf_int : Integrable f μ) (hf_h : ∀ᵐ ω ∂μ, (f ω).IsHermitian) :
+    (∫ ω, f ω ∂μ).IsHermitian := by
+  let T : Matrix d d 𝕜 →L[ℝ] Matrix d d 𝕜 :=
+    { toFun := Matrix.conjTranspose, map_add' := Matrix.conjTranspose_add
+      map_smul' := fun _ _ ↦ by simp [Matrix.conjTranspose_smul]
+      cont := continuous_id.matrix_conjTranspose }
+  change T (∫ ω, f ω ∂μ) = ∫ ω, f ω ∂μ
+  exact (T.integral_comp_comm hf_int).symm.trans (integral_congr_ae hf_h)
+
+private lemma integral_mono_loewner_ae_rclike {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f g : Ω → Matrix d d 𝕜} (hf : Integrable f μ) (hg : Integrable g μ)
+    (hfg : ∀ᵐ ω ∂μ, f ω ≤ g ω) : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ := by
+  rw [Matrix.le_iff, ← integral_sub hg hf]
+  have hpsd : ∀ᵐ ω ∂μ, (g ω - f ω).PosSemidef := hfg.mono fun _ ↦ Matrix.le_iff.mp
+  have hH := isHermitian_integral_rclike (hg.sub hf) (hpsd.mono fun _ h ↦ h.isHermitian)
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hH fun v ↦
+    RCLike.nonneg_iff.mpr ⟨?_, hH.im_star_dotProduct_mulVec_self v⟩
+  let L : Matrix d d 𝕜 →L[ℝ] ℝ :=
+    { toFun := fun M ↦ RCLike.re (star v ⬝ᵥ M.mulVec v)
+      map_add' := fun _ _ ↦ by simp [Matrix.add_mulVec, dotProduct_add]
+      map_smul' := fun _ _ ↦ by simp [Matrix.smul_mulVec, dotProduct_smul, RCLike.smul_re]
+      cont := by fun_prop }
+  change 0 ≤ L (∫ ω, (g - f) ω ∂μ); rw [(L.integral_comp_comm (hg.sub hf)).symm]
+  exact integral_nonneg_of_ae (hpsd.mono fun _ h ↦ h.re_dotProduct_nonneg v)
+
+private lemma re_trace_exp_nonneg_of_isHermitian {A : Matrix d d 𝕜} (hA : A.IsHermitian) :
+    0 ≤ RCLike.re (exp A).trace := by
+  rw [hA.posDef_exp.isHermitian.trace_eq_sum_eigenvalues, map_sum]
+  exact Finset.sum_nonneg fun i _ ↦ by
+    simpa only [RCLike.ofReal_re] using hA.posDef_exp.posSemidef.eigenvalues_nonneg i
+
+private lemma lintegral_ofReal_re_trace_exp_sum_le {ι Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {Z : ι → Ω → Matrix d d 𝕜} (hZ_ind : iIndepFun Z μ) (hZ_meas : ∀ i, AEMeasurable (Z i) μ)
+    {s_idx : Finset ι} (hZ_herm : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, (Z i ω).IsHermitian)
+    (hZ_int : ∀ i ∈ s_idx, Integrable (Z i) μ)
+    (hZ_sq_int : ∀ i ∈ s_idx, Integrable (fun ω ↦ (Z i ω) ^ 2) μ)
+    (hZ_mean : ∀ i ∈ s_idx, ∫ ω, Z i ω ∂μ = 0)
+    {b θ : ℝ} (hb : 0 ≤ b) (hZ_le : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, Z i ω ≤ b • (1 : Matrix d d 𝕜))
+    (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    ∫⁻ ω, ENNReal.ofReal (RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace) ∂μ ≤
+      ENNReal.ofReal (RCLike.re (exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) •
+        ∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ)).trace) := by
+  set g : ℝ := θ ^ 2 / (2 * (1 - θ * b / 3))
+  have hg_nn : 0 ≤ g := div_nonneg (sq_nonneg θ) (by linarith)
+  set V : Matrix d d 𝕜 := ∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ
+  let W (N : ℕ) (i : ι) (ω : Ω) : Matrix d d 𝕜 := truncClosedBall (N : ℝ) (Z i ω)
+  let φN (N : ℕ) (ω : Ω) : ℝ := RCLike.re (exp (θ • ∑ i ∈ s_idx, W N i ω)).trace
+  let φ (ω : Ω) : ℝ := RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace
+  let m (N : ℕ) (i : ι) : Matrix d d 𝕜 := ∫ ω, W N i ω ∂μ
+  let B (N : ℕ) : ℝ := RCLike.re (exp (θ • (∑ i ∈ s_idx, m N i) + g • V)).trace
+  have hWN_meas (N : ℕ) (i : ι) : AEMeasurable (W N i) μ :=
+    (measurable_truncClosedBall (N : ℝ)).comp_aemeasurable (hZ_meas i)
+  have hφN_meas (N : ℕ) : AEMeasurable (fun ω ↦ ENNReal.ofReal (φN N ω)) μ :=
+    ENNReal.measurable_ofReal.comp_aemeasurable
+      ((continuous_re_trace_rclike.comp (continuous_exp_rclike.comp
+        (continuous_const_smul θ))).measurable.comp_aemeasurable
+        (aemeasurable_finsetSum_rclike (hWN_meas N) s_idx))
+  have hstep (N : ℕ) : ∫⁻ ω, ENNReal.ofReal (φN N ω) ∂μ ≤ ENNReal.ofReal (B N) := by
+    let U : ι → Ω → Matrix d d 𝕜 := fun i ω ↦ θ • W N i ω
+    have hW_ind : iIndepFun (W N) μ := hZ_ind.comp (fun _ ↦ truncClosedBall (N : ℝ))
+      (fun _ ↦ measurable_truncClosedBall (N : ℝ))
+    have hU_ind : iIndepFun U μ := hW_ind.comp (fun _ M ↦ θ • M) (fun _ ↦ measurable_const_smul θ)
+    have hU_m (i : ι) : AEMeasurable (U i) μ := (hWN_meas N i).const_smul θ
+    have hW_h (i : ι) (hi : i ∈ s_idx) : ∀ᵐ ω ∂μ, (W N i ω).IsHermitian :=
+      (hZ_herm i hi).mono fun _ hω ↦ isHermitian_truncClosedBall (N : ℝ) hω
+    have hU_h (i : ι) (hi : i ∈ s_idx) : ∀ᵐ ω ∂μ, (U i ω).IsHermitian :=
+      (hW_h i hi).mono fun _ hω ↦ isHermitian_smul_real hω θ
+    have hU_b (i : ι) (_ : i ∈ s_idx) : ∀ᵐ ω ∂μ, ‖U i ω‖ ≤ θ * (N : ℝ) :=
+      Eventually.of_forall fun ω ↦ by
+        simpa only [U, norm_smul, Real.norm_of_nonneg hθ] using
+          mul_le_mul_of_nonneg_left (norm_truncClosedBall_le (Nat.cast_nonneg N) _) hθ
+    have hmaster := Matrix.integral_re_trace_exp_add_sum_le hU_ind hU_m hU_h hU_b
+      Matrix.isHermitian_zero
+    simp only [zero_add] at hmaster
+    have hterm (i : ι) (hi : i ∈ s_idx) :
+        cfc Real.log (∫ ω, exp (U i ω) ∂μ) ≤ θ • m N i + g • ∫ ω, (Z i ω) ^ 2 ∂μ := by
+      have hUi_int : Integrable (fun ω ↦ exp (U i ω)) μ := Integrable.of_bound
+        (continuous_exp_rclike.measurable.comp_aemeasurable (hU_m i)).aestronglyMeasurable
+        (Real.exp (θ * (N : ℝ))) ((hU_h i hi).and (hU_b i hi) |>.mono fun _ ⟨hh, hbd⟩ ↦
+          norm_exp_le_of_isHermitian_rclike hh hbd)
+      have hWi_int : Integrable (W N i) μ := Integrable.of_bound
+        (hWN_meas N i).aestronglyMeasurable (N : ℝ)
+        (Eventually.of_forall fun ω ↦ norm_truncClosedBall_le (Nat.cast_nonneg N) _)
+      have hθWi_int : Integrable (fun ω ↦ θ • W N i ω) μ := hWi_int.smul θ
+      have h12 : Integrable (fun ω ↦ (1 : Matrix d d 𝕜) + θ • W N i ω) μ :=
+        (integrable_const _).add hθWi_int
+      have h3 : Integrable (fun ω ↦ g • (Z i ω) ^ 2) μ := (hZ_sq_int i hi).smul g
+      have hae_le : ∀ᵐ ω ∂μ, exp (U i ω) ≤
+          ((fun ω ↦ (1 : Matrix d d 𝕜) + θ • W N i ω) + fun ω ↦ g • (Z i ω) ^ 2) ω := by
+        filter_upwards [hZ_herm i hi, hZ_le i hi] with ω hzh hzle
+        exact (PaperLib.Matrix.exp_smul_le_one_add_add_sq_of_le
+          (isHermitian_truncClosedBall (N : ℝ) hzh)
+          (truncClosedBall_le_smul_one (N : ℝ) hb hzle) hb hθ hθb).trans
+          (add_le_add_right (Matrix.le_iff.mpr (smul_sub g ((Z i ω) ^ 2) ((W N i ω) ^ 2) ▸
+            (Matrix.le_iff.mp (truncClosedBall_sq_le_sq (N : ℝ) hzh)).smul hg_nn)) _)
+      have hint_le : ∫ ω, exp (U i ω) ∂μ ≤ 1 + (θ • m N i + g • ∫ ω, (Z i ω) ^ 2 ∂μ) :=
+        (integral_mono_loewner_ae_rclike hUi_int (h12.add h3) hae_le).trans_eq
+          (by rw [integral_add' h12 h3,
+            integral_add (integrable_const (1 : Matrix d d 𝕜)) hθWi_int,
+            integral_const, probReal_univ, one_smul, integral_smul, integral_smul, add_assoc])
+      have hM_herm : (θ • m N i + g • ∫ ω, (Z i ω) ^ 2 ∂μ).IsHermitian :=
+        (isHermitian_smul_real (isHermitian_integral_rclike hWi_int (hW_h i hi)) θ).add
+          (isHermitian_smul_real (isHermitian_integral_rclike (hZ_sq_int i hi)
+            ((hZ_herm i hi).mono fun _ hω ↦ (posSemidef_sq_of_isHermitian hω).isHermitian)) g)
+      exact (Matrix.cfc_log_le_cfc_log_of_le
+        (Matrix.posDef_integral_exp_of_norm_le (hU_m i) (hU_h i hi) (hU_b i hi))
+        (hint_le.trans (Matrix.one_add_le_exp_of_isHermitian hM_herm))).trans_eq hM_herm.cfc_log_exp
+    have hsum_le : ∑ i ∈ s_idx, cfc Real.log (∫ ω, exp (U i ω) ∂μ) ≤
+        θ • (∑ i ∈ s_idx, m N i) + g • V :=
+      (Finset.sum_le_sum hterm).trans_eq (by
+        rw [Finset.sum_add_distrib, ← Finset.smul_sum, ← Finset.smul_sum])
+    have hsum_h : (∑ i ∈ s_idx, cfc Real.log (∫ ω, exp (U i ω) ∂μ)).IsHermitian :=
+      isHermitian_finsetSum_rclike fun _ _ ↦
+        Matrix.isHermitian_iff_isSelfAdjoint.mpr (cfc_predicate _ _)
+    have hφN_int : Integrable (φN N) μ := by
+      have hc : Continuous fun M : Matrix d d 𝕜 ↦ RCLike.re (exp (θ • M)).trace :=
+        continuous_re_trace_rclike.comp (continuous_exp_rclike.comp (continuous_const_smul θ))
+      refine Integrable.of_bound (hc.measurable.comp_aemeasurable
+        (aemeasurable_finsetSum_rclike (hWN_meas N) s_idx)).aestronglyMeasurable
+        ((Fintype.card d : ℝ) * Real.exp (θ * ((s_idx.card : ℝ) * (N : ℝ)))) ?_
+      filter_upwards [(ae_ball_iff s_idx.countable_toSet).mpr hW_h] with ω hω
+      have hsh := isHermitian_smul_real (isHermitian_finsetSum_rclike hω) θ
+      have hsn : ‖θ • ∑ i ∈ s_idx, W N i ω‖ ≤ θ * ((s_idx.card : ℝ) * (N : ℝ)) := by
+        rw [norm_smul, Real.norm_of_nonneg hθ]
+        exact mul_le_mul_of_nonneg_left ((norm_sum_le s_idx _).trans
+          ((Finset.sum_le_sum fun i _ ↦ norm_truncClosedBall_le (Nat.cast_nonneg N) _).trans
+            (by simp))) hθ
+      rw [Real.norm_eq_abs]
+      exact (RCLike.abs_re_le_norm _).trans ((Matrix.norm_trace_le_card_mul_l2_opNorm _).trans
+        (mul_le_mul_of_nonneg_left (norm_exp_le_of_isHermitian_rclike hsh hsn)
+          (Nat.cast_nonneg _)))
+    have hφN_nn : 0 ≤ᵐ[μ] φN N :=
+      ((ae_ball_iff s_idx.countable_toSet).mpr hW_h).mono fun _ hω ↦
+        re_trace_exp_nonneg_of_isHermitian
+          (isHermitian_smul_real (isHermitian_finsetSum_rclike hω) θ)
+    rw [← ofReal_integral_eq_lintegral_ofReal hφN_int hφN_nn]
+    exact ENNReal.ofReal_le_ofReal (by
+      simpa only [φN, U, smul_sum, B] using
+        hmaster.trans (Matrix.re_trace_exp_le_of_le hsum_h hsum_le))
+  have hm_tendsto (i : ι) (hi : i ∈ s_idx) : Tendsto (fun N : ℕ ↦ m N i) atTop (𝓝 0) := by
+    rw [← hZ_mean i hi]
+    refine tendsto_integral_of_dominated_convergence (fun ω ↦ ‖Z i ω‖)
+      (fun N ↦ (hWN_meas N i).aestronglyMeasurable) (hZ_int i hi).norm
+      (fun N ↦ Eventually.of_forall fun ω ↦ norm_truncClosedBall_le_self (N : ℝ) (Z i ω))
+      (Eventually.of_forall fun ω ↦ tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop ⌈‖Z i ω‖⌉₊] with N hN
+    exact (truncClosedBall_of_norm_le ((Nat.le_ceil _).trans (Nat.cast_le.mpr hN))).symm
+  have hB_tendsto : Tendsto (fun N : ℕ ↦ ENNReal.ofReal (B N)) atTop
+      (𝓝 (ENNReal.ofReal (RCLike.re (exp (g • V)).trace))) := by
+    have hsum_m : Tendsto (fun N : ℕ ↦ ∑ i ∈ s_idx, m N i) atTop (𝓝 0) := by
+      simpa only [Finset.sum_const_zero] using tendsto_finsetSum s_idx hm_tendsto
+    have harg : Tendsto (fun N : ℕ ↦ θ • (∑ i ∈ s_idx, m N i) + g • V) atTop (𝓝 (g • V)) := by
+      simpa only [smul_zero, zero_add] using (hsum_m.const_smul θ).add_const (g • V)
+    exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp
+      ((continuous_re_trace_rclike.comp continuous_exp_rclike).continuousAt.tendsto.comp harg)
+  have hpt (ω : Ω) : liminf (fun N : ℕ ↦ ENNReal.ofReal (φN N ω)) atTop =
+      ENNReal.ofReal (φ ω) := by
+    refine Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop (s_idx.sup fun i ↦ ⌈‖Z i ω‖⌉₊)] with N hN
+    have hN_eq : ∀ i ∈ s_idx, W N i ω = Z i ω := fun i hi ↦
+      truncClosedBall_of_norm_le ((Nat.le_ceil _).trans
+        (Nat.cast_le.mpr ((Finset.le_sup (f := fun i ↦ ⌈‖Z i ω‖⌉₊) hi).trans hN)))
+    simp only [φ, φN, Finset.sum_congr rfl hN_eq]
+  calc ∫⁻ ω, ENNReal.ofReal (φ ω) ∂μ
+      = ∫⁻ ω, liminf (fun N : ℕ ↦ ENNReal.ofReal (φN N ω)) atTop ∂μ := by simp_rw [hpt]
+    _ ≤ liminf (fun N : ℕ ↦ ∫⁻ ω, ENNReal.ofReal (φN N ω) ∂μ) atTop := lintegral_liminf_le' hφN_meas
+    _ ≤ liminf (fun N : ℕ ↦ ENNReal.ofReal (B N)) atTop :=
+          liminf_le_liminf (Eventually.of_forall hstep)
+    _ = ENNReal.ofReal (RCLike.re (exp (g • V)).trace) := hB_tendsto.liminf_eq
+
+/-- **Exponential trace MGF integrability under one-sided Loewner bounds over `RCLike`**: for
+independent centered `L²` Hermitian `Z i` with `Z i ω ≤ b • 1` a.e. (`0 ≤ b`, `0 ≤ θ`, `θ * b < 3`),
+`ω ↦ RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace` is `μ`-integrable. -/
+theorem Matrix.integrable_re_trace_exp_sum_of_le {ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {Z : ι → Ω → Matrix d d 𝕜} (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s_idx : Finset ι}
+    (hZ_herm : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, (Z i ω).IsHermitian)
+    (hZ_int : ∀ i ∈ s_idx, Integrable (Z i) μ)
+    (hZ_sq_int : ∀ i ∈ s_idx, Integrable (fun ω ↦ (Z i ω) ^ 2) μ)
+    (hZ_mean : ∀ i ∈ s_idx, ∫ ω, Z i ω ∂μ = 0)
+    {b θ : ℝ} (hb : 0 ≤ b) (hZ_le : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, Z i ω ≤ b • (1 : Matrix d d 𝕜))
+    (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    Integrable (fun ω ↦ RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace) μ := by
+  have hc : Continuous fun M : Matrix d d 𝕜 ↦ RCLike.re (exp (θ • M)).trace :=
+    continuous_re_trace_rclike.comp (continuous_exp_rclike.comp (continuous_const_smul θ))
+  have hnn : ∀ᵐ ω ∂μ, 0 ≤ RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace :=
+    ((ae_ball_iff s_idx.countable_toSet).mpr hZ_herm).mono fun _ hω ↦
+      re_trace_exp_nonneg_of_isHermitian (isHermitian_smul_real (isHermitian_finsetSum_rclike hω) θ)
+  refine ⟨(hc.measurable.comp_aemeasurable
+    (aemeasurable_finsetSum_rclike hZ_meas s_idx)).aestronglyMeasurable, ?_⟩
+  rw [HasFiniteIntegral, lintegral_congr_ae (hnn.mono fun _ hω ↦ Real.eNorm_eq_ofReal hω)]
+  exact (lintegral_ofReal_re_trace_exp_sum_le hZ_ind hZ_meas hZ_herm hZ_int hZ_sq_int hZ_mean
+    hb hZ_le hθ hθb).trans_lt ENNReal.ofReal_lt_top
+
+/-- **One-sided Matrix Bernstein MGF bound over `RCLike` (matrix-variance trace-exponential form)**:
+for independent centered `L²` Hermitian `Z i` with `Z i ω ≤ b • 1` a.e. (`0 ≤ b`, `0 ≤ θ`,
+`θ * b < 3`),
+`∫ re (exp (θ • ∑ Z i)).trace ≤ re (exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) • ∑ ∫ (Z i)^2)).trace`. -/
+theorem Matrix.integral_re_trace_exp_sum_le_re_trace_exp_of_le {ι Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {Z : ι → Ω → Matrix d d 𝕜} (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s_idx : Finset ι}
+    (hZ_herm : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, (Z i ω).IsHermitian)
+    (hZ_int : ∀ i ∈ s_idx, Integrable (Z i) μ)
+    (hZ_sq_int : ∀ i ∈ s_idx, Integrable (fun ω ↦ (Z i ω) ^ 2) μ)
+    (hZ_mean : ∀ i ∈ s_idx, ∫ ω, Z i ω ∂μ = 0)
+    {b θ : ℝ} (hb : 0 ≤ b) (hZ_le : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, Z i ω ≤ b • (1 : Matrix d d 𝕜))
+    (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    ∫ ω, RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace ∂μ ≤
+      RCLike.re (exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) •
+        ∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ)).trace := by
+  have hint := PaperLib.Matrix.integrable_re_trace_exp_sum_of_le hZ_ind hZ_meas hZ_herm hZ_int
+    hZ_sq_int hZ_mean hb hZ_le hθ hθb
+  have hnn : ∀ᵐ ω ∂μ, 0 ≤ RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace :=
+    ((ae_ball_iff s_idx.countable_toSet).mpr hZ_herm).mono fun _ hω ↦
+      re_trace_exp_nonneg_of_isHermitian (isHermitian_smul_real (isHermitian_finsetSum_rclike hω) θ)
+  have hV_h : ((θ ^ 2 / (2 * (1 - θ * b / 3))) • ∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ).IsHermitian :=
+    isHermitian_smul_real (isHermitian_finsetSum_rclike fun i hi ↦
+      isHermitian_integral_rclike (hZ_sq_int i hi)
+        ((hZ_herm i hi).mono fun _ hω ↦ (posSemidef_sq_of_isHermitian hω).isHermitian)) _
+  have hle := lintegral_ofReal_re_trace_exp_sum_le hZ_ind hZ_meas hZ_herm hZ_int hZ_sq_int hZ_mean
+    hb hZ_le hθ hθb
+  rw [← ofReal_integral_eq_lintegral_ofReal hint hnn] at hle
+  exact (ENNReal.ofReal_le_ofReal_iff (re_trace_exp_nonneg_of_isHermitian hV_h)).mp hle
+
+/-- **One-sided Matrix Bernstein MGF bound over `RCLike` (ambient-dimension norm form)**: for
+independent centered `L²` Hermitian `Z i` with `Z i ω ≤ b • 1` a.e. (`0 ≤ b`, `0 ≤ θ`, `θ * b < 3`),
+`∫ re (exp (θ • ∑ Z i)).trace ≤ card d * exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) * ‖∑ ∫ (Z i)^2‖)`. -/
+theorem Matrix.integral_re_trace_exp_sum_le_of_le {ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {Z : ι → Ω → Matrix d d 𝕜} (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s_idx : Finset ι}
+    (hZ_herm : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, (Z i ω).IsHermitian)
+    (hZ_int : ∀ i ∈ s_idx, Integrable (Z i) μ)
+    (hZ_sq_int : ∀ i ∈ s_idx, Integrable (fun ω ↦ (Z i ω) ^ 2) μ)
+    (hZ_mean : ∀ i ∈ s_idx, ∫ ω, Z i ω ∂μ = 0)
+    {b θ : ℝ} (hb : 0 ≤ b) (hZ_le : ∀ i ∈ s_idx, ∀ᵐ ω ∂μ, Z i ω ≤ b • (1 : Matrix d d 𝕜))
+    (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    ∫ ω, RCLike.re (exp (θ • ∑ i ∈ s_idx, Z i ω)).trace ∂μ ≤
+      (Fintype.card d : ℝ) *
+        Real.exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) * ‖∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ‖) := by
+  set g : ℝ := θ ^ 2 / (2 * (1 - θ * b / 3))
+  have hg_nn : 0 ≤ g := div_nonneg (sq_nonneg θ) (by linarith)
+  have hV_h : (g • ∑ i ∈ s_idx, ∫ ω, (Z i ω) ^ 2 ∂μ).IsHermitian :=
+    isHermitian_smul_real (isHermitian_finsetSum_rclike fun i hi ↦
+      isHermitian_integral_rclike (hZ_sq_int i hi)
+        ((hZ_herm i hi).mono fun _ hω ↦ (posSemidef_sq_of_isHermitian hω).isHermitian)) g
+  exact (PaperLib.Matrix.integral_re_trace_exp_sum_le_re_trace_exp_of_le hZ_ind hZ_meas
+    hZ_herm hZ_int hZ_sq_int hZ_mean hb hZ_le hθ hθb).trans ((le_abs_self _).trans
+    ((RCLike.abs_re_le_norm _).trans ((Matrix.norm_trace_le_card_mul_l2_opNorm _).trans
+      (mul_le_mul_of_nonneg_left (norm_exp_le_of_isHermitian_rclike hV_h
+        (by rw [norm_smul, Real.norm_of_nonneg hg_nn])) (Nat.cast_nonneg _)))))
+
+end RCLikeOneSidedMGF
+
+end PaperLib
+
 namespace Matrix
 
 private lemma isSymm_finsetSum_oneSided {d ι : Type*} {s : Finset ι} {f : ι → Matrix d d ℝ}
-    (hf : ∀ i ∈ s, (f i).IsSymm) : (∑ i ∈ s, f i).IsSymm := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [IsSymm]
-  | @insert a s' ha ih =>
-    rw [sum_insert ha]
-    exact (hf a (mem_insert_self a s')).add (ih fun i hi ↦ hf i (mem_insert_of_mem hi))
+    (hf : ∀ i ∈ s, (f i).IsSymm) : (∑ i ∈ s, f i).IsSymm :=
+  Finset.sum_induction f IsSymm (fun _ _ h₁ h₂ ↦ h₁.add h₂) isSymm_zero hf
 
 private lemma isSymm_sum_ae_oneSided {d ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Z : ι → Ω → Matrix d d ℝ} (s : Finset ι) (hZs : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm) :
-    ∀ᵐ ω ∂μ, (∑ i ∈ s, Z i ω).IsSymm := by
-  filter_upwards [(ae_ball_iff s.countable_toSet).mpr hZs] with ω hω
-  exact isSymm_finsetSum_oneSided hω
+    ∀ᵐ ω ∂μ, (∑ i ∈ s, Z i ω).IsSymm :=
+  ((ae_ball_iff s.countable_toSet).mpr hZs).mono fun _ ↦ isSymm_finsetSum_oneSided
 
 private lemma aemeasurable_finsetSum_oneSided {d ι Ω : Type*} [Finite d] [MeasurableSpace Ω]
     {μ : Measure Ω} {Z : ι → Ω → Matrix d d ℝ} (hZm : ∀ i, AEMeasurable (Z i) μ) (s : Finset ι) :
@@ -206,10 +604,6 @@ private lemma aemeasurable_finsetSum_oneSided {d ι Ω : Type*} [Finite d] [Meas
   induction s using Finset.induction with
   | empty => exact aemeasurable_const
   | @insert a s' ha ih => simp_rw [sum_insert ha]; exact (hZm a).add ih
-
-private lemma continuous_trace_oneSided {d : Type*} [Fintype d] :
-    Continuous (Matrix.trace : Matrix d d ℝ → ℝ) := by
-  change Continuous fun M : Matrix d d ℝ ↦ ∑ i : d, M i i; fun_prop
 
 private lemma sum_perm_apply_eq_zero_oneSided {d : Type*} {n : ℕ} (hn : 0 < n)
     (X : Fin n → Matrix d d ℝ) (hsum : ∑ j : Fin n, X j = 0) (x : Fin n) :
@@ -232,66 +626,6 @@ private lemma sum_perm_apply_eq_zero_oneSided {d : Type*} {n : ℕ} (hn : 0 < n)
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
 
-private lemma cfc_real_exp_eq_exp_oneSided {A : Matrix d d ℝ} (hA : A.IsHermitian) :
-    cfc Real.exp A = exp A := by
-  let _ : NormedAlgebra ℝ (Matrix d d ℝ) := Matrix.l2OpNormedAlgebraReal
-  exact CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint
-
-private lemma continuous_exp_real_oneSided : Continuous (exp : Matrix d d ℝ → Matrix d d ℝ) := by
-  let _ : NormedAlgebra ℝ (Matrix d d ℝ) := Matrix.l2OpNormedAlgebraReal
-  let +nondep : NormedAlgebra ℚ (Matrix d d ℝ) := .restrictScalars ℚ ℝ (Matrix d d ℝ)
-  exact NormedSpace.exp_continuous
-
-private lemma norm_exp_le_of_symm_oneSided {A : Matrix d d ℝ} (hA : A.IsSymm) {r : ℝ}
-    (hAr : ‖A‖ ≤ r) : ‖exp A‖ ≤ Real.exp r := by
-  let _ : NormedAlgebra ℝ (Matrix d d ℝ) := Matrix.l2OpNormedAlgebraReal
-  have hH := isHermitian_iff_isSymm.mpr hA; rw [← cfc_real_exp_eq_exp_oneSided hH]
-  refine norm_cfc_le (Real.exp_nonneg r) fun x hx ↦ ?_
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg x)]
-  rw [hH.spectrum_real_eq_range_eigenvalues] at hx; obtain ⟨i, rfl⟩ := hx
-  exact Real.exp_le_exp.mpr ((le_abs_self _).trans ((by
-    rw [hH.l2_opNorm_eq_norm_eigenvalues]
-    simpa only [Real.norm_eq_abs] using norm_le_pi_norm hH.eigenvalues i : _ ≤ ‖A‖).trans hAr))
-
-private lemma isSymm_integral_oneSided {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {f : Ω → Matrix d d ℝ} (hf_int : Integrable f μ) (hf_symm : ∀ᵐ ω ∂μ, (f ω).IsSymm) :
-    (∫ ω, f ω ∂μ).IsSymm := by
-  let T : Matrix d d ℝ →L[ℝ] Matrix d d ℝ := LinearMap.toContinuousLinearMap
-    { toFun := transpose, map_add' := transpose_add, map_smul' := transpose_smul }
-  have hT : (∫ ω, f ω ∂μ)ᵀ = ∫ ω, (f ω)ᵀ ∂μ := (T.integral_comp_comm hf_int).symm
-  change (∫ ω, f ω ∂μ)ᵀ = ∫ ω, f ω ∂μ; rw [hT]; exact integral_congr_ae hf_symm
-
-private lemma integral_mono_loewner_ae_oneSided {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {f g : Ω → Matrix d d ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
-    (hfg : ∀ᵐ ω ∂μ, f ω ≤ g ω) : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ := by
-  rw [Matrix.le_iff, ← integral_sub hg hf]
-  have hpsd : ∀ᵐ ω ∂μ, (g ω - f ω).PosSemidef := by
-    filter_upwards [hfg] with ω hω; exact Matrix.le_iff.mp hω
-  refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.mpr
-    (isSymm_integral_oneSided (hg.sub hf)
-      (by filter_upwards [hpsd] with ω hω; exact isHermitian_iff_isSymm.mp hω.1)))
-    fun v ↦ ?_
-  let L : Matrix d d ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    { toFun := fun M ↦ star v ⬝ᵥ M *ᵥ v
-      map_add' := fun M N ↦ by simp [add_mulVec, dotProduct_add]
-      map_smul' := fun c M ↦ by simp [smul_mulVec, dotProduct_smul] }
-  have hL : star v ⬝ᵥ (∫ ω, (g ω - f ω) ∂μ) *ᵥ v = ∫ ω, (star v ⬝ᵥ (g ω - f ω) *ᵥ v) ∂μ :=
-    (L.integral_comp_comm (hg.sub hf)).symm
-  rw [hL]
-  exact integral_nonneg_of_ae (by filter_upwards [hpsd] with ω hω; exact hω.re_dotProduct_nonneg v)
-
-private lemma integrable_trace_exp_oneSided {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {Y : Ω → Matrix d d ℝ} (hYm : AEMeasurable Y μ)
-    (hYs : ∀ᵐ ω ∂μ, (Y ω).IsSymm) {r : ℝ} (hYb : ∀ᵐ ω ∂μ, ‖Y ω‖ ≤ r) :
-    Integrable (fun ω ↦ (exp (Y ω)).trace) μ := by
-  have hc : Continuous fun M : Matrix d d ℝ ↦ (exp M).trace :=
-    (continuous_trace_oneSided (d := d)).comp (continuous_exp_real_oneSided (d := d))
-  refine Integrable.of_bound (hc.measurable.comp_aemeasurable hYm).aestronglyMeasurable
-    ((Fintype.card d : ℝ) * Real.exp r) ?_
-  filter_upwards [hYs, hYb] with ω hs hb
-  exact (norm_trace_le_card_mul_l2_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (norm_exp_le_of_symm_oneSided hs hb) (Nat.cast_nonneg _))
-
 private lemma norm_sum_le_ae_oneSided {ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Z : ι → Ω → Matrix d d ℝ} {B : ℝ} (s : Finset ι)
     (hZb : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ B) : ∀ᵐ ω ∂μ, ‖∑ i ∈ s, Z i ω‖ ≤ (s.card : ℝ) * B := by
@@ -305,29 +639,8 @@ private lemma norm_sum_le_ae_oneSided {ι Ω : Type*} [MeasurableSpace Ω] {μ :
 with no lower bound on the eigenvalues of `A`. -/
 theorem exp_smul_le_one_add_add_sq_of_le {A : Matrix d d ℝ} (hA : A.IsSymm)
     {b θ : ℝ} (hAb : A ≤ b • (1 : Matrix d d ℝ)) (hb : 0 ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
-    exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • A ^ 2 := by
-  set c : ℝ := θ ^ 2 / (2 * (1 - θ * b / 3))
-  have hH := isHermitian_iff_isSymm.mpr hA
-  have hfin := A.finite_real_spectrum
-  have hθH : (θ • A).IsHermitian := by
-    rw [IsHermitian, conjTranspose_smul, star_trivial, hH.eq]
-  rw [← cfc_real_exp_eq_exp_oneSided hθH,
-    ← cfc_comp_smul θ Real.exp A Real.continuous_exp.continuousOn hH.isSelfAdjoint,
-    show 1 + θ • A + c • A ^ 2 = cfc (fun x : ℝ ↦ 1 + θ * x + c * x ^ 2) A by
-      rw [cfc_add A (fun x : ℝ ↦ 1 + θ * x) (fun x : ℝ ↦ c * x ^ 2)
-        (hfin.continuousOn _) (hfin.continuousOn _),
-        cfc_add A (fun _ : ℝ ↦ (1 : ℝ)) (fun x : ℝ ↦ θ * x)
-        (hfin.continuousOn _) (hfin.continuousOn _),
-        cfc_const (1 : ℝ) A, map_one, cfc_const_mul θ _ A (hfin.continuousOn _),
-        cfc_id' ℝ A hH.isSelfAdjoint, cfc_const_mul c _ A (hfin.continuousOn _),
-        cfc_pow_id A 2 hH.isSelfAdjoint]]
-  refine cfc_mono (fun x hx ↦ ?_) (hfin.continuousOn _) (hfin.continuousOn _)
-  rw [hH.spectrum_real_eq_range_eigenvalues] at hx
-  obtain ⟨i, rfl⟩ := hx
-  have hne : Nonempty d := ⟨i⟩
-  have hle : hH.eigenvalues i ≤ b :=
-    (hH.le_lambdaMax_eigenvalues i).trans ((hA.lambdaMax_le_iff_le_smul_one b).mpr hAb)
-  exact Real.exp_mul_le_one_add_add_sq_of_le hle hb hθ hθb
+    exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • A ^ 2 :=
+  PaperLib.Matrix.exp_smul_le_one_add_add_sq_of_le (isHermitian_iff_isSymm.mpr hA) hAb hb hθ hθb
 
 /-! ### 2. One-Sided Independent Intrinsic-Dimension Matrix Bernstein -/
 
@@ -349,62 +662,40 @@ theorem integral_trace_exp_sum_sub_one_le_of_le (hZ_ind : iIndepFun Z μ)
     ∫ ω, (exp (θ • ∑ i ∈ s, Z i ω) - 1).trace ∂μ ≤
       (exp ((θ ^ 2 / (2 * (1 - θ * b / 3))) • V) - 1).trace := by
   set g : ℝ := θ ^ 2 / (2 * (1 - θ * b / 3))
-  set W : ι → Ω → Matrix d d ℝ := fun i ω ↦ θ • Z i ω
-  have hW_ind := hZ_ind.comp (fun _ M ↦ θ • M) (fun _ ↦ measurable_const_smul θ)
-  have hW_m i : AEMeasurable (W i) μ := (hZ_meas i).const_smul θ
-  have hW_s i (hi : i ∈ s) : ∀ᵐ ω ∂μ, (W i ω).IsSymm := by
-    filter_upwards [hZ_symm i hi] with ω hω; exact hω.smul θ
-  have hW_b i (hi : i ∈ s) : ∀ᵐ ω ∂μ, ‖W i ω‖ ≤ θ * B := by
-    filter_upwards [hZ_bdd i hi] with ω hω
-    simpa only [W, norm_smul, Real.norm_of_nonneg hθ] using mul_le_mul_of_nonneg_left hω hθ
-  have hmaster := integral_trace_exp_add_sum_le hW_ind hW_m hW_s hW_b isSymm_zero
-  simp only [zero_add] at hmaster
-  have hterm i (hi : i ∈ s) :
-      cfc Real.log (∫ ω, exp (W i ω) ∂μ) ≤ g • ∫ ω, (Z i ω) ^ 2 ∂μ := by
-    have hZsq : Integrable (fun ω ↦ (Z i ω) ^ 2) μ := Integrable.of_bound
-      ((hZ_meas i).pow_const 2).aestronglyMeasurable (B ^ 2) (by
-        filter_upwards [hZ_bdd i hi] with ω hω
-        exact (norm_pow_le' _ (by omega)).trans (pow_le_pow_left₀ (norm_nonneg _) hω 2))
-    have hWi : Integrable (fun ω ↦ exp (W i ω)) μ := Integrable.of_bound
-      ((continuous_exp_real_oneSided (d := d)).measurable.comp_aemeasurable
-        (hW_m i)).aestronglyMeasurable (Real.exp (θ * B)) (by
-        filter_upwards [hW_s i hi, hW_b i hi] with ω hs hbd
-        exact norm_exp_le_of_symm_oneSided hs hbd)
-    have h1 : Integrable (fun _ : Ω ↦ (1 : Matrix d d ℝ)) μ := integrable_const _
-    have h2 : Integrable (fun ω ↦ θ • Z i ω) μ :=
-      (Integrable.of_bound (hZ_meas i).aestronglyMeasurable B (hZ_bdd i hi)).smul θ
-    have h3 : Integrable (fun ω ↦ g • (Z i ω) ^ 2) μ := hZsq.smul g
-    have h12 : Integrable (fun ω ↦ (1 : Matrix d d ℝ) + θ • Z i ω) μ := h1.add h2
-    have h123 : Integrable (fun ω ↦ (1 : Matrix d d ℝ) + θ • Z i ω + g • (Z i ω) ^ 2) μ :=
-      h12.add h3
-    have hint : ∫ ω, exp (W i ω) ∂μ ≤ 1 + g • ∫ ω, (Z i ω) ^ 2 ∂μ :=
-      (integral_mono_loewner_ae_oneSided hWi h123 (by
-        filter_upwards [hZ_symm i hi, hZ_le i hi] with ω hs hle
-        exact exp_smul_le_one_add_add_sq_of_le hs hle hb hθ hθb)).trans_eq (by
-        rw [integral_add h12 h3, integral_add h1 h2, integral_const, probReal_univ, one_smul,
-          integral_smul, integral_smul, hZ_mean i hi, smul_zero, add_zero])
-    have hgsq := isHermitian_iff_isSymm.mpr ((isSymm_integral_oneSided hZsq (by
-      filter_upwards [hZ_symm i hi] with ω hω; rw [sq, IsSymm, transpose_mul, hω.eq])).smul g)
-    exact (cfc_log_le_cfc_log_of_le (posDef_integral_exp_real (hW_m i) (hW_s i hi) (hW_b i hi))
-      (hint.trans (one_add_le_exp_of_isHermitian hgsq))).trans_eq hgsq.cfc_log_exp
-  have hsum_le : ∑ i ∈ s, cfc Real.log (∫ ω, exp (W i ω) ∂μ) ≤ g • V :=
-    ((sum_le_sum hterm).trans_eq smul_sum.symm).trans (by
-      rw [Matrix.le_iff, ← smul_sub]
-      exact (Matrix.le_iff.mp hV_le).smul (div_nonneg (sq_nonneg θ) (by linarith)))
-  have hsum_s : (∑ i ∈ s, cfc Real.log (∫ ω, exp (W i ω) ∂μ)).IsSymm :=
-    isSymm_finsetSum_oneSided fun _ _ ↦
-      isHermitian_iff_isSymm.mp (isHermitian_iff_isSelfAdjoint.mpr (cfc_predicate _ _))
-  have hint_exp : Integrable (fun ω ↦ (exp (∑ i ∈ s, W i ω)).trace) μ :=
-    integrable_trace_exp_oneSided (aemeasurable_finsetSum_oneSided hW_m s)
-      (isSymm_sum_ae_oneSided s hW_s) (norm_sum_le_ae_oneSided s hW_b)
+  have hZ_herm (i : ι) (hi : i ∈ s) : ∀ᵐ ω ∂μ, (Z i ω).IsHermitian :=
+    (hZ_symm i hi).mono fun _ ↦ isHermitian_iff_isSymm.mpr
+  have hZ_int (i : ι) (hi : i ∈ s) : Integrable (Z i) μ :=
+    Integrable.of_bound (hZ_meas i).aestronglyMeasurable B (hZ_bdd i hi)
+  have hZ_sq_int (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ (Z i ω) ^ 2) μ :=
+    Integrable.of_bound ((hZ_meas i).pow_const 2).aestronglyMeasurable (B ^ 2)
+      ((hZ_bdd i hi).mono fun _ hω ↦
+        (norm_pow_le' _ (by omega)).trans (pow_le_pow_left₀ (norm_nonneg _) hω 2))
+  have hint_exp : Integrable (fun ω ↦ (exp (θ • ∑ i ∈ s, Z i ω)).trace) μ := by
+    simpa only [RCLike.re_to_real] using
+      PaperLib.Matrix.integrable_re_trace_exp_sum_of_le hZ_ind hZ_meas hZ_herm hZ_int hZ_sq_int
+        hZ_mean hb hZ_le hθ hθb
+  have hmgf : ∫ ω, (exp (θ • ∑ i ∈ s, Z i ω)).trace ∂μ ≤
+      (exp (g • ∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ)).trace := by
+    simpa only [RCLike.re_to_real] using
+      PaperLib.Matrix.integral_re_trace_exp_sum_le_re_trace_exp_of_le hZ_ind hZ_meas hZ_herm
+        hZ_int hZ_sq_int hZ_mean hb hZ_le hθ hθb
+  have hsum_s : (g • ∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ).IsSymm := by
+    refine (isSymm_finsetSum_oneSided fun i hi ↦ ?_).smul g
+    let T : Matrix d d ℝ →L[ℝ] Matrix d d ℝ := LinearMap.toContinuousLinearMap
+      { toFun := transpose, map_add' := transpose_add, map_smul' := transpose_smul }
+    change T (∫ ω, (Z i ω) ^ 2 ∂μ) = ∫ ω, (Z i ω) ^ 2 ∂μ
+    exact (T.integral_comp_comm (hZ_sq_int i hi)).symm.trans (integral_congr_ae
+      ((hZ_symm i hi).mono fun _ hω ↦ by
+        change (Z i _ ^ 2)ᵀ = Z i _ ^ 2; rw [sq, transpose_mul, hω.eq]))
+  have hsum_le : g • ∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ ≤ g • V := by
+    rw [Matrix.le_iff, ← smul_sub]
+    exact (Matrix.le_iff.mp hV_le).smul (div_nonneg (sq_nonneg θ) (by linarith))
   rw [show ∫ ω, (exp (θ • ∑ i ∈ s, Z i ω) - 1).trace ∂μ =
-      (∫ ω, (exp (∑ i ∈ s, W i ω)).trace ∂μ) - (1 : Matrix d d ℝ).trace by
-    simp_rw [show ∀ ω, (exp (θ • ∑ i ∈ s, Z i ω) - 1).trace =
-        (exp (∑ i ∈ s, W i ω)).trace - (1 : Matrix d d ℝ).trace from fun _ ↦ by
-      rw [smul_sum, trace_sub]]
+      (∫ ω, (exp (θ • ∑ i ∈ s, Z i ω)).trace ∂μ) - (1 : Matrix d d ℝ).trace by
+    simp_rw [trace_sub]
     rw [integral_sub hint_exp (integrable_const _), integral_const, probReal_univ, one_smul],
     trace_sub]
-  exact sub_le_sub_right (hmaster.trans (trace_exp_le_of_le_real hsum_s hsum_le)) _
+  exact sub_le_sub_right (hmgf.trans (trace_exp_le_of_le_real hsum_s hsum_le)) _
 
 /-- **One-sided intrinsic-dimension Matrix Bernstein inequality (independent sums)**:
 under an arbitrary norm bound `‖Z i ω‖ ≤ B` a.e. and a one-sided upper bound `Z i ω ≤ b • 1`
@@ -1046,7 +1337,7 @@ section Witnesses
 with `X 0 = -10 • 1` and `X i = 1` for `i ≠ 0`, we have `∑ X i = 0`, `∀ i, X i ≤ 1 • 1` (`b = 1`),
 yet `‖X 0‖ = 10 > 1`; the one-sided without-replacement bound at `s = 1`, `V = 10 • 1` holds with
 exact tail probability `10 / 11`. -/
-theorem oneSided_matrix_bernstein_witness_fin_two :
+private theorem oneSided_matrix_bernstein_witness_fin_two :
     let α := {s : Finset (Fin 11) // s ∈ (Finset.univ : Finset (Fin 11)).powersetCard 1}
     let μ : Measure α := (Fintype.card α : ℝ≥0∞)⁻¹ • Measure.count
     let X : Fin 11 → Matrix (Fin 2) (Fin 2) ℝ := fun i ↦ if i = 0 then (-10 : ℝ) • 1 else 1
@@ -1068,48 +1359,40 @@ theorem oneSided_matrix_bernstein_witness_fin_two :
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : Fin 11))]
     have hrest :
         ∑ i ∈ Finset.univ.erase (0 : Fin 11), X i = (10 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-      have hcongr : ∑ i ∈ Finset.univ.erase (0 : Fin 11), X i =
-          ∑ _i ∈ Finset.univ.erase (0 : Fin 11), (1 : Matrix (Fin 2) (Fin 2) ℝ) :=
-        Finset.sum_congr rfl fun i hi ↦ by simp [X, (Finset.mem_erase.mp hi).1]
-      rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+      rw [Finset.sum_congr (g := fun _ ↦ (1 : Matrix (Fin 2) (Fin 2) ℝ)) rfl
+          fun i hi ↦ by simp [X, (Finset.mem_erase.mp hi).1],
+        Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
         Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ]
       norm_num
     rw [hrest]; simp [X]
   have hX_le (i : Fin 11) : X i ≤ (1 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
     dsimp only [X]; split_ifs
-    · rw [Matrix.le_iff, ← sub_smul]
-      exact PosDef.one.posSemidef.smul (by norm_num)
+    · rw [Matrix.le_iff, ← sub_smul]; exact PosDef.one.posSemidef.smul (by norm_num)
     · rw [one_smul]
   have hnorm_one : ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ = 1 := by
     rw [← PosDef.one.posSemidef.lambdaMax_eq_norm, lambdaMax_one]
-  have hnorm0 : ‖X 0‖ = 10 := by
-    simp [X, norm_smul, hnorm_one]
+  have hnorm0 : ‖X 0‖ = 10 := by simp [X, norm_smul, hnorm_one]
   have hV_psd : V.PosSemidef := PosDef.one.posSemidef.smul (by norm_num)
   have hV_le : ((1 : ℕ) / (11 : ℕ) : ℝ) • ∑ i : Fin 11, (X i) ^ 2 ≤ V := by
     have hsum_sq : ∑ i : Fin 11, (X i) ^ 2 = (110 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : Fin 11))]
       have hrest : ∑ i ∈ Finset.univ.erase (0 : Fin 11), (X i) ^ 2 =
           (10 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-        have hcongr : ∑ i ∈ Finset.univ.erase (0 : Fin 11), (X i) ^ 2 =
-            ∑ _i ∈ Finset.univ.erase (0 : Fin 11), (1 : Matrix (Fin 2) (Fin 2) ℝ) :=
-          Finset.sum_congr rfl fun i hi ↦ by simp [X, (Finset.mem_erase.mp hi).1]
-        rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
+        rw [Finset.sum_congr (g := fun _ ↦ (1 : Matrix (Fin 2) (Fin 2) ℝ)) rfl
+            fun i hi ↦ by simp [X, (Finset.mem_erase.mp hi).1],
+          Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
           Finset.card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ]
         norm_num
-      rw [hrest]
-      simp only [X, ↓reduceIte, sq, smul_mul_smul_comm, mul_one, ← add_smul]
-      norm_num
+      rw [hrest]; simp only [X, ↓reduceIte, sq, smul_mul_smul_comm, mul_one, ← add_smul]; norm_num
     rw [hsum_sq, smul_smul]; norm_num [V]
   have hcard_α : Fintype.card α = 11 := by
-    rw [Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-    decide
+    rw [Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]; decide
   let a₀ : α := ⟨{0}, by simp [Finset.mem_powersetCard]⟩
   have hprob : μ.real {a : α | (1 : ℝ) ≤ (∑ i ∈ a.val, X i).lambdaMax} = 10 / 11 := by
     have hset : {a : α | (1 : ℝ) ≤ (∑ i ∈ a.val, X i).lambdaMax} =
         ((Finset.univ.erase a₀ : Finset α) : Set α) := by
       ext a
-      have ha_card : #a.val = 1 := (Finset.mem_powersetCard.mp a.prop).2
-      obtain ⟨k, hk⟩ := Finset.card_eq_one.mp ha_card
+      obtain ⟨k, hk⟩ := Finset.card_eq_one.mp (Finset.mem_powersetCard.mp a.prop).2
       simp only [mem_ofPred_eq, Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true, hk,
         Finset.sum_singleton]
       by_cases hk0 : k = 0
@@ -1117,17 +1400,15 @@ theorem oneSided_matrix_bernstein_witness_fin_two :
         have ha_eq : a = a₀ := Subtype.ext hk
         have hlam0 : (X 0).lambdaMax ≤ -10 :=
           ((hX_symm 0).lambdaMax_le_iff_le_smul_one (-10)).mpr (by simp [X])
-        refine ⟨fun h ↦ by linarith, fun h ↦ absurd ha_eq h⟩
-      · have ha_ne : a ≠ a₀ := fun h ↦ hk0 (by
-          have := congrArg Subtype.val h
-          rw [hk] at this
-          exact Finset.singleton_injective this)
+        exact ⟨fun h ↦ by linarith, fun h ↦ absurd ha_eq h⟩
+      · have ha_ne : a ≠ a₀ := fun h ↦
+          hk0 (Finset.singleton_injective (hk ▸ congrArg Subtype.val h))
         simp only [X, hk0, ↓reduceIte, lambdaMax_one, le_refl]
         exact ⟨fun _ ↦ ha_ne, fun _ ↦ trivial⟩
     rw [hset]
-    have hmeas := hS.measureReal_preimage_finset (Finset.univ.erase a₀)
     simpa only [preimage_id_eq, id_eq, Finset.card_erase_of_mem (Finset.mem_univ a₀),
-      Finset.card_univ, hcard_α, Nat.reduceSub, Nat.cast_ofNat] using hmeas
+      Finset.card_univ, hcard_α, Nat.reduceSub, Nat.cast_ofNat] using
+      hS.measureReal_preimage_finset (Finset.univ.erase a₀)
   exact ⟨hS, hX_le, hnorm0, hprob,
     probReal_lambdaMax_sum_powersetCard_ge_le_of_le (by decide : 1 ≤ 11) hS zero_le_one
       X hX_symm hX_sum hX_le hV_psd hV_le zero_le_one (Or.inl zero_lt_one)⟩
@@ -1135,7 +1416,7 @@ theorem oneSided_matrix_bernstein_witness_fin_two :
 /-- Positive `Fin 2` empirical covariance shrinkage witness (`n = 2`, `m = 1`, `v = ![e₀, e₁]`,
 `κ = 1`, `γ = 1 / 2`, `δ = 1 / 2`): verifies all hypotheses of
 `probReal_empiricalCov_nystrom_shrinkage_le` and concludes the `≤ 1 / 2` bound. -/
-theorem empiricalCov_nystrom_shrinkage_witness_fin_two :
+private theorem empiricalCov_nystrom_shrinkage_witness_fin_two :
     let α := {s : Finset (Fin 2) // s ∈ (Finset.univ : Finset (Fin 2)).powersetCard 1}
     let μ : Measure α := (Fintype.card α : ℝ≥0∞)⁻¹ • Measure.count
     let v : Fin 2 → Fin 2 → ℝ := fun i j ↦ if i = j then 1 else 0
@@ -1151,19 +1432,16 @@ theorem empiricalCov_nystrom_shrinkage_witness_fin_two :
       μ.real {a : α | β ≤ (CγInvSqrt * (C - C_m a) * CγInvSqrt).lambdaMax} ≤ 1 / 2 := by
   intro α μ v C CγInvSqrt C_m w β
   have hsum : ∑ i : Fin 2, vecMulVec (v i) (v i) = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext j k
-    rw [Matrix.sum_apply, Fin.sum_univ_two]
+    ext j k; rw [Matrix.sum_apply, Fin.sum_univ_two]
     fin_cases j <;> fin_cases k <;> simp [v, vecMulVec_apply]
-  have hC : C = (1 / 2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    simp only [C, hsum, one_div]
+  have hC : C = (1 / 2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by simp only [C, hsum, one_div]
   have hnorm_one : ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ = 1 := by
     rw [← PosDef.one.posSemidef.lambdaMax_eq_norm, lambdaMax_one]
   have hnormC : ‖C‖ = 1 / 2 := by
     rw [hC, norm_smul, Real.norm_of_nonneg (by norm_num), hnorm_one, mul_one]
   have hv (i : Fin 2) : ‖WithLp.toLp 2 (v i)‖ ≤ 1 := by
     have hsq : ‖WithLp.toLp 2 (v i)‖ ^ 2 = 1 := by
-      rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-      fin_cases i <;> norm_num [v]
+      rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]; fin_cases i <;> norm_num [v]
     nlinarith [norm_nonneg (WithLp.toLp 2 (v i))]
   have hS : IsUniformFintype (id : α → α) μ :=
     isUniformFintype_iff.mpr ⟨fun a ↦ measurableSet_singleton a, fun a ↦ by simp [μ]⟩
@@ -1187,8 +1465,7 @@ theorem not_exp_smul_le_one_add_add_sq_of_gt_fin_two :
   intro b θ x A
   have he : (5 / 2 : ℝ) < Real.exp 1 := by
     have h4 := Real.sum_le_exp_of_nonneg (zero_le_one : (0 : ℝ) ≤ 1) 4
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at h4
-    linarith
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at h4; linarith
   have hsc : ¬ (Real.exp (θ * x) ≤ 1 + θ * x + (θ ^ 2 / (2 * (1 - θ * b / 3))) * x ^ 2) := by
     simp only [b, θ, x]; norm_num; linarith
   have hmat : ¬ (exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • A ^ 2) := by
@@ -1196,33 +1473,16 @@ theorem not_exp_smul_le_one_add_add_sq_of_gt_fin_two :
     have hH1 : (1 : Matrix (Fin 2) (Fin 2) ℝ).IsHermitian := isHermitian_one
     have hexp1 :
         exp (1 : Matrix (Fin 2) (Fin 2) ℝ) = Real.exp 1 • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-      rw [← cfc_real_exp_eq_exp_oneSided hH1,
-        cfc_congr (g := fun _ : ℝ ↦ Real.exp 1) (fun t ht ↦ by
-          rw [hH1.spectrum_real_eq_range_eigenvalues] at ht
-          obtain ⟨i, rfl⟩ := ht
-          have h1 : hH1.eigenvalues i = 1 := by
-            have hv := hH1.mulVec_eigenvectorBasis i
-            have hne : WithLp.ofLp (hH1.eigenvectorBasis i) ≠ 0 := by
-              intro hz
-              have hn := hH1.eigenvectorBasis.norm_eq_one i
-              have : hH1.eigenvectorBasis i = 0 := by ext k; exact congrFun hz k
-              rw [this, norm_zero] at hn; norm_num at hn
-            simp only [one_mulVec] at hv
-            by_contra hne1
-            have : (1 - hH1.eigenvalues i) • WithLp.ofLp (hH1.eigenvectorBasis i) = 0 := by
-              rw [sub_smul, one_smul, sub_eq_zero]; exact hv
-            exact hne ((smul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr (Ne.symm hne1)))
-          rw [h1]),
-        cfc_const (Real.exp 1) (1 : Matrix (Fin 2) (Fin 2) ℝ) hH1.isSelfAdjoint,
-        Algebra.algebraMap_eq_smul_one]
+      let _ : NormedAlgebra ℝ (Matrix (Fin 2) (Fin 2) ℝ) := Matrix.l2OpNormedAlgebraReal
+      rw [← CFC.real_exp_eq_normedSpace_exp hH1.isSelfAdjoint]
+      nth_rw 1 [← map_one (algebraMap ℝ (Matrix (Fin 2) (Fin 2) ℝ))]
+      rw [cfc_algebraMap (f := Real.exp) (1 : ℝ), Algebra.algebraMap_eq_smul_one]
     simp only [b, θ, A, one_smul, one_pow, mul_zero, zero_div, sub_zero, mul_one, hexp1] at hle
     have hq := (Matrix.le_iff.mp hle).re_dotProduct_nonneg (![1, 0] : Fin 2 → ℝ)
     simp only [RCLike.re_to_real, star_trivial, sub_mulVec, add_mulVec, smul_mulVec, one_mulVec,
       dotProduct_sub, dotProduct_add, dotProduct_smul, smul_eq_mul] at hq
-    have hdot : (![1, 0] : Fin 2 → ℝ) ⬝ᵥ ![1, 0] = 1 := by
-      simp [dotProduct, Fin.sum_univ_two]
-    rw [hdot] at hq
-    linarith
+    have hdot : (![1, 0] : Fin 2 → ℝ) ⬝ᵥ ![1, 0] = 1 := by simp [dotProduct, Fin.sum_univ_two]
+    rw [hdot] at hq; linarith
   exact ⟨le_rfl, zero_le_one, by norm_num [b, θ], isSymm_one, hsc, hmat⟩
 
 end Witnesses

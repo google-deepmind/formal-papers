@@ -6,7 +6,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 
-import PaperLib.Analysis.CompletelyMonotone.BergDuran
 import PaperLib.Analysis.LaplaceTransform.MuntzUniqueness
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Group.LIntegral
@@ -14,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Explicit Meerschaert–Scheffler Inverse Subordinator Transition Density
@@ -59,6 +59,12 @@ subordinator semigroup `TauCeti.subordinatorMeasure f`.
   the spatial cumulative integral $\int_0^x w_{\eta_u^f}(t)\,\mathrm{d}u$ and almost-everywhere
   equality with the subordinator tail probability $\eta_x^f([t, \infty))$ via Lerch Laplace
   uniqueness.
+
+## References
+
+* Luca Angelani, Alessandro De Gregorio, Roberto Garra, *Generalized time-fractional
+  kinetic-type equations with multiple parameters*, arXiv:2410.10608 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -173,10 +179,12 @@ theorem measurable_inverseSubordinatorKernelENN_subordinatorMeasure (μ : Measur
     {f : ℝ → ℝ} (hf : TauCeti.IsBernsteinFunction f) :
     Measurable fun p : ℝ × ℝ ↦
       inverseSubordinatorKernelENN μ (TauCeti.subordinatorMeasure f p.1.toNNReal) p.2 := by
+  have hmeas_sub : Measurable (TauCeti.subordinatorMeasure f) :=
+    measurable_measure_of_measurable_integral_boundedContinuousFunction fun g ↦
+      (hf.continuous_integral_subordinatorMeasure g.continuous ⟨‖g‖, g.norm_coe_le_norm⟩).measurable
   let κ : Kernel (ℝ × ℝ) ℝ≥0 :=
     ⟨fun p ↦ TauCeti.subordinatorMeasure f p.1.toNNReal,
-      (HarmonicMoment.measurable_subordinatorMeasure hf).comp
-        (continuous_real_toNNReal.measurable.comp measurable_fst)⟩
+      hmeas_sub.comp (continuous_real_toNNReal.measurable.comp measurable_fst)⟩
   have hκ_fin : IsFiniteKernel κ := by
     refine ⟨1, ENNReal.one_lt_top, fun p ↦ ?_⟩
     change TauCeti.subordinatorMeasure f p.1.toNNReal Set.univ ≤ 1
@@ -423,7 +431,7 @@ theorem lintegral_exp_neg_mul_inverseSubordinatorKernelENN {μ : Measure ℝ≥0
         rw [lintegral_const_mul]
         exact ENNReal.measurable_ofReal.comp
           (Real.continuous_exp.measurable.comp
-            (measurable_const.mul measurable_subtype_coe).neg)
+            (measurable_const.mul measurable_coe_nnreal_real).neg)
     _ = ENNReal.ofReal (f s / s) * ENNReal.ofReal (Real.exp (-((x : ℝ) * f s))) := by
         rw [hlap_lin]
     _ = ENNReal.ofReal ((f s / s) * Real.exp (-((x : ℝ) * f s))) := by
@@ -677,7 +685,7 @@ private lemma integrableOn_and_laplace_subordinatorMeasure_tail {μ : Measure �
   let ν : Measure ℝ := volume.restrict (Ioi (0 : ℝ))
   let F : ℝ → ℝ≥0 → ℝ := fun t u ↦ if t ≤ (u : ℝ) then Real.exp (-s * t) else 0
   have hS : MeasurableSet {p : ℝ × ℝ≥0 | p.1 ≤ (p.2 : ℝ)} :=
-    measurableSet_le measurable_fst (measurable_subtype_coe.comp measurable_snd)
+    measurableSet_le measurable_fst (measurable_coe_nnreal_real.comp measurable_snd)
   have hF_meas : Measurable (Function.uncurry F) :=
     Measurable.ite hS (Real.continuous_exp.measurable.comp (measurable_const.mul measurable_fst))
       measurable_const
@@ -695,7 +703,7 @@ private lemma integrableOn_and_laplace_subordinatorMeasure_tail {μ : Measure �
   have hrow : ∀ t : ℝ, (∫ u : ℝ≥0, F t u ∂η) =
       Real.exp (-s * t) * η.real {u : ℝ≥0 | t ≤ (u : ℝ)} := fun t ↦ by
     have hset : MeasurableSet {u : ℝ≥0 | t ≤ (u : ℝ)} :=
-      measurableSet_le measurable_const measurable_subtype_coe
+      measurableSet_le measurable_const measurable_coe_nnreal_real
     have hcongr : (fun u : ℝ≥0 ↦ F t u) =
         {u : ℝ≥0 | t ≤ (u : ℝ)}.indicator (fun _ ↦ Real.exp (-s * t)) := by
       ext u; simp [F, indicator]

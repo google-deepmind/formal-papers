@@ -37,6 +37,11 @@ jumps), and the causal signed-measure convolution algebra.
 - `MeasureTheory.exists_signedConvFun_jump_and_ibp_witness`,
   `MeasureTheory.exists_not_continuousOn_signedConvFun_of_atom`:
   nontrivial positive and negative jump/continuity witnesses.
+
+## References
+
+* Mingrui Wang, Prakash Chakraborty, *Volterra-Skorokhod Reflection and Fluid Limits of Loss
+  Queues*, arXiv:2610.22607 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,9 +148,9 @@ private lemma integrableOn_sub_of_bdd {K : ℝ → ℝ} {T C : ℝ}
     {t : ℝ} (ht : t ∈ Icc 0 T) :
     IntegrableOn (fun s ↦ K (t - s)) (Ioc 0 t) ν := by
   let subMap : Ioc (0 : ℝ) t → Icc (0 : ℝ) T :=
-    fun s ↦ ⟨t - s.1, sub_nonneg.mpr s.2.2, (sub_le_self t s.2.1.le).trans ht.2⟩
+    fun s ↦ ⟨t - s.val, sub_nonneg.mpr s.property.2, (sub_le_self t s.property.1.le).trans ht.2⟩
   have hsub_meas : Measurable subMap :=
-    Measurable.subtype_mk (measurable_const.sub measurable_subtype_coe)
+    Measurable.subtype_mk (measurable_const.sub measurable_subtypeVal)
   let g : ℝ → ℝ := fun s ↦
     if hs : s ∈ Ioc 0 t then (Icc 0 T).domRestrict K (subMap ⟨s, hs⟩) else 0
   have hg_meas : Measurable g :=
@@ -382,9 +387,9 @@ private lemma measurable_domRestrict_of_isCadlag {K : ℝ → ℝ} {T : ℝ} (hT
         (by simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
         hle hup
     · rw [mem_Ici, le_div_iff₀ (by positivity)]; exact Int.le_ceil _
-  have heq : (Icc 0 T).domRestrict K = fun s : Icc 0 T ↦ Kc s.1 := by
-    ext s; exact (IccExtend_of_mem hT _ s.2).symm
-  rw [heq]; exact hKc_meas.comp measurable_subtype_coe
+  have heq : (Icc 0 T).domRestrict K = fun s : Icc 0 T ↦ Kc s.val := by
+    ext s; exact (IccExtend_of_mem hT _ s.property).symm
+  rw [heq]; exact hKc_meas.comp measurable_subtypeVal
 
 private lemma leftLim_eq_domRestrict {K : ℝ → ℝ} {T : ℝ}
     (hK : IsCadlag ((Icc 0 T).domRestrict K)) {u : ℝ} (hu : u ∈ Ioc 0 T) :
@@ -411,69 +416,72 @@ private lemma leftLim_eq_domRestrict {K : ℝ → ℝ} {T : ℝ}
 private lemma tendsto_signedConvFun_nhdsGT {K : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
     (hK : IsCadlag ((Icc 0 T).domRestrict K)) (μ : SignedMeasure ℝ) (t : Icc 0 T) :
     Tendsto ((Icc 0 T).domRestrict (signedConvFun K μ)) (𝓝[>] t) (𝓝 (signedConvFun K μ t)) := by
-  rcases eq_or_lt_of_le t.2.2 with htT | htT
+  rcases eq_or_lt_of_le t.property.2 with htT | htT
   · have hempty : Ioi t = (∅ : Set (Icc 0 T)) := by
       ext s; simp only [mem_Ioi, mem_empty_iff_false, iff_false, not_lt, ← Subtype.coe_le_coe]
-      exact s.2.2.trans htT.symm.le
+      exact s.property.2.trans htT.symm.le
     simp [nhdsWithin, hempty]
   · obtain ⟨C, hC0, hK_bdd⟩ := exists_abs_le_of_isCadlag_Icc hK
     have hK_meas := measurable_domRestrict_of_isCadlag hT hK
     have hlim_meas : ∀ (ν : Measure ℝ) [IsFiniteMeasure ν],
-        Tendsto (fun u : Icc 0 T ↦ ∫ s in Ioc 0 u.1, K (u.1 - s) ∂ν)
-          (𝓝[>] t) (𝓝 (∫ s in Ioc 0 t.1, K (t.1 - s) ∂ν)) := by
+        Tendsto (fun u : Icc 0 T ↦ ∫ s in Ioc 0 u.val, K (u.val - s) ∂ν)
+          (𝓝[>] t) (𝓝 (∫ s in Ioc 0 t.val, K (t.val - s) ∂ν)) := by
       intro ν _
       simp_rw [← integral_indicator measurableSet_Ioc]
       refine tendsto_integral_filter_of_norm_le_const
         (Eventually.of_forall fun u ↦
           (aestronglyMeasurable_indicator_iff measurableSet_Ioc).mpr
-            (integrableOn_sub_of_bdd hK_meas hK_bdd ν u.2).aestronglyMeasurable)
+            (integrableOn_sub_of_bdd hK_meas hK_bdd ν u.property).aestronglyMeasurable)
         ⟨C, Eventually.of_forall fun u ↦ ae_of_all _ fun s ↦ by
-          by_cases hs : s ∈ Ioc 0 u.1
+          by_cases hs : s ∈ Ioc 0 u.val
           · simpa [hs, Real.norm_eq_abs] using
-              hK_bdd (u.1 - s) ⟨sub_nonneg.mpr hs.2, (sub_le_self u.1 hs.1.le).trans u.2.2⟩
+              hK_bdd (u.val -
+                s) ⟨sub_nonneg.mpr hs.2, (sub_le_self u.val hs.1.le).trans u.property.2⟩
           · simp [hs, hC0]⟩
         (ae_of_all _ fun s ↦ ?_)
       by_cases hs0 : s ≤ 0
       · refine tendsto_const_nhds.congr' (Eventually.of_forall fun u ↦ ?_)
-        have h1 : s ∉ Ioc 0 t.1 := fun h ↦ hs0.not_gt h.1
-        have h2 : s ∉ Ioc 0 u.1 := fun h ↦ hs0.not_gt h.1
+        have h1 : s ∉ Ioc 0 t.val := fun h ↦ hs0.not_gt h.1
+        have h2 : s ∉ Ioc 0 u.val := fun h ↦ hs0.not_gt h.1
         simp [h1, h2]
       · push Not at hs0
-        by_cases hst : s ≤ t.1
-        · have hmem_t : s ∈ Ioc 0 t.1 := ⟨hs0, hst⟩
-          have hts : t.1 - s ∈ Icc 0 T := ⟨sub_nonneg.mpr hst, (sub_le_self t.1 hs0.le).trans t.2.2⟩
+        by_cases hst : s ≤ t.val
+        · have hmem_t : s ∈ Ioc 0 t.val := ⟨hs0, hst⟩
+          have hts : t.val - s ∈ Icc 0 T :=
+            ⟨sub_nonneg.mpr hst, (sub_le_self t.val hs0.le).trans t.property.2⟩
           simp only [indicator_of_mem hmem_t]
-          have hrc := hK.isRightContinuous ⟨t.1 - s, hts⟩
-          let φ : Icc (0 : ℝ) T → Icc (0 : ℝ) T := fun u ↦ projIcc 0 T hT (u.1 - s)
+          have hrc := hK.isRightContinuous ⟨t.val - s, hts⟩
+          let φ : Icc (0 : ℝ) T → Icc (0 : ℝ) T := fun u ↦ projIcc 0 T hT (u.val - s)
           have hφ_cont : Continuous φ :=
             (continuous_projIcc (a := 0) (b := T) (h := hT)).comp
-              (continuous_subtype_val.sub continuous_const)
-          have hsub : Tendsto φ (𝓝[>] t) (𝓝[>] ⟨t.1 - s, hts⟩) := by
+              (continuous_subtypeVal.sub continuous_const)
+          have hsub : Tendsto φ (𝓝[>] t) (𝓝[>] ⟨t.val - s, hts⟩) := by
             refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
             · have h1 := (hφ_cont.tendsto t).mono_left (nhdsWithin_le_nhds (s := Ioi t))
               simpa [φ, projIcc_of_mem hT hts] using h1
             · filter_upwards [self_mem_nhdsWithin] with u (htu : t < u)
-              have htu' : t.1 < u.1 := htu
-              have hus : u.1 - s ∈ Icc 0 T :=
-                ⟨sub_nonneg.mpr (hst.trans htu'.le), (sub_le_self u.1 hs0.le).trans u.2.2⟩
-              change ⟨t.1 - s, hts⟩ < projIcc 0 T hT (u.1 - s)
+              have htu' : t.val < u.val := htu
+              have hus : u.val - s ∈ Icc 0 T :=
+                ⟨sub_nonneg.mpr (hst.trans htu'.le), (sub_le_self u.val hs0.le).trans u.property.2⟩
+              change ⟨t.val - s, hts⟩ < projIcc 0 T hT (u.val - s)
               rw [projIcc_of_mem hT hus, ← Subtype.coe_lt_coe]
               linarith
           refine (hrc.tendsto.comp hsub).congr' ?_
           filter_upwards [self_mem_nhdsWithin] with u (htu : t < u)
-          have htu' : t.1 < u.1 := htu
-          have hsu : s ∈ Ioc 0 u.1 := ⟨hs0, hst.trans htu'.le⟩
-          change (Icc 0 T).domRestrict K (φ u) = (Ioc 0 u.1).indicator (fun r ↦ K (u.1 - r)) s
+          have htu' : t.val < u.val := htu
+          have hsu : s ∈ Ioc 0 u.val := ⟨hs0, hst.trans htu'.le⟩
+          change (Icc 0 T).domRestrict K (φ u) = (Ioc 0 u.val).indicator (fun r ↦ K (u.val - r)) s
           rw [indicator_of_mem hsu]; dsimp [φ]
-          rw [projIcc_of_mem hT ⟨sub_nonneg.mpr hsu.2, (sub_le_self u.1 hs0.le).trans u.2.2⟩]
+          rw [projIcc_of_mem hT ⟨sub_nonneg.mpr hsu.2,
+            (sub_le_self u.val hs0.le).trans u.property.2⟩]
         · push Not at hst
-          have hnot_t : s ∉ Ioc 0 t.1 := fun h ↦ hst.not_ge h.2
+          have hnot_t : s ∉ Ioc 0 t.val := fun h ↦ hst.not_ge h.2
           simp only [indicator_of_notMem hnot_t]
           refine tendsto_const_nhds.congr' ?_
-          have hopen : IsOpen {u : Icc 0 T | u.1 < s} :=
-            isOpen_lt continuous_subtype_val continuous_const
-          filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hst)] with u (hus : u.1 < s)
-          have hnot_u : s ∉ Ioc 0 u.1 := fun h ↦ hus.not_ge h.2
+          have hopen : IsOpen {u : Icc 0 T | u.val < s} :=
+            isOpen_lt continuous_subtypeVal continuous_const
+          filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hst)] with u (hus : u.val < s)
+          have hnot_u : s ∉ Ioc 0 u.val := fun h ↦ hus.not_ge h.2
           simp [indicator_of_notMem hnot_u]
     exact (hlim_meas μ.toJordanDecomposition.posPart).sub
       (hlim_meas μ.toJordanDecomposition.negPart)
@@ -548,16 +556,16 @@ theorem isCadlag_signedConvFun {K : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
     (hK : IsCadlag ((Icc 0 T).domRestrict K)) (μ : SignedMeasure ℝ) :
     IsCadlag ((Icc 0 T).domRestrict (signedConvFun K μ)) := by
   refine ⟨fun t ↦ tendsto_signedConvFun_nhdsGT hT hK μ t, fun t ↦ ?_⟩
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · have hempty : Iio t = (∅ : Set (Icc 0 T)) := by
       ext s; simp only [mem_Iio, mem_empty_iff_false, iff_false, not_lt, ← Subtype.coe_le_coe]
-      exact ht0.symm.le.trans s.2.1
+      exact ht0.symm.le.trans s.property.1
     exact ⟨0, by simp [nhdsWithin, hempty]⟩
-  · refine ⟨(∫ s in Ioo 0 t.1, Function.leftLim K (t.1 - s) ∂μ.toJordanDecomposition.posPart) -
-      ∫ s in Ioo 0 t.1, Function.leftLim K (t.1 - s) ∂μ.toJordanDecomposition.negPart, ?_⟩
-    have hcoe : Tendsto (Subtype.val : Icc 0 T → ℝ) (𝓝[<] t) (𝓝[<] t.1) :=
-      tendsto_nhdsWithin_iff.mpr ⟨continuous_subtype_val.continuousWithinAt, self_mem_nhdsWithin⟩
-    exact (tendsto_signedConvFun_nhdsLT hT hK μ ⟨ht0, t.2.2⟩).comp hcoe
+  · refine ⟨(∫ s in Ioo 0 t.val, Function.leftLim K (t.val - s) ∂μ.toJordanDecomposition.posPart) -
+      ∫ s in Ioo 0 t.val, Function.leftLim K (t.val - s) ∂μ.toJordanDecomposition.negPart, ?_⟩
+    have hcoe : Tendsto (Subtype.val : Icc 0 T → ℝ) (𝓝[<] t) (𝓝[<] t.val) :=
+      tendsto_nhdsWithin_iff.mpr ⟨continuous_subtypeVal.continuousWithinAt, self_mem_nhdsWithin⟩
+    exact (tendsto_signedConvFun_nhdsLT hT hK μ ⟨ht0, t.property.2⟩).comp hcoe
 
 private lemma integrableOn_leftLim_sub_of_isCadlag {K : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
     (hK : IsCadlag ((Icc 0 T).domRestrict K)) (ν : Measure ℝ) [IsFiniteMeasure ν]
@@ -660,19 +668,20 @@ theorem continuousOn_signedConvFun_of_atomless {K : ℝ → ℝ} {T : ℝ} (hT :
   intro t
   have hrc : ContinuousWithinAt ((Icc 0 T).domRestrict (signedConvFun K μ)) (Ici t) t :=
     continuousWithinAt_Ioi_iff_Ici.mp (hcad.isRightContinuous t)
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · have hIci : Ici t = (univ : Set (Icc 0 T)) := by
       ext s; simp only [mem_Ici, mem_univ, iff_true, ← Subtype.coe_le_coe]
-      exact ht0.symm.le.trans s.2.1
+      exact ht0.symm.le.trans s.property.1
     rwa [hIci, continuousWithinAt_univ] at hrc
-  · have hjump := signedConvFun_sub_leftLim_of_continuousOn hT hK μ ⟨ht0, t.2.2⟩
-    rw [hμ t.1 ⟨ht0, t.2.2⟩, mul_zero, sub_eq_zero] at hjump
-    have hcoe : Tendsto (Subtype.val : Icc 0 T → ℝ) (𝓝[<] t) (𝓝[<] t.1) :=
-      tendsto_nhdsWithin_iff.mpr ⟨continuous_subtype_val.continuousWithinAt, self_mem_nhdsWithin⟩
-    have : (𝓝[<] t.1).NeBot := nhdsWithin_Iio_neBot le_rfl
-    have hlt_real : Tendsto (signedConvFun K μ) (𝓝[<] t.1) (𝓝 (signedConvFun K μ t.1)) := by
+  · have hjump := signedConvFun_sub_leftLim_of_continuousOn hT hK μ ⟨ht0, t.property.2⟩
+    rw [hμ t.val ⟨ht0, t.property.2⟩, mul_zero, sub_eq_zero] at hjump
+    have hcoe : Tendsto (Subtype.val : Icc 0 T → ℝ) (𝓝[<] t) (𝓝[<] t.val) :=
+      tendsto_nhdsWithin_iff.mpr ⟨continuous_subtypeVal.continuousWithinAt, self_mem_nhdsWithin⟩
+    have : (𝓝[<] t.val).NeBot := nhdsWithin_Iio_neBot le_rfl
+    have hlt_real : Tendsto (signedConvFun K μ) (𝓝[<] t.val) (𝓝 (signedConvFun K μ t.val)) := by
       rw [hjump]
-      exact tendsto_leftLim_of_tendsto ⟨_, tendsto_signedConvFun_nhdsLT hT hK_cad μ ⟨ht0, t.2.2⟩⟩
+      exact tendsto_leftLim_of_tendsto ⟨_, tendsto_signedConvFun_nhdsLT hT hK_cad μ ⟨ht0,
+        t.property.2⟩⟩
     have hlc : ContinuousWithinAt ((Icc 0 T).domRestrict (signedConvFun K μ)) (Iic t) t := by
       rw [← Iio_union_right, continuousWithinAt_union]
       exact ⟨hlt_real.comp hcoe, continuousWithinAt_singleton⟩
@@ -1107,11 +1116,13 @@ theorem restrict_Ioc_signedConvMeasure {μ ν : SignedMeasure ℝ} {T : ℝ}
     · simp [Ioc_eq_empty (not_lt.mpr hT0)]
     · have hconv0 : (signedConvMeasure α β).totalVariation (Ioc 0 T) = 0 := by
         refine le_antisymm ((totalVariation_signedConvMeasure_le α β (Ioc 0 T)).trans ?_) bot_le
-        rw [← lintegral_indicator_one measurableSet_Ioc, Measure.lintegral_conv (by measurability)]
+        rw [← lintegral_indicator_one measurableSet_Ioc,
+          Measure.lintegral_conv (measurable_one.indicator measurableSet_Ioc)]
         have h0 : ∀ᵐ x ∂α.totalVariation,
             ∫⁻ y, (Ioc 0 T).indicator (1 : ℝ → ℝ≥0∞) (x + y) ∂β.totalVariation = 0 := by
           refine (ae_gt_of_measure_Iic_zero (totalVariation_Iic_eq_zero_of_restrict_Ioi hα)).mono
-            fun x hx ↦ (lintegral_eq_zero_iff (by measurability)).mpr ?_
+            fun x hx ↦ (lintegral_eq_zero_iff
+              ((measurable_one.indicator measurableSet_Ioc).comp (measurable_const_add x))).mpr ?_
           exact (ae_gt_of_measure_Iic_zero (totalVariation_Iic_eq_zero_of_restrict_Ioi hβ)).mono
             fun y hy ↦ indicator_of_notMem (fun (hxy : x + y ∈ Ioc 0 T) ↦
               (by linarith [hxy.2] : ¬ x + y ≤ T) hxy.2) _
@@ -1270,23 +1281,24 @@ theorem exists_signedConvFun_jump_and_ibp_witness :
         rw [indicator_of_notMem hx]] <;> norm_num
   have hK_cad : IsCadlag ((Icc (0 : ℝ) 1).domRestrict K) := by
     refine ⟨fun t ↦ tendsto_const_nhds.congr' ?_, fun t ↦ ?_⟩
-    · by_cases ht : (1 : ℝ) / 2 ≤ t.1
+    · by_cases ht : (1 : ℝ) / 2 ≤ t.val
       · filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
-        change K t.1 = K s.1; dsimp [K]; rw [indicator_of_mem ht, indicator_of_mem (ht.trans hs.le)]
+        change K t.val =
+          K s.val; dsimp [K]; rw [indicator_of_mem ht, indicator_of_mem (ht.trans hs.le)]
       · filter_upwards [nhdsWithin_le_nhds
-            ((isOpen_lt continuous_subtype_val continuous_const).mem_nhds (lt_of_not_ge ht))]
-          with s (hs : s.1 < 1 / 2)
-        change K t.1 = K s.1; dsimp [K]
+            ((isOpen_lt continuous_subtypeVal continuous_const).mem_nhds (lt_of_not_ge ht))]
+          with s (hs : s.val < 1 / 2)
+        change K t.val = K s.val; dsimp [K]
         rw [indicator_of_notMem ht, indicator_of_notMem (not_le.mpr hs)]
-    · by_cases ht : t.1 ≤ 1 / 2
+    · by_cases ht : t.val ≤ 1 / 2
       · refine ⟨1, tendsto_const_nhds.congr' ?_⟩; filter_upwards [self_mem_nhdsWithin] with s hs
-        change 1 = K s.1; dsimp [K]
+        change 1 = K s.val; dsimp [K]
         rw [indicator_of_notMem (not_le.mpr (lt_of_lt_of_le (Subtype.coe_lt_coe.mpr hs) ht))]
         norm_num
       · refine ⟨2, tendsto_const_nhds.congr' ?_⟩; filter_upwards [nhdsWithin_le_nhds
-            ((isOpen_lt continuous_const continuous_subtype_val).mem_nhds (lt_of_not_ge ht))]
-          with s (hs : 1 / 2 < s.1)
-        change 2 = K s.1; dsimp [K]; rw [indicator_of_mem hs.le]; norm_num
+            ((isOpen_lt continuous_const continuous_subtypeVal).mem_nhds (lt_of_not_ge ht))]
+          with s (hs : 1 / 2 < s.val)
+        change 2 = K s.val; dsimp [K]; rw [indicator_of_mem hs.le]; norm_num
   refine ⟨K, K, 1, zero_le_one, hK_bv, hK_bv, hK_cad, hK_cad, ?_,
     signedConvFun_vectorMeasureIcc_sub_eq zero_le_one hK_cad hK_bv hK_cad hK_bv
       (by norm_num : (1 : ℝ) ∈ Icc 0 1), by

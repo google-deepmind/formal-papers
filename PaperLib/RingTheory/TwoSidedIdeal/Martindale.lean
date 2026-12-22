@@ -43,6 +43,11 @@ the prime-ring corollary and concrete matrix and real-algebra witnesses, buildin
 * `Ring.isPrimeRing_matrix_rat`, `Ring.map_add_of_bijective_mul_matrix_rat`,
   `Ring.isPrimeRing_real`, `Ring.not_map_add_cube_real`,
   `Ring.not_isPrimeRing_prod_real`, `Ring.not_map_add_cube_prod_real`.
+
+## References
+
+* Yongqi Fan, Xiaofei Qi, Jinchuan Hou, *Algebraic Maximal Numerical Range and its preservers of
+  Triple Products on $C^*$-Algebras*, arXiv:2607.12623 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

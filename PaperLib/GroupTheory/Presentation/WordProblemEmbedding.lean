@@ -82,6 +82,11 @@ and word-problem-preserving embeddings of countably presented groups into finite
 * `PresentedGroup.ouldHoucine_exists_finitelyPresented_embedding_preserving_center`,
   `PresentedGroup.clapham_exists_finitelyPresented_embedding_of_finite`,
   `PresentedGroup.exists_finitelyPresented_embedding_preserving_center_iff`.
+
+## References
+
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

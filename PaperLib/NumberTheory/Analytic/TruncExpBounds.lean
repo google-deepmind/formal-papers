@@ -50,6 +50,8 @@ positivity along the real axis, and quantitative complex Taylor-tail remainder b
 * [E. T. Whittaker and G. N. Watson, *A course of modern analysis*][WW21] (2021), Cambridge
   University Press, Ch. II and Appendix, doi:10.1017/9781009004091, ISBN 978-1-316-51893-9, Zbl
   1468.30001.
+* Peng Gao, *Lower bounds for negative moments of Dirichlet $L$-functions to a fixed modulus*,
+  arXiv:2412.02080 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

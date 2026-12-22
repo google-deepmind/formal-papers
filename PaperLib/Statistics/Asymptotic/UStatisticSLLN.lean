@@ -49,6 +49,9 @@ proved under standard Lean axioms.
   Zbl 0771.62001.
 - V. S. Koroljuk and Yu. V. Borovskich, *Theory of U-Statistics*, Springer (1994),
   doi:10.1007/978-94-017-3515-5.
+* Guillaume Staerman, Pavlo Mozharovskyi, Stephan Clémençon, *The Area of the Convex Hull of
+  Sampled Curves: a Robust Functional Statistical Depth Measure*, arXiv:1910.04085 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

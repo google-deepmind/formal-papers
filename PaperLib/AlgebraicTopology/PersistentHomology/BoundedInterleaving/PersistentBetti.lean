@@ -24,6 +24,11 @@ with exact evaluation on `vertexThresholdDiagram`.
   `PreAbstractSimplicialComplex.persistentSimplicialBetti`: degree-`k` persistent simplicial
   homology groups and persistent Betti numbers over `ZMod 2`, unconditional monotonicity on
   finite-face precomplexes, and exact evaluation on `vertexThresholdDiagram`.
+
+## References
+
+* Shiquan Ren, *Differential calculus for free algebra and constrained homology*,
+  arXiv:2309.06063 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

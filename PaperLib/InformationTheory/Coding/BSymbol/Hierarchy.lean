@@ -55,6 +55,11 @@ built on `TauCeti.bSymbolWeight`, `TauCeti.bSymbolMinDist`, `TauCeti.bSymbolWeig
 * `InformationTheory.bSymbolMinDist_singleParityCheckCode_zmod_two_fin_three`,
   `InformationTheory.not_bSymbolMinDist_eq_card_noncyclic_zmod_two_fin_four`,
   `InformationTheory.sum_hammingNorm_span_leftCyclicShift_dependent_ne`.
+
+## References
+
+* Hongwei Zhu, Minjia Shi, *The b-symbol weight hierarchy of the Kasami codes*, arXiv:2112.04019
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -372,7 +377,7 @@ theorem linearIndependent_leftCyclicShiftPow_of_notMem_bSymbolSupport
     · have hjle : j ≤ m := Finset.le_max' s j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, haj⟩)
       have hjne : j ≠ m := (Finset.mem_erase.mp hj).1
       have hjlt : (j : ℕ) < (m : ℕ) := lt_of_le_of_ne hjle (fun h ↦ hjne (Fin.ext h))
-      refine Submodule.smul_mem W _ (Submodule.subset_span ⟨⟨j.1, hjlt⟩, rfl⟩)
+      refine Submodule.smul_mem W _ (Submodule.subset_span ⟨⟨j.val, hjlt⟩, rfl⟩)
   have hshift : ∀ t : ℕ, ((cyclicShiftEquiv F n).symm ^ t) c ∈ W := by
     intro t
     induction t with
@@ -385,8 +390,8 @@ theorem linearIndependent_leftCyclicShiftPow_of_notMem_bSymbolSupport
         (fun r x _ hx ↦ by rw [map_smul]; exact W.smul_mem r hx) ih
       obtain ⟨j, rfl⟩ := hy
       rw [← mul_apply_eq_comp, ← pow_succ']
-      rcases Nat.lt_or_eq_of_le (Nat.add_one_le_of_lt j.2) with hlt | heq
-      · exact Submodule.subset_span ⟨⟨j.1 + 1, hlt⟩, rfl⟩
+      rcases Nat.lt_or_eq_of_le (Nat.add_one_le_of_lt j.isLt) with hlt | heq
+      · exact Submodule.subset_span ⟨⟨j.val + 1, hlt⟩, rfl⟩
       · rw [heq]
         exact hm_mem
   have hW_ker : W ≤ LinearMap.ker (LinearMap.proj k) := by
@@ -394,7 +399,7 @@ theorem linearIndependent_leftCyclicShiftPow_of_notMem_bSymbolSupport
     rintro _ ⟨j, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.proj_apply]
     by_contra hjne
-    exact hk (mem_bSymbolSupport_iff_leftCyclicShift.mpr ⟨⟨j.1, lt_trans j.2 m.2⟩, hjne⟩)
+    exact hk (mem_bSymbolSupport_iff_leftCyclicShift.mpr ⟨⟨j.val, lt_trans j.isLt m.isLt⟩, hjne⟩)
   have hczero : c = 0 := by
     funext i
     let t : ℕ := ((i : ℕ) + (n - (k : ℕ))) % n
@@ -402,7 +407,7 @@ theorem linearIndependent_leftCyclicShiftPow_of_notMem_bSymbolSupport
       rw [cyclicShiftPerm_pow_apply_val]
       change ((k : ℕ) + (((i : ℕ) + (n - (k : ℕ))) % n)) % n = (i : ℕ)
       rw [Nat.add_mod_mod, show (k : ℕ) + ((i : ℕ) + (n - (k : ℕ))) = (i : ℕ) + n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt i.2])
+        Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt])
     have hval := hW_ker (hshift t)
     rw [LinearMap.mem_ker, LinearMap.proj_apply, leftCyclicShift_pow_apply, htk] at hval
     exact hval
@@ -479,7 +484,7 @@ theorem generalizedHammingWeight_finrank_of_isCyclicCode
     rw [cyclicShiftPerm_pow_apply_val]
     change ((i : ℕ) + (((i₀ : ℕ) + (n - (i : ℕ))) % n)) % n = (i₀ : ℕ)
     rw [Nat.add_mod_mod, show (i : ℕ) + ((i₀ : ℕ) + (n - (i : ℕ))) = (i₀ : ℕ) + n by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i₀.2])
+      Nat.add_mod_right, Nat.mod_eq_of_lt i₀.isLt])
   refine ⟨((cyclicShiftEquiv F n).symm ^ t) x,
     leftCyclicShift_pow_mem_of_isCyclicCode hC hxC t, ?_⟩
   rwa [leftCyclicShift_pow_apply, hti]

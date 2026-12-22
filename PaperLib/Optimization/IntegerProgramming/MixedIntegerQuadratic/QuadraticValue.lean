@@ -39,6 +39,11 @@ Bank–Hansel global attainment under rational `Q` and `A`).
 - `PaperLib.Optimization.not_continuousOn_mixedIntQuadVal_diagonal_sameCost_fin_two`,
   `PaperLib.Optimization.exists_projSupersetDom_separation_fin_two`: sharpness counterexample for
   same-cost $\Gamma^*$ invariance and `[Nontrivial]` separation witnesses on `Fin 2`.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ private lemma exists_nat_mul_int_approx_on_finset {α : Type*} (s : Finset α) (
   classical
   have hN_real : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   let cell : Fin (N ^ s.card + 1) → ({a // a ∈ s} → Fin N) := fun m a ↦
-    let v : ℝ := (N : ℝ) * Int.fract (((m.1 * K : ℕ) : ℝ) * w a.1)
+    let v : ℝ := (N : ℝ) * Int.fract (((m.val * K : ℕ) : ℝ) * w a.val)
     have hfl_lt : ⌊v⌋ < (N : ℤ) := Int.floor_lt.mpr (by
       exact_mod_cast (mul_lt_mul_of_pos_left (Int.fract_lt_one _) hN_real).trans_eq (mul_one _))
     ⟨⌊v⌋.toNat, by omega⟩
@@ -135,34 +140,34 @@ private lemma exists_nat_mul_int_approx_on_finset {α : Type*} (s : Finset α) (
     simp only [Fintype.card_pi, Fintype.card_fin, Finset.prod_const, Finset.card_univ,
       Fintype.card_coe]; exact Nat.lt_succ_self _
   obtain ⟨m₁, m₂, hne, hcell_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt cell hcard_lt
-  obtain ⟨i, j, hij, heq⟩ : ∃ i j : Fin (N ^ s.card + 1), i.1 < j.1 ∧ cell i = cell j := by
+  obtain ⟨i, j, hij, heq⟩ : ∃ i j : Fin (N ^ s.card + 1), i.val < j.val ∧ cell i = cell j := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · exact ⟨m₁, m₂, hlt, hcell_eq⟩
     · exact ⟨m₂, m₁, hgt, hcell_eq.symm⟩
-  let q : ℕ := (j.1 - i.1) * K
-  let z : α → ℤ := fun a ↦ ⌊((j.1 * K : ℕ) : ℝ) * w a⌋ - ⌊((i.1 * K : ℕ) : ℝ) * w a⌋
+  let q : ℕ := (j.val - i.val) * K
+  let z : α → ℤ := fun a ↦ ⌊((j.val * K : ℕ) : ℝ) * w a⌋ - ⌊((i.val * K : ℕ) : ℝ) * w a⌋
   refine ⟨q, z, le_mul_of_one_le_left (Nat.zero_le K) (Nat.succ_le_of_lt (Nat.sub_pos_of_lt hij)),
     fun a ha ↦ ?_⟩
-  set fi : ℝ := Int.fract (((i.1 * K : ℕ) : ℝ) * w a)
-  set fj : ℝ := Int.fract (((j.1 * K : ℕ) : ℝ) * w a)
+  set fi : ℝ := Int.fract (((i.val * K : ℕ) : ℝ) * w a)
+  set fj : ℝ := Int.fract (((j.val * K : ℕ) : ℝ) * w a)
   have hfl_eq : ⌊(N : ℝ) * fi⌋ = ⌊(N : ℝ) * fj⌋ := by
     have hnat : ⌊(N : ℝ) * fi⌋.toNat = ⌊(N : ℝ) * fj⌋.toNat :=
       congr_arg Fin.val (congr_fun heq ⟨a, ha⟩)
     have h1 := Int.toNat_of_nonneg (Int.floor_nonneg.mpr (mul_nonneg hN_real.le (Int.fract_nonneg
-      (((i.1 * K : ℕ) : ℝ) * w a))))
+      (((i.val * K : ℕ) : ℝ) * w a))))
     have h2 := Int.toNat_of_nonneg (Int.floor_nonneg.mpr (mul_nonneg hN_real.le (Int.fract_nonneg
-      (((j.1 * K : ℕ) : ℝ) * w a))))
+      (((j.val * K : ℕ) : ℝ) * w a))))
     dsimp [fi, fj] at *; omega
   have habs_fr : |fi - fj| < 1 / (N : ℝ) := by
     rw [lt_div_iff₀ hN_real, mul_comm, ← abs_of_pos hN_real, ← abs_mul, abs_lt]
     exact ⟨by linarith [Int.floor_le ((N : ℝ) * fi), hfl_eq ▸ Int.lt_floor_add_one ((N : ℝ) * fj)],
       by linarith [Int.lt_floor_add_one ((N : ℝ) * fi), hfl_eq ▸ Int.floor_le ((N : ℝ) * fj)]⟩
-  have hq_sub : (q : ℝ) * w a = ((j.1 * K : ℕ) : ℝ) * w a - ((i.1 * K : ℕ) : ℝ) * w a := by
+  have hq_sub : (q : ℝ) * w a = ((j.val * K : ℕ) : ℝ) * w a - ((i.val * K : ℕ) : ℝ) * w a := by
     dsimp [q]; push_cast; rw [Nat.cast_sub hij.le]; ring
   have hdiff_eq : (z a : ℝ) - (q : ℝ) * w a = fi - fj := by
     dsimp [z]; rw [Int.cast_sub, hq_sub]
-    linarith [Int.floor_add_fract (((i.1 * K : ℕ) : ℝ) * w a),
-      Int.floor_add_fract (((j.1 * K : ℕ) : ℝ) * w a)]
+    linarith [Int.floor_add_fract (((i.val * K : ℕ) : ℝ) * w a),
+      Int.floor_add_fract (((j.val * K : ℕ) : ℝ) * w a)]
   rwa [hdiff_eq]
 
 private lemma quadGradVec_dot_nonneg_zero_ray_of_isRational {ι κ : Type*} [Fintype ι] [Finite κ]
@@ -191,7 +196,7 @@ private lemma quadGradVec_dot_nonneg_zero_ray_of_isRational {ι κ : Type*} [Fin
     rw [h1, ← Finset.sum_filter_add_sum_filter_not G (fun u ↦ 0 < w u)]
     have hzero : ∑ u ∈ G.filter (fun u ↦ ¬ 0 < w u), w u • u = 0 :=
       Finset.sum_eq_zero fun u hu ↦ by
-        have hnn : 0 ≤ w u := by simp [w, (Finset.mem_filter.mp hu).1, (μ u).2]
+        have hnn : 0 ≤ w u := by simp [w, (Finset.mem_filter.mp hu).1, (μ u).val_nonneg]
         simp [le_antisymm (not_lt.mp (Finset.mem_filter.mp hu).2) hnn]
     rw [hzero, add_zero]
   by_cases hGpos_ne : Gpos.Nonempty
@@ -324,7 +329,7 @@ private lemma exists_local_active_cone_polytope {ι κ : Type*} [Fintype ι] [Fi
     · exact zero_lt_one
   let BoxIdx := I ⊕ (ι × Bool)
   let A_box : Matrix BoxIdx ι ℝ := Matrix.of fun
-    | Sum.inl i, j => M₀ i.1 j
+    | Sum.inl i, j => M₀ i.val j
     | Sum.inr (j₀, true), j => if j = j₀ then 1 else 0
     | Sum.inr (j₀, false), j => if j = j₀ then -1 else 0
   let b_box : BoxIdx → ℝ := fun | Sum.inl _ => 0 | Sum.inr _ => r
@@ -467,7 +472,7 @@ private lemma lowerSemicontinuousOn_val_zero_of_isRational {ι κ : Type*} [Fint
     have hU₀_good : ∀ z ∈ U₀, z ∈ A.halfspacePolyhedron 0 ∧ z ⬝ᵥ (Q *ᵥ z) = 0 := fun z hz ↦ by
       obtain ⟨Z, hZ, hzZ⟩ := Finset.mem_biUnion.mp hz
       exact (hL_good Z (List.mem_toFinset.mp hZ)).1 z hzZ
-    let M₀ : Matrix U₀ ι ℝ := Matrix.of fun u j ↦ -u.1 j
+    let M₀ : Matrix U₀ ι ℝ := Matrix.of fun u j ↦ -u.val j
     have hcone_iff (c : ι → ℝ) :
         c ∈ M₀.halfspacePolyhedron 0 ↔ (c, (0 : κ → ℝ)) ∈ mixedIntQuadDom Q A S := by
       have hM₀_iff : c ∈ M₀.halfspacePolyhedron 0 ↔ ∀ z ∈ U₀, 0 ≤ c ⬝ᵥ z := by

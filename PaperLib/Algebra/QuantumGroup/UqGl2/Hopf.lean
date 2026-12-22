@@ -73,6 +73,11 @@ extension `CrossedExtension q`.
   `U'_q(\mathfrak{sl}_2) \simeq U_q(\mathfrak{sl}_2) \oplus U_q(\mathfrak{sl}_2)\xi`,
   unconditional injectivity of `tauCetiToUqGl2Quot` and `tauCetiToUqGl2` for all `q : ℂ`, and
   unique direct-sum decomposition.
+
+## References
+
+* Pascal Baseilhac, *Freidel-Maillet type presentations of $U_q(sl_2)$*, arXiv:2106.11715 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

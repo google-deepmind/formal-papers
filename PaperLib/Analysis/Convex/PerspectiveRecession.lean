@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Convex.Recession.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 
 import Mathlib.Analysis.InnerProductSpace.Convex
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
@@ -45,6 +45,12 @@ support function of `dom(f⋆)` under Fenchel–Moreau hypotheses.
 * `TauCeti.recessionFun_norm`, `TauCeti.recessionFun_norm_sq_of_ne_zero`,
   `TauCeti.exists_strict_realPerspective_and_conjugate`, and
   `TauCeti.exists_recessionFun_norm_and_quadratic`: `[Nontrivial]` witnesses.
+
+## References
+
+* Yijin Pan, Cunhua Pan, Zhaohui Yang, Ming Chen, *Resource Allocation for D2D Communications
+  Underlaying a NOMA-Based Cellular Network*, arXiv:1710.05149 (2017) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -757,11 +763,11 @@ theorem lowerSemicontinuous_recessionFun {f : E → EReal} (hf : IsProper f)
     (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) :
     LowerSemicontinuous (recessionFun f) := by
   let S := {ℓ : StrongDual ℝ E | fenchelConjugate (topDualPairing ℝ E).flip f ℓ ≠ ⊤}
-  have heq : recessionFun f = fun d : E ↦ ⨆ ℓ : S, ((ℓ.1 d : ℝ) : EReal) := by
+  have heq : recessionFun f = fun d : E ↦ ⨆ ℓ : S, ((ℓ.val d : ℝ) : EReal) := by
     ext d; rw [recessionFun_eq_sSup_strongDual hf hconv hlsc d, sSup_image']
   rw [heq]
   exact lowerSemicontinuous_iSup fun ℓ ↦
-    (continuous_coe_real_ereal.comp ℓ.1.continuous).lowerSemicontinuous
+    (continuous_coe_real_ereal.comp ℓ.val.continuous).lowerSemicontinuous
 end LocallyConvexRecession
 /-! ### Bridge to `TauCeti.recessionConstant` on `[0, +∞)` -/
 

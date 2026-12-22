@@ -38,6 +38,11 @@ optimality conjecture (S. R. Blackburn, *IEEE Trans. Inform. Theory* 61(9) (2015
   $S(q, 2) = (q / 2) ((q + 1) / 2)$ and attainment by Blackburn's construction for $q \ge 2$.
 - `List.BlackburnNonOverlappingConjectureAt`, `List.BlackburnNonOverlappingConjecture`:
   Blackburn's conjecture (Blackburn 2015) as canonical `Prop` predicates.
+
+## References
+
+* Lidija Stanovnik, Miha Moškon, Miha Mraz, *In search of maximum non-overlapping codes*,
+  arXiv:2307.12593 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

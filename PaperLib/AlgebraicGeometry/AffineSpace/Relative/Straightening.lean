@@ -531,11 +531,11 @@ section Sections
 
 private lemma coordSection_right_inv {n : Type u} {S : Scheme.{u}}
     (s : { s : S ⟶ 𝔸(n; S) // s ≫ 𝔸(n; S) ↘ S = 𝟙 S }) :
-    (⟨coordSection (fun i ↦ s.1.appTop (coord S i)), coordSection_over _⟩ :
+    (⟨coordSection (fun i ↦ s.val.appTop (coord S i)), coordSection_over _⟩ :
         { s : S ⟶ 𝔸(n; S) // s ≫ 𝔸(n; S) ↘ S = 𝟙 S }) = s := by
   ext1
   apply hom_ext
-  · rw [coordSection_over, s.2]
+  · rw [coordSection_over, s.property]
   · intro i
     exact coordSection_appTop_coord _ i
 
@@ -544,7 +544,7 @@ sections `{ s : S ⟶ 𝔸(n; S) // s ≫ 𝔸(n; S) ↘ S = 𝟙 S }` of `𝔸(
 noncomputable def coordSectionEquiv (n : Type u) (S : Scheme.{u}) :
     (n → Γ(S, ⊤)) ≃ { s : S ⟶ 𝔸(n; S) // s ≫ 𝔸(n; S) ↘ S = 𝟙 S } where
   toFun v := ⟨coordSection v, coordSection_over v⟩
-  invFun s i := s.1.appTop (coord S i)
+  invFun s i := s.val.appTop (coord S i)
   left_inv v := funext (coordSection_appTop_coord v)
   right_inv := coordSection_right_inv
 
@@ -561,7 +561,7 @@ lemma coordSectionEquiv_apply_coe (n : Type u) (S : Scheme.{u}) (v : n → Γ(S,
 @[simp]
 lemma coordSectionEquiv_symm_apply (n : Type u) (S : Scheme.{u})
     (s : { s : S ⟶ 𝔸(n; S) // s ≫ 𝔸(n; S) ↘ S = 𝟙 S }) (i : n) :
-    (coordSectionEquiv n S).symm s i = s.1.appTop (coord S i) := by rfl
+    (coordSectionEquiv n S).symm s i = s.val.appTop (coord S i) := by rfl
 
 /-- Over any base scheme `S` and index type `n`, `coordSection` is injective. -/
 theorem coordSection_injective (n : Type u) (S : Scheme.{u}) :

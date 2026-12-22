@@ -203,7 +203,7 @@ theorem factorization_minkowskiNumber {p : ℕ} (hp : p.Prime) (m : ℕ) :
     · exact Nat.factorization_pow_self hp
     · intro q hq hqp
       have hqprime : q.Prime := (Finset.mem_filter.mp hq).2
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hqprime.factorization,
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hqprime.factorization,
         Finsupp.single_eq_of_ne hqp.symm, mul_zero]
     · intro hnot
       exact (hnot hmem).elim
@@ -214,7 +214,7 @@ theorem factorization_minkowskiNumber {p : ℕ} (hp : p.Prime) (m : ℕ) :
     have hqp : q ≠ p := by
       have hqlt : q < m + 2 := Finset.mem_range.mp hqmem.1
       omega
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hqmem.2.factorization,
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hqmem.2.factorization,
       Finsupp.single_eq_of_ne hqp.symm, mul_zero]
 
 /-- For every prime $p$, the $p$-adic valuation of $M(m)$ equals the Minkowski exponent $e_p(m)$.
@@ -329,7 +329,7 @@ theorem minkowskiNumber_mul_dvd (b c : ℕ) :
   intro p
   by_cases hp : p.Prime
   · rw [Nat.factorization_mul (minkowskiNumber_ne_zero b) (minkowskiNumber_ne_zero c),
-      Finsupp.add_apply, factorization_minkowskiNumber hp b, factorization_minkowskiNumber hp c,
+      add_apply, factorization_minkowskiNumber hp b, factorization_minkowskiNumber hp c,
       factorization_minkowskiNumber hp (b + c)]
     exact minkowskiExponent_add_le p b c
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
@@ -463,7 +463,7 @@ theorem sum_padicValNat_factorial_add_mul_le (p : ℕ) [hp : Fact p.Prime]
       padicValNat p (f i)! + f i * padicValNat p i ! := by
     intro i _
     rw [Nat.factorization_mul (factorial_ne_zero _) (pow_ne_zero _ (factorial_ne_zero _)),
-      Finsupp.add_apply, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+      add_apply, Nat.factorization_pow, smul_apply, smul_eq_mul,
       padicValNat_def, padicValNat_def, Nat.multiplicity_eq_factorization hp.out,
       Nat.multiplicity_eq_factorization hp.out]
   rw [Finset.sum_congr rfl hterm, ← Nat.multiplicity_eq_factorization hp.out, ← padicValNat_def]
@@ -651,7 +651,7 @@ theorem padicValNat_setLcm_le {S : Set ℕ} {p e : ℕ} [hp : Fact p.Prime]
     rw [← Nat.factorization_le_iff_dvd hx0 hk0]
     intro q
     change x.factorization q ≤ (ordCompl[p] M * p ^ e).factorization q
-    rw [Nat.factorization_mul hcomp_ne hpow_ne, Finsupp.add_apply]
+    rw [Nat.factorization_mul hcomp_ne hpow_ne, add_apply]
     by_cases hqp : q = p
     · subst hqp
       rw [Nat.factorization_pow_self hp.out, Nat.factorization_def x hp.out, ← padicValNat_def]
@@ -664,7 +664,7 @@ theorem padicValNat_setLcm_le {S : Set ℕ} {p e : ℕ} [hp : Fact p.Prime]
   have hlpos : 0 < setLcm S := setLcm_pos_of_exists_pos_dvd ⟨M, hM, hMdvd⟩
   have hfac : (setLcm S).factorization p ≤ (ordCompl[p] M * p ^ e).factorization p :=
     (Nat.factorization_le_iff_dvd hlpos.ne' hk0).mpr hlk p
-  rw [Nat.factorization_mul hcomp_ne hpow_ne, Finsupp.add_apply, Nat.factorization_ordCompl,
+  rw [Nat.factorization_mul hcomp_ne hpow_ne, add_apply, Nat.factorization_ordCompl,
     Finsupp.erase_same, zero_add, Nat.factorization_pow_self hp.out,
     Nat.factorization_def _ hp.out, ← padicValNat_def] at hfac
   exact hfac

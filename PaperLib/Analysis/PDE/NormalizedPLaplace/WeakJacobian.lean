@@ -39,6 +39,12 @@ Hilbert–Schmidt norm formulas and local Sobolev weak-derivative bridges for
   `NormalizedPLaplace.integrableOn_frobeniusNorm_sq_weakJacobianMatrix`,
   `NormalizedPLaplace.integrableOn_sigma2Matrix_weakJacobianMatrix`,
   `NormalizedPLaplace.gradient_ae_eq_weakJacobianMatrix_of_memW1pLoc`.
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

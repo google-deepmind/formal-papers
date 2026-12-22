@@ -20,7 +20,8 @@ Canonical Layer 3 theory for unbounded operators (`LinearPMap`) directly atop `T
 1. **Kato closed-range theorem**: a closed `A : E →ₗ.[𝕜] E` on a Banach space whose shift
    `c • I - A` has finite-dimensional cokernel has closed range, via `A.graphSmulSub c` and
    `ContinuousLinearMap.isClosed_range_of_finite_coker`.
-2. **Operator-norm domain (`LinearPMap.OperatorNormDom`)**: when `0 ∈ A.resolventSet`, the domain
+2. **Operator-norm domain (`LinearPMap.OperatorNormDom`)**: when `0 ∈ A.continuousResolventSet`,
+   the domain
    of `A` with exact norm `‖u‖ = ‖A u.val‖` is a Banach space, continuously embedded in `E` with
    operator norm `‖A.resolvent 0‖`, isometrically equivalent to `E` via `applyCLE` (explicit
    inverse `-A.resolvent 0`), and continuously equivalent to `A.graph`.
@@ -135,7 +136,7 @@ end KatoClosedRange
 
 /-- The domain of a partial linear map `A : E →ₗ.[𝕜] E`, wrapped so that it carries the operator
 seminorm `‖u‖ = ‖A u.val‖` (a genuine Banach-space norm when `E` is complete and
-`0 ∈ A.resolventSet`). -/
+`0 ∈ A.continuousResolventSet`). -/
 @[ext]
 structure OperatorNormDom {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E]
     (A : E →ₗ.[𝕜] E) where
@@ -240,27 +241,29 @@ section Normed
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {A : E →ₗ.[𝕜] E}
 
-/-- When `0 ∈ A.resolventSet`, `‖u‖ = ‖A u.val‖` is definite, making `OperatorNormDom A` normed. -/
-instance instNormedAddCommGroup [Fact ((0 : 𝕜) ∈ A.resolventSet)] :
+/-- When `0 ∈ A.continuousResolventSet`, `‖u‖ = ‖A u.val‖` is definite, making `OperatorNormDom A`
+normed. -/
+instance instNormedAddCommGroup [Fact ((0 : 𝕜) ∈ A.continuousResolventSet)] :
     NormedAddCommGroup (OperatorNormDom A) where
   eq_of_dist_eq_zero {u v} h := by
     rw [dist_eq_norm, norm_eq, coe_sub, norm_eq_zero] at h
     have h0 : A (u.val - v.val) = (0 : 𝕜) • ((u.val - v.val : A.domain) : E) := by
       simpa only [zero_smul] using h
     exact OperatorNormDom.ext (sub_eq_zero.mp <|
-      LinearPMap.eq_zero_of_apply_eq_smul (Fact.out : (0 : 𝕜) ∈ A.resolventSet) _ h0)
+      LinearPMap.eq_zero_of_apply_eq_smul
+        (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) _ h0)
 
-variable (A) [Fact ((0 : 𝕜) ∈ A.resolventSet)]
+variable (A) [Fact ((0 : 𝕜) ∈ A.continuousResolventSet)]
 
 private theorem resolvent_zero_apply_apply (u : A.domain) : -(A.resolvent 0 (A u)) = (u : E) := by
-  have h := A.resolvent_smul_sub_apply (Fact.out : (0 : 𝕜) ∈ A.resolventSet) u
+  have h := A.resolvent_smul_sub_apply (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) u
   simpa only [zero_smul, zero_sub, _root_.map_neg] using h
 
 private theorem apply_neg_resolvent_zero (y : E) :
-    A ⟨-(A.resolvent 0 y),
-      A.domain.neg_mem (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.resolventSet) y)⟩ = y := by
-  have hmem := A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.resolventSet) y
-  have h := A.apply_resolvent (Fact.out : (0 : 𝕜) ∈ A.resolventSet) y
+    A ⟨-(A.resolvent 0 y), A.domain.neg_mem
+      (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) y)⟩ = y := by
+  have hmem := A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) y
+  have h := A.apply_resolvent (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) y
   simp only [zero_smul, zero_sub] at h
   have hneg : (⟨-(A.resolvent 0 y), A.domain.neg_mem hmem⟩ : A.domain) =
       -⟨A.resolvent 0 y, hmem⟩ := Subtype.ext rfl
@@ -295,8 +298,8 @@ def applyCLE : OperatorNormDom A ≃L[𝕜] E :=
   LinearEquiv.toContinuousLinearEquivOfBounds
     { toFun := fun u ↦ A u.val
       invFun := fun y ↦
-        ⟨⟨-(A.resolvent 0 y),
-          A.domain.neg_mem (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.resolventSet) y)⟩⟩
+        ⟨⟨-(A.resolvent 0 y), A.domain.neg_mem
+          (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) y)⟩⟩
       map_add' := fun u v ↦ A.map_add u.val v.val
       map_smul' := fun c u ↦ A.map_smul c u.val
       left_inv := fun u ↦ OperatorNormDom.ext (Subtype.ext (resolvent_zero_apply_apply A u.val))
@@ -313,8 +316,8 @@ def applyCLE : OperatorNormDom A ≃L[𝕜] E :=
 @[simp]
 theorem applyCLE_symm_apply (y : E) :
     (applyCLE A).symm y =
-      ⟨⟨-(A.resolvent 0 y),
-        A.domain.neg_mem (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.resolventSet) y)⟩⟩ :=
+      ⟨⟨-(A.resolvent 0 y), A.domain.neg_mem
+        (A.resolvent_mem_domain (Fact.out : (0 : 𝕜) ∈ A.continuousResolventSet) y)⟩⟩ :=
   (rfl)
 
 /-- Coercing `(applyCLE A).symm y` to `E` gives `-A.resolvent 0 y`. -/
@@ -339,7 +342,7 @@ theorem norm_inclCLM : ‖inclCLM A‖ = ‖A.resolvent 0‖ := by
     _ ≤ ‖inclCLM A‖ * ‖(applyCLE A).symm y‖ := (inclCLM A).le_opNorm _
     _ = ‖inclCLM A‖ * ‖y‖ := by rw [norm_applyCLE_symm_apply]
 
-/-- When `E` is complete and `0 ∈ A.resolventSet`, `OperatorNormDom A` is complete. -/
+/-- When `E` is complete and `0 ∈ A.continuousResolventSet`, `OperatorNormDom A` is complete. -/
 instance instCompleteSpace [CompleteSpace E] : CompleteSpace (OperatorNormDom A) :=
   ((applyCLE A).isUniformEmbedding.isUniformInducing.completeSpace_congr
     (applyCLE A).surjective).2 inferInstance
@@ -350,17 +353,17 @@ def equivGraph : OperatorNormDom A ≃L[𝕜] A.graph :=
   LinearEquiv.toContinuousLinearEquivOfBounds
     { toFun := fun u ↦ ⟨((u.val : E), A u.val), A.mem_graph u.val⟩
       invFun := fun p ↦
-        ⟨⟨p.1.1, by obtain ⟨u, hu1, -⟩ := A.mem_graph_iff.mp p.2; exact hu1 ▸ u.2⟩⟩
+        ⟨⟨p.val.1, by obtain ⟨u, hu1, -⟩ := A.mem_graph_iff.mp p.property; exact hu1 ▸ u.property⟩⟩
       map_add' := fun u v ↦ Subtype.ext (by ext <;> simp [A.map_add])
       map_smul' := fun c u ↦ Subtype.ext (by ext <;> simp [A.map_smul])
       left_inv := fun _ ↦ OperatorNormDom.ext (Subtype.ext rfl)
       right_inv := fun p ↦ by
         apply Subtype.ext
-        obtain ⟨u, hu1, hu2⟩ := A.mem_graph_iff.mp p.2
+        obtain ⟨u, hu1, hu2⟩ := A.mem_graph_iff.mp p.property
         ext
         · rfl
         · dsimp only
-          have hsub : (⟨p.1.1, hu1 ▸ u.2⟩ : A.domain) = u := Subtype.ext hu1.symm
+          have hsub : (⟨p.val.1, hu1 ▸ u.property⟩ : A.domain) = u := Subtype.ext hu1.symm
           rw [hsub, hu2] }
     (max ‖A.resolvent 0‖ 1) 1
     (fun u ↦ by
@@ -373,14 +376,16 @@ def equivGraph : OperatorNormDom A ≃L[𝕜] A.graph :=
       · calc ‖A u.val‖ = 1 * ‖u‖ := by rw [one_mul, norm_eq]
           _ ≤ max ‖A.resolvent 0‖ 1 * ‖u‖ := by gcongr; exact le_max_right _ _)
     (fun p ↦ by
-      obtain ⟨u, hu1, hu2⟩ := A.mem_graph_iff.mp p.2
+      obtain ⟨u, hu1, hu2⟩ := A.mem_graph_iff.mp p.property
       simp only [LinearEquiv.coe_symm_mk, one_mul, norm_eq]
-      have hval : A ⟨p.1.1, by obtain ⟨v, hv1, -⟩ := A.mem_graph_iff.mp p.2; exact hv1 ▸ v.2⟩ =
-          p.1.2 := by
-        have hv : (⟨p.1.1, by obtain ⟨v, hv1, -⟩ := A.mem_graph_iff.mp p.2; exact hv1 ▸ v.2⟩ :
-            A.domain) = u := Subtype.ext hu1.symm
+      have hval : A ⟨p.val.1, (by
+          obtain ⟨v, hv1, -⟩ := A.mem_graph_iff.mp p.property
+          exact hv1 ▸ v.property)⟩ = p.val.2 := by
+        have hv : (⟨p.val.1, (by
+            obtain ⟨v, hv1, -⟩ := A.mem_graph_iff.mp p.property
+            exact hv1 ▸ v.property)⟩ : A.domain) = u := Subtype.ext hu1.symm
         rw [hv, hu2]
-      change ‖A ⟨p.1.1, _⟩‖ ≤ ‖(p : E × E)‖
+      change ‖A ⟨p.val.1, _⟩‖ ≤ ‖(p : E × E)‖
       rw [hval]
       exact norm_snd_le (p : E × E))
 
@@ -419,7 +424,7 @@ theorem norm_conj (z : Complexification X) : ‖conj X z‖ = ‖z‖ := by
 
 /-- Conjugating a bounded `ℂ`-linear operator `R` on `Complexification X` by `conjCLE X` produces
 a bounded `ℂ`-linear operator `w ↦ conj X (R (conj X w))` with the same operator norm. -/
-def conjCLM (R : Complexification X →L[ℂ] Complexification X) :
+def conjOp (R : Complexification X →L[ℂ] Complexification X) :
     Complexification X →L[ℂ] Complexification X where
   toFun w := conjCLE X (R (conjCLE X w))
   map_add' u v := by simp only [coe_conjCLE, map_add]
@@ -430,25 +435,25 @@ def conjCLM (R : Complexification X →L[ℂ] Complexification X) :
   cont := (conjCLE X).continuous.comp (R.continuous.comp (conjCLE X).continuous)
 
 @[simp]
-theorem conjCLM_apply (R : Complexification X →L[ℂ] Complexification X) (w : Complexification X) :
-    conjCLM R w = conj X (R (conj X w)) := by
+theorem conjOp_apply (R : Complexification X →L[ℂ] Complexification X) (w : Complexification X) :
+    conjOp R w = conj X (R (conj X w)) := by
   change conjCLE X (R (conjCLE X w)) = conj X (R (conj X w))
   simp only [coe_conjCLE]
 
 @[simp]
-theorem conjCLM_conjCLM (R : Complexification X →L[ℂ] Complexification X) :
-    conjCLM (conjCLM R) = R := by
-  ext w <;> simp only [conjCLM_apply, conj_conj]
+theorem conjOp_conjOp (R : Complexification X →L[ℂ] Complexification X) :
+    conjOp (conjOp R) = R := by
+  ext w <;> simp only [conjOp_apply, conj_conj]
 
 /-- Conjugation preserves the operator norm of a bounded complex-linear operator. -/
 @[simp]
-theorem norm_conjCLM (R : Complexification X →L[ℂ] Complexification X) : ‖conjCLM R‖ = ‖R‖ := by
-  have hle : ∀ S : Complexification X →L[ℂ] Complexification X, ‖conjCLM S‖ ≤ ‖S‖ := fun S ↦
+theorem norm_conjOp (R : Complexification X →L[ℂ] Complexification X) : ‖conjOp R‖ = ‖R‖ := by
+  have hle : ∀ S : Complexification X →L[ℂ] Complexification X, ‖conjOp S‖ ≤ ‖S‖ := fun S ↦
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg S) fun w ↦ by
-      rw [conjCLM_apply, norm_conj]
+      rw [conjOp_apply, norm_conj]
       calc ‖S (conj X w)‖ ≤ ‖S‖ * ‖conj X w‖ := S.le_opNorm _
         _ = ‖S‖ * ‖w‖ := by rw [norm_conj]
-  exact le_antisymm (hle R) (by simpa only [conjCLM_conjCLM] using hle (conjCLM R))
+  exact le_antisymm (hle R) (by simpa only [conjOp_conjOp] using hle (conjOp R))
 
 end ConjNorm
 
@@ -716,11 +721,12 @@ theorem IsResolventAt.complexify {A : V →ₗ.[ℝ] V} {r : ℝ} {R : V →L[�
     · simpa only [ContinuousLinearMap.complexify_apply_im, sub_im, Complex.coe_smul,
         real_smul_im] using h.2 (p.im, q.im) hp.2
 
-/-- A real scalar `r` lies in `A.resolventSet` iff `(r : ℂ)` lies in `A.complexify.resolventSet`. -/
+/-- A real scalar `r` lies in `A.continuousResolventSet` iff `(r : ℂ)` lies in
+`A.complexify.continuousResolventSet`. -/
 @[simp]
 theorem ofReal_mem_resolventSet_complexify_iff {A : V →ₗ.[ℝ] V} {r : ℝ} :
-    (r : ℂ) ∈ A.complexify.resolventSet ↔ r ∈ A.resolventSet := by
-  rw [mem_resolventSet_iff, mem_resolventSet_iff]
+    (r : ℂ) ∈ A.complexify.continuousResolventSet ↔ r ∈ A.continuousResolventSet := by
+  rw [mem_continuousResolventSet_iff, mem_continuousResolventSet_iff]
   refine ⟨?_, fun ⟨R, hR⟩ ↦ ⟨R.complexify, hR.complexify⟩⟩
   rintro ⟨R, hR⟩
   rw [isResolventAt_iff_forall_mem_graph] at hR
@@ -742,14 +748,14 @@ theorem ofReal_mem_resolventSet_complexify_iff {A : V →ₗ.[ℝ] V} {r : ℝ} 
       LinearIsometry.coe_toContinuousLinearMap, ofRealLI_apply, reCLM_apply, ofReal_re] using hleft
 
 /-- On the real axis, the resolvent of `A.complexify` is the complexification of `A.resolvent r`. -/
-theorem resolvent_complexify_ofReal {A : V →ₗ.[ℝ] V} {r : ℝ} (h : r ∈ A.resolventSet) :
+theorem resolvent_complexify_ofReal {A : V →ₗ.[ℝ] V} {r : ℝ} (h : r ∈ A.continuousResolventSet) :
     A.complexify.resolvent (r : ℂ) = (A.resolvent r).complexify :=
   resolvent_eq_of_isResolventAt (isResolventAt_resolvent h).complexify
 
 /-- Conjugating a resolvent at `z` yields a resolvent at `star z`. -/
 theorem IsResolventAt.conj_complexify {A : V →ₗ.[ℝ] V} {z : ℂ}
     {R : Complexification V →L[ℂ] Complexification V} (h : IsResolventAt A.complexify z R) :
-    IsResolventAt A.complexify (star z) (conjCLM R) := by
+    IsResolventAt A.complexify (star z) (conjOp R) := by
   rw [isResolventAt_iff_forall_mem_graph] at h ⊢
   refine ⟨fun w ↦ ?_, fun ⟨p, q⟩ hp ↦ ?_⟩
   · rw [← conj_mem_graph_complexify_iff]
@@ -757,7 +763,7 @@ theorem IsResolventAt.conj_complexify {A : V →ₗ.[ℝ] V} {z : ℂ}
       rw [_root_.map_sub, LinearMap.map_smulₛₗ, conj_conj]
       have hss : starRingEnd ℂ (star z) = z := star_star z
       rw [hss]
-    rw [conjCLM_apply, conj_conj, hsm]
+    rw [conjOp_apply, conj_conj, hsm]
     exact h.1 (conj V w)
   · have hconj_pq : (conj V p, conj V q) ∈ A.complexify.graph :=
       (conj_mem_graph_complexify_iff A p q).mpr hp
@@ -765,32 +771,32 @@ theorem IsResolventAt.conj_complexify {A : V →ₗ.[ℝ] V} {z : ℂ}
       rw [_root_.map_sub, LinearMap.map_smulₛₗ]
       have hss : starRingEnd ℂ (star z) = z := star_star z
       rw [hss]
-    rw [conjCLM_apply, hsm, h.2 (conj V p, conj V q) hconj_pq, conj_conj]
+    rw [conjOp_apply, hsm, h.2 (conj V p, conj V q) hconj_pq, conj_conj]
 
 /-- The resolvent set of `A.complexify` is symmetric under complex conjugation. -/
 theorem conj_mem_resolventSet_complexify_iff {A : V →ₗ.[ℝ] V} {z : ℂ} :
-    star z ∈ A.complexify.resolventSet ↔ z ∈ A.complexify.resolventSet := by
-  rw [mem_resolventSet_iff, mem_resolventSet_iff]
-  exact ⟨fun ⟨R, hR⟩ ↦ ⟨conjCLM R, by simpa only [star_star] using hR.conj_complexify⟩,
-    fun ⟨R, hR⟩ ↦ ⟨conjCLM R, hR.conj_complexify⟩⟩
+    star z ∈ A.complexify.continuousResolventSet ↔ z ∈ A.complexify.continuousResolventSet := by
+  rw [mem_continuousResolventSet_iff, mem_continuousResolventSet_iff]
+  exact ⟨fun ⟨R, hR⟩ ↦ ⟨conjOp R, by simpa only [star_star] using hR.conj_complexify⟩,
+    fun ⟨R, hR⟩ ↦ ⟨conjOp R, hR.conj_complexify⟩⟩
 
 /-- Conjugation formula for the resolvent of `A.complexify` as an operator identity. -/
 theorem resolvent_complexify_conj_eq {A : V →ₗ.[ℝ] V} {z : ℂ}
-    (h : z ∈ A.complexify.resolventSet) :
-    A.complexify.resolvent (star z) = conjCLM (A.complexify.resolvent z) :=
+    (h : z ∈ A.complexify.continuousResolventSet) :
+    A.complexify.resolvent (star z) = conjOp (A.complexify.resolvent z) :=
   resolvent_eq_of_isResolventAt (isResolventAt_resolvent h).conj_complexify
 
 /-- Pointwise conjugation formula for the resolvent of `A.complexify`. -/
 theorem resolvent_complexify_conj {A : V →ₗ.[ℝ] V} {z : ℂ}
-    (h : z ∈ A.complexify.resolventSet) (w : Complexification V) :
+    (h : z ∈ A.complexify.continuousResolventSet) (w : Complexification V) :
     A.complexify.resolvent (star z) w = conj V (A.complexify.resolvent z (conj V w)) := by
-  rw [resolvent_complexify_conj_eq h, conjCLM_apply]
+  rw [resolvent_complexify_conj_eq h, conjOp_apply]
 
 /-- Exact operator-norm symmetry of the complexified resolvent under complex conjugation. -/
 theorem norm_resolvent_complexify_conj {A : V →ₗ.[ℝ] V} {z : ℂ}
-    (h : z ∈ A.complexify.resolventSet) :
+    (h : z ∈ A.complexify.continuousResolventSet) :
     ‖A.complexify.resolvent (star z)‖ = ‖A.complexify.resolvent z‖ := by
-  rw [resolvent_complexify_conj_eq h, norm_conjCLM]
+  rw [resolvent_complexify_conj_eq h, norm_conjOp]
 
 end ClosedAndResolvent
 
@@ -798,9 +804,10 @@ section OperatorNormDomComplexify
 
 variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- If `0 ∈ A.resolventSet`, then `(0 : ℂ) ∈ A.complexify.resolventSet`. -/
+/-- If `0 ∈ A.continuousResolventSet`, then `(0 : ℂ) ∈ A.complexify.continuousResolventSet`. -/
 instance instFactZeroMemResolventSetComplexify (A : V →ₗ.[ℝ] V)
-    [Fact ((0 : ℝ) ∈ A.resolventSet)] : Fact ((0 : ℂ) ∈ A.complexify.resolventSet) :=
+    [Fact ((0 : ℝ) ∈ A.continuousResolventSet)] :
+    Fact ((0 : ℂ) ∈ A.complexify.continuousResolventSet) :=
   ⟨by
     have h := (ofReal_mem_resolventSet_complexify_iff (A := A) (r := 0)).mpr Fact.out
     simpa only [Complex.ofReal_zero] using h⟩
@@ -824,7 +831,7 @@ private theorem norm_operatorNormDomComplexify_aux (A : V →ₗ.[ℝ] V)
 
 /-- The canonical isometric continuous `ℂ`-linear equivalence
 `TauCeti.Complexification (OperatorNormDom A) ≃L[ℂ] OperatorNormDom A.complexify`.
-When `V` is a Banach space and `0 ∈ A.resolventSet`, both sides are Banach spaces. -/
+When `V` is a Banach space and `0 ∈ A.continuousResolventSet`, both sides are Banach spaces. -/
 def operatorNormDomComplexifyCLE (A : V →ₗ.[ℝ] V) :
     Complexification (OperatorNormDom A) ≃L[ℂ] OperatorNormDom A.complexify :=
   LinearEquiv.toContinuousLinearEquivOfBounds
@@ -1037,7 +1044,7 @@ def splittingCLE [IsTopologicalAddGroup E] (hP : A.IsInvariantIdempotent P) :
     · exact (continuous_id.sub P.continuous).subtype_mk (fun y ↦ by
         change P (y - P y) = 0; rw [_root_.map_sub, hP.apply_idempotent, sub_self])
   continuous_invFun :=
-    (continuous_subtype_val.comp continuous_fst).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst).add (continuous_subtypeVal.comp continuous_snd)
 
 @[simp] theorem splittingCLE_apply_fst [IsTopologicalAddGroup E] (hP : A.IsInvariantIdempotent P)
     (y : E) : ((hP.splittingCLE y).1 : E) = P y := (rfl)
@@ -1051,7 +1058,8 @@ def splittingCLE [IsTopologicalAddGroup E] (hP : A.IsInvariantIdempotent P) :
 
 /-- Every resolvent of `A` commutes with an invariant idempotent `P`. -/
 theorem resolvent_comm_apply (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) (y : E) : P (A.resolvent lam y) = A.resolvent lam (P y) := by
+    (h : lam ∈ A.continuousResolventSet) (y : E) :
+    P (A.resolvent lam y) = A.resolvent lam (P y) := by
   let R := A.resolvent lam
   have hmem : R y ∈ A.domain := A.resolvent_mem_domain h y
   have hPmem : P (R y) ∈ A.domain := hP.mem_domain ⟨R y, hmem⟩
@@ -1065,18 +1073,18 @@ theorem resolvent_comm_apply (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
 
 /-- Every resolvent of `A` commutes with `P` as continuous linear maps. -/
 theorem resolvent_comp_eq_comp_resolvent (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) : P.comp (A.resolvent lam) = (A.resolvent lam).comp P := by
+    (h : lam ∈ A.continuousResolventSet) : P.comp (A.resolvent lam) = (A.resolvent lam).comp P := by
   ext y; exact hP.resolvent_comm_apply h y
 
 /-- `A.resolvent lam` preserves `LinearMap.range P.toLinearMap`. -/
 theorem resolvent_mem_range (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) {y : E} (hy : y ∈ LinearMap.range P.toLinearMap) :
+    (h : lam ∈ A.continuousResolventSet) {y : E} (hy : y ∈ LinearMap.range P.toLinearMap) :
     A.resolvent lam y ∈ LinearMap.range P.toLinearMap := by
   obtain ⟨v, rfl⟩ := hy; exact ⟨A.resolvent lam v, hP.resolvent_comm_apply h v⟩
 
 /-- `A.resolvent lam` preserves `LinearMap.ker P.toLinearMap`. -/
 theorem resolvent_mem_ker (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) {y : E} (hy : y ∈ LinearMap.ker P.toLinearMap) :
+    (h : lam ∈ A.continuousResolventSet) {y : E} (hy : y ∈ LinearMap.ker P.toLinearMap) :
     A.resolvent lam y ∈ LinearMap.ker P.toLinearMap := by
   change P (A.resolvent lam y) = 0
   rw [hP.resolvent_comm_apply h y]
@@ -1088,10 +1096,10 @@ private def restrictResolvent (U : Submodule 𝕜 E) {lam : 𝕜}
   toFun y := ⟨A.resolvent lam (y : E), hU y⟩
   map_add' u v := Subtype.ext (_root_.map_add (A.resolvent lam) (u : E) (v : E))
   map_smul' c u := Subtype.ext (_root_.map_smul (A.resolvent lam) c (u : E))
-  cont := ((A.resolvent lam).continuous.comp continuous_subtype_val).subtype_mk _
+  cont := ((A.resolvent lam).continuous.comp continuous_subtypeVal).subtype_mk _
 
 private theorem isResolventAt_restrict {U : Submodule 𝕜 E}
-    (hinv : ∀ x : A.domain, (x : E) ∈ U → A x ∈ U) {lam : 𝕜} (h : lam ∈ A.resolventSet)
+    (hinv : ∀ x : A.domain, (x : E) ∈ U → A x ∈ U) {lam : 𝕜} (h : lam ∈ A.continuousResolventSet)
     (hU : ∀ y : U, A.resolvent lam (y : E) ∈ U) :
     IsResolventAt (A.restrict hinv) lam (restrictResolvent U hU) := by
   refine ⟨fun y ↦ (mem_restrict_domain hinv).mpr (A.resolvent_mem_domain h (y : E)),
@@ -1103,43 +1111,43 @@ private theorem isResolventAt_restrict {U : Submodule 𝕜 E}
     rw [coe_restrict_apply]
     exact A.resolvent_smul_sub_apply h ⟨(x.val : E), (mem_restrict_domain hinv).mp x.property⟩
 
-/-- If `lam ∈ A.resolventSet`, then `lam ∈ hP.partRange.resolventSet`. -/
+/-- If `lam ∈ A.continuousResolventSet`, then `lam ∈ hP.partRange.continuousResolventSet`. -/
 theorem mem_resolventSet_partRange_of_mem (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) : lam ∈ hP.partRange.resolventSet :=
+    (h : lam ∈ A.continuousResolventSet) : lam ∈ hP.partRange.continuousResolventSet :=
   (isResolventAt_restrict hP.isInvariant_range.apply_mem h
-    (fun y ↦ hP.resolvent_mem_range h y.property)).mem_resolventSet
+    (fun y ↦ hP.resolvent_mem_range h y.property)).mem_continuousResolventSet
 
 /-- The resolvent of `hP.partRange` acts as the restriction of `A.resolvent lam`. -/
 @[simp]
 theorem coe_resolvent_partRange_apply (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) (y : LinearMap.range P.toLinearMap) :
+    (h : lam ∈ A.continuousResolventSet) (y : LinearMap.range P.toLinearMap) :
     (hP.partRange.resolvent lam y : E) = A.resolvent lam (y : E) := by
   have hR := isResolventAt_restrict hP.isInvariant_range.apply_mem h
     (fun v ↦ hP.resolvent_mem_range h v.property)
   rw [partRange_def, resolvent_eq_of_isResolventAt hR]; rfl
 
-/-- If `lam ∈ A.resolventSet`, then `lam ∈ hP.partKer.resolventSet`. -/
+/-- If `lam ∈ A.continuousResolventSet`, then `lam ∈ hP.partKer.continuousResolventSet`. -/
 theorem mem_resolventSet_partKer_of_mem (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) : lam ∈ hP.partKer.resolventSet :=
+    (h : lam ∈ A.continuousResolventSet) : lam ∈ hP.partKer.continuousResolventSet :=
   (isResolventAt_restrict hP.isInvariant_ker.apply_mem h
-    (fun y ↦ hP.resolvent_mem_ker h y.property)).mem_resolventSet
+    (fun y ↦ hP.resolvent_mem_ker h y.property)).mem_continuousResolventSet
 
 /-- The resolvent of `hP.partKer` acts as the restriction of `A.resolvent lam`. -/
 @[simp]
 theorem coe_resolvent_partKer_apply (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) (y : LinearMap.ker P.toLinearMap) :
+    (h : lam ∈ A.continuousResolventSet) (y : LinearMap.ker P.toLinearMap) :
     (hP.partKer.resolvent lam y : E) = A.resolvent lam (y : E) := by
   have hR := isResolventAt_restrict hP.isInvariant_ker.apply_mem h
     (fun v ↦ hP.resolvent_mem_ker h v.property)
   rw [partKer_def, resolvent_eq_of_isResolventAt hR]; rfl
 
 /-- **Direct-sum resolvent characterization.** For an invariant idempotent `P` of `A`, a scalar
-`lam` lies in `A.resolventSet` iff it lies in both `hP.partRange.resolventSet` and
-`hP.partKer.resolventSet`. -/
+`lam` lies in `A.continuousResolventSet` iff it lies in both
+`hP.partRange.continuousResolventSet` and `hP.partKer.continuousResolventSet`. -/
 theorem mem_resolventSet_iff_partRange_and_partKer [IsTopologicalAddGroup E]
     (hP : A.IsInvariantIdempotent P) {lam : 𝕜} :
-    lam ∈ A.resolventSet ↔
-      lam ∈ hP.partRange.resolventSet ∧ lam ∈ hP.partKer.resolventSet := by
+    lam ∈ A.continuousResolventSet ↔
+      lam ∈ hP.partRange.continuousResolventSet ∧ lam ∈ hP.partKer.continuousResolventSet := by
   refine ⟨fun h ↦ ⟨hP.mem_resolventSet_partRange_of_mem h, hP.mem_resolventSet_partKer_of_mem h⟩,
     fun ⟨h₁, h₂⟩ ↦ ?_⟩
   let R₁ := hP.partRange.resolvent lam
@@ -1151,7 +1159,7 @@ theorem mem_resolventSet_iff_partRange_and_partKer [IsTopologicalAddGroup E]
     hP.mem_domain_partRange.mp (hP.partRange.resolvent_mem_domain h₁ (hP.splittingCLE y).1)
   have hm₂ (y : E) : (R₂ (hP.splittingCLE y).2 : E) ∈ A.domain :=
     hP.mem_domain_partKer.mp (hP.partKer.resolvent_mem_domain h₂ (hP.splittingCLE y).2)
-  refine IsResolventAt.mem_resolventSet (R := R)
+  refine IsResolventAt.mem_continuousResolventSet (R := R)
     ⟨fun y ↦ A.domain.add_mem (hm₁ y) (hm₂ y), fun y ↦ ?_, fun x ↦ ?_⟩
   · have h1 := congrArg Subtype.val (hP.partRange.smul_sub_apply_resolvent h₁ (hP.splittingCLE y).1)
     have h2 := congrArg Subtype.val (hP.partKer.smul_sub_apply_resolvent h₂ (hP.splittingCLE y).2)
@@ -1205,7 +1213,7 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
 
 /-- Operator-norm bound `‖(hP.partRange).resolvent lam‖ ≤ ‖A.resolvent lam‖` with constant `1`. -/
 theorem IsInvariantIdempotent.norm_resolvent_partRange_le (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) : ‖hP.partRange.resolvent lam‖ ≤ ‖A.resolvent lam‖ := by
+    (h : lam ∈ A.continuousResolventSet) : ‖hP.partRange.resolvent lam‖ ≤ ‖A.resolvent lam‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
   change ‖(hP.partRange.resolvent lam y : E)‖ ≤ ‖A.resolvent lam‖ * ‖(y : E)‖
   rw [hP.coe_resolvent_partRange_apply h y]
@@ -1213,7 +1221,7 @@ theorem IsInvariantIdempotent.norm_resolvent_partRange_le (hP : A.IsInvariantIde
 
 /-- Operator-norm bound `‖(hP.partKer).resolvent lam‖ ≤ ‖A.resolvent lam‖` with constant `1`. -/
 theorem IsInvariantIdempotent.norm_resolvent_partKer_le (hP : A.IsInvariantIdempotent P) {lam : 𝕜}
-    (h : lam ∈ A.resolventSet) : ‖hP.partKer.resolvent lam‖ ≤ ‖A.resolvent lam‖ := by
+    (h : lam ∈ A.continuousResolventSet) : ‖hP.partKer.resolvent lam‖ ≤ ‖A.resolvent lam‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
   change ‖(hP.partKer.resolvent lam y : E)‖ ≤ ‖A.resolvent lam‖ * ‖(y : E)‖
   rw [hP.coe_resolvent_partKer_apply h y]
@@ -1248,19 +1256,20 @@ def planarRotationPMapR2 : (ℝ × ℝ) →ₗ.[ℝ] (ℝ × ℝ) :=
 theorem mem_planarRotationPMapR2_domain (p : ℝ × ℝ) : p ∈ planarRotationPMapR2.domain := by
   rw [planarRotationPMapR2_domain]; exact Submodule.mem_top
 
-/-- `0` lies in `planarRotationPMapR2.resolventSet`, with resolvent `planarRotationCLMR2`. -/
+/-- `0` lies in `planarRotationPMapR2.continuousResolventSet`, with resolvent
+`planarRotationCLMR2`. -/
 theorem zero_mem_resolventSet_planarRotationPMapR2 :
-    (0 : ℝ) ∈ planarRotationPMapR2.resolventSet :=
-  IsResolventAt.mem_resolventSet (R := planarRotationCLMR2)
+    (0 : ℝ) ∈ planarRotationPMapR2.continuousResolventSet :=
+  IsResolventAt.mem_continuousResolventSet (R := planarRotationCLMR2)
     ⟨fun p ↦ mem_planarRotationPMapR2_domain _, fun _ ↦ by ext <;> simp, fun _ ↦ by ext <;> simp⟩
 
 /-- `planarRotationPMapR2` is closed. -/
 theorem isClosed_planarRotationPMapR2 : planarRotationPMapR2.IsClosed :=
-  isClosed_of_mem_resolventSet zero_mem_resolventSet_planarRotationPMapR2
+  isClosed_of_mem_continuousResolventSet zero_mem_resolventSet_planarRotationPMapR2
 
 /-- `(0 : ℂ)` lies in the resolvent set of `planarRotationPMapR2.complexify`. -/
 theorem zero_mem_resolventSet_planarRotationPMapR2_complexify :
-    (0 : ℂ) ∈ planarRotationPMapR2.complexify.resolventSet := by
+    (0 : ℂ) ∈ planarRotationPMapR2.complexify.continuousResolventSet := by
   have h := (ofReal_mem_resolventSet_complexify_iff (A := planarRotationPMapR2) (r := 0)).mpr
     zero_mem_resolventSet_planarRotationPMapR2
   simpa only [Complex.ofReal_zero] using h
@@ -1293,20 +1302,21 @@ theorem planarRotationPMapR2_complexify_eigen_neg_I :
 
 /-- `Complex.I` does not belong to the resolvent set of `planarRotationPMapR2.complexify`. -/
 theorem I_not_mem_resolventSet_planarRotationPMapR2_complexify :
-    Complex.I ∉ planarRotationPMapR2.complexify.resolventSet := fun h ↦ by
+    Complex.I ∉ planarRotationPMapR2.complexify.continuousResolventSet := fun h ↦ by
   obtain ⟨v, hv0, hve⟩ := planarRotationPMapR2_complexify_eigen_I
   exact hv0 (congrArg Subtype.val (eq_zero_of_apply_eq_smul h v hve))
 
 /-- `-Complex.I` does not belong to the resolvent set of `planarRotationPMapR2.complexify`. -/
 theorem neg_I_not_mem_resolventSet_planarRotationPMapR2_complexify :
-    -Complex.I ∉ planarRotationPMapR2.complexify.resolventSet := fun h ↦ by
+    -Complex.I ∉ planarRotationPMapR2.complexify.continuousResolventSet := fun h ↦ by
   obtain ⟨v, hv0, hve⟩ := planarRotationPMapR2_complexify_eigen_neg_I
   exact hv0 (congrArg Subtype.val (eq_zero_of_apply_eq_smul h v hve))
 
 /-- Exact characterization of the complex resolvent set of `planarRotationPMapR2.complexify`:
 `z ∈ resolventSet` iff `z ≠ Complex.I ∧ z ≠ -Complex.I`. -/
 theorem mem_resolventSet_planarRotationPMapR2_complexify_iff (z : ℂ) :
-    z ∈ planarRotationPMapR2.complexify.resolventSet ↔ z ≠ Complex.I ∧ z ≠ -Complex.I := by
+    z ∈ planarRotationPMapR2.complexify.continuousResolventSet ↔
+      z ≠ Complex.I ∧ z ≠ -Complex.I := by
   constructor
   · intro hz
     exact ⟨fun h ↦ I_not_mem_resolventSet_planarRotationPMapR2_complexify (h ▸ hz),
@@ -1329,7 +1339,7 @@ theorem mem_resolventSet_planarRotationPMapR2_complexify_iff (z : ℂ) :
     have hJc_eq (w : planarRotationPMapR2.complexify.domain) :
         planarRotationPMapR2.complexify w = Jc (w : Complexification (ℝ × ℝ)) := by
       apply Complexification.ext <;> ext <;> simp [Jc]
-    refine IsResolventAt.mem_resolventSet (R := R)
+    refine IsResolventAt.mem_continuousResolventSet (R := R)
       ⟨fun _ ↦ (planarRotationPMapR2.mem_domain_complexify_iff _).mpr
         ⟨mem_planarRotationPMapR2_domain _, mem_planarRotationPMapR2_domain _⟩,
       fun w ↦ ?_, fun x ↦ ?_⟩
@@ -1349,10 +1359,10 @@ theorem mem_resolventSet_planarRotationPMapR2_complexify_iff (z : ℂ) :
       rw [hc, inv_mul_cancel₀ hdet, one_smul]
 
 /-- For every integer `k ≠ ±1`, `k * Complex.I` lies in
-`planarRotationPMapR2.complexify.resolventSet`. -/
+`planarRotationPMapR2.complexify.continuousResolventSet`. -/
 theorem int_mul_I_mem_resolventSet_planarRotationPMapR2_complexify {k : ℤ}
     (hk1 : k ≠ 1) (hk2 : k ≠ -1) :
-    (k : ℂ) * Complex.I ∈ planarRotationPMapR2.complexify.resolventSet := by
+    (k : ℂ) * Complex.I ∈ planarRotationPMapR2.complexify.continuousResolventSet := by
   rw [mem_resolventSet_planarRotationPMapR2_complexify_iff]
   refine ⟨fun h ↦ hk1 ?_, fun h ↦ hk2 ?_⟩
   · have him := congrArg Complex.im h
@@ -1402,8 +1412,8 @@ theorem not_isInvariantIdempotent_fstProj_planarRotationPMapR2 :
 /-- Concrete non-vacuity witness for `OperatorNormDom` and `operatorNormDomComplexifyCLE` on the
 nontrivial Banach space `ℝ × ℝ`. -/
 theorem planarRotationPMapR2_operatorNormDom_witness :
-    (0 : ℝ) ∈ planarRotationPMapR2.resolventSet ∧
-      (0 : ℂ) ∈ planarRotationPMapR2.complexify.resolventSet ∧
+    (0 : ℝ) ∈ planarRotationPMapR2.continuousResolventSet ∧
+      (0 : ℂ) ∈ planarRotationPMapR2.complexify.continuousResolventSet ∧
       ‖operatorNormDomComplexifyCLE planarRotationPMapR2
         (ofReal ⟨⟨(1, 0), mem_planarRotationPMapR2_domain _⟩⟩)‖ = 1 := by
   refine ⟨zero_mem_resolventSet_planarRotationPMapR2,

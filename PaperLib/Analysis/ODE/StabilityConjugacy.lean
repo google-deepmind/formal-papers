@@ -3,6 +3,9 @@ module
 public import PaperLib.Analysis.ODE.DomainStability
 public import TauCeti.Dynamics.Flow.Conjugacy
 
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
 /-!
 # Topological, Diffeomorphic, and Flow Conjugacy for ODE Stability
 
@@ -31,6 +34,12 @@ global `Homeomorph`s, and `TauCeti` `Flow` semiconjugacies.
   `ODE.isFlowLyapunovStable_flowOfLipschitz_iff`,
   `ODE.isFlowAsymptoticallyStable_flowOfLipschitz_iff`.
 - **Example**: `ODE.isDomainAsymptoticallyStable_neg_mul_log`.
+
+## References
+
+* Lampros Flokas, Emmanouil-Vasileios Vlatakis-Gkaragkounis, Georgios Piliouras, *Solving
+  Min-Max Optimization with Hidden Structure via Gradient Descent Ascent*, arXiv:2101.05248
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

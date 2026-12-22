@@ -56,6 +56,12 @@ together with contraction and non-CP transpose witnesses.
 - `Matrix.IsHermitian.posPartTrace_fin_two`, `Matrix.posPartTrace_fin_two`,
   `Matrix.exists_hockeyStickDiv_witness_fin_two`, `Matrix.transposeMap`,
   `Matrix.not_isCompletelyPositive_transpose_fin_two`.
+
+## References
+
+* Daniel J. Spencer, Kaiyan Shi, Emil T. Khabiboulline, Gorjan Alagic, Alexey V. Gorshkov,
+  *Differentially private quantum sensor networks*, arXiv:2607.06521 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ distributionally robust optimization, building on
   `ChanceConstrained.sInf_cvar_max_affine_dual_le_zero_iff_exists`,
   `ChanceConstrained.forall_measureReal_max_affine_le_of_exists_dual_le_zero`,
   `ChanceConstrained.trimmings_cvar_drjcc_fin2_witness`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,7 +130,7 @@ private noncomputable def toWeakDualBCF {Ξ : Type*} [TopologicalSpace Ξ] [Meas
 private lemma continuous_toWeakDualBCF {Ξ : Type*} [TopologicalSpace Ξ] [MeasurableSpace Ξ]
     [OpensMeasurableSpace Ξ] : Continuous (toWeakDualBCF (Ξ := Ξ)) :=
   WeakDual.continuous_of_continuous_eval fun f ↦
-    ProbabilityMeasure.continuous_integral_boundedContinuousFunction f
+    ProbabilityMeasure.continuous_integral f
 
 private noncomputable def excessBCF {Z ι : Type*} [TopologicalSpace Z]
     {φ : PiLp 1 (fun _ : ι ↦ ℝ) → ℝ} (hφ : Continuous φ) (M τ : ℝ) :
@@ -285,7 +290,7 @@ private lemma cvar_minimax_and_attainment {Z ι : Type*} [MetricSpace Z] [Polish
     have h := Sion.minimax' (β := ERealᵒᵈ) (X := Y) (Y := (Set.univ : Set ℝ))
       (f := fun w τ ↦ OrderDual.toDual (L τ w : EReal)) (hKpm_ne.image _) hY_conv hY_comp
       (fun τ _ ↦ (continuous_coe_real_ereal.comp (continuous_const.add (continuous_const.mul
-        (WeakDual.eval_continuous _)))).upperSemicontinuous.upperSemicontinuousOn Y)
+        (WeakDual.continuous_eval continuous_id _)))).upperSemicontinuous.upperSemicontinuousOn Y)
       (fun τ _ ↦ ((ConcaveOn.quasiconcaveOn ⟨hY_conv, fun w₁ _ w₂ _ a b _ _ hab ↦ by
         have hτ : τ = (a + b) * τ := by rw [hab, one_mul]
         change a * (τ + ε⁻¹ * w₁ _) + b * (τ + ε⁻¹ * w₂ _) ≤ τ + ε⁻¹ * (a • w₁ + b • w₂) _

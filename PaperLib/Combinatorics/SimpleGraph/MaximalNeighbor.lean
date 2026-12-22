@@ -53,6 +53,8 @@ maximal neighbors in block graphs, all proved under standard Lean axioms (`prope
 * G. Chartrand, L. Eroh, M. A. Johnson, and O. R. Oellermann, "Resolvability in graphs and the
   metric dimension of a graph," *Discrete Applied Mathematics* **105** (2000), 99–113,
   doi:10.1016/s0166-218x(00)00198-0.
+* Ali Ghalavand, Sandi Klavžar, Mostafa Tavakoli, *Graphs whose mixed metric dimension is equal
+  to their order*, arXiv:2305.19620 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -355,9 +357,9 @@ private lemma sep_vertex_edge_of_not_hasMaximalNeighbor {G : SimpleGraph V} {v :
 
 private lemma exists_ne_mem_xor_of_ne_edgeSet {G : SimpleGraph V} (v : V) {e₁ e₂ : G.edgeSet}
     (hne : e₁ ≠ e₂) :
-    ∃ w : V, w ≠ v ∧ ((w ∈ e₁.1 ∧ w ∉ e₂.1) ∨ (w ∈ e₂.1 ∧ w ∉ e₁.1)) := by
+    ∃ w : V, w ≠ v ∧ ((w ∈ e₁.val ∧ w ∉ e₂.val) ∨ (w ∈ e₂.val ∧ w ∉ e₁.val)) := by
   by_contra hnot
-  have hiff : ∀ w : V, w ≠ v → (w ∈ e₁.1 ↔ w ∈ e₂.1) := by
+  have hiff : ∀ w : V, w ≠ v → (w ∈ e₁.val ↔ w ∈ e₂.val) := by
     intro w hwv
     exact ⟨fun h1 ↦ by_contra fun h2 ↦ hnot ⟨w, hwv, Or.inl ⟨h1, h2⟩⟩,
       fun h2 ↦ by_contra fun h1 ↦ hnot ⟨w, hwv, Or.inr ⟨h2, h1⟩⟩⟩
@@ -382,8 +384,9 @@ private lemma exists_ne_mem_xor_of_ne_edgeSet {G : SimpleGraph V} (v : V) {e₁ 
   intro w
   by_cases hwv : w = v
   · subst hwv
-    exact ⟨fun hv₁ ↦ by_contra fun hv₂ ↦ hthree e₁.2 e₂.2 hv₁ hv₂ hiff,
-      fun hv₂ ↦ by_contra fun hv₁ ↦ hthree e₂.2 e₁.2 hv₂ hv₁ fun u hu ↦ (hiff u hu).symm⟩
+    exact ⟨fun hv₁ ↦ by_contra fun hv₂ ↦ hthree e₁.property e₂.property hv₁ hv₂ hiff,
+      fun hv₂ ↦ by_contra fun hv₁ ↦ hthree e₂.property e₁.property hv₂ hv₁ fun u hu ↦
+          (hiff u hu).symm⟩
   · exact hiff w hwv
 
 /-- If `v` has no maximal neighbor in `G`, then `{v}ᶜ` is a mixed metric generator of `G`. -/

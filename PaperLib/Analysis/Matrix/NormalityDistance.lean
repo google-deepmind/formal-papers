@@ -37,6 +37,12 @@ evaluations on the nilpotent Jordan block $E_{0, 1}$.
 - `Matrix.henriciDeparture_single_zero_one_fin_two`,
   `Matrix.frobeniusDistToNormal_single_zero_one_fin_two`,
   `Matrix.commutatorDeparture_single_zero_one_fin_two`: $2 \times 2$ sharpness witnesses.
+
+## References
+
+* Michele Benzi, Daniele La Pegna, Paolo Maria Mariano, *Spectra and pseudospectra in the
+  evaluation of material stability in phase field schemes*, arXiv:2410.20570 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +388,7 @@ private lemma sum_strictUpper_le_card_sub_one_mul_strictLower_of_isStarNormal {d
       nlinarith [sq_nonneg ‖M p.1 p.2‖]
     · simp [heq]
     · simp only [hgt, not_lt_of_gt hgt, ↓reduceIte, sub_zero]
-      have hcast1 : ((p.1 : ℕ) : ℝ) + 1 ≤ d := by exact_mod_cast p.1.2
+      have hcast1 : ((p.1 : ℕ) : ℝ) + 1 ≤ d := by exact_mod_cast p.1.isLt
       have hcast2 : (0 : ℝ) ≤ (p.2 : ℕ) := Nat.cast_nonneg _
       nlinarith [sq_nonneg ‖M p.1 p.2‖]
   rwa [Finset.sum_add_distrib, hweighted, zero_add] at hnonneg
@@ -541,12 +547,12 @@ theorem commutatorDeparture_eq_zero_iff_isStarNormal (A : Matrix n n ℂ) :
 private lemma sum_col_norm_sq_le_l2_opNorm_sq (B : Matrix n n ℂ) (i : n) :
     ∑ k : n, ‖B k i‖ ^ 2 ≤ ‖B‖ ^ 2 := by
   have heq : ∑ k : n, ‖B k i‖ ^ 2 =
-      ‖(EuclideanSpace.equiv n ℂ).symm (B *ᵥ PiLp.single 2 i (1 : ℂ))‖ ^ 2 := by
+      ‖WithLp.toLp 2 (B *ᵥ (PiLp.single 2 i (1 : ℂ)).ofLp)‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [Matrix.mulVec_single]
   rw [heq]
-  simpa only [PiLp.norm_single, norm_one, mul_one] using
-    pow_le_pow_left₀ (norm_nonneg _) (B.l2_opNorm_mulVec (PiLp.single 2 i (1 : ℂ))) 2
+  simpa only [WithLp.toLp_ofLp, PiLp.norm_single, norm_one, mul_one] using
+    pow_le_pow_left₀ (norm_nonneg _) (B.l2_opNorm_mulVec (PiLp.single 2 i (1 : ℂ)).ofLp) 2
 
 /-- **Sharp Euclidean operator-norm self-commutator bound**: for every $A \in M_n(\mathbb{C})$,
 $\|A^{\mathrm{H}} A - A A^{\mathrm{H}}\|_{2 \to 2} \le \|A\|_{2 \to 2}^2$ (improving the naive
@@ -631,7 +637,7 @@ theorem commutatorDeparture_single_zero_one_fin_two :
     (Matrix.single (0 : Fin 2) 1 (1 : ℂ)).commutatorDeparture = 1 := by
   open scoped Matrix.Norms.L2Operator in
   let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 1 1
-  have hA_ge : 1 ≤ ‖A‖ := by simpa [A] using norm_apply_le_l2_opNorm A 0 1
+  have hA_ge : 1 ≤ ‖A‖ := by simp [A]
   have hAhA : Aᴴ * A = diagonal (fun i : Fin 2 ↦ if i = 1 then (1 : ℂ) else 0) := by
     ext i j; rw [Matrix.mul_apply, Fin.sum_univ_two]; fin_cases i <;> fin_cases j <;> simp [A]
   have hA_sq_le : ‖A‖ * ‖A‖ ≤ 1 := by

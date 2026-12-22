@@ -83,6 +83,11 @@ All results are proved under standard Lean axioms.
   `RKHS.IsFinitelySupportedKernel`, `RKHS.isFiniteHankelRankKernel_of_isFinitelySupported`,
   `RKHS.isStableKernel_of_isFinitelySupported`, `RKHS.isFiniteHankelRankKernel_tcKernel`,
   `RKHS.isFiniteHankelRankKernel_dcKernel`, `RKHS.isFiniteHankelRankKernel_ssKernel`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,12 +224,12 @@ private lemma coeff_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Polynomi
 private lemma coeff_one_add_sum_mul_generatingSeries {m : ℕ} (a : Fin m → ℝ) (g : ℕ → ℝ)
     (t : ℕ) :
     PowerSeries.coeff (t + m + 1)
-        (((1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.1) : Polynomial ℝ) :
+        (((1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.val) : Polynomial ℝ) :
           PowerSeries ℝ) * generatingSeries g) =
-      g (t + m + 1) + ∑ k : Fin m, a k * g (t + k.1 + 1) := by
-  have hcoe : ((1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.1) : Polynomial ℝ) :
+      g (t + m + 1) + ∑ k : Fin m, a k * g (t + k.val + 1) := by
+  have hcoe : ((1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.val) : Polynomial ℝ) :
         PowerSeries ℝ) =
-      1 + ∑ k : Fin m, PowerSeries.C (a k) * PowerSeries.X ^ (m - k.1) := by
+      1 + ∑ k : Fin m, PowerSeries.C (a k) * PowerSeries.X ^ (m - k.val) := by
     rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_add, map_one, map_sum]
     congr 1
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -233,7 +238,7 @@ private lemma coeff_one_add_sum_mul_generatingSeries {m : ℕ} (a : Fin m → �
   rw [hcoe, add_mul, one_mul, Finset.sum_mul, map_add, coeff_generatingSeries, map_sum]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hidx : t + m + 1 = (t + k.1 + 1) + (m - k.1) := by omega
+  have hidx : t + m + 1 = (t + k.val + 1) + (m - k.val) := by omega
   rw [mul_assoc, PowerSeries.coeff_C_mul, hidx, PowerSeries.coeff_X_pow_mul,
     coeff_generatingSeries]
 
@@ -245,16 +250,16 @@ theorem hasFiniteHankelRank_iff_isRationalGeneratingSeries (g : ℕ → ℝ) :
   rw [hasFiniteHankelRank_iff_exists_recurrence]
   constructor
   · rintro ⟨m, _, a, hrec⟩
-    let Q : Polynomial ℝ := 1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.1)
+    let Q : Polynomial ℝ := 1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.val)
     have hQ0 : Q.coeff 0 = 1 := by
       dsimp only [Q]
       rw [Polynomial.coeff_add, AddMonoidAlgebra.coeff_one_zero (M := ℕ), coeff_finset_sum]
       have hsum0 :
-          (∑ k : Fin m, (Polynomial.C (a k) * Polynomial.X ^ (m - k.1)).coeff 0) =
+          (∑ k : Fin m, (Polynomial.C (a k) * Polynomial.X ^ (m - k.val)).coeff 0) =
             0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ?_
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-        have hne : (0 : ℕ) ≠ m - k.1 := by omega
+        have hne : (0 : ℕ) ≠ m - k.val := by omega
         simp [hne]
       rw [hsum0, add_zero]
     let Ψ : PowerSeries ℝ := (Q : PowerSeries ℝ) * generatingSeries g
@@ -290,18 +295,18 @@ theorem hasFiniteHankelRank_iff_isRationalGeneratingSeries (g : ℕ → ℝ) :
   · rintro ⟨P, Q, hQ0, heq⟩
     let m : ℕ := max P.natDegree Q.natDegree + 1
     have hm_pos : 0 < m := Nat.succ_pos _
-    let a : Fin m → ℝ := fun k ↦ Q.coeff (m - k.1)
-    have hQ_eq : Q = 1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.1) := by
+    let a : Fin m → ℝ := fun k ↦ Q.coeff (m - k.val)
+    have hQ_eq : Q = 1 + ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (m - k.val) := by
       ext n
       rw [Polynomial.coeff_add, Polynomial.coeff_one, coeff_finset_sum]
       rcases Nat.eq_zero_or_pos n with rfl | hn_pos
       · simp only [↓reduceIte, hQ0]
         have hsum0 :
-            (∑ k : Fin m, (Polynomial.C (a k) * Polynomial.X ^ (m - k.1)).coeff 0) =
+            (∑ k : Fin m, (Polynomial.C (a k) * Polynomial.X ^ (m - k.val)).coeff 0) =
               0 := by
           refine Finset.sum_eq_zero fun k _ ↦ ?_
           rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-          have hne : (0 : ℕ) ≠ m - k.1 := by omega
+          have hne : (0 : ℕ) ≠ m - k.val := by omega
           simp [hne]
         rw [hsum0, add_zero]
       · have hn0 : n ≠ 0 := hn_pos.ne'
@@ -310,11 +315,11 @@ theorem hasFiniteHankelRank_iff_isRationalGeneratingSeries (g : ℕ → ℝ) :
         · let k₀ : Fin m := ⟨m - n, by omega⟩
           rw [Finset.sum_eq_single k₀]
           · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-            have hk₀ : m - k₀.1 = n := by dsimp [k₀]; omega
+            have hk₀ : m - k₀.val = n := by dsimp [k₀]; omega
             simp [a, hk₀]
           · intro k _ hk
             rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-            have hne : n ≠ m - k.1 := by
+            have hne : n ≠ m - k.val := by
               intro h
               apply hk
               ext
@@ -331,7 +336,7 @@ theorem hasFiniteHankelRank_iff_isRationalGeneratingSeries (g : ℕ → ℝ) :
           symm
           refine Finset.sum_eq_zero fun k _ ↦ ?_
           rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-          have hne : n ≠ m - k.1 := by omega
+          have hne : n ≠ m - k.val := by omega
           simp [hne]
     refine ⟨m, hm_pos, a, fun t ↦ ?_⟩
     have hcoeff := congrArg (PowerSeries.coeff (t + m + 1)) heq
@@ -524,37 +529,37 @@ theorem tendsto_smul_pow_of_isMinimal_of_tendsto {n : ℕ} (S : LinearStateSpace
   have hρ_ne : ρ ≠ 0 := hρ.ne'
   have hB_pow : ∀ m : ℕ, B ^ m = (ρ ^ m)⁻¹ • S.A ^ m := fun m ↦ by
     rw [smul_pow, inv_pow]
-  have hspan_B : Submodule.span ℝ (Set.range fun k : Fin n ↦ (B ^ k.1) *ᵥ S.b) = ⊤ := by
+  have hspan_B : Submodule.span ℝ (Set.range fun k : Fin n ↦ (B ^ k.val) *ᵥ S.b) = ⊤ := by
     have hctrl := (isControllable_iff_span_fin S).mp hctrl_S
     rw [eq_top_iff, ← hctrl, Submodule.span_le]
     rintro _ ⟨k, rfl⟩
     dsimp only
-    have hrel : (S.A ^ k.1) *ᵥ S.b = (ρ ^ k.1) • ((B ^ k.1) *ᵥ S.b) := by
-      rw [hB_pow k.1, Matrix.smul_mulVec, smul_smul, mul_inv_cancel₀ (pow_ne_zero k.1 hρ_ne),
+    have hrel : (S.A ^ k.val) *ᵥ S.b = (ρ ^ k.val) • ((B ^ k.val) *ᵥ S.b) := by
+      rw [hB_pow k.val, Matrix.smul_mulVec, smul_smul, mul_inv_cancel₀ (pow_ne_zero k.val hρ_ne),
         one_smul]
     rw [hrel]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
   have hout_lim : ∀ (x : Fin n → ℝ) (i : Fin n),
-      Filter.Tendsto (fun t : ℕ ↦ S.c ⬝ᵥ ((B ^ i.1) *ᵥ ((B ^ t) *ᵥ x)))
+      Filter.Tendsto (fun t : ℕ ↦ S.c ⬝ᵥ ((B ^ i.val) *ᵥ ((B ^ t) *ᵥ x)))
         Filter.atTop (nhds 0) := by
     intro x
-    have hx_mem : x ∈ Submodule.span ℝ (Set.range fun k : Fin n ↦ (B ^ k.1) *ᵥ S.b) := by
+    have hx_mem : x ∈ Submodule.span ℝ (Set.range fun k : Fin n ↦ (B ^ k.val) *ᵥ S.b) := by
       rw [hspan_B]
       trivial
     refine Submodule.span_induction (p := fun y _ ↦ ∀ i : Fin n,
-      Filter.Tendsto (fun t : ℕ ↦ S.c ⬝ᵥ ((B ^ i.1) *ᵥ ((B ^ t) *ᵥ y)))
+      Filter.Tendsto (fun t : ℕ ↦ S.c ⬝ᵥ ((B ^ i.val) *ᵥ ((B ^ t) *ᵥ y)))
         Filter.atTop (nhds 0)) ?_ ?_ ?_ ?_ hx_mem
     · rintro _ ⟨k, rfl⟩ i
       have hshift : Filter.Tendsto
-          (fun t : ℕ ↦ ρ * (S.impulseResponse (t + (i.1 + k.1 + 1)) /
-            ρ ^ (t + (i.1 + k.1 + 1)))) Filter.atTop (nhds 0) := by
-        simpa using (hlim.comp (Filter.tendsto_add_atTop_nat (i.1 + k.1 + 1))).const_mul ρ
+          (fun t : ℕ ↦ ρ * (S.impulseResponse (t + (i.val + k.val + 1)) /
+            ρ ^ (t + (i.val + k.val + 1)))) Filter.atTop (nhds 0) := by
+        simpa using (hlim.comp (Filter.tendsto_add_atTop_nat (i.val + k.val + 1))).const_mul ρ
       refine hshift.congr fun t ↦ ?_
-      have hexp : t + (i.1 + k.1 + 1) = (i.1 + t + k.1) + 1 := by omega
+      have hexp : t + (i.val + k.val + 1) = (i.val + t + k.val) + 1 := by omega
       rw [hexp, LinearStateSpace.impulseResponse_succ, pow_succ,
         Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← pow_add, ← pow_add, hB_pow,
         Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
-      have hpow_ne : ρ ^ (i.1 + t + k.1) ≠ 0 := pow_ne_zero _ hρ_ne
+      have hpow_ne : ρ ^ (i.val + t + k.val) ≠ 0 := pow_ne_zero _ hρ_ne
       field_simp
     · intro i
       simp
@@ -563,9 +568,9 @@ theorem tendsto_smul_pow_of_isMinimal_of_tendsto {n : ℕ} (S : LinearStateSpace
     · intro c y _ hy i
       simpa [Matrix.mulVec_smul, dotProduct_smul] using (hy i).const_mul c
   let Omat : Matrix (Fin n) (Fin n) ℝ :=
-    Matrix.of fun i l ↦ ∑ m : Fin n, S.c m * (B ^ i.1) m l
+    Matrix.of fun i l ↦ ∑ m : Fin n, S.c m * (B ^ i.val) m l
   have hOmat_apply : ∀ (y : Fin n → ℝ) (i : Fin n),
-      (Omat *ᵥ y) i = S.c ⬝ᵥ ((B ^ i.1) *ᵥ y) := fun y i ↦ by
+      (Omat *ᵥ y) i = S.c ⬝ᵥ ((B ^ i.val) *ᵥ y) := fun y i ↦ by
     simp only [Omat, Matrix.mulVec, dotProduct, Matrix.of_apply, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -588,7 +593,7 @@ theorem tendsto_smul_pow_of_isMinimal_of_tendsto {n : ℕ} (S : LinearStateSpace
   intro i j
   have hrepr : ∀ t : ℕ,
       (B ^ t) i j =
-        ∑ k : Fin n, Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.1) *ᵥ ((B ^ t) *ᵥ Pi.single j 1)) := by
+        ∑ k : Fin n, Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.val) *ᵥ ((B ^ t) *ᵥ Pi.single j 1)) := by
     intro t
     let y : Fin n → ℝ := (B ^ t) *ᵥ Pi.single j 1
     have hyj : y i = (B ^ t) i j := by
@@ -597,10 +602,10 @@ theorem tendsto_smul_pow_of_isMinimal_of_tendsto {n : ℕ} (S : LinearStateSpace
       rw [Matrix.mulVec_mulVec, hOinvO, Matrix.one_mulVec]
     rw [← hyj, hy_inv, Matrix.mulVec_apply]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      change Omat⁻¹ i k * (Omat *ᵥ y) k = Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.1) *ᵥ y)
+      change Omat⁻¹ i k * (Omat *ᵥ y) k = Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.val) *ᵥ y)
       rw [hOmat_apply]
   refine (?_ : Filter.Tendsto
-      (fun t : ℕ ↦ ∑ k : Fin n, Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.1) *ᵥ ((B ^ t) *ᵥ Pi.single j 1)))
+      (fun t : ℕ ↦ ∑ k : Fin n, Omat⁻¹ i k * S.c ⬝ᵥ ((B ^ k.val) *ᵥ ((B ^ t) *ᵥ Pi.single j 1)))
       Filter.atTop (nhds 0)).congr fun t ↦ (hrepr t).symm
   have hzero_sum : (0 : ℝ) = ∑ _k : Fin n, (0 : ℝ) := by simp
   rw [hzero_sum]
@@ -727,7 +732,8 @@ private lemma impulse_succ_zero_of_shiftedHankelRank_zero {g : ℕ → ℝ}
   have hrank0 : (truncShiftedHankelMatrix g (t + 1) 1).rank = 0 :=
     Nat.le_zero.mp (Nat.cast_le.mp hle)
   have hrange : LinearMap.range (truncShiftedHankelMatrix g (t + 1) 1).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp hrank0
+    Submodule.finrank_eq_zero.mp
+      ((truncShiftedHankelMatrix g (t + 1) 1).finrank_range_mulVecLin.trans hrank0)
   have hmv : (truncShiftedHankelMatrix g (t + 1) 1) *ᵥ (Pi.single 0 1) = 0 := by
     rw [← Submodule.mem_bot ℝ, ← hrange]
     exact ⟨Pi.single 0 1, rfl⟩

@@ -54,6 +54,11 @@ independent with conditional density `besselExpCondPDFReal (c k) (w k) t (x k)`,
   `ProbabilityTheory.corrRayleighMeasure_map_sq_mul`,
   `ProbabilityTheory.isProbabilityMeasure_corrRayleighMeasure`,
   `ProbabilityTheory.ae_pos_corrRayleighMeasure`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +213,7 @@ private lemma integrableOn_corrExpIntegrand {K : ℕ} {μ lam x : Fin K → ℝ}
     refine (Finset.prod_le_prod₀ (fun k _ ↦ besselExpCondPDFReal_nonneg (hw k) (hc k) ht0 (x k))
       fun k _ ↦ besselExpCondPDFReal_le_exp_mul (hw k) (hc k) ht0 (hx k) hε).trans_eq ?_
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Real.exp_nat_mul]; congr 2; ring
+      ← exp_natCast_mul]; congr 2; ring
   calc Real.exp (-t) * ∏ k : Fin K, besselExpCondPDFReal (c k) (w k) t (x k)
       ≤ Real.exp (-t) * (C * Real.exp (((K : ℝ) * ε) * t)) := by gcongr
     _ = C * Real.exp (-((1 - (K : ℝ) * ε) * t)) := by

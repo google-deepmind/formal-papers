@@ -57,6 +57,11 @@ continuum elasticity and crystallization theory under standard Lean axioms:
   `Matrix.distSpecialOrthogonal_sq_le_fifty_eight_mul_sum_equilateral`,
   `Matrix.exists_pos_distSpecialOrthogonal_sq_le_equilateral`,
   `Matrix.exists_pos_distSpecialOrthogonal_sq_le_max_equilateral`.
+
+## References
+
+* Alexisz Tamás Gaál, *Long range order in a hard disk model in statistical mechanics*,
+  arXiv:1311.5523 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -58,6 +58,11 @@ Frobenius-invertible perfect closures for commutative $F$-algebras:
   `SeventhVariation.isDomain_and_bijective_frobenius_mvQPoly_zmodTwo`,
   `SeventhVariation.isDomain_and_bijective_frobenius_colimitFrobPerfection_zmodTwo`,
   `SeventhVariation.colimitFrobPerfection_mvPolynomial_two_zmodTwo`.
+
+## References
+
+* Darij Grinberg, *The V/L recursion for Macdonald's 7th Variation Schur polynomials*,
+  arXiv:2605.26775 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ namespace NonnegQLocal
 /-- Division by `q` on `NonnegQLocal q` when `0 < q`, packaged as an additive automorphism whose
 inverse is scalar multiplication `q • ·`. -/
 def divQ (q : ℕ) (hq : 0 < q) : NonnegQLocal q ≃+ NonnegQLocal q where
-  toFun x := ⟨(x : ℚ) / q, div_q_mem_nonnegQLocal x.2⟩
+  toFun x := ⟨(x : ℚ) / q, div_q_mem_nonnegQLocal x.property⟩
   invFun x := q • x
   left_inv x := by
     ext
@@ -673,7 +678,7 @@ noncomputable def colimitFrobPerfectionMvPolynomialEquiv (n : ℕ) (F : Type*) [
       have hcoord : ∀ i : Fin n,
           ∃ z, Φ z = AddMonoidAlgebra.single (Pi.single i (a i)) (1 : F) := by
         intro i
-        obtain ⟨k, j, hxj⟩ := mem_nonnegQLocal_iff.mp (a i).2
+        obtain ⟨k, j, hxj⟩ := mem_nonnegQLocal_iff.mp (a i).property
         refine ⟨ColimitFrobPerfection.mk F (MvPolynomial (Fin n) F) j (MvPolynomial.X i ^ k), ?_⟩
         have hpow : (fun f : MvQPoly n F ↦ f ^ Nat.card F)^[j] =
             fun f : MvQPoly n F ↦ f ^ (Nat.card F) ^ j :=

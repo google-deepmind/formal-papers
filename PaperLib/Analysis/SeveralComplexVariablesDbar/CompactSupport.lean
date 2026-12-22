@@ -58,6 +58,12 @@ extension theorem for bounded domains `Ω ⊆ ι → ℂ` with connected exterio
   `Complex.hartogs_bochner_extension_unique_on_domain`:
   the Hartogs--Bochner boundary extension theorem (`2 ≤ Fintype.card ι`) and analytic uniqueness on
   connected domains.
+
+## References
+
+* Duong Thi Thuy Van, Kieu Phuong Chi, *Oka-Weil approximation theorem for polynomials with
+  exponents in compact convex sets in $\mathbb R^n$*, arXiv:2610.21181 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,24 +870,24 @@ theorem hartogs_bochner_extension (hcard : 2 ≤ Fintype.card ι)
       hg_smooth hg_cpt hg_closed isClosed_closure.isOpen_compl hΩc h_disj_ext
       (not_isBounded_compl_of_isBounded hΩb.closure)
   choose r hr_pos hr_sub using fun p : frontier Ω ↦
-    Metric.mem_nhds_iff.mp (hVo.mem_nhds (hfrV p.2))
-  set W : Set (ι → ℂ) := ⋃ p : frontier Ω, ball p.1 (r p)
+    Metric.mem_nhds_iff.mp (hVo.mem_nhds (hfrV p.property))
+  set W : Set (ι → ℂ) := ⋃ p : frontier Ω, ball p.val (r p)
   have hWo : IsOpen W := isOpen_iUnion fun _ ↦ isOpen_ball
   have hWV : W ⊆ V := iUnion_subset fun p ↦ hr_sub p
   have hfrW : frontier Ω ⊆ W := fun z hz ↦
     mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hr_pos ⟨z, hz⟩)⟩
   have hu_zero_W : EqOn u 0 W := fun z hz ↦ by
     obtain ⟨p, hpz⟩ := mem_iUnion.mp hz
-    have hu_holo_ball : DifferentiableOn ℂ u (ball p.1 (r p)) := fun y hy ↦ by
+    have hu_holo_ball : DifferentiableOn ℂ u (ball p.val (r p)) := fun y hy ↦ by
       refine (differentiableAt_of_conjWirtingerDeriv_single_eq_zero
         (hu_smooth.differentiable (by simp) y) fun j ↦ ?_).differentiableWithinAt
       rw [hu_dbar y j]
       by_cases hyΩ : y ∈ Ω <;> simp [g, hyΩ, hft_dbar_V y (hr_sub p hy) j]
     obtain ⟨q, hq_ball, hq_ext⟩ :=
-      mem_closure_iff.mp (hΩf p.2) (ball p.1 (r p)) isOpen_ball (mem_ball_self (hr_pos p))
+      mem_closure_iff.mp (hΩf p.property) (ball p.val (r p)) isOpen_ball (mem_ball_self (hr_pos p))
     exact (hu_holo_ball.analyticOnNhd_of_finiteDimensional isOpen_ball
       ).eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      (convex_ball p.1 (r p)).isPreconnected hq_ball
+      (convex_ball p.val (r p)).isPreconnected hq_ball
       (hu_zero_ext.eventuallyEq_of_mem (isClosed_closure.isOpen_compl.mem_nhds hq_ext)) hpz
   refine ⟨W, hWV.trans hVU, hWo, hfrW, f_tilde - u, ?_, fun z hz ↦ ?_⟩
   · intro z hz

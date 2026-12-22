@@ -26,6 +26,12 @@ Concrete rank-one chemical reaction networks witnessing positivity and hypothesi
 - `Dynamics.mstExamplePositive`, `Dynamics.mstExamplePositive_hasStableACR`
 - `Dynamics.mstExampleLengthOne`, `Dynamics.mstExampleLengthOne_not_mst`
 - `Dynamics.mstExampleDisagreeOutside`, `Dynamics.mstExampleDisagreeOutside_not_mst`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +74,7 @@ private lemma boolPair_rank_one (N : ReactionNetwork Bool)
     · refine Submodule.mem_span_singleton.mpr ⟨-1, ?_⟩
       rw [hr₂]
       ext x; cases x <;> simp [v]
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hsub w.2)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hsub w.property)
   exact ⟨c, Subtype.ext hc⟩
 
 private lemma hasMstPattern_of_proj_zero_one_two_one {S : Type*} (N : ReactionNetwork S)
@@ -193,7 +199,7 @@ theorem mstExamplePositive_hasStableACR :
   rw [ReactionNetwork.speciesRate_apply, Pi.zero_apply]
   have hr_ne : (⟨(boolPair 0 1, boolPair 1 0), hr₁⟩ : ↥mstExamplePositive.reactions) ≠
       ⟨(boolPair 2 1, boolPair 1 2), hr₂⟩ := fun h ↦ by
-    have := congrFun (congrArg (fun r ↦ r.1.1) h) false; simp [boolPair] at this
+    have := congrFun (congrArg (fun r ↦ r.val.1) h) false; simp [boolPair] at this
   have huniv : (Finset.univ : Finset ↥mstExamplePositive.reactions) =
       {⟨(boolPair 0 1, boolPair 1 0), hr₁⟩, ⟨(boolPair 2 1, boolPair 1 2), hr₂⟩} := by
     ext ⟨r, hr⟩; simp only [mem_univ, mem_insert, mem_singleton, Subtype.ext_iff, true_iff]
@@ -247,7 +253,7 @@ theorem mstExampleLengthOne_not_mst :
     have he : e ≠ 0 := fun h ↦ by
       have := congrFun (congrArg Subtype.val h) ()
       simp [e, ReactionNetwork.reactionVector_apply] at this
-    refine (finrank_eq_one_iff_of_ne_zero' e he).mpr fun w ↦ ⟨-(w.1 ()), Subtype.ext ?_⟩
+    refine (finrank_eq_one_iff_of_ne_zero' e he).mpr fun w ↦ ⟨-(w.val ()), Subtype.ext ?_⟩
     ext ⟨⟩; simp [e, ReactionNetwork.reactionVector_apply]
   have hproj : mstExampleLengthOne.projOneSpeciesReactions () = {(1, 0), (1, 2)} := by
     ext p; simp only [ReactionNetwork.mem_projOneSpeciesReactions_iff, mstExampleLengthOne,

@@ -543,8 +543,8 @@ theorem covariance_hasMultipleInIccIndicator_le (n : ℕ) {r s : ℕ} (hr : 1 �
         setBer((Finset.Icc 1 n : Set ℕ), p)] ≤
       (p : ℝ) * (n : ℝ) / (Nat.lcm r s : ℝ) := by
   rw [covariance_hasMultipleInIccIndicator n hr hs p]
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : (p : ℝ) ≤ 1 := p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : (p : ℝ) ≤ 1 := p.property.2
   have hq0 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr hp1
   have hq1 : 1 - (p : ℝ) ≤ 1 := by linarith
   have hpow_le_one : (1 - (p : ℝ)) ^ (n / r + n / s - n / Nat.lcm r s) ≤ 1 :=

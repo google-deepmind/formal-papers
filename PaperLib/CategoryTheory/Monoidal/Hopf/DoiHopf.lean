@@ -91,6 +91,8 @@ unconditionally under standard Lean axioms:
   Mathematics **82**, American Mathematical Society, Providence, RI, 1993, doi:10.1090/cbms/082.
 * M. Aguiar and S. Mahajan, *Monoidal Functors, Species and Hopf Algebras*, CRM Monograph Series
   **29**, American Mathematical Society, Providence, RI, 2010, doi:10.1090/crmm/029.
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -932,7 +934,7 @@ private theorem example_perm3_doiHopfMod_nonvacuous :
     rw [htmul, MonoidAlgebra.comul_single, Bialgebra.comul_one,
       Algebra.TensorProduct.one_def, TensorProduct.map_tmul]
     simp only [MonoidAlgebra.lsingle_apply, TensorProduct.assoc_tmul,
-      LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+      LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
       TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, LinearMap.mul'_apply,
       MonoidAlgebra.antipode_single, HopfAlgebra.antipode_one]
     have hs1 : s₁⁻¹ = s₁ := by decide

@@ -67,6 +67,8 @@ specializations.
   C. R. Math. Acad. Sci. Paris **349** (2011), 11–14, doi:10.1016/j.crma.2010.12.007.
 * S. Checcoli, *Fields of algebraic numbers with bounded local degrees and their properties*,
   Trans. Amer. Math. Soc. **365** (2013), 2223–2240, doi:10.1090/s0002-9947-2012-05712-6.
+* Martin Widmer, *On the Northcott property for infinite extensions*, arXiv:2310.11337 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -344,7 +346,7 @@ fields with `K i` normal over `F`. -/
 @[simp]
 theorem coe_restrictNormalHomiSup_apply {ι : Type*} (K : ι → IntermediateField F E) (i : ι)
     [Normal F (K i)] (σ : Gal(↥(⨆ j, K j)/F)) (x : K i) :
-    (restrictNormalHomiSup K i σ x : E) = (σ ⟨x, le_iSup K i x.2⟩ : E) :=
+    (restrictNormalHomiSup K i σ x : E) = (σ ⟨x, le_iSup K i x.property⟩ : E) :=
   congr_arg Subtype.val ((inclusion (le_iSup K i)).restrictNormalHom_commutes σ x)
 
 /-- Product of `IntermediateField.restrictNormalHomiSup` over all `i : ι`, embedding
@@ -376,7 +378,7 @@ theorem restrictNormalHomiSupPi_injective {ι : Type*} (K : ι → IntermediateF
         (by rw [hi, AlgEquiv.one_apply]; rfl)
     exact ⟨⟨x, le_iSup K i hx⟩, hrange ⟨⟨x, hx⟩, rfl⟩, rfl⟩
   ext z
-  obtain ⟨w, hw, hwz⟩ := hle z.2
+  obtain ⟨w, hw, hwz⟩ := hle z.property
   obtain rfl : w = z := Subtype.ext hwz
   exact congr_arg Subtype.val ((mem_fixedField_iff _ w).mp hw σ (Subgroup.mem_zpowers σ))
 
@@ -384,7 +386,7 @@ theorem restrictNormalHomiSupPi_injective {ι : Type*} (K : ι → IntermediateF
 (bridging `IntermediateField.isAbelianGalois_iSup` from `TauCeti`). -/
 theorem isAbelianGalois_sSup (S : Set (IntermediateField F E))
     (hS : ∀ K ∈ S, IsAbelianGalois F K) : IsAbelianGalois F ↥(sSup S) := by
-  have : ∀ K : S, IsAbelianGalois F K.1 := fun K ↦ hS K.1 K.2
+  have : ∀ K : S, IsAbelianGalois F K.val := fun K ↦ hS K.val K.property
   rw [sSup_eq_iSup']
   infer_instance
 
@@ -477,12 +479,12 @@ theorem hasBoundedExponent_galoisGroup_boundedAbelianCompositum (d : ℕ) :
   let S : Set (IntermediateField k Ω) :=
     {E : IntermediateField k Ω |
       IsAbelianGalois k E ∧ FiniteDimensional k E ∧ Module.finrank k E ≤ d}
-  have : ∀ E : S, IsGalois k E.1 := fun E ↦ E.2.1.toIsGalois
-  have : ∀ E : S, FiniteDimensional k E.1 := fun E ↦ E.2.2.1
-  have hdeg : ∀ E : S, Module.finrank k E.1 ≤ d := fun E ↦ E.2.2.2
-  have heq : boundedAbelianCompositum k Ω d = ⨆ E : S, E.1 := sSup_eq_iSup' S
+  have : ∀ E : S, IsGalois k E.val := fun E ↦ E.property.1.toIsGalois
+  have : ∀ E : S, FiniteDimensional k E.val := fun E ↦ E.property.2.1
+  have hdeg : ∀ E : S, Module.finrank k E.val ≤ d := fun E ↦ E.property.2.2
+  have heq : boundedAbelianCompositum k Ω d = ⨆ E : S, E.val := sSup_eq_iSup' S
   exact (Monoid.HasBoundedExponent.congr (IntermediateField.equivOfEq heq).autCongr).mpr
-    (hasBoundedExponent_galoisGroup_iSup_of_finrank_le (fun E : S ↦ E.1) hdeg)
+    (hasBoundedExponent_galoisGroup_iSup_of_finrank_le (fun E : S ↦ E.val) hdeg)
 
 /-- For any `F ≤ boundedAbelianCompositum k Ω d`, `Gal(F/k)` has bounded exponent `d.factorial`. -/
 theorem hasBoundedExponent_galoisGroup_of_le_boundedAbelianCompositum {d : ℕ}
@@ -508,7 +510,7 @@ theorem eq_sSup_le_and_finiteDimensional_and_isGalois (F : IntermediateField k �
   let E : IntermediateField k Ω := E₀.map F.val
   have eE : E₀ ≃ₐ[k] E := E₀.equivMap F.val
   have hE_mem : E ∈ {E : IntermediateField k Ω | E ≤ F ∧ FiniteDimensional k E ∧ IsGalois k E} :=
-    ⟨by rintro _ ⟨z, -, rfl⟩; exact z.2, eE.toLinearEquiv.finiteDimensional,
+    ⟨by rintro _ ⟨z, -, rfl⟩; exact z.property, eE.toLinearEquiv.finiteDimensional,
       eE.transfer_galois.mp inferInstance⟩
   exact le_sSup hE_mem ⟨xF, FiniteGaloisIntermediateField.subset_adjoin k {xF} rfl, rfl⟩
 
@@ -605,11 +607,11 @@ theorem rootsOfUnityField_def (n : ℕ) :
 /-- The **multiplicative torsion field `k(μ_∞)`** over `k` inside `Ω`, defined as the compositum
 `⨆ n : {n : ℕ // 0 < n}, rootsOfUnityField k Ω n.1`. -/
 @[expose] def multiplicativeTorsionField : IntermediateField k Ω :=
-  ⨆ n : {n : ℕ // 0 < n}, rootsOfUnityField k Ω n.1
+  ⨆ n : {n : ℕ // 0 < n}, rootsOfUnityField k Ω n.val
 
 /-- Definitional unfolding of `IntermediateField.multiplicativeTorsionField`. -/
 theorem multiplicativeTorsionField_def :
-    multiplicativeTorsionField k Ω = ⨆ n : {n : ℕ // 0 < n}, rootsOfUnityField k Ω n.1 := rfl
+    multiplicativeTorsionField k Ω = ⨆ n : {n : ℕ // 0 < n}, rootsOfUnityField k Ω n.val := rfl
 
 /-- For `0 < n`, `rootsOfUnityField k Ω n` is a cyclotomic extension of `k`. -/
 theorem isCyclotomicExtension_rootsOfUnityField {n : ℕ} (hn : 0 < n) :
@@ -653,8 +655,8 @@ theorem isAbelianGalois_rootsOfUnityField {n : ℕ} (hn : 0 < n) :
 /-- `multiplicativeTorsionField k Ω` is an abelian Galois extension of `k`. -/
 instance isAbelianGalois_multiplicativeTorsionField :
     IsAbelianGalois k (multiplicativeTorsionField k Ω) := by
-  have : ∀ n : {n : ℕ // 0 < n}, IsAbelianGalois k (rootsOfUnityField k Ω n.1) :=
-    fun n ↦ isAbelianGalois_rootsOfUnityField k Ω n.2
+  have : ∀ n : {n : ℕ // 0 < n}, IsAbelianGalois k (rootsOfUnityField k Ω n.val) :=
+    fun n ↦ isAbelianGalois_rootsOfUnityField k Ω n.property
   rw [multiplicativeTorsionField]
   infer_instance
 

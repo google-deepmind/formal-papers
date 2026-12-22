@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Combinatorics.Quiver.Arborescence
 public import PaperLib.Algebra.GraphAlgebra.HereditaryIdeal
 public import PaperLib.Combinatorics.Quiver.Noetherian.Decomposition
 public import PaperLib.GroupTheory.GeometricGroupTheory.UnfoldingTree
@@ -15,9 +16,9 @@ quotient quivers, and the unfolding-tree isomorphism criterion for arbitrary uni
 quivers (`Quiver.{v} V`):
 
 1. **Quiver and rooted quiver isomorphisms (`Quiver.Equiv`, `Quiver.RootedEquiv`,
-   `Quiver.IsRootedGraph`, `Quiver.IsSourceFree`)**: composition, underlying simple-graph
-   isomorphisms, outgoing-star bijectivity, rootedness, source-freeness, and strong-connectivity
-   bridges.
+   `Quiver.RootedConnected.ofRootedEquiv`, `Quiver.IsSourceFree`)**: composition, underlying
+   simple-graph isomorphisms, outgoing-star bijectivity, rootedness (`Quiver.RootedConnected`),
+   source-freeness, and strong-connectivity bridges.
 2. **Non-edge-collapsing relations and quotients (`Quiver.NonEdgeCollapsingRel`,
    `Quiver.NecQuotient`, `Quiver.IsNonRedundant`)**: quotient quiver `NecQuotient rel` with
    outgoing-star bijective projection `NecQuotient.proj rel`, preservation of rootedness,
@@ -40,7 +41,8 @@ quivers (`Quiver.{v} V`):
   `Quiver.Equiv.underlyingGraphIso`, `Quiver.Equiv.star_bijective`.
 * `Quiver.RootedEquiv`, `Quiver.RootedEquiv.refl`, `Quiver.RootedEquiv.symm`,
   `Quiver.RootedEquiv.trans`.
-* `Quiver.IsRootedGraph`, `Quiver.IsSourceFree`, `Quiver.hasNoSinks_iff_nonempty_star`,
+* `Quiver.RootedConnected.ofRootedEquiv`, `Quiver.IsSourceFree`,
+  `Quiver.hasNoSinks_iff_nonempty_star`,
   `Quiver.subsingleton_weaklyConnectedComponent_of_isStronglyConnected`,
   `Quiver.IsStronglyConnected.isSourceFree_of_hasNoSinks`.
 * `Quiver.NonEdgeCollapsingRel`, `Quiver.NonEdgeCollapsingRel.id`, `Quiver.NecQuotient`,
@@ -57,6 +59,11 @@ quivers (`Quiver.{v} V`):
 ## Source notes
 
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -184,26 +191,14 @@ def trans {R : V} {S : W} {T : Z}
 
 end RootedEquiv
 
-/-- A quiver `V` is *rooted* at `R` if every vertex `w : V` is reachable by a directed path from
-`R`. -/
-def IsRootedGraph (V : Type u) [Quiver.{v} V] (R : V) : Prop :=
-  ∀ w : V, Nonempty (Path R w)
-
-/-- Definitional unfolding of `Quiver.IsRootedGraph`. -/
-lemma isRootedGraph_def (V : Type u) [Quiver.{v} V] (R : V) :
-    IsRootedGraph V R = ∀ w : V, Nonempty (Path R w) := rfl
-
-/-- Characterization of `Quiver.IsRootedGraph`. -/
-@[simp, grind =] theorem isRootedGraph_iff (V : Type u) [Quiver.{v} V] (R : V) :
-    IsRootedGraph V R ↔ ∀ w : V, Nonempty (Path R w) := Iff.rfl
-
-/-- Rootedness is invariant under rooted quiver isomorphism. -/
-theorem IsRootedGraph.ofRootedEquiv {V : Type u₁} {W : Type u₂}
+/-- Rooted-connectedness is invariant under rooted quiver isomorphism. -/
+theorem RootedConnected.ofRootedEquiv {V : Type u₁} {W : Type u₂}
     [Quiver.{v₁} V] [Quiver.{v₂} W] {R : V} {S : W}
-    (e : RootedEquiv V R W S) (h : IsRootedGraph W S) : IsRootedGraph V R := fun w ↦ by
-  obtain ⟨p⟩ := h (e.objEquiv w)
-  exact ⟨Path.cast e.symm_apply_root (e.objEquiv.symm_apply_apply w)
-    (e.symm.toEquiv.toPrefunctor.mapPath p)⟩
+    (e : RootedEquiv V R W S) (h : RootedConnected S) : RootedConnected R :=
+  ⟨fun w ↦ by
+    obtain ⟨p⟩ := h.nonempty_path (e.objEquiv w)
+    exact ⟨Path.cast e.symm_apply_root (e.objEquiv.symm_apply_apply w)
+      (e.symm.toEquiv.toPrefunctor.mapPath p)⟩⟩
 
 /-- A quiver `V` is *source-free* if every vertex `v : V` receives at least one incoming arrow. -/
 def IsSourceFree (V : Type u) [Quiver.{v} V] : Prop :=
@@ -340,13 +335,14 @@ theorem mk_surjective {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V)
 def starQuotSetoid {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V)
     (x y : NecQuotient rel) :
     Setoid { p : Σ u : V, Star u // mk rel p.1 = x ∧ mk rel p.2.1 = y } where
-  r p q := ∃ h : rel.vertSetoid.r p.1.1 q.1.1, rel.starEquiv h p.1.2 = q.1.2
+  r p q := ∃ h : rel.vertSetoid.r p.val.1 q.val.1, rel.starEquiv h p.val.2 = q.val.2
   iseqv :=
-    { refl p := ⟨rel.vertSetoid.iseqv.refl p.1.1, by simp [rel.starEquiv_refl]⟩
+    { refl p := ⟨rel.vertSetoid.iseqv.refl p.val.1, by simp [rel.starEquiv_refl]⟩
       symm {p q} := fun ⟨h, hs⟩ ↦ ⟨rel.vertSetoid.iseqv.symm h, by
-        rw [rel.starEquiv_symm (u := p.1.1) (w := q.1.1) h, ← hs, _root_.Equiv.symm_apply_apply]⟩
+        rw [rel.starEquiv_symm (u := p.val.1) (w :=
+            q.val.1) h, ← hs, _root_.Equiv.symm_apply_apply]⟩
       trans {p q r} := fun ⟨h₁, hs₁⟩ ⟨h₂, hs₂⟩ ↦ ⟨rel.vertSetoid.iseqv.trans h₁ h₂, by
-        rw [rel.starEquiv_trans (u := p.1.1) (w := q.1.1) (z := r.1.1) h₁ h₂, hs₁, hs₂]⟩ }
+        rw [rel.starEquiv_trans (u := p.val.1) (w := q.val.1) (z := r.val.1) h₁ h₂, hs₁, hs₂]⟩ }
 
 /-- Quiver instance on `NecQuotient rel`. -/
 instance instQuiver {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V) :
@@ -376,7 +372,7 @@ private lemma star_heq_elim {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsing
     (b : { p : Σ w : V, Star w // mk rel p.1 = mk rel u ∧ mk rel p.2.1 = y₂ })
     (h : HEq (Quotient.mk (starQuotSetoid rel (mk rel u) y₁) a)
       (Quotient.mk (starQuotSetoid rel (mk rel u) y₂) b)) :
-    (starQuotSetoid rel (mk rel u) y₁).r a ⟨b.1, b.2.1, hy ▸ b.2.2⟩ := by
+    (starQuotSetoid rel (mk rel u) y₁).r a ⟨b.val, b.property.1, hy ▸ b.property.2⟩ := by
   subst hy; exact Quotient.exact (eq_of_heq h)
 
 /-- The quotient prefunctor `proj rel` is bijective on outgoing stars at every vertex. -/
@@ -427,10 +423,10 @@ noncomputable instance instFintypeHom {V : Type u} [Quiver.{v} V] [∀ u : V, Fi
     (rel : NonEdgeCollapsingRel V) (x y : NecQuotient rel) : Fintype (x ⟶ y) := by
   classical exact Fintype.ofFinite (x ⟶ y)
 
-/-- If `(V, R)` is a rooted graph, then `(NecQuotient rel, mk rel R)` is a rooted graph. -/
-theorem isRootedGraph {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V) {R : V}
-    (hR : IsRootedGraph V R) : IsRootedGraph (NecQuotient rel) (mk rel R) :=
-  Quotient.ind fun w ↦ ⟨(proj rel).mapPath (hR w).some⟩
+/-- If `(V, R)` is rooted-connected, then `(NecQuotient rel, mk rel R)` is rooted-connected. -/
+theorem rootedConnected {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V) {R : V}
+    (hR : RootedConnected R) : RootedConnected (mk rel R) :=
+  ⟨Quotient.ind fun w ↦ ⟨(proj rel).mapPath (hR.nonempty_path w).some⟩⟩
 
 /-- If `V` has no sinks, then `NecQuotient rel` has no sinks. -/
 theorem hasNoSinks {V : Type u} [Quiver.{v} V] (rel : NonEdgeCollapsingRel V)
@@ -487,9 +483,9 @@ noncomputable def starQuotLift {V : Type u₁} {W : Type u₂}
     (x y : NecQuotient (necRelOfStarBij φ hbij)) :
     (x ⟶ y) → (Quotient.lift φ.obj (fun _ _ h ↦ h) x ⟶
       Quotient.lift φ.obj (fun _ _ h ↦ h) y) :=
-  Quotient.lift (fun p ↦ homOfEq (φ.map p.1.2.2)
-    (congrArg (Quotient.lift φ.obj (fun _ _ h ↦ h)) p.2.1)
-    (congrArg (Quotient.lift φ.obj (fun _ _ h ↦ h)) p.2.2)) <| by
+  Quotient.lift (fun p ↦ homOfEq (φ.map p.val.2.2)
+    (congrArg (Quotient.lift φ.obj (fun _ _ h ↦ h)) p.property.1)
+    (congrArg (Quotient.lift φ.obj (fun _ _ h ↦ h)) p.property.2)) <| by
       rintro ⟨⟨u₁, y₁, e₁⟩, _, _⟩ ⟨⟨u₂, y₂, e₂⟩, _, _⟩ ⟨h, hs⟩
       have hstar : φ.star u₂ ((necRelOfStarBij φ hbij).starEquiv h ⟨y₁, e₁⟩) =
           starTransport h (φ.star u₁ ⟨y₁, e₁⟩) :=
@@ -795,11 +791,17 @@ noncomputable def coarsestNecRel (V : Type u) [Quiver.{v} V] : NonEdgeCollapsing
   starEquiv_refl u := by
     ext s : 1; dsimp [_root_.Equiv.trans, starTransport]
     exact (unfoldingRootHomStarEquiv (unfoldingRepEquiv u)).left_inv s
-  starEquiv_trans {u w z} _ _ s := by
+  starEquiv_trans {u w z} huw hwz s := by
     apply (unfoldingRootHomStarEquiv (unfoldingRepEquiv z)).injective
     simp only [_root_.Equiv.trans_apply, _root_.Equiv.apply_symm_apply]
-    exact Sigma.ext rfl ((homOfEq_heq _ rfl _).trans
-      ((homOfEq_heq _ rfl _).trans (homOfEq_heq _ rfl _)).symm)
+    have h₁ : (Quotient.mk (UnfoldingEquivRel V) u).out =
+        (Quotient.mk (UnfoldingEquivRel V) w).out := congrArg Quotient.out (Quotient.sound huw)
+    have h₂ : (Quotient.mk (UnfoldingEquivRel V) w).out =
+        (Quotient.mk (UnfoldingEquivRel V) z).out := congrArg Quotient.out (Quotient.sound hwz)
+    have hcomp : ∀ {a b c : V} (hab : a = b) (hbc : b = c) (hac : a = c) (t : Star a),
+        starTransport hac t = starTransport hbc (starTransport hab t) := by
+      rintro a _ _ rfl rfl _ _; rfl
+    exact hcomp h₁ h₂ _ _
   target_rel {u w} h s := by
     have hq : (Quotient.mk (UnfoldingEquivRel V) u).out =
         (Quotient.mk (UnfoldingEquivRel V) w).out := congrArg Quotient.out (Quotient.sound h)
@@ -819,24 +821,25 @@ noncomputable def coarsestNecRel (V : Type u) [Quiver.{v} V] : NonEdgeCollapsing
 
 private noncomputable def unfoldingQuotEquivOfIso {V : Type u₁} {W : Type u₂}
     [Quiver.{v₁} V] [Quiver.{v₂} W] {R : V} {S : W}
-    (hR : IsRootedGraph V R) (hS : IsRootedGraph W S)
+    (hR : RootedConnected R) (hS : RootedConnected S)
     (e : RootedEquiv (UnfoldingVertex R) (unfoldingRoot R)
       (UnfoldingVertex S) (unfoldingRoot S)) :
     RootedEquiv (NecQuotient (coarsestNecRel V)) (NecQuotient.mk (coarsestNecRel V) R)
       (NecQuotient (coarsestNecRel W)) (NecQuotient.mk (coarsestNecRel W) S) := by
   classical
   let fV : V → NecQuotient (coarsestNecRel W) :=
-    fun u ↦ NecQuotient.mk (coarsestNecRel W) (e.objEquiv ⟨u, (hR u).some⟩).target
+    fun u ↦ NecQuotient.mk (coarsestNecRel W) (e.objEquiv ⟨u, (hR.nonempty_path u).some⟩).target
   let fW : W → NecQuotient (coarsestNecRel V) :=
-    fun w ↦ NecQuotient.mk (coarsestNecRel V) (e.objEquiv.symm ⟨w, (hS w).some⟩).target
+    fun w ↦ NecQuotient.mk (coarsestNecRel V)
+      (e.objEquiv.symm ⟨w, (hS.nonempty_path w).some⟩).target
   have hsubV : ∀ u : V, RootedEquiv (UnfoldingVertex u) (unfoldingRoot u)
-      (UnfoldingVertex (e.objEquiv ⟨u, (hR u).some⟩).target)
-      (unfoldingRoot (e.objEquiv ⟨u, (hR u).some⟩).target) :=
-    fun u ↦ unfoldingSubtreeEquiv e (p₁ := ⟨u, (hR u).some⟩) rfl
+      (UnfoldingVertex (e.objEquiv ⟨u, (hR.nonempty_path u).some⟩).target)
+      (unfoldingRoot (e.objEquiv ⟨u, (hR.nonempty_path u).some⟩).target) :=
+    fun u ↦ unfoldingSubtreeEquiv e (p₁ := ⟨u, (hR.nonempty_path u).some⟩) rfl
   have hsubW : ∀ w : W, RootedEquiv (UnfoldingVertex w) (unfoldingRoot w)
-      (UnfoldingVertex (e.objEquiv.symm ⟨w, (hS w).some⟩).target)
-      (unfoldingRoot (e.objEquiv.symm ⟨w, (hS w).some⟩).target) :=
-    fun w ↦ unfoldingSubtreeEquiv e.symm (p₁ := ⟨w, (hS w).some⟩) rfl
+      (UnfoldingVertex (e.objEquiv.symm ⟨w, (hS.nonempty_path w).some⟩).target)
+      (unfoldingRoot (e.objEquiv.symm ⟨w, (hS.nonempty_path w).some⟩).target) :=
+    fun w ↦ unfoldingSubtreeEquiv e.symm (p₁ := ⟨w, (hS.nonempty_path w).some⟩) rfl
   let toV : NecQuotient (coarsestNecRel V) → NecQuotient (coarsestNecRel W) :=
     Quotient.lift fV fun u₁ u₂ ⟨eu⟩ ↦
       (NecQuotient.mk_eq_iff _).mpr ⟨((hsubV u₁).symm.trans eu).trans (hsubV u₂)⟩
@@ -859,7 +862,7 @@ private noncomputable def unfoldingQuotEquivOfIso {V : Type u₁} {W : Type u₂
     Quotient.ind fun u ↦ by
       have h1 : (UnfoldingEquivRel V).r (outV (NecQuotient.mk (coarsestNecRel V) u)) u :=
         Quotient.exact (Quotient.out_eq _)
-      have h2 : (UnfoldingEquivRel W).r (e.objEquiv ⟨u, (hR u).some⟩).target
+      have h2 : (UnfoldingEquivRel W).r (e.objEquiv ⟨u, (hR.nonempty_path u).some⟩).target
           (outW (toV (NecQuotient.mk (coarsestNecRel V) u))) :=
         Quotient.exact (Quotient.out_eq _).symm
       exact ⟨(h1.some.trans (hsubV u)).trans h2.some⟩
@@ -893,18 +896,19 @@ private noncomputable def unfoldingQuotEquivOfIso {V : Type u₁} {W : Type u₂
         fun α ↦ by
           have hs₁ : (⟨toV y, starLift x y α⟩ : Star (toV x)) = eqStar x ⟨y, α⟩ :=
             Sigma.ext (hstar_target x ⟨y, α⟩)
-              (homOfEq_heq rfl (hstar_target x ⟨y, α⟩).symm _)
+              (homOfEq_heq rfl (hstar_target x ⟨y, α⟩).symm (eqStar x ⟨y, α⟩).2)
           have hsym : (eqStar x).symm ⟨toV y, starLift x y α⟩ = ⟨y, α⟩ := by
             rw [hs₁]; exact (eqStar x).left_inv ⟨y, α⟩
           have h2 : (⟨y, starLiftInv x y (starLift x y α)⟩ : Star x) =
               (eqStar x).symm ⟨toV y, starLift x y α⟩ :=
-            Sigma.ext (congrArg Sigma.fst hsym).symm (homOfEq_heq rfl _ _)
+            Sigma.ext (congrArg Sigma.fst hsym).symm
+              (homOfEq_heq rfl _ ((eqStar x).symm ⟨toV y, starLift x y α⟩).2)
           exact eq_of_heq (Sigma.ext_iff.mp (h2.trans hsym)).2,
         fun β ↦ by
           have h2 : (⟨y, starLiftInv x y β⟩ : Star x) = (eqStar x).symm ⟨toV y, β⟩ :=
             Sigma.ext (hleft.injective ((hstar_target x _).trans
               (congrArg Sigma.fst ((eqStar x).apply_symm_apply ⟨toV y, β⟩)))).symm
-              (homOfEq_heq rfl _ _)
+              (homOfEq_heq rfl _ ((eqStar x).symm ⟨toV y, β⟩).2)
           have h3 : eqStar x ⟨y, starLiftInv x y β⟩ = ⟨toV y, β⟩ := by
             rw [h2]; exact (eqStar x).right_inv ⟨toV y, β⟩
           exact eq_of_heq (Sigma.ext_iff.mp (Sigma.ext
@@ -919,7 +923,7 @@ exist non-edge-collapsing equivalence relations `relV` on `V` and `relW` on `W` 
 rooted quotients `NecQuotient relV ≃rq NecQuotient relW`. -/
 theorem unfolding_iso_iff_exists_necQuotient_iso {V : Type u₁} {W : Type u₂}
     [Quiver.{v₁} V] [Quiver.{v₂} W] {R : V} {S : W}
-    (hR : IsRootedGraph V R) (hS : IsRootedGraph W S) :
+    (hR : RootedConnected R) (hS : RootedConnected S) :
     Nonempty (RootedEquiv (UnfoldingVertex R) (unfoldingRoot R)
       (UnfoldingVertex S) (unfoldingRoot S)) ↔
       ∃ (relV : NonEdgeCollapsingRel V) (relW : NonEdgeCollapsingRel W),

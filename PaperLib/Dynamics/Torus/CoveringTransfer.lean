@@ -44,6 +44,11 @@ change-of-variables integral identity for `C^1` local diffeomorphisms of `UnitAd
   `UnitAddTorus.sum_inv_abs_det_mfderiv_fiber`,
   `UnitAddTorus.exists_absDet_gt_one_of_isCoveringMap_not_bijective`.
 - `UnitAddTorus.integral_eq_integral_finsum_fiber_div_absDet`.
+
+## References
+
+* Victor Janeiro, *Existence of robust non-uniformly hyperbolic endomorphism in homotopy
+  classes*, arXiv:2301.02180 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ theorem torusMk_volume_image_ball {a : Fin 2 → ℝ} {S : Set (Fin 2 → ℝ)}
     exact ⟨by linarith, by linarith⟩
   have hemb : IsOpenEmbedding (Q₀.domRestrict mkT2) :=
     IsOpenEmbedding.of_continuous_injective_isOpenMap
-      (continuous_torusMk.comp continuous_subtype_val)
+      (continuous_torusMk.comp continuous_subtypeVal)
       (injOn_iff_injective.mp (torusMk_injOn_cube_half a))
       (isOpenQuotientMap_torusMk.isOpenMap.domRestrict (isOpen_set_pi finite_univ fun _ _ ↦
         isOpen_Ioo))
@@ -134,7 +139,7 @@ theorem torusMk_volume_image_ball {a : Fin 2 → ℝ} {S : Set (Fin 2 → ℝ)}
       exact ⟨fun ⟨x, hxS, hxw⟩ ↦ ⟨x, hball_sub (hS_sub hxS), hxS, hxw⟩,
         fun ⟨x, _, hxS, hxw⟩ ↦ ⟨x, hxS, hxw⟩⟩]
     exact hemb.measurableEmbedding.measurableSet_image.mpr
-      (continuous_subtype_val.measurable hS_meas)
+      (continuous_subtypeVal.measurable hS_meas)
   have hpre_inter : mkT2 ⁻¹' (mkT2 '' S) ∩ Q = S := by
     ext x
     simp only [mem_inter_iff, mem_preimage, mem_image, Q, Set.mem_pi, mem_univ,
@@ -239,7 +244,8 @@ theorem exists_local_chart_diffeo_fin_two
       rw [hφ_left w hw]
       exact (hφ_cd.contMDiffAt (hU₀_open.mem_nhds hw)).mdifferentiableAt one_ne_zero
     have hmf := ((hmd_φ.hasMFDerivAt.comp (φ w)
-      (AddCircle.hasMFDerivAt_coe_pi (1 : ℝ) (φ w))).congr_of_eventuallyEq hcomp_id.symm).mfderiv
+      (AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ (1 : ℝ)) (φ w))).congr_of_eventuallyEq
+      hcomp_id.symm).mfderiv
     rw [mfderiv_id, hφ_left w hw] at hmf
     ext v
     exact congrArg (fun L : R2 →L[ℝ] R2 ↦ L v) hmf.symm
@@ -248,7 +254,7 @@ theorem exists_local_chart_diffeo_fin_two
     fun u hu ↦ by
     have hmd_φ := (hφ_cd.contMDiffAt (hU₀_open.mem_nhds hu)).mdifferentiableAt one_ne_zero
     have hmd_f := hcd.mdifferentiable one_ne_zero (mkT2 u)
-    have hcov := AddCircle.hasMFDerivAt_coe_pi (1 : ℝ) u
+    have hcov := AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ (1 : ℝ)) u
     have hcomp := mfderiv_comp u hmd_φ (hmd_f.comp u hcov.mdifferentiableAt)
     have hcomp2 := mfderiv_comp u hmd_f hcov.mdifferentiableAt
     have hcomp_all : mfderiv 𝓘(ℝ, R2) 𝓘(ℝ, R2) ψ u =
@@ -823,7 +829,7 @@ theorem integral_eq_integral_finsum_fiber_div_absDet
   have hz_W : ∀ z : T2, z ∈ W z := fun z ↦ ⟨a z, mem_ball_self (hδ_pos z), ha_mk z⟩
   obtain ⟨T, hT_cov⟩ :=
     isCompact_univ.elim_finite_subcover W hW_open fun y _ ↦ mem_iUnion.mpr ⟨y, hz_W y⟩
-  let pts : Fin T.card → T2 := fun k ↦ (T.equivFin.symm k).1
+  let pts : Fin T.card → T2 := fun k ↦ (T.equivFin.symm k).val
   let m : ℕ := T.card
   let Q : Fin m → Set T2 := fun k ↦ W (pts k) \ ⋃ j ∈ Finset.Iio k, W (pts j)
   have hQ_meas : ∀ k : Fin m, MeasurableSet (Q k) := fun k ↦
@@ -860,19 +866,19 @@ theorem integral_eq_integral_finsum_fiber_div_absDet
     let B : Set R2 := ball c (1 / 4)
     have hB_open : IsOpen B := isOpen_ball
     have hemb_B : MeasurableEmbedding (Subtype.val : B → R2) :=
-      MeasurableEmbedding.subtype_coe hB_open.measurableSet
+      MeasurableEmbedding.subtypeVal hB_open.measurableSet
     have hemb_mk : IsOpenEmbedding (B.domRestrict mkT2) :=
       IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (continuous_torusMk.comp continuous_subtype_val)
+        (continuous_torusMk.comp continuous_subtypeVal)
         (fun ⟨u₁, h1⟩ ⟨u₂, h2⟩ h ↦ Subtype.ext (torusMk_inj_of_mem_ball_quarter h1 h2 h))
         (isOpenQuotientMap_torusMk.isOpenMap.domRestrict hB_open)
     let μB : Measure B := volR2.comap Subtype.val
     let νB : Measure T2 := volT2.restrict (mkT2 '' B)
     have hmp_sub : MeasurePreserving (Subtype.val : B → R2) μB (volR2.restrict B) := by
-      refine ⟨continuous_subtype_val.measurable, Measure.ext fun A hA ↦ ?_⟩
-      rw [Measure.map_apply continuous_subtype_val.measurable hA,
+      refine ⟨continuous_subtypeVal.measurable, Measure.ext fun A hA ↦ ?_⟩
+      rw [Measure.map_apply continuous_subtypeVal.measurable hA,
         Measure.comap_apply Subtype.val Subtype.val_injective
-          (fun _ hs ↦ hemb_B.measurableSet_image.mpr hs) _ (continuous_subtype_val.measurable hA),
+          (fun _ hs ↦ hemb_B.measurableSet_image.mpr hs) _ (continuous_subtypeVal.measurable hA),
         Measure.restrict_apply hA]
       congr 1
       ext u
@@ -955,7 +961,7 @@ theorem integral_eq_integral_finsum_fiber_div_absDet
         exact ⟨fun ⟨hv1, hv2⟩ ↦ ⟨⟨v, hv1⟩, hv2, rfl⟩,
           fun ⟨⟨w, hw1⟩, hw2, hwv⟩ ↦ hwv ▸ ⟨hw1, hw2⟩⟩]
       have hemb_t : MeasurableEmbedding (Subtype.val : ez.target → R2) :=
-        MeasurableEmbedding.subtype_coe ez.open_target.measurableSet
+        MeasurableEmbedding.subtypeVal ez.open_target.measurableSet
       exact hemb_t.measurableSet_image.mpr
         ((continuousOn_iff_continuous_domRestrict.mp ez.continuousOn_symm).measurable hSk_meas)
     let invz : R2 → R2 := ez.target.piecewise ez.symm (fun _ ↦ 0)

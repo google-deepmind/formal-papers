@@ -51,6 +51,12 @@ smooth-plus-polyhedral convex composite objectives:
   `VariationalAnalysis.zero_mem_innerSecondOrderSubdiff_abs_zero_one`,
   `VariationalAnalysis.isTiltStableMin_abs_zero`,
   `VariationalAnalysis.not_isTiltStableMin_neg_add_abs_zero`.
+
+## References
+
+* Tran T. A. Nghia, Nghia V. Vo, Khoa V. H. Vu, *Nonsmooth Newton methods with effective
+  subspaces for polyhedral regularization*, arXiv:2511.16514 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -310,7 +316,7 @@ private lemma exists_relint_face_point {H : Type*} [NormedAddCommGroup H]
   let J : Finset (Fin m) := Finset.univ.filter fun i ↦ ∃ x ∈ F, ⟪a i, lift x⟫_ℝ < b i
   have hex_y0 : ∃ y₀ ∈ F, ∀ i ∈ J, ⟪a i, lift y₀⟫_ℝ < b i := by
     by_cases hJ : J.Nonempty
-    · choose xJ hxJ_mem hxJ_lt using fun i : J ↦ (Finset.mem_filter.1 i.2).2
+    · choose xJ hxJ_mem hxJ_lt using fun i : J ↦ (Finset.mem_filter.1 i.property).2
       set n : ℝ := (J.card : ℝ)
       have hn_pos : 0 < n := Nat.cast_pos.2 (Finset.card_pos.2 hJ)
       set y₀ : H := ∑ i ∈ J.attach, n⁻¹ • xJ i

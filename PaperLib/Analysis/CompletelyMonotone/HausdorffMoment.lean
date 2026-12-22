@@ -54,6 +54,12 @@ measures on the compact unit interval `[0, 1]` (`unitInterval`):
   `TauCeti.hausdorffMeasure_natCast_singleton_zero`
 * `TauCeti.representsHausdorffMoment_volume`, `TauCeti.isCompletelyMonotoneSeq_inv_add_one`,
   `TauCeti.not_isCompletelyMonotoneSeq_natCast`, `TauCeti.not_isCompletelyMonotoneSeq_two_pow`
+
+## References
+
+* Mohammad Taha Shah, Gourab Ghatak, Shobha Sundar Ram, *Fine Grained Analysis and Optimization
+  of Large Scale Automotive Radar Networks*, arXiv:2412.00441 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -100,7 +106,7 @@ theorem representsHausdorffMoment_iff {μ : Measure unitInterval} {a : ℕ → �
 
 private lemma integrable_pow_unitInterval (μ : Measure unitInterval) [IsFiniteMeasure μ] (n : ℕ) :
     Integrable (fun x : unitInterval ↦ (x : ℝ) ^ n) μ :=
-  (continuous_subtype_val.pow n).integrable_of_hasCompactSupport
+  (continuous_subtypeVal.pow n).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 namespace RepresentsHausdorffMoment
@@ -155,13 +161,14 @@ protected theorem unique {μ ν : Measure unitInterval} {a : ℕ → ℝ}
   have := hμ.isFiniteMeasure; have := hν.isFiniteMeasure
   have hsupp (ρ : Measure unitInterval) :
       (ρ.map (Subtype.val : unitInterval → ℝ)) (Set.Icc (0 : ℝ) 1)ᶜ = 0 := by
-    rw [Measure.map_apply measurable_subtype_coe measurableSet_Icc.compl]
+    rw [Measure.map_apply measurable_subtypeVal measurableSet_Icc.compl]
     have hpre : (Subtype.val : unitInterval → ℝ) ⁻¹' (Set.Icc (0 : ℝ) 1)ᶜ = ∅ := by ext x; simp
     simp [hpre]
-  refine unitInterval.measurableEmbedding_coe.map_injective
+  refine unitInterval.measurableEmbedding_subtypeVal.map_injective
     (Measure.ext_of_forall_integral_pow_eq_of_support isCompact_Icc (hsupp μ) (hsupp ν) fun n ↦ ?_)
-  rw [unitInterval.measurableEmbedding_coe.integral_map,
-    unitInterval.measurableEmbedding_coe.integral_map, hμ.integral_pow_eq n, hν.integral_pow_eq n]
+  rw [unitInterval.measurableEmbedding_subtypeVal.integral_map,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map, hμ.integral_pow_eq n,
+      hν.integral_pow_eq n]
 
 end RepresentsHausdorffMoment
 
@@ -650,7 +657,7 @@ theorem RepresentsHausdorffMoment.isCompletelyMonotoneSeq {μ : Measure unitInte
     (integrable_pow_unitInterval μ (n + j)).const_mul _]
   refine integral_nonneg fun x ↦ ?_
   rw [alternating_binomial_pow_eq]
-  exact mul_nonneg (pow_nonneg x.2.1 n) (pow_nonneg (sub_nonneg.mpr x.2.2) k)
+  exact mul_nonneg (pow_nonneg x.property.1 n) (pow_nonneg (sub_nonneg.mpr x.property.2) k)
 
 private lemma toContinuousMapOnAlgHom_unitInterval_injective :
     Function.Injective (Polynomial.toContinuousMapOnAlgHom (R := ℝ) unitInterval) := by
@@ -684,7 +691,7 @@ theorem exists_representsHausdorffMoment_of_isCompletelyMonotoneSeq {a : ℕ →
         (congrArg (a 0 * ·) ((congrArg norm h1).trans (Submodule.norm_coe g)))
   have hdense : DenseRange S.subtypeL := by
     have hr : Set.range S.subtypeL = (polynomialFunctions unitInterval : Set C(I, ℝ)) := by
-      ext g; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hg ↦ ⟨⟨g, hg⟩, rfl⟩⟩
+      ext g; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hg ↦ ⟨⟨g, hg⟩, rfl⟩⟩
     rw [DenseRange, hr, dense_iff_closure_eq]
     exact congrArg SetLike.coe polynomialFunctions_closure_eq_top'
   have hunif : IsUniformInducing S.subtypeL := Isometry.isUniformInducing fun _ _ ↦ rfl
@@ -860,9 +867,9 @@ theorem hausdorffMeasure_natCast_eq_map_bernsteinMeasure {f : ℝ → ℝ}
   have hΦ_cont : Continuous Φ := by fun_prop
   refine (eq_hausdorffMeasure ((bernsteinMeasure f).map Φ) ⟨inferInstance, fun n ↦ ?_⟩).symm
   rw [integral_map hΦ_cont.aemeasurable (f := fun x : unitInterval ↦ (x : ℝ) ^ n)
-    (continuous_subtype_val.pow n).aestronglyMeasurable]
+    (continuous_subtypeVal.pow n).aestronglyMeasurable]
   have hexp : (fun p : ℝ≥0 ↦ (Φ p : ℝ) ^ n) = fun p : ℝ≥0 ↦ Real.exp (-((n : ℝ) * (p : ℝ))) := by
-    ext p; simp only [Φ, ← Real.exp_nat_mul, mul_neg]
+    ext p; simp only [Φ, ← Real.exp_natCast_mul, mul_neg]
   rw [hexp, ← laplaceTransform_apply, laplaceTransform_bernsteinMeasure hf (Nat.cast_nonneg n)]
 
 /-- The Hausdorff representing measure of the natural-number restriction `n ↦ f n` of any function

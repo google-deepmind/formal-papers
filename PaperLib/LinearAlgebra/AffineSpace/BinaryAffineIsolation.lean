@@ -20,7 +20,6 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.AffineSpace.Restrict
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -35,6 +34,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.LinearAlgebra.AffineSpace.SubspaceCardinality
 
 /-!
 # Binary Affine Subspaces, Invertibility Bounds, and Multiscale Flag Isolation
@@ -92,6 +92,9 @@ All declarations are proved under standard Lean axioms.
   Computer Science **47** (1986), 85–93, `doi:10.1016/0304-3975(86)90135-0`.
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
   Applications **20**, Cambridge University Press, 1997, `ISBN 978-0-521-39231-0`.
+* Sebastian Ben Daniel, *Constant-Probability Witness Isolation Implies
+  $\mathrm{NP}\subseteq\mathrm{P/poly}$*, arXiv:2609.29302 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -141,15 +144,9 @@ cardinality `Fintype.card K ^ Module.finrank K W.direction`. -/
 theorem card_affineSubspace_of_nonempty [Fintype K] [Finite V] (W : AffineSubspace K V)
     (hW : (W : Set V).Nonempty) :
     Nat.card W = Fintype.card K ^ Module.finrank K W.direction := by
-  have : Fintype W.direction := Fintype.ofFinite W.direction
-  obtain ⟨p₀, hp₀⟩ := hW
-  let e : W.direction ≃ W :=
-    { toFun := fun u => ⟨(u : V) +ᵥ p₀, AffineSubspace.vadd_mem_of_mem_direction u.2 hp₀⟩
-      invFun := fun x => ⟨(x : V) -ᵥ p₀, AffineSubspace.vsub_mem_direction x.2 hp₀⟩
-      left_inv := fun u => Subtype.ext (vadd_vsub (u : V) p₀)
-      right_inv := fun x => Subtype.ext (vsub_vadd (x : V) p₀) }
-  rw [← Nat.card_congr e, Nat.card_eq_fintype_card (α := W.direction),
-    Module.card_eq_pow_finrank (K := K) (V := W.direction)]
+  have : Finite W.direction := Subtype.finite
+  have : Module.Finite K W.direction := Module.Finite.of_finite
+  exact AffineSubspace.card_eq_pow_finrank_direction hW
 
 /-- Every nonempty affine subspace `W` of `Fin d → K` of dimension `s = finrank K W.direction` is
 cut out by `d - s` linearly independent linear forms `λ_a : (Fin d → K) →ₗ[K] K` and scalars
@@ -226,12 +223,12 @@ theorem IsAffineFlatOfDim.card_eq {d s : ℕ} {K : Finset (Fin d → ZMod 2)}
     (hK : IsAffineFlatOfDim d s K) : K.card = 2 ^ s := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨W, hWne, hdim, hset⟩ := hK
-  have hcard := card_affineSubspace_of_nonempty (K := ZMod 2) W hWne
+  have hcard := AffineSubspace.card_eq_pow_finrank_direction (K := ZMod 2) hWne
   have heq : Nat.card W = K.card := by
     classical
     let eWK : W ≃ K :=
-      { toFun := fun x => ⟨x.1, Finset.mem_coe.mp ((Set.ext_iff.mp hset x.1).mpr x.2)⟩
-        invFun := fun x => ⟨x.1, (Set.ext_iff.mp hset x.1).mp (Finset.mem_coe.mpr x.2)⟩
+      { toFun := fun x => ⟨x.val, Finset.mem_coe.mp ((Set.ext_iff.mp hset x.val).mpr x.property)⟩
+        invFun := fun x => ⟨x.val, (Set.ext_iff.mp hset x.val).mp (Finset.mem_coe.mpr x.property)⟩
         left_inv := fun _ => Subtype.ext rfl
         right_inv := fun _ => Subtype.ext rfl }
     rw [Nat.card_congr eWK, Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -481,7 +478,8 @@ theorem two_pow_le_four_mul_card_isUnit_matrix (m : ℕ) :
   let eGL : GL (Fin m) (ZMod 2) ≃ Uset :=
     { toFun := fun g => ⟨g.val, @Finset.mem_filter _ _ (Classical.decPred IsUnit) _ _ |>.mpr
         ⟨Finset.mem_univ _, g.isUnit⟩⟩
-      invFun := fun A => (@Finset.mem_filter _ _ (Classical.decPred IsUnit) _ _ |>.mp A.2).2.unit
+      invFun := fun A => (@Finset.mem_filter _ _
+          (Classical.decPred IsUnit) _ _ |>.mp A.property).2.unit
       left_inv := fun g => Units.ext rfl
       right_inv := fun A => Subtype.ext rfl }
   have hGL : Uset.card = ∏ i : Fin m, (2 ^ m - 2 ^ (i : ℕ)) := by
@@ -585,7 +583,7 @@ theorem two_pow_le_four_mul_card_affine_inter_ker_eq_one {n m : ℕ}
     let u₀ : U := ∑ c : Fin m, y₀ c • bU c
     let x₀ : Fin n → ZMod 2 := (u₀ : Fin n → ZMod 2) + v₀
     have hx₀_mem : x₀ ∈ W := by
-      simpa [x₀, vadd_eq_add] using AffineSubspace.vadd_mem_of_mem_direction u₀.2 hv₀
+      simpa [x₀, vadd_eq_add] using AffineSubspace.vadd_mem_of_mem_direction u₀.property hv₀
     have hu₀_val : (u₀ : Fin n → ZMod 2) = ∑ c : Fin m, y₀ c • (bU c : Fin n → ZMod 2) := by
       simp [u₀]
     have hx₀_ker : A.mulVec x₀ = 0 := by
@@ -1074,7 +1072,7 @@ private theorem card_hypPairs_superset_eq {d s : ℕ}
       refine ⟨hp.1, funext fun c => ?_⟩
       have hβ : α ⬝ᵥ x₀ = β := (Finset.mem_filter.mp (hp.2 hx₀K)).2
       have hmemW : (bU c : Fin (d + 1) → ZMod 2) + x₀ ∈ K := by
-        have hw := AffineSubspace.vadd_mem_of_mem_direction (bU c).2 hx₀W
+        have hw := AffineSubspace.vadd_mem_of_mem_direction (bU c).property hx₀W
         rw [vadd_eq_add] at hw
         exact Finset.mem_coe.mp ((Set.ext_iff.mp hset _).mpr hw)
       have hβ' : α ⬝ᵥ ((bU c : Fin (d + 1) → ZMod 2) + x₀) = β :=
@@ -1194,11 +1192,11 @@ private theorem prob_inter_affineFlatsOfDim_succ_lt_eq {d s : ℕ} (hsd : s < d)
             intro u₁ u₂ h
             obtain ⟨x₀, hx₀W⟩ := hWne
             have h1K : (u₁ : Fin (d + 1) → ZMod 2) + x₀ ∈ K := by
-              have hw := AffineSubspace.vadd_mem_of_mem_direction u₁.2 hx₀W
+              have hw := AffineSubspace.vadd_mem_of_mem_direction u₁.property hx₀W
               rw [vadd_eq_add] at hw
               exact Finset.mem_coe.mp ((Set.ext_iff.mp hset _).mpr hw)
             have h2K : (u₂ : Fin (d + 1) → ZMod 2) + x₀ ∈ K := by
-              have hw := AffineSubspace.vadd_mem_of_mem_direction u₂.2 hx₀W
+              have hw := AffineSubspace.vadd_mem_of_mem_direction u₂.property hx₀W
               rw [vadd_eq_add] at hw
               exact Finset.mem_coe.mp ((Set.ext_iff.mp hset _).mpr hw)
             have hp_eq : proj ((u₁ : _) + x₀) = proj ((u₂ : _) + x₀) := by

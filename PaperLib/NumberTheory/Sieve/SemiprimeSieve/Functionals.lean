@@ -23,6 +23,11 @@ B_{m,\xi}, L_{k,0}^{(m)}, M_{k,0}^{(m)}$, and $\mathcal{E}_{k,\eta}$.
   `SemiprimeSieve.sonoIntegralI`, `SemiprimeSieve.fiberA`, `SemiprimeSieve.sonoIntegralJ`,
   `SemiprimeSieve.affineTransform`, `SemiprimeSieve.fiberB`, `SemiprimeSieve.sonoIntegralL`,
   `SemiprimeSieve.sonoIntegralM`, `SemiprimeSieve.sonoFunctionalE`.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,8 +243,8 @@ theorem insertCoord_ne {k : ℕ} (m : Fin k) (uHat : {i : Fin k // i ≠ m} → 
 @[simp, grind =]
 theorem insertCoord_coe {k : ℕ} (m : Fin k) (uHat : {i : Fin k // i ≠ m} → ℝ) (t : ℝ)
     (j : {i : Fin k // i ≠ m}) :
-    insertCoord m uHat t j.1 = uHat j :=
-  insertCoord_ne m uHat t j.2
+    insertCoord m uHat t j.val = uHat j :=
+  insertCoord_ne m uHat t j.property
 
 /-- The $(k-1)$-dimensional unit cube $[0,1]^{\{i \ne m\}}$ in the deleted coordinates. -/
 def unitCubeHat {k : ℕ} (m : Fin k) : Set ({i : Fin k // i ≠ m} → ℝ) :=

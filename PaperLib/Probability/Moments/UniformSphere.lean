@@ -63,6 +63,12 @@ strictly positive second-moment profiles.
   `ProbabilityTheory.exists_pos_continuous_even_integral_mul_sq_eq_fin_two`,
   `ProbabilityTheory.exists_pos_continuous_even_integral_mul_sq_eq_fin_two_three_one`: concrete
   low-dimensional witnesses on `Fin 2`.
+
+## References
+
+* Weijie Su, *Isotropic Curvature Model for Understanding Deep Learning Optimization: Is
+  Gradient Orthogonalization Optimal?*, arXiv:2511.00674 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -107,7 +113,7 @@ theorem coe_sphereMeasurableEquiv_symm_apply (T : E ≃ₗᵢ[ℝ] F) (v : Metri
 @[fun_prop]
 theorem continuous_sphereMeasurableEquiv (T : E ≃ₗᵢ[ℝ] F) :
     Continuous (sphereMeasurableEquiv T) :=
-  Continuous.subtype_mk (T.continuous.comp continuous_subtype_val) _
+  Continuous.subtype_mk (T.continuous.comp continuous_subtypeVal) _
 
 end IsometryEquiv
 

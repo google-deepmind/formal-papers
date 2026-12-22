@@ -32,18 +32,24 @@ Gaussian vectors $z \sim \mathcal{CN}(\mathbf{0}, \mathbf{I}_\iota)$
 
 ## Source correspondence
 
-- `\label{prop:pcb-shifted-moments}` (`ProperComplexBilinear.tex`):
+-:
   `ProbabilityTheory.integral_norm_sq_shifted_star_dotProduct_mul_sum_properComplexGaussian`,
   `ProbabilityTheory.integral_sum_norm_sq_add_real_smul_properComplexGaussian`,
   `ProbabilityTheory.integral_sum_norm_sq_add_real_smul_sq_properComplexGaussian`,
   `ProbabilityTheory.integral_norm_sq_shifted_star_dotProduct_properComplexGaussian`,
   `ProbabilityTheory.integral_norm_pow_four_shifted_star_dotProduct_properComplexGaussian`.
-- `\label{thm:pcb-bilinear-ortho}` (`ProperComplexBilinear.tex`):
+-:
   `ProbabilityTheory.map_slice_properComplexGaussian`,
   `ProbabilityTheory.integral_slice_properComplexGaussian`,
   `ProbabilityTheory.integral_norm_sq_bilinear_properComplexGaussian`,
   `ProbabilityTheory.integral_shifted_star_dotProduct_four_of_ortho`,
   `ProbabilityTheory.integral_norm_sq_add_star_dotProduct_mul_of_ortho`.
+
+## References
+
+* Kangda Zhi, Cunhua Pan, Hong Ren, Kezhi Wang, *Statistical CSI-based Design for Reconfigurable
+  Intelligent Surface-aided Massive MIMO Systems with Direct Links*, arXiv:2012.07030 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

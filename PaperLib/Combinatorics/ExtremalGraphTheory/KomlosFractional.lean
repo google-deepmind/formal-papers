@@ -87,6 +87,11 @@ underlying Komlós's graph tiling theorem:
 * J. Komlós, *Tiling Turán theorems*, Combinatorica **20** (2000), 203–218.
 * P. Kühn and D. Osthus, *Embedding large subgraphs into dense graphs*, in Surveys in
   Combinatorics 2009, London Math. Soc. Lecture Note Ser. **365**, Cambridge Univ. Press (2009).
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,7 +708,7 @@ private lemma exists_greedy_clique_chain (R : SimpleGraph V) [DecidableRel R.Adj
       (∀ j : Fin k, u j ∈ S j.castSucc) ∧
       (∀ j : Fin k, ∀ v ∈ S j.castSucc, y (u j) ≤ y v) ∧
       (∀ j : Fin (k + 1), (Fintype.card V : ℝ) -
-        (j.1 : ℝ) * ((Fintype.card V : ℝ) - (R.minDegree : ℝ)) ≤ (#(S j) : ℝ)) := by
+        (j.val : ℝ) * ((Fintype.card V : ℝ) - (R.minDegree : ℝ)) ≤ (#(S j) : ℝ)) := by
   set M : ℝ := (Fintype.card V : ℝ)
   set dbar : ℝ := M - (R.minDegree : ℝ)
   have hdbar : 0 ≤ dbar := by
@@ -877,18 +882,19 @@ private lemma sum_ge_of_primal_feasible (R : SimpleGraph V) [DecidableRel R.Adj]
   have hS_sub : ∀ {a b : Fin (k + 1)}, a ≤ b → S b ⊆ S a := by
     intro a b hab
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
-    have hnat : ∀ (n : ℕ) (ha : a.1 + n < k + 1), S ⟨a.1 + n, ha⟩ ⊆ S a := by
+    have hnat : ∀ (n : ℕ) (ha : a.val + n < k + 1), S ⟨a.val + n, ha⟩ ⊆ S a := by
       intro n
       induction n with
       | zero => intro _; exact Subset.rfl
       | succ n ih =>
         intro hn
-        have hn' : a.1 + n < k := by omega
-        exact (hS_step_sub ⟨a.1 + n, hn'⟩).trans (ih (by omega))
-    have hEq : b = ⟨a.1 + d, by omega⟩ := Fin.ext hd
+        have hn' : a.val + n < k := by omega
+        exact (hS_step_sub ⟨a.val + n, hn'⟩).trans (ih (by omega))
+    have hEq : b = ⟨a.val + d, by omega⟩ := Fin.ext hd
     rw [hEq]
     exact hnat d (by omega)
-  have hS_nbr : ∀ (i : Fin k) (j : Fin (k + 1)), i.1 < j.1 → S j ⊆ R.neighborFinset (u i) := by
+  have hS_nbr : ∀ (i : Fin k) (j : Fin (k + 1)),
+      i.val < j.val → S j ⊆ R.neighborFinset (u i) := by
     intro i j hij
     exact (hS_sub hij).trans (by rw [hSstep i]; exact inter_subset_right)
   have hu_adj : ∀ {i j : Fin k}, i ≠ j → R.Adj (u i) (u j) := by
@@ -917,12 +923,12 @@ private lemma sum_ge_of_primal_feasible (R : SimpleGraph V) [DecidableRel R.Adj]
   have hz_mono : ∀ j : Fin k, z j.castSucc ≤ z j.succ := by
     intro j
     rw [hz_cast j]
-    by_cases hlt : j.1 + 1 < k
-    · let j' : Fin k := ⟨j.1 + 1, hlt⟩
+    by_cases hlt : j.val + 1 < k
+    · let j' : Fin k := ⟨j.val + 1, hlt⟩
       have hj' : j.succ = j'.castSucc := Fin.ext rfl
       rw [hj', hz_cast j']
       exact hu_min j (u j') (hS_step_sub j (hj' ▸ hu_mem j'))
-    · have hj_eq : j = jlast := Fin.ext (by change j.1 = k - 1; omega)
+    · have hj_eq : j = jlast := Fin.ext (by change j.val = k - 1; omega)
       have hsucc_eq : j.succ = Fin.last k :=
         Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega)
       rw [hsucc_eq, hz_last, hj_eq]
@@ -935,7 +941,7 @@ private lemma sum_ge_of_primal_feasible (R : SimpleGraph V) [DecidableRel R.Adj]
         hS_sub (show jlast.castSucc ≤ Fin.last k by simp [Fin.le_def, jlast])
       exact hu_min jlast v (hsub hv)
     · have hv_adj : ∀ i : Fin k, R.Adj (u i) v := fun i ↦
-        (mem_neighborFinset R (u i) v).mp (hS_nbr i (Fin.last k) i.2 hv)
+        (mem_neighborFinset R (u i) v).mp (hS_nbr i (Fin.last k) i.isLt hv)
       have hv_notMem : v ∉ U := by
         intro hmem
         rw [mem_image] at hmem
@@ -957,7 +963,7 @@ private lemma sum_ge_of_primal_feasible (R : SimpleGraph V) [DecidableRel R.Adj]
       linarith
   -- Apply nested partition sum and Abel summation to bound `∑ v, y v`.
   let a : Fin (k + 1) → ℝ := fun j ↦ (#(S j) : ℝ)
-  let a' : Fin (k + 1) → ℝ := fun j ↦ M - (j.1 : ℝ) * dbar
+  let a' : Fin (k + 1) → ℝ := fun j ↦ M - (j.val : ℝ) * dbar
   have hsum_ge_abel :
       (∑ j : Fin k, (a j.castSucc - a j.succ) * z j.castSucc) +
         a (Fin.last k) * z (Fin.last k) ≤ ∑ v : V, y v := by
@@ -1058,34 +1064,37 @@ theorem exists_fractional_clique_tiling_of_minDegree_ge
         (1 + ((r : ℝ) - 1) * t) * ∑ p ∈ R.rootedCliqueFinset r, w p := by
   set P : Finset (Finset V × V) := R.rootedCliqueFinset r
   let A : Matrix {p // p ∈ P} V ℝ := Matrix.of fun p v ↦
-    if p.1.2 = v then (1 : ℝ) else if v ∈ p.1.1 then t else 0
+    if p.val.2 = v then (1 : ℝ) else if v ∈ p.val.1 then t else 0
   let b : {p // p ∈ P} → ℝ := fun _ ↦ 1 + ((r : ℝ) - 1) * t
   let c : V → ℝ := fun _ ↦ 1
   -- Helper evaluating `(A *ᵥ y) p`.
   have hmulVec : ∀ (y : V → ℝ) (p : {p // p ∈ P}),
-      (A *ᵥ y) p = y p.1.2 + t * ∑ v ∈ p.1.1.erase p.1.2, y v := by
+      (A *ᵥ y) p = y p.val.2 + t * ∑ v ∈ p.val.1.erase p.val.2, y v := by
     intro y p
-    have hp : R.IsNClique r p.1.1 ∧ p.1.2 ∈ p.1.1 := (R.mem_rootedCliqueFinset r p.1).mp p.2
+    have hp : R.IsNClique r p.val.1 ∧ p.val.2 ∈ p.val.1 :=
+      (R.mem_rootedCliqueFinset r p.val).mp p.property
     simp only [Matrix.mulVec, dotProduct, A, Matrix.of_apply]
-    have hsplit : ∑ v : V, (if p.1.2 = v then (1 : ℝ) else if v ∈ p.1.1 then t else 0) * y v =
-        y p.1.2 + ∑ v ∈ Finset.univ.erase p.1.2,
-          (if p.1.2 = v then (1 : ℝ) else if v ∈ p.1.1 then t else 0) * y v := by
-      rw [← add_sum_erase _ _ (mem_univ p.1.2)]
+    have hsplit : ∑ v : V,
+          (if p.val.2 = v then (1 : ℝ) else if v ∈ p.val.1 then t else 0) * y v =
+        y p.val.2 + ∑ v ∈ Finset.univ.erase p.val.2,
+          (if p.val.2 = v then (1 : ℝ) else if v ∈ p.val.1 then t else 0) * y v := by
+      rw [← add_sum_erase _ _ (mem_univ p.val.2)]
       simp
     rw [hsplit]
     congr 1
-    have hcongr : ∑ v ∈ Finset.univ.erase p.1.2,
-          (if p.1.2 = v then (1 : ℝ) else if v ∈ p.1.1 then t else 0) * y v =
-        ∑ v ∈ Finset.univ.erase p.1.2, if v ∈ p.1.1.erase p.1.2 then t * y v else 0 := by
+    have hcongr : ∑ v ∈ Finset.univ.erase p.val.2,
+          (if p.val.2 = v then (1 : ℝ) else if v ∈ p.val.1 then t else 0) * y v =
+        ∑ v ∈ Finset.univ.erase p.val.2, if v ∈ p.val.1.erase p.val.2 then t * y v else 0 := by
       refine sum_congr rfl fun v hv ↦ ?_
-      have hne : v ≠ p.1.2 := (mem_erase.mp hv).1
-      by_cases hmem : v ∈ p.1.1 <;> simp [hne, hne.symm, hmem]
+      have hne : v ≠ p.val.2 := (mem_erase.mp hv).1
+      by_cases hmem : v ∈ p.val.1 <;> simp [hne, hne.symm, hmem]
     rw [hcongr, ← sum_filter, filter_mem_eq_inter,
       inter_eq_right.mpr (erase_subset_erase _ (subset_univ _)), mul_sum]
   -- Primal feasibility at `y = 1`.
   have hP : ∃ y, LinearProgramming.IsIneqPrimalFeasible A b y := by
     refine ⟨fun _ ↦ 1, fun p ↦ ?_, fun _ ↦ zero_le_one⟩
-    have hp : R.IsNClique r p.1.1 ∧ p.1.2 ∈ p.1.1 := (R.mem_rootedCliqueFinset r p.1).mp p.2
+    have hp : R.IsNClique r p.val.1 ∧ p.val.2 ∈ p.val.1 :=
+      (R.mem_rootedCliqueFinset r p.val).mp p.property
     rw [hmulVec]
     simp only [b, sum_const, nsmul_eq_mul, mul_one, card_erase_of_mem hp.2, hp.1.card_eq]
     rw [Nat.cast_sub (by omega : 1 ≤ r), Nat.cast_one]
@@ -1106,7 +1115,7 @@ theorem exists_fractional_clique_tiling_of_minDegree_ge
     · exact hwFeas.nonneg ⟨p, h⟩
     · exact le_rfl
   have hsum_sub : ∀ (f : Finset V × V → ℝ),
-      ∑ p : {p // p ∈ P}, f p.1 = ∑ p ∈ P, f p := fun f ↦ sum_coe_sort P f
+      ∑ p : {p // p ∈ P}, f p.val = ∑ p ∈ P, f p := fun f ↦ sum_coe_sort P f
   have hdual_load : ∀ v : V,
       ∑ p ∈ P.filter (·.2 = v), w p +
         t * ∑ p ∈ P.filter (fun p ↦ v ∈ p.1 ∧ p.2 ≠ v), w p ≤ 1 := by
@@ -1114,11 +1123,11 @@ theorem exists_fractional_clique_tiling_of_minDegree_ge
     have hv := hwFeas.le v
     simp only [c, Matrix.mulVec, dotProduct, Matrix.transpose_apply, A, Matrix.of_apply] at hv
     have hrew : ∑ p : {p // p ∈ P},
-          (if p.1.2 = v then (1 : ℝ) else if v ∈ p.1.1 then t else 0) * wSub p =
+          (if p.val.2 = v then (1 : ℝ) else if v ∈ p.val.1 then t else 0) * wSub p =
         ∑ p ∈ P, (if p.2 = v then (1 : ℝ) else if v ∈ p.1 then t else 0) * w p := by
       rw [← hsum_sub]
       refine sum_congr rfl fun p _ ↦ ?_
-      simp [w, p.2]
+      simp [w, p.property]
     rw [hrew] at hv
     have hsplit : ∑ p ∈ P, (if p.2 = v then (1 : ℝ) else if v ∈ p.1 then t else 0) * w p =
         ∑ p ∈ P.filter (·.2 = v), w p +
@@ -1147,7 +1156,7 @@ theorem exists_fractional_clique_tiling_of_minDegree_ge
       congr 1
       rw [← hsum_sub]
       refine sum_congr rfl fun p _ ↦ ?_
-      simp [w, p.2]
+      simp [w, p.property]
     linarith
   have hprimal_lb : x * (Fintype.card V : ℝ) ≤ ∑ v : V, y v := by
     refine sum_ge_of_primal_feasible R hV hr ht hx0 hx1 hdeg hyFeas.nonneg ?_

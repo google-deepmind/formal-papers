@@ -6,7 +6,8 @@ public import Mathlib.GroupTheory.Coxeter.Length
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds

@@ -44,6 +44,12 @@ $t_k = k \tau$ ($\tau > 0$):
   `NumericalAnalysis.exists_caputoL1ErrorConst`, `NumericalAnalysis.caputoL1Residual_sq_one`,
   `NumericalAnalysis.caputoL1Residual_sq_pos`: explicit Sun–Wu $O(\tau^{2 - \alpha})$ truncation
   error bound and quadratic sharpness witness.
+
+## References
+
+* Binghang Lu, Zhaopeng Hao, Christian Moya, Guang Lin, *fPINN-DeepONet: A Physics-Informed
+  Operator Learning Framework for Multi-term Time-fractional Mixed Diffusion-wave Equations*,
+  arXiv:2605.16594 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

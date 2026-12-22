@@ -79,6 +79,8 @@ higher-order `C^ℓ` smoothness on `I ^ n` for generalized Bajraktarević means
   Journal of Mathematical Analysis and Applications (2017), DOI: `10.1016/j.jmaa.2017.05.073`.
 * Z. Páles, A. Zakaria, *On the Equality of Bajraktarević Means to Quasi-Arithmetic Means*,
   Results in Mathematics (2019), DOI: `10.1007/s00025-019-1141-5`.
+* Richárd Grünwald, Zsolt Páles, *Local and global comparison of nonsymmetric generalized
+  Bajraktarevi\'c means*, arXiv:2112.11871 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

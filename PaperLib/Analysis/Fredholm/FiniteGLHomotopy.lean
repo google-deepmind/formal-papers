@@ -54,6 +54,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * A. S. Švarc, *On the homotopic topology of Banach spaces*, Dokl. Akad. Nauk SSSR 154 (1964),
   61–63.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press (2002), Proposition 4.22.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +222,7 @@ private lemma injective_homotopyGroup_finiteGLInfIncl (P : NormedPerturbationCla
       have hz := DFunLike.congr_fun hα_eq z
       change α z = Topology.InductiveLimitUnion.ofStep (glSteps F P) N₁ (α₀ z) at hz
       rw [hz, Topology.InductiveLimitUnion.ofStep_val]
-      exact (α₀ z).2
+      exact (α₀ z).property
     have hx_mem : x.val ∈ F.finiteGLSubgroup P N₁ := by
       have h0_bd : (0 : Fin (n + 1) → I) ∈ Cube.boundary (Fin (n + 1)) :=
         ⟨0, Or.inl rfl⟩
@@ -316,29 +318,28 @@ theorem exists_cwType_homotopyDomination_fredholmGroup {𝕜 : Type*} [RCLike �
   let U : Set (RestrictScalars ℝ 𝕜 P.Carrier) := eRes ⁻¹' P.openUnitOffset
   have hU : IsOpen U := P.isOpen_openUnitOffset.preimage eRes.continuous
   let eU : P.openUnitOffset ≃ₜ U :=
-    { toFun := fun x ↦ ⟨eRes.symm x.1, by simp [U]⟩
-      invFun := fun y ↦ ⟨eRes y.1, y.2⟩
-      left_inv := fun x ↦ Subtype.ext (eRes.apply_symm_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eRes.symm_apply_apply y.1)
+    { toFun := fun x ↦ ⟨eRes.symm x.val, by simp [U]⟩
+      invFun := fun y ↦ ⟨eRes y.val, y.property⟩
+      left_inv := fun x ↦ Subtype.ext (eRes.apply_symm_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eRes.symm_apply_apply y.val)
       continuous_toFun :=
-        (eRes.symm.continuous.comp continuous_subtype_val).subtype_mk fun x ↦ by simp [U]
+        (eRes.symm.continuous.comp continuous_subtypeVal).subtype_mk fun x ↦ by simp [U]
       continuous_invFun :=
-        (eRes.continuous.comp continuous_subtype_val).subtype_mk fun y ↦ y.2 }
+        (eRes.continuous.comp continuous_subtypeVal).subtype_mk fun y ↦ y.property }
   let eFG : P.FredholmGroup ≃ₜ U :=
     (NormedPerturbationClass.FredholmGroup.toOffsetHomeomorph P).trans eU
   obtain ⟨Y, hTop, hT2, hCW, φ₀, ψ₀, hdom₀⟩ :=
     @PaperLib.NormedSpace.exists_cwType_homotopyDomination_of_isOpen
       (RestrictScalars ℝ 𝕜 P.Carrier) _ (RestrictScalars.normedSpace ℝ 𝕜 P.Carrier) U hU
-  let φ : C(P.FredholmGroup, Y) := φ₀.comp (eFG : C(P.FredholmGroup, U))
-  let ψ : C(Y, P.FredholmGroup) := (eFG.symm : C(U, P.FredholmGroup)).comp ψ₀
+  let φ : C(P.FredholmGroup, Y) := φ₀.comp eFG.toContinuousMap
+  let ψ : C(Y, P.FredholmGroup) := eFG.symm.toContinuousMap.comp ψ₀
   have hdom : (ψ.comp φ).Homotopic (ContinuousMap.id P.FredholmGroup) := by
-    have hid : ((eFG.symm : C(U, P.FredholmGroup)).comp (ContinuousMap.id U)).comp
-        (eFG : C(P.FredholmGroup, U)) = ContinuousMap.id P.FredholmGroup := by
+    have hid : (eFG.symm.toContinuousMap.comp (ContinuousMap.id U)).comp eFG.toContinuousMap =
+        ContinuousMap.id P.FredholmGroup := by
       ext x
       simp
     rw [← hid]
-    change (((eFG.symm : C(U, P.FredholmGroup)).comp ψ₀).comp
-      (φ₀.comp (eFG : C(P.FredholmGroup, U)))).Homotopic _
+    change ((eFG.symm.toContinuousMap.comp ψ₀).comp (φ₀.comp eFG.toContinuousMap)).Homotopic _
     rw [ContinuousMap.comp_assoc, ← ContinuousMap.comp_assoc ψ₀]
     exact (ContinuousMap.Homotopic.refl _).comp (hdom₀.comp (ContinuousMap.Homotopic.refl _))
   exact ⟨Y, hTop, hT2, hCW, φ, ψ, hdom⟩

@@ -67,6 +67,11 @@ establishing base cases and hypothesis sharpness:
 * K. Yamanoi, *Zeros of higher derivatives of meromorphic functions in the complex plane*,
   Proc. London Math. Soc. (3) 106 (2013), 703–780, Theorem 1.1: `yamanoi_higher_deriv_zeros`
   and its `@[megatheorem_corollary]` consequences.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *A note on Hayman's conjecture*, arXiv:2003.08846 (2020)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

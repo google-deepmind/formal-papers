@@ -11,6 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Symmetric Contraction Semigroups and One-Sided Dini Differential Comparisons
@@ -34,7 +36,7 @@ proof:
   and Nash's Riccati differential inequality.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped RealInnerProductSpace
@@ -46,106 +48,13 @@ namespace ProbabilityTheory
 section MidpointConvexity
 
 /-- A function that is continuous and midpoint-convex on $[0, \infty)$ is convex on $[0, \infty)$.
--/
+Specialization of `TauCeti.convexOn_of_midpoint`. -/
 theorem convexOn_Ici_of_continuousOn_midpoint {f : ℝ → ℝ}
     (hcont : ContinuousOn f (Ici 0))
     (hmid : ∀ x ≥ (0 : ℝ), ∀ y ≥ (0 : ℝ), f ((x + y) / 2) ≤ (f x + f y) / 2) :
-    ConvexOn ℝ (Ici 0) f := by
-  refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  have hle_seg : ∀ u v : ℝ, 0 ≤ u → u < v → ∀ t ∈ Icc u v,
-      f t ≤ (v - t) / (v - u) * f u + (t - u) / (v - u) * f v := by
-    intro u v hu huv
-    let g : ℝ → ℝ := fun t ↦ f t - ((v - t) / (v - u) * f u + (t - u) / (v - u) * f v)
-    have hg_cont : ContinuousOn g (Icc u v) := by
-      have hfuv : ContinuousOn f (Icc u v) := hcont.mono fun t ht ↦ hu.trans ht.1
-      have hlin : Continuous fun t : ℝ ↦ (v - t) / (v - u) * f u + (t - u) / (v - u) * f v := by
-        fun_prop
-      exact hfuv.sub hlin.continuousOn
-    have hg_u : g u = 0 := by
-      dsimp only [g]
-      have hne : v - u ≠ 0 := sub_ne_zero.mpr huv.ne'
-      field_simp [hne]; ring
-    have hg_v : g v = 0 := by
-      dsimp only [g]
-      have hne : v - u ≠ 0 := sub_ne_zero.mpr huv.ne'
-      field_simp [hne]; ring
-    have hg_mid : ∀ p ∈ Icc u v, ∀ q ∈ Icc u v, g ((p + q) / 2) ≤ (g p + g q) / 2 := by
-      intro p hp q hq
-      have hfm := hmid p (hu.trans hp.1) q (hu.trans hq.1)
-      have hne : v - u ≠ 0 := sub_ne_zero.mpr huv.ne'
-      have hlin_mid : ((v - (p + q) / 2) / (v - u) * f u + ((p + q) / 2 - u) / (v - u) * f v) =
-          (((v - p) / (v - u) * f u + (p - u) / (v - u) * f v) +
-            ((v - q) / (v - u) * f u + (q - u) / (v - u) * f v)) / 2 := by
-        field_simp [hne]; ring
-      dsimp only [g]; linarith
-    intro t ht
-    suffices hg_le : g t ≤ 0 by dsimp only [g] at hg_le; linarith
-    obtain ⟨t_max, ht_max_mem, ht_max⟩ :=
-      isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr huv.le) hg_cont
-    set M := g t_max
-    suffices hM : M ≤ 0 by
-      have hle : g t ≤ M := ht_max ht
-      exact hle.trans hM
-    by_contra hM_pos
-    push Not at hM_pos
-    let S : Set ℝ := {s ∈ Icc u v | g s = M}
-    have hS_ne : S.Nonempty := ⟨t_max, ht_max_mem, rfl⟩
-    have hS_compact : IsCompact S := by
-      have hclosed : IsClosed {s : Icc u v | g s = M} :=
-        isClosed_eq hg_cont.domRestrict continuous_const
-      have hcomp_sub : IsCompact {s : Icc u v | g s = M} :=
-        (isCompact_iff_isCompact_univ.mp isCompact_Icc).of_isClosed_subset hclosed (subset_univ _)
-      have himg : (Subtype.val '' {s : Icc u v | g s = M}) = S := by
-        ext s
-        simp only [mem_image, mem_ofPred_eq, Subtype.exists, exists_and_right, exists_eq_right, S]
-        exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
-      rw [← himg]
-      exact hcomp_sub.image continuous_subtype_val
-    obtain ⟨t₀, ht₀_mem, ht₀_min⟩ := hS_compact.exists_isMinOn hS_ne continuousOn_id
-    have ht₀_Icc : t₀ ∈ Icc u v := ht₀_mem.1
-    have ht₀_val : g t₀ = M := ht₀_mem.2
-    have ht₀_u : u < t₀ := lt_of_le_of_ne ht₀_Icc.1 fun heq ↦ by
-      rw [← heq, hg_u] at ht₀_val; linarith
-    have ht₀_v : t₀ < v := lt_of_le_of_ne ht₀_Icc.2 fun heq ↦ by
-      rw [heq, hg_v] at ht₀_val; linarith
-    let h := min (t₀ - u) (v - t₀)
-    have hh_pos : 0 < h := lt_min (sub_pos.mpr ht₀_u) (sub_pos.mpr ht₀_v)
-    have hmem_l : t₀ - h ∈ Icc u v := ⟨by linarith [min_le_left (t₀ - u) (v - t₀)], by linarith⟩
-    have hmem_r : t₀ + h ∈ Icc u v := ⟨by linarith, by linarith [min_le_right (t₀ - u) (v - t₀)]⟩
-    have hgl_le : g (t₀ - h) ≤ M := ht_max hmem_l
-    have hgl_lt : g (t₀ - h) < M := lt_of_le_of_ne hgl_le fun heq ↦ by
-      have hmin : t₀ ≤ t₀ - h := ht₀_min ⟨hmem_l, heq⟩
-      linarith
-    have hgr_le : g (t₀ + h) ≤ M := ht_max hmem_r
-    have havg := hg_mid (t₀ - h) hmem_l (t₀ + h) hmem_r
-    rw [show (t₀ - h + (t₀ + h)) / 2 = t₀ by ring, ht₀_val] at havg
-    linarith
-  rcases lt_trichotomy x y with hxy | rfl | hyx
-  · have hdiff1 : a * x + b * y - x = b * (y - x) := by
-      have ha_eq : a = 1 - b := by linarith
-      rw [ha_eq]; ring
-    have hdiff2 : y - (a * x + b * y) = a * (y - x) := by
-      have hb_eq : b = 1 - a := by linarith
-      rw [hb_eq]; ring
-    have ht_mem : a * x + b * y ∈ Icc x y :=
-      ⟨by nlinarith [hdiff1], by nlinarith [hdiff2]⟩
-    have hbound := hle_seg x y hx hxy (a * x + b * y) ht_mem
-    have hne : y - x ≠ 0 := sub_ne_zero.mpr hxy.ne'
-    rw [hdiff2, hdiff1, mul_div_cancel_right₀ _ hne, mul_div_cancel_right₀ _ hne] at hbound
-    simpa only [smul_eq_mul] using hbound
-  · simp only [smul_eq_mul, ← add_mul, hab, one_mul, le_rfl]
-  · have hdiff1 : a * x + b * y - y = a * (x - y) := by
-      have hb_eq : b = 1 - a := by linarith
-      rw [hb_eq]; ring
-    have hdiff2 : x - (a * x + b * y) = b * (x - y) := by
-      have ha_eq : a = 1 - b := by linarith
-      rw [ha_eq]; ring
-    have ht_mem : a * x + b * y ∈ Icc y x :=
-      ⟨by nlinarith [hdiff1], by nlinarith [hdiff2]⟩
-    have hbound := hle_seg y x hy hyx (a * x + b * y) ht_mem
-    have hne : x - y ≠ 0 := sub_ne_zero.mpr hyx.ne'
-    rw [hdiff2, hdiff1, mul_div_cancel_right₀ _ hne, mul_div_cancel_right₀ _ hne] at hbound
-    simp only [smul_eq_mul]; linarith
+    ConvexOn ℝ (Ici 0) f :=
+  TauCeti.convexOn_of_midpoint (convex_Ici 0) hcont.upperSemicontinuousOn fun x hx y hy ↦ by
+    simpa [midpoint_eq_smul_add, invOf_eq_inv, div_eq_inv_mul] using hmid x hx y hy
 
 end MidpointConvexity
 
@@ -241,10 +150,12 @@ lemma continuousOn_inner_self (u : H) : ContinuousOn (fun t ↦ ⟪u, T.op t u�
   continuousOn_const.inner (T.continuousOn_orbit u)
 
 /-- Convexity of $t \mapsto \langle u, T_t u \rangle$ on $[0, \infty)$. -/
-theorem convexOn_inner_self (u : H) : ConvexOn ℝ (Ici 0) (fun t ↦ ⟪u, T.op t u⟫) := by
-  refine convexOn_Ici_of_continuousOn_midpoint (T.continuousOn_inner_self u) fun a ha b hb ↦ ?_
-  have h := T.inner_self_midpoint_identity ha hb u
-  linarith [sq_nonneg ‖T.op (a / 2) u - T.op (b / 2) u‖]
+theorem convexOn_inner_self (u : H) : ConvexOn ℝ (Ici 0) (fun t ↦ ⟪u, T.op t u⟫) :=
+  TauCeti.convexOn_of_midpoint (convex_Ici 0)
+    (T.continuousOn_inner_self u).upperSemicontinuousOn fun a ha b hb ↦ by
+      have h := T.inner_self_midpoint_identity ha hb u
+      rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, ← div_eq_inv_mul]
+      linarith [sq_nonneg ‖T.op (a / 2) u - T.op (b / 2) u‖]
 
 /-- Antitonicity of $t \mapsto \langle u, T_t u \rangle$ on $[0, \infty)$. -/
 theorem antitoneOn_inner_self (u : H) : AntitoneOn (fun t ↦ ⟪u, T.op t u⟫) (Ici 0) := by
@@ -259,7 +170,7 @@ theorem antitoneOn_inner_self (u : H) : AntitoneOn (fun t ↦ ⟪u, T.op t u⟫)
   exact pow_le_pow_left₀ (norm_nonneg _) (T.norm_op_le hdiff _) 2
 
 /-- Semigroup form difference quotient $t^{-1} \langle u, u - T_t u \rangle$. -/
-noncomputable def formQuotient (t : ℝ) (u : H) : ℝ := t⁻¹ * ⟪u, u - T.op t u⟫
+@[expose] noncomputable def formQuotient (t : ℝ) (u : H) : ℝ := t⁻¹ * ⟪u, u - T.op t u⟫
 
 /-- Definitional equation for `SymmetricContractionSemigroup.formQuotient`. -/
 lemma formQuotient_def (t : ℝ) (u : H) : T.formQuotient t u = t⁻¹ * ⟪u, u - T.op t u⟫ := rfl
@@ -309,11 +220,11 @@ lemma formQuotient_smul (t : ℝ) (c : ℝ) (u : H) :
 
 /-- Energy domain $\mathcal{D}(\mathcal{E}_T) = \{u \in H : \sup_{t > 0} t^{-1} \langle u, u -
 T_t u \rangle < \infty\}$. -/
-def formDomain : Set H := {u | BddAbove ((fun t ↦ T.formQuotient t u) '' Ioi 0)}
+@[expose] def formDomain : Set H := {u | BddAbove ((fun t ↦ T.formQuotient t u) '' Ioi 0)}
 
 /-- Quadratic semigroup Dirichlet form $\mathcal{E}_T(u) = \sup_{t > 0} t^{-1} \langle u, u -
 T_t u \rangle$. -/
-noncomputable def form (u : H) : ℝ := sSup ((fun t ↦ T.formQuotient t u) '' Ioi 0)
+@[expose] noncomputable def form (u : H) : ℝ := sSup ((fun t ↦ T.formQuotient t u) '' Ioi 0)
 
 /-- Definitional equation for `SymmetricContractionSemigroup.form`. -/
 lemma form_def (u : H) : T.form u = sSup ((fun t ↦ T.formQuotient t u) '' Ioi 0) := rfl
@@ -400,7 +311,8 @@ lemma sub_mem_formDomain {u v : H} (hu : u ∈ T.formDomain) (hv : v ∈ T.formD
 
 /-- Polarized bilinear Dirichlet form $\mathcal{E}_T(u, v) = \frac{1}{4}(\mathcal{E}_T(u + v) -
 \mathcal{E}_T(u - v))$. -/
-noncomputable def bilinearForm (u v : H) : ℝ := (1 / 4 : ℝ) * (T.form (u + v) - T.form (u - v))
+@[expose] noncomputable def bilinearForm (u v : H) : ℝ :=
+  (1 / 4 : ℝ) * (T.form (u + v) - T.form (u - v))
 
 /-- Definitional equation for `SymmetricContractionSemigroup.bilinearForm`. -/
 lemma bilinearForm_def (u v : H) :

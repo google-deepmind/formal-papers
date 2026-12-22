@@ -951,10 +951,11 @@ private lemma exists_toGraph_equiv_of_isCograph_aux :
             exists_induce_pair_of_isCograph ih hcard hG ⟨u₀, hu₀⟩ ⟨v₀, hv₀⟩
           have hR_empty :
               {u : Fin (G.induce Aᶜ).card |
-                ∀ x ∈ A, G.graph.Adj (FinVertexLabeledGraph.induceIso G Aᶜ u).1 x} = ∅ := by
+                ∀ x ∈ A, G.graph.Adj (FinVertexLabeledGraph.induceIso G Aᶜ u).val x} = ∅ := by
             ext u
             simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_forall]
-            exact ⟨u₀, hu₀, fun hadj ↦ hno hu₀ (FinVertexLabeledGraph.induceIso G Aᶜ u).2 hadj.symm⟩
+            exact ⟨u₀, hu₀,
+              fun hadj ↦ hno hu₀ (FinVertexLabeledGraph.induceIso G Aᶜ u).property hadj.symm⟩
           have eplug : G.Iso ((G.induce Aᶜ).par (G.induce A)) := by
             have e0 := FinVertexLabeledGraph.plugIsoOfModule G hmod
             rw [hR_empty, FinVertexLabeledGraph.plug_empty_set] at e0
@@ -978,11 +979,12 @@ private lemma exists_toGraph_equiv_of_isCograph_aux :
             exists_induce_pair_of_isCograph ih hcard hG ⟨u₀, hu₀⟩ ⟨v₀, hv₀⟩
           have hR_univ :
               {u : Fin (G.induce Aᶜ).card |
-                ∀ x ∈ A, G.graph.Adj (FinVertexLabeledGraph.induceIso G Aᶜ u).1 x} = Set.univ := by
+                ∀ x ∈ A, G.graph.Adj (FinVertexLabeledGraph.induceIso G Aᶜ u).val x} =
+                  Set.univ := by
             ext u
             simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
             intro x hx
-            exact (hall hx (FinVertexLabeledGraph.induceIso G Aᶜ u).2).symm
+            exact (hall hx (FinVertexLabeledGraph.induceIso G Aᶜ u).property).symm
           have eplug : G.Iso ((G.induce Aᶜ).tens (G.induce A)) := by
             have e0 := FinVertexLabeledGraph.plugIsoOfModule G hmod
             rw [hR_univ, FinVertexLabeledGraph.plug_univ_set] at e0

@@ -34,6 +34,11 @@ intersection closure, and concrete positive and negative witnesses.
   `EuclideanSchmidtGame.not_isHyperplaneDiffuse_of_subset_hyperplane`,
   `EuclideanSchmidtGame.exists_not_isHyperplaneDiffuse`,
   `EuclideanSchmidtGame.not_isHAWOn_univ_empty`.
+
+## References
+
+* Yongtao Wang, *Tangent measures of self-similar sets satisfying the strong separation
+  condition*, arXiv:2603.16467 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

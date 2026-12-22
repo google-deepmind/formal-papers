@@ -182,13 +182,13 @@ section FinCubeAndFunctoriality
 open scoped PiCountable
 
 private def hilbertCubeProjFin (n : ℕ) (z : HilbertCube) : Fin n → Set.Icc (0 : ℝ) 1 :=
-  fun i ↦ z i.1
+  fun i ↦ z i.val
 
 private def hilbertCubeInclFin (n : ℕ) (v : Fin n → Set.Icc (0 : ℝ) 1) : HilbertCube :=
   fun k ↦ if hk : k < n then v ⟨k, hk⟩ else hilbertCubeZero k
 
 private lemma hilbertCubeProjFin_apply (n : ℕ) (z : HilbertCube) (i : Fin n) :
-    hilbertCubeProjFin n z i = z i.1 := rfl
+    hilbertCubeProjFin n z i = z i.val := rfl
 
 private lemma hilbertCubeInclFin_apply_lt {n k : ℕ} (hk : k < n)
     (v : Fin n → Set.Icc (0 : ℝ) 1) : hilbertCubeInclFin n v k = v ⟨k, hk⟩ := dite_eq_left hk
@@ -199,10 +199,10 @@ private lemma hilbertCubeInclFin_apply_not_lt {n k : ℕ} (hk : ¬ k < n)
 
 private lemma hilbertCubeProjFin_inclFin (n : ℕ) (v : Fin n → Set.Icc (0 : ℝ) 1) :
     hilbertCubeProjFin n (hilbertCubeInclFin n v) = v := by
-  ext i; simp only [hilbertCubeProjFin_apply, hilbertCubeInclFin_apply_lt i.2]
+  ext i; simp only [hilbertCubeProjFin_apply, hilbertCubeInclFin_apply_lt i.isLt]
 
 private lemma continuous_hilbertCubeProjFin (n : ℕ) : Continuous (hilbertCubeProjFin n) :=
-  continuous_pi fun i ↦ continuous_apply i.1
+  continuous_pi fun i ↦ continuous_apply i.val
 
 private lemma continuous_hilbertCubeInclFin (n : ℕ) : Continuous (hilbertCubeInclFin n) := by
   refine continuous_pi fun k ↦ ?_
@@ -430,7 +430,7 @@ theorem not_hasTorunczykDisjointMapsProperty_unitInterval :
   have hg'0_lo : 1 / 4 < (g' hilbertCubeZero : ℝ) := by linarith [(abs_lt.mp hdg0).2]
   have hg'0_hi : (g' hilbertCubeZero : ℝ) < 3 / 4 := by linarith [(abs_lt.mp hdg0).1]
   have hconn : IsPreconnected (Set.range fun z : HilbertCube ↦ (f' z : ℝ)) :=
-    isPreconnected_range (continuous_subtype_val.comp hf')
+    isPreconnected_range (continuous_subtypeVal.comp hf')
   obtain ⟨z, hz⟩ := hconn.Icc_subset ⟨hilbertCubeZero, rfl⟩ ⟨hilbertCubeOne, rfl⟩
     ⟨(hf'0.trans hg'0_lo).le, (hg'0_hi.trans hf'1).le⟩
   exact Set.disjoint_iff.mp hdisj ⟨⟨z, rfl⟩, ⟨hilbertCubeZero, (Subtype.ext hz).symm⟩⟩

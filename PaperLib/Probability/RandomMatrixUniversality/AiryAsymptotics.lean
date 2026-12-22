@@ -445,13 +445,13 @@ private lemma airyRayPhase_re (σ θ r : ℝ) :
     rw [Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
   have he2 : Complex.exp ((θ : ℂ) * Complex.I) ^ 2 =
       (Real.cos (2 * θ) : ℂ) + (Real.sin (2 * θ) : ℂ) * Complex.I := by
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show ((2 : ℕ) : ℂ) * ((θ : ℂ) * Complex.I) = ((2 * θ : ℝ) : ℂ) * Complex.I by
         push_cast; ring,
       Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
   have he3 : Complex.exp ((θ : ℂ) * Complex.I) ^ 3 =
       (Real.cos (3 * θ) : ℂ) + (Real.sin (3 * θ) : ℂ) * Complex.I := by
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show ((3 : ℕ) : ℂ) * ((θ : ℂ) * Complex.I) = ((3 * θ : ℝ) : ℂ) * Complex.I by
         push_cast; ring,
       Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
@@ -789,7 +789,7 @@ private lemma tendsto_integral_airyRay_pi_div_six (k : ℕ) :
       unfold airyRayIntegrand
       have h3 : Complex.I * ((0 : ℂ) * Complex.I + (r : ℂ) *
           Complex.exp ((Real.pi / 6 : ℝ) * Complex.I)) ^ 3 / 3 = -(r ^ 3 / 3 : ℂ) := by
-        rw [zero_mul, zero_add, mul_pow, ← Complex.exp_nat_mul,
+        rw [zero_mul, zero_add, mul_pow, ← Complex.exp_natCast_mul,
           show ((3 : ℕ) : ℂ) * (((Real.pi / 6 : ℝ) : ℂ) * Complex.I) =
             ((Real.pi / 2 : ℝ) : ℂ) * Complex.I by push_cast; ring,
           Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,

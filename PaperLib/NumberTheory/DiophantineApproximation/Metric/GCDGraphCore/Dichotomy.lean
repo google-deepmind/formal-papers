@@ -452,7 +452,7 @@ private lemma block_second_moment_ub {ψ₁ : ℕ → ℝ} (hψ₁_nn : ∀ q, 0
       rw [hIcc_eq, Finset.sum_image (fun a _ b _ hab ↦ by omega)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [r]
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1; push_cast; ring
     have hgeom : ∑ j ∈ Finset.range K, r ^ j ≤ 1 / (1 - r) := by
       rw [geom_sum_eq hr_lt1.ne]

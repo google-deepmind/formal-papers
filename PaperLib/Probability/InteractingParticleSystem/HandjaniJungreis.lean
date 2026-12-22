@@ -827,7 +827,7 @@ private lemma isAldousGraph_of_isTree_fin :
     let H : SimpleGraph (Fin (m + 2)) := G'.comap Fin.castSucc
     let ψ : H ≃g G'.induce ({Fin.last (m + 2)}ᶜ : Set (Fin (m + 3))) :=
       { toFun := fun x ↦ ⟨x.castSucc, Fin.castSucc_ne_last x⟩
-        invFun := fun z ↦ ⟨z.1.val, Fin.val_lt_last z.2⟩
+        invFun := fun z ↦ ⟨z.val.val, Fin.val_lt_last z.property⟩
         left_inv := fun x ↦ Fin.ext rfl
         right_inv := fun z ↦ Subtype.ext (Fin.ext rfl)
         map_rel_iff' := Iff.rfl }
@@ -857,29 +857,29 @@ theorem isAldousGraph_pathGraph (n : ℕ) : (SimpleGraph.pathGraph n).IsAldousGr
 private lemma telescope_fin_diff {n : ℕ} (f : EuclideanSpace ℂ (Fin n))
     (a b : ℕ) (hab : a ≤ b) (hb : b < n) :
     f ⟨b, hb⟩ - f ⟨a, by omega⟩ =
-      ∑ k ∈ Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.1 ∧ k.1 < b),
-        (f ⟨k.1 + 1, by omega⟩ - f ⟨k.1, by omega⟩) := by
+      ∑ k ∈ Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.val ∧ k.val < b),
+        (f ⟨k.val + 1, by omega⟩ - f ⟨k.val, by omega⟩) := by
   induction b with
   | zero =>
     have ha : a = 0 := by omega
     subst ha
-    have hemp : Finset.univ.filter (fun k : Fin (n - 1) ↦ 0 ≤ k.1 ∧ k.1 < 0) = ∅ := by
+    have hemp : Finset.univ.filter (fun k : Fin (n - 1) ↦ 0 ≤ k.val ∧ k.val < 0) = ∅ := by
       ext k; simp
     rw [hemp, Finset.sum_empty, sub_self]
   | succ c ih =>
     rcases Nat.eq_or_lt_of_le hab with rfl | hlt
-    · have hemp : Finset.univ.filter (fun k : Fin (n - 1) ↦ c + 1 ≤ k.1 ∧ k.1 < c + 1) = ∅ := by
+    · have hemp : Finset.univ.filter (fun k : Fin (n - 1) ↦ c + 1 ≤ k.val ∧ k.val < c + 1) = ∅ := by
         ext k; simp
       rw [hemp, Finset.sum_empty, sub_self]
     · have hac : a ≤ c := by omega
       let kc : Fin (n - 1) := ⟨c, by omega⟩
-      have hfilt : Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.1 ∧ k.1 < c + 1) =
-          insert kc (Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.1 ∧ k.1 < c)) := by
+      have hfilt : Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.val ∧ k.val < c + 1) =
+          insert kc (Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.val ∧ k.val < c)) := by
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, kc]
         omega
-      have hnotmem : kc ∉ Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.1 ∧ k.1 < c) := by
+      have hnotmem : kc ∉ Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.val ∧ k.val < c) := by
         simp [kc]
       rw [hfilt, Finset.sum_insert hnotmem, ← ih hac (by omega)]
       ring
@@ -896,7 +896,7 @@ theorem two_div_sq_le_rwSpectralGap_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     simpa [ProbabilityTheory.inner_constOne_eq_sum] using hfo
   have hf_norm_sq : ∑ x : Fin n, ‖f x‖ ^ 2 = 1 := by
     rw [← EuclideanSpace.norm_sq_eq, hfn, one_pow]
-  let d : Fin (n - 1) → ℂ := fun k ↦ f ⟨k.1 + 1, by omega⟩ - f ⟨k.1, by omega⟩
+  let d : Fin (n - 1) → ℂ := fun k ↦ f ⟨k.val + 1, by omega⟩ - f ⟨k.val, by omega⟩
   let E : ℝ := ∑ k : Fin (n - 1), ‖d k‖ ^ 2
   have hE_eq : E = (pathGraph n).rwSpectralGap := by
     have hray : (inner ℂ f (-(pathGraph n).rwGenerator f)).re = (pathGraph n).rwSpectralGap := by
@@ -907,15 +907,15 @@ theorem two_div_sq_le_rwSpectralGap_pathGraph {n : ℕ} (hn : 2 ≤ n) :
         hfe, inner_smul_right, inner_self_eq_norm_sq_to_K, hfn]
       simp
     rw [← hray, (pathGraph n).re_inner_neg_rwGenerator_eq_sum_sym2]
-    refine Finset.sum_bij (fun k _ ↦ s(⟨k.1, by omega⟩, ⟨k.1 + 1, by omega⟩))
+    refine Finset.sum_bij (fun k _ ↦ s(⟨k.val, by omega⟩, ⟨k.val + 1, by omega⟩))
       (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         rw [mem_edgeSet, pathGraph_adj]; left; rfl⟩)
       (fun k₁ _ k₂ _ heq ↦ by
         rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, h2⟩
         · exact Fin.ext (congrArg (Fin.val (n := n)) h1)
         · exfalso
-          have h1' : k₁.1 = k₂.1 + 1 := congrArg (Fin.val (n := n)) h1
-          have h2' : k₁.1 + 1 = k₂.1 := congrArg (Fin.val (n := n)) h2
+          have h1' : k₁.val = k₂.val + 1 := congrArg (Fin.val (n := n)) h1
+          have h2' : k₁.val + 1 = k₂.val := congrArg (Fin.val (n := n)) h2
           omega)
       (fun e he ↦ by
         have hadj := (Finset.mem_filter.mp he).2
@@ -923,16 +923,16 @@ theorem two_div_sq_le_rwSpectralGap_pathGraph {n : ℕ} (hn : 2 ≤ n) :
         | _ u v =>
           rw [mem_edgeSet, pathGraph_adj] at hadj
           rcases hadj with h | h
-          · refine ⟨⟨u.1, by omega⟩, Finset.mem_univ _, ?_⟩
+          · refine ⟨⟨u.val, by omega⟩, Finset.mem_univ _, ?_⟩
             congr 1; exact Fin.ext h
-          · refine ⟨⟨v.1, by omega⟩, Finset.mem_univ _, ?_⟩
+          · refine ⟨⟨v.val, by omega⟩, Finset.mem_univ _, ?_⟩
             rw [Sym2.eq_swap]; congr 1; exact Fin.ext h)
       (fun k _ ↦ by
         simp [d, norm_sub_rev])
   have hpair_le : ∀ i j : Fin n, ‖f j - f i‖ ^ 2 ≤ (n : ℝ) * E := by
     have hle_ordered : ∀ a b : ℕ, (hab : a ≤ b) → (hb : b < n) →
         ‖f ⟨b, hb⟩ - f ⟨a, by omega⟩‖ ^ 2 ≤ (n : ℝ) * E := fun a b hab hb ↦ by
-      let S := Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.1 ∧ k.1 < b)
+      let S := Finset.univ.filter (fun k : Fin (n - 1) ↦ a ≤ k.val ∧ k.val < b)
       have htel : f ⟨b, hb⟩ - f ⟨a, by omega⟩ = ∑ k ∈ S, d k :=
         telescope_fin_diff f a b hab hb
       have htri : ‖f ⟨b, hb⟩ - f ⟨a, by omega⟩‖ ≤ ∑ k ∈ S, ‖d k‖ := by
@@ -952,9 +952,9 @@ theorem two_div_sq_le_rwSpectralGap_pathGraph {n : ℕ} (hn : 2 ≤ n) :
         _ ≤ (n : ℝ) * E :=
           mul_le_mul hcard_le hsum_le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Nat.cast_nonneg n)
     intro i j
-    rcases le_total i.1 j.1 with h | h
-    · exact hle_ordered i.1 j.1 h j.2
-    · rw [norm_sub_rev]; exact hle_ordered j.1 i.1 h i.2
+    rcases le_total i.val j.val with h | h
+    · exact hle_ordered i.val j.val h j.isLt
+    · rw [norm_sub_rev]; exact hle_ordered j.val i.val h i.isLt
   have hdouble_eq : ∑ i : Fin n, ∑ j : Fin n, ‖f j - f i‖ ^ 2 = 2 * (n : ℝ) := by
     have hsplit : ∀ i j : Fin n,
         ‖f j - f i‖ ^ 2 = ‖f j‖ ^ 2 + ‖f i‖ ^ 2 - 2 * (inner ℂ (f j) (f i)).re := fun i j ↦ by

@@ -68,6 +68,8 @@ relations (`IsCommutingCongruences`), unconditionally under standard Lean axioms
   1981.
 * A. I. Mal'cev, *Free topological algebras*, Amer. Math. Soc. Transl. (2) **17** (1961), 173–200,
   `doi:10.1090/trans2/017/06`.
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -494,29 +496,29 @@ theorem zeroDimensionalSpace_congruenceSystemTopology :
     @ZeroDimensionalSpace A (congruenceSystemTopology h𝒞) := by
   let _ : TopologicalSpace A := congruenceSystemTopology h𝒞
   refine ZeroDimensionalSpace.of_hasBasis fun x ↦ ?_
-  refine ⟨𝒞, fun _ ↦ True, fun θ ↦ {y : A | θ.1 x y}, ?_, ?_⟩
+  refine ⟨𝒞, fun _ ↦ True, fun θ ↦ {y : A | θ.val x y}, ?_, ?_⟩
   · intro θ _
-    exact isClopen_class_congruenceSystemTopology h𝒞 θ.2 x
+    exact isClopen_class_congruenceSystemTopology h𝒞 θ.property x
   · refine ⟨fun s ↦ ?_⟩
     rw [mem_nhds_congruenceSystemTopology_iff h𝒞]
     exact ⟨fun ⟨θ, hθ, hsub⟩ ↦ ⟨⟨θ, hθ⟩, trivial, hsub⟩,
-      fun ⟨θ, _, hsub⟩ ↦ ⟨θ.1, θ.2, hsub⟩⟩
+      fun ⟨θ, _, hsub⟩ ↦ ⟨θ.val, θ.property, hsub⟩⟩
 
 /-- In `TopologicalSpace A` (where `≤` is fineness, so `⨅` is the supremum of open-set families),
 `congruenceSystemTopology h𝒞` equals `⨅ θ : 𝒞, θ.1.quotientTopology`. -/
 theorem congruenceSystemTopology_eq_iInf :
-    congruenceSystemTopology h𝒞 = ⨅ θ : 𝒞, θ.1.quotientTopology := by
+    congruenceSystemTopology h𝒞 = ⨅ θ : 𝒞, θ.val.quotientTopology := by
   refine le_antisymm (le_iInf fun θ U hU ↦ ?_) (fun U hU ↦ ?_)
   · rw [isOpen_congruenceSystemTopology_iff h𝒞]
     intro x hx
-    exact ⟨θ.1, θ.2, fun y hxy ↦ Setoid.isOpen_quotientTopology_iff.mp hU hx hxy⟩
-  · rw [@isOpen_iff_mem_nhds A (⨅ θ : 𝒞, θ.1.quotientTopology)]
+    exact ⟨θ.val, θ.property, fun y hxy ↦ Setoid.isOpen_quotientTopology_iff.mp hU hx hxy⟩
+  · rw [@isOpen_iff_mem_nhds A (⨅ θ : 𝒞, θ.val.quotientTopology)]
     intro x hx
     obtain ⟨θ, hθ, hsub⟩ := (isOpen_congruenceSystemTopology_iff h𝒞).mp hU x hx
-    have hopen : IsOpen[⨅ θ : 𝒞, θ.1.quotientTopology] {y : A | θ x y} :=
-      iInf_le (fun θ : 𝒞 ↦ θ.1.quotientTopology) ⟨θ, hθ⟩ _ (θ.isOpen_class_quotientTopology x)
-    exact @Filter.mem_of_superset A (@nhds A (⨅ θ : 𝒞, θ.1.quotientTopology) x) _ _
-      (@IsOpen.mem_nhds A (⨅ θ : 𝒞, θ.1.quotientTopology) x _ hopen (θ.refl' x)) hsub
+    have hopen : IsOpen[⨅ θ : 𝒞, θ.val.quotientTopology] {y : A | θ x y} :=
+      iInf_le (fun θ : 𝒞 ↦ θ.val.quotientTopology) ⟨θ, hθ⟩ _ (θ.isOpen_class_quotientTopology x)
+    exact @Filter.mem_of_superset A (@nhds A (⨅ θ : 𝒞, θ.val.quotientTopology) x) _ _
+      (@IsOpen.mem_nhds A (⨅ θ : 𝒞, θ.val.quotientTopology) x _ hopen (θ.refl' x)) hsub
 
 /-- Order-dual `iSup` formulation of the supremum topology characterization: in
 `(TopologicalSpace A)ᵒᵈ` (ordered by inclusion of open-set collections, where finer topologies are
@@ -524,7 +526,7 @@ larger), `congruenceSystemTopology h𝒞` is the supremum `⨆ θ : 𝒞, ...` o
 topologies. -/
 theorem congruenceSystemTopology_eq_iSup :
     OrderDual.toDual (congruenceSystemTopology h𝒞) =
-      ⨆ θ : 𝒞, OrderDual.toDual θ.1.quotientTopology :=
+      ⨆ θ : 𝒞, OrderDual.toDual θ.val.quotientTopology :=
   congrArg OrderDual.toDual (congruenceSystemTopology_eq_iInf h𝒞)
 
 /-- Lattice-set infimum form (`sInf`, i.e., supremum of open-set collections) of
@@ -538,7 +540,7 @@ topology `congruenceSystemTopology h𝒞`. -/
 theorem congruenceSystemTopology_eq_generateFrom_iSup :
     congruenceSystemTopology h𝒞 =
       TopologicalSpace.generateFrom
-        (⨆ θ : 𝒞, {U : Set A | IsOpen[θ.1.quotientTopology] U}) := by
+        (⨆ θ : 𝒞, {U : Set A | IsOpen[θ.val.quotientTopology] U}) := by
   rw [congruenceSystemTopology_eq_iInf h𝒞, iSup_eq_iUnion, generateFrom_iUnion_isOpen]
 
 /-- Hausdorff separation of `congruenceSystemTopology h𝒞` is equivalent to

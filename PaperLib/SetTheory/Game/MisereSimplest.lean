@@ -52,6 +52,8 @@ augmented short game forms (`SetTheory.AugGame`) modulo a misère universe
 * A. N. Siegel, *On the general dead-ending universe of partizan games*, in *Games of No Chance 6*,
   Cambridge University Press, 2025, DOI `10.1017/9781009565486.008`, `arXiv:2312.16259`.
 * A. N. Siegel, *Misère canonical forms of partizan games*, `arXiv:math/0703565`, 2007.
+* Alfie Davies, Vishal Yadav, *Invertibility in the Misère Multiverse*, arXiv:2410.06924 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,12 +380,12 @@ private theorem misereEquiv_mk_congr {U : MisereUniverse}
 
 private noncomputable def subposFinset (G : AugGame) : Finset AugGame :=
   insert G
-    ((G.leftOpts.attach.biUnion fun x ↦ subposFinset x.1) ∪
-      (G.rightOpts.attach.biUnion fun y ↦ subposFinset y.1))
+    ((G.leftOpts.attach.biUnion fun x ↦ subposFinset x.val) ∪
+      (G.rightOpts.attach.biUnion fun y ↦ subposFinset y.val))
 termination_by G.formalBirthday
 decreasing_by
-  · exact formalBirthday_lt_of_mem_left x.2
-  · exact formalBirthday_lt_of_mem_right y.2
+  · exact formalBirthday_lt_of_mem_left x.property
+  · exact formalBirthday_lt_of_mem_right y.property
 
 private theorem self_mem_subposFinset (G : AugGame) : G ∈ subposFinset G := by
   rw [subposFinset]
@@ -407,7 +409,7 @@ private theorem subposFinset_closed_of_mem (G : AugGame) :
         exact Finset.mem_biUnion.mpr ⟨⟨y, hy⟩, Finset.mem_attach _ _, self_mem_subposFinset y⟩
     · rcases Finset.mem_union.mp hu with huL | huR
       · obtain ⟨x, _, hux⟩ := Finset.mem_biUnion.mp huL
-        have ⟨hcL, hcR⟩ := ihL x.1 x.2 u hux
+        have ⟨hcL, hcR⟩ := ihL x.val x.property u hux
         refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
         · rw [subposFinset]
           exact Finset.mem_insert_of_mem (Finset.mem_union_left _
@@ -416,7 +418,7 @@ private theorem subposFinset_closed_of_mem (G : AugGame) :
           exact Finset.mem_insert_of_mem (Finset.mem_union_left _
             (Finset.mem_biUnion.mpr ⟨x, Finset.mem_attach _ _, hcR hz⟩))
       · obtain ⟨y, _, huy⟩ := Finset.mem_biUnion.mp huR
-        have ⟨hcL, hcR⟩ := ihR y.1 y.2 u huy
+        have ⟨hcL, hcR⟩ := ihR y.val y.property u huy
         refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
         · rw [subposFinset]
           exact Finset.mem_insert_of_mem (Finset.mem_union_right _
@@ -968,8 +970,8 @@ theorem exists_isSimplestForm (U : MisereUniverse) (G : AugGame) :
   induction G using AugGame.inductionOn with
   | h G ihL ihR =>
     -- Step 1: Replace every ordinary option by an equivalent U-simplest form.
-    choose fL hfLS hfLeq hfLb hfLexp using fun (x : {x // x ∈ G.leftOpts}) ↦ ihL x.1 x.2
-    choose fR hfRS hfReq hfRb hfRexp using fun (y : {y // y ∈ G.rightOpts}) ↦ ihR y.1 y.2
+    choose fL hfLS hfLeq hfLb hfLexp using fun (x : {x // x ∈ G.leftOpts}) ↦ ihL x.val x.property
+    choose fR hfRS hfReq hfRb hfRexp using fun (y : {y // y ∈ G.rightOpts}) ↦ ihR y.val y.property
     let L' : Finset AugGame := G.leftOpts.attach.image fL
     let R' : Finset AugGame := G.rightOpts.attach.image fR
     let G₁ := mk L' R' G.hasLeftTomb G.hasRightTomb
@@ -980,20 +982,20 @@ theorem exists_isSimplestForm (U : MisereUniverse) (G : AugGame) :
         exact ⟨fL ⟨x, hx⟩, Finset.mem_image_of_mem fL (Finset.mem_attach _ ⟨x, hx⟩), hfLeq ⟨x, hx⟩⟩
       · intro x' hx'
         obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hx'
-        exact ⟨x.1, x.2, hfLeq x⟩
+        exact ⟨x.val, x.property, hfLeq x⟩
       · intro y hy
         exact ⟨fR ⟨y, hy⟩, Finset.mem_image_of_mem fR (Finset.mem_attach _ ⟨y, hy⟩), hfReq ⟨y, hy⟩⟩
       · intro y' hy'
         obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hy'
-        exact ⟨y.1, y.2, hfReq y⟩
+        exact ⟨y.val, y.property, hfReq y⟩
     have hb₁ : G₁.formalBirthday ≤ G.formalBirthday := by
       refine formalBirthday_mk_le ?_ ?_ ?_
       · intro z hz
         obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hz
-        exact lt_of_le_of_lt (hfLb x) (formalBirthday_lt_of_mem_left x.2)
+        exact lt_of_le_of_lt (hfLb x) (formalBirthday_lt_of_mem_left x.property)
       · intro z hz
         obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hz
-        exact lt_of_le_of_lt (hfRb y) (formalBirthday_lt_of_mem_right y.2)
+        exact lt_of_le_of_lt (hfRb y) (formalBirthday_lt_of_mem_right y.property)
       · intro ht
         rw [← mk_eta G, formalBirthday_mk]
         exact le_max_of_le_right (by simp [ht])
@@ -1033,11 +1035,11 @@ theorem exists_isSimplestForm (U : MisereUniverse) (G : AugGame) :
       · intro z hz
         simp only [G₁, leftOpts_mk] at hz
         obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hz
-        exact hfLexp x (hasExpansion_of_mem_left hExp x.2)
+        exact hfLexp x (hasExpansion_of_mem_left hExp x.property)
       · intro z hz
         simp only [G₁, rightOpts_mk] at hz
         obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hz
-        exact hfRexp y (hasExpansion_of_mem_right hExp y.2)
+        exact hfRexp y (hasExpansion_of_mem_right hExp y.property)
     -- Step 2: Reduce at the root via `root_reduce_exists`.
     have hSL₁ : ∀ z ∈ G₁.leftOpts, IsSimplestForm U z := by
       intro z hz

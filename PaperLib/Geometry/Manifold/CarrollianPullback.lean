@@ -27,6 +27,11 @@ This module formalizes pullback transport and symmetry invariance for oriented
    `DifferentialGeometry.CarrollianManifold.pullback_eq_self`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marián Fecko, *Galilean and Carrollian Hodge star operators*, arXiv:2206.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,8 +90,9 @@ private lemma mfderiv_comp_mfderiv_symm_apply (f : M ≃ₘ^∞⟮I, I'⟯ M') (
 
 private def tangentDerivEquiv (f : M ≃ₘ^∞⟮I, I'⟯ M') (x : M) :
     TangentSpace I x ≃L[ℝ] TangentSpace I' (f x) :=
-  ContinuousLinearEquiv.equivOfInverse (mfderiv I I' f x) (mfderiv I' I f.symm (f x))
-    (mfderiv_symm_comp_mfderiv_apply f x) (mfderiv_comp_mfderiv_symm_apply f x)
+  ContinuousLinearEquiv.ofContinuousLinearMap (mfderiv I I' f x) (mfderiv I' I f.symm (f x))
+    (ContinuousLinearMap.ext (mfderiv_comp_mfderiv_symm_apply f x))
+    (ContinuousLinearMap.ext (mfderiv_symm_comp_mfderiv_apply f x))
 
 omit [FiniteDimensional ℝ E] in
 private lemma basisAt_repr_eq {n : ℕ} (x₀ : M) (b : Basis (Fin (n + 1)) ℝ E) {y : M}

@@ -65,6 +65,11 @@ factor-swap non-conjugacy across a product of two places:
   `BruhatTits.instNontrivialSpecialUnitaryGroupIntRatThreeOne`,
   `BruhatTits.exists_conj_and_not_conj_factorSwapEquiv_specialUnitaryGroup`: `[Nontrivial]`
   witnesses over `(ℤ, ℚ)` at `n = 3, π = 3`.
+
+## References
+
+* Matthew Stover, *Algebraic fundamental groups of fake projective planes*, arXiv:2205.13991
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,17 +211,17 @@ def unitaryGroup (σ : K →+* K) (H : Matrix (Fin n) (Fin n) K) : Subgroup (GL 
   inv_mem' {g} hg := by
     simp only [Set.mem_ofPred_eq] at hg ⊢
     have hleft :
-        ((g⁻¹ : GL (Fin n) K).1.map σ)ᵀ * ((g : Matrix (Fin n) (Fin n) K).map σ)ᵀ = 1 := by
+        ((g⁻¹ : GL (Fin n) K).val.map σ)ᵀ * ((g : Matrix (Fin n) (Fin n) K).map σ)ᵀ = 1 := by
       rw [← Matrix.transpose_mul, ← Matrix.map_mul, Units.mul_inv]
       exact map_one_transpose σ
     calc
-      ((g⁻¹ : GL (Fin n) K).1.map σ)ᵀ * H * (g⁻¹ : GL (Fin n) K).1 =
-        ((g⁻¹ : GL (Fin n) K).1.map σ)ᵀ *
+      ((g⁻¹ : GL (Fin n) K).val.map σ)ᵀ * H * (g⁻¹ : GL (Fin n) K).val =
+        ((g⁻¹ : GL (Fin n) K).val.map σ)ᵀ *
           (((g : Matrix (Fin n) (Fin n) K).map σ)ᵀ * H * (g : Matrix (Fin n) (Fin n) K)) *
-            (g⁻¹ : GL (Fin n) K).1 := by
+            (g⁻¹ : GL (Fin n) K).val := by
           nth_rw 1 [← hg]
-      _ = (((g⁻¹ : GL (Fin n) K).1.map σ)ᵀ * ((g : Matrix (Fin n) (Fin n) K).map σ)ᵀ) * H *
-          ((g : Matrix (Fin n) (Fin n) K) * (g⁻¹ : GL (Fin n) K).1) := by
+      _ = (((g⁻¹ : GL (Fin n) K).val.map σ)ᵀ * ((g : Matrix (Fin n) (Fin n) K).map σ)ᵀ) * H *
+          ((g : Matrix (Fin n) (Fin n) K) * (g⁻¹ : GL (Fin n) K).val) := by
           simp only [Matrix.mul_assoc]
       _ = H := by rw [hleft, Units.mul_inv, Matrix.one_mul, Matrix.mul_one]
 
@@ -246,7 +251,7 @@ def specialUnitaryGroup (σ : K →+* K) (H : Matrix (Fin n) (Fin n) K) : Subgro
       by rw [Units.val_mul, Matrix.det_mul, hg.2, hh.2, mul_one]⟩
   inv_mem' {g} hg := by
     refine ⟨(unitaryGroup σ H).inv_mem hg.1, ?_⟩
-    have hmul : (g : Matrix (Fin n) (Fin n) K).det * ((g⁻¹ : GL (Fin n) K).1).det = 1 := by
+    have hmul : (g : Matrix (Fin n) (Fin n) K).det * ((g⁻¹ : GL (Fin n) K).val).det = 1 := by
       rw [← Matrix.det_mul, Units.mul_inv, Matrix.det_one]
     rwa [hg.2, one_mul] at hmul
 
@@ -459,13 +464,13 @@ theorem dualLattice_smul_of_mem_unitaryGroup {σ : K →+* K}
     have hgu : (g : Matrix (Fin n) (Fin n) K) *ᵥ u ∈ g • L :=
       mem_smul_fullRankLattice_iff_exists.2 ⟨u, hu, rfl⟩
     have hv' := hv _ hgu
-    have hgv : (g : Matrix (Fin n) (Fin n) K) *ᵥ ((g⁻¹ : GL (Fin n) K).1 *ᵥ v) = v := by
+    have hgv : (g : Matrix (Fin n) (Fin n) K) *ᵥ ((g⁻¹ : GL (Fin n) K).val *ᵥ v) = v := by
       simp [Matrix.mulVec_mulVec]
     rwa [← hgv, hermitianPairing_mulVec_of_mem_unitaryGroup hg] at hv'
   · intro hv u hu
     rw [mem_smul_fullRankLattice_iff_exists] at hu
     rcases hu with ⟨x, hx, rfl⟩
-    have hgv : (g : Matrix (Fin n) (Fin n) K) *ᵥ ((g⁻¹ : GL (Fin n) K).1 *ᵥ v) = v := by
+    have hgv : (g : Matrix (Fin n) (Fin n) K) *ᵥ ((g⁻¹ : GL (Fin n) K).val *ᵥ v) = v := by
       simp [Matrix.mulVec_mulVec]
     rw [← hgv, hermitianPairing_mulVec_of_mem_unitaryGroup hg]
     exact hv x hx
@@ -510,9 +515,9 @@ noncomputable def vertexDual {σ : K →+* K} (hσ : Function.Involutive σ)
     LatticeVertex 𝒪 K n ≃ LatticeVertex 𝒪 K n where
   toFun := Quotient.map' (dualLattice hσ_int hH) fun _ _ h ↦ homothetic_dualLattice hσ_int hH h
   invFun := Quotient.map' (dualLattice hσ_int hH) fun _ _ h ↦ homothetic_dualLattice hσ_int hH h
-  left_inv v := Quotient.inductionOn' v fun L ↦
+  left_inv v := Quotient.inductionOn v fun L ↦
     congrArg LatticeVertex.mk (dualLattice_dualLattice hσ hσ_int hH_herm hH L)
-  right_inv v := Quotient.inductionOn' v fun L ↦
+  right_inv v := Quotient.inductionOn v fun L ↦
     congrArg LatticeVertex.mk (dualLattice_dualLattice hσ hσ_int hH_herm hH L)
 
 theorem vertexDual_def {σ : K →+* K} (hσ : Function.Involutive σ)
@@ -670,7 +675,7 @@ theorem isStrictSubdualVertex_smul_iff_of_mem_unitaryGroup {σ : K →+* K}
         toSubmodule_smul_fullRankLattice]
       let hEquiv : (Fin n → K) ≃ₗ[𝒪] (Fin n → K) :=
         { toLinearMap := (Matrix.mulVecLin (G : Matrix (Fin n) (Fin n) K)).restrictScalars 𝒪
-          invFun := (Matrix.mulVecLin (G⁻¹ : GL (Fin n) K).1).restrictScalars 𝒪
+          invFun := (Matrix.mulVecLin (G⁻¹ : GL (Fin n) K).val).restrictScalars 𝒪
           left_inv := fun x ↦ by simp [Matrix.mulVec_mulVec]
           right_inv := fun x ↦ by simp [Matrix.mulVec_mulVec] }
       have hlt := (Submodule.orderIsoMapComap hEquiv).lt_iff_lt.2 hlo
@@ -728,7 +733,7 @@ theorem not_isSelfDualVertex_and_isStrictSubdualVertex
       let hEquiv : (Fin (m + 1) → K₀) ≃ₗ[𝒪₀] (Fin (m + 1) → K₀) :=
         { toLinearMap :=
             (Matrix.mulVecLin (g : Matrix (Fin (m + 1)) (Fin (m + 1)) K₀)).restrictScalars 𝒪₀
-          invFun := (Matrix.mulVecLin (g⁻¹ : GL (Fin (m + 1)) K₀).1).restrictScalars 𝒪₀
+          invFun := (Matrix.mulVecLin (g⁻¹ : GL (Fin (m + 1)) K₀).val).restrictScalars 𝒪₀
           left_inv := fun x ↦ by simp [Matrix.mulVec_mulVec]
           right_inv := fun x ↦ by simp [Matrix.mulVec_mulVec] }
       refine (Submodule.orderIsoMapComap hEquiv).lt_iff_lt.1 ?_
@@ -879,13 +884,13 @@ theorem isStrictSubdualVertex_stdLattice_of_scaled_det_eq_unit_mul
       rw [Matrix.one_apply_ne h, mul_zero]
       exact hij
   let H_gl := GeneralLinearGroup.mk'' H hH
-  have hHinv_val : (H_gl⁻¹ : GL (Fin n) K₀).1 = NK := by
+  have hHinv_val : (H_gl⁻¹ : GL (Fin n) K₀).val = NK := by
     have hmul : (H_gl : Matrix (Fin n) (Fin n) K₀) * NK = 1 := hHNK
     calc
-      (H_gl⁻¹ : GL (Fin n) K₀).1 =
-          (H_gl⁻¹ : GL (Fin n) K₀).1 * ((H_gl : Matrix (Fin n) (Fin n) K₀) * NK) := by
+      (H_gl⁻¹ : GL (Fin n) K₀).val =
+          (H_gl⁻¹ : GL (Fin n) K₀).val * ((H_gl : Matrix (Fin n) (Fin n) K₀) * NK) := by
         rw [hmul, Matrix.mul_one]
-      _ = ((H_gl⁻¹ : GL (Fin n) K₀).1 * (H_gl : Matrix (Fin n) (Fin n) K₀)) * NK := by
+      _ = ((H_gl⁻¹ : GL (Fin n) K₀).val * (H_gl : Matrix (Fin n) (Fin n) K₀)) * NK := by
         rw [Matrix.mul_assoc]
       _ = NK := by rw [Units.inv_mul, Matrix.one_mul]
   let c_π : K₀ˣ := Units.mk0 (algebraMap 𝒪₀ K₀ π) hπK
@@ -1111,7 +1116,7 @@ theorem not_exists_conj_stabilizer_specialUnitaryGroup_of_typeOne_of_typeTwo
     rw [← hg₂, stabilizer_vertex_smul]
     exact Subgroup.map_mono hle₁
   have htype₁ : IsSelfDualVertex hσ₂_int hH₂ (g₂ • Ψ v₁) :=
-    (isSelfDualVertex_smul_iff_of_mem_unitaryGroup hσ₂_int hH₂ g₂.2.1).2 hv₁
+    (isSelfDualVertex_smul_iff_of_mem_unitaryGroup hσ₂_int hH₂ g₂.property.1).2 hv₁
   exact hP₂ (g₂ • Ψ v₁) htype₁ hle₂
 
 /-- Factor-swap non-conjugacy for product stabilizers `P₁ × P₂ ≤ SU(σ₁, H₁) × SU(σ₂, H₂)` when
@@ -1244,7 +1249,7 @@ instance instNontrivialSpecialUnitaryGroupIntRatThreeOne :
     Nontrivial (specialUnitaryGroup (RingHom.id ℚ) (1 : Matrix (Fin 3) (Fin 3) ℚ)) := by
   refine ⟨⟨halfTurnFinThreeRat, 1, ?_⟩⟩
   intro h
-  have h00 := congrFun (congrFun (congrArg (fun x ↦ (x.1 : Matrix (Fin 3) (Fin 3) ℚ)) h) 0) 0
+  have h00 := congrFun (congrFun (congrArg (fun x ↦ (x.val : Matrix (Fin 3) (Fin 3) ℚ)) h) 0) 0
   norm_num [halfTurnFinThreeRat] at h00
 
 /-- Positive and negative `[Nontrivial]` witnesses for `factorSwapEquiv` conjugacy on

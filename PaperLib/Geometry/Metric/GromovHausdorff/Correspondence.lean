@@ -36,6 +36,11 @@ approximations and convergence, and the Kalton–Ostrovskii correspondence disto
   `GromovHausdorff.ofReal_ghDist_eq_iInf_correspondenceEDistortion`,
   `GromovHausdorff.ghDist_eq_half_sInf_correspondenceDistortion`: Kalton–Ostrovskii correspondence
   distortion representation of `GromovHausdorff.ghDist`.
+
+## References
+
+* Sushovan Majhi, Jeffrey Vitter, Carola Wenk, *Approximating Gromov-Hausdorff Distance in
+  Euclidean Space*, arXiv:1912.13008 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,8 +387,8 @@ theorem ghDist_le_of_isMetricCorrespondence {X : Type*} [MetricSpace X] [Compact
   have hr'_pos : 0 < r' := by linarith
   let _ : Nonempty R := ⟨⟨(x₀, y₀), hxy₀⟩⟩
   let _ : MetricSpace (X ⊕ Y) :=
-    glueMetricApprox (fun p : R ↦ p.1.1) (fun p : R ↦ p.1.2) r' hr'_pos
-      fun p q ↦ (hdis p.1 p.2 q.1 q.2).trans (by linarith)
+    glueMetricApprox (fun p : R ↦ p.val.1) (fun p : R ↦ p.val.2) r' hr'_pos
+      fun p q ↦ (hdis p.val p.property q.val q.property).trans (by linarith)
   have hIl : Isometry (@Sum.inl X Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
   have hIr : Isometry (@Sum.inr X Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
   refine (ghDist_le_hausdorffDist hIl hIr).trans
@@ -391,12 +396,12 @@ theorem ghDist_le_of_isMetricCorrespondence {X : Type*} [MetricSpace X] [Compact
   · rintro _ ⟨x, rfl⟩
     obtain ⟨y, hxy⟩ := hR.1 x
     exact ⟨Sum.inr y, mem_range_self y,
-      (glueDist_glued_points (fun p : R ↦ p.1.1) (fun p : R ↦ p.1.2) r' ⟨(x, y), hxy⟩).le⟩
+      (glueDist_glued_points (fun p : R ↦ p.val.1) (fun p : R ↦ p.val.2) r' ⟨(x, y), hxy⟩).le⟩
   · rintro _ ⟨y, rfl⟩
     obtain ⟨x, hxy⟩ := hR.2 y
     refine ⟨Sum.inl x, mem_range_self x, ?_⟩
     rw [dist_comm]
-    exact (glueDist_glued_points (fun p : R ↦ p.1.1) (fun p : R ↦ p.1.2) r' ⟨(x, y), hxy⟩).le
+    exact (glueDist_glued_points (fun p : R ↦ p.val.1) (fun p : R ↦ p.val.2) r' ⟨(x, y), hxy⟩).le
 
 private lemma exists_isMetricCorrespondence_of_ghDist_lt {X : Type*} [MetricSpace X]
     [CompactSpace X] [Nonempty X] {Y : Type*} [MetricSpace Y] [CompactSpace Y] [Nonempty Y]

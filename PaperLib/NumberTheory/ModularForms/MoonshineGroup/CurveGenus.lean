@@ -27,6 +27,7 @@ import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Function Field, Riemann–Hurwitz, and Gauss–Bonnet Genus for $X_0(N)^+$
@@ -144,7 +145,7 @@ private lemma ker_moonshineAutHom (N : ℕ) [NeZero N] :
       choose sec hsec using surjective_moonshinePSLExactDivisorHom N
       have hinj : Function.Injective (fun x : (moonshineGroup N).detOnePSLImage ↦
           (moonshinePSLExactDivisorHom N x,
-            (⟨((sec (moonshinePSLExactDivisorHom N x))⁻¹ * x).1, by
+            (⟨((sec (moonshinePSLExactDivisorHom N x))⁻¹ * x).val, by
               have hker : (sec (moonshinePSLExactDivisorHom N x))⁻¹ * x ∈
                   (moonshinePSLExactDivisorHom N).ker := by
                 rw [MonoidHom.mem_ker, map_mul, map_inv, hsec, inv_mul_cancel]
@@ -155,11 +156,11 @@ private lemma ker_moonshineAutHom (N : ℕ) [NeZero N] :
           congrArg Prod.fst h
         have h2 : (sec (moonshinePSLExactDivisorHom N x₁))⁻¹ * x₁ =
             (sec (moonshinePSLExactDivisorHom N x₂))⁻¹ * x₂ :=
-          Subtype.ext (congrArg (fun p ↦ p.2.1) h)
+          Subtype.ext (congrArg (fun p ↦ p.2.val) h)
         rw [h1] at h2
         exact mul_left_cancel h2
       have : Countable Δ := Set.countable_coe_iff.mpr <|
-        (Set.countable_range (fun γ : CongruenceSubgroup.Gamma0 N ↦ _root_.sl2zToPSL2R γ.1)).mono
+        (Set.countable_range (fun γ : CongruenceSubgroup.Gamma0 N ↦ _root_.sl2zToPSL2R γ.val)).mono
           (by rintro _ ⟨γ, hγ, rfl⟩; exact ⟨⟨γ, hγ⟩, rfl⟩)
       exact hinj.countable
     obtain ⟨z, hz⟩ := Subgroup.freeLocus_nonempty (moonshineGroup N).detOnePSLImage
@@ -171,13 +172,13 @@ private lemma ker_moonshineAutHom (N : ℕ) [NeZero N] :
     have hstab : (⟨δ⁻¹, Subgroup.inv_mem _ (gamma0PSL_le_moonshinePSL N hδ)⟩ * g :
         (moonshineGroup N).detOnePSLImage) ∈
         MulAction.stabilizer (moonshineGroup N).detOnePSLImage z := by
-      change (δ⁻¹ * g.1) • z = z
+      change (δ⁻¹ * g.val) • z = z
       rw [mul_smul, inv_smul_eq_iff]
       exact hδz.symm
     rw [(mem_freeLocus (moonshineGroup N).detOnePSLImage ℍ).mp hz, Subgroup.mem_bot] at hstab
-    have heq : g.1 = δ := by
+    have heq : g.val = δ := by
       have h1 := congrArg Subtype.val hstab
-      change δ⁻¹ * g.1 = 1 at h1
+      change δ⁻¹ * g.val = 1 at h1
       exact (inv_mul_eq_one.mp h1).symm
     rw [heq]; exact hδ
   · intro hg
@@ -218,7 +219,7 @@ private lemma moonshineCurve_meromorphic_descent {N : ℕ} (hN : 0 < N) (hsq : S
   let Δ := (CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R
   let Γ := (moonshineGroup N).detOnePSLImage
   have hinv : ∀ (g : Γ) (z : ℍ),
-      F.finitePart (.ofQuotient (Quotient.mk (MulAction.orbitRel Δ ℍ) (g.1 • z))) =
+      F.finitePart (.ofQuotient (Quotient.mk (MulAction.orbitRel Δ ℍ) (g.val • z))) =
         F.finitePart (.ofQuotient (Quotient.mk (MulAction.orbitRel Δ ℍ) z)) := fun g z ↦ by
     have hval := moonshineAutHom_apply_of_mem_fixedField hF g
       (.ofQuotient (Quotient.mk (MulAction.orbitRel Δ ℍ) z))
@@ -266,7 +267,7 @@ private lemma moonshineCurve_meromorphic_descent {N : ℕ} (hN : 0 < N) (hsq : S
       let DΔ : Δ.CuspDatum :=
         { cusp := DΔ0.cusp
           scaling := DΔ0.scaling
-          generator := ⟨DΔ0.generator.1, hG0_det ▸ DΔ0.generator.2⟩
+          generator := ⟨DΔ0.generator.val, hG0_det ▸ DΔ0.generator.property⟩
           width := DΔ0.width
           width_pos := DΔ0.width_pos
           zpowers_generator := by
@@ -355,13 +356,13 @@ private noncomputable def moonshineMeromorphicEquivFixedField {N : ℕ} (hN : 0 
     apply MeromorphicFunction.ext; intro x
     rw [moonshineAutHom_symm_apply, Subgroup.compactifiedQuotientComap_apply,
       Subgroup.compactifiedQuotientComap_apply]
-    have hΓ : ConjAct.toConjAct g.1 • (moonshineGroup N).detOnePSLImage =
+    have hΓ : ConjAct.toConjAct g.val • (moonshineGroup N).detOnePSLImage =
         (moonshineGroup N).detOnePSLImage :=
-      Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer g.2)
+      Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer g.property)
     have hcomp := Subgroup.compactifiedQuotientConjComap_compactifiedQuotientComap
       (moonshinePSL_normalizes_gamma0PSL N g) hΓ (gamma0PSL_le_moonshinePSL N)
       (gamma0PSL_le_moonshinePSL N) H
-    rw [Subgroup.compactifiedQuotientConjComap_of_mem g.2 hΓ, AlgEquiv.coe_refl, id] at hcomp
+    rw [Subgroup.compactifiedQuotientConjComap_of_mem g.property hΓ, AlgEquiv.coe_refl, id] at hcomp
     have hx := congrArg (fun G : MeromorphicFunction (PaperLib.ModularCurve.X0 N) ↦ G x) hcomp
     simpa only [Subgroup.compactifiedQuotientConjComap_apply,
       Subgroup.compactifiedQuotientComap_apply] using hx.symm
@@ -422,9 +423,8 @@ private lemma smul_placeEquivX0_eq (N : ℕ) [NeZero N] (g : (moonshineGroup N).
     let E := IntermediateField.fixedField (moonshineAutHom N).range
     let σ : MeromorphicFunction (PaperLib.ModularCurve.X0 N) ≃ₐ[↥E]
         MeromorphicFunction (PaperLib.ModularCurve.X0 N) :=
-      { toRingEquiv := (moonshineAutHom N g).toRingEquiv
-        commutes' := fun ⟨F, hF⟩ ↦
-          (IntermediateField.mem_fixedField_iff _ F).mp hF (moonshineAutHom N g) ⟨g, rfl⟩ }
+      AlgEquiv.ofCommutes (moonshineAutHom N g).toRingEquiv fun ⟨F, hF⟩ ↦
+        (IntermediateField.mem_fixedField_iff _ F).mp hF (moonshineAutHom N g) ⟨g, rfl⟩
     σ • (PaperLib.ModularCurve.placeEquivX0 N x) =
       PaperLib.ModularCurve.placeEquivX0 N
         (Subgroup.compactifiedQuotientConj (moonshinePSL_normalizes_gamma0PSL N g) x) := by
@@ -498,13 +498,13 @@ private lemma ramificationIdx_placeEquivX0_moonshine_eq_localMultiplicity {N : �
       have hy : y = Subgroup.compactifiedQuotientConj (moonshinePSL_normalizes_gamma0PSL N g) x :=
         (PaperLib.ModularCurve.placeEquivX0 N).injective hσ.symm
       rw [hy]
-      have hΓ : ConjAct.toConjAct g.1 • (moonshineGroup N).detOnePSLImage =
+      have hΓ : ConjAct.toConjAct g.val • (moonshineGroup N).detOnePSLImage =
           (moonshineGroup N).detOnePSLImage :=
-        Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer g.2)
+        Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer g.property)
       rw [Subgroup.compactifiedQuotientMap_compactifiedQuotientConj
         (moonshinePSL_normalizes_gamma0PSL N g) hΓ (gamma0PSL_le_moonshinePSL N)
         (gamma0PSL_le_moonshinePSL N),
-        Subgroup.compactifiedQuotientConj_of_mem g.2 hΓ, id]
+        Subgroup.compactifiedQuotientConj_of_mem g.property hΓ, id]
     · intro hmap
       apply TauCeti.Place.integers_injective
       ext ⟨f, hf⟩
@@ -526,7 +526,7 @@ private lemma ramificationIdx_placeEquivX0_moonshine_eq_localMultiplicity {N : �
   rw [hncard_eq] at hfund
   cases x with
   | ofQuotient q =>
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h z =>
       have hloc : localMultiplicity (Subgroup.compactifiedQuotientMap (gamma0PSL_le_moonshinePSL N))
           (.ofQuotient (Quotient.mk'' z)) =
@@ -609,7 +609,7 @@ private lemma ramificationIdx_placeEquivX0_moonshine_eq_localMultiplicity {N : �
       exact Nat.card_congr
         { toFun := fun ⟨d, hd⟩ ↦
             ⟨d, exactDivisor_of_dvd_of_squarefree hsq (Nat.mem_divisors.mp hd).1⟩
-          invFun := fun e ↦ ⟨e.1, Nat.mem_divisors.mpr ⟨e.2.dvd, hN.ne'⟩⟩
+          invFun := fun e ↦ ⟨e.val, Nat.mem_divisors.mpr ⟨e.property.dvd, hN.ne'⟩⟩
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
     have hcusp_card : Nat.card ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R).CuspOrbit =
@@ -787,9 +787,9 @@ theorem oneCuspGaussBonnetVolume_genus_moonshineCurve_eq_covolume {N : ℕ} (hN 
     let S₃ : Set (MulAction.orbitRel.Quotient Δ ℍ) := { q | TauCeti.cardStabilizerOnOrbit q = 3 }
     have hunion : Δ.ellipticOrbits = S₂ ∪ S₃ := by
       ext q
-      induction q using Quotient.inductionOn' with
+      induction q using Quotient.inductionOn with
       | h z =>
-        rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, Set.mem_union,
+        rw [Subgroup.quotientMk_mem_ellipticOrbits_iff, Set.mem_union,
           Set.mem_ofPred_eq, Set.mem_ofPred_eq, mem_freeLocus, ← Subgroup.card_eq_one,
           ← Quotient.mk''_eq_mk, TauCeti.cardStabilizerOnOrbit_mk]
         constructor

@@ -1055,8 +1055,8 @@ theorem pointedHasPullbacks : HasPullbacks Pointed.{0} := by
     fun {X Y Z} {f} {g} ↦
       let P : Pointed.{0} := ⟨{ p : X.X × Y.X // f.toFun p.1 = g.toFun p.2 },
         ⟨(X.point, Y.point), f.map_point.trans g.map_point.symm⟩⟩
-      have w : (⟨fun p ↦ p.1.1, rfl⟩ : P ⟶ X) ≫ f = (⟨fun p ↦ p.1.2, rfl⟩ : P ⟶ Y) ≫ g :=
-        Pointed.Hom.ext (funext fun p ↦ p.2)
+      have w : (⟨fun p ↦ p.val.1, rfl⟩ : P ⟶ X) ≫ f = (⟨fun p ↦ p.val.2, rfl⟩ : P ⟶ Y) ≫ g :=
+        Pointed.Hom.ext (funext fun p ↦ p.property)
       HasLimit.mk ⟨PullbackCone.mk _ _ w, PullbackCone.IsLimit.mk w
         (fun s ↦ ⟨fun x ↦ ⟨(s.fst.toFun x, s.snd.toFun x),
             congr_fun (congr_arg Pointed.Hom.toFun s.condition) x⟩,

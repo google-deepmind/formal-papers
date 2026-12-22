@@ -10,44 +10,31 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Schwartz
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
-import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Normed.Operator.NonlinearRightInverse
-import TauCeti.Analysis.Normed.Operator.Surjective
 
 /-!
-# General-Field Schwartz Lemma and Schäffer's Compact-Preimage Theorem
+# Schäffer's Compact-Preimage Theorem
 
-This module generalizes the functional-analytic Schwartz lemma from real/complex scalars to an
-arbitrary complete nontrivially normed field `𝕜` and derives Schäffer's range-sum and
-compact-preimage complementedness theorem (Schäffer, Math. Ann. 187, 1970, Lemma 3.4), together
-with infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses demonstrating non-vacuity and sharpness of every
+This module derives Schäffer's compact-preimage complementedness theorem (Schäffer, Math. Ann. 187,
+1970, Lemma 3.4) over an arbitrary complete nontrivially normed field `𝕜` from `TauCeti`'s
+general-field Schwartz lemma (`TauCeti.Analysis.Fredholm.Schwartz`), together with
+infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses demonstrating non-vacuity and sharpness of every
 hypothesis:
 
-1. **General-field Schwartz lemma**
-   (`ContinuousLinearMap.finiteDimensional_coker_add_of_surjective_of_isCompactOperator`,
-   `ContinuousLinearMap.isClosed_range_add_of_surjective_and_isCompactOperator`): over any complete
-   nontrivially normed field `𝕜`, a compact perturbation `T + K` of a surjective bounded linear map
-   `T : E →L[𝕜] F` between Banach spaces has closed range of finite codimension, without any
-   complementation hypothesis on `ker T` or approximation property on `E` or `F`. (These generalize
-   `TauCeti`'s `[RCLike 𝕜]` versions `cofg_range_add_of_surjective_of_isCompactOperator` and
-   `isClosed_range_add_of_surjective_of_isCompactOperator` without colliding with their names.)
-2. **Schäffer's range-sum and compact-preimage theorems**
-   (`ContinuousLinearMap.finiteDimensional_coker_of_sup_isCompactOperator`,
-   `ContinuousLinearMap.isClosed_range_of_sup_isCompactOperator`,
-   `ContinuousLinearMap.finiteDimensional_coker_comap_of_sup_isCompactOperator`,
+1. **Schäffer's compact-preimage theorems**
+   (`ContinuousLinearMap.finiteDimensional_coker_comap_of_sup_isCompactOperator`,
    `ContinuousLinearMap.isClosed_comap_of_sup_isCompactOperator`,
    `ContinuousLinearMap.closedComplemented_comap_of_sup_isCompactOperator`,
    `ContinuousLinearMap.exists_isTopCompl_comap_of_sup_isCompactOperator`,
    `ContinuousLinearMap.exists_isCompl_isClosed_comap_of_sup_isCompactOperator`,
-   `ContinuousLinearMap.exists_finiteDimensional_isTopCompl_comap_of_sup_isCompactOperator`): for
-   Banach spaces `X₁`, `X`, `Y` over `𝕜`, if `K : X₁ →L[𝕜] X` is compact and `Φ : Y →L[𝕜] X`
-   satisfies `K.range ⊔ Φ.range = ⊤`, then `Φ.range` is closed of finite codimension in `X`, and its
+   `ContinuousLinearMap.exists_finiteDimensional_isTopCompl_comap_of_sup_isCompactOperator`): for a
+   normed space `X₁` and Banach spaces `X`, `Y` over a complete nontrivially normed field `𝕜`, if
+   `K : X₁ →L[𝕜] X` is compact and `Φ : Y →L[𝕜] X` satisfies `K.range ⊔ Φ.range = ⊤`, then the
    preimage `Φ.range.comap K` is closed of finite codimension in `X₁`, hence topologically
    complemented with a finite-dimensional closed complement.
-3. **Infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses and sharpness counterexamples**
+2. **Infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses and sharpness counterexamples**
    (`ContinuousLinearMap.schaffer_l2Real_witness`,
    `ContinuousLinearMap.schaffer_l2Real_noncompact_sharp_witness`,
    `ContinuousLinearMap.schaffer_l2Real_nonsup_sharp_witness`): a rank-1 projection and its
@@ -57,11 +44,7 @@ hypothesis:
 
 ## Main declarations
 
-* `ContinuousLinearMap.finiteDimensional_coker_add_of_surjective_of_isCompactOperator`,
-  `ContinuousLinearMap.isClosed_range_add_of_surjective_and_isCompactOperator`
-* `ContinuousLinearMap.finiteDimensional_coker_of_sup_isCompactOperator`,
-  `ContinuousLinearMap.isClosed_range_of_sup_isCompactOperator`,
-  `ContinuousLinearMap.finiteDimensional_coker_comap_of_sup_isCompactOperator`,
+* `ContinuousLinearMap.finiteDimensional_coker_comap_of_sup_isCompactOperator`,
   `ContinuousLinearMap.isClosed_comap_of_sup_isCompactOperator`,
   `ContinuousLinearMap.closedComplemented_comap_of_sup_isCompactOperator`,
   `ContinuousLinearMap.exists_isTopCompl_comap_of_sup_isCompactOperator`,
@@ -70,6 +53,11 @@ hypothesis:
 * `ContinuousLinearMap.schaffer_l2Real_witness`,
   `ContinuousLinearMap.schaffer_l2Real_noncompact_sharp_witness`,
   `ContinuousLinearMap.schaffer_l2Real_nonsup_sharp_witness`
+
+## References
+
+* Lucas Backes, Davor Dragicevic, *A characterization of $(μ,ν)$-dichotomies via admissibility*,
+  arXiv:2406.04126 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set Topology
@@ -79,108 +67,22 @@ open scoped ENNReal NNReal lp
 
 namespace ContinuousLinearMap
 
-/-! ### 1. General-Field Schwartz Lemma -/
-
-section SchwartzGeneral
-
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-
-/-- **General-field Schwartz lemma (finite-dimensional cokernel).** Over an arbitrary complete
-nontrivially normed field `𝕜`, a compact perturbation of a surjective continuous linear map between
-Banach spaces has finite-dimensional cokernel, without any complementation hypothesis on its
-kernel or approximation property on the spaces. -/
-theorem finiteDimensional_coker_add_of_surjective_of_isCompactOperator
-    (T K : E →L[𝕜] F) (hT : Function.Surjective T) (hK : IsCompactOperator K) :
-    FiniteDimensional 𝕜 (F ⧸ LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F)) := by
-  let R := T.nonlinearRightInverseOfSurjective (LinearMap.range_eq_top.2 hT)
-  have hR : 0 < (R.nnNorm : ℝ) := by
-    exact_mod_cast T.nonlinearRightInverseOfSurjective_nnNorm_pos (LinearMap.range_eq_top.2 hT)
-  let a : ℝ := ((R.nnNorm : ℝ) * 2)⁻¹
-  have ha : 0 < a := inv_pos.2 (mul_pos hR (by norm_num))
-  obtain ⟨W, hW, hsmall⟩ := exists_finiteDimensional_quotient_norm_le K hK (half_pos ha)
-  have : FiniteDimensional 𝕜 W := hW
-  have : IsClosed (W : Set F) := W.isClosed_of_finiteDimensional
-  let A := W.mkQL.comp T
-  let B := W.mkQL.comp (T + K)
-  let Q : A.NonlinearRightInverse := R.comp W.quotientRightInverse
-  have hd : B - A = W.mkQL.comp K := by
-    ext x
-    simp [A, B]
-  have hp : ‖B - A‖ < (Q.nnNorm : ℝ)⁻¹ := by
-    rw [hd]
-    simpa only [Q, NonlinearRightInverse.comp_nnnorm, Submodule.quotientRightInverse_nnnorm,
-      NNReal.coe_mul, NNReal.coe_ofNat, a] using hsmall.trans_lt (half_lt_self ha)
-  have hs : Function.Surjective B := surjective_of_norm_sub_lt_inv_rightInverse A B Q hp
-  have hm : Submodule.map W.mkQ (LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F)) = ⊤ := by
-    have hr : LinearMap.range (B : E →ₗ[𝕜] F ⧸ W) = ⊤ := LinearMap.range_eq_top.2 hs
-    simpa only [B, toLinearMap_comp, Submodule.toLinearMap_mkQL, LinearMap.range_comp] using hr
-  have hsup : W ⊔ LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F) = ⊤ :=
-    (Submodule.map_mkQ_eq_top _ _).1 hm
-  have hm' : Submodule.map (LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F)).mkQ W = ⊤ :=
-    (Submodule.map_mkQ_eq_top _ _).2 (by simpa only [sup_comm] using hsup)
-  let L : W →ₗ[𝕜] F ⧸ LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F) :=
-    (LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F)).mkQ.comp W.subtype
-  have hL : Function.Surjective L := by
-    apply LinearMap.range_eq_top.1
-    dsimp only [L]
-    rw [LinearMap.range_comp, Submodule.range_subtype]
-    exact hm'
-  exact Module.Finite.of_surjective L hL
-
-/-- **General-field Schwartz lemma (closed range).** Over an arbitrary complete nontrivially
-normed field `𝕜`, a compact perturbation of a surjective continuous linear map between Banach spaces
-has closed range. -/
-theorem isClosed_range_add_of_surjective_and_isCompactOperator
-    (T K : E →L[𝕜] F) (hT : Function.Surjective T) (hK : IsCompactOperator K) :
-    IsClosed (LinearMap.range ((T + K : E →L[𝕜] F) : E →ₗ[𝕜] F) : Set F) := by
-  have := finiteDimensional_coker_add_of_surjective_of_isCompactOperator T K hT hK
-  exact (T + K).isClosed_range_of_finite_coker
-
-end SchwartzGeneral
-
-/-! ### 2. Schäffer's Range-Sum and Compact-Preimage Complementedness Theorems -/
+/-! ### 1. Schäffer's Compact-Preimage Complementedness Theorems -/
 
 section SchafferPreimage
 
-variable {𝕜 X₁ X Y : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁] [CompleteSpace X₁]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
+variable {𝕜 X₁ X Y : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
-/-- **Schäffer's range-sum cokernel theorem.** If `K : X₁ →L[𝕜] X` is compact and
-`Φ : Y →L[𝕜] X` satisfies `range K ⊔ range Φ = ⊤` between Banach spaces over a complete
-nontrivially normed field `𝕜`, then `Φ` has finite-dimensional cokernel. -/
-theorem finiteDimensional_coker_of_sup_isCompactOperator
-    (K : X₁ →L[𝕜] X) (Φ : Y →L[𝕜] X) (hK : IsCompactOperator K)
+private lemma surjective_coprod_of_sup_range_eq_top
+    (K : X₁ →L[𝕜] X) (Φ : Y →L[𝕜] X)
     (hsup : LinearMap.range (K : X₁ →ₗ[𝕜] X) ⊔ LinearMap.range (Φ : Y →ₗ[𝕜] X) = ⊤) :
-    FiniteDimensional 𝕜 (X ⧸ LinearMap.range (Φ : Y →ₗ[𝕜] X)) := by
-  let T : (X₁ × Y) →L[𝕜] X := K.coprod Φ
-  let K' : (X₁ × Y) →L[𝕜] X := (-K).comp (ContinuousLinearMap.fst 𝕜 X₁ Y)
-  have hT : Function.Surjective T := by
-    apply LinearMap.range_eq_top.mp
-    simpa only [T, ContinuousLinearMap.coe_coe, ContinuousLinearMap.range_coprod] using hsup
-  have hK' : IsCompactOperator K' := hK.neg.comp_clm (ContinuousLinearMap.fst 𝕜 X₁ Y)
-  have hadd : T + K' = Φ.comp (ContinuousLinearMap.snd 𝕜 X₁ Y) := by
-    refine ContinuousLinearMap.ext fun p ↦ ?_
-    simp [T, K']
-  have hsnd : LinearMap.range (ContinuousLinearMap.snd 𝕜 X₁ Y : (X₁ × Y) →ₗ[𝕜] Y) = ⊤ :=
-    LinearMap.range_eq_top.mpr fun y ↦ ⟨(0, y), rfl⟩
-  have hrange : LinearMap.range ((T + K' : (X₁ × Y) →L[𝕜] X) : (X₁ × Y) →ₗ[𝕜] X) =
-      LinearMap.range (Φ : Y →ₗ[𝕜] X) := by
-    rw [hadd, toLinearMap_comp, LinearMap.range_comp, hsnd, Submodule.map_top]
-  rw [← hrange]
-  exact finiteDimensional_coker_add_of_surjective_of_isCompactOperator T K' hT hK'
+    Function.Surjective (K.coprod Φ) :=
+  LinearMap.range_eq_top.mp (by simpa only [coe_coe, range_coprod] using hsup)
 
-/-- **Schäffer's range-sum closed-range theorem.** Under the hypotheses of
-`finiteDimensional_coker_of_sup_isCompactOperator`, the range of `Φ` is closed in `X`. -/
-theorem isClosed_range_of_sup_isCompactOperator
-    (K : X₁ →L[𝕜] X) (Φ : Y →L[𝕜] X) (hK : IsCompactOperator K)
-    (hsup : LinearMap.range (K : X₁ →ₗ[𝕜] X) ⊔ LinearMap.range (Φ : Y →ₗ[𝕜] X) = ⊤) :
-    IsClosed (LinearMap.range (Φ : Y →ₗ[𝕜] X) : Set X) := by
-  have := finiteDimensional_coker_of_sup_isCompactOperator K Φ hK hsup
-  exact Φ.isClosed_range_of_finite_coker
+variable [CompleteSpace 𝕜] [CompleteSpace X] [CompleteSpace Y]
 
 /-- **Schäffer's compact-preimage finite codimension.** Under `IsCompactOperator K` and
 `range K ⊔ range Φ = ⊤`, the preimage `(range Φ).comap K` has finite-dimensional quotient in
@@ -191,7 +93,8 @@ theorem finiteDimensional_coker_comap_of_sup_isCompactOperator
     FiniteDimensional 𝕜
       (X₁ ⧸ (LinearMap.range (Φ : Y →ₗ[𝕜] X)).comap (K : X₁ →ₗ[𝕜] X)) := by
   have : FiniteDimensional 𝕜 (X ⧸ LinearMap.range (Φ : Y →ₗ[𝕜] X)) :=
-    finiteDimensional_coker_of_sup_isCompactOperator K Φ hK hsup
+    cofg_range_right_of_surjective_coprod_of_isCompactOperator_left K Φ
+      (surjective_coprod_of_sup_range_eq_top K Φ hsup) hK
   let R := LinearMap.range (Φ : Y →ₗ[𝕜] X)
   let f : X₁ →ₗ[𝕜] (X ⧸ R) := R.mkQ.comp (K : X₁ →ₗ[𝕜] X)
   have hker : LinearMap.ker f = R.comap (K : X₁ →ₗ[𝕜] X) := by
@@ -215,12 +118,13 @@ theorem isClosed_comap_of_sup_isCompactOperator
     (hsup : LinearMap.range (K : X₁ →ₗ[𝕜] X) ⊔ LinearMap.range (Φ : Y →ₗ[𝕜] X) = ⊤) :
     IsClosed (((LinearMap.range (Φ : Y →ₗ[𝕜] X)).comap (K : X₁ →ₗ[𝕜] X) :
       Submodule 𝕜 X₁) : Set X₁) :=
-  (isClosed_range_of_sup_isCompactOperator K Φ hK hsup).preimage K.continuous
+  (isClosed_range_right_of_surjective_coprod_of_isCompactOperator_left K Φ
+    (surjective_coprod_of_sup_range_eq_top K Φ hsup) hK).preimage K.continuous
 
 /-- **Schäffer's compact-preimage complementedness (Schäffer 1970, Lemma 3.4).** If
-`K : X₁ →L[𝕜] X` is compact and `Φ : Y →L[𝕜] X` satisfies `range K ⊔ range Φ = ⊤` between Banach
-spaces over a complete nontrivially normed field `𝕜`, then `(range Φ).comap K` is topologically
-complemented in `X₁`. -/
+`K : X₁ →L[𝕜] X` is compact and `Φ : Y →L[𝕜] X` satisfies `range K ⊔ range Φ = ⊤` for a normed
+space `X₁` and Banach spaces `X`, `Y` over a complete nontrivially normed field `𝕜`, then
+`(range Φ).comap K` is topologically complemented in `X₁`. -/
 theorem closedComplemented_comap_of_sup_isCompactOperator
     (K : X₁ →L[𝕜] X) (Φ : Y →L[𝕜] X) (hK : IsCompactOperator K)
     (hsup : LinearMap.range (K : X₁ →ₗ[𝕜] X) ⊔ LinearMap.range (Φ : Y →ₗ[𝕜] X) = ⊤) :
@@ -264,7 +168,7 @@ theorem exists_finiteDimensional_isTopCompl_comap_of_sup_isCompactOperator
 
 end SchafferPreimage
 
-/-! ### 3. Infinite-Dimensional `ℓ²(ℕ, ℝ)` Witnesses and Sharpness Counterexamples -/
+/-! ### 2. Infinite-Dimensional `ℓ²(ℕ, ℝ)` Witnesses and Sharpness Counterexamples -/
 
 section Witnesses
 
@@ -394,17 +298,18 @@ theorem schaffer_l2Real_witness :
   have hKx : ∀ x : E, K x = x 0 • e₀ := fun x ↦ by
     change lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 (x 0) = x 0 • e₀
     rw [← lp.single_smul, smul_eq_mul, mul_one]
-  have he₀0 : e₀ 0 = 1 := by simp [e₀, lp.single_apply]
+  have he₀0 : e₀ 0 = 1 :=
+    lp.single_apply_self (E := fun _ : ℕ ↦ ℝ) 2 0 (1 : ℝ)
   have hKe₀ : K e₀ = e₀ := by
     rw [hKx e₀, he₀0, one_smul]
   have he₀_ne : e₀ ≠ 0 := fun h0 ↦ by
     have h1 := congrArg (fun z : E ↦ z 0) h0
-    simp [e₀, lp.single_apply] at h1
+    simp [he₀0] at h1
   have hK_ne : K ≠ 0 := fun h0 ↦ he₀_ne (by simpa [h0] using hKe₀.symm)
   have hK_idem : IsIdempotentElem K := by
     refine ContinuousLinearMap.ext fun x ↦ ?_
     change K (K x) = K x
-    rw [hKx (K x), hKx x, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, he₀0, mul_one]
+    rw [hKx (K x), hKx x, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, he₀0, mul_one]
   have hK_range : LinearMap.range (K : E →ₗ[ℝ] E) = Submodule.span ℝ {e₀} := by
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩
@@ -452,7 +357,8 @@ theorem schaffer_l2Real_witness :
     rw [hKe₀] at hmem
     exact he₀_not_Φ hmem
   exact ⟨K, Φ, not_finiteDimensional_l2Real, hK_cpt, hK_idem, hK_finrank, hK_ne, hsup, hcompl,
-    isClosed_range_of_sup_isCompactOperator K Φ hK_cpt hsup, hΦ_ne_top,
+    isClosed_range_right_of_surjective_coprod_of_isCompactOperator_left K Φ
+      (surjective_coprod_of_sup_range_eq_top K Φ hsup) hK_cpt, hΦ_ne_top,
     isClosed_comap_of_sup_isCompactOperator K Φ hK_cpt hsup,
     closedComplemented_comap_of_sup_isCompactOperator K Φ hK_cpt hsup, hcomap_ne_top⟩
 

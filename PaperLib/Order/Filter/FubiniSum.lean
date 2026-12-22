@@ -68,6 +68,11 @@ strict right Rudin–Keisler inequality $W <_{\mathrm{RK}} U \cdot W$ for nonpri
   `Ultrafilter.not_isInjMod_fubiniProd_hyperfilter_nat_snd`,
   `Ultrafilter.rudinKeislerLt_fubiniProd_hyperfilter_nat_right`,
   `Ultrafilter.not_rudinKeislerLt_pure_fubiniProd_right`.
+
+## References
+
+* David Victor Feldman, Alexander Wilce, *Maximal Filters in the Lattice of Partitions of an
+  Infinite Set*, arXiv:2609.26201 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

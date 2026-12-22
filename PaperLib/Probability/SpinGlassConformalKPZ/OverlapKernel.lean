@@ -114,7 +114,7 @@ private noncomputable def cellMean (F : I × I × I × I → Set.Icc (-1 : ℝ) 
 private lemma measurable_cellMean {F : I × I × I × I → Set.Icc (-1 : ℝ) 1} (hF : Measurable F) :
     Measurable (cellMean F) := by
   have hpair : Measurable (fun q : (I × I × I) × I ↦ (F (q.1.1, q.1.2.1, q.1.2.2, q.2) : ℝ)) :=
-    continuous_subtype_val.measurable.comp (hF.comp
+    continuous_subtypeVal.measurable.comp (hF.comp
       ((measurable_fst.comp measurable_fst).prodMk
         ((measurable_fst.comp (measurable_snd.comp measurable_fst)).prodMk
           ((measurable_snd.comp (measurable_snd.comp measurable_fst)).prodMk measurable_snd))))
@@ -126,7 +126,7 @@ private lemma abs_cellMean_le_one (F : I × I × I × I → Set.Icc (-1 : ℝ) 1
       ∫ _z : I, (1 : ℝ) ∂(volume : Measure I) := by
     refine norm_integral_le_of_norm_le (integrable_const (1 : ℝ)) (.of_forall fun z ↦ ?_)
     rw [Real.norm_eq_abs]
-    exact abs_le.mpr (F (p.1, p.2.1, p.2.2, z)).2
+    exact abs_le.mpr (F (p.1, p.2.1, p.2.2, z)).property
   rw [Real.norm_eq_abs, integral_const, probReal_univ, one_smul] at h1
   exact h1
 
@@ -136,7 +136,7 @@ private noncomputable def cellDev (F : I × I × I × I → Set.Icc (-1 : ℝ) 1
 
 private lemma abs_cellDev_le_two (F : I × I × I × I → Set.Icc (-1 : ℝ) 1) (u x y z : I) :
     |cellDev F u x y z| ≤ 2 := by
-  have h1 : |(F (u, x, y, z) : ℝ)| ≤ 1 := abs_le.mpr (F (u, x, y, z)).2
+  have h1 : |(F (u, x, y, z) : ℝ)| ≤ 1 := abs_le.mpr (F (u, x, y, z)).property
   have h2 : |cellMean F (u, x, y)| ≤ 1 := abs_cellMean_le_one F (u, x, y)
   have h3 := abs_sub (F (u, x, y, z) : ℝ) (cellMean F (u, x, y))
   dsimp only [cellDev]
@@ -146,11 +146,11 @@ private lemma integral_cellDev_eq_zero {F : I × I × I × I → Set.Icc (-1 : �
     (hF : Measurable F) (u x y : I) :
     ∫ z : I, cellDev F u x y z ∂(volume : Measure I) = 0 := by
   have hslice : Measurable (fun z : I ↦ (F (u, x, y, z) : ℝ)) :=
-    continuous_subtype_val.measurable.comp (hF.comp
+    continuous_subtypeVal.measurable.comp (hF.comp
       (measurable_const.prodMk (measurable_const.prodMk (measurable_const.prodMk measurable_id))))
   have hint : Integrable (fun z : I ↦ (F (u, x, y, z) : ℝ)) (volume : Measure I) :=
     Integrable.of_bound hslice.aestronglyMeasurable 1
-      (.of_forall fun z ↦ abs_le.mpr (F (u, x, y, z)).2)
+      (.of_forall fun z ↦ abs_le.mpr (F (u, x, y, z)).property)
   change ∫ z : I, ((F (u, x, y, z) : ℝ) - cellMean F (u, x, y)) ∂(volume : Measure I) = 0
   rw [integral_sub hint (integrable_const _), integral_const, probReal_univ, one_smul]
   exact sub_self _
@@ -160,7 +160,7 @@ private lemma measurable_cellDev_pair {β : Type*} [MeasurableSpace β]
     {a b c : β → I} (ha : Measurable a) (hb : Measurable b) (hc : Measurable c) :
     Measurable (fun p : I × β ↦ cellDev F (a p.2) (b p.2) (c p.2) p.1) := by
   have h1 : Measurable (fun p : I × β ↦ (F (a p.2, b p.2, c p.2, p.1) : ℝ)) :=
-    continuous_subtype_val.measurable.comp (hF.comp
+    continuous_subtypeVal.measurable.comp (hF.comp
       ((ha.comp measurable_snd).prodMk ((hb.comp measurable_snd).prodMk
         ((hc.comp measurable_snd).prodMk measurable_fst))))
   have h2 : Measurable (fun p : I × β ↦ cellMean F (a p.2, b p.2, c p.2)) :=
@@ -182,7 +182,7 @@ private lemma psd_cell_quad_expand {N : ℕ} {Q : OverlapArray} (hQ : Q ∈ psdO
   simp_rw [Fin.sum_univ_succ] at h0
   have h00 : c 0 * c 0 * overlapCoord 0 0 Q ≤ 1 := by
     simp only [c, Fin.cons_zero, one_mul, overlapCoord_apply]
-    exact (Q (0, 0)).2.2
+    exact (Q (0, 0)).property.2
   have h0j : ∑ j : Fin N, c 0 * c j.succ * overlapCoord 0 (j.val + 1) Q =
       -∑ j : Fin N, w j * overlapCoord 0 (j.val + 1) Q := by
     rw [← Finset.sum_neg_distrib]
@@ -206,7 +206,7 @@ private lemma psd_cell_quad_expand {N : ℕ} {Q : OverlapArray} (hQ : Q ∈ psdO
     refine add_le_add ?_ (le_of_eq (Finset.sum_congr rfl fun j _ ↦ by simp [c]))
     have h1 : overlapCoord (i.val + 1) (i.val + 1) Q ≤ 1 := by
       rw [overlapCoord_apply]
-      exact (Q (i.val + 1, i.val + 1)).2.2
+      exact (Q (i.val + 1, i.val + 1)).property.2
     have hdiag : c i.succ * c i.succ * overlapCoord (i.val + 1) (i.val + 1) Q =
         w i ^ 2 * overlapCoord (i.val + 1) (i.val + 1) Q := by
       simp [c, sq]
@@ -327,20 +327,20 @@ private lemma cellDev_ae_zero_of_psd {F : I × I × I × I → Set.Icc (-1 : ℝ
         cellDev F (y 0) (y 1) (y 3) (y 4) * (F (y 0, y 2, y 3, y 5) : ℝ)
       have hH_meas : Measurable H := by
         have hm1 : Measurable (fun y : Fin 6 → I ↦ (F (y 0, y 1, y 3, y 4) : ℝ)) :=
-          continuous_subtype_val.measurable.comp (hF.comp ((measurable_pi_apply (0 : Fin 6)).prodMk
+          continuous_subtypeVal.measurable.comp (hF.comp ((measurable_pi_apply (0 : Fin 6)).prodMk
             ((measurable_pi_apply (1 : Fin 6)).prodMk
               ((measurable_pi_apply (3 : Fin 6)).prodMk (measurable_pi_apply (4 : Fin 6))))))
         have hm2 : Measurable (fun y : Fin 6 → I ↦ cellMean F (y 0, y 1, y 3)) :=
           (measurable_cellMean hF).comp ((measurable_pi_apply (0 : Fin 6)).prodMk
             ((measurable_pi_apply (1 : Fin 6)).prodMk (measurable_pi_apply (3 : Fin 6))))
         have hm3 : Measurable (fun y : Fin 6 → I ↦ (F (y 0, y 2, y 3, y 5) : ℝ)) :=
-          continuous_subtype_val.measurable.comp (hF.comp ((measurable_pi_apply (0 : Fin 6)).prodMk
+          continuous_subtypeVal.measurable.comp (hF.comp ((measurable_pi_apply (0 : Fin 6)).prodMk
             ((measurable_pi_apply (2 : Fin 6)).prodMk
               ((measurable_pi_apply (3 : Fin 6)).prodMk (measurable_pi_apply (5 : Fin 6))))))
         exact (hm1.sub hm2).mul hm3
       have hH_bdd : ∀ y : Fin 6 → I, |H y| ≤ 2 := fun y ↦ by
         rw [abs_mul]
-        exact (mul_le_mul (abs_cellDev_le_two F _ _ _ _) (abs_le.mpr (F _).2)
+        exact (mul_le_mul (abs_cellDev_le_two F _ _ _ _) (abs_le.mpr (F _).property)
           (abs_nonneg _) (by positivity)).trans (by norm_num)
       have hpt : ∀ ω, w i ω * w j ω * overlapCoord (i.val + 1) (j.val + 1) (J ω) =
           cellDev F ((φ6 ω).2 0) ((φ6 ω).2 1) ((φ6 ω).2 2) (φ6 ω).1 * H (φ6 ω).2 := fun ω ↦ by
@@ -365,7 +365,8 @@ private lemma cellDev_ae_zero_of_psd {F : I × I × I × I → Set.Icc (-1 : ℝ
         ((hw_meas i).mul ((measurable_overlapCoord 0 (i.val + 1)).comp hJ)).aestronglyMeasurable
         2 (.of_forall fun ω ↦ by
           rw [Real.norm_eq_abs, abs_mul, overlapCoord_apply]
-          exact (mul_le_mul (abs_cellDev_le_two F _ _ _ _) (abs_le.mpr (J ω (0, i.val + 1)).2)
+          exact (mul_le_mul (abs_cellDev_le_two F _ _ _ _) (abs_le.mpr (J ω (0, i.val +
+              1)).property)
             (abs_nonneg _) (by positivity)).trans (by norm_num))
     have hint_cross : ∀ i j : Fin N,
         Integrable (fun ω ↦ w i ω * w j ω * overlapCoord (i.val + 1) (j.val + 1) (J ω)) ν :=
@@ -377,7 +378,7 @@ private lemma cellDev_ae_zero_of_psd {F : I × I × I × I → Set.Icc (-1 : ℝ
           have hi : |w i ω| ≤ 2 := abs_cellDev_le_two F _ _ _ _
           have hj : |w j ω| ≤ 2 := abs_cellDev_le_two F _ _ _ _
           have hq : |(J ω (i.val + 1, j.val + 1) : ℝ)| ≤ 1 :=
-            abs_le.mpr (J ω (i.val + 1, j.val + 1)).2
+            abs_le.mpr (J ω (i.val + 1, j.val + 1)).property
           have hmul : |w i ω| * |w j ω| ≤ 4 := by
             nlinarith [abs_nonneg (w i ω), abs_nonneg (w j ω)]
           exact (mul_le_mul hmul hq (abs_nonneg _) (by positivity)).trans (by norm_num))

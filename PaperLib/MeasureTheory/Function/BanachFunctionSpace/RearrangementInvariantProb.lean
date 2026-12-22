@@ -33,6 +33,11 @@ spaces under standard Lean axioms:
   `MeasureTheory.norm_ofLpTop_const_eq_abs`, `MeasureTheory.norm_toLpOneCLM_const_eq_abs`.
 - `MeasureTheory.exists_comonotone_equimeasurableENorm`,
   `MeasureTheory.exists_comonotone_equimeasurable`.
+
+## References
+
+* Zoltán Léka, *Rearrangements and Leibniz-type rules of mean oscillations*, arXiv:1708.09263
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -99,7 +104,8 @@ private lemma integral_abs_mul_constOne_le_of_equalMassAtomic [IsEqualMassAtomic
     simpa [hA_mass, Finset.sum_const, nsmul_eq_mul] using h1.symm
   let F := KoetheFunctionSpace.toAEEqFun (μ := μ) f
   have hconst : ∀ i : Fin n, ∃ c : ℝ, (F : Ω → ℝ) =ᵐ[μ.restrict (A i)] fun _ ↦ c := fun i ↦
-    exists_ae_eq_const_restrict_of_isAtom (hA_atom i) F.measurable.aemeasurable
+    F.measurable.aemeasurable.restrict.exists_ae_eq_const_restrict_of_atom
+      (measure_ne_top μ (A i)) (hA_atom i)
   choose c hc_ae using hconst
   let g_dom : Fin n → Ω →ₘ[μ] ℝ := fun k ↦
     AEEqFun.mk (fun ω ↦ ∑ i : Fin n, (A i).indicator (fun _ ↦ |c (i + k)|) ω)
@@ -256,41 +262,42 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
   let dr := μ.decreasingRearrangement (‖F ·‖ₑ)
   obtain ⟨U, hU_meas, hU_mem, hU_map⟩ := IsAtomless.exists_uniform_Ioo μ
   have hm_bound : ∀ m : ℕ, 1 ≤ m →
-      (∑ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.1 : ℝ) + 1) / (m : ℝ))) *
+      (∑ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.val : ℝ) + 1) / (m : ℝ))) *
         ENNReal.ofReal ‖KoetheFunctionSpace.constOne μ X‖ ≤ ENNReal.ofReal ‖f‖ := fun m hm ↦ by
     have : NeZero m := ⟨Nat.ne_of_gt hm⟩
     have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
-    have hdr_fin : ∀ j : Fin m, dr (((j.1 : ℝ) + 1) / (m : ℝ)) < ∞ := fun j ↦
-      μ.decreasingRearrangement_lt_top_of_pos F.measurable.eNorm
-        (fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs]) (by positivity)
-    let c : Fin m → ℝ := fun j ↦ (dr (((j.1 : ℝ) + 1) / (m : ℝ))).toReal
+    have hdr_fin : ∀ j : Fin m, dr (((j.val : ℝ) + 1) / (m : ℝ)) < ∞ := fun j ↦
+      μ.decreasingRearrangement_lt_top_of_superlevels F.measurable.eNorm.aemeasurable
+        (Eventually.of_forall fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs])
+        ENNReal.zero_ne_top (measure_ne_top μ _) (by positivity)
+    let c : Fin m → ℝ := fun j ↦ (dr (((j.val : ℝ) + 1) / (m : ℝ))).toReal
     have hc_nn : ∀ j, 0 ≤ c j := fun _ ↦ ENNReal.toReal_nonneg
     let B : Fin m → Set Ω := fun j ↦
-      U ⁻¹' Ioc ((j.1 : ℝ) / (m : ℝ)) (((j.1 : ℝ) + 1) / (m : ℝ))
+      U ⁻¹' Ioc ((j.val : ℝ) / (m : ℝ)) (((j.val : ℝ) + 1) / (m : ℝ))
     have hBm : ∀ j, MeasurableSet (B j) := fun j ↦ hU_meas measurableSet_Ioc
     have hB_disj : Pairwise (fun i j : Fin m ↦ Disjoint (B i) (B j)) := fun i j hij ↦ by
       refine Set.disjoint_left.mpr fun ω hi hj ↦ ?_
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-      · have hle : ((i.1 : ℝ) + 1) / (m : ℝ) ≤ (j.1 : ℝ) / (m : ℝ) := by
+      · have hle : ((i.val : ℝ) + 1) / (m : ℝ) ≤ (j.val : ℝ) / (m : ℝ) := by
           gcongr; exact_mod_cast hlt
         linarith [hi.2, hj.1]
-      · have hle : ((j.1 : ℝ) + 1) / (m : ℝ) ≤ (i.1 : ℝ) / (m : ℝ) := by
+      · have hle : ((j.val : ℝ) + 1) / (m : ℝ) ≤ (i.val : ℝ) / (m : ℝ) := by
           gcongr; exact_mod_cast hlt
         linarith [hi.1, hj.2]
     have hB_mass : ∀ j : Fin m, μ (B j) = (m : ℝ≥0∞)⁻¹ := fun j ↦ by
       dsimp only [B]
       rw [← Measure.map_apply hU_meas measurableSet_Ioc, hU_map,
         Measure.restrict_apply measurableSet_Ioc]
-      have h_lo : Ioo ((j.1 : ℝ) / (m : ℝ)) (((j.1 : ℝ) + 1) / (m : ℝ)) ⊆
-          Ioc ((j.1 : ℝ) / (m : ℝ)) (((j.1 : ℝ) + 1) / (m : ℝ)) ∩ Ioo 0 1 := fun x hx ↦
+      have h_lo : Ioo ((j.val : ℝ) / (m : ℝ)) (((j.val : ℝ) + 1) / (m : ℝ)) ⊆
+          Ioc ((j.val : ℝ) / (m : ℝ)) (((j.val : ℝ) + 1) / (m : ℝ)) ∩ Ioo 0 1 := fun x hx ↦
         ⟨⟨hx.1, hx.2.le⟩, lt_of_le_of_lt (by positivity) hx.1,
-          hx.2.trans_le (div_le_one_of_le₀ (by exact_mod_cast j.2) hm_pos.le)⟩
-      have hdiff : ((j.1 : ℝ) + 1) / (m : ℝ) - (j.1 : ℝ) / (m : ℝ) = (m : ℝ)⁻¹ := by
+          hx.2.trans_le (div_le_one_of_le₀ (by exact_mod_cast j.isLt) hm_pos.le)⟩
+      have hdiff : ((j.val : ℝ) + 1) / (m : ℝ) - (j.val : ℝ) / (m : ℝ) = (m : ℝ)⁻¹ := by
         field_simp; ring
-      have hvol_ioc : volume (Ioc ((j.1 : ℝ) / (m : ℝ)) (((j.1 : ℝ) + 1) / (m : ℝ))) =
+      have hvol_ioc : volume (Ioc ((j.val : ℝ) / (m : ℝ)) (((j.val : ℝ) + 1) / (m : ℝ))) =
           (m : ℝ≥0∞)⁻¹ := by
         rw [Real.volume_Ioc, hdiff, ENNReal.ofReal_inv_of_pos hm_pos, ENNReal.ofReal_natCast]
-      have hvol_ioo : volume (Ioo ((j.1 : ℝ) / (m : ℝ)) (((j.1 : ℝ) + 1) / (m : ℝ))) =
+      have hvol_ioo : volume (Ioo ((j.val : ℝ) / (m : ℝ)) (((j.val : ℝ) + 1) / (m : ℝ))) =
           (m : ℝ≥0∞)⁻¹ := by
         rw [Real.volume_Ioo, hdiff, ENNReal.ofReal_inv_of_pos hm_pos, ENNReal.ofReal_natCast]
       exact le_antisymm ((measure_mono inter_subset_left).trans_eq hvol_ioc)
@@ -298,7 +305,7 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
     let step : Ω → ℝ := fun ω ↦ ∑ j : Fin m, (B j).indicator (fun _ ↦ c j) ω
     have hstep_meas : Measurable step :=
       Finset.measurable_sum _ fun j _ ↦ measurable_const.indicator (hBm j)
-    let r_val : Fin m → ℝ := fun j ↦ ((j.1 : ℝ) + 1) / (m : ℝ)
+    let r_val : Fin m → ℝ := fun j ↦ ((j.val : ℝ) + 1) / (m : ℝ)
     let W : Fin m → Set Ω := fun j ↦ U ⁻¹' Ioc 0 (r_val j)
     have hWm : ∀ j, MeasurableSet (W j) := fun j ↦ hU_meas measurableSet_Ioc
     have hW_mono : Monotone W := fun j₁ j₂ hj ω hω ↦ ⟨hω.1, hω.2.trans (by
@@ -307,7 +314,7 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
       dsimp only [W]
       rw [← Measure.map_apply hU_meas measurableSet_Ioc, hU_map,
         Measure.restrict_apply measurableSet_Ioc]
-      have hj_le : r_val j ≤ 1 := div_le_one_of_le₀ (by exact_mod_cast j.2) hm_pos.le
+      have hj_le : r_val j ≤ 1 := div_le_one_of_le₀ (by exact_mod_cast j.isLt) hm_pos.le
       have h_lo : Ioo 0 (r_val j) ⊆ Ioc 0 (r_val j) ∩ Ioo 0 1 := fun x hx ↦
         ⟨⟨hx.1, hx.2.le⟩, hx.1, hx.2.trans_le hj_le⟩
       have hvol_ioc : volume (Ioc 0 (r_val j)) = ENNReal.ofReal (r_val j) := by
@@ -321,9 +328,9 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
           AEEqFun.mk step hstep_meas.aestronglyMeasurable ∧ ‖stepX‖ ≤ ‖f‖ := by
       have hc_anti : Antitone c := fun j₁ j₂ hj ↦ ENNReal.toReal_mono (hdr_fin j₁).ne
         (μ.antitone_decreasingRearrangement _ (by
-          change ((j₁.1 : ℝ) + 1) / (m : ℝ) ≤ ((j₂.1 : ℝ) + 1) / (m : ℝ)
+          change ((j₁.val : ℝ) + 1) / (m : ℝ) ≤ ((j₂.val : ℝ) + 1) / (m : ℝ)
           gcongr; exact_mod_cast hj))
-      let α : Fin m → ℝ := fun j ↦ c j - (if hj : j.1 + 1 < m then c ⟨j.1 + 1, hj⟩ else 0)
+      let α : Fin m → ℝ := fun j ↦ c j - (if hj : j.val + 1 < m then c ⟨j.val + 1, hj⟩ else 0)
       have hα_nn : ∀ j, 0 ≤ α j := fun j ↦ by
         dsimp only [α]; split_ifs with hj
         · exact sub_nonneg.mpr (hc_anti (Fin.mk_le_mk.mpr (Nat.le_succ _)))
@@ -350,10 +357,10 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
         have hj₀_mem : ω ∈ W j₀ := (Finset.mem_filter.mp (Finset.min'_mem _ hW_ne)).2
         have hB_mem : ω ∈ B j₀ := by
           refine ⟨?_, hj₀_mem.2⟩
-          by_cases hjz : j₀.1 = 0
+          by_cases hjz : j₀.val = 0
           · simpa [hjz] using h0
           · let j_prev : Fin m :=
-              ⟨j₀.1 - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.2⟩
+              ⟨j₀.val - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.isLt⟩
             have hj_prev : j_prev < j₀ :=
               Fin.mk_lt_mk.mpr (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos)
             have hnot : ω ∉ W j_prev := fun hmem ↦
@@ -362,10 +369,11 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
             have hlt_prev : r_val j_prev < U ω := by
               by_contra hle; push Not at hle
               exact hnot ⟨h0, hle⟩
-            have hadd : r_val j_prev = (j₀.1 : ℝ) / (m : ℝ) := by
+            have hadd : r_val j_prev = (j₀.val : ℝ) / (m : ℝ) := by
               dsimp only [r_val, j_prev]
-              have hnat : j₀.1 - 1 + 1 = j₀.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
-              rw [show ((j₀.1 - 1 : ℕ) : ℝ) + 1 = ((j₀.1 - 1 + 1 : ℕ) : ℝ) by push_cast; rfl, hnat]
+              have hnat : j₀.val - 1 + 1 = j₀.val := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
+              rw [show ((j₀.val - 1 : ℕ) : ℝ) + 1 = ((j₀.val - 1 + 1 : ℕ) : ℝ) by
+                push_cast; rfl, hnat]
             rwa [hadd] at hlt_prev
         exact ((Finset.sum_eq_single j₀ (fun k _ hkj ↦ indicator_of_notMem
           (Set.disjoint_left.1 (hB_disj hkj.symm) hB_mem) _)
@@ -452,21 +460,22 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
         · exact (h0.not_gt (hU_mem ω).1).elim
         rcases le_or_gt 1 (U ω) with h1 | h1
         · exact (h1.not_gt (hU_mem ω).2).elim
-        have hne : (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.1 : ℝ) + 1) / (m : ℝ)).Nonempty :=
+        have hne :
+            (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.val : ℝ) + 1) / (m : ℝ)).Nonempty :=
           ⟨⟨m - 1, Nat.sub_lt hm one_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             rw [Nat.cast_sub hm, Nat.cast_one, sub_add_cancel, div_self hm_pos.ne']; exact h1.le⟩⟩
-        let j₀ := (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.1 : ℝ) + 1) / (m : ℝ)).min' hne
+        let j₀ := (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.val : ℝ) + 1) / (m : ℝ)).min' hne
         refine ⟨j₀, ?_, (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2⟩
-        by_cases hjz : j₀.1 = 0
+        by_cases hjz : j₀.val = 0
         · simpa [hjz] using h0
         · let j_prev : Fin m :=
-            ⟨j₀.1 - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.2⟩
+            ⟨j₀.val - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.isLt⟩
           have hj_prev : j_prev < j₀ :=
             Fin.mk_lt_mk.mpr (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos)
           by_contra hle; push Not at hle
-          have hmem : U ω ≤ ((j_prev.1 : ℝ) + 1) / (m : ℝ) := by
-            have hadd : ((j_prev.1 : ℝ) + 1) = (j₀.1 : ℝ) := by
-              have hnat : j_prev.1 + 1 = j₀.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
+          have hmem : U ω ≤ ((j_prev.val : ℝ) + 1) / (m : ℝ) := by
+            have hadd : ((j_prev.val : ℝ) + 1) = (j₀.val : ℝ) := by
+              have hnat : j_prev.val + 1 = j₀.val := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
               exact_mod_cast hnat
             rw [hadd]; exact hle
           exact (Finset.min'_le _ j_prev
@@ -555,21 +564,22 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
         · exact (h0.not_gt (hU_mem ω).1).elim
         rcases le_or_gt 1 (U ω) with h1 | h1
         · exact (h1.not_gt (hU_mem ω).2).elim
-        have hne : (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.1 : ℝ) + 1) / (m : ℝ)).Nonempty :=
+        have hne :
+            (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.val : ℝ) + 1) / (m : ℝ)).Nonempty :=
           ⟨⟨m - 1, Nat.sub_lt hm one_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             rw [Nat.cast_sub hm, Nat.cast_one, sub_add_cancel, div_self hm_pos.ne']; exact h1.le⟩⟩
-        let j₀ := (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.1 : ℝ) + 1) / (m : ℝ)).min' hne
+        let j₀ := (Finset.univ.filter fun j : Fin m ↦ U ω ≤ ((j.val : ℝ) + 1) / (m : ℝ)).min' hne
         refine ⟨j₀, ?_, (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2⟩
-        by_cases hjz : j₀.1 = 0
+        by_cases hjz : j₀.val = 0
         · simpa [hjz] using h0
         · let j_prev : Fin m :=
-            ⟨j₀.1 - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.2⟩
+            ⟨j₀.val - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.isLt⟩
           have hj_prev : j_prev < j₀ :=
             Fin.mk_lt_mk.mpr (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos)
           by_contra hle; push Not at hle
-          have hmem : U ω ≤ ((j_prev.1 : ℝ) + 1) / (m : ℝ) := by
-            have hadd : ((j_prev.1 : ℝ) + 1) = (j₀.1 : ℝ) := by
-              have hnat : j_prev.1 + 1 = j₀.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
+          have hmem : U ω ≤ ((j_prev.val : ℝ) + 1) / (m : ℝ) := by
+            have hadd : ((j_prev.val : ℝ) + 1) = (j₀.val : ℝ) := by
+              have hnat : j_prev.val + 1 = j₀.val := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
               exact_mod_cast hnat
             rw [hadd]; exact hle
           exact (Finset.min'_le _ j_prev
@@ -607,9 +617,9 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
         _ ≤ ∑ k : Fin m, ‖gX k‖ := norm_sum_le Finset.univ gX
         _ ≤ ∑ _k : Fin m, ‖f‖ := Finset.sum_le_sum fun k _ ↦ hgX_norm k
         _ = (m : ℝ) * ‖f‖ := by simp [Finset.sum_const, nsmul_eq_mul]
-    have hsum_eq : (∑ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.1 : ℝ) + 1) / (m : ℝ))) =
+    have hsum_eq : (∑ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.val : ℝ) + 1) / (m : ℝ))) =
         ENNReal.ofReal (S / (m : ℝ)) := by
-      have hterm : ∀ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.1 : ℝ) + 1) / (m : ℝ)) =
+      have hterm : ∀ j : Fin m, (m : ℝ≥0∞)⁻¹ * dr (((j.val : ℝ) + 1) / (m : ℝ)) =
           ENNReal.ofReal (c j / (m : ℝ)) := fun j ↦ by
         rw [← ENNReal.ofReal_toReal (hdr_fin j).ne, ← ENNReal.ofReal_natCast,
           ← ENNReal.ofReal_inv_of_pos hm_pos,
@@ -629,7 +639,7 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
     have hsplit : Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 := (Ioc_union_Ioi_eq_Ioi (zero_le_one)).symm
     have htail : ∫⁻ t in Ioi (1 : ℝ), dr t = 0 := by
       have h0 : EqOn dr (fun _ ↦ 0) (Ioi (1 : ℝ)) := fun t ht ↦ by
-        rw [← le_zero_iff]
+        rw [← nonpos_iff_eq_zero]
         refine μ.decreasingRearrangement_le_iff.mpr ?_
         calc μ {y | 0 < ‖F y‖ₑ} ≤ μ univ := measure_mono (subset_univ _)
           _ = 1 := measure_univ
@@ -639,92 +649,92 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
     rw [h1, hsplit, lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl), htail, add_zero]
   have hriemann_sup : (∫⁻ t in Ioc (0 : ℝ) 1, dr t) ≤
       ⨆ m : ℕ, ∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-        dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) := by
+        dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) := by
     let phi : ℕ → ℝ → ℝ≥0∞ := fun m t ↦
-      ∑ j : Fin (m + 1), (Ioc ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ))
-        (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
-        (fun _ ↦ dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t
+      ∑ j : Fin (m + 1), (Ioc ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ))
+        (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
+        (fun _ ↦ dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t
     have hphi_int : ∀ m : ℕ, (∫⁻ t in Ioc (0 : ℝ) 1, phi m t) =
         ∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-          dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) := fun m ↦ by
+          dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) := fun m ↦ by
       have hm_pos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos m)
       have hsum_int :
           (∫⁻ t in Ioc (0 : ℝ) 1, ∑ j : Fin (m + 1),
-            (Ioc ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ))
-              (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
-              (fun _ ↦ dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t) =
+            (Ioc ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ))
+              (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
+              (fun _ ↦ dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t) =
           ∑ j : Fin (m + 1), ∫⁻ t in Ioc (0 : ℝ) 1,
-            (Ioc ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ))
-              (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
-              (fun _ ↦ dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t :=
+            (Ioc ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ))
+              (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
+              (fun _ ↦ dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t :=
         lintegral_finsetSum _ fun j _ ↦ measurable_const.indicator measurableSet_Ioc
       rw [show (∫⁻ t in Ioc (0 : ℝ) 1, phi m t) =
           ∫⁻ t in Ioc (0 : ℝ) 1, ∑ j : Fin (m + 1),
-            (Ioc ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ))
-              (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
-              (fun _ ↦ dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t from rfl, hsum_int]
+            (Ioc ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ))
+              (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))).indicator
+              (fun _ ↦ dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) t from rfl, hsum_int]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hsub : Ioc ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ)) (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) ⊆
+      have hsub : Ioc ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ)) (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) ⊆
           Ioc (0 : ℝ) 1 := Ioc_subset_Ioc (by positivity)
-        (div_le_one_of_le₀ (by exact_mod_cast j.2) hm_pos.le)
+        (div_le_one_of_le₀ (by exact_mod_cast j.isLt) hm_pos.le)
       rw [lintegral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
         inter_eq_left.mpr hsub, lintegral_const, Measure.restrict_apply_univ,
         Real.volume_Ioc]
-      have hdiff : (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) - ((j.1 : ℝ) / ((m + 1 : ℕ) : ℝ)) =
+      have hdiff : (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)) - ((j.val : ℝ) / ((m + 1 : ℕ) : ℝ)) =
           ((m + 1 : ℕ) : ℝ)⁻¹ := by
         field_simp; ring
       rw [hdiff, ENNReal.ofReal_inv_of_pos hm_pos, ENNReal.ofReal_natCast, mul_comm]
     let dyadic : ℕ → ℝ → ℝ≥0∞ := fun k t ↦ phi (2 ^ k - 1) t
     have hdy_eval : ∀ k : ℕ, ∀ t ∈ Ioc (0 : ℝ) 1,
         ∃ j : Fin (2 ^ k),
-          t ∈ Ioc ((j.1 : ℝ) / ((2 ^ k : ℕ) : ℝ)) (((j.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) ∧
-          dyadic k t = dr (((j.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) := fun k t ht ↦ by
+          t ∈ Ioc ((j.val : ℝ) / ((2 ^ k : ℕ) : ℝ)) (((j.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) ∧
+          dyadic k t = dr (((j.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) := fun k t ht ↦ by
       have hk_pos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
       have hm_pos : (0 : ℝ) < ((2 ^ k : ℕ) : ℝ) := Nat.cast_pos.mpr hk_pos
       let T : Finset (Fin (2 ^ k)) :=
-        Finset.univ.filter fun j : Fin (2 ^ k) ↦ t ≤ ((j.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)
+        Finset.univ.filter fun j : Fin (2 ^ k) ↦ t ≤ ((j.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)
       have hne : T.Nonempty :=
         ⟨⟨2 ^ k - 1, Nat.sub_lt hk_pos one_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           rw [Nat.cast_sub hk_pos, Nat.cast_one, sub_add_cancel, div_self hm_pos.ne']; exact ht.2⟩⟩
       let j₀ : Fin (2 ^ k) := T.min' hne
-      have hj₀_mem : t ∈ Ioc ((j₀.1 : ℝ) / ((2 ^ k : ℕ) : ℝ))
-          (((j₀.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) := by
+      have hj₀_mem : t ∈ Ioc ((j₀.val : ℝ) / ((2 ^ k : ℕ) : ℝ))
+          (((j₀.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)) := by
         refine ⟨?_, (Finset.mem_filter.mp (Finset.min'_mem T hne)).2⟩
-        by_cases hjz : j₀.1 = 0
+        by_cases hjz : j₀.val = 0
         · simpa [hjz] using ht.1
         · let j_prev : Fin (2 ^ k) :=
-            ⟨j₀.1 - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.2⟩
+            ⟨j₀.val - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos) j₀.isLt⟩
           have hj_prev : j_prev < j₀ :=
             Fin.mk_lt_mk.mpr (Nat.sub_lt (Nat.pos_of_ne_zero hjz) one_pos)
           by_contra hle; push Not at hle
-          have hmem : t ≤ ((j_prev.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ) := by
-            have hadd : ((j_prev.1 : ℝ) + 1) = (j₀.1 : ℝ) := by
-              have hnat : j_prev.1 + 1 = j₀.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
+          have hmem : t ≤ ((j_prev.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ) := by
+            have hadd : ((j_prev.val : ℝ) + 1) = (j₀.val : ℝ) := by
+              have hnat : j_prev.val + 1 = j₀.val := Nat.sub_add_cancel (Nat.pos_of_ne_zero hjz)
               exact_mod_cast hnat
             rw [hadd]; exact hle
           exact (Finset.min'_le T j_prev (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩)).not_gt
             hj_prev
       have hk_eq : 2 ^ k - 1 + 1 = 2 ^ k := Nat.sub_add_cancel hk_pos
       let j₀' : Fin (2 ^ k - 1 + 1) := j₀.cast hk_eq.symm
-      have hj₀'_mem : t ∈ Ioc ((j₀'.1 : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))
-          (((j₀'.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ)) := by
+      have hj₀'_mem : t ∈ Ioc ((j₀'.val : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))
+          (((j₀'.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ)) := by
         simpa [j₀', hk_eq] using hj₀_mem
       refine ⟨j₀, hj₀_mem, ?_⟩
       dsimp only [dyadic, phi]
       have hsum_single : (∑ j : Fin (2 ^ k - 1 + 1),
-            (Ioc ((j.1 : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))
-              (((j.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))).indicator
-              (fun _ ↦ dr (((j.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))) t) =
-          dr (((j₀'.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ)) := by
+            (Ioc ((j.val : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))
+              (((j.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))).indicator
+              (fun _ ↦ dr (((j.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ))) t) =
+          dr (((j₀'.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ)) := by
         refine (Finset.sum_eq_single j₀' (fun j _ hj ↦ indicator_of_notMem ?_ _)
           (fun h ↦ (h (Finset.mem_univ j₀')).elim)).trans (indicator_of_mem hj₀'_mem _)
         intro hmem
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hj) with hlt | hlt
-        · have hle : ((j.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) ≤
-              (j₀'.1 : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) := by gcongr; exact_mod_cast hlt
+        · have hle : ((j.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) ≤
+              (j₀'.val : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) := by gcongr; exact_mod_cast hlt
           linarith [hmem.2, hj₀'_mem.1]
-        · have hle : ((j₀'.1 : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) ≤
-              (j.1 : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) := by gcongr; exact_mod_cast hlt
+        · have hle : ((j₀'.val : ℝ) + 1) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) ≤
+              (j.val : ℝ) / ((2 ^ k - 1 + 1 : ℕ) : ℝ) := by gcongr; exact_mod_cast hlt
           linarith [hj₀'_mem.2, hmem.1]
       simpa [j₀', hk_eq] using hsum_single
     have hdy_mono_ae : ∀ k₁ k₂ : ℕ, k₁ ≤ k₂ →
@@ -740,13 +750,14 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
       have hk2_pos : (0 : ℝ) < ((2 ^ k₂ : ℕ) : ℝ) := Nat.cast_pos.mpr Nat.one_le_two_pow
       have hd_pos_r : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd_pos
       have h_eq : ((2 ^ k₂ : ℕ) : ℝ) = ((2 ^ k₁ : ℕ) : ℝ) * (d : ℝ) := by exact_mod_cast hd
-      have hlt_real : (j₂.1 : ℝ) / ((2 ^ k₂ : ℕ) : ℝ) <
-          ((j₁.1 : ℝ) + 1) / ((2 ^ k₁ : ℕ) : ℝ) := hj₂_mem.1.trans_le hj₁_mem.2
+      have hlt_real : (j₂.val : ℝ) / ((2 ^ k₂ : ℕ) : ℝ) <
+          ((j₁.val : ℝ) + 1) / ((2 ^ k₁ : ℕ) : ℝ) := hj₂_mem.1.trans_le hj₁_mem.2
       rw [div_lt_div_iff₀ hk2_pos hk1_pos, h_eq] at hlt_real
-      have hlt_nat_r : (j₂.1 : ℝ) < ((j₁.1 : ℝ) + 1) * (d : ℝ) := by nlinarith
-      have hlt_nat : j₂.1 < (j₁.1 + 1) * d := by exact_mod_cast hlt_nat_r
-      have hle_mul : j₂.1 + 1 ≤ (j₁.1 + 1) * d := hlt_nat
-      have hle_nat_r : ((j₂.1 : ℝ) + 1) ≤ ((j₁.1 : ℝ) + 1) * (d : ℝ) := by exact_mod_cast hle_mul
+      have hlt_nat_r : (j₂.val : ℝ) < ((j₁.val : ℝ) + 1) * (d : ℝ) := by nlinarith
+      have hlt_nat : j₂.val < (j₁.val + 1) * d := by exact_mod_cast hlt_nat_r
+      have hle_mul : j₂.val + 1 ≤ (j₁.val + 1) * d := hlt_nat
+      have hle_nat_r : ((j₂.val : ℝ) + 1) ≤ ((j₁.val : ℝ) + 1) * (d : ℝ) := by
+        exact_mod_cast hle_mul
       rw [div_le_div_iff₀ hk2_pos hk1_pos, h_eq]
       nlinarith
     have hdy_sup_eq : ∀ t ∈ Ioc (0 : ℝ) 1, ⨆ k : ℕ, dyadic k t = dr t := fun t ht ↦ by
@@ -763,10 +774,10 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
         obtain ⟨δ, hδ_pos, hδ⟩ := hev
         obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hδ_pos one_half_lt_one
         obtain ⟨j, hj_mem, hj_eq⟩ := hdy_eval k t ht
-        let r_k : ℝ := ((j.1 : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)
+        let r_k : ℝ := ((j.val : ℝ) + 1) / ((2 ^ k : ℕ) : ℝ)
         have hr_ge : t ≤ r_k := hj_mem.2
         have hr_lt : r_k - t < δ := by
-          have h1 : r_k - (j.1 : ℝ) / ((2 ^ k : ℕ) : ℝ) = (1 / 2 : ℝ) ^ k := by
+          have h1 : r_k - (j.val : ℝ) / ((2 ^ k : ℕ) : ℝ) = (1 / 2 : ℝ) ^ k := by
             have hk_pos : (0 : ℝ) < ((2 ^ k : ℕ) : ℝ) := Nat.cast_pos.mpr Nat.one_le_two_pow
             dsimp only [r_k]
             rw [← sub_div, add_sub_cancel_left, one_div, div_eq_mul_inv, one_mul, inv_pow,
@@ -796,17 +807,17 @@ private lemma lintegral_enorm_mul_constOne_le_of_atomless [IsAtomless μ] (f : X
       simp only [g, ht, ↓reduceIte]
     rw [setLIntegral_congr_fun measurableSet_Ioc hg_eq, hphi_int (2 ^ k - 1)]
     exact le_iSup (fun m ↦ ∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-      dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) (2 ^ k - 1)
+      dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) (2 ^ k - 1)
   calc (∫⁻ ω, ‖F ω‖ₑ ∂μ) * ENNReal.ofReal ‖KoetheFunctionSpace.constOne μ X‖
       ≤ (⨆ m : ℕ, ∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-          dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) *
+          dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) *
           ENNReal.ofReal ‖KoetheFunctionSpace.constOne μ X‖ := by
         gcongr; exact hdr_lint.trans_le hriemann_sup
     _ = ⨆ m : ℕ, (∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-          dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) *
+          dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ))) *
           ENNReal.ofReal ‖KoetheFunctionSpace.constOne μ X‖ :=
         ENNReal.iSup_mul (f := fun m : ℕ ↦ ∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ *
-          dr (((j.1 : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)))
+          dr (((j.val : ℝ) + 1) / ((m + 1 : ℕ) : ℝ)))
           (ENNReal.ofReal ‖KoetheFunctionSpace.constOne μ X‖)
     _ ≤ ENNReal.ofReal ‖f‖ := iSup_le fun m ↦ hm_bound (m + 1) (Nat.succ_pos m)
 
@@ -1019,9 +1030,11 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
     have hu'_meas : Measurable u' := (μ.measurable_decreasingRearrangement u).comp hU_meas
     have hv'_meas : Measurable v' := (μ.measurable_decreasingRearrangement v).comp hU_meas
     have hu'_fin : ∀ ω, u' ω < ∞ := fun ω ↦
-      μ.decreasingRearrangement_lt_top_of_pos hu hu_fin (hU_mem ω).1
+      μ.decreasingRearrangement_lt_top_of_superlevels hu.aemeasurable (Eventually.of_forall hu_fin)
+        ENNReal.zero_ne_top (measure_ne_top μ _) (hU_mem ω).1
     have hv'_fin : ∀ ω, v' ω < ∞ := fun ω ↦
-      μ.decreasingRearrangement_lt_top_of_pos hv hv_fin (hU_mem ω).1
+      μ.decreasingRearrangement_lt_top_of_superlevels hv.aemeasurable (Eventually.of_forall hv_fin)
+        ENNReal.zero_ne_top (measure_ne_top μ _) (hU_mem ω).1
     have h_push : ∀ (q : ℝ → ℝ≥0∞), Measurable q →
         (∀ t, 1 ≤ t → q t = 0) →
         ∀ c, μ {ω | c < q (U ω)} = volume.restrict (Ioi 0) {t | c < q t} := fun q hqm hq0 c ↦ by
@@ -1041,7 +1054,7 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
         · intro ht; exact ⟨ht.1, hsub ht⟩]
     have hdr_zero_ge_one : ∀ (w : Ω → ℝ≥0∞) (t : ℝ), 1 ≤ t →
         μ.decreasingRearrangement w t = 0 := fun w t ht ↦ by
-      rw [← le_zero_iff]; refine μ.decreasingRearrangement_le_iff.mpr ?_
+      rw [← nonpos_iff_eq_zero]; refine μ.decreasingRearrangement_le_iff.mpr ?_
       calc μ {y | 0 < w y} ≤ μ univ := measure_mono (subset_univ _)
         _ = 1 := measure_univ
         _ = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
@@ -1065,14 +1078,16 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
     have hp_anti : Antitone p := fun s₁ s₂ hs ↦
       mul_le_mul' (μ.antitone_decreasingRearrangement u hs)
         (μ.antitone_decreasingRearrangement v hs)
-    have hp_cont : ContinuousWithinAt p (Ici t) t := by
-      have hu_lt : μ.decreasingRearrangement u t < ∞ :=
-        μ.decreasingRearrangement_lt_top_of_pos hu hu_fin ht
-      have hv_lt : μ.decreasingRearrangement v t < ∞ :=
-        μ.decreasingRearrangement_lt_top_of_pos hv hv_fin ht
-      exact ENNReal.Tendsto.mul (μ.continuousWithinAt_decreasingRearrangement u t)
-        (Or.inr hv_lt.ne) (μ.continuousWithinAt_decreasingRearrangement v t) (Or.inr hu_lt.ne)
-    exact Measure.decreasingRearrangement_Ioi_of_antitone hp_anti ht hp_cont
+    have hp_cont : ∀ r > 0, ContinuousWithinAt p (Ici r) r := fun r hr ↦ by
+      have hu_lt : μ.decreasingRearrangement u r < ∞ :=
+        μ.decreasingRearrangement_lt_top_of_superlevels hu.aemeasurable
+          (Eventually.of_forall hu_fin) ENNReal.zero_ne_top (measure_ne_top μ _) hr
+      have hv_lt : μ.decreasingRearrangement v r < ∞ :=
+        μ.decreasingRearrangement_lt_top_of_superlevels hv.aemeasurable
+          (Eventually.of_forall hv_fin) ENNReal.zero_ne_top (measure_ne_top μ _) hr
+      exact ENNReal.Tendsto.mul (μ.continuousWithinAt_decreasingRearrangement u r)
+        (Or.inr hv_lt.ne) (μ.continuousWithinAt_decreasingRearrangement v r) (Or.inr hu_lt.ne)
+    exact Measure.decreasingRearrangement_eq_of_antitoneOn (hp_anti.antitoneOn _) hp_cont ht
   · obtain ⟨n, a, A, hn1, ha_pos, ha_lt, hA_disj, hA_atom, hA_mass, hA_null, -⟩ :=
       IsEqualMassAtomic.exists_fin_isAtom_partition μ (IsProbabilityMeasure.ne_zero μ)
     have hAm : ∀ i, MeasurableSet (A i) := fun i ↦ (hA_atom i).measurableSet
@@ -1089,11 +1104,13 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
     have ha_real_pos : 0 < a.toReal := ENNReal.toReal_pos ha_pos.ne' ha_lt.ne
     have ha_eq : ENNReal.ofReal a.toReal = a := ENNReal.ofReal_toReal ha_lt.ne
     have hc_u : ∀ i : Fin n,
-        ∃ c : ℝ, (fun ω ↦ (u ω).toReal) =ᵐ[μ.restrict (A i)] fun _ ↦ c :=
-      fun i ↦ exists_ae_eq_const_restrict_of_isAtom (hA_atom i) hu.ennreal_toReal.aemeasurable
+        ∃ c : ℝ, (fun ω ↦ (u ω).toReal) =ᵐ[μ.restrict (A i)] fun _ ↦ c := fun i ↦
+      hu.ennreal_toReal.aemeasurable.restrict.exists_ae_eq_const_restrict_of_atom
+        (measure_ne_top μ (A i)) (hA_atom i)
     have hc_v : ∀ i : Fin n,
-        ∃ c : ℝ, (fun ω ↦ (v ω).toReal) =ᵐ[μ.restrict (A i)] fun _ ↦ c :=
-      fun i ↦ exists_ae_eq_const_restrict_of_isAtom (hA_atom i) hv.ennreal_toReal.aemeasurable
+        ∃ c : ℝ, (fun ω ↦ (v ω).toReal) =ᵐ[μ.restrict (A i)] fun _ ↦ c := fun i ↦
+      hv.ennreal_toReal.aemeasurable.restrict.exists_ae_eq_const_restrict_of_atom
+        (measure_ne_top μ (A i)) (hA_atom i)
     choose cu_r hcu_ae using hc_u
     choose cv_r hcv_ae using hc_v
     let cu : Fin n → ℝ≥0∞ := fun i ↦ ENNReal.ofReal (cu_r i)
@@ -1203,8 +1220,8 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
         Measurable z → Antitone cz → (∀ i, z =ᵐ[μ.restrict (A i)] fun _ ↦ cz i) →
         ∀ t ∈ Ioi (0 : ℝ),
           μ.decreasingRearrangement z t =
-            if h : ∃ i : Fin n, t < ((i.1 : ℝ) + 1) * a.toReal then
-              cz ((Finset.univ.filter fun i : Fin n ↦ t < ((i.1 : ℝ) + 1) * a.toReal).min'
+            if h : ∃ i : Fin n, t < ((i.val : ℝ) + 1) * a.toReal then
+              cz ((Finset.univ.filter fun i : Fin n ↦ t < ((i.val : ℝ) + 1) * a.toReal).min'
                 (let ⟨i, hi⟩ := h; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩))
             else 0 := fun z cz hzm hcz_anti hzae t ht ↦ by
       have hz_split : ∀ c : ℝ≥0∞, μ {ω | c < z ω} =
@@ -1238,13 +1255,13 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
           ENNReal.div_mul_cancel ha_pos.ne' ha_lt.ne]
       rw [ha_real_eq, ENNReal.mul_lt_mul_iff_left ha_pos.ne' ha_lt.ne]
       split_ifs with h
-      · let S := Finset.univ.filter fun i : Fin n ↦ t < ((i.1 : ℝ) + 1) * a.toReal
+      · let S := Finset.univ.filter fun i : Fin n ↦ t < ((i.val : ℝ) + 1) * a.toReal
         let i₀ := S.min' (let ⟨i, hi⟩ := h; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩)
-        have hi₀_mem : t < ((i₀.1 : ℝ) + 1) * a.toReal :=
+        have hi₀_mem : t < ((i₀.val : ℝ) + 1) * a.toReal :=
           (Finset.mem_filter.mp (Finset.min'_mem S _)).2
         constructor
         · intro hlt
-          have hcard_gt : i₀.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ c < cz i).card := by
+          have hcard_gt : i₀.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ c < cz i).card := by
             have hnot_lt_real : t / a.toReal <
                 ((Finset.univ.filter fun i : Fin n ↦ c < cz i).card : ℝ) := by
               rw [← ENNReal.ofReal_natCast] at hlt
@@ -1254,44 +1271,45 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
                 exact not_lt_zero hlt
               exact (ENNReal.ofReal_lt_ofReal_iff (Nat.cast_pos.mpr hcard_pos)).mp hlt
             by_contra hlt_i0; push Not at hlt_i0
-            have hle_i0 : (Finset.univ.filter fun i : Fin n ↦ c < cz i).card ≤ i₀.1 :=
+            have hle_i0 : (Finset.univ.filter fun i : Fin n ↦ c < cz i).card ≤ i₀.val :=
               Nat.lt_succ_iff.mp hlt_i0
-            rcases eq_or_ne i₀.1 0 with h0 | hpos
+            rcases eq_or_ne i₀.val 0 with h0 | hpos
             · have hcard0 : (Finset.univ.filter fun i : Fin n ↦ c < cz i).card = 0 := by omega
               rw [hcard0, Nat.cast_zero] at hnot_lt_real
               exact hnot_lt_real.not_ge (div_pos ht ha_real_pos).le
-            · let j_prev : Fin n := ⟨i₀.1 - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hpos)
-                  one_pos) i₀.2⟩
+            · let j_prev : Fin n := ⟨i₀.val - 1, Nat.lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hpos)
+                  one_pos) i₀.isLt⟩
               have hj_not : j_prev ∉ S := fun hm ↦
                 (Finset.min'_le S j_prev hm).not_gt (Fin.mk_lt_mk.mpr
                   (Nat.sub_lt (Nat.pos_of_ne_zero hpos) one_pos))
-              have ht_ge : ((j_prev.1 : ℝ) + 1) * a.toReal ≤ t := by
+              have ht_ge : ((j_prev.val : ℝ) + 1) * a.toReal ≤ t := by
                 by_contra hlt_p
                 exact hj_not (Finset.mem_filter.mpr ⟨Finset.mem_univ j_prev, not_le.mp hlt_p⟩)
-              have hdiv_ge : (i₀.1 : ℝ) ≤ t / a.toReal := by
+              have hdiv_ge : (i₀.val : ℝ) ≤ t / a.toReal := by
                 rw [le_div_iff₀ ha_real_pos]
-                have hadd : ((j_prev.1 : ℝ) + 1) = (i₀.1 : ℝ) := by
-                  have hnat : j_prev.1 + 1 = i₀.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero hpos)
+                have hadd : ((j_prev.val : ℝ) + 1) = (i₀.val : ℝ) := by
+                  have hnat : j_prev.val + 1 = i₀.val :=
+                    Nat.sub_add_cancel (Nat.pos_of_ne_zero hpos)
                   exact_mod_cast hnat
                 rwa [hadd] at ht_ge
               have hcard_lt : ((Finset.univ.filter fun i : Fin n ↦ c < cz i).card : ℝ) ≤
-                  (i₀.1 : ℝ) := by exact_mod_cast hle_i0
+                  (i₀.val : ℝ) := by exact_mod_cast hle_i0
               exact (hcard_lt.trans hdiv_ge).not_gt hnot_lt_real
           have hsub : ∃ j, i₀ ≤ j ∧ c < cz j := by
             by_contra hno; push Not at hno
             have hsub' : Finset.univ.filter (fun i : Fin n ↦ c < cz i) ⊆
-                Finset.univ.filter (fun i : Fin n ↦ i.1 < i₀.1) := fun j hj ↦ by
+                Finset.univ.filter (fun i : Fin n ↦ i.val < i₀.val) := fun j hj ↦ by
               refine Finset.mem_filter.mpr ⟨Finset.mem_univ j, ?_⟩
               by_contra hle; push Not at hle
               exact (hno j hle).not_gt (Finset.mem_filter.mp hj).2
             have hle1 : (Finset.univ.filter fun i : Fin n ↦ c < cz i).card ≤
-                (Finset.univ.filter fun i : Fin n ↦ i.1 < i₀.1).card :=
+                (Finset.univ.filter fun i : Fin n ↦ i.val < i₀.val).card :=
               Finset.card_le_card hsub'
             have hcard_lt_i0 :
-                (Finset.univ.filter fun i : Fin n ↦ i.1 < i₀.1).card = i₀.1 := by
-              rw [show (Finset.univ.filter fun i : Fin n ↦ i.1 < i₀.1) =
-                  (Finset.range i₀.1).attachFin (fun k hk ↦
-                    Nat.lt_trans (Finset.mem_range.mp hk) i₀.2) by
+                (Finset.univ.filter fun i : Fin n ↦ i.val < i₀.val).card = i₀.val := by
+              rw [show (Finset.univ.filter fun i : Fin n ↦ i.val < i₀.val) =
+                  (Finset.range i₀.val).attachFin (fun k hk ↦
+                    Nat.lt_trans (Finset.mem_range.mp hk) i₀.isLt) by
                 ext j
                 simp only [Finset.mem_filter, Finset.mem_univ, true_and,
                   Finset.mem_attachFin, Finset.mem_range]]
@@ -1303,17 +1321,17 @@ theorem exists_comonotone_equimeasurable (hμ : IsAtomless μ ∨ IsEqualMassAto
           have hsub : Finset.Iic i₀ ⊆ Finset.univ.filter fun i : Fin n ↦ c < cz i := fun j hj ↦
             Finset.mem_filter.mpr
               ⟨Finset.mem_univ j, hci₀.trans_le (hcz_anti (Finset.mem_Iic.mp hj))⟩
-          have hcard_ge : i₀.1 + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ c < cz i).card := by
+          have hcard_ge : i₀.val + 1 ≤ (Finset.univ.filter fun i : Fin n ↦ c < cz i).card := by
             have h1 := Finset.card_le_card hsub
             rw [Fin.card_Iic] at h1; exact h1
-          have ht_div_lt : t / a.toReal < (i₀.1 : ℝ) + 1 := (div_lt_iff₀ ha_real_pos).mpr hi₀_mem
+          have ht_div_lt : t / a.toReal < (i₀.val : ℝ) + 1 := (div_lt_iff₀ ha_real_pos).mpr hi₀_mem
           have ht_div_lt_card : t / a.toReal <
               ((Finset.univ.filter fun i : Fin n ↦ c < cz i).card : ℝ) :=
             ht_div_lt.trans_le (by exact_mod_cast hcard_ge)
           rw [← ENNReal.ofReal_natCast]
           exact (ENNReal.ofReal_lt_ofReal_iff (Nat.cast_pos.mpr (Nat.lt_of_lt_of_le
-            (Nat.zero_lt_succ i₀.1) hcard_ge))).mpr ht_div_lt_card
-      · have hle_all : ∀ i : Fin n, ((i.1 : ℝ) + 1) * a.toReal ≤ t := fun i ↦ by
+            (Nat.zero_lt_succ i₀.val) hcard_ge))).mpr ht_div_lt_card
+      · have hle_all : ∀ i : Fin n, ((i.val : ℝ) + 1) * a.toReal ≤ t := fun i ↦ by
           by_contra hlt; exact h ⟨i, not_le.mp hlt⟩
         have hn_le : (n : ℝ) ≤ t / a.toReal := by
           rw [le_div_iff₀ ha_real_pos]

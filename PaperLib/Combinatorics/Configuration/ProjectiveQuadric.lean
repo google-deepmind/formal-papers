@@ -48,6 +48,12 @@ use only standard Lean axioms.
   `Configuration.stdConic_zmod_two_witness`, `Configuration.stdConic_zmod_three_witness`:
   canonical non-degenerate conic `v 0 * v 2 - v 1 ^ 2` across all characteristics and concrete
   finite-field witnesses over `ZMod 2` and `ZMod 3`.
+
+## References
+
+* Goldwyn Millar, Michel Kulhandjian, Ayse Alaca, Saban Alaca, Claude D'Amours, et al.,
+  *Low-Density Spreading Design Based on an Algebraic Scheme for NOMA Systems*, arXiv:2201.00204
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -672,7 +678,7 @@ private lemma exists_other_point_on_line {p₀ l : ℙ K (Fin 3 → K)} :
     intro hle
     have := Submodule.finrank_mono hle
     omega
-  obtain ⟨w, hwW, hwL⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+  obtain ⟨w, hwW, hwL⟩ := not_le_iff_exists_mem_notMem.mp hnotle
   have hw0 : w ≠ 0 := fun h ↦ hwL (h ▸ Submodule.zero_mem L₀)
   refine ⟨Projectivization.mk K w hw0,
     (mk_mem_line_iff_dotProduct hw0).mpr (LinearMap.mem_ker.mp hwW), ?_⟩

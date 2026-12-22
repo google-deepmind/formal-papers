@@ -48,6 +48,11 @@ binary/finite coproducts, and concrete positive and negative separation witnesse
   `PolynomialFunctor.not_nonempty_iso_linear_bool_repr_bool`,
   `PolynomialFunctor.not_nonempty_iso_yon_term`, `PolynomialFunctor.isEmpty_hom_term_yon`:
   positive and negative witnesses on `PolynomialFunctor.{0, 0}`.
+
+## References
+
+* Nelson Niu, David I. Spivak, *Collectives: Compositional protocols for contributions and
+  returns*, arXiv:2112.11518 (2021) (source licensed under CC BY 4.0).
 -/
 
 open CategoryTheory

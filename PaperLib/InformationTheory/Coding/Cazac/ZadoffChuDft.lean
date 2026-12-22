@@ -67,6 +67,11 @@ Building on `PaperLib.InformationTheory.Coding.Cazac.ZadoffChu` and
   `PaperLib.ZMod.dft_zadoffChu_zero_prime`, `PaperLib.ZMod.norm_dft_zadoffChu_zero_odd`,
   `PaperLib.ZMod.dft_zadoffChu_zero_prime_exp`: Generalized Quadratic Gauss Sum evaluation of the
   zero-frequency Zadoff–Chu sum for odd moduli and odd primes.
+
+## References
+
+* Fanping Du, *Efficient DFT of Zadoff-Chu Sequences using lmFH Pattern*, arXiv:2507.23200
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

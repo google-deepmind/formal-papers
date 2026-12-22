@@ -51,6 +51,11 @@ formulas for complete graphs `K_n`, path graphs `P_n`, and star graphs `S_n`.
   `SimpleGraph.kemenyConstant_top_fin_three_witness`,
   `SimpleGraph.kemenyConstant_pathGraph_three_witness`,
   `SimpleGraph.kemenyConstant_starGraph_fin_four_witness`.
+
+## References
+
+* Nolan Faught, Mark Kempton, Adam Knudson, *A 1-Separation Formula for the Graph Kemeny
+  Constant and Braess Edges*, arXiv:2108.01061 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ private lemma eq_of_harmonic_of_isIrreducible (κ : Kernel V V) [IsMarkovKernel 
       exact hxy ▸ hx
     | succ n ih =>
       intro x y hx hpos
-      rw [add_comm n 1, Kernel.pow_add_apply_singleton κ 1 n, pow_one, tsum_fintype,
+      rw [add_comm n 1, Kernel.pow_add_apply_eq_tsum κ 1 n, pow_one, tsum_fintype,
         pos_iff_ne_zero, Ne, Finset.sum_eq_zero_iff] at hpos
       push Not at hpos
       obtain ⟨w, -, hw⟩ := hpos
@@ -665,9 +670,7 @@ private lemma trace_hermitianRangeProj_eq_rank [DecidableEq V] {M : Matrix V V �
       change M.hermitianRangeProj.mulVec (M.mulVec x) = M.mulVec x
       rw [Matrix.mulVec_mulVec, Matrix.hermitianRangeProj_def,
         Matrix.mul_hermitianPseudoInverse_mul hM]
-  rw [← Matrix.trace_toLin'_eq P]
-  change LinearMap.trace ℝ (V → ℝ) P.mulVecLin = (M.rank : ℝ)
-  rw [htr, one_mul, hrange]; rfl
+  rw [← Matrix.trace_mulVecLin_eq P, htr, one_mul, hrange, Matrix.finrank_range_mulVecLin]
 
 private lemma normLapMatrix_hermitianPseudoInverse_eq_of_connected [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) [Nontrivial V] :
@@ -982,25 +985,13 @@ section CanonicalFamilies
 
 variable {V : Type*} [Fintype V]
 
-private lemma isEdgeTransitive_top (W : Type*) : (⊤ : SimpleGraph W).IsEdgeTransitive := by
-  intro u₁ v₁ u₂ v₂ h₁ h₂; classical
-  have hne1 : u₁ ≠ v₁ := h₁; have hne2 : u₂ ≠ v₂ := h₂
-  let σ₁ : Equiv.Perm W := Equiv.swap u₁ u₂; let σ : Equiv.Perm W := Equiv.swap (σ₁ v₁) v₂ * σ₁
-  have hσu : σ u₁ = u₂ := by
-    change Equiv.swap (σ₁ v₁) v₂ (σ₁ u₁) = u₂
-    have h1 : σ₁ u₁ = u₂ := Equiv.swap_apply_left u₁ u₂
-    rw [h1, Equiv.swap_apply_of_ne_of_ne (by rw [← h1]; exact σ₁.injective.ne hne1) hne2]
-  have hσv : σ v₁ = v₂ := by
-    change Equiv.swap (σ₁ v₁) v₂ (σ₁ v₁) = v₂; exact Equiv.swap_apply_left _ _
-  exact ⟨{ toEquiv := σ, map_rel_iff' := fun {_ _} ↦ σ.injective.ne_iff },
-    by change s(σ u₁, σ v₁) = s(u₂, v₂); rw [hσu, hσv]⟩
-
 /-- Unit effective resistance between distinct vertices of `K_n` equals `2 / n`. -/
 theorem effectiveResistance_top {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
     (⊤ : SimpleGraph (Fin n)).effectiveResistance 1 i j = 2 / (n : ℝ) := by
   have hn2 : 2 ≤ n := Fintype.card_fin n ▸ Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩
   have : Nonempty (Fin n) := ⟨i⟩
-  rw [(isEdgeTransitive_top (Fin n)).effectiveResistance_eq connected_top one_pos hij,
+  rw [(SimpleGraph.isArcTransitive_top (V := Fin n)).isEdgeTransitive.effectiveResistance_eq
+      connected_top one_pos hij,
     Fintype.card_fin, ← Set.fintypeCard_eq_ncard, card_edgeSet,
     card_edgeFinset_top_eq_card_choose_two, Fintype.card_fin, Nat.choose_two_right]
   have hdiv : 2 ∣ n * (n - 1) := Nat.even_mul_pred_self n |>.two_dvd

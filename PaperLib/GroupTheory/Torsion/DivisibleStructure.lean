@@ -19,18 +19,17 @@ every divisible additive commutative group into Prüfer $p$-groups $\mathbb{Z}(p
 of $\mathbb{Q}$.
 
 ## Main declarations
-- `Module.Baer.of_divisibleBy_nat`, `PaperLib.AddCommGroup.IsDivisible.baer_int`: Baer's criterion
-  over
-  $\mathbb{Z}$ from $\mathbb{N}$-divisibility.
+- `PaperLib.AddCommGroup.IsDivisible.baer_int`: Baer's criterion over $\mathbb{Z}$ from
+  `PaperLib.AddCommGroup.IsDivisible` (delegating to Mathlib's `Module.Baer.of_isDivisibleBy`).
 - `AddSubgroup.divisibleRetraction`, `AddSubgroup.isCompl_ker_divisibleRetraction`,
   `AddSubgroup.divisibleProdQuotientEquiv`: additive retraction onto a divisible subgroup $H \le A$,
   direct-summand complement $\ker r$, and explicit isomorphism $A \simeq^+ H \times (A / H)$.
-- `DFinsupp.instDivisibleBy`, `DirectSum.instDivisibleBy`, `DirectSum.instIsDivisible`:
+- `DFinsupp.instIsDivisibleBy`, `DirectSum.instIsDivisibleBy`, `DirectSum.instIsDivisible`:
   divisibility of finitely supported direct sums.
 - `PaperLib.AddCommGroup.isDivisible_of_isAddPGroup`, `AddCommGroup.instIsDivisibleTorsion`,
   `AddCommGroup.instIsDivisiblePrimaryComponent`, `AddCommGroup.instIsDivisibleQuotient`:
   divisibility of $p$-divisible $p$-groups, torsion subgroups, primary components, and quotients.
-- `AddCommGroup.divisibleByNatOfIsDivisible`, `AddCommGroup.ratModuleOfDivisibleTorsionFree`,
+- `AddCommGroup.ratModuleOfDivisibleTorsionFree`,
   `AddCommGroup.ratModuleOfIsDivisibleTorsionFree`, `AddCommGroup.DivisibleTorsionFreeRatIndex`,
   `AddCommGroup.ratDirectSumEquivOfBasis`, `AddCommGroup.divisibleTorsionFreeEquivRatDirectSum`:
   canonical $\mathbb{Q}$-vector space structure and $\mathbb{Q}$-basis direct-sum isomorphism on
@@ -53,20 +52,12 @@ open PaperLib.AddCommGroup PaperLib.AddSubgroup PaperLib.MulEquiv PaperLib.Group
 /-! ### Baer's Criterion and Direct-Summand Splitting of Divisible Subgroups -/
 
 section BaerAndSplitting
-/-- Every $\mathbb{N}$-divisible additive commutative group `D` (`[DivisibleBy D ℕ]`) satisfies
-Baer's criterion over $\mathbb{Z}$. -/
-theorem Module.Baer.of_divisibleBy_nat (D : Type*) [AddCommGroup D] [DivisibleBy D ℕ] :
-    Module.Baer ℤ D :=
-  let _ : DivisibleBy D ℤ := AddGroup.divisibleByIntOfDivisibleByNat D
-  Module.Baer.of_divisible D
-
 /-- Every divisible additive commutative group `D` (`[PaperLib.AddCommGroup.IsDivisible D]`)
-  satisfies
-Baer's criterion over $\mathbb{Z}$. -/
+satisfies Baer's criterion over $\mathbb{Z}$. -/
 theorem PaperLib.AddCommGroup.IsDivisible.baer_int (D : Type*) [AddCommGroup D]
     [hD : PaperLib.AddCommGroup.IsDivisible D] : Module.Baer ℤ D :=
-  let ⟨hdiv⟩ := (PaperLib.AddCommGroup.isDivisible_iff_divisibleByNat D).mp hD
-  @Module.Baer.of_divisibleBy_nat D _ hdiv
+  have : IsDivisibleBy D ℕ := (PaperLib.AddCommGroup.isDivisible_iff_divisibleByNat D).mp hD
+  Module.Baer.of_isDivisibleBy D
 namespace AddSubgroup
 open PaperLib.AddCommGroup PaperLib.AddSubgroup
 variable {A : Type*} [AddCommGroup A]
@@ -122,7 +113,7 @@ theorem inf_ker_divisibleRetraction (H : AddSubgroup A) [PaperLib.AddCommGroup.I
 theorem sup_ker_divisibleRetraction (H : AddSubgroup A) [PaperLib.AddCommGroup.IsDivisible H] :
     H ⊔ (divisibleRetraction H).ker = ⊤ :=
   eq_top_iff.mpr fun a _ ↦ AddSubgroup.mem_sup.mpr ⟨(divisibleRetraction H a : A),
-    (divisibleRetraction H a).2, a - (divisibleRetraction H a : A),
+    (divisibleRetraction H a).property, a - (divisibleRetraction H a : A),
     sub_divisibleRetraction_mem_ker H a, add_sub_cancel _ _⟩
 
 /-- Every divisible subgroup $H \le A$ is complemented by `(divisibleRetraction H).ker`. -/
@@ -169,8 +160,8 @@ noncomputable def divisibleProdQuotientEquiv (H : AddSubgroup A)
     · change QuotientAddGroup.mk ((h : A) + divisibleQuotientSection H (QuotientAddGroup.mk a)) =
         (QuotientAddGroup.mk a : A ⧸ H)
       rw [divisibleQuotientSection_mk, QuotientAddGroup.mk_add, QuotientAddGroup.mk_sub,
-        (QuotientAddGroup.eq_zero_iff _).mpr h.2,
-        (QuotientAddGroup.eq_zero_iff _).mpr (divisibleRetraction H a).2, zero_add, sub_zero]
+        (QuotientAddGroup.eq_zero_iff _).mpr h.property,
+        (QuotientAddGroup.eq_zero_iff _).mpr (divisibleRetraction H a).property, zero_add, sub_zero]
   map_add' a b := Prod.ext (map_add _ a b) (QuotientAddGroup.mk_add (N := H) a b)
 
 /-- The underlying additive homomorphism of `AddSubgroup.divisibleProdQuotientEquiv` is the product
@@ -200,41 +191,37 @@ end BaerAndSplitting
 section DivisibilityPermanence
 namespace DFinsupp
 /-- Finitely supported dependent functions $\Pi_0 i, M_i$ of $\alpha$-divisible additive
-commutative monoids carry a canonical `DivisibleBy` structure normalizing coordinate division at
-$0$ to $0$. -/
-noncomputable instance instDivisibleBy {ι α : Type*} [Zero α] {M : ι → Type*}
-    [∀ i, AddCommMonoid (M i)] [∀ i, SMulZeroClass α (M i)] [∀ i, DivisibleBy (M i) α] :
-    DivisibleBy (Π₀ i, M i) α where
-  div x a := DFinsupp.mapRange
-    (fun _ m ↦ @dite _ (m = 0) (Classical.dec _) (fun _ ↦ 0) (fun _ ↦ DivisibleBy.div m a))
-    (fun _ ↦ dite_eq_left rfl) x
-  div_zero x := by
-    ext i; rw [DFinsupp.mapRange_apply, DFinsupp.zero_apply]
-    by_cases h : x i = 0
-    · exact dite_eq_left h
-    · rw [dite_eq_right h, DivisibleBy.div_zero]
-  div_cancel {a} x ha := by
-    ext i; rw [DFinsupp.smul_apply, DFinsupp.mapRange_apply]
-    by_cases h : x i = 0
-    · rw [dite_eq_left h, h, smul_zero]
-    · rw [dite_eq_right h, DivisibleBy.div_cancel (x i) ha]
+commutative monoids are $\alpha$-divisible. -/
+instance instIsDivisibleBy {ι α : Type*} [Zero α] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, SMulZeroClass α (M i)] [∀ i, IsDivisibleBy (M i) α] :
+    IsDivisibleBy (Π₀ i, M i) α where
+  exists_div x {a} ha := by
+    classical
+    choose f hf using fun i ↦ IsDivisibleBy.exists_div (x i) ha
+    refine ⟨DFinsupp.mapRange (fun i m ↦ if m = 0 then (0 : M i) else f i)
+      (fun _ ↦ by simp) x, ?_⟩
+    ext i
+    rw [DFinsupp.smul_apply, DFinsupp.mapRange_apply]
+    split_ifs with h
+    · rw [h, smul_zero]
+    · exact hf i
 end DFinsupp
 
 namespace DirectSum
 /-- Finitely supported direct sums $\bigoplus_{i \in \iota} M_i$ of $\alpha$-divisible modules over
 a semiring $\alpha$ are $\alpha$-divisible. -/
-noncomputable instance instDivisibleBy {ι α : Type*} [Semiring α] {M : ι → Type*}
-    [∀ i, AddCommMonoid (M i)] [∀ i, Module α (M i)] [∀ i, DivisibleBy (M i) α] :
-    DivisibleBy (⨁ i, M i) α :=
-  inferInstanceAs (DivisibleBy (Π₀ i, M i) α)
+instance instIsDivisibleBy {ι α : Type*} [Semiring α] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module α (M i)] [∀ i, IsDivisibleBy (M i) α] :
+    IsDivisibleBy (⨁ i, M i) α :=
+  inferInstanceAs (IsDivisibleBy (Π₀ i, M i) α)
 
 /-- A direct sum $\bigoplus_{i \in \iota} D_i$ of divisible additive commutative groups is
 divisible. -/
 instance instIsDivisible {ι : Type*} {D : ι → Type*} [∀ i, AddCommGroup (D i)]
     [hD : ∀ i, PaperLib.AddCommGroup.IsDivisible (D i)] :
     PaperLib.AddCommGroup.IsDivisible (⨁ i, D i) :=
-  let _ : ∀ i, DivisibleBy (D i) ℕ := fun i ↦
-    Classical.choice ((PaperLib.AddCommGroup.isDivisible_iff_divisibleByNat (D i)).mp (hD i))
+  have : ∀ i, IsDivisibleBy (D i) ℕ := fun i ↦
+    (PaperLib.AddCommGroup.isDivisible_iff_divisibleByNat (D i)).mp (hD i)
   inferInstance
 end DirectSum
 namespace AddCommGroup
@@ -278,15 +265,15 @@ theorem isDivisible_torsion (D : Type*) [AddCommGroup D] [IsDivisible D] :
 /-- The $p$-primary component $D[p^\infty]$ of an additive commutative group $D$ is a $p$-group. -/
 theorem isAddPGroup_primaryComponent (D : Type*) [AddCommGroup D] (p : ℕ) :
     IsAddPGroup p (primaryComponent D p) :=
-  fun x ↦ x.2.imp fun _ hk ↦ Subtype.ext hk
+  fun x ↦ x.property.imp fun _ hk ↦ Subtype.ext hk
 
 /-- In any divisible additive commutative group $D$, every $p$-primary component $D[p^\infty]$
 ($p > 0$) is $p$-divisible. -/
 theorem exists_smul_eq_primaryComponent (D : Type*) [AddCommGroup D] [IsDivisible D]
     {p : ℕ} (hp : 0 < p) (x : primaryComponent D p) :
     ∃ y : primaryComponent D p, p • y = x := by
-  obtain ⟨k, hk⟩ := x.2
-  obtain ⟨y, hy⟩ := IsDivisible.exists_nsmul_eq x.1 p hp
+  obtain ⟨k, hk⟩ := x.property
+  obtain ⟨y, hy⟩ := IsDivisible.exists_nsmul_eq x.val p hp
   exact ⟨⟨y, k + 1, by rw [pow_succ, mul_comm, mul_nsmul, hy, hk]⟩, Subtype.ext hy⟩
 
 /-- For any prime $p$ (`[Fact p.Prime]`) and divisible additive commutative group $D$, the
@@ -328,112 +315,120 @@ private lemma nsmul_inj_of_isAddTorsionFree {V : Type*} [AddCommGroup V] [IsAddT
     {n : ℕ} (hn : n ≠ 0) {x y : V} (h : n • x = n • y) : x = y :=
   eq_of_nsmul_eq_nsmul_of_addCommute hn (AddCommute.all x y) h
 
-private lemma nsmul_mul_zsmul_div {V : Type*} [AddCommGroup V] [DivisibleBy V ℕ]
+private lemma nsmul_mul_zsmul_choose_div {V : Type*} [AddCommGroup V] [IsDivisibleBy V ℕ]
     {b₁ b₂ : ℕ} (hb₁ : b₁ ≠ 0) (a : ℤ) (v : V) :
-    (b₁ * b₂) • (a • DivisibleBy.div v b₁) = (a * (b₂ : ℤ)) • v := by
-  calc (b₁ * b₂) • (a • DivisibleBy.div v b₁)
-      = b₁ • (b₂ • (a • DivisibleBy.div v b₁)) := by rw [mul_comm, mul_nsmul]
-    _ = b₂ • (a • v) := by rw [smul_comm b₁ b₂, smul_comm b₁ a, DivisibleBy.div_cancel v hb₁]
+    (b₁ * b₂) • (a • (IsDivisibleBy.exists_div v hb₁).choose) = (a * (b₂ : ℤ)) • v := by
+  calc (b₁ * b₂) • (a • (IsDivisibleBy.exists_div v hb₁).choose)
+      = b₁ • (b₂ • (a • (IsDivisibleBy.exists_div v hb₁).choose)) := by rw [mul_comm, mul_nsmul]
+    _ = b₂ • (a • v) := by
+        rw [smul_comm b₁ b₂, smul_comm b₁ a, (IsDivisibleBy.exists_div v hb₁).choose_spec]
     _ = (a * (b₂ : ℤ)) • v := by rw [← natCast_zsmul, ← mul_zsmul, mul_comm]
 
-/-- Canonical `DivisibleBy V ℕ` choice extracted from `[PaperLib.AddCommGroup.IsDivisible V]`. -/
-@[instance_reducible]
-noncomputable def divisibleByNatOfIsDivisible (V : Type*) [AddCommGroup V] [IsDivisible V] :
-    DivisibleBy V ℕ :=
-  divisibleByOfSMulRightSurj V ℕ fun hn x ↦
-    IsDivisible.exists_nsmul_eq x _ (Nat.pos_of_ne_zero hn)
+section IsDivisibleByNat
+variable (V : Type*) [AddCommGroup V] [IsAddTorsionFree V] [IsDivisibleBy V ℕ]
 
-section ConstructiveDivisibleBy
-variable (V : Type*) [AddCommGroup V] [IsAddTorsionFree V] [DivisibleBy V ℕ]
+private lemma choose_div_unique {v w : V} {n : ℕ} (hn : n ≠ 0) (hw : n • w = v) :
+    w = (IsDivisibleBy.exists_div v hn).choose :=
+  nsmul_inj_of_isAddTorsionFree hn (hw.trans (IsDivisibleBy.exists_div v hn).choose_spec.symm)
 
-private lemma div_unique_nat {v w : V} {n : ℕ} (hn : n ≠ 0) (hw : n • w = v) :
-    w = DivisibleBy.div v n :=
-  nsmul_inj_of_isAddTorsionFree hn (hw.trans (DivisibleBy.div_cancel v hn).symm)
-
-private lemma zsmul_div_eq_of_mul_eq {a₁ a₂ : ℤ} {b₁ b₂ : ℕ} (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0)
+private lemma zsmul_choose_div_eq_of_mul_eq {a₁ a₂ : ℤ} {b₁ b₂ : ℕ} (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0)
     (v : V) (heq : a₁ * (b₂ : ℤ) = a₂ * (b₁ : ℤ)) :
-    a₁ • DivisibleBy.div v b₁ = a₂ • DivisibleBy.div v b₂ := by
+    a₁ • (IsDivisibleBy.exists_div v hb₁).choose =
+      a₂ • (IsDivisibleBy.exists_div v hb₂).choose := by
   apply nsmul_inj_of_isAddTorsionFree (mul_ne_zero hb₁ hb₂)
-  rw [nsmul_mul_zsmul_div hb₁ a₁ v, mul_comm b₁ b₂, nsmul_mul_zsmul_div hb₂ a₂ v, heq]
+  rw [nsmul_mul_zsmul_choose_div hb₁ a₁ v, mul_comm b₁ b₂,
+    nsmul_mul_zsmul_choose_div hb₂ a₂ v, heq]
 
 private lemma rat_smul_eq_of_div {q : ℚ} {a : ℤ} {b : ℕ} (hb : b ≠ 0)
     (hq : q = (a : ℚ) / (b : ℚ)) (v : V) :
-    q.num • DivisibleBy.div v q.den = a • DivisibleBy.div v b := by
-  apply zsmul_div_eq_of_mul_eq V q.den_nz hb v
+    q.num • (IsDivisibleBy.exists_div v q.den_nz).choose =
+      a • (IsDivisibleBy.exists_div v hb).choose := by
+  apply zsmul_choose_div_eq_of_mul_eq V q.den_nz hb v
   have hqb : (q.num : ℚ) / (q.den : ℚ) = (a : ℚ) / (b : ℚ) := by rw [Rat.num_div_den, hq]
   exact_mod_cast (div_eq_div_iff (Nat.cast_ne_zero.mpr q.den_nz) (Nat.cast_ne_zero.mpr hb)).mp hqb
 
 /-- Canonical $\mathbb{Q}$-vector space structure on an $\mathbb{N}$-divisible torsion-free
-additive commutative group $V$, acting by
-$q \cdot v := q.\mathrm{num} \cdot \mathrm{div}(v, q.\mathrm{den})$. -/
+additive commutative group $V$, acting by $q \cdot v := q.\mathrm{num} \cdot w$ where
+$q.\mathrm{den} \cdot w = v$. -/
 @[instance_reducible]
 noncomputable def ratModuleOfDivisibleTorsionFree : Module ℚ V where
-  smul q v := q.num • DivisibleBy.div v q.den
+  smul q v := q.num • (IsDivisibleBy.exists_div v q.den_nz).choose
   one_smul v := by
-    change (1 : ℚ).num • DivisibleBy.div v (1 : ℚ).den = v
-    rw [Rat.num_one, Rat.den_one, one_zsmul]
-    exact (div_unique_nat V one_ne_zero (one_nsmul v)).symm
+    change (1 : ℚ).num • (IsDivisibleBy.exists_div v (1 : ℚ).den_nz).choose = v
+    rw [Rat.num_one, one_zsmul]
+    exact (choose_div_unique V (1 : ℚ).den_nz (by rw [Rat.den_one, one_nsmul])).symm
   mul_smul q₁ q₂ v := by
-    change (q₁ * q₂).num • DivisibleBy.div v (q₁ * q₂).den =
-      q₁.num • DivisibleBy.div (q₂.num • DivisibleBy.div v q₂.den) q₁.den
+    change (q₁ * q₂).num • (IsDivisibleBy.exists_div v (q₁ * q₂).den_nz).choose =
+      q₁.num • (IsDivisibleBy.exists_div
+        (q₂.num • (IsDivisibleBy.exists_div v q₂.den_nz).choose) q₁.den_nz).choose
     have hmul : q₁ * q₂ = ((q₁.num * q₂.num : ℤ) : ℚ) / ((q₁.den * q₂.den : ℕ) : ℚ) := by
       conv_lhs => rw [← Rat.num_div_den q₁, ← Rat.num_div_den q₂]
       rw [div_mul_div_comm]; push_cast; rfl
-    rw [rat_smul_eq_of_div V (mul_ne_zero q₁.den_nz q₂.den_nz) hmul v, mul_zsmul]
+    have hden : q₁.den * q₂.den ≠ 0 := mul_ne_zero q₁.den_nz q₂.den_nz
+    rw [rat_smul_eq_of_div V hden hmul v, mul_zsmul]
     congr 1
-    apply nsmul_inj_of_isAddTorsionFree (mul_ne_zero q₁.den_nz q₂.den_nz)
-    calc (q₁.den * q₂.den) • (q₂.num • DivisibleBy.div v (q₁.den * q₂.den))
+    apply nsmul_inj_of_isAddTorsionFree hden
+    calc (q₁.den * q₂.den) • (q₂.num • (IsDivisibleBy.exists_div v hden).choose)
         = q₂.num • v := by
-          rw [smul_comm, DivisibleBy.div_cancel v (mul_ne_zero q₁.den_nz q₂.den_nz)]
-      _ = q₂.den • (q₂.num • DivisibleBy.div v q₂.den) := by
-          rw [smul_comm, DivisibleBy.div_cancel v q₂.den_nz]
-      _ = (q₁.den * q₂.den) • DivisibleBy.div (q₂.num • DivisibleBy.div v q₂.den) q₁.den := by
-          rw [mul_nsmul, DivisibleBy.div_cancel _ q₁.den_nz]
+          rw [smul_comm, (IsDivisibleBy.exists_div v hden).choose_spec]
+      _ = q₂.den • (q₂.num • (IsDivisibleBy.exists_div v q₂.den_nz).choose) := by
+          rw [smul_comm, (IsDivisibleBy.exists_div v q₂.den_nz).choose_spec]
+      _ = (q₁.den * q₂.den) • (IsDivisibleBy.exists_div
+            (q₂.num • (IsDivisibleBy.exists_div v q₂.den_nz).choose) q₁.den_nz).choose := by
+          rw [mul_nsmul, (IsDivisibleBy.exists_div _ q₁.den_nz).choose_spec]
   smul_zero q := by
-    change q.num • DivisibleBy.div (0 : V) q.den = 0
-    rw [(div_unique_nat V q.den_nz (nsmul_zero q.den)).symm, smul_zero]
+    change q.num • (IsDivisibleBy.exists_div (0 : V) q.den_nz).choose = 0
+    rw [(choose_div_unique V q.den_nz (nsmul_zero q.den)).symm, smul_zero]
   smul_add q v w := by
-    change q.num • DivisibleBy.div (v + w) q.den =
-      q.num • DivisibleBy.div v q.den + q.num • DivisibleBy.div w q.den
-    have hadd : DivisibleBy.div (v + w) q.den = DivisibleBy.div v q.den + DivisibleBy.div w q.den :=
-      (div_unique_nat V q.den_nz (by
-        rw [smul_add, DivisibleBy.div_cancel v q.den_nz, DivisibleBy.div_cancel w q.den_nz])).symm
+    change q.num • (IsDivisibleBy.exists_div (v + w) q.den_nz).choose =
+      q.num • (IsDivisibleBy.exists_div v q.den_nz).choose +
+        q.num • (IsDivisibleBy.exists_div w q.den_nz).choose
+    have hadd : (IsDivisibleBy.exists_div (v + w) q.den_nz).choose =
+        (IsDivisibleBy.exists_div v q.den_nz).choose +
+          (IsDivisibleBy.exists_div w q.den_nz).choose :=
+      (choose_div_unique V q.den_nz (by
+        rw [smul_add, (IsDivisibleBy.exists_div v q.den_nz).choose_spec,
+          (IsDivisibleBy.exists_div w q.den_nz).choose_spec])).symm
     rw [hadd, smul_add]
   add_smul q₁ q₂ v := by
-    change (q₁ + q₂).num • DivisibleBy.div v (q₁ + q₂).den =
-      q₁.num • DivisibleBy.div v q₁.den + q₂.num • DivisibleBy.div v q₂.den
+    change (q₁ + q₂).num • (IsDivisibleBy.exists_div v (q₁ + q₂).den_nz).choose =
+      q₁.num • (IsDivisibleBy.exists_div v q₁.den_nz).choose +
+        q₂.num • (IsDivisibleBy.exists_div v q₂.den_nz).choose
     have hadd : q₁ + q₂ = ((q₁.num * (q₂.den : ℤ) + q₂.num * (q₁.den : ℤ) : ℤ) : ℚ) /
         ((q₁.den * q₂.den : ℕ) : ℚ) := by
       conv_lhs => rw [← Rat.num_div_den q₁, ← Rat.num_div_den q₂]
       rw [div_add_div _ _ (Nat.cast_ne_zero.mpr q₁.den_nz) (Nat.cast_ne_zero.mpr q₂.den_nz)]
       push_cast; ring
-    rw [rat_smul_eq_of_div V (mul_ne_zero q₁.den_nz q₂.den_nz) hadd v, add_zsmul]
+    have hden : q₁.den * q₂.den ≠ 0 := mul_ne_zero q₁.den_nz q₂.den_nz
+    rw [rat_smul_eq_of_div V hden hadd v, add_zsmul]
     exact congrArg₂ (· + ·)
-      (zsmul_div_eq_of_mul_eq V (mul_ne_zero q₁.den_nz q₂.den_nz) q₁.den_nz v (by push_cast; ring))
-      (zsmul_div_eq_of_mul_eq V (mul_ne_zero q₁.den_nz q₂.den_nz) q₂.den_nz v (by push_cast; ring))
+      (zsmul_choose_div_eq_of_mul_eq V hden q₁.den_nz v (by push_cast; ring))
+      (zsmul_choose_div_eq_of_mul_eq V hden q₂.den_nz v (by push_cast; ring))
   zero_smul v := by
-    change (0 : ℚ).num • DivisibleBy.div v (0 : ℚ).den = 0
+    change (0 : ℚ).num • (IsDivisibleBy.exists_div v (0 : ℚ).den_nz).choose = 0
     rw [Rat.num_zero, zero_zsmul]
 
 /-- Explicit scalar formula for `AddCommGroup.ratModuleOfDivisibleTorsionFree`. -/
 lemma ratModuleOfDivisibleTorsionFree_smul_def (q : ℚ) (v : V) :
-    (let _ := ratModuleOfDivisibleTorsionFree V; q • v) = q.num • DivisibleBy.div v q.den := rfl
+    (let _ := ratModuleOfDivisibleTorsionFree V; q • v) =
+      q.num • (IsDivisibleBy.exists_div v q.den_nz).choose := rfl
 
 variable {V} in
-/-- Under `AddCommGroup.ratModuleOfDivisibleTorsionFree V`, any fraction $(a : \mathbb{Q}) / b$
-with $0 < b$ acts by $(a / b) \cdot v = a \cdot \mathrm{div}(v, b)$ independently of reducedness. -/
-theorem ratModuleOfDivisibleTorsionFree_div_smul (a : ℤ) {b : ℕ} (hb : 0 < b) (v : V) :
-    (let _ := ratModuleOfDivisibleTorsionFree V; ((a : ℚ) / (b : ℚ)) • v) =
-      a • DivisibleBy.div v b :=
-  rat_smul_eq_of_div V hb.ne' rfl v
-end ConstructiveDivisibleBy
+/-- Under `AddCommGroup.ratModuleOfDivisibleTorsionFree V`, if $b \cdot w = v$ with $0 < b$, then
+$((a : \mathbb{Q}) / b) \cdot v = a \cdot w$ independently of reducedness. -/
+theorem ratModuleOfDivisibleTorsionFree_div_smul (a : ℤ) {b : ℕ} (hb : 0 < b) {v w : V}
+    (hw : b • w = v) :
+    (let _ := ratModuleOfDivisibleTorsionFree V; ((a : ℚ) / (b : ℚ)) • v) = a • w := by
+  rw [ratModuleOfDivisibleTorsionFree_smul_def, rat_smul_eq_of_div V hb.ne' rfl v,
+    ← choose_div_unique V hb.ne' hw]
+end IsDivisibleByNat
 
 /-- Canonical $\mathbb{Q}$-vector space structure on a torsion-free additive commutative group $V$
 satisfying `[PaperLib.AddCommGroup.IsDivisible V]`. -/
 @[instance_reducible]
 noncomputable def ratModuleOfIsDivisibleTorsionFree (V : Type*) [AddCommGroup V]
-    [IsAddTorsionFree V] [IsDivisible V] : Module ℚ V :=
-  let _ : DivisibleBy V ℕ := divisibleByNatOfIsDivisible V
+    [IsAddTorsionFree V] [hV : IsDivisible V] : Module ℚ V :=
+  have : IsDivisibleBy V ℕ := (isDivisible_iff_divisibleByNat V).mp hV
   ratModuleOfDivisibleTorsionFree V
 
 /-- Canonical $\mathbb{Q}$-basis index type of a torsion-free divisible additive commutative group
@@ -606,17 +601,17 @@ $p$-divisible tower $u : \mathbb{N} \to P$ ($p$ prime). -/
 noncomputable def Rat.invPrimeTowerHom {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup P]
     {u : ℕ → P} (hu : AddCommGroup.IsPDivisibleTower p u) : Rat.addSubgroupInvPrime p →+ P where
   toFun x :=
-    let hx := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.2
+    let hx := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.property
     hx.choose • u hx.choose_spec.choose
   map_zero' := by
     let h0 := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp
-      (0 : Rat.addSubgroupInvPrime p).2
+      (0 : Rat.addSubgroupInvPrime p).property
     simpa using tower_zsmul_well_defined hp hu (a := h0.choose) (b := 0)
       (k := h0.choose_spec.choose) (l := 0) (by rw [← h0.choose_spec.choose_spec]; simp)
   map_add' x y := by
-    let hx := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.2
-    let hy := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp y.2
-    let hxy := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp (x + y).2
+    let hx := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.property
+    let hy := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp y.property
+    let hxy := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp (x + y).property
     let a := hx.choose; let kx := hx.choose_spec.choose
     let b := hy.choose; let ky := hy.choose_spec.choose
     have hsum_q : ((x + y : Rat.addSubgroupInvPrime p) : ℚ) =
@@ -642,7 +637,7 @@ noncomputable def Rat.pruferTowerHom {p : ℕ} (hp : p.Prime) {P : Type*} [AddCo
     {u : ℕ → P} (hu : AddCommGroup.IsPDivisibleTower p u) : Rat.PruferGroup p →+ P :=
   QuotientAddGroup.lift (Rat.intSubgroupInInvPrimes {p}) (Rat.invPrimeTowerHom hp hu) fun x hx ↦ by
     rw [AddMonoidHom.mem_ker]
-    let h := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.2
+    let h := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.property
     change h.choose • u h.choose_spec.choose = 0
     simpa using tower_zsmul_well_defined hp hu (a := h.choose) (b := 0)
       (k := h.choose_spec.choose) (l := 0)
@@ -653,7 +648,7 @@ lemma Rat.pruferTowerHom_def {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup 
     {u : ℕ → P} (hu : AddCommGroup.IsPDivisibleTower p u) (x : Rat.addSubgroupInvPrime p)
     {a : ℤ} {k : ℕ} (hx : (x : ℚ) = (a : ℚ) / (p : ℚ) ^ k) :
     Rat.pruferTowerHom hp hu (Rat.pruferQuotientMk p x) = a • u k := by
-  let h := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.2
+  let h := (Rat.mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.property
   change h.choose • u h.choose_spec.choose = a • u k
   exact tower_zsmul_well_defined hp hu
     (by rw [← h.choose_spec.choose_spec, hx, sub_self]; exact zero_mem _)
@@ -746,7 +741,7 @@ $\Psi_b : \bigoplus_{i \in \iota} \mathbb{Z}(p^\infty) \to^+ P$. -/
 theorem bijective_toAddMonoid_pruferTowerHom {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup P]
     (hP : IsAddPGroup p P) {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι (ZMod p) (pSocle P p))
-    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).1) :
+    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).val) :
     Function.Bijective (DirectSum.toAddMonoid fun i ↦ Rat.pruferTowerHom hp (hu i)) := by
   classical
   have : NeZero p := ⟨hp.ne_zero⟩
@@ -769,7 +764,7 @@ theorem bijective_toAddMonoid_pruferTowerHom {p : ℕ} (hp : p.Prime) {P : Type*
     choose m hm_lt hm_eq using fun i ↦ pruferGroup_eq_mk_div_prime_of_nsmul_eq_zero hp (hd_p i)
     have hd_sum : d = ∑ i ∈ d.support, DirectSum.of (fun _ : ι ↦ Rat.PruferGroup p) i (d i) :=
       (DFinsupp.sum_single (f := d)).symm
-    have hΨd : Ψ d = ∑ i ∈ d.support, m i • (b i).1 := by
+    have hΨd : Ψ d = ∑ i ∈ d.support, m i • (b i).val := by
       conv_lhs => rw [hd_sum, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [DirectSum.toAddMonoid_of, hm_eq i]
@@ -780,7 +775,7 @@ theorem bijective_toAddMonoid_pruferTowerHom {p : ℕ} (hp : p.Prime) {P : Type*
     have hsocle_zero : ∑ i ∈ d.support, ((m i : ZMod p) • b i) = 0 := by
       apply Subtype.ext; rw [coe_pSocle_sum, ZeroMemClass.coe_zero]
       have hcoe : (∑ i ∈ d.support, (((m i : ZMod p) • b i : pSocle P p) : P)) =
-          ∑ i ∈ d.support, m i • (b i).1 := Finset.sum_congr rfl fun i _ ↦ by
+          ∑ i ∈ d.support, m i • (b i).val := Finset.sum_congr rfl fun i _ ↦ by
         rw [coe_zmod_smul_pSocle, ZMod.val_natCast, Nat.mod_eq_of_lt (hm_lt i)]
       rw [hcoe, ← hΨd, hd_ker]
     have hall_zero :=
@@ -810,7 +805,7 @@ theorem bijective_toAddMonoid_pruferTowerHom {p : ℕ} (hp : p.Prime) {P : Type*
       have hpr_w : (p ^ r) • w = (p ^ r) • x := by
         dsimp only [w]; rw [Finset.smul_sum]
         have hterm : ∀ i ∈ coords.support,
-            (p ^ r) • ((coords i).val • u i (r + 1)) = (coords i).val • (b i).1 := fun i _ ↦ by
+            (p ^ r) • ((coords i).val • u i (r + 1)) = (coords i).val • (b i).val := fun i _ ↦ by
           rw [smul_comm, add_comm r 1, (hu i).pow_smul_add 1 r, hu1 i]
         rw [Finset.sum_congr rfl hterm]
         have hlin := congrArg Subtype.val (b.linearCombination_repr ⟨(p ^ r) • x, hpr_mem⟩)
@@ -825,7 +820,7 @@ $p$-divisible towers $u_i$ lifting $b_i$. -/
 noncomputable def pruferDirectSumEquivOfBasis {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup P]
     (hP : IsAddPGroup p P) {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι (ZMod p) (pSocle P p))
-    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).1) :
+    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).val) :
     (⨁ _ : ι, Rat.PruferGroup p) ≃+ P :=
   AddEquiv.ofBijective (DirectSum.toAddMonoid fun i ↦ Rat.pruferTowerHom hp (hu i))
     (bijective_toAddMonoid_pruferTowerHom hp hP b hu hu1)
@@ -835,7 +830,7 @@ direct-sum map induced by the Prüfer tower homomorphisms. -/
 lemma pruferDirectSumEquivOfBasis_def {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup P]
     (hP : IsAddPGroup p P) {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι (ZMod p) (pSocle P p))
-    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).1) :
+    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).val) :
     (pruferDirectSumEquivOfBasis hp hP b hu hu1 : (⨁ _ : ι, Rat.PruferGroup p) →+ P) =
       DirectSum.toAddMonoid fun i ↦ Rat.pruferTowerHom hp (hu i) := rfl
 
@@ -845,7 +840,7 @@ lemma pruferDirectSumEquivOfBasis_def {p : ℕ} (hp : p.Prime) {P : Type*} [AddC
 theorem pruferDirectSumEquivOfBasis_of {p : ℕ} (hp : p.Prime) {P : Type*} [AddCommGroup P]
     (hP : IsAddPGroup p P) {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι (ZMod p) (pSocle P p))
-    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).1)
+    {u : ι → ℕ → P} (hu : ∀ i, IsPDivisibleTower p (u i)) (hu1 : ∀ i, u i 1 = (b i).val)
     (i : ι) (z : Rat.PruferGroup p) :
     pruferDirectSumEquivOfBasis hp hP b hu hu1
       (DirectSum.of (fun _ : ι ↦ Rat.PruferGroup p) i z) = Rat.pruferTowerHom hp (hu i) z :=
@@ -861,7 +856,7 @@ noncomputable def divisiblePGroupEquiv {p : ℕ} [Fact p.Prime] (P : Type*) [Add
   have hp : p.Prime := Fact.out
   let b := Module.Basis.ofVectorSpace (ZMod p) (pSocle P p)
   choose u hu hu1 using fun i : HomocyclicSocleIndex P p ↦
-    exists_isPDivisibleTower hdiv (b i).2
+    exists_isPDivisibleTower hdiv (b i).property
   exact pruferDirectSumEquivOfBasis hp hP b hu hu1
 end PSocleBasis
 end AddCommGroup
@@ -878,24 +873,24 @@ group $D$ into Prüfer $p$-groups:
 $T(D) \simeq^+ \bigoplus_{p \in \mathbb{P}} \bigoplus_{i \in \kappa_p} \mathbb{Z}(p^\infty)$. -/
 noncomputable def divisibleTorsionEquiv (D : Type*) [AddCommGroup D] [IsDivisible D] :
     torsion D ≃+
-      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.1) p.1,
-        Rat.PruferGroup p.1) :=
+      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.val) p.val,
+        Rat.PruferGroup p.val) :=
   (primaryDirectSumEquivTorsion D).symm.trans <|
     DFinsupp.mapRange.addEquiv fun p : Nat.Primes ↦
-      (divisiblePGroupEquiv (primaryComponent D p.1) (isAddPGroup_primaryComponent D p.1)
-        (exists_smul_eq_primaryComponent D p.2.pos)).symm
+      (divisiblePGroupEquiv (primaryComponent D p.val) (isAddPGroup_primaryComponent D p.val)
+        (exists_smul_eq_primaryComponent D p.property.pos)).symm
 
 /-- **Structure theorem for divisible abelian groups**: every divisible additive commutative group
-$D$ (`[PaperLib.AddCommGroup.IsDivisible D]`, automatically covering `[DivisibleBy D ℕ]`) decomposes
-canonically as
+$D$ (`[PaperLib.AddCommGroup.IsDivisible D]`, automatically covering `[IsDivisibleBy D ℕ]`)
+decomposes canonically as
 $D \simeq^+ (\bigoplus_{p \in \mathbb{P}} \bigoplus_{i \in \kappa_p} \mathbb{Z}(p^\infty)) \times
 (\bigoplus_{j \in \kappa_0} \mathbb{Q})$, where $\kappa_p$ indexes a
-$(\mathbb{Z}/p\mathbb{Z})$-basis
-of $D[p^\infty][p]$ and $\kappa_0$ indexes a $\mathbb{Q}$-basis of $D / T(D)$. -/
+$(\mathbb{Z}/p\mathbb{Z})$-basis of $D[p^\infty][p]$ and $\kappa_0$ indexes a $\mathbb{Q}$-basis of
+$D / T(D)$. -/
 noncomputable def divisibleStructureEquiv (D : Type*) [AddCommGroup D] [IsDivisible D] :
     D ≃+
-      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.1) p.1,
-        Rat.PruferGroup p.1) ×
+      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.val) p.val,
+        Rat.PruferGroup p.val) ×
         (⨁ _ : DivisibleTorsionFreeRatIndex (D ⧸ torsion D), ℚ) :=
   ((torsion D).divisibleProdQuotientEquiv).trans <|
     AddEquiv.prodCongr (divisibleTorsionEquiv D)
@@ -924,8 +919,8 @@ theorem divisibleStructureEquiv_snd_apply (D : Type*) [AddCommGroup D] [IsDivisi
 `PaperLib.AddCommGroup.IsDivisible D` proof. -/
 noncomputable def IsDivisible.structureEquiv {D : Type*} [AddCommGroup D] (hD : IsDivisible D) :
     D ≃+
-      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.1) p.1,
-        Rat.PruferGroup p.1) ×
+      (⨁ p : Nat.Primes, ⨁ _ : HomocyclicSocleIndex (primaryComponent D p.val) p.val,
+        Rat.PruferGroup p.val) ×
         (⨁ _ : DivisibleTorsionFreeRatIndex (D ⧸ torsion D), ℚ) :=
   @divisibleStructureEquiv D _ hD
 end AddCommGroup

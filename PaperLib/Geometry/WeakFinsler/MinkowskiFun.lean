@@ -53,6 +53,11 @@ convex set containing the origin.
   $\delta_\Omega(x, y) = \mu_{\Omega, 0}(y - x)$, exact geometric characterizations of finiteness,
   symmetry, strong separation, and weak separation, forward sphere homothety and unit-sphere
   boundary identification, and straight-ray weak geodesics.
+
+## References
+
+* Athanase Papadopoulos, Marc Troyanov, *Weak Finsler Strutures and the Funk Metric*,
+  arXiv:0804.0705 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

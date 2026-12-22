@@ -12,6 +12,11 @@ cyclic shifts, constructs canonical group homomorphisms `intervalHomeomorph` and
 `circleHomeomorph` from `ThompsonGroupVn.thompsonFn (Fin n)` and
 `ThompsonGroupVn.thompsonTn (Fin n)`, and establishes group isomorphisms onto
 `ThompsonGroupVn.thompsonFnIntervalSubgroup` and `ThompsonGroupVn.thompsonTnCircleSubgroup`.
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,9 +88,9 @@ theorem isCyclicEquiv_of_isNAdicPLCircle {n : ℕ} {f : UnitAddCircle ≃ₜ Uni
   rcases hb with ⟨_, hb0, hbM, hbstrict, _⟩
   rw [← ThompsonGroupV.cyclicBreakCountEquiv_eq_zero_iff hMpos]
   have hadj : ∀ i : Fin M,
-      ((σ ⟨(i.1 + 1) % M, Nat.mod_lt _ hMpos⟩ : Fin M) : ℕ) = ((σ i : ℕ) + 1) % M := by
+      ((σ ⟨(i.val + 1) % M, Nat.mod_lt _ hMpos⟩ : Fin M) : ℕ) = ((σ i : ℕ) + 1) % M := by
     intro i
-    let i' : Fin M := ⟨(i.1 + 1) % M, Nat.mod_lt _ hMpos⟩
+    let i' : Fin M := ⟨(i.val + 1) % M, Nat.mod_lt _ hMpos⟩
     have ha_ne : a i.succ - a i.castSucc ≠ 0 := sub_ne_zero.mpr (hastrict i.castSucc_lt_succ).ne'
     have hpt1 : f (a i.succ : UnitAddCircle) = (b (σ i).succ : UnitAddCircle) := by
       have hmem : a i.succ ∈ Set.Icc (a i.castSucc) (a i.succ) :=
@@ -96,10 +101,10 @@ theorem isCyclicEquiv_of_isNAdicPLCircle {n : ℕ} {f : UnitAddCircle ≃ₜ Uni
         ⟨le_rfl, (hastrict i'.castSucc_lt_succ).le⟩
       rw [hf i' (a i'.castSucc) hmem]; simp
     have ha_eq : (a i.succ : UnitAddCircle) = (a i'.castSucc : UnitAddCircle) := by
-      by_cases hi : i.1 + 1 < M
+      by_cases hi : i.val + 1 < M
       · have hi' : i'.castSucc = i.succ := Fin.ext (by simp [i', Nat.mod_eq_of_lt hi])
         rw [hi']
-      · have hi1 : i.1 + 1 = M := by have := i.isLt; omega
+      · have hi1 : i.val + 1 = M := by have := i.isLt; omega
         have his : i.succ = ⟨M, Nat.lt_succ_self M⟩ := Fin.ext (by simpa using hi1)
         have hi'0 : i'.castSucc = 0 := Fin.ext (by simp [i', hi1])
         rw [his, haM, hi'0, ha0]
@@ -150,7 +155,7 @@ theorem isCyclicEquiv_of_isNAdicPLCircle {n : ℕ} {f : UnitAddCircle ≃ₜ Uni
             simpa [hmod_step] using hstep
           rw [h1, ih hk0, Nat.mod_add_mod]
           congr 1; omega
-      exact hind i.1 i.isLt⟩)
+      exact hind i.val i.isLt⟩)
 
 end PLPredicates
 
@@ -197,7 +202,7 @@ private lemma cantorToUnitReal_smul_eq_of_mem_thompsonFn {n : ℕ} (hn : 2 ≤ n
     have hy_lo : cantorToUnitReal n y = adicLower n (D.leafAddr j) := by
       change cantorToUnitReal n y = adicLower n (D.leafAddr (D.leafIdx y))
       linarith [hxm.2, hym.1, hxy, hup_lo]
-    have hij_succ : i.1 + 1 = j.1 := by
+    have hij_succ : i.val + 1 = j.val := by
       have h1 : treeEndpoints D i.succ = treeEndpoints D j.castSucc := by
         rw [treeEndpoints_succ hn, treeEndpoints_castSucc]; linarith
       exact congrArg Fin.val (hD_strict.injective h1)
@@ -211,15 +216,15 @@ private lemma cantorToUnitReal_smul_eq_of_mem_thompsonFn {n : ℕ} (hn : 2 ≤ n
       rw [hyw, cantorToUnitReal_prependWord hn] at h1
       have hpos : ((n : ℝ) ^ (D.leafAddr j).length)⁻¹ ≠ 0 := by positivity
       exact mul_left_cancel₀ hpos (by linarith)
-    have hσ_succ : (σ i).1 + 1 = (σ j).1 := by
+    have hσ_succ : (σ i).val + 1 = (σ j).val := by
       have hord := ThompsonGroupV.isOrderEquiv_iff.mp hσ
       rw [hord i, hord j, hij_succ]
-    have hσ_next : (σ i).1 + 1 < R.numLeaves := by rw [hσ_succ]; exact (σ j).isLt
+    have hσ_next : (σ i).val + 1 < R.numLeaves := by rw [hσ_succ]; exact (σ j).isLt
     rw [hgx, hgy, cantorToUnitReal_prependWord hn, cantorToUnitReal_prependWord hn,
       htx1, hty0, mul_one, mul_zero, add_zero, ← adicUpper_def]
-    have hstep := adicUpper_leafAddr_eq_adicLower_succ hn R (σ i).1 hσ_next
-    have hσi_eq : (⟨(σ i).1, (σ i).isLt⟩ : Fin R.numLeaves) = σ i := Fin.eta _ _
-    have hσj_eq : (⟨(σ i).1 + 1, hσ_next⟩ : Fin R.numLeaves) = σ j := Fin.ext hσ_succ
+    have hstep := adicUpper_leafAddr_eq_adicLower_succ hn R (σ i).val hσ_next
+    have hσi_eq : (⟨(σ i).val, (σ i).isLt⟩ : Fin R.numLeaves) = σ i := Fin.eta _ _
+    have hσj_eq : (⟨(σ i).val + 1, hσ_next⟩ : Fin R.numLeaves) = σ j := Fin.ext hσ_succ
     rwa [hσi_eq, hσj_eq] at hstep
 
 private lemma cantorToUnit_smul_eq_of_mem_thompsonFn {n : ℕ} (hn : 2 ≤ n) [NeZero n]
@@ -236,27 +241,27 @@ private lemma cantorToUnit_smul_eq_of_mem_thompsonFn {n : ℕ} (hn : 2 ≤ n) [N
 private lemma cantorToCircle_cyclic_adj {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     {D R : ArityTree (Fin n)} {σ : Fin D.numLeaves ≃ Fin R.numLeaves}
     (hσ : ThompsonGroupV.IsCyclicEquiv σ) (i j : Fin D.numLeaves)
-    (hj_mod : j.1 = (i.1 + 1) % D.numLeaves) :
+    (hj_mod : j.val = (i.val + 1) % D.numLeaves) :
     (adicUpper n (R.leafAddr (σ i)) : UnitAddCircle) =
       (adicLower n (R.leafAddr (σ j)) : UnitAddCircle) := by
   obtain ⟨k, hk⟩ := ThompsonGroupV.isCyclicEquiv_iff.mp hσ
   have hcard : D.numLeaves = R.numLeaves := by simpa using Fintype.card_congr σ
-  have hσj : (σ j).1 = ((σ i).1 + 1) % R.numLeaves := by
+  have hσj : (σ j).val = ((σ i).val + 1) % R.numLeaves := by
     have h1 := hk i; have h2 := hk j
-    have hsum : ((i.1 + 1) % D.numLeaves + k) % R.numLeaves =
-        ((i.1 + k) % R.numLeaves + 1) % R.numLeaves := by
+    have hsum : ((i.val + 1) % D.numLeaves + k) % R.numLeaves =
+        ((i.val + k) % R.numLeaves + 1) % R.numLeaves := by
       simp only [← hcard, Nat.mod_add_mod]; congr 1; omega
     rw [hj_mod] at h2
     rw [h2, h1, hsum]
-  by_cases hsi : (σ i).1 + 1 < R.numLeaves
-  · have hσj' : (σ j).1 = (σ i).1 + 1 := by rw [hσj, Nat.mod_eq_of_lt hsi]
-    have hstep := adicUpper_leafAddr_eq_adicLower_succ hn R (σ i).1 hsi
-    have hσi_eq : (⟨(σ i).1, (σ i).isLt⟩ : Fin R.numLeaves) = σ i := Fin.eta _ _
-    have hσj_eq : (⟨(σ i).1 + 1, hsi⟩ : Fin R.numLeaves) = σ j := Fin.ext hσj'.symm
+  by_cases hsi : (σ i).val + 1 < R.numLeaves
+  · have hσj' : (σ j).val = (σ i).val + 1 := by rw [hσj, Nat.mod_eq_of_lt hsi]
+    have hstep := adicUpper_leafAddr_eq_adicLower_succ hn R (σ i).val hsi
+    have hσi_eq : (⟨(σ i).val, (σ i).isLt⟩ : Fin R.numLeaves) = σ i := Fin.eta _ _
+    have hσj_eq : (⟨(σ i).val + 1, hsi⟩ : Fin R.numLeaves) = σ j := Fin.ext hσj'.symm
     rw [hσi_eq, hσj_eq] at hstep
     exact congrArg ((↑) : ℝ → UnitAddCircle) hstep
-  · have hsilast : (σ i).1 = R.numLeaves - 1 := by have := (σ i).isLt; omega
-    have hσj0 : (σ j).1 = 0 := by
+  · have hsilast : (σ i).val = R.numLeaves - 1 := by have := (σ i).isLt; omega
+    have hσj0 : (σ j).val = 0 := by
       rw [hσj, hsilast, show R.numLeaves - 1 + 1 = R.numLeaves by
         have := R.numLeaves_pos; omega, Nat.mod_self]
     have hif : σ i = ⟨R.numLeaves - 1, Nat.sub_lt R.numLeaves_pos Nat.one_pos⟩ := Fin.ext hsilast
@@ -373,7 +378,7 @@ private lemma cantorToCircle_smul_eq_of_mem_thompsonTn {n : ℕ} (hn : 2 ≤ n) 
       have hy_lo : cantorToUnitReal n y = adicLower n (D.leafAddr j) := by
         change cantorToUnitReal n y = adicLower n (D.leafAddr (D.leafIdx y))
         linarith [hxm.2, hym.1, heq, hup_lo]
-      have hij_succ : i.1 + 1 = j.1 := by
+      have hij_succ : i.val + 1 = j.val := by
         have h1 : treeEndpoints D i.succ = treeEndpoints D j.castSucc := by
           rw [treeEndpoints_succ hn, treeEndpoints_castSucc]; linarith
         exact congrArg Fin.val (hD_strict.injective h1)
@@ -399,20 +404,20 @@ private noncomputable def intervalToMap {n : ℕ} (hn : 2 ≤ n) [NeZero n]
   let q : C(ℕ → Fin n, unitInterval) := ⟨cantorToUnit n hn, continuous_cantorToUnit hn⟩
   let hq : Topology.IsQuotientMap ⇑q := isQuotientMap_cantorToUnit hn
   let fTo : C(ℕ → Fin n, unitInterval) :=
-    ⟨fun x ↦ cantorToUnit n hn (g.1 • x),
-      (continuous_cantorToUnit hn).comp (g.1 : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
-  hq.lift fTo fun _ _ hxy ↦ cantorToUnit_smul_eq_of_mem_thompsonFn hn g.2 hxy
+    ⟨fun x ↦ cantorToUnit n hn (g.val • x),
+      (continuous_cantorToUnit hn).comp (g.val : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
+  hq.lift fTo fun _ _ hxy ↦ cantorToUnit_smul_eq_of_mem_thompsonFn hn g.property hxy
 
 private lemma intervalToMap_cantorToUnit {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonFn (Fin n)) (x : ℕ → Fin n) :
-    intervalToMap hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.1 • x) := by
+    intervalToMap hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.val • x) := by
   let q : C(ℕ → Fin n, unitInterval) := ⟨cantorToUnit n hn, continuous_cantorToUnit hn⟩
   let hq : Topology.IsQuotientMap ⇑q := isQuotientMap_cantorToUnit hn
   let fTo : C(ℕ → Fin n, unitInterval) :=
-    ⟨fun y ↦ cantorToUnit n hn (g.1 • y),
-      (continuous_cantorToUnit hn).comp (g.1 : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
+    ⟨fun y ↦ cantorToUnit n hn (g.val • y),
+      (continuous_cantorToUnit hn).comp (g.val : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
   have hfac : Function.FactorsThrough ⇑fTo ⇑q :=
-    fun _ _ hxy ↦ cantorToUnit_smul_eq_of_mem_thompsonFn hn g.2 hxy
+    fun _ _ hxy ↦ cantorToUnit_smul_eq_of_mem_thompsonFn hn g.property hxy
   exact congrFun (congrArg ContinuousMap.toFun (hq.lift_comp fTo hfac)) x
 
 private noncomputable def intervalMapOfMem {n : ℕ} (hn : 2 ≤ n) [NeZero n]
@@ -430,7 +435,7 @@ private noncomputable def intervalMapOfMem {n : ℕ} (hn : 2 ≤ n) [NeZero n]
 
 private lemma intervalMapOfMem_cantorToUnit {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonFn (Fin n)) (x : ℕ → Fin n) :
-    intervalMapOfMem hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.1 • x) :=
+    intervalMapOfMem hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.val • x) :=
   intervalToMap_cantorToUnit hn g x
 
 /-- Group homomorphism embedding `ThompsonGroupVn.thompsonFn (Fin n)` into
@@ -449,7 +454,7 @@ noncomputable def intervalHomeomorph {n : ℕ} (hn : 2 ≤ n) [NeZero n] :
 /-- Action of `ThompsonGroupVn.intervalHomeomorph` on `cantorToUnit`. -/
 @[simp] theorem intervalHomeomorph_cantorToUnit {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonFn (Fin n)) (x : ℕ → Fin n) :
-    intervalHomeomorph hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.1 • x) :=
+    intervalHomeomorph hn g (cantorToUnit n hn x) = cantorToUnit n hn (g.val • x) :=
   intervalMapOfMem_cantorToUnit hn g x
 
 private noncomputable def circleToMap {n : ℕ} (hn : 2 ≤ n) [NeZero n]
@@ -457,20 +462,20 @@ private noncomputable def circleToMap {n : ℕ} (hn : 2 ≤ n) [NeZero n]
   let q : C(ℕ → Fin n, UnitAddCircle) := ⟨cantorToCircle n hn, continuous_cantorToCircle hn⟩
   let hq : Topology.IsQuotientMap ⇑q := isQuotientMap_cantorToCircle hn
   let fTo : C(ℕ → Fin n, UnitAddCircle) :=
-    ⟨fun x ↦ cantorToCircle n hn (g.1 • x),
-      (continuous_cantorToCircle hn).comp (g.1 : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
-  hq.lift fTo fun _ _ hxy ↦ cantorToCircle_smul_eq_of_mem_thompsonTn hn g.2 hxy
+    ⟨fun x ↦ cantorToCircle n hn (g.val • x),
+      (continuous_cantorToCircle hn).comp (g.val : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
+  hq.lift fTo fun _ _ hxy ↦ cantorToCircle_smul_eq_of_mem_thompsonTn hn g.property hxy
 
 private lemma circleToMap_cantorToCircle {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonTn (Fin n)) (x : ℕ → Fin n) :
-    circleToMap hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.1 • x) := by
+    circleToMap hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.val • x) := by
   let q : C(ℕ → Fin n, UnitAddCircle) := ⟨cantorToCircle n hn, continuous_cantorToCircle hn⟩
   let hq : Topology.IsQuotientMap ⇑q := isQuotientMap_cantorToCircle hn
   let fTo : C(ℕ → Fin n, UnitAddCircle) :=
-    ⟨fun y ↦ cantorToCircle n hn (g.1 • y),
-      (continuous_cantorToCircle hn).comp (g.1 : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
+    ⟨fun y ↦ cantorToCircle n hn (g.val • y),
+      (continuous_cantorToCircle hn).comp (g.val : (ℕ → Fin n) ≃ₜ (ℕ → Fin n)).continuous⟩
   have hfac : Function.FactorsThrough ⇑fTo ⇑q :=
-    fun _ _ hxy ↦ cantorToCircle_smul_eq_of_mem_thompsonTn hn g.2 hxy
+    fun _ _ hxy ↦ cantorToCircle_smul_eq_of_mem_thompsonTn hn g.property hxy
   exact congrFun (congrArg ContinuousMap.toFun (hq.lift_comp fTo hfac)) x
 
 private noncomputable def circleMapOfMem {n : ℕ} (hn : 2 ≤ n) [NeZero n]
@@ -488,7 +493,7 @@ private noncomputable def circleMapOfMem {n : ℕ} (hn : 2 ≤ n) [NeZero n]
 
 private lemma circleMapOfMem_cantorToCircle {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonTn (Fin n)) (x : ℕ → Fin n) :
-    circleMapOfMem hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.1 • x) :=
+    circleMapOfMem hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.val • x) :=
   circleToMap_cantorToCircle hn g x
 
 /-- Group homomorphism embedding `ThompsonGroupVn.thompsonTn (Fin n)` into
@@ -507,7 +512,7 @@ noncomputable def circleHomeomorph {n : ℕ} (hn : 2 ≤ n) [NeZero n] :
 /-- Action of `ThompsonGroupVn.circleHomeomorph` on `cantorToCircle`. -/
 theorem circleHomeomorph_cantorToCircle {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     (g : thompsonTn (Fin n)) (x : ℕ → Fin n) :
-    circleHomeomorph hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.1 • x) :=
+    circleHomeomorph hn g (cantorToCircle n hn x) = cantorToCircle n hn (g.val • x) :=
   circleMapOfMem_cantorToCircle hn g x
 
 private lemma eq_one_of_forall_cantorToCircle_smul_eq {n : ℕ} (hn : 2 ≤ n) [NeZero n]
@@ -660,7 +665,7 @@ theorem mem_range_intervalHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     rcases hg with ⟨D, R, σ, hσ, rfl⟩
     have hcard : D.numLeaves = R.numLeaves := by simpa using Fintype.card_congr σ
     let a := treeEndpoints D
-    let b : Fin (D.numLeaves + 1) → ℝ := fun k ↦ treeEndpoints R ⟨k.1, by omega⟩
+    let b : Fin (D.numLeaves + 1) → ℝ := fun k ↦ treeEndpoints R ⟨k.val, by omega⟩
     have ha : IsNAdicSubdiv n D.numLeaves a := isNAdicSubdiv_treeEndpoints hn D
     have hb : IsNAdicSubdiv n D.numLeaves b := by
       have hbR := isNAdicSubdiv_treeEndpoints hn R
@@ -672,11 +677,11 @@ theorem mem_range_intervalHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
             ⟨R.numLeaves, Nat.lt_succ_self R.numLeaves⟩ := Fin.ext hcard
         simp [b, this, hbM]
       · intro p q hpq; exact hbstrict (Fin.mk_lt_mk.mpr hpq)
-      · obtain ⟨k, ℓ, h1, h2⟩ := hbadic ⟨i.1, hcard ▸ i.isLt⟩
+      · obtain ⟨k, ℓ, h1, h2⟩ := hbadic ⟨i.val, hcard ▸ i.isLt⟩
         exact ⟨k, ℓ, h1, h2⟩
     refine ⟨D.numLeaves, a, b, ha, hb, fun i t ht ↦ ?_⟩
     have hord := ThompsonGroupV.isOrderEquiv_iff.mp hσ
-    let j : Fin R.numLeaves := ⟨i.1, hcard ▸ i.isLt⟩
+    let j : Fin R.numLeaves := ⟨i.val, hcard ▸ i.isLt⟩
     have hσi : σ i = j := Fin.ext (hord i)
     have ht_adic : (t : ℝ) ∈ Set.Icc (adicLower n (D.leafAddr i)) (adicUpper n (D.leafAddr i)) := by
       simpa [a, treeEndpoints_castSucc, treeEndpoints_succ hn] using ht
@@ -693,7 +698,7 @@ theorem mem_range_intervalHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
           have ha1 : a i.succ = adicUpper n (D.leafAddr i) := treeEndpoints_succ hn D i
           have hb0 : b i.castSucc = adicLower n (R.leafAddr j) := treeEndpoints_castSucc R j
           have hb1 : b i.succ = adicUpper n (R.leafAddr j) := by
-            change treeEndpoints R (⟨i.1 + 1, by omega⟩ : Fin (R.numLeaves + 1)) = _
+            change treeEndpoints R (⟨i.val + 1, by omega⟩ : Fin (R.numLeaves + 1)) = _
             exact treeEndpoints_succ hn R j
           rw [ha0, ha1, hb0, hb1]
   · rintro ⟨M, a, b, ha, hb, hf⟩
@@ -706,7 +711,7 @@ theorem mem_range_intervalHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
       Homeomorph.ext fun t ↦ Subtype.ext ?_⟩
     obtain ⟨x, rfl⟩ := surjective_cantorToUnit hn t
     let i := D.leafIdx x
-    let iM : Fin M := ⟨i.1, hD ▸ i.isLt⟩
+    let iM : Fin M := ⟨i.val, hD ▸ i.isLt⟩
     have hmem_adic :
         (cantorToUnit n hn x : ℝ) ∈
           Set.Icc (adicLower n (D.leafAddr i)) (adicUpper n (D.leafAddr i)) := by
@@ -740,7 +745,7 @@ theorem mem_range_intervalHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     have hpow1 : (n : ℝ) ^ (D.leafAddr i).length ≠ 0 := pow_ne_zero _ hn0.ne'
     have hpow2 : (n : ℝ) ^ (R.leafAddr (σ i)).length ≠ 0 := pow_ne_zero _ hn0.ne'
     conv_lhs =>
-      rw [show (⟨mkTreePair D R σ, mkTreePair_mem_thompsonFn_iff.mpr hσ⟩ : thompsonFn (Fin n)).1 =
+      rw [show (⟨mkTreePair D R σ, mkTreePair_mem_thompsonFn_iff.mpr hσ⟩ : thompsonFn (Fin n)).val =
           mkTreePair D R σ from rfl,
         hgx, cantorToUnitReal_prependWord hn]
     conv_rhs => rw [coe_cantorToUnit, hxw, cantorToUnitReal_prependWord hn]
@@ -759,7 +764,7 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     rcases hg with ⟨D, R, σ, hσ, rfl⟩
     have hcard : D.numLeaves = R.numLeaves := by simpa using Fintype.card_congr σ
     let a := treeEndpoints D
-    let b : Fin (D.numLeaves + 1) → ℝ := fun k ↦ treeEndpoints R ⟨k.1, by omega⟩
+    let b : Fin (D.numLeaves + 1) → ℝ := fun k ↦ treeEndpoints R ⟨k.val, by omega⟩
     have ha : IsNAdicSubdiv n D.numLeaves a := isNAdicSubdiv_treeEndpoints hn D
     have hb : IsNAdicSubdiv n D.numLeaves b := by
       have hbR := isNAdicSubdiv_treeEndpoints hn R
@@ -771,7 +776,7 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
             ⟨R.numLeaves, Nat.lt_succ_self R.numLeaves⟩ := Fin.ext hcard
         simp [b, this, hbM]
       · intro p q hpq; exact hbstrict (Fin.mk_lt_mk.mpr hpq)
-      · obtain ⟨k, ℓ, h1, h2⟩ := hbadic ⟨i.1, hcard ▸ i.isLt⟩
+      · obtain ⟨k, ℓ, h1, h2⟩ := hbadic ⟨i.val, hcard ▸ i.isLt⟩
         exact ⟨k, ℓ, h1, h2⟩
     let σ' : Equiv.Perm (Fin D.numLeaves) := σ.trans (finCongr hcard.symm)
     refine ⟨D.numLeaves, a, b, σ', ha, hb, fun i t ht ↦ ?_⟩
@@ -794,7 +799,7 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
           have hb0 : b (σ' i).castSucc = adicLower n (R.leafAddr j) :=
             treeEndpoints_castSucc R j
           have hb1 : b (σ' i).succ = adicUpper n (R.leafAddr j) := by
-            change treeEndpoints R (⟨(σ i).1 + 1, by omega⟩ : Fin (R.numLeaves + 1)) = _
+            change treeEndpoints R (⟨(σ i).val + 1, by omega⟩ : Fin (R.numLeaves + 1)) = _
             exact treeEndpoints_succ hn R j
           rw [ha0, ha1, hb0, hb1]
   · rintro ⟨M, a, b, σ, ha, hb, hf⟩
@@ -807,14 +812,14 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
       rw [ThompsonGroupV.isCyclicEquiv_iff] at hσ_cyc ⊢
       obtain ⟨k, hk⟩ := hσ_cyc
       refine ⟨k, fun i ↦ ?_⟩
-      let iM : Fin M := ⟨i.1, hD ▸ i.isLt⟩
+      let iM : Fin M := ⟨i.val, hD ▸ i.isLt⟩
       have hcast : Fin.cast hD i = iM := Fin.ext rfl
       have hi_app : (τ i : ℕ) = (σ iM : ℕ) := by simp [τ, hcast]
       simpa [hi_app, hD, hR] using hk iM
     refine ⟨⟨mkTreePair D R τ, mkTreePair_mem_thompsonTn_iff.mpr hτ⟩, Homeomorph.ext fun z ↦ ?_⟩
     obtain ⟨x, rfl⟩ := surjective_cantorToCircle hn z
     let i := D.leafIdx x
-    let iM : Fin M := ⟨i.1, hD ▸ i.isLt⟩
+    let iM : Fin M := ⟨i.val, hD ▸ i.isLt⟩
     have hmem_adic :
         cantorToUnitReal n x ∈
           Set.Icc (adicLower n (D.leafAddr i)) (adicUpper n (D.leafAddr i)) :=
@@ -826,14 +831,14 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     have hb_lo : b (σ iM).castSucc = adicLower n (R.leafAddr (τ i)) := by
       have h1 := hbR (τ i).castSucc; rw [treeEndpoints_castSucc] at h1
       have hcast : Fin.cast hD i = iM := Fin.ext rfl
-      have hidx : (⟨(τ i).castSucc.1, by omega⟩ : Fin (M + 1)) = (σ iM).castSucc :=
+      have hidx : (⟨(τ i).castSucc.val, by omega⟩ : Fin (M + 1)) = (σ iM).castSucc :=
         Fin.ext (by simp [τ, hcast, iM])
       rw [hidx] at h1
       exact h1.symm
     have hb_hi : b (σ iM).succ = adicUpper n (R.leafAddr (τ i)) := by
       have h1 := hbR (τ i).succ; rw [treeEndpoints_succ hn] at h1
       have hcast : Fin.cast hD i = iM := Fin.ext rfl
-      have hidx : (⟨(τ i).succ.1, by omega⟩ : Fin (M + 1)) = (σ iM).succ :=
+      have hidx : (⟨(τ i).succ.val, by omega⟩ : Fin (M + 1)) = (σ iM).succ :=
         Fin.ext (by simp [τ, hcast, iM])
       rw [hidx] at h1
       exact h1.symm
@@ -851,7 +856,7 @@ theorem mem_range_circleHomeomorph_iff {n : ℕ} (hn : 2 ≤ n) [NeZero n]
     have hpow1 : (n : ℝ) ^ (D.leafAddr i).length ≠ 0 := pow_ne_zero _ hn0.ne'
     have hpow2 : (n : ℝ) ^ (R.leafAddr (τ i)).length ≠ 0 := pow_ne_zero _ hn0.ne'
     conv_lhs =>
-      rw [show (⟨mkTreePair D R τ, mkTreePair_mem_thompsonTn_iff.mpr hτ⟩ : thompsonTn (Fin n)).1 =
+      rw [show (⟨mkTreePair D R τ, mkTreePair_mem_thompsonTn_iff.mpr hτ⟩ : thompsonTn (Fin n)).val =
           mkTreePair D R τ from rfl,
         hgx, cantorToUnitReal_prependWord hn]
     conv_rhs => rw [hxw, cantorToUnitReal_prependWord hn]

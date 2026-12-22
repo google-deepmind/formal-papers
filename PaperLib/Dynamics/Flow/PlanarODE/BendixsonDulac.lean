@@ -5,11 +5,17 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.FilledHull
 
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Green.Jordan
 import TauCeti.Analysis.ODE.GlobalSolution
+import TauCeti.LinearAlgebra.Trace.Exchange
 
 /-!
 # Bendixson–Dulac Criterion, Invariant 2D Subspaces, and First-Integral Non-Isolation
@@ -22,10 +28,8 @@ under standard Lean axioms.
 1. **Simple closed periodic orbit extraction**:
    * `PaperLib.Dynamics.PlanarODE.eq_shift_of_hasDerivAt_eq`,
      `PaperLib.Dynamics.PlanarODE.vecField_ne_zero_of_nonconstant_solution`,
-     `PaperLib.Dynamics.PlanarODE.exists_minimalPeriod_of_periodicOrbit`,
-     `PaperLib.Dynamics.PlanarODE.absolutelyContinuousOnInterval_of_hasDerivAt`: time-shift
-     uniqueness, non-stationarity, minimal simple period $\tau > 0$, and compact-interval
-     absolute continuity.
+     `PaperLib.Dynamics.PlanarODE.exists_minimalPeriod_of_periodicOrbit`: time-shift
+     uniqueness, non-stationarity, and minimal simple period $\tau > 0$.
    * `PaperLib.Dynamics.PlanarODE.filledHull_subset_of_convex`,
      `PaperLib.Dynamics.PlanarODE.volume_pos_filledHull_sdiff`: Hahn–Banach filled-hull
      containment in open convex domains and positive planar measure of the Jordan interior.
@@ -34,9 +38,7 @@ under standard Lean axioms.
      `PaperLib.Dynamics.PlanarODE.bendixson_dulac_no_periodicOrbit_prod` (with `_of_lt_zero` and
      `_of_pos` specializations): Bendixson–Dulac nonexistence of nonconstant periodic orbits on
      open convex subsets of $\mathbb{C}$ and $\mathbb{R} \times \mathbb{R}$.
-   * `PaperLib.Dynamics.PlanarODE.fderiv_mem_submodule_of_mapsTo`,
-     `PaperLib.Dynamics.PlanarODE.trace_eq_trace_restrict_of_range_le`,
-     `PaperLib.Dynamics.PlanarODE.trace_fderiv_pi_eq_sum`,
+   * `PaperLib.Dynamics.PlanarODE.trace_fderiv_pi_eq_sum`,
      `PaperLib.Dynamics.PlanarODE.trace_fderiv_complex_eq`,
      `PaperLib.Dynamics.PlanarODE.bendixson_dulac_no_periodicOrbit_subspace2D_of_trace`,
      `PaperLib.Dynamics.PlanarODE.bendixson_dulac_no_periodicOrbit_subspace2D` (with strict
@@ -60,6 +62,8 @@ under standard Lean axioms.
   Springer, 2006, DOI: `10.1007/978-3-540-32902-2`.
 * J. Guckenheimer and P. Holmes, *Nonlinear Oscillations, Dynamical Systems, and Bifurcations of
   Vector Fields*, Springer, 1983, DOI: `10.1007/978-1-4612-1140-2`.
+* Murad Banaji, Balázs Boros, Josef Hofbauer, *Oscillations in three-reaction quadratic
+  mass-action systems*, arXiv:2304.02303 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,22 +170,6 @@ theorem exists_minimalPeriod_of_periodicOrbit {U : Set E} {V : E → E} {γ : �
       simpa [show s - t₂ + t₁ = s + (t₁ - t₂) by ring, sub_add_cancel] using hs.symm
     linarith [hτ_least.2 ⟨hmem, sub_pos.mpr hgt⟩, ht₂.1, ht₁.2]
 
-/-- A trajectory $\gamma$ solving $\gamma' = V \circ \gamma$ in an open set $U$ on which $V$ is
-$C^1$ (in particular continuous) is absolutely continuous on every compact interval $[a, b]$. -/
-theorem absolutelyContinuousOnInterval_of_hasDerivAt {U : Set E} {V : E → E} {γ : ℝ → E}
-    {a b : ℝ} (hV : ContDiffOn ℝ 1 V U) (hγU : ∀ t, γ t ∈ U)
-    (hγ : ∀ t, HasDerivAt γ (V (γ t)) t) :
-    AbsolutelyContinuousOnInterval γ a b := by
-  have hcγ : Continuous γ := continuous_iff_continuousAt.mpr fun t ↦ (hγ t).continuousAt
-  have hcomp : ContinuousOn (fun t ↦ V (γ t)) (uIcc a b) :=
-    hV.continuousOn.comp hcγ.continuousOn fun t _ ↦ hγU t
-  obtain ⟨C, hC⟩ := isCompact_uIcc.exists_bound_of_continuousOn hcomp
-  let K : NNReal := Real.toNNReal C
-  exact (Convex.lipschitzOnWith_of_nnNorm_hasDerivWithin_le (convex_uIcc a b)
-    (C := K) (f' := fun t ↦ V (γ t)) (fun t _ ↦ (hγ t).hasDerivWithinAt) fun t ht ↦
-      Subtype.coe_le_coe.mp (by
-        simpa [K] using (hC t ht).trans (le_max_left C 0))).absolutelyContinuousOnInterval
-
 /-- In any nontrivial real normed space $E$, the filled hull of a subset $K$ of an open convex set
 $U \subseteq E$ stays inside $U$. -/
 theorem filledHull_subset_of_convex {U K : Set E} [Nontrivial E]
@@ -247,7 +235,14 @@ private theorem bendixson_dulac_no_periodicOrbit_complex_nonpos {U : Set ℂ} {V
   rintro ⟨γ, T, hT, hper, hnc, hγU, hγ⟩
   obtain ⟨τ, hτ, hperτ, hinj⟩ :=
     exists_minimalPeriod_of_periodicOrbit hU hV hγU hγ hper hT hnc
-  have hAC := absolutelyContinuousOnInterval_of_hasDerivAt hV hγU hγ (a := 0) (b := τ)
+  have hγ_cd : ContDiff ℝ 1 γ := contDiff_one_iff_deriv.mpr
+    ⟨fun t ↦ (hγ t).differentiableAt, by
+      have hderiv : deriv γ = fun t ↦ V (γ t) := funext fun t ↦ (hγ t).deriv
+      rw [hderiv]
+      exact hV.continuousOn.comp_continuous
+        (continuous_iff_continuousAt.mpr fun t ↦ (hγ t).continuousAt) hγU⟩
+  have hAC : AbsolutelyContinuousOnInterval γ 0 τ :=
+    hγ_cd.contDiffOn.absolutelyContinuousOnInterval
   have hclosed : γ 0 = γ τ := by simpa using (hperτ 0).symm
   let C : Set ℂ := γ '' uIcc 0 τ
   let D : Set ℂ := TauCeti.filledHull C \ C
@@ -495,41 +490,6 @@ theorem bendixson_dulac_no_periodicOrbit_prod_of_pos {U : Set (ℝ × ℝ)} {V :
 
 section Subspace2D
 
-/-- If $F \colon E \to E$ maps an open neighborhood of $x$ into a closed real subspace $S \le E$
-and is differentiable at $x$, then the range of $\mathrm{d}F_x$ lies in $S$. -/
-theorem fderiv_mem_submodule_of_mapsTo {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {W : Set E} {S : Submodule ℝ E} {F : E → E} {x : E}
-    (hW : IsOpen W) (hx : x ∈ W) (hS : IsClosed (S : Set E))
-    (hF : DifferentiableAt ℝ F x) (hFS : ∀ y ∈ W, F y ∈ S) (v : E) :
-    fderiv ℝ F x v ∈ S := by
-  have hFx : HasFDerivAt F (fderiv ℝ F x) (x + (0 : ℝ) • v) := by simpa using hF.hasFDerivAt
-  have h0 : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-  have hline : HasDerivAt (fun t : ℝ ↦ F (x + t • v)) (fderiv ℝ F x v) 0 :=
-    hFx.comp_hasDerivAt 0 h0
-  have hev : ∀ᶠ t : ℝ in 𝓝[≠] 0, (t⁻¹ : ℝ) • (F (x + t • v) - F x) ∈ (S : Set E) := by
-    have hpre : ∀ᶠ t : ℝ in 𝓝 0, x + t • v ∈ W :=
-      (by fun_prop : ContinuousAt (fun t : ℝ ↦ x + t • v) 0).preimage_mem_nhds
-        (by simpa using hW.mem_nhds hx)
-    exact (hpre.filter_mono nhdsWithin_le_nhds).mono fun t ht ↦
-      S.smul_mem t⁻¹ (S.sub_mem (hFS _ ht) (hFS x hx))
-  have htend : Tendsto (fun t : ℝ ↦ (t⁻¹ : ℝ) • (F (x + t • v) - F x)) (𝓝[≠] 0)
-      (𝓝 (fderiv ℝ F x v)) := by
-    simpa [slope_def_module] using hline.tendsto_slope_zero
-  exact hS.mem_of_tendsto htend hev
-
-/-- If an endomorphism $A$ of a finite-dimensional real vector space $E$ has range contained in a
-subspace $S \le E$, then its trace equals the trace of its restriction to $S$. -/
-theorem trace_eq_trace_restrict_of_range_le {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [FiniteDimensional ℝ E] {S : Submodule ℝ E} (A : E →ₗ[ℝ] E) (hR : ∀ v : E, A v ∈ S) :
-    LinearMap.trace ℝ E A =
-      LinearMap.trace ℝ S (A.restrict fun v _ ↦ hR v) := by
-  let f : E →ₗ[ℝ] S := A.codRestrict S hR
-  have h1 : S.subtype ∘ₗ f = A := by ext v; rfl
-  have h2 : f ∘ₗ S.subtype = A.restrict fun v _ ↦ hR v := by ext ⟨v, hv⟩; rfl
-  nth_rw 1 [← h1]
-  rw [LinearMap.trace_comp_comm', h2]
-
 /-- The trace of $\mathrm{d}F_x$ on $\mathbb{R}^n$ equals the coordinate divergence sum
 $\sum_{i} \partial_i F_i(x)$. -/
 theorem trace_fderiv_pi_eq_sum {n : ℕ} {F : (Fin n → ℝ) → (Fin n → ℝ)}
@@ -600,7 +560,7 @@ theorem bendixson_dulac_no_periodicOrbit_subspace2D_of_trace {E : Type*}
     have ht := hconst t
     simp only [p, sub_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.comp_apply,
       Submodule.coe_subtypeL, Submodule.coe_subtype, sub_eq_zero] at ht
-    rw [ht]; exact (π (γ t - x₀)).2
+    rw [ht]; exact (π (γ t - x₀)).property
   let eL : ℂ ≃ₗ[ℝ] S :=
     LinearEquiv.ofFinrankEq ℂ S (by rw [Complex.finrank_real_complex, hSdim])
   let eS : ℂ ≃L[ℝ] S :=
@@ -650,7 +610,8 @@ theorem bendixson_dulac_no_periodicOrbit_subspace2D_of_trace {E : Type*}
         ((eS.symm.toContinuousLinearMap.comp π).comp (fderiv ℝ F (ψ z))).comp ι := by
       rw [hloc.fderiv_eq, hcomp.fderiv]
     have hrange : ∀ v : E, fderiv ℝ F (ψ z) v ∈ S :=
-      fderiv_mem_submodule_of_mapsTo hW hz S.isClosed_of_finiteDimensional hdF hFS
+      TauCeti.fderiv_apply_mem_of_eventually_sub_mem S.isClosed_of_finiteDimensional
+        (Filter.eventually_of_mem (hW.mem_nhds hz) fun y hy ↦ S.sub_mem (hFS y hy) (hFS _ hz))
     have hconj : (fderiv ℝ F_c z).toLinearMap =
         eS.toLinearEquiv.symm.conj
           ((fderiv ℝ F (ψ z)).toLinearMap.restrict fun _ _ ↦ hrange _) := by
@@ -660,7 +621,10 @@ theorem bendixson_dulac_no_periodicOrbit_subspace2D_of_trace {E : Type*}
       have h2 : π (fderiv ℝ F (ψ z) (eS w : E)) = ⟨fderiv ℝ F (ψ z) (eS w : E), hrange _⟩ :=
         hπ_coe ⟨_, hrange _⟩
       simpa [LinearEquiv.conj_apply] using h1.trans (by rw [h2]; rfl)
-    rw [hconj, LinearMap.trace_conj', trace_eq_trace_restrict_of_range_le _ hrange]
+    rw [hconj, LinearMap.trace_conj',
+      ← LinearMap.trace_restrict_congr (top_inf_eq S) _ (fun x _ ↦ ⟨trivial, hrange x⟩) _,
+      LinearMap.trace_restrict_inf_eq_trace (A := ⊤) (B := S) codisjoint_top_left
+        (fun v _ ↦ hrange v) (fun _ _ ↦ trivial)]
   have hball_slice (z : ℂ) (_hz : z ∈ U) {r : ℝ} (hr : 0 < r) :
       ∃ δ > 0, ∀ y ∈ Metric.ball (ψ z) δ ∩ W, y - ψ z ∈ S →
         eS.symm (π (y - x₀)) ∈ Metric.ball z r ∩ U ∧ ψ (eS.symm (π (y - x₀))) = y := by
@@ -1081,9 +1045,10 @@ theorem exists_periodicOrbit_on_compact_levelSet {U : Set (ℝ × ℝ)} {V : ℝ
   have hnc : ¬ ∃ p, ∀ t, γ t = p := fun ⟨p, hp⟩ ↦ hV_ne y ⟨hyU, rfl⟩ <| by
     have h0 : HasDerivAt γ 0 0 := (funext hp : γ = fun _ ↦ p) ▸ hasDerivAt_const 0 p
     simpa [hγ0] using (hγ_deriv 0).unique h0
-  let chart : (p : L) → LevelSliceChart U V H c p.1 := fun p ↦
-    Classical.choice (exists_levelSliceChart hU hV hH hInt p.2.1 p.2.2 (hV_ne p.1 p.2)
-      (hReg p.1 p.2))
+  let chart : (p : L) → LevelSliceChart U V H c p.val := fun p ↦
+    Classical.choice (exists_levelSliceChart hU hV hH hInt p.property.1 p.property.2
+      (hV_ne p.val p.property)
+      (hReg p.val p.property))
   obtain ⟨fin, hfin_cov⟩ := hL_compact.elim_finite_subcover (fun p : L ↦ (chart p).W)
     (fun p ↦ (chart p).hW_open) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, (chart ⟨x, hx⟩).hpW⟩
   have hfin_ne : fin.Nonempty := by
@@ -1100,7 +1065,7 @@ theorem exists_periodicOrbit_on_compact_levelSet {U : Set (ℝ × ℝ)} {V : ℝ
     · exact ⟨k₁, k₂, hlt, heq⟩
     · exact ⟨k₂, k₁, hgt, heq.symm⟩
   obtain ⟨k₁, k₂, hk_lt, hpick_eq⟩ := hpair
-  let p : L := (pick k₁).1
+  let p : L := (pick k₁).val
   let t₁ : ℝ := (k₁ : ℝ) * D
   let t₂ : ℝ := (k₂ : ℝ) * D
   have ht₁W : γ t₁ ∈ (chart p).W :=
@@ -1111,7 +1076,7 @@ theorem exists_periodicOrbit_on_compact_levelSet {U : Set (ℝ × ℝ)} {V : ℝ
       congrArg Subtype.val hpick_eq.symm] at hspec
   obtain ⟨a, b, ha, -, hba, _, hcovers⟩ :=
     levelSliceChart_visit_covers (chart p) hγL hγ_deriv ht₁W
-  have hδ_le := Finset.le_sup' (fun q ↦ (chart q).δ) (pick k₁).2
+  have hδ_le := Finset.le_sup' (fun q ↦ (chart q).δ) (pick k₁).property
   have hk_real : (1 : ℝ) ≤ (k₂ : ℝ) - (k₁ : ℝ) := by
     have : (k₁ : ℝ) + 1 ≤ (k₂ : ℝ) := by exact_mod_cast (hk_lt : (k₁ : ℕ) + 1 ≤ k₂)
     linarith
@@ -1190,10 +1155,11 @@ theorem not_isolated_of_first_integral_regular {U : Set (ℝ × ℝ)} {V : ℝ �
     ⟨hγU t, const_along_orbit_of_first_integral hU hH hInt hγU hγ t⟩
   have hV_ne_range : ∀ x ∈ Set.range γ, V x ≠ 0 := fun _ ⟨t, ht⟩ ↦
     ht ▸ vecField_ne_zero_of_nonconstant_solution hU hV hγU hγ hnc t
-  let chart : (p : Set.range γ) → LevelSliceChart U V H c p.1 := fun p ↦
+  let chart : (p : Set.range γ) → LevelSliceChart U V H c p.val := fun p ↦
     Classical.choice (exists_levelSliceChart hU hV hH hInt
-      (by obtain ⟨t, ht⟩ := p.2; exact ht ▸ hγU t)
-      (by obtain ⟨t, ht⟩ := p.2; exact ht ▸ (hγL t).2) (hV_ne_range p.1 p.2) (hReg p.1 p.2))
+      (by obtain ⟨t, ht⟩ := p.property; exact ht ▸ hγU t)
+      (by obtain ⟨t, ht⟩ :=
+        p.property; exact ht ▸ (hγL t).2) (hV_ne_range p.val p.property) (hReg p.val p.property))
   let W_γ : Set (ℝ × ℝ) := ⋃ p : Set.range γ, (chart p).W
   have hW_γ_open : IsOpen W_γ := isOpen_iUnion fun p ↦ (chart p).hW_open
   have hrange_sub_W : Set.range γ ⊆ W_γ := fun x hx ↦
@@ -1201,7 +1167,7 @@ theorem not_isolated_of_first_integral_regular {U : Set (ℝ × ℝ)} {V : ℝ �
   have hW_inter_sub : {x ∈ U | H x = c} ∩ W_γ ⊆ Set.range γ := by
     rintro x ⟨hxL, hxW⟩
     obtain ⟨p, hpx⟩ := mem_iUnion.mp hxW
-    obtain ⟨t₁, ht₁⟩ := p.2
+    obtain ⟨t₁, ht₁⟩ := p.property
     obtain ⟨a, b, -, -, -, -, hcovers⟩ := levelSliceChart_visit_covers (chart p) hγL hγ
       (by rw [ht₁]; exact (chart p).hpW)
     obtain ⟨t, -, rfl⟩ := hcovers ⟨hxL, hpx⟩

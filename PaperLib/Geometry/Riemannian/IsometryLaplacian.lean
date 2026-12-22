@@ -301,7 +301,7 @@ private def hypMetricBilin (m : ℕ) (x : EuclideanSpace ℝ (Fin (m + 1))) :
     EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ :=
   euclidInnerCLM m -
     (1 + ‖x‖ ^ 2)⁻¹ •
-      ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (m + 1)))
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (m + 1)))
         (EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ)) (euclidInnerCLM m x) (euclidInnerCLM m x))
 
 private lemma hypMetricBilin_apply (x u w : EuclideanSpace ℝ (Fin (m + 1))) :
@@ -344,7 +344,7 @@ private lemma hasFDerivAt_hypMetricBilin (v : EuclideanSpace ℝ (Fin (m + 1))) 
     ext h
     simp [euclidInnerCLM_apply, two_smul]
   have hinv := (hasDerivAt_inv hden).comp_hasFDerivAt v hnorm
-  let S := ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (m + 1)))
+  let S := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (m + 1)))
     (EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ)
   have hL : HasFDerivAt (fun x ↦ S (euclidInnerCLM m x)) (S.comp (euclidInnerCLM m)) v :=
     (S.comp (euclidInnerCLM m)).hasFDerivAt
@@ -372,7 +372,7 @@ private lemma christoffelSecondKind_hypMetricBilin (v u w : EuclideanSpace ℝ (
     christoffelSecondKind (hypMetricBilin m) v u w = -(hypMetricBilin m v u w) • v := by
   let A : EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ]
       EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
-    -((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (m + 1)))
+    -((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (m + 1)))
         (EuclideanSpace ℝ (Fin (m + 1)))).flip v |>.comp (hypMetricBilin m v))
   have hA_apply : ∀ a b, A a b = -(hypMetricBilin m v a b) • v := fun a b ↦ by
     simp [A]
@@ -537,7 +537,7 @@ theorem hypSpace_laplaceBeltrami_comp_ofWithMetric {g : EuclideanSpace ℝ (Fin 
     hg.isSymmSndFDerivAt (by simp)
   rw [sum_bilin_hypMetricOrthonormalMap v (fderiv ℝ (fderiv ℝ g) v) hsymm]
   have hlap : Δ g v = ∑ i, fderiv ℝ (fderiv ℝ g) v (bE i) (bE i) := by
-    rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply]
+    rw [TauCeti.laplacian_eq_traceL, ContinuousLinearMap.traceL_apply]
   have hdim : Module.finrank ℝ E = m + 1 := finrank_euclideanSpace_fin
   rw [← hlap, hdim]
 

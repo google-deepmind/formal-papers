@@ -46,6 +46,9 @@ tie-invariance of top-$k$ interval scores across nonincreasing rearrangements.
   Adv. Neural Inf. Process. Syst. **33** (2020), 3581–3591.
 * A. N. Angelopoulos and S. Bates, *Conformal Prediction: A Gentle Introduction*, Found. Trends
   Mach. Learn. **16** (2023), no. 4, 494–591, doi:10.1561/2200000101.
+* Disha Ghandwani, Neeraj Sarna, Yuanyuan Li, Yang Lin, *An In-Depth Examination of Risk
+  Assessment in Multi-Class Classification Algorithms*, arXiv:2412.04166 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -181,7 +184,7 @@ classes under $\pi$ equals the prefix sum $\sum_{j=0}^{k-1} p(\pi(j))$. -/
 theorem sup'_apsScore_topKClassFinset {K k : ℕ} (hk : 0 < k) (hkK : k ≤ K)
     {p : Fin K → ℝ} (hp : ∀ c, 0 ≤ p c) (π : Equiv.Perm (Fin K)) :
     (topKClassFinset π k).sup' (topKClassFinset_nonempty hk hkK π) (apsScore p π) =
-      ∑ j : Fin k, p (π ⟨j.1, lt_of_lt_of_le j.2 hkK⟩) := by
+      ∑ j : Fin k, p (π ⟨j.val, lt_of_lt_of_le j.isLt hkK⟩) := by
   let kLast : Fin K := ⟨k - 1, by omega⟩
   have hkLast_mem : π kLast ∈ topKClassFinset π k := by
     simp only [mem_topKClassFinset_iff, Equiv.symm_apply_apply, kLast]
@@ -195,13 +198,13 @@ theorem sup'_apsScore_topKClassFinset {K k : ℕ} (hk : 0 < k) (hkK : k ≤ K)
     have hle : π.symm y ≤ kLast := Fin.le_def.mpr (Nat.le_sub_one_of_lt hy)
     simpa only [Equiv.apply_symm_apply] using monotone_apsScore_comp_perm hp π hle
   rw [hsup, apsScore_apply_perm]
-  refine (Finset.sum_bij (fun (j : Fin k) _ ↦ (⟨j.1, lt_of_lt_of_le j.2 hkK⟩ : Fin K))
+  refine (Finset.sum_bij (fun (j : Fin k) _ ↦ (⟨j.val, lt_of_lt_of_le j.isLt hkK⟩ : Fin K))
     (fun j _ ↦ Finset.mem_Iic.mpr (Fin.mk_le_mk.mpr (by omega)))
     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
     (fun i hi ↦ ?_)
     (fun _ _ ↦ rfl)).symm
   have hi_le : (i : ℕ) ≤ k - 1 := Fin.le_def.mp (Finset.mem_Iic.mp hi)
-  exact ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+  exact ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
 
 /-- Top-$k$ interval tie-invariance: for $0 < k \le K$ and nonnegative $p$, any two permutations
 $\pi_1, \pi_2$ sorting $p$ in nonincreasing order yield the exact same maximum $\mathrm{APS}$
@@ -216,7 +219,7 @@ theorem sup'_apsScore_topKClassFinset_eq_of_antitone {K k : ℕ} (hk : 0 < k) (h
   have hm₂ : Monotone ((OrderDual.toDual ∘ p) ∘ π₂) := monotone_toDual_comp_iff.mpr hπ₂
   have h_eq := Tuple.unique_monotone hm₁ hm₂
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  exact congrArg OrderDual.ofDual (congrFun h_eq ⟨j.1, lt_of_lt_of_le j.2 hkK⟩)
+  exact congrArg OrderDual.ofDual (congrFun h_eq ⟨j.val, lt_of_lt_of_le j.isLt hkK⟩)
 
 end AdaptivePredictionSets
 

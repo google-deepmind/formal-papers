@@ -38,6 +38,11 @@ This module proves elementary `O(√x)` lattice-point counting asymptotics in el
   subset-filtered ellipse count `O(√x)` asymptotic for any `S : Finset (ZMod M × ZMod M)`.
 * `TauCeti.BinaryQuadraticForm.isBigO_sum_reprCount_coprime_sub`:
   coprime-filtered sum `∑_{1 ≤ n ≤ x, gcd(n, M) = 1} r_f(n)` with `O(√x)` error term.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

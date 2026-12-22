@@ -51,6 +51,11 @@ Lean axioms.
   `Matrix.IsTotallyNonneg.det_le_det_mul_det_compl`,
   `Matrix.IsTotallyNonneg.det_le_prod_diag`,
   `Matrix.exists_strict_koteljanskii_finThree`
+
+## References
+
+* Mark Skandera, Daniel Soskin, *Permanental inequalities for totally positive matrices*,
+  arXiv:2406.00963 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,16 +224,16 @@ private lemma isTotallyPositiveOfOrder_mul_of_exists_pos_minor {m n r : ℕ}
   have hLN_pos : 0 < ((L * N).submatrix rows cols₀).det := by
     rw [det_submatrix_mul_eq_sum_powersetCard]
     refine Finset.sum_pos' (fun s _ ↦ mul_nonneg
-      (hL.isTotallyNonnegRect hrows (s.1.orderEmbOfFin s.2).strictMono)
-      (hN (s.1.orderEmbOfFin s.2).strictMono hc₀))
+      (hL.isTotallyNonnegRect hrows (s.val.orderEmbOfFin s.property).strictMono)
+      (hN (s.val.orderEmbOfFin s.property).strictMono hc₀))
       ⟨⟨I₀, hI₀⟩, Finset.mem_univ _, ?_⟩
     dsimp only
     rw [hembI]
     exact mul_pos (hL hrows hr₀) hpos₀
   rw [det_submatrix_mul_eq_sum_powersetCard]
   refine Finset.sum_pos' (fun t _ ↦ mul_nonneg
-    (hLN hrows (t.1.orderEmbOfFin t.2).strictMono)
-    (hR.isTotallyNonnegRect (t.1.orderEmbOfFin t.2).strictMono hcols))
+    (hLN hrows (t.val.orderEmbOfFin t.property).strictMono)
+    (hR.isTotallyNonnegRect (t.val.orderEmbOfFin t.property).strictMono hcols))
     ⟨⟨J₀, hJ₀⟩, Finset.mem_univ _, ?_⟩
   dsimp only
   rw [hembJ]
@@ -456,7 +461,7 @@ private lemma exists_perm_border_insert {n m : ℕ} (K : Finset (Fin n)) (hK : K
   let ef : Fin (m + 1) ≃ Set.range f :=
     Equiv.ofInjective f ((insert w K).orderEmbOfFin hKw).injective
   let er : Set.range (g ∘ finSumFinEquiv.symm) ≃ Set.range f :=
-    ⟨fun u ↦ ⟨u.1, (hrange u.1).mp u.2⟩, fun u ↦ ⟨u.1, (hrange u.1).mpr u.2⟩,
+    ⟨fun u ↦ ⟨u.val, (hrange u.val).mp u.property⟩, fun u ↦ ⟨u.val, (hrange u.val).mpr u.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   let σ : Equiv.Perm (Fin (m + 1)) := (eg.trans er).trans ef.symm
   refine ⟨σ, funext fun x ↦ ?_⟩
@@ -589,9 +594,9 @@ private lemma isTotallyPositive_koteljanskii_card_one_lt {n : ℕ} {A : Matrix (
   let fy : Fin (m + 1) → Fin n := (insert y K).orderEmbOfFin hKy
   have hentry : ∀ u v : Fin 2,
       ((sylvesterBordered M S hS_card).submatrix e2 e2) u v =
-      (if u.1 = 0 then (Equiv.Perm.sign σx : ℝ) else (Equiv.Perm.sign σy : ℝ)) *
-      (if v.1 = 0 then (Equiv.Perm.sign σx : ℝ) else (Equiv.Perm.sign σy : ℝ)) *
-      (A.submatrix (if u.1 = 0 then fx else fy) (if v.1 = 0 then fx else fy)).det := by
+      (if u.val = 0 then (Equiv.Perm.sign σx : ℝ) else (Equiv.Perm.sign σy : ℝ)) *
+      (if v.val = 0 then (Equiv.Perm.sign σx : ℝ) else (Equiv.Perm.sign σy : ℝ)) *
+      (A.submatrix (if u.val = 0 then fx else fy) (if v.val = 0 then fx else fy)).det := by
     intro u v; rw [submatrix_apply, sylvesterBordered_apply]
     have hr_col : ∀ r : Fin m, M (S.orderEmbOfFin hS_card r) (Sᶜ.orderEmbOfFin hSc_card' (e2 v)) =
         A (K.orderEmbOfFin rfl r) (eU (Sᶜ.orderEmbOfFin hSc_card' (e2 v))) := fun _ ↦ by

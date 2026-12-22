@@ -32,10 +32,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Wirtinger.Basic
 import TauCeti.Analysis.Complex.Wirtinger.Weak
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Cauchy Transform Bounds and the Bers--Vekua Similarity Principle
@@ -53,7 +55,6 @@ together with a Schwarz-reflection criterion across the real axis.
   $\overline{B}(0, R)$ with $|q| \le M$.
 * `PaperLib.PDE.cauchyTransform_holder_half_of_bounded`: $1/2$-Hölder continuity
   $|(T q)(w_1) - (T q)(w_2)| \le 18 M \sqrt{R} |w_1 - w_2|^{1/2}$ for $|w_1 - w_2| \le R$.
-* `PaperLib.PDE.continuous_cauchyTransform_of_bounded`: global continuity of $T q$.
 * `PaperLib.PDE.cauchyTransform_conj`: conjugation equivariance
   $(T q)(\bar{w}) = \overline{(T q)(w)}$ for conjugation-symmetric $q$.
 * `PaperLib.PDE.cauchyTransform_tendsto_uniform_of_l1`: uniform convergence $T q_n \to T q$ from
@@ -70,6 +71,8 @@ together with a Schwarz-reflection criterion across the real axis.
 * I. N. Vekua, *Generalized Analytic Functions*, Pergamon Press / Addison--Wesley, 1962,
   Chapter I, §§ 6--8 and Chapter III, § 4 (Theorem 3.2).
 * L. Bers, *Theory of Pseudo-Analytic Functions*, New York University, 1953.
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (CC BY 4.0).
 -/
 
 open scoped Topology
@@ -82,9 +85,7 @@ public section
 /-! ### Private measure-theoretic and polar-coordinate helpers -/
 
 private lemma complex_norm_eq_sqrt_sq_add_sq (z : ℂ) :
-    ‖z‖ = Real.sqrt (z.re ^ 2 + z.im ^ 2) := by
-  rw [Complex.norm_def, Complex.normSq_apply]
-  ring_nf
+    ‖z‖ = Real.sqrt (z.re ^ 2 + z.im ^ 2) := by rw [Complex.norm_def, Complex.normSq_apply]; ring_nf
 
 private lemma lintegral_ofReal_const_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {c : ℝ} (hc : 0 ≤ c) {f : α → ℝ} (hf : Measurable f) :
@@ -93,8 +94,7 @@ private lemma lintegral_ofReal_const_mul {α : Type*} [MeasurableSpace α] {μ :
   exact lintegral_const_mul (ENNReal.ofReal c) (ENNReal.measurable_ofReal.comp hf)
 
 private lemma lintegral_enorm_eq_ofReal_norm {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f : α → ℂ} :
-    ∫⁻ z, ‖f z‖ₑ ∂μ = ∫⁻ z, ENNReal.ofReal ‖f z‖ ∂μ := by
+    {f : α → ℂ} : ∫⁻ z, ‖f z‖ₑ ∂μ = ∫⁻ z, ENNReal.ofReal ‖f z‖ ∂μ := by
   congr 1; ext z; exact (ofReal_norm (f z)).symm
 
 private lemma norm_integral_le_of_lintegral_le {α : Type*} [MeasurableSpace α] {μ : Measure α}

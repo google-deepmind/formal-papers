@@ -69,6 +69,12 @@ Hahn–Banach / Carathéodory separation:
   `Optimization.SumOfSquares.posSemidef_hankelMatrix_two_witness`,
   `Optimization.SumOfSquares.not_posSemidef_localizingHankelMatrix_two`,
   `Optimization.SumOfSquares.not_exists_probMeasure_Icc_negOne_one_moments_two`.
+
+## References
+
+* Mitchell Tong Harris, Pierre-David Letourneau, Dalton Jones, M. Harper Langston, *An Efficient
+  Framework for Global Non-Convex Polynomial Optimization with Algebraic Constraints*,
+  arXiv:2311.02037 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

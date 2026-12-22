@@ -36,6 +36,12 @@ motions `hB : ProbabilityTheory.IsFilteredIndepPreBrownian ℱ B P`.
   base step.
 * `ProbabilityTheory.exists_monotoneContinuation_picard_limits`: uniform $L^2$ limit extraction
   from geometrically contracting FBSDE iteration sequences.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,11 @@ omitting Type $\mathrm{I}_1$ central summands.
   `VonNeumannAlgebra.diagScaleNormMap`, `VonNeumannAlgebra.diagScaleNormMap_def`,
   `VonNeumannAlgebra.diagScaleNormMap_apply`,
   `VonNeumannAlgebra.not_map_add_diagScaleNormMap`.
+
+## References
+
+* Yongqi Fan, Xiaofei Qi, Jinchuan Hou, *Algebraic Maximal Numerical Range and its preservers of
+  Triple Products on $C^*$-Algebras*, arXiv:2607.12623 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,19 +110,19 @@ theorem hasRealRankZero (M : VonNeumannAlgebra H) : CStarAlgebra.HasRealRankZero
   rw [CStarAlgebra.hasRealRankZero_iff_unital]
   intro x hx ε hε
   obtain hH | hH := subsingleton_or_nontrivial H
-  · have : Subsingleton M := ⟨fun u v ↦ Subtype.ext (Subsingleton.elim u.1 v.1)⟩
+  · have : Subsingleton M := ⟨fun u v ↦ Subtype.ext (Subsingleton.elim u.val v.val)⟩
     exact ⟨1, .one _, isUnit_one, by simpa [Subsingleton.elim (1 : M) x] using hε⟩
   let _ : NormOneClass (H →L[ℂ] H) := ContinuousLinearMap.normOneClass
   let a : H →L[ℂ] H := x
   have ha : IsSelfAdjoint a := congrArg Subtype.val hx.star_eq
   let _ : IsStarNormal a := ha.isStarNormal
   have hsr : SpectrumRestricts a Complex.reCLM := ha.spectrumRestricts
-  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.2
+  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.property
   let δ : ℝ := ε / 3
   have hδ : 0 < δ := by positivity
   let S : Set (spectrum ℂ a) := {z : spectrum ℂ a | |(z : ℂ).re| ≤ δ}
   have hre_cont : Continuous fun z : spectrum ℂ a ↦ (z : ℂ).re :=
-    Complex.continuous_re.comp continuous_subtype_val
+    Complex.continuous_re.comp continuous_subtypeVal
   have hS : MeasurableSet S :=
     (isClosed_le (continuous_abs.comp hre_cont) continuous_const).measurableSet
   let φ : ℝ → ℝ := fun t ↦ t / (max δ |t|) ^ 2
@@ -140,7 +145,7 @@ theorem hasRealRankZero (M : VonNeumannAlgebra H) : CStarAlgebra.HasRealRankZero
     · simp only [gFun, hz, ↓reduceIte, Complex.norm_real, Real.norm_of_nonneg hδ.le]
       exact le_max_left _ _
     · simp only [gFun, hz, ↓reduceIte, Complex.norm_real, Real.norm_eq_abs]
-      exact ((Complex.abs_re_le_norm (z : ℂ)).trans (spectrum.norm_le_norm_of_mem z.2)).trans
+      exact ((Complex.abs_re_le_norm (z : ℂ)).trans (spectrum.norm_le_norm_of_mem z.property)).trans
         (le_max_right _ _)
   have hgInv_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ z : spectrum ℂ a, ‖gInvFun z‖ ≤ C := by
     refine ⟨δ⁻¹, inv_nonneg.mpr hδ.le, fun z ↦ ?_⟩
@@ -169,7 +174,7 @@ theorem hasRealRankZero (M : VonNeumannAlgebra H) : CStarAlgebra.HasRealRankZero
     by_cases hz : |(z : ℂ).re| ≤ δ <;> simp [gFun, hz]
   have hggInv : g * gInv = 1 := by
     ext z
-    simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.one_apply]
+    simp only [mul_apply, one_apply]
     dsimp only [g, gInv]
     rw [BoundedBorelFunction.ofFunction_apply, BoundedBorelFunction.ofFunction_apply]
     by_cases hz : |(z : ℂ).re| ≤ δ
@@ -185,8 +190,8 @@ theorem hasRealRankZero (M : VonNeumannAlgebra H) : CStarAlgebra.HasRealRankZero
         field_simp [hne]
       rw [hreal_prod, Complex.ofReal_one]
   have hgInv_g : gInv * g = 1 := by rw [mul_comm, hggInv]
-  let b : M := ⟨a.borelCalculus g, borelCalculus_mem x.2 g⟩
-  let bInv : M := ⟨a.borelCalculus gInv, borelCalculus_mem x.2 gInv⟩
+  let b : M := ⟨a.borelCalculus g, borelCalculus_mem x.property g⟩
+  let bInv : M := ⟨a.borelCalculus gInv, borelCalculus_mem x.property gInv⟩
   have hb_sa : IsSelfAdjoint b := by
     apply Subtype.ext
     change star (a.borelCalculus g) = a.borelCalculus g
@@ -199,20 +204,17 @@ theorem hasRealRankZero (M : VonNeumannAlgebra H) : CStarAlgebra.HasRealRankZero
       Subtype.ext (by
         change a.borelCalculus gInv * a.borelCalculus g = 1
         rw [← map_mul, hgInv_g, map_one])⟩, rfl⟩
-  let idSym : BoundedBorelFunction (spectrum ℂ a) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ a))
-  have hdiff_bound : ∀ z : spectrum ℂ a, ‖(g - idSym) z‖ ≤ 2 * δ := fun z ↦ by
-    rw [BoundedBorelFunction.sub_apply, BoundedBorelFunction.ofFunction_apply,
-      BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.id_apply, ← hreal z]
+  have hdiff_bound : ∀ z : spectrum ℂ a, ‖(g - a.spectrumId) z‖ ≤ 2 * δ := fun z ↦ by
+    rw [sub_apply, BoundedBorelFunction.ofFunction_apply,
+      ContinuousLinearMap.spectrumId_apply, ← hreal z]
     by_cases hz : |(z : ℂ).re| ≤ δ
     · simp only [gFun, hz, ↓reduceIte, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
       exact (abs_sub _ _).trans (by rw [abs_of_pos hδ]; linarith)
     · simp only [gFun, hz, ↓reduceIte, sub_self, norm_zero]
       positivity
   have hnorm_diff : ‖b - x‖ ≤ 2 * δ := by
-    have hcalc : (b : H →L[ℂ] H) - a = a.borelCalculus (g - idSym) := by
-      rw [map_sub, a.borelCalculus_restrict_id]
+    have hcalc : (b : H →L[ℂ] H) - a = a.borelCalculus (g - a.spectrumId) := by
+      rw [map_sub, a.borelCalculus_spectrumId]
     change ‖(b : H →L[ℂ] H) - a‖ ≤ 2 * δ
     rw [hcalc]
     exact a.norm_borelCalculus_le (by positivity) hdiff_bound
@@ -326,7 +328,7 @@ private noncomputable def centralCarrierProj (M : VonNeumannAlgebra H) {b : H �
 private lemma centralCarrierProj_mem_center (M : VonNeumannAlgebra H) {b : H →L[ℂ] H}
     (hb : b ∈ M) : (centralCarrierProj M hb : H →L[ℂ] H) ∈ M.center :=
   mem_center_iff.mpr
-    ⟨(centralCarrierProj M hb).2, starProjection_centralOrbitSubspace_mem_commutant M b⟩
+    ⟨(centralCarrierProj M hb).property, starProjection_centralOrbitSubspace_mem_commutant M b⟩
 
 private lemma isCentralStarProjection_centralCarrierProj (M : VonNeumannAlgebra H)
     {b : H →L[ℂ] H} (hb : b ∈ M) :
@@ -334,7 +336,7 @@ private lemma isCentralStarProjection_centralCarrierProj (M : VonNeumannAlgebra 
   refine ⟨⟨Subtype.ext isStarProjection_starProjection.isIdempotentElem.eq,
       Subtype.ext isStarProjection_starProjection.isSelfAdjoint.star_eq⟩, fun x ↦ Subtype.ext ?_⟩
   exact mem_commutant_iff.mp (starProjection_centralOrbitSubspace_mem_commutant M b) (x : H →L[ℂ] H)
-    x.2
+    x.property
 
 private lemma centralCarrierProj_mul_self (M : VonNeumannAlgebra H) {b : H →L[ℂ] H}
     (hb : b ∈ M) : centralCarrierProj M hb * ⟨b, hb⟩ = ⟨b, hb⟩ := by
@@ -403,19 +405,19 @@ theorem isPrimeRing_of_isFactor [Nontrivial H] {M : VonNeumannAlgebra H} (hM : M
   by_cases hb0 : b = 0
   · exact Or.inr hb0
   · left
-    let c := centralCarrierProj M b.2
-    have hc_proj : IsStarProjection c := (isCentralStarProjection_centralCarrierProj M b.2).1
-    have hc_center : (c : H →L[ℂ] H) ∈ M.center := centralCarrierProj_mem_center M b.2
+    let c := centralCarrierProj M b.property
+    have hc_proj : IsStarProjection c := (isCentralStarProjection_centralCarrierProj M b.property).1
+    have hc_center : (c : H →L[ℂ] H) ∈ M.center := centralCarrierProj_mem_center M b.property
     have hc1 : c = 1 := by
       rcases eq_zero_or_one_of_mem_center_of_isFactor hM hc_proj hc_center with hc0 | hc1
       · have hbc : b = 0 := by
-          have hmul := centralCarrierProj_mul_self M b.2
-          change c * ⟨b, b.2⟩ = ⟨b, b.2⟩ at hmul
+          have hmul := centralCarrierProj_mul_self M b.property
+          change c * ⟨b, b.property⟩ = ⟨b, b.property⟩ at hmul
           rw [hc0, zero_mul] at hmul
           exact hmul.symm
         exact absurd hbc hb0
       · exact hc1
-    have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M b.2 a).mp hab
+    have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M b.property a).mp hab
     change a * c = 0 at hxc
     rwa [hc1, mul_one] at hxc
 
@@ -484,45 +486,47 @@ private lemma projSupFamily_mul_eq_zero {M : VonNeumannAlgebra H} {ι : Type*} {
 
 private lemma pairwise_orth_of_partialIsometry_orth {M : Type*} [NonUnitalRing M] [StarRing M]
     {S : Set M}
-    (h1 : ∀ v ∈ S, TauCeti.IsPartialIsometry v ∧ (star v * v) * (v * star v) = 0)
+    (h1 : ∀ v ∈ S, IsStarPartialIsometry v ∧ (star v * v) * (v * star v) = 0)
     (h2 : S.Pairwise fun v w ↦ (star v * v + v * star v) * (star w * w + w * star w) = 0)
     {v w : S} (hvw : v ≠ w) :
-    (star v.1 * v.1) * (star w.1 * w.1) = 0 ∧
-      (v.1 * star v.1) * (w.1 * star w.1) = 0 ∧
-      (star v.1 * v.1) * (w.1 * star w.1) = 0 := by
-  have h0 := h2 v.2 w.2 (Subtype.coe_ne_coe.mpr hvw)
-  have hv1 := (h1 v.1 v.2).1.isStarProjection_star_mul_self
-  have hv2 := (h1 v.1 v.2).1.isStarProjection_mul_star_self
-  have hw1 := (h1 w.1 w.2).1.isStarProjection_star_mul_self
-  have hw2 := (h1 w.1 w.2).1.isStarProjection_mul_star_self
-  have hle_v1 : star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1) = star v.1 * v.1 := by
-    rw [mul_add, hv1.isIdempotentElem.eq, (h1 v.1 v.2).2, add_zero]
-  have hle_v2 : v.1 * star v.1 * (star v.1 * v.1 + v.1 * star v.1) = v.1 * star v.1 := by
+    (star v.val * v.val) * (star w.val * w.val) = 0 ∧
+      (v.val * star v.val) * (w.val * star w.val) = 0 ∧
+      (star v.val * v.val) * (w.val * star w.val) = 0 := by
+  rcases v with ⟨v, hv⟩
+  rcases w with ⟨w, hw⟩
+  have h0 := h2 hv hw (by rintro rfl; exact hvw rfl)
+  have hv1 := (h1 v hv).1.isStarProjection_star_mul_self
+  have hv2 := (h1 v hv).1.isStarProjection_mul_star_self
+  have hw1 := (h1 w hw).1.isStarProjection_star_mul_self
+  have hw2 := (h1 w hw).1.isStarProjection_mul_star_self
+  have hle_v1 : star v * v * (star v * v + v * star v) = star v * v := by
+    rw [mul_add, hv1.isIdempotentElem.eq, (h1 v hv).2, add_zero]
+  have hle_v2 : v * star v * (star v * v + v * star v) = v * star v := by
     rw [mul_add, (StarProjection.mul_eq_zero_iff_of_isStarProjection hv1 hv2).mp
-      (h1 v.1 v.2).2, hv2.isIdempotentElem.eq, zero_add]
-  have hle_w1 : (star w.1 * w.1 + w.1 * star w.1) * (star w.1 * w.1) = star w.1 * w.1 := by
+      (h1 v hv).2, hv2.isIdempotentElem.eq, zero_add]
+  have hle_w1 : (star w * w + w * star w) * (star w * w) = star w * w := by
     rw [add_mul, hw1.isIdempotentElem.eq,
-      (StarProjection.mul_eq_zero_iff_of_isStarProjection hw1 hw2).mp (h1 w.1 w.2).2, add_zero]
-  have hle_w2 : (star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1) = w.1 * star w.1 := by
-    rw [add_mul, (h1 w.1 w.2).2, hw2.isIdempotentElem.eq, zero_add]
+      (StarProjection.mul_eq_zero_iff_of_isStarProjection hw1 hw2).mp (h1 w hw).2, add_zero]
+  have hle_w2 : (star w * w + w * star w) * (w * star w) = w * star w := by
+    rw [add_mul, (h1 w hw).2, hw2.isIdempotentElem.eq, zero_add]
   refine ⟨?_, ?_, ?_⟩
-  · calc (star v.1 * v.1) * (star w.1 * w.1)
-        = (star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-            ((star w.1 * w.1 + w.1 * star w.1) * (star w.1 * w.1)) := by rw [hle_v1, hle_w1]
-      _ = star v.1 * v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-            (star w.1 * w.1 + w.1 * star w.1)) * (star w.1 * w.1) := by simp only [mul_assoc]
+  · calc (star v * v) * (star w * w)
+        = (star v * v * (star v * v + v * star v)) *
+            ((star w * w + w * star w) * (star w * w)) := by rw [hle_v1, hle_w1]
+      _ = star v * v * ((star v * v + v * star v) *
+            (star w * w + w * star w)) * (star w * w) := by simp only [mul_assoc]
       _ = 0 := by rw [h0, mul_zero, zero_mul]
-  · calc (v.1 * star v.1) * (w.1 * star w.1)
-        = (v.1 * star v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-            ((star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1)) := by rw [hle_v2, hle_w2]
-      _ = v.1 * star v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-            (star w.1 * w.1 + w.1 * star w.1)) * (w.1 * star w.1) := by simp only [mul_assoc]
+  · calc (v * star v) * (w * star w)
+        = (v * star v * (star v * v + v * star v)) *
+            ((star w * w + w * star w) * (w * star w)) := by rw [hle_v2, hle_w2]
+      _ = v * star v * ((star v * v + v * star v) *
+            (star w * w + w * star w)) * (w * star w) := by simp only [mul_assoc]
       _ = 0 := by rw [h0, mul_zero, zero_mul]
-  · calc (star v.1 * v.1) * (w.1 * star w.1)
-        = (star v.1 * v.1 * (star v.1 * v.1 + v.1 * star v.1)) *
-            ((star w.1 * w.1 + w.1 * star w.1) * (w.1 * star w.1)) := by rw [hle_v1, hle_w2]
-      _ = star v.1 * v.1 * ((star v.1 * v.1 + v.1 * star v.1) *
-            (star w.1 * w.1 + w.1 * star w.1)) * (w.1 * star w.1) := by simp only [mul_assoc]
+  · calc (star v * v) * (w * star w)
+        = (star v * v * (star v * v + v * star v)) *
+            ((star w * w + w * star w) * (w * star w)) := by rw [hle_v1, hle_w2]
+      _ = star v * v * ((star v * v + v * star v) *
+            (star w * w + w * star w)) * (w * star w) := by simp only [mul_assoc]
       _ = 0 := by rw [h0, mul_zero, zero_mul]
 
 private lemma exists_noncomm_proj_of_nonabelian_central {M : VonNeumannAlgebra H} {z : M}
@@ -624,11 +628,11 @@ private lemma exists_partialIsometry_of_sandwich_ne_zero {M : VonNeumannAlgebra 
     (hp₁ : IsStarProjection p₁) (hp₂ : IsStarProjection p₂)
     (hp₁z : StarProjection.ProjLe p₁ z) (hp₂z : StarProjection.ProjLe p₂ z)
     (h12 : p₁ * p₂ = 0) (hT : p₁ * a * p₂ ≠ 0) :
-    ∃ v : M, v ≠ 0 ∧ TauCeti.IsPartialIsometry v ∧
+    ∃ v : M, v ≠ 0 ∧ IsStarPartialIsometry v ∧
       StarProjection.ProjLe (star v * v) z ∧ StarProjection.ProjLe (v * star v) z ∧
       (star v * v) * (v * star v) = 0 := by
   let T := p₁ * a * p₂
-  let v : M := ⟨(T : H →L[ℂ] H).polarFactor, M.polarFactor_mem T.2⟩
+  let v : M := ⟨(T : H →L[ℂ] H).polarFactor, M.polarFactor_mem T.property⟩
   have hv_ne : v ≠ 0 := by
     intro hv0
     apply hT
@@ -637,10 +641,10 @@ private lemma exists_partialIsometry_of_sandwich_ne_zero {M : VonNeumannAlgebra 
     have hpol := (T : H →L[ℂ] H).polarFactor_comp_modulus
     rw [hfac, ContinuousLinearMap.zero_comp] at hpol
     exact hpol.symm
-  have hv_pi : TauCeti.IsPartialIsometry v := by
-    rw [TauCeti.isPartialIsometry_iff]
+  have hv_pi : IsStarPartialIsometry v := by
+    rw [isStarPartialIsometry_iff]
     apply Subtype.ext
-    exact (ContinuousLinearMap.isPartialIsometry_iff_starMul.mp
+    exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.mp
       (T : H →L[ℂ] H).isPartialIsometry_polarFactor).mul_star_mul_self
   have hp₁v : p₁ * v = v := by
     apply Subtype.ext
@@ -715,7 +719,7 @@ private lemma centralOrbitSubspace_projSupFamily_le {M : VonNeumannAlgebra H} {�
         (r * (w i : H →L[ℂ] H)) ((q : H →L[ℂ] H) ((star (w i : H →L[ℂ] H)) x)) := by
       rw [← hw i]; simp [mul_apply_eq_comp]
     rw [happly]
-    exact apply_mul_mem_centralOrbitSubspace (mul_mem hr (w i).2) _
+    exact apply_mul_mem_centralOrbitSubspace (mul_mem hr (w i).property) _
   exact hU_le hmem
 
 /-- **Peirce nondegeneracy without Type $\mathrm{I}_1$ central summands:** if `M` has no nonzero
@@ -728,7 +732,7 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
       (∀ x : M, (∀ r : M, x * r * e = 0) → x = 0) ∧
       (∀ x : M, (∀ r : M, x * r * (1 - e) = 0) → x = 0) := by
   let P : Set (Set M) := {S |
-    (∀ v ∈ S, TauCeti.IsPartialIsometry v ∧ (star v * v) * (v * star v) = 0) ∧
+    (∀ v ∈ S, IsStarPartialIsometry v ∧ (star v * v) * (v * star v) = 0) ∧
     S.Pairwise fun v w ↦ (star v * v + v * star v) * (star w * w + w * star w) = 0}
   obtain ⟨S, hSmax⟩ := zorn_subset P fun c hc hch ↦
     ⟨⋃₀ c, ⟨fun v ⟨T, hTc, hvT⟩ ↦ (hc hTc).1 v hvT,
@@ -736,21 +740,23 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
         (fun h ↦ (hc hT₂).2 (h hv) hw hne) (fun h ↦ (hc hT₁).2 hv (h hw) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
   have hSP := hSmax.prop
-  let e : M := projSupFamily (fun v : S ↦ star v.1 * v.1)
-  let f : M := projSupFamily (fun v : S ↦ v.1 * star v.1)
+  let e : M := projSupFamily (fun v : S ↦ star v.val * v.val)
+  let f : M := projSupFamily (fun v : S ↦ v.val * star v.val)
   have he : IsStarProjection e := isStarProjection_projSupFamily _
   have hf : IsStarProjection f := isStarProjection_projSupFamily _
   have hef : e * f = 0 := by
-    refine projSupFamily_mul_eq_zero (fun v : S ↦ (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self)
+    refine projSupFamily_mul_eq_zero (fun v : S ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self)
       hf fun v ↦ (StarProjection.mul_eq_zero_iff_of_isStarProjection hf
-        (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self).mp
-        (projSupFamily_mul_eq_zero (fun w : S ↦ (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self)
-          (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self fun w ↦
+        (hSP.1 v.val v.property).1.isStarProjection_star_mul_self).mp
+        (projSupFamily_mul_eq_zero (fun w : S ↦
+            (hSP.1 w.val w.property).1.isStarProjection_mul_star_self)
+          (hSP.1 v.val v.property).1.isStarProjection_star_mul_self fun w ↦
             (StarProjection.mul_eq_zero_iff_of_isStarProjection
-              (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self
-              (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self).mp <| by
+              (hSP.1 v.val v.property).1.isStarProjection_star_mul_self
+              (hSP.1 w.val w.property).1.isStarProjection_mul_star_self).mp <| by
               by_cases hvw : v = w
-              · subst hvw; exact (hSP.1 v.1 v.2).2
+              · subst hvw; exact (hSP.1 v.val v.property).2
               · exact (pairwise_orth_of_partialIsometry_orth hSP.1 hSP.2 hvw).2.2)
   have hf_le : StarProjection.ProjLe f (1 - e) := by
     rw [StarProjection.projLe_iff, mul_sub, mul_one,
@@ -758,45 +764,48 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
   have hK_eq : centralOrbitSubspace M (e : H →L[ℂ] H) =
       centralOrbitSubspace M (f : H →L[ℂ] H) := by
     refine le_antisymm
-      (centralOrbitSubspace_projSupFamily_le (fun v : S ↦ star v.1) fun v ↦ ?_)
-      (centralOrbitSubspace_projSupFamily_le (fun v : S ↦ v.1) fun v ↦ ?_)
-    · have hvf : f * (v.1 * star v.1) = v.1 * star v.1 := by
-        have hle := projLe_projSupFamily (fun w : S ↦ w.1 * star w.1)
-          (fun w ↦ (hSP.1 w.1 w.2).1.isStarProjection_mul_star_self) v
-        exact (hle.commute (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self hf).eq.symm.trans
+      (centralOrbitSubspace_projSupFamily_le (fun v : S ↦ star v.val) fun v ↦ ?_)
+      (centralOrbitSubspace_projSupFamily_le (fun v : S ↦ v.val) fun v ↦ ?_)
+    · have hvf : f * (v.val * star v.val) = v.val * star v.val := by
+        have hle := projLe_projSupFamily (fun w : S ↦ w.val * star w.val)
+          (fun w ↦ (hSP.1 w.val w.property).1.isStarProjection_mul_star_self) v
+        exact (hle.commute (hSP.1 v.val v.property).1.isStarProjection_mul_star_self
+            hf).eq.symm.trans
           hle.mul_eq
       rw [star_star]
-      calc star v.1 * f * v.1
-          = star v.1 * (f * (v.1 * star v.1 * v.1)) := by
-              rw [(hSP.1 v.1 v.2).1.mul_star_mul_self, mul_assoc]
-        _ = star v.1 * ((f * (v.1 * star v.1)) * v.1) := by simp only [mul_assoc]
-        _ = star v.1 * (v.1 * star v.1 * v.1) := by rw [hvf]
-        _ = star v.1 * v.1 := by rw [(hSP.1 v.1 v.2).1.mul_star_mul_self]
-    · have hve : e * (star v.1 * v.1) = star v.1 * v.1 := by
-        have hle := projLe_projSupFamily (fun w : S ↦ star w.1 * w.1)
-          (fun w ↦ (hSP.1 w.1 w.2).1.isStarProjection_star_mul_self) v
-        exact (hle.commute (hSP.1 v.1 v.2).1.isStarProjection_star_mul_self he).eq.symm.trans
+      calc star v.val * f * v.val
+          = star v.val * (f * (v.val * star v.val * v.val)) := by
+              rw [(hSP.1 v.val v.property).1.mul_star_mul_self, mul_assoc]
+        _ = star v.val * ((f * (v.val * star v.val)) * v.val) := by simp only [mul_assoc]
+        _ = star v.val * (v.val * star v.val * v.val) := by rw [hvf]
+        _ = star v.val * v.val := by rw [(hSP.1 v.val v.property).1.mul_star_mul_self]
+    · have hve : e * (star v.val * v.val) = star v.val * v.val := by
+        have hle := projLe_projSupFamily (fun w : S ↦ star w.val * w.val)
+          (fun w ↦ (hSP.1 w.val w.property).1.isStarProjection_star_mul_self) v
+        exact (hle.commute (hSP.1 v.val v.property).1.isStarProjection_star_mul_self
+            he).eq.symm.trans
           hle.mul_eq
-      have hstar_pi : star v.1 * v.1 * star v.1 = star v.1 := by
+      have hstar_pi : star v.val * v.val * star v.val = star v.val := by
         simpa [star_mul, star_star, mul_assoc] using
-          congrArg star (hSP.1 v.1 v.2).1.mul_star_mul_self
-      calc v.1 * e * star v.1
-          = v.1 * (e * (star v.1 * v.1 * star v.1)) := by rw [hstar_pi, mul_assoc]
-        _ = v.1 * ((e * (star v.1 * v.1)) * star v.1) := by simp only [mul_assoc]
-        _ = v.1 * (star v.1 * v.1 * star v.1) := by rw [hve]
-        _ = v.1 * star v.1 := by rw [hstar_pi]
-  let ce := centralCarrierProj M e.2
-  let cf := centralCarrierProj M f.2
+          congrArg star (hSP.1 v.val v.property).1.mul_star_mul_self
+      calc v.val * e * star v.val
+          = v.val * (e * (star v.val * v.val * star v.val)) := by rw [hstar_pi, mul_assoc]
+        _ = v.val * ((e * (star v.val * v.val)) * star v.val) := by simp only [mul_assoc]
+        _ = v.val * (star v.val * v.val * star v.val) := by rw [hve]
+        _ = v.val * star v.val := by rw [hstar_pi]
+  let ce := centralCarrierProj M e.property
+  let cf := centralCarrierProj M f.property
   have hce_cf : ce = cf := Subtype.ext (starProjection_congr_eq hK_eq)
   let z : M := 1 - ce
-  have hce_central := isCentralStarProjection_centralCarrierProj M e.2
+  have hce_central := isCentralStarProjection_centralCarrierProj M e.property
   have hz_central : StarProjection.IsCentralStarProjection z :=
     ⟨hce_central.1.one_sub, fun x ↦ by
       dsimp only [z]; rw [mul_sub, sub_mul, mul_one, one_mul, hce_central.mul_comm x]⟩
   have hze : z * e = 0 := by
-    dsimp only [z]; rw [sub_mul, one_mul, centralCarrierProj_mul_self M e.2, sub_self]
+    dsimp only [z]; rw [sub_mul, one_mul, centralCarrierProj_mul_self M e.property, sub_self]
   have hzf : z * f = 0 := by
-    dsimp only [z]; rw [hce_cf, sub_mul, one_mul, centralCarrierProj_mul_self M f.2, sub_self]
+    dsimp only [z]; rw [hce_cf, sub_mul, one_mul, centralCarrierProj_mul_self M f.property,
+        sub_self]
   have hz0 : z = 0 := by
     by_contra hz_ne
     have hnonab : ¬ StarProjection.IsAbelianProjection z := fun hab ↦
@@ -809,11 +818,11 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
         (star v₀ * v₀ + v₀ * star v₀) * (star w * w + w * star w) = 0 ∧
         (star w * w + w * star w) * (star v₀ * v₀ + v₀ * star v₀) = 0 := fun w hw ↦ by
       have hw1 : StarProjection.ProjLe (star w * w) e :=
-        projLe_projSupFamily (fun x : S ↦ star x.1 * x.1)
-          (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_star_mul_self) ⟨w, hw⟩
+        projLe_projSupFamily (fun x : S ↦ star x.val * x.val)
+          (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_star_mul_self) ⟨w, hw⟩
       have hw2 : StarProjection.ProjLe (w * star w) f :=
-        projLe_projSupFamily (fun x : S ↦ x.1 * star x.1)
-          (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_mul_star_self) ⟨w, hw⟩
+        projLe_projSupFamily (fun x : S ↦ x.val * star x.val)
+          (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_mul_star_self) ⟨w, hw⟩
       have hez : e * z = 0 := by rw [hz_central.mul_comm e, hze]
       have hfz : f * z = 0 := by rw [hz_central.mul_comm f, hzf]
       have hwz : (star w * w + w * star w) * z = 0 := by
@@ -831,8 +840,8 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
         by rw [← hz_v, ← mul_assoc, hwz, zero_mul]⟩
     have hv₀_not : v₀ ∉ S := fun hv₀S ↦ hv₀_ne <| by
       have hv₀_e : StarProjection.ProjLe (star v₀ * v₀) e :=
-        projLe_projSupFamily (fun x : S ↦ star x.1 * x.1)
-          (fun x ↦ (hSP.1 x.1 x.2).1.isStarProjection_star_mul_self) ⟨v₀, hv₀S⟩
+        projLe_projSupFamily (fun x : S ↦ star x.val * x.val)
+          (fun x ↦ (hSP.1 x.val x.property).1.isStarProjection_star_mul_self) ⟨v₀, hv₀S⟩
       have hzv_src : z * (star v₀ * v₀) = 0 := by
         calc z * (star v₀ * v₀) = (star v₀ * v₀) * z := (hz_central.mul_comm _).symm
           _ = ((star v₀ * v₀) * e) * z := by rw [hv₀_e.mul_eq]
@@ -855,7 +864,7 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
     have : 1 - ce = 0 := hz0; exact (sub_eq_zero.mp this).symm
   have hcf1 : cf = 1 := hce_cf.symm.trans hce1
   refine ⟨e, he, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M e.2 x).mp hx
+  · have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M e.property x).mp hx
     change x * ce = 0 at hxc
     rwa [hce1, mul_one] at hxc
   · have hxf : ∀ r : M, x * r * f = 0 := fun r ↦ by
@@ -864,7 +873,7 @@ theorem exists_proj_peirce_nondegenerate_of_not_hasTypeIOneCentralSummand
       calc x * r * f = x * r * ((1 - e) * f) := by rw [hf1e]
         _ = (x * r * (1 - e)) * f := by rw [← mul_assoc]
         _ = 0 := by rw [hx r, zero_mul]
-    have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M f.2 x).mp hxf
+    have hxc := (forall_mul_mul_eq_zero_iff_mul_centralCarrierProj M f.property x).mp hxf
     change x * cf = 0 at hxc
     rwa [hcf1, mul_one] at hxc
 
@@ -1012,7 +1021,7 @@ theorem hasTypeIOneCentralSummand_diagVonNeumannAlgebra :
     simp at h0
   · rw [one_mul, mul_one]
     apply Subtype.ext
-    exact mul_comm_of_mem_diagVonNeumannAlgebra x.2 y.2
+    exact mul_comm_of_mem_diagVonNeumannAlgebra x.property y.property
 
 private noncomputable def mulNormComplex (z : ℂ) : ℂ := z * (‖z‖ : ℂ)
 
@@ -1079,7 +1088,7 @@ theorem diagScaleNormMap_apply (d : Fin 2 → ℂ) (hd : diagTwoStarAlgHom d ∈
 private lemma diagTwoStarAlgHom_eq_of_mem {a : diagVonNeumannAlgebra} :
     ∃ d : Fin 2 → ℂ, (a : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) =
       diagTwoStarAlgHom d := by
-  obtain ⟨d, hd⟩ := mem_diagVonNeumannAlgebra_iff.mp a.2
+  obtain ⟨d, hd⟩ := mem_diagVonNeumannAlgebra_iff.mp a.property
   exact ⟨d, by ext v i; exact (hd v i).trans (diagTwoStarAlgHom_apply d v i).symm⟩
 
 private lemma diagTwoStarAlgHom_injective : Function.Injective diagTwoStarAlgHom := by
@@ -1101,11 +1110,12 @@ theorem not_map_add_diagScaleNormMap :
     · intro a b hab
       obtain ⟨d₁, hd₁⟩ := diagTwoStarAlgHom_eq_of_mem (a := a)
       obtain ⟨d₂, hd₂⟩ := diagTwoStarAlgHom_eq_of_mem (a := b)
-      have ha_eq : a = ⟨diagTwoStarAlgHom d₁, hd₁ ▸ a.2⟩ := Subtype.ext hd₁
-      have hb_eq : b = ⟨diagTwoStarAlgHom d₂, hd₂ ▸ b.2⟩ := Subtype.ext hd₂
+      have ha_eq : a = ⟨diagTwoStarAlgHom d₁, hd₁ ▸ a.property⟩ := Subtype.ext hd₁
+      have hb_eq : b = ⟨diagTwoStarAlgHom d₂, hd₂ ▸ b.property⟩ := Subtype.ext hd₂
       rw [ha_eq, hb_eq] at hab ⊢
       have hval := congrArg Subtype.val hab
-      rw [diagScaleNormMap_apply d₁ (hd₁ ▸ a.2), diagScaleNormMap_apply d₂ (hd₂ ▸ b.2)] at hval
+      rw [diagScaleNormMap_apply d₁ (hd₁ ▸ a.property), diagScaleNormMap_apply d₂
+          (hd₂ ▸ b.property)] at hval
       have hvec := diagTwoStarAlgHom_injective hval
       have h0 : mulNormComplex (d₁ 0) = mulNormComplex (d₂ 0) := by
         simpa [mulNormComplex] using congrFun hvec 0
@@ -1127,18 +1137,18 @@ theorem not_map_add_diagScaleNormMap :
   · intro a b
     obtain ⟨d₁, hd₁⟩ := diagTwoStarAlgHom_eq_of_mem (a := a)
     obtain ⟨d₂, hd₂⟩ := diagTwoStarAlgHom_eq_of_mem (a := b)
-    have ha_eq : a = ⟨diagTwoStarAlgHom d₁, hd₁ ▸ a.2⟩ := Subtype.ext hd₁
-    have hb_eq : b = ⟨diagTwoStarAlgHom d₂, hd₂ ▸ b.2⟩ := Subtype.ext hd₂
+    have ha_eq : a = ⟨diagTwoStarAlgHom d₁, hd₁ ▸ a.property⟩ := Subtype.ext hd₁
+    have hb_eq : b = ⟨diagTwoStarAlgHom d₂, hd₂ ▸ b.property⟩ := Subtype.ext hd₂
     have hab_val : (a * b : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) =
         diagTwoStarAlgHom (d₁ * d₂) := by
       rw [hd₁, hd₂, map_mul]
-    have hab_eq : a * b = ⟨diagTwoStarAlgHom (d₁ * d₂), hab_val ▸ (a * b).2⟩ :=
+    have hab_eq : a * b = ⟨diagTwoStarAlgHom (d₁ * d₂), hab_val ▸ (a * b).property⟩ :=
       Subtype.ext hab_val
     apply Subtype.ext
     rw [hab_eq, diagScaleNormMap_apply (d₁ * d₂)]
-    change _ = (diagScaleNormMap a).1 * (diagScaleNormMap b).1
-    rw [ha_eq, hb_eq, diagScaleNormMap_apply d₁ (hd₁ ▸ a.2),
-      diagScaleNormMap_apply d₂ (hd₂ ▸ b.2), ← map_mul]
+    change _ = (diagScaleNormMap a).val * (diagScaleNormMap b).val
+    rw [ha_eq, hb_eq, diagScaleNormMap_apply d₁ (hd₁ ▸ a.property),
+      diagScaleNormMap_apply d₂ (hd₂ ▸ b.property), ← map_mul]
     congr 1; ext i; fin_cases i
     · simpa [mulNormComplex] using mulNormComplex_mul (d₁ 0) (d₂ 0)
     · simp

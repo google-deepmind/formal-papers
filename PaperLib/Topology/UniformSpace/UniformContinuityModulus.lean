@@ -791,7 +791,7 @@ theorem not_integrable_riemann_ratIndicator_unitIntervalBox :
   rcases (BoxIntegral.integrable_iff_cauchy_basis.mp hint) (1 / 2) (by norm_num) with
     ⟨r, hr, hcauchy⟩
   set δ : ℝ := (r 0 0 : ℝ)
-  have hδ : 0 < δ := (r 0 0).2
+  have hδ : 0 < δ := (r 0 0).property
   have hr_const : ∀ x : Fin 1 → ℝ, (r 0 x : ℝ) = δ := fun x ↦
     congrArg Subtype.val (hr 0 rfl x)
   let rHalf : (Fin 1 → ℝ) → Set.Ioi (0 : ℝ) := fun _ ↦ ⟨δ / 2, half_pos hδ⟩

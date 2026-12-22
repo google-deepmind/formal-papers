@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Matrix.TransientGrowth.Basic
 public import PaperLib.LinearAlgebra.Matrix.Metzler
 public import PaperLib.LinearAlgebra.Matrix.PerronReducible
 
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
 /-!
@@ -74,6 +75,8 @@ standard Lean axioms:
   doi:10.1017/cbo9780511840371, ISBN 978-0-521-30587-7.
 * C. Briat, *Sign properties of Metzler matrices with applications*, Linear Algebra Appl. (2016),
   doi:10.1016/j.laa.2016.11.011.
+* Yusuke Ide, Takashi Komatsu, Norio Konno, Iwao Sato, *Metzler/Zeta Correspondence*,
+  arXiv:2205.00457 (2022) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -276,79 +279,6 @@ theorem IsMetzler.exp_nonneg {A : Matrix n n ℝ} (hA : A.IsMetzler) {t : ℝ} (
     (NormedSpace.exp (t • A)).IsEntrywiseNonneg :=
   (isMetzler_iff_forall_exp_nonneg A).mp hA t ht
 
-private noncomputable def toEndCLMSpec : Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
-  toFun A := (Matrix.toLin' A).toContinuousLinearMap
-  invFun T := LinearMap.toMatrix' T.toLinearMap
-  left_inv A := by
-    change LinearMap.toMatrix' (Matrix.toLin' A) = A
-    exact LinearMap.toMatrix'_toLin' A
-  right_inv T := by
-    ext x i
-    change ((Matrix.toLin' (LinearMap.toMatrix' T.toLinearMap)) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']
-    rfl
-  map_mul' A B := by
-    ext x i
-    change (Matrix.toLin' (A * B) x) i = (Matrix.toLin' A (Matrix.toLin' B x)) i
-    rw [Matrix.toLin'_mul]
-    rfl
-  map_add' A B := by
-    ext x i
-    change (Matrix.toLin' (A + B) x) i = (Matrix.toLin' A x) i + (Matrix.toLin' B x) i
-    simp
-  commutes' c := by
-    ext x i
-    change (Matrix.toLin' (algebraMap ℝ (Matrix n n ℝ) c) x) i =
-      (algebraMap ℝ ((n → ℝ) →L[ℝ] (n → ℝ)) c x) i
-    simp [Algebra.algebraMap_eq_smul_one]
-
-private lemma toEndCLMSpec_apply_single (A : Matrix n n ℝ) (i j : n) :
-    toEndCLMSpec A (Pi.single j 1) i = A i j := by
-  change (A *ᵥ Pi.single j 1) i = A i j
-  rw [Matrix.mulVec_single_one]
-  rfl
-
-private lemma toEndCLMSpec_symm_continuous : Continuous (toEndCLMSpec (n := n)).symm := by
-  refine continuous_matrix fun i j ↦ ?_
-  have h : (fun T : (n → ℝ) →L[ℝ] (n → ℝ) ↦ (toEndCLMSpec (n := n)).symm T i j) =
-      fun T ↦ T (Pi.single j 1) i := by
-    funext T
-    rw [← toEndCLMSpec_apply_single ((toEndCLMSpec (n := n)).symm T) i j,
-      AlgEquiv.apply_symm_apply]
-  rw [h]
-  exact (continuous_apply i).comp (ContinuousLinearMap.apply ℝ (n → ℝ) (Pi.single j 1)).continuous
-
-private def metzlerEntryHom {m : Type*} (i j : m) : Matrix m m ℝ →+ ℝ where
-  toFun X := X i j
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-@[simp]
-private lemma metzlerEntryHom_apply {m : Type*} (i j : m) (X : Matrix m m ℝ) :
-    metzlerEntryHom i j X = X i j := rfl
-
-private lemma continuous_metzlerEntryHom {m : Type*} (i j : m) :
-    Continuous (metzlerEntryHom i j) :=
-  continuous_apply_apply i j
-
-private theorem hasSum_expSeries_apply (M : Matrix n n ℝ) (i j : n) :
-    HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) * (M ^ k) i j) (NormedSpace.exp M i j) := by
-  have hsum_end : Summable (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • (toEndCLMSpec M) ^ k) := by
-    simpa [NormedSpace.expSeries_apply_eq] using
-      NormedSpace.expSeries_summable (𝕂 := ℝ) (toEndCLMSpec M)
-  have hhas_mat : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • M ^ k)
-      ((toEndCLMSpec (n := n)).symm (∑' k : ℕ, ((k.factorial : ℝ)⁻¹) • (toEndCLMSpec M) ^ k)) := by
-    have h := hsum_end.hasSum.map (toEndCLMSpec (n := n)).symm.toAddMonoidHom
-      toEndCLMSpec_symm_continuous
-    simpa [Function.comp_def, map_smul, map_pow] using h
-  have hhas_ij := hhas_mat.map (metzlerEntryHom i j) (continuous_metzlerEntryHom i j)
-  have hexp_eq : NormedSpace.exp M =
-      (toEndCLMSpec (n := n)).symm (∑' k : ℕ, ((k.factorial : ℝ)⁻¹) • (toEndCLMSpec M) ^ k) := by
-    rw [NormedSpace.exp_eq_tsum ℝ]
-    exact hhas_mat.tsum_eq
-  rw [← hexp_eq] at hhas_ij
-  simpa [Function.comp_def, smul_eq_mul] using hhas_ij
-
 /-- **Entrywise exponential growth bound for Metzler matrices**: for any Metzler matrix `A` on a
 nonempty finite index type and any `ε > 0`, there exists `C > 0` such that for all `t ≥ 0` and all
 `i, j : n`,
@@ -397,7 +327,9 @@ theorem IsMetzler.exists_exp_apply_le [Nonempty n] {A : Matrix n n ℝ} (hA : A.
               (mul_le_mul_of_nonneg_left (hpowB k) (pow_nonneg ht k))
               (inv_nonneg.mpr (Nat.cast_nonneg _))
         _ = C * (((k.factorial : ℝ)⁻¹) * (θ ^ k * t ^ k)) := by ring
-    have hhas1 := hasSum_expSeries_apply (t • B) i j
+    have hhas1 : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) * ((t • B) ^ k) i j)
+        (NormedSpace.exp (t • B) i j) := by
+      simpa [Rat.smul_def] using Matrix.exp_series_hasSum_exp_apply (t • B) i j
     have hsum2 : Summable (fun k : ℕ ↦ C * (((k.factorial : ℝ)⁻¹) * (θ * t) ^ k)) := by
       refine Summable.mul_left C ?_
       simpa [div_eq_inv_mul] using Real.summable_pow_div_factorial (θ * t)
@@ -443,7 +375,7 @@ private theorem hasDerivAt_exp_sub_mulVec_apply (A : Matrix n n ℝ) {z z' : ℝ
           NormedSpace.exp ((T - s) • A) i j * z' s j) s := by
     have hexp : HasDerivAt (fun u : ℝ ↦ NormedSpace.exp ((T - u) • A) i j)
         ((NormedSpace.exp ((T - s) • A) * A) i j * (-1)) s := by
-      have h1 := hasDerivAt_exp_smul_const_apply A (T - s) i j
+      have h1 := Matrix.hasDerivAt_exp_smul_apply A i j (T - s)
       have h2 : HasDerivAt (fun u : ℝ ↦ T - u) (-1) s := by
         simpa using (hasDerivAt_id s).const_sub T
       simpa [Function.comp_def] using h1.comp s h2

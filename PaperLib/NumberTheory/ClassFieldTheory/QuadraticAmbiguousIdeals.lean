@@ -36,6 +36,11 @@ axioms:
   `NumberField.fracGal`, `NumberField.fixedFracSubgroup`);
 * injectivity of ideal extension `NumberField.extFrac` and the index formula
   `[I_K^G : ext(I_k)] = 2 ^ r_fin` (`NumberField.extFrac_injective_and_index`).
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,19 +127,23 @@ theorem ideal_mul_map_eq_relNorm_map {k K : Type*} [Field k] [Field K] [NumberFi
     (I : Ideal (𝓞 K)) :
     I * I.map (RingOfIntegers.mapAlgEquiv σ) =
       (Ideal.relNorm (𝓞 k) I).map (algebraMap (𝓞 k) (𝓞 K)) := by
-  classical
-  have ⟨_, _, _, _, hcard⟩ := quadratic_galois_props hdeg
+  suffices h : ∀ (g : 𝓞 K →+* 𝓞 K), (∀ x, g x = RingOfIntegers.mapAlgEquiv σ x) →
+      I * I.map g = (Ideal.relNorm (𝓞 k) I).map (algebraMap (𝓞 k) (𝓞 K)) by
+    exact h _ fun _ ↦ rfl
+  intro g hg
   by_cases hI : I = ⊥
   · simp [hI]
   rw [← Ideal.prod_normalizedFactors_eq_self hI]
   refine Multiset.prod_induction (fun J : Ideal (𝓞 K) ↦
-    J * J.map (RingOfIntegers.mapAlgEquiv σ) =
-      (Ideal.relNorm (𝓞 k) J).map (algebraMap (𝓞 k) (𝓞 K))) _ ?_ ?_ ?_
+    J * J.map g = (Ideal.relNorm (𝓞 k) J).map (algebraMap (𝓞 k) (𝓞 K))) _ ?_ ?_ ?_
   · intro J₁ J₂ h₁ h₂
     rw [Ideal.map_mul, map_mul, Ideal.map_mul, ← h₁, ← h₂]
-    ring
+    exact mul_mul_mul_comm _ _ _ _
   · simp [Ideal.map_top]
   · intro P hP
+    classical
+    have ⟨_, _, _, _, hcard⟩ := quadratic_galois_props hdeg
+    have hg_eq : g = (RingOfIntegers.mapAlgEquiv σ).toRingEquiv := RingHom.ext hg
     have hPne : P ≠ ⊥ := UniqueFactorizationMonoid.ne_zero_of_mem_normalizedFactors hP
     have hPp : P.IsPrime :=
       Ideal.isPrime_of_prime (UniqueFactorizationMonoid.prime_of_normalized_factor P hP)
@@ -161,14 +170,16 @@ theorem ideal_mul_map_eq_relNorm_map {k K : Type*} [Field k] [Field K] [NumberFi
       rw [Set.mem_toFinset] at hQ
       have := hQ.1; have := hQ.2
       exact Ideal.ramificationIdx_eq_of_isGaloisGroup p Q P (K ≃ₐ[k] K)
-    have hmap_sig : P.map (RingOfIntegers.mapAlgEquiv σ) ∈ p.primesOver (𝓞 K) := by
-      refine ⟨Ideal.map_isPrime_of_equiv (RingOfIntegers.mapAlgEquiv σ), ?_⟩
+    have hmap_sig : P.map g ∈ p.primesOver (𝓞 K) := by
+      refine ⟨hg_eq ▸ Ideal.map_isPrime_of_equiv (RingOfIntegers.mapAlgEquiv σ).toRingEquiv, ?_⟩
       rw [Ideal.liesOver_iff, Ideal.under_def]; ext r
       simp only [Ideal.mem_comap]
-      rw [Ideal.mem_map_iff_of_surjective _ (RingOfIntegers.mapAlgEquiv σ).surjective]
+      rw [Ideal.mem_map_iff_of_surjective g (fun y ↦ by
+        obtain ⟨x, hx⟩ := (RingOfIntegers.mapAlgEquiv σ).surjective y
+        exact ⟨x, (hg x).trans hx⟩)]
       refine ⟨fun hr ↦ ⟨algebraMap (𝓞 k) (𝓞 K) r, Ideal.mem_comap.mp hr,
-        (RingOfIntegers.mapAlgEquiv σ).commutes r⟩, fun ⟨y, hy, hyr⟩ ↦ ?_⟩
-      rw [← (RingOfIntegers.mapAlgEquiv σ).commutes r] at hyr
+        (hg _).trans ((RingOfIntegers.mapAlgEquiv σ).commutes r)⟩, fun ⟨y, hy, hyr⟩ ↦ ?_⟩
+      rw [hg, ← (RingOfIntegers.mapAlgEquiv σ).commutes r] at hyr
       obtain rfl := (RingOfIntegers.mapAlgEquiv σ).injective hyr
       exact (P.over_def p).symm ▸ Ideal.mem_comap.mp hy
     have hr_pos := (IsDedekindDomain.primesOver_ncard_ne_zero p (𝓞 K)).bot_lt
@@ -181,12 +192,12 @@ theorem ideal_mul_map_eq_relNorm_map {k K : Type*} [Field k] [Field K] [NumberFi
     have hcard_fin : (p.primesOver (𝓞 K)).toFinset.card = (p.primesOver (𝓞 K)).ncard :=
       (Set.ncard_eq_toFinset_card' _).symm
     have h_one (hr1 : (p.primesOver (𝓞 K)).ncard = 1) :
-        (p.primesOver (𝓞 K)).toFinset = {P} ∧ P.map (RingOfIntegers.mapAlgEquiv σ) = P := by
+        (p.primesOver (𝓞 K)).toFinset = {P} ∧ P.map g = P := by
       have hset : (p.primesOver (𝓞 K)).toFinset = {P} := by
         have hmem : P ∈ (p.primesOver (𝓞 K)).toFinset := Set.mem_toFinset.mpr ⟨hPp, inferInstance⟩
         exact (Finset.card_eq_one.mp (hcard_fin.trans hr1)).elim fun Q hQ ↦
           (hQ ▸ Finset.mem_singleton.mp (hQ ▸ hmem) ▸ rfl)
-      have hmem : P.map (RingOfIntegers.mapAlgEquiv σ) ∈ (p.primesOver (𝓞 K)).toFinset :=
+      have hmem : P.map g ∈ (p.primesOver (𝓞 K)).toFinset :=
         Set.mem_toFinset.mpr hmap_sig
       exact ⟨hset, by rwa [hset, Finset.mem_singleton] at hmem⟩
     rcases (by omega : (p.primesOver (𝓞 K)).ncard = 1 ∨ (p.primesOver (𝓞 K)).ncard = 2) with
@@ -203,24 +214,23 @@ theorem ideal_mul_map_eq_relNorm_map {k K : Type*} [Field k] [Field K] [NumberFi
     · have he1 : P.ramificationIdx (𝓞 k) = 1 := by rw [hr2] at hid; nlinarith
       have hf1 : P.inertiaDeg (𝓞 k) = 1 := by rw [hr2, he1] at hid; nlinarith
       rw [hrel, hf1, pow_one, hmap', he1, pow_one]
-      have hne_sig : P.map (RingOfIntegers.mapAlgEquiv σ) ≠ P := fun heq ↦ by
+      have hne_sig : P.map g ≠ P := fun heq ↦ by
         have horbit := Algebra.IsInvariant.orbit_eq_primesOver (𝓞 k) (𝓞 K) (K ≃ₐ[k] K) p P
         have hfix : ∀ τ : K ≃ₐ[k] K, τ • P = P := fun τ ↦ by
           rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq k K hσ τ with rfl | hτ
           · exact one_smul _ P
           · rw [hτ, Ideal.pointwise_smul_def]
-            have hring : MulSemiringAction.toRingHom (K ≃ₐ[k] K) (𝓞 K) σ =
-                (RingOfIntegers.mapAlgEquiv σ : 𝓞 K →+* 𝓞 K) := by
+            have hring : MulSemiringAction.toRingHom (K ≃ₐ[k] K) (𝓞 K) σ = g := by
               ext x
+              rw [hg x]
               change (algebraMap (𝓞 K) K) (galRestrict (𝓞 k) k K (𝓞 K) σ x) =
                 (algebraMap (𝓞 K) K) (RingOfIntegers.mapAlgEquiv σ x)
-              simp [galRestrict]; rfl
+              simp [galRestrict]
             rwa [hring]
         have hsub : p.primesOver (𝓞 K) = {P} := by
           rw [← horbit]; ext Q; simp [MulAction.mem_orbit_iff, hfix, eq_comm]
         rw [hsub, Set.ncard_singleton] at hr2; omega
-      have hset : (p.primesOver (𝓞 K)).toFinset =
-          {P, P.map (RingOfIntegers.mapAlgEquiv σ)} := by
+      have hset : (p.primesOver (𝓞 K)).toFinset = {P, P.map g} := by
         symm
         refine Finset.eq_of_subset_of_card_le (fun Q hQ ↦ ?_)
           (by rw [Finset.card_pair hne_sig.symm, hcard_fin, hr2])
@@ -455,9 +465,6 @@ theorem count_extFrac {k K : Type*} [Field k] [Field K] [NumberField k]
   change FractionalIdeal.count K w (FractionalIdeal.extended K _
       (J : FractionalIdeal (𝓞 k)⁰ k)) = _
   rw [FractionalIdeal.count_extended]
-  have : w.asIdeal.LiesOver (w.under (𝓞 k)).asIdeal :=
-    HeightOneSpectrum.liesOver_under (𝓞 k) (𝓞 K) w
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx _ _ (w.under (𝓞 k)).ne_bot]
 
 /-- Every extended fractional ideal from `k` is fixed by `fracGal σ`. -/
 @[simp]
@@ -591,7 +598,6 @@ theorem quadratic_prime_trichotomy {k K : Type*} [Field k] [Field K] [NumberFiel
       change (algebraMap (𝓞 K) K) (galRestrict (𝓞 k) k K (𝓞 K) σ x) =
         (algebraMap (𝓞 K) K) (RingOfIntegers.mapAlgEquiv σ x)
       simp [galRestrict]
-      rfl
   refine ⟨he_cases, hram_iff, ?_, fun _ w' hw' ↦ hsig_orb w' hw'⟩
   intro he2 w' hw'
   have hr1 : (v.asIdeal.primesOver (𝓞 K)).ncard = 1 := by
@@ -647,7 +653,7 @@ theorem frac_hilbert90 {k K : Type*} [Field k] [Field K]
     by_cases hemp : (FractionalIdeal.hasFiniteMulSupport_zpow_count
         (D : FractionalIdeal (𝓞 K)⁰ K) (·.unitOfPrime K)).toFinset = ∅
     · exact ih D (by rw [hemp]; simp) hD
-    obtain ⟨w, hw⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp hemp
     have hw_ne : FractionalIdeal.count K w (D : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 := by
       intro hc
       have hmem := (Set.Finite.mem_toFinset _).mp hw
@@ -801,7 +807,7 @@ theorem extFrac_injective_and_index {k K : Type*} [Field k] [Field K] [NumberFie
   let parityHom :
       fixedFracSubgroup σ →* (Chebotarev.ramifiedPrimes k K → Multiplicative (ZMod 2)) :=
     { toFun := fun A v ↦ Multiplicative.ofAdd
-        (FractionalIdeal.count K (wOver v.1)
+        (FractionalIdeal.count K (wOver v.val)
           ((A : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) : ZMod 2)
       map_one' := by ext v; simp [FractionalIdeal.count_one]
       map_mul' := fun A B ↦ by
@@ -814,39 +820,39 @@ theorem extFrac_injective_and_index {k K : Type*} [Field k] [Field K] [NumberFie
     let e : Chebotarev.ramifiedPrimes k K → ℤ :=
       fun v ↦ if f v = Multiplicative.ofAdd 1 then 1 else 0
     let A₀ : (FractionalIdeal (𝓞 K)⁰ K)ˣ :=
-      ∏ v : Chebotarev.ramifiedPrimes k K, (wOver v.1).unitOfPrime K ^ e v
+      ∏ v : Chebotarev.ramifiedPrimes k K, (wOver v.val).unitOfPrime K ^ e v
     have hA₀_fix : A₀ ∈ fixedFracSubgroup σ := by
       rw [mem_fixedFracSubgroup_iff]
       dsimp only [A₀]
       rw [map_prod]
       refine Finset.prod_congr rfl fun v _ ↦ ?_
       rw [map_zpow, fracGal_unitOfPrime]
-      have htri := quadratic_prime_trichotomy hdeg hσ v.1 (hwOver v.1)
-      have hram2 : (wOver v.1).asIdeal.ramificationIdx (𝓞 k) = 2 := htri.2.1.mp v.2
-      have hfix_w : heightOneMap σ (wOver v.1) = wOver v.1 :=
+      have htri := quadratic_prime_trichotomy hdeg hσ v.val (hwOver v.val)
+      have hram2 : (wOver v.val).asIdeal.ramificationIdx (𝓞 k) = 2 := htri.2.1.mp v.property
+      have hfix_w : heightOneMap σ (wOver v.val) = wOver v.val :=
         htri.2.2.1 hram2 _ (by rw [heightOneMap_under, hwOver])
       rw [hfix_w]
     refine ⟨⟨A₀, hA₀_fix⟩, ?_⟩
     ext u
     have hA₀_coe : (A₀ : FractionalIdeal (𝓞 K)⁰ K) =
         ∏ v : Chebotarev.ramifiedPrimes k K,
-          ((wOver v.1).asIdeal : FractionalIdeal (𝓞 K)⁰ K) ^ e v := by
+          ((wOver v.val).asIdeal : FractionalIdeal (𝓞 K)⁰ K) ^ e v := by
       change (Units.coeHom (FractionalIdeal (𝓞 K)⁰ K)) A₀ = _
       rw [map_prod]
       refine Finset.prod_congr rfl fun v _ ↦ ?_
       simp [HeightOneSpectrum.coe_unitOfPrime]
-    have hcnt : FractionalIdeal.count K (wOver u.1) (A₀ : FractionalIdeal (𝓞 K)⁰ K) = e u := by
+    have hcnt : FractionalIdeal.count K (wOver u.val) (A₀ : FractionalIdeal (𝓞 K)⁰ K) = e u := by
       rw [hA₀_coe, FractionalIdeal.count_prod]
       · rw [Finset.sum_eq_single u]
         · simp [FractionalIdeal.count_zpow, FractionalIdeal.count_self]
         · intro v _ hvu
-          have hne : wOver v.1 ≠ wOver u.1 := fun h ↦ hvu (Subtype.ext (hwOver_inj h))
+          have hne : wOver v.val ≠ wOver u.val := fun h ↦ hvu (Subtype.ext (hwOver_inj h))
           rw [FractionalIdeal.count_zpow, FractionalIdeal.count_maximal_coprime]
           · ring
           · exact hne
         · simp
       · intro v _
-        exact zpow_ne_zero _ (FractionalIdeal.coeIdeal_ne_zero.mpr (wOver v.1).ne_bot)
+        exact zpow_ne_zero _ (FractionalIdeal.coeIdeal_ne_zero.mpr (wOver v.val).ne_bot)
     dsimp only [parityHom, MonoidHom.coe_mk, OneHom.coe_mk]
     rw [hcnt]
     dsimp only [e]
@@ -930,8 +936,8 @@ theorem extFrac_injective_and_index {k K : Type*} [Field k] [Field K] [NumberFie
           rw [hw_ram, Nat.cast_one, one_mul]
           rcases htri.2.2.2 hwOver_ram w rfl with hw_eq | hw_eq
           · rw [hw_eq]
-          · rw [hw_eq, ← count_fracGal hdeg σ A.1 (wOver v),
-              (mem_fixedFracSubgroup_iff σ A.1).mp A.2]
+          · rw [hw_eq, ← count_fracGal hdeg σ A.val (wOver v),
+              (mem_fixedFracSubgroup_iff σ A.val).mp A.property]
       · have hcntJ : FractionalIdeal.count k v (J : FractionalIdeal (𝓞 k)⁰ k) = 0 := by
           rw [hJ_coe, FractionalIdeal.count_prod]
           · refine Finset.sum_eq_zero fun u hu ↦ ?_
@@ -955,10 +961,10 @@ theorem extFrac_injective_and_index {k K : Type*} [Field k] [Field K] [NumberFie
         rw [hcntJ, mul_zero, hcntA]
     · rintro ⟨J, hJ⟩
       ext v
-      have htri := quadratic_prime_trichotomy hdeg hσ v.1 (hwOver v.1)
-      have hram2 : (wOver v.1).asIdeal.ramificationIdx (𝓞 k) = 2 := htri.2.1.mp v.2
+      have htri := quadratic_prime_trichotomy hdeg hσ v.val (hwOver v.val)
+      have hram2 : (wOver v.val).asIdeal.ramificationIdx (𝓞 k) = 2 := htri.2.1.mp v.property
       dsimp only [parityHom, MonoidHom.coe_mk, OneHom.coe_mk]
-      change (FractionalIdeal.count K (wOver v.1)
+      change (FractionalIdeal.count K (wOver v.val)
         ((A : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) : ZMod 2) = 0
       rw [← hJ, count_extFrac, hram2, Int.cast_mul, Int.cast_natCast, ZMod.natCast_self, zero_mul]
   have hcard_eq :

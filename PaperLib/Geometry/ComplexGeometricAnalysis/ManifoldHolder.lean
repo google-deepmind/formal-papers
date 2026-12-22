@@ -79,7 +79,7 @@ def manifoldCkHolderSubmodule (k : ℕ) (A : ManifoldAtlas I M) (α : ℝ≥0) :
     rw [Pi.zero_apply, CkHolderSpace.coe_zero, Pi.zero_apply, A.loc_eq_partitionChart_mul,
       A.reassemble_apply, Finset.sum_eq_zero, mul_zero]
     intro j _
-    by_cases hx : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+    by_cases hx : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
     · rw [A.pushforward_of_mem j _ hx, Pi.zero_apply, CkHolderSpace.coe_zero, Pi.zero_apply]
     · exact A.pushforward_of_notMem j _ hx
   add_mem' := fun {u v} hu hv i y ↦ by
@@ -89,7 +89,7 @@ def manifoldCkHolderSubmodule (k : ℕ) (A : ManifoldAtlas I M) (α : ℝ≥0) :
     congr 1
     rw [A.reassemble_apply, A.reassemble_apply, A.reassemble_apply, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hx : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+    by_cases hx : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
     · rw [A.pushforward_of_mem j _ hx, A.pushforward_of_mem j _ hx, A.pushforward_of_mem j _ hx,
         Pi.add_apply, CkHolderSpace.coe_add, Pi.add_apply]
     · rw [A.pushforward_of_notMem j _ hx, A.pushforward_of_notMem j _ hx,
@@ -97,11 +97,12 @@ def manifoldCkHolderSubmodule (k : ℕ) (A : ManifoldAtlas I M) (α : ℝ≥0) :
   smul_mem' := fun c {v} hv i y ↦ by
     rw [Pi.smul_apply, CkHolderSpace.coe_smul, Pi.smul_apply, smul_eq_mul, hv i y,
       A.loc_eq_partitionChart_mul, A.loc_eq_partitionChart_mul]
-    have hsum : A.reassemble (fun j ↦ ((c • v) j : _ → ℝ)) (chartInv (I := I) (A.center i) y) =
-        c * A.reassemble (fun j ↦ (v j : _ → ℝ)) (chartInv (I := I) (A.center i) y) := by
+    have hsum : A.reassemble (fun j ↦ ((c • v) j : _ → ℝ))
+          (chartInvMap (I := I) (A.center i) y) =
+        c * A.reassemble (fun j ↦ (v j : _ → ℝ)) (chartInvMap (I := I) (A.center i) y) := by
       rw [A.reassemble_apply, A.reassemble_apply, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hx : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+      by_cases hx : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
       · rw [A.pushforward_of_mem j _ hx, A.pushforward_of_mem j _ hx,
           Pi.smul_apply, CkHolderSpace.coe_smul, Pi.smul_apply, smul_eq_mul]
       · rw [A.pushforward_of_notMem j _ hx, A.pushforward_of_notMem j _ hx, mul_zero]
@@ -135,14 +136,14 @@ theorem isClosed_manifoldCkHolderSubmodule (k : ℕ) (A : ManifoldAtlas I M) (α
         A.loc (A.reassemble fun j ↦ (v j : E_d → ℝ)) i y) =
         fun v ↦ A.partitionChart i y *
           ∑ j : Fin A.count,
-            (if chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j then (1 : ℝ) else 0) *
-              ckEvalCLM (A.chartCoord j (chartInv (I := I) (A.center i) y)) (v j) := by
+            (if chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j then (1 : ℝ) else 0) *
+              ckEvalCLM (A.chartCoord j (chartInvMap (I := I) (A.center i) y)) (v j) := by
       funext v
       rw [A.loc_eq_partitionChart_mul, A.reassemble_apply]
       congr 1
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [ckEvalCLM_apply]
-      by_cases hx : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+      by_cases hx : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
       · rw [A.pushforward_of_mem j _ hx]
         simp only [hx, ↓reduceIte, one_mul]
       · rw [A.pushforward_of_notMem j _ hx]
@@ -177,7 +178,7 @@ instance instCompleteSpace : CompleteSpace (ManifoldCkHolder k A α) := by
 /-- The `i`-th chart-localized `C^{k,α}` piece of a global `C^{k,α}` function. -/
 def chart (u : ManifoldCkHolder k A α) (i : Fin A.count) :
     CkHolderSpace k α (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ :=
-  u.1 i
+  u.val i
 
 /-- The underlying global function `M → ℝ`. -/
 def toFun (u : ManifoldCkHolder k A α) : M → ℝ :=
@@ -186,7 +187,7 @@ def toFun (u : ManifoldCkHolder k A α) : M → ℝ :=
 lemma chart_eq_loc (u : ManifoldCkHolder k A α) (i : Fin A.count)
     (y : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :
     u.chart i y = A.loc u.toFun i y :=
-  u.2 i y
+  u.property i y
 
 lemma toFun_injective : Function.Injective (toFun (k := k) (A := A) (α := α)) := by
   intro u v h
@@ -324,11 +325,11 @@ lemma iteratedFDeriv_chart_eq_zero_of_notMem (u : ManifoldCkHolder k A α) (i : 
 
 lemma norm_chart_le (u : ManifoldCkHolder k A α) (i : Fin A.count) :
     ‖u.chart i‖ ≤ ‖u‖ :=
-  norm_le_pi_norm u.1 i
+  norm_le_pi_norm u.val i
 
 lemma norm_le {u : ManifoldCkHolder k A α} {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ i, ‖u.chart i‖ ≤ C) : ‖u‖ ≤ C := by
-  change ‖u.1‖ ≤ C
+  change ‖u.val‖ ≤ C
   exact (pi_norm_le_iff_of_nonneg hC).2 h
 
 lemma norm_apply_le (u : ManifoldCkHolder k A α) (x : M) :
@@ -430,30 +431,31 @@ private theorem locallyContDiffHolderOn_comp_right_contDiffOn_infty {d m : ℕ} 
 theorem locallyContDiffHolderOn_comp_chartInv [IsManifold I ∞ M] [T2Space M]
     (hα1 : α ≤ 1) (u : ManifoldCkHolder k A α) (p : M)
     {Ω : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))} (hΩ : IsOpen Ω)
-    (hmaps : MapsTo (finBasisToEuclidean E).symm Ω (extChartAt I p).target) :
-    TauCeti.PDE.LocallyContDiffHolderOn k α (u ∘ chartInv (I := I) p) Ω := by
+    (hmaps : MapsTo (Module.finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) :
+    TauCeti.PDE.LocallyContDiffHolderOn k α (u ∘ chartInvMap (I := I) p) Ω := by
   let E_d := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
-  have hfun : (u ∘ chartInv (I := I) p) =
-      fun y ↦ ∑ j : Fin A.count, A.pushforward j (u.chart j) (chartInv (I := I) p y) :=
+  have hfun : (u ∘ chartInvMap (I := I) p) =
+      fun y ↦ ∑ j : Fin A.count, A.pushforward j (u.chart j) (chartInvMap (I := I) p y) :=
     funext fun y ↦ by
-      change toFun u (chartInv (I := I) p y) = _
+      change toFun u (chartInvMap (I := I) p y) = _
       rw [toFun, A.reassemble_apply]
   rw [hfun]
   refine TauCeti.PDE.LocallyContDiffHolderOn.sum hΩ fun j _ ↦ ?_
   refine TauCeti.PDE.LocallyContDiffHolderOn.of_locally fun y hy ↦ ?_
-  let T : Set M := chartInv (I := I) (A.center j) '' A.chartSupport j
+  let T : Set M := chartInvMap (I := I) (A.center j) '' A.chartSupport j
   have hT_comp : IsCompact T :=
     (A.isCompact_chartSupport j).image_of_continuousOn
-      (continuousOn_chartInv ((A.mapsTo_chartBall j).mono_left (A.chartSupport_subset_chartBall j)))
+      (continuousOn_chartInvMap (A.center j)
+        ((A.mapsTo_chartBall j).mono_left (A.chartSupport_subset_chartBall j)))
   have hT_closed : IsClosed T := hT_comp.isClosed
-  have hinv_cont : ContinuousOn (chartInv (I := I) p) Ω := continuousOn_chartInv hmaps
-  by_cases hmem : chartInv (I := I) p y ∈ A.chartOpen3 j
-  · let V := Ω ∩ chartInv (I := I) p ⁻¹' A.chartOpen3 j
+  have hinv_cont : ContinuousOn (chartInvMap (I := I) p) Ω := continuousOn_chartInvMap p hmaps
+  by_cases hmem : chartInvMap (I := I) p y ∈ A.chartOpen3 j
+  · let V := Ω ∩ chartInvMap (I := I) p ⁻¹' A.chartOpen3 j
     have hV_open : IsOpen V := hinv_cont.isOpen_inter_preimage hΩ (A.isOpen_chartOpen3 j)
     have hV_sub : V ⊆ Ω := inter_subset_left
-    have hτ : ContDiffOn ℝ ∞ (fun z ↦ A.chartCoord j (chartInv (I := I) p z)) V :=
+    have hτ : ContDiffOn ℝ ∞ (fun z ↦ A.chartCoord j (chartInvMap (I := I) p z)) V :=
       ((A.contMDiffOn_chartCoord j).comp
-        (contMDiffOn_chartInv (hmaps.mono_left hV_sub)) inter_subset_right).contDiffOn
+        (contMDiffOn_chartInvMap p (hmaps.mono_left hV_sub)) inter_subset_right).contDiffOn
     have hu_loc : TauCeti.PDE.LocallyContDiffHolderOn k α (u.chart j : E_d → ℝ) univ :=
       ⟨(u.chart j).contDiff.contDiffOn,
         fun S _ _ ↦ ⟨_, (u.chart j).memHolder_iteratedFDeriv.holderWith.holderOnWith S⟩⟩
@@ -463,27 +465,26 @@ theorem locallyContDiffHolderOn_comp_chartInv [IsManifold I ∞ M] [T2Space M]
     refine hcomp.congr_of_isOpen hV_open fun z hz ↦ ?_
     dsimp only [Function.comp_apply]
     rw [A.pushforward_of_mem j _ hz.2]
-  · have hnotT : chartInv (I := I) p y ∉ T := by
+  · have hnotT : chartInvMap (I := I) p y ∉ T := by
       rintro ⟨w, hw, hweq⟩
       have hw3 : w ∈ A.chartBall3 j :=
         ((A.chartSupport_subset_chartBall j).trans
           ((A.chartBall_subset_chartBall2 j).trans (A.chartBall2_subset_chartBall3 j))) hw
       have hwcl3 : w ∈ A.chartClosedBall3 j := A.chartBall3_subset_chartClosedBall3 j hw3
-      have hopen3 : chartInv (I := I) (A.center j) w ∈ A.chartOpen3 j := by
+      have hopen3 : chartInvMap (I := I) (A.center j) w ∈ A.chartOpen3 j := by
         rw [A.chartOpen3_eq_inter j]
-        refine ⟨by simpa only [extChartAt_source] using
-          chartInv_mem_source (A.mapsTo_chartClosedBall3 j hwcl3), ?_⟩
+        refine ⟨A.chartInv_mem_source_of_mem j hwcl3, ?_⟩
         simpa only [mem_preimage, A.chartCoord_chartInv j hwcl3] using hw3
       exact hmem (hweq ▸ hopen3)
-    let V := Ω ∩ chartInv (I := I) p ⁻¹' Tᶜ
+    let V := Ω ∩ chartInvMap (I := I) p ⁻¹' Tᶜ
     have hV_open : IsOpen V := hinv_cont.isOpen_inter_preimage hΩ hT_closed.isOpen_compl
     refine ⟨V, hV_open, ⟨hy, hnotT⟩, inter_subset_left, ?_⟩
     have hzero : EqOn (fun _ : E_d ↦ (0 : ℝ))
-        (fun z ↦ A.pushforward j (u.chart j) (chartInv (I := I) p z)) V := by
+        (fun z ↦ A.pushforward j (u.chart j) (chartInvMap (I := I) p z)) V := by
       intro z hz
       dsimp only
       symm
-      by_cases hz3 : chartInv (I := I) p z ∈ A.chartOpen3 j
+      by_cases hz3 : chartInvMap (I := I) p z ∈ A.chartOpen3 j
       · rw [A.pushforward_of_mem j _ hz3]
         apply u.chart_eq_zero_of_notMem j
         intro hcs
@@ -496,12 +497,12 @@ theorem locallyContDiffHolderOn_comp_chartInv [IsManifold I ∞ M] [T2Space M]
 ball `A.chartBall i` satisfies explicit `C^{k,α}` bounds. -/
 def ofLocalBounds [IsManifold I ∞ M] (A : ManifoldAtlas I M) (hα1 : α ≤ 1)
     (f : M → ℝ)
-    (hcd : ∀ i, ContDiffOn ℝ k (f ∘ chartInv (I := I) (A.center i)) (A.chartBall i))
+    (hcd : ∀ i, ContDiffOn ℝ k (f ∘ chartInvMap (I := I) (A.center i)) (A.chartBall i))
     (B H : Fin A.count → ℝ≥0)
     (hbd : ∀ i, ∀ j ≤ k, ∀ y ∈ A.chartBall i,
-      ‖iteratedFDeriv ℝ j (f ∘ chartInv (I := I) (A.center i)) y‖ ≤ (B i : ℝ))
+      ‖iteratedFDeriv ℝ j (f ∘ chartInvMap (I := I) (A.center i)) y‖ ≤ (B i : ℝ))
     (hH : ∀ i, HolderOnWith (H i) α
-      (iteratedFDeriv ℝ k (f ∘ chartInv (I := I) (A.center i))) (A.chartBall i)) :
+      (iteratedFDeriv ℝ k (f ∘ chartInvMap (I := I) (A.center i))) (A.chartBall i)) :
     ManifoldCkHolder k A α := by
   let pieces : Fin A.count →
       CkHolderSpace k α (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ℝ := fun i ↦
@@ -539,13 +540,13 @@ every doubled atlas ball `A.chartBall2 i`. -/
 def ofLocal [IsManifold I ∞ M] (A : ManifoldAtlas I M) (hα1 : α ≤ 1)
     (f : M → ℝ)
     (hf : ∀ i, TauCeti.PDE.LocallyContDiffHolderOn k α
-      (f ∘ chartInv (I := I) (A.center i)) (A.chartBall2 i)) :
+      (f ∘ chartInvMap (I := I) (A.center i)) (A.chartBall2 i)) :
     ManifoldCkHolder k A α := by
   have hM : ∀ i, ∃ B : ℝ≥0, ∀ j ≤ k, ∀ y ∈ A.chartBall i,
-      ‖iteratedFDeriv ℝ j (f ∘ chartInv (I := I) (A.center i)) y‖ ≤ (B : ℝ) := fun i ↦ by
+      ‖iteratedFDeriv ℝ j (f ∘ chartInvMap (I := I) (A.center i)) y‖ ≤ (B : ℝ) := fun i ↦ by
     have hsub : ∀ j : Fin (k + 1), ∃ Bj : ℝ≥0, ∀ y ∈ A.chartClosedBall i,
-        ‖iteratedFDeriv ℝ j (f ∘ chartInv (I := I) (A.center i)) y‖ ≤ (Bj : ℝ) := fun j ↦ by
-      have hcont : ContinuousOn (iteratedFDeriv ℝ j (f ∘ chartInv (I := I) (A.center i)))
+        ‖iteratedFDeriv ℝ j (f ∘ chartInvMap (I := I) (A.center i)) y‖ ≤ (Bj : ℝ) := fun j ↦ by
+      have hcont : ContinuousOn (iteratedFDeriv ℝ j (f ∘ chartInvMap (I := I) (A.center i)))
           (A.chartClosedBall i) := by
         have h1 := ((hf i).1.continuousOn_iteratedFDerivWithin
           (by exact_mod_cast j.is_le) (A.isOpen_chartBall2 i).uniqueDiffOn).congr fun z hz ↦
@@ -563,7 +564,7 @@ def ofLocal [IsManifold I ∞ M] (A : ManifoldAtlas I M) (hα1 : α ≤ 1)
     exact (hBj ⟨j, Nat.lt_succ_of_le hj⟩ y (A.chartBall_subset_chartClosedBall i hy)).trans
       (NNReal.coe_le_coe.2 hle)
   have hH : ∀ i, ∃ H : ℝ≥0, HolderOnWith H α
-      (iteratedFDeriv ℝ k (f ∘ chartInv (I := I) (A.center i))) (A.chartBall i) := fun i ↦ by
+      (iteratedFDeriv ℝ k (f ∘ chartInvMap (I := I) (A.center i))) (A.chartBall i) := fun i ↦ by
     obtain ⟨H, hH⟩ := (hf i).2 (A.chartClosedBall i) (A.chartClosedBall_subset_chartBall2 i)
       (A.isCompact_chartClosedBall i)
     exact ⟨H, hH.mono (A.chartBall_subset_chartClosedBall i)⟩
@@ -582,7 +583,8 @@ def ofSmooth [IsManifold I ∞ M] (A : ManifoldAtlas I M) (hα1 : α ≤ 1)
     (f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) : ManifoldCkHolder k A α :=
   ofLocal A hα1 f fun i ↦
     TauCeti.PDE.LocallyContDiffHolderOn.of_contDiffOn_infty k hα1 (A.isOpen_chartBall2 i)
-      ((f.contMDiff.comp_contMDiffOn (contMDiffOn_chartInv (A.mapsTo_chartBall2 i))).contDiffOn)
+      ((f.contMDiff.comp_contMDiffOn
+        (contMDiffOn_chartInvMap (A.center i) (A.mapsTo_chartBall2 i))).contDiffOn)
 
 @[simp]
 theorem ofSmooth_apply [IsManifold I ∞ M] (A : ManifoldAtlas I M) (hα1 : α ≤ 1)
@@ -768,8 +770,8 @@ theorem ManifoldCkHolder.exists_subseq_tendsto_Ck {k : ℕ} {A : ManifoldAtlas I
     exact Module.Finite.of_injective ev hev
   let _ : ∀ m : Fin (k + 1), ProperSpace (Y m) := fun m ↦ FiniteDimensional.proper ℝ (Y m)
   let seqC : ℕ → ∀ p : Idx, C(K p.1, Y p.2) := fun n p ↦
-    ⟨fun y ↦ ((u n).chart p.1).iteratedFDeriv p.2 y.1,
-      (((u n).chart p.1).iteratedFDeriv p.2).continuous.comp continuous_subtype_val⟩
+    ⟨fun y ↦ ((u n).chart p.1).iteratedFDeriv p.2 y.val,
+      (((u n).chart p.1).iteratedFDeriv p.2).continuous.comp continuous_subtypeVal⟩
   have hcomp_p : ∀ p : Idx, IsCompact (closure (range fun n ↦ seqC n p)) := fun p ↦ by
     refine ArzelaAscoli.isCompact_closure_range_of_equicontinuous ?_ fun y ↦ ?_
     · refine equicontinuous_of_holderWith (C := 3 * Bnn) hα fun n ↦ ?_
@@ -780,17 +782,17 @@ theorem ManifoldCkHolder.exists_subseq_tendsto_Ck {k : ℕ} {A : ManifoldAtlas I
       have h3 : HolderWith (3 * Bnn) α (iteratedFDeriv ℝ p.2 ((u n).chart p.1 : E_d → ℝ)) :=
         h1.mono h2
       intro x z
-      have hfx : seqC n p x = iteratedFDeriv ℝ p.2 ((u n).chart p.1 : E_d → ℝ) x.1 :=
-        (((u n).chart p.1).iteratedFDeriv_eq p.2 x.1).symm
-      have hfz : seqC n p z = iteratedFDeriv ℝ p.2 ((u n).chart p.1 : E_d → ℝ) z.1 :=
-        (((u n).chart p.1).iteratedFDeriv_eq p.2 z.1).symm
+      have hfx : seqC n p x = iteratedFDeriv ℝ p.2 ((u n).chart p.1 : E_d → ℝ) x.val :=
+        (((u n).chart p.1).iteratedFDeriv_eq p.2 x.val).symm
+      have hfz : seqC n p z = iteratedFDeriv ℝ p.2 ((u n).chart p.1 : E_d → ℝ) z.val :=
+        (((u n).chart p.1).iteratedFDeriv_eq p.2 z.val).symm
       rw [hfx, hfz]
-      exact h3 x.1 z.1
+      exact h3 x.val z.val
     · refine ⟨closedBall (0 : Y p.2) B, isCompact_closedBall 0 B, fun n ↦ ?_⟩
       rw [mem_closedBall_zero_iff]
-      change ‖((u n).chart p.1).iteratedFDeriv p.2 y.1‖ ≤ B
-      rw [← ((u n).chart p.1).iteratedFDeriv_eq p.2 y.1]
-      exact (((u n).chart p.1).norm_iteratedFDeriv_apply_le p.2.is_le y.1).trans
+      change ‖((u n).chart p.1).iteratedFDeriv p.2 y.val‖ ≤ B
+      rw [← ((u n).chart p.1).iteratedFDeriv_eq p.2 y.val]
+      exact (((u n).chart p.1).norm_iteratedFDeriv_apply_le p.2.is_le y.val).trans
         (((u n).norm_chart_le p.1).trans (hB n))
   let Sprod : Set (∀ p : Idx, C(K p.1, Y p.2)) :=
     Set.univ.pi fun p ↦ closure (range fun n ↦ seqC n p)
@@ -886,7 +888,7 @@ theorem ManifoldCkHolder.exists_subseq_tendsto_Ck {k : ℕ} {A : ManifoldAtlas I
   have hiter_eq : ∀ i (m : Fin (k + 1)) (y : E_d),
       iteratedFDeriv ℝ m (wFun i) y = G i m y := fun i m y ↦ by
     rw [← (hTaylor i).eq_iteratedFDeriv (by exact_mod_cast m.is_le) y]
-    simp [m.2]
+    simp [m.isLt]
   have hiter_k : ∀ i (y : E_d),
       iteratedFDeriv ℝ k (wFun i) y = G i (Fin.last k) y := fun i y ↦ by
     simpa only [Fin.val_last] using hiter_eq i (Fin.last k) y
@@ -948,14 +950,14 @@ theorem ManifoldCkHolder.exists_subseq_tendsto_Ck {k : ℕ} {A : ManifoldAtlas I
       refine tendsto_const_nhds.mul ?_
       simp_rw [A.reassemble_apply]
       refine tendsto_finsetSum _ fun j _ ↦ ?_
-      by_cases hx : chartInv (I := I) (A.center i) y ∈ A.chartOpen3 j
+      by_cases hx : chartInvMap (I := I) (A.center i) y ∈ A.chartOpen3 j
       · simp_rw [A.pushforward_of_mem j _ hx]
         exact hwChart_pt j _
       · simp_rw [A.pushforward_of_notMem j _ hx]
         exact tendsto_const_nhds
     have hEq : (fun n ↦ (u (φ n)).chart i y) =
         (fun n ↦ A.loc (A.reassemble fun j ↦ ((u (φ n)).chart j : E_d → ℝ)) i y) :=
-      funext fun n ↦ (u (φ n)).2 i y
+      funext fun n ↦ (u (φ n)).property i y
     rw [hEq] at hL
     exact tendsto_nhds_unique hL hR
   let w : ManifoldCkHolder k A α := ManifoldCkHolder.mk wChart hw_cons
@@ -1124,8 +1126,8 @@ theorem ManifoldCkHolder.exists_smooth_approx [IsManifold I ∞ M] [T2Space M]
       _ ≤ A.radius j + A.radius j := add_le_add ha' hb_norm.le
       _ = 2 * A.radius j := by ring
   have hg_bd : ∀ j n y, ‖g j n y‖ ≤ ‖f.chart j‖ := fun j n y ↦
-    (ρ j n).norm_normed_convolution_le (M := ‖f.chart j‖₊)
-      (fun z ↦ (f.chart j).norm_apply_le z) y
+    (ρ j n).norm_normed_convolution_le (M := ‖f.chart j‖)
+      (Eventually.of_forall fun z ↦ (f.chart j).norm_apply_le z) y
   have hg_holder : ∀ j n, HolderWith ‖f.chart j‖₊ α (g j n) := fun j n ↦ by
     have hInt : ∫ z : E_d, ‖(ρ j n).normed volume z‖ = 1 := by
       have heq : (fun z : E_d ↦ ‖(ρ j n).normed volume z‖) = (ρ j n).normed volume :=

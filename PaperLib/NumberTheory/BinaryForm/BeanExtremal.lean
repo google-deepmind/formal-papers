@@ -38,6 +38,12 @@ and $\mathrm{GL}_2(\mathbb{R})$ coordinate substitution.
   `Polynomial.beanInvariant_chebyshev_T_three_eq_scaledBeanForm`,
   `Polynomial.beanInvariant_chebyshev_U_three_eq_scaledBeanForm`,
   `Polynomial.not_isComplexScaleGL2REquiv_beanExtremalForm_fermat_cubic`.
+
+## References
+
+* Anton Mosunov, *On the Area of the Fundamental Region of a Binary Form Associated with
+  Algebraic Trigonometric Quantities*, arXiv:2012.13274 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -151,14 +157,14 @@ private lemma two_pow_mul_prod_sin_sub {n : ℕ} (hn : 1 ≤ n) (φ : ℝ) :
   have hlhs : w ^ n - 1 = 2 * Complex.I * Complex.exp (((n : ℝ) * φ : ℝ) * Complex.I) *
       (Real.sin ((n : ℝ) * φ) : ℂ) := by
     rw [show w ^ n = Complex.exp (2 * (((n : ℝ) * φ : ℝ) : ℂ) * Complex.I) by
-        dsimp [w]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring,
+        dsimp [w]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring,
       show (1 : ℂ) = Complex.exp (2 * ((0 : ℝ) : ℂ) * Complex.I) by simp, exp_two_mul_I_sub]; simp
   have hfac : ∀ k : ℕ, w - ζ ^ (k + 1) = (-2 * Complex.I) *
       Complex.exp (((φ + ((k + 1 : ℕ) : ℝ) * Real.pi / n : ℝ) : ℂ) * Complex.I) *
       (Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi / n - φ) : ℂ) := fun k ↦ by
     set v : ℝ := ((k + 1 : ℕ) : ℝ) * Real.pi / n
     rw [show ζ ^ (k + 1) = Complex.exp (2 * (v : ℂ) * Complex.I) by
-        dsimp [ζ, v]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring]
+        dsimp [ζ, v]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring]
     dsimp [w]; rw [exp_two_mul_I_sub, show Real.sin (φ - v) = -Real.sin (v - φ) by
       rw [← Real.sin_neg]; congr 1; ring, Complex.ofReal_neg]; ring
   have hsum_ang : ∑ k ∈ Finset.range n, (φ + ((k + 1 : ℕ) : ℝ) * Real.pi / n) =
@@ -180,7 +186,7 @@ private lemma two_pow_mul_prod_sin_sub {n : ℕ} (hn : 1 ≤ n) (φ : ℝ) :
       simpa only [Complex.ofReal_sum, Complex.ofReal_add, Complex.ofReal_mul,
         Complex.ofReal_natCast, Finset.sum_mul, add_mul, mul_assoc] using
         congrArg (· * Complex.I) (congrArg Complex.ofReal hsum_ang),
-      Complex.exp_add, Complex.exp_nat_mul,
+      Complex.exp_add, Complex.exp_natCast_mul,
       show Complex.exp (((Real.pi / 2 : ℝ) : ℂ) * Complex.I) = Complex.I by
         rw [Complex.exp_ofReal_mul_I, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp]
   have hphase : (-2 * Complex.I) ^ n * Complex.I ^ (n + 1) = 2 * Complex.I * (2 : ℂ) ^ (n - 1) := by
@@ -262,7 +268,7 @@ private lemma prod_sin_pi_div_eq {n : ℕ} (hn : 1 ≤ n) :
       nlinarith [Real.pi_pos]
     rw [show (1 : ℂ) = Complex.exp (2 * ((0 : ℝ) : ℂ) * Complex.I) by simp,
       show ζ ^ (k + 1) = Complex.exp (2 * (v : ℂ) * Complex.I) by
-        dsimp [ζ, v]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring,
+        dsimp [ζ, v]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring,
       exp_two_mul_I_sub, zero_sub, Real.sin_neg, Complex.ofReal_neg, norm_mul, norm_mul,
       Complex.norm_exp_ofReal_mul_I, mul_one, norm_neg, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos hv_pos]; simp
@@ -297,41 +303,42 @@ private lemma mod_eq_ite_of_lt_two_mul {n a : ℕ} (ha : a < 2 * n) :
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
 
 private lemma prod_erase_abs_sin_sub {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
-    ∏ j ∈ Finset.univ.erase i, |Real.sin (((j.1 : ℝ) - (i.1 : ℝ)) * Real.pi / n)| =
+    ∏ j ∈ Finset.univ.erase i, |Real.sin (((j.val : ℝ) - (i.val : ℝ)) * Real.pi / n)| =
       ∏ k ∈ Finset.range (n - 1), Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi / n) := by
   symm; refine Finset.prod_bij
-    (fun k _ ↦ (⟨(i.1 + k + 1) % n, Nat.mod_lt _ (by omega)⟩ : Fin n)) ?_ ?_ ?_ ?_
+    (fun k _ ↦ (⟨(i.val + k + 1) % n, Nat.mod_lt _ (by omega)⟩ : Fin n)) ?_ ?_ ?_ ?_
   · intro k hk; have hkn := Finset.mem_range.mp hk
     refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, Finset.mem_univ _⟩
     have hv := congrArg Fin.val heq
-    simp only [mod_eq_ite_of_lt_two_mul (by omega : i.1 + k + 1 < 2 * n)] at hv
+    simp only [mod_eq_ite_of_lt_two_mul (by omega : i.val + k + 1 < 2 * n)] at hv
     split_ifs at hv <;> omega
   · intro k₁ hk₁ k₂ hk₂ heq
     have h1 := Finset.mem_range.mp hk₁; have h2 := Finset.mem_range.mp hk₂
     have hv := congrArg Fin.val heq
-    simp only [mod_eq_ite_of_lt_two_mul (by omega : i.1 + k₁ + 1 < 2 * n),
-      mod_eq_ite_of_lt_two_mul (by omega : i.1 + k₂ + 1 < 2 * n)] at hv
+    simp only [mod_eq_ite_of_lt_two_mul (by omega : i.val + k₁ + 1 < 2 * n),
+      mod_eq_ite_of_lt_two_mul (by omega : i.val + k₂ + 1 < 2 * n)] at hv
     split_ifs at hv <;> omega
   · intro j hj
-    rcases lt_or_gt_of_ne (fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h) : j.1 ≠ i.1) with h | h
-    · refine ⟨j.1 + n - i.1 - 1, Finset.mem_range.mpr (by omega), Fin.ext ?_⟩
-      change (i.1 + (j.1 + n - i.1 - 1) + 1) % n = j.1
+    have hne : j.val ≠ i.val := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+    rcases lt_or_gt_of_ne hne with h | h
+    · refine ⟨j.val + n - i.val - 1, Finset.mem_range.mpr (by omega), Fin.ext ?_⟩
+      change (i.val + (j.val + n - i.val - 1) + 1) % n = j.val
       rw [mod_eq_ite_of_lt_two_mul (by omega)]; split_ifs <;> omega
-    · refine ⟨j.1 - i.1 - 1, Finset.mem_range.mpr (by omega), Fin.ext ?_⟩
-      change (i.1 + (j.1 - i.1 - 1) + 1) % n = j.1
+    · refine ⟨j.val - i.val - 1, Finset.mem_range.mpr (by omega), Fin.ext ?_⟩
+      change (i.val + (j.val - i.val - 1) + 1) % n = j.val
       rw [mod_eq_ite_of_lt_two_mul (by omega)]; split_ifs <;> omega
   · intro k hk; have hkn : k < n - 1 := Finset.mem_range.mp hk
     have hsin_pos : 0 < Real.sin (((k + 1 : ℕ) : ℝ) * Real.pi / n) :=
       Real.sin_pos_of_pos_of_lt_pi (by positivity) <| by
         rw [div_lt_iff₀ (by positivity)]
         nlinarith [Real.pi_pos, show ((k + 1 : ℕ) : ℝ) < (n : ℝ) by exact_mod_cast (by omega)]
-    rcases lt_or_ge (i.1 + k + 1) n with hlt | hge
+    rcases lt_or_ge (i.val + k + 1) n with hlt | hge
     · simp only [Nat.mod_eq_of_lt hlt]
-      rw [show (((i.1 + k + 1 : ℕ) : ℝ) - (i.1 : ℝ)) = ((k + 1 : ℕ) : ℝ) by push_cast; ring,
+      rw [show (((i.val + k + 1 : ℕ) : ℝ) - (i.val : ℝ)) = ((k + 1 : ℕ) : ℝ) by push_cast; ring,
         abs_of_pos hsin_pos]
-    · simp only [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega : i.1 + k + 1 - n < n)]
+    · simp only [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega : i.val + k + 1 - n < n)]
       have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      rw [show ((((i.1 + k + 1 - n : ℕ) : ℝ) - (i.1 : ℝ)) * Real.pi / n) =
+      rw [show ((((i.val + k + 1 - n : ℕ) : ℝ) - (i.val : ℝ)) * Real.pi / n) =
           (((k + 1 : ℕ) : ℝ) * Real.pi / n) - Real.pi by
             rw [Nat.cast_sub hge]; push_cast; field_simp [hn0]; ring,
         Real.sin_sub_pi, abs_neg, abs_of_pos hsin_pos]
@@ -341,23 +348,23 @@ $D_n(F_n^*) = 2^{-n(n - 1)} n^n$. -/
 theorem binaryFormClassicDiscr_beanExtremalForm {n : ℕ} (hn : 2 ≤ n) :
     binaryFormClassicDiscr n (beanExtremalForm n) =
       (2 : ℝ) ^ (-(n : ℝ) * ((n : ℝ) - 1)) * (n : ℝ) ^ n := by
-  let a : Fin n → ℝ := fun i ↦ Real.sin (((i.1 + 1 : ℕ) : ℝ) * Real.pi / n)
-  let b : Fin n → ℝ := fun i ↦ -Real.cos (((i.1 + 1 : ℕ) : ℝ) * Real.pi / n)
+  let a : Fin n → ℝ := fun i ↦ Real.sin (((i.val + 1 : ℕ) : ℝ) * Real.pi / n)
+  let b : Fin n → ℝ := fun i ↦ -Real.cos (((i.val + 1 : ℕ) : ℝ) * Real.pi / n)
   rw [show beanExtremalForm n = ∏ i : Fin n,
       (MvPolynomial.C (a i) * MvPolynomial.X 0 + MvPolynomial.C (b i) * MvPolynomial.X 1) by
     rw [beanExtremalForm_def, ← Fin.prod_univ_eq_prod_range _ n]
     exact Finset.prod_congr rfl fun _ _ ↦ by simp [a, b, sub_eq_add_neg, neg_mul],
     binaryFormClassicDiscr_prod_linear_eq_prod hn a b]
-  let h : Fin n → Fin n → ℝ := fun i j ↦ |Real.sin (((j.1 : ℝ) - (i.1 : ℝ)) * Real.pi / n)|
+  let h : Fin n → Fin n → ℝ := fun i j ↦ |Real.sin (((j.val : ℝ) - (i.val : ℝ)) * Real.pi / n)|
   have hdet : ∀ i j : Fin n, (a i * b j - a j * b i) ^ 2 = h i j ^ 2 := fun i j ↦ by
-    rw [show a i * b j - a j * b i = Real.sin (((j.1 : ℝ) - (i.1 : ℝ)) * Real.pi / n) by
-      dsimp [a, b]; rw [show (((j.1 : ℝ) - (i.1 : ℝ)) * Real.pi / n) =
-        (((j.1 + 1 : ℕ) : ℝ) * Real.pi / n) - (((i.1 + 1 : ℕ) : ℝ) * Real.pi / n) by
+    rw [show a i * b j - a j * b i = Real.sin (((j.val : ℝ) - (i.val : ℝ)) * Real.pi / n) by
+      dsimp [a, b]; rw [show (((j.val : ℝ) - (i.val : ℝ)) * Real.pi / n) =
+        (((j.val + 1 : ℕ) : ℝ) * Real.pi / n) - (((i.val + 1 : ℕ) : ℝ) * Real.pi / n) by
           push_cast; ring, Real.sin_sub]; ring, sq_abs]
   rw [Finset.prod_congr rfl fun i _ ↦ Finset.prod_congr rfl fun j _ ↦ hdet i j,
     prod_Ioi_sq_eq_prod_erase h fun i j ↦ by
-      dsimp [h]; rw [show (((i.1 : ℝ) - (j.1 : ℝ)) * Real.pi / n) =
-        -(((j.1 : ℝ) - (i.1 : ℝ)) * Real.pi / n) by ring, Real.sin_neg, abs_neg]]
+      dsimp [h]; rw [show (((i.val : ℝ) - (j.val : ℝ)) * Real.pi / n) =
+        -(((j.val : ℝ) - (i.val : ℝ)) * Real.pi / n) by ring, Real.sin_neg, abs_neg]]
   have hrow : ∀ i : Fin n, ∏ j ∈ Finset.univ.erase i, h i j = (n : ℝ) / (2 : ℝ) ^ (n - 1) :=
     fun i ↦ by dsimp [h]; rw [prod_erase_abs_sin_sub hn i, prod_sin_pi_div_eq (by omega)]
   simp only [hrow, Finset.prod_const, Finset.card_univ, Fintype.card_fin, div_pow, ← pow_mul]
@@ -695,22 +702,23 @@ section BeanConjecture
 $\mathrm{GL}_2(\mathbb{R})$ coordinate substitution. -/
 @[expose] def IsComplexScaleGL2REquiv (F G : MvPolynomial (Fin 2) ℂ) : Prop :=
   ∃ (c : ℂ) (M : Matrix (Fin 2) (Fin 2) ℝ),
-    c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • mvPolySubst (M.map Complex.ofReal) F
+    c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • MvPolynomial.linearSubst (M.map Complex.ofReal) F
 
 lemma isComplexScaleGL2REquiv_def (F G : MvPolynomial (Fin 2) ℂ) :
     IsComplexScaleGL2REquiv F G = ∃ (c : ℂ) (M : Matrix (Fin 2) (Fin 2) ℝ),
-      c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • mvPolySubst (M.map Complex.ofReal) F := rfl
+      c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • MvPolynomial.linearSubst (M.map Complex.ofReal) F := rfl
 
 theorem isComplexScaleGL2REquiv_iff (F G : MvPolynomial (Fin 2) ℂ) :
     IsComplexScaleGL2REquiv F G ↔ ∃ (c : ℂ) (M : Matrix (Fin 2) (Fin 2) ℝ),
-      c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • mvPolySubst (M.map Complex.ofReal) F := Iff.rfl
+      c ≠ 0 ∧ M.det ≠ 0 ∧ G = c • MvPolynomial.linearSubst (M.map Complex.ofReal) F := Iff.rfl
 
 /-- `IsComplexScaleGL2REquiv` is reflexive. -/
 @[refl] theorem IsComplexScaleGL2REquiv.refl (F : MvPolynomial (Fin 2) ℂ) :
     IsComplexScaleGL2REquiv F F := by
   refine ⟨1, 1, one_ne_zero, by simp, ?_⟩
   rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ).map Complex.ofReal = 1 by
-    ext i j; fin_cases i <;> fin_cases j <;> simp, mvPolySubst_one, one_smul]
+    ext i j; fin_cases i <;> fin_cases j <;> simp, MvPolynomial.linearSubst_one, AlgHom.id_apply,
+    one_smul]
 
 /-- `IsComplexScaleGL2REquiv` is symmetric. -/
 @[symm] theorem IsComplexScaleGL2REquiv.symm {F G : MvPolynomial (Fin 2) ℂ}
@@ -718,10 +726,11 @@ theorem isComplexScaleGL2REquiv_iff (F G : MvPolynomial (Fin 2) ℂ) :
   obtain ⟨c, M, hc, hM, rfl⟩ := h; have hunit : IsUnit M.det := isUnit_iff_ne_zero.mpr hM
   refine ⟨c⁻¹, M⁻¹, inv_ne_zero hc, ?_, ?_⟩
   · rw [Matrix.det_nonsing_inv, Ring.inverse_of_isUnit hunit]; exact Units.ne_zero _
-  · rw [mvPolySubst_smul, mvPolySubst_mul, show (M.map Complex.ofReal) * (M⁻¹.map Complex.ofReal) =
-        1 by change (Complex.ofRealHom.mapMatrix M) * (Complex.ofRealHom.mapMatrix M⁻¹) = 1
-             rw [← map_mul, Matrix.mul_nonsing_inv M hunit, map_one],
-      mvPolySubst_one, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  · rw [map_smul, ← MvPolynomial.linearSubst_mul_apply,
+      show (M.map Complex.ofReal) * (M⁻¹.map Complex.ofReal) = 1 by
+        change (Complex.ofRealHom.mapMatrix M) * (Complex.ofRealHom.mapMatrix M⁻¹) = 1
+        rw [← map_mul, Matrix.mul_nonsing_inv M hunit, map_one],
+      MvPolynomial.linearSubst_one, AlgHom.id_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
 
 /-- `IsComplexScaleGL2REquiv` is transitive. -/
 @[trans] theorem IsComplexScaleGL2REquiv.trans {F G H : MvPolynomial (Fin 2) ℂ}
@@ -730,7 +739,7 @@ theorem isComplexScaleGL2REquiv_iff (F G : MvPolynomial (Fin 2) ℂ) :
   obtain ⟨c₁, M₁, hc₁, hM₁, rfl⟩ := hFG; obtain ⟨c₂, M₂, hc₂, hM₂, rfl⟩ := hGH
   refine ⟨c₂ * c₁, M₁ * M₂, mul_ne_zero hc₂ hc₁, by rw [Matrix.det_mul]; exact mul_ne_zero hM₁ hM₂,
     ?_⟩
-  rw [mvPolySubst_smul, mvPolySubst_mul,
+  rw [map_smul, ← MvPolynomial.linearSubst_mul_apply,
     show (M₁.map Complex.ofReal) * (M₂.map Complex.ofReal) = (M₁ * M₂).map Complex.ofReal from
       (map_mul Complex.ofRealHom.mapMatrix M₁ M₂).symm, smul_smul]
 
@@ -738,8 +747,7 @@ theorem isComplexScaleGL2REquiv_iff (F G : MvPolynomial (Fin 2) ℂ) :
 theorem IsComplexScaleGL2REquiv.isHomogeneous {d : ℕ} {F G : MvPolynomial (Fin 2) ℂ}
     (hF : F.IsHomogeneous d) (h : IsComplexScaleGL2REquiv F G) : G.IsHomogeneous d := by
   obtain ⟨c, M, _, _, rfl⟩ := h; rw [MvPolynomial.smul_eq_C_mul]
-  simpa using (MvPolynomial.isHomogeneous_C (Fin 2) c).mul
-    (isHomogeneous_mvPolySubst (M.map Complex.ofReal) hF)
+  simpa using (MvPolynomial.isHomogeneous_C (Fin 2) c).mul (hF.linearSubst (M.map Complex.ofReal))
 
 /-- `IsComplexScaleGL2REquiv` preserves nonvanishing of `binaryFormClassicDiscr d` (`2 ≤ d`). -/
 theorem IsComplexScaleGL2REquiv.binaryFormClassicDiscr_ne_zero {d : ℕ} (hd : 2 ≤ d)
@@ -747,7 +755,7 @@ theorem IsComplexScaleGL2REquiv.binaryFormClassicDiscr_ne_zero {d : ℕ} (hd : 2
     (hD : binaryFormClassicDiscr d F ≠ 0) (h : IsComplexScaleGL2REquiv F G) :
     binaryFormClassicDiscr d G ≠ 0 := by
   obtain ⟨c, M, hc, hM, rfl⟩ := h
-  rw [binaryFormClassicDiscr_smul hd, binaryFormClassicDiscr_mvPolySubst hd _ hF,
+  rw [binaryFormClassicDiscr_smul hd, binaryFormClassicDiscr_linearSubst hd _ hF,
     show (M.map Complex.ofReal).det = (M.det : ℂ) from (RingHom.map_det Complex.ofRealHom M).symm]
   exact mul_ne_zero (pow_ne_zero _ hc)
     (mul_ne_zero (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hM)) hD)
@@ -758,7 +766,7 @@ theorem IsComplexScaleGL2REquiv.beanInvariant_eq {n : ℕ} (hn : 2 ≤ n)
     {F G : MvPolynomial (Fin 2) ℂ} (hF : F.IsHomogeneous n)
     (h : IsComplexScaleGL2REquiv F G) : beanInvariant n G = beanInvariant n F := by
   obtain ⟨c, M, hc, hM, rfl⟩ := h
-  rw [beanInvariant_smul hn (isHomogeneous_mvPolySubst _ hF) hc, beanInvariant_mvPolySubst hn hF hM]
+  rw [beanInvariant_smul hn (hF.linearSubst _) hc, beanInvariant_linearSubst hn hF hM]
 
 /-- `beanExtremalForm n` and `scaledBeanForm n` are `IsComplexScaleGL2REquiv` over $\mathbb{C}$. -/
 theorem isComplexScaleGL2REquiv_beanExtremalForm_scaledBeanForm (n : ℕ) :
@@ -766,7 +774,7 @@ theorem isComplexScaleGL2REquiv_beanExtremalForm_scaledBeanForm (n : ℕ) :
       (MvPolynomial.map Complex.ofRealHom (scaledBeanForm n)) := by
   refine ⟨(2 : ℂ) ^ (n - 1 - padicValNat 2 n), 1, pow_ne_zero _ two_ne_zero, by simp, ?_⟩
   rw [map_ofReal_scaledBeanForm, show (1 : Matrix (Fin 2) (Fin 2) ℝ).map Complex.ofReal = 1 by
-    ext i j; fin_cases i <;> fin_cases j <;> simp, mvPolySubst_one]
+    ext i j; fin_cases i <;> fin_cases j <;> simp, MvPolynomial.linearSubst_one, AlgHom.id_apply]
 
 /-- **Bean's Conjecture at degree `n`**: among all homogeneous degree-`n` complex binary forms `F`
 with nonzero classical discriminant, `beanInvariant n F ≤ beanInvariant n F_n^*`, with equality if
@@ -922,8 +930,8 @@ private def mat2 (a b c d : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 private lemma det_mat2 (a b c d : ℝ) : (mat2 a b c d).det = a * d - b * c := by
   rw [Matrix.det_fin_two]; rfl
 
-private lemma mvPolySubst_mat2_cubic_std (a b c d : ℝ) :
-    mvPolySubst ((mat2 a b c d).map Complex.ofReal)
+private lemma linearSubst_mat2_cubic_std (a b c d : ℝ) :
+    MvPolynomial.linearSubst ((mat2 a b c d).map Complex.ofReal)
         ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 1 *
           (MvPolynomial.X 0 - MvPolynomial.X 1)) =
       (MvPolynomial.C (a : ℂ) * MvPolynomial.X 0 + MvPolynomial.C (b : ℂ) * MvPolynomial.X 1) *
@@ -931,7 +939,7 @@ private lemma mvPolySubst_mat2_cubic_std (a b c d : ℝ) :
         ((MvPolynomial.C (a : ℂ) * MvPolynomial.X 0 + MvPolynomial.C (b : ℂ) * MvPolynomial.X 1) -
           (MvPolynomial.C (c : ℂ) * MvPolynomial.X 0 +
             MvPolynomial.C (d : ℂ) * MvPolynomial.X 1)) := by
-  rw [mvPolySubst_def]; simp [mat2, map_mul, map_sub]
+  simp [MvPolynomial.linearSubst_X, Fin.sum_univ_two, mat2, map_mul, map_sub]
 
 private lemma C_sqrt_three_sq :
     (MvPolynomial.C ((√3 : ℝ) : ℂ) : MvPolynomial (Fin 2) ℂ) ^ 2 = 3 := by
@@ -1005,7 +1013,7 @@ theorem isComplexScaleGL2REquiv_cubic_std_beanExtremalForm_three :
   set q8 : MvPolynomial (Fin 2) ℂ := MvPolynomial.C (1 / 8 : ℂ)
   refine ⟨(1 / 8 : ℂ), mat2 √3 1 0 2, by norm_num,
     by rw [det_mat2]; linarith [Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)], ?_⟩
-  rw [beanExtremalForm_three_eq, mvPolySubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul,
+  rw [beanExtremalForm_three_eq, linearSubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul,
     show MvPolynomial.C (1 / 4 : ℂ) = 2 * q8 by
       dsimp [q8]; rw [← map_ofNat MvPolynomial.C 2, ← map_mul]; congr 1; norm_num,
     show MvPolynomial.C (3 / 4 : ℂ) = 6 * q8 by
@@ -1028,7 +1036,7 @@ theorem isComplexScaleGL2REquiv_cubic_std_chebyshev_T_three :
       map_neg, map_one]
   refine ⟨(-1 / 4 : ℂ), mat2 2 √3 4 0, by norm_num,
     by rw [det_mat2]; nlinarith [Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)], ?_⟩
-  rw [homogenize_chebyshev_T_three, mvPolySubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul]
+  rw [homogenize_chebyshev_T_three, linearSubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul]
   change _ = q * _; simp only [Complex.ofReal_ofNat, Complex.ofReal_zero, map_ofNat, map_zero]
   linear_combination (4 * MvPolynomial.X 0 ^ 3 - s3 ^ 2 * MvPolynomial.X 0 *
     MvPolynomial.X 1 ^ 2) * h4q + MvPolynomial.X 0 * MvPolynomial.X 1 ^ 2 * C_sqrt_three_sq
@@ -1046,7 +1054,7 @@ theorem isComplexScaleGL2REquiv_cubic_std_chebyshev_U_three :
   refine ⟨((-√2 : ℝ) : ℂ), mat2 √2 1 (2 * √2) 0,
     Complex.ofReal_ne_zero.mpr (neg_ne_zero.mpr (Real.sqrt_pos.mpr two_pos).ne'),
     by rw [det_mat2]; nlinarith [Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)], ?_⟩
-  rw [homogenize_chebyshev_U_three, mvPolySubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul]
+  rw [homogenize_chebyshev_U_three, linearSubst_mat2_cubic_std, MvPolynomial.smul_eq_C_mul]
   simp only [Complex.ofReal_one, Complex.ofReal_zero, Complex.ofReal_mul, Complex.ofReal_ofNat,
     Complex.ofReal_neg, map_one, map_zero, map_mul, map_ofNat, map_neg]
   linear_combination (-2 * MvPolynomial.X 0 ^ 3 * (s2 ^ 2 + 2) + 2 * MvPolynomial.X 0 *
@@ -1120,10 +1128,12 @@ theorem not_isComplexScaleGL2REquiv_beanExtremalForm_fermat_cubic :
   have hzero_line : ∀ x y : ℝ,
       (MvPolynomial.map Complex.ofRealHom (beanExtremalForm 3)).eval ![↑x, ↑y] = 0 →
         (M 0 0 + M 1 0) * x + (M 0 1 + M 1 1) * y = 0 := fun x y h0 ↦ by
-    rw [heq, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C, eval_mvPolySubst] at h0
+    rw [heq, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C,
+      MvPolynomial.eval_linearSubst] at h0
     set u : ℝ := M 0 0 * x + M 0 1 * y; set v : ℝ := M 1 0 * x + M 1 1 * y
     have hsum_r : u ^ 3 + v ^ 3 = 0 := Complex.ofReal_injective <| by
-      simpa [u, v] using (mul_eq_zero.mp h0).resolve_left hc
+      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two, u, v] using
+        (mul_eq_zero.mp h0).resolve_left hc
     have huv : u + v = 0 := by
       rcases mul_eq_zero.mp (show (u + v) * ((2 * u - v) ^ 2 + 3 * v ^ 2) = 0 by
         linarith [show 4 * (u ^ 3 + v ^ 3) = (u + v) * ((2 * u - v) ^ 2 + 3 * v ^ 2) by ring]) with

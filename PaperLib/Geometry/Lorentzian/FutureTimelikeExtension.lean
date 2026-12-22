@@ -27,6 +27,11 @@ reach time `T > 0` inside an open relatively compact set `B` or exit `B` at some
 
 * `TauCeti.Manifold.exists_unitSpeed_futureTimelike_curve_of_complete`
 * `TauCeti.Manifold.exists_unitSpeed_futureTimelike_curveOn_of_compact`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,8 +107,7 @@ private theorem contMDiffOn_maximalIntegralCurve_of_contMDiff [T2Space X] [I.Bou
   let _ : IsManifold I (n + 1 : ℕ) X := IsManifold.of_le (n := ∞) (by simp)
   have hV₁ : ContMDiff I I.tangent 1 (fun x : X ↦ TotalSpace.mk' E x (V x)) :=
     hV.of_le (by simp)
-  exact (contMDiffOn_succ_of_isMIntegralCurveOn n isOpen_maximalIntegralCurveInterval.uniqueDiffOn
-    (isMIntegralCurveOn_maximalIntegralCurve hV₁)
+  exact (contMDiffOn_succ_of_isMIntegralCurveOn n (isMIntegralCurveOn_maximalIntegralCurve hV₁)
     (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
     fun _ _ ↦ (hV.of_le (by simp)).contMDiffAt).of_le (by exact_mod_cast Nat.le_succ n)
 

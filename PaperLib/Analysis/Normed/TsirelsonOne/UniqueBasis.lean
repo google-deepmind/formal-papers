@@ -185,31 +185,32 @@ theorem gap_l1_bound_one
       ∑ j ∈ J_A, y j ≤ 2 * (D : ℝ) * tNorm (Tsirelson.restrict (Finset.Ico N M) y) := by
     let eqv : Fin J_A.card ≃ J_A := (Fintype.equivFinOfCardEq (by simp)).symm
     let S_r (r : Fin D) : Finset ℕ :=
-      (Finset.univ.filter fun t : Fin J_A.card ↦ t.1 / N = r.1).image fun t ↦ (eqv t).1
+      (Finset.univ.filter fun t : Fin J_A.card ↦ t.val / N = r.val).image fun t ↦ (eqv t).val
     have hJA_sub : J_A ⊆ Finset.univ.biUnion S_r := by
       intro j hj
       let t : Fin J_A.card := eqv.symm ⟨j, hj⟩
-      have hr : t.1 / N < D :=
-        Nat.div_lt_of_lt_mul (lt_of_lt_of_le t.2 (by rw [mul_comm]; exact hJA_card))
-      refine Finset.mem_biUnion.2 ⟨⟨t.1 / N, hr⟩, Finset.mem_univ _, ?_⟩
+      have hr : t.val / N < D :=
+        Nat.div_lt_of_lt_mul (lt_of_lt_of_le t.isLt (by rw [mul_comm]; exact hJA_card))
+      refine Finset.mem_biUnion.2 ⟨⟨t.val / N, hr⟩, Finset.mem_univ _, ?_⟩
       exact Finset.mem_image.2
         ⟨t, Finset.mem_filter.2 ⟨Finset.mem_univ t, rfl⟩, by simp [t]⟩
     have hSr_sub (r : Fin D) : S_r r ⊆ Finset.Ico N M := fun j hj ↦ by
       obtain ⟨t, _, rfl⟩ := Finset.mem_image.1 hj
-      exact (Finset.mem_filter.1 (eqv t).2).1
+      exact (Finset.mem_filter.1 (eqv t).property).1
     have hSr_card (r : Fin D) : (S_r r).card ≤ N := by
-      have h1 : (S_r r).card ≤ (Finset.univ.filter fun t : Fin J_A.card ↦ t.1 / N = r.1).card :=
+      have h1 :
+          (S_r r).card ≤ (Finset.univ.filter fun t : Fin J_A.card ↦ t.val / N = r.val).card :=
         Finset.card_image_le
-      have h2 : (Finset.univ.filter fun t : Fin J_A.card ↦ t.1 / N = r.1).card ≤
+      have h2 : (Finset.univ.filter fun t : Fin J_A.card ↦ t.val / N = r.val).card ≤
           (Finset.range N).card :=
-        Finset.card_le_card_of_injOn (fun t : Fin J_A.card ↦ t.1 % N)
-          (fun t _ ↦ Finset.mem_range.2 (Nat.mod_lt t.1 (by omega)))
+        Finset.card_le_card_of_injOn (fun t : Fin J_A.card ↦ t.val % N)
+          (fun t _ ↦ Finset.mem_range.2 (Nat.mod_lt t.val (by omega)))
           (fun t₁ ht₁ t₂ ht₂ hmod ↦ by
             dsimp only at hmod
-            have hd1 : t₁.1 / N = r.1 := (Finset.mem_filter.1 ht₁).2
-            have hd2 : t₂.1 / N = r.1 := (Finset.mem_filter.1 ht₂).2
+            have hd1 : t₁.val / N = r.val := (Finset.mem_filter.1 ht₁).2
+            have hd2 : t₂.val / N = r.val := (Finset.mem_filter.1 ht₂).2
             ext
-            rw [← Nat.div_add_mod t₁.1 N, ← Nat.div_add_mod t₂.1 N, hd1, hd2, hmod])
+            rw [← Nat.div_add_mod t₁.val N, ← Nat.div_add_mod t₂.val N, hd1, hd2, hmod])
       simpa using h1.trans h2
     have hSr_bound (r : Fin D) :
         ∑ j ∈ S_r r, y j ≤ 2 * tNorm (Tsirelson.restrict (Finset.Ico N M) y) := by
@@ -258,8 +259,8 @@ theorem gap_l1_bound_one
     have hM_ge : M₀ ≤ M := not_lt.1 hsmall
     have hM1 : 1 ≤ M := hN.trans hNM
     have hexF (j : J_B) : ∃ F_j : Finset ℕ, ∀ F : Finset ℕ, F_j ⊆ F →
-        ‖u.proj F (e j.1) - e j.1‖ < 1 / 4 := by
-      have ht := Metric.tendsto_nhds.1 (u.expansion (e j.1)) (1 / 4) (by norm_num)
+        ‖u.proj F (e j.val) - e j.val‖ < 1 / 4 := by
+      have ht := Metric.tendsto_nhds.1 (u.expansion (e j.val)) (1 / 4) (by norm_num)
       obtain ⟨F_j, hFj⟩ := Filter.eventually_atTop.1 ht
       refine ⟨F_j, fun F hF ↦ ?_⟩
       simpa [dist_eq_norm, GeneralSchauderBasis.proj_apply] using hFj F hF
@@ -272,27 +273,28 @@ theorem gap_l1_bound_one
         by_contra hlt; push Not at hlt
         exact hnotA0 (Finset.mem_image.2 ⟨π n, Finset.mem_range.2 hlt, by simp⟩)
       exact hgap n hN_le
-    have hre_A1 (j : J_B) : (1 / 4 : ℝ) ≤ RCLike.re ((u.proj A1 (e j.1)) j.1) := by
+    have hre_A1 (j : J_B) : (1 / 4 : ℝ) ≤ RCLike.re ((u.proj A1 (e j.val)) j.val) := by
       have hFsub : F_sub j ⊆ F :=
         (Finset.subset_biUnion_of_mem F_sub (Finset.mem_univ j)).trans Finset.subset_union_right
       have hlt := hF_sub j F hFsub
-      have hsplitF : u.proj F (e j.1) = u.proj A0 (e j.1) + u.proj A1 (e j.1) := by
+      have hsplitF : u.proj F (e j.val) = u.proj A0 (e j.val) + u.proj A1 (e j.val) := by
         simp only [GeneralSchauderBasis.proj_apply]
         have hdisj : Disjoint A0 A1 := Finset.disjoint_sdiff
         have hunion : A0 ∪ A1 = F := Finset.union_sdiff_of_subset Finset.subset_union_left
         rw [← hunion, Finset.sum_union hdisj]
-      have hcoord_eq : (u.proj A1 (e j.1)) j.1 =
-          (1 : 𝕜) - (u.proj A0 (e j.1)) j.1 + (u.proj F (e j.1) - e j.1) j.1 := by
-        have h1 : (e j.1) j.1 = (1 : 𝕜) := by
+      have hcoord_eq : (u.proj A1 (e j.val)) j.val =
+          (1 : 𝕜) - (u.proj A0 (e j.val)) j.val + (u.proj F (e j.val) - e j.val) j.val := by
+        have h1 : (e j.val) j.val = (1 : 𝕜) := by
           simp [e, TsirelsonConvexified.basisVec_apply]
         rw [TsirelsonConvexified.sub_apply, hsplitF, TsirelsonConvexified.add_apply, h1]
         ring
-      have hA0_le : ‖(u.proj A0 (e j.1)) j.1‖ ≤ 1 / 2 := not_lt.1 (Finset.mem_filter.1 j.2).2
-      have hrem_lt : ‖(u.proj F (e j.1) - e j.1) j.1‖ < 1 / 4 :=
-        (TsirelsonConvexified.coord_norm_le_norm _ j.1).trans_lt hlt
-      have h1 : |RCLike.re ((u.proj A0 (e j.1)) j.1)| ≤ 1 / 2 :=
+      have hA0_le : ‖(u.proj A0 (e j.val)) j.val‖ ≤ 1 / 2 :=
+        not_lt.1 (Finset.mem_filter.1 j.property).2
+      have hrem_lt : ‖(u.proj F (e j.val) - e j.val) j.val‖ < 1 / 4 :=
+        (TsirelsonConvexified.coord_norm_le_norm _ j.val).trans_lt hlt
+      have h1 : |RCLike.re ((u.proj A0 (e j.val)) j.val)| ≤ 1 / 2 :=
         (RCLike.abs_re_le_norm _).trans hA0_le
-      have h2 : |RCLike.re ((u.proj F (e j.1) - e j.1) j.1)| < 1 / 4 :=
+      have h2 : |RCLike.re ((u.proj F (e j.val) - e j.val) j.val)| < 1 / 4 :=
         (RCLike.abs_re_le_norm _).trans_lt hrem_lt
       rw [hcoord_eq, map_add, map_sub, RCLike.one_re]
       linarith [(abs_le.1 h1).2, (abs_lt.1 h2).1]
@@ -352,17 +354,17 @@ theorem gap_l1_bound_one
     have hcardA1_pos : (0 : ℝ) < (cardA1 : ℝ) := by
       exact_mod_cast Fintype.card_pos (α := A1 → Bool)
     have havg_f (j : J_B) :
-        (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) * ∑ θ : A1 → Bool, f_θ θ j.1 (w_θ θ j.1) =
-          (u.proj A1 (e j.1)) j.1 := by
+        (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) * ∑ θ : A1 → Bool, f_θ θ j.val (w_θ θ j.val) =
+          (u.proj A1 (e j.val)) j.val := by
       let termA (m₁ n₁ : ℕ) : 𝕜 :=
-        (α m₁)⁻¹ * u m₁ j.1 * u.coord n₁ (e j.1) * u.coord m₁ (P_ge (u n₁))
+        (α m₁)⁻¹ * u m₁ j.val * u.coord n₁ (e j.val) * u.coord m₁ (P_ge (u n₁))
       have hterm (θ : A1 → Bool) :
-          f_θ θ j.1 (w_θ θ j.1) =
+          f_θ θ j.val (w_θ θ j.val) =
             ∑ m₁ ∈ A1, ∑ n₁ ∈ A1, (sgnA θ m₁ * sgnA θ n₁) * termA m₁ n₁ := by
         dsimp only [f_θ, w_θ, termA]
         refine Finset.sum_congr rfl fun m₁ _ ↦ ?_
-        have hPge_sum : P_ge (∑ n₁ ∈ A1, (sgnA θ n₁ * u.coord n₁ (e j.1)) • u n₁) =
-            ∑ n₁ ∈ A1, (sgnA θ n₁ * u.coord n₁ (e j.1)) • P_ge (u n₁) := by
+        have hPge_sum : P_ge (∑ n₁ ∈ A1, (sgnA θ n₁ * u.coord n₁ (e j.val)) • u n₁) =
+            ∑ n₁ ∈ A1, (sgnA θ n₁ * u.coord n₁ (e j.val)) • P_ge (u n₁) := by
           simp only [P_ge, map_sum, map_smul, Finset.sum_sub_distrib, smul_sub]
         rw [hPge_sum, map_sum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun n₁ _ ↦ ?_
@@ -397,11 +399,11 @@ theorem gap_l1_bound_one
           have htwo : (2 : 𝕜) * ∑ θ : A1 → Bool, sgnA θ m₁ * sgnA θ n₁ = 0 := by
             rw [two_mul]; exact add_eq_zero_iff_eq_neg.2 hsum_neg
           exact (mul_eq_zero.1 htwo).resolve_left two_ne_zero
-      calc (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) * ∑ θ : A1 → Bool, f_θ θ j.1 (w_θ θ j.1)
+      calc (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) * ∑ θ : A1 → Bool, f_θ θ j.val (w_θ θ j.val)
           = (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) * ∑ m₁ ∈ A1, ∑ n₁ ∈ A1,
               (∑ θ : A1 → Bool, sgnA θ m₁ * sgnA θ n₁) * termA m₁ n₁ := by
             congr 1
-            calc ∑ θ : A1 → Bool, f_θ θ j.1 (w_θ θ j.1)
+            calc ∑ θ : A1 → Bool, f_θ θ j.val (w_θ θ j.val)
                 = ∑ θ : A1 → Bool, ∑ m₁ ∈ A1, ∑ n₁ ∈ A1,
                     (sgnA θ m₁ * sgnA θ n₁) * termA m₁ n₁ :=
                   Finset.sum_congr rfl fun θ _ ↦ hterm θ
@@ -415,7 +417,7 @@ theorem gap_l1_bound_one
                     (∑ θ : A1 → Bool, sgnA θ m₁ * sgnA θ n₁) * termA m₁ n₁ :=
                   Finset.sum_congr rfl fun m₁ _ ↦ Finset.sum_congr rfl fun n₁ _ ↦
                     (Finset.sum_mul _ _ _).symm
-        _ = ∑ m₁ ∈ A1, u.coord m₁ (e j.1) * u m₁ j.1 := by
+        _ = ∑ m₁ ∈ A1, u.coord m₁ (e j.val) * u m₁ j.val := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun m₁ hm₁ ↦ ?_
             rw [Finset.sum_eq_single m₁]
@@ -424,14 +426,14 @@ theorem gap_l1_bound_one
               have hinv_c : (((cardA1 : ℝ)⁻¹ : ℝ) : 𝕜) = (cardA1 : 𝕜)⁻¹ := by simp
               rw [hinv_c, ← mul_assoc, inv_mul_cancel₀ hne_c, one_mul]
               dsimp only [termA]
-              change (α m₁)⁻¹ * u m₁ j.1 * u.coord m₁ (e j.1) * α m₁ = _
-              rw [show (α m₁)⁻¹ * u m₁ j.1 * u.coord m₁ (e j.1) * α m₁ =
-                  ((α m₁)⁻¹ * α m₁) * (u.coord m₁ (e j.1) * u m₁ j.1) by ring,
+              change (α m₁)⁻¹ * u m₁ j.val * u.coord m₁ (e j.val) * α m₁ = _
+              rw [show (α m₁)⁻¹ * u m₁ j.val * u.coord m₁ (e j.val) * α m₁ =
+                  ((α m₁)⁻¹ * α m₁) * (u.coord m₁ (e j.val) * u m₁ j.val) by ring,
                 inv_mul_cancel₀ (hα_ne m₁ hm₁), one_mul]
             · intro n₁ hn₁ hnm
               rw [hortho m₁ n₁ hm₁ hn₁]; simp [hnm.symm]
             · intro h; exact absurd hm₁ h
-        _ = (u.proj A1 (e j.1)) j.1 := by
+        _ = (u.proj A1 (e j.val)) j.val := by
             simp [GeneralSchauderBasis.proj_apply, TsirelsonConvexified.finset_sum_apply,
               TsirelsonConvexified.smul_apply]
     set S : ℝ := ∑ j ∈ J_B, y j
@@ -443,7 +445,7 @@ theorem gap_l1_bound_one
       have hcomm :
           (cardA1 : ℝ)⁻¹ * ∑ θ : A1 → Bool,
               ∑ j ∈ J_B, y j * RCLike.re (f_θ θ j (w_θ θ j)) =
-            ∑ j : J_B, y j.1 * RCLike.re ((u.proj A1 (e j.1)) j.1) := by
+            ∑ j : J_B, y j.val * RCLike.re ((u.proj A1 (e j.val)) j.val) := by
         rw [Finset.sum_comm, Finset.mul_sum, ← Finset.sum_coe_sort J_B]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [← Finset.mul_sum, ← mul_assoc, mul_comm (cardA1 : ℝ)⁻¹, mul_assoc]
@@ -451,11 +453,11 @@ theorem gap_l1_bound_one
         have hre_eq := congrArg (RCLike.re (K := 𝕜)) (havg_f j)
         rw [RCLike.re_ofReal_mul, map_sum] at hre_eq
         exact hre_eq
-      rw [hcomm, show S = ∑ j : J_B, y j.1 from (Finset.sum_coe_sort J_B y).symm,
+      rw [hcomm, show S = ∑ j : J_B, y j.val from (Finset.sum_coe_sort J_B y).symm,
         Finset.mul_sum]
       refine Finset.sum_le_sum fun j _ ↦ ?_
       rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left (hre_A1 j) (hy j.1)
+      exact mul_le_mul_of_nonneg_left (hre_A1 j) (hy j.val)
     -- Pick a single `θ₀ : A1 → Bool` attaining at least the average.
     have hex_θ : ∃ θ₀ : A1 → Bool,
         (1 / 4 : ℝ) * S ≤ ∑ j ∈ J_B, y j * RCLike.re (f_θ θ₀ j (w_θ θ₀ j)) := by
@@ -513,12 +515,12 @@ theorem gap_l1_bound_one
         _ = 2 ^ (2 * (r_gap + M)) := by rw [← pow_mul, mul_comm]
         _ ≤ 2 ^ (2 ^ M) := Nat.pow_le_pow_right (by norm_num) hexp
     let φ : Fin J_B.card ≃ J_B := (Fintype.equivFinOfCardEq (Fintype.card_coe J_B)).symm
-    let wVec (i : Fin J_B.card) : TsirelsonSpace 𝕜 := w_θ θ₀ (φ i).1
+    let wVec (i : Fin J_B.card) : TsirelsonSpace 𝕜 := w_θ θ₀ (φ i).val
     obtain ⟨Γ, hFΓ, hDΓ, eΓ, Y, heΓ_norm, herr, hl1⟩ :=
       exists_tail_l1_approx hM1 hJB_le_M hL1 hL2 wVec (fun i k hk ↦ hPge_tail _ k hk)
     have hsum_w_le : ∑ i : Fin J_B.card, ‖wVec i‖ ≤ 4 * K * (M : ℝ) := by
       calc ∑ i : Fin J_B.card, ‖wVec i‖
-          ≤ ∑ _i : Fin J_B.card, (4 * K) := Finset.sum_le_sum fun i _ ↦ hw_norm (φ i).1
+          ≤ ∑ _i : Fin J_B.card, (4 * K) := Finset.sum_le_sum fun i _ ↦ hw_norm (φ i).val
         _ = (J_B.card : ℝ) * (4 * K) := by simp
         _ ≤ (M : ℝ) * (4 * K) := mul_le_mul_of_nonneg_right (by exact_mod_cast hJB_le_M)
             (by positivity)
@@ -535,8 +537,8 @@ theorem gap_l1_bound_one
       have hL_eq : (L : ℝ) = (r_gap : ℝ) * (M : ℝ) := by dsimp only [L]; push_cast; rfl
       rw [hL_eq]; exact mul_le_mul_of_nonneg_right hr_ge (Nat.cast_nonneg M)
     have hferr (i : Fin J_B.card) :
-        ‖f_θ θ₀ (φ i).1 (wVec i - ∑ γ : Γ, Y i γ • eΓ γ)‖ ≤ 1 / 8 := by
-      calc ‖f_θ θ₀ (φ i).1 (wVec i - ∑ γ : Γ, Y i γ • eΓ γ)‖
+        ‖f_θ θ₀ (φ i).val (wVec i - ∑ γ : Γ, Y i γ • eΓ γ)‖ ≤ 1 / 8 := by
+      calc ‖f_θ θ₀ (φ i).val (wVec i - ∑ γ : Γ, Y i γ • eΓ γ)‖
           ≤ 8 * K * (8 * K * (M : ℝ) / (L : ℝ)) :=
             (hf_norm _ _).trans (mul_le_mul_of_nonneg_left (herr_le i) (by positivity))
         _ = 64 * K ^ 2 * (M : ℝ) / (L : ℝ) := by ring
@@ -545,12 +547,12 @@ theorem gap_l1_bound_one
             have hC2_ge : 8648 * K = C₂ := rfl
             have hMnn : (0 : ℝ) ≤ (M : ℝ) := Nat.cast_nonneg M
             nlinarith
-    -- Apply Grothendieck's inequality to `Z i γ = (y (φ i).1 : 𝕜) * Y i γ`.
-    let Z : Matrix (Fin J_B.card) Γ 𝕜 := Matrix.of fun i γ ↦ (y (φ i).1 : 𝕜) * Y i γ
+    -- Apply Grothendieck's inequality to `Z i γ = (y (φ i).val : 𝕜) * Y i γ`.
+    let Z : Matrix (Fin J_B.card) Γ 𝕜 := Matrix.of fun i γ ↦ (y (φ i).val : 𝕜) * Y i γ
     let uVec : Fin J_B.card → EuclideanSpace 𝕜 (Fin J_B.card) :=
       fun i ↦ EuclideanSpace.single i (1 : 𝕜)
     let vVec : Γ → EuclideanSpace 𝕜 (Fin J_B.card) := fun γ ↦
-      ((C₂ : 𝕜)⁻¹) • WithLp.toLp 2 (fun i : Fin J_B.card ↦ f_θ θ₀ (φ i).1 (eΓ γ))
+      ((C₂ : 𝕜)⁻¹) • WithLp.toLp 2 (fun i : Fin J_B.card ↦ f_θ θ₀ (φ i).val (eΓ γ))
     have hu_norm (i : Fin J_B.card) : ‖uVec i‖ ≤ 1 := by
       have hsq : ‖uVec i‖ ^ 2 ≤ 1 := by
         rw [PiLp.norm_sq_eq_of_L2, Finset.sum_eq_single i]
@@ -575,9 +577,9 @@ theorem gap_l1_bound_one
           TsirelsonConvexified.smul_apply]
         exact Finset.sum_congr rfl fun n _ ↦ by ring
       have htoLp_le :
-          ‖WithLp.toLp 2 (fun i : Fin J_B.card ↦ f_θ θ₀ (φ i).1 (eΓ γ))‖ ≤ C₂ := by
+          ‖WithLp.toLp 2 (fun i : Fin J_B.card ↦ f_θ θ₀ (φ i).val (eΓ γ))‖ ≤ C₂ := by
         rw [PiLp.norm_eq_of_L2]
-        have hsum_eq : ∑ i : Fin J_B.card, ‖f_θ θ₀ (φ i).1 (eΓ γ)‖ ^ 2 =
+        have hsum_eq : ∑ i : Fin J_B.card, ‖f_θ θ₀ (φ i).val (eΓ γ)‖ ^ 2 =
             ∑ j ∈ J_B, ‖v_γ j‖ ^ 2 := by
           rw [← Finset.sum_coe_sort J_B (fun j ↦ ‖v_γ j‖ ^ 2), ← Equiv.sum_comp φ]
           exact Finset.sum_congr rfl fun i _ ↦ by rw [hvγ_coord]
@@ -595,7 +597,7 @@ theorem gap_l1_bound_one
           60 * (4 * K * tNorm (Tsirelson.restrict (Finset.Ico N M) y) +
             (8 * K * (M : ℝ) / (L : ℝ)) * S) := by
       intro s t hs ht
-      let c_s (i : Fin J_B.card) : 𝕜 := s i * (y (φ i).1 : 𝕜)
+      let c_s (i : Fin J_B.card) : 𝕜 := s i * (y (φ i).val : 𝕜)
       have h1 : ‖∑ i : Fin J_B.card, ∑ γ : Γ, Z i γ * s i * t γ‖ ≤
           ∑ γ : Γ, ‖∑ i : Fin J_B.card, c_s i * Y i γ‖ := by
         rw [Finset.sum_comm]
@@ -615,12 +617,12 @@ theorem gap_l1_bound_one
       have hw_sum_le :
           ‖∑ i : Fin J_B.card, c_s i • wVec i‖ ≤
             4 * K * tNorm (Tsirelson.restrict (Finset.Ico N M) y) := by
-        let x_s : TsirelsonSpace 𝕜 := ∑ i : Fin J_B.card, c_s i • e (φ i).1
+        let x_s : TsirelsonSpace 𝕜 := ∑ i : Fin J_B.card, c_s i • e (φ i).val
         have hEq : ∑ i : Fin J_B.card, c_s i • wVec i =
             P_ge (∑ n ∈ A1, sgnA θ₀ n • u.coord n x_s • u n) := by
           have hPge_lin : ∑ i : Fin J_B.card, c_s i • wVec i =
               P_ge (∑ i : Fin J_B.card, c_s i •
-                ∑ n ∈ A1, (sgnA θ₀ n * u.coord n (e (φ i).1)) • u n) := by
+                ∑ n ∈ A1, (sgnA θ₀ n * u.coord n (e (φ i).val)) • u n) := by
             simp only [wVec, w_θ, P_ge, map_sum, map_smul, Finset.sum_sub_distrib, smul_sub]
           rw [hPge_lin]; congr 1
           simp_rw [Finset.smul_sum, smul_smul]
@@ -645,13 +647,13 @@ theorem gap_l1_bound_one
             rw [Finset.sum_eq_single (φ.symm ⟨k, hk⟩)]
             · simp
             · intro i _ hi
-              have hne : k ≠ (φ i).1 := fun h ↦
+              have hne : k ≠ (φ i).val := fun h ↦
                 hi (by rw [← Equiv.symm_apply_apply φ i]; congr 1; exact Subtype.ext h.symm)
               simp [hne]
             · intro h; exact absurd (Finset.mem_univ _) h
           · simp only [hk, ↓reduceDIte]
             exact Finset.sum_eq_zero fun i _ ↦ by
-              have hne : k ≠ (φ i).1 := fun h ↦ hk (h ▸ (φ i).2)
+              have hne : k ≠ (φ i).val := fun h ↦ hk (h ▸ (φ i).property)
               simp [hne]
         rw [hcoord, restrict_apply]
         by_cases hk : k ∈ J_B
@@ -671,20 +673,20 @@ theorem gap_l1_bound_one
             ∑ i : Fin J_B.card, c_s i • ((∑ γ : Γ, Y i γ • eΓ γ) - wVec i) := by
           rw [← Finset.sum_sub_distrib]
           exact Finset.sum_congr rfl fun i _ ↦ (smul_sub _ _ _).symm
-        have hS_eq : S = ∑ i : Fin J_B.card, y (φ i).1 := by
+        have hS_eq : S = ∑ i : Fin J_B.card, y (φ i).val := by
           dsimp only [S]; rw [← Finset.sum_coe_sort J_B y, ← Equiv.sum_comp φ]
         rw [hsub, hS_eq, Finset.mul_sum]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
         rw [norm_smul, norm_sub_rev]
-        have hcs_norm : ‖c_s i‖ = ‖s i‖ * y (φ i).1 := by
+        have hcs_norm : ‖c_s i‖ = ‖s i‖ * y (φ i).val := by
           dsimp only [c_s]
           rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hy _)]
         rw [hcs_norm]
-        calc ‖s i‖ * y (φ i).1 * ‖wVec i - ∑ γ : Γ, Y i γ • eΓ γ‖
-            ≤ 1 * y (φ i).1 * (8 * K * (M : ℝ) / (L : ℝ)) :=
+        calc ‖s i‖ * y (φ i).val * ‖wVec i - ∑ γ : Γ, Y i γ • eΓ γ‖
+            ≤ 1 * y (φ i).val * (8 * K * (M : ℝ) / (L : ℝ)) :=
               mul_le_mul (mul_le_mul_of_nonneg_right (hs i) (hy _))
                 (herr_le i) (norm_nonneg _) (mul_nonneg zero_le_one (hy _))
-          _ = 8 * K * (M : ℝ) / (L : ℝ) * y (φ i).1 := by ring
+          _ = 8 * K * (M : ℝ) / (L : ℝ) * y (φ i).val := by ring
       have htri :
           ‖∑ i : Fin J_B.card, c_s i • ∑ γ : Γ, Y i γ • eΓ γ‖ ≤
             4 * K * tNorm (Tsirelson.restrict (Finset.Ico N M) y) +
@@ -698,17 +700,17 @@ theorem gap_l1_bound_one
     have hinner_eq :
         ∑ i : Fin J_B.card, ∑ γ : Γ, Z i γ * ⟪uVec i, vVec γ⟫_𝕜 =
           ((C₂ : 𝕜)⁻¹) * ∑ i : Fin J_B.card,
-            (y (φ i).1 : 𝕜) * f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ) := by
+            (y (φ i).val : 𝕜) * f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hlin : f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ) =
-          ∑ γ : Γ, Y i γ * f_θ θ₀ (φ i).1 (eΓ γ) := by
+      have hlin : f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ) =
+          ∑ γ : Γ, Y i γ * f_θ θ₀ (φ i).val (eΓ γ) := by
         simp only [f_θ, map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun γ _ ↦ Finset.sum_congr rfl fun n _ ↦ by ring
       rw [hlin, Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
       have hip :
-          ⟪uVec i, vVec γ⟫_𝕜 = ((C₂ : 𝕜)⁻¹) * f_θ θ₀ (φ i).1 (eΓ γ) := by
+          ⟪uVec i, vVec γ⟫_𝕜 = ((C₂ : 𝕜)⁻¹) * f_θ θ₀ (φ i).val (eΓ γ) := by
         dsimp only [uVec, vVec]
         rw [inner_smul_right, EuclideanSpace.inner_single_left, map_one, one_mul]
       rw [hip]; dsimp only [Z, Matrix.of_apply]; ring
@@ -717,56 +719,56 @@ theorem gap_l1_bound_one
       rw [hinner_eq, norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos hC₂_pos]
       have hsum_re : (1 / 8 : ℝ) * S ≤
           RCLike.re (∑ i : Fin J_B.card,
-            (y (φ i).1 : 𝕜) * f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)) := by
-        have hS_eq : S = ∑ i : Fin J_B.card, y (φ i).1 := by
+            (y (φ i).val : 𝕜) * f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)) := by
+        have hS_eq : S = ∑ i : Fin J_B.card, y (φ i).val := by
           dsimp only [S]; rw [← Finset.sum_coe_sort J_B y, ← Equiv.sum_comp φ]
         have hθ₀_i : (1 / 4 : ℝ) * S ≤
-            ∑ i : Fin J_B.card, y (φ i).1 * RCLike.re (f_θ θ₀ (φ i).1 (wVec i)) := by
+            ∑ i : Fin J_B.card, y (φ i).val * RCLike.re (f_θ θ₀ (φ i).val (wVec i)) := by
           rwa [← Finset.sum_coe_sort J_B
               (fun j ↦ y j * RCLike.re (f_θ θ₀ j (w_θ θ₀ j))),
             ← Equiv.sum_comp φ] at hθ₀
         have hdiff_le :
             ∑ i : Fin J_B.card,
-                y (φ i).1 * (RCLike.re (f_θ θ₀ (φ i).1 (wVec i)) -
-                  RCLike.re (f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ))) ≤
+                y (φ i).val * (RCLike.re (f_θ θ₀ (φ i).val (wVec i)) -
+                  RCLike.re (f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ))) ≤
               (1 / 8 : ℝ) * S := by
           rw [hS_eq, Finset.mul_sum]
           refine Finset.sum_le_sum fun i _ ↦ ?_
           have hlin_sub :
-              f_θ θ₀ (φ i).1 (wVec i) - f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ) =
-                f_θ θ₀ (φ i).1 (wVec i - ∑ γ : Γ, Y i γ • eΓ γ) := by
+              f_θ θ₀ (φ i).val (wVec i) - f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ) =
+                f_θ θ₀ (φ i).val (wVec i - ∑ γ : Γ, Y i γ • eΓ γ) := by
             simp only [f_θ, map_sub, ← Finset.sum_sub_distrib, mul_sub]
-          have hre_sub : RCLike.re (f_θ θ₀ (φ i).1 (wVec i)) -
-              RCLike.re (f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)) ≤ 1 / 8 := by
+          have hre_sub : RCLike.re (f_θ θ₀ (φ i).val (wVec i)) -
+              RCLike.re (f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)) ≤ 1 / 8 := by
             rw [← map_sub, hlin_sub]
             exact (le_abs_self _).trans ((RCLike.abs_re_le_norm _).trans (hferr i))
           rw [mul_comm]
           exact mul_le_mul_of_nonneg_right hre_sub (hy _)
         have hre_sum :
             RCLike.re (∑ i : Fin J_B.card,
-                (y (φ i).1 : 𝕜) * f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)) =
+                (y (φ i).val : 𝕜) * f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)) =
               ∑ i : Fin J_B.card,
-                y (φ i).1 * RCLike.re (f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)) := by
+                y (φ i).val * RCLike.re (f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)) := by
           rw [map_sum]
           exact Finset.sum_congr rfl fun i _ ↦ RCLike.re_ofReal_mul _ _
         rw [hre_sum]
         have hsub_eq :
-            ∑ i : Fin J_B.card, y (φ i).1 * RCLike.re (f_θ θ₀ (φ i).1 (wVec i)) -
+            ∑ i : Fin J_B.card, y (φ i).val * RCLike.re (f_θ θ₀ (φ i).val (wVec i)) -
               ∑ i : Fin J_B.card,
-                y (φ i).1 * RCLike.re (f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)) =
-              ∑ i : Fin J_B.card, y (φ i).1 *
-                (RCLike.re (f_θ θ₀ (φ i).1 (wVec i)) -
-                  RCLike.re (f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ))) := by
+                y (φ i).val * RCLike.re (f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)) =
+              ∑ i : Fin J_B.card, y (φ i).val *
+                (RCLike.re (f_θ θ₀ (φ i).val (wVec i)) -
+                  RCLike.re (f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ))) := by
           rw [← Finset.sum_sub_distrib]
           exact Finset.sum_congr rfl fun i _ ↦ (mul_sub _ _ _).symm
         linarith only [hθ₀_i, hdiff_le, hsub_eq]
       have hsum_norm : (1 / 8 : ℝ) * S ≤
           ‖∑ i : Fin J_B.card,
-            (y (φ i).1 : 𝕜) * f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)‖ :=
+            (y (φ i).val : 𝕜) * f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)‖ :=
         hsum_re.trans ((le_abs_self _).trans (RCLike.abs_re_le_norm _))
       calc (8 * C₂)⁻¹ * S = C₂⁻¹ * ((1 / 8 : ℝ) * S) := by ring
         _ ≤ C₂⁻¹ * ‖∑ i : Fin J_B.card,
-              (y (φ i).1 : 𝕜) * f_θ θ₀ (φ i).1 (∑ γ : Γ, Y i γ • eΓ γ)‖ :=
+              (y (φ i).val : 𝕜) * f_θ θ₀ (φ i).val (∑ γ : Γ, Y i γ • eΓ γ)‖ :=
             mul_le_mul_of_nonneg_left hsum_norm (inv_nonneg.2 hC₂_pos.le)
     have hcomb : S ≤ 30720 * C₂ * K * tNorm (Tsirelson.restrict (Finset.Ico N M) y) +
         (61440 * C₂ * K * (M : ℝ) / (L : ℝ)) * S := by
@@ -1125,48 +1127,48 @@ theorem bclt_one_upper_bound
         _ ≤ ∑ k ∈ Finset.Ico (p r) (p (r + 1)), c k :=
             Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right fun k _ _ ↦ hc_nn k
     have hparity (off : ℕ) :
-        tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + off) j) ≤
+        tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.val + off) j) ≤
           ENNReal.ofReal (108 * C_lump) * tENorm c := by
-      let b (t : Fin T) : ℕ := p (2 * t.1 + off + 2) - 1
-      let q (t : Fin T) : ℕ := p (2 * t.1 + off)
+      let b (t : Fin T) : ℕ := p (2 * t.val + off + 2) - 1
+      let q (t : Fin T) : ℕ := p (2 * t.val + off)
       have hb_mono : StrictMono b := fun t₁ t₂ hlt ↦ by
-        have h1 : p (2 * t₁.1 + off + 2) < p (2 * t₂.1 + off + 2) := hp_mono (by omega)
-        have hpos : 1 ≤ p (2 * t₁.1 + off + 2) := hp0.trans (hp_mono.monotone (Nat.zero_le _))
+        have h1 : p (2 * t₁.val + off + 2) < p (2 * t₂.val + off + 2) := hp_mono (by omega)
+        have hpos : 1 ≤ p (2 * t₁.val + off + 2) := hp0.trans (hp_mono.monotone (Nat.zero_le _))
         dsimp only [b]; omega
       have hq_mono : StrictMono q := fun t₁ t₂ hlt ↦ hp_mono (by omega)
       have hb_pos (t : Fin T) : 1 ≤ b t := by
-        have h1 : p 0 < p (2 * t.1 + off + 2) := hp_mono (by omega)
+        have h1 : p 0 < p (2 * t.val + off + 2) := hp_mono (by omega)
         dsimp only [b]; omega
       have hq_pos : 1 ≤ q 0 := hp0.trans (hp_mono.monotone (Nat.zero_le _))
       have hdom (t : Fin M0) : b t.castSucc ≤ q t.succ := by
-        have hEq : 2 * t.castSucc.1 + off + 2 = 2 * t.succ.1 + off := by
+        have hEq : 2 * t.castSucc.val + off + 2 = 2 * t.succ.val + off := by
           simp only [Fin.val_castSucc, Fin.val_succ]; omega
         dsimp only [b, q]; rw [hEq]; exact Nat.sub_le _ 1
-      have hblk := tENorm_block_sum_le (w := fun t : Fin T ↦ wblk (2 * t.1 + off)) (b := b)
+      have hblk := tENorm_block_sum_le (w := fun t : Fin T ↦ wblk (2 * t.val + off)) (b := b)
         hb_mono hb_pos
         (fun t j hj ↦ (hwblk_supp _ j hj).2)
         (fun {t₁ t₂} hlt j hj ↦ by
           have h1 := (hwblk_supp _ j hj).1
-          have h2 : p (2 * t₁.1 + off + 2) ≤ p (2 * t₂.1 + off) := hp_mono.monotone (by omega)
-          have hpos : 1 ≤ p (2 * t₁.1 + off + 2) := hp0.trans (hp_mono.monotone (Nat.zero_le _))
+          have h2 : p (2 * t₁.val + off + 2) ≤ p (2 * t₂.val + off) := hp_mono.monotone (by omega)
+          have hpos : 1 ≤ p (2 * t₁.val + off + 2) := hp0.trans (hp_mono.monotone (Nat.zero_le _))
           dsimp only [b]; omega)
       let a_blk (t : Fin T) : ℝ :=
-        ∑ k ∈ Finset.Ico (p (2 * t.1 + off)) (p (2 * t.1 + off + 1)), c k
+        ∑ k ∈ Finset.Ico (p (2 * t.val + off)) (p (2 * t.val + off + 1)), c k
       have ha_nn (t : Fin T) : 0 ≤ a_blk t := Finset.sum_nonneg fun k _ ↦ hc_nn k
       have hpull := tENorm_universal_pullback_le (m := M0) (p := b) (q := q)
         hb_mono hq_mono (hb_pos 0) hq_pos hdom ha_nn
       let M_tot : ℕ := 2 * T + off
       have hlump := tENorm_lump_le (M := M_tot) (p := p) hp_mono hp0 (C := C_lump) hc_nn
         fun r ↦ by
-          have h1 := blockSeq1_l1_bound u hCgap_pos hgap_all r.1 hc_nn
-          have hfin := tENorm_restrict_lt_top (Finset.Ico (p r.1) (p (r.1 + 1))) c
+          have h1 := blockSeq1_l1_bound u hCgap_pos hgap_all r.val hc_nn
+          have hfin := tENorm_restrict_lt_top (Finset.Ico (p r.val) (p (r.val + 1))) c
           rw [← ENNReal.ofReal_toReal hfin.ne, ← ENNReal.ofReal_mul hClump_pos.le]
           exact ENNReal.ofReal_le_ofReal h1
       have hmono1 :
-          tENorm (fun j ↦ ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.1 + off)) else 0) ≤
+          tENorm (fun j ↦ ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.val + off)) else 0) ≤
             tENorm (fun j ↦ ∑ t : Fin T, if j = b t then a_blk t else 0) :=
         tENorm_mono fun j ↦ by
-          have hnn1 : 0 ≤ ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.1 + off)) else 0 :=
+          have hnn1 : 0 ≤ ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.val + off)) else 0 :=
             Finset.sum_nonneg fun t _ ↦ by split_ifs <;> [exact tNorm_nonneg _; exact le_rfl]
           have hnn2 : 0 ≤ ∑ t : Fin T, if j = b t then a_blk t else 0 :=
             Finset.sum_nonneg fun t _ ↦ by split_ifs <;> [exact ha_nn t; exact le_rfl]
@@ -1174,31 +1176,31 @@ theorem bclt_one_upper_bound
           exact Finset.sum_le_sum fun t _ ↦ by split_ifs <;> [exact hwblk_norm _; exact le_rfl]
       have hmono2 : tENorm (fun j ↦ ∑ t : Fin T, if j = q t then a_blk t else 0) ≤
           tENorm (fun j ↦ ∑ r : Fin M_tot,
-            if j = p r.1 then ∑ k ∈ Finset.Ico (p r.1) (p (r.1 + 1)), c k else 0) := by
+            if j = p r.val then ∑ k ∈ Finset.Ico (p r.val) (p (r.val + 1)), c k else 0) := by
         refine tENorm_mono fun j ↦ ?_
         have hnn1 : 0 ≤ ∑ t : Fin T, if j = q t then a_blk t else 0 :=
           Finset.sum_nonneg fun t _ ↦ by split_ifs <;> [exact ha_nn t; exact le_rfl]
         have hnn2 : 0 ≤ ∑ r : Fin M_tot,
-            if j = p r.1 then ∑ k ∈ Finset.Ico (p r.1) (p (r.1 + 1)), c k else 0 :=
+            if j = p r.val then ∑ k ∈ Finset.Ico (p r.val) (p (r.val + 1)), c k else 0 :=
           Finset.sum_nonneg fun r _ ↦ by
             split_ifs <;> [exact Finset.sum_nonneg fun k _ ↦ hc_nn k; exact le_rfl]
         rw [abs_of_nonneg hnn1, abs_of_nonneg hnn2]
         let emb : Fin T ↪ Fin M_tot :=
-          ⟨fun t ↦ ⟨2 * t.1 + off, by omega⟩, fun t₁ t₂ h ↦ by
-            have hval : 2 * t₁.1 + off = 2 * t₂.1 + off := congrArg Fin.val h
+          ⟨fun t ↦ ⟨2 * t.val + off, by omega⟩, fun t₁ t₂ h ↦ by
+            have hval : 2 * t₁.val + off = 2 * t₂.val + off := congrArg Fin.val h
             ext; omega⟩
         have hsum_eq : (∑ t : Fin T, if j = q t then a_blk t else 0) =
             ∑ r ∈ Finset.univ.map emb,
-              if j = p r.1 then ∑ k ∈ Finset.Ico (p r.1) (p (r.1 + 1)), c k else 0 := by
+              if j = p r.val then ∑ k ∈ Finset.Ico (p r.val) (p (r.val + 1)), c k else 0 := by
           rw [Finset.sum_map]; rfl
         rw [hsum_eq]
         exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun r _ _ ↦ by
           split_ifs <;> [exact Finset.sum_nonneg fun k _ ↦ hc_nn k; exact le_rfl]
       have hmono3 : tENorm (Tsirelson.restrict (Finset.Ico (p 0) (p M_tot)) c) ≤ tENorm c :=
         tENorm_mono fun k ↦ by simp only [restrict_apply]; split_ifs <;> simp
-      calc tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + off) j)
+      calc tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.val + off) j)
           ≤ 36 * tENorm (fun j ↦
-              ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.1 + off)) else 0) := hblk
+              ∑ t : Fin T, if j = b t then tNorm (wblk (2 * t.val + off)) else 0) := hblk
         _ ≤ 36 * tENorm (fun j ↦ ∑ t : Fin T, if j = b t then a_blk t else 0) :=
             mul_le_mul_right hmono1 _
         _ ≤ 36 * (3 * tENorm (fun j ↦ ∑ t : Fin T, if j = q t then a_blk t else 0)) :=
@@ -1211,7 +1213,7 @@ theorem bclt_one_upper_bound
               show (36 : ℝ≥0∞) * 3 = ENNReal.ofReal 108 by norm_num,
               ← ENNReal.ofReal_mul (by norm_num)]
     have hP4_eq (j : ℕ) :
-        P4 j = (∑ t : Fin T, wblk (2 * t.1 + 0) j) + ∑ t : Fin T, wblk (2 * t.1 + 1) j := by
+        P4 j = (∑ t : Fin T, wblk (2 * t.val + 0) j) + ∑ t : Fin T, wblk (2 * t.val + 1) j := by
       have hbiU : sPos = (Finset.range (2 * T)).biUnion
           (fun r ↦ sPos ∩ Finset.Ico (p r) (p (r + 1))) := by
         ext k; simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_inter, Finset.mem_Ico]
@@ -1261,10 +1263,10 @@ theorem bclt_one_upper_bound
         Fin.sum_univ_eq_sum_range (fun t ↦ wblk (2 * t + 1) j)]
       simp
     calc tENorm P4
-        = tENorm ((fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + 0) j) +
-            fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + 1) j) := by congr 1; exact funext hP4_eq
-      _ ≤ tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + 0) j) +
-            tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.1 + 1) j) := tENorm_add_le _ _
+        = tENorm ((fun j ↦ ∑ t : Fin T, wblk (2 * t.val + 0) j) +
+            fun j ↦ ∑ t : Fin T, wblk (2 * t.val + 1) j) := by congr 1; exact funext hP4_eq
+      _ ≤ tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.val + 0) j) +
+            tENorm (fun j ↦ ∑ t : Fin T, wblk (2 * t.val + 1) j) := tENorm_add_le _ _
       _ ≤ ENNReal.ofReal (108 * C_lump) * tENorm c +
             ENNReal.ofReal (108 * C_lump) * tENorm c := add_le_add (hparity 0) (hparity 1)
       _ = ENNReal.ofReal (216 * C_lump) * tENorm c := by

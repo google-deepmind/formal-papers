@@ -58,6 +58,8 @@ converge in $L^1(\mathbb{R})$ to `MeasureTheory.realSchwarzRearr` under standard
 * Elliott H. Lieb and Michael Loss, *Analysis*, 2nd ed., Graduate Studies in Mathematics **14**,
   American Mathematical Society, Providence, RI, 2001, `doi:10.1090/gsm/014`,
   `ISBN 0-8218-2783-9`.
+* Christos Papadimitriou, *Integral means of solutions of the one-dimensional Poisson equation
+  with Robin boundary conditions*, arXiv:2312.12535 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -672,14 +674,14 @@ private lemma exists_tendsto_lipschitz_support_Icc {R : ℝ} (hR : 0 < R) {K : �
   -- Step 3: Extract a uniformly convergent subsequence on `[-R, R]` via Arzelà–Ascoli.
   have : CompactSpace (Icc (-R) R) := isCompact_iff_compactSpace.1 isCompact_Icc
   let F : ℕ → (Icc (-R) R →ᵇ ℝ) := fun n ↦
-    BoundedContinuousFunction.mkOfCompact ⟨fun x : Icc (-R) R ↦ iteratedPolarizeZero b u n x.1,
-      (LipschitzWith.iteratedPolarizeZero hu_lip b n).continuous.comp continuous_subtype_val⟩
+    BoundedContinuousFunction.mkOfCompact ⟨fun x : Icc (-R) R ↦ iteratedPolarizeZero b u n x.val,
+      (LipschitzWith.iteratedPolarizeZero hu_lip b n).continuous.comp continuous_subtypeVal⟩
   obtain ⟨g₀, _, φ, hφ, hφ_tendsto⟩ :=
     (BoundedContinuousFunction.arzela_ascoli (Icc 0 M) isCompact_Icc (range F)
-      (by rintro _ x ⟨n, rfl⟩; exact ⟨iteratedPolarizeZero_nonneg hu_nn b n x.1, hun_le n x.1⟩)
+      (by rintro _ x ⟨n, rfl⟩; exact ⟨iteratedPolarizeZero_nonneg hu_nn b n x.val, hun_le n x.val⟩)
       ((_root_.LipschitzWith.uniformEquicontinuous _ K fun ⟨_, n, rfl⟩ ↦
         LipschitzWith.of_dist_le_mul fun x y ↦
-          (LipschitzWith.iteratedPolarizeZero hu_lip b n).dist_le_mul x.1 y.1).equicontinuous)
+          (LipschitzWith.iteratedPolarizeZero hu_lip b n).dist_le_mul x.val y.val).equicontinuous)
       ).tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
   let v_lim : ℝ → ℝ := fun x ↦ if hx : x ∈ Icc (-R) R then g₀ ⟨x, hx⟩ else 0
   have hv_pt : ∀ x, Tendsto (fun k ↦ iteratedPolarizeZero b u (φ k) x) atTop (𝓝 (v_lim x)) := by
@@ -937,17 +939,17 @@ private lemma exists_concatenated_blocks (P : ℝ → Prop) (Q : (ℝ → ℝ) �
         atTop (𝓝 0) := by
   classical
   let stepChoice : {h : ℝ → ℝ // Q h} → ℕ → (ℕ × (ℕ → ℝ)) := fun h k ↦
-    Classical.choose (hblock h.2 (1 / ((k : ℝ) + 1)) (by positivity))
+    Classical.choose (hblock h.property (1 / ((k : ℝ) + 1)) (by positivity))
   let seqState : ℕ → {h : ℝ → ℝ // Q h} := Nat.rec ⟨f, hQ0⟩ fun k st ↦
     let lc := stepChoice st k
-    have hs := Classical.choose_spec (hblock st.2 (1 / ((k : ℝ) + 1)) (by positivity))
-    ⟨iteratedPolarizeZero lc.2 st.1 lc.1, hQ_step lc.1 st.2 hs.2.1⟩
+    have hs := Classical.choose_spec (hblock st.property (1 / ((k : ℝ) + 1)) (by positivity))
+    ⟨iteratedPolarizeZero lc.2 st.val lc.1, hQ_step lc.1 st.property hs.2.1⟩
   let L_seq : ℕ → ℕ := fun k ↦ (stepChoice (seqState k) k).1
   let c_seq : ℕ → ℕ → ℝ := fun k ↦ (stepChoice (seqState k) k).2
   have hblock_spec : ∀ k, 1 ≤ L_seq k ∧ (∀ j, P (c_seq k j)) ∧
-      (∫ x, |iteratedPolarizeZero (c_seq k) (seqState k).1 (L_seq k) x -
-        realSchwarzRearr (seqState k).1 x|) < 1 / ((k : ℝ) + 1) := fun k ↦
-    Classical.choose_spec (hblock (seqState k).2 (1 / ((k : ℝ) + 1)) (by positivity))
+      (∫ x, |iteratedPolarizeZero (c_seq k) (seqState k).val (L_seq k) x -
+        realSchwarzRearr (seqState k).val x|) < 1 / ((k : ℝ) + 1) := fun k ↦
+    Classical.choose_spec (hblock (seqState k).property (1 / ((k : ℝ) + 1)) (by positivity))
   let N : ℕ → ℕ := Nat.rec 0 fun k acc ↦ acc + L_seq k
   have hN_succ : ∀ k, N (k + 1) = N k + L_seq k := fun _ ↦ rfl
   have hN_strict : StrictMono N := strictMono_nat_of_lt_succ fun k ↦
@@ -972,12 +974,12 @@ private lemma exists_concatenated_blocks (P : ℝ → Prop) (Q : (ℝ → ℝ) �
       not_le.1 fun hge ↦ (hN_strict.monotone hge).not_gt ((Nat.le_add_right (N k) j).trans_lt hlt)
     omega
   let b : ℕ → ℝ := fun n ↦ c_seq (kOf n) (n - N (kOf n))
-  have hiter_N : ∀ k, iteratedPolarizeZero b f (N k) = (seqState k).1 := fun k ↦ by
+  have hiter_N : ∀ k, iteratedPolarizeZero b f (N k) = (seqState k).val := fun k ↦ by
     induction k with
     | zero => rfl
     | succ k ih =>
       rw [hN_succ, iteratedPolarizeZero_add, ih]
-      exact iteratedPolarizeZero_congr_lt (seqState k).1 fun j hj ↦ by
+      exact iteratedPolarizeZero_congr_lt (seqState k).val fun j hj ↦ by
         dsimp only [b]; rw [hkOf_eq k j hj, Nat.add_sub_cancel_left]
   exact ⟨b, fun n ↦ (hblock_spec (kOf n)).2.1 _, tendsto_zero_of_antitone_of_subseq
     (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) (antitone_l1_dist_realSchwarzRearr b hf_int) <|

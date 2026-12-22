@@ -34,6 +34,12 @@ scale-free sleeping experts algorithm.
 - `ProbabilityTheory.soloSleepingExpertsWeights`,
   `ProbabilityTheory.sleepingExpertsRegret_soloSleepingExperts_le`: scale-free sleeping experts
   algorithm and its $15 M \sqrt{d T}$ regret bound.
+
+## References
+
+* Georgy Noarov, Riccardo Fogliato, Martin Bertran, Aaron Roth, *Stronger Neyman Regret
+  Guarantees for Adaptive Experimental Design*, arXiv:2502.17427 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -1115,7 +1121,7 @@ private lemma soloSleepingExpertsHistory_castSucc (a : ℕ → Fin d → Bool)
 
 private lemma soloSleepingExpertsHistory_eq_weights (a : ℕ → Fin d → Bool)
     (ℓ : ℕ → Fin d → ℝ) (t : ℕ) (k : Fin t) :
-    soloSleepingExpertsHistory a ℓ t k = soloSleepingExpertsWeights a ℓ k.1 := by
+    soloSleepingExpertsHistory a ℓ t k = soloSleepingExpertsWeights a ℓ k.val := by
   induction t with
   | zero => exact Fin.elim0 k
   | succ m ih =>

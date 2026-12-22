@@ -45,6 +45,11 @@ pairwise coprime variables via formal power series and polynomial root-counting.
   `Nat.posDenumerant_two_three_five_ten`, `Nat.posDenumerant_two_three_five_thirteen`:
   Beck–Diaz–Robins exact formula for $p'_{\{a,b,c\}}(t)$ for pairwise coprime $a, b, c \ge 1$
   and $t \ge 1$, together with concrete witnesses.
+
+## References
+
+* Aled Williams, Daiki Haijima, *Considering a Classical Upper Bound on the Frobenius Number*,
+  arXiv:2312.15227 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ private noncomputable def zetaC (c : ℕ) (j : ℕ) : ℂ :=
 
 private lemma zetaC_pow_eq (c : ℕ) (j : ℕ) (n : ℤ) :
     (zetaC c j) ^ n = Complex.exp (2 * Real.pi * Complex.I * ((j : ℂ) * (n : ℂ) / (c : ℂ))) := by
-  rw [zetaC, ← Complex.exp_int_mul]
+  rw [zetaC, ← Complex.exp_intCast_mul]
   congr 1
   ring
 
@@ -272,10 +277,10 @@ private lemma sum_range_zetaC_zpow_eq_ite {c : ℕ} (hc : 0 < c) (E : ℤ) :
   have hcC : (c : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
   let w : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((E : ℂ) / (c : ℂ)))
   have hpt : ∀ j : ℕ, (zetaC c j) ^ E = w ^ j := fun j ↦ by
-    rw [zetaC_pow_eq, ← Complex.exp_nat_mul]
+    rw [zetaC_pow_eq, ← Complex.exp_natCast_mul]
     congr 1; ring
   have hwc : w ^ c = 1 := by
-    rw [← Complex.exp_nat_mul, show (c : ℂ) * (2 * Real.pi * Complex.I * ((E : ℂ) / (c : ℂ))) =
+    rw [← Complex.exp_natCast_mul, show (c : ℂ) * (2 * Real.pi * Complex.I * ((E : ℂ) / (c : ℂ))) =
       (E : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hcC], Complex.exp_eq_one_iff]
     exact ⟨E, by ring⟩
   simp_rw [hpt]
@@ -397,7 +402,7 @@ theorem fourierDedekindSum_eq_sum_rootsOfUnity {ι : Type*} [Fintype ι]
       (Finset.mem_coe.mpr (Finset.mem_range.mpr hj₂c)) hval
   · intro μ hμ
     rw [Finset.mem_erase] at hμ
-    have hmem := (Complex.mem_rootsOfUnity c μ.1).mp μ.2
+    have hmem := (Complex.mem_rootsOfUnity c μ.val).mp μ.property
     obtain ⟨j, hjc, hj_eq⟩ := hmem
     have hj_ne0 : j ≠ 0 := by
       rintro rfl; apply hμ.1; ext

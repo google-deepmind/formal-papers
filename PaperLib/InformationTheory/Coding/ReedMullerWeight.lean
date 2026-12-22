@@ -2,6 +2,7 @@ module
 
 public import PaperLib.InformationTheory.Coding.ReedMullerDistance
 public import PaperLib.LinearAlgebra.Grassmannian.FiniteCard
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -43,10 +44,16 @@ minimum-weight codewords of general linear codes and affine polynomial pullbacks
   `ReedMuller.hammingNorm_evalFuncLinearMap_of_isDgmMinWeightPoly`,
   `ReedMuller.evalFuncLinearMap_ne_zero_of_isDgmMinWeightPoly`.
 * `ReedMuller.exists_smul_eq_of_hammingNorm_eq_hammingMinDist`.
-* `ReedMuller.mapAffinePoly`, `ReedMuller.mapAffinePoly_def`, `ReedMuller.eval_mapAffinePoly`,
-  `ReedMuller.totalDegree_mapAffinePoly_le`, `ReedMuller.isHomogeneous_mapAffinePoly_zero`,
-  `ReedMuller.linearPart_mapAffinePoly`, `ReedMuller.isDgmMinWeightPoly_compAffine`,
+* `ReedMuller.totalDegree_compMvPolynomial_le`,
+  `ReedMuller.isHomogeneous_compMvPolynomial_toAffineMap`,
+  `ReedMuller.linearPart_compMvPolynomial`, `ReedMuller.isDgmMinWeightPoly_compAffine`,
   `ReedMuller.comp_affine_mem_and_hammingNorm`, `ReedMuller.exists_dgm_pullback_affine`.
+
+## References
+
+* Sudhir R. Ghorpade, Rati Ludhani, *On the Minimum Distance, Minimum Weight Codewords, and the
+  Dimension of Projective Reed-Muller Codes*, arXiv:2309.10196 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -121,8 +128,8 @@ theorem linearPart_sum {F ι : Type*} [CommSemiring F] {m : ℕ} (s : Finset ι)
 theorem linearPart_C {F : Type*} [CommSemiring F] {m : ℕ} (c : F) :
     linearPart (MvPolynomial.C c : MvPolynomial (Fin m) F) = 0 := by
   refine LinearMap.ext fun x ↦ (linearPart_apply _ x).trans (Finset.sum_eq_zero fun j _ ↦ ?_)
-  have hne : (0 : Fin m →₀ ℕ) ≠ Finsupp.single j 1 :=
-    Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
+  have hne : Finsupp.single j 1 ≠ (0 : Fin m →₀ ℕ) :=
+    Finsupp.single_ne_zero.mpr one_ne_zero
   rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr fun h ↦ absurd h hne, zero_mul]
 
 @[simp]
@@ -141,8 +148,8 @@ theorem linearPart_X {F : Type*} [CommSemiring F] {m : ℕ} (j : Fin m) :
         if k = j then x j else 0 := fun k ↦ by
     by_cases hkj : k = j
     · subst hkj; simp
-    · have hne : Finsupp.single j 1 ≠ Finsupp.single k 1 := fun h ↦
-        hkj ((Finsupp.single_left_inj one_ne_zero).mp h.symm)
+    · have hne : Finsupp.single k 1 ≠ Finsupp.single j 1 := fun h ↦
+        hkj ((Finsupp.single_left_inj one_ne_zero).mp h)
       rw [MvPolynomial.coeff_X, ite_eq_right_iff.mpr fun h ↦ absurd h hne, zero_mul,
         ite_eq_right_iff.mpr fun h ↦ absurd h hkj]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k]; simp
@@ -157,7 +164,7 @@ private lemma eq_single_of_ne_zero_of_sum_le_one {m : ℕ} {d : Fin m →₀ ℕ
   refine ⟨j, Finsupp.ext fun k ↦ ?_⟩
   by_cases hkj : k = j
   · subst hkj; rw [Finsupp.single_eq_same]; omega
-  · rw [Finsupp.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h.symm hkj]
+  · rw [Finsupp.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hkj]
     by_contra hdk
     have hpair : d j + d k ≤ ∑ i : Fin m, d i :=
       Finset.sum_pair (Ne.symm hkj) (f := d) ▸
@@ -269,7 +276,8 @@ theorem coeff_zero_affinePoly {F : Type*} [CommSemiring F] {m : ℕ}
   suffices ∑ j : Fin m, (MvPolynomial.C (φ (Pi.single j 1)) *
       (MvPolynomial.X j : MvPolynomial (Fin m) F)).coeff 0 = 0 by rw [this, zero_add]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hne : Finsupp.single j 1 ≠ (0 : Fin m →₀ ℕ) := Finsupp.single_ne_zero.mpr one_ne_zero
+  have hne : (0 : Fin m →₀ ℕ) ≠ Finsupp.single j 1 :=
+    Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
   rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
     ite_eq_right_iff.mpr fun h ↦ absurd h hne, mul_zero]
 
@@ -284,8 +292,8 @@ theorem eq_affinePoly_of_totalDegree_le_one {F : Type*} [CommSemiring F] {m : �
   · subst hd0; rw [coeff_zero_affinePoly]
   · by_cases hd1 : (d.sum fun _ e ↦ e) ≤ 1
     · obtain ⟨j₀, rfl⟩ := eq_single_of_ne_zero_of_sum_le_one hd0 hd1
-      have h0_ne : (0 : Fin m →₀ ℕ) ≠ Finsupp.single j₀ 1 :=
-        Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
+      have h0_ne : Finsupp.single j₀ 1 ≠ (0 : Fin m →₀ ℕ) :=
+        Finsupp.single_ne_zero.mpr one_ne_zero
       rw [affinePoly_def, coeff_add_eq, MvPolynomial.coeff_sum, MvPolynomial.coeff_C,
         ite_eq_right_iff.mpr (fun h ↦ absurd h h0_ne), add_zero]
       have hterm : ∀ j : Fin m,
@@ -295,8 +303,8 @@ theorem eq_affinePoly_of_totalDegree_le_one {F : Type*} [CommSemiring F] {m : �
         rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
         by_cases hjj₀ : j = j₀
         · subst hjj₀; simp [linearPart_apply, Pi.single_apply]
-        · have hne_s : Finsupp.single j 1 ≠ Finsupp.single j₀ 1 := fun h ↦
-            hjj₀ ((Finsupp.single_left_inj one_ne_zero).mp h)
+        · have hne_s : Finsupp.single j₀ 1 ≠ Finsupp.single j 1 := fun h ↦
+            hjj₀ ((Finsupp.single_left_inj one_ne_zero).mp h.symm)
           rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne_s,
             ite_eq_right_iff.mpr fun h ↦ absurd h hjj₀, mul_zero]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j]; simp
@@ -352,7 +360,7 @@ theorem linearIndependent_linearPart_iff_cons_one {F ι : Type*} [CommRing F]
     | none =>
       rw [hrewrite, ite_eq_left_iff.mpr (fun h ↦ absurd ho h),
         Finset.sum_eq_zero (fun i hi ↦ by simp [hgi i hi]), add_zero] at hsum
-      simpa [MvPolynomial.coeff_smul, MvPolynomial.coeff_one] using
+      simpa [AddMonoidAlgebra.coeff_smul, MvPolynomial.coeff_one] using
         congrArg (fun p : MvPolynomial (Fin m) F ↦ p.coeff 0) hsum
   · intro hcons s' c hsum' i hi
     let s : Finset (Option ι) := insert none (s'.map ⟨Option.some, Option.some_injective ι⟩)
@@ -610,7 +618,7 @@ private lemma surjective_pi_of_linearIndependent_dual {F : Type*} [Field F] {m r
   let L := LinearMap.pi ψ
   rw [← LinearMap.range_eq_top]
   by_contra hne
-  obtain ⟨v, -, hv⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hne)
+  obtain ⟨v, -, hv⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hne)
   obtain ⟨α, hα_zero, hα_v⟩ :=
     LinearMap.exists_extend_of_notMem (0 : LinearMap.range L →ₗ[F] F) hv (1 : F)
   have hcomb : ∑ i : Fin r, α (Pi.single i 1) • ψ i = 0 := by
@@ -665,8 +673,8 @@ private lemma card_ker_linearMap_eq_pow_finrank (F : Type*) [Field F] [Fintype F
   have hcoe : #(Finset.univ.filter fun x : V ↦ L x = 0) = Nat.card (LinearMap.ker L) := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+      { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+        invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [hcoe, Module.natCard_eq_pow_finrank (K := F), Nat.card_eq_fintype_card]
 
@@ -823,65 +831,48 @@ end SupportUniqueness
 
 section AffinePullback
 
-/-- Pullback algebra homomorphism along an affine-linear map `x ↦ L x + b`. -/
-def mapAffinePoly {F : Type*} [CommRing F] {n m : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) (b : Fin m → F) :
-    MvPolynomial (Fin m) F →ₐ[F] MvPolynomial (Fin n) F :=
-  MvPolynomial.aeval fun j : Fin m ↦ affinePoly ((LinearMap.proj j).comp L) (b j)
-
-/-- Unfolding formula for `ReedMuller.mapAffinePoly`. -/
-theorem mapAffinePoly_def {F : Type*} [CommRing F] {n m : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) (b : Fin m → F) :
-    mapAffinePoly L b =
-      MvPolynomial.aeval fun j : Fin m ↦ affinePoly ((LinearMap.proj j).comp L) (b j) :=
-  (rfl)
-
-/-- Pointwise evaluation of `ReedMuller.mapAffinePoly L b f` equals `MvPolynomial.eval (L x + b) f`.
--/
-@[simp]
-theorem eval_mapAffinePoly {F : Type*} [CommRing F] {n m : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) (b : Fin m → F) (x : Fin n → F)
-    (f : MvPolynomial (Fin m) F) :
-    MvPolynomial.eval x (mapAffinePoly L b f) = MvPolynomial.eval (L x + b) f := by
-  induction f using MvPolynomial.induction_on with
-  | C a => simp [mapAffinePoly]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p j hp => rw [map_mul, map_mul, hp]; simp [mapAffinePoly, Pi.add_apply]
-
-/-- Affine pullback `ReedMuller.mapAffinePoly L b` never increases total degree. -/
-theorem totalDegree_mapAffinePoly_le {F : Type*} [CommRing F] {n m : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) (b : Fin m → F) (f : MvPolynomial (Fin m) F) :
-    (mapAffinePoly L b f).totalDegree ≤ f.totalDegree := by
+/-- Affine pullback `AffineMap.compMvPolynomial g` never increases total degree. -/
+theorem totalDegree_compMvPolynomial_le {F σ τ : Type*} [CommRing F]
+    [Fintype σ] [DecidableEq σ] (g : (σ → F) →ᵃ[F] (τ → F)) (f : MvPolynomial τ F) :
+    (g.compMvPolynomial f).totalDegree ≤ f.totalDegree := by
   classical
   conv_lhs => rw [f.as_sum, map_sum]
   refine totalDegree_finset_sum_le (R := F) f.support _ f.totalDegree fun d hd ↦ ?_
-  rw [mapAffinePoly, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
+  rw [MvPolynomial.monomial_eq, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
+    MvPolynomial.algebraMap_eq, map_finsuppProd]
+  simp_rw [map_pow, AffineMap.compMvPolynomial_X]
   refine (MvPolynomial.totalDegree_mul _ _).trans ?_
   rw [MvPolynomial.totalDegree_C, zero_add, Finsupp.prod]
   refine (totalDegree_finset_prod_le d.support _).trans ?_
-  exact (Finset.sum_le_sum fun j _ ↦ (MvPolynomial.totalDegree_pow _ _).trans
-    (by simpa using Nat.mul_le_mul_left (d j) (totalDegree_affinePoly_le _ _))).trans
+  refine (Finset.sum_le_sum fun j _ ↦ (MvPolynomial.totalDegree_pow _ _).trans ?_).trans
     (MvPolynomial.le_totalDegree hd)
+  simpa using Nat.mul_le_mul_left (d j)
+    (AffineMap.totalDegree_toMvPolynomial_le ((AffineMap.proj j).comp g))
 
-/-- Purely homogeneous linear pullback `ReedMuller.mapAffinePoly L 0` preserves homogeneity of any
-given degree `d`. -/
-theorem isHomogeneous_mapAffinePoly_zero {F : Type*} [CommRing F] {n m d : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) {f : MvPolynomial (Fin m) F}
-    (hf : f.IsHomogeneous d) :
-    (mapAffinePoly L 0 f).IsHomogeneous d := by
+/-- Purely homogeneous linear pullback `L.toAffineMap.compMvPolynomial` preserves homogeneity of
+any given degree `d`. -/
+theorem isHomogeneous_compMvPolynomial_toAffineMap {F σ τ : Type*} [CommRing F]
+    [Fintype σ] [DecidableEq σ] {d : ℕ} (L : (σ → F) →ₗ[F] (τ → F))
+    {f : MvPolynomial τ F} (hf : f.IsHomogeneous d) :
+    (L.toAffineMap.compMvPolynomial f).IsHomogeneous d := by
   classical
   rw [f.as_sum, map_sum]
   refine MvPolynomial.IsHomogeneous.sum f.support _ d fun e he ↦ ?_
-  rw [mapAffinePoly, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
+  rw [MvPolynomial.monomial_eq, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
+    MvPolynomial.algebraMap_eq, map_finsuppProd]
+  simp_rw [map_pow, AffineMap.compMvPolynomial_X]
   have he_deg : (e.sum fun _ r ↦ r) = d := by
     have hdeg := hf (MvPolynomial.mem_support_iff.mp he)
     simpa [Finsupp.degree_eq_weight_one, Finsupp.weight_apply] using hdeg
-  have hprod : (e.prod fun j k ↦ affinePoly ((LinearMap.proj j).comp L) 0 ^ k).IsHomogeneous
+  have hprod : (e.prod fun j k ↦
+      ((AffineMap.proj j).comp L.toAffineMap).toMvPolynomial ^ k).IsHomogeneous
       (∑ j ∈ e.support, 1 * e j) := by
     rw [Finsupp.prod]
     refine MvPolynomial.IsHomogeneous.prod e.support _ _ fun j _ ↦ ?_
-    have haff : (affinePoly ((LinearMap.proj j).comp L) 0).IsHomogeneous 1 := by
-      rw [affinePoly_def, map_zero, add_zero]
+    have haff : ((AffineMap.proj j).comp L.toAffineMap).toMvPolynomial.IsHomogeneous 1 := by
+      rw [AffineMap.toMvPolynomial_eq_sum]
+      simp only [AffineMap.comp_apply, LinearMap.coe_toAffineMap, map_zero,
+        AffineMap.proj_apply, Pi.zero_apply, add_zero]
       exact MvPolynomial.IsHomogeneous.sum Finset.univ _ 1 fun k _ ↦
         MvPolynomial.isHomogeneous_C_mul_X _ k
     exact haff.pow (e j)
@@ -891,68 +882,56 @@ theorem isHomogeneous_mapAffinePoly_zero {F : Type*} [CommRing F] {n m d : ℕ}
   rw [hsum_eq] at hprod
   exact hprod.C_mul (f.coeff e)
 
-/-- The homogeneous linear part of `ReedMuller.mapAffinePoly L b ℓ` is `(linearPart ℓ).comp L`
+/-- The homogeneous linear part of `g.compMvPolynomial ℓ` is `(linearPart ℓ).comp g.linear`
 whenever `ℓ.totalDegree ≤ 1`. -/
-theorem linearPart_mapAffinePoly {F : Type*} [CommRing F] {n m : ℕ}
-    (L : (Fin n → F) →ₗ[F] (Fin m → F)) (b : Fin m → F) {ℓ : MvPolynomial (Fin m) F}
+theorem linearPart_compMvPolynomial {F : Type*} [CommRing F] {n m : ℕ}
+    (g : (Fin n → F) →ᵃ[F] (Fin m → F)) {ℓ : MvPolynomial (Fin m) F}
     (hℓ : ℓ.totalDegree ≤ 1) :
-    linearPart (mapAffinePoly L b ℓ) = (linearPart ℓ).comp L := by
-  have hsub : ℓ = affinePoly (linearPart ℓ) (ℓ.coeff 0) := eq_affinePoly_of_totalDegree_le_one hℓ
-  have hC : ∀ c : F, mapAffinePoly L b (MvPolynomial.C c) = MvPolynomial.C c :=
-    fun c ↦ MvPolynomial.aeval_C _ c
-  conv_lhs =>
-    rw [hsub, affinePoly_def, map_add, map_sum, hC, linearPart_add, linearPart_C, add_zero,
-      linearPart_sum]
-  refine LinearMap.ext fun x ↦ ?_
-  rw [LinearMap.sum_apply, LinearMap.comp_apply]
-  have hx : L x = ∑ j : Fin m, L x j • Pi.single j (1 : F) :=
-    funext fun k ↦ by simp [Pi.single_apply]
-  conv_rhs => rw [hx, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_mul, hC]
-  have hsmul : MvPolynomial.C (linearPart ℓ (Pi.single j 1)) *
-      mapAffinePoly L b (MvPolynomial.X j) =
-      linearPart ℓ (Pi.single j 1) • affinePoly ((LinearMap.proj j).comp L) (b j) := by
-    rw [Algebra.smul_def, MvPolynomial.algebraMap_eq]; simp [mapAffinePoly]
-  rw [hsmul, linearPart_smul, linearPart_affinePoly, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearMap.proj_apply, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
+    linearPart (g.compMvPolynomial ℓ) = (linearPart ℓ).comp g.linear := by
+  obtain ⟨a, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hℓ
+  have hlin : ∀ {k : ℕ} (φ : (Fin k → F) →ᵃ[F] F), linearPart φ.toMvPolynomial = φ.linear :=
+    fun φ ↦ by
+      rw [AffineMap.toMvPolynomial_eq_sum]
+      exact linearPart_affinePoly φ.linear (φ 0)
+  rw [AffineMap.compMvPolynomial_toMvPolynomial, hlin, hlin]
+  rfl
 
 /-- Invertible affine changes of coordinates preserve `ReedMuller.IsDgmMinWeightPoly`. -/
 theorem isDgmMinWeightPoly_compAffine {F : Type*} [Field F] [Fintype F] {m t s : ℕ}
-    (A : (Fin m → F) ≃ₗ[F] (Fin m → F)) (b : Fin m → F) {f : MvPolynomial (Fin m) F}
+    (e : (Fin m → F) ≃ᵃ[F] (Fin m → F)) {f : MvPolynomial (Fin m) F}
     (hf : IsDgmMinWeightPoly F m t s f) :
-    IsDgmMinWeightPoly F m t s (mapAffinePoly A.toLinearMap b f) := by
+    IsDgmMinWeightPoly F m t s (e.toAffineMap.compMvPolynomial f) := by
   rcases hf with ⟨ω₀, ℓ, ℓ_extra, ω, hω₀, hdeg, hinj, hlin, rfl⟩
   let dualEquiv : Module.Dual F (Fin m → F) ≃ₗ[F] Module.Dual F (Fin m → F) :=
-    { toFun := fun φ ↦ φ.comp A.toLinearMap
-      invFun := fun φ ↦ φ.comp A.symm.toLinearMap
+    { toFun := fun φ ↦ φ.comp e.toAffineMap.linear
+      invFun := fun φ ↦ φ.comp e.symm.toAffineMap.linear
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ rfl
       left_inv := fun φ ↦ LinearMap.ext fun x ↦ by simp
       right_inv := fun φ ↦ LinearMap.ext fun x ↦ by simp }
-  refine ⟨ω₀, fun i ↦ mapAffinePoly A.toLinearMap b (ℓ i),
-    mapAffinePoly A.toLinearMap b ℓ_extra, ω, hω₀,
-    fun i ↦ (totalDegree_mapAffinePoly_le A.toLinearMap b (ℓ i)).trans (hdeg i), hinj, ?_, ?_⟩
+  refine ⟨ω₀, fun i ↦ e.toAffineMap.compMvPolynomial (ℓ i),
+    e.toAffineMap.compMvPolynomial ℓ_extra, ω, hω₀,
+    fun i ↦ (totalDegree_compMvPolynomial_le e.toAffineMap (ℓ i)).trans (hdeg i), hinj, ?_, ?_⟩
   · by_cases hs : s = 0
     · subst hs
       simp only [↓reduceIte] at hlin ⊢
-      have hfn : (fun i ↦ linearPart (mapAffinePoly A.toLinearMap b (ℓ i))) =
+      have hfn : (fun i ↦ linearPart (e.toAffineMap.compMvPolynomial (ℓ i))) =
           dualEquiv ∘ fun i ↦ linearPart (ℓ i) :=
-        funext fun i ↦ linearPart_mapAffinePoly A.toLinearMap b (hdeg i)
+        funext fun i ↦ linearPart_compMvPolynomial e.toAffineMap (hdeg i)
       rw [hfn]
       exact hlin.map' dualEquiv.toLinearMap (LinearEquiv.ker dualEquiv)
     · simp only [hs, ↓reduceIte] at hlin ⊢
-      refine ⟨(totalDegree_mapAffinePoly_le A.toLinearMap b ℓ_extra).trans hlin.1, ?_⟩
-      have hfn : Fin.snoc (fun i ↦ linearPart (mapAffinePoly A.toLinearMap b (ℓ i)))
-            (linearPart (mapAffinePoly A.toLinearMap b ℓ_extra)) =
+      refine ⟨(totalDegree_compMvPolynomial_le e.toAffineMap ℓ_extra).trans hlin.1, ?_⟩
+      have hfn : Fin.snoc (fun i ↦ linearPart (e.toAffineMap.compMvPolynomial (ℓ i)))
+            (linearPart (e.toAffineMap.compMvPolynomial ℓ_extra)) =
           dualEquiv ∘ Fin.snoc (fun i ↦ linearPart (ℓ i)) (linearPart ℓ_extra) := by
         ext k
         refine Fin.lastCases ?_ (fun i ↦ ?_) k
-        · simp [dualEquiv, linearPart_mapAffinePoly A.toLinearMap b hlin.1]
-        · simp [dualEquiv, linearPart_mapAffinePoly A.toLinearMap b (hdeg i)]
+        · simp [dualEquiv, linearPart_compMvPolynomial e.toAffineMap hlin.1]
+        · simp [dualEquiv, linearPart_compMvPolynomial e.toAffineMap (hdeg i)]
       rw [hfn]
       exact hlin.2.map' dualEquiv.toLinearMap (LinearEquiv.ker dualEquiv)
-  · simp [dgmPoly_def, mapAffinePoly]
+  · simp [dgmPoly_def]
 
 /-- Affine coordinate changes preserve membership in `TauCeti.reedMullerCode` and Hamming weight. -/
 theorem comp_affine_mem_and_hammingNorm {F : Type*} [Field F] [Fintype F] [DecidableEq F]
@@ -960,16 +939,19 @@ theorem comp_affine_mem_and_hammingNorm {F : Type*} [Field F] [Fintype F] [Decid
     (hc : c ∈ reedMullerCode F (ν : ℤ) m) :
     (fun x ↦ c (A x + b)) ∈ reedMullerCode F (ν : ℤ) m ∧
       hammingNorm (fun x ↦ c (A x + b)) = hammingNorm c := by
-  let f₀ := ((reducedMvPolyEvalEquiv F m).symm c).1
+  let f₀ := ((reducedMvPolyEvalEquiv F m).symm c).val
   have hf₀_deg : f₀.totalDegree ≤ ν := mem_reedMullerCode_iff_totalDegree_le.mp hc
-  have heval : evalFuncLinearMap F m (mapAffinePoly A.toLinearMap b f₀) =
+  let eAff : (Fin m → F) ≃ᵃ[F] (Fin m → F) :=
+    A.toAffineEquiv.trans (AffineEquiv.constVAdd F (Fin m → F) b)
+  have heAff : ∀ x : Fin m → F, eAff x = A x + b := fun x ↦ by
+    simp [eAff, add_comm]
+  have heval : evalFuncLinearMap F m (eAff.toAffineMap.compMvPolynomial f₀) =
       fun x ↦ c (A x + b) := by
     ext x
-    rw [evalFuncLinearMap_apply, eval_mapAffinePoly, ← evalFuncLinearMap_apply,
-      evalFuncLinearMap_reducedMvPolyEvalEquiv_symm]
-    rfl
+    rw [evalFuncLinearMap_apply, AffineMap.eval_compMvPolynomial, AffineEquiv.coe_toAffineMap,
+      heAff, ← evalFuncLinearMap_apply, evalFuncLinearMap_reducedMvPolyEvalEquiv_symm]
   refine ⟨heval ▸ eval_mem_reedMullerCode_of_totalDegree_le F
-    ((totalDegree_mapAffinePoly_le A.toLinearMap b f₀).trans hf₀_deg), ?_⟩
+    ((totalDegree_compMvPolynomial_le eAff.toAffineMap f₀).trans hf₀_deg), ?_⟩
   let e : (Fin m → F) ≃ (Fin m → F) := A.toEquiv.trans (Equiv.addRight b)
   exact Finset.card_bij (fun x _ ↦ e x)
     (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩)
@@ -984,15 +966,17 @@ theorem exists_dgm_pullback_affine {F : Type*} [Field F] [Fintype F] {m t s : �
     {g : MvPolynomial (Fin m) F} (hg : IsDgmMinWeightPoly F m t s g)
     (heval : evalFuncLinearMap F m g = fun x ↦ c (A x + b)) :
     ∃ f : MvPolynomial (Fin m) F, IsDgmMinWeightPoly F m t s f ∧ evalFuncLinearMap F m f = c := by
-  refine ⟨mapAffinePoly A.symm.toLinearMap (-A.symm b) g,
-    isDgmMinWeightPoly_compAffine A.symm (-A.symm b) hg, ?_⟩
+  let eAff : (Fin m → F) ≃ᵃ[F] (Fin m → F) :=
+    A.toAffineEquiv.trans (AffineEquiv.constVAdd F (Fin m → F) b)
+  have heAff : ∀ y : Fin m → F, eAff y = A y + b := fun y ↦ by
+    simp [eAff, add_comm]
+  refine ⟨eAff.symm.toAffineMap.compMvPolynomial g,
+    isDgmMinWeightPoly_compAffine eAff.symm hg, ?_⟩
   ext x
-  have hx := congrFun heval (A.symm x + -A.symm b)
+  have hx := congrFun heval (eAff.symm x)
   rw [evalFuncLinearMap_apply] at hx ⊢
-  rw [eval_mapAffinePoly]
-  simp only [LinearEquiv.coe_coe] at hx ⊢
-  rw [hx]
-  simp [map_add, map_neg]
+  rw [AffineMap.eval_compMvPolynomial, AffineEquiv.coe_toAffineMap, hx, ← heAff,
+    eAff.apply_symm_apply]
 
 end AffinePullback
 

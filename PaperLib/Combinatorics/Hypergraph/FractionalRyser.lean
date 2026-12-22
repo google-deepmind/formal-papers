@@ -29,6 +29,11 @@ sharpness witness (`Hypergraph.truncatedFanoHypergraph`).
   `Hypergraph.isFracMatching_truncatedFanoHalfMatching`,
   `Hypergraph.fracMatchingWeight_truncatedFanoHalfMatching`: `6`-vertex `3`-partite truncated Fano
   hypergraph with `ν = 1` and fractional matching weight `2 = (3 - 1) * 1`.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -127,18 +132,18 @@ private lemma exists_heavy_edge_of_linearIndependent_tightIncVec {r : ℕ} (hr :
   let Epos := H.posEdgesFinset w
   let T := H.tightVertsFinset w
   obtain ⟨col, hcol⟩ := isPartite_iff_exists_coloring.mp hp
-  let toVH : ↥T → V(H) := fun v ↦ ⟨v.1, (mem_tightVertsFinset_iff.mp v.2).1⟩
+  let toVH : ↥T → V(H) := fun v ↦ ⟨v.val, (mem_tightVertsFinset_iff.mp v.property).1⟩
   have hcol_sum : ∀ (e : ↥Epos) (i : Fin r),
       ∑ v : ↥T, (if col (toVH v) = i then (1 : ℝ) else 0) * H.tightIncVec w e v = 1 :=
     fun e i ↦ by
-      have heE : e.1 ∈ E(H) := (mem_posEdgesFinset_iff.mp e.2).1
-      obtain ⟨u, ⟨hue, huc⟩, hu_uniq⟩ := hcol e.1 heE i
-      let t : ↥T := ⟨u.1, he_sub_T e.1 e.2 u.1 hue⟩
+      have heE : e.val ∈ E(H) := (mem_posEdgesFinset_iff.mp e.property).1
+      obtain ⟨u, ⟨hue, huc⟩, hu_uniq⟩ := hcol e.val heE i
+      let t : ↥T := ⟨u.val, he_sub_T e.val e.property u.val hue⟩
       have hterm : ∀ v : ↥T,
           (if col (toVH v) = i then (1 : ℝ) else 0) * H.tightIncVec w e v =
             if v = t then 1 else 0 := fun v ↦ by
         have hv_iff : (col (toVH v) = i ∧ (v : V) ∈ (e : Set V)) ↔ v = t :=
-          ⟨fun ⟨hc, hv⟩ ↦ Subtype.ext (congrArg (fun x : V(H) ↦ x.1) (hu_uniq (toVH v) ⟨hv, hc⟩)),
+          ⟨fun ⟨hc, hv⟩ ↦ Subtype.ext (congrArg (fun x : V(H) ↦ x.val) (hu_uniq (toVH v) ⟨hv, hc⟩)),
             fun h ↦ by subst h; exact ⟨(show toVH t = u from Subtype.ext rfl).symm ▸ huc, hue⟩⟩
         rw [tightIncVec_apply]
         by_cases hvt : v = t
@@ -166,7 +171,7 @@ private lemma exists_heavy_edge_of_linearIndependent_tightIncVec {r : ℕ} (hr :
     obtain ⟨e₀, he₀⟩ := hne_pos
     have he₀E : e₀ ∈ E(H) := (mem_posEdgesFinset_iff.mp he₀).1
     obtain ⟨u₀, ⟨hu₀e, hu₀c⟩, -⟩ := hcol e₀ he₀E i₀
-    let t₀ : ↥T := ⟨u₀.1, he_sub_T e₀ he₀ u₀.1 hu₀e⟩
+    let t₀ : ↥T := ⟨u₀.val, he_sub_T e₀ he₀ u₀.val hu₀e⟩
     have hzt0 : z t₀ = 1 := by
       have : toVH t₀ = u₀ := Subtype.ext rfl
       simp [z, this, hu₀c, hi01]
@@ -203,7 +208,7 @@ theorem IsPartite.fracMatchingWeight_le_of_matchingNum_le {r p : ℕ} (hr : 2 �
     have hemp : E(H) = ∅ := by
       by_contra hne_E
       have hpos : 0 < H.matchingNum :=
-        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.nonempty_iff_ne_empty.mpr hne_E)
+        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.ne_empty_iff_nonempty.mp hne_E)
       exact (not_lt_of_ge hν) (by simpa using hpos)
     have hfin_emp : (Set.toFinite E(H)).toFinset = ∅ := by ext e; simp [hemp]
     rw [fracMatchingWeight_def, hfin_emp]; simp
@@ -366,13 +371,13 @@ theorem exists_nonneg_slot_cover_of_partite {d p : ℕ} (hd : 2 ≤ d)
   let pad : ↥E → Set V_pad := fun e_sub ↦
     {w : V_pad |
       match w.2 with
-      | Sum.inl a => (w.1, a) ∈ e_sub.1
-      | Sum.inr e' => e' = e_sub ∧ (e_sub.1.filter fun v ↦ v.1 = w.1) = ∅}
+      | Sum.inl a => (w.1, a) ∈ e_sub.val
+      | Sum.inr e' => e' = e_sub ∧ (e_sub.val.filter fun v ↦ v.1 = w.1) = ∅}
   have hinj_pad : Function.Injective pad := fun e₁ e₂ heq ↦
     Subtype.ext <| Finset.ext fun ⟨j, a⟩ ↦ by
       change ((j, Sum.inl a) : V_pad) ∈ pad e₁ ↔ ((j, Sum.inl a) : V_pad) ∈ pad e₂
       rw [heq]
-  have hdisj_pad : ∀ {e₁ e₂ : ↥E}, Disjoint (pad e₁) (pad e₂) → Disjoint e₁.1 e₂.1 :=
+  have hdisj_pad : ∀ {e₁ e₂ : ↥E}, Disjoint (pad e₁) (pad e₂) → Disjoint e₁.val e₂.val :=
     fun hdisj ↦ Finset.disjoint_left.mpr fun ⟨j, a⟩ h1 h2 ↦
       Set.disjoint_left.mp hdisj (show ((j, Sum.inl a) : V_pad) ∈ pad _ from h1)
         (show ((j, Sum.inl a) : V_pad) ∈ pad _ from h2)
@@ -386,7 +391,7 @@ theorem exists_nonneg_slot_cover_of_partite {d p : ℕ} (hd : 2 ≤ d)
       fun _ _ hij ↦ Set.disjoint_left.mpr fun _ h1 h2 ↦ hij (h1.symm.trans h2),
       by ext w; simp [H_pad], ?_⟩
     rintro _ ⟨e_sub, rfl⟩ j
-    let F := e_sub.1.filter fun v ↦ v.1 = j
+    let F := e_sub.val.filter fun v ↦ v.1 = j
     rcases F.eq_empty_or_nonempty with hF_emp | hF_ne
     · refine ⟨(j, Sum.inr e_sub), ⟨⟨rfl, hF_emp⟩, rfl⟩, ?_⟩
       rintro ⟨j', a | e'⟩ ⟨hmem, hj'⟩
@@ -396,7 +401,7 @@ theorem exists_nonneg_slot_cover_of_partite {d p : ℕ} (hd : 2 ≤ d)
       · dsimp only at hj'; subst hj'
         exact congrArg (fun x ↦ (j', Sum.inr x)) hmem.1
     · obtain ⟨v₀, hv₀F⟩ := Finset.card_eq_one.mp
-        (le_antisymm (hpart e_sub.1 e_sub.2 j) (Finset.card_pos.mpr hF_ne))
+        (le_antisymm (hpart e_sub.val e_sub.property j) (Finset.card_pos.mpr hF_ne))
       obtain ⟨hv₀_e, hv₀_j⟩ := Finset.mem_filter.mp (hv₀F ▸ Finset.mem_singleton_self v₀)
       refine ⟨(j, Sum.inl v₀.2),
         ⟨(Prod.ext hv₀_j.symm rfl : (j, v₀.2) = v₀).symm ▸ hv₀_e, rfl⟩, ?_⟩
@@ -420,7 +425,9 @@ theorem exists_nonneg_slot_cover_of_partite {d p : ℕ} (hd : 2 ≤ d)
       exact ⟨fun ⟨_, hmem, heq⟩ ↦ heq ▸ hmem, fun hfM ↦ let ⟨e_sub, he⟩ := hM_pad.1 hfM;
         ⟨e_sub, he ▸ hfM, he⟩⟩
     let M₀ : Finset (Finset (Fin d × α)) := S_sub.image Subtype.val
-    have hM₀_sub : M₀ ⊆ E := fun _ he ↦ let ⟨e_sub, _, h⟩ := Finset.mem_image.mp he; h ▸ e_sub.2
+    have hM₀_sub : M₀ ⊆ E := fun _ he ↦
+      let ⟨e_sub, _, h⟩ := Finset.mem_image.mp he
+      h ▸ e_sub.property
     have hM₀_disj : (M₀ : Set (Finset (Fin d × α))).Pairwise Disjoint := by
       intro s₁ hs₁ s₂ hs₂ hne_val
       obtain ⟨e₁, he₁, rfl⟩ := Finset.mem_image.mp hs₁
@@ -432,8 +439,9 @@ theorem exists_nonneg_slot_cover_of_partite {d p : ℕ} (hd : 2 ≤ d)
     exact Nat.cast_le.mpr (hmatch M₀ hM₀_sub hM₀_disj)
   obtain ⟨y_pad, hy_pad, hcost_pad⟩ :=
     hp_pad.exists_isFracVertexCover_cost_le_of_matchingNum_le hd hν_pad
-  let rep : ↥E → Fin d × α := fun e_sub ↦ (hne e_sub.1 e_sub.2).choose
-  have hrep : ∀ e_sub : ↥E, rep e_sub ∈ e_sub.1 := fun e_sub ↦ (hne e_sub.1 e_sub.2).choose_spec
+  let rep : ↥E → Fin d × α := fun e_sub ↦ (hne e_sub.val e_sub.property).choose
+  have hrep : ∀ e_sub : ↥E, rep e_sub ∈ e_sub.val :=
+      fun e_sub ↦ (hne e_sub.val e_sub.property).choose_spec
   let y : Fin d × α → ℝ := fun v ↦
     y_pad (v.1, Sum.inl v.2) +
       ∑ e_sub : ↥E, if v = rep e_sub then ∑ k : Fin d, y_pad (k, Sum.inr e_sub) else 0
@@ -623,12 +631,12 @@ theorem truncatedFanoHypergraph_edgeSet :
 /-- `truncatedFanoHypergraph` is `3`-partite (partitioned by residue modulo `3`). -/
 theorem isPartite_truncatedFanoHypergraph : truncatedFanoHypergraph.IsPartite 3 := by
   rw [isPartite_iff_exists_coloring]
-  refine ⟨fun v ↦ ⟨v.1.1 % 3, Nat.mod_lt _ (by decide)⟩, ?_⟩
+  refine ⟨fun v ↦ ⟨v.val.val % 3, Nat.mod_lt _ (by decide)⟩, ?_⟩
   have mkU : ∀ (x : Fin 6) {e : Set (Fin 6)} {i : Fin 3},
-      x ∈ e → (⟨x.1 % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i →
-      (∀ w : Fin 6, w ∈ e → (⟨w.1 % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i → w = x) →
+      x ∈ e → (⟨x.val % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i →
+      (∀ w : Fin 6, w ∈ e → (⟨w.val % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i → w = x) →
       ∃! v : V(truncatedFanoHypergraph),
-        (v : Fin 6) ∈ e ∧ (⟨v.1.1 % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i :=
+        (v : Fin 6) ∈ e ∧ (⟨v.val.val % 3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = i :=
     fun x {e} {i} hx hcx huniq ↦
       ⟨⟨x, Set.mem_univ _⟩, ⟨hx, hcx⟩, fun ⟨w, _⟩ ⟨hw, hcw⟩ ↦ Subtype.ext (huniq w hw hcw)⟩
   rintro e (rfl | rfl | rfl | rfl) i

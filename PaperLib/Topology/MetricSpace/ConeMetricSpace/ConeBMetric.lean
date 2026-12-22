@@ -62,6 +62,9 @@ contractions, and Neumann series on cones:
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer-Verlag, New York, 2003,
   doi:10.1007/978-0-387-21593-8.
 - W. Rudin, *Functional Analysis*, McGraw-Hill, New York, 1991, ISBN 978-0-07-054236-5.
+* Talat Nazir, Mujahid Abbas, Sergei Silvestrov, *Perov type T-contractive Mappings on Cone
+  b-Metric Spaces with Generalized c-Distance*, arXiv:2208.12575 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

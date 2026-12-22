@@ -8,7 +8,10 @@ module
 public import PaperLib.Combinatorics.FailedZeroForcing.Products
 public import PaperLib.Combinatorics.SignedGraph.RootedProduct
 public import Mathlib.Combinatorics.SimpleGraph.Diam
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 
@@ -59,6 +62,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   **18** (1978), no. 1, 21–28, `doi:10.1017/s0004972700007760`.
 * R. Hammack, W. Imrich, and S. Klavžar, *Handbook of Product Graphs*, 2nd ed., Discrete
   Mathematics and Its Applications, CRC Press, Boca Raton, FL, 2011, `doi:10.1201/b10959`.
+* Fahimeh Khosh-Ahang Ghasr, *Bounds for (strong) Roman k-dominations*, arXiv:2604.06818 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

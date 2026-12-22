@@ -28,6 +28,11 @@ defect-independence, loop, minor, and isomorphism APIs.
   `Polymatroid.inducedMatroid_indep_iff`, `Polymatroid.restrict_inducedMatroid`,
   `Polymatroid.delete_inducedMatroid`, `Polymatroid.contract_inducedMatroid_of_rk_eq`,
   `Polymatroid.Iso.inducedMatroid`: ground-set induced matroids and minor/isomorphism permanence.
+
+## References
+
+* Vladislav Pokidkin, *Combinatorics behind discriminants of polynomial systems*,
+  arXiv:2509.02963 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Set Function Set.Notation
@@ -672,12 +677,12 @@ noncomputable def Iso.inducedMatroid (e : P.Iso Q) :
     P.inducedMatroid.Iso Q.inducedMatroid := by
   let f : P.inducedMatroid.E ≃ Q.inducedMatroid.E :=
     { toFun := fun ⟨x, hx⟩ ↦
-        ⟨(e.toEquiv ⟨x, inducedMatroid_ground P ▸ hx⟩).1,
-          (inducedMatroid_ground Q).symm ▸ (e.toEquiv ⟨x, inducedMatroid_ground P ▸ hx⟩).2⟩
+        ⟨(e.toEquiv ⟨x, inducedMatroid_ground P ▸ hx⟩).val,
+          (inducedMatroid_ground Q).symm ▸ (e.toEquiv ⟨x, inducedMatroid_ground P ▸ hx⟩).property⟩
       invFun := fun ⟨y, hy⟩ ↦
-        ⟨(e.toEquiv.symm ⟨y, inducedMatroid_ground Q ▸ hy⟩).1,
+        ⟨(e.toEquiv.symm ⟨y, inducedMatroid_ground Q ▸ hy⟩).val,
           (inducedMatroid_ground P).symm ▸
-            (e.toEquiv.symm ⟨y, inducedMatroid_ground Q ▸ hy⟩).2⟩
+            (e.toEquiv.symm ⟨y, inducedMatroid_ground Q ▸ hy⟩).property⟩
       left_inv := fun ⟨_, _⟩ ↦ by ext; simp
       right_inv := fun ⟨_, _⟩ ↦ by ext; simp }
   refine Matroid.Iso.ofForallIndep f fun I ↦ ?_

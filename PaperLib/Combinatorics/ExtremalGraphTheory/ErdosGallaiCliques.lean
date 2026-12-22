@@ -280,7 +280,7 @@ theorem card_cliqueFinset_induce_eq_card_cliqueFinsetOn (G : SimpleGraph V) [Dec
   · intro t ht
     rw [mem_cliqueFinset_iff, isNClique_induce_iff] at ht
     rw [mem_cliqueFinsetOn_iff]
-    exact ⟨fun x hx ↦ by rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2, ht⟩
+    exact ⟨fun x hx ↦ by rcases mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property, ht⟩
   · intro u hu
     rw [mem_cliqueFinsetOn_iff] at hu
     have hmap := map_subtype_subtype_eq (p := (· ∈ (S : Set V))) (fun x hx ↦ hu.1 hx)
@@ -314,9 +314,9 @@ theorem card_cliqueFinset_eq_sum_connectedComponent [Fintype V] [DecidableEq V] 
     simp only [mem_sigma, mem_univ, true_and, mem_cliqueFinset_iff] at h₁ h₂
     have ht₁_card : t₁.card = s := h₁.card_eq
     obtain ⟨x, hx⟩ := card_pos.mp (by omega : 0 < t₁.card)
-    have hx₂ : x.1 ∈ t₂.map (Function.Embedding.subtype _) := heq ▸ mem_map.mpr ⟨x, hx, rfl⟩
+    have hx₂ : x.val ∈ t₂.map (Function.Embedding.subtype _) := heq ▸ mem_map.mpr ⟨x, hx, rfl⟩
     rcases mem_map.mp hx₂ with ⟨y, _, hyx⟩
-    have hC : C₁ = C₂ := ConnectedComponent.eq_of_common_vertex x.2 (hyx ▸ y.2)
+    have hC : C₁ = C₂ := ConnectedComponent.eq_of_common_vertex x.property (hyx ▸ y.property)
     subst hC
     exact Sigma.ext rfl (heq_of_eq (Finset.map_injective _ heq))
   · intro u hu
@@ -845,15 +845,15 @@ variable {V : Type*} {G : SimpleGraph V}
 `G.induce (S : Set V) |>.induce C.supp` as in `S`. -/
 private lemma degree_induce_component_eq [DecidableRel G.Adj] {S : Finset V}
     (C : (G.induce (S : Set V)).ConnectedComponent) [Fintype C.supp] (v : C.supp) :
-    ((G.induce (S : Set V)).induce C.supp).degree v = (S.filter (G.Adj v.1.1)).card := by
+    ((G.induce (S : Set V)).induce C.supp).degree v = (S.filter (G.Adj v.val.val)).card := by
   classical
   rw [← card_neighborFinset_eq_degree]
-  refine card_bij (fun w _ ↦ w.1.1)
-    (fun w hw ↦ mem_filter.mpr ⟨w.1.2, (mem_neighborFinset _ v w).mp hw⟩)
+  refine card_bij (fun w _ ↦ w.val.val)
+    (fun w hw ↦ mem_filter.mpr ⟨w.val.property, (mem_neighborFinset _ v w).mp hw⟩)
     (fun _ _ _ _ heq ↦ Subtype.ext (Subtype.ext heq)) ?_
   intro y hy
   rw [mem_filter] at hy
-  have hyC : (⟨y, hy.1⟩ : (S : Set V)) ∈ C.supp := C.mem_supp_of_adj_mem_supp v.2 hy.2
+  have hyC : (⟨y, hy.1⟩ : (S : Set V)) ∈ C.supp := C.mem_supp_of_adj_mem_supp v.property hy.2
   exact ⟨⟨⟨y, hy.1⟩, hyC⟩, (mem_neighborFinset _ v _).mpr hy.2, rfl⟩
 
 /-- Given two disjoint vertex sets `A, B` in a connected graph `G`, there is a path from `A` to `B`
@@ -905,8 +905,10 @@ private lemma exists_cycle_covering_component [DecidableRel G.Adj] {k : ℕ} (hk
   obtain ⟨u, v, p, hp, _, hmax⟩ := exists_longest_isPath_on HC (Finset.univ_nonempty (α := C.supp))
   have hmax' : ∀ ⦃a b : C.supp⦄ (q : HC.Walk a b), q.IsPath → q.length ≤ p.length :=
     fun _ _ q hq ↦ hmax q hq (fun _ _ ↦ mem_univ _)
-  have hdu : t + 1 ≤ HC.degree u := by rw [degree_induce_component_eq C u]; exact hmin u.1.1 u.1.2
-  have hdv : t + 1 ≤ HC.degree v := by rw [degree_induce_component_eq C v]; exact hmin v.1.1 v.1.2
+  have hdu : t + 1 ≤ HC.degree u := by
+    rw [degree_induce_component_eq C u]; exact hmin u.val.val u.val.property
+  have hdv : t + 1 ≤ HC.degree v := by
+    rw [degree_induce_component_eq C v]; exact hmin v.val.val v.val.property
   have hL_ge : t + 1 ≤ p.length := by
     have hsub : HC.neighborFinset u ⊆ p.support.toFinset.erase u := fun w hw ↦
       mem_erase.mpr ⟨((mem_neighborFinset HC u w).mp hw).ne.symm, List.mem_toFinset.mpr
@@ -933,7 +935,7 @@ private lemma exists_cycle_covering_component [DecidableRel G.Adj] {k : ℕ} (hk
     refine ⟨by omega, emb a, c.map emb.toHom, hc.map emb.injective,
       by rw [Walk.length_map]; omega, fun z ↦ ?_⟩
     rw [Walk.support_map, List.mem_map]
-    exact ⟨fun ⟨w, _, hw⟩ ↦ hw ▸ ⟨w.1.2, w.2⟩,
+    exact ⟨fun ⟨w, _, hw⟩ ↦ hw ▸ ⟨w.val.property, w.property⟩,
       fun ⟨hzS, hzC⟩ ↦ ⟨⟨⟨z, hzS⟩, hzC⟩, hallC _, rfl⟩⟩
   · omega
 

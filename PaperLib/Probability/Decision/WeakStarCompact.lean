@@ -40,6 +40,11 @@ recovers a canonical `ProbabilityTheory.IsRandomizedTest` representative for eve
   `ProbabilityTheory.convex_weakLevelTestSet`,
   `ProbabilityTheory.exists_isRandomizedTest_max_sInf_weakLevelTestSet`: weak-* compactness of
   level-`α` test sets and existence of maximin tests over indexed families of integrable functions.
+
+## References
+
+* Philipp Ketz, Adam McCloskey, Jan Scherer, *Numerical Analysis of Test Optimality*,
+  arXiv:2512.19843 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -96,12 +101,13 @@ theorem convex_weakTestSet (ν : Measure X) : Convex ℝ (weakTestSet ν) := by
 theorem isClosed_weakTestSet (ν : Measure X) : IsClosed (weakTestSet ν) := by
   have heq : weakTestSet ν =
       ⋂ (h : {h : Lp ℝ 1 ν // 0 ≤ᵐ[ν] h}),
-        {T : WeakDual ℝ (Lp ℝ 1 ν) | 0 ≤ T h.1 ∧ T h.1 ≤ ∫ x, h.1 x ∂ν} := by
+        {T : WeakDual ℝ (Lp ℝ 1 ν) | 0 ≤ T h.val ∧ T h.val ≤ ∫ x, h.val x ∂ν} := by
     ext T
     simp only [mem_weakTestSet_iff, mem_iInter, mem_ofPred_eq, Subtype.forall]
   rw [heq]
   refine isClosed_iInter fun h ↦ ?_
-  have hev : Continuous fun T : WeakDual ℝ (Lp ℝ 1 ν) ↦ T h.1 := WeakDual.eval_continuous h.1
+  have hev : Continuous fun T : WeakDual ℝ (Lp ℝ 1 ν) ↦ T h.val :=
+    WeakDual.continuous_eval continuous_id h.val
   exact (isClosed_le continuous_const hev).inter (isClosed_le hev continuous_const)
 
 private lemma lp_eq_posPart_sub_negPart {ν : Measure X} (h : Lp ℝ 1 ν) :
@@ -420,12 +426,13 @@ theorem convex_weakLevelTestSet (ν : Measure X) (H₀ : Set (Lp ℝ 1 ν)) (α 
 theorem isClosed_weakLevelTestSet (ν : Measure X) (H₀ : Set (Lp ℝ 1 ν)) (α : ℝ) :
     IsClosed (weakLevelTestSet ν H₀ α) := by
   have heq : weakLevelTestSet ν H₀ α =
-      weakTestSet ν ∩ ⋂ f : H₀, {T : WeakDual ℝ (Lp ℝ 1 ν) | T f.1 ≤ α} := by
+      weakTestSet ν ∩ ⋂ f : H₀, {T : WeakDual ℝ (Lp ℝ 1 ν) | T f.val ≤ α} := by
     ext T
     simp only [mem_weakLevelTestSet_iff, mem_inter_iff, mem_iInter, mem_ofPred_eq, Subtype.forall]
   rw [heq]
   exact (isClosed_weakTestSet ν).inter
-    (isClosed_iInter fun f ↦ isClosed_le (WeakDual.eval_continuous f.1) continuous_const)
+    (isClosed_iInter fun f ↦
+      isClosed_le (WeakDual.continuous_eval continuous_id f.val) continuous_const)
 
 /-- **Weak-* compactness of the level-`α` test set**: `weakLevelTestSet ν H₀ α` is weak-*
 compact in `WeakDual ℝ (Lp ℝ 1 ν)`. -/
@@ -441,7 +448,7 @@ theorem exists_isMaxOn_weakLevelTestSet_eval {ν : Measure X} {H₀ : Set (Lp �
     ∃ TStar ∈ weakLevelTestSet ν H₀ α,
       IsMaxOn (fun T : WeakDual ℝ (Lp ℝ 1 ν) ↦ T g) (weakLevelTestSet ν H₀ α) TStar :=
   (isCompact_weakLevelTestSet ν H₀ α).exists_isMaxOn hne
-    (WeakDual.eval_continuous g).continuousOn
+    (WeakDual.continuous_eval continuous_id g).continuousOn
 
 /-- Upper-semicontinuous infimum attainment on `weakLevelTestSet ν H₀ α`: for any family
 `(h₁ : ι → Lp ℝ 1 ν)` and offsets `c : ι → ℝ` over a nonempty index subset `s : Set ι`
@@ -467,7 +474,7 @@ theorem exists_isMaxOn_weakLevelTestSet_sInf {ν : Measure X} {H₀ : Set (Lp �
         exact hall i hi
       linarith
     have hcont : Continuous (fun S : WeakDual ℝ (Lp ℝ 1 ν) ↦ S (h₁ i₀) - c i₀) :=
-      (WeakDual.eval_continuous (h₁ i₀)).sub continuous_const
+      (WeakDual.continuous_eval continuous_id (h₁ i₀)).sub continuous_const
     have hnhds : {S : WeakDual ℝ (Lp ℝ 1 ν) | S (h₁ i₀) - c i₀ < y} ∈ 𝓝 T :=
       (isOpen_lt hcont continuous_const).mem_nhds hi₀_lt
     filter_upwards [nhdsWithin_le_nhds hnhds, self_mem_nhdsWithin] with S hS_lt hS_mem

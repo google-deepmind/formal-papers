@@ -29,6 +29,11 @@ definitions bridging `PlanarTree` / `CycleTreeForest` with the cycle-forest bije
   `ProbabilityTheory.flatten_cons_perm`, `ProbabilityTheory.ofFn_eq_flatten_cut`.
 * `ProbabilityTheory.IsLeadingCycleWalk`, `ProbabilityTheory.IsAnchoredLeadingCycleWalk`,
   `ProbabilityTheory.leadingCycleWalkEquivShiftAnchor`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,35 +50,35 @@ variable {R C : Type*}
 /-- Closed walk formed by a row excursion `(rows, cols)` of `k` edges. -/
 def excursionWalkRow {k : ℕ} (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) : BipartiteClosedWalk R C k where
-  row t := rows[t.1]'(hr ▸ t.2)
-  col t := cols[t.1]'(hc ▸ t.2)
+  row t := rows[t.val]'(hr ▸ t.isLt)
+  col t := cols[t.val]'(hc ▸ t.isLt)
 
 @[simp]
 lemma excursionWalkRow_row {k : ℕ} (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) (t : Fin k) :
-    (excursionWalkRow rows cols hr hc).row t = rows[t.1]'(hr ▸ t.2) := rfl
+    (excursionWalkRow rows cols hr hc).row t = rows[t.val]'(hr ▸ t.isLt) := rfl
 
 @[simp]
 lemma excursionWalkRow_col {k : ℕ} (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) (t : Fin k) :
-    (excursionWalkRow rows cols hr hc).col t = cols[t.1]'(hc ▸ t.2) := rfl
+    (excursionWalkRow rows cols hr hc).col t = cols[t.val]'(hc ▸ t.isLt) := rfl
 
 /-- Closed walk formed by a column excursion `(c₀, rows, cols)` of `k` edges. -/
 def excursionWalkCol {k : ℕ} (c₀ : C) (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) : BipartiteClosedWalk R C k where
-  row t := rows[t.1]'(hr ▸ t.2)
-  col t := if t.1 = 0 then c₀ else cols[t.1 - 1]'(by omega)
+  row t := rows[t.val]'(hr ▸ t.isLt)
+  col t := if t.val = 0 then c₀ else cols[t.val - 1]'(by omega)
 
 @[simp]
 lemma excursionWalkCol_row {k : ℕ} (c₀ : C) (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) (t : Fin k) :
-    (excursionWalkCol c₀ rows cols hr hc).row t = rows[t.1]'(hr ▸ t.2) := rfl
+    (excursionWalkCol c₀ rows cols hr hc).row t = rows[t.val]'(hr ▸ t.isLt) := rfl
 
 @[simp]
 lemma excursionWalkCol_col {k : ℕ} (c₀ : C) (rows : List R) (cols : List C)
     (hr : rows.length = k) (hc : cols.length = k) (t : Fin k) :
     (excursionWalkCol c₀ rows cols hr hc).col t =
-      if t.1 = 0 then c₀ else cols[t.1 - 1]'(by omega) := rfl
+      if t.val = 0 then c₀ else cols[t.val - 1]'(by omega) := rfl
 
 /-- Predicate characterizing valid row-rooted tree excursions `(rows, cols)` of `k` edges rooted at
 `r₀`. -/
@@ -122,12 +127,12 @@ private lemma swapSidesWalk_oddEdge {k : ℕ} (w : BipartiteClosedWalk R C k) (t
     (swapSidesWalk w).oddEdge t = Prod.swap (w.evenEdge (nextIdx t)) := rfl
 
 private lemma nextIdx_sub_one {k : ℕ} (t : Fin k) :
-    nextIdx (⟨(t.1 + k - 1) % k, Nat.mod_lt _ t.pos⟩ : Fin k) = t := by
-  ext; simp only [val_nextIdx]; have := t.2
-  by_cases h0 : t.1 = 0
+    nextIdx (⟨(t.val + k - 1) % k, Nat.mod_lt _ t.pos⟩ : Fin k) = t := by
+  ext; simp only [val_nextIdx]; have := t.isLt
+  by_cases h0 : t.val = 0
   · simp [h0, Nat.sub_add_cancel t.pos]
-  · have htk : (t.1 + k - 1) % k = t.1 - 1 := by
-      rw [show t.1 + k - 1 = (t.1 - 1) + k by omega, Nat.add_mod_right,
+  · have htk : (t.val + k - 1) % k = t.val - 1 := by
+      rw [show t.val + k - 1 = (t.val - 1) + k by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
     rw [htk, Nat.mod_eq_of_lt (by omega)]; omega
 
@@ -155,7 +160,7 @@ private lemma edgeFinset_swapSidesWalk [DecidableEq R] [DecidableEq C] {k : ℕ}
     · exact ⟨w.oddEdge t, Or.inr ⟨t, rfl⟩, rfl⟩
     · exact ⟨w.evenEdge (nextIdx t), Or.inl ⟨_, rfl⟩, rfl⟩
   · rintro ⟨e', ⟨t, rfl⟩ | ⟨t, rfl⟩, rfl⟩
-    · refine Or.inr ⟨⟨(t.1 + k - 1) % k, Nat.mod_lt _ t.pos⟩, ?_⟩
+    · refine Or.inr ⟨⟨(t.val + k - 1) % k, Nat.mod_lt _ t.pos⟩, ?_⟩
       rw [swapSidesWalk_oddEdge, nextIdx_sub_one]
     · exact Or.inl ⟨t, rfl⟩
 
@@ -187,16 +192,16 @@ private lemma isColExcursion_iff_isRowExcursion_swap [DecidableEq R] [DecidableE
       swapSidesWalk (excursionWalkCol c₀ rows cols hr hc) =
         excursionWalkRow cols rows hc hr := by
     intro hr hc hk hlast; ext t
-    · by_cases htm : t.1 + 1 < k
+    · by_cases htm : t.val + 1 < k
       · dsimp only [swapSidesWalk, excursionWalkCol, excursionWalkRow]
-        have hne : (nextIdx t).1 ≠ 0 := by simp [val_nextIdx, Nat.mod_eq_of_lt htm]
+        have hne : (nextIdx t).val ≠ 0 := by simp [val_nextIdx, Nat.mod_eq_of_lt htm]
         rw [ite_eq_right hne]
         exact getElem_congr_idx (by simp [val_nextIdx, Nat.mod_eq_of_lt htm])
-      · have htop : t.1 + 1 = k := by have := t.2; omega
+      · have htop : t.val + 1 = k := by have := t.isLt; omega
         dsimp only [swapSidesWalk, excursionWalkCol, excursionWalkRow]
-        have heq0 : (nextIdx t).1 = 0 := by simp [val_nextIdx, htop]
+        have heq0 : (nextIdx t).val = 0 := by simp [val_nextIdx, htop]
         rw [ite_eq_left heq0]
-        have hk1 : t.1 = k - 1 := by omega
+        have hk1 : t.val = k - 1 := by omega
         exact ((getElem_congr_idx hk1).trans hlast).symm
     · rfl
   have hinj : Function.Injective (Sum.swap : R ⊕ C → C ⊕ R) :=
@@ -272,9 +277,9 @@ private lemma excursion_tree_props [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
       ¬ (bipartiteEdgeGraph ((excursionWalkRow rows cols hr hc).edgeFinset.erase
           (r₀, cols[0]'(by omega)))).Reachable (Sum.inl r₀) (Sum.inr (cols[0]'(by omega))) ∧
       (∀ t : Fin (m + 1),
-        (excursionWalkRow rows cols hr hc).evenEdge t = (r₀, cols[0]'(by omega)) → t.1 = j) ∧
+        (excursionWalkRow rows cols hr hc).evenEdge t = (r₀, cols[0]'(by omega)) → t.val = j) ∧
       (∀ t : Fin (m + 1),
-        (excursionWalkRow rows cols hr hc).oddEdge t = (r₀, cols[0]'(by omega)) → t.1 = m) := by
+        (excursionWalkRow rows cols hr hc).oddEdge t = (r₀, cols[0]'(by omega)) → t.val = m) := by
   set w := excursionWalkRow rows cols hr hc
   have hmemr₀ : r₀ ∈ rows := by rw [← hlast]; exact List.getElem_mem _
   set j := rows.idxOf r₀
@@ -298,20 +303,20 @@ private lemma excursion_tree_props [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
   have hbridge := not_reachable_erase_of_isTree hEV htree (w.evenEdge_mem_edgeFinset ⟨j, hj_lt⟩)
   have hcols_j : cols[0]'(by omega) = cols[j]'(by omega) := by
     let wPref : BipartiteClosedWalk R C (j + 1) :=
-      { row := fun t ↦ rows[t.1]'(by omega), col := fun t ↦ cols[t.1]'(by omega) }
+      { row := fun t ↦ rows[t.val]'(by omega), col := fun t ↦ cols[t.val]'(by omega) }
     have hwPrefE : wPref.edgeFinset ⊆ w.edgeFinset := by
       intro e he
       rw [BipartiteClosedWalk.edgeFinset_def] at he
       rcases Finset.mem_union.mp he with h | h <;> rcases Finset.mem_image.mp h with ⟨t, _, rfl⟩
-      · exact w.evenEdge_mem_edgeFinset ⟨t.1, by omega⟩
-      · by_cases htj : t.1 < j
-        · convert w.oddEdge_mem_edgeFinset ⟨t.1, by omega⟩ using 1
-          have hnt : nextIdx t = ⟨t.1 + 1, by omega⟩ := by
-            ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.1 + 1 < j + 1)]
-          have hnw : nextIdx (⟨t.1, by omega⟩ : Fin (m + 1)) = ⟨t.1 + 1, by omega⟩ := by
-            ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.1 + 1 < m + 1)]
+      · exact w.evenEdge_mem_edgeFinset ⟨t.val, by omega⟩
+      · by_cases htj : t.val < j
+        · convert w.oddEdge_mem_edgeFinset ⟨t.val, by omega⟩ using 1
+          have hnt : nextIdx t = ⟨t.val + 1, by omega⟩ := by
+            ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.val + 1 < j + 1)]
+          have hnw : nextIdx (⟨t.val, by omega⟩ : Fin (m + 1)) = ⟨t.val + 1, by omega⟩ := by
+            ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.val + 1 < m + 1)]
           simp [BipartiteClosedWalk.oddEdge_apply, wPref, w, excursionWalkRow, hnt, hnw]
-        · have htop : t.1 = j := by omega
+        · have htop : t.val = j := by omega
           convert w.oddEdge_mem_edgeFinset ⟨m, Nat.lt_succ_self m⟩ using 1
           have hnt : nextIdx t = ⟨0, Nat.succ_pos j⟩ := by ext; simp [val_nextIdx, htop]
           have hnw : nextIdx (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)) = ⟨0, Nat.succ_pos m⟩ := by
@@ -324,10 +329,10 @@ private lemma excursion_tree_props [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
         simp [BipartiteClosedWalk.evenEdge_apply, wPref, e₀, w, excursionWalkRow, hrows_j]⟩⟩
     rcases Finset.card_pos.mp (hparP ▸ Finset.card_pos.mpr hevenP) with ⟨u, hu⟩
     have hu_eq := (Finset.mem_filter.mp hu).2
-    by_cases huj : u.1 < j
+    by_cases huj : u.val < j
     · exact False.elim (getElem_ne_of_lt_idxOf huj (by omega)
         ((congrArg Prod.fst hu_eq).trans hrows_j))
-    · have hutop : u.1 = j := by omega
+    · have hutop : u.val = j := by omega
       have hnt : nextIdx u = ⟨0, Nat.succ_pos j⟩ := by ext; simp [val_nextIdx, hutop]
       simpa [BipartiteClosedWalk.oddEdge_apply, wPref, e₀, w, excursionWalkRow, hnt] using
         congrArg Prod.snd hu_eq
@@ -341,14 +346,14 @@ private lemma excursion_tree_props [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
       w.evenEdge t = w.evenEdge ⟨j, hj_lt⟩).card = 1 := by omega
   have hodd1 : (Finset.univ.filter fun t : Fin (m + 1) ↦
       w.oddEdge t = w.evenEdge ⟨j, hj_lt⟩).card = 1 := by omega
-  have heven_uniq : ∀ t : Fin (m + 1), w.evenEdge t = (r₀, cols[0]'(by omega)) → t.1 = j := by
+  have heven_uniq : ∀ t : Fin (m + 1), w.evenEdge t = (r₀, cols[0]'(by omega)) → t.val = j := by
     intro t ht; rcases Finset.card_eq_one.mp heven1 with ⟨t₀, ht₀⟩
     have h1 : t ∈ ({t₀} : Finset (Fin (m + 1))) :=
       ht₀ ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht.trans he₀_eq.symm⟩
     have h2 : (⟨j, hj_lt⟩ : Fin (m + 1)) ∈ ({t₀} : Finset (Fin (m + 1))) :=
       ht₀ ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
     exact congrArg Fin.val ((Finset.mem_singleton.mp h1).trans (Finset.mem_singleton.mp h2).symm)
-  have hodd_uniq : ∀ t : Fin (m + 1), w.oddEdge t = (r₀, cols[0]'(by omega)) → t.1 = m := by
+  have hodd_uniq : ∀ t : Fin (m + 1), w.oddEdge t = (r₀, cols[0]'(by omega)) → t.val = m := by
     intro t ht; rcases Finset.card_eq_one.mp hodd1 with ⟨t₀, ht₀⟩
     have h1 : t ∈ ({t₀} : Finset (Fin (m + 1))) :=
       ht₀ ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht.trans he₀_eq.symm⟩
@@ -438,47 +443,50 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
     if hm0 : 0 < m - j then (excursionWalkRow restRows restCols hrr hrc).vertexFinset
     else {Sum.inl r₀}
   have hws_even : ∀ (hj0 : 0 < j) (t : Fin j),
-      (excursionWalkCol child subRows subCols hsr hsc).evenEdge t = w.evenEdge ⟨t.1, by omega⟩ := by
+      (excursionWalkCol child subRows subCols hsr hsc).evenEdge t =
+        w.evenEdge ⟨t.val, by omega⟩ := by
     intro hj0 t; simp only [BipartiteClosedWalk.evenEdge_apply, excursionWalkCol]; congr 1
     · simp [subRows, w, excursionWalkRow]
-    · by_cases ht0 : t.1 = 0
+    · by_cases ht0 : t.val = 0
       · simp [ht0, child, w, excursionWalkRow]
-      · simp [ht0, subCols, List.getElem_tail, show t.1 - 1 + 1 = t.1 by omega, w, excursionWalkRow]
+      · simp [ht0, subCols, List.getElem_tail, show t.val - 1 + 1 = t.val by omega, w,
+          excursionWalkRow]
   have hws_odd : ∀ (hj0 : 0 < j) (t : Fin j),
-      (excursionWalkCol child subRows subCols hsr hsc).oddEdge t = w.oddEdge ⟨t.1, by omega⟩ := by
+      (excursionWalkCol child subRows subCols hsr hsc).oddEdge t = w.oddEdge ⟨t.val, by omega⟩ := by
     intro hj0 t
-    have hnw : nextIdx (⟨t.1, by omega⟩ : Fin (m + 1)) = ⟨t.1 + 1, by omega⟩ := by
-      ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.1 + 1 < m + 1)]
+    have hnw : nextIdx (⟨t.val, by omega⟩ : Fin (m + 1)) = ⟨t.val + 1, by omega⟩ := by
+      ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : t.val + 1 < m + 1)]
     simp only [BipartiteClosedWalk.oddEdge_apply, excursionWalkCol]; congr 1
     · simp [subRows, w, excursionWalkRow]
     · simp only [w, excursionWalkRow, hnw]
-      by_cases htop : t.1 + 1 < j
-      · have hnt : nextIdx t = ⟨t.1 + 1, htop⟩ := by ext; simp [val_nextIdx, Nat.mod_eq_of_lt htop]
+      by_cases htop : t.val + 1 < j
+      · have hnt : nextIdx t = ⟨t.val + 1, htop⟩ := by
+          ext; simp [val_nextIdx, Nat.mod_eq_of_lt htop]
         simp [hnt, subCols, List.getElem_tail]
-      · have htop' : t.1 + 1 = j := by omega
+      · have htop' : t.val + 1 = j := by omega
         have hnt : nextIdx t = ⟨0, hj0⟩ := by ext; simp [val_nextIdx, htop']
         simp [hnt, child, htop', hcols_j]
   have hwr_even : ∀ (hm0 : 0 < m - j) (t : Fin (m - j)),
       (excursionWalkRow restRows restCols hrr hrc).evenEdge t =
-        w.evenEdge ⟨j + 1 + t.1, by omega⟩ := fun hm0 t ↦ by
+        w.evenEdge ⟨j + 1 + t.val, by omega⟩ := fun hm0 t ↦ by
     simp [BipartiteClosedWalk.evenEdge_apply, excursionWalkRow, restRows, restCols, w]
   have hwr_odd : ∀ (hm0 : 0 < m - j) (t : Fin (m - j)),
       (excursionWalkRow restRows restCols hrr hrc).oddEdge t =
-        w.oddEdge (if htop : t.1 + 1 < m - j then ⟨j + 1 + t.1, by omega⟩ else ⟨j, hj_lt⟩) := by
+        w.oddEdge (if htop : t.val + 1 < m - j then ⟨j + 1 + t.val, by omega⟩ else ⟨j, hj_lt⟩) := by
     intro hm0 t; split_ifs with htop
-    · have hnt : nextIdx t = ⟨t.1 + 1, htop⟩ := by ext; simp [val_nextIdx, Nat.mod_eq_of_lt htop]
-      have hnw : nextIdx (⟨j + 1 + t.1, by omega⟩ : Fin (m + 1)) =
-          ⟨j + 1 + (t.1 + 1), by omega⟩ := by
-        ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : j + 1 + t.1 + 1 < m + 1)]; omega
+    · have hnt : nextIdx t = ⟨t.val + 1, htop⟩ := by ext; simp [val_nextIdx, Nat.mod_eq_of_lt htop]
+      have hnw : nextIdx (⟨j + 1 + t.val, by omega⟩ : Fin (m + 1)) =
+          ⟨j + 1 + (t.val + 1), by omega⟩ := by
+        ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : j + 1 + t.val + 1 < m + 1)]; omega
       simp only [BipartiteClosedWalk.oddEdge_apply, excursionWalkRow, hnt, hnw, restRows, restCols,
         w, List.getElem_drop, List.getElem_tail]
       exact Prod.ext (getElem_congr_idx (by omega) _ _) (getElem_congr_idx (by omega) _ _)
-    · have ht_top : t.1 + 1 = m - j := by omega
+    · have ht_top : t.val + 1 = m - j := by omega
       have hnt : nextIdx t = ⟨0, hm0⟩ := by ext; simp [val_nextIdx, ht_top]
       have hnw : nextIdx (⟨j, hj_lt⟩ : Fin (m + 1)) = ⟨j + 1, by omega⟩ := by
         ext; simp [val_nextIdx, Nat.mod_eq_of_lt (by omega : j + 1 < m + 1)]
       simp [BipartiteClosedWalk.oddEdge_apply, excursionWalkRow, hnt, hnw, restRows, restCols,
-        show j + 1 + t.1 = m by omega, hlast, hrows_j, w]
+        show j + 1 + t.val = m by omega, hlast, hrows_j, w]
   have hsub_edge : ∀ (hj0 : 0 < j),
       (excursionWalkCol child subRows subCols hsr hsc).edgeFinset ⊆ w.edgeFinset.erase e₀ := by
     intro hj0 e he
@@ -486,10 +494,10 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
     rw [BipartiteClosedWalk.edgeFinset_def] at he
     rcases Finset.mem_union.mp he with h | h <;> rcases Finset.mem_image.mp h with ⟨t, _, rfl⟩
     · refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, hws_even hj0 t ▸ w.evenEdge_mem_edgeFinset _⟩
-      have ht := t.2; have h1 := heven_uniq ⟨t.1, by omega⟩ ((hws_even hj0 t).symm.trans heq)
+      have ht := t.isLt; have h1 := heven_uniq ⟨t.val, by omega⟩ ((hws_even hj0 t).symm.trans heq)
       dsimp only at h1; omega
     · refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, hws_odd hj0 t ▸ w.oddEdge_mem_edgeFinset _⟩
-      have ht := t.2; have h1 := hodd_uniq ⟨t.1, by omega⟩ ((hws_odd hj0 t).symm.trans heq)
+      have ht := t.isLt; have h1 := hodd_uniq ⟨t.val, by omega⟩ ((hws_odd hj0 t).symm.trans heq)
       dsimp only at h1; omega
   have hrest_edge : ∀ (hm0 : 0 < m - j),
       (excursionWalkRow restRows restCols hrr hrc).edgeFinset ⊆ w.edgeFinset.erase e₀ := by
@@ -498,13 +506,13 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
     rw [BipartiteClosedWalk.edgeFinset_def] at he
     rcases Finset.mem_union.mp he with h | h <;> rcases Finset.mem_image.mp h with ⟨t, _, rfl⟩
     · refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, hwr_even hm0 t ▸ w.evenEdge_mem_edgeFinset _⟩
-      have ht := t.2
-      have h1 := heven_uniq ⟨j + 1 + t.1, by omega⟩ ((hwr_even hm0 t).symm.trans heq)
+      have ht := t.isLt
+      have h1 := heven_uniq ⟨j + 1 + t.val, by omega⟩ ((hwr_even hm0 t).symm.trans heq)
       dsimp only at h1; omega
     · refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, hwr_odd hm0 t ▸ w.oddEdge_mem_edgeFinset _⟩
-      have ht := t.2; rw [hwr_odd hm0 t] at heq
+      have ht := t.isLt; rw [hwr_odd hm0 t] at heq
       split_ifs at heq with htop
-      · have h1 := hodd_uniq ⟨j + 1 + t.1, by omega⟩ heq; dsimp only at h1; omega
+      · have h1 := hodd_uniq ⟨j + 1 + t.val, by omega⟩ heq; dsimp only at h1; omega
       · have h1 := hodd_uniq ⟨j, hj_lt⟩ heq; dsimp only at h1; omega
   have hV₁_nA : ∀ v ∈ V₁, v ∈ w.vertexFinset ∧ v ∉ A := by
     intro v hv; dsimp only [V₁] at hv; split_ifs at hv with hj0
@@ -515,14 +523,15 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
       have hvw : v ∈ w.vertexFinset := by
         rcases (BipartiteClosedWalk.mem_vertexFinset ws v).mp hv with ⟨t, rfl⟩ | ⟨t, rfl⟩
         · exact (BipartiteClosedWalk.mem_vertexFinset w _).mpr
-            (Or.inl ⟨⟨t.1, by omega⟩, by simp [ws, excursionWalkCol, subRows, w, excursionWalkRow]⟩)
+            (Or.inl ⟨⟨t.val, by omega⟩, by
+              simp [ws, excursionWalkCol, subRows, w, excursionWalkRow]⟩)
         · refine (BipartiteClosedWalk.mem_vertexFinset w _).mpr (Or.inr ?_)
-          by_cases ht0 : t.1 = 0
+          by_cases ht0 : t.val = 0
           · exact ⟨⟨0, Nat.succ_pos m⟩, by
               simp [ws, excursionWalkCol, ht0, child, w, excursionWalkRow]⟩
-          · exact ⟨⟨t.1, by omega⟩, by
+          · exact ⟨⟨t.val, by omega⟩, by
               simp [ws, excursionWalkCol, ht0, subCols, List.getElem_tail,
-                show t.1 - 1 + 1 = t.1 by omega, w, excursionWalkRow]⟩
+                show t.val - 1 + 1 = t.val by omega, w, excursionWalkRow]⟩
       exact ⟨hvw, fun hA ↦ hbridge ((Finset.mem_filter.mp hA).2.trans hreach.symm)⟩
     · rw [Finset.mem_singleton] at hv; subst hv
       exact ⟨(BipartiteClosedWalk.mem_vertexFinset w _).mpr
@@ -538,9 +547,9 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
       have hvw : v ∈ w.vertexFinset := by
         rcases (BipartiteClosedWalk.mem_vertexFinset wr v).mp hv with ⟨t, rfl⟩ | ⟨t, rfl⟩
         · exact (BipartiteClosedWalk.mem_vertexFinset w _).mpr
-            (Or.inl ⟨⟨j + 1 + t.1, by omega⟩, by simp [wr, excursionWalkRow, restRows, w]⟩)
+            (Or.inl ⟨⟨j + 1 + t.val, by omega⟩, by simp [wr, excursionWalkRow, restRows, w]⟩)
         · exact (BipartiteClosedWalk.mem_vertexFinset w _).mpr
-            (Or.inr ⟨⟨j + 1 + t.1, by omega⟩, by simp [wr, excursionWalkRow, restCols, w]⟩)
+            (Or.inr ⟨⟨j + 1 + t.val, by omega⟩, by simp [wr, excursionWalkRow, restCols, w]⟩)
       exact Finset.mem_filter.mpr ⟨hvw, hreach⟩
     · rw [Finset.mem_singleton] at hv; subst hv
       exact Finset.mem_filter.mpr ⟨(BipartiteClosedWalk.mem_vertexFinset w _).mpr
@@ -548,13 +557,13 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
   have hcover : w.vertexFinset ⊆ V₁ ∪ V₂ := by
     intro v hv
     rcases (BipartiteClosedWalk.mem_vertexFinset w v).mp hv with ⟨t, rfl⟩ | ⟨t, rfl⟩
-    · by_cases htj : t.1 < j
+    · by_cases htj : t.val < j
       · refine Finset.mem_union_left _ ?_; dsimp only [V₁]
         rw [dite_eq_left_of_eq_true (eq_true (Nat.zero_lt_of_lt htj))]
         exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr
-          (Or.inl ⟨⟨t.1, htj⟩, by simp [excursionWalkCol, subRows, w, excursionWalkRow]⟩)
+          (Or.inl ⟨⟨t.val, htj⟩, by simp [excursionWalkCol, subRows, w, excursionWalkRow]⟩)
       · refine Finset.mem_union_right _ ?_; dsimp only [V₂]
-        by_cases hteq : t.1 = j
+        by_cases hteq : t.val = j
         · by_cases hm0 : 0 < m - j
           · rw [dite_eq_left_of_eq_true (eq_true hm0)]
             have hm_eq : j + 1 + (m - j - 1) = m := by
@@ -563,39 +572,39 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
               (Or.inl ⟨⟨m - j - 1, Nat.sub_lt hm0 Nat.one_pos⟩, by
                 simp [excursionWalkRow, restRows, hm_eq, hlast, w, hteq, hrows_j]⟩)
           · rw [dite_eq_right_of_eq_false (eq_false hm0)]; simp [w, excursionWalkRow, hteq, hrows_j]
-        · have hj1 : j + 1 ≤ t.1 := lt_of_le_of_ne (Nat.le_of_not_lt htj) (Ne.symm hteq)
-          have hm0 : 0 < m - j := by have := t.2; omega
+        · have hj1 : j + 1 ≤ t.val := lt_of_le_of_ne (Nat.le_of_not_lt htj) (Ne.symm hteq)
+          have hm0 : 0 < m - j := by have := t.isLt; omega
           rw [dite_eq_left_of_eq_true (eq_true hm0)]
-          have ht_lt : t.1 - (j + 1) < m - j := by have := t.2; omega
-          have ht_eq : j + 1 + (t.1 - (j + 1)) = t.1 := Nat.add_sub_cancel' hj1
-          exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inl ⟨⟨t.1 - (j + 1), ht_lt⟩,
+          have ht_lt : t.val - (j + 1) < m - j := by have := t.isLt; omega
+          have ht_eq : j + 1 + (t.val - (j + 1)) = t.val := Nat.add_sub_cancel' hj1
+          exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inl ⟨⟨t.val - (j + 1), ht_lt⟩,
             by simp [excursionWalkRow, restRows, ht_eq, w]⟩)
-    · by_cases ht0 : t.1 = 0
+    · by_cases ht0 : t.val = 0
       · refine Finset.mem_union_left _ ?_; dsimp only [V₁]
         by_cases hj0 : 0 < j
         · rw [dite_eq_left_of_eq_true (eq_true hj0)]
           exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr
             (Or.inr ⟨⟨0, hj0⟩, by simp [excursionWalkCol, child, w, excursionWalkRow, ht0]⟩)
         · rw [dite_eq_right_of_eq_false (eq_false hj0)]; simp [child, w, excursionWalkRow, ht0]
-      · by_cases htj : t.1 ≤ j
+      · by_cases htj : t.val ≤ j
         · refine Finset.mem_union_left _ ?_; dsimp only [V₁]
           have hj0 : 0 < j := lt_of_lt_of_le (Nat.pos_of_ne_zero ht0) htj
           rw [dite_eq_left_of_eq_true (eq_true hj0)]
-          by_cases hteq : t.1 = j
+          by_cases hteq : t.val = j
           · exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inr ⟨⟨0, hj0⟩, by
               simp [excursionWalkCol, child, w, excursionWalkRow, hteq, hcols_j]⟩)
-          · have ht_lt : t.1 < j := lt_of_le_of_ne htj hteq
-            have ht_sub : t.1 - 1 + 1 = t.1 := Nat.sub_add_cancel (Nat.pos_of_ne_zero ht0)
-            exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inr ⟨⟨t.1, ht_lt⟩, by
+          · have ht_lt : t.val < j := lt_of_le_of_ne htj hteq
+            have ht_sub : t.val - 1 + 1 = t.val := Nat.sub_add_cancel (Nat.pos_of_ne_zero ht0)
+            exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inr ⟨⟨t.val, ht_lt⟩, by
               simp [excursionWalkCol, ht0, subCols, List.getElem_tail, ht_sub, w,
                 excursionWalkRow]⟩)
         · refine Finset.mem_union_right _ ?_; dsimp only [V₂]
-          have hj1 : j + 1 ≤ t.1 := Nat.lt_of_not_ge htj
-          have hm0 : 0 < m - j := by have := t.2; omega
+          have hj1 : j + 1 ≤ t.val := Nat.lt_of_not_ge htj
+          have hm0 : 0 < m - j := by have := t.isLt; omega
           rw [dite_eq_left_of_eq_true (eq_true hm0)]
-          have ht_lt : t.1 - (j + 1) < m - j := by have := t.2; omega
-          have ht_eq : j + 1 + (t.1 - (j + 1)) = t.1 := Nat.add_sub_cancel' hj1
-          exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inr ⟨⟨t.1 - (j + 1), ht_lt⟩,
+          have ht_lt : t.val - (j + 1) < m - j := by have := t.isLt; omega
+          have ht_eq : j + 1 + (t.val - (j + 1)) = t.val := Nat.add_sub_cancel' hj1
+          exact (BipartiteClosedWalk.mem_vertexFinset _ _).mpr (Or.inr ⟨⟨t.val - (j + 1), ht_lt⟩,
             by simp [excursionWalkRow, restCols, w, ht_eq]⟩)
   have hdisjV : Disjoint V₁ V₂ := Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦
     (hV₁_nA v hv₁).2 (hV₂_A v hv₂)
@@ -603,14 +612,14 @@ private lemma split_isRowExcursion [DecidableEq R] [DecidableEq C] {m : ℕ} {r�
       (excursionWalkCol child subRows subCols hsr hsc).vertexFinset.card ≤ j + 1 ∧
         ∀ e ∈ (excursionWalkCol child subRows subCols hsr hsc).edgeFinset,
           2 ≤ (excursionWalkCol child subRows subCols hsr hsc).edgeMult e := fun hj0 ↦
-    excursion_subwalk_props w htree _ hj0 (fun t ↦ ⟨t.1, by omega⟩) (fun t ↦ ⟨t.1, by omega⟩)
+    excursion_subwalk_props w htree _ hj0 (fun t ↦ ⟨t.val, by omega⟩) (fun t ↦ ⟨t.val, by omega⟩)
       (hws_even hj0) (hws_odd hj0)
   have hrest_p : ∀ hm0 : 0 < m - j,
       (excursionWalkRow restRows restCols hrr hrc).vertexFinset.card ≤ m - j + 1 ∧
         ∀ e ∈ (excursionWalkRow restRows restCols hrr hrc).edgeFinset,
           2 ≤ (excursionWalkRow restRows restCols hrr hrc).edgeMult e := fun hm0 ↦
-    excursion_subwalk_props w htree _ hm0 (fun t ↦ ⟨j + 1 + t.1, by omega⟩)
-      (fun t ↦ if htop : t.1 + 1 < m - j then ⟨j + 1 + t.1, by omega⟩ else ⟨j, hj_lt⟩)
+    excursion_subwalk_props w htree _ hm0 (fun t ↦ ⟨j + 1 + t.val, by omega⟩)
+      (fun t ↦ if htop : t.val + 1 < m - j then ⟨j + 1 + t.val, by omega⟩ else ⟨j, hj_lt⟩)
       (hwr_even hm0) (hwr_odd hm0)
   have hV₁_le : V₁.card ≤ j + 1 := by
     dsimp only [V₁]; split_ifs with hj0
@@ -973,16 +982,16 @@ lemma nodup_forestEdges [DecidableEq R] [DecidableEq C] {r m : ℕ}
       have h1j := (PlanarTree.mem_treeEdgesCol_endpoints _ _ hj₂).1
       have hij : i ≠ j := fun h ↦ Nat.ne_of_lt hab (congrArg Fin.val h)
       have hne : nextIdx i ≠ nextIdx j := fun h ↦ hij (nextIdx_injective r h)
-      have hne_v : (nextIdx i).1 ≠ (nextIdx j).1 := fun h ↦ hne (Fin.ext h)
+      have hne_v : (nextIdx i).val ≠ (nextIdx j).val := fun h ↦ hne (Fin.ext h)
       rcases lt_or_gt_of_ne hne_v with hlt | hgt
-      · have hdisj := List.pairwise_iff_getElem.mp hRc'.2 (nextIdx i).1 (nextIdx j).1
-          (by rw [List.length_ofFn]; exact (nextIdx i).2)
-          (by rw [List.length_ofFn]; exact (nextIdx j).2) hlt
+      · have hdisj := List.pairwise_iff_getElem.mp hRc'.2 (nextIdx i).val (nextIdx j).val
+          (by rw [List.length_ofFn]; exact (nextIdx i).isLt)
+          (by rw [List.length_ofFn]; exact (nextIdx j).isLt) hlt
         rw [List.getElem_ofFn, List.getElem_ofFn] at hdisj
         exact hdisj h1i h1j
-      · have hdisj := List.pairwise_iff_getElem.mp hRc'.2 (nextIdx j).1 (nextIdx i).1
-          (by rw [List.length_ofFn]; exact (nextIdx j).2)
-          (by rw [List.length_ofFn]; exact (nextIdx i).2) hgt
+      · have hdisj := List.pairwise_iff_getElem.mp hRc'.2 (nextIdx j).val (nextIdx i).val
+          (by rw [List.length_ofFn]; exact (nextIdx j).isLt)
+          (by rw [List.length_ofFn]; exact (nextIdx i).isLt) hgt
         rw [List.getElem_ofFn, List.getElem_ofFn] at hdisj
         exact hdisj h1j h1i
 
@@ -1076,15 +1085,15 @@ lemma ofFn_eq_flatten_cut {α : Type*} {p : ℕ} (g : Fin p → α) :
     ∀ (r : ℕ) (cut : ℕ → ℕ), cut 0 = 0 → (hp : cut r = p) →
       (hmono : ∀ i < r, cut i ≤ cut (i + 1)) →
       List.ofFn g = (List.ofFn fun i : Fin r ↦
-        List.ofFn fun j : Fin (cut (i.1 + 1) - cut i.1) ↦
-          g ⟨cut i.1 + j.1, by
-            have hi := i.2
-            have hle : cut (i.1 + 1) ≤ p := by
-              have : ∀ k, i.1 + 1 ≤ k → k ≤ r → cut (i.1 + 1) ≤ cut k := fun k hik hkr ↦ by
+        List.ofFn fun j : Fin (cut (i.val + 1) - cut i.val) ↦
+          g ⟨cut i.val + j.val, by
+            have hi := i.isLt
+            have hle : cut (i.val + 1) ≤ p := by
+              have : ∀ k, i.val + 1 ≤ k → k ≤ r → cut (i.val + 1) ≤ cut k := fun k hik hkr ↦ by
                 induction k with
                 | zero => omega
                 | succ k ih =>
-                  by_cases heq : i.1 + 1 = k + 1
+                  by_cases heq : i.val + 1 = k + 1
                   · rw [heq]
                   · exact (ih (by omega) (by omega)).trans (hmono k (by omega))
               simpa [hp] using this r (by omega) le_rfl
@@ -1094,10 +1103,10 @@ lemma ofFn_eq_flatten_cut {α : Type*} {p : ℕ} (g : Fin p → α) :
     subst hp0; simp
   | r + 1, cut, h0, hp, hmono => by
     have hcr : cut r ≤ p := hp ▸ hmono r (Nat.lt_succ_self r)
-    let gPref : Fin (cut r) → α := fun s ↦ g ⟨s.1, lt_of_lt_of_le s.2 hcr⟩
+    let gPref : Fin (cut r) → α := fun s ↦ g ⟨s.val, lt_of_lt_of_le s.isLt hcr⟩
     have ih := ofFn_eq_flatten_cut gPref r cut h0 rfl (fun i hi ↦ hmono i (by omega))
     have hsplit : List.ofFn g = List.ofFn gPref ++
-        List.ofFn fun j : Fin (cut (r + 1) - cut r) ↦ g ⟨cut r + j.1, by omega⟩ := by
+        List.ofFn fun j : Fin (cut (r + 1) - cut r) ↦ g ⟨cut r + j.val, by omega⟩ := by
       refine List.ext_getElem (by simp; omega) fun i hi _ ↦ ?_
       rw [List.length_ofFn] at hi
       by_cases hir : i < cut r
@@ -1144,11 +1153,11 @@ lemma getElem_flatten_ofFn_cum {α : Type*} {r : ℕ} (b : Fin r → List α)
     (cum : ℕ → ℕ) (h0 : cum 0 = 0)
     (hstep : ∀ k (hk : k < r), cum (k + 1) = cum k + (b ⟨k, hk⟩).length)
     (i : Fin r) (s : ℕ) (hs : s < (b i).length)
-    (hflat : cum i.1 + s < (List.ofFn b).flatten.length) :
-    (List.ofFn b).flatten[cum i.1 + s]'hflat = (b i)[s]'hs := by
-  have hlen : ((List.ofFn b).take i.1).flatten.length = cum i.1 :=
-    length_flatten_take_ofFn_cum b cum h0 hstep i.1 (Nat.le_of_lt i.2)
-  have h1 := getElem_flatten_take_drop (List.ofFn b) i.1 s (by simp)
+    (hflat : cum i.val + s < (List.ofFn b).flatten.length) :
+    (List.ofFn b).flatten[cum i.val + s]'hflat = (b i)[s]'hs := by
+  have hlen : ((List.ofFn b).take i.val).flatten.length = cum i.val :=
+    length_flatten_take_ofFn_cum b cum h0 hstep i.val (Nat.le_of_lt i.isLt)
+  have h1 := getElem_flatten_take_drop (List.ofFn b) i.val s (by simp)
     (by simpa [List.getElem_ofFn] using hs) (by rw [hlen]; exact hflat)
   simpa [hlen, List.getElem_ofFn] using h1
 
@@ -1274,17 +1283,18 @@ noncomputable def leadingCycleWalkEquivShiftAnchor [DecidableEq R] [DecidableEq 
     { w : BipartiteClosedWalk R C p // IsLeadingCycleWalk c w } ≃
       Fin p × { w₀ : BipartiteClosedWalk R C p // IsAnchoredLeadingCycleWalk c w₀ } where
   toFun w :=
-    let s := Classical.choose (existsUnique_evenEdge_eq_of_isLeadingCycleWalk c hrow hcol w.2)
-    have hs : w.1.evenEdge s = c.evenEdge ⟨0, w.2.1⟩ :=
+    let s := Classical.choose
+      (existsUnique_evenEdge_eq_of_isLeadingCycleWalk c hrow hcol w.property)
+    have hs : w.val.evenEdge s = c.evenEdge ⟨0, w.property.1⟩ :=
       (Classical.choose_spec
-        (existsUnique_evenEdge_eq_of_isLeadingCycleWalk c hrow hcol w.2)).1
-    (s, ⟨w.1.shift s, (isLeadingCycleWalk_shift_iff c w.1 s).mpr w.2, fun _ _ ↦ by
+        (existsUnique_evenEdge_eq_of_isLeadingCycleWalk c hrow hcol w.property)).1
+    (s, ⟨w.val.shift s, (isLeadingCycleWalk_shift_iff c w.val s).mpr w.property, fun _ _ ↦ by
       rw [BipartiteClosedWalk.shift_evenEdge, BipartiteClosedWalk.addIdx_zero]; exact hs⟩)
   invFun x :=
-    ⟨x.2.1.shift (BipartiteClosedWalk.negIdx x.1),
-      (isLeadingCycleWalk_shift_iff c x.2.1 _).mpr x.2.2.1⟩
+    ⟨x.2.val.shift (BipartiteClosedWalk.negIdx x.1),
+      (isLeadingCycleWalk_shift_iff c x.2.val _).mpr x.2.property.1⟩
   left_inv w := by
-    apply Subtype.ext; dsimp only; exact BipartiteClosedWalk.shift_negIdx_shift w.1 _
+    apply Subtype.ext; dsimp only; exact BipartiteClosedWalk.shift_negIdx_shift w.val _
   right_inv x := by
     rcases x with ⟨s, ⟨w₀, hw₀⟩⟩
     have hw' : IsLeadingCycleWalk c (w₀.shift (BipartiteClosedWalk.negIdx s)) :=

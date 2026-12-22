@@ -155,8 +155,8 @@ lemma exists_involution_eigenbasis {k : ℕ} {σ : Fin k → ℝ} (hσ : IsSignT
     change e_raw (eqv j) ∈ W
     generalize eqv j = u
     refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) u
-    · simpa [e_raw] using ((hmem_p _).mp (bp i).2).1
-    · simpa [e_raw] using ((hmem_m _).mp (bm i).2).1
+    · simpa [e_raw] using ((hmem_p _).mp (bp i).property).1
+    · simpa [e_raw] using ((hmem_m _).mp (bm i).property).1
   · rw [orthonormal_iff_ite]
     intro a b
     have hraw : ∀ u v : Fin (mp + mm), ⟪e_raw u, e_raw v⟫ = if u = v then 1 else 0 := by
@@ -168,12 +168,12 @@ lemma exists_involution_eigenbasis {k : ℕ} {σ : Fin k → ℝ} (hσ : IsSignT
       · have hne : Fin.castAdd mm i₁ ≠ Fin.natAdd mp j₂ := fun h ↦ by
           have := congr_arg Fin.val h; simp at this; omega
         simp only [e_raw, Fin.addCases_left, Fin.addCases_right, hne, ↓reduceIte]
-        exact horth _ (bp i₁).2 _ (bm j₂).2
+        exact horth _ (bp i₁).property _ (bm j₂).property
       · have hne : Fin.natAdd mp j₁ ≠ Fin.castAdd mm i₂ := fun h ↦ by
           have := congr_arg Fin.val h; simp at this; omega
         simp only [e_raw, Fin.addCases_left, Fin.addCases_right, hne, ↓reduceIte]
         rw [real_inner_comm]
-        exact horth _ (bp i₂).2 _ (bm j₁).2
+        exact horth _ (bp i₂).property _ (bm j₁).property
       · simp only [e_raw, Fin.addCases_right, Fin.natAdd_inj]
         exact (orthonormal_iff_ite.mp bm.orthonormal) j₁ j₂
     simpa [Function.comp, eqv.injective.eq_iff] using hraw (eqv a) (eqv b)
@@ -188,9 +188,9 @@ lemma exists_involution_eigenbasis {k : ℕ} {σ : Fin k → ℝ} (hσ : IsSignT
     generalize eqv j = u
     refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) u
     · simp only [e_raw, τ_raw, Fin.addCases_left, one_smul]
-      exact ((hmem_p _).mp (bp i).2).2
+      exact ((hmem_p _).mp (bp i).property).2
     · simp only [e_raw, τ_raw, Fin.addCases_right, neg_smul, one_smul]
-      exact ((hmem_m _).mp (bm i).2).2
+      exact ((hmem_m _).mp (bm i).property).2
   · intro x hx
     obtain ⟨hxp, hxm, hsum_x⟩ := hdecomp x hx
     set xp : EuclideanSpace ℝ (Fin k) := (1 / 2 : ℝ) • (x + D x)
@@ -202,7 +202,7 @@ lemma exists_involution_eigenbasis {k : ℕ} {σ : Fin k → ℝ} (hσ : IsSignT
     have hp_sum : ∑ i : Fin mp, ⟪e_raw (Fin.castAdd mm i), x⟫ • e_raw (Fin.castAdd mm i) = xp := by
       have h1 : ∀ i : Fin mp, ⟪(bp i : EuclideanSpace ℝ (Fin k)), x⟫ =
           ⟪bp i, (⟨xp, hxp⟩ : Wp)⟫ := fun i ↦ by
-        rw [← hsum_x, inner_add_right, horth _ (bp i).2 _ hxm, add_zero]
+        rw [← hsum_x, inner_add_right, horth _ (bp i).property _ hxm, add_zero]
         rfl
       have h2 := congr_arg Subtype.val (bp.sum_repr' ⟨xp, hxp⟩)
       simp only [Submodule.coe_sum, SetLike.val_smul] at h2
@@ -211,7 +211,7 @@ lemma exists_involution_eigenbasis {k : ℕ} {σ : Fin k → ℝ} (hσ : IsSignT
       have h1 : ∀ j : Fin mm, ⟪(bm j : EuclideanSpace ℝ (Fin k)), x⟫ =
           ⟪bm j, (⟨xm, hxm⟩ : Wm)⟫ := fun j ↦ by
         rw [← hsum_x, inner_add_right, real_inner_comm xp (bm j : _),
-          horth _ hxp _ (bm j).2, zero_add]
+          horth _ hxp _ (bm j).property, zero_add]
         rfl
       have h2 := congr_arg Subtype.val (bm.sum_repr' ⟨xm, hxm⟩)
       simp only [Submodule.coe_sum, SetLike.val_smul] at h2
@@ -892,7 +892,7 @@ lemma narrow_k0_decoupling {ε M c_eta C_ang : ℝ} (hε : 0 < ε) (hM : 0 ≤ M
       linarith
     rw [Real.zero_rpow hexp_pos.ne']
     positivity
-  obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+  obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
   by_cases hu : |H 0| < α₀
   · exfalso
     have hnorm := norm_sq_decomp_head_tail_last H
@@ -1036,7 +1036,7 @@ lemma narrow_k1_decoupling {ε M c_eta A C_ang : ℝ} (hε : 0 < ε) (hM : 0 ≤
   by_cases hboth : |H 0| < α₀ ∧ |H 1| < α₀
   · have hemp : 𝓣 = ∅ := by
       by_contra hne
-      obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hnorm := norm_sq_decomp_head_tail_last H
       have htail_sq : ‖modelTail H‖ ^ 2 = (H 1) ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_one]
@@ -1117,7 +1117,7 @@ lemma narrow_k1_decoupling {ε M c_eta A C_ang : ℝ} (hε : 0 < ε) (hM : 0 ≤
       simp only [Finset.card_empty, Nat.cast_zero]
       rw [Real.zero_rpow (by rw [hp4]; norm_num)]
       linarith
-    obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hTe
+    obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hTe
     have hcard : (T.card : ℝ) ≤ C_fib := by
       have h1 := card_subset_box_le h𝓣 hTsub (by positivity) c₀ fun c hc i ↦ hbox c hc c₀ hc₀ i
       have heq : 2 * (R_fib * K⁻¹) / K⁻¹ + 1 = 2 * R_fib + 1 := by field_simp [hK_pos.ne']

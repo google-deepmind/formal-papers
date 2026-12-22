@@ -21,6 +21,12 @@ programming principle (`PDE.seqHopfLax_dpp`) on arbitrary real normed spaces.
 The finite-dimensional three-stage compact action reduction and simplex representation of
 `PDE.seqHopfLax` are formalized in the companion module
 `PaperLib.Analysis.PDE.KineticVariational.ThreeStageReduction`.
+
+## References
+
+* Hélène Hivert, Tino Laidin, *Numerical analysis of the large deviation regime of a kinetic
+  equation with a nonlocal Hamilton-Jacobi limit*, arXiv:2509.10323 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

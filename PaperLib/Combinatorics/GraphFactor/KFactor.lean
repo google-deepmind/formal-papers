@@ -29,6 +29,11 @@ Tutte's $k$-factor criterion via the Tutte dart blow-up graph.
 - Concrete positive and negative witnesses on `Fin 3` and `Fin 4`:
   `SimpleGraph.hasKFactor_one_top_fin_four`, `SimpleGraph.not_hasKFactor_one_top_fin_three`,
   `SimpleGraph.not_hasKFactor_one_star_fin_four`.
+
+## References
+
+* Tingyan Ma, Ligong Wang, *Distance spectral conditions for $ID$-factor-critical and fractional
+  $[a, b]$-factor of graphs*, arXiv:2310.19259 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ noncomputable def oddKTutteCount [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (k : ℕ) (S T : Finset V) : ℕ := by
   classical
   exact {C : ((⊤ : G.Subgraph).deleteVerts (S ∪ T : Set V)).coe.ConnectedComponent |
-    Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)}.ncard
+    Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card)}.ncard
 
 /-- Definitional equality for `SimpleGraph.oddKTutteCount`. -/
 theorem oddKTutteCount_def [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -124,7 +129,7 @@ theorem oddKTutteCount_def [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       classical
       exact {C : ((⊤ : G.Subgraph).deleteVerts (S ∪ T : Set V)).coe.ConnectedComponent |
         Odd (k * C.supp.ncard +
-          ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)}.ncard := by
+          ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card)}.ncard := by
   rfl
 
 private theorem oddKTutteCount_eq_induce [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -133,20 +138,20 @@ private theorem oddKTutteCount_eq_induce [Fintype V] [DecidableEq V] (G : Simple
       classical
       exact {C : (G.induce (S ∪ T : Set V)ᶜ).ConnectedComponent |
         Odd (k * C.supp.ncard +
-          ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)}.ncard := by
+          ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card)}.ncard := by
   classical
   let e := G.induceComplIsoDeleteVertsTop (S ∪ T : Set V)
   have hmem : ∀ C : (G.induce (S ∪ T : Set V)ᶜ).ConnectedComponent,
       Odd (k * (e.connectedComponentEquiv C).supp.ncard +
-        ∑ v ∈ (e.connectedComponentEquiv C).supp.toFinset, (G.neighborFinset v.1 ∩ T).card) ↔
+        ∑ v ∈ (e.connectedComponentEquiv C).supp.toFinset, (G.neighborFinset v.val ∩ T).card) ↔
       Odd (k * C.supp.ncard +
-        ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card) := fun C ↦ by
+        ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card) := fun C ↦ by
     have hsupp := supp_connectedComponentEquiv e C
     have hnc : (e.connectedComponentEquiv C).supp.ncard = C.supp.ncard := by
       rw [hsupp, Set.ncard_image_of_injective _ e.injective]
     have hsum : ∑ v ∈ (e.connectedComponentEquiv C).supp.toFinset,
-        (G.neighborFinset v.1 ∩ T).card =
-        ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card := by
+        (G.neighborFinset v.val ∩ T).card =
+        ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card := by
       refine Finset.sum_bij (fun w _ ↦ e.symm w) ?_ ?_ ?_ ?_
       · intro w hw
         rw [Set.mem_toFinset, hsupp] at hw
@@ -162,9 +167,9 @@ private theorem oddKTutteCount_eq_induce [Fintype V] [DecidableEq V] (G : Simple
     rw [hnc, hsum]
   have himg : e.connectedComponentEquiv ''
       {C : (G.induce (S ∪ T : Set V)ᶜ).ConnectedComponent |
-        Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)} =
+        Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card)} =
       {C : ((⊤ : G.Subgraph).deleteVerts (S ∪ T : Set V)).coe.ConnectedComponent |
-        Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)} := by
+        Odd (k * C.supp.ncard + ∑ v ∈ C.supp.toFinset, (G.neighborFinset v.val ∩ T).card)} := by
     ext C'
     obtain ⟨C, rfl⟩ := e.connectedComponentEquiv.surjective C'
     rw [e.connectedComponentEquiv.injective.mem_set_image]
@@ -295,7 +300,7 @@ private theorem exists_tutte_barrier {α : Type*} [Finite α]
     ∃ U₀ : Finset α, U₀.card < (K.induce (U₀ : Set α)ᶜ).oddComponents.ncard ∧
       ∀ x ∈ U₀, ∃ N : Set (K.induce (U₀ : Set α)ᶜ).ConnectedComponent,
         N ⊆ (K.induce (U₀ : Set α)ᶜ).oddComponents ∧ 3 ≤ N.ncard ∧
-        ∀ C ∈ N, ∃ z ∈ C.supp, K.Adj x z.1 := by
+        ∀ C ∈ N, ∃ z ∈ C.supp, K.Adj x z.val := by
   classical
   let _ : Fintype α := Fintype.ofFinite α
   let oddC : Finset α → ℕ := fun U ↦ (K.induce (U : Set α)ᶜ).oddComponents.ncard
@@ -342,10 +347,10 @@ private theorem exists_tutte_barrier {α : Type*} [Finite α]
       loopless := ⟨fun _ ⟨_, _, h⟩ ↦ G₁.ne_of_adj h rfl⟩ }
   have h₀₁ : G₀ ≤ G₁ := fun _ _ h ↦ h.2.2
   let ι : ((U₀ : Set α)ᶜ : Set α) → ((U' : Set α)ᶜ : Set α) :=
-    fun a ↦ ⟨a.1, fun h ↦ a.2 (Finset.mem_of_mem_erase h)⟩
+    fun a ↦ ⟨a.val, fun h ↦ a.property (Finset.mem_of_mem_erase h)⟩
   have hι_inj : Function.Injective ι := fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by cases h; rfl
   have hι_ne : ∀ a : ((U₀ : Set α)ᶜ : Set α), ι a ≠ x' :=
-    fun a h ↦ a.2 (congrArg Subtype.val h ▸ hxU₀)
+    fun a h ↦ a.property (congrArg Subtype.val h ▸ hxU₀)
   have hι_surj : ∀ y : ((U' : Set α)ᶜ : Set α),
       y ≠ x' → ∃ a : ((U₀ : Set α)ᶜ : Set α), ι a = y := fun ⟨v, hv⟩ hy ↦ by
     have hvU : v ∉ U₀ := fun hvU ↦ by
@@ -642,39 +647,39 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
   let H₀ := K.induce (U₀ : Set (TutteVert G k))ᶜ
   let R : Set V := (S ∪ T : Set V)ᶜ
   let GR := G.induce R
-  let IsIsoInl : W₀ → Prop := fun x ↦ ∃ v ∈ S, ∃ j, x.1 = .inl ⟨v, j⟩
-  let IsIsoInr : W₀ → Prop := fun x ↦ ∃ d : G.Dart, x.1 = .inr d ∧ d.fst ∈ T ∧ d.snd ∈ S
-  let IsPairInr : W₀ → Prop := fun x ↦ ∃ d : G.Dart, x.1 = .inr d ∧ d.fst ∈ T ∧ d.snd ∈ T
+  let IsIsoInl : W₀ → Prop := fun x ↦ ∃ v ∈ S, ∃ j, x.val = .inl ⟨v, j⟩
+  let IsIsoInr : W₀ → Prop := fun x ↦ ∃ d : G.Dart, x.val = .inr d ∧ d.fst ∈ T ∧ d.snd ∈ S
+  let IsPairInr : W₀ → Prop := fun x ↦ ∃ d : G.Dart, x.val = .inr d ∧ d.fst ∈ T ∧ d.snd ∈ T
   let InR : W₀ → Prop := fun x ↦ ¬ IsIsoInl x ∧ ¬ IsIsoInr x ∧ ¬ IsPairInr x
   have hIsoInl_adj : ∀ {a b : W₀}, IsIsoInl a → ¬ H₀.Adj a b := by
     rintro a b ⟨v, hvS, j, ha⟩ hadj
-    change K.Adj a.1 b.1 at hadj
-    cases hb : b.1 with
+    change K.Adj a.val b.val at hadj
+    cases hb : b.val with
     | inl _ => simp [K, tutteBlowup, ha, hb] at hadj
     | inr d =>
       have hfst : d.fst = v := by simpa [K, tutteBlowup, ha, hb] using hadj
-      exact b.2 (hb ▸ (hU₀_mem_inr d).mpr (hfst ▸ hvS))
+      exact b.property (hb ▸ (hU₀_mem_inr d).mpr (hfst ▸ hvS))
   have hIsoInr_adj : ∀ {a b : W₀}, IsIsoInr a → ¬ H₀.Adj a b := by
     rintro a b ⟨d, ha, hdT, hdS⟩ hadj
-    change K.Adj a.1 b.1 at hadj
-    cases hb : b.1 with
+    change K.Adj a.val b.val at hadj
+    cases hb : b.val with
     | inl p =>
       have hpf : d.fst = p.1 := by simpa [K, tutteBlowup, ha, hb] using hadj
       obtain ⟨u, j⟩ := p
       have hpf' : d.fst = u := hpf
-      exact b.2 (hb ▸ (hU₀_mem_inl u j).mpr (hpf' ▸ hdT))
+      exact b.property (hb ▸ (hU₀_mem_inl u j).mpr (hpf' ▸ hdT))
     | inr d' =>
       have hd' : d' = d.symm := by simpa [K, tutteBlowup, ha, hb] using hadj
-      exact b.2 (hb ▸ (hU₀_mem_inr d').mpr (by simpa [hd'] using hdS))
+      exact b.property (hb ▸ (hU₀_mem_inr d').mpr (by simpa [hd'] using hdS))
   have hPairInr_adj : ∀ {a b : W₀}, IsPairInr a → H₀.Adj a b → IsPairInr b := by
     rintro a b ⟨d, ha, hdT1, hdT2⟩ hadj
-    change K.Adj a.1 b.1 at hadj
-    cases hb : b.1 with
+    change K.Adj a.val b.val at hadj
+    cases hb : b.val with
     | inl p =>
       have hpf : d.fst = p.1 := by simpa [K, tutteBlowup, ha, hb] using hadj
       obtain ⟨u, j⟩ := p
       have hpf' : d.fst = u := hpf
-      exact absurd (hb ▸ (hU₀_mem_inl u j).mpr (hpf' ▸ hdT1)) b.2
+      exact absurd (hb ▸ (hU₀_mem_inl u j).mpr (hpf' ▸ hdT1)) b.property
     | inr d' =>
       have hd' : d' = d.symm := by simpa [K, tutteBlowup, ha, hb] using hadj
       exact ⟨d.symm, hb.trans (congrArg Sum.inr hd'), hdT2, hdT1⟩
@@ -697,25 +702,25 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
           rcases hp with hpa | hpb
           · right
             rw [hpa] at hpq
-            change K.Adj a.1 q.1 at hpq
-            cases hq : q.1 with
+            change K.Adj a.val q.val at hpq
+            cases hq : q.val with
             | inl r =>
               have hrf : d.fst = r.1 := by simpa [K, tutteBlowup, ha, hq] using hpq
               obtain ⟨u', j'⟩ := r
               have hrf' : d.fst = u' := hrf
-              exact absurd (hq ▸ (hU₀_mem_inl u' j').mpr (hrf' ▸ hdT1)) q.2
+              exact absurd (hq ▸ (hU₀_mem_inl u' j').mpr (hrf' ▸ hdT1)) q.property
             | inr d' =>
               have hd' : d' = d.symm := by simpa [K, tutteBlowup, ha, hq] using hpq
               exact Subtype.ext (hq.trans (congrArg Sum.inr hd'))
           · left
             rw [hpb] at hpq
-            change K.Adj b.1 q.1 at hpq
-            cases hq : q.1 with
+            change K.Adj b.val q.val at hpq
+            cases hq : q.val with
             | inl r =>
               have hrf : d.snd = r.1 := by simpa [K, tutteBlowup, b, hq] using hpq
               obtain ⟨u', j'⟩ := r
               have hrf' : d.snd = u' := hrf
-              exact absurd (hq ▸ (hU₀_mem_inl u' j').mpr (hrf' ▸ hdT2)) q.2
+              exact absurd (hq ▸ (hU₀_mem_inl u' j').mpr (hrf' ▸ hdT2)) q.property
             | inr d' =>
               have hd' : d' = d := by simpa [K, tutteBlowup, b, hq] using hpq
               exact Subtype.ext ((hq.trans (congrArg Sum.inr hd')).trans ha.symm)
@@ -745,21 +750,21 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
   let projV : TutteVert G k → V
     | .inl ⟨v, _⟩ => v
     | .inr d => if d.fst ∈ T then d.snd else d.fst
-  have hInR_memR : ∀ x : W₀, InR x → projV x.1 ∈ R := fun x ⟨h1, h2, h3⟩ ↦ by
-    cases hx : x.1 with
+  have hInR_memR : ∀ x : W₀, InR x → projV x.val ∈ R := fun x ⟨h1, h2, h3⟩ ↦ by
+    cases hx : x.val with
     | inl p =>
       obtain ⟨v, j⟩ := p
-      have hvT : v ∉ T := fun hv ↦ x.2 (hx ▸ (hU₀_mem_inl v j).mpr hv)
+      have hvT : v ∉ T := fun hv ↦ x.property (hx ▸ (hU₀_mem_inl v j).mpr hv)
       have hvS : v ∉ S := fun hv ↦ h1 ⟨v, hv, j, hx⟩
       simpa [projV, hx, R] using not_or.mpr ⟨hvS, hvT⟩
     | inr d =>
-      have hdS : d.fst ∉ S := fun hs ↦ x.2 (hx ▸ (hU₀_mem_inr d).mpr hs)
+      have hdS : d.fst ∉ S := fun hs ↦ x.property (hx ▸ (hU₀_mem_inr d).mpr hs)
       by_cases hdt : d.fst ∈ T
       · have hsndS : d.snd ∉ S := fun hs ↦ h2 ⟨d, hx, hdt, hs⟩
         have hsndT : d.snd ∉ T := fun ht ↦ h3 ⟨d, hx, hdt, ht⟩
         simpa [projV, hx, hdt, R] using not_or.mpr ⟨hsndS, hsndT⟩
       · simpa [projV, hx, hdt, R] using not_or.mpr ⟨hdS, hdt⟩
-  let toR (x : W₀) (hx : InR x) : R := ⟨projV x.1, hInR_memR x hx⟩
+  let toR (x : W₀) (hx : InR x) : R := ⟨projV x.val, hInR_memR x hx⟩
   have hwalk_toR : ∀ {a b : W₀} (ha : InR a) (hb : InR b), H₀.Walk a b →
       GR.Reachable (toR a ha) (toR b hb) := by
     intro a b ha hb p
@@ -768,25 +773,25 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
     | @cons u v w huv rest ih =>
       have hv : InR v := (hInR_adj huv).mp ha
       refine Reachable.trans ?_ (ih hv hb)
-      change K.Adj u.1 v.1 at huv
-      cases hu1 : u.1 with
+      change K.Adj u.val v.val at huv
+      cases hu1 : u.val with
       | inl pu =>
         obtain ⟨u0, ju⟩ := pu
-        cases hv1 : v.1 with
+        cases hv1 : v.val with
         | inl _ => simp [K, tutteBlowup, hu1, hv1] at huv
         | inr d =>
           have hfst : d.fst = u0 := by simpa [K, tutteBlowup, hu1, hv1] using huv
-          have hnt : d.fst ∉ T := fun ht ↦ u.2 (hu1 ▸ (hU₀_mem_inl u0 ju).mpr (hfst ▸ ht))
+          have hnt : d.fst ∉ T := fun ht ↦ u.property (hu1 ▸ (hU₀_mem_inl u0 ju).mpr (hfst ▸ ht))
           have hu0T : u0 ∉ T := hfst ▸ hnt
           have heq : toR u ha = toR v hv := Subtype.ext (by
             simp [toR, projV, hu1, hv1, hfst, hu0T])
           rw [heq]
       | inr du =>
-        cases hv1 : v.1 with
+        cases hv1 : v.val with
         | inl pv =>
           obtain ⟨v0, jv⟩ := pv
           have hfst : du.fst = v0 := by simpa [K, tutteBlowup, hu1, hv1] using huv
-          have hnt : du.fst ∉ T := fun ht ↦ v.2 (hv1 ▸ (hU₀_mem_inl v0 jv).mpr (hfst ▸ ht))
+          have hnt : du.fst ∉ T := fun ht ↦ v.property (hv1 ▸ (hU₀_mem_inl v0 jv).mpr (hfst ▸ ht))
           have hv0T : v0 ∉ T := hfst ▸ hnt
           have heq : toR u ha = toR v hv := Subtype.ext (by
             simp [toR, projV, hu1, hv1, hfst, hv0T])
@@ -807,16 +812,16 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
               rw [heq]
             · have hdt2' : du.snd ∉ T := fun ht ↦ hdt2 (by rw [hdv]; exact ht)
               refine Adj.reachable ?_
-              change G.Adj (projV u.1) (projV v.1)
+              change G.Adj (projV u.val) (projV v.val)
               simp [projV, hu1, hv1, hdt1, hdt2', hdv]
-  have hx₀_not : ∀ v : R, 0 < G.degree v.1 - k := fun v ↦
-    hR_pos v.1 (fun h ↦ v.2 (Or.inl h)) (fun h ↦ v.2 (Or.inr h))
+  have hx₀_not : ∀ v : R, 0 < G.degree v.val - k := fun v ↦
+    hR_pos v.val (fun h ↦ v.property (Or.inl h)) (fun h ↦ v.property (Or.inr h))
   let x₀ (v : R) : W₀ :=
-    ⟨.inl ⟨v.1, ⟨0, hx₀_not v⟩⟩,
-      fun h ↦ v.2 (Or.inr ((hU₀_mem_inl v.1 ⟨0, hx₀_not v⟩).mp h))⟩
+    ⟨.inl ⟨v.val, ⟨0, hx₀_not v⟩⟩,
+      fun h ↦ v.property (Or.inr ((hU₀_mem_inl v.val ⟨0, hx₀_not v⟩).mp h))⟩
   have hx₀_InR : ∀ v : R, InR (x₀ v) := fun v ↦
-    ⟨fun ⟨u, huS, _, hu⟩ ↦ v.2 (Or.inl (by
-      have hfst : v.1 = u := congrArg Sigma.fst (Sum.inl.inj hu)
+    ⟨fun ⟨u, huS, _, hu⟩ ↦ v.property (Or.inl (by
+      have hfst : v.val = u := congrArg Sigma.fst (Sum.inl.inj hu)
       exact hfst ▸ huS)),
      (by rintro ⟨_, hd, _, _⟩; cases hd),
      (by rintro ⟨_, hd, _, _⟩; cases hd)⟩
@@ -826,10 +831,10 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
     | nil => exact .refl _
     | @cons a b c hab rest ih =>
       refine Reachable.trans ?_ ih
-      change G.Adj a.1 b.1 at hab
-      let d : G.Dart := ⟨(a.1, b.1), hab⟩
-      have haS : d.fst ∉ S := fun h ↦ a.2 (Or.inl h)
-      have hbS : d.symm.fst ∉ S := fun h ↦ b.2 (Or.inl h)
+      change G.Adj a.val b.val at hab
+      let d : G.Dart := ⟨(a.val, b.val), hab⟩
+      have haS : d.fst ∉ S := fun h ↦ a.property (Or.inl h)
+      have hbS : d.symm.fst ∉ S := fun h ↦ b.property (Or.inl h)
       have hd1 : (.inr d : TutteVert G k) ∉ U₀ := fun h ↦ haS ((hU₀_mem_inr d).mp h)
       have hd2 : (.inr d.symm : TutteVert G k) ∉ U₀ :=
         fun h ↦ hbS ((hU₀_mem_inr d.symm).mp h)
@@ -838,7 +843,7 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
       have hadj3 : H₀.Adj ⟨.inr d.symm, hd2⟩ (x₀ b) := by simp [H₀, K, tutteBlowup, x₀, d]
       exact (hadj1.reachable.trans hadj2.reachable).trans hadj3.reachable
   have hreach_x₀ : ∀ (x : W₀) (hx : InR x), H₀.Reachable x (x₀ (toR x hx)) := fun x hx ↦ by
-    cases hx1 : x.1 with
+    cases hx1 : x.val with
     | inl p =>
       obtain ⟨v, j⟩ := p
       have hvR : v ∈ R := by simpa [toR, projV, hx1] using hInR_memR x hx
@@ -913,7 +918,7 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
     rw [hIsoInl_supp x hx1, Set.mem_singleton_iff] at hxy
     rcases hx1 with ⟨v, _, _, hx1⟩
     rcases hy2 with ⟨d, hy2, _, _⟩
-    have hval : x.1 = y.1 := congrArg Subtype.val hxy.symm
+    have hval : x.val = y.val := congrArg Subtype.val hxy.symm
     rw [hval, hy2] at hx1
     cases hx1
   have hdisj13 : Disjoint C₁ C₃ := Set.disjoint_left.mpr fun C h1 h2 ↦ by
@@ -927,7 +932,7 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
     rw [hCx, hIsoInr_supp x hx2, Set.mem_singleton_iff] at hyC
     exact hyR.2.1 (hyC ▸ hx2)
   have hC₁_nc : C₁.ncard = ∑ v ∈ S, (G.degree v - k) := by
-    let f₁ : (Σ v : S, Fin (G.degree v.1 - k)) → C₁ := fun ⟨⟨v, hvS⟩, j⟩ ↦
+    let f₁ : (Σ v : S, Fin (G.degree v.val - k)) → C₁ := fun ⟨⟨v, hvS⟩, j⟩ ↦
       ⟨H₀.connectedComponentMk ⟨.inl ⟨v, j⟩,
         fun h ↦ Finset.disjoint_left.mp hdisj hvS ((hU₀_mem_inl v j).mp h)⟩,
       ⟨⟨.inl ⟨v, j⟩, fun h ↦ Finset.disjoint_left.mp hdisj hvS ((hU₀_mem_inl v j).mp h)⟩,
@@ -958,7 +963,7 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
     simp only [Fintype.card_fin, Finset.univ_eq_attach,
       Finset.sum_attach S (fun v ↦ G.degree v - k)]
   have hC₂_nc : C₂.ncard = ∑ v ∈ T, (G.neighborFinset v ∩ S).card := by
-    let f₂ : (Σ v : T, ↑(G.neighborFinset v.1 ∩ S)) → C₂ := fun ⟨⟨v, hvT⟩, ⟨w, hw⟩⟩ ↦
+    let f₂ : (Σ v : T, ↑(G.neighborFinset v.val ∩ S)) → C₂ := fun ⟨⟨v, hvT⟩, ⟨w, hw⟩⟩ ↦
       have hadj : G.Adj v w := (G.mem_neighborFinset v w).mp (Finset.mem_inter.mp hw).1
       have hwS : w ∈ S := (Finset.mem_inter.mp hw).2
       have hvnot : (.inr (⟨(v, w), hadj⟩ : G.Dart) : TutteVert G k) ∉ U₀ :=
@@ -1004,85 +1009,88 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
       (fun _ _ huv ↦ ConnectedComponent.sound (hwalk_fromR huv.some))
   have hmapD_supp : ∀ D : GR.ConnectedComponent,
       Odd (mapD D).supp.ncard ↔
-        Odd (k * D.supp.ncard + ∑ v ∈ D.supp.toFinset, (G.neighborFinset v.1 ∩ T).card) := by
+        Odd (k * D.supp.ncard + ∑ v ∈ D.supp.toFinset, (G.neighborFinset v.val ∩ T).card) := by
     intro D
     obtain ⟨u, rfl⟩ := D.exists_rep
     have hD_mk : mapD (GR.connectedComponentMk u) = H₀.connectedComponentMk (x₀ u) := rfl
     let E (z : (H₀.connectedComponentMk (x₀ u)).supp) :
         Σ v : (GR.connectedComponentMk u).supp,
-          Fin (G.degree v.1.1 - k) ⊕ {d : G.Dart // d.fst = v.1.1} ⊕
-            ↑(G.neighborFinset v.1.1 ∩ T) :=
-      have hz_inR : InR z.1 := by
-        obtain ⟨p⟩ := ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp z.2).symm
+          Fin (G.degree v.val.val - k) ⊕ {d : G.Dart // d.fst = v.val.val} ⊕
+            ↑(G.neighborFinset v.val.val ∩ T) :=
+      have hz_inR : InR z.val := by
+        obtain ⟨p⟩ := ConnectedComponent.exact
+            ((ConnectedComponent.mem_supp_iff _ _).mp z.property).symm
         exact (hInR_reach ⟨p⟩).mp (hx₀_InR u)
-      have hv_mem : toR z.1 hz_inR ∈ (GR.connectedComponentMk u).supp := by
-        obtain ⟨p⟩ := ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp z.2).symm
+      have hv_mem : toR z.val hz_inR ∈ (GR.connectedComponentMk u).supp := by
+        obtain ⟨p⟩ := ConnectedComponent.exact
+            ((ConnectedComponent.mem_supp_iff _ _).mp z.property).symm
         have hre := hwalk_toR (hx₀_InR u) hz_inR p
         have hto : toR (x₀ u) (hx₀_InR u) = u := by ext; rfl
         rw [hto] at hre
         exact (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.sound hre.symm)
-      match hz1 : z.1.1 with
+      match hz1 : z.val.val with
       | .inl ⟨v, j⟩ =>
-        have hvR : v ∈ R := by simpa [projV, hz1] using hInR_memR z.1 hz_inR
-        have hv_eq : toR z.1 hz_inR = ⟨v, hvR⟩ := by
+        have hvR : v ∈ R := by simpa [projV, hz1] using hInR_memR z.val hz_inR
+        have hv_eq : toR z.val hz_inR = ⟨v, hvR⟩ := by
           ext; simp [toR, projV, hz1]
         ⟨⟨⟨v, hvR⟩, by rw [← hv_eq]; exact hv_mem⟩, .inl j⟩
       | .inr d =>
         if hdt : d.fst ∈ T then
-          have hvR : d.snd ∈ R := by simpa [projV, hz1, hdt] using hInR_memR z.1 hz_inR
-          have hv_eq : toR z.1 hz_inR = ⟨d.snd, hvR⟩ := by
+          have hvR : d.snd ∈ R := by simpa [projV, hz1, hdt] using hInR_memR z.val hz_inR
+          have hv_eq : toR z.val hz_inR = ⟨d.snd, hvR⟩ := by
             ext; simp [toR, projV, hz1, hdt]
           ⟨⟨⟨d.snd, hvR⟩, by rw [← hv_eq]; exact hv_mem⟩,
             .inr (.inr ⟨d.fst, Finset.mem_inter.mpr
               ⟨(G.mem_neighborFinset d.snd d.fst).mpr d.adj.symm, hdt⟩⟩)⟩
         else
-          have hvR : d.fst ∈ R := by simpa [projV, hz1, hdt] using hInR_memR z.1 hz_inR
-          have hv_eq : toR z.1 hz_inR = ⟨d.fst, hvR⟩ := by
+          have hvR : d.fst ∈ R := by simpa [projV, hz1, hdt] using hInR_memR z.val hz_inR
+          have hv_eq : toR z.val hz_inR = ⟨d.fst, hvR⟩ := by
             ext; simp [toR, projV, hz1, hdt]
           ⟨⟨⟨d.fst, hvR⟩, by rw [← hv_eq]; exact hv_mem⟩, .inr (.inl ⟨d, rfl⟩)⟩
     let invE :
         (Σ v : (GR.connectedComponentMk u).supp,
-          Fin (G.degree v.1.1 - k) ⊕ {d : G.Dart // d.fst = v.1.1} ⊕
-            ↑(G.neighborFinset v.1.1 ∩ T)) →
+          Fin (G.degree v.val.val - k) ⊕ {d : G.Dart // d.fst = v.val.val} ⊕
+            ↑(G.neighborFinset v.val.val ∩ T)) →
         (H₀.connectedComponentMk (x₀ u)).supp := by
       rintro ⟨⟨v, hv⟩, opt⟩
       rcases opt with j | (⟨d, hd⟩ | ⟨w, hw⟩)
-      · have hnot : (.inl ⟨v.1, j⟩ : TutteVert G k) ∉ U₀ :=
-          fun h ↦ v.2 (Or.inr ((hU₀_mem_inl v.1 j).mp h))
-        have hre : H₀.Reachable (x₀ u) ⟨.inl ⟨v.1, j⟩, hnot⟩ := by
+      · have hnot : (.inl ⟨v.val, j⟩ : TutteVert G k) ∉ U₀ :=
+          fun h ↦ v.property (Or.inr ((hU₀_mem_inl v.val j).mp h))
+        have hre : H₀.Reachable (x₀ u) ⟨.inl ⟨v.val, j⟩, hnot⟩ := by
           obtain ⟨q⟩ := ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp hv).symm
           have h1 := hwalk_fromR q
-          have hinr : InR ⟨.inl ⟨v.1, j⟩, hnot⟩ :=
-            ⟨fun ⟨w, hwS, _, hw⟩ ↦ v.2 (Or.inl (by
-              have hfst : v.1 = w := congrArg Sigma.fst (Sum.inl.inj hw)
+          have hinr : InR ⟨.inl ⟨v.val, j⟩, hnot⟩ :=
+            ⟨fun ⟨w, hwS, _, hw⟩ ↦ v.property (Or.inl (by
+              have hfst : v.val = w := congrArg Sigma.fst (Sum.inl.inj hw)
               exact hfst ▸ hwS)),
              (by rintro ⟨_, hd', _, _⟩; cases hd'),
              (by rintro ⟨_, hd', _, _⟩; cases hd')⟩
-          have h2 := hreach_x₀ ⟨.inl ⟨v.1, j⟩, hnot⟩ hinr
-          have htoR : toR ⟨.inl ⟨v.1, j⟩, hnot⟩ hinr = v := by ext; simp [toR, projV]
+          have h2 := hreach_x₀ ⟨.inl ⟨v.val, j⟩, hnot⟩ hinr
+          have htoR : toR ⟨.inl ⟨v.val, j⟩, hnot⟩ hinr = v := by ext; simp [toR, projV]
           exact h1.trans (htoR ▸ h2).symm
-        exact ⟨⟨.inl ⟨v.1, j⟩, hnot⟩,
+        exact ⟨⟨.inl ⟨v.val, j⟩, hnot⟩,
           (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.sound hre.symm)⟩
       · have hnot : (.inr d : TutteVert G k) ∉ U₀ :=
-          fun h ↦ v.2 (Or.inl (hd ▸ (hU₀_mem_inr d).mp h))
+          fun h ↦ v.property (Or.inl (hd ▸ (hU₀_mem_inr d).mp h))
         have hre : H₀.Reachable (x₀ u) ⟨.inr d, hnot⟩ := by
           obtain ⟨q⟩ := ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp hv).symm
           have h1 := hwalk_fromR q
-          have hnt : d.fst ∉ T := fun h ↦ v.2 (Or.inr (hd ▸ h))
+          have hnt : d.fst ∉ T := fun h ↦ v.property (Or.inr (hd ▸ h))
           have hinr : InR ⟨.inr d, hnot⟩ :=
             ⟨(by rintro ⟨_, _, _, h⟩; cases h),
              fun ⟨d', hd', hd't, _⟩ ↦ hnt (by cases Sum.inr.inj hd'; exact hd't),
              fun ⟨d', hd', hd't, _⟩ ↦ hnt (by cases Sum.inr.inj hd'; exact hd't)⟩
           have h2 := hreach_x₀ ⟨.inr d, hnot⟩ hinr
-          have hvnt : v.1 ∉ T := hd ▸ hnt
+          have hvnt : v.val ∉ T := hd ▸ hnt
           have htoR : toR ⟨.inr d, hnot⟩ hinr = v := by
             ext; simp [toR, projV, hvnt, hd]
           exact h1.trans (htoR ▸ h2).symm
         exact ⟨⟨.inr d, hnot⟩,
           (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.sound hre.symm)⟩
-      · have hadj : G.Adj w v.1 := ((G.mem_neighborFinset v.1 w).mp (Finset.mem_inter.mp hw).1).symm
+      · have hadj : G.Adj w v.val :=
+          ((G.mem_neighborFinset v.val w).mp (Finset.mem_inter.mp hw).1).symm
         have hwT : w ∈ T := (Finset.mem_inter.mp hw).2
-        let d : G.Dart := ⟨(w, v.1), hadj⟩
+        let d : G.Dart := ⟨(w, v.val), hadj⟩
         have hnot : (.inr d : TutteVert G k) ∉ U₀ :=
           fun h ↦ Finset.disjoint_right.mp hdisj hwT ((hU₀_mem_inr d).mp h)
         have hre : H₀.Reachable (x₀ u) ⟨.inr d, hnot⟩ := by
@@ -1090,8 +1098,8 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
           have h1 := hwalk_fromR q
           have hinr : InR ⟨.inr d, hnot⟩ :=
             ⟨(by rintro ⟨_, _, _, h⟩; cases h),
-             fun ⟨d', hd', _, hs⟩ ↦ v.2 (Or.inl (by cases Sum.inr.inj hd'; exact hs)),
-             fun ⟨d', hd', _, ht⟩ ↦ v.2 (Or.inr (by cases Sum.inr.inj hd'; exact ht))⟩
+             fun ⟨d', hd', _, hs⟩ ↦ v.property (Or.inl (by cases Sum.inr.inj hd'; exact hs)),
+             fun ⟨d', hd', _, ht⟩ ↦ v.property (Or.inr (by cases Sum.inr.inj hd'; exact ht))⟩
           have h2 := hreach_x₀ ⟨.inr d, hnot⟩ hinr
           have htoR : toR ⟨.inr d, hnot⟩ hinr = v := by
             ext; simp [toR, projV, d, hwT]
@@ -1100,8 +1108,8 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
           (ConnectedComponent.mem_supp_iff _ _).mpr (ConnectedComponent.sound hre.symm)⟩
     have hE_bij : (H₀.connectedComponentMk (x₀ u)).supp ≃
         Σ v : (GR.connectedComponentMk u).supp,
-          Fin (G.degree v.1.1 - k) ⊕ {d : G.Dart // d.fst = v.1.1} ⊕
-            ↑(G.neighborFinset v.1.1 ∩ T) :=
+          Fin (G.degree v.val.val - k) ⊕ {d : G.Dart // d.fst = v.val.val} ⊕
+            ↑(G.neighborFinset v.val.val ∩ T) :=
       { toFun := E
         invFun := invE
         left_inv := fun ⟨⟨x, hx⟩, hmem⟩ ↦ by
@@ -1121,45 +1129,45 @@ private lemma card_oddComponents_tutteBlowup_induce [Fintype V] [DecidableEq V]
             simp [E, invE, hwT] }
     change Odd (mapD (GR.connectedComponentMk u)).supp.ncard ↔
       Odd (k * (GR.connectedComponentMk u).supp.ncard +
-        ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.neighborFinset v.1 ∩ T).card)
+        ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.neighborFinset v.val ∩ T).card)
     rw [hD_mk, ← Nat.card_coe_set_eq, Nat.card_congr hE_bij, Nat.card_eq_fintype_card,
       Fintype.card_sigma]
     have hsum : ∑ v : (GR.connectedComponentMk u).supp,
-        Fintype.card (Fin (G.degree v.1.1 - k) ⊕ {d : G.Dart // d.fst = v.1.1} ⊕
-          ↑(G.neighborFinset v.1.1 ∩ T)) =
+        Fintype.card (Fin (G.degree v.val.val - k) ⊕ {d : G.Dart // d.fst = v.val.val} ⊕
+          ↑(G.neighborFinset v.val.val ∩ T)) =
         ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset,
-          ((2 * (G.degree v.1 - k) + k) + (G.neighborFinset v.1 ∩ T).card) := by
+          ((2 * (G.degree v.val - k) + k) + (G.neighborFinset v.val ∩ T).card) := by
       rw [← Finset.sum_attach (GR.connectedComponentMk u).supp.toFinset]
-      refine Finset.sum_bij (fun v _ ↦ ⟨v.1, (Set.mem_toFinset).mpr v.2⟩) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun v _ ↦ ⟨v.val, (Set.mem_toFinset).mpr v.property⟩) ?_ ?_ ?_ ?_
       · intro _ _; exact Finset.mem_univ _
       · intro a _ b _ h; cases a; cases b; simp only [Subtype.mk.injEq] at h ⊢; exact h
-      · intro v _; exact ⟨⟨v.1, (Set.mem_toFinset).mp v.2⟩, Finset.mem_univ _, rfl⟩
+      · intro v _; exact ⟨⟨v.val, (Set.mem_toFinset).mp v.property⟩, Finset.mem_univ _, rfl⟩
       · intro v _
         simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_coe]
-        have hdart : Fintype.card {d : G.Dart // d.fst = v.1.1} = G.degree v.1.1 := by
+        have hdart : Fintype.card {d : G.Dart // d.fst = v.val.val} = G.degree v.val.val := by
           rw [Fintype.card_subtype]
-          exact G.dart_fst_fiber_card_eq_degree v.1.1
-        have hk_v := hdeg v.1.1
+          exact G.dart_fst_fiber_card_eq_degree v.val.val
+        have hk_v := hdeg v.val.val
         omega
     rw [hsum]
     have hcard : (GR.connectedComponentMk u).supp.toFinset.card =
         (GR.connectedComponentMk u).supp.ncard := by
       rw [Set.ncard_eq_toFinset_card']
     have hsplit : ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset,
-        ((2 * (G.degree v.1 - k) + k) + (G.neighborFinset v.1 ∩ T).card) =
-        2 * (∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.degree v.1 - k)) +
+        ((2 * (G.degree v.val - k) + k) + (G.neighborFinset v.val ∩ T).card) =
+        2 * (∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.degree v.val - k)) +
           (k * (GR.connectedComponentMk u).supp.ncard +
             ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset,
-              (G.neighborFinset v.1 ∩ T).card) := by
+              (G.neighborFinset v.val ∩ T).card) := by
       simp only [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, ← Finset.mul_sum, hcard]
       ring
     rw [hsplit, Nat.odd_add]
-    have hnot : ¬ Odd (2 * ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.degree v.1 - k)) :=
+    have hnot : ¬ Odd (2 * ∑ v ∈ (GR.connectedComponentMk u).supp.toFinset, (G.degree v.val - k)) :=
       Nat.not_odd_iff_even.mpr (even_two_mul _)
     simp only [hnot, false_iff, Nat.not_even_iff_odd]
   have hmapD_bij : Set.BijOn mapD
       {D : GR.ConnectedComponent | Odd (k * D.supp.ncard +
-        ∑ v ∈ D.supp.toFinset, (G.neighborFinset v.1 ∩ T).card)} C₃ := by
+        ∑ v ∈ D.supp.toFinset, (G.neighborFinset v.val ∩ T).card)} C₃ := by
     refine ⟨?_, ?_, ?_⟩
     · intro D hD
       obtain ⟨u, rfl⟩ := D.exists_rep
@@ -1219,7 +1227,7 @@ theorem exists_disjoint_finset_of_not_hasKFactor [Fintype V] [DecidableEq V]
     let x₁ : ((U₀ : Set (TutteVert G k))ᶜ : Set _) := ⟨.inl ⟨v, j₁⟩, hj₁⟩
     have hNsub : N ⊆ {H₀.connectedComponentMk x₁} := fun C hC ↦ by
       obtain ⟨z, hzC, hadj⟩ := hNadj C hC
-      cases hz1 : z.1 with
+      cases hz1 : z.val with
       | inl _ => simp [K, tutteBlowup, hz1] at hadj
       | inr d =>
         have hfst : d.fst = v := by simpa [K, tutteBlowup, hz1] using hadj
@@ -1233,15 +1241,15 @@ theorem exists_disjoint_finset_of_not_hasKFactor [Fintype V] [DecidableEq V]
     intro v hvT d hfst hdU
     obtain ⟨N, _, hN3, hNadj⟩ := hU₀_bar (.inr d) hdU
     have hTall : ∀ j : Fin (G.degree v - k), .inl ⟨v, j⟩ ∈ U₀ := (Finset.mem_filter.mp hvT).2
-    have huniq : ∀ z : ((U₀ : Set (TutteVert G k))ᶜ : Set _), K.Adj (.inr d) z.1 →
-        z.1 = .inr d.symm := fun z hadj ↦ by
-      cases hz1 : z.1 with
+    have huniq : ∀ z : ((U₀ : Set (TutteVert G k))ᶜ : Set _), K.Adj (.inr d) z.val →
+        z.val = .inr d.symm := fun z hadj ↦ by
+      cases hz1 : z.val with
       | inl p =>
         have hpf : d.fst = p.1 := by simpa [K, tutteBlowup, hz1] using hadj
         obtain ⟨u, j⟩ := p
         have huv : u = v := hpf.symm.trans hfst
         subst huv
-        exact absurd (hz1 ▸ hTall j) z.2
+        exact absurd (hz1 ▸ hTall j) z.property
       | inr d' =>
         have hd' : d' = d.symm := by simpa [K, tutteBlowup, hz1] using hadj
         rw [hd']
@@ -1270,14 +1278,14 @@ theorem exists_disjoint_finset_of_not_hasKFactor [Fintype V] [DecidableEq V]
       intro C hC
       obtain ⟨z, hzC, hadj⟩ := hNadj C hC
       rw [← (ConnectedComponent.mem_supp_iff _ _).mp hzC]
-      cases hz1 : z.1 with
+      cases hz1 : z.val with
       | inl p =>
         have hpf : d.fst = p.1 := by simpa [K, tutteBlowup, hz1] using hadj
         obtain ⟨u, j⟩ := p
         have hpf' : d.fst = u := hpf
         have huv : u = v := hpf'.symm.trans hfst
         have hzy₀ : H₀.Adj z y₀ := by
-          change K.Adj z.1 y₀.1
+          change K.Adj z.val y₀.val
           rw [hz1]
           simpa [K, tutteBlowup, y₀, huv] using hd₀f
         left
@@ -1286,7 +1294,7 @@ theorem exists_disjoint_finset_of_not_hasKFactor [Fintype V] [DecidableEq V]
           ((Adj.reachable hzy₀).trans (Adj.reachable hx₀y₀.symm))
       | inr d' =>
         have hd' : d' = d.symm := by simpa [K, tutteBlowup, hz1] using hadj
-        have hnm : (.inr d.symm : TutteVert G k) ∉ U₀ := hd' ▸ hz1 ▸ z.2
+        have hnm : (.inr d.symm : TutteVert G k) ∉ U₀ := hd' ▸ hz1 ▸ z.property
         have hzeq : z = ⟨.inr d.symm, hnm⟩ := Subtype.ext (hz1.trans (congrArg Sum.inr hd'))
         right
         change H₀.connectedComponentMk z = _
@@ -1316,7 +1324,7 @@ theorem exists_disjoint_finset_of_not_hasKFactor [Fintype V] [DecidableEq V]
       exact ((hS_iff d.fst).mp hdS).2 d rfl
   have hU₀_card : U₀.card = (∑ v ∈ T, (G.degree v - k)) + ∑ v ∈ S, G.degree v := by
     have hcard_eq : U₀.card = Fintype.card U₀ := (Fintype.card_coe U₀).symm
-    let eU : U₀ ≃ (Σ v : T, Fin (G.degree v.1 - k)) ⊕ {d : G.Dart // d.fst ∈ S} :=
+    let eU : U₀ ≃ (Σ v : T, Fin (G.degree v.val - k)) ⊕ {d : G.Dart // d.fst ∈ S} :=
       { toFun := fun ⟨x, hx⟩ ↦ match hx_eq : x with
           | .inl ⟨v, j⟩ => .inl ⟨⟨v, (hU₀_mem_inl v j).mp (hx_eq ▸ hx)⟩, j⟩
           | .inr d => .inr ⟨d, (hU₀_mem_inr d).mp (hx_eq ▸ hx)⟩

@@ -9,7 +9,10 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
@@ -49,6 +52,12 @@ and tangential Jacobian identities, and concrete anisotropic planar examples.
   `MeasureTheory.exists_not_isApproximateTangentPlaneAt_zero_image_euclideanSpace_fin_two`:
   concrete anisotropic diffeomorphism example and non-injective projection counterexample in
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Pierre-Louis Antonsanti, Joan Glaunès, Thomas Benseghir, Vincent Jugnon, Irène Kaltenmark,
+  *Partial Matching in the Space of Varifolds*, arXiv:2103.12441 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -76,30 +85,30 @@ private lemma slab_volume_div_le {E : Type*} [NormedAddCommGroup E] [InnerProduc
   have hSm : MeasurableSet S := hS_eq ▸ isClosed_closedBall.measurableSet.inter
     (isClosed_le (continuous_const.inner (continuous_id'.sub continuous_const)).abs
       continuous_const).measurableSet
-  let shift (j : Fin N) (z : E) : E := z + ((j.1 : ℝ) * (3 * ε * r)) • u
+  let shift (j : Fin N) (z : E) : E := z + ((j.val : ℝ) * (3 * ε * r)) • u
   have hdisj : Pairwise fun i j : Fin N ↦ Disjoint (shift i '' S) (shift j '' S) := by
     intro i j hij; rw [Set.disjoint_left]
     rintro _ ⟨y₁, hy₁, rfl⟩ ⟨y₂, hy₂, heq⟩
-    have hdiff : (((i.1 : ℝ) - (j.1 : ℝ)) * (3 * ε * r)) • u = (y₂ - x) - (y₁ - x) := by
-      have hsub := congrArg (· - y₁ - ((j.1 : ℝ) * (3 * ε * r)) • u) heq
+    have hdiff : (((i.val : ℝ) - (j.val : ℝ)) * (3 * ε * r)) • u = (y₂ - x) - (y₁ - x) := by
+      have hsub := congrArg (· - y₁ - ((j.val : ℝ) * (3 * ε * r)) • u) heq
       dsimp only [shift] at hsub
-      calc (((i.1 : ℝ) - (j.1 : ℝ)) * (3 * ε * r)) • u
-          = ((i.1 : ℝ) * (3 * ε * r)) • u - ((j.1 : ℝ) * (3 * ε * r)) • u := by
+      calc (((i.val : ℝ) - (j.val : ℝ)) * (3 * ε * r)) • u
+          = ((i.val : ℝ) * (3 * ε * r)) • u - ((j.val : ℝ) * (3 * ε * r)) • u := by
               rw [sub_mul, sub_smul]
         _ = y₂ - y₁ := by abel_nf at hsub ⊢; exact hsub.symm
         _ = (y₂ - x) - (y₁ - x) := by abel
     have hinner := congrArg (fun v ↦ |⟪u, v⟫_ℝ|) hdiff
     rw [inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one, abs_mul,
       abs_of_pos (by positivity : 0 < 3 * ε * r), inner_sub_right] at hinner
-    have hij_ge : (1 : ℝ) ≤ |(i.1 : ℝ) - (j.1 : ℝ)| := by
+    have hij_ge : (1 : ℝ) ≤ |(i.val : ℝ) - (j.val : ℝ)| := by
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-      · have hltR : (i.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+      · have hltR : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
         rw [abs_sub_comm, abs_of_nonneg (by linarith)]
         linarith
-      · have hgtR : (j.1 : ℝ) + 1 ≤ (i.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
+      · have hgtR : (j.val : ℝ) + 1 ≤ (i.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
         rw [abs_of_nonneg (by linarith)]
         linarith
-    have h1 : 3 * ε * r ≤ |(i.1 : ℝ) - (j.1 : ℝ)| * (3 * ε * r) :=
+    have h1 : 3 * ε * r ≤ |(i.val : ℝ) - (j.val : ℝ)| * (3 * ε * r) :=
       le_mul_of_one_le_left (by positivity) hij_ge
     have h2 : |⟪u, y₂ - x⟫_ℝ - ⟪u, y₁ - x⟫_ℝ| ≤ 2 * ε * r :=
       (abs_sub _ _).trans (by linarith [hy₁.2, hy₂.2])
@@ -107,20 +116,20 @@ private lemma slab_volume_div_le {E : Type*} [NormedAddCommGroup E] [InnerProduc
   have hsub_ball : (⋃ j : Fin N, shift j '' S) ⊆ closedBall x (2 * r) := by
     rintro _ ⟨_, ⟨j, rfl⟩, y, hy, rfl⟩
     rw [mem_closedBall, dist_eq_norm]
-    have hj_lt : (j.1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast j.2.le
-    have hstep : (j.1 : ℝ) * (3 * ε * r) ≤ r := by
-      have : (j.1 : ℝ) * (3 * ε * r) ≤ (N : ℝ) * (3 * (1 / (4 * (N : ℝ))) * r) := by
+    have hj_lt : (j.val : ℝ) ≤ (N : ℝ) := by exact_mod_cast j.isLt.le
+    have hstep : (j.val : ℝ) * (3 * ε * r) ≤ r := by
+      have : (j.val : ℝ) * (3 * ε * r) ≤ (N : ℝ) * (3 * (1 / (4 * (N : ℝ))) * r) := by
         dsimp [ε]; gcongr
       have hN0 : (N : ℝ) ≠ 0 := by positivity
       linarith [show (N : ℝ) * (3 * (1 / (4 * (N : ℝ))) * r) = (3 / 4 : ℝ) * r by field_simp]
-    calc ‖shift j y - x‖ = ‖(y - x) + ((j.1 : ℝ) * (3 * ε * r)) • u‖ := by
+    calc ‖shift j y - x‖ = ‖(y - x) + ((j.val : ℝ) * (3 * ε * r)) • u‖ := by
             dsimp [shift]; congr 1; abel
-      _ ≤ ‖y - x‖ + ‖((j.1 : ℝ) * (3 * ε * r)) • u‖ := norm_add_le _ _
-      _ = dist y x + (j.1 : ℝ) * (3 * ε * r) := by
+      _ ≤ ‖y - x‖ + ‖((j.val : ℝ) * (3 * ε * r)) • u‖ := norm_add_le _ _
+      _ = dist y x + (j.val : ℝ) * (3 * ε * r) := by
             rw [dist_eq_norm, norm_smul, Real.norm_of_nonneg (by positivity), hu, mul_one]
       _ ≤ r + r := add_le_add (mem_closedBall.mp hy.1) hstep
       _ = 2 * r := by ring
-  have hshift_eq (j : Fin N) : shift j '' S = (· + -(((j.1 : ℝ) * (3 * ε * r)) • u)) ⁻¹' S := by
+  have hshift_eq (j : Fin N) : shift j '' S = (· + -(((j.val : ℝ) * (3 * ε * r)) • u)) ⁻¹' S := by
     ext z; simp [shift]
   have hmeas_shift (j : Fin N) : MeasurableSet (shift j '' S) :=
     hshift_eq j ▸ hSm.preimage (measurable_id.add_const _)
@@ -200,7 +209,7 @@ theorem IsApproxTangentialFDerivAt.unique_of_unique_plane {E F : Type*} [NormedA
     have hproj : ⟪u, v⟫_ℝ = ⟪uP, P.orthogonalProjectionOnto v⟫_ℝ := by
       change ⟪u, v⟫_ℝ = ⟪(uP : E), (P.orthogonalProjectionOnto v : E)⟫_ℝ
       rw [← Submodule.starProjection_apply, ← P.inner_starProjection_left_eq_right,
-        P.starProjection_eq_self_iff.mpr uP.2]
+        P.starProjection_eq_self_iff.mpr uP.property]
     have hval : ⟪uP, P.orthogonalProjectionOnto v⟫_ℝ = ‖w‖⁻¹ * ξ (Δ v) := by
       dsimp only [uP]
       rw [inner_smul_left, RCLike.conj_to_real,
@@ -266,7 +275,7 @@ theorem IsApproxTangentialFDerivAt.unique_of_unique_plane {E F : Type*} [NormedA
       rw [eq_bot_iff]; intro y hy
       have hyP : y ∈ P := hQ'_le hy.1
       obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy.2
-      have hyPorth : c • n ∈ Pᗮ := Pᗮ.smul_mem c n₀.2
+      have hyPorth : c • n ∈ Pᗮ := Pᗮ.smul_mem c n₀.property
       have hmem : c • n ∈ P ⊓ Pᗮ := Submodule.mem_inf.mpr ⟨hyP, hyPorth⟩
       rwa [P.inf_orthogonal_eq_bot] at hmem
     have hQ_dim : finrank ℝ Q = k := by
@@ -297,7 +306,7 @@ theorem IsApproxTangentialFDerivAt.unique_of_unique_plane {E F : Type*} [NormedA
         have hproj_u : ⟪uP, P.orthogonalProjectionOnto (z - x)⟫_ℝ = ⟪u, z - x⟫_ℝ := by
           change ⟪(uP : E), (P.orthogonalProjectionOnto (z - x) : E)⟫_ℝ = ⟪u, z - x⟫_ℝ
           rw [← Submodule.starProjection_apply, ← P.inner_starProjection_left_eq_right,
-            P.starProjection_eq_self_iff.mpr uP.2]
+            P.starProjection_eq_self_iff.mpr uP.property]
         have hdecomp : (z - x) - (qP : E) = Pᗮ.starProjection (z - x) + ⟪u, z - x⟫_ℝ • u := by
           change (z - x) - (P.starProjection (z - x) -
             ⟪uP, P.orthogonalProjectionOnto (z - x)⟫_ℝ • u) = _
@@ -319,7 +328,7 @@ theorem IsApproxTangentialFDerivAt.unique_of_unique_plane {E F : Type*} [NormedA
     have hQP := hP_uniq Q hQ_tan
     have hnP : n ∈ P := hQP ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self n)
     have hn_bot : n ∈ (⊥ : Submodule ℝ E) :=
-      P.inf_orthogonal_eq_bot ▸ Submodule.mem_inf.mpr ⟨hnP, n₀.2⟩
+      P.inf_orthogonal_eq_bot ▸ Submodule.mem_inf.mpr ⟨hnP, n₀.property⟩
     exact hn_ne ((Submodule.mem_bot ℝ).mp hn_bot)
   · subst hk_eq
     obtain ⟨c, hc_pos, hc_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hdensP
@@ -402,7 +411,7 @@ theorem approxTangentialJacobian_eq_normDet_comp_subtypeL {E F : Type*} [NormedA
   rw [approxTangentialJacobian_def, approxTangentialFDeriv_eq_comp_starProjection hf hP hP_uniq,
     approxTangentPlane_eq_of_unique hP hP_uniq, ContinuousLinearMap.comp_assoc]
   have hsub : P.starProjection.comp P.subtypeL = P.subtypeL := by
-    ext p; exact P.starProjection_eq_self_iff.mpr p.2
+    ext p; exact P.starProjection_eq_self_iff.mpr p.property
   rw [hsub]
 
 /-- Almost-everywhere tangential Jacobian formula on a `μHE[k]`-null-measurable countably
@@ -679,7 +688,7 @@ private lemma diffeomorph_forward {n : ℕ∞ω} (φ : Diffeomorph 𝓘(ℝ, E) 
       mul_le_mul_of_nonneg_left (mem_closedBall.mp hz) (NNReal.coe_nonneg K)
     linarith
   have hAnti_M : AntilipschitzWith L ((M ∩ closedBall x 1).domRestrict φ) := fun a b ↦ by
-    have h := hLip_symm (hφ_maps a.1 a.2.2) (hφ_maps b.1 b.2.2)
+    have h := hLip_symm (hφ_maps a.val a.property.2) (hφ_maps b.val b.property.2)
     rw [φ.symm_apply_apply, φ.symm_apply_apply] at h
     exact h
   let δ : ℝ := min 1 (((L : ℝ) + 1)⁻¹)
@@ -822,11 +831,11 @@ private noncomputable def unitOrthOrthonormalBasis {E : Type*} [NormedAddCommGro
       cases c with
       | inl u₂ => simp [fw, Subsingleton.elim u₁ u₂, hw]
       | inr j =>
-        simp [fw, Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bw j).2]
+        simp [fw, Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bw j).property]
     | inr i =>
       cases c with
       | inl _ =>
-        simp [fw, Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bw i).2]
+        simp [fw, Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bw i).property]
       | inr j =>
         simpa [fw] using orthonormal_iff_ite.mp bw.orthonormal i j
   have hw_ne : w ≠ 0 := norm_ne_zero_iff.mp (hw.trans_ne one_ne_zero)
@@ -869,7 +878,7 @@ theorem normDet_comp_orthogonal_span_singleton_subtypeL {E : Type*} [NormedAddCo
   have hmem_He (w : Hu) : D w ∈ He := by
     change D w ∈ (ℝ ∙ e)ᗮ
     rw [← hmap_e]
-    exact ⟨w, w.2, rfl⟩
+    exact ⟨w, w.property, rfl⟩
   let T : Hu →ₗ[ℝ] He := (D.toLinearMap.comp Hu.subtype).codRestrict He hmem_He
   have hT_normDet : T.normDet = (D.toContinuousLinearMap.comp Hu.subtypeL).normDet := by
     let bu0 := stdOrthonormalBasis ℝ Hu

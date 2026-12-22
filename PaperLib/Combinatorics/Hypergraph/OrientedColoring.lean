@@ -93,6 +93,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * [B. Bollobás, *Combinatorics: Set Systems, Hypergraphs, Families of Vectors, and Combinatorial
   Probability*][bollobas1986] (1986), Cambridge University Press, ISBN 0521330599.
+* Lies Beers, Raffaella Mulas, *Coloring outside the lines: Spectral bounds for generalized
+  hypergraph colorings*, arXiv:2506.17659 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -498,9 +500,9 @@ theorem exists_isDProperColoring_fin_dProperChromNum_of_ne_top {Γ : OrientedHyp
     _ hk fun m hm hcm ↦ ?_
   · by_cases hb : ∃ a : {i // i ≠ i₀}, f a = b
     · obtain ⟨a, rfl⟩ := hb
-      have hpre : (fun v ↦ f ⟨c v, hmiss v⟩) ⁻¹' {f a} = c ⁻¹' {a.1} := by
+      have hpre : (fun v ↦ f ⟨c v, hmiss v⟩) ⁻¹' {f a} = c ⁻¹' {a.val} := by
         ext v; simp [hfinj.eq_iff, Subtype.ext_iff]
-      rw [hpre]; exact hc e he a.1
+      rw [hpre]; exact hc e he a.val
     · have hpre : (fun v ↦ f ⟨c v, hmiss v⟩) ⁻¹' {b} = ∅ := by
         ext v; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false,
           iff_false]
@@ -537,7 +539,7 @@ private lemma ncard_le_mul_of_dProperColoring {V : Type*} {Γ : OrientedHypergra
     _ = ∑ i : Fin k, #(Efin.filter fun v ↦ col v = i) := by
           nth_rw 1 [hcover]; exact Finset.card_biUnion hdisj
     _ ≤ ∑ _i : Fin k, d := Finset.sum_le_sum fun i _ ↦ hterm i
-    _ = d * k := by simp [Finset.sum_const, smul_eq_mul, mul_comm]
+    _ = d * k := by simp [Finset.sum_const, mul_comm]
 
 /-- In `ℕ∞`, any nonempty `c`-uniform oriented hypergraph satisfies
 `(c : ℕ∞) ≤ (d : ℕ∞) * Γ.dProperChromNum d` for `1 ≤ d`. -/
@@ -734,11 +736,11 @@ theorem degree_le_strongEdgeChromNum [Finite V] (Γ : OrientedHypergraph V) (v :
   obtain ⟨c', hc'⟩ := (Γ.strongEdgeChromNum_le_iff Γ.strongEdgeChromNum.toNat).mp
     (by rw [ENat.natCast_toNat hfin])
   rw [← Γ.card_incEdgeFinset v]
-  have hinj : Function.Injective fun e : Γ.incEdgeFinset v ↦ c' (e.1 : Set V) := by
+  have hinj : Function.Injective fun e : Γ.incEdgeFinset v ↦ c' (e.val : Set V) := by
     intro e₁ e₂ heq; by_contra hne
-    obtain ⟨he₁E, hv₁⟩ := mem_incEdgeFinset.mp e₁.2
-    obtain ⟨he₂E, hv₂⟩ := mem_incEdgeFinset.mp e₂.2
-    have hdisj := hc' (e₁.1 : Set V) he₁E (e₂.1 : Set V) he₂E heq
+    obtain ⟨he₁E, hv₁⟩ := mem_incEdgeFinset.mp e₁.property
+    obtain ⟨he₂E, hv₂⟩ := mem_incEdgeFinset.mp e₂.property
+    have hdisj := hc' (e₁.val : Set V) he₁E (e₂.val : Set V) he₂E heq
       (fun h ↦ hne (Subtype.ext (Finset.coe_inj.mp h)))
     exact Set.disjoint_left.mp hdisj hv₁ hv₂
   have hcard := Fintype.card_le_of_injective _ hinj
@@ -758,17 +760,17 @@ theorem hyperflower_strongChromNum {c p k : ℕ} (hkc : k ≤ c) (hp : 1 ≤ p) 
   refine le_antisymm ?_ ((hyperflower_isUniform p hkc).cast_le_strongChromNum hne)
   rw [strongChromNum_le_iff_strongColorable]
   let col : Fin k ⊕ (Fin p × Fin (c - k)) → Fin c :=
-    Sum.elim (fun i ↦ ⟨i.1, Nat.lt_of_lt_of_le i.2 hkc⟩) (fun x ↦ ⟨k + x.2.1, by omega⟩)
+    Sum.elim (fun i ↦ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hkc⟩) (fun x ↦ ⟨k + x.2.val, by omega⟩)
   refine ⟨col, fun e he u hu v hv hne_uv heq ↦ ?_⟩
   obtain ⟨j, rfl⟩ := (hyperflower_edges c p k).symm ▸ he
   rcases u with iu | ⟨ju, mu⟩ <;> rcases v with iv | ⟨jv, mv⟩
-  · have hval : iu.1 = iv.1 := congrArg (Fin.val (n := c)) heq
+  · have hval : iu.val = iv.val := congrArg (Fin.val (n := c)) heq
     exact hne_uv (congrArg Sum.inl (Fin.ext hval))
-  · have hval : iu.1 = k + mv.1 := congrArg (Fin.val (n := c)) heq; omega
-  · have hval : k + mu.1 = iv.1 := congrArg (Fin.val (n := c)) heq; omega
+  · have hval : iu.val = k + mv.val := congrArg (Fin.val (n := c)) heq; omega
+  · have hval : k + mu.val = iv.val := congrArg (Fin.val (n := c)) heq; omega
   · have hju : ju = j := (mem_hyperflowerEdgeFinset_inr c p k j ju mu).mp (Finset.mem_coe.mp hu)
     have hjv : jv = j := (mem_hyperflowerEdgeFinset_inr c p k j jv mv).mp (Finset.mem_coe.mp hv)
-    have hval : k + mu.1 = k + mv.1 := congrArg (Fin.val (n := c)) heq
+    have hval : k + mu.val = k + mv.val := congrArg (Fin.val (n := c)) heq
     have hmuv : mu = mv := Fin.ext (by omega)
     rw [hju, hjv, hmuv] at hne_uv
     exact hne_uv rfl
@@ -837,9 +839,9 @@ theorem completeEquipartiteUniform_strongChromNum {c s k : ℕ} (hc : 2 ≤ c) (
 private lemma card_filter_hyperflower_mod {c d p k : ℕ} (hd : 1 ≤ d) (hmul : c / d * d = c)
     (hkc : k ≤ c) (j : Fin p) (a : Fin (c / d)) :
     let col : Fin k ⊕ (Fin p × Fin (c - k)) → Fin (c / d) := Sum.elim
-      (fun i ↦ ⟨i.1 / d,
-        Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact lt_of_lt_of_le i.2 hkc)⟩)
-      (fun x ↦ ⟨(k + x.2.1) / d, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; omega)⟩)
+      (fun i ↦ ⟨i.val / d,
+        Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact lt_of_lt_of_le i.isLt hkc)⟩)
+      (fun x ↦ ⟨(k + x.2.val) / d, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; omega)⟩)
     ((hyperflowerEdgeFinset c p k j : Set _) ∩ col ⁻¹' {a}).ncard = d := by
   intro col
   let F : Finset (Fin k ⊕ (Fin p × Fin (c - k))) :=
@@ -847,19 +849,19 @@ private lemma card_filter_hyperflower_mod {c d p k : ℕ} (hd : 1 ≤ d) (hmul :
   have hcoe : (F : Set _) = (hyperflowerEdgeFinset c p k j : Set _) ∩ col ⁻¹' {a} := by
     ext v; simp [F]
   rw [← hcoe, Set.ncard_coe_finset]
-  let slot : Fin k ⊕ (Fin p × Fin (c - k)) → ℕ := Sum.elim Fin.val (fun x ↦ k + x.2.1)
+  let slot : Fin k ⊕ (Fin p × Fin (c - k)) → ℕ := Sum.elim Fin.val (fun x ↦ k + x.2.val)
   let g : Fin d → Fin k ⊕ (Fin p × Fin (c - k)) := fun r ↦
-    if h : a.1 * d + r.1 < k then Sum.inl ⟨a.1 * d + r.1, h⟩
-    else Sum.inr (j, ⟨a.1 * d + r.1 - k, by
-      have ha : a.1 * d + d ≤ c := by
-        simpa [Nat.succ_mul] using (Nat.mul_le_mul_right d a.2).trans_eq hmul
-      have hr : r.1 < d := r.2; omega⟩)
-  have hgslot : ∀ r : Fin d, slot (g r) = a.1 * d + r.1 := fun r ↦ by
+    if h : a.val * d + r.val < k then Sum.inl ⟨a.val * d + r.val, h⟩
+    else Sum.inr (j, ⟨a.val * d + r.val - k, by
+      have ha : a.val * d + d ≤ c := by
+        simpa [Nat.succ_mul] using (Nat.mul_le_mul_right d a.isLt).trans_eq hmul
+      have hr : r.val < d := r.isLt; omega⟩)
+  have hgslot : ∀ r : Fin d, slot (g r) = a.val * d + r.val := fun r ↦ by
     dsimp only [g]; split_ifs with h <;> simp [slot]; omega
   have hginj : Function.Injective g := fun r₁ r₂ heq ↦ Fin.ext (by
     have h1 := congrArg slot heq; rw [hgslot r₁, hgslot r₂] at h1; omega)
-  have hdiv : ∀ r : Fin d, (a.1 * d + r.1) / d = a.1 := fun r ↦ by
-    rw [add_comm, mul_comm, Nat.add_mul_div_left _ _ hd, Nat.div_eq_of_lt r.2, zero_add]
+  have hdiv : ∀ r : Fin d, (a.val * d + r.val) / d = a.val := fun r ↦ by
+    rw [add_comm, mul_comm, Nat.add_mul_div_left _ _ hd, Nat.div_eq_of_lt r.isLt, zero_add]
   symm; rw [← Fintype.card_fin d, ← Finset.card_univ]
   refine Finset.card_bij (fun r _ ↦ g r) (fun r _ ↦ ?_) (fun _ _ _ _ h ↦ hginj h) (fun v hv ↦ ?_)
   · dsimp only [F, g]; split_ifs with h
@@ -867,29 +869,29 @@ private lemma card_filter_hyperflower_mod {c d p k : ℕ} (hd : 1 ≤ d) (hmul :
     · refine Finset.mem_filter.mpr
         ⟨(mem_hyperflowerEdgeFinset_inr _ _ _ _ _ _).mpr rfl, Fin.ext ?_⟩
       dsimp only [col, Sum.elim_inr]
-      have hadd : k + (a.1 * d + r.1 - k) = a.1 * d + r.1 := by omega
+      have hadd : k + (a.val * d + r.val - k) = a.val * d + r.val := by omega
       rw [hadd, hdiv r]
   · obtain ⟨hve, hcolv⟩ := Finset.mem_filter.mp hv
     rcases v with i | ⟨j', m⟩
-    · have hidiv : i.1 / d = a.1 := Fin.val_eq_of_eq hcolv
-      let r : Fin d := ⟨i.1 % d, Nat.mod_lt _ hd⟩
+    · have hidiv : i.val / d = a.val := Fin.val_eq_of_eq hcolv
+      let r : Fin d := ⟨i.val % d, Nat.mod_lt _ hd⟩
       refine ⟨r, Finset.mem_univ _, ?_⟩
-      have heq_t : a.1 * d + r.1 = i.1 := by
+      have heq_t : a.val * d + r.val = i.val := by
         dsimp only [r]; rw [← hidiv, mul_comm, Nat.div_add_mod]
       dsimp only [g]; split_ifs with hlt
       · exact congrArg Sum.inl (Fin.ext heq_t)
-      · exact absurd (heq_t ▸ i.2) hlt
+      · exact absurd (heq_t ▸ i.isLt) hlt
     · have hj' : j' = j := (mem_hyperflowerEdgeFinset_inr _ _ _ _ _ _).mp hve
       rcases hj' with rfl
-      have hmdiv : (k + m.1) / d = a.1 := Fin.val_eq_of_eq hcolv
-      let r : Fin d := ⟨(k + m.1) % d, Nat.mod_lt _ hd⟩
+      have hmdiv : (k + m.val) / d = a.val := Fin.val_eq_of_eq hcolv
+      let r : Fin d := ⟨(k + m.val) % d, Nat.mod_lt _ hd⟩
       refine ⟨r, Finset.mem_univ _, ?_⟩
-      have heq_t : a.1 * d + r.1 = k + m.1 := by
+      have heq_t : a.val * d + r.val = k + m.val := by
         dsimp only [r]; rw [← hmdiv, mul_comm, Nat.div_add_mod]
       dsimp only [g]; split_ifs with hlt
       · omega
       · exact congrArg (fun m' ↦ Sum.inr (j', m'))
-          (Fin.ext (show a.1 * d + r.1 - k = m.1 by omega))
+          (Fin.ext (show a.val * d + r.val - k = m.val by omega))
 
 /-- When `1 ≤ d`, `d ∣ c`, and `k ≤ c`, `hyperflower c p k` admits a `d`-proper `(c / d)`-coloring
 in which every petal meets every color class in exactly `d` vertices. -/
@@ -901,9 +903,9 @@ theorem hyperflower_dProperColorable_div {c d : ℕ} (hd : 1 ≤ d) (hdc : d ∣
         ((hyperflowerEdgeFinset c p k j : Set _) ∩ col ⁻¹' {a}).ncard = d := by
   have hmul : c / d * d = c := Nat.div_mul_cancel hdc
   let col : Fin k ⊕ (Fin p × Fin (c - k)) → Fin (c / d) := Sum.elim
-    (fun i ↦ ⟨i.1 / d,
-      Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact lt_of_lt_of_le i.2 hkc)⟩)
-    (fun x ↦ ⟨(k + x.2.1) / d, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; omega)⟩)
+    (fun i ↦ ⟨i.val / d,
+      Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact lt_of_lt_of_le i.isLt hkc)⟩)
+    (fun x ↦ ⟨(k + x.2.val) / d, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; omega)⟩)
   have hcount : ∀ (j : Fin p) (a : Fin (c / d)),
       ((hyperflowerEdgeFinset c p k j : Set _) ∩ col ⁻¹' {a}).ncard = d :=
     fun j a ↦ card_filter_hyperflower_mod hd hmul hkc j a
@@ -1026,20 +1028,20 @@ private lemma fano_fin2_no_col (c : Fin 7 → Fin 2)
     (h056 : ¬ (c 0 = c 5 ∧ c 5 = c 6)) (h135 : ¬ (c 1 = c 3 ∧ c 3 = c 5))
     (h146 : ¬ (c 1 = c 4 ∧ c 4 = c 6)) (h236 : ¬ (c 2 = c 3 ∧ c 3 = c 6))
     (h245 : ¬ (c 2 = c 4 ∧ c 4 = c 5)) : False := by
-  have hb : ∀ i : Fin 7, (c i).1 < 2 := fun i ↦ (c i).2
-  have k012 : ¬ ((c 0).1 = (c 1).1 ∧ (c 1).1 = (c 2).1) :=
+  have hb : ∀ i : Fin 7, (c i).val < 2 := fun i ↦ (c i).isLt
+  have k012 : ¬ ((c 0).val = (c 1).val ∧ (c 1).val = (c 2).val) :=
     fun ⟨a, b⟩ ↦ h012 ⟨Fin.ext a, Fin.ext b⟩
-  have k034 : ¬ ((c 0).1 = (c 3).1 ∧ (c 3).1 = (c 4).1) :=
+  have k034 : ¬ ((c 0).val = (c 3).val ∧ (c 3).val = (c 4).val) :=
     fun ⟨a, b⟩ ↦ h034 ⟨Fin.ext a, Fin.ext b⟩
-  have k056 : ¬ ((c 0).1 = (c 5).1 ∧ (c 5).1 = (c 6).1) :=
+  have k056 : ¬ ((c 0).val = (c 5).val ∧ (c 5).val = (c 6).val) :=
     fun ⟨a, b⟩ ↦ h056 ⟨Fin.ext a, Fin.ext b⟩
-  have k135 : ¬ ((c 1).1 = (c 3).1 ∧ (c 3).1 = (c 5).1) :=
+  have k135 : ¬ ((c 1).val = (c 3).val ∧ (c 3).val = (c 5).val) :=
     fun ⟨a, b⟩ ↦ h135 ⟨Fin.ext a, Fin.ext b⟩
-  have k146 : ¬ ((c 1).1 = (c 4).1 ∧ (c 4).1 = (c 6).1) :=
+  have k146 : ¬ ((c 1).val = (c 4).val ∧ (c 4).val = (c 6).val) :=
     fun ⟨a, b⟩ ↦ h146 ⟨Fin.ext a, Fin.ext b⟩
-  have k236 : ¬ ((c 2).1 = (c 3).1 ∧ (c 3).1 = (c 6).1) :=
+  have k236 : ¬ ((c 2).val = (c 3).val ∧ (c 3).val = (c 6).val) :=
     fun ⟨a, b⟩ ↦ h236 ⟨Fin.ext a, Fin.ext b⟩
-  have k245 : ¬ ((c 2).1 = (c 4).1 ∧ (c 4).1 = (c 5).1) :=
+  have k245 : ¬ ((c 2).val = (c 4).val ∧ (c 4).val = (c 5).val) :=
     fun ⟨a, b⟩ ↦ h245 ⟨Fin.ext a, Fin.ext b⟩
   have h0 := hb 0; have h1 := hb 1; have h2 := hb 2; have h3 := hb 3
   have h4 := hb 4; have h5 := hb 5; have h6 := hb 6
@@ -1048,7 +1050,7 @@ private lemma fano_fin2_no_col (c : Fin 7 → Fin 2)
 /-- `fanoPlane` has `2`-proper chromatic number `3`. -/
 theorem fanoPlane_dProperChromNum : fanoPlane.dProperChromNum 2 = 3 := by
   have hcol : fanoPlane.DProperColorable 2 3 := by
-    let c : Fin 7 → Fin 3 := fun i ↦ if i.1 < 2 then 0 else if i.1 < 5 then 1 else 2
+    let c : Fin 7 → Fin 3 := fun i ↦ if i.val < 2 then 0 else if i.val < 5 then 1 else 2
     refine ⟨c, ?_⟩
     rw [isDProperColoring_iff_ncard_le]
     rintro _ ⟨j, rfl⟩ a

@@ -61,6 +61,12 @@ independence, and bounded-offspring Harris–FKG infrastructure on `List ℕ →
   `ProbabilityTheory.gwTreeMeasure_real_exists_le_gwMartingale_le`,
   `ProbabilityTheory.gwTreeMeasure_real_exists_le_gwMartingale_le_of_Ioi_eq_zero`,
   `ProbabilityTheory.exists_nontrivial_gwMartingale_witness`.
+
+## References
+
+* John Fernley, Emmanuel Jacob, *A universal right tail upper bound for supercritical
+  Galton-Watson processes with bounded offspring*, arXiv:2307.07241 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,11 +135,11 @@ theorem gwTreeMeasure_integral_mul_le_of_bounded (μ : Measure ℕ) [IsProbabili
     rw [ae_iff, show {ω : List ℕ → ℕ | ¬ ω u ≤ d} = (fun ω ↦ ω u) ⁻¹' Ioi d from by
       ext ω; simp [mem_Ioi]]
     rw [← Measure.map_apply (measurable_pi_apply u) measurableSet_Ioi, gwTreeMeasure_map_eval, hμd]
-  let X : Fin S.card → (List ℕ → ℕ) → ℕ := fun i ω ↦ ω (e i).1
+  let X : Fin S.card → (List ℕ → ℕ) → ℕ := fun i ω ↦ ω (e i).val
   have hX_ind : iIndepFun X (gwTreeMeasure μ) :=
     (iIndepFun_eval_gwTreeMeasure μ).precomp (Subtype.val_injective.comp e.injective)
   have hZ : IsAssociated (fun ω i ↦ X i ω) (gwTreeMeasure μ) :=
-    hX_ind.isAssociated_pi_of_linearOrder fun i ↦ (measurable_pi_apply (e i).1).aemeasurable
+    hX_ind.isAssociated_pi_of_linearOrder fun i ↦ (measurable_pi_apply (e i).val).aemeasurable
   let extS : (Fin S.card → ℕ) → (List ℕ → ℕ) :=
     fun y u ↦ if hu : u ∈ S then min (y (e.symm ⟨u, hu⟩)) d else 0
   have hextS_le : ∀ y u, extS y u ≤ d := fun y u ↦ by
@@ -276,14 +282,14 @@ private lemma measurable_ulamHarrisGenFinset_pi :
         fun s ω ↦ s.biUnion fun u ↦ (Finset.range (ω u)).image (fun i ↦ u ++ [i])
       have hstep_meas (s : Finset (List ℕ)) : Measurable (step s) := by
         let g : (s → ℕ) → Finset (List ℕ) := fun f ↦
-          s.attach.biUnion fun u ↦ (Finset.range (f u)).image (fun i ↦ u.1 ++ [i])
+          s.attach.biUnion fun u ↦ (Finset.range (f u)).image (fun i ↦ u.val ++ [i])
         have hg : Measurable g := measurable_of_countable g
-        have hcomp : step s = g ∘ (fun (ω : List ℕ → ℕ) (u : s) ↦ ω u.1) := by
+        have hcomp : step s = g ∘ (fun (ω : List ℕ → ℕ) (u : s) ↦ ω u.val) := by
           ext ω w
           simp only [step, g, Function.comp_apply, Finset.mem_biUnion, Finset.mem_attach,
             true_and, Subtype.exists, exists_prop]
         rw [hcomp]
-        exact hg.comp (measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.1)
+        exact hg.comp (measurable_pi_iff.mpr fun u ↦ measurable_pi_apply u.val)
       intro B _
       have heq : (fun ω : List ℕ → ℕ ↦ ulamHarrisGenFinset ω (n + 1)) ⁻¹' B =
           ⋃ s : Finset (List ℕ),
@@ -427,7 +433,7 @@ private lemma indepFun_gwFiltration_eval (μ : Measure ℕ) [IsProbabilityMeasur
     rw [gwFiltration_apply, TauCeti.Probability.blockSigma_eq_comap_restrict]
     refine Measurable.comap_le ?_
     have heq : coordGenLT n = (fun (f : S → ℕ) v ↦ if hv : v.length < n then f ⟨v, hv⟩ else 0) ∘
-        (fun ω v ↦ ω v.1) := by
+        (fun ω v ↦ ω v.val) := by
       ext ω v; simp [coordGenLT]
     rw [heq]
     refine (measurable_pi_iff.mpr fun v ↦ ?_).comp (Measurable.of_comap_le le_rfl)
@@ -469,23 +475,23 @@ private lemma integral_indicator_mul_eval_eq (μ : Measure ℕ) [hμ : HasFinite
 private lemma tsum_indicator_eq_setIntegral (μ : Measure ℕ)
     (n : ℕ) {A : Set (List ℕ → ℕ)} {g : (List ℕ → ℕ) → ℝ}
     (f : List ℕ → (List ℕ → ℕ) → ℝ)
-    (hf_meas : ∀ u : {u : List ℕ // u.length = n}, Measurable (f u.1))
+    (hf_meas : ∀ u : {u : List ℕ // u.length = n}, Measurable (f u.val))
     (hf_nn : ∀ u ω, 0 ≤ f u ω)
     (hf_sum : ∀ ω, ∑' u : {u : List ℕ // u.length = n},
-      ({ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.1) ω = A.indicator g ω)
+      ({ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.val) ω = A.indicator g ω)
     (hA : MeasurableSet A) (hg_int : Integrable g (gwTreeMeasure μ)) :
     ∑' u : {u : List ℕ // u.length = n},
-      ∫ ω, ({ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.1) ω ∂gwTreeMeasure μ =
+      ∫ ω, ({ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.val) ω ∂gwTreeMeasure μ =
       ∫ ω in A, g ω ∂gwTreeMeasure μ := by
   let P := gwTreeMeasure μ
   let L : Type := {u : List ℕ // u.length = n}
   let term : L → (List ℕ → ℕ) → ℝ :=
-    fun u ω ↦ ({ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.1) ω
+    fun u ω ↦ ({ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (f u.val) ω
   have hterm_nn (u : L) (ω : List ℕ → ℕ) : 0 ≤ term u ω :=
     Set.indicator_nonneg (fun _ _ ↦ hf_nn _ _) _
   have hterm_meas (u : L) : Measurable (term u) := by
-    have hm1 : MeasurableSet {ω' : List ℕ → ℕ | u.1 ∈ ulamHarrisGenFinset ω' n} := by
-      change MeasurableSet ((fun ω' : List ℕ → ℕ ↦ ulamHarrisGenFinset ω' n) ⁻¹' {s | u.1 ∈ s})
+    have hm1 : MeasurableSet {ω' : List ℕ → ℕ | u.val ∈ ulamHarrisGenFinset ω' n} := by
+      change MeasurableSet ((fun ω' : List ℕ → ℕ ↦ ulamHarrisGenFinset ω' n) ⁻¹' {s | u.val ∈ s})
       exact (measurable_ulamHarrisGenFinset_pi n) .of_discrete
     exact (hf_meas u).indicator (hm1.inter hA)
   have hlint : ∫⁻ ω, ∑' u : L, ENNReal.ofReal (term u ω) ∂P =
@@ -498,8 +504,8 @@ private lemma tsum_indicator_eq_setIntegral (μ : Measure ℕ)
       rw [← hf_sum ω, ENNReal.ofReal_tsum_of_nonneg (hterm_nn · ω)]
       let S : Finset L := (ulamHarrisGenFinset ω n).subtype (fun u ↦ u.length = n)
       refine summable_of_ne_finset_zero (s := S) fun u hu ↦ ?_
-      have hu' : u.1 ∉ ulamHarrisGenFinset ω n := fun hmem ↦ hu (Finset.mem_subtype.mpr hmem)
-      exact Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
+      have hu' : u.val ∉ ulamHarrisGenFinset ω n := fun hmem ↦ hu (Finset.mem_subtype.mpr hmem)
+      exact Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
         hu' h.1) _
     simp_rw [hcongr]
     have hg_nn : ∀ ω, 0 ≤ A.indicator g ω := fun ω ↦ by
@@ -540,61 +546,62 @@ private lemma setIntegral_ulamHarrisGenSize_succ (μ : Measure ℕ) [hμ : HasFi
   let L : Type := {u : List ℕ // u.length = n}
   have hmA : MeasurableSet A := gwFiltration.le n A hA
   have hsum_succ : ∀ ω, ∑' u : L,
-      ({ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (fun ω' ↦ (ω' u.1 : ℝ)) ω =
+      ({ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (fun ω' ↦ (ω' u.val : ℝ)) ω =
       A.indicator (fun ω' ↦ (ulamHarrisGenSize ω' (n + 1) : ℝ)) ω := fun ω ↦ by
     by_cases hωA : ω ∈ A
     · rw [Set.indicator_of_mem hωA, ulamHarrisGenSize_succ_eq_sum, Nat.cast_sum]
       let S : Finset L := (ulamHarrisGenFinset ω n).subtype (fun u ↦ u.length = n)
       rw [tsum_eq_sum (s := S) fun u hu ↦
-        Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
+        Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
           hu (Finset.mem_subtype.mpr h.1)) _]
-      refine Finset.sum_bij (fun u _ ↦ u.1)
+      refine Finset.sum_bij (fun u _ ↦ u.val)
         (fun u hu ↦ Finset.mem_subtype.mp hu)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun w hw ↦ ⟨⟨w, (mem_ulamHarrisGenFinset.mp hw).1⟩, Finset.mem_subtype.mpr hw, rfl⟩)
-        (fun u hu ↦ Set.indicator_of_mem (s := {ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A)
+        (fun u hu ↦ Set.indicator_of_mem (s := {ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A)
           ⟨Finset.mem_subtype.mp hu, hωA⟩ _)
     · rw [Set.indicator_of_notMem hωA]
       simp_rw [Set.indicator_of_notMem (fun (h : ω ∈ {ω' | _} ∩ A) ↦ hωA h.2)]
       exact tsum_zero
   have hsum_curr : ∀ ω, ∑' u : L,
-      ({ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (fun _ ↦ (1 : ℝ)) ω =
+      ({ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A).indicator (fun _ ↦ (1 : ℝ)) ω =
       A.indicator (fun ω' ↦ (ulamHarrisGenSize ω' n : ℝ)) ω := fun ω ↦ by
     by_cases hωA : ω ∈ A
     · rw [Set.indicator_of_mem hωA, ulamHarrisGenSize_apply]
       let S : Finset L := (ulamHarrisGenFinset ω n).subtype (fun u ↦ u.length = n)
       rw [tsum_eq_sum (s := S) fun u hu ↦
-        Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
+        Set.indicator_of_notMem (fun (h : ω ∈ {ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A) ↦
           hu (Finset.mem_subtype.mpr h.1)) _]
       have hcard : S.card = (ulamHarrisGenFinset ω n).card :=
-        Finset.card_bij (fun u _ ↦ u.1)
+        Finset.card_bij (fun u _ ↦ u.val)
           (fun u hu ↦ Finset.mem_subtype.mp hu)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun w hw ↦ ⟨⟨w, (mem_ulamHarrisGenFinset.mp hw).1⟩, Finset.mem_subtype.mpr hw, rfl⟩)
       rw [Finset.sum_congr rfl fun u hu ↦
-        Set.indicator_of_mem (s := {ω' | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A)
+        Set.indicator_of_mem (s := {ω' | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A)
           ⟨Finset.mem_subtype.mp hu, hωA⟩ (fun _ ↦ (1 : ℝ)),
         Finset.sum_const, nsmul_eq_mul, mul_one, hcard]
     · rw [Set.indicator_of_notMem hωA]
       simp_rw [Set.indicator_of_notMem (fun (h : ω ∈ {ω' | _} ∩ A) ↦ hωA h.2)]
       exact tsum_zero
   have hLHS := tsum_indicator_eq_setIntegral μ n (fun u ω' ↦ (ω' u : ℝ))
-    (fun u ↦ measurable_from_top.comp (measurable_pi_apply u.1))
+    (fun u ↦ measurable_from_top.comp (measurable_pi_apply u.val))
     (fun _ _ ↦ Nat.cast_nonneg _) hsum_succ hmA (integrable_ulamHarrisGenSize μ (n + 1))
   have hRHS := tsum_indicator_eq_setIntegral μ n (fun _ _ ↦ (1 : ℝ))
     (fun _ ↦ measurable_const) (fun _ _ ↦ zero_le_one) hsum_curr hmA
     (integrable_ulamHarrisGenSize μ n)
   rw [← hLHS, ← hRHS, ← tsum_mul_left]
   refine tsum_congr fun u ↦ ?_
-  have hm1 : MeasurableSet[gwFiltration n] {ω' : List ℕ → ℕ | u.1 ∈ ulamHarrisGenFinset ω' n} := by
+  have hm1 : MeasurableSet[gwFiltration n] {ω' : List ℕ →
+      ℕ | u.val ∈ ulamHarrisGenFinset ω' n} := by
     change MeasurableSet[gwFiltration n]
-      ((fun ω' : List ℕ → ℕ ↦ ulamHarrisGenFinset ω' n) ⁻¹' {s | u.1 ∈ s})
+      ((fun ω' : List ℕ → ℕ ↦ ulamHarrisGenFinset ω' n) ⁻¹' {s | u.val ∈ s})
     exact (measurable_gwFiltration_ulamHarrisGenFinset n) .of_discrete
   have hB : MeasurableSet[gwFiltration n]
-      ({ω' : List ℕ → ℕ | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A) :=
+      ({ω' : List ℕ → ℕ | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A) :=
     hm1.inter hA
-  have h1 := integral_indicator_mul_eval_eq μ n hB u.2
-  have hmB : MeasurableSet ({ω' : List ℕ → ℕ | u.1 ∈ ulamHarrisGenFinset ω' n} ∩ A) :=
+  have h1 := integral_indicator_mul_eval_eq μ n hB u.property
+  have hmB : MeasurableSet ({ω' : List ℕ → ℕ | u.val ∈ ulamHarrisGenFinset ω' n} ∩ A) :=
     gwFiltration.le n _ hB
   rw [integral_indicator_const (1 : ℝ) hmB, smul_eq_mul, mul_one]
   exact h1

@@ -27,6 +27,12 @@ three-term recurrences, and Bessel's differential equation.
   `Complex.deriv_hankelH2Int_eq_sub_div`, `Complex.hankelH2Int_sub_one_add`: contiguous recurrences.
 * `Real.sq_mul_deriv_deriv_besselYInt_add`, `Complex.sq_mul_deriv_deriv_hankelH1Int_add`,
   `Complex.sq_mul_deriv_deriv_hankelH2Int_add`: Bessel's differential equation on `(0, ∞)`.
+
+## References
+
+* Houwang Tu, Yongxian Wang, Qiang Lan, Wei Liu, Wenbin Xiao, et al., *A Chebyshev-Tau spectral
+  method for normal modes of underwater sound propagation with a layered marine environment*,
+  arXiv:2010.06228 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

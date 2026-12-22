@@ -39,6 +39,9 @@ holomorphic maps from the open unit disc `Metric.ball (0 : ℂ) 1` into `Metric.
   unimodular bounded functions*, Results Math. **75** (2020), Article 107.
 - G. Liu, Z. Liu, and S. Ponnusamy, *Refined Bohr inequality for bounded analytic functions*,
   Bull. Sci. Math. **173** (2021), 103054.
+* Nabadwip Sarkar, Pradip Das, *Improved Bohr inequalities involving Fréchet derivatives
+  associated with Holomorphic mappings in Banach spaces*, arXiv:2607.25269 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +78,7 @@ private lemma integral_conj_circleMap_pow_mul (ρ : ℝ) (m j : ℕ) :
       fun θ : ℝ ↦ (ρ : ℂ) ^ (m + j) * exp ((((j : ℤ) - (m : ℤ) : ℤ) : ℂ) * I * (θ : ℂ)) := by
     ext θ
     simp only [circleMap, zero_add, map_pow, map_mul, conj_ofReal, ← exp_conj,
-      conj_I, mul_neg, mul_pow, ← exp_nat_mul, map_natCast]
+      conj_I, mul_neg, mul_pow, ← exp_natCast_mul, map_natCast]
     rw [show (ρ : ℂ) ^ m * exp (-((m : ℂ) * ((θ : ℂ) * I))) *
         ((ρ : ℂ) ^ j * exp ((j : ℂ) * ((θ : ℂ) * I))) =
         ((ρ : ℂ) ^ m * (ρ : ℂ) ^ j) *
@@ -1296,9 +1299,9 @@ private lemma moebius_hasFPowerSeriesOnBall {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b <
   · have hr'_lt : (r' : ℝ) < 1 := by exact_mod_cast hr'
     refine (FormalMultilinearSeries.ofScalars ℂ c).le_radius_of_summable_norm ?_
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
-      (summable_geometric_of_lt_one r'.2 hr'_lt)
+      (summable_geometric_of_lt_one r'.val_nonneg hr'_lt)
     rw [FormalMultilinearSeries.ofScalars_norm]
-    exact mul_le_of_le_one_left (pow_nonneg r'.2 n) (hc_norm n)
+    exact mul_le_of_le_one_left (pow_nonneg r'.val_nonneg n) (hc_norm n)
   · rw [Metric.eball_coe, NNReal.coe_one, mem_ball_zero_iff] at hy
     have hby_lt : ‖-(b : ℂ) * y‖ < 1 := by
       rw [norm_mul, norm_neg, Complex.norm_real, Real.norm_of_nonneg hb0]

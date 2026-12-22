@@ -45,6 +45,12 @@ sharpness witnesses.
   `gaussRadauLeftPoly_one_unit_eq`, `gaussRadauLeftProj_one_unit_sq`,
   `gaussRadauRightProj_one_unit_sq`, `gaussRadauLeftProj_pow_succ_ne`,
   `gaussRadauRightProj_pow_succ_ne`, `exists_eval_gaussRadauLeftProj_pow_succ_ne`.
+
+## References
+
+* Weijie Zhang, Yulong Xing, Eirik Endeve, *Energy conserving and well-balanced discontinuous
+  Galerkin methods for the Euler-Poisson equations in spherical symmetry*, arXiv:2205.04448
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

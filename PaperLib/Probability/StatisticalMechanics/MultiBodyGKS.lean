@@ -53,6 +53,11 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.multiBodyIsingExpect_isingSpinProd_mono`.
 - `ProbabilityTheory.exists_fin4_multiBody_gks_strict_pos`,
   `ProbabilityTheory.exists_fin2_antiferromagnetic_multiBody_gks_neg`.
+
+## References
+
+* Yuanchen Zhao, Dong E. Liu, *Extracting Error Thresholds through the Framework of Approximate
+  Quantum Error Correction Condition*, arXiv:2312.16991 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ theorem sum_isingSpinProd_univ {V : Type*} [Fintype V] [DecidableEq V] (A : Fins
     simp only [isingSpinProd_empty, ↓reduceIte, Finset.sum_const, Finset.card_univ,
       Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul, mul_one, Nat.cast_pow, Nat.cast_ofNat]
   · rw [ite_eq_right_iff.mpr fun h ↦ (hA h).elim]
-    obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hA
+    obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hA
     let τ : (V → Bool) → (V → Bool) := fun ω ↦ Function.update ω v (!ω v)
     have hτ : Function.Involutive τ := fun ω ↦ by
       ext x; by_cases hx : x = v <;> simp [τ, hx]

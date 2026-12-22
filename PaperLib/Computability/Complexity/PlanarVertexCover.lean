@@ -48,6 +48,11 @@ theorems from standard Lean axioms.
   `Computability.twoConnectedPlanarCubicVertexCoverLanguage_isNPHard`,
   `Computability.twoConnectedPlanarCubicVertexCoverLanguage_isNPComplete`,
   `Computability.inP_twoConnectedPlanarCubicVertexCoverLanguage_iff_eq`.
+
+## References
+
+* Atílio Gomes Luiz, Francisco Anderson Silva Vieira, *Independent [k]-Roman Domination on
+  Graphs*, arXiv:2406.11688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -278,7 +283,7 @@ private lemma isMinor_of_forall_mem_range {U V Z : Type*} {H : SimpleGraph U}
           let ⟨v, hv⟩ := hrng u z hz; ⟨⟨v, by simpa [B₁, hv] using hz⟩, Subtype.ext hv⟩⟩
     let iso : G₁.induce (B₁ u) ≃g G.induce (B u) :=
       { toEquiv := Equiv.ofBijective toImg hbij
-        map_rel_iff' := fun {a b} ↦ by simpa [toImg] using @hadj a.1 b.1 }
+        map_rel_iff' := fun {a b} ↦ by simpa [toImg] using @hadj a.val b.val }
     exact iso.connected_iff.mpr (hB.connected u)
   · obtain ⟨z₁, hz₁, z₂, hz₂, hadjG⟩ := hB.exists_adj huv
     obtain ⟨x, rfl⟩ := hrng u₁ z₁ hz₁; obtain ⟨y, rfl⟩ := hrng u₂ z₂ hz₂
@@ -485,13 +490,13 @@ theorem inP_oneRegularVertexCoverLanguage :
       oneRegularVertexCoverLanguage := by
   let enc := encodeRestrictedGraphParam SimpleGraph.FinGraph.IsOneRegular
   have hn := computableInPolyTime_numVertices_restrictedGraphParam SimpleGraph.FinGraph.IsOneRegular
-  have hhalf : ComputableInPolyTime enc unaryUnit (fun x ↦ x.1.1.1 / 2) :=
+  have hhalf : ComputableInPolyTime enc unaryUnit (fun x ↦ x.val.1.1 / 2) :=
     (hn.prodMk (computableInPolyTime_const enc unaryUnit 2)).comp computableInPolyTime_div_unary
   have htgt := computableInPolyTime_target_restrictedGraphParam SimpleGraph.FinGraph.IsOneRegular
-  refine inP_iff.mpr ⟨fun x ↦ decide (x.1.1.1 / 2 ≤ x.1.2), fun x ↦ ?_,
+  refine inP_iff.mpr ⟨fun x ↦ decide (x.val.1.1 / 2 ≤ x.val.2), fun x ↦ ?_,
     (hhalf.prodMk htgt).comp computableInPolyTime_le_unary⟩
   rw [mem_restrictGraphLanguage_iff, mem_vertexCoverLanguage_iff_vertexCoverNum_le,
-    x.2.vertexCoverNum_eq, Nat.cast_le, decide_eq_true_eq]
+    x.property.vertexCoverNum_eq, Nat.cast_le, decide_eq_true_eq]
 
 /-! ### Section 4: Mohar's Reduction and Unconditional $\mathrm{NP}$-Completeness -/
 

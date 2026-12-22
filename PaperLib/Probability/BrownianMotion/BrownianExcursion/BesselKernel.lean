@@ -313,7 +313,7 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
             refine ⟨Set.projIcc 0 1 zero_le_one ((s : ℝ) / ((t₁ : ℝ) / ((t₁ : ℝ) +
               (t₂ : ℝ)))), ?_, rfl⟩
             have hmem : (s : ℝ) / ((t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))) ∈ Set.Icc (0 : ℝ) 1 :=
-              ⟨div_nonneg s.2.1 hp0.le, (div_le_one hp0).mpr hs_le⟩
+              ⟨div_nonneg s.property.1 hp0.le, (div_le_one hp0).mpr hs_le⟩
             rw [Set.projIcc_of_mem zero_le_one hmem]
             constructor
             · change (τ' j.castSucc : ℝ) ≤ _
@@ -327,9 +327,10 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
           · rintro ⟨s', ⟨hs1, hs2⟩, rfl⟩
             let sv : ℝ := (s' : ℝ) * ((t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)))
             have hsv_mem : sv ∈ Set.Icc (0 : ℝ) 1 :=
-              ⟨mul_nonneg s'.2.1 hp0.le, by nlinarith [s'.2.1, s'.2.2, hp0, hp1]⟩
+              ⟨mul_nonneg s'.property.1 hp0.le, by nlinarith [s'.property.1, s'.property.2, hp0,
+                  hp1]⟩
             have hsv_le : sv ≤ (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) :=
-              mul_le_of_le_one_left hp0.le s'.2.2
+              mul_le_of_le_one_left hp0.le s'.property.2
             refine ⟨⟨sv, hsv_mem⟩, ⟨?_, ?_⟩, ?_⟩
             · change (τ j.castSucc.castSucc : ℝ) ≤ sv
               dsimp only [sv]; rw [hp_val]
@@ -375,10 +376,10 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
             let sv : ℝ := (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) +
               (q : ℝ) * (1 - (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)))
             have hsv_mem : sv ∈ Set.Icc (0 : ℝ) 1 :=
-              ⟨by nlinarith [hp0, hp1, q.2.1], by nlinarith [hp0, hp1, q.2.2]⟩
+              ⟨by nlinarith [hp0, hp1, q.property.1], by nlinarith [hp0, hp1, q.property.2]⟩
             refine ⟨⟨sv, hsv_mem⟩, ⟨?_, ?_⟩, ?_⟩
             · change (τ (Fin.last m).castSucc : ℝ) ≤ sv; rw [hτ_last_prev]
-              nlinarith [q.2.1, sub_pos.mpr hp1]
+              nlinarith [q.property.1, sub_pos.mpr hp1]
             · change sv ≤ (τ (Fin.last (m + 1)) : ℝ); rw [hτ_last]; exact hsv_mem.2
             · by_cases hq0 : (q : ℝ) = 0
               · have hsv_eq : sv = (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) := by simp [sv, hq0]
@@ -392,7 +393,7 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
                 rw [hcat_left w₂ ⟨sv, hsv_mem⟩ hsv_eq.le, hdiv,
                   Set.projIcc_right, bessel3NormMap_eq_norm_toLp]
                 simp [norm3Path_apply, x₁, hz]
-              · have hq_pos : 0 < (q : ℝ) := lt_of_le_of_ne q.2.1 (Ne.symm hq0)
+              · have hq_pos : 0 < (q : ℝ) := lt_of_le_of_ne q.property.1 (Ne.symm hq0)
                 have hgt : (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ)) < sv := by
                   dsimp only [sv]; nlinarith [sub_pos.mpr hp1]
                 rw [bessel3NormMap_eq_norm_toLp]; simp only [norm3Path_apply, x₁]
@@ -451,7 +452,8 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
                 have hall : ∀ s : unitInterval, r (Fin.last m) < norm3Path x₁ w₂ s := by
                   have hrange : Set.range (norm3Path x₁ w₂) =
                     (norm3Path x₁ w₂) '' Set.Icc (0 : unitInterval) 1 := by
-                    ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.2.1, t.2.2⟩, ht⟩, fun ⟨t, _, ht⟩ ↦ ⟨t, ht⟩⟩
+                    ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.property.1, t.property.2⟩, ht⟩, fun ⟨t, _,
+                        ht⟩ ↦ ⟨t, ht⟩⟩
                   rw [hrange] at hlast
                   exact (forall_gt_iff_lt_pathMin (norm3Path x₁ w₂) (r (Fin.last m))).mpr hlast
                 have hA_last : norm3Path x₁ w₂ 1 ∈ A (Fin.last (m + 1)) := by
@@ -466,7 +468,8 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
                   · rw [show (Fin.last m).succ = Fin.last (m + 1) from rfl, hcat_last_img w₂ hw₂0]
                     have hrange : Set.range (norm3Path x₁ w₂) =
                       (norm3Path x₁ w₂) '' Set.Icc (0 : unitInterval) 1 := by
-                      ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.2.1, t.2.2⟩, ht⟩, fun ⟨t, _, ht⟩ ↦ ⟨t, ht⟩⟩
+                      ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.property.1, t.property.2⟩, ht⟩, fun ⟨t,
+                          _, ht⟩ ↦ ⟨t, ht⟩⟩
                     rw [hrange]
                     exact (forall_gt_iff_lt_pathMin (norm3Path x₁ w₂) (r (Fin.last m))).mp hall
                   · rw [show k.castSucc.succ = k.succ.castSucc from rfl, hcat_img_prev w₂ k]
@@ -492,7 +495,8 @@ private lemma lintegral_wiener3PathLaw_eval_and_intervalMin_gt :
             rw [show (Fin.last m).succ = Fin.last (m + 1) from rfl, hcat_last_img w₂ hw₂0] at hlast
             have hrange : Set.range (norm3Path x₁ w₂) =
               (norm3Path x₁ w₂) '' Set.Icc (0 : unitInterval) 1 := by
-              ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.2.1, t.2.2⟩, ht⟩, fun ⟨t, _, ht⟩ ↦ ⟨t, ht⟩⟩
+              ext y; exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, ⟨t.property.1, t.property.2⟩, ht⟩, fun ⟨t, _, ht⟩ ↦
+                  ⟨t, ht⟩⟩
             rw [hrange] at hlast
             have h0 := (forall_gt_iff_lt_pathMin (norm3Path x₁ w₂) (r (Fin.last m))).mpr hlast 0
             have hz : (WithLp.toLp 2 (fun i : Fin 3 ↦ w₂ i 0) : EuclideanSpace ℝ (Fin 3)) = 0 := by
@@ -649,15 +653,15 @@ private lemma ae_forall_Icc_pos_stdBrownianExcursionMeasure {s T : unitInterval}
     have ht' : t = s := le_antisymm ht.2 ht.1
     rwa [ht']
   · have hlt : (s : ℝ) < (T : ℝ) := lt_of_le_of_ne hsT (fun h ↦ hsEq (Subtype.ext h))
-    let t₁ : ℝ≥0 := ⟨(s : ℝ), s.2.1⟩
+    let t₁ : ℝ≥0 := ⟨(s : ℝ), s.property.1⟩
     let t₂ : ℝ≥0 := ⟨(T : ℝ) - (s : ℝ), sub_nonneg.mpr hsT⟩
     have ht₁ : 0 < t₁ := NNReal.coe_pos.mp hs0
     have ht₂ : 0 < t₂ := NNReal.coe_pos.mp (sub_pos.mpr hlt)
-    have ht12 : t₁ + t₂ = ⟨(T : ℝ), T.2.1⟩ := by
+    have ht12 : t₁ + t₂ = ⟨(T : ℝ), T.property.1⟩ := by
       ext; change (s : ℝ) + ((T : ℝ) - (s : ℝ)) = (T : ℝ); ring
     have _ := isProbabilityMeasure_wiener3PathLaw t₁
     have _ := isProbabilityMeasure_wiener3PathLaw t₂
-    have _ := isProbabilityMeasure_wiener3PathLaw ⟨(T : ℝ), T.2.1⟩
+    have _ := isProbabilityMeasure_wiener3PathLaw ⟨(T : ℝ), T.property.1⟩
     let p : ℝ := (t₁ : ℝ) / ((t₁ : ℝ) + (t₂ : ℝ))
     have hp0 : 0 < p :=
       div_pos (NNReal.coe_pos.mpr ht₁) (add_pos (NNReal.coe_pos.mpr ht₁) (NNReal.coe_pos.mpr ht₂))
@@ -670,10 +674,10 @@ private lemma ae_forall_Icc_pos_stdBrownianExcursionMeasure {s T : unitInterval}
       C(unitInterval, ℝ) | ∀ u ∈ Set.Icc pI 1, 0 < bessel3NormMap w u} := by
       have hEq : {w : Fin 3 → C(unitInterval, ℝ) | ∀ u ∈ Set.Icc pI 1, 0 < bessel3NormMap w u} =
           (fun w ↦ sInf (bessel3NormMap w '' Set.Icc pI 1)) ⁻¹' Set.Ioi 0 := by
-        ext w; exact (sInf_image_Icc_gt_iff pI.2.2 0).symm
+        ext w; exact (sInf_image_Icc_gt_iff pI.property.2 0).symm
       rw [hEq]; exact measurableSet_Ioi.preimage ((measurable_intervalMin pI 1).comp
         continuous_bessel3NormMap.measurable)
-    have hW_ae : ∀ᵐ w ∂(wiener3PathLaw ⟨(T : ℝ), T.2.1⟩), ∀ u ∈ Set.Icc pI 1,
+    have hW_ae : ∀ᵐ w ∂(wiener3PathLaw ⟨(T : ℝ), T.property.1⟩), ∀ u ∈ Set.Icc pI 1,
       0 < bessel3NormMap w u := by
       rw [← ht12, ← map_concatPath_wiener3PathLaw ht₁ ht₂]
       have hcat_m : Measurable (fun q : (Fin 3 → C(unitInterval, ℝ)) × (Fin 3 →
@@ -756,7 +760,7 @@ private lemma ae_forall_Icc_pos_stdBrownianExcursionMeasure {s T : unitInterval}
     refine (ae_map_iff continuous_bessel3NormMap.measurable.aemeasurable hS_m).mpr ?_
     filter_upwards [hB_ae] with w hw t ⟨ht1, ht2⟩
     have hmem : (t : ℝ) / (T : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg t.2.1 hT0.le, (div_le_one hT0).mpr ht2⟩
+      ⟨div_nonneg t.property.1 hT0.le, (div_le_one hT0).mpr ht2⟩
     have hu_mem : (⟨(t : ℝ) / (T : ℝ), hmem⟩ : unitInterval) ∈ Set.Icc pI 1 :=
       ⟨by change p ≤ (t : ℝ) / (T : ℝ); rw [hp_val]; exact div_le_div_of_nonneg_right ht1 hT0.le,
        hmem.2⟩
@@ -793,7 +797,7 @@ theorem measure_eval_and_intervalMin_gt_stdBrownianExcursionMeasure {k : ℕ} (h
   let T : unitInterval := u (Fin.last m)
   have hT1 : (T : ℝ) < 1 := hu1
   have hT0 : 0 < (T : ℝ) := lt_of_lt_of_le hu0 (hu_strict.monotone (Fin.zero_le _))
-  let uNN : Fin (m + 1) → ℝ≥0 := fun j ↦ ⟨(u j : ℝ), (u j).2.1⟩
+  let uNN : Fin (m + 1) → ℝ≥0 := fun j ↦ ⟨(u j : ℝ), (u j).property.1⟩
   have huNN0 : 0 < uNN 0 := NNReal.coe_pos.mp hu0
   have huNN_strict : StrictMono uNN := fun i j hij ↦ NNReal.coe_lt_coe.mp (hu_strict hij)
   let τ : Fin (m + 1) → unitInterval := fun j ↦
@@ -826,8 +830,9 @@ theorem measure_eval_and_intervalMin_gt_stdBrownianExcursionMeasure {k : ℕ} (h
     ext w
     have hpt : ∀ j : Fin (m + 1), bessel3NormMap (fun i ↦ resPath T (w i)) (τ j) =
         bessel3NormMap w (u j) := fun j ↦ by
-      have harg : (⟨(τ j : ℝ) * (T : ℝ), ⟨mul_nonneg (τ j).2.1 T.2.1,
-          by nlinarith [(τ j).2.1, (τ j).2.2, T.2.1, T.2.2]⟩⟩ : unitInterval) = u j := by
+      have harg : (⟨(τ j : ℝ) * (T : ℝ), ⟨mul_nonneg (τ j).property.1 T.property.1,
+          by nlinarith [(τ j).property.1,
+              (τ j).property.2, T.property.1, T.property.2]⟩⟩ : unitInterval) = u j := by
         ext; exact div_mul_cancel₀ _ hT0.ne'
       simp only [bessel3NormMap_apply, resPath_apply, harg]
     have himg : ∀ j : Fin m,
@@ -835,8 +840,8 @@ theorem measure_eval_and_intervalMin_gt_stdBrownianExcursionMeasure {k : ℕ} (h
         bessel3NormMap w '' Set.Icc (u j.castSucc) (u j.succ) := fun j ↦ by
       ext y; constructor
       · rintro ⟨s, ⟨hs1, hs2⟩, rfl⟩
-        refine ⟨⟨(s : ℝ) * (T : ℝ), ⟨mul_nonneg s.2.1 T.2.1,
-          by nlinarith [s.2.1, s.2.2, T.2.1, T.2.2]⟩⟩,
+        refine ⟨⟨(s : ℝ) * (T : ℝ), ⟨mul_nonneg s.property.1 T.property.1,
+          by nlinarith [s.property.1, s.property.2, T.property.1, T.property.2]⟩⟩,
           ⟨?_, ?_⟩, by simp only [bessel3NormMap_apply, resPath_apply]⟩
         · change (u j.castSucc : ℝ) ≤ (s : ℝ) * (T : ℝ)
           exact (div_le_iff₀ hT0).mp hs1
@@ -844,12 +849,12 @@ theorem measure_eval_and_intervalMin_gt_stdBrownianExcursionMeasure {k : ℕ} (h
           exact (le_div_iff₀ hT0).mp hs2
       · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩
         have hmem : (t : ℝ) / (T : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-          ⟨div_nonneg t.2.1 hT0.le, (div_le_one hT0).mpr
+          ⟨div_nonneg t.property.1 hT0.le, (div_le_one hT0).mpr
             (le_trans ht2 (hu_strict.monotone (Fin.le_last _)))⟩
         refine ⟨⟨(t : ℝ) / (T : ℝ), hmem⟩,
           ⟨div_le_div_of_nonneg_right ht1 hT0.le, div_le_div_of_nonneg_right ht2 hT0.le⟩, ?_⟩
-        have harg : (⟨((t : ℝ) / (T : ℝ)) * (T : ℝ), ⟨mul_nonneg hmem.1 T.2.1,
-            by nlinarith [hmem.1, hmem.2, T.2.1, T.2.2]⟩⟩ : unitInterval) = t := by
+        have harg : (⟨((t : ℝ) / (T : ℝ)) * (T : ℝ), ⟨mul_nonneg hmem.1 T.property.1,
+            by nlinarith [hmem.1, hmem.2, T.property.1, T.property.2]⟩⟩ : unitInterval) = t := by
           ext; exact div_mul_cancel₀ _ hT0.ne'
         simp only [bessel3NormMap_apply, resPath_apply, harg]
     simp only [Set.mem_preimage, Ev_e, Ev_w, Set.mem_ofPred_eq, hpt, himg]
@@ -881,7 +886,7 @@ theorem measure_eval_and_intervalMin_gt_stdBrownianExcursionMeasure {k : ℕ} (h
         (heatGaussDensity_nonneg _ _)),
       prod_sqrt_two_pi_mul_heatGaussDensity (sub_pos.mpr hT1) _ hpos,
       ← bessel3NormMap_eq_norm_toLp]
-  rw [show ⟨(T : ℝ), T.2.1⟩ = uNN (Fin.last m) from rfl, hEq_int,
+  rw [show ⟨(T : ℝ), T.property.1⟩ = uNN (Fin.last m) from rfl, hEq_int,
     lintegral_wiener3PathLaw_eval_and_intervalMin_gt m uNN huNN0 huNN_strict
       A_a hA hApos r hr F hF_m]
   refine lintegral_congr fun a ↦ ?_

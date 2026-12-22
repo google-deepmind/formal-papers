@@ -129,7 +129,8 @@ private lemma exists_ne_mem_of_finrank_two {L : Subspace K (Fin 3 → K)}
   have hv0 : (b 0 : Fin 3 → K) ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 0)
   have hv1 : (b 1 : Fin 3 → K) ≠ 0 := Subtype.coe_injective.ne (b.ne_zero 1)
   refine ⟨mk K (b 0 : Fin 3 → K) hv0, mk K (b 1 : Fin 3 → K) hv1, fun heq ↦ ?_,
-    (Subspace.mem_submodule_iff L hv0).mp (b 0).2, (Subspace.mem_submodule_iff L hv1).mp (b 1).2⟩
+    (Subspace.mem_submodule_iff L hv0).mp (b 0).property, (Subspace.mem_submodule_iff L hv1).mp
+        (b 1).property⟩
   obtain ⟨c, hc⟩ := (mk_eq_mk_iff' K _ _ hv0 hv1).mp heq
   simpa using congrArg (fun x ↦ b.repr x 0) (Subtype.ext hc : c • b 1 = b 0)
 
@@ -320,23 +321,24 @@ theorem blownUpPairing_symm (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ
 /-- Strict transform class `L̃ = (1, q ↦ -1_{q ∈ L})` on the blow-up along `blownUpLocus 𝒜 α`. -/
 noncomputable def strictTransformClass (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ)
     (L : Subspace K (Fin 3 → K)) : ℚ × (blownUpLocus 𝒜 α → ℚ) := by
-  classical exact (1, fun q ↦ if q.1 ∈ L then -1 else 0)
+  classical exact (1, fun q ↦ if q.val ∈ L then -1 else 0)
 theorem strictTransformClass_def (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ)
     (L : Subspace K (Fin 3 → K)) [DecidablePred (· ∈ L)] :
-    strictTransformClass 𝒜 α L = (1, fun q ↦ if q.1 ∈ L then -1 else 0) :=
+    strictTransformClass 𝒜 α L = (1, fun q ↦ if q.val ∈ L then -1 else 0) :=
   Prod.ext rfl (funext fun q ↦ by classical simp [strictTransformClass])
 
 /-- Blown-up log-canonical `ℚ`-divisor class `K_Y + Δ_α = (α|𝒜| - 3, q ↦ 2 - α m_𝒜(q))`. -/
 noncomputable def logCanonicalClass (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ) :
     ℚ × (blownUpLocus 𝒜 α → ℚ) :=
-  (α * (𝒜.card : ℚ) - 3, fun q ↦ 2 - α * (pointMultiplicity 𝒜 q.1 : ℚ))
+  (α * (𝒜.card : ℚ) - 3, fun q ↦ 2 - α * (pointMultiplicity 𝒜 q.val : ℚ))
 theorem logCanonicalClass_def (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ) :
     logCanonicalClass 𝒜 α =
-      (α * (𝒜.card : ℚ) - 3, fun q ↦ 2 - α * (pointMultiplicity 𝒜 q.1 : ℚ)) := by rfl
+      (α * (𝒜.card : ℚ) - 3, fun q ↦ 2 - α * (pointMultiplicity 𝒜 q.val : ℚ)) := by rfl
 @[simp, grind =] theorem logCanonicalClass_fst (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ) :
     (logCanonicalClass 𝒜 α).1 = α * (𝒜.card : ℚ) - 3 := by rfl
 @[simp, grind =] theorem logCanonicalClass_snd (𝒜 : Finset (Subspace K (Fin 3 → K))) (α : ℚ)
-    (q : blownUpLocus 𝒜 α) : (logCanonicalClass 𝒜 α).2 q = 2 - α * (pointMultiplicity 𝒜 q.1 : ℚ) :=
+    (q : blownUpLocus 𝒜 α) : (logCanonicalClass 𝒜 α).2 q =
+        2 - α * (pointMultiplicity 𝒜 q.val : ℚ) :=
   by rfl
 
 /-- Local Chern self-intersection drop `δ_{c₁²}(r, α)` at multiplicity `r`. -/
@@ -440,7 +442,7 @@ theorem exists_effective_decomposition_logCanonicalClass {𝒜 : Finset (Subspac
       (∀ L ∈ 𝒜, 0 ≤ w L) ∧ (∀ q : blownUpLocus 𝒜 α, 0 ≤ e q) ∧
       logCanonicalClass 𝒜 α = (∑ L ∈ 𝒜, w L • strictTransformClass 𝒜 α L) + (0, e) := by classical
   have hx : ∃ x : Subspace K (Fin 3 → K) → ℚ, (∀ L ∈ 𝒜, x L ≤ α) ∧ (∑ L ∈ 𝒜, x L = 3) ∧
-      ∀ q : blownUpLocus 𝒜 α, ∑ L ∈ 𝒜.filter (fun L ↦ q.1 ∈ L), x L ≤ 2 := by
+      ∀ q : blownUpLocus 𝒜 α, ∑ L ∈ 𝒜.filter (fun L ↦ q.val ∈ L), x L ≤ 2 := by
     rcases hα with ⟨hα0, hα1, h3, hgap⟩
     by_cases hhigh : ∃ p₀ ∈ singularPoints 𝒜, 2 * 𝒜.card < 3 * pointMultiplicity 𝒜 p₀
     · rcases hhigh with ⟨p₀, hp₀_sing, hp₀⟩
@@ -460,11 +462,11 @@ theorem exists_effective_decomposition_logCanonicalClass {𝒜 : Finset (Subspac
       · rw [sum_ite_mem_eq_card_filter_mul 𝒜 p₀ c₁ c₂, ← pointMultiplicity_def,
           card_filter_notMem_eq_sub_mult]
         simp only [c₁, c₂, mul_div_cancel₀ _ hr_pos.ne', mul_div_cancel₀ _ hm_pos.ne']; norm_num
-      · let F := 𝒜.filter fun L ↦ q.1 ∈ L; rw [sum_ite_mem_eq_card_filter_mul F]
-        by_cases hqp : q.1 = p₀
+      · let F := 𝒜.filter fun L ↦ q.val ∈ L; rw [sum_ite_mem_eq_card_filter_mul F]
+        by_cases hqp : q.val = p₀
         · subst hqp
-          rw [show (F.filter fun L ↦ q.1 ∈ L) = F by ext L; simp [F],
-            show (F.filter fun L ↦ q.1 ∉ L) = ∅ by ext L; simp [F], ← pointMultiplicity_def]
+          rw [show (F.filter fun L ↦ q.val ∈ L) = F by ext L; simp [F],
+            show (F.filter fun L ↦ q.val ∉ L) = ∅ by ext L; simp [F], ← pointMultiplicity_def]
           simp only [c₁, Finset.card_empty, Nat.cast_zero, zero_mul, add_zero,
             mul_div_cancel₀ _ hr_pos.ne', le_rfl]
         · have hsub1 : ((F.filter fun L ↦ p₀ ∈ L).card : ℚ) ≤ 1 := by
@@ -485,12 +487,12 @@ theorem exists_effective_decomposition_logCanonicalClass {𝒜 : Finset (Subspac
     · push Not at hhigh; have hd_pos : (0 : ℚ) < (𝒜.card : ℚ) := by nlinarith
       refine ⟨fun _ ↦ 3 / (𝒜.card : ℚ), fun _ _ ↦ (div_le_iff₀ hd_pos).mpr (by linarith),
         by rw [Finset.sum_const, nsmul_eq_mul, mul_div_cancel₀ _ hd_pos.ne'], fun q ↦ ?_⟩
-      have hle_q : 3 * (pointMultiplicity 𝒜 q.1 : ℚ) ≤ 2 * (𝒜.card : ℚ) := by
-        exact_mod_cast hhigh q.1 ((mem_blownUpLocus_iff 𝒜 α q.1).mp q.2).1
+      have hle_q : 3 * (pointMultiplicity 𝒜 q.val : ℚ) ≤ 2 * (𝒜.card : ℚ) := by
+        exact_mod_cast hhigh q.val ((mem_blownUpLocus_iff 𝒜 α q.val).mp q.property).1
       rw [Finset.sum_const, nsmul_eq_mul, ← mul_div_assoc, div_le_iff₀ hd_pos,
         ← pointMultiplicity_def]; linarith
   obtain ⟨x, hx_le, hx_sum, hx_pt⟩ := hx
-  refine ⟨fun L ↦ α - x L, fun q ↦ 2 - ∑ L ∈ 𝒜.filter (fun L ↦ q.1 ∈ L), x L,
+  refine ⟨fun L ↦ α - x L, fun q ↦ 2 - ∑ L ∈ 𝒜.filter (fun L ↦ q.val ∈ L), x L,
     fun L hL ↦ sub_nonneg.mpr (hx_le L hL), fun q ↦ sub_nonneg.mpr (hx_pt q), ?_⟩
   ext
   · simp only [logCanonicalClass_fst, Prod.fst_add, Prod.fst_sum, Prod.smul_fst,

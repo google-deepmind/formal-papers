@@ -198,7 +198,7 @@ theorem IsPerimetricNonexpansive.isPerimetricNonexpansiveOn {T : X → X}
   (isPerimetricNonexpansiveOn_univ.mpr hT).mono (subset_univ C)
 
 private lemma trianglePerimeter_coe {C : Set X} (x y z : C) :
-    trianglePerimeter x y z = trianglePerimeter x.1 y.1 z.1 := by
+    trianglePerimeter x y z = trianglePerimeter x.val y.val z.val := by
   simp only [trianglePerimeter_def, Subtype.dist_eq]
 
 /-- Restricting a perimetric nonexpansive self-map on $C$ to the subtype $C$ yields a globally
@@ -208,7 +208,8 @@ theorem IsPerimetricNonexpansiveOn.isPerimetricNonexpansive_restrict {C : Set X}
     IsPerimetricNonexpansive (hMaps.restrict T C C) := by
   intro x y z hxy hyz hxz
   rw [trianglePerimeter_coe, trianglePerimeter_coe]
-  exact hT x.2 y.2 z.2 (Subtype.coe_ne_coe.mpr hxy) (Subtype.coe_ne_coe.mpr hyz)
+  exact hT x.property y.property z.property (Subtype.coe_ne_coe.mpr hxy)
+      (Subtype.coe_ne_coe.mpr hyz)
     (Subtype.coe_ne_coe.mpr hxz)
 
 /-- Conversely, if the restriction of $T$ to an invariant subset $C$ is perimetric nonexpansive on
@@ -677,23 +678,25 @@ private lemma dampedRestrict_isTrianglePerimeterContractionWith
   have hdist : ∀ u v : K,
       dist (hMaps.restrict (fun w ↦ (1 - t) • x₀ + t • T w) K K u)
         (hMaps.restrict (fun w ↦ (1 - t) • x₀ + t • T w) K K v) =
-        t * dist (T u.1) (T v.1) := by
+        t * dist (T u.val) (T v.val) := by
     intro u v
     rw [Subtype.dist_eq, MapsTo.val_restrict_apply, MapsTo.val_restrict_apply, dist_eq_norm,
       dist_eq_norm,
-      show ((1 - t) • x₀ + t • T u.1) - ((1 - t) • x₀ + t • T v.1) = t • (T u.1 - T v.1) by module,
+      show ((1 - t) • x₀ + t • T u.val) - ((1 - t) • x₀ + t • T v.val) =
+          t • (T u.val - T v.val) by module,
       norm_smul_of_nonneg ht₀]
   have hperim :
       trianglePerimeter
         (hMaps.restrict (fun w ↦ (1 - t) • x₀ + t • T w) K K x)
         (hMaps.restrict (fun w ↦ (1 - t) • x₀ + t • T w) K K y)
         (hMaps.restrict (fun w ↦ (1 - t) • x₀ + t • T w) K K z) =
-        t * trianglePerimeter (T x.1) (T y.1) (T z.1) := by
+        t * trianglePerimeter (T x.val) (T y.val) (T z.val) := by
     rw [trianglePerimeter_def, trianglePerimeter_def, hdist x y, hdist y z, hdist x z]
     ring
   rw [hperim, trianglePerimeter_coe x y z]
   exact mul_le_mul_of_nonneg_left
-    (hT.le x.2 y.2 z.2 (Subtype.coe_ne_coe.mpr hxy) (Subtype.coe_ne_coe.mpr hyz)
+    (hT.le x.property y.property z.property (Subtype.coe_ne_coe.mpr hxy)
+        (Subtype.coe_ne_coe.mpr hyz)
       (Subtype.coe_ne_coe.mpr hxz))
     ht₀
 
@@ -754,21 +757,21 @@ theorem IsPerimetricNonexpansiveOn.exists_isFixedPt_of_isCompact_of_convex
   · obtain ⟨φ, hφ, hφ_fix⟩ :=
       Filter.extraction_of_frequently_atTop (Filter.frequently_atTop.mpr hinf)
     choose x hx_fix using hφ_fix
-    obtain ⟨ξ, hξK, ψ, hψ, hlim⟩ := hKcpt.tendsto_subseq (fun k ↦ (x k).2)
-    have hTlim : Tendsto (fun k ↦ T (x (ψ k)).1) atTop (𝓝 (T ξ)) :=
+    obtain ⟨ξ, hξK, ψ, hψ, hlim⟩ := hKcpt.tendsto_subseq (fun k ↦ (x k).property)
+    have hTlim : Tendsto (fun k ↦ T (x (ψ k)).val) atTop (𝓝 (T ξ)) :=
       (hT.continuousOn ξ hξK).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim
-          (Eventually.of_forall fun k ↦ (x (ψ k)).2))
-    have hdist_tend : Tendsto (fun k ↦ dist (T (x (ψ k)).1) (x (ψ k)).1) atTop
+          (Eventually.of_forall fun k ↦ (x (ψ k)).property))
+    have hdist_tend : Tendsto (fun k ↦ dist (T (x (ψ k)).val) (x (ψ k)).val) atTop
         (𝓝 (dist (T ξ) ξ)) :=
       hTlim.dist hlim
-    have hdist_le : ∀ k : ℕ, dist (T (x (ψ k)).1) (x (ψ k)).1 ≤ (1 - t (φ (ψ k))) * R := by
+    have hdist_le : ∀ k : ℕ, dist (T (x (ψ k)).val) (x (ψ k)).val ≤ (1 - t (φ (ψ k))) * R := by
       intro k
-      have hfixk : S (φ (ψ k)) (x (ψ k)).1 = (x (ψ k)).1 :=
+      have hfixk : S (φ (ψ k)) (x (ψ k)).val = (x (ψ k)).val :=
         congrArg Subtype.val (hx_fix (ψ k))
       nth_rw 2 [← hfixk]
       rw [dist_comm]
-      exact hST_dist (φ (ψ k)) (x (ψ k)).1 (x (ψ k)).2
+      exact hST_dist (φ (ψ k)) (x (ψ k)).val (x (ψ k)).property
     have hdist_zero : dist (T ξ) ξ ≤ 0 :=
       le_of_tendsto_of_tendsto hdist_tend (h1sub_tend (hφ.comp hψ))
         (Eventually.of_forall hdist_le)
@@ -786,12 +789,12 @@ theorem IsPerimetricNonexpansiveOn.exists_isFixedPt_of_isCompact_of_convex
       push Not at hno2
       exact hno ((hSn (N + k)).exists_isFixedPt hno2)
     choose p hp using hp_ex
-    obtain ⟨ξ, hξK, ψ, hψ, hlim⟩ := hKcpt.tendsto_subseq (fun k ↦ (p k).2)
+    obtain ⟨ξ, hξK, ψ, hψ, hlim⟩ := hKcpt.tendsto_subseq (fun k ↦ (p k).property)
     have hNE : IsNonexpansiveOn K T := hT.isNonexpansiveOn hKconv
-    let u : ℕ → E := fun k ↦ (p (ψ k)).1
+    let u : ℕ → E := fun k ↦ (p (ψ k)).val
     let m : ℕ → ℕ := fun k ↦ N + ψ k
     have hm_mono : StrictMono m := fun _ _ h ↦ Nat.add_lt_add_left (hψ h) N
-    have hu_mem : ∀ k : ℕ, u k ∈ K := fun k ↦ (p (ψ k)).2
+    have hu_mem : ∀ k : ℕ, u k ∈ K := fun k ↦ (p (ψ k)).property
     have hu2 : ∀ k : ℕ, S (m k) (S (m k) (u k)) = u k := fun k ↦
       congrArg Subtype.val (Function.minimalPeriod_eq_two_iff.mp (hp (ψ k))).1
     have hT2_cont : ContinuousOn (fun y : E ↦ T (T y)) K :=

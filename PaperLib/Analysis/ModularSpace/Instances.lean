@@ -49,6 +49,11 @@ global versus small-scale doubling (`Δ_k` / `Δ_2`), and the Fatou property:
 * `FunctionModular.jumpModular`: jump-discontinuous modular on `ℝ`, with `space_jumpModular`,
   `tendsto_jumpModular_iff`, `isCompleteSpace_jumpModular`, `hasDelta2_jumpModular`,
   `not_isConvex_jumpModular`, and `not_hasFatouProperty_jumpModular`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, *On the stability of radical functional equation in modular
+  space*, arXiv:2408.10225 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

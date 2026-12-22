@@ -66,6 +66,12 @@ under strict feasibility (Slater's condition):
   `PaperLib.Optimization.tendsto_sInf_sipFeasibleSet_nhdsWithin_zero`,
   `PaperLib.Optimization.sInf_sipFeasibleSet_le_add_mul_of_lipschitzOnWith`.
 - `PaperLib.Optimization.quasiconvex_sip_nonconvergence_witness_Icc`.
+
+## References
+
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

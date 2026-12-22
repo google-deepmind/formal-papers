@@ -37,6 +37,11 @@ and symmetric axis projections, baric axial algebras, and the four-generated dim
 - `AxialAlgebra.HasSymmetricAxisProj`, `AxialAlgebra.IsBaricAxialAlgebra`,
   `AxialAlgebra.IsBaricAxialAlgebra.to_isBaric`,
   `AxialAlgebra.ThreeEigenFourGeneratedDimConjecture`
+
+## References
+
+* Vsevolod A. Afanasev, *On axial algebras with $3$ eigenvalues*, arXiv:2410.02034 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -58,6 +58,11 @@ All declarations in this module rely only on standard Lean axioms.
 - `Order.TransferOrder.exists_not_isFibrant_bot_fin_two_prod`,
   `Order.TransferOrder.exists_nontrivial_minFibrant_fin_two_prod`,
   `Order.TransferOrder.exists_no_inf_in_Ioi_bot_fin_two_prod`.
+
+## References
+
+* Scott Balchin, Ethan MacBrough, Kyle Ormsby, *The combinatorics of $N_\infty$ operads for
+  $C_{qp^n}$ and $D_{p^n}$*, arXiv:2209.06992 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ theorem isPosetTransferRel_ioi_iff_isTransferRel {L : Type*} [SemilatticeInf L] 
   rw [isPosetTransferRel_iff]
   refine ⟨IsTransferRel.refl R, fun hxy hyz ↦ IsTransferRel.trans hxy hyz,
     fun hxy ↦ IsTransferRel.le_of_rel hxy, fun {x y z w} hxy hzy hwx hwz hmax ↦ ?_⟩
-  let m : Set.Ioi (⊥ : L) := ⟨x.1 ⊓ z.1, w.2.trans_le (le_inf hwx hwz)⟩
+  let m : Set.Ioi (⊥ : L) := ⟨x.val ⊓ z.val, w.property.trans_le (le_inf hwx hwz)⟩
   have hm_eq : m = w := hmax m inf_le_left inf_le_right (le_inf hwx hwz)
   have hglb : IsGLB {x, z} m := by
     refine ⟨fun a ha ↦ ?_, fun u hu ↦ le_inf (hu (Set.mem_insert x {z}))
@@ -444,10 +449,10 @@ def mk {L : Type*} [LE L] {x : L} (val : L) (not_le : ¬ x ≤ val) : IciCompl x
   ⟨val, not_le⟩
 
 /-- Underlying ambient element of `y : IciCompl x`. -/
-def val {L : Type*} [LE L] {x : L} (y : IciCompl x) : L := y.1
+def val {L : Type*} [LE L] {x : L} (y : IciCompl x) : L := Subtype.val y
 
 /-- Defining non-membership property `¬ x ≤ y.val` for `y : IciCompl x`. -/
-theorem not_le {L : Type*} [LE L] {x : L} (y : IciCompl x) : ¬ x ≤ y.val := y.2
+theorem not_le {L : Type*} [LE L] {x : L} (y : IciCompl x) : ¬ x ≤ y.val := y.property
 
 /-- Underlying element of `IciCompl.mk y hy`. -/
 @[simp, grind =]
@@ -504,7 +509,7 @@ instance instDecidableEq {L : Type*} [LE L] [DecidableEq L] (x : L) : DecidableE
 def orderIsoSubsemilatticeInf {L : Type*} [SemilatticeInf L] (x : L) :
     IciCompl x ≃o iciComplSubsemilatticeInf x where
   toFun y := ⟨y.val, y.not_le⟩
-  invFun y := mk y.1 y.2
+  invFun y := mk y.val y.property
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -612,20 +617,20 @@ section DecompositionAndRemoveBot
 principal upper set `Set.Ici x`. -/
 def restrictIci {L : Type*} [SemilatticeInf L] (R : TransferOrder L) (x : L) :
     TransferOrder (Set.Ici x) :=
-  mkOfInf (fun a b ↦ R.rel a.1 b.1)
+  mkOfInf (fun a b ↦ R.rel a.val b.val)
     (fun hab ↦ R.le_of_rel hab)
-    (fun a ↦ R.rel_refl a.1)
+    (fun a ↦ R.rel_refl a.val)
     (fun hab hbc ↦ R.rel_trans hab hbc)
     (fun hab hcb ↦ R.inf_closed hab hcb)
 
 /-- Definitional unfolding of `Order.TransferOrder.restrictIci`. -/
 theorem restrictIci_def {L : Type*} [SemilatticeInf L] (R : TransferOrder L) (x : L) :
-    (R.restrictIci x).rel = fun a b : Set.Ici x ↦ R.rel a.1 b.1 := rfl
+    (R.restrictIci x).rel = fun a b : Set.Ici x ↦ R.rel a.val b.val := rfl
 
 /-- Pointwise relation characterization of `Order.TransferOrder.restrictIci`. -/
 @[simp, grind =]
 theorem restrictIci_rel {L : Type*} [SemilatticeInf L] (R : TransferOrder L) (x : L)
-    (a b : Set.Ici x) : (R.restrictIci x).rel a b ↔ R.rel a.1 b.1 := Iff.rfl
+    (a b : Set.Ici x) : (R.restrictIci x).rel a b ↔ R.rel a.val b.val := Iff.rfl
 
 /-- Restriction of a transfer order `R : TransferOrder L` on a partial order `L` to the downward
 closed complement `IciCompl x`. -/
@@ -691,22 +696,22 @@ back any `R₂`-relation `a R₂ b` along `c ≤ b` with `c : IciCompl x` produc
 `(a ⊓ c) R₁ c`. -/
 def IsRestrictionClosedPair {L : Type*} [SemilatticeInf L] (x : L)
     (R₁ : TransferOrder (IciCompl x)) (R₂ : TransferOrder (Set.Ici x)) : Prop :=
-  ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.1 →
-    R₁.rel (IciCompl.mk (a.1 ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c
+  ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.val →
+    R₁.rel (IciCompl.mk (a.val ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c
 
 /-- Definitional unfolding of `Order.TransferOrder.IsRestrictionClosedPair`. -/
 theorem isRestrictionClosedPair_def {L : Type*} [SemilatticeInf L] (x : L)
     (R₁ : TransferOrder (IciCompl x)) (R₂ : TransferOrder (Set.Ici x)) :
     IsRestrictionClosedPair x R₁ R₂ =
-      ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.1 →
-        R₁.rel (IciCompl.mk (a.1 ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c := rfl
+      ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.val →
+        R₁.rel (IciCompl.mk (a.val ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c := rfl
 
 /-- Equivalence characterization of `Order.TransferOrder.IsRestrictionClosedPair`. -/
 theorem isRestrictionClosedPair_iff {L : Type*} [SemilatticeInf L] (x : L)
     (R₁ : TransferOrder (IciCompl x)) (R₂ : TransferOrder (Set.Ici x)) :
     IsRestrictionClosedPair x R₁ R₂ ↔
-      ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.1 →
-        R₁.rel (IciCompl.mk (a.1 ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c := Iff.rfl
+      ∀ (a b : Set.Ici x) (c : IciCompl x), R₂.rel a b → c.val ≤ b.val →
+        R₁.rel (IciCompl.mk (a.val ⊓ c.val) fun h ↦ c.not_le (h.trans inf_le_right)) c := Iff.rfl
 
 /-- Disjoint union of a restriction-closed pair `(R₁, R₂)` on `(IciCompl x, Set.Ici x)`. -/
 def disjUnion {L : Type*} [SemilatticeInf L] {x : L}
@@ -782,7 +787,7 @@ noncomputable def decompEquiv (L : Type*) [SemilatticeInf L] [OrderTop L] [Finit
     ⟨R.minFibrant,
       ⟨(R.restrictIciCompl R.minFibrant, R.restrictIci R.minFibrant),
         R.isFibrant_minFibrant, fun _ _ _ hab hcb ↦ R.inf_closed hab hcb⟩⟩
-  invFun s := disjUnion s.2.1.1 s.2.1.2 s.2.2.2
+  invFun s := disjUnion s.2.val.1 s.2.val.2 s.2.property.2
   left_inv R := ext_rel_iff.mpr fun y z ↦ (R.rel_iff_restrict_of_eq_minFibrant rfl y z).symm
   right_inv := by
     rintro ⟨x, ⟨⟨R₁, R₂⟩, hfib, hrc⟩⟩
@@ -804,8 +809,8 @@ noncomputable def decompEquiv (L : Type*) [SemilatticeInf L] [OrderTop L] [Finit
         exact ⟨fun h ↦ h.elim (fun ⟨_, _, h⟩ ↦ h) (fun ⟨ha, _, _⟩ ↦ (a.not_le ha).elim),
           fun h ↦ Or.inl ⟨a.not_le, b.not_le, h⟩⟩
       · rw [restrictIci_rel, disjUnion_rel]
-        exact ⟨fun h ↦ h.elim (fun ⟨ha, _, _⟩ ↦ (ha a.2).elim) (fun ⟨_, _, h⟩ ↦ h),
-          fun h ↦ Or.inr ⟨a.2, b.2, h⟩⟩
+        exact ⟨fun h ↦ h.elim (fun ⟨ha, _, _⟩ ↦ (ha a.property).elim) (fun ⟨_, _, h⟩ ↦ h),
+          fun h ↦ Or.inr ⟨a.property, b.property, h⟩⟩
     exact hpair hmin (disjUnion R₁ R₂ hrc).isFibrant_minFibrant
       (fun _ _ _ hab hcb ↦ (disjUnion R₁ R₂ hrc).inf_closed hab hcb)
 
@@ -819,7 +824,7 @@ theorem decompEquiv_apply_fst {L : Type*} [SemilatticeInf L] [OrderTop L] [Finit
 theorem decompEquiv_symm_apply {L : Type*} [SemilatticeInf L] [OrderTop L] [Finite L]
     (s : Σ x : L, { p : TransferOrder (IciCompl x) × TransferOrder (Set.Ici x) //
       p.2.IsFibrant ⟨x, le_rfl⟩ ∧ IsRestrictionClosedPair x p.1 p.2 }) :
-    (decompEquiv L).symm s = disjUnion s.2.1.1 s.2.1.2 s.2.2.2 := rfl
+    (decompEquiv L).symm s = disjUnion s.2.val.1 s.2.val.2 s.2.property.2 := rfl
 
 /-- Undirected connectedness characterization of `⊥` being fibrant on a finite bounded
 meet-semilattice: `R.IsFibrant ⊥` holds if and only if the symmetric-transitive-reflexive closure
@@ -854,9 +859,9 @@ theorem isFibrant_bot_iff_connected {L : Type*} [SemilatticeInf L] [BoundedOrder
 upper interval `Set.Ioi (⊥ : L)`. -/
 def restrictIoi {L : Type*} [PartialOrder L] [OrderBot L] (R : TransferOrder L) :
     TransferOrder (Set.Ioi (⊥ : L)) where
-  rel a b := R.rel a.1 b.1
+  rel a b := R.rel a.val b.val
   le_of_rel' hab := R.le_of_rel hab
-  refl' a := R.rel_refl a.1
+  refl' a := R.rel_refl a.val
   trans' hab hbc := R.rel_trans hab hbc
   glb_closed' {a _ c d} hab hcb hglb := by
     refine R.glb_closed hab hcb ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
@@ -869,18 +874,18 @@ def restrictIoi {L : Type*} [PartialOrder L] [OrderBot L] (R : TransferOrder L) 
             (⟨u, hu_pos⟩ : Set.Ioi (⊥ : L)) ∈ lowerBounds ({a, c} : Set (Set.Ioi (⊥ : L))) := by
           intro v hv
           rcases hv with rfl | rfl
-          · exact hu (Set.mem_insert v.1 {c.1})
-          · exact hu (Set.mem_insert_of_mem a.1 rfl)
+          · exact hu (Set.mem_insert v.val {c.val})
+          · exact hu (Set.mem_insert_of_mem a.val rfl)
         exact hglb.2 hmem
 
 /-- Definitional unfolding of `Order.TransferOrder.restrictIoi`. -/
 theorem restrictIoi_def {L : Type*} [PartialOrder L] [OrderBot L] (R : TransferOrder L) :
-    R.restrictIoi.rel = fun a b : Set.Ioi (⊥ : L) ↦ R.rel a.1 b.1 := rfl
+    R.restrictIoi.rel = fun a b : Set.Ioi (⊥ : L) ↦ R.rel a.val b.val := rfl
 
 /-- Pointwise relation characterization of `Order.TransferOrder.restrictIoi`. -/
 @[simp, grind =]
 theorem restrictIoi_rel {L : Type*} [PartialOrder L] [OrderBot L] (R : TransferOrder L)
-    (a b : Set.Ioi (⊥ : L)) : R.restrictIoi.rel a b ↔ R.rel a.1 b.1 := Iff.rfl
+    (a b : Set.Ioi (⊥ : L)) : R.restrictIoi.rel a b ↔ R.rel a.val b.val := Iff.rfl
 
 /-- Extension of a transfer order `R'` on `Set.Ioi (⊥ : L)` to a transfer order on a bounded poset
 `L` by adjoining `⊥` as a universally related initial element. -/
@@ -940,23 +945,23 @@ theorem isFibrant_bot_addBot {L : Type*} [PartialOrder L] [BoundedOrder L]
 with transfer orders on `Set.Ioi (⊥ : L)`. -/
 def removeBotOrderIso {L : Type*} [PartialOrder L] [BoundedOrder L] :
     { R : TransferOrder L // R.IsFibrant ⊥ } ≃o TransferOrder (Set.Ioi (⊥ : L)) where
-  toFun R := R.1.restrictIoi
+  toFun R := R.val.restrictIoi
   invFun R' := ⟨addBot R', isFibrant_bot_addBot R'⟩
   left_inv R := Subtype.ext <| ext_rel_iff.mpr fun a b ↦ by
     rw [addBot_rel]
     rcases eq_bot_or_bot_lt a with rfl | ha
-    · exact ⟨fun _ ↦ R.2.bot_rel b, fun _ ↦ Or.inl rfl⟩
+    · exact ⟨fun _ ↦ R.property.bot_rel b, fun _ ↦ Or.inl rfl⟩
     · exact ⟨fun h ↦ h.elim (fun hbot ↦ (ha.ne' hbot).elim) (fun ⟨_, _, h⟩ ↦ h),
-        fun h ↦ Or.inr ⟨ha, ha.trans_le (R.1.le_of_rel h), h⟩⟩
+        fun h ↦ Or.inr ⟨ha, ha.trans_le (R.val.le_of_rel h), h⟩⟩
   right_inv R' := ext_rel_iff.mpr fun a b ↦ by
     rw [restrictIoi_rel, addBot_rel]
-    exact ⟨fun h ↦ h.elim (fun ha ↦ (a.2.ne' ha).elim) fun ⟨_, _, h⟩ ↦ h,
-      fun h ↦ Or.inr ⟨a.2, b.2, h⟩⟩
+    exact ⟨fun h ↦ h.elim (fun ha ↦ (a.property.ne' ha).elim) fun ⟨_, _, h⟩ ↦ h,
+      fun h ↦ Or.inr ⟨a.property, b.property, h⟩⟩
   map_rel_iff' {R S} := by
     refine ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ h hab⟩
     rcases eq_bot_or_bot_lt a with rfl | ha
-    · exact S.2.bot_rel b
-    · have hb : (⊥ : L) < b := ha.trans_le (R.1.le_of_rel hab)
+    · exact S.property.bot_rel b
+    · have hb : (⊥ : L) < b := ha.trans_le (R.val.le_of_rel hab)
       exact @h ⟨a, ha⟩ ⟨b, hb⟩ hab
 
 /-- Equivalence identifying transfer orders on `L` in which `⊥` is fibrant with transfer orders on
@@ -969,13 +974,13 @@ def removeBotEquiv {L : Type*} [PartialOrder L] [BoundedOrder L] :
 @[simp, grind =]
 theorem removeBotEquiv_apply {L : Type*} [PartialOrder L] [BoundedOrder L]
     (R : { R : TransferOrder L // R.IsFibrant ⊥ }) :
-    removeBotEquiv R = R.1.restrictIoi := rfl
+    removeBotEquiv R = R.val.restrictIoi := rfl
 
 /-- Inverse evaluation of `Order.TransferOrder.removeBotEquiv`. -/
 @[simp, grind =]
 theorem removeBotEquiv_symm_apply {L : Type*} [PartialOrder L] [BoundedOrder L]
     (R' : TransferOrder (Set.Ioi (⊥ : L))) :
-    (removeBotEquiv.symm R').1 = addBot R' := rfl
+    (removeBotEquiv.symm R').val = addBot R' := rfl
 
 end DecompositionAndRemoveBot
 
@@ -1017,7 +1022,7 @@ theorem exists_no_inf_in_Ioi_bot_fin_two_prod :
   have h01 : (⊥ : Fin 2 × Fin 2) < (0, 1) := lt_iff_le_not_ge.mpr ⟨by decide, by decide⟩
   have h10 : (⊥ : Fin 2 × Fin 2) < (1, 0) := lt_iff_le_not_ge.mpr ⟨by decide, by decide⟩
   refine ⟨⟨(0, 1), h01⟩, ⟨(1, 0), h10⟩, fun ⟨c, hca, hcb⟩ ↦ ?_⟩
-  exact c.2.ne' (show c.1 = ⊥ from Prod.ext (le_bot_iff.mp hca.1) (le_bot_iff.mp hcb.2))
+  exact c.property.ne' (show c.val = ⊥ from Prod.ext (le_bot_iff.mp hca.1) (le_bot_iff.mp hcb.2))
 
 end FinTwoProdWitnesses
 

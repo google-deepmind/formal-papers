@@ -43,6 +43,11 @@ equioscillation sharpness witnesses for `x ↦ |x|` on `[-1, 1]` at degrees `1` 
   `Polynomial.abs_sub_eval_X_sq_add_one_eighth_le_of_mem_Icc`,
   `Polynomial.not_exists_degreeLE_two_abs_sub_eval_lt_one_eighth`: benchmark witnesses and sharp
   equioscillation lower bounds for `|x|` on `[-1, 1]`.
+
+## References
+
+* Tyler Chen, Thomas Trogdon, Shashanka Ubaru, *Analysis of stochastic Lanczos quadrature for
+  spectrum approximation*, arXiv:2105.06595 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,32 +118,32 @@ theorem exists_degreeLE_eval_cos_eq_re_symm (s : ℕ)
   set b := trigPolyBasis (T := 2 * Real.pi) s
   set c := b.repr ⟨Q, hQ⟩
   refine ⟨∑ k : Finset.Icc (-(s : ℤ)) s,
-      Polynomial.C (c k).re * Polynomial.Chebyshev.T ℝ k.1, ?_, fun θ ↦ ?_⟩
+      Polynomial.C (c k).re * Polynomial.Chebyshev.T ℝ k.val, ?_, fun θ ↦ ?_⟩
   · refine Submodule.sum_mem _ fun k _ ↦ ?_
     rw [← Polynomial.smul_eq_C_mul]
     refine Submodule.smul_mem _ _ (Polynomial.mem_degreeLE.mpr ?_)
     rw [Polynomial.Chebyshev.degree_T]
-    have hk := Finset.mem_Icc.mp k.2
-    have hnat : k.1.natAbs ≤ s := by
+    have hk := Finset.mem_Icc.mp k.property
+    have hnat : k.val.natAbs ≤ s := by
       rw [← Int.ofNat_le]
-      rcases Int.natAbs_eq k.1 with h | h <;> linarith
+      rcases Int.natAbs_eq k.val with h | h <;> linarith
     exact WithBot.coe_le_coe.mpr hnat
   · have hQ_sum (t : ℝ) : Q (t : AddCircle (2 * Real.pi)) =
         ∑ k : Finset.Icc (-(s : ℤ)) s,
-          c k * fourier (T := 2 * Real.pi) k.1 (t : AddCircle (2 * Real.pi)) := by
-      simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-        ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, b,
+          c k * fourier (T := 2 * Real.pi) k.val (t : AddCircle (2 * Real.pi)) := by
+      simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+        FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, b,
         coe_trigPolyBasis] using
         (congr_arg (fun g : trigPolySubspace (2 * Real.pi) s ↦
           (g : C(AddCircle (2 * Real.pi), ℂ)) (t : AddCircle (2 * Real.pi)))
           (b.sum_repr ⟨Q, hQ⟩)).symm
     have hsum_even :
         ((Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2).re =
-          ∑ k : Finset.Icc (-(s : ℤ)) s, (c k).re * Real.cos ((k.1 : ℝ) * θ) := by
+          ∑ k : Finset.Icc (-(s : ℤ)) s, (c k).re * Real.cos ((k.val : ℝ) * θ) := by
       rw [hQ_sum θ, hQ_sum (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hf (t : ℝ) : fourier (T := 2 * Real.pi) k.1 (t : AddCircle (2 * Real.pi)) =
-          Complex.exp (((k.1 : ℝ) * t : ℝ) * Complex.I) := by
+      have hf (t : ℝ) : fourier (T := 2 * Real.pi) k.val (t : AddCircle (2 * Real.pi)) =
+          Complex.exp (((k.val : ℝ) * t : ℝ) * Complex.I) := by
         rw [fourier_coe_apply]
         congr 1
         push_cast
@@ -146,19 +151,19 @@ theorem exists_degreeLE_eval_cos_eq_re_symm (s : ℕ)
           mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
         field_simp [h2pi]
       rw [← mul_add, mul_div_assoc, hf θ, hf (-θ),
-        show (Complex.exp (((k.1 : ℝ) * θ : ℝ) * Complex.I) +
-            Complex.exp (((k.1 : ℝ) * -θ : ℝ) * Complex.I)) / 2 =
-          (Real.cos ((k.1 : ℝ) * θ) : ℂ) by
+        show (Complex.exp (((k.val : ℝ) * θ : ℝ) * Complex.I) +
+            Complex.exp (((k.val : ℝ) * -θ : ℝ) * Complex.I)) / 2 =
+          (Real.cos ((k.val : ℝ) * θ) : ℂ) by
           rw [Complex.ofReal_cos, Complex.cos,
-            show (((k.1 : ℝ) * -θ : ℝ) : ℂ) * Complex.I =
-              -(((k.1 : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring],
+            show (((k.val : ℝ) * -θ : ℝ) : ℂ) * Complex.I =
+              -(((k.val : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring],
         Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
     rw [hsum_even]
     simpa only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.Chebyshev.T_real_cos] using
       map_sum (Polynomial.evalRingHom (Real.cos θ))
         (fun k : Finset.Icc (-(s : ℤ)) s ↦
-          Polynomial.C (c k).re * Polynomial.Chebyshev.T ℝ k.1) Finset.univ
+          Polynomial.C (c k).re * Polynomial.Chebyshev.T ℝ k.val) Finset.univ
 
 end PeriodicLipschitzAndChebyshev
 
@@ -218,7 +223,7 @@ theorem exists_degreeLE_abs_eval_sub_le_of_lipschitzOn {a b L : ℝ} (hab : a �
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
     obtain ⟨y₀, rfl⟩ := QuotientAddGroup.mk'_surjective _ y
     set ybar : AddCircle (2 * Real.pi) := (y₀ : AddCircle (2 * Real.pi))
-    obtain ⟨u, hu_coe, hu_norm, -⟩ := AddCircle.exists_coe_eq_and_abs_eq_norm (x - ybar)
+    obtain ⟨u, hu_coe, hu_norm⟩ := AddCircle.exists_coe_eq_and_abs_eq_norm (x - ybar)
     have hx : x = ((y₀ + u : ℝ) : AddCircle (2 * Real.pi)) := by
       rw [AddCircle.coe_add, hu_coe]
       change x = ybar + (x - ybar)

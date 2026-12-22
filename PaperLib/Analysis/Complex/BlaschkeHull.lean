@@ -42,6 +42,11 @@ unimodular phase factors).
 * `Complex.diskCoord_mem_finiteBlaschkeDiskAlgebraSet`,
   `Complex.two_smul_diskCoord_notMem_closure_convexHull_finiteBlaschke`: non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Vern I. Paulsen, Dinesh Singh, *A Simple Proof of Bohr's Inequality*, arXiv:2201.10251 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ section FiniteBlaschkeDiskAlgebra
 /-- Single unit-disc Blaschke factor $z \mapsto (z - a) / (1 - \overline{a} z)$ as an element
 of `Complex.DiskAlgebra`, for `‖a‖ < 1`. -/
 noncomputable def blaschkeFactorDA {a : ℂ} (ha : ‖a‖ < 1) : DiskAlgebra :=
-  ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦ blaschkeFactor a z.1,
+  ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦ blaschkeFactor a z.val,
     ((analyticOnNhd_blaschkeFactor a).mono
       (closedBall_subset_setOf_conj_mul_ne_one (isUnitDiscBlaschkeZeros_singleton.mpr ha) |>.trans
         fun _ hz ↦ hz a (Multiset.mem_singleton_self a))).continuousOn.domRestrict⟩,
@@ -70,12 +75,12 @@ noncomputable def blaschkeFactorDA {a : ℂ} (ha : ‖a‖ < 1) : DiskAlgebra :=
 
 /-- Definitional characterization of `Complex.blaschkeFactorDA`. -/
 lemma blaschkeFactorDA_def {a : ℂ} (ha : ‖a‖ < 1) (z : closedBall (0 : ℂ) 1) :
-    (blaschkeFactorDA ha).1 z = blaschkeFactor a z.1 := by rfl
+    (blaschkeFactorDA ha).val z = blaschkeFactor a z.val := by rfl
 
 /-- Pointwise evaluation of `Complex.blaschkeFactorDA`. -/
 @[simp, grind =]
 lemma coe_blaschkeFactorDA_apply {a : ℂ} (ha : ‖a‖ < 1) (z : closedBall (0 : ℂ) 1) :
-    (blaschkeFactorDA ha).1 z = blaschkeFactor a z.1 := by rfl
+    (blaschkeFactorDA ha).val z = blaschkeFactor a z.val := by rfl
 
 /-- Every single Blaschke factor `Complex.blaschkeFactorDA ha` has supremum norm `1` in
 `Complex.DiskAlgebra`. -/
@@ -85,17 +90,17 @@ theorem norm_blaschkeFactorDA {a : ℂ} (ha : ‖a‖ < 1) : ‖blaschkeFactorDA
     rw [coe_blaschkeFactorDA_apply]
     exact (norm_blaschkeFactor_eq_one ha (mem_sphere_zero_iff_norm.mpr hz)).le
   · have h1 : (1 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
-    have hval : ‖(blaschkeFactorDA ha).1 ⟨1, h1⟩‖ = 1 := by
+    have hval : ‖(blaschkeFactorDA ha).val ⟨1, h1⟩‖ = 1 := by
       rw [coe_blaschkeFactorDA_apply]
       exact norm_blaschkeFactor_eq_one ha (by simp)
-    calc (1 : ℝ) = ‖(blaschkeFactorDA ha).1 ⟨1, h1⟩‖ := hval.symm
+    calc (1 : ℝ) = ‖(blaschkeFactorDA ha).val ⟨1, h1⟩‖ := hval.symm
       _ ≤ ‖blaschkeFactorDA ha‖ := norm_diskAlgebra_apply_le (blaschkeFactorDA ha) ⟨1, h1⟩
 
 /-- Finite Blaschke product $z \mapsto u \prod_{a \in A} (z - a) / (1 - \overline{a} z)$ as an
 element of `Complex.DiskAlgebra`. -/
 noncomputable def blaschkeProductDA (u : Circle) {A : Multiset ℂ}
     (hA : IsUnitDiscBlaschkeZeros A) : DiskAlgebra :=
-  ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦ blaschkeProduct u A z.1,
+  ⟨⟨fun z : closedBall (0 : ℂ) 1 ↦ blaschkeProduct u A z.val,
     (analyticOnNhd_blaschkeProduct_closedBall u hA).continuousOn.domRestrict⟩,
     (differentiableOn_blaschkeProduct_ball u hA).congr fun z hz ↦ by
       rw [diskZeroExtend_of_mem _ (ball_subset_closedBall hz)]; rfl⟩
@@ -103,13 +108,13 @@ noncomputable def blaschkeProductDA (u : Circle) {A : Multiset ℂ}
 /-- Definitional characterization of `Complex.blaschkeProductDA`. -/
 lemma blaschkeProductDA_def (u : Circle) {A : Multiset ℂ} (hA : IsUnitDiscBlaschkeZeros A)
     (z : closedBall (0 : ℂ) 1) :
-    (blaschkeProductDA u hA).1 z = blaschkeProduct u A z.1 := by rfl
+    (blaschkeProductDA u hA).val z = blaschkeProduct u A z.val := by rfl
 
 /-- Pointwise evaluation of `Complex.blaschkeProductDA`. -/
 @[simp, grind =]
 lemma coe_blaschkeProductDA_apply (u : Circle) {A : Multiset ℂ}
     (hA : IsUnitDiscBlaschkeZeros A) (z : closedBall (0 : ℂ) 1) :
-    (blaschkeProductDA u hA).1 z = blaschkeProduct u A z.1 := by rfl
+    (blaschkeProductDA u hA).val z = blaschkeProduct u A z.val := by rfl
 
 /-- The empty finite Blaschke product equals the constant `algebraMap ℂ DiskAlgebra (u : ℂ)`. -/
 @[simp]
@@ -130,8 +135,8 @@ lemma blaschkeProductDA_cons (u : Circle) {a : ℂ} (ha : ‖a‖ < 1) {A : Mult
     blaschkeProductDA u (isUnitDiscBlaschkeZeros_cons.mpr ⟨ha, hA⟩) =
       blaschkeFactorDA ha * blaschkeProductDA u hA := by
   apply Subtype.ext; ext z
-  change blaschkeProduct u (a ::ₘ A) z.1 = blaschkeFactor a z.1 * blaschkeProduct u A z.1
-  exact blaschkeProduct_cons u a A z.1
+  change blaschkeProduct u (a ::ₘ A) z.val = blaschkeFactor a z.val * blaschkeProduct u A z.val
+  exact blaschkeProduct_cons u a A z.val
 
 /-- Multiplying two finite Blaschke products in `Complex.DiskAlgebra` multiplies their unimodular
 phases and adds their zero multisets. -/
@@ -140,8 +145,9 @@ theorem blaschkeProductDA_mul (u v : Circle) {A B : Multiset ℂ}
     blaschkeProductDA u hA * blaschkeProductDA v hB =
       blaschkeProductDA (u * v) (isUnitDiscBlaschkeZeros_add.mpr ⟨hA, hB⟩) := by
   apply Subtype.ext; ext z
-  change blaschkeProduct u A z.1 * blaschkeProduct v B z.1 = blaschkeProduct (u * v) (A + B) z.1
-  exact blaschkeProduct_mul_blaschkeProduct u v A B z.1
+  change blaschkeProduct u A z.val * blaschkeProduct v B z.val =
+      blaschkeProduct (u * v) (A + B) z.val
+  exact blaschkeProduct_mul_blaschkeProduct u v A B z.val
 
 /-- Splitting off the unimodular phase factor `u` from `Complex.blaschkeProductDA u hA`. -/
 theorem blaschkeProductDA_eq_algebraMap_mul (u : Circle) {A : Multiset ℂ}
@@ -158,10 +164,10 @@ theorem norm_blaschkeProductDA (u : Circle) {A : Multiset ℂ} (hA : IsUnitDiscB
     rw [coe_blaschkeProductDA_apply]
     exact (norm_blaschkeProduct_eq_one u hA (mem_sphere_zero_iff_norm.mpr hz)).le
   · have h1 : (1 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
-    have hval : ‖(blaschkeProductDA u hA).1 ⟨1, h1⟩‖ = 1 := by
+    have hval : ‖(blaschkeProductDA u hA).val ⟨1, h1⟩‖ = 1 := by
       rw [coe_blaschkeProductDA_apply]
       exact norm_blaschkeProduct_eq_one u hA (by simp)
-    calc (1 : ℝ) = ‖(blaschkeProductDA u hA).1 ⟨1, h1⟩‖ := hval.symm
+    calc (1 : ℝ) = ‖(blaschkeProductDA u hA).val ⟨1, h1⟩‖ := hval.symm
       _ ≤ ‖blaschkeProductDA u hA‖ := norm_diskAlgebra_apply_le (blaschkeProductDA u hA) ⟨1, h1⟩
 
 /-- The set of nonconstant monic finite Blaschke products
@@ -392,12 +398,12 @@ private lemma rootOfUnity_filter_sum {N : ℕ} (hN : 1 ≤ N) (n : ℕ) :
   intro ω
   have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hωN : ω ^ N = 1 := by
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hN_ne, Complex.exp_two_pi_mul_I]
+    rw [← exp_natCast_mul, mul_div_cancel₀ _ hN_ne, Complex.exp_two_pi_mul_I]
   split_ifs with hdvd
   · obtain ⟨m, rfl⟩ := hdvd
     rw [pow_mul, hωN, one_pow]; simp [hN_ne]
   · have hωn_ne : ω ^ n ≠ 1 := fun h1 ↦ by
-      rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h1
+      rw [← exp_natCast_mul, Complex.exp_eq_one_iff] at h1
       obtain ⟨m, hm⟩ := h1
       have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
         mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'))
@@ -535,55 +541,55 @@ private lemma exists_average_blaschkeProductDA_poly_sub_lt (P : Polynomial ℂ)
   have hle_half : ‖((N : ℝ)⁻¹ • ∑ k : Fin N, blaschkeProductDA (u k) (hA k)) -
       polynomialToDiskAlgebra P‖ ≤ δ / 2 := by
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun z ↦ ?_
-    have hz_cl : z.1 ∈ closedBall (0 : ℂ) 1 := z.2
-    have hz_le1 : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp hz_cl
-    let w : ℂ := z.1 * Q.eval z.1
+    have hz_cl : z.val ∈ closedBall (0 : ℂ) 1 := z.property
+    have hz_le1 : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp hz_cl
+    let w : ℂ := z.val * Q.eval z.val
     have hw_leM : ‖w‖ ≤ M := by
       dsimp only [w]
       rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) hz_le1).trans (hQ_bound z.1 hz_cl)
+      exact (mul_le_of_le_one_left (norm_nonneg _) hz_le1).trans (hQ_bound z.val hz_cl)
     have hw_lt1 : ‖w‖ < 1 := hw_leM.trans_lt hM1
     have hstep_k : ∀ k : Fin N,
-        (blaschkeProductDA (u k) (hA k)).1 z - (polynomialToDiskAlgebra P).1 z =
-          (z.1 ^ (d + 1) - P.eval z.1 * w) * ((ζ k : ℂ) / (1 + (ζ k : ℂ) * w)) := fun k ↦ by
-      rw [coe_blaschkeProductDA_apply, coe_polynomialToDiskAlgebra_apply, ← hB_eq k z.1 hz_cl]
+        (blaschkeProductDA (u k) (hA k)).val z - (polynomialToDiskAlgebra P).val z =
+          (z.val ^ (d + 1) - P.eval z.val * w) * ((ζ k : ℂ) / (1 + (ζ k : ℂ) * w)) := fun k ↦ by
+      rw [coe_blaschkeProductDA_apply, coe_polynomialToDiskAlgebra_apply, ← hB_eq k z.val hz_cl]
       simp only [Polynomial.eval_add, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C,
         Polynomial.eval_pow, Polynomial.eval_X]
-      have hden_ne : 1 + (ζ k : ℂ) * z.1 * Q.eval z.1 ≠ 0 := fun h0 ↦ by
+      have hden_ne : 1 + (ζ k : ℂ) * z.val * Q.eval z.val ≠ 0 := fun h0 ↦ by
         rw [mul_assoc] at h0
-        have htri := norm_sub_norm_le (1 : ℂ) (-((ζ k : ℂ) * (z.1 * Q.eval z.1)))
+        have htri := norm_sub_norm_le (1 : ℂ) (-((ζ k : ℂ) * (z.val * Q.eval z.val)))
         rw [sub_neg_eq_add, h0, norm_zero, norm_one, norm_neg, norm_mul, Circle.norm_coe,
           one_mul] at htri
         linarith
       dsimp only [w]
-      rw [← mul_assoc (ζ k : ℂ) z.1 (Q.eval z.1)]
+      rw [← mul_assoc (ζ k : ℂ) z.val (Q.eval z.val)]
       field_simp [hden_ne]
       ring
     have hcoe_avg : (((N : ℝ)⁻¹ • ∑ k : Fin N, blaschkeProductDA (u k) (hA k)) -
-        polynomialToDiskAlgebra P).1 z =
-        (z.1 ^ (d + 1) - P.eval z.1 * w) *
+        polynomialToDiskAlgebra P).val z =
+        (z.val ^ (d + 1) - P.eval z.val * w) *
           ((N : ℂ)⁻¹ * ∑ k : Fin N, (ζ k : ℂ) / (1 + (ζ k : ℂ) * w)) := by
-      have hsum_eval : (∑ k : Fin N, blaschkeProductDA (u k) (hA k)).1 z =
-          ∑ k : Fin N, (blaschkeProductDA (u k) (hA k)).1 z := by
+      have hsum_eval : (∑ k : Fin N, blaschkeProductDA (u k) (hA k)).val z =
+          ∑ k : Fin N, (blaschkeProductDA (u k) (hA k)).val z := by
         have haux : ∀ s : Finset (Fin N),
-            (∑ k ∈ s, blaschkeProductDA (u k) (hA k)).1 z =
-              ∑ k ∈ s, (blaschkeProductDA (u k) (hA k)).1 z := fun s ↦ by
+            (∑ k ∈ s, blaschkeProductDA (u k) (hA k)).val z =
+              ∑ k ∈ s, (blaschkeProductDA (u k) (hA k)).val z := fun s ↦ by
           induction s using Finset.induction_on with
           | empty => simp
           | insert a s ha ih =>
             rw [Finset.sum_insert ha, Finset.sum_insert ha]
-            change (blaschkeProductDA (u a) (hA a)).1 z +
-              (∑ k ∈ s, blaschkeProductDA (u k) (hA k)).1 z = _
+            change (blaschkeProductDA (u a) (hA a)).val z +
+              (∑ k ∈ s, blaschkeProductDA (u k) (hA k)).val z = _
             rw [ih]
         exact haux Finset.univ
-      change ((N : ℝ)⁻¹ : ℝ) • (∑ k : Fin N, blaschkeProductDA (u k) (hA k)).1 z -
-          (polynomialToDiskAlgebra P).1 z = _
+      change ((N : ℝ)⁻¹ : ℝ) • (∑ k : Fin N, blaschkeProductDA (u k) (hA k)).val z -
+          (polynomialToDiskAlgebra P).val z = _
       rw [hsum_eval, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast]
       have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by dsimp [N]; omega)
-      have hsplit : (N : ℂ)⁻¹ * (∑ k : Fin N, (blaschkeProductDA (u k) (hA k)).1 z) -
-          (polynomialToDiskAlgebra P).1 z =
+      have hsplit : (N : ℂ)⁻¹ * (∑ k : Fin N, (blaschkeProductDA (u k) (hA k)).val z) -
+          (polynomialToDiskAlgebra P).val z =
           (N : ℂ)⁻¹ * ∑ k : Fin N,
-            ((blaschkeProductDA (u k) (hA k)).1 z - (polynomialToDiskAlgebra P).1 z) := by
+            ((blaschkeProductDA (u k) (hA k)).val z - (polynomialToDiskAlgebra P).val z) := by
         rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
           nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hN_ne]
       rw [hsplit]
@@ -663,18 +669,18 @@ private lemma exists_average_blaschkeProductDA_poly_sub_lt (P : Polynomial ℂ)
       rw [← hshift.tsum_eq]
       exact (norm_tsum_le_tsum_norm hnorm_sum).trans
         (hnorm_sum.tsum_le_tsum hterm_bd hgeom_m.summable |>.trans_eq hgeom_m.tsum_eq)
-    have hfront_le : ‖z.1 ^ (d + 1) - P.eval z.1 * w‖ ≤ 2 := by
-      calc ‖z.1 ^ (d + 1) - P.eval z.1 * w‖
-          ≤ ‖z.1 ^ (d + 1)‖ + ‖P.eval z.1 * w‖ := norm_sub_le _ _
-        _ = ‖z.1‖ ^ (d + 1) + ‖P.eval z.1‖ * ‖w‖ := by rw [norm_pow, norm_mul]
+    have hfront_le : ‖z.val ^ (d + 1) - P.eval z.val * w‖ ≤ 2 := by
+      calc ‖z.val ^ (d + 1) - P.eval z.val * w‖
+          ≤ ‖z.val ^ (d + 1)‖ + ‖P.eval z.val * w‖ := norm_sub_le _ _
+        _ = ‖z.val‖ ^ (d + 1) + ‖P.eval z.val‖ * ‖w‖ := by rw [norm_pow, norm_mul]
         _ ≤ 1 ^ (d + 1) + 1 * 1 := by
           gcongr
-          exact (hPM z.1 hz_cl).trans hM1.le
+          exact (hPM z.val hz_cl).trans hM1.le
         _ = 2 := by norm_num
     change ‖((N : ℝ)⁻¹ • ∑ k : Fin N, blaschkeProductDA (u k) (hA k) -
-      polynomialToDiskAlgebra P).1 z‖ ≤ δ / 2
+      polynomialToDiskAlgebra P).val z‖ ≤ δ / 2
     rw [hcoe_avg, norm_mul]
-    calc ‖z.1 ^ (d + 1) - P.eval z.1 * w‖ *
+    calc ‖z.val ^ (d + 1) - P.eval z.val * w‖ *
           ‖(N : ℂ)⁻¹ * ∑ k : Fin N, (ζ k : ℂ) / (1 + (ζ k : ℂ) * w)‖
         ≤ 2 * (M ^ (m + 1) / (1 - M)) := mul_le_mul hfront_le htail_le (norm_nonneg _) zero_le_two
       _ ≤ 2 * (M ^ m / (1 - M)) := by
@@ -867,46 +873,47 @@ theorem exists_average_blaschkeFactorDA_sub_algebraMap_lt (u : Circle) {δ : ℝ
   have hle_sum : ‖((K : ℝ)⁻¹ • ∑ j : Fin K, blaschkeFactorDA (ha j)) -
       algebraMap ℂ DiskAlgebra (u : ℂ)‖ ≤ 2 / (K : ℝ) + 2 * δ / 3 := by
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun z ↦ ?_
-    have hsum_eval : (∑ j : Fin K, blaschkeFactorDA (ha j)).1 z =
-        ∑ j : Fin K, blaschkeFactor (a j) z.1 := by
+    have hsum_eval : (∑ j : Fin K, blaschkeFactorDA (ha j)).val z =
+        ∑ j : Fin K, blaschkeFactor (a j) z.val := by
       have haux : ∀ s : Finset (Fin K),
-          (∑ j ∈ s, blaschkeFactorDA (ha j)).1 z = ∑ j ∈ s, blaschkeFactor (a j) z.1 := fun s ↦ by
+          (∑ j ∈ s, blaschkeFactorDA (ha j)).val z = ∑ j ∈ s, blaschkeFactor (a j) z.val :=
+              fun s ↦ by
         induction s using Finset.induction_on with
         | empty => simp
         | insert i s hi ih =>
           rw [Finset.sum_insert hi, Finset.sum_insert hi]
-          change (blaschkeFactorDA (ha i)).1 z + (∑ j ∈ s, blaschkeFactorDA (ha j)).1 z = _
+          change (blaschkeFactorDA (ha i)).val z + (∑ j ∈ s, blaschkeFactorDA (ha j)).val z = _
           rw [coe_blaschkeFactorDA_apply, ih]
       exact haux Finset.univ
     have hcoe : (((K : ℝ)⁻¹ • ∑ j : Fin K, blaschkeFactorDA (ha j)) -
-        algebraMap ℂ DiskAlgebra (u : ℂ)).1 z =
-        (K : ℂ)⁻¹ * ∑ j : Fin K, (blaschkeFactor (a j) z.1 - (u : ℂ)) := by
-      change (K : ℝ)⁻¹ • (∑ j : Fin K, blaschkeFactorDA (ha j)).1 z - (u : ℂ) = _
+        algebraMap ℂ DiskAlgebra (u : ℂ)).val z =
+        (K : ℂ)⁻¹ * ∑ j : Fin K, (blaschkeFactor (a j) z.val - (u : ℂ)) := by
+      change (K : ℝ)⁻¹ • (∑ j : Fin K, blaschkeFactorDA (ha j)).val z - (u : ℂ) = _
       have hK_cne : (K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hK_pos.ne'
       rw [hsum_eval, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast,
         Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hK_cne]
-    have hnorm_sum : ∑ j : Fin K, ‖blaschkeFactor (a j) z.1 - (u : ℂ)‖ ≤
+    have hnorm_sum : ∑ j : Fin K, ‖blaschkeFactor (a j) z.val - (u : ℂ)‖ ≤
         2 + (K : ℝ) * (2 * δ / 3) := by
-      by_cases hex : ∃ j₀ : Fin K, ‖c j₀ - z.1‖ < dmin / 2
+      by_cases hex : ∃ j₀ : Fin K, ‖c j₀ - z.val‖ < dmin / 2
       · obtain ⟨j₀, hj₀⟩ := hex
         rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j₀)]
-        have hj₀_bd : ‖blaschkeFactor (a j₀) z.1 - (u : ℂ)‖ ≤ 2 := by
-          have hbf : ‖blaschkeFactor (a j₀) z.1‖ ≤ 1 := by
+        have hj₀_bd : ‖blaschkeFactor (a j₀) z.val - (u : ℂ)‖ ≤ 2 := by
+          have hbf : ‖blaschkeFactor (a j₀) z.val‖ ≤ 1 := by
             simpa only [coe_blaschkeFactorDA_apply] using
               (norm_diskAlgebra_apply_le (blaschkeFactorDA (ha j₀)) z).trans_eq
                 (norm_blaschkeFactorDA (ha j₀))
-          calc ‖blaschkeFactor (a j₀) z.1 - (u : ℂ)‖
-              ≤ ‖blaschkeFactor (a j₀) z.1‖ + ‖(u : ℂ)‖ := norm_sub_le _ _
+          calc ‖blaschkeFactor (a j₀) z.val - (u : ℂ)‖
+              ≤ ‖blaschkeFactor (a j₀) z.val‖ + ‖(u : ℂ)‖ := norm_sub_le _ _
             _ ≤ 1 + 1 := add_le_add hbf (Circle.norm_coe u).le
             _ = 2 := by norm_num
         have hrest_bd : ∀ j ∈ Finset.univ.erase j₀,
-            ‖blaschkeFactor (a j) z.1 - (u : ℂ)‖ ≤ 2 * δ / 3 := fun j hj ↦ by
+            ‖blaschkeFactor (a j) z.val - (u : ℂ)‖ ≤ 2 * δ / 3 := fun j hj ↦ by
           have hne : j ≠ j₀ := (Finset.mem_erase.mp hj).1
-          have htri : dmin ≤ ‖c j - z.1‖ + ‖c j₀ - z.1‖ :=
+          have htri : dmin ≤ ‖c j - z.val‖ + ‖c j₀ - z.val‖ :=
             (hdmin_le j j₀ hne).trans <| by
-              simpa [sub_sub_sub_cancel_right] using norm_sub_le (c j - z.1) (c j₀ - z.1)
-          exact (hgood_bound j z.1 z.2 (by linarith)).le
+              simpa [sub_sub_sub_cancel_right] using norm_sub_le (c j - z.val) (c j₀ - z.val)
+          exact (hgood_bound j z.val z.property (by linarith)).le
         have hsum_rest := Finset.sum_le_sum hrest_bd
         rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ j₀), Finset.card_univ,
           Fintype.card_fin, nsmul_eq_mul] at hsum_rest
@@ -915,16 +922,16 @@ theorem exists_average_blaschkeFactorDA_sub_algebraMap_lt (u : Circle) {δ : ℝ
           mul_le_mul_of_nonneg_right hcard_le (by positivity)
         linarith
       · push Not at hex
-        have hall : ∑ j : Fin K, ‖blaschkeFactor (a j) z.1 - (u : ℂ)‖ ≤
+        have hall : ∑ j : Fin K, ‖blaschkeFactor (a j) z.val - (u : ℂ)‖ ≤
             ∑ _j : Fin K, (2 * δ / 3) :=
-          Finset.sum_le_sum fun j _ ↦ (hgood_bound j z.1 z.2 (hex j)).le
+          Finset.sum_le_sum fun j _ ↦ (hgood_bound j z.val z.property (hex j)).le
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hall
         linarith
     change ‖((K : ℝ)⁻¹ • ∑ j : Fin K, blaschkeFactorDA (ha j) -
-      algebraMap ℂ DiskAlgebra (u : ℂ)).1 z‖ ≤ 2 / (K : ℝ) + 2 * δ / 3
+      algebraMap ℂ DiskAlgebra (u : ℂ)).val z‖ ≤ 2 / (K : ℝ) + 2 * δ / 3
     rw [hcoe, norm_mul, norm_inv, Complex.norm_natCast]
-    calc (K : ℝ)⁻¹ * ‖∑ j : Fin K, (blaschkeFactor (a j) z.1 - (u : ℂ))‖
-        ≤ (K : ℝ)⁻¹ * ∑ j : Fin K, ‖blaschkeFactor (a j) z.1 - (u : ℂ)‖ :=
+    calc (K : ℝ)⁻¹ * ‖∑ j : Fin K, (blaschkeFactor (a j) z.val - (u : ℂ))‖
+        ≤ (K : ℝ)⁻¹ * ∑ j : Fin K, ‖blaschkeFactor (a j) z.val - (u : ℂ)‖ :=
           mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
       _ ≤ (K : ℝ)⁻¹ * (2 + (K : ℝ) * (2 * δ / 3)) :=
           mul_le_mul_of_nonneg_left hnorm_sum (by positivity)

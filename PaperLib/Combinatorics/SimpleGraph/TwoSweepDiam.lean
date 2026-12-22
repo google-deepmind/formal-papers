@@ -48,6 +48,11 @@ explicit neighbor-inspection count, and the linear-time two-sweep tree diameter 
   `SimpleGraph.twoSweepTreeDiam_spec`
 - `SimpleGraph.pathGraphAdjList`, `SimpleGraph.pathGraphAdjList_def`,
   `SimpleGraph.represents_pathGraphAdjList`, `SimpleGraph.twoSweepTreeDiam_pathGraph_four`
+
+## References
+
+* Alejandro Estrada-Moreno, *On the $k$-partition dimension of graphs*, arXiv:1805.04966 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -619,13 +624,13 @@ theorem twoSweepTreeDiam_spec {n : ℕ} {A : AdjListGraph n} {T : SimpleGraph (F
 /-- Computable adjacency-list representation of `SimpleGraph.pathGraph n`. -/
 def pathGraphAdjList (n : ℕ) : AdjListGraph n where
   adj i :=
-    (if h : 0 < i.1 then [⟨i.1 - 1, by omega⟩] else []) ++
-    (if h : i.1 + 1 < n then [⟨i.1 + 1, h⟩] else [])
+    (if h : 0 < i.val then [⟨i.val - 1, by omega⟩] else []) ++
+    (if h : i.val + 1 < n then [⟨i.val + 1, h⟩] else [])
 
 lemma pathGraphAdjList_def (n : ℕ) (i : Fin n) :
     (pathGraphAdjList n).adj i =
-      (if h : 0 < i.1 then [⟨i.1 - 1, by omega⟩] else []) ++
-      (if h : i.1 + 1 < n then [⟨i.1 + 1, h⟩] else []) := rfl
+      (if h : 0 < i.val then [⟨i.val - 1, by omega⟩] else []) ++
+      (if h : i.val + 1 < n then [⟨i.val + 1, h⟩] else []) := rfl
 
 /-- `SimpleGraph.pathGraphAdjList n` represents `SimpleGraph.pathGraph n`. -/
 theorem represents_pathGraphAdjList (n : ℕ) :

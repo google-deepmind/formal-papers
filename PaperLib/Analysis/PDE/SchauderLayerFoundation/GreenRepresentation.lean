@@ -439,13 +439,13 @@ private lemma uGrad_cont {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
     (u : HarmonicClosureC1Holder α Ω) : ContinuousOn (uGrad u) (closure Ω) := by
   rw [continuousOn_iff_continuous_domRestrict]
   exact (toDualSymmL.continuous.comp u.gradHolder.continuous).congr fun z ↦ by
-    rw [Function.comp_apply, Set.domRestrict_apply, uGrad_mem u z.2]
+    rw [Function.comp_apply, Set.domRestrict_apply, uGrad_mem u z.property]
 
 private lemma uExt_cont {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
     (u : HarmonicClosureC1Holder α Ω) : ContinuousOn u.toClosureC1Holder.extZero (closure Ω) := by
   rw [continuousOn_iff_continuous_domRestrict]; exact u.toClosureC1Holder.valHolder.continuous.congr
     fun z ↦ by rw [Set.domRestrict_apply, ClosureC1Holder.valHolder_apply,
-      u.toClosureC1Holder.extZero_of_mem z.2]
+      u.toClosureC1Holder.extZero_of_mem z.property]
 
 private lemma uExt_harm {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (u : HarmonicClosureC1Holder α Ω) :

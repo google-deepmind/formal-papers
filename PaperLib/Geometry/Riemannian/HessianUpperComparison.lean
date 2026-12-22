@@ -58,6 +58,11 @@ its radial-geodesic velocity/convexity calculus and unified Hessian upper bound,
   `Manifold.hessian_halfDistSqOnNormalBall_euclideanSpace_witness`,
   `Manifold.not_hessian_dist_le_curvatureCotangent_of_smaller_curvature`:
   concrete `[Nontrivial]` equality and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Taeyoung Lee, Molei Tao, Melvin Leok, *Variational Symplectic Accelerated Optimization on Lie
+  Groups*, arXiv:2103.14166 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -722,10 +727,10 @@ theorem contMDiffOn_halfDistSqOnNormalBall_image {r : ℝ} {p : M}
       (riemannianExp I M p '' Metric.ball 0 r) :=
   ((contDiff_norm_sq ℝ).div_const 2).contMDiff.comp_contMDiffOn hU.contMDiffOn_riemannianLog
 
-/-- Helper: local equality of `hessian` for two functions agreeing on a neighborhood of `q` and
-both `C²` at `q`. -/
+/-- Helper: local equality of `hessian` for two functions agreeing on a neighborhood of `q` when
+the first is `C²` at `q`. -/
 private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q) (hg : ContMDiffAt I 𝓘(ℝ) 2 g q)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q)
     (hfg : f =ᶠ[𝓝 q] g) (v w : TangentSpace I q) :
     hessian I f q v w = hessian I g q v w := by
   let _ : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -734,16 +739,7 @@ private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
   have hGf : MDiffAt (T% (mgradient I f)) q :=
     (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hf)).mdifferentiableAt
       one_ne_zero
-  have hGg : MDiffAt (T% (mgradient I g)) q :=
-    (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hg)).mdifferentiableAt
-      one_ne_zero
-  have hgrad_ev : mgradient I f =ᶠ[𝓝 q] mgradient I g := by
-    filter_upwards [hfg.eventuallyEq_nhds] with x hx
-    refine @ext_inner_right ℝ (TangentSpace I x) _ _ _ _ _ fun u ↦ ?_
-    rw [inner_mgradient, inner_mgradient, hx.mvfderiv_eq]
-  have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    hGf hGg Filter.univ_mem hgrad_ev
-  rw [hessian_def, hessian_def, hcov]
+  rw [← I.hessianForm_apply, ← I.hessianForm_apply, I.hessianForm_congr_of_eventuallyEq hGf hfg]
 
 variable [I.Boundaryless]
 
@@ -816,8 +812,8 @@ theorem hessian_halfDistSqOnNormalBall_self {r : ℝ} {p : M}
         ((contDiff_norm_sq ℝ (n := 2)).differentiable two_ne_zero).differentiableAt
         (hlog_c2.mdifferentiableAt two_ne_zero) v
   have hhess_sq : hessian I g p v w = 2 * inner ℝ v w := by
-    rw [hessian_norm_sq_comp_of_eq_zero hlog_c2 hU.riemannianLog_self v w, hmvf_log v,
-      hmvf_log w]
+    rw [hessian_norm_sq_comp_of_eq_zero hlog_c2 BoundarylessManifold.isInteriorPoint
+      hU.riemannianLog_self v w, hmvf_log v, hmvf_log w]
   have hhalf_c2 : ContDiffAt ℝ 2 (fun t : ℝ ↦ t / 2) (g p) := contDiffAt_id.div_const 2
   have hd1 : deriv (fun t : ℝ ↦ t / 2) (g p) = 1 / 2 := by simp
   have hd2 : deriv (deriv (fun t : ℝ ↦ t / 2)) (g p) = 0 := by
@@ -1021,7 +1017,6 @@ theorem hessian_halfDistSqOnNormalBall_le {κ r : ℝ} {p q : M}
       (contMDiffAt_dist_of_mem_ball_ne hU hq hne).of_le (by simp)
     let f : ℝ → ℝ := fun t ↦ t ^ 2 / 2
     have hf_c2 : ContDiffAt ℝ 2 f (dist p q) := (contDiff_id.pow 2 |>.div_const 2).contDiffAt
-    have hcomp_c2 : ContMDiffAt I 𝓘(ℝ) 2 (f ∘ dist p) q := hf_c2.contMDiffAt.comp q hdist_c2
     have hev : halfDistSqOnNormalBall I M p r =ᶠ[𝓝 q] f ∘ dist p := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
       exact halfDistSqOnNormalBall_eq_dist_sq_div_two hU hx
@@ -1033,7 +1028,7 @@ theorem hessian_halfDistSqOnNormalBall_le {κ r : ℝ} {p q : M}
     have hd1 : deriv f (dist p q) = s := hd_all s
     have hd2 : deriv (deriv f) (dist p q) = 1 := by
       rw [show deriv f = id from funext hd_all, deriv_id]
-    rw [hessian_eq_of_eventuallyEq hpot_c2 hcomp_c2 hev v v,
+    rw [hessian_eq_of_eventuallyEq hpot_c2 hev v v,
       hessian_comp (I := I) hf_c2 hdist_c2 v v, hd1, hd2, ← inner_mgradient]
     have hK_q : let w₀ := riemannianLog I M p (Metric.ball 0 r) q
         let u := ‖w₀‖⁻¹ • w₀
@@ -1200,11 +1195,6 @@ theorem hessian_halfDistSqOnNormalBall_euclideanSpace_eq {r : ℝ}
         0 0 r x / 2
     rw [halfDistSqOnNormalBall_euclideanSpace_eq hx,
       radialPotentialOnNormalBall_euclideanSpace_eq hx]
-  have hcomp_c2 : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ) 2
-      ((fun t : ℝ ↦ t / 2) ∘
-        radialPotentialOnNormalBall 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2))
-          0 0 r) q :=
-    (contDiffAt_id.div_const 2).contMDiffAt.comp q hpot_c2
   have hhalf_c2' : ContDiffAt ℝ 2 (fun t : ℝ ↦ t / 2)
       (radialPotentialOnNormalBall 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2))
         0 0 r q) :=
@@ -1217,7 +1207,7 @@ theorem hessian_halfDistSqOnNormalBall_euclideanSpace_eq {r : ℝ}
         0 0 r q) = 0 := by
     rw [show deriv (fun t : ℝ ↦ t / 2) = fun _ ↦ (1 / 2 : ℝ) from funext fun _ ↦ by simp,
       deriv_const]
-  rw [hessian_eq_of_eventuallyEq hhalf_c2 hcomp_c2 hev v v,
+  rw [hessian_eq_of_eventuallyEq hhalf_c2 hev v v,
     hessian_comp (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) hhalf_c2' hpot_c2 v v,
     hd1, hd2, zero_mul, zero_mul, add_zero,
     hessian_radialPotentialOnNormalBall_euclideanSpace_eq hq v]

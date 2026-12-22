@@ -74,6 +74,12 @@ Reusable continuum-mechanics algebra built directly on
   `Elasticity.det_acousticTensor_isotropicElasticity_pos`,
   `Elasticity.exists_posDef_acousticTensor_fin_three`,
   `Elasticity.exists_not_posDef_acousticTensor_fin_three`.
+
+## References
+
+* I. B. C. M. Rocha, P. Kerfriden, F. P. van der Meer, *Machine learning of evolving
+  physics-based material models for multiscale solid mechanics*, arXiv:2301.13547 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

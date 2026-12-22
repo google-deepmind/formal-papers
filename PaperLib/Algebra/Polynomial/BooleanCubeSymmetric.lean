@@ -7,6 +7,7 @@ import Mathlib.Algebra.Field.Rat
 import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 
 /-!
 # Symmetric Polynomials on the Boolean Cube and Ben-Or Interpolation
@@ -46,6 +47,9 @@ linear forms.
   Comput. Complexity **10** (2001), 1–27.
 * Ian G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
   1995, ISBN 978-0-19-850450-4.
+* Amik Raj Behera, Nutan Limaye, Varun Ramanathan, Srikanth Srinivasan, *New Bounds for the
+  Ideal Proof System in Positive Characteristic*, arXiv:2506.16397 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -211,8 +215,8 @@ theorem eval_esymm_boolCubePoint_charP {σ K : Type*} [Fintype σ] [Field K]
     (p : ℕ) [CharP K p] [hp : Fact p.Prime] (a : σ → Bool) {r d : ℕ} (hd : d < p ^ r) :
     eval (boolCubePoint K a) (esymm σ K d) =
       ∏ j : Fin r,
-        Polynomial.eval (eval (boolCubePoint K a) (esymm σ K (p ^ j.1)))
-          (fallingChoosePoly K ((d / p ^ j.1) % p)) := by
+        Polynomial.eval (eval (boolCubePoint K a) (esymm σ K (p ^ j.val)))
+          (fallingChoosePoly K ((d / p ^ j.val) % p)) := by
   set w := (univ.filter fun i => a i = true).card
   rw [eval_esymm_boolCubePoint]
   obtain ⟨m, hwm⟩ : ∃ m, r ≤ m ∧ w < p ^ m := ⟨r + w, Nat.le_add_right r w, by
@@ -233,10 +237,10 @@ theorem eval_esymm_boolCubePoint_charP {σ K : Type*} [Fintype σ] [Field K]
     simp [Nat.div_eq_of_lt hdi]
   rw [hsplit, ← Fin.prod_univ_eq_prod_range]
   refine prod_congr rfl fun j _ => ?_
-  rw [eval_esymm_prime_pow_boolCubePoint p a j.1]
-  have hdig : (d / p ^ j.1) % p < p := Nat.mod_lt _ hp.out.pos
+  rw [eval_esymm_prime_pow_boolCubePoint p a j.val]
+  have hdig : (d / p ^ j.val) % p < p := Nat.mod_lt _ hp.out.pos
   rw [eval_fallingChoosePoly_natCast hdig]
-  have hmod_idem : ((w / p ^ j.1) % p) % p = (w / p ^ j.1) % p :=
+  have hmod_idem : ((w / p ^ j.val) % p) % p = (w / p ^ j.val) % p :=
     Nat.mod_eq_of_lt (Nat.mod_lt _ hp.out.pos)
   rw [hmod_idem]
 
@@ -245,28 +249,19 @@ end LucasReduction
 section DegreeBoundedFundamental
 
 private def esymmWeight {n : ℕ} (t : Fin n →₀ ℕ) : ℕ :=
-  ∑ j ∈ t.support, (j.1 + 1) * t j
-
-private theorem isHomogeneous_esymm {σ R : Type*} [Fintype σ] [CommSemiring R] (k : ℕ) :
-    (esymm σ R k).IsHomogeneous k := by
-  rw [esymm]
-  refine IsHomogeneous.sum _ _ _ fun t ht => ?_
-  have hcard : t.card = k := (mem_powersetCard.mp ht).2
-  simpa [hcard] using
-    IsHomogeneous.prod t (fun i => (X i : MvPolynomial σ R)) (fun _ => 1)
-      (fun i _ => isHomogeneous_X R i)
+  ∑ j ∈ t.support, (j.val + 1) * t j
 
 private theorem isHomogeneous_aeval_esymm_monomial {σ R : Type*} [Fintype σ] [CommSemiring R]
     {n : ℕ} (t : Fin n →₀ ℕ) (r : R) :
-    (aeval (fun j : Fin n => esymm σ R (j.1 + 1)) (monomial t r)).IsHomogeneous
+    (aeval (fun j : Fin n => esymm σ R (j.val + 1)) (monomial t r)).IsHomogeneous
       (esymmWeight t) := by
   rw [aeval_monomial, algebraMap_eq, Finsupp.prod]
   have hprod :
-      (∏ j ∈ t.support, esymm σ R (j.1 + 1) ^ t j).IsHomogeneous
-        (∑ j ∈ t.support, (j.1 + 1) * t j) :=
-    IsHomogeneous.prod t.support (fun j => esymm σ R (j.1 + 1) ^ t j)
-      (fun j => (j.1 + 1) * t j)
-      (fun j _ => (isHomogeneous_esymm (σ := σ) (R := R) (j.1 + 1)).pow (t j))
+      (∏ j ∈ t.support, esymm σ R (j.val + 1) ^ t j).IsHomogeneous
+        (∑ j ∈ t.support, (j.val + 1) * t j) :=
+    IsHomogeneous.prod t.support (fun j => esymm σ R (j.val + 1) ^ t j)
+      (fun j => (j.val + 1) * t j)
+      (fun j _ => (MvPolynomial.isHomogeneous_esymm (σ := σ) (R := R) (j.val + 1)).pow (t j))
   simpa [esymmWeight] using hprod.C_mul r
 
 /-- **Degree-bounded Fundamental Theorem of Symmetric Polynomials**: if `f` is a symmetric
@@ -276,10 +271,10 @@ theorem exists_esymm_repr_of_totalDegree_le {σ R : Type*} [Fintype σ] [CommRin
     (hn : Fintype.card σ = n) {f : MvPolynomial σ R} (hf : f.IsSymmetric)
     (hdeg : f.totalDegree ≤ d) :
     ∃ F : MvPolynomial (Fin d) R,
-      aeval (fun i : Fin d => esymm σ R (i.1 + 1)) F = f := by
+      aeval (fun i : Fin d => esymm σ R (i.val + 1)) F = f := by
   classical
   let Fbig : MvPolynomial (Fin n) R := (esymmAlgEquiv σ R hn).symm ⟨f, hf⟩
-  have hFbig : aeval (fun j : Fin n => esymm σ R (j.1 + 1)) Fbig = f := by
+  have hFbig : aeval (fun j : Fin n => esymm σ R (j.val + 1)) Fbig = f := by
     have h := (esymmAlgEquiv σ R hn).apply_symm_apply ⟨f, hf⟩
     exact (esymmAlgHom_apply Fbig).symm.trans (congrArg Subtype.val h)
   have hwt_le : ∀ t ∈ Fbig.support, esymmWeight t ≤ d := by
@@ -295,7 +290,7 @@ theorem exists_esymm_repr_of_totalDegree_le {σ R : Type*} [Fintype σ] [CommRin
       have hmem0 : t₀ ∈ Fbig.support.filter (fun t => esymmWeight t = k) :=
         mem_filter.mpr ⟨ht₀, rfl⟩
       simp only [Fk, coeff_sum, coeff_monomial] at hc
-      rw [sum_ite_eq', ite_eq_left hmem0] at hc
+      rw [sum_ite_eq, ite_eq_left hmem0] at hc
       exact (mem_support_iff.mp ht₀) hc
     have hdecomp : Fbig =
         ∑ m ∈ Fbig.support.image esymmWeight,
@@ -303,7 +298,7 @@ theorem exists_esymm_repr_of_totalDegree_le {σ R : Type*} [Fintype σ] [CommRin
       conv_lhs => rw [Fbig.as_sum]
       exact (sum_fiberwise_of_maps_to (fun _ h => mem_image_of_mem _ h) _).symm
     let Gm : ℕ → MvPolynomial σ R := fun m =>
-      aeval (fun j : Fin n => esymm σ R (j.1 + 1))
+      aeval (fun j : Fin n => esymm σ R (j.val + 1))
         (∑ t ∈ Fbig.support.filter (fun t => esymmWeight t = m), monomial t (Fbig.coeff t))
     have hGm_hom : ∀ m, (Gm m).IsHomogeneous m := by
       intro m
@@ -327,19 +322,19 @@ theorem exists_esymm_repr_of_totalDegree_le {σ R : Type*} [Fintype σ] [CommRin
       using hcomp_f)
     exact hFk_ne ((esymmAlgHom_injective R hn.ge) (hGk.trans (map_zero _).symm))
   let proj : MvPolynomial (Fin n) R →ₐ[R] MvPolynomial (Fin d) R :=
-    aeval fun j : Fin n => if hj : j.1 < d then X ⟨j.1, hj⟩ else 0
+    aeval fun j : Fin n => if hj : j.val < d then X ⟨j.val, hj⟩ else 0
   refine ⟨proj Fbig, ?_⟩
   rw [← hFbig, Fbig.as_sum, map_sum, map_sum, map_sum]
   refine sum_congr rfl fun t ht => ?_
-  have hsupp : ∀ j ∈ t.support, j.1 < d := by
+  have hsupp : ∀ j ∈ t.support, j.val < d := by
     intro j hj
     have htj_pos : 1 ≤ t j := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hj)
-    have hle : j.1 + 1 ≤ esymmWeight t := by
+    have hle : j.val + 1 ≤ esymmWeight t := by
       calc
-        j.1 + 1 = (j.1 + 1) * 1 := (mul_one _).symm
-        _ ≤ (j.1 + 1) * t j := Nat.mul_le_mul_left _ htj_pos
-        _ ≤ ∑ i ∈ t.support, (i.1 + 1) * t i :=
-          single_le_sum (f := fun i : Fin n => (i.1 + 1) * t i) (fun _ _ => Nat.zero_le _) hj
+        j.val + 1 = (j.val + 1) * 1 := (mul_one _).symm
+        _ ≤ (j.val + 1) * t j := Nat.mul_le_mul_left _ htj_pos
+        _ ≤ ∑ i ∈ t.support, (i.val + 1) * t i :=
+          single_le_sum (f := fun i : Fin n => (i.val + 1) * t i) (fun _ _ => Nat.zero_le _) hj
     exact Nat.lt_of_succ_le (hle.trans (hwt_le t ht))
   simp only [proj, aeval_monomial, algebraMap_eq, map_mul, aeval_C, Finsupp.prod]
   congr 1
@@ -353,7 +348,7 @@ theorem existsUnique_esymm_repr_of_totalDegree_le {σ R : Type*} [Fintype σ] [C
     (hd : d ≤ Fintype.card σ) {f : MvPolynomial σ R} (hf : f.IsSymmetric)
     (hdeg : f.totalDegree ≤ d) :
     ∃! F : MvPolynomial (Fin d) R,
-      aeval (fun i : Fin d => esymm σ R (i.1 + 1)) F = f := by
+      aeval (fun i : Fin d => esymm σ R (i.val + 1)) F = f := by
   obtain ⟨F, hF⟩ := exists_esymm_repr_of_totalDegree_le rfl hf hdeg
   refine ⟨F, hF, fun F' hF' => ?_⟩
   apply esymmAlgHom_injective R hd

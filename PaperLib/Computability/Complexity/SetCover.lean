@@ -190,10 +190,10 @@ private lemma getElem?_flatMap_const_sc {α β : Type*} {f : α → List β} {m 
 `decide (v ∈ H.sets j)`. -/
 theorem setCoverBits_getD_entry (H : SetCoverInstance) (j : Fin H.numSets)
     (v : Fin H.numElems) :
-    (setCoverBits H).getD (j.1 * H.numElems + v.1) false = decide (v ∈ H.sets j) := by
+    (setCoverBits H).getD (j.val * H.numElems + v.val) false = decide (v ∈ H.sets j) := by
   rw [List.getD_eq_getElem?_getD, setCoverBits_def]
-  rw [getElem?_flatMap_const_sc (m := H.numElems) (fun _ ↦ by simp) _ j.1 v.1 v.2]
-  simp [j.2, v.2]
+  rw [getElem?_flatMap_const_sc (m := H.numElems) (fun _ ↦ by simp) _ j.val v.val v.isLt]
+  simp [j.isLt, v.isLt]
 
 /-- Canonical finite-alphabet encoding of `H : SetCoverInstance`, pairing `(H.numElems, H.numSets)`
 in unary with the row-major incidence bit-string `setCoverBits H`. -/
@@ -379,7 +379,7 @@ private lemma count_range_finset_filter_sc (n : ℕ) (p : Fin n → Bool) :
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun u _ ↦ by simp [u.2]
+  exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 /-- `setCoverLanguage` belongs to `InNP encodeSetCoverDecision`. -/
 theorem setCoverLanguage_inNP : InNP encodeSetCoverDecision setCoverLanguage := by
@@ -455,25 +455,25 @@ theorem setCoverLanguage_inNP : InNP encodeSetCoverDecision setCoverLanguage := 
         congr 1; ext x; simp
       rw [hcnt_eq]; exact hcard
     · obtain ⟨j, hjC, hvj⟩ := hC ⟨v, hv⟩
-      refine ⟨j.1, j.2, ?_, j.2, hv, ?_⟩
-      · simp [w, List.getD_eq_getElem?_getD, j.2, hjC]
+      refine ⟨j.val, j.isLt, ?_, j.isLt, hv, ?_⟩
+      · simp [w, List.getD_eq_getElem?_getD, j.isLt, hjC]
       · rw [setCoverBits_getD_entry I.1 j ⟨v, hv⟩]
         exact decide_eq_true hvj
   · rintro ⟨w, _, hcard, hcov⟩
     let C : Finset (Fin I.1.numSets) :=
-      Finset.univ.filter fun j ↦ w.getD j.1 false = true
+      Finset.univ.filter fun j ↦ w.getD j.val false = true
     have hC_card : C.card ≤ I.2 := by
       have hcnt_eq :
           ((List.range I.1.numSets).filter (fun j ↦ w.getD j false)).length = C.card := by
         have hflt : (List.range I.1.numSets).filter (fun j ↦ w.getD j false) =
             (List.range I.1.numSets).filter
-              (fun j ↦ if h : j < I.1.numSets then w.getD (⟨j, h⟩ : Fin I.1.numSets).1 false
+              (fun j ↦ if h : j < I.1.numSets then w.getD (⟨j, h⟩ : Fin I.1.numSets).val false
                 else false) :=
           List.filter_congr fun j hj ↦ by simp [List.mem_range.mp hj]
-        rw [hflt, count_range_finset_filter_sc I.1.numSets (fun x ↦ w.getD x.1 false)]
+        rw [hflt, count_range_finset_filter_sc I.1.numSets (fun x ↦ w.getD x.val false)]
       exact hcnt_eq ▸ hcard
     refine ⟨C, fun v ↦ ?_, hC_card⟩
-    obtain ⟨j, hj, hwj, _, _, hbit⟩ := hcov v.1 v.2
+    obtain ⟨j, hj, hwj, _, _, hbit⟩ := hcov v.val v.isLt
     rw [setCoverBits_getD_entry I.1 ⟨j, hj⟩ v] at hbit
     exact ⟨⟨j, hj⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwj⟩, of_decide_eq_true hbit⟩
 
@@ -496,13 +496,13 @@ noncomputable def independentSetToSetCover (I : IndependentSetInstance) :
   if k ≤ n then
     let _ := Classical.decRel G.Adj
     (⟨n * n + 1, n + 1, fun j ↦
-      if j.1 = 0 then
+      if j.val = 0 then
         Finset.univ.filter fun x : Fin (n * n + 1) ↦
-          x.1 = n * n ∨
-            ∃ hn : 0 < n, ¬ G.Adj ⟨(x.1 / n) % n, Nat.mod_lt _ hn⟩ ⟨x.1 % n, Nat.mod_lt _ hn⟩
+          x.val = n * n ∨
+            ∃ hn : 0 < n, ¬ G.Adj ⟨(x.val / n) % n, Nat.mod_lt _ hn⟩ ⟨x.val % n, Nat.mod_lt _ hn⟩
       else
         Finset.univ.filter fun x : Fin (n * n + 1) ↦
-          x.1 < n * n ∧ (x.1 / n = j.1 - 1 ∨ x.1 % n = j.1 - 1)⟩,
+          x.val < n * n ∧ (x.val / n = j.val - 1 ∨ x.val % n = j.val - 1)⟩,
      (n - k) + 1)
   else
     (⟨1, 0, Fin.elim0⟩, 0)
@@ -522,12 +522,12 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
       obtain ⟨j_last, hj_last, hmem_last⟩ := hC ⟨n * n, Nat.lt_succ_self _⟩
       have hj0 : j_last = ⟨0, Nat.zero_lt_succ n⟩ := by
         by_contra hne
-        have hj0' : j_last.1 ≠ 0 := fun h ↦ hne (Fin.ext h)
+        have hj0' : j_last.val ≠ 0 := fun h ↦ hne (Fin.ext h)
         simp only [hj0', ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at hmem_last
         exact Nat.lt_irrefl (n * n) hmem_last.1
       have h0C : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) ∈ C := hj0 ▸ hj_last
       let emb : Fin n ↪ Fin (n + 1) :=
-        ⟨fun u ↦ ⟨u.1 + 1, Nat.succ_lt_succ u.2⟩, fun u₁ u₂ h ↦ by
+        ⟨fun u ↦ ⟨u.val + 1, Nat.succ_lt_succ u.isLt⟩, fun u₁ u₂ h ↦ by
           injection h with hv; exact Fin.ext (by omega)⟩
       let S : Finset (Fin n) := Finset.univ.filter fun u ↦ emb u ∈ C
       have hsub : insert (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) (S.map emb) ⊆ C := by
@@ -539,7 +539,7 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
       have h0_not_mem : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) ∉ S.map emb := by
         intro hmem
         rcases Finset.mem_map.mp hmem with ⟨u, _, hu0⟩
-        have hv : u.1 + 1 = 0 := congrArg Fin.val hu0
+        have hv : u.val + 1 = 0 := congrArg Fin.val hu0
         omega
       have hScard : S.card ≤ n - k := by
         have hc := (Finset.card_le_card hsub).trans hcard
@@ -551,33 +551,33 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
           rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]
         omega
       refine ⟨T, fun u hu v hv _ hadj ↦ ?_, hTcard⟩
-      have hn_pos : 0 < n := lt_of_le_of_lt (Nat.zero_le _) u.2
-      have hx_lt : u.1 * n + v.1 < n * n := by
-        have hu1 : u.1 + 1 ≤ n := u.2
-        have hv1 : v.1 < n := v.2
-        calc u.1 * n + v.1 < u.1 * n + n := Nat.add_lt_add_left hv1 _
-          _ = (u.1 + 1) * n := by ring
+      have hn_pos : 0 < n := lt_of_le_of_lt (Nat.zero_le _) u.isLt
+      have hx_lt : u.val * n + v.val < n * n := by
+        have hu1 : u.val + 1 ≤ n := u.isLt
+        have hv1 : v.val < n := v.isLt
+        calc u.val * n + v.val < u.val * n + n := Nat.add_lt_add_left hv1 _
+          _ = (u.val + 1) * n := by ring
           _ ≤ n * n := Nat.mul_le_mul_right n hu1
-      have hdiv : (u.1 * n + v.1) / n = u.1 := by
-        rw [Nat.mul_comm u.1 n, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt v.2, add_zero]
-      have hmod : (u.1 * n + v.1) % n = v.1 := by
-        rw [Nat.mul_comm u.1 n, Nat.mul_add_mod, Nat.mod_eq_of_lt v.2]
-      obtain ⟨j, hjC, hxj⟩ := hC ⟨u.1 * n + v.1, Nat.lt_succ_of_lt hx_lt⟩
-      by_cases hjz : j.1 = 0
+      have hdiv : (u.val * n + v.val) / n = u.val := by
+        rw [Nat.mul_comm u.val n, Nat.mul_add_div hn_pos, Nat.div_eq_of_lt v.isLt, add_zero]
+      have hmod : (u.val * n + v.val) % n = v.val := by
+        rw [Nat.mul_comm u.val n, Nat.mul_add_mod, Nat.mod_eq_of_lt v.isLt]
+      obtain ⟨j, hjC, hxj⟩ := hC ⟨u.val * n + v.val, Nat.lt_succ_of_lt hx_lt⟩
+      by_cases hjz : j.val = 0
       · simp only [hjz, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at hxj
         rcases hxj with heq | ⟨_, hnotadj⟩
         · exact absurd heq (ne_of_lt hx_lt)
         · refine hnotadj ?_
-          have hu_eq : (⟨((u.1 * n + v.1) / n) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = u :=
-            Fin.ext (by dsimp only; rw [hdiv, Nat.mod_eq_of_lt u.2])
-          have hv_eq : (⟨(u.1 * n + v.1) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = v :=
+          have hu_eq : (⟨((u.val * n + v.val) / n) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = u :=
+            Fin.ext (by dsimp only; rw [hdiv, Nat.mod_eq_of_lt u.isLt])
+          have hv_eq : (⟨(u.val * n + v.val) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = v :=
             Fin.ext (by dsimp only; exact hmod)
           rwa [hu_eq, hv_eq]
       · simp only [hjz, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at hxj
-        have hj2 : j.1 < n + 1 := j.2
-        have hj_lt : j.1 - 1 < n := by omega
-        let w : Fin n := ⟨j.1 - 1, hj_lt⟩
-        have hw_emb : emb w = j := Fin.ext (by change (j.1 - 1) + 1 = j.1; omega)
+        have hj2 : j.val < n + 1 := j.isLt
+        have hj_lt : j.val - 1 < n := by omega
+        let w : Fin n := ⟨j.val - 1, hj_lt⟩
+        have hw_emb : emb w = j := Fin.ext (by change (j.val - 1) + 1 = j.val; omega)
         have hwS : w ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ w, hw_emb ▸ hjC⟩
         rcases hxj.2 with huw | hvw
         · have rfl_u : u = w := Fin.ext (hdiv.symm.trans huw)
@@ -586,7 +586,7 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
           exact (Finset.mem_sdiff.mp (Finset.mem_coe.mp hv)).2 (rfl_v ▸ hwS)
     · rintro ⟨T, hTind, hTcard⟩
       let emb : Fin n ↪ Fin (n + 1) :=
-        ⟨fun u ↦ ⟨u.1 + 1, Nat.succ_lt_succ u.2⟩, fun u₁ u₂ h ↦ by
+        ⟨fun u ↦ ⟨u.val + 1, Nat.succ_lt_succ u.isLt⟩, fun u₁ u₂ h ↦ by
           injection h with hv; exact Fin.ext (by omega)⟩
       let S : Finset (Fin n) := Finset.univ \ T
       let C : Finset (Fin (n + 1)) := insert ⟨0, Nat.zero_lt_succ n⟩ (S.map emb)
@@ -598,16 +598,16 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
           rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]
         omega
       refine ⟨C, fun x ↦ ?_, hCcard⟩
-      by_cases hx_eq : x.1 = n * n
+      by_cases hx_eq : x.val = n * n
       · refine ⟨⟨0, Nat.zero_lt_succ n⟩, Finset.mem_insert_self _ _, ?_⟩
         simp [hx_eq]
-      · have hx2 : x.1 < n * n + 1 := x.2
-        have hx_lt : x.1 < n * n := by omega
+      · have hx2 : x.val < n * n + 1 := x.isLt
+        have hx_lt : x.val < n * n := by omega
         have hn_pos : 0 < n := by
           by_contra hn0; simp [Nat.eq_zero_of_not_pos hn0] at hx_lt
-        have hdiv_lt : x.1 / n < n := Nat.div_lt_of_lt_mul hx_lt
-        let u : Fin n := ⟨x.1 / n, hdiv_lt⟩
-        let v : Fin n := ⟨x.1 % n, Nat.mod_lt _ hn_pos⟩
+        have hdiv_lt : x.val / n < n := Nat.div_lt_of_lt_mul hx_lt
+        let u : Fin n := ⟨x.val / n, hdiv_lt⟩
+        let v : Fin n := ⟨x.val % n, Nat.mod_lt _ hn_pos⟩
         by_cases hadj : G.Adj u v
         · have hnot_both : ¬ (u ∈ T ∧ v ∈ T) := fun ⟨huT, hvT⟩ ↦
             hTind huT hvT (G.ne_of_adj hadj) hadj
@@ -617,17 +617,17 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
             · left; exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, huT⟩
           rcases hor with huS | hvS
           · refine ⟨emb u, Finset.mem_insert_of_mem (Finset.mem_map_of_mem emb huS), ?_⟩
-            have hemb_ne : (emb u).1 ≠ 0 := Nat.succ_ne_zero u.1
+            have hemb_ne : (emb u).val ≠ 0 := Nat.succ_ne_zero u.val
             simp only [hemb_ne, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
             exact ⟨hx_lt, Or.inl rfl⟩
           · refine ⟨emb v, Finset.mem_insert_of_mem (Finset.mem_map_of_mem emb hvS), ?_⟩
-            have hemb_ne : (emb v).1 ≠ 0 := Nat.succ_ne_zero v.1
+            have hemb_ne : (emb v).val ≠ 0 := Nat.succ_ne_zero v.val
             simp only [hemb_ne, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
             exact ⟨hx_lt, Or.inr rfl⟩
         · refine ⟨⟨0, Nat.zero_lt_succ n⟩, Finset.mem_insert_self _ _, ?_⟩
           simp only [↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and]
           refine Or.inr ⟨hn_pos, ?_⟩
-          have hu_eq : (⟨(x.1 / n) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = u :=
+          have hu_eq : (⟨(x.val / n) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = u :=
             Fin.ext (Nat.mod_eq_of_lt hdiv_lt)
           rwa [hu_eq]
   · simp only [hkn, ↓reduceIte, mem_setCoverLanguage_iff, mem_independentSetLanguage_iff]
@@ -637,18 +637,18 @@ theorem independentSetToSetCover_mem_iff (I : IndependentSetInstance) :
       exact Fin.elim0 j
     · rintro ⟨s, hs⟩
       have hle : s.card ≤ n := (Finset.card_le_univ s).trans_eq (Fintype.card_fin n)
-      have hsk : s.card = k := hs.2
+      have hsk : s.card = k := hs.card_eq
       omega
 
 private lemma flatMap_finRange_eq_range_sc {β : Type*} (n : ℕ) (f : Fin n → List β)
-    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.1) :
+    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range_sc {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -665,16 +665,16 @@ private lemma encodeFinGraph_getD_div_mod (G : SimpleGraph.FinGraph) {x : ℕ}
     by_contra h0; simp [Nat.eq_zero_of_not_pos h0] at hx
   let u : Fin G.1 := ⟨x / G.1, Nat.div_lt_of_lt_mul hx⟩
   let v : Fin G.1 := ⟨x % G.1, Nat.mod_lt _ hn⟩
-  have hx_eq : u.1 * G.1 + v.1 = x := by
+  have hx_eq : u.val * G.1 + v.val = x := by
     dsimp [u, v]; rw [Nat.mul_comm, Nat.div_add_mod]
   calc
     (SimpleGraph.encodeFinGraph G).getD x false
-      = (SimpleGraph.encodeFinGraph G)[u.1 * G.1 + v.1]?.getD false := by
+      = (SimpleGraph.encodeFinGraph G)[u.val * G.1 + v.val]?.getD false := by
         rw [List.getD_eq_getElem?_getD, hx_eq]
     _ = (let _ := Classical.decRel G.2.Adj; decide (G.2.Adj u v)) := by
         rw [SimpleGraph.encodeFinGraph_def,
-          getElem?_flatMap_const_sc (m := G.1) (fun _ ↦ by simp) _ u.1 v.1 v.2]
-        simp [u.2, v.2]
+          getElem?_flatMap_const_sc (m := G.1) (fun _ ↦ by simp) _ u.val v.val v.isLt]
+        simp [u.isLt, v.isLt]
     _ = _ := rfl
 
 /-- `independentSetToSetCover` is computable in polynomial time from `encodeIndependentSet` to
@@ -790,14 +790,15 @@ theorem computableInPolyTime_independentSetToSetCover :
       refine flatMap_finRange_eq_range_sc (I.1.1 + 1) _ _ fun j ↦ ?_
       refine map_finRange_eq_range_sc (I.1.1 * I.1.1 + 1) _ _ fun x ↦ ?_
       classical
-      by_cases hjz : j.1 = 0
+      by_cases hjz : j.val = 0
       · simp only [hjz, decide_true, ↓reduceIte]
-        by_cases hxe : x.1 = I.1.1 * I.1.1
+        by_cases hxe : x.val = I.1.1 * I.1.1
         · simp [hxe]
-        · have hx_lt : x.1 < I.1.1 * I.1.1 := by have hx2 : x.1 < I.1.1 * I.1.1 + 1 := x.2; omega
+        · have hx_lt : x.val < I.1.1 * I.1.1 := by
+            have hx2 : x.val < I.1.1 * I.1.1 + 1 := x.isLt; omega
           have hn_pos : 0 < I.1.1 := by
             by_contra h0; simp [Nat.eq_zero_of_not_pos h0] at hx_lt
-          have hdiv_lt : x.1 / I.1.1 < I.1.1 := Nat.div_lt_of_lt_mul hx_lt
+          have hdiv_lt : x.val / I.1.1 < I.1.1 := Nat.div_lt_of_lt_mul hx_lt
           rw [encodeFinGraph_getD_div_mod I.1 hx_lt]
           apply Bool.eq_iff_iff.mpr
           simp [hxe, hn_pos, Nat.mod_eq_of_lt hdiv_lt]

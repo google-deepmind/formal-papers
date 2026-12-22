@@ -94,6 +94,11 @@ orientations on arbitrary universe-polymorphic vertex types:
   forcing lemma for non-$K_4$ 4-cycles.
 - Line graphs of complete bipartite graphs: canonical isomorphism
   $L(K_{\alpha,\beta}) \simeq K_\alpha \square K_\beta$ and monotonic grid orientation.
+
+## References
+
+* Khyodeno Mozhui, Tithi Dwary, K. V. Krishna, *Line Graphs of Non-Word-Representable Graphs are
+  Not Always Non-Word-Representable*, arXiv:2509.03339 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,7 @@ private theorem isShortcutFree_reverse_of {D : Digraph V} (h : D.IsShortcutFree)
   intro n hn a hinj hchain hshort i j hij
   rcases i with ⟨i, hi⟩
   rcases j with ⟨j, hj⟩
-  let b : Fin n → V := fun k ↦ a ⟨n - 1 - k.1, by omega⟩
+  let b : Fin n → V := fun k ↦ a ⟨n - 1 - k.val, by omega⟩
   have hinj_b : Injective b := by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     have hval := hinj hxy
@@ -233,7 +238,7 @@ theorem IsShortcutFree.adj_of_arrowWalk {D : Digraph V} (hsf : D.IsShortcutFree)
   have hvlen : p.vertices.length = p.length + 1 :=
     @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ u v p
   have hn : 4 ≤ p.vertices.length := by omega
-  let a : Fin p.vertices.length → V := fun k ↦ p.vertices[k.1]'k.2
+  let a : Fin p.vertices.length → V := fun k ↦ p.vertices[k.val]'k.isLt
   have hnodup : p.vertices.Nodup :=
     (TauCeti.ArrowWalk.isPath_def p).mp (hacyc.isPath_arrowWalk p)
   have hinj : Injective a := List.nodup_iff_injective_getElem.mp hnodup
@@ -465,7 +470,7 @@ theorem Iso.semiTransitivelyOrientable_iff {W : Type*} {G : SimpleGraph V} {H : 
         rcases Nat.lt_succ_iff_lt_or_eq.mp hpq with hlt | rfl
         · exact IsTrans.trans _ _ _ (ih hlt (by omega)) (hchain q hq)
         · exact hchain p hq
-    exact hmono i.1 j.1 hij j.2
+    exact hmono i.val j.val hij j.isLt
   exact ⟨D, horient, hacyc, hsf⟩
 
 end SemiTransitivelyOrientable
@@ -604,7 +609,7 @@ theorem not_isIso_top_fin_four_iff {G : SimpleGraph V} {a b c d : V}
       · exact ⟨2, rfl⟩
       · exact ⟨3, rfl⟩
     refine RelIso.symm ⟨Equiv.ofBijective f ⟨hinj, hsurj⟩, fun {i j} ↦ ?_⟩
-    change G.Adj (f i).1 (f j).1 ↔ i ≠ j
+    change G.Adj (f i).val (f j).val ↔ i ≠ j
     fin_cases i <;> fin_cases j
     · exact iff_of_false (G.loopless.irrefl _) (fun h ↦ h rfl)
     · exact iff_of_true hab (by decide)
@@ -701,7 +706,7 @@ def completeBipartiteGraphLineGraphIso (α β : Type*) :
   RelIso.symm
     { toFun := toFun
       invFun := fun e ↦
-        e.1.fromRelNdrec e.2 (sym := (completeBipartiteGraph α β).symm)
+        e.val.fromRelNdrec e.property (sym := (completeBipartiteGraph α β).symm)
           (fun u v h ↦ match u, v, h with
             | .inl a, .inr b, _ => (a, b)
             | .inr b, .inl a, _ => (a, b)
@@ -815,19 +820,19 @@ theorem gridOrientation_isSemiTransitiveOrientationOf (α β : Type*)
           · exact ⟨h1.ge.trans ih1, ih2.trans h2.le⟩
           · exact ⟨h2.le.trans ih1, ih2.trans h1.le⟩
     rcases hshort with ⟨h01, _⟩ | ⟨h02, _⟩
-    · have hi1 : (a i).1 ≤ (a ⟨0, by omega⟩).1 := (hle 0 i.1 (Nat.zero_le _) i.2).1
-      have hij1 : (a j).1 ≤ (a i).1 := (hle i.1 j.1 hij.le j.2).1
-      have hj1 : (a ⟨n - 1, by omega⟩).1 ≤ (a j).1 := (hle j.1 (n - 1) (by omega) (by omega)).1
+    · have hi1 : (a i).1 ≤ (a ⟨0, by omega⟩).1 := (hle 0 i.val (Nat.zero_le _) i.isLt).1
+      have hij1 : (a j).1 ≤ (a i).1 := (hle i.val j.val hij.le j.isLt).1
+      have hj1 : (a ⟨n - 1, by omega⟩).1 ≤ (a j).1 := (hle j.val (n - 1) (by omega) (by omega)).1
       have heq1 : (a i).1 = (a j).1 := le_antisymm (hi1.trans (h01 ▸ hj1)) hij1
-      have hle2 : (a i).2 ≤ (a j).2 := (hle i.1 j.1 hij.le j.2).2
+      have hle2 : (a i).2 ≤ (a j).2 := (hle i.val j.val hij.le j.isLt).2
       have hlt2 : (a i).2 < (a j).2 := lt_of_le_of_ne hle2 fun heq2 ↦
         hij.ne (hinj (Prod.ext heq1 heq2))
       exact .inl ⟨heq1, hlt2⟩
-    · have hi2 : (a ⟨0, by omega⟩).2 ≤ (a i).2 := (hle 0 i.1 (Nat.zero_le _) i.2).2
-      have hij2 : (a i).2 ≤ (a j).2 := (hle i.1 j.1 hij.le j.2).2
-      have hj2 : (a j).2 ≤ (a ⟨n - 1, by omega⟩).2 := (hle j.1 (n - 1) (by omega) (by omega)).2
+    · have hi2 : (a ⟨0, by omega⟩).2 ≤ (a i).2 := (hle 0 i.val (Nat.zero_le _) i.isLt).2
+      have hij2 : (a i).2 ≤ (a j).2 := (hle i.val j.val hij.le j.isLt).2
+      have hj2 : (a j).2 ≤ (a ⟨n - 1, by omega⟩).2 := (hle j.val (n - 1) (by omega) (by omega)).2
       have heq2 : (a i).2 = (a j).2 := le_antisymm hij2 (hj2.trans (h02 ▸ hi2))
-      have hle1 : (a j).1 ≤ (a i).1 := (hle i.1 j.1 hij.le j.2).1
+      have hle1 : (a j).1 ≤ (a i).1 := (hle i.val j.val hij.le j.isLt).1
       have hlt1 : (a j).1 < (a i).1 := lt_of_le_of_ne hle1 fun heq1 ↦
         hij.ne (hinj (Prod.ext heq1.symm heq2))
       exact .inr ⟨heq2, hlt1⟩
@@ -886,7 +891,7 @@ theorem exists_fin_two_prod_semiTransitivelyOrientable_and_not_isSemiTransitive 
     simp only [Digraph.toSimpleGraphInclusive, fromRel_adj, boxProd_adj, top_adj, ne_eq,
       nonSemiTransitiveGridWitness]
     fin_cases x₁ <;> fin_cases y₁ <;> fin_cases x₂ <;> fin_cases y₂ <;> decide
-  · let rank : Fin 2 × Fin 2 → ℕ := fun p ↦ if p.1 = 0 then p.2.1 else 3 - p.2.1
+  · let rank : Fin 2 × Fin 2 → ℕ := fun p ↦ if p.1 = 0 then p.2.val else 3 - p.2.val
     have hrank : ∀ {p q : Fin 2 × Fin 2},
         nonSemiTransitiveGridWitness.Adj p q → rank p < rank q := by
       rintro p q (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> decide

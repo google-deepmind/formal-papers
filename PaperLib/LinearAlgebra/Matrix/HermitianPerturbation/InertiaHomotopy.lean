@@ -89,6 +89,8 @@ and a concrete `Fin 2` real symmetric witness, all proved under standard Lean ax
   2012, `doi:10.1017/cbo9781139020411`, ISBN 978-0-521-54823-6.
 - Tosio Kato, *Perturbation Theory for Linear Operators*, Springer, 1995,
   `doi:10.1007/978-3-642-66282-9`.
+* Andy Wathen, *On complex eigenvalues of a real nonsymmetric matrix*, arXiv:2503.18501 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -455,7 +457,7 @@ theorem IsSymm.finrank_ker_eq_card_eigenvalues₀_eq_zero
   have hker_map : (LinearMap.ker A.toEuclideanLin).map e.toLinearMap =
       LinearMap.ker A.mulVecLin := by
     ext y
-    simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
+    simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨x, hx, rfl⟩
       have hcomp : e (A.toEuclideanLin x) = A.mulVecLin (e x) := rfl

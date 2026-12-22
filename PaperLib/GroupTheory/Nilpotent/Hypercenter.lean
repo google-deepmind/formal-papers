@@ -388,7 +388,7 @@ private lemma subgroupOf_upperCentralSeries_le (K : Subgroup G) :
     intro y
     refine subgroupOf_upperCentralSeries_le K n ?_
     rw [Subgroup.mem_subgroupOf]
-    simpa [commutatorElement_def] using Subgroup.mem_upperCentralSeries_succ_iff.mp hx y.1
+    simpa [commutatorElement_def] using Subgroup.mem_upperCentralSeries_succ_iff.mp hx y.val
 
 /-- For every subgroup $H \le G$, intersecting the ambient hypercenter $Z_\infty(G)$ with $H$ lies
 in $Z_\infty(H)$. -/
@@ -458,7 +458,7 @@ theorem Subgroup.IsHypercentral.isNilpotent {P : Subgroup G} (hP : P.IsHypercent
   refine ⟨n, eq_top_iff.mpr ?_⟩
   refine le_trans ?_ (subgroupOf_upperCentralSeries_le P n)
   intro x _
-  exact hn x.2
+  exact hn x.property
 
 namespace Subgroup
 
@@ -516,14 +516,14 @@ theorem Subgroup.isNilpotent_of_isNilpotent_map_quotient_of_le_upperCentralSerie
     (Subgroup.subgroupOf_mono H hP).trans (subgroupOf_upperCentralSeries_le H m)
   let φ : H →* ↥(H.map (QuotientGroup.mk' P)) :=
     ((QuotientGroup.mk' P).comp H.subtype).codRestrict (H.map (QuotientGroup.mk' P))
-      fun x ↦ ⟨x.1, x.2, rfl⟩
+      fun x ↦ ⟨x.val, x.property, rfl⟩
   have hφ_surj : Function.Surjective φ := by
     rintro ⟨_, ⟨x, hx, rfl⟩⟩
     exact ⟨⟨x, hx⟩, rfl⟩
   have hφ_ker : φ.ker = K := by
     ext x
     rw [MonoidHom.mem_ker, Subtype.ext_iff]
-    exact QuotientGroup.eq_one_iff x.1
+    exact QuotientGroup.eq_one_iff x.val
   have hQ_nil : Group.IsNilpotent (H ⧸ K) :=
     (Group.isNilpotent_congr
       ((QuotientGroup.quotientMulEquivOfEq hφ_ker.symm).trans
@@ -575,10 +575,10 @@ private lemma exists_ne_one_mem_center_of_isPGroup_quotient_centralizer
   let ρ : Q →* MulAut P :=
     QuotientGroup.lift C (MulAut.conjNormal (H := P)) fun c hc ↦ by
       ext x
-      change c * x.1 * c⁻¹ = x.1
-      have hxc : x.1 * c = c * x.1 := Subgroup.mem_centralizer_iff.mp hc x.1 x.2
-      calc c * x.1 * c⁻¹ = (x.1 * c) * c⁻¹ := by rw [hxc]
-        _ = x.1 := by group
+      change c * x.val * c⁻¹ = x.val
+      have hxc : x.val * c = c * x.val := Subgroup.mem_centralizer_iff.mp hc x.val x.property
+      calc c * x.val * c⁻¹ = (x.val * c) * c⁻¹ := by rw [hxc]
+        _ = x.val := by group
   let _ : MulAction Q P := MulAction.compHom P ρ
   have h1_fixed : (1 : P) ∈ MulAction.fixedPoints Q P := fun q ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -589,13 +589,13 @@ private lemma exists_ne_one_mem_center_of_isPGroup_quotient_centralizer
     exact hk.symm ▸ dvd_pow_self p hk_pos.ne'
   obtain ⟨x, hx_fix, hx_ne⟩ :=
     hQ.exists_fixed_point_of_prime_dvd_card_of_fixed_point P hp_dvd h1_fixed
-  refine ⟨x.1, x.2, ?_, fun hval ↦ hx_ne (Subtype.ext hval.symm)⟩
+  refine ⟨x.val, x.property, ?_, fun hval ↦ hx_ne (Subtype.ext hval.symm)⟩
   rw [Subgroup.mem_center_iff]
   intro g
   have hfix_g : (QuotientGroup.mk' C g) • x = x := hx_fix (QuotientGroup.mk' C g)
-  have hval : g * x.1 * g⁻¹ = x.1 := congrArg Subtype.val hfix_g
-  calc g * x.1 = (g * x.1 * g⁻¹) * g := by group
-    _ = x.1 * g := by rw [hval]
+  have hval : g * x.val * g⁻¹ = x.val := congrArg Subtype.val hfix_g
+  calc g * x.val = (g * x.val * g⁻¹) * g := by group
+    _ = x.val * g := by rw [hval]
 
 private lemma isHypercentral_of_card_le {p : ℕ} [Fact p.Prime] :
     ∀ (m : ℕ) {G : Type*} [Group G] [Finite G] {P : Subgroup G} [P.Normal],
@@ -613,7 +613,7 @@ private lemma isHypercentral_of_card_le {p : ℕ} [Fact p.Prime] :
       let Pbar : Subgroup (G ⧸ Subgroup.center G) := P.map π
       have hPbar_norm : Pbar.Normal := Subgroup.Normal.map inferInstance π hsurj
       have hPbar_p : IsPGroup p Pbar := hP.map π
-      let φ : P →* Pbar := (π.comp P.subtype).codRestrict Pbar fun x ↦ ⟨x.1, x.2, rfl⟩
+      let φ : P →* Pbar := (π.comp P.subtype).codRestrict Pbar fun x ↦ ⟨x.val, x.property, rfl⟩
       have hφ_surj : Function.Surjective φ := by
         rintro ⟨_, ⟨x, hx, rfl⟩⟩
         exact ⟨⟨x, hx⟩, rfl⟩

@@ -40,6 +40,12 @@ in the Frobenius norm (`open scoped Matrix.Norms.Frobenius`).
 - **Nontrivial `Fin 2` witnesses**:
   `Matrix.exists_rank_trace_ineq_attainment_fin_two`,
   `Matrix.exists_rank_trace_ineq_strict_separation_fin_two`.
+
+## References
+
+* Madhuparna Das, Soumya Banerjee, *Proof Perplexity: A Probabilistic Approach to Measuring
+  non-triviality in Machine Generated Proofs*, arXiv:2610.22612 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -92,11 +98,12 @@ private lemma isStarProjection_filter_eigenvectorBasis {A : Matrix n n 𝕜} (hA
   let s := Finset.univ.filter P
   have hsum :
       ∑ i ∈ s, vecMulVec (hA.eigenvectorBasis i).ofLp (star (hA.eigenvectorBasis i).ofLp) =
-        ∑ k : s, vecMulVec (hA.eigenvectorBasis k.1).ofLp (star (hA.eigenvectorBasis k.1).ofLp) :=
+        ∑ k : s, vecMulVec (hA.eigenvectorBasis k.val).ofLp (star
+            (hA.eigenvectorBasis k.val).ofLp) :=
     (Finset.sum_coe_sort s _).symm
   rw [hsum]
   exact isStarProjection_sum_vecMulVec
-    (hA.eigenvectorBasis.orthonormal.comp (fun k : s ↦ k.1) Subtype.val_injective)
+    (hA.eigenvectorBasis.orthonormal.comp (fun k : s ↦ k.val) Subtype.val_injective)
 
 private lemma filter_vecMulVec_eq_conj_diagonal {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (P : n → Prop) [DecidablePred P] :

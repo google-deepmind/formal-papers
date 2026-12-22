@@ -66,6 +66,12 @@ commutator decay estimates, and concrete witnesses on `AddCircle (2 * Real.pi)`.
   `TauCeti.CircleSobolev.witness_comm_hardyPosProj_mulFourierSeries_ne_zero`,
   `TauCeti.CircleSobolev.witness_real_nonneg_mulFourierSeries_and_comm`: concrete witnesses on
   `AddCircle (2 * Real.pi)`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, William Artiles Roqueta, *Optimal Polynomial Stabilization of
+  the Linearized Periodic Whitham--Boussinesq System*, arXiv:2608.25226 (2026) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -272,13 +278,13 @@ def fourierMultiplierEquiv (m : ℤ → ℂ) {s t c C : ℝ} (hc : 0 < c)
     (hlo : ∀ n : ℤ, c * weight s n ≤ weight t n * ‖m n‖)
     (hhi : ∀ n : ℤ, weight t n * ‖m n‖ ≤ C * weight s n) :
     CircleSobolev s E ≃L[ℂ] CircleSobolev t E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (fourierMultiplier m hhi)
     (fourierMultiplier (fun n ↦ (m n)⁻¹) (weight_mul_norm_inv_le_of_lower hc hlo))
-    (fun a ↦ CircleSobolev.ext <| funext fun n ↦ by
-      simp [smul_smul, inv_mul_cancel₀ (multiplier_ne_zero_of_lower hc hlo n)])
-    (fun b ↦ CircleSobolev.ext <| funext fun n ↦ by
+    (ContinuousLinearMap.ext fun b ↦ CircleSobolev.ext <| funext fun n ↦ by
       simp [smul_smul, mul_inv_cancel₀ (multiplier_ne_zero_of_lower hc hlo n)])
+    (ContinuousLinearMap.ext fun a ↦ CircleSobolev.ext <| funext fun n ↦ by
+      simp [smul_smul, inv_mul_cancel₀ (multiplier_ne_zero_of_lower hc hlo n)])
 
 /-- Applying `fourierMultiplierEquiv` agrees with `fourierMultiplier`. -/
 @[simp]
@@ -755,11 +761,11 @@ private theorem contDiff_ofReal_comp {χ : AddCircle T → ℝ}
 
 private theorem toLpₗᵢ_mulFourierSeries_ae {f : AddCircle T → ℂ}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) (u : CircleSobolev 0 ℂ) :
-    toLpₗᵢ T (mulFourierSeries (fourierCoeff f) u) =ᵐ[AddCircle.haarAddCircle]
+    toLpₗᵢ T (mulFourierSeries (AddCircle.fourierCoeff f) u) =ᵐ[AddCircle.haarAddCircle]
       fun x ↦ f x * toLpₗᵢ T u x := by
   have hm := mulFourierSeries_fourierCoeff_eq_multiplicationOperator
     (f := toCircleContinuousMap hf) hf
-  change (mulFourierSeries (fourierCoeff ⇑(toCircleContinuousMap hf)) :
+  change (mulFourierSeries (AddCircle.fourierCoeff ⇑(toCircleContinuousMap hf)) :
     CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) = _ at hm
   rw [show f = ⇑(toCircleContinuousMap hf) from rfl, hm]
   filter_upwards [toLpₗᵢ_multiplicationOperator_ae
@@ -770,9 +776,9 @@ private theorem toLpₗᵢ_mulFourierSeries_ae {f : AddCircle T → ℂ}
 
 private theorem inner_mulFourierSeries_of_real_self_eq {χ : AddCircle T → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (u : CircleSobolev 0 ℂ) :
-    inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u) =
+    inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u) =
       ((∫ x, χ x * ‖toLpₗᵢ T u x‖ ^ 2 ∂AddCircle.haarAddCircle : ℝ) : ℂ) := by
-  have hinner : inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u) =
+  have hinner : inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u) =
       ∫ x, algebraMap ℝ ℂ (χ x * ‖toLpₗᵢ T u x‖ ^ 2) ∂AddCircle.haarAddCircle := by
     rw [← (toLpₗᵢ T).inner_map_map, L2.inner_def]; refine integral_congr_ae ?_
     filter_upwards [toLpₗᵢ_mulFourierSeries_ae (f := fun x ↦ (χ x : ℂ))
@@ -785,8 +791,8 @@ private theorem inner_mulFourierSeries_of_real_self_eq {χ : AddCircle T → ℝ
 /-- Symmetry in `H⁰ = CircleSobolev 0 ℂ` of multiplication by a smooth real function. -/
 theorem inner_mulFourierSeries_of_real {χ : AddCircle T → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (u v : CircleSobolev 0 ℂ) :
-    inner ℂ (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u) v =
-      inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) v) := by
+    inner ℂ (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u) v =
+      inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) v) := by
   have hχc := contDiff_ofReal_comp hχ
   rw [← (toLpₗᵢ T).inner_map_map, ← (toLpₗᵢ T).inner_map_map u, L2.inner_def, L2.inner_def]
   refine integral_congr_ae ?_
@@ -798,13 +804,13 @@ theorem inner_mulFourierSeries_of_real {χ : AddCircle T → ℝ}
 /-- Vanishing imaginary part of `⟪u, M_χ u⟫_{H⁰}` for smooth real `χ`. -/
 theorem im_inner_mulFourierSeries_eq_zero {χ : AddCircle T → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (u : CircleSobolev 0 ℂ) :
-    (inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u)).im = 0 := by
+    (inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u)).im = 0 := by
   rw [inner_mulFourierSeries_of_real_self_eq hχ u, Complex.ofReal_im]
 
 /-- Nonnegativity of `(inner ℂ u (M_χ u)).re` when `χ ≥ 0` is smooth and real-valued. -/
 theorem re_inner_mulFourierSeries_nonneg {χ : AddCircle T → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (hχ0 : ∀ x, 0 ≤ χ x) (u : CircleSobolev 0 ℂ) :
-    0 ≤ (inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
+    0 ≤ (inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
   rw [inner_mulFourierSeries_of_real_self_eq hχ u, Complex.ofReal_re]
   exact integral_nonneg fun x ↦ mul_nonneg (hχ0 x) (sq_nonneg _)
 
@@ -812,10 +818,10 @@ theorem re_inner_mulFourierSeries_nonneg {χ : AddCircle T → ℝ}
 theorem norm_mulFourierSeries_sq_le_mul_re_inner {χ : AddCircle T → ℝ}
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) (hχ0 : ∀ x, 0 ≤ χ x) {M : ℝ} (hχM : ∀ x, χ x ≤ M)
     (u : CircleSobolev 0 ℂ) :
-    ‖mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u‖ ^ 2 ≤
-      M * (inner ℂ u (mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
+    ‖mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u‖ ^ 2 ≤
+      M * (inner ℂ u (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u)).re := by
   have hχc := contDiff_ofReal_comp hχ
-  set Mu := mulFourierSeries (fourierCoeff fun x ↦ (χ x : ℂ)) u
+  set Mu := mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (χ x : ℂ)) u
   have hL : ‖Mu‖ ^ 2 = ∫ x, ‖toLpₗᵢ T Mu x‖ ^ 2 ∂AddCircle.haarAddCircle := by
     have hsq : ‖toLpₗᵢ T Mu‖ ^ 2 = (inner ℂ (toLpₗᵢ T Mu) (toLpₗᵢ T Mu)).re := by
       rw [inner_self_eq_norm_sq_to_K]
@@ -855,7 +861,7 @@ theorem norm_mulFourierSeries_sq_le_mul_re_inner {χ : AddCircle T → ℝ}
 /-- Pointwise `L^∞` norm bound on `H⁰`: if `‖f x‖ ≤ M`, then `‖M_f u‖ ≤ M * ‖u‖`. -/
 theorem norm_mulFourierSeries_le_of_norm_le {f : AddCircle T → ℂ}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) {M : ℝ} (hfM : ∀ x, ‖f x‖ ≤ M)
-    (u : CircleSobolev 0 ℂ) : ‖mulFourierSeries (fourierCoeff f) u‖ ≤ M * ‖u‖ := by
+    (u : CircleSobolev 0 ℂ) : ‖mulFourierSeries (AddCircle.fourierCoeff f) u‖ ≤ M * ‖u‖ := by
   rw [← (toLpₗᵢ T).norm_map, ← (toLpₗᵢ T).norm_map u]
   apply Lp.norm_le_mul_norm_of_ae_le_mul
   filter_upwards [toLpₗᵢ_mulFourierSeries_ae hf u] with x hx
@@ -1030,15 +1036,16 @@ section SmoothCutoff
 variable {T : ℝ} [Fact (0 < T)] {χ : AddCircle T → ℂ}
 
 private theorem summable_norm_fourierCoeff_of_contDiff (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) :
-    Summable fun m : ℤ ↦ ‖fourierCoeff χ m‖ := by
+    Summable fun m : ℤ ↦ ‖AddCircle.fourierCoeff χ m‖ := by
   simpa using summable_weight_mul_norm_fourierCoeff_of_contDiff hχ 0
 
 /-- Cross-term estimate for `P_+ M_χ P_- a` when `freqCutoffProj R a = 0`. -/
 theorem norm_hardyPosProj_mulFourierSeries_hardyNegProj_of_cutoff
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {R : ℝ} {a : CircleSobolev 0 E}
     (ha : freqCutoffProj R a = 0) :
-    ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) (hardyNegProj a))‖ ≤
-      (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) * ‖a‖ := by
+    ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyNegProj a))‖ ≤
+      (∑' m : ℤ,
+        by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) * ‖a‖ := by
   have h := norm_freqProj_mulFourierSeries_tail_le (R := R)
     (summable_norm_fourierCoeff_of_contDiff hχ) {n : ℤ | 0 ≤ n} (hardyNegProj a)
   rw [← hardyPosProj_def, ← hardyPosProj_mulFourierSeries_hardyNegProj_eq_tail_of_cutoff
@@ -1050,8 +1057,9 @@ theorem norm_hardyPosProj_mulFourierSeries_hardyNegProj_of_cutoff
 theorem norm_hardyNegProj_mulFourierSeries_hardyPosProj_of_cutoff
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {R : ℝ} {a : CircleSobolev 0 E}
     (ha : freqCutoffProj R a = 0) :
-    ‖hardyNegProj (mulFourierSeries (fourierCoeff χ) (hardyPosProj a))‖ ≤
-      (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) * ‖a‖ := by
+    ‖hardyNegProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a))‖ ≤
+      (∑' m : ℤ,
+        by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) * ‖a‖ := by
   have h := norm_freqProj_mulFourierSeries_tail_le (R := R)
     (summable_norm_fourierCoeff_of_contDiff hχ) {n : ℤ | n < 0} (hardyPosProj a)
   rw [← hardyNegProj_def, ← hardyNegProj_mulFourierSeries_hardyPosProj_eq_tail_of_cutoff
@@ -1064,9 +1072,10 @@ space `E`. -/
 theorem norm_comm_hardyPosProj_mulFourierSeries_of_cutoff
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {R : ℝ} {a : CircleSobolev 0 E}
     (ha : freqCutoffProj R a = 0) :
-    ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ ≤
-      2 * (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) * ‖a‖ := by
+    ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ ≤
+      2 * (∑' m : ℤ,
+        by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) * ‖a‖ := by
   rw [comm_hardyPosProj_mulFourierSeries_eq]
   have h1 := norm_hardyPosProj_mulFourierSeries_hardyNegProj_of_cutoff hχ ha
   have h2 := norm_hardyNegProj_mulFourierSeries_hardyPosProj_of_cutoff hχ ha
@@ -1077,26 +1086,27 @@ theorem norm_comm_hardyPosProj_mulFourierSeries_of_cutoff_inner {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {R : ℝ} {a : CircleSobolev 0 F}
     (ha : freqCutoffProj R a = 0) :
-    ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ ≤
-      (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) * ‖a‖ := by
+    ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ ≤
+      (∑' m : ℤ,
+        by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) * ‖a‖ := by
   classical
-  set S : ℝ := ∑' m : ℤ, if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0
+  set S : ℝ := ∑' m : ℤ, if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0
   have hS0 : 0 ≤ S := tsum_nonneg fun m ↦ by split_ifs <;> positivity
   have hsum := summable_norm_fourierCoeff_of_contDiff hχ
-  have hpos : ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) (hardyNegProj a))‖ ≤
+  have hpos : ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyNegProj a))‖ ≤
       S * ‖hardyNegProj a‖ := by
     rw [hardyPosProj_mulFourierSeries_hardyNegProj_eq_tail_of_cutoff hsum ha, hardyPosProj_def]
     simpa [S] using norm_freqProj_mulFourierSeries_tail_le (R := R) hsum _ (hardyNegProj a)
-  have hneg : ‖hardyNegProj (mulFourierSeries (fourierCoeff χ) (hardyPosProj a))‖ ≤
+  have hneg : ‖hardyNegProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a))‖ ≤
       S * ‖hardyPosProj a‖ := by
     rw [hardyNegProj_mulFourierSeries_hardyPosProj_eq_tail_of_cutoff hsum ha, hardyNegProj_def]
     simpa [S] using norm_freqProj_mulFourierSeries_tail_le (R := R) hsum _ (hardyPosProj a)
-  have horth : inner ℂ (hardyPosProj (mulFourierSeries (fourierCoeff χ) (hardyNegProj a)))
-      (-hardyNegProj (mulFourierSeries (fourierCoeff χ) (hardyPosProj a))) = 0 := by
+  have horth : inner ℂ (hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyNegProj a)))
+      (-hardyNegProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a))) = 0 := by
     rw [inner_neg_right, inner_hardyPosProj_hardyNegProj, neg_zero]
-  have hsq : ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ ^ 2 ≤ (S * ‖a‖) ^ 2 := by
+  have hsq : ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ ^ 2 ≤ (S * ‖a‖) ^ 2 := by
     rw [comm_hardyPosProj_mulFourierSeries_eq, sub_eq_add_neg, sq]
     rw [norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, norm_neg, ← sq, ← sq]
     calc _ ≤ (S * ‖hardyNegProj a‖) ^ 2 + (S * ‖hardyPosProj a‖) ^ 2 := by gcongr
@@ -1130,31 +1140,34 @@ theorem tsum_if_abs_gt_norm_le {g : ℤ → ℂ} {k R : ℝ} (hk : 0 ≤ k) (hR 
 `∑_{R < |m|} ‖fourierCoeff χ m‖ ≤ (1 + R)^(-k) * ∑_m weight k m * ‖fourierCoeff χ m‖`. -/
 theorem tsum_if_abs_gt_norm_fourierCoeff_le (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x)
     {k R : ℝ} (hk : 0 ≤ k) (hR : 0 ≤ R) :
-    (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) ≤
-      (1 + R) ^ (-k) * ∑' m : ℤ, weight k m * ‖fourierCoeff χ m‖ :=
+    (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) ≤
+      (1 + R) ^ (-k) * ∑' m : ℤ, weight k m * ‖AddCircle.fourierCoeff χ m‖ :=
   tsum_if_abs_gt_norm_le hk hR (summable_weight_mul_norm_fourierCoeff_of_contDiff hχ k)
 
 /-- Explicit `(1 + R)^(-k)` commutator estimate for smooth `χ` and `freqCutoffProj R a = 0`. -/
 theorem norm_comm_hardyPosProj_mulFourierSeries_of_cutoff_rpow_le
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {k R : ℝ} (hk : 0 ≤ k) (hR : 0 ≤ R)
     {a : CircleSobolev 0 E} (ha : freqCutoffProj R a = 0) :
-    ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ ≤
-      (2 * ∑' m : ℤ, weight k m * ‖fourierCoeff χ m‖) * (1 + R) ^ (-k) * ‖a‖ := by
+    ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ ≤
+      (2 * ∑' m : ℤ, weight k m * ‖AddCircle.fourierCoeff χ m‖) * (1 + R) ^ (-k) * ‖a‖ := by
   have h1 := norm_comm_hardyPosProj_mulFourierSeries_of_cutoff hχ ha
   have h2 := tsum_if_abs_gt_norm_fourierCoeff_le hχ hk hR
-  calc _ ≤ 2 * (∑' m : ℤ, by classical exact if R < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) *
+  calc _ ≤ 2 * (∑' m : ℤ,
+    by classical exact if R < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) *
           ‖a‖ := h1
-    _ ≤ 2 * ((1 + R) ^ (-k) * ∑' m : ℤ, weight k m * ‖fourierCoeff χ m‖) * ‖a‖ := by gcongr
+    _ ≤ 2 * ((1 + R) ^ (-k) * ∑' m : ℤ, weight k m * ‖AddCircle.fourierCoeff χ m‖) * ‖a‖ := by
+      gcongr
     _ = _ := by ring
 
 /-- `O((1 + R)^(-k))` corollary for smooth `χ` and high-frequency `a ∈ H⁰`. -/
 theorem exists_norm_comm_hardyPosProj_mulFourierSeries_of_cutoff
     (hχ : ContDiff ℝ ∞ fun x : ℝ ↦ χ x) {k : ℝ} (hk : 0 ≤ k) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (R : ℝ), 0 ≤ R → ∀ a : CircleSobolev 0 E, freqCutoffProj R a = 0 →
-      ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-          mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ ≤ C * (1 + R) ^ (-k) * ‖a‖ :=
-  ⟨2 * ∑' m : ℤ, weight k m * ‖fourierCoeff χ m‖,
+      ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+          mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ ≤
+            C * (1 + R) ^ (-k) * ‖a‖ :=
+  ⟨2 * ∑' m : ℤ, weight k m * ‖AddCircle.fourierCoeff χ m‖,
     mul_nonneg two_pos.le (tsum_nonneg fun m ↦ mul_nonneg (weight_nonneg k m) (norm_nonneg _)),
     fun _ hR _ ha ↦ norm_comm_hardyPosProj_mulFourierSeries_of_cutoff_rpow_le hχ hk hR ha⟩
 
@@ -1169,11 +1182,12 @@ end HardyCommutator
 section Witnesses
 
 private theorem contDiff_fourier_two_pi (k : ℤ) :
-    ContDiff ℝ ∞ fun x : ℝ ↦ fourier (T := 2 * Real.pi) k (x : AddCircle (2 * Real.pi)) := by
-  have hfun : (fun x : ℝ ↦ fourier (T := 2 * Real.pi) k (x : AddCircle (2 * Real.pi))) =
+    ContDiff ℝ ∞ fun x : ℝ ↦ AddCircle.fourier (T :=
+      2 * Real.pi) k (x : AddCircle (2 * Real.pi)) := by
+  have hfun : (fun x : ℝ ↦ AddCircle.fourier (T := 2 * Real.pi) k (x : AddCircle (2 * Real.pi))) =
       fun x : ℝ ↦ Complex.exp
         (2 * Real.pi * Complex.I * (k : ℂ) * (x : ℂ) / ((2 * Real.pi : ℝ) : ℂ)) := by
-    ext x; rw [fourier_coe_apply]
+    ext x; rw [AddCircle.fourier_coe_apply]
   rw [hfun]
   have hof : ContDiff ℝ ∞ fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
   fun_prop
@@ -1249,18 +1263,19 @@ theorem witness_isCompactOperator_fourierMultiplier :
 and `a = single (-1) 1` gives `freqCutoffProj 0 a = 0`, `[P_+, M_χ] a = single 0 1` of norm `1`,
 and equality in the cross-term bound. -/
 theorem witness_comm_hardyPosProj_mulFourierSeries_ne_zero :
-    let χ : AddCircle (2 * Real.pi) → ℂ := fourier 1
+    let χ : AddCircle (2 * Real.pi) → ℂ := AddCircle.fourier 1
     let a : CircleSobolev 0 ℂ := single (-1) 1
     ContDiff ℝ ∞ (fun x : ℝ ↦ χ x) ∧ freqCutoffProj 0 a = 0 ∧
-      hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a) = single 0 1 ∧
-      ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-        mulFourierSeries (fourierCoeff χ) (hardyPosProj a)‖ = 1 ∧
-      ‖hardyPosProj (mulFourierSeries (fourierCoeff χ) (hardyNegProj a))‖ =
-        (∑' m : ℤ, by classical exact if (0 : ℝ) < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) *
+      hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a) = single 0 1 ∧
+      ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a)‖ = 1 ∧
+      ‖hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) (hardyNegProj a))‖ =
+        (∑' m : ℤ,
+          by classical exact if (0 : ℝ) < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) *
           ‖a‖ := by
   intro χ a
-  have hfc : fourierCoeff χ = Pi.single 1 1 := fourierCoeff_fourier 1
+  have hfc : AddCircle.fourierCoeff χ = Pi.single 1 1 := AddCircle.fourierCoeff_fourier 1
   have ha_cut : freqCutoffProj 0 a = 0 := (freqCutoffProj_eq_zero_iff 0 a).2 fun n hn ↦ by
     have hn0 : n = 0 := by exact_mod_cast abs_eq_zero.1 (le_antisymm hn (abs_nonneg _))
     subst hn0; simp [a]
@@ -1268,19 +1283,20 @@ theorem witness_comm_hardyPosProj_mulFourierSeries_ne_zero :
     simp only [Set.mem_ofPred_eq] at hn; simp [a, show n ≠ -1 by omega]
   have hNa : hardyNegProj a = a := (freqProj_eq_self_iff _ a).2 fun n hn ↦ by
     simp only [Set.mem_ofPred_eq, not_lt] at hn; simp [a, show n ≠ -1 by omega]
-  have hMa : mulFourierSeries (fourierCoeff χ) a = single 0 1 := by
+  have hMa : mulFourierSeries (AddCircle.fourierCoeff χ) a = single 0 1 := by
     rw [hfc, mulFourierSeries_single, one_smul]
     simp [a]
-  have hPMa : hardyPosProj (mulFourierSeries (fourierCoeff χ) a) = single 0 1 := by
+  have hPMa : hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) = single 0 1 := by
     rw [hMa]; exact (freqProj_eq_self_iff _ _).2 fun n hn ↦ by
       simp only [Set.mem_ofPred_eq, not_le] at hn; simp [show n ≠ 0 by omega]
-  have hcomm : hardyPosProj (mulFourierSeries (fourierCoeff χ) a) -
-      mulFourierSeries (fourierCoeff χ) (hardyPosProj a) = single 0 1 := by
+  have hcomm : hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ) a) -
+      mulFourierSeries (AddCircle.fourierCoeff χ) (hardyPosProj a) = single 0 1 := by
     rw [hPMa, hPa, map_zero, sub_zero]
   refine ⟨contDiff_fourier_two_pi 1, ha_cut, hcomm, ?_, ?_⟩
   · rw [hcomm, norm_single, weight_zero_left, norm_one, mul_one]
   · classical rw [hNa, hPMa, norm_single, weight_zero_left, norm_one, mul_one]
-    have hsum : (∑' m : ℤ, if (0 : ℝ) < |(m : ℝ)| then ‖fourierCoeff χ m‖ else 0) = 1 := by
+    have hsum : (∑' m : ℤ, if (0 : ℝ) < |(m : ℝ)| then ‖AddCircle.fourierCoeff χ m‖ else 0) =
+      1 := by
       rw [hfc, tsum_eq_single (1 : ℤ)]
       · simp
       · intro m hm; simp [hm]
@@ -1291,54 +1307,58 @@ theorem witness_comm_hardyPosProj_mulFourierSeries_ne_zero :
 `χ₀(x) = 1 + (fourier 1 x).re ∈ [0, 2]` and `a = single (-1) 1`, we have `⟪a, M_{χ₀} a⟫.re = 1`,
 `‖M_{χ₀} a‖² = 3 / 2`, and `[P_+, M_{χ₀}] a = (1 / 2) • single 0 1`. -/
 theorem witness_real_nonneg_mulFourierSeries_and_comm :
-    let χ₀ : AddCircle (2 * Real.pi) → ℝ := fun x ↦ 1 + (fourier 1 x).re
+    let χ₀ : AddCircle (2 * Real.pi) → ℝ := fun x ↦ 1 + (AddCircle.fourier 1 x).re
     let χ₀c : AddCircle (2 * Real.pi) → ℂ := fun x ↦ (χ₀ x : ℂ)
     let a : CircleSobolev 0 ℂ := single (-1) 1
     ContDiff ℝ ∞ (fun x : ℝ ↦ χ₀ x) ∧ (∀ x, 0 ≤ χ₀ x ∧ χ₀ x ≤ 2) ∧
-      (inner ℂ a (mulFourierSeries (fourierCoeff χ₀c) a)).re = 1 ∧
-      ‖mulFourierSeries (fourierCoeff χ₀c) a‖ ^ 2 = 3 / 2 ∧
-      hardyPosProj (mulFourierSeries (fourierCoeff χ₀c) a) -
-        mulFourierSeries (fourierCoeff χ₀c) (hardyPosProj a) = (1 / 2 : ℂ) • single 0 1 := by
+      (inner ℂ a (mulFourierSeries (AddCircle.fourierCoeff χ₀c) a)).re = 1 ∧
+      ‖mulFourierSeries (AddCircle.fourierCoeff χ₀c) a‖ ^ 2 = 3 / 2 ∧
+      hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ₀c) a) -
+        mulFourierSeries (AddCircle.fourierCoeff χ₀c) (hardyPosProj a) =
+          (1 / 2 : ℂ) • single 0 1 := by
   intro χ₀ χ₀c a
   have hχ₀ : ContDiff ℝ ∞ fun x : ℝ ↦ χ₀ x :=
     contDiff_const.add (Complex.reCLM.contDiff.comp (contDiff_fourier_two_pi 1))
   have hbounds (x : AddCircle (2 * Real.pi)) : 0 ≤ χ₀ x ∧ χ₀ x ≤ 2 := by
-    have hre : |(fourier (T := 2 * Real.pi) 1 x).re| ≤ 1 :=
-      (Complex.abs_re_le_norm _).trans (by simp [fourier_apply])
+    have hre : |(AddCircle.fourier (T := 2 * Real.pi) 1 x).re| ≤ 1 :=
+      (Complex.abs_re_le_norm _).trans (by simp [AddCircle.fourier_apply])
     have ⟨h1, h2⟩ := abs_le.1 hre
     dsimp only [χ₀]
     exact ⟨by linarith, by linarith⟩
-  have hχ₀c_eq : χ₀c = (⇑(fourier (T := 2 * Real.pi) 0) +
-      (1 / 2 : ℂ) • ⇑(fourier (T := 2 * Real.pi) 1)) +
-      (1 / 2 : ℂ) • ⇑(fourier (T := 2 * Real.pi) (-1)) := by
+  have hχ₀c_eq : χ₀c = (⇑(AddCircle.fourier (T := 2 * Real.pi) 0) +
+      (1 / 2 : ℂ) • ⇑(AddCircle.fourier (T := 2 * Real.pi) 1)) +
+      (1 / 2 : ℂ) • ⇑(AddCircle.fourier (T := 2 * Real.pi) (-1)) := by
     ext x
-    have hconj : starRingEnd ℂ (fourier (T := 2 * Real.pi) 1 x) = fourier (-1) x := by
-      have hmul : fourier (T := 2 * Real.pi) 1 x * fourier (-1) x = 1 := by
-        rw [← fourier_add, add_neg_cancel, fourier_zero]
-      have hinv : starRingEnd ℂ (fourier (T := 2 * Real.pi) 1 x) =
-          (fourier (T := 2 * Real.pi) 1 x)⁻¹ :=
-        (Complex.inv_eq_conj (by simp [fourier_apply])).symm
+    have hconj : starRingEnd ℂ (AddCircle.fourier (T :=
+      2 * Real.pi) 1 x) = AddCircle.fourier (-1) x := by
+      have hmul : AddCircle.fourier (T := 2 * Real.pi) 1 x * AddCircle.fourier (-1) x = 1 := by
+        rw [← AddCircle.fourier_add, add_neg_cancel, AddCircle.fourier_zero]
+      have hinv : starRingEnd ℂ (AddCircle.fourier (T := 2 * Real.pi) 1 x) =
+          (AddCircle.fourier (T := 2 * Real.pi) 1 x)⁻¹ :=
+        (Complex.inv_eq_conj (by simp [AddCircle.fourier_apply])).symm
       rw [hinv]
       exact inv_eq_of_mul_eq_one_right hmul
-    have hre_eq : ((fourier (T := 2 * Real.pi) 1 x).re : ℂ) =
-        (fourier 1 x + fourier (-1) x) / 2 := by
+    have hre_eq : ((AddCircle.fourier (T := 2 * Real.pi) 1 x).re : ℂ) =
+        (AddCircle.fourier 1 x + AddCircle.fourier (-1) x) / 2 := by
       rw [Complex.re_eq_add_conj, hconj]
     dsimp only [χ₀c, χ₀]
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    rw [Complex.ofReal_add, Complex.ofReal_one, hre_eq, fourier_zero]
+    rw [Complex.ofReal_add, Complex.ofReal_one, hre_eq, AddCircle.fourier_zero]
     simp; ring
   let g₀ : ℤ → ℂ := Pi.single 0 (1 : ℂ)
   let g₁ : ℤ → ℂ := (1 / 2 : ℂ) • Pi.single (1 : ℤ) (1 : ℂ)
   let g₂ : ℤ → ℂ := (1 / 2 : ℂ) • Pi.single (-1 : ℤ) (1 : ℂ)
-  have hfc : fourierCoeff χ₀c = g₀ + (g₁ + g₂) := by
+  have hfc : AddCircle.fourierCoeff χ₀c = g₀ + (g₁ + g₂) := by
     ext n
     have hint (k : ℤ) : MeasureTheory.Integrable
-        (fun x : AddCircle (2 * Real.pi) ↦ fourier k x) AddCircle.haarAddCircle :=
-      (fourier k).continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    rw [hχ₀c_eq, fourierCoeff.add ((hint 0).add ((hint 1).smul (1 / 2 : ℂ)))
-      ((hint (-1)).smul (1 / 2 : ℂ)), fourierCoeff.add (hint 0)
+        (fun x : AddCircle (2 * Real.pi) ↦ AddCircle.fourier k x) AddCircle.haarAddCircle :=
+      (AddCircle.fourier k).continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    rw [hχ₀c_eq, AddCircle.fourierCoeff_add ((hint 0).add ((hint 1).smul (1 / 2 : ℂ)))
+      ((hint (-1)).smul (1 / 2 : ℂ)), AddCircle.fourierCoeff_add (hint 0)
       ((hint 1).smul (1 / 2 : ℂ))]
-    simp only [Pi.add_apply, fourierCoeff.const_smul, fourierCoeff_fourier, Pi.smul_apply,
+    simp only [Pi.add_apply, AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_fourier,
+        Pi.smul_apply,
       g₀, g₁, g₂]
     ring
   have hs0 : Summable fun m : ℤ ↦ weight |(0 : ℝ)| m * ‖g₀ m‖ := by
@@ -1355,7 +1375,7 @@ theorem witness_real_nonneg_mulFourierSeries_and_comm :
       fun m ↦ by
         rw [Pi.add_apply, ← mul_add]
         exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (weight_nonneg _ _)
-  have hM : mulFourierSeries (fourierCoeff χ₀c) a =
+  have hM : mulFourierSeries (AddCircle.fourierCoeff χ₀c) a =
       single (-1) 1 + (1 / 2 : ℂ) • single 0 1 + (1 / 2 : ℂ) • single (-2) 1 := by
     rw [hfc, mulFourierSeries_add hs0 hs12, mulFourierSeries_add hs1 hsm1]
     simp only [g₀, g₁, g₂, mulFourierSeries_smul, mulFourierSeries_single, add_apply, smul_apply,
@@ -1363,7 +1383,8 @@ theorem witness_real_nonneg_mulFourierSeries_and_comm :
     rw [shift_single, shift_single]; norm_num; abel
   have hPa : hardyPosProj a = 0 := (freqProj_eq_zero_iff _ a).2 fun n hn ↦ by
     simp only [Set.mem_ofPred_eq] at hn; simp [a, show n ≠ -1 by omega]
-  have hPMa : hardyPosProj (mulFourierSeries (fourierCoeff χ₀c) a) = (1 / 2 : ℂ) • single 0 1 := by
+  have hPMa : hardyPosProj (mulFourierSeries (AddCircle.fourierCoeff χ₀c) a) =
+    (1 / 2 : ℂ) • single 0 1 := by
     rw [hM, map_add, map_add, map_smul, map_smul, hardyPosProj_def,
       (freqProj_eq_zero_iff _ (single (s := 0) (-1 : ℤ) (1 : ℂ))).2 (fun n hn ↦ by
         simp only [Set.mem_ofPred_eq] at hn; simp [show n ≠ -1 by omega]),
@@ -1377,9 +1398,11 @@ theorem witness_real_nonneg_mulFourierSeries_and_comm :
     · simp [a]
     · intro n hn; simp [a, hn]
   · have hsum : HasSum (fun n : ℤ ↦
-        weight (2 * 0) n * ‖(mulFourierSeries (fourierCoeff χ₀c) a).coeff n‖ ^ 2) (3 / 2 : ℝ) := by
+        weight (2 * 0) n * ‖(mulFourierSeries (AddCircle.fourierCoeff χ₀c) a).coeff n‖ ^ 2)
+          (3 / 2 : ℝ) := by
       have hfin : ∑ n ∈ ({-2, -1, 0} : Finset ℤ),
-          weight (2 * 0) n * ‖(mulFourierSeries (fourierCoeff χ₀c) a).coeff n‖ ^ 2 = 3 / 2 := by
+          weight (2 * 0) n * ‖(mulFourierSeries (AddCircle.fourierCoeff χ₀c) a).coeff n‖ ^ 2 =
+            3 / 2 := by
         rw [hM]; simp [Finset.sum_insert, Finset.sum_singleton]; norm_num
       rw [← hfin]; refine hasSum_sum_of_ne_finset_zero fun n hn ↦ ?_
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn

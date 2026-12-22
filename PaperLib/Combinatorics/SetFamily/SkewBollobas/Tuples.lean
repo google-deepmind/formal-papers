@@ -44,6 +44,11 @@ coordinate-span bridges from set systems, and separation witnesses under standar
   `Submodule.IsSkewBollobasTuple.isWeakBollobasTuple`,
   `Finset.IsWeakBollobasTuple.submodule_span`
 - `Submodule.exists_isWeakBollobasTuple_not_isSkewBollobasTuple`
+
+## References
+
+* Zhiyi Liu, Lihua Feng, Tingzeng Wu, *Bollobás-type inequalities for subspaces via weight
+  invariance*, arXiv:2603.25007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,11 +461,11 @@ theorem IsWeakBollobasTuple.submodule_span
   · rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
     intro s v hv hsum ℓ hℓ
     have hmem_span : ∀ k ∈ s,
-        v k ∈ Submodule.span F (Set.range (fun p : (A i k : Set α) ↦ b p.1)) := by
+        v k ∈ Submodule.span F (Set.range (fun p : (A i k : Set α) ↦ b p.val)) := by
       intro k hk
       simpa [Set.image_eq_range] using hv k hk
     choose c hc using fun k hk ↦ Finsupp.mem_span_range_iff_exists_finsupp.mp (hmem_span k hk)
-    let ctot : α →₀ F := ∑ k ∈ s.attach, (c k.1 k.2).mapDomain Subtype.val
+    let ctot : α →₀ F := ∑ k ∈ s.attach, (c k.val k.property).mapDomain Subtype.val
     have hctot_sum : (Finsupp.linearCombination F b) ctot = 0 := by
       have h1 : ∀ k (hk : k ∈ s),
           (Finsupp.linearCombination F b) ((c k hk).mapDomain Subtype.val) = v k := by
@@ -468,8 +473,9 @@ theorem IsWeakBollobasTuple.submodule_span
         rw [Finsupp.linearCombination_mapDomain]
         exact hc k hk
       rw [map_sum]
-      calc ∑ k ∈ s.attach, (Finsupp.linearCombination F b) ((c k.1 k.2).mapDomain Subtype.val)
-        _ = ∑ k ∈ s.attach, v k.1 := Finset.sum_congr rfl fun k _ ↦ h1 k.1 k.2
+      calc ∑ k ∈ s.attach,
+            (Finsupp.linearCombination F b) ((c k.val k.property).mapDomain Subtype.val)
+        _ = ∑ k ∈ s.attach, v k.val := Finset.sum_congr rfl fun k _ ↦ h1 k.val k.property
         _ = ∑ k ∈ s, v k := Finset.sum_attach s v
         _ = 0 := hsum
     have hctot_zero : ctot = 0 := b.linearIndependent (hctot_sum.trans (map_zero _).symm)
@@ -486,18 +492,18 @@ theorem IsWeakBollobasTuple.submodule_span
         rw [hsum_apply, Finset.sum_eq_single ⟨ℓ, hℓ⟩]
         · exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective (c ℓ hℓ) ⟨x, hx⟩
         · intro k _ hk_ne
-          by_cases hmem : x ∈ (A i k.1 : Set α)
-          · have hdisj : Disjoint (A i k.1) (A i ℓ) :=
+          by_cases hmem : x ∈ (A i k.val : Set α)
+          · have hdisj : Disjoint (A i k.val) (A i ℓ) :=
               h.pairwise_disjoint i (fun h_eq ↦ hk_ne (Subtype.ext h_eq))
             exact False.elim (Finset.disjoint_left.mp hdisj hmem hx)
           · rw [Finsupp.mapDomain_of_notMem_range]
             rintro ⟨y, rfl⟩
-            exact hmem y.2
+            exact hmem y.property
         · intro hnot
           exact False.elim (hnot (Finset.mem_attach s ⟨ℓ, hℓ⟩))
       rw [← hsum_eval, hx_eval]
       rfl
-    have hvℓ : v ℓ = (Finsupp.linearCombination F fun p : (A i ℓ : Set α) ↦ b p.1) (c ℓ hℓ) :=
+    have hvℓ : v ℓ = (Finsupp.linearCombination F fun p : (A i ℓ : Set α) ↦ b p.val) (c ℓ hℓ) :=
       (hc ℓ hℓ).symm
     rw [hvℓ, hcell, map_zero]
   · obtain ⟨p, q, hpq, hnd⟩ := h.exists_not_disjoint hij

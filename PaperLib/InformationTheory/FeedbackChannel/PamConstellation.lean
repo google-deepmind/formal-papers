@@ -42,6 +42,11 @@ in terms of `ProbabilityTheory.gaussianQ`.
 - `InformationTheory.pamSymbolErrProb_eq_gaussianQ`,
   `InformationTheory.pamBinarySymbolErrProb_eq_gaussianQ`: exact AWGN average symbol error
   probability $P_e(M, v) = 2(1 - 1/M)\,Q(d_M / \sqrt{v})$ and its $2^K$-ary specialization.
+
+## References
+
+* Sravan Kumar Ankireddy, Krishna Narayanan, Hyeji Kim, *LightCode: Light Analytical and Neural
+  Codes for Channels with Feedback*, arXiv:2403.10751 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,8 +98,8 @@ theorem pamPoint_def (M : ℕ) (m : Fin M) :
     pamPoint M m = ((2 * (m : ℝ) + 1) - (M : ℝ)) * pamSpacing M := rfl
 
 /-- Consecutive $M$-ary PAM constellation points are separated by `2 * pamSpacing M`. -/
-theorem pamPoint_succ_sub {M : ℕ} (m : Fin M) (hm : m.1 + 1 < M) :
-    pamPoint M ⟨m.1 + 1, hm⟩ - pamPoint M m = 2 * pamSpacing M := by
+theorem pamPoint_succ_sub {M : ℕ} (m : Fin M) (hm : m.val + 1 < M) :
+    pamPoint M ⟨m.val + 1, hm⟩ - pamPoint M m = 2 * pamSpacing M := by
   rw [pamPoint_def, pamPoint_def]
   push_cast
   ring
@@ -225,14 +230,14 @@ theorem pamThreshold_def (M : ℕ) (k : ℕ) :
     pamThreshold M k = (2 * ((k : ℝ) + 1) - (M : ℝ)) * pamSpacing M := rfl
 
 private lemma pamPoint_add_pamSpacing (M : ℕ) (m : Fin M) :
-    pamPoint M m + pamSpacing M = pamThreshold M m.1 := by
+    pamPoint M m + pamSpacing M = pamThreshold M m.val := by
   rw [pamPoint_def, pamThreshold_def]
   ring
 
-private lemma pamPoint_sub_pamSpacing {M : ℕ} (m : Fin M) (hm : 0 < m.1) :
-    pamPoint M m - pamSpacing M = pamThreshold M (m.1 - 1) := by
-  have hmR : ((m.1 - 1 : ℕ) : ℝ) + 1 = (m : ℝ) := by
-    exact_mod_cast (by omega : m.1 - 1 + 1 = m.1)
+private lemma pamPoint_sub_pamSpacing {M : ℕ} (m : Fin M) (hm : 0 < m.val) :
+    pamPoint M m - pamSpacing M = pamThreshold M (m.val - 1) := by
+  have hmR : ((m.val - 1 : ℕ) : ℝ) + 1 = (m : ℝ) := by
+    exact_mod_cast (by omega : m.val - 1 + 1 = m.val)
   rw [pamPoint_def, pamThreshold_def, hmR]
   ring
 
@@ -254,22 +259,22 @@ noncomputable def pamNearestIndex (M : ℕ) (hM : 0 < M) (y : ℝ) : Fin M :=
       (by rw [Fintype.card_fin]; exact Nat.sub_lt hM zero_lt_one)⟩
 
 private lemma card_filter_fin_lt (N i : ℕ) (hi : i ≤ N) :
-    (Finset.univ.filter (fun k : Fin N ↦ k.1 < i)).card = i := by
+    (Finset.univ.filter (fun k : Fin N ↦ k.val < i)).card = i := by
   have heq : Finset.univ.map (Fin.castLEEmb hi) =
-      Finset.univ.filter (fun k : Fin N ↦ k.1 < i) := by
+      Finset.univ.filter (fun k : Fin N ↦ k.val < i) := by
     ext k
     simp only [Finset.mem_map, Finset.mem_univ, Fin.castLEEmb_apply, true_and,
       Finset.mem_filter]
     constructor
     · rintro ⟨j, rfl⟩
-      exact j.2
+      exact j.isLt
     · intro hk
-      exact ⟨⟨k.1, hk⟩, Fin.ext rfl⟩
+      exact ⟨⟨k.val, hk⟩, Fin.ext rfl⟩
   rw [← heq, Finset.card_map, Finset.card_fin]
 
 private lemma lt_pamNearestIndex_iff {M : ℕ} (hM : 2 ≤ M) (y : ℝ)
     {i : ℕ} (hi : i < M - 1) :
-    i < (pamNearestIndex M (by omega) y).1 ↔ pamThreshold M i < y := by
+    i < (pamNearestIndex M (by omega) y).val ↔ pamThreshold M i < y := by
   classical
   change i < (Finset.univ.filter (fun k : Fin (M - 1) ↦ pamThreshold M k < y)).card ↔
     pamThreshold M i < y
@@ -278,7 +283,7 @@ private lemma lt_pamNearestIndex_iff {M : ℕ} (hM : 2 ≤ M) (y : ℝ)
     by_contra hy
     have hle : y ≤ pamThreshold M i := not_lt.mp hy
     have hsub : Finset.univ.filter (fun k : Fin (M - 1) ↦ pamThreshold M k < y) ⊆
-        Finset.univ.filter (fun k : Fin (M - 1) ↦ k.1 < i) := by
+        Finset.univ.filter (fun k : Fin (M - 1) ↦ k.val < i) := by
       intro k hk
       rw [Finset.mem_filter] at hk ⊢
       refine ⟨Finset.mem_univ k, ?_⟩
@@ -287,7 +292,7 @@ private lemma lt_pamNearestIndex_iff {M : ℕ} (hM : 2 ≤ M) (y : ℝ)
     have hcard := (Finset.card_le_card hsub).trans (card_filter_fin_lt (M - 1) i hi.le).le
     omega
   · intro hy
-    have hsub : Finset.univ.filter (fun k : Fin (M - 1) ↦ k.1 < i + 1) ⊆
+    have hsub : Finset.univ.filter (fun k : Fin (M - 1) ↦ k.val < i + 1) ⊆
         Finset.univ.filter (fun k : Fin (M - 1) ↦ pamThreshold M k < y) := by
       intro k hk
       rw [Finset.mem_filter] at hk ⊢
@@ -307,8 +312,8 @@ theorem pamNearestIndex_eq_zero_iff {M : ℕ} (hM : 2 ≤ M) (y : ℝ) :
   have hadd : pamPoint M ⟨0, by omega⟩ + pamSpacing M = pamThreshold M 0 :=
     pamPoint_add_pamSpacing M ⟨0, by omega⟩
   rw [Fin.ext_iff, hadd]
-  exact (by omega : (pamNearestIndex M (by omega) y).1 = 0 ↔
-    (pamNearestIndex M (by omega) y).1 ≤ 0).trans hlt
+  exact (by omega : (pamNearestIndex M (by omega) y).val = 0 ↔
+    (pamNearestIndex M (by omega) y).val ≤ 0).trans hlt
 
 /-- Rightmost decision region characterization for `2 ≤ M`:
 `pamNearestIndex M (by omega) y = ⟨M - 1, _⟩` if and only if
@@ -317,30 +322,30 @@ theorem pamNearestIndex_eq_last_iff {M : ℕ} (hM : 2 ≤ M) (y : ℝ) :
     pamNearestIndex M (by omega) y = ⟨M - 1, Nat.sub_lt (by omega) zero_lt_one⟩ ↔
       pamPoint M ⟨M - 1, Nat.sub_lt (by omega) zero_lt_one⟩ - pamSpacing M < y := by
   have hlast : M - 1 < M := Nat.sub_lt (by omega) zero_lt_one
-  have hm_pos : 0 < (⟨M - 1, hlast⟩ : Fin M).1 := by dsimp only; omega
+  have hm_pos : 0 < (⟨M - 1, hlast⟩ : Fin M).val := by dsimp only; omega
   have hsub := pamPoint_sub_pamSpacing ⟨M - 1, hlast⟩ hm_pos
-  have hpred : (⟨M - 1, hlast⟩ : Fin M).1 - 1 = M - 2 := by dsimp only; omega
+  have hpred : (⟨M - 1, hlast⟩ : Fin M).val - 1 = M - 2 := by dsimp only; omega
   rw [hpred] at hsub
-  have hbound : (pamNearestIndex M (by omega) y).1 < M := (pamNearestIndex M (by omega) y).2
+  have hbound : (pamNearestIndex M (by omega) y).val < M := (pamNearestIndex M (by omega) y).isLt
   rw [Fin.ext_iff, hsub]
-  exact (by omega : (pamNearestIndex M (by omega) y).1 = M - 1 ↔
-    M - 2 < (pamNearestIndex M (by omega) y).1).trans
+  exact (by omega : (pamNearestIndex M (by omega) y).val = M - 1 ↔
+    M - 2 < (pamNearestIndex M (by omega) y).val).trans
     (lt_pamNearestIndex_iff hM y (by omega : M - 2 < M - 1))
 
 /-- Interior decision region characterization for `2 ≤ M` and `0 < m.1`, `m.1 + 1 < M`:
 `pamNearestIndex M _ y = m` if and only if
 `pamPoint M m - pamSpacing M < y ∧ y ≤ pamPoint M m + pamSpacing M`. -/
 theorem pamNearestIndex_eq_interior_iff {M : ℕ} (hM : 2 ≤ M) (m : Fin M)
-    (hm0 : 0 < m.1) (hmM : m.1 + 1 < M) (y : ℝ) :
+    (hm0 : 0 < m.val) (hmM : m.val + 1 < M) (y : ℝ) :
     pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y = m ↔
       pamPoint M m - pamSpacing M < y ∧ y ≤ pamPoint M m + pamSpacing M := by
-  have hlt1 := lt_pamNearestIndex_iff hM y (by omega : m.1 - 1 < M - 1)
-  have hlt2 := (lt_pamNearestIndex_iff hM y (by omega : m.1 < M - 1)).not
+  have hlt1 := lt_pamNearestIndex_iff hM y (by omega : m.val - 1 < M - 1)
+  have hlt2 := (lt_pamNearestIndex_iff hM y (by omega : m.val < M - 1)).not
   simp only [not_lt] at hlt2
   rw [Fin.ext_iff, pamPoint_sub_pamSpacing m hm0, pamPoint_add_pamSpacing M m]
-  exact (by omega : (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).1 = m.1 ↔
-    m.1 - 1 < (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).1 ∧
-      (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).1 ≤ m.1).trans
+  exact (by omega : (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).val = m.val ↔
+    m.val - 1 < (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).val ∧
+      (pamNearestIndex M (Nat.lt_of_lt_of_le two_pos hM) y).val ≤ m.val).trans
     (and_congr hlt1 hlt2)
 
 /-- Borel measurability of the nearest-neighbor $M$-ary PAM error event
@@ -413,10 +418,10 @@ theorem sq_sub_pamPoint_le_of_pamNearestIndex {M : ℕ} (hM : 0 < M) (y : ℝ) (
     set m : Fin M := pamNearestIndex M hM y
     have hdiff : (y - pamPoint M m') ^ 2 - (y - pamPoint M m) ^ 2 =
         (pamPoint M m - pamPoint M m') * (2 * y - pamPoint M m - pamPoint M m') := by ring
-    rcases lt_trichotomy m'.1 m.1 with hlt | heq | hgt
-    · have hm0 : 0 < m.1 := by omega
-      have hlt_idx := (lt_pamNearestIndex_iff hM2 y (by omega : m.1 - 1 < M - 1)).mp
-        (by omega : m.1 - 1 < m.1)
+    rcases lt_trichotomy m'.val m.val with hlt | heq | hgt
+    · have hm0 : 0 < m.val := by omega
+      have hlt_idx := (lt_pamNearestIndex_iff hM2 y (by omega : m.val - 1 < M - 1)).mp
+        (by omega : m.val - 1 < m.val)
       rw [← pamPoint_sub_pamSpacing m hm0] at hlt_idx
       have hsep : pamPoint M m' ≤ pamPoint M m - 2 * pamSpacing M := by
         rw [pamPoint_def, pamPoint_def]
@@ -426,8 +431,8 @@ theorem sq_sub_pamPoint_le_of_pamNearestIndex {M : ℕ} (hM : 0 < M) (y : ℝ) (
       nlinarith
     · have hm_eq : m' = m := Fin.ext heq
       rw [hm_eq]
-    · have hlt_idx := (lt_pamNearestIndex_iff hM2 y (by omega : m.1 < M - 1)).not.mp
-        (by omega : ¬ (m.1 < m.1))
+    · have hlt_idx := (lt_pamNearestIndex_iff hM2 y (by omega : m.val < M - 1)).not.mp
+        (by omega : ¬ (m.val < m.val))
       have hy_le : y ≤ pamPoint M m + pamSpacing M := by
         rw [pamPoint_add_pamSpacing M m]
         exact not_lt.mp hlt_idx
@@ -455,12 +460,12 @@ private lemma gaussianReal_real_Iic_sub {v : ℝ≥0} (hv : 0 < v) (μ d : ℝ) 
 
 private lemma pamSymbolErrProb_point {M : ℕ} (hM : 2 ≤ M) {v : ℝ≥0} (hv : 0 < v) (m : Fin M) :
     (gaussianReal (pamPoint M m) v).real {y | pamNearestIndex M (by omega) y ≠ m} =
-      (if m.1 = 0 then 0 else gaussianQ (pamSpacing M / √(v : ℝ))) +
-        (if m.1 = M - 1 then 0 else gaussianQ (pamSpacing M / √(v : ℝ))) := by
+      (if m.val = 0 then 0 else gaussianQ (pamSpacing M / √(v : ℝ))) +
+        (if m.val = M - 1 then 0 else gaussianQ (pamSpacing M / √(v : ℝ))) := by
   set d : ℝ := pamSpacing M
   set q : ℝ := gaussianQ (d / √(v : ℝ))
-  by_cases hm0 : m.1 = 0
-  · have hm_ne : m.1 ≠ M - 1 := by omega
+  by_cases hm0 : m.val = 0
+  · have hm_ne : m.val ≠ M - 1 := by omega
     have hm_eq : m = ⟨0, by omega⟩ := Fin.ext hm0
     have hset : {y | pamNearestIndex M (by omega) y ≠ m} = Set.Ioi (pamPoint M m + d) := by
       ext y
@@ -468,7 +473,7 @@ private lemma pamSymbolErrProb_point {M : ℕ} (hM : 2 ≤ M) {v : ℝ≥0} (hv 
       rw [hm_eq, ne_eq, pamNearestIndex_eq_zero_iff hM y, not_le]
     split_ifs
     rw [zero_add, hset, gaussianReal_real_Ioi_add hv]
-  · by_cases hm_last : m.1 = M - 1
+  · by_cases hm_last : m.val = M - 1
     · have hlast : M - 1 < M := Nat.sub_lt (by omega) zero_lt_one
       have hm_eq : m = ⟨M - 1, hlast⟩ := Fin.ext hm_last
       have hset : {y | pamNearestIndex M (by omega) y ≠ m} = Set.Iic (pamPoint M m - d) := by
@@ -477,8 +482,8 @@ private lemma pamSymbolErrProb_point {M : ℕ} (hM : 2 ≤ M) {v : ℝ≥0} (hv 
         rw [hm_eq, ne_eq, pamNearestIndex_eq_last_iff hM y, not_lt]
       split_ifs
       rw [add_zero, hset, gaussianReal_real_Iic_sub hv]
-    · have hm_pos : 0 < m.1 := by omega
-      have hm_succ : m.1 + 1 < M := by omega
+    · have hm_pos : 0 < m.val := by omega
+      have hm_succ : m.val + 1 < M := by omega
       have hset : {y | pamNearestIndex M (by omega) y ≠ m} =
           Set.Iic (pamPoint M m - d) ∪ Set.Ioi (pamPoint M m + d) := by
         ext y

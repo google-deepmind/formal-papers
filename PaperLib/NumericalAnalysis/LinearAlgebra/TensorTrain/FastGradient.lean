@@ -38,6 +38,12 @@ naive `d ^ 2 * m * r ^ 2` scalar core-contraction complexity bounds.
   `TensorTrain.fttSweepCoreContractions_lt_fttNaiveCoreContractions_of_three_le`,
   `TensorTrain.fttSweepCoreContractions_lt_fttNaiveCoreContractions`.
 * `TensorTrain.exists_fttFastGrad_and_gradient_fin_two`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,8 +61,8 @@ contracting discrete core `p` of `H` against univariate basis derivatives `Φ' p
 `fttCoreSlice Φ' H p x_p`). -/
 def fttDerivCoreSlice (Φ' : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (p : Fin d) (x_p : X p) :
-    Matrix (Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩))
-      (Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) R :=
+    Matrix (Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩))
+      (Fin (r ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩)) R :=
   ∑ s : Fin (n p), Φ' p s x_p • H.slice p s
 
 /-- Definitional expansion of `TensorTrain.fttDerivCoreSlice`. -/
@@ -67,8 +73,8 @@ theorem fttDerivCoreSlice_def (Φ' : (p : Fin d) → Fin (n p) → X p → R)
 /-- Entrywise evaluation of `TensorTrain.fttDerivCoreSlice`. -/
 @[simp, grind =] theorem fttDerivCoreSlice_apply (Φ' : (p : Fin d) → Fin (n p) → X p → R)
     (H : TTDecomposition d n r R) (p : Fin d) (x_p : X p)
-    (α : Fin (r ⟨p.1, Nat.lt_succ_of_le p.2.le⟩))
-    (β : Fin (r ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) :
+    (α : Fin (r ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩))
+    (β : Fin (r ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩)) :
     fttDerivCoreSlice Φ' H p x_p α β = ∑ s : Fin (n p), Φ' p s x_p * H.cores p α s β := by
   simp [fttDerivCoreSlice, Matrix.sum_apply]
 
@@ -162,26 +168,26 @@ theorem fttEval_eq_fttPrefixVec_dotProduct_fttSuffixVec [NeZero (r 0)] [NeZero (
 def fttFastGrad [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ Φ' : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposition d n r R)
     (x : (p : Fin d) → X p) (k : Fin d) : R :=
-  fttPrefixVec Φ H k.1 k.2.le x ⬝ᵥ
-    Matrix.mulVec (fttDerivCoreSlice Φ' H k (x k)) (fttSuffixVec Φ H (k.1 + 1) k.2 x)
+  fttPrefixVec Φ H k.val k.isLt.le x ⬝ᵥ
+    Matrix.mulVec (fttDerivCoreSlice Φ' H k (x k)) (fttSuffixVec Φ H (k.val + 1) k.isLt x)
 
 /-- Definitional expansion of `TensorTrain.fttFastGrad` as a `Fin d → R` gradient vector. -/
 theorem fttFastGrad_def [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ Φ' : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposition d n r R)
     (x : (p : Fin d) → X p) :
     fttFastGrad Φ Φ' H x = fun k ↦
-      fttPrefixVec Φ H k.1 k.2.le x ⬝ᵥ
+      fttPrefixVec Φ H k.val k.isLt.le x ⬝ᵥ
         Matrix.mulVec (fttDerivCoreSlice Φ' H k (x k))
-          (fttSuffixVec Φ H (k.1 + 1) k.2 x) := by rfl
+          (fttSuffixVec Φ H (k.val + 1) k.isLt x) := by rfl
 
 /-- Coordinate evaluation of `TensorTrain.fttFastGrad` at mode `k : Fin d`. -/
 @[simp, grind =] theorem fttFastGrad_apply [NeZero (r 0)] [NeZero (r (Fin.last d))]
     (Φ Φ' : (p : Fin d) → Fin (n p) → X p → R) (H : TTDecomposition d n r R)
     (x : (p : Fin d) → X p) (k : Fin d) :
     fttFastGrad Φ Φ' H x k =
-      fttPrefixVec Φ H k.1 k.2.le x ⬝ᵥ
+      fttPrefixVec Φ H k.val k.isLt.le x ⬝ᵥ
         Matrix.mulVec (fttDerivCoreSlice Φ' H k (x k))
-          (fttSuffixVec Φ H (k.1 + 1) k.2 x) := by rfl
+          (fttSuffixVec Φ H (k.val + 1) k.isLt x) := by rfl
 
 end SweepVectors
 
@@ -199,13 +205,14 @@ theorem hasDerivAt_fttEval_update_fttFastGrad {d : ℕ} {n : Fin d → ℕ} {r :
     (hΦ : ∀ s : Fin (n k), HasDerivAt (Φ k s) (Φ' k s (x k)) (x k)) :
     HasDerivAt (fun t ↦ fttEval Φ H (Function.update x k t)) (fttFastGrad Φ Φ' H x k) (x k) := by
   have hd := hasDerivAt_fttEval_update Φ H k x hΦ
-  have hmul : fttPrefixMat Φ H k.1 k.2.le x * (∑ s : Fin (n k), Φ' k s (x k) • H.slice k s) *
-      fttSuffixMat Φ H (k.1 + 1) k.2 x =
-      fttPrefixMat Φ H k.1 k.2.le x *
-        (fttDerivCoreSlice Φ' H k (x k) * fttSuffixMat Φ H (k.1 + 1) k.2 x) := by
+  have hmul : fttPrefixMat Φ H k.val k.isLt.le x * (∑ s : Fin (n k), Φ' k s (x k) • H.slice k s) *
+      fttSuffixMat Φ H (k.val + 1) k.isLt x =
+      fttPrefixMat Φ H k.val k.isLt.le x *
+        (fttDerivCoreSlice Φ' H k (x k) * fttSuffixMat Φ H (k.val + 1) k.isLt x) := by
     rw [Matrix.mul_assoc, fttDerivCoreSlice_def]
-  have heq : ((fttPrefixMat Φ H k.1 k.2.le x * (∑ s : Fin (n k), Φ' k s (x k) • H.slice k s) *
-      fttSuffixMat Φ H (k.1 + 1) k.2 x)
+  have heq : ((fttPrefixMat Φ H k.val k.isLt.le x *
+      (∑ s : Fin (n k), Φ' k s (x k) • H.slice k s) *
+      fttSuffixMat Φ H (k.val + 1) k.isLt x)
         ⟨0, NeZero.pos (r 0)⟩ ⟨0, NeZero.pos (r (Fin.last d))⟩) = fttFastGrad Φ Φ' H x k := by
     rw [hmul, Matrix.mul_apply, fttFastGrad_apply, dotProduct]
     refine Finset.sum_congr rfl fun α _ ↦ congr_arg₂ (· * ·) rfl ?_

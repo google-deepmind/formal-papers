@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -164,7 +164,7 @@ theorem measurePreserving_div_two_pi_mellinVerticalMeasure :
   exact (measurable_const_smul _).aemeasurable
 
 private lemma measurableEmbedding_exp_neg : MeasurableEmbedding (fun u : ℝ ↦ Real.exp (-u)) :=
-  (MeasurableEmbedding.subtype_coe measurableSet_Ioi).comp
+  (MeasurableEmbedding.subtypeVal measurableSet_Ioi).comp
     (Real.expOrderIso.toHomeomorph.measurableEmbedding.comp (Homeomorph.neg ℝ).measurableEmbedding)
 
 private lemma measurePreserving_exp_neg_mellinMeasure_zero :
@@ -228,7 +228,8 @@ theorem memLp_two_mellinVerticalMeasure_iff {g : ℝ → F} :
     (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 (inv_pos.2 Real.two_pi_pos)) ENNReal.ofReal_ne_top).ne'
   have hctop : ENNReal.ofReal (2 * Real.pi)⁻¹ ^ (1 / 2 : ℝ) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top
-  rw [memLp_iff, memLp_iff, eLpNorm_two_mellinVerticalMeasure, ENNReal.mul_lt_top_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_two_mellinVerticalMeasure, ENNReal.mul_lt_top_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ Or.inl ⟨hctop.lt_top, h⟩⟩
   rcases h with ⟨_, hb⟩ | ha | hb
   · exact hb
@@ -289,7 +290,8 @@ theorem eLpNorm_two_mellinMeasure_eq_rpow_smul (σ : ℝ) (f : ℝ → F) :
 theorem memLp_two_mellinMeasure_iff_rpow_smul {σ : ℝ} {f : ℝ → F} :
     MemLp f 2 (mellinMeasure σ) ↔
       MemLp (fun t : ℝ ↦ t ^ (σ - 1 / 2) • f t) 2 (volume.restrict (Set.Ioi 0)) := by
-  rw [memLp_iff, memLp_iff, eLpNorm_two_mellinMeasure_eq_rpow_smul]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_two_mellinMeasure_eq_rpow_smul]
 
 /-- The `L²(mellinMeasure σ)` seminorm of `f` equals the `L²(ℝ, volume)` seminorm of its
 logarithmic pullback `mellinLogPullback σ f` . -/
@@ -313,7 +315,8 @@ theorem eLpNorm_two_mellinMeasure_eq_mellinLogPullback (σ : ℝ) (f : ℝ → F
 with respect to Lebesgue measure on `ℝ` . -/
 theorem memLp_two_mellinMeasure_iff_mellinLogPullback {σ : ℝ} {f : ℝ → F} :
     MemLp f 2 (mellinMeasure σ) ↔ MemLp (mellinLogPullback σ f) 2 volume := by
-  rw [memLp_iff, memLp_iff, eLpNorm_two_mellinMeasure_eq_mellinLogPullback]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_two_mellinMeasure_eq_mellinLogPullback]
 
 /-- Pointwise rewrite of the power-weighted squared-norm integral on `(0, ∞)` into the unweighted
 squared-norm integral of `t ↦ t ^ (σ - 1 / 2) • f t` . -/
@@ -333,7 +336,7 @@ theorem integral_norm_sq_mellinLogPullback (σ : ℝ) (f : ℝ → F) :
   rw [← integral_comp_exp (fun t : ℝ ↦ t ^ (2 * σ - 1) * ‖f t‖ ^ 2), ← integral_neg_eq_self]
   refine integral_congr_ae (.of_forall fun u ↦ ?_); dsimp only
   rw [norm_mellinLogPullback, mul_pow, smul_eq_mul, Real.rpow_def_of_pos (Real.exp_pos (-u)),
-    Real.log_exp, ← mul_assoc, ← Real.exp_add, ← Real.exp_nat_mul]
+    Real.log_exp, ← mul_assoc, ← Real.exp_add, ← Real.exp_natCast_mul]
   congr 2; push_cast; ring
 end WeightedL2NormedSpace
 
@@ -716,11 +719,11 @@ theorem eq_mellinPlancherel_of_ae_eq_mellin {σ : ℝ}
   have hf₁ : MellinConvergent f σ :=
     mellinConvergent_ofReal_iff_integrable_mellinLogPullback.2 (hpull ▸ φ.integrable (μ := volume))
   have hf₂ : MemLp f 2 (mellinMeasure σ) :=
-    memLp_two_mellinMeasure_iff_mellinLogPullback.2 (hpull ▸ φ.memLp 2 (μ := volume))
+    memLp_two_mellinMeasure_iff_mellinLogPullback.2 (hpull ▸ φ.memLp 2 (by norm_num) volume)
   have hPsym : P.symm (SchwartzMap.toLpCLM ℂ (E := ℝ) F 2 volume φ) = hf₂.toLp f := by
     apply P.injective
     rw [LinearIsometryEquiv.apply_symm_apply, SchwartzMap.toLpCLM_apply]
-    exact Lp.ext <| (MemLp.coeFn_toLp _).trans
+    exact Lp.ext <| (φ.coeFn_toLp (by norm_num) volume).trans
       ((coeFn_mellinLogPullbackL2ₗᵢ σ (hf₂.toLp f)).trans
         ((ae_mellinLogPullback_congr hf₂.coeFn_toLp).trans (EventuallyEq.of_eq hpull))).symm
   dsimp only [Function.comp_apply]; rw [hPsym]
@@ -926,7 +929,7 @@ theorem not_memLp_two_mellinMeasure_const_one :
   intro h
   have hres : MemLp (fun _ : ℝ ↦ (1 : ℂ)) 2 ((mellinMeasure 1).restrict (Set.Ici 1)) :=
     h.restrict (Set.Ici 1)
-  rw [memLp_const_iff (by norm_num) ENNReal.ofNat_ne_top] at hres
+  rw [memLp_const_iff ENNReal.ofNat_ne_top] at hres
   have hfin : mellinMeasure 1 (Set.Ici 1) < ∞ := by
     rcases hres with h0 | hlt
     · exact absurd h0 one_ne_zero

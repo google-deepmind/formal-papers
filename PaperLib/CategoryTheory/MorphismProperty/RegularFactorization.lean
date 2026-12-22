@@ -69,6 +69,11 @@ categories, categories with subobject classifiers, and thin categories.
   thin-category factorizations and concrete `[Nontrivial]` walking-arrow (`Fin 2`) witnesses
   separating `strongEpimorphisms` from `epimorphisms` and `strongMonomorphisms` from
   `monomorphisms` while refuting `(epimorphisms (Fin 2), monomorphisms (Fin 2))` orthogonality.
+
+## References
+
+* Wieslaw Kubiś, *Universal monoid actions: the power of freedom*, arXiv:2307.15937 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

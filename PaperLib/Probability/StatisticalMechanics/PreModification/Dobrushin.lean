@@ -23,6 +23,11 @@ below `1`.
 * `ProbabilityTheory.satisfiesDobrushin_inducedSiteKernel_preModKernel`,
   `ProbabilityTheory.isTVQuasilocal_inducedSiteKernel_preModKernel`,
   `ProbabilityTheory.eq_of_isVolDLRCompatible_preModKernel_of_preModDobrushinBound`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,12 +334,12 @@ private lemma inducedSiteKernel_preModKernel_eq_withDensity {H : Hypergraph V}
       ext x; simp only [mem_preimage, mem_univ_pi, φ]
       refine ⟨fun hx ↦ hx _, fun hx k ↦ ?_⟩
       have hk : k = ⟨i, Finset.mem_singleton_self i⟩ :=
-        Subtype.ext (Finset.mem_singleton.mp k.2)
+        Subtype.ext (Finset.mem_singleton.mp k.property)
       rw [hk]; exact hx
     rw [Measure.map_apply hφ_m (MeasurableSet.univ_pi hs), hpre]
     exact (Fintype.prod_eq_single (f := fun k : ↥({i} : Finset V) ↦ χ (s k))
       ⟨i, Finset.mem_singleton_self i⟩ fun k hk ↦
-      (hk (Subtype.ext (Finset.mem_singleton.mp k.2))).elim).symm
+      (hk (Subtype.ext (Finset.mem_singleton.mp k.property))).elim).symm
   have hpatch : ∀ x : S, patchFinset {i} (φ x) η = updateCoord η i x := fun x ↦ by
     ext k; by_cases hk : k = i
     · subst hk; simp [φ]
@@ -531,17 +536,17 @@ theorem tsum_dobrushinEntry_inducedSiteKernel_preModKernel_le {H : Hypergraph V}
           Finset.sum_le_sum fun j hj ↦
             dobrushinEntry_inducedSiteKernel_preModKernel_le hH hw χ (Finset.mem_erase.mp hj).1.symm
     _ = (1 / 2 : ℝ) * ∑ j ∈ S_i, ∑ e ∈ H.incEdgesSubFinset hH i,
-          if j ∈ e.1 then preModLogOsc (m e) (M e) else 0 := by
+          if j ∈ e.val then preModLogOsc (m e) (M e) else 0 := by
           rw [← Finset.mul_sum]; congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [← Finset.sum_filter]
           refine Finset.sum_congr ?_ fun _ _ ↦ rfl
           ext e; simp [H.mem_sharedEdgesFinset_iff, H.mem_incEdgesSubFinset_iff]
     _ = (1 / 2 : ℝ) * ∑ e ∈ H.incEdgesSubFinset hH i,
-          ∑ j ∈ S_i, if j ∈ e.1 then preModLogOsc (m e) (M e) else 0 := by rw [Finset.sum_comm]
+          ∑ j ∈ S_i, if j ∈ e.val then preModLogOsc (m e) (M e) else 0 := by rw [Finset.sum_comm]
     _ = preModDobrushinBound H hH hfin m M i := by
           rw [preModDobrushinBound_def]; congr 1; refine Finset.sum_congr rfl fun e he ↦ ?_
           rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-          have hfilt : S_i.filter (fun j ↦ j ∈ e.1) = (H.edgeVertexFinset hfin e).erase i := by
+          have hfilt : S_i.filter (fun j ↦ j ∈ e.val) = (H.edgeVertexFinset hfin e).erase i := by
             ext j; simp only [Finset.mem_filter, S_i, Finset.mem_erase, Finset.mem_biUnion,
               H.mem_edgeVertexFinset_iff]
             exact ⟨fun ⟨⟨hji, _⟩, hje⟩ ↦ ⟨hji, hje⟩, fun ⟨hji, hje⟩ ↦ ⟨⟨hji, e, he, hje⟩, hje⟩⟩

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 

@@ -41,6 +41,12 @@ scalar complex modal discrete Ornstein–Uhlenbeck covariances.
 * `Matrix.generalLyapunovMap_finTwo_nonsymm_witness`,
   `Matrix.discreteOUCov_finTwo_contraction_witness`, `Matrix.not_exists_stein_eq_finTwo_one`,
   `ProbabilityTheory.scalarDiscreteOUVar_unstable_witness`: concrete `Fin 2` and boundary witnesses.
+
+## References
+
+* Alejandro L. Garcia, John B. Bell, Andrew Nonaka, Ishan Srivastava, Daniel Ladiges, et al.,
+  *An Introduction to Computational Fluctuating Hydrodynamics*, arXiv:2406.12157 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,10 +65,10 @@ variable {R m : Type*} [CommSemiring R] [Fintype m]
 /-- The general (possibly non-symmetric) continuous-time matrix Lyapunov operator
 `S ↦ L * S + S * Lᵀ` on `Matrix m m R` over any commutative semiring `R`. -/
 def generalLyapunovMap (L : Matrix m m R) : Matrix m m R →ₗ[R] Matrix m m R :=
-  mulLeftLinearMap R m L + mulRightLinearMap R m Lᵀ
+  mulLeftLinearMap m R L + mulRightLinearMap m R Lᵀ
 
 theorem generalLyapunovMap_def (L : Matrix m m R) :
-    generalLyapunovMap L = mulLeftLinearMap R m L + mulRightLinearMap R m Lᵀ := by rfl
+    generalLyapunovMap L = mulLeftLinearMap m R L + mulRightLinearMap m R Lᵀ := by rfl
 
 @[simp, grind =]
 theorem generalLyapunovMap_apply (L S : Matrix m m R) :
@@ -250,7 +256,7 @@ theorem norm_exp_neg_smul_le_of_coercive {L : Matrix m m ℝ} {γ : ℝ}
     rw [EuclideanSpace.norm_sq_eq, dotProduct]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [Real.norm_eq_abs, sq_abs, sq]
   refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.exp_nonneg _) (norm_nonneg _))).mp ?_
-  rw [hnorm_eq, ofLp_toEuclideanCLM, mul_pow, hnorm_eq, ← Real.exp_nat_mul,
+  rw [hnorm_eq, ofLp_toEuclideanCLM, mul_pow, hnorm_eq, ← Real.exp_natCast_mul,
     show (2 : ℕ) * (-γ * t) = -2 * γ * t by push_cast; ring]
   exact dotProduct_exp_neg_smul_mulVec_le hL ht x.ofLp
 
@@ -845,9 +851,9 @@ theorem scalarDiscreteOUVar_exp_sampling_eq_ouCovarianceOp {γ : ℝ} (hγ : 0 <
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
   have hg_lt : ‖g‖ < 1 := by rw [hgnorm, Real.exp_lt_one_iff]; nlinarith
   have hsq : ‖g‖ ^ 2 = Real.exp (-2 * γ * (Δt : ℝ)) := by
-    rw [hgnorm, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [hgnorm, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hpow : ‖g‖ ^ (2 * n) = Real.exp (-2 * γ * ((n • Δt : ℝ≥0) : ℝ)) := by
-    rw [hgnorm, ← Real.exp_nat_mul, NNReal.coe_nsmul, nsmul_eq_mul]; congr 1; push_cast; ring
+    rw [hgnorm, ← Real.exp_natCast_mul, NNReal.coe_nsmul, nsmul_eq_mul]; congr 1; push_cast; ring
   have hσsq : σsq = σ ^ 2 / (2 * γ) * (1 - Real.exp (-2 * γ * (Δt : ℝ))) := by
     dsimp [σsq, T, R]; rw [ouCovarianceOp_expShift_id_real hγ σ Δt]; simp
   have hden_ne : 1 - Real.exp (-2 * γ * (Δt : ℝ)) ≠ 0 :=

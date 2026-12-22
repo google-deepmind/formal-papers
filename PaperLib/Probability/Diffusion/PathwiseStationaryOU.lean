@@ -65,6 +65,11 @@ differentiable Langevin identity and pullback energy integrals under standard Le
   `PaperLib.ProbabilityTheory.tendsto_exp_pullback_mul_tempered_sq`,
   `PaperLib.ProbabilityTheory.ouPullbackIntegral_zero`,
   `PaperLib.ProbabilityTheory.ouPullbackIntegral_negRampPath_gt`.
+
+## References
+
+* Anhui Gu, Yangrong Li, Jia Li, *A random attractor for stochastic porous media equations on
+  infinite lattices*, arXiv:1409.5938 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -204,12 +209,12 @@ theorem integral_ouVar_temperedWienerShift (ω : TemperedWienerPath) (a b : ℝ)
 `(s ↦ ouVar (temperedWienerShift s.1 ω)) ∈ C(Set.Icc a b, ℝ)` is Borel measurable. -/
 theorem measurable_ouVar_traj_Icc (a b : ℝ) :
     Measurable (fun ω : TemperedWienerPath ↦
-      (⟨fun s : Set.Icc a b ↦ ouVar (temperedWienerShift s.1 ω),
-        (continuous_ouVar_temperedWienerShift ω).comp continuous_subtype_val⟩ :
+      (⟨fun s : Set.Icc a b ↦ ouVar (temperedWienerShift s.val ω),
+        (continuous_ouVar_temperedWienerShift ω).comp continuous_subtypeVal⟩ :
         C(Set.Icc a b, ℝ))) := by
   rw [ContinuousMap.measurable_iff_eval]
   intro s
-  exact measurable_ouVar.comp (measurable_temperedWienerShift s.1)
+  exact measurable_ouVar.comp (measurable_temperedWienerShift s.val)
 
 /-- Deterministic temperedness of `ω' ↦ |ouVar ω'|` at every `ω : TemperedWienerPath` under
 `temperedWienerShift`. -/
@@ -514,7 +519,7 @@ theorem tendsto_exp_pullback_mul_tempered_sq {lam : ℝ} (hlam : 0 < lam) (α : 
         Real.exp (-(lam / 2) * t +
             2 * α * ∫ s in (-t)..(0 : ℝ), ouVar (temperedWienerShift s ω)) *
           (Real.exp (-(lam / 4) * t) * |r (temperedWienerShift (-t) ω)|) ^ 2 := by
-    rw [mul_pow, sq_abs, ← Real.exp_nat_mul, Nat.cast_ofNat, ← mul_assoc, ← Real.exp_add]
+    rw [mul_pow, sq_abs, ← Real.exp_natCast_mul, Nat.cast_ofNat, ← mul_assoc, ← Real.exp_add]
     congr 2
     ring
   rw [hexp_split]

@@ -28,6 +28,11 @@ property and uniqueness up to isomorphism.
 - `Group.not_isDivisible_multiplicative_int`, `Group.malcevCompletionMultiplicativeIntEquiv`,
   `Group.malcevCompletion_multiplicative_int_witness`,
   `Group.malcevCompletion_heisenberg_int_witness`
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots II. Closures*, arXiv:2306.06114 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,24 +53,24 @@ private abbrev FGSub (G : Type u) [Group G] := {H : Subgroup G // Group.FG H}
 
 private noncomputable def fgBasisLen {G : Type u} [Group G] [IsLocallyNilpotent G]
     [IsMulTorsionFree G] (H : FGSub G) : ℕ :=
-  have : Group.FG H.1 := H.2
-  have : Group.IsNilpotent H.1 := Group.IsLocallyNilpotent.isNilpotent_of_fg
-  have : IsMulTorsionFree H.1 := H.1.subtype_injective.isMulTorsionFree H.1.subtype
-  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.1).choose
+  have : Group.FG H.val := H.property
+  have : Group.IsNilpotent H.val := Group.IsLocallyNilpotent.isNilpotent_of_fg
+  have : IsMulTorsionFree H.val := H.val.subtype_injective.isMulTorsionFree H.val.subtype
+  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.val).choose
 
 private noncomputable def fgBasis {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] (H : FGSub G) : Fin (fgBasisLen H) → H.1 :=
-  have : Group.FG H.1 := H.2
-  have : Group.IsNilpotent H.1 := Group.IsLocallyNilpotent.isNilpotent_of_fg
-  have : IsMulTorsionFree H.1 := H.1.subtype_injective.isMulTorsionFree H.1.subtype
-  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.1).choose_spec.choose
+    [IsMulTorsionFree G] (H : FGSub G) : Fin (fgBasisLen H) → H.val :=
+  have : Group.FG H.val := H.property
+  have : Group.IsNilpotent H.val := Group.IsLocallyNilpotent.isNilpotent_of_fg
+  have : IsMulTorsionFree H.val := H.val.subtype_injective.isMulTorsionFree H.val.subtype
+  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.val).choose_spec.choose
 
 private lemma fgIsMalcevBasis {G : Type u} [Group G] [IsLocallyNilpotent G]
     [IsMulTorsionFree G] (H : FGSub G) : IsMalcevBasis (fgBasis H) :=
-  have : Group.FG H.1 := H.2
-  have : Group.IsNilpotent H.1 := Group.IsLocallyNilpotent.isNilpotent_of_fg
-  have : IsMulTorsionFree H.1 := H.1.subtype_injective.isMulTorsionFree H.1.subtype
-  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.1).choose_spec.choose_spec
+  have : Group.FG H.val := H.property
+  have : Group.IsNilpotent H.val := Group.IsLocallyNilpotent.isNilpotent_of_fg
+  have : IsMulTorsionFree H.val := H.val.subtype_injective.isMulTorsionFree H.val.subtype
+  (Group.exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree H.val).choose_spec.choose_spec
 
 private abbrev Piece {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree G]
     (H : FGSub G) : Type := MalcevRat (fgIsMalcevBasis H)
@@ -74,47 +79,47 @@ private noncomputable def botFG (G : Type u) [Group G] : FGSub G :=
   ⟨⊥, (Group.fg_iff_subgroup_fg (⊥ : Subgroup G)).mpr inferInstance⟩
 
 private noncomputable def supFG {G : Type u} [Group G] (H₁ H₂ : FGSub G) : FGSub G :=
-  ⟨H₁.1 ⊔ H₂.1, (Group.fg_iff_subgroup_fg _).mpr
-    (Subgroup.FG.sup ((Group.fg_iff_subgroup_fg H₁.1).mp H₁.2)
-      ((Group.fg_iff_subgroup_fg H₂.1).mp H₂.2))⟩
+  ⟨H₁.val ⊔ H₂.val, (Group.fg_iff_subgroup_fg _).mpr
+    (Subgroup.FG.sup ((Group.fg_iff_subgroup_fg H₁.val).mp H₁.property)
+      ((Group.fg_iff_subgroup_fg H₂.val).mp H₂.property))⟩
 
 private lemma le_supFG_left {G : Type u} [Group G] (H₁ H₂ : FGSub G) :
-    H₁.1 ≤ (supFG H₁ H₂).1 := le_sup_left
+    H₁.val ≤ (supFG H₁ H₂).val := le_sup_left
 
 private lemma le_supFG_right {G : Type u} [Group G] (H₁ H₂ : FGSub G) :
-    H₂.1 ≤ (supFG H₁ H₂).1 := le_sup_right
+    H₂.val ≤ (supFG H₁ H₂).val := le_sup_right
 
 private noncomputable def singletonFG {G : Type u} [Group G] (g : G) : FGSub G :=
   ⟨Subgroup.closure {g}, (Group.fg_iff_subgroup_fg _).mpr
     ((Subgroup.fg_iff _).mpr ⟨{g}, rfl, Set.finite_singleton g⟩)⟩
 
 private noncomputable def transMap {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] {H₁ H₂ : FGSub G} (h : H₁.1 ≤ H₂.1) : Piece H₁ →* Piece H₂ :=
+    [IsMulTorsionFree G] {H₁ H₂ : FGSub G} (h : H₁.val ≤ H₂.val) : Piece H₁ →* Piece H₂ :=
   MalcevRat.liftHom (fgIsMalcevBasis H₁) (fgIsMalcevBasis H₂) (Subgroup.inclusion h)
 
 private lemma transMap_refl {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] (H : FGSub G) : transMap (le_refl H.1) = MonoidHom.id (Piece H) := by
-  change MalcevRat.liftHom _ _ (MonoidHom.id H.1) = _; exact MalcevRat.liftHom_id _
+    [IsMulTorsionFree G] (H : FGSub G) : transMap (le_refl H.val) = MonoidHom.id (Piece H) := by
+  change MalcevRat.liftHom _ _ (MonoidHom.id H.val) = _; exact MalcevRat.liftHom_id _
 
 private lemma transMap_comp {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] {H₁ H₂ H₃ : FGSub G} (h₁₂ : H₁.1 ≤ H₂.1) (h₂₃ : H₂.1 ≤ H₃.1) :
+    [IsMulTorsionFree G] {H₁ H₂ H₃ : FGSub G} (h₁₂ : H₁.val ≤ H₂.val) (h₂₃ : H₂.val ≤ H₃.val) :
     (transMap h₂₃).comp (transMap h₁₂) = transMap (h₁₂.trans h₂₃) := by
   change (MalcevRat.liftHom _ _ _).comp (MalcevRat.liftHom _ _ _) = _
   rw [MalcevRat.liftHom_comp]; rfl
 
 private lemma transMap_comp_apply {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] {H₁ H₂ H₃ : FGSub G} (h₁₂ : H₁.1 ≤ H₂.1) (h₂₃ : H₂.1 ≤ H₃.1)
+    [IsMulTorsionFree G] {H₁ H₂ H₃ : FGSub G} (h₁₂ : H₁.val ≤ H₂.val) (h₂₃ : H₂.val ≤ H₃.val)
     (x : Piece H₁) : transMap h₂₃ (transMap h₁₂ x) = transMap (h₁₂.trans h₂₃) x :=
   congrArg (fun φ : Piece H₁ →* Piece H₃ ↦ φ x) (transMap_comp h₁₂ h₂₃)
 
 private lemma transMap_injective {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] {H₁ H₂ : FGSub G} (h : H₁.1 ≤ H₂.1) :
+    [IsMulTorsionFree G] {H₁ H₂ : FGSub G} (h : H₁.val ≤ H₂.val) :
     Function.Injective (transMap h) :=
   MalcevRat.liftHom_injective _ _ (Subgroup.inclusion_injective h)
 
 private def malcevRel {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree G]
     (p₁ p₂ : Σ H : FGSub G, Piece H) : Prop :=
-  ∃ (H₃ : FGSub G) (h₁ : p₁.1.1 ≤ H₃.1) (h₂ : p₂.1.1 ≤ H₃.1),
+  ∃ (H₃ : FGSub G) (h₁ : p₁.1.val ≤ H₃.val) (h₂ : p₂.1.val ≤ H₃.val),
     transMap h₁ p₁.2 = transMap h₂ p₂.2
 
 private lemma malcevRel_equivalence (G : Type u) [Group G] [IsLocallyNilpotent G]
@@ -124,8 +129,8 @@ private lemma malcevRel_equivalence (G : Type u) [Group G] [IsLocallyNilpotent G
   trans := by
     rintro ⟨H₁, x₁⟩ ⟨H₂, x₂⟩ ⟨H₃, x₃⟩ ⟨A, h₁A, h₂A, hA⟩ ⟨B, h₂B, h₃B, hB⟩
     let C := supFG A B
-    have hAC : A.1 ≤ C.1 := le_supFG_left A B
-    have hBC : B.1 ≤ C.1 := le_supFG_right A B
+    have hAC : A.val ≤ C.val := le_supFG_left A B
+    have hBC : B.val ≤ C.val := le_supFG_right A B
     refine ⟨C, h₁A.trans hAC, h₃B.trans hBC, ?_⟩
     rw [← transMap_comp_apply h₁A hAC x₁, ← transMap_comp_apply h₃B hBC x₃, hA,
       transMap_comp_apply h₂A hAC x₂, ← transMap_comp_apply h₂B hBC x₂, hB]
@@ -145,7 +150,7 @@ private def mkMC {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree
     (H : FGSub G) (x : Piece H) : MalcevCompletion G := Quotient.mk (malcevSetoid G) ⟨H, x⟩
 
 private lemma mkMC_transMap {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree G]
-    {H₁ H₂ : FGSub G} (h : H₁.1 ≤ H₂.1) (x : Piece H₁) :
+    {H₁ H₂ : FGSub G} (h : H₁.val ≤ H₂.val) (x : Piece H₁) :
     mkMC H₂ (transMap h x) = mkMC H₁ x :=
   Quotient.sound ⟨H₂, le_refl _, h, by rw [transMap_refl]; rfl⟩
 
@@ -183,10 +188,10 @@ private noncomputable def mulMC {G : Type u} [Group G] [IsLocallyNilpotent G] [I
       rintro ⟨H₁, x₁⟩ ⟨H₂, x₂⟩ ⟨H₁', x₁'⟩ ⟨H₂', x₂'⟩ ⟨A, h₁A, h₁'A, hA⟩ ⟨B, h₂B, h₂'B, hB⟩
       apply Quotient.sound
       let C := supFG A B
-      have hAC : A.1 ≤ C.1 := le_supFG_left A B
-      have hBC : B.1 ≤ C.1 := le_supFG_right A B
-      have hL : (supFG H₁ H₂).1 ≤ C.1 := sup_le (h₁A.trans hAC) (h₂B.trans hBC)
-      have hR : (supFG H₁' H₂').1 ≤ C.1 := sup_le (h₁'A.trans hAC) (h₂'B.trans hBC)
+      have hAC : A.val ≤ C.val := le_supFG_left A B
+      have hBC : B.val ≤ C.val := le_supFG_right A B
+      have hL : (supFG H₁ H₂).val ≤ C.val := sup_le (h₁A.trans hAC) (h₂B.trans hBC)
+      have hR : (supFG H₁' H₂').val ≤ C.val := sup_le (h₁'A.trans hAC) (h₂'B.trans hBC)
       refine ⟨C, hL, hR, ?_⟩
       change transMap hL (transMap (le_supFG_left H₁ H₂) x₁ *
           transMap (le_supFG_right H₁ H₂) x₂) =
@@ -213,7 +218,7 @@ private lemma mkMC_mul_aux {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulT
     (H : FGSub G) (x y : Piece H) : mulMC (mkMC H x) (mkMC H y) = mkMC H (x * y) := by
   change mkMC (supFG H H)
     (transMap (le_supFG_left H H) x * transMap (le_supFG_right H H) y) = mkMC H (x * y)
-  have hle : H.1 ≤ (supFG H H).1 := le_supFG_left H H
+  have hle : H.val ≤ (supFG H H).val := le_supFG_left H H
   rw [← map_mul (transMap hle) x y]; exact mkMC_transMap hle (x * y)
 
 private lemma mkMC_inv_aux {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree G]
@@ -265,7 +270,7 @@ private lemma emb_injective {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMul
     (H : FGSub G) : Function.Injective (emb H) := fun _ _ ↦ mkMC_eq_iff.mp
 
 private lemma emb_transMap {G : Type u} [Group G] [IsLocallyNilpotent G] [IsMulTorsionFree G]
-    {H₁ H₂ : FGSub G} (h : H₁.1 ≤ H₂.1) (x : Piece H₁) : emb H₂ (transMap h x) = emb H₁ x :=
+    {H₁ H₂ : FGSub G} (h : H₁.val ≤ H₂.val) (x : Piece H₁) : emb H₂ (transMap h x) = emb H₁ x :=
   mkMC_transMap h x
 
 /-- `MalcevCompletion G` is locally nilpotent (`Group.IsLocallyNilpotent`). -/
@@ -324,10 +329,10 @@ noncomputable def toMalcevCompletion (G : Type u) [Group G] [IsLocallyNilpotent 
     let H₂ := singletonFG g₂
     let H₁₂ := singletonFG (g₁ * g₂)
     let H := supFG (supFG H₁ H₂) H₁₂
-    have h1 : H₁.1 ≤ H.1 := (le_supFG_left H₁ H₂).trans (le_supFG_left (supFG H₁ H₂) H₁₂)
-    have h2 : H₂.1 ≤ H.1 := (le_supFG_right H₁ H₂).trans (le_supFG_left (supFG H₁ H₂) H₁₂)
-    have h12 : H₁₂.1 ≤ H.1 := le_supFG_right (supFG H₁ H₂) H₁₂
-    have heq : ∀ {x : G} {Hx : FGSub G} (hx : x ∈ Hx.1) (hxH : Hx.1 ≤ H.1),
+    have h1 : H₁.val ≤ H.val := (le_supFG_left H₁ H₂).trans (le_supFG_left (supFG H₁ H₂) H₁₂)
+    have h2 : H₂.val ≤ H.val := (le_supFG_right H₁ H₂).trans (le_supFG_left (supFG H₁ H₂) H₁₂)
+    have h12 : H₁₂.val ≤ H.val := le_supFG_right (supFG H₁ H₂) H₁₂
+    have heq : ∀ {x : G} {Hx : FGSub G} (hx : x ∈ Hx.val) (hxH : Hx.val ≤ H.val),
         emb Hx (MalcevRat.incl (fgIsMalcevBasis Hx) ⟨x, hx⟩) =
           emb H (MalcevRat.incl (fgIsMalcevBasis H) ⟨x, hxH hx⟩) := fun hx hxH ↦ by
       rw [← emb_transMap hxH]; congr 1
@@ -339,9 +344,9 @@ noncomputable def toMalcevCompletion (G : Type u) [Group G] [IsLocallyNilpotent 
     rfl
 
 private lemma toMalcevCompletion_eq_emb {G : Type u} [Group G] [IsLocallyNilpotent G]
-    [IsMulTorsionFree G] {H : FGSub G} {g : G} (hg : g ∈ H.1) :
+    [IsMulTorsionFree G] {H : FGSub G} {g : G} (hg : g ∈ H.val) :
     toMalcevCompletion G g = emb H (MalcevRat.incl (fgIsMalcevBasis H) ⟨g, hg⟩) := by
-  have hle : (singletonFG g).1 ≤ H.1 :=
+  have hle : (singletonFG g).val ≤ H.val :=
     (Subgroup.closure_le _).mpr (Set.singleton_subset_iff.mpr hg)
   change emb (singletonFG g) _ = _; rw [← emb_transMap hle]; congr 1
   change MalcevRat.liftHom _ _ (Subgroup.inclusion hle) (MalcevRat.incl _ _) = _
@@ -353,9 +358,9 @@ theorem toMalcevCompletion_injective (G : Type u) [Group G] [IsLocallyNilpotent 
     [IsMulTorsionFree G] : Function.Injective (toMalcevCompletion G) := by
   intro g₁ g₂ h
   let H := supFG (singletonFG g₁) (singletonFG g₂)
-  have hg₁ : g₁ ∈ H.1 :=
+  have hg₁ : g₁ ∈ H.val :=
     le_supFG_left (singletonFG g₁) (singletonFG g₂) (Subgroup.subset_closure rfl)
-  have hg₂ : g₂ ∈ H.1 :=
+  have hg₂ : g₂ ∈ H.val :=
     le_supFG_right (singletonFG g₁) (singletonFG g₂) (Subgroup.subset_closure rfl)
   rw [toMalcevCompletion_eq_emb hg₁, toMalcevCompletion_eq_emb hg₂] at h
   exact congrArg Subtype.val (MalcevRat.incl_injective _ (emb_injective H h))
@@ -371,8 +376,8 @@ theorem isolator_range_toMalcevCompletion_eq_top (G : Type u) [Group G] [IsLocal
   obtain ⟨n, hn, y, hy⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp hx_iso
   change emb H x ∈ (toMalcevCompletion G).range.isolator
   rw [Subgroup.mem_isolator_iff_exists_pow_mem]
-  refine ⟨n, hn, y.1, ?_⟩
-  rw [toMalcevCompletion_eq_emb y.2, ← map_pow, hy]
+  refine ⟨n, hn, y.val, ?_⟩
+  rw [toMalcevCompletion_eq_emb y.property, ← map_pow, hy]
 
 end DirectedColimit
 
@@ -487,18 +492,18 @@ theorem MalcevCompletion.hom_ext_of_comp_toMalcevCompletion {G : Type u} {D : Ty
 
 private noncomputable def mapFG {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group G₂]
     (f : G₁ →* G₂) (H : FGSub G₁) : FGSub G₂ :=
-  ⟨H.1.map f,
-    have : Group.FG H.1 := H.2
-    IsMulFG.of_surjective (f.subgroupMap H.1) fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  ⟨H.val.map f,
+    have : Group.FG H.val := H.property
+    IsMulFG.of_surjective (f.subgroupMap H.val) fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩⟩
 
 private noncomputable def subgroupMapHom {G₁ : Type u} {G₂ : Type v} [Group G₁] [Group G₂]
-    (f : G₁ →* G₂) (H : FGSub G₁) : H.1 →* (mapFG f H).1 :=
-  (f.subgroupMap H.1).comp (MulEquiv.subgroupCongr rfl).toMonoidHom
+    (f : G₁ →* G₂) (H : FGSub G₁) : H.val →* (mapFG f H).val :=
+  (f.subgroupMap H.val).comp (MulEquiv.subgroupCongr rfl).toMonoidHom
 
 private lemma emb_liftHom_transMap {G₁ : Type u} {G₂ : Type v}
     [Group G₁] [IsLocallyNilpotent G₁] [IsMulTorsionFree G₁]
     [Group G₂] [IsLocallyNilpotent G₂] [IsMulTorsionFree G₂]
-    (f : G₁ →* G₂) {H H' : FGSub G₁} (h : H.1 ≤ H'.1) (u : Piece H) :
+    (f : G₁ →* G₂) {H H' : FGSub G₁} (h : H.val ≤ H'.val) (u : Piece H) :
     emb (mapFG f H') (MalcevRat.liftHom (fgIsMalcevBasis H')
       (fgIsMalcevBasis (mapFG f H')) (subgroupMapHom f H') (transMap h u)) =
     emb (mapFG f H) (MalcevRat.liftHom (fgIsMalcevBasis H)
@@ -508,7 +513,8 @@ private lemma emb_liftHom_transMap {G₁ : Type u} {G₂ : Type v}
         (subgroupMapHom f H')).comp (transMap h))) =
       (emb (mapFG f H)).comp (MalcevRat.liftHom (fgIsMalcevBasis H)
         (fgIsMalcevBasis (mapFG f H)) (subgroupMapHom f H)) := by
-    refine MalcevRat.eq_of_comp_incl_eq (fgIsMalcevBasis H) ?_
+    refine MalcevRat.eq_of_comp_incl_eq (fgIsMalcevBasis H)
+      (fun hn ↦ Group.pow_injective_of_isLocallyNilpotent_of_isMulTorsionFree hn) ?_
     ext ⟨g, hg⟩
     simp only [MonoidHom.comp_apply, transMap, MalcevRat.liftHom_incl]
     exact (toMalcevCompletion_eq_emb (H := mapFG f H') ⟨g, h hg, rfl⟩).symm.trans

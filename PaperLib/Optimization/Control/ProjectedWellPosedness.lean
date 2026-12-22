@@ -84,6 +84,9 @@ closed hyperrectangles (`PaperLib.Optimization.boxSet` and `PaperLib.Optimizatio
   Applications*, Springer, 1996, https://doi.org/10.1007/978-1-4615-2301-7.
 * M. Vidyasagar, *Nonlinear Systems Analysis*, Society for Industrial and Applied Mathematics,
   2002, https://doi.org/10.1137/1.9780898719185.
+* Alexandros Gelastopoulos, *Feedback dynamics in matching networks drive behavioral
+  differentiation despite overlapping objectives*, arXiv:2606.31802 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

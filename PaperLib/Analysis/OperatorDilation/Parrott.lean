@@ -82,6 +82,11 @@ interpolation theory over an arbitrary `RCLike 𝕜`:
   `ContinuousLinearMap.exists_no_parrott_completion_complex_fin_two`,
   `Submodule.exists_not_tendsto_starProjection_sup_span_complex_fin_two`: non-vacuity and
   sharpness witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Scott McCullough, Georgios Tsikalas, *The complete Pick property for pairs of kernels and
+  Shimorin's factorization*, arXiv:2405.16319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,8 @@ theorem opNorm_comp_fstL_add_comp_sndL_le_iff
   rw [← adjoint.norm_map]
   have hadj : (C ∘L WithLp.fstL 2 𝕜 E₁ E₂ + D ∘L WithLp.sndL 2 𝕜 E₁ E₂)† =
       WithLp.inlL 2 𝕜 E₁ E₂ ∘L C† + WithLp.inrL 2 𝕜 E₁ E₂ ∘L D† := by
-    simp only [map_add, adjoint_comp, WithLp.adjoint_fstL, WithLp.adjoint_sndL]
+    simp only [map_add, adjoint_comp, WithLp.adjoint_fstL, WithLp.adjoint_sndL,
+      WithLp.inlL_two_eq_inlL2, WithLp.inrL_two_eq_inrL2]
   rw [hadj, opNorm_inlL_comp_add_inrL_comp_le_iff (C†) (D†) hM]
 
 /-- The operator norm of any block operator `blockOp A B C D` dominates both its first column

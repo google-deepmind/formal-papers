@@ -248,7 +248,7 @@ private lemma log_two_lt_one : Real.log 2 < 1 := by
   have hhalf3 : (3 / 2 : ℝ) ≤ Real.exp (1 / 2 : ℝ) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
   have hsq : (3 / 2 : ℝ) ^ 2 ≤ Real.exp (1 / 2 : ℝ) ^ 2 :=
     pow_le_pow_left₀ (by norm_num) hhalf3 2
-  rw [← Real.exp_nat_mul] at hsq
+  rw [← Real.exp_natCast_mul] at hsq
   have h2e : (2 : ℝ) < Real.exp 1 := by norm_num at hsq; linarith
   rw [← Real.log_exp 1]
   exact Real.log_lt_log zero_lt_two h2e
@@ -699,7 +699,7 @@ theorem satisfiesMatveevBound_of_ne_zero
     SatisfiesMatveevBound t (Module.finrank ℚ E) (fun i ↦ (γ i : ℝ)) b B A := by
   let S : Finset (Fin t) := Finset.univ.filter fun i : Fin t ↦ b i ≠ 0
   have hS_nonempty : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hS_empty
     refine hΛ ?_
     rw [mulLinearFormSubOne_def, sub_eq_zero]

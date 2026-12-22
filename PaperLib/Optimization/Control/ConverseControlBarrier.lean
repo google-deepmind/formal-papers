@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 
 /-!
 # Converse Control Barrier Functions and Safety Filters
@@ -41,6 +42,11 @@ existence on general closed safe sets in finite-dimensional Euclidean spaces.
   projection minimizers, and closed-loop safety.
 * `Dynamics.converse_compact_controller`, `Dynamics.converse_compact`,
   `Dynamics.converse_general`: converse safety theorems for compact and general closed safe sets.
+
+## References
+
+* Anil Alan, Bart De Schutter, *Uniform Feasibility For Smoothed Backup Control Barrier
+  Functions*, arXiv:2511.13499 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,45 +129,23 @@ theorem continuousOn_lieDeriv {h : E → ℝ} {F : E → E} {S : Set E}
 `{x | 0 < h x}`. -/
 theorem interior_safeSet_eq {h : E → ℝ} (hh : ContDiff ℝ 1 h) (hreg : IsRegularValue h 0) :
     interior (safeSet h) = {x | 0 < h x} := by
-  ext x
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · have hxS : x ∈ safeSet h := interior_subset hx
-    have h0le : 0 ≤ h x := (mem_safeSet_iff h x).mp hxS
-    rcases h0le.eq_or_lt with h0 | hpos
-    · exfalso
-      have hgrad_ne : gradient h x ≠ 0 := hreg.ne_zero h0.symm
-      let g : ℝ → ℝ := fun t ↦ h (x + t • gradient h x)
-      have hline : HasDerivAt (fun t : ℝ ↦ x + t • gradient h x) (gradient h x) (0 : ℝ) := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (gradient h x)).const_add x
-      have hdiff : HasFDerivAt h (fderiv ℝ h x) x := (hh.differentiable one_ne_zero x).hasFDerivAt
-      have hg_deriv : HasDerivAt g (‖gradient h x‖ ^ 2) 0 := by
-        have hdiff' : HasFDerivAt h (fderiv ℝ h x) (x + (0 : ℝ) • gradient h x) := by
-          simpa using hdiff
-        have heq_d : (fderiv ℝ h x) (gradient h x) = ‖gradient h x‖ ^ 2 := by
-          rw [← inner_gradient_left, real_inner_self_eq_norm_sq]
-        exact (hdiff'.comp_hasDerivAt (0 : ℝ) hline).congr_deriv heq_d
-      have hg_min : IsLocalMin g 0 := by
-        obtain ⟨U, hU_sub, hU_open, hxU⟩ := mem_interior.mp hx
-        have hcont_line : Continuous (fun t : ℝ ↦ x + t • gradient h x) := by fun_prop
-        have hpre : (fun t : ℝ ↦ x + t • gradient h x) ⁻¹' U ∈ 𝓝 (0 : ℝ) :=
-          (hU_open.preimage hcont_line).mem_nhds (by simpa using hxU)
-        filter_upwards [hpre] with t ht
-        change h (x + (0 : ℝ) • gradient h x) ≤ h (x + t • gradient h x)
-        rw [zero_smul, add_zero, ← h0]
-        exact (mem_safeSet_iff h _).mp (hU_sub ht)
-      have hsq_zero : ‖gradient h x‖ ^ 2 = 0 := hg_min.hasDerivAt_eq_zero hg_deriv
-      exact hgrad_ne (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq_zero))
-    · exact hpos
-  · exact interior_safeSet_supset hh.continuous hx
+  have hreg' : TauCeti.IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (-h) 0 :=
+    TauCeti.isRegularValue_neg_iff.mpr (by simpa using (regularValue_iff_tauCeti h 0).mp hreg)
+  have hEq : safeSet h = {x | (-h) x ≤ 0} := by
+    ext x; simp [mem_safeSet_iff]
+  rw [hEq, hreg'.interior_setOfPred_le hh.continuous.neg]
+  ext x; simp
 
 /-- When `h` is `C¹` and `0` is a regular value of `h`, the frontier of `safeSet h` is
 `{x | h x = 0}`. -/
 theorem frontier_safeSet_eq {h : E → ℝ} (hh : ContDiff ℝ 1 h) (hreg : IsRegularValue h 0) :
     frontier (safeSet h) = {x | h x = 0} := by
-  rw [(isClosed_safeSet hh.continuous).frontier_eq, interior_safeSet_eq hh hreg]
-  ext x
-  simp only [Set.mem_sdiff, mem_safeSet_iff, Set.mem_ofPred_eq, not_lt]
-  exact ⟨fun ⟨h1, h2⟩ ↦ le_antisymm h2 h1, fun h0 ↦ ⟨h0.ge, h0.le⟩⟩
+  have hreg' : TauCeti.IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (-h) 0 :=
+    TauCeti.isRegularValue_neg_iff.mpr (by simpa using (regularValue_iff_tauCeti h 0).mp hreg)
+  have hEq : safeSet h = {x | (-h) x ≤ 0} := by
+    ext x; simp [mem_safeSet_iff]
+  rw [hEq, hreg'.frontier_setOfPred_le hh.continuous.neg]
+  ext x; simp
 
 end RegularValues
 

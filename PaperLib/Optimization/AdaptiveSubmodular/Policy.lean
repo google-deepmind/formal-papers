@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Optimization.AdaptiveSubmodular.Basic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+
 /-!
 # Adaptive Policies, Concatenation, Bernoulli Subsampling, and Convex Mixtures
 
@@ -34,6 +36,12 @@ mixtures:
   `AdaptiveSubmodular.AdaptivePolicy.exists_isOptimalPolicy`,
   `AdaptiveSubmodular.bernoulliSubsetPMF`, `AdaptiveSubmodular.AdaptivePolicy.bernoulliSample`,
   `AdaptiveSubmodular.AdaptivePolicy.mix`, `AdaptiveSubmodular.AdaptivePolicy.mix3`.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,13 +253,13 @@ variable {E O : Type*}
 private def isReducedEquivStep (ψ : PartialRealization E O) :
     {t : DetTree E O // t.IsReduced ψ} ≃
       Option (Σ e : {x : E // x ∉ ψ.dom},
-        ∀ o : O, {t : DetTree E O // t.IsReduced (ψ.extend e.1 o)}) where
+        ∀ o : O, {t : DetTree E O // t.IsReduced (ψ.extend e.val o)}) where
   toFun
     | ⟨.done, _⟩ => none
     | ⟨.pick e next, ⟨he, hnext⟩⟩ => some ⟨⟨e, he⟩, fun o ↦ ⟨next o, hnext o⟩⟩
   invFun
     | none => ⟨.done, trivial⟩
-    | some ⟨⟨e, he⟩, f⟩ => ⟨.pick e (fun o ↦ (f o).1), ⟨he, fun o ↦ (f o).2⟩⟩
+    | some ⟨⟨e, he⟩, f⟩ => ⟨.pick e (fun o ↦ (f o).val), ⟨he, fun o ↦ (f o).property⟩⟩
   left_inv
     | ⟨.done, _⟩ => rfl
     | ⟨.pick _ _, ⟨_, _⟩⟩ => rfl
@@ -272,7 +280,7 @@ private lemma finite_subtype_isReduced_aux [DecidableEq E] [Fintype E] [Finite O
       by_cases hle : (Finset.univ \ ψ.dom).card ≤ n
       · exact finite_subtype_isReduced_aux n ψ hle
       · have hsub : ∀ (e : {x : E // x ∉ ψ.dom}) (o : O),
-            Finite {t : DetTree E O // t.IsReduced (ψ.extend e.1 o)} := by
+            Finite {t : DetTree E O // t.IsReduced (ψ.extend e.val o)} := by
           intro ⟨e, he⟩ o
           have hmem : e ∈ Finset.univ \ ψ.dom := Finset.mem_sdiff.mpr ⟨Finset.mem_univ e, he⟩
           have hsdiff : Finset.univ \ (ψ.extend e o).dom = (Finset.univ \ ψ.dom).erase e := by
@@ -292,7 +300,7 @@ instance instFinite [Finite E] [Finite O] : Finite (DetPolicy E O) := by
   have hfin : Finite {t : DetTree E O // t.IsReduced ⊥} :=
     finite_subtype_isReduced_aux (Fintype.card E) ⊥ (by simp)
   exact Finite.of_equiv {t : DetTree E O // t.IsReduced ⊥}
-    { toFun := fun s ↦ ⟨s.1, s.2⟩
+    { toFun := fun s ↦ ⟨s.val, s.property⟩
       invFun := fun d ↦ ⟨d.tree, d.reduced⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }

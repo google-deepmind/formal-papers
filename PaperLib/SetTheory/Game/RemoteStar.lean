@@ -19,6 +19,11 @@ games (`SetTheory.Game.IsShort`), `SameOutcome`, remote-star (`★ = Game.nim m`
 `∀ᶠ m in Filter.atTop`) stabilization (`FarStarGT`, `FarStarLT`, `FarStarFuzzy`), additivity and
 minimality of `Game.up`, and Conway's Fundamental Theorem of Far-Star Equivalence (`FarStarEquiv`,
 `farStarEquiv_iff_down_lt_sub_lt_up`).
+
+## References
+
+* Nathan Shank, Devon Vukovich, *Partisan Combinatorial Game of Edge and Vertex Removal on
+  Graphs*, arXiv:2101.01630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,8 +134,8 @@ instance instIsAllSmallNim (o : Ordinal.{u}) : IsAllSmall (nim o) :=
   WellFoundedLT.induction (motive := fun α : Ordinal.{u} ↦ IsAllSmall (nim α)) o fun a ih ↦
     IsAllSmall.mk ⟨fun ⟨i⟩ ↦ ⟨(toRightMovesNim a).symm (toLeftMovesNim a i)⟩,
         fun ⟨j⟩ ↦ ⟨(toLeftMovesNim a).symm (toRightMovesNim a j)⟩⟩
-      (fun i ↦ by rw [nim_moveLeft']; exact ih _ (toLeftMovesNim a i).2)
-      (fun j ↦ by rw [nim_moveRight']; exact ih _ (toRightMovesNim a j).2)
+      (fun i ↦ by rw [nim_moveLeft']; exact ih _ (toLeftMovesNim a i).property)
+      (fun j ↦ by rw [nim_moveRight']; exact ih _ (toRightMovesNim a j).property)
 
 theorem Relabelling.isAllSmall {x y : PGame.{u}} (r : Relabelling x y) [hx : IsAllSmall x] :
     IsAllSmall y := by
@@ -222,8 +227,8 @@ private theorem ofLists_lift_pgame {P : PGame.{u} → Prop} {L R : List Game.{u}
     (hR : ∀ g ∈ R, ∃ y : PGame.{u}, P y ∧ Game.mk y = g) :
     ∃ (xL : ULift.{u} (Fin L.length) → PGame.{u}) (xR : ULift.{u} (Fin R.length) → PGame.{u}),
       (∀ i, P (xL i)) ∧ (∀ j, P (xR j)) ∧ Game.mk (PGame.mk _ _ xL xR) = Game.ofLists L R := by
-  choose fL hfLP hfLm using fun i : Fin L.length ↦ hL L[i] (List.getElem_mem i.2)
-  choose fR hfRP hfRm using fun j : Fin R.length ↦ hR R[j] (List.getElem_mem j.2)
+  choose fL hfLP hfLm using fun i : Fin L.length ↦ hL L[i] (List.getElem_mem i.isLt)
+  choose fR hfRP hfRm using fun j : Fin R.length ↦ hR R[j] (List.getElem_mem j.isLt)
   have mem_map {A : List Game.{u}} (f : Fin A.length → PGame.{u})
       (hf : ∀ i, Game.mk (f i) = A[i]) :
       ∀ g ∈ A, ∃ i : ULift.{u} (Fin A.length), Game.mk (f i.down) = g := fun _ hg ↦
@@ -469,7 +474,7 @@ theorem farStarGT_up : FarStarGT (up : Game.{u}) := by
       PGame.nim (k : Ordinal.{u}) := PGame.nim_moveRight _
   refine ⟨PGame.le_of_forall_lf (fun i ↦ ?_) (fun _ ↦ ?_), fun hup ↦ ?_⟩
   · rw [PGame.nim_moveLeft']
-    obtain ⟨b, hbm⟩ := Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i).2.le
+    obtain ⟨b, hbm⟩ := Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i).property.le
     rcases Nat.eq_zero_or_pos b with rfl | hb <;> rw [hbm]
     · exact PGame.lf_of_le_moveLeft (i := PUnit.unit) PGame.nim_zero_equiv.le
     · exact PGame.lf_of_moveRight_le (j := mkR 0 hb) (by rw [hmr hb, Nat.cast_zero]; exact h0up)
@@ -517,7 +522,7 @@ private theorem farStarGT_mk_of_not_le {x : PGame.{u}} [PGame.IsShort x]
   rw [← mk_nim, mk_le_mk, PGame.le_iff_forall_lf]
   refine ⟨fun i ↦ ?_, fun j ↦ by rw [PGame.lf_iff_not_ge, ← mk_le_mk, mk_nim]; exact hm j⟩
   rw [PGame.nim_moveLeft']
-  obtain ⟨b, hbm⟩ := Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i).2.le
+  obtain ⟨b, hbm⟩ := Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i).property.le
   rw [hbm, PGame.lf_iff_not_ge, ← mk_le_mk, mk_nim]; exact hnotle b
 
 private theorem stabilizes_aux : ∀ n : ℕ, ∀ x : PGame.{u}, [PGame.IsShort x] →
@@ -688,7 +693,8 @@ private theorem add_sub_up_aux : ∀ n : ℕ, ∀ x y : PGame.{u}, [PGame.IsShor
           PGame.exists_leftMoves_add] at hnotle
         rcases hnotle with ⟨i, hi⟩ | ⟨i', hi'⟩
         · exact ⟨i, by rwa [PGame.add_moveLeft_inl, ← mk_le_mk, mk_zero, mk_add, mk_nim] at hi⟩
-        · obtain ⟨b, hbm⟩ := Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i').2.le
+        · obtain ⟨b, hbm⟩ :=
+            Ordinal.eq_natCast_of_le_natCast (PGame.toLeftMovesNim _ i').property.le
           rw [PGame.add_moveLeft_inr, PGame.nim_moveLeft', hbm, ← mk_le_mk, mk_zero, mk_add,
             mk_nim] at hi'; exact (hex b hi').elim)
       have hi₀_gt : FarStarGT (Game.mk (x.moveLeft i₀)) := @exists_le_nim_stabilizes _

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.Pell.GeneralizedPell.Basic
 
+import Mathlib.Data.Finset.Prod
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -56,9 +57,11 @@ bridges for $N < 0$.
   `PaperLib.NumberTheory.Pell.GenSolution.exists_two_mul_y_sq_le_of_pos`,
   `PaperLib.NumberTheory.Pell.GenSolution.eq_zero_of_not_isSquare`,
   `PaperLib.NumberTheory.Pell.GenSolution.finite_quotient_orbitSetoid`,
-  `PaperLib.NumberTheory.Pell.GenSolution.finite_quotient_fundOrbitSetoid`:
-  Nagell product identity and bound for $N > 0$, vanishing for $N = 0$ when $D$ is nonsquare, and
-  finiteness of the orbit quotient for all $N \in \mathbb{Z}$.
+  `PaperLib.NumberTheory.Pell.GenSolution.finite_quotient_fundOrbitSetoid`,
+  `PaperLib.NumberTheory.Pell.GenSolution.exists_boundedFundamentalDomain_fundOrbit`:
+  Nagell product identity and bound for $N > 0$, vanishing for $N = 0$ when $D$ is nonsquare,
+  finiteness of the orbit quotient for all $N \in \mathbb{Z}$, and explicit bounded
+  fundamental-domain representatives.
 - `PaperLib.NumberTheory.Pell.GenSolution.posYOrbitSetoid`,
   `PaperLib.NumberTheory.Pell.GenSolution.posYOrbitSetoid_r`,
   `PaperLib.NumberTheory.Pell.GenSolution.posYFundOrbitSetoid`,
@@ -79,6 +82,8 @@ bridges for $N < 0$.
   (`doi:10.1007/978-0-387-84923-2`).
 - J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften 322,
   Springer, 1999 (`doi:10.1007/978-3-662-03983-0`).
+* Vladimir Pletser, *Triangular Numbers Multiple of Triangular Numbers and Solutions of Pell
+  Equations*, arXiv:2102.13494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +493,8 @@ theorem exists_two_mul_y_sq_le_of_pos {D N : ℤ} (hN : 0 < N) {a : Solution₁ 
   let t : GenSolution D N := a ^ n₀ • s
   have hmin : ∀ m : ℤ, t.y ^ 2 ≤ (a ^ m • t).y ^ 2 := by
     intro m
-    have hnat : Nat.find hex ≤ (a ^ (m + n₀) • s).y.natAbs := Nat.find_min' hex ⟨m + n₀, rfl⟩
+    have hnat : Nat.find hex ≤ (a ^ (m + n₀) • s).y.natAbs :=
+      Nat.find_min' hex ⟨m + n₀, rfl⟩
     rw [show a ^ (m + n₀) • s = a ^ m • t by dsimp [t]; rw [zpow_add, mul_smul]] at hnat
     have hleZ : (t.y.natAbs : ℤ) ≤ ((a ^ m • t).y.natAbs : ℤ) := by
       exact_mod_cast (by have : t.y.natAbs = Nat.find hex := hn₀; omega : t.y.natAbs ≤ _)
@@ -530,7 +536,8 @@ theorem eq_zero_of_not_isSquare {D : ℤ} (hsq : ¬ IsSquare D) (s : GenSolution
       have h1 : Int.gcd u v = 1 := (Nat.mul_left_cancel hg_nat (by rw [← h2, mul_one])).symm
       exact h1
     have hdvd : v.natAbs ∣ u.natAbs :=
-      Int.natAbs_dvd_natAbs.mpr ((Int.pow_dvd_pow_iff two_ne_zero).mp ⟨D, huv.trans (mul_comm D _)⟩)
+      Int.natAbs_dvd_natAbs.mpr
+        ((Int.pow_dvd_pow_iff two_ne_zero).mp ⟨D, huv.trans (mul_comm D _)⟩)
     have hv1 : v.natAbs = 1 := Nat.eq_one_of_dvd_one (hcop.symm ▸ Nat.dvd_gcd dvd_rfl hdvd)
     have hv_sq : v ^ 2 = 1 := by
       simpa [Int.natAbs_sq] using (show (v.natAbs : ℤ) ^ 2 = 1 by rw [hv1]; norm_num)
@@ -566,7 +573,8 @@ private lemma exists_rep_abs_le_of_one_lt_x {D : ℤ} {a : Solution₁ D} (hax :
       · obtain ⟨n, hn⟩ := exists_isMinimalPosY_of_pos_y hN (zero_lt_one.trans hbx) hby
           (s := -s) (by rw [y_neg]; omega)
         have hbd := hn.two_mul_d_mul_y_sq_le hbx hby
-        rw [smul_neg, show (-(b ^ n • s)).y ^ 2 = (b ^ n • s).y ^ 2 by rw [y_neg, neg_sq]] at hbd
+        rw [smul_neg,
+          show (-(b ^ n • s)).y ^ 2 = (b ^ n • s).y ^ 2 by rw [y_neg, neg_sq]] at hbd
         exact ⟨n, hbd⟩
       · obtain ⟨n, hn⟩ := exists_isMinimalPosY_of_pos_y hN (zero_lt_one.trans hbx) hby hy_pos
         exact ⟨n, hn.two_mul_d_mul_y_sq_le hbx hby⟩
@@ -578,7 +586,8 @@ private lemma exists_rep_abs_le_of_one_lt_x {D : ℤ} {a : Solution₁ D} (hax :
       · exact ⟨m, rfl⟩
       · exact ⟨-m, by rw [inv_zpow, zpow_neg]⟩
     rw [hn] at hm
-    have hy_sq : (a ^ n • s).y ^ 2 ≤ (-N) * (a.x + 1) := by nlinarith [sq_nonneg (a ^ n • s).y]
+    have hy_sq : (a ^ n • s).y ^ 2 ≤ (-N) * (a.x + 1) := by
+      nlinarith [sq_nonneg (a ^ n • s).y]
     have hx_sq : (a ^ n • s).x ^ 2 ≤ D * ((-N) * (a.x + 1)) := by
       have hprop := (a ^ n • s).prop_x; nlinarith [sq_nonneg (a ^ n • s).y]
     have hN1 : -N ≤ |N| + 1 := by linarith [neg_le_abs N]
@@ -623,13 +632,13 @@ theorem finite_quotient_orbitSetoid {D : ℤ} {a : Solution₁ D} (hax : 1 < a.x
   have hfin_box : Finite Box := by
     refine Finite.of_injective
       (f := (fun t : Box ↦
-        (⟨t.1.x, abs_le.mp t.2.1⟩, ⟨t.1.y, abs_le.mp t.2.2⟩) :
+        (⟨t.val.x, abs_le.mp t.property.1⟩, ⟨t.val.y, abs_le.mp t.property.2⟩) :
           Box → Set.Icc (-B) B × Set.Icc (-B) B)) ?_
     intro t₁ t₂ h
-    have hx : t₁.1.x = t₂.1.x := congrArg (fun p ↦ p.1.1) h
-    have hy : t₁.1.y = t₂.1.y := congrArg (fun p ↦ p.2.1) h
+    have hx : t₁.val.x = t₂.val.x := congrArg (fun p ↦ p.1.val) h
+    have hy : t₁.val.y = t₂.val.y := congrArg (fun p ↦ p.2.val) h
     exact Subtype.ext (ext_coords hx hy)
-  refine Finite.of_surjective (fun t : Box ↦ Quotient.mk (orbitSetoid a N) t.1) ?_
+  refine Finite.of_surjective (fun t : Box ↦ Quotient.mk (orbitSetoid a N) t.val) ?_
   intro q
   obtain ⟨s, rfl⟩ := Quotient.exists_rep q
   obtain ⟨n, hnx, hny⟩ := exists_rep_abs_le_of_one_lt_x hax N s
@@ -643,6 +652,88 @@ theorem finite_quotient_fundOrbitSetoid {D : ℤ} (hD : 2 ≤ D) (hsq : ¬ IsSqu
     Finite (Quotient (fundOrbitSetoid D N)) :=
   finite_quotient_orbitSetoid
     (fundOneX_def D ▸ one_lt_fundOneX hD hsq) N
+
+/-- Explicit bounded fundamental-domain representative `Finset` for
+`PaperLib.NumberTheory.Pell.GenSolution.fundOrbitSetoid D N`: for nonsquare $D \ge 2$ and every
+$N \in \mathbb{Z}$, there exists `R : Finset (GenSolution D N)` meeting every orbit with explicit
+quadratic and linear coordinate bounds. -/
+theorem exists_boundedFundamentalDomain_fundOrbit {D : ℤ} (hD : 2 ≤ D) (hsq : ¬ IsSquare D)
+    (N : ℤ) : ∃ R : Finset (GenSolution D N),
+      (∀ s : GenSolution D N, ∃ r ∈ R, (fundOrbitSetoid D N).r r s) ∧
+      ∀ r ∈ R, (0 < N → 2 * r.y ^ 2 ≤ N * (fundOneY D) ^ 2 ∧
+          2 * r.x ^ 2 ≤ N * ((fundOneX D) ^ 2 + 1)) ∧
+        (N < 0 → 2 * D * r.y ^ 2 ≤ (-N) * (fundOneX D + 1) ∧
+          2 * r.x ^ 2 ≤ (-N) * (fundOneX D + 1)) ∧
+        (N = 0 → r.x = 0 ∧ r.y = 0) ∧
+        |r.x| ≤ (|N| + 1) * (fundOneX D ^ 2 + fundOneX D + 1) ∧
+        |r.y| ≤ (|N| + 1) * (fundOneY D ^ 2 + fundOneX D + 1) := by
+  classical
+  set ε := fundOneSol D
+  have hεx : 1 < ε.x := by simpa [ε, fundOneX_def] using one_lt_fundOneX hD hsq
+  have hεy : 0 < ε.y := by simpa [ε, fundOneY_def] using fundOneY_pos hD hsq
+  set Bx : ℤ := (|N| + 1) * (ε.x ^ 2 + ε.x + 1)
+  set By : ℤ := (|N| + 1) * (ε.y ^ 2 + ε.x + 1)
+  let cond : GenSolution D N → Prop := fun r ↦
+    (0 < N → 2 * r.y ^ 2 ≤ N * ε.y ^ 2 ∧ 2 * r.x ^ 2 ≤ N * (ε.x ^ 2 + 1)) ∧
+    (N < 0 → 2 * D * r.y ^ 2 ≤ (-N) * (ε.x + 1) ∧ 2 * r.x ^ 2 ≤ (-N) * (ε.x + 1)) ∧
+    (N = 0 → r.x = 0 ∧ r.y = 0) ∧ |r.x| ≤ Bx ∧ |r.y| ≤ By
+  let valid := ((Finset.Icc (-Bx) Bx).product (Finset.Icc (-By) By)).filter fun p ↦
+    ∃ h : p.1 ^ 2 - D * p.2 ^ 2 = N, cond (mk p.1 p.2 h)
+  let R : Finset (GenSolution D N) := valid.attach.image fun p ↦
+    mk p.val.1 p.val.2 (Finset.mem_filter.mp p.property).2.choose
+  refine ⟨R, ?_, fun r hr ↦ by
+    obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp hr
+    rw [fundOneX_def, fundOneY_def]
+    exact (Finset.mem_filter.mp p.property).2.choose_spec⟩
+  intro s
+  have hxy_bd (t : GenSolution D N)
+      (hp : 0 < N → 2 * t.y ^ 2 ≤ N * ε.y ^ 2 ∧ 2 * t.x ^ 2 ≤ N * (ε.x ^ 2 + 1))
+      (hn : N < 0 → 2 * D * t.y ^ 2 ≤ (-N) * (ε.x + 1) ∧ 2 * t.x ^ 2 ≤ (-N) * (ε.x + 1))
+      (hz : N = 0 → t.x = 0 ∧ t.y = 0) : cond t := by
+    refine ⟨hp, hn, hz, (abs_le_sq_int t.x).trans ?_, (abs_le_sq_int t.y).trans ?_⟩ <;>
+      rcases lt_trichotomy N 0 with hN | hN | hN <;> simp only [Bx, By] <;>
+      [have := (hn hN).2; rw [(hz hN).1, zero_pow two_ne_zero, hN, abs_zero]; have := (hp hN).2;
+       have := (hn hN).1; rw [(hz hN).2, zero_pow two_ne_zero, hN, abs_zero]; have := (hp hN).1] <;>
+      nlinarith [neg_le_abs N, le_abs_self N, abs_nonneg N, hεx, sq_nonneg ε.y]
+  have hrep : ∃ n : ℤ, cond (ε ^ n • s) := by
+    rcases lt_trichotomy N 0 with hN | rfl | hN
+    · have hy0 := y_ne_zero_of_neg hN s
+      set t := if 0 < s.y then s else -s
+      have ht_y : 0 < t.y := by
+        dsimp [t]
+        split_ifs with h
+        · exact h
+        · rw [y_neg]; omega
+      obtain ⟨n, hn⟩ := exists_isMinimalPosY_of_pos_y hN (zero_lt_one.trans hεx) hεy.le ht_y
+      have hbd := hn.two_mul_d_mul_y_sq_le hεx hεy.le
+      have hsm : (ε ^ n • (-s)).y = -(ε ^ n • s).y := by rw [smul_neg, y_neg]
+      have hysq : (ε ^ n • t).y ^ 2 = (ε ^ n • s).y ^ 2 := by
+        by_cases hs : 0 < s.y
+        · rw [show t = s from ite_eq_left_iff.mpr fun h ↦ absurd hs h]
+        · rw [show t = -s from ite_eq_right_iff.mpr fun h ↦ absurd h hs, hsm, neg_sq]
+      rw [hysq] at hbd
+      exact ⟨n, hxy_bd _ (fun _ ↦ by omega)
+        (fun _ ↦ ⟨hbd, by have := (ε ^ n • s).prop_x; nlinarith⟩) (fun _ ↦ by omega)⟩
+    · obtain ⟨hx0, hy0⟩ := eq_zero_of_not_isSquare hsq s
+      exact ⟨0, hxy_bd _ (fun _ ↦ by omega) (fun _ ↦ by omega) fun _ ↦ by simp [hx0, hy0]⟩
+    · obtain ⟨n, hn⟩ := exists_two_mul_y_sq_le_of_pos hN hεy.ne' s
+      have := mul_le_mul_of_nonneg_left hn (by omega : 0 ≤ D)
+      have := congrArg (N * ·) ε.prop_y
+      have := (ε ^ n • s).prop_x
+      exact ⟨n, hxy_bd _ (fun _ ↦ ⟨hn, by linarith⟩) (fun _ ↦ by omega)
+        (fun _ ↦ by omega)⟩
+  obtain ⟨n, hn⟩ := hrep
+  set r := ε ^ n • s
+  have hmem : (r.x, r.y) ∈ valid := Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+    ⟨Finset.mem_Icc.mpr (abs_le.mp hn.2.2.2.1), Finset.mem_Icc.mpr (abs_le.mp hn.2.2.2.2)⟩,
+    r.prop, by rwa [ext_coords (x_mk _ _ _) (y_mk _ _ _)]⟩
+  refine ⟨mk r.x r.y (Finset.mem_filter.mp hmem).2.choose,
+    Finset.mem_image.mpr ⟨⟨(r.x, r.y), hmem⟩, Finset.mem_attach _ _, rfl⟩, ?_⟩
+  rw [fundOrbitSetoid_r, orbitRel_iff]
+  refine ⟨-n, ?_⟩
+  rw [ext_coords (x_mk _ _ _) (y_mk _ _ _)]
+  change ε ^ (-n) • (ε ^ n • s) = s
+  rw [← mul_smul, ← zpow_add, neg_add_cancel, zpow_zero, one_smul]
 
 end OrbitFiniteness
 
@@ -660,7 +751,7 @@ section PosYOrbitCounting
 @[simp]
 lemma posYOrbitSetoid_r {D N : ℤ} (a : Solution₁ D)
     (s t : {s : GenSolution D N // 0 < s.y}) :
-    (posYOrbitSetoid a N).r s t ↔ orbitRel a s.1 t.1 := Iff.rfl
+    (posYOrbitSetoid a N).r s t ↔ orbitRel a s.val t.val := Iff.rfl
 
 /-- Canonical fundamental-solution orbit setoid on positive-$Y$ solutions
 `{s : GenSolution D N // 0 < s.y}`. -/
@@ -677,7 +768,7 @@ lemma posYFundOrbitSetoid_def (D N : ℤ) :
 `(PaperLib.NumberTheory.Pell.GenSolution.posYFundOrbitSetoid D N).r`. -/
 @[simp, grind =]
 lemma posYFundOrbitSetoid_r {D N : ℤ} (s t : {s : GenSolution D N // 0 < s.y}) :
-    (posYFundOrbitSetoid D N).r s t ↔ orbitRel (fundOneSol D) s.1 t.1 := by
+    (posYFundOrbitSetoid D N).r s t ↔ orbitRel (fundOneSol D) s.val t.val := by
   rw [posYFundOrbitSetoid_def]; rfl
 
 /-- Finiteness of the positive-$Y$ orbit quotient for any $a \in \mathrm{Solution₁}(D)$ with
@@ -686,7 +777,7 @@ theorem finite_quotient_posYOrbitSetoid {D : ℤ} {a : Solution₁ D} (hax : 1 <
     Finite (Quotient (posYOrbitSetoid a N)) := by
   have := finite_quotient_orbitSetoid hax N
   refine Finite.of_injective
-    (Quotient.lift (fun s : {s : GenSolution D N // 0 < s.y} ↦ Quotient.mk (orbitSetoid a N) s.1)
+    (Quotient.lift (fun s : {s : GenSolution D N // 0 < s.y} ↦ Quotient.mk (orbitSetoid a N) s.val)
       (fun _ _ h ↦ Quotient.sound h)) ?_
   intro q₁ q₂ h
   obtain ⟨s₁, rfl⟩ := Quotient.exists_rep q₁
@@ -696,7 +787,8 @@ theorem finite_quotient_posYOrbitSetoid {D : ℤ} {a : Solution₁ D} (hax : 1 <
 
 /-- Finiteness of the fundamental positive-$Y$ orbit quotient for nonsquare $D \ge 2$ and every
 $N \in \mathbb{Z}$. -/
-theorem finite_quotient_posYFundOrbitSetoid {D : ℤ} (hD : 2 ≤ D) (hsq : ¬ IsSquare D) (N : ℤ) :
+theorem finite_quotient_posYFundOrbitSetoid {D : ℤ} (hD : 2 ≤ D)
+    (hsq : ¬ IsSquare D) (N : ℤ) :
     Finite (Quotient (posYFundOrbitSetoid D N)) :=
   finite_quotient_posYOrbitSetoid
     (fundOneX_def D ▸ one_lt_fundOneX hD hsq) N
@@ -728,10 +820,10 @@ as the disjoint sum of two copies of the positive-$Y$ orbit quotient (via $s \ma
       exact Quotient.sound ⟨n, by rw [smul_neg, hn]⟩
   invFun x := match x with
     | Sum.inl q =>
-      Quotient.liftOn q (fun s ↦ Quotient.mk (orbitSetoid a N) s.1)
+      Quotient.liftOn q (fun s ↦ Quotient.mk (orbitSetoid a N) s.val)
         (fun _ _ h ↦ Quotient.sound h)
     | Sum.inr q =>
-      Quotient.liftOn q (fun s ↦ Quotient.mk (orbitSetoid a N) (-s.1))
+      Quotient.liftOn q (fun s ↦ Quotient.mk (orbitSetoid a N) (-s.val))
         (fun _ _ ⟨n, hn⟩ ↦ Quotient.sound ⟨n, by rw [smul_neg, hn]⟩)
   left_inv q := by
     obtain ⟨s, rfl⟩ := Quotient.exists_rep q
@@ -770,7 +862,7 @@ left summand. -/
 lemma quotientEquivSumPosY_symm_inl {D N : ℤ} (hN : N < 0) {a : Solution₁ D} (hax : 0 < a.x)
     (s : { s : GenSolution D N // 0 < s.y }) :
     (quotientEquivSumPosY hN hax).symm (Sum.inl (Quotient.mk (posYOrbitSetoid a N) s)) =
-      Quotient.mk (orbitSetoid a N) s.1 := rfl
+      Quotient.mk (orbitSetoid a N) s.val := rfl
 
 /-- Inverse evaluation of `PaperLib.NumberTheory.Pell.GenSolution.quotientEquivSumPosY` on the
 right summand. -/
@@ -778,7 +870,7 @@ right summand. -/
 lemma quotientEquivSumPosY_symm_inr {D N : ℤ} (hN : N < 0) {a : Solution₁ D} (hax : 0 < a.x)
     (s : { s : GenSolution D N // 0 < s.y }) :
     (quotientEquivSumPosY hN hax).symm (Sum.inr (Quotient.mk (posYOrbitSetoid a N) s)) =
-      Quotient.mk (orbitSetoid a N) (-s.1) := rfl
+      Quotient.mk (orbitSetoid a N) (-s.val) := rfl
 
 /-- For $N < 0$ and $a \in \mathrm{Solution₁}(D)$ with $a_x > 1$, the cardinality of the full
 orbit quotient is twice the cardinality of the positive-$Y$ orbit quotient. -/
@@ -796,12 +888,14 @@ theorem card_posY_quotient_eq_of_reps {D N : ℤ} (a : Solution₁ D) (R : Finse
     (hinj : ∀ r₁ ∈ R, ∀ r₂ ∈ R, (orbitSetoid a N).r r₁ r₂ → r₁ = r₂) :
     Nat.card (Quotient (posYOrbitSetoid a N)) = R.card := by
   let f : R → Quotient (posYOrbitSetoid a N) :=
-    fun r ↦ Quotient.mk (posYOrbitSetoid a N) ⟨r.1, hpos r.1 r.2⟩
+    fun r ↦ Quotient.mk (posYOrbitSetoid a N) ⟨r.val, hpos r.val r.property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨?_, ?_⟩
     · intro r₁ r₂ h
       dsimp [f] at h
-      exact Subtype.ext (hinj r₁.1 r₁.2 r₂.1 r₂.2 ((posYOrbitSetoid_r a _ _).mp (Quotient.exact h)))
+      exact Subtype.ext
+        (hinj r₁.val r₁.property r₂.val r₂.property ((posYOrbitSetoid_r a _ _).mp
+            (Quotient.exact h)))
     · intro q
       obtain ⟨⟨s, hs⟩, rfl⟩ := Quotient.exists_rep q
       obtain ⟨r, hrR, hrs⟩ := hsurj s hs
@@ -818,7 +912,8 @@ theorem card_posY_quotient_eq_of_minimal_reps {D N : ℤ} (hN : N < 0) {a : Solu
     (hmin : ∀ r ∈ R, IsMinimalPosY a r)
     (hcover : ∀ t : GenSolution D N, IsMinimalPosY a t →
       ∃ r ∈ R, r = t ∨ a • r = t ∨ a⁻¹ • r = t)
-    (hdisj : ∀ r₁ ∈ R, ∀ r₂ ∈ R, r₁ ≠ r₂ → a • r₁ ≠ r₂ ∧ a⁻¹ • r₁ ≠ r₂) :
+    (hdisj : ∀ r₁ ∈ R, ∀ r₂ ∈ R,
+      r₁ ≠ r₂ → a • r₁ ≠ r₂ ∧ a⁻¹ • r₁ ≠ r₂) :
     Nat.card (Quotient (posYOrbitSetoid a N)) = R.card := by
   refine card_posY_quotient_eq_of_reps a R (fun r hr ↦ (hmin r hr).1) ?_ ?_
   · intro s hs

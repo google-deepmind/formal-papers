@@ -31,6 +31,11 @@ Lean axioms.
   finite partial-sum truncations of canonical non-terminating expansions.
 * `Real.nonterminatingDigits_one`, `Real.nonterminatingDigits_half_two`: explicit binary
   non-vacuity witnesses at `r = 1` and `r = 1 / 2`.
+
+## References
+
+* Saeed Salehi, *Cantor's Non-Equinumerosity Theorems, Inductively*, arXiv:2510.15321 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,34 +242,38 @@ theorem existsUnique_ofDigits_not_isTerminatingDigits {b : ℕ} (hb : 1 < b) {r 
 for `b > 1`. -/
 noncomputable def nonterminatingDigitsEquivIoc {b : ℕ} [NeZero b] (hb : 1 < b) :
     {d : ℕ → Fin b // ¬ IsTerminatingDigits d} ≃ Set.Ioc (0 : ℝ) 1 where
-  toFun d := ⟨ofDigits d.1, ofDigits_mem_Ioc_of_not_isTerminatingDigits hb d.2⟩
-  invFun r := ⟨nonterminatingDigits b r.1, not_isTerminatingDigits_nonterminatingDigits hb r.2⟩
-  left_inv d := Subtype.ext (nonterminatingDigits_ofDigits hb d.2)
-  right_inv r := Subtype.ext (ofDigits_nonterminatingDigits hb r.2)
+  toFun d := ⟨ofDigits d.val, ofDigits_mem_Ioc_of_not_isTerminatingDigits hb d.property⟩
+  invFun r :=
+    ⟨nonterminatingDigits b r.val, not_isTerminatingDigits_nonterminatingDigits hb r.property⟩
+  left_inv d := Subtype.ext (nonterminatingDigits_ofDigits hb d.property)
+  right_inv r := Subtype.ext (ofDigits_nonterminatingDigits hb r.property)
 
 /-- Definitional expansion of `Real.nonterminatingDigitsEquivIoc`. -/
 theorem nonterminatingDigitsEquivIoc_def {b : ℕ} [NeZero b] (hb : 1 < b) :
     nonterminatingDigitsEquivIoc hb =
-      { toFun := fun d ↦ ⟨ofDigits d.1, ofDigits_mem_Ioc_of_not_isTerminatingDigits hb d.2⟩
+      { toFun := fun d ↦
+          ⟨ofDigits d.val, ofDigits_mem_Ioc_of_not_isTerminatingDigits hb d.property⟩
         invFun := fun r ↦
-          ⟨nonterminatingDigits b r.1, not_isTerminatingDigits_nonterminatingDigits hb r.2⟩
-        left_inv := fun d ↦ Subtype.ext (nonterminatingDigits_ofDigits hb d.2)
-        right_inv := fun r ↦ Subtype.ext (ofDigits_nonterminatingDigits hb r.2) } :=
+          ⟨nonterminatingDigits b r.val,
+            not_isTerminatingDigits_nonterminatingDigits hb r.property⟩
+        left_inv := fun d ↦ Subtype.ext (nonterminatingDigits_ofDigits hb d.property)
+        right_inv := fun r ↦ Subtype.ext (ofDigits_nonterminatingDigits hb r.property) } :=
   rfl
 
-/-- Forward application of `Real.nonterminatingDigitsEquivIoc` evaluates to `Real.ofDigits d.1`. -/
+/-- Forward application of `Real.nonterminatingDigitsEquivIoc` evaluates to
+`Real.ofDigits d.val`. -/
 @[simp, grind =]
 theorem nonterminatingDigitsEquivIoc_apply {b : ℕ} [NeZero b] (hb : 1 < b)
     (d : {d : ℕ → Fin b // ¬ IsTerminatingDigits d}) :
-    (nonterminatingDigitsEquivIoc hb d : ℝ) = ofDigits d.1 :=
+    (nonterminatingDigitsEquivIoc hb d : ℝ) = ofDigits d.val :=
   rfl
 
 /-- Inverse application of `Real.nonterminatingDigitsEquivIoc` returns
-`Real.nonterminatingDigits b r.1`. -/
+`Real.nonterminatingDigits b r.val`. -/
 @[simp, grind =]
 theorem nonterminatingDigitsEquivIoc_symm_apply {b : ℕ} [NeZero b] (hb : 1 < b)
     (r : Set.Ioc (0 : ℝ) 1) :
-    ((nonterminatingDigitsEquivIoc hb).symm r : ℕ → Fin b) = nonterminatingDigits b r.1 :=
+    ((nonterminatingDigitsEquivIoc hb).symm r : ℕ → Fin b) = nonterminatingDigits b r.val :=
   rfl
 
 /-- Non-uniqueness of terminating base-`b` expansions (`b > 1`):

@@ -62,6 +62,12 @@ pp. 154–158; Lawson, *Inverse Semigroups*, 1998, Section 5.1):
   `PaperLib.Semigroup.IsCliffordSemigroup.mkCongruencePair`.
 - `PaperLib.InverseSemigroup.exists_nonSymmetric_rel_of_not_star_mem`,
   `PaperLib.InverseSemigroup.not_left_mul_compat_of_not_trace_mul_star_self`.
+
+## References
+
+* Marzia Mazzotta, Vicent Pérez-Calabuig, Paola Stefanelli, *Set-theoretical solutions of the
+  pentagon equation on Clifford semigroups*, arXiv:2301.09944 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -167,7 +173,7 @@ subsemigroup. -/
   /-- Fullness: every idempotent of $S$ belongs to `carrier`. -/
   idempotents_subset' : idempotents S ⊆ carrier
   /-- Self-conjugacy: $a^* k a \in \mathrm{carrier}$ for all $a \in S$ and $k \in \mathrm{carrier}$.
-  -/
+-/
   conj_mem' : ∀ ⦃a k : S⦄, k ∈ carrier → star a * k * a ∈ carrier
 
 namespace NormalSubsemigroup

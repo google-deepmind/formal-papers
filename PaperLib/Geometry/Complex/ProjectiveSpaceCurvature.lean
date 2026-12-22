@@ -7,7 +7,10 @@ module
 
 public import PaperLib.Geometry.Complex.ProjectiveSpace
 public import PaperLib.Geometry.Riemannian.ProductCurvature
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -26,12 +29,12 @@ curvature, and explicit first Laplace–Beltrami eigenfunctions on complex proje
 `PaperLib.Geometry.Complex.ProjectiveSpace`:
 
 1. **Constant holomorphic sectional curvature and Kähler–Einstein identities**
-   (`\label{thm:cpn-curvature}`):
+:
    `TauCeti.inner_curvatureTensor_fubiniStudy_J`, `TauCeti.sectionalCurvature_fubiniStudy_J`,
    `TauCeti.sectionalCurvature_rescale_fubiniStudy_J`, `TauCeti.ricciTensor_fubiniStudy`,
    `TauCeti.scalarCurvature_fubiniStudy`.
 2. **Hermitian Rayleigh quotients and first Laplace–Beltrami eigenfunctions**
-   (`\label{prop:cpn-eigenfunction}`):
+:
    `TauCeti.hermitianRayleighQuotient`, `TauCeti.contMDiff_hermitianRayleighQuotient`,
    `TauCeti.laplaceBeltrami_hermitianRayleighQuotient`,
    `TauCeti.integral_hermitianRayleighQuotient_eq_zero`,
@@ -58,6 +61,11 @@ curvature, and explicit first Laplace–Beltrami eigenfunctions on complex proje
   `TauCeti.laplaceBeltrami_fubiniStudyEigenfunction`,
   `TauCeti.integral_fubiniStudyEigenfunction_eq_zero`: canonical nonzero smooth mean-zero first
   eigenfunction solving `Δ f = -2(d + 1) f` for every `d ≥ 1`.
+
+## References
+
+* Mingwei Wang, Xiaokui Yang, *First eigenvalue estimates on complete Kähler manifolds*,
+  arXiv:2507.09203 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1267,7 +1275,7 @@ theorem laplaceBeltrami_hermitianRayleighQuotient {d : ℕ}
     rw [← Complex.re_sum, ← Complex.re_sum]
     change B.trace.re = A.trace.re
     congr 1; dsimp [B]
-    rw [Matrix.trace_mul_cycle, Unitary.mul_star_self_of_mem U.2, Matrix.one_mul]
+    rw [Matrix.trace_mul_cycle, Unitary.mul_star_self_of_mem U.property, Matrix.one_mul]
   rw [htr_eq]; rfl
 
 end AffineChartCalculations

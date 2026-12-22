@@ -43,6 +43,11 @@ This module develops generator-matrix foundations for $(N, T; \ell)$ Maximum Dis
   `CodingTheory.exists_mdsArrayGeneratorMatrix_of_card_pow_ge`.
 * `CodingTheory.IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq`,
   `CodingTheory.IsMDSArrayGeneratorMatrix.exists_permBlocks_prefix_rank_eq`.
+
+## References
+
+* Jingke Xu, Yaqian Zhang, Zhifang Zhang, *A Capacity-Achieving $T$-PIR Scheme Based On MDS
+  Array Codes*, arXiv:1901.05772 (2019) (source licensed under CC0 1.0).
 -/
 
 open scoped Matrix
@@ -87,7 +92,7 @@ restricted block submatrix `G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.
     (G : Matrix (Fin T × Fin ℓ) (Fin N × Fin ℓ) F) : Prop :=
   T ≤ N ∧
     ∀ Γ : Finset (Fin N), Γ.card = T →
-      (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))).rank = T * ℓ
+      (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))).rank = T * ℓ
 
 /-- Defining conjunction for `IsMDSArrayGeneratorMatrix`. -/
 public theorem isMDSArrayGeneratorMatrix_def {N T ℓ : ℕ}
@@ -95,7 +100,7 @@ public theorem isMDSArrayGeneratorMatrix_def {N T ℓ : ℕ}
     IsMDSArrayGeneratorMatrix G ↔
       T ≤ N ∧
         ∀ Γ : Finset (Fin N), Γ.card = T →
-          (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))).rank = T * ℓ :=
+          (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))).rank = T * ℓ :=
   Iff.rfl
 
 /-- Parameter bound `T ≤ N` extracted from `IsMDSArrayGeneratorMatrix`. -/
@@ -107,7 +112,7 @@ public theorem IsMDSArrayGeneratorMatrix.le_nodes {N T ℓ : ℕ}
 public theorem IsMDSArrayGeneratorMatrix.rank_submatrix_eq {N T ℓ : ℕ}
     {G : Matrix (Fin T × Fin ℓ) (Fin N × Fin ℓ) F}
     (hG : IsMDSArrayGeneratorMatrix G) {Γ : Finset (Fin N)} (hΓ : Γ.card = T) :
-    (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))).rank = T * ℓ :=
+    (G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))).rank = T * ℓ :=
   hG.2 Γ hΓ
 
 /-- In an `(N, T; ℓ)` MDS array generator matrix, the columns belonging to any `T`-subset `Γ` of
@@ -115,11 +120,9 @@ thick block columns are linearly independent over `F`. -/
 public theorem IsMDSArrayGeneratorMatrix.linearIndependent_cols {N T ℓ : ℕ}
     {G : Matrix (Fin T × Fin ℓ) (Fin N × Fin ℓ) F}
     (hG : IsMDSArrayGeneratorMatrix G) {Γ : Finset (Fin N)} (hΓ : Γ.card = T) :
-    LinearIndependent F (fun p : Γ × Fin ℓ ↦ G.col (p.1.1, p.2)) := by
+    LinearIndependent F (fun p : Γ × Fin ℓ ↦ G.col (p.1.val, p.2)) := by
   have hrk := hG.rank_submatrix_eq hΓ
-  let M := G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))
-  change Module.finrank F (LinearMap.range M.mulVecLin) = T * ℓ at hrk
-  rw [Matrix.range_mulVecLin] at hrk
+  rw [← Matrix.finrank_span_range_col] at hrk
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_prod,
     Fintype.card_coe, hΓ, Fintype.card_fin]
   exact hrk.symm
@@ -129,15 +132,13 @@ implies `IsMDSArrayGeneratorMatrix G`. -/
 public theorem isMDSArrayGeneratorMatrix_of_linearIndependent_cols {N T ℓ : ℕ}
     (G : Matrix (Fin T × Fin ℓ) (Fin N × Fin ℓ) F) (hTN : T ≤ N)
     (hli : ∀ Γ : Finset (Fin N), Γ.card = T →
-      LinearIndependent F (fun p : Γ × Fin ℓ ↦ G.col (p.1.1, p.2))) :
+      LinearIndependent F (fun p : Γ × Fin ℓ ↦ G.col (p.1.val, p.2))) :
     IsMDSArrayGeneratorMatrix G := by
   refine ⟨hTN, fun Γ hΓ ↦ ?_⟩
   have h := hli Γ hΓ
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_prod,
     Fintype.card_coe, hΓ, Fintype.card_fin] at h
-  let M := G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))
-  change Module.finrank F (LinearMap.range M.mulVecLin) = T * ℓ
-  rw [Matrix.range_mulVecLin]
+  rw [← Matrix.finrank_span_range_col]
   exact h.symm
 
 /-- A block matrix `G` is an `(N, T; ℓ)` MDS array generator matrix if and only if its generated
@@ -152,22 +153,22 @@ public theorem isMDSArrayCode_arrayBlockGeneratedBy_iff {N T ℓ : ℕ}
     have hs : (Γ : Set (Fin N)).ncard = T := by simpa [Set.ncard_coe_finset] using hΓ
     have hbij := hmds.bijective_restrict hs
     let M : Matrix (Fin T × Fin ℓ) (Γ × Fin ℓ) F :=
-      G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))
+      G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))
     have hsurj : Function.Surjective M.vecMulLinear := by
       intro y
       let v : ↑(Γ : Set (Fin N)) → (Fin ℓ → F) :=
-        fun i a ↦ y (⟨i.1, Finset.mem_coe.mp i.2⟩, a)
+        fun i a ↦ y (⟨i.val, Finset.mem_coe.mp i.property⟩, a)
       obtain ⟨c, hc⟩ := hbij.2 v
-      obtain ⟨u, hu⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c.2)
+      obtain ⟨u, hu⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c.property)
       refine ⟨u, ?_⟩
       ext ⟨i, a⟩
-      have hci : c.1 i.1 a = y (i, a) :=
-        congrFun (congrFun hc ⟨i.1, Finset.mem_coe.mpr i.2⟩) a
-      have hui : (u ᵥ* G) (i.1, a) = arrayFlattenLinearEquiv F (Fin N) (Fin ℓ) c.1 (i.1, a) :=
-        congrFun hu (i.1, a)
+      have hci : c.val i.val a = y (i, a) :=
+        congrFun (congrFun hc ⟨i.val, Finset.mem_coe.mpr i.property⟩) a
+      have hui : (u ᵥ* G) (i.val, a) = arrayFlattenLinearEquiv F (Fin N) (Fin ℓ) c.val (i.val, a) :=
+        congrFun hu (i.val, a)
       simpa [M, Matrix.vecMulLinear_apply, Matrix.vecMul, dotProduct] using hui.trans hci
     have hrkT : Mᵀ.rank = Fintype.card (Γ × Fin ℓ) := by
-      change Module.finrank F (LinearMap.range Mᵀ.mulVecLin) = Fintype.card (Γ × Fin ℓ)
+      rw [← Matrix.finrank_span_range_col, ← Matrix.range_mulVecLin]
       have hrange : LinearMap.range Mᵀ.mulVecLin = LinearMap.range M.vecMulLinear := by
         ext z
         simp
@@ -180,7 +181,7 @@ public theorem isMDSArrayCode_arrayBlockGeneratedBy_iff {N T ℓ : ℕ}
       have hsc : s.ncard = Γ.card := Set.ncard_eq_toFinset_card' s
       omega
     let M : Matrix (Fin T × Fin ℓ) (Γ × Fin ℓ) F :=
-      G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))
+      G.submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))
     have hrk : M.rank = T * ℓ := hrank Γ hΓ
     have hcard : Fintype.card (Fin T × Fin ℓ) = Fintype.card (Γ × Fin ℓ) := by
       simp [Fintype.card_prod, Fintype.card_coe, hΓ]
@@ -194,31 +195,30 @@ public theorem isMDSArrayCode_arrayBlockGeneratedBy_iff {N T ℓ : ℕ}
           ext z
           simp
         have hrkT : Module.finrank F (LinearMap.range Mᵀ.mulVecLin) = T * ℓ := by
-          change Mᵀ.rank = T * ℓ
-          rw [Matrix.rank_transpose, hrk]
+          rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col, Matrix.rank_transpose, hrk]
         rw [hrange, hrkT, Module.finrank_fintype_fun_eq_card,
           Fintype.card_prod, Fintype.card_coe, hΓ, Fintype.card_fin]
       exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mpr hsurj, hsurj⟩
     constructor
     · intro c₁ c₂ hceq
-      obtain ⟨u₁, hu₁⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c₁.2)
-      obtain ⟨u₂, hu₂⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c₂.2)
+      obtain ⟨u₁, hu₁⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c₁.property)
+      obtain ⟨u₂, hu₂⟩ := Matrix.mem_generatedBy_iff.mp (mem_arrayBlockGeneratedBy.mp c₂.property)
       have hu12 : u₁ = u₂ := by
         apply hbijM.1
         ext ⟨i, a⟩
-        have his : i.1 ∈ s := Set.mem_toFinset.mp i.2
-        have hc12 : c₁.1 i.1 a = c₂.1 i.1 a := congrFun (congrFun hceq ⟨i.1, his⟩) a
-        have h1 : (u₁ ᵥ* G) (i.1, a) = c₁.1 i.1 a := congrFun hu₁ (i.1, a)
-        have h2 : (u₂ ᵥ* G) (i.1, a) = c₂.1 i.1 a := congrFun hu₂ (i.1, a)
+        have his : i.val ∈ s := Set.mem_toFinset.mp i.property
+        have hc12 : c₁.val i.val a = c₂.val i.val a := congrFun (congrFun hceq ⟨i.val, his⟩) a
+        have h1 : (u₁ ᵥ* G) (i.val, a) = c₁.val i.val a := congrFun hu₁ (i.val, a)
+        have h2 : (u₂ ᵥ* G) (i.val, a) = c₂.val i.val a := congrFun hu₂ (i.val, a)
         change (u₁ ᵥ* M) (i, a) = (u₂ ᵥ* M) (i, a)
-        have hm1 : (u₁ ᵥ* M) (i, a) = (u₁ ᵥ* G) (i.1, a) := rfl
-        have hm2 : (u₂ ᵥ* M) (i, a) = (u₂ ᵥ* G) (i.1, a) := rfl
+        have hm1 : (u₁ ᵥ* M) (i, a) = (u₁ ᵥ* G) (i.val, a) := rfl
+        have hm2 : (u₂ ᵥ* M) (i, a) = (u₂ ᵥ* G) (i.val, a) := rfl
         rw [hm1, hm2, h1, h2, hc12]
       subst hu12
       ext i a
       exact (congrFun hu₁ (i, a)).symm.trans (congrFun hu₂ (i, a))
     · intro v
-      let y : Γ × Fin ℓ → F := fun p ↦ v ⟨p.1.1, Set.mem_toFinset.mp p.1.2⟩ p.2
+      let y : Γ × Fin ℓ → F := fun p ↦ v ⟨p.1.val, Set.mem_toFinset.mp p.1.property⟩ p.2
       obtain ⟨u, hu⟩ := hbijM.2 y
       let c : Fin N → (Fin ℓ → F) := (arrayFlattenLinearEquiv F (Fin N) (Fin ℓ)).symm (u ᵥ* G)
       have hc : c ∈ arrayBlockGeneratedBy G := by
@@ -244,7 +244,8 @@ public theorem IsMDSArrayGeneratorMatrix.submatrix_nodes {N N' T ℓ : ℕ}
   have hΓ : Γ.card = T := by
     rw [Finset.card_image_of_injective _ he, hΓ']
   have hli := hG.linearIndependent_cols hΓ
-  let emb : Γ' × Fin ℓ → Γ × Fin ℓ := fun p ↦ (⟨e p.1.1, Finset.mem_image_of_mem e p.1.2⟩, p.2)
+  let emb : Γ' × Fin ℓ → Γ × Fin ℓ :=
+      fun p ↦ (⟨e p.1.val, Finset.mem_image_of_mem e p.1.property⟩, p.2)
   have hemb : Function.Injective emb := by
     rintro ⟨⟨i₁, hi₁⟩, a₁⟩ ⟨⟨i₂, hi₂⟩, a₂⟩ h
     simp only [emb, Prod.mk.injEq, Subtype.mk.injEq] at h
@@ -260,8 +261,8 @@ public theorem IsMDSArrayGeneratorMatrix.permBlocks {N T ℓ : ℕ}
   refine isMDSArrayGeneratorMatrix_of_linearIndependent_cols _ hG.le_nodes fun Γ hΓ ↦ ?_
   have hli := hG.linearIndependent_cols hΓ
   let e : Γ × Fin ℓ ≃ Γ × Fin ℓ :=
-    { toFun := fun p ↦ (p.1, σ p.1.1 p.2)
-      invFun := fun p ↦ (p.1, (σ p.1.1).symm p.2)
+    { toFun := fun p ↦ (p.1, σ p.1.val p.2)
+      invFun := fun p ↦ (p.1, (σ p.1.val).symm p.2)
       left_inv := fun p ↦ by ext <;> simp
       right_inv := fun p ↦ by ext <;> simp }
   exact hli.comp e e.injective
@@ -344,18 +345,18 @@ public theorem isMDSArrayGeneratorMatrix_blockMatrixOfAlgebra {K : Type*} [Field
     IsMDSArrayGeneratorMatrix (blockMatrixOfAlgebra b A) := by
   refine ⟨hTN, fun Γ hΓ ↦ ?_⟩
   let eΓ : Fin T ≃ Γ := (Fintype.equivFinOfCardEq (by simp [hΓ])).symm
-  let AΓ : Matrix (Fin T) (Fin T) K := A.submatrix id (fun j : Fin T ↦ (eΓ j).1)
+  let AΓ : Matrix (Fin T) (Fin T) K := A.submatrix id (fun j : Fin T ↦ (eΓ j).val)
   have hbijA : Function.Bijective AΓ.mulVecLin := by
     have heq : AΓ.mulVecLin =
         (A.submatrix id (Subtype.val : Γ → Fin N)).mulVecLin.comp
           (LinearEquiv.funCongrLeft K K eΓ.symm).toLinearMap := by
       refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-      change (∑ j : Fin T, A r (eΓ j).1 * v j) = ∑ j : Γ, A r j.1 * v (eΓ.symm j)
-      simpa using Equiv.sum_comp eΓ fun j : Γ ↦ A r j.1 * v (eΓ.symm j)
+      change (∑ j : Fin T, A r (eΓ j).val * v j) = ∑ j : Γ, A r j.val * v (eΓ.symm j)
+      simpa using Equiv.sum_comp eΓ fun j : Γ ↦ A r j.val * v (eΓ.symm j)
     rw [heq]
     exact (hA Γ hΓ).comp (LinearEquiv.funCongrLeft K K eΓ.symm).bijective
   let MΓ : Matrix (Fin T × Fin ℓ) (Γ × Fin ℓ) F :=
-    (blockMatrixOfAlgebra b A).submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.1, p.2))
+    (blockMatrixOfAlgebra b A).submatrix id (fun p : Γ × Fin ℓ ↦ (p.1.val, p.2))
   let M : Matrix (Fin T × Fin ℓ) (Fin T × Fin ℓ) F :=
     blockMatrixOfAlgebra b AΓ
   have hbijM : Function.Bijective M.mulVecLin := by
@@ -377,8 +378,8 @@ public theorem isMDSArrayGeneratorMatrix_blockMatrixOfAlgebra {K : Type*} [Field
     rw [heq] at hbijM
     exact (Function.Bijective.of_comp_iff MΓ.mulVecLin
       (LinearEquiv.funCongrLeft F F pe.symm).bijective).mp hbijM
-  change Module.finrank F (LinearMap.range MΓ.mulVecLin) = T * ℓ
-  rw [LinearMap.range_eq_top.mpr hbijΓ.2, finrank_top, Module.finrank_fintype_fun_eq_card,
+  rw [← Matrix.finrank_span_range_col, ← Matrix.range_mulVecLin,
+    LinearMap.range_eq_top.mpr hbijΓ.2, finrank_top, Module.finrank_fintype_fun_eq_card,
     Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 
 /-- **Existence of $(N, T; \ell)$ MDS array codes over finite fields**: if `F` is a finite field
@@ -410,7 +411,7 @@ public theorem exists_mdsArrayGeneratorMatrix_of_card_pow_ge [Finite F]
   refine ⟨blockMatrixOfAlgebra b A, isMDSArrayGeneratorMatrix_blockMatrixOfAlgebra b A hTN ?_⟩
   intro Γ hΓ
   let eΓ : Fin T ≃ Γ := (Fintype.equivFinOfCardEq (by simp [hΓ])).symm
-  let βΓ : Fin T → K := fun j ↦ β (eΓ j).1
+  let βΓ : Fin T → K := fun j ↦ β (eΓ j).val
   have hβΓ : Function.Injective βΓ := β.injective.comp (Subtype.val_injective.comp eΓ.injective)
   have hdet : (Matrix.vandermonde βΓ).det ≠ 0 := by
     rw [Matrix.det_vandermonde]
@@ -432,9 +433,10 @@ public theorem exists_mdsArrayGeneratorMatrix_of_card_pow_ge [Finite F]
       (A.submatrix id (Subtype.val : Γ → Fin N)).mulVecLin.comp
         (LinearEquiv.funCongrLeft K K eΓ.symm).toLinearMap := by
     refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-    change (∑ j : Fin T, β (eΓ j).1 ^ (r : ℕ) * v j) =
-      ∑ j : Γ, grsVandermonde β 1 T r j.1 * v (eΓ.symm j)
-    simpa [grsVandermonde_apply] using Equiv.sum_comp eΓ fun j : Γ ↦ β j.1 ^ (r : ℕ) * v (eΓ.symm j)
+    change (∑ j : Fin T, β (eΓ j).val ^ (r : ℕ) * v j) =
+      ∑ j : Γ, grsVandermonde β 1 T r j.val * v (eΓ.symm j)
+    simpa [grsVandermonde_apply] using Equiv.sum_comp eΓ fun j : Γ ↦ β j.val ^ (r : ℕ) * v
+        (eΓ.symm j)
   rw [heq] at hbijV
   exact (Function.Bijective.of_comp_iff
     (A.submatrix id (Subtype.val : Γ → Fin N)).mulVecLin
@@ -456,7 +458,7 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
     (hm_le : ∀ i, m i ≤ ℓ) (hm_sum : ∑ i, m i = T * ℓ) :
     ∃ Γ : Fin N → Finset (Fin ℓ),
       (∀ i, (Γ i).card = m i) ∧
-        LinearIndependent F (fun p : Σ i : Fin N, Γ i ↦ G.col (p.1, p.2.1)) := by
+        LinearIndependent F (fun p : Σ i : Fin N, Γ i ↦ G.col (p.1, p.2.val)) := by
   classical
   let IsValidSel : Finset (Fin N × Fin ℓ) → Prop := fun S ↦
     ∀ i : Fin N, (S.filter fun p ↦ p.1 = i).card = m i
@@ -466,11 +468,11 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
     let S₀ : Finset (Fin N × Fin ℓ) :=
       Finset.univ.biUnion fun i : Fin N ↦
         (Finset.univ.image fun j : Fin (m i) ↦
-          (i, (⟨j.1, lt_of_lt_of_le j.2 (hm_le i)⟩ : Fin ℓ)))
+          (i, (⟨j.val, lt_of_lt_of_le j.isLt (hm_le i)⟩ : Fin ℓ)))
     refine ⟨S₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ ?_⟩⟩
     have hfilt : (S₀.filter fun p ↦ p.1 = i) =
         Finset.univ.image (fun j : Fin (m i) ↦
-          (i, (⟨j.1, lt_of_lt_of_le j.2 (hm_le i)⟩ : Fin ℓ))) := by
+          (i, (⟨j.val, lt_of_lt_of_le j.isLt (hm_le i)⟩ : Fin ℓ))) := by
       ext ⟨i', a⟩
       simp only [S₀, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_univ, true_and,
         Finset.mem_image, Prod.mk.injEq]
@@ -511,7 +513,7 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
         exact Prod.ext ((Finset.mem_filter.mp hp₁).2.trans (Finset.mem_filter.mp hp₂).2.symm) h
     refine ⟨Γ, hΓ_card, ?_⟩
     have hspan :
-        Submodule.span F (Set.range fun p : Σ i : Fin N, Γ i ↦ G.col (p.1, p.2.1)) = V := by
+        Submodule.span F (Set.range fun p : Σ i : Fin N, Γ i ↦ G.col (p.1, p.2.val)) = V := by
       congr 1
       ext v
       simp only [Γ, Finset.coe_image, Set.mem_image, Finset.mem_coe, Set.mem_range, Sigma.exists]
@@ -618,11 +620,12 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
         linearIndepOn_empty F id
       let J : Set (Fin T × Fin ℓ → F) := hli0.extend (Set.empty_subset Tset)
       have hJT : J ⊆ Tset := hli0.extend_subset (Set.empty_subset Tset)
+      let _ : Fintype J := ((S.image G.col).finite_toSet.subset hJT).fintype
       have hliJ : LinearIndepOn F id J := hli0.linearIndepOn_extend (Set.empty_subset Tset)
       have hspanJ : Submodule.span F J = V := hli0.span_extend_eq_span (Set.empty_subset Tset)
-      have hex : ∀ v : J, ∃ p ∈ S, G.col p = v.1 := by
+      have hex : ∀ v : J, ∃ p ∈ S, G.col p = v.val := by
         intro v
-        rcases Finset.mem_image.mp (Finset.mem_coe.mp (hJT v.2)) with ⟨p, hpS, hpv⟩
+        rcases Finset.mem_image.mp (Finset.mem_coe.mp (hJT v.property)) with ⟨p, hpS, hpv⟩
         exact ⟨p, hpS, hpv⟩
       choose pick hpickS hpick_col using hex
       have hpick_inj : Function.Injective pick := fun v₁ v₂ h ↦
@@ -637,15 +640,15 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
           ext w
           simp only [B, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_univ, true_and]
           constructor
-          · rintro ⟨_, ⟨v, rfl⟩, rfl⟩; rw [hpick_col v]; exact v.2
+          · rintro ⟨_, ⟨v, rfl⟩, rfl⟩; rw [hpick_col v]; exact v.property
           · intro hwJ; exact ⟨pick ⟨w, hwJ⟩, ⟨⟨w, hwJ⟩, rfl⟩, hpick_col ⟨w, hwJ⟩⟩
         rw [himg, hspanJ]
       have hB_card : B.card = Module.finrank F V := by
         have hcardB : B.card = Fintype.card J := Finset.card_image_of_injective _ hpick_inj
-        change LinearIndependent F (fun v : J ↦ v.1) at hliJ
+        change LinearIndependent F (fun v : J ↦ v.val) at hliJ
         rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank] at hliJ
-        have hrng : Submodule.span F (Set.range fun v : J ↦ v.1) = V := by
-          have : (Set.range fun v : J ↦ v.1) = J := Subtype.range_coe
+        have hrng : Submodule.span F (Set.range fun v : J ↦ v.val) = V := by
+          have : (Set.range fun v : J ↦ v.val) = J := Subtype.range_coe
           simpa [this] using hspanJ
         rw [hrng] at hliJ
         exact hcardB.trans hliJ
@@ -683,13 +686,14 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
         push Not at hge
         obtain ⟨W, hW_sub, hW_card⟩ := Finset.exists_subset_card_eq hge
         have hliW := hG.linearIndependent_cols hW_card
-        have hspanW : Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.1, p.2)) ≤ V := by
+        have hspanW : Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.val, p.2)) ≤
+            V := by
           refine Submodule.span_le.mpr ?_
           rintro _ ⟨⟨⟨u, huW⟩, j⟩, rfl⟩
           rcases Finset.mem_biUnion.mp (hW_sub huW) with ⟨a, _, hua⟩
           exact hXprev_in a u hua j
         have hdimW : Module.finrank F
-            (Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.1, p.2))) = T * ℓ := by
+            (Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.val, p.2))) = T * ℓ := by
           rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_prod,
             Fintype.card_coe, hW_card, Fintype.card_fin] at hliW
           exact hliW.symm
@@ -713,9 +717,9 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
             (Finset.mem_sdiff.mp (hW_sub hxW)).2 hxU), hW_card]
           omega
         have hliW' := hG.linearIndependent_cols hW'_card
-        have hex0 : ∀ v : I₀, ∃ p ∈ SU, G.col p = v.1 := by
+        have hex0 : ∀ v : I₀, ∃ p ∈ SU, G.col p = v.val := by
           intro v
-          rcases Finset.mem_image.mp (Finset.mem_coe.mp v.2) with ⟨p, hpSU, hpv⟩
+          rcases Finset.mem_image.mp (Finset.mem_coe.mp v.property) with ⟨p, hpSU, hpv⟩
           exact ⟨p, hpSU, hpv⟩
         choose pick0 hpick0SU hpick0_col using hex0
         let emb : I₀ → W' × Fin ℓ := fun v ↦
@@ -728,22 +732,23 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
           exact Subtype.ext
             ((hpick0_col v₁).symm.trans ((congrArg G.col hp12).trans (hpick0_col v₂)))
         have hfn : (Subtype.val : I₀ → Fin T × Fin ℓ → F) =
-            (fun p : W' × Fin ℓ ↦ G.col (p.1.1, p.2)) ∘ emb :=
+            (fun p : W' × Fin ℓ ↦ G.col (p.1.val, p.2)) ∘ emb :=
           funext fun v ↦ (hpick0_col v).symm
         change LinearIndependent F (Subtype.val : I₀ → Fin T × Fin ℓ → F)
         rw [hfn]
         exact hliW'.comp emb hemb
       let J : Set (Fin T × Fin ℓ → F) := hli_I₀.extend hI₀T
       have hJT : J ⊆ Tset := hli_I₀.extend_subset hI₀T
+      let _ : Fintype J := ((S.image G.col).finite_toSet.subset hJT).fintype
       have hI₀J : I₀ ⊆ J := hli_I₀.subset_extend hI₀T
       have hliJ : LinearIndepOn F id J := hli_I₀.linearIndepOn_extend hI₀T
       have hspanJ : Submodule.span F J = V := hli_I₀.span_extend_eq_span hI₀T
-      have hex : ∀ v : J, ∃ p ∈ S, G.col p = v.1 ∧ (v.1 ∈ I₀ → p ∈ SU) := by
+      have hex : ∀ v : J, ∃ p ∈ S, G.col p = v.val ∧ (v.val ∈ I₀ → p ∈ SU) := by
         intro v
-        by_cases hv0 : v.1 ∈ I₀
+        by_cases hv0 : v.val ∈ I₀
         · rcases Finset.mem_image.mp (Finset.mem_coe.mp hv0) with ⟨p, hpSU, hpv⟩
           exact ⟨p, (Finset.mem_filter.mp hpSU).1, hpv, fun _ ↦ hpSU⟩
-        · rcases Finset.mem_image.mp (Finset.mem_coe.mp (hJT v.2)) with ⟨p, hpS, hpv⟩
+        · rcases Finset.mem_image.mp (Finset.mem_coe.mp (hJT v.property)) with ⟨p, hpS, hpv⟩
           exact ⟨p, hpS, hpv, fun h ↦ absurd h hv0⟩
       choose pick hpickS hpick_col hpick_SU using hex
       have hpick_inj : Function.Injective pick := fun v₁ v₂ h ↦
@@ -758,15 +763,15 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
           ext w
           simp only [B, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_univ, true_and]
           constructor
-          · rintro ⟨_, ⟨v, rfl⟩, rfl⟩; rw [hpick_col v]; exact v.2
+          · rintro ⟨_, ⟨v, rfl⟩, rfl⟩; rw [hpick_col v]; exact v.property
           · intro hwJ; exact ⟨pick ⟨w, hwJ⟩, ⟨⟨w, hwJ⟩, rfl⟩, hpick_col ⟨w, hwJ⟩⟩
         rw [himg, hspanJ]
       have hB_card : B.card = Module.finrank F V := by
         have hcardB : B.card = Fintype.card J := Finset.card_image_of_injective _ hpick_inj
-        change LinearIndependent F (fun v : J ↦ v.1) at hliJ
+        change LinearIndependent F (fun v : J ↦ v.val) at hliJ
         rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank] at hliJ
-        have hrng : Submodule.span F (Set.range fun v : J ↦ v.1) = V := by
-          have : (Set.range fun v : J ↦ v.1) = J := Subtype.range_coe
+        have hrng : Submodule.span F (Set.range fun v : J ↦ v.val) = V := by
+          have : (Set.range fun v : J ↦ v.val) = J := Subtype.range_coe
           simpa [this] using hspanJ
         rw [hrng] at hliJ
         exact hcardB.trans hliJ
@@ -873,13 +878,13 @@ public theorem IsMDSArrayGeneratorMatrix.exists_colSubset_rank_eq {N T ℓ : ℕ
           Finset.sum_le_sum fun a _ ↦ Finset.card_pos.mpr (hX_ne a)
     obtain ⟨W, hW_sub, hW_card⟩ := Finset.exists_subset_card_eq hUall_card
     have hliW := hG.linearIndependent_cols hW_card
-    have hspanW : Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.1, p.2)) ≤ V := by
+    have hspanW : Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.val, p.2)) ≤ V := by
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨⟨⟨u, huW⟩, j⟩, rfl⟩
       rcases Finset.mem_biUnion.mp (hW_sub huW) with ⟨a, _, hua⟩
       exact hX_in a u hua j
     have hdimW : Module.finrank F
-        (Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.1, p.2))) = T * ℓ := by
+        (Submodule.span F (Set.range fun p : W × Fin ℓ ↦ G.col (p.1.val, p.2))) = T * ℓ := by
       rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_prod,
         Fintype.card_coe, hW_card, Fintype.card_fin] at hliW
       exact hliW.symm
@@ -916,18 +921,18 @@ public theorem IsMDSArrayGeneratorMatrix.exists_permBlocks_prefix_rank_eq {N T �
       Fintype.equivOfCardEq hc_card
     let σ : Equiv.Perm (Fin ℓ) :=
       { toFun := fun x ↦ if hx : x ∈ s₁ then
-          (e₁ (Finset.mem_image.mp hx).choose).1
-        else (e₂ ⟨x, hx⟩).1
+          (e₁ (Finset.mem_image.mp hx).choose).val
+        else (e₂ ⟨x, hx⟩).val
         invFun := fun y ↦ if hy : y ∈ Γ i then
           Fin.castLE (hm_le i) (e₁.symm ⟨y, hy⟩)
-        else (e₂.symm ⟨y, hy⟩).1
+        else (e₂.symm ⟨y, hy⟩).val
         left_inv := fun x ↦ by
           dsimp only
           split_ifs with hx hy hy'
           · simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
             exact (Finset.mem_image.mp hx).choose_spec.2
-          · exact absurd (e₁ _).2 hy
-          · exact absurd hy' (e₂ ⟨x, hx⟩).2
+          · exact absurd (e₁ _).property hy
+          · exact absurd hy' (e₂ ⟨x, hx⟩).property
           · simp
         right_inv := fun y ↦ by
           dsimp only
@@ -937,16 +942,16 @@ public theorem IsMDSArrayGeneratorMatrix.exists_permBlocks_prefix_rank_eq {N T �
             rw [hch]
             simp
           · exact absurd (Finset.mem_image.mpr ⟨e₁.symm ⟨y, hy⟩, Finset.mem_univ _, rfl⟩) hx
-          · exact absurd hx' (e₂.symm ⟨y, hy⟩).2
+          · exact absurd hx' (e₂.symm ⟨y, hy⟩).property
           · simp }
     refine ⟨σ, fun j ↦ ?_⟩
     have hj : Fin.castLE (hm_le i) j ∈ s₁ :=
       Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩
     change (if hx : Fin.castLE (hm_le i) j ∈ s₁ then
-      (e₁ (Finset.mem_image.mp hx).choose).1
-    else (e₂ ⟨Fin.castLE (hm_le i) j, hx⟩).1) ∈ Γ i
+      (e₁ (Finset.mem_image.mp hx).choose).val
+    else (e₂ ⟨Fin.castLE (hm_le i) j, hx⟩).val) ∈ Γ i
     split_ifs
-    exact (e₁ _).2
+    exact (e₁ _).property
   choose σ hσ_mem using hσ
   refine ⟨G.submatrix id (fun p : Fin N × Fin ℓ ↦ (p.1, σ p.1 p.2)), hG.permBlocks σ, ?_⟩
   let emb : (Σ i : Fin N, Fin (m i)) → (Σ i : Fin N, Γ i) :=

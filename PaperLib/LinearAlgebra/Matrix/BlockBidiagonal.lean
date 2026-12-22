@@ -53,6 +53,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   2012, doi:10.56021/9781421407944, ISBN 9781421408590.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   doi:10.1017/cbo9781139020411, ISBN 9780521548236.
+* Matteo Nerini, Gabriele Gradoni, Bruno Clerckx, *Physics-Compliant Modeling and Scaling Laws
+  of Multi-RIS Aided Systems*, arXiv:2410.13089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,28 +141,28 @@ variable {L : ℕ} {n : Type*} {R : Type*}
 first subdiagonal blocks `S i` (placed at block position `(i, i - 1)` when `i.1 = j.1 + 1`). -/
 def blockLowerBidiagonal [Zero R] (D S : Fin L → Matrix n n R) :
     Matrix (Fin L × n) (Fin L × n) R :=
-  ofBlocks fun i j ↦ if i = j then D i else if i.1 = j.1 + 1 then S i else 0
+  ofBlocks fun i j ↦ if i = j then D i else if i.val = j.val + 1 then S i else 0
 
 /-- Predicate asserting that a `Fin L × n` block matrix vanishes outside the main block
 diagonal (`i = j`) and first block subdiagonal (`i.1 = j.1 + 1`). -/
 def IsBlockLowerBidiagonal [Zero R] (M : Matrix (Fin L × n) (Fin L × n) R) : Prop :=
-  ∀ ⦃i j : Fin L⦄, i ≠ j → i.1 ≠ j.1 + 1 → M.prodBlock i j = 0
+  ∀ ⦃i j : Fin L⦄, i ≠ j → i.val ≠ j.val + 1 → M.prodBlock i j = 0
 
 /-- Definitional unfolding of `Matrix.blockLowerBidiagonal`. -/
 theorem blockLowerBidiagonal_def [Zero R] (D S : Fin L → Matrix n n R) :
     blockLowerBidiagonal D S =
-      ofBlocks fun i j ↦ if i = j then D i else if i.1 = j.1 + 1 then S i else 0 := by
+      ofBlocks fun i j ↦ if i = j then D i else if i.val = j.val + 1 then S i else 0 := by
   rfl
 
 /-- Definitional unfolding of `Matrix.IsBlockLowerBidiagonal`. -/
 theorem isBlockLowerBidiagonal_def [Zero R] (M : Matrix (Fin L × n) (Fin L × n) R) :
-    IsBlockLowerBidiagonal M ↔ ∀ ⦃i j : Fin L⦄, i ≠ j → i.1 ≠ j.1 + 1 → M.prodBlock i j = 0 :=
+    IsBlockLowerBidiagonal M ↔ ∀ ⦃i j : Fin L⦄, i ≠ j → i.val ≠ j.val + 1 → M.prodBlock i j = 0 :=
   Iff.rfl
 
 /-- General block entry of `Matrix.blockLowerBidiagonal`. -/
 theorem prodBlock_blockLowerBidiagonal [Zero R] (D S : Fin L → Matrix n n R) (i j : Fin L) :
     (blockLowerBidiagonal D S).prodBlock i j =
-      if i = j then D i else if i.1 = j.1 + 1 then S i else 0 := by
+      if i = j then D i else if i.val = j.val + 1 then S i else 0 := by
   rfl
 
 @[simp, grind =]
@@ -170,21 +172,21 @@ theorem prodBlock_blockLowerBidiagonal_self [Zero R] (D S : Fin L → Matrix n n
 
 @[simp, grind =]
 theorem prodBlock_blockLowerBidiagonal_succ [Zero R] (D S : Fin L → Matrix n n R)
-    (j : Fin L) (hj : j.1 + 1 < L) :
-    (blockLowerBidiagonal D S).prodBlock ⟨j.1 + 1, hj⟩ j = S ⟨j.1 + 1, hj⟩ := by
-  have hne : (⟨j.1 + 1, hj⟩ : Fin L) ≠ j := Fin.ne_of_gt (Nat.lt_succ_self j.1)
+    (j : Fin L) (hj : j.val + 1 < L) :
+    (blockLowerBidiagonal D S).prodBlock ⟨j.val + 1, hj⟩ j = S ⟨j.val + 1, hj⟩ := by
+  have hne : (⟨j.val + 1, hj⟩ : Fin L) ≠ j := Fin.ne_of_gt (Nat.lt_succ_self j.val)
   simp [prodBlock_blockLowerBidiagonal, hne]
 
 /-- First subdiagonal block of `Matrix.blockLowerBidiagonal` when `i.1 = j.1 + 1`. -/
 theorem prodBlock_blockLowerBidiagonal_of_succ [Zero R] (D S : Fin L → Matrix n n R)
-    {i j : Fin L} (hij : i.1 = j.1 + 1) :
+    {i j : Fin L} (hij : i.val = j.val + 1) :
     (blockLowerBidiagonal D S).prodBlock i j = S i := by
   have hne : i ≠ j := Fin.ne_of_gt (by omega)
   simp [prodBlock_blockLowerBidiagonal, hne, hij]
 
 /-- Off-band blocks of `Matrix.blockLowerBidiagonal` vanish. -/
 theorem prodBlock_blockLowerBidiagonal_of_ne [Zero R] (D S : Fin L → Matrix n n R)
-    {i j : Fin L} (h₁ : i ≠ j) (h₂ : i.1 ≠ j.1 + 1) :
+    {i j : Fin L} (h₁ : i ≠ j) (h₂ : i.val ≠ j.val + 1) :
     (blockLowerBidiagonal D S).prodBlock i j = 0 := by
   simp [prodBlock_blockLowerBidiagonal, h₁, h₂]
 
@@ -199,14 +201,14 @@ subdiagonal blocks. -/
 theorem eq_blockLowerBidiagonal_of_isBlockLowerBidiagonal [Zero R]
     {M : Matrix (Fin L × n) (Fin L × n) R} (hM : IsBlockLowerBidiagonal M) :
     M = blockLowerBidiagonal (fun i ↦ M.prodBlock i i)
-      (fun i ↦ M.prodBlock i ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩) := by
+      (fun i ↦ M.prodBlock i ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩) := by
   apply ext_prodBlock
   intro i j
   by_cases h₁ : i = j
   · subst h₁
     simp
-  · by_cases h₂ : i.1 = j.1 + 1
-    · have hj : (⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩ : Fin L) = j :=
+  · by_cases h₂ : i.val = j.val + 1
+    · have hj : (⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩ : Fin L) = j :=
         Fin.ext (by dsimp; omega)
       rw [prodBlock_blockLowerBidiagonal_of_succ _ _ h₂, hj]
     · rw [prodBlock_blockLowerBidiagonal_of_ne _ _ h₁ h₂, hM h₁ h₂]
@@ -222,7 +224,7 @@ theorem isBlockLowerBidiagonal_iff [Zero R] (M : Matrix (Fin L × n) (Fin L × n
 /-- Entrywise characterization of `Matrix.IsBlockLowerBidiagonal`. -/
 theorem isBlockLowerBidiagonal_iff_apply [Zero R] (M : Matrix (Fin L × n) (Fin L × n) R) :
     IsBlockLowerBidiagonal M ↔
-      ∀ ⦃i j : Fin L⦄, i ≠ j → i.1 ≠ j.1 + 1 → ∀ a b : n, M (i, a) (j, b) = 0 := by
+      ∀ ⦃i j : Fin L⦄, i ≠ j → i.val ≠ j.val + 1 → ∀ a b : n, M (i, a) (j, b) = 0 := by
   simp only [isBlockLowerBidiagonal_def, prodBlock_eq_zero_iff]
 
 /-- Every block lower bidiagonal matrix is block triangular with respect to
@@ -233,7 +235,7 @@ theorem blockTriangular_of_isBlockLowerBidiagonal [Zero R]
   rintro ⟨i, a⟩ ⟨j, b⟩ hij
   have hij' : i < j := hij
   have hne : i ≠ j := Fin.ne_of_lt hij'
-  have hsucc : i.1 ≠ j.1 + 1 := by omega
+  have hsucc : i.val ≠ j.val + 1 := by omega
   exact (isBlockLowerBidiagonal_iff_apply M).mp hM hne hsucc a b
 
 /-- Determinant of a block lower bidiagonal matrix as the product of its diagonal block
@@ -247,10 +249,10 @@ theorem det_of_isBlockLowerBidiagonal [Fintype n] [DecidableEq n] [CommRing R]
   set ℓ : Fin L := OrderDual.ofDual k
   let e : n ≃ { p : Fin L × n // (OrderDual.toDual ∘ Prod.fst) p = k } :=
     { toFun := fun a ↦ ⟨(ℓ, a), rfl⟩
-      invFun := fun p ↦ p.1.2
+      invFun := fun p ↦ p.val.2
       left_inv := fun _ ↦ rfl
       right_inv := fun p ↦ Subtype.ext (Prod.ext
-        ((congrArg OrderDual.ofDual p.2).symm.trans (OrderDual.ofDual_toDual p.1.1)) rfl) }
+        ((congrArg OrderDual.ofDual p.property).symm.trans (OrderDual.ofDual_toDual p.val.1)) rfl) }
   have hsub : (M.toSquareBlock (OrderDual.toDual ∘ Prod.fst) k).reindex e.symm e.symm =
       M.prodBlock ℓ ℓ := rfl
   rw [← hsub, Matrix.det_reindex_self]
@@ -318,9 +320,9 @@ theorem blockBidiagChain_of_le (Dinv S : Fin L → Matrix n n R) {i j : ℕ} (hi
 
 @[simp]
 theorem blockBidiagChain_self (Dinv S : Fin L → Matrix n n R) (i : Fin L) :
-    blockBidiagChain Dinv S i.1 i.1 = Dinv i := by
-  rw [blockBidiagChain_eq_mul_listProd Dinv S le_rfl i.2,
-    List.ofFn_congr (Nat.sub_self i.1), List.ofFn_zero, List.prod_nil, mul_one]
+    blockBidiagChain Dinv S i.val i.val = Dinv i := by
+  rw [blockBidiagChain_eq_mul_listProd Dinv S le_rfl i.isLt,
+    List.ofFn_congr (Nat.sub_self i.val), List.ofFn_zero, List.prod_nil, mul_one]
 
 /-- Natural-number-indexed base case `blockBidiagChain Dinv S i i = Dinv ⟨i, hi⟩`. -/
 theorem blockBidiagChain_self_nat (Dinv S : Fin L → Matrix n n R) {i : ℕ} (hi : i < L) :
@@ -393,19 +395,19 @@ theorem blockBidiagChain_succ_right (Dinv S : Fin L → Matrix n n R)
 def blockLowerBidiagonalInv (Dinv S : Fin L → Matrix n n R) :
     Matrix (Fin L × n) (Fin L × n) R :=
   ofBlocks fun i j ↦
-    if j ≤ i then (-1 : R) ^ (i.1 - j.1) • blockBidiagChain Dinv S i.1 j.1 else 0
+    if j ≤ i then (-1 : R) ^ (i.val - j.val) • blockBidiagChain Dinv S i.val j.val else 0
 
 /-- Definitional unfolding of `Matrix.blockLowerBidiagonalInv`. -/
 theorem blockLowerBidiagonalInv_def (Dinv S : Fin L → Matrix n n R) :
     blockLowerBidiagonalInv Dinv S =
       ofBlocks fun i j ↦
-        if j ≤ i then (-1 : R) ^ (i.1 - j.1) • blockBidiagChain Dinv S i.1 j.1 else 0 := by
+        if j ≤ i then (-1 : R) ^ (i.val - j.val) • blockBidiagChain Dinv S i.val j.val else 0 := by
   rfl
 
 /-- General block entry of `Matrix.blockLowerBidiagonalInv`. -/
 theorem prodBlock_blockLowerBidiagonalInv (Dinv S : Fin L → Matrix n n R) (i j : Fin L) :
     (blockLowerBidiagonalInv Dinv S).prodBlock i j =
-      if j ≤ i then (-1 : R) ^ (i.1 - j.1) • blockBidiagChain Dinv S i.1 j.1 else 0 := by
+      if j ≤ i then (-1 : R) ^ (i.val - j.val) • blockBidiagChain Dinv S i.val j.val else 0 := by
   rfl
 
 @[simp]
@@ -417,7 +419,7 @@ theorem prodBlock_blockLowerBidiagonalInv_self (Dinv S : Fin L → Matrix n n R)
 theorem prodBlock_blockLowerBidiagonalInv_of_le (Dinv S : Fin L → Matrix n n R)
     {i j : Fin L} (hji : j ≤ i) :
     (blockLowerBidiagonalInv Dinv S).prodBlock i j =
-      (-1 : R) ^ (i.1 - j.1) • blockBidiagChain Dinv S i.1 j.1 := by
+      (-1 : R) ^ (i.val - j.val) • blockBidiagChain Dinv S i.val j.val := by
   simp [prodBlock_blockLowerBidiagonalInv, hji]
 
 /-- Strictly upper-triangular blocks of `Matrix.blockLowerBidiagonalInv` vanish. -/
@@ -430,7 +432,7 @@ theorem prodBlock_blockLowerBidiagonalInv_of_lt (Dinv S : Fin L → Matrix n n R
 omit [DecidableEq n] in
 private theorem prodBlock_blockLowerBidiagonal_mul_zero
     (D S : Fin L → Matrix n n R) (B : Matrix (Fin L × n) (Fin L × n) R)
-    {i j : Fin L} (hi : i.1 = 0) :
+    {i j : Fin L} (hi : i.val = 0) :
     (blockLowerBidiagonal D S * B).prodBlock i j = D i * B.prodBlock i j := by
   rw [prodBlock_mul, Finset.sum_eq_single i]
   · rw [prodBlock_blockLowerBidiagonal_self]
@@ -442,7 +444,7 @@ private theorem prodBlock_blockLowerBidiagonal_mul_zero
 omit [DecidableEq n] in
 private theorem prodBlock_blockLowerBidiagonal_mul_succ
     (D S : Fin L → Matrix n n R) (B : Matrix (Fin L × n) (Fin L × n) R)
-    {i j : Fin L} {m : ℕ} (hi : i.1 = m + 1) :
+    {i j : Fin L} {m : ℕ} (hi : i.val = m + 1) :
     (blockLowerBidiagonal D S * B).prodBlock i j =
       D i * B.prodBlock i j + S i * B.prodBlock ⟨m, by omega⟩ j := by
   let iPrev : Fin L := ⟨m, by omega⟩
@@ -453,30 +455,30 @@ private theorem prodBlock_blockLowerBidiagonal_mul_succ
   · intro k _ hk_not
     have hki : k ≠ i := fun h ↦ hk_not (by simp [h])
     have hkp : k ≠ iPrev := fun h ↦ hk_not (by simp [h])
-    have hsucc : i.1 ≠ k.1 + 1 := fun h ↦ hkp (Fin.ext (by simp [iPrev]; omega))
+    have hsucc : i.val ≠ k.val + 1 := fun h ↦ hkp (Fin.ext (by simp [iPrev]; omega))
     rw [prodBlock_blockLowerBidiagonal_of_ne D S hki.symm hsucc, zero_mul]
 
 omit [DecidableEq n] in
 private theorem prodBlock_mul_blockLowerBidiagonal_lt
     (A : Matrix (Fin L × n) (Fin L × n) R) (D S : Fin L → Matrix n n R)
-    {i j : Fin L} (hj : j.1 + 1 < L) :
+    {i j : Fin L} (hj : j.val + 1 < L) :
     (A * blockLowerBidiagonal D S).prodBlock i j =
-      A.prodBlock i j * D j + A.prodBlock i ⟨j.1 + 1, hj⟩ * S ⟨j.1 + 1, hj⟩ := by
-  let jNext : Fin L := ⟨j.1 + 1, hj⟩
-  have hne : j ≠ jNext := Fin.ne_of_lt (Fin.lt_def.mpr (Nat.lt_succ_self j.1))
+      A.prodBlock i j * D j + A.prodBlock i ⟨j.val + 1, hj⟩ * S ⟨j.val + 1, hj⟩ := by
+  let jNext : Fin L := ⟨j.val + 1, hj⟩
+  have hne : j ≠ jNext := Fin.ne_of_lt (Fin.lt_def.mpr (Nat.lt_succ_self j.val))
   rw [prodBlock_mul, ← Finset.sum_subset (Finset.subset_univ {j, jNext})]
   · rw [Finset.sum_pair hne, prodBlock_blockLowerBidiagonal_self,
       prodBlock_blockLowerBidiagonal_succ]
   · intro k _ hk_not
     have hkj : k ≠ j := fun h ↦ hk_not (by simp [h])
     have hkn : k ≠ jNext := fun h ↦ hk_not (by simp [h])
-    have hsucc : k.1 ≠ j.1 + 1 := fun h ↦ hkn (Fin.ext h)
+    have hsucc : k.val ≠ j.val + 1 := fun h ↦ hkn (Fin.ext h)
     rw [prodBlock_blockLowerBidiagonal_of_ne D S hkj hsucc, mul_zero]
 
 omit [DecidableEq n] in
 private theorem prodBlock_mul_blockLowerBidiagonal_last
     (A : Matrix (Fin L × n) (Fin L × n) R) (D S : Fin L → Matrix n n R)
-    {i j : Fin L} (hj : ¬ j.1 + 1 < L) :
+    {i j : Fin L} (hj : ¬ j.val + 1 < L) :
     (A * blockLowerBidiagonal D S).prodBlock i j = A.prodBlock i j * D j := by
   rw [prodBlock_mul, Finset.sum_eq_single j]
   · rw [prodBlock_blockLowerBidiagonal_self]
@@ -493,7 +495,7 @@ theorem blockLowerBidiagonal_mul_blockLowerBidiagonalInv
     blockLowerBidiagonal D S * blockLowerBidiagonalInv Dinv S = 1 := by
   apply ext_prodBlock
   intro i j
-  rcases hci : i.1 with _ | m
+  rcases hci : i.val with _ | m
   · -- Row `i = 0`: only the diagonal block `D 0` contributes.
     rw [prodBlock_blockLowerBidiagonal_mul_zero D S _ hci]
     obtain rfl | hij := eq_or_ne i j
@@ -504,25 +506,25 @@ theorem blockLowerBidiagonal_mul_blockLowerBidiagonalInv
   · -- Row `i = m + 1`: diagonal `D i` and subdiagonal `S i` contribute.
     rw [prodBlock_blockLowerBidiagonal_mul_succ D S _ hci]
     let iPrev : Fin L := ⟨m, by omega⟩
-    rcases lt_trichotomy j.1 (m + 1) with hlt | heq | hgt
+    rcases lt_trichotomy j.val (m + 1) with hlt | heq | hgt
     · -- Strictly lower-triangular block `j ≤ m < i`: left-peeling cancels the two terms.
       have hj_le_m : j ≤ iPrev := Fin.le_def.mpr (by simp [iPrev]; omega)
       have hj_le_i : j ≤ i := Fin.le_def.mpr (by omega)
       have hne_ij : i ≠ j := Fin.ne_of_gt (Fin.lt_def.mpr (by omega))
       rw [prodBlock_blockLowerBidiagonalInv_of_le Dinv S hj_le_i,
         prodBlock_blockLowerBidiagonalInv_of_le Dinv S hj_le_m]
-      have hsub1 : i.1 - j.1 = (m - j.1) + 1 := by omega
-      have hsub2 : iPrev.1 - j.1 = m - j.1 := rfl
+      have hsub1 : i.val - j.val = (m - j.val) + 1 := by omega
+      have hsub2 : iPrev.val - j.val = m - j.val := rfl
       have hchain :
-          blockBidiagChain Dinv S i.1 j.1 =
-            Dinv i * S i * blockBidiagChain Dinv S m j.1 := by
-        have hmL : m + 1 < L := hci ▸ i.2
+          blockBidiagChain Dinv S i.val j.val =
+            Dinv i * S i * blockBidiagChain Dinv S m j.val := by
+        have hmL : m + 1 < L := hci ▸ i.isLt
         have hi_eq : (⟨m + 1, hmL⟩ : Fin L) = i := Fin.ext hci.symm
         simpa [hci, hi_eq, iPrev] using blockBidiagChain_succ Dinv S hj_le_m hmL
       rw [hsub1, hsub2, mul_neg_one_pow_smul, mul_neg_one_pow_smul, pow_succ, mul_neg_one,
         neg_smul, hchain, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hD i, one_mul]
-      change -((-1 : R) ^ (m - j.1) • (S i * blockBidiagChain Dinv S m j.1)) +
-          (-1 : R) ^ (m - j.1) • (S i * blockBidiagChain Dinv S m j.1) = _
+      change -((-1 : R) ^ (m - j.val) • (S i * blockBidiagChain Dinv S m j.val)) +
+          (-1 : R) ^ (m - j.val) • (S i * blockBidiagChain Dinv S m j.val) = _
       rw [neg_add_cancel, prodBlock_one_of_ne hne_ij]
     · -- Diagonal block `j = i`: the subdiagonal factor hits a zero upper-triangular block.
       have hij_eq : i = j := Fin.ext (by omega)
@@ -546,11 +548,11 @@ theorem blockLowerBidiagonalInv_mul_blockLowerBidiagonal
     blockLowerBidiagonalInv Dinv S * blockLowerBidiagonal D S = 1 := by
   apply ext_prodBlock
   intro i j
-  by_cases hjSucc : j.1 + 1 < L
+  by_cases hjSucc : j.val + 1 < L
   · -- Non-final column `j + 1 < L`: diagonal `D j` and subdiagonal `S (j + 1)` contribute.
     rw [prodBlock_mul_blockLowerBidiagonal_lt _ D S hjSucc]
-    let jNext : Fin L := ⟨j.1 + 1, hjSucc⟩
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
+    let jNext : Fin L := ⟨j.val + 1, hjSucc⟩
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
     · -- Strictly upper-triangular block `i < j`: both factors vanish.
       have hij_lt : i < j := Fin.lt_def.mpr hlt
       have hijn_lt : i < jNext := Fin.lt_def.mpr (by simp [jNext]; omega)
@@ -565,20 +567,20 @@ theorem blockLowerBidiagonalInv_mul_blockLowerBidiagonal
         prodBlock_blockLowerBidiagonalInv_of_lt Dinv S hijn_lt, zero_mul, add_zero, hD i,
         prodBlock_one_self]
     · -- Strictly lower-triangular block `j < i`: right-peeling cancels the two terms.
-      obtain ⟨m, hm⟩ : ∃ m : ℕ, i.1 = m + 1 := ⟨i.1 - 1, by omega⟩
-      have hj_le_m : j.1 ≤ m := by omega
+      obtain ⟨m, hm⟩ : ∃ m : ℕ, i.val = m + 1 := ⟨i.val - 1, by omega⟩
+      have hj_le_m : j.val ≤ m := by omega
       have hj_le_i : j ≤ i := Fin.le_def.mpr (le_of_lt hgt)
       have hjn_le_i : jNext ≤ i := Fin.le_def.mpr (by simp [jNext]; omega)
       have hne_ij : i ≠ j := Fin.ne_of_gt (Fin.lt_def.mpr hgt)
       rw [prodBlock_blockLowerBidiagonalInv_of_le Dinv S hj_le_i,
         prodBlock_blockLowerBidiagonalInv_of_le Dinv S hjn_le_i]
-      have hsub1 : i.1 - j.1 = (m - j.1) + 1 := by omega
-      have hsub2 : i.1 - jNext.1 = m - j.1 := by simp [jNext]; omega
+      have hsub1 : i.val - j.val = (m - j.val) + 1 := by omega
+      have hsub2 : i.val - jNext.val = m - j.val := by simp [jNext]; omega
       have hchain :
-          blockBidiagChain Dinv S i.1 j.1 =
-            blockBidiagChain Dinv S i.1 jNext.1 * S jNext * Dinv j := by
-        have h1 : (⟨j.1 + 1, hjSucc⟩ : Fin L) = jNext := rfl
-        have h2 : (⟨j.1, by omega⟩ : Fin L) = j := Fin.ext rfl
+          blockBidiagChain Dinv S i.val j.val =
+            blockBidiagChain Dinv S i.val jNext.val * S jNext * Dinv j := by
+        have h1 : (⟨j.val + 1, hjSucc⟩ : Fin L) = jNext := rfl
+        have h2 : (⟨j.val, by omega⟩ : Fin L) = j := Fin.ext rfl
         simpa [hm, jNext, h1, h2] using
           blockBidiagChain_succ_right Dinv S hj_le_m (by omega)
       rw [hsub1, hsub2, Matrix.smul_mul, Matrix.smul_mul, pow_succ, mul_neg_one, neg_smul,

@@ -46,11 +46,11 @@ finite-state Markov kernel hitting times into reachable closed sets:
    there exist `M > 0` and `p₀ ∈ (0, 1]` such that `(κ ^ M) x A ≥ ENNReal.ofReal p₀` for all `x`
    (`ProbabilityTheory.Kernel.exists_uniform_step_pos_of_isClosed`). Iterating the Markov property
    at multiples of `M` yields geometric tail decay
-   `markovChainLaw (Measure.dirac x) κ {w | (k * M : ℕ∞) < hittingAfter (fun n w ↦ w n) A 0 w} ≤`
+   `markovChainLaw (Measure.dirac x) κ {w | (k * M : ℕ∞) < Function.hittingAfter w A 0} ≤`
    `ENNReal.ofReal ((1 - p₀) ^ k)`
    (`ProbabilityTheory.Kernel.markovChainLaw_hittingAfter_gt_mul_le`), establishing integrability
-   of all polynomial moments `(ENat.toNat (hittingAfter ...) : ℝ) ^ r` and dominated path functions
-   under any finite initial measure
+   of all polynomial moments `(ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r` and dominated
+   path functions under any finite initial measure
    (`ProbabilityTheory.Kernel.integrable_pow_hittingAfter_of_finite`,
    `ProbabilityTheory.Kernel.integrable_of_le_pow_hittingAfter`,
    `ProbabilityTheory.Kernel.integrable_of_le_add_pow_hittingAfter`,
@@ -91,6 +91,11 @@ finite-state Markov kernel hitting times into reachable closed sets:
   `ProbabilityTheory.Kernel.integrable_pow_hittingAfter_absorbingUnichainGenFinThree`,
   `Matrix.not_isUnichain_uniformizedChain_zero_fin_two`,
   `Matrix.exists_not_tendsto_vecMul_exp_smul_zero_fin_two`.
+
+## References
+
+* María Jesús Lopez-Herrero, Diana Taipe, *Disease Incidence in a Stochastic SVIRS Model with
+  Waning Immunity*, arXiv:2410.14883 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -382,14 +387,14 @@ theorem exists_uniform_step_pos_of_isClosed {S : Type*} [MeasurableSpace S] [Fin
 
 /-- Geometric tail bound for the first hitting time of `A`: if every state enters `A` within `M`
 steps with probability at least `p₀ ∈ [0, 1]`, then for all `x : S` and `k : ℕ`,
-`markovChainLaw (Measure.dirac x) κ {w | (k * M : ℕ∞) < hittingAfter (fun n w ↦ w n) A 0 w} ≤`
+`markovChainLaw (Measure.dirac x) κ {w | (k * M : ℕ∞) < Function.hittingAfter w A 0} ≤`
 `ENNReal.ofReal ((1 - p₀) ^ k)`. -/
 theorem markovChainLaw_hittingAfter_gt_mul_le {S : Type*} [MeasurableSpace S]
     (κ : Kernel S S) [IsMarkovKernel κ] {A : Set S} (hA : MeasurableSet A)
     {M : ℕ} {p₀ : ℝ} (hp₀ : 0 ≤ p₀) (hp₁ : p₀ ≤ 1)
     (hstep : ∀ y : S, ENNReal.ofReal p₀ ≤ (κ ^ M) y A) (x : S) (k : ℕ) :
     markovChainLaw (Measure.dirac x) κ
-      {w : ℕ → S | (k * M : ℕ∞) < hittingAfter (fun n w ↦ w n) A 0 w} ≤
+      {w : ℕ → S | (k * M : ℕ∞) < Function.hittingAfter w A 0} ≤
       ENNReal.ofReal ((1 - p₀) ^ k) := by
   induction k with
   | zero =>
@@ -397,7 +402,7 @@ theorem markovChainLaw_hittingAfter_gt_mul_le {S : Type*} [MeasurableSpace S]
     exact prob_le_one
   | succ k ih =>
     set n : ℕ := k * M
-    let τ : (ℕ → S) → ℕ∞ := hittingAfter (fun m w ↦ w m) A 0
+    let τ : (ℕ → S) → ℕ∞ := fun w ↦ Function.hittingAfter w A 0
     have hτ_stop : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S)) τ :=
       Filtration.adapted_piLE.isStoppingTime_hittingAfter hA
     set B₁ : Set (ℕ → S) := {w | (n : ℕ∞) < τ w}
@@ -410,14 +415,14 @@ theorem markovChainLaw_hittingAfter_gt_mul_le {S : Type*} [MeasurableSpace S]
       have h2 : (M : ℕ∞) < τ ((shift S)^[n] w) := by
         by_contra hle
         rw [not_lt] at hle
-        obtain ⟨j, hj, hjA⟩ := hittingAfter_le_iff.mp hle
+        obtain ⟨j, hj, hjA⟩ := Function.hittingAfter_le_iff.mp hle
         have hjA' : w (j + n) ∈ A := by simpa [shift_iterate_apply] using hjA
         have hjm : j + n ≤ (k + 1) * M := by
           have hjM : j ≤ M := hj.2
           have hnM : n + M = (k + 1) * M := by simp [n, Nat.add_mul]
           omega
         have hle' : τ w ≤ (((k + 1) * M : ℕ) : ℕ∞) :=
-          (hittingAfter_le_of_mem (Nat.zero_le (j + n)) hjA').trans (Nat.cast_le.mpr hjm)
+          (Function.hittingAfter_le_of_mem (Nat.zero_le (j + n)) hjA').trans (Nat.cast_le.mpr hjm)
         exact (not_le.mpr hw) hle'
       exact ⟨h1, h2⟩
     have hB₁_pi : MeasurableSet[Filtration.piLE n] B₁ := hτ_stop.measurableSet_gt n
@@ -433,7 +438,7 @@ theorem markovChainLaw_hittingAfter_gt_mul_le {S : Type*} [MeasurableSpace S]
         intro z hz
         simp only [B₂, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_compl_iff] at hz ⊢
         intro hzA
-        exact (not_le.mpr hz) (hittingAfter_le_of_mem (Nat.zero_le M) hzA)
+        exact (not_le.mpr hz) (Function.hittingAfter_le_of_mem (Nat.zero_le M) hzA)
       calc markovChainLaw (Measure.dirac y) κ B₂
           ≤ markovChainLaw (Measure.dirac y) κ ((fun z : ℕ → S ↦ z M) ⁻¹' Aᶜ) :=
             measure_mono hB₂_sub
@@ -480,12 +485,12 @@ private lemma summable_nat_add_one_pow_mul_geometric (r : ℕ) {q : ℝ} (hq0 : 
 
 private lemma measurable_hittingAfter_coord {S : Type*} [MeasurableSpace S]
     {A : Set S} (hA : MeasurableSet A) :
-    Measurable (fun w : ℕ → S ↦ hittingAfter (fun n w ↦ w n) A 0 w) :=
+    Measurable (fun w : ℕ → S ↦ Function.hittingAfter w A 0) :=
   (Filtration.adapted_piLE.isStoppingTime_hittingAfter hA).measurable'
 
 private lemma measurable_toNat_hittingAfter {S : Type*} [MeasurableSpace S]
     {A : Set S} (hA : MeasurableSet A) :
-    Measurable (fun w : ℕ → S ↦ ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w)) :=
+    Measurable (fun w : ℕ → S ↦ ENat.toNat (Function.hittingAfter w A 0)) :=
   (measurable_of_countable (f := WithTop.untopD (0 : ℕ))).comp
     (measurable_hittingAfter_coord hA)
 
@@ -493,11 +498,11 @@ private lemma lintegral_pow_hittingAfter_dirac_le {S : Type*} [MeasurableSpace S
     (κ : Kernel S S) [IsMarkovKernel κ] {A : Set S} (hA : MeasurableSet A)
     {M : ℕ} (hM : 0 < M) {p₀ : ℝ} (hp₀ : 0 < p₀) (hp₁ : p₀ ≤ 1)
     (hstep : ∀ y : S, ENNReal.ofReal p₀ ≤ (κ ^ M) y A) (r : ℕ) (y : S) :
-    ∫⁻ w, ENNReal.ofReal ((ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r)
+    ∫⁻ w, ENNReal.ofReal ((ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r)
       ∂markovChainLaw (Measure.dirac y) κ ≤
       1 + ∑' k : ℕ, ENNReal.ofReal ((((k + 1) * M : ℕ) : ℝ) ^ r * (1 - p₀) ^ k) := by
   set μ := markovChainLaw (Measure.dirac y) κ
-  let T : (ℕ → S) → ℕ := fun w ↦ ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w)
+  let T : (ℕ → S) → ℕ := fun w ↦ ENat.toNat (Function.hittingAfter w A 0)
   have hT_meas : Measurable T := measurable_toNat_hittingAfter hA
   let g : (ℕ → S) → ℝ≥0∞ := fun w ↦ ENNReal.ofReal ((T w : ℝ) ^ r)
   set E₀ : Set (ℕ → S) := {w | T w = 0}
@@ -531,14 +536,14 @@ private lemma lintegral_pow_hittingAfter_dirac_le {S : Type*} [MeasurableSpace S
       refine setLIntegral_mono_ae' hE_meas (ae_of_all _ fun w hw ↦ ?_)
       refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (Nat.cast_nonneg _) ?_ r)
       exact Nat.cast_le.mpr hw.2
-    have hE_sub : E k ⊆ {w : ℕ → S | (k * M : ℕ∞) < hittingAfter (fun n w ↦ w n) A 0 w} := by
+    have hE_sub : E k ⊆ {w : ℕ → S | (k * M : ℕ∞) < Function.hittingAfter w A 0} := by
       intro w hw
-      have hlt : k * M < WithTop.untopD 0 (hittingAfter (fun n w ↦ w n) A 0 w) := hw.1
-      change ((k * M : ℕ) : WithTop ℕ) < hittingAfter (fun n w ↦ w n) A 0 w
-      rcases eq_or_ne (hittingAfter (fun n w ↦ w n) A 0 w) ⊤ with htop | hne
+      have hlt : k * M < WithTop.untopD 0 (Function.hittingAfter w A 0) := hw.1
+      change ((k * M : ℕ) : WithTop ℕ) < Function.hittingAfter w A 0
+      rcases eq_or_ne (Function.hittingAfter w A 0) ⊤ with htop | hne
       · rw [htop]
         exact WithTop.coe_lt_top _
-      · lift hittingAfter (fun n w ↦ w n) A 0 w to ℕ using hne with m
+      · lift Function.hittingAfter w A 0 to ℕ using hne with m
         have hlt' : k * M < m := hlt
         exact WithTop.coe_lt_coe.mpr hlt'
     have hle2 : μ (E k) ≤ ENNReal.ofReal ((1 - p₀) ^ k) :=
@@ -546,7 +551,7 @@ private lemma lintegral_pow_hittingAfter_dirac_le {S : Type*} [MeasurableSpace S
         (markovChainLaw_hittingAfter_gt_mul_le κ hA hp₀.le hp₁ hstep y k)
     calc ∫⁻ w in E k, g w ∂μ
         ≤ ENNReal.ofReal ((((k + 1) * M : ℕ) : ℝ) ^ r) * μ (E k) := by
-          simpa [setLIntegral_const] using hle1
+          simpa [MeasureTheory.setLIntegral_const] using hle1
       _ ≤ ENNReal.ofReal ((((k + 1) * M : ℕ) : ℝ) ^ r) * ENNReal.ofReal ((1 - p₀) ^ k) :=
           mul_le_mul_right hle2 _
       _ = ENNReal.ofReal ((((k + 1) * M : ℕ) : ℝ) ^ r * (1 - p₀) ^ k) :=
@@ -560,17 +565,17 @@ private lemma lintegral_pow_hittingAfter_dirac_le {S : Type*} [MeasurableSpace S
         add_le_add le_rfl (tsum_le_tsum hEk)
 
 /-- Polynomial moment integrability for the hitting time of a reachable closed set: under any
-finite initial measure `ν`, `w ↦ (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r` is
+finite initial measure `ν`, `w ↦ (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r` is
 `markovChainLaw ν κ`-integrable for every `r : ℕ`. -/
 theorem integrable_pow_hittingAfter_of_finite {S : Type*} [MeasurableSpace S] [Finite S]
     (κ : Kernel S S) [IsMarkovKernel κ] {A : Set S} (hA : MeasurableSet A)
     (hclosed : ∀ x ∈ A, κ x Aᶜ = 0) (hreach : ∀ x, ∃ n, 0 < (κ ^ n) x A)
     (ν : Measure S) [IsFiniteMeasure ν] (r : ℕ) :
-    Integrable (fun w : ℕ → S ↦ (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r)
+    Integrable (fun w : ℕ → S ↦ (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r)
       (markovChainLaw ν κ) := by
   obtain ⟨M, hM, p₀, hp₀, hp₁, hstep⟩ := exists_uniform_step_pos_of_isClosed κ hA hclosed hreach
   have hT_meas : Measurable
-      (fun w : ℕ → S ↦ (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r) :=
+      (fun w : ℕ → S ↦ (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r) :=
     (measurable_from_top.comp (measurable_toNat_hittingAfter hA)).pow_const r
   refine ⟨hT_meas.aestronglyMeasurable, ?_⟩
   have hsum : Summable (fun k : ℕ ↦ (((k + 1) * M : ℕ) : ℝ) ^ r * (1 - p₀) ^ k) := by
@@ -582,10 +587,10 @@ theorem integrable_pow_hittingAfter_of_finite {S : Type*} [MeasurableSpace S] [F
   set C : ℝ≥0∞ := 1 + ∑' k : ℕ, ENNReal.ofReal ((((k + 1) * M : ℕ) : ℝ) ^ r * (1 - p₀) ^ k)
   have hC_lt : C < ⊤ := ENNReal.add_lt_top.mpr ⟨ENNReal.one_lt_top, hsum.tsum_ofReal_lt_top⟩
   let g : (ℕ → S) → ℝ≥0∞ :=
-    fun w ↦ ENNReal.ofReal ((ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r)
+    fun w ↦ ENNReal.ofReal ((ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r)
   have hg_meas : Measurable g := ENNReal.measurable_ofReal.comp hT_meas
   have h_enorm : (fun w : ℕ → S ↦
-      ‖(ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r‖ₑ) = g := by
+      ‖(ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r‖ₑ) = g := by
     funext w
     rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (pow_nonneg (Nat.cast_nonneg _) r)]
   rw [HasFiniteIntegral, h_enorm, Measure.markovChainLaw_eq_comp,
@@ -606,7 +611,7 @@ theorem integrable_of_le_pow_hittingAfter {S E : Type*} [MeasurableSpace S] [Fin
     {f : (ℕ → S) → E} (hf : AEStronglyMeasurable f (markovChainLaw ν κ))
     {C : ℝ} {r : ℕ}
     (hbound : ∀ᵐ w ∂markovChainLaw ν κ,
-      ‖f w‖ ≤ C * (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r) :
+      ‖f w‖ ≤ C * (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r) :
     Integrable f (markovChainLaw ν κ) :=
   ((integrable_pow_hittingAfter_of_finite κ hA hclosed hreach ν r).const_mul C).mono' hf hbound
 
@@ -619,7 +624,7 @@ theorem integrable_of_le_add_pow_hittingAfter {S E : Type*} [MeasurableSpace S] 
     {f : (ℕ → S) → E} (hf : AEStronglyMeasurable f (markovChainLaw ν κ))
     {C₁ C₂ : ℝ} {r : ℕ}
     (hbound : ∀ᵐ w ∂markovChainLaw ν κ,
-      ‖f w‖ ≤ C₁ + C₂ * (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r) :
+      ‖f w‖ ≤ C₁ + C₂ * (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r) :
     Integrable f (markovChainLaw ν κ) :=
   ((integrable_const C₁).add
     ((integrable_pow_hittingAfter_of_finite κ hA hclosed hreach ν r).const_mul C₂)).mono' hf hbound
@@ -629,16 +634,16 @@ theorem integrable_rpow_hittingAfter_of_finite {S : Type*} [MeasurableSpace S] [
     (κ : Kernel S S) [IsMarkovKernel κ] {A : Set S} (hA : MeasurableSet A)
     (hclosed : ∀ x ∈ A, κ x Aᶜ = 0) (hreach : ∀ x, ∃ n, 0 < (κ ^ n) x A)
     (ν : Measure S) [IsFiniteMeasure ν] (r : ℝ) :
-    Integrable (fun w : ℕ → S ↦ (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r)
+    Integrable (fun w : ℕ → S ↦ (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r)
       (markovChainLaw ν κ) := by
   have hm : AEStronglyMeasurable
-      (fun w : ℕ → S ↦ (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r)
+      (fun w : ℕ → S ↦ (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r)
       (markovChainLaw ν κ) :=
     ((measurable_of_countable (f := fun n : ℕ ↦ (n : ℝ) ^ r)).comp
       (measurable_toNat_hittingAfter hA)).aestronglyMeasurable
   refine integrable_of_le_add_pow_hittingAfter κ hA hclosed hreach ν hm
     (C₁ := 1) (C₂ := 1) (r := Nat.ceil r) (ae_of_all _ fun w ↦ ?_)
-  set n : ℕ := ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w)
+  set n : ℕ := ENat.toNat (Function.hittingAfter w A 0)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) r), one_mul]
   rcases Nat.eq_zero_or_pos n with hn0 | hn_pos
   · rw [hn0, Nat.cast_zero]
@@ -660,7 +665,7 @@ theorem integrable_of_le_rpow_hittingAfter {S E : Type*} [MeasurableSpace S] [Fi
     {f : (ℕ → S) → E} (hf : AEStronglyMeasurable f (markovChainLaw ν κ))
     {C : ℝ} {r : ℝ}
     (hbound : ∀ᵐ w ∂markovChainLaw ν κ,
-      ‖f w‖ ≤ C * (ENat.toNat (hittingAfter (fun n w ↦ w n) A 0 w) : ℝ) ^ r) :
+      ‖f w‖ ≤ C * (ENat.toNat (Function.hittingAfter w A 0) : ℝ) ^ r) :
     Integrable f (markovChainLaw ν κ) :=
   ((integrable_rpow_hittingAfter_of_finite κ hA hclosed hreach ν r).const_mul C).mono' hf hbound
 
@@ -805,7 +810,7 @@ theorem integrable_pow_hittingAfter_absorbingUnichainGenFinThree
         (Matrix.isStochasticMatrix_uniformizedChain hQ (by norm_num) hbound))
     Integrable
       (fun w : ℕ → Fin 3 ↦
-        (ENat.toNat (hittingAfter (fun n w ↦ w n) ({2} : Set (Fin 3)) 0 w) : ℝ) ^ r)
+        (ENat.toNat (Function.hittingAfter w ({2} : Set (Fin 3)) 0) : ℝ) ^ r)
       (markovChainLaw ν κ) := by
   let _ : MeasurableSpace (Fin 3) := ⊤
   have _ : DiscreteMeasurableSpace (Fin 3) := ⟨fun _ ↦ trivial⟩

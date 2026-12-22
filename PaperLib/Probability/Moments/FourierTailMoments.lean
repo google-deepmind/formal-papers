@@ -37,6 +37,11 @@ full-line and half-line kernel identities.
   `MeasureTheory.integral_Ioi_re_cexp_sub_mul_I_div_pow`,
   `MeasureTheory.integral_cexp_neg_I_mul_div_pow`,
   `MeasureTheory.integral_Ioi_re_cexp_neg_I_mul_div_pow`.
+
+## References
+
+* José Da Fonseca, Yajun Shi, Wenjun Zhang, *Risk measures for infinite-server queues driven by
+  a Cox-BESQ process*, arXiv:2610.36473 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

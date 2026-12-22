@@ -46,6 +46,12 @@ finite-dimensional real inner product spaces and Euclidean spaces:
 - `InformationTheory.isApproxIndistinguishable_multivariateGaussian_unit_shift`,
   `InformationTheory.not_isApproxIndistinguishable_multivariateGaussian_unit_shift_half`:
   base-case and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Sina Rezaei Aghdam, Ehsan Amid, Marija Furdek, Alexandre Graell i Amat, *Privacy-Preserving
+  Wireless Federated Learning Exploiting Inherent Hardware Impairments*, arXiv:2102.10639 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

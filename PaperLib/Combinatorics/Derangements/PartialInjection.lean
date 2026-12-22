@@ -28,6 +28,11 @@ identity `Equiv.Perm.sum_pow_closedCycleCount_eq_ascPochhammer` by Pochhammer ca
   `∑ ψ : ↥s ↪ α, x ^ closedCycleCount s ψ = (ascPochhammer R s.card).eval (x + (|α| - |s|))`.
 - `Equiv.Perm.closedCycleCount_sigma`: fiberwise additivity of `closedCycleCount` on
   `Σ i : ι, Fin (k i)`.
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Efficient Weighted Counting of Multiset Derangements*,
+  arXiv:2501.04189 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,14 +79,14 @@ private lemma iterate_stepMap_cancel {α : Type*} [Fintype α] [DecidableEq α] 
       iterate_stepMap_cancel hx hy (by omega : i ≤ j - 1) (by omega) hprev
 
 private lemma perm_iterate_eq_stepMap {α : Type*} [DecidableEq α] {s : Finset α} {ψ : ↥s ↪ α}
-    (σ : {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x}) (x : α) :
-    ∀ k : ℕ, (∀ j < k, (stepMap s ψ)^[j] x ∈ s) → (σ.1 ^ k) x = (stepMap s ψ)^[k] x
+    (σ : {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x}) (x : α) :
+    ∀ k : ℕ, (∀ j < k, (stepMap s ψ)^[j] x ∈ s) → (σ.val ^ k) x = (stepMap s ψ)^[k] x
   | 0, _ => rfl
   | k + 1, hk => by
     have ih := perm_iterate_eq_stepMap σ x k fun j hj ↦ hk j (Nat.lt_succ_of_lt hj)
     have hmem : (stepMap s ψ)^[k] x ∈ s := hk k (Nat.lt_succ_self k)
     rw [pow_succ', Perm.mul_apply, ih, Function.iterate_succ_apply', stepMap_of_mem hmem,
-      σ.2 ⟨_, hmem⟩]
+      σ.property ⟨_, hmem⟩]
 
 section FintypeCarrier
 
@@ -154,9 +159,9 @@ private lemma endPt_injOn {s : Finset α} {ψ : ↥s ↪ α} {b₁ b₂ : α}
 
 private noncomputable def endPtEquiv (s : Finset α) (ψ : ↥s ↪ α) :
     {b : α // b ∉ Set.range ψ} ≃ {a : α // a ∉ s} :=
-  Equiv.ofBijective (fun b ↦ ⟨endPt s ψ b.1, endPt_notMem_of_notMem_range b.2⟩) <|
+  Equiv.ofBijective (fun b ↦ ⟨endPt s ψ b.val, endPt_notMem_of_notMem_range b.property⟩) <|
     (Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun b₁ b₂ h ↦ Subtype.ext (endPt_injOn b₁.2 b₂.2 (congrArg Subtype.val h)), by
+      ⟨fun b₁ b₂ h ↦ Subtype.ext (endPt_injOn b₁.property b₂.property (congrArg Subtype.val h)), by
         have hr : Fintype.card (Set.range ψ) = Fintype.card ↥s :=
           (Fintype.card_congr (Equiv.ofInjective ψ ψ.injective)).symm
         rw [Fintype.card_subtype_compl, Fintype.card_subtype_compl, hr]⟩
@@ -208,12 +213,12 @@ private noncomputable def closedPerm (s : Finset α) (ψ : ↥s ↪ α) :
     Perm {x : α // closedCyclePred s ψ x} := by
   classical
   exact Equiv.ofBijective
-    (fun x ↦ ⟨stepMap s ψ x.1, (closedCyclePred_stepMap_iff x.1).mpr x.2⟩)
+    (fun x ↦ ⟨stepMap s ψ x.val, (closedCyclePred_stepMap_iff x.val).mpr x.property⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun x y h ↦ by
       have h' := congrArg (Subtype.val : {x : α // closedCyclePred s ψ x} → α) h
       dsimp at h'
-      rw [stepMap_of_mem (closedCyclePred_mem x.2),
-        stepMap_of_mem (closedCyclePred_mem y.2)] at h'
+      rw [stepMap_of_mem (closedCyclePred_mem x.property),
+        stepMap_of_mem (closedCyclePred_mem y.property)] at h'
       exact Subtype.ext (congrArg (Subtype.val : ↥s → α) (ψ.injective h')), rfl⟩)
 
 /-- Number of closed cycles contained in `s` of a partial injection `ψ : ↥s ↪ α`. -/
@@ -221,64 +226,66 @@ noncomputable def closedCycleCount (s : Finset α) (ψ : ↥s ↪ α) : ℕ :=
   TauCeti.orbitCount (closedPerm s ψ)
 
 private noncomputable def extBijEquiv (s : Finset α) (ψ : ↥s ↪ α) :
-    {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x} ≃ ({x : α // x ∉ s} ≃ {y : α // y ∉ Set.range ψ}) where
-  toFun σ := Equiv.ofBijective (fun x ↦ ⟨σ.1 x.1, by
-    rintro ⟨y, hy⟩; exact x.2 (σ.1.injective ((σ.2 y).trans hy) ▸ y.2)⟩)
+    {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x} ≃ ({x : α // x ∉ s} ≃ {y : α // y ∉ Set.range ψ}) where
+  toFun σ := Equiv.ofBijective (fun x ↦ ⟨σ.val x.val, by
+    rintro ⟨y, hy⟩; exact x.property (σ.val.injective ((σ.property y).trans hy) ▸ y.property)⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun _ _ h ↦ Subtype.ext (σ.1.injective (congrArg Subtype.val h)), by
+      ⟨fun _ _ h ↦ Subtype.ext (σ.val.injective (congrArg Subtype.val h)), by
         have hr : Fintype.card (Set.range ψ) = Fintype.card ↥s :=
           (Fintype.card_congr (Equiv.ofInjective ψ ψ.injective)).symm
         rw [Fintype.card_subtype_compl, Fintype.card_subtype_compl, hr]⟩)
   invFun f := ⟨Equiv.ofBijective
-    (fun x ↦ if hx : x ∈ s then ψ ⟨x, hx⟩ else (f ⟨x, hx⟩).1)
+    (fun x ↦ if hx : x ∈ s then ψ ⟨x, hx⟩ else (f ⟨x, hx⟩).val)
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun x₁ x₂ h ↦ by
       dsimp at h; split_ifs at h with h₁ h₂ h₂
       · exact congrArg (Subtype.val : ↥s → α) (ψ.injective h)
-      · exact False.elim ((f ⟨x₂, h₂⟩).2 ⟨⟨x₁, h₁⟩, h⟩)
-      · exact False.elim ((f ⟨x₁, h₁⟩).2 ⟨⟨x₂, h₂⟩, h.symm⟩)
+      · exact False.elim ((f ⟨x₂, h₂⟩).property ⟨⟨x₁, h₁⟩, h⟩)
+      · exact False.elim ((f ⟨x₁, h₁⟩).property ⟨⟨x₂, h₂⟩, h.symm⟩)
       · exact congrArg Subtype.val (f.injective (Subtype.ext h)), rfl⟩),
-    fun x ↦ by simp [x.2]⟩
+    fun x ↦ by simp [x.property]⟩
   left_inv σ := Subtype.ext (by
-    ext x; change (if hx : x ∈ s then ψ ⟨x, hx⟩ else σ.1 x) = σ.1 x
+    ext x; change (if hx : x ∈ s then ψ ⟨x, hx⟩ else σ.val x) = σ.val x
     split_ifs with hx
-    · exact (σ.2 ⟨x, hx⟩).symm
+    · exact (σ.property ⟨x, hx⟩).symm
     · rfl)
   right_inv f := by
-    ext x; change (if hx : x.1 ∈ s then ψ ⟨x.1, hx⟩ else (f ⟨x.1, hx⟩).1) = (f x).1
-    rw [dite_eq_right x.2]
+    ext x; change (if hx : x.val ∈ s then ψ ⟨x.val, hx⟩ else (f ⟨x.val, hx⟩).val) = (f x).val
+    rw [dite_eq_right x.property]
 
 /-- **Partial-injection cycle splitting equivalence**: permutations of `α` extending `ψ : ↥s ↪ α`
 are canonically equivalent to permutations of `{x : α // x ∉ s}` via first exit along `ψ`. -/
 noncomputable def permExtendInjEquiv (s : Finset α) (ψ : ↥s ↪ α) :
-    {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x} ≃ Perm {x : α // x ∉ s} :=
+    {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x} ≃ Perm {x : α // x ∉ s} :=
   (extBijEquiv s ψ).trans (Equiv.equivCongr (Equiv.refl _) (endPtEquiv s ψ))
 
 private lemma perm_zpow_closedPerm {s : Finset α} {ψ : ↥s ↪ α}
-    (σ : {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x}) (x : {x : α // closedCyclePred s ψ x})
-    (k : ℤ) : ((σ.1 ^ k) x.1) = ((closedPerm s ψ ^ k) x).1 := by
+    (σ : {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x}) (x : {x : α // closedCyclePred s ψ x})
+    (k : ℤ) : ((σ.val ^ k) x.val) = ((closedPerm s ψ ^ k) x).val := by
   have hsem : Function.Semiconj (Subtype.val : {y : α // closedCyclePred s ψ y} → α)
-      (closedPerm s ψ) σ.1 := fun y ↦ by
+      (closedPerm s ψ) σ.val := fun y ↦ by
     dsimp [closedPerm]
-    rw [stepMap_of_mem (closedCyclePred_mem y.2), σ.2 ⟨y.1, closedCyclePred_mem y.2⟩]
+    rw [stepMap_of_mem (closedCyclePred_mem y.property), σ.property ⟨y.val, closedCyclePred_mem
+        y.property⟩]
   exact (hsem.perm_zpow_right k x).symm
 
 /-- Orbit-count splitting for `Equiv.Perm.permExtendInjEquiv`:
 `orbitCount σ.1 = closedCycleCount s ψ + orbitCount (permExtendInjEquiv s ψ σ)`. -/
 theorem orbitCount_permExtendInjEquiv (s : Finset α) (ψ : ↥s ↪ α)
-    (σ : {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x}) :
-    TauCeti.orbitCount σ.1 =
+    (σ : {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x}) :
+    TauCeti.orbitCount σ.val =
       closedCycleCount s ψ + TauCeti.orbitCount (permExtendInjEquiv s ψ σ) := by
   classical
   let τ := permExtendInjEquiv s ψ σ
   have hclosed_iff : ∀ x y : {z : α // closedCyclePred s ψ z},
-      (closedPerm s ψ).SameCycle x y ↔ σ.1.SameCycle x.1 y.1 := fun x y ↦
+      (closedPerm s ψ).SameCycle x y ↔ σ.val.SameCycle x.val y.val := fun x y ↦
     ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [perm_zpow_closedPerm, hk]⟩,
      fun ⟨k, hk⟩ ↦ ⟨k, Subtype.ext (by rw [← perm_zpow_closedPerm, hk])⟩⟩
   have hclosed_disj : ∀ (x : {z : α // closedCyclePred s ψ z}) (a : {z : α // z ∉ s}),
-      ¬ σ.1.SameCycle x.1 a.1 := fun x a ⟨k, hk⟩ ↦ by
-    rw [perm_zpow_closedPerm] at hk; exact a.2 (hk ▸ closedCyclePred_mem ((closedPerm s ψ ^ k) x).2)
+      ¬ σ.val.SameCycle x.val a.val := fun x a ⟨k, hk⟩ ↦ by
+    rw [perm_zpow_closedPerm] at hk; exact a.property (hk ▸ closedCyclePred_mem
+        ((closedPerm s ψ ^ k) x).property)
   have hexit_cycle : ∀ z : α, ¬ closedCyclePred s ψ z →
-      endPt s ψ z ∉ s ∧ σ.1.SameCycle z (endPt s ψ z) := fun z hz ↦ by
+      endPt s ψ z ∉ s ∧ σ.val.SameCycle z (endPt s ψ z) := fun z hz ↦ by
     have ex : ∃ k, (stepMap s ψ)^[k] z ∉ s := ⟨Fintype.card α, hz⟩
     set m := Nat.find ex
     have hend : endPt s ψ z = (stepMap s ψ)^[m] z :=
@@ -286,32 +293,34 @@ theorem orbitCount_permExtendInjEquiv (s : Finset α) (ψ : ↥s ↪ α)
     refine ⟨hend ▸ Nat.find_spec ex, ⟨m, ?_⟩⟩
     rw [zpow_natCast, hend, perm_iterate_eq_stepMap σ z m]
     intro j hj; exact not_not.mp (Nat.find_min ex hj)
-  have hτ_step : ∀ a : {z : α // z ∉ s}, σ.1.SameCycle a.1 (τ a).1 := fun a ↦ by
-    have hnot : ¬ closedCyclePred s ψ (σ.1 a.1) := by
+  have hτ_step : ∀ a : {z : α // z ∉ s}, σ.val.SameCycle a.val (τ a).val := fun a ↦ by
+    have hnot : ¬ closedCyclePred s ψ (σ.val a.val) := by
       refine endPt_notMem_of_notMem_range ?_
-      rintro ⟨y, hy⟩; exact a.2 (σ.1.injective ((σ.2 y).trans hy) ▸ y.2)
-    have h1 : σ.1.SameCycle a.1 (σ.1 a.1) :=
+      rintro ⟨y, hy⟩; exact a.property (σ.val.injective ((σ.property y).trans hy) ▸ y.property)
+    have h1 : σ.val.SameCycle a.val (σ.val a.val) :=
       Equiv.Perm.sameCycle_apply_right.mpr (SameCycle.refl _ _)
     exact h1.trans (hexit_cycle _ hnot).2
-  have hopen_iff : ∀ a₁ a₂ : {z : α // z ∉ s}, τ.SameCycle a₁ a₂ ↔ σ.1.SameCycle a₁.1 a₂.1 := by
+  have hopen_iff : ∀ a₁ a₂ : {z : α // z ∉ s}, τ.SameCycle a₁ a₂ ↔
+      σ.val.SameCycle a₁.val a₂.val := by
     intro a₁ a₂; refine ⟨fun h ↦ h.map_of_forall_sameCycle_apply hτ_step, fun ⟨z, hz⟩ ↦ ?_⟩
-    obtain ⟨k, hkpos, hk⟩ := (isOfFinOrder_of_finite σ.1).exists_pow_eq_one
+    obtain ⟨k, hkpos, hk⟩ := (isOfFinOrder_of_finite σ.val).exists_pow_eq_one
     let r : ℕ := (z % (k : ℤ)).toNat
     have hr : (r : ℤ) = z % (k : ℤ) :=
       Int.toNat_of_nonneg (Int.emod_nonneg z (by exact_mod_cast hkpos.ne'))
-    have hpowk : σ.1 ^ (k : ℤ) = 1 := by exact_mod_cast hk
-    have hn : (σ.1 ^ r) a₁.1 = a₂.1 := by
+    have hpowk : σ.val ^ (k : ℤ) = 1 := by exact_mod_cast hk
+    have hn : (σ.val ^ r) a₁.val = a₂.val := by
       rw [← zpow_natCast, hr]; conv_rhs => rw [← hz, ← Int.mul_ediv_add_emod z k, zpow_add,
         zpow_mul, hpowk, one_zpow, one_mul]
-    have hind : ∀ N : ℕ, ∀ u v : {z : α // z ∉ s}, (σ.1 ^ N) u.1 = v.1 → τ.SameCycle u v := by
+    have hind : ∀ N : ℕ, ∀ u v : {z : α // z ∉ s}, (σ.val ^ N) u.val = v.val → τ.SameCycle u v := by
       intro N; induction N using Nat.strong_induction_on with
       | _ N ih =>
         intro u v huv; cases N with
         | zero => rw [pow_zero, one_apply] at huv; exact Subtype.ext huv ▸ SameCycle.refl τ u
         | succ N' =>
-          let b := σ.1 u.1
+          let b := σ.val u.val
           have hb : b ∉ Set.range ψ := by
-            rintro ⟨y, hy⟩; exact u.2 (σ.1.injective ((σ.2 y).trans hy) ▸ y.2)
+            rintro ⟨y, hy⟩; exact u.property (σ.val.injective
+                ((σ.property y).trans hy) ▸ y.property)
           have hex : ∃ k, (stepMap s ψ)^[k] b ∉ s :=
             ⟨Fintype.card α, endPt_notMem_of_notMem_range hb⟩
           set m := Nat.find hex
@@ -321,14 +330,14 @@ theorem orbitCount_permExtendInjEquiv (s : Finset α) (ψ : ↥s ↪ α)
             have hmem : (stepMap s ψ)^[N'] b ∈ s := not_not.mp (Nat.find_min hex (by omega))
             have heq := perm_iterate_eq_stepMap σ b N' fun j hj ↦
               not_not.mp (Nat.find_min hex (by omega))
-            rw [pow_succ, Perm.mul_apply] at huv; change (σ.1 ^ N') b = v.1 at huv
-            rw [heq] at huv; exact v.2 (huv ▸ hmem)
-          have hstep_m : (σ.1 ^ (m + 1)) u.1 = (τ u).1 := by
+            rw [pow_succ, Perm.mul_apply] at huv; change (σ.val ^ N') b = v.val at huv
+            rw [heq] at huv; exact v.property (huv ▸ hmem)
+          have hstep_m : (σ.val ^ (m + 1)) u.val = (τ u).val := by
             rw [pow_succ, Perm.mul_apply]
-            have htau : (τ u).1 = endPt s ψ b := rfl
+            have htau : (τ u).val = endPt s ψ b := rfl
             rw [htau, perm_iterate_eq_stepMap σ b m fun j hj ↦ not_not.mp (Nat.find_min hex hj),
               endPt, iterate_stepMap_eq_of_notMem (Nat.find_spec hex) hm]
-          have hrem : (σ.1 ^ (N' - m)) (τ u).1 = v.1 := by
+          have hrem : (σ.val ^ (N' - m)) (τ u).val = v.val := by
             rw [← hstep_m, ← Perm.mul_apply, ← pow_add, show N' - m + (m + 1) = N' + 1 by omega]
             exact huv
           have hstep1 : τ.SameCycle u (τ u) :=
@@ -336,11 +345,11 @@ theorem orbitCount_permExtendInjEquiv (s : Finset α) (ψ : ↥s ↪ α)
           exact hstep1.trans (ih (N' - m) (by omega) (τ u) v hrem)
     exact hind r a₁ a₂ hn
   let eQ : Quotient (SameCycle.setoid (closedPerm s ψ)) ⊕ Quotient (SameCycle.setoid τ) ≃
-      Quotient (SameCycle.setoid σ.1) :=
+      Quotient (SameCycle.setoid σ.val) :=
     Equiv.ofBijective (Sum.elim
-      (Quotient.lift (fun x ↦ Quotient.mk _ x.1)
+      (Quotient.lift (fun x ↦ Quotient.mk _ x.val)
         fun _ _ h ↦ Quotient.sound ((hclosed_iff _ _).mp h))
-      (Quotient.lift (fun a ↦ Quotient.mk _ a.1)
+      (Quotient.lift (fun a ↦ Quotient.mk _ a.val)
         fun _ _ h ↦ Quotient.sound ((hopen_iff _ _).mp h)))
       ⟨by
         rintro (q₁ | q₁) (q₂ | q₂) hq <;>
@@ -368,13 +377,13 @@ theorem sum_pow_closedCycleCount_eq_ascPochhammer {R : Type*} [CommRing R]
   classical
   have hpoly : ∑ ψ : ↥s ↪ α, (Polynomial.X : ℤ[X]) ^ closedCycleCount s ψ =
       (ascPochhammer ℤ s.card).comp (Polynomial.X + ((Fintype.card α - s.card : ℕ) : ℤ[X])) := by
-    let ePerm : Perm α ≃ Σ ψ : (↥s ↪ α), {σ : Perm α // ∀ x : ↥s, σ x.1 = ψ x} :=
+    let ePerm : Perm α ≃ Σ ψ : (↥s ↪ α), {σ : Perm α // ∀ x : ↥s, σ x.val = ψ x} :=
       { toFun := fun σ ↦
-          ⟨⟨fun x ↦ σ x.1, fun _ _ h ↦ Subtype.ext (σ.injective h)⟩, ⟨σ, fun _ ↦ rfl⟩⟩
-        invFun := fun p ↦ p.2.1
+          ⟨⟨fun x ↦ σ x.val, fun _ _ h ↦ Subtype.ext (σ.injective h)⟩, ⟨σ, fun _ ↦ rfl⟩⟩
+        invFun := fun p ↦ p.2.val
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨ψ, ⟨σ, hσ⟩⟩ ↦ by
-          have hψ : (⟨fun x ↦ σ x.1, fun _ _ h ↦ Subtype.ext (σ.injective h)⟩ : ↥s ↪ α) = ψ :=
+          have hψ : (⟨fun x ↦ σ x.val, fun _ _ h ↦ Subtype.ext (σ.injective h)⟩ : ↥s ↪ α) = ψ :=
             Function.Embedding.ext fun y ↦ hσ y
           refine Sigma.ext hψ ((Subtype.heq_iff_coe_eq ?_).mpr rfl)
           intro τ; simp [Function.Embedding.ext_iff.mp hψ] }
@@ -397,7 +406,7 @@ theorem sum_pow_closedCycleCount_eq_ascPochhammer {R : Type*} [CommRing R]
         have hτ : permExtendInjEquiv s ψ σ = τ := (permExtendInjEquiv s ψ).apply_symm_apply τ
         have horb := orbitCount_permExtendInjEquiv s ψ σ
         rw [hτ] at horb
-        change (Polynomial.X : ℤ[X]) ^ TauCeti.orbitCount σ.1 = _
+        change (Polynomial.X : ℤ[X]) ^ TauCeti.orbitCount σ.val = _
         rw [horb, pow_add]
       simp_rw [hfib, ← Finset.sum_mul]
     have hmul := ascPochhammer_mul ℤ (Fintype.card α - s.card) s.card
@@ -446,7 +455,7 @@ theorem closedCycleCount_sigma {ι : Type*} [Fintype ι] [DecidableEq ι] {k : �
     (f : (i : ι) → Finset (Fin (k i))) (ψ : (i : ι) → (↥(f i) ↪ Fin (k i))) :
     let s := Finset.univ.sigma f
     let Φ : ↥s ↪ (Σ i, Fin (k i)) :=
-      ⟨fun v ↦ ⟨v.1.1, ψ v.1.1 ⟨v.1.2, (mem_sigma.mp v.2).2⟩⟩, by
+      ⟨fun v ↦ ⟨v.val.1, ψ v.val.1 ⟨v.val.2, (mem_sigma.mp v.property).2⟩⟩, by
         rintro ⟨⟨i, a⟩, ha⟩ ⟨⟨j, b⟩, hb⟩ h; dsimp at h
         obtain rfl : i = j := congrArg Sigma.fst h
         have hb' := congrArg (Subtype.val : ↥(f i) → Fin (k i))
@@ -475,11 +484,11 @@ theorem closedCycleCount_sigma {ι : Type*} [Fintype ι] [DecidableEq ι] {k : �
   rw [closedCycleCount, ← Equiv.orbitCount_permCongr eC.symm]
   refine orbitCount_sigmaCongr (eC.symm.permCongr (closedPerm s Φ))
     (fun i ↦ closedPerm (f i) (ψ i)) fun i b ↦ ?_
-  have hmem1 : (⟨i, b.1⟩ : Σ i, Fin (k i)) ∈ s :=
-    mem_sigma.mpr ⟨mem_univ i, closedCyclePred_mem b.2⟩
-  have hst : (closedPerm s Φ (eC ⟨i, b⟩)).1 = (eC ⟨i, closedPerm (f i) (ψ i) b⟩).1 := by
-    change stepMap s Φ ⟨i, b.1⟩ = ⟨i, stepMap (f i) (ψ i) b.1⟩
-    rw [stepMap_of_mem hmem1, stepMap_of_mem (closedCyclePred_mem b.2)]; rfl
+  have hmem1 : (⟨i, b.val⟩ : Σ i, Fin (k i)) ∈ s :=
+    mem_sigma.mpr ⟨mem_univ i, closedCyclePred_mem b.property⟩
+  have hst : (closedPerm s Φ (eC ⟨i, b⟩)).val = (eC ⟨i, closedPerm (f i) (ψ i) b⟩).val := by
+    change stepMap s Φ ⟨i, b.val⟩ = ⟨i, stepMap (f i) (ψ i) b.val⟩
+    rw [stepMap_of_mem hmem1, stepMap_of_mem (closedCyclePred_mem b.property)]; rfl
   exact (congrArg eC.symm (Subtype.ext hst)).trans (eC.symm_apply_apply _)
 
 end SigmaAdditivity

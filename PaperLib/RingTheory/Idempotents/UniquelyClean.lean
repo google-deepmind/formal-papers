@@ -2,6 +2,8 @@ module
 
 public import PaperLib.RingTheory.Idempotents.CleanExchange
 
+import Mathlib.Algebra.Group.Pi.Units
+import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -17,10 +19,11 @@ satisfying `e + u = x`), and `R` is *uniquely clean* if every element of `R` is 
 1. **Definitions, symmetry, and permanence**: `Ring.IsUniquelyCleanElem`,
    `Ring.IsUniquelyCleanRing`, involution `x ↦ 1 - x`, invariance under ring isomorphisms, and
    characterizations on binary and arbitrary direct products.
-2. **Idempotent centrality and units modulo the Jacobson radical**: every idempotent `e` for which
-   `e + 1` is uniquely clean is central (via left and right Peirce shears), so every uniquely clean
-   ring is abelian (`Ring.IsIdempotentCentral`) and strongly clean (`Ring.IsStronglyCleanRing`),
-   every unit `u` satisfies `u - 1 ∈ Ring.jacobson R`, and `(2 : R) ∈ Ring.jacobson R`.
+2. **Idempotent centrality, corners, and units modulo the Jacobson radical**: every idempotent `e`
+   for which `e + 1` is uniquely clean is central (via left and right Peirce shears), so every
+   uniquely clean ring is abelian (`Ring.IsIdempotentCentral`) and strongly clean
+   (`Ring.IsStronglyCleanRing`), passes to corners (`he.Corner`), every unit `u` satisfies
+   `u - 1 ∈ Ring.jacobson R`, and `(2 : R) ∈ Ring.jacobson R`.
 3. **Boolean and Jacobson-radical characterizations**: every `BooleanRing` is uniquely clean with
    vanishing Jacobson radical, `Ring.IsUniquelyCleanRing R ∧ Ring.jacobson R = ⊥` holds if and only
    if every element of `R` is idempotent, and `R` is uniquely clean if and only if `R` is abelian
@@ -39,8 +42,10 @@ satisfying `e + u = x`), and `R` is *uniquely clean* if every element of `R` is 
   `Ring.isUniquelyCleanElem_iff_existsUnique_pair`, `Ring.IsUniquelyCleanElem.isCleanElem`,
   `Ring.IsUniquelyCleanElem.one_sub`.
 * `Ring.IsUniquelyCleanRing`, `Ring.isUniquelyCleanRing_iff`,
-  `Ring.IsUniquelyCleanRing.isIdempotentCentral`,
-  `Ring.IsUniquelyCleanRing.toIsStronglyCleanRing`, `RingEquiv.isUniquelyCleanRing_iff`,
+  `Ring.IsUniquelyCleanRing.ofSubsingleton`, `Ring.IsUniquelyCleanRing.isIdempotentCentral`,
+  `Ring.IsUniquelyCleanRing.toIsStronglyCleanRing`,
+  `IsIdempotentElem.isUniquelyCleanRing_corner_of_mem_center`,
+  `IsIdempotentElem.isUniquelyCleanRing_corner`, `RingEquiv.isUniquelyCleanRing_iff`,
   `Prod.isUniquelyCleanRing_iff`, `Pi.isUniquelyCleanRing_iff`.
 * `Ring.IsUniquelyCleanRing.sub_one_mem_jacobson_of_isUnit`,
   `Ring.two_mem_jacobson_of_isUniquelyCleanRing`.
@@ -56,9 +61,14 @@ satisfying `e + u = x`), and `R` is *uniquely clean* if every element of `R` is 
 * `ZMod.isUniquelyCleanRing_two`, `ZMod.isUniquelyCleanRing_four`,
   `DualNumber.isUniquelyCleanRing_zmod_two`, `ZMod.not_isUniquelyCleanRing_three`,
   `Matrix.not_isUniquelyCleanRing_fin_two_zmod_two`, `Int.not_isUniquelyCleanRing`.
+
+## References
+
+* Arash Javan, Ahmad Moussavi, Peter Danchev, *Generalizing Semi-$n$-Potent Rings*,
+  arXiv:2501.14632 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Ring
 
@@ -68,7 +78,7 @@ section Defs
 variable {R : Type*} [Ring R]
 /-- An element `x` of a ring `R` is *uniquely clean* if there exists a unique idempotent `e : R`
 such that `x - e` is a unit. -/
-def IsUniquelyCleanElem (x : R) : Prop :=
+@[expose] def IsUniquelyCleanElem (x : R) : Prop :=
   ∃! e : R, IsIdempotentElem e ∧ IsUnit (x - e)
 
 /-- Definitional equality for `Ring.IsUniquelyCleanElem`. -/
@@ -152,7 +162,14 @@ class IsUniquelyCleanRing : Prop where
 /-- Characterization of `Ring.IsUniquelyCleanRing`. -/
 @[grind =]
 theorem isUniquelyCleanRing_iff : IsUniquelyCleanRing R ↔ ∀ x : R, IsUniquelyCleanElem x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isUniquelyCleanElem, fun h ↦ ⟨h⟩⟩
+
+/-- Every subsingleton ring is uniquely clean. -/
+instance (priority := 100) IsUniquelyCleanRing.ofSubsingleton [Subsingleton R] :
+    IsUniquelyCleanRing R where
+  isUniquelyCleanElem x :=
+    ⟨0, ⟨IsIdempotentElem.zero, Subsingleton.elim (x - 0) 1 ▸ isUnit_one⟩,
+      fun e _ ↦ Subsingleton.elim e 0⟩
 end Defs
 end Ring
 
@@ -207,8 +224,41 @@ theorem IsUniquelyCleanElem.isStronglyCleanElem [IsIdempotentCentral R] {x : R}
 instance (priority := 100) IsUniquelyCleanRing.toIsStronglyCleanRing [IsUniquelyCleanRing R] :
     IsStronglyCleanRing R where
   isStronglyCleanElem x := (IsUniquelyCleanRing.isUniquelyCleanElem x).isStronglyCleanElem
+
 end Centrality
 end Ring
+
+namespace IsIdempotentElem
+variable {R : Type*} [Ring R]
+
+/-- For any central idempotent `e` in a uniquely clean ring `R`, the corner ring `he.Corner`
+(`e R e`) is uniquely clean. -/
+theorem isUniquelyCleanRing_corner_of_mem_center [Ring.IsUniquelyCleanRing R]
+    {e : R} (he : IsIdempotentElem e) (hc : e ∈ Subring.center R) :
+    Ring.IsUniquelyCleanRing he.Corner := by
+  have hclean : Ring.IsCleanRing he.Corner :=
+    Ring.IsCleanRing.of_surjective (he.compressAlgHom ℕ hc).toRingHom
+      (he.compressAlgHom_surjective ℕ hc)
+  refine Ring.isUniquelyCleanRing_iff.mpr fun y ↦ ?_
+  obtain ⟨f, u, hf, hu, hsum⟩ := Ring.isCleanElem_iff.mp (hclean.isCleanElem y)
+  have hyf : y - f = u := (eq_sub_of_add_eq' hsum.symm).symm
+  refine Ring.isUniquelyCleanElem_iff.mpr
+    ⟨f, ⟨hf, hyf.symm ▸ hu⟩, fun g ⟨hg, hug⟩ ↦ Subtype.ext ?_⟩
+  have hufR : IsUnit ((1 - e + y.val) - f.val) :=
+    (show 1 - e + (y - f).val = (1 - e + y.val) - f.val by rw [Corner.val_sub]; abel) ▸
+      he.isUnit_corner_iff.mp (hyf.symm ▸ hu)
+  have hugR : IsUnit ((1 - e + y.val) - g.val) :=
+    (show 1 - e + (y - g).val = (1 - e + y.val) - g.val by rw [Corner.val_sub]; abel) ▸
+      he.isUnit_corner_iff.mp hug
+  exact (Ring.isUniquelyCleanElem_iff.mp
+    (Ring.IsUniquelyCleanRing.isUniquelyCleanElem (1 - e + y.val))).unique
+    ⟨congrArg Subtype.val hg.eq, hugR⟩ ⟨congrArg Subtype.val hf.eq, hufR⟩
+
+/-- Every idempotent corner `he.Corner` of a uniquely clean ring `R` is uniquely clean. -/
+theorem isUniquelyCleanRing_corner [Ring.IsUniquelyCleanRing R] {e : R}
+    (he : IsIdempotentElem e) : Ring.IsUniquelyCleanRing he.Corner :=
+  isUniquelyCleanRing_corner_of_mem_center he (Ring.IsIdempotentCentral.mem_subring_center he)
+end IsIdempotentElem
 
 namespace RingEquiv
 variable {R S : Type*} [Ring R] [Ring S]
@@ -287,15 +337,6 @@ clean. -/
 end Prod
 
 namespace Pi
-private theorem pi_isUnit_iff {ι : Type*} {A : ι → Type*} [∀ i, Ring (A i)]
-    {x : ∀ i, A i} : IsUnit x ↔ ∀ i, IsUnit (x i) := by
-  refine ⟨fun hx i ↦ ⟨⟨x i, (hx.unit⁻¹ : (∀ j, A j)ˣ).1 i, congrFun hx.unit.mul_inv i,
-    congrFun hx.unit.inv_mul i⟩, rfl⟩, fun hx ↦ ?_⟩
-  choose u hu using hx
-  refine ⟨⟨x, fun i ↦ ((u i)⁻¹ : (A i)ˣ).1, funext fun i ↦ ?_, funext fun i ↦ ?_⟩, rfl⟩
-  · simp only [Pi.mul_apply, Pi.one_apply, ← hu i, Units.mul_inv]
-  · simp only [Pi.mul_apply, Pi.one_apply, ← hu i, Units.inv_mul]
-
 /-- An element `x : ∀ i, A i` of a direct product of rings is uniquely clean if and only if each
 coordinate `x i` is uniquely clean. -/
 theorem isUniquelyCleanElem_iff {ι : Type*} {A : ι → Type*} [∀ i, Ring (A i)]
@@ -305,11 +346,11 @@ theorem isUniquelyCleanElem_iff {ι : Type*} {A : ι → Type*} [∀ i, Ring (A 
   refine ⟨?_, ?_⟩
   · rintro ⟨e, ⟨he, hu⟩, huniq⟩ i
     have hei : ∀ j, IsIdempotentElem (e j) := Pi.isIdempotentElem_iff.mp he
-    have hui : ∀ j, IsUnit (x j - e j) := pi_isUnit_iff.mp hu
+    have hui : ∀ j, IsUnit (x j - e j) := Pi.isUnit_iff.mp hu
     refine ⟨e i, ⟨hei i, hui i⟩, fun y ⟨hy, huy⟩ ↦ ?_⟩
     have hfun : Function.update e i y = e := by
       refine huniq (Function.update e i y) ⟨Pi.isIdempotentElem_iff.mpr fun j ↦ ?_,
-        pi_isUnit_iff.mpr fun j ↦ ?_⟩
+        Pi.isUnit_iff.mpr fun j ↦ ?_⟩
       · by_cases hj : j = i
         · subst hj; simpa only [Function.update_self] using hy
         · simpa only [Function.update_of_ne hj] using hei j
@@ -320,8 +361,8 @@ theorem isUniquelyCleanElem_iff {ι : Type*} {A : ι → Type*} [∀ i, Ring (A 
   · intro h
     choose e he huniq using h
     refine ⟨e, ⟨Pi.isIdempotentElem_iff.mpr fun i ↦ (he i).1,
-      pi_isUnit_iff.mpr fun i ↦ (he i).2⟩, fun f ⟨hf, huf⟩ ↦ funext fun i ↦ ?_⟩
-    exact huniq i (f i) ⟨Pi.isIdempotentElem_iff.mp hf i, pi_isUnit_iff.mp huf i⟩
+      Pi.isUnit_iff.mpr fun i ↦ (he i).2⟩, fun f ⟨hf, huf⟩ ↦ funext fun i ↦ ?_⟩
+    exact huniq i (f i) ⟨Pi.isIdempotentElem_iff.mp hf i, Pi.isUnit_iff.mp huf i⟩
 end Pi
 
 namespace Ring
@@ -451,7 +492,7 @@ end Ring
 
 namespace BooleanRing
 /-- Construct a `BooleanRing` instance on any ring `R` in which every element is idempotent. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofIsIdempotentElem (R : Type*) [Ring R] (h : ∀ x : R, IsIdempotentElem x) : BooleanRing R :=
   { ‹Ring R› with isIdempotentElem := h }
 
@@ -460,8 +501,7 @@ theorem jacobson_eq_bot {B : Type*} [BooleanRing B] : Ring.jacobson B = ⊥ := b
   rw [eq_bot_iff]
   intro x hx
   rw [Ideal.mem_bot]
-  exact (BooleanRing.isIdempotentElem x).eq_zero_of_mem_jacobson_bot
-    (by rwa [Ideal.jacobson_bot])
+  exact (BooleanRing.isIdempotentElem x).eq_zero_of_mem_jacobson hx
 
 /-- Every Boolean ring is uniquely clean. -/
 instance (priority := 100) toIsUniquelyCleanRing {B : Type*} [BooleanRing B] :
@@ -506,24 +546,9 @@ theorem isUniquelyCleanRing_and_jacobson_eq_bot_iff_forall_isIdempotentElem :
 are equal. -/
 theorem _root_.IsIdempotentElem.eq_of_sub_mem_jacobson [IsIdempotentCentral R] {e f : R}
     (he : IsIdempotentElem e) (hf : IsIdempotentElem f) (h : e - f ∈ Ring.jacobson R) :
-    e = f := by
-  have hcomm : Commute e f :=
-    (isIdempotentCentral_iff_commute (R := R)).mp ‹_› e f he hf
-  have he1f_idem : IsIdempotentElem (e * (1 - f)) :=
-    he.mul_of_commute ((Commute.one_right e).sub_right hcomm) hf.one_sub
-  have h1ef_idem : IsIdempotentElem ((1 - e) * f) :=
-    he.one_sub.mul_of_commute ((Commute.one_left f).sub_left hcomm) hf
-  have he1f_mem : e * (1 - f) ∈ Ring.jacobson R := by
-    have heq : e * (1 - f) = e * (e - f) := by rw [mul_sub, mul_one, mul_sub, he.eq]
-    exact heq ▸ (Ring.jacobson R).mul_mem_left e h
-  have h1ef_mem : (1 - e) * f ∈ Ring.jacobson R := by
-    have heq : (1 - e) * f = -((e - f) * f) := by
-      rw [sub_mul, one_mul, sub_mul, hf.eq]; abel
-    exact heq ▸ (Ring.jacobson R).neg_mem ((Ring.jacobson R).mul_mem_right f h)
-  have h1 : e * (1 - f) = 0 := he1f_idem.eq_zero_of_mem_jacobson_bot (by rwa [Ideal.jacobson_bot])
-  have h2 : (1 - e) * f = 0 := h1ef_idem.eq_zero_of_mem_jacobson_bot (by rwa [Ideal.jacobson_bot])
-  have hdiff : e - f = e * (1 - f) - (1 - e) * f := by noncomm_ring
-  exact sub_eq_zero.mp (by rw [hdiff, h1, h2, sub_zero])
+    e = f :=
+  he.eq_of_commute_of_sub_mem_jacobson hf
+    (IsIdempotentCentral.commute_of_isIdempotentElem he f) h
 
 /-- In an abelian (`Ring.IsIdempotentCentral`) ring `R`, `R` is uniquely clean if and only if
 every element differs from an idempotent by an element of `Ring.jacobson R`. -/

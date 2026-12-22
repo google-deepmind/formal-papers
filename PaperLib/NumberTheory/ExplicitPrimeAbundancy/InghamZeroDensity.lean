@@ -8,18 +8,19 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFourthMoment
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaZeroMoment
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.SmoothedSum
-/-!
-# Ingham's Zero-Density Theorem for the Riemann Zeta Function
-Proves Ingham's zero-density estimate `N(σ, T) ≪ T^(3(1 - σ)/(2 - σ)) (log T)^7` for
-`1/2 ≤ σ ≤ 1` and `T ≥ 3`, improving Huxley's `(12/5)(1 - σ)` exponent on `1/2 < σ < 3/4`.
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
+/-! # Ingham's Zero-Density Theorem for the Riemann Zeta Function
+Proves `N(σ, T) ≪ T^(3(1 - σ)/(2 - σ)) (log T)^7` for `1/2 ≤ σ ≤ 1` and `T ≥ 3`.
 ## Main declarations
-- `RiemannZeta.exists_ingham_zero_density`:
-  `N(σ, T) ≤ C * T^(3(1 - σ)/(2 - σ)) * (Real.log T)^7`. -/
+- `RiemannZeta.exists_ingham_zero_density`: `N(σ, T) ≤ C * T^(3(1 - σ)/(2 - σ)) * (Real.log T)^7`.
+## References
+- SeungJu Lee, *The Hardy-Littlewood asymptotic for prime pairs of fixed even difference from a
+  uniform zeta-ratios conjecture*, arXiv:2610.32672 (2026) (CC BY 4.0). -/
 open scoped Real Topology ArithmeticFunction ArithmeticFunction.Moebius LSeries.notation
 open Complex Filter MeasureTheory Set Finset
 namespace RiemannZeta
@@ -52,7 +53,7 @@ private lemma ingham_params_bounds {T σ : ℝ} (hT : Real.exp 200 ≤ T)
     have hlog_le : logT ≤ T ^ (1 / 2 : ℝ) := by
       have h1 := pow_le_pow_left₀ (by dsimp only [logT]; linarith)
         (by linarith [Real.add_one_le_exp (logT / 4)] : logT / 4 + 1 ≤ Real.exp (logT / 4)) 2
-      rw [← Real.exp_nat_mul, show Real.exp (((2 : ℕ) : ℝ) * (logT / 4)) = T ^ (1 / 2 : ℝ) by
+      rw [← Real.exp_natCast_mul, show Real.exp (((2 : ℕ) : ℝ) * (logT / 4)) = T ^ (1 / 2 : ℝ) by
         rw [Real.rpow_def_of_pos hT_pos]; push_cast; congr 1; ring] at h1; nlinarith
     have hT12_ge : (16 : ℝ) ≤ T ^ (1 / 2 : ℝ) := by
       rw [Real.rpow_def_of_pos hT_pos]; linarith
@@ -135,9 +136,8 @@ private lemma residues_mellin_mollifier_strip {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y
     (hζρ : riemannZeta ρ = 0) (hρ1 : ρ ≠ 1) (hρre : ρ.re < 1) :
     let G : ℂ → ℂ := fun w ↦
       (Y : ℂ) ^ w * Complex.Gamma w * riemannZeta (w + ρ) * mollifierDirichlet X₀ (w + ρ)
-    MeromorphicAt G 0 ∧ TauCeti.Contour.residue G 0 = 0 ∧ MeromorphicAt G (1 - ρ) ∧
-      TauCeti.Contour.residue G (1 - ρ) =
-        (Y : ℂ) ^ (1 - ρ) * Complex.Gamma (1 - ρ) * mollifierDirichlet X₀ 1 := by
+    TauCeti.Contour.residue G 0 = 0 ∧ TauCeti.Contour.residue G (1 - ρ) =
+      (Y : ℂ) ^ (1 - ρ) * Complex.Gamma (1 - ρ) * mollifierDirichlet X₀ 1 := by
   intro G; have hpow_an : ∀ z : ℂ, AnalyticAt ℂ (fun w : ℂ ↦ (Y : ℂ) ^ w) z := fun z ↦
     (Differentiable.const_cpow differentiable_id (Or.inl (ofReal_ne_zero.mpr hY.ne'))).analyticAt
       z; have hM_an := (differentiable_mollifierDirichlet_shift X₀ ρ).analyticAt
@@ -186,8 +186,8 @@ private lemma residues_mellin_mollifier_strip {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y
       filter_upwards [self_mem_nhdsWithin] with w (hw : w ≠ 1 - ρ)
       dsimp only [G]; rw [riemannZeta_eq_inv_sub_mul (fun h ↦ hw (by linear_combination h)),
         show w + ρ - 1 = w - (1 - ρ) by ring]; field_simp [sub_ne_zero.mpr hw])
-  exact ⟨hmero0, TauCeti.Contour.residue_eq_of_tendsto_sub_mul hmero0 ht0,
-    hmero1, TauCeti.Contour.residue_eq_of_tendsto_sub_mul hmero1 ht1⟩
+  exact ⟨TauCeti.Contour.residue_eq_of_tendsto_sub_mul hmero0 ht0,
+    TauCeti.Contour.residue_eq_of_tendsto_sub_mul hmero1 ht1⟩
 private lemma norm_Gamma_neg_re_le {CΓ u v : ℝ} (hCΓ : 0 < CΓ)
     (hΓ : ∀ w : ℂ, (-1 / 2 : ℝ) ≤ w.re → w.re ≤ 2 → w ≠ 0 →
       ‖Complex.Gamma w‖ ≤ CΓ * ‖w‖⁻¹ * Real.exp (-|w.im|))
@@ -297,7 +297,7 @@ private lemma mellin_mollifier_contour_shift_strip {X₀ : ℕ} {Y : ℝ} (hY : 
       (norm_nonneg _) (by have : 0 < (-u₀)⁻¹ := inv_pos.mpr (by linarith); positivity)).trans_eq
       (by ring)
   let res : ℂ := (Y : ℂ) ^ (1 - ρ) * Complex.Gamma (1 - ρ) * mollifierDirichlet X₀ 1
-  obtain ⟨hmero0, hres0, hmero1, hres1⟩ := residues_mellin_mollifier_strip hY hζρ hρ1 hρ_lt1
+  obtain ⟨hres0, hres1⟩ := residues_mellin_mollifier_strip hY hζρ hρ1 hρ_lt1
   have hrect_eq : ∀ R : ℝ, |ρ.im| + 2 ≤ R → c2pi * (∫ v in (-R)..R, G ((2 : ℂ) + (v : ℂ) * I)) -
       c2pi * (∫ v in (-R)..R, G ((u₀ : ℂ) + (v : ℂ) * I)) -
       (2 * (π : ℂ) * I)⁻¹ * ((∫ u in u₀..2, G ((u : ℂ) + (R : ℂ) * I)) -
@@ -326,9 +326,7 @@ private lemma mellin_mollifier_contour_shift_strip {X₀ : ℕ} {Y : ℝ} (hY : 
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
       ((isOpen_lt continuous_const Complex.continuous_re).inter
         (isOpen_lt Complex.continuous_re continuous_const)) hG_diff
-      (fun s hs _ ↦ by rcases Finset.mem_insert.mp hs with rfl | hs'; · exact hmero0
-                       · rw [Finset.mem_singleton.mp hs']; exact hmero1)
-      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
       (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
       (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -469,7 +467,7 @@ private lemma hasSum_mellin_tail_bound_ingham {X₀ U : ℕ} {T Y : ℝ} {ρ : �
           by ring, ← mul_assoc, mul_div_cancel₀ _ (by positivity)]]
     have hrk : Real.exp (-(n : ℝ) / (2 * Y)) ≤ Real.exp (-(U : ℝ) / (2 * Y)) * r ^ k := by
       rw [show r ^ k = Real.exp (-(k : ℝ) / (2 * Y)) by
-        dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring, ← Real.exp_add]
+        dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring, ← Real.exp_add]
       refine Real.exp_le_exp.mpr ?_
       have hn_cast : (n : ℝ) = (U : ℝ) + 1 + (k : ℝ) := by dsimp only [n]; push_cast; ring
       rw [hn_cast]; linarith [div_pos one_pos (by positivity : (0 : ℝ) < 2 * Y), show -((U : ℝ) +
@@ -978,7 +976,7 @@ private lemma sum_exp_neg_abs_sub_le_ingham {c : ℝ} (hc : 0 < c) (t : ℝ) {S 
       ∑ ρ ∈ W, Real.exp (-c * |t - ρ.im|) ≤ (1 - r)⁻¹ := fun W φ hinj hle ↦
     ((Finset.sum_le_sum fun ρ hρ ↦ by
       rw [show r ^ (φ ρ) = Real.exp (-c * (φ ρ : ℝ)) by
-        dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring]
+        dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring]
       exact Real.exp_le_exp.mpr (by nlinarith [hle ρ hρ])).trans_eq
       (Finset.sum_image fun x hx y hy hxy ↦ hinj hx hy hxy).symm).trans
       ((hgeom.summable.sum_le_tsum _ fun _ _ ↦ pow_nonneg hr_pos.le _).trans_eq hgeom.tsum_eq)

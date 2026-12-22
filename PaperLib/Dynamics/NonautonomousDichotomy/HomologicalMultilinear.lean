@@ -124,7 +124,7 @@ lemma normFormRadialBump_exists_iteratedFDeriv_bound (j : ℕ) :
       have hev : b₁ =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) := by
         filter_upwards [hopen] with w hw
         exact normFormRadialBump_zero_of_le_norm zero_lt_one (le_of_lt hw)
-      rw [(hev.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+      simp only [(hev.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_fun_zero, norm_zero]
       positivity
   have hfun : (normFormRadialBump ρ hρ : E → ℝ) =
       b₁ ∘ (ρ⁻¹ • ContinuousLinearMap.id ℝ E) := by
@@ -901,7 +901,7 @@ lemma normFormNearIdInv_exists_iteratedFDeriv_bound (r : ℕ) (B : ℝ) :
     | succ m ih =>
         obtain ⟨Cprev, hCprev, hprev⟩ := ih
         set B' := max (max B Cprev) 1
-        choose Ki hKi_pos hKi_le using fun i : Fin (m + 2) ↦ hclm_inv_bounds i.1
+        choose Ki hKi_pos hKi_le using fun i : Fin (m + 2) ↦ hclm_inv_bounds i.val
         set Kmax := 1 + ∑ i : Fin (m + 2), Ki i
         have hKmax_pos : 0 < Kmax := by
           have : 0 ≤ ∑ i : Fin (m + 2), Ki i := Finset.sum_nonneg fun i _ ↦ (hKi_pos i).le

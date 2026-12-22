@@ -18,6 +18,7 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.LevelSetDecay
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Scale-Invariant Moser Gradient Bound and Level-Set Alternative

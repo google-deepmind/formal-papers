@@ -55,6 +55,11 @@ Hamming code), and a hypothesis-sharpness witness at $n = 5$ (the binary repetit
 - `Coding.hammingMinDist_le_rainsUpperBound_of_card_le_eight`,
   `Coding.exists_isSelfDual_eq_rainsUpperBound_eight`,
   `Coding.exists_not_isSelfDual_rainsUpperBound_lt_hammingMinDist`
+
+## References
+
+* Carolin Hannusch, Roland S. Major, *The search of Type I codes*, arXiv:2110.09244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -921,17 +926,17 @@ private theorem coeff_halfWeightPoly {ι : Type*} [Fintype ι] {C : LinearCode (
 
 private noncomputable def halfWtLinearMap {ι : Type*} [Fintype ι] (C : LinearCode (ZMod 2) ι)
     (hSO : C.IsSelfOrthogonal) : C →ₗ[ZMod 2] ZMod 2 where
-  toFun x := ((hammingNorm x.1 / 2 : ℕ) : ZMod 2)
+  toFun x := ((hammingNorm x.val / 2 : ℕ) : ZMod 2)
   map_add' x y := by
     have hev := TauCeti.BinaryCode.isEven_iff.mp (TauCeti.BinaryCode.isEven_of_isSelfOrthogonal hSO)
-    obtain ⟨kx, hkx⟩ := hev x.1 x.2; obtain ⟨ky, hky⟩ := hev y.1 y.2
-    obtain ⟨kxy, hkxy⟩ := hev (x.1 + y.1) (C.add_mem x.2 y.2)
-    have hdot := Submodule.isSelfOrthogonal_iff.mp hSO x.1 x.2 y.1 y.2
+    obtain ⟨kx, hkx⟩ := hev x.val x.property; obtain ⟨ky, hky⟩ := hev y.val y.property
+    obtain ⟨kxy, hkxy⟩ := hev (x.val + y.val) (C.add_mem x.property y.property)
+    have hdot := Submodule.isSelfOrthogonal_iff.mp hSO x.val x.property y.val y.property
     rw [TauCeti.dotProduct_eq_card_support_inter, ZMod.natCast_eq_zero_iff_even] at hdot
     obtain ⟨ki, hki⟩ := hdot
-    have hsum := TauCeti.hammingNorm_add_add_two_mul_card_support_inter x.1 y.1
-    have hdiv : hammingNorm (x.1 + y.1) / 2 + 2 * ki =
-        hammingNorm x.1 / 2 + hammingNorm y.1 / 2 := by omega
+    have hsum := TauCeti.hammingNorm_add_add_two_mul_card_support_inter x.val y.val
+    have hdiv : hammingNorm (x.val + y.val) / 2 + 2 * ki =
+        hammingNorm x.val / 2 + hammingNorm y.val / 2 := by omega
     have hcast := congrArg (Nat.cast : ℕ → ZMod 2) hdiv; push_cast at hcast
     rw [show (2 : ZMod 2) = 0 by decide, zero_mul, add_zero] at hcast; exact hcast
   map_smul' a x := by
@@ -981,8 +986,7 @@ private theorem eval_macWilliams_poly {p p' : MvPolynomial (Fin 2) ℤ} {m : ℕ
         MvPolynomial.X 0 - MvPolynomial.X 1] i)) = ![1 + X, 1 - X] := by
     funext i; rw [Nat.card_zmod]; norm_num; fin_cases i <;> simp
   have heval := congrArg (MvPolynomial.aeval (![1, X] : Fin 2 → Polynomial ℚ)) h
-  simpa only [map_mul, map_natCast, MvPolynomial.aeval_eq_bind₁, MvPolynomial.aeval_bind₁,
-    hvec] using heval
+  simpa only [map_mul, map_natCast, MvPolynomial.comp_aeval_apply, hvec] using heval
 
 private theorem code_and_shadow_identities {ι : Type*} [Fintype ι] {C : LinearCode (ZMod 2) ι}
     (hC : C.IsSelfDual) :

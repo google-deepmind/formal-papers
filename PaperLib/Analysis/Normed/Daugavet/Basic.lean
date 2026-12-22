@@ -57,15 +57,20 @@ We establish:
 ## Main results
 
 - `PaperLib.Daugavet.hasDaugavetProperty_def`, `PaperLib.Daugavet.HasDaugavetProperty.norm_id`,
+  `PaperLib.Daugavet.norm_eq_zero_of_norm_id_ne_one`,
   `PaperLib.Daugavet.HasDaugavetProperty.nontrivial`,
   `PaperLib.Daugavet.not_hasDaugavetProperty_of_subsingleton`,
   `PaperLib.Daugavet.HasDaugavetProperty.norm_id_sub_smulRight`,
+  `PaperLib.Daugavet.LinearIsometryEquiv.norm_id_eq`,
   `PaperLib.Daugavet.LinearIsometryEquiv.hasDaugavetProperty_iff`.
 - `PaperLib.Daugavet.hasDaugavetProperty_iff_rank_one`: rank-one operator characterization over
   `RCLike 𝕜`.
 - `PaperLib.Daugavet.HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt`,
-  `PaperLib.Daugavet.hasDaugavetProperty_iff_forall_sphere`: Kadets–Shvidkoy–Sirotkin–Werner
-  unit-sphere slice lemma and characterization.
+  `PaperLib.Daugavet.hasDaugavetProperty_iff_norm_id_and_forall_sphere`,
+  `PaperLib.Daugavet.hasDaugavetProperty_iff_norm_id_and_forall_slice`,
+  `PaperLib.Daugavet.hasDaugavetProperty_iff_forall_sphere`,
+  `PaperLib.Daugavet.hasDaugavetProperty_iff_forall_slice`: Kadets–Shvidkoy–Sirotkin–Werner
+  unit-sphere and unit-ball slice lemmas and characterizations.
 - `PaperLib.Daugavet.HasDaugavetProperty.norm_id_add_of_finiteDimensional_range`,
   `PaperLib.Daugavet.HasDaugavetProperty.norm_id_sub_of_finiteDimensional_range`: finite-rank
   Daugavet theorem over `RCLike 𝕜`.
@@ -81,6 +86,8 @@ We establish:
   DOI: `10.1090/S0002-9947-99-02377-6`.
 - D. Werner, *Recent progress on the Daugavet property*, Irish Math. Soc. Bull. 46 (2001), 77–97.
   DOI: `10.33232/BIMS.0046.77.97`.
+* Tomasz Kania, Grzegorz Lewicki, *Finite-codimensional subspaces of Daugavet spaces: projection
+  constants and minimal projections*, arXiv:2604.10771 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,6 +156,18 @@ theorem HasDaugavetProperty.norm_id_sub_smulRight [HasDaugavetProperty 𝕜 X]
     _ = 1 + ‖f.smulRight (-y)‖ := HasDaugavetProperty.norm_id_add_smulRight f (-y)
     _ = 1 + ‖f.smulRight y‖ := by rw [hneg, norm_neg]
 
+/-- In any seminormed `𝕜`-space, if `‖Id_X‖ ≠ 1`, then every vector has norm `0`. -/
+theorem norm_eq_zero_of_norm_id_ne_one (h : ‖ContinuousLinearMap.id 𝕜 X‖ ≠ 1) (x : X) :
+    ‖x‖ = 0 := by
+  by_contra hx0
+  have hx_pos : 0 < ‖x‖ := lt_of_le_of_ne (norm_nonneg x) (Ne.symm hx0)
+  have hle1 : ‖ContinuousLinearMap.id 𝕜 X‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+  have hge1 : 1 ≤ ‖ContinuousLinearMap.id 𝕜 X‖ := by
+    have h1 := (ContinuousLinearMap.id 𝕜 X).le_opNorm x
+    rw [ContinuousLinearMap.id_apply] at h1
+    exact le_of_mul_le_mul_right (by simpa using h1) hx_pos
+  exact h (le_antisymm hle1 hge1)
+
 end Seminormed
 
 namespace LinearIsometryEquiv
@@ -182,6 +201,18 @@ private theorem hasDaugavetProperty_of_equiv {𝕜 X Y : Type*} [NontriviallyNor
   rw [hIdT, hT]
   exact hX.norm_id_add_smulRight f x₀
 
+/-- Linear isometric equivalences preserve the operator norm of the identity map. -/
+theorem norm_id_eq {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (e : X ≃ₗᵢ[𝕜] Y) :
+    ‖ContinuousLinearMap.id 𝕜 X‖ = ‖ContinuousLinearMap.id 𝕜 Y‖ := by
+  refine le_antisymm ?_ ?_
+  · refine (ContinuousLinearMap.id 𝕜 X).opNorm_le_bound (norm_nonneg _) fun x ↦ ?_
+    simpa [e.norm_map] using (ContinuousLinearMap.id 𝕜 Y).le_opNorm (e x)
+  · refine (ContinuousLinearMap.id 𝕜 Y).opNorm_le_bound (norm_nonneg _) fun y ↦ ?_
+    simpa [e.symm.norm_map] using (ContinuousLinearMap.id 𝕜 X).le_opNorm (e.symm y)
+
 /-- Linear isometric equivalences preserve the Daugavet property. -/
 theorem hasDaugavetProperty_iff {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -192,9 +223,9 @@ theorem hasDaugavetProperty_iff {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜
 
 end LinearIsometryEquiv
 
-section RCLike
+section RCLikeSeminormed
 
-variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {𝕜 X : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 
 /-- If `S : X →L[𝕜] Y` satisfies `0 ≤ c < ‖S‖`, then some unit vector `u` satisfies `c < ‖S u‖`. -/
 private lemma exists_norm_eq_one_lt_norm_apply {Y : Type*} [SeminormedAddCommGroup Y]
@@ -204,10 +235,10 @@ private lemma exists_norm_eq_one_lt_norm_apply {Y : Type*} [SeminormedAddCommGro
   push Not at h
   have hbound : ‖S‖ ≤ c := by
     refine S.opNorm_le_bound hc0 fun x ↦ ?_
-    by_cases hx : x = 0
-    · simp [hx]
-    · have hxnorm : 0 < ‖x‖ := norm_pos_iff.mpr hx
-      have hx_cast : (‖x‖ : 𝕜) ≠ 0 := by exact_mod_cast hxnorm.ne'
+    rcases eq_or_lt_of_le (norm_nonneg x) with hx0 | hxnorm
+    · have hSx : ‖S x‖ ≤ 0 := by simpa [← hx0] using S.le_opNorm x
+      linarith [mul_nonneg hc0 (norm_nonneg x)]
+    · have hx_cast : (‖x‖ : 𝕜) ≠ 0 := by exact_mod_cast hxnorm.ne'
       let u : X := ((‖x‖ : 𝕜)⁻¹) • x
       have hu : ‖u‖ = 1 := by
         rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hxnorm,
@@ -297,6 +328,216 @@ private lemma norm_sub_one_sq_le_two_mul_one_sub_re {z : 𝕜} (hz : ‖z‖ ≤
   simp only [star_neg, star_one, neg_mul, one_mul, map_neg, norm_neg, norm_one, one_pow] at h1
   linarith
 
+/-- **Kadets–Shvidkoy–Sirotkin–Werner Geometric Slice Lemma.** If `X` has the Daugavet property
+over `RCLike 𝕜`, then for every unit vector `y : X`, every unit functional `f : StrongDual 𝕜 X`,
+and every `ε > 0`, every weak slice `{x ∈ B_X : Re(f x) > 1 - ε}` contains a unit vector `x`
+satisfying `2 - ε < ‖x + y‖`. -/
+theorem HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt [HasDaugavetProperty 𝕜 X]
+    {y : X} (hy : ‖y‖ = 1) {f : StrongDual 𝕜 X} (hf : ‖f‖ = 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : X, ‖x‖ = 1 ∧ 1 - ε < RCLike.re (f x) ∧ 2 - ε < ‖x + y‖ := by
+  let δ : ℝ := min (1 / 2) (ε / 2)
+  have hδ_pos : 0 < δ := lt_min (by norm_num) (half_pos hε)
+  have hδ_le_half : δ ≤ 1 / 2 := min_le_left _ _
+  have hδ_le_eps : 2 * δ ≤ ε := by linarith [min_le_right (1 / 2) (ε / 2)]
+  let T : X →L[𝕜] X := f.smulRight y
+  have hnormT : ‖T‖ = 1 := by simp [T, ContinuousLinearMap.norm_smulRight_apply, hf, hy]
+  have hIdT : ‖ContinuousLinearMap.id 𝕜 X + T‖ = 2 := by
+    rw [HasDaugavetProperty.norm_id_add_smulRight f y, hnormT]; norm_num
+  obtain ⟨u, hu_norm, hu_gt⟩ :=
+    exists_norm_eq_one_lt_norm_apply (ContinuousLinearMap.id 𝕜 X + T)
+      (c := 2 - δ) (by linarith) (by linarith [hIdT])
+  have hu_add : 2 - δ < ‖u + f u • y‖ := by simpa [T] using hu_gt
+  let α : 𝕜 := f u
+  have hα_le : ‖α‖ ≤ 1 := (f.le_opNorm u).trans_eq (by rw [hf, hu_norm, mul_one])
+  have hα_gt : 1 - δ < ‖α‖ := by
+    have htri : ‖u + α • y‖ ≤ 1 + ‖α‖ :=
+      (norm_add_le u (α • y)).trans_eq (by simp [hu_norm, norm_smul, hy])
+    linarith
+  have hα_pos : 0 < ‖α‖ := by linarith
+  have hα_ne : α ≠ 0 := norm_ne_zero_iff.mp hα_pos.ne'
+  let ω : 𝕜 := (‖α‖ : 𝕜) / α
+  have hω_norm : ‖ω‖ = 1 := by
+    rw [norm_div, RCLike.norm_ofReal, abs_of_pos hα_pos, div_self hα_pos.ne']
+  have hω_ne : ω ≠ 0 := norm_ne_zero_iff.mp (by linarith [hω_norm])
+  let x : X := ω • u
+  have hx_norm : ‖x‖ = 1 := by simp [x, norm_smul, hω_norm, hu_norm]
+  have hfx : f x = (‖α‖ : 𝕜) := by simp [x, α, ω, div_mul_cancel₀ _ hα_ne]
+  have hre : 1 - ε < RCLike.re (f x) := by rw [hfx, RCLike.ofReal_re]; linarith
+  have hωinv : ω⁻¹ = α / (‖α‖ : 𝕜) := by simp [ω]
+  have hdiff_norm : ‖α - ω⁻¹‖ = 1 - ‖α‖ := by
+    have hα_cast_ne : (‖α‖ : 𝕜) ≠ 0 := by exact_mod_cast hα_pos.ne'
+    have halg : α - ω⁻¹ = α * (((‖α‖ - 1 : ℝ) : 𝕜) / (‖α‖ : 𝕜)) := by
+      rw [hωinv]; push_cast; field_simp [hα_cast_ne]
+    rw [halg, norm_mul, norm_div, RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_pos hα_pos,
+      abs_of_nonpos (by linarith)]
+    field_simp [hα_pos.ne']; ring
+  have hsum_norm : ‖x + y‖ = ‖u + ω⁻¹ • y‖ := by
+    have hfactor : x + y = ω • (u + ω⁻¹ • y) := by
+      simp [x, smul_add, smul_smul, mul_inv_cancel₀ hω_ne]
+    rw [hfactor, norm_smul, hω_norm, one_mul]
+  have hsum_gt : 2 - ε < ‖x + y‖ := by
+    have hsplit : u + α • y = (u + ω⁻¹ • y) + (α - ω⁻¹) • y := by
+      rw [add_assoc, ← add_smul, add_sub_cancel]
+    have htri : ‖u + α • y‖ ≤ ‖u + ω⁻¹ • y‖ + (1 - ‖α‖) := by
+      calc
+        ‖u + α • y‖ ≤ ‖u + ω⁻¹ • y‖ + ‖(α - ω⁻¹) • y‖ := by
+          conv_lhs => rw [hsplit]
+          exact norm_add_le _ _
+        _ = ‖u + ω⁻¹ • y‖ + (1 - ‖α‖) := by rw [norm_smul, hdiff_norm, hy, mul_one]
+    rw [hsum_norm]; linarith
+  exact ⟨x, hx_norm, hre, hsum_gt⟩
+
+private lemma hasDaugavetProperty_of_norm_id_and_forall_ball_slice
+    (hId : ‖ContinuousLinearMap.id 𝕜 X‖ = 1)
+    (hS : ∀ (y : X), ‖y‖ = 1 → ∀ (f : StrongDual 𝕜 X), ‖f‖ = 1 → ∀ (ε : ℝ), 0 < ε →
+      ∃ x : X, ‖x‖ ≤ 1 ∧ 1 - ε < RCLike.re (f x) ∧ 2 - ε < ‖x + y‖) :
+    HasDaugavetProperty 𝕜 X := by
+  refine ⟨fun f y ↦ ?_⟩
+  have hle : ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖ ≤ 1 + ‖f.smulRight y‖ := by
+    calc
+      ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖
+          ≤ ‖ContinuousLinearMap.id 𝕜 X‖ + ‖f.smulRight y‖ := norm_add_le _ _
+      _ = 1 + ‖f.smulRight y‖ := by rw [hId]
+  refine le_antisymm hle ?_
+  rcases eq_or_lt_of_le (norm_nonneg f) with hf0 | hf_pos
+  · have hT0 : ‖f.smulRight y‖ = 0 := by
+      rw [ContinuousLinearMap.norm_smulRight_apply, ← hf0, zero_mul]
+    have hge : 1 ≤ ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖ := by
+      have htri := norm_sub_le (ContinuousLinearMap.id 𝕜 X + f.smulRight y) (f.smulRight y)
+      rw [add_sub_cancel_right, hId, hT0, add_zero] at htri
+      exact htri
+    linarith
+  rcases eq_or_lt_of_le (norm_nonneg y) with hy0 | hy_pos
+  · have hT0 : ‖f.smulRight y‖ = 0 := by
+      rw [ContinuousLinearMap.norm_smulRight_apply, ← hy0, mul_zero]
+    have hge : 1 ≤ ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖ := by
+      have htri := norm_sub_le (ContinuousLinearMap.id 𝕜 X + f.smulRight y) (f.smulRight y)
+      rw [add_sub_cancel_right, hId, hT0, add_zero] at htri
+      exact htri
+    linarith
+  let T : X →L[𝕜] X := f.smulRight y
+  change 1 + ‖T‖ ≤ ‖ContinuousLinearMap.id 𝕜 X + T‖
+  let c : ℝ := ‖f‖ * ‖y‖
+  have hc_pos : 0 < c := mul_pos hf_pos hy_pos
+  rw [ContinuousLinearMap.norm_smulRight_apply f y]
+  let f₁ : StrongDual 𝕜 X := ((‖f‖ : 𝕜)⁻¹) • f
+  let y₁ : X := ((‖y‖ : 𝕜)⁻¹) • y
+  have hf₁ : ‖f₁‖ = 1 := by
+    rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hf_pos, inv_mul_cancel₀ hf_pos.ne']
+  have hy₁ : ‖y₁‖ = 1 := by
+    rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hy_pos, inv_mul_cancel₀ hy_pos.ne']
+  by_contra hlt; push Not at hlt
+  let η : ℝ := (1 + c) - ‖ContinuousLinearMap.id 𝕜 X + T‖
+  have hη_pos : 0 < η := sub_pos.mpr hlt
+  let M : ℝ := max 1 c
+  have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left 1 c)
+  have hc_le_M : c ≤ M := le_max_right 1 c
+  let δ : ℝ := min (η / (4 * M)) ((η / (4 * M)) ^ 2 / 2)
+  have hδ_pos : 0 < δ := by positivity
+  obtain ⟨x, hx_le, hx_re, hx_sum⟩ := hS y₁ hy₁ f₁ hf₁ δ hδ_pos
+  have hf₁x_le : ‖f₁ x‖ ≤ 1 :=
+    (f₁.le_opNorm x).trans (by simpa [hf₁] using mul_le_of_le_one_right zero_le_one hx_le)
+  have hf₁_sub_sq : ‖f₁ x - 1‖ ^ 2 ≤ (η / (4 * M)) ^ 2 := by
+    have h1 := norm_sub_one_sq_le_two_mul_one_sub_re hf₁x_le
+    linarith [min_le_right (η / (4 * M)) ((η / (4 * M)) ^ 2 / 2)]
+  have hf₁_sub : ‖f₁ x - 1‖ ≤ η / (4 * M) := by
+    nlinarith [norm_nonneg (f₁ x - 1), show 0 ≤ η / (4 * M) by positivity]
+  have hray : 1 + c - M * δ ≤ ‖x + (c : 𝕜) • y₁‖ :=
+    norm_add_smul_ge_of_norm_add_ge hx_le hy₁.le hc_pos.le hx_sum.le
+  have hMδ : M * δ ≤ η / 4 := by
+    calc
+      M * δ ≤ M * (η / (4 * M)) := mul_le_mul_of_nonneg_left (min_le_left _ _) hM_pos.le
+      _ = η / 4 := by field_simp [hM_pos.ne']
+  have herr_norm : ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ ≤ η / 4 := by
+    calc
+      ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ = c * ‖f₁ x - 1‖ := by
+        rw [norm_smul, norm_mul, RCLike.norm_ofReal, abs_of_pos hc_pos, hy₁, mul_one]
+      _ ≤ M * (η / (4 * M)) := mul_le_mul hc_le_M hf₁_sub (norm_nonneg _) hM_pos.le
+      _ = η / 4 := by field_simp [hM_pos.ne']
+  have hIdTx_eq :
+      (ContinuousLinearMap.id 𝕜 X + T) x =
+        (x + (c : 𝕜) • y₁) + ((c : 𝕜) * (f₁ x - 1)) • y₁ := by
+    have hTx : T x = ((c : 𝕜) * f₁ x) • y₁ := by
+      have hf_cast : (‖f‖ : 𝕜) ≠ 0 := by exact_mod_cast hf_pos.ne'
+      have hy_cast : (‖y‖ : 𝕜) ≠ 0 := by exact_mod_cast hy_pos.ne'
+      simp only [T, c, f₁, y₁, ContinuousLinearMap.smulRight_apply,
+        _root_.smul_apply, smul_eq_mul, smul_smul]
+      congr 1; push_cast; field_simp [hf_cast, hy_cast]
+    rw [_root_.add_apply, ContinuousLinearMap.id_apply, hTx, add_assoc]
+    congr 1; rw [← add_smul]; congr 1; ring
+  have hrev :
+      ‖x + (c : 𝕜) • y₁‖ ≤
+        ‖(ContinuousLinearMap.id 𝕜 X + T) x‖ + ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ := by
+    have heq :
+        x + (c : 𝕜) • y₁ =
+          (ContinuousLinearMap.id 𝕜 X + T) x - ((c : 𝕜) * (f₁ x - 1)) • y₁ := by
+      rw [hIdTx_eq, add_sub_cancel_right]
+    conv_lhs => rw [heq]
+    exact norm_sub_le _ _
+  have hle_op : ‖(ContinuousLinearMap.id 𝕜 X + T) x‖ ≤ ‖ContinuousLinearMap.id 𝕜 X + T‖ :=
+    ((ContinuousLinearMap.id 𝕜 X + T).le_opNorm x).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hx_le)
+  linarith
+
+/-- **Unit-sphere slice characterization of the Daugavet property on seminormed spaces.**
+Over `RCLike 𝕜`, a seminormed space `X` has the Daugavet property if and only if
+`‖Id_X‖ = 1` and for all unit vectors `y : X`, unit functionals `f : StrongDual 𝕜 X`, and
+`ε > 0`, there exists a unit vector `x : X` with `1 - ε < RCLike.re (f x)` and
+`2 - ε < ‖x + y‖`. -/
+theorem hasDaugavetProperty_iff_norm_id_and_forall_sphere :
+    HasDaugavetProperty 𝕜 X ↔
+      ‖ContinuousLinearMap.id 𝕜 X‖ = 1 ∧
+        ∀ (y : X), ‖y‖ = 1 →
+          ∀ (f : StrongDual 𝕜 X), ‖f‖ = 1 →
+            ∀ (ε : ℝ), 0 < ε →
+              ∃ x : X, ‖x‖ = 1 ∧ 1 - ε < RCLike.re (f x) ∧ 2 - ε < ‖x + y‖ := by
+  constructor
+  · intro hD
+    exact ⟨HasDaugavetProperty.norm_id (𝕜 := 𝕜) (X := X),
+      fun y hy f hf ε hε ↦ HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt hy hf hε⟩
+  · rintro ⟨hId, hS⟩
+    refine hasDaugavetProperty_of_norm_id_and_forall_ball_slice hId fun y hy f hf ε hε ↦ ?_
+    obtain ⟨x, hx_norm, hx_re, hx_sum⟩ := hS y hy f hf ε hε
+    exact ⟨x, hx_norm.le, hx_re, hx_sum⟩
+
+/-- **Unit-ball slice characterization of the Daugavet property on seminormed spaces.**
+Over `RCLike 𝕜`, a seminormed space `X` has the Daugavet property if and only if `‖Id_X‖ = 1`
+and for every `y ∈ Metric.sphere (0 : X) 1`, every `f ∈ Metric.sphere (0 : StrongDual 𝕜 X) 1`,
+`α > 0`, and `ε > 0`, there exists `x : X` with `‖x‖ ≤ 1`, `1 - α < RCLike.re (f x)`, and
+`2 - ε ≤ ‖y - x‖`. -/
+theorem hasDaugavetProperty_iff_norm_id_and_forall_slice :
+    HasDaugavetProperty 𝕜 X ↔
+      ‖ContinuousLinearMap.id 𝕜 X‖ = 1 ∧
+        ∀ y ∈ Metric.sphere (0 : X) 1,
+          ∀ f ∈ Metric.sphere (0 : StrongDual 𝕜 X) 1,
+            ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε →
+              ∃ x : X, ‖x‖ ≤ 1 ∧ 1 - α < RCLike.re (f x) ∧ 2 - ε ≤ ‖y - x‖ := by
+  constructor
+  · intro hD
+    refine ⟨HasDaugavetProperty.norm_id (𝕜 := 𝕜) (X := X), fun y hy f hf α hα ε hε ↦ ?_⟩
+    have hy' : ‖-y‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hy
+    have hf' : ‖f‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hf
+    obtain ⟨x, hx_norm, hx_re, hx_sum⟩ :=
+      HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt hy' hf' (lt_min hα hε)
+    have hsub : ‖y - x‖ = ‖x + -y‖ := by rw [show y - x = -(x + -y) by abel, norm_neg]
+    exact ⟨x, hx_norm.le, lt_of_le_of_lt (sub_le_sub_left (min_le_left _ _) 1) hx_re,
+      hsub ▸ le_trans (sub_le_sub_left (min_le_right _ _) 2) hx_sum.le⟩
+  · rintro ⟨hId, hS⟩
+    refine hasDaugavetProperty_of_norm_id_and_forall_ball_slice hId fun y hy f hf ε hε ↦ ?_
+    have hy' : -y ∈ Metric.sphere (0 : X) 1 := by
+      simpa [Metric.mem_sphere, dist_zero_right] using hy
+    have hf' : f ∈ Metric.sphere (0 : StrongDual 𝕜 X) 1 := by
+      simpa [Metric.mem_sphere, dist_zero_right] using hf
+    obtain ⟨x, hx_le, hx_re, hx_sub⟩ := hS (-y) hy' f hf' ε hε (ε / 2) (half_pos hε)
+    have hadd : ‖x + y‖ = ‖-y - x‖ := by rw [show -y - x = -(x + y) by abel, norm_neg]
+    exact ⟨x, hx_le, hx_re, hadd ▸ lt_of_lt_of_le (by linarith) hx_sub⟩
+
+end RCLikeSeminormed
+
+section RCLike
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+
 /-- Finite-rank coordinate representation of a continuous linear operator with finite-dimensional
 range over `RCLike 𝕜`. -/
 private lemma exists_fin_sum_smulRight_of_finiteDimensional_range (T : X →L[𝕜] X)
@@ -368,65 +609,6 @@ theorem hasDaugavetProperty_iff_rank_one :
       rw [hrange, finrank_span_singleton hy]
     exact hrank1 T hfin
 
-/-- **Kadets–Shvidkoy–Sirotkin–Werner Geometric Slice Lemma.** If `X` has the Daugavet property
-over `RCLike 𝕜`, then for every unit vector `y : X`, every unit functional `f : StrongDual 𝕜 X`,
-and every `ε > 0`, every weak slice `{x ∈ B_X : Re(f x) > 1 - ε}` contains a unit vector `x`
-satisfying `2 - ε < ‖x + y‖`. -/
-theorem HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt [HasDaugavetProperty 𝕜 X]
-    {y : X} (hy : ‖y‖ = 1) {f : StrongDual 𝕜 X} (hf : ‖f‖ = 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ x : X, ‖x‖ = 1 ∧ 1 - ε < RCLike.re (f x) ∧ 2 - ε < ‖x + y‖ := by
-  let δ : ℝ := min (1 / 2) (ε / 2)
-  have hδ_pos : 0 < δ := lt_min (by norm_num) (half_pos hε)
-  have hδ_le_half : δ ≤ 1 / 2 := min_le_left _ _
-  have hδ_le_eps : 2 * δ ≤ ε := by linarith [min_le_right (1 / 2) (ε / 2)]
-  let T : X →L[𝕜] X := f.smulRight y
-  have hnormT : ‖T‖ = 1 := by simp [T, ContinuousLinearMap.norm_smulRight_apply, hf, hy]
-  have hIdT : ‖ContinuousLinearMap.id 𝕜 X + T‖ = 2 := by
-    rw [HasDaugavetProperty.norm_id_add_smulRight f y, hnormT]; norm_num
-  obtain ⟨u, hu_norm, hu_gt⟩ :=
-    exists_norm_eq_one_lt_norm_apply (ContinuousLinearMap.id 𝕜 X + T)
-      (c := 2 - δ) (by linarith) (by linarith [hIdT])
-  have hu_add : 2 - δ < ‖u + f u • y‖ := by simpa [T] using hu_gt
-  let α : 𝕜 := f u
-  have hα_le : ‖α‖ ≤ 1 := (f.le_opNorm u).trans_eq (by rw [hf, hu_norm, mul_one])
-  have hα_gt : 1 - δ < ‖α‖ := by
-    have htri : ‖u + α • y‖ ≤ 1 + ‖α‖ :=
-      (norm_add_le u (α • y)).trans_eq (by simp [hu_norm, norm_smul, hy])
-    linarith
-  have hα_pos : 0 < ‖α‖ := by linarith
-  have hα_ne : α ≠ 0 := norm_ne_zero_iff.mp hα_pos.ne'
-  let ω : 𝕜 := (‖α‖ : 𝕜) / α
-  have hω_norm : ‖ω‖ = 1 := by
-    rw [norm_div, RCLike.norm_ofReal, abs_of_pos hα_pos, div_self hα_pos.ne']
-  have hω_ne : ω ≠ 0 := norm_ne_zero_iff.mp (by linarith [hω_norm])
-  let x : X := ω • u
-  have hx_norm : ‖x‖ = 1 := by simp [x, norm_smul, hω_norm, hu_norm]
-  have hfx : f x = (‖α‖ : 𝕜) := by simp [x, α, ω, div_mul_cancel₀ _ hα_ne]
-  have hre : 1 - ε < RCLike.re (f x) := by rw [hfx, RCLike.ofReal_re]; linarith
-  have hωinv : ω⁻¹ = α / (‖α‖ : 𝕜) := by simp [ω]
-  have hdiff_norm : ‖α - ω⁻¹‖ = 1 - ‖α‖ := by
-    have hα_cast_ne : (‖α‖ : 𝕜) ≠ 0 := by exact_mod_cast hα_pos.ne'
-    have halg : α - ω⁻¹ = α * (((‖α‖ - 1 : ℝ) : 𝕜) / (‖α‖ : 𝕜)) := by
-      rw [hωinv]; push_cast; field_simp [hα_cast_ne]
-    rw [halg, norm_mul, norm_div, RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_pos hα_pos,
-      abs_of_nonpos (by linarith)]
-    field_simp [hα_pos.ne']; ring
-  have hsum_norm : ‖x + y‖ = ‖u + ω⁻¹ • y‖ := by
-    have hfactor : x + y = ω • (u + ω⁻¹ • y) := by
-      simp [x, smul_add, smul_smul, mul_inv_cancel₀ hω_ne]
-    rw [hfactor, norm_smul, hω_norm, one_mul]
-  have hsum_gt : 2 - ε < ‖x + y‖ := by
-    have hsplit : u + α • y = (u + ω⁻¹ • y) + (α - ω⁻¹) • y := by
-      rw [add_assoc, ← add_smul, add_sub_cancel]
-    have htri : ‖u + α • y‖ ≤ ‖u + ω⁻¹ • y‖ + (1 - ‖α‖) := by
-      calc
-        ‖u + α • y‖ ≤ ‖u + ω⁻¹ • y‖ + ‖(α - ω⁻¹) • y‖ := by
-          conv_lhs => rw [hsplit]
-          exact norm_add_le _ _
-        _ = ‖u + ω⁻¹ • y‖ + (1 - ‖α‖) := by rw [norm_smul, hdiff_norm, hy, mul_one]
-    rw [hsum_norm]; linarith
-  exact ⟨x, hx_norm, hre, hsum_gt⟩
-
 /-- **Unit-sphere slice characterization of the Daugavet property.** Over `RCLike 𝕜`, a normed
 space `X` has the Daugavet property if and only if `X` is nontrivial and for all unit vectors
 `y : X`, unit functionals `f : StrongDual 𝕜 X`, and `ε > 0`, there exists a unit vector `x : X`
@@ -438,87 +620,32 @@ theorem hasDaugavetProperty_iff_forall_sphere :
           ∀ (f : StrongDual 𝕜 X), ‖f‖ = 1 →
             ∀ (ε : ℝ), 0 < ε →
               ∃ x : X, ‖x‖ = 1 ∧ 1 - ε < RCLike.re (f x) ∧ 2 - ε < ‖x + y‖ := by
-  constructor
-  · intro hD
-    exact ⟨HasDaugavetProperty.nontrivial (𝕜 := 𝕜) (X := X),
-      fun y hy f hf ε hε ↦ HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt hy hf hε⟩
-  · rintro ⟨hnt, hS⟩
-    refine ⟨fun f y ↦ ?_⟩
-    have hle : ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖ ≤ 1 + ‖f.smulRight y‖ := by
-      calc
-        ‖ContinuousLinearMap.id 𝕜 X + f.smulRight y‖
-            ≤ ‖ContinuousLinearMap.id 𝕜 X‖ + ‖f.smulRight y‖ := norm_add_le _ _
-        _ = 1 + ‖f.smulRight y‖ := by rw [ContinuousLinearMap.norm_id]
-    refine le_antisymm hle ?_
-    rcases eq_or_ne f 0 with rfl | hf0
-    · have hz : (0 : StrongDual 𝕜 X).smulRight y = 0 := by ext; simp
-      rw [hz]; simp [ContinuousLinearMap.norm_id]
-    rcases eq_or_ne y 0 with rfl | hy0
-    · have hz : f.smulRight (0 : X) = 0 := by ext; simp
-      rw [hz]; simp [ContinuousLinearMap.norm_id]
-    let T : X →L[𝕜] X := f.smulRight y
-    change 1 + ‖T‖ ≤ ‖ContinuousLinearMap.id 𝕜 X + T‖
-    have hf_pos : 0 < ‖f‖ := norm_pos_iff.mpr hf0
-    have hy_pos : 0 < ‖y‖ := norm_pos_iff.mpr hy0
-    let c : ℝ := ‖f‖ * ‖y‖
-    have hc_pos : 0 < c := mul_pos hf_pos hy_pos
-    rw [ContinuousLinearMap.norm_smulRight_apply f y]
-    let f₁ : StrongDual 𝕜 X := ((‖f‖ : 𝕜)⁻¹) • f
-    let y₁ : X := ((‖y‖ : 𝕜)⁻¹) • y
-    have hf₁ : ‖f₁‖ = 1 := by
-      rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hf_pos, inv_mul_cancel₀ hf_pos.ne']
-    have hy₁ : ‖y₁‖ = 1 := by
-      rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hy_pos, inv_mul_cancel₀ hy_pos.ne']
-    by_contra hlt; push Not at hlt
-    let η : ℝ := (1 + c) - ‖ContinuousLinearMap.id 𝕜 X + T‖
-    have hη_pos : 0 < η := sub_pos.mpr hlt
-    let M : ℝ := max 1 c
-    have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left 1 c)
-    have hc_le_M : c ≤ M := le_max_right 1 c
-    let δ : ℝ := min (η / (4 * M)) ((η / (4 * M)) ^ 2 / 2)
-    have hδ_pos : 0 < δ := by positivity
-    obtain ⟨x, hx_norm, hx_re, hx_sum⟩ := hS y₁ hy₁ f₁ hf₁ δ hδ_pos
-    have hf₁x_le : ‖f₁ x‖ ≤ 1 := (f₁.le_opNorm x).trans_eq (by rw [hf₁, hx_norm, mul_one])
-    have hf₁_sub_sq : ‖f₁ x - 1‖ ^ 2 ≤ (η / (4 * M)) ^ 2 := by
-      have h1 := norm_sub_one_sq_le_two_mul_one_sub_re hf₁x_le
-      linarith [min_le_right (η / (4 * M)) ((η / (4 * M)) ^ 2 / 2)]
-    have hf₁_sub : ‖f₁ x - 1‖ ≤ η / (4 * M) := by
-      nlinarith [norm_nonneg (f₁ x - 1), show 0 ≤ η / (4 * M) by positivity]
-    have hray : 1 + c - M * δ ≤ ‖x + (c : 𝕜) • y₁‖ :=
-      norm_add_smul_ge_of_norm_add_ge hx_norm.le hy₁.le hc_pos.le hx_sum.le
-    have hMδ : M * δ ≤ η / 4 := by
-      calc
-        M * δ ≤ M * (η / (4 * M)) := mul_le_mul_of_nonneg_left (min_le_left _ _) hM_pos.le
-        _ = η / 4 := by field_simp [hM_pos.ne']
-    have herr_norm : ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ ≤ η / 4 := by
-      calc
-        ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ = c * ‖f₁ x - 1‖ := by
-          rw [norm_smul, norm_mul, RCLike.norm_ofReal, abs_of_pos hc_pos, hy₁, mul_one]
-        _ ≤ M * (η / (4 * M)) := mul_le_mul hc_le_M hf₁_sub (norm_nonneg _) hM_pos.le
-        _ = η / 4 := by field_simp [hM_pos.ne']
-    have hIdTx_eq :
-        (ContinuousLinearMap.id 𝕜 X + T) x =
-          (x + (c : 𝕜) • y₁) + ((c : 𝕜) * (f₁ x - 1)) • y₁ := by
-      have hTx : T x = ((c : 𝕜) * f₁ x) • y₁ := by
-        have hf_cast : (‖f‖ : 𝕜) ≠ 0 := by exact_mod_cast hf_pos.ne'
-        have hy_cast : (‖y‖ : 𝕜) ≠ 0 := by exact_mod_cast hy_pos.ne'
-        simp only [T, c, f₁, y₁, ContinuousLinearMap.smulRight_apply,
-          _root_.smul_apply, smul_eq_mul, smul_smul]
-        congr 1; push_cast; field_simp [hf_cast, hy_cast]
-      rw [_root_.add_apply, ContinuousLinearMap.id_apply, hTx, add_assoc]
-      congr 1; rw [← add_smul]; congr 1; ring
-    have hrev :
-        ‖x + (c : 𝕜) • y₁‖ ≤
-          ‖(ContinuousLinearMap.id 𝕜 X + T) x‖ + ‖((c : 𝕜) * (f₁ x - 1)) • y₁‖ := by
-      have heq :
-          x + (c : 𝕜) • y₁ =
-            (ContinuousLinearMap.id 𝕜 X + T) x - ((c : 𝕜) * (f₁ x - 1)) • y₁ := by
-        rw [hIdTx_eq, add_sub_cancel_right]
-      conv_lhs => rw [heq]
-      exact norm_sub_le _ _
-    have hle_op : ‖(ContinuousLinearMap.id 𝕜 X + T) x‖ ≤ ‖ContinuousLinearMap.id 𝕜 X + T‖ := by
-      simpa [hx_norm] using (ContinuousLinearMap.id 𝕜 X + T).le_opNorm x
-    linarith
+  rw [hasDaugavetProperty_iff_norm_id_and_forall_sphere]
+  refine and_congr_left' ⟨fun hId ↦ ?_, fun _ ↦ ContinuousLinearMap.norm_id⟩
+  by_contra hsub
+  rw [not_nontrivial_iff_subsingleton] at hsub
+  have hid : ContinuousLinearMap.id 𝕜 X = 0 := by ext x; exact Subsingleton.elim _ _
+  rw [hid, norm_zero] at hId
+  norm_num at hId
+
+/-- **Unit-ball slice characterization of the Daugavet property.** Over `RCLike 𝕜`, a normed space
+`X` has the Daugavet property if and only if `X` is nontrivial and for all
+`y ∈ Metric.sphere (0 : X) 1`, `f ∈ Metric.sphere (0 : StrongDual 𝕜 X) 1`, `α > 0`, and `ε > 0`,
+there exists `x : X` with `‖x‖ ≤ 1`, `1 - α < RCLike.re (f x)`, and `2 - ε ≤ ‖y - x‖`. -/
+theorem hasDaugavetProperty_iff_forall_slice :
+    HasDaugavetProperty 𝕜 X ↔
+      Nontrivial X ∧
+        ∀ y ∈ Metric.sphere (0 : X) 1,
+          ∀ f ∈ Metric.sphere (0 : StrongDual 𝕜 X) 1,
+            ∀ α : ℝ, 0 < α → ∀ ε : ℝ, 0 < ε →
+              ∃ x : X, ‖x‖ ≤ 1 ∧ 1 - α < RCLike.re (f x) ∧ 2 - ε ≤ ‖y - x‖ := by
+  rw [hasDaugavetProperty_iff_norm_id_and_forall_slice]
+  refine and_congr_left' ⟨fun hId ↦ ?_, fun _ ↦ ContinuousLinearMap.norm_id⟩
+  by_contra hsub
+  rw [not_nontrivial_iff_subsingleton] at hsub
+  have hid : ContinuousLinearMap.id 𝕜 X = 0 := by ext x; exact Subsingleton.elim _ _
+  rw [hid, norm_zero] at hId
+  norm_num at hId
 
 /-! ### Finite-dimensional dual factorization and farthest-point strong exposition -/
 

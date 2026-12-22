@@ -243,8 +243,8 @@ theorem IsJacobianDual.sum_X_inl_mul_mem_ker_mvPolynomialSumEval [Fintype σ] [F
     {φ : Matrix Λ ι (MvPolynomial σ k)} {B : Matrix σ ι (MvPolynomial (σ ⊕ Λ) k)}
     (hB : IsJacobianDual φ B) (hsyz : ∀ j : ι, ∑ e : Λ, φ e j * s e = 0) (j : ι) :
     ∑ v : σ, MvPolynomial.X (Sum.inl v) * B v j ∈
-      RingHom.ker (mvPolynomialSumEval s hs) := by
-  rw [RingHom.mem_ker, ← hB.2 j, map_sum]
+      RingHom.ker (RingHomClass.toRingHom (mvPolynomialSumEval s hs)) := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, ← hB.2 j, map_sum]
   have h1 :
       ∑ e : Λ, mvPolynomialSumEval s hs
         (MvPolynomial.X (Sum.inr e) * MvPolynomial.rename Sum.inl (φ e j)) =
@@ -362,8 +362,9 @@ theorem taylorBinomial_mem_ker_mvPolynomialSumEval
         MvPolynomial.X (Sum.inr e₁) -
       MvPolynomial.rename Sum.inl (MvPolynomial.monomial (taylorCofactor m e₂ e₁) 1) *
         MvPolynomial.X (Sum.inr e₂) ∈
-      RingHom.ker (reesAlgebra.mvPolynomialSumEval (fun e ↦ MvPolynomial.monomial (m e) 1) hs) := by
-  rw [RingHom.mem_ker, map_sub, map_mul, map_mul,
+      RingHom.ker (RingHomClass.toRingHom
+        (reesAlgebra.mvPolynomialSumEval (fun e ↦ MvPolynomial.monomial (m e) 1) hs)) := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, map_mul, map_mul,
     reesAlgebra.mvPolynomialSumEval_rename_inl, reesAlgebra.mvPolynomialSumEval_rename_inl,
     reesAlgebra.mvPolynomialSumEval_X_inr, reesAlgebra.mvPolynomialSumEval_X_inr, sub_eq_zero]
   apply Subtype.ext
@@ -417,7 +418,8 @@ theorem sum_taylorPresentationCol_mul_X_mem_ker_mvPolynomialSumEval [Fintype Λ]
     (hs : ∀ e, MvPolynomial.monomial (m e) (1 : k) ∈ I) {e₁ e₂ : Λ} (hne : e₁ ≠ e₂) :
     ∑ e : Λ, MvPolynomial.rename Sum.inl (taylorPresentationCol k m e₁ e₂ e) *
         MvPolynomial.X (Sum.inr e) ∈
-      RingHom.ker (reesAlgebra.mvPolynomialSumEval (fun e ↦ MvPolynomial.monomial (m e) 1) hs) :=
+      RingHom.ker (RingHomClass.toRingHom
+        (reesAlgebra.mvPolynomialSumEval (fun e ↦ MvPolynomial.monomial (m e) 1) hs)) :=
   reesAlgebra.sumLinearSyzygyIdeal_le_ker_mvPolynomialSumEval _ hs
     (sum_taylorPresentationCol_mul_X_mem_sumLinearSyzygyIdeal m hs hne)
 
@@ -746,7 +748,7 @@ theorem determinantalRank_le_min_card [Fintype m] [Fintype n] (A : Matrix m n R)
     determinantalRank A ≤ min (Fintype.card m) (Fintype.card n) := by
   by_cases hne : ({t : ℕ | ∃ d ∈ tMinors A t, d ≠ 0}).Nonempty
   · exact csSup_le hne fun _ ⟨_, hd, _⟩ ↦ le_min_card_of_mem_tMinors_ne_zero hd
-  · rw [determinantalRank, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [determinantalRank, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 theorem le_determinantalRank_of_mem_tMinors_ne_zero [Finite m] [Finite n] {A : Matrix m n R}
@@ -794,42 +796,42 @@ cyclic entries `-b j` at `((j + 1) % t, j)`. For `t ≥ 2`, its determinant is
 def cyclicBidiagonalMatrix {t : ℕ} (a b : Fin t → R) : Matrix (Fin t) (Fin t) R :=
   Matrix.of fun i j ↦
     if i = j then a j
-    else if (j.1 + 1) % t = i.1 then -b j
+    else if (j.val + 1) % t = i.val then -b j
     else 0
 
 @[simp]
 theorem cyclicBidiagonalMatrix_apply {t : ℕ} (a b : Fin t → R) (i j : Fin t) :
     cyclicBidiagonalMatrix a b i j =
       if i = j then a j
-      else if (j.1 + 1) % t = i.1 then -b j
+      else if (j.val + 1) % t = i.val then -b j
       else 0 := rfl
 
 private def cyclicShiftPerm {t : ℕ} (ht : 0 < t) : Equiv.Perm (Fin t) where
-  toFun j := ⟨(j.1 + 1) % t, Nat.mod_lt _ ht⟩
-  invFun j := ⟨(j.1 + t - 1) % t, Nat.mod_lt _ ht⟩
+  toFun j := ⟨(j.val + 1) % t, Nat.mod_lt _ ht⟩
+  invFun j := ⟨(j.val + t - 1) % t, Nat.mod_lt _ ht⟩
   left_inv j := by
     ext; dsimp only
-    by_cases h : j.1 + 1 < t
-    · rw [Nat.mod_eq_of_lt h, show j.1 + 1 + t - 1 = j.1 + t by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
-    · have hj : j.1 + 1 = t := by omega
+    by_cases h : j.val + 1 < t
+    · rw [Nat.mod_eq_of_lt h, show j.val + 1 + t - 1 = j.val + t by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
+    · have hj : j.val + 1 = t := by omega
       rw [hj, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
   right_inv j := by
     ext; dsimp only
-    by_cases h : j.1 = 0
+    by_cases h : j.val = 0
     · rw [h, zero_add, Nat.mod_eq_of_lt (by omega : t - 1 < t),
         show t - 1 + 1 = t by omega, Nat.mod_self]
-    · have h1 : j.1 + t - 1 = (j.1 - 1) + t := by omega
-      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : j.1 - 1 < t),
-        show j.1 - 1 + 1 = j.1 by omega, Nat.mod_eq_of_lt j.2]
+    · have h1 : j.val + t - 1 = (j.val - 1) + t := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : j.val - 1 < t),
+        show j.val - 1 + 1 = j.val by omega, Nat.mod_eq_of_lt j.isLt]
 
 private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
     (Equiv.Perm.sign (cyclicShiftPerm (by omega : 0 < t)) : ℤ) = (-1 : ℤ) ^ (t - 1) := by
   have hmul : ∀ m : ℕ, (hm : m ≤ t - 1) →
       ∃ σ : Equiv.Perm (Fin t),
         (∀ j : Fin t, σ j =
-          if hlt : j.1 < m then ⟨j.1 + 1, by omega⟩
-          else if j.1 = m then ⟨0, by omega⟩
+          if hlt : j.val < m then ⟨j.val + 1, by omega⟩
+          else if j.val = m then ⟨0, by omega⟩
           else j) ∧
         (Equiv.Perm.sign σ : ℤ) = (-1 : ℤ) ^ m := by
     intro m
@@ -837,7 +839,7 @@ private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
     | zero =>
       intro _
       refine ⟨1, fun j ↦ ?_, by simp⟩
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · simp [hj, Fin.ext_iff]
       · simp [hj]
     | succ m ih =>
@@ -846,7 +848,7 @@ private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
       let τ : Equiv.Perm (Fin t) := Equiv.swap ⟨m, by omega⟩ ⟨m + 1, by omega⟩
       refine ⟨σ * τ, fun j ↦ ?_, ?_⟩
       · simp only [Equiv.Perm.mul_apply]
-        by_cases hjm : j.1 = m
+        by_cases hjm : j.val = m
         · have hjeq : j = ⟨m, by omega⟩ := Fin.ext hjm
           rw [hjeq]
           have h1 : τ ⟨m, by omega⟩ = ⟨m + 1, by omega⟩ := Equiv.swap_apply_left _ _
@@ -854,7 +856,7 @@ private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
           have hlt : m < m + 1 := Nat.lt_succ_self m
           have hne : ¬ (m + 1 < m) := by omega
           simp [hlt, hne]
-        · by_cases hjm1 : j.1 = m + 1
+        · by_cases hjm1 : j.val = m + 1
           · have hjeq : j = ⟨m + 1, by omega⟩ := Fin.ext hjm1
             rw [hjeq]
             have h1 : τ ⟨m + 1, by omega⟩ = ⟨m, by omega⟩ := Equiv.swap_apply_right _ _
@@ -863,10 +865,10 @@ private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
           · have ha : j ≠ ⟨m, by omega⟩ := fun h ↦ hjm (congrArg Fin.val h)
             have hb : j ≠ ⟨m + 1, by omega⟩ := fun h ↦ hjm1 (congrArg Fin.val h)
             rw [Equiv.swap_apply_of_ne_of_ne ha hb, hσ]
-            by_cases hlt : j.1 < m
-            · have hlt' : j.1 < m + 1 := by omega
+            by_cases hlt : j.val < m
+            · have hlt' : j.val < m + 1 := by omega
               simp [hlt, hlt']
-            · have hlt' : ¬ j.1 < m + 1 := by omega
+            · have hlt' : ¬ j.val < m + 1 := by omega
               simp [hlt, hlt', hjm, hjm1]
       · have hne_swap : (⟨m, by omega⟩ : Fin t) ≠ ⟨m + 1, by omega⟩ := by
           intro h
@@ -880,9 +882,9 @@ private lemma sign_cyclicShiftPerm {t : ℕ} (ht : 2 ≤ t) :
     ext j
     rw [hσ]
     simp only [cyclicShiftPerm, Equiv.coe_fn_mk]
-    by_cases hlt : j.1 < t - 1
-    · simp [hlt, Nat.mod_eq_of_lt (by omega : j.1 + 1 < t)]
-    · have hj : j.1 = t - 1 := by omega
+    by_cases hlt : j.val < t - 1
+    · simp [hlt, Nat.mod_eq_of_lt (by omega : j.val + 1 < t)]
+    · have hj : j.val = t - 1 := by omega
       simp [hj, show t - 1 + 1 = t by omega, Nat.mod_self]
   rw [heq, hsign]
 
@@ -911,7 +913,7 @@ theorem det_cyclicBidiagonalMatrix {t : ℕ} (ht : 2 ≤ t) (a b : Fin t → R) 
       by_cases heq : σ j = j
       · exact Or.inl heq
       · simp only [heq, ↓reduceIte] at hj
-        by_cases hmod : (j.1 + 1) % t = (σ j).1
+        by_cases hmod : (j.val + 1) % t = (σ j).val
         · exact Or.inr (Fin.ext hmod.symm)
         · simp [hmod] at hj
     have hall_or : (∀ j : Fin t, σ j = j) ∨ (∀ j : Fin t, σ j = cperm j) := by
@@ -938,18 +940,18 @@ theorem det_cyclicBidiagonalMatrix {t : ℕ} (ht : 2 ≤ t) (a b : Fin t → R) 
                 · have : k + 2 = t := by omega
                   rw [this, Nat.mod_self] at hval; omega
               · have hcj : cperm j = ⟨k + 1, hk⟩ := hjc.symm.trans hj
-                have hjval : (j.1 + 1) % t = k + 1 := congrArg Fin.val hcj
-                have hjv : j.1 = k := by
-                  by_cases h1 : j.1 + 1 < t
+                have hjval : (j.val + 1) % t = k + 1 := congrArg Fin.val hcj
+                have hjv : j.val = k := by
+                  by_cases h1 : j.val + 1 < t
                   · rw [Nat.mod_eq_of_lt h1] at hjval; omega
-                  · have : j.1 + 1 = t := by omega
+                  · have : j.val + 1 = t := by omega
                     rw [this, Nat.mod_self] at hjval; omega
                 have hj_eq : j = ⟨k, by omega⟩ := Fin.ext hjv
                 rw [hj_eq] at hj
                 rw [hk'] at hj
                 have : k = k + 1 := congrArg Fin.val hj
                 omega
-        exact fun j ↦ hind j.1 j.2
+        exact fun j ↦ hind j.val j.isLt
       · right
         have h0c : σ ⟨0, by omega⟩ = cperm ⟨0, by omega⟩ :=
           (hcases ⟨0, by omega⟩).resolve_left h0
@@ -969,7 +971,7 @@ theorem det_cyclicBidiagonalMatrix {t : ℕ} (ht : 2 ≤ t) (a b : Fin t → R) 
               have : k = k + 1 := congrArg Fin.val this
               omega
             · exact heq
-        exact fun j ↦ hind j.1 j.2
+        exact fun j ↦ hind j.val j.isLt
     rcases hall_or with hall | hall
     · exact h1 (Equiv.ext hall)
     · exact hc (Equiv.ext hall)
@@ -985,13 +987,13 @@ theorem det_cyclicBidiagonalMatrix {t : ℕ} (ht : 2 ≤ t) (a b : Fin t → R) 
         intro j
         have hne : cperm j ≠ j := by
           intro heq
-          have hval : (j.1 + 1) % t = j.1 := congrArg Fin.val heq
-          by_cases hlt : j.1 + 1 < t
+          have hval : (j.val + 1) % t = j.val := congrArg Fin.val heq
+          by_cases hlt : j.val + 1 < t
           · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-          · have : j.1 + 1 = t := by omega
+          · have : j.val + 1 = t := by omega
             rw [this, Nat.mod_self] at hval; omega
         rw [cyclicBidiagonalMatrix_apply, ite_eq_right_iff.mpr (fun h ↦ False.elim (hne h))]
-        have hmod : (j.1 + 1) % t = (cperm j).1 := rfl
+        have hmod : (j.val + 1) % t = (cperm j).val := rfl
         rw [ite_eq_left_iff.mpr (fun h ↦ False.elim (h hmod)), neg_one_mul]
       simp_rw [hterm_c, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
         Fintype.card_fin]
@@ -1048,15 +1050,11 @@ theorem cyclicBidiagonalMatrix_fin_two_witness (k : Type*) [CommRing k] [Nontriv
     have h01 : Finsupp.single (0 : Fin 4) 1 + Finsupp.single (1 : Fin 4) 1 ∈
         (MvPolynomial.X (R := k) (0 : Fin 4) * MvPolynomial.X 1 -
           MvPolynomial.X 2 * MvPolynomial.X 3).support := by
-      rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, hm1, hm2,
-        MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-      simp [hne.symm]
+      simp [hm1, hm2, hne]
     have h23 : Finsupp.single (2 : Fin 4) 1 + Finsupp.single (3 : Fin 4) 1 ∈
         (MvPolynomial.X (R := k) (0 : Fin 4) * MvPolynomial.X 1 -
           MvPolynomial.X 2 * MvPolynomial.X 3).support := by
-      rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, hm1, hm2,
-        MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-      simp [hne]
+      simp [hm1, hm2, hne.symm]
     have h2 : 2 ≤ (MvPolynomial.X (R := k) (0 : Fin 4) * MvPolynomial.X 1 -
         MvPolynomial.X 2 * MvPolynomial.X 3).support.card := by
       have hsub : {Finsupp.single (0 : Fin 4) 1 + Finsupp.single (1 : Fin 4) 1,

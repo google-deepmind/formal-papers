@@ -98,11 +98,11 @@ theorem archWeight_mul
     (p : {w : InfinitePlace K // w.IsReal} → Bool)
     (m : {w : InfinitePlace K // w.IsComplex} → ℤ)
     (v : InfinitePlace K → ℝ) {y₁ y₂ : realSpace K}
-    (hy₁ : ∀ w, 0 < y₁ w) (hy₂ : ∀ w, 0 < y₂ w) :
+    (hy₁ : ∀ w, 0 < y₁ w) (_hy₂ : ∀ w, 0 < y₂ w) :
     archWeight p m v (y₁ * y₂) = archWeight p m v y₁ * archWeight p m v y₂ := by
   rw [archWeight_def, archWeight_def, archWeight_def, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [Pi.mul_apply, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (hy₁ w).le (hy₂ w).le]
+  rw [Pi.mul_apply, Complex.ofReal_mul, Complex.ofReal_mul_cpow (hy₁ w).le]
 
 theorem archWeight_mul_inv_pow
     (p : {w : InfinitePlace K // w.IsReal} → Bool)
@@ -249,7 +249,6 @@ theorem archChar_mul
     (v : InfinitePlace K → ℝ) (x y : mixedSpace K) :
     archChar p m v (x * y) = archChar p m v x * archChar p m v y := by
   have hpx (w : InfinitePlace K) : 0 ≤ normAtPlace w x := normAtPlace_nonneg w x
-  have hpy (w : InfinitePlace K) : 0 ≤ normAtPlace w y := normAtPlace_nonneg w y
   rw [archChar_def, archChar_def, archChar_def, harmonicPoly_mul]
   have hprod : (∏ w : InfinitePlace K,
       (normAtPlace w (x * y) : ℂ) ^ (-(harmonicPlaceDeg p m w : ℂ) +
@@ -260,7 +259,7 @@ theorem archChar_mul
         Complex.I * (mult w : ℂ) * (v w : ℂ))) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [map_mul, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (hpx w) (hpy w)]
+    rw [map_mul, Complex.ofReal_mul, Complex.ofReal_mul_cpow (hpx w)]
   rw [hprod]
   ring
 

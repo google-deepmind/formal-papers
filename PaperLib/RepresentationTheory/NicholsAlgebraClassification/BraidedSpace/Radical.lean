@@ -62,7 +62,7 @@ private theorem mem_range_lTensor_subtype_iff {M : Type*} [AddCommGroup M] [Modu
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨η, rfl⟩ φ
     induction η using TensorProduct.inductionOn with
-    | tmul v x => simpa [evalDual_tmul] using R.smul_mem (φ v) x.2
+    | tmul v x => simpa [evalDual_tmul] using R.smul_mem (φ v) x.property
     | add _ _ h₁ h₂ => simp only [map_add]; exact R.add_mem h₁ h₂
   · let b := Module.Basis.ofVectorSpace K V
     obtain ⟨s, _, hζ⟩ := tensor_eq_sum_basis_evalDual b ζ

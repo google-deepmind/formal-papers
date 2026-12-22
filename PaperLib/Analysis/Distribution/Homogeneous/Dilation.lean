@@ -34,6 +34,11 @@ cones, and even/odd parity decomposition on distributions.
   parity decomposition (`evenPart_add_oddPart`, `isEven_evenPart`, `isOdd_oddPart`,
   `eq_evenPart_and_eq_oddPart_of_add_eq`), and parity swap under `∂_{v}`
   (`lineDerivOp_reflectCLM`, `IsEven.isOdd_lineDerivOp`, `IsOdd.isEven_lineDerivOp`).
+
+## References
+
+* Ricardo Estrada, Kevin Kellinsky-Gonzalez, *Distributional point values and delta sequences*,
+  arXiv:2102.13641 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -54,14 +59,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `dilateCLM hr hVO` sends `φ ∈ 𝓓^{n}(V, F)` to `x ↦ φ (r⁻¹ • x)` in `𝓓^{n}(Ω, F)`. -/
 def dilateCLM (hr : r ≠ 0) (hVO : Set.MapsTo (fun x : E ↦ r • x) V Ω) :
     𝓓^{n}(V, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
-  ((Units.mk0 r hr) • ContinuousLinearEquiv.refl ℝ E).transportTestFunction
+  ((Units.mk0 r hr) • ContinuousLinearEquiv.refl ℝ E).transportTestFunction ℝ
     (hVO.congr fun _ _ ↦ by simp)
 
 /-- Definitional unfolding of `TestFunction.dilateCLM` via transport along scalar multiplication
 by `r`. -/
 theorem dilateCLM_def (hr : r ≠ 0) (hVO : Set.MapsTo (fun x : E ↦ r • x) V Ω) :
     (dilateCLM hr hVO : 𝓓^{n}(V, F) →L[ℝ] 𝓓^{n}(Ω, F)) =
-      ((Units.mk0 r hr) • ContinuousLinearEquiv.refl ℝ E).transportTestFunction
+      ((Units.mk0 r hr) • ContinuousLinearEquiv.refl ℝ E).transportTestFunction ℝ
         (hVO.congr fun _ _ ↦ by simp) := rfl
 
 /-- Pointwise evaluation of a dilated test function: `dilateCLM hr hVO φ x = φ (r⁻¹ • x)`. -/
@@ -113,26 +118,25 @@ if `g (r • x) = r ^ μ * g x` for `0 < r`, then `M_g (S_r φ) = r ^ μ • S_r
 theorem smulLeftCLM_dilateCLM {g : E → ℝ} {μ : ℝ} (hg : ContDiff ℝ n g)
     (hhom : ∀ ⦃t : ℝ⦄, 0 < t → ∀ x, g (t • x) = t ^ μ * g x) (hr : 0 < r)
     (hVO : Set.MapsTo (fun x : E ↦ r • x) V Ω) (φ : 𝓓^{n}(V, F)) :
-    smulLeftCLM hg (dilateCLM hr.ne' hVO φ) =
-      (r ^ μ) • dilateCLM hr.ne' hVO (smulLeftCLM hg φ) := by
+    smulLeftCLM Ω F n g (dilateCLM hr.ne' hVO φ) =
+      (r ^ μ) • dilateCLM hr.ne' hVO (smulLeftCLM V F n g φ) := by
   ext x
   have hgx : g x = r ^ μ * g (r⁻¹ • x) := by
     conv_lhs => rw [← smul_inv_smul₀ hr.ne' x]
     exact hhom hr (r⁻¹ • x)
-  rw [smulLeftCLM_apply, dilateCLM_apply, FunLike.coe_smul, Pi.smul_apply, dilateCLM_apply,
-    smulLeftCLM_apply, hgx, mul_smul]
+  simp only [smulLeftCLM_apply hg, dilateCLM_apply, FunLike.coe_smul, Pi.smul_apply, hgx, mul_smul]
 
 /-- Continuous linear reflection `φ ↦ (x ↦ φ (-x))` of test functions on a symmetric open set
 `Ω` (`-Ω ⊆ Ω`). -/
 def reflectCLM (hΩ : Set.MapsTo Neg.neg (Ω : Set E) Ω) :
     𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
-  (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).transportTestFunction
+  (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).transportTestFunction ℝ
     (hΩ.congr fun _ _ ↦ rfl)
 
 /-- Definitional unfolding of `TestFunction.reflectCLM` via transport along negation. -/
 theorem reflectCLM_def (hΩ : Set.MapsTo Neg.neg (Ω : Set E) Ω) :
     (reflectCLM hΩ : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) =
-      (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).transportTestFunction
+      (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).transportTestFunction ℝ
         (hΩ.congr fun _ _ ↦ rfl) := rfl
 
 /-- Pointwise evaluation of a reflected test function: `reflectCLM hΩ φ x = φ (-x)`. -/
@@ -197,16 +201,17 @@ theorem dilateCLM_eulerCLM (hr : r ≠ 0) (hVO : Set.MapsTo (fun x : E ↦ r •
 theorem eulerCLM_eq_sum_basis [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ E) (φ : 𝓓(Ω, F)) :
     eulerCLM φ =
-      ∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff (∂_{b i} φ) := by
+      ∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i)) (∂_{b i} φ) := by
   ext x
-  have hsum : ((∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+  have hsum : ((∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
       (∂_{b i} φ) : 𝓓(Ω, F))) x = ∑ i, b.repr x i • fderiv ℝ (φ : E → F) x (b i) := by
-    rw [show ((∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+    rw [show ((∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
         (∂_{b i} φ) : 𝓓(Ω, F))) x =
-        ∑ i, (smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+        ∑ i, (smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
           (∂_{b i} φ)) x by simp]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [smulLeftCLM_apply, lineDerivOp_apply_eq_fderiv]
+    simp only [smulLeftCLM_apply (LinearMap.toContinuousLinearMap (b.coord i)).contDiff,
+      lineDerivOp_apply_eq_fderiv]
     rfl
   rw [eulerCLM_apply, hsum]
   have hlin : ∑ i, b.repr x i • fderiv ℝ (φ : E → F) x (b i) =
@@ -217,21 +222,21 @@ theorem eulerCLM_eq_sum_basis [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι
 `∑ i, ∂_{b_i} (b_i^* • φ) = eulerCLM φ + (finrank ℝ E) • φ`. -/
 theorem sum_lineDerivOp_smulLeftCLM_coord [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ E) (φ : 𝓓(Ω, F)) :
-    ∑ i, ∂_{b i} (smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff φ) =
+    ∑ i, ∂_{b i} (smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i)) φ) =
       eulerCLM φ + (Module.finrank ℝ E : ℝ) • φ := by
   ext x
-  have hlhs : ((∑ i, ∂_{b i} (smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+  have hlhs : ((∑ i, ∂_{b i} (smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
       φ) : 𝓓(Ω, F))) x = ∑ i, (b.repr x i • fderiv ℝ (φ : E → F) x (b i) + φ x) := by
-    rw [show ((∑ i, ∂_{b i} (smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+    rw [show ((∑ i, ∂_{b i} (smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
         φ) : 𝓓(Ω, F))) x =
-        ∑ i, ∂_{b i} (smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+        ∑ i, ∂_{b i} (smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
           φ) x by simp]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     let L : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-    have hcoe : (smulLeftCLM L.contDiff φ : E → F) = fun y ↦ L y • φ y :=
-      funext (smulLeftCLM_apply L.contDiff φ)
+    have hcoe : (smulLeftCLM Ω F ⊤ L φ : E → F) = fun y ↦ L y • φ y :=
+      smulLeftCLM_apply L.contDiff φ
     rw [lineDerivOp_apply, hcoe,
-      lineDeriv_fun_smul_of_differentiableOn L.differentiable.differentiableOn φ x (b i),
+      lineDeriv_fun_smul_of_differentiableOn L.differentiable.differentiableOn φ le_top x (b i),
       (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv, L.fderiv]
     have hbi : L (b i) = 1 := by simp [L]
     have hLx : L x = b.repr x i := rfl

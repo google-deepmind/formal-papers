@@ -65,7 +65,7 @@ theorem exists_mem_massSphere {Omega : Opens ℝ^[N]} (hne : (Omega : Set ℝ^[N
   obtain ⟨v, hv⟩ := W1p0.exists_value_ne_zero (mu := volume) (Omega := Omega) (p := 2) hne
   have hnorm_ne : ‖W1p.value (v : H¹(Omega))‖ ≠ 0 := norm_ne_zero_iff.mpr hv
   refine ⟨(ρ / ‖W1p.value (v : H¹(Omega))‖) • v, ?_⟩
-  rw [mem_massSphere_iff, Submodule.coe_smul, W1p.value_smul, norm_smul,
+  rw [mem_massSphere_iff, Submodule.coe_smul, map_smul, norm_smul,
     Real.norm_of_nonneg (div_nonneg hρ.le (norm_nonneg _)), div_mul_cancel₀ _ hnorm_ne]
 
 /-- For $\rho \ne 0$, the zero element does not belong to $S_\rho(\Omega)$. -/
@@ -110,7 +110,7 @@ theorem autonomousEnergy_def (Omega : Opens ℝ^[N]) (p : ℝ) (u : H₀¹(Omega
 private lemma coeFn_value_zero (Omega : Opens ℝ^[N]) :
     (W1p.value ((0 : H₀¹(Omega)) : H¹(Omega)) : ℝ^[N] → ℝ) =ᵐ[volume.restrict (Omega : Set ℝ^[N])]
       0 := by
-  rw [Submodule.coe_zero, W1p.value_zero]
+  rw [Submodule.coe_zero, map_zero]
   exact Lp.coeFn_zero ℝ 2 (volume.restrict (Omega : Set ℝ^[N]))
 
 private lemma coeFn_value_neg {Omega : Opens ℝ^[N]} (u : H₀¹(Omega)) :
@@ -121,7 +121,7 @@ private lemma coeFn_value_neg {Omega : Opens ℝ^[N]} (u : H₀¹(Omega)) :
 /-- For $p > 0$, `TauCeti.autonomousEnergy` vanishes at $0 \in H_0^1(\Omega)$. -/
 @[simp, grind =] theorem autonomousEnergy_zero (Omega : Opens ℝ^[N]) {p : ℝ} (hp : 0 < p) :
     autonomousEnergy Omega p 0 = 0 := by
-  rw [autonomousEnergy_def, Submodule.coe_zero, W1p.gradient_zero, norm_zero, W1p.value_zero]
+  rw [autonomousEnergy_def, Submodule.coe_zero, map_zero, norm_zero, map_zero]
   have hae : (fun x ↦ |(0 : Lp ℝ 2 (volume.restrict (Omega : Set ℝ^[N]))) x| ^ p)
       =ᵐ[volume.restrict (Omega : Set ℝ^[N])] 0 :=
     (Lp.coeFn_zero ℝ 2 (volume.restrict (Omega : Set ℝ^[N]))).mono fun x hx ↦ by
@@ -132,7 +132,7 @@ private lemma coeFn_value_neg {Omega : Opens ℝ^[N]} (u : H₀¹(Omega)) :
 /-- Evenness of `TauCeti.autonomousEnergy` under $u \mapsto -u$. -/
 @[simp, grind =] theorem autonomousEnergy_neg (Omega : Opens ℝ^[N]) (p : ℝ) (u : H₀¹(Omega)) :
     autonomousEnergy Omega p (-u) = autonomousEnergy Omega p u := by
-  rw [autonomousEnergy_def, autonomousEnergy_def, Submodule.coe_neg, W1p.gradient_neg, norm_neg]
+  rw [autonomousEnergy_def, autonomousEnergy_def, Submodule.coe_neg, map_neg, norm_neg]
   congr 2
   exact integral_congr_ae ((coeFn_value_neg u).mono fun x hx ↦ by
     change |W1p.value ((-u : H₀¹(Omega)) : H¹(Omega)) x| ^ p = |W1p.value (u : H¹(Omega)) x| ^ p
@@ -226,7 +226,7 @@ theorem autonomousAction_def (Omega : Opens ℝ^[N]) (p lam : ℝ) (u : H₀¹(O
 @[simp, grind =] theorem autonomousAction_neg (Omega : Opens ℝ^[N]) (p lam : ℝ) (u : H₀¹(Omega)) :
     autonomousAction Omega p lam (-u) = autonomousAction Omega p lam u := by
   rw [autonomousAction_def, autonomousAction_def, autonomousEnergy_neg, Submodule.coe_neg,
-    W1p.value_neg (mu := volume) (Omega := Omega) (p := 2), norm_neg]
+    map_neg, norm_neg]
 
 private lemma action_eq_of_parts {lam e₁ e₂ n₁ n₂ : ℝ} (he : e₁ = e₂) (hn : n₁ = n₂) :
     e₁ + (lam / 2) * n₁ ^ 2 = e₂ + (lam / 2) * n₂ ^ 2 := by
@@ -342,7 +342,7 @@ theorem schrodingerAction_eq_autonomousAction_add (Omega : Opens ℝ^[N]) (p lam
     (u : H₀¹(Omega)) :
     schrodingerAction Omega p lam V (-u) = schrodingerAction Omega p lam V u := by
   rw [schrodingerAction_def, schrodingerAction_def, schrodingerEnergy_neg, Submodule.coe_neg,
-    W1p.value_neg (mu := volume) (Omega := Omega) (p := 2), norm_neg]
+    map_neg, norm_neg]
 
 /-- When $V(x) \ge 0$ a.e. on $\Omega$, $E_{\lambda,\infty}(u; \Omega) \le E_\lambda(u)$. -/
 theorem autonomousAction_le_schrodingerAction {Omega : Opens ℝ^[N]} (p lam : ℝ) {V : ℝ^[N] → ℝ}
@@ -417,7 +417,7 @@ theorem IsWeakSchrodingerSol.integral_eq {Omega : Opens ℝ^[N]} {p lam : ℝ} {
 theorem isWeakSchrodingerSol_zero (Omega : Opens ℝ^[N]) (p lam : ℝ) (V : ℝ^[N] → ℝ) :
     IsWeakSchrodingerSol Omega p lam V 0 := by
   intro v
-  rw [Submodule.coe_zero, W1p.gradient_zero, inner_zero_left, W1p.value_zero, inner_zero_left]
+  rw [Submodule.coe_zero, map_zero, map_zero, inner_zero_left, inner_zero_left]
   have hz := Lp.coeFn_zero ℝ 2 (volume.restrict (Omega : Set ℝ^[N]))
   have h1 : (fun x ↦ V x * (0 : Lp ℝ 2 (volume.restrict (Omega : Set ℝ^[N]))) x *
         W1p.value (v : H¹(Omega)) x) =ᵐ[volume.restrict (Omega : Set ℝ^[N])] 0 :=
@@ -461,14 +461,12 @@ private lemma neg_weak_eq_alg {lam a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : ℝ
 private lemma inner_gradient_neg_left {Omega : Opens ℝ^[N]} (u v : H₀¹(Omega)) :
     ⟪W1p.gradient ((-u : H₀¹(Omega)) : H¹(Omega)), W1p.gradient (v : H¹(Omega))⟫_ℝ =
       -⟪W1p.gradient (u : H¹(Omega)), W1p.gradient (v : H¹(Omega))⟫_ℝ := by
-  rw [Submodule.coe_neg, ← W1p.gradientL_apply (mu := volume) (Omega := Omega) (p := 2),
-    map_neg, W1p.gradientL_apply, inner_neg_left]
+  rw [Submodule.coe_neg, map_neg, inner_neg_left]
 
 private lemma inner_value_neg_left {Omega : Opens ℝ^[N]} (u v : H₀¹(Omega)) :
     ⟪W1p.value ((-u : H₀¹(Omega)) : H¹(Omega)), W1p.value (v : H¹(Omega))⟫_ℝ =
       -⟪W1p.value (u : H¹(Omega)), W1p.value (v : H¹(Omega))⟫_ℝ := by
-  rw [Submodule.coe_neg, ← W1p.valueL_apply (mu := volume) (Omega := Omega) (p := 2),
-    map_neg, W1p.valueL_apply, inner_neg_left]
+  rw [Submodule.coe_neg, map_neg, inner_neg_left]
 
 private lemma value_neg_pointwise_ae {Omega : Opens ℝ^[N]} (u : H₀¹(Omega)) :
     ∀ᵐ x ∂volume.restrict (Omega : Set ℝ^[N]),
@@ -718,7 +716,7 @@ theorem exists_isMassNehariMember_zero_pot {Omega : Opens ℝ^[N]}
       (by simpa [u] using congrArg Subtype.val h0)
     linarith [show g x₀ = 0 by simpa [phi] using congrArg (fun q : 𝓓(Omega, ℝ) ↦ q x₀) hphi0]
   have hval_ne : W1p.value (u : H¹(Omega)) ≠ 0 := fun h0 ↦ hu_ne <|
-    W1p0.ext_value (mu := volume) (p := 2) (by rwa [Submodule.coe_zero, W1p.value_zero])
+    W1p0.ext_value (mu := volume) (p := 2) (by rwa [Submodule.coe_zero, map_zero])
   have hint_g : Integrable (fun x ↦ |g x| ^ p) (volume.restrict Omega) :=
     ((hg.continuous.abs.rpow_const fun _ ↦ Or.inr hp.le).integrable_of_hasCompactSupport
       (hgc.comp_left (g := fun s : ℝ ↦ |s| ^ p)

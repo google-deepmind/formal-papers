@@ -49,6 +49,12 @@ distance-partitioned compilation under maximal `Q`-bounded partitions.
   `Optimization.RecursiveFormulation.compileDistanceMerged`,
   `Optimization.RecursiveFormulation.isRelaxedFor_compileDistanceMerged`,
   `Optimization.RecursiveFormulation.isRestrictedFor_compileDistanceMerged`.
+
+## References
+
+* Merve Bodur, Timothy C. Y. Chan, Ian Yihang Zhu, *Network Flow Models for Robust Binary
+  Optimization with Selective Adaptability*, arXiv:2403.19471 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 universe u
@@ -131,7 +137,7 @@ private def stateAtAux (R : RecursiveFormulation n σ) (b : Fin n → Bool) :
 /-- State `σ_k` visited at layer `k : Fin (n + 1)` along the deterministic trajectory driven by
 binary action sequence `b : Fin n → Bool` starting from `R.initState` at layer `0`. -/
 def stateAt (R : RecursiveFormulation n σ) (b : Fin n → Bool) (k : Fin (n + 1)) : σ :=
-  stateAtAux R b k.1 (Nat.le_of_lt_succ k.isLt)
+  stateAtAux R b k.val (Nat.le_of_lt_succ k.isLt)
 
 /-- At layer `0`, the trajectory starts in `R.initState`. -/
 @[simp, grind =] theorem stateAt_zero (R : RecursiveFormulation n σ) (b : Fin n → Bool) :
@@ -158,7 +164,7 @@ and state `s : σ`: every remaining stage `j` from `k` through `n - 1` selects a
 in the state reached along the suffix trajectory starting from `(k, s)`. -/
 def IsSuffixFeasibleFrom (R : RecursiveFormulation n σ) (k : Fin (n + 1)) (s : σ)
     (b : Fin n → Bool) : Prop :=
-  isSuffixFeasibleAux R b k.1 (Nat.le_of_lt_succ k.isLt) s
+  isSuffixFeasibleAux R b k.val (Nat.le_of_lt_succ k.isLt) s
 
 /-- Every action sequence is suffix-feasible from the terminal layer `Fin.last n`. -/
 @[simp] theorem isSuffixFeasibleFrom_last (R : RecursiveFormulation n σ) (s : σ)
@@ -184,10 +190,10 @@ theorem isSuffixFeasibleFrom_stateAt_iff (R : RecursiveFormulation n σ) (k : Fi
     (b : Fin n → Bool) :
     R.IsSuffixFeasibleFrom k (R.stateAt b k) b ↔
       ∀ i : Fin n, k ≤ i.castSucc → b i ∈ R.feasibleActions i (R.stateAt b i.castSucc) := by
-  suffices ∀ (d : ℕ) (k : Fin (n + 1)), n - k.1 = d →
+  suffices ∀ (d : ℕ) (k : Fin (n + 1)), n - k.val = d →
       (R.IsSuffixFeasibleFrom k (R.stateAt b k) b ↔
         ∀ i : Fin n, k ≤ i.castSucc → b i ∈ R.feasibleActions i (R.stateAt b i.castSucc)) from
-    this (n - k.1) k rfl
+    this (n - k.val) k rfl
   intro d
   induction d with
   | zero =>
@@ -198,8 +204,8 @@ theorem isSuffixFeasibleFrom_stateAt_iff (R : RecursiveFormulation n σ) (k : Fi
     exact fun i hi ↦ absurd (lt_of_lt_of_le i.castSucc_lt_last hi) (lt_irrefl _)
   | succ d ih =>
     intro k hk
-    have hlt : k.1 < n := by omega
-    let i₀ : Fin n := ⟨k.1, hlt⟩
+    have hlt : k.val < n := by omega
+    let i₀ : Fin n := ⟨k.val, hlt⟩
     have hkEq : k = i₀.castSucc := rfl
     rw [hkEq, isSuffixFeasibleFrom_castSucc, ← stateAt_succ,
       ih i₀.succ (by simp only [Fin.val_succ, i₀]; omega)]
@@ -259,9 +265,9 @@ theorem isSuffixFeasibleFrom_of_le [Preorder σ] (R : RecursiveFormulation n σ)
     {k : Fin (n + 1)} {s' s : σ} (hle : s' ≤ s) {b : Fin n → Bool}
     (hFeas : R.IsSuffixFeasibleFrom k s b) :
     R.IsSuffixFeasibleFrom k s' b := by
-  suffices ∀ (d : ℕ) (k : Fin (n + 1)), n - k.1 = d →
+  suffices ∀ (d : ℕ) (k : Fin (n + 1)), n - k.val = d →
       ∀ {s' s : σ}, s' ≤ s → R.IsSuffixFeasibleFrom k s b → R.IsSuffixFeasibleFrom k s' b from
-    this (n - k.1) k rfl hle hFeas
+    this (n - k.val) k rfl hle hFeas
   intro d
   induction d with
   | zero =>
@@ -271,8 +277,8 @@ theorem isSuffixFeasibleFrom_of_le [Preorder σ] (R : RecursiveFormulation n σ)
     exact R.isSuffixFeasibleFrom_last _ b
   | succ d ih =>
     intro k hk s' s hle' hFeas'
-    have hlt : k.1 < n := by omega
-    let i : Fin n := ⟨k.1, hlt⟩
+    have hlt : k.val < n := by omega
+    let i : Fin n := ⟨k.val, hlt⟩
     have hkEq : k = i.castSucc := rfl
     rw [hkEq, isSuffixFeasibleFrom_castSucc] at hFeas' ⊢
     obtain ⟨hActSub, hTransLe⟩ := hAnti i hle'
@@ -415,7 +421,7 @@ private def exactReachableStatesAux (R : RecursiveFormulation n σ) :
 dynamic-programming propagation from `S_0 = {R.initState}` via
 `S_{i+1} = R.rawNextStates i S_i`. -/
 def reachableStates (R : RecursiveFormulation n σ) (k : Fin (n + 1)) : Finset σ :=
-  exactReachableStatesAux R k.1 (Nat.le_of_lt_succ k.isLt)
+  exactReachableStatesAux R k.val (Nat.le_of_lt_succ k.isLt)
 
 /-- At layer `0`, the exact reachable state set is `{R.initState}`. -/
 @[simp, grind =] theorem reachableStates_zero (R : RecursiveFormulation n σ) :
@@ -488,20 +494,20 @@ private def reachableStatesAux (R : RecursiveFormulation n σ) (nodesFn : Finset
 
 private def compiledStates (R : RecursiveFormulation n σ) (nodesFn : Finset σ → Finset σ)
     (k : Fin (n + 1)) : Finset σ :=
-  reachableStatesAux R nodesFn k.1 (Nat.le_of_lt_succ k.isLt)
+  reachableStatesAux R nodesFn k.val (Nat.le_of_lt_succ k.isLt)
 
 private lemma compiledStates_zero (R : RecursiveFormulation n σ) (nodesFn : Finset σ → Finset σ) :
     compiledStates R nodesFn 0 = {R.initState} := by
   rfl
 
 private lemma compiledStates_succ_of_lt (R : RecursiveFormulation n σ)
-    (nodesFn : Finset σ → Finset σ) (i : Fin n) (hlt : i.1 + 1 < n) :
+    (nodesFn : Finset σ → Finset σ) (i : Fin n) (hlt : i.val + 1 < n) :
     compiledStates R nodesFn i.succ =
       nodesFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc)) := by
   dsimp [compiledStates]
-  change (if h : i.1 + 1 < n then
-      nodesFn (R.rawNextStates ⟨i.1, Nat.lt_of_succ_lt h⟩
-        (reachableStatesAux R nodesFn i.1 _))
+  change (if h : i.val + 1 < n then
+      nodesFn (R.rawNextStates ⟨i.val, Nat.lt_of_succ_lt h⟩
+        (reachableStatesAux R nodesFn i.val _))
     else ∅) = _
   rw [dite_eq_left hlt]
 
@@ -511,7 +517,7 @@ private lemma compiledStates_id_eq_reachableStates (R : RecursiveFormulation n �
   suffices ∀ (m : ℕ) (hm : m < n),
       compiledStates R id ⟨m, Nat.lt_succ_of_lt hm⟩ =
         R.reachableStates ⟨m, Nat.lt_succ_of_lt hm⟩ from
-    this k.1 hk
+    this k.val hk
   intro m
   induction m with
   | zero => intro _; rfl
@@ -542,7 +548,7 @@ private lemma compiledLayerSet_nonempty (R : RecursiveFormulation n σ)
 private def uniqueSubtypeOfEqSingleton {α : Type*} {S : Finset α} {a : α} (h : S = {a}) :
     Unique { x : α // x ∈ S } where
   default := ⟨a, h ▸ Finset.mem_singleton_self a⟩
-  uniq u := Subtype.ext (Finset.mem_singleton.mp (h ▸ u.2))
+  uniq u := Subtype.ext (Finset.mem_singleton.mp (h ▸ u.property))
 
 private lemma some_mem_compiledLayerSet_mid_iff {R : RecursiveFormulation n σ}
     {nodesFn : Finset σ → Finset σ} {k : Fin (n + 1)} (hk0 : (k : ℕ) ≠ 0) (hkn : (k : ℕ) ≠ n)
@@ -555,13 +561,13 @@ private def compiledArcAllowed (R : RecursiveFormulation n σ) (nodesFn : Finset
     (targetsFn : Finset σ → σ → Finset σ) (i : Fin n)
     (u : { o : Option σ // o ∈ compiledLayerSet R nodesFn i.castSucc }) (b : Bool)
     (v : { o : Option σ // o ∈ compiledLayerSet R nodesFn i.succ }) : Bool :=
-  match u.1 with
+  match u.val with
   | none => false
   | some s =>
     decide (b ∈ R.feasibleActions i s) &&
       if (i.succ : ℕ) = n then true
       else
-        match v.1 with
+        match v.val with
         | none => false
         | some w =>
           decide (w ∈ targetsFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc))
@@ -591,26 +597,26 @@ noncomputable def compileWithLayerMap (R : RecursiveFormulation n σ)
       compiledArcAllowed R nodesFn targetsFn i ubv.1 ubv.2.1 ubv.2.2 = true }
   fintypeArcAt _ := inferInstance
   decidableEqArcAt _ := inferInstance
-  src e := e.1.1
-  dst e := e.1.2.2
-  arcLabel e := e.1.2.1
+  src e := e.val.1
+  dst e := e.val.2.2
+  arcLabel e := e.val.2.1
 
 private lemma mem_compiledStates_of_step {R : RecursiveFormulation n σ}
     {nodesFn : Finset σ → Finset σ} (hn : 0 < n) {st : Fin n → σ}
     (hst0 : st ⟨0, hn⟩ = R.initState)
-    (hNodes : ∀ (i : Fin n) (hlt : i.1 + 1 < n),
-      st ⟨i.1 + 1, hlt⟩ ∈ nodesFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc)))
+    (hNodes : ∀ (i : Fin n) (hlt : i.val + 1 < n),
+      st ⟨i.val + 1, hlt⟩ ∈ nodesFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc)))
     (i : Fin n) :
     st i ∈ compiledStates R nodesFn i.castSucc := by
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hiPos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hiPos
   · have hiEq : i = ⟨0, hn⟩ := Fin.ext hi0
     subst hiEq
     have hCast0 : (⟨0, hn⟩ : Fin n).castSucc = 0 := rfl
     rw [hCast0, hst0, compiledStates_zero]
     exact Finset.mem_singleton_self R.initState
-  · let i₀ : Fin n := ⟨i.1 - 1, by omega⟩
-    have hlt₀ : i₀.1 + 1 < n := by simp only [i₀]; omega
-    have hiEq : (⟨i₀.1 + 1, hlt₀⟩ : Fin n) = i := Fin.ext (by simp only [i₀]; omega)
+  · let i₀ : Fin n := ⟨i.val - 1, by omega⟩
+    have hlt₀ : i₀.val + 1 < n := by simp only [i₀]; omega
+    have hiEq : (⟨i₀.val + 1, hlt₀⟩ : Fin n) = i := Fin.ext (by simp only [i₀]; omega)
     have hSuccEq : i₀.succ = i.castSucc :=
       Fin.ext (by simp only [Fin.val_succ, Fin.val_castSucc, i₀]; omega)
     rw [← hSuccEq, compiledStates_succ_of_lt R nodesFn i₀ hlt₀, ← hiEq]
@@ -622,10 +628,10 @@ private lemma bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff
     bitsToRealVec b ∈ (R.compileWithLayerMap nodesFn targetsFn).solutionSet ↔
       ∃ st : Fin n → σ, st ⟨0, hn⟩ = R.initState ∧
         (∀ i : Fin n, b i ∈ R.feasibleActions i (st i)) ∧
-        ∀ (i : Fin n) (hlt : i.1 + 1 < n),
-          st ⟨i.1 + 1, hlt⟩ ∈
+        ∀ (i : Fin n) (hlt : i.val + 1 < n),
+          st ⟨i.val + 1, hlt⟩ ∈
               nodesFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc)) ∧
-            st ⟨i.1 + 1, hlt⟩ ∈
+            st ⟨i.val + 1, hlt⟩ ∈
               targetsFn (R.rawNextStates i (compiledStates R nodesFn i.castSucc))
                 (R.transition i (st i) (b i)) := by
   let D := R.compileWithLayerMap nodesFn targetsFn
@@ -640,22 +646,22 @@ private lemma bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff
     have hAllow : ∀ i : Fin n,
         compiledArcAllowed R nodesFn targetsFn i (p.node i.castSucc) (b i) (p.node i.succ) = true :=
       fun i ↦ by
-        have hArc := (p.arc i).2
-        have hSrc : (p.arc i).1.1 = p.node i.castSucc := p.src_arc i
-        have hDst : (p.arc i).1.2.2 = p.node i.succ := p.dst_arc i
-        have hLb : (p.arc i).1.2.1 = b i := hLbl i
+        have hArc := (p.arc i).property
+        have hSrc : (p.arc i).val.1 = p.node i.castSucc := p.src_arc i
+        have hDst : (p.arc i).val.2.2 = p.node i.succ := p.dst_arc i
+        have hLb : (p.arc i).val.2.1 = b i := hLbl i
         rwa [hSrc, hLb, hDst] at hArc
-    have hExState : ∀ i : Fin n, ∃ s : σ, (p.node i.castSucc).1 = some s := fun i ↦ by
+    have hExState : ∀ i : Fin n, ∃ s : σ, (p.node i.castSucc).val = some s := fun i ↦ by
       have hA := hAllow i; dsimp [compiledArcAllowed] at hA
-      cases hOpt : (p.node i.castSucc).1 with
+      cases hOpt : (p.node i.castSucc).val with
       | none => rw [hOpt] at hA; cases hA
       | some s => exact ⟨s, rfl⟩
     let st : Fin n → σ := fun i ↦ (hExState i).choose
-    have hstSpec : ∀ i : Fin n, (p.node i.castSucc).1 = some (st i) :=
+    have hstSpec : ∀ i : Fin n, (p.node i.castSucc).val = some (st i) :=
       fun i ↦ (hExState i).choose_spec
     refine ⟨st, ?_, ?_, ?_⟩
-    · have hMem0 : (p.node (⟨0, hn⟩ : Fin n).castSucc).1 ∈
-          ({some R.initState} : Finset (Option σ)) := (p.node (⟨0, hn⟩ : Fin n).castSucc).2
+    · have hMem0 : (p.node (⟨0, hn⟩ : Fin n).castSucc).val ∈
+          ({some R.initState} : Finset (Option σ)) := (p.node (⟨0, hn⟩ : Fin n).castSucc).property
       rw [hstSpec ⟨0, hn⟩, Finset.mem_singleton, Option.some.injEq] at hMem0; exact hMem0
     · intro i
       have hA := hAllow i
@@ -663,10 +669,11 @@ private lemma bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff
       rw [hstSpec i, Bool.and_eq_true, decide_eq_true_eq] at hA
       exact hA.1
     · intro i hlt
-      let i' : Fin n := ⟨i.1 + 1, hlt⟩
+      let i' : Fin n := ⟨i.val + 1, hlt⟩
       have hSuccEq : i.succ = i'.castSucc := rfl
-      have hNextSome : (p.node i.succ).1 = some (st i') := by rw [hSuccEq]; exact hstSpec i'
-      have hMemSucc : (p.node i.succ).1 ∈ compiledLayerSet R nodesFn i.succ := (p.node i.succ).2
+      have hNextSome : (p.node i.succ).val = some (st i') := by rw [hSuccEq]; exact hstSpec i'
+      have hMemSucc : (p.node i.succ).val ∈ compiledLayerSet R nodesFn i.succ :=
+          (p.node i.succ).property
       rw [hNextSome, some_mem_compiledLayerSet_mid_iff (by simp) (by simp; omega),
         compiledStates_succ_of_lt R nodesFn i hlt] at hMemSucc
       have hA := hAllow i
@@ -687,11 +694,11 @@ private lemma bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff
         else if hkn : (k : ℕ) = n then
           ⟨none, by dsimp [compiledLayerSet]; rw [ite_eq_right hk0, ite_eq_left hkn]; simp⟩
         else
-          have hltK : k.1 < n := by have := k.isLt; omega
-          ⟨some (st ⟨k.1, hltK⟩),
-            (some_mem_compiledLayerSet_mid_iff hk0 hkn).mpr (hstMem ⟨k.1, hltK⟩)⟩
-    have hNodeVal : ∀ i : Fin n, (nodeFn i.castSucc).1 = some (st i) := fun i ↦ by
-      rcases Nat.eq_zero_or_pos i.1 with hi0 | hiPos
+          have hltK : k.val < n := by have := k.isLt; omega
+          ⟨some (st ⟨k.val, hltK⟩),
+            (some_mem_compiledLayerSet_mid_iff hk0 hkn).mpr (hstMem ⟨k.val, hltK⟩)⟩
+    have hNodeVal : ∀ i : Fin n, (nodeFn i.castSucc).val = some (st i) := fun i ↦ by
+      rcases Nat.eq_zero_or_pos i.val with hi0 | hiPos
       · have hiEq : i = ⟨0, hn⟩ := Fin.ext hi0
         subst hiEq
         exact congrArg some hst0.symm
@@ -707,8 +714,8 @@ private lemma bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff
         refine ⟨hFeas i, ?_⟩
         split_ifs with hSuccN
         · rfl
-        · have hlt : i.1 + 1 < n := by rw [Fin.val_succ] at hSuccN; have := i.isLt; omega
-          let i' : Fin n := ⟨i.1 + 1, hlt⟩
+        · have hlt : i.val + 1 < n := by rw [Fin.val_succ] at hSuccN; have := i.isLt; omega
+          let i' : Fin n := ⟨i.val + 1, hlt⟩
           have hSuccEq : i.succ = i'.castSucc := rfl
           rw [hSuccEq, hNodeVal i', decide_eq_true_eq]
           exact (hStep i hlt).2
@@ -751,8 +758,8 @@ theorem width_compileWithLayerMap_le (R : RecursiveFormulation n σ)
   · rw [Finset.card_singleton]; exact hW
   · rw [Finset.card_singleton]; exact hW
   · refine card_padStateSet_le hW ?_
-    let i : Fin n := ⟨k.1 - 1, by have := k.isLt; omega⟩
-    have hltI : i.1 + 1 < n := by simp only [i]; have := k.isLt; omega
+    let i : Fin n := ⟨k.val - 1, by have := k.isLt; omega⟩
+    have hltI : i.val + 1 < n := by simp only [i]; have := k.isLt; omega
     have hkSucc : k = i.succ := Fin.ext (by simp only [Fin.val_succ, i]; omega)
     rw [hkSucc, compiledStates_succ_of_lt R nodesFn i hltI]
     exact hCard _
@@ -774,10 +781,10 @@ private noncomputable def relaxTrajAux (R : RecursiveFormulation n σ)
   | j + 1, hj =>
     let prev := relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas j (Nat.lt_of_succ_lt hj)
     let i_j : Fin n := ⟨j, Nat.lt_of_succ_lt hj⟩
-    have hSufStep := (R.isSuffixFeasibleFrom_castSucc i_j prev.1 b).mp prev.2.2
-    have hRaw : R.transition i_j prev.1 (b i_j) ∈
+    have hSufStep := (R.isSuffixFeasibleFrom_castSucc i_j prev.val b).mp prev.property.2
+    have hRaw : R.transition i_j prev.val (b i_j) ∈
         R.rawNextStates i_j (compiledStates R nodesFn i_j.castSucc) :=
-      mem_rawNextStates_iff.mpr ⟨prev.1, prev.2.1, b i_j, hSufStep.1, rfl⟩
+      mem_rawNextStates_iff.mpr ⟨prev.val, prev.property.1, b i_j, hSufStep.1, rfl⟩
     let ex := hRelaxStep i_j.succ _ _ hRaw
     ⟨ex.choose, by
       have hSucc : (⟨j + 1, Nat.lt_succ_of_lt hj⟩ : Fin (n + 1)) = i_j.succ := rfl
@@ -798,15 +805,15 @@ theorem isRelaxedFor_compileWithLayerMap (R : RecursiveFormulation n σ)
   · exact (solutionSet_compileWithLayerMap_zero R nodesFn targetsFn).symm.subset
   · rintro y ⟨b, hbFeas, rfl⟩
     rw [bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff R nodesFn targetsFn hn b]
-    let tr := fun i : Fin n ↦ (relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.1 i.isLt).1
+    let tr := fun i : Fin n ↦ (relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.val i.isLt).val
     refine ⟨tr, rfl, fun i ↦ ?_, fun i hlt ↦ ?_⟩
     · exact ((R.isSuffixFeasibleFrom_castSucc i (tr i) b).mp
-        (relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.1 i.isLt).2.2).1
-    · let prev := relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.1 i.isLt
-      have hSufStep := (R.isSuffixFeasibleFrom_castSucc i prev.1 b).mp prev.2.2
-      have hRaw : R.transition i prev.1 (b i) ∈
+        (relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.val i.isLt).property.2).1
+    · let prev := relaxTrajAux R nodesFn targetsFn hRelaxStep hbFeas i.val i.isLt
+      have hSufStep := (R.isSuffixFeasibleFrom_castSucc i prev.val b).mp prev.property.2
+      have hRaw : R.transition i prev.val (b i) ∈
           R.rawNextStates i (compiledStates R nodesFn i.castSucc) :=
-        mem_rawNextStates_iff.mpr ⟨prev.1, prev.2.1, b i, hSufStep.1, rfl⟩
+        mem_rawNextStates_iff.mpr ⟨prev.val, prev.property.1, b i, hSufStep.1, rfl⟩
       have hSpec := (hRelaxStep i.succ _ _ hRaw).choose_spec
       exact ⟨hSpec.1, hSpec.2.1⟩
 
@@ -829,7 +836,7 @@ theorem isRestrictedFor_compileWithLayerMap (R : RecursiveFormulation n σ)
     rcases hy with ⟨st, hst0, hAct, hStep⟩
     rw [bitsToRealVec_mem_solutionSet_iff, isFeasibleBits_iff]
     have hstMem := mem_compiledStates_of_step hn hst0 (fun i hlt ↦ (hStep i hlt).1)
-    have hRev : ∀ (d : ℕ) (i : Fin n), n - 1 - i.1 = d →
+    have hRev : ∀ (d : ℕ) (i : Fin n), n - 1 - i.val = d →
         R.IsSuffixFeasibleFrom i.castSucc (st i) b := by
       intro d
       induction d with
@@ -841,8 +848,8 @@ theorem isRestrictedFor_compileWithLayerMap (R : RecursiveFormulation n σ)
         exact ⟨hAct i, R.isSuffixFeasibleFrom_last _ b⟩
       | succ d ih =>
         intro i hi
-        have hlt : i.1 + 1 < n := by have := i.isLt; omega
-        let i' : Fin n := ⟨i.1 + 1, hlt⟩
+        have hlt : i.val + 1 < n := by have := i.isLt; omega
+        let i' : Fin n := ⟨i.val + 1, hlt⟩
         have hRaw : R.transition i (st i) (b i) ∈
             R.rawNextStates i (compiledStates R nodesFn i.castSucc) :=
           mem_rawNextStates_iff.mpr ⟨st i, hstMem i, b i, hAct i, rfl⟩
@@ -914,13 +921,13 @@ theorem card_reachableStates_le_width_toExactBDD (R : RecursiveFormulation n σ)
 private def widthMergedNodes (W : ℕ)
     (selectExcess : ∀ S : Finset σ, W < S.card → {M : Finset σ // M ⊆ S ∧ M.card = S.card - W + 1})
     (merge : Finset σ → σ) (S : Finset σ) : Finset σ :=
-  if h : W < S.card then insert (merge (selectExcess S h).1) (S \ (selectExcess S h).1) else S
+  if h : W < S.card then insert (merge (selectExcess S h).val) (S \ (selectExcess S h).val) else S
 
 private def widthMergedTargets (W : ℕ)
     (selectExcess : ∀ S : Finset σ, W < S.card → {M : Finset σ // M ⊆ S ∧ M.card = S.card - W + 1})
     (merge : Finset σ → σ) (S : Finset σ) (t : σ) : Finset σ :=
   if h : W < S.card then
-    if t ∈ (selectExcess S h).1 then {merge (selectExcess S h).1}
+    if t ∈ (selectExcess S h).val then {merge (selectExcess S h).val}
     else if t ∈ S then {t} else ∅
   else if t ∈ S then {t} else ∅
 
@@ -941,10 +948,10 @@ theorem width_compileWidthMerged_le (R : RecursiveFormulation n σ) {W : ℕ}
   refine R.width_compileWithLayerMap_le _ _ hW fun S ↦ ?_
   dsimp [widthMergedNodes]
   split_ifs with h
-  · obtain ⟨hSub, hCardM⟩ := (selectExcess S h).2
-    have hDiff : (S \ (selectExcess S h).1).card = S.card - ((selectExcess S h).1).card := by
+  · obtain ⟨hSub, hCardM⟩ := (selectExcess S h).property
+    have hDiff : (S \ (selectExcess S h).val).card = S.card - ((selectExcess S h).val).card := by
       rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hSub]
-    have hIns := Finset.card_insert_le (merge (selectExcess S h).1) (S \ (selectExcess S h).1)
+    have hIns := Finset.card_insert_le (merge (selectExcess S h).val) (S \ (selectExcess S h).val)
     omega
   · omega
 
@@ -967,10 +974,10 @@ theorem isRelaxedFor_compileWidthMerged (R : RecursiveFormulation n σ) (W : ℕ
   dsimp [widthMergedNodes, widthMergedTargets]
   by_cases h : W < T.card
   · rw [dite_eq_left h, dite_eq_left h]
-    by_cases htM : t ∈ (selectExcess T h).1
+    by_cases htM : t ∈ (selectExcess T h).val
     · rw [ite_eq_left htM]
-      exact ⟨merge (selectExcess T h).1, Finset.mem_insert_self _ _, Finset.mem_singleton_self _,
-        fun b hSuf ↦ hRelax k (selectExcess T h).1 ⟨t, htM⟩ t htM b hSuf⟩
+      exact ⟨merge (selectExcess T h).val, Finset.mem_insert_self _ _, Finset.mem_singleton_self _,
+        fun b hSuf ↦ hRelax k (selectExcess T h).val ⟨t, htM⟩ t htM b hSuf⟩
     · rw [ite_eq_right htM, ite_eq_left ht]
       exact ⟨t, Finset.mem_insert_of_mem (Finset.mem_sdiff.mpr ⟨ht, htM⟩),
         Finset.mem_singleton_self _, fun _ hSuf ↦ hSuf⟩
@@ -996,10 +1003,10 @@ theorem isRestrictedFor_compileWidthMerged (R : RecursiveFormulation n σ) (W : 
   dsimp [widthMergedTargets] at hw
   by_cases h : W < T.card
   · rw [dite_eq_left h] at hw
-    by_cases htM : t ∈ (selectExcess T h).1
+    by_cases htM : t ∈ (selectExcess T h).val
     · rw [ite_eq_left htM, Finset.mem_singleton] at hw
       rw [hw] at hSuf
-      exact hRestr k (selectExcess T h).1 ⟨t, htM⟩ b hSuf t htM
+      exact hRestr k (selectExcess T h).val ⟨t, htM⟩ b hSuf t htM
     · rw [ite_eq_right htM, ite_eq_left ht, Finset.mem_singleton] at hw
       rwa [← hw]
   · rw [dite_eq_right h, ite_eq_left ht, Finset.mem_singleton] at hw
@@ -1022,7 +1029,7 @@ theorem isExactFor_compileWidthMerged_of_card_le (R : RecursiveFormulation n σ)
     (selectExcess :
       ∀ S : Finset σ, W < S.card → {M : Finset σ // M ⊆ S ∧ M.card = S.card - W + 1})
     (merge : Finset σ → σ)
-    (hWide : ∀ i : Fin n, i.1 + 1 < n → (R.reachableStates i.succ).card ≤ W) :
+    (hWide : ∀ i : Fin n, i.val + 1 < n → (R.reachableStates i.succ).card ≤ W) :
     (R.compileWidthMerged W selectExcess merge).IsExactFor R.solutionSet := by
   rw [DecisionDiagram.isExactFor_iff]
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -1052,12 +1059,12 @@ theorem isExactFor_compileWidthMerged_of_card_le (R : RecursiveFormulation n σ)
         bitsToRealVec_mem_solutionSet_compileWithLayerMap_iff R _ _ hn b]
       refine exists_congr fun st ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
         forall_congr' fun i ↦ forall_congr' fun hlt ↦ ?_
-      have hCast : i.castSucc = ⟨i.1, Nat.lt_succ_of_lt i.isLt⟩ := rfl
+      have hCast : i.castSucc = ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ := rfl
       have hId := compiledStates_id_eq_reachableStates R i.castSucc i.isLt
-      have hW := hCompiledEq i.1 i.isLt
+      have hW := hCompiledEq i.val i.isLt
       rw [hCast] at hId ⊢
       rw [hW, hId]
-      have hRawEq : R.rawNextStates i (R.reachableStates ⟨i.1, Nat.lt_succ_of_lt i.isLt⟩) =
+      have hRawEq : R.rawNextStates i (R.reachableStates ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) =
           R.reachableStates i.succ := rfl
       rw [hRawEq]
       have hNotLt : ¬ W < (R.reachableStates i.succ).card := not_lt.mpr (hWide i hlt)
@@ -1091,7 +1098,7 @@ the full set `S₁`: `bitsToRealVec b` is encoded iff `b 0 ∈ R.feasibleActions
 theorem bitsToRealVec_mem_solutionSet_compileWidthMerged_one_two_iff
     (R : RecursiveFormulation 2 σ)
     (selectAll : ∀ S : Finset σ, 1 < S.card → {M : Finset σ // M ⊆ S ∧ M.card = S.card - 1 + 1})
-    (hSelectAll : ∀ (S : Finset σ) (hS : 1 < S.card), (selectAll S hS).1 = S)
+    (hSelectAll : ∀ (S : Finset σ) (hS : 1 < S.card), (selectAll S hS).val = S)
     (merge : Finset σ → σ)
     (hCard : 1 < (R.rawNextStates 0 {R.initState}).card) (b : Fin 2 → Bool) :
     bitsToRealVec b ∈ (R.compileWidthMerged 1 selectAll merge).solutionSet ↔
@@ -1104,7 +1111,7 @@ theorem bitsToRealVec_mem_solutionSet_compileWidthMerged_one_two_iff
   · rintro ⟨st, hst0, hAct, hStep⟩
     rw [h0Eq] at hst0
     have hStep0 := (hStep 0 Nat.one_lt_two).2
-    have hIdx1 : (⟨(0 : Fin 2).1 + 1, Nat.one_lt_two⟩ : Fin 2) = 1 := rfl
+    have hIdx1 : (⟨(0 : Fin 2).val + 1, Nat.one_lt_two⟩ : Fin 2) = 1 := rfl
     have hCast0 : (0 : Fin 2).castSucc = 0 := rfl
     rw [hIdx1, hCast0, compiledStates_zero] at hStep0
     have hTransMem : R.transition 0 (st 0) (b 0) ∈ R.rawNextStates 0 {R.initState} :=
@@ -1121,7 +1128,7 @@ theorem bitsToRealVec_mem_solutionSet_compileWidthMerged_one_two_iff
       · exact hb1
     · have hi0 : i = 0 := by fin_cases i <;> [rfl; contradiction]
       subst hi0
-      have hIdx1 : (⟨(0 : Fin 2).1 + 1, hlt⟩ : Fin 2) = 1 := rfl
+      have hIdx1 : (⟨(0 : Fin 2).val + 1, hlt⟩ : Fin 2) = 1 := rfl
       have hCast0 : (0 : Fin 2).castSucc = 0 := rfl
       rw [hIdx1, hCast0, compiledStates_zero]
       have hTransMem : R.transition 0 R.initState (b 0) ∈ R.rawNextStates 0 {R.initState} :=
@@ -1135,7 +1142,7 @@ theorem bitsToRealVec_mem_solutionSet_compileWidthMerged_one_two_iff
 private def widthDiscardedNodes (W : ℕ)
     (retain : ∀ S : Finset σ, W < S.card → {K : Finset σ // K ⊆ S ∧ K.card = W})
     (S : Finset σ) : Finset σ :=
-  if h : W < S.card then (retain S h).1 else S
+  if h : W < S.card then (retain S h).val else S
 
 /-- Width-bounded discarding compilation: whenever an intermediate raw reachable state set `S`
 exceeds width `W`, retains the selected subset `K = (retain S h).1` of size `W` and deletes the
@@ -1153,7 +1160,7 @@ theorem width_compileWidthDiscarded_le (R : RecursiveFormulation n σ) {W : ℕ}
   refine R.width_compileWithLayerMap_le _ _ hW fun S ↦ ?_
   dsimp [widthDiscardedNodes]
   split_ifs with h
-  · exact (retain S h).2.2.le
+  · exact (retain S h).property.2.le
   · omega
 
 /-- Bottom-up reduction of `compileWidthDiscarded` also has diagram width at most `W` when

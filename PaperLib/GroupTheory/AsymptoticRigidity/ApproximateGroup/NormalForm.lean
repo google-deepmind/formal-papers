@@ -145,19 +145,19 @@ theorem LieSandwich.exists_cover_A_gleasonBall {seq : ApproxSeq} {M : LieQuotien
   classical
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hr
   have hk' : (1 : ℝ) / ((k + 1 : ℕ) : ℝ) < r := by simpa [Nat.cast_add, Nat.cast_one] using hk
-  let W_L : Set M.L := ⋂ j : Fin (k + 1), (fun x : M.L ↦ x ^ j.1) ⁻¹' S.Uin
+  let W_L : Set M.L := ⋂ j : Fin (k + 1), (fun x : M.L ↦ x ^ j.val) ⁻¹' S.Uin
   have hW_nhds : W_L ∈ 𝓝 (1 : M.L) :=
     Filter.iInter_mem.mpr fun j ↦
-      (continuous_pow j.1).continuousAt.preimage_mem_nhds (by simpa using S.Uin_mem_nhds)
+      (continuous_pow j.val).continuousAt.preimage_mem_nhds (by simpa using S.Uin_mem_nhds)
   let V_mod : Set seq.Model := (Subtype.val : M.G₀ → seq.Model) '' (M.q ⁻¹' interior W_L)
   have hV_nhds : V_mod ∈ 𝓝 (1 : seq.Model) :=
     (M.isOpen_coe_preimage_q isOpen_interior).mem_nhds
       ⟨1, by simpa using mem_interior_iff_mem_nhds.mpr hW_nhds, rfl⟩
   obtain ⟨FX, -, hFXcov⟩ := seq.exists_finset_cover_ultraSet_A hV_nhds
   let rep : seq.boundedSubgroup → ∀ n, seq.G n :=
-    fun x ↦ Classical.choose (UltraGroup.mk_surjective x.1)
-  have hrep : ∀ x, UltraGroup.mk (rep x) = x.1 :=
-    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.1)
+    fun x ↦ Classical.choose (UltraGroup.mk_surjective x.val)
+  have hrep : ∀ x, UltraGroup.mk (rep x) = x.val :=
+    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective x.val)
   let E : ∀ n, Set (seq.G n) :=
     fun n ↦ {g : seq.G n | ∀ j : ℕ, j < k + 1 → g ^ j ∈ S.B n}
   have hE_ball : ∀ n, E n ⊆ gleasonBall (S.B n) r := fun n g hg ↦
@@ -170,18 +170,18 @@ theorem LieSandwich.exists_cover_A_gleasonBall {seq : ApproxSeq} {M : LieQuotien
     induction m with
     | zero => simp [UltraGroup.mk_one]
     | succ m ih => simp only [pow_succ, ih, UltraGroup.mk_mul]
-  have hW_E : ∀ d : M.liftSubgroup, M.projL d ∈ W_L → d.1.1 ∈ ultraSet E := by
+  have hW_E : ∀ d : M.liftSubgroup, M.projL d ∈ W_L → d.val.val ∈ ultraSet E := by
     intro d hd
-    obtain ⟨z, hz⟩ := UltraGroup.mk_surjective d.1.1
+    obtain ⟨z, hz⟩ := UltraGroup.mk_surjective d.val.val
     have hpow_ae : ∀ j : Fin (k + 1),
-        ∀ᶠ n in (ultraFilter : Filter ℕ), z n ^ j.1 ∈ S.B n := by
+        ∀ᶠ n in (ultraFilter : Filter ℕ), z n ^ j.val ∈ S.B n := by
       intro j
-      have hU : M.projL (d ^ j.1) ∈ S.Uin := by
+      have hU : M.projL (d ^ j.val) ∈ S.Uin := by
         rw [map_pow]
         exact Set.mem_iInter.mp hd j
-      have hB : (d ^ j.1).1.1 ∈ ultraSet S.B := S.mem_ultraSet_B_of_mem_Uin (d ^ j.1) hU
-      have heq : (d ^ j.1).1.1 = UltraGroup.mk (fun n ↦ z n ^ j.1) := by
-        have h1 : (d ^ j.1).1.1 = d.1.1 ^ j.1 := rfl
+      have hB : (d ^ j.val).val.val ∈ ultraSet S.B := S.mem_ultraSet_B_of_mem_Uin (d ^ j.val) hU
+      have heq : (d ^ j.val).val.val = UltraGroup.mk (fun n ↦ z n ^ j.val) := by
+        have h1 : (d ^ j.val).val.val = d.val.val ^ j.val := rfl
         rw [h1, ← hz, hmk_pow]
       rw [heq, mem_ultraSet_mk] at hB
       exact hB
@@ -199,8 +199,8 @@ theorem LieSandwich.exists_cover_A_gleasonBall {seq : ApproxSeq} {M : LieQuotien
       rw [map_mul, map_inv]
       have hEq' : seq.proj x * (y : seq.Model) = seq.proj ⟨a, ha_bd⟩ := hEq
       rw [← hEq', inv_mul_cancel_left]
-    have hdiff_G₀ : seq.proj (x⁻¹ * ⟨a, ha_bd⟩) ∈ M.G₀ := hdiff_proj ▸ y.2
-    have hdiff_E : (x⁻¹ * ⟨a, ha_bd⟩).1 ∈ ultraSet E := by
+    have hdiff_G₀ : seq.proj (x⁻¹ * ⟨a, ha_bd⟩) ∈ M.G₀ := hdiff_proj ▸ y.property
+    have hdiff_E : (x⁻¹ * ⟨a, ha_bd⟩).val ∈ ultraSet E := by
       refine hW_E ⟨x⁻¹ * ⟨a, ha_bd⟩, hdiff_G₀⟩ ?_
       rw [M.projL_apply]
       have hyEq : (⟨seq.proj (x⁻¹ * ⟨a, ha_bd⟩), hdiff_G₀⟩ : M.G₀) = y :=
@@ -209,8 +209,8 @@ theorem LieSandwich.exists_cover_A_gleasonBall {seq : ApproxSeq} {M : LieQuotien
       exact interior_subset hy
     refine Set.mem_iUnion₂.mpr ⟨x, hxFX, ?_⟩
     rw [ultraSet_smul, hrep x]
-    refine ⟨(x⁻¹ * ⟨a, ha_bd⟩).1, hdiff_E, ?_⟩
-    change x.1 * (x.1⁻¹ * a) = a
+    refine ⟨(x⁻¹ * ⟨a, ha_bd⟩).val, hdiff_E, ?_⟩
+    change x.val * (x.val⁻¹ * a) = a
     group
   have hAcov_ae : ∀ᶠ n in (ultraFilter : Filter ℕ),
       seq.A n ⊆ ⋃ x ∈ FX, rep x n • E n :=
@@ -345,7 +345,7 @@ theorem ApproxSeq.exists_cosetNilprogression_eventually (seq : ApproxSeq) :
     fun q ↦ Classical.choose (QuotientGroup.mk_surjective q)
   have hrepQ : ∀ q : Q, QuotientGroup.mk (repQ q) = q :=
     fun q ↦ Classical.choose_spec (QuotientGroup.mk_surjective q)
-  let Z : Finset (seq.G n) := (F_A ×ˢ F_cov).image (fun p ↦ p.1 * (repQ p.2).1)
+  let Z : Finset (seq.G n) := (F_A ×ˢ F_cov).image (fun p ↦ p.1 * (repQ p.2).val)
   have hZ_card : Z.card ≤ M_A * N_cov := by
     calc Z.card ≤ (F_A ×ˢ F_cov).card := Finset.card_image_le
       _ = F_A.card * F_cov.card := Finset.card_product F_A F_cov
@@ -367,14 +367,14 @@ theorem ApproxSeq.exists_cosetNilprogression_eventually (seq : ApproxSeq) :
         (fun i ↦ (⟨u i n, hu_mem i⟩ : gleasonBallSubgroup (S.B n) ρ))) _ at hpq
     rw [← image_noncommProgression] at hpq
     rcases hpq with ⟨p_sub, hp_sub, rfl⟩
-    have hp_amb : p_sub.1 ∈ noncommProgression (fun i ↦ u i n)
+    have hp_amb : p_sub.val ∈ noncommProgression (fun i ↦ u i n)
         (fun i ↦ (η / 2) / gleasonNorm (S.B n) (u i n)) := by
       have hsub_comp : (fun i ↦ u i n) = (gleasonBallSubgroup (S.B n) ρ).subtype ∘
           (fun i ↦ (⟨u i n, hu_mem i⟩ : gleasonBallSubgroup (S.B n) ρ)) := rfl
       rw [hsub_comp, ← image_noncommProgression]
       exact Set.mem_image_of_mem _ hp_sub
     let h_sub : gleasonBallSubgroup (S.B n) ρ := (repQ f)⁻¹ * ⟨g, hg_mem⟩ * p_sub⁻¹
-    have hh_mem : h_sub.1 ∈ H := by
+    have hh_mem : h_sub.val ∈ H := by
       have hq1 : (QuotientGroup.mk h_sub : Q) = 1 := by
         let π := QuotientGroup.mk' (gleasonCoreIn (S.B n) hBinv ρ)
         have hq_eq' : f * π p_sub = QuotientGroup.mk ⟨g, hg_mem⟩ := hq_eq
@@ -387,10 +387,10 @@ theorem ApproxSeq.exists_cosetNilprogression_eventually (seq : ApproxSeq) :
       have hh_core : h_sub ∈ gleasonCoreIn (S.B n) hBinv ρ :=
         (QuotientGroup.eq_one_iff h_sub).mp hq1
       exact Subgroup.mem_subgroupOf.mp hh_core
-    refine ⟨x * (repQ f).1, Finset.mem_coe.mpr (Finset.mem_image.mpr
+    refine ⟨x * (repQ f).val, Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨(x, f), Finset.mem_product.mpr ⟨Finset.mem_coe.mp hxF, Finset.mem_coe.mp hfF⟩, rfl⟩),
-      h_sub.1 * p_sub.1, ⟨h_sub.1, hh_mem, p_sub.1, hp_amb, rfl⟩, ?_⟩
-    change (x * (repQ f).1) * (((repQ f).1⁻¹ * g * p_sub.1⁻¹) * p_sub.1) = x * g
+      h_sub.val * p_sub.val, ⟨h_sub.val, hh_mem, p_sub.val, hp_amb, rfl⟩, ?_⟩
+    change (x * (repQ f).val) * (((repQ f).val⁻¹ * g * p_sub.val⁻¹) * p_sub.val) = x * g
     group
   have hhalf_sq : ∀ x y : seq.G n,
       x ∈ P_half → y ∈ P_half → x⁻¹ * y ∈ D.carrier := by

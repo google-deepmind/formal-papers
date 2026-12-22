@@ -33,6 +33,11 @@ This module develops Zariski-constructible subsets of classical affine space `σ
 coordinate restrictions, the nested constructible intersection theorem over uncountable
 algebraically closed fields (with `ℂ` specialization and countable inverse-system thread lifting),
 and positive/sharpness witnesses over `ℂ` and `AlgebraicClosure ℚ`.
+
+## References
+
+* Xiang Yu, Shuqiang Zhu, *On Finiteness of Stationary Configurations of the Planar Five-vortex
+  Problem*, arXiv:2103.11975 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -382,14 +387,14 @@ private lemma exists_nonvanishing_poly_of_dense_isConstructible {K σ : Type*} [
       ∀ x ∈ W, MvPolynomial.aeval x g ≠ 0 → x ∈ D := by
   let _ : TopologicalSpace (σ → K) := affineZariskiTopology K σ
   have hrel_cons : Topology.IsConstructible (Subtype.val ⁻¹' D : Set Z) :=
-    hDcons.preimage continuous_subtype_val fun _ _ _ ↦ isRetrocompact_of_noetherianSpace _
+    hDcons.preimage continuous_subtypeVal fun _ _ _ ↦ isRetrocompact_of_noetherianSpace _
   have hrel_dense : Dense (Subtype.val ⁻¹' D : Set Z) := by
     rw [Subtype.dense_iff, Subtype.image_preimage_coe, Set.inter_eq_right.2 hDsub, hDdense]
   obtain ⟨U, hUopen, hUeq⟩ :=
     isOpen_induced_iff.1 (isOpen_interior (s := (Subtype.val ⁻¹' D : Set Z)))
   obtain ⟨V, hVopen, ⟨x₀, hx₀V, hx₀Z⟩, hVZ_sub⟩ := hWopen_in
   obtain ⟨⟨x, hxZ⟩, hxV, hx_int⟩ := (hrel_cons.dense_interior hrel_dense).inter_open_nonempty
-    (Subtype.val ⁻¹' V) (hVopen.preimage continuous_subtype_val) ⟨⟨x₀, hx₀Z⟩, hx₀V⟩
+    (Subtype.val ⁻¹' V) (hVopen.preimage continuous_subtypeVal) ⟨⟨x₀, hx₀Z⟩, hx₀V⟩
   have hxU : x ∈ U := show (⟨x, hxZ⟩ : Z) ∈ Subtype.val ⁻¹' U from hUeq.symm ▸ hx_int
   obtain ⟨I, hI⟩ := isOpen_affineZariski_iff.1 hUopen
   have hx_not_zero : x ∉ MvPolynomial.zeroLocus K I := by rw [hI]; exact not_not.2 hxU
@@ -744,12 +749,12 @@ theorem exists_compatible_seq_of_isConstructible_affineZariski [Field K] [IsAlgC
     ∃ z : ∀ i, ι i → K, (∀ i, z i ∈ Z i) ∧ (∀ i, z (i + 1) ∘ f i = z i) := by
   have hne0 := stabilizedAffineImage_nonempty K hne hcons hcompat 0
   have hlift : ∀ i (x : stabilizedAffineImage K f Z i),
-      ∃ y : stabilizedAffineImage K f Z (i + 1), y.1 ∘ f i = x.1 := fun i ⟨x, hx⟩ ↦ by
+      ∃ y : stabilizedAffineImage K f Z (i + 1), y.val ∘ f i = x.val := fun i ⟨x, hx⟩ ↦ by
     rw [← image_precomp_stabilizedAffineImage K hcons hcompat i] at hx
     obtain ⟨y, hy, hyx⟩ := hx; exact ⟨⟨y, hy⟩, hyx⟩
   let seq : ∀ i, stabilizedAffineImage K f Z i :=
     Nat.rec ⟨hne0.choose, hne0.choose_spec⟩ fun i prev ↦ (hlift i prev).choose
-  exact ⟨fun i ↦ (seq i).1, fun i ↦ stabilizedAffineImage_subset K f Z i (seq i).2,
+  exact ⟨fun i ↦ (seq i).val, fun i ↦ stabilizedAffineImage_subset K f Z i (seq i).property,
     fun i ↦ (hlift i (seq i)).choose_spec⟩
 
 end InverseSystem

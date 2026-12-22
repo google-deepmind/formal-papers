@@ -1,11 +1,13 @@
 module
 
-public import PaperLib.Optimization.IntegerProgramming.TotalUnimodularity
+public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.TFAE
 
 /-!
@@ -35,6 +37,11 @@ non-totally unimodular matrices, the explicit `H_4` and `H_6` witnesses refuting
   `Matrix.hasFullThickTeInterlaceOrderBound_succ_iff_forall_complementCore`,
   `Matrix.not_hasFullThickTeInterlaceOrderBound_three`,
   `Matrix.not_hasFullThickTeInterlaceOrderBound_five`
+
+## References
+
+* Suyoung Choi, Mathieu Vallée, *Complement minimally non-totally unimodular matrices*,
+  arXiv:2608.08334 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,7 +220,7 @@ theorem isThickTeInterlace_self_iff {n : Type*} [Fintype n] [DecidableEq n] (H :
         (by rw [det_map_intCast_rat H, h0, Int.cast_zero])
       have htop' : LinearMap.range (H.map (Int.cast : ℤ → ℚ)).mulVecLin = ⊤ :=
         Submodule.eq_top_of_finrank_eq
-          (by rw [← rank, hrank, Module.finrank_eq_card_basis (Pi.basisFun ℚ n)])
+          (by rw [finrank_range_mulVecLin, hrank, Module.finrank_eq_card_basis (Pi.basisFun ℚ n)])
       exact hv_ne (LinearMap.injective_iff_surjective.mpr (LinearMap.range_eq_top.mp htop')
         (by simpa [mulVecLin_apply] using hv_mul))
     have hnat := det_submatrix_natAbs_eq_of_equiv H e e
@@ -235,7 +242,7 @@ theorem IsThickTeInterlace.exists_col_embedding_isFullThickTeInterlace {r c : Ty
   rcases hH with ⟨hpm, hrank, htop, hprop⟩
   let HQ : Matrix r c ℚ := H.map (Int.cast : ℤ → ℚ)
   have hspan_top : Submodule.span ℚ (Set.range HQ.col) = ⊤ := Submodule.eq_top_of_finrank_eq
-    (by rw [← rank_eq_finrank_span_cols HQ, hrank, Module.finrank_eq_card_basis (Pi.basisFun ℚ r)])
+    (by rw [finrank_span_range_col HQ, hrank, Module.finrank_eq_card_basis (Pi.basisFun ℚ r)])
   obtain ⟨κ, a, ha_inj, hspan_a, hli_a⟩ := exists_linearIndependent' ℚ HQ.col
   have : Finite κ := Finite.of_injective a ha_inj; have : Fintype κ := Fintype.ofFinite κ
   let b_κ : Module.Basis κ ℚ (r → ℚ) := Module.Basis.mk hli_a (hspan_top ▸ hspan_a).ge
@@ -501,16 +508,16 @@ lemma isComplementPermEquiv_iff {m₁ n₁ m₂ n₂ : Type*} [DecidableEq m₁]
 def IsComplementMinimallyNonTU {n : Type*} [DecidableEq n] (B : Matrix n n ℤ) : Prop :=
   B.IsBinaryMatrix ∧ ¬ B.IsTotallyUnimodular ∧
     ∀ (B' : Matrix n n ℤ), B.IsComplementEquiv B' →
-      (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.1) id).IsTotallyUnimodular) ∧
-      (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.1)).IsTotallyUnimodular)
+      (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.val) id).IsTotallyUnimodular) ∧
+      (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.val)).IsTotallyUnimodular)
 
 /-- Definitional unfolding of `Matrix.IsComplementMinimallyNonTU`. -/
 lemma isComplementMinimallyNonTU_def {n : Type*} [DecidableEq n] (B : Matrix n n ℤ) :
     B.IsComplementMinimallyNonTU =
       (B.IsBinaryMatrix ∧ ¬ B.IsTotallyUnimodular ∧
         ∀ (B' : Matrix n n ℤ), B.IsComplementEquiv B' →
-          (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.1) id).IsTotallyUnimodular) ∧
-          (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.1)).IsTotallyUnimodular)) :=
+          (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.val) id).IsTotallyUnimodular) ∧
+          (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.val)).IsTotallyUnimodular)) :=
   rfl
 
 /-- Characterization of `Matrix.IsComplementMinimallyNonTU`. -/
@@ -519,8 +526,8 @@ lemma isComplementMinimallyNonTU_iff {n : Type*} [DecidableEq n] (B : Matrix n n
     B.IsComplementMinimallyNonTU ↔
       B.IsBinaryMatrix ∧ ¬ B.IsTotallyUnimodular ∧
         ∀ (B' : Matrix n n ℤ), B.IsComplementEquiv B' →
-          (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.1) id).IsTotallyUnimodular) ∧
-          (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.1)).IsTotallyUnimodular) :=
+          (∀ (i : n), (B'.submatrix (fun r : {x : n // x ≠ i} ↦ r.val) id).IsTotallyUnimodular) ∧
+          (∀ (j : n), (B'.submatrix id (fun c : {x : n // x ≠ j} ↦ c.val)).IsTotallyUnimodular) :=
   Iff.rfl
 
 private lemma isBinaryMatrix_of_isComplementEquiv {m n : Type*} [DecidableEq m] [DecidableEq n]
@@ -606,15 +613,15 @@ private lemma det_complementary_minor_fin {n k : ℕ} {H W : Matrix (Fin n) (Fin
       rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin,
         Finset.card_image_of_injective _ hp, Finset.card_fin]
     let eq := ((Finset.univ \ S).equivFinOfCardEq hS).symm
-    have hinj : Function.Injective (Sum.elim p fun j ↦ (eq j).1) := by
+    have hinj : Function.Injective (Sum.elim p fun j ↦ (eq j).val) := by
       rintro (i₁ | i₁) (i₂ | i₂) h <;> simp only [Sum.elim_inl, Sum.elim_inr] at h
       · exact congrArg Sum.inl (hp h)
-      · exact ((Finset.mem_sdiff.mp (eq i₂).2).2
+      · exact ((Finset.mem_sdiff.mp (eq i₂).property).2
           (h ▸ Finset.mem_image_of_mem p (Finset.mem_univ i₁))).elim
-      · exact ((Finset.mem_sdiff.mp (eq i₁).2).2
+      · exact ((Finset.mem_sdiff.mp (eq i₁).property).2
           (h.symm ▸ Finset.mem_image_of_mem p (Finset.mem_univ i₂))).elim
       · exact congrArg Sum.inr (eq.injective (Subtype.ext h))
-    exact ⟨fun j ↦ (eq j).1, Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
+    exact ⟨fun j ↦ (eq j).val, Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨hinj, by simp only [Fintype.card_sum, Fintype.card_fin]; omega⟩), fun _ ↦ rfl, fun _ ↦ rfl⟩
   obtain ⟨f', eF, hF1, hF2⟩ := hcompl f hf; obtain ⟨g', eG, hG1, hG2⟩ := hcompl g hg
   let H' := H.submatrix eF eG; let W' := W.submatrix eG eF
@@ -668,7 +675,7 @@ private lemma det_natAbs_pmOne_le_three {k : ℕ} (hk1 : 1 ≤ k) (hk3 : k ≤ 3
 private lemma det_natAbs_eq_two_of_minimally_nonTU {m : ℕ} {B : Matrix (Fin m) (Fin m) ℤ}
     (hbin : B.IsBinaryMatrix) (hnotTU : ¬ B.IsTotallyUnimodular)
     (hprop : ∀ i : Fin m,
-      (B.submatrix (fun r : {x : Fin m // x ≠ i} ↦ r.1) id).IsTotallyUnimodular) :
+      (B.submatrix (fun r : {x : Fin m // x ≠ i} ↦ r.val) id).IsTotallyUnimodular) :
     B.det.natAbs = 2 := by
   have hmem : ∀ d : ℤ, d.natAbs ≤ 1 → d ∈ Set.range (Int.cast ∘ SignType.cast) := fun d hd ↦ by
     rcases (by omega : d = 0 ∨ d = 1 ∨ d = -1) with rfl | rfl | rfl <;>
@@ -782,15 +789,15 @@ theorem borderedCoreMatrix_isFullThickTeInterlace_iff {m : ℕ} (B : Matrix (Fin
       · exact ⟨1, by simp [h]⟩
       · exact ⟨-1, by simp [h]⟩
     have hni : ∀ (i : Fin m) {k : ℕ}, ¬ k < m → ∀ (p : Fin k → {x : Fin m // x ≠ i}),
-        ¬ Function.Injective (fun a ↦ (p a).1) := fun i {k} hk p h ↦
+        ¬ Function.Injective (fun a ↦ (p a).val) := fun i {k} hk p h ↦
       not_lt.mpr (Fintype.card_le_of_injective p fun a b hab ↦ h (congrArg Subtype.val hab)) (by
         rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fin, Fintype.card_fin]
         have := i.isLt; omega)
     exact ⟨fun i ↦ (isTotallyUnimodular_iff _).mpr fun k f g ↦
-        if hkm : k < m then hminor_tu k hkm (fun a ↦ (f a).1) g
+        if hkm : k < m then hminor_tu k hkm (fun a ↦ (f a).val) g
         else ⟨0, (det_submatrix_eq_zero_of_not_injective_left B' (hni i hkm f)).symm⟩,
       fun j ↦ (isTotallyUnimodular_iff _).mpr fun k f g ↦
-        if hkm : k < m then hminor_tu k hkm f (fun b ↦ (g b).1)
+        if hkm : k < m then hminor_tu k hkm f (fun b ↦ (g b).val)
         else ⟨0, (det_submatrix_eq_zero_of_not_injective_right B' (hni j hkm g)).symm⟩⟩
   · have hpm : (borderedCoreMatrix B).IsPMOneMatrix := fun i j ↦ by
       cases i using Fin.cases with

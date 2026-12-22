@@ -72,6 +72,11 @@ power-form multiplicative Chernoff inequalities:
   `ProbabilityTheory.measureReal_ge_le_rpow_of_hasLaw_binomial`,
   `ProbabilityTheory.measureReal_gt_le_rpow_of_hasLaw_binomial`: power-form multiplicative Chernoff
   inequalities.
+
+## References
+
+* Huy Pham, Hoang Ta, *A Fast Hierarchical Splitting Approach for Non-Adaptive Learning of
+  Random Hypergraphs*, arXiv:2605.09970 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

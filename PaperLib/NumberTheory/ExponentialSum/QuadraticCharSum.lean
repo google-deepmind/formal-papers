@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.FunctionFieldWeil
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Radical.Genus
@@ -61,6 +62,8 @@ For a finite field `F` with `ringChar F ≠ 2` and a polynomial `f ∈ F[X]` of 
   Mathematics 536, Springer, 1976, `doi:10.1007/bfb0080437`.
 * A. Weil, *On Some Exponential Sums*, Proc. Natl. Acad. Sci. USA **34** (1948), no. 5,
   204–207, `doi:10.1073/pnas.34.5.204`.
+* Bence Csajbók, Zoltán Lóránt Nagy, *Small complete 3-term progression free sets in cyclic
+  groups and vector spaces*, arXiv:2606.30186 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -178,10 +181,10 @@ private lemma card_degOneFibre_adicOfIrreducible_X_sub_C
         ring
       obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := F) (k' := F)
         hF P hgen hφ_min hγ_mon hγ_irr hγ_inj hγ_prod
-      have hne_tf : (e true).1 ≠ (e false).1 := fun h ↦
+      have hne_tf : (e true).val ≠ (e false).val := fun h ↦
         Bool.noConfusion (e.injective (Subtype.ext h))
       have hfil_card : (S₁.filter (fun Q : Place F K ↦ Q.restrict F (RatFunc F) = P)).card = 2 := by
-        refine Finset.card_eq_two.mpr ⟨(e true).1, (e false).1, hne_tf, ?_⟩
+        refine Finset.card_eq_two.mpr ⟨(e true).val, (e false).val, hne_tf, ?_⟩
         ext Q
         simp only [Finset.mem_filter, hS₁, Finset.mem_insert, Finset.mem_singleton]
         constructor
@@ -190,12 +193,12 @@ private lemma card_degOneFibre_adicOfIrreducible_X_sub_C
           cases b
           · exact Or.inr (congrArg Subtype.val hb).symm
           · exact Or.inl (congrArg Subtype.val hb).symm
-        · have hdeg_b : ∀ b : Bool, (e b).1.degree = 1 := fun b ↦ by
-            rw [(hQ_deg_iff (e b).1 (e b).2), he b]
+        · have hdeg_b : ∀ b : Bool, (e b).val.degree = 1 := fun b ↦ by
+            rw [(hQ_deg_iff (e b).val (e b).property), he b]
             cases b <;> exact natDegree_X_sub_C _
           rintro (rfl | rfl)
-          · exact ⟨hdeg_b true, (e true).2⟩
-          · exact ⟨hdeg_b false, (e false).2⟩
+          · exact ⟨hdeg_b true, (e true).property⟩
+          · exact ⟨hdeg_b false, (e false).property⟩
       rw [hfil_card]; rfl
     -- Case 3: `f(x) ∉ (Fˣ)²`, so `Y^2 - f(x)` stays irreducible of degree 2 over `κ(P)`.
     · rw [quadraticChar_neg_one_iff_not_isSquare.mpr hsq]
@@ -220,10 +223,10 @@ private lemma card_degOneFibre_adicOfIrreducible_X_sub_C
         obtain ⟨hQd, hQr⟩ := Finset.mem_filter.mp hQ
         have hQd1 : Q.degree = 1 := (hS₁ Q).mp hQd
         obtain ⟨⟨⟩, hb⟩ := e.surjective ⟨Q, hQr⟩
-        have hrel1 : Place.relativeDegree F (RatFunc F) (e ()).1 = 1 := by
+        have hrel1 : Place.relativeDegree F (RatFunc F) (e ()).val = 1 := by
           rw [congrArg Subtype.val hb]
           exact (hQ_deg_iff Q hQr).mp hQd1
-        have hrel2 : Place.relativeDegree F (RatFunc F) (e ()).1 = 2 := by
+        have hrel2 : Place.relativeDegree F (RatFunc F) (e ()).val = 2 := by
           rw [he ()]; exact natDegree_X_pow_sub_C (n := 2) (a := a_res)
         omega
       rw [hfil_empty, Finset.card_empty]; rfl
@@ -571,7 +574,7 @@ end MainBounds
 
 section Witnesses
 
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+local instance instFactPrimeFiveQuadraticCharSum : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 private lemma sum_zmod_five_eq (g : ZMod 5 → ℤ) :
     ∑ x : ZMod 5, g x = g 0 + g 1 + g 2 + g 3 + g 4 := by

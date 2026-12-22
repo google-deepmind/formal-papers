@@ -41,6 +41,12 @@ bounds, and low-index values for finite-rank free groups.
   `Group.subgroupGrowth_freeGroup_le_mul_factorial_pow_pred`,
   `Group.subgroupGrowth_freeGroup_two_one`, `Group.subgroupGrowth_freeGroup_two_two`,
   `Group.subgroupGrowth_freeGroup_two_three`, `Group.subgroupGrowth_freeGroup_two_four`.
+
+## References
+
+* Abdelmalek Abdesselam, Bernhard Heim, Markus Neuhauser, *On a mod $3$ property of $\ell
+  $-tuples of pairwise commuting permutations*, arXiv:2403.01441 (2024) (source licensed under
+  CC BY 4.0).
 -/
 public section
 
@@ -292,37 +298,38 @@ theorem permHomCount_congr (e : G ≃* H) (n : ℕ) : permHomCount G n = permHom
 /-- A group isomorphism `e : G ≃* H` induces a bijection between transitive permutation slices. -/
 def _root_.MulEquiv.transitivePermHomsEquiv (e : G ≃* H) (n : ℕ) :
     ↥(transitivePermHoms G n) ≃ ↥(transitivePermHoms H n) where
-  toFun φ := ⟨φ.1.comp (e.symm : H →* G),
-    mem_transitivePermHoms_iff.mpr ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff φ.1 e.symm).mpr
-      (mem_transitivePermHoms_iff.mp φ.2))⟩
-  invFun ψ := ⟨ψ.1.comp (e : G →* H),
-    mem_transitivePermHoms_iff.mpr ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff ψ.1 e).mpr
-      (mem_transitivePermHoms_iff.mp ψ.2))⟩
+  toFun φ := ⟨φ.val.comp (e.symm : H →* G),
+    mem_transitivePermHoms_iff.mpr ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff φ.val e.symm).mpr
+      (mem_transitivePermHoms_iff.mp φ.property))⟩
+  invFun ψ := ⟨ψ.val.comp (e : G →* H),
+    mem_transitivePermHoms_iff.mpr ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff ψ.val e).mpr
+      (mem_transitivePermHoms_iff.mp ψ.property))⟩
   left_inv φ := by ext g x; simp
   right_inv ψ := by ext h x; simp
 
 /-- Definitional unfolding of `MulEquiv.transitivePermHomsEquiv`. -/
 theorem _root_.MulEquiv.transitivePermHomsEquiv_def (e : G ≃* H) (n : ℕ) :
     e.transitivePermHomsEquiv n = {
-      toFun := fun φ ↦ ⟨φ.1.comp (e.symm : H →* G), mem_transitivePermHoms_iff.mpr
-        ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff φ.1 e.symm).mpr
-          (mem_transitivePermHoms_iff.mp φ.2))⟩
-      invFun := fun ψ ↦ ⟨ψ.1.comp (e : G →* H), mem_transitivePermHoms_iff.mpr
-        ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff ψ.1 e).mpr
-          (mem_transitivePermHoms_iff.mp ψ.2))⟩
+      toFun := fun φ ↦ ⟨φ.val.comp (e.symm : H →* G), mem_transitivePermHoms_iff.mpr
+        ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff φ.val e.symm).mpr
+          (mem_transitivePermHoms_iff.mp φ.property))⟩
+      invFun := fun ψ ↦ ⟨ψ.val.comp (e : G →* H), mem_transitivePermHoms_iff.mpr
+        ((MonoidHom.isTransitivePerm_comp_mulEquiv_iff ψ.val e).mpr
+          (mem_transitivePermHoms_iff.mp ψ.property))⟩
       left_inv := fun φ ↦ by ext g x; simp
       right_inv := fun ψ ↦ by ext h x; simp } := by rw [MulEquiv.transitivePermHomsEquiv]
 
 /-- Underlying homomorphism image under `MulEquiv.transitivePermHomsEquiv`. -/
 @[simp, grind =] theorem _root_.MulEquiv.transitivePermHomsEquiv_apply (e : G ≃* H) (n : ℕ)
     (φ : ↥(transitivePermHoms G n)) :
-    (e.transitivePermHomsEquiv n φ : H →* Equiv.Perm (Fin n)) = φ.1.comp (e.symm : H →* G) := by rfl
+    (e.transitivePermHomsEquiv n φ : H →* Equiv.Perm (Fin n)) = φ.val.comp (e.symm : H →* G) :=
+        by rfl
 
 /-- Underlying homomorphism image under `(MulEquiv.transitivePermHomsEquiv e n).symm`. -/
 @[simp, grind =] theorem _root_.MulEquiv.transitivePermHomsEquiv_symm_apply (e : G ≃* H) (n : ℕ)
     (ψ : ↥(transitivePermHoms H n)) :
     ((e.transitivePermHomsEquiv n).symm ψ : G →* Equiv.Perm (Fin n)) =
-      ψ.1.comp (e : G →* H) := by rfl
+      ψ.val.comp (e : G →* H) := by rfl
 
 /-- Compatibility of `MulEquiv.transitivePermHomsEquiv` with inversion of group isomorphisms. -/
 theorem _root_.MulEquiv.transitivePermHomsEquiv_symm (e : G ≃* H) (n : ℕ) :
@@ -367,17 +374,17 @@ private abbrev PointedSliceProd (G : Type*) [Group G] {n : ℕ} (hn : n ≠ 0) :
 section Helpers
 variable {G : Type*} [Group G] {n : ℕ}
 private noncomputable def baseQuotientEquivFin (hn : n ≠ 0)
-    (H : ↥(subgroupsOfIndex G n)) : G ⧸ H.1 ≃ Fin n :=
-  have : H.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex hn H.2
-  let e₀ : G ⧸ H.1 ≃ Fin n := Finite.equivFinOfCardEq (mem_subgroupsOfIndex_iff.mp H.2)
-  e₀.trans (Equiv.swap (e₀ ((1 : G) : G ⧸ H.1)) ⟨0, Nat.pos_of_ne_zero hn⟩)
+    (H : ↥(subgroupsOfIndex G n)) : G ⧸ H.val ≃ Fin n :=
+  have : H.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex hn H.property
+  let e₀ : G ⧸ H.val ≃ Fin n := Finite.equivFinOfCardEq (mem_subgroupsOfIndex_iff.mp H.property)
+  e₀.trans (Equiv.swap (e₀ ((1 : G) : G ⧸ H.val)) ⟨0, Nat.pos_of_ne_zero hn⟩)
 
 private lemma baseQuotientEquivFin_one (hn : n ≠ 0) (H : ↥(subgroupsOfIndex G n)) :
-    baseQuotientEquivFin hn H ((1 : G) : G ⧸ H.1) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
+    baseQuotientEquivFin hn H ((1 : G) : G ⧸ H.val) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
   simp [baseQuotientEquivFin]
 
 private lemma baseQuotientEquivFin_symm_zero (hn : n ≠ 0) (H : ↥(subgroupsOfIndex G n)) :
-    (baseQuotientEquivFin hn H).symm ⟨0, Nat.pos_of_ne_zero hn⟩ = ((1 : G) : G ⧸ H.1) := by
+    (baseQuotientEquivFin hn H).symm ⟨0, Nat.pos_of_ne_zero hn⟩ = ((1 : G) : G ⧸ H.val) := by
   rw [← baseQuotientEquivFin_one hn H, Equiv.symm_apply_apply]
 
 private def permStabilizer {Ω : Type*} (φ : G →* Equiv.Perm Ω) (x₀ : Ω) : Subgroup G where
@@ -388,30 +395,30 @@ private def permStabilizer {Ω : Type*} (φ : G →* Equiv.Perm Ω) (x₀ : Ω) 
     change φ a⁻¹ x₀ = x₀; simpa [map_inv, Equiv.Perm.inv_def] using congrArg (φ a).symm (Eq.symm ha)
 
 private noncomputable def orbitEquiv (hn : n ≠ 0) (φ : ↥(transitivePermHoms G n)) :
-    G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩ ≃ Fin n :=
+    G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩ ≃ Fin n :=
   Equiv.ofBijective
-    (Quotient.lift (fun g : G ↦ φ.1 g ⟨0, Nat.pos_of_ne_zero hn⟩) fun g₁ g₂ hrel ↦ by
-      have hmem : φ.1 (g₁⁻¹ * g₂) ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ :=
+    (Quotient.lift (fun g : G ↦ φ.val g ⟨0, Nat.pos_of_ne_zero hn⟩) fun g₁ g₂ hrel ↦ by
+      have hmem : φ.val (g₁⁻¹ * g₂) ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ :=
         QuotientGroup.leftRel_apply.mp hrel
       rw [map_mul, map_inv, Equiv.Perm.mul_apply, Equiv.Perm.inv_def, Equiv.symm_apply_eq] at hmem
       exact hmem.symm)
     ⟨fun q₁ q₂ hEq ↦ by
       obtain ⟨g₁, rfl⟩ := QuotientGroup.mk_surjective q₁
       obtain ⟨g₂, rfl⟩ := QuotientGroup.mk_surjective q₂
-      change φ.1 g₁ _ = φ.1 g₂ _ at hEq; rw [QuotientGroup.eq]; change φ.1 (g₁⁻¹ * g₂) _ = _
+      change φ.val g₁ _ = φ.val g₂ _ at hEq; rw [QuotientGroup.eq]; change φ.val (g₁⁻¹ * g₂) _ = _
       rw [map_mul, map_inv, Equiv.Perm.mul_apply, ← hEq, Equiv.Perm.inv_def,
         Equiv.symm_apply_apply],
      fun y ↦ by
       obtain ⟨g, hg⟩ := ((MonoidHom.isTransitivePerm_iff_forall_exists_apply_eq
-        ⟨0, Nat.pos_of_ne_zero hn⟩).mp (mem_transitivePermHoms_iff.mp φ.2)) y
-      exact ⟨(g : G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩), hg⟩⟩
+        ⟨0, Nat.pos_of_ne_zero hn⟩).mp (mem_transitivePermHoms_iff.mp φ.property)) y
+      exact ⟨(g : G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩), hg⟩⟩
 
 private lemma orbitEquiv_mk (hn : n ≠ 0) (φ : ↥(transitivePermHoms G n)) (g : G) :
-    orbitEquiv hn φ (g : G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩) =
-      φ.1 g ⟨0, Nat.pos_of_ne_zero hn⟩ := rfl
+    orbitEquiv hn φ (g : G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩) =
+      φ.val g ⟨0, Nat.pos_of_ne_zero hn⟩ := rfl
 
 private def deyHallFst (hn : n ≠ 0) (φ : ↥(transitivePermHoms G n)) : ↥(subgroupsOfIndex G n) :=
-  ⟨permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩, by
+  ⟨permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩, by
     rw [mem_subgroupsOfIndex_iff, Subgroup.index, Nat.card_congr (orbitEquiv hn φ), Nat.card_fin]⟩
 
 private noncomputable def deyHallSnd (hn : n ≠ 0) (φ : ↥(transitivePermHoms G n)) :
@@ -420,28 +427,28 @@ private noncomputable def deyHallSnd (hn : n ≠ 0) (φ : ↥(transitivePermHoms
     change orbitEquiv hn φ
       ((baseQuotientEquivFin hn (deyHallFst hn φ)).symm ⟨0, Nat.pos_of_ne_zero hn⟩) = _
     rw [baseQuotientEquivFin_symm_zero hn (deyHallFst hn φ)]
-    change orbitEquiv hn φ ((1 : G) : G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩) = _
+    change orbitEquiv hn φ ((1 : G) : G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩) = _
     rw [orbitEquiv_mk, map_one, Equiv.Perm.one_apply]⟩
 
 private noncomputable def deyHallRawHom (hn : n ≠ 0) (p : PointedSliceProd G hn) :
     G →* Equiv.Perm (Fin n) :=
-  let γ : G ⧸ p.1.1 ≃ Fin n := (baseQuotientEquivFin hn p.1).trans p.2.1
+  let γ : G ⧸ p.1.val ≃ Fin n := (baseQuotientEquivFin hn p.1).trans p.2.val
   { toFun := fun g ↦ γ.symm.trans ((MulAction.toPerm g).trans γ)
     map_one' := by ext y; simp [MulAction.toPerm_apply]
     map_mul' := fun g₁ g₂ ↦ by ext y; simp [MulAction.toPerm_apply, mul_smul] }
 
 private lemma deyHallRawHom_apply (hn : n ≠ 0) (p : PointedSliceProd G hn) (g : G) (y : Fin n) :
     deyHallRawHom hn p g y =
-      p.2.1 (baseQuotientEquivFin hn p.1
-        (g • (baseQuotientEquivFin hn p.1).symm (p.2.1.symm y))) := rfl
+      p.2.val (baseQuotientEquivFin hn p.1
+        (g • (baseQuotientEquivFin hn p.1).symm (p.2.val.symm y))) := rfl
 
 private lemma deyHallRawHom_apply_zero (hn : n ≠ 0) (p : PointedSliceProd G hn) (g : G) :
     deyHallRawHom hn p g ⟨0, Nat.pos_of_ne_zero hn⟩ =
-      p.2.1 (baseQuotientEquivFin hn p.1 (g : G ⧸ p.1.1)) := by
-  have hsymm : p.2.1.symm ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
-    simpa using congrArg p.2.1.symm p.2.2.symm
-  have hsmul : g • ((1 : G) : G ⧸ p.1.1) = (g : G ⧸ p.1.1) := by
-    change ((g * 1 : G) : G ⧸ p.1.1) = (g : G ⧸ p.1.1); rw [mul_one]
+      p.2.val (baseQuotientEquivFin hn p.1 (g : G ⧸ p.1.val)) := by
+  have hsymm : p.2.val.symm ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
+    simpa using congrArg p.2.val.symm p.2.property.symm
+  have hsmul : g • ((1 : G) : G ⧸ p.1.val) = (g : G ⧸ p.1.val) := by
+    change ((g * 1 : G) : G ⧸ p.1.val) = (g : G ⧸ p.1.val); rw [mul_one]
   rw [deyHallRawHom_apply, hsymm, baseQuotientEquivFin_symm_zero, hsmul]
 
 private noncomputable def deyHallInvFun (hn : n ≠ 0) (p : PointedSliceProd G hn) :
@@ -450,7 +457,7 @@ private noncomputable def deyHallInvFun (hn : n ≠ 0) (p : PointedSliceProd G h
     rw [mem_transitivePermHoms_iff,
       MonoidHom.isTransitivePerm_iff_forall_exists_apply_eq ⟨0, Nat.pos_of_ne_zero hn⟩]
     intro y
-    obtain ⟨q, hq⟩ := (baseQuotientEquivFin hn p.1).surjective (p.2.1.symm y)
+    obtain ⟨q, hq⟩ := (baseQuotientEquivFin hn p.1).surjective (p.2.val.symm y)
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     exact ⟨g, by rw [deyHallRawHom_apply_zero, hq, Equiv.apply_symm_apply]⟩⟩
 
@@ -458,17 +465,18 @@ private lemma deyHallInvFun_injective (hn : n ≠ 0) :
     Function.Injective (deyHallInvFun (G := G) hn) := by
   rintro ⟨H₁, σ₁⟩ ⟨H₂, σ₂⟩ hEq
   have hRaw : deyHallRawHom hn (H₁, σ₁) = deyHallRawHom hn (H₂, σ₂) := congrArg Subtype.val hEq
-  have hbase : ∀ g : G, σ₁.1 (baseQuotientEquivFin hn H₁ (g : G ⧸ H₁.1)) =
-      σ₂.1 (baseQuotientEquivFin hn H₂ (g : G ⧸ H₂.1)) := fun g ↦ by
+  have hbase : ∀ g : G, σ₁.val (baseQuotientEquivFin hn H₁ (g : G ⧸ H₁.val)) =
+      σ₂.val (baseQuotientEquivFin hn H₂ (g : G ⧸ H₂.val)) := fun g ↦ by
     rw [← deyHallRawHom_apply_zero hn (H₁, σ₁) g, ← deyHallRawHom_apply_zero hn (H₂, σ₂) g, hRaw]
   have hmem : ∀ (H : ↥(subgroupsOfIndex G n)) (σ : Equiv.Perm (Fin n)),
       σ ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ → ∀ g : G,
-      g ∈ H.1 ↔ σ (baseQuotientEquivFin hn H (g : G ⧸ H.1)) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
+      g ∈ H.val ↔ σ (baseQuotientEquivFin hn H (g : G ⧸ H.val)) = ⟨0, Nat.pos_of_ne_zero hn⟩ := by
     intro H σ hσ g
     rw [← hσ, σ.injective.eq_iff, ← baseQuotientEquivFin_one hn H,
       (baseQuotientEquivFin hn H).injective.eq_iff, QuotientGroup.eq]
     simp
-  have hH : H₁ = H₂ := by ext g; rw [hmem H₁ σ₁.1 σ₁.2 g, hmem H₂ σ₂.1 σ₂.2 g, hbase g]
+  have hH : H₁ = H₂ := by
+      ext g; rw [hmem H₁ σ₁.val σ₁.property g, hmem H₂ σ₂.val σ₂.property g, hbase g]
   subst hH; refine Prod.ext rfl (Subtype.ext (Equiv.ext fun y ↦ ?_))
   obtain ⟨q, rfl⟩ := (baseQuotientEquivFin hn H₁).surjective y
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q; exact hbase g
@@ -478,15 +486,15 @@ private lemma deyHall_left_inv (hn : n ≠ 0) (φ : ↥(transitivePermHoms G n))
   refine Subtype.ext (MonoidHom.ext fun g ↦ Equiv.ext fun y ↦ ?_)
   obtain ⟨q, rfl⟩ := (orbitEquiv hn φ).surjective y
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-  let eB : G ⧸ (deyHallFst hn φ).1 ≃ Fin n := baseQuotientEquivFin hn (deyHallFst hn φ)
-  let eO : G ⧸ (deyHallFst hn φ).1 ≃ Fin n := orbitEquiv hn φ
-  let qx : G ⧸ (deyHallFst hn φ).1 := (x : G ⧸ (deyHallFst hn φ).1)
-  change eO (eB.symm (eB (g • eB.symm (eB (eO.symm (eO qx)))))) = φ.1 g (eO qx)
+  let eB : G ⧸ (deyHallFst hn φ).val ≃ Fin n := baseQuotientEquivFin hn (deyHallFst hn φ)
+  let eO : G ⧸ (deyHallFst hn φ).val ≃ Fin n := orbitEquiv hn φ
+  let qx : G ⧸ (deyHallFst hn φ).val := (x : G ⧸ (deyHallFst hn φ).val)
+  change eO (eB.symm (eB (g • eB.symm (eB (eO.symm (eO qx)))))) = φ.val g (eO qx)
   rw [eO.symm_apply_apply, eB.symm_apply_apply, eB.symm_apply_apply]
-  have hsmul : g • qx = ((g * x : G) : G ⧸ (deyHallFst hn φ).1) := rfl
+  have hsmul : g • qx = ((g * x : G) : G ⧸ (deyHallFst hn φ).val) := rfl
   rw [hsmul]
-  change orbitEquiv hn φ ((g * x : G) : G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩) =
-    φ.1 g (orbitEquiv hn φ (x : G ⧸ permStabilizer φ.1 ⟨0, Nat.pos_of_ne_zero hn⟩))
+  change orbitEquiv hn φ ((g * x : G) : G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩) =
+    φ.val g (orbitEquiv hn φ (x : G ⧸ permStabilizer φ.val ⟨0, Nat.pos_of_ne_zero hn⟩))
   rw [orbitEquiv_mk, orbitEquiv_mk, map_mul, Equiv.Perm.mul_apply]
 end Helpers
 
@@ -506,21 +514,21 @@ noncomputable def deyHallEquiv (G : Type*) [Group G] {n : ℕ} (hn : n ≠ 0) :
 stabilizer of `0 : Fin n`. -/
 @[simp, grind =] theorem coe_fst_deyHallEquiv (G : Type*) [Group G] {n : ℕ} (hn : n ≠ 0)
     (φ : ↥(transitivePermHoms G n)) :
-    ((deyHallEquiv G hn φ).1.1 : Set G) =
-      {g : G | φ.1 g ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩} := by rfl
+    ((deyHallEquiv G hn φ).1.val : Set G) =
+      {g : G | φ.val g ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩} := by rfl
 
 /-- Membership characterization for the subgroup component of `Group.deyHallEquiv G hn φ`. -/
 @[simp, grind =] theorem mem_fst_deyHallEquiv_iff {G : Type*} [Group G] {n : ℕ} (hn : n ≠ 0)
     (φ : ↥(transitivePermHoms G n)) (g : G) :
-    g ∈ (deyHallEquiv G hn φ).1.1 ↔
-      φ.1 g ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ := by rfl
+    g ∈ (deyHallEquiv G hn φ).1.val ↔
+      φ.val g ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩ := by rfl
 
 /-- Under `(deyHallEquiv G hn).symm`, the stabilizer of `0` in `G` recovers the subgroup `p.1.1`. -/
 theorem deyHallEquiv_symm_apply_zero_eq_zero_iff (G : Type*) [Group G] {n : ℕ} (hn : n ≠ 0)
     (p : ↥(subgroupsOfIndex G n) ×
       {σ : Equiv.Perm (Fin n) // σ ⟨0, Nat.pos_of_ne_zero hn⟩ = ⟨0, Nat.pos_of_ne_zero hn⟩})
-    (g : G) : ((deyHallEquiv G hn).symm p).1 g ⟨0, Nat.pos_of_ne_zero hn⟩ =
-      ⟨0, Nat.pos_of_ne_zero hn⟩ ↔ g ∈ p.1.1 := by
+    (g : G) : ((deyHallEquiv G hn).symm p).val g ⟨0, Nat.pos_of_ne_zero hn⟩ =
+      ⟨0, Nat.pos_of_ne_zero hn⟩ ↔ g ∈ p.1.val := by
   have hp := (deyHallEquiv G hn).apply_symm_apply p
   have hmem := mem_fst_deyHallEquiv_iff hn ((deyHallEquiv G hn).symm p) g
   rw [hp] at hmem; exact hmem.symm
@@ -542,7 +550,7 @@ section WohlfahrtFormula
 private lemma finite_permHom (G : Type*) [Group G] [Group.FG G] (n : ℕ) :
     Finite (G →* Equiv.Perm (Fin n)) := by
   obtain ⟨S, _, hSgen⟩ := Group.rank_spec G
-  have hres : Function.Injective (fun (φ : G →* Equiv.Perm (Fin n)) (s : ↥S) ↦ φ s.1) :=
+  have hres : Function.Injective (fun (φ : G →* Equiv.Perm (Fin n)) (s : ↥S) ↦ φ s.val) :=
     fun φ₁ φ₂ h ↦ by
       have htop : (⊤ : Subgroup G) ≤ MonoidHom.eqLocus φ₁ φ₂ := by
         rw [← hSgen, Subgroup.closure_le]; exact fun s hs ↦ congrFun h ⟨s, hs⟩
@@ -570,16 +578,16 @@ private lemma apply_mem_baseOrbit_iff {n : ℕ} (hn : n ≠ 0) (φ : G →* Equi
 
 private def restrictPermIn {n k : ℕ} {Ω : Finset (Fin n)} (ι₁ : Fin k ≃ {y : Fin n // y ∈ Ω})
     (σ : Equiv.Perm (Fin n)) (hσ : ∀ y : Fin n, σ y ∈ Ω ↔ y ∈ Ω) : Equiv.Perm (Fin k) where
-  toFun i := ι₁.symm ⟨σ (ι₁ i).1, (hσ _).mpr (ι₁ i).2⟩
-  invFun i := ι₁.symm ⟨σ.symm (ι₁ i).1, by
-    have h := (hσ (σ.symm (ι₁ i).1)).mp; rw [σ.apply_symm_apply] at h; exact h (ι₁ i).2⟩
+  toFun i := ι₁.symm ⟨σ (ι₁ i).val, (hσ _).mpr (ι₁ i).property⟩
+  invFun i := ι₁.symm ⟨σ.symm (ι₁ i).val, by
+    have h := (hσ (σ.symm (ι₁ i).val)).mp; rw [σ.apply_symm_apply] at h; exact h (ι₁ i).property⟩
   left_inv i := by simp
   right_inv i := by simp
 
 private def restrictPermOut {n m : ℕ} {Ω : Finset (Fin n)} (ι₂ : Fin m ≃ {y : Fin n // y ∉ Ω})
     (σ : Equiv.Perm (Fin n)) (hσ : ∀ y : Fin n, σ y ∈ Ω ↔ y ∈ Ω) : Equiv.Perm (Fin m) where
-  toFun j := ι₂.symm ⟨σ (ι₂ j).1, mt (hσ _).mp (ι₂ j).2⟩
-  invFun j := ι₂.symm ⟨σ.symm (ι₂ j).1, fun hmem ↦ (ι₂ j).2 (by
+  toFun j := ι₂.symm ⟨σ (ι₂ j).val, mt (hσ _).mp (ι₂ j).property⟩
+  invFun j := ι₂.symm ⟨σ.symm (ι₂ j).val, fun hmem ↦ (ι₂ j).property (by
     have h := (hσ _).mpr hmem; rwa [σ.apply_symm_apply] at h)⟩
   left_inv j := by simp
   right_inv j := by simp
@@ -588,7 +596,7 @@ private def patchHom {n k m : ℕ} {Ω : Finset (Fin n)} (ι₁ : Fin k ≃ {y :
     (ι₂ : Fin m ≃ {y : Fin n // y ∉ Ω})
     (p : ↥(transitivePermHoms G k) × (G →* Equiv.Perm (Fin m))) : G →* Equiv.Perm (Fin n) :=
   let s : Fin k ⊕ Fin m ≃ Fin n := (ι₁.sumCongr ι₂).trans (Equiv.sumCompl (· ∈ Ω))
-  { toFun := fun g ↦ s.symm.trans (((p.1.1 g).sumCongr (p.2 g)).trans s)
+  { toFun := fun g ↦ s.symm.trans (((p.1.val g).sumCongr (p.2 g)).trans s)
     map_one' := by ext y; simp
     map_mul' := fun g₁ g₂ ↦ by
       ext y; obtain ⟨z, rfl⟩ := s.surjective y; cases z <;> simp [Equiv.Perm.mul_apply] }
@@ -596,65 +604,67 @@ private def patchHom {n k m : ℕ} {Ω : Finset (Fin n)} (ι₁ : Fin k ≃ {y :
 private lemma patchHom_apply_in {n k m : ℕ} {Ω : Finset (Fin n)}
     (ι₁ : Fin k ≃ {y : Fin n // y ∈ Ω}) (ι₂ : Fin m ≃ {y : Fin n // y ∉ Ω})
     (p : ↥(transitivePermHoms G k) × (G →* Equiv.Perm (Fin m))) (g : G) (i : Fin k) :
-    patchHom ι₁ ι₂ p g (ι₁ i).1 = (ι₁ (p.1.1 g i)).1 := by
+    patchHom ι₁ ι₂ p g (ι₁ i).val = (ι₁ (p.1.val g i)).val := by
   let s : Fin k ⊕ Fin m ≃ Fin n := (ι₁.sumCongr ι₂).trans (Equiv.sumCompl (· ∈ Ω))
-  have hs : s (Sum.inl i) = (ι₁ i).1 := rfl; rw [← hs]
-  change s (((p.1.1 g).sumCongr (p.2 g)) (s.symm (s (Sum.inl i)))) = (ι₁ (p.1.1 g i)).1
+  have hs : s (Sum.inl i) = (ι₁ i).val := rfl; rw [← hs]
+  change s (((p.1.val g).sumCongr (p.2 g)) (s.symm (s (Sum.inl i)))) = (ι₁ (p.1.val g i)).val
   rw [Equiv.symm_apply_apply]; rfl
 
 private lemma patchHom_apply_out {n k m : ℕ} {Ω : Finset (Fin n)}
     (ι₁ : Fin k ≃ {y : Fin n // y ∈ Ω}) (ι₂ : Fin m ≃ {y : Fin n // y ∉ Ω})
     (p : ↥(transitivePermHoms G k) × (G →* Equiv.Perm (Fin m))) (g : G) (j : Fin m) :
-    patchHom ι₁ ι₂ p g (ι₂ j).1 = (ι₂ (p.2 g j)).1 := by
+    patchHom ι₁ ι₂ p g (ι₂ j).val = (ι₂ (p.2 g j)).val := by
   let s : Fin k ⊕ Fin m ≃ Fin n := (ι₁.sumCongr ι₂).trans (Equiv.sumCompl (· ∈ Ω))
-  have hs : s (Sum.inr j) = (ι₂ j).1 := rfl; rw [← hs]
-  change s (((p.1.1 g).sumCongr (p.2 g)) (s.symm (s (Sum.inr j)))) = (ι₂ (p.2 g j)).1
+  have hs : s (Sum.inr j) = (ι₂ j).val := rfl; rw [← hs]
+  change s (((p.1.val g).sumCongr (p.2 g)) (s.symm (s (Sum.inr j)))) = (ι₂ (p.2 g j)).val
   rw [Equiv.symm_apply_apply]; rfl
 
 private def orbitFiberEquivOfEquivs {n k m : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) {Ω : Finset (Fin n)}
     (ι₁ : Fin k ≃ {y : Fin n // y ∈ Ω}) (ι₂ : Fin m ≃ {y : Fin n // y ∉ Ω})
-    (hi₀ : (ι₁ ⟨0, Nat.pos_of_ne_zero hk⟩).1 = ⟨0, Nat.pos_of_ne_zero hn⟩) :
+    (hi₀ : (ι₁ ⟨0, Nat.pos_of_ne_zero hk⟩).val = ⟨0, Nat.pos_of_ne_zero hn⟩) :
     {φ : G →* Equiv.Perm (Fin n) // baseOrbit hn φ = Ω} ≃
       ↥(transitivePermHoms G k) × (G →* Equiv.Perm (Fin m)) where
   toFun φ :=
-    have hstab : ∀ (g : G) (y : Fin n), φ.1 g y ∈ Ω ↔ y ∈ Ω := fun g y ↦ by
-      have h := apply_mem_baseOrbit_iff hn φ.1 g y; rwa [φ.2] at h
-    ⟨⟨{ toFun := fun g ↦ restrictPermIn ι₁ (φ.1 g) (hstab g)
+    have hstab : ∀ (g : G) (y : Fin n), φ.val g y ∈ Ω ↔ y ∈ Ω := fun g y ↦ by
+      have h := apply_mem_baseOrbit_iff hn φ.val g y; rwa [φ.property] at h
+    ⟨⟨{ toFun := fun g ↦ restrictPermIn ι₁ (φ.val g) (hstab g)
         map_one' := by ext i; simp [restrictPermIn]
         map_mul' := fun g₁ g₂ ↦ by ext i; simp [restrictPermIn, Equiv.Perm.mul_apply] }, by
       rw [mem_transitivePermHoms_iff,
         MonoidHom.isTransitivePerm_iff_forall_exists_apply_eq ⟨0, Nat.pos_of_ne_zero hk⟩]
       intro i
-      have hy : (ι₁ i).1 ∈ baseOrbit hn φ.1 := φ.2.symm ▸ (ι₁ i).2
-      obtain ⟨g, hg⟩ := (mem_baseOrbit_iff hn φ.1 _).mp hy
+      have hy : (ι₁ i).val ∈ baseOrbit hn φ.val := φ.property.symm ▸ (ι₁ i).property
+      obtain ⟨g, hg⟩ := (mem_baseOrbit_iff hn φ.val _).mp hy
       refine ⟨g, ?_⟩
-      change ι₁.symm ⟨φ.1 g (ι₁ ⟨0, Nat.pos_of_ne_zero hk⟩).1, _⟩ = i; simp [hi₀, hg]⟩,
-     { toFun := fun g ↦ restrictPermOut ι₂ (φ.1 g) (hstab g)
+      change ι₁.symm ⟨φ.val g (ι₁ ⟨0, Nat.pos_of_ne_zero hk⟩).val, _⟩ = i; simp [hi₀, hg]⟩,
+     { toFun := fun g ↦ restrictPermOut ι₂ (φ.val g) (hstab g)
        map_one' := by ext j; simp [restrictPermOut]
        map_mul' := fun g₁ g₂ ↦ by ext j; simp [restrictPermOut, Equiv.Perm.mul_apply] }⟩
   invFun p :=
     ⟨patchHom ι₁ ι₂ p, by
       ext y; rw [mem_baseOrbit_iff]; constructor
-      · rintro ⟨g, rfl⟩; rw [← hi₀, patchHom_apply_in]; exact (ι₁ _).2
+      · rintro ⟨g, rfl⟩; rw [← hi₀, patchHom_apply_in]; exact (ι₁ _).property
       · intro hy
         obtain ⟨g, hg⟩ := ((MonoidHom.isTransitivePerm_iff_forall_exists_apply_eq
-          ⟨0, Nat.pos_of_ne_zero hk⟩).mp (mem_transitivePermHoms_iff.mp p.1.2)) (ι₁.symm ⟨y, hy⟩)
+          ⟨0, Nat.pos_of_ne_zero hk⟩).mp (mem_transitivePermHoms_iff.mp p.1.property))
+              (ι₁.symm ⟨y, hy⟩)
         exact ⟨g, by rw [← hi₀, patchHom_apply_in, hg, Equiv.apply_symm_apply]⟩⟩
   left_inv φ := by
     refine Subtype.ext (MonoidHom.ext fun g ↦ Equiv.ext fun y ↦ ?_)
     by_cases hy : y ∈ Ω
     · obtain ⟨i, hi⟩ := ι₁.surjective ⟨y, hy⟩
-      have hy' : y = (ι₁ i).1 := (congrArg Subtype.val hi).symm
-      rw [hy', patchHom_apply_in]; change (ι₁ (ι₁.symm ⟨φ.1 g (ι₁ i).1, _⟩)).1 = _; simp
+      have hy' : y = (ι₁ i).val := (congrArg Subtype.val hi).symm
+      rw [hy', patchHom_apply_in]; change (ι₁ (ι₁.symm ⟨φ.val g (ι₁ i).val, _⟩)).val = _; simp
     · obtain ⟨j, hj⟩ := ι₂.surjective ⟨y, hy⟩
-      have hy' : y = (ι₂ j).1 := (congrArg Subtype.val hj).symm
-      rw [hy', patchHom_apply_out]; change (ι₂ (ι₂.symm ⟨φ.1 g (ι₂ j).1, _⟩)).1 = _; simp
+      have hy' : y = (ι₂ j).val := (congrArg Subtype.val hj).symm
+      rw [hy', patchHom_apply_out]; change (ι₂ (ι₂.symm ⟨φ.val g (ι₂ j).val, _⟩)).val = _; simp
   right_inv := by
     rintro ⟨φ₁, φ₂⟩
     refine Prod.ext (Subtype.ext (MonoidHom.ext fun g ↦ Equiv.ext fun i ↦ ?_))
       (MonoidHom.ext fun g ↦ Equiv.ext fun j ↦ ?_)
-    · change ι₁.symm ⟨patchHom ι₁ ι₂ (φ₁, φ₂) g (ι₁ i).1, _⟩ = φ₁.1 g i; simp [patchHom_apply_in]
-    · change ι₂.symm ⟨patchHom ι₁ ι₂ (φ₁, φ₂) g (ι₂ j).1, _⟩ = φ₂ g j; simp [patchHom_apply_out]
+    · change ι₁.symm ⟨patchHom ι₁ ι₂ (φ₁, φ₂) g (ι₁ i).val, _⟩ =
+        φ₁.val g i; simp [patchHom_apply_in]
+    · change ι₂.symm ⟨patchHom ι₁ ι₂ (φ₁, φ₂) g (ι₂ j).val, _⟩ = φ₂ g j; simp [patchHom_apply_out]
 
 private lemma natCard_orbitFiber_eq {n k : ℕ} (hn : n ≠ 0) {Ω : Finset (Fin n)}
     (hx₀ : ⟨0, Nat.pos_of_ne_zero hn⟩ ∈ Ω) (hk : Ω.card = k) :
@@ -665,7 +675,7 @@ private lemma natCard_orbitFiber_eq {n k : ℕ} (hn : n ≠ 0) {Ω : Finset (Fin
   let e₀ : {y : Fin n // y ∈ Ω} ≃ Fin k := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hk])
   let ι₁ : Fin k ≃ {y : Fin n // y ∈ Ω} :=
     (Equiv.swap (e₀ z₀) ⟨0, Nat.pos_of_ne_zero hk0⟩).trans e₀.symm
-  have hi₀ : (ι₁ ⟨0, Nat.pos_of_ne_zero hk0⟩).1 = ⟨0, Nat.pos_of_ne_zero hn⟩ := by simp [ι₁, z₀]
+  have hi₀ : (ι₁ ⟨0, Nat.pos_of_ne_zero hk0⟩).val = ⟨0, Nat.pos_of_ne_zero hn⟩ := by simp [ι₁, z₀]
   let ι₂ : Fin (n - k) ≃ {y : Fin n // y ∉ Ω} :=
     (Fintype.equivFinOfCardEq (by
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hk])).symm
@@ -884,31 +894,32 @@ theorem factorial_pow_pred_le_subgroupGrowth_freeGroup {r n : ℕ} (hr : 1 ≤ r
   let liftPair : ↥(transitivePermHoms (Multiplicative ℤ) n) ×
       ({i : Fin r // i ≠ i₀} → Equiv.Perm (Fin n)) → (FreeGroup (Fin r) →* Equiv.Perm (Fin n)) :=
     fun p ↦ FreeGroup.lift fun i ↦
-      if hi : i = i₀ then p.1.1 (Multiplicative.ofAdd 1) else p.2 ⟨i, hi⟩
-  have hcomp : ∀ p, (liftPair p).comp ι = p.1.1 := fun p ↦
+      if hi : i = i₀ then p.1.val (Multiplicative.ofAdd 1) else p.2 ⟨i, hi⟩
+  have hcomp : ∀ p, (liftPair p).comp ι = p.1.val := fun p ↦
     multiplicative_int_hom_ext (by simp [liftPair, hι1])
   let Φ : ↥(transitivePermHoms (Multiplicative ℤ) n) ×
       ({i : Fin r // i ≠ i₀} → Equiv.Perm (Fin n)) →
       ↥(transitivePermHoms (FreeGroup (Fin r)) n) :=
     fun p ↦ ⟨liftPair p, by
       rw [mem_transitivePermHoms_iff]
-      refine MonoidHom.isTransitivePerm_iff.mpr ⟨(mem_transitivePermHoms_iff.mp p.1.2).nonempty,
+      refine MonoidHom.isTransitivePerm_iff.mpr ⟨(mem_transitivePermHoms_iff.mp
+          p.1.property).nonempty,
         fun x y ↦ ?_⟩
-      obtain ⟨z, hz⟩ := (mem_transitivePermHoms_iff.mp p.1.2).exists_apply_eq x y
+      obtain ⟨z, hz⟩ := (mem_transitivePermHoms_iff.mp p.1.property).exists_apply_eq x y
       exact ⟨ι z, by simpa [← hcomp p] using hz⟩⟩
   have hΦ : Function.Injective Φ := by
     rintro ⟨ψ₁, f₁⟩ ⟨ψ₂, f₂⟩ hEq
     have hL : liftPair (ψ₁, f₁) = liftPair (ψ₂, f₂) := congrArg Subtype.val hEq
     have hψ : ψ₁ = ψ₂ := Subtype.ext (by rw [← hcomp (ψ₁, f₁), ← hcomp (ψ₂, f₂), hL])
     have hf : f₁ = f₂ := funext fun j ↦ by
-      simpa [liftPair, j.2] using DFunLike.congr_fun hL (FreeGroup.of j.1)
+      simpa [liftPair, j.property] using DFunLike.congr_fun hL (FreeGroup.of j.val)
     exact Prod.ext hψ hf
   have : Finite (FreeGroup (Fin r) →* Equiv.Perm (Fin n)) := finite_permHom (FreeGroup (Fin r)) n
   have hcard_compl : Nat.card ({i : Fin r // i ≠ i₀} → Equiv.Perm (Fin n)) =
       (n.factorial) ^ (r - 1) := by
     rw [Nat.card_fun, Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin,
       Nat.card_eq_fintype_card]
-    have : Unique {i : Fin r // i = i₀} := ⟨⟨⟨i₀, rfl⟩⟩, fun y ↦ Subtype.ext y.2⟩
+    have : Unique {i : Fin r // i = i₀} := ⟨⟨⟨i₀, rfl⟩⟩, fun y ↦ Subtype.ext y.property⟩
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
   have hcard_Z : Nat.card ↥(transitivePermHoms (Multiplicative ℤ) n) = (n - 1).factorial := by
     rw [← transitivePermHomCount_of_ne_zero hn,

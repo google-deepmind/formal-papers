@@ -50,6 +50,11 @@ and the classical Pell equation `x² - d y² = 1`.
   `Pell.IsFundamental.pell_two_x_lt_hua`:
   concrete benchmark instantiations at fundamental `Δ = 5`, non-fundamental `Δ = 20`, and
   classical Pell `d = 2`.
+
+## References
+
+* Bogdan Dumitru, Mihai Prunescu, *Straight-line programs for the solutions of Pell's equation*,
+  arXiv:2609.28649 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,7 +159,7 @@ private lemma sum_Icc_reflect_of_even {D : ℕ} (hD : 2 ≤ D)
   have : NeZero D := ⟨by omega⟩
   have hzero : ∑ j ∈ Finset.Icc 1 (D - 1), χ j = 0 := by
     rw [sum_Icc_eq_sum_range_succ hD, Nat.sub_add_cancel (by omega)]
-    exact χ.sum_range_level_eq_zero hχ
+    exact χ.sum_range_eq_zero_of_ne_one hχ
   have hsplit :
       (∑ j ∈ Finset.Icc 1 k, χ j) + ∑ j ∈ Finset.Icc (k + 1) (D - 1), χ j = 0 := by
     rw [← Finset.sum_union, ← hzero]

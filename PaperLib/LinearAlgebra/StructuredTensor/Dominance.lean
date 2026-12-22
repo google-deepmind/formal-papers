@@ -41,6 +41,11 @@ Reusable positivity, spectral, and structural theory for cubic tensors
 * Concrete `Fin 2` witnesses: `CubicTensor.p0NonPsdNonPWitness`,
   `CubicTensor.zDiagDomNonSymmWitness`, and positive, negative, and separation `exists_*`
   theorems.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *Some remarks on P, P_0, B and B_0 tensors*, arXiv:1405.1288 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Comparison
 
 import Mathlib.NumberTheory.FLT.MasonStothers
 import TauCeti.FieldTheory.FunctionField.Differential.Independence
+import TauCeti.RingTheory.Kaehler.PBasis
 
 /-!
 # Global Height, Divisorial Radicals, and the Mason–Stothers–Silverman Inequality
@@ -283,7 +284,7 @@ theorem logWeilDifferential_mem (hF : IsFunctionField k F) (hex : IsIntegrallyCl
     logWeilDifferential hF hex hsep u ∈ weilDifferentialSpace k F := by
   let _ := weilDifferentialSpaceModule hF; let _ := hsep.choose_spec.2
   exact (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hsep.choose_spec.1
-    ((u : F)⁻¹ • D k F (u : F))).2
+    ((u : F)⁻¹ • D k F (u : F))).property
 
 /-- The logarithmic Weil differential `ω_u` is nonzero whenever `d u ≠ 0` in `Ω[F⁄k]`. -/
 theorem logWeilDifferential_ne_zero (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
@@ -302,8 +303,9 @@ theorem logWeilDifferential_eq_of_separating (hF : IsFunctionField k F)
       repartitionDualMul hF ((u : F)⁻¹ * derivativeOfSeparating hx (u : F))
         (weilDifferentialOfSeparating hF hx) := by
   let _ := weilDifferentialSpaceModule hF; let _ := hsep.choose_spec.2
-  rw [logWeilDifferential,
-    kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq hF hex hsep.choose_spec.1 hx,
+  unfold logWeilDifferential
+  dsimp only
+  rw [kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq hF hex hsep.choose_spec.1 hx,
     LinearEquiv.map_smul, kaehlerDifferentialEquivWeilDifferentialOfSeparating_D,
     coe_weilDifferentialSpaceModule_smul, coe_weilDifferentialSpaceModule_smul,
     repartitionDualMul_repartitionDualMul]
@@ -327,7 +329,8 @@ private lemma exists_uniformizer_ord_logWeilDifferential (hF : IsFunctionField k
     hDu (by rw [← derivativeOfSeparating_smul_D hπtr (u : F), h0, zero_smul])
   refine ⟨π, hπ, hπtr, hπsep, hdu0, ?_⟩
   rw [weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul hF hex _ _
-      (weilDifferentialOfSeparating hF hπtr).2 (coe_weilDifferentialOfSeparating_ne_zero hF hπtr)
+      (weilDifferentialOfSeparating hF hπtr).property
+        (coe_weilDifferentialOfSeparating_ne_zero hF hπtr)
       (logWeilDifferential_eq_of_separating hF hex hsep hπtr u) P,
     weilDifferentialOrder_weilDifferentialOfSeparating_eq_zero hF hex hπtr hπ,
     add_zero, P.ord_mul (inv_ne_zero u.ne_zero) hdu0, P.ord_inv, neg_add_eq_sub]
@@ -419,11 +422,18 @@ theorem D_ne_zero_iff_notMem_range_algebraMap [CharZero k] (hF : IsFunctionField
 
 /-- Over a perfect field `k` of prime characteristic `p`, `d x ≠ 0` in `Ω[F⁄k]` iff `x` is not a
 `p`-th power in `F`. -/
-theorem D_ne_zero_iff_not_exists_pow_eq [PerfectField k] (hF : IsFunctionField k F)
+theorem D_ne_zero_iff_not_exists_pow_eq [PerfectField k] (_hF : IsFunctionField k F)
     (p : ℕ) [Fact p.Prime] [CharP k p] (x : F) : D k F x ≠ 0 ↔ ¬ ∃ y : F, y ^ p = x := by
   have : CharP F p := charP_of_injective_algebraMap (algebraMap k F).injective p
   have : ExpChar F p := .prime Fact.out
-  rw [ne_eq, hF.D_eq_zero_iff_mem_fieldRange_frobenius p x]
+  have : ExpChar k p := .prime Fact.out
+  have : PerfectRing k p := PerfectField.toPerfectRing p
+  have hR : ∀ r : k, algebraMap k F r ∈ (frobenius F p).fieldRange := fun r ↦ by
+    refine ⟨algebraMap k F ((frobeniusEquiv k p).symm r), ?_⟩
+    rw [frobenius_def, ← map_pow]
+    congr 1
+    exact (frobeniusEquiv k p).apply_symm_apply r
+  rw [ne_eq, TauCeti.D_eq_zero_iff_mem_fieldRange_frobenius hR x]
   simp only [RingHom.mem_fieldRange, frobenius_def]
 
 namespace Divisor

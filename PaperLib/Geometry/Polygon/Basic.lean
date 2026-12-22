@@ -52,6 +52,11 @@ ordered modules, pseudometric spaces, real normed affine torsors, and Euclidean 
 * `Polygon.IsEquilateral`, `Polygon.IsCospherical`, `Polygon.planarRhombus`,
   `Polygon.planarRectangleOneTwo`: equilateral and cospherical polygon predicates, triangle
   characterizations, and nontrivial planar separation witnesses.
+
+## References
+
+* Alexander Skutin, *Cosmology of Plane Geometry*, arXiv:1908.05084 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

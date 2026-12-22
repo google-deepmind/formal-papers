@@ -61,6 +61,11 @@ Foundational Layer 3 development of $q$-analysis on top of `TauCeti.qPochhammer`
   `QCalculus.phi11`, `QCalculus.phi21`, `QCalculus.phi32`,
   `QCalculus.basicHypergeom_eq_sum_range_of_inv_pow`, `QCalculus.phi11_inv_pow_eq_sum_range`,
   `QCalculus.phi21_inv_pow_eq_sum_range`, `QCalculus.phi32_inv_pow_eq_sum_range`.
+
+## References
+
+* G. E. Heragy, Z. S. I. Mansour, K. M. Oraby, *Indefinite $q$-integrals from a method using
+  $q$-Ricatti equations*, arXiv:2203.01739 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

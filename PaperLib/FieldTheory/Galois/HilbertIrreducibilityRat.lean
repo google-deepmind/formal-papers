@@ -7,7 +7,12 @@ import PaperLib.FieldTheory.Galois.SmoothBranchConvergence
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 
 /-!
 # Hilbert's Irreducibility Theorem over `ℚ`
@@ -293,11 +298,12 @@ private lemma exists_shift_int_model {G : ℚ[X][Y]} (hG_monic : G.Monic)
     have hmem : ∀ y : nonZeroDivisors ℚ[X],
         IsUnit (((algebraMap ℚ[X] (RatFunc ℚ)).comp σ.toRingHom) y) := fun y ↦
       IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).mpr
-        ((map_ne_zero_iff σ.toRingHom σ.injective).mpr (nonZeroDivisors.ne_zero y.2)))
+        ((map_ne_zero_iff σ.toRingHom σ.injective).mpr (nonZeroDivisors.ne_zero y.property)))
     have hmem' : ∀ y : nonZeroDivisors ℚ[X],
         IsUnit (((algebraMap ℚ[X] (RatFunc ℚ)).comp σ.symm.toRingHom) y) := fun y ↦
       IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).mpr
-        ((map_ne_zero_iff σ.symm.toRingHom σ.symm.injective).mpr (nonZeroDivisors.ne_zero y.2)))
+        ((map_ne_zero_iff σ.symm.toRingHom σ.symm.injective).mpr
+            (nonZeroDivisors.ne_zero y.property)))
     let fRF : RatFunc ℚ →+* RatFunc ℚ := IsLocalization.lift hmem
     let gRF : RatFunc ℚ →+* RatFunc ℚ := IsLocalization.lift hmem'
     have hfg : fRF.comp gRF = RingHom.id _ := by
@@ -805,8 +811,8 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
       have hHI_deg : H_I.natDegree = I.card := by
         rw [natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_sub_C _]
         simp
-      choose p hp using fun k : Fin I.card ↦ hall k.1 k.2
-      let P_Q : ℚ[X][Y] := X ^ I.card + ∑ k : Fin I.card, monomial k.1 (p k)
+      choose p hp using fun k : Fin I.card ↦ hall k.val k.isLt
+      let P_Q : ℚ[X][Y] := X ^ I.card + ∑ k : Fin I.card, monomial k.val (p k)
       have hPQ_map : P_Q.map ιQ = H_I := by
         apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro n
         rw [coeff_map]
@@ -818,18 +824,18 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
           · rw [coeff_monomial, Finsupp.single_eq_same]
             exact (hp ⟨n, hn⟩).symm
           · intro j _ hne
-            have hne' : j.1 ≠ n := fun h ↦ hne (Fin.ext h)
+            have hne' : j.val ≠ n := fun h ↦ hne (Fin.ext h)
             rw [coeff_monomial, Finsupp.single_eq_of_ne hne'.symm]
           · intro hnot; exact absurd (Finset.mem_univ _) hnot
         · rcases eq_or_lt_of_le (not_lt.mp hn) with rfl | hgt
           · simp only [↓reduceIte]
             rw [Finset.sum_eq_zero (fun j _ ↦ by
-                have hj := j.2
+                have hj := j.isLt
                 rw [coeff_monomial, Finsupp.single_eq_of_ne (by omega)]),
               add_zero, map_one, ← hHI_deg, hHI_monic.coeff_natDegree]
           · simp only [show n ≠ I.card by omega, ↓reduceIte]
             rw [Finset.sum_eq_zero (fun j _ ↦ by
-                have hj := j.2
+                have hj := j.isLt
                 rw [coeff_monomial, Finsupp.single_eq_of_ne (by omega)]),
               add_zero, map_zero, coeff_eq_zero_of_natDegree_lt (by omega)]
       have hPQ_monic : P_Q.Monic := by
@@ -900,22 +906,22 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
       · exact Finset.le_sup (f := fun k ↦ (G₂.coeff k).natDegree)
           (Finset.mem_range.mpr (by omega))
       · rw [coeff_eq_zero_of_natDegree_lt (by omega), natDegree_zero]; omega
-    choose k_arr hk_lt hk_nonrat using fun I : J ↦ hI_nonrat I.1 I.2
+    choose k_arr hk_lt hk_nonrat using fun I : J ↦ hI_nonrat I.val I.property
     have hgb_I : ∀ I : J, ∃ R_I : ℝ, R₀ ≤ R_I ∧
-        (∀ k, HasGeomBound ((∏ i ∈ I.1, (X - C (φ i))).coeff k) R_I) ∧
+        (∀ k, HasGeomBound ((∏ i ∈ I.val, (X - C (φ i))).coeff k) R_I) ∧
         (∀ u : ℂ, ‖u‖ * R_I < 1 → ∀ k,
-          evalPS ((∏ i ∈ I.1, (X - C (φ i))).coeff k) u =
-            (∏ i ∈ I.1, (X - C (evalPS (φ i) u))).coeff k) := fun I ↦
-      exists_geomBound_prod_X_sub_C I.1 φ hR₀_pos (fun i _ ↦ hφ_gb i)
+          evalPS ((∏ i ∈ I.val, (X - C (φ i))).coeff k) u =
+            (∏ i ∈ I.val, (X - C (evalPS (φ i) u))).coeff k) := fun I ↦
+      exists_geomBound_prod_X_sub_C I.val φ hR₀_pos (fun i _ ↦ hφ_gb i)
     choose R_I hR_I_ge hR_I_gb hR_I_ev using hgb_I
     obtain ⟨R_all, hR_all_ge, hR_all_gb, hR_all_ev⟩ :=
       exists_geomBound_prod_X_sub_C (Finset.univ : Finset (Fin D)) φ hR₀_pos (fun i _ ↦ hφ_gb i)
-    let M_arr : J → ℕ := fun I ↦ N * (I.1.card - k_arr I)
+    let M_arr : J → ℕ := fun I ↦ N * (I.val.card - k_arr I)
     let H : ℕ := (∑ I : J, (M_arr I + 1)) + 1
     have hA_I_ex : ∀ I : J, ∃ A_I : ℕ, ∀ A ≥ A_I, ∀ S : Finset ℕ,
         (∀ n ∈ S, A ≤ n ∧ n ≤ A + H) →
         (∀ n ∈ S, ∃ z : ℤ, (n : ℂ) ^ (M_arr I) *
-          evalPS ((∏ i ∈ I.1, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) = (z : ℂ)) →
+          evalPS ((∏ i ∈ I.val, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) = (z : ℂ)) →
         S.card ≤ M_arr I + 1 := fun I ↦
       exists_bound_card_int_values_of_not_rat_poly (hR_I_gb I (k_arr I)) (M_arr I)
         (hk_nonrat I) H
@@ -958,7 +964,7 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
     let bad : J → Finset ℕ := fun I ↦
       (Finset.Icc A (A + H)).filter fun n ↦
         ∃ z : ℤ, (n : ℂ) ^ (M_arr I) *
-          evalPS ((∏ i ∈ I.1, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) = (z : ℂ)
+          evalPS ((∏ i ∈ I.val, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) = (z : ℂ)
     have hbad_card : ∀ I : J, (bad I).card ≤ M_arr I + 1 := fun I ↦
       hA_I I A (hA_I_le I) (bad I)
         (fun n hn ↦ Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1)
@@ -1106,7 +1112,7 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
       exact hc.symm
     have hI_mem : I_fin ∈ J := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, by omega⟩
     let I : J := ⟨I_fin, hI_mem⟩
-    have hH₁C_eq : H₁.map (algebraMap ℚ ℂ) = ∏ i ∈ I.1, (X - C (evalPS (φ i) ((n : ℂ)⁻¹))) := by
+    have hH₁C_eq : H₁.map (algebraMap ℚ ℂ) = ∏ i ∈ I.val, (X - C (evalPS (φ i) ((n : ℂ)⁻¹))) := by
       rw [Polynomial.Splits.eq_prod_roots hH₁C_splits, hH₁C_monic.leadingCoeff, C_1, one_mul,
         hm_map, Multiset.map_map]
       rfl
@@ -1116,7 +1122,7 @@ theorem exists_irreducible_eval_rat (G : ℚ[X][Y]) (hG_monic : G.Monic)
       have h2 : R_max < (A_rad : ℝ) := hA_rad
       have h3 : (A_rad : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : A_rad < n)
       linarith
-    have hcoeff_eq : evalPS ((∏ i ∈ I.1, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) =
+    have hcoeff_eq : evalPS ((∏ i ∈ I.val, (X - C (φ i))).coeff (k_arr I)) ((n : ℂ)⁻¹) =
         algebraMap ℚ ℂ (H₁.coeff (k_arr I)) := by
       rw [hR_I_ev I ((n : ℂ)⁻¹) hu_I (k_arr I), ← hH₁C_eq, coeff_map]
     obtain ⟨z, hz⟩ := exists_int_pow_mul_coeff_of_dvd_eval_inv hG₂_monic hN hn1 hH₁_monic hH₁_dvd

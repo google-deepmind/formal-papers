@@ -21,6 +21,11 @@ homotopy invariance, symmetry, and contractibility criteria for `TopJoin`.
   `TopJoin.uliftHomeomorph`, `TopJoin.contractibleSpace_punit_right`,
   `TopJoin.contractibleSpace_punit_left`, `TopJoin.contractibleSpace_of_contractibleSpace_right`,
   `TopJoin.contractibleSpace_of_contractibleSpace_left`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,7 @@ private lemma isOpen_satOpenLeft {U : Set X} (hU : IsOpen U) :
       · intro hp
         exact Or.inr ⟨_, ⟨p, hp, rfl⟩, rfl⟩
     rw [hsub]
-    exact (isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const).inter
+    exact (isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const).inter
       (hU.preimage (continuous_fst.comp continuous_snd))
 
 private lemma isOpen_satOpenRight {V : Set Y} (hV : IsOpen V) :
@@ -165,7 +170,7 @@ private lemma isOpen_satOpenRight {V : Set Y} (hV : IsOpen V) :
         · intro hp
           exact Or.inr ⟨_, ⟨p, hp, rfl⟩, rfl⟩
       rw [hsub]
-      exact (isOpen_lt continuous_const (continuous_subtype_val.comp continuous_fst)).inter
+      exact (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
         (hV.preimage (continuous_snd.comp continuous_snd))
 
 private lemma isOpen_satOpenMid {W : Set (I × X × Y)} (hW : IsOpen W) :
@@ -200,8 +205,8 @@ private lemma isOpen_satOpenMid {W : Set (I × X × Y)} (hW : IsOpen W) :
           exact ⟨_, ⟨p, ⟨hp.1, hp.2.1, hp.2.2⟩, rfl⟩, rfl⟩
       rw [hsub]
       exact hW.inter
-        ((isOpen_lt continuous_const (continuous_subtype_val.comp continuous_fst)).inter
-          (isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const))
+        ((isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
+          (isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const))
 
 omit [TopologicalSpace X] [TopologicalSpace Y] in
 private lemma mem_satOpenLeft_iff {U : Set X} {a : Raw X Y} :
@@ -415,8 +420,8 @@ instance instT2Space [T2Space X] [T2Space Y] : T2Space (TopJoin X Y) := by
           | hseg t x y =>
             have ht0 : t ≠ 0 := by simpa using hz0
             have ht1 : t ≠ 1 := by simpa using hz1
-            exact ⟨t, x, y, lt_of_le_of_ne t.2.1 fun h ↦ ht0 (Subtype.ext h.symm),
-              lt_of_le_of_ne t.2.2 fun h ↦ ht1 (Subtype.ext h), rfl⟩
+            exact ⟨t, x, y, lt_of_le_of_ne t.property.1 fun h ↦ ht0 (Subtype.ext h.symm),
+              lt_of_le_of_ne t.property.2 fun h ↦ ht1 (Subtype.ext h), rfl⟩
         obtain ⟨t₁, x₁, y₁, ht₁0, ht₁1, rfl⟩ := h_open z₁ h0 h1
         obtain ⟨t₂, x₂, y₂, ht₂0, ht₂1, rfl⟩ := h_open z₂ (hht ▸ h0) (hht ▸ h1)
         have hp : (t₁, x₁, y₁) ≠ (t₂, x₂, y₂) := fun h ↦ by
@@ -456,10 +461,10 @@ instance instPathConnectedSpace [Nonempty X] [Nonempty Y] :
       have h1 : Joined (inl x₀) (inl x : TopJoin X Y) :=
         Joined.trans ⟨segPath x₀ y₀⟩ ⟨(segPath x y₀).symm⟩
       refine h1.trans ⟨{
-        toFun := fun s ↦ seg ⟨(s : ℝ) * (t : ℝ), mul_nonneg s.2.1 t.2.1,
-          (mul_le_of_le_one_left t.2.1 s.2.2).trans t.2.2⟩ x y
+        toFun := fun s ↦ seg ⟨(s : ℝ) * (t : ℝ), mul_nonneg s.property.1 t.property.1,
+          (mul_le_of_le_one_left t.property.1 s.property.2).trans t.property.2⟩ x y
         continuous_toFun := continuous_seg.comp
-          ((Continuous.subtype_mk (continuous_subtype_val.mul continuous_const) _).prodMk
+          ((Continuous.subtype_mk (continuous_subtypeVal.mul continuous_const) _).prodMk
             (continuous_const : Continuous fun _ : I ↦ (x, y)))
         source' := by simp
         target' := by simp }⟩
@@ -620,13 +625,13 @@ theorem isClosedEmbedding_inr : IsClosedEmbedding (@inr X Y) := by
 /-- Canonical interior segment map `(0, 1) × X × Y → TopJoin X Y` sending `(t, x, y)` to
 `seg ⟨t, ...⟩ x y`. -/
 def segMid : C(Ioo (0 : ℝ) 1 × X × Y, TopJoin X Y) where
-  toFun p := seg ⟨p.1.1, p.1.2.1.le, p.1.2.2.le⟩ p.2.1 p.2.2
+  toFun p := seg ⟨p.1.val, p.1.property.1.le, p.1.property.2.le⟩ p.2.1 p.2.2
   continuous_toFun := continuous_seg.comp
-    ((Continuous.subtype_mk (continuous_subtype_val.comp continuous_fst) _).prodMk continuous_snd)
+    ((Continuous.subtype_mk (continuous_subtypeVal.comp continuous_fst) _).prodMk continuous_snd)
 
 @[simp, grind =]
 theorem segMid_apply (p : Ioo (0 : ℝ) 1 × X × Y) :
-    segMid p = seg ⟨p.1.1, p.1.2.1.le, p.1.2.2.le⟩ p.2.1 p.2.2 := by rfl
+    segMid p = seg ⟨p.1.val, p.1.property.1.le, p.1.property.2.le⟩ p.2.1 p.2.2 := by rfl
 
 /-- The interior join map `segMid : (0, 1) × X × Y → TopJoin X Y` is an open embedding. -/
 theorem isOpenEmbedding_segMid : IsOpenEmbedding (segMid (X := X) (Y := Y)) := by
@@ -638,10 +643,10 @@ theorem isOpenEmbedding_segMid : IsOpenEmbedding (segMid (X := X) (Y := Y)) := b
     · obtain rfl : t₁ = t₂ := congrArg (fun t : I ↦ (t : ℝ)) ht
       rfl
   · intro U hU
-    let ιI : Ioo (0 : ℝ) 1 → I := fun t ↦ ⟨t.1, t.2.1.le, t.2.2.le⟩
+    let ιI : Ioo (0 : ℝ) 1 → I := fun t ↦ ⟨t.val, t.property.1.le, t.property.2.le⟩
     have hιI : IsOpenEmbedding ιI := by
       refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (continuous_subtype_val.subtype_mk _)
+        (continuous_subtypeVal.subtype_mk _)
         (fun a b h ↦ Subtype.ext (congrArg (fun t : I ↦ (t : ℝ)) h)) fun V hV ↦ ?_
       obtain ⟨W, hW, hWV⟩ := isOpen_induced_iff.1 hV
       have himg : ιI '' V = Subtype.val ⁻¹' (W ∩ Ioo (0 : ℝ) 1) := by
@@ -649,13 +654,13 @@ theorem isOpenEmbedding_segMid : IsOpenEmbedding (segMid (X := X) (Y := Y)) := b
         constructor
         · rintro ⟨s, hs, rfl⟩
           rw [← hWV] at hs
-          exact ⟨hs, s.2⟩
+          exact ⟨hs, s.property⟩
         · rintro ⟨htW, htIoo⟩
-          refine ⟨⟨t.1, htIoo⟩, ?_, Subtype.ext rfl⟩
+          refine ⟨⟨t.val, htIoo⟩, ?_, Subtype.ext rfl⟩
           rw [← hWV]
           exact htW
       rw [himg]
-      exact (hW.inter isOpen_Ioo).preimage continuous_subtype_val
+      exact (hW.inter isOpen_Ioo).preimage continuous_subtypeVal
     let ι : Ioo (0 : ℝ) 1 × X × Y → I × X × Y := fun p ↦ (ιI p.1, p.2)
     have hι : IsOpenEmbedding ι := hιI.prodMap IsOpenEmbedding.id
     have hW : IsOpen (ι '' U) := hι.isOpenMap U hU
@@ -663,7 +668,8 @@ theorem isOpenEmbedding_segMid : IsOpenEmbedding (segMid (X := X) (Y := Y)) := b
       ext z
       constructor
       · rintro ⟨p, hp, rfl⟩
-        exact ⟨.inr (.inr (ι p)), mem_satOpenMid_iff.2 ⟨⟨p, hp, rfl⟩, p.1.2.1, p.1.2.2⟩, rfl⟩
+        exact ⟨.inr (.inr (ι p)), mem_satOpenMid_iff.2 ⟨⟨p, hp, rfl⟩, p.1.property.1,
+            p.1.property.2⟩, rfl⟩
       · rintro ⟨a, ha, rfl⟩
         rcases a with x | y | ⟨t, x, y⟩
         · exact False.elim (mem_satOpenMid_iff.1 ha)
@@ -868,24 +874,24 @@ theorem isClosedEmbedding_map [CompactSpace X] [CompactSpace Y] [T2Space X'] [T2
 /-- Congruence homeomorphism `TopJoin X Y ≃ₜ TopJoin X' Y'` induced by `e₁ : X ≃ₜ X'` and
 `e₂ : Y ≃ₜ Y'`. -/
 def congrHomeomorph (e₁ : X ≃ₜ X') (e₂ : Y ≃ₜ Y') : TopJoin X Y ≃ₜ TopJoin X' Y' where
-  toFun := map (e₁ : C(X, X')) (e₂ : C(Y, Y'))
-  invFun := map (e₁.symm : C(X', X)) (e₂.symm : C(Y', Y))
+  toFun := map e₁.toContinuousMap e₂.toContinuousMap
+  invFun := map e₁.symm.toContinuousMap e₂.symm.toContinuousMap
   left_inv z := by
-    change ((map (e₁.symm : C(X', X)) (e₂.symm : C(Y', Y))).comp
-      (map (e₁ : C(X, X')) (e₂ : C(Y, Y')))) z = z
+    change ((map e₁.symm.toContinuousMap e₂.symm.toContinuousMap).comp
+      (map e₁.toContinuousMap e₂.toContinuousMap)) z = z
     rw [← map_comp]
-    have h₁ : (e₁.symm : C(X', X)).comp (e₁ : C(X, X')) = ContinuousMap.id X := by ext; simp
-    have h₂ : (e₂.symm : C(Y', Y)).comp (e₂ : C(Y, Y')) = ContinuousMap.id Y := by ext; simp
+    have h₁ : e₁.symm.toContinuousMap.comp e₁.toContinuousMap = ContinuousMap.id X := by ext; simp
+    have h₂ : e₂.symm.toContinuousMap.comp e₂.toContinuousMap = ContinuousMap.id Y := by ext; simp
     rw [h₁, h₂, map_id, ContinuousMap.id_apply]
   right_inv z := by
-    change ((map (e₁ : C(X, X')) (e₂ : C(Y, Y'))).comp
-      (map (e₁.symm : C(X', X)) (e₂.symm : C(Y', Y)))) z = z
+    change ((map e₁.toContinuousMap e₂.toContinuousMap).comp
+      (map e₁.symm.toContinuousMap e₂.symm.toContinuousMap)) z = z
     rw [← map_comp]
-    have h₁ : (e₁ : C(X, X')).comp (e₁.symm : C(X', X)) = ContinuousMap.id X' := by ext; simp
-    have h₂ : (e₂ : C(Y, Y')).comp (e₂.symm : C(Y', Y)) = ContinuousMap.id Y' := by ext; simp
+    have h₁ : e₁.toContinuousMap.comp e₁.symm.toContinuousMap = ContinuousMap.id X' := by ext; simp
+    have h₂ : e₂.toContinuousMap.comp e₂.symm.toContinuousMap = ContinuousMap.id Y' := by ext; simp
     rw [h₁, h₂, map_id, ContinuousMap.id_apply]
-  continuous_toFun := (map (e₁ : C(X, X')) (e₂ : C(Y, Y'))).continuous
-  continuous_invFun := (map (e₁.symm : C(X', X)) (e₂.symm : C(Y', Y))).continuous
+  continuous_toFun := (map e₁.toContinuousMap e₂.toContinuousMap).continuous
+  continuous_invFun := (map e₁.symm.toContinuousMap e₂.symm.toContinuousMap).continuous
 
 @[simp, grind =]
 theorem congrHomeomorph_inl (e₁ : X ≃ₜ X') (e₂ : Y ≃ₜ Y') (x : X) :
@@ -1077,16 +1083,16 @@ theorem uliftHomeomorph_seg {X Y : Type u} [TopologicalSpace X] [TopologicalSpac
       ⟨seg t x.down y.down⟩ := by rfl
 
 private lemma unitInterval_max_zero (a : I) : max (0 : I) a = a := by
-  ext; exact max_eq_right a.2.1
+  ext; exact max_eq_right a.property.1
 
 private lemma unitInterval_max_one (a : I) : max (1 : I) a = 1 := by
-  ext; exact max_eq_left a.2.2
+  ext; exact max_eq_left a.property.2
 
 private lemma unitInterval_max_right_zero (a : I) : max a (0 : I) = a := by
-  ext; exact max_eq_left a.2.1
+  ext; exact max_eq_left a.property.1
 
 private lemma unitInterval_max_right_one (a : I) : max a (1 : I) = 1 := by
-  ext; exact max_eq_right a.2.2
+  ext; exact max_eq_right a.property.2
 
 /-- The join `TopJoin X PUnit` (a cone over `X`) is contractible. -/
 theorem contractibleSpace_punit_right (X : Type u) [TopologicalSpace X] :

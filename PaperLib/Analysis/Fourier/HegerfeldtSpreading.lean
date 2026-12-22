@@ -35,7 +35,14 @@ with relativistic dispersion, proved under standard Lean axioms.
 * `MeasureTheory.posFreqEvolution_ae_zero_on_of_Ioo`,
   `MeasureTheory.eq_zero_of_posFreqEvolution_ae_zero_on_spacetimeOpen`,
   `MeasureTheory.eq_zero_of_hasCompactSupport_of_negDispersionEigenstate`,
-  `MeasureTheory.eq_zero_of_hasCompactSupport_of_posDispersionEigenstate`. -/
+  `MeasureTheory.eq_zero_of_hasCompactSupport_of_posDispersionEigenstate`.
+
+## References
+
+* Patrick Fischer, Claudio F. Paganini, *Causal Fermion Systems: Spacetime as the web of
+  correlations of a many-body quantum system*, arXiv:2504.19272 (2025) (source licensed under CC
+  BY 4.0).
+-/
 
 public section
 open Filter Set Complex Matrix
@@ -508,7 +515,7 @@ private lemma memLp_two_rexp_neg_mul_norm_sq {d : ℕ} {c : ℝ} (hc : 0 < c) :
   refine (memLp_two_iff_integrable_sq_norm (by fun_prop)).mpr
     (hint_c.norm.congr (Eventually.of_forall fun ξ ↦ ?_))
   simp only [zero_mul, add_zero, Complex.norm_exp, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos (Real.exp_pos _), ← Real.exp_nat_mul]
+    abs_of_pos (Real.exp_pos _), ← Real.exp_natCast_mul]
   congr 1; rw [show -(2 * (c : ℂ)) * (‖ξ‖ : ℂ) ^ 2 = ((-(2 * c) * ‖ξ‖ ^ 2 : ℝ) : ℂ) by
     push_cast; ring, Complex.ofReal_re]; ring
 

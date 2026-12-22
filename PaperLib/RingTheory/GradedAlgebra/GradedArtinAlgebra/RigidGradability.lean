@@ -64,6 +64,8 @@ The proof is characteristic-free:
   Math. Res. Not. IMRN (2013), no. 4, 733–760, DOI `10.1093/imrn/rns010`.
 * C. Amiot and S. Oppermann, *Cluster equivalence and graded derived equivalence*, Doc. Math. 19
   (2014), 1155–1206, DOI `10.4171/dm/478`.
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,8 +276,8 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
   have hex : ∀ (n : ℕ) (prev : Fin (n + 1) → Module.End k M),
       (prev ⟨0, Nat.zero_lt_succ n⟩ = LinearMap.id ∧
         ∀ m : Fin (n + 1), ∀ (i : ℤ) (b : B), b ∈ 𝒜 i →
-          prev m ∘ₗ ρ b = ∑ p ∈ antidiagonal m.1,
-            if hp : p.2 ≤ m.1 then θ i p.1 • (ρ b ∘ₗ prev ⟨p.2, Nat.lt_of_le_of_lt hp m.2⟩)
+          prev m ∘ₗ ρ b = ∑ p ∈ antidiagonal m.val,
+            if hp : p.2 ≤ m.val then θ i p.1 • (ρ b ∘ₗ prev ⟨p.2, Nat.lt_of_le_of_lt hp m.isLt⟩)
             else 0) →
       ∃ next : Module.End k M, ∀ (i : ℤ) (b : B), b ∈ 𝒜 i →
         next ∘ₗ ρ b = ρ b ∘ₗ next + ∑ p ∈ antidiagonal (n + 1),
@@ -286,7 +288,7 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
     have hH_succ : PowerSeries.coeff (n + 1) H = 0 := by
       simp [H, h, show ¬ (n + 1 ≤ n) by omega]
     let cPiece (i : ℤ) : 𝒜 i →ₗ[k] Module.End k M :=
-      { toFun := fun x ↦ ∑ p ∈ antidiagonal (n + 1), θ i p.1 • (ρ x.1 ∘ₗ h p.2)
+      { toFun := fun x ↦ ∑ p ∈ antidiagonal (n + 1), θ i p.1 • (ρ x.val ∘ₗ h p.2)
         map_add' := fun x y ↦ by
           simp only [Submodule.coe_add, map_add, LinearMap.add_comp, smul_add,
             Finset.sum_add_distrib]
@@ -363,7 +365,7 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
         induction b using DirectSum.Decomposition.inductionOn 𝒜 with
         | zero => simp
         | add b₁ b₂ ih₁ ih₂ => simp [mul_add, map_add, LinearMap.comp_add, ih₁, ih₂]; abel
-        | @homogeneous j b => exact hc_cocycle_hom a.2 b.2
+        | @homogeneous j b => exact hc_cocycle_hom a.property b.property
     obtain ⟨g', hg'⟩ := exists_commutator_eq_of_subsingleton_ext M hExt c hc_cocycle
     refine ⟨-g', fun i b hb ↦ ?_⟩
     have hcb : c b = (-g') ∘ₗ ρ b - ρ b ∘ₗ (-g') := by
@@ -376,11 +378,11 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
   let Inv (n : ℕ) (f : Fin (n + 1) → Module.End k M) : Prop :=
     f ⟨0, Nat.zero_lt_succ n⟩ = LinearMap.id ∧
       ∀ m : Fin (n + 1), ∀ (i : ℤ) (b : B), b ∈ 𝒜 i →
-        f m ∘ₗ ρ b = ∑ p ∈ antidiagonal m.1,
-          if hp : p.2 ≤ m.1 then θ i p.1 • (ρ b ∘ₗ f ⟨p.2, Nat.lt_of_le_of_lt hp m.2⟩) else 0
+        f m ∘ₗ ρ b = ∑ p ∈ antidiagonal m.val,
+          if hp : p.2 ≤ m.val then θ i p.1 • (ρ b ∘ₗ f ⟨p.2, Nat.lt_of_le_of_lt hp m.isLt⟩) else 0
   let seq : ∀ n : ℕ, { f : Fin (n + 1) → Module.End k M // Inv n f } := Nat.rec
     ⟨fun _ ↦ LinearMap.id, ⟨rfl, fun m i b _ ↦ by
-      have _hm0 : m.1 = 0 := Nat.lt_one_iff.mp m.2
+      have _hm0 : m.val = 0 := Nat.lt_one_iff.mp m.isLt
       simp [hθ0]⟩⟩
     fun n ⟨prev, hprev⟩ ↦
       let next := Classical.choose (hex n prev hprev)
@@ -390,14 +392,14 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
       ⟨nextSeq, by
         refine ⟨?_, fun m i b hb ↦ ?_⟩
         · simpa [nextSeq, Fin.snoc_castSucc] using hprev.1
-        · rcases Nat.lt_succ_iff_lt_or_eq.mp m.2 with hm | hm
-          · have hm_eq : m = Fin.castSucc ⟨m.1, hm⟩ := Fin.ext rfl
+        · rcases Nat.lt_succ_iff_lt_or_eq.mp m.isLt with hm | hm
+          · have hm_eq : m = Fin.castSucc ⟨m.val, hm⟩ := Fin.ext rfl
             rw [hm_eq]
             dsimp only [nextSeq]
-            rw [Fin.snoc_castSucc, hprev.2 ⟨m.1, hm⟩ i b hb]
+            rw [Fin.snoc_castSucc, hprev.2 ⟨m.val, hm⟩ i b hb]
             dsimp only [Fin.val_castSucc]
             refine Finset.sum_congr rfl fun p hp ↦ ?_
-            have hp2 : p.2 ≤ m.1 := Nat.le_of_add_left_le (mem_antidiagonal.mp hp).le
+            have hp2 : p.2 ≤ m.val := Nat.le_of_add_left_le (mem_antidiagonal.mp hp).le
             simp only [hp2, ↓reduceDIte]
             change _ = θ i p.1 • (ρ b ∘ₗ nextSeq (Fin.castSucc ⟨p.2, Nat.lt_of_le_of_lt hp2 hm⟩))
             dsimp only [nextSeq]
@@ -433,9 +435,9 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
               dsimp only [nextSeq]
               rw [Fin.snoc_castSucc]
             exact hlast.symm⟩
-  let g : ℕ → Module.End k M := fun n ↦ (seq n).1 (Fin.last n)
+  let g : ℕ → Module.End k M := fun n ↦ (seq n).val (Fin.last n)
   have hg_compat : ∀ (n m : ℕ) (hm : m ≤ n),
-      (seq n).1 ⟨m, Nat.lt_succ_of_le hm⟩ = g m := by
+      (seq n).val ⟨m, Nat.lt_succ_of_le hm⟩ = g m := by
     intro n
     induction n with
     | zero =>
@@ -448,7 +450,7 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
       · have hle : m ≤ n := Nat.lt_succ_iff.mp hm'
         have hcast : (⟨m, Nat.lt_succ_of_le hm⟩ : Fin (n + 2)) =
             Fin.castSucc ⟨m, Nat.lt_succ_of_le hle⟩ := rfl
-        change (Fin.snoc (α := fun _ ↦ Module.End k M) (seq n).1 _)
+        change (Fin.snoc (α := fun _ ↦ Module.End k M) (seq n).val _)
             ⟨m, Nat.lt_succ_of_le hm⟩ = g m
         rw [hcast, Fin.snoc_castSucc]
         exact ih m hle
@@ -456,13 +458,13 @@ theorem exists_powerSeries_twist_intertwining {k : Type*} [Field k]
           Fin.ext hm'
         rw [hlast]
         simp [g, hm']
-  refine ⟨g, (seq 0).2.1, fun n i b hb m ↦ ?_⟩
-  have hcomp := (seq n).2.2 (Fin.last n) i b hb
+  refine ⟨g, (seq 0).property.1, fun n i b hb m ↦ ?_⟩
+  have hcomp := (seq n).property.2 (Fin.last n) i b hb
   have hm_eval := LinearMap.congr_fun hcomp m
   simp only [Fin.val_last] at hm_eval
   have hsum : ∑ p ∈ antidiagonal n,
       (if hp : p.2 ≤ n then
-        θ i p.1 • (ρ b ∘ₗ (seq n).1 ⟨p.2, Nat.lt_of_le_of_lt hp (Fin.last n).2⟩)
+        θ i p.1 • (ρ b ∘ₗ (seq n).val ⟨p.2, Nat.lt_of_le_of_lt hp (Fin.last n).isLt⟩)
       else 0) =
       ∑ p ∈ antidiagonal n, θ i p.1 • (ρ b ∘ₗ g p.2) := by
     refine Finset.sum_congr rfl fun p hp ↦ ?_
@@ -636,7 +638,7 @@ theorem exists_poly_matrix_intertwining_of_powerSeries {k : Type*} [Field k]
   let r := Module.finrank F (LinearMap.ker L_F)
   let eW : Module.Basis (Fin r) F (LinearMap.ker L_F) := Module.finBasis F (LinearMap.ker L_F)
   let c : Fin r → K := fun l ↦ (eW.baseChange K).repr x l
-  let v : Fin r → Matrix (Fin d) (Fin d) F := fun l ↦ (eW l).1
+  let v : Fin r → Matrix (Fin d) (Fin d) F := fun l ↦ (eW l).val
   have hx_sum : x = ∑ l : Fin r, c l • (1 ⊗ₜ[F] eW l) := by
     simpa [c, Module.Basis.baseChange_apply] using ((eW.baseChange K).sum_repr x).symm
   have hzG_sum : zG = ∑ l : Fin r, c l • (1 ⊗ₜ[F] v l) := by
@@ -676,7 +678,7 @@ theorem exists_poly_matrix_intertwining_of_powerSeries {k : Type*} [Field k]
     simpa [ψ, MvPolynomial.eval_eq] using hQ_ψ ▸ ha
   have hH_F_ker : L_F H_F = 0 := by
     have hv_mem : H_F ∈ LinearMap.ker L_F :=
-      Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (eW l).2
+      Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (eW l).property
     exact LinearMap.mem_ker.mp hv_mem
   let D : k[X] := ∏ p : Fin d × Fin d, (H_F p.1 p.2).denom
   have hD_ne : D ≠ 0 :=
@@ -771,10 +773,10 @@ theorem isGradable_of_subsingleton_ext {k : Type u} [Field k] [IsAlgClosed k]
       (DirectSum.decompose 𝒜 (eB r)).support.image (fun i ↦ (r, i))
   let m : ℕ := Fintype.card S_idx
   let idxEquiv : Fin m ≃ S_idx := (Fintype.equivFin S_idx).symm
-  let deg : Fin m → ℤ := fun j ↦ (idxEquiv j).1.2
-  let b : Fin m → B := fun j ↦ (DirectSum.decompose 𝒜 (eB (idxEquiv j).1.1) (deg j) : B)
+  let deg : Fin m → ℤ := fun j ↦ (idxEquiv j).val.2
+  let b : Fin m → B := fun j ↦ (DirectSum.decompose 𝒜 (eB (idxEquiv j).val.1) (deg j) : B)
   have hb_mem (j : Fin m) : b j ∈ 𝒜 (deg j) :=
-    (DirectSum.decompose 𝒜 (eB (idxEquiv j).1.1) (deg j)).2
+    (DirectSum.decompose 𝒜 (eB (idxEquiv j).val.1) (deg j)).property
   have hb_span : Submodule.span k (Set.range b) = ⊤ := by
     refine eq_top_iff.mpr ?_
     rw [← eB.span_eq, Submodule.span_le]
@@ -865,14 +867,14 @@ theorem isGradable_of_subsingleton_ext {k : Type u} [Field k] [IsAlgClosed k]
     Units.mk0 (1 + α) fun h0 ↦ hα (by
       rw [show α = -1 from eq_neg_of_add_eq_zero_right h0]
       exact Finset.mem_insert_self (-1) _)
-  have hmk_inj : Set.InjOn (fun α : {α : k // α ∉ bad} ↦ mkUnit α.1 α.2) Set.univ := by
+  have hmk_inj : Set.InjOn (fun α : {α : k // α ∉ bad} ↦ mkUnit α.val α.property) Set.univ := by
     rintro ⟨α₁, h₁⟩ _ ⟨α₂, h₂⟩ _ h
     have hv := congrArg Units.val h
     simp only [mkUnit, Units.val_mk0] at hv
     exact Subtype.ext (add_left_cancel hv)
   have hinf_twists :
       {s : kˣ | Nonempty ((PaperLib.GradedModuleCat.twistFunctor 𝒜 s).obj M ≅ M)}.Infinite := by
-    have himg : ((fun α : {α : k // α ∉ bad} ↦ mkUnit α.1 α.2) '' Set.univ).Infinite :=
+    have himg : ((fun α : {α : k // α ∉ bad} ↦ mkUnit α.val α.property) '' Set.univ).Infinite :=
       (Set.infinite_univ_iff.mpr (Set.infinite_coe_iff.mpr hinf_good)).image hmk_inj
     refine himg.mono ?_
     rintro _ ⟨⟨α, hα⟩, -, rfl⟩

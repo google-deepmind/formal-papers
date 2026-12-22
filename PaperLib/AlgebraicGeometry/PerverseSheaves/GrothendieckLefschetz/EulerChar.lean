@@ -42,6 +42,11 @@ and the Grothendieck–Lefschetz trace formula (`GrothendieckLefschetz.lean`):
   `AlgebraicGeometry.Scheme.ellAdicEulerChar`,
   `AlgebraicGeometry.Scheme.ellAdicEulerChar_def`,
   `AlgebraicGeometry.Scheme.ellAdicEulerChar_zero`
+
+## References
+
+* Antoine Chambert-Loir, *Les conjectures de Weil : origines, approches, g\'en\'eralisations*,
+  arXiv:2211.14254 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,7 @@ theorem trace_pow_eq_sum_roots_charpoly {K V : Type*} [Field K] [IsAlgClosed K]
     let bL : Module.Basis (Fin 1) K L := (Module.Basis.singleton (Fin 1) K).map
       (LinearEquiv.ofFinrankEq K L (by simp [L, finrank_span_singleton hv_ne]))
     have hgbL0 : g (bL 0 : W) = μ • (bL 0 : W) := by
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (bL 0).2
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (bL 0).property
       rw [← hc, map_smul, hv_mem, smul_comm]
     let bU : Module.Basis (Fin d) K U := Module.finBasisOfFinrankEq K U hfinU
     let b : Module.Basis (Fin 1 ⊕ Fin d) K W :=
@@ -295,18 +300,18 @@ H^i(X_{\bar{k}}, \overline{\mathbb{Q}}_\ell)$. -/
 noncomputable def Scheme.ellAdicEulerChar {k : Type u} [Field k] {X : Scheme.{u}}
     (a : X ⟶ Spec (.of k)) (ℓ d : ℕ) [Fact ℓ.Prime] : ℤ :=
   ∑ i : Fin (2 * d + 1),
-    (-1 : ℤ) ^ i.1 *
+    (-1 : ℤ) ^ i.val *
       (Module.finrank (AlgebraicClosure ℚ_[ℓ])
-        ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.1) : ℤ)
+        ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.val) : ℤ)
 
 /-- Definitional expansion of `AlgebraicGeometry.Scheme.ellAdicEulerChar`. -/
 theorem Scheme.ellAdicEulerChar_def {k : Type u} [Field k] {X : Scheme.{u}}
     (a : X ⟶ Spec (.of k)) (ℓ d : ℕ) [Fact ℓ.Prime] :
     Scheme.ellAdicEulerChar a ℓ d =
       ∑ i : Fin (2 * d + 1),
-        (-1 : ℤ) ^ i.1 *
+        (-1 : ℤ) ^ i.val *
           (Module.finrank (AlgebraicClosure ℚ_[ℓ])
-            ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.1) : ℤ) := rfl
+            ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.val) : ℤ) := rfl
 
 /-- In relative dimension `0`, `ellAdicEulerChar` equals the degree-`0` $\ell$-adic Betti number. -/
 @[simp, grind =]

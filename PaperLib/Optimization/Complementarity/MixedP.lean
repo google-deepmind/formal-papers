@@ -82,6 +82,12 @@ for the Horizontal Linear Complementarity Problem (HLCP) `A x + B y + C z = q`, 
   `Complementarity.exists_isMixedP_fin_two_fin_zero`,
   `Complementarity.exists_isMixedP_not_posDef_mixedColRep_fin_one`,
   `Complementarity.exists_isMixedP0_not_isMixedP`.
+
+## References
+
+* Jiguang Yu, *Optimization Workshop Notes for Mathematical Programming with Equilibrium
+  Constraints Algorithms: Penalty Interior-Point, Implicit-Programming, and Piecewise SQP*,
+  arXiv:2604.15690 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

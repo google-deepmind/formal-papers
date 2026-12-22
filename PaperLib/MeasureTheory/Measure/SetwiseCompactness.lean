@@ -53,6 +53,11 @@ Radon–Nikodym weak compactness corollary, and provides non-vacuity and sharpne
 - **Witnesses on $\mathbb{N}$**: `MeasureTheory.exists_isCompact_closure_setwise_dyadicDirac_nat`,
   `MeasureTheory.dirac_nat_massBdd_and_not_isCompact_closure_setwise`,
   `MeasureTheory.unbounded_diracZero_nat_uniformDecay_and_not_isCompact_closure_setwise`.
+
+## References
+
+* François Dufour, Tomás Prieto-Rumeau, *Absorbing Markov Decision Processes*, arXiv:2309.07059
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,15 +260,15 @@ variable {α : Type*} [MeasurableSpace α]
 
 /-- Evaluation of a `SetwiseMeasure` on the subtype of measurable sets, valued in `ℝ`. -/
 def evalMeasurable (μ : SetwiseMeasure α) (B : {s : Set α // MeasurableSet s}) : ℝ :=
-  (μ B.1 : ℝ)
+  (μ B.val : ℝ)
 
 /-- Definitional formula for `SetwiseMeasure.evalMeasurable`. -/
 lemma evalMeasurable_def (μ : SetwiseMeasure α) :
-    μ.evalMeasurable = fun B : {s : Set α // MeasurableSet s} ↦ (μ B.1 : ℝ) := rfl
+    μ.evalMeasurable = fun B : {s : Set α // MeasurableSet s} ↦ (μ B.val : ℝ) := rfl
 
 @[simp]
 lemma evalMeasurable_apply (μ : SetwiseMeasure α) (B : {s : Set α // MeasurableSet s}) :
-    μ.evalMeasurable B = (μ B.1 : ℝ) := rfl
+    μ.evalMeasurable B = (μ B.val : ℝ) := rfl
 
 /-- The setwise ($s$-) topology on `SetwiseMeasure α`, induced by `evalMeasurable`. -/
 instance instTopologicalSpace : TopologicalSpace (SetwiseMeasure α) :=
@@ -288,7 +293,7 @@ theorem tendsto_iff_forall_measurableSet_tendsto_real {γ : Type*} {F : Filter �
     Tendsto μs F (𝓝 μ) ↔
       ∀ s : Set α, MeasurableSet s → Tendsto (fun i ↦ (μs i s : ℝ)) F (𝓝 (μ s : ℝ)) := by
   rw [isInducing_evalMeasurable.tendsto_nhds_iff, tendsto_pi_nhds]
-  exact ⟨fun h s hs ↦ h ⟨s, hs⟩, fun h B ↦ h B.1 B.2⟩
+  exact ⟨fun h s hs ↦ h ⟨s, hs⟩, fun h B ↦ h B.val B.property⟩
 
 /-- Characterization of setwise convergence in terms of `ℝ≥0`-valued evaluations on measurable
 sets. -/
@@ -476,7 +481,7 @@ private noncomputable def finiteMeasureOfFinitelyAdditive
       Disjoint A B → g ⟨A ∪ B, hA.union hB⟩ = g ⟨A, hA⟩ + g ⟨B, hB⟩)
     (hg_decay : ∀ (Γ : ℕ → Set α), Antitone Γ → (hΓm : ∀ k, MeasurableSet (Γ k)) →
       (⋂ k, Γ k) = ∅ → Tendsto (fun k ↦ g ⟨Γ k, hΓm k⟩) atTop (𝓝 0)) :
-    {ν : FiniteMeasure α // ∀ B, (ν B.1 : ℝ) = g B} := by
+    {ν : FiniteMeasure α // ∀ B, (ν B.val : ℝ) = g B} := by
   have hg_sum_range (f : ℕ → Set α) (hf_meas : ∀ k, MeasurableSet (f k))
       (hf_disj : Pairwise (Disjoint on f)) (n : ℕ) :
       ∑ k ∈ Finset.range n, g ⟨f k, hf_meas k⟩ =
@@ -536,11 +541,11 @@ private noncomputable def finiteMeasureOfFinitelyAdditive
       ENNReal.ofReal_tsum_of_nonneg (fun k ↦ hg_nonneg ⟨f k, hf k⟩) hs.summable
   let ν₀ : Measure α :=
     Measure.ofMeasurable m (by simp only [m, hg_empty, ENNReal.ofReal_zero]) hmU
-  have hν₀_apply (B : {s : Set α // MeasurableSet s}) : ν₀ B.1 = ENNReal.ofReal (g B) :=
-    Measure.ofMeasurable_apply B.1 B.2
+  have hν₀_apply (B : {s : Set α // MeasurableSet s}) : ν₀ B.val = ENNReal.ofReal (g B) :=
+    Measure.ofMeasurable_apply B.val B.property
   refine ⟨⟨ν₀, ⟨by rw [hν₀_apply ⟨Set.univ, MeasurableSet.univ⟩]; exact ENNReal.ofReal_lt_top⟩⟩,
     fun B ↦ ?_⟩
-  change (ν₀ B.1).toReal = g B
+  change (ν₀ B.val).toReal = g B
   rw [hν₀_apply B, ENNReal.toReal_ofReal (hg_nonneg B)]
 
 /-- **Nikodym–Bogachev uniform sequential continuity**: if `(μ n)` is setwise Cauchy, then
@@ -575,11 +580,11 @@ theorem exists_tendsto_setwise_of_cauchySeq {μ : ℕ → FiniteMeasure α}
     ∃ ν : FiniteMeasure α,
       Tendsto (fun n ↦ toSetwiseMeasure (μ n)) atTop (𝓝 (toSetwiseMeasure ν)) := by
   have h_lim (B : {s : Set α // MeasurableSet s}) :
-      ∃ l : ℝ, Tendsto (fun n ↦ (μ n B.1 : ℝ)) atTop (𝓝 l) :=
-    cauchySeq_tendsto_of_complete (h_cauchy B.1 B.2)
-  let g : {s : Set α // MeasurableSet s} → ℝ := fun B ↦ limUnder atTop (fun n ↦ (μ n B.1 : ℝ))
+      ∃ l : ℝ, Tendsto (fun n ↦ (μ n B.val : ℝ)) atTop (𝓝 l) :=
+    cauchySeq_tendsto_of_complete (h_cauchy B.val B.property)
+  let g : {s : Set α // MeasurableSet s} → ℝ := fun B ↦ limUnder atTop (fun n ↦ (μ n B.val : ℝ))
   have hg_tend (B : {s : Set α // MeasurableSet s}) :
-      Tendsto (fun n ↦ (μ n B.1 : ℝ)) atTop (𝓝 (g B)) :=
+      Tendsto (fun n ↦ (μ n B.val : ℝ)) atTop (𝓝 (g B)) :=
     tendsto_nhds_limUnder (h_lim B)
   have hg_nonneg (B : {s : Set α // MeasurableSet s}) : 0 ≤ g B :=
     ge_of_tendsto (hg_tend B) (Eventually.of_forall fun _ ↦ NNReal.coe_nonneg _)
@@ -742,7 +747,7 @@ theorem uniformIntegrable_rnDeriv_of_massBdd_and_uniformDecay {S : Set (FiniteMe
     (hM : ∃ M : ℝ≥0, ∀ μ ∈ S, μ.mass ≤ M)
     (h_decay : ∀ Γ : ℕ → Set α, Antitone Γ → (∀ k, MeasurableSet (Γ k)) → (⋂ k, Γ k) = ∅ →
       ∀ ε > (0 : ℝ), ∃ K : ℕ, ∀ k ≥ K, ∀ μ ∈ S, (μ (Γ k) : ℝ) < ε) :
-    UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal) 1 κ := by
+    UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal) 1 κ := by
   obtain ⟨M, hM_le⟩ := hM
   refine ⟨?_, (iSup_le fun μ ↦ ?_).trans_lt (ENNReal.coe_lt_top (r := M))⟩
   · rw [unifIntegrable_iff']
@@ -753,27 +758,28 @@ theorem uniformIntegrable_rnDeriv_of_massBdd_and_uniformDecay {S : Set (FiniteMe
       · exact ⟨ε.toReal, ENNReal.toReal_pos hε.ne' hεtop, (ENNReal.ofReal_toReal hεtop).le⟩
     obtain ⟨δ, hδpos, hδ⟩ := uniformAbsContinuous_of_uniformDecay h_ac h_decay ε' hε'pos
     refine ⟨ENNReal.ofReal δ, ENNReal.ofReal_pos.2 hδpos, fun μ s hs hκs ↦ ?_⟩
-    have hμ_int : Integrable (fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal) (κ.restrict s) :=
-      Measure.integrableOn_toReal_rnDeriv (μ := (μ.1 : Measure α)) (ν := κ) (measure_ne_top _ _)
+    have hμ_int : Integrable (fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal) (κ.restrict s) :=
+      Measure.integrableOn_toReal_rnDeriv (μ := (μ.val : Measure α)) (ν := κ) (measure_ne_top _ _)
     rw [eLpNorm_one_eq_lintegral_eNorm hμ_int.aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_eNorm hμ_int]
-    have h_ae : (fun x ↦ ‖((μ.1 : Measure α).rnDeriv κ x).toReal‖) =ᵐ[κ.restrict s]
-        fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal :=
+    have h_ae : (fun x ↦ ‖((μ.val : Measure α).rnDeriv κ x).toReal‖) =ᵐ[κ.restrict s]
+        fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal :=
       Eventually.of_forall fun _ ↦ Real.norm_of_nonneg ENNReal.toReal_nonneg
-    rw [integral_congr_ae h_ae, Measure.setIntegral_toReal_rnDeriv' (h_ac μ.1 μ.2) hs,
+    rw [integral_congr_ae h_ae, Measure.setIntegral_toReal_rnDeriv' (h_ac μ.val μ.property) hs,
       FiniteMeasure.measureReal_eq_coe_coeFn]
-    exact (ENNReal.ofReal_le_ofReal (hδ μ.1 μ.2 s hs hκs)).trans hε'
-  · have hμ_int : Integrable (fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal) κ :=
+    exact (ENNReal.ofReal_le_ofReal (hδ μ.val μ.property s hs hκs)).trans hε'
+  · have hμ_int : Integrable (fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal) κ :=
       integrableOn_univ.1
-        (Measure.integrableOn_toReal_rnDeriv (μ := (μ.1 : Measure α)) (ν := κ) (measure_ne_top _ _))
+        (Measure.integrableOn_toReal_rnDeriv (μ := (μ.val : Measure α)) (ν :=
+            κ) (measure_ne_top _ _))
     rw [eLpNorm_one_eq_lintegral_eNorm hμ_int.aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_eNorm hμ_int]
-    have h_ae : (fun x ↦ ‖((μ.1 : Measure α).rnDeriv κ x).toReal‖) =ᵐ[κ]
-        fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal :=
+    have h_ae : (fun x ↦ ‖((μ.val : Measure α).rnDeriv κ x).toReal‖) =ᵐ[κ]
+        fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal :=
       Eventually.of_forall fun _ ↦ Real.norm_of_nonneg ENNReal.toReal_nonneg
-    rw [integral_congr_ae h_ae, Measure.integral_toReal_rnDeriv (h_ac μ.1 μ.2),
+    rw [integral_congr_ae h_ae, Measure.integral_toReal_rnDeriv (h_ac μ.val μ.property),
       FiniteMeasure.measureReal_eq_coe_coeFn, ← FiniteMeasure.mass]
-    exact (ENNReal.ofReal_le_ofReal (NNReal.coe_le_coe.2 (hM_le μ.1 μ.2))).trans_eq
+    exact (ENNReal.ofReal_le_ofReal (NNReal.coe_le_coe.2 (hM_le μ.val μ.property))).trans_eq
       ENNReal.ofReal_coe_nnreal
 
 /-- Equivalence between uniform integrability of the pointwise Radon–Nikodym densities
@@ -781,7 +787,7 @@ indexed by `S` and weak relative compactness of `rnDerivLp κ '' S` in `Lp ℝ 1
 theorem isCompact_closure_toWeakSpace_rnDeriv_iff_uniformIntegrable
     {S : Set (FiniteMeasure α)} {κ : Measure α} [IsFiniteMeasure κ] :
     IsCompact (closure (toWeakSpace ℝ (Lp ℝ 1 κ) '' (rnDerivLp κ '' S))) ↔
-      UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal) 1 κ := by
+      UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal) 1 κ := by
   rw [Lp.isCompact_closure_toWeakSpace_iff_uniformIntegrable]
   have h_eLp_eq (μ : FiniteMeasure α) (s : Set α) :
       eLpNorm (rnDerivLp κ μ : α → ℝ) 1 (κ.restrict s) =
@@ -797,22 +803,22 @@ theorem isCompact_closure_toWeakSpace_rnDeriv_iff_uniformIntegrable
     refine ⟨unifIntegrable_iff'.2 fun ε hε ↦ ?_, (iSup_le fun μ ↦ ?_).trans_lt hlt⟩
     · obtain ⟨δ, hδ, h⟩ := hui ε hε
       refine ⟨δ, hδ, fun μ s hs hκs ↦ ?_⟩
-      rw [← h_eLp_eq μ.1 s]
-      exact h ⟨rnDerivLp κ μ.1, mem_image_of_mem _ μ.2⟩ s hs hκs
-    · rw [← h_eLp_univ μ.1]
+      rw [← h_eLp_eq μ.val s]
+      exact h ⟨rnDerivLp κ μ.val, mem_image_of_mem _ μ.property⟩ s hs hκs
+    · rw [← h_eLp_univ μ.val]
       exact le_iSup (fun g : rnDerivLp κ '' S ↦ eLpNorm (g : α → ℝ) 1 κ)
-        ⟨rnDerivLp κ μ.1, mem_image_of_mem _ μ.2⟩
+        ⟨rnDerivLp κ μ.val, mem_image_of_mem _ μ.property⟩
   · rintro ⟨hui, hlt⟩
     rw [unifIntegrable_iff'] at hui
     refine ⟨unifIntegrable_iff'.2 fun ε hε ↦ ?_, (iSup_le fun f ↦ ?_).trans_lt hlt⟩
     · obtain ⟨δ, hδ, h⟩ := hui ε hε
       refine ⟨δ, hδ, fun f s hs hκs ↦ ?_⟩
-      obtain ⟨μ, hμS, hμf⟩ := f.2
+      obtain ⟨μ, hμS, hμf⟩ := f.property
       rw [← hμf, h_eLp_eq μ s]
       exact h ⟨μ, hμS⟩ s hs hκs
-    · obtain ⟨μ, hμS, hμf⟩ := f.2
+    · obtain ⟨μ, hμS, hμf⟩ := f.property
       rw [← hμf, h_eLp_univ μ]
-      exact le_iSup (fun ν : S ↦ eLpNorm (fun x ↦ ((ν.1 : Measure α).rnDeriv κ x).toReal) 1 κ)
+      exact le_iSup (fun ν : S ↦ eLpNorm (fun x ↦ ((ν.val : Measure α).rnDeriv κ x).toReal) 1 κ)
         ⟨μ, hμS⟩
 
 /-- **Gänssler's Corollary 2.7 (weak $L^1$ compactness equivalence)**: for a family `S` dominated
@@ -1061,7 +1067,7 @@ private lemma isCompact_closure_of_massBdd_and_uniformDecay {S : Set (FiniteMeas
   let L : Set (ι → ℝ) := closure (Φ '' (toSetwiseMeasure '' S))
   have hL_sub_K₀ : L ⊆ K₀ := closure_minimal (by
     rintro _ ⟨ν, ⟨μ, hμS, rfl⟩, rfl⟩ B _
-    exact ⟨NNReal.coe_nonneg _, NNReal.coe_le_coe.2 ((μ.apply_le_mass B.1).trans (hM_le μ hμS))⟩)
+    exact ⟨NNReal.coe_nonneg _, NNReal.coe_le_coe.2 ((μ.apply_le_mass B.val).trans (hM_le μ hμS))⟩)
     (isClosed_set_pi fun _ _ ↦ isClosed_Icc)
   have hL_comp : IsCompact L := hK₀_comp.of_isClosed_subset isClosed_closure hL_sub_K₀
   have hL_range : L ⊆ Set.range Φ := by
@@ -1317,7 +1323,7 @@ theorem isCompact_closure_setwise_iff_uniformIntegrable_rnDeriv
     {S : Set (FiniteMeasure α)} {κ : Measure α} [IsFiniteMeasure κ]
     (h_ac : ∀ μ ∈ S, (μ : Measure α) ≪ κ) :
     IsCompact (closure (toSetwiseMeasure '' S)) ↔
-      UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.1 : Measure α).rnDeriv κ x).toReal) 1 κ :=
+      UniformIntegrable (fun μ : S ↦ fun x ↦ ((μ.val : Measure α).rnDeriv κ x).toReal) 1 κ :=
   (isCompact_closure_setwise_iff_isCompact_closure_toWeakSpace_rnDeriv h_ac).trans
     isCompact_closure_toWeakSpace_rnDeriv_iff_uniformIntegrable
 
@@ -1337,7 +1343,7 @@ theorem exists_isCompact_closure_setwise_dyadicDirac_nat :
     IsCompact (closure (toSetwiseMeasure '' S₁)) ∧
       IsFiniteMeasure κ ∧
       (∀ μ ∈ S₁, (μ : Measure ℕ) ≪ κ) ∧
-      UniformIntegrable (fun μ : S₁ ↦ fun x ↦ ((μ.1 : Measure ℕ).rnDeriv κ x).toReal) 1 κ := by
+      UniformIntegrable (fun μ : S₁ ↦ fun x ↦ ((μ.val : Measure ℕ).rnDeriv κ x).toReal) 1 κ := by
   intro δ S₁ κ
   have hκ_fin : IsFiniteMeasure κ := ⟨by
     rw [Measure.sum_apply _ MeasurableSet.univ]

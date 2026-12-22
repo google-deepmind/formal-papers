@@ -90,6 +90,8 @@ asteroidal triples:
   Mathematics* **15** (1965), 835–855.
 * M. C. Golumbic, *Algorithmic Graph Theory and Perfect Graphs*, 2nd ed., Annals of Discrete
   Mathematics **57**, Elsevier, 2004.
+* Seyed Ahmad Mojallal, Ji-Hwan Jung, Gi-Sang Cheon, Suh-Ryung Kim, Bumtle Kang, *Structural
+  properties of Toeplitz graphs*, arXiv:2112.14371 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +211,14 @@ theorem isIntervalRepr_Icc_iff {l r : V → α} :
     IsIntervalRepr G (fun v ↦ Set.Icc (l v) (r v)) ↔ IsClosedIntervalRepr G l r :=
   ⟨fun h ↦ ⟨fun v ↦ Set.nonempty_Icc.mp (h.nonempty v), h.2⟩, IsClosedIntervalRepr.isIntervalRepr⟩
 
-/-- The intersection graph on `V` of the closed intervals `v ↦ Set.Icc (l v) (r v)` in `α`. -/
+end Representations
+
+section PreorderClosedIntervalGraph
+
+variable {V α : Type*} [Preorder α]
+
+/-- The intersection graph on `V` of the closed intervals `v ↦ Set.Icc (l v) (r v)` in a
+preorder `α`. -/
 @[expose]
 def closedIntervalGraph (l r : V → α) : SimpleGraph V where
   Adj u v := u ≠ v ∧ (Set.Icc (l u) (r u) ∩ Set.Icc (l v) (r v)).Nonempty
@@ -226,6 +235,12 @@ lemma closedIntervalGraph_def (l r : V → α) :
 theorem closedIntervalGraph_adj {l r : V → α} {u v : V} :
     (closedIntervalGraph l r).Adj u v ↔
       u ≠ v ∧ (Set.Icc (l u) (r u) ∩ Set.Icc (l v) (r v)).Nonempty := Iff.rfl
+
+end PreorderClosedIntervalGraph
+
+section Representations
+
+variable {V α : Type*} [LinearOrder α] {G : SimpleGraph V}
 
 /-- Endpoint inequality characterization of adjacency in
 `PaperLib.Combinatorics.IntervalGraph.closedIntervalGraph`. -/
@@ -260,7 +275,7 @@ theorem exists_isClosedIntervalRepr_iff_exists_isIntervalRepr [Finite V] :
   classical
   let _ : Fintype V := Fintype.ofFinite V
   let P : Finset (V × V) := Finset.univ.filter fun p ↦ (I p.1 ∩ I p.2).Nonempty
-  let S : Finset α := P.attach.image fun p ↦ (Finset.mem_filter.mp p.2).2.some
+  let S : Finset α := P.attach.image fun p ↦ (Finset.mem_filter.mp p.property).2.some
   have hmem_S {u v : V} (huv : (I u ∩ I v).Nonempty) : ∃ x ∈ S, x ∈ I u ∧ x ∈ I v := by
     have hp : (u, v) ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv⟩
     exact ⟨(Finset.mem_filter.mp hp).2.some,
@@ -378,7 +393,7 @@ theorem Embedding.isIntervalGraph (f : G ↪g H) (hH : IsIntervalGraph H) : IsIn
 
 /-- Restricting an interval representation to `S ⊆ V` gives one for `G.induce S`. -/
 theorem IsIntervalRepr.induce {I : V → Set α} (hI : IsIntervalRepr G I) (S : Set V) :
-    IsIntervalRepr (G.induce S) (fun v : S ↦ I v.1) :=
+    IsIntervalRepr (G.induce S) (fun v : S ↦ I v.val) :=
   Embedding.isIntervalRepr (SimpleGraph.Embedding.induce S) hI
 
 /-- Every induced subgraph `G.induce S` of an interval graph `G` is an interval graph. -/

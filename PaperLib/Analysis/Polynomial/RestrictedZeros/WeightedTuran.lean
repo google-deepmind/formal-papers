@@ -4,7 +4,9 @@ public import PaperLib.Analysis.Polynomial.RestrictedZeros.Defs
 public import PaperLib.Analysis.Polynomial.RestrictedZeros.TrigMajorant
 public import PaperLib.Analysis.Polynomial.RestrictedZeros.TuranConstants
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Babenko–Pichugov and Tyrygin Sharp Weighted Turán Inequalities
@@ -26,6 +28,11 @@ $(X + 1)^n$.
   `Polynomial.lpNorm_X_add_one_pow_top_eq`,
   `Polynomial.tyrygin_weighted_lpNorm_X_add_one_pow_eq`,
   `Polynomial.babenkoPichugov_weighted_lpNorm_top_X_add_one_pow_eq`.
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped Polynomial ENNReal
@@ -41,7 +48,7 @@ private lemma real_monic_poly_cos_eq_trig_prod {n : ℕ} {α : Fin n → ℝ} :
       (∏ k : Fin n, (Real.cos θ - Real.cos (α k))) =
         (-2 : ℝ) ^ n * ∏ j : Fin (2 * n), Real.sin ((θ - β j) / 2) := by
   let β : Fin (2 * n) → ℝ := fun j ↦
-    if h : j.1 < n then α ⟨j.1, h⟩ else -α ⟨j.1 - n, by omega⟩
+    if h : j.val < n then α ⟨j.val, h⟩ else -α ⟨j.val - n, by omega⟩
   refine ⟨β, fun θ ↦ ?_⟩
   have hterm : ∀ k : Fin n,
       Real.cos θ - Real.cos (α k) =

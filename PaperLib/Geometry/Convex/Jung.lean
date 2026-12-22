@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Metric.Hadamard
 
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.Caratheodory
 
@@ -48,6 +49,11 @@ of the Hadamard-space foundations in `PaperLib.Geometry.Metric.Hadamard`:
   Jung's theorem.
 - `Metric.exists_jung_equality`, `Metric.exists_jung_strict_lt`: sharpness (`d ≥ 1`) and strict
   inequality (`d ≥ 2`) witnesses in `EuclideanSpace ℝ (Fin d)`.
+
+## References
+
+* Yulia Kempner, Vadim E. Levit, *Cospanning characterizations of violator and co-violator
+  spaces*, arXiv:2105.05074 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

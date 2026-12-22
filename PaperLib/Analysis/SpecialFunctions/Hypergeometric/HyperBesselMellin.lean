@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Mellin–Barnes U-Contour Representation and Vertical Suppression for Hyper-Bessel Functions
@@ -70,6 +70,11 @@ Gamma product:
   `Hypergeometric.isLittleO_verticalIntegral_hyperBesselMellinKernel_of_pos`,
   `Hypergeometric.norm_verticalIntegral_hyperBesselMellinKernel_le`,
   `Hypergeometric.exists_isLittleO_verticalIntegral_hyperBesselMellinKernel`.
+
+## References
+
+* R B Paris, *Asymptotics of some integrals involving modified Bessel and hyper-Bessel
+  functions*, arXiv:2102.02663 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -797,10 +802,16 @@ private lemma log_norm_Gamma_stirling_ge {w : ℂ} (hw : 1 ≤ w.re) :
   have hnorm1 : 1 ≤ ‖w‖ := hw.trans (Complex.re_le_norm w)
   have harg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
     linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw_pos)]
-  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hw_ne)).1
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖w‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
+  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2)
+    (by positivity) harg hw_ne).le).1
+  have hsin : Real.sin (Real.pi / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt zero_le_two]
+    norm_num
+  rw [hsin] at hst
+  have herr : 1 / (12 * (1 / 2 : ℝ) * ‖w‖) ≤ 2 := by
+    rw [show 12 * (1 / 2 : ℝ) * ‖w‖ = 6 * ‖w‖ by ring]
+    exact div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith)
   have hlog2pi : 0 ≤ Real.log (2 * Real.pi) / 2 :=
     div_nonneg (Real.log_nonneg (by linarith [Real.two_le_pi])) zero_le_two
   have hang : w.im * w.arg ≤ (Real.pi / 2) * |w.im| :=
@@ -1176,16 +1187,22 @@ private lemma norm_inv_Gamma_add_mul_I_le {a : ℝ} (ha : 0 < a) :
   have hGw_pos : 0 < ‖Complex.Gamma w‖ := norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos hw_pos)
   have harg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
     linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw_pos)]
-  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hw_ne)).1
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, hw_re, hw_im] at hst
+  have hst := (abs_le.mp (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2)
+    (by positivity) harg hw_ne).le).1
+  have hsin : Real.sin (Real.pi / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt zero_le_two]
+    norm_num
+  rw [hsin, hw_re, hw_im] at hst
   have hnorm_ge : a ≤ ‖w‖ := by simpa [hw_re] using Complex.re_le_norm w
   have hnorm_le : ‖w‖ ≤ 2 * x := by
     have h1 : ‖w‖ ≤ |a| + |t| :=
       (Complex.norm_le_abs_re_add_abs_im w).trans_eq (by rw [hw_re, hw_im])
     rw [abs_of_pos ha] at h1
     linarith [(le_max_right 1 a).trans hx]
-  have herr : 2 / ‖w‖ ≤ 2 / a := div_le_div_of_nonneg_left zero_le_two ha hnorm_ge
+  have herr : 1 / (12 * (1 / 2 : ℝ) * ‖w‖) ≤ 2 / a := by
+    rw [show 12 * (1 / 2 : ℝ) * ‖w‖ = 6 * ‖w‖ by ring]
+    exact div_le_div₀ zero_le_two (by norm_num) ha (by linarith)
   have hlog2pi : 0 ≤ Real.log (2 * Real.pi) / 2 :=
     div_nonneg (Real.log_nonneg (by linarith [Real.two_le_pi])) zero_le_two
   have hang : t * w.arg ≤ (Real.pi / 2) * |t| :=

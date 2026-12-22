@@ -42,6 +42,11 @@ and the algebraic zero-counting bound for modulus level sets of real-coefficient
   `Polynomial.ncard_zeros_norm_eval_rudinShapiroQ_exp_sq_le`,
   `Polynomial.ncard_zeros_norm_toAddCircle_rudinShapiroP_sq_le`,
   `Polynomial.ncard_zeros_norm_toAddCircle_rudinShapiroQ_sq_le`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ theorem rudinShapiroNormQ_def (k : ℕ) (t : ℝ) :
 
 private lemma exp_I_mul_pow (n : ℕ) (t : ℝ) :
     Complex.exp (Complex.I * (t : ℂ)) ^ n = Complex.exp (Complex.I * (n : ℂ) * (t : ℂ)) := by
-  rw [← Complex.exp_nat_mul]; congr 1; ring
+  rw [← Complex.exp_natCast_mul]; congr 1; ring
 
 private lemma sqrt_two_pow_succ_succ (k : ℕ) :
     (√((2 : ℝ) ^ (k + 1 + 1)) : ℂ) = (√((2 : ℝ) ^ (k + 1)) : ℂ) * (√2 : ℂ) := by
@@ -406,12 +411,13 @@ theorem ncard_zeros_norm_eval_exp_sq_sub_le {p : ℂ[X]} (hp_real : ∀ m, (p.co
 $p(e^{it})$. -/
 theorem toAddCircle_coe_eq_eval_exp (p : ℂ[X]) (t : ℝ) :
     p.toAddCircle (t : AddCircle (2 * Real.pi)) = p.eval (Complex.exp (Complex.I * (t : ℂ))) := by
-  rw [as_sum_range p, map_sum, eval_finsetSum, ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [as_sum_range p, map_sum, eval_finsetSum, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [toAddCircle_monomial_eq_smul_fourier, eval_monomial, ContinuousMap.coe_smul, Pi.smul_apply,
+  rw [toAddCircle_monomial_eq_smul_fourier, eval_monomial, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul]
   congr 1
-  rw [fourier_coe_apply, exp_I_mul_pow, Int.cast_natCast, Complex.ofReal_mul, Complex.ofReal_ofNat,
+  rw [AddCircle.fourier_coe_apply, exp_I_mul_pow, Int.cast_natCast, Complex.ofReal_mul,
+      Complex.ofReal_ofNat,
     show 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) * (t : ℂ) =
       (2 * (Real.pi : ℂ)) * (Complex.I * (n : ℂ) * (t : ℂ)) by ring,
     mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))]
@@ -426,7 +432,7 @@ private lemma image_coe_zeros_Ico_eq_toAddCircle (p : ℂ[X]) (c : ℝ) :
   let y := AddCircle.equivIco (2 * Real.pi) (0 : ℝ) x
   have hy_coe : ((y : ℝ) : AddCircle (2 * Real.pi)) = x :=
     AddCircle.coe_equivIco (p := 2 * Real.pi) (a := (0 : ℝ))
-  exact ⟨(y : ℝ), ⟨by simpa only [zero_add] using y.2,
+  exact ⟨(y : ℝ), ⟨by simpa only [zero_add] using y.property,
     by rwa [← toAddCircle_coe_eq_eval_exp, hy_coe]⟩, hy_coe⟩
 
 private lemma injOn_coe_addCircle_Ico :

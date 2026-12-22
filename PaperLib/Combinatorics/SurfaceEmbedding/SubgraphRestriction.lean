@@ -38,6 +38,12 @@ darts of `H` in `K`:
   `SimpleGraph.RotationMap.restrictSubgraph_rot_spec`,
   `SimpleGraph.RotationMap.IsSpherical.restrictSubgraph`.
 * `SimpleGraph.restrictSubgraph_sectorFace_eq`.
+
+## References
+
+* Meike Weiß, Alice C. Niemeyer, *Strong Embeddings of 3-Connected Cubic Planar Graphs on
+  Surfaces of non-negative Euler Characteristic*, arXiv:2407.17972 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,13 +86,14 @@ section SubgraphRestriction
 variable {W : Type u} {K : SimpleGraph W}
 
 /-- Canonical injection of darts from a subgraph `H.coe` into the ambient graph `K`. -/
-def subDartIncl {H : K.Subgraph} (d : H.coe.Dart) : K.Dart := ⟨(d.fst.1, d.snd.1), H.adj_sub d.adj⟩
+def subDartIncl {H : K.Subgraph} (d : H.coe.Dart) : K.Dart :=
+    ⟨(d.fst.val, d.snd.val), H.adj_sub d.adj⟩
 
 @[simp]
-theorem subDartIncl_fst {H : K.Subgraph} (d : H.coe.Dart) : (subDartIncl d).fst = d.fst.1 := rfl
+theorem subDartIncl_fst {H : K.Subgraph} (d : H.coe.Dart) : (subDartIncl d).fst = d.fst.val := rfl
 
 @[simp]
-theorem subDartIncl_snd {H : K.Subgraph} (d : H.coe.Dart) : (subDartIncl d).snd = d.snd.1 := rfl
+theorem subDartIncl_snd {H : K.Subgraph} (d : H.coe.Dart) : (subDartIncl d).snd = d.snd.val := rfl
 
 @[simp] theorem subDartIncl_symm {H : K.Subgraph} (d : H.coe.Dart) :
     subDartIncl d.symm = (subDartIncl d).symm := rfl
@@ -99,12 +106,13 @@ theorem subDartIncl_injective {H : K.Subgraph} : Function.Injective (subDartIncl
 /-- Canonical equivalence between `H.coe.Dart` and the subtype of `K`-darts belonging to `H`. -/
 def subDartEquiv (H : K.Subgraph) : H.coe.Dart ≃ {d : K.Dart // H.Adj d.fst d.snd} where
   toFun d := ⟨subDartIncl d, d.adj⟩
-  invFun d := ⟨(⟨d.1.fst, H.edge_vert d.2⟩, ⟨d.1.snd, H.edge_vert d.2.symm⟩), d.2⟩
+  invFun d := ⟨(⟨d.val.fst, H.edge_vert d.property⟩, ⟨d.val.snd, H.edge_vert d.property.symm⟩),
+      d.property⟩
   left_inv d := by ext <;> rfl
   right_inv d := by ext <;> rfl
 
 @[simp] theorem subDartEquiv_apply_val (H : K.Subgraph) (d : H.coe.Dart) :
-    (subDartEquiv H d).1 = subDartIncl d := rfl
+    (subDartEquiv H d).val = subDartIncl d := rfl
 
 /-- Starting at any dart `d` based in a no-isolated-vertex subgraph `H`, some positive iterate of
 `N.rot` lands on an `H`-dart. -/
@@ -114,7 +122,7 @@ theorem exists_iterate_rot_mem_subgraph [Finite W] (H : K.Subgraph)
     ∃ k : ℕ, 0 < k ∧ H.Adj ((N.rot^[k]) d).fst ((N.rot^[k]) d).snd := by
   let _ : Finite K.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
   obtain ⟨w, hw⟩ := hni ⟨d.fst, hv⟩
-  let d' : K.Dart := ⟨(d.fst, w.1), H.adj_sub hw⟩
+  let d' : K.Dart := ⟨(d.fst, w.val), H.adj_sub hw⟩
   obtain ⟨r, _, hr⟩ := exists_nat_iterate_lt_minimalPeriod_of_sameCycle
     (N.sameCycle_rot (show d.fst = d'.fst from rfl))
   rcases Nat.eq_zero_or_pos r with rfl | hrpos
@@ -151,7 +159,7 @@ theorem nextSubDart_spec [Finite W] (H : K.Subgraph)
     (Nat.find_spec (exists_iterate_rot_mem_subgraph H hni N d hv)).1, ?_,
     fun j hj0 hjlt hadj ↦
       Nat.find_min (exists_iterate_rot_mem_subgraph H hni N d hv) hjlt ⟨hj0, hadj⟩⟩
-  change (subDartEquiv H ((subDartEquiv H).symm _)).1 = _; rw [Equiv.apply_symm_apply]
+  change (subDartEquiv H ((subDartEquiv H).symm _)).val = _; rw [Equiv.apply_symm_apply]
 
 /-- Characterization of `nextSubDart` by the unique minimal positive return iterate. -/
 theorem nextSubDart_eq_of_minimal [Finite W] (H : K.Subgraph)
@@ -402,8 +410,8 @@ theorem RotationMap.IsSpherical.restrictSubgraph [Finite W] {K : SimpleGraph W}
           ((N.rot^[m]) (subDartIncl (H := H) d)).snd := by
         rw [← hmeq]; exact ((N.restrictSubgraph H hni).rot d).adj
       obtain ⟨k', hk'0, hk'eq, hk'min⟩ := firstReturn_deleteEdge_eq N hab H heH
-        (subDartIncl (H := H) d) ⟨⟨(d.fst.1, d.snd.1), hH_sub_K' d.adj⟩, rfl⟩ m hm0 hmadj hmmin
-      let dK' : K'.Dart := ⟨(d.fst.1, d.snd.1), hH_sub_K' d.adj⟩
+        (subDartIncl (H := H) d) ⟨⟨(d.fst.val, d.snd.val), hH_sub_K' d.adj⟩, rfl⟩ m hm0 hmadj hmmin
+      let dK' : K'.Dart := ⟨(d.fst.val, d.snd.val), hH_sub_K' d.adj⟩
       have hiter_lift : ∀ j : ℕ, ((extendPerm ι (deleteEdgeDartIncl_injective a b) N'.rot)^[j])
           (ι dK') = ι ((N'.rot^[j]) dK') := fun j ↦ by
         induction j with
@@ -436,8 +444,8 @@ private lemma walkEdgeParity_map_subgraph_zero {H : K.Subgraph} {u v : H.verts} 
   | nil => rfl
   | @cons a b c hadj q ih =>
     rw [Walk.map_cons, walkEdgeParity_cons, ih, add_zero]
-    have hne : x.edge ≠ s(a.1, b.1) := fun hEq ↦ hx <| by
-      rw [H.adj_congr_of_sym2 (show s(x.fst, x.snd) = s(a.1, b.1) from hEq)]; exact hadj
+    have hne : x.edge ≠ s(a.val, b.val) := fun hEq ↦ hx <| by
+      rw [H.adj_congr_of_sym2 (show s(x.fst, x.snd) = s(a.val, b.val) from hEq)]; exact hadj
     split_ifs with heq <;> [exact (hne heq).elim; rfl]
 
 private lemma walkEdgeParity_map_subgraph_eq {H : K.Subgraph} {u v : H.verts} (p : H.coe.Walk u v)
@@ -448,8 +456,8 @@ private lemma walkEdgeParity_map_subgraph_eq {H : K.Subgraph} {u v : H.verts} (p
   | nil => rfl
   | @cons a b c hadj q ih =>
     rw [Walk.map_cons, walkEdgeParity_cons, walkEdgeParity_cons, ih]
-    have hiff : (subDartIncl y).edge = s(a.1, b.1) ↔ y.edge = s(a, b) := by
-      change s(y.fst.1, y.snd.1) = s(a.1, b.1) ↔ s(y.fst, y.snd) = s(a, b)
+    have hiff : (subDartIncl y).edge = s(a.val, b.val) ↔ y.edge = s(a, b) := by
+      change s(y.fst.val, y.snd.val) = s(a.val, b.val) ↔ s(y.fst, y.snd) = s(a, b)
       rw [Sym2.eq_iff, Sym2.eq_iff]; simp [Subtype.ext_iff]
     split_ifs with h1 h2 h2 <;>
       first | rfl | exact (h2 (hiff.mp h1)).elim | exact (h1 (hiff.mpr h2)).elim
@@ -492,7 +500,7 @@ theorem restrictSubgraph_sectorFace_eq [Finite W] {K : SimpleGraph W} {N : Rotat
   let M := N.restrictSubgraph H hni
   let e₁ := nextSubDart H hni N d hv₁; let e₂ := nextSubDart H hni N d.symm hv₂
   let f₀ := M.faceOf e₁
-  let cK : K.Walk e₁.fst.1 e₁.fst.1 :=
+  let cK : K.Walk e₁.fst.val e₁.fst.val :=
     (M.faceCycle e₁).map { toFun := Subtype.val, map_rel' := H.adj_sub }
   obtain ⟨U, hU⟩ := hN.exists_faceSet_boundary_eq hconnK (vertexBoundaryMap_walkEdgeParity cK)
   have hc_nd : (M.faceCycle e₁).darts.Nodup := by

@@ -58,6 +58,11 @@ the Dirichlet–Jordan theory of Fourier series:
   `MeasureTheory.abs_integral_mul_sin_div_le_of_boundedVariationOn`,
   `MeasureTheory.abs_integral_mul_sin_div_le_of_boundedVariationOn_of_zero`: the Bonnet–Dirichlet
   oscillatory integral bound.
+
+## References
+
+* Rodrigo López Pouso, *Fourier series for nonperiodic functions*, arXiv:2307.12611 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -505,7 +510,7 @@ theorem exists_Icc_of_punctured_differentiableAt
   have hlip_left : LipschitzOnWith C f (Ico (x₀ - δ) x₀) := by
     refine (convex_Ico (x₀ - δ) x₀).lipschitzOnWith_of_nnNorm_deriv_le (𝕜 := ℝ)
       (fun x hx ↦ hdiff_left x ⟨by linarith [hx.1], hx.2⟩) fun x hx ↦ ?_
-    exact Subtype.mk_le_mk.mpr (hu₁_sub ⟨by linarith [hx.1], hx.2⟩).le
+    exact NNReal.coe_le_coe.mp (hu₁_sub ⟨by linarith [hx.1], hx.2⟩).le
   have hbv_Ico : BoundedVariationOn f (Ico (x₀ - δ) x₀) := by
     have hle : eVariationOn f (Ico (x₀ - δ) x₀) ≤ C * eVariationOn id (Ico (x₀ - δ) x₀) := by
       simpa only [Function.comp_id] using hlip_left.comp_eVariationOn_le (mapsTo_id _)
@@ -541,7 +546,7 @@ theorem exists_Icc_of_punctured_differentiableAt
   have hlip_right : LipschitzOnWith C f (Ioc x₀ (x₀ + δ)) := by
     refine (convex_Ioc x₀ (x₀ + δ)).lipschitzOnWith_of_nnNorm_deriv_le (𝕜 := ℝ)
       (fun x hx ↦ hdiff_right x ⟨hx.1, by linarith [hx.2]⟩) fun x hx ↦ ?_
-    exact Subtype.mk_le_mk.mpr (hu₂_sub ⟨hx.1, by linarith [hx.2]⟩).le
+    exact NNReal.coe_le_coe.mp (hu₂_sub ⟨hx.1, by linarith [hx.2]⟩).le
   have hbv_Ioc : BoundedVariationOn f (Ioc x₀ (x₀ + δ)) := by
     have hle : eVariationOn f (Ioc x₀ (x₀ + δ)) ≤ C * eVariationOn id (Ioc x₀ (x₀ + δ)) := by
       simpa only [Function.comp_id] using hlip_right.comp_eVariationOn_le (mapsTo_id _)

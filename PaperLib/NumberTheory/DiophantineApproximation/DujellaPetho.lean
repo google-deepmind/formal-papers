@@ -47,6 +47,8 @@ under standard Lean axioms:
   Quart. J. Math. Oxford Ser. (2) **49** (1998), no. 195, 291--306.
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, Chapter X
   (continued fractions and Legendre's criterion).
+* Elchin Hasanalizade, *Sums of Fibonacci numbers close to a power of 2*, arXiv:2206.10356
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

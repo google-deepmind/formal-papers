@@ -62,6 +62,12 @@ $q(t + 1) = F(q(t), q(t - 1), \dots, q(t - m))$ on $\mathbb{R}^{\kappa}$:
 - `Dynamics.twoStepDelayFun`, `Dynamics.twoStepLagMatrices`,
   `Dynamics.isDiscreteLocallyAsymptoticallyStable_twoStepContract`,
   `Dynamics.not_isSchurStable_twoStepExpand`.
+
+## References
+
+* Loredana Camelia Culda, Eva Kaslik, Mihaela Neamtu, *Dynamics of a discrete-time mixed
+  oligopoly Cournot-type model with three time delays*, arXiv:2307.02895 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,32 +165,32 @@ theorem delayStateStep_constDelayState_iff {F : (Fin (m + 1) → κ → R) → �
 /-- Predicate that a sequence `q : ℕ → κ → R` satisfies the multi-delay recurrence
 `q (t + 1) = F (q t, q (t - 1), ..., q (t - m))` for all `t ≥ m`. -/
 def IsMultiDelaySolution (m : ℕ) (F : (Fin (m + 1) → κ → R) → κ → R) (q : ℕ → κ → R) : Prop :=
-  ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.1))
+  ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.val))
 
 /-- Definitional unfolding of `Dynamics.IsMultiDelaySolution`. -/
 theorem isMultiDelaySolution_def (m : ℕ) (F : (Fin (m + 1) → κ → R) → κ → R) (q : ℕ → κ → R) :
-    IsMultiDelaySolution m F q = ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.1)) := rfl
+    IsMultiDelaySolution m F q = ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.val)) := rfl
 
 /-- Characterization of `Dynamics.IsMultiDelaySolution`. -/
 @[simp, grind =]
 theorem isMultiDelaySolution_iff {m : ℕ} {F : (Fin (m + 1) → κ → R) → κ → R} {q : ℕ → κ → R} :
-    IsMultiDelaySolution m F q ↔ ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.1)) :=
+    IsMultiDelaySolution m F q ↔ ∀ t ≥ m, q (t + 1) = F (fun k : Fin (m + 1) ↦ q (t - k.val)) :=
   Iff.rfl
 
 /-- History-window embedding of a sequence `q : ℕ → κ → R` at time shift `t : ℕ`, storing
 `q (t + m - k)` at lag `k : Fin (m + 1)`. -/
 def delayHistoryWindow (m : ℕ) (q : ℕ → κ → R) (t : ℕ) : Fin (m + 1) × κ → R :=
-  fun p ↦ q (t + m - p.1.1) p.2
+  fun p ↦ q (t + m - p.1.val) p.2
 
 /-- Definitional unfolding of `Dynamics.delayHistoryWindow`. -/
 theorem delayHistoryWindow_def (m : ℕ) (q : ℕ → κ → R) (t : ℕ) :
-    delayHistoryWindow m q t = fun p ↦ q (t + m - p.1.1) p.2 := rfl
+    delayHistoryWindow m q t = fun p ↦ q (t + m - p.1.val) p.2 := rfl
 
 /-- Evaluation formula for `Dynamics.delayHistoryWindow`. -/
 @[simp, grind =]
 theorem delayHistoryWindow_apply (m : ℕ) (q : ℕ → κ → R) (t : ℕ)
     (k : Fin (m + 1)) (j : κ) :
-    delayHistoryWindow m q t (k, j) = q (t + m - k.1) j := rfl
+    delayHistoryWindow m q t (k, j) = q (t + m - k.val) j := rfl
 
 /-- Any multi-delay solution `q` of `F` evolves under iteration of `delayStateStep F` on its
 history windows: `(delayStateStep F)^[t] (delayHistoryWindow m q 0) = delayHistoryWindow m q t`. -/
@@ -199,7 +205,7 @@ theorem iterate_delayStateStep_delayHistoryWindow {F : (Fin (m + 1) → κ → R
     cases k using Fin.cases with
     | zero =>
       have hrec := hq (t + m) (by omega)
-      have harg : (fun r : Fin (m + 1) ↦ q (t + m - r.1)) =
+      have harg : (fun r : Fin (m + 1) ↦ q (t + m - r.val)) =
           delayWindow (delayHistoryWindow m q t) := by
         ext r s
         rfl
@@ -208,7 +214,7 @@ theorem iterate_delayStateStep_delayHistoryWindow {F : (Fin (m + 1) → κ → R
       rw [← harg]
       exact (congr_fun hrec j).symm
     | succ r =>
-      have heq : (t + 1) + m - (r.1 + 1) = t + m - r.1 := by omega
+      have heq : (t + 1) + m - (r.val + 1) = t + m - r.val := by omega
       simp [delayStateStep_succ, heq]
 
 /-- Sequence `ℕ → κ → R` reconstructed from an initial history-window state
@@ -258,7 +264,7 @@ theorem delayHistoryWindow_delayHistoryOrbit (F : (Fin (m + 1) → κ → R) →
   induction t with
   | zero =>
     ext ⟨k, j⟩
-    have hle : m - k.1 ≤ m := by omega
+    have hle : m - k.val ≤ m := by omega
     rw [delayHistoryWindow_apply, Function.iterate_zero_apply, Nat.zero_add,
       delayHistoryOrbit_le _ _ hle]
     congr 2
@@ -270,11 +276,11 @@ theorem delayHistoryWindow_delayHistoryOrbit (F : (Fin (m + 1) → κ → R) →
     rw [Function.iterate_succ_apply', ← ih]
     cases k using Fin.cases with
     | zero =>
-      have heq_idx : t + 1 + m - (0 : Fin (m + 1)).1 = m + (t + 1) := by simp; omega
+      have heq_idx : t + 1 + m - (0 : Fin (m + 1)).val = m + (t + 1) := by simp; omega
       rw [delayHistoryWindow_apply, heq_idx, delayHistoryOrbit_add_succ,
         Function.iterate_succ_apply', ih]
     | succ r =>
-      have heq : (t + 1) + m - (r.1 + 1) = t + m - r.1 := by omega
+      have heq : (t + 1) + m - (r.val + 1) = t + m - r.val := by omega
       rw [delayHistoryWindow_apply, Fin.val_succ, heq, delayStateStep_succ,
         delayHistoryWindow_apply]
       rfl
@@ -290,7 +296,7 @@ theorem isMultiDelaySolution_delayHistoryOrbit (F : (Fin (m + 1) → κ → R) �
       delayStateStep F ((delayStateStep F)^[s] x₀) (0, j) := by
     rw [Function.iterate_succ_apply']
   have harg : delayWindow ((delayStateStep F)^[s] x₀) =
-      fun k : Fin (m + 1) ↦ delayHistoryOrbit m F x₀ (m + s - k.1) := by
+      fun k : Fin (m + 1) ↦ delayHistoryOrbit m F x₀ (m + s - k.val) := by
     rw [← delayHistoryWindow_delayHistoryOrbit F x₀ s]
     ext k r
     simp [Nat.add_comm]
@@ -524,18 +530,18 @@ variable {m : ℕ} {κ : Type*} [DecidableEq κ]
 $\sum_{k=0}^m \lambda^{-k} M_k - \lambda I$ in $M_\kappa(\mathbb{C})$. -/
 noncomputable def zTransformPencil (M : Fin (m + 1) → Matrix κ κ ℝ) (lam : ℂ) :
     Matrix κ κ ℂ :=
-  (∑ k : Fin (m + 1), (lam ^ (-(k.1 : ℤ))) • (M k).map Complex.ofRealHom) - lam • 1
+  (∑ k : Fin (m + 1), (lam ^ (-(k.val : ℤ))) • (M k).map Complex.ofRealHom) - lam • 1
 
 /-- Definitional unfolding of `Matrix.zTransformPencil`. -/
 theorem zTransformPencil_def (M : Fin (m + 1) → Matrix κ κ ℝ) (lam : ℂ) :
     zTransformPencil M lam =
-      (∑ k : Fin (m + 1), (lam ^ (-(k.1 : ℤ))) • (M k).map Complex.ofRealHom) - lam • 1 := rfl
+      (∑ k : Fin (m + 1), (lam ^ (-(k.val : ℤ))) • (M k).map Complex.ofRealHom) - lam • 1 := rfl
 
 /-- Entrywise formula for `Matrix.zTransformPencil`. -/
 @[simp, grind =]
 theorem zTransformPencil_apply (M : Fin (m + 1) → Matrix κ κ ℝ) (lam : ℂ) (i j : κ) :
     zTransformPencil M lam i j =
-      (∑ k : Fin (m + 1), (lam ^ (-(k.1 : ℤ))) * (M k i j : ℂ)) -
+      (∑ k : Fin (m + 1), (lam ^ (-(k.val : ℤ))) * (M k i j : ℂ)) -
         if i = j then lam else 0 := by
   simp [zTransformPencil_def, Matrix.sum_apply, Matrix.one_apply]
 
@@ -554,7 +560,7 @@ variable {m : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- Vector multiplication identity for `Matrix.zTransformPencil`. -/
 theorem zTransformPencil_mulVec (M : Fin (m + 1) → Matrix κ κ ℝ) (lam : ℂ) (v : κ → ℂ) :
     zTransformPencil M lam *ᵥ v =
-      (∑ k : Fin (m + 1), (lam ^ (-(k.1 : ℤ))) • ((M k).map Complex.ofRealHom *ᵥ v)) -
+      (∑ k : Fin (m + 1), (lam ^ (-(k.val : ℤ))) • ((M k).map Complex.ofRealHom *ᵥ v)) -
         lam • v := by
   ext i
   simp [zTransformPencil_def, Matrix.sub_mulVec, Matrix.sum_mulVec, Matrix.smul_mulVec]
@@ -590,12 +596,12 @@ theorem mem_spectrum_delayCompanionMatrix_iff_of_ne_zero (M : Fin (m + 1) → Ma
           _ = lam ^ r * v (⟨r, hr_lt⟩, j) := rfl
           _ = v (0, j) := hprev
     have hv_lag : ∀ (k : Fin (m + 1)) (j : κ),
-        v (k, j) = lam ^ (-(k.1 : ℤ)) * v (0, j) := fun k j ↦ by
-      have hk := hpow k.1 k.2 j
+        v (k, j) = lam ^ (-(k.val : ℤ)) * v (0, j) := fun k j ↦ by
+      have hk := hpow k.val k.isLt j
       calc v (k, j)
-          = lam ^ (-(k.1 : ℤ)) * (lam ^ k.1 * v (⟨k.1, k.2⟩, j)) := by
+          = lam ^ (-(k.val : ℤ)) * (lam ^ k.val * v (⟨k.val, k.isLt⟩, j)) := by
             rw [← mul_assoc, ← zpow_natCast, ← zpow_add₀ hlam, neg_add_cancel, zpow_zero, one_mul]
-        _ = lam ^ (-(k.1 : ℤ)) * v (0, j) := by rw [hk]
+        _ = lam ^ (-(k.val : ℤ)) * v (0, j) := by rw [hk]
     let v₀ : κ → ℂ := fun j ↦ v (0, j)
     have hv₀_ne : v₀ ≠ 0 := by
       intro hz
@@ -611,9 +617,9 @@ theorem mem_spectrum_delayCompanionMatrix_iff_of_ne_zero (M : Fin (m + 1) → Ma
     rw [delayCompanionMatrix_mulVec_zero] at hrow
     have hsum : (∑ k : Fin (m + 1),
         (((M k).map Complex.ofRealHom) *ᵥ (fun j ↦ v (k, j))) i) =
-        ∑ k : Fin (m + 1), (lam ^ (-(k.1 : ℤ))) * (((M k).map Complex.ofRealHom) *ᵥ v₀) i := by
+        ∑ k : Fin (m + 1), (lam ^ (-(k.val : ℤ))) * (((M k).map Complex.ofRealHom) *ᵥ v₀) i := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hvec : (fun j ↦ v (k, j)) = lam ^ (-(k.1 : ℤ)) • v₀ := by
+      have hvec : (fun j ↦ v (k, j)) = lam ^ (-(k.val : ℤ)) • v₀ := by
         ext j; exact hv_lag k j
       rw [hvec, Matrix.mulVec_smul]
       rfl
@@ -622,7 +628,7 @@ theorem mem_spectrum_delayCompanionMatrix_iff_of_ne_zero (M : Fin (m + 1) → Ma
       sub_eq_zero.mpr hrow
   · rintro ⟨v₀, hv₀_ne, hv₀_eq⟩
     rw [zTransformPencil_mulVec] at hv₀_eq
-    let v : Fin (m + 1) × κ → ℂ := fun p ↦ lam ^ (-(p.1.1 : ℤ)) * v₀ p.2
+    let v : Fin (m + 1) × κ → ℂ := fun p ↦ lam ^ (-(p.1.val : ℤ)) * v₀ p.2
     have hv_ne : v ≠ 0 := by
       intro hz
       apply hv₀_ne
@@ -635,9 +641,9 @@ theorem mem_spectrum_delayCompanionMatrix_iff_of_ne_zero (M : Fin (m + 1) → Ma
       rw [delayCompanionMatrix_mulVec_zero]
       have hsum : (∑ r : Fin (m + 1),
           (((M r).map Complex.ofRealHom) *ᵥ (fun j ↦ v (r, j))) i) =
-          ∑ r : Fin (m + 1), (lam ^ (-(r.1 : ℤ))) * (((M r).map Complex.ofRealHom) *ᵥ v₀) i := by
+          ∑ r : Fin (m + 1), (lam ^ (-(r.val : ℤ))) * (((M r).map Complex.ofRealHom) *ᵥ v₀) i := by
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        have hvec : (fun j ↦ v (r, j)) = lam ^ (-(r.1 : ℤ)) • v₀ := rfl
+        have hvec : (fun j ↦ v (r, j)) = lam ^ (-(r.val : ℤ)) • v₀ := rfl
         rw [hvec, Matrix.mulVec_smul]
         rfl
       have hrow := sub_eq_zero.mp (congr_fun hv₀_eq i)
@@ -646,7 +652,7 @@ theorem mem_spectrum_delayCompanionMatrix_iff_of_ne_zero (M : Fin (m + 1) → Ma
     | succ r =>
       rw [delayCompanionMatrix_mulVec_succ]
       simp only [v, Pi.smul_apply, smul_eq_mul, Fin.val_castSucc, Fin.val_succ]
-      have hexp : (-(r.1 : ℤ)) = 1 + -((r.1 + 1 : ℕ) : ℤ) := by omega
+      have hexp : (-(r.val : ℤ)) = 1 + -((r.val + 1 : ℕ) : ℤ) := by omega
       rw [hexp, zpow_add₀ hlam, zpow_one, mul_assoc]
 
 /-- `0` lies in the complex spectrum of `delayCompanionMatrix M` if and only if the deepest lag
@@ -664,9 +670,9 @@ theorem zero_mem_spectrum_delayCompanionMatrix_iff (M : Fin (m + 1) → Matrix �
   · rintro ⟨v, hv_ne, hv_eq⟩
     have hzero_lt : ∀ r : Fin (m + 1), r ≠ Fin.last m → ∀ j : κ, v (r, j) = 0 := by
       intro r hr j
-      have hlt : r.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp r.2)
+      have hlt : r.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp r.isLt)
         (fun heq ↦ hr (Fin.ext heq))
-      let rf : Fin m := ⟨r.1, hlt⟩
+      let rf : Fin m := ⟨r.val, hlt⟩
       have hrow := congr_fun hv_eq (rf.succ, j)
       rw [delayCompanionMatrix_mulVec_succ, zero_smul, Pi.zero_apply] at hrow
       simpa [show rf.castSucc = r from Fin.ext rfl] using hrow

@@ -71,6 +71,11 @@ we derive:
   `PaperLib.Greedoid.not_hereditary_chainGreedoidFin2`, `PaperLib.Greedoid.nonGreedoidFin2`,
   `PaperLib.Greedoid.not_isGreedoid_nonGreedoidFin2`: non-vacuity, strict generalization of
   matroids, and non-tautology witnesses on `Fin 2`.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma exists_chain_aux [DecidableEq α] {E : Finset α} {ℱ : Set (Fins
         c 0 = X ∧
         c (Fin.last k) = Y ∧
         (∀ i : Fin (k + 1), c i ∈ ℱ) ∧
-        (∀ i : Fin (k + 1), (c i).card = X.card + i.1) ∧
+        (∀ i : Fin (k + 1), (c i).card = X.card + i.val) ∧
         ∀ i : Fin k, ∃ y ∈ Y \ c i.castSucc, c i.succ = insert y (c i.castSucc)
   | 0, X, Y, hX, _, hXY, hdiff => by
       have hcard : Y.card ≤ X.card := by omega
@@ -245,7 +250,7 @@ theorem IsGreedoid.exists_chain [DecidableEq α] {E : Finset α} {ℱ : Set (Fin
       c 0 = ∅ ∧
       c (Fin.last X.card) = X ∧
       (∀ i : Fin (X.card + 1), c i ∈ ℱ) ∧
-      (∀ i : Fin (X.card + 1), (c i).card = i.1) ∧
+      (∀ i : Fin (X.card + 1), (c i).card = i.val) ∧
       ∀ i : Fin X.card, ∃ x ∈ X \ c i.castSucc, c i.succ = insert x (c i.castSucc) := by
   obtain ⟨c, hc0, hclast, hcmem, hccard, hcstep⟩ :=
     exists_chain_aux hG X.card hG.empty_mem hX (Finset.empty_subset X) (by simp)

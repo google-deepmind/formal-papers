@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 /-!
@@ -42,6 +43,11 @@ convergence on compact spaces for `λ = 0`, the positive-time maximal slope char
   `TauCeti.exists_eviFlow_sub_eq_exp_mul_pos`,
   `TauCeti.not_isStrongUpperGradient_descendingSlope_ite_nonneg`,
   `TauCeti.exists_ne_eviFlow_of_forall_pos_isCurveOfMaximalSlope`.
+
+## References
+
+* Jean-Baptiste Casteras, Léonard Monsaingeon, *Hidden dissipation and convexity for Kimura
+  equations*, arXiv:2209.15361 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +198,7 @@ theorem existsUnique_isMin_of_nonempty_eviDomain [MetricSpace X] [CompleteSpace 
       (Real.exp_lt_one_iff.2 (neg_lt_zero.2 hlam)) fun n ↦ by
         rw [Nat.cast_add, Nat.cast_one, eviFlow_add hlsc]
         refine (dist_eviFlow_le hlsc hx₀ (mapsTo_eviFlow 1 hx₀) n).trans_eq ?_
-        rw [NNReal.coe_natCast, mul_comm _ (dist _ _), ← Real.exp_nat_mul]; congr 2; ring
+        rw [NNReal.coe_natCast, mul_comm _ (dist _ _), ← Real.exp_natCast_mul]; congr 2; ring
   obtain ⟨x_star, hx_nat⟩ := cauchySeq_tendsto_of_complete hcauchy_nat
   have hx_lim : Tendsto (fun t : ℝ≥0 ↦ eviFlow lam φ t x₀) atTop (𝓝 x_star) := by
     have hfl_top : Tendsto (fun t : ℝ≥0 ↦ (⌊(t : ℝ)⌋₊ : ℕ)) atTop atTop := tendsto_atTop.2 fun n ↦
@@ -203,7 +209,8 @@ theorem existsUnique_isMin_of_nonempty_eviDomain [MetricSpace X] [CompleteSpace 
         simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_pos _).le
           (Real.exp_lt_one_iff.2 (neg_lt_zero.2 hlam))).mul_const B
       refine squeeze_zero (fun _ ↦ dist_nonneg) (fun t ↦ ?_) (hexp0.comp hfl_top)
-      set N : ℕ := ⌊(t : ℝ)⌋₊; have hN_le : (N : ℝ≥0) ≤ t := by exact_mod_cast Nat.floor_le t.2
+      set N : ℕ := ⌊(t : ℝ)⌋₊
+      have hN_le : (N : ℝ≥0) ≤ t := by exact_mod_cast Nat.floor_le t.val_nonneg
       have hδ_le : t - N ≤ 1 := by
         rw [← NNReal.coe_le_coe, NNReal.coe_sub hN_le, NNReal.coe_natCast, NNReal.coe_one]
         exact (sub_lt_iff_lt_add'.2 (Nat.lt_floor_add_one (t : ℝ))).le
@@ -211,13 +218,14 @@ theorem existsUnique_isMin_of_nonempty_eviDomain [MetricSpace X] [CompleteSpace 
       refine (dist_eviFlow_le hlsc hx₀ (mapsTo_eviFlow (t - N) hx₀) N).trans ?_
       dsimp only [Function.comp_def]
       rw [add_tsub_cancel_of_le hN_le, NNReal.coe_natCast,
-        show Real.exp (-(lam * (N : ℝ))) = Real.exp (-lam) ^ N by rw [← Real.exp_nat_mul]; ring_nf]
+        show Real.exp (-(lam * (N : ℝ))) = Real.exp (-lam) ^ N by
+          rw [← Real.exp_natCast_mul]; ring_nf]
       exact mul_le_mul_of_nonneg_left (hB_bd (t - N) ⟨zero_le, hδ_le⟩)
         (pow_nonneg (Real.exp_pos _).le _)
     exact tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg)
       (fun t ↦ dist_triangle _ (eviFlow lam φ (⌊(t : ℝ)⌋₊ : ℕ) x₀) _)
       (by simpa using hrem0.add (tendsto_iff_dist_tendsto_zero.1 (hx_nat.comp hfl_top)))
-  have hx_mem : x_star ∈ eviDomain lam φ := (isClosed_eviDomain lam hlsc).mem_of_tendsto hx_lim
+  have hx_mem : x_star ∈ eviDomain lam φ := (isClosed_eviDomain hlsc).mem_of_tendsto hx_lim
     (Eventually.of_forall fun t ↦ mapsTo_eviFlow t hx₀)
   have hx_fix (h : ℝ≥0) : eviFlow lam φ h x_star = x_star := by
     have h1 : Tendsto (fun t : ℝ≥0 ↦ eviFlow lam φ h (eviFlow lam φ t x₀)) atTop
@@ -894,7 +902,7 @@ theorem exists_eviFlow_sub_eq_exp_mul_pos {E : Type*} [NormedAddCommGroup E]
       Real.exp (-(2 * (t : ℝ))) * (‖x₀‖ ^ 2 / 2) := by
     simp only [φ, eviFlow_half_norm_sq t x₀, norm_smul, Real.norm_eq_abs,
       abs_of_pos (Real.exp_pos _), norm_zero, EReal.toReal_coe]
-    rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+    rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
   refine ⟨?_, hval ▸ mul_pos (Real.exp_pos _) (div_pos (pow_pos (norm_pos_iff.2 hx₀) 2) two_pos)⟩
   simp only [φ, norm_zero, EReal.toReal_coe] at hval ⊢; linarith
 

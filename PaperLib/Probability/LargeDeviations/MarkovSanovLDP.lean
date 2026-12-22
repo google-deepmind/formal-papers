@@ -43,6 +43,11 @@ on top of `PaperLib.Probability.LargeDeviations.MarkovSanov`:
   `ProbabilityTheory.markovSanovRateMatrix_eq_zero_iff`
 * `ProbabilityTheory.ae_tendsto_empiricalPairMeasure_markovChainLaw`,
   `ProbabilityTheory.hasLDP_empiricalPairMeasure_markovChainLaw`
+
+## References
+
+* Haricharan Balasundaram, V. Arvind Rameshwar, *The Asymptotics of Language Model Alignment
+  with Memory*, arXiv:2610.01828 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem tendsto_mul_log_integral_exp_pairSum [Fintype α] [Nonempty α] [Decidab
     {ν : α → ℝ} (hν : IsProbDist ν) (f : α × α → ℝ) :
     Tendsto (fun n : ℕ ↦
       ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
-        ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+        ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1))))
           ∂markovChainLaw hν.toPMF.toMeasure (markovKernelOfMatrix P hP)))
       atTop (𝓝 ((tiltedLogPerronRoot P f : ℝ) : EReal)) := by
   classical
@@ -190,7 +195,7 @@ theorem tendsto_mul_log_integral_exp_pairSum [Fintype α] [Nonempty α] [Decidab
         _ = (vmax / vmin) * r ^ (n + 1) := by
               rw [← Finset.sum_mul, hν.sum_eq_one, one_mul]
   have hZ_eq : ∀ n : ℕ,
-      (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+      (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1))))
         ∂markovChainLaw hν.toPMF.toMeasure (markovKernelOfMatrix P hP)) =
         ENNReal.ofReal (Z n) := by
     intro n
@@ -245,7 +250,7 @@ theorem tendsto_mul_log_integral_exp_pairSum [Fintype α] [Nonempty α] [Decidab
         field_simp [hn_pos.ne']
       linarith
   have her : (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
-      ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+      ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1))))
         ∂markovChainLaw hν.toPMF.toMeasure (markovKernelOfMatrix P hP))) =
       fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (Z n) : ℝ) : EReal) := by
     ext n; rw [hZ_eq n, ENNReal.log_ofReal_of_pos (hZ_pos n), ← EReal.coe_mul]
@@ -734,11 +739,11 @@ private lemma hasLaw_pairShift_markovChainLaw {P : Matrix α α ℝ} (hP : IsSto
     (κ := markovKernelOfMatrix (pairChainMatrix P) (isStochasticMatrix_pairChainMatrix hP))
     hmeas]
   intro n w
-  rw [prefixLaw_singleton_eq_measure (hX := hmeas)]
+  rw [prefixLaw_singleton_eq_measure (hX := fun i ↦ hmeas i.val)]
   by_cases hcoh : ∀ i : Fin n, (w i.castSucc).2 = (w i.succ).1
   · let y : Fin (n + 2) → α := Fin.cons (w 0).1 (fun i : Fin (n + 1) ↦ (w i).2)
     have hset : {ω : ℕ → α | ∀ i : Fin (n + 1), X i ω = w i} =
-        {ω : ℕ → α | ∀ j : Fin (n + 2), ω j.1 = y j} := by
+        {ω : ℕ → α | ∀ j : Fin (n + 2), ω j.val = y j} := by
       ext ω
       simp only [Set.mem_ofPred_eq, X]
       constructor
@@ -759,9 +764,9 @@ private lemma hasLaw_pairShift_markovChainLaw {P : Matrix α α ℝ} (hP : IsSto
     rw [hset]
     have hpref := Measure.markovChainLaw_prefixLaw_singleton hν.toPMF.toMeasure
       (markovKernelOfMatrix P hP) (n + 1) y
-    have hcoord : ∀ i : ℕ, AEMeasurable (fun x : ℕ → α ↦ x i)
+    have hcoord : ∀ i : Fin (n + 2), AEMeasurable (fun x : ℕ → α ↦ x i.val)
         (markovChainLaw hν.toPMF.toMeasure (markovKernelOfMatrix P hP)) :=
-      fun i ↦ (measurable_pi_apply i).aemeasurable
+      fun i ↦ (measurable_pi_apply i.val).aemeasurable
     rw [prefixLaw_singleton_eq_measure (hX := hcoord)] at hpref
     rw [hpref, Fin.prod_univ_succ]
     simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
@@ -857,11 +862,11 @@ theorem ae_tendsto_empiricalPairMeasure_markovChainLaw
             ((visitCount (fun k ↦ (ω (k + 1), ω (k + 2))) (i, j) n : ℝ) / n) := by
     intro n
     rw [ProbabilityMeasure.measureReal_eq_coe_coeFn, empiricalPairMeasure_real_singleton]
-    have hfin : (∑ k : Fin (n + 1), if ω k.1 = i ∧ ω (k.1 + 1) = j then (1 : ℝ) else 0) =
+    have hfin : (∑ k : Fin (n + 1), if ω k.val = i ∧ ω (k.val + 1) = j then (1 : ℝ) else 0) =
         (if ω 0 = i ∧ ω 1 = j then (1 : ℝ) else 0) +
-          ∑ k : Fin n, if ω (k.1 + 1) = i ∧ ω (k.1 + 2) = j then (1 : ℝ) else 0 := by
+          ∑ k : Fin n, if ω (k.val + 1) = i ∧ ω (k.val + 2) = j then (1 : ℝ) else 0 := by
       rw [Fin.sum_univ_succ]; simp
-    have hvc : (∑ k : Fin n, if ω (k.1 + 1) = i ∧ ω (k.1 + 2) = j then (1 : ℝ) else 0) =
+    have hvc : (∑ k : Fin n, if ω (k.val + 1) = i ∧ ω (k.val + 2) = j then (1 : ℝ) else 0) =
         (visitCount (fun k ↦ (ω (k + 1), ω (k + 2))) (i, j) n : ℝ) := by
       rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter, Nat.cast_sum,
         Finset.sum_range]; simp
@@ -894,7 +899,7 @@ omit [Nonempty α] [DecidableEq α] in
 private lemma empiricalPairMeasure_dot_eq {ω : ℕ → α} {n : ℕ} (f : α × α → ℝ) :
     ((n + 1 : ℕ) : ℝ) *
       (∑ i : α, ∑ j : α, (empiricalPairMeasure ω n : Measure (α × α)).real {(i, j)} * f (i, j)) =
-      ∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)) := by
+      ∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)) := by
   classical
   simp_rw [ProbabilityMeasure.measureReal_eq_coe_coeFn,
     @empiricalPairMeasure_real_singleton α _ _ (Classical.decEq α)]
@@ -902,9 +907,9 @@ private lemma empiricalPairMeasure_dot_eq {ω : ℕ → α} {n : ℕ} (f : α ×
   calc ((n + 1 : ℕ) : ℝ) *
         (∑ i : α, ∑ j : α,
           (((n + 1 : ℕ) : ℝ)⁻¹ *
-            ∑ k : Fin (n + 1), if ω k.1 = i ∧ ω (k.1 + 1) = j then (1 : ℝ) else 0) * f (i, j))
+            ∑ k : Fin (n + 1), if ω k.val = i ∧ ω (k.val + 1) = j then (1 : ℝ) else 0) * f (i, j))
       = ∑ i : α, ∑ j : α,
-          ∑ k : Fin (n + 1), if ω k.1 = i ∧ ω (k.1 + 1) = j then f (i, j) else 0 := by
+          ∑ k : Fin (n + 1), if ω k.val = i ∧ ω (k.val + 1) = j then f (i, j) else 0 := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Finset.mul_sum]
@@ -913,18 +918,18 @@ private lemma empiricalPairMeasure_dot_eq {ω : ℕ → α} {n : ℕ} (f : α ×
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           split_ifs <;> simp [zero_mul, one_mul]
     _ = ∑ i : α, ∑ k : Fin (n + 1),
-          ∑ j : α, if ω k.1 = i ∧ ω (k.1 + 1) = j then f (i, j) else 0 :=
+          ∑ j : α, if ω k.val = i ∧ ω (k.val + 1) = j then f (i, j) else 0 :=
           Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
     _ = ∑ k : Fin (n + 1), ∑ i : α,
-          ∑ j : α, if ω k.1 = i ∧ ω (k.1 + 1) = j then f (i, j) else 0 := Finset.sum_comm
-    _ = ∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)) := by
+          ∑ j : α, if ω k.val = i ∧ ω (k.val + 1) = j then f (i, j) else 0 := Finset.sum_comm
+    _ = ∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)) := by
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [Finset.sum_eq_single (ω k.1)
+          rw [Finset.sum_eq_single (ω k.val)
             (fun i _ hi ↦ Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun h ↦ absurd h.1.symm hi)
-            (fun hi ↦ absurd (Finset.mem_univ (ω k.1)) hi),
-            Finset.sum_eq_single (ω (k.1 + 1))
+            (fun hi ↦ absurd (Finset.mem_univ (ω k.val)) hi),
+            Finset.sum_eq_single (ω (k.val + 1))
             (fun j _ hj ↦ ite_eq_right fun h ↦ absurd h.2.symm hj)
-            (fun hj ↦ absurd (Finset.mem_univ (ω (k.1 + 1))) hj)]
+            (fun hj ↦ absurd (Finset.mem_univ (ω (k.val + 1))) hj)]
           simp
 
 private lemma ereal_add_coe_le_iff {L : EReal} {a b : ℝ} :
@@ -950,7 +955,8 @@ private lemma limsup_open_upper_bound {P : Matrix α α ℝ} (hP : IsStochasticM
   have hmarkov : ∀ n : ℕ,
       ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * (c + Λ))) *
         ((μchain.map (fun ω ↦ empiricalPairMeasure ω n)) U) ≤
-        ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)))) ∂μchain := by
+        ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val +
+            1)))) ∂μchain := by
     intro n
     rw [Measure.map_apply (measurable_empiricalPairMeasure n) hU.measurableSet]
     set E := (fun ω : ℕ → α ↦ empiricalPairMeasure ω n) ⁻¹' U
@@ -960,7 +966,7 @@ private lemma limsup_open_upper_bound {P : Matrix α α ℝ} (hP : IsStochasticM
         = ∫⁻ _ω in E, ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * (c + Λ))) ∂μchain := by
             rw [setLIntegral_const, mul_comm]
       _ ≤ ∫⁻ ω in E,
-            ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)))) ∂μchain := by
+            ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)))) ∂μchain := by
             refine setLIntegral_mono' hE_meas fun ω hω ↦
               ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
             have hθ := hc (empiricalPairMeasure ω n) hω
@@ -971,13 +977,14 @@ private lemma limsup_open_upper_bound {P : Matrix α α ℝ} (hP : IsStochasticM
             have hmul := mul_le_mul_of_nonneg_left hdot hn_pos.le
             have hdot_eq := empiricalPairMeasure_dot_eq (ω := ω) (n := n) f
             exact hmul.trans_eq hdot_eq
-      _ ≤ ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)))) ∂μchain :=
+      _ ≤ ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)))) ∂μchain :=
             setLIntegral_le_lintegral _ _
   have hstep : ∀ n : ℕ,
       ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
         ENNReal.log ((μchain.map (fun ω ↦ empiricalPairMeasure ω n)) U) + ((c + Λ : ℝ) : EReal) ≤
         ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
-          ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+          ENNReal.log (∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val +
+              1))))
             ∂μchain) := by
     intro n
     have hn_pos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
@@ -1003,7 +1010,7 @@ private lemma limsup_open_upper_bound {P : Matrix α α ℝ} (hP : IsStochasticM
           ((c + Λ : ℝ) : EReal)) atTop := EReal.le_limsup_add
     _ ≤ limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) *
           ENNReal.log (∫⁻ ω, ENNReal.ofReal
-            (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)))) ∂μchain)) atTop :=
+            (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)))) ∂μchain)) atTop :=
           limsup_le_limsup (Eventually.of_forall hstep)
     _ = ((Λ : ℝ) : EReal) := (tendsto_mul_log_integral_exp_pairSum hP hIrr hν f).limsup_eq
   simpa [sub_add_cancel_right] using ereal_add_coe_le_iff.mp hadd_le
@@ -1038,11 +1045,11 @@ private lemma hasLDP_upper_bound {P : Matrix α α ℝ} (hP : IsStochasticMatrix
       rw [EReal.coe_neg] at hneg_lt
       exact EReal.neg_lt_neg_iff.mp hneg_lt
     have hex_f : ∀ θ : F, ∃ f : α × α → ℝ,
-        c < (∑ i : α, ∑ j : α, (θ.1 : Measure (α × α)).real {(i, j)} * f (i, j)) -
+        c < (∑ i : α, ∑ j : α, (θ.val : Measure (α × α)).real {(i, j)} * f (i, j)) -
           tiltedLogPerronRoot P f := fun θ ↦ by
-      have hlt : ENNReal.ofReal c < markovSanovRateMatrix P hP θ.1 :=
-        lt_of_lt_of_le hc_lt (biInf_le _ θ.2)
-      rw [markovSanovRateMatrix_eq_iSup P hP hIrr θ.1, lt_iSup_iff] at hlt
+      have hlt : ENNReal.ofReal c < markovSanovRateMatrix P hP θ.val :=
+        lt_of_lt_of_le hc_lt (biInf_le _ θ.property)
+      rw [markovSanovRateMatrix_eq_iSup P hP hIrr θ.val, lt_iSup_iff] at hlt
       obtain ⟨f, hf⟩ := hlt
       refine ⟨f, ?_⟩
       by_contra hle; push Not at hle
@@ -1284,7 +1291,7 @@ private lemma hasLDP_lower_bound {P : Matrix α α ℝ} (hP : IsStochasticMatrix
     refine le_trans ?_ (measure_mono (Set.inter_subset_left : U ⊆ G))
     rw [Measure.map_apply (measurable_empiricalPairMeasure n) hU_open.measurableSet,
       Measure.map_apply (measurable_empiricalPairMeasure n) hU_open.measurableSet]
-    let proj : (ℕ → α) → (Fin (n + 2) → α) := fun ω j ↦ ω j.1
+    let proj : (ℕ → α) → (Fin (n + 2) → α) := fun ω j ↦ ω j.val
     have hproj_meas : Measurable proj := by fun_prop
     let S : Finset (Fin (n + 2) → α) :=
       Finset.univ.filter (fun y ↦ seqEmpiricalPairMeasure y ∈ U)
@@ -1322,12 +1329,12 @@ private lemma hasLDP_lower_bound {P : Matrix α α ℝ} (hP : IsStochasticMatrix
       hyU.2
     have hsum_f_lt : ∑ k : Fin (n + 1), f (y k.castSucc, y k.succ) <
         ((n + 1 : ℕ) : ℝ) * (J_t + ε / 2) := by
-      obtain ⟨ω, hω⟩ : ∃ ω : ℕ → α, ∀ j : Fin (n + 2), ω j.1 = y j :=
+      obtain ⟨ω, hω⟩ : ∃ ω : ℕ → α, ∀ j : Fin (n + 2), ω j.val = y j :=
         ⟨fun m ↦ if hm : m < n + 2 then y ⟨m, hm⟩ else y 0, fun j ↦ by simp⟩
       have hemp : seqEmpiricalPairMeasure y = empiricalPairMeasure ω n := by
         rw [empiricalPairMeasure_eq_seqEmpiricalPairMeasure]; congr 1; ext j; exact (hω j).symm
       have hdot_y := empiricalPairMeasure_dot_eq (ω := ω) (n := n) f
-      have hsum_k : ∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1)) =
+      have hsum_k : ∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1)) =
           ∑ k : Fin (n + 1), f (y k.castSucc, y k.succ) :=
         Finset.sum_congr rfl fun k _ ↦ by rw [← hω k.castSucc, ← hω k.succ]; rfl
       rw [← hemp, hsum_k] at hdot_y

@@ -484,33 +484,34 @@ parts `X` and `Y`, the number of adjacency-preserving bijections `X ≃ Y` is at
 `∏ x ∈ X, Real.bregmanWeight (G.degree x)`. -/
 theorem card_bipartiteEquiv_le_prod_bregmanWeight (G : SimpleGraph V) [DecidableRel G.Adj]
     {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) :
-    (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} : ℝ) ≤
+    (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} : ℝ) ≤
       ∏ x ∈ X, Real.bregmanWeight (G.degree x) := by
-  have hdeg : ∀ x : X, (univ.filter fun y : Y ↦ G.Adj x.1 y.1).card = G.degree x.1 := fun x ↦ by
-    rw [← card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset hbip x.2]
-    refine card_bij (fun y _ ↦ y.1) (fun y hy ↦ mem_filter.mpr ⟨y.2, (mem_filter.mp hy).2⟩)
+  have hdeg : ∀ x : X, (univ.filter fun y : Y ↦ G.Adj x.val y.val).card = G.degree x.val :=
+    fun x ↦ by
+    rw [← card_neighborFinset_eq_degree, isBipartiteWith_neighborFinset hbip x.property]
+    refine card_bij (fun y _ ↦ y.val) (fun y hy ↦ mem_filter.mpr ⟨y.property, (mem_filter.mp hy).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun w hw ↦ ?_
     rcases mem_filter.mp hw with ⟨hwY, hadj⟩
     exact ⟨⟨w, hwY⟩, mem_filter.mpr ⟨mem_univ _, hadj⟩, rfl⟩
-  have hprod : (∏ x : X, Real.bregmanWeight (univ.filter fun y : Y ↦ G.Adj x.1 y.1).card) =
+  have hprod : (∏ x : X, Real.bregmanWeight (univ.filter fun y : Y ↦ G.Adj x.val y.val).card) =
       ∏ x ∈ X, Real.bregmanWeight (G.degree x) := by
     rw [prod_congr rfl fun x _ ↦ congrArg Real.bregmanWeight (hdeg x)]
     simpa using prod_coe_sort X (fun x ↦ Real.bregmanWeight (G.degree x))
   rw [← hprod]
-  exact Equiv.card_subtype_le_prod_bregmanWeight (fun (x : X) (y : Y) ↦ G.Adj x.1 y.1)
+  exact Equiv.card_subtype_le_prod_bregmanWeight (fun (x : X) (y : Y) ↦ G.Adj x.val y.val)
 
 /-- **Brégman's Theorem (natural-logarithm bipartite bijection form)**: under positive matching
 count, the natural logarithm of the bijection count is at most
 `∑ x ∈ X, Real.log ((G.degree x).factorial : ℝ) / (G.degree x : ℝ)`. -/
 theorem log_card_bipartiteEquiv_le_sum_log_factorial_div (G : SimpleGraph V) [DecidableRel G.Adj]
     {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V))
-    (hpos : 0 < Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}) :
-    Real.log (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} : ℝ) ≤
+    (hpos : 0 < Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}) :
+    Real.log (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} : ℝ) ≤
       ∑ x ∈ X, Real.log ((G.degree x).factorial : ℝ) / (G.degree x : ℝ) := by
   have hdeg : ∀ x ∈ X, 0 < G.degree x := fun x hx ↦ by
     obtain ⟨⟨f, hf⟩⟩ := Fintype.card_pos_iff.mp hpos
     rw [← G.card_neighborFinset_eq_degree]
-    exact Finset.card_pos.mpr ⟨(f ⟨x, hx⟩).1, (G.mem_neighborFinset x _).mpr (hf ⟨x, hx⟩)⟩
+    exact Finset.card_pos.mpr ⟨(f ⟨x, hx⟩).val, (G.mem_neighborFinset x _).mpr (hf ⟨x, hx⟩)⟩
   have hlog := Real.log_le_log (Nat.cast_pos.mpr hpos)
     (card_bipartiteEquiv_le_prod_bregmanWeight G hbip)
   have hprod_log : Real.log (∏ x ∈ X, Real.bregmanWeight (G.degree x)) =
@@ -524,8 +525,8 @@ and positive matching count, the base-`b` logarithm of the bijection count is at
 `∑ x ∈ X, Real.logb b ((G.degree x).factorial : ℝ) / (G.degree x : ℝ)`. -/
 theorem logb_card_bipartiteEquiv_le_sum_logb_factorial_div (G : SimpleGraph V) [DecidableRel G.Adj]
     {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) {b : ℝ} (hb : 1 < b)
-    (hpos : 0 < Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1}) :
-    Real.logb b (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} : ℝ) ≤
+    (hpos : 0 < Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val}) :
+    Real.logb b (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} : ℝ) ≤
       ∑ x ∈ X, Real.logb b ((G.degree x).factorial : ℝ) / (G.degree x : ℝ) := by
   have hlogb_pos : 0 < Real.log b := Real.log_pos hb
   have h := div_le_div_of_nonneg_right
@@ -535,36 +536,39 @@ theorem logb_card_bipartiteEquiv_le_sum_logb_factorial_div (G : SimpleGraph V) [
 
 private noncomputable def perfectMatchingEquivBipartiteEquiv (G : SimpleGraph V)
     {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) (hcover : X ∪ Y = univ) :
-    {M : Subgraph G // M.IsPerfectMatching} ≃ {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := by
+    {M : Subgraph G // M.IsPerfectMatching} ≃ {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := by
   classical
   have hdisj : Disjoint X Y := disjoint_coe.mp hbip.disjoint
   let toFun : {M : Subgraph G // M.IsPerfectMatching} →
-      {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} := fun ⟨M, hM⟩ ↦ by
+      {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} := fun ⟨M, hM⟩ ↦ by
     have huniq := Subgraph.isPerfectMatching_iff.mp hM
     let fwd : X → Y := fun x ↦
-      ⟨(huniq x.1).choose, hbip.mem_of_mem_adj x.2 (M.adj_sub (huniq x.1).choose_spec.1)⟩
+      ⟨(huniq x.val).choose, hbip.mem_of_mem_adj x.property (M.adj_sub (huniq x.val).choose_spec.1)⟩
     let bwd : Y → X := fun y ↦
-      ⟨(huniq y.1).choose, hbip.mem_of_mem_adj' y.2 (M.adj_sub (huniq y.1).choose_spec.1).symm⟩
+      ⟨(huniq y.val).choose,
+        hbip.mem_of_mem_adj' y.property (M.adj_sub (huniq y.val).choose_spec.1).symm⟩
     refine ⟨⟨fwd, bwd, fun x ↦ Subtype.ext ?_, fun y ↦ Subtype.ext ?_⟩,
-      fun x ↦ M.adj_sub (huniq x.1).choose_spec.1⟩
-    · exact (huniq (fwd x).1).unique (huniq (fwd x).1).choose_spec.1 (huniq x.1).choose_spec.1.symm
-    · exact (huniq (bwd y).1).unique (huniq (bwd y).1).choose_spec.1 (huniq y.1).choose_spec.1.symm
-  let invFun : {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} →
+      fun x ↦ M.adj_sub (huniq x.val).choose_spec.1⟩
+    · exact (huniq (fwd x).val).unique (huniq (fwd x).val).choose_spec.1
+        (huniq x.val).choose_spec.1.symm
+    · exact (huniq (bwd y).val).unique (huniq (bwd y).val).choose_spec.1
+        (huniq y.val).choose_spec.1.symm
+  let invFun : {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} →
       {M : Subgraph G // M.IsPerfectMatching} := fun ⟨f, hf⟩ ↦ by
     let M : Subgraph G :=
       { verts := Set.univ
-        Adj := fun u v ↦ (∃ hu : u ∈ X, (f ⟨u, hu⟩).1 = v) ∨ (∃ hv : v ∈ X, (f ⟨v, hv⟩).1 = u)
+        Adj := fun u v ↦ (∃ hu : u ∈ X, (f ⟨u, hu⟩).val = v) ∨ (∃ hv : v ∈ X, (f ⟨v, hv⟩).val = u)
         adj_sub := fun {u v} h ↦ h.elim (fun ⟨hu, heq⟩ ↦ heq ▸ hf ⟨u, hu⟩)
           (fun ⟨hv, heq⟩ ↦ heq ▸ (hf ⟨v, hv⟩).symm)
         edge_vert := fun _ ↦ Set.mem_univ _
         symm.symm := fun _ _ h ↦ h.symm }
     refine ⟨M, Subgraph.isPerfectMatching_iff.mpr fun v ↦ ?_⟩
     rcases mem_union.mp (hcover.symm ▸ mem_univ v) with hvX | hvY
-    · refine ⟨(f ⟨v, hvX⟩).1, Or.inl ⟨hvX, rfl⟩, fun w hw ↦ ?_⟩
+    · refine ⟨(f ⟨v, hvX⟩).val, Or.inl ⟨hvX, rfl⟩, fun w hw ↦ ?_⟩
       rcases hw with ⟨_, rfl⟩ | ⟨hwX, heq⟩
       · rfl
-      · exact False.elim (Finset.disjoint_left.mp hdisj hvX (heq ▸ (f ⟨w, hwX⟩).2))
-    · refine ⟨(f.symm ⟨v, hvY⟩).1, Or.inr ⟨(f.symm ⟨v, hvY⟩).2, by simp⟩, fun w hw ↦ ?_⟩
+      · exact False.elim (Finset.disjoint_left.mp hdisj hvX (heq ▸ (f ⟨w, hwX⟩).property))
+    · refine ⟨(f.symm ⟨v, hvY⟩).val, Or.inr ⟨(f.symm ⟨v, hvY⟩).property, by simp⟩, fun w hw ↦ ?_⟩
       rcases hw with ⟨hvX, _⟩ | ⟨hwX, heq⟩
       · exact False.elim (Finset.disjoint_left.mp hdisj hvX hvY)
       · have hsub : f ⟨w, hwX⟩ = ⟨v, hvY⟩ := Subtype.ext heq
@@ -579,8 +583,8 @@ private noncomputable def perfectMatchingEquivBipartiteEquiv (G : SimpleGraph V)
     · rcases hbip.mem_of_adj (M.adj_sub huv) with ⟨huX, _⟩ | ⟨_, hvX⟩
       · exact Or.inl ⟨huX, (huniq u).unique (huniq u).choose_spec.1 huv⟩
       · exact Or.inr ⟨hvX, (huniq v).unique (huniq v).choose_spec.1 huv.symm⟩
-  · ext x; have huniq := Subgraph.isPerfectMatching_iff.mp (invFun ⟨f, hf⟩).2
-    exact (huniq x.1).unique (huniq x.1).choose_spec.1 (Or.inl ⟨x.2, rfl⟩)
+  · ext x; have huniq := Subgraph.isPerfectMatching_iff.mp (invFun ⟨f, hf⟩).property
+    exact (huniq x.val).unique (huniq x.val).choose_spec.1 (Or.inl ⟨x.property, rfl⟩)
 
 /-- **Brégman's Theorem (bipartite perfect-matching form)**: for a finite simple graph `G`
 bipartite with parts `X` and `Y` covering `Finset.univ`, the number of perfect matchings of `G` is
@@ -637,7 +641,7 @@ theorem card_bipartiteEquiv_completeBipartiteGraph_eq_prod_bregmanWeight {d : �
     let X : Finset (Fin d ⊕ Fin d) := univ.image Sum.inl
     let Y : Finset (Fin d ⊕ Fin d) := univ.image Sum.inr
     (Fintype.card
-        {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.1 (f x).1} : ℝ) =
+        {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.val (f x).val} : ℝ) =
       ∏ x ∈ X, Real.bregmanWeight ((completeBipartiteGraph (Fin d) (Fin d)).degree x) := by
   intro X Y
   have hXcard : X.card = d := by
@@ -645,14 +649,14 @@ theorem card_bipartiteEquiv_completeBipartiteGraph_eq_prod_bregmanWeight {d : �
   have hYcard : Y.card = d := by
     rw [card_image_of_injective _ Sum.inr_injective, card_univ, Fintype.card_fin]
   have hlhs : Fintype.card
-      {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.1 (f x).1} =
+      {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.val (f x).val} =
       d.factorial := by
-    have hadj : ∀ (x : X) (y : Y), (completeBipartiteGraph (Fin d) (Fin d)).Adj x.1 y.1 := by
+    have hadj : ∀ (x : X) (y : Y), (completeBipartiteGraph (Fin d) (Fin d)).Adj x.val y.val := by
       rintro ⟨_, hx⟩ ⟨_, hy⟩
       rcases mem_image.mp hx with ⟨_, _, rfl⟩; rcases mem_image.mp hy with ⟨_, _, rfl⟩
       exact Or.inl ⟨rfl, rfl⟩
     have heq1 : Fintype.card
-        {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.1 (f x).1} =
+        {f : X ≃ Y // ∀ x : X, (completeBipartiteGraph (Fin d) (Fin d)).Adj x.val (f x).val} =
         Fintype.card (X ≃ Y) :=
       Fintype.card_congr ⟨Subtype.val, fun f ↦ ⟨f, fun x ↦ hadj x (f x)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     have eX : X ≃ Fin d := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hXcard])
@@ -671,8 +675,8 @@ theorem card_bipartiteEquiv_completeBipartiteGraph_eq_prod_bregmanWeight {d : �
   rw [hlhs, hrhs]
 
 private def pathFourAdj : Fin 2 ⊕ Fin 2 → Fin 2 ⊕ Fin 2 → Prop
-  | Sum.inl i, Sum.inr j => i.1 ≤ j.1
-  | Sum.inr j, Sum.inl i => i.1 ≤ j.1
+  | Sum.inl i, Sum.inr j => i.val ≤ j.val
+  | Sum.inr j, Sum.inl i => i.val ≤ j.val
   | _, _ => False
 
 private def pathFourGraph : SimpleGraph (Fin 2 ⊕ Fin 2) where
@@ -696,7 +700,7 @@ theorem exists_bipartite_card_bipartiteEquiv_lt_prod_bregmanWeight :
       let X : Finset (Fin 2 ⊕ Fin 2) := univ.image Sum.inl
       let Y : Finset (Fin 2 ⊕ Fin 2) := univ.image Sum.inr
       G.IsBipartiteWith (X : Set (Fin 2 ⊕ Fin 2)) (Y : Set (Fin 2 ⊕ Fin 2)) ∧
-        (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.1 (f x).1} : ℝ) <
+        (Fintype.card {f : X ≃ Y // ∀ x : X, G.Adj x.val (f x).val} : ℝ) <
           ∏ x ∈ X, Real.bregmanWeight (G.degree x) := by
   refine ⟨pathFourGraph, inferInstance, ⟨?_, ?_⟩, ?_⟩
   · rw [Set.disjoint_left]; intro v hvX hvY
@@ -712,11 +716,11 @@ theorem exists_bipartite_card_bipartiteEquiv_lt_prod_bregmanWeight :
     · exact False.elim huv
   · let X : Finset (Fin 2 ⊕ Fin 2) := univ.image Sum.inl
     let Y : Finset (Fin 2 ⊕ Fin 2) := univ.image Sum.inr
-    have hcard : Fintype.card {f : X ≃ Y // ∀ x : X, pathFourGraph.Adj x.1 (f x).1} = 1 := by
+    have hcard : Fintype.card {f : X ≃ Y // ∀ x : X, pathFourGraph.Adj x.val (f x).val} = 1 := by
       let f₀ : X ≃ Y :=
-        ⟨fun x ↦ ⟨Sum.inr (match x.1 with | Sum.inl i => i | Sum.inr j => j),
+        ⟨fun x ↦ ⟨Sum.inr (match x.val with | Sum.inl i => i | Sum.inr j => j),
             mem_image_of_mem _ (mem_univ _)⟩,
-         fun y ↦ ⟨Sum.inl (match y.1 with | Sum.inl i => i | Sum.inr j => j),
+         fun y ↦ ⟨Sum.inl (match y.val with | Sum.inl i => i | Sum.inr j => j),
             mem_image_of_mem _ (mem_univ _)⟩,
          fun ⟨_, hv⟩ ↦ by rcases mem_image.mp hv with ⟨_, _, rfl⟩; rfl,
          fun ⟨_, hv⟩ ↦ by rcases mem_image.mp hv with ⟨_, _, rfl⟩; rfl⟩
@@ -725,13 +729,15 @@ theorem exists_bipartite_card_bipartiteEquiv_lt_prod_bregmanWeight :
           fun ⟨f, hf⟩ ↦ Subtype.ext ?_⟩
       have h1 : f ⟨Sum.inl 1, mem_image_of_mem _ (mem_univ _)⟩ =
           ⟨Sum.inr 1, mem_image_of_mem _ (mem_univ _)⟩ := by
-        rcases mem_image.mp (f ⟨Sum.inl 1, mem_image_of_mem _ (mem_univ _)⟩).2 with ⟨j, _, hj⟩
+        rcases mem_image.mp (f ⟨Sum.inl 1, mem_image_of_mem _ (mem_univ _)⟩).property with ⟨j, _,
+          hj⟩
         have hadj1 := hf ⟨Sum.inl 1, mem_image_of_mem _ (mem_univ _)⟩; rw [← hj] at hadj1
-        have hle : (1 : ℕ) ≤ j.1 := hadj1
+        have hle : (1 : ℕ) ≤ j.val := hadj1
         have hj1 : j = 1 := Fin.ext (by omega)
         exact Subtype.ext (hj.symm.trans (by rw [hj1]))
       ext ⟨_, hv⟩; rcases mem_image.mp hv with ⟨i, _, rfl⟩; fin_cases i
-      · rcases mem_image.mp (f ⟨Sum.inl 0, mem_image_of_mem _ (mem_univ _)⟩).2 with ⟨j, _, hj⟩
+      · rcases mem_image.mp (f ⟨Sum.inl 0, mem_image_of_mem _ (mem_univ _)⟩).property with ⟨j, _,
+        hj⟩
         have hne : f ⟨Sum.inl 0, mem_image_of_mem _ (mem_univ _)⟩ ≠
             f ⟨Sum.inl 1, mem_image_of_mem _ (mem_univ _)⟩ := fun h ↦ by
           have := congrArg Subtype.val (f.injective h); simp at this
@@ -753,7 +759,7 @@ theorem exists_bipartite_card_bipartiteEquiv_lt_prod_bregmanWeight :
           ext v; rw [mem_neighborFinset]; cases v with
           | inl _ => simp [pathFourGraph, pathFourAdj]
           | inr j => fin_cases j <;> simp [pathFourGraph, pathFourAdj], card_singleton]
-    change (Fintype.card {f : X ≃ Y // ∀ x : X, pathFourGraph.Adj x.1 (f x).1} : ℝ) <
+    change (Fintype.card {f : X ≃ Y // ∀ x : X, pathFourGraph.Adj x.val (f x).val} : ℝ) <
       ∏ x ∈ X, Real.bregmanWeight (pathFourGraph.degree x)
     rw [hcard, hXpair, prod_pair (by decide), hdeg0, hdeg1, Real.bregmanWeight_two,
       Real.bregmanWeight_one, mul_one, Nat.cast_one]

@@ -31,6 +31,12 @@ an explicit order-$3/2$ sharpness witness on $t \mapsto t^2$.
   `MeasureTheory.caputoDerivCeil_sq_three_halves_witness`:
   order-shift differentiation defect formula for $1 < \alpha < 2$, homogeneous boundary corollary,
   and explicit order-$3/2$ witness on $t \mapsto t^2$.
+
+## References
+
+* Narendra Kumar, Lok Nath Kannaujiya, Amit K. Verma, *Uniform Haar Wavelet Solutions for
+  Fractional Regular $\beta$-Singular BVPs Modeling Human Head Heat Conduction under Febrifuge
+  Effects*, arXiv:2408.10212 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

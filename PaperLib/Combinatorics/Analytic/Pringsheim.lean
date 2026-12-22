@@ -6,8 +6,11 @@ public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 public import TauCeti.RingTheory.PowerSeries.Radius
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 
 /-!
@@ -462,17 +465,17 @@ private lemma changeOriginSeries_apply_const (f : ℝ⟦X⟧) (x₀ Δ : ℝ) (k
         ((Finset.univ : Finset (Fin (k + l))).powersetCard l).card := by
       rw [← Fintype.card_coe]
       refine Fintype.card_congr
-        ⟨fun s ↦ ⟨s.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.2⟩⟩,
-         fun s ↦ ⟨s.1, (Finset.mem_powersetCard.mp s.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun s ↦ ⟨s.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.property⟩⟩,
+         fun s ↦ ⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [heq, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
       ← Nat.choose_symm_add]
   calc
     ∑ s : {s : Finset (Fin (k + l)) // s.card = l},
-        p (k + l) (s.1.piecewise (fun _ ↦ (x₀ : ℂ)) (fun _ ↦ (Δ : ℂ)))
+        p (k + l) (s.val.piecewise (fun _ ↦ (x₀ : ℂ)) (fun _ ↦ (Δ : ℂ)))
       = ∑ _s : {s : Finset (Fin (k + l)) // s.card = l},
           ((coeff (k + l) f : ℝ) : ℂ) * (x₀ : ℂ) ^ l * (Δ : ℂ) ^ k := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_
-        rw [hpiece s.1, s.2, add_tsub_cancel_right]
+        rw [hpiece s.val, s.property, add_tsub_cancel_right]
     _ = (Fintype.card {s : Finset (Fin (k + l)) // s.card = l} : ℕ) •
           (((coeff (k + l) f : ℝ) : ℂ) * (x₀ : ℂ) ^ l * (Δ : ℂ) ^ k) := Finset.sum_const _
     _ = ((((k + l).choose k : ℝ) * coeff (k + l) f * x₀ ^ l * Δ ^ k : ℝ) : ℂ) := by
@@ -490,7 +493,7 @@ private lemma ofScalars_changeOrigin_apply (f : ℝ⟦X⟧) (x₀ Δ : ℝ) (k :
   have hmem : (x₀ : ℂ) ∈ Metric.eball (0 : ℂ) (p.changeOriginSeries k).radius := by
     rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm]
     exact hx₀.trans_le (p.le_changeOriginSeries_radius k)
-  have hsum_eval := ContinuousMultilinearMap.hasSum_eval
+  have hsum_eval := hasSum_apply
     ((p.changeOriginSeries k).hasSum hmem) (fun _ ↦ (Δ : ℂ))
   have hcongr : (fun l ↦ (p.changeOriginSeries k l (fun _ ↦ (x₀ : ℂ))) (fun _ ↦ (Δ : ℂ))) =
       fun l ↦ ((((k + l).choose k : ℝ) * coeff (k + l) f * x₀ ^ l * Δ ^ k : ℝ) : ℂ) :=
@@ -619,7 +622,7 @@ theorem not_exists_analyticAt_radius_of_hasNonnegCoeffs {f : ℝ⟦X⟧} [HasNon
   have hev : g =ᶠ[𝓝 (x₀ : ℂ)] F :=
     eventuallyEq_evalAt_of_eqOn_Ioo hδ_pos hδ_lt_r hg_ball hF_an hg_eq
   let R' : ℝ≥0 := ⟨7 * δ / 16, by positivity⟩
-  have hR'_pos : 0 < R' := Subtype.mk_lt_mk.mpr (by positivity)
+  have hR'_pos : 0 < R' := Nonneg.mk_lt_mk.mpr (by positivity)
   have hclosed_sub : Metric.closedBall (x₀ : ℂ) R' ⊆ Metric.ball (r : ℂ) δ := by
     intro w hw
     rw [Metric.mem_closedBall] at hw
@@ -678,7 +681,7 @@ theorem not_exists_analyticAt_radius_of_hasNonnegCoeffs {f : ℝ⟦X⟧} [HasNon
     have hmem : (x₀ : ℂ) ∈ Metric.eball (0 : ℂ) (p₀.changeOriginSeries k).radius := by
       rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm]
       exact hx₀_rad'.trans_le (p₀.le_changeOriginSeries_radius k)
-    have hclm := ContinuousMultilinearMap.hasSum_eval
+    have hclm := hasSum_apply
       ((p₀.changeOriginSeries k).hasSum hmem) (fun _ ↦ (1 : ℂ))
     have hre := (Complex.reCLM.hasSum hclm).summable
     refine hre.congr fun l ↦ ?_

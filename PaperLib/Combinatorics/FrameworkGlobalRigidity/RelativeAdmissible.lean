@@ -849,12 +849,12 @@ theorem exists_min_critical_circuit_of_oneReduce [DecidableEq V] {G : SimpleGrap
     let U : Finset V := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have hUcard : U.card = S.card := Finset.card_map _
     have hU_sub : U ⊆ Q := by
-      intro u hu; obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp a.2
+      intro u hu; obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp a.property
     have hU_ssub : U ⊂ Q := by
       refine Finset.ssubset_iff_subset_ne.mpr ⟨hU_sub, fun hUQ ↦ hSne ?_⟩
       ext a
       simp only [Finset.mem_univ, iff_true]
-      have haU : a.1 ∈ U := by rw [hUQ]; exact Finset.mem_coe.mp a.2
+      have haU : a.val ∈ U := by rw [hUQ]; exact Finset.mem_coe.mp a.property
       obtain ⟨b, hbS, hba⟩ := Finset.mem_map.mp haU
       exact Subtype.ext hba ▸ hbS
     have hU_neU : U ≠ Finset.univ := fun h ↦ hvQ (hU_sub (h ▸ Finset.mem_univ v))

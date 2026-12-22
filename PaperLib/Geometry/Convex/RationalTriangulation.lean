@@ -48,6 +48,11 @@ and simplex determinants.
   `McNaughton.simplexDet`, `McNaughton.simplexDet_eq_natAbs_det`,
   `McNaughton.simplexDet_pos_of_affineIndependent`: primitive homogeneous integer vectors and
   simplex determinants.
+
+## References
+
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ theorem centroid_ratToRealVec_mem_range {n : ℕ} {s : Finset (Fin n → ℝ)} (
     (hs : ∀ v ∈ s, v ∈ Set.range (ratToRealVec (n := n))) :
     s.centroid ℝ id ∈ Set.range (ratToRealVec (n := n)) := by
   classical
-  choose q hq using fun v : s ↦ hs v.1 v.2
+  choose q hq using fun v : s ↦ hs v.val v.property
   refine ⟨(s.card : ℚ)⁻¹ • ∑ v : s, q v, ?_⟩
   rw [Finset.centroid_def, Finset.affineCombination_eq_linear_combination _ _ _
     (Finset.sum_centroidWeights_eq_one_of_nonempty ℝ s hne)]
@@ -295,7 +300,7 @@ private lemma clear_denoms_ratAffineForm {n : ℕ} (g : RatAffineForm n) :
 
 private def dualFunOfRatForms {n : ℕ} (S : Finset (RatAffineForm n)) :
     S → Module.Dual ℝ (Fin n → ℝ) :=
-  fun g ↦ ∑ i : Fin n, (-(g.1.coeffs i : ℝ)) • LinearMap.proj (R := ℝ) i
+  fun g ↦ ∑ i : Fin n, (-(g.val.coeffs i : ℝ)) • LinearMap.proj (R := ℝ) i
 
 /-- **Rationality and finiteness of extreme points** for any polyhedron `ratPolyhedronOfForms S`. -/
 theorem exists_rat_extremePoints_of_ratPolyhedronOfForms {n : ℕ}
@@ -304,7 +309,7 @@ theorem exists_rat_extremePoints_of_ratPolyhedronOfForms {n : ℕ}
       ((ratPolyhedronOfForms S).extremePoints ℝ).Finite := by
   classical
   have hpoly : ratPolyhedronOfForms S = TauCeti.polyhedron (dualFunOfRatForms S)
-      (fun g ↦ (g.1.const : ℝ)) := by
+      (fun g ↦ (g.val.const : ℝ)) := by
     ext x; simp only [mem_ratPolyhedronOfForms_iff, TauCeti.mem_polyhedron, Subtype.forall,
       dualFunOfRatForms, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply,
       smul_eq_mul, neg_mul, Finset.sum_neg_distrib, RatAffineForm.evalReal_def]
@@ -317,7 +322,7 @@ theorem exists_rat_extremePoints_of_ratPolyhedronOfForms {n : ℕ}
     rw [TauCeti.mem_activeSet] at hg
     simp only [dualFunOfRatForms, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply,
       smul_eq_mul, neg_mul, Finset.sum_neg_distrib] at hg ⊢
-    linarith [hw g.1 g.2 (by simp only [RatAffineForm.evalReal_def]; linarith)]
+    linarith [hw g.val g.property (by simp only [RatAffineForm.evalReal_def]; linarith)]
   refine ⟨fun x hx ↦ ?_, ?_⟩
   · obtain ⟨_, hx_ker⟩ := hchar hx
     let rowOf (g : RatAffineForm n) : Fin (n + 1) → ℤ :=
@@ -358,11 +363,11 @@ theorem exists_rat_extremePoints_of_ratPolyhedronOfForms {n : ℕ}
     simp only [RatAffineForm.evalReal_def, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
       at hg_q hg0 ⊢; linarith
   · let actMap : (ratPolyhedronOfForms S).extremePoints ℝ → S.powerset := fun x ↦
-      ⟨S.filter (fun g ↦ g.evalReal x.1 = 0), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
+      ⟨S.filter (fun g ↦ g.evalReal x.val = 0), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
     exact Finite.of_injective actMap fun x y hxy ↦ Subtype.ext <| sub_eq_zero.mp <|
-      (hchar x.2).2 (x.1 - y.1) fun g hg hxg ↦ by
-        have hmem : g ∈ (actMap y).1 := by rw [← hxy]; exact Finset.mem_filter.mpr ⟨hg, hxg⟩
-        have hyg : g.evalReal y.1 = 0 := (Finset.mem_filter.mp hmem).2
+      (hchar x.property).2 (x.val - y.val) fun g hg hxg ↦ by
+        have hmem : g ∈ (actMap y).val := by rw [← hxy]; exact Finset.mem_filter.mpr ⟨hg, hxg⟩
+        have hyg : g.evalReal y.val = 0 := (Finset.mem_filter.mp hmem).2
         simp only [RatAffineForm.evalReal_def, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
           at hxg hyg ⊢; linarith
 
@@ -396,18 +401,21 @@ theorem exists_rat_mem_intrinsicInterior_of_ratPolyhedronOfForms {n : ℕ}
   have hV_sub : (V : Set (Fin n → ℝ)) ⊆ ratPolyhedronOfForms S := hV_coe ▸ extremePoints_subset
   obtain ⟨q, hqc⟩ := centroid_ratToRealVec_mem_range hV_ne fun v hv ↦ hsub (hV_coe ▸ hv)
   refine ⟨q, hqc ▸ ?_⟩
-  let g : S → (Fin n → ℝ) →ᴬ[ℝ] ℝ := fun a ↦ a.1.toContAffineMap
-  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g (by ext x; simp [g])]
+  let g : S → (Fin n → ℝ) →ᴬ[ℝ] ℝ := fun a ↦ a.val.toContAffineMap
+  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g (by
+    ext x
+    exact ⟨fun hx ↦ ⟨subset_affineSpan ℝ _ hx, fun a ↦ by simpa [g] using hx a.val a.property⟩,
+      fun ⟨_, hx⟩ a ha ↦ by simpa [g] using hx ⟨a, ha⟩⟩)]
   refine ⟨convexHull_min hV_sub hconv (V.centroid_mem_convexHull hV_ne), fun a ⟨p, hpP, _⟩ ↦ ?_⟩
   obtain ⟨v₀, hv₀, hv₀_lt⟩ : ∃ v ∈ V, g a v < 0 := by
     by_contra hall; push Not at hall
     have hz : ∀ y ∈ convexHull ℝ (V : Set (Fin n → ℝ)), g a y = 0 := fun y hy ↦
       Set.mem_singleton_iff.mp (convexHull_min (fun v hv ↦
-        le_antisymm (by simpa [g] using hV_sub hv a.1 a.2) (hall v hv))
+        le_antisymm (by simpa [g] using hV_sub hv a.val a.property) (hall v hv))
         ((convex_singleton (0 : ℝ)).affine_preimage (g a).toAffineMap) hy)
     rw [hV_coe, hhull_eq] at hz; linarith [hz p hpP]
   have hsum_pos : 0 < ∑ v ∈ V, -(g a v) := Finset.sum_pos' (fun v hv ↦ neg_nonneg.mpr
-    (by simpa [g] using hV_sub hv a.1 a.2)) ⟨v₀, hv₀, neg_pos.mpr hv₀_lt⟩
+    (by simpa [g] using hV_sub hv a.val a.property)) ⟨v₀, hv₀, neg_pos.mpr hv₀_lt⟩
   rw [Finset.sum_neg_distrib] at hsum_pos
   have hwt := Finset.sum_centroidWeights_eq_one_of_nonempty ℝ V hV_ne
   have hc_eval : g a (V.centroid ℝ id) = (V.card : ℝ)⁻¹ * ∑ v ∈ V, g a v := by
@@ -468,20 +476,21 @@ private lemma kuhnChain_affineIndependent {n : ℕ} {s : Finset (Fin n → ℝ)}
   intro k; induction k using Nat.strong_induction_on with | _ k ih =>
   rintro u rfl w hw hsum x hx
   have hch_u : ∀ a ∈ u, ∀ b ∈ u, (a : Fin n → ℝ) ≤ b ∨ (b : Fin n → ℝ) ≤ a :=
-    fun a _ b _ ↦ hs_ch a.1 a.2 b.1 b.2
+    fun a _ b _ ↦ hs_ch a.val a.property b.val b.property
   obtain ⟨m, hm, hm_max⟩ := exists_max_of_chain ⟨x, hx⟩ hch_u
   by_cases hu_er : (u.erase m).Nonempty
   · obtain ⟨m₂, hm₂, hm₂_max⟩ := exists_max_of_chain hu_er fun a ha b hb ↦
       hch_u a (Finset.mem_of_mem_erase ha) b (Finset.mem_of_mem_erase hb)
     have hm₂_lt : (m₂ : Fin n → ℝ) < m := lt_of_le_of_ne (hm_max m₂ (Finset.mem_of_mem_erase hm₂))
       (fun h ↦ (Finset.ne_of_mem_erase hm₂) (Subtype.ext h))
-    obtain ⟨i, hi_lt⟩ : ∃ i : Fin n, m₂.1 i < m.1 i := by
+    obtain ⟨i, hi_lt⟩ : ∃ i : Fin n, m₂.val i < m.val i := by
       by_contra hnot; push Not at hnot; exact hm₂_lt.not_ge fun j ↦ hnot j
-    have hm_i : m.1 i = 1 := (hs01 m.1 m.2 i).resolve_left fun h0 ↦ by
-      rcases hs01 m₂.1 m₂.2 i with h | h <;> linarith
-    have hy_i : ∀ y ∈ u.erase m, y.1 i = 0 := fun y hy ↦ by
-      have hm₂_i : m₂.1 i = 0 := (hs01 m₂.1 m₂.2 i).resolve_right fun h1 ↦ by linarith
-      have hle := hm₂_max y hy i; rcases hs01 y.1 y.2 i with h0 | h1 <;> [exact h0; linarith]
+    have hm_i : m.val i = 1 := (hs01 m.val m.property i).resolve_left fun h0 ↦ by
+      rcases hs01 m₂.val m₂.property i with h | h <;> linarith
+    have hy_i : ∀ y ∈ u.erase m, y.val i = 0 := fun y hy ↦ by
+      have hm₂_i : m₂.val i = 0 := (hs01 m₂.val m₂.property i).resolve_right fun h1 ↦ by linarith
+      have hle := hm₂_max y hy i; rcases hs01 y.val y.property i with h0 | h1 <;> [exact h0;
+          linarith]
     have hsum_i : w m = 0 := by
       have h0 := congrFun hsum i
       rw [← Finset.add_sum_erase u (fun y ↦ w y • (y : Fin n → ℝ)) hm] at h0
@@ -833,14 +842,14 @@ theorem exists_subset_card_eq_succ_of_space_eq_unitCube {n : ℕ}
       exact K.inter_subset_convexHull hτ (hK_fin.mem_toFinset.mp (Finset.mem_filter.mp hσ).1)
         ⟨intrinsicInterior_subset hc_int, hcσ⟩
     have huniv := (K.indep hτ).eq_univ_of_mem_intrinsicInterior_convexHull hc_int_r
-      (s := {v : τ | v.1 ∈ σ}) (by convert hinter using 2; ext v; simp [and_comm])
+      (s := {v : τ | v.val ∈ σ}) (by convert hinter using 2; ext v; simp [and_comm])
     exact (Finset.mem_filter.mp hσ).2 fun v hv ↦
-      (show (⟨v, hv⟩ : τ) ∈ {v : τ | v.1 ∈ σ} from huniv ▸ Set.mem_univ _)
+      (show (⟨v, hv⟩ : τ) ∈ {v : τ | v.val ∈ σ} from huniv ▸ Set.mem_univ _)
   obtain ⟨r, hr_pos, hr_disj⟩ : ∃ r > 0, ∀ σ ∈ bad,
       ∀ x ∈ convexHull ℝ (σ : Set (Fin n → ℝ)), r ≤ dist x c := by
     by_cases hne : bad.Nonempty
     · have hσ_r : ∀ σ : bad, ∃ r > 0,
-          ∀ x ∈ convexHull ℝ (σ.1 : Set (Fin n → ℝ)), r ≤ dist x c := fun ⟨σ, hσ⟩ ↦ by
+          ∀ x ∈ convexHull ℝ (σ.val : Set (Fin n → ℝ)), r ≤ dist x c := fun ⟨σ, hσ⟩ ↦ by
         obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp
           (σ.finite_toSet.isCompact_convexHull ℝ).isClosed.isOpen_compl c (hbad_not σ hσ)
         exact ⟨r, hr, fun x hx ↦ not_lt.mp fun hlt ↦
@@ -960,9 +969,13 @@ private lemma ratPolyhedronOfForms_signCellForms {n : ℕ} {κ : Type*} [Fintype
 private lemma intrinsicInterior_ratPolyhedronOfForms_signCellForms {n : ℕ} {κ : Type*} [Fintype κ]
     (g : κ → RatAffineForm n) (τ : κ → SignType) (hne : (ratOpenSignCell g τ).Nonempty) :
     intrinsicInterior ℝ (ratPolyhedronOfForms (signCellForms g τ)) = ratOpenSignCell g τ := by
-  let allF : signCellForms g τ → (Fin n → ℝ) →ᴬ[ℝ] ℝ := fun f ↦ f.1.toContAffineMap
-  have hP_all : ratPolyhedronOfForms (signCellForms g τ) = {x | ∀ f, allF f x ≤ 0} := by
-    ext x; simp [allF]
+  let allF : signCellForms g τ → (Fin n → ℝ) →ᴬ[ℝ] ℝ := fun f ↦ f.val.toContAffineMap
+  have hP_all : ratPolyhedronOfForms (signCellForms g τ) =
+      {x | x ∈ affineSpan ℝ (ratPolyhedronOfForms (signCellForms g τ)) ∧
+        ∀ f, allF f x ≤ 0} := by
+    ext x
+    exact ⟨fun hx ↦ ⟨subset_affineSpan ℝ _ hx, fun f ↦ by simpa [allF] using hx f.val f.property⟩,
+      fun ⟨_, hx⟩ f hf ↦ by simpa [allF] using hx ⟨f, hf⟩⟩
   obtain ⟨p₀, hp₀⟩ := hne
   have hp₀P : p₀ ∈ ratPolyhedronOfForms (signCellForms g τ) := by
     rw [ratPolyhedronOfForms_signCellForms]; exact fun i ↦ Or.inl (hp₀ i)
@@ -1018,7 +1031,7 @@ theorem exists_rat_subdivision_of_polyhedra {n : ℕ} {ι : Type*} [Finite ι]
     (Finset.univ.image fun i : Fin n ↦ ⟨0, -Pi.single i 1⟩) ∪
       (Finset.univ.image fun i : Fin n ↦ ⟨-1, Pi.single i 1⟩)
   let forms : Finset (IntAffineForm n) := Finset.univ.biUnion S ∪ cubeForms₀
-  let g : forms → RatAffineForm n := fun f ↦ RatAffineForm.ofInt f.1
+  let g : forms → RatAffineForm n := fun f ↦ RatAffineForm.ofInt f.val
   let f₀ (i : Fin n) : forms := ⟨⟨0, -Pi.single i 1⟩,
     Finset.mem_union_right _
       (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)))⟩
@@ -1043,13 +1056,13 @@ theorem exists_rat_subdivision_of_polyhedra {n : ℕ} {ι : Type*} [Finite ι]
       fun ⟨h0, h1⟩ ↦ ⟨by linarith, by linarith⟩⟩
   let J := {τ : forms → SignType // (unitCube n ∩ ratOpenSignCell g τ).Nonempty}
   have : Finite J := Subtype.finite
-  let P : J → Set (Fin n → ℝ) := fun q ↦ ratPolyhedronOfForms (signCellForms g q.1)
-  have hP_eq (q : J) : P q = ratSignCell g q.1 := ratPolyhedronOfForms_signCellForms g q.1
+  let P : J → Set (Fin n → ℝ) := fun q ↦ ratPolyhedronOfForms (signCellForms g q.val)
+  have hP_eq (q : J) : P q = ratSignCell g q.val := ratPolyhedronOfForms_signCellForms g q.val
   have hP_sub (q : J) : P q ⊆ unitCube n := fun x hx ↦ (hcube_mem x).mpr fun i ↦ by
-    obtain ⟨p₀, hp₀_c, hp₀_τ⟩ := q.2; rw [hP_eq q] at hx
+    obtain ⟨p₀, hp₀_c, hp₀_τ⟩ := q.property; rw [hP_eq q] at hx
     have hle_of (k : forms) (hp : (g k).evalReal p₀ ≤ 0) : (g k).evalReal x ≤ 0 :=
       (hx k).elim (fun hsi ↦ by
-        rcases hτ : q.1 k with _ | _ | _
+        rcases hτ : q.val k with _ | _ | _
         · exact (sign_eq_zero_iff.mp (hsi.trans hτ)).le
         · exact (sign_eq_neg_one_iff.mp (hsi.trans hτ)).le
         · exact absurd (sign_eq_one_iff.mp ((hp₀_τ k).trans hτ)) (not_lt.mpr hp)) le_of_eq
@@ -1059,11 +1072,12 @@ theorem exists_rat_subdivision_of_polyhedra {n : ℕ} {ι : Type*} [Finite ι]
     (isCompact_unitCube n).of_isClosed_subset (isClosed_ratPolyhedronOfForms _) (hP_sub q)
   have hPv (q : J) : Convex ℝ (P q) := convex_ratPolyhedronOfForms _
   have hPne (q : J) : (P q).Nonempty := by
-    obtain ⟨z, -, hz⟩ := q.2; exact ⟨z, (hP_eq q).symm ▸ fun i ↦ Or.inl (hz i)⟩
+    obtain ⟨z, -, hz⟩ := q.property; exact ⟨z, (hP_eq q).symm ▸ fun i ↦ Or.inl (hz i)⟩
   choose r_pt hr_pt using fun q : J ↦
     exists_rat_mem_intrinsicInterior_of_ratPolyhedronOfForms (hPc q) (hPne q)
-  have hri (q : J) : intrinsicInterior ℝ (P q) = ratOpenSignCell g q.1 :=
-    intrinsicInterior_ratPolyhedronOfForms_signCellForms g q.1 ⟨q.2.choose, q.2.choose_spec.2⟩
+  have hri (q : J) : intrinsicInterior ℝ (P q) = ratOpenSignCell g q.val :=
+    intrinsicInterior_ratPolyhedronOfForms_signCellForms g q.val ⟨q.property.choose,
+        q.property.choose_spec.2⟩
   have hcell : ∀ ⦃x : Fin n → ℝ⦄ ⦃τ : forms → SignType⦄, x ∈ unitCube n → x ∈ ratSignCell g τ →
       ∃ q : J, x ∈ intrinsicInterior ℝ (P q) ∧ P q ⊆ ratSignCell g τ := fun x τ hx hxτ ↦ by
     let q : J := ⟨fun i ↦ SignType.sign ((g i).evalReal x), x, hx, fun _ ↦ rfl⟩
@@ -1095,14 +1109,14 @@ theorem exists_rat_subdivision_of_polyhedra {n : ℕ} {ι : Type*} [Finite ι]
     Geometry.SimplicialComplex.exists_subset_card_eq_succ_of_space_eq_unitCube hK_fin hK_space hτ,
     fun s hs j ⟨x, hxs, hxP⟩ y hy ↦ ?_⟩
   obtain ⟨q, -, hsq⟩ := hKf s hs
-  have hs_cell : convexHull ℝ (s : Set (Fin n → ℝ)) ⊆ ratSignCell g q.1 :=
-    (ratPolyhedronOfForms_signCellForms g q.1) ▸ convexHull_min hsq (hPv q)
+  have hs_cell : convexHull ℝ (s : Set (Fin n → ℝ)) ⊆ ratSignCell g q.val :=
+    (ratPolyhedronOfForms_signCellForms g q.val) ▸ convexHull_min hsq (hPv q)
   refine ⟨hK_space ▸ K.convexHull_subset_space hs hy, fun f hf ↦ ?_⟩
   let fi : forms := ⟨f, Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hf⟩)⟩
   have hsign_const : (∀ z ∈ convexHull ℝ (s : Set (Fin n → ℝ)), 0 ≤ (g fi).evalReal z) ∨
       ∀ z ∈ convexHull ℝ (s : Set (Fin n → ℝ)), (g fi).evalReal z ≤ 0 := by
     have hall (z : Fin n → ℝ) (hz : z ∈ convexHull ℝ (s : Set (Fin n → ℝ))) := hs_cell hz fi
-    rcases hq : q.1 fi with _ | _ | _
+    rcases hq : q.val fi with _ | _ | _
     · exact Or.inr fun z hz ↦
         (hall z hz).elim (fun h ↦ (sign_eq_zero_iff.mp (h.trans hq)).le) le_of_eq
     · exact Or.inr fun z hz ↦
@@ -1308,7 +1322,7 @@ noncomputable def simplexDet {n : ℕ} (s : Finset (Fin n → ℝ)) : ℕ := by
   classical
   exact if h : s.card = n + 1 ∧ ∀ v ∈ s, v ∈ Set.range (ratToRealVec (n := n)) then
     let e : Fin (n + 1) ≃ s := (s.equivFin.trans (finCongr h.1)).symm
-    (Matrix.of fun i j ↦ homogVec (h.2 (e i).1 (e i).2).choose j).det.natAbs
+    (Matrix.of fun i j ↦ homogVec (h.2 (e i).val (e i).property).choose j).det.natAbs
   else 0
 
 /-- For an injective rational vertex family `v : Fin (n + 1) → Fin n → ℚ`, `simplexDet` equals
@@ -1330,10 +1344,10 @@ theorem simplexDet_eq_natAbs_det {n : ℕ} {v : Fin (n + 1) → Fin n → ℚ}
     ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h), fun ⟨u, hu⟩ ↦
       let ⟨i, _, hi⟩ := Finset.mem_image.mp hu; ⟨i, Subtype.ext hi⟩⟩
   let π : Equiv.Perm (Fin (n + 1)) := e.trans f.symm
-  have hq : ∀ i, (hcond.2 (e i).1 (e i).2).choose = v (π i) := fun i ↦ by
-    apply ratToRealVec_injective n; rw [(hcond.2 (e i).1 (e i).2).choose_spec]
+  have hq : ∀ i, (hcond.2 (e i).val (e i).property).choose = v (π i) := fun i ↦ by
+    apply ratToRealVec_injective n; rw [(hcond.2 (e i).val (e i).property).choose_spec]
     exact congrArg Subtype.val (f.apply_symm_apply (e i)).symm
-  have hM : (Matrix.of fun i j ↦ homogVec ((hcond.2 (e i).1 (e i).2).choose) j) =
+  have hM : (Matrix.of fun i j ↦ homogVec ((hcond.2 (e i).val (e i).property).choose) j) =
       (Matrix.of fun i j ↦ homogVec (v i) j).submatrix π id := by ext i j; simp [hq i]
   rw [hM, Matrix.det_permute, Int.natAbs_mul]
   rcases Int.units_eq_one_or π.sign with h | h <;> simp [h]
@@ -1346,7 +1360,7 @@ theorem simplexDet_pos_of_affineIndependent {n : ℕ} {s : Finset (Fin n → ℝ
   have hcond : s.card = n + 1 ∧ ∀ v ∈ s, v ∈ Set.range (ratToRealVec (n := n)) := ⟨hcard, hrat⟩
   simp only [simplexDet]; split_ifs
   let e : Fin (n + 1) ≃ s := (s.equivFin.trans (finCongr hcond.1)).symm
-  let q : Fin (n + 1) → Fin n → ℚ := fun i ↦ (hcond.2 (e i).1 (e i).2).choose
+  let q : Fin (n + 1) → Fin n → ℚ := fun i ↦ (hcond.2 (e i).val (e i).property).choose
   let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℤ := Matrix.of fun i j ↦ homogVec (q i) j
   refine Int.natAbs_pos.mpr fun hdet ↦ ?_
   let MR := (Int.castRingHom ℝ).mapMatrix M
@@ -1368,7 +1382,7 @@ theorem simplexDet_pos_of_affineIndependent {n : ℕ} {s : Finset (Fin n → ℝ
         (homogVec (q i) (Fin.last n) : ℝ) * (q i j : ℝ) := by
       have hq' := congrArg (Rat.cast (K := ℝ)) (homogVec_castSucc_div (q i) j)
       push_cast at hq'; rw [div_eq_iff (hd_pos i).ne'] at hq'; linear_combination hq'
-    rw [← (hcond.2 (e i).1 (e i).2).choose_spec, ratToRealVec_apply]
+    rw [← (hcond.2 (e i).val (e i).property).choose_spec, ratToRealVec_apply]
     change c i * (homogVec (q i) (Fin.last n) : ℝ) * (q i j : ℝ) = _
     rw [mul_assoc, ← hdiv, mul_comm]
   have hzero := (affineIndependent_iff.mp (hind.comp_embedding e.toEmbedding))

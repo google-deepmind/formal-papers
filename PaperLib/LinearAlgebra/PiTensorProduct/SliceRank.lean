@@ -2,9 +2,13 @@ module
 
 public import PaperLib.LinearAlgebra.PiTensorProduct.Braid
 public import PaperLib.LinearAlgebra.PiTensorProduct.SegreCone
+public import Mathlib.Algebra.Field.Rat
+public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Order.Antichain
 
+import Mathlib.Data.Nat.Find
+import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -19,6 +23,18 @@ Module-theoretic and coordinate slice rank and partition rank for `⨂[R] i, M i
   `HasCoordSliceRankAtMost`, `coordSliceRank`, `coordSliceRank_piFunEquiv`, `coordSliceRank_matrix`.
 - `IsPartitionRankAtMostOne`, `HasPartitionRankAtMost`, `partitionRank`, `coordPartitionRank`,
   `minCoordSliceCover`, `coordSliceRank_eq_minCoordSliceCover_of_isAntichain`.
+- `exists_mem_ncard_support_ge_finrank`, `HasCoordSliceRankAtMost.card_le_of_isDiagonal`,
+  `coordSliceRank_eq_card_of_isDiagonal`, `HasCoordSliceRankAtMost.finset_card_le_of_isDiagonalOn`,
+  `finset_card_le_coordSliceRank_of_isDiagonalOn`.
+- `coDiagonalTensor`, `not_isCoordSliceRankAtMostOne_coDiagonalTensor`,
+  `coordSliceRank_coDiagonalTensor`, `coordSliceRank_const_one_finOne_finTwo_rat`,
+  `exists_finOne_isDiagonal_coordSliceRank_lt_card`,
+  `not_exists_hasCoordSliceRankAtMost_const_one_finZero_rat`.
+
+## References
+
+* W. T. Gowers, *The slice rank of a direct sum*, arXiv:2105.08394 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -33,17 +49,17 @@ private def extendSlot {ι : Type*} [DecidableEq ι] {X : ι → Type*} (i : ι)
     (y : X i) (w : ∀ k : ({i}ᶜ : Set ι), X k) : extendSlot i y w i = y := by simp [extendSlot]
 
 private lemma extendSlot_ne {ι : Type*} [DecidableEq ι] {X : ι → Type*} (i : ι) (y : X i)
-    (w : ∀ k : ({i}ᶜ : Set ι), X k) (k : ({i}ᶜ : Set ι)) : extendSlot i y w k.1 = w k := by
-  simp [extendSlot, show k.1 ≠ i from k.2]
+    (w : ∀ k : ({i}ᶜ : Set ι), X k) (k : ({i}ᶜ : Set ι)) : extendSlot i y w k.val = w k := by
+  simp [extendSlot, show k.val ≠ i from k.property]
 
 private lemma extendSlot_eta {ι : Type*} [DecidableEq ι] {X : ι → Type*} (i : ι) (x : ∀ m, X m) :
-    extendSlot i (x i) (fun k : ({i}ᶜ : Set ι) ↦ x k.1) = x := funext fun m ↦ by
+    extendSlot i (x i) (fun k : ({i}ᶜ : Set ι) ↦ x k.val) = x := funext fun m ↦ by
   by_cases hm : m = i
   · subst hm; simp [extendSlot]
   · simp [extendSlot, hm]
 
 private lemma prod_compl_singleton {α : Type*} {ι : Type*} [CommMonoid α] [Fintype ι]
-    [DecidableEq ι] (g : ι → α) (i : ι) : (∏ m : ι, g m) = g i * ∏ k : ({i}ᶜ : Set ι), g k.1 :=
+    [DecidableEq ι] (g : ι → α) (i : ι) : (∏ m : ι, g m) = g i * ∏ k : ({i}ᶜ : Set ι), g k.val :=
   (Fintype.prod_eq_mul_prod_subtype_ne g i).trans
     (congrArg (g i * ·) (Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl))
 
@@ -102,10 +118,13 @@ private lemma exists_fin_sum_iff_sum_le {ι : Type*} {A : Type*} [AddCommMonoid 
     have hcnt : ∑ i, cnt i ≤ r := le_of_eq ((Fintype.card_sigma.symm.trans
       (Fintype.card_congr (Equiv.sigmaFiberEquiv idx))).trans (Fintype.card_fin r))
     let e : ∀ i, Fin (cnt i) ≃ {a : Fin r // idx a = i} := fun i ↦ (Fintype.equivFin _).symm
-    refine ⟨cnt, hcnt, fun i j ↦ (e i j).2 ▸ u (e i j).1, fun i j ↦ (e i j).2 ▸ v (e i j).1, ?_⟩
-    have hterm (i) (j) : eval i ((e i j).2 ▸ u (e i j).1) ((e i j).2 ▸ v (e i j).1) =
-        eval (idx (e i j).1) (u (e i j).1) (v (e i j).1) := by rcases e i j with ⟨a, rfl⟩; rfl
-    simp_rw [hterm, (e _).sum_comp (fun x : {a // idx a = _} ↦ eval (idx x.1) (u x.1) (v x.1))]
+    refine ⟨cnt, hcnt, fun i j ↦ (e i j).property ▸ u (e i j).val, fun i j ↦ (e i j).property ▸ v
+        (e i j).val, ?_⟩
+    have hterm (i) (j) : eval i ((e i j).property ▸ u (e i j).val) ((e i j).property ▸ v
+        (e i j).val) =
+        eval (idx (e i j).val) (u (e i j).val) (v (e i j).val) := by rcases e i j with ⟨a, rfl⟩; rfl
+    simp_rw [hterm, (e _).sum_comp (fun x : {a // idx a =
+        _} ↦ eval (idx x.val) (u x.val) (v x.val))]
     exact Fintype.sum_fiberwise idx fun a ↦ eval (idx a) (u a) (v a)
   · rintro ⟨cnt, hcnt, u, v, rfl⟩; obtain ⟨i₀⟩ := ‹Nonempty ι›; obtain ⟨u₀, v₀, hp₀⟩ := h0 i₀
     let e : Fin (∑ i, cnt i) ≃ Σ i : ι, Fin (cnt i) := (Fintype.equivOfCardEq (by simp)).symm
@@ -121,14 +140,14 @@ private lemma singleSlotInsertEquiv_tmul_tprod_extend {R : Type*} [CommSemiring 
     singleSlotInsertEquiv R M i (u ⊗ₜ[R] tprod R m) = ⨂ₜ[R] k, extendSlot i u m k := by
   let f : ∀ k, M k := extendSlot i u m
   conv_lhs => rw [show u = f i from (extendSlot_self i u m).symm,
-    show m = fun k : ({i}ᶜ : Set ι) ↦ f k.1 from funext fun k ↦ (extendSlot_ne i u m k).symm]
+    show m = fun k : ({i}ᶜ : Set ι) ↦ f k.val from funext fun k ↦ (extendSlot_ne i u m k).symm]
   exact singleSlotInsertEquiv_self_tmul_tprod (R := R) i f
 
 private lemma subsetInsertEquiv_singleton_tmul {R : Type*} [CommSemiring R] {ι : Type*}
     [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (i : ι)
     (u : M i) (z : ⨂[R] k : ({i}ᶜ : Set ι), M k) :
     subsetInsertEquiv R M ({i} : Set ι)
-      ((⨂ₜ[R] k : ({i} : Set ι), (Set.mem_singleton_iff.mp k.2).symm ▸ u) ⊗ₜ[R] z) =
+      ((⨂ₜ[R] k : ({i} : Set ι), (Set.mem_singleton_iff.mp k.property).symm ▸ u) ⊗ₜ[R] z) =
       singleSlotInsertEquiv R M i (u ⊗ₜ[R] z) := by
   induction z using PiTensorProduct.induction_on with
   | smul_tprod c m =>
@@ -145,8 +164,8 @@ private lemma piFunEquiv_subsetInsertEquiv_tmul {R : Type*} [CommSemiring R] {ι
     [Finite ι] {X : ι → Type*} [∀ i, Finite (X i)] (S : Set ι) [DecidablePred (· ∈ S)]
     (u : ⨂[R] i : S, (X i → R)) (v : ⨂[R] i : (Sᶜ : Set ι), (X i → R)) :
     piFunEquiv (R := R) X (subsetInsertEquiv R (fun i ↦ X i → R) S (u ⊗ₜ[R] v)) =
-      fun x ↦ piFunEquiv (R := R) (fun i : S ↦ X i) u (fun i ↦ x i.1) *
-        piFunEquiv (R := R) (fun i : (Sᶜ : Set ι) ↦ X i) v (fun i ↦ x i.1) := by
+      fun x ↦ piFunEquiv (R := R) (fun i : S ↦ X i) u (fun i ↦ x i.val) *
+        piFunEquiv (R := R) (fun i : (Sᶜ : Set ι) ↦ X i) v (fun i ↦ x i.val) := by
   cases nonempty_fintype ι; induction u using PiTensorProduct.induction_on with
   | smul_tprod cu mu =>
     induction v using PiTensorProduct.induction_on with
@@ -157,7 +176,7 @@ private lemma piFunEquiv_subsetInsertEquiv_tmul {R : Type*} [CommSemiring R] {ι
         smul_eq_mul, hmu, hmv, subsetInsertEquiv_tmul_tprod, piFunEquiv_tprod_apply]
       let g : ι → R := fun k ↦ if hk : k ∈ S then mu ⟨k, hk⟩ (x k) else mv ⟨k, hk⟩ (x k)
       have hprod : (∏ k : ι, g k) =
-          (∏ i : S, mu i (x i.1)) * (∏ j : (Sᶜ : Set ι), mv j (x j.1)) := by
+          (∏ i : S, mu i (x i.val)) * (∏ j : (Sᶜ : Set ι), mv j (x j.val)) := by
         rw [← (Equiv.Set.sumCompl S).prod_comp g, Fintype.prod_sum_type]
         exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun ⟨i, hi⟩ _ ↦ by simp [g, hi])
           (Finset.prod_congr rfl fun ⟨j, hj⟩ _ ↦ by simp [g, show j ∉ S from hj])
@@ -260,11 +279,11 @@ private lemma isSliceRankAtMostOne_braidCongr {ι₂ : Type*} {N : ι₂ → Typ
   let e : ({j₀}ᶜ : Set ι₂) ≃ ({σ j₀}ᶜ : Set ι) :=
     σ.subtypeEquiv fun _ ↦ by simp [σ.injective.eq_iff]
   refine isSliceRankAtMostOne_iff.mpr ⟨j₀, ϕ j₀ u, braidCongr R (fun k : ({σ j₀}ᶜ : Set ι) ↦ M k)
-    (fun k : ({j₀}ᶜ : Set ι₂) ↦ N k) e (fun k ↦ ϕ k.1) w, ?_⟩
+    (fun k : ({j₀}ᶜ : Set ι₂) ↦ N k) e (fun k ↦ ϕ k.val) w, ?_⟩
   induction w using PiTensorProduct.induction_on with
   | smul_tprod c m =>
     simp only [TensorProduct.tmul_smul, map_smul]; rw [singleSlotInsertEquiv_tmul_tprod_extend,
-      show tprod R m = ⨂ₜ[R] k, m k from rfl, braidCongr_tprod (R := R) e (fun k ↦ ϕ k.1) m,
+      show tprod R m = ⨂ₜ[R] k, m k from rfl, braidCongr_tprod (R := R) e (fun k ↦ ϕ k.val) m,
       singleSlotInsertEquiv_tmul_tprod_extend, braidCongr_tprod]
     refine congrArg (c • ·) (congrArg (tprod R) (funext fun j ↦ ?_))
     by_cases hj : j = j₀
@@ -295,7 +314,7 @@ theorem HasSliceRankAtMost.braidCongr {ι₂ : Type*} {N : ι₂ → Type*} [∀
 @[simp] theorem sliceRank_congr {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
     (e : ∀ i, M i ≃ₗ[R] N i) (T : ⨂[R] i, M i) : sliceRank R N (congr e T) = sliceRank R M T := by
   have heq : (braidCongr R M N (Equiv.refl ι) e).toLinearMap = (congr e).toLinearMap := by
-    ext m; simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_coe, congr_tprod]
+    ext m; simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap, congr_tprod]
     exact braidCongr_tprod (Equiv.refl ι) e m
   simpa using (congrArg (sliceRank R N) (DFunLike.congr_fun heq T)).symm.trans
     (sliceRank_braidCongr (Equiv.refl ι) e T)
@@ -375,7 +394,8 @@ theorem sliceRank_le_finrank (i₀ : ι) [FiniteDimensional K (V i₀)] (T : ⨂
     (TensorProduct.lid K W).toLinearMap.comp (TensorProduct.map (b.coord a) LinearMap.id)
   have hz (w : V i₀ ⊗[K] W) : ∑ a, b a ⊗ₜ[K] coordMap a w = w := TensorProduct.inductionOn w
     (fun x y ↦ by simp only [coordMap, LinearMap.comp_apply, TensorProduct.map_tmul,
-      LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul, ← TensorProduct.smul_tmul,
+      LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, ←
+          TensorProduct.smul_tmul,
       ← TensorProduct.sum_tmul]; exact congrArg (· ⊗ₜ[K] y) (b.sum_repr x))
     fun x y hx hy ↦ by simp [map_add, TensorProduct.tmul_add, Finset.sum_add_distrib, hx, hy]
   exact ⟨fun _ ↦ i₀, b, fun a ↦ coordMap a ((singleSlotInsertEquiv K V i₀).symm T),
@@ -386,23 +406,23 @@ variable (R : Type*) [CommSemiring R] {ι : Type*} (X : ι → Type*)
 /-- Predicate asserting that `T : (∀ i, X i) → R` factors along a single coordinate `i : ι`. -/
 def IsCoordSliceRankAtMostOne (T : (∀ i, X i) → R) : Prop :=
   ∃ (i : ι) (u : X i → R) (v : (∀ j : ({i}ᶜ : Set ι), X j) → R),
-    T = fun x ↦ u (x i) * v (fun j ↦ x j.1)
+    T = fun x ↦ u (x i) * v (fun j ↦ x j.val)
 
 theorem isCoordSliceRankAtMostOne_def (T : (∀ i, X i) → R) :
     IsCoordSliceRankAtMostOne R X T ↔
       ∃ (i : ι) (u : X i → R) (v : (∀ j : ({i}ᶜ : Set ι), X j) → R),
-        T = fun x ↦ u (x i) * v (fun j ↦ x j.1) := Iff.rfl
+        T = fun x ↦ u (x i) * v (fun j ↦ x j.val) := Iff.rfl
 
 /-- Predicate asserting that `T : (∀ i, X i) → R` is a sum of `r` coordinate slices. -/
 def HasCoordSliceRankAtMost (r : ℕ) (T : (∀ i, X i) → R) : Prop :=
   ∃ (idx : Fin r → ι) (u : ∀ a, X (idx a) → R) (v : ∀ a, (∀ j : ({idx a}ᶜ : Set ι), X j) → R),
-    T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.1)
+    T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.val)
 
 theorem hasCoordSliceRankAtMost_def (r : ℕ) (T : (∀ i, X i) → R) :
     HasCoordSliceRankAtMost R X r T ↔
       ∃ (idx : Fin r → ι) (u : ∀ a, X (idx a) → R)
         (v : ∀ a, (∀ j : ({idx a}ᶜ : Set ι), X j) → R),
-        T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.1) := Iff.rfl
+        T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.val) := Iff.rfl
 
 /-- Coordinate slice rank of a multi-way array `T : (∀ i, X i) → R`. -/
 noncomputable def coordSliceRank (T : (∀ i, X i) → R) : ℕ :=
@@ -416,17 +436,17 @@ variable {R : Type*} [CommSemiring R] {ι : Type*} {X : ι → Type*}
 @[grind =] theorem isCoordSliceRankAtMostOne_iff {T : (∀ i, X i) → R} :
     IsCoordSliceRankAtMostOne R X T ↔
       ∃ (i : ι) (u : X i → R) (v : (∀ j : ({i}ᶜ : Set ι), X j) → R),
-        T = fun x ↦ u (x i) * v (fun j ↦ x j.1) := Iff.rfl
+        T = fun x ↦ u (x i) * v (fun j ↦ x j.val) := Iff.rfl
 
 @[grind =] theorem hasCoordSliceRankAtMost_iff {r : ℕ} {T : (∀ i, X i) → R} :
     HasCoordSliceRankAtMost R X r T ↔ ∃ (idx : Fin r → ι) (u : ∀ a, X (idx a) → R)
       (v : ∀ a, (∀ j : ({idx a}ᶜ : Set ι), X j) → R),
-      T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.1) := Iff.rfl
+      T = fun x ↦ ∑ a : Fin r, u a (x (idx a)) * v a (fun j ↦ x j.val) := Iff.rfl
 
 private lemma hasCoordSliceRankAtMost_iff_cone {r : ℕ} {T : (∀ i, X i) → R} :
     HasCoordSliceRankAtMost R X r T ↔ HasConeSumAtMost (IsCoordSliceRankAtMostOne R X) r T := by
   simp only [hasCoordSliceRankAtMost_iff, HasConeSumAtMost, isCoordSliceRankAtMostOne_iff]
-  refine ⟨fun ⟨idx, u, v, h⟩ ↦ ⟨fun a x ↦ u a (x (idx a)) * v a (fun j ↦ x j.1),
+  refine ⟨fun ⟨idx, u, v, h⟩ ↦ ⟨fun a x ↦ u a (x (idx a)) * v a (fun j ↦ x j.val),
     fun a ↦ ⟨idx a, u a, v a, rfl⟩, by ext x; simp [h]⟩, fun ⟨f, hf, h⟩ ↦ ?_⟩
   choose idx u v hv using hf; exact ⟨idx, u, v, by rw [← h]; ext x; simp [hv]⟩
 
@@ -434,44 +454,151 @@ private lemma hasCoordSliceRankAtMost_iff_cone {r : ℕ} {T : (∀ i, X i) → R
     HasCoordSliceRankAtMost R X 0 T ↔ T = 0 :=
   hasCoordSliceRankAtMost_iff_cone.trans hasConeSumAtMost_zero_iff
 
+theorem hasCoordSliceRankAtMost_one_iff {T : (∀ i, X i) → R} :
+    HasCoordSliceRankAtMost R X 1 T ↔ IsCoordSliceRankAtMostOne R X T :=
+  hasCoordSliceRankAtMost_iff_cone.trans hasConeSumAtMost_one_iff
+
+theorem IsCoordSliceRankAtMostOne.hasCoordSliceRankAtMost_one {T : (∀ i, X i) → R}
+    (h : IsCoordSliceRankAtMostOne R X T) : HasCoordSliceRankAtMost R X 1 T :=
+  hasCoordSliceRankAtMost_one_iff.mpr h
+
+theorem isCoordSliceRankAtMostOne_zero [Nonempty ι] :
+    IsCoordSliceRankAtMostOne R X (0 : (∀ i, X i) → R) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›; exact ⟨i, 0, 0, by ext; simp⟩
+
+theorem HasCoordSliceRankAtMost.mono [Nonempty ι] {r₁ r₂ : ℕ} (hr : r₁ ≤ r₂)
+    {T : (∀ i, X i) → R} (hT : HasCoordSliceRankAtMost R X r₁ T) :
+    HasCoordSliceRankAtMost R X r₂ T :=
+  hasCoordSliceRankAtMost_iff_cone.mpr
+    (hasConeSumAtMost_mono isCoordSliceRankAtMostOne_zero hr
+      (hasCoordSliceRankAtMost_iff_cone.mp hT))
+
+theorem IsCoordSliceRankAtMostOne.smul {S : (∀ i, X i) → R}
+    (h : IsCoordSliceRankAtMostOne R X S) (c : R) : IsCoordSliceRankAtMostOne R X (c • S) := by
+  rcases h with ⟨i, u, v, rfl⟩
+  exact ⟨i, fun y ↦ c * u y, v, by ext x; simp [mul_assoc]⟩
+
+theorem HasCoordSliceRankAtMost.smul {r : ℕ} {T : (∀ i, X i) → R} (c : R)
+    (h : HasCoordSliceRankAtMost R X r T) : HasCoordSliceRankAtMost R X r (c • T) := by
+  rcases h with ⟨idx, u, v, hT⟩
+  exact ⟨idx, fun a y ↦ c * u a y, v, by rw [hT]; ext x; simp [Finset.mul_sum, mul_assoc]⟩
+
 theorem HasCoordSliceRankAtMost.add {r₁ r₂ : ℕ} {T₁ T₂ : (∀ i, X i) → R}
     (h₁ : HasCoordSliceRankAtMost R X r₁ T₁) (h₂ : HasCoordSliceRankAtMost R X r₂ T₂) :
     HasCoordSliceRankAtMost R X (r₁ + r₂) (T₁ + T₂) := hasCoordSliceRankAtMost_iff_cone.mpr
   (hasConeSumAtMost_add
     (hasCoordSliceRankAtMost_iff_cone.mp h₁) (hasCoordSliceRankAtMost_iff_cone.mp h₂))
 
+theorem HasCoordSliceRankAtMost.sum {κ : Type*} (s : Finset κ)
+    {F : κ → (∀ i, X i) → R} {r : κ → ℕ}
+    (h : ∀ b ∈ s, HasCoordSliceRankAtMost R X (r b) (F b)) :
+    HasCoordSliceRankAtMost R X (∑ b ∈ s, r b) (∑ b ∈ s, F b) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [hasCoordSliceRankAtMost_zero_iff]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a s)).add
+      (ih fun b hb ↦ h b (Finset.mem_insert_of_mem hb))
+
+theorem hasCoordSliceRankAtMost_sum_of_isCoordSliceRankAtMostOne {κ : Type*}
+    (s : Finset κ) {F : κ → (∀ i, X i) → R} (h : ∀ b ∈ s, IsCoordSliceRankAtMostOne R X (F b)) :
+    HasCoordSliceRankAtMost R X s.card (∑ b ∈ s, F b) := by
+  simpa using HasCoordSliceRankAtMost.sum s (r := fun _ ↦ 1)
+    fun b hb ↦ (h b hb).hasCoordSliceRankAtMost_one
+
+theorem IsCoordSliceRankAtMostOne.comp {Y : ι → Type*} {S : (∀ i, X i) → R}
+    (h : IsCoordSliceRankAtMostOne R X S) (φ : ∀ i, Y i → X i) :
+    IsCoordSliceRankAtMostOne R Y (fun v ↦ S (fun i ↦ φ i (v i))) := by
+  rcases h with ⟨i, u, v, rfl⟩
+  exact ⟨i, fun y ↦ u (φ i y), fun w ↦ v (fun j ↦ φ j.val (w j)), rfl⟩
+
+theorem HasCoordSliceRankAtMost.comp {Y : ι → Type*} {T : (∀ i, X i) → R} {r : ℕ}
+    (h : HasCoordSliceRankAtMost R X r T) (φ : ∀ i, Y i → X i) :
+    HasCoordSliceRankAtMost R Y r (fun v ↦ T (fun i ↦ φ i (v i))) := by
+  rcases h with ⟨idx, u, v, hT⟩
+  exact ⟨idx, fun a y ↦ u a (φ (idx a) y), fun a w ↦ v a (fun j ↦ φ j.val (w j)),
+    by ext y; simp [hT]⟩
+
+theorem hasCoordSliceRankAtMost_comp_equiv_iff {Y : ι → Type*} (e : ∀ i, Y i ≃ X i)
+    {T : (∀ i, X i) → R} {r : ℕ} :
+    HasCoordSliceRankAtMost R Y r (fun v ↦ T (fun i ↦ e i (v i))) ↔
+      HasCoordSliceRankAtMost R X r T :=
+  ⟨fun h ↦ by simpa using h.comp fun i ↦ (e i).symm, fun h ↦ h.comp fun i ↦ e i⟩
+
+theorem coordSliceRank_comp_equiv {Y : ι → Type*} (e : ∀ i, Y i ≃ X i)
+    (T : (∀ i, X i) → R) :
+    coordSliceRank R Y (fun v ↦ T (fun i ↦ e i (v i))) = coordSliceRank R X T := by
+  simp only [coordSliceRank_def, hasCoordSliceRankAtMost_comp_equiv_iff e]
+
+theorem IsCoordSliceRankAtMostOne.reindex {ι' : Type*} {I : Type*} {S : (ι → I) → R}
+    (h : IsCoordSliceRankAtMostOne R (fun _ ↦ I) S) (σ : ι' ≃ ι) :
+    IsCoordSliceRankAtMostOne R (fun _ ↦ I) (fun w ↦ S (fun j ↦ w (σ.symm j))) := by
+  rcases h with ⟨i, u, v, rfl⟩
+  exact ⟨σ.symm i, u,
+    fun w ↦ v (fun j ↦ w ⟨σ.symm j.val, fun hk ↦ j.property (by simpa using congrArg σ hk)⟩), rfl⟩
+
+theorem HasCoordSliceRankAtMost.reindex {ι' : Type*} {I : Type*} {T : (ι → I) → R} {r : ℕ}
+    (h : HasCoordSliceRankAtMost R (fun _ ↦ I) r T) (σ : ι' ≃ ι) :
+    HasCoordSliceRankAtMost R (fun _ ↦ I) r (fun w ↦ T (fun j ↦ w (σ.symm j))) := by
+  rcases h with ⟨idx, u, v, hT⟩
+  refine ⟨fun a ↦ σ.symm (idx a), u,
+    fun a w ↦ v a (fun j ↦ w ⟨σ.symm j.val, fun hk ↦ j.property
+        (by simpa using congrArg σ hk)⟩), ?_⟩
+  ext w; simp [hT]
+
+theorem hasCoordSliceRankAtMost_reindex_iff {ι' : Type*} {I : Type*} (σ : ι' ≃ ι)
+    {T : (ι → I) → R} {r : ℕ} :
+    HasCoordSliceRankAtMost R (fun _ ↦ I) r (fun w ↦ T (fun j ↦ w (σ.symm j))) ↔
+      HasCoordSliceRankAtMost R (fun _ ↦ I) r T :=
+  ⟨fun h ↦ by simpa using h.reindex σ.symm, fun h ↦ h.reindex σ⟩
+
+theorem coordSliceRank_reindex {ι' : Type*} {I : Type*} (σ : ι' ≃ ι) (T : (ι → I) → R) :
+    coordSliceRank R (fun _ ↦ I) (fun w ↦ T (fun j ↦ w (σ.symm j))) =
+      coordSliceRank R (fun _ ↦ I) T := by
+  simp only [coordSliceRank_def, hasCoordSliceRankAtMost_reindex_iff σ]
+
 theorem hasCoordSliceRankAtMost_iff_sum_le [Fintype ι] [Nonempty ι] {r : ℕ} {T : (∀ i, X i) → R} :
     HasCoordSliceRankAtMost R X r T ↔ ∃ cnt : ι → ℕ, (∑ i, cnt i ≤ r) ∧
       ∃ (u : ∀ i, Fin (cnt i) → X i → R)
         (v : ∀ i, Fin (cnt i) → ((∀ j : ({i}ᶜ : Set ι), X j) → R)),
-        T = fun x ↦ ∑ i : ι, ∑ j : Fin (cnt i), u i j (x i) * v i j (fun k ↦ x k.1) := by
+        T = fun x ↦ ∑ i : ι, ∑ j : Fin (cnt i), u i j (x i) * v i j (fun k ↦ x k.val) := by
   let ev (i) (u : X i → R) (v : (∀ j : ({i}ᶜ : Set ι), X j) → R) (x : ∀ k, X k) :=
-    u (x i) * v fun k ↦ x k.1
+    u (x i) * v fun k ↦ x k.val
   refine (Iff.intro (fun ⟨idx, u, v, h⟩ ↦ ⟨idx, u, v, by ext x; simp [ev, h]⟩)
     fun ⟨idx, u, v, h⟩ ↦ ⟨idx, u, v, by rw [← h]; ext x; simp [ev]⟩).trans
     ((exists_fin_sum_iff_sum_le ev (fun _ ↦ ⟨0, 0, by ext; simp [ev]⟩) r T).trans
       (exists_congr fun _ ↦ and_congr_right fun _ ↦ exists₂_congr fun _ _ ↦
         ⟨fun h ↦ by rw [← h]; ext x; simp [ev], fun h ↦ by ext x; simp [ev, h]⟩))
 
+theorem coordSliceRank_le {T : (∀ i, X i) → R} {r : ℕ} (hr : HasCoordSliceRankAtMost R X r T) :
+    coordSliceRank R X T ≤ r :=
+  Nat.sInf_le hr
+
 @[simp] theorem coordSliceRank_zero : coordSliceRank R X 0 = 0 :=
   Nat.sInf_eq_zero.mpr (Or.inl (hasCoordSliceRankAtMost_zero_iff.mpr rfl))
 
-theorem coordSliceRank_le_card (i₀ : ι) [Fintype (X i₀)] (T : (∀ i, X i) → R) :
-    coordSliceRank R X T ≤ Fintype.card (X i₀) := by
+theorem hasCoordSliceRankAtMost_card (i₀ : ι) [Fintype (X i₀)] (T : (∀ i, X i) → R) :
+    HasCoordSliceRankAtMost R X (Fintype.card (X i₀)) T := by
   classical
   let e : Fin (Fintype.card (X i₀)) ≃ X i₀ := (Fintype.equivFin (X i₀)).symm
-  refine Nat.sInf_le ⟨fun _ ↦ i₀, fun a y ↦ if y = e a then 1 else 0,
+  refine ⟨fun _ ↦ i₀, fun a y ↦ if y = e a then 1 else 0,
     fun a z ↦ T (extendSlot i₀ (e a) z), funext fun x ↦ ?_⟩
   rw [Finset.sum_eq_single (e.symm (x i₀))]
   · simp [extendSlot_eta i₀ x]
   · intro a _ ha; simp [show x i₀ ≠ e a from fun h ↦ ha (e.injective (by simp [← h])).symm]
   · simp
+
+theorem coordSliceRank_le_card (i₀ : ι) [Fintype (X i₀)] (T : (∀ i, X i) → R) :
+    coordSliceRank R X T ≤ Fintype.card (X i₀) :=
+  coordSliceRank_le (hasCoordSliceRankAtMost_card i₀ T)
 variable [Finite ι] [∀ i, Finite (X i)]
 private lemma piFunEquiv_singleSlotInsertEquiv_tmul [DecidableEq ι] (i : ι) (u : X i → R)
     (w : ⨂[R] j : ({i}ᶜ : Set ι), (X j → R)) :
     piFunEquiv (R := R) X (singleSlotInsertEquiv R (fun k ↦ X k → R) i (u ⊗ₜ[R] w)) =
-      fun x ↦ u (x i) * piFunEquiv (R := R) (fun j : ({i}ᶜ : Set ι) ↦ X j) w (fun j ↦ x j.1) := by
-  cases nonempty_fintype ι; let _ : Unique ({i} : Set ι) := ⟨⟨⟨i, rfl⟩⟩, fun y ↦ Subtype.ext y.2⟩
+      fun x ↦ u (x i) * piFunEquiv (R := R) (fun j : ({i}ᶜ : Set ι) ↦ X j) w (fun j ↦ x j.val) := by
+  cases nonempty_fintype ι; let _ : Unique ({i} : Set ι) :=
+      ⟨⟨⟨i, rfl⟩⟩, fun y ↦ Subtype.ext y.property⟩
   rw [← subsetInsertEquiv_singleton_tmul (R := R) (M := fun k ↦ X k → R) i u w,
     piFunEquiv_subsetInsertEquiv_tmul]
   ext x; congr 1; rw [piFunEquiv_tprod_apply, Fintype.prod_unique]; rfl
@@ -528,19 +655,61 @@ theorem coordSliceRank_le_iff [Nonempty ι] {T : (∀ i, X i) → R} {r : ℕ} :
     coordSliceRank R X T = 0 ↔ T = 0 := by
   rw [← Nat.le_zero, coordSliceRank_le_iff, hasCoordSliceRankAtMost_zero_iff]
 
+theorem coordSliceRank_eq_one_iff [Nonempty ι] {T : (∀ i, X i) → R} :
+    coordSliceRank R X T = 1 ↔ T ≠ 0 ∧ IsCoordSliceRankAtMostOne R X T := by
+  have hle1 := coordSliceRank_le_iff (R := R) (X := X) (T := T) (r := 1)
+  have heq0 := coordSliceRank_eq_zero_iff (R := R) (X := X) (T := T)
+  rw [hasCoordSliceRankAtMost_one_iff] at hle1
+  exact ⟨fun h ↦ ⟨fun h0 ↦ by simp [h0] at h, hle1.mp h.le⟩,
+    fun ⟨hne0, h1⟩ ↦ by have hle := hle1.mpr h1; have hne := mt heq0.mp hne0; omega⟩
+
 theorem coordSliceRank_add_le [Nonempty ι] (T₁ T₂ : (∀ i, X i) → R) :
     coordSliceRank R X (T₁ + T₂) ≤ coordSliceRank R X T₁ + coordSliceRank R X T₂ := by
   simp only [← sliceRank_piFunEquiv_symm, map_add, sliceRank_add_le]
-end CoordSliceRank
-theorem coordSliceRank_smul_of_ne_zero {K : Type*} {ι : Type*} [Field K] {X : ι → Type*} {c : K}
-    (hc : c ≠ 0) (T : (∀ i, X i) → K) : coordSliceRank K X (c • T) = coordSliceRank K X T := by
-  have hsmul {d : K} {F : (∀ i, X i) → K} {r : ℕ} (h : HasCoordSliceRankAtMost K X r F) :
-      HasCoordSliceRankAtMost K X r (d • F) := let ⟨idx, u, v, hF⟩ := h
-    ⟨idx, fun a y ↦ d * u a y, v, by rw [hF]; ext x; simp [Finset.mul_sum, mul_assoc]⟩
-  exact csInf_congr_set fun _ ↦
-    ⟨fun h ↦ by simpa [inv_smul_smul₀ hc] using hsmul (d := c⁻¹) h, hsmul⟩
 
-theorem hasCoordSliceRankAtMost_matrix_iff {K : Type*} [Field K] {m n : Type u} [Fintype n]
+theorem coordSliceRank_smul_le [Nonempty ι] (c : R) (T : (∀ i, X i) → R) :
+    coordSliceRank R X (c • T) ≤ coordSliceRank R X T :=
+  coordSliceRank_le ((coordSliceRank_le_iff.mp le_rfl).smul c)
+
+theorem coordSliceRank_comp_le [Nonempty ι] {Y : ι → Type*} (T : (∀ i, X i) → R)
+    (φ : ∀ i, Y i → X i) :
+    coordSliceRank R Y (fun v ↦ T (fun i ↦ φ i (v i))) ≤ coordSliceRank R X T :=
+  coordSliceRank_le ((coordSliceRank_le_iff.mp le_rfl).comp φ)
+end CoordSliceRank
+section CoordSliceRankRing
+variable {R : Type*} [CommRing R] {ι : Type*} {X : ι → Type*}
+theorem IsCoordSliceRankAtMostOne.neg {S : (∀ i, X i) → R}
+    (h : IsCoordSliceRankAtMostOne R X S) : IsCoordSliceRankAtMostOne R X (-S) := by
+  simpa using h.smul (-1 : R)
+
+theorem HasCoordSliceRankAtMost.neg {T : (∀ i, X i) → R} {r : ℕ}
+    (h : HasCoordSliceRankAtMost R X r T) : HasCoordSliceRankAtMost R X r (-T) := by
+  simpa using h.smul (-1 : R)
+
+theorem hasCoordSliceRankAtMost_neg_iff {T : (∀ i, X i) → R} {r : ℕ} :
+    HasCoordSliceRankAtMost R X r (-T) ↔ HasCoordSliceRankAtMost R X r T :=
+  ⟨fun h ↦ by simpa using h.neg, HasCoordSliceRankAtMost.neg⟩
+
+theorem HasCoordSliceRankAtMost.sub {T₁ T₂ : (∀ i, X i) → R} {r₁ r₂ : ℕ}
+    (h₁ : HasCoordSliceRankAtMost R X r₁ T₁) (h₂ : HasCoordSliceRankAtMost R X r₂ T₂) :
+    HasCoordSliceRankAtMost R X (r₁ + r₂) (T₁ - T₂) := by
+  rw [sub_eq_add_neg]; exact h₁.add h₂.neg
+
+@[simp] theorem coordSliceRank_neg (T : (∀ i, X i) → R) :
+    coordSliceRank R X (-T) = coordSliceRank R X T := by
+  simp only [coordSliceRank_def, hasCoordSliceRankAtMost_neg_iff]
+
+theorem coordSliceRank_sub_le [Finite ι] [Nonempty ι] [∀ i, Finite (X i)]
+    (T₁ T₂ : (∀ i, X i) → R) :
+    coordSliceRank R X (T₁ - T₂) ≤ coordSliceRank R X T₁ + coordSliceRank R X T₂ := by
+  rw [sub_eq_add_neg, ← coordSliceRank_neg T₂]; exact coordSliceRank_add_le T₁ (-T₂)
+end CoordSliceRankRing
+theorem coordSliceRank_smul_of_ne_zero {K : Type*} {ι : Type*} [Field K] {X : ι → Type*} {c : K}
+    (hc : c ≠ 0) (T : (∀ i, X i) → K) : coordSliceRank K X (c • T) = coordSliceRank K X T :=
+  csInf_congr_set fun _ ↦
+    ⟨fun h ↦ by simpa [inv_smul_smul₀ hc] using h.smul c⁻¹, fun h ↦ h.smul c⟩
+
+theorem hasCoordSliceRankAtMost_matrix_iff {K : Type*} [Field K] {m n : Type u} [Finite n]
     (A : Matrix m n K) (r : ℕ) : HasCoordSliceRankAtMost K
       (Fin.cases (motive := fun _ ↦ Type u) m (Fin.cases (motive := fun _ ↦ Type u) n finZeroElim))
       r (fun x ↦ A (x 0) (x 1)) ↔ A.rank ≤ r := by
@@ -551,9 +720,9 @@ theorem hasCoordSliceRankAtMost_matrix_iff {K : Type*} [Field K] {m n : Type u} 
     have hk0 {z : Fin 2} (hz : z ≠ 1) : z = 0 :=
       by by_contra h; exact hz (Fin.eq_one_of_ne_zero z h)
     let L : Matrix m (Fin r) K := fun x₀ a ↦ if h : idx a = 0 then u a (h.symm ▸ x₀) else
-      v a fun k ↦ cast (congrArg X (hk0 (Fin.eq_one_of_ne_zero (idx a) h ▸ k.2)).symm) x₀
+      v a fun k ↦ cast (congrArg X (hk0 (Fin.eq_one_of_ne_zero (idx a) h ▸ k.property)).symm) x₀
     let R : Matrix (Fin r) n K := fun a x₁ ↦ if h : idx a = 0 then
-      v a fun k ↦ cast (congrArg X (Fin.eq_one_of_ne_zero k.1 (h ▸ k.2)).symm) x₁ else
+      v a fun k ↦ cast (congrArg X (Fin.eq_one_of_ne_zero k.val (h ▸ k.property)).symm) x₁ else
       u a ((Fin.eq_one_of_ne_zero (idx a) h).symm ▸ x₁)
     refine ⟨L, R, Matrix.ext fun x₀ x₁ ↦ ?_⟩
     have hx := congrFun hA (Fin.cases x₀ (Fin.cases x₁ finZeroElim)); change A x₀ x₁ = _ at hx
@@ -569,7 +738,7 @@ theorem hasCoordSliceRankAtMost_matrix_iff {K : Type*} [Field K] {m n : Type u} 
       funext fun x ↦ Matrix.mul_apply (M := L) (N := R) (i := (x 0 : m)) (k := (x 1 : n))⟩
 
 /-- Over a field `K`, the coordinate slice rank of `A : Matrix m n K` equals `A.rank`. -/
-theorem coordSliceRank_matrix {K : Type*} [Field K] {m n : Type u} [Fintype n]
+theorem coordSliceRank_matrix {K : Type*} [Field K] {m n : Type u} [Finite n]
     (A : Matrix m n K) : coordSliceRank K
       (Fin.cases (motive := fun _ ↦ Type u) m (Fin.cases (motive := fun _ ↦ Type u) n finZeroElim))
       (fun x ↦ A (x 0) (x 1)) = A.rank :=
@@ -644,12 +813,12 @@ variable (R : Type*) [CommSemiring R] {ι : Type*} (X : ι → Type*)
 /-- Coordinate partition-rank-at-most-one predicate on `(∀ i, X i) → R`. -/
 def IsCoordPartitionRankAtMostOne (T : (∀ i, X i) → R) : Prop :=
   ∃ S : Set ι, S.Nonempty ∧ Sᶜ.Nonempty ∧ ∃ (u : (∀ i : S, X i) → R)
-    (v : (∀ i : (Sᶜ : Set ι), X i) → R), T = fun x ↦ u (fun i ↦ x i.1) * v (fun i ↦ x i.1)
+    (v : (∀ i : (Sᶜ : Set ι), X i) → R), T = fun x ↦ u (fun i ↦ x i.val) * v (fun i ↦ x i.val)
 
 theorem isCoordPartitionRankAtMostOne_def (T : (∀ i, X i) → R) :
     IsCoordPartitionRankAtMostOne R X T ↔ ∃ S : Set ι, S.Nonempty ∧ Sᶜ.Nonempty ∧
       ∃ (u : (∀ i : S, X i) → R) (v : (∀ i : (Sᶜ : Set ι), X i) → R),
-        T = fun x ↦ u (fun i ↦ x i.1) * v (fun i ↦ x i.1) := Iff.rfl
+        T = fun x ↦ u (fun i ↦ x i.val) * v (fun i ↦ x i.val) := Iff.rfl
 
 /-- Predicate asserting that `T : (∀ i, X i) → R` is a sum of `r` partition-rank-one arrays. -/
 def HasCoordPartitionRankAtMost (r : ℕ) (T : (∀ i, X i) → R) : Prop :=
@@ -671,7 +840,7 @@ variable {R : Type*} [CommSemiring R] {ι : Type*} {X : ι → Type*}
 @[grind =] theorem isCoordPartitionRankAtMostOne_iff {T : (∀ i, X i) → R} :
     IsCoordPartitionRankAtMostOne R X T ↔ ∃ S : Set ι, S.Nonempty ∧ Sᶜ.Nonempty ∧
       ∃ (u : (∀ i : S, X i) → R) (v : (∀ i : (Sᶜ : Set ι), X i) → R),
-        T = fun x ↦ u (fun i ↦ x i.1) * v (fun i ↦ x i.1) := Iff.rfl
+        T = fun x ↦ u (fun i ↦ x i.val) * v (fun i ↦ x i.val) := Iff.rfl
 
 @[grind =] theorem hasCoordPartitionRankAtMost_iff {r : ℕ} {T : (∀ i, X i) → R} :
     HasCoordPartitionRankAtMost R X r T ↔ ∃ f : Fin r → ((∀ i, X i) → R),
@@ -769,8 +938,8 @@ theorem HasCoordSliceCoverAtMost.mono {ι : Type*} [Nonempty ι] {X : ι → Typ
     let f : Fin r₂ → Fin r₁ := fun a ↦ if ha : (a : ℕ) < r₁ then ⟨a, ha⟩ else ⟨0, hr₁⟩
     refine ⟨fun a ↦ idx (f a), fun a ↦ val (f a), fun x hx ↦ ?_⟩
     obtain ⟨a, ha⟩ := hS x hx
-    have hfa : f ⟨a, lt_of_lt_of_le a.2 hr⟩ = a := Fin.ext (by simp [f, a.2])
-    exact ⟨⟨a, lt_of_lt_of_le a.2 hr⟩, by dsimp only; rw [hfa]; exact ha⟩
+    have hfa : f ⟨a, lt_of_lt_of_le a.isLt hr⟩ = a := Fin.ext (by simp [f, a.isLt])
+    exact ⟨⟨a, lt_of_lt_of_le a.isLt hr⟩, by dsimp only; rw [hfa]; exact ha⟩
 
 /-- Minimum number of coordinate slices covering `S : Set (∀ i, X i)`. -/
 noncomputable def minCoordSliceCover {ι : Type*} (X : ι → Type*) (S : Set (∀ i, X i)) : ℕ :=
@@ -825,7 +994,7 @@ theorem HasCoordSliceCoverAtMost.hasCoordSliceRankAtMost {R : Type*} {ι : Type*
         · exact (hx (by simp [T₁, ha])).elim
         · exact ⟨b, ha⟩⟩
     have hsum : (T₁ + fun x ↦ (if x (idx 0) = val 0 then 1 else 0) *
-        T (extendSlot (idx 0) (val 0) fun j ↦ x j.1)) = T := funext fun x ↦ by
+        T (extendSlot (idx 0) (val 0) fun j ↦ x j.val)) = T := funext fun x ↦ by
       by_cases hx : x (idx 0) = val 0
       · simp [T₁, hx, hx ▸ extendSlot_eta (idx 0) x]
       · simp [T₁, hx]
@@ -843,24 +1012,24 @@ private lemma finrank_le_card_pivots {K : Type*} {α : Type*} [Field K] [Fintype
     Module.finrank K U ≤
       (Finset.univ.filter fun p : α ↦ ∃ f ∈ U, f p ≠ 0 ∧ ∀ y < p, f y = 0).card := by
   let P := Finset.univ.filter fun p : α ↦ ∃ f ∈ U, f p ≠ 0 ∧ ∀ y < p, f y = 0
-  let res : U →ₗ[K] (P → K) := ⟨⟨fun f p ↦ f.1 p.1, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let res : U →ₗ[K] (P → K) := ⟨⟨fun f p ↦ f.val p.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   refine (LinearMap.finrank_le_finrank_of_injective (f := res) ?_).trans
     (by simp only [Module.finrank_pi, Fintype.card_coe]; exact le_rfl)
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro f hf; by_contra hf_ne
-  have hex : ∃ x : α, f.1 x ≠ 0 := by
+  have hex : ∃ x : α, f.val x ≠ 0 := by
     by_contra hall; push Not at hall; exact hf_ne (Subtype.ext (funext hall))
   classical
-  let S : Finset α := Finset.univ.filter fun x ↦ f.1 x ≠ 0
+  let S : Finset α := Finset.univ.filter fun x ↦ f.val x ≠ 0
   have hS : S.Nonempty := let ⟨x, hx⟩ := hex; ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx⟩⟩
-  let p₀ := S.min' hS; have hp₀_ne : f.1 p₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-  have hp₀_lt (y) (hy : y < p₀) : f.1 y = 0 := by
+  let p₀ := S.min' hS; have hp₀_ne : f.val p₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
+  have hp₀_lt (y) (hy : y < p₀) : f.val y = 0 := by
     by_contra h; exact not_le.mpr hy (Finset.min'_le S y (Finset.mem_filter.mpr ⟨by simp, h⟩))
   exact hp₀_ne (congrFun (LinearMap.mem_ker.mp hf)
-    ⟨p₀, Finset.mem_filter.mpr ⟨Finset.mem_univ p₀, f.1, f.2, hp₀_ne, hp₀_lt⟩⟩)
+    ⟨p₀, Finset.mem_filter.mpr ⟨Finset.mem_univ p₀, f.val, f.property, hp₀_ne, hp₀_lt⟩⟩)
 
 private def piSplitSlotEquiv {ι : Type*} [DecidableEq ι] (X : ι → Type*) (i : ι) :
     (X i × ∀ k : ({i}ᶜ : Set ι), X k) ≃ ∀ m, X m :=
-  ⟨fun yw ↦ extendSlot i yw.1 yw.2, fun z ↦ (z i, fun k ↦ z k.1), fun yw ↦
+  ⟨fun yw ↦ extendSlot i yw.1 yw.2, fun z ↦ (z i, fun k ↦ z k.val), fun yw ↦
     Prod.ext (extendSlot_self i yw.1 yw.2) (funext (extendSlot_ne i yw.1 yw.2)), extendSlot_eta i⟩
 
 /-- **Sawin–Tao antichain slice-rank theorem**: if `Function.support T` is an antichain for the
@@ -896,12 +1065,12 @@ theorem coordSliceRank_eq_minCoordSliceCover_of_isAntichain {K : Type*} {ι : Ty
       rw [Finset.sum_comm]; refine Finset.sum_eq_zero fun j _ ↦ ?_
       rw [← (piSplitSlotEquiv X i).sum_comp, Fintype.sum_prod_type]
       have hker : ∑ y : X i, f i y * u i j y = 0 := congrFun (LinearMap.mem_ker.mp (hfU i)) j
-      rw [← zero_mul (∑ w : ∀ k : ({i}ᶜ : Set ι), X k, v i j w * ∏ k, f k.1 (w k)), ← hker,
+      rw [← zero_mul (∑ w : ∀ k : ({i}ᶜ : Set ι), X k, v i j w * ∏ k, f k.val (w k)), ← hker,
         Finset.sum_mul]; refine Finset.sum_congr rfl fun y _ ↦ ?_
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun w _ ↦ ?_
       simp only [piSplitSlotEquiv, Equiv.coe_fn_mk]; rw [extendSlot_self,
         funext (extendSlot_ne i y w), prod_compl_singleton _ i, extendSlot_self,
-        Finset.prod_congr rfl fun k _ ↦ congrArg (f k.1) (extendSlot_ne i y w k)]; ring
+        Finset.prod_congr rfl fun k _ ↦ congrArg (f k.val) (extendSlot_ne i y w k)]; ring
     have hsingle : (∑ z : ∀ i, X i, T z * ∏ i : ι, f i (z i)) = T x * ∏ i : ι, f i (x i) := by
       refine Finset.sum_eq_single x (fun z _ hzx ↦ ?_) (by simp)
       by_contra hzne; have hfz (i : ι) : f i (z i) ≠ 0 :=
@@ -912,7 +1081,7 @@ theorem coordSliceRank_eq_minCoordSliceCover_of_isAntichain {K : Type*} {ι : Ty
       (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hf_ne i) (hsingle ▸ hzero)
   let e : Fin (∑ i : ι, (Q i).card) ≃ Σ i : ι, Q i := (Fintype.equivOfCardEq (by simp)).symm
   have hcov_s : HasCoordSliceCoverAtMost X (∑ i : ι, (Q i).card) (Function.support T) :=
-    ⟨fun a ↦ (e a).1, fun a ↦ (e a).2.1, fun x hx ↦ let ⟨i, hi⟩ := hcover_mem x hx
+    ⟨fun a ↦ (e a).1, fun a ↦ (e a).2.val, fun x hx ↦ let ⟨i, hi⟩ := hcover_mem x hx
       ⟨e.symm ⟨i, ⟨x i, hi⟩⟩, by dsimp only; rw [e.apply_symm_apply]⟩⟩
   exact (Nat.sInf_le hcov_s).trans ((Finset.sum_le_sum fun i _ ↦ hQ_le i).trans hcnt)
 
@@ -929,10 +1098,10 @@ private lemma minCoordSliceCover_eq_two {ι : Type*} {X : ι → Type*} {S : Set
 
 /-- Weight-one `3`-tensor on `Fin 3 → Fin 2`: antichain support with `coordSliceRank = 2`. -/
 theorem coordSliceRank_antichain_fin_three_eq_two (K : Type*) [Field K] :
-    let W : (Fin 3 → Fin 2) → K := fun x ↦ if (x 0).1 + (x 1).1 + (x 2).1 = 1 then 1 else 0
+    let W : (Fin 3 → Fin 2) → K := fun x ↦ if (x 0).val + (x 1).val + (x 2).val = 1 then 1 else 0
     IsAntichain (· ≤ ·) (Function.support W) ∧ coordSliceRank K (fun _ : Fin 3 ↦ Fin 2) W = 2 ∧
       minCoordSliceCover (fun _ : Fin 3 ↦ Fin 2) (Function.support W) = 2 := by
-  intro W; let S : Set (Fin 3 → Fin 2) := {x | (x 0).1 + (x 1).1 + (x 2).1 = 1}
+  intro W; let S : Set (Fin 3 → Fin 2) := {x | (x 0).val + (x 1).val + (x 2).val = 1}
   have hsupp : Function.support W = S := by ext x; simp [W, S]
   have hanti : IsAntichain (· ≤ ·) (Function.support W) := fun x hx y hy ↦
     (by decide : ∀ a b : Fin 3 → Fin 2, a ∈ S → b ∈ S → a ≠ b → ¬ a ≤ b) x y (hsupp ▸ hx)
@@ -956,4 +1125,373 @@ theorem coordSliceRank_const_lt_minCoordSliceCover (K : Type*) [Field K] :
   have hsupp : Function.support J = Set.univ := by ext x; simp [J]
   rw [hsupp]; exact ⟨hrk_eq, minCoordSliceCover_eq_two ⟨fun _ ↦ 0, fun a ↦ a, fun x _ ↦ ⟨x 0, rfl⟩⟩
     (fun i v ↦ let ⟨x, hx⟩ := hex i v; ⟨x, trivial, hx⟩) Set.univ_nonempty⟩
+
+section TaoDiagonal
+
+private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [DecidableEq K] [Fintype I]
+    (V : Submodule K (I → K)) :
+    ∃ c ∈ V, Module.finrank K V ≤ (Finset.univ.filter fun x : I ↦ c x ≠ 0).card := by
+  classical
+  let P : ℕ → Prop := fun k ↦ ∃ c ∈ V, (Finset.univ.filter fun x : I ↦ c x ≠ 0).card = k
+  let k₀ : ℕ := Nat.findGreatest P (Fintype.card I)
+  rcases Nat.findGreatest_spec (P := P) (Nat.zero_le _) ⟨0, V.zero_mem, by simp⟩ with
+    ⟨c, hcV, hc_card⟩
+  have hc_max (c') (hc' : c' ∈ V) : (Finset.univ.filter fun x : I ↦ c' x ≠ 0).card ≤ k₀ :=
+    Nat.le_findGreatest ((Finset.card_filter_le _ _).trans_eq Finset.card_univ) ⟨c', hc', rfl⟩
+  let S : Finset I := Finset.univ.filter fun x : I ↦ c x ≠ 0
+  refine ⟨c, hcV, ?_⟩; change Module.finrank K V ≤ S.card; by_contra hlt; push Not at hlt
+  let ρ : V →ₗ[K] ({x // x ∈ S} → K) := ⟨⟨fun v s ↦ v.val s.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  have hker_pos : 0 < Module.finrank K (LinearMap.ker ρ) := by
+    have h1 := LinearMap.finrank_range_add_finrank_ker ρ
+    have h2 : Module.finrank K (LinearMap.range ρ) ≤ S.card := (Submodule.finrank_le _).trans_eq
+      ((Module.finrank_fintype_fun_eq_card K).trans (Fintype.card_coe S))
+    omega
+  have hker_ne : LinearMap.ker ρ ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hker_pos; omega
+  obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
+  have hv_zero (x) (hx : x ∈ S) : v.val x = 0 := congrFun hv_ker ⟨x, hx⟩
+  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, v.val x₀ ≠ 0 := by
+    by_contra hall; push Not at hall; exact hv_ne (Subtype.ext (funext hall))
+  have hx₀_notMem : x₀ ∉ S := fun hx₀S ↦ hx₀ (hv_zero x₀ hx₀S)
+  have hc_x₀ : c x₀ = 0 := by
+    by_contra hne; exact hx₀_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
+  let S' : Finset I := Finset.univ.filter fun x : I ↦ (c + v.val) x ≠ 0
+  have hsub : S ⊂ S' := Finset.ssubset_iff_subset_ne.mpr
+    ⟨fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+      simp [Pi.add_apply, hv_zero x hx, (Finset.mem_filter.mp hx).2]⟩,
+      fun heq ↦ hx₀_notMem (heq ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+        simp [Pi.add_apply, hc_x₀, hx₀]⟩)⟩
+  have hcard_lt : S.card < S'.card := Finset.card_lt_card hsub
+  have hcard_le : S'.card ≤ S.card := hc_card.symm ▸ hc_max (c + v.val) (V.add_mem hcV v.property)
+  omega
+
+/-- Over any field `K` and finite index type `I`, every `K`-linear subspace `V ≤ (I → K)` contains
+a vector `c ∈ V` whose support has cardinality at least `Module.finrank K V`. -/
+theorem exists_mem_ncard_support_ge_finrank {I K : Type*} [Field K] [Finite I]
+    (V : Submodule K (I → K)) :
+    ∃ c ∈ V, Module.finrank K V ≤ (Function.support c).ncard := by
+  classical
+  cases nonempty_fintype I
+  obtain ⟨c, hcV, hcard⟩ := exists_mem_support_card_ge_finrank V
+  refine ⟨c, hcV, hcard.trans_eq ?_⟩
+  have hEq : ((Finset.univ.filter fun x : I ↦ c x ≠ 0 : Finset I) : Set I) =
+      Function.support c := by ext x; simp [Function.mem_support]
+  rw [← Set.ncard_coe_finset, hEq]
+
+private lemma card_le_of_isDiagonal_two {I K : Type*} [Field K] [Fintype I]
+    {T : (Fin 2 → I) → K} {r : ℕ} (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin 2 → I, T u ≠ 0 → ∀ i j : Fin 2, u i = u j)
+    (hr : HasCoordSliceRankAtMost K (fun _ : Fin 2 ↦ I) r T) :
+    Fintype.card I ≤ r := by
+  classical
+  let A : Matrix I I K := Matrix.diagonal fun x ↦ T fun _ ↦ x
+  let X : Fin 2 → Type _ := Fin.cases I (Fin.cases I finZeroElim)
+  let e : ∀ i : Fin 2, X i ≃ I :=
+    Fin.cases (Equiv.refl I) (Fin.cases (Equiv.refl I) finZeroElim)
+  have hdiag_eval (a b : I) : A a b = if a = b then T (fun _ ↦ a) else 0 :=
+    Matrix.diagonal_apply _ _ _
+  have hT_eq : (fun x : ∀ i, X i ↦ T (fun i ↦ e i (x i))) = fun x ↦ A (x 0) (x 1) := by
+    ext x; rw [show A (x 0) (x 1) = A (e 0 (x 0)) (e 1 (x 1)) from rfl, hdiag_eval]
+    split_ifs with h01
+    · have hconst : (fun i ↦ e i (x i)) = fun _ ↦ e 0 (x 0) := by
+        ext i; fin_cases i
+        · rfl
+        · exact h01.symm
+      rw [hconst]
+    · by_contra hne; exact h01 (hoff (fun i ↦ e i (x i)) hne 0 1)
+  have hM := (hasCoordSliceRankAtMost_comp_equiv_iff (R := K) e).mpr hr
+  rw [hT_eq, hasCoordSliceRankAtMost_matrix_iff A r] at hM
+  have hrank : A.rank = Fintype.card I := by
+    rw [Matrix.rank_diagonal]
+    exact Fintype.card_congr ⟨Subtype.val, fun x ↦ ⟨x, hdiag x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  omega
+
+private lemma card_le_of_isDiagonal_add_two (k : ℕ) {I K : Type*} [Field K] [Fintype I]
+    {T : (Fin (k + 2) → I) → K} {r : ℕ} (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin (k + 2) → I, T u ≠ 0 → ∀ i j : Fin (k + 2), u i = u j)
+    (hr : HasCoordSliceRankAtMost K (fun _ : Fin (k + 2) ↦ I) r T) :
+    Fintype.card I ≤ r := by
+  induction k generalizing I r with
+  | zero => exact card_le_of_isDiagonal_two hdiag hoff hr
+  | succ k ih =>
+    classical
+    let d' : ℕ := k + 2
+    change ∀ u : Fin (d' + 1) → I, T u ≠ 0 → ∀ i j : Fin (d' + 1), u i = u j at hoff
+    change HasCoordSliceRankAtMost K (fun _ : Fin (d' + 1) ↦ I) r T at hr
+    rcases hr with ⟨idx, u, v, hT⟩
+    let A₀ : Finset (Fin r) := Finset.univ.filter fun a : Fin r ↦ idx a = 0
+    let A' : Finset (Fin r) := Finset.univ.filter fun a : Fin r ↦ idx a ≠ 0
+    have hcard_part : A₀.card + A'.card = r := by
+      simpa [A₀, A'] using Finset.card_filter_add_card_filter_not
+        (s := (Finset.univ : Finset (Fin r))) (fun a : Fin r ↦ idx a = 0)
+    let Φ : (I → K) →ₗ[K] (A₀ → K) :=
+      ⟨⟨fun c a ↦ ∑ x : I, c x * u a.val x,
+          fun _ _ ↦ by ext a; simp [add_mul, Finset.sum_add_distrib]⟩,
+        fun _ _ ↦ by ext a; simp [mul_assoc, ← Finset.mul_sum]⟩
+    have hrank_nullity : Fintype.card I ≤ A₀.card + Module.finrank K (LinearMap.ker Φ) := by
+      have h1 := LinearMap.finrank_range_add_finrank_ker Φ
+      have hdom : Module.finrank K (I → K) = Fintype.card I := Module.finrank_fintype_fun_eq_card K
+      have hcod : Module.finrank K (LinearMap.range Φ) ≤ A₀.card :=
+        (Submodule.finrank_le _).trans_eq
+          ((Module.finrank_fintype_fun_eq_card K).trans (Fintype.card_coe A₀))
+      omega
+    obtain ⟨c, hcV, hfinrank_le_U⟩ := exists_mem_support_card_ge_finrank (LinearMap.ker Φ)
+    let U : Finset I := Finset.univ.filter fun x : I ↦ c x ≠ 0
+    have hU_eq : U.card = (Finset.univ.filter fun x : I ↦ c x ≠ 0).card := rfl
+    let J := {x : I // x ∈ U}
+    let extW (x : I) (w : Fin d' → J) : Fin (d' + 1) → I := Fin.cons x (fun q ↦ (w q).val)
+    let T' : (Fin d' → J) → K := fun w ↦ ∑ x : I, c x * T (extW x w)
+    have hdiag' : ∀ y : J, T' (fun _ ↦ y) ≠ 0 := fun y ↦ by
+      have hcy : c y.val ≠ 0 := (Finset.mem_filter.mp y.property).2
+      have hsum : T' (fun _ ↦ y) = c y.val * T (fun _ ↦ y.val) := by
+        simp only [T']; rw [Finset.sum_eq_single y.val]
+        · congr 2; ext i; exact Fin.cases rfl (fun _ ↦ rfl) i
+        · intro x _ hxy
+          have h0 : T (extW x (fun _ ↦ y)) = 0 := by
+            by_contra hne
+            have heq := hoff (extW x (fun _ ↦ y)) hne 0 (Fin.succ 0)
+            dsimp only [extW] at heq; rw [Fin.cons_zero, Fin.cons_succ] at heq; exact hxy heq
+          rw [h0, mul_zero]
+        · intro hmem; exact absurd (Finset.mem_univ y.val) hmem
+      rw [hsum]; exact mul_ne_zero hcy (hdiag y.val)
+    have hoff' : ∀ w : Fin d' → J, T' w ≠ 0 → ∀ i j : Fin d', w i = w j := fun w hw i j ↦ by
+      obtain ⟨x, -, hxne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
+      have heq := hoff (extW x w) (right_ne_zero_of_mul hxne) (Fin.succ i) (Fin.succ j)
+      dsimp only [extW] at heq; rw [Fin.cons_succ, Fin.cons_succ] at heq; exact Subtype.ext heq
+    let S' : Fin r → (Fin d' → J) → K := fun a w ↦
+      ∑ x : I, c x * (u a (extW x w (idx a)) * v a (fun j ↦ extW x w j.val))
+    have hT'_eq : T' = ∑ a ∈ A', S' a := by
+      ext w; simp only [T', S', Finset.sum_apply]
+      have hsplit : ∑ x : I, c x * T (extW x w) = (∑ a ∈ A₀, S' a w) + (∑ a ∈ A', S' a w) := by
+        calc ∑ x : I, c x * T (extW x w)
+            = ∑ x : I, ∑ a : Fin r,
+                c x * (u a (extW x w (idx a)) * v a (fun j ↦ extW x w j.val)) := by
+              simp_rw [hT, Finset.mul_sum]
+          _ = ∑ a : Fin r, S' a w := Finset.sum_comm
+          _ = _ := by
+              rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin r ↦ idx a = 0)]
+      rw [hsplit]
+      have hzero : ∑ a ∈ A₀, S' a w = 0 := by
+        refine Finset.sum_eq_zero fun a ha ↦ ?_
+        have hμ0 : idx a = 0 := (Finset.mem_filter.mp ha).2
+        have hc0 : ∑ x : I, c x * u a x = 0 := congrFun hcV ⟨a, ha⟩
+        let w₀ : {j : Fin (d' + 1) // j ≠ idx a} → I :=
+            fun j ↦ (w (j.val.pred (hμ0 ▸ j.property))).val
+        have hconst (x : I) :
+            u a (extW x w (idx a)) * v a (fun j ↦ extW x w j.val) = u a x * v a w₀ := by
+          congr 1
+          · dsimp only [extW]; rw [hμ0, Fin.cons_zero]
+          · congr 1; ext j; dsimp only [extW, w₀]
+            conv_lhs => rw [← Fin.succ_pred j.val (hμ0 ▸ j.property)]
+            rw [Fin.cons_succ]
+        calc S' a w = ∑ x : I, c x * (u a x * v a w₀) := by simp_rw [S', hconst]
+          _ = (∑ x : I, c x * u a x) * v a w₀ := by
+              rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ (mul_assoc _ _ _).symm
+          _ = 0 := by rw [hc0, zero_mul]
+      rw [hzero, zero_add]
+    have hS'_slice : ∀ a ∈ A', IsCoordSliceRankAtMostOne K (fun _ : Fin d' ↦ J) (S' a) := by
+      intro a ha; have hμ_ne : idx a ≠ 0 := (Finset.mem_filter.mp ha).2
+      let i' : Fin d' := (idx a).pred hμ_ne
+      have hi'_succ : Fin.succ i' = idx a := Fin.succ_pred (idx a) hμ_ne
+      refine ⟨i', fun y ↦ u a y.val, fun w₀ ↦ ∑ x : I, c x * v a fun j ↦
+        if hj0 : j.val = 0 then x else (w₀ ⟨j.val.pred hj0, fun hqi ↦ j.property (by
+          change j.val =
+              idx a; rw [← Fin.succ_pred j.val hj0, hqi, hi'_succ])⟩).val, funext fun w ↦ ?_⟩
+      simp only [S', Finset.mul_sum]; refine Finset.sum_congr rfl fun x _ ↦ ?_
+      have h1 : extW x w (idx a) = (w i').val := by
+          dsimp only [extW]; rw [← hi'_succ, Fin.cons_succ]
+      have h2 : (fun j : ({idx a}ᶜ : Set (Fin (d' + 1))) ↦ extW x w j.val) =
+          (fun j : ({idx a}ᶜ : Set (Fin (d' + 1))) ↦
+            if hj0 : j.val = 0 then x else (w (j.val.pred hj0)).val) := by
+        ext j; split_ifs with hj0
+        · dsimp only [extW]; rw [hj0, Fin.cons_zero]
+        · dsimp only [extW]; conv_lhs => rw [← Fin.succ_pred j.val hj0]
+          rw [Fin.cons_succ]
+      rw [h1, h2]; ring
+    have hr' : HasCoordSliceRankAtMost K (fun _ : Fin d' ↦ J) A'.card T' :=
+      hT'_eq ▸ hasCoordSliceRankAtMost_sum_of_isCoordSliceRankAtMostOne A' hS'_slice
+    have hU_le : U.card ≤ A'.card := by
+      have hcardJ := ih hdiag' hoff' hr'; rwa [Fintype.card_coe] at hcardJ
+    omega
+
+/-- **Tao's Diagonal Tensor Slice Rank Theorem**: over any field `K` and finite index type `I`, if
+an order-`d` tensor `T : (Fin d → I) → K` (`2 ≤ d`) has nonzero diagonal entries and vanishes off
+the diagonal, then every coordinate slice-rank upper bound `r` of `T` satisfies
+`Fintype.card I ≤ r`. -/
+theorem HasCoordSliceRankAtMost.card_le_of_isDiagonal {d : ℕ} (hd : 2 ≤ d) {I K : Type*}
+    [Field K] [Fintype I] {T : (Fin d → I) → K} {r : ℕ} (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin d → I, T u ≠ 0 → ∀ i j : Fin d, u i = u j)
+    (hr : HasCoordSliceRankAtMost K (fun _ : Fin d ↦ I) r T) :
+    Fintype.card I ≤ r := by
+  obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
+  exact card_le_of_isDiagonal_add_two k hdiag hoff hr
+
+/-- Over any field `K` and finite index type `I`, every order-`d` diagonal tensor
+`T : (Fin d → I) → K` (`2 ≤ d`) with nonzero diagonal entries has exact coordinate slice rank
+`Fintype.card I`. -/
+theorem coordSliceRank_eq_card_of_isDiagonal {d : ℕ} (hd : 2 ≤ d) {I K : Type*} [Field K]
+    [Fintype I] {T : (Fin d → I) → K} (hdiag : ∀ x : I, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin d → I, T u ≠ 0 → ∀ i j : Fin d, u i = u j) :
+    coordSliceRank K (fun _ : Fin d ↦ I) T = Fintype.card I := by
+  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
+  refine le_antisymm (coordSliceRank_le_card ⟨0, by omega⟩ T) ?_
+  exact (coordSliceRank_le_iff.mp le_rfl).card_le_of_isDiagonal hd hdiag hoff
+
+/-- **Diagonal Subtensor Lower Bound**: if `T : (Fin d → I) → K` (`2 ≤ d`) restricts to a diagonal
+tensor with nonzero diagonal entries on `S : Finset I`, then every coordinate slice-rank upper
+bound `r` of `T` satisfies `S.card ≤ r`. -/
+theorem HasCoordSliceRankAtMost.finset_card_le_of_isDiagonalOn {d : ℕ} (hd : 2 ≤ d) {I K : Type*}
+    [Field K] {S : Finset I} {T : (Fin d → I) → K} {r : ℕ} (hdiag : ∀ x ∈ S, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin d → I, (∀ i : Fin d, u i ∈ S) → T u ≠ 0 → ∀ i j : Fin d, u i = u j)
+    (hr : HasCoordSliceRankAtMost K (fun _ : Fin d ↦ I) r T) :
+    S.card ≤ r := by
+  have hrS := hr.comp (fun _ : Fin d ↦ (Subtype.val : {x : I // x ∈ S} → I))
+  have hcard := hrS.card_le_of_isDiagonal hd (fun x ↦ hdiag x.val x.property)
+    fun u hne i j ↦ Subtype.ext (hoff (fun k ↦ (u k).val) (fun k ↦ (u k).property) hne i j)
+  rwa [Fintype.card_coe] at hcard
+
+/-- If `T : (Fin d → I) → K` (`2 ≤ d`, `[Finite I]`) restricts to a diagonal tensor with nonzero
+diagonal entries on `S : Finset I`, then `S.card ≤ coordSliceRank K (fun _ : Fin d ↦ I) T`. -/
+theorem finset_card_le_coordSliceRank_of_isDiagonalOn {d : ℕ} (hd : 2 ≤ d) {I K : Type*}
+    [Field K] [Finite I] {S : Finset I} {T : (Fin d → I) → K}
+    (hdiag : ∀ x ∈ S, T (fun _ ↦ x) ≠ 0)
+    (hoff : ∀ u : Fin d → I, (∀ i : Fin d, u i ∈ S) → T u ≠ 0 → ∀ i j : Fin d, u i = u j) :
+    S.card ≤ coordSliceRank K (fun _ : Fin d ↦ I) T := by
+  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
+  exact (coordSliceRank_le_iff.mp le_rfl).finset_card_le_of_isDiagonalOn hd hdiag hoff
+
+end TaoDiagonal
+
+section CoDiagonalDefs
+
+/-- The order-`d` *co-diagonal binary tensor* on `Fin d → Fin 2`, equal to `0` on constant tuples
+and `1` on all nonconstant tuples. -/
+@[expose] def coDiagonalTensor (d : ℕ) (R : Type*) [Zero R] [One R] : (Fin d → Fin 2) → R :=
+  fun u ↦ if ∀ i j : Fin d, u i = u j then 0 else 1
+
+theorem coDiagonalTensor_def (d : ℕ) (R : Type*) [Zero R] [One R] :
+    coDiagonalTensor d R = fun u ↦ if ∀ i j : Fin d, u i = u j then 0 else 1 := rfl
+
+@[simp, grind =] theorem coDiagonalTensor_apply (d : ℕ) (R : Type*) [Zero R] [One R]
+    (u : Fin d → Fin 2) :
+    coDiagonalTensor d R u = if ∀ i j : Fin d, u i = u j then 0 else 1 := rfl
+
+/-- The co-diagonal binary tensor vanishes on constant tuples. -/
+theorem coDiagonalTensor_const (d : ℕ) (R : Type*) [Zero R] [One R] (x : Fin 2) :
+    coDiagonalTensor d R (fun _ ↦ x) = 0 := by simp
+
+theorem coDiagonalTensor_eq_one_of_ne {d : ℕ} (R : Type*) [Zero R] [One R]
+    {u : Fin d → Fin 2} {i j : Fin d} (hij : u i ≠ u j) :
+    coDiagonalTensor d R u = 1 := by
+  rw [coDiagonalTensor_apply]; split_ifs with hall
+  · exact absurd (hall i j) hij
+  · rfl
+
+end CoDiagonalDefs
+
+section CoDiagonalSemiring
+
+variable {d : ℕ} {R : Type*} [CommSemiring R] [Nontrivial R]
+
+/-- For `2 ≤ d` over any nontrivial commutative semiring `R`, `coDiagonalTensor d R` does not have
+coordinate slice rank at most one. -/
+theorem not_isCoordSliceRankAtMostOne_coDiagonalTensor (hd : 2 ≤ d) :
+    ¬ IsCoordSliceRankAtMostOne R (fun _ : Fin d ↦ Fin 2) (coDiagonalTensor d R) := by
+  rintro ⟨i, f, g, hfg⟩; classical
+  let j₀ : Fin d := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  have hj₀ : j₀ ≠ i := by
+    intro heq; have hval := congrArg Fin.val heq
+    by_cases hi0 : i.val = 0
+    · simp [j₀, hi0] at hval
+    · simp [j₀, hi0] at hval; exact hi0 hval.symm
+  have h00 : f 0 * g (fun _ ↦ 0) = 0 := by simpa using (congrFun hfg (fun _ ↦ 0)).symm
+  let u₁₀ : Fin d → Fin 2 := fun j ↦ if j = i then 1 else 0
+  have h10 : f 1 * g (fun _ ↦ 0) = 1 := by
+    have hval : coDiagonalTensor d R u₁₀ = 1 :=
+      coDiagonalTensor_eq_one_of_ne R (i := i) (j := j₀) (by simp [u₁₀, hj₀])
+    have h := (congrFun hfg u₁₀).symm.trans hval
+    have hrest : (fun j : ({i}ᶜ : Set (Fin d)) ↦ u₁₀ j.val) = fun _ ↦ 0 := by
+      ext j; simp only [u₁₀]; split_ifs with hj
+      · exact absurd hj j.property
+      · rfl
+    simpa [u₁₀, hrest] using h
+  let u₀₁ : Fin d → Fin 2 := fun j ↦ if j = i then 0 else 1
+  have h01 : f 0 * g (fun _ ↦ 1) = 1 := by
+    have hval : coDiagonalTensor d R u₀₁ = 1 :=
+      coDiagonalTensor_eq_one_of_ne R (i := i) (j := j₀) (by simp [u₀₁, hj₀])
+    have h := (congrFun hfg u₀₁).symm.trans hval
+    have hrest : (fun j : ({i}ᶜ : Set (Fin d)) ↦ u₀₁ j.val) = fun _ ↦ 1 := by
+      ext j; simp only [u₀₁]; split_ifs with hj
+      · exact absurd hj j.property
+      · rfl
+    simpa [u₀₁, hrest] using h
+  have hone_eq_zero : (1 : R) = 0 := calc
+    (1 : R) = f 0 * g (fun _ ↦ 1) := h01.symm
+    _ = ((f 1 * g (fun _ ↦ 0)) * f 0) * g (fun _ ↦ 1) := by rw [h10, one_mul]
+    _ = (f 1 * (f 0 * g (fun _ ↦ 0))) * g (fun _ ↦ 1) := by ring
+    _ = (f 1 * 0) * g (fun _ ↦ 1) := by rw [h00]
+    _ = 0 := by simp
+  exact one_ne_zero hone_eq_zero
+
+/-- For `2 ≤ d` over any nontrivial commutative semiring `R`, the co-diagonal binary tensor
+`coDiagonalTensor d R` has exact coordinate slice rank `2`. -/
+theorem coordSliceRank_coDiagonalTensor (hd : 2 ≤ d) :
+    coordSliceRank R (fun _ : Fin d ↦ Fin 2) (coDiagonalTensor d R) = 2 := by
+  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
+  have hle : coordSliceRank R (fun _ : Fin d ↦ Fin 2) (coDiagonalTensor d R) ≤ 2 := by
+    simpa using coordSliceRank_le_card ⟨0, by omega⟩ (coDiagonalTensor d R)
+  have hne_tensor : coDiagonalTensor d R ≠ 0 := by
+    intro hzero; let u : Fin d → Fin 2 := fun j ↦ if j = ⟨0, by omega⟩ then 1 else 0
+    have hu1 : coDiagonalTensor d R u = 1 := by
+      refine coDiagonalTensor_eq_one_of_ne R (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩) ?_
+      have h10 : (⟨1, by omega⟩ : Fin d) ≠ ⟨0, by omega⟩ :=
+        fun h ↦ by simpa using congrArg Fin.val h
+      simp [u, h10]
+    exact one_ne_zero (hu1.symm.trans (congrFun hzero u))
+  have hne0 : coordSliceRank R (fun _ : Fin d ↦ Fin 2) (coDiagonalTensor d R) ≠ 0 :=
+    mt coordSliceRank_eq_zero_iff.mp hne_tensor
+  have hne1 : coordSliceRank R (fun _ : Fin d ↦ Fin 2) (coDiagonalTensor d R) ≠ 1 := fun h1 ↦
+    not_isCoordSliceRankAtMostOne_coDiagonalTensor hd (coordSliceRank_eq_one_iff.mp h1).2
+  omega
+
+end CoDiagonalSemiring
+
+section CoDiagonalSharpness
+
+/-- At order `d = 1`, the constant-`1` tensor on `Fin 1 → Fin 2` over `ℚ` has coordinate slice
+rank `1`. -/
+theorem coordSliceRank_const_one_finOne_finTwo_rat :
+    coordSliceRank ℚ (fun _ : Fin 1 ↦ Fin 2) (fun _ ↦ (1 : ℚ)) = 1 :=
+  coordSliceRank_eq_one_iff.mpr
+    ⟨fun h0 ↦ one_ne_zero (congrFun h0 fun _ ↦ 0), 0, fun _ ↦ 1, fun _ ↦ 1, funext fun _ ↦
+      (one_mul 1).symm⟩
+
+/-- **Sharpness of `2 ≤ d` in Tao's Diagonal Tensor Slice Rank Theorem**: at `d = 1` on `Fin 2`
+over `ℚ`, the constant-`1` tensor satisfies both diagonal hypotheses yet has
+`coordSliceRank = 1 < 2 = Fintype.card (Fin 2)`. -/
+theorem exists_finOne_isDiagonal_coordSliceRank_lt_card :
+    ∃ T : (Fin 1 → Fin 2) → ℚ, (∀ x : Fin 2, T (fun _ ↦ x) ≠ 0) ∧
+      (∀ u : Fin 1 → Fin 2, T u ≠ 0 → ∀ i j : Fin 1, u i = u j) ∧
+      coordSliceRank ℚ (fun _ : Fin 1 ↦ Fin 2) T = 1 ∧
+      coordSliceRank ℚ (fun _ : Fin 1 ↦ Fin 2) T < Fintype.card (Fin 2) := by
+  refine ⟨fun _ ↦ 1, fun _ ↦ one_ne_zero, fun _ _ i j ↦ Subsingleton.elim i j ▸ rfl,
+    coordSliceRank_const_one_finOne_finTwo_rat, ?_⟩
+  rw [coordSliceRank_const_one_finOne_finTwo_rat]; decide
+
+/-- **Sharpness of `1 ≤ d` for Finite Slice Decompositions**: at `d = 0` on `Fin 2` over `ℚ`, the
+constant-`1` tensor admits no finite coordinate slice decomposition, while `coordSliceRank = 0`. -/
+theorem not_exists_hasCoordSliceRankAtMost_const_one_finZero_rat :
+    (¬ ∃ r : ℕ, HasCoordSliceRankAtMost ℚ (fun _ : Fin 0 ↦ Fin 2) r (fun _ ↦ 1)) ∧
+      coordSliceRank ℚ (fun _ : Fin 0 ↦ Fin 2) (fun _ ↦ 1) = 0 := by
+  have hno : ¬ ∃ r : ℕ, HasCoordSliceRankAtMost ℚ (fun _ : Fin 0 ↦ Fin 2) r (fun _ ↦ 1) := by
+    rintro ⟨r, idx, _, _, hT⟩
+    cases r with
+    | zero =>
+      have h0 := congrFun hT Fin.elim0
+      exact one_ne_zero (by simpa only [Finset.univ_eq_empty, Finset.sum_empty] using h0)
+    | succ r' => exact (idx ⟨0, Nat.succ_pos r'⟩).elim0
+  exact ⟨hno, by
+    rw [coordSliceRank_def, Nat.sInf_eq_zero]
+    exact Or.inr (Set.eq_empty_iff_forall_notMem.mpr fun r hr ↦ hno ⟨r, hr⟩)⟩
+
+end CoDiagonalSharpness
 end PiTensorProduct

@@ -2,7 +2,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Ultrametric Root Characterization and Second-Order Hensel Iteration on $\mathbb{Z}_p$

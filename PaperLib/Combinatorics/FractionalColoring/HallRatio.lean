@@ -62,6 +62,11 @@ disjoint-sum and isolated-vertex invariance, and subgraph degree weights.
   `SimpleGraph.cliqueNum_lt_hallRatio_cycleGraph_five`,
   `SimpleGraph.fractionalChromaticNumber_lt_chromaticNumber_cycleGraph_five`,
   `SimpleGraph.exists_strict_lt_weightedIndepNum_degWeight_coe`.
+
+## References
+
+* Raphael Steiner, *Fractional chromatic number vs. Hall ratio*, arXiv:2411.16465 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,17 +80,17 @@ namespace SimpleGraph
 private lemma sum_extend_zero {V : Type*} [DecidableEq V] (s : Set V) [Fintype s]
     [DecidablePred (· ∈ s)] (w : s → ℝ) (S : Finset V) :
     (∑ v ∈ S, if hv : v ∈ s then w ⟨v, hv⟩ else 0) =
-      ∑ x ∈ Finset.univ.filter (fun x : s ↦ x.1 ∈ S), w x := by
+      ∑ x ∈ Finset.univ.filter (fun x : s ↦ x.val ∈ S), w x := by
   let w' : V → ℝ := fun v ↦ if hv : v ∈ s then w ⟨v, hv⟩ else 0
   have hsub : ∑ v ∈ S, w' v = ∑ v ∈ S.filter (· ∈ s), w' v := by
     rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun v _ ↦ by dsimp [w']; split_ifs <;> rfl
-  have hmap : (Finset.univ.filter fun x : s ↦ x.1 ∈ S).map
+  have hmap : (Finset.univ.filter fun x : s ↦ x.val ∈ S).map
       ⟨Subtype.val, Subtype.val_injective⟩ = S.filter (· ∈ s) := by
     ext v; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Function.Embedding.coeFn_mk, Subtype.exists]
     exact ⟨fun ⟨u, hu, huS, huv⟩ ↦ huv ▸ ⟨huS, hu⟩, fun ⟨hvS, hvs⟩ ↦ ⟨v, hvs, hvS, rfl⟩⟩
   change ∑ v ∈ S, w' v = _
-  rw [hsub, ← hmap, Finset.sum_map]; exact Finset.sum_congr rfl fun x _ ↦ by simp [w', x.2]
+  rw [hsub, ← hmap, Finset.sum_map]; exact Finset.sum_congr rfl fun x _ ↦ by simp [w', x.property]
 
 section WeightedIndepNum
 variable {V : Type*} [Fintype V]
@@ -177,7 +182,7 @@ private lemma weightedIndepNum_extend_zero (G : SimpleGraph V) (s : Set V) [Fint
   classical
   refine le_antisymm (G.weightedIndepNum_le_iff.mpr fun S hS ↦ ?_)
     ((G.induce s).weightedIndepNum_le_iff.mpr fun T hT ↦ ?_)
-  · let T : Finset s := Finset.univ.filter fun x : s ↦ x.1 ∈ S
+  · let T : Finset s := Finset.univ.filter fun x : s ↦ x.val ∈ S
     have hT : T ∈ (G.induce s).indepSets := mem_indepSets_iff.mpr fun _ hx _ hy hxy hadj ↦
       (mem_indepSets_iff.mp hS) (by simpa [T] using hx) (by simpa [T] using hy)
         (Subtype.coe_ne_coe.mpr hxy) hadj
@@ -485,8 +490,8 @@ theorem one_le_hallRatio [Nonempty V] (G : SimpleGraph V) : 1 ≤ G.hallRatio :=
   have : Nonempty (({v₀} : Finset V) : Set V) := ⟨⟨v₀, by simp⟩⟩
   have hind : (G.induce (({v₀} : Finset V) : Set V)).indepNum = 1 :=
     indepNum_eq_one_of_forall_adj _ fun a b hab ↦ False.elim <| hab <| Subtype.ext <|
-      (Finset.mem_singleton.mp (Finset.mem_coe.mp a.2)).trans
-        (Finset.mem_singleton.mp (Finset.mem_coe.mp b.2)).symm
+      (Finset.mem_singleton.mp (Finset.mem_coe.mp a.property)).trans
+        (Finset.mem_singleton.mp (Finset.mem_coe.mp b.property)).symm
   simpa [hind] using G.div_indepNum_induce_le_hallRatio (S := {v₀}) ⟨v₀, by simp⟩
 
 /-- Upper-bound criterion for `hallRatio` over nonempty induced subgraphs (`0 ≤ c`). -/
@@ -534,7 +539,7 @@ theorem cliqueNum_le_hallRatio (G : SimpleGraph V) : (G.cliqueNum : ℝ) ≤ G.h
     have : Nonempty (S : Set V) := hS_ne.to_subtype
     have hind : (G.induce (S : Set V)).indepNum = 1 :=
       indepNum_eq_one_of_forall_adj _ fun a b hab ↦
-        hS.isClique a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+        hS.isClique a.property b.property (Subtype.coe_ne_coe.mpr hab)
     simpa [hind, hS.card_eq] using G.div_indepNum_induce_le_hallRatio hS_ne
   · have : IsEmpty V := not_nonempty_iff.mp hV; simp [G.hallRatio_of_isEmpty]
 
@@ -636,7 +641,7 @@ theorem fractionalChromaticNumber_le_harmonic_mul_hallRatio (G : SimpleGraph V) 
   let e₀ : Fin n ≃ V := (Fintype.equivFin V).symm
   let σ : Fin n ≃ V := (Tuple.sortDesc (μ ∘ e₀)).trans e₀
   have hanti : Antitone (μ ∘ σ) := Tuple.antitone_sortDesc (μ ∘ e₀)
-  have hterm : ∀ k : Fin n, μ (σ k) ≤ ((k.1 + 1 : ℕ) : ℝ)⁻¹ * G.hallRatio := fun k ↦ by
+  have hterm : ∀ k : Fin n, μ (σ k) ≤ ((k.val + 1 : ℕ) : ℝ)⁻¹ * G.hallRatio := fun k ↦ by
     let S : Finset V := (Finset.Iic k).map σ.toEmbedding
     have hS_ne : S.Nonempty := ⟨σ k, Finset.mem_map.mpr ⟨k, Finset.mem_Iic.mpr le_rfl, rfl⟩⟩
     have : Nonempty (S : Set V) := hS_ne.to_subtype
@@ -649,9 +654,9 @@ theorem fractionalChromaticNumber_le_harmonic_mul_hallRatio (G : SimpleGraph V) 
       exact hT.isIndepSet hx' hy' (Subtype.coe_ne_coe.mp hxy) hadj
     have hle_on_I : ∀ v ∈ I, μ (σ k) ≤ μ v := fun v hv ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hv
-      obtain ⟨i, hi, hi_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.2)
-      have hi' : σ i = u.1 := hi_eq
-      change μ (σ k) ≤ μ u.1; rw [← hi']; exact hanti (Finset.mem_Iic.mp hi)
+      obtain ⟨i, hi, hi_eq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp u.property)
+      have hi' : σ i = u.val := hi_eq
+      change μ (σ k) ≤ μ u.val; rw [← hi']; exact hanti (Finset.mem_Iic.mp hi)
     have hmul_le : ((G.induce (S : Set V)).indepNum : ℝ) * μ (σ k) ≤ 1 :=
       (by simp [I, hT.card_eq] : _ = ∑ _v ∈ I, μ (σ k)).trans_le
         ((Finset.sum_le_sum hle_on_I).trans (hμ.sum_le_one hI_indep))
@@ -660,16 +665,16 @@ theorem fractionalChromaticNumber_le_harmonic_mul_hallRatio (G : SimpleGraph V) 
     have hμ_le_inv : μ (σ k) ≤ ((G.induce (S : Set V)).indepNum : ℝ)⁻¹ := by
       rw [← one_div]; exact (le_div_iff₀' hind_pos).mpr hmul_le
     have hhall := G.div_indepNum_induce_le_hallRatio hS_ne
-    rw [show #S = k.1 + 1 by simp [S]] at hhall
-    have hk_pos : (0 : ℝ) < ((k.1 + 1 : ℕ) : ℝ) := by positivity
+    rw [show #S = k.val + 1 by simp [S]] at hhall
+    have hk_pos : (0 : ℝ) < ((k.val + 1 : ℕ) : ℝ) := by positivity
     refine hμ_le_inv.trans ?_
-    rw [show ((G.induce (S : Set V)).indepNum : ℝ)⁻¹ = ((k.1 + 1 : ℕ) : ℝ)⁻¹ *
-      (((k.1 + 1 : ℕ) : ℝ) / ((G.induce (S : Set V)).indepNum : ℝ)) by field_simp [hk_pos.ne']]
+    rw [show ((G.induce (S : Set V)).indepNum : ℝ)⁻¹ = ((k.val + 1 : ℕ) : ℝ)⁻¹ *
+      (((k.val + 1 : ℕ) : ℝ) / ((G.induce (S : Set V)).indepNum : ℝ)) by field_simp [hk_pos.ne']]
     exact mul_le_mul_of_nonneg_left hhall (inv_nonneg.mpr hk_pos.le)
   calc
     G.fractionalChromaticNumber
         = ∑ k : Fin n, μ (σ k) := hμ_sum.symm.trans (Equiv.sum_comp σ μ).symm
-    _ ≤ ∑ k : Fin n, ((k.1 + 1 : ℕ) : ℝ)⁻¹ * G.hallRatio := Finset.sum_le_sum fun k _ ↦ hterm k
+    _ ≤ ∑ k : Fin n, ((k.val + 1 : ℕ) : ℝ)⁻¹ * G.hallRatio := Finset.sum_le_sum fun k _ ↦ hterm k
     _ = (harmonic n : ℝ) * G.hallRatio := by
           rw [← Finset.sum_mul, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ ((i + 1 : ℕ) : ℝ)⁻¹) n]
           simp [harmonic]
@@ -716,7 +721,7 @@ theorem hallRatio_induce_le {V : Type*} [Finite V] (G : SimpleGraph V) (s : Set 
     · exact Or.inl rfl
   rw [← (by simpa [w'] using sum_extend_zero s w Finset.univ : ∑ v : V, w' v = ∑ x : s, w x),
     ← G.weightedIndepNum_extend_zero s w]
-  exact G.div_weightedIndepNum_le_hallRatio hw'01 ⟨u.1, by simpa [w', u.2] using hu⟩
+  exact G.div_weightedIndepNum_le_hallRatio hw'01 ⟨u.val, by simpa [w', u.property] using hu⟩
 
 /-- **Spanning subgraph monotonicity of the Hall ratio**: adding edges cannot decrease
 `hallRatio`. -/
@@ -944,14 +949,14 @@ theorem Subgraph.le_weightedIndepNum_degWeight_iff_exists_indepSet_touched
 `G.weightedIndepNum H.degWeight ≤ H.coe.weightedIndepNum (fun u ↦ H.degWeight u.1)`. -/
 theorem Subgraph.weightedIndepNum_degWeight_le_coe {G : SimpleGraph V} (H : G.Subgraph)
     [Fintype H.verts] :
-    G.weightedIndepNum H.degWeight ≤ H.coe.weightedIndepNum (fun u ↦ H.degWeight u.1) := by
+    G.weightedIndepNum H.degWeight ≤ H.coe.weightedIndepNum (fun u ↦ H.degWeight u.val) := by
   classical
   have hw_eq : H.degWeight = fun v ↦ if hv : v ∈ H.verts then H.degWeight v else 0 := by
     ext v; split_ifs with hv
     · rfl
     · exact H.degWeight_of_notMem_verts hv
   conv_lhs => rw [hw_eq]
-  rw [G.weightedIndepNum_extend_zero H.verts (fun u ↦ H.degWeight u.1)]
+  rw [G.weightedIndepNum_extend_zero H.verts (fun u ↦ H.degWeight u.val)]
   exact weightedIndepNum_anti_graph (G₁ := H.coe) (G₂ := G.induce H.verts)
     (fun _ _ hadj ↦ H.adj_sub hadj) _
 
@@ -1144,7 +1149,7 @@ graph `⊤ : SimpleGraph (Fin 4)`, the spanning two-edge matching `H` with edges
 theorem exists_strict_lt_weightedIndepNum_degWeight_coe :
     ∃ (H : (⊤ : SimpleGraph (Fin 4)).Subgraph) (_ : Fintype H.verts),
       (⊤ : SimpleGraph (Fin 4)).weightedIndepNum H.degWeight <
-        H.coe.weightedIndepNum (fun u ↦ H.degWeight u.1) := by
+        H.coe.weightedIndepNum (fun u ↦ H.degWeight u.val) := by
   let H : (⊤ : SimpleGraph (Fin 4)).Subgraph :=
     { verts := Set.univ, Adj := fun a b ↦ s(a, b) = s(0, 1) ∨ s(a, b) = s(2, 3),
       adj_sub := by decide, edge_vert := fun _ ↦ Set.mem_univ _,
@@ -1175,9 +1180,9 @@ theorem exists_strict_lt_weightedIndepNum_degWeight_coe :
     · rw [Finset.mem_singleton.mp hx'] at hadj
       exact (by decide : ¬ (s((2 : Fin 4), 0) = s(0, 1) ∨ s((2 : Fin 4), 0) = s(2, 3))) hadj
     · rw [Finset.mem_singleton.mp hx', Finset.mem_singleton.mp hy'] at hxy; exact hxy rfl
-  have hsumJ : ∑ u ∈ ({u₀, u₂} : Finset H.verts), H.degWeight u.1 = 2 := by
+  have hsumJ : ∑ u ∈ ({u₀, u₂} : Finset H.verts), H.degWeight u.val = 2 := by
     rw [Finset.sum_pair (by decide : u₀ ≠ u₂), hdeg_one]; norm_num
-  linarith [hsumJ ▸ H.coe.sum_le_weightedIndepNum (w := fun u ↦ H.degWeight u.1) hJ]
+  linarith [hsumJ ▸ H.coe.sum_le_weightedIndepNum (w := fun u ↦ H.degWeight u.val) hJ]
 
 end Witnesses
 

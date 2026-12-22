@@ -38,6 +38,11 @@ establishes the geometric characterization of first-order theta-exactness:
    every 0/1 point set whose convex hull equals `L ∩ [0, 1]^σ` is 2-level (Sullivant 2006).
 6. **Non-vacuity & sharpness witnesses on `Fin 1`**: `⟨X 0 ^ 2 - X 0⟩`,
    `⟨X 0 * (X 0 - 1) * (X 0 - 2)⟩`, and non-real `⟨X 0 ^ 3⟩`.
+
+## References
+
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -137,15 +142,16 @@ private lemma eq_linPoly_of_totalDegree_le_one {σ : Type*} [Fintype σ] {g : Mv
   classical
   ext d; by_cases hd : (d.sum fun _ e ↦ e) ≤ 1
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hd with h0 | h1
-    · obtain rfl := eq_zero_of_degree_eq_zero h0; simp [linPoly, polyCoords, coeff_X]
+    · obtain rfl := eq_zero_of_degree_eq_zero h0
+      simp [linPoly, polyCoords, coeff_X, eq_comm (a := (0 : σ →₀ ℕ))]
     · obtain ⟨j, rfl⟩ := exists_eq_single_one_of_degree_eq_one h1
-      rw [linPoly, polyCoords, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C]
+      rw [linPoly, polyCoords, AddMonoidAlgebra.coeff_add, add_apply, coeff_C]
       split_ifs with h0
-      · exact False.elim (Finsupp.single_ne_zero.mpr one_ne_zero h0.symm)
+      · exact False.elim (Finsupp.single_ne_zero.mpr one_ne_zero h0)
       · rw [zero_add, coeff_sum, Finset.sum_eq_single j]
         · rw [coeff_C_mul, coeff_X]; split_ifs with h1 <;> [rw [mul_one]; exact absurd rfl h1]
         · intro i _ hij; rw [coeff_C_mul, coeff_X]; split_ifs with h1 <;>
-            [exact absurd (Finsupp.single_left_injective one_ne_zero h1) hij; rw [mul_zero]]
+            [exact absurd (Finsupp.single_left_injective one_ne_zero h1.symm) hij; rw [mul_zero]]
         · exact fun hj ↦ absurd (Finset.mem_univ j) hj
   · have hdeg0 {p : MvPolynomial σ ℝ} (hp : p.totalDegree ≤ 1) : p.coeff d = 0 := by
       by_contra hc; have := (MvPolynomial.le_totalDegree (mem_support_iff.mpr hc)).trans hp; omega
@@ -454,14 +460,14 @@ private lemma isClosed_linKSos {σ : Type*} [Fintype σ]
   classical
   let V := MvPolynomial.zeroLocus ℝ I; let _ : Fintype V := hfin.fintype
   let res : (ℝ × (σ → ℝ)) →ₗ[ℝ] (V → ℝ) :=
-    { toFun := fun p v ↦ eval v.1 (linPoly p.1 p.2),
+    { toFun := fun p v ↦ eval v.val (linPoly p.1 p.2),
       map_add' := fun p q ↦ by ext v; simp [eval_linPoly, add_dotProduct]; ring,
       map_smul' := fun c p ↦ by ext v; simp [eval_linPoly, smul_dotProduct]; ring }
-  let W := LinearMap.range res; let sqMap : W → (V → ℝ) := fun w v ↦ (w.1 v) ^ 2
+  let W := LinearMap.range res; let sqMap : W → (V → ℝ) := fun w v ↦ (w.val v) ^ 2
   let S_unit : Set (V → ℝ) := sqMap '' Metric.sphere (0 : W) 1
   let C_unit : Set (V → ℝ) := convexHull ℝ S_unit
   have hC_compact : IsCompact C_unit := ((isCompact_sphere (0 : W) 1).image
-    (continuous_pi fun v ↦ ((continuous_apply v).comp continuous_subtype_val).pow 2)).convexHull
+    (continuous_pi fun v ↦ ((continuous_apply v).comp continuous_subtypeVal).pow 2)).convexHull
   have hS_ne : S_unit.Nonempty := by
     obtain ⟨v₀, hv₀⟩ := hne
     have hW_nt : Nontrivial W := ⟨⟨res (1, 0), LinearMap.mem_range_self _ _⟩, 0, fun h ↦ by
@@ -472,12 +478,12 @@ private lemma isClosed_linKSos {σ : Type*} [Fintype σ]
   have hsum_ge_one : ∀ c ∈ C_unit, (1 : ℝ) ≤ ∑ v : V, c v := convexHull_min
     (t := {f : V → ℝ | (1 : ℝ) ≤ ∑ v : V, f v}) (by
       rintro _ ⟨w, hw, rfl⟩
-      have hnorm : ¬ ‖w.1‖ < 1 := not_lt.mpr (by
+      have hnorm : ¬ ‖w.val‖ < 1 := not_lt.mpr (by
         rw [Metric.mem_sphere, dist_zero_right] at hw; exact hw.symm.le)
-      obtain ⟨v₁, hv₁⟩ : ∃ v : V, 1 ≤ |w.1 v| := by
+      obtain ⟨v₁, hv₁⟩ : ∃ v : V, 1 ≤ |w.val v| := by
         by_contra! hall; exact hnorm ((pi_norm_lt_iff zero_lt_one).mpr hall)
-      exact (by nlinarith [sq_abs (w.1 v₁)] : (1 : ℝ) ≤ sqMap w v₁).trans
-        (Finset.single_le_sum (fun v _ ↦ sq_nonneg (w.1 v)) (Finset.mem_univ v₁)))
+      exact (by nlinarith [sq_abs (w.val v₁)] : (1 : ℝ) ≤ sqMap w v₁).trans
+        (Finset.single_le_sum (fun v _ ↦ sq_nonneg (w.val v)) (Finset.mem_univ v₁)))
     (fun f hf g hg a b ha hb _ ↦ by
       change (1 : ℝ) ≤ ∑ v : V, (a * f v + b * g v)
       simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
@@ -510,7 +516,7 @@ private lemma isClosed_linKSos {σ : Type*} [Fintype σ]
       have hvan := (vanish_iff_mem_of_isReal hI).mp hmem
       let w : Fin m → W := fun j ↦ ⟨res (polyCoords (h j)), LinearMap.mem_range_self _ _⟩
       have hres_eq : res p = ∑ j : Fin m, sqMap (w j) := by
-        ext v; have hv0 := hvan v.1 v.2; rw [map_sub, sub_eq_zero, map_sum] at hv0
+        ext v; have hv0 := hvan v.val v.property; rw [map_sub, sub_eq_zero, map_sum] at hv0
         simp only [Finset.sum_apply, sqMap, w, res, LinearMap.coe_mk, AddHom.coe_mk, hv0]
         exact Finset.sum_congr rfl fun j _ ↦ by
           rw [map_pow, ← eq_linPoly_of_totalDegree_le_one (hdeg j)]
@@ -699,8 +705,8 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
             rw [← Φ_aff.image_convexHull]; exact ⟨v_avg, hv_avg_conv, by simp [Φ_aff, f]⟩)
         rw [eq_top_iff]; intro u _
         have hu_dir : u ∈ (affineSpan ℝ (Φ_aff '' V)).direction := by
-          rw [direction_affineSpan]; have hy := hΦ_mem (e₀.symm u).1 (e₀.symm u).2
-          rwa [hΦ_E₀ _ (e₀.symm u).2, e₀.apply_symm_apply] at hy
+          rw [direction_affineSpan]; have hy := hΦ_mem (e₀.symm u).val (e₀.symm u).property
+          rwa [hΦ_E₀ _ (e₀.symm u).property, e₀.apply_symm_apply] at hy
         simpa only [vadd_eq_add, add_zero] using
           AffineSubspace.vadd_mem_of_mem_direction hu_dir h0_aff
       have h0_int : (0 : Fin d → ℝ) ∈ interior (convexHull ℝ (V' : Set (Fin d → ℝ))) := by
@@ -723,9 +729,9 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
         exact h0_eq ▸ (convex_convexHull ℝ _).combo_interior_self_mem_interior hz₀ hy_mem
           (by positivity) (by positivity) (by field_simp; ring)
       obtain ⟨ε, hε_pos, hε_ball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp h0_int)
-      let A : Matrix V' (Fin d) ℝ := Matrix.of fun v' i ↦ v'.1 i
+      let A : Matrix V' (Fin d) ℝ := Matrix.of fun v' i ↦ v'.val i
       let b : V' → ℝ := fun _ ↦ 1; let Q : Set (Fin d → ℝ) := A.halfspacePolyhedron b
-      have hQ_mem (y : Fin d → ℝ) : y ∈ Q ↔ ∀ v' : V', v'.1 ⬝ᵥ y ≤ 1 := by
+      have hQ_mem (y : Fin d → ℝ) : y ∈ Q ↔ ∀ v' : V', v'.val ⬝ᵥ y ≤ 1 := by
         simp [Q, Matrix.mem_halfspacePolyhedron_iff, Pi.le_def, Matrix.mulVec, A, b]
       have hQ_compact : IsCompact Q := by
         refine (isCompact_closedBall (0 : Fin d → ℝ) (ε / 2)⁻¹).of_isClosed_subset
@@ -745,13 +751,14 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
         rw [abs_mul, abs_of_pos (half_pos hε_pos)] at hmul
         simpa only [Real.norm_eq_abs, ← one_div] using (le_div_iff₀' (half_pos hε_pos)).mpr hmul
       let E_Q : Set (Fin d → ℝ) := Q.extremePoints ℝ
-      let act : E_Q → Finset V' := fun w ↦ Finset.univ.filter fun v' ↦ (A *ᵥ w.1) v' = b v'
+      let act : E_Q → Finset V' := fun w ↦ Finset.univ.filter fun v' ↦ (A *ᵥ w.val) v' = b v'
       have hact_inj : Function.Injective act := fun w₁ w₂ hact ↦ by
-        have hzero (v' : V') (hv' : (A *ᵥ w₁.1) v' = b v') : (A *ᵥ (w₁.1 - w₂.1)) v' = 0 := by
+        have hzero (v' : V') (hv' : (A *ᵥ w₁.val) v' = b v') : (A *ᵥ (w₁.val - w₂.val)) v' = 0 := by
           have hv2 : v' ∈ act w₂ := hact ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ v', hv'⟩
           rw [Matrix.mulVec_sub, Pi.sub_apply, hv', (Finset.mem_filter.mp hv2).2, sub_self]
         exact Subtype.ext (sub_eq_zero.mp
-          ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp w₁.2).2 (w₁.1 - w₂.1) hzero))
+          ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp w₁.property).2 (w₁.val -
+              w₂.val) hzero))
       have hEQ_fin : E_Q.Finite := Set.finite_coe_iff.mp (Finite.of_injective act hact_inj)
       let _ : Fintype E_Q := hEQ_fin.fintype
       have hEQ_eq : convexHull ℝ E_Q = Q := by
@@ -772,21 +779,22 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
             smul_dotProduct, smul_eq_mul]
           exact congrArg (s⁻¹ * ·) (linearMap_dotProduct_single (L : (Fin d → ℝ) →ₗ[ℝ] ℝ) x)
         have hyQ : y ∈ Q := (hQ_mem y).mpr fun v' ↦ by
-          rw [hy_dot]; exact (inv_mul_le_one₀ hs_pos).mpr (hLs v'.1 (subset_convexHull ℝ _ v'.2)).le
+          rw [hy_dot]; exact (inv_mul_le_one₀ hs_pos).mpr (hLs v'.val
+              (subset_convexHull ℝ _ v'.property)).le
         have hconv_u : convexHull ℝ E_Q ⊆ {w : Fin d → ℝ | u ⬝ᵥ w ≤ 1} := convexHull_min
           (fun w hw ↦ hu w hw) (by simpa only [dotProduct_comm] using convex_dotProduct_le u 1)
         have hy_le : u ⬝ᵥ y ≤ 1 := hconv_u (hEQ_eq ▸ hyQ)
         rw [hy_dot] at hy_le; have h1 : 1 < s⁻¹ * L u := (one_lt_inv_mul₀ hs_pos).mpr hLu; linarith
       let Ψ : (Fin d → ℝ) →ᵃ[ℝ] (σ → ℝ) :=
-        { toFun := fun u ↦ v_avg + (e₀.symm u).1, linear := E₀.subtype.comp e₀.symm.toLinearMap,
+        { toFun := fun u ↦ v_avg + (e₀.symm u).val, linear := E₀.subtype.comp e₀.symm.toLinearMap,
           map_vadd' := fun v p ↦ by
             simp only [vadd_eq_add, map_add, Submodule.coe_add, LinearMap.comp_apply,
-              LinearEquiv.coe_coe, Submodule.coe_subtype]; ring }
+              LinearEquiv.coe_toLinearMap, Submodule.coe_subtype]; ring }
       have hΨ_inv (x : σ → ℝ) (hx : x - v_avg ∈ E₀) : Ψ (Φ (x - v_avg)) = x := by
-        change v_avg + (e₀.symm (Φ (x - v_avg))).1 = x; rw [hΦ_E₀ _ hx, e₀.symm_apply_apply]; ring
+        change v_avg + (e₀.symm (Φ (x - v_avg))).val = x; rw [hΦ_E₀ _ hx, e₀.symm_apply_apply]; ring
       let ψ (w : E_Q) : (σ → ℝ) →ᵃ[ℝ] ℝ :=
-        { toFun := fun x ↦ 1 - w.1 ⬝ᵥ Φ (x - v_avg),
-          linear := { toFun := fun v ↦ -(w.1 ⬝ᵥ Φ v),
+        { toFun := fun x ↦ 1 - w.val ⬝ᵥ Φ (x - v_avg),
+          linear := { toFun := fun v ↦ -(w.val ⬝ᵥ Φ v),
                       map_add' := fun u v ↦ by simp [map_add, dotProduct_add]; ring,
                       map_smul' := fun c u ↦ by simp [map_smul, dotProduct_smul, smul_eq_mul] },
           map_vadd' := fun v p ↦ by
@@ -796,9 +804,9 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
       have hg_nonneg (w : E_Q) : ∀ v ∈ V, 0 ≤ eval v (g_w w) := fun v hv ↦ by
         rw [eval_linPolyOfAffine]
         have hv' : f v ∈ V' := Finset.mem_image_of_mem f (Finset.mem_coe.mp (hS_coe.symm ▸ hv))
-        have hle := (hQ_mem w.1).mp (extremePoints_subset w.2) ⟨f v, hv'⟩
-        change 0 ≤ 1 - w.1 ⬝ᵥ Φ (v - v_avg)
-        rw [dotProduct_comm w.1 (Φ (v - v_avg))]; exact sub_nonneg.mpr hle
+        have hle := (hQ_mem w.val).mp (extremePoints_subset w.property) ⟨f v, hv'⟩
+        change 0 ≤ 1 - w.val ⬝ᵥ Φ (v - v_avg)
+        rw [dotProduct_comm w.val (Φ (v - v_avg))]; exact sub_nonneg.mpr hle
       have hg_two : ∀ w : E_Q, ∃ α : ℝ, ∀ v ∈ V, eval v (g_w w) = 0 ∨ eval v (g_w w) = α := by
         intro w; obtain ⟨s, ⟨m, h, hh_deg, rfl⟩, hmem⟩ :=
           (hK1 (g_w w) (totalDegree_linPoly_le _ _)).mpr (hg_nonneg w)
@@ -808,25 +816,26 @@ private lemma isTwoLevel_of_isThetaExact_one {σ : Type*} [Finite σ]
           let c_r : ℝ := ξ 0; let a_r : Fin d → ℝ := fun i ↦ ξ.linear (Pi.single i 1)
           have hξ_apply (u : Fin d → ℝ) : ξ u = c_r + a_r ⬝ᵥ u :=
             affineMap_apply_eq_dotProduct ξ u
-          have hzero_act (v' : V') (hv' : (A *ᵥ w.1) v' = b v') :
-              (A *ᵥ (a_r + c_r • w.1)) v' = 0 := by
-            obtain ⟨v, hvS, hfv⟩ := Finset.mem_image.mp v'.2; have hvV : v ∈ V := hS_coe ▸ hvS
-            have hwdot : v'.1 ⬝ᵥ w.1 = 1 := by simpa [A, b, Matrix.mulVec] using hv'
+          have hzero_act (v' : V') (hv' : (A *ᵥ w.val) v' = b v') :
+              (A *ᵥ (a_r + c_r • w.val)) v' = 0 := by
+            obtain ⟨v, hvS, hfv⟩ := Finset.mem_image.mp v'.property; have hvV : v ∈ V :=
+                hS_coe ▸ hvS
+            have hwdot : v'.val ⬝ᵥ w.val = 1 := by simpa [A, b, Matrix.mulVec] using hv'
             have hg0 : eval v (g_w w) = 0 := by
               rw [eval_linPolyOfAffine]; simp only [ψ, AffineMap.coe_mk]
-              rw [dotProduct_comm w.1, ← show f v = Φ (v - v_avg) from rfl, hfv, hwdot, sub_self]
+              rw [dotProduct_comm w.val, ← show f v = Φ (v - v_avg) from rfl, hfv, hwdot, sub_self]
             have hsum0 := hvan v hvV; rw [map_sub, sub_eq_zero, hg0, map_sum] at hsum0
             have hhr0 : eval v (h r) = 0 := sq_eq_zero_iff.mp (by
               simpa only [map_pow] using (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦ by
                 rw [map_pow]; exact sq_nonneg (eval v (h x))).mp hsum0.symm r (Finset.mem_univ r))
-            have hξ0 : c_r + a_r ⬝ᵥ v'.1 = 0 := by
-              rw [← hξ_apply, show ξ v'.1 = eval (Ψ v'.1) (h r) from rfl, ← hfv,
+            have hξ0 : c_r + a_r ⬝ᵥ v'.val = 0 := by
+              rw [← hξ_apply, show ξ v'.val = eval (Ψ v'.val) (h r) from rfl, ← hfv,
                 hΨ_inv v (hv_sub_E₀ v hvV), hhr0]
             simp only [A, Matrix.mulVec, Matrix.of_apply, dotProduct_add, dotProduct_smul,
-              smul_eq_mul, hwdot, mul_one]; rw [dotProduct_comm v'.1 a_r]; linarith
-          have ha_eq : a_r = -(c_r • w.1) := eq_neg_of_add_eq_zero_left
-            ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp w.2).2
-              (a_r + c_r • w.1) hzero_act)
+              smul_eq_mul, hwdot, mul_one]; rw [dotProduct_comm v'.val a_r]; linarith
+          have ha_eq : a_r = -(c_r • w.val) := eq_neg_of_add_eq_zero_left
+            ((Matrix.mem_extremePoints_halfspacePolyhedron_iff.mp w.property).2
+              (a_r + c_r • w.val) hzero_act)
           refine ⟨c_r, fun v hvV ↦ ?_⟩
           have hΨv : eval v (h r) = ξ (Φ (v - v_avg)) := by
             change eval v (h r) = eval (Ψ (Φ (v - v_avg))) (h r); rw [hΨ_inv v (hv_sub_E₀ v hvV)]

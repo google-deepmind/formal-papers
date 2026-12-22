@@ -27,6 +27,11 @@ embeddings into $C([0, 1]^d)$ and $L^2((0, 1)^d)$.
 * `SpectralBarron.toContinuousMap`: bounded injective dense embedding into `C(unitClosedCube d, ℝ)`.
 * `SpectralBarron.toL2`: bounded injective dense embedding into
   `Lp ℝ 2 (volume.restrict (unitOpenCube d))`.
+
+## References
+
+* Leon Frischauf, Otmar Scherzer, Cong Shi, *Classification with neural networks with quadratic
+  decision functions*, arXiv:2401.10710 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,7 +342,7 @@ lemma ext_coeff {u v : SpectralBarron d s} (h : ∀ k, u.coeff k = v.coeff k) : 
 satisfying `Summable (fun k ↦ barronWeight s k * |c k|)`. -/
 def ofCoeff (c : (Fin d → ℕ) → ℝ) (hc : Summable fun k ↦ barronWeight s k * |c k|) :
     SpectralBarron d s :=
-  ⟨⟨(fun k ↦ barronWeight s k * c k : PreLp (fun _ : Fin d → ℕ ↦ ℝ)),
+  ⟨⟨fun k ↦ barronWeight s k * c k,
     (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mpr (hc.congr fun k ↦ by
       simp only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs, abs_mul,
         abs_of_pos (barronWeight_pos s k)])⟩⟩
@@ -732,26 +737,26 @@ variable {d : ℕ} {s : ℝ}
 /-- Continuous linear embedding `SpectralBarron d s →L[ℝ] C(unitClosedCube d, ℝ)`. -/
 def toContinuousMap (d : ℕ) (s : ℝ) : SpectralBarron d s →L[ℝ] C(unitClosedCube d, ℝ) :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ ⟨fun x : unitClosedCube d ↦ u.eval x.1,
-        u.continuous_eval.comp continuous_subtype_val⟩
-      map_add' := fun u v ↦ by ext x; exact eval_add u v x.1
-      map_smul' := fun c u ↦ by ext x; exact eval_smul c u x.1 }
+    { toFun := fun u ↦ ⟨fun x : unitClosedCube d ↦ u.eval x.val,
+        u.continuous_eval.comp continuous_subtypeVal⟩
+      map_add' := fun u v ↦ by ext x; exact eval_add u v x.val
+      map_smul' := fun c u ↦ by ext x; exact eval_smul c u x.val }
     1 fun u ↦ by
       rw [one_mul, ContinuousMap.norm_le _ (norm_nonneg u)]
       intro x
-      exact abs_eval_le_norm u x.1
+      exact abs_eval_le_norm u x.val
 
 /-- Pointwise evaluation of `toContinuousMap`. -/
 @[simp, grind =]
 lemma toContinuousMap_apply (u : SpectralBarron d s) (x : unitClosedCube d) :
-    toContinuousMap d s u x = u.eval x.1 := rfl
+    toContinuousMap d s u x = u.eval x.val := rfl
 
 /-- Norm bound `‖toContinuousMap d s u‖ ≤ ‖u‖`. -/
 lemma norm_toContinuousMap_le (u : SpectralBarron d s) :
     ‖toContinuousMap d s u‖ ≤ ‖u‖ := by
   rw [ContinuousMap.norm_le _ (norm_nonneg u)]
   intro x
-  exact abs_eval_le_norm u x.1
+  exact abs_eval_le_norm u x.val
 
 /-- Injectivity of `toContinuousMap d s`. -/
 lemma toContinuousMap_injective : Function.Injective (toContinuousMap d s) := fun _ _ h ↦
@@ -762,8 +767,8 @@ theorem dense_range_toContinuousMap (d : ℕ) (s : ℝ) :
     Dense (Set.range (toContinuousMap d s)) := by
   refine (dense_span_cosineMode_continuousMap d).mono ?_
   have hsub : (Submodule.span ℝ (Set.range fun k : Fin d → ℕ ↦
-      (⟨fun x : unitClosedCube d ↦ cosineMode k x.1,
-        (continuous_cosineMode k).comp continuous_subtype_val⟩ :
+      (⟨fun x : unitClosedCube d ↦ cosineMode k x.val,
+        (continuous_cosineMode k).comp continuous_subtypeVal⟩ :
           C(unitClosedCube d, ℝ)))) ≤ LinearMap.range (toContinuousMap d s).toLinearMap := by
     rw [Submodule.span_le]
     rintro _ ⟨k, rfl⟩

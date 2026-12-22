@@ -35,11 +35,14 @@ pendant-star families $K_n^*$ (`SimpleGraph.pendantCliqueGraph`) and $K_{1,n}^*$
 - **Forbidden families & Furuya's theorem**: `pendantCliqueGraph` (`IsoAttachPendants`, `Fin`,
   `FinIso`), `pendantStarGraph` (`IsoAttachPendants`, `Fin`, `FinIso`), connectedness & domination
   lower bounds, `le_three_mul_dominationNumber_pathGraph`, `isIndContained_pathGraph_of_dist_eq`,
-  `_of_edist_eq`, `isIndContained_pathGraph_mono`,
-  `dist_le_sub_two_of_isInducedSubgraphFree_pathGraph`,
+  `_of_edist_eq`, `dist_le_sub_two_of_isInducedSubgraphFree_pathGraph`,
   `exists_dominationNumber_le_of_pendantStar_pendantClique_pathGraph_free`,
   `exists_connectedDominationNumber_le_of_pendantStar_pendantClique_pathGraph_free`,
   `furuya_domination_tfae`, witnesses on `K_2`/`P_3`/`P_4`/`P_6`, and necessity separations.
+
+## References
+
+* Jin Sun, *Some Ramsey-type results*, arXiv:2305.01909 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +144,7 @@ theorem IsCutVertex.mem_of_isConnectedDominatingSet {G : SimpleGraph V} {S : Set
     Walk.support_copy _ rfl rfl
   have hqmid : v ∉ qmid'.support := by
     rw [hqmid_supp, Walk.support_map, List.mem_map]
-    rintro ⟨y, -, hy⟩; exact hvS (hy ▸ y.2)
+    rintro ⟨y, -, hy⟩; exact hvS (hy ▸ y.property)
   have hfull := hsep ((qu.append qmid').append qw.reverse)
   simp only [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse] at hfull
   rcases hfull with (h | h) | h <;> first | exact hqu h | exact hqmid h | exact hqw h
@@ -170,8 +173,8 @@ private lemma exists_connectedDominating_super_of_dominating [Finite V] {G : Sim
         ∃ (hp1 : p.1 ∈ S) (hp2 : p.2 ∈ S),
           ¬ (G.induce (S : Set V)).Reachable ⟨p.1, hp1⟩ ⟨p.2, hp2⟩
       obtain ⟨⟨u, v⟩, huv_P, huv_min⟩ := P.exists_min_image (fun p ↦ G.dist p.1 p.2)
-        ⟨(u₀.1, v₀.1), Finset.mem_filter.mpr
-          ⟨Finset.mem_product.mpr ⟨u₀.2, v₀.2⟩, u₀.2, v₀.2, hnot_reach⟩⟩
+        ⟨(u₀.val, v₀.val), Finset.mem_filter.mpr
+          ⟨Finset.mem_product.mpr ⟨u₀.property, v₀.property⟩, u₀.property, v₀.property, hnot_reach⟩⟩
       obtain ⟨_, huS, hvS, huv_nreach⟩ := Finset.mem_filter.mp huv_P
       have huv_ne : u ≠ v := fun h ↦ huv_nreach (by subst h; exact Reachable.rfl)
       have hd_le3 : G.dist u v ≤ 3 := by
@@ -225,7 +228,8 @@ private lemma exists_connectedDominating_super_of_dominating [Finite V] {G : Sim
               rw [Finset.union_sdiff_self_eq_union]
           _ ≤ S.card + (p.support.toFinset \ S).card := Finset.card_union_le _ _
           _ ≤ S.card + 2 := Nat.add_le_add_left hcd _
-      let ι : G.induce (S : Set V) →g G.induce (S' : Set V) := ⟨fun x ↦ ⟨x.1, hSS' x.2⟩, fun h ↦ h⟩
+      let ι : G.induce (S : Set V) →g G.induce (S' : Set V) :=
+          ⟨fun x ↦ ⟨x.val, hSS' x.property⟩, fun h ↦ h⟩
       let f : (G.induce (S : Set V)).ConnectedComponent →
           (G.induce (S' : Set V)).ConnectedComponent := ConnectedComponent.map ι
       have hf_surj : Function.Surjective f := fun c' ↦ by
@@ -243,7 +247,7 @@ private lemma exists_connectedDominating_super_of_dominating [Finite V] {G : Sim
       have hf_eq : f cu = f cv := ConnectedComponent.sound ⟨p.induce (S' : Set V) fun y hy ↦
         Finset.mem_coe.mpr (Finset.mem_union_right _ (List.mem_toFinset.mpr hy))⟩
       let g : {c : (G.induce (S : Set V)).ConnectedComponent // c ≠ cu} →
-          (G.induce (S' : Set V)).ConnectedComponent := fun c ↦ f c.1
+          (G.induce (S' : Set V)).ConnectedComponent := fun c ↦ f c.val
       have hg_surj : Function.Surjective g := fun b ↦ by
         obtain ⟨a, rfl⟩ := hf_surj b; by_cases ha : a = cu
         · exact ⟨⟨cv, hcu_ne_cv.symm⟩, ha ▸ hf_eq.symm⟩
@@ -312,7 +316,7 @@ theorem connectedDominationNumber_top [Nonempty V] :
 private lemma card_closedNeighborFinset_pathGraph_le_three (n : ℕ) (v : Fin n) :
     ((pathGraph n).closedNeighborFinset v).card ≤ 3 := by
   have hsub : ((pathGraph n).closedNeighborFinset v).image Fin.val ⊆
-      ({v.1 - 1, v.1, v.1 + 1} : Finset ℕ) := fun x hx ↦ by
+      ({v.val - 1, v.val, v.val + 1} : Finset ℕ) := fun x hx ↦ by
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx
     rw [mem_closedNeighborFinset, pathGraph_adj] at hw
     simp only [Finset.mem_insert, Finset.mem_singleton]; rcases hw with rfl | (h | h) <;> omega
@@ -320,14 +324,14 @@ private lemma card_closedNeighborFinset_pathGraph_le_three (n : ℕ) (v : Fin n)
     (Finset.card_le_card hsub)).trans ((Finset.card_insert_le _ _).trans
     (Nat.succ_le_succ Finset.card_le_two))
 
-private lemma pathGraph_cutVertex {m : ℕ} {i : Fin m} (hi0 : 1 ≤ i.1) (hil : i.1 + 1 < m) :
+private lemma pathGraph_cutVertex {m : ℕ} {i : Fin m} (hi0 : 1 ≤ i.val) (hil : i.val + 1 < m) :
     (pathGraph m).IsCutVertex i := by
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
   have hconn : (pathGraph m).Connected :=
     (show m = (m - 1) + 1 by omega) ▸ connected_pathGraph_add_one (m - 1)
   exact ⟨⟨0, by omega⟩, ⟨m - 1, by omega⟩, Fin.ne_of_val_ne (by dsimp; omega),
     Fin.ne_of_val_ne (by dsimp; omega), hconn _ _, fun p ↦ Walk.mem_support_hasse_of_ge_of_le
-      (Fin m) p (Fin.mk_le_mk.mpr (by omega)) (Fin.mk_le_mk.mpr (by omega))⟩
+      p (Fin.mk_le_mk.mpr (by omega)) (Fin.mk_le_mk.mpr (by omega))⟩
 
 /-- Sharpness witness for $\gamma_c(G) \le 3\gamma(G) - 2$: `pathGraph 6` satisfies
 $\gamma(P_6) = 2$ and $\gamma_c(P_6) = 4 = 3\gamma(P_6) - 2$. -/
@@ -610,34 +614,34 @@ section FuruyaTheorem
 variable {V : Type*}
 
 private def pathGraphEmbeddingOfVertices (G : SimpleGraph V) {m : ℕ} (x : Fin m → V)
-    (hadj : ∀ i : Fin m, (hi : i.1 + 1 < m) → G.Adj (x i) (x ⟨i.1 + 1, hi⟩))
-    (hnadj : ∀ i j : Fin m, i.1 + 2 ≤ j.1 → ¬ G.Adj (x i) (x j) ∧ x i ≠ x j) :
+    (hadj : ∀ i : Fin m, (hi : i.val + 1 < m) → G.Adj (x i) (x ⟨i.val + 1, hi⟩))
+    (hnadj : ∀ i j : Fin m, i.val + 2 ≤ j.val → ¬ G.Adj (x i) (x j) ∧ x i ≠ x j) :
     pathGraph m ↪g G where
   toFun := x
   inj' := fun i j hij ↦ by
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-    · by_cases h1 : i.1 + 1 = j.1
-      · exact absurd (hij ▸ (Fin.ext h1 : (⟨i.1 + 1, h1 ▸ j.2⟩ : Fin m) = j) ▸
-          hadj i (h1 ▸ j.2)) (G.loopless.irrefl _)
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+    · by_cases h1 : i.val + 1 = j.val
+      · exact absurd (hij ▸ (Fin.ext h1 : (⟨i.val + 1, h1 ▸ j.isLt⟩ : Fin m) = j) ▸
+          hadj i (h1 ▸ j.isLt)) (G.loopless.irrefl _)
       · exact absurd hij (hnadj i j (by omega)).2
     · exact Fin.ext heq
-    · by_cases h1 : j.1 + 1 = i.1
-      · exact absurd (hij ▸ (Fin.ext h1 : (⟨j.1 + 1, h1 ▸ i.2⟩ : Fin m) = i) ▸
-          hadj j (h1 ▸ i.2)) (G.loopless.irrefl _)
+    · by_cases h1 : j.val + 1 = i.val
+      · exact absurd (hij ▸ (Fin.ext h1 : (⟨j.val + 1, h1 ▸ i.isLt⟩ : Fin m) = i) ▸
+          hadj j (h1 ▸ i.isLt)) (G.loopless.irrefl _)
       · exact absurd hij.symm (hnadj j i (by omega)).2
   map_rel_iff' := fun {i j} ↦ ⟨fun hadj_ij ↦ by
-      rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-      · by_cases h1 : i.1 + 1 = j.1
+      rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+      · by_cases h1 : i.val + 1 = j.val
         · exact pathGraph_adj.mpr (Or.inl h1)
         · exact absurd hadj_ij (hnadj i j (by omega)).1
       · exact absurd ((Fin.ext heq : i = j) ▸ hadj_ij) (G.loopless.irrefl _)
-      · by_cases h1 : j.1 + 1 = i.1
+      · by_cases h1 : j.val + 1 = i.val
         · exact pathGraph_adj.mpr (Or.inr h1)
         · exact absurd hadj_ij.symm (hnadj j i (by omega)).1,
     fun hpath ↦ by
       rw [pathGraph_adj] at hpath; rcases hpath with h1 | h1
-      · exact (Fin.ext h1 : (⟨i.1 + 1, h1 ▸ j.2⟩ : Fin m) = j) ▸ hadj i (h1 ▸ j.2)
-      · exact ((Fin.ext h1 : (⟨j.1 + 1, h1 ▸ i.2⟩ : Fin m) = i) ▸ hadj j (h1 ▸ i.2)).symm⟩
+      · exact (Fin.ext h1 : (⟨i.val + 1, h1 ▸ j.isLt⟩ : Fin m) = j) ▸ hadj i (h1 ▸ j.isLt)
+      · exact ((Fin.ext h1 : (⟨j.val + 1, h1 ▸ i.isLt⟩ : Fin m) = i) ▸ hadj j (h1 ▸ i.isLt)).symm⟩
 
 /-- If `r` and `v` are reachable at graph distance `k = G.dist r v`, then `pathGraph (k + 1)`
 embeds into `G` as an induced subgraph. -/
@@ -645,17 +649,18 @@ theorem isIndContained_pathGraph_of_dist_eq {G : SimpleGraph V} {r v : V} {k : �
     (hr : G.Reachable r v) (hdist : G.dist r v = k) : pathGraph (k + 1) ⊴ G := by
   obtain ⟨p, hp_len⟩ := hr.exists_walk_length_eq_dist
   have hlen : p.length = k := hp_len.trans hdist
-  refine ⟨pathGraphEmbeddingOfVertices G (fun i : Fin (k + 1) ↦ p.getVert i.1)
+  refine ⟨pathGraphEmbeddingOfVertices G (fun i : Fin (k + 1) ↦ p.getVert i.val)
     (fun i hi ↦ p.adj_getVert_succ (by omega)) (fun i j hij ↦ ?_)⟩
-  have htri1 := ((p.take i.1).reachable).dist_triangle_left (p.getVert j.1)
-  have htri2 := ((p.drop j.1).reachable).dist_triangle_right r
-  have h1 : G.dist r (p.getVert i.1) ≤ i.1 :=
-    (dist_le (p.take i.1)).trans_eq (by rw [Walk.take_length, hlen, min_eq_left (by omega)])
-  have h2 : G.dist (p.getVert j.1) v ≤ k - j.1 :=
-    (dist_le (p.drop j.1)).trans_eq (by rw [Walk.drop_length, hlen])
+  have htri1 := ((p.take i.val).reachable).dist_triangle_left (p.getVert j.val)
+  have htri2 := ((p.drop j.val).reachable).dist_triangle_right r
+  have h1 : G.dist r (p.getVert i.val) ≤ i.val :=
+    (dist_le (p.take i.val)).trans_eq (by rw [Walk.take_length, hlen, min_eq_left (by omega)])
+  have h2 : G.dist (p.getVert j.val) v ≤ k - j.val :=
+    (dist_le (p.drop j.val)).trans_eq (by rw [Walk.drop_length, hlen])
   refine ⟨fun hadj ↦ ?_, fun heq ↦ ?_⟩
-  · have hstep : G.dist (p.getVert i.1) (p.getVert j.1) = 1 := dist_eq_one_iff_adj.mpr hadj; omega
-  · have hzero : G.dist (p.getVert i.1) (p.getVert j.1) = 0 := by rw [heq, dist_self]
+  · have hstep : G.dist (p.getVert i.val) (p.getVert j.val) = 1 :=
+      dist_eq_one_iff_adj.mpr hadj; omega
+  · have hzero : G.dist (p.getVert i.val) (p.getVert j.val) = 0 := by rw [heq, dist_self]
     omega
 
 /-- Extended-distance variant of `isIndContained_pathGraph_of_dist_eq`. -/
@@ -664,10 +669,6 @@ theorem isIndContained_pathGraph_of_edist_eq {G : SimpleGraph V} {r v : V} {k : 
   have hr := reachable_of_edist_ne_top (by rw [hedist]; exact ENat.natCast_ne_top k)
   exact isIndContained_pathGraph_of_dist_eq hr
     (Nat.cast_injective (R := ℕ∞) (by rw [hr.coe_dist_eq_edist, hedist]))
-
-/-- Induced-path monotonicity: `m ≤ n` implies `pathGraph m ⊴ pathGraph n`. -/
-theorem isIndContained_pathGraph_mono {m n : ℕ} (hmn : m ≤ n) : pathGraph m ⊴ pathGraph n :=
-  ⟨{ toEmbedding := Fin.castLEEmb hmn, map_rel_iff' := by simp [pathGraph_adj] }⟩
 
 /-- Any connected `pathGraph n`-free graph (`1 ≤ n`) has graph distances bounded by `n - 2`. -/
 theorem dist_le_sub_two_of_isInducedSubgraphFree_pathGraph {G : SimpleGraph V}
@@ -678,7 +679,7 @@ theorem dist_le_sub_two_of_isInducedSubgraphFree_pathGraph {G : SimpleGraph V}
       toFun := fun _ ↦ r, inj' := fun a b _ ↦ Subsingleton.elim a b
       map_rel_iff' := fun {a b} ↦ by
         have ha := Subsingleton.elim a 0; have hb := Subsingleton.elim b 0; subst ha hb; simp }⟩
-  · exact hfree ((isIndContained_pathGraph_mono (by omega)).trans
+  · exact hfree ((pathGraph_isIndContained_iff.mpr (by omega)).trans
       (isIndContained_pathGraph_of_dist_eq (hConn r v) rfl))
 
 private def pendantCliqueEmbeddingOfVertices {G : SimpleGraph V} {n : ℕ} (a b : Fin n → V)
@@ -781,7 +782,7 @@ private lemma exists_fiber_card_ge_of_adj {G : SimpleGraph V} {A B : Finset V} (
     (m : ℕ) (hm : 1 ≤ m) (hdom : ∀ b ∈ B, ∃ a ∈ A, G.Adj a b) (hle : A.card * m < B.card) :
     ∃ a ∈ A, ∃ F : Finset V, F ⊆ B ∧ (∀ b ∈ F, G.Adj a b) ∧ m ≤ F.card := by
   classical
-  choose f_a hf_mem hf_adj using fun b : {b // b ∈ B} ↦ hdom b.1 b.2
+  choose f_a hf_mem hf_adj using fun b : {b // b ∈ B} ↦ hdom b.val b.property
   let parent : V → V := fun b ↦ if hb : b ∈ B then f_a ⟨b, hb⟩ else b
   have hpar_mem : ∀ b ∈ B, parent b ∈ A := fun b hb ↦ by
     dsimp [parent]; rw [dite_eq_left hb]; exact hf_mem ⟨b, hb⟩
@@ -805,19 +806,19 @@ private lemma exists_clique_or_indep_of_cliqueRamsey_le {G : SimpleGraph V} {n :
   classical
   obtain ⟨F', hF'F, hF'card⟩ := Finset.exists_subset_card_eq hcard
   let e : Fin (cliqueRamsey n n) ≃ F' := (Fintype.equivFinOfCardEq (by simp [hF'card])).symm
-  let H : SimpleGraph (Fin (cliqueRamsey n n)) := G.comap fun i ↦ (e i).1
+  let H : SimpleGraph (Fin (cliqueRamsey n n)) := G.comap fun i ↦ (e i).val
   have hR := isEdgeRamsey₂_top_cliqueRamsey n n; rw [isEdgeRamsey₂_iff] at hR
   rcases hR H.toTopEdgeLabeling with h0 | h1
   · right; rw [H.toTopEdgeLabeling_labelGraph_compl] at h0; obtain ⟨f⟩ := h0
-    refine ⟨Finset.univ.image (fun i ↦ (e (f i)).1), fun x hx ↦
-        by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact hF'F (e (f i)).2,
+    refine ⟨Finset.univ.image (fun i ↦ (e (f i)).val), fun x hx ↦
+        by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact hF'F (e (f i)).property,
       (Finset.card_image_of_injective _ fun _ _ h ↦
         f.injective (e.injective (Subtype.ext h))).trans (by simp), fun x hx y hy hxy hadj ↦ ?_⟩
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
     exact ((f.toHom.map_adj (fun h ↦ hxy (by subst h; rfl))).2) hadj
   · left; rw [H.toTopEdgeLabeling_labelGraph] at h1; obtain ⟨f⟩ := h1
-    refine ⟨Finset.univ.image (fun i ↦ (e (f i)).1), fun x hx ↦
-        by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact hF'F (e (f i)).2,
+    refine ⟨Finset.univ.image (fun i ↦ (e (f i)).val), fun x hx ↦
+        by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; exact hF'F (e (f i)).property,
       (Finset.card_image_of_injective _ fun _ _ h ↦
         f.injective (e.injective (Subtype.ext h))).trans (by simp), fun x hx y hy hxy ↦ ?_⟩
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
@@ -831,18 +832,19 @@ private lemma pendantStar_of_indep_priv {G : SimpleGraph V} {n : ℕ} {D J : Fin
     pendantStarGraph n ⊴ G := by
   classical
   let eI : Fin n ≃ I := (Fintype.equivFinOfCardEq (by simp [hIcard])).symm
-  choose priv hmem hadj huniq using fun y : {y // y ∈ D} ↦ hpriv y.1 y.2
-  let a : Fin n → V := fun i ↦ (eI i).1; let b : Fin n → V := fun i ↦ priv ⟨a i, hIF (eI i).2⟩
-  refine ⟨pendantStarEmbeddingOfVertices s a b (fun i ↦ hs_adj (a i) (eI i).2)
-    (fun i ↦ (hJ_nA (b i) (hmem ⟨a i, hIF (eI i).2⟩)).2)
-    (fun i ↦ (hJ_nA (b i) (hmem ⟨a i, hIF (eI i).2⟩)).1.symm)
-    (fun i j hadj' ↦ hI_ind (eI i).2 (eI j).2 (G.ne_of_adj hadj') hadj')
-    (fun i j hadj' ↦ hJ_ind (hmem ⟨a i, hIF (eI i).2⟩) (hmem ⟨a j, hIF (eI j).2⟩)
+  choose priv hmem hadj huniq using fun y : {y // y ∈ D} ↦ hpriv y.val y.property
+  let a : Fin n → V := fun i ↦ (eI i).val; let b : Fin n → V :=
+      fun i ↦ priv ⟨a i, hIF (eI i).property⟩
+  refine ⟨pendantStarEmbeddingOfVertices s a b (fun i ↦ hs_adj (a i) (eI i).property)
+    (fun i ↦ (hJ_nA (b i) (hmem ⟨a i, hIF (eI i).property⟩)).2)
+    (fun i ↦ (hJ_nA (b i) (hmem ⟨a i, hIF (eI i).property⟩)).1.symm)
+    (fun i j hadj' ↦ hI_ind (eI i).property (eI j).property (G.ne_of_adj hadj') hadj')
+    (fun i j hadj' ↦ hJ_ind (hmem ⟨a i, hIF (eI i).property⟩) (hmem ⟨a j, hIF (eI j).property⟩)
       (G.ne_of_adj hadj') hadj')
     (fun i j ↦ ⟨fun hadj' ↦ by
-      by_contra hij; exact huniq ⟨a j, hIF (eI j).2⟩ (a i) (hIF (eI i).2)
+      by_contra hij; exact huniq ⟨a j, hIF (eI j).property⟩ (a i) (hIF (eI i).property)
         (fun h ↦ hij (eI.injective (Subtype.ext h))) hadj',
-      fun heq ↦ heq ▸ hadj ⟨a i, hIF (eI i).2⟩⟩)⟩
+      fun heq ↦ heq ▸ hadj ⟨a i, hIF (eI i).property⟩⟩)⟩
 
 private noncomputable def bfsStep [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (st : Finset V × Finset V × Finset V) : Finset V × Finset V × Finset V :=
@@ -986,17 +988,19 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
     rcases exists_clique_or_indep_of_cliqueRamsey_le (G := G) hF_ge with
       ⟨K, hKF, hKcard, hKcl⟩ | ⟨I, hIF, hIcard, hIind⟩
     · let eK : Fin n ≃ K := (Fintype.equivFinOfCardEq (by simp [hKcard])).symm
-      choose priv hmem hadj huniq using fun y : {y // y ∈ D0} ↦ hD0_spec.2.2 y.1 y.2
-      let a : Fin n → V := fun i ↦ (eK i).1
-      let b : Fin n → V := fun i ↦ priv ⟨a i, hFD0 (hKF (eK i).2)⟩
+      choose priv hmem hadj huniq using fun y : {y // y ∈ D0} ↦ hD0_spec.2.2 y.val y.property
+      let a : Fin n → V := fun i ↦ (eK i).val
+      let b : Fin n → V := fun i ↦ priv ⟨a i, hFD0 (hKF (eK i).property)⟩
       exact hClique ⟨pendantCliqueEmbeddingOfVertices a b
-        (fun i j hij ↦ hKcl (eK i).2 (eK j).2 fun h ↦ hij (eK.injective (Subtype.ext h)))
-        (fun i j h ↦ hJ0_spec.2.1 (hmem ⟨a i, hFD0 (hKF (eK i).2)⟩)
-          (hmem ⟨a j, hFD0 (hKF (eK j).2)⟩) (G.ne_of_adj h) h)
+        (fun i j hij ↦ hKcl (eK i).property (eK j).property fun h ↦ hij (eK.injective
+            (Subtype.ext h)))
+        (fun i j h ↦ hJ0_spec.2.1 (hmem ⟨a i, hFD0 (hKF (eK i).property)⟩)
+          (hmem ⟨a j, hFD0 (hKF (eK j).property)⟩) (G.ne_of_adj h) h)
         (fun i j ↦ ⟨fun h ↦ by
-          by_contra hij; exact huniq ⟨a j, hFD0 (hKF (eK j).2)⟩ (a i) (hFD0 (hKF (eK i).2))
+          by_contra hij; exact huniq ⟨a j, hFD0 (hKF (eK j).property)⟩ (a i) (hFD0 (hKF
+              (eK i).property))
             (fun h' ↦ hij (eK.injective (Subtype.ext h'))) h,
-          fun heq ↦ heq ▸ hadj ⟨a i, hFD0 (hKF (eK i).2)⟩⟩)⟩
+          fun heq ↦ heq ▸ hadj ⟨a i, hFD0 (hKF (eK i).property)⟩⟩)⟩
     · exact hStar (pendantStar_of_indep_priv s (hIF.trans hFD0) hIcard hIind
         (fun y hy ↦ hs_adj y (hIF hy)) hJ0_spec.2.1 (fun w hw ↦ by
           have hwNS := (Finset.mem_sdiff.mp (hJ0_spec.1 hw)).2
@@ -1032,14 +1036,14 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
       exact (hDt_card_step t).trans
         ((Nat.mul_le_mul_right n ih).trans_eq (by rw [pow_succ]; ring))
   have hJt_chain : ∀ t : ℕ, ∀ y ∈ Jt t, ∃ x : Fin (t + 3) → V,
-      x 0 ∈ S ∧ (∀ i : Fin (t + 3), 1 ≤ i.1 → i.1 ≤ t + 1 → x i ∈ Dt (i.1 - 1)) ∧
+      x 0 ∈ S ∧ (∀ i : Fin (t + 3), 1 ≤ i.val → i.val ≤ t + 1 → x i ∈ Dt (i.val - 1)) ∧
       x ⟨t + 2, by omega⟩ = y ∧
-      (∀ i : Fin (t + 3), (hi : i.1 + 1 < t + 3) → G.Adj (x i) (x ⟨i.1 + 1, hi⟩)) := by
+      (∀ i : Fin (t + 3), (hi : i.val + 1 < t + 3) → G.Adj (x i) (x ⟨i.val + 1, hi⟩)) := by
     intro t; induction t with
     | zero =>
       intro y hy; obtain ⟨d0, hd0, hadj_d0y⟩ := hD0_spec.2.1 y hy
       obtain ⟨s, hsS, hadj_sd0⟩ := hS_adj_Bk hD0_spec.1 d0 hd0
-      let x : Fin 3 → V := fun i ↦ if i.1 = 0 then s else if i.1 = 1 then d0 else y
+      let x : Fin 3 → V := fun i ↦ if i.val = 0 then s else if i.val = 1 then d0 else y
       refine ⟨x, hsS, fun ⟨i, _⟩ hi1 hi2 ↦ ?_, rfl, fun ⟨i, _⟩ hi ↦ ?_⟩
       · have hi_eq : i = 1 := by dsimp at hi1 hi2; omega
         subst hi_eq; exact hd0
@@ -1048,7 +1052,7 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
     | succ t ih =>
       intro y hy; obtain ⟨d, hdDt1, hadj_dy⟩ := (hinv (t + 1)).2.2.2.2.1 y hy
       obtain ⟨x', hx0, hxD, hxlast, hxadj⟩ := ih d (hDt_succ_sub t hdDt1)
-      let x : Fin (t + 1 + 3) → V := fun i ↦ if h : i.1 < t + 3 then x' ⟨i.1, h⟩ else y
+      let x : Fin (t + 1 + 3) → V := fun i ↦ if h : i.val < t + 3 then x' ⟨i.val, h⟩ else y
       refine ⟨x, by simpa [x] using hx0, fun ⟨i, _⟩ hi1 hi2 ↦ ?_, by simp [x], fun ⟨i, _⟩ hi ↦ ?_⟩
       · dsimp only [Fin.val_mk] at hi1 hi2; by_cases hilast : i = t + 2
         · subst hilast; have hdDt1' : d ∈ Dt (t + 1) := hdDt1; simpa [x, hxlast] using hdDt1'
@@ -1068,7 +1072,7 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
       obtain ⟨d, hd, hadj_dw⟩ := hW0_dom w hwW0
       have hw_notNS : w ∉ G.finsetClosedNeighborFinset S := (Finset.mem_sdiff.mp hwW0).2
       obtain ⟨s, hsS, hadj_sd⟩ := hS_adj_Bk (fun _ h ↦ h) d hd
-      let x : Fin 3 → V := fun i ↦ if i.1 = 0 then s else if i.1 = 1 then d else w
+      let x : Fin 3 → V := fun i ↦ if i.val = 0 then s else if i.val = 1 then d else w
       rw [hn_eq]; refine ⟨pathGraphEmbeddingOfVertices G x (fun ⟨i, _⟩ hi ↦ ?_)
         (fun ⟨i, _⟩ ⟨j, _⟩ hij ↦ ?_)⟩
       · dsimp only [Fin.val_mk] at hi
@@ -1091,8 +1095,8 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
             (Or.inr ⟨d, hdDm, hadj_dw⟩)) hw_sdiff.2
         · exact hnbr
       obtain ⟨x', hx0, hxD, hxlast, hxadj⟩ := hJt_chain m y hyJm
-      let x : Fin (m + 4) → V := fun i ↦ if h : i.1 < m + 3 then x' ⟨i.1, h⟩ else w
-      have hx_in_Wa : ∀ (a : ℕ) (j : Fin (m + 4)), a + 2 ≤ j.1 → x j ∈ Wt a :=
+      let x : Fin (m + 4) → V := fun i ↦ if h : i.val < m + 3 then x' ⟨i.val, h⟩ else w
+      have hx_in_Wa : ∀ (a : ℕ) (j : Fin (m + 4)), a + 2 ≤ j.val → x j ∈ Wt a :=
         fun a ⟨j, hj_lt⟩ haj ↦ by
           dsimp only [Fin.val_mk] at haj; by_cases hjlast : j = m + 3
           · subst hjlast; dsimp only [x]; split_ifs with h
@@ -1103,16 +1107,16 @@ private lemma layer_extension_of_free [Fintype V] [DecidableEq V] {G : SimpleGra
             by_cases hjy : j = m + 2
             · subst hjy; rw [hxlast]; exact hWt_anti (by omega) ((hinv m).2.1 hyJm)
             · have hD := hxD ⟨j, hj'⟩ (by dsimp; omega) (by dsimp; omega)
-              rw [show (⟨j, hj'⟩ : Fin (m + 3)).1 - 1 = (j - 2) + 1 by dsimp; omega] at hD
+              rw [show (⟨j, hj'⟩ : Fin (m + 3)).val - 1 = (j - 2) + 1 by dsimp; omega] at hD
               exact hWt_anti (by omega) ((hinv (j - 2)).2.1 (hDt_succ_sub (j - 2) hD))
-      have hx_adj : ∀ i : Fin (m + 4), (hi : i.1 + 1 < m + 4) →
-          G.Adj (x i) (x ⟨i.1 + 1, hi⟩) := fun ⟨i, hi_lt⟩ hi ↦ by
+      have hx_adj : ∀ i : Fin (m + 4), (hi : i.val + 1 < m + 4) →
+          G.Adj (x i) (x ⟨i.val + 1, hi⟩) := fun ⟨i, hi_lt⟩ hi ↦ by
         dsimp only [Fin.val_mk] at hi; by_cases hilast : i = m + 2
         · subst hilast; simp [x, hxlast, hadj_yw]
         · have hi1 : i + 1 < m + 3 := by omega
           have hi' : i < m + 3 := by omega
           simpa [x, hi', hi1] using hxadj ⟨i, hi'⟩ hi1
-      have hx_nadj : ∀ i j : Fin (m + 4), i.1 + 2 ≤ j.1 → ¬ G.Adj (x i) (x j) ∧ x i ≠ x j :=
+      have hx_nadj : ∀ i j : Fin (m + 4), i.val + 2 ≤ j.val → ¬ G.Adj (x i) (x j) ∧ x i ≠ x j :=
         fun ⟨i, hi_lt⟩ ⟨j, hj_lt⟩ hij ↦ by
           dsimp only [Fin.val_mk] at hij; by_cases hi0 : i = 0
           · subst hi0; have hx0' : x ⟨0, hi_lt⟩ ∈ S := by simp [x, hx0]
@@ -1278,12 +1282,12 @@ theorem isInducedSubgraphFree_pendantStar_and_pendantClique_of_pathGraph (m : �
     classical
     intro v
     have hsub : ((pathGraph m).neighborFinset v).image Fin.val ⊆
-        ({v.1 - 1, v.1 + 1} : Finset ℕ) := fun x hx ↦ by
+        ({v.val - 1, v.val + 1} : Finset ℕ) := fun x hx ↦ by
       obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hx; rw [mem_neighborFinset, pathGraph_adj] at hw
       simp only [Finset.mem_insert, Finset.mem_singleton]; rcases hw with h | h <;> omega
     calc (pathGraph m).degree v = (((pathGraph m).neighborFinset v).image Fin.val).card := by
           rw [← card_neighborFinset_eq_degree, Finset.card_image_of_injective _ Fin.val_injective]
-      _ ≤ ({v.1 - 1, v.1 + 1} : Finset ℕ).card := Finset.card_le_card hsub
+      _ ≤ ({v.val - 1, v.val + 1} : Finset ℕ).card := Finset.card_le_card hsub
       _ ≤ 2 := Finset.card_le_two
   refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨f⟩ ↦ ?_⟩
   · have h3 : 3 ≤ (pendantStarGraph 3).degree (Sum.inl ()) := by
@@ -1391,17 +1395,17 @@ theorem isInducedSubgraphFree_pendantStar_and_pathGraph_of_pendantClique (m : �
       simp only [pendantCliqueGraph_adj_inr_inl] at h0 h1
       exact absurd (f.injective (h0v.trans (congrArg Sum.inl (h0.symm.trans h1)
         |>.trans h1v.symm))) (by simp)
-  · have h_mid : ∀ k : Fin 5, 1 ≤ k.1 → k.1 ≤ 3 → ∃ a, f k = Sum.inl a := fun k hk1 hk3 ↦ by
+  · have h_mid : ∀ k : Fin 5, 1 ≤ k.val → k.val ≤ 3 → ∃ a, f k = Sum.inl a := fun k hk1 hk3 ↦ by
       rcases hk : f k with a | a
       · exact ⟨a, rfl⟩
       · have h1 := f.map_adj_iff.mpr (pathGraph_adj.mpr
-          (Or.inl (show (⟨k.1 - 1, by omega⟩ : Fin 5).1 + 1 = k.1 by dsimp; omega)))
+          (Or.inl (show (⟨k.val - 1, by omega⟩ : Fin 5).val + 1 = k.val by dsimp; omega)))
         have h2 := f.map_adj_iff.mpr (pathGraph_adj.mpr
-          (Or.inl (show k.1 + 1 = (⟨k.1 + 1, by omega⟩ : Fin 5).1 by dsimp)))
+          (Or.inl (show k.val + 1 = (⟨k.val + 1, by omega⟩ : Fin 5).val by dsimp)))
         rw [hk] at h1 h2
-        rcases hm1 : f ⟨k.1 - 1, by omega⟩ with b1 | b1 <;> rw [hm1] at h1 <;>
+        rcases hm1 : f ⟨k.val - 1, by omega⟩ with b1 | b1 <;> rw [hm1] at h1 <;>
           try simp only [pendantCliqueGraph_adj_inr_inr] at h1
-        rcases hm2 : f ⟨k.1 + 1, by omega⟩ with b2 | b2 <;> rw [hm2] at h2 <;>
+        rcases hm2 : f ⟨k.val + 1, by omega⟩ with b2 | b2 <;> rw [hm2] at h2 <;>
           try simp only [pendantCliqueGraph_adj_inr_inr] at h2
         simp only [pendantCliqueGraph_adj_inl_inr] at h1 h2
         have hval := congrArg Fin.val

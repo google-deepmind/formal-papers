@@ -49,6 +49,11 @@ architecture with `S ≥ 2` total parameters and depth `L ≥ 1` has Pollard pse
 - `NeuralNetwork.exists_pseudoShatters_reluArchClass_two`,
   `NeuralNetwork.not_pseudoShatters_reluArchClass_one_one_three`:
   nontrivial positive and negative pseudo-shattering witnesses for `reluArchClass 1 [1, 1]`.
+
+## References
+
+* Nathan Gaby, Fumin Zhang, Xiaojing Ye, *Lyapunov-Net: A Deep Neural Network Architecture for
+  Lyapunov Function Approximation*, arXiv:2109.13359 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -420,9 +425,9 @@ private theorem chain_piecewise_poly_partition {S m d_in d_out : ℕ}
       totalDegree_affineLayerPoly_le vars_h (Q idx) (hQ_deg idx) _ _
     let ι₁ : Type := Σ idx : ι, {γ // γ ∈ MvPolynomial.signPatterns (P_pre idx)}
     let R₁ : ι₁ → Set (Fin S → ℝ) := fun s ↦
-      {θ ∈ R s.1 | (fun ru ↦ decide (0 < MvPolynomial.eval θ (P_pre s.1 ru))) = s.2.1}
+      {θ ∈ R s.1 | (fun ru ↦ decide (0 < MvPolynomial.eval θ (P_pre s.1 ru))) = s.2.val}
     let Q₁ : ι₁ → Fin m → Fin k_hid → MvPolynomial (Fin S) ℝ := fun s r u ↦
-      if s.2.1 (finProdFinEquiv (r, u)) then P_pre s.1 (finProdFinEquiv (r, u)) else 0
+      if s.2.val (finProdFinEquiv (r, u)) then P_pre s.1 (finProdFinEquiv (r, u)) else 0
     have hcov₁ : ∀ θ : Fin S → ℝ, ∃ s : ι₁, θ ∈ R₁ s := fun θ ↦ by
       obtain ⟨idx, hidx⟩ := hcov θ
       refine ⟨⟨idx, ⟨fun ru ↦ decide (0 < MvPolynomial.eval θ (P_pre idx ru)),
@@ -481,7 +486,7 @@ private theorem chain_piecewise_poly_partition {S m d_in d_out : ℕ}
           rw [hP_eq]
           exact (eval_affineLayerPoly vars_h (Q s.1) θ r w).symm
         have hγw : decide (0 < MvPolynomial.eval θ (P_pre s.1 (finProdFinEquiv (r, w)))) =
-            s.2.1 (finProdFinEquiv (r, w)) := congrFun hθγ (finProdFinEquiv (r, w))
+            s.2.val (finProdFinEquiv (r, w)) := congrFun hθγ (finProdFinEquiv (r, w))
         rw [multidimAct_apply, hev, relu_eq_ite_decide_pos, hγw]
         dsimp only [Q₁]
         split_ifs <;> simp

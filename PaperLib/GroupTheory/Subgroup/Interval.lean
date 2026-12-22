@@ -5,7 +5,11 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 

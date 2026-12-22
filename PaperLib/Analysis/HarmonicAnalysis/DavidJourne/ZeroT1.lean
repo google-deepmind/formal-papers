@@ -7,7 +7,6 @@ import PaperLib.Analysis.HarmonicAnalysis.DavidJourne.SchurBound
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.Analysis.Distribution.TestFunction.Approximation
 
 /-!
 # Reduced $T(1)$ Theorem (`T₀(1) = T₀^t(1) = 0`): Limit Passage and Dense $L^2$ Extension
@@ -578,69 +577,6 @@ private lemma norm_zeroT1_pairing_le
 
 /-! ### 2. Complexification, Riesz Representation, and Dense $L^2$ Extension -/
 
-private noncomputable def ambientToLpComplexLinear :
-    𝓓((⊤ : Opens V), ℂ) →ₗ[ℂ] Lp ℂ 2 (volume : Measure V) where
-  toFun Φ := TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ
-  map_add' Φ₁ Φ₂ := map_add (TestFunction.ambientToLp (p := 2) (volume : Measure V)) Φ₁ Φ₂
-  map_smul' c Φ := by
-    apply Lp.ext
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) (c • Φ),
-      Lp.coeFn_smul c (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ),
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φ] with x h1 h2 h3
-    simp only [RingHom.id_apply]
-    rw [h1, h2, Pi.smul_apply, h3]
-    rfl
-
-omit [Nontrivial V] in
-private lemma denseRange_ambientToLpComplexLinear :
-    DenseRange (ambientToLpComplexLinear (V := V)) := by
-  intro f
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  set δ : ℝ := ε / 4
-  have hδ : 0 < δ := by positivity
-  obtain ⟨h, hhc, hfh, hcont, _⟩ := (Lp.memLp f).exists_hasCompactSupport_eLpNorm_sub_le
-    (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) (ENNReal.ofReal_pos.mpr hδ).ne'
-  set Cvol : ℝ := (volume (cthickening (1 : ℝ) (tsupport h))).toReal ^ (2⁻¹ : ℝ) + 1
-  set η : ℝ := δ / Cvol
-  have hη_pos : 0 < η := div_pos hδ (by positivity)
-  obtain ⟨Φ, hΦ_supp, hΦ_dist⟩ := hcont.exists_testFunction_dist_le (Ω := (⊤ : Opens V))
-    hhc.isCompact Subset.rfl one_pos (subset_univ _) hη_pos
-  have hΦh : eLpNorm (fun x : V ↦ (Φ x : ℂ) - h x) 2 volume ≤ ENNReal.ofReal δ := by
-    refine (eLpNorm_mono_ae_real (g := (cthickening (1 : ℝ) (tsupport h)).indicator (fun _ ↦ η))
-      (p := 2) (μ := volume) (Φ.continuous.sub hcont).aestronglyMeasurable (.of_forall fun x ↦ by
-        dsimp only [Pi.sub_apply]
-        by_cases hx : x ∈ cthickening (1 : ℝ) (tsupport h)
-        · rw [indicator_of_mem hx, ← dist_eq_norm]; exact hΦ_dist x
-        · rw [indicator_of_notMem hx,
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (hΦ_supp hm)),
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (self_subset_cthickening _ hm)),
-            sub_self, norm_zero])).trans ?_
-    rw [eLpNorm_indicator_const isClosed_cthickening.measurableSet.nullMeasurableSet
-        (by norm_num) (by norm_num), Real.eNorm_eq_ofReal hη_pos.le, ENNReal.toReal_ofNat,
-      ← ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg (by positivity)
-        hhc.isCompact.cthickening.measure_lt_top.ne),
-      ← ENNReal.toReal_rpow, ← ENNReal.ofReal_mul hη_pos.le]
-    exact ENNReal.ofReal_le_ofReal <| (mul_le_mul_of_nonneg_left
-      (by simpa only [one_div] using le_add_of_nonneg_right zero_le_one) hη_pos.le).trans_eq
-      (div_mul_cancel₀ _ (by positivity))
-  refine ⟨ambientToLpComplexLinear Φ, mem_range_self Φ, ?_⟩
-  rw [dist_comm, dist_eq_norm, Lp.norm_def]
-  have hle : eLpNorm (ambientToLpComplexLinear Φ - f : Lp ℂ 2 (volume : Measure V)) 2 volume ≤
-      ENNReal.ofReal (δ + δ) := by
-    rw [eLpNorm_congr_ae (g := (fun x : V ↦ (Φ x : ℂ) - h x) + (h - (f : V → ℂ))) (by
-      filter_upwards [Lp.coeFn_sub (ambientToLpComplexLinear Φ) f,
-        TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φ] with x h1 h2
-      dsimp only [Pi.add_apply, Pi.sub_apply]
-      rw [h1, Pi.sub_apply]
-      change (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ : V → ℂ) x - f x = _
-      rw [h2]; ring)]
-    exact (eLpNorm_add_le (by norm_num)).trans ((add_le_add hΦh
-      (by simpa only [eLpNorm_sub_comm] using hfh)).trans_eq
-      (by rw [← ENNReal.ofReal_add hδ.le hδ.le]))
-  have htoReal := ENNReal.toReal_le_of_le_ofReal (by positivity) hle
-  dsimp only [δ] at htoReal; linarith
-
 omit [Nontrivial V] in
 private lemma exists_L2_extension_of_bilinear_bound
     (T₀ : 𝓓((⊤ : Opens V), ℝ) →L[ℝ] 𝓓'((⊤ : Opens V), ℂ))
@@ -654,6 +590,8 @@ private lemma exists_L2_extension_of_bilinear_bound
     (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM).toLinearMap
   let imTest : 𝓓((⊤ : Opens V), ℂ) →ₗ[ℝ] 𝓓((⊤ : Opens V), ℝ) :=
     (TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM).toLinearMap
+  let e : 𝓓((⊤ : Opens V), ℂ) →ₗ[ℂ] Lp ℂ 2 (volume : Measure V) :=
+    (TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V)).toLinearMap
   have hre_smul : ∀ (c : ℂ) (Φ : 𝓓((⊤ : Opens V), ℂ)),
       reTest (c • Φ) = c.re • reTest Φ - c.im • imTest Φ := fun c Φ ↦ by
     ext x
@@ -665,10 +603,10 @@ private lemma exists_L2_extension_of_bilinear_bound
     change (c * Φ x).im = c.im * (Φ x).re + c.re * (Φ x).im
     rw [Complex.mul_im]; ring
   have hnorm_re : ∀ Φ : 𝓓((⊤ : Opens V), ℂ),
-      ‖testFunctionToLpComplex (reTest Φ)‖ ≤ ‖ambientToLpComplexLinear Φ‖ := fun Φ ↦ by
+      ‖testFunctionToLpComplex (reTest Φ)‖ ≤ ‖e Φ‖ := fun Φ ↦ by
     refine le_of_sq_le_sq ?_ (norm_nonneg _)
     rw [norm_testFunctionToLpComplex_sq]
-    change _ ≤ ‖TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ‖ ^ 2
+    change _ ≤ ‖TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V) Φ‖ ^ 2
     rw [TestFunction.norm_ambientToLp_sq]
     refine integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _)
       ((Φ.continuous.norm.pow 2).integrable_of_hasCompactSupport
@@ -676,10 +614,10 @@ private lemma exists_L2_extension_of_bilinear_bound
     dsimp only
     exact pow_le_pow_left₀ (norm_nonneg _) (Complex.abs_re_le_norm (Φ x)) 2
   have hnorm_im : ∀ Φ : 𝓓((⊤ : Opens V), ℂ),
-      ‖testFunctionToLpComplex (imTest Φ)‖ ≤ ‖ambientToLpComplexLinear Φ‖ := fun Φ ↦ by
+      ‖testFunctionToLpComplex (imTest Φ)‖ ≤ ‖e Φ‖ := fun Φ ↦ by
     refine le_of_sq_le_sq ?_ (norm_nonneg _)
     rw [norm_testFunctionToLpComplex_sq]
-    change _ ≤ ‖TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ‖ ^ 2
+    change _ ≤ ‖TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V) Φ‖ ^ 2
     rw [TestFunction.norm_ambientToLp_sq]
     refine integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _)
       ((Φ.continuous.norm.pow 2).integrable_of_hasCompactSupport
@@ -716,22 +654,18 @@ private lemma exists_L2_extension_of_bilinear_bound
     linear_combination (-(c.im : ℂ) * T₀ (reTest Φ) (imTest Ψ) -
       Complex.I * (c.im : ℂ) * T₀ (imTest Φ) (imTest Ψ)) * hI2
   have hB_bd : ∀ Φ Ψ : 𝓓((⊤ : Opens V), ℂ),
-      ‖B Φ Ψ‖ ≤ (4 * C_op * ‖ambientToLpComplexLinear Φ‖) * ‖ambientToLpComplexLinear Ψ‖ := by
+      ‖B Φ Ψ‖ ≤ (4 * C_op * ‖e Φ‖) * ‖e Ψ‖ := by
     intro Φ Ψ
-    have h1 : ‖T₀ (reTest Φ) (reTest Ψ)‖ ≤
-        C_op * ‖ambientToLpComplexLinear Φ‖ * ‖ambientToLpComplexLinear Ψ‖ :=
+    have h1 : ‖T₀ (reTest Φ) (reTest Ψ)‖ ≤ C_op * ‖e Φ‖ * ‖e Ψ‖ :=
       (hbd _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left (hnorm_re Φ) hCop0)
         (hnorm_re Ψ) (norm_nonneg _) (by positivity))
-    have h2 : ‖T₀ (imTest Φ) (reTest Ψ)‖ ≤
-        C_op * ‖ambientToLpComplexLinear Φ‖ * ‖ambientToLpComplexLinear Ψ‖ :=
+    have h2 : ‖T₀ (imTest Φ) (reTest Ψ)‖ ≤ C_op * ‖e Φ‖ * ‖e Ψ‖ :=
       (hbd _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left (hnorm_im Φ) hCop0)
         (hnorm_re Ψ) (norm_nonneg _) (by positivity))
-    have h3 : ‖T₀ (reTest Φ) (imTest Ψ)‖ ≤
-        C_op * ‖ambientToLpComplexLinear Φ‖ * ‖ambientToLpComplexLinear Ψ‖ :=
+    have h3 : ‖T₀ (reTest Φ) (imTest Ψ)‖ ≤ C_op * ‖e Φ‖ * ‖e Ψ‖ :=
       (hbd _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left (hnorm_re Φ) hCop0)
         (hnorm_im Ψ) (norm_nonneg _) (by positivity))
-    have h4 : ‖T₀ (imTest Φ) (imTest Ψ)‖ ≤
-        C_op * ‖ambientToLpComplexLinear Φ‖ * ‖ambientToLpComplexLinear Ψ‖ :=
+    have h4 : ‖T₀ (imTest Φ) (imTest Ψ)‖ ≤ C_op * ‖e Φ‖ * ‖e Ψ‖ :=
       (hbd _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left (hnorm_im Φ) hCop0)
         (hnorm_im Ψ) (norm_nonneg _) (by positivity))
     have hI : ‖Complex.I‖ = 1 := Complex.norm_I
@@ -749,9 +683,23 @@ private lemma exists_L2_extension_of_bilinear_bound
       _ = ‖T₀ (reTest Φ) (reTest Ψ)‖ + ‖T₀ (imTest Φ) (reTest Ψ)‖ +
             ‖T₀ (reTest Φ) (imTest Ψ)‖ + ‖T₀ (imTest Φ) (imTest Ψ)‖ := by
           simp only [norm_mul, hI, one_mul]; ring
-      _ ≤ (4 * C_op * ‖ambientToLpComplexLinear Φ‖) * ‖ambientToLpComplexLinear Ψ‖ := by linarith
-  let e := ambientToLpComplexLinear (V := V)
-  have hdense : DenseRange e := denseRange_ambientToLpComplexLinear
+      _ ≤ (4 * C_op * ‖e Φ‖) * ‖e Ψ‖ := by linarith
+  have hdense : DenseRange e := by
+    have h := TestFunction.denseRange_ambientToLp_restrict (E := V) (Ω := (⊤ : Opens V))
+      (F := ℂ) (n := ⊤) (p := 2) (μ := (volume : Measure V)) (by norm_num)
+    have h1 : ∀ (ν : Measure V) [IsFiniteMeasureOnCompacts ν],
+        ν = (volume : Measure V).restrict ((⊤ : Opens V) : Set V) →
+        DenseRange (TestFunction.ambientToLp ℝ (p := 2) ν :
+          𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 ν) := by
+      rintro _ _ rfl; exact h
+    have heq : (e : 𝓓((⊤ : Opens V), ℂ) → Lp ℂ 2 (volume : Measure V)) =
+        (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) :
+          𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 (volume : Measure V)) :=
+      funext fun Φ ↦ by
+        change TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V) Φ = _
+        rw [TestFunction.ambientToLp_apply, TestFunction.ambientToLp_apply]
+    rw [heq]
+    exact h1 volume Measure.restrict_univ.symm
   let ℓ : 𝓓((⊤ : Opens V), ℂ) → (𝓓((⊤ : Opens V), ℂ) →ₗ[ℂ] ℂ) := fun Φ ↦
     { toFun Ψ := starRingEnd ℂ (B Φ Ψ)
       map_add' Ψ₁ Ψ₂ := by rw [hB_add_right, map_add]
@@ -789,8 +737,14 @@ private lemma exists_L2_extension_of_bilinear_bound
   refine ⟨T₂, fun φ ψ ↦ ?_⟩
   let Φ : 𝓓((⊤ : Opens V), ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ
   let Ψ : 𝓓((⊤ : Opens V), ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ
-  have heΦ : e Φ = testFunctionToLpComplex φ := rfl
-  have heΨ : e Ψ = testFunctionToLpComplex ψ := rfl
+  have heΦ : e Φ = testFunctionToLpComplex φ := by
+    change TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V) Φ = _
+    rw [testFunctionToLpComplex_def, ContinuousLinearMap.comp_apply,
+      TestFunction.ambientToLp_apply, TestFunction.ambientToLp_apply]
+  have heΨ : e Ψ = testFunctionToLpComplex ψ := by
+    change TestFunction.ambientToLp ℂ (p := 2) (volume : Measure V) Ψ = _
+    rw [testFunctionToLpComplex_def, ContinuousLinearMap.comp_apply,
+      TestFunction.ambientToLp_apply, TestFunction.ambientToLp_apply]
   have hT₂Φ : T₂ (e Φ) = u Φ := LinearMap.extendOfNorm_eq hdense ⟨4 * C_op, hu_norm⟩ Φ
   have hreΦ : reTest Φ = φ := by ext x; simp [reTest, Φ]
   have himΦ : imTest Φ = 0 := by ext x; simp [imTest, Φ]

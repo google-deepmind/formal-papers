@@ -45,6 +45,11 @@ polar form on `Fin (2 * s) → ZMod 2`.
   `Matrix.three_dvd_two_pow_two_mul_sub_one`, `Matrix.rank_hyperbolicPairedMatrix`,
   `Matrix.isPairedBiEquiangularSignMatrix_hyperbolicPairedMatrix`,
   `Matrix.exists_hyperbolic_unit_muetf`.
+
+## References
+
+* Beata Derȩgowska, Matthew Fickus, Simon Foucart, Barbara Lewandowska, *On the value of the
+  fifth maximal projection constant*, arXiv:2206.01596 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -353,9 +358,9 @@ end Forward
 section Reverse
 
 private lemma unitary_real_transpose_mul {J : Type*} [Fintype J] [DecidableEq J]
-    (U : Matrix.unitaryGroup J ℝ) : U.1ᵀ * U.1 = 1 := by
+    (U : Matrix.unitaryGroup J ℝ) : U.valᵀ * U.val = 1 := by
   simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-    (Matrix.mem_unitaryGroup_iff'.mp U.2)
+    (Matrix.mem_unitaryGroup_iff'.mp U.property)
 
 private lemma rank_mul_eq_card_mul_card_of_sign_cubic {J₁ J₂ : Type*} [Fintype J₁] [Fintype J₂]
     {X : Matrix J₁ J₂ ℝ} {a : ℝ} {m : ℕ} (hpm : ∀ i j, X i j = 1 ∨ X i j = -1)
@@ -402,26 +407,26 @@ private lemma rank_mul_eq_card_mul_card_of_sign_cubic {J₁ J₂ : Type*} [Finty
   let e : Fin m ≃ {i : J₁ // hGherm.eigenvalues i ≠ 0} :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, hcard_nz])
   let U : Matrix.unitaryGroup J₁ ℝ := hGherm.eigenvectorUnitary
-  refine ⟨htr_eq, Matrix.of fun i r ↦ U.1 i (e r).1, ?_, ?_⟩
+  refine ⟨htr_eq, Matrix.of fun i r ↦ U.val i (e r).val, ?_, ?_⟩
   · ext r₁ r₂
     rw [Matrix.mul_apply, Matrix.one_apply]
-    have hU := congrFun (congrFun (unitary_real_transpose_mul U) (e r₁).1) (e r₂).1
+    have hU := congrFun (congrFun (unitary_real_transpose_mul U) (e r₁).val) (e r₂).val
     rw [Matrix.mul_apply, Matrix.one_apply] at hU
     simpa [Matrix.transpose_apply, Subtype.ext_iff.symm, e.injective.eq_iff] using hU
-  · have hspec : X * Xᵀ = U.1 * Matrix.diagonal hGherm.eigenvalues * U.1ᵀ := by
+  · have hspec : X * Xᵀ = U.val * Matrix.diagonal hGherm.eigenvalues * U.valᵀ := by
       simpa [U, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
         Matrix.conjTranspose_eq_transpose_of_trivial] using hGherm.spectral_theorem
     ext i₁ i₂
     rw [Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul, Finset.mul_sum]
     simp only [Matrix.transpose_apply, Matrix.of_apply]
-    have hlhs : (∑ r : Fin m, a * (U.1 i₁ (e r).1 * U.1 i₂ (e r).1)) =
+    have hlhs : (∑ r : Fin m, a * (U.val i₁ (e r).val * U.val i₂ (e r).val)) =
         ∑ s ∈ Finset.univ.filter (fun i ↦ hGherm.eigenvalues i ≠ 0),
-          a * (U.1 i₁ s * U.1 i₂ s) := by
-      rw [Equiv.sum_comp e fun s ↦ a * (U.1 i₁ s.1 * U.1 i₂ s.1)]
+          a * (U.val i₁ s * U.val i₂ s) := by
+      rw [Equiv.sum_comp e fun s ↦ a * (U.val i₁ s.val * U.val i₂ s.val)]
       exact (Finset.sum_subtype (Finset.univ.filter fun i ↦ hGherm.eigenvalues i ≠ 0)
-        (fun _ ↦ by simp) fun s ↦ a * (U.1 i₁ s * U.1 i₂ s)).symm
+        (fun _ ↦ by simp) fun s ↦ a * (U.val i₁ s * U.val i₂ s)).symm
     rw [hlhs]
-    have hrhs : (X * Xᵀ) i₁ i₂ = ∑ s : J₁, U.1 i₁ s * (hGherm.eigenvalues s * U.1 i₂ s) := by
+    have hrhs : (X * Xᵀ) i₁ i₂ = ∑ s : J₁, U.val i₁ s * (hGherm.eigenvalues s * U.val i₂ s) := by
       rw [congrFun (congrFun hspec i₁) i₂, Matrix.mul_apply]
       exact Finset.sum_congr rfl fun s _ ↦ by
         rw [Matrix.mul_diagonal]; simp [Matrix.transpose_apply, mul_assoc]
@@ -747,11 +752,11 @@ section HyperbolicFamily
 /-- The hyperbolic quadratic form `Q(x) = ∑_{r < s} x_{2r} x_{2r + 1}` on
 `Fin (2 * s) → ZMod 2`. -/
 def hyperbolicQuadForm (s : ℕ) (x : Fin (2 * s) → ZMod 2) : ZMod 2 :=
-  ∑ r : Fin s, x ⟨2 * r.1, by omega⟩ * x ⟨2 * r.1 + 1, by omega⟩
+  ∑ r : Fin s, x ⟨2 * r.val, by omega⟩ * x ⟨2 * r.val + 1, by omega⟩
 
 theorem hyperbolicQuadForm_def (s : ℕ) (x : Fin (2 * s) → ZMod 2) :
     hyperbolicQuadForm s x =
-      ∑ r : Fin s, x ⟨2 * r.1, by omega⟩ * x ⟨2 * r.1 + 1, by omega⟩ := rfl
+      ∑ r : Fin s, x ⟨2 * r.val, by omega⟩ * x ⟨2 * r.val + 1, by omega⟩ := rfl
 
 @[simp, grind =]
 theorem hyperbolicQuadForm_zero (s : ℕ) : hyperbolicQuadForm s 0 = 0 := by
@@ -760,13 +765,13 @@ theorem hyperbolicQuadForm_zero (s : ℕ) : hyperbolicQuadForm s 0 = 0 := by
 /-- The hyperbolic-symplectic bilinear polar form
 `B(x, y) = ∑_{r < s} (x_{2r} y_{2r + 1} + x_{2r + 1} y_{2r})` on `Fin (2 * s) → ZMod 2`. -/
 def hyperbolicSymplecticForm (s : ℕ) (x y : Fin (2 * s) → ZMod 2) : ZMod 2 :=
-  ∑ r : Fin s, (x ⟨2 * r.1, by omega⟩ * y ⟨2 * r.1 + 1, by omega⟩ +
-    x ⟨2 * r.1 + 1, by omega⟩ * y ⟨2 * r.1, by omega⟩)
+  ∑ r : Fin s, (x ⟨2 * r.val, by omega⟩ * y ⟨2 * r.val + 1, by omega⟩ +
+    x ⟨2 * r.val + 1, by omega⟩ * y ⟨2 * r.val, by omega⟩)
 
 theorem hyperbolicSymplecticForm_def (s : ℕ) (x y : Fin (2 * s) → ZMod 2) :
     hyperbolicSymplecticForm s x y =
-      ∑ r : Fin s, (x ⟨2 * r.1, by omega⟩ * y ⟨2 * r.1 + 1, by omega⟩ +
-        x ⟨2 * r.1 + 1, by omega⟩ * y ⟨2 * r.1, by omega⟩) := rfl
+      ∑ r : Fin s, (x ⟨2 * r.val, by omega⟩ * y ⟨2 * r.val + 1, by omega⟩ +
+        x ⟨2 * r.val + 1, by omega⟩ * y ⟨2 * r.val, by omega⟩) := rfl
 
 @[simp, grind =]
 theorem hyperbolicSymplecticForm_zero_left (s : ℕ) (y : Fin (2 * s) → ZMod 2) :
@@ -793,7 +798,7 @@ theorem hyperbolicSymplecticForm_self (s : ℕ) (x : Fin (2 * s) → ZMod 2) :
     hyperbolicSymplecticForm s x x = 0 := by
   rw [hyperbolicSymplecticForm_def]
   refine Finset.sum_eq_zero fun r _ ↦ ?_
-  rw [mul_comm (x ⟨2 * r.1 + 1, by omega⟩)]
+  rw [mul_comm (x ⟨2 * r.val + 1, by omega⟩)]
   exact zmod_two_add_self _
 
 /-- Symmetry of the hyperbolic-symplectic form `B(x, y) = B(y, x)` over `ZMod 2`. -/
@@ -870,14 +875,14 @@ theorem one_sub_zmodTwoSign_div_two (a : ZMod 2) :
 
 private def splitHyperbolicEquiv (s : ℕ) :
     (Fin (2 * (s + 1)) → ZMod 2) ≃ (Fin (2 * s) → ZMod 2) × ZMod 2 × ZMod 2 where
-  toFun x := (fun i ↦ x ⟨i.1, by omega⟩, x ⟨2 * s, by omega⟩, x ⟨2 * s + 1, by omega⟩)
+  toFun x := (fun i ↦ x ⟨i.val, by omega⟩, x ⟨2 * s, by omega⟩, x ⟨2 * s + 1, by omega⟩)
   invFun p k :=
-    if hk : k.1 < 2 * s then p.1 ⟨k.1, hk⟩
-    else if k.1 = 2 * s then p.2.1
+    if hk : k.val < 2 * s then p.1 ⟨k.val, hk⟩
+    else if k.val = 2 * s then p.2.1
     else p.2.2
   left_inv x := by
     ext k; dsimp
-    have hk := k.2
+    have hk := k.isLt
     split_ifs with h1 h2
     · rfl
     · congr 1; ext; exact h2.symm
@@ -885,7 +890,7 @@ private def splitHyperbolicEquiv (s : ℕ) :
   right_inv := by
     rintro ⟨x', u, v⟩
     refine Prod.ext ?_ (Prod.ext ?_ ?_)
-    · ext i; simp [i.2]
+    · ext i; simp [i.isLt]
     · simp
     · have h1 : ¬ 2 * s + 1 < 2 * s := by omega
       simp [h1]
@@ -896,8 +901,8 @@ private lemma hyperbolicQuadForm_split_symm (s : ℕ) (x' : Fin (2 * s) → ZMod
   rw [hyperbolicQuadForm_def, Fin.sum_univ_castSucc, hyperbolicQuadForm_def]
   congr 1
   · refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have h0 : 2 * r.1 < 2 * s := by omega
-    have h1 : 2 * r.1 + 1 < 2 * s := by omega
+    have h0 : 2 * r.val < 2 * s := by omega
+    have h1 : 2 * r.val + 1 < 2 * s := by omega
     simp [splitHyperbolicEquiv, h0, h1]
   · simp [splitHyperbolicEquiv, show ¬ 2 * s + 1 < 2 * s by omega]
 
@@ -910,8 +915,8 @@ private lemma hyperbolicSymplecticForm_split_symm (s : ℕ)
   rw [hyperbolicSymplecticForm_def, Fin.sum_univ_castSucc, hyperbolicSymplecticForm_def]
   congr 1
   · refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have h0 : 2 * r.1 < 2 * s := by omega
-    have h1 : 2 * r.1 + 1 < 2 * s := by omega
+    have h0 : 2 * r.val < 2 * s := by omega
+    have h1 : 2 * r.val + 1 < 2 * s := by omega
     simp [splitHyperbolicEquiv, h0, h1]
   · simp [splitHyperbolicEquiv, show ¬ 2 * s + 1 < 2 * s by omega]
 
@@ -1054,15 +1059,15 @@ theorem card_hyperbolicZeroSet {s : ℕ} (hs : 1 ≤ s) :
 /-- The hyperbolic-symplectic paired sign matrix on `HyperbolicOneSet s × HyperbolicZeroSet s`
 with `(x, y)`-entry `(-1)^{B(x, y)}`. -/
 def hyperbolicPairedMatrix (s : ℕ) : Matrix (HyperbolicOneSet s) (HyperbolicZeroSet s) ℝ :=
-  Matrix.of fun x y ↦ zmodTwoSign (hyperbolicSymplecticForm s x.1 y.1)
+  Matrix.of fun x y ↦ zmodTwoSign (hyperbolicSymplecticForm s x.val y.val)
 
 theorem hyperbolicPairedMatrix_def (s : ℕ) :
     hyperbolicPairedMatrix s =
-      Matrix.of fun x y ↦ zmodTwoSign (hyperbolicSymplecticForm s x.1 y.1) := rfl
+      Matrix.of fun x y ↦ zmodTwoSign (hyperbolicSymplecticForm s x.val y.val) := rfl
 
 @[simp, grind =]
 theorem hyperbolicPairedMatrix_apply (s : ℕ) (x : HyperbolicOneSet s) (y : HyperbolicZeroSet s) :
-    hyperbolicPairedMatrix s x y = zmodTwoSign (hyperbolicSymplecticForm s x.1 y.1) := rfl
+    hyperbolicPairedMatrix s x y = zmodTwoSign (hyperbolicSymplecticForm s x.val y.val) := rfl
 
 private lemma add_eq_zero_iff_eq_zmod_two {n : ℕ} (u v : Fin n → ZMod 2) :
     u + v = 0 ↔ u = v := by
@@ -1070,8 +1075,8 @@ private lemma add_eq_zero_iff_eq_zmod_two {n : ℕ} (u v : Fin n → ZMod 2) :
 
 private lemma sum_subtype_indicator {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p]
     (f : α → ℝ) :
-    (∑ x : {x : α // p x}, f x.1) = ∑ x : α, (if p x then 1 else 0) * f x := by
-  have h1 : (∑ x : {x : α // p x}, f x.1) = ∑ x ∈ Finset.univ.filter p, f x :=
+    (∑ x : {x : α // p x}, f x.val) = ∑ x : α, (if p x then 1 else 0) * f x := by
+  have h1 : (∑ x : {x : α // p x}, f x.val) = ∑ x ∈ Finset.univ.filter p, f x :=
     (Finset.sum_subtype (Finset.univ.filter p) (fun _ ↦ by simp) f).symm
   rw [h1, Finset.sum_filter]
   exact Finset.sum_congr rfl fun x _ ↦ by split_ifs <;> simp
@@ -1094,22 +1099,22 @@ theorem hyperbolicPairedMatrix_mul_transpose {s : ℕ} (hs : 1 ≤ s)
     (x x' : HyperbolicOneSet s) :
     (hyperbolicPairedMatrix s * (hyperbolicPairedMatrix s)ᵀ) x x' =
       (if x = x' then (2 : ℝ) ^ (2 * s - 1) else 0) +
-        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (x.1 + x'.1)) := by
+        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (x.val + x'.val)) := by
   rw [Matrix.mul_apply]
   have hterm (y : HyperbolicZeroSet s) :
       hyperbolicPairedMatrix s x y * (hyperbolicPairedMatrix s)ᵀ y x' =
-        zmodTwoSign (hyperbolicSymplecticForm s y.1 (x.1 + x'.1)) := by
+        zmodTwoSign (hyperbolicSymplecticForm s y.val (x.val + x'.val)) := by
     simp only [Matrix.transpose_apply, hyperbolicPairedMatrix_apply, ← zmodTwoSign_add]
     rw [← hyperbolicSymplecticForm_add_left, hyperbolicSymplecticForm_comm]
   simp_rw [hterm]
   rw [sum_subtype_indicator (fun y ↦ hyperbolicQuadForm s y = 0)
-    (fun y ↦ zmodTwoSign (hyperbolicSymplecticForm s y (x.1 + x'.1)))]
+    (fun y ↦ zmodTwoSign (hyperbolicSymplecticForm s y (x.val + x'.val)))]
   have hind (y : Fin (2 * s) → ZMod 2) :
       (if hyperbolicQuadForm s y = 0 then (1 : ℝ) else 0) *
-          zmodTwoSign (hyperbolicSymplecticForm s y (x.1 + x'.1)) =
-        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s y (x.1 + x'.1)) +
+          zmodTwoSign (hyperbolicSymplecticForm s y (x.val + x'.val)) =
+        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s y (x.val + x'.val)) +
           (1 / 2 : ℝ) * zmodTwoSign (hyperbolicQuadForm s y +
-            hyperbolicSymplecticForm s y (x.1 + x'.1)) := by
+            hyperbolicSymplecticForm s y (x.val + x'.val)) := by
     rw [← one_add_zmodTwoSign_div_two, zmodTwoSign_add]; ring
   simp_rw [hind, Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [sum_zmodTwoSign_hyperbolicSymplecticForm,
@@ -1128,22 +1133,22 @@ theorem transpose_mul_hyperbolicPairedMatrix {s : ℕ} (hs : 1 ≤ s)
     (y y' : HyperbolicZeroSet s) :
     ((hyperbolicPairedMatrix s)ᵀ * hyperbolicPairedMatrix s) y y' =
       (if y = y' then (2 : ℝ) ^ (2 * s - 1) else 0) -
-        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (y.1 + y'.1)) := by
+        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (y.val + y'.val)) := by
   rw [Matrix.mul_apply]
   have hterm (x : HyperbolicOneSet s) :
       (hyperbolicPairedMatrix s)ᵀ y x * hyperbolicPairedMatrix s x y' =
-        zmodTwoSign (hyperbolicSymplecticForm s x.1 (y.1 + y'.1)) := by
+        zmodTwoSign (hyperbolicSymplecticForm s x.val (y.val + y'.val)) := by
     simp only [Matrix.transpose_apply, hyperbolicPairedMatrix_apply, ← zmodTwoSign_add]
     rw [← hyperbolicSymplecticForm_add_right]
   simp_rw [hterm]
   rw [sum_subtype_indicator (fun x ↦ hyperbolicQuadForm s x = 1)
-    (fun x ↦ zmodTwoSign (hyperbolicSymplecticForm s x (y.1 + y'.1)))]
+    (fun x ↦ zmodTwoSign (hyperbolicSymplecticForm s x (y.val + y'.val)))]
   have hind (x : Fin (2 * s) → ZMod 2) :
       (if hyperbolicQuadForm s x = 1 then (1 : ℝ) else 0) *
-          zmodTwoSign (hyperbolicSymplecticForm s x (y.1 + y'.1)) =
-        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s x (y.1 + y'.1)) -
+          zmodTwoSign (hyperbolicSymplecticForm s x (y.val + y'.val)) =
+        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s x (y.val + y'.val)) -
           (1 / 2 : ℝ) * zmodTwoSign (hyperbolicQuadForm s x +
-            hyperbolicSymplecticForm s x (y.1 + y'.1)) := by
+            hyperbolicSymplecticForm s x (y.val + y'.val)) := by
     rw [← one_sub_zmodTwoSign_div_two, zmodTwoSign_add]; ring
   simp_rw [hind, Finset.sum_sub_distrib, ← Finset.mul_sum]
   rw [sum_zmodTwoSign_hyperbolicSymplecticForm,
@@ -1171,29 +1176,30 @@ theorem hyperbolicPairedMatrix_mul_transpose_mul_self {s : ℕ} (hs : 1 ≤ s) :
     rw [Finset.sum_eq_single x (fun x' _ hx' ↦ by simp [hx'.symm]) (by simp)]; simp
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   have hinner (x' : HyperbolicOneSet s) :
-      (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (x.1 + x'.1)) *
+      (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicQuadForm s (x.val + x'.val)) *
           hyperbolicPairedMatrix s x' y =
-        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicSymplecticForm s x'.1 (x.1 + y.1)) := by
+        (2 : ℝ) ^ (s - 1) * zmodTwoSign (hyperbolicSymplecticForm s x'.val (x.val + y.val)) := by
     rw [hyperbolicPairedMatrix_apply, mul_assoc]; congr 1
-    rw [← zmodTwoSign_add, hyperbolicQuadForm_add, x.2, x'.2, h11, zero_add,
-      hyperbolicSymplecticForm_comm s x.1 x'.1, ← hyperbolicSymplecticForm_add_right]
+    rw [← zmodTwoSign_add, hyperbolicQuadForm_add, x.property, x'.property, h11, zero_add,
+      hyperbolicSymplecticForm_comm s x.val x'.val, ← hyperbolicSymplecticForm_add_right]
   simp_rw [hinner, ← Finset.mul_sum]
   rw [sum_subtype_indicator (fun u ↦ hyperbolicQuadForm s u = 1)
-    (fun u ↦ zmodTwoSign (hyperbolicSymplecticForm s u (x.1 + y.1)))]
+    (fun u ↦ zmodTwoSign (hyperbolicSymplecticForm s u (x.val + y.val)))]
   have hind (u : Fin (2 * s) → ZMod 2) :
       (if hyperbolicQuadForm s u = 1 then (1 : ℝ) else 0) *
-          zmodTwoSign (hyperbolicSymplecticForm s u (x.1 + y.1)) =
-        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s u (x.1 + y.1)) -
+          zmodTwoSign (hyperbolicSymplecticForm s u (x.val + y.val)) =
+        (1 / 2 : ℝ) * zmodTwoSign (hyperbolicSymplecticForm s u (x.val + y.val)) -
           (1 / 2 : ℝ) * zmodTwoSign (hyperbolicQuadForm s u +
-            hyperbolicSymplecticForm s u (x.1 + y.1)) := by
+            hyperbolicSymplecticForm s u (x.val + y.val)) := by
     rw [← one_sub_zmodTwoSign_div_two, zmodTwoSign_add]; ring
   simp_rw [hind, Finset.sum_sub_distrib, ← Finset.mul_sum]
-  have hxy_ne : x.1 + y.1 ≠ 0 := fun h0 ↦ by
-    have hq := x.2
-    rw [(add_eq_zero_iff_eq_zmod_two x.1 y.1).mp h0, y.2] at hq
+  have hxy_ne : x.val + y.val ≠ 0 := fun h0 ↦ by
+    have hq := x.property
+    rw [(add_eq_zero_iff_eq_zmod_two x.val y.val).mp h0, y.property] at hq
     exact zero_ne_one hq
-  have hQxy : zmodTwoSign (hyperbolicQuadForm s (x.1 + y.1)) = -hyperbolicPairedMatrix s x y := by
-    rw [hyperbolicQuadForm_add, x.2, y.2, add_zero, zmodTwoSign_add, zmodTwoSign_one,
+  have hQxy : zmodTwoSign (hyperbolicQuadForm s (x.val + y.val)) =
+      -hyperbolicPairedMatrix s x y := by
+    rw [hyperbolicQuadForm_add, x.property, y.property, add_zero, zmodTwoSign_add, zmodTwoSign_one,
       hyperbolicPairedMatrix_apply, neg_one_mul]
   rw [sum_zmodTwoSign_hyperbolicSymplecticForm, ite_eq_right_iff.mpr fun h0 ↦ (hxy_ne h0).elim,
     mul_zero, zero_sub, sum_zmodTwoSign_hyperbolicQuadForm_add_symplectic, hQxy, hdiag]

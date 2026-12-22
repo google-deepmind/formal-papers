@@ -91,7 +91,7 @@ private theorem poincare_w1p0_of_subset_ball (hd : 0 < d)
   | zero => omega
   | succ n =>
     exact W1p.norm_value_le_mul_norm_gradient_of_subset_ball (p := 2) hΩ
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.2)
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
 
 private theorem eLpNorm_three_le_sqrt_two_mul_sqrt_six
     {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
@@ -278,7 +278,7 @@ private theorem w1pPartialDerivL_mem_l2ZeroMeanSubmodule
       Set (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))))) :=
     (isClosed_l2ZeroMeanSubmodule hb.measure_lt_top).preimage (w1pPartialDerivL i).continuous
   refine w1p0Submodule_subset_of_isClosed hcl (fun phi ↦ ?_)
-    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.2)
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
   rw [Set.mem_preimage, SetLike.mem_coe, mem_l2ZeroMeanSubmodule_iff_of_measure_lt_top
     hb.measure_lt_top, integral_congr_ae (w1pPartialDerivL_ofTestFunctionₗ_ae i phi),
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
@@ -301,7 +301,8 @@ divergence-free (`u ∈ solenoidalH10Submodule Ω`) if and only if its divergenc
 to every zero-mean pressure test function `q ∈ l2ZeroMeanSubmodule Ω`. -/
 theorem mem_solenoidalH10Submodule_iff_inner_l2ZeroMean
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (u : SobolevH10Vec Ω) :
-    u ∈ solenoidalH10Submodule Ω ↔ ∀ q : l2ZeroMeanSubmodule Ω, ⟪sobolevDivH10L u, q.1⟫_ℝ = 0 := by
+    u ∈ solenoidalH10Submodule Ω ↔
+        ∀ q : l2ZeroMeanSubmodule Ω, ⟪sobolevDivH10L u, q.val⟫_ℝ = 0 := by
   rw [mem_solenoidalH10Submodule_iff]
   refine ⟨fun h q ↦ by rw [h, inner_zero_left], fun h ↦ ?_⟩
   exact inner_self_eq_zero.mp (h ⟨sobolevDivH10L u, sobolevDivH10L_mem_l2ZeroMeanSubmodule hb u⟩)
@@ -441,7 +442,7 @@ theorem exists_ne_zero_mem_solenoidalH10Submodule (hd : 2 ≤ d)
   · intro hu0
     have h1 : w₁ = 0 := by simpa [u, hi01.symm] using congrArg (fun f : SobolevH10Vec Ω ↦ f i₁) hu0
     have hval0 : W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ₁) = 0 :=
-      show W1p.value (w₁ : W1p volume Ω 2) = 0 by rw [h1]; simp [← W1p.valueL_apply]
+      show W1p.value (w₁ : W1p volume Ω 2) = 0 by rw [h1]; simp
     have hdiv0 : w1pPartialDerivL i₀ (W1p.ofTestFunctionₗ volume Ω 2 ⟨g, hg, hgc, hgs⟩) = 0 := by
       refine Lp.ext ?_
       filter_upwards [w1pPartialDerivL_ofTestFunctionₗ_ae i₀ ⟨g, hg, hgc, hgs⟩,
@@ -612,9 +613,10 @@ theorem exists_w1p0_L6_bound (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
         Cenn * ‖W1p.gradient (u : W1p volume Ω 2)‖ₑ := by
       simpa only [ENNReal.coe_ofNat] using
         W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (p := 2) (q := 6)
-          ENNReal.ofNat_ne_top hΩfin (by norm_num) (by norm_num) hδn
-          ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)
-    refine ⟨lt_of_le_of_lt hbound (ENNReal.mul_lt_top hCenn.lt_top eNorm_lt_top), ?_⟩
+          hΩfin (by norm_num) (by norm_num) hδn
+          ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
+    refine ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+      (lt_of_le_of_lt hbound (ENNReal.mul_lt_top hCenn.lt_top eNorm_lt_top)), ?_⟩
     have hreal := ENNReal.toReal_mono (ENNReal.mul_ne_top hCenn eNorm_ne_top) hbound
     rw [ENNReal.toReal_mul, toReal_eNorm] at hreal
     exact hreal.trans (by nlinarith [norm_nonneg (W1p.gradient (u : W1p volume Ω 2))])
@@ -634,7 +636,7 @@ theorem exists_w1p0_L6_bound (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
       ⟨W1p0.memLp_value (pstar := 6) (by norm_num) hexp u, ?_⟩⟩
     have hreal := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top)
       (W1p.eLpNorm_value_le_mul_enorm_gradient (pstar := 6) (by norm_num) hexp
-        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2))
+        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property))
     rw [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm] at hreal
     exact hreal.trans (by nlinarith [norm_nonneg (W1p.gradient (u : W1p volume Ω 2))])
 
@@ -727,7 +729,7 @@ theorem velocityValFun_zero_ae :
   filter_upwards [Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))]
     with x hx; ext i; rw [velocityValFun_apply]
   change (W1p.value (0 : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) x = (0 : ℝ)
-  rw [show W1p.value (0 : W1p volume Ω 2) = 0 by simp [← W1p.valueL_apply], hx, Pi.zero_apply]
+  rw [map_zero, hx, Pi.zero_apply]
 
 theorem velocityValFun_add_ae (u v : SobolevH10Vec Ω) :
     velocityValFun (u + v) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))]
@@ -736,7 +738,7 @@ theorem velocityValFun_add_ae (u v : SobolevH10Vec Ω) :
     Lp.coeFn_add (W1p.value (u i : W1p volume Ω 2)) (W1p.value (v i : W1p volume Ω 2))] with x hx
   ext i; have hval : W1p.value ((u + v) i : W1p volume Ω 2) =
       W1p.value (u i : W1p volume Ω 2) + W1p.value (v i : W1p volume Ω 2) := by
-    simp only [← W1p.valueL_apply, PiLp.add_apply, Submodule.coe_add, map_add]
+    simp only [PiLp.add_apply, Submodule.coe_add, map_add]
   rw [velocityValFun_apply, hval]
   simpa only [Pi.add_apply, PiLp.add_apply, velocityValFun_apply] using hx i
 
@@ -747,7 +749,7 @@ theorem velocityValFun_smul_ae (c : ℝ) (v : SobolevH10Vec Ω) :
     Lp.coeFn_smul c (W1p.value (v i : W1p volume Ω 2))] with x hx
   ext i; have hval : W1p.value ((c • v) i : W1p volume Ω 2) =
       c • W1p.value (v i : W1p volume Ω 2) := by
-    simp only [← W1p.valueL_apply, PiLp.smul_apply, Submodule.coe_smul, map_smul]
+    simp only [PiLp.smul_apply, Submodule.coe_smul, map_smul]
   rw [velocityValFun_apply, hval]
   simpa only [Pi.smul_apply, PiLp.smul_apply, velocityValFun_apply] using hx i
 
@@ -767,8 +769,9 @@ private theorem memLp_velocityValFun_of_components {p : ℝ≥0∞} (hp : 1 ≤ 
     (hv : ∀ i : Fin d, MemLp (W1p.value (v i : W1p volume Ω 2) : EuclideanSpace ℝ (Fin d) → ℝ) p
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
     MemLp (velocityValFun v) p (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-  lt_of_le_of_lt (eLpNorm_velocityValFun_le_sum hp v)
-    (ENNReal.sum_lt_top.mpr fun i _ ↦ (hv i).eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 <|
+    lt_of_le_of_lt (eLpNorm_velocityValFun_le_sum hp v)
+      (ENNReal.sum_lt_top.mpr fun i _ ↦ (hv i).eLpNorm_lt_top)
 
 theorem memLp_two_velocityValFun (v : SobolevH10Vec Ω) :
     MemLp (velocityValFun v) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=

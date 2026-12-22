@@ -26,6 +26,11 @@ partial-sum representation, and proves symmetric Dini convergence and jump-midpo
   folding, and symmetric Fourier partial-sum bridge.
 - `tendsto_abateWhittPartialSum_of_dini`, `tendsto_abateWhittPartialSum_midpoint`,
   `abateWhittDisc_eq_midpoint_of_summable`: symmetric Dini convergence and jump-midpoint limits.
+
+## References
+
+* Mark Fackrell, Hritika Gupta, Peter G. Taylor, *Performance Evaluation of Small Call Centres
+  in a Transient Regime*, arXiv:2403.16399 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

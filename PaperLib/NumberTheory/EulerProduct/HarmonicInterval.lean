@@ -100,7 +100,7 @@ theorem sum_Icc_one_div_le_prod_prime_one_sub_inv (N : ℕ) :
     rw [Nat.mem_factoredNumbers_iff_forall_le]
     exact ⟨by omega, fun p hpn hp _ ↦ mem_Icc.mpr ⟨hp.one_le, hpn.trans hnN⟩⟩
   let s_sub : Finset (Nat.factoredNumbers (Icc 1 N)) :=
-    (Icc 1 N).attach.map ⟨fun x ↦ ⟨x.1, h_mem x.1 x.2⟩, fun a b h ↦ by
+    (Icc 1 N).attach.map ⟨fun x ↦ ⟨x.val, h_mem x.val x.property⟩, fun a b h ↦ by
       ext; exact Subtype.mk.inj h⟩
   have hle := h_ep.1.of_norm.sum_le_tsum s_sub
     fun m _ ↦ div_nonneg zero_le_one (Nat.cast_nonneg (m : ℕ))
@@ -138,7 +138,7 @@ private lemma log_add_two_le_sum_Icc_one_div {N : ℕ} (hN : 3 ≤ N) :
     rw [h3, h32, ← Real.exp_le_exp, Real.exp_log (by norm_num)]
     have hpow : (5 : ℝ) ^ (6 : ℕ) ≤ (Real.exp (11 / 6)) ^ (6 : ℕ) := by
       have h6 : (6 : ℕ) * (11 / 6 : ℝ) = (11 : ℕ) * (1 : ℝ) := by norm_num
-      rw [← Real.exp_nat_mul, h6, Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul, h6, Real.exp_natCast_mul]
       have h27 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       calc (5 : ℝ) ^ (6 : ℕ) ≤ (27 / 10 : ℝ) ^ (11 : ℕ) := by norm_num
         _ ≤ (Real.exp 1) ^ (11 : ℕ) := pow_le_pow_left₀ (by norm_num) h27 11
@@ -202,7 +202,7 @@ theorem log_add_one_le_prod_floor_prime_one_sub_inv {x : ℝ} (hx : 2 ≤ x) :
     have hval : (1 - 1 / ((2 : ℕ) : ℝ))⁻¹ = 2 := by norm_num
     rw [hval, ← Real.exp_le_exp, Real.exp_log (by linarith)]
     have h2 : (2 : ℝ) = (2 : ℕ) * 1 := by norm_num
-    rw [h2, Real.exp_nat_mul]
+    rw [h2, Real.exp_natCast_mul]
     have he : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9.trans_le' (by norm_num)
     nlinarith
   · have hlog : Real.log (x + 1) ≤ Real.log ((⌊x⌋₊ : ℝ) + 2) :=

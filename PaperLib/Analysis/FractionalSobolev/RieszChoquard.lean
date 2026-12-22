@@ -4,7 +4,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -957,6 +959,7 @@ theorem memLp_primitiveFromZero_comp {f : ℝ → ℝ} (hf : Continuous f)
     (huA : MemLp u (ENNReal.ofReal (r.toReal * a)) μ)
     (huB : MemLp u (ENNReal.ofReal (r.toReal * b)) μ) :
     MemLp (fun x ↦ primitiveFromZero f (u x)) r μ := by
+  refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hr1).ne').mpr ?_
   refine (eLpNorm_primitiveFromZero_comp_le hf hr1 hr_top hC ha hb hbound
     huA.aestronglyMeasurable).trans_lt ?_
   refine ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.add_lt_top.mpr ⟨?_, ?_⟩)
@@ -1023,6 +1026,7 @@ theorem memLp_mul_comp {f : ℝ → ℝ} (hf : Continuous f)
     (hvA : MemLp v (ENNReal.ofReal (r.toReal * a)) μ)
     (hvB : MemLp v (ENNReal.ofReal (r.toReal * b)) μ) :
     MemLp (fun x ↦ f (u x) * v x) r μ := by
+  refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hr1).ne').mpr ?_
   refine (eLpNorm_mul_comp_le hf hr1 hr_top hC ha hb hbound
     huA.aestronglyMeasurable hvA.aestronglyMeasurable).trans_lt ?_
   refine ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.add_lt_top.mpr ⟨?_, ?_⟩)

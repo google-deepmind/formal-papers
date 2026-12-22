@@ -65,6 +65,11 @@ smooth compactly supported exterior sources in a nonempty open set `W ⊆ (closu
   `PaperLib.FractionalSobolev.not_dense_schrodingerRungeSet_empty`:
   `L²(Ω)` restriction map, Runge subspace and set, density theorem, active `[Nontrivial E]`
   ball-pair witness, and empty-exterior sharpness counterexample.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,12 +354,12 @@ theorem isCoercive_zeroTraceForm_schrodingerFormCLM [Nontrivial E] {s : ℝ}
         (exteriorTraceCLM E s Ω)) := by
   obtain ⟨C, hC_pos, hC⟩ := exists_norm_sq_le_fracSeminormSq_on_tildeSubmodule hs₀ hs₁ hΩ
   refine ⟨C⁻¹, inv_pos.mpr hC_pos, fun u₀ ↦ ?_⟩
-  have hu₀_mem : u₀.1 ∈ tildeSubmodule E s Ω :=
-    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) u₀.1).mp u₀.2
-  have hP := hC u₀.1 hu₀_mem
-  have hlo := fracSeminormSq_le_schrodingerForm_self Ω hq_nn u₀.1
+  have hu₀_mem : u₀.val ∈ tildeSubmodule E s Ω :=
+    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) u₀.val).mp u₀.property
+  have hP := hC u₀.val hu₀_mem
+  have hlo := fracSeminormSq_le_schrodingerForm_self Ω hq_nn u₀.val
   rw [ContinuousLinearMap.zeroTraceForm_apply, schrodingerFormCLM_apply,
-    show ‖u₀‖ = ‖u₀.1‖ from rfl, mul_assoc, ← sq]
+    show ‖u₀‖ = ‖u₀.val‖ from rfl, mul_assoc, ← sq]
   exact (inv_mul_le_iff₀ hC_pos).mpr (hP.trans (mul_le_mul_of_nonneg_left hlo hC_pos.le))
 
 end SchrodingerForm
@@ -662,10 +667,10 @@ private def dualPairingFunctional (s : ℝ) (Ω : Set E) (F : Lp ℝ 2 (volume.r
 
 private theorem dualPairingFunctional_apply {s : ℝ} {Ω : Set E}
     (F : Lp ℝ 2 (volume.restrict Ω)) (w : (exteriorTraceCLM E s Ω).ker) :
-    dualPairingFunctional s Ω F w = ∫ x in Ω, F x * w.1.toLp x := by
+    dualPairingFunctional s Ω F w = ∫ x in Ω, F x * w.val.toLp x := by
   simp only [dualPairingFunctional, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
     toLpCLM_apply, Submodule.coe_subtypeL, Submodule.coe_subtype]
-  exact inner_restrictToDomainLp_eq F w.1.toLp
+  exact inner_restrictToDomainLp_eq F w.val.toLp
 
 private theorem locallyIntegrableOn_of_lp_restrict {Ω : Set E} (hΩ_open : IsOpen Ω)
     (F : Lp ℝ 2 (volume.restrict Ω)) :
@@ -698,21 +703,21 @@ theorem dense_schrodingerRungeSet [Nontrivial E] {s : ℝ}
   have hcoer := isCoercive_zeroTraceForm_schrodingerFormCLM hs₀ hs₁ hΩ hq hq_nn
   let ℓ : (exteriorTraceCLM E s Ω).ker →L[ℝ] ℝ := dualPairingFunctional s Ω F
   let Φ₀ : (exteriorTraceCLM E s Ω).ker := hcoer.solutionOfFunctional ℓ
-  have hΦ_tilde : Φ₀.1 ∈ tildeSubmodule E s Ω :=
-    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) Φ₀.1).mp Φ₀.2
+  have hΦ_tilde : Φ₀.val ∈ tildeSubmodule E s Ω :=
+    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) Φ₀.val).mp Φ₀.property
   have hΦ_eq : ∀ w : RealFracSobolev E s, w ∈ tildeSubmodule E s Ω →
-      schrodingerForm s Ω q Φ₀.1 w = ∫ x in Ω, F x * w.toLp x := fun w hw ↦ by
+      schrodingerForm s Ω q Φ₀.val w = ∫ x in Ω, F x * w.toLp x := fun w hw ↦ by
     have hw_ker : w ∈ (exteriorTraceCLM E s Ω).ker := by rwa [ker_exteriorTraceCLM]
     have h1 := hcoer.apply_solutionOfFunctional_eq ℓ ⟨w, hw_ker⟩
     rw [ContinuousLinearMap.zeroTraceForm_apply, schrodingerFormCLM_apply,
       dualPairingFunctional_apply] at h1
     exact h1
-  have hΦ_W : ∀ᵐ x ∂volume, x ∈ W → Φ₀.1.toLp x = 0 := by
+  have hΦ_W : ∀ᵐ x ∂volume, x ∈ W → Φ₀.val.toLp x = 0 := by
     have hzero_out := mem_zeroOutsideSubmodule_iff.mp
       (tildeSubmodule_le_zeroOutsideSubmodule s Ω hΦ_tilde)
     exact hzero_out.mono fun x hx hxW ↦ hx (Set.disjoint_right.mp hΩW_disj hxW)
   have hΦ_ucp : ∀ (ψ : E → ℝ) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ),
-      tsupport ψ ⊆ W → Φ₀.1.fracDirichletForm (ofCompactSupport hψ hψc) = 0 := by
+      tsupport ψ ⊆ W → Φ₀.val.fracDirichletForm (ofCompactSupport hψ hψc) = 0 := by
     intro ψ hψ hψc hsupp
     let ψS : RealFracSobolev E s := ofCompactSupport hψ hψc
     let vψ : RealFracSobolev E s := schrodingerSol hs₀ hs₁ hΩ hq hq_nn ψS
@@ -729,7 +734,7 @@ theorem dense_schrodingerRungeSet [Nontrivial E] {s : ℝ}
       rwa [real_inner_comm, inner_restrictToDomainLp_eq] at horth
     have hFψ_zero : ∫ x in Ω, F x * ψS.toLp x = 0 :=
       integral_eq_zero_of_ae (hψS_Ω.mono fun x hx ↦ by simp only [Pi.zero_apply, hx, mul_zero])
-    have hqΦψ_zero : ∫ x in Ω, q x * Φ₀.1.toLp x * ψS.toLp x = 0 :=
+    have hqΦψ_zero : ∫ x in Ω, q x * Φ₀.val.toLp x * ψS.toLp x = 0 :=
       integral_eq_zero_of_ae (hψS_Ω.mono fun x hx ↦ by simp only [Pi.zero_apply, hx, mul_zero])
     have hsub_tilde : vψ - ψS ∈ tildeSubmodule E s Ω :=
       schrodingerSol_sub_mem_tildeSubmodule hs₀ hs₁ hΩ hq hq_nn ψS
@@ -744,18 +749,18 @@ theorem dense_schrodingerRungeSet [Nontrivial E] {s : ℝ}
         change F x * (vψ - ψS).toLp x = F x * vψ.toLp x - F x * ψS.toLp x
         rw [toLp_sub, hx, Pi.sub_apply, mul_sub]
       rw [hcongr, hFv_zero, hFψ_zero, sub_zero]
-    have hBvΦ : schrodingerForm s Ω q Φ₀.1 vψ = 0 := by
+    have hBvΦ : schrodingerForm s Ω q Φ₀.val vψ = 0 := by
       rw [schrodingerForm_symm]
       exact schrodingerForm_schrodingerSol_eq_zero hs₀ hs₁ hΩ hq hq_nn ψS hΦ_tilde
-    have hB_sub : schrodingerForm s Ω q Φ₀.1 (vψ - ψS) =
-        -schrodingerForm s Ω q Φ₀.1 ψS := by
+    have hB_sub : schrodingerForm s Ω q Φ₀.val (vψ - ψS) =
+        -schrodingerForm s Ω q Φ₀.val ψS := by
       have hexp : vψ - ψS = vψ + (-1 : ℝ) • ψS := by rw [neg_one_smul, sub_eq_add_neg]
       rw [hexp, schrodingerForm_add_right Ω hq, schrodingerForm_smul_right, hBvΦ]
       ring
-    have hBψ : schrodingerForm s Ω q Φ₀.1 ψS = Φ₀.1.fracDirichletForm ψS := by
+    have hBψ : schrodingerForm s Ω q Φ₀.val ψS = Φ₀.val.fracDirichletForm ψS := by
       rw [schrodingerForm_def, hqΦψ_zero, add_zero]
     linarith [hdual, hF_sub, hB_sub, hBψ]
-  have hΦ_zero : Φ₀.1 = 0 := eq_zero_of_ucp hs₀ hs₁ hW_open hW_ne hΦ_W hΦ_ucp
+  have hΦ_zero : Φ₀.val = 0 := eq_zero_of_ucp hs₀ hs₁ hW_open hW_ne hΦ_W hΦ_ucp
   have hF_test : ∀ (χ : E → ℝ), ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
       tsupport χ ⊆ Ω → ∫ x : E, χ x • F x = 0 := by
     intro χ hχ hχc hsupp

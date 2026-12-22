@@ -39,6 +39,8 @@ of indecomposable involutive solutions of prime cardinality.
   Yang–Baxter equation*, J. Algebra Appl. 18 (2019), 1950174.
 - F. Cedó, J. Okniński, *Constructing finite simple solutions of the Yang–Baxter equation*, Adv.
   Math. 391 (2021), 107968.
+* Marco Castelli, *A characterization of finite simple set-theoretic solutions of the
+  Yang-Baxter equation*, arXiv:2203.16693 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,12 +86,12 @@ private lemma isCongruence_permOrbitSetoid (X : Type*) [CycleSet X] :
   refine ⟨fun x y x' y' _ ⟨g, hg⟩ ↦ ?_, fun x y x' y' _ ⟨g, hg⟩ ↦ ?_⟩
   · change ∃ h : permGroup X, h • (sigma y y') = sigma x x'
     refine ⟨⟨sigma x, sigma_mem_permGroup x⟩ * g * ⟨sigma y, sigma_mem_permGroup y⟩⁻¹, ?_⟩
-    change sigma x (g.1 ((sigma y).symm (sigma y y'))) = sigma x x'
+    change sigma x (g.val ((sigma y).symm (sigma y y'))) = sigma x x'
     rw [Equiv.symm_apply_apply]
     exact congrArg (sigma x) hg
   · change ∃ h : permGroup X, h • ((sigma y).symm y') = (sigma x).symm x'
     refine ⟨⟨sigma x, sigma_mem_permGroup x⟩⁻¹ * g * ⟨sigma y, sigma_mem_permGroup y⟩, ?_⟩
-    change (sigma x).symm (g.1 (sigma y ((sigma y).symm y'))) = (sigma x).symm x'
+    change (sigma x).symm (g.val (sigma y ((sigma y).symm y'))) = (sigma x).symm x'
     rw [Equiv.apply_symm_apply]
     exact congrArg (sigma x).symm hg
 
@@ -278,8 +280,8 @@ theorem IsSimple.isIrretractable_of_not_prime {X : Type*} [CycleSet X] [Finite X
         ext y
         simp only [Set.mem_univ, iff_true, MulAction.mem_orbit_iff]
         rcases htrans.exists_smul_eq x₀ y with ⟨g, hg⟩
-        have hg' : g.1 ∈ Subgroup.zpowers τ := hgen ▸ g.2
-        exact ⟨⟨g.1, hg'⟩, hg⟩
+        have hg' : g.val ∈ Subgroup.zpowers τ := hgen ▸ g.property
+        exact ⟨⟨g.val, hg'⟩, hg⟩
       have hcard_orb : Nat.card (MulAction.orbit (Subgroup.zpowers τ) x₀) = Nat.card X := by
         rw [horb]
         exact Nat.card_congr (Equiv.Set.univ X)
@@ -290,10 +292,10 @@ theorem IsSimple.isIrretractable_of_not_prime {X : Type*} [CycleSet X] [Finite X
         apply Subtype.ext
         ext y
         rcases htrans.exists_smul_eq x₀ y with ⟨h, rfl⟩
-        have hh : h.1 ∈ Subgroup.zpowers τ := hgen ▸ h.2
+        have hh : h.val ∈ Subgroup.zpowers τ := hgen ▸ h.property
         rcases Subgroup.mem_zpowers_iff.mp hg with ⟨k, hk⟩
         rcases Subgroup.mem_zpowers_iff.mp hh with ⟨m, hm⟩
-        change g (h.1 x₀) = h.1 x₀
+        change g (h.val x₀) = h.val x₀
         rw [← hk, ← hm]
         have hcomm : (τ ^ k) * (τ ^ m) = (τ ^ m) * (τ ^ k) := by
           rw [← zpow_add, ← zpow_add, add_comm]
@@ -510,7 +512,7 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
     rw [h1, add_zsmul, mul_zsmul, mul_zsmul, hap, ham, smul_zero, smul_zero, add_zero]
   have hequiv_prod : B ≃ Bp × Bm :=
     { toFun := fun a ↦ (⟨(v * (m : ℤ)) • a, (hdecomp a).1⟩, ⟨(u * (p : ℤ)) • a, (hdecomp a).2.1⟩)
-      invFun := fun q ↦ q.1.1 + q.2.1
+      invFun := fun q ↦ q.1.val + q.2.val
       left_inv := fun a ↦ (hdecomp a).2.2
       right_inv := fun ⟨⟨a₁, ha₁⟩, ⟨a₂, ha₂⟩⟩ ↦ by
         apply Prod.ext <;> apply Subtype.ext
@@ -640,23 +642,26 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
         simpa using Finset.ext_iff.mp hfin z
     let θ : Bp →* Multiplicative (AddAut BpAdd) :=
       { toFun := fun a ↦ Multiplicative.ofAdd
-          { toFun := fun w ↦ ⟨LeftBrace.lambda a.1 w.1, LeftBrace.IsLeftIdeal.lambda_mem a.1 w.2⟩
+          { toFun := fun w ↦
+              ⟨LeftBrace.lambda a.val w.val, LeftBrace.IsLeftIdeal.lambda_mem a.val w.property⟩
             invFun := fun w ↦
-              ⟨LeftBrace.lambda a.1⁻¹ w.1, LeftBrace.IsLeftIdeal.lambda_mem a.1⁻¹ w.2⟩
-            left_inv := fun w ↦ Subtype.ext (LeftBrace.lambda_inv_self_apply a.1 w.1)
-            right_inv := fun w ↦ Subtype.ext (LeftBrace.apply_lambda_inv_self a.1 w.1)
-            map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add (LeftBrace.lambda a.1).toAdd w₁.1 w₂.1) }
+              ⟨LeftBrace.lambda a.val⁻¹ w.val,
+                LeftBrace.IsLeftIdeal.lambda_mem a.val⁻¹ w.property⟩
+            left_inv := fun w ↦ Subtype.ext (LeftBrace.lambda_inv_self_apply a.val w.val)
+            right_inv := fun w ↦ Subtype.ext (LeftBrace.apply_lambda_inv_self a.val w.val)
+            map_add' := fun w₁ w₂ ↦
+              Subtype.ext (map_add (LeftBrace.lambda a.val).toAdd w₁.val w₂.val) }
         map_one' := by
           apply Multiplicative.toAdd.injective
           ext w : 1
-          exact Subtype.ext (LeftBrace.lambda_one_apply w.1)
+          exact Subtype.ext (LeftBrace.lambda_one_apply w.val)
         map_mul' := fun a b ↦ by
           apply Multiplicative.toAdd.injective
           ext w : 1
-          exact Subtype.ext (LeftBrace.lambda_mul_apply a.1 b.1 w.1) }
-    have hθ_inj : Function.Injective (fun φ : θ.range ↦ (φ.1.toAdd w₀ : BpAdd)) := by
+          exact Subtype.ext (LeftBrace.lambda_mul_apply a.val b.val w.val) }
+    have hθ_inj : Function.Injective (fun φ : θ.range ↦ (φ.val.toAdd w₀ : BpAdd)) := by
       intro φ₁ φ₂ hφ
-      have hφ' : φ₁.1.toAdd w₀ = φ₂.1.toAdd w₀ := hφ
+      have hφ' : φ₁.val.toAdd w₀ = φ₂.val.toAdd w₀ := hφ
       apply Subtype.ext
       apply Multiplicative.toAdd.injective
       ext z : 1
@@ -667,9 +672,9 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       let : Fintype BpAdd := Fintype.ofFinite BpAdd
       let : Fintype θ.range := Fintype.ofFinite θ.range
       classical
-      have hne0 : ∀ φ : θ.range, φ.1.toAdd w₀ ≠ 0 := fun φ h0 ↦
-        hw₀ (φ.1.toAdd.injective (h0.trans (map_zero φ.1.toAdd).symm))
-      let eval : θ.range → {z : BpAdd // z ≠ 0} := fun φ ↦ ⟨φ.1.toAdd w₀, hne0 φ⟩
+      have hne0 : ∀ φ : θ.range, φ.val.toAdd w₀ ≠ 0 := fun φ h0 ↦
+        hw₀ (φ.val.toAdd.injective (h0.trans (map_zero φ.val.toAdd).symm))
+      let eval : θ.range → {z : BpAdd // z ≠ 0} := fun φ ↦ ⟨φ.val.toAdd w₀, hne0 φ⟩
       have heval_inj : Function.Injective eval := fun φ₁ φ₂ h ↦ hθ_inj (congrArg Subtype.val h)
       have hle : Fintype.card θ.range ≤ Fintype.card {z : BpAdd // z ≠ 0} :=
         Fintype.card_le_of_injective eval heval_inj
@@ -696,7 +701,7 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
     intro a ha w hw
     have hθa : (⟨θ ⟨a, ha⟩, ⟨⟨a, ha⟩, rfl⟩⟩ : θ.range) = ⟨1, θ.range.one_mem⟩ :=
       Subsingleton.elim _ _
-    have h1 := congrArg (fun φ : θ.range ↦ (φ.1.toAdd ⟨w, hw⟩).1) hθa
+    have h1 := congrArg (fun φ : θ.range ↦ (φ.val.toAdd ⟨w, hw⟩).val) hθa
     exact h1
   -- Step 4: `Bp` acts transitively on `XB` via `lambda`
   have hXB_cb : LeftBrace.IsCycleBase XB := (LeftBrace.isTransitiveCycleBase_iff.mp hXB).1
@@ -712,7 +717,7 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       intro hmem
       rw [hsoc, Subgroup.mem_bot] at hmem
       exact ha₀_ne (Subtype.ext hmem)
-    have hex_move : ∃ x₀ : XB, LeftBrace.lambda a₀ x₀.1 ≠ x₀.1 := by
+    have hex_move : ∃ x₀ : XB, LeftBrace.lambda a₀ x₀.val ≠ x₀.val := by
       by_contra hall
       push Not at hall
       apply ha₀_not_soc
@@ -726,13 +731,13 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       · intro c _ ihc; rw [map_neg, ihc]
     rcases hex_move with ⟨x₀, hx₀_move⟩
     let : MulAction Bp XB :=
-      { smul := fun g x ↦ LeftBrace.lambdaRestrictPerm XB g.1 x
+      { smul := fun g x ↦ LeftBrace.lambdaRestrictPerm XB g.val x
         one_smul := fun x ↦ Subtype.ext (by
-          change (LeftBrace.lambdaRestrictPerm XB (1 : B) x).1 = x.1
+          change (LeftBrace.lambdaRestrictPerm XB (1 : B) x).val = x.val
           rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambda_one_apply])
         mul_smul := fun g h x ↦ Subtype.ext (by
-          change (LeftBrace.lambdaRestrictPerm XB (g.1 * h.1) x).1 =
-            (LeftBrace.lambdaRestrictPerm XB g.1 (LeftBrace.lambdaRestrictPerm XB h.1 x)).1
+          change (LeftBrace.lambdaRestrictPerm XB (g.val * h.val) x).val =
+            (LeftBrace.lambdaRestrictPerm XB g.val (LeftBrace.lambdaRestrictPerm XB h.val x)).val
           rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
             LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambda_mul_apply]) }
     have horb_dvd : Nat.card (MulAction.orbit Bp x₀) ∣ p := by
@@ -744,8 +749,8 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       refine ⟨⟨x₀, MulAction.mem_orbit_self x₀⟩,
         ⟨(⟨a₀, ha₀⟩ : Bp) • x₀, MulAction.mem_orbit x₀ (⟨a₀, ha₀⟩ : Bp)⟩, ?_⟩
       intro heq
-      have hval := congrArg (fun z : MulAction.orbit Bp x₀ ↦ z.1.1) heq
-      change x₀.1 = (LeftBrace.lambdaRestrictPerm XB a₀ x₀).1 at hval
+      have hval := congrArg (fun z : MulAction.orbit Bp x₀ ↦ z.val.val) heq
+      change x₀.val = (LeftBrace.lambdaRestrictPerm XB a₀ x₀).val at hval
       rw [LeftBrace.lambdaRestrictPerm_apply] at hval
       exact hx₀_move hval.symm
     have horb_eq_p : Nat.card (MulAction.orbit Bp x₀) = p := by
@@ -768,11 +773,11 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
     have hmem_y : (⟨y, hy⟩ : XB) ∈ MulAction.orbit Bp x₀ := by rw [horb_univ]; exact True.intro
     rcases MulAction.mem_orbit_iff.mp hmem_x with ⟨g₁, hg₁⟩
     rcases MulAction.mem_orbit_iff.mp hmem_y with ⟨g₂, hg₂⟩
-    refine ⟨g₂.1 * g₁.1⁻¹, Bp.mul_mem g₂.2 (Bp.inv_mem g₁.2), ?_⟩
+    refine ⟨g₂.val * g₁.val⁻¹, Bp.mul_mem g₂.property (Bp.inv_mem g₁.property), ?_⟩
     have hstep := congrArg Subtype.val
       (show (g₂ * g₁⁻¹) • (⟨x, hx⟩ : XB) = ⟨y, hy⟩ by
         rw [mul_smul, ← hg₁, inv_smul_smul, hg₂])
-    change (LeftBrace.lambdaRestrictPerm XB (g₂.1 * g₁.1⁻¹) ⟨x, hx⟩).1 = y at hstep
+    change (LeftBrace.lambdaRestrictPerm XB (g₂.val * g₁.val⁻¹) ⟨x, hx⟩).val = y at hstep
     rwa [LeftBrace.lambdaRestrictPerm_apply] at hstep
   -- Step 5: `lambda b w = w` for all `b : B` and `w ∈ Bp`
   rcases hXB_ne with ⟨x₀, hx₀⟩
@@ -827,7 +832,7 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
         have heq : (⟨⟨x₀p, hx₀p_mem⟩, AddSubgroup.mem_zmultiples _⟩ :
               AddSubgroup.zmultiples (⟨x₀p, hx₀p_mem⟩ : BpAdd)) =
             ⟨0, (AddSubgroup.zmultiples _).zero_mem⟩ := Subsingleton.elim _ _
-        exact hx₀p_ne (congrArg (fun z ↦ z.1.1) heq)
+        exact hx₀p_ne (congrArg (fun z ↦ z.val.val) heq)
       · have : Fintype BpAdd := Fintype.ofFinite BpAdd
         have : Fintype (AddSubgroup.zmultiples (⟨x₀p, hx₀p_mem⟩ : BpAdd)) := Fintype.ofFinite _
         have hce : Fintype.card (AddSubgroup.zmultiples (⟨x₀p, hx₀p_mem⟩ : BpAdd)) =
@@ -878,13 +883,14 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
     constructor
     · rintro ⟨z, hz, hzx⟩
       let : MulAction Bm XB :=
-        { smul := fun g w ↦ LeftBrace.lambdaRestrictPerm XB g.1 w
+        { smul := fun g w ↦ LeftBrace.lambdaRestrictPerm XB g.val w
           one_smul := fun w ↦ Subtype.ext (by
-            change (LeftBrace.lambdaRestrictPerm XB (1 : B) w).1 = w.1
+            change (LeftBrace.lambdaRestrictPerm XB (1 : B) w).val = w.val
             rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambda_one_apply])
           mul_smul := fun g h w ↦ Subtype.ext (by
-            change (LeftBrace.lambdaRestrictPerm XB (g.1 * h.1) w).1 =
-              (LeftBrace.lambdaRestrictPerm XB g.1 (LeftBrace.lambdaRestrictPerm XB h.1 w)).1
+            change (LeftBrace.lambdaRestrictPerm XB (g.val * h.val) w).val =
+              (LeftBrace.lambdaRestrictPerm XB g.val
+                (LeftBrace.lambdaRestrictPerm XB h.val w)).val
             rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
               LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambda_mul_apply]) }
       -- All `Bm`-orbits on `XB` have equal cardinality because `B` acts transitively on `XB`
@@ -892,47 +898,47 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       have horb_eq : ∀ w : XB,
           Nat.card (MulAction.orbit Bm w) = Nat.card (MulAction.orbit Bm x) := by
         intro w
-        rcases hXB_tr x.1 x.2 w.1 w.2 with ⟨b, hbx⟩
+        rcases hXB_tr x.val x.property w.val w.property with ⟨b, hbx⟩
         let eOrb : MulAction.orbit Bm x ≃ MulAction.orbit Bm w :=
-          { toFun := fun q ↦ ⟨LeftBrace.lambdaRestrictPerm XB b q.1, by
-              rcases MulAction.mem_orbit_iff.mp q.2 with ⟨⟨g, hg⟩, hgx⟩
+          { toFun := fun q ↦ ⟨LeftBrace.lambdaRestrictPerm XB b q.val, by
+              rcases MulAction.mem_orbit_iff.mp q.property with ⟨⟨g, hg⟩, hgx⟩
               refine MulAction.mem_orbit_iff.mpr
                 ⟨⟨b * g * b⁻¹, hBm_normal.conj_mem g hg b⟩, ?_⟩
               apply Subtype.ext
-              have hgx' : LeftBrace.lambda g x.1 = q.1.1 := by
+              have hgx' : LeftBrace.lambda g x.val = q.val.val := by
                 have h1 := congrArg Subtype.val hgx
-                change (LeftBrace.lambdaRestrictPerm XB g x).1 = q.1.1 at h1
+                change (LeftBrace.lambdaRestrictPerm XB g x).val = q.val.val at h1
                 rwa [LeftBrace.lambdaRestrictPerm_apply] at h1
-              change (LeftBrace.lambdaRestrictPerm XB (b * g * b⁻¹) w).1 =
-                (LeftBrace.lambdaRestrictPerm XB b q.1).1
+              change (LeftBrace.lambdaRestrictPerm XB (b * g * b⁻¹) w).val =
+                (LeftBrace.lambdaRestrictPerm XB b q.val).val
               rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
                 ← hbx, LeftBrace.lambda_mul_apply, LeftBrace.lambda_mul_apply,
                 LeftBrace.lambda_inv_self_apply]
               exact congrArg (LeftBrace.lambda b) hgx'⟩
-            invFun := fun q ↦ ⟨LeftBrace.lambdaRestrictPerm XB b⁻¹ q.1, by
-              rcases MulAction.mem_orbit_iff.mp q.2 with ⟨⟨g, hg⟩, hgw⟩
+            invFun := fun q ↦ ⟨LeftBrace.lambdaRestrictPerm XB b⁻¹ q.val, by
+              rcases MulAction.mem_orbit_iff.mp q.property with ⟨⟨g, hg⟩, hgw⟩
               have hconj : b⁻¹ * g * b ∈ Bm := by
                 have h1 := hBm_normal.conj_mem g hg b⁻¹
                 simpa [inv_inv] using h1
               refine MulAction.mem_orbit_iff.mpr ⟨⟨b⁻¹ * g * b, hconj⟩, ?_⟩
               apply Subtype.ext
-              have hgw' : LeftBrace.lambda g w.1 = q.1.1 := by
+              have hgw' : LeftBrace.lambda g w.val = q.val.val := by
                 have h1 := congrArg Subtype.val hgw
-                change (LeftBrace.lambdaRestrictPerm XB g w).1 = q.1.1 at h1
+                change (LeftBrace.lambdaRestrictPerm XB g w).val = q.val.val at h1
                 rwa [LeftBrace.lambdaRestrictPerm_apply] at h1
-              change (LeftBrace.lambdaRestrictPerm XB (b⁻¹ * g * b) x).1 =
-                (LeftBrace.lambdaRestrictPerm XB b⁻¹ q.1).1
+              change (LeftBrace.lambdaRestrictPerm XB (b⁻¹ * g * b) x).val =
+                (LeftBrace.lambdaRestrictPerm XB b⁻¹ q.val).val
               rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
                 LeftBrace.lambda_mul_apply, LeftBrace.lambda_mul_apply, hbx]
               exact congrArg (LeftBrace.lambda b⁻¹) hgw'⟩
             left_inv := fun q ↦ Subtype.ext (Subtype.ext (by
               change (LeftBrace.lambdaRestrictPerm XB b⁻¹
-                (LeftBrace.lambdaRestrictPerm XB b q.1)).1 = q.1.1
+                (LeftBrace.lambdaRestrictPerm XB b q.val)).val = q.val.val
               rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
                 LeftBrace.lambda_inv_self_apply]))
             right_inv := fun q ↦ Subtype.ext (Subtype.ext (by
               change (LeftBrace.lambdaRestrictPerm XB b
-                (LeftBrace.lambdaRestrictPerm XB b⁻¹ q.1)).1 = q.1.1
+                (LeftBrace.lambdaRestrictPerm XB b⁻¹ q.val)).val = q.val.val
               rw [LeftBrace.lambdaRestrictPerm_apply, LeftBrace.lambdaRestrictPerm_apply,
                 LeftBrace.apply_lambda_inv_self])) }
         exact (Nat.card_congr eOrb).symm
@@ -956,19 +962,19 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
                 rcases (LeftBrace.idealOrbitSetoid_rel Bm XB u w).mp (Quotient.exact hu) with
                   ⟨g, hg, hgu⟩
                 refine MulAction.mem_orbit_iff.mpr ⟨⟨g⁻¹, Bm.inv_mem hg⟩, Subtype.ext ?_⟩
-                change (LeftBrace.lambdaRestrictPerm XB g⁻¹ w).1 = u.1
+                change (LeftBrace.lambdaRestrictPerm XB g⁻¹ w).val = u.val
                 rw [LeftBrace.lambdaRestrictPerm_apply, ← hgu]
-                exact LeftBrace.lambda_inv_self_apply g u.1⟩
+                exact LeftBrace.lambda_inv_self_apply g u.val⟩
               invFun := fun ⟨u, hu⟩ ↦ ⟨u, by
                 rcases MulAction.mem_orbit_iff.mp hu with ⟨⟨g, hg⟩, hgw⟩
                 refine Quotient.sound ((LeftBrace.idealOrbitSetoid_rel Bm XB u w).mpr
                   ⟨g⁻¹, Bm.inv_mem hg, ?_⟩)
-                have h1 : LeftBrace.lambda g w.1 = u.1 := by
+                have h1 : LeftBrace.lambda g w.val = u.val := by
                   have h0 := congrArg Subtype.val hgw
-                  change (LeftBrace.lambdaRestrictPerm XB g w).1 = u.1 at h0
+                  change (LeftBrace.lambdaRestrictPerm XB g w).val = u.val at h0
                   rwa [LeftBrace.lambdaRestrictPerm_apply] at h0
                 rw [← h1]
-                exact LeftBrace.lambda_inv_self_apply g w.1⟩
+                exact LeftBrace.lambda_inv_self_apply g w.val⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
         simp only [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
@@ -983,13 +989,13 @@ theorem isRetractable_of_isIndecomposable_of_prime {X : Type*} [CycleSet X] [Fin
       have : Subsingleton (MulAction.orbit Bm x) := (Nat.card_eq_one_iff_unique.mp horb1).1
       have hy_mem : y ∈ MulAction.orbit Bm x :=
         MulAction.mem_orbit_iff.mpr ⟨⟨z, hz⟩, Subtype.ext (by
-          change (LeftBrace.lambdaRestrictPerm XB z x).1 = y.1
+          change (LeftBrace.lambdaRestrictPerm XB z x).val = y.val
           rw [LeftBrace.lambdaRestrictPerm_apply, hzx])⟩
       have heq : (⟨y, hy_mem⟩ : MulAction.orbit Bm x) = ⟨x, MulAction.mem_orbit_self x⟩ :=
         Subsingleton.elim _ _
       exact (congrArg Subtype.val heq).symm
     · rintro rfl
-      exact ⟨1, Bm.one_mem, LeftBrace.lambda_one_apply x.1⟩
+      exact ⟨1, Bm.one_mem, LeftBrace.lambda_one_apply x.val⟩
   -- Step 8: `Bm = ⊥` forces `B = Bp` and hence `B = socle B = ⊥`, contradiction!
   have hBm_bot : Bm = ⊥ := le_antisymm (hBm_le_soc.trans (le_of_eq hsoc)) bot_le
   have hB_le_Bp : ∀ b : B, b ∈ Bp := by
@@ -1118,8 +1124,8 @@ theorem nonempty_equiv_zmod_of_isIndecomposable_of_prime {X : Type*} [CycleSet X
       ext y
       simp only [Set.mem_univ, iff_true, MulAction.mem_orbit_iff]
       rcases htrans.exists_smul_eq x₀ y with ⟨g, hg⟩
-      have hg' : g.1 ∈ Subgroup.zpowers τ := by rw [← hgen]; exact g.2
-      exact ⟨⟨g.1, hg'⟩, hg⟩
+      have hg' : g.val ∈ Subgroup.zpowers τ := by rw [← hgen]; exact g.property
+      exact ⟨⟨g.val, hg'⟩, hg⟩
     have hstab : MulAction.stabilizer (Subgroup.zpowers τ) x₀ = ⊥ := by
       rw [eq_bot_iff]
       intro ⟨g, hg⟩ hgx
@@ -1128,9 +1134,9 @@ theorem nonempty_equiv_zmod_of_isIndecomposable_of_prime {X : Type*} [CycleSet X
       ext y
       rcases htrans.exists_smul_eq x₀ y with ⟨h, rfl⟩
       rcases Subgroup.mem_zpowers_iff.mp hg with ⟨k, hk⟩
-      have hh' : h.1 ∈ Subgroup.zpowers τ := by rw [← hgen]; exact h.2
+      have hh' : h.val ∈ Subgroup.zpowers τ := by rw [← hgen]; exact h.property
       rcases Subgroup.mem_zpowers_iff.mp hh' with ⟨m, hm⟩
-      change g (h.1 x₀) = h.1 x₀
+      change g (h.val x₀) = h.val x₀
       rw [← hk, ← hm]
       have hcomm : (τ ^ k) * (τ ^ m) = (τ ^ m) * (τ ^ k) := by
         rw [← zpow_add, ← zpow_add, add_comm]
@@ -1149,13 +1155,13 @@ theorem nonempty_equiv_zmod_of_isIndecomposable_of_prime {X : Type*} [CycleSet X
   have hφ_surj : Function.Surjective φ := by
     intro y
     rcases htrans.exists_smul_eq x₀ y with ⟨g, rfl⟩
-    have hg' : g.1 ∈ Subgroup.zpowers τ := by rw [← hgen]; exact g.2
+    have hg' : g.val ∈ Subgroup.zpowers τ := by rw [← hgen]; exact g.property
     rcases Subgroup.mem_zpowers_iff.mp hg' with ⟨k, hk⟩
     have hpow : (τ ^ k) = τ ^ ((k : ZMod p).val) := by
       rw [← zpow_natCast, zpow_eq_zpow_iff_modEq, hord]
       exact (ZMod.intCast_eq_intCast_iff _ _ _).mp (by simp)
     refine ⟨(k : ZMod p), ?_⟩
-    change (τ ^ (k : ZMod p).val) x₀ = g.1 x₀
+    change (τ ^ (k : ZMod p).val) x₀ = g.val x₀
     rw [← hpow, hk]
   have hφ_bij : Function.Bijective φ := by
     have : Fintype X := Fintype.ofFinite X

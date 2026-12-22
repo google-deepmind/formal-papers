@@ -42,6 +42,11 @@ $p$-planes `(ZMod p × ZMod p)`:
   `AddSubgroup.coveringNumber_zmod_prod_zmod`.
 - `IsAddPGroup.isCoverable_tfae`, `AddSubgroup.isCoverable_tfae_of_card_eq_prime_pow`,
   `AddSubgroup.coveringNumber_zmod_three_prod_zmod_three`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Rings as unions of proper ideals*, arXiv:2508.05455 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ theorem natCard_zmodPlaneLine (p : ℕ) [Fact p.Prime] (i : Fin (p + 1)) :
   by_cases hi : (i : ℕ) < p
   · let f : ZMod p ≃ (zmodPlaneLine p i) :=
       { toFun := fun x ↦ ⟨(x, ((i : ℕ) : ZMod p) * x), by simp [mem_zmodPlaneLine_iff, hi]⟩
-        invFun := fun v ↦ v.1.1
+        invFun := fun v ↦ v.val.1
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨x, y⟩, hv⟩ ↦ by
           have hy : y = ((i : ℕ) : ZMod p) * x := by
@@ -243,7 +248,7 @@ theorem natCard_zmodPlaneLine (p : ℕ) [Fact p.Prime] (i : Fin (p + 1)) :
     rw [Nat.card_congr f.symm, Nat.card_zmod]
   · let f : ZMod p ≃ (zmodPlaneLine p i) :=
       { toFun := fun y ↦ ⟨(0, y), by simp [mem_zmodPlaneLine_iff, hi]⟩
-        invFun := fun v ↦ v.1.2
+        invFun := fun v ↦ v.val.2
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨x, y⟩, hv⟩ ↦ by
           have hx : x = 0 := by simpa [mem_zmodPlaneLine_iff, hi] using hv

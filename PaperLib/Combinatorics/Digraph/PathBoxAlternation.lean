@@ -41,6 +41,11 @@ staircase cross products over any commutative ring `R`, under standard Lean axio
   `PathHomology.boxProdRegEval_crossProduct_of_ne`
 - `PathHomology.boxProdRegEval_mem_range_map_allowed`,
   `PathHomology.eq_sum_lift_crossProduct_boxProdRegEval`
+
+## References
+
+* Alexander Grigor'yan, Yong Lin, Shing-Tung Yau, *Torsion of digraphs and path complexes*,
+  arXiv:2012.07302 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,41 +60,41 @@ variable {X : Type u} {Y : Type v}
 private theorem regBoundary_apply_eq_sum {R V : Type*} [CommRing R] [DecidableEq V] {r : ℕ}
     (w : RegularPathSpace R V (r + 1)) (δ : RegularPath V r) :
     regularBoundary R V r w δ = ∑ γ ∈ w.support, w γ * ∑ m : Fin (r + 2),
-      if h : (γ.1.deleteAt m).IsRegular then
-        if (⟨γ.1.deleteAt m, h⟩ : RegularPath V r) = δ then (-1 : R) ^ (m : ℕ) else 0
+      if h : (γ.val.deleteAt m).IsRegular then
+        if (⟨γ.val.deleteAt m, h⟩ : RegularPath V r) = δ then (-1 : R) ^ (m : ℕ) else 0
       else 0 := by
   have hw : w = ∑ γ ∈ w.support, w γ • regBasisElem R γ := by
     conv_lhs => rw [← Finsupp.sum_single w, Finsupp.sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    ext β; simp only [Finsupp.smul_apply, regBasisElem_def, smul_eq_mul]
+    ext β; simp only [smul_apply, regBasisElem_def, smul_eq_mul]
     by_cases hαβ : α = β <;> simp [hαβ]
   conv_lhs => rw [hw]
   simp only [map_sum, map_smul, regularBoundary_regBasisElem, Finset.smul_sum]
-  rw [← Finsupp.applyAddHom_apply δ, map_sum]
+  rw [sum_apply]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
-  rw [Finsupp.applyAddHom_apply, ← Finsupp.applyAddHom_apply δ, map_sum, Finset.mul_sum]
+  rw [sum_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul]
+  rw [smul_apply, smul_eq_mul]
   split_ifs with hreg heq
-  · subst heq; simp [Finsupp.smul_apply, smul_eq_mul]
-  · rw [Finsupp.smul_apply, smul_eq_mul, regBasisElem_of_ne heq, mul_zero, mul_zero]
+  · subst heq; simp [smul_apply, smul_eq_mul]
+  · rw [smul_apply, smul_eq_mul, regBasisElem_of_ne heq, mul_zero, mul_zero]
   · simp
 
 private theorem leftCount_succ {p q : ℕ} (σ : StepShuffle p q) (k : Fin (p + q)) :
-    σ.leftCount k.succ = σ.leftCount k.castSucc + if k ∈ σ.1 then 1 else 0 := by
+    σ.leftCount k.succ = σ.leftCount k.castSucc + if k ∈ σ.val then 1 else 0 := by
   classical
   rw [StepShuffle.leftCount_def, StepShuffle.leftCount_def]
-  by_cases hk : k ∈ σ.1
-  · have heq : σ.1.filter (fun t : Fin (p + q) ↦ (t : ℕ) < k.1 + 1) =
-        insert k (σ.1.filter fun t : Fin (p + q) ↦ (t : ℕ) < k.1) := by
+  by_cases hk : k ∈ σ.val
+  · have heq : σ.val.filter (fun t : Fin (p + q) ↦ (t : ℕ) < k.val + 1) =
+        insert k (σ.val.filter fun t : Fin (p + q) ↦ (t : ℕ) < k.val) := by
       ext t; simp only [Finset.mem_filter, Finset.mem_insert]
       exact ⟨fun ⟨ht, h⟩ ↦ (Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h)).elim
         (fun hlt ↦ Or.inr ⟨ht, hlt⟩) fun h' ↦ Or.inl (Fin.ext h'),
         by rintro (rfl | ⟨ht, hlt⟩); exacts [⟨hk, Nat.lt_succ_self _⟩, ⟨ht, by omega⟩]⟩
     simp only [Fin.val_succ, Fin.val_castSucc, heq, hk, ↓reduceIte]
     exact Finset.card_insert_of_notMem (by simp)
-  · have heq : σ.1.filter (fun t : Fin (p + q) ↦ (t : ℕ) < k.1 + 1) =
-        σ.1.filter fun t : Fin (p + q) ↦ (t : ℕ) < k.1 := by
+  · have heq : σ.val.filter (fun t : Fin (p + q) ↦ (t : ℕ) < k.val + 1) =
+        σ.val.filter fun t : Fin (p + q) ↦ (t : ℕ) < k.val := by
       ext t; simp only [Finset.mem_filter]
       exact ⟨fun ⟨ht, h⟩ ↦ ⟨ht, (Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp h)).elim id
         fun h' ↦ absurd (Fin.ext h' ▸ ht) hk⟩, fun ⟨ht, h⟩ ↦ ⟨ht, by omega⟩⟩
@@ -105,13 +110,13 @@ private theorem leftCount_le_val {p q : ℕ} (σ : StepShuffle p q) (m : Fin (p 
     split_ifs <;> omega
 
 private theorem stepShuffle_swap_coe {p q : ℕ} (σ : StepShuffle p q) (a b : Fin (p + q)) :
-    (σ.swap a b).1 = σ.1.map (Equiv.swap a b).toEmbedding := by
+    (σ.swap a b).val = σ.val.map (Equiv.swap a b).toEmbedding := by
   ext k; rw [StepShuffle.mem_swap_iff, Finset.mem_map]
   exact ⟨fun h ↦ ⟨Equiv.swap a b k, h, by simp⟩,
     fun ⟨c, hc, hce⟩ ↦ by subst hce; simpa using hc⟩
 
 private theorem shuffleElevation_swap_succ {p q : ℕ} (σ : StepShuffle p q)
-    {a b : Fin (p + q)} (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∈ σ.1) (hb : b ∉ σ.1) :
+    {a b : Fin (p + q)} (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∈ σ.val) (hb : b ∉ σ.val) :
     shuffleElevation (σ.swap a b) = shuffleElevation σ + 1 := by
   have hlc : ∀ {k : Fin (p + q)}, k ≠ a → k ≠ b →
       (σ.swap a b).leftCount k.castSucc = σ.leftCount k.castSucc := by
@@ -127,7 +132,7 @@ private theorem shuffleElevation_swap_succ {p q : ℕ} (σ : StepShuffle p q)
       · rw [Equiv.swap_apply_of_ne_of_ne hta htb]
   rw [shuffleElevation_def, shuffleElevation_def, stepShuffle_swap_coe, Finset.sum_map]
   simp only [Equiv.toEmbedding_apply]
-  have hterm : ∀ k ∈ σ.1, ((Equiv.swap a b k : Fin (p + q)) : ℕ) -
+  have hterm : ∀ k ∈ σ.val, ((Equiv.swap a b k : Fin (p + q)) : ℕ) -
       (σ.swap a b).leftCount (Equiv.swap a b k).castSucc =
       ((k : ℕ) - σ.leftCount k.castSucc) + (if k = a then 1 else 0) := by
     intro k hk; have hkb : k ≠ b := fun h ↦ hb (h ▸ hk)
@@ -143,7 +148,7 @@ private theorem shuffleElevation_swap_succ {p q : ℕ} (σ : StepShuffle p q)
         by_cases hta : t = a; · rw [hta, Equiv.swap_apply_left]; omega
         · rw [Equiv.swap_apply_of_ne_of_ne hta htb]
           have := Fin.val_ne_of_ne hta; have := Fin.val_ne_of_ne htb; omega
-      have hle : σ.leftCount a.castSucc ≤ a.1 := leftCount_le_val σ a.castSucc
+      have hle : σ.leftCount a.castSucc ≤ a.val := leftCount_le_val σ a.castSucc
       rw [hcnt]; omega
     · simp only [Equiv.swap_apply_of_ne_of_ne hka hkb, hka, ↓reduceIte, add_zero, hlc hka hkb]
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_ite_eq',
@@ -151,21 +156,21 @@ private theorem shuffleElevation_swap_succ {p q : ℕ} (σ : StepShuffle p q)
 
 private theorem interleave_step_dichotomy {p q : ℕ} (x : RegularPath X p) (y : RegularPath Y q)
     (σ : StepShuffle p q) (k : Fin (p + q)) :
-    (k ∈ σ.1 → ((interleave x y σ).1 k.castSucc).1 ≠ ((interleave x y σ).1 k.succ).1 ∧
-      ((interleave x y σ).1 k.castSucc).2 = ((interleave x y σ).1 k.succ).2) ∧
-    (k ∉ σ.1 → ((interleave x y σ).1 k.castSucc).1 = ((interleave x y σ).1 k.succ).1 ∧
-      ((interleave x y σ).1 k.castSucc).2 ≠ ((interleave x y σ).1 k.succ).2) := by
+    (k ∈ σ.val → ((interleave x y σ).val k.castSucc).1 ≠ ((interleave x y σ).val k.succ).1 ∧
+      ((interleave x y σ).val k.castSucc).2 = ((interleave x y σ).val k.succ).2) ∧
+    (k ∉ σ.val → ((interleave x y σ).val k.castSucc).1 = ((interleave x y σ).val k.succ).1 ∧
+      ((interleave x y σ).val k.castSucc).2 ≠ ((interleave x y σ).val k.succ).2) := by
   have hd := RegularPath.step_dichotomy (interleave_isStepLike x y σ) k
-  have hmem : k ∈ xStepFinset (interleave x y σ) ↔ k ∈ σ.1 := by rw [xStepFinset_interleave]
+  have hmem : k ∈ xStepFinset (interleave x y σ) ↔ k ∈ σ.val := by rw [xStepFinset_interleave]
   rw [mem_xStepFinset_iff] at hmem
   refine ⟨fun hk ↦ ?_, fun hk ↦ ?_⟩
   · have hy := hmem.mpr hk; exact hd.elim (fun h ↦ ⟨h.1, hy⟩) (fun h ↦ absurd hy h.2)
-  · have hny : ((interleave x y σ).1 k.castSucc).2 ≠ ((interleave x y σ).1 k.succ).2 :=
+  · have hny : ((interleave x y σ).val k.castSucc).2 ≠ ((interleave x y σ).val k.succ).2 :=
       fun h ↦ hk (hmem.mp h)
     exact hd.elim (fun h ↦ absurd h.2 hny) (fun h ↦ ⟨h.1, hny⟩)
 
 private theorem leftCount_swap_of_ne {p q : ℕ} (σ : StepShuffle p q) {a b : Fin (p + q)}
-    (hab : (a : ℕ) + 1 = (b : ℕ)) (m : Fin (p + q + 1)) (hm : (m : ℕ) ≠ b.1) :
+    (hab : (a : ℕ) + 1 = (b : ℕ)) (m : Fin (p + q + 1)) (hm : (m : ℕ) ≠ b.val) :
     (σ.swap a b).leftCount m = σ.leftCount m := by
   rw [StepShuffle.leftCount_def, StepShuffle.leftCount_def, stepShuffle_swap_coe,
     Finset.filter_map, Finset.card_map]
@@ -176,11 +181,11 @@ private theorem leftCount_swap_of_ne {p q : ℕ} (σ : StepShuffle p q) {a b : F
     · rw [Equiv.swap_apply_of_ne_of_ne hta htb]
 
 private theorem leftCount_swap_at_corner {p q : ℕ} (σ : StepShuffle p q) {a b : Fin (p + q)}
-    (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∉ σ.1) (hb : b ∈ σ.1) :
+    (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∉ σ.val) (hb : b ∈ σ.val) :
     (σ.swap a b).leftCount b.castSucc = σ.leftCount a.castSucc + 1 := by
   rw [StepShuffle.leftCount_def, StepShuffle.leftCount_def]
-  have heq : (σ.swap a b).1.filter (fun k : Fin (p + q) ↦ (k : ℕ) < (b.castSucc : ℕ)) =
-      insert a (σ.1.filter (fun k : Fin (p + q) ↦ (k : ℕ) < (a.castSucc : ℕ))) := by
+  have heq : (σ.swap a b).val.filter (fun k : Fin (p + q) ↦ (k : ℕ) < (b.castSucc : ℕ)) =
+      insert a (σ.val.filter (fun k : Fin (p + q) ↦ (k : ℕ) < (a.castSucc : ℕ))) := by
     ext t
     simp only [Finset.mem_filter, Finset.mem_insert, StepShuffle.mem_swap_iff, Fin.val_castSucc]
     refine ⟨?_, ?_⟩
@@ -199,18 +204,18 @@ private theorem leftCount_swap_at_corner {p q : ℕ} (σ : StepShuffle p q) {a b
 private theorem corner_deletion_add {PX : PathComplex X} {PY : PathComplex Y}
     {R : Type*} [CommRing R] {p q : ℕ} (w : (PX.boxProd PY).invariantSubmodule R (p + q))
     (x : RegularPath X p) (y : RegularPath Y q) (σ : StepShuffle p q)
-    {a b : Fin (p + q)} (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∉ σ.1) (hb : b ∈ σ.1) :
-    w.1 (interleave x y σ) + w.1 (interleave x y (σ.swap a b)) = 0 := by
+    {a b : Fin (p + q)} (hab : (a : ℕ) + 1 = (b : ℕ)) (ha : a ∉ σ.val) (hb : b ∈ σ.val) :
+    w.val (interleave x y σ) + w.val (interleave x y (σ.swap a b)) = 0 := by
   classical
   let r' := p + q - 1
   have hr : p + q = r' + 1 := by have := b.isLt; omega
   let w' : (PX.boxProd PY).invariantSubmodule R (r' + 1) := (PX.boxProd PY).invariantCast R hr w
-  have hw_eq : ∀ z : RegularPath (X × Y) (p + q), w'.1 (z.cast hr) = w.1 z := fun z ↦ by
+  have hw_eq : ∀ z : RegularPath (X × Y) (p + q), w'.val (z.cast hr) = w.val z := fun z ↦ by
     simp [w']
   let z₀ := (interleave x y σ).cast hr
   let z₁ := (interleave x y (σ.swap a b)).cast hr
   let b₀ : Fin (r' + 2) := Fin.cast (congrArg (· + 1) hr) b.castSucc
-  let a' : Fin r' := ⟨a.1, by omega⟩
+  let a' : Fin r' := ⟨a.val, by omega⟩
   have hcast_a : Fin.cast (congrArg (· + 1) hr.symm) a'.castSucc.castSucc = a.castSucc :=
     Fin.ext rfl
   have hcast_b : Fin.cast (congrArg (· + 1) hr.symm) b₀ = b.castSucc := Fin.ext rfl
@@ -219,55 +224,55 @@ private theorem corner_deletion_add {PX : PathComplex X} {PY : PathComplex Y}
   have hstep_a := (interleave_step_dichotomy x y σ a).2 ha
   have hstep_b := (interleave_step_dichotomy x y σ b).1 hb
   have hab_cast : a.succ = b.castSucc := Fin.ext hab
-  have hxa : (z₀.1 a'.castSucc.castSucc).1 = (z₀.1 b₀).1 := by
+  have hxa : (z₀.val a'.castSucc.castSucc).1 = (z₀.val b₀).1 := by
     simpa [z₀, hcast_a, hcast_b, hab_cast] using hstep_a.1
-  have hya : (z₀.1 a'.castSucc.castSucc).2 ≠ (z₀.1 b₀).2 := by
+  have hya : (z₀.val a'.castSucc.castSucc).2 ≠ (z₀.val b₀).2 := by
     simpa [z₀, hcast_a, hcast_b, hab_cast] using hstep_a.2
-  have hxb : (z₀.1 b₀).1 ≠ (z₀.1 a'.succ.succ).1 := by
+  have hxb : (z₀.val b₀).1 ≠ (z₀.val a'.succ.succ).1 := by
     simpa [z₀, hcast_b, hcast_bs] using hstep_b.1
-  have hyb : (z₀.1 b₀).2 = (z₀.1 a'.succ.succ).2 := by
+  have hyb : (z₀.val b₀).2 = (z₀.val a'.succ.succ).2 := by
     simpa [z₀, hcast_b, hcast_bs] using hstep_b.2
   have hs1_a : b₀.succAbove a'.castSucc = a'.castSucc.castSucc :=
-    Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.1 < b.1; omega))
+    Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.val < b.val; omega))
   have hs2_a : b₀.succAbove a'.succ = a'.succ.succ :=
-    Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.1 ≤ a.1 + 1; omega))
-  have hdel_fst : (z₀.1.deleteAt b₀ a'.castSucc).1 ≠ (z₀.1.deleteAt b₀ a'.succ).1 := by
+    Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.val ≤ a.val + 1; omega))
+  have hdel_fst : (z₀.val.deleteAt b₀ a'.castSucc).1 ≠ (z₀.val.deleteAt b₀ a'.succ).1 := by
     rw [ElementaryPath.deleteAt_apply, ElementaryPath.deleteAt_apply, hs1_a, hs2_a, hxa]; exact hxb
-  have hdel_snd : (z₀.1.deleteAt b₀ a'.castSucc).2 ≠ (z₀.1.deleteAt b₀ a'.succ).2 := by
+  have hdel_snd : (z₀.val.deleteAt b₀ a'.castSucc).2 ≠ (z₀.val.deleteAt b₀ a'.succ).2 := by
     rw [ElementaryPath.deleteAt_apply, ElementaryPath.deleteAt_apply, hs1_a, hs2_a, ← hyb]
     exact hya
-  have hδ_reg : (z₀.1.deleteAt b₀).IsRegular := by
+  have hδ_reg : (z₀.val.deleteAt b₀).IsRegular := by
     rw [ElementaryPath.isRegular_iff]; intro k
-    rcases lt_trichotomy k.1 a.1 with hlt | heq | hgt
+    rcases lt_trichotomy k.val a.val with hlt | heq | hgt
     · have hs1 : b₀.succAbove k.castSucc = k.castSucc.castSucc :=
-        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change k.1 < b.1; omega))
+        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change k.val < b.val; omega))
       have hs2 : b₀.succAbove k.succ = k.succ.castSucc :=
-        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change k.1 + 1 < b.1; omega))
+        Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change k.val + 1 < b.val; omega))
       rw [ElementaryPath.deleteAt_apply, ElementaryPath.deleteAt_apply, hs1, hs2]
-      exact ElementaryPath.isRegular_iff.mp z₀.2 ⟨k.1, by omega⟩
+      exact ElementaryPath.isRegular_iff.mp z₀.property ⟨k.val, by omega⟩
     · obtain rfl : k = a' := Fin.ext heq; exact fun h ↦ hdel_fst (congrArg Prod.fst h)
     · have hs1 : b₀.succAbove k.castSucc = k.castSucc.succ :=
-        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.1 ≤ k.1; omega))
+        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.val ≤ k.val; omega))
       have hs2 : b₀.succAbove k.succ = k.succ.succ :=
-        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.1 ≤ k.1 + 1; omega))
+        Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change b.val ≤ k.val + 1; omega))
       rw [ElementaryPath.deleteAt_apply, ElementaryPath.deleteAt_apply, hs1, hs2]
-      exact ElementaryPath.isRegular_iff.mp z₀.2 k.succ
-  let δ : RegularPath (X × Y) r' := ⟨z₀.1.deleteAt b₀, hδ_reg⟩
+      exact ElementaryPath.isRegular_iff.mp z₀.property k.succ
+  let δ : RegularPath (X × Y) r' := ⟨z₀.val.deleteAt b₀, hδ_reg⟩
   have hδ_not : δ ∉ (PX.boxProd PY).allowed r' := fun h ↦ by
     rw [PathComplex.mem_boxProd_allowed_iff, RegularPath.isBoxOf_iff] at h
     exact (ElementaryPath.isStepLike_iff.mp h.1 a').elim hdel_fst hdel_snd
-  have hbd0 : regularBoundary R (X × Y) r' w'.1 δ = 0 :=
+  have hbd0 : regularBoundary R (X × Y) r' w'.val δ = 0 :=
     ((PX.boxProd PY).mem_allowedSubmodule_iff.mp
-      ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w'.2).2) δ hδ_not
-  have hz1_eq_z0 : ∀ t : Fin (r' + 2), t ≠ b₀ → z₁.1 t = z₀.1 t := fun t ht ↦ by
-    have htn : (Fin.cast (congrArg (· + 1) hr.symm) t : Fin (p + q + 1)).1 ≠ b.1 := fun h ↦
+      ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w'.property).2) δ hδ_not
+  have hz1_eq_z0 : ∀ t : Fin (r' + 2), t ≠ b₀ → z₁.val t = z₀.val t := fun t ht ↦ by
+    have htn : (Fin.cast (congrArg (· + 1) hr.symm) t : Fin (p + q + 1)).val ≠ b.val := fun h ↦
       ht (Fin.ext (by simpa [b₀] using h))
     have hlc := leftCount_swap_of_ne σ hab (Fin.cast (congrArg (· + 1) hr.symm) t) htn
     rw [RegularPath.cast_coe, RegularPath.cast_coe, ElementaryPath.cast_apply,
       ElementaryPath.cast_apply, interleave_apply, interleave_apply]
-    exact Prod.ext (congrArg x.1 (Fin.ext (by dsimp; rw [hlc])))
-      (congrArg y.1 (Fin.ext (by dsimp; rw [hlc])))
-  have hz1_b0 : z₁.1 b₀ = ((z₀.1 a'.succ.succ).1, (z₀.1 a'.castSucc.castSucc).2) := by
+    exact Prod.ext (congrArg x.val (Fin.ext (by dsimp; rw [hlc])))
+      (congrArg y.val (Fin.ext (by dsimp; rw [hlc])))
+  have hz1_b0 : z₁.val b₀ = ((z₀.val a'.succ.succ).1, (z₀.val a'.castSucc.castSucc).2) := by
     have hlc := leftCount_swap_at_corner σ hab ha hb
     have hlc_b : σ.leftCount b.castSucc = σ.leftCount a.castSucc := by
       rw [StepShuffle.leftCount_def, StepShuffle.leftCount_def]; congr 1; ext t
@@ -276,83 +281,83 @@ private theorem corner_deletion_add {PX : PathComplex X} {PY : PathComplex Y}
       have := Fin.val_ne_of_ne hta; omega
     have hlc_bs : σ.leftCount b.succ = σ.leftCount a.castSucc + 1 := by
       rw [leftCount_succ, ite_eq_left_iff.mpr (fun h ↦ absurd hb h)]; exact congrArg (· + 1) hlc_b
-    change ((interleave x y (σ.swap a b)).cast hr).1 b₀ =
-      (((interleave x y σ).cast hr).1 a'.succ.succ |>.1,
-        ((interleave x y σ).cast hr).1 a'.castSucc.castSucc |>.2)
+    change ((interleave x y (σ.swap a b)).cast hr).val b₀ =
+      (((interleave x y σ).cast hr).val a'.succ.succ |>.1,
+        ((interleave x y σ).cast hr).val a'.castSucc.castSucc |>.2)
     rw [RegularPath.cast_coe, RegularPath.cast_coe, ElementaryPath.cast_apply,
       ElementaryPath.cast_apply, ElementaryPath.cast_apply,
       hcast_b, hcast_a, hcast_bs, interleave_apply, interleave_apply, interleave_apply]
-    exact Prod.ext (congrArg x.1 (Fin.ext (by dsimp; rw [hlc, hlc_bs])))
-      (congrArg y.1 (Fin.ext (by dsimp; rw [hlc]; omega)))
+    exact Prod.ext (congrArg x.val (Fin.ext (by dsimp; rw [hlc, hlc_bs])))
+      (congrArg y.val (Fin.ext (by dsimp; rw [hlc]; omega)))
   have hz0_ne_z1 : z₀ ≠ z₁ := fun h ↦ by
-    have hfst : (z₀.1 b₀).1 = (z₁.1 b₀).1 := congrArg (fun γ : RegularPath (X × Y) (r' + 1) ↦
-      (γ.1 b₀).1) h
+    have hfst : (z₀.val b₀).1 = (z₁.val b₀).1 := congrArg (fun γ : RegularPath (X × Y) (r' + 1) ↦
+      (γ.val b₀).1) h
     rw [hz1_b0] at hfst; exact hxb hfst
-  have hz1_del : z₁.1.deleteAt b₀ = z₀.1.deleteAt b₀ := by
+  have hz1_del : z₁.val.deleteAt b₀ = z₀.val.deleteAt b₀ := by
     funext j; rw [ElementaryPath.deleteAt_apply, ElementaryPath.deleteAt_apply]
     exact hz1_eq_z0 _ (Fin.succAbove_ne b₀ j)
-  have hz1_reg : (z₁.1.deleteAt b₀).IsRegular := by rw [hz1_del]; exact hδ_reg
-  have huniq : ∀ (γ : RegularPath (X × Y) (r' + 1)), γ ∈ w'.1.support →
-      ∀ (m : Fin (r' + 2)) (hmr : (γ.1.deleteAt m).IsRegular),
-      (⟨γ.1.deleteAt m, hmr⟩ : RegularPath (X × Y) r') = δ → m = b₀ ∧ (γ = z₀ ∨ γ = z₁) := by
+  have hz1_reg : (z₁.val.deleteAt b₀).IsRegular := by rw [hz1_del]; exact hδ_reg
+  have huniq : ∀ (γ : RegularPath (X × Y) (r' + 1)), γ ∈ w'.val.support →
+      ∀ (m : Fin (r' + 2)) (hmr : (γ.val.deleteAt m).IsRegular),
+      (⟨γ.val.deleteAt m, hmr⟩ : RegularPath (X × Y) r') = δ → m = b₀ ∧ (γ = z₀ ∨ γ = z₁) := by
     intro γ hγ m hmr hdel
     have hγBox : γ.IsBoxOf PX PY := by
       by_contra hnot
       rw [← PathComplex.mem_boxProd_allowed_iff] at hnot
       exact (Finsupp.mem_support_iff.mp hγ) ((PX.boxProd PY).mem_allowedSubmodule_iff.mp
-        ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w'.2).1 γ hnot)
+        ((PX.boxProd PY).mem_invariantSubmodule_succ.mp w'.property).1 γ hnot)
     rw [RegularPath.isBoxOf_iff] at hγBox
-    have hdeq : γ.1.deleteAt m = z₀.1.deleteAt b₀ := congrArg Subtype.val hdel
+    have hdeq : γ.val.deleteAt m = z₀.val.deleteAt b₀ := congrArg Subtype.val hdel
     have hm : m = b₀ := by
       by_contra hmne
-      have hm_lt_or_gt : m.1 ≤ a.1 ∨ b.1 < m.1 := by
-        have : m.1 ≠ b.1 := fun h ↦ hmne (Fin.ext h)
+      have hm_lt_or_gt : m.val ≤ a.val ∨ b.val < m.val := by
+        have : m.val ≠ b.val := fun h ↦ hmne (Fin.ext h)
         omega
       rcases hm_lt_or_gt with hm_le | hm_gt
       · have hs1 : m.succAbove a'.castSucc = a'.castSucc.succ :=
-          Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change m.1 ≤ a.1; omega))
+          Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change m.val ≤ a.val; omega))
         have hs2 : m.succAbove a'.succ = a'.succ.succ :=
-          Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change m.1 ≤ a.1 + 1; omega))
+          Fin.succAbove_of_le_castSucc _ _ (Fin.le_def.mpr (by change m.val ≤ a.val + 1; omega))
         have hstep := ElementaryPath.isStepLike_iff.mp hγBox.1 a'.succ
-        have ha1 : γ.1 (m.succAbove a'.castSucc) = δ.1 a'.castSucc := by
-          rw [← ElementaryPath.deleteAt_apply m γ.1 a'.castSucc]; exact congrFun hdeq a'.castSucc
-        have ha2 : γ.1 (m.succAbove a'.succ) = δ.1 a'.succ := by
-          rw [← ElementaryPath.deleteAt_apply m γ.1 a'.succ]; exact congrFun hdeq a'.succ
-        have ha1' : γ.1 a'.succ.castSucc = δ.1 a'.castSucc := by
-          change γ.1 a'.castSucc.succ = δ.1 a'.castSucc; rw [← hs1]; exact ha1
-        have ha2' : γ.1 a'.succ.succ = δ.1 a'.succ := by rw [← hs2]; exact ha2
+        have ha1 : γ.val (m.succAbove a'.castSucc) = δ.val a'.castSucc := by
+          rw [← ElementaryPath.deleteAt_apply m γ.val a'.castSucc]; exact congrFun hdeq a'.castSucc
+        have ha2 : γ.val (m.succAbove a'.succ) = δ.val a'.succ := by
+          rw [← ElementaryPath.deleteAt_apply m γ.val a'.succ]; exact congrFun hdeq a'.succ
+        have ha1' : γ.val a'.succ.castSucc = δ.val a'.castSucc := by
+          change γ.val a'.castSucc.succ = δ.val a'.castSucc; rw [← hs1]; exact ha1
+        have ha2' : γ.val a'.succ.succ = δ.val a'.succ := by rw [← hs2]; exact ha2
         rw [ha1', ha2'] at hstep; exact hstep.elim hdel_fst hdel_snd
       · have hs1 : m.succAbove a'.castSucc = a'.castSucc.castSucc :=
-          Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.1 < m.1; omega))
+          Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.val < m.val; omega))
         have hs2 : m.succAbove a'.succ = a'.succ.castSucc :=
-          Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.1 + 1 < m.1; omega))
+          Fin.succAbove_of_castSucc_lt _ _ (Fin.lt_def.mpr (by change a.val + 1 < m.val; omega))
         have hstep := ElementaryPath.isStepLike_iff.mp hγBox.1 a'.castSucc
-        have ha1' : γ.1 (m.succAbove a'.castSucc) = δ.1 a'.castSucc := by
-          rw [← ElementaryPath.deleteAt_apply m γ.1 a'.castSucc]; exact congrFun hdeq a'.castSucc
-        have ha2' : γ.1 (m.succAbove a'.succ) = δ.1 a'.succ := by
-          rw [← ElementaryPath.deleteAt_apply m γ.1 a'.succ]; exact congrFun hdeq a'.succ
-        have ha1 : γ.1 a'.castSucc.castSucc = δ.1 a'.castSucc := by rw [← hs1]; exact ha1'
-        have ha2 : γ.1 a'.castSucc.succ = δ.1 a'.succ := by
-          change γ.1 a'.succ.castSucc = δ.1 a'.succ; rw [← hs2]; exact ha2'
+        have ha1' : γ.val (m.succAbove a'.castSucc) = δ.val a'.castSucc := by
+          rw [← ElementaryPath.deleteAt_apply m γ.val a'.castSucc]; exact congrFun hdeq a'.castSucc
+        have ha2' : γ.val (m.succAbove a'.succ) = δ.val a'.succ := by
+          rw [← ElementaryPath.deleteAt_apply m γ.val a'.succ]; exact congrFun hdeq a'.succ
+        have ha1 : γ.val a'.castSucc.castSucc = δ.val a'.castSucc := by rw [← hs1]; exact ha1'
+        have ha2 : γ.val a'.castSucc.succ = δ.val a'.succ := by
+          change γ.val a'.succ.castSucc = δ.val a'.succ; rw [← hs2]; exact ha2'
         rw [ha1, ha2] at hstep; exact hstep.elim hdel_fst hdel_snd
     subst hm; refine ⟨rfl, ?_⟩
-    have hne_b₀ : ∀ t : Fin (r' + 2), t ≠ b₀ → γ.1 t = z₀.1 t := fun t ht ↦ by
+    have hne_b₀ : ∀ t : Fin (r' + 2), t ≠ b₀ → γ.val t = z₀.val t := fun t ht ↦ by
       obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq ht
       simpa only [ElementaryPath.deleteAt_apply] using congrFun hdeq j
     have ht1 : a'.castSucc.castSucc ≠ b₀ := fun h ↦ by
       have := congrArg Fin.val h; simp [a', b₀] at this; omega
     have ht2 : a'.succ.succ ≠ b₀ := fun h ↦ by
       have := congrArg Fin.val h; simp [a', b₀] at this; omega
-    have hst1 := ElementaryPath.isStepLike_iff.mp hγBox.1 ⟨a.1, by omega⟩
-    have hst2 := ElementaryPath.isStepLike_iff.mp hγBox.1 ⟨b.1, by omega⟩
-    have hv1 : γ.1 (⟨a.1, by omega⟩ : Fin (r' + 1)).castSucc = z₀.1 a'.castSucc.castSucc :=
+    have hst1 := ElementaryPath.isStepLike_iff.mp hγBox.1 ⟨a.val, by omega⟩
+    have hst2 := ElementaryPath.isStepLike_iff.mp hγBox.1 ⟨b.val, by omega⟩
+    have hv1 : γ.val (⟨a.val, by omega⟩ : Fin (r' + 1)).castSucc = z₀.val a'.castSucc.castSucc :=
       hne_b₀ _ ht1
-    have hv2 : γ.1 (⟨a.1, by omega⟩ : Fin (r' + 1)).succ = γ.1 b₀ :=
-      congrArg γ.1 (Fin.ext (by simp [b₀, hab]))
-    have hv3 : γ.1 (⟨b.1, by omega⟩ : Fin (r' + 1)).castSucc = γ.1 b₀ :=
-      congrArg γ.1 (Fin.ext (by simp [b₀]))
-    have hv4 : γ.1 (⟨b.1, by omega⟩ : Fin (r' + 1)).succ = z₀.1 a'.succ.succ := by
-      have hfl : (⟨b.1, by omega⟩ : Fin (r' + 1)).succ = a'.succ.succ := by
+    have hv2 : γ.val (⟨a.val, by omega⟩ : Fin (r' + 1)).succ = γ.val b₀ :=
+      congrArg γ.val (Fin.ext (by simp [b₀, hab]))
+    have hv3 : γ.val (⟨b.val, by omega⟩ : Fin (r' + 1)).castSucc = γ.val b₀ :=
+      congrArg γ.val (Fin.ext (by simp [b₀]))
+    have hv4 : γ.val (⟨b.val, by omega⟩ : Fin (r' + 1)).succ = z₀.val a'.succ.succ := by
+      have hfl : (⟨b.val, by omega⟩ : Fin (r' + 1)).succ = a'.succ.succ := by
         apply Fin.ext; simp [a', hab]
       rw [hfl]; exact hne_b₀ _ ht2
     rw [hv1, hv2] at hst1; rw [hv3, hv4] at hst2
@@ -365,12 +370,12 @@ private theorem corner_deletion_add {PX : PathComplex X} {PY : PathComplex Y}
       · subst ht; rw [hz1_b0]; exact Prod.ext hx2 hy1.symm
       · rw [hz1_eq_z0 t ht]; exact hne_b₀ t ht
     · exact absurd (hy1.trans hy2) (hyb ▸ hya)
-  have hterm : ∀ γ ∈ w'.1.support, w'.1 γ * ∑ m : Fin (r' + 2),
-      (if h : (γ.1.deleteAt m).IsRegular then
-        if (⟨γ.1.deleteAt m, h⟩ : RegularPath (X × Y) r') = δ then (-1 : R) ^ (m : ℕ) else 0
+  have hterm : ∀ γ ∈ w'.val.support, w'.val γ * ∑ m : Fin (r' + 2),
+      (if h : (γ.val.deleteAt m).IsRegular then
+        if (⟨γ.val.deleteAt m, h⟩ : RegularPath (X × Y) r') = δ then (-1 : R) ^ (m : ℕ) else 0
       else 0) =
-      (if γ = z₀ then w'.1 z₀ * (-1 : R) ^ (b₀ : ℕ) else 0) +
-        (if γ = z₁ then w'.1 z₁ * (-1 : R) ^ (b₀ : ℕ) else 0) := by
+      (if γ = z₀ then w'.val z₀ * (-1 : R) ^ (b₀ : ℕ) else 0) +
+        (if γ = z₁ then w'.val z₁ * (-1 : R) ^ (b₀ : ℕ) else 0) := by
     intro γ hγ
     by_cases hγ0 : γ = z₀
     · subst hγ0; simp only [↓reduceIte, hz0_ne_z1, add_zero]
@@ -399,9 +404,9 @@ private theorem corner_deletion_add {PX : PathComplex X} {PY : PathComplex Y}
         · rfl
   rw [regBoundary_apply_eq_sum, Finset.sum_congr rfl hterm, Finset.sum_add_distrib] at hbd0
   have hsum_ite : ∀ z : RegularPath (X × Y) (r' + 1),
-      ∑ γ ∈ w'.1.support, (if γ = z then w'.1 z * (-1 : R) ^ (b₀ : ℕ) else 0) =
-        w'.1 z * (-1 : R) ^ (b₀ : ℕ) := fun z ↦ by
-    by_cases hz : z ∈ w'.1.support
+      ∑ γ ∈ w'.val.support, (if γ = z then w'.val z * (-1 : R) ^ (b₀ : ℕ) else 0) =
+        w'.val z * (-1 : R) ^ (b₀ : ℕ) := fun z ↦ by
+    by_cases hz : z ∈ w'.val.support
     · rw [Finset.sum_ite_eq', ite_eq_left_iff.mpr (fun h ↦ absurd hz h)]
     · rw [Finset.sum_ite_eq', ite_eq_right_iff.mpr (fun h ↦ absurd h hz),
         Finsupp.notMem_support_iff.mp hz, zero_mul]
@@ -417,13 +422,13 @@ theorem invariantSubmodule_apply_interleave {PX : PathComplex X} {PY : PathCompl
     {R : Type*} [CommRing R] {r p q : ℕ} (h : p + q = r)
     (w : (PX.boxProd PY).invariantSubmodule R r) (x : RegularPath X p) (y : RegularPath Y q)
     (σ : StepShuffle p q) :
-    w.1 ((interleave x y σ).cast h) =
+    w.val ((interleave x y σ).cast h) =
       (-1 : R) ^ shuffleElevation σ *
-        w.1 ((interleave x y (StepShuffle.canonical p q)).cast h) := by
+        w.val ((interleave x y (StepShuffle.canonical p q)).cast h) := by
   subst h; simp only [RegularPath.cast_rfl]
   suffices hmain : ∀ L : ℕ, ∀ σ : StepShuffle p q, shuffleElevation σ = L →
-      w.1 (interleave x y σ) =
-        (-1 : R) ^ shuffleElevation σ * w.1 (interleave x y (StepShuffle.canonical p q)) from
+      w.val (interleave x y σ) =
+        (-1 : R) ^ shuffleElevation σ * w.val (interleave x y (StepShuffle.canonical p q)) from
     hmain (shuffleElevation σ) σ rfl
   intro L; induction L using Nat.strong_induction_on with | _ L ih =>
     intro σ hL
@@ -431,13 +436,13 @@ theorem invariantSubmodule_apply_interleave {PX : PathComplex X} {PY : PathCompl
     · subst hcan; simp
     · obtain ⟨a, b, hab, ha, hb⟩ := exists_corner_of_ne_canonical hcan
       let τ := σ.swap a b
-      have ha_τ : a ∈ τ.1 := by simpa [τ, StepShuffle.mem_swap_iff] using hb
-      have hb_τ : b ∉ τ.1 := by simpa [τ, StepShuffle.mem_swap_iff] using ha
+      have ha_τ : a ∈ τ.val := by simpa [τ, StepShuffle.mem_swap_iff] using hb
+      have hb_τ : b ∉ τ.val := by simpa [τ, StepShuffle.mem_swap_iff] using ha
       have hswap : τ.swap a b = σ := StepShuffle.swap_swap σ a b
       have hL_τ : shuffleElevation σ = shuffleElevation τ + 1 := by
         simpa [hswap] using shuffleElevation_swap_succ τ hab ha_τ hb_τ
       have ih_τ := ih (shuffleElevation τ) (by omega) τ rfl
-      have hneg : w.1 (interleave x y σ) = -w.1 (interleave x y τ) :=
+      have hneg : w.val (interleave x y σ) = -w.val (interleave x y τ) :=
         eq_neg_of_add_eq_zero_left (corner_deletion_add w x y σ hab ha hb)
       rw [hneg, ih_τ, hL_τ, pow_succ, mul_neg_one, neg_mul_eq_neg_mul]
 
@@ -475,7 +480,7 @@ theorem boxProdRegEval_def (R : Type w) [CommRing R] {p q r : ℕ} (h : p + q = 
     (x : RegularPath X p) (y : RegularPath Y q) :
     finsuppTensorFinsupp' R (RegularPath X p) (RegularPath Y q) (boxProdRegEval R h w) (x, y) =
       w ((interleave x y (StepShuffle.canonical p q)).cast h) := by
-  rw [boxProdRegEval_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [boxProdRegEval_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   exact congrFun (congrArg DFunLike.coe (Finsupp.lcomapDomain_apply _ _ w)) (x, y)
 
@@ -501,9 +506,9 @@ theorem boxProdRegEval_crossProduct_of_ne (R : Type w) [CommRing R] {p q p' q' r
     rw [map_zero]
     ext ⟨x, y⟩
     rw [boxProdRegEval_apply_apply, RegularPathSpace.cast_apply, crossProduct_regBasisElem,
-      Finsupp.coe_zero, Pi.zero_apply, Finset.sum_apply']
+      FunLike.coe_zero, Pi.zero_apply, sum_apply]
     refine Finset.sum_eq_zero fun σ _ ↦ ?_
-    rw [Finsupp.smul_apply, smul_eq_mul, regBasisElem_of_ne, mul_zero]
+    rw [smul_apply, smul_eq_mul, regBasisElem_of_ne, mul_zero]
     intro heq
     have hcast : (interleave x y (StepShuffle.canonical p q)).cast (h.trans h'.symm) =
         (interleave x' y' σ).cast rfl := by
@@ -546,7 +551,7 @@ private theorem lift_crossProduct_eval (R : Type w) [CommRing R] {p q : ℕ}
 
 private theorem lift_crossProduct_apply_of_ne (R : Type w) [CommRing R] {p q r : ℕ}
     (h : p + q = r) (F : RegularPath X p × RegularPath Y q →₀ R)
-    (z : RegularPath (X × Y) r) (hnot : ¬ ∃ (_ : z.1.IsStepLike), projLeftLen z = p) :
+    (z : RegularPath (X × Y) r) (hnot : ¬ ∃ (_ : z.val.IsStepLike), projLeftLen z = p) :
     RegularPathSpace.cast R h
       (TensorProduct.lift (crossProduct R p q)
         ((finsuppTensorFinsupp' R (RegularPath X p) (RegularPath Y q)).symm F)) z = 0 := by
@@ -562,16 +567,16 @@ private theorem lift_crossProduct_apply_of_ne (R : Type w) [CommRing R] {p q r :
     rw [hs, LinearEquiv.symm_apply_apply, TensorProduct.lift.tmul]
     have hxc : Finsupp.single x₀ c = c • regBasisElem R x₀ := by simp [regBasisElem_def]
     rw [hxc, map_smul, LinearMap.smul_apply, map_smul, crossProduct_regBasisElem, map_sum,
-      Finsupp.smul_apply, smul_eq_mul, Finset.sum_apply']
+      smul_apply, smul_eq_mul, sum_apply]
     refine mul_eq_zero_of_right c (Finset.sum_eq_zero fun σ _ ↦ ?_)
-    rw [map_smul, RegularPathSpace.cast_regBasisElem, Finsupp.smul_apply, smul_eq_mul,
+    rw [map_smul, RegularPathSpace.cast_regBasisElem, smul_apply, smul_eq_mul,
       regBasisElem_of_ne, mul_zero]
     intro heq
     apply hnot
     subst heq
     have hs_cast : ∀ {a b : ℕ} (hab : a = b) (γ : RegularPath (X × Y) a),
-        γ.1.IsStepLike →
-          (γ.cast hab).1.IsStepLike ∧ projLeftLen (γ.cast hab) = projLeftLen γ := by
+        γ.val.IsStepLike →
+          (γ.cast hab).val.IsStepLike ∧ projLeftLen (γ.cast hab) = projLeftLen γ := by
       rintro _ _ rfl γ hγ; rw [RegularPath.cast_rfl]; exact ⟨hγ, rfl⟩
     obtain ⟨hsl, hpl⟩ := hs_cast h (interleave x₀ y₀ σ) (interleave_isStepLike x₀ y₀ σ)
     exact ⟨hsl, hpl.trans (projLeftLen_interleave x₀ y₀ σ)⟩
@@ -598,47 +603,47 @@ allowed `(p + q)`-chain lies in the tensor image of `PX.allowedSubmodule` and
 theorem boxProdRegEval_mem_range_map_allowed {PX : PathComplex X} {PY : PathComplex Y}
     (R : Type w) [CommRing R] {p q r : ℕ} (h : p + q = r)
     (w : (PX.boxProd PY).allowedSubmodule R r) :
-    boxProdRegEval R h w.1 ∈ LinearMap.range
+    boxProdRegEval R h w.val ∈ LinearMap.range
       ((PX.allowedSubmodule R p).subtype ⊗ₘ (PY.allowedSubmodule R q).subtype) := by
   classical
   let e : RegularPathSpace R X p ⊗[R] RegularPathSpace R Y q ≃ₗ[R]
       (RegularPath X p × RegularPath Y q →₀ R) :=
     finsuppTensorFinsupp' R (RegularPath X p) (RegularPath Y q)
-  let F : RegularPath X p × RegularPath Y q →₀ R := e (boxProdRegEval R h w.1)
+  let F : RegularPath X p × RegularPath Y q →₀ R := e (boxProdRegEval R h w.val)
   have hF_supp : ∀ xy ∈ F.support, xy.1 ∈ PX.allowed p ∧ xy.2 ∈ PY.allowed q := by
     intro ⟨x, y⟩ hxy
     rw [Finsupp.mem_support_iff] at hxy
-    have hval : F (x, y) = w.1 ((interleave x y (StepShuffle.canonical p q)).cast h) :=
-      boxProdRegEval_apply_apply R h w.1 x y
+    have hval : F (x, y) = w.val ((interleave x y (StepShuffle.canonical p q)).cast h) :=
+      boxProdRegEval_apply_apply R h w.val x y
     rw [hval] at hxy
     by_contra hnot
     have hnot_box : (interleave x y (StepShuffle.canonical p q)).cast h ∉
         (PX.boxProd PY).allowed r := by
       rw [PathComplex.cast_mem_allowed_iff, mem_boxProd_allowed_canonical_iff]
       exact hnot
-    exact hxy (((PX.boxProd PY).mem_allowedSubmodule_iff.mp w.2) _ hnot_box)
+    exact hxy (((PX.boxProd PY).mem_allowedSubmodule_iff.mp w.property) _ hnot_box)
   let T : PX.allowedSubmodule R p ⊗[R] PY.allowedSubmodule R q :=
     ∑ xy ∈ F.support.attach,
-      F xy.1 • (⟨regBasisElem R xy.1.1, PX.regBasisElem_mem_allowedSubmodule
-        (hF_supp xy.1 xy.2).1⟩ ⊗ₜ[R]
-        ⟨regBasisElem R xy.1.2, PY.regBasisElem_mem_allowedSubmodule
-          (hF_supp xy.1 xy.2).2⟩)
+      F xy.val • (⟨regBasisElem R xy.val.1, PX.regBasisElem_mem_allowedSubmodule
+        (hF_supp xy.val xy.property).1⟩ ⊗ₜ[R]
+        ⟨regBasisElem R xy.val.2, PY.regBasisElem_mem_allowedSubmodule
+          (hF_supp xy.val xy.property).2⟩)
   refine ⟨T, ?_⟩
   apply e.injective
   dsimp only [T]
   rw [map_sum, map_sum]
   ext ⟨x, y⟩
-  rw [Finset.sum_apply']
-  simp only [map_smul, TensorProduct.map_tmul, Submodule.coe_subtype, Finsupp.smul_apply,
+  rw [sum_apply]
+  simp only [map_smul, TensorProduct.map_tmul, Submodule.coe_subtype, smul_apply,
     smul_eq_mul, regBasisElem_def]
-  change (∑ xy ∈ F.support.attach, F xy.1 *
-      e (Finsupp.single xy.1.1 1 ⊗ₜ[R] Finsupp.single xy.1.2 1) (x, y)) = F (x, y)
+  change (∑ xy ∈ F.support.attach, F xy.val *
+      e (Finsupp.single xy.val.1 1 ⊗ₜ[R] Finsupp.single xy.val.2 1) (x, y)) = F (x, y)
   simp only [e, finsuppTensorFinsupp'_single_tmul_single, one_mul]
-  have hsum : (∑ xy ∈ F.support.attach, F xy.1 * Finsupp.single xy.1 (1 : R) (x, y)) =
+  have hsum : (∑ xy ∈ F.support.attach, F xy.val * Finsupp.single xy.val (1 : R) (x, y)) =
       ∑ xy ∈ F.support, if xy = (x, y) then F (x, y) else 0 := by
     rw [← Finset.sum_attach F.support fun xy ↦ if xy = (x, y) then F (x, y) else 0]
     refine Finset.sum_congr rfl fun xy _ ↦ ?_
-    by_cases heq : xy.1 = (x, y)
+    by_cases heq : xy.val = (x, y)
     · simp [heq]
     · simp [heq, Finsupp.single_eq_of_ne (Ne.symm heq)]
   rw [hsum, Finset.sum_ite_eq']
@@ -647,7 +652,7 @@ theorem boxProdRegEval_mem_range_map_allowed {PX : PathComplex X} {PY : PathComp
   · simp [hx, Finsupp.notMem_support_iff.mp hx]
 
 private theorem exists_interleave_of_isStepLike {r : ℕ} (z : RegularPath (X × Y) r)
-    (hz : z.1.IsStepLike) :
+    (hz : z.val.IsStepLike) :
     ∃ (σ : StepShuffle (projLeftLen z) (r - projLeftLen z)),
       z = (interleave (projLeft z hz)
         ((projRight z hz).cast (projRightLen_def z)) σ).cast
@@ -658,11 +663,11 @@ private theorem exists_interleave_of_isStepLike {r : ℕ} (z : RegularPath (X ×
   let e : Fin (projLeftLen z + projRightLen z) ≃ Fin (projLeftLen z + (r - projLeftLen z)) :=
     (Fin.castOrderIso hfin).toEquiv
   let σ : StepShuffle (projLeftLen z) (r - projLeftLen z) :=
-    ⟨(StepShuffle.ofPath z).1.map e.toEmbedding,
-      by rw [Finset.card_map]; exact (StepShuffle.ofPath z).2⟩
+    ⟨(StepShuffle.ofPath z).val.map e.toEmbedding,
+      by rw [Finset.card_map]; exact (StepShuffle.ofPath z).property⟩
   refine ⟨σ, ?_⟩
   apply RegularPath.ext; intro m
-  have h0 := congrArg (fun γ : RegularPath (X × Y) r ↦ γ.1 m) (eq_interleave_proj z hz)
+  have h0 := congrArg (fun γ : RegularPath (X × Y) r ↦ γ.val m) (eq_interleave_proj z hz)
   rw [RegularPath.cast_coe, ElementaryPath.cast_apply, interleave_apply] at h0
   rw [h0, RegularPath.cast_coe, ElementaryPath.cast_apply, interleave_apply]
   have hcnt : σ.leftCount (Fin.cast (congrArg (· + 1) hlen.symm) m) =
@@ -673,46 +678,46 @@ private theorem exists_interleave_of_isStepLike {r : ℕ} (z : RegularPath (X ×
     rw [Finset.filter_map, Finset.card_map]
     congr 1
   ext
-  · exact congrArg (projLeft z hz).1 (Fin.ext hcnt.symm)
+  · exact congrArg (projLeft z hz).val (Fin.ext hcnt.symm)
   · simp only [RegularPath.cast_coe, ElementaryPath.cast_apply]
-    exact congrArg (projRight z hz).1 (Fin.ext (by simp [hcnt]))
+    exact congrArg (projRight z hz).val (Fin.ext (by simp [hcnt]))
 
 /-- Over any commutative ring `R`, every $\partial$-invariant `r`-chain `w` on `PX.boxProd PY`
 reconstructs as the finite sum over `p : Fin (r + 1)` of cross-product lifts of its bidegree
-components `boxProdRegEval R _ w.1`. -/
+components `boxProdRegEval R _ w.val`. -/
 theorem eq_sum_lift_crossProduct_boxProdRegEval {PX : PathComplex X}
     {PY : PathComplex Y} (R : Type w) [CommRing R] (r : ℕ)
     (w : (PX.boxProd PY).invariantSubmodule R r) :
-    w.1 = ∑ p : Fin (r + 1),
+    w.val = ∑ p : Fin (r + 1),
       RegularPathSpace.cast R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))
-        (TensorProduct.lift (crossProduct R p.1 (r - p.1))
-          (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.1)) := by
+        (TensorProduct.lift (crossProduct R p.val (r - p.val))
+          (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.val)) := by
   classical
   ext z
-  rw [Finset.sum_apply']
-  by_cases hz : z.1.IsStepLike
+  rw [sum_apply]
+  by_cases hz : z.val.IsStepLike
   · let p₀ : Fin (r + 1) := ⟨projLeftLen z, Nat.lt_succ_of_le (projLeftLen_le z)⟩
-    have hlen : p₀.1 + (r - p₀.1) = r := Nat.add_sub_of_le (Nat.le_of_lt_succ p₀.isLt)
+    have hlen : p₀.val + (r - p₀.val) = r := Nat.add_sub_of_le (Nat.le_of_lt_succ p₀.isLt)
     obtain ⟨σ, hzeq⟩ := exists_interleave_of_isStepLike z hz
     rw [Finset.sum_eq_single p₀]
-    · have hbox : (finsuppTensorFinsupp' R (RegularPath X p₀.1) (RegularPath Y (r - p₀.1)))
-          (boxProdRegEval R hlen w.1)
+    · have hbox : (finsuppTensorFinsupp' R (RegularPath X p₀.val) (RegularPath Y (r - p₀.val)))
+          (boxProdRegEval R hlen w.val)
           (projLeft z hz, (projRight z hz).cast (projRightLen_def z)) =
-          w.1 ((interleave (projLeft z hz) ((projRight z hz).cast (projRightLen_def z))
-            (StepShuffle.canonical p₀.1 (r - p₀.1))).cast hlen) :=
-        boxProdRegEval_apply_apply R hlen w.1 _ _
+          w.val ((interleave (projLeft z hz) ((projRight z hz).cast (projRightLen_def z))
+            (StepShuffle.canonical p₀.val (r - p₀.val))).cast hlen) :=
+        boxProdRegEval_apply_apply R hlen w.val _ _
       conv_lhs => rw [hzeq]
       conv_rhs =>
         rw [hzeq, RegularPathSpace.cast_apply, RegularPath.cast_cast, RegularPath.cast_rfl]
-      rw [← (finsuppTensorFinsupp' R (RegularPath X p₀.1)
-          (RegularPath Y (r - p₀.1))).symm_apply_apply (boxProdRegEval R hlen w.1),
+      rw [← (finsuppTensorFinsupp' R (RegularPath X p₀.val)
+          (RegularPath Y (r - p₀.val))).symm_apply_apply (boxProdRegEval R hlen w.val),
         lift_crossProduct_eval, hbox,
         invariantSubmodule_apply_interleave hlen w (projLeft z hz)
           ((projRight z hz).cast (projRightLen_def z)) σ]
     · intro p _ hpne
-      rw [← (finsuppTensorFinsupp' R (RegularPath X p.1)
-        (RegularPath Y (r - p.1))).symm_apply_apply
-        (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.1)]
+      rw [← (finsuppTensorFinsupp' R (RegularPath X p.val)
+        (RegularPath Y (r - p.val))).symm_apply_apply
+        (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.val)]
       apply lift_crossProduct_apply_of_ne
       rintro ⟨_, hp⟩
       exact hpne (Fin.ext hp.symm)
@@ -720,15 +725,15 @@ theorem eq_sum_lift_crossProduct_boxProdRegEval {PX : PathComplex X}
   · have hnot_box : z ∉ (PX.boxProd PY).allowed r := fun h ↦ by
       rw [PathComplex.mem_boxProd_allowed_iff, RegularPath.isBoxOf_iff] at h
       exact hz h.1
-    have hwz : w.1 z = 0 :=
+    have hwz : w.val z = 0 :=
       (PX.boxProd PY).mem_allowedSubmodule_iff.mp
-        ((PX.boxProd PY).invariantSubmodule_le_allowedSubmodule R r w.2) z hnot_box
+        ((PX.boxProd PY).invariantSubmodule_le_allowedSubmodule R r w.property) z hnot_box
     rw [hwz]
     symm
     refine Finset.sum_eq_zero fun p _ ↦ ?_
-    rw [← (finsuppTensorFinsupp' R (RegularPath X p.1)
-      (RegularPath Y (r - p.1))).symm_apply_apply
-      (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.1)]
+    rw [← (finsuppTensorFinsupp' R (RegularPath X p.val)
+      (RegularPath Y (r - p.val))).symm_apply_apply
+      (boxProdRegEval R (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) w.val)]
     apply lift_crossProduct_apply_of_ne
     rintro ⟨hz', _⟩
     exact hz hz'

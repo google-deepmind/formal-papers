@@ -45,9 +45,9 @@ private lemma regularPolyParam_def' (n : ℕ) [NeZero n] (i : Fin n) (t : I) :
 private lemma triangulationRel_def' {F : Type} (K : OrientedTriangulation F)
     (x y : F × stdTriangle) :
     triangulationRel K x y ↔
-      ∃ (t : F) (i : Fin 3) (s : I), x.1 = t ∧ x.2.1 = regularPolyParam 3 i s ∧
+      ∃ (t : F) (i : Fin 3) (s : I), x.1 = t ∧ x.2.val = regularPolyParam 3 i s ∧
         y.1 = (K.opp (t, i)).1 ∧
-        y.2.1 = regularPolyParam 3 (K.opp (t, i)).2 (unitInterval.symm s) := Iff.rfl
+        y.2.val = regularPolyParam 3 (K.opp (t, i)).2 (unitInterval.symm s) := Iff.rfl
 
 /-! ### Section 1: Homological Orientations on `ℂ` and Determinant Signs -/
 
@@ -187,7 +187,7 @@ private lemma stdComplexOrient_comap_homeomorph_eq_of_det
 private lemma stdOpenOrient_comap_of_homeomorph {U V : Opens ℂ}
     (e : ℂ ≃ₜ ℂ) {f' : ℂ →L[ℝ] ℂ} {x : ℂ} (hf : HasFDerivAt e f' x)
     (hdet : f'.det ≠ 0) {φ : V → U} (hφ : IsOpenEmbedding φ)
-    (hcomm : ∀ z : V, (φ z : ℂ) = e z.1) :
+    (hcomm : ∀ z : V, (φ z : ℂ) = e z.val) :
     (0 < f'.det → (stdOpenOrient U).comap hφ = stdOpenOrient V) ∧
     (f'.det < 0 → (stdOpenOrient U).comap hφ = -(stdOpenOrient V)) := by
   let hV : IsOpenEmbedding (Subtype.val : V → ℂ) := V.isOpen.isOpenEmbedding_subtypeVal
@@ -214,19 +214,19 @@ private lemma det_conjCLE_neg : (Complex.conjCLE : ℂ →L[ℝ] ℂ).det < 0 :=
   rw [det_complex_clm]; simp
 
 private lemma isOpenEmbedding_homeo_opens (e : ℂ ≃ₜ ℂ) {U V : Opens ℂ}
-    (hmap : ∀ z : V, e z.1 ∈ U) :
-    IsOpenEmbedding (fun z : V ↦ (⟨e z.1, hmap z⟩ : U)) := by
+    (hmap : ∀ z : V, e z.val ∈ U) :
+    IsOpenEmbedding (fun z : V ↦ (⟨e z.val, hmap z⟩ : U)) := by
   refine IsOpenEmbedding.of_continuous_injective_isOpenMap
-    ((e.continuous.comp continuous_subtype_val).subtype_mk _)
+    ((e.continuous.comp continuous_subtypeVal).subtype_mk _)
     (fun _ _ hab ↦ Subtype.ext (e.injective (congrArg Subtype.val hab))) fun W hW ↦ ?_
   have himg : (Subtype.val : U → ℂ) ⁻¹' (e '' ((Subtype.val : V → ℂ) '' W)) =
-      (fun z : V ↦ (⟨e z.1, hmap z⟩ : U)) '' W := by
+      (fun z : V ↦ (⟨e z.val, hmap z⟩ : U)) '' W := by
     ext ⟨w, hw⟩; constructor
     · rintro ⟨_, ⟨z, hzW, rfl⟩, hzw⟩; exact ⟨z, hzW, Subtype.ext hzw⟩
-    · rintro ⟨z, hzW, hzw⟩; exact ⟨z.1, ⟨z, hzW, rfl⟩, congrArg Subtype.val hzw⟩
+    · rintro ⟨z, hzW, hzw⟩; exact ⟨z.val, ⟨z, hzW, rfl⟩, congrArg Subtype.val hzw⟩
   rw [← himg]
   exact (e.isOpenMap _ (V.isOpen.isOpenEmbedding_subtypeVal.isOpenMap W hW)).preimage
-    continuous_subtype_val
+    continuous_subtypeVal
 
 end HomologicalComplex
 
@@ -492,8 +492,8 @@ private lemma eqvGen_unorientedTriRel_interior {T : Type} {opp : Equiv.Perm (T �
     {sign : (T × Fin 3) → Bool} (hopp : Function.Involutive opp)
     (hsign : ∀ e, sign (opp e) = sign e) {p q : T × stdTriangle}
     (h : Relation.EqvGen (unorientedTriRel opp sign) p q)
-    (hp : p.2.1 ∈ interior stdTriangle ∨ q.2.1 ∈ interior stdTriangle) : p = q := by
-  have hstep : ∀ a b, unorientedTriRel opp sign a b → a.2.1 ∉ interior stdTriangle := by
+    (hp : p.2.val ∈ interior stdTriangle ∨ q.2.val ∈ interior stdTriangle) : p = q := by
+  have hstep : ∀ a b, unorientedTriRel opp sign a b → a.2.val ∉ interior stdTriangle := by
     intro a b hab
     rcases (unorientedTriRel_iff opp sign a b).mp hab with ⟨t, i, s, _, ha2, _, _⟩
     rw [ha2]; exact regularPolyParam_three_notMem_interior i s
@@ -547,7 +547,7 @@ private lemma eqvGen_unorientedTriRel_openEdge {T : Type} {opp : Equiv.Perm (T �
   exact (hinv p₁ q hq).mp (Or.inl rfl)
 
 private def triInteriorMap {S T : Type} (f : T × stdTriangle → S) (t : T) (z : intStdTri) : S :=
-  f (t, ⟨z.1, interior_subset z.2⟩)
+  f (t, ⟨z.val, interior_subset z.property⟩)
 
 private lemma triInteriorMap_isOpenEmbedding {S T : Type} [TopologicalSpace S] [T2Space S]
     [Finite T] {opp : Equiv.Perm (T × Fin 3)} {sign : (T × Fin 3) → Bool}
@@ -559,25 +559,25 @@ private lemma triInteriorMap_isOpenEmbedding {S T : Type} [TopologicalSpace S] [
   let _ : TopologicalSpace T := ⊥; have _ : DiscreteTopology T := ⟨rfl⟩
   have hf_quot := (isQuotientMap_of_triMap f hf_cont hf_surj).2
   refine IsOpenEmbedding.of_continuous_injective_isOpenMap
-    ((hf_cont t).comp (continuous_subtype_val.subtype_mk _))
-    (fun z₁ z₂ heq ↦ Subtype.ext (congrArg (fun p : T × stdTriangle ↦ p.2.1)
-      (eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp heq) (Or.inl z₁.2))))
+    ((hf_cont t).comp (continuous_subtypeVal.subtype_mk _))
+    (fun z₁ z₂ heq ↦ Subtype.ext (congrArg (fun p : T × stdTriangle ↦ p.2.val)
+      (eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp heq) (Or.inl z₁.property))))
     fun V hV ↦ ?_
   rw [← hf_quot.isOpen_preimage]
   have hpre : f ⁻¹' (triInteriorMap f t '' V) =
-      {p : T × stdTriangle | p.1 = t ∧ p.2.1 ∈ (Subtype.val : intStdTri → ℂ) '' V} := by
+      {p : T × stdTriangle | p.1 = t ∧ p.2.val ∈ (Subtype.val : intStdTri → ℂ) '' V} := by
     ext ⟨t', z'⟩; constructor
     · rintro ⟨z, hzV, hfz⟩
       have hpeq :=
-        eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp hfz) (Or.inl z.2)
+        eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp hfz) (Or.inl z.property)
       exact ⟨(congrArg Prod.fst hpeq).symm, z, hzV,
-        congrArg (fun p : T × stdTriangle ↦ p.2.1) hpeq⟩
+        congrArg (fun p : T × stdTriangle ↦ p.2.val) hpeq⟩
     · rintro ⟨rfl, z, hzV, hz'⟩
       exact ⟨z, hzV, by dsimp only [triInteriorMap]; congr 2; exact Subtype.ext hz'⟩
   rw [hpre]
   exact ((isOpen_discrete {t}).preimage continuous_fst).inter
     ((intStdTri.isOpen.isOpenEmbedding_subtypeVal.isOpenMap V hV).preimage
-      (continuous_subtype_val.comp continuous_snd))
+      (continuous_subtypeVal.comp continuous_snd))
 
 /-- If every triangle interior pulls back `oℂ` to `+stdOpenOrient intStdTri`, then every side
 gluing flag must be `false` (orientation-reversing). -/
@@ -607,162 +607,163 @@ private lemma sign_eq_false_of_all_pos {S T : Type} [TopologicalSpace S] [T2Spac
   have ht_ne : t₂ ≠ t₁ := hopp_fst (t₁, i₁)
   have hf_quot := (isQuotientMap_of_triMap f hf_cont hf_surj).2
   let j : openDiamond → S := fun z ↦
-    if h : 0 ≤ z.1.im then
-      f (t₁, ⟨diamondPosHomeo i₁ z.1, diamondPosHomeo_mem_stdTriangle i₁ z.2 h⟩)
+    if h : 0 ≤ z.val.im then
+      f (t₁, ⟨diamondPosHomeo i₁ z.val, diamondPosHomeo_mem_stdTriangle i₁ z.property h⟩)
     else
-      f (t₂, ⟨diamondNegHomeo i₂ z.1,
-        diamondNegHomeo_mem_stdTriangle i₂ z.2 (le_of_not_ge h)⟩)
-  have hj_zero : ∀ z : openDiamond, ∀ him : z.1.im = 0,
-      f (t₁, ⟨diamondPosHomeo i₁ z.1, diamondPosHomeo_mem_stdTriangle i₁ z.2 him.ge⟩) =
-        f (t₂, ⟨diamondNegHomeo i₂ z.1,
-          diamondNegHomeo_mem_stdTriangle i₂ z.2 him.le⟩) := by
+      f (t₂, ⟨diamondNegHomeo i₂ z.val,
+        diamondNegHomeo_mem_stdTriangle i₂ z.property (le_of_not_ge h)⟩)
+  have hj_zero : ∀ z : openDiamond, ∀ him : z.val.im = 0,
+      f (t₁, ⟨diamondPosHomeo i₁ z.val, diamondPosHomeo_mem_stdTriangle i₁ z.property him.ge⟩) =
+        f (t₂, ⟨diamondNegHomeo i₂ z.val,
+          diamondNegHomeo_mem_stdTriangle i₂ z.property him.le⟩) := by
     intro z him
-    have h1 := diamondPosHomeo_of_im_zero i₁ z.2 him
-    have h2 := diamondPosHomeo_of_im_zero i₂ z.2 him
+    have h1 := diamondPosHomeo_of_im_zero i₁ z.property him
+    have h2 := diamondPosHomeo_of_im_zero i₂ z.property him
     apply (hf_ker _ _).mpr
     refine Relation.EqvGen.rel _ _ ((unorientedTriRel_iff opp sign _ _).mpr
-      ⟨t₁, i₁, ⟨(1 + z.1.re) / 2, _⟩, rfl, h1.2.2, rfl, ?_⟩)
+      ⟨t₁, i₁, ⟨(1 + z.val.re) / 2, _⟩, rfl, h1.2.2, rfl, ?_⟩)
     dsimp only
     rw [hsign_true, orientParam_true, diamondNegHomeo_of_im_zero i₂ him]
     exact h2.2.2
   have hj_cont : Continuous j := by
-    let A : Set openDiamond := {z | 0 ≤ z.1.im}
-    let B : Set openDiamond := {z | z.1.im ≤ 0}
+    let A : Set openDiamond := {z | 0 ≤ z.val.im}
+    let B : Set openDiamond := {z | z.val.im ≤ 0}
     have hcontA : ContinuousOn j A := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hgA : Continuous (fun z : A ↦
-          f (t₁, ⟨diamondPosHomeo i₁ z.1.1,
-            diamondPosHomeo_mem_stdTriangle i₁ z.1.2 z.2⟩)) :=
+          f (t₁, ⟨diamondPosHomeo i₁ z.val.val,
+            diamondPosHomeo_mem_stdTriangle i₁ z.val.property z.property⟩)) :=
         (hf_cont t₁).comp (((diamondPosHomeo i₁).continuous.comp
-          (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)
+          (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
       refine hgA.congr fun z ↦ by
-        have hz2 : 0 ≤ z.1.1.im := z.2; change _ = j z.1; dsimp only [j]; split_ifs; rfl
+        have hz2 : 0 ≤ z.val.val.im :=
+            z.property; change _ = j z.val; dsimp only [j]; split_ifs; rfl
     have hcontB : ContinuousOn j B := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hgB : Continuous (fun z : B ↦
-          f (t₂, ⟨diamondNegHomeo i₂ z.1.1,
-            diamondNegHomeo_mem_stdTriangle i₂ z.1.2 z.2⟩)) :=
+          f (t₂, ⟨diamondNegHomeo i₂ z.val.val,
+            diamondNegHomeo_mem_stdTriangle i₂ z.val.property z.property⟩)) :=
         (hf_cont t₂).comp (((diamondNegHomeo i₂).continuous.comp
-          (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)
+          (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
       refine hgB.congr fun z ↦ by
-        change _ = j z.1; dsimp only [j]
+        change _ = j z.val; dsimp only [j]
         split_ifs with h
-        · exact (hj_zero z.1 (le_antisymm z.2 h)).symm
+        · exact (hj_zero z.val (le_antisymm z.property h)).symm
         · rfl
     rw [← continuousOn_univ, ← show A ∪ B = Set.univ from by
       ext z
       simp only [A, B, Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      exact le_total 0 z.1.im]
+      exact le_total 0 z.val.im]
     exact hcontA.union_of_isClosed hcontB
-      (isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtype_val))
-      (isClosed_le (Complex.continuous_im.comp continuous_subtype_val) continuous_const)
+      (isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtypeVal))
+      (isClosed_le (Complex.continuous_im.comp continuous_subtypeVal) continuous_const)
   have hj_inj : Function.Injective j := by
     intro z w heq; dsimp only [j] at heq
-    by_cases hz : 0 < z.1.im
-    · have hint := diamondPosHomeo_mem_interior i₁ ⟨z.2, hz⟩
-      by_cases hw : 0 ≤ w.1.im
+    by_cases hz : 0 < z.val.im
+    · have hint := diamondPosHomeo_mem_interior i₁ ⟨z.property, hz⟩
+      by_cases hw : 0 ≤ w.val.im
       · simp only [hz.le, hw, dite_true] at heq
         exact Subtype.ext ((diamondPosHomeo i₁).injective
-          (congrArg (fun p : T × stdTriangle ↦ p.2.1)
+          (congrArg (fun p : T × stdTriangle ↦ p.2.val)
             (eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp heq) (Or.inl hint))))
       · simp only [hz.le, hw, dite_true, dite_false] at heq
         exact absurd (congrArg Prod.fst
           (eqvGen_unorientedTriRel_interior hopp hsign
             ((hf_ker _ _).mp heq) (Or.inl hint))).symm ht_ne
-    · by_cases hz' : z.1.im < 0
-      · have hint := diamondNegHomeo_mem_interior i₂ ⟨z.2, hz'⟩
-        by_cases hw : 0 ≤ w.1.im
+    · by_cases hz' : z.val.im < 0
+      · have hint := diamondNegHomeo_mem_interior i₂ ⟨z.property, hz'⟩
+        by_cases hw : 0 ≤ w.val.im
         · simp only [not_le.mpr hz', hw, dite_true, dite_false] at heq
           exact absurd (congrArg Prod.fst
             (eqvGen_unorientedTriRel_interior hopp hsign
               ((hf_ker _ _).mp heq) (Or.inl hint))) ht_ne
         · simp only [not_le.mpr hz', hw, dite_false] at heq
           exact Subtype.ext ((diamondNegHomeo i₂).injective
-            (congrArg (fun p : T × stdTriangle ↦ p.2.1)
+            (congrArg (fun p : T × stdTriangle ↦ p.2.val)
               (eqvGen_unorientedTriRel_interior hopp hsign
                 ((hf_ker _ _).mp heq) (Or.inl hint))))
-      · have hzim : z.1.im = 0 := le_antisymm (not_lt.mp hz) (not_lt.mp hz')
-        have h1 := diamondPosHomeo_of_im_zero i₁ z.2 hzim
-        set s : I := ⟨(1 + z.1.re) / 2, _⟩; simp only [hzim.ge, dite_true] at heq
+      · have hzim : z.val.im = 0 := le_antisymm (not_lt.mp hz) (not_lt.mp hz')
+        have h1 := diamondPosHomeo_of_im_zero i₁ z.property hzim
+        set s : I := ⟨(1 + z.val.re) / 2, _⟩; simp only [hzim.ge, dite_true] at heq
         have heq' :
             f (t₁, ⟨regularPolyParam 3 i₁ s,
               regularPolyParam_mem_regularPolygon 3 i₁ s⟩) =
-            if h : 0 ≤ w.1.im then
-              f (t₁, ⟨diamondPosHomeo i₁ w.1, diamondPosHomeo_mem_stdTriangle i₁ w.2 h⟩)
-            else f (t₂, ⟨diamondNegHomeo i₂ w.1,
-              diamondNegHomeo_mem_stdTriangle i₂ w.2 (le_of_not_ge h)⟩) := by
+            if h : 0 ≤ w.val.im then
+              f (t₁, ⟨diamondPosHomeo i₁ w.val, diamondPosHomeo_mem_stdTriangle i₁ w.property h⟩)
+            else f (t₂, ⟨diamondNegHomeo i₂ w.val,
+              diamondNegHomeo_mem_stdTriangle i₂ w.property (le_of_not_ge h)⟩) := by
           rw [← heq]; congr 2; exact Subtype.ext h1.2.2.symm
-        by_cases hw : 0 ≤ w.1.im
+        by_cases hw : 0 ≤ w.val.im
         · simp only [hw, dite_true] at heq'
           rcases eqvGen_unorientedTriRel_openEdge hopp hsign t₁ i₁ hsign_true h1.1 h1.2.1
               _ ((hf_ker _ _).mp heq') with hEq | hEq
           · exact Subtype.ext ((diamondPosHomeo i₁).injective
-              ((congrArg (fun p : T × stdTriangle ↦ p.2.1) hEq).trans h1.2.2.symm)).symm
+              ((congrArg (fun p : T × stdTriangle ↦ p.2.val) hEq).trans h1.2.2.symm)).symm
           · exact absurd (congrArg Prod.fst hEq).symm ht_ne
         · simp only [hw, dite_false] at heq'
           rcases eqvGen_unorientedTriRel_openEdge hopp hsign t₁ i₁ hsign_true h1.1 h1.2.1
               _ ((hf_ker _ _).mp heq') with hEq | hEq
           · exact absurd (congrArg Prod.fst hEq) ht_ne
-          · have hval : diamondNegHomeo i₂ w.1 = regularPolyParam 3 i₂ s :=
-              congrArg (fun p : T × stdTriangle ↦ p.2.1) hEq
-            have hb := (diamondPosMap_bary i₂ (starRingEnd ℂ w.1)).2.2
-            change stdTriBary (i₂ + 2) (diamondNegHomeo i₂ w.1) = -w.1.im at hb
+          · have hval : diamondNegHomeo i₂ w.val = regularPolyParam 3 i₂ s :=
+              congrArg (fun p : T × stdTriangle ↦ p.2.val) hEq
+            have hb := (diamondPosMap_bary i₂ (starRingEnd ℂ w.val)).2.2
+            change stdTriBary (i₂ + 2) (diamondNegHomeo i₂ w.val) = -w.val.im at hb
             rw [hval, (stdTriBary_regularPolyParam_three i₂ s).2.2] at hb
-            exact absurd (show 0 ≤ w.1.im by linarith) hw
+            exact absurd (show 0 ≤ w.val.im by linarith) hw
   have hj_open : IsOpenMap j := by
     intro V hV; rw [← hf_quot.isOpen_preimage]
     let VC : Set ℂ := (Subtype.val : openDiamond → ℂ) '' V
     have hVC : IsOpen VC := openDiamond.isOpen.isOpenEmbedding_subtypeVal.isOpenMap V hV
     let W (t : T) (i : Fin 3) (h : ℂ ≃ₜ ℂ) : Set (T × stdTriangle) :=
       (Prod.fst ⁻¹' {t}) ∩
-        ((fun p : T × stdTriangle ↦ stdTriBary i p.2.1) ⁻¹' Set.Ioi 0) ∩
-        ((fun p : T × stdTriangle ↦ stdTriBary (i + 1) p.2.1) ⁻¹' Set.Ioi 0) ∩
-        ((fun p : T × stdTriangle ↦ h.symm p.2.1) ⁻¹' VC)
+        ((fun p : T × stdTriangle ↦ stdTriBary i p.2.val) ⁻¹' Set.Ioi 0) ∩
+        ((fun p : T × stdTriangle ↦ stdTriBary (i + 1) p.2.val) ⁻¹' Set.Ioi 0) ∩
+        ((fun p : T × stdTriangle ↦ h.symm p.2.val) ⁻¹' VC)
     have hW_open : ∀ t i h, IsOpen (W t i h) := fun t i h ↦
       ((((isOpen_discrete {t}).preimage continuous_fst).inter
         (isOpen_Ioi.preimage
-          ((continuous_stdTriBary i).comp (continuous_subtype_val.comp continuous_snd)))).inter
+          ((continuous_stdTriBary i).comp (continuous_subtypeVal.comp continuous_snd)))).inter
         (isOpen_Ioi.preimage
           ((continuous_stdTriBary (i + 1)).comp
-            (continuous_subtype_val.comp continuous_snd)))).inter
-        (hVC.preimage (h.symm.continuous.comp (continuous_subtype_val.comp continuous_snd)))
+            (continuous_subtypeVal.comp continuous_snd)))).inter
+        (hVC.preimage (h.symm.continuous.comp (continuous_subtypeVal.comp continuous_snd)))
     have hpre : f ⁻¹' (j '' V) =
         W t₁ i₁ (diamondPosHomeo i₁) ∪ W t₂ i₂ (diamondNegHomeo i₂) := by
       ext ⟨t, w⟩; constructor
       · rintro ⟨z, hzV, hfz⟩
-        by_cases hzp : 0 < z.1.im
-        · have hint := diamondPosHomeo_mem_interior i₁ ⟨z.2, hzp⟩
+        by_cases hzp : 0 < z.val.im
+        · have hint := diamondPosHomeo_mem_interior i₁ ⟨z.property, hzp⟩
           simp only [j, hzp.le, dite_true] at hfz
           have hpeq :=
             eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp hfz) (Or.inl hint)
-          have hw : w.1 = diamondPosHomeo i₁ z.1 :=
-            (congrArg (fun p : T × stdTriangle ↦ p.2.1) hpeq).symm
+          have hw : w.val = diamondPosHomeo i₁ z.val :=
+            (congrArg (fun p : T × stdTriangle ↦ p.2.val) hpeq).symm
           refine Or.inl ⟨⟨⟨(congrArg Prod.fst hpeq).symm, ?_⟩, ?_⟩, ?_⟩
-          · change 0 < stdTriBary i₁ w.1
+          · change 0 < stdTriBary i₁ w.val
             rw [hw]; exact (mem_interior_stdTriangle_iff _).mp hint i₁
-          · change 0 < stdTriBary (i₁ + 1) w.1
+          · change 0 < stdTriBary (i₁ + 1) w.val
             rw [hw]; exact (mem_interior_stdTriangle_iff _).mp hint (i₁ + 1)
-          · change (diamondPosHomeo i₁).symm w.1 ∈ VC
+          · change (diamondPosHomeo i₁).symm w.val ∈ VC
             rw [hw, Homeomorph.symm_apply_apply]; exact ⟨z, hzV, rfl⟩
-        · by_cases hzn : z.1.im < 0
-          · have hint := diamondNegHomeo_mem_interior i₂ ⟨z.2, hzn⟩
+        · by_cases hzn : z.val.im < 0
+          · have hint := diamondNegHomeo_mem_interior i₂ ⟨z.property, hzn⟩
             simp only [j, not_le.mpr hzn, dite_false] at hfz
             have hpeq :=
               eqvGen_unorientedTriRel_interior hopp hsign ((hf_ker _ _).mp hfz) (Or.inl hint)
-            have hw : w.1 = diamondNegHomeo i₂ z.1 :=
-              (congrArg (fun p : T × stdTriangle ↦ p.2.1) hpeq).symm
+            have hw : w.val = diamondNegHomeo i₂ z.val :=
+              (congrArg (fun p : T × stdTriangle ↦ p.2.val) hpeq).symm
             refine Or.inr ⟨⟨⟨(congrArg Prod.fst hpeq).symm, ?_⟩, ?_⟩, ?_⟩
-            · change 0 < stdTriBary i₂ w.1
+            · change 0 < stdTriBary i₂ w.val
               rw [hw]; exact (mem_interior_stdTriangle_iff _).mp hint i₂
-            · change 0 < stdTriBary (i₂ + 1) w.1
+            · change 0 < stdTriBary (i₂ + 1) w.val
               rw [hw]; exact (mem_interior_stdTriangle_iff _).mp hint (i₂ + 1)
-            · change (diamondNegHomeo i₂).symm w.1 ∈ VC
+            · change (diamondNegHomeo i₂).symm w.val ∈ VC
               rw [hw, Homeomorph.symm_apply_apply]; exact ⟨z, hzV, rfl⟩
-          · have hzim : z.1.im = 0 := le_antisymm (not_lt.mp hzp) (not_lt.mp hzn)
-            have h1 := diamondPosHomeo_of_im_zero i₁ z.2 hzim
-            have h2 := diamondPosHomeo_of_im_zero i₂ z.2 hzim
-            set s : I := ⟨(1 + z.1.re) / 2, _⟩
-            have h1eq : diamondPosHomeo i₁ z.1 = regularPolyParam 3 i₁ s := h1.2.2
+          · have hzim : z.val.im = 0 := le_antisymm (not_lt.mp hzp) (not_lt.mp hzn)
+            have h1 := diamondPosHomeo_of_im_zero i₁ z.property hzim
+            have h2 := diamondPosHomeo_of_im_zero i₂ z.property hzim
+            set s : I := ⟨(1 + z.val.re) / 2, _⟩
+            have h1eq : diamondPosHomeo i₁ z.val = regularPolyParam 3 i₁ s := h1.2.2
             have hfz' :
                 f (t₁, ⟨regularPolyParam 3 i₁ s,
                   regularPolyParam_mem_regularPolygon 3 i₁ s⟩) = f (t, w) := by
@@ -770,37 +771,40 @@ private lemma sign_eq_false_of_all_pos {S T : Type} [TopologicalSpace S] [T2Spac
             have hs0 : 0 < (s : ℝ) := h1.1; have hs1 : (s : ℝ) < 1 := h1.2.1
             rcases eqvGen_unorientedTriRel_openEdge hopp hsign t₁ i₁ hsign_true hs0 hs1
                 (t, w) ((hf_ker _ _).mp hfz') with hEq | hEq
-            · have hw : w.1 = regularPolyParam 3 i₁ s :=
-                congrArg (fun p : T × stdTriangle ↦ p.2.1) hEq
+            · have hw : w.val = regularPolyParam 3 i₁ s :=
+                congrArg (fun p : T × stdTriangle ↦ p.2.val) hEq
               have hb := stdTriBary_regularPolyParam_three i₁ s
               refine Or.inl ⟨⟨⟨congrArg Prod.fst hEq, ?_⟩, ?_⟩, ?_⟩
-              · change 0 < stdTriBary i₁ w.1; rw [hw, hb.1]; linarith
-              · change 0 < stdTriBary (i₁ + 1) w.1; rw [hw, hb.2.1]; exact hs0
-              · change (diamondPosHomeo i₁).symm w.1 ∈ VC
+              · change 0 < stdTriBary i₁ w.val; rw [hw, hb.1]; linarith
+              · change 0 < stdTriBary (i₁ + 1) w.val; rw [hw, hb.2.1]; exact hs0
+              · change (diamondPosHomeo i₁).symm w.val ∈ VC
                 rw [hw, ← h1eq, Homeomorph.symm_apply_apply]; exact ⟨z, hzV, rfl⟩
-            · have hw : w.1 = regularPolyParam 3 i₂ s :=
-                congrArg (fun p : T × stdTriangle ↦ p.2.1) hEq
+            · have hw : w.val = regularPolyParam 3 i₂ s :=
+                congrArg (fun p : T × stdTriangle ↦ p.2.val) hEq
               have hb := stdTriBary_regularPolyParam_three i₂ s
-              have hs2 : diamondNegHomeo i₂ z.1 = regularPolyParam 3 i₂ s := by
+              have hs2 : diamondNegHomeo i₂ z.val = regularPolyParam 3 i₂ s := by
                 rw [diamondNegHomeo_of_im_zero i₂ hzim]; exact h2.2.2
               refine Or.inr ⟨⟨⟨congrArg Prod.fst hEq, ?_⟩, ?_⟩, ?_⟩
-              · change 0 < stdTriBary i₂ w.1; rw [hw, hb.1]; linarith
-              · change 0 < stdTriBary (i₂ + 1) w.1; rw [hw, hb.2.1]; exact hs0
-              · change (diamondNegHomeo i₂).symm w.1 ∈ VC
+              · change 0 < stdTriBary i₂ w.val; rw [hw, hb.1]; linarith
+              · change 0 < stdTriBary (i₂ + 1) w.val; rw [hw, hb.2.1]; exact hs0
+              · change (diamondNegHomeo i₂).symm w.val ∈ VC
                 rw [hw, ← hs2, Homeomorph.symm_apply_apply]; exact ⟨z, hzV, rfl⟩
       · rintro (⟨⟨⟨rfl, _⟩, _⟩, ⟨z, hzV, hz_eq⟩⟩ |
           ⟨⟨⟨rfl, _⟩, _⟩, ⟨z, hzV, hz_eq⟩⟩)
-        · have hw_eq : diamondPosHomeo i₁ z.1 = w.1 := by rw [hz_eq, Homeomorph.apply_symm_apply]
-          have hzim : 0 ≤ z.1.im := by
-            have h2 := (diamondPosMap_bary i₁ z.1).2.2
-            change stdTriBary (i₁ + 2) (diamondPosHomeo i₁ z.1) = z.1.im at h2
-            rw [← h2, hw_eq]; exact (mem_stdTriangle_iff w.1).mp w.2 (i₁ + 2)
+        · have hw_eq : diamondPosHomeo i₁ z.val = w.val := by
+            rw [hz_eq, Homeomorph.apply_symm_apply]
+          have hzim : 0 ≤ z.val.im := by
+            have h2 := (diamondPosMap_bary i₁ z.val).2.2
+            change stdTriBary (i₁ + 2) (diamondPosHomeo i₁ z.val) = z.val.im at h2
+            rw [← h2, hw_eq]; exact (mem_stdTriangle_iff w.val).mp w.property (i₁ + 2)
           exact ⟨z, hzV, by simp only [j, hzim, dite_true]; congr 2; exact Subtype.ext hw_eq⟩
-        · have hw_eq : diamondNegHomeo i₂ z.1 = w.1 := by rw [hz_eq, Homeomorph.apply_symm_apply]
-          have hzim : z.1.im ≤ 0 := by
-            have h2 := (diamondPosMap_bary i₂ (starRingEnd ℂ z.1)).2.2
-            change stdTriBary (i₂ + 2) (diamondNegHomeo i₂ z.1) = -z.1.im at h2
-            have hnn := (mem_stdTriangle_iff w.1).mp w.2 (i₂ + 2); rw [← hw_eq] at hnn; linarith
+        · have hw_eq : diamondNegHomeo i₂ z.val = w.val := by
+            rw [hz_eq, Homeomorph.apply_symm_apply]
+          have hzim : z.val.im ≤ 0 := by
+            have h2 := (diamondPosMap_bary i₂ (starRingEnd ℂ z.val)).2.2
+            change stdTriBary (i₂ + 2) (diamondNegHomeo i₂ z.val) = -z.val.im at h2
+            have hnn := (mem_stdTriangle_iff w.val).mp w.property (i₂ +
+                2); rw [← hw_eq] at hnn; linarith
           refine ⟨z, hzV, ?_⟩; dsimp only [j]
           split_ifs with hge
           · rw [hj_zero z (le_antisymm hzim hge)]; congr 2; exact Subtype.ext hw_eq
@@ -811,29 +815,29 @@ private lemma sign_eq_false_of_all_pos {S T : Type} [TopologicalSpace S] [T2Spac
   have _ : Nonempty openDiamondPos := nonempty_openDiamondPos
   have _ : Nonempty openDiamondNeg := nonempty_openDiamondNeg
   let oD : TauCeti.HomologicalOrientation openDiamond ℂ 2 := oℂ.comap hj_emb
-  let inclPos : openDiamondPos → openDiamond := fun z ↦ ⟨z.1, z.2.1⟩
+  let inclPos : openDiamondPos → openDiamond := fun z ↦ ⟨z.val, z.property.1⟩
   have hinclPos : IsOpenEmbedding inclPos :=
-    isOpenEmbedding_homeo_opens (Homeomorph.refl ℂ) (fun z : openDiamondPos ↦ z.2.1)
-  let inclNeg : openDiamondNeg → openDiamond := fun z ↦ ⟨z.1, z.2.1⟩
+    isOpenEmbedding_homeo_opens (Homeomorph.refl ℂ) (fun z : openDiamondPos ↦ z.property.1)
+  let inclNeg : openDiamondNeg → openDiamond := fun z ↦ ⟨z.val, z.property.1⟩
   have hinclNeg : IsOpenEmbedding inclNeg :=
-    isOpenEmbedding_homeo_opens (Homeomorph.refl ℂ) (fun z : openDiamondNeg ↦ z.2.1)
+    isOpenEmbedding_homeo_opens (Homeomorph.refl ℂ) (fun z : openDiamondNeg ↦ z.property.1)
   let φPos : openDiamondPos → intStdTri :=
-    fun z ↦ ⟨diamondPosHomeo i₁ z.1, diamondPosHomeo_mem_interior i₁ z.2⟩
+    fun z ↦ ⟨diamondPosHomeo i₁ z.val, diamondPosHomeo_mem_interior i₁ z.property⟩
   have hφPos : IsOpenEmbedding φPos :=
     isOpenEmbedding_homeo_opens (diamondPosHomeo i₁)
-      (fun z ↦ diamondPosHomeo_mem_interior i₁ z.2)
+      (fun z ↦ diamondPosHomeo_mem_interior i₁ z.property)
   let φNeg : openDiamondNeg → intStdTri :=
-    fun z ↦ ⟨diamondNegHomeo i₂ z.1, diamondNegHomeo_mem_interior i₂ z.2⟩
+    fun z ↦ ⟨diamondNegHomeo i₂ z.val, diamondNegHomeo_mem_interior i₂ z.property⟩
   have hφNeg : IsOpenEmbedding φNeg :=
     isOpenEmbedding_homeo_opens (diamondNegHomeo i₂)
-      (fun z ↦ diamondNegHomeo_mem_interior i₂ z.2)
+      (fun z ↦ diamondNegHomeo_mem_interior i₂ z.property)
   have hpos_eq : oD.comap hinclPos = stdOpenOrient openDiamondPos := by
     dsimp only [oD]
     rw [TauCeti.HomologicalOrientation.comap_comap,
       oℂ.comap_congr (hj_emb.comp hinclPos)
         ((triInteriorMap_isOpenEmbedding hopp hsign f hf_cont hf_surj hf_ker t₁).comp hφPos)
         (funext fun z ↦ by
-          have hz2 : 0 ≤ z.1.im := z.2.2.le
+          have hz2 : 0 ≤ z.val.im := z.property.2.le
           simp only [Function.comp_apply, j, inclPos, triInteriorMap, φPos, hz2, dite_true]),
       ← TauCeti.HomologicalOrientation.comap_comap (hj := hφPos)
         (hj' := triInteriorMap_isOpenEmbedding hopp hsign f hf_cont hf_surj hf_ker t₁), hpos t₁]
@@ -846,7 +850,7 @@ private lemma sign_eq_false_of_all_pos {S T : Type} [TopologicalSpace S] [T2Spac
       oℂ.comap_congr (hj_emb.comp hinclNeg)
         ((triInteriorMap_isOpenEmbedding hopp hsign f hf_cont hf_surj hf_ker t₂).comp hφNeg)
         (funext fun z ↦ by
-          have hz2 : ¬ (0 ≤ z.1.im) := not_le.mpr z.2.2
+          have hz2 : ¬ (0 ≤ z.val.im) := not_le.mpr z.property.2
           simp only [Function.comp_apply, j, inclNeg, triInteriorMap, φNeg, hz2, dite_false]),
       ← TauCeti.HomologicalOrientation.comap_comap (hj := hφNeg)
         (hj' := triInteriorMap_isOpenEmbedding hopp hsign f hf_cont hf_surj hf_ker t₂), hpos t₂]
@@ -1006,10 +1010,10 @@ private lemma dual_adj_connected {S T : Type} [TopologicalSpace S] [T2Space S] [
     f (p.1, ⟨regularPolyVertex 3 p.2, regularPolyVertex_mem_regularPolygon 3 p.2⟩))
   have hpre_comp : ∀ C : Set T, (∀ a ∈ C, ∀ i : Fin 3, (opp (a, i)).1 ∈ C) →
       ∀ (p q : T × stdTriangle), Relation.EqvGen (unorientedTriRel opp (fun _ ↦ false)) p q →
-        ((p.1 ∈ C ∧ p.2.1 ∉ vertsℂ) ↔ (q.1 ∈ C ∧ q.2.1 ∉ vertsℂ)) := by
+        ((p.1 ∈ C ∧ p.2.val ∉ vertsℂ) ↔ (q.1 ∈ C ∧ q.2.val ∉ vertsℂ)) := by
     intro C hC p q hrel
     have hstep : ∀ a b, unorientedTriRel opp (fun _ ↦ false) a b →
-        (a.1 ∈ C ∧ a.2.1 ∉ vertsℂ) → (b.1 ∈ C ∧ b.2.1 ∉ vertsℂ) := by
+        (a.1 ∈ C ∧ a.2.val ∉ vertsℂ) → (b.1 ∈ C ∧ b.2.val ∉ vertsℂ) := by
       rintro ⟨ta, za⟩ b hab ⟨haC, hanv⟩
       rcases (unorientedTriRel_iff opp (fun _ ↦ false) _ _).mp hab with
         ⟨t, i, s, ha1, ha2, hb1, hb2⟩
@@ -1020,9 +1024,9 @@ private lemma dual_adj_connected {S T : Type} [TopologicalSpace S] [T2Space S] [
       have hs1 : (s : ℝ) ≠ 1 := fun h1 ↦
         hanv ⟨i + 1, by rw [ha2, show s = 1 from Subtype.ext h1, regularPolyParam_one]⟩
       have hsym0 : 0 < (unitInterval.symm s : ℝ) := by
-        rw [unitInterval.coe_symm_eq]; exact sub_pos.mpr (lt_of_le_of_ne s.2.2 hs1)
+        rw [unitInterval.coe_symm_eq]; exact sub_pos.mpr (lt_of_le_of_ne s.property.2 hs1)
       have hsym1 : (unitInterval.symm s : ℝ) < 1 := by
-        rw [unitInterval.coe_symm_eq]; linarith [lt_of_le_of_ne s.2.1 hs0.symm]
+        rw [unitInterval.coe_symm_eq]; linarith [lt_of_le_of_ne s.property.1 hs0.symm]
       have hbk := stdTriBary_comb k (a := 1) (b := 0) (c := 0) (by ring)
       simp only [one_smul, zero_smul, add_zero] at hbk
       have hbp := stdTriBary_regularPolyParam_three (opp (ta, i)).2 (unitInterval.symm s)
@@ -1042,21 +1046,21 @@ private lemma dual_adj_connected {S T : Type} [TopologicalSpace S] [T2Space S] [
     fun _ ha i ↦ ha.tail ⟨i, rfl⟩
   have hcomp_c_cl : ∀ a ∈ compᶜ, ∀ i : Fin 3, (opp (a, i)).1 ∈ compᶜ :=
     fun a ha i hm ↦ ha (hm.tail (hadj_symm a (opp (a, i)).1 ⟨i, rfl⟩))
-  let U : Set S := f '' {p | p.1 ∈ comp ∧ p.2.1 ∉ vertsℂ}
-  let V : Set S := f '' {p | p.1 ∈ compᶜ ∧ p.2.1 ∉ vertsℂ}
+  let U : Set S := f '' {p | p.1 ∈ comp ∧ p.2.val ∉ vertsℂ}
+  let V : Set S := f '' {p | p.1 ∈ compᶜ ∧ p.2.val ∉ vertsℂ}
   have hImg_open : ∀ C : Set T, (∀ a ∈ C, ∀ i : Fin 3, (opp (a, i)).1 ∈ C) →
-      IsOpen (f '' {p : T × stdTriangle | p.1 ∈ C ∧ p.2.1 ∉ vertsℂ}) := fun C hC ↦ by
-    have hpreEq : f ⁻¹' (f '' {p : T × stdTriangle | p.1 ∈ C ∧ p.2.1 ∉ vertsℂ}) =
-        {p | p.1 ∈ C ∧ p.2.1 ∉ vertsℂ} := Set.ext fun p ↦
+      IsOpen (f '' {p : T × stdTriangle | p.1 ∈ C ∧ p.2.val ∉ vertsℂ}) := fun C hC ↦ by
+    have hpreEq : f ⁻¹' (f '' {p : T × stdTriangle | p.1 ∈ C ∧ p.2.val ∉ vertsℂ}) =
+        {p | p.1 ∈ C ∧ p.2.val ∉ vertsℂ} := Set.ext fun p ↦
       ⟨fun ⟨q, hq, hfq⟩ ↦ (hpre_comp C hC q p ((hf_ker _ _).mp hfq)).mp hq,
         fun hp ↦ ⟨p, hp, rfl⟩⟩
     rw [← hf_quot.isOpen_preimage, hpreEq]
     exact ((isOpen_discrete C).preimage continuous_fst).inter
       ((Set.finite_range _).isClosed.isOpen_compl.preimage
-        (continuous_subtype_val.comp continuous_snd))
+        (continuous_subtypeVal.comp continuous_snd))
   have hcov : vertsSᶜ ⊆ U ∪ V := fun x hx ↦ by
     obtain ⟨⟨t, z⟩, rfl⟩ := hf_surj x
-    have hznv : z.1 ∉ vertsℂ := fun ⟨k, hk⟩ ↦
+    have hznv : z.val ∉ vertsℂ := fun ⟨k, hk⟩ ↦
       hx ⟨(t, k), congrArg f (Prod.ext rfl (Subtype.ext hk))⟩
     by_cases ht : t ∈ comp
     · exact Or.inl ⟨(t, z), ⟨ht, hznv⟩, rfl⟩
@@ -1068,7 +1072,7 @@ private lemma dual_adj_connected {S T : Type} [TopologicalSpace S] [T2Space S] [
     have hn := congrArg norm hk; rw [norm_regularPolyVertex, norm_zero] at hn; exact one_ne_zero hn
   let z0 : stdTriangle := ⟨0, interior_subset zero_mem_interior_stdTriangle⟩
   have hzero_not_vertsS : ∀ t : T, f (t, z0) ∉ vertsS :=
-    fun t ⟨⟨t', k⟩, hfk⟩ ↦ hzero_nv ⟨k, congrArg (fun p : T × stdTriangle ↦ p.2.1)
+    fun t ⟨⟨t', k⟩, hfk⟩ ↦ hzero_nv ⟨k, congrArg (fun p : T × stdTriangle ↦ p.2.val)
       (eqvGen_unorientedTriRel_interior hopp (fun _ ↦ rfl) ((hf_ker _ _).mp hfk)
         (Or.inr zero_mem_interior_stdTriangle))⟩
   intro t; by_contra ht
@@ -1119,15 +1123,15 @@ theorem exists_orientedTriangulation_of_unoriented
       (triInteriorMap_isOpenEmbedding hopp hsign f hf_cont hf_surj hf_ker t) ≠
       stdOpenOrient intStdTri)
   let flipPt : Bool → stdTriangle → stdTriangle := fun b z ↦
-    if b then ⟨starRingEnd ℂ z.1, conj_mem_stdTriangle z.2⟩ else z
+    if b then ⟨starRingEnd ℂ z.val, conj_mem_stdTriangle z.property⟩ else z
   have hflipPt_invol : ∀ b z, flipPt b (flipPt b z) = z := fun b z ↦ by
     cases b
     · rfl
-    · exact Subtype.ext (starRingEnd_self_apply z.1)
+    · exact Subtype.ext (starRingEnd_self_apply z.val)
   have hflipPt_cont : ∀ b, Continuous (flipPt b) := fun b ↦ by
     cases b
     · exact continuous_id
-    · exact (Complex.conjCLE.continuous.comp continuous_subtype_val).subtype_mk _
+    · exact (Complex.conjCLE.continuous.comp continuous_subtypeVal).subtype_mk _
   let eDart : Equiv.Perm (T × Fin 3) :=
     { toFun e := (e.1, if flip e.1 then stdTriFlipSide e.2 else e.2)
       invFun e := (e.1, if flip e.1 then stdTriFlipSide e.2 else e.2)
@@ -1158,7 +1162,7 @@ theorem exists_orientedTriangulation_of_unoriented
     obtain ⟨⟨t, z⟩, rfl⟩ := hf_surj x
     exact ⟨(t, flipPt (flip t) z), by dsimp only [f']; rw [hflipPt_invol]⟩
   have hflip_param : ∀ (t : T) (j : Fin 3) (s : I),
-      (flipPt (flip t) ⟨regularPolyParam 3 j s, regularPolyParam_mem_regularPolygon 3 j s⟩).1 =
+      (flipPt (flip t) ⟨regularPolyParam 3 j s, regularPolyParam_mem_regularPolygon 3 j s⟩).val =
       regularPolyParam 3 (eDart (t, j)).2 (orientParam (!flip t) s) := fun t j s ↦ by
     cases h : flip t
     · dsimp only [flipPt, eDart, Equiv.coe_fn_mk]
@@ -1253,10 +1257,10 @@ theorem exists_orientedTriangulation_of_unoriented
         not_not.mp (of_decide_eq_false hfl)]
     · have hflt : flip t = true := Bool.eq_true_of_not_eq_false hfl
       let conjInt : intStdTri → intStdTri :=
-        fun z ↦ ⟨starRingEnd ℂ z.1, conj_mem_interior_stdTriangle z.2⟩
+        fun z ↦ ⟨starRingEnd ℂ z.val, conj_mem_interior_stdTriangle z.property⟩
       have hconjInt : IsOpenEmbedding conjInt :=
         isOpenEmbedding_homeo_opens Complex.conjCLE.toHomeomorph
-          (fun z : intStdTri ↦ conj_mem_interior_stdTriangle z.2)
+          (fun z : intStdTri ↦ conj_mem_interior_stdTriangle z.property)
       rw [oℂ.comap_congr emb' (emb.comp hconjInt)
           (funext fun z ↦ by simp [triInteriorMap, f', flipPt, hflt, conjInt]),
         ← TauCeti.HomologicalOrientation.comap_comap (hj := hconjInt) (hj' := emb),

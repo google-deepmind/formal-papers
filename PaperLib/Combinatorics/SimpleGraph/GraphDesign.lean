@@ -44,6 +44,11 @@ an indexed `G`-design `SimpleGraph.IsGraphDesign Γ G H` partitions the edge set
   `SimpleGraph.hasGraphDesign_top_fin_four_pathGraph_three`,
   `SimpleGraph.not_hasGraphDesign_top_fin_four_pathGraph_three_two`: non-vacuity and
   edge-count sharpness witnesses.
+
+## References
+
+* Alon Danai, Joshua Kou, Andy Latto, Haran Mouli, Jim Propp, *Scrambling Connections Puzzles
+  with Finite Fields*, arXiv:2601.00165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,22 +172,22 @@ theorem IsGraphDesign.comp_equiv {Γ : SimpleGraph V} {G : SimpleGraph W}
 
 private def subgraphMapIso {Γ : SimpleGraph V} {Γ' : SimpleGraph V'} (e : Γ ≃g Γ')
     (S : Γ.Subgraph) : (S.map e.toHom).coe ≃g S.coe where
-  toFun x := ⟨e.symm x.1, by
-    rcases x.2 with ⟨y, hy, hyx⟩
-    change e y = x.1 at hyx
+  toFun x := ⟨e.symm x.val, by
+    rcases x.property with ⟨y, hy, hyx⟩
+    change e y = x.val at hyx
     rwa [← hyx, e.symm_apply_apply]⟩
-  invFun y := ⟨e y.1, ⟨y.1, y.2, rfl⟩⟩
-  left_inv x := Subtype.ext (e.apply_symm_apply x.1)
-  right_inv y := Subtype.ext (e.symm_apply_apply y.1)
+  invFun y := ⟨e y.val, ⟨y.val, y.property, rfl⟩⟩
+  left_inv x := Subtype.ext (e.apply_symm_apply x.val)
+  right_inv y := Subtype.ext (e.symm_apply_apply y.val)
   map_rel_iff' {a b} := by
-    change S.Adj (e.symm a.1) (e.symm b.1) ↔ (S.map e.toHom).Adj a.1 b.1
+    change S.Adj (e.symm a.val) (e.symm b.val) ↔ (S.map e.toHom).Adj a.val b.val
     rw [Subgraph.map_adj]
     constructor
     · intro h
-      exact ⟨e.symm a.1, e.symm b.1, h, e.apply_symm_apply a.1, e.apply_symm_apply b.1⟩
+      exact ⟨e.symm a.val, e.symm b.val, h, e.apply_symm_apply a.val, e.apply_symm_apply b.val⟩
     · rintro ⟨x, y, hxy, hx, hy⟩
-      change e x = a.1 at hx
-      change e y = b.1 at hy
+      change e x = a.val at hx
+      change e y = b.val at hy
       rw [← hx, ← hy, e.symm_apply_apply, e.symm_apply_apply]
       exact hxy
 
@@ -266,20 +271,20 @@ private noncomputable def mapHomInjectiveIso {A : SimpleGraph W} {B : SimpleGrap
     (f : A →g B) (hf : Function.Injective f) (S : A.Subgraph) :
     (S.map f).coe ≃g S.coe where
   toFun x :=
-    let hx : ∃ y ∈ S.verts, f y = x.1 := x.2
+    let hx : ∃ y ∈ S.verts, f y = x.val := x.property
     ⟨hx.choose, hx.choose_spec.1⟩
-  invFun y := ⟨f y.1, ⟨y.1, y.2, rfl⟩⟩
+  invFun y := ⟨f y.val, ⟨y.val, y.property, rfl⟩⟩
   left_inv x := by
-    have hx : ∃ y ∈ S.verts, f y = x.1 := x.2
+    have hx : ∃ y ∈ S.verts, f y = x.val := x.property
     exact Subtype.ext hx.choose_spec.2
   right_inv y := by
     apply Subtype.ext
-    have hx : ∃ z ∈ S.verts, f z = f y.1 := ⟨y.1, y.2, rfl⟩
+    have hx : ∃ z ∈ S.verts, f z = f y.val := ⟨y.val, y.property, rfl⟩
     exact hf hx.choose_spec.2
   map_rel_iff' {a b} := by
-    have ha : ∃ y ∈ S.verts, f y = a.1 := a.2
-    have hb : ∃ y ∈ S.verts, f y = b.1 := b.2
-    change S.Adj ha.choose hb.choose ↔ (S.map f).Adj a.1 b.1
+    have ha : ∃ y ∈ S.verts, f y = a.val := a.property
+    have hb : ∃ y ∈ S.verts, f y = b.val := b.property
+    change S.Adj ha.choose hb.choose ↔ (S.map f).Adj a.val b.val
     rw [Subgraph.map_adj]
     constructor
     · intro hab
@@ -343,9 +348,9 @@ theorem HasGraphDesign.trans {Γ₁ : SimpleGraph V} {Γ₂ : SimpleGraph W} {Γ
       have hcoe : (H₁ i).coe.Adj ⟨u, hu⟩ ⟨v, hv⟩ := ((H₁ i).coe_adj ⟨u, hu⟩ ⟨v, hv⟩).mpr hi
       obtain ⟨j, hj⟩ := hH₂.exists_adj ((φ₁ i).map_rel_iff.mpr hcoe)
       refine ⟨(i, j), ⟨φ₁ i ⟨u, hu⟩, φ₁ i ⟨v, hv⟩, hj, ?_, ?_⟩⟩
-      · change ((φ₁ i).symm (φ₁ i ⟨u, hu⟩)).1 = u
+      · change ((φ₁ i).symm (φ₁ i ⟨u, hu⟩)).val = u
         rw [(φ₁ i).symm_apply_apply]
-      · change ((φ₁ i).symm (φ₁ i ⟨v, hv⟩)).1 = v
+      · change ((φ₁ i).symm (φ₁ i ⟨v, hv⟩)).val = v
         rw [(φ₁ i).symm_apply_apply]
   exact ⟨F ∘ finProdFinEquiv.symm, hF_design.comp_equiv finProdFinEquiv.symm⟩
 
@@ -375,14 +380,14 @@ private def boxProdSubgraph {Γ₁ : SimpleGraph V} {Γ₂ : SimpleGraph W}
 private def boxProdSubgraphCoeIso {Γ₁ : SimpleGraph V} {Γ₂ : SimpleGraph W}
     (S₁ : Γ₁.Subgraph) (S₂ : Γ₂.Subgraph) (hS₁ : S₁.IsSpanning) (hS₂ : S₂.IsSpanning) :
     (boxProdSubgraph S₁ S₂).coe ≃g (S₁.coe □ S₂.coe) where
-  toFun p := (⟨p.1.1, hS₁ p.1.1⟩, ⟨p.1.2, hS₂ p.1.2⟩)
-  invFun q := ⟨(q.1.1, q.2.1), Set.mem_univ _⟩
+  toFun p := (⟨p.val.1, hS₁ p.val.1⟩, ⟨p.val.2, hS₂ p.val.2⟩)
+  invFun q := ⟨(q.1.val, q.2.val), Set.mem_univ _⟩
   left_inv p := Subtype.ext (Prod.ext rfl rfl)
   right_inv q := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   map_rel_iff' {p q} := by
-    change (S₁.coe □ S₂.coe).Adj (⟨p.1.1, hS₁ p.1.1⟩, ⟨p.1.2, hS₂ p.1.2⟩)
-        (⟨q.1.1, hS₁ q.1.1⟩, ⟨q.1.2, hS₂ q.1.2⟩) ↔
-      (S₁.Adj p.1.1 q.1.1 ∧ p.1.2 = q.1.2) ∨ (S₂.Adj p.1.2 q.1.2 ∧ p.1.1 = q.1.1)
+    change (S₁.coe □ S₂.coe).Adj (⟨p.val.1, hS₁ p.val.1⟩, ⟨p.val.2, hS₂ p.val.2⟩)
+        (⟨q.val.1, hS₁ q.val.1⟩, ⟨q.val.2, hS₂ q.val.2⟩) ↔
+      (S₁.Adj p.val.1 q.val.1 ∧ p.val.2 = q.val.2) ∨ (S₂.Adj p.val.2 q.val.2 ∧ p.val.1 = q.val.1)
     rw [boxProd_adj, Subtype.ext_iff, Subtype.ext_iff]
     rfl
 
@@ -449,20 +454,21 @@ private def embSubgraph {V W : Type*} (Γ : SimpleGraph V) (G : SimpleGraph W)
 private noncomputable def embSubgraphIso {V W : Type*} (Γ : SimpleGraph V) (G : SimpleGraph W)
     (f : W ↪ V) (hle : ∀ ⦃a b : W⦄, G.Adj a b → Γ.Adj (f a) (f b)) :
     (embSubgraph Γ G f hle).coe ≃g G where
-  toFun x := x.2.choose
+  toFun x := x.property.choose
   invFun w := ⟨f w, w, rfl⟩
-  left_inv x := Subtype.ext x.2.choose_spec
+  left_inv x := Subtype.ext x.property.choose_spec
   right_inv w := by
     dsimp only
-    exact f.injective (⟨f w, w, rfl⟩ : (embSubgraph Γ G f hle).verts).2.choose_spec
+    exact f.injective (⟨f w, w, rfl⟩ : (embSubgraph Γ G f hle).verts).property.choose_spec
   map_rel_iff' {a b} := by
-    change G.Adj a.2.choose b.2.choose ↔ ∃ x y, G.Adj x y ∧ f x = a.1 ∧ f y = b.1
+    change G.Adj a.property.choose b.property.choose ↔ ∃ x y, G.Adj x y ∧ f x = a.val ∧ f y = b.val
     constructor
     · intro h
-      exact ⟨a.2.choose, b.2.choose, h, a.2.choose_spec, b.2.choose_spec⟩
+      exact ⟨a.property.choose, b.property.choose, h, a.property.choose_spec,
+        b.property.choose_spec⟩
     · rintro ⟨x, y, hxy, hx, hy⟩
-      have hxa : x = a.2.choose := f.injective (hx.trans a.2.choose_spec.symm)
-      have hyb : y = b.2.choose := f.injective (hy.trans b.2.choose_spec.symm)
+      have hxa : x = a.property.choose := f.injective (hx.trans a.property.choose_spec.symm)
+      have hyb : y = b.property.choose := f.injective (hy.trans b.property.choose_spec.symm)
       rwa [← hxa, ← hyb]
 
 private def embTopOfFin {m n : ℕ} (f : Fin m → Fin n) (hf : Function.Injective f) :

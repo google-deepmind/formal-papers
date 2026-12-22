@@ -64,6 +64,12 @@ normalized trace or dimension growth is dropped.
 * `ProbabilityTheory.not_hachem_clt_of_zero_matrix`,
   `ProbabilityTheory.not_hachem_clt_of_constant_one_dim`: hypothesis-sharpness counterexamples
   under standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

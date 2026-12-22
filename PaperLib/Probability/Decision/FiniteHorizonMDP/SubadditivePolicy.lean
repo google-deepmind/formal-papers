@@ -33,6 +33,13 @@ policy theorem (together with the superadditive monotone dual and `Fin 2` sharpn
   `ProbabilityTheory.puterman_monotone_optimal_policy_of_superadditive`: Puterman's finite-horizon
   monotone optimal policy theorem (subadditive antitone version and superadditive isotone dual),
   paired with `Fin 2` sharpness counterexamples.
+
+## References
+
+* Amin Asadi, Sarah Nurre Pinkley, *A Monotone Approximate Dynamic Programming Approach for the
+  Stochastic Scheduling, Allocation, and Inventory Replenishment Problem: Applications to Drone
+  and Electric Vehicle Battery Swap Stations*, arXiv:2105.07026 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -242,17 +249,17 @@ theorem pmf_expectation_eq_summation_by_parts {S : Type*} [Fintype S] [LinearOrd
           ⟨0, Fintype.card_pos⟩) +
         ∑ i : Fin (Fintype.card S - 1),
           (v ((Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
-                ⟨i.1 + 1, by omega⟩) -
+                ⟨i.val + 1, by omega⟩) -
             v ((Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
-                ⟨i.1, by omega⟩)) *
+                ⟨i.val, by omega⟩)) *
             pmfUpperTail P
               ((Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
-                ⟨i.1 + 1, by omega⟩) := by
+                ⟨i.val + 1, by omega⟩) := by
   have hm : 0 < Fintype.card S := Fintype.card_pos
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
   let e₀ := (Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
   let e : Fin (n + 1) ≃o S :=
-    { toFun := fun i ↦ (e₀ (Fin.castOrderIso hn.symm i)).1
+    { toFun := fun i ↦ (e₀ (Fin.castOrderIso hn.symm i)).val
       invFun := fun s ↦ (Fin.castOrderIso hn.symm).symm (e₀.symm ⟨s, Finset.mem_univ s⟩)
       left_inv := fun i ↦ by
         rw [OrderIso.symm_apply_eq, OrderIso.symm_apply_eq]
@@ -285,8 +292,8 @@ theorem pmf_expectation_eq_summation_by_parts {S : Type*} [Fintype S] [LinearOrd
     · intro i _; rfl
   rw [hL, haux, hsum1, mul_one]
   congr 1
-  refine Finset.sum_nbij' (fun j : Fin n ↦ ⟨j.1, by omega⟩)
-    (fun j : Fin (Fintype.card S - 1) ↦ ⟨j.1, by omega⟩) ?_ ?_ ?_ ?_ ?_
+  refine Finset.sum_nbij' (fun j : Fin n ↦ ⟨j.val, by omega⟩)
+    (fun j : Fin (Fintype.card S - 1) ↦ ⟨j.val, by omega⟩) ?_ ?_ ?_ ?_ ?_
   · intro j _; simp
   · intro j _; simp
   · intro j _; ext; rfl
@@ -307,9 +314,9 @@ theorem pmf_expectation_le_iff_pmfUpperTail_le {S : Type*} [Fintype S] [LinearOr
     rw [pmf_expectation_eq_summation_by_parts P₁ v, pmf_expectation_eq_summation_by_parts P₂ v]
     refine add_le_add_right (Finset.sum_le_sum fun i _ ↦ ?_) _
     set s := (Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
-    have hle : s ⟨i.1, by omega⟩ ≤ s ⟨i.1 + 1, by omega⟩ :=
+    have hle : s ⟨i.val, by omega⟩ ≤ s ⟨i.val + 1, by omega⟩ :=
       s.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hvdiff : 0 ≤ v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩) :=
+    have hvdiff : 0 ≤ v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩) :=
       sub_nonneg.mpr (hv hle)
     exact mul_le_mul_of_nonneg_left (hq _) hvdiff
   · intro hexp k
@@ -342,19 +349,19 @@ theorem isSubadditiveOn_expectation_of_upperTail {S A : Type*} [Fintype S] [Line
   simp only [pmf_expectation_eq_summation_by_parts _ v]
   set s := (Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
   have hstep : ∀ i : Fin (Fintype.card S - 1),
-      (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₂ a₂) (s ⟨i.1 + 1, by omega⟩) +
-        (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₁ a₁) (s ⟨i.1 + 1, by omega⟩) ≤
-      (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₂ a₁) (s ⟨i.1 + 1, by omega⟩) +
-        (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₁ a₂) (s ⟨i.1 + 1, by omega⟩) := fun i ↦ by
-    have hle : s ⟨i.1, by omega⟩ ≤ s ⟨i.1 + 1, by omega⟩ :=
+      (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₂ a₂) (s ⟨i.val + 1, by omega⟩) +
+        (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₁ a₁) (s ⟨i.val + 1, by omega⟩) ≤
+      (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₂ a₁) (s ⟨i.val + 1, by omega⟩) +
+        (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₁ a₂) (s ⟨i.val + 1, by omega⟩) := fun i ↦ by
+    have hle : s ⟨i.val, by omega⟩ ≤ s ⟨i.val + 1, by omega⟩ :=
       s.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hvdiff : 0 ≤ v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩) :=
+    have hvdiff : 0 ≤ v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩) :=
       sub_nonneg.mpr (hv hle)
-    have hsub := hq (s ⟨i.1 + 1, by omega⟩) hs a₁ ha₁ a₂ ha₂ ha
+    have hsub := hq (s ⟨i.val + 1, by omega⟩) hs a₁ ha₁ a₂ ha₂ ha
     simp only [upperTailKernel_apply] at hsub
     nlinarith
   have hsum_le := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hstep i
@@ -371,19 +378,19 @@ theorem isSuperadditiveOn_expectation_of_upperTail {S A : Type*} [Fintype S] [Li
   simp only [pmf_expectation_eq_summation_by_parts _ v]
   set s := (Finset.univ : Finset S).orderIsoOfFin Finset.card_univ
   have hstep : ∀ i : Fin (Fintype.card S - 1),
-      (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₂ a₁) (s ⟨i.1 + 1, by omega⟩) +
-        (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₁ a₂) (s ⟨i.1 + 1, by omega⟩) ≤
-      (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₂ a₂) (s ⟨i.1 + 1, by omega⟩) +
-        (v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩)) *
-          pmfUpperTail (P s₁ a₁) (s ⟨i.1 + 1, by omega⟩) := fun i ↦ by
-    have hle : s ⟨i.1, by omega⟩ ≤ s ⟨i.1 + 1, by omega⟩ :=
+      (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₂ a₁) (s ⟨i.val + 1, by omega⟩) +
+        (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₁ a₂) (s ⟨i.val + 1, by omega⟩) ≤
+      (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₂ a₂) (s ⟨i.val + 1, by omega⟩) +
+        (v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩)) *
+          pmfUpperTail (P s₁ a₁) (s ⟨i.val + 1, by omega⟩) := fun i ↦ by
+    have hle : s ⟨i.val, by omega⟩ ≤ s ⟨i.val + 1, by omega⟩ :=
       s.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hvdiff : 0 ≤ v (s ⟨i.1 + 1, by omega⟩) - v (s ⟨i.1, by omega⟩) :=
+    have hvdiff : 0 ≤ v (s ⟨i.val + 1, by omega⟩) - v (s ⟨i.val, by omega⟩) :=
       sub_nonneg.mpr (hv hle)
-    have hsup := hq (s ⟨i.1 + 1, by omega⟩) hs a₁ ha₁ a₂ ha₂ ha
+    have hsup := hq (s ⟨i.val + 1, by omega⟩) hs a₁ ha₁ a₂ ha₂ ha
     simp only [upperTailKernel_apply] at hsup
     nlinarith
   have hsum_le := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hstep i

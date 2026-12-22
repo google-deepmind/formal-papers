@@ -42,6 +42,11 @@ kernel theory (`namespace RKHS`):
   `RKHS.leech_of_isIrreducible_isCompletePickKernel`.
 * `RKHS.posSemidef_div_of_isMultInvariant_of_completePickFactor`.
 * `RKHS.isCompletePickKernel_szego`, `RKHS.not_isCompletePickKernel_bergman`.
+
+## References
+
+* Scott McCullough, Georgios Tsikalas, *The complete Pick property for pairs of kernels and
+  Shimorin's factorization*, arXiv:2405.16319 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,9 +69,9 @@ private lemma posSemidef_conj_apply' {k : X → X → ℂ} (hk : Matrix.PosSemid
 
 private lemma posSemidef_rankOne_conj' (f : X → ℂ) :
     Matrix.PosSemidef fun z w ↦ f z * conj (f w) := by
-  have heq : (fun z w ↦ star (star (f z)) * star (f w)) = fun z w ↦ f z * conj (f w) := by
-    ext z w; simp [RCLike.star_def]
-  exact heq ▸ TauCeti.posSemidef_rankOne (fun z ↦ star (f z))
+  have heq : Matrix.vecMulVec f (star f) = fun z w ↦ f z * conj (f w) := by
+    ext z w; simp [Matrix.vecMulVec_apply, RCLike.star_def]
+  exact heq ▸ Matrix.posSemidef_vecMulVec_self_star f
 
 private lemma posSemidef_re_diag_pos' {k : X → X → ℂ} (hk : Matrix.PosSemidef k) {x : X}
     (hx : k x x ≠ 0) : 0 < (k x x).re :=
@@ -183,8 +188,8 @@ private lemma posSemidef_opKernel_hadamard_scalar {X E : Type*}
       posSemidef_conj_apply' hs, show (K w z).adjoint = K z w from hK_Herm.apply z w]
   · let : Fact K.PosSemidef := ⟨hK⟩
     let S : Finset X := vv.support
-    let A : Matrix S S ℂ := Matrix.of fun x y ↦ s x.1 y.1
-    let B : Matrix S S ℂ := Matrix.gram ℂ fun x : S ↦ kerFun (OfKernel K) x.1 (vv x.1)
+    let A : Matrix S S ℂ := Matrix.of fun x y ↦ s x.val y.val
+    let B : Matrix S S ℂ := Matrix.gram ℂ fun x : S ↦ kerFun (OfKernel K) x.val (vv x.val)
     have hquad :
         0 ≤ (star (fun _ : S ↦ (1 : ℂ)) ⬝ᵥ (A ⊙ B) *ᵥ fun _ : S ↦ (1 : ℂ)).re :=
       ((hs.submatrix Subtype.val).hadamard (Matrix.posSemidef_gram ℂ _)).re_dotProduct_nonneg _
@@ -196,7 +201,7 @@ private lemma posSemidef_opKernel_hadamard_scalar {X E : Type*}
         Matrix.of_apply, Matrix.gram_apply, A, B, S]
       symm
       rw [Finset.sum_coe_sort (s := S) (f := fun w ↦ ∑ z : S,
-        s w z.1 * ⟪kerFun (OfKernel K) w (vv w), kerFun (OfKernel K) z.1 (vv z.1)⟫_ℂ)]
+        s w z.val * ⟪kerFun (OfKernel K) w (vv w), kerFun (OfKernel K) z.val (vv z.val)⟫_ℂ)]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
       rw [Finset.sum_coe_sort (s := S) (f := fun z ↦
         s w z * ⟪kerFun (OfKernel K) w (vv w), kerFun (OfKernel K) z (vv z)⟫_ℂ)]
@@ -323,20 +328,20 @@ private lemma transfer_function_Q_formula {E F M MK : Type*}
       ContinuousLinearMap.id ℂ E - Φz ∘L Φw.adjoint - (1 - c) • (Hz ∘L Hw.adjoint) := by
   let Rz := WithLp.fstL 2 ℂ E MK + (Hz ∘L Lz.adjoint) ∘L WithLp.sndL 2 ℂ E MK
   let Rw := WithLp.fstL 2 ℂ E MK + (Hw ∘L Lw.adjoint) ∘L WithLp.sndL 2 ℂ E MK
-  have hadjRw : Rw.adjoint = WithLp.inlL 2 ℂ E MK + WithLp.inrL 2 ℂ E MK ∘L Lw ∘L Hw.adjoint := by
+  have hadjRw : Rw.adjoint = WithLp.inlL2 ℂ E MK + WithLp.inrL2 ℂ E MK ∘L Lw ∘L Hw.adjoint := by
     simp only [Rw, map_add, ContinuousLinearMap.adjoint_comp, WithLp.adjoint_fstL,
       WithLp.adjoint_sndL, ContinuousLinearMap.adjoint_adjoint, ContinuousLinearMap.comp_assoc]
   have hRR : Rz ∘L Rw.adjoint = ContinuousLinearMap.id ℂ E + c • (Hz ∘L Hw.adjoint) := by
     refine ContinuousLinearMap.ext fun v ↦ ?_
     rw [ContinuousLinearMap.comp_apply, hadjRw, add_apply]
-    simp only [add_apply, ContinuousLinearMap.comp_apply, WithLp.inlL_apply, WithLp.inrL_apply,
+    simp only [add_apply, ContinuousLinearMap.comp_apply, WithLp.inlL2_apply, WithLp.inrL2_apply,
       WithLp.fstL_apply, WithLp.sndL_apply, WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst,
       WithLp.toLp_snd, zero_add, add_zero, ContinuousLinearMap.id_apply, smul_apply]
     have h1 := congrArg (fun T : M →L[ℂ] M ↦ T (Hw.adjoint v)) hLL
     simp only [ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply] at h1
     rw [h1, map_smul]
   have hadjRUw : (Rw ∘L U).adjoint =
-      WithLp.inlL 2 ℂ F M ∘L Φw.adjoint + WithLp.inrL 2 ℂ F M ∘L Hw.adjoint := by
+      WithLp.inlL2 ℂ F M ∘L Φw.adjoint + WithLp.inrL2 ℂ F M ∘L Hw.adjoint := by
     have h := congrArg ContinuousLinearMap.adjoint hroww
     simpa only [Rw, map_add, ContinuousLinearMap.adjoint_comp, WithLp.adjoint_fstL,
       WithLp.adjoint_sndL] using h
@@ -345,7 +350,7 @@ private lemma transfer_function_Q_formula {E F M MK : Type*}
     rw [ContinuousLinearMap.comp_apply, hadjRUw, add_apply]
     change (Rz ∘L U) _ = _
     rw [hrowz]
-    simp only [add_apply, ContinuousLinearMap.comp_apply, WithLp.inlL_apply, WithLp.inrL_apply,
+    simp only [add_apply, ContinuousLinearMap.comp_apply, WithLp.inlL2_apply, WithLp.inrL2_apply,
       WithLp.fstL_apply, WithLp.sndL_apply, WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst,
       WithLp.toLp_snd, add_zero, zero_add]
   have hQ_exp : Rz ∘L (1 - U ∘L U.adjoint) ∘L Rw.adjoint =
@@ -365,12 +370,12 @@ private lemma transfer_function_of_lurking_contraction {X K_E E F G M ι : Type*
     {Y : Set X} (A : Y → (E →L[ℂ] G)) (B : Y → (F →L[ℂ] G)) (g : Y → (M →L[ℂ] G))
     {V : WithLp 2 (E × lp (fun _ : ι ↦ M) 2) →L[ℂ] WithLp 2 (F × M)} (hV_norm : ‖V‖ ≤ 1)
     (hV_apply : ∀ (z : Y) (u : G),
-      V (WithLp.toLp 2 ((A z).adjoint u, hilbertBasisTensorLeft e (b z.1) ((g z).adjoint u))) =
+      V (WithLp.toLp 2 ((A z).adjoint u, hilbertBasisTensorLeft e (b z.val) ((g z).adjoint u))) =
         WithLp.toLp 2 ((B z).adjoint u, (g z).adjoint u)) :
     ∃ Φ : X → (F →L[ℂ] E),
       (multiplierDefectKernel (fun z w ↦ (1 - ⟪b z, b w⟫_ℂ)⁻¹)
         (fun z w ↦ (1 - ⟪b z, b w⟫_ℂ)⁻¹) Φ).PosSemidef ∧
-      ∀ z : Y, A z ∘L Φ z.1 = B z := by
+      ∀ z : Y, A z ∘L Φ z.val = B z := by
   let MK := lp (fun _ : ι ↦ M) 2
   let L : X → (M →L[ℂ] MK) := fun x ↦ hilbertBasisTensorLeft e (b x)
   let s₀ : X → X → ℂ := fun z w ↦ (1 - ⟪b z, b w⟫_ℂ)⁻¹
@@ -407,33 +412,33 @@ private lemma transfer_function_of_lurking_contraction {X K_E E F G M ι : Type*
     (Units.oneSub ((L x).adjoint ∘L D₀) (hLD_lt x)).mul_inv
   let H : X → (M →L[ℂ] E) := fun x ↦ B₀ ∘L invLD x
   let Φ : X → (F →L[ℂ] E) := fun x ↦ A₀ + H x ∘L (L x).adjoint ∘L C₀
-  have hinterp (z : Y) : A z ∘L Φ z.1 = B z := by
-    have hV1 : A₀.adjoint ∘L (A z).adjoint + C₀.adjoint ∘L L z.1 ∘L (g z).adjoint =
+  have hinterp (z : Y) : A z ∘L Φ z.val = B z := by
+    have hV1 : A₀.adjoint ∘L (A z).adjoint + C₀.adjoint ∘L L z.val ∘L (g z).adjoint =
         (B z).adjoint := ContinuousLinearMap.ext fun u ↦ by
       have h := congrArg WithLp.fst (hV_apply z u); rw [hV_eq] at h; simpa [L] using h
-    have hV2 : B₀.adjoint ∘L (A z).adjoint + D₀.adjoint ∘L L z.1 ∘L (g z).adjoint =
+    have hV2 : B₀.adjoint ∘L (A z).adjoint + D₀.adjoint ∘L L z.val ∘L (g z).adjoint =
         (g z).adjoint := ContinuousLinearMap.ext fun u ↦ by
       have h := congrArg WithLp.snd (hV_apply z u); rw [hV_eq] at h; simpa [L] using h
-    have hsub : (1 - D₀.adjoint ∘L L z.1) ∘L (g z).adjoint = B₀.adjoint ∘L (A z).adjoint := by
+    have hsub : (1 - D₀.adjoint ∘L L z.val) ∘L (g z).adjoint = B₀.adjoint ∘L (A z).adjoint := by
       rw [ContinuousLinearMap.sub_comp, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp,
         ContinuousLinearMap.comp_assoc]
       exact sub_eq_of_eq_add hV2.symm
-    have hadj_inv : (invLD z.1).adjoint ∘L (1 - D₀.adjoint ∘L L z.1) = 1 := by
-      have h := congrArg ContinuousLinearMap.adjoint (hinvLD_right z.1)
+    have hadj_inv : (invLD z.val).adjoint ∘L (1 - D₀.adjoint ∘L L z.val) = 1 := by
+      have h := congrArg ContinuousLinearMap.adjoint (hinvLD_right z.val)
       simpa only [ContinuousLinearMap.adjoint_comp, map_sub, ContinuousLinearMap.adjoint_one,
         ContinuousLinearMap.adjoint_adjoint] using h
-    have hg_eq : (g z).adjoint = (H z.1).adjoint ∘L (A z).adjoint := by
-      have h1 := congrArg ((invLD z.1).adjoint ∘L ·) hsub
+    have hg_eq : (g z).adjoint = (H z.val).adjoint ∘L (A z).adjoint := by
+      have h1 := congrArg ((invLD z.val).adjoint ∘L ·) hsub
       rw [← ContinuousLinearMap.comp_assoc, hadj_inv, ContinuousLinearMap.one_def,
         ContinuousLinearMap.id_comp, ← ContinuousLinearMap.comp_assoc] at h1
       simpa only [H, ContinuousLinearMap.adjoint_comp] using h1
-    have hΦ_adj : (Φ z.1).adjoint ∘L (A z).adjoint = (B z).adjoint := by
-      calc (Φ z.1).adjoint ∘L (A z).adjoint
-          = (A₀.adjoint + C₀.adjoint ∘L L z.1 ∘L (H z.1).adjoint) ∘L (A z).adjoint := by
+    have hΦ_adj : (Φ z.val).adjoint ∘L (A z).adjoint = (B z).adjoint := by
+      calc (Φ z.val).adjoint ∘L (A z).adjoint
+          = (A₀.adjoint + C₀.adjoint ∘L L z.val ∘L (H z.val).adjoint) ∘L (A z).adjoint := by
             simp only [Φ, map_add, ContinuousLinearMap.adjoint_comp,
               ContinuousLinearMap.adjoint_adjoint, ContinuousLinearMap.comp_assoc]
         _ = A₀.adjoint ∘L (A z).adjoint +
-              C₀.adjoint ∘L L z.1 ∘L ((H z.1).adjoint ∘L (A z).adjoint) := by
+              C₀.adjoint ∘L L z.val ∘L ((H z.val).adjoint ∘L (A z).adjoint) := by
             simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_assoc]
         _ = (B z).adjoint := by rw [← hg_eq, hV1]
     simpa only [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint] using
@@ -491,9 +496,9 @@ theorem exists_contractive_multiplier_leech_of_inv_one_sub {X K_E E F G : Type*}
     {s : X → X → ℂ} (hs : ∀ z w, s z w = δ z * conj (δ w) / (1 - ⟪b z, b w⟫_ℂ))
     (Y : Set X) (A : Y → (E →L[ℂ] G)) (B : Y → (F →L[ℂ] G))
     (hAB : (Matrix.of fun z w : Y ↦
-      s z.1 w.1 • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)).PosSemidef) :
+      s z.val w.val • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)).PosSemidef) :
     ∃ Φ : X → (F →L[ℂ] E),
-      (multiplierDefectKernel s s Φ).PosSemidef ∧ ∀ z : Y, A z ∘L Φ z.1 = B z := by
+      (multiplierDefectKernel s s Φ).PosSemidef ∧ ∀ z : Y, A z ∘L Φ z.val = B z := by
   classical
   let s₀ : X → X → ℂ := fun z w ↦ (1 - ⟪b z, b w⟫_ℂ)⁻¹
   have h1sub_ne (z w : X) : 1 - ⟪b z, b w⟫_ℂ ≠ 0 :=
@@ -502,26 +507,28 @@ theorem exists_contractive_multiplier_leech_of_inv_one_sub {X K_E E F G : Type*}
   have hs_eq : s = rescaleKernel δ s₀ := by
     ext z w; rw [hs z w, rescaleKernel_apply, div_eq_mul_inv]
   let K : Matrix Y Y (G →L[ℂ] G) :=
-    Matrix.of fun z w ↦ s₀ z.1 w.1 • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)
+    Matrix.of fun z w ↦ s₀ z.val w.val • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)
   have hK_psd : K.PosSemidef := by
     have hK_eq : K = Matrix.of fun z w : Y ↦
-        ((δ z.1)⁻¹ * conj ((δ w.1)⁻¹)) •
-          (s z.1 w.1 • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)) := by
+        ((δ z.val)⁻¹ * conj ((δ w.val)⁻¹)) •
+          (s z.val w.val • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)) := by
       ext z w u
-      have hz : (δ z.1)⁻¹ * δ z.1 = 1 := inv_mul_cancel₀ (hδ z.1)
-      have hw_ne : conj (δ w.1) ≠ 0 := by
-        simpa [RCLike.star_def] using star_ne_zero.mpr (hδ w.1)
-      have hw : conj (δ w.1)⁻¹ * conj (δ w.1) = 1 := by
+      have hz : (δ z.val)⁻¹ * δ z.val = 1 := inv_mul_cancel₀ (hδ z.val)
+      have hw_ne : conj (δ w.val) ≠ 0 := by
+        simpa [RCLike.star_def] using star_ne_zero.mpr (hδ w.val)
+      have hw : conj (δ w.val)⁻¹ * conj (δ w.val) = 1 := by
         rw [map_inv₀]; exact inv_mul_cancel₀ hw_ne
-      simp only [K, Matrix.of_apply, smul_apply, smul_smul, hs z.1 w.1, s₀, div_eq_mul_inv]
+      simp only [K, Matrix.of_apply, smul_apply, smul_smul, hs z.val w.val, s₀, div_eq_mul_inv]
       congr 1
-      calc (1 - ⟪b z.1, b w.1⟫_ℂ)⁻¹
-          = ((δ z.1)⁻¹ * δ z.1) * (conj (δ w.1)⁻¹ * conj (δ w.1)) * (1 - ⟪b z.1, b w.1⟫_ℂ)⁻¹ := by
+      calc (1 - ⟪b z.val, b w.val⟫_ℂ)⁻¹
+          = ((δ z.val)⁻¹ * δ z.val) * (conj (δ w.val)⁻¹ * conj (δ w.val)) *
+              (1 - ⟪b z.val, b w.val⟫_ℂ)⁻¹ := by
             rw [hz, hw, one_mul, one_mul]
-        _ = (δ z.1)⁻¹ * conj (δ w.1)⁻¹ * (δ z.1 * conj (δ w.1) * (1 - ⟪b z.1, b w.1⟫_ℂ)⁻¹) := by
+        _ = (δ z.val)⁻¹ * conj (δ w.val)⁻¹ *
+              (δ z.val * conj (δ w.val) * (1 - ⟪b z.val, b w.val⟫_ℂ)⁻¹) := by
             ring
     rw [hK_eq]
-    exact posSemidef_opKernel_hadamard_scalar (posSemidef_rankOne_conj' fun z : Y ↦ (δ z.1)⁻¹) hAB
+    exact posSemidef_opKernel_hadamard_scalar (posSemidef_rankOne_conj' fun z : Y ↦ (δ z.val)⁻¹) hAB
   let : Fact K.PosSemidef := ⟨hK_psd⟩
   let M := OfKernel K
   let g : Y → (M →L[ℂ] G) := fun z ↦ eval M z
@@ -532,15 +539,15 @@ theorem exists_contractive_multiplier_leech_of_inv_one_sub {X K_E E F G : Type*}
   obtain ⟨ι, e, -⟩ := exists_hilbertBasis ℂ K_E
   let MK := lp (fun _ : ι ↦ M) 2
   let domVec : Y × G → WithLp 2 (E × MK) := fun p ↦
-    WithLp.toLp 2 ((A p.1).adjoint p.2, hilbertBasisTensorLeft e (b p.1.1) ((g p.1).adjoint p.2))
+    WithLp.toLp 2 ((A p.1).adjoint p.2, hilbertBasisTensorLeft e (b p.1.val) ((g p.1).adjoint p.2))
   let codVec : Y × G → WithLp 2 (F × M) := fun p ↦
     WithLp.toLp 2 ((B p.1).adjoint p.2, (g p.1).adjoint p.2)
   have hinner_eq (p q : Y × G) : ⟪domVec p, domVec q⟫_ℂ = ⟪codVec p, codVec q⟫_ℂ := by
     rcases p with ⟨z, u⟩; rcases q with ⟨w, v⟩
     simp only [domVec, codVec, WithLp.prod_inner_apply]
     change ⟪(A z).adjoint u, (A w).adjoint v⟫_ℂ +
-        ⟪hilbertBasisTensorLeft e (b z.1) ((g z).adjoint u),
-          hilbertBasisTensorLeft e (b w.1) ((g w).adjoint v)⟫_ℂ =
+        ⟪hilbertBasisTensorLeft e (b z.val) ((g z).adjoint u),
+          hilbertBasisTensorLeft e (b w.val) ((g w).adjoint v)⟫_ℂ =
       ⟪(B z).adjoint u, (B w).adjoint v⟫_ℂ + ⟪(g z).adjoint u, (g w).adjoint v⟫_ℂ
     rw [inner_hilbertBasisTensorLeft]
     have hA_in : ⟪(A z).adjoint u, (A w).adjoint v⟫_ℂ = ⟪(A w ∘L (A z).adjoint) u, v⟫_ℂ := by
@@ -550,8 +557,10 @@ theorem exists_contractive_multiplier_leech_of_inv_one_sub {X K_E E F G : Type*}
     have hg_in : ⟪(g z).adjoint u, (g w).adjoint v⟫_ℂ = ⟪K w z u, v⟫_ℂ := by
       rw [← hgg w z, ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right]
     rw [hA_in, hB_in, hg_in]
-    have hclear : (1 - ⟪b w.1, b z.1⟫_ℂ) • K w z = A w ∘L (A z).adjoint - B w ∘L (B z).adjoint := by
-      simp only [K, Matrix.of_apply, smul_smul, s₀, mul_inv_cancel₀ (h1sub_ne w.1 z.1), one_smul]
+    have hclear :
+        (1 - ⟪b w.val, b z.val⟫_ℂ) • K w z = A w ∘L (A z).adjoint - B w ∘L (B z).adjoint := by
+      simp only [K, Matrix.of_apply, smul_smul, s₀,
+        mul_inv_cancel₀ (h1sub_ne w.val z.val), one_smul]
     have h1 := congrArg (fun T : G →L[ℂ] G ↦ ⟪T u, v⟫_ℂ) hclear
     simp only [smul_apply, sub_apply, inner_smul_left, inner_sub_left, map_sub, map_one,
       inner_conj_symm] at h1
@@ -655,29 +664,31 @@ theorem isCompletePickKernel_irreducible_tfae {X : Type u} {s : X → X → ℂ}
         ring
       rwa [hval] at hquad
     let Y : Set X := Set.range z
-    let idx : Y → Fin n := fun y ↦ y.2.choose
-    have hidx (y : Y) : z (idx y) = y.1 := y.2.choose_spec
+    let idx : Y → Fin n := fun y ↦ y.property.choose
+    have hidx (y : Y) : z (idx y) = y.val := y.property.choose_spec
     let A : Y → (EuclideanSpace ℂ (Fin N) →L[ℂ] EuclideanSpace ℂ (Fin N)) :=
       fun _ ↦ ContinuousLinearMap.id ℂ _
     let B : Y → (EuclideanSpace ℂ (Fin N) →L[ℂ] EuclideanSpace ℂ (Fin N)) :=
       fun y ↦ (W (idx y)).toEuclideanLin.toContinuousLinearMap
     have hAB_psd : (Matrix.of fun y₁ y₂ : Y ↦
-        s y₁.1 y₂.1 • (A y₁ ∘L (A y₂).adjoint - B y₁ ∘L (B y₂).adjoint)).PosSemidef := by
+        s y₁.val y₂.val • (A y₁ ∘L (A y₂).adjoint - B y₁ ∘L (B y₂).adjoint)).PosSemidef := by
       have hmat :
-          (matrixMultiplierDefect (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1) (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1)
+          (matrixMultiplierDefect
+            (fun y₁ y₂ : Y ↦ s y₁.val y₂.val) (fun y₁ y₂ : Y ↦ s y₁.val y₂.val)
             (fun y : Y ↦ W (idx y))).PosSemidef := by
         have heq :
-            matrixMultiplierDefect (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1) (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1)
+            matrixMultiplierDefect
+                (fun y₁ y₂ : Y ↦ s y₁.val y₂.val) (fun y₁ y₂ : Y ↦ s y₁.val y₂.val)
                 (fun y : Y ↦ W (idx y)) =
               (pickMatrix s s z W).submatrix (fun p : Y × Fin N ↦ (idx p.1, p.2))
                 (fun p : Y × Fin N ↦ (idx p.1, p.2)) := by ext ⟨y₁, a⟩ ⟨y₂, b⟩; simp [hidx]
         exact heq ▸ hP.submatrix _
       have hop := (posSemidef_matrixMultiplierDefect_iff
-        (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1) (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1)
+        (fun y₁ y₂ : Y ↦ s y₁.val y₂.val) (fun y₁ y₂ : Y ↦ s y₁.val y₂.val)
         (fun y : Y ↦ W (idx y))).mp hmat
       have heq_op : (Matrix.of fun y₁ y₂ : Y ↦
-            s y₁.1 y₂.1 • (A y₁ ∘L (A y₂).adjoint - B y₁ ∘L (B y₂).adjoint)) =
-          multiplierDefectKernel (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1) (fun y₁ y₂ : Y ↦ s y₁.1 y₂.1)
+            s y₁.val y₂.val • (A y₁ ∘L (A y₂).adjoint - B y₁ ∘L (B y₂).adjoint)) =
+          multiplierDefectKernel (fun y₁ y₂ : Y ↦ s y₁.val y₂.val) (fun y₁ y₂ : Y ↦ s y₁.val y₂.val)
             (fun y : Y ↦ (W (idx y)).toEuclideanLin.toContinuousLinearMap) := by
         ext y₁ y₂ v; simp [A, B, smul_sub, ContinuousLinearMap.adjoint_id]
       exact heq_op ▸ hop
@@ -708,9 +719,9 @@ theorem leech_of_isIrreducible_isCompletePickKernel {X E F G : Type*}
     {s : X → X → ℂ} (hs_cp : IsCompletePickKernel s) (hs_diag : ∀ x, s x x ≠ 0)
     (hirr : IsIrreducibleKernel s) (Y : Set X) (A : Y → (E →L[ℂ] G)) (B : Y → (F →L[ℂ] G))
     (hAB : (Matrix.of fun z w : Y ↦
-      s z.1 w.1 • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)).PosSemidef) :
+      s z.val w.val • (A z ∘L (A w).adjoint - B z ∘L (B w).adjoint)).PosSemidef) :
     ∃ Φ : X → (F →L[ℂ] E),
-      (multiplierDefectKernel s s Φ).PosSemidef ∧ ∀ z : Y, A z ∘L Φ z.1 = B z := by
+      (multiplierDefectKernel s s Φ).PosSemidef ∧ ∀ z : Y, A z ∘L Φ z.val = B z := by
   obtain ⟨K, _, _, _, δ, b, hδ, hb, hs_rep⟩ :=
     ((isCompletePickKernel_irreducible_tfae hs_cp.posSemidef hs_diag hirr).out 1 3).mp hs_cp
   exact exists_contractive_multiplier_leech_of_inv_one_sub hb hδ hs_rep Y A B hAB
@@ -866,41 +877,41 @@ theorem posSemidef_div_of_isMultInvariant_of_completePickFactor {X H : Type*}
     change ⟪b x, h x • e i⟫_ℂ = ⟪b x, e i⟫_ℂ * h x; rw [inner_smul_right, mul_comm]
   let TM : ι → (M →L[ℂ] M) := fun i ↦
     ((T i).comp M.subtypeL).codRestrict M fun m ↦
-      hMinv (fun x ↦ ⟪b x, e i⟫_ℂ) m.1 m.2 (T i) (hT_apply i)
+      hMinv (fun x ↦ ⟪b x, e i⟫_ℂ) m.val m.property (T i) (hT_apply i)
   have hTM_adj_ker (i : ι) (z : X) :
       (TM i).adjoint (kerFun M z 1) = conj ⟪b z, e i⟫_ℂ • kerFun M z 1 := by
     refine ext_inner_right ℂ fun m ↦ ?_
     rw [ContinuousLinearMap.adjoint_inner_left, inner_smul_left, starRingEnd_self_apply,
       kerFun_inner, kerFun_inner]
-    change ⟪(1 : ℂ), T i m.1 z⟫_ℂ = ⟪b z, e i⟫_ℂ * ⟪(1 : ℂ), m.1 z⟫_ℂ
+    change ⟪(1 : ℂ), T i m.val z⟫_ℂ = ⟪b z, e i⟫_ℂ * ⟪(1 : ℂ), m.val z⟫_ℂ
     rw [hT_apply, RCLike.inner_apply, RCLike.inner_apply, map_one, mul_one, mul_one]
   have hBessel (F : Finset ι) (m : M) : ∑ i ∈ F, ‖(TM i).adjoint m‖ ^ 2 ≤ ‖m‖ ^ 2 := by
-    let v : HK := ∑ i ∈ F, J i ((TM i).adjoint m).1
+    let v : HK := ∑ i ∈ F, J i ((TM i).adjoint m).val
     have hv_norm_sq : ‖v‖ ^ 2 = ∑ i ∈ F, ‖(TM i).adjoint m‖ ^ 2 := by
       rw [← inner_self_eq_norm_sq (𝕜 := ℂ), sum_inner]
       have h1 :
-          (∑ i ∈ F, ⟪J i ((TM i).adjoint m).1, ∑ j ∈ F, J j ((TM j).adjoint m).1⟫_ℂ) =
-            ∑ i ∈ F, ∑ j ∈ F, ⟪J i ((TM i).adjoint m).1, J j ((TM j).adjoint m).1⟫_ℂ :=
+          (∑ i ∈ F, ⟪J i ((TM i).adjoint m).val, ∑ j ∈ F, J j ((TM j).adjoint m).val⟫_ℂ) =
+            ∑ i ∈ F, ∑ j ∈ F, ⟪J i ((TM i).adjoint m).val, J j ((TM j).adjoint m).val⟫_ℂ :=
         Finset.sum_congr rfl fun i _ ↦ inner_sum _ _ _
       have hdiag :
-          (∑ i ∈ F, ∑ j ∈ F, ⟪J i ((TM i).adjoint m).1, J j ((TM j).adjoint m).1⟫_ℂ) =
+          (∑ i ∈ F, ∑ j ∈ F, ⟪J i ((TM i).adjoint m).val, J j ((TM j).adjoint m).val⟫_ℂ) =
             ∑ i ∈ F, ⟪(TM i).adjoint m, (TM i).adjoint m⟫_ℂ := by
         refine Finset.sum_congr rfl fun i hi ↦ ?_
         have hin :
-            (∑ j ∈ F, ⟪J i ((TM i).adjoint m).1, J j ((TM j).adjoint m).1⟫_ℂ) =
-              ⟪((TM i).adjoint m).1, ((TM i).adjoint m).1⟫_ℂ := by
+            (∑ j ∈ F, ⟪J i ((TM i).adjoint m).val, J j ((TM j).adjoint m).val⟫_ℂ) =
+              ⟪((TM i).adjoint m).val, ((TM i).adjoint m).val⟫_ℂ := by
           rw [Finset.sum_eq_single i (fun j _ hji ↦ by
             rw [hJ_inner, ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hji), zero_mul])
             (fun hi' ↦ absurd hi hi')]
           rw [hJ_inner, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), one_mul]
         exact hin
-      change (∑ i ∈ F, ⟪J i ((TM i).adjoint m).1, v⟫_ℂ).re = _
-      rw [show (∑ i ∈ F, ⟪J i ((TM i).adjoint m).1, v⟫_ℂ) =
-          ∑ i ∈ F, ⟪J i ((TM i).adjoint m).1, ∑ j ∈ F, J j ((TM j).adjoint m).1⟫_ℂ from rfl,
+      change (∑ i ∈ F, ⟪J i ((TM i).adjoint m).val, v⟫_ℂ).re = _
+      rw [show (∑ i ∈ F, ⟪J i ((TM i).adjoint m).val, v⟫_ℂ) =
+          ∑ i ∈ F, ⟪J i ((TM i).adjoint m).val, ∑ j ∈ F, J j ((TM j).adjoint m).val⟫_ℂ from rfl,
         h1, hdiag, Complex.re_sum]
       exact Finset.sum_congr rfl fun i _ ↦ inner_self_eq_norm_sq (𝕜 := ℂ) _
-    have hMβv_inner : ⟪Mβ v, m.1⟫_ℂ = ((∑ i ∈ F, ‖(TM i).adjoint m‖ ^ 2 : ℝ) : ℂ) := by
-      have hMβv : Mβ v = ∑ i ∈ F, T i ((TM i).adjoint m).1 := by
+    have hMβv_inner : ⟪Mβ v, m.val⟫_ℂ = ((∑ i ∈ F, ‖(TM i).adjoint m‖ ^ 2 : ℝ) : ℂ) := by
+      have hMβv : Mβ v = ∑ i ∈ F, T i ((TM i).adjoint m).val := by
         rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ rfl
       rw [hMβv, sum_inner, Complex.ofReal_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -908,7 +919,7 @@ theorem posSemidef_div_of_isMultInvariant_of_completePickFactor {X H : Type*}
       rw [← ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
       exact (Complex.ofReal_pow _ 2).symm
     have hcs : ∑ i ∈ F, ‖(TM i).adjoint m‖ ^ 2 ≤ ‖Mβ v‖ * ‖m‖ := by
-      have h1 : ‖⟪Mβ v, m.1⟫_ℂ‖ ≤ ‖Mβ v‖ * ‖m.1‖ := norm_inner_le_norm _ _
+      have h1 : ‖⟪Mβ v, m.val⟫_ℂ‖ ≤ ‖Mβ v‖ * ‖m.val‖ := norm_inner_le_norm _ _
       rw [hMβv_inner, Complex.norm_real,
         Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at h1
       exact h1
@@ -1050,7 +1061,8 @@ theorem isCompletePickKernel_szego :
   refine ⟨hirr, ((isCompletePickKernel_irreducible_tfae posSemidef_szego_ball
     (fun z ↦ hkS_ne z z) hirr).out 3 1).mp ?_⟩
   refine ⟨ℂ, inferInstance, inferInstance, inferInstance, fun _ ↦ 1, fun z ↦ conj (z : ℂ),
-    fun _ ↦ one_ne_zero, fun z ↦ by simpa [RCLike.norm_conj] using mem_ball_zero_iff.mp z.2,
+    fun _ ↦ one_ne_zero,
+    fun z ↦ by simpa [RCLike.norm_conj] using mem_ball_zero_iff.mp z.property,
     fun z w ↦ ?_⟩
   simp only [map_one, one_mul, one_div, RCLike.inner_apply', starRingEnd_self_apply]
 
@@ -1062,11 +1074,14 @@ theorem not_isCompletePickKernel_bergman :
     let kB : 𝔻 → 𝔻 → ℂ := fun z w ↦ ((1 - (z : ℂ) * conj (w : ℂ)) ^ 2)⁻¹
     Matrix.PosSemidef kB ∧ IsIrreducibleKernel kB ∧ ¬ IsCompletePickKernel kB := by
   intro 𝔻 kB
-  have hkB_eq : kB = fun z w : 𝔻 ↦
-      (1 - (z : ℂ) * conj (w : ℂ))⁻¹ * (1 - (z : ℂ) * conj (w : ℂ))⁻¹ := by
-    ext z w; simp [kB, sq]
+  have hkB_eq :
+      (fun z w : 𝔻 ↦ (1 - (z : ℂ) * conj (w : ℂ))⁻¹) ⊙
+        (fun z w : 𝔻 ↦ (1 - (z : ℂ) * conj (w : ℂ))⁻¹) = kB := by
+    ext z w
+    change (1 - (z : ℂ) * conj (w : ℂ))⁻¹ * (1 - (z : ℂ) * conj (w : ℂ))⁻¹ = kB z w
+    simp [kB, sq]
   have hkB_psd : Matrix.PosSemidef kB :=
-    hkB_eq ▸ posSemidef_mul' posSemidef_szego_ball posSemidef_szego_ball
+    hkB_eq ▸ posSemidef_szego_ball.hadamard posSemidef_szego_ball
   have hkB_ne (z w : 𝔻) : kB z w ≠ 0 :=
     inv_ne_zero (pow_ne_zero 2 (one_sub_mul_conj_ne_zero_ball z w))
   have hirr : IsIrreducibleKernel kB := isIrreducibleKernel_iff.mpr

@@ -49,6 +49,8 @@ $1 \le p$, $-1 < p\alpha$, and $-1 < p\beta$.
 * Z. Ditzian and V. Totik, *Moduli of Smoothness*, Springer, 1987.
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
   Press, 1952.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +123,7 @@ private lemma memLp_of_integrableOn_rpow {f : ℝ → ℝ} {s : Set ℝ} (hs : M
     (hint : IntegrableOn (fun x ↦ |f x| ^ p) s volume) :
     MemLp f (ENNReal.ofReal p) (volume.restrict s) := by
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hm,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne0 ENNReal.ofReal_ne_top hm,
     ENNReal.toReal_ofReal hp.le]
   have hf0 := hint.hasFiniteIntegral
   rw [hasFiniteIntegral_def] at hf0
@@ -129,8 +131,7 @@ private lemma memLp_of_integrableOn_rpow {f : ℝ → ℝ} {s : Set ℝ} (hs : M
     setLIntegral_congr_fun hs fun x _ ↦ by
       rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _),
         ← ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le, ← Real.eNorm_eq_ofReal_abs]
-  rw [heq] at hf0
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hf0.ne
+  rwa [heq] at hf0
 
 /-- Explicit weighted Hardy constant on `[0, 1)` for `1 ≤ p`, `-1 < p * γ`. -/
 private def hardyRightConst (γ δ p : ℝ) : ℝ :=

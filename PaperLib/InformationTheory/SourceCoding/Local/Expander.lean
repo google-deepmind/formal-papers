@@ -52,6 +52,8 @@ sparse-vector compression via Hall's Marriage Theorem and majority-vote decoding
   2nd ed., Cambridge University Press (2011), ISBN `978-0-521-19681-9`.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience
   (2006), DOI `10.1002/047174882x`, ISBN `978-0-471-24195-9`.
+* Shashank Vatedka, Venkat Chandar, Aslan Tchamkerten, *Local Decoding in Distributed
+  Compression*, arXiv:2204.07518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +143,7 @@ private lemma pow_le_three_pow_mul_factorial (r : ℕ) :
         calc
           (1 + 1 / (r : ℝ)) ^ r ≤ (Real.exp (1 / (r : ℝ))) ^ r :=
             pow_le_pow_left₀ h1r_nn (by linarith [Real.add_one_le_exp (1 / (r : ℝ))]) r
-          _ = Real.exp ((r : ℝ) * (1 / (r : ℝ))) := by rw [← Real.exp_nat_mul]
+          _ = Real.exp ((r : ℝ) * (1 / (r : ℝ))) := by rw [← Real.exp_natCast_mul]
           _ = Real.exp 1 := by rw [mul_one_div_cancel hr_pos.ne']
       have hexp_le3 : Real.exp 1 ≤ 3 := Real.exp_one_lt_d9.le.trans (by norm_num)
       have hdiv : ((r + 1 : ℕ) : ℝ) / (r : ℝ) = 1 + 1 / (r : ℝ) := by
@@ -250,7 +252,8 @@ private lemma card_bad_functions_le {d m B s c : ℕ} (hd : 1 ≤ d)
   have hGr_card : ∀ r : Fin d, (Gr r).card ≤ (Sr r).card ^ s * B ^ (m - s) := by
     intro r
     let φ : ↥(Gr r) → (↥U → ↥(Sr r)) × (↥(Uᶜ) → Fin B) :=
-      fun g ↦ (fun i ↦ ⟨g.1 i.1, (Finset.mem_filter.mp g.2).2 i.1 i.2⟩, fun j ↦ g.1 j.1)
+      fun g ↦ (fun i ↦ ⟨g.val i.val, (Finset.mem_filter.mp g.property).2 i.val i.property⟩,
+        fun j ↦ g.val j.val)
     have hφ_inj : Function.Injective φ := by
       intro g₁ g₂ hEq
       apply Subtype.ext
@@ -587,7 +590,7 @@ def boolVecToNat : (L : ℕ) → (Fin L → Bool) → ℕ
     exact hrhs.symm
 
 /-- Fixed-width `L`-bit binary encoding of `x : Fin N`. -/
-def finToBits (L : ℕ) {N : ℕ} (x : Fin N) : Fin L → Bool := natToBoolVec L x.1
+def finToBits (L : ℕ) {N : ℕ} (x : Fin N) : Fin L → Bool := natToBoolVec L x.val
 
 /-- Fixed-width `L`-bit binary decoding into `Fin N` (for `0 < N`). -/
 def bitsToFin (L : ℕ) {N : ℕ} (hN : 0 < N) (v : Fin L → Bool) : Fin N :=
@@ -599,7 +602,7 @@ def bitsToFin (L : ℕ) {N : ℕ} (hN : 0 < N) (v : Fin L → Bool) : Fin N :=
     bitsToFin L hN (finToBits L x) = x := by
   ext
   simp only [bitsToFin, finToBits, boolVecToNat_natToBoolVec]
-  rw [Nat.mod_eq_of_lt (x.2.trans_le hNL), Nat.mod_eq_of_lt x.2]
+  rw [Nat.mod_eq_of_lt (x.isLt.trans_le hNL), Nat.mod_eq_of_lt x.isLt]
 
 /-- Fixed-width `L`-bit binary encoding of elements of a finite type `α`. -/
 def symToBits {α : Type*} [Fintype α] (L : ℕ) (a : α) : Fin L → Bool :=
@@ -696,7 +699,7 @@ private lemma exists_closed_superset_and_matching {m k t : ℕ} (hk : 1 ≤ k)
     (S₀ : Finset (Fin m)) (hS₀ : S₀.card ≤ k) :
     ∃ (S : Finset (Fin m)) (φ : ↥S × Fin (4 * t) → Fin (6 * t) × Fin (2500 * k)),
       S₀ ⊆ S ∧ Function.Injective φ ∧
-      (∀ p : ↥S × Fin (4 * t), φ p ∈ bipartiteNeighborhood f {p.1.1}) ∧
+      (∀ p : ↥S × Fin (4 * t), φ p ∈ bipartiteNeighborhood f {p.1.val}) ∧
       ∀ i : Fin m, i ∉ S →
         (Finset.univ.filter (fun r : Fin (6 * t) ↦ (r, f r i) ∈ bipartiteNeighborhood f S)).card <
           2 * t := by
@@ -791,10 +794,10 @@ private lemma exists_closed_superset_and_matching {m k t : ℕ} (hk : 1 ≤ k)
     dsimp only [S]
     rcases hiter k with ⟨_, hcard⟩ | ⟨hcard, _⟩ <;> omega
   let nbr : ↥S × Fin (4 * t) → Finset (Fin (6 * t) × Fin (2500 * k)) :=
-    fun p ↦ bipartiteNeighborhood f {p.1.1}
+    fun p ↦ bipartiteNeighborhood f {p.1.val}
   have hHall : ∀ W : Finset (↥S × Fin (4 * t)), W.card ≤ (W.biUnion nbr).card := by
     intro W
-    let U : Finset (Fin m) := W.image (fun p ↦ p.1.1)
+    let U : Finset (Fin m) := W.image (fun p ↦ p.1.val)
     have hW_sub : W ⊆ (W.image Prod.fst) ×ˢ (Finset.univ : Finset (Fin (4 * t))) := by
       intro p hp
       exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem Prod.fst hp, Finset.mem_univ _⟩
@@ -813,7 +816,7 @@ private lemma exists_closed_superset_and_matching {m k t : ℕ} (hk : 1 ≤ k)
       simp only [Finset.mem_biUnion, nbr, mem_bipartiteNeighborhood, Finset.mem_singleton,
         exists_eq_left, U, Finset.mem_image]
       constructor
-      · rintro ⟨p, hp, hq⟩; exact ⟨p.1.1, ⟨p, hp, rfl⟩, hq⟩
+      · rintro ⟨p, hp, hq⟩; exact ⟨p.1.val, ⟨p, hp, rfl⟩, hq⟩
       · rintro ⟨i, ⟨p, hp, rfl⟩, hq⟩; exact ⟨p, hp, hq⟩
     rw [hbiU]
     rcases U.eq_empty_or_nonempty with hU_emp | hU_ne
@@ -821,7 +824,7 @@ private lemma exists_closed_superset_and_matching {m k t : ℕ} (hk : 1 ≤ k)
         rw [← Finset.card_eq_zero]; rw [hU_emp, Finset.card_empty, mul_zero] at hW_card; omega
       simp [hW_emp]
     · have hU_sub : U ⊆ S := fun i hi ↦ by
-        obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hi; exact p.1.2
+        obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hi; exact p.1.property
       have hU1 : 1 ≤ U.card := Finset.card_pos.mpr hU_ne
       have hU3 : U.card ≤ 3 * k := (Finset.card_le_card hU_sub).trans hS_card
       calc
@@ -887,7 +890,7 @@ theorem exists_sparse_vector_compressor {m k : ℕ} (hk : 1 ≤ k) (hkm : 3 * k 
         (∀ i : Fin m,
           (I i).card ≤ (6 * (Nat.clog 2 (4 * m / k) + 2)) * max 1 (Nat.clog 2 (Fintype.card β))) ∧
         ∀ v : Fin m → β, (Finset.univ.filter (fun i ↦ v i ≠ z₀)).card ≤ k →
-          ∀ i : Fin m, dec i (fun j ↦ enc v j.1) = v i := by
+          ∀ i : Fin m, dec i (fun j ↦ enc v j.val) = v i := by
   classical
   let t := Nat.clog 2 (4 * m / k) + 2
   let d := 6 * t
@@ -905,7 +908,7 @@ theorem exists_sparse_vector_compressor {m k : ℕ} (hk : 1 ≤ k) (hkm : 3 * k 
     if hsp : S₀.card ≤ k then
       let h := exists_closed_superset_and_matching hk ht2 f hf S₀ hsp
       let φ := Classical.choose (Classical.choose_spec h)
-      if hhit : ∃ q, φ q = p then v (Classical.choose hhit).1.1 else z₀
+      if hhit : ∃ q, φ q = p then v (Classical.choose hhit).1.val else z₀
     else
       z₀
   let enc : (Fin m → β) → (Fin M → Bool) := fun v idx ↦
@@ -937,7 +940,7 @@ theorem exists_sparse_vector_compressor {m k : ℕ} (hk : 1 ≤ k) (hkm : 3 * k 
     let φ := Classical.choose hex₂
     obtain ⟨hS₀_sub, hφ_inj, hφ_mem, hheavy⟩ := Classical.choose_spec hex₂
     have htable_eq : ∀ p : Fin d × Fin B,
-        tableOf v p = if hhit : ∃ q, φ q = p then v (Classical.choose hhit).1.1 else z₀ := by
+        tableOf v p = if hhit : ∃ q, φ q = p then v (Classical.choose hhit).1.val else z₀ := by
       intro p; dsimp only [tableOf]; split_ifs <;> rfl
     have hg_eval : ∀ r : Fin d,
         bitsToSym bSym (fun l : Fin bSym ↦
@@ -951,7 +954,7 @@ theorem exists_sparse_vector_compressor {m k : ℕ} (hk : 1 ≤ k) (hkm : 3 * k 
     · let x : ↥S := ⟨i, hiS⟩
       let rOf : Fin (4 * t) → Fin d := fun c ↦ (φ (x, c)).1
       have hrOf_snd : ∀ c : Fin (4 * t), (φ (x, c)).2 = f (rOf c) i := fun c ↦ by
-        obtain ⟨j, hj, hfj⟩ := (mem_bipartiteNeighborhood f {x.1} (φ (x, c))).mp (hφ_mem (x, c))
+        obtain ⟨j, hj, hfj⟩ := (mem_bipartiteNeighborhood f {x.val} (φ (x, c))).mp (hφ_mem (x, c))
         rw [Finset.mem_singleton] at hj; subst hj; exact hfj.symm
       have hrOf_inj : Function.Injective rOf := fun c₁ c₂ hEq ↦ by
         have hpair : φ (x, c₁) = φ (x, c₂) :=
@@ -994,7 +997,7 @@ theorem exists_sparse_vector_compressor {m k : ℕ} (hk : 1 ≤ k) (hkm : 3 * k 
           obtain ⟨q, hq⟩ := hhit
           have hq_in : φ q ∈ bipartiteNeighborhood f S :=
             bipartiteNeighborhood_subset_of_subset f
-              (Finset.singleton_subset_iff.mpr q.1.2) (hφ_mem q)
+              (Finset.singleton_subset_iff.mpr q.1.property) (hφ_mem q)
           exact hr_not (hq ▸ hq_in)
         · exact hvi_z₀.symm
       have hcompl_card : 4 * t < badRᶜ.card := by

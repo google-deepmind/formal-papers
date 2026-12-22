@@ -39,21 +39,25 @@ Hassibi (2007)):
    `Optimization.not_isPosynomialFun_of_eq_zero_of_ne_zero`; every signomial decomposes on
    `StrictPosOrthant ι` as a difference of two nonnegative posynomials
    (`Optimization.IsSignomialFun.exists_posynomial_sub`).
-5. **Two-variable separation witness**: `Optimization.sqSubTwo x = (x 0 - x 1) ^ 2` on `Fin 2 → ℝ`
-   is a nonnegative polynomial and a 3-term signomial (`Optimization.isSignomialFun_sqSubTwo`)
-   that is not a posynomial (`Optimization.not_isPosynomialFun_sqSubTwo`).
+5. **Two-variable separation witness**: `Optimization.sqSubTwo x = (x 0 - x 1) ^ 2` on
+   `Fin 2 → ℝ` is a nonnegative polynomial and a 3-term signomial
+   (`Optimization.isSignomialFun_sqSubTwo`) that is not a posynomial
+   (`Optimization.not_isPosynomialFun_sqSubTwo`).
 
 ## Main declarations
 
 - `Optimization.IsPositiveVec`, `Optimization.isPositiveVec_def`,
   `Optimization.isPositiveVec_iff`, `Optimization.IsPositiveVec.apply`,
   `Optimization.IsPositiveVec.nonneg`, `Optimization.IsPositiveVec.ne_zero`,
-  `Optimization.isPositiveVec_const`, `Optimization.StrictPosOrthant`,
-  `Optimization.strictPosOrthant_def`, `Optimization.mem_strictPosOrthant_iff`.
+  `Optimization.IsPositiveVec.mul`, `Optimization.isPositiveVec_const`,
+  `Optimization.StrictPosOrthant`, `Optimization.strictPosOrthant_def`,
+  `Optimization.mem_strictPosOrthant_iff`.
 - `Optimization.expVec`, `Optimization.expVec_def`, `Optimization.expVec_apply`,
   `Optimization.logVec`, `Optimization.logVec_def`, `Optimization.logVec_apply`,
   `Optimization.isPositiveVec_expVec`, `Optimization.expVec_mem_strictPosOrthant`,
-  `Optimization.logVec_expVec`, `Optimization.expVec_logVec`.
+  `Optimization.logVec_expVec`, `Optimization.expVec_logVec`, `Optimization.expVec_injective`,
+  `Optimization.expVec_zero`, `Optimization.logVec_one`, `Optimization.expVec_add_apply`,
+  `Optimization.logVec_mul`.
 - `Optimization.evalMonomial`, `Optimization.evalMonomial_def`,
   `Optimization.evalMonomial_zero_left`, `Optimization.evalMonomial_zero_exp`,
   `Optimization.evalMonomial_pos`, `Optimization.evalMonomial_nonneg`,
@@ -97,9 +101,21 @@ Hassibi (2007)):
   `Optimization.IsSignomialFun.exists_posynomial_sub`.
 - `Optimization.sqSubTwo`, `Optimization.sqSubTwo_def`, `Optimization.sqSubTwo_apply`,
   `Optimization.isSignomialFun_sqSubTwo`, `Optimization.not_isPosynomialFun_sqSubTwo`.
+
+## References
+
+- R. J. Duffin, E. L. Peterson, and C. Zener, *Geometric Programming: Theory and Application*,
+  Wiley, 1967.
+- M. Chiang, *Geometric Programming for Communication Systems*, Now Publishers, 2005.
+  DOI: `10.1561/9781933019574`.
+- S. Boyd, S.-J. Kim, L. Vandenberghe, and A. Hassibi, *A tutorial on geometric programming*,
+  Optim. Eng. 8 (2007), 67–127. DOI: `10.1007/s11081-007-9001-7`.
+* Ali Kariminezhad, Soheil Gherekhloo, Aydin Sezgin, *Contact-less Material Probing with
+  Distributed Sensors: Joint Sensing and Communication Optimization*, arXiv:2205.08263 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -109,8 +125,8 @@ namespace Optimization
 
 /-! ### 1. Strictly Positive Orthant and Coordinatewise Exponential/Logarithmic Bijection -/
 
-/-- A coordinate vector `x : ι → ℝ` is strictly positive if `0 < x i` for every index `i : ι`. -/
-def IsPositiveVec {ι : Type*} (x : ι → ℝ) : Prop :=
+/-- A coordinate vector `x : ι → ℝ` is strictly positive if `0 < x i` for every index `i`. -/
+@[expose] def IsPositiveVec {ι : Type*} (x : ι → ℝ) : Prop :=
   ∀ i, 0 < x i
 
 /-- Definitional expansion of `IsPositiveVec`. -/
@@ -134,12 +150,18 @@ theorem IsPositiveVec.nonneg {ι : Type*} {x : ι → ℝ} (hx : IsPositiveVec x
 theorem IsPositiveVec.ne_zero {ι : Type*} {x : ι → ℝ} (hx : IsPositiveVec x) (i : ι) :
     x i ≠ 0 := (hx i).ne'
 
+/-- Coordinatewise multiplication preserves `IsPositiveVec`. -/
+theorem IsPositiveVec.mul {ι : Type*} {x z : ι → ℝ}
+    (hx : IsPositiveVec x) (hz : IsPositiveVec z) :
+    IsPositiveVec (fun i ↦ x i * z i) :=
+  fun i ↦ mul_pos (hx i) (hz i)
+
 /-- A constant vector with value `c > 0` is strictly positive. -/
 theorem isPositiveVec_const {ι : Type*} {c : ℝ} (hc : 0 < c) :
     IsPositiveVec (fun _ : ι ↦ c) := fun _ ↦ hc
 
 /-- The strictly positive orthant `{x : ι → ℝ | IsPositiveVec x}` in `ι → ℝ`. -/
-def StrictPosOrthant (ι : Type*) : Set (ι → ℝ) :=
+@[expose] def StrictPosOrthant (ι : Type*) : Set (ι → ℝ) :=
   {x | IsPositiveVec x}
 
 /-- Definitional expansion of `StrictPosOrthant`. -/
@@ -153,7 +175,7 @@ theorem mem_strictPosOrthant_iff {ι : Type*} {x : ι → ℝ} :
 
 /-- Coordinatewise exponential map `y ↦ (i ↦ Real.exp (y i))` from `ι → ℝ` to
 `StrictPosOrthant ι`. -/
-def expVec {ι : Type*} (y : ι → ℝ) : ι → ℝ :=
+@[expose] def expVec {ι : Type*} (y : ι → ℝ) : ι → ℝ :=
   fun i ↦ Real.exp (y i)
 
 /-- Definitional expansion of `expVec`. -/
@@ -166,7 +188,7 @@ theorem expVec_apply {ι : Type*} (y : ι → ℝ) (i : ι) :
     expVec y i = Real.exp (y i) := rfl
 
 /-- Coordinatewise natural logarithm map `x ↦ (i ↦ Real.log (x i))`. -/
-def logVec {ι : Type*} (x : ι → ℝ) : ι → ℝ :=
+@[expose] def logVec {ι : Type*} (x : ι → ℝ) : ι → ℝ :=
   fun i ↦ Real.log (x i)
 
 /-- Definitional expansion of `logVec`. -/
@@ -201,11 +223,41 @@ theorem expVec_logVec {ι : Type*} {x : ι → ℝ} (hx : IsPositiveVec x) :
   ext i
   exact Real.exp_log (hx i)
 
+/-- `expVec` is injective on `ι → ℝ`. -/
+theorem expVec_injective {ι : Type*} : Function.Injective (expVec (ι := ι)) := by
+  intro y₁ y₂ h
+  have := congrArg logVec h
+  simpa using this
+
+/-- `expVec` maps `0` to the all-ones vector `1`. -/
+@[simp, grind =]
+theorem expVec_zero {ι : Type*} : expVec (0 : ι → ℝ) = 1 := by
+  ext i
+  simp [expVec_apply]
+
+/-- `logVec` maps `1` to `0`. -/
+@[simp, grind =]
+theorem logVec_one {ι : Type*} : logVec (1 : ι → ℝ) = 0 := by
+  ext i
+  simp [logVec_apply]
+
+/-- Componentwise product identity `expVec (y + d) i = expVec y i * expVec d i`. -/
+theorem expVec_add_apply {ι : Type*} (y d : ι → ℝ) (i : ι) :
+    expVec (y + d) i = expVec y i * expVec d i :=
+  Real.exp_add (y i) (d i)
+
+/-- `logVec` converts coordinatewise multiplication on `IsPositiveVec` into vector addition. -/
+theorem logVec_mul {ι : Type*} {x z : ι → ℝ}
+    (hx : IsPositiveVec x) (hz : IsPositiveVec z) :
+    logVec (fun i ↦ x i * z i) = logVec x + logVec z :=
+  funext fun i ↦ Real.log_mul (hx i).ne' (hz i).ne'
+
 /-! ### 2. Generalized Monomials -/
 
-/-- Evaluation of a generalized monomial with coefficient `c : ℝ` and exponent vector `a : ι → ℝ`
-at a coordinate vector `x : ι → ℝ`: `M_{c, a}(x) = c * ∏ i, x i ^ a i`. -/
-def evalMonomial {ι : Type*} [Fintype ι] (c : ℝ) (a : ι → ℝ) (x : ι → ℝ) : ℝ :=
+/-- Evaluation of a generalized monomial with coefficient `c : ℝ` and exponent vector `a`
+at `x : ι → ℝ`: `M_{c, a}(x) = c * ∏ i, x i ^ a i`. -/
+@[expose] def evalMonomial {ι : Type*} [Fintype ι] (c : ℝ) (a : ι → ℝ)
+    (x : ι → ℝ) : ℝ :=
   c * ∏ i, x i ^ a i
 
 /-- Definitional expansion of `evalMonomial`. -/
@@ -240,7 +292,8 @@ theorem evalMonomial_nonneg {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c) (
 and adds exponent vectors. -/
 theorem evalMonomial_mul {ι : Type*} [Fintype ι] (c₁ c₂ : ℝ) (a₁ a₂ : ι → ℝ)
     {x : ι → ℝ} (hx : IsPositiveVec x) :
-    evalMonomial c₁ a₁ x * evalMonomial c₂ a₂ x = evalMonomial (c₁ * c₂) (a₁ + a₂) x := by
+    evalMonomial c₁ a₁ x * evalMonomial c₂ a₂ x =
+      evalMonomial (c₁ * c₂) (a₁ + a₂) x := by
   simp only [evalMonomial, Pi.add_apply]
   rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib]
   congr 1
@@ -251,7 +304,8 @@ theorem evalMonomial_mul {ι : Type*} [Fintype ι] (c₁ c₂ : ℝ) (a₁ a₂ 
 and subtracts exponent vectors. -/
 theorem evalMonomial_div {ι : Type*} [Fintype ι] (c₁ c₂ : ℝ) (a₁ a₂ : ι → ℝ)
     {x : ι → ℝ} (hx : IsPositiveVec x) :
-    evalMonomial c₁ a₁ x / evalMonomial c₂ a₂ x = evalMonomial (c₁ / c₂) (a₁ - a₂) x := by
+    evalMonomial c₁ a₁ x / evalMonomial c₂ a₂ x =
+      evalMonomial (c₁ / c₂) (a₁ - a₂) x := by
   simp only [evalMonomial, Pi.sub_apply]
   rw [mul_div_mul_comm, ← Finset.prod_div_distrib]
   congr 1
@@ -260,8 +314,8 @@ theorem evalMonomial_div {ι : Type*} [Fintype ι] (c₁ c₂ : ℝ) (a₁ a₂ 
 
 /-- Raising a nonnegative generalized monomial to a real power `p : ℝ` on the strictly positive
 orthant raises the coefficient to `p` and scales the exponent vector by `p`. -/
-theorem evalMonomial_rpow {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c) (a : ι → ℝ) (p : ℝ)
-    {x : ι → ℝ} (hx : IsPositiveVec x) :
+theorem evalMonomial_rpow {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c) (a : ι → ℝ)
+    (p : ℝ) {x : ι → ℝ} (hx : IsPositiveVec x) :
     (evalMonomial c a x) ^ p = evalMonomial (c ^ p) (p • a) x := by
   simp only [evalMonomial, Pi.smul_apply, smul_eq_mul]
   have hprod_nonneg : 0 ≤ ∏ i, x i ^ a i :=
@@ -316,25 +370,28 @@ theorem convexOn_evalMonomial_expVec {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0
     _ = u * (c * Real.exp (∑ i, a i * y₁ i)) + v * (c * Real.exp (∑ i, a i * y₂ i)) := by
       ring
 
-/-- A function `f : (ι → ℝ) → ℝ` is a generalized monomial on the strictly positive orthant if
-there exist `c > 0` and `a : ι → ℝ` such that `f x = evalMonomial c a x` for all
+/-- A function `f : (ι → ℝ) → ℝ` is a generalized monomial on the strictly positive orthant
+if there exist `c > 0` and `a : ι → ℝ` such that `f x = evalMonomial c a x` for all
 `IsPositiveVec x`. -/
-def IsMonomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
+@[expose] def IsMonomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
   ∃ c > 0, ∃ a : ι → ℝ, ∀ x, IsPositiveVec x → f x = evalMonomial c a x
 
 /-- Definitional expansion of `IsMonomialFun`. -/
 theorem isMonomialFun_def {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) :
-    IsMonomialFun f = (∃ c > 0, ∃ a : ι → ℝ, ∀ x, IsPositiveVec x → f x = evalMonomial c a x) :=
+    IsMonomialFun f =
+      (∃ c > 0, ∃ a : ι → ℝ, ∀ x, IsPositiveVec x → f x = evalMonomial c a x) :=
   rfl
 
 /-- Characterization of `IsMonomialFun`. -/
 @[simp, grind =]
 theorem isMonomialFun_iff {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ} :
-    IsMonomialFun f ↔ ∃ c > 0, ∃ a : ι → ℝ, ∀ x, IsPositiveVec x → f x = evalMonomial c a x :=
+    IsMonomialFun f ↔
+      ∃ c > 0, ∃ a : ι → ℝ, ∀ x, IsPositiveVec x → f x = evalMonomial c a x :=
   Iff.rfl
 
 /-- For `c > 0`, `evalMonomial c a` is a generalized monomial. -/
-theorem isMonomialFun_evalMonomial {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 < c) (a : ι → ℝ) :
+theorem isMonomialFun_evalMonomial {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 < c)
+    (a : ι → ℝ) :
     IsMonomialFun (evalMonomial c a) :=
   ⟨c, hc, a, fun _ _ ↦ rfl⟩
 
@@ -344,7 +401,8 @@ theorem isMonomialFun_const {ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 < c) :
   refine ⟨c, hc, 0, fun x _ ↦ ?_⟩
   simp
 
-/-- Any single coordinate power `x ↦ x i ^ p` is a generalized monomial on the positive orthant. -/
+/-- Any single coordinate power `x ↦ x i ^ p` is a generalized monomial on the positive
+orthant. -/
 theorem isMonomialFun_coord_rpow {ι : Type*} [Fintype ι] (i : ι) (p : ℝ) :
     IsMonomialFun (fun x : ι → ℝ ↦ x i ^ p) := by
   classical
@@ -363,8 +421,8 @@ theorem isMonomialFun_coord {ι : Type*} [Fintype ι] (i : ι) :
   simpa using isMonomialFun_coord_rpow i 1
 
 /-- Every generalized monomial is strictly positive on the strictly positive orthant. -/
-theorem IsMonomialFun.pos {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ} (hf : IsMonomialFun f)
-    {x : ι → ℝ} (hx : IsPositiveVec x) :
+theorem IsMonomialFun.pos {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ}
+    (hf : IsMonomialFun f) {x : ι → ℝ} (hx : IsPositiveVec x) :
     0 < f x := by
   rcases hf with ⟨c, hc, a, hfa⟩
   rw [hfa x hx]
@@ -414,10 +472,11 @@ theorem IsMonomialFun.rpow {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ}
 
 /-! ### 3. Posynomials, Strict Posynomials, and Signomials -/
 
-/-- A function `f : (ι → ℝ) → ℝ` is a posynomial (extended posynomial) on the strictly positive
-orthant if it agrees on `StrictPosOrthant ι` with a finite nonnegative linear combination of
-generalized monomials `∑ t : Fin k, evalMonomial (c t) (a t) x` with `c t ≥ 0`. -/
-def IsPosynomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
+/-- A function `f : (ι → ℝ) → ℝ` is a posynomial (extended posynomial) on the strictly
+positive orthant if it agrees on `StrictPosOrthant ι` with a finite nonnegative linear
+combination of generalized monomials `∑ t : Fin k, evalMonomial (c t) (a t) x` with
+`c t ≥ 0`. -/
+@[expose] def IsPosynomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
   ∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
     (∀ t, 0 ≤ c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x
 
@@ -425,7 +484,8 @@ def IsPosynomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop 
 theorem isPosynomialFun_def {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) :
     IsPosynomialFun f =
       (∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
-        (∀ t, 0 ≤ c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x) :=
+        (∀ t, 0 ≤ c t) ∧
+          ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x) :=
   rfl
 
 /-- Characterization of `IsPosynomialFun`. -/
@@ -436,18 +496,20 @@ theorem isPosynomialFun_iff {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ}
         (∀ t, 0 ≤ c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x :=
   Iff.rfl
 
-/-- A function `f : (ι → ℝ) → ℝ` is a strict posynomial on the strictly positive orthant if it
-agrees on `StrictPosOrthant ι` with a nonempty finite sum of strictly positive generalized monomials
-(`0 < k` and `∀ t, 0 < c t`). -/
-def IsStrictPosynomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
+/-- A function `f : (ι → ℝ) → ℝ` is a strict posynomial on the strictly positive orthant if
+it agrees on `StrictPosOrthant ι` with a nonempty finite sum of strictly positive generalized
+monomials (`0 < k` and `∀ t, 0 < c t`). -/
+@[expose] def IsStrictPosynomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
   ∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
-    0 < k ∧ (∀ t, 0 < c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x
+    0 < k ∧ (∀ t, 0 < c t) ∧
+      ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x
 
 /-- Definitional expansion of `IsStrictPosynomialFun`. -/
 theorem isStrictPosynomialFun_def {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) :
     IsStrictPosynomialFun f =
       (∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
-        0 < k ∧ (∀ t, 0 < c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x) :=
+        0 < k ∧ (∀ t, 0 < c t) ∧
+          ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x) :=
   rfl
 
 /-- Characterization of `IsStrictPosynomialFun`. -/
@@ -455,12 +517,13 @@ theorem isStrictPosynomialFun_def {ι : Type*} [Fintype ι] (f : (ι → ℝ) �
 theorem isStrictPosynomialFun_iff {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ} :
     IsStrictPosynomialFun f ↔
       ∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
-        0 < k ∧ (∀ t, 0 < c t) ∧ ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x :=
+        0 < k ∧ (∀ t, 0 < c t) ∧
+          ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x :=
   Iff.rfl
 
-/-- A function `f : (ι → ℝ) → ℝ` is a signomial on the strictly positive orthant if it agrees on
-`StrictPosOrthant ι` with a finite real linear combination of generalized monomials. -/
-def IsSignomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
+/-- A function `f : (ι → ℝ) → ℝ` is a signomial on the strictly positive orthant if it
+agrees on `StrictPosOrthant ι` with a finite real linear combination of generalized monomials. -/
+@[expose] def IsSignomialFun {ι : Type*} [Fintype ι] (f : (ι → ℝ) → ℝ) : Prop :=
   ∃ (k : ℕ) (c : Fin k → ℝ) (a : Fin k → ι → ℝ),
     ∀ x, IsPositiveVec x → f x = ∑ t, evalMonomial (c t) (a t) x
 
@@ -593,9 +656,10 @@ theorem IsStrictPosynomialFun.pos {ι : Type*} [Fintype ι] {f : (ι → ℝ) �
 
 /-- Helper lemma: concatenating two finite sums of generalized monomials via `Fin.addCases`. -/
 private lemma sum_evalMonomial_addCases {ι : Type*} [Fintype ι] {k₁ k₂ : ℕ}
-    (c₁ : Fin k₁ → ℝ) (c₂ : Fin k₂ → ℝ) (a₁ : Fin k₁ → ι → ℝ) (a₂ : Fin k₂ → ι → ℝ)
-    (x : ι → ℝ) :
-    (∑ t : Fin (k₁ + k₂), evalMonomial (Fin.addCases c₁ c₂ t) (Fin.addCases a₁ a₂ t) x) =
+    (c₁ : Fin k₁ → ℝ) (c₂ : Fin k₂ → ℝ) (a₁ : Fin k₁ → ι → ℝ)
+    (a₂ : Fin k₂ → ι → ℝ) (x : ι → ℝ) :
+    (∑ t : Fin (k₁ + k₂),
+        evalMonomial (Fin.addCases c₁ c₂ t) (Fin.addCases a₁ a₂ t) x) =
       (∑ t : Fin k₁, evalMonomial (c₁ t) (a₁ t) x) +
         (∑ t : Fin k₂, evalMonomial (c₂ t) (a₂ t) x) := by
   rw [Fin.sum_univ_add]
@@ -655,7 +719,8 @@ theorem IsPosynomialFun.mul {ι : Type*} [Fintype ι] {f g : (ι → ℝ) → �
     (hf : IsPosynomialFun f) (hg : IsPosynomialFun g) :
     IsPosynomialFun (fun x ↦ f x * g x) := by
   rcases hf with ⟨k₁, c₁, a₁, hc₁, hf₁⟩
-  have hsum : IsPosynomialFun (fun x ↦ ∑ t : Fin k₁, evalMonomial (c₁ t) (a₁ t) x * g x) :=
+  have hsum :
+      IsPosynomialFun (fun x ↦ ∑ t : Fin k₁, evalMonomial (c₁ t) (a₁ t) x * g x) :=
     IsPosynomialFun.sum Finset.univ fun t _ ↦
       IsPosynomialFun.mul_evalMonomial_left (hc₁ t) (a₁ t) hg
   refine hsum.congr fun x hx ↦ ?_
@@ -781,7 +846,8 @@ private lemma convexOn_univ_sum {ι α : Type*} (s : Finset α) {g : α → (ι 
       (hg j (Finset.mem_insert_self j s)).add
         (ih fun l hl ↦ hg l (Finset.mem_insert_of_mem hl))
     have heq :
-        (g j + fun y : ι → ℝ ↦ ∑ l ∈ s, g l y) = fun y : ι → ℝ ↦ ∑ l ∈ insert j s, g l y := by
+        (g j + fun y : ι → ℝ ↦ ∑ l ∈ s, g l y) =
+          fun y : ι → ℝ ↦ ∑ l ∈ insert j s, g l y := by
       ext y
       exact (Finset.sum_insert (f := fun l ↦ g l y) hj).symm
     rwa [heq] at hadd
@@ -793,7 +859,8 @@ theorem IsPosynomialFun.convexOn_expVec {ι : Type*} [Fintype ι] {f : (ι → �
     ConvexOn ℝ Set.univ (fun y : ι → ℝ ↦ f (expVec y)) := by
   rcases hf with ⟨k, c, a, hc, hfa⟩
   have hsum :
-      ConvexOn ℝ Set.univ (fun y : ι → ℝ ↦ ∑ t : Fin k, evalMonomial (c t) (a t) (expVec y)) :=
+      ConvexOn ℝ Set.univ
+        (fun y : ι → ℝ ↦ ∑ t : Fin k, evalMonomial (c t) (a t) (expVec y)) :=
     convexOn_univ_sum Finset.univ fun t _ ↦ convexOn_evalMonomial_expVec (hc t) (a t)
   have hfeq :
       (fun y : ι → ℝ ↦ f (expVec y)) =
@@ -834,8 +901,9 @@ theorem not_isPosynomialFun_of_eq_zero_of_ne_zero {ι : Type*} [Fintype ι]
   · exact hf₁ (hzero x₁ hx₁)
   · exact (ne_of_gt (hpos x₀ hx₀)) hf₀
 
-/-- **Canonical Difference-of-Posynomials Decomposition**: every signomial on `StrictPosOrthant ι`
-can be written as the difference `f₁ x - f₂ x` of two nonnegative posynomials `f₁` and `f₂`. -/
+/-- **Canonical Difference-of-Posynomials Decomposition**: every signomial on
+`StrictPosOrthant ι` can be written as the difference `f₁ x - f₂ x` of two nonnegative
+posynomials `f₁` and `f₂`. -/
 theorem IsSignomialFun.exists_posynomial_sub {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ}
     (hf : IsSignomialFun f) :
     ∃ f₁ f₂ : (ι → ℝ) → ℝ,
@@ -850,7 +918,8 @@ theorem IsSignomialFun.exists_posynomial_sub {ι : Type*} [Fintype ι] {f : (ι 
     ⟨k, fun t ↦ max (c t) 0, a, fun t ↦ le_max_right (c t) 0, fun _ _ ↦ rfl⟩
   have hf₂ : IsPosynomialFun f₂ :=
     ⟨k, fun t ↦ max (-c t) 0, a, fun t ↦ le_max_right (-c t) 0, fun _ _ ↦ rfl⟩
-  refine ⟨f₁, f₂, hf₁, hf₂, fun x hx ↦ hf₁.nonneg hx, fun x hx ↦ hf₂.nonneg hx, fun x hx ↦ ?_⟩
+  refine ⟨f₁, f₂, hf₁, hf₂,
+    fun x hx ↦ hf₁.nonneg hx, fun x hx ↦ hf₂.nonneg hx, fun x hx ↦ ?_⟩
   rw [hfa x hx]
   simp only [f₁, f₂, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
@@ -863,7 +932,7 @@ theorem IsSignomialFun.exists_posynomial_sub {ι : Type*} [Fintype ι] {f : (ι 
 /-! ### 6. Two-Variable Separation Witness: A Nonnegative Signomial That Is Not a Posynomial -/
 
 /-- The two-variable nonnegative polynomial `sqSubTwo x = (x 0 - x 1) ^ 2` on `Fin 2 → ℝ`. -/
-def sqSubTwo (x : Fin 2 → ℝ) : ℝ :=
+@[expose] def sqSubTwo (x : Fin 2 → ℝ) : ℝ :=
   (x 0 - x 1) ^ 2
 
 /-- Definitional expansion of `sqSubTwo`. -/

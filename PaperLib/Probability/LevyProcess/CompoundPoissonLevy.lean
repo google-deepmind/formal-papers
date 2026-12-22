@@ -46,6 +46,11 @@ and `IsLevyProcess`.
   `ProbabilityTheory.not_isTightMeasureSet_scaled_indicator_half`,
   `ProbabilityTheory.not_isTightMeasureSet_shrinking_bump`,
   `ProbabilityTheory.not_isLevyProcess_deterministic_step`.
+
+## References
+
+* Fausto Colantoni, *Variance Gamma (non-local) equations*, arXiv:2210.09816 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -453,15 +458,15 @@ theorem isCadlagOnIcc_of_isCadlag_nnreal_mul {f : ℝ → ℝ}
   · have hc_pos : 0 < c := pos_iff_ne_zero.mpr hc
     let φ : I → ℝ≥0 := fun t ↦ c * (t : ℝ).toNNReal
     have hφ_coe : ((↑) ∘ φ : I → ℝ) = fun t : I ↦ (c : ℝ) * (t : ℝ) := funext fun t ↦ by
-      simp [φ, Real.coe_toNNReal _ t.2.1]
+      simp [φ, Real.coe_toNNReal _ t.property.1]
     have hφ_cont : Continuous φ := NNReal.isEmbedding_coe.isInducing.continuous_iff.mpr
-      (hφ_coe ▸ continuous_const.mul continuous_subtype_val)
+      (hφ_coe ▸ continuous_const.mul continuous_subtypeVal)
     have hφ_mono : StrictMono φ := fun s t hst ↦ by
       rw [← NNReal.coe_lt_coe, NNReal.coe_mul, NNReal.coe_mul,
-        Real.coe_toNNReal _ s.2.1, Real.coe_toNNReal _ t.2.1]
+        Real.coe_toNNReal _ s.property.1, Real.coe_toNNReal _ t.property.1]
       exact mul_lt_mul_of_pos_left hst (NNReal.coe_pos.mpr hc_pos)
     have hcomp : (fun t : I ↦ f ((c : ℝ) * (t : ℝ))) = (fun u : ℝ≥0 ↦ f (u : ℝ)) ∘ φ :=
-      funext fun t ↦ by simp [φ, Real.coe_toNNReal _ t.2.1]
+      funext fun t ↦ by simp [φ, Real.coe_toNNReal _ t.property.1]
     rw [hcomp]
     refine ⟨fun t _ ↦ ?_, fun t _ ↦ ?_⟩
     · have htend : Tendsto φ (𝓝[>] t) (𝓝[>] (φ t)) :=
@@ -507,7 +512,7 @@ measurable. -/
 @[fun_prop]
 theorem measurable_unitPoissonD01 : Measurable unitPoissonD01 :=
   measurable_skorokhodD01_of_eval fun t ↦
-    isUnitPoissonProcess_unitPoissonProcess.isLevyProcess.measurable_eval t.2.1
+    isUnitPoissonProcess_unitPoissonProcess.isLevyProcess.measurable_eval t.property.1
 
 /-- The real-valued rate-`r` Poisson counting process under `unitExpSeqLaw` is a càdlàg
 Lévy process. -/
@@ -588,11 +593,11 @@ theorem isTightMeasureSet_scaled_unitPoissonD01 :
           (isUnitPoissonProcess_unitPoissonProcess.isCadlag ω) n⟩ : SkorokhodD01)
   have hXm : ∀ n, Measurable (X n) := fun n ↦
     measurable_skorokhodD01_of_eval fun t ↦ by
-      have ht_nn : 0 ≤ (((n : ℝ≥0) : ℝ) * (t : ℝ)) := mul_nonneg (NNReal.coe_nonneg _) t.2.1
+      have ht_nn : 0 ≤ (((n : ℝ≥0) : ℝ) * (t : ℝ)) := mul_nonneg (NNReal.coe_nonneg _) t.property.1
       simpa only [X, SkorokhodD01.smul_apply, SkorokhodD01.mk_apply, smul_eq_mul] using
         (isUnitPoissonProcess_unitPoissonProcess.isLevyProcess.measurable_eval ht_nn).const_mul
           (1 / (n : ℝ))
-  let id01 : SkorokhodD01 := SkorokhodD01.ofContinuous ⟨Subtype.val, continuous_subtype_val⟩
+  let id01 : SkorokhodD01 := SkorokhodD01.ofContinuous ⟨Subtype.val, continuous_subtypeVal⟩
   let Z : Measure (ℝ × ℝ) → SkorokhodD01 := fun _ ↦ id01
   have hae : ∀ᵐ ω ∂Q, Tendsto (fun n ↦ X n ω) atTop (𝓝 (Z ω)) := by
     filter_upwards [isUnitPoissonProcess_unitPoissonProcess.ae_tendstoUniformlyOn_scaled]
@@ -603,7 +608,7 @@ theorem isTightMeasureSet_scaled_unitPoissonD01 :
     obtain ⟨N, hN⟩ := (hunif (ε / 2) (half_pos hε)).exists_forall_of_atTop
     refine ⟨N, fun n hn ↦ ?_⟩
     refine (dist_le_sup_abs (X n ω) id01 (half_pos hε).le fun t ↦ ?_).trans_lt (half_lt_self hε)
-    have hpt := hN n hn (t : ℝ) t.2
+    have hpt := hN n hn (t : ℝ) t.property
     rw [Real.dist_eq, abs_sub_comm] at hpt
     have hval : X n ω t - id01 t =
         unitPoissonProcess ((n : ℝ) * (t : ℝ)) ω / (n : ℝ) - (t : ℝ) := by
@@ -615,7 +620,8 @@ theorem isTightMeasureSet_scaled_unitPoissonD01 :
   have htend := (MeasureTheory.tendstoInDistribution_of_ae_tendsto
     (fun n ↦ (hXm n).aemeasurable) measurable_const.aemeasurable hae).tendsto
   have htight : IsTightMeasureSet (Set.range fun n ↦ Q.map (X n)) := by
-    simpa only [ProbabilityMeasure.coe_mk] using TauCeti.isTightMeasureSet_range_of_tendsto htend
+    simpa only [Measure.coe_toProbabilityMeasure] using
+      TauCeti.isTightMeasureSet_range_of_tendsto htend
   exact htight
 
 /-- Negative tightness witness: deterministic scaled indicators `n • 1_{[1/2, 1]}` have zero
@@ -648,17 +654,17 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {t : Fin (k + 2) → I}
     (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1) {s : I} (hs : s < 1) :
     ∃ j : Fin (k + 1), t j.castSucc ≤ s ∧ s < t j.succ := by
   let S := Finset.univ.filter fun i : Fin (k + 2) ↦ t i ≤ s
-  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht0.symm ▸ s.2.1⟩⟩
+  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht0.symm ▸ s.property.1⟩⟩
   let i := S.max' hSne
   have hi_le : t i ≤ s := (Finset.mem_filter.mp (Finset.max'_mem S hSne)).2
-  have hi_lt : i.1 < k + 1 := by
+  have hi_lt : i.val < k + 1 := by
     by_contra! hge
-    have hi_last : i = Fin.last (k + 1) := Fin.ext (le_antisymm (Nat.le_of_lt_succ i.2) hge)
+    have hi_last : i = Fin.last (k + 1) := Fin.ext (le_antisymm (Nat.le_of_lt_succ i.isLt) hge)
     rw [hi_last, ht1] at hi_le; exact absurd (hi_le.trans_lt hs) (lt_irrefl _)
-  refine ⟨⟨i.1, hi_lt⟩, hi_le, ?_⟩
+  refine ⟨⟨i.val, hi_lt⟩, hi_le, ?_⟩
   by_contra! hle
   exact absurd (Finset.le_max' S _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-    (not_le.mpr (Nat.lt_succ_self i.1))
+    (not_le.mpr (Nat.lt_succ_self i.val))
 
 /-- Negative tightness witness: shrinking bumps `1_{[1/2, 1/2 + 1/(n+3))}` have uniformly
 bounded 1D marginals in `[0, 1]`, yet fail tightness in `SkorokhodD01` because their
@@ -674,7 +680,7 @@ theorem not_isTightMeasureSet_shrinking_bump :
           have hpos : (0 : ℝ) < 2 * ((n : ℝ) + 3) := by positivity
           have hne : ((n : ℝ) + 3) ≠ 0 := by positivity
           simp only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add,
-            Nat.le_floor_iff (mul_nonneg hpos.le t.2.1)]
+            Nat.le_floor_iff (mul_nonneg hpos.le t.property.1)]
           congr 1; apply propext
           constructor <;> intro h <;> nlinarith [div_mul_cancel₀ (1 : ℝ) hne]⟩ :
         SkorokhodD01)) := by

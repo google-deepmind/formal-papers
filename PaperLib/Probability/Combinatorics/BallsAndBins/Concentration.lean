@@ -4,7 +4,11 @@ public import PaperLib.Probability.Combinatorics.BallsAndBins.Defs
 public import PaperLib.Probability.Concentration.BoundedDifferences
 
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Balls-and-Bins Recursion, Expectation, McDiarmid Tail, and Markov Lower Bound
@@ -52,6 +56,11 @@ This module develops the non-asymptotic probabilistic bounds for the occupied-bi
   `ProbabilityTheory.sub_ballsBinsLeProb_ge`,
   `ProbabilityTheory.sub_ballsBinsLeProb_ge_of_exp_le`
 - `ProbabilityTheory.exists_nontrivial_ballsBins_concentration_witness`
+
+## References
+
+* Yan Hao Ling, Jonathan Scarlett, *Exact Error Exponents of Concatenated Codes for DNA
+  Storage*, arXiv:2409.01223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,12 +211,8 @@ theorem hasBoundedDifferences_occupiedBinCount (N M₀ : ℕ) :
 measure on `Fin M₀`. -/
 theorem uniformOn_univ_fin_fun_eq_pi (N M₀ : ℕ) :
     uniformOn (Set.univ : Set (Fin N → Fin M₀)) =
-      Measure.pi fun _ : Fin N ↦ uniformOn (Set.univ : Set (Fin M₀)) := by
-  have huniv : (Set.univ : Set (Fin N → Fin M₀)) =
-      Set.univ.pi (fun _ : Fin N ↦ (Set.univ : Set (Fin M₀))) := by
-    ext f
-    simp
-  rw [huniv, uniformOn_pi]
+      Measure.pi fun _ : Fin N ↦ uniformOn (Set.univ : Set (Fin M₀)) :=
+  TauCeti.Probability.uniformOn_univ_pi
 
 /-- Exact expected occupied-bin count under uniform multinomial assignment (`1 ≤ M₀`):
 `∫ f, (occupiedBinCount f : ℝ) ∂uniformOn Set.univ = M₀ * (1 - ((M₀ - 1 : ℝ) / M₀) ^ N)`. -/
@@ -245,8 +250,8 @@ theorem integral_occupiedBinCount_eq {N M₀ : ℕ} (hM₀ : 1 ≤ M₀) :
         ((M₀ - 1 : ℝ) ^ N) := by
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
       let e : {f : Fin N → Fin M₀ // ∀ i : Fin N, f i ≠ b} ≃ (Fin N → {x : Fin M₀ // x ≠ b}) :=
-        { toFun := fun f i ↦ ⟨f.1 i, f.2 i⟩
-          invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun i ↦ (g i).2⟩
+        { toFun := fun f i ↦ ⟨f.val i, f.property i⟩
+          invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun i ↦ (g i).property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hcard_ne : Fintype.card {x : Fin M₀ // x ≠ b} = M₀ - 1 := by
@@ -276,7 +281,7 @@ theorem mul_one_sub_exp_neg_div_le {N M₀ : ℕ} (hM₀ : 1 ≤ M₀) :
     calc
       ((M₀ - 1 : ℝ) / M₀) ^ N ≤ (Real.exp (-(1 : ℝ) / M₀)) ^ N :=
         pow_le_pow_left₀ hbase_nonneg hbase_le_exp N
-      _ = Real.exp (N * (-(1 : ℝ) / M₀)) := (Real.exp_nat_mul _ N).symm
+      _ = Real.exp (N * (-(1 : ℝ) / M₀)) := (Real.exp_natCast_mul N _).symm
       _ = Real.exp (-(N : ℝ) / M₀) := by congr 1; ring
   exact mul_le_mul_of_nonneg_left (sub_le_sub_left hpow_le 1) hM₀pos.le
 
@@ -299,7 +304,7 @@ theorem ballsBinsLeProb_le_exp_of_le_expectation {N M₀ K' : ℕ} (hM₀ : 1 �
   let φ : (Fin N → Fin M₀) → ℝ := fun f ↦ (occupiedBinCount f : ℝ)
   have hbd := hasBoundedDifferences_occupiedBinCount N M₀
   have hpi : uniformOn (Set.univ : Set (Fin N → Fin M₀)) = Measure.pi μ :=
-    uniformOn_univ_fin_fun_eq_pi N M₀
+    TauCeti.Probability.uniformOn_univ_pi
   have hmean : ∫ g, φ g ∂Measure.pi μ = (M₀ : ℝ) * (1 - ((M₀ - 1 : ℝ) / M₀) ^ N) := by
     rw [← hpi]
     exact integral_occupiedBinCount_eq hM₀
@@ -396,7 +401,7 @@ theorem exp_neg_div_sub_one_le_pow {N₀ M₀ : ℕ} (hM₀ : 2 ≤ M₀) :
   calc
     Real.exp (-(N₀ : ℝ) / (M₀ - 1 : ℝ))
       = Real.exp ((N₀ : ℝ) * (-(1 : ℝ) / (M₀ - 1 : ℝ))) := by congr 1; ring
-    _ = (Real.exp (-(1 : ℝ) / (M₀ - 1 : ℝ))) ^ N₀ := Real.exp_nat_mul _ N₀
+    _ = (Real.exp (-(1 : ℝ) / (M₀ - 1 : ℝ))) ^ N₀ := Real.exp_natCast_mul N₀ _
     _ ≤ ((M₀ - 1 : ℝ) / M₀) ^ N₀ := pow_le_pow_left₀ (Real.exp_pos _).le hbase N₀
 
 /-- Markov lower bound via the exponential upper bound `M₀ * (1 - exp (-N₀ / (M₀ - 1))) ≤ K`
@@ -456,7 +461,7 @@ private lemma exp_neg_witness_lt :
     calc
       (7 : ℝ) < (2.7 : ℝ) ^ 2 := by norm_num
       _ ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) he.le 2
-      _ = Real.exp ((2 : ℕ) * (1 : ℝ)) := (Real.exp_nat_mul 1 2).symm
+      _ = Real.exp ((2 : ℕ) * (1 : ℝ)) := (Real.exp_natCast_mul 2 1).symm
       _ = Real.exp 2 := by norm_num
   have hexp_neg2 : Real.exp (-(10 : ℝ) / 5) < 1 / 7 := by
     have hneg : -(10 : ℝ) / 5 = -(2 : ℝ) := by norm_num
@@ -471,7 +476,7 @@ private lemma exp_neg_witness_lt :
     calc
       (19 : ℝ) < (2.7 : ℝ) ^ 3 := by norm_num
       _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) he.le 3
-      _ = Real.exp ((3 : ℕ) * (1 : ℝ)) := (Real.exp_nat_mul 1 3).symm
+      _ = Real.exp ((3 : ℕ) * (1 : ℝ)) := (Real.exp_natCast_mul 3 1).symm
       _ = Real.exp 3 := by norm_num
   calc
     Real.exp (-2 * ((5 : ℝ) * (1 - Real.exp (-(10 : ℝ) / 5)) - 0) ^ 2 / 10)

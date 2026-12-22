@@ -1,9 +1,9 @@
 module
 
 public import PaperLib.Analysis.Complex.PositiveRealPart
+public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
 # Study's Convexity Criterion and the Logarithmic Difference Quotient
@@ -26,12 +27,18 @@ bounds, univalence, and image convexity.
 - Study's criterion: `Complex.convex_image_ball_of_re_one_add_mul_deriv_div_pos`,
   `Complex.not_convex_image_ball_one_add_sq`
 - Logarithmic quotients & `₂F₁`: `Complex.negLogOneSubDivZ`, `Complex.logOneSubDivZ`,
-  `Complex.hasSum_negLogOneSubDivZ`, `Complex.ordinaryHypergeometric_one_one_two`
+  `Complex.hasSum_negLogOneSubDivZ`,
+  `Complex.ordinaryHypergeometric_one_one_two_eq_negLogOneSubDivZ`
 - Integral & disc bounds: `Complex.negLogOneSubDivZ_eq_integral_of_one_sub_re_pos`,
   `Complex.sInf_re_inv_one_sub_ball`, `Complex.sInf_re_negLogOneSubDivZ_ball`,
   `Complex.isNormalizedCaratheodory_negLogOneSubDivZ`
 - Univalence & convexity: `Complex.injOn_negLogOneSubDivZ_ball`,
   `Complex.convex_image_negLogOneSubDivZ_ball`
+
+## References
+
+* Fiana Jacobzon, *On one filtration of holomorphic functions*, arXiv:2512.21405 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -198,16 +205,16 @@ theorem convex_image_ball_of_re_one_add_mul_deriv_div_pos {f : ℂ → ℂ}
   have hr_lt : r < 1 := max_lt (mem_ball_zero_iff.mp hz₁) (mem_ball_zero_iff.mp hz₂)
   have hsmul : ∀ s : Icc (0 : ℝ) 1, ∀ z, ‖z‖ ≤ r → (s : ℝ) • z ∈ closedBall (0 : ℂ) r :=
     fun s z hzr ↦ by
-      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg s.2.1]
-      exact (mul_le_mul_of_nonneg_right s.2.2 (norm_nonneg z)).trans (by simpa using hzr)
+      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg s.property.1]
+      exact (mul_le_mul_of_nonneg_right s.property.2 (norm_nonneg z)).trans (by simpa using hzr)
   set Φ : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 → ℂ :=
     fun p ↦ (1 - (p.2 : ℝ)) • f ((p.1 : ℝ) • z₁) + (p.2 : ℝ) • f ((p.1 : ℝ) • z₂)
   have hΦ_cont : Continuous Φ :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_snd)).smul
-      ((hf.continuousOn.comp_continuous (continuous_subtype_val.smul continuous_const) fun s ↦
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_snd)).smul
+      ((hf.continuousOn.comp_continuous (continuous_subtypeVal.smul continuous_const) fun s ↦
         closedBall_subset_ball hr_lt (hsmul s z₁ (le_max_left _ _))).comp continuous_fst)).add
-      ((continuous_subtype_val.comp continuous_snd).smul
-        ((hf.continuousOn.comp_continuous (continuous_subtype_val.smul continuous_const) fun s ↦
+      ((continuous_subtypeVal.comp continuous_snd).smul
+        ((hf.continuousOn.comp_continuous (continuous_subtypeVal.smul continuous_const) fun s ↦
           closedBall_subset_ball hr_lt (hsmul s z₂ (le_max_right _ _))).comp continuous_fst))
   set S : Set (Icc (0 : ℝ) 1) := {s | ∀ t : Icc (0 : ℝ) 1, Φ (s, t) ∈ f '' ball 0 1}
   have h0_mem : (⟨0, left_mem_Icc.mpr zero_le_one⟩ : Icc (0 : ℝ) 1) ∈ S := fun t ↦
@@ -226,7 +233,7 @@ theorem convex_image_ball_of_re_one_add_mul_deriv_div_pos {f : ℂ → ℂ}
     have hzn_mem : ∀ n, zn n ∈ closedBall (0 : ℂ) r := fun n ↦ by
       have hbound := normSq_invFunOn_le_max_endpoints hf hinj hconv
         (w₁ := f ((seq n : ℝ) • z₁)) (w₂ := f ((seq n : ℝ) • z₂))
-        (fun u hu ↦ hseq n ⟨u, hu⟩) t.2
+        (fun u hu ↦ hseq n ⟨u, hu⟩) t.property
       rw [hinj.leftInvOn_invFunOn (closedBall_subset_ball hr_lt (hsmul _ z₁ (le_max_left _ _))),
         hinj.leftInvOn_invFunOn (closedBall_subset_ball hr_lt (hsmul _ z₂ (le_max_right _ _)))]
         at hbound
@@ -302,7 +309,7 @@ private lemma one_sub_re_pos_of_mem_ball {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
 
 /-- For every `z ∈ Metric.ball (0 : ℂ) 1`, the point `1 - z` lies in `Complex.slitPlane`. -/
 theorem one_sub_mem_slitPlane_of_mem_ball {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : 1 - z ∈ slitPlane :=
-  Or.inl (one_sub_re_pos_of_mem_ball hz)
+  one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.mp hz)
 
 /-- Derivative of `w ↦ Complex.log (1 - w)` at any point with `1 - z ∈ Complex.slitPlane`. -/
 theorem hasDerivAt_log_one_sub {z : ℂ} (hz : 1 - z ∈ slitPlane) :
@@ -357,20 +364,18 @@ theorem negLogOneSubDivZ_conj {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     rw [negLogOneSubDivZ_of_ne_zero (by simpa using h0), negLogOneSubDivZ_of_ne_zero h0, map_div₀,
       map_neg, show 1 - starRingEnd ℂ z = starRingEnd ℂ (1 - z) by simp, Complex.log_conj _ harg]
 
-private lemma isOpen_preimage_one_sub_slitPlane : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=
-  isOpen_slitPlane.preimage (continuous_const.sub continuous_id)
-
 /-- `negLogOneSubDivZ` is complex differentiable on `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
 theorem differentiableOn_negLogOneSubDivZ :
     DifferentiableOn ℂ negLogOneSubDivZ {z : ℂ | 1 - z ∈ slitPlane} := by
   rw [negLogOneSubDivZ_def,
-    differentiableOn_dslope (isOpen_preimage_one_sub_slitPlane.mem_nhds (by simp))]
+    differentiableOn_dslope (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds (by simp))]
   exact fun _ hz ↦ (hasDerivAt_neg_log_one_sub hz).differentiableAt.differentiableWithinAt
 
 /-- `negLogOneSubDivZ` is complex differentiable at every point with `1 - z ∈ Complex.slitPlane`. -/
 theorem differentiableAt_negLogOneSubDivZ {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     DifferentiableAt ℂ negLogOneSubDivZ z :=
-  differentiableOn_negLogOneSubDivZ.differentiableAt (isOpen_preimage_one_sub_slitPlane.mem_nhds hz)
+  differentiableOn_negLogOneSubDivZ.differentiableAt
+    (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds hz)
 
 /-- `negLogOneSubDivZ` is complex differentiable on `Metric.ball (0 : ℂ) 1`. -/
 theorem differentiableOn_negLogOneSubDivZ_ball : DifferentiableOn ℂ negLogOneSubDivZ (ball 0 1) :=
@@ -403,24 +408,18 @@ theorem hasSum_negLogOneSubDivZ {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     exact hser.congr_fun fun n ↦ by
       rw [pow_succ, div_div, mul_comm ((n : ℂ) + 1) z, ← div_div, mul_div_cancel_right₀ _ h0]
 
-private lemma ascPochhammer_eval_two_complex (n : ℕ) :
-    (ascPochhammer ℂ n).eval (2 : ℂ) = ((n + 1).factorial : ℂ) := by
-  induction n with
-  | zero => simp
-  | succ k ih => rw [ascPochhammer_succ_eval, ih, Nat.factorial_succ (k + 1)]; push_cast; ring
-
 /-- **Gauss hypergeometric bridge:** `₂F₁ (1 : ℂ) 1 2 z = negLogOneSubDivZ z` on `ball 0 1`. -/
-theorem ordinaryHypergeometric_one_one_two {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    ₂F₁ (1 : ℂ) 1 2 z = negLogOneSubDivZ z := by
-  have h1 := hasSum_ordinaryHypergeometric (1 : ℂ) 1 2 (mem_ball_zero_iff.mp hz)
-  have hfun : (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (1 : ℂ) 1 2 n * z ^ n) =
-      fun n : ℕ ↦ z ^ n / (n + 1 : ℂ) := by
-    ext n; simp only [ordinaryHypergeometricCoefficient, ascPochhammer_eval_one,
-      ascPochhammer_eval_two_complex, Nat.factorial_succ]
-    have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hn1 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-    push_cast; field_simp [hfac, hn1]
-  rw [hfun] at h1; exact h1.unique (hasSum_negLogOneSubDivZ hz)
+theorem ordinaryHypergeometric_one_one_two_eq_negLogOneSubDivZ {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) 1) : ₂F₁ (1 : ℂ) 1 2 z = negLogOneSubDivZ z := by
+  have h1 := TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one (a := (1 : ℂ))
+    (fun k h ↦ by
+      have := congrArg re h
+      simp at this
+      linarith [Nat.cast_nonneg (α := ℝ) k])
+    (mem_ball_zero_iff.mp hz)
+  rw [one_add_one_eq_two] at h1
+  refine (h1.congr_fun fun n ↦ ?_).unique (hasSum_negLogOneSubDivZ hz)
+  simp [smul_eq_mul, add_comm, div_eq_inv_mul]
 
 /-! ### Half-plane bounds and Euler integral representation -/
 
@@ -598,18 +597,12 @@ private lemma re_sq_add_im_sq_le_one {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 
   rw [← sq_le_sq₀ (norm_nonneg z) zero_le_one, one_pow, ← normSq_eq_norm_sq, normSq_apply] at this
   nlinarith
 
-/-- Every point `z ∈ Metric.closedBall (0 : ℂ) 1` distinct from `1` satisfies `0 < (1 - z).re`. -/
-theorem one_sub_re_pos_of_mem_closedBall_of_ne_one {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1)
-    (h1 : z ≠ 1) : 0 < (1 - z).re := by
-  have hsq := re_sq_add_im_sq_le_one hz; rw [sub_re, one_re]; by_contra hle; push Not at hle
-  exact h1 (Complex.ext (by simp; nlinarith) (by simp; nlinarith))
-
 /-- Closed-disc imaginary-part estimate: for `z ∈ closedBall 0 1`, `z ≠ 1`, `0 ≤ z.im`,
 `z.im / 8 ≤ (negLogOneSubDivZ z).im`. -/
 theorem im_negLogOneSubDivZ_ge_of_mem_closedBall_of_ne_one {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) (h1 : z ≠ 1) (him : 0 ≤ z.im) :
     z.im / 8 ≤ (negLogOneSubDivZ z).im := by
-  have hre_pos := one_sub_re_pos_of_mem_closedBall_of_ne_one hz h1
+  have hre_pos := re_one_sub_pos (mem_closedBall_zero_iff.mp hz) h1
   rw [im_negLogOneSubDivZ_eq_integral_of_one_sub_re_pos hre_pos,
     show z.im / 8 = ∫ t in (0 : ℝ)..1, t * (z.im / 4) by
       rw [intervalIntegral.integral_mul_const, integral_id]; ring]
@@ -633,7 +626,7 @@ theorem im_negLogOneSubDivZ_ge_of_mem_closedBall_of_ne_one {z : ℂ}
 theorem re_negLogOneSubDivZ_ge_of_mem_closedBall_of_ne_one {z : ℂ}
     (hz : z ∈ closedBall (0 : ℂ) 1) (h1 : z ≠ 1) :
     Real.log 2 + (1 + z.re) / 48 ≤ (negLogOneSubDivZ z).re := by
-  have hre_pos := one_sub_re_pos_of_mem_closedBall_of_ne_one hz h1
+  have hre_pos := re_one_sub_pos (mem_closedBall_zero_iff.mp hz) h1
   have hz_sq := re_sq_add_im_sq_le_one hz; have hre_ge : -1 ≤ z.re := by nlinarith
   have hre_lt : z.re < 1 := by rw [sub_re, one_re] at hre_pos; linarith
   have hint_b : IntervalIntegrable (fun t : ℝ ↦ (t - t ^ 2) * ((1 + z.re) / 8)) volume 0 1 :=
@@ -681,10 +674,10 @@ theorem negLogOneSubDivZ_add_mul_deriv {z : ℂ} (hz : 1 - z ∈ slitPlane) :
 `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
 theorem two_mul_deriv_negLogOneSubDivZ_add_mul_deriv_deriv {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     2 * deriv negLogOneSubDivZ z + z * deriv (deriv negLogOneSubDivZ) z = ((1 - z) ^ 2)⁻¹ := by
-  have hnhds := isOpen_preimage_one_sub_slitPlane.mem_nhds hz
+  have hnhds := isOpen_setOf_one_sub_mem_slitPlane.mem_nhds hz
   have hd_lhs := (differentiableAt_negLogOneSubDivZ hz).hasDerivAt.fun_add
     ((hasDerivAt_id z).fun_mul ((differentiableOn_negLogOneSubDivZ.deriv
-      isOpen_preimage_one_sub_slitPlane).differentiableAt hnhds).hasDerivAt)
+      isOpen_setOf_one_sub_mem_slitPlane).differentiableAt hnhds).hasDerivAt)
   have hd_rhs : HasDerivAt (fun w : ℂ ↦ (1 - w)⁻¹) (((1 - z) ^ 2)⁻¹) z :=
     (((hasDerivAt_id z).const_sub (1 : ℂ)).fun_inv (slitPlane_ne_zero hz)).congr_deriv
       (by simp [div_eq_mul_inv])

@@ -125,6 +125,11 @@ This module develops the functorial theory of finite semisimple abelian categori
   `TauCeti.not_isEquivalence_scalarExtendRealToComplex`,
   `TauCeti.isEquivalence_baseChange_complex_self`: base change on `FGModuleCat` and the
   nonsplit sharpness witness `ℂ ⊗[ℝ] - : FGModuleCat.{0} ℝ ⥤ FGModuleCat.{0} ℂ`.
+
+## References
+
+* Sebastian Burciu, *On some Frobenius type divisibility results in a premodular category*,
+  arXiv:2209.12530 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

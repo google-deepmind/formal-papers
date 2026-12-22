@@ -30,6 +30,11 @@ nuclei.
   `MultiplicativeLattice.QuanticNucleus.Fixed.isCompactElement_top_of_reflects_top`: frame
   structure and Banaschewski--Harting compactness on fixed points of localic / multiplicative
   nuclei.
+
+## References
+
+* Themba Dube, Amartya Goswami, *On $z$-elements of multiplicative lattices*, arXiv:2405.11670
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -260,11 +265,11 @@ namespace Fixed
 variable {j : QuanticNucleus L}
 
 /-- Coercion from `j.Fixed` to `L`. -/
-def val (x : j.Fixed) : L := x.1
+def val (x : j.Fixed) : L := Subtype.val x
 
 /-- Membership property of `x.val`. -/
 @[simp, grind =]
-theorem map_val (x : j.Fixed) : j x.val = x.val := x.2
+theorem map_val (x : j.Fixed) : j x.val = x.val := x.property
 
 /-- Extensionality for `j.Fixed`. -/
 @[ext]

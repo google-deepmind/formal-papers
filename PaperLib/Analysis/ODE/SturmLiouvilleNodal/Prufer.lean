@@ -59,6 +59,12 @@ continuity, and constant-potential closed forms for `-y'' + q(x) y = λ y` with 
   `ODE.slFundamentalS_const_eq_sin_div`, `ODE.slFundamentalC_const_eq_cos`,
   `ODE.slPruferPhase_zero_one_eq_sub`, `ODE.slPruferPhase_const_add_one_eq_sub`,
   `ODE.slFundamentalS_zero_one_pi_div_two_ne_zero`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

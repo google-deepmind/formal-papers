@@ -79,6 +79,11 @@ constructions:
   `LatinSquare.areMutuallyOrthogonal_linearField_and_nat_card_eq`,
   `LatinSquare.exists_areMutuallyOrthogonal_card_add_one_eq`: sharp MOLS bound, MacNeish product
   theorem, and complete linear field MOLS family attaining the upper bound.
+
+## References
+
+* Omar Aceval, Paige Beidelman, Jieqi Di, James Hammer, Mitchel O'Connor, et al., *Distance in
+  Latin Squares*, arXiv:2107.06437 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

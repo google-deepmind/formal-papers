@@ -71,6 +71,11 @@ reusable components for weighted Poisson sums and the Poisson distribution of or
   `ProbabilityTheory.variance_natCast_poissonOrderMeasure`,
   `ProbabilityTheory.integral_lt_variance_poissonOrderMeasure_of_two_le`,
   `ProbabilityTheory.poissonOrderMeasure_ne_poissonMeasure_of_two_le`.
+
+## References
+
+* S. R. Mane, *Factorial moments of the Poisson distribution of order $k$*, arXiv:2311.15184
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,8 +92,8 @@ section WeightedPartitions
 /-- Every coordinate of `v ∈ poissonOrderPartitionFinset k n` satisfies `(i.1 + 1) * v i ≤ n`. -/
 theorem mul_apply_le_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k → ℕ}
     (hv : v ∈ poissonOrderPartitionFinset k n) (i : Fin k) :
-    (i.1 + 1) * v i ≤ n :=
-  (Finset.single_le_sum (f := fun j : Fin k ↦ (j.1 + 1) * v j)
+    (i.val + 1) * v i ≤ n :=
+  (Finset.single_le_sum (f := fun j : Fin k ↦ (j.val + 1) * v j)
     (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq
     ((mem_poissonOrderPartitionFinset k n v).mp hv)
 
@@ -96,19 +101,19 @@ theorem mul_apply_le_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k �
 theorem apply_le_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k → ℕ}
     (hv : v ∈ poissonOrderPartitionFinset k n) (i : Fin k) :
     v i ≤ n :=
-  (Nat.le_mul_of_pos_left (v i) (Nat.succ_pos i.1)).trans
+  (Nat.le_mul_of_pos_left (v i) (Nat.succ_pos i.val)).trans
     (mul_apply_le_of_mem_poissonOrderPartitionFinset hv i)
 
-/-- Every coordinate of `v ∈ poissonOrderPartitionFinset k n` with weight `i.1 + 1 > n`
+/-- Every coordinate of `v ∈ poissonOrderPartitionFinset k n` with weight `i.val + 1 > n`
 vanishes. -/
 theorem apply_eq_zero_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k → ℕ}
-    (hv : v ∈ poissonOrderPartitionFinset k n) {i : Fin k} (hi : n < i.1 + 1) :
+    (hv : v ∈ poissonOrderPartitionFinset k n) {i : Fin k} (hi : n < i.val + 1) :
     v i = 0 := by
   have hle := mul_apply_le_of_mem_poissonOrderPartitionFinset hv i
   rcases Nat.eq_zero_or_pos (v i) with h0 | hpos
   · exact h0
   · exfalso
-    have hge : i.1 + 1 ≤ (i.1 + 1) * v i := Nat.le_mul_of_pos_right _ hpos
+    have hge : i.val + 1 ≤ (i.val + 1) * v i := Nat.le_mul_of_pos_right _ hpos
     omega
 
 /-- The total number of parts `∑ i : Fin k, v i` of any `v ∈ poissonOrderPartitionFinset k n` is
@@ -117,8 +122,8 @@ theorem sum_le_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k → ℕ
     (hv : v ∈ poissonOrderPartitionFinset k n) :
     ∑ i : Fin k, v i ≤ n :=
   calc
-    ∑ i : Fin k, v i ≤ ∑ i : Fin k, (i.1 + 1) * v i :=
-      Finset.sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_left (v i) (Nat.succ_pos i.1)
+    ∑ i : Fin k, v i ≤ ∑ i : Fin k, (i.val + 1) * v i :=
+      Finset.sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_left (v i) (Nat.succ_pos i.val)
     _ = n := (mem_poissonOrderPartitionFinset k n v).mp hv
 
 /-- For any `v ∈ poissonOrderPartitionFinset k n`, `n ≤ k * ∑ i : Fin k, v i`. -/
@@ -126,9 +131,9 @@ theorem le_mul_sum_of_mem_poissonOrderPartitionFinset {k n : ℕ} {v : Fin k →
     (hv : v ∈ poissonOrderPartitionFinset k n) :
     n ≤ k * ∑ i : Fin k, v i :=
   calc
-    n = ∑ i : Fin k, (i.1 + 1) * v i := ((mem_poissonOrderPartitionFinset k n v).mp hv).symm
+    n = ∑ i : Fin k, (i.val + 1) * v i := ((mem_poissonOrderPartitionFinset k n v).mp hv).symm
     _ ≤ ∑ i : Fin k, k * v i :=
-      Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right (v i) (Nat.succ_le_of_lt i.2)
+      Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right (v i) (Nat.succ_le_of_lt i.isLt)
     _ = k * ∑ i : Fin k, v i := (Finset.mul_sum Finset.univ v k).symm
 
 /-- When `0 < k`, the total number of parts of any `v ∈ poissonOrderPartitionFinset k n` is bounded
@@ -258,38 +263,40 @@ theorem sum_poissonOrderPartitionFinset_two {M : Type*} [AddCommMonoid M] (n : �
 /-- Zero-extension of a multiplicity vector `v : Fin m → ℕ` to `Fin k → ℕ`, retaining coordinates
 `i.1 < m` and padding coordinates `m ≤ i.1` with `0`. -/
 def extendWeightedPart {m k : ℕ} (v : Fin m → ℕ) : Fin k → ℕ :=
-  fun i ↦ if h : i.1 < m then v ⟨i.1, h⟩ else 0
+  fun i ↦ if h : i.val < m then v ⟨i.val, h⟩ else 0
 
 /-- Unfolding definition of `ProbabilityTheory.extendWeightedPart`. -/
 theorem extendWeightedPart_def {m k : ℕ} (v : Fin m → ℕ) :
-    extendWeightedPart (k := k) v = fun i ↦ if h : i.1 < m then v ⟨i.1, h⟩ else 0 := by
+    extendWeightedPart (k := k) v = fun i ↦ if h : i.val < m then v ⟨i.val, h⟩ else 0 := by
   rfl
 
 @[simp, grind =]
-theorem extendWeightedPart_apply_of_lt {m k : ℕ} (v : Fin m → ℕ) {i : Fin k} (hi : i.1 < m) :
-    extendWeightedPart v i = v ⟨i.1, hi⟩ := by
+theorem extendWeightedPart_apply_of_lt {m k : ℕ} (v : Fin m → ℕ) {i : Fin k} (hi : i.val < m) :
+    extendWeightedPart v i = v ⟨i.val, hi⟩ := by
   simp [extendWeightedPart_def, hi]
 
 @[simp, grind =]
-theorem extendWeightedPart_apply_of_le {m k : ℕ} (v : Fin m → ℕ) {i : Fin k} (hi : m ≤ i.1) :
+theorem extendWeightedPart_apply_of_le {m k : ℕ} (v : Fin m → ℕ) {i : Fin k}
+    (hi : m ≤ i.val) :
     extendWeightedPart v i = 0 := by
-  have h : ¬ i.1 < m := not_lt.mpr hi
+  have h : ¬ i.val < m := not_lt.mpr hi
   simp [extendWeightedPart_def, h]
 
 private lemma sum_weighted_extendWeightedPart {m k : ℕ} (hmk : m ≤ k) (u : Fin m → ℕ) :
-    ∑ i : Fin k, (i.1 + 1) * extendWeightedPart (k := k) u i = ∑ j : Fin m, (j.1 + 1) * u j := by
+    ∑ i : Fin k, (i.val + 1) * extendWeightedPart (k := k) u i =
+      ∑ j : Fin m, (j.val + 1) * u j := by
   let s : Finset (Fin k) := Finset.univ.image (Fin.castLE hmk)
-  have hsub : ∑ i ∈ s, (i.1 + 1) * extendWeightedPart (k := k) u i =
-      ∑ i : Fin k, (i.1 + 1) * extendWeightedPart (k := k) u i := by
+  have hsub : ∑ i ∈ s, (i.val + 1) * extendWeightedPart (k := k) u i =
+      ∑ i : Fin k, (i.val + 1) * extendWeightedPart (k := k) u i := by
     refine Finset.sum_subset (Finset.subset_univ s) fun i _ his ↦ ?_
-    have hge : m ≤ i.1 := by
+    have hge : m ≤ i.val := by
       by_contra hlt
       push Not at hlt
-      exact his (Finset.mem_image.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact his (Finset.mem_image.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     rw [extendWeightedPart_apply_of_le u hge, mul_zero]
   rw [← hsub, Finset.sum_image (fun _ _ _ _ h ↦ Fin.castLE_injective hmk h)]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [Fin.val_castLE, j.2]
+  simp [Fin.val_castLE, j.isLt]
 
 /-- Stabilization of weighted partition sums for `n ≤ k`: summing `f` over
 `poissonOrderPartitionFinset k n` coincides with summing `f ∘ extendWeightedPart` over
@@ -306,12 +313,12 @@ theorem sum_poissonOrderPartitionFinset_of_le {M : Type*} [AddCommMonoid M] {n k
   · intro u₁ _ u₂ _ h
     ext j
     have hj := congrFun h (Fin.castLE hnk j)
-    simpa [Fin.val_castLE, j.2] using hj
+    simpa [Fin.val_castLE, j.isLt] using hj
   · intro v hv
     let u : Fin n → ℕ := fun j ↦ v (Fin.castLE hnk j)
     have hveq : extendWeightedPart (k := k) u = v := by
       ext i
-      by_cases hi : i.1 < n
+      by_cases hi : i.val < n
       · simp [u, hi, Fin.castLE]
       · push Not at hi
         rw [extendWeightedPart_apply_of_le u hi,
@@ -327,24 +334,24 @@ end WeightedPartitions
 section WeightedPoissonMeasure
 
 private def weightedSumAddMonoidHom (k : ℕ) : (Fin k → ℕ) →+ ℕ where
-  toFun v := ∑ i : Fin k, (i.1 + 1) * v i
+  toFun v := ∑ i : Fin k, (i.val + 1) * v i
   map_zero' := by simp
   map_add' u v := by simp [mul_add, Finset.sum_add_distrib]
 
 private lemma measurable_weightedSum (k : ℕ) :
-    Measurable (fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.1 + 1) * v i) :=
+    Measurable (fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.val + 1) * v i) :=
   Finset.univ.measurable_sum fun i _ ↦ measurable_const.mul (measurable_pi_apply i)
 
 /-- For `r : Fin k → ℝ≥0`, `weightedPoissonMeasure r` is the probability distribution on `ℕ` of
-`∑ i : Fin k, (i.1 + 1) * N_i` for independent `N_i ~ Poisson(r i)`. -/
+`∑ i : Fin k, (i.val + 1) * N_i` for independent `N_i ~ Poisson(r i)`. -/
 noncomputable def weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0) : Measure ℕ :=
-  (Measure.pi fun i : Fin k ↦ poissonMeasure (r i)).map (fun v ↦ ∑ i : Fin k, (i.1 + 1) * v i)
+  (Measure.pi fun i : Fin k ↦ poissonMeasure (r i)).map (fun v ↦ ∑ i : Fin k, (i.val + 1) * v i)
 
 /-- Unfolding definition of `ProbabilityTheory.weightedPoissonMeasure`. -/
 theorem weightedPoissonMeasure_def {k : ℕ} (r : Fin k → ℝ≥0) :
     weightedPoissonMeasure r =
       (Measure.pi fun i : Fin k ↦ poissonMeasure (r i)).map
-        (fun v ↦ ∑ i : Fin k, (i.1 + 1) * v i) := by
+        (fun v ↦ ∑ i : Fin k, (i.val + 1) * v i) := by
   rfl
 
 /-- `weightedPoissonMeasure r` is a probability measure on `ℕ` for every rate vector `r`. -/
@@ -389,7 +396,7 @@ theorem weightedPoissonMeasure_real_singleton {k : ℕ} (r : Fin k → ℝ≥0) 
       Real.exp (- ∑ i : Fin k, (r i : ℝ)) *
         ∑ v ∈ poissonOrderPartitionFinset k n, ∏ i : Fin k, (r i : ℝ) ^ v i / ((v i)! : ℝ) := by
   let μ : Measure (Fin k → ℕ) := Measure.pi fun i : Fin k ↦ poissonMeasure (r i)
-  have hpre : ((fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.1 + 1) * v i) ⁻¹' {n}) =
+  have hpre : ((fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.val + 1) * v i) ⁻¹' {n}) =
       (poissonOrderPartitionFinset k n : Set (Fin k → ℕ)) := by
     ext v
     simp [mem_poissonOrderPartitionFinset]
@@ -408,7 +415,7 @@ theorem weightedPoissonMeasure_real_singleton {k : ℕ} (r : Fin k → ℝ≥0) 
 coordinatewise. -/
 theorem weightedPoissonMeasure_conv {k : ℕ} (r s : Fin k → ℝ≥0) :
     weightedPoissonMeasure r ∗ weightedPoissonMeasure s = weightedPoissonMeasure (r + s) := by
-  have hcoe : (fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.1 + 1) * v i) =
+  have hcoe : (fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.val + 1) * v i) =
       ⇑(weightedSumAddMonoidHom k) := rfl
   rw [weightedPoissonMeasure_def, weightedPoissonMeasure_def, weightedPoissonMeasure_def, hcoe,
     ← Measure.map_conv_addMonoidHom (weightedSumAddMonoidHom k) (measurable_weightedSum k),
@@ -426,12 +433,12 @@ theorem integrable_pow_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0) 
     Integrable (fun m : ℕ ↦ t ^ m) (weightedPoissonMeasure r) := by
   rw [weightedPoissonMeasure_def,
     integrable_map_measure (by fun_prop) (measurable_weightedSum k).aemeasurable]
-  have hprod : ((fun m : ℕ ↦ t ^ m) ∘ fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.1 + 1) * v i) =
-      fun v : Fin k → ℕ ↦ ∏ i : Fin k, (t ^ (i.1 + 1)) ^ v i := by
+  have hprod : ((fun m : ℕ ↦ t ^ m) ∘ fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.val + 1) * v i) =
+      fun v : Fin k → ℕ ↦ ∏ i : Fin k, (t ^ (i.val + 1)) ^ v i := by
     ext v
     simp only [Function.comp_apply, ← pow_mul, Finset.prod_pow_eq_pow_sum]
   rw [hprod]
-  exact Integrable.fintype_prod fun i ↦ integrable_pow_poissonMeasure (r i) (t ^ (i.1 + 1))
+  exact Integrable.fintype_prod fun i ↦ integrable_pow_poissonMeasure (r i) (t ^ (i.val + 1))
 
 /-- Every real exponential `m ↦ exp (t * m)` (`t : ℝ`) is integrable under
 `weightedPoissonMeasure r`. -/
@@ -439,26 +446,26 @@ theorem integrable_exp_mul_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ�
     Integrable (fun m : ℕ ↦ Real.exp (t * (m : ℝ))) (weightedPoissonMeasure r) := by
   have hexp : (fun m : ℕ ↦ Real.exp (t * (m : ℝ))) = fun m : ℕ ↦ (Real.exp t) ^ m := by
     ext m
-    rw [mul_comm t, Real.exp_nat_mul]
+    rw [mul_comm t, Real.exp_natCast_mul]
   rw [hexp]
   exact integrable_pow_weightedPoissonMeasure r (Real.exp t)
 
 /-- Probability-generating function of `weightedPoissonMeasure r` on all of `ℝ`:
-`pgf id (weightedPoissonMeasure r) t = exp (∑ i : Fin k, r i * (t ^ (i.1 + 1) - 1))`. -/
+`pgf id (weightedPoissonMeasure r) t = exp (∑ i : Fin k, r i * (t ^ (i.val + 1) - 1))`. -/
 theorem pgf_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0) (t : ℝ) :
     TauCeti.Probability.pgf id (weightedPoissonMeasure r) t =
-      Real.exp (∑ i : Fin k, (r i : ℝ) * (t ^ (i.1 + 1) - 1)) := by
+      Real.exp (∑ i : Fin k, (r i : ℝ) * (t ^ (i.val + 1) - 1)) := by
   rw [TauCeti.Probability.pgf_def, weightedPoissonMeasure_def]
   simp only [id_eq]
   rw [integral_map (measurable_weightedSum k).aemeasurable (by fun_prop)]
-  have hprod : (fun v : Fin k → ℕ ↦ t ^ (∑ i : Fin k, (i.1 + 1) * v i)) =
-      fun v : Fin k → ℕ ↦ ∏ i : Fin k, (t ^ (i.1 + 1)) ^ v i := by
+  have hprod : (fun v : Fin k → ℕ ↦ t ^ (∑ i : Fin k, (i.val + 1) * v i)) =
+      fun v : Fin k → ℕ ↦ ∏ i : Fin k, (t ^ (i.val + 1)) ^ v i := by
     ext v
     simp only [← pow_mul, Finset.prod_pow_eq_pow_sum]
   rw [hprod, integral_fintype_prod_eq_prod, Real.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   simpa only [TauCeti.Probability.pgf_def, id_eq] using
-    TauCeti.Probability.pgf_poissonMeasure (r i) (t ^ (i.1 + 1))
+    TauCeti.Probability.pgf_poissonMeasure (r i) (t ^ (i.val + 1))
 
 /-- The `n`-th falling-factorial moment of `weightedPoissonMeasure r` equals the `n`-th derivative
 of its probability-generating function evaluated at `1`. -/
@@ -471,18 +478,18 @@ theorem factorialMoment_weightedPoissonMeasure_eq_iteratedDeriv_pgf_one {k : ℕ
     (integrable_exp_mul_weightedPoissonMeasure r 1) n).symm
 
 /-- Mean of `weightedPoissonMeasure r`:
-`∫ m : ℕ, (m : ℝ) ∂weightedPoissonMeasure r = ∑ i : Fin k, (i.1 + 1) * r i`. -/
+`∫ m : ℕ, (m : ℝ) ∂weightedPoissonMeasure r = ∑ i : Fin k, (i.val + 1) * r i`. -/
 theorem integral_natCast_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0) :
     ∫ m : ℕ, (m : ℝ) ∂weightedPoissonMeasure r =
-      ∑ i : Fin k, ((i.1 + 1 : ℕ) : ℝ) * (r i : ℝ) := by
+      ∑ i : Fin k, ((i.val + 1 : ℕ) : ℝ) * (r i : ℝ) := by
   let μ : Measure (Fin k → ℕ) := Measure.pi fun i : Fin k ↦ poissonMeasure (r i)
   rw [weightedPoissonMeasure_def,
     integral_map (measurable_weightedSum k).aemeasurable (by fun_prop)]
   simp_rw [Nat.cast_sum, Nat.cast_mul]
   have hint (i : Fin k) :
-      Integrable (fun v : Fin k → ℕ ↦ ((i.1 + 1 : ℕ) : ℝ) * (v i : ℝ)) μ := by
+      Integrable (fun v : Fin k → ℕ ↦ ((i.val + 1 : ℕ) : ℝ) * (v i : ℝ)) μ := by
     have h1 : Integrable (fun m : ℕ ↦ (m : ℝ)) (poissonMeasure (r i)) := by
-      simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (r i) zero_le_one
+      simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (r i) 1
     exact (integrable_comp_eval (μ := fun i ↦ poissonMeasure (r i)) h1).const_mul _
   rw [integral_finsetSum Finset.univ fun i _ ↦ hint i]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -492,23 +499,23 @@ theorem integral_natCast_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0
     TauCeti.Probability.integral_natCast_poissonMeasure]
 
 /-- Variance of `weightedPoissonMeasure r`:
-`variance (fun m : ℕ ↦ (m : ℝ)) (weightedPoissonMeasure r) = ∑ i : Fin k, (i.1 + 1) ^ 2 * r i`. -/
+`variance (fun m : ℕ ↦ (m : ℝ)) (weightedPoissonMeasure r) = ∑ i : Fin k, (i.val + 1) ^ 2 * r i`. -/
 theorem variance_natCast_weightedPoissonMeasure {k : ℕ} (r : Fin k → ℝ≥0) :
     variance (fun m : ℕ ↦ (m : ℝ)) (weightedPoissonMeasure r) =
-      ∑ i : Fin k, ((i.1 + 1 : ℕ) : ℝ) ^ 2 * (r i : ℝ) := by
+      ∑ i : Fin k, ((i.val + 1 : ℕ) : ℝ) ^ 2 * (r i : ℝ) := by
   rw [weightedPoissonMeasure_def,
     variance_map (by fun_prop) (measurable_weightedSum k).aemeasurable]
-  have hcomp : ((fun m : ℕ ↦ (m : ℝ)) ∘ fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.1 + 1) * v i) =
-      ∑ i : Fin k, fun v : Fin k → ℕ ↦ ((i.1 + 1 : ℕ) : ℝ) * (v i : ℝ) := by
+  have hcomp : ((fun m : ℕ ↦ (m : ℝ)) ∘ fun v : Fin k → ℕ ↦ ∑ i : Fin k, (i.val + 1) * v i) =
+      ∑ i : Fin k, fun v : Fin k → ℕ ↦ ((i.val + 1 : ℕ) : ℝ) * (v i : ℝ) := by
     ext v
     simp [Nat.cast_sum, Nat.cast_mul]
   have hLp (i : Fin k) :
-      MemLp (fun m : ℕ ↦ ((i.1 + 1 : ℕ) : ℝ) * (m : ℝ)) 2 (poissonMeasure (r i)) := by
+      MemLp (fun m : ℕ ↦ ((i.val + 1 : ℕ) : ℝ) * (m : ℝ)) 2 (poissonMeasure (r i)) := by
     have hcast : MemLp (fun m : ℕ ↦ (m : ℝ)) 2 (poissonMeasure (r i)) := by
       have hid := TauCeti.Probability.memLp_id_map_cast_poissonMeasure (r i) 2
       simpa only [Function.comp_def, id_eq, ENNReal.coe_ofNat] using
         (memLp_map_measure_iff (f := (Nat.cast : ℕ → ℝ)) (by fun_prop) (by fun_prop)).mp hid
-    exact hcast.const_mul ((i.1 + 1 : ℕ) : ℝ)
+    exact hcast.const_mul ((i.val + 1 : ℕ) : ℝ)
   rw [hcomp, variance_sum_pi hLp]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [variance_const_mul, TauCeti.Probability.variance_natCast_poissonMeasure]
@@ -520,11 +527,11 @@ end WeightedPoissonMeasure
 section PoissonOrderBridge
 
 private lemma sum_fin_succ_eq_sum_Icc {M : Type*} [AddCommMonoid M] (k : ℕ) (g : ℕ → M) :
-    ∑ i : Fin k, g (i.1 + 1) = ∑ j ∈ Finset.Icc 1 k, g j := by
-  refine Finset.sum_bij (fun (i : Fin k) _ ↦ i.1 + 1) ?_ ?_ ?_ fun _ _ ↦ rfl
+    ∑ i : Fin k, g (i.val + 1) = ∑ j ∈ Finset.Icc 1 k, g j := by
+  refine Finset.sum_bij (fun (i : Fin k) _ ↦ i.val + 1) ?_ ?_ ?_ fun _ _ ↦ rfl
   · intro i _
     rw [Finset.mem_Icc]
-    exact ⟨Nat.succ_pos i.1, Nat.succ_le_of_lt i.2⟩
+    exact ⟨Nat.succ_pos i.val, Nat.succ_le_of_lt i.isLt⟩
   · intro i₁ _ i₂ _ h
     exact Fin.ext (Nat.succ.inj h)
   · intro j hj

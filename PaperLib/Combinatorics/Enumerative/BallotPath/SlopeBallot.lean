@@ -63,6 +63,8 @@ below the line $x = l y$.
   Cambridge Univ. Press, 2012, ISBN `9781107602625`, DOI `10.1017/cbo9781139058520`.
 - R. P. Stanley, *Catalan Numbers*, Cambridge Univ. Press, 2015,
   ISBN `9781107075092`, DOI `10.1017/cbo9781139871495`.
+* Jovan Mikić, *On a New Congruence in the Catalan Triangle*, arXiv:2503.05013 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +325,7 @@ private def slopeSubdiagonalNilEquiv (l : ℕ) :
     have hi0 : i = 0 := by omega
     subst hi0
     simp⟩
-  left_inv P := Subtype.ext (LatticePath.eq_nilPath P.1).symm
+  left_inv P := Subtype.ext (LatticePath.eq_nilPath P.val).symm
   right_inv _ := rfl
 
 private def slopeSubdiagonalEastOnlyEquiv (l n : ℕ) :
@@ -337,15 +339,15 @@ private def slopeSubdiagonalEastOnlyEquiv (l n : ℕ) :
     apply Subtype.ext
     apply LatticePath.ext
     symm
-    have hcf := P.1.count_false
-    have hct := P.1.count_true
-    have hlen := count_false_add_count_true P.1.steps
+    have hcf := P.val.count_false
+    have hct := P.val.count_true
+    have hlen := count_false_add_count_true P.val.steps
     dsimp only at hcf hct
     refine List.eq_replicate_iff.mpr ⟨by omega, fun b hb ↦ ?_⟩
     cases b
     · rfl
     · exfalso
-      have hpos : 0 < P.1.steps.count true := List.count_pos_iff.mpr hb
+      have hpos : 0 < P.val.steps.count true := List.count_pos_iff.mpr hb
       omega
   right_inv _ := rfl
 
@@ -360,14 +362,14 @@ private def slopeSubdiagonalNorthOnlyEquiv (k : ℕ) :
     apply Subtype.ext
     apply LatticePath.ext
     symm
-    have hcf := P.1.count_false
-    have hct := P.1.count_true
-    have hlen := count_false_add_count_true P.1.steps
+    have hcf := P.val.count_false
+    have hct := P.val.count_true
+    have hlen := count_false_add_count_true P.val.steps
     dsimp only at hcf hct
     refine List.eq_replicate_iff.mpr ⟨by omega, fun b hb ↦ ?_⟩
     cases b
     · exfalso
-      have hpos : 0 < P.1.steps.count false := List.count_pos_iff.mpr hb
+      have hpos : 0 < P.val.steps.count false := List.count_pos_iff.mpr hb
       omega
     · rfl
   right_inv _ := rfl
@@ -397,22 +399,22 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
       {Q : LatticePath (0, 0) BE // IsSlopeSubdiagonal l Q} ⊕
       {Q : LatticePath (0, 0) BN // IsSlopeSubdiagonal l Q} :=
     { toFun := fun P ↦
-        have hlen_pos : 0 < P.1.steps.length := by
-          have h1 := P.1.count_false
-          have h2 := P.1.count_true
-          have h3 := count_false_add_count_true P.1.steps
+        have hlen_pos : 0 < P.val.steps.length := by
+          have h1 := P.val.count_false
+          have h2 := P.val.count_true
+          have h3 := count_false_add_count_true P.val.steps
           dsimp only [E] at h1 h2
           omega
         let hne := List.ne_nil_of_length_pos hlen_pos
-        let q := P.1.steps.dropLast
-        let s := P.1.steps.getLast hne
-        have hqs : q ++ [s] = P.1.steps := List.dropLast_append_getLast hne
-        have hcf : P.1.steps.count false = q.count false + [s].count false := by
+        let q := P.val.steps.dropLast
+        let s := P.val.steps.getLast hne
+        have hqs : q ++ [s] = P.val.steps := List.dropLast_append_getLast hne
+        have hcf : P.val.steps.count false = q.count false + [s].count false := by
           rw [← hqs, List.count_append]
-        have hct : P.1.steps.count true = q.count true + [s].count true := by
+        have hct : P.val.steps.count true = q.count true + [s].count true := by
           rw [← hqs, List.count_append]
-        have hPcf := P.1.count_false
-        have hPct := P.1.count_true
+        have hPcf := P.val.count_false
+        have hPct := P.val.count_true
         if hs : s = false then
           have hqend : endPoint (0, 0) q = BE := by
             rw [hs] at hcf hct
@@ -423,11 +425,11 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
             dsimp only [E] at hPcf hPct
             ext <;> simp only [BE, endPoint_def] <;> omega
           let Q : LatticePath (0, 0) BE := ⟨q, hqend⟩
-          have hPeq : Q.append sE = P.1 := by
+          have hPeq : Q.append sE = P.val := by
             apply LatticePath.ext
             simpa [Q, sE, hs] using hqs
           have hQsl : IsSlopeSubdiagonal l Q := by
-            have hP' := P.2
+            have hP' := P.property
             rw [← hPeq, isSlopeSubdiagonal_append_last l Q sE rfl] at hP'
             exact hP'.1
           Sum.inl ⟨Q, hQsl⟩
@@ -442,19 +444,19 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
             dsimp only [E] at hPcf hPct
             ext <;> simp only [BN, endPoint_def] <;> omega
           let Q : LatticePath (0, 0) BN := ⟨q, hqend⟩
-          have hPeq : Q.append sN = P.1 := by
+          have hPeq : Q.append sN = P.val := by
             apply LatticePath.ext
             simpa [Q, sN, hs_true] using hqs
           have hQsl : IsSlopeSubdiagonal l Q := by
-            have hP' := P.2
+            have hP' := P.property
             rw [← hPeq, isSlopeSubdiagonal_append_last l Q sN rfl] at hP'
             exact hP'.1
           Sum.inr ⟨Q, hQsl⟩
       invFun := fun
-        | Sum.inl Q => ⟨Q.1.append sE,
-            (isSlopeSubdiagonal_append_last l Q.1 sE rfl).mpr ⟨Q.2, hendE⟩⟩
-        | Sum.inr Q => ⟨Q.1.append sN,
-            (isSlopeSubdiagonal_append_last l Q.1 sN rfl).mpr ⟨Q.2, hendE⟩⟩
+        | Sum.inl Q => ⟨Q.val.append sE,
+            (isSlopeSubdiagonal_append_last l Q.val sE rfl).mpr ⟨Q.property, hendE⟩⟩
+        | Sum.inr Q => ⟨Q.val.append sN,
+            (isSlopeSubdiagonal_append_last l Q.val sN rfl).mpr ⟨Q.property, hendE⟩⟩
       left_inv := fun P ↦ by
         dsimp only
         split_ifs with hs
@@ -462,7 +464,7 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
           apply LatticePath.ext
           rw [LatticePath.append_steps]
           simpa [sE, ← hs] using List.dropLast_append_getLast _
-        · have hs_true : P.1.steps.getLast _ = true :=
+        · have hs_true : P.val.steps.getLast _ = true :=
             Bool.eq_true_of_not_eq_false hs
           apply Subtype.ext
           apply LatticePath.ext
@@ -471,9 +473,9 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
       right_inv := fun
         | Sum.inl Q => by
           dsimp only
-          have hne : (Q.1.append sE).steps ≠ [] := by
+          have hne : (Q.val.append sE).steps ≠ [] := by
             simp [LatticePath.append_steps, sE]
-          have hlast : (Q.1.append sE).steps.getLast hne = false := by
+          have hlast : (Q.val.append sE).steps.getLast hne = false := by
             simp [LatticePath.append_steps, sE]
           split_ifs with hs
           · apply congrArg Sum.inl
@@ -483,9 +485,9 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
           · exact absurd hlast hs
         | Sum.inr Q => by
           dsimp only
-          have hne : (Q.1.append sN).steps ≠ [] := by
+          have hne : (Q.val.append sN).steps ≠ [] := by
             simp [LatticePath.append_steps, sN]
-          have hlast : (Q.1.append sN).steps.getLast hne = true := by
+          have hlast : (Q.val.append sN).steps.getLast hne = true := by
             simp [LatticePath.append_steps, sN]
           split_ifs with hs
           · exact absurd (hlast.symm.trans hs) (by decide)
@@ -499,8 +501,8 @@ private lemma isSlopeSubdiagonal_split_card {l n k : ℕ} (hn : 1 ≤ n) (hk : 1
 theorem isEmpty_isSlopeSubdiagonal_of_lt {l n k : ℕ} (h : n < l * k) :
     IsEmpty {P : LatticePath (0, 0) ((n : ℤ), (k : ℤ)) // IsSlopeSubdiagonal l P} := by
   refine ⟨fun P ↦ ?_⟩
-  have hend := P.2 P.1.steps.length le_rfl
-  rw [P.1.vertex_length] at hend
+  have hend := P.property P.val.steps.length le_rfl
+  rw [P.val.vertex_length] at hend
   dsimp only at hend
   have _hle : l * k ≤ n := by exact_mod_cast hend
   omega

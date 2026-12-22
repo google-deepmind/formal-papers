@@ -28,6 +28,12 @@ the Chebyshev degree-zero boundary case `(α = -1/2, m = 0)` and the zero-freque
   `α = -1 / 2`, `m = 0` valid for all `x : ℝ` including `x = 0`.
 * `Polynomial.integral_orthonormalJacobiPoly_mul_jacobiWeight`: zero-frequency integral for all
   `-1 < α` and `m : ℕ`.
+
+## References
+
+* Mohamed Jebalia, Abderrazek Karoui, *A Stable Jacobi polynomials based least squares
+  regression estimator associated with an ANOVA decomposition model*, arXiv:2208.02891 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -860,7 +866,7 @@ theorem integral_exp_mul_orthonormalJacobiPoly_mul_jacobiWeight_complex {α : �
       have hexp : Complex.exp (Real.pi * Complex.I * (ν : ℂ)) =
           (-1 : ℂ) ^ m * Complex.exp (Real.pi * Complex.I * (μ : ℂ)) := by
         rw [hν_eq, mul_add, Complex.exp_add, show Real.pi * Complex.I * (m : ℂ) =
-            (m : ℂ) * (Real.pi * Complex.I) by ring, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+            (m : ℂ) * (Real.pi * Complex.I) by ring, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
       rw [habs2, hexp]; ring
     have hcpow_den : (x : ℂ) ^ (μ : ℂ) =
         ((|x| : ℝ) : ℂ) ^ (μ : ℂ) * Complex.exp (Real.pi * Complex.I * (μ : ℂ)) := by

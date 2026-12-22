@@ -26,6 +26,12 @@ $1$-quasiconformal mapping between open spherical rings by equality of their rad
   Grötzsch–Teichmüller annulus dilatation bounds.
 - `MeasureTheory.exists_isQuasiconformalMapOn_one_sphericalRing_iff`: higher-dimensional Schottky
   conformal rigidity for open spherical rings in $\mathbb{R}^n$ ($n \ge 2$).
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

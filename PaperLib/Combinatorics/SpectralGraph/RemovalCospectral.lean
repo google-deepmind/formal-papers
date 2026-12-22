@@ -49,6 +49,11 @@ closed-neighborhood extension, interior edge modification via Weinstein–Aronsz
   `SimpleGraph.Connected.eigenvalueMultiplicity_degree_eq_one`,
   `SimpleGraph.AreCospectral.connected`, `SimpleGraph.AreCospectral.connected_iff`, and concrete
   positive/negative witnesses.
+
+## References
+
+* Michael Haythorpe, Alex Newcombe, *Constructing Families of Cospectral Regular Graphs*,
+  arXiv:2110.04985 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,7 +259,7 @@ private lemma induce_walkResolventMatrix_eq_submatrix {V : Type*} [DecidableEq V
   apply Matrix.ext; intro a b
   by_cases hab : a = b
   · subst hab; simp [walkResolventMatrix_def]
-  · have hval : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+  · have hval : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
     simp [walkResolventMatrix_def, hab, hval]
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -319,7 +324,7 @@ every corresponding pair of finite subsets `X ⊆ S` and `Y = f(X) ⊆ T`, the d
 def AreRemovalCospectralWith (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (S : Set V₁) (T : Set V₂) (f : S ≃ T) : Prop :=
   ∀ (X : Finset V₁) (Y : Finset V₂),
-    (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) →
+    (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) →
       (G₁.induce (X : Set V₁)ᶜ).AreCospectral (G₂.induce (Y : Set V₂)ᶜ)
 
 /-- Definitional expansion of `SimpleGraph.AreRemovalCospectralWith`. -/
@@ -327,7 +332,7 @@ theorem areRemovalCospectralWith_def (G₁ : SimpleGraph V₁) (G₂ : SimpleGra
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (S : Set V₁) (T : Set V₂) (f : S ≃ T) :
     G₁.AreRemovalCospectralWith G₂ S T f =
       ∀ (X : Finset V₁) (Y : Finset V₂),
-        (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) →
+        (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) →
           (G₁.induce (X : Set V₁)ᶜ).AreCospectral (G₂.induce (Y : Set V₂)ᶜ) := rfl
 
 /-- Characterization of `SimpleGraph.AreRemovalCospectralWith`. -/
@@ -336,7 +341,7 @@ theorem areRemovalCospectralWith_iff (G₁ : SimpleGraph V₁) (G₂ : SimpleGra
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (S : Set V₁) (T : Set V₂) (f : S ≃ T) :
     G₁.AreRemovalCospectralWith G₂ S T f ↔
       ∀ (X : Finset V₁) (Y : Finset V₂),
-        (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) →
+        (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T → (∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) →
           (G₁.induce (X : Set V₁)ᶜ).AreCospectral (G₂.induce (Y : Set V₂)ᶜ) := Iff.rfl
 
 /-- Two vertex subsets `S ⊆ V₁` and `T ⊆ V₂` are **removal cospectral** if there exists a bijection
@@ -374,19 +379,19 @@ theorem AreRemovalCospectralWith.trans {G₁ : SimpleGraph V₁} {G₂ : SimpleG
     G₁.AreRemovalCospectralWith G₃ S U (f₁.trans f₂) := by
   classical
   intro X Z hX hZ hXZ
-  let Y : Finset V₂ := Finset.univ.image fun a : {a : ↥S // a.1 ∈ X} ↦ (f₁ a.1).1
+  let Y : Finset V₂ := Finset.univ.image fun a : {a : ↥S // a.val ∈ X} ↦ (f₁ a.val).val
   have hYsub : (Y : Set V₂) ⊆ T := fun y hy ↦ by
-    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy); exact (f₁ a.1).2
-  have hXY : ∀ a : S, a.1 ∈ X ↔ (f₁ a).1 ∈ Y := fun a ↦
+    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy); exact (f₁ a.val).property
+  have hXY : ∀ a : S, a.val ∈ X ↔ (f₁ a).val ∈ Y := fun a ↦
     ⟨fun ha ↦ Finset.mem_image.mpr ⟨⟨a, ha⟩, Finset.mem_univ _, rfl⟩, fun hy ↦ by
       obtain ⟨b, _, hb⟩ := Finset.mem_image.mp hy
-      exact (f₁.injective (Subtype.ext hb)) ▸ b.2⟩
+      exact (f₁.injective (Subtype.ext hb)) ▸ b.property⟩
   exact (h₁₂ X Y hX hYsub hXY).trans (h₂₃ Y Z hYsub hZ fun b ↦ by
     obtain ⟨a, rfl⟩ := f₁.surjective b; exact (hXY a).symm.trans (hXZ a))
 
 private noncomputable def induceComplEmptyIso (G : SimpleGraph V₁) :
     G.induce ((∅ : Finset V₁) : Set V₁)ᶜ ≃g G where
-  toFun a := a.1; invFun a := ⟨a, by simp⟩
+  toFun a := a.val; invFun a := ⟨a, by simp⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 /-- Taking `X = ∅` and `Y = ∅` shows that removal-cospectral graphs are cospectral. -/
@@ -403,15 +408,16 @@ private lemma eq_of_sq_eq_of_nonneg_coeff {p q : ℝ⟦X⟧} (hp : ∀ k, 0 ≤ 
   · ext k; have hk := congrArg (PowerSeries.coeff k) hneg; rw [map_neg] at hk; linarith [hp k, hq k]
 
 private def equivOfMemBij {S : Set V₁} {T : Set V₂} (f : S ≃ T) {X : Finset V₁} {Y : Finset V₂}
-    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) :
+    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) :
     ↥(X : Set V₁) ≃ ↥(Y : Set V₂) where
-  toFun x := ⟨(f ⟨x.1, hX x.2⟩).1, (hXY ⟨x.1, hX x.2⟩).mp x.2⟩
-  invFun y := ⟨(f.symm ⟨y.1, hY y.2⟩).1, (hXY (f.symm ⟨y.1, hY y.2⟩)).mpr (by simp)⟩
+  toFun x := ⟨(f ⟨x.val, hX x.property⟩).val, (hXY ⟨x.val, hX x.property⟩).mp x.property⟩
+  invFun y := ⟨(f.symm ⟨y.val, hY y.property⟩).val, (hXY (f.symm ⟨y.val, hY y.property⟩)).mpr
+      (by simp)⟩
   left_inv _ := Subtype.ext (by simp); right_inv _ := Subtype.ext (by simp)
 
 private lemma card_compl_finset_eq_of_bij {S : Set V₁} {T : Set V₂} (f : S ≃ T)
     (hcard : Fintype.card V₁ = Fintype.card V₂) (X : Finset V₁) (Y : Finset V₂)
-    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) :
+    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) :
     Fintype.card ↥(X : Set V₁)ᶜ = Fintype.card ↥(Y : Set V₂)ᶜ := by
   have hXYcard : Fintype.card ↥(X : Set V₁) = Fintype.card ↥(Y : Set V₂) :=
     Fintype.card_congr (equivOfMemBij f hX hY hXY)
@@ -454,10 +460,10 @@ private lemma walkGenMatrix_eq_of_card_le_two {G₁ : SimpleGraph V₁} {G₂ : 
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] {S : Set V₁} {T : Set V₂} {f : S ≃ T}
     (h2 : ∀ (X : Finset V₁) (Y : Finset V₂),
       X.card ≤ 2 → (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T →
-      (∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) →
+      (∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) →
         (G₁.induce (X : Set V₁)ᶜ).AreCospectral (G₂.induce (Y : Set V₂)ᶜ)) :
     G₁.AreCospectral G₂ ∧
-      ∀ a b : S, G₁.walkGenMatrix a.1 b.1 = G₂.walkGenMatrix (f a).1 (f b).1 := by
+      ∀ a b : S, G₁.walkGenMatrix a.val b.val = G₂.walkGenMatrix (f a).val (f b).val := by
   have hcos : G₁.AreCospectral G₂ :=
     ((induceComplEmptyIso G₁).symm.areCospectral.trans
       (h2 ∅ ∅ (by simp) (by simp) (by simp) (by simp))).trans
@@ -466,39 +472,42 @@ private lemma walkGenMatrix_eq_of_card_le_two {G₁ : SimpleGraph V₁} {G₂ : 
   have hdet : G₁.walkResolventMatrix.det = G₂.walkResolventMatrix.det :=
     hcos.det_walkResolventMatrix_eq
   have hunit : G₁.walkResolventMatrix.det ≠ 0 := G₁.isUnit_det_walkResolventMatrix.ne_zero
-  have hdiag : ∀ c : S, G₁.walkGenMatrix c.1 c.1 = G₂.walkGenMatrix (f c).1 (f c).1 := fun c ↦ by
-    have hc := h2 {c.1} {(f c).1} (by simp) (by simp [c.2]) (by simp [(f c).2]) fun _ ↦ by
+  have hdiag : ∀ c : S, G₁.walkGenMatrix c.val c.val = G₂.walkGenMatrix (f c).val (f c).val :=
+      fun c ↦ by
+    have hc := h2 {c.val} {(f c).val} (by simp) (by simp [c.property])
+        (by simp [(f c).property]) fun _ ↦ by
       simp [Subtype.val_inj]
     have h1 := det_walkResolventMatrix_mul_det_submatrix_walkGenMatrix G₁
-      (({c.1} : Finset V₁) : Set V₁)
+      (({c.val} : Finset V₁) : Set V₁)
     have h2' := det_walkResolventMatrix_mul_det_submatrix_walkGenMatrix G₂
-      (({(f c).1} : Finset V₂) : Set V₂)
+      (({(f c).val} : Finset V₂) : Set V₂)
     rw [det_singleton_walkGenMatrix] at h1; rw [det_singleton_walkGenMatrix] at h2'
     exact mul_left_cancel₀ hunit (by rw [h1, hc.det_walkResolventMatrix_eq, ← h2', hdet])
   by_cases hab : a = b
   · subst hab; exact hdiag a
-  · have hne : a.1 ≠ b.1 := fun hval ↦ hab (Subtype.ext hval)
-    have hfne : (f a).1 ≠ (f b).1 := fun hval ↦ hab (f.injective (Subtype.ext hval))
-    have hpair := h2 {a.1, b.1} {(f a).1, (f b).1} Finset.card_le_two
+  · have hne : a.val ≠ b.val := fun hval ↦ hab (Subtype.ext hval)
+    have hfne : (f a).val ≠ (f b).val := fun hval ↦ hab (f.injective (Subtype.ext hval))
+    have hpair := h2 {a.val, b.val} {(f a).val, (f b).val} Finset.card_le_two
       (by simp only [Finset.coe_insert, Finset.coe_singleton, Set.insert_subset_iff,
-        Set.singleton_subset_iff]; exact ⟨a.2, b.2⟩)
+        Set.singleton_subset_iff]; exact ⟨a.property, b.property⟩)
       (by simp only [Finset.coe_insert, Finset.coe_singleton, Set.insert_subset_iff,
-        Set.singleton_subset_iff]; exact ⟨(f a).2, (f b).2⟩)
+        Set.singleton_subset_iff]; exact ⟨(f a).property, (f b).property⟩)
       fun _ ↦ by simp [Subtype.val_inj, f.apply_eq_iff_eq]
     have h1 := det_walkResolventMatrix_mul_det_submatrix_walkGenMatrix G₁
-      (({a.1, b.1} : Finset V₁) : Set V₁)
+      (({a.val, b.val} : Finset V₁) : Set V₁)
     have h2' := det_walkResolventMatrix_mul_det_submatrix_walkGenMatrix G₂
-      (({(f a).1, (f b).1} : Finset V₂) : Set V₂)
+      (({(f a).val, (f b).val} : Finset V₂) : Set V₂)
     rw [det_pair_walkGenMatrix G₁ hne] at h1; rw [det_pair_walkGenMatrix G₂ hfne] at h2'
-    have hsub : G₁.walkGenMatrix a.1 a.1 * G₁.walkGenMatrix b.1 b.1 -
-        (G₁.walkGenMatrix a.1 b.1) ^ 2 = G₂.walkGenMatrix (f a).1 (f a).1 *
-        G₂.walkGenMatrix (f b).1 (f b).1 - (G₂.walkGenMatrix (f a).1 (f b).1) ^ 2 :=
+    have hsub : G₁.walkGenMatrix a.val a.val * G₁.walkGenMatrix b.val b.val -
+        (G₁.walkGenMatrix a.val b.val) ^ 2 = G₂.walkGenMatrix (f a).val (f a).val *
+        G₂.walkGenMatrix (f b).val (f b).val - (G₂.walkGenMatrix (f a).val (f b).val) ^ 2 :=
       mul_left_cancel₀ hunit (by rw [h1, hpair.det_walkResolventMatrix_eq, ← h2', hdet])
     rw [hdiag a, hdiag b] at hsub
     exact eq_of_sq_eq_of_nonneg_coeff
-      (fun k ↦ coeff_walkGenMatrix_apply G₁ k a.1 b.1 ▸ adjMatrix_pow_nonneg G₁ k a.1 b.1)
+      (fun k ↦ coeff_walkGenMatrix_apply G₁ k a.val b.val ▸ adjMatrix_pow_nonneg G₁ k a.val b.val)
       (fun k ↦
-        coeff_walkGenMatrix_apply G₂ k (f a).1 (f b).1 ▸ adjMatrix_pow_nonneg G₂ k (f a).1 (f b).1)
+        coeff_walkGenMatrix_apply G₂ k (f a).val (f b).val ▸ adjMatrix_pow_nonneg G₂ k (f a).val
+            (f b).val)
       (by linear_combination -hsub)
 
 /-- **Godsil's walk-matrix characterization**: `S` and `T` are removal cospectral along `f` if and
@@ -509,7 +518,7 @@ theorem areRemovalCospectralWith_iff_areCospectral_and_walkGenMatrix_eq (G₁ : 
     (f : S ≃ T) :
     G₁.AreRemovalCospectralWith G₂ S T f ↔
       G₁.AreCospectral G₂ ∧
-        ∀ a b : S, G₁.walkGenMatrix a.1 b.1 = G₂.walkGenMatrix (f a).1 (f b).1 := by
+        ∀ a b : S, G₁.walkGenMatrix a.val b.val = G₂.walkGenMatrix (f a).val (f b).val := by
   classical
   refine ⟨fun h ↦ walkGenMatrix_eq_of_card_le_two fun X Y _ hX hY hXY ↦ h X Y hX hY hXY, ?_⟩
   rintro ⟨hcos, hW⟩ X Y hX hY hXY
@@ -532,8 +541,8 @@ theorem areRemovalCospectralWith_iff_areCospectral_and_adjMatrix_pow_eq (G₁ : 
     (f : S ≃ T) :
     G₁.AreRemovalCospectralWith G₂ S T f ↔
       G₁.AreCospectral G₂ ∧
-        ∀ (k : ℕ) (a b : S), ((G₁.adjMatrix ℝ) ^ k) a.1 b.1 =
-          ((G₂.adjMatrix ℝ) ^ k) (f a).1 (f b).1 := by
+        ∀ (k : ℕ) (a b : S), ((G₁.adjMatrix ℝ) ^ k) a.val b.val =
+          ((G₂.adjMatrix ℝ) ^ k) (f a).val (f b).val := by
   rw [areRemovalCospectralWith_iff_areCospectral_and_walkGenMatrix_eq]
   refine and_congr Iff.rfl ⟨fun hW k a b ↦ ?_, fun hpow a b ↦ ?_⟩
   · simpa [coeff_walkGenMatrix_apply] using congrArg (PowerSeries.coeff k) (hW a b)
@@ -546,7 +555,7 @@ theorem areRemovalCospectralWith_iff_card_le_two (G₁ : SimpleGraph V₁) (G₂
     G₁.AreRemovalCospectralWith G₂ S T f ↔
       ∀ (X : Finset V₁) (Y : Finset V₂),
         X.card ≤ 2 → (X : Set V₁) ⊆ S → (Y : Set V₂) ⊆ T →
-        (∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) →
+        (∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) →
           (G₁.induce (X : Set V₁)ᶜ).AreCospectral (G₂.induce (Y : Set V₂)ᶜ) :=
   ⟨fun h X Y _ hX hY hXY ↦ h X Y hX hY hXY, fun h2 ↦
     (areRemovalCospectralWith_iff_areCospectral_and_walkGenMatrix_eq G₁ G₂ S T f).mpr
@@ -556,7 +565,7 @@ theorem areRemovalCospectralWith_iff_card_le_two (G₁ : SimpleGraph V₁) (G₂
 theorem AreRemovalCospectralWith.adj_iff {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] {S : Set V₁} {T : Set V₂} {f : S ≃ T}
     (h : G₁.AreRemovalCospectralWith G₂ S T f) (a b : S) :
-    G₁.Adj a.1 b.1 ↔ G₂.Adj (f a).1 (f b).1 := by
+    G₁.Adj a.val b.val ↔ G₂.Adj (f a).val (f b).val := by
   have h1 := ((areRemovalCospectralWith_iff_areCospectral_and_adjMatrix_pow_eq
     G₁ G₂ S T f).mp h).2 1 a b
   simp only [pow_one, adjMatrix_apply] at h1
@@ -568,18 +577,18 @@ theorem AreRemovalCospectralWith.subset {G₁ : SimpleGraph V₁} {G₂ : Simple
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] {S : Set V₁} {T : Set V₂} {f : S ≃ T}
     (h : G₁.AreRemovalCospectralWith G₂ S T f) {S' : Set V₁} (hS' : S' ⊆ S) :
     G₁.AreRemovalCospectralWith G₂ S' (Subtype.val '' (f '' (Subtype.val ⁻¹' S')))
-      { toFun := fun ⟨x, hx⟩ ↦ ⟨(f ⟨x, hS' hx⟩).1,
+      { toFun := fun ⟨x, hx⟩ ↦ ⟨(f ⟨x, hS' hx⟩).val,
           ⟨f ⟨x, hS' hx⟩, ⟨⟨x, hS' hx⟩, hx, rfl⟩, rfl⟩⟩
         invFun := fun ⟨y, hy⟩ ↦
-          ⟨(f.symm ⟨y, by rcases hy with ⟨w, _, rfl⟩; exact w.2⟩).1, by
+          ⟨(f.symm ⟨y, by rcases hy with ⟨w, _, rfl⟩; exact w.property⟩).val, by
             rcases hy with ⟨w, ⟨x, hx, rfl⟩, rfl⟩; simpa using hx⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp)
         right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp) } := by
   intro X Y hX hY hXY
-  refine h X Y (hX.trans hS') (fun y hy ↦ by rcases hY hy with ⟨x', _, rfl⟩; exact x'.2)
+  refine h X Y (hX.trans hS') (fun y hy ↦ by rcases hY hy with ⟨x', _, rfl⟩; exact x'.property)
     fun a ↦ by
-      by_cases ha : a.1 ∈ S'
-      · exact hXY ⟨a.1, ha⟩
+      by_cases ha : a.val ∈ S'
+      · exact hXY ⟨a.val, ha⟩
       · refine ⟨fun hx ↦ absurd (hX hx) ha, fun hy ↦ ?_⟩
         rcases hY hy with ⟨x', ⟨x, hx, rfl⟩, hyx⟩
         have hxa : x = a := Subtype.ext (congrArg Subtype.val (f.injective (Subtype.ext hyx)))
@@ -589,14 +598,14 @@ private def induceComplUnionIso (G : SimpleGraph V₁) (X : Finset V₁)
     (X' : Finset ↥(X : Set V₁)ᶜ) :
     (G.induce (X : Set V₁)ᶜ).induce (X' : Set ↥(X : Set V₁)ᶜ)ᶜ ≃g
       G.induce ((X ∪ X'.image Subtype.val : Finset V₁) : Set V₁)ᶜ where
-  toFun a := ⟨a.1.1, fun hx ↦ by
+  toFun a := ⟨a.val.val, fun hx ↦ by
     simp only [Finset.coe_union, Finset.coe_image, Set.mem_union, Set.mem_image,
       Finset.mem_coe] at hx
     rcases hx with hx | ⟨⟨y, hynX⟩, hy', hyx⟩
-    · exact a.1.2 hx
-    · exact a.2 ((Subtype.ext hyx : (⟨y, hynX⟩ : ↥(X : Set V₁)ᶜ) = a.1) ▸ hy')⟩
-  invFun a := ⟨⟨a.1, fun hxX ↦ a.2 (Finset.mem_coe.mpr (Finset.mem_union_left _ hxX))⟩,
-    fun hxX' ↦ a.2 (Finset.mem_coe.mpr (Finset.mem_union_right _
+    · exact a.val.property hx
+    · exact a.property ((Subtype.ext hyx : (⟨y, hynX⟩ : ↥(X : Set V₁)ᶜ) = a.val) ▸ hy')⟩
+  invFun a := ⟨⟨a.val, fun hxX ↦ a.property (Finset.mem_coe.mpr (Finset.mem_union_left _ hxX))⟩,
+    fun hxX' ↦ a.property (Finset.mem_coe.mpr (Finset.mem_union_right _
       (Finset.mem_image.mpr ⟨_, hxX', rfl⟩)))⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
@@ -605,14 +614,14 @@ portions of `S` and `T` removal cospectral in `G₁ \ X` and `G₂ \ Y`. -/
 theorem AreRemovalCospectralWith.induce_compl {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] {S : Set V₁} {T : Set V₂} {f : S ≃ T}
     (h : G₁.AreRemovalCospectralWith G₂ S T f) (X : Finset V₁) (Y : Finset V₂)
-    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.1 ∈ X ↔ (f a).1 ∈ Y) :
+    (hX : (X : Set V₁) ⊆ S) (hY : (Y : Set V₂) ⊆ T) (hXY : ∀ a : S, a.val ∈ X ↔ (f a).val ∈ Y) :
     (G₁.induce (X : Set V₁)ᶜ).AreRemovalCospectralWith (G₂.induce (Y : Set V₂)ᶜ)
       (Subtype.val ⁻¹' S) (Subtype.val ⁻¹' T)
       { toFun := fun ⟨⟨x, hxnX⟩, hxS⟩ ↦
-          ⟨⟨(f ⟨x, hxS⟩).1, fun hmem ↦ hxnX ((hXY ⟨x, hxS⟩).mpr hmem)⟩, (f ⟨x, hxS⟩).2⟩
+          ⟨⟨(f ⟨x, hxS⟩).val, fun hmem ↦ hxnX ((hXY ⟨x, hxS⟩).mpr hmem)⟩, (f ⟨x, hxS⟩).property⟩
         invFun := fun ⟨⟨y, hynY⟩, hyT⟩ ↦
-          ⟨⟨(f.symm ⟨y, hyT⟩).1, fun hmem ↦ hynY (by
-            simpa using (hXY (f.symm ⟨y, hyT⟩)).mp hmem)⟩, (f.symm ⟨y, hyT⟩).2⟩
+          ⟨⟨(f.symm ⟨y, hyT⟩).val, fun hmem ↦ hynY (by
+            simpa using (hXY (f.symm ⟨y, hyT⟩)).mp hmem)⟩, (f.symm ⟨y, hyT⟩).property⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext (by simp))
         right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext (Subtype.ext (by simp)) } := by
   classical
@@ -627,20 +636,20 @@ theorem AreRemovalCospectralWith.induce_compl {G₁ : SimpleGraph V₁} {G₂ : 
     simp only [Ytot, Finset.coe_union, Finset.coe_image, Set.mem_union, Set.mem_image,
       Finset.mem_coe] at hw
     rcases hw with hw | ⟨_, hy', rfl⟩ <;> [exact hY hw; exact hY' hy']
-  have hXYt : ∀ a : S, a.1 ∈ Xtot ↔ (f a).1 ∈ Ytot := fun a ↦ by
+  have hXYt : ∀ a : S, a.val ∈ Xtot ↔ (f a).val ∈ Ytot := fun a ↦ by
     simp only [Xtot, Ytot, Finset.mem_union, Finset.mem_image]; constructor
     · rintro (haX | ⟨⟨x, hxnX⟩, hx', rfl⟩)
       · exact Or.inl ((hXY a).mp haX)
-      · exact Or.inr ⟨⟨(f a).1, fun hmem ↦ hxnX ((hXY a).mpr hmem)⟩,
-          (hXY' ⟨⟨a.1, hxnX⟩, a.2⟩).mp hx', rfl⟩
+      · exact Or.inr ⟨⟨(f a).val, fun hmem ↦ hxnX ((hXY a).mpr hmem)⟩,
+          (hXY' ⟨⟨a.val, hxnX⟩, a.property⟩).mp hx', rfl⟩
     · rintro (haY | ⟨⟨y, hynY⟩, hy', hfa⟩)
       · exact Or.inl ((hXY a).mpr haY)
-      · have hfa' : y = (f a).1 := hfa
-        have hanX : a.1 ∉ X := fun hx ↦ hynY (hfa'.symm ▸ (hXY a).mp hx)
-        have hmem : (⟨(f a).1, fun hmem ↦ hanX ((hXY a).mpr hmem)⟩ : ↥(Y : Set V₂)ᶜ) ∈ Y' :=
+      · have hfa' : y = (f a).val := hfa
+        have hanX : a.val ∉ X := fun hx ↦ hynY (hfa'.symm ▸ (hXY a).mp hx)
+        have hmem : (⟨(f a).val, fun hmem ↦ hanX ((hXY a).mpr hmem)⟩ : ↥(Y : Set V₂)ᶜ) ∈ Y' :=
           (Subtype.ext hfa' : (⟨y, hynY⟩ : ↥(Y : Set V₂)ᶜ) =
-            ⟨(f a).1, fun hmem ↦ hanX ((hXY a).mpr hmem)⟩) ▸ hy'
-        exact Or.inr ⟨⟨a.1, hanX⟩, (hXY' ⟨⟨a.1, hanX⟩, a.2⟩).mpr hmem, rfl⟩
+            ⟨(f a).val, fun hmem ↦ hanX ((hXY a).mpr hmem)⟩) ▸ hy'
+        exact Or.inr ⟨⟨a.val, hanX⟩, (hXY' ⟨⟨a.val, hanX⟩, a.property⟩).mpr hmem, rfl⟩
   exact ((induceComplUnionIso G₁ X X').areCospectral.trans (h Xtot Ytot hXt hYt hXYt)).trans
     (induceComplUnionIso G₂ Y Y').symm.areCospectral
 
@@ -652,7 +661,7 @@ theorem areRemovalCospectralWith_of_orthogonal_intertwiner {G₁ : SimpleGraph V
     {G₂ : SimpleGraph V₂} [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] {S : Set V₁} {T : Set V₂}
     {f : S ≃ T} (Q : Matrix V₂ V₁ ℝ) (hQTQ : Qᵀ * Q = 1) (hQQT : Q * Qᵀ = 1)
     (hinter : Q * G₁.adjMatrix ℝ = G₂.adjMatrix ℝ * Q)
-    (hcol : ∀ a : S, ∀ w : V₂, Q w a.1 = if w = (f a).1 then 1 else 0) :
+    (hcol : ∀ a : S, ∀ w : V₂, Q w a.val = if w = (f a).val then 1 else 0) :
     G₁.AreRemovalCospectralWith G₂ S T f := by
   rw [areRemovalCospectralWith_iff_areCospectral_and_adjMatrix_pow_eq]
   have hcos : G₁.AreCospectral G₂ := by
@@ -692,19 +701,20 @@ theorem areRemovalCospectralWith_of_orthogonal_intertwiner {G₁ : SimpleGraph V
     | succ _ ih =>
       rw [pow_succ', pow_succ', ← Matrix.mul_assoc, hinter, Matrix.mul_assoc, ih]
       rw [← Matrix.mul_assoc]
-  have hrow : ∀ c : S, ∀ x : V₁, Q (f c).1 x = if x = c.1 then 1 else 0 := fun c x ↦ by
-    by_cases hx : x = c.1
-    · subst hx; simpa using hcol c (f c).1
-    · have hsum : ∑ y : V₁, (Q (f c).1 y) ^ 2 = 1 := by
-        simpa [Matrix.mul_apply, sq] using congrFun (congrFun hQQT (f c).1) (f c).1
-      have hc1 : Q (f c).1 c.1 = 1 := by simpa using hcol c (f c).1
-      have hsub : ∑ y ∈ Finset.univ.erase c.1, (Q (f c).1 y) ^ 2 = 0 := by
-        rw [← Finset.add_sum_erase Finset.univ (fun y ↦ (Q (f c).1 y) ^ 2) (Finset.mem_univ c.1),
+  have hrow : ∀ c : S, ∀ x : V₁, Q (f c).val x = if x = c.val then 1 else 0 := fun c x ↦ by
+    by_cases hx : x = c.val
+    · subst hx; simpa using hcol c (f c).val
+    · have hsum : ∑ y : V₁, (Q (f c).val y) ^ 2 = 1 := by
+        simpa [Matrix.mul_apply, sq] using congrFun (congrFun hQQT (f c).val) (f c).val
+      have hc1 : Q (f c).val c.val = 1 := by simpa using hcol c (f c).val
+      have hsub : ∑ y ∈ Finset.univ.erase c.val, (Q (f c).val y) ^ 2 = 0 := by
+        rw [← Finset.add_sum_erase Finset.univ (fun y ↦ (Q (f c).val y) ^ 2)
+            (Finset.mem_univ c.val),
           hc1, one_pow] at hsum; linarith
       have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsub x
         (Finset.mem_erase.mpr ⟨hx, Finset.mem_univ x⟩)
       simp [hx, sq_eq_zero_iff.mp hzero]
-  have hmat := congrFun (congrFun (hpow k) (f a).1) b.1
+  have hmat := congrFun (congrFun (hpow k) (f a).val) b.val
   rw [Matrix.mul_apply, Matrix.mul_apply] at hmat; simpa [hrow a, hcol b] using hmat
 
 end RemovalCospectrality
@@ -741,25 +751,27 @@ theorem areRemovalCospectralWith_insert_neighborSet {G₁ : SimpleGraph V₁} {G
     G₁.AreRemovalCospectralWith G₂ (insert u (G₁.neighborSet u)) (insert v (G₂.neighborSet v))
       { toFun := fun ⟨x, hx⟩ ↦
           if hxu : x = u then ⟨v, Set.mem_insert _ _⟩
-          else ⟨(g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).1,
-            Set.mem_insert_of_mem _ (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).2⟩
+          else ⟨(g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).val,
+            Set.mem_insert_of_mem _ (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).property⟩
         invFun := fun ⟨y, hy⟩ ↦
           if hyv : y = v then ⟨u, Set.mem_insert _ _⟩
-          else ⟨(g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).1,
-            Set.mem_insert_of_mem _ (g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).2⟩
+          else ⟨(g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).val,
+            Set.mem_insert_of_mem _ (g.symm ⟨y,
+                (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).property⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           by_cases hxu : x = u
           · simp [hxu]
-          · have hgv : (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).1 ≠ v := fun heq ↦
+          · have hgv : (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).val ≠ v := fun heq ↦
               (G₂.ne_of_adj ((G₂.mem_neighborSet _ _).mp
-                (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).2)).symm heq
+                (g ⟨x, (Set.mem_insert_iff.mp hx).resolve_left hxu⟩).property)).symm heq
             simp [hxu, hgv]
         right_inv := fun ⟨y, hy⟩ ↦ by
           by_cases hyv : y = v
           · simp [hyv]
-          · have hgu : (g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).1 ≠ u := fun heq ↦
+          · have hgu : (g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).val ≠ u :=
+              fun heq ↦
               (G₁.ne_of_adj ((G₁.mem_neighborSet _ _).mp
-                (g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).2)).symm heq
+                (g.symm ⟨y, (Set.mem_insert_iff.mp hy).resolve_left hyv⟩).property)).symm heq
             simp [hyv, hgu] } := by
   rw [areRemovalCospectralWith_iff_areCospectral_and_walkGenMatrix_eq] at h ⊢
   obtain ⟨hcos, hW⟩ := h; refine ⟨hcos, fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_⟩
@@ -768,26 +780,30 @@ theorem areRemovalCospectralWith_insert_neighborSet {G₁ : SimpleGraph V₁} {G
   let toN₂ : ∀ {w}, w ∈ G₂.neighborFinset v → G₂.neighborSet v :=
     fun hw ↦ ⟨_, (G₂.mem_neighborSet _ _).mpr ((G₂.mem_neighborFinset v _).mp hw)⟩
   have hsum_N : ∀ (f₁ : V₁ → ℝ⟦X⟧) (f₂ : V₂ → ℝ⟦X⟧),
-      (∀ w : G₁.neighborSet u, f₁ w.1 = f₂ (g w).1) →
+      (∀ w : G₁.neighborSet u, f₁ w.val = f₂ (g w).val) →
       ∑ w ∈ G₁.neighborFinset u, f₁ w = ∑ w ∈ G₂.neighborFinset v, f₂ w := fun f₁ f₂ hfg ↦
-    Finset.sum_bij (fun _ hw ↦ (g (toN₁ hw)).1)
-      (fun _ hw ↦ (G₂.mem_neighborFinset v _).mpr ((G₂.mem_neighborSet _ _).mp (g (toN₁ hw)).2))
+    Finset.sum_bij (fun _ hw ↦ (g (toN₁ hw)).val)
+      (fun _ hw ↦ (G₂.mem_neighborFinset v _).mpr ((G₂.mem_neighborSet _ _).mp (g
+          (toN₁ hw)).property))
       (fun _ _ _ _ heq ↦ congrArg Subtype.val (g.injective (Subtype.ext heq)))
-      (fun _ hw ↦ ⟨(g.symm (toN₂ hw)).1,
-        (G₁.mem_neighborFinset u _).mpr ((G₁.mem_neighborSet _ _).mp (g.symm (toN₂ hw)).2),
+      (fun _ hw ↦ ⟨(g.symm (toN₂ hw)).val,
+        (G₁.mem_neighborFinset u _).mpr ((G₁.mem_neighborSet _ _).mp (g.symm (toN₂ hw)).property),
         by simp [toN₁, toN₂]⟩) (fun _ hw ↦ hfg (toN₁ hw))
-  have hrow_N : ∀ b' : G₁.neighborSet u, G₁.walkGenMatrix u b'.1 = G₂.walkGenMatrix v (g b').1 :=
+  have hrow_N : ∀ b' : G₁.neighborSet u, G₁.walkGenMatrix u b'.val =
+      G₂.walkGenMatrix v (g b').val :=
     fun b' ↦ by
-      have hb1 : u ≠ b'.1 := G₁.ne_of_adj ((G₁.mem_neighborSet _ _).mp b'.2)
-      have hb2 : v ≠ (g b').1 := G₂.ne_of_adj ((G₂.mem_neighborSet _ _).mp (g b').2)
-      rw [walkGenMatrix_apply_eq_one_add G₁ u b'.1, walkGenMatrix_apply_eq_one_add G₂ v (g b').1]
+      have hb1 : u ≠ b'.val := G₁.ne_of_adj ((G₁.mem_neighborSet _ _).mp b'.property)
+      have hb2 : v ≠ (g b').val := G₂.ne_of_adj ((G₂.mem_neighborSet _ _).mp (g b').property)
+      rw [walkGenMatrix_apply_eq_one_add G₁ u b'.val, walkGenMatrix_apply_eq_one_add G₂ v
+          (g b').val]
       simp only [hb1, hb2, ↓reduceIte, zero_add]; congr 2
-      exact hsum_N (fun w ↦ G₁.walkGenMatrix w b'.1) (fun w ↦ G₂.walkGenMatrix w (g b').1)
+      exact hsum_N (fun w ↦ G₁.walkGenMatrix w b'.val) (fun w ↦ G₂.walkGenMatrix w (g b').val)
         (fun w ↦ hW w b')
-  have hcol_N : ∀ a' : G₁.neighborSet u, G₁.walkGenMatrix a'.1 u = G₂.walkGenMatrix (g a').1 v :=
+  have hcol_N : ∀ a' : G₁.neighborSet u, G₁.walkGenMatrix a'.val u =
+      G₂.walkGenMatrix (g a').val v :=
     fun a' ↦ by
-      rw [← Matrix.transpose_apply (M := G₁.walkGenMatrix) u a'.1, walkGenMatrix_transpose,
-        ← Matrix.transpose_apply (M := G₂.walkGenMatrix) v (g a').1, walkGenMatrix_transpose]
+      rw [← Matrix.transpose_apply (M := G₁.walkGenMatrix) u a'.val, walkGenMatrix_transpose,
+        ← Matrix.transpose_apply (M := G₂.walkGenMatrix) v (g a').val, walkGenMatrix_transpose]
       exact hrow_N a'
   have huu : G₁.walkGenMatrix u u = G₂.walkGenMatrix v v := by
     rw [walkGenMatrix_apply_eq_one_add G₁ u u, walkGenMatrix_apply_eq_one_add G₂ v v]
@@ -896,7 +912,7 @@ private lemma det_walkResolventMatrix_eq_of_agree_outside {G₁ G₁' : SimpleGr
     (h : G₁.AreRemovalCospectralWith G₂ S T f)
     (hagree₁ : ∀ u v : V₁, ¬ (u ∈ S ∧ v ∈ S) → (G₁.Adj u v ↔ G₁'.Adj u v))
     (hagree₂ : ∀ u v : V₂, ¬ (u ∈ T ∧ v ∈ T) → (G₂.Adj u v ↔ G₂'.Adj u v))
-    (hadj' : ∀ a b : S, G₁'.Adj a.1 b.1 ↔ G₂'.Adj (f a).1 (f b).1) :
+    (hadj' : ∀ a b : S, G₁'.Adj a.val b.val ↔ G₂'.Adj (f a).val (f b).val) :
     G₁'.walkResolventMatrix.det = G₂'.walkResolventMatrix.det := by
   classical
   let Δ₁S := (((G₁'.adjMatrix ℝ) - (G₁.adjMatrix ℝ)).map PowerSeries.C).submatrix
@@ -934,7 +950,7 @@ theorem areRemovalCospectralWith_of_agree_outside {G₁ G₁' : SimpleGraph V₁
     (h : G₁.AreRemovalCospectralWith G₂ S T f)
     (hagree₁ : ∀ u v : V₁, ¬ (u ∈ S ∧ v ∈ S) → (G₁.Adj u v ↔ G₁'.Adj u v))
     (hagree₂ : ∀ u v : V₂, ¬ (u ∈ T ∧ v ∈ T) → (G₂.Adj u v ↔ G₂'.Adj u v))
-    (hadj' : ∀ a b : S, G₁'.Adj a.1 b.1 ↔ G₂'.Adj (f a).1 (f b).1) :
+    (hadj' : ∀ a b : S, G₁'.Adj a.val b.val ↔ G₂'.Adj (f a).val (f b).val) :
     G₁'.AreRemovalCospectralWith G₂' S T f := by
   intro X Y hX hY hXY
   rw [← det_walkResolventMatrix_eq_iff]
@@ -951,7 +967,7 @@ theorem areRemovalCospectralWith_deleteEdges {G₁ : SimpleGraph V₁} {G₂ : S
     [DecidableRel (G₁.deleteEdges F₁).Adj] [DecidableRel (G₂.deleteEdges F₂).Adj]
     (hF₁ : ∀ u v : V₁, s(u, v) ∈ F₁ → u ∈ S ∧ v ∈ S)
     (hF₂ : ∀ u v : V₂, s(u, v) ∈ F₂ → u ∈ T ∧ v ∈ T)
-    (hmatch : ∀ a b : S, s(a.1, b.1) ∈ F₁ ↔ s((f a).1, (f b).1) ∈ F₂) :
+    (hmatch : ∀ a b : S, s(a.val, b.val) ∈ F₁ ↔ s((f a).val, (f b).val) ∈ F₂) :
     (G₁.deleteEdges F₁).AreRemovalCospectralWith (G₂.deleteEdges F₂) S T f :=
   areRemovalCospectralWith_of_agree_outside h
     (fun u v huv ↦ by simp [deleteEdges_adj, mt (hF₁ u v) huv])
@@ -974,8 +990,8 @@ def matchingJoin (G : SimpleGraph V₁) (H : SimpleGraph V₂) {S₁ : Set V₁}
   Adj
     | .inl u₁, .inl u₂ => G.Adj u₁ u₂
     | .inr v₁, .inr v₂ => H.Adj v₁ v₂
-    | .inl u, .inr v => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v
-    | .inr v, .inl u => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v
+    | .inl u, .inr v => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v
+    | .inr v, .inl u => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v
   symm := ⟨fun a b hab ↦ by
     rcases a with u | v <;> rcases b with u' | v' <;> first | exact hab.symm | exact hab⟩
   loopless := ⟨fun a ha ↦ by rcases a with u | v <;> exact ha.ne rfl⟩
@@ -987,8 +1003,8 @@ theorem matchingJoin_def (G : SimpleGraph V₁) (H : SimpleGraph V₂) {S₁ : S
       match a, b with
       | .inl u₁, .inl u₂ => G.Adj u₁ u₂
       | .inr v₁, .inr v₂ => H.Adj v₁ v₂
-      | .inl u, .inr v => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v
-      | .inr v, .inl u => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v := rfl
+      | .inl u, .inr v => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v
+      | .inr v, .inl u => ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v := rfl
 
 /-- Decidable adjacency instance for `SimpleGraph.matchingJoin`. -/
 instance instDecidableRelMatchingJoinAdj (G : SimpleGraph V₁) (H : SimpleGraph V₂)
@@ -999,7 +1015,7 @@ instance instDecidableRelMatchingJoinAdj (G : SimpleGraph V₁) (H : SimpleGraph
   | .inr v₁, .inr v₂ => inferInstanceAs (Decidable (H.Adj v₁ v₂))
   | .inl u, .inr v | .inr v, .inl u =>
       if hu : u ∈ S₁ then
-        if hv : (φ ⟨u, hu⟩).1 = v then isTrue ⟨hu, hv⟩ else isFalse fun ⟨_, h⟩ ↦ hv h
+        if hv : (φ ⟨u, hu⟩).val = v then isTrue ⟨hu, hv⟩ else isFalse fun ⟨_, h⟩ ↦ hv h
       else isFalse fun ⟨h, _⟩ ↦ hu h
 
 @[simp, grind =]
@@ -1015,18 +1031,18 @@ theorem matchingJoin_adj_inr_inr (G : SimpleGraph V₁) (H : SimpleGraph V₂)
 @[simp, grind =]
 theorem matchingJoin_adj_inl_inr (G : SimpleGraph V₁) (H : SimpleGraph V₂)
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : S₁ ≃ S₂) (u : V₁) (v : V₂) :
-    (G.matchingJoin H φ).Adj (.inl u) (.inr v) ↔ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v := Iff.rfl
+    (G.matchingJoin H φ).Adj (.inl u) (.inr v) ↔ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v := Iff.rfl
 
 @[simp, grind =]
 theorem matchingJoin_adj_inr_inl (G : SimpleGraph V₁) (H : SimpleGraph V₂)
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : S₁ ≃ S₂) (v : V₂) (u : V₁) :
-    (G.matchingJoin H φ).Adj (.inr v) (.inl u) ↔ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v := Iff.rfl
+    (G.matchingJoin H φ).Adj (.inr v) (.inl u) ↔ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v := Iff.rfl
 
 theorem matchingJoin_adj_inl_inr_iff_symm (G : SimpleGraph V₁) (H : SimpleGraph V₂)
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : S₁ ≃ S₂) (u : V₁) (v : V₂) :
-    (G.matchingJoin H φ).Adj (.inl u) (.inr v) ↔ ∃ hv : v ∈ S₂, (φ.symm ⟨v, hv⟩).1 = u :=
-  ⟨fun ⟨hu, h⟩ ↦ ⟨h ▸ (φ ⟨u, hu⟩).2, by subst h; simp⟩,
-   fun ⟨hv, h⟩ ↦ ⟨h ▸ (φ.symm ⟨v, hv⟩).2, by subst h; simp⟩⟩
+    (G.matchingJoin H φ).Adj (.inl u) (.inr v) ↔ ∃ hv : v ∈ S₂, (φ.symm ⟨v, hv⟩).val = u :=
+  ⟨fun ⟨hu, h⟩ ↦ ⟨h ▸ (φ ⟨u, hu⟩).property, by subst h; simp⟩,
+   fun ⟨hv, h⟩ ↦ ⟨h ▸ (φ.symm ⟨v, hv⟩).property, by subst h; simp⟩⟩
 
 private lemma card_filter_eq_indicator {α : Type*} [Fintype α] [DecidableEq α]
     (P : Prop) [Decidable P] (f : P → α) :
@@ -1061,7 +1077,7 @@ theorem degree_matchingJoin_inl [Fintype V₁] [Fintype V₂]
     (G.matchingJoin H φ).degree (.inl u) = G.degree u + if u ∈ S₁ then 1 else 0 := by
   classical
   have hsplit := card_neighborFinset_split_sum (G.matchingJoin H φ) (G.neighborFinset u) Sum.inl
-    Sum.inl_injective ((Finset.univ : Finset V₂).filter fun v ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v)
+    Sum.inl_injective ((Finset.univ : Finset V₂).filter fun v ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v)
     Sum.inr Sum.inr_injective (fun _ _ ↦ by simp) (.inl u)
     (Finset.ext fun x ↦ by rcases x with u' | v <;> simp [mem_neighborFinset])
   rw [hsplit, G.card_neighborFinset_eq_degree, card_filter_eq_indicator]
@@ -1074,11 +1090,11 @@ theorem degree_matchingJoin_inr [Fintype V₁] [Fintype V₂]
     (G.matchingJoin H φ).degree (.inr v) = H.degree v + if v ∈ S₂ then 1 else 0 := by
   classical
   have hsplit := card_neighborFinset_split_sum (G.matchingJoin H φ)
-    ((Finset.univ : Finset V₁).filter fun u ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v) Sum.inl
+    ((Finset.univ : Finset V₁).filter fun u ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v) Sum.inl
     Sum.inl_injective (H.neighborFinset v) Sum.inr Sum.inr_injective (fun _ _ ↦ by simp) (.inr v)
     (Finset.ext fun x ↦ by rcases x with u | v' <;> simp [mem_neighborFinset])
-  have hf : ((Finset.univ : Finset V₁).filter fun u ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v) =
-      (Finset.univ : Finset V₁).filter fun u ↦ ∃ hv : v ∈ S₂, (φ.symm ⟨v, hv⟩).1 = u :=
+  have hf : ((Finset.univ : Finset V₁).filter fun u ↦ ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v) =
+      (Finset.univ : Finset V₁).filter fun u ↦ ∃ hv : v ∈ S₂, (φ.symm ⟨v, hv⟩).val = u :=
     Finset.ext fun u ↦ by simpa using matchingJoin_adj_inl_inr_iff_symm G H φ u v
   rw [hsplit, hf, card_filter_eq_indicator, H.card_neighborFinset_eq_degree, add_comm]
 
@@ -1094,15 +1110,15 @@ theorem det_walkResolventMatrix_matchingJoin (G : SimpleGraph V₁) (H : SimpleG
     (G.matchingJoin H φ).walkResolventMatrix.det =
       G.walkResolventMatrix.det * H.walkResolventMatrix.det *
         ((1 : Matrix ↥S₁ ↥S₁ ℝ⟦X⟧) - (PowerSeries.X : ℝ⟦X⟧) ^ 2 •
-          ((H.walkGenMatrix.submatrix (fun a : S₁ ↦ (φ a).1) (fun a : S₁ ↦ (φ a).1)) *
+          ((H.walkGenMatrix.submatrix (fun a : S₁ ↦ (φ a).val) (fun a : S₁ ↦ (φ a).val)) *
             (G.walkGenMatrix.submatrix (Subtype.val : ↥S₁ → V₁) Subtype.val))).det := by
   classical
   let ι₁ : ↥S₁ → V₁ := Subtype.val
-  let ι₂ : ↥S₁ → V₂ := fun a ↦ (φ a).1
+  let ι₂ : ↥S₁ → V₂ := fun a ↦ (φ a).val
   let B : Matrix V₁ V₂ ℝ⟦X⟧ := projMat ι₁ * (projMat ι₂)ᵀ
-  have hB : ∀ u v, B u v = if ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v then 1 else 0 := fun u v ↦ by
+  have hB : ∀ u v, B u v = if ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v then 1 else 0 := fun u v ↦ by
     simp only [B, Matrix.mul_apply, Matrix.transpose_apply, projMat, Matrix.of_apply]
-    by_cases h : ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).1 = v
+    by_cases h : ∃ hu : u ∈ S₁, (φ ⟨u, hu⟩).val = v
     · obtain ⟨hu, rfl⟩ := h
       rw [ite_eq_left_iff.mpr fun hc ↦ absurd ⟨hu, rfl⟩ hc, Finset.sum_eq_single ⟨u, hu⟩
         (fun a _ ha ↦ by simp [show u ≠ ι₁ a from fun he ↦ ha (Subtype.ext he.symm)])
@@ -1110,10 +1126,10 @@ theorem det_walkResolventMatrix_matchingJoin (G : SimpleGraph V₁) (H : SimpleG
       simp [ι₁, ι₂]
     · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc h]
       refine Finset.sum_eq_zero fun a _ ↦ ?_
-      by_cases hua : u = a.1
+      by_cases hua : u = a.val
       · subst hua
         simp only [ι₁, ι₂, ↓reduceIte, one_mul, ite_eq_right_iff, one_ne_zero]
-        exact fun hva ↦ h ⟨a.2, hva.symm⟩
+        exact fun hva ↦ h ⟨a.property, hva.symm⟩
       · simp [ι₁, hua]
   have hres : (G.matchingJoin H φ).walkResolventMatrix =
       Matrix.fromBlocks G.walkResolventMatrix (-(PowerSeries.X : ℝ⟦X⟧) • B)
@@ -1174,14 +1190,14 @@ theorem AreRemovalCospectralWith.matchingJoin_areCospectral_of_comm {W₁ W₂ :
   have hsub1 : (G₂.walkGenMatrix.submatrix (Subtype.val : ↥S₂ → V₂) Subtype.val).submatrix g g =
       G₁.walkGenMatrix.submatrix (Subtype.val : ↥S₁ → V₁) Subtype.val :=
     Matrix.ext fun x y ↦ (hWG x y).symm
-  have hsub2 : (H₂.walkGenMatrix.submatrix (fun c : S₂ ↦ (f₂ c).1)
-      (fun c : S₂ ↦ (f₂ c).1)).submatrix g g =
-      H₁.walkGenMatrix.submatrix (fun c : S₁ ↦ (f₁ c).1) (fun c : S₁ ↦ (f₁ c).1) :=
+  have hsub2 : (H₂.walkGenMatrix.submatrix (fun c : S₂ ↦ (f₂ c).val)
+      (fun c : S₂ ↦ (f₂ c).val)).submatrix g g =
+      H₁.walkGenMatrix.submatrix (fun c : S₁ ↦ (f₁ c).val) (fun c : S₁ ↦ (f₁ c).val) :=
     Matrix.ext fun x y ↦ by
       simp only [Matrix.submatrix_apply, hcomm x, hcomm y]; exact (hWH (f₁ x) (f₁ y)).symm
-  have hmul : ((H₂.walkGenMatrix.submatrix (fun c : S₂ ↦ (f₂ c).1) (fun c : S₂ ↦ (f₂ c).1)) *
+  have hmul : ((H₂.walkGenMatrix.submatrix (fun c : S₂ ↦ (f₂ c).val) (fun c : S₂ ↦ (f₂ c).val)) *
       (G₂.walkGenMatrix.submatrix (Subtype.val : ↥S₂ → V₂) Subtype.val)).submatrix g g =
-      (H₁.walkGenMatrix.submatrix (fun c : S₁ ↦ (f₁ c).1) (fun c : S₁ ↦ (f₁ c).1)) *
+      (H₁.walkGenMatrix.submatrix (fun c : S₁ ↦ (f₁ c).val) (fun c : S₁ ↦ (f₁ c).val)) *
         (G₁.walkGenMatrix.submatrix (Subtype.val : ↥S₁ → V₁) Subtype.val) := by
     rw [← Matrix.submatrix_mul_equiv _ _ g g g, hsub2, hsub1]
   congr 1; apply Matrix.ext; intro a b
@@ -1400,16 +1416,16 @@ theorem not_areRemovalCospectral_star_c4_union_bot :
       (cycleGraph 4 ⊕g (⊥ : SimpleGraph (Fin 1))) Set.univ Set.univ := by
   rintro ⟨f, hf⟩
   have h4 : (Finset.univ.filter fun b : (Set.univ : Set (Fin 1 ⊕ Fin 4)) ↦
-      (completeBipartiteGraph (Fin 1) (Fin 4)).Adj (Sum.inl 0) b.1).card = 4 := by decide
+      (completeBipartiteGraph (Fin 1) (Fin 4)).Adj (Sum.inl 0) b.val).card = 4 := by decide
   have hle2 : ∀ w : Fin 4 ⊕ Fin 1, (Finset.univ.filter fun c : (Set.univ : Set (Fin 4 ⊕ Fin 1)) ↦
-      (cycleGraph 4 ⊕g (⊥ : SimpleGraph (Fin 1))).Adj w c.1).card ≤ 2 := fun w ↦ by
+      (cycleGraph 4 ⊕g (⊥ : SimpleGraph (Fin 1))).Adj w c.val).card ≤ 2 := fun w ↦ by
     fin_cases w <;> decide
   have hcard_eq : (Finset.univ.filter fun b : (Set.univ : Set (Fin 1 ⊕ Fin 4)) ↦
-      (completeBipartiteGraph (Fin 1) (Fin 4)).Adj (Sum.inl 0) b.1).card =
+      (completeBipartiteGraph (Fin 1) (Fin 4)).Adj (Sum.inl 0) b.val).card =
       (Finset.univ.filter fun c : (Set.univ : Set (Fin 4 ⊕ Fin 1)) ↦ (cycleGraph 4 ⊕g
-        (⊥ : SimpleGraph (Fin 1))).Adj (f ⟨Sum.inl 0, trivial⟩).1 c.1).card :=
+        (⊥ : SimpleGraph (Fin 1))).Adj (f ⟨Sum.inl 0, trivial⟩).val c.val).card :=
     Finset.card_equiv f fun b ↦ by simpa [Finset.mem_filter] using hf.adj_iff ⟨Sum.inl 0, trivial⟩ b
-  have hcontra := hle2 (f ⟨Sum.inl 0, trivial⟩).1; omega
+  have hcontra := hle2 (f ⟨Sum.inl 0, trivial⟩).val; omega
 
 /-- Sharpness witness for `AreCospectral.connected`: `K_{1,4}` is connected and cospectral with
 `C₄ ⊕g K₁`, yet `C₄ ⊕g K₁` is disconnected. -/

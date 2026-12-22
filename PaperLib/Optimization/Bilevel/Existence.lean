@@ -61,6 +61,11 @@ bilevel optimization programs $P = (F, f, G, g)$ under standard Lean axioms:
   `Optimization.Bilevel.exists_optimistic_failure_without_full_mfcq`,
   `Optimization.Bilevel.exists_pessimistic_empty_coupled`,
   `Optimization.Bilevel.exists_pessimistic_failure_empty_reaction`.
+
+## References
+
+* Dhaval Pujara, Ankur Sinha, *A Review of Bilevel Optimization: Methods, Emerging Applications,
+  and Recent Advancements*, arXiv:2511.03448 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

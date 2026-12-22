@@ -44,6 +44,11 @@ squaring steps.
   `SimpleGraph.c4TwoListWitness_mem_twoListColorableLanguage`,
   `SimpleGraph.k3TwoListWitness_not_mem_twoListColorableLanguage`,
   `SimpleGraph.exists_mem_and_not_mem_twoListColorableLanguage`.
+
+## References
+
+* Nicholas Crawford, Sogol Jahanbekam, *3-colorability of graphs with minimum degree at least
+  6*, arXiv:2104.06547 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private lemma exists_assignment_of_skewSymmetric_imp_iff {n : ℕ}
         ∃ S : Set (TwoSATLit n),
           (∀ a b, a ∈ S → Relation.ReflTransGen Imp a b → b ∈ S) ∧
           (∀ w : Fin n, ¬ ((w, false) ∈ S ∧ (w, true) ∈ S)) ∧
-          (∀ v : Fin n, v.1 < m → (v, false) ∈ S ∨ (v, true) ∈ S) := by
+          (∀ v : Fin n, v.val < m → (v, false) ∈ S ∨ (v, true) ∈ S) := by
       intro m hm
       induction m with
       | zero => exact ⟨∅, fun _ _ h ↦ h.elim, fun _ h ↦ h.1, fun _ hv ↦ (Nat.not_lt_zero _ hv).elim⟩
@@ -162,7 +167,7 @@ private lemma exists_assignment_of_skewSymmetric_imp_iff {n : ℕ}
       rintro ⟨v, b⟩
       cases b
       · simp only [τ, decide_eq_false_iff_not]
-        exact ⟨fun hnt ↦ (hcov v v.2).resolve_right hnt, fun hf ht ↦ hcons v ⟨hf, ht⟩⟩
+        exact ⟨fun hnt ↦ (hcov v v.isLt).resolve_right hnt, fun hf ht ↦ hcons v ⟨hf, ht⟩⟩
       · simp [τ]
     exact ⟨τ, fun l₁ l₂ himp hl₁ ↦
       (hτ_iff l₂).mpr (hcl l₁ l₂ ((hτ_iff l₁).mp hl₁) (Relation.ReflTransGen.single himp))⟩
@@ -191,42 +196,42 @@ lemma length_encodeFinListBits {k n : ℕ} (L : Fin n → Finset (Fin k)) :
 
 private lemma getElem_flatMap_finRange {n m : ℕ} (f : Fin n → List Bool)
     (hf : ∀ i, (f i).length = m) (i : Fin n) (j : Fin m) :
-    ((List.finRange n).flatMap f)[i.1 * m + j.1]'(by
+    ((List.finRange n).flatMap f)[i.val * m + j.val]'(by
         rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hf a), List.map_const',
           List.length_finRange, List.sum_replicate, smul_eq_mul]
-        nlinarith [i.2, j.2]) =
-      (f i)[j.1]'(by rw [hf]; exact j.2) := by
+        nlinarith [i.isLt, j.isLt]) =
+      (f i)[j.val]'(by rw [hf]; exact j.isLt) := by
   have haux : ∀ (L : List (Fin n)) (r : ℕ) (hr : r < L.length),
-      (L.flatMap f)[r * m + j.1]'(by
+      (L.flatMap f)[r * m + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hf a), List.map_const',
             List.sum_replicate, smul_eq_mul]
-          nlinarith [j.2]) =
-        (f (L[r]'hr))[j.1]'(by rw [hf]; exact j.2) := by
+          nlinarith [j.isLt]) =
+        (f (L[r]'hr))[j.val]'(by rw [hf]; exact j.isLt) := by
     intro L; induction L with
     | nil => intro _ hr; cases hr
     | cons a as ih =>
       intro r hr; cases r with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hf]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hf]; exact j.isLt)]
       | succ r =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hf]; nlinarith)]
-        have hsub : (r + 1) * m + j.1 - (f a).length = r * m + j.1 := by
+        have hsub : (r + 1) * m + j.val - (f a).length = r * m + j.val := by
           rw [hf, Nat.add_one_mul]; omega
         simp only [hsub]; exact ih r (Nat.lt_of_succ_lt_succ hr)
-  simpa using haux (List.finRange n) i.1 (by simp)
+  simpa using haux (List.finRange n) i.val (by simp)
 
 /-- Bit-lookup formula for `SimpleGraph.encodeFinGraph`. -/
 @[grind =]
 lemma getD_encodeFinGraph (I : FinGraph) (i j : Fin I.1) :
-    (encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   classical
   let f : Fin I.1 → List Bool := fun a ↦ (List.finRange I.1).map fun b ↦ decide (I.2.Adj a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
-  have hlt : i.1 * I.1 + j.1 < (encodeFinGraph I).length := by
-    rw [length_encodeFinGraph]; nlinarith [i.2, j.2]
+  have hlt : i.val * I.1 + j.val < (encodeFinGraph I).length := by
+    rw [length_encodeFinGraph]; nlinarith [i.isLt, j.isLt]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
   simp only [encodeFinGraph_def]
   rw [getElem_flatMap_finRange f hlen i j]
@@ -235,11 +240,11 @@ lemma getD_encodeFinGraph (I : FinGraph) (i j : Fin I.1) :
 /-- Bit-lookup formula for `SimpleGraph.encodeFinListBits`. -/
 @[grind =]
 lemma getD_encodeFinListBits {k n : ℕ} (L : Fin n → Finset (Fin k)) (v : Fin n) (c : Fin k) :
-    (encodeFinListBits L).getD (v.1 * k + c.1) false = decide (c ∈ L v) := by
+    (encodeFinListBits L).getD (v.val * k + c.val) false = decide (c ∈ L v) := by
   let f : Fin n → List Bool := fun a ↦ (List.finRange k).map fun d ↦ decide (d ∈ L a)
   have hlen : ∀ a, (f a).length = k := fun _ ↦ by simp [f]
-  have hlt : v.1 * k + c.1 < (encodeFinListBits L).length := by
-    rw [length_encodeFinListBits]; nlinarith [v.2, c.2]
+  have hlt : v.val * k + c.val < (encodeFinListBits L).length := by
+    rw [length_encodeFinListBits]; nlinarith [v.isLt, c.isLt]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
   simp only [encodeFinListBits_def]
   rw [getElem_flatMap_finRange f hlen v c]
@@ -276,7 +281,7 @@ theorem encodeFinListGraph_injective (k : ℕ) :
   have hfg := encodeFinGraph_injective hg
   cases hfg
   refine Sigma.ext rfl (heq_of_eq (Prod.ext rfl (funext fun v ↦ Finset.ext fun c ↦ ?_)))
-  have hbit := congrArg (fun bs ↦ bs.getD (v.1 * k + c.1) false) hl
+  have hbit := congrArg (fun bs ↦ bs.getD (v.val * k + c.val) false) hl
   rw [getD_encodeFinListBits, getD_encodeFinListBits] at hbit
   exact decide_eq_decide.mp hbit
 
@@ -514,14 +519,14 @@ private lemma list_finRange_map_val (k : ℕ) : (List.finRange k).map Fin.val = 
 
 private lemma filter_range_encodeFinListBits_length {k n : ℕ} (L : Fin n → Finset (Fin k))
     (v : Fin n) :
-    ((List.range k).filter fun c ↦ (encodeFinListBits L).getD (v.1 * k + c) false).length =
+    ((List.range k).filter fun c ↦ (encodeFinListBits L).getD (v.val * k + c) false).length =
       (L v).card := by
-  have h1 : (List.range k).filter (fun c ↦ (encodeFinListBits L).getD (v.1 * k + c) false) =
+  have h1 : (List.range k).filter (fun c ↦ (encodeFinListBits L).getD (v.val * k + c) false) =
       ((List.finRange k).filter fun c : Fin k ↦ decide (c ∈ L v)).map Fin.val := by
     rw [← list_finRange_map_val k, List.filter_map]
     congr 1
     refine List.filter_congr fun c _ ↦ ?_
-    change decide ((encodeFinListBits L).getD (v.1 * k + c.1) false = true) = decide (c ∈ L v)
+    change decide ((encodeFinListBits L).getD (v.val * k + c.val) false = true) = decide (c ∈ L v)
     rw [getD_encodeFinListBits L v c]
     cases decide (c ∈ L v) <;> rfl
   rw [h1, List.length_map]
@@ -587,20 +592,20 @@ private lemma lastColorUpTo_spec (k : ℕ) (listBits : List Bool) (v : ℕ) :
 private lemma optListColor_spec {k n : ℕ} (L : Fin n → Finset (Fin k))
     (hcard : ∀ v : Fin n, 1 ≤ (L v).card ∧ (L v).card ≤ 2) (v : Fin n) :
     ∃ (c₀ c₁ : Fin k),
-      c₀.1 = optListColor k (encodeFinListBits L) v.1 false ∧
-      c₁.1 = optListColor k (encodeFinListBits L) v.1 true ∧
+      c₀.val = optListColor k (encodeFinListBits L) v.val false ∧
+      c₁.val = optListColor k (encodeFinListBits L) v.val true ∧
       c₀ ∈ L v ∧ c₁ ∈ L v ∧ ∀ c ∈ L v, c = c₀ ∨ c = c₁ := by
   obtain ⟨cm, hcm⟩ := Finset.card_pos.mp (hcard v).1
-  have hex : ∃ c < k, (encodeFinListBits L).getD (v.1 * k + c) false = true :=
-    ⟨cm.1, cm.2, by rw [getD_encodeFinListBits L v cm, decide_eq_true hcm]⟩
-  have hr0 := firstColorFrom_spec k (encodeFinListBits L) v.1 hex k le_rfl (fun _ hj ↦ by omega)
+  have hex : ∃ c < k, (encodeFinListBits L).getD (v.val * k + c) false = true :=
+    ⟨cm.val, cm.isLt, by rw [getD_encodeFinListBits L v cm, decide_eq_true hcm]⟩
+  have hr0 := firstColorFrom_spec k (encodeFinListBits L) v.val hex k le_rfl (fun _ hj ↦ by omega)
   dsimp only at hr0
   rcases hr0 with ⟨hr0_lt, hr0_t, hr0_min⟩
-  have hr1 := lastColorUpTo_spec k (encodeFinListBits L) v.1 k hex
+  have hr1 := lastColorUpTo_spec k (encodeFinListBits L) v.val k hex
   dsimp only at hr1
   rcases hr1 with ⟨hr1_lt, hr1_t, hr1_max⟩
-  let c0 : Fin k := ⟨firstColorFrom k (encodeFinListBits L) v.1 k, hr0_lt⟩
-  let c1 : Fin k := ⟨lastColorUpTo k (encodeFinListBits L) v.1 k, hr1_lt⟩
+  let c0 : Fin k := ⟨firstColorFrom k (encodeFinListBits L) v.val k, hr0_lt⟩
+  let c1 : Fin k := ⟨lastColorUpTo k (encodeFinListBits L) v.val k, hr1_lt⟩
   have hc0 : c0 ∈ L v := by
     have := hr0_t; rw [getD_encodeFinListBits L v c0] at this; exact of_decide_eq_true this
   have hc1 : c1 ∈ L v := by
@@ -609,14 +614,14 @@ private lemma optListColor_spec {k n : ℕ} (L : Fin n → Finset (Fin k))
   by_contra hnot
   push Not at hnot
   rcases hnot with ⟨hne0, hne1⟩
-  have hc0_lt : c0.1 < c.1 := by
+  have hc0_lt : c0.val < c.val := by
     refine lt_of_le_of_ne (not_lt.mp fun hlt ↦ ?_) (Fin.val_ne_of_ne hne0).symm
-    have hf := hr0_min c.1 hlt
+    have hf := hr0_min c.val hlt
     rw [getD_encodeFinListBits L v c] at hf
     exact Bool.noConfusion ((decide_eq_true hc).symm.trans hf)
-  have hc1_gt : c.1 < c1.1 := by
+  have hc1_gt : c.val < c1.val := by
     refine lt_of_le_of_ne (not_lt.mp fun hlt ↦ ?_) (Fin.val_ne_of_ne hne1)
-    have hf := hr1_max c.1 hlt c.2
+    have hf := hr1_max c.val hlt c.isLt
     rw [getD_encodeFinListBits L v c] at hf
     exact Bool.noConfusion ((decide_eq_true hc).symm.trans hf)
   have hsub : ({c0, c, c1} : Finset (Fin k)) ⊆ L v := by
@@ -746,7 +751,7 @@ private def decLit {n : ℕ} (x : ℕ) (hx : x < 2 * n) : TwoSATLit n :=
   ⟨⟨x / 2, by omega⟩, decide (x % 2 = 1)⟩
 
 private def encLit {n : ℕ} (l : TwoSATLit n) : ℕ :=
-  2 * l.1.1 + cond l.2 1 0
+  2 * l.1.val + cond l.2 1 0
 
 private lemma encLit_lt {n : ℕ} (l : TwoSATLit n) : encLit l < 2 * n := by
   rcases l with ⟨v, b⟩
@@ -771,7 +776,7 @@ private lemma decLit_encLit {n : ℕ} (l : TwoSATLit n) :
 
 private lemma twoSATInitEntry_eq_true_iff {k n : ℕ} (G : SimpleGraph (Fin n))
     (L : Fin n → Finset (Fin k)) (optColor : Fin n → Bool → Fin k)
-    (hopt_val : ∀ v b, (optColor v b).1 = optListColor k (encodeFinListBits L) v.1 b)
+    (hopt_val : ∀ v b, (optColor v b).val = optListColor k (encodeFinListBits L) v.val b)
     {a b : ℕ} (ha : a < 2 * n) (hb : b < 2 * n) :
     twoSATInitEntry k (encodeFinGraph ⟨n, G⟩) (encodeFinListBits L) n (2 * n)
         (a * (2 * n) + b) = true ↔
@@ -795,8 +800,9 @@ private lemma twoSATInitEntry_eq_true_iff {k n : ℕ} (G : SimpleGraph (Fin n))
   have hadj_iff : ((encodeFinGraph ⟨n, G⟩).getD ((a / 2) * n + (b / 2)) false = true ∨
         (encodeFinGraph ⟨n, G⟩).getD ((b / 2) * n + (a / 2)) false = true) ↔
       G.Adj (decLit a ha).1 (decLit b hb).1 := by
-    change ((encodeFinGraph ⟨n, G⟩).getD ((decLit a ha).1.1 * n + (decLit b hb).1.1) false = true ∨
-      (encodeFinGraph ⟨n, G⟩).getD ((decLit b hb).1.1 * n + (decLit a ha).1.1) false = true) ↔ _
+    change ((encodeFinGraph ⟨n, G⟩).getD ((decLit a ha).1.val * n + (decLit b hb).1.val) false =
+        true ∨
+      (encodeFinGraph ⟨n, G⟩).getD ((decLit b hb).1.val * n + (decLit a ha).1.val) false = true) ↔ _
     rw [getD_encodeFinGraph ⟨n, G⟩, getD_encodeFinGraph ⟨n, G⟩]
     simp only [decide_eq_true_eq]
     exact ⟨fun h ↦ h.elim id SimpleGraph.Adj.symm, fun h ↦ Or.inl h⟩
@@ -808,8 +814,8 @@ private lemma twoSATInitEntry_eq_true_iff {k n : ℕ} (G : SimpleGraph (Fin n))
   have hcol_iff : (optListColor k (encodeFinListBits L) (a / 2) (decide (a % 2 = 1)) =
         optListColor k (encodeFinListBits L) (b / 2) (decide (b % 2 = 0))) ↔
       optColor (decLit a ha).1 (decLit a ha).2 = optColor (decLit b hb).1 !(decLit b hb).2 := by
-    change optListColor k (encodeFinListBits L) (decLit a ha).1.1 (decLit a ha).2 =
-      optListColor k (encodeFinListBits L) (decLit b hb).1.1 (decide (b % 2 = 0)) ↔ _
+    change optListColor k (encodeFinListBits L) (decLit a ha).1.val (decLit a ha).2 =
+      optListColor k (encodeFinListBits L) (decLit b hb).1.val (decide (b % 2 = 0)) ↔ _
     rw [hb2, ← hopt_val, ← hopt_val]
     exact ⟨fun h ↦ Fin.ext h, fun h ↦ congrArg Fin.val h⟩
   rw [hdeq, hne_iff, hadj_iff, hcol_iff, and_assoc]
@@ -839,7 +845,7 @@ theorem decideAtMostTwoListBits_encode_eq_true_iff (k : ℕ) (I : FinListGraph k
         ((List.range k).filter fun c ↦ listBits.getD (v * k + c) false).length ≤ 2) ↔
       ∀ v : Fin n, 1 ≤ (L v).card ∧ (L v).card ≤ 2 := by
     refine ⟨fun h v ↦ ?_, fun h v hv ↦ ?_⟩
-    · have hv' := h v.1 v.2; rwa [filter_range_encodeFinListBits_length L v] at hv'
+    · have hv' := h v.val v.isLt; rwa [filter_range_encodeFinListBits_length L v] at hv'
     · have hL := h ⟨v, hv⟩; rwa [← filter_range_encodeFinListBits_length L ⟨v, hv⟩] at hL
   rw [hcard_iff]
   have hcore : ∀ (hcards : ∀ v : Fin n, 1 ≤ (L v).card ∧ (L v).card ≤ 2),
@@ -853,7 +859,7 @@ theorem decideAtMostTwoListBits_encode_eq_true_iff (k : ℕ) (I : FinListGraph k
     have hopt := fun v : Fin n ↦ optListColor_spec L hcards v
     let optColor : Fin n → Bool → Fin k := fun v b ↦
       if b then (hopt v).choose_spec.choose else (hopt v).choose
-    have hopt_val : ∀ v b, (optColor v b).1 = optListColor k listBits v.1 b := fun v b ↦ by
+    have hopt_val : ∀ v b, (optColor v b).val = optListColor k listBits v.val b := fun v b ↦ by
       cases b <;> [exact (hopt v).choose_spec.choose_spec.1;
         exact (hopt v).choose_spec.choose_spec.2.1]
     have hopt_mem : ∀ v b, optColor v b ∈ L v := fun v b ↦ by
@@ -918,15 +924,15 @@ theorem decideAtMostTwoListBits_encode_eq_true_iff (k : ℕ) (I : FinListGraph k
         cases henc_inj hy; exact hres
     have hmat_iff : ∀ v : Fin n,
         ((Computability.iterUnary floydStepMat (twoSATInitMat k) (adjBits, listBits)
-            twoN).getD (2 * v.1 * twoN + (2 * v.1 + 1)) false = true ∧
+            twoN).getD (2 * v.val * twoN + (2 * v.val + 1)) false = true ∧
           (Computability.iterUnary floydStepMat (twoSATInitMat k) (adjBits, listBits)
-            twoN).getD ((2 * v.1 + 1) * twoN + 2 * v.1) false = true) ↔
+            twoN).getD ((2 * v.val + 1) * twoN + 2 * v.val) false = true) ↔
         (Relation.ReflTransGen Imp (v, false) (v, true) ∧
           Relation.ReflTransGen Imp (v, true) (v, false)) := fun v ↦ by
-      have h0 : encLit (v, false) = 2 * v.1 := by simp [encLit]
-      have h1 : encLit (v, true) = 2 * v.1 + 1 := by simp [encLit]
+      have h0 : encLit (v, false) = 2 * v.val := by simp [encLit]
+      have h1 : encLit (v, true) = 2 * v.val + 1 := by simp [encLit]
       have hft_p : ((Computability.iterUnary floydStepMat (twoSATInitMat k) (adjBits, listBits)
-            twoN).getD (2 * v.1 * twoN + (2 * v.1 + 1)) false = true) ↔
+            twoN).getD (2 * v.val * twoN + (2 * v.val + 1)) false = true) ↔
           PathBelow E twoN (encLit (v, false)) (encLit (v, true)) := by
         have hg := getD_iterUnary_floydStepMat_iff k (adjBits, listBits)
           (2 * adjBits.length.sqrt) le_rfl (encLit (v, false)) (encLit (v, true))
@@ -934,7 +940,7 @@ theorem decideAtMostTwoListBits_encode_eq_true_iff (k : ℕ) (I : FinListGraph k
           (by simpa [hsqrt] using encLit_lt (v, true))
         simpa [hsqrt, twoN, h0, h1] using hg
       have htf_p : ((Computability.iterUnary floydStepMat (twoSATInitMat k) (adjBits, listBits)
-            twoN).getD ((2 * v.1 + 1) * twoN + 2 * v.1) false = true) ↔
+            twoN).getD ((2 * v.val + 1) * twoN + 2 * v.val) false = true) ↔
           PathBelow E twoN (encLit (v, true)) (encLit (v, false)) := by
         have hg := getD_iterUnary_floydStepMat_iff k (adjBits, listBits)
           (2 * adjBits.length.sqrt) le_rfl (encLit (v, true)) (encLit (v, false))
@@ -953,7 +959,7 @@ theorem decideAtMostTwoListBits_encode_eq_true_iff (k : ℕ) (I : FinListGraph k
       rw [List.all_eq_true]
       simp only [List.mem_range, Bool.not_eq_true', Bool.eq_false_iff]
       refine ⟨fun h v ⟨hft, htf⟩ ↦
-          h v.1 v.2 (Bool.and_eq_true _ _ |>.mpr ((hmat_iff v).mpr ⟨hft, htf⟩)),
+          h v.val v.isLt (Bool.and_eq_true _ _ |>.mpr ((hmat_iff v).mpr ⟨hft, htf⟩)),
         fun h v hv hboth ↦ h ⟨v, hv⟩ ((hmat_iff ⟨v, hv⟩).mp (Bool.and_eq_true _ _ |>.mp hboth))⟩
     rw [hsat_iff, ← exists_assignment_of_skewSymmetric_imp_iff Imp hskew]
     constructor
@@ -1220,11 +1226,11 @@ section Witnesses
 /-- Positive witness for `twoListColorableLanguage 3`: the 4-cycle $C_4$ with alternating
 size-2 color lists `{0, 1}` and `{1, 2}`. -/
 def c4TwoListWitness : FinListGraph 3 :=
-  ⟨4, cycleGraph 4, fun i ↦ if i.1 % 2 = 0 then {0, 1} else {1, 2}⟩
+  ⟨4, cycleGraph 4, fun i ↦ if i.val % 2 = 0 then {0, 1} else {1, 2}⟩
 
 /-- Definitional unfolding of `SimpleGraph.c4TwoListWitness`. -/
 lemma c4TwoListWitness_def :
-    c4TwoListWitness = ⟨4, cycleGraph 4, fun i ↦ if i.1 % 2 = 0 then {0, 1} else {1, 2}⟩ := by
+    c4TwoListWitness = ⟨4, cycleGraph 4, fun i ↦ if i.val % 2 = 0 then {0, 1} else {1, 2}⟩ := by
   rfl
 
 /-- Negative witness for `twoListColorableLanguage 3`: the triangle $K_3$ with constant size-2
@@ -1239,7 +1245,7 @@ lemma k3TwoListWitness_def : k3TwoListWitness = ⟨3, ⊤, fun _ ↦ {0, 1}⟩ :
 theorem c4TwoListWitness_mem_twoListColorableLanguage :
     c4TwoListWitness ∈ twoListColorableLanguage 3 := by
   refine ⟨fun v ↦ by fin_cases v <;> decide,
-    ⟨Coloring.mk (fun i ↦ if i.1 % 2 = 0 then 0 else 2) ?_, fun v ↦ ?_⟩⟩
+    ⟨Coloring.mk (fun i ↦ if i.val % 2 = 0 then 0 else 2) ?_, fun v ↦ ?_⟩⟩
   · intro (u : Fin 4) (v : Fin 4) huv
     change (cycleGraph 4).Adj u v at huv; rw [cycleGraph_adj] at huv
     fin_cases u <;> fin_cases v <;> first | exact absurd huv (by decide) | decide
@@ -1256,15 +1262,15 @@ theorem k3TwoListWitness_not_mem_twoListColorableLanguage :
   have h02 : C (0 : Fin 3) ≠ C (2 : Fin 3) := C.valid (by simp [k3TwoListWitness])
   have h12 : C (1 : Fin 3) ≠ C (2 : Fin 3) := C.valid (by simp [k3TwoListWitness])
   simp only [k3TwoListWitness, Finset.mem_insert, Finset.mem_singleton] at h0 h1 h2
-  have hv0 : (C (0 : Fin 3)).1 = 0 ∨ (C (0 : Fin 3)).1 = 1 :=
+  have hv0 : (C (0 : Fin 3)).val = 0 ∨ (C (0 : Fin 3)).val = 1 :=
     h0.imp (congrArg Fin.val) (congrArg Fin.val)
-  have hv1 : (C (1 : Fin 3)).1 = 0 ∨ (C (1 : Fin 3)).1 = 1 :=
+  have hv1 : (C (1 : Fin 3)).val = 0 ∨ (C (1 : Fin 3)).val = 1 :=
     h1.imp (congrArg Fin.val) (congrArg Fin.val)
-  have hv2 : (C (2 : Fin 3)).1 = 0 ∨ (C (2 : Fin 3)).1 = 1 :=
+  have hv2 : (C (2 : Fin 3)).val = 0 ∨ (C (2 : Fin 3)).val = 1 :=
     h2.imp (congrArg Fin.val) (congrArg Fin.val)
-  have hn01 : (C (0 : Fin 3)).1 ≠ (C (1 : Fin 3)).1 := Fin.val_ne_of_ne h01
-  have hn02 : (C (0 : Fin 3)).1 ≠ (C (2 : Fin 3)).1 := Fin.val_ne_of_ne h02
-  have hn12 : (C (1 : Fin 3)).1 ≠ (C (2 : Fin 3)).1 := Fin.val_ne_of_ne h12
+  have hn01 : (C (0 : Fin 3)).val ≠ (C (1 : Fin 3)).val := Fin.val_ne_of_ne h01
+  have hn02 : (C (0 : Fin 3)).val ≠ (C (2 : Fin 3)).val := Fin.val_ne_of_ne h02
+  have hn12 : (C (1 : Fin 3)).val ≠ (C (2 : Fin 3)).val := Fin.val_ne_of_ne h12
   omega
 
 /-- Non-vacuity: `twoListColorableLanguage 3` contains both yes- and no-instances. -/

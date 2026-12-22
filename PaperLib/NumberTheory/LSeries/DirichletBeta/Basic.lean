@@ -3,6 +3,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Star
 
 /-!
@@ -50,6 +51,12 @@ fundamental global analytic and symmetry properties:
   representations for $\mathrm{Re}(s) > 1$.
 - `PaperLib.DirichletBeta.dirichletBeta_conj`, `PaperLib.DirichletBeta.dirichletBeta_ofReal_im`:
   Schwarz reflection symmetry and reality on $\mathbb{R}$.
+
+## References
+
+* Sarth Chavan, Masato Kobayashi, Jorge Layja, *Integral Evaluation of Odd Euler Sums, Multiple
+  $t$-Value $t\left(3,2,\ldots,2\right)$ and Multiple Zeta Value $\zeta(3,2,\ldots,2)$*,
+  arXiv:2111.07097 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

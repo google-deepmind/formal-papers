@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Distribution.Periodic.Duality
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Differential Operators and Smooth Multipliers on Periodic Distributions
@@ -35,6 +36,12 @@ first-order linear partial differential operators on `SmoothTorusFun d T` and on
   eigenvalue/regularity invariance lemmas.
 * `TorusDistribution.exists_derivOp_eigenmode_two_pi`: concrete Fourier-mode differentiation and
   regular-distribution compatibility witness on `TorusDistribution (Fin 2) (2 * Real.pi)`.
+
+## References
+
+* Maria V. Bartmeyer, Paulo L. Dattori da Silva, Rafael B. Gonzalez, *Global hypoellipticity for
+  perturbations of complex vector fields on the torus*, arXiv:2602.21159 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -200,11 +207,12 @@ private lemma fourierCoeff_eq_unitAddTorus (f : SmoothTorusFun d T) (n : d → �
   have hm : _root_.UnitAddTorus.mFourier (-n) (e z) = fourierMode (-n) z := by
     rw [_root_.UnitAddTorus.mFourier, ContinuousMap.coe_mk, fourierMode_apply]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    change fourier ((-n) i) (AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero (z i)) =
-      fourier ((-n) i) (z i)
+    change AddCircle.fourier ((-n) i) (AddCircle.equivAddCircle T 1 hT.out.ne' one_ne_zero (z i)) =
+      AddCircle.fourier ((-n) i) (z i)
     induction z i using QuotientAddGroup.induction_on with
     | H x =>
-      rw [AddCircle.equivAddCircle_apply_mk, fourier_coe_apply, fourier_coe_apply]
+      rw [AddCircle.equivAddCircle_apply_mk, AddCircle.fourier_coe_apply,
+        AddCircle.fourier_coe_apply]
       congr 1
       have hT0 : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hT.out.ne'
       push_cast
@@ -222,7 +230,7 @@ theorem fourierCoeff_lineDerivCLM (v : d → ℝ) (f : SmoothTorusFun d T) (n : 
       (2 * π * I / (T : ℂ) * ∑ i : d, (n i : ℂ) * (v i : ℂ)) * f.fourierCoeff n := by
   let g : UnitAddTorus d → ℂ := (toTauCetiEquiv (toUnitTorusCLE f) : UnitAddTorus d → ℂ)
   have hg_mem : g ∈ TauCeti.UnitAddTorus.smoothFunctions d :=
-    (toTauCetiEquiv (toUnitTorusCLE f)).2
+    (toTauCetiEquiv (toUnitTorusCLE f)).property
   have hg_diff : ∀ x : d → ℝ,
       DifferentiableAt ℝ (fun y : d → ℝ ↦ g fun i ↦ (y i : UnitAddCircle)) x := fun x ↦
     ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 hg_mem).differentiable (by simp)) x
@@ -255,8 +263,10 @@ theorem fourierCoeff_lineDerivCLM (v : d → ℝ) (f : SmoothTorusFun d T) (n : 
         lift_toUnitTorusEquiv (lineDerivCLM v f) x
     rw [h1, Pi.smul_apply, smul_eq_mul, hderiv_g x, ← mul_assoc,
       inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hT.out.ne'), one_mul]
+  have hg_c1 : ContDiff ℝ 1 (fun x : d → ℝ ↦ g fun i ↦ (x i : UnitAddCircle)) :=
+    (TauCeti.UnitAddTorus.mem_smoothFunctions.1 hg_mem).of_le (by simp)
   rw [fourierCoeff_eq_unitAddTorus, hfun, _root_.UnitAddTorus.mFourierCoeff_smul,
-    _root_.UnitAddTorus.mFourierCoeff_lineDeriv hg_mem v n, ← fourierCoeff_eq_unitAddTorus,
+    _root_.UnitAddTorus.mFourierCoeff_lineDeriv hg_c1 v n, ← fourierCoeff_eq_unitAddTorus,
     smul_eq_mul]
   ring
 

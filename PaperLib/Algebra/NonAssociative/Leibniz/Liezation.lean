@@ -35,6 +35,11 @@ axioms.
 - `RightLeibnizDerivation.toLiezation`, `RightLeibnizAlgebra.AsLiezationModule`,
   `RightLeibnizAlgebra.AsLiezationModule.leibnizKernelLieSubmodule`: induced Lie derivations on
   the Lie-zation and the left `Liezation R A`-module structure on `A` via `g • x = -⁅x, g̃⁆`.
+
+## References
+
+* Ivan Kaygorodov, Karimbergen Kudaybergenov, Inomjon Yuldashev, *Local derivations of
+  semisimple Leibniz algebras*, arXiv:2202.00305 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -493,7 +498,7 @@ def leibnizKernelLieSubmodule : LieSubmodule R (Liezation R A) (AsLiezationModul
 @[simp] theorem mem_leibnizKernelLieSubmodule {x : AsLiezationModule R A} :
     x ∈ leibnizKernelLieSubmodule R A ↔ x.val ∈ leibnizKernel R A := by
   simp only [leibnizKernelLieSubmodule, LieSubmodule.mem_mk_iff', Submodule.mem_map,
-    LinearEquiv.coe_coe, linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply]
   exact ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ hu, fun hx ↦ ⟨x.val, hx, rfl⟩⟩
 
 end LieAction

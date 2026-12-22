@@ -31,6 +31,11 @@ exact-letter word decompositions and permutation pattern embeddings.
   `List.card_exactOccExactLetterWords_eq_of_card_eq`,
   `List.card_exactOccWords_eq_sum_exactLetterWords`:
   exact-occurrence families, alphabet-size invariance, and exact-letter partition.
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Pattern occurrences in $k$-ary words revisited: a few new and
+  old observations*, arXiv:2102.00443 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,15 +338,17 @@ variable {α β γ : Type*} [LinearOrder α] [LinearOrder β]
 def patternOccFinset (v : List α) (w : List β) : Finset (PatternOccEmbedding v w) :=
   let P : {S // S ∈ Finset.powersetCard v.length (Finset.univ : Finset (Fin w.length))} → Prop :=
     fun S ↦ ∀ i j : Fin v.length,
-      w.get (PatternPerm.enumFinset S.1 (i.cast (Finset.mem_powersetCard.mp S.2).2.symm)) <
-        w.get (PatternPerm.enumFinset S.1 (j.cast (Finset.mem_powersetCard.mp S.2).2.symm)) ↔
+      w.get (PatternPerm.enumFinset S.val (i.cast (Finset.mem_powersetCard.mp S.property).2.symm)) <
+        w.get (PatternPerm.enumFinset S.val (j.cast
+            (Finset.mem_powersetCard.mp S.property).2.symm)) ↔
       v.get i < v.get j
   ((Finset.powersetCard v.length (Finset.univ : Finset (Fin w.length))).attach.filter P).attach.map
     ⟨fun S ↦
       { toOrderEmbedding :=
-          (Fin.castOrderIso (Finset.mem_powersetCard.mp S.1.2).2.symm).toOrderEmbedding.trans
-            (PatternPerm.enumFinset S.1.1)
-        orderIso_values := by have hP : P S.1 := (Finset.mem_filter.mp S.2).2; exact hP },
+          (Fin.castOrderIso (Finset.mem_powersetCard.mp
+              S.val.property).2.symm).toOrderEmbedding.trans
+            (PatternPerm.enumFinset S.val.val)
+        orderIso_values := by have hP : P S.val := (Finset.mem_filter.mp S.property).2; exact hP },
       fun S₁ S₂ h ↦ Subtype.ext <| Subtype.ext <| by
         have himg : ∀ (T : Finset (Fin w.length)) (hT : T.card = v.length),
             Finset.univ.map ((Fin.castOrderIso hT.symm).toOrderEmbedding.trans
@@ -355,8 +362,8 @@ def patternOccFinset (v : List α) (w : List β) : Finset (PatternOccEmbedding v
             rcases Finset.mem_map.mp ((PatternPerm.map_univ_enumFinset T).symm ▸ hx) with
               ⟨k, _, rfl⟩
             exact ⟨k.cast hT, Finset.mem_univ _, by simp⟩
-        rw [← himg S₁.1.1 (Finset.mem_powersetCard.mp S₁.1.2).2,
-            ← himg S₂.1.1 (Finset.mem_powersetCard.mp S₂.1.2).2]
+        rw [← himg S₁.val.val (Finset.mem_powersetCard.mp S₁.val.property).2,
+            ← himg S₂.val.val (Finset.mem_powersetCard.mp S₂.val.property).2]
         exact congrArg PatternOccEmbedding.img h⟩
 
 @[simp] theorem mem_patternOccFinset (v : List α) (w : List β) (f : PatternOccEmbedding v w) :
@@ -544,17 +551,17 @@ private def permOccEmbeddingEquiv {n : ℕ} (π : PatternPerm) (ω : Equiv.Perm 
           have hg := g.get_apply_lt_iff (c₁.symm i) (c₁.symm j)
           rwa [hω, hω, hπ, hπ, c₁.apply_symm_apply, c₁.apply_symm_apply] at hg⟩
     invFun := fun e ↦
-      { toOrderEmbedding := c₁.toOrderEmbedding.trans (e.1.trans c₂.symm.toOrderEmbedding)
+      { toOrderEmbedding := c₁.toOrderEmbedding.trans (e.val.trans c₂.symm.toOrderEmbedding)
         orderIso_values := fun i j ↦ by
-          change ω.toWord.get (c₂.symm (e.1 (c₁ i))) < ω.toWord.get (c₂.symm (e.1 (c₁ j))) ↔
+          change ω.toWord.get (c₂.symm (e.val (c₁ i))) < ω.toWord.get (c₂.symm (e.val (c₁ j))) ↔
             π.perm.toWord.get i < π.perm.toWord.get j
           rw [hω, hω, c₂.apply_symm_apply, c₂.apply_symm_apply, hπ, hπ]
-          exact e.2 (c₁ i) (c₁ j) }
+          exact e.property (c₁ i) (c₁ j) }
     left_inv := fun g ↦ PatternOccEmbedding.ext fun i ↦ by
       change c₂.symm (c₂ (g (c₁.symm (c₁ i)))) = g i
       rw [c₁.symm_apply_apply, c₂.symm_apply_apply]
     right_inv := fun e ↦ Subtype.ext <| RelEmbedding.ext fun i ↦ by
-      change c₂ (c₂.symm (e.1 (c₁ (c₁.symm i)))) = e.1 i
+      change c₂ (c₂.symm (e.val (c₁ (c₁.symm i)))) = e.val i
       rw [c₁.apply_symm_apply, c₂.apply_symm_apply] }
 
 /-- Word-level pattern avoidance on `ω.toWord` agrees with permutation pattern avoidance. -/

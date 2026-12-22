@@ -71,6 +71,8 @@ $M$-estimators.
 * F. R. Hampel, "The Influence Curve and Its Role in Robust Estimation",
   *Journal of the American Statistical Association*, 1974.
   DOI: `10.1080/01621459.1974.10482962`.
+* Jiwoong Kim, *Estimation of the rate parameter of the probability distribution on the
+  regression setup*, arXiv:2311.02858 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -760,7 +762,7 @@ theorem tendstoInDistribution_sum_mul_discreteEmpDiscrepancy {Ω : Type*} [Measu
   rw [hsum_rew]
   exact hlind.tendstoInDistribution_sum
     (fun n ↦ (hindep_Y.restrict (Finset.range n)).comp
-      (fun i y ↦ (a n * d n i.1) * y) (fun _ ↦ by fun_prop))
+      (fun i y ↦ (a n * d n i.val) * y) (fun _ ↦ by fun_prop))
     (fun n i _ ↦ by rw [integral_const_mul, (hident_Y i).integral_eq, hY0_mean, mul_zero])
     hvar hZ
 

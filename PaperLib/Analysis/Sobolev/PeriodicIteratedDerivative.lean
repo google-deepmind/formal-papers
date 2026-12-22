@@ -37,6 +37,12 @@ and periodic box `L^p` and `L^∞` norms (`periodicLpNorm`, `unitLpNorm`, `perio
 * `PeriodicBox.periodicSobolevEnergy`, `PeriodicBox.unitSobolevEnergy`,
   `PeriodicBox.periodicLpNorm`, `PeriodicBox.unitLpNorm`,
   `PeriodicBox.periodicSupNorm`, `PeriodicBox.unitSupNorm`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

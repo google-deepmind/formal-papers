@@ -18,7 +18,13 @@ import Mathlib.Tactic.Group
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Quadratic Offenders, Timmesfeld's Replacement Theorem, and $F$-Module Conjectures
@@ -52,6 +58,11 @@ the $F$-module reformulation of Oliver's $p$-group conjecture and the Quadratic 
   `Representation.unipotentShear_isQuadraticOffender_top`,
   `Representation.unipotentShear_isQuadraticElem_ofAdd_one`: unipotent shear witness on
   $\mathbb{F}_p^2$.
+
+## References
+
+* Jingjing Duan, Lijian An, *On quadratic conjecture*, arXiv:2309.10474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,13 +92,13 @@ private lemma isMulCommutative_sup_of_commutator_eq_bot {G : Type*} [Group G] {A
     (hA : IsMulCommutative ↥A) (hB : IsMulCommutative ↥B) (hcomm : ⁅A, B⁆ = ⊥) :
     IsMulCommutative ↥(A ⊔ B) := by
   refine ⟨⟨fun x y ↦ Subtype.ext ?_⟩⟩
-  obtain ⟨a₁, ha₁, b₁, hb₁, hx⟩ := (mem_sup_iff_exists_mul_of_commutator_eq_bot hcomm).mp x.2
-  obtain ⟨a₂, ha₂, b₂, hb₂, hy⟩ := (mem_sup_iff_exists_mul_of_commutator_eq_bot hcomm).mp y.2
+  obtain ⟨a₁, ha₁, b₁, hb₁, hx⟩ := (mem_sup_iff_exists_mul_of_commutator_eq_bot hcomm).mp x.property
+  obtain ⟨a₂, ha₂, b₂, hb₂, hy⟩ := (mem_sup_iff_exists_mul_of_commutator_eq_bot hcomm).mp y.property
   have ha12 : a₁ * a₂ = a₂ * a₁ := congrArg Subtype.val (@mul_comm' ↥A _ hA ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩)
   have hb12 : b₁ * b₂ = b₂ * b₁ := congrArg Subtype.val (@mul_comm' ↥B _ hB ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩)
   have hc12 := commute_of_commutator_eq_bot hcomm ha₁ hb₂
   have hc21 := commute_of_commutator_eq_bot hcomm ha₂ hb₁
-  change x.1 * y.1 = y.1 * x.1; rw [← hx, ← hy]
+  change x.val * y.val = y.val * x.val; rw [← hx, ← hy]
   calc (a₁ * b₁) * (a₂ * b₂) = a₁ * (b₁ * a₂) * b₂ := by group
     _ = (a₁ * a₂) * (b₁ * b₂) := by rw [← hc21]; group
     _ = a₂ * (a₁ * b₂) * b₁ := by rw [ha12, hb12]; group
@@ -103,7 +114,8 @@ private lemma isElemAbelian_sup_of_commutator_eq_bot {p : ℕ} {G : Type*} [Grou
 private lemma isMulCommutative_of_le {G : Type*} [Group G] {A B : Subgroup G}
     (hle : A ≤ B) (hB : IsMulCommutative ↥B) : IsMulCommutative ↥A :=
   ⟨⟨fun x y ↦ Subtype.ext
-    (congrArg (Subtype.val : ↥B → G) (@mul_comm' ↥B _ hB ⟨x.1, hle x.2⟩ ⟨y.1, hle y.2⟩))⟩⟩
+    (congrArg (Subtype.val : ↥B →
+        G) (@mul_comm' ↥B _ hB ⟨x.val, hle x.property⟩ ⟨y.val, hle y.property⟩))⟩⟩
 
 private lemma natCard_sup_mul_natCard_inf_of_commutator_eq_bot {G : Type*} [Group G]
     {A B : Subgroup G} (hcomm : ⁅A, B⁆ = ⊥) :
@@ -236,26 +248,26 @@ theorem subspaceFixed_sup (ρ : Representation k G V) (H K : Subgroup G) :
 `ρ.subspaceFixed (H.map (MulAut.conj g).toMonoidHom)`. -/
 noncomputable def subspaceFixedConjEquiv (ρ : Representation k G V) (g : G) (H : Subgroup G) :
     ρ.subspaceFixed H ≃ₗ[k] ρ.subspaceFixed (H.map (MulAut.conj g).toMonoidHom) where
-  toFun v := ⟨ρ g v.1, by
+  toFun v := ⟨ρ g v.val, by
     rw [mem_subspaceFixed_iff]
     rintro _ ⟨h, hh, rfl⟩
-    change (ρ (g * h * g⁻¹) * ρ g) v.1 = ρ g v.1
+    change (ρ (g * h * g⁻¹) * ρ g) v.val = ρ g v.val
     rw [← map_mul, show g * h * g⁻¹ * g = g * h by group, map_mul, mul_apply_eq_comp,
-      (mem_subspaceFixed_iff ρ H).mp v.2 h hh]⟩
+      (mem_subspaceFixed_iff ρ H).mp v.property h hh]⟩
   map_add' _ _ := Subtype.ext (map_add (ρ g) _ _)
   map_smul' _ _ := Subtype.ext (map_smul (ρ g) _ _)
-  invFun w := ⟨ρ g⁻¹ w.1, by
+  invFun w := ⟨ρ g⁻¹ w.val, by
     rw [mem_subspaceFixed_iff]
     intro h hh
-    have hw := (mem_subspaceFixed_iff ρ _).mp w.2 (g * h * g⁻¹) ⟨h, hh, rfl⟩
-    have h1 : (ρ g⁻¹ * ρ (g * h * g⁻¹)) w.1 = ρ g⁻¹ w.1 := by rw [mul_apply_eq_comp, hw]
+    have hw := (mem_subspaceFixed_iff ρ _).mp w.property (g * h * g⁻¹) ⟨h, hh, rfl⟩
+    have h1 : (ρ g⁻¹ * ρ (g * h * g⁻¹)) w.val = ρ g⁻¹ w.val := by rw [mul_apply_eq_comp, hw]
     rwa [← map_mul, show g⁻¹ * (g * h * g⁻¹) = h * g⁻¹ by group, map_mul,
       mul_apply_eq_comp] at h1⟩
   left_inv v := Subtype.ext <| by
-    change (ρ g⁻¹ * ρ g) v.1 = v.1
+    change (ρ g⁻¹ * ρ g) v.val = v.val
     rw [← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
   right_inv w := Subtype.ext <| by
-    change (ρ g * ρ g⁻¹) w.1 = w.1
+    change (ρ g * ρ g⁻¹) w.val = w.val
     rw [← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
 
 /-- Conjugation preserves the cardinality of the fixed subspace: $|C_V(H^g)| = |C_V(H)|$. -/
@@ -852,13 +864,14 @@ private lemma exists_nontrivial_fixed_in_quotient [Fact p.Prime] [Finite V]
     ∃ v : V, v ∉ W ∧ ∀ x ∈ F, (ρ x - 1) v ∈ W := by
   have hFp : IsPGroup p ↥F := fun x ↦ ⟨1, by rw [pow_one]; exact hF.coe_pow_eq_one x⟩
   let instAct : MulAction ↥F (V ⧸ W) :=
-    { smul := fun x ↦ Submodule.mapQ W W (ρ x.1) fun w hw ↦ hW_inv x.1 x.2 w hw
+    { smul := fun x ↦ Submodule.mapQ W W (ρ x.val) fun w hw ↦ hW_inv x.val x.property w hw
       one_smul := fun q ↦ by
         obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective W q
         change Submodule.Quotient.mk (ρ 1 v) = Submodule.Quotient.mk v; simp
       mul_smul := fun x y q ↦ by
         obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective W q
-        change Submodule.Quotient.mk (ρ (x.1 * y.1) v) = Submodule.Quotient.mk (ρ x.1 (ρ y.1 v))
+        change Submodule.Quotient.mk (ρ (x.val * y.val) v) =
+            Submodule.Quotient.mk (ρ x.val (ρ y.val v))
         simp [map_mul] }
   have : Nontrivial (V ⧸ W) := Submodule.Quotient.nontrivial_iff.mpr hW_lt.ne
   have : Finite (V ⧸ W) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective W)
@@ -921,26 +934,26 @@ theorem exists_isQuadraticOffender_of_isBestOffender [Fact p.Prime] [Finite G] [
   have hU_lt : U < ⊤ := lt_of_le_of_lt
     (sup_le (Submodule.span_le.mpr fun _ ⟨x, hx, hxw⟩ ↦ hxw ▸ hv_step x hx) hV₁_le_V₂) hV₂_lt
   let V₁U : Submodule (ZMod p) ↥U := V₁.comap U.subtype
-  have hmemU : ∀ x : ↥F, (ρ x.1 - 1) v ∈ U := fun x ↦
-    Submodule.mem_sup_left (Submodule.subset_span ⟨x.1, x.2, rfl⟩)
+  have hmemU : ∀ x : ↥F, (ρ x.val - 1) v ∈ U := fun x ↦
+    Submodule.mem_sup_left (Submodule.subset_span ⟨x.val, x.property, rfl⟩)
   let φ : ↥F →* Multiplicative (↥U ⧸ V₁U) :=
-    { toFun := fun x ↦ Multiplicative.ofAdd (V₁U.mkQ ⟨(ρ x.1 - 1) v, hmemU x⟩)
+    { toFun := fun x ↦ Multiplicative.ofAdd (V₁U.mkQ ⟨(ρ x.val - 1) v, hmemU x⟩)
       map_one' := by
         change Multiplicative.ofAdd (V₁U.mkQ ⟨(ρ 1 - 1) v, _⟩) = 1
         rw [show (⟨(ρ 1 - 1) v, hmemU 1⟩ : ↥U) = 0 from Subtype.ext (by simp), map_zero, ofAdd_zero]
       map_mul' := fun x y ↦ by
         rw [← ofAdd_add, ← map_add]
         congr 1; rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-        change (ρ (x.1 * y.1) - 1) v - ((ρ x.1 - 1) v + (ρ y.1 - 1) v) ∈ V₁
-        have hdiff : (ρ (x.1 * y.1) - 1) v - ((ρ x.1 - 1) v + (ρ y.1 - 1) v) =
-            (ρ x.1 - 1) ((ρ y.1 - 1) v) := by
+        change (ρ (x.val * y.val) - 1) v - ((ρ x.val - 1) v + (ρ y.val - 1) v) ∈ V₁
+        have hdiff : (ρ (x.val * y.val) - 1) v - ((ρ x.val - 1) v + (ρ y.val - 1) v) =
+            (ρ x.val - 1) ((ρ y.val - 1) v) := by
           simp only [map_mul, LinearMap.sub_apply, mul_apply_eq_comp, one_apply_eq_self, map_sub]
           abel
-        rw [hdiff]; exact hv_step y.1 y.2 x.1 x.2 }
+        rw [hdiff]; exact hv_step y.val y.property x.val x.property }
   let B : Subgroup G := φ.ker.map F.subtype
-  have hBF : B ≤ F := fun _ ⟨x, _, h⟩ ↦ h ▸ x.2
-  have hmemB : ∀ x : ↥F, x ∈ φ.ker ↔ (ρ x.1 - 1) v ∈ V₁ := fun x ↦ by
-    change Multiplicative.ofAdd (V₁U.mkQ ⟨(ρ x.1 - 1) v, hmemU x⟩) = 1 ↔ _
+  have hBF : B ≤ F := fun _ ⟨x, _, h⟩ ↦ h ▸ x.property
+  have hmemB : ∀ x : ↥F, x ∈ φ.ker ↔ (ρ x.val - 1) v ∈ V₁ := fun x ↦ by
+    change Multiplicative.ofAdd (V₁U.mkQ ⟨(ρ x.val - 1) v, hmemU x⟩) = 1 ↔ _
     rw [← ofAdd_zero, Multiplicative.ofAdd.injective.eq_iff, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero]
     rfl
@@ -953,11 +966,12 @@ theorem exists_isQuadraticOffender_of_isBestOffender [Fact p.Prime] [Finite G] [
     rw [SetLike.mem_coe, mem_subspaceFixed_iff]
     rintro _ ⟨x, hxker, rfl⟩
     have hxv := (mem_subspaceFixed_iff ρ F).mp ((hmemB x).mp hxker) y hy
-    have hy0 : (ρ y - 1) ((ρ x.1 - 1) v) = 0 := by
+    have hy0 : (ρ y - 1) ((ρ x.val - 1) v) = 0 := by
       rw [LinearMap.sub_apply, one_apply_eq_self, hxv, sub_self]
-    have hcomm_op : (ρ x.1 - 1) ((ρ y - 1) v) = (ρ y - 1) ((ρ x.1 - 1) v) := by
+    have hcomm_op : (ρ x.val - 1) ((ρ y - 1) v) = (ρ y - 1) ((ρ x.val - 1) v) := by
       simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub]
-      rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, hFcomm x.1 x.2 y hy]
+      rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, hFcomm x.val x.property
+          y hy]
       abel
     have hx0 := hcomm_op.trans hy0
     simp only [LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hx0
@@ -972,8 +986,8 @@ theorem exists_isQuadraticOffender_of_isBestOffender [Fact p.Prime] [Finite G] [
   have hcardF : Nat.card ↥F = Nat.card ↥B * Nat.card (↥F ⧸ φ.ker) := by
     rw [hcardB, ← Subgroup.index_eq_card, Subgroup.card_mul_index]
   have hcardV₁U : Nat.card ↥V₁U = Nat.card ↥V₁ := Nat.card_congr
-    { toFun := fun u ↦ ⟨u.1.1, u.2⟩,
-      invFun := fun u ↦ ⟨⟨u.1, Submodule.mem_sup_right u.2⟩, u.2⟩,
+    { toFun := fun u ↦ ⟨u.val.val, u.property⟩,
+      invFun := fun u ↦ ⟨⟨u.val, Submodule.mem_sup_right u.property⟩, u.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hcardU : Nat.card ↥U = Nat.card ↥V₁ * Nat.card (↥U ⧸ V₁U) := by
     have h1 := AddSubgroup.card_mul_index V₁U.toAddSubgroup
@@ -1402,7 +1416,7 @@ theorem unipotentShear_apply (p : ℕ) (g : Multiplicative (ZMod p)) (v : Fin 2 
 theorem unipotentShear_isQuadraticOffender_top (p : ℕ) [Fact p.Prime] :
     (unipotentShear p).IsQuadraticOffender p ⊤ := by
   have hsub_equiv : ↥((unipotentShear p).subspaceFixed ⊤) ≃ ZMod p :=
-    { toFun := fun v ↦ v.1 0
+    { toFun := fun v ↦ v.val 0
       invFun := fun a ↦ ⟨![a, 0], (mem_subspaceFixed_iff _ _).mpr fun g _ ↦ by
         ext i; fin_cases i <;> simp⟩
       left_inv := fun ⟨v, hv⟩ ↦ Subtype.ext <| by

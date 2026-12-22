@@ -29,6 +29,11 @@ on their respective half-planes of absolute convergence:
 
 - `Shintani.rayZeta_eq_rayMellin`
 - `Shintani.coneZeta_eq_coneMellin`
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ private lemma rayZeta_eq_rayMellin_ofReal {r s : ℝ} (hr : r ∈ Set.Ioc (0 : �
     have h_eq : (fun n : ℕ ↦ u ^ (2 * s - 1) * Real.exp (-(((n : ℝ) + r) * u))) =
         fun n : ℕ ↦ (u ^ (2 * s - 1) * Real.exp (-r * u)) * (Real.exp (-u)) ^ n := by
       ext n
-      rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
       congr 2; ring
     have hgeom : Summable (fun n : ℕ ↦ u ^ (2 * s - 1) * Real.exp (-(((n : ℝ) + r) * u))) := by
       rw [h_eq]; exact (summable_geometric_of_lt_one (Real.exp_pos _).le
@@ -468,9 +473,9 @@ private lemma coneZeta_eq_integral_coneKernel {r₁ r₂ ε s : ℝ} (hr₁ : r�
     have hfactor : ∀ q : ℕ × ℕ, G_q q p = C_p * (r_a ^ q.1 * r_b ^ q.2) := fun q ↦ by
       dsimp [G_q, C_p, r_a, r_b]
       rw [hexp_eq q, Real.exp_add, Real.exp_add, Real.exp_add,
-        show -(q.1 : ℝ) * p.2 = (q.1 : ℝ) * (-p.2) by ring, Real.exp_nat_mul,
+        show -(q.1 : ℝ) * p.2 = (q.1 : ℝ) * (-p.2) by ring, Real.exp_natCast_mul,
         show -(q.2 : ℝ) * (coneWeight ε p.1 * p.2) = (q.2 : ℝ) * (-(coneWeight ε p.1 * p.2)) by
-          ring, Real.exp_nat_mul]
+          ring, Real.exp_natCast_mul]
       ring
     have hg_prod : Summable (fun q : ℕ × ℕ ↦ r_a ^ q.1 * r_b ^ q.2) :=
       hg1.mul_of_nonneg hg2 (fun _ ↦ pow_nonneg hra0 _) (fun _ ↦ pow_nonneg hrb0 _)

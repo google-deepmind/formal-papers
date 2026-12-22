@@ -330,19 +330,19 @@ theorem minorIdeal_mul_le_left {m n o : ℕ} (A : Matrix (Fin m) (Fin n) R)
 theorem minorIdeal_mul_left_of_isUnit {m n : ℕ} {P : Matrix (Fin m) (Fin m) R}
     (hP : IsUnit P) (A : Matrix (Fin m) (Fin n) R) (k : ℕ) :
     (P * A).minorIdeal k = A.minorIdeal k := by
-  obtain ⟨u, rfl⟩ := hP; refine le_antisymm (minorIdeal_mul_le_right u.1 A k) ?_
-  calc A.minorIdeal k = ((u⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).1 * (u.1 * A)).minorIdeal k := by
+  obtain ⟨u, rfl⟩ := hP; refine le_antisymm (minorIdeal_mul_le_right u.val A k) ?_
+  calc A.minorIdeal k = ((u⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).val * (u.val * A)).minorIdeal k := by
         rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-    _ ≤ (u.1 * A).minorIdeal k := minorIdeal_mul_le_right _ _ k
+    _ ≤ (u.val * A).minorIdeal k := minorIdeal_mul_le_right _ _ k
 
 /-- Right multiplication by an invertible matrix preserves every minor ideal. -/
 theorem minorIdeal_mul_right_of_isUnit {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     {Q : Matrix (Fin n) (Fin n) R} (hQ : IsUnit Q) (k : ℕ) :
     (A * Q).minorIdeal k = A.minorIdeal k := by
-  obtain ⟨u, rfl⟩ := hQ; refine le_antisymm (minorIdeal_mul_le_left A u.1 k) ?_
-  calc A.minorIdeal k = ((A * u.1) * (u⁻¹ : (Matrix (Fin n) (Fin n) R)ˣ).1).minorIdeal k := by
+  obtain ⟨u, rfl⟩ := hQ; refine le_antisymm (minorIdeal_mul_le_left A u.val k) ?_
+  calc A.minorIdeal k = ((A * u.val) * (u⁻¹ : (Matrix (Fin n) (Fin n) R)ˣ).val).minorIdeal k := by
         rw [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
-    _ ≤ (A * u.1).minorIdeal k := minorIdeal_mul_le_left _ _ k
+    _ ≤ (A * u.val).minorIdeal k := minorIdeal_mul_le_left _ _ k
 
 private lemma addRow_eq_mul {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R) (i j : Fin m) :
     A.addRow c i j = (1 + Matrix.single j i c) * A := by
@@ -672,7 +672,7 @@ private lemma ker_mul_eq_of_isUnit_left {m n : ℕ} {A : Matrix (Fin m) (Fin n) 
   ext v; simp only [LinearMap.mem_ker, mulVecLin_apply, ← mulVec_mulVec]
   refine ⟨fun hv ↦ by rw [hv, mulVec_zero], fun hv ↦ ?_⟩
   simpa [mulVec_mulVec, ← Matrix.mul_assoc] using
-    congrArg (fun x ↦ (u⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).1 *ᵥ x) hv
+    congrArg (fun x ↦ (u⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).val *ᵥ x) hv
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.addRow`. -/
 def kerLinearEquivAddRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
@@ -683,19 +683,19 @@ def kerLinearEquivAddRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
 
 @[simp] theorem kerLinearEquivAddRow_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
     {i j : Fin m} (hij : i ≠ j) (v : LinearMap.ker A.mulVecLin) :
-    (kerLinearEquivAddRow A c hij v).1 = v.1 := rfl
+    (kerLinearEquivAddRow A c hij v).val = v.val := rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.addCol`. -/
 def kerLinearEquivAddCol {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
     {j k : Fin n} (hjk : j ≠ k) :
     LinearMap.ker A.mulVecLin ≃ₗ[R] LinearMap.ker (A.addCol c j k).mulVecLin where
-  toFun v := ⟨(1 + Matrix.single j k (-c)) *ᵥ v.1, by
+  toFun v := ⟨(1 + Matrix.single j k (-c)) *ᵥ v.val, by
     rw [LinearMap.mem_ker, mulVecLin_apply, addCol_eq_mul, mulVec_mulVec, Matrix.mul_assoc,
       one_add_single_mul_neg hjk c, Matrix.mul_one]
-    exact LinearMap.mem_ker.1 v.2⟩
-  invFun v := ⟨(1 + Matrix.single j k c) *ᵥ v.1, by
+    exact LinearMap.mem_ker.1 v.property⟩
+  invFun v := ⟨(1 + Matrix.single j k c) *ᵥ v.val, by
     rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec, ← addCol_eq_mul]
-    exact LinearMap.mem_ker.1 v.2⟩
+    exact LinearMap.mem_ker.1 v.property⟩
   left_inv v := Subtype.ext <| by
     dsimp only; rw [mulVec_mulVec, one_add_single_mul_neg hjk c, one_mulVec]
   right_inv v := Subtype.ext <| by
@@ -703,16 +703,16 @@ def kerLinearEquivAddCol {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
     have hinv : (1 + Matrix.single j k (-c)) * (1 + Matrix.single j k c) = 1 := by
       simpa only [neg_neg] using one_add_single_mul_neg hjk (-c)
     rw [mulVec_mulVec, hinv, one_mulVec]
-  map_add' u v := Subtype.ext <| by simpa using mulVec_add (1 + Matrix.single j k (-c)) u.1 v.1
-  map_smul' r v := Subtype.ext <| by simpa using mulVec_smul (1 + Matrix.single j k (-c)) r v.1
+  map_add' u v := Subtype.ext <| by simpa using mulVec_add (1 + Matrix.single j k (-c)) u.val v.val
+  map_smul' r v := Subtype.ext <| by simpa using mulVec_smul (1 + Matrix.single j k (-c)) r v.val
 
 @[simp] theorem kerLinearEquivAddCol_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
     {j k : Fin n} (hjk : j ≠ k) (v : LinearMap.ker A.mulVecLin) :
-    (kerLinearEquivAddCol A c hjk v).1 = (1 + Matrix.single j k (-c)) *ᵥ v.1 := rfl
+    (kerLinearEquivAddCol A c hjk v).val = (1 + Matrix.single j k (-c)) *ᵥ v.val := rfl
 
 @[simp] theorem kerLinearEquivAddCol_symm_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (c : R)
     {j k : Fin n} (hjk : j ≠ k) (v : LinearMap.ker (A.addCol c j k).mulVecLin) :
-    ((kerLinearEquivAddCol A c hjk).symm v).1 = (1 + Matrix.single j k c) *ᵥ v.1 := rfl
+    ((kerLinearEquivAddCol A c hjk).symm v).val = (1 + Matrix.single j k c) *ᵥ v.val := rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.scaleRow`. -/
 def kerLinearEquivScaleRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (u : Rˣ) (i : Fin m) :
@@ -721,7 +721,8 @@ def kerLinearEquivScaleRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (u : Rˣ) 
     rw [scaleRow_eq_mul]; exact ker_mul_eq_of_isUnit_left (isUnit_diagonal_update_unit u i)
 
 @[simp] theorem kerLinearEquivScaleRow_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (u : Rˣ)
-    (i : Fin m) (v : LinearMap.ker A.mulVecLin) : (kerLinearEquivScaleRow A u i v).1 = v.1 := rfl
+    (i : Fin m) (v : LinearMap.ker A.mulVecLin) : (kerLinearEquivScaleRow A u i v).val = v.val :=
+      rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.swapRows`. -/
 def kerLinearEquivSwapRows {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (i₁ i₂ : Fin m) :
@@ -734,23 +735,23 @@ def kerLinearEquivSwapRows {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (i₁ i₂
 
 @[simp] theorem kerLinearEquivSwapRows_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (i₁ i₂ : Fin m) (v : LinearMap.ker A.mulVecLin) :
-    (kerLinearEquivSwapRows A i₁ i₂ v).1 = v.1 := rfl
+    (kerLinearEquivSwapRows A i₁ i₂ v).val = v.val := rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.swapCols`. -/
 def kerLinearEquivSwapCols {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (j₁ j₂ : Fin n) :
     LinearMap.ker A.mulVecLin ≃ₗ[R] LinearMap.ker (A.swapCols j₁ j₂).mulVecLin where
-  toFun v := ⟨v.1 ∘ Equiv.swap j₁ j₂, by
+  toFun v := ⟨v.val ∘ Equiv.swap j₁ j₂, by
     rw [LinearMap.mem_ker, mulVecLin_apply]; ext a
-    have h := congrFun (LinearMap.mem_ker.1 v.2) a
+    have h := congrFun (LinearMap.mem_ker.1 v.property) a
     simp only [mulVecLin_apply, mulVec, dotProduct, Pi.zero_apply] at h ⊢
-    rw [← Equiv.sum_comp (Equiv.swap j₁ j₂) fun x ↦ A a x * v.1 x] at h
+    rw [← Equiv.sum_comp (Equiv.swap j₁ j₂) fun x ↦ A a x * v.val x] at h
     simpa [swapCols_apply] using h⟩
-  invFun v := ⟨v.1 ∘ Equiv.swap j₁ j₂, by
+  invFun v := ⟨v.val ∘ Equiv.swap j₁ j₂, by
     rw [LinearMap.mem_ker, mulVecLin_apply]; ext a
-    have h := congrFun (LinearMap.mem_ker.1 v.2) a
+    have h := congrFun (LinearMap.mem_ker.1 v.property) a
     simp only [mulVecLin_apply, mulVec, dotProduct, Pi.zero_apply, swapCols_apply] at h ⊢
     rw [← Equiv.sum_comp (Equiv.swap j₁ j₂) fun x ↦
-      A a (Equiv.swap j₁ j₂ x) * v.1 x] at h
+      A a (Equiv.swap j₁ j₂ x) * v.val x] at h
     simpa using h⟩
   left_inv v := Subtype.ext <| funext fun j ↦ by simp
   right_inv v := Subtype.ext <| funext fun j ↦ by simp
@@ -759,7 +760,7 @@ def kerLinearEquivSwapCols {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) (j₁ j₂
 
 @[simp] theorem kerLinearEquivSwapCols_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (j₁ j₂ : Fin n) (v : LinearMap.ker A.mulVecLin) :
-    (kerLinearEquivSwapCols A j₁ j₂ v).1 = v.1 ∘ Equiv.swap j₁ j₂ := rfl
+    (kerLinearEquivSwapCols A j₁ j₂ v).val = v.val ∘ Equiv.swap j₁ j₂ := rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.insertZeroRow`. -/
 def kerLinearEquivInsertZeroRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) :
@@ -771,42 +772,42 @@ def kerLinearEquivInsertZeroRow {m n : ℕ} (A : Matrix (Fin m) (Fin n) R) :
       fun h a ↦ by simpa using h a.castSucc⟩
 
 @[simp] theorem kerLinearEquivInsertZeroRow_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
-    (v : LinearMap.ker A.mulVecLin) : (kerLinearEquivInsertZeroRow A v).1 = v.1 := rfl
+    (v : LinearMap.ker A.mulVecLin) : (kerLinearEquivInsertZeroRow A v).val = v.val := rfl
 
 /-- Explicit `R`-linear equivalence on kernels induced by `Matrix.borderUnit`:
 a vector `v ∈ ker A` extends uniquely to `Fin.snoc v (-((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v))`. -/
 def kerLinearEquivBorderUnit {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (w : Fin n → R) (u : Rˣ) :
     LinearMap.ker A.mulVecLin ≃ₗ[R] LinearMap.ker (A.borderUnit w u).mulVecLin where
-  toFun v := ⟨Fin.snoc v.1 (-((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.1)), by
+  toFun v := ⟨Fin.snoc v.val (-((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.val)), by
     rw [LinearMap.mem_ker, mulVecLin_apply]; ext i
     rw [mulVec, dotProduct, Fin.sum_univ_castSucc, Pi.zero_apply]
     refine Fin.lastCases ?_ (fun a ↦ ?_) i
     · simp only [borderUnit_last_castSucc, Fin.snoc_castSucc, borderUnit_last_last, Fin.snoc_last]
-      change w ⬝ᵥ v.1 + (u : R) * (-((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.1)) = 0
+      change w ⬝ᵥ v.val + (u : R) * (-((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.val)) = 0
       rw [neg_mul, mul_neg, ← mul_assoc, Units.mul_inv, one_mul, add_neg_cancel]
     · simp only [borderUnit_castSucc_castSucc, Fin.snoc_castSucc, borderUnit_castSucc_last,
         zero_mul, add_zero]
-      exact congrFun (LinearMap.mem_ker.1 v.2) a⟩
-  invFun v := ⟨Fin.init v.1, by
+      exact congrFun (LinearMap.mem_ker.1 v.property) a⟩
+  invFun v := ⟨Fin.init v.val, by
     rw [LinearMap.mem_ker, mulVecLin_apply]; ext a
-    have h := congrFun (LinearMap.mem_ker.1 v.2) a.castSucc
+    have h := congrFun (LinearMap.mem_ker.1 v.property) a.castSucc
     simp only [mulVecLin_apply, mulVec, dotProduct, Fin.sum_univ_castSucc, Pi.zero_apply,
       borderUnit_castSucc_castSucc, borderUnit_castSucc_last, zero_mul, add_zero] at h
     simpa [mulVec, dotProduct, Fin.init] using h⟩
   left_inv v := Subtype.ext <| funext fun j ↦ by simp [Fin.init]
   right_inv v := Subtype.ext <| by
-    have hlast := congrFun (LinearMap.mem_ker.1 v.2) (Fin.last m)
+    have hlast := congrFun (LinearMap.mem_ker.1 v.property) (Fin.last m)
     simp only [mulVecLin_apply, mulVec, dotProduct, Fin.sum_univ_castSucc, Pi.zero_apply,
       borderUnit_last_castSucc, borderUnit_last_last] at hlast
-    have hvlast : v.1 (Fin.last n) = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ Fin.init v.1) := by
-      have hmul : (u : R) * v.1 (Fin.last n) = -(w ⬝ᵥ Fin.init v.1) := by
-        have hdot : ∑ j : Fin n, w j * v.1 j.castSucc = w ⬝ᵥ Fin.init v.1 := rfl
+    have hvlast : v.val (Fin.last n) = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ Fin.init v.val) := by
+      have hmul : (u : R) * v.val (Fin.last n) = -(w ⬝ᵥ Fin.init v.val) := by
+        have hdot : ∑ j : Fin n, w j * v.val j.castSucc = w ⬝ᵥ Fin.init v.val := rfl
         rw [hdot] at hlast; exact eq_neg_of_add_eq_zero_right hlast
-      calc v.1 (Fin.last n) = ((u⁻¹ : Rˣ) : R) * ((u : R) * v.1 (Fin.last n)) := by
+      calc v.val (Fin.last n) = ((u⁻¹ : Rˣ) : R) * ((u : R) * v.val (Fin.last n)) := by
             rw [← mul_assoc, Units.inv_mul, one_mul]
-        _ = ((u⁻¹ : Rˣ) : R) * -(w ⬝ᵥ Fin.init v.1) := by rw [hmul]
-        _ = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ Fin.init v.1) := by ring
+        _ = ((u⁻¹ : Rˣ) : R) * -(w ⬝ᵥ Fin.init v.val) := by rw [hmul]
+        _ = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ Fin.init v.val) := by ring
     funext j; refine Fin.lastCases (by simpa using hvlast.symm) (fun _ ↦ by simp [Fin.init]) j
   map_add' _ _ := Subtype.ext <| funext fun j ↦
     Fin.lastCases (by simp [dotProduct_add, mul_add]) (fun _ ↦ by simp) j
@@ -815,16 +816,17 @@ def kerLinearEquivBorderUnit {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
 
 @[simp] theorem kerLinearEquivBorderUnit_apply_castSucc {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (w : Fin n → R) (u : Rˣ) (v : LinearMap.ker A.mulVecLin) (j : Fin n) :
-    (kerLinearEquivBorderUnit A w u v).1 j.castSucc = v.1 j := by simp [kerLinearEquivBorderUnit]
+    (kerLinearEquivBorderUnit A w u v).val j.castSucc = v.val j := by
+      simp [kerLinearEquivBorderUnit]
 
 @[simp] theorem kerLinearEquivBorderUnit_apply_last {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (w : Fin n → R) (u : Rˣ) (v : LinearMap.ker A.mulVecLin) :
-    (kerLinearEquivBorderUnit A w u v).1 (Fin.last n) = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.1) := by
+    (kerLinearEquivBorderUnit A w u v).val (Fin.last n) = -((u⁻¹ : Rˣ) : R) * (w ⬝ᵥ v.val) := by
   simp [kerLinearEquivBorderUnit]
 
 @[simp] theorem kerLinearEquivBorderUnit_symm_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) R)
     (w : Fin n → R) (u : Rˣ) (v : LinearMap.ker (A.borderUnit w u).mulVecLin) (j : Fin n) :
-    ((kerLinearEquivBorderUnit A w u).symm v).1 j = v.1 j.castSucc := rfl
+    ((kerLinearEquivBorderUnit A w u).symm v).val j = v.val j.castSucc := rfl
 
 /-- Every extended elementary step induces an `R`-linear equivalence on kernels. -/
 theorem nonempty_kerLinearEquiv_of_extElemStep {U : Subgroup Rˣ} {m n m' n' : ℕ}

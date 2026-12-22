@@ -112,10 +112,10 @@ theorem tangentialCurlDerivCLM_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (Euclide
     (μ : HolderPotential.BoundaryC1Holder α Ω) (z : frontier Ω) :
     tangentialCurlDerivCLM hΩ v w μ z =
       ⟪TauCeti.PDE.c1OutwardNormal
-          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1, v⟫_ℝ *
+          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val, v⟫_ℝ *
           ⟪μ.tangGradHolder z, w⟫_ℝ -
         ⟪TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1, w⟫_ℝ *
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val, w⟫_ℝ *
           ⟪μ.tangGradHolder z, v⟫_ℝ := by
   let hα := coe_le_one_of_isBoundedCkHolderDomain hΩ
   dsimp only [tangentialCurlDerivCLM]
@@ -210,7 +210,7 @@ private lemma tangent_normal_eq_zero_of_orthogonal {n : ℕ} (hn : 0 < n)
   have hwn0 : wn = 0 := by nlinarith [sq_nonneg ‖w'‖, sq_nonneg wn]
   have hw0 : w = 0 := by
     rw [hw_eq, hw'0, hwn0]; ext i
-    by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+    by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
   exact C.rotation.injective (by simpa [w] using hw0)
 
 /-- Product rule for the tangential gradient of `BoundaryC1Holder.mulCLM`:
@@ -224,7 +224,7 @@ theorem tangGradHolder_mulCLM {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace
   obtain ⟨_, _, _, r₀, M, hck⟩ :=
     TauCeti.PDE.isBoundedCkHolderDomain_iff.mp hΩ.isBoundedCkHolderDomain_one_zero
   rcases MeasureTheory.hasCkHolderBoundary_iff.mp hck with ⟨_, _, _, _, hr₀, hM, _, hcharts⟩
-  obtain ⟨C, hcent, h0, hcd, hbd, _, hmatch⟩ := hcharts z.1 z.2
+  obtain ⟨C, hcent, h0, hcd, hbd, _, hmatch⟩ := hcharts z.val z.property
   have hlip : ∀ a b : EuclideanSpace ℝ (Fin (n - 1)),
       |C.profile a - C.profile b| ≤ M * ‖a - b‖ := fun a b ↦ by
     have hfd : ∀ w, ‖fderiv ℝ C.profile w‖ ≤ M := fun w ↦ by
@@ -237,9 +237,9 @@ theorem tangGradHolder_mulCLM {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace
     (Real.sqrt_lt' (by positivity)).mpr (by nlinarith [hM.le])
   have hr₁_sqrt : r₁ ≤ r₀ / Real.sqrt (1 + M ^ 2) :=
     div_le_div_of_nonneg_left hr₀.le (Real.sqrt_pos.mpr (by positivity)) hsqrt_le.le
-  have hcgp_0 : C.graphPoint 0 = z.1 := by
+  have hcgp_0 : C.graphPoint 0 = z.val := by
     have hz0 : @euclideanSplitJoin n 0 0 = 0 := by
-      ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+      ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
     rw [BoundaryGraphChart.graphPoint_apply, h0, hz0, BoundaryGraphChart.fromCoord_apply,
       map_zero, add_zero, hcent]
   have hmaps : MapsTo C.graphPoint (ball (0 : EuclideanSpace ℝ (Fin (n - 1))) r₁)
@@ -256,37 +256,38 @@ theorem tangGradHolder_mulCLM {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace
   let g₁ := HolderPotential.extFrontierFun Ω φ
   let g₂ := HolderPotential.extFrontierFun Ω μ
   let g₁₂ := HolderPotential.extFrontierFun Ω (HolderPotential.BoundaryC1Holder.mulCLM φ μ)
-  have hg₁ : HasFDerivWithinAt g₁ (innerSL ℝ (φ.tangGradHolder z)) (frontier Ω) z.1 :=
+  have hg₁ : HasFDerivWithinAt g₁ (innerSL ℝ (φ.tangGradHolder z)) (frontier Ω) z.val :=
     φ.hasFDerivWithinAt_frontier hΩ (fun w ↦ by
       dsimp only [g₁]
-      rw [HolderPotential.extFrontierFun_of_mem _ w.2,
+      rw [HolderPotential.extFrontierFun_of_mem _ w.property,
         HolderPotential.BoundaryC1Holder.valHolder_apply]) z
-  have hg₂ : HasFDerivWithinAt g₂ (innerSL ℝ (μ.tangGradHolder z)) (frontier Ω) z.1 :=
+  have hg₂ : HasFDerivWithinAt g₂ (innerSL ℝ (μ.tangGradHolder z)) (frontier Ω) z.val :=
     μ.hasFDerivWithinAt_frontier hΩ (fun w ↦ by
       dsimp only [g₂]
-      rw [HolderPotential.extFrontierFun_of_mem _ w.2,
+      rw [HolderPotential.extFrontierFun_of_mem _ w.property,
         HolderPotential.BoundaryC1Holder.valHolder_apply]) z
   have hg₁₂ : HasFDerivWithinAt g₁₂
       (innerSL ℝ ((HolderPotential.BoundaryC1Holder.mulCLM φ μ).tangGradHolder z))
-      (frontier Ω) z.1 :=
+      (frontier Ω) z.val :=
     (HolderPotential.BoundaryC1Holder.mulCLM φ μ).hasFDerivWithinAt_frontier hΩ (fun w ↦ by
       dsimp only [g₁₂]
-      rw [HolderPotential.extFrontierFun_of_mem _ w.2,
+      rw [HolderPotential.extFrontierFun_of_mem _ w.property,
         HolderPotential.BoundaryC1Holder.valHolder_apply]) z
-  have hev_prod : g₁₂ =ᶠ[𝓝[frontier Ω] z.1] fun x ↦ g₁ x * g₂ x := by
+  have hev_prod : g₁₂ =ᶠ[𝓝[frontier Ω] z.val] fun x ↦ g₁ x * g₂ x := by
     filter_upwards [self_mem_nhdsWithin] with x hx
     simp only [g₁₂, g₁, g₂, HolderPotential.extFrontierFun_of_mem _ hx,
       HolderPotential.BoundaryC1Holder.mulCLM_apply]
   have hmul_fd : HasFDerivWithinAt g₁₂
-      (innerSL ℝ (φ z • μ.tangGradHolder z + μ z • φ.tangGradHolder z)) (frontier Ω) z.1 := by
+      (innerSL ℝ (φ z • μ.tangGradHolder z + μ z • φ.tangGradHolder z)) (frontier Ω) z.val := by
     have hmul := (hg₁.mul hg₂).congr_of_eventuallyEq hev_prod (by
-      simp only [g₁₂, g₁, g₂, Pi.mul_apply, HolderPotential.extFrontierFun_of_mem _ z.2,
+      simp only [g₁₂, g₁, g₂, Pi.mul_apply, HolderPotential.extFrontierFun_of_mem _ z.property,
         HolderPotential.BoundaryC1Holder.mulCLM_apply])
-    have hL : g₁ z.1 • innerSL ℝ (μ.tangGradHolder z) + g₂ z.1 • innerSL ℝ (φ.tangGradHolder z) =
+    have hL : g₁ z.val • innerSL ℝ (μ.tangGradHolder z) +
+        g₂ z.val • innerSL ℝ (φ.tangGradHolder z) =
         innerSL ℝ (φ z • μ.tangGradHolder z + μ z • φ.tangGradHolder z) := by
       ext v
       simp only [add_apply, smul_apply, smul_eq_mul, innerSL_apply_apply,
-        inner_add_left, inner_smul_left, g₁, g₂, HolderPotential.extFrontierFun_of_mem _ z.2]
+        inner_add_left, inner_smul_left, g₁, g₂, HolderPotential.extFrontierFun_of_mem _ z.property]
       rfl
     rwa [← hL]
   have hcgp_fd := hasFDerivAt_graphPoint hn C hcd 0
@@ -299,13 +300,13 @@ theorem tangGradHolder_mulCLM {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace
     ((hcgp_0 ▸ hmul_fd).comp 0 hcgp_fd.hasFDerivWithinAt hmaps).hasFDerivAt
       (isOpen_ball.mem_nhds (mem_ball_self hr₁))
   have huniq := hcomp1.unique hcomp2
-  have hν_eq : TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 =
+  have hν_eq : TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val =
       C.unitOutwardNormal 0 := by
     rw [← hcgp_0]
     exact c1OutwardNormal_graphPoint_eq hΩ hr₀ hM.le hcd hmatch
       (by rw [hcgp_0, hcent]; exact mem_ball_self hr₀)
   have h_norm_ort : ∀ ξ : EuclideanSpace ℝ (Fin n),
-      ⟪ξ, TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ =
+      ⟪ξ, TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ =
         0 → ⟪ξ, C.inwardNormal 0⟫_ℝ = 0 := fun ξ hξ ↦ by
     rw [hν_eq, BoundaryGraphChart.unitOutwardNormal_apply, inner_neg_right,
       real_inner_smul_right] at hξ
@@ -347,14 +348,14 @@ private lemma tangGradHolder_eq_zero_outside_compact {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (μ : HolderPotential.BoundaryC1Holder α Ω)
     {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsClosed K)
-    (hμ_zero : ∀ z : frontier Ω, z.1 ∉ K → μ z = 0)
-    (z : frontier Ω) (hz : z.1 ∉ K) : μ.tangGradHolder z = 0 := by
+    (hμ_zero : ∀ z : frontier Ω, z.val ∉ K → μ z = 0)
+    (z : frontier Ω) (hz : z.val ∉ K) : μ.tangGradHolder z = 0 := by
   have hn : 0 < n := lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim
   obtain ⟨_, _, _, r₀, M, hck⟩ :=
     TauCeti.PDE.isBoundedCkHolderDomain_iff.mp hΩ.isBoundedCkHolderDomain_one_zero
   rcases MeasureTheory.hasCkHolderBoundary_iff.mp hck with
     ⟨_, _, _, _, hr₀, hM, _, hcharts⟩
-  obtain ⟨C, hcent, h0, hcd, hbd, _, hmatch⟩ := hcharts z.1 z.2
+  obtain ⟨C, hcent, h0, hcd, hbd, _, hmatch⟩ := hcharts z.val z.property
   have hlip : ∀ a b : EuclideanSpace ℝ (Fin (n - 1)),
       |C.profile a - C.profile b| ≤ M * ‖a - b‖ := fun a b ↦ by
     have hfd : ∀ w, ‖fderiv ℝ C.profile w‖ ≤ M := fun w ↦ by
@@ -367,25 +368,25 @@ private lemma tangGradHolder_eq_zero_outside_compact {n : ℕ} {α : ℝ≥0}
     (Real.sqrt_lt' (by positivity)).mpr (by nlinarith [hM.le])
   have hr₁_sqrt : r₁ ≤ r₀ / Real.sqrt (1 + M ^ 2) :=
     div_le_div_of_nonneg_left hr₀.le (Real.sqrt_pos.mpr (by positivity)) hsqrt_le.le
-  have hcgp_0 : C.graphPoint 0 = z.1 := by
+  have hcgp_0 : C.graphPoint 0 = z.val := by
     have hz0 : @euclideanSplitJoin n 0 0 = 0 := by
-      ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+      ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
     rw [BoundaryGraphChart.graphPoint_apply, h0, hz0, BoundaryGraphChart.fromCoord_apply,
       map_zero, add_zero, hcent]
   let g := HolderPotential.extFrontierFun Ω μ
-  have hg_fd : HasFDerivWithinAt g (innerSL ℝ (μ.tangGradHolder z)) (frontier Ω) z.1 :=
+  have hg_fd : HasFDerivWithinAt g (innerSL ℝ (μ.tangGradHolder z)) (frontier Ω) z.val :=
     μ.hasFDerivWithinAt_frontier hΩ (fun w ↦ by
       dsimp only [g]
-      rw [HolderPotential.extFrontierFun_of_mem _ w.2,
+      rw [HolderPotential.extFrontierFun_of_mem _ w.property,
         HolderPotential.BoundaryC1Holder.valHolder_apply]) z
-  have hg_zero_nhds : g =ᶠ[𝓝[frontier Ω] z.1] 0 := by
+  have hg_zero_nhds : g =ᶠ[𝓝[frontier Ω] z.val] 0 := by
     filter_upwards [nhdsWithin_le_nhds (hK.isOpen_compl.mem_nhds hz)] with x hx
     by_cases hxfr : x ∈ frontier Ω
     · simp only [g, HolderPotential.extFrontierFun_of_mem _ hxfr, Pi.zero_apply]
       exact hμ_zero ⟨x, hxfr⟩ hx
     · simp [g, HolderPotential.extFrontierFun_of_notMem _ hxfr]
-  have hg_fd0 : HasFDerivWithinAt g 0 (frontier Ω) z.1 :=
-    (hasFDerivWithinAt_const (𝕜 := ℝ) (0 : ℝ) z.1 (frontier Ω)).congr_of_eventuallyEq hg_zero_nhds
+  have hg_fd0 : HasFDerivWithinAt g 0 (frontier Ω) z.val :=
+    (hasFDerivWithinAt_const (𝕜 := ℝ) (0 : ℝ) z.val (frontier Ω)).congr_of_eventuallyEq hg_zero_nhds
       (by simp [g, hμ_zero z hz])
   have hmaps : MapsTo C.graphPoint (ball (0 : EuclideanSpace ℝ (Fin (n - 1))) r₁)
       (frontier Ω) := fun y' hy' ↦ by
@@ -408,7 +409,7 @@ private lemma tangGradHolder_eq_zero_outside_compact {n : ℕ} {α : ℝ≥0}
     ((hcgp_0 ▸ hg_fd0).comp 0 hcgp_fd.hasFDerivWithinAt hmaps).hasFDerivAt
       (isOpen_ball.mem_nhds (mem_ball_self hr₁))
   have huniq := hcomp1.unique hcomp2
-  have hν_eq : TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 =
+  have hν_eq : TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val =
       C.unitOutwardNormal 0 := by
     rw [← hcgp_0]
     exact c1OutwardNormal_graphPoint_eq hΩ hr₀ hM.le hcd hmatch
@@ -745,7 +746,7 @@ private lemma integral_tangentialCurlDeriv_eq_zero_of_compact_subset {n : ℕ} {
     (hmatch : C.MatchesCylinder r₀ M Ω)
     {K : Set (EuclideanSpace ℝ (Fin n))} (hK_cpt : IsCompact K) (hK_sub : K ⊆ ball C.center r₀)
     (ν : HolderPotential.BoundaryC1Holder α Ω)
-    (hν_zero : ∀ z : frontier Ω, z.1 ∉ K → ν z = 0)
+    (hν_zero : ∀ z : frontier Ω, z.val ∉ K → ν z = 0)
     (v w : EuclideanSpace ℝ (Fin n)) :
     ∫ x, HolderPotential.extFrontierFun Ω (tangentialCurlDerivCLM hΩ v w ν) x
       ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω) = 0 := by
@@ -810,7 +811,7 @@ private lemma integral_tangentialCurlDeriv_eq_zero_of_compact_subset {n : ℕ} {
         (innerSL ℝ (ν.tangGradHolder ⟨C.graphPoint y', hmaps hy'⟩))
         (frontier Ω) (C.graphPoint y') :=
       ν.hasFDerivWithinAt_frontier hΩ (fun w ↦ by
-        rw [HolderPotential.extFrontierFun_of_mem _ w.2,
+        rw [HolderPotential.extFrontierFun_of_mem _ w.property,
           HolderPotential.BoundaryC1Holder.valHolder_apply]) ⟨C.graphPoint y', hmaps hy'⟩
     have hfd_self : HasFDerivAt C.graphPoint (fderiv ℝ C.graphPoint y') y' :=
       (hasFDerivAt_graphPoint hn C hcd y').differentiableAt.hasFDerivAt
@@ -833,9 +834,9 @@ private lemma integral_tangentialCurlDeriv_eq_zero_of_compact_subset {n : ℕ} {
           rw [continuousOn_iff_continuous_domRestrict]
           have heq : (frontier Ω).domRestrict g_tang = fun z : frontier Ω ↦ ν.tangGradHolder z := by
             funext z
-            change g_tang z.1 = _
+            change g_tang z.val = _
             dsimp only [g_tang]
-            classical exact dite_eq_left z.2
+            classical exact dite_eq_left z.property
           rw [heq]
           exact ν.tangGradHolder.continuous
         have hcomp_cont : ContinuousAt
@@ -1046,11 +1047,11 @@ private lemma exists_frontier_chart_cover_and_partition {n : ℕ} {α : ℝ≥0}
   rcases MeasureTheory.hasCkHolderBoundary_iff.mp hck with ⟨_, _, _, _, hr₀, hM, _, hcharts⟩
   have hfr_cpt : IsCompact (frontier Ω) :=
     hΩ.isBounded.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  choose C_at hcent h0 hcd hbd _ hmatch using fun x : frontier Ω ↦ hcharts x.1 x.2
-  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 r₀)
+  choose C_at hcent h0 hcd hbd _ hmatch using fun x : frontier Ω ↦ hcharts x.val x.property
+  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.val r₀)
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self hr₀⟩)
   let m : ℕ := t.card; let eFin : Fin m ≃ t := t.equivFin.symm
-  let C : Fin m → BoundaryGraphChart n := fun i ↦ C_at (eFin i).1
+  let C : Fin m → BoundaryGraphChart n := fun i ↦ C_at (eFin i).val
   have hcov : frontier Ω ⊆ ⋃ i : Fin m, ball (C i).center r₀ := fun x hx ↦ by
     obtain ⟨y, hyt, hyb⟩ := mem_iUnion₂.mp (ht hx)
     let i : Fin m := eFin.symm ⟨y, hyt⟩
@@ -1077,7 +1078,7 @@ private lemma integrable_extFrontierFun_surface {n : ℕ}
   have hcont : ContinuousOn (HolderPotential.extFrontierFun Ω f) (frontier Ω) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have heq : (frontier Ω).domRestrict (HolderPotential.extFrontierFun Ω f) = f := by
-      funext z; exact HolderPotential.extFrontierFun_of_mem f z.2
+      funext z; exact HolderPotential.extFrontierFun_of_mem f z.property
     rwa [heq]
   have hfr_cpt : IsCompact (frontier Ω) :=
     hΩ_bdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
@@ -1094,7 +1095,7 @@ private noncomputable def holderSpaceOfContDiffOne {E F : Type*} [NormedAddCommG
     {f : E → F} (hf : ContDiff ℝ 1 f) : TauCeti.HolderSpace α K F := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let bcf : BoundedContinuousFunction K F := BoundedContinuousFunction.mkOfCompact
-    ⟨fun z : K ↦ f z.1, hf.continuous.comp continuous_subtype_val⟩
+    ⟨fun z : K ↦ f z.val, hf.continuous.comp continuous_subtypeVal⟩
   have hf_mem : MemHolder α (bcf : K → F) := by
     by_cases hne : K.Nonempty
     · obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : E)
@@ -1109,16 +1110,17 @@ private noncomputable def holderSpaceOfContDiffOne {E F : Type*} [NormedAddCommG
           (fun z _ ↦ hf.differentiable one_ne_zero z) (fun z hz ↦ hx₁ hz) (hR hy) (hR hx)
       have hhold : HolderOnWith (L + 2 * M₀) α f K :=
         hlip.holderOnWith_of_norm_le (fun z hz ↦ hx₀ hz) (NNReal.coe_le_coe.mp hα)
-      exact HolderWith.memHolder (C := L + 2 * M₀) fun z₁ z₂ ↦ hhold z₁.1 z₁.2 z₂.1 z₂.2
+      exact HolderWith.memHolder (C :=
+          L + 2 * M₀) fun z₁ z₂ ↦ hhold z₁.val z₁.property z₂.val z₂.property
     · rw [Set.not_nonempty_iff_eq_empty] at hne
-      exact HolderWith.memHolder (C := 0) fun z₁ ↦ False.elim (by simpa [hne] using z₁.2)
+      exact HolderWith.memHolder (C := 0) fun z₁ ↦ False.elim (by simpa [hne] using z₁.property)
   exact TauCeti.HolderSpace.ofBoundedContinuousFunction bcf hf_mem
 
 private lemma holderSpaceOfContDiffOne_apply {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) {K : Set E} (hK : IsCompact K)
     {f : E → F} (hf : ContDiff ℝ 1 f) (z : K) :
-    holderSpaceOfContDiffOne hα hK hf z = f z.1 := by
+    holderSpaceOfContDiffOne hα hK hf z = f z.val := by
   dsimp only [holderSpaceOfContDiffOne]
   rw [TauCeti.HolderSpace.ofBoundedContinuousFunction_apply]; rfl
 
@@ -1150,28 +1152,28 @@ private noncomputable def boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0}
         HolderPotential.c1OutwardNormalHolder_apply hα hΩ x, hinnerBilin,
         holderSpaceOfContDiffOne_apply, inner_sub_left, real_inner_smul_left]
       have hnu_sq : ⟪TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          Ω x.1, TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
-          Ω x.1⟫_ℝ = 1 := by
-        rw [real_inner_self_eq_norm_sq, TauCeti.PDE.norm_c1OutwardNormal hC1 x.2, one_pow]
+          Ω x.val, TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim)
+          Ω x.val⟫_ℝ = 1 := by
+        rw [real_inner_self_eq_norm_sq, TauCeti.PDE.norm_c1OutwardNormal hC1 x.property, one_pow]
       rw [hnu_sq, mul_one, sub_self])
     (fun x ↦ by dsimp only [valH]; rw [holderSpaceOfContDiffOne_apply])
     (fun x ↦ by
-      have hg_fd : HasFDerivWithinAt g (innerSL ℝ (gradient g x.1)) (frontier Ω) x.1 := by
-        have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.1).hasFDerivAt
-        have heq : innerSL ℝ (gradient g x.1) = fderiv ℝ g x.1 := by
+      have hg_fd : HasFDerivWithinAt g (innerSL ℝ (gradient g x.val)) (frontier Ω) x.val := by
+        have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.val).hasFDerivAt
+        have heq : innerSL ℝ (gradient g x.val) = fderiv ℝ g x.val := by
           ext v; rw [innerSL_apply_apply, inner_gradient_left]
         exact (heq ▸ hfd.congr_fderiv hfd.fderiv.symm).hasFDerivWithinAt
       have h0_fd : HasFDerivWithinAt (fun _ : EuclideanSpace ℝ (Fin n) ↦ (0 : ℝ))
           (dotH x • innerSL ℝ (TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.1)) (frontier Ω) x.1 :=
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.val)) (frontier Ω) x.val :=
         ((HolderPotential.hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ
-          x.2).const_smul (dotH x)).congr_of_eventuallyEq
+          x.property).const_smul (dotH x)).congr_of_eventuallyEq
           (Eventually.of_forall fun _ ↦ by simp) (by simp)
       have hsub := hg_fd.sub h0_fd
       have hg_eq : g - (fun _ : EuclideanSpace ℝ (Fin n) ↦ (0 : ℝ)) = g := by funext y; simp
-      have hL_eq : innerSL ℝ (gradient g x.1) -
+      have hL_eq : innerSL ℝ (gradient g x.val) -
           dotH x • innerSL ℝ (TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.1) = innerSL ℝ (gradH x) := by
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.val) = innerSL ℝ (gradH x) := by
         ext v
         simp only [sub_apply, smul_apply, smul_eq_mul, innerSL_apply_apply, gradH, dotH, νH,
           gradAmb, TauCeti.HolderSpace.sub_apply, ContinuousLinearMap.compHolder₂_apply,
@@ -1183,7 +1185,7 @@ private lemma boundaryC1HolderOfContDiffTwo_apply {n : ℕ} {α : ℝ≥0}
     {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : ContDiff ℝ 2 g) (z : frontier Ω) :
-    boundaryC1HolderOfContDiffTwo hΩ hg z = g z.1 := by
+    boundaryC1HolderOfContDiffTwo hΩ hg z = g z.val := by
   dsimp only [boundaryC1HolderOfContDiffTwo]
   rw [← HolderPotential.BoundaryC1Holder.valHolder_apply,
     HolderPotential.BoundaryC1Holder.valHolder_mkOfDomain, holderSpaceOfContDiffOne_apply]
@@ -1193,9 +1195,9 @@ private lemma tangGradHolder_boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ�
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : ContDiff ℝ 2 g) (z : frontier Ω) :
     (boundaryC1HolderOfContDiffTwo hΩ hg).tangGradHolder z =
-      gradient g z.1 - ⟪gradient g z.1,
-        TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ •
-        TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 := by
+      gradient g z.val - ⟪gradient g z.val,
+        TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ •
+        TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val := by
   dsimp only [boundaryC1HolderOfContDiffTwo]
   rw [HolderPotential.BoundaryC1Holder.tangGradHolder_mkOfDomain]
   have hinnerBilin : ∀ a b : EuclideanSpace ℝ (Fin n),
@@ -1221,7 +1223,7 @@ theorem integral_tangentialCurlDeriv_eq_zero {n : ℕ} {α : ℝ≥0}
     exists_frontier_chart_cover_and_partition hΩ
   let χ : Fin m → HolderPotential.BoundaryC1Holder α Ω := fun i ↦
     boundaryC1HolderOfContDiffTwo hΩ ((hψ_spec i).1.of_le (by simp))
-  have hχ_apply : ∀ (i : Fin m) (z : frontier Ω), χ i z = ψ i z.1 := fun i z ↦
+  have hχ_apply : ∀ (i : Fin m) (z : frontier Ω), χ i z = ψ i z.val := fun i z ↦
     boundaryC1HolderOfContDiffTwo_apply hΩ ((hψ_spec i).1.of_le (by simp)) z
   let ν : Fin m → HolderPotential.BoundaryC1Holder α Ω := fun i ↦
     HolderPotential.BoundaryC1Holder.mulCLM (χ i) μ
@@ -1235,9 +1237,9 @@ theorem integral_tangentialCurlDeriv_eq_zero {n : ℕ} {α : ℝ≥0}
         HolderPotential.BoundaryC1Holder.add_apply, ih]
   have hμ_eq : μ = ∑ i : Fin m, ν i := by
     apply HolderPotential.BoundaryC1Holder.ext; intro z; rw [hsum_bdry]
-    have hpt : ∀ i : Fin m, ν i z = ψ i z.1 * μ z := fun i ↦ by
+    have hpt : ∀ i : Fin m, ν i z = ψ i z.val * μ z := fun i ↦ by
       dsimp only [ν]; rw [HolderPotential.BoundaryC1Holder.mulCLM_apply, hχ_apply i z]
-    simp_rw [hpt, ← Finset.sum_mul, hsum z.1 z.2, one_mul]
+    simp_rw [hpt, ← Finset.sum_mul, hsum z.val z.property, one_mul]
   have hM_eq : tangentialCurlDerivCLM hΩ v w μ =
       ∑ i : Fin m, tangentialCurlDerivCLM hΩ v w (ν i) := by
     conv_lhs => rw [hμ_eq]
@@ -1346,28 +1348,28 @@ example {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) :
   let L₁ : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ := EuclideanSpace.proj (1 : Fin 3)
   let φ := boundaryC1HolderOfContDiffTwo hB (L₀.contDiff.of_le le_top)
   let μ := boundaryC1HolderOfContDiffTwo hB (L₁.contDiff.of_le le_top)
-  have hφ_apply : ∀ z : frontier B, φ z = z.1 0 := fun z ↦ by
+  have hφ_apply : ∀ z : frontier B, φ z = z.val 0 := fun z ↦ by
     dsimp only [φ]; rw [boundaryC1HolderOfContDiffTwo_apply]; rfl
-  have hgrad_μ : ∀ z : frontier B, μ.tangGradHolder z = e₁ - z.1 1 • z.1 := fun z ↦ by
+  have hgrad_μ : ∀ z : frontier B, μ.tangGradHolder z = e₁ - z.val 1 • z.val := fun z ↦ by
     dsimp only [μ]; rw [tangGradHolder_boundaryC1HolderOfContDiffTwo]
-    have hgrad_L₁ : gradient L₁ z.1 = e₁ := by
+    have hgrad_L₁ : gradient L₁ z.val = e₁ := by
       rw [gradient, L₁.fderiv]; refine ext_inner_right ℝ fun w ↦ ?_
       rw [InnerProductSpace.toDual_symm_apply]; change L₁ w = ⟪e₁, w⟫_ℝ
       rw [EuclideanSpace.inner_single_left, conj_trivial, one_mul]; rfl
-    have hν : TauCeti.PDE.c1OutwardNormal (by omega : 0 < 3) B z.1 = z.1 := by
-      simpa using TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 zero_lt_one z.2
-    rw [hgrad_L₁, hν, show ⟪e₁, z.1⟫_ℝ = z.1 1 by
+    have hν : TauCeti.PDE.c1OutwardNormal (by omega : 0 < 3) B z.val = z.val := by
+      simpa using TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 zero_lt_one z.property
+    rw [hgrad_L₁, hν, show ⟪e₁, z.val⟫_ℝ = z.val 1 by
       rw [EuclideanSpace.inner_single_left, conj_trivial, one_mul]]
-  have hM_apply : ∀ z : frontier B, tangentialCurlDerivCLM hB e₀ e₁ μ z = z.1 0 := fun z ↦ by
-    have hν : TauCeti.PDE.c1OutwardNormal (by omega : 0 < 3) B z.1 = z.1 := by
-      simpa using TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 zero_lt_one z.2
+  have hM_apply : ∀ z : frontier B, tangentialCurlDerivCLM hB e₀ e₁ μ z = z.val 0 := fun z ↦ by
+    have hν : TauCeti.PDE.c1OutwardNormal (by omega : 0 < 3) B z.val = z.val := by
+      simpa using TauCeti.PDE.c1OutwardNormal_ball (by omega : 0 < 3) 0 zero_lt_one z.property
     have h01 : ⟪e₁, e₀⟫_ℝ = 0 := by
       rw [EuclideanSpace.inner_single_left, conj_trivial, one_mul]; simp [e₀]
     have h11 : ⟪e₁, e₁⟫_ℝ = 1 := by
       rw [EuclideanSpace.inner_single_left, conj_trivial, one_mul]; simp [e₁]
-    have hz0 : ⟪z.1, e₀⟫_ℝ = z.1 0 := by
+    have hz0 : ⟪z.val, e₀⟫_ℝ = z.val 0 := by
       rw [real_inner_comm, EuclideanSpace.inner_single_left, conj_trivial, one_mul]
-    have hz1 : ⟪z.1, e₁⟫_ℝ = z.1 1 := by
+    have hz1 : ⟪z.val, e₁⟫_ℝ = z.val 1 := by
       rw [real_inner_comm, EuclideanSpace.inner_single_left, conj_trivial, one_mul]
     rw [tangentialCurlDerivCLM_apply, hν, hgrad_μ z, inner_sub_left, inner_sub_left,
       inner_smul_left, inner_smul_left, hz0, hz1, h11, h01]; ring
@@ -1447,7 +1449,7 @@ example {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) :
         change C.graphPoint 0 ∈ ball C.center r
         have hcgp0 : C.graphPoint 0 = C.center := by
           have hz0 : @euclideanSplitJoin 3 0 0 = 0 := by
-            ext i; by_cases hi : i.1 < 3 - 1 <;> simp [euclideanSplitJoin_apply, hi]
+            ext i; by_cases hi : i.val < 3 - 1 <;> simp [euclideanSplitJoin_apply, hi]
           rw [BoundaryGraphChart.graphPoint_apply, h0, hz0, BoundaryGraphChart.fromCoord_apply,
             map_zero, add_zero]
         rw [hcgp0]; exact mem_ball_self hr_pos

@@ -12,8 +12,9 @@ public import TauCeti.Topology.Sheaves.LocallyConstant.Stalks
 This module establishes the sheaf stalk pullback isomorphism `F_{f(x)} ≅ (f⁻¹ F)_x`, computes the
 germ support of pulled-back global sections (`supp(f^* s) = f⁻¹(supp s)`), constructs proper
 pullback homomorphisms `Γ_c(Y, F) →+ Γ_c(X, f⁻¹ F)` on compactly supported sections, and provides
-the locally constant abelian sheaf `locallyConstantAbSheaf` together with the discrete `ℤ`
-finiteness characterization and strictness witness `Γ_c(ℤ, ℤ_ℤ) < Γ(ℤ, ℤ_ℤ)`.
+stalk and support formulas for `TauCeti`'s locally constant abelian sheaf
+`TopCat.locallyConstantAddCommGrpSheaf` together with the discrete `ℤ` finiteness characterization
+and strictness witness `Γ_c(ℤ, ℤ_ℤ) < Γ(ℤ, ℤ_ℤ)`.
 
 ## Main declarations
 
@@ -26,9 +27,8 @@ finiteness characterization and strictness witness `Γ_c(ℤ, ℤ_ℤ) < Γ(ℤ,
   homomorphism and preimage support formula.
 - `CategoryTheory.Sheaf.pullbackGlobalSectionsAddHom_mem_compactSupportedSections`,
   `CategoryTheory.Sheaf.pullbackCompactSupportedSectionsAddHom`: proper functoriality of `Γ_c`.
-- `TopCat.locallyConstantAbSheaf`, `TopCat.locallyConstantAbStalkIso`,
-  `TopCat.sectionSupport_locallyConstantAbSheaf`: locally constant abelian sheaf, stalk
-  identification, and pointwise support formula.
+- `TopCat.locallyConstantAbStalkIso`, `TopCat.sectionSupport_locallyConstantAbSheaf`: stalk
+  identification and pointwise support formula for `TopCat.locallyConstantAddCommGrpSheaf`.
 - `CategoryTheory.Sheaf.mem_compactSupportedSections_locallyConstant_int_iff`,
   `CategoryTheory.Sheaf.intIndicatorZeroSection`,
   `CategoryTheory.Sheaf.nontrivial_compactSupportedSections_locallyConstant_int`,
@@ -149,12 +149,12 @@ theorem germ_pullbackGlobalSectionsAddHom (x : X) (s : F.obj.obj (op ⊤)) :
     (germ_stalkPullbackIso_hom f F x ⊤ (show x ∈ (Opens.map f).obj ⊤ from True.intro)) s).symm
 
 /-- The global germ support of the pulled-back section `f^*(s) ∈ (f⁻¹ F)(X)` equals the preimage
-`f ⁻¹' F.presheaf.sectionSupport ⊤ s`. -/
+`f ⁻¹' F.presheaf.sectionSupport s`. -/
 @[simp]
 theorem sectionSupport_pullbackGlobalSectionsAddHom (s : F.obj.obj (op ⊤)) :
-    ((TopCat.Sheaf.pullback AddCommGrpCat.{u} f).obj F).presheaf.sectionSupport ⊤
+    ((TopCat.Sheaf.pullback AddCommGrpCat.{u} f).obj F).presheaf.sectionSupport
         (pullbackGlobalSectionsAddHom f F s) =
-      f ⁻¹' F.presheaf.sectionSupport ⊤ s := by
+      f ⁻¹' F.presheaf.sectionSupport s := by
   ext x
   rw [mem_sectionSupport_iff_of_mem _ True.intro, Set.mem_preimage,
     mem_sectionSupport_iff_of_mem _ True.intro, germ_pullbackGlobalSectionsAddHom]
@@ -198,7 +198,7 @@ noncomputable def pullbackCompactSupportedSectionsAddHom
       compactSupportedSections ((TopCat.Sheaf.pullback AddCommGrpCat.{u} f).obj F) :=
   ((pullbackGlobalSectionsAddHom f F).comp (compactSupportedSections F).subtype).codRestrict
     (compactSupportedSections ((TopCat.Sheaf.pullback AddCommGrpCat.{u} f).obj F))
-    fun s ↦ pullbackGlobalSectionsAddHom_mem_compactSupportedSections hf F s.2
+    fun s ↦ pullbackGlobalSectionsAddHom_mem_compactSupportedSections hf F s.property
 
 /-- Underlying global section of `pullbackCompactSupportedSectionsAddHom hf F s`. -/
 @[simp]
@@ -208,7 +208,7 @@ theorem coe_pullbackCompactSupportedSectionsAddHom_apply
     Subtype.val
         (p := (· ∈ compactSupportedSections ((TopCat.Sheaf.pullback AddCommGrpCat.{u} f).obj F)))
         (pullbackCompactSupportedSectionsAddHom hf F s) =
-      pullbackGlobalSectionsAddHom f F s.1 := rfl
+      pullbackGlobalSectionsAddHom f F s.val := rfl
 
 end CategoryTheory.Sheaf
 
@@ -220,16 +220,10 @@ section LocallyConstantAbelian
 
 variable {X : TopCat.{u}} {R : Type u} [Ring R]
 
-variable (X R) in
-/-- The sheaf of abelian groups of locally constant `R`-valued functions on `X`, obtained by
-forgetting the multiplicative structure on `TopCat.locallyConstantRingCatSheaf X R`. -/
-abbrev locallyConstantAbSheaf : X.Sheaf AddCommGrpCat.{u} :=
-  (sheafCompose (Opens.grothendieckTopology X)
-    (forget₂ RingCat.{u} AddCommGrpCat.{u})).obj (locallyConstantRingCatSheaf X R)
-
-/-- Point evaluation identifies the stalk `(R_X)_x` of `locallyConstantAbSheaf X R` with `R`. -/
+/-- Point evaluation identifies the stalk `(R_X)_x` of `locallyConstantAddCommGrpSheaf X R` with
+`R`. -/
 noncomputable def locallyConstantAbStalkIso (x : X) :
-    (locallyConstantAbSheaf X R).presheaf.stalk x ≅ AddCommGrpCat.of R :=
+    (locallyConstantAddCommGrpSheaf X R).presheaf.stalk x ≅ AddCommGrpCat.of R :=
   (preservesColimitIso (forget₂ RingCat.{u} AddCommGrpCat.{u})
     ((OpenNhds.inclusion x).op ⋙ locallyConstantRingCatPresheaf X R)).symm ≪≫
     (forget₂ RingCat.{u} AddCommGrpCat.{u}).mapIso
@@ -241,7 +235,7 @@ section `f` at `x ∈ U` to its value `f ⟨x, hx⟩`. -/
 theorem locallyConstantAbStalkIso_hom_germ
     (x : X) (U : Opens X) (hx : x ∈ U) (f : LocallyConstant U R) :
     (locallyConstantAbStalkIso (X := X) (R := R) x).hom
-      ((locallyConstantAbSheaf X R).presheaf.germ U x hx f) = f ⟨x, hx⟩ := by
+      ((locallyConstantAddCommGrpSheaf X R).presheaf.germ U x hx f) = f ⟨x, hx⟩ := by
   dsimp only [locallyConstantAbStalkIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
     AddCommGrpCat.comp_apply]
   have h := ConcreteCategory.congr_hom
@@ -255,9 +249,12 @@ theorem locallyConstantAbStalkIso_hom_germ
 @[simp]
 theorem sectionSupport_locallyConstantAbSheaf
     (U : Opens X) (s : LocallyConstant U R) :
-    (locallyConstantAbSheaf X R).presheaf.sectionSupport U s =
+    (locallyConstantAddCommGrpSheaf X R).presheaf.sectionSupport (U := U) s =
       {x : X | ∃ hx : x ∈ U, s ⟨x, hx⟩ ≠ 0} := by
   ext x
+  refine (Presheaf.mem_sectionSupport_iff (F := (locallyConstantAddCommGrpSheaf X R).presheaf)
+    (U := U) (x := x) (s := s)).trans ?_
+  rw [Set.mem_ofPred_eq]
   refine exists_congr fun hx ↦ ⟨fun hg h0 ↦ hg ?_, fun hs hg ↦ hs ?_⟩
   · apply ((ConcreteCategory.isIso_iff_bijective
       (locallyConstantAbStalkIso (X := X) (R := R) x).hom).mp inferInstance).1
@@ -276,8 +273,8 @@ open TopCat
 /-- On discrete `ℤ`, a global section `s` of the locally constant sheaf `ℤ_ℤ` belongs to
 `Γ_c(ℤ, ℤ_ℤ)` if and only if its support `{n : ℤ | s n ≠ 0}` is finite. -/
 theorem mem_compactSupportedSections_locallyConstant_int_iff
-    (s : (locallyConstantAbSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤)) :
-    s ∈ compactSupportedSections (locallyConstantAbSheaf (TopCat.of ℤ) ℤ) ↔
+    (s : (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤)) :
+    s ∈ compactSupportedSections (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ) ↔
       (Function.support fun n : ℤ ↦
         DFunLike.coe (F := LocallyConstant (⊤ : Opens (TopCat.of ℤ)) ℤ) s
           ⟨n, True.intro⟩).Finite := by
@@ -294,14 +291,15 @@ theorem mem_compactSupportedSections_locallyConstant_int_iff
   exact isCompact_iff_finite
 
 /-- The Kronecker indicator section at `0 : ℤ`, as a global section of `ℤ_ℤ` on discrete `ℤ`. -/
-def intIndicatorZeroSection : (locallyConstantAbSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤) :=
-  (⟨fun x ↦ if x.1 = (0 : ℤ) then 1 else 0, IsLocallyConstant.of_discrete _⟩ :
+def intIndicatorZeroSection :
+    (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤) :=
+  (⟨fun x ↦ if x.val = (0 : ℤ) then 1 else 0, IsLocallyConstant.of_discrete _⟩ :
     LocallyConstant (⊤ : Opens (TopCat.of ℤ)) ℤ)
 
 /-- The indicator section at `0 : ℤ` is nonzero and compactly supported on discrete `ℤ`. -/
 theorem intIndicatorZeroSection_mem_compactSupportedSections_and_ne_zero :
     intIndicatorZeroSection ∈
-        compactSupportedSections (locallyConstantAbSheaf (TopCat.of ℤ) ℤ) ∧
+        compactSupportedSections (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ) ∧
       intIndicatorZeroSection ≠ 0 := by
   refine ⟨(mem_compactSupportedSections_locallyConstant_int_iff _).mpr ?_, fun h0 ↦ ?_⟩
   · refine (Set.finite_singleton (0 : ℤ)).subset fun n hn ↦ ?_
@@ -314,15 +312,15 @@ theorem intIndicatorZeroSection_mem_compactSupportedSections_and_ne_zero :
 
 /-- `Γ_c(ℤ, ℤ_ℤ)` is a nontrivial group on discrete `ℤ`. -/
 theorem nontrivial_compactSupportedSections_locallyConstant_int :
-    Nontrivial (compactSupportedSections (locallyConstantAbSheaf (TopCat.of ℤ) ℤ)) := by
+    Nontrivial (compactSupportedSections (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ)) := by
   obtain ⟨hmem, hne⟩ := intIndicatorZeroSection_mem_compactSupportedSections_and_ne_zero
   exact ⟨⟨intIndicatorZeroSection, hmem⟩, 0, fun h ↦ hne (congrArg Subtype.val h)⟩
 
 /-- The constant global section `1` of `ℤ_ℤ` on discrete `ℤ` is not compactly supported. -/
 theorem const_one_notMem_compactSupportedSections_locallyConstant_int :
-    (show (locallyConstantAbSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤) from
+    (show (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ).obj.obj (op ⊤) from
       LocallyConstant.const (⊤ : Opens (TopCat.of ℤ)) (1 : ℤ)) ∉
-      compactSupportedSections (locallyConstantAbSheaf (TopCat.of ℤ) ℤ) := by
+      compactSupportedSections (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ) := by
   rw [mem_compactSupportedSections_locallyConstant_int_iff]
   have hsupp : (Function.support fun n : ℤ ↦
       DFunLike.coe (F := LocallyConstant (⊤ : Opens (TopCat.of ℤ)) ℤ)
@@ -334,7 +332,7 @@ theorem const_one_notMem_compactSupportedSections_locallyConstant_int :
 /-- On discrete `ℤ`, compactly supported global sections of `ℤ_ℤ` form a strict subgroup of all
 global sections: `Γ_c(ℤ, ℤ_ℤ) < ⊤`. -/
 theorem compactSupportedSections_locallyConstant_int_lt_top :
-    compactSupportedSections (locallyConstantAbSheaf (TopCat.of ℤ) ℤ) < ⊤ := by
+    compactSupportedSections (locallyConstantAddCommGrpSheaf (TopCat.of ℤ) ℤ) < ⊤ := by
   rw [lt_top_iff_ne_top]
   exact fun htop ↦ const_one_notMem_compactSupportedSections_locallyConstant_int
     (htop ▸ AddSubgroup.mem_top _)

@@ -253,7 +253,8 @@ theorem memLp_truncBelow_of_memLorentz_top {E : Type*} [SeminormedAddCommGroup E
     {r s : ℝ≥0∞} (hr0 : r ≠ 0) (hrs : r < s) {lam : ℝ} (hlam : 0 < lam)
     (hf : MemLorentz f r ∞ μ) : MemLp (truncBelow lam f) s μ := by
   rcases memLorentz_iff.1 hf with ⟨hfm, hfn⟩
-  rw [memLp_iff]
+  have hs0 : s ≠ 0 := ((pos_iff_ne_zero.2 hr0).trans hrs).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero hs0]
   rcases eq_or_ne s ∞ with rfl | hstop
   · exact (eLpNorm_truncBelow_top_le hfm lam).trans_lt ENNReal.ofReal_lt_top
   · exact (eLpNorm_truncBelow_le hfm hr0 hrs hstop hlam).trans_lt
@@ -356,9 +357,10 @@ theorem memLp_truncAbove_of_memLorentz_top {E : Type*} [SeminormedAddCommGroup E
     {t r : ℝ≥0∞} (ht0 : t ≠ 0) (htr : t < r) (hrtop : r ≠ ∞) {lam : ℝ} (hlam : 0 < lam)
     (hf : MemLorentz f r ∞ μ) : MemLp (truncAbove lam f) t μ := by
   rcases memLorentz_iff.1 hf with ⟨hfm, hfn⟩
-  exact memLp_iff.2 ((eLpNorm_truncAbove_le hfm ht0 htr hrtop hlam).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg (by positivity) hfn.ne)))
+  exact (memLp_iff_eLpNorm_of_ne_zero ht0).2
+    ((eLpNorm_truncAbove_le hfm ht0 htr hrtop hlam).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        (ENNReal.rpow_lt_top_of_nonneg (by positivity) hfn.ne)))
 
 /-- Homogeneous high-exponent constant for the Marcinkiewicz weak-`L^r` decomposition into
 `L^s + L^t` (`r < s ≤ ∞`): `1` at `s = ∞`, `(s / (s - r)) ^ (1 / s)` for `r < s < ∞`, and `0`
@@ -448,8 +450,9 @@ theorem exists_add_memLp_of_memLorentz_top {E : Type*} [SeminormedAddCommGroup E
     have hf_zero : eLpNorm f s μ = 0 := le_antisymm (by
       simpa using eLpNorm_mono_eNorm_ae (g := (0 : α → E)) hfm (hae.mono fun _ hx ↦ by simp [hx]))
       zero_le
-    refine ⟨f, 0, (add_zero f).symm, memLp_iff.2 (by simp [hf_zero]), by simp [hf_zero],
-      MemLp.zero, by simp⟩
+    have hs0 : s ≠ 0 := ((pos_iff_ne_zero.2 hr0).trans hrs).ne'
+    refine ⟨f, 0, (add_zero f).symm, (memLp_iff_eLpNorm_of_ne_zero hs0).2 (by simp [hf_zero]),
+      by simp [hf_zero], MemLp.zero, by simp⟩
   · set lam : ℝ := (eLorentzNorm f r ∞ μ).toReal
     have hlam : 0 < lam := ENNReal.toReal_pos hM0 hfn.ne
     have hM_eq : eLorentzNorm f r ∞ μ = ENNReal.ofReal lam := (ENNReal.ofReal_toReal hfn.ne).symm
@@ -704,7 +707,7 @@ theorem exists_memLorentz_top_three_trunc_witness :
   have hmem : MemLorentz (weakLpPowerProfile 3) 3 ∞ volume :=
     memLorentz_iff.2 ⟨hmeas, by rw [hnorm]; exact ENNReal.one_lt_top⟩
   have hnot : ¬ MemLp (weakLpPowerProfile 3) 3 volume := by
-    rw [← memLorentz_same_iff_memLp]
+    rw [← memLorentz_same_iff_memLp (weakLpPowerProfile 3) (by norm_num)]
     intro h3
     exact not_memLorentz_weakLpPowerProfile (p := 3) (q := 3) (by norm_num) (by norm_num)
       (by norm_num) (by norm_num) ((heq.memLorentz_iff hmeas hmeas.restrict).1 h3)

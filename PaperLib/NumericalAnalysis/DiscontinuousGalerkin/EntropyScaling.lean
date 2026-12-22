@@ -43,6 +43,12 @@ enforcing arbitrary (finite or infinite) families of convex entropy inequalities
 * **Nontrivial positive and negative witnesses**:
   `singleEntropyLimiterParam_witness_fin2`, `multiEntropyLimiterParam_witness_fin2`,
   `singleEntropyLimiterParam_neg_witness_fin2`, `jensenGap_sign_witness_fin2`.
+
+## References
+
+* Valentin Carlier, Florent Renac, *Invariant domain preserving high-order spectral
+  discontinuous approximations of hyperbolic systems*, arXiv:2203.05452 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -60,6 +60,11 @@ with the $L^1 \cap L^2$ pointwise-product to frequency-convolution identity:
   open balls, closed balls, and radial annuli in `EuclideanSpace ℝ (Fin d)` ($d \ge 2$).
 * `MeasureTheory.fourierIntegral_mul_eq_convolution`: $L^1 \cap L^2$ product-to-convolution
   identity on finite-dimensional real inner product spaces.
+
+## References
+
+* Youssef Lazar, *A lattice point counting approach for the study of the number of self-avoiding
+  walks on $\mathbb{Z}^{d}$*, arXiv:2504.13093 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

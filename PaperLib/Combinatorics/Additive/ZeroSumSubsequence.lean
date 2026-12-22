@@ -42,6 +42,11 @@ canonical `Prop` formulation and unconditional special cases of Bialostocki's Co
   `PaperLib.Int.bialostockiConjectureAt_two_mul_sub_one`,
   `PaperLib.Int.exists_seq_zeroSumSubseqCount_zmod_eq`,
   `PaperLib.Int.not_bialostockiConjectureAt_zero`.
+
+## References
+
+* Benjamin Móricz, Zoltán Lóránt Nagy, *Maximizing the number of rational-value sums or
+  zero-sums*, arXiv:2411.04449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,23 +54,24 @@ public section
 open scoped Finset
 
 private lemma fin_threshold_partition (n k : ℕ) (hk : k ≤ n) :
-    #(Finset.univ.filter (fun i : Fin n ↦ i.1 < k)) = k ∧
-      #(Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1)) = n - k ∧
-      Disjoint (Finset.univ.filter (fun i : Fin n ↦ i.1 < k))
-        (Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1)) ∧
-      Finset.univ.filter (fun i : Fin n ↦ i.1 < k) ∪
-        Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1) = Finset.univ := by
-  have hlt : #(Finset.univ.filter (fun i : Fin n ↦ i.1 < k)) = k :=
-    (Finset.card_bij (fun (i : Fin n) _ ↦ i.1)
+    #(Finset.univ.filter (fun i : Fin n ↦ i.val < k)) = k ∧
+      #(Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val)) = n - k ∧
+      Disjoint (Finset.univ.filter (fun i : Fin n ↦ i.val < k))
+        (Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val)) ∧
+      Finset.univ.filter (fun i : Fin n ↦ i.val < k) ∪
+        Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val) = Finset.univ := by
+  have hlt : #(Finset.univ.filter (fun i : Fin n ↦ i.val < k)) = k :=
+    (Finset.card_bij (fun (i : Fin n) _ ↦ i.val)
       (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans_le hk⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)).trans
       (Finset.card_range k)
-  have hd : Disjoint (Finset.univ.filter (fun i : Fin n ↦ i.1 < k))
-      (Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1)) := Finset.disjoint_left.mpr fun _ h₁ h₂ ↦
+  have hd : Disjoint (Finset.univ.filter (fun i : Fin n ↦ i.val < k))
+      (Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val)) := Finset.disjoint_left.mpr fun _ h₁ h₂ ↦
     not_lt_of_ge (Finset.mem_filter.mp h₂).2 (Finset.mem_filter.mp h₁).2
-  have hu : Finset.univ.filter (fun i : Fin n ↦ i.1 < k) ∪
-      Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1) = Finset.univ := by ext i; simp [lt_or_ge i.1 k]
+  have hu : Finset.univ.filter (fun i : Fin n ↦ i.val < k) ∪
+      Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val) = Finset.univ := by
+        ext i; simp [lt_or_ge i.val k]
   have hsum := congrArg Finset.card hu
   rw [Finset.card_union_of_disjoint hd, hlt, Finset.card_fin] at hsum
   exact ⟨hlt, by omega, hd, hu⟩
@@ -553,11 +559,11 @@ theorem maxAllZeroSumSubseqCount_eq_choose_half [Nontrivial G] (n : ℕ) :
     (AddCommMonoid.maxAllZeroSumSubseqCount_le_iff.mpr fun _ ha ↦
       allZeroSumSubseqCount_le_choose_half ha) ?_
   obtain ⟨g, hg⟩ := exists_pos_elem (G := G)
-  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.1 < n / 2)
-  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.1)
+  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.val < n / 2)
+  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.val)
   obtain ⟨hA_card, _, hdAB, huAB⟩ := fin_threshold_partition n (n / 2) (Nat.div_le_self n 2)
   have hA : #A = n / 2 := hA_card
-  let a : Fin n → G := fun i ↦ if i.1 < n / 2 then g else -g
+  let a : Fin n → G := fun i ↦ if i.val < n / 2 then g else -g
   have ha : ∀ i, a i ≠ 0 := fun i ↦ by
     dsimp only [a]; split_ifs
     · exact hg.ne'
@@ -628,10 +634,10 @@ theorem maxZeroSumSubseqCount_two [Nontrivial G] (n : ℕ) :
   refine le_antisymm
     (AddCommMonoid.maxZeroSumSubseqCount_le_iff.mpr fun _ ha ↦ zeroSumSubseqCount_two_le ha) ?_
   obtain ⟨g, hg⟩ := exists_pos_elem (G := G)
-  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.1 < n / 2)
-  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.1)
+  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.val < n / 2)
+  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.val)
   obtain ⟨hA_card, hB_card, hdAB, _⟩ := fin_threshold_partition n (n / 2) (Nat.div_le_self n 2)
-  let a : Fin n → G := fun i ↦ if i.1 < n / 2 then g else -g
+  let a : Fin n → G := fun i ↦ if i.val < n / 2 then g else -g
   have ha : ∀ i, a i ≠ 0 := fun i ↦ by
     dsimp only [a]; split_ifs
     · exact hg.ne'
@@ -840,10 +846,10 @@ theorem maxZeroSumSubseqCount_three [Nontrivial G] (n : ℕ) :
   refine le_antisymm
     (AddCommMonoid.maxZeroSumSubseqCount_le_iff.mpr fun _ ha ↦ zeroSumSubseqCount_three_le ha) ?_
   obtain ⟨g, hg⟩ := exists_pos_elem (G := G)
-  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.1 < n / 3)
-  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 3 ≤ i.1)
+  let B : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.val < n / 3)
+  let A : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 3 ≤ i.val)
   obtain ⟨hB_card, hA_card, hdBA, _⟩ := fin_threshold_partition n (n / 3) (Nat.div_le_self n 3)
-  let a : Fin n → G := fun i ↦ if i.1 < n / 3 then -(g + g) else g
+  let a : Fin n → G := fun i ↦ if i.val < n / 3 then -(g + g) else g
   have ha : ∀ i, a i ≠ 0 := fun i ↦ by
     dsimp only [a]; split_ifs
     · exact neg_ne_zero.mpr (add_pos hg hg).ne'
@@ -855,9 +861,9 @@ theorem maxZeroSumSubseqCount_three [Nontrivial G] (n : ℕ) :
     obtain ⟨hS_sub, hS_card⟩ := Finset.mem_powersetCard.mp hSA
     have hj_not : j ∉ S := fun hj_in ↦ Finset.disjoint_left.mp hdBA hjB (hS_sub hj_in)
     obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp hS_card
-    have hu_ge : ¬ u.1 < n / 3 :=
+    have hu_ge : ¬ u.val < n / 3 :=
       not_lt.mpr (Finset.mem_filter.mp (hS_sub (Finset.mem_insert_self u {v}))).2
-    have hv_ge : ¬ v.1 < n / 3 := not_lt.mpr
+    have hv_ge : ¬ v.val < n / 3 := not_lt.mpr
       (Finset.mem_filter.mp (hS_sub (Finset.mem_insert_of_mem (Finset.mem_singleton_self v)))).2
     refine AddCommMonoid.mem_zeroSumSubseqs.mpr
       ⟨by rw [Finset.card_insert_of_notMem hj_not, Finset.card_pair huv], ?_⟩
@@ -1032,11 +1038,11 @@ $z_m(a \bmod m) = \binom{\lfloor n/2 \rfloor}{m} + \binom{\lceil n/2 \rceil}{m}$
 theorem exists_seq_zeroSumSubseqCount_zmod_eq (n : ℕ) {m : ℕ} (hm : 2 ≤ m) :
     ∃ a : Fin n → ℤ, AddCommMonoid.zeroSumSubseqCount (fun i ↦ (a i : ZMod m)) m =
       (n / 2).choose m + ((n + 1) / 2).choose m := by
-  let Z : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.1 < n / 2)
-  let O : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.1)
+  let Z : Finset (Fin n) := Finset.univ.filter (fun i ↦ i.val < n / 2)
+  let O : Finset (Fin n) := Finset.univ.filter (fun i ↦ n / 2 ≤ i.val)
   obtain ⟨hZ_card, hO_sub, hdZO, huZO⟩ := fin_threshold_partition n (n / 2) (Nat.div_le_self n 2)
   have hO_card : #O = (n + 1) / 2 := by rw [hO_sub]; omega
-  let a : Fin n → ℤ := fun i ↦ if i.1 < n / 2 then 0 else 1
+  let a : Fin n → ℤ := fun i ↦ if i.val < n / 2 then 0 else 1
   refine ⟨a, ?_⟩
   have hsum_a : ∀ I : Finset (Fin n), ∑ i ∈ I, a i = (#(I ∩ O) : ℤ) := fun I ↦ by
     have hIZ : ∑ i ∈ I ∩ Z, a i = 0 := Finset.sum_eq_zero fun i hi ↦ by

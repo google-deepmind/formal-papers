@@ -34,6 +34,11 @@ All proofs use only the standard Lean axioms.
 - `SimpleGraph.isIndepSet_range_iff`, `SimpleGraph.instDecidableIsIndepSetRange`.
 - `SimpleGraph.card_independent_tuples_ge_of_isLocallySparse`,
   `SimpleGraph.exists_injective_isIndepSet_of_isLocallySparse`.
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -182,8 +182,8 @@ private lemma segment_re_bounds {k : ℕ} (i : Fin k) (a b : Fin 4) (t : unitInt
         ((4 * (i.val : ℝ) : ℂ) + k4PlanarVertex b) t).re ≤ 4 * (i.val : ℝ) + 3 := by
   have ha := k4PlanarVertex_re_bounds a
   have hb := k4PlanarVertex_re_bounds b
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module]
   simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
     Complex.ofReal_im, mul_zero, sub_zero, Complex.re_ofNat]
@@ -284,7 +284,7 @@ private lemma exists_path_hit_first {U : Type*} {H : SimpleGraph U} {S : Set U}
     · exact ⟨u, .nil, hu, .nil, fun z hz _ ↦ by simpa using hz⟩
     · obtain ⟨y, q, hy, _, hfirst⟩ := ih hb
       let r := (Walk.cons h q).toPath
-      refine ⟨y, r.1, hy, r.2, fun z hz hzS ↦ ?_⟩
+      refine ⟨y, r.val, hy, r.property, fun z hz hzS ↦ ?_⟩
       rcases List.mem_cons.mp (Walk.support_toPath_subset_support (Walk.cons h q) hz) with
         rfl | hzq
       · exact (hu hzS).elim
@@ -305,8 +305,8 @@ private lemma connected_induce_union_of_mem {U : Type*} {H : SimpleGraph U} {A B
     (hA : (H.induce A).Connected) (hB : (H.induce B).Connected)
     {v₀ : U} (hvA : v₀ ∈ A) (hvB : v₀ ∈ B) : (H.induce (A ∪ B)).Connected := by
   let : Nonempty (A ∪ B : Set U) := ⟨⟨v₀, Or.inl hvA⟩⟩
-  let fA : H.induce A →g H.induce (A ∪ B) := ⟨fun t ↦ ⟨t.1, Or.inl t.2⟩, fun h ↦ h⟩
-  let fB : H.induce B →g H.induce (A ∪ B) := ⟨fun t ↦ ⟨t.1, Or.inr t.2⟩, fun h ↦ h⟩
+  let fA : H.induce A →g H.induce (A ∪ B) := ⟨fun t ↦ ⟨t.val, Or.inl t.property⟩, fun h ↦ h⟩
+  let fB : H.induce B →g H.induce (A ∪ B) := ⟨fun t ↦ ⟨t.val, Or.inr t.property⟩, fun h ↦ h⟩
   refine Connected.mk fun x y ↦ ?_
   have hreach : ∀ z : (A ∪ B : Set U), (H.induce (A ∪ B)).Reachable ⟨v₀, Or.inl hvA⟩ z := by
     rintro ⟨z, hzA | hzB⟩
@@ -317,7 +317,7 @@ private lemma connected_induce_union_of_mem {U : Type*} {H : SimpleGraph U} {A B
 private lemma connected_induce_image_val {G : SimpleGraph V} {B : Set V} {X : Set (B : Set V)}
     (hX : ((G.induce B).induce X).Connected) : (G.induce (Subtype.val '' X)).Connected := by
   let f : (G.induce B).induce X →g G.induce (Subtype.val '' X) :=
-    ⟨fun t ↦ ⟨t.1.1, ⟨t.1, t.2, rfl⟩⟩, fun h ↦ h⟩
+    ⟨fun t ↦ ⟨t.val.val, ⟨t.val, t.property, rfl⟩⟩, fun h ↦ h⟩
   obtain ⟨x₀⟩ := hX.nonempty
   let : Nonempty (Subtype.val '' X : Set V) := ⟨f x₀⟩
   refine Connected.mk fun ⟨u, a, ha, hua⟩ ⟨v, b, hb, hvb⟩ ↦ ?_
@@ -403,23 +403,23 @@ private lemma connected_four_terminals {U : Type*} {H : SimpleGraph U}
   classical
   let p01 := (hH (u 0) (u 1)).some.toPath
   obtain ⟨x, q2, hx, hq2, hq2_first⟩ :=
-    exists_path_hit_first (S := {z | z ∈ p01.1.support})
-      (hH (u 2) (u 0)).some p01.1.start_mem_support
-  let r0 : H.Walk x (u 0) := (p01.1.takeUntil x hx).reverse
-  let r1 : H.Walk x (u 1) := p01.1.dropUntil x hx
+    exists_path_hit_first (S := {z | z ∈ p01.val.support})
+      (hH (u 2) (u 0)).some p01.val.start_mem_support
+  let r0 : H.Walk x (u 0) := (p01.val.takeUntil x hx).reverse
+  let r1 : H.Walk x (u 1) := p01.val.dropUntil x hx
   let r2 : H.Walk x (u 2) := q2.reverse
-  have hr0 : r0.IsPath := (p01.2.takeUntil hx).reverse
-  have hr1 : r1.IsPath := p01.2.dropUntil hx
+  have hr0 : r0.IsPath := (p01.property.takeUntil hx).reverse
+  have hr1 : r1.IsPath := p01.property.dropUntil hx
   have hr2 : r2.IsPath := hq2.reverse
   have h01 : ∀ z, z ∈ r0.support → z ∈ r1.support → z = x := fun z h0 h1 ↦ by
     rw [Walk.support_reverse, List.mem_reverse] at h0
-    exact eq_of_mem_takeUntil_of_mem_dropUntil p01.2 hx h0 h1
+    exact eq_of_mem_takeUntil_of_mem_dropUntil p01.property hx h0 h1
   have h02 : ∀ z, z ∈ r0.support → z ∈ r2.support → z = x := fun z h0 h2 ↦ by
     rw [Walk.support_reverse, List.mem_reverse] at h0 h2
-    exact hq2_first z h2 (p01.1.support_takeUntil_subset_support hx h0)
+    exact hq2_first z h2 (p01.val.support_takeUntil_subset_support hx h0)
   have h12 : ∀ z, z ∈ r1.support → z ∈ r2.support → z = x := fun z h1 h2 ↦ by
     rw [Walk.support_reverse, List.mem_reverse] at h2
-    exact hq2_first z h2 (p01.1.support_dropUntil_subset_support hx h1)
+    exact hq2_first z h2 (p01.val.support_dropUntil_subset_support hx h1)
   obtain ⟨y, q3, hy, hq3, hq3_first⟩ :=
     exists_path_hit_first (S := {z | z ∈ r0.support ∨ z ∈ r1.support ∨ z ∈ r2.support})
       (hH (u 3) x).some (Or.inl r0.start_mem_support)
@@ -489,7 +489,8 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
     if _ : i < j then ⟨(hedge i j hij).choose, (hedge i j hij).choose_spec.1⟩
     else ⟨(hedge j i hij.symm).choose_spec.2.choose,
       (hedge j i hij.symm).choose_spec.2.choose_spec.1⟩
-  have hatt_adj : ∀ (i j : Fin 5) (hij : i ≠ j), G.Adj (att i j hij).1 (att j i hij.symm).1 := by
+  have hatt_adj : ∀ (i j : Fin 5) (hij : i ≠ j), G.Adj (att i j hij).val
+      (att j i hij.symm).val := by
     intro i j hij; dsimp [att]; split_ifs with h1 h2 h2
     · exact (lt_asymm h1 h2).elim
     · exact (hedge i j hij).choose_spec.2.choose_spec.2
@@ -521,8 +522,8 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
     · exfalso; apply hnot33
       let X' : Set V := Subtype.val '' X
       let Y' : Set V := Subtype.val '' Y
-      have hX'_sub : X' ⊆ B i := fun _ ⟨t, _, ht⟩ ↦ ht ▸ t.2
-      have hY'_sub : Y' ⊆ B i := fun _ ⟨t, _, ht⟩ ↦ ht ▸ t.2
+      have hX'_sub : X' ⊆ B i := fun _ ⟨t, _, ht⟩ ↦ ht ▸ t.property
+      have hY'_sub : Y' ⊆ B i := fun _ ⟨t, _, ht⟩ ↦ ht ▸ t.property
       have hXY' : Disjoint X' Y' := Set.disjoint_image_of_injective Subtype.val_injective hXY
       have hne_all : ∀ k l : Fin 4, k ≠ l → emb (e k) ≠ emb (e l) :=
         fun _ _ hkl ↦ emb.injective.ne (e.injective.ne hkl)
@@ -531,7 +532,7 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
         | Sum.inr 0 => Y' | Sum.inr 1 => B (emb (e 0)) | Sum.inr 2 => B (emb (e 1))
       refine (isMinor_iff _ _).mpr ⟨M, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
       · rintro (r | r) <;> fin_cases r <;> first
-          | exact hBne _ | exact ⟨a.1, ⟨a, haX, rfl⟩⟩ | exact ⟨b.1, ⟨b, hbY, rfl⟩⟩
+          | exact hBne _ | exact ⟨a.val, ⟨a, haX, rfl⟩⟩ | exact ⟨b.val, ⟨b, hbY, rfl⟩⟩
       · rintro (r | r) <;> fin_cases r <;> first
           | exact hBconn _ | exact connected_induce_image_val hX
           | exact connected_induce_image_val hY
@@ -548,13 +549,13 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
       · have hpair : ∀ (r s : Fin 3), ∃ x ∈ M (Sum.inl r), ∃ y ∈ M (Sum.inr s), G.Adj x y := by
           let hk := fun k : Fin 4 ↦ hemb_ne (e k)
           intro r s; fin_cases r <;> fin_cases s
-          · exact ⟨a.1, ⟨a, haX, rfl⟩, b.1, ⟨b, hbY, rfl⟩, hab⟩
-          · exact ⟨_, ⟨_, hx0, rfl⟩, _, (att _ i (hk 0).symm).2, hatt_adj i _ (hk 0)⟩
-          · exact ⟨_, ⟨_, hx1, rfl⟩, _, (att _ i (hk 1).symm).2, hatt_adj i _ (hk 1)⟩
-          · exact ⟨_, (att _ i (hk 2).symm).2, _, ⟨_, hy2, rfl⟩, hatt_adj _ i (hk 2).symm⟩
+          · exact ⟨a.val, ⟨a, haX, rfl⟩, b.val, ⟨b, hbY, rfl⟩, hab⟩
+          · exact ⟨_, ⟨_, hx0, rfl⟩, _, (att _ i (hk 0).symm).property, hatt_adj i _ (hk 0)⟩
+          · exact ⟨_, ⟨_, hx1, rfl⟩, _, (att _ i (hk 1).symm).property, hatt_adj i _ (hk 1)⟩
+          · exact ⟨_, (att _ i (hk 2).symm).property, _, ⟨_, hy2, rfl⟩, hatt_adj _ i (hk 2).symm⟩
           · exact hBadj (hne_all 2 0 (by decide))
           · exact hBadj (hne_all 2 1 (by decide))
-          · exact ⟨_, (att _ i (hk 3).symm).2, _, ⟨_, hy3, rfl⟩, hatt_adj _ i (hk 3).symm⟩
+          · exact ⟨_, (att _ i (hk 3).symm).property, _, ⟨_, hy3, rfl⟩, hatt_adj _ i (hk 3).symm⟩
           · exact hBadj (hne_all 3 0 (by decide))
           · exact hBadj (hne_all 3 1 (by decide))
         rintro (r | r) (s | s) huv
@@ -570,10 +571,10 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
   have hp_disj : ∀ i j₁ j₂ h₁ h₂, j₁ ≠ j₂ →
       ∀ z, z ∈ (p i j₁ h₁).support → z ∈ (p i j₂ h₂).support → z = c i :=
     fun i ↦ (hcase i).choose_spec.choose_spec.2
-  let f : Fin 5 → V := fun i ↦ (c i).1
+  let f : Fin 5 → V := fun i ↦ (c i).val
   have hf_inj : Function.Injective f := fun i j hij ↦ by
-    change (c i).1 = (c j).1 at hij
-    by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c i).2 (hij ▸ (c j).2)
+    change (c i).val = (c j).val at hij
+    by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c i).property (hij ▸ (c j).property)
   let lift : ∀ i : Fin 5, G.induce (B i) →g G := fun _ ↦ ⟨Subtype.val, fun h ↦ h⟩
   let P : ∀ ⦃i j : Fin 5⦄, (completeGraph (Fin 5)).Adj i j → G.Walk (f i) (f j) := fun i j hij ↦
     ((p i j hij).map (lift i)).append
@@ -587,8 +588,8 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
       Walk.support_reverse, List.mem_reverse, Walk.support_map, Walk.support_map,
       List.mem_map, List.mem_map] at hz
     rcases hz with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩
-    · exact Or.inl ⟨t.2, ht⟩
-    · exact Or.inr ⟨t.2, ht⟩
+    · exact Or.inl ⟨t.property, ht⟩
+    · exact Or.inr ⟨t.property, ht⟩
   refine ⟨f, IsTopologicalMinorModel.of_unsymmetrized hf_inj P ?_ ?_ ?_⟩
   · intro i j hij
     have hnd1 := ((hp_path i j hij).map (f := lift i) Subtype.val_injective).support_nodup
@@ -601,12 +602,12 @@ theorem IsKuratowskiPlanar.isWagnerPlanar {G : SimpleGraph V} (hG : G.IsKuratows
     rw [Walk.support_map, List.mem_map] at ha
     rw [Walk.support_reverse, List.mem_reverse, Walk.support_map, List.mem_map] at hb
     rcases ha with ⟨ta, _, rfl⟩; rcases hb with ⟨tb, _, htb⟩
-    change tb.1 = ta.1 at htb
-    exact Set.disjoint_left.mp (hBdisj hij) ta.2 (htb ▸ tb.2)
+    change tb.val = ta.val at htb
+    exact Set.disjoint_left.mp (hBdisj hij) ta.property (htb ▸ tb.property)
   · intro i j hij w hw
     rcases hP_mem hij hw with ⟨hz, _⟩ | ⟨hz, _⟩
-    · left; by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c w).2 hz
-    · right; by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c w).2 hz
+    · left; by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c w).property hz
+    · right; by_contra hne; exact Set.disjoint_left.mp (hBdisj hne) (c w).property hz
   · intro i₁ j₁ i₂ j₂ h₁ h₂ hne z hz₁ hz₂
     have hdisj_aux : ∀ {a b c' d : Fin 5} (hab : a ≠ b) (hcd : c' ≠ d),
         s(a, b) ≠ s(c', d) → (∃ hza : z ∈ B a, ⟨z, hza⟩ ∈ (p a b hab).support) →
@@ -731,10 +732,10 @@ theorem not_satisfiesEulerPlanarBound_completeBipartiteGraph_fin3 :
   intro h
   have hcf : (completeBipartiteGraph (Fin 3) (Fin 3)).CliqueFree 3 := by
     intro s hs
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-    have h1 := hs.1 (by simp) (by simp) hab
-    have h2 := hs.1 (by simp) (by simp) hac
-    have h3 := hs.1 (by simp) (by simp) hbc
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+    have h1 := hs.isClique (by simp) (by simp) hab
+    have h2 := hs.isClique (by simp) (by simp) hac
+    have h3 := hs.isClique (by simp) (by simp) hbc
     rcases a with _ | _ <;> rcases b with _ | _ <;> rcases c with _ | _ <;> simp at h1 h2 h3
   have hedge : (completeBipartiteGraph (Fin 3) (Fin 3)).edgeSet.ncard = 9 := by
     let φ : Fin 3 × Fin 3 → Sym2 (Fin 3 ⊕ Fin 3) := fun p ↦ s(Sum.inl p.1, Sum.inr p.2)
@@ -913,12 +914,12 @@ theorem isChoosable_succ_of_degree_le [Fintype V] {G : SimpleGraph V} [Decidable
     {d : ℕ} {v₀ : V} (hv₀ : G.degree v₀ ≤ d)
     (hcompl : (G.induce ({v₀}ᶜ : Set V)).IsChoosable (d + 1)) : G.IsChoosable (d + 1) := by
   intro L hL; classical
-  obtain ⟨c', hc'_mem, hc'_adj⟩ := hcompl (fun x : ({v₀}ᶜ : Set V) ↦ L x.1) fun x ↦ hL x.1
+  obtain ⟨c', hc'_mem, hc'_adj⟩ := hcompl (fun x : ({v₀}ᶜ : Set V) ↦ L x.val) fun x ↦ hL x.val
   let used : Finset ℕ := (G.neighborFinset v₀).attach.image
-    fun u ↦ c' ⟨u.1, (G.ne_of_adj ((G.mem_neighborFinset v₀ u.1).mp u.2)).symm⟩
+    fun u ↦ c' ⟨u.val, (G.ne_of_adj ((G.mem_neighborFinset v₀ u.val).mp u.property)).symm⟩
   have hused : used.card ≤ d := (Finset.card_image_le.trans (by simp)).trans hv₀
   obtain ⟨c₀, hc₀⟩ : (L v₀ \ used).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
     have := hL v₀; omega
@@ -1017,7 +1018,7 @@ theorem cliqueFree_three_iff_cliqueNum_le_two [Finite V] (G : SimpleGraph V) :
     obtain ⟨t, hts, htcard⟩ := Finset.exists_subset_card_eq (n := 3) (by rw [hs.card_eq]; omega)
     exact hcf t ⟨hs.isClique.subset hts, htcard⟩
   · intro hle s hs
-    have h3 : 3 ≤ G.cliqueNum := hs.2 ▸ hs.1.card_le_cliqueNum
+    have h3 : 3 ≤ G.cliqueNum := hs.card_eq ▸ hs.isClique.card_le_cliqueNum
     omega
 
 /-- Nontrivial positive witness for `SimpleGraph.IsListColoring`. -/
@@ -1074,10 +1075,10 @@ theorem Colorable.colorable_three_of_two {G : SimpleGraph V} (hG : G.Colorable 2
 /-- standard Lean axioms Grötzsch base case: the $5$-cycle `cycleGraph 5` is triangle-free. -/
 theorem cliqueFree_three_cycleGraph_five : (cycleGraph 5).CliqueFree 3 := by
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  have h1 := hs.1 (by simp) (by simp) hab
-  have h2 := hs.1 (by simp) (by simp) hac
-  have h3 := hs.1 (by simp) (by simp) hbc
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+  have h1 := hs.isClique (by simp) (by simp) hab
+  have h2 := hs.isClique (by simp) (by simp) hac
+  have h3 := hs.isClique (by simp) (by simp) hbc
   revert a b c h1 h2 h3; decide
 
 /-- standard Lean axioms Grötzsch base case: the $5$-cycle `cycleGraph 5` is `3`-colorable. -/
@@ -1129,10 +1130,10 @@ instance instDecidableRelGrotzschGraphAdj : DecidableRel grotzschGraph.Adj := fu
 /-- The $11$-vertex Grötzsch graph is triangle-free (`grotzschGraph.CliqueFree 3`). -/
 theorem cliqueFree_three_grotzschGraph : grotzschGraph.CliqueFree 3 := by
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  have h1 := grotzschGraph_adj.mp (hs.1 (by simp) (by simp) hab)
-  have h2 := grotzschGraph_adj.mp (hs.1 (by simp) (by simp) hac)
-  have h3 := grotzschGraph_adj.mp (hs.1 (by simp) (by simp) hbc)
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+  have h1 := grotzschGraph_adj.mp (hs.isClique (by simp) (by simp) hab)
+  have h2 := grotzschGraph_adj.mp (hs.isClique (by simp) (by simp) hac)
+  have h3 := grotzschGraph_adj.mp (hs.isClique (by simp) (by simp) hbc)
   have := a.isLt; have := b.isLt; have := c.isLt; omega
 
 /-- Sharpness witness for Grötzsch's theorem: the triangle-free $11$-vertex Grötzsch graph is not

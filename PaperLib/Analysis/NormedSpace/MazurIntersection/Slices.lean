@@ -4,6 +4,7 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import TauCeti.Analysis.Normed.Module.DualitySet
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
@@ -24,6 +25,11 @@ spaces:
 * Bandyopadhyay–Ganesh–Gothwal slice containment lemma
   (`StrongDual.norm_sub_le_two_mul_of_unitBallSlice_subset`) and ball-enclosure theorem
   (`NormedSpace.subset_closedBall_of_weakStarUnitBallSlice_subset`).
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +53,7 @@ private lemma norm_smul_add_one_sub_smul_le_one {V : Type*} [SeminormedAddCommGr
 private lemma exists_norm_one_lt_of_lt_one {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {f : StrongDual ℝ V} (hf : ‖f‖ = 1) {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
     ∃ x : V, ‖x‖ = 1 ∧ α < f x := by
-  obtain ⟨v, hv⟩ := f.exists_mul_norm_lt_re_apply hα0 (hf ▸ hα1)
+  obtain ⟨v, hv⟩ := (StrongDual.exists_mul_norm_lt_re_apply_iff f hα0).mpr (hf ▸ hα1)
   simp only [RCLike.re_to_real] at hv
   have hvne : v ≠ 0 := by
     rintro rfl
@@ -545,7 +551,7 @@ theorem norm_sub_le_two_mul_of_unitBallSlice_subset {E : Type*} [NormedAddCommGr
   let N : Submodule ℝ E := LinearMap.ker (g : E →ₗ[ℝ] ℝ)
   obtain ⟨f₁, hf₁, hf₁_norm⟩ := exists_extension_norm_eq N (f.comp N.subtypeL)
   have hf₁_le : ‖f₁‖ ≤ ε := hf₁_norm ▸ (f.comp N.subtypeL).opNorm_le_bound hε fun y ↦ by
-    simpa [Real.norm_eq_abs] using hker y y.2
+    simpa [Real.norm_eq_abs] using hker y y.property
   obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, f x - f₁ x = c * g x := by
     have hle : ⨅ _ : Unit, LinearMap.ker (g : E →ₗ[ℝ] ℝ) ≤
         LinearMap.ker ((f - f₁ : StrongDual ℝ E) : E →ₗ[ℝ] ℝ) := by

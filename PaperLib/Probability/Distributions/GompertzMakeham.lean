@@ -7,6 +7,7 @@ module
 public import PaperLib.Statistics.Survival.HazardAging
 public import TauCeti.Probability.Distributions.Gompertz.PDF
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gompertz.Cdf
 
@@ -62,6 +63,11 @@ minimum `min G E` of independent components `G ~ TauCeti.Probability.gompertzMea
   `ProbabilityTheory.not_isProbabilityMeasure_gompertzMakehamMeasure_zero_shape_or_rate`,
   `ProbabilityTheory.gompertzMakehamMeasure_ne_gompertzMeasure`: non-vacuity and
   parameter-sharpness witnesses.
+
+## References
+
+* Vladimir Gurvich, Mariya Naumova, *Supercentenarian paradox*, arXiv:2201.12647 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -631,8 +637,8 @@ theorem gompertzMakehamMeasure_eq_withDensity (η b lam : ℝ) :
         ν.real S = ∫ y in S, gompertzMakehamPDFReal η b lam y := fun hS ↦ by
       rw [show ν = volume.withDensity fun y ↦ ENNReal.ofReal (gompertzMakehamPDFReal η b lam y) from
         rfl]
-      exact TauCeti.Probability.measureReal_withDensity_ofReal
-        (ae_of_all _ (gompertzMakehamPDFReal_nonneg η b lam)) hS
+      exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+        (ae_of_all _ (gompertzMakehamPDFReal_nonneg η b lam)) hS.nullMeasurableSet
         (integrable_gompertzMakehamPDFReal η b lam).aemeasurable.restrict
     rw [cdf_gompertzMakehamMeasure_eq hη hb hlam, cdf_eq_real, hreal measurableSet_Iic]
     split_ifs with hx
@@ -688,7 +694,7 @@ theorem integrable_gompertzMakehamMeasure_iff (η b lam : ℝ) {g : ℝ → E} :
     Integrable g (gompertzMakehamMeasure η b lam) ↔
       Integrable (fun y ↦ gompertzMakehamPDFReal η b lam y • g y) := by
   rw [gompertzMakehamMeasure_eq_withDensity, funext (gompertzMakehamPDF_def η b lam)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_gompertzMakehamPDFReal η b lam).aemeasurable
     (ae_of_all _ (gompertzMakehamPDFReal_nonneg η b lam))
 
@@ -698,7 +704,7 @@ theorem integral_gompertzMakehamMeasure_eq (η b lam : ℝ) (g : ℝ → E) :
     ∫ y, g y ∂gompertzMakehamMeasure η b lam =
       ∫ y, gompertzMakehamPDFReal η b lam y • g y := by
   rw [gompertzMakehamMeasure_eq_withDensity, funext (gompertzMakehamPDF_def η b lam)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_gompertzMakehamPDFReal η b lam).aemeasurable
     (ae_of_all _ (gompertzMakehamPDFReal_nonneg η b lam)) g
 
@@ -707,18 +713,18 @@ end Transfer
 /-- A random variable with Gompertz–Makeham law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_gompertzMakehamMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} (hX : HasLaw X (gompertzMakehamMeasure η b lam) P) : HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_gompertzMakehamPDF η b lam).aemeasurable
+  HasLaw.hasPDF
     (by rwa [gompertzMakehamMeasure_eq_withDensity] at hX)
+    (measurable_gompertzMakehamPDF η b lam).aemeasurable
 
 /-- The canonical density of a Gompertz–Makeham random variable equals `gompertzMakehamPDF` almost
 everywhere. -/
 theorem pdf_eq_gompertzMakehamPDF_of_hasLaw_gompertzMakehamMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X (gompertzMakehamMeasure η b lam) P) :
     pdf X P volume =ᵐ[volume] gompertzMakehamPDF η b lam :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_gompertzMakehamPDF η b lam).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [gompertzMakehamMeasure_eq_withDensity] at hX)
+    (measurable_gompertzMakehamPDF η b lam).aemeasurable
 
 /-- The Radon–Nikodym derivative of `gompertzMakehamMeasure η b lam` with respect to Lebesgue
 measure is `gompertzMakehamPDF η b lam`. -/

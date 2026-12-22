@@ -13,23 +13,23 @@ Reusable mathematical infrastructure for continuous summation-by-parts (SBP) fin
 Gauss–Lobatto–Legendre (GLL) collocation operators on a single two-dimensional curvilinear
 quadrilateral block with index grid `Fin m × Fin m`:
 
-1. **1D SBP operators and endpoint vectors** (`\label{def:csbp-1d-sbp}`):
+1. **1D SBP operators and endpoint vectors**:
    `IsFirstDerivSBP` (`H * D₁ + D₁ᵀ * H = sbpBoundaryOp m`), bridges from `IsFSBPOperator` and
    reference/physical GLL operators (`isFirstDerivSBP_gll`, `isFirstDerivSBP_gllPhys`), endpoint
    vectors `leftBoundaryVec` and `rightBoundaryVec`, and rank-two outer-product identity
    `sbpBoundaryOp_eq_outer`.
-2. **2D Kronecker tensor-product operators** (`\label{def:csbp-2d-tensor}`):
+2. **2D Kronecker tensor-product operators**:
    directional differentiation matrices `tensorDξ` (`tensorDξ_def`), `tensorDη` (`tensorDη_def`),
    directional quadrature norms `tensorHξ` (`tensorHξ_def`), `tensorHη` (`tensorHη_def`),
    `tensorHξ_mul_tensorHη`, explicit face extraction matrices `faceWest`, `faceEast`, `faceSouth`,
    `faceNorth` (with reindexed Kronecker-product characterizations), 2D SBP identities
    `tensorHξ_mul_tensorDξ_add_of_sbp` and `tensorHη_mul_tensorDη_add_of_sbp`, and transverse
    commutativity identities.
-3. **Line-by-line variable-coefficient second derivatives** (`\label{lem:csbp-line-second-deriv}`):
+3. **Line-by-line variable-coefficient second derivatives**:
    `lineSecondDerivXi` and `lineSecondDerivEta`, with exact factorizations
    `lineSecondDerivXi_eq` and `lineSecondDerivEta_eq`.
 4. **Curvilinear metrics, physical operators, and discrete Green's first identity**
-   (`\label{def:csbp-curvilinear-lapl}`, `\label{thm:csbp-single-block-greens-first}`):
+:
    metric derivatives `metricXξ` (`metricXξ_def`), `metricXη` (`metricXη_def`), `metricYξ`
    (`metricYξ_def`), `metricYη` (`metricYη_def`), Jacobian `metricJacobian`, contravariant
    coefficients `metricAlpha1`, `metricBeta`, `metricAlpha2`, boundary scales `boundaryScale1`,
@@ -69,6 +69,8 @@ quadrilateral block with index grid `Fin m × Fin m`:
 - J. E. Hicken, D. C. Del Rey Fernández, and D. W. Zingg, *Multidimensional summation-by-parts
   operators: general theory and application to simplex elements*, SIAM J. Sci. Comput. **38**
   (2016), no. 4, A1935–A1958, DOI `10.1137/15m1038360`.
+* Gustav Eriksson, *Efficient discretization of the Laplacian on complex geometries*,
+  arXiv:2404.09050 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,18 +142,18 @@ theorem isFirstDerivSBP_massMatrix1D_gllPhys {P : ℕ} {a b : ℝ} (hP : 1 ≤ P
   rw [DiscontinuousGalerkin.massMatrix1D_eq_diagonal]; exact isFirstDerivSBP_gllPhys hP hab
 
 /-- Left endpoint basis vector `e_l ∈ ℝ^m` selecting node `0`. -/
-@[expose] def leftBoundaryVec (m : ℕ) : Fin m → ℝ := fun i ↦ if i.1 = 0 then 1 else 0
+@[expose] def leftBoundaryVec (m : ℕ) : Fin m → ℝ := fun i ↦ if i.val = 0 then 1 else 0
 theorem leftBoundaryVec_def (m : ℕ) :
-    leftBoundaryVec m = fun i ↦ if i.1 = 0 then 1 else 0 := rfl
+    leftBoundaryVec m = fun i ↦ if i.val = 0 then 1 else 0 := rfl
 @[simp, grind =] theorem leftBoundaryVec_apply (m : ℕ) (i : Fin m) :
-    leftBoundaryVec m i = if i.1 = 0 then 1 else 0 := rfl
+    leftBoundaryVec m i = if i.val = 0 then 1 else 0 := rfl
 
 /-- Right endpoint basis vector `e_r ∈ ℝ^m` selecting node `m - 1`. -/
-@[expose] def rightBoundaryVec (m : ℕ) : Fin m → ℝ := fun i ↦ if i.1 = m - 1 then 1 else 0
+@[expose] def rightBoundaryVec (m : ℕ) : Fin m → ℝ := fun i ↦ if i.val = m - 1 then 1 else 0
 theorem rightBoundaryVec_def (m : ℕ) :
-    rightBoundaryVec m = fun i ↦ if i.1 = m - 1 then 1 else 0 := rfl
+    rightBoundaryVec m = fun i ↦ if i.val = m - 1 then 1 else 0 := rfl
 @[simp, grind =] theorem rightBoundaryVec_apply (m : ℕ) (i : Fin m) :
-    rightBoundaryVec m i = if i.1 = m - 1 then 1 else 0 := rfl
+    rightBoundaryVec m i = if i.val = m - 1 then 1 else 0 := rfl
 
 /-- Row `0` of `boundaryRestriction m` equals `leftBoundaryVec m`. -/
 theorem boundaryRestriction_row_zero (m : ℕ) :
@@ -183,17 +185,17 @@ theorem sbpBoundaryOp_eq_outer {m : ℕ} (hm : 2 ≤ m) :
     leftBoundaryVec_apply, rightBoundaryVec_apply, rightBoundaryVec_apply]
   by_cases hij : i = j
   · subst hij
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp [hi0, hm0.symm]
-    · by_cases him : i.1 = m - 1 <;> simp [hi0, him, hm0]
-  · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · by_cases him : i.val = m - 1 <;> simp [hi0, him, hm0]
+  · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     simp only [hij, ↓reduceIte]
-    by_cases hi0 : i.1 = 0
-    · by_cases hj0 : j.1 = 0
+    by_cases hi0 : i.val = 0
+    · by_cases hj0 : j.val = 0
       · exact absurd (hi0.trans hj0.symm) hval
       · simp [hi0, hj0, hm0.symm]
-    · by_cases him : i.1 = m - 1
-      · by_cases hjm : j.1 = m - 1
+    · by_cases him : i.val = m - 1
+      · by_cases hjm : j.val = m - 1
         · exact absurd (him.trans hjm.symm) hval
         · simp [him, hjm, hm0]
       · simp [hi0, him]
@@ -335,67 +337,67 @@ theorem tensorHξ_comm_tensorDη {m : ℕ} (H D₁ : Matrix (Fin m) (Fin m) ℝ)
 
 /-- West face (`ξ = -1`, node `i = 0`) extraction matrix `Fin m → Fin m × Fin m → ℝ`. -/
 @[expose] def faceWest (m : ℕ) : Matrix (Fin m) (Fin m × Fin m) ℝ :=
-  Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.1 = 0 then 1 else 0
+  Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.val = 0 then 1 else 0
 theorem faceWest_def (m : ℕ) :
-    faceWest m = Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.1 = 0 then 1 else 0 := rfl
+    faceWest m = Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.val = 0 then 1 else 0 := rfl
 @[simp, grind =] theorem faceWest_apply (m : ℕ) (j : Fin m) (kl : Fin m × Fin m) :
-    faceWest m j kl = if j = kl.2 ∧ kl.1.1 = 0 then 1 else 0 := rfl
+    faceWest m j kl = if j = kl.2 ∧ kl.1.val = 0 then 1 else 0 := rfl
 
 /-- East face (`ξ = 1`, node `i = m - 1`) extraction matrix `Fin m → Fin m × Fin m → ℝ`. -/
 @[expose] def faceEast (m : ℕ) : Matrix (Fin m) (Fin m × Fin m) ℝ :=
-  Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.1 = m - 1 then 1 else 0
+  Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.val = m - 1 then 1 else 0
 theorem faceEast_def (m : ℕ) :
-    faceEast m = Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.1 = m - 1 then 1 else 0 := rfl
+    faceEast m = Matrix.of fun j kl ↦ if j = kl.2 ∧ kl.1.val = m - 1 then 1 else 0 := rfl
 @[simp, grind =] theorem faceEast_apply (m : ℕ) (j : Fin m) (kl : Fin m × Fin m) :
-    faceEast m j kl = if j = kl.2 ∧ kl.1.1 = m - 1 then 1 else 0 := rfl
+    faceEast m j kl = if j = kl.2 ∧ kl.1.val = m - 1 then 1 else 0 := rfl
 
 /-- South face (`η = -1`, node `j = 0`) extraction matrix `Fin m → Fin m × Fin m → ℝ`. -/
 @[expose] def faceSouth (m : ℕ) : Matrix (Fin m) (Fin m × Fin m) ℝ :=
-  Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.1 = 0 then 1 else 0
+  Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.val = 0 then 1 else 0
 theorem faceSouth_def (m : ℕ) :
-    faceSouth m = Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.1 = 0 then 1 else 0 := rfl
+    faceSouth m = Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.val = 0 then 1 else 0 := rfl
 @[simp, grind =] theorem faceSouth_apply (m : ℕ) (i : Fin m) (kl : Fin m × Fin m) :
-    faceSouth m i kl = if i = kl.1 ∧ kl.2.1 = 0 then 1 else 0 := rfl
+    faceSouth m i kl = if i = kl.1 ∧ kl.2.val = 0 then 1 else 0 := rfl
 
 /-- North face (`η = 1`, node `j = m - 1`) extraction matrix `Fin m → Fin m × Fin m → ℝ`. -/
 @[expose] def faceNorth (m : ℕ) : Matrix (Fin m) (Fin m × Fin m) ℝ :=
-  Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.1 = m - 1 then 1 else 0
+  Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.val = m - 1 then 1 else 0
 theorem faceNorth_def (m : ℕ) :
-    faceNorth m = Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.1 = m - 1 then 1 else 0 := rfl
+    faceNorth m = Matrix.of fun i kl ↦ if i = kl.1 ∧ kl.2.val = m - 1 then 1 else 0 := rfl
 @[simp, grind =] theorem faceNorth_apply (m : ℕ) (i : Fin m) (kl : Fin m × Fin m) :
-    faceNorth m i kl = if i = kl.1 ∧ kl.2.1 = m - 1 then 1 else 0 := rfl
+    faceNorth m i kl = if i = kl.1 ∧ kl.2.val = m - 1 then 1 else 0 := rfl
 
 /-- Reindexed Kronecker-product characterization of `faceWest m` as `e_lᵀ ⊗ₖ I`. -/
 theorem faceWest_eq_kronecker (m : ℕ) :
     faceWest m = Matrix.reindex (finOneProdEquiv m) (Equiv.refl (Fin m × Fin m))
       (Matrix.replicateRow (Fin 1) (leftBoundaryVec m) ⊗ₖ (1 : Matrix (Fin m) (Fin m) ℝ)) := by
   ext j ⟨k, l⟩; simp [faceWest_apply, Matrix.one_apply]
-  by_cases hjl : j = l <;> by_cases hk : k.1 = 0 <;> simp [hjl, hk]
+  by_cases hjl : j = l <;> by_cases hk : k.val = 0 <;> simp [hjl, hk]
 
 /-- Reindexed Kronecker-product characterization of `faceEast m` as `e_rᵀ ⊗ₖ I`. -/
 theorem faceEast_eq_kronecker (m : ℕ) :
     faceEast m = Matrix.reindex (finOneProdEquiv m) (Equiv.refl (Fin m × Fin m))
       (Matrix.replicateRow (Fin 1) (rightBoundaryVec m) ⊗ₖ (1 : Matrix (Fin m) (Fin m) ℝ)) := by
   ext j ⟨k, l⟩; simp [faceEast_apply, Matrix.one_apply]
-  by_cases hjl : j = l <;> by_cases hk : k.1 = m - 1 <;> simp [hjl, hk]
+  by_cases hjl : j = l <;> by_cases hk : k.val = m - 1 <;> simp [hjl, hk]
 
 /-- Reindexed Kronecker-product characterization of `faceSouth m` as `I ⊗ₖ e_lᵀ`. -/
 theorem faceSouth_eq_kronecker (m : ℕ) :
     faceSouth m = Matrix.reindex (prodFinOneEquiv m) (Equiv.refl (Fin m × Fin m))
       ((1 : Matrix (Fin m) (Fin m) ℝ) ⊗ₖ Matrix.replicateRow (Fin 1) (leftBoundaryVec m)) := by
   ext i ⟨k, l⟩; simp [faceSouth_apply, Matrix.one_apply]
-  by_cases hik : i = k <;> by_cases hl : l.1 = 0 <;> simp [hik, hl]
+  by_cases hik : i = k <;> by_cases hl : l.val = 0 <;> simp [hik, hl]
 
 /-- Reindexed Kronecker-product characterization of `faceNorth m` as `I ⊗ₖ e_rᵀ`. -/
 theorem faceNorth_eq_kronecker (m : ℕ) :
     faceNorth m = Matrix.reindex (prodFinOneEquiv m) (Equiv.refl (Fin m × Fin m))
       ((1 : Matrix (Fin m) (Fin m) ℝ) ⊗ₖ Matrix.replicateRow (Fin 1) (rightBoundaryVec m)) := by
   ext i ⟨k, l⟩; simp [faceNorth_apply, Matrix.one_apply]
-  by_cases hik : i = k <;> by_cases hl : l.1 = m - 1 <;> simp [hik, hl]
+  by_cases hik : i = k <;> by_cases hl : l.val = m - 1 <;> simp [hik, hl]
 
 private lemma faceXi_mulVec {m : ℕ} {c : ℕ} (hc : c < m) (u : Fin m × Fin m → ℝ) (j : Fin m) :
     (Matrix.of (fun (j' : Fin m) (kl : Fin m × Fin m) ↦
-        if j' = kl.2 ∧ kl.1.1 = c then (1 : ℝ) else 0) *ᵥ u) j = u (⟨c, hc⟩, j) := by
+        if j' = kl.2 ∧ kl.1.val = c then (1 : ℝ) else 0) *ᵥ u) j = u (⟨c, hc⟩, j) := by
   rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_eq_single ⟨c, hc⟩]
   · simp
   · intro k _ hk; simp [Fin.val_ne_of_ne hk]
@@ -403,7 +405,7 @@ private lemma faceXi_mulVec {m : ℕ} {c : ℕ} (hc : c < m) (u : Fin m × Fin m
 
 private lemma faceEta_mulVec {m : ℕ} {c : ℕ} (hc : c < m) (u : Fin m × Fin m → ℝ) (i : Fin m) :
     (Matrix.of (fun (i' : Fin m) (kl : Fin m × Fin m) ↦
-        if i' = kl.1 ∧ kl.2.1 = c then (1 : ℝ) else 0) *ᵥ u) i = u (i, ⟨c, hc⟩) := by
+        if i' = kl.1 ∧ kl.2.val = c then (1 : ℝ) else 0) *ᵥ u) i = u (i, ⟨c, hc⟩) := by
   rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type_right, Finset.sum_eq_single ⟨c, hc⟩]
   · simp
   · intro l _ hl; simp [Fin.val_ne_of_ne hl]
@@ -426,30 +428,32 @@ theorem faceNorth_mulVec {m : ℕ} (hm : 0 < m) (u : Fin m × Fin m → ℝ) (i 
     (faceNorth m *ᵥ u) i = u (i, ⟨m - 1, by omega⟩) := faceEta_mulVec (by omega) u i
 
 private lemma faceXi_transpose_mul_faceXi {m : ℕ} (c : ℕ) (v : Fin m → ℝ)
-    (hv : ∀ i : Fin m, v i = if i.1 = c then 1 else 0) :
+    (hv : ∀ i : Fin m, v i = if i.val = c then 1 else 0) :
     (Matrix.of fun (j : Fin m) (kl : Fin m × Fin m) ↦
-        if j = kl.2 ∧ kl.1.1 = c then (1 : ℝ) else 0)ᵀ *
+        if j = kl.2 ∧ kl.1.val = c then (1 : ℝ) else 0)ᵀ *
       Matrix.of (fun (j : Fin m) (kl : Fin m × Fin m) ↦
-        if j = kl.2 ∧ kl.1.1 = c then (1 : ℝ) else 0) =
+        if j = kl.2 ∧ kl.1.val = c then (1 : ℝ) else 0) =
       Matrix.vecMulVec v v ⊗ₖ (1 : Matrix (Fin m) (Fin m) ℝ) := by
   ext ⟨i, j⟩ ⟨k, l⟩
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Matrix.kronecker_apply,
     Matrix.vecMulVec_apply, hv, Matrix.one_apply, ite_and, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  by_cases hjl : j = l <;> by_cases hi : i.1 = c <;> by_cases hk : k.1 = c <;> simp [hjl, hi, hk]
+  by_cases hjl : j = l <;> by_cases hi : i.val = c <;> by_cases hk : k.val =
+      c <;> simp [hjl, hi, hk]
 
 private lemma faceEta_transpose_mul_faceEta {m : ℕ} (c : ℕ) (v : Fin m → ℝ)
-    (hv : ∀ i : Fin m, v i = if i.1 = c then 1 else 0) :
+    (hv : ∀ i : Fin m, v i = if i.val = c then 1 else 0) :
     (Matrix.of fun (i : Fin m) (kl : Fin m × Fin m) ↦
-        if i = kl.1 ∧ kl.2.1 = c then (1 : ℝ) else 0)ᵀ *
+        if i = kl.1 ∧ kl.2.val = c then (1 : ℝ) else 0)ᵀ *
       Matrix.of (fun (i : Fin m) (kl : Fin m × Fin m) ↦
-        if i = kl.1 ∧ kl.2.1 = c then (1 : ℝ) else 0) =
+        if i = kl.1 ∧ kl.2.val = c then (1 : ℝ) else 0) =
       (1 : Matrix (Fin m) (Fin m) ℝ) ⊗ₖ Matrix.vecMulVec v v := by
   ext ⟨i, j⟩ ⟨k, l⟩
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Matrix.kronecker_apply,
     Matrix.vecMulVec_apply, hv, Matrix.one_apply, ite_and, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  by_cases hik : i = k <;> by_cases hj : j.1 = c <;> by_cases hl : l.1 = c <;> simp [hik, hj, hl]
+  by_cases hik : i = k <;> by_cases hj : j.val = c <;> by_cases hl : l.val =
+      c <;> simp [hik, hj, hl]
 
 private lemma faceWest_transpose_mul_faceWest (m : ℕ) : (faceWest m)ᵀ * faceWest m =
     Matrix.vecMulVec (leftBoundaryVec m) (leftBoundaryVec m) ⊗ₖ
@@ -508,13 +512,13 @@ theorem tensorHη_mul_tensorDη_add_of_sbp {m : ℕ} {ω : Fin m → ℝ}
 
 private lemma faceXi_mul_tensorHη {m : ℕ} (c : ℕ) (H : Matrix (Fin m) (Fin m) ℝ) :
     (Matrix.of fun (j : Fin m) (kl : Fin m × Fin m) ↦
-        if j = kl.2 ∧ kl.1.1 = c then (1 : ℝ) else 0) * tensorHη H =
+        if j = kl.2 ∧ kl.1.val = c then (1 : ℝ) else 0) * tensorHη H =
       H * Matrix.of fun (j : Fin m) (kl : Fin m × Fin m) ↦
-        if j = kl.2 ∧ kl.1.1 = c then (1 : ℝ) else 0 := by
+        if j = kl.2 ∧ kl.1.val = c then (1 : ℝ) else 0 := by
   ext j ⟨k, l⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.mul_apply, Finset.sum_eq_single k]
   · rw [Finset.sum_eq_single j, Finset.sum_eq_single l]
-    · by_cases hk : k.1 = c <;> simp [hk]
+    · by_cases hk : k.val = c <;> simp [hk]
     · intro r _ hr; simp [hr]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
     · intro b _ hb; simp [hb.symm]
@@ -524,13 +528,13 @@ private lemma faceXi_mul_tensorHη {m : ℕ} (c : ℕ) (H : Matrix (Fin m) (Fin 
 
 private lemma faceEta_mul_tensorHξ {m : ℕ} (c : ℕ) (H : Matrix (Fin m) (Fin m) ℝ) :
     (Matrix.of fun (i : Fin m) (kl : Fin m × Fin m) ↦
-        if i = kl.1 ∧ kl.2.1 = c then (1 : ℝ) else 0) * tensorHξ H =
+        if i = kl.1 ∧ kl.2.val = c then (1 : ℝ) else 0) * tensorHξ H =
       H * Matrix.of fun (i : Fin m) (kl : Fin m × Fin m) ↦
-        if i = kl.1 ∧ kl.2.1 = c then (1 : ℝ) else 0 := by
+        if i = kl.1 ∧ kl.2.val = c then (1 : ℝ) else 0 := by
   ext i ⟨k, l⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type_right, Matrix.mul_apply, Finset.sum_eq_single l]
   · rw [Finset.sum_eq_single i, Finset.sum_eq_single k]
-    · by_cases hl : l.1 = c <;> simp [hl]
+    · by_cases hl : l.val = c <;> simp [hl]
     · intro r _ hr; simp [hr]
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
     · intro a _ ha; simp [ha.symm]

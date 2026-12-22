@@ -5,15 +5,24 @@ public import PaperLib.NumberTheory.MulChar.Orthogonality
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.NumberTheory.LegendreSymbol.Complex
-import TauCeti.Algebra.Group.AddChar
+import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Group.AddChar.Equiv
+import TauCeti.Algebra.Group.AddChar.Nat
+import TauCeti.Algebra.Group.AddChar.Order
+import TauCeti.Algebra.Group.AddChar.Pairing
+import TauCeti.Algebra.Group.AddChar.Prod
+import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.Algebra.Group.AddChar.Reduction
+import TauCeti.Algebra.Group.AddChar.Star
+import TauCeti.Algebra.Group.AddChar.Valuation
 import TauCeti.NumberTheory.MulChar.Real
 
 /-!
 # Multivariable Jacobi Sums, Diagonal Hypersurface Point Counts, and Weil Bounds
 
 Multivariable Jacobi fiber sums over finite commutative rings, inductive recurrences, Gauss–Jacobi
-factorization, Weil archimedean norms, and character-sum point-count formulas and Hasse–Weil bounds
-for affine diagonal hypersurfaces over finite fields:
+factorization, Weil archimedean norms, and character-sum point-count formulas and Hasse–Weil
+bounds for affine diagonal hypersurfaces over finite fields:
 
 1. **Multivariable Jacobi fiber sums, symmetry, functoriality, unit rescaling, and recurrences**:
    for $c \in A$ and $\chi_1, \dots, \chi_m \in \mathrm{MulChar}(A, R)$ over a finite commutative
@@ -33,8 +42,8 @@ for affine diagonal hypersurfaces over finite fields:
 3. **Weil point-count expansion and Hasse–Weil bounds for affine diagonal hypersurfaces**:
    for $a_i \in F^\times$, $d_i \ge 1$, and $b \in F$, `MulChar.diagonalPointCount a d b` expands
    via `MulChar.nontrivialTorsionFinset` and `MulChar.multiJacobiFiber`, giving the inhomogeneous
-   ($b \neq 0$) and homogeneous ($b = 0$, $m \ge 2$, via `MulChar.diagonalResonantCount`) Hasse–Weil
-   bounds, illustrated on `ZMod 5`.
+   ($b \neq 0$) and homogeneous ($b = 0$, $m \ge 2$, via `MulChar.diagonalResonantCount`)
+   Hasse–Weil bounds, illustrated on `ZMod 5`.
 
 ## Main declarations
 
@@ -51,8 +60,8 @@ for affine diagonal hypersurfaces over finite fields:
 - `MulChar.gaussSum_prod_mul_multiJacobiSum`, `MulChar.multiJacobiSum_of_prod_eq_one`,
   `MulChar.prod_gaussSum_of_prod_eq_one`, `MulChar.norm_multiJacobiSum_of_prod_ne_one`,
   `MulChar.norm_multiJacobiSum_of_prod_eq_one`, `MulChar.norm_homogJacobiSum_of_prod_eq_one`,
-  `MulChar.norm_multiJacobiSum_le`: multivariable Gauss–Jacobi factorizations, resonant reductions,
-  and Weil archimedean norm equalities and bounds.
+  `MulChar.norm_multiJacobiSum_le`: multivariable Gauss–Jacobi factorizations, resonant
+  reductions, and Weil archimedean norm equalities and bounds.
 - `MulChar.card_nontrivialTorsionFinset_complex`, `MulChar.diagonalPointCount_eq`,
   `MulChar.abs_diagonalPointCount_sub_le_of_ne_zero`,
   `MulChar.abs_diagonalPointCount_zero_sub_le`,
@@ -167,8 +176,9 @@ theorem multiJacobiFiber_perm {m : ℕ} (σ : Equiv.Perm (Fin m)) (c : A)
     (fun y hy ↦ ⟨y ∘ σ, Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, (Equiv.sum_comp σ y).trans (Finset.mem_filter.mp hy).2⟩,
       funext fun _ ↦ by simp⟩)
-    (fun x _ ↦ (by simp : ∏ i, χ (σ i) (x i) = ∏ i, χ (σ i) ((x ∘ σ.symm) (σ i))).trans
-      (Equiv.prod_comp σ fun i ↦ χ i ((x ∘ σ.symm) i)))
+    (fun x _ ↦
+      (by simp : ∏ i, χ (σ i) (x i) = ∏ i, χ (σ i) ((x ∘ σ.symm) (σ i))).trans
+        (Equiv.prod_comp σ fun i ↦ χ i ((x ∘ σ.symm) i)))
 
 /-- Functoriality of `MulChar.multiJacobiFiber` along a ring homomorphism $f : R \to+* S$:
 $J_c(f \circ \chi_1, \dots, f \circ \chi_m) = f(J_c(\chi_1, \dots, \chi_m))$. -/
@@ -236,7 +246,8 @@ theorem multiJacobiSum_two (χ₁ χ₂ : MulChar A R) :
 \mathrm{MulChar}(A, R)$ and $c \in A$,
 $J_c(\chi_1, \dots, \chi_{n+1}) = \sum_{s \in A} J_s(\chi_1, \dots, \chi_n)\,\chi_{n+1}(c - s)$. -/
 theorem multiJacobiFiber_snoc {n : ℕ} (c : A) (χ : Fin (n + 1) → MulChar A R) :
-    multiJacobiFiber c χ = ∑ s : A, multiJacobiFiber s (Fin.init χ) * χ (Fin.last n) (c - s) := by
+    multiJacobiFiber c χ =
+      ∑ s : A, multiJacobiFiber s (Fin.init χ) * χ (Fin.last n) (c - s) := by
   classical
   simp_rw [multiJacobiFiber_def, Finset.sum_mul, Finset.sum_filter]
   have hrhs : (∑ s : A, ∑ y : Fin n → A,
@@ -310,7 +321,8 @@ $J_0(\chi_1, \dots, \chi_m) = \chi_m(-1)\,(|F| - 1)\,J(\chi_1, \dots, \chi_{m-1}
 theorem homogJacobiSum_of_prod_eq_one {n : ℕ} {χ : Fin (n + 2) → MulChar F R}
     (h : ∏ i, χ i = 1) :
     homogJacobiSum χ =
-      χ (Fin.last (n + 1)) (-1) * ((Fintype.card F - 1 : ℕ) : R) * multiJacobiSum (Fin.init χ) := by
+      χ (Fin.last (n + 1)) (-1) * ((Fintype.card F - 1 : ℕ) : R) *
+        multiJacobiSum (Fin.init χ) := by
   classical
   rw [homogJacobiSum_def, multiJacobiFiber_snoc,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : F)), sub_zero, MulChar.map_zero, mul_zero,
@@ -440,7 +452,8 @@ theorem prod_gaussSum_of_prod_eq_one [IsDomain R] {n : ℕ}
         gaussSum (χ (Fin.last (n + 1))) ψ
     _ = (gaussSum (χ (Fin.last (n + 1)))⁻¹ ψ * gaussSum (χ (Fin.last (n + 1))) ψ) *
         multiJacobiSum (Fin.init χ) := by ring
-    _ = χ (Fin.last (n + 1)) (-1) * (Fintype.card F : R) * multiJacobiSum (Fin.init χ) := by rw [hg]
+    _ = χ (Fin.last (n + 1)) (-1) * (Fintype.card F : R) *
+        multiJacobiSum (Fin.init χ) := by rw [hg]
 
 end FieldRecurrenceAndGauss
 
@@ -495,7 +508,8 @@ theorem norm_multiJacobiSum_of_prod_eq_one_sqrt {n : ℕ} {χ : Fin (n + 2) → 
     hnt (Fin.last (n + 1)) (by rw [h1, one_mul] at hmul; exact hmul)
   rw [multiJacobiSum_of_prod_eq_one (hnt (Fin.last (n + 1))) hprod, norm_mul, norm_neg,
     show (-1 : F) = ((-1 : Fˣ) : F) by simp, norm_apply_unit _ (-1 : Fˣ), one_mul,
-    norm_multiJacobiSum_of_prod_ne_one_sqrt (χ := Fin.init χ) (fun i ↦ hnt i.castSucc) hinit_prod,
+    norm_multiJacobiSum_of_prod_ne_one_sqrt
+      (χ := Fin.init χ) (fun i ↦ hnt i.castSucc) hinit_prod,
     Nat.add_sub_cancel]
 
 /-- **Weil archimedean norm (resonant half-integer `rpow` form)**: for nontrivial complex characters
@@ -520,7 +534,8 @@ theorem norm_homogJacobiSum_of_prod_eq_one_sqrt {n : ℕ} {χ : Fin (n + 2) → 
   rw [homogJacobiSum_of_prod_eq_one hprod, norm_mul, norm_mul,
     show (-1 : F) = ((-1 : Fˣ) : F) by simp, norm_apply_unit _ (-1 : Fˣ), one_mul,
     Complex.norm_natCast, Nat.cast_sub (Nat.one_le_of_lt Fintype.one_lt_card), Nat.cast_one,
-    norm_multiJacobiSum_of_prod_ne_one_sqrt (χ := Fin.init χ) (fun i ↦ hnt i.castSucc) hinit_prod,
+    norm_multiJacobiSum_of_prod_ne_one_sqrt
+      (χ := Fin.init χ) (fun i ↦ hnt i.castSucc) hinit_prod,
     Nat.add_sub_cancel]
 
 /-- **Weil archimedean norm for resonant homogeneous Jacobi sums (`rpow` form)**: for nontrivial
@@ -528,7 +543,8 @@ complex characters $\chi_1, \dots, \chi_{n+2} \neq 1$ on $F$ with $\prod_i \chi_
 $\|J_0(\chi_1, \dots, \chi_{n+2})\| = (|F| - 1)\,|F|^{n / 2}$. -/
 theorem norm_homogJacobiSum_of_prod_eq_one {n : ℕ} {χ : Fin (n + 2) → MulChar F ℂ}
     (hnt : ∀ i, χ i ≠ 1) (hprod : ∏ i, χ i = 1) :
-    ‖homogJacobiSum χ‖ = ((Fintype.card F : ℝ) - 1) * (Fintype.card F : ℝ) ^ ((n : ℝ) / 2) := by
+    ‖homogJacobiSum χ‖ =
+      ((Fintype.card F : ℝ) - 1) * (Fintype.card F : ℝ) ^ ((n : ℝ) / 2) := by
   rw [norm_homogJacobiSum_of_prod_eq_one_sqrt hnt hprod,
     rpow_half_eq_sqrt_pow _ (Nat.cast_nonneg _) n]
 
@@ -578,12 +594,14 @@ theorem card_nontrivialTorsionFinset_complex (d : ℕ) :
 
 /-- Affine diagonal hypersurface solution count
 $N_F(\mathbf{a}, \mathbf{d}; b) = |\{x \in F^m \mid \sum_{i=1}^m a_i x_i^{d_i} = b\}|$. -/
-noncomputable def diagonalPointCount {m : ℕ} (a : Fin m → F) (d : Fin m → ℕ) (b : F) : ℕ := by
+noncomputable def diagonalPointCount {m : ℕ}
+    (a : Fin m → F) (d : Fin m → ℕ) (b : F) : ℕ := by
   classical
   exact (Finset.univ.filter fun x : Fin m → F ↦ ∑ i, a i * x i ^ d i = b).card
 
 /-- Defining `Finset.filter` cardinality presentation of `MulChar.diagonalPointCount`. -/
-theorem diagonalPointCount_def [DecidableEq F] {m : ℕ} (a : Fin m → F) (d : Fin m → ℕ) (b : F) :
+theorem diagonalPointCount_def [DecidableEq F] {m : ℕ}
+    (a : Fin m → F) (d : Fin m → ℕ) (b : F) :
     diagonalPointCount a d b =
       (Finset.univ.filter fun x : Fin m → F ↦ ∑ i, a i * x i ^ d i = b).card := by
   dsimp only [diagonalPointCount]; congr 1; ext x; simp
@@ -595,7 +613,8 @@ $\{(\chi_1, \dots, \chi_m) \in \prod_{i=1}^m (\mathcal{X}(F, \mathbb{C})[d_i] \s
 noncomputable def diagonalResonantFinset {m : ℕ}
     (d : Fin m → ℕ) : Finset (Fin m → MulChar F ℂ) := by
   classical
-  exact (Fintype.piFinset fun i ↦ nontrivialTorsionFinset F ℂ (d i)).filter fun χ ↦ ∏ i, χ i = 1
+  exact (Fintype.piFinset fun i ↦ nontrivialTorsionFinset F ℂ (d i)).filter
+    fun χ ↦ ∏ i, χ i = 1
 
 /-- Defining `Finset.filter` presentation of `MulChar.diagonalResonantFinset`. -/
 theorem diagonalResonantFinset_def [DecidableEq (MulChar F ℂ)] {m : ℕ} (d : Fin m → ℕ) :
@@ -632,11 +651,11 @@ private lemma card_hyperplane {m : ℕ} (hm : 1 ≤ m) (b : F) [DecidableEq F] :
     rw [Finset.card_erase_of_mem (Finset.mem_univ j₀), Finset.card_univ, Fintype.card_fin]
   rw [← show Fintype.card (S → F) = Fintype.card F ^ (m - 1) by
     rw [Fintype.card_fun, Fintype.card_coe, hS], ← Finset.card_univ]
-  refine Finset.card_bij (fun y _ (i : S) ↦ y i.1) (fun _ _ ↦ Finset.mem_univ _)
+  refine Finset.card_bij (fun y _ (i : S) ↦ y i.val) (fun _ _ ↦ Finset.mem_univ _)
     (fun y₁ hy₁ y₂ hy₂ h ↦ funext fun i ↦ ?_)
     (fun z _ ↦ ⟨fun i ↦ if h : i = j₀ then b - ∑ k : S, z k
       else z ⟨i, Finset.mem_erase.mpr ⟨h, Finset.mem_univ i⟩⟩, ?_,
-      funext fun k ↦ by simp [(Finset.mem_erase.mp k.2).1]⟩)
+      funext fun k ↦ by simp [(Finset.mem_erase.mp k.property).1]⟩)
   · by_cases hi : i = j₀
     · subst hi
       have h1 := (Finset.mem_filter.mp hy₁).2; have h2 := (Finset.mem_filter.mp hy₂).2
@@ -649,14 +668,14 @@ private lemma card_hyperplane {m : ℕ} (hm : 1 ≤ m) (b : F) [DecidableEq F] :
       show (∑ x ∈ S, if h : x = j₀ then b - ∑ k : S, z k
         else z ⟨x, Finset.mem_erase.mpr ⟨h, Finset.mem_univ x⟩⟩) = ∑ k : S, z k by
         rw [← Finset.sum_attach S]
-        exact Finset.sum_congr rfl fun k _ ↦ by simp [(Finset.mem_erase.mp k.2).1],
+        exact Finset.sum_congr rfl fun k _ ↦ by simp [(Finset.mem_erase.mp k.property).1],
       sub_add_cancel]
 
 private lemma sum_hyperplane_prod_proper_eq_zero {m : ℕ} [DecidableEq F]
     {I : Finset (Fin m)} (hI_ne : I.Nonempty) (hI_lt : I ≠ Finset.univ)
     (b : F) {η : ∀ i ∈ I, MulChar F ℂ} (hη : ∀ i hi, η i hi ≠ 1) :
     ∑ y ∈ Finset.univ.filter (fun y : Fin m → F ↦ ∑ i, y i = b),
-      ∏ i ∈ I.attach, η i.1 i.2 (y i.1) = 0 := by
+      ∏ i ∈ I.attach, η i.val i.property (y i.val) = 0 := by
   have hcompl : (Finset.univ \ I).Nonempty := Finset.sdiff_nonempty.mpr fun hsub ↦
     hI_lt (Finset.eq_univ_of_forall fun x ↦ hsub (Finset.mem_univ x))
   obtain ⟨j₀, hj₀_mem⟩ := hcompl
@@ -678,25 +697,27 @@ private lemma sum_hyperplane_prod_proper_eq_zero {m : ℕ} [DecidableEq F]
       show ∑ x ∈ Rset, mkY t z x = ∑ k : Rset, z k by
         rw [← Finset.sum_attach Rset]
         exact Finset.sum_congr rfl fun k _ ↦ by
-          simp [mkY, (Finset.mem_erase.mp k.2).1,
-            (Finset.mem_erase.mp (Finset.mem_erase.mp k.2).2).1]]
+          simp [mkY, (Finset.mem_erase.mp k.property).1,
+            (Finset.mem_erase.mp (Finset.mem_erase.mp k.property).2).1]]
     ring
   have hbij : ∑ y ∈ Finset.univ.filter (fun y : Fin m → F ↦ ∑ i, y i = b),
-      ∏ i ∈ I.attach, η i.1 i.2 (y i.1) =
-      ∑ p : F × (Rset → F), ∏ i ∈ I.attach, η i.1 i.2 (mkY p.1 p.2 i.1) := by
+      ∏ i ∈ I.attach, η i.val i.property (y i.val) =
+      ∑ p : F × (Rset → F), ∏ i ∈ I.attach, η i.val i.property (mkY p.1 p.2 i.val) := by
     refine (Finset.sum_bij (fun (p : F × (Rset → F)) _ ↦ mkY p.1 p.2)
       (fun p _ ↦ hmkY_mem p.1 p.2) (fun p₁ _ p₂ _ h ↦ ?_)
-      (fun y hy ↦ ⟨(y i₀, fun k ↦ y k.1), Finset.mem_univ _, ?_⟩) (fun _ _ ↦ rfl)).symm
+      (fun y hy ↦ ⟨(y i₀, fun k ↦ y k.val), Finset.mem_univ _, ?_⟩) (fun _ _ ↦ rfl)).symm
     · refine Prod.ext (by simpa [mkY, hij] using congrFun h i₀) (funext fun k ↦ ?_)
-      simpa [mkY, (Finset.mem_erase.mp k.2).1,
-        (Finset.mem_erase.mp (Finset.mem_erase.mp k.2).2).1] using congrFun h k.1
+      simpa [mkY, (Finset.mem_erase.mp k.property).1,
+        (Finset.mem_erase.mp (Finset.mem_erase.mp k.property).2).1] using congrFun h k.val
     · funext i
       by_cases hi1 : i = j₀
-      · rw [hi1, show mkY (y i₀) (fun k : Rset ↦ y k.1) j₀ = b - y i₀ - ∑ k : Rset, y k.1 by
-          simp [mkY], show ∑ k : Rset, y k.1 = ∑ x ∈ Rset, y x from Finset.sum_attach Rset y]
+      · rw [hi1, show mkY (y i₀) (fun k : Rset ↦ y k.val) j₀ =
+            b - y i₀ - ∑ k : Rset, y k.val by simp [mkY],
+          show ∑ k : Rset, y k.val = ∑ x ∈ Rset, y x from Finset.sum_attach Rset y]
         have hsum := (Finset.mem_filter.mp hy).2
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i₀⟩)] at hsum
+          ← Finset.add_sum_erase _ _
+            (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i₀⟩)] at hsum
         change b - y i₀ - ∑ x ∈ Rset, y x = y j₀
         have hsum' : y j₀ + (y i₀ + ∑ x ∈ Rset, y x) = b := hsum
         linear_combination -hsum'
@@ -705,12 +726,13 @@ private lemma sum_hyperplane_prod_proper_eq_zero {m : ℕ} [DecidableEq F]
         · simp [mkY, hi1, hi2]
   rw [hbij, Fintype.sum_prod_type_right]
   refine Finset.sum_eq_zero fun z _ ↦ ?_
-  have hsplit : ∀ t : F, ∏ i ∈ I.attach, η i.1 i.2 (mkY t z i.1) =
-      η i₀ hi₀ t * ∏ i ∈ I.attach.erase ⟨i₀, hi₀⟩, η i.1 i.2 (mkY 0 z i.1) := fun t ↦ by
+  have hsplit : ∀ t : F, ∏ i ∈ I.attach, η i.val i.property (mkY t z i.val) =
+      η i₀ hi₀ t *
+        ∏ i ∈ I.attach.erase ⟨i₀, hi₀⟩, η i.val i.property (mkY 0 z i.val) := fun t ↦ by
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_attach I ⟨i₀, hi₀⟩)]
     refine congrArg₂ _ (by simp [mkY, hij]) (Finset.prod_congr rfl fun k hk ↦ ?_)
-    have hk_i0 : k.1 ≠ i₀ := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h)
-    have hk_j0 : k.1 ≠ j₀ := fun h ↦ hj₀ (h ▸ k.2)
+    have hk_i0 : k.val ≠ i₀ := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h)
+    have hk_j0 : k.val ≠ j₀ := fun h ↦ hj₀ (h ▸ k.property)
     congr 1; simp [mkY, hk_i0, hk_j0]
   simp_rw [hsplit, ← Finset.sum_mul, MulChar.sum_eq_zero_of_ne_one (hη i₀ hi₀), zero_mul]
 
@@ -733,7 +755,8 @@ theorem diagonalPointCount_eq {m : ℕ} (hm : 1 ≤ m) {a : Fin m → F} (ha : �
         ((Finset.univ.filter fun x : F ↦ x ^ d i = (a i)⁻¹ * y i).card : ℂ) := by
     rw [diagonalPointCount_def, show
       (Finset.univ.filter fun x : Fin m → F ↦ ∑ i, a i * x i ^ d i = b).card =
-        ∑ y ∈ H, (Finset.univ.filter fun x : Fin m → F ↦ ∀ i, a i * x i ^ d i = y i).card by
+        ∑ y ∈ H,
+          (Finset.univ.filter fun x : Fin m → F ↦ ∀ i, a i * x i ^ d i = y i).card by
       rw [← Finset.card_biUnion]
       · congr 1; ext x
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, H]
@@ -752,11 +775,13 @@ theorem diagonalPointCount_eq {m : ℕ} (hm : 1 ≤ m) {a : Fin m → F} (ha : �
   rw [hpart]
   have hterm : ∀ y : Fin m → F, ∀ i : Fin m,
       ((Finset.univ.filter fun x : F ↦ x ^ d i = (a i)⁻¹ * y i).card : ℂ) =
-        1 + ∑ χ ∈ nontrivialTorsionFinset F ℂ (d i), (χ⁻¹ (a i) * χ (y i)) := fun y i ↦ by
+        1 + ∑ χ ∈ nontrivialTorsionFinset F ℂ (d i), (χ⁻¹ (a i) * χ (y i)) :=
+      fun y i ↦ by
     rw [card_filter_pow_eq_one_add_sum_nontrivialTorsionFinset (hd i) ((a i)⁻¹ * y i)]
     congr 1; refine Finset.sum_congr rfl fun χ _ ↦ ?_
     let ua : Fˣ := Units.mk0 (a i) (ha i)
-    rw [map_mul, show (a i)⁻¹ = ((ua⁻¹ : Fˣ) : F) by simp [ua], ← inv_apply_unit χ ua]; rfl
+    rw [map_mul, show (a i)⁻¹ = ((ua⁻¹ : Fˣ) : F) by simp [ua],
+      ← inv_apply_unit χ ua]; rfl
   simp_rw [hterm, Finset.prod_one_add]
   rw [Finset.sum_comm, ← Finset.add_sum_erase _ _
     (Finset.mem_powerset.mpr (Finset.empty_subset _) :
@@ -770,11 +795,13 @@ theorem diagonalPointCount_eq {m : ℕ} (hm : 1 ≤ m) {a : Fin m → F} (ha : �
   have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
   rw [← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr
     ⟨Finset.univ_nonempty.ne_empty, Finset.mem_powerset.mpr (Finset.Subset.refl _)⟩)]
-  have hproper_zero : ∑ I ∈ ((Finset.univ : Finset (Fin m)).powerset.erase ∅).erase Finset.univ,
-      ∑ y ∈ H, ∏ i ∈ I, ∑ χ ∈ nontrivialTorsionFinset F ℂ (d i), χ⁻¹ (a i) * χ (y i) = 0 := by
+  have hproper_zero :
+      ∑ I ∈ ((Finset.univ : Finset (Fin m)).powerset.erase ∅).erase Finset.univ,
+        ∑ y ∈ H, ∏ i ∈ I,
+          ∑ χ ∈ nontrivialTorsionFinset F ℂ (d i), χ⁻¹ (a i) * χ (y i) = 0 := by
     refine Finset.sum_eq_zero fun I hI ↦ ?_
     have hI_lt : I ≠ Finset.univ := (Finset.mem_erase.mp hI).1
-    have hI_ne : I.Nonempty := Finset.nonempty_iff_ne_empty.mpr
+    have hI_ne : I.Nonempty := Finset.ne_empty_iff_nonempty.mp
       (Finset.mem_erase.mp (Finset.mem_erase.mp hI).2).1
     simp_rw [Finset.prod_sum]; rw [Finset.sum_comm]
     refine Finset.sum_eq_zero fun p hp ↦ ?_
@@ -784,10 +811,12 @@ theorem diagonalPointCount_eq {m : ℕ} (hm : 1 ≤ m) {a : Fin m → F} (ha : �
   rw [hproper_zero, add_zero]
   simp_rw [Finset.prod_sum]; rw [Finset.sum_comm]
   refine Finset.sum_bij
-    (fun (p : ∀ i ∈ (Finset.univ : Finset (Fin m)), MulChar F ℂ) _ i ↦ p i (Finset.mem_univ i))
+    (fun (p : ∀ i ∈ (Finset.univ : Finset (Fin m)), MulChar F ℂ) _ i ↦
+      p i (Finset.mem_univ i))
     (fun p hp ↦ Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_pi.mp hp i (Finset.mem_univ i))
     (fun _ _ _ _ h ↦ funext fun i ↦ funext fun _ ↦ congrFun h i)
-    (fun χ hχ ↦ ⟨fun i _ ↦ χ i, Finset.mem_pi.mpr fun i _ ↦ Fintype.mem_piFinset.mp hχ i, rfl⟩)
+    (fun χ hχ ↦ ⟨fun i _ ↦ χ i,
+      Finset.mem_pi.mpr fun i _ ↦ Fintype.mem_piFinset.mp hχ i, rfl⟩)
     (fun p _ ↦ ?_)
   simp_rw [multiJacobiFiber_def, Finset.mul_sum]
   exact Finset.sum_congr rfl fun y _ ↦ (Finset.prod_attach (Finset.univ : Finset (Fin m))
@@ -877,7 +906,8 @@ theorem abs_diagonalPointCount_zero_sub_le {m : ℕ} (hm : 2 ≤ m)
     refine (norm_sum_le (diagonalResonantFinset F d) _).trans ?_
     have hterm_eq : ∀ χ ∈ diagonalResonantFinset F d,
         ‖(∏ i, (χ i)⁻¹ (a i)) * homogJacobiSum χ‖ ≤
-          ((Fintype.card F : ℝ) - 1) * (Fintype.card F : ℝ) ^ ((n : ℝ) / 2) := fun χ hχ ↦ by
+          ((Fintype.card F : ℝ) - 1) * (Fintype.card F : ℝ) ^ ((n : ℝ) / 2) :=
+        fun χ hχ ↦ by
       obtain ⟨hχ_mem, hχ_prod⟩ := mem_diagonalResonantFinset.mp hχ
       have hnorm_a : ‖∏ i : Fin (n + 2), (χ i)⁻¹ (a i)‖ = 1 := by
         rw [norm_prod]
@@ -894,7 +924,7 @@ end DiagonalHypersurface
 
 section Witnesses
 
-local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- `[Nontrivial]` affine conic witness on `ZMod 5`: the circle $x_0^2 + x_1^2 = 1$ over
 $\mathbb{F}_5$ has exactly $4 = 5 - 1$ rational points (`(±1, 0)` and `(0, ±1)`), matching
@@ -929,7 +959,8 @@ theorem diagonalResonantCount_conic_zmod_five :
   have hcard_nt : (nontrivialTorsionFinset (ZMod 5) ℂ 2).card = 1 := by
     rw [card_nontrivialTorsionFinset_complex, ZMod.card 5]; decide
   obtain ⟨χ₂, hχ₂⟩ := Finset.card_eq_one.mp hcard_nt
-  have hmem : χ₂ ∈ nontrivialTorsionFinset (ZMod 5) ℂ 2 := hχ₂ ▸ Finset.mem_singleton_self χ₂
+  have hmem : χ₂ ∈ nontrivialTorsionFinset (ZMod 5) ℂ 2 :=
+    hχ₂ ▸ Finset.mem_singleton_self χ₂
   have hsq : χ₂ * χ₂ = 1 := by rw [← sq]; exact (mem_nontrivialTorsionFinset.mp hmem).1
   have hres : diagonalResonantFinset (ZMod 5) (![2, 2]) = {fun _ ↦ χ₂} := by
     ext χ

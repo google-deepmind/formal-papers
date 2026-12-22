@@ -26,6 +26,11 @@ deterministic-relay `constRelayChannel` domination, proved under standard Lean a
 - `InformationTheory.OrderedRelayPartition`, `InformationTheory.orderedPartitionRateBound`,
   `InformationTheory.orderedPartitionRateRegion`,
   `InformationTheory.exists_constRelay_channelMutualInfo_ge_of_subsingleton_yhat`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,8 +43,8 @@ namespace InformationTheory
 
 section FactoredDistributions
 variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*} [Unique (X (destNode d hd))]
-  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 /-- Product input distribution across all `d` network nodes combining `pX1`, `pX`, and `default`. -/
 def cfInputPMF : PMF (∀ i : Fin d, X i) :=
@@ -59,7 +64,7 @@ lemma cfInputPMF_def : cfInputPMF hd pX1 pX = PMF.pi fun i : Fin d ↦
 
 /-- Pointwise evaluation of `cfInputPMF` at a `d`-node input tuple `x : ∀ i : Fin d, X i`. -/
 @[simp] theorem cfInputPMF_apply (x : ∀ i : Fin d, X i) :
-    cfInputPMF hd pX1 pX x = pX1 (x (sourceNode d hd)) * ∏ i : relayNodes d, pX i (x i.1) := by
+    cfInputPMF hd pX1 pX x = pX1 (x (sourceNode d hd)) * ∏ i : relayNodes d, pX i (x i.val) := by
   classical
   rw [cfInputPMF_def, PMF.pi_apply]
   have huniv : Finset.univ = insert (sourceNode d hd) (insert (destNode d hd) (relayNodes d)) := by
@@ -77,26 +82,28 @@ lemma cfInputPMF_def : cfInputPMF hd pX1 pX = PMF.pi fun i : Fin d ↦
       Unique.eq_default (x (destNode d hd))]
   rw [hdest, one_mul]; congr 1; rw [← Finset.prod_coe_sort (relayNodes d)]
   exact Finset.prod_congr rfl fun i _ ↦ by
-    simp [show i.1 ≠ sourceNode d hd from fun h ↦ sourceNode_notMem_relayNodes d hd (h ▸ i.2), i.2]
+    simp [show i.val ≠ sourceNode d hd from fun h ↦ sourceNode_notMem_relayNodes d hd
+        (h ▸ i.property), i.property]
 
 /-- Factored compress-forward joint `PMF` combining `pX1`, `pX`, `pYhat`, and `W`. -/
 def cfJointPMF :
-    PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :=
+    PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)) :=
   (channelJointPMF (cfInputPMF hd pX1 pX) W).bind fun xy ↦
-    (PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.1, xy.2 i.1)).map fun yhat ↦ (xy.1, xy.2, yhat)
+    (PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.val, xy.2 i.val)).map fun yhat ↦
+        (xy.1, xy.2, yhat)
 
 /-- Definitional unfolding of `cfJointPMF`. -/
 lemma cfJointPMF_def : cfJointPMF hd pX1 pX pYhat W =
     (channelJointPMF (cfInputPMF hd pX1 pX) W).bind fun xy ↦
-      (PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.1, xy.2 i.1)).map
+      (PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.val, xy.2 i.val)).map
         fun yhat ↦ (xy.1, xy.2, yhat) := by rfl
 
 /-- Pointwise evaluation of `cfJointPMF` matching its factored product formula. -/
 @[simp] theorem cfJointPMF_apply (x : ∀ i : Fin d, X i) (y : ∀ i : Fin d, Y i)
-    (yhat : ∀ i : relayNodes d, Yhat i.1) :
+    (yhat : ∀ i : relayNodes d, Yhat i.val) :
     cfJointPMF hd pX1 pX pYhat W (x, y, yhat) =
-      pX1 (x (sourceNode d hd)) * (∏ i : relayNodes d, pX i (x i.1)) *
-        W x y * (∏ i : relayNodes d, pYhat i (x i.1, y i.1) (yhat i)) := by
+      pX1 (x (sourceNode d hd)) * (∏ i : relayNodes d, pX i (x i.val)) *
+        W x y * (∏ i : relayNodes d, pYhat i (x i.val, y i.val) (yhat i)) := by
   classical
   rw [cfJointPMF_def, PMF.bind_apply, tsum_eq_single (x, y)]
   · rw [channelJointPMF_apply, cfInputPMF_apply, PMF.map_apply, tsum_eq_single yhat]
@@ -116,7 +123,7 @@ lemma cfJointPMF_def : cfJointPMF hd pX1 pX pYhat W =
       channelJointPMF (cfInputPMF hd pX1 pX) W := by
   rw [cfJointPMF_def, PMF.map_bind]
   have h1 : (fun xy : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ↦
-      ((PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.1, xy.2 i.1)).map
+      ((PMF.pi fun i : relayNodes d ↦ pYhat i (xy.1 i.val, xy.2 i.val)).map
         fun yhat ↦ (xy.1, xy.2, yhat)).map (fun ω ↦ (ω.1, ω.2.1))) = PMF.pure := by
     funext ⟨x, y⟩; rw [PMF.map_comp]; exact PMF.map_const _ (x, y)
   rw [h1, PMF.bind_pure]
@@ -125,7 +132,7 @@ lemma cfJointPMF_def : cfJointPMF hd pX1 pX pYhat W =
 @[simp] theorem cfJointPMF_map_x :
     (cfJointPMF hd pX1 pX pYhat W).map Prod.fst = cfInputPMF hd pX1 pX := by
   have hcomp : (Prod.fst : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-      (∀ i : relayNodes d, Yhat i.1) → ∀ i : Fin d, X i) =
+      (∀ i : relayNodes d, Yhat i.val) → ∀ i : Fin d, X i) =
       Prod.fst ∘ fun ω ↦ (ω.1, ω.2.1) := rfl
   rw [hcomp, ← PMF.map_comp, cfJointPMF_map_xy, map_fst_channelJointPMF]
 end FactoredDistributions
@@ -134,21 +141,21 @@ end FactoredDistributions
 
 section SplitEquiv
 variable {ι : Type*} {α : ι → Type*} (P : ι → Prop) [DecidablePred P] (f : ∀ i : ι, α i)
-  (p : (∀ i : {i // P i}, α i.1) × (∀ i : {i // ¬P i}, α i.1))
+  (p : (∀ i : {i // P i}, α i.val) × (∀ i : {i // ¬P i}, α i.val))
 /-- Dependent product equivalence splitting `∀ i : ι, α i` along a decidable predicate `P`. -/
-def piSubtypeSplitEquiv : (∀ i, α i) ≃ (∀ i : {i // P i}, α i.1) × (∀ i : {i // ¬P i}, α i.1) :=
-  { toFun := fun g ↦ (fun i ↦ g i.1, fun j ↦ g j.1)
+def piSubtypeSplitEquiv : (∀ i, α i) ≃ (∀ i : {i // P i}, α i.val) × (∀ i : {i // ¬P i}, α i.val) :=
+  { toFun := fun g ↦ (fun i ↦ g i.val, fun j ↦ g j.val)
     invFun := fun q i ↦ if hi : P i then q.1 ⟨i, hi⟩ else q.2 ⟨i, hi⟩
     left_inv := fun g ↦ by ext i; dsimp only; split_ifs <;> rfl
-    right_inv := fun ⟨_, _⟩ ↦ Prod.ext (by ext i; simp [i.2]) (by ext j; simp [j.2]) }
+    right_inv := fun ⟨_, _⟩ ↦ Prod.ext (by ext i; simp [i.property]) (by ext j; simp [j.property]) }
 
 /-- First-component evaluation of `piSubtypeSplitEquiv P`. -/
 @[simp] theorem piSubtypeSplitEquiv_apply_fst (i : {i // P i}) :
-    (piSubtypeSplitEquiv P f).1 i = f i.1 := by rfl
+    (piSubtypeSplitEquiv P f).1 i = f i.val := by rfl
 
 /-- Second-component evaluation of `piSubtypeSplitEquiv P`. -/
 @[simp] theorem piSubtypeSplitEquiv_apply_snd (j : {i // ¬P i}) :
-    (piSubtypeSplitEquiv P f).2 j = f j.1 := by rfl
+    (piSubtypeSplitEquiv P f).2 j = f j.val := by rfl
 
 /-- Inverse evaluation of `piSubtypeSplitEquiv P` on coordinates satisfying `P`. -/
 @[simp] theorem piSubtypeSplitEquiv_symm_apply_pos {i : ι} (hi : P i) :
@@ -160,196 +167,200 @@ def piSubtypeSplitEquiv : (∀ i, α i) ≃ (∀ i : {i // P i}, α i.1) × (∀
 end SplitEquiv
 section SubtypeUnion
 variable {ι : Type*} {α : ι → Type*} {P Q : ι → Prop} [DecidablePred P]
-  (hdisj : ∀ i, ¬(P i ∧ Q i)) (f : ∀ i : {i // P i ∨ Q i}, α i.1)
-  (p : (∀ i : {i // P i}, α i.1) × (∀ i : {i // Q i}, α i.1))
+  (hdisj : ∀ i, ¬(P i ∧ Q i)) (f : ∀ i : {i // P i ∨ Q i}, α i.val)
+  (p : (∀ i : {i // P i}, α i.val) × (∀ i : {i // Q i}, α i.val))
 /-- Dependent product equivalence splitting `{i // P i ∨ Q i}` along disjoint predicates. -/
 def piSubtypeUnionEquiv :
-    (∀ i : {i // P i ∨ Q i}, α i.1) ≃ (∀ i : {i // P i}, α i.1) × (∀ i : {i // Q i}, α i.1) :=
-  { toFun := fun g ↦ (fun i ↦ g ⟨i.1, Or.inl i.2⟩, fun j ↦ g ⟨j.1, Or.inr j.2⟩)
-    invFun := fun q i ↦ if hi : P i.1 then q.1 ⟨i.1, hi⟩ else q.2 ⟨i.1, i.2.resolve_left hi⟩
+    (∀ i : {i // P i ∨ Q i}, α i.val) ≃ (∀ i : {i // P i}, α i.val) × (∀ i : {i // Q i}, α i.val) :=
+  { toFun := fun g ↦ (fun i ↦ g ⟨i.val, Or.inl i.property⟩, fun j ↦ g ⟨j.val, Or.inr j.property⟩)
+    invFun := fun q i ↦ if hi : P i.val then q.1 ⟨i.val, hi⟩ else q.2 ⟨i.val,
+        i.property.resolve_left hi⟩
     left_inv := fun g ↦ by ext i; dsimp only; split_ifs <;> rfl
-    right_inv := fun ⟨_, _⟩ ↦ Prod.ext (by ext i; simp [i.2])
-      (by ext j; simp [show ¬P j.1 from fun hp ↦ hdisj j.1 ⟨hp, j.2⟩]) }
+    right_inv := fun ⟨_, _⟩ ↦ Prod.ext (by ext i; simp [i.property])
+      (by ext j; simp [show ¬P j.val from fun hp ↦ hdisj j.val ⟨hp, j.property⟩]) }
 
 /-- First-component evaluation of `piSubtypeUnionEquiv`. -/
 @[simp] theorem piSubtypeUnionEquiv_apply_fst (i : {i // P i}) :
-    (piSubtypeUnionEquiv hdisj f).1 i = f ⟨i.1, Or.inl i.2⟩ := by rfl
+    (piSubtypeUnionEquiv hdisj f).1 i = f ⟨i.val, Or.inl i.property⟩ := by rfl
 
 /-- Second-component evaluation of `piSubtypeUnionEquiv`. -/
 @[simp] theorem piSubtypeUnionEquiv_apply_snd (j : {i // Q i}) :
-    (piSubtypeUnionEquiv hdisj f).2 j = f ⟨j.1, Or.inr j.2⟩ := by rfl
+    (piSubtypeUnionEquiv hdisj f).2 j = f ⟨j.val, Or.inr j.property⟩ := by rfl
 
 /-- Left inverse evaluation of `piSubtypeUnionEquiv` when `P i.1` holds. -/
-@[simp] theorem piSubtypeUnionEquiv_symm_apply_left (i : {i // P i ∨ Q i}) (hi : P i.1) :
-    (piSubtypeUnionEquiv hdisj).symm p i = p.1 ⟨i.1, hi⟩ := by simp [piSubtypeUnionEquiv, hi]
+@[simp] theorem piSubtypeUnionEquiv_symm_apply_left (i : {i // P i ∨ Q i}) (hi : P i.val) :
+    (piSubtypeUnionEquiv hdisj).symm p i = p.1 ⟨i.val, hi⟩ := by simp [piSubtypeUnionEquiv, hi]
 
 /-- Right inverse evaluation of `piSubtypeUnionEquiv` when `Q i.1` holds. -/
-@[simp] theorem piSubtypeUnionEquiv_symm_apply_right (i : {i // P i ∨ Q i}) (hi : Q i.1) :
-    (piSubtypeUnionEquiv hdisj).symm p i = p.2 ⟨i.1, hi⟩ := by
-  simp [piSubtypeUnionEquiv, show ¬P i.1 from fun hp ↦ hdisj i.1 ⟨hp, hi⟩]
+@[simp] theorem piSubtypeUnionEquiv_symm_apply_right (i : {i // P i ∨ Q i}) (hi : Q i.val) :
+    (piSubtypeUnionEquiv hdisj).symm p i = p.2 ⟨i.val, hi⟩ := by
+  simp [piSubtypeUnionEquiv, show ¬P i.val from fun hp ↦ hdisj i.val ⟨hp, hi⟩]
 end SubtypeUnion
 section SubtypeCongr
 variable {ι : Type*} {α : ι → Type*} {P Q : ι → Prop} (h : ∀ i, P i ↔ Q i)
 /-- Dependent product equivalence along a pointwise equivalence of subtype predicates. -/
-def piSubtypeCongr : (∀ i : {i // P i}, α i.1) ≃ (∀ i : {i // Q i}, α i.1) :=
-  { toFun := fun f i ↦ f ⟨i.1, (h i.1).mpr i.2⟩, invFun := fun g i ↦ g ⟨i.1, (h i.1).mp i.2⟩
+def piSubtypeCongr : (∀ i : {i // P i}, α i.val) ≃ (∀ i : {i // Q i}, α i.val) :=
+  { toFun := fun f i ↦ f ⟨i.val, (h i.val).mpr i.property⟩, invFun :=
+      fun g i ↦ g ⟨i.val, (h i.val).mp i.property⟩
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Forward evaluation of `piSubtypeCongr`. -/
-@[simp] theorem piSubtypeCongr_apply (f : ∀ i : {i // P i}, α i.1) (i : {i // Q i}) :
-    piSubtypeCongr h f i = f ⟨i.1, (h i.1).mpr i.2⟩ := by rfl
+@[simp] theorem piSubtypeCongr_apply (f : ∀ i : {i // P i}, α i.val) (i : {i // Q i}) :
+    piSubtypeCongr h f i = f ⟨i.val, (h i.val).mpr i.property⟩ := by rfl
 
 /-- Inverse evaluation of `piSubtypeCongr`. -/
-@[simp] theorem piSubtypeCongr_symm_apply (g : ∀ i : {i // Q i}, α i.1) (i : {i // P i}) :
-    (piSubtypeCongr h).symm g i = g ⟨i.1, (h i.1).mp i.2⟩ := by rfl
+@[simp] theorem piSubtypeCongr_symm_apply (g : ∀ i : {i // Q i}, α i.val) (i : {i // P i}) :
+    (piSubtypeCongr h).symm g i = g ⟨i.val, (h i.val).mp i.property⟩ := by rfl
 end SubtypeCongr
 section FinsetUnion
 variable {ι : Type*} [DecidableEq ι] {α : ι → Type*} {A B : Finset ι} (hdisj : Disjoint A B)
-  (f : ∀ i : ↥(A ∪ B), α i.1) (p : (∀ i : ↥A, α i.1) × (∀ i : ↥B, α i.1))
+  (f : ∀ i : ↥(A ∪ B), α i.val) (p : (∀ i : ↥A, α i.val) × (∀ i : ↥B, α i.val))
 /-- Dependent product equivalence splitting `↥(A ∪ B)` for disjoint `Finset`s `A` and `B`. -/
-def piFinsetUnionEquiv : (∀ i : ↥(A ∪ B), α i.1) ≃ (∀ i : ↥A, α i.1) × (∀ i : ↥B, α i.1) :=
+def piFinsetUnionEquiv : (∀ i : ↥(A ∪ B), α i.val) ≃ (∀ i : ↥A, α i.val) × (∀ i : ↥B, α i.val) :=
   (piSubtypeCongr (α := α) (fun _ ↦ Finset.mem_union)).trans
     (piSubtypeUnionEquiv (α := α) (fun _ ⟨hiA, hiB⟩ ↦ Finset.disjoint_left.mp hdisj hiA hiB))
 
 /-- First-component evaluation of `piFinsetUnionEquiv`. -/
 @[simp] theorem piFinsetUnionEquiv_apply_fst (i : ↥A) :
-    (piFinsetUnionEquiv hdisj f).1 i = f ⟨i.1, Finset.mem_union_left B i.2⟩ := by rfl
+    (piFinsetUnionEquiv hdisj f).1 i = f ⟨i.val, Finset.mem_union_left B i.property⟩ := by rfl
 
 /-- Second-component evaluation of `piFinsetUnionEquiv`. -/
 @[simp] theorem piFinsetUnionEquiv_apply_snd (j : ↥B) :
-    (piFinsetUnionEquiv hdisj f).2 j = f ⟨j.1, Finset.mem_union_right A j.2⟩ := by rfl
+    (piFinsetUnionEquiv hdisj f).2 j = f ⟨j.val, Finset.mem_union_right A j.property⟩ := by rfl
 
 /-- Left inverse evaluation of `piFinsetUnionEquiv` on elements of `A`. -/
-@[simp] theorem piFinsetUnionEquiv_symm_apply_left (i : ↥(A ∪ B)) (hi : i.1 ∈ A) :
-    (piFinsetUnionEquiv hdisj).symm p i = p.1 ⟨i.1, hi⟩ := by simp [piFinsetUnionEquiv, hi]
+@[simp] theorem piFinsetUnionEquiv_symm_apply_left (i : ↥(A ∪ B)) (hi : i.val ∈ A) :
+    (piFinsetUnionEquiv hdisj).symm p i = p.1 ⟨i.val, hi⟩ := by simp [piFinsetUnionEquiv, hi]
 
 /-- Right inverse evaluation of `piFinsetUnionEquiv` on elements of `B`. -/
-@[simp] theorem piFinsetUnionEquiv_symm_apply_right (i : ↥(A ∪ B)) (hi : i.1 ∈ B) :
-    (piFinsetUnionEquiv hdisj).symm p i = p.2 ⟨i.1, hi⟩ := by simp [piFinsetUnionEquiv, hi]
+@[simp] theorem piFinsetUnionEquiv_symm_apply_right (i : ↥(A ∪ B)) (hi : i.val ∈ B) :
+    (piFinsetUnionEquiv hdisj).symm p i = p.2 ⟨i.val, hi⟩ := by simp [piFinsetUnionEquiv, hi]
 end FinsetUnion
 section FinsetCongrAndSingleton
 variable {ι : Type*} {α : ι → Type*} {A B : Finset ι}
 /-- Dependent product equivalence along an equality of `Finset`s. -/
-def piFinsetCongr (h : A = B) : (∀ i : ↥A, α i.1) ≃ (∀ i : ↥B, α i.1) :=
+def piFinsetCongr (h : A = B) : (∀ i : ↥A, α i.val) ≃ (∀ i : ↥B, α i.val) :=
   piSubtypeCongr (fun _ ↦ by rw [h])
 
 /-- Forward evaluation of `piFinsetCongr`. -/
-@[simp] theorem piFinsetCongr_apply (h : A = B) (f : ∀ i : ↥A, α i.1) (i : ↥B) :
-    piFinsetCongr h f i = f ⟨i.1, h ▸ i.2⟩ := by subst h; rfl
+@[simp] theorem piFinsetCongr_apply (h : A = B) (f : ∀ i : ↥A, α i.val) (i : ↥B) :
+    piFinsetCongr h f i = f ⟨i.val, h ▸ i.property⟩ := by subst h; rfl
 
 /-- Inverse evaluation of `piFinsetCongr`. -/
-@[simp] theorem piFinsetCongr_symm_apply (h : A = B) (g : ∀ i : ↥B, α i.1) (i : ↥A) :
-    (piFinsetCongr h).symm g i = g ⟨i.1, h ▸ i.2⟩ := by subst h; rfl
+@[simp] theorem piFinsetCongr_symm_apply (h : A = B) (g : ∀ i : ↥B, α i.val) (i : ↥A) :
+    (piFinsetCongr h).symm g i = g ⟨i.val, h ▸ i.property⟩ := by subst h; rfl
 
 /-- Singleton product equivalence `(∀ i : ↥({a} : Finset ι), α i.1) ≃ α a`. -/
-def piFinsetSingletonEquiv (a : ι) : (∀ i : ↥({a} : Finset ι), α i.1) ≃ α a :=
+def piFinsetSingletonEquiv (a : ι) : (∀ i : ↥({a} : Finset ι), α i.val) ≃ α a :=
   { toFun := fun f ↦ f ⟨a, Finset.mem_singleton_self a⟩
-    invFun := fun x i ↦ (Finset.mem_singleton.mp i.2).symm ▸ x
+    invFun := fun x i ↦ (Finset.mem_singleton.mp i.property).symm ▸ x
     left_inv := fun f ↦ by ext ⟨j, hj⟩; obtain rfl := Finset.mem_singleton.mp hj; rfl
     right_inv := fun _ ↦ rfl }
 
 /-- Forward evaluation of `piFinsetSingletonEquiv`. -/
-@[simp] theorem piFinsetSingletonEquiv_apply (a : ι) (f : ∀ i : ↥({a} : Finset ι), α i.1) :
+@[simp] theorem piFinsetSingletonEquiv_apply (a : ι) (f : ∀ i : ↥({a} : Finset ι), α i.val) :
     piFinsetSingletonEquiv a f = f ⟨a, Finset.mem_singleton_self a⟩ := by rfl
 
 /-- Inverse evaluation of `piFinsetSingletonEquiv`. -/
 @[simp] theorem piFinsetSingletonEquiv_symm_apply (a : ι) (x : α a) (i : ↥({a} : Finset ι)) :
-    (piFinsetSingletonEquiv a).symm x i = (Finset.mem_singleton.mp i.2).symm ▸ x := by rfl
+    (piFinsetSingletonEquiv a).symm x i = (Finset.mem_singleton.mp i.property).symm ▸ x := by rfl
 end FinsetCongrAndSingleton
 section YhatSubUnion
 variable {d : ℕ} {Yhat : Fin d → Type*} {A B : Finset (Fin d)} (hdisj : Disjoint A B)
-  (f : ∀ i : {i : relayNodes d // i.1 ∈ A ∪ B}, Yhat i.1.1)
-  (p : (∀ i : {i : relayNodes d // i.1 ∈ A}, Yhat i.1.1) ×
-    (∀ i : {i : relayNodes d // i.1 ∈ B}, Yhat i.1.1))
+  (f : ∀ i : {i : relayNodes d // i.val ∈ A ∪ B}, Yhat i.val.val)
+  (p : (∀ i : {i : relayNodes d // i.val ∈ A}, Yhat i.val.val) ×
+    (∀ i : {i : relayNodes d // i.val ∈ B}, Yhat i.val.val))
 /-- Equivalence splitting relay-restricted tuples on `A ∪ B` for disjoint `A, B`. -/
 def yhatSubUnionEquiv :
-    (∀ i : {i : relayNodes d // i.1 ∈ A ∪ B}, Yhat i.1.1) ≃
-      (∀ i : {i : relayNodes d // i.1 ∈ A}, Yhat i.1.1) ×
-        (∀ i : {i : relayNodes d // i.1 ∈ B}, Yhat i.1.1) :=
-  (piSubtypeCongr (α := fun i : relayNodes d ↦ Yhat i.1) (fun _ ↦ Finset.mem_union)).trans
-    (piSubtypeUnionEquiv (α := fun i : relayNodes d ↦ Yhat i.1)
+    (∀ i : {i : relayNodes d // i.val ∈ A ∪ B}, Yhat i.val.val) ≃
+      (∀ i : {i : relayNodes d // i.val ∈ A}, Yhat i.val.val) ×
+        (∀ i : {i : relayNodes d // i.val ∈ B}, Yhat i.val.val) :=
+  (piSubtypeCongr (α := fun i : relayNodes d ↦ Yhat i.val) (fun _ ↦ Finset.mem_union)).trans
+    (piSubtypeUnionEquiv (α := fun i : relayNodes d ↦ Yhat i.val)
       (fun _ ⟨hiA, hiB⟩ ↦ Finset.disjoint_left.mp hdisj hiA hiB))
 
 /-- First-component evaluation of `yhatSubUnionEquiv`. -/
-@[simp] theorem yhatSubUnionEquiv_apply_fst (i : {i : relayNodes d // i.1 ∈ A}) :
-    (yhatSubUnionEquiv hdisj f).1 i = f ⟨i.1, Finset.mem_union_left B i.2⟩ := by rfl
+@[simp] theorem yhatSubUnionEquiv_apply_fst (i : {i : relayNodes d // i.val ∈ A}) :
+    (yhatSubUnionEquiv hdisj f).1 i = f ⟨i.val, Finset.mem_union_left B i.property⟩ := by rfl
 
 /-- Second-component evaluation of `yhatSubUnionEquiv`. -/
-@[simp] theorem yhatSubUnionEquiv_apply_snd (j : {i : relayNodes d // i.1 ∈ B}) :
-    (yhatSubUnionEquiv hdisj f).2 j = f ⟨j.1, Finset.mem_union_right A j.2⟩ := by rfl
+@[simp] theorem yhatSubUnionEquiv_apply_snd (j : {i : relayNodes d // i.val ∈ B}) :
+    (yhatSubUnionEquiv hdisj f).2 j = f ⟨j.val, Finset.mem_union_right A j.property⟩ := by rfl
 
 /-- Left inverse evaluation of `yhatSubUnionEquiv` when `i.1.1 ∈ A`. -/
-@[simp] theorem yhatSubUnionEquiv_symm_apply_left (i : {i : relayNodes d // i.1 ∈ A ∪ B})
-    (hi : i.1.1 ∈ A) : (yhatSubUnionEquiv hdisj).symm p i = p.1 ⟨i.1, hi⟩ := by
+@[simp] theorem yhatSubUnionEquiv_symm_apply_left (i : {i : relayNodes d // i.val ∈ A ∪ B})
+    (hi : i.val.val ∈ A) : (yhatSubUnionEquiv hdisj).symm p i = p.1 ⟨i.val, hi⟩ := by
   simp [yhatSubUnionEquiv, hi]
 
 /-- Right inverse evaluation of `yhatSubUnionEquiv` when `i.1.1 ∈ B`. -/
-@[simp] theorem yhatSubUnionEquiv_symm_apply_right (i : {i : relayNodes d // i.1 ∈ A ∪ B})
-    (hi : i.1.1 ∈ B) : (yhatSubUnionEquiv hdisj).symm p i = p.2 ⟨i.1, hi⟩ := by
+@[simp] theorem yhatSubUnionEquiv_symm_apply_right (i : {i : relayNodes d // i.val ∈ A ∪ B})
+    (hi : i.val.val ∈ B) : (yhatSubUnionEquiv hdisj).symm p i = p.2 ⟨i.val, hi⟩ := by
   simp [yhatSubUnionEquiv, hi]
 end YhatSubUnion
 section YhatSubCongrAndSingleton
 variable {d : ℕ} {Yhat : Fin d → Type*} {A B : Finset (Fin d)}
 /-- Dependent product equivalence on relay-restricted tuples along an equality of `Finset`s. -/
-def yhatSubCongr (h : A = B) : (∀ i : {i : relayNodes d // i.1 ∈ A}, Yhat i.1.1) ≃
-    (∀ i : {i : relayNodes d // i.1 ∈ B}, Yhat i.1.1) :=
-  piSubtypeCongr (α := fun i : relayNodes d ↦ Yhat i.1) (fun _ ↦ by rw [h])
+def yhatSubCongr (h : A = B) : (∀ i : {i : relayNodes d // i.val ∈ A}, Yhat i.val.val) ≃
+    (∀ i : {i : relayNodes d // i.val ∈ B}, Yhat i.val.val) :=
+  piSubtypeCongr (α := fun i : relayNodes d ↦ Yhat i.val) (fun _ ↦ by rw [h])
 
 /-- Forward evaluation of `yhatSubCongr`. -/
 @[simp] theorem yhatSubCongr_apply (h : A = B)
-    (f : ∀ i : {i : relayNodes d // i.1 ∈ A}, Yhat i.1.1) (i : {i : relayNodes d // i.1 ∈ B}) :
-    yhatSubCongr h f i = f ⟨i.1, h ▸ i.2⟩ := by subst h; rfl
+    (f : ∀ i : {i : relayNodes d // i.val ∈ A}, Yhat i.val.val)
+        (i : {i : relayNodes d // i.val ∈ B}) :
+    yhatSubCongr h f i = f ⟨i.val, h ▸ i.property⟩ := by subst h; rfl
 
 /-- Inverse evaluation of `yhatSubCongr`. -/
 @[simp] theorem yhatSubCongr_symm_apply (h : A = B)
-    (g : ∀ i : {i : relayNodes d // i.1 ∈ B}, Yhat i.1.1) (i : {i : relayNodes d // i.1 ∈ A}) :
-    (yhatSubCongr h).symm g i = g ⟨i.1, h ▸ i.2⟩ := by subst h; rfl
+    (g : ∀ i : {i : relayNodes d // i.val ∈ B}, Yhat i.val.val)
+        (i : {i : relayNodes d // i.val ∈ A}) :
+    (yhatSubCongr h).symm g i = g ⟨i.val, h ▸ i.property⟩ := by subst h; rfl
 
 /-- Singleton equivalence on relay-restricted tuples for `a ∈ relayNodes d`. -/
 def yhatSubSingletonEquiv {a : Fin d} (ha : a ∈ relayNodes d) :
-    (∀ i : {i : relayNodes d // i.1 ∈ ({a} : Finset (Fin d))}, Yhat i.1.1) ≃ Yhat a :=
+    (∀ i : {i : relayNodes d // i.val ∈ ({a} : Finset (Fin d))}, Yhat i.val.val) ≃ Yhat a :=
   { toFun := fun f ↦ f ⟨⟨a, ha⟩, Finset.mem_singleton_self a⟩
-    invFun := fun y i ↦ (Finset.mem_singleton.mp i.2).symm ▸ y
+    invFun := fun y i ↦ (Finset.mem_singleton.mp i.property).symm ▸ y
     left_inv := fun f ↦ by ext ⟨⟨j, _⟩, hj⟩; obtain rfl := Finset.mem_singleton.mp hj; rfl
     right_inv := fun _ ↦ rfl }
 
 /-- Forward evaluation of `yhatSubSingletonEquiv`. -/
 @[simp] theorem yhatSubSingletonEquiv_apply {a : Fin d} (ha : a ∈ relayNodes d)
-    (f : ∀ i : {i : relayNodes d // i.1 ∈ ({a} : Finset (Fin d))}, Yhat i.1.1) :
+    (f : ∀ i : {i : relayNodes d // i.val ∈ ({a} : Finset (Fin d))}, Yhat i.val.val) :
     yhatSubSingletonEquiv ha f = f ⟨⟨a, ha⟩, Finset.mem_singleton_self a⟩ := by rfl
 
 /-- Inverse evaluation of `yhatSubSingletonEquiv`. -/
 @[simp] theorem yhatSubSingletonEquiv_symm_apply {a : Fin d} (ha : a ∈ relayNodes d) (y : Yhat a)
-    (i : {i : relayNodes d // i.1 ∈ ({a} : Finset (Fin d))}) :
-    (yhatSubSingletonEquiv ha).symm y i = (Finset.mem_singleton.mp i.2).symm ▸ y := by rfl
+    (i : {i : relayNodes d // i.val ∈ ({a} : Finset (Fin d))}) :
+    (yhatSubSingletonEquiv ha).symm y i = (Finset.mem_singleton.mp i.property).symm ▸ y := by rfl
 end YhatSubCongrAndSingleton
 
 /-! ### Coordinate projections, rate sums, and stage conditional entropy -/
 
 section CoordProjections
 variable {d : ℕ} {X Y Yhat : Fin d → Type*} (S : Finset (Fin d))
-  (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1))
+  (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val))
 /-- Coordinate restriction of channel inputs `X_S` to `S : Finset (Fin d)`. -/
-def xSubRV : ∀ i : ↥S, X i.1 := fun i ↦ ω.1 i.1
+def xSubRV : ∀ i : ↥S, X i.val := fun i ↦ ω.1 i.val
 
 /-- Pointwise evaluation of `xSubRV`. -/
-@[simp] theorem xSubRV_apply (i : ↥S) : xSubRV S ω i = ω.1 i.1 := by rfl
+@[simp] theorem xSubRV_apply (i : ↥S) : xSubRV S ω i = ω.1 i.val := by rfl
 
 /-- Coordinate restriction of channel outputs `Y_S` to `S : Finset (Fin d)`. -/
-def ySubRV : ∀ i : ↥S, Y i.1 := fun i ↦ ω.2.1 i.1
+def ySubRV : ∀ i : ↥S, Y i.val := fun i ↦ ω.2.1 i.val
 
 /-- Pointwise evaluation of `ySubRV`. -/
-@[simp] theorem ySubRV_apply (i : ↥S) : ySubRV S ω i = ω.2.1 i.1 := by rfl
+@[simp] theorem ySubRV_apply (i : ↥S) : ySubRV S ω i = ω.2.1 i.val := by rfl
 
 /-- Coordinate restriction of relay compression variables `\hat{Y}_S` to relays in `S`. -/
-def yhatSubRV : ∀ i : {i : relayNodes d // i.1 ∈ S}, Yhat i.1.1 := fun i ↦ ω.2.2 i.1
+def yhatSubRV : ∀ i : {i : relayNodes d // i.val ∈ S}, Yhat i.val.val := fun i ↦ ω.2.2 i.val
 
 /-- Pointwise evaluation of `yhatSubRV`. -/
-@[simp] theorem yhatSubRV_apply (i : {i : relayNodes d // i.1 ∈ S}) :
-    yhatSubRV S ω i = ω.2.2 i.1 := by rfl
+@[simp] theorem yhatSubRV_apply (i : {i : relayNodes d // i.val ∈ S}) :
+    yhatSubRV S ω i = ω.2.2 i.val := by rfl
 
 /-- Joint coordinate projection `(X_S, \hat{Y}_S)` for `S : Finset (Fin d)`. -/
-def xySubRV : (∀ i : ↥S, X i.1) × (∀ i : {i : relayNodes d // i.1 ∈ S}, Yhat i.1.1) :=
+def xySubRV : (∀ i : ↥S, X i.val) × (∀ i : {i : relayNodes d // i.val ∈ S}, Yhat i.val.val) :=
   (xSubRV S ω, yhatSubRV S ω)
 
 /-- Pointwise evaluation of `xySubRV`. -/
@@ -358,12 +369,12 @@ end CoordProjections
 
 /-- Destination channel output random variable `Y_{d-1}` for `3 ≤ d`. -/
 def yDestRV {d : ℕ} {X Y Yhat : Fin d → Type*} (hd : 3 ≤ d := by omega)
-    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :
+    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)) :
     Y (destNode d hd) := ω.2.1 (destNode d hd)
 
 /-- Pointwise evaluation of `yDestRV`. -/
 @[simp] theorem yDestRV_apply {d : ℕ} {X Y Yhat : Fin d → Type*} (hd : 3 ≤ d := by omega)
-    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :
+    (ω : (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)) :
     yDestRV hd ω = ω.2.1 (destNode d hd) := by rfl
 
 section RelayEntropiesAndRates
@@ -371,20 +382,20 @@ variable {d : ℕ} {X Y Yhat : Fin d → Type*}
 
 /-- Subset compression-rate sum $\hat{R}_S = \sum_{i \in S \cap \mathcal{R}(d)} \hat{R}_i$. -/
 def rateSum (Rhat : relayNodes d → ℝ) (S : Finset (Fin d)) : ℝ :=
-  ∑ i : relayNodes d, if i.1 ∈ S then Rhat i else 0
+  ∑ i : relayNodes d, if i.val ∈ S then Rhat i else 0
 
 /-- Definitional unfolding of `rateSum`. -/
 lemma rateSum_def (Rhat : relayNodes d → ℝ) (S : Finset (Fin d)) :
-    rateSum Rhat S = ∑ i : relayNodes d, if i.1 ∈ S then Rhat i else 0 := by rfl
+    rateSum Rhat S = ∑ i : relayNodes d, if i.val ∈ S then Rhat i else 0 := by rfl
 
 /-- Additivity of `rateSum` over disjoint subsets. -/
 theorem rateSum_union_of_disjoint (Rhat : relayNodes d → ℝ) {S T : Finset (Fin d)}
     (hdisj : Disjoint S T) : rateSum Rhat (S ∪ T) = rateSum Rhat S + rateSum Rhat T := by
   rw [rateSum_def, rateSum_def, rateSum_def, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hiS : i.1 ∈ S
+  by_cases hiS : i.val ∈ S
   · simp [hiS, Finset.disjoint_left.mp hdisj hiS]
-  · by_cases hiT : i.1 ∈ T <;> simp [hiS, hiT]
+  · by_cases hiT : i.val ∈ T <;> simp [hiS, hiT]
 
 /-- `rateSum Rhat ∅ = 0`. -/
 @[simp] theorem rateSum_empty (Rhat : relayNodes d → ℝ) : rateSum Rhat ∅ = 0 := by
@@ -401,38 +412,38 @@ theorem rateSum_singleton (Rhat : relayNodes d → ℝ) {a : Fin d} (ha : a ∈ 
     rateSum Rhat {a} = Rhat ⟨a, ha⟩ := by
   rw [rateSum_def, Fintype.sum_eq_single ⟨a, ha⟩]
   · simp
-  · intro j hj; simp [show j.1 ≠ a from fun h ↦ hj (Subtype.ext h)]
+  · intro j hj; simp [show j.val ≠ a from fun h ↦ hj (Subtype.ext h)]
 
 section RelayMI
 variable [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
-  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
 /-- Single-relay conditional mutual information $I(\hat{Y}_i; Y_i \mid X_i)$ in bits. -/
 def relayCondMI (i : relayNodes d) : ℝ :=
-  condMutualInfoRVBits P (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.2.1 i.1) (fun ω ↦ ω.1 i.1)
+  condMutualInfoRVBits P (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.2.1 i.val) (fun ω ↦ ω.1 i.val)
 
 /-- Definitional unfolding of `relayCondMI`. -/
 lemma relayCondMI_def (i : relayNodes d) : relayCondMI P i =
-    condMutualInfoRVBits P (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.2.1 i.1) (fun ω ↦ ω.1 i.1) := by rfl
+    condMutualInfoRVBits P (fun ω ↦ ω.2.2 i) (fun ω ↦ ω.2.1 i.val) (fun ω ↦ ω.1 i.val) := by rfl
 
 /-- Nonnegativity of `relayCondMI`. -/
 theorem relayCondMI_nonneg (i : relayNodes d) : 0 ≤ relayCondMI P i := by
   rw [relayCondMI_def]; exact condMutualInfoRVBits_nonneg _ _ _ _
 
 /-- When `Yhat i.1` is a `Subsingleton`, `relayCondMI P i` vanishes. -/
-theorem relayCondMI_eq_zero_of_subsingleton (i : relayNodes d) [Subsingleton (Yhat i.1)] :
+theorem relayCondMI_eq_zero_of_subsingleton (i : relayNodes d) [Subsingleton (Yhat i.val)] :
     relayCondMI P i = 0 := by
   rw [relayCondMI_def]; exact condMutualInfoRVBits_of_subsingleton_left _ _ _ _
 end RelayMI
 
 section NodeJointEntropy
 variable [∀ i, Fintype (X i)] [∀ i, Fintype (Yhat i)]
-  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
 /-- Single-node joint entropy $H(X_i, \hat{Y}_i)$ (in bits) at relay `i : relayNodes d`. -/
-def nodeJointEntropyBits (i : relayNodes d) : ℝ := entropyRVBits P fun ω ↦ (ω.1 i.1, ω.2.2 i)
+def nodeJointEntropyBits (i : relayNodes d) : ℝ := entropyRVBits P fun ω ↦ (ω.1 i.val, ω.2.2 i)
 
 /-- Definitional unfolding of `nodeJointEntropyBits`. -/
 lemma nodeJointEntropyBits_def (i : relayNodes d) :
-    nodeJointEntropyBits P i = entropyRVBits P fun ω ↦ (ω.1 i.1, ω.2.2 i) := by rfl
+    nodeJointEntropyBits P i = entropyRVBits P fun ω ↦ (ω.1 i.val, ω.2.2 i) := by rfl
 
 /-- Nonnegativity of `nodeJointEntropyBits`. -/
 theorem nodeJointEntropyBits_nonneg (i : relayNodes d) : 0 ≤ nodeJointEntropyBits P i := by
@@ -440,11 +451,11 @@ theorem nodeJointEntropyBits_nonneg (i : relayNodes d) : 0 ≤ nodeJointEntropyB
 
 /-- Sum of single-node joint entropies $\sum_{i \in S \cap \mathcal{R}(d)} H(X_i, \hat{Y}_i)$. -/
 def sumNodeJointEntropyBits (S : Finset (Fin d)) : ℝ :=
-  ∑ i : relayNodes d, if i.1 ∈ S then nodeJointEntropyBits P i else 0
+  ∑ i : relayNodes d, if i.val ∈ S then nodeJointEntropyBits P i else 0
 
 /-- Definitional unfolding of `sumNodeJointEntropyBits`. -/
 lemma sumNodeJointEntropyBits_def (S : Finset (Fin d)) : sumNodeJointEntropyBits P S =
-    ∑ i : relayNodes d, if i.1 ∈ S then nodeJointEntropyBits P i else 0 := by rfl
+    ∑ i : relayNodes d, if i.val ∈ S then nodeJointEntropyBits P i else 0 := by rfl
 
 /-- Additivity of `sumNodeJointEntropyBits` over disjoint subsets. -/
 theorem sumNodeJointEntropyBits_union_of_disjoint {S T : Finset (Fin d)} (hdisj : Disjoint S T) :
@@ -465,7 +476,7 @@ end NodeJointEntropy
 
 section StageEntropy
 variable [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)] (hd : 3 ≤ d)
-  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+  (P : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
   (B Btilde : ℤ → Finset (Fin d)) (l : ℤ)
 /-- Stage conditional entropy functional
 $H(X_{B_l}, \hat{Y}_{B_{l-1}} \mid X_{\tilde{B}_l}, \hat{Y}_{\tilde{B}_{l-1}}, Y_{d-1})$ in bits. -/
@@ -573,7 +584,7 @@ section OrderedPartitionRateRegion
 variable {d : ℕ} {X Y Yhat : Fin d → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)]
   [∀ i, Fintype (Yhat i)]
 section RateBoundAndSet
-variable (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+variable (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
   (P : OrderedRelayPartition d)
 /-- Compress-forward compression-rate upper bound for ordered relay partition `P` at `S`. -/
 def orderedPartitionRateBound (S : Finset (Fin d)) : ℝ :=
@@ -594,7 +605,7 @@ def orderedPartitionRateRegion : Set (relayNodes d → ℝ) :=
 end RateBoundAndSet
 /-- Membership characterization for `orderedPartitionRateRegion Q P`. -/
 @[simp, grind =] theorem mem_orderedPartitionRateRegion_iff
-    {Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1))}
+    {Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val))}
     {P : OrderedRelayPartition d} {Rhat : relayNodes d → ℝ} :
     Rhat ∈ orderedPartitionRateRegion Q P ↔
       ∀ S : Finset (Fin d), S ⊆ relayNodes d → S.Nonempty →
@@ -627,7 +638,7 @@ private lemma pmfCondEntropyReal_disintegrate {α β : Type*} [Fintype α] [Fint
 
 section EmbedRelay
 variable {d : ℕ} (hd : 3 ≤ d) {X : Fin d → Type*} [Unique (X (destNode d hd))]
-  (x₀ : X (sourceNode d hd)) (xRelay : ∀ i : relayNodes d, X i.1)
+  (x₀ : X (sourceNode d hd)) (xRelay : ∀ i : relayNodes d, X i.val)
 private def embedRelayInput : ∀ i : Fin d, X i := fun i ↦
   if h1 : i = sourceNode d hd then h1 ▸ x₀
   else if hR : i ∈ relayNodes d then xRelay ⟨i, hR⟩
@@ -638,12 +649,12 @@ private lemma embedRelayInput_source : embedRelayInput hd x₀ xRelay (sourceNod
   simp [embedRelayInput]
 
 private lemma embedRelayInput_relay (i : relayNodes d) :
-    embedRelayInput hd x₀ xRelay i.1 = xRelay i := by
-  simp [embedRelayInput, show i.1 ≠ sourceNode d hd from
-    fun h ↦ sourceNode_notMem_relayNodes d hd (h ▸ i.2), i.2]
+    embedRelayInput hd x₀ xRelay i.val = xRelay i := by
+  simp [embedRelayInput, show i.val ≠ sourceNode d hd from
+    fun h ↦ sourceNode_notMem_relayNodes d hd (h ▸ i.property), i.property]
 
 private lemma eq_embedRelayInput_iff (x : ∀ i : Fin d, X i) :
-    (x (sourceNode d hd) = x₀ ∧ (fun i : relayNodes d ↦ x i.1) = xRelay) ↔
+    (x (sourceNode d hd) = x₀ ∧ (fun i : relayNodes d ↦ x i.val) = xRelay) ↔
       x = embedRelayInput hd x₀ xRelay := by
   refine ⟨fun ⟨hx₀, hxR⟩ ↦ funext fun i ↦ ?_, fun h ↦ h ▸ ⟨embedRelayInput_source hd x₀ xRelay,
     funext (embedRelayInput_relay hd x₀ xRelay)⟩⟩
@@ -656,18 +667,18 @@ end EmbedRelay
 private lemma condMutualInfoRVBits_source_dest_eq_sum {d : ℕ} (hd : 3 ≤ d)
     {X Y Yhat : Fin d → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)]
     [Unique (X (destNode d hd))] (pX1 : PMF (X (sourceNode d hd)))
-    (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i)) :
     condMutualInfoRVBits (cfJointPMF hd pX1 pX pYhat W)
         (fun ω ↦ ω.1 (sourceNode d hd)) (yDestRV hd) (xSubRV (relayNodes d)) =
-      ∑ xRelay : ∀ i : relayNodes d, X i.1,
+      ∑ xRelay : ∀ i : relayNodes d, X i.val,
         (PMF.pi pX xRelay).toReal * channelMutualInfo pX1 (constRelayChannel hd xRelay W) := by
   classical
   set Q := cfJointPMF hd pX1 pX pYhat W
   let J := channelJointPMF (cfInputPMF hd pX1 pX) W
   have hQxy : Q.map (fun ω ↦ (ω.1, ω.2.1)) = J := cfJointPMF_map_xy hd pX1 pX pYhat W
-  let p₀R : PMF (X (sourceNode d hd) × (∀ i : relayNodes d, X i.1)) :=
+  let p₀R : PMF (X (sourceNode d hd) × (∀ i : relayNodes d, X i.val)) :=
     pX1.bind fun x₀ ↦ (PMF.pi pX).map fun xR ↦ (x₀, xR)
   have hp₀R : ∀ x₀ xR, p₀R (x₀, xR) = pX1 x₀ * PMF.pi pX xR := fun x₀ xR ↦ by
     simpa [p₀R, channelJointPMF_def] using channelJointPMF_apply pX1 (fun _ ↦ PMF.pi pX) x₀ xR
@@ -675,7 +686,7 @@ private lemma condMutualInfoRVBits_source_dest_eq_sum {d : ℕ} (hd : 3 ≤ d)
   have hq₂ : ∀ yd z, q₂ (yd, z) = p₀R z * constRelayChannel hd z.2 W z.1 yd := by
     rintro yd ⟨x₀, xR⟩
     have hmap : q₂ = J.map fun xy ↦
-        (xy.2 (destNode d hd), (xy.1 (sourceNode d hd), fun i : relayNodes d ↦ xy.1 i.1)) := by
+        (xy.2 (destNode d hd), (xy.1 (sourceNode d hd), fun i : relayNodes d ↦ xy.1 i.val)) := by
       rw [← hQxy, PMF.map_comp]; rfl
     rw [hmap, PMF.map_apply, tsum_fintype, Fintype.sum_prod_type]
     trans ∑ y : ∀ i, Y i, if yd = y (destNode d hd) then J (embedRelayInput hd x₀ xR, y) else 0
@@ -713,9 +724,9 @@ private lemma condMutualInfoRVBits_source_dest_eq_sum {d : ℕ} (hd : 3 ≤ d)
       (fun xR ↦ channelOutputPMF pX1 (constRelayChannel hd xR W)) hq₁,
     pmfCondEntropyReal_disintegrate q₂ p₀R (fun z ↦ constRelayChannel hd z.2 W z.1) hq₂,
     Fintype.sum_prod_type_right]
-  have hq₂_sum : (∑ xR : ∀ i : relayNodes d, X i.1, ∑ x₀ : X (sourceNode d hd),
+  have hq₂_sum : (∑ xR : ∀ i : relayNodes d, X i.val, ∑ x₀ : X (sourceNode d hd),
         (p₀R (x₀, xR)).toReal * pmfShannonEntropyReal (constRelayChannel hd xR W x₀)) =
-      ∑ xR : ∀ i : relayNodes d, X i.1, (PMF.pi pX xR).toReal *
+      ∑ xR : ∀ i : relayNodes d, X i.val, (PMF.pi pX xR).toReal *
         ∑ x₀ : X (sourceNode d hd),
           (pX1 x₀).toReal * pmfShannonEntropyReal (constRelayChannel hd xR W x₀) :=
     Finset.sum_congr rfl fun xR _ ↦ by
@@ -726,8 +737,8 @@ private lemma condMutualInfoRVBits_source_dest_eq_sum {d : ℕ} (hd : 3 ≤ d)
 
 variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)]
   [∀ i, Fintype (Yhat i)] [∀ i, Subsingleton (Yhat i)] [Unique (X (destNode d hd))]
-  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 /-- When every compression alphabet `Yhat i` is a `Subsingleton`,
@@ -738,14 +749,14 @@ theorem condMutualInfoRVBits_subsingleton_yhat_eq_sum_channelMutualInfo :
         (fun ω ↦ ω.1 (sourceNode d hd))
         (fun ω ↦ (yhatSubRV (relayNodes d) ω, yDestRV hd ω))
         (xSubRV (relayNodes d)) =
-      ∑ xRelay : ∀ i : relayNodes d, X i.1,
+      ∑ xRelay : ∀ i : relayNodes d, X i.val,
         (PMF.pi pX xRelay).toReal * channelMutualInfo pX1 (constRelayChannel hd xRelay W) := by
   set Q := cfJointPMF hd pX1 pX pYhat W
   obtain ⟨ω₀, _⟩ := Q.support_nonempty
-  let _ : Unique (∀ i : {i : relayNodes d // i.1 ∈ relayNodes d}, Yhat i.1.1) :=
+  let _ : Unique (∀ i : {i : relayNodes d // i.val ∈ relayNodes d}, Yhat i.val.val) :=
     ⟨⟨yhatSubRV (relayNodes d) ω₀⟩, fun a ↦ Subsingleton.elim a _⟩
   let e := Equiv.uniqueProd (Y (destNode d hd))
-    (∀ i : {i : relayNodes d // i.1 ∈ relayNodes d}, Yhat i.1.1)
+    (∀ i : {i : relayNodes d // i.val ∈ relayNodes d}, Yhat i.val.val)
   exact (condMutualInfoRVBits_comp_equiv_snd Q e
     (fun ω ↦ ω.1 (sourceNode d hd)) (fun ω ↦ (yhatSubRV (relayNodes d) ω, yDestRV hd ω))
     (xSubRV (relayNodes d))).symm.trans (condMutualInfoRVBits_source_dest_eq_sum hd pX1 pX pYhat W)
@@ -756,7 +767,7 @@ compression alphabet `Yhat i` is a `Subsingleton`, there exists a deterministic 
 `constRelayChannel hd xRelay W` achieves mutual information at least
 $I(X_0; \hat{Y}_{\mathcal{R}(d)}, Y_{d-1} \mid X_{\mathcal{R}(d)})$. -/
 theorem exists_constRelay_channelMutualInfo_ge_of_subsingleton_yhat :
-    ∃ xRelay : ∀ i : relayNodes d, X i.1,
+    ∃ xRelay : ∀ i : relayNodes d, X i.val,
       condMutualInfoRVBits (cfJointPMF hd pX1 pX pYhat W)
           (fun ω ↦ ω.1 (sourceNode d hd))
           (fun ω ↦ (yhatSubRV (relayNodes d) ω, yDestRV hd ω))
@@ -764,17 +775,17 @@ theorem exists_constRelay_channelMutualInfo_ge_of_subsingleton_yhat :
         channelMutualInfo pX1 (constRelayChannel hd xRelay W) := by
   classical
   rw [condMutualInfoRVBits_subsingleton_yhat_eq_sum_channelMutualInfo hd pX1 pX pYhat W]
-  set C := ∑ xRelay : ∀ i : relayNodes d, X i.1,
+  set C := ∑ xRelay : ∀ i : relayNodes d, X i.val,
     (PMF.pi pX xRelay).toReal * channelMutualInfo pX1 (constRelayChannel hd xRelay W)
   by_contra! hlt
-  have hsum_one : ∑ xRelay : ∀ i : relayNodes d, X i.1, (PMF.pi pX xRelay).toReal = 1 :=
+  have hsum_one : ∑ xRelay : ∀ i : relayNodes d, X i.val, (PMF.pi pX xRelay).toReal = 1 :=
     (PMF.pi pX).sum_toReal_eq_one
-  obtain ⟨x₀, _, hx₀⟩ : ∃ x₀ ∈ (Finset.univ : Finset (∀ i : relayNodes d, X i.1)),
+  obtain ⟨x₀, _, hx₀⟩ : ∃ x₀ ∈ (Finset.univ : Finset (∀ i : relayNodes d, X i.val)),
       0 < (PMF.pi pX x₀).toReal := by
     by_contra! hall
     have := Finset.sum_eq_zero fun xR hx ↦ le_antisymm (hall xR hx) ENNReal.toReal_nonneg
     linarith
-  have hstrict : C < ∑ xRelay : ∀ i : relayNodes d, X i.1, (PMF.pi pX xRelay).toReal * C :=
+  have hstrict : C < ∑ xRelay : ∀ i : relayNodes d, X i.val, (PMF.pi pX xRelay).toReal * C :=
     Finset.sum_lt_sum
       (fun xRelay _ ↦ mul_le_mul_of_nonneg_left (hlt xRelay).le ENNReal.toReal_nonneg)
       ⟨x₀, Finset.mem_univ x₀, mul_lt_mul_of_pos_left (hlt x₀) hx₀⟩

@@ -222,7 +222,7 @@ private lemma faithfullyFlat_free_quot_monic {R₀ R1 P1 : Type u} {ι : Type*} 
     have he := congrArg (fun z : ι →₀ R1 ↦ z e) (by
       rw [← map_smul φ1.symm, ← map_smul φ1.symm, hy'] :
       f1 • φ1.symm y₁ = f1 • φ1.symm y₂)
-    simpa only [Finsupp.smul_apply] using he
+    simpa only [smul_apply] using he
   let qAd : R1 →+* AdjoinRoot F₀ := (AdjoinRoot.mk F₀).comp eST1.toRingHom
   have hqAd_f1 : qAd f1 = 0 := by
     change AdjoinRoot.mk F₀ (eST1 f1) = 0
@@ -240,7 +240,7 @@ private lemma faithfullyFlat_free_quot_monic {R₀ R1 P1 : Type u} {ι : Type*} 
           have hdiff : y₁ - y₂ = f1 • z := by rw [hz, Algebra.smul_def]
           ext e
           rw [Finsupp.mapRange_apply, Finsupp.mapRange_apply, ← sub_eq_zero, ← map_sub,
-            ← Finsupp.sub_apply, ← map_sub φ1.symm, hdiff, map_smul, Finsupp.smul_apply,
+            ← sub_apply, ← map_sub φ1.symm, hdiff, map_smul, smul_apply,
             smul_eq_mul, map_mul, hqAd_f1, zero_mul]
       map_add' := fun x₁ x₂ ↦ by
         obtain ⟨y₁, rfl⟩ := Ideal.Quotient.mk_surjective x₁
@@ -259,7 +259,7 @@ private lemma faithfullyFlat_free_quot_monic {R₀ R1 P1 : Type u} {ι : Type*} 
           r₀ • (φ1.symm y).mapRange qAd (map_zero qAd)
         rw [map_smul]
         ext e
-        rw [Finsupp.mapRange_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+        rw [Finsupp.mapRange_apply, smul_apply, smul_apply,
           Finsupp.mapRange_apply, smul_eq_mul, map_mul, hqAd_C, Algebra.smul_def] }
   let singleMap (e : ι) : AdjoinRoot F₀ →ₗ[R₀] (P1 ⧸ Ideal.span {c1}) :=
     { toFun := Quotient.lift
@@ -531,8 +531,11 @@ theorem exists_perfectoid_root_of_monic {A : Type u} [CommRing A] [Nontrivial A]
   let R₀ := S₀ ⧸ Ideal.span {ξ₀}
   have hR₀_nt : Nontrivial R₀ := by
     have : Nontrivial (ModP A p) := inferInstance
+    have hmap : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S₀ →+* S₀) =
+        Ideal.span {ξ₀} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
     let eMod : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* R₀ :=
-      hξ_dist.modPQuotientEquiv
+      (Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap)
     let hModA : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* ModP A p :=
       Ideal.quotientEquiv _ _ eA (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
     exact (hModA.symm.trans eMod).symm.toEquiv.nontrivial
@@ -556,12 +559,11 @@ theorem exists_perfectoid_root_of_monic {A : Type u} [CommRing A] [Nontrivial A]
         ∑ j ∈ Finset.range d, (Polynomial.monomial j (cW j)).coeff i :=
       map_sum (Polynomial.lcoeff _ i) _ _
     rw [Polynomial.coeff_add, hsum]
-    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, (ne_of_lt hi).symm, ↓reduceIte,
-      add_zero]
+    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, ne_of_lt hi, ↓reduceIte, add_zero]
     rw [Finset.sum_eq_single i]
     · simp only [↓reduceIte]
     · intro j _ hji
-      simp only [hji, ↓reduceIte]
+      simp only [hji.symm, ↓reduceIte]
     · intro hi'; exact (hi' (Finset.mem_range.mpr hi)).elim
   have hFtilde_coeff_eq : Ftilde.coeff d = 1 := by
     have hsum : (∑ j ∈ Finset.range d, Polynomial.monomial j (cW j)).coeff d =
@@ -571,16 +573,16 @@ theorem exists_perfectoid_root_of_monic {A : Type u} [CommRing A] [Nontrivial A]
     simp only [Polynomial.coeff_monomial, Finsupp.single_apply, ↓reduceIte]
     rw [Finset.sum_eq_zero, zero_add]
     intro j hj
-    have hne : j ≠ d := ne_of_lt (Finset.mem_range.mp hj)
+    have hne : d ≠ j := ne_of_gt (Finset.mem_range.mp hj)
     simp only [hne, ↓reduceIte]
   have hFtilde_coeff_gt : ∀ i, d < i → Ftilde.coeff i = 0 := fun i hi ↦ by
     have hsum : (∑ j ∈ Finset.range d, Polynomial.monomial j (cW j)).coeff i =
         ∑ j ∈ Finset.range d, (Polynomial.monomial j (cW j)).coeff i :=
       map_sum (Polynomial.lcoeff _ i) _ _
     rw [Polynomial.coeff_add, hsum]
-    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, ne_of_lt hi, ↓reduceIte, add_zero]
+    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, ne_of_gt hi, ↓reduceIte, add_zero]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
-    have hne : j ≠ i := ne_of_lt ((Finset.mem_range.mp hj).trans hi)
+    have hne : i ≠ j := ne_of_gt ((Finset.mem_range.mp hj).trans hi)
     simp only [hne, ↓reduceIte]
   have hFtilde_deg : Ftilde.natDegree = d := by
     refine le_antisymm ?_ ?_
@@ -783,19 +785,24 @@ lemma pow_p_dvd_imp_dvd_of_perfectoid {B : Type u} [CommRing B]
       (p := p) (A := B) z
     let s : S := w.coeff 0
     -- Map `z` into `B ⧸ (p) ≃+* S ⧸ (ξ.coeff 0)`
+    have hmap_ξ : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S →+* S) =
+        Ideal.span {ξ.coeff 0} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
     let eMod : (B ⧸ Ideal.span {(p : B)}) ≃+* (S ⧸ Ideal.span {ξ.coeff 0}) :=
       (Ideal.quotientEquiv _ _ eB.symm (by
-        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans hξ_dist.modPQuotientEquiv
+        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans
+        ((Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap_ξ))
     have heMod_theta : ∀ v : WittVector p S,
         eMod (Ideal.Quotient.mk (Ideal.span {(p : B)}) (WittVector.fontaineTheta B p v)) =
           Ideal.Quotient.mk (Ideal.span {ξ.coeff 0}) (v.coeff 0) := fun v ↦ by
       have hv : eB.symm (WittVector.fontaineTheta B p v) =
           Ideal.Quotient.mk (Ideal.span {ξ}) v := by
         rw [← heB_mk v, RingEquiv.symm_apply_apply]
-      change hξ_dist.modPQuotientEquiv
+      change Ideal.quotEquivOfEq hmap_ξ ((Ideal.span {ξ}).wittVectorQuotientPEquiv
         (Ideal.Quotient.mk (Ideal.span {(p : WittVector p S ⧸ Ideal.span {ξ})})
-          (eB.symm (WittVector.fontaineTheta B p v))) = _
-      rw [hv, hξ_dist.modPQuotientEquiv_mk_mk]
+          (eB.symm (WittVector.fontaineTheta B p v)))) = _
+      rw [hv, (Ideal.span {ξ}).wittVectorQuotientPEquiv_mk_mk]
+      rfl
     have heMod_untilt : ∀ a : S,
         eMod (Ideal.Quotient.mk (Ideal.span {(p : B)}) a.untilt) =
           Ideal.Quotient.mk (Ideal.span {ξ.coeff 0}) a := fun a ↦ by

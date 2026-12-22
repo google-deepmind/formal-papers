@@ -51,6 +51,9 @@ prime-power and prime summation identities under standard Lean axioms.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory* (1995), Cambridge
   Studies in Advanced Mathematics 46, Cambridge University Press, Cambridge, Chapter I.2--I.3,
   ISBN 0-521-41261-7.
+* Mehdi Hassani, Mohammadreza Esfandiari, *On the geometric mean of the values of positive
+  multiplicative arithmetical functions*, arXiv:2210.04605 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

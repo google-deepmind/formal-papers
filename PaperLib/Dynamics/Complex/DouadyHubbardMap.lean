@@ -5,6 +5,7 @@ public import PaperLib.Dynamics.Complex.QuadraticBoettcherExt
 
 import PaperLib.Topology.Connected.ExteriorUniformization
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -30,10 +31,9 @@ connectivity of the Mandelbrot set $\mathcal{M} \subseteq \mathbb{C}$.
 
 ## Main definitions
 
-- `PaperLib.Dynamics.Complex.quadraticGreenSuperlevel`, `PaperLib.Dynamics.Complex.exteriorAnnulus`,
-  `PaperLib.Dynamics.Complex.quadraticBoettcherInv`,
-  `PaperLib.Dynamics.Complex.quadraticBoettcherCoord`,
-  `PaperLib.Dynamics.Complex.douadyHubbardMap`.
+- `PaperLib.Dynamics.Complex.quadraticGreenSuperlevel`,
+`PaperLib.Dynamics.Complex.exteriorAnnulus`, `PaperLib.Dynamics.Complex.quadraticBoettcherInv`,
+`PaperLib.Dynamics.Complex.quadraticBoettcherCoord`, `PaperLib.Dynamics.Complex.douadyHubbardMap`.
 
 ## Main results
 
@@ -61,6 +61,8 @@ connectivity of the Mandelbrot set $\mathcal{M} \subseteq \mathbb{C}$.
   C. R. Acad. Sci. Paris Sér. I Math. **294** (1982), no. 3, 123–126.
 - L. Carleson and T. W. Gamelin, *Complex Dynamics*, Springer, 1993, Ch. VIII, §1.
 - J. Milnor, *Dynamics in One Complex Variable*, 3rd ed., Princeton Univ. Press, 2006, §18.
+* Nicolae Mihalache, Francois Vigneron, *Factorization of the quadratic Misiurewicz-Thurston
+  polynomials*, arXiv:2506.17662 (2025) (CC BY 4.0).
 -/
 
 public section
@@ -114,13 +116,13 @@ private lemma inv_sq_mem_exteriorAnnulus {R : ℝ} {u : ℂ}
   have hu_pos : 0 < ‖u‖ := norm_pos_iff.mpr hu0; change Real.exp R < ‖(u ^ 2)⁻¹‖
   rw [norm_inv, norm_pow, lt_inv_comm₀ (Real.exp_pos R) (pow_pos hu_pos 2),
     show (Real.exp R)⁻¹ = Real.exp (-(R / 2)) ^ 2 by
-      rw [← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; push_cast; ring]
+      rw [← Real.exp_natCast_mul, ← Real.exp_neg]; congr 1; push_cast; ring]
   exact pow_lt_pow_left₀ (mem_ball_zero_iff.mp hu) hu_pos.le two_ne_zero
 
 private lemma sq_mem_exteriorAnnulus {R : ℝ} {w : ℂ} (hw : w ∈ exteriorAnnulus (R / 2)) :
     w ^ 2 ∈ exteriorAnnulus R := by
   change Real.exp R < ‖w ^ 2‖; rw [norm_pow, show Real.exp R = Real.exp (R / 2) ^ 2 by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring]
   exact pow_lt_pow_left₀ hw (Real.exp_pos _).le two_ne_zero
 
 private lemma sq_mem_exteriorAnnulus_self {r : ℝ} (hr : 0 ≤ r) {w : ℂ}
@@ -517,7 +519,7 @@ theorem exists_halved_boettcherInv {c : ℂ} {R : ℝ} (hR_pos : 0 < R)
         have hw_mem : w ∈ exteriorAnnulus (R / 2) := by
           change Real.exp (R / 2) < ‖w‖
           have h1 : Real.exp (R / 2) ^ 2 < ‖w‖ ^ 2 := by
-            rw [← norm_pow, hw_sq, ← Real.exp_nat_mul]; push_cast
+            rw [← norm_pow, hw_sq, ← Real.exp_natCast_mul]; push_cast
             rw [show (2 : ℝ) * (R / 2) = R by ring]; exact hvR
           nlinarith [norm_nonneg w, Real.exp_pos (R / 2)]
         have hsq_z : ψ' w ^ 2 = z ^ 2 := by
@@ -1163,7 +1165,7 @@ theorem douadyHubbardMap_eq_quadraticBoettcherExt_of_ten_lt {c : ℂ} (hc : 10 <
       have hdom_c := hW_dom c hcW; have hdom_z := hW_dom z hz
       have hexp0_sq :
           Real.exp ((_root_.Complex.quadraticPoly c).dynamicalGreen 0) ^ 2 < 2 * ‖c‖ := by
-        rw [← Real.exp_nat_mul]; push_cast
+        rw [← Real.exp_natCast_mul]; push_cast
         rw [← dynamicalGreen_self_eq_two_mul_zero,
           ← norm_quadraticBoettcherExt_eq_exp_dynamicalGreen (by linarith [hdom_c.1]) hdom_c.2]
         exact (hW_norm c hcW).2
@@ -1360,9 +1362,9 @@ theorem multiplicityFiberCount_douadyHubbardMap_eq_one :
   have hcontract : ContractingWith (1 / 2 : NNReal) (hT_maps.restrict T K₀ K₀) :=
     ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ by
       simp only [Subtype.dist_eq, dist_eq_norm, MapsTo.val_restrict_apply]
-      rw [show T x.1 - T y.1 = hErr y.1 - hErr x.1 by dsimp [T]; ring]
+      rw [show T x.val - T y.val = hErr y.val - hErr x.val by dsimp [T]; ring]
       simpa only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat, norm_sub_rev] using
-        hlip y.1 (hK₀_sub y.2) x.1 (hK₀_sub x.2)⟩
+        hlip y.val (hK₀_sub y.property) x.val (hK₀_sub x.property)⟩
   obtain ⟨u₀, hu₀K₀, hfix, -, -⟩ := hcontract.exists_fixedPoint'
     Metric.isClosed_closedBall.isComplete hT_maps
     (Metric.mem_closedBall_self (by norm_num)) (edist_ne_top 0 (T 0))
@@ -1485,8 +1487,7 @@ theorem isConnected_mandelbrotSet : IsConnected _root_.Complex.mandelbrotSet := 
   exact PaperLib.Topology.Connected.isConnected_of_exterior_uniformization_of_potential
     _root_.Complex.mandelbrotSet_nonempty _root_.Complex.isCompact_mandelbrotSet
     (continuous_const.mul continuous_quadraticDynamicalGreen_zero)
-    (fun _ hc ↦ by
-      simp [_root_.Complex.mem_mandelbrotSet_iff_dynamicalGreen_eq_zero.mp hc])
+    (fun _ hc ↦ by simp [_root_.Complex.mem_mandelbrotSet_iff_dynamicalGreen_eq_zero.mp hc])
     hbij hbij.injOn.leftInvOn_invFunOn hbij.surjOn.rightInvOn_invFunOn hdiff_inv.continuousOn
     (fun _ hc ↦ norm_douadyHubbardMap_eq_exp hc)
     ⟨10, 5, by norm_num, fun _ _ hc10 ↦ by

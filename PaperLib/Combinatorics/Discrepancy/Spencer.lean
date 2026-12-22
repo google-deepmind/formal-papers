@@ -68,6 +68,12 @@ fractional hypercube rounding machinery (`PaperLib.Combinatorics.Discrepancy.Bec
   `Discrepancy.not_exists_isSignVector_sum_mul_lt_one_fin_two`,
   `Discrepancy.exists_isSignVector_sum_mul_le_two_fin_two`: concrete attainment and sharpness
   witnesses on `Fin 4` and `Fin 2`.
+
+## References
+
+* Noga Alon, Ehud Friedgut, Gil Kalai, Guy Kindler, *The Success Probability in Levine’s Hat
+  Problem, and Independent Sets in Graphs*, arXiv:2208.06858 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -133,7 +139,7 @@ private lemma log_hundred_le_seven : Real.log 100 ≤ 7 := by
   have h2_7 : (100 : ℝ) < (2 : ℝ) ^ 7 := by norm_num
   have hpow : (2 : ℝ) ^ 7 < (Real.exp 1) ^ 7 :=
     pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by decide)
-  have hexp7 : (Real.exp 1) ^ 7 = Real.exp 7 := by rw [← Real.exp_nat_mul]; norm_num
+  have hexp7 : (Real.exp 1) ^ 7 = Real.exp 7 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlt : (100 : ℝ) < Real.exp 7 := h2_7.trans (hexp7 ▸ hpow)
   exact (Real.log_lt_log (by norm_num) hlt).le.trans_eq (Real.log_exp 7)
 
@@ -507,7 +513,7 @@ private lemma exists_balanced_hypercube_point {ι κ : Type*} [Fintype ι] [Fint
       · have hlt : Fintype.card ι < (floatingCoords u).card := Nat.lt_of_not_ge hle
         let F := floatingCoords u
         let L : (F → ℝ) →ₗ[ℝ] (ι → ℝ) :=
-          { toFun := fun d i ↦ ∑ j : F, v i j.1 * d j
+          { toFun := fun d i ↦ ∑ j : F, v i j.val * d j
             map_add' := fun d₁ d₂ ↦ by ext i; simp [mul_add, Finset.sum_add_distrib]
             map_smul' := fun c d ↦ by ext i; simp [Finset.mul_sum, mul_left_comm] }
         have hfr : Module.finrank ℝ (ι → ℝ) < Module.finrank ℝ (F → ℝ) := by
@@ -517,7 +523,7 @@ private lemma exists_balanced_hypercube_point {ι κ : Type*} [Fintype ι] [Fint
         obtain ⟨d, hd_ker, hd_ne⟩ :=
           (Submodule.ne_bot_iff (LinearMap.ker L)).mp (LinearMap.ker_ne_bot_of_finrank_lt hfr)
         rw [LinearMap.mem_ker] at hd_ker
-        have hd_orth : ∀ i : ι, ∑ j : F, v i j.1 * d j = 0 := fun i ↦ congr_fun hd_ker i
+        have hd_orth : ∀ i : ι, ∑ j : F, v i j.val * d j = 0 := fun i ↦ congr_fun hd_ker i
         let dExt : κ → ℝ := extendFromFinset F d
         have hexists : ∃ j ∈ F, dExt j ≠ 0 := by
           by_contra! hall
@@ -902,7 +908,7 @@ theorem exists_nontrivial_spencer_witness_fin_four :
   let 𝒜 : Finset (Finset (Fin 4)) := {S₀, S₁, S₂, S₃}
   have hcard : 𝒜.card = 4 := by decide
   refine ⟨𝒜, hcard, ?_, ?_⟩
-  · let χ : Fin 4 → ℝ := fun i ↦ if i.1 < 2 then 1 else -1
+  · let χ : Fin 4 → ℝ := fun i ↦ if i.val < 2 then 1 else -1
     have hχ : IsSignVector χ := fun i ↦ by fin_cases i <;> simp [χ]
     have hne : ∃ i j : Fin 4, χ i ≠ χ j := ⟨0, 2, by norm_num [χ]⟩
     refine ⟨χ, hχ, hne, fun S hS ↦ ?_⟩

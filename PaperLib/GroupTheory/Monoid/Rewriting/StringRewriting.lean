@@ -42,6 +42,8 @@ Foundations of string rewriting systems (semi-Thue systems) over arbitrary alpha
   J. ACM 27 (1980), 797–821, doi:10.1145/322217.322230.
 * C. C. Squier, *Word problems and a homological finiteness condition for monoids*, J. Pure Appl.
   Algebra 49 (1987), 201–217, doi:10.1016/0022-4049(87)90129-0.
+* Islam Foniqi, *Twisted right-angled Artin groups*, arXiv:2407.06933 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +211,7 @@ theorem ThueEquiv.of_rule {l r : FreeMonoid α} (h : R l r) : ThueEquiv R l r :=
 
 /-- Every multi-step derivation gives a Thue equivalence. -/
 theorem ThueEquiv.of_rewritesTo {u v : FreeMonoid α} (h : RewritesTo R u v) : ThueEquiv R u v :=
-  Relation.EqvGen.reflTransGen_le_eqvGen (RewriteStep R) u v h
+  Relation.reflTransGen_le_eqvGen (RewriteStep R) u v h
 
 /-- Characterization of joinability `PaperLib.FreeMonoid.RewriteJoinable`. -/
 @[grind =] theorem rewriteJoinable_iff {u v : FreeMonoid α} :
@@ -887,13 +889,13 @@ theorem IsConvergentSystem.word_problem_tfae (hconv : IsConvergentSystem R) (u v
 /-- **Normal-form transversal bijection** `↥(rewriteIrreducibles R) ≃ PresentedMonoid R`. -/
 @[expose] noncomputable def IsConvergentSystem.irreducibleEquivPresentedMonoid
     (hconv : IsConvergentSystem R) : ↥(rewriteIrreducibles R) ≃ PresentedMonoid R where
-  toFun w := PresentedMonoid.mk R w.1
+  toFun w := PresentedMonoid.mk R w.val
   invFun := Quotient.lift
     (fun u ↦ (⟨hconv.normalForm u, hconv.mem_rewriteIrreducibles_normalForm u⟩ :
       ↥(rewriteIrreducibles R)))
     (fun _ _ huv ↦ Subtype.ext
       (hconv.thueEquiv_iff_normalForm_eq.mp (thueEquiv_iff_conGen.mpr huv)))
-  left_inv w := Subtype.ext (hconv.normalForm_eq_self_of_isRewriteIrreducible w.2)
+  left_inv w := Subtype.ext (hconv.normalForm_eq_self_of_isRewriteIrreducible w.property)
   right_inv q := PresentedMonoid.inductionOn q fun u ↦
     (presentedMonoid_mk_eq_of_rewritesTo (hconv.rewritesTo_normalForm u)).symm
 
@@ -901,13 +903,13 @@ theorem IsConvergentSystem.word_problem_tfae (hconv : IsConvergentSystem R) (u v
 `PaperLib.FreeMonoid.IsConvergentSystem.irreducibleEquivPresentedMonoid`. -/
 theorem IsConvergentSystem.irreducibleEquivPresentedMonoid_def (hconv : IsConvergentSystem R) :
     (hconv.irreducibleEquivPresentedMonoid : ↥(rewriteIrreducibles R) → PresentedMonoid R) =
-      fun w ↦ PresentedMonoid.mk R w.1 := rfl
+      fun w ↦ PresentedMonoid.mk R w.val := rfl
 
 /-- Evaluating `PaperLib.FreeMonoid.IsConvergentSystem.irreducibleEquivPresentedMonoid` on an
 irreducible word `w`. -/
 @[simp, grind =] theorem IsConvergentSystem.irreducibleEquivPresentedMonoid_apply
     (hconv : IsConvergentSystem R) (w : ↥(rewriteIrreducibles R)) :
-    hconv.irreducibleEquivPresentedMonoid w = PresentedMonoid.mk R w.1 := rfl
+    hconv.irreducibleEquivPresentedMonoid w = PresentedMonoid.mk R w.val := rfl
 
 /-- Evaluating the inverse of
 `PaperLib.FreeMonoid.IsConvergentSystem.irreducibleEquivPresentedMonoid` on `PresentedMonoid.mk R u`
@@ -929,7 +931,7 @@ theorem NormalFormMonoid.val_def (w : NormalFormMonoid R) : w.val = Subtype.val 
 
 /-- Every element of `NormalFormMonoid R` has `R`-irreducible underlying word. -/
 theorem NormalFormMonoid.isRewriteIrreducible (w : NormalFormMonoid R) :
-    IsRewriteIrreducible R w.val := w.2
+    IsRewriteIrreducible R w.val := w.property
 
 /-- Extensionality for `PaperLib.FreeMonoid.NormalFormMonoid` via underlying words. -/
 @[ext] theorem NormalFormMonoid.ext {w₁ w₂ : NormalFormMonoid R} (h : w₁.val = w₂.val) : w₁ = w₂ :=

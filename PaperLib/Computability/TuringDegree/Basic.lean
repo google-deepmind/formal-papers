@@ -1,12 +1,12 @@
 module
 
-public import CslibFrontier.Foundations.Computability.RecursiveInCode
 public import PaperLib.Computability.Halting.Completeness
 public import Mathlib.Data.Set.Countable
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Iterate
+public import TauCeti.Computability.RecursiveIn
+public import TauCeti.Computability.SingleOracle.Code
 
-import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Universal
 
 /-!
@@ -217,22 +217,13 @@ theorem ofFun_le_ofPFun_iff {g : ℕ → ℕ} {f : ℕ →. ℕ} :
 theorem ofFun_le_ofSet_iff {g : ℕ → ℕ} {A : Set ℕ} :
     ofFun g ≤ ofSet A ↔ ComputableIn {A.oracle} g := Iff.rfl
 
-/-- The computable Turing degree `⊥`, represented by the constant zero total partial function, is
-the least element of `TuringDegree`. -/
-instance instOrderBot : OrderBot TuringDegree where
-  bot := ofPFun (fun _ ↦ Part.some 0 : ℕ →. ℕ)
-  bot_le d := by
-    induction d using Antisymmetrization.ind with
-    | _ _ => exact (Computable.const 0).partrec.turingReducible
-
-/-- Definitional unfolding of `(⊥ : TuringDegree)`. -/
-theorem bot_def : (⊥ : TuringDegree) = ofPFun (fun _ ↦ Part.some 0 : ℕ →. ℕ) := (rfl)
-
 /-- A partial function `f` has degree `⊥` if and only if `f` is partial recursive. -/
 @[simp, grind =] theorem ofPFun_eq_bot_iff {f : ℕ →. ℕ} : ofPFun f = ⊥ ↔ Partrec f :=
-  eq_bot_iff.trans
-    (show (f ≤ᵀ fun _ ↦ Part.some 0) ↔ Partrec f from
-      ⟨TuringReducible.partrec_of_const, Partrec.turingReducible⟩)
+  TauCeti.toAntisymmetrization_eq_bot_iff
+
+/-- Characterization of `(⊥ : TuringDegree)` via the constant zero function. -/
+theorem bot_def : (⊥ : TuringDegree) = ofPFun (fun _ ↦ Part.some 0 : ℕ →. ℕ) :=
+  (ofPFun_eq_bot_iff.mpr (Computable.const 0).partrec).symm
 
 /-- A set `A : Set ℕ` has degree `⊥` if and only if membership in `A` is computable. -/
 @[simp, grind =] theorem ofSet_eq_bot_iff {A : Set ℕ} : ofSet A = ⊥ ↔ ComputablePred (· ∈ A) :=
@@ -683,10 +674,6 @@ end TuringDegree
 
 /-! ### Embedding of `ManyOneDegree` into `TuringDegree` -/
 
-/-- Many-one equivalent sets of natural numbers have Turing equivalent characteristic oracles. -/
-theorem ManyOneEquiv.turingEquivalent_oracle {A B : Set ℕ} (h : ManyOneEquiv (· ∈ A) (· ∈ B)) :
-    A.oracle ≡ᵀ B.oracle := ⟨h.1.turingReducible_oracle, h.2.turingReducible_oracle⟩
-
 namespace ManyOneDegree
 
 /-- Canonical projection from many-one degrees to Turing degrees, lifting `TuringDegree.ofSet`. -/
@@ -795,6 +782,15 @@ namespace TuringDegree
 theorem countable_ofSet_le (d : TuringDegree) : {A : Set ℕ | ofSet A ≤ d}.Countable := by
   induction d using TuringDegree.ind with | h g
   exact (countable_turingReducible_le g).preimage Set.oracle_injective
+
+/-- Every principal lower cone `Set.Iic d` in `TuringDegree` is countable. -/
+theorem countable_Iic (d : TuringDegree) : (Set.Iic d : Set TuringDegree).Countable := by
+  induction d using TuringDegree.ind with | h g
+  have hsub : (Set.Iic (ofPFun g) : Set TuringDegree) ⊆ ofPFun '' {f : ℕ →. ℕ | f ≤ᵀ g} := by
+    intro e he
+    induction e using TuringDegree.ind with | h f
+    exact ⟨f, ofPFun_le_ofPFun_iff.mp he, rfl⟩
+  exact ((countable_turingReducible_le g).image ofPFun).mono hsub
 
 /-- Every strict lower cone `Set.Iio d` in `TuringDegree` is countable. -/
 theorem countable_Iio (d : TuringDegree) : (Set.Iio d : Set TuringDegree).Countable :=

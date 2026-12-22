@@ -52,6 +52,11 @@ ultrafilters on every infinite type.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Marco Forti, *A topological interpretation of three Leibnizian principles within the
+  functional extensions*, arXiv:1712.06901 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -552,9 +557,10 @@ theorem IsWeakPPoint.not_rudinKeislerLe_fubiniProd {α β γ : Type*} [Countable
   · have hPc_ne : Pᶜ.Nonempty := Filter.nonempty_of_mem hPcV
     have : Nonempty ↥Pᶜ := hPc_ne.to_subtype
     obtain ⟨seq, hseq⟩ := exists_surjective_nat ↥Pᶜ
-    let Q : ℕ → Ultrafilter α := fun n ↦ F (seq n).1
+    let Q : ℕ → Ultrafilter α := fun n ↦ F (seq n).val
     have hQ : ∀ n : ℕ, (Q n).IsFree ∧ Q n ≠ U := fun n ↦
-      ⟨(isFree_iff_forall_ne_pure (Q n)).mpr fun a hEq ↦ (seq n).2 ⟨a, hEq⟩, hF_ne (seq n).1⟩
+      ⟨(isFree_iff_forall_ne_pure (Q n)).mpr fun a hEq ↦ (seq n).property ⟨a, hEq⟩, hF_ne
+          (seq n).val⟩
     obtain ⟨X, hXU, hnotX⟩ := (isWeakPPoint_iff.mp hU).2 Q hQ
     have hXU_prod : {b : β | X ∈ F b} ∈ V := by
       have hpre : f ⁻¹' X ∈ V.fubiniProd W := by rw [← Ultrafilter.mem_map, hmap]; exact hXU
@@ -945,16 +951,16 @@ private lemma kunenKillWit_spec {α : Type*} [Infinite α]
 
 private lemma card_sub_lt_of_ord_toType {κ : Cardinal} (b : κ.ord.ToType) :
     #{s : κ.ord.ToType // s < b} < κ := by
-  let o : Ordinal := (Ordinal.ToType.mk.symm b).1
-  have ho : o < κ.ord := (Ordinal.ToType.mk.symm b).2
+  let o : Ordinal := (Ordinal.ToType.mk.symm b).val
+  have ho : o < κ.ord := (Ordinal.ToType.mk.symm b).property
   have hcard : o.card < κ := Cardinal.lt_ord.mp ho
   have heq : #{s : κ.ord.ToType // s < b} = #o.ToType := Cardinal.mk_congr
-    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.1).1,
-        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.2⟩
-      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).1,
-        (Ordinal.ToType.mk.symm y).2.trans ho⟩, by
+    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.val).val,
+        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.property⟩
+      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).val,
+        (Ordinal.ToType.mk.symm y).property.trans ho⟩, by
         rw [← Ordinal.ToType.mk.apply_symm_apply b, Ordinal.ToType.mk.lt_iff_lt]
-        exact (Ordinal.ToType.mk.symm y).2⟩
+        exact (Ordinal.ToType.mk.symm y).property⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by simp }
   simpa [Cardinal.mk_toType, heq] using hcard
@@ -972,7 +978,7 @@ private lemma nonempty_compl_iUnion_finset_of_card_lt_power.{u} {α I : Type u} 
     rw [Cardinal.mk_sigma]
     calc
       Cardinal.sum (fun i : I ↦ #(D i)) ≤ Cardinal.sum (fun _ : I ↦ (ℵ₀ : Cardinal)) :=
-        Cardinal.sum_le_sum _ _ fun _ ↦ (Cardinal.lt_aleph0_iff_fintype.mpr ⟨inferInstance⟩).le
+        Cardinal.sum_le_sum _ _ fun _ ↦ (Cardinal.mk_lt_aleph0_iff.mpr inferInstance).le
       _ = #I * ℵ₀ := Cardinal.sum_const' I ℵ₀
       _ ≤ max #I ℵ₀ * max #I ℵ₀ := mul_le_mul' (le_max_left _ _) (le_max_right _ _)
       _ = max #I ℵ₀ := Cardinal.mul_eq_self (le_max_right #I ℵ₀)
@@ -986,12 +992,12 @@ private lemma isKunenHausdorffCompat_lt_of_step {α : Type*} [Infinite α]
     {κ : Cardinal} (G : κ.ord.ToType → Set (Set (α × α)))
     (D : κ.ord.ToType → Finset (Set α)) (t : κ.ord.ToType)
     (ih : ∀ s < t, IsKunenHausdorffCompat
-      ((F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < s}, G q.1)) ⊓
+      ((F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < s}, G q.val)) ⊓
         Filter.generate (G s))
-      ((⋃ q : {q : κ.ord.ToType // q < s}, (D q.1 : Set (Set α)))ᶜ \ (D s : Set (Set α)))) :
+      ((⋃ q : {q : κ.ord.ToType // q < s}, (D q.val : Set (Set α)))ᶜ \ (D s : Set (Set α)))) :
     IsKunenHausdorffCompat
-      (F_base ⊓ Filter.generate (⋃ s : {s : κ.ord.ToType // s < t}, G s.1))
-      (⋃ s : {s : κ.ord.ToType // s < t}, (D s.1 : Set (Set α)))ᶜ := by
+      (F_base ⊓ Filter.generate (⋃ s : {s : κ.ord.ToType // s < t}, G s.val))
+      (⋃ s : {s : κ.ord.ToType // s < t}, (D s.val : Set (Set α)))ᶜ := by
   classical
   intro W hW Kpos Kneg hdisj hKpos hKneg
   rcases Filter.mem_inf_iff.mp hW with ⟨X₀, hX₀, T₀, hT₀, rfl⟩
@@ -1003,35 +1009,37 @@ private lemma isKunenHausdorffCompat_lt_of_step {α : Type*} [Infinite α]
       simpa [uF, hu_emp] using (hu_fin.mem_toFinset (a := Z)).symm
     have hT₀_univ : T₀ = Set.univ := Set.eq_univ_of_forall fun _ ↦ huT (by simp [hu_empty])
     simpa [hT₀_univ] using hbase X₀ hX₀ Kpos Kneg hdisj (Set.subset_univ _) (Set.subset_univ _)
-  · choose s_of hs_of using fun Z : uF ↦ Set.mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.2))
+  · choose s_of hs_of using fun Z : uF ↦ Set.mem_iUnion.mp (hu_sub
+      (hu_fin.mem_toFinset.mp Z.property))
     let img : Finset {s : κ.ord.ToType // s < t} := Finset.univ.image s_of
     have himg_ne : img.Nonempty :=
       ⟨s_of ⟨Z₀, hZ₀⟩, Finset.mem_image_of_mem s_of (Finset.mem_univ _)⟩
     let r : {s : κ.ord.ToType // s < t} := img.max' himg_ne
-    have hu_le_r : u ⊆ (⋃ q : {q : κ.ord.ToType // q < r.1}, G q.1) ∪ G r.1 := by
+    have hu_le_r : u ⊆ (⋃ q : {q : κ.ord.ToType // q < r.val}, G q.val) ∪ G r.val := by
       intro Z hZu
       let Zsub : uF := ⟨Z, hu_fin.mem_toFinset.mpr hZu⟩
       have hs_le : s_of Zsub ≤ r :=
         img.le_max' (s_of Zsub) (Finset.mem_image_of_mem s_of (Finset.mem_univ Zsub))
       rcases lt_or_eq_of_le (Subtype.coe_le_coe.mpr hs_le) with hlt | hEq
-      · exact Or.inl (Set.mem_iUnion.mpr ⟨⟨(s_of Zsub).1, hlt⟩, hs_of Zsub⟩)
+      · exact Or.inl (Set.mem_iUnion.mpr ⟨⟨(s_of Zsub).val, hlt⟩, hs_of Zsub⟩)
       · exact Or.inr (hEq ▸ hs_of Zsub)
-    have hT₀_mem : T₀ ∈ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r.1}, G q.1) ⊓
-        Filter.generate (G r.1) := by
+    have hT₀_mem : T₀ ∈ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r.val}, G q.val) ⊓
+        Filter.generate (G r.val) := by
       rw [← Filter.generate_union]
       exact Filter.mem_generate_iff.mpr ⟨u, hu_le_r, hu_fin, huT⟩
     have hW_r : X₀ ∩ T₀ ∈
-        (F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r.1}, G q.1)) ⊓
-          Filter.generate (G r.1) := by
+        (F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r.val}, G q.val)) ⊓
+          Filter.generate (G r.val) := by
       rw [inf_assoc]
       exact Filter.inter_mem_inf hX₀ hT₀_mem
-    have hI_sub : (⋃ s : {s : κ.ord.ToType // s < t}, (D s.1 : Set (Set α)))ᶜ ⊆
-        (⋃ q : {q : κ.ord.ToType // q < r.1}, (D q.1 : Set (Set α)))ᶜ \ (D r.1 : Set (Set α)) := by
+    have hI_sub : (⋃ s : {s : κ.ord.ToType // s < t}, (D s.val : Set (Set α)))ᶜ ⊆
+        (⋃ q : {q : κ.ord.ToType // q < r.val}, (D q.val : Set (Set α)))ᶜ \ (D r.val : Set
+            (Set α)) := by
       intro ξ hξ
       refine ⟨fun hmem ↦ hξ ?_, fun hmem ↦ hξ (Set.mem_iUnion.mpr ⟨r, hmem⟩)⟩
       rcases Set.mem_iUnion.mp hmem with ⟨q, hq⟩
-      exact Set.mem_iUnion.mpr ⟨⟨q.1, q.2.trans r.2⟩, hq⟩
-    exact ih r.1 r.2 (X₀ ∩ T₀) hW_r Kpos Kneg hdisj
+      exact Set.mem_iUnion.mpr ⟨⟨q.val, q.property.trans r.property⟩, hq⟩
+    exact ih r.val r.property (X₀ ∩ T₀) hW_r Kpos Kneg hdisj
       (hKpos.trans hI_sub) (hKneg.trans hI_sub)
 
 private noncomputable def kunenPairStep {α : Type*} [Infinite α]
@@ -1043,10 +1051,10 @@ private noncomputable def kunenPairStep {α : Type*} [Infinite α]
     Set (Set (α × α)) × Set (Set (α × α)) × Finset (Set α) := by
   classical
   let FU : Filter (α × α) :=
-    F_base ⊓ Filter.generate (⋃ s : {s // s < t}, (rec s.1 s.2).1)
+    F_base ⊓ Filter.generate (⋃ s : {s // s < t}, (rec s.val s.property).1)
   let FV : Filter (α × α) :=
-    F_base ⊓ Filter.generate (⋃ s : {s // s < t}, (rec s.1 s.2).2.1)
-  let Iprev : Set (Set α) := (⋃ s : {s // s < t}, ((rec s.1 s.2).2.2 : Set (Set α)))ᶜ
+    F_base ⊓ Filter.generate (⋃ s : {s // s < t}, (rec s.val s.property).2.1)
+  let Iprev : Set (Set α) := (⋃ s : {s // s < t}, ((rec s.val s.property).2.2 : Set (Set α)))ᶜ
   exact
     if hcompat : IsKunenHausdorffCompat FU Iprev ∧ IsKunenHausdorffCompat FV Iprev then
       have hlt_card : #{s // s < t} < #(Set α) := by
@@ -1061,7 +1069,7 @@ private noncomputable def kunenPairStep {α : Type*} [Infinite α]
         exact h2 ▸ h1
       let hne : Iprev.Nonempty :=
         nonempty_compl_iUnion_finset_of_card_lt_power hlt_card
-          (fun s : {s // s < t} ↦ (rec s.1 s.2).2.2)
+          (fun s : {s // s < t} ↦ (rec s.val s.property).2.2)
       match taskEquiv t with
       | Sum.inl f =>
         let w := kunenKillWit hcompat.1 hcompat.2 hne.some_mem f
@@ -1084,9 +1092,9 @@ private lemma neBot_kunenPair_all {α : Type*} [Infinite α]
     {κ : Cardinal} (G : κ.ord.ToType → Set (Set (α × α)))
     (D : κ.ord.ToType → Finset (Set α))
     (hcompat_G : ∀ t : κ.ord.ToType, IsKunenHausdorffCompat
-      ((F_base ⊓ Filter.generate (⋃ s : {s : κ.ord.ToType // s < t}, G s.1)) ⊓
+      ((F_base ⊓ Filter.generate (⋃ s : {s : κ.ord.ToType // s < t}, G s.val)) ⊓
         Filter.generate (G t))
-      ((⋃ s : {s : κ.ord.ToType // s < t}, (D s.1 : Set (Set α)))ᶜ \ (D t : Set (Set α)))) :
+      ((⋃ s : {s : κ.ord.ToType // s < t}, (D s.val : Set (Set α)))ᶜ \ (D t : Set (Set α)))) :
     (F_base ⊓ Filter.generate (⋃ t : κ.ord.ToType, G t)).NeBot := by
   classical
   refine Filter.neBot_iff.mpr fun hbot ↦ ?_
@@ -1106,12 +1114,12 @@ private lemma neBot_kunenPair_all {α : Type*} [Infinite α]
         (Set.subset_univ _) (Set.subset_univ _)
       simpa [hT₀_univ, Filter.booleanAtom_empty_empty] using hinf
     · choose t_of ht_of using fun Z : uF ↦
-        Set.mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.2))
+        Set.mem_iUnion.mp (hu_sub (hu_fin.mem_toFinset.mp Z.property))
       let img : Finset κ.ord.ToType := Finset.univ.image t_of
       have himg_ne : img.Nonempty :=
         ⟨t_of ⟨Z₀, hZ₀⟩, Finset.mem_image_of_mem t_of (Finset.mem_univ _)⟩
       let r : κ.ord.ToType := img.max' himg_ne
-      have hu_le_r : u ⊆ (⋃ q : {q : κ.ord.ToType // q < r}, G q.1) ∪ G r := by
+      have hu_le_r : u ⊆ (⋃ q : {q : κ.ord.ToType // q < r}, G q.val) ∪ G r := by
         intro Z hZu
         let Zsub : uF := ⟨Z, hu_fin.mem_toFinset.mpr hZu⟩
         have ht_le : t_of Zsub ≤ r :=
@@ -1119,12 +1127,12 @@ private lemma neBot_kunenPair_all {α : Type*} [Infinite α]
         rcases lt_or_eq_of_le ht_le with hlt | hEq_r
         · exact Or.inl (Set.mem_iUnion.mpr ⟨⟨t_of Zsub, hlt⟩, ht_of Zsub⟩)
         · exact Or.inr (hEq_r ▸ ht_of Zsub)
-      have hT₀_mem : T₀ ∈ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r}, G q.1) ⊓
+      have hT₀_mem : T₀ ∈ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r}, G q.val) ⊓
           Filter.generate (G r) := by
         rw [← Filter.generate_union]
         exact Filter.mem_generate_iff.mpr ⟨u, hu_le_r, hu_fin, huT⟩
       have hW_r : X₀ ∩ T₀ ∈
-          (F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r}, G q.1)) ⊓
+          (F_base ⊓ Filter.generate (⋃ q : {q : κ.ord.ToType // q < r}, G q.val)) ⊓
             Filter.generate (G r) := by
         rw [inf_assoc]
         exact Filter.inter_mem_inf hX₀ hT₀_mem
@@ -1137,12 +1145,12 @@ private lemma neBot_kunenPair_all {α : Type*} [Infinite α]
 private lemma le_inf_generate_stage {α : Type*} {F_base : Filter (α × α)} {ι : Type*}
     [Preorder ι] (G : ι → Set (Set (α × α))) (t : ι) :
     F_base ⊓ Filter.generate (⋃ s : ι, G s) ≤
-      (F_base ⊓ Filter.generate (⋃ s : {s : ι // s < t}, G s.1)) ⊓ Filter.generate (G t) := by
+      (F_base ⊓ Filter.generate (⋃ s : {s : ι // s < t}, G s.val)) ⊓ Filter.generate (G t) := by
   rw [inf_assoc, ← Filter.generate_union]
   refine inf_le_inf_left F_base (Filter.le_generate_iff.mpr ?_)
   rintro S (hSlt | hSeq)
   · rcases Set.mem_iUnion.mp hSlt with ⟨s, hs⟩
-    exact Filter.mem_generate_of_mem (Set.mem_iUnion.mpr ⟨s.1, hs⟩)
+    exact Filter.mem_generate_of_mem (Set.mem_iUnion.mpr ⟨s.val, hs⟩)
   · exact Filter.mem_generate_of_mem (Set.mem_iUnion.mpr ⟨t, hSeq⟩)
 
 private lemma not_isHausdorff_of_le_comap_fst {α : Type*} {W : Ultrafilter α}
@@ -1203,11 +1211,11 @@ theorem exists_not_rudinKeislerLe_and_not_isHausdorff {α : Type*} [Infinite α]
       stage t = kunenPairStep F_base taskEquiv t (fun s _ ↦ stage s) :=
     WellFounded.fix_eq IsWellOrder.wf (kunenPairStep F_base taskEquiv)
   let FU_lt : StageIdx → Filter Y := fun t ↦
-    F_base ⊓ Filter.generate (⋃ s : {s : StageIdx // s < t}, (stage s.1).1)
+    F_base ⊓ Filter.generate (⋃ s : {s : StageIdx // s < t}, (stage s.val).1)
   let FV_lt : StageIdx → Filter Y := fun t ↦
-    F_base ⊓ Filter.generate (⋃ s : {s : StageIdx // s < t}, (stage s.1).2.1)
+    F_base ⊓ Filter.generate (⋃ s : {s : StageIdx // s < t}, (stage s.val).2.1)
   let I_lt : StageIdx → Set (Set α) := fun t ↦
-    (⋃ s : {s : StageIdx // s < t}, ((stage s.1).2.2 : Set (Set α)))ᶜ
+    (⋃ s : {s : StageIdx // s < t}, ((stage s.val).2.2 : Set (Set α)))ᶜ
   have hcompat_all : ∀ t : StageIdx,
       (IsKunenHausdorffCompat (FU_lt t) (I_lt t) ∧
         IsKunenHausdorffCompat (FV_lt t) (I_lt t)) ∧
@@ -1237,7 +1245,7 @@ theorem exists_not_rudinKeislerLe_and_not_isHausdorff {α : Type*} [Infinite α]
     rw [dite_eq_left hlt_c] at hst
     have hne : (I_lt t).Nonempty :=
       nonempty_compl_iUnion_finset_of_card_lt_power (hκ_eq ▸ card_sub_lt_of_ord_toType t)
-        (fun s : {s : StageIdx // s < t} ↦ (stage s.1).2.2)
+        (fun s : {s : StageIdx // s < t} ↦ (stage s.val).2.2)
     cases htask : taskEquiv t with
     | inl f =>
       rw [htask] at hst
@@ -1272,7 +1280,7 @@ theorem exists_not_rudinKeislerLe_and_not_isHausdorff {α : Type*} [Infinite α]
     dsimp only at hst
     have hne : (I_lt t).Nonempty :=
       nonempty_compl_iUnion_finset_of_card_lt_power (hκ_eq ▸ card_sub_lt_of_ord_toType t)
-        (fun s : {s : StageIdx // s < t} ↦ (stage s.1).2.2)
+        (fun s : {s : StageIdx // s < t} ↦ (stage s.val).2.2)
     have hspec := kunenKillWit_spec hlt_c.1 hlt_c.2 hne.some_mem f
     let S : Set Y := (kunenKillWit hlt_c.1 hlt_c.2 hne.some_mem f).2.2.2
     have hSU : S ∈ U₀ := hU₀_le (le_inf_generate_stage (fun s ↦ (stage s).1) t (by
@@ -1292,7 +1300,7 @@ theorem exists_not_rudinKeislerLe_and_not_isHausdorff {α : Type*} [Infinite α]
     dsimp only at hst
     have hne : (I_lt t).Nonempty :=
       nonempty_compl_iUnion_finset_of_card_lt_power (hκ_eq ▸ card_sub_lt_of_ord_toType t)
-        (fun s : {s : StageIdx // s < t} ↦ (stage s.1).2.2)
+        (fun s : {s : StageIdx // s < t} ↦ (stage s.val).2.2)
     have hspec := kunenKillWit_spec hlt_c.2 hlt_c.1 hne.some_mem f
     let S : Set Y := (kunenKillWit hlt_c.2 hlt_c.1 hne.some_mem f).2.2.2
     have hSV : S ∈ V₀ := hV₀_le (le_inf_generate_stage (fun s ↦ (stage s).2.1) t (by

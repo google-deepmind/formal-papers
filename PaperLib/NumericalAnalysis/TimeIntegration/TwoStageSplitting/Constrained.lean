@@ -70,6 +70,12 @@ Fernández-Pendás–Akhmatskaya–Sanz-Serna 2016):
   `NumericalAnalysis.pendulumBranch_isConstrainedSymplecticAt`,
   `NumericalAnalysis.pendulum_twoStageStep_witness`,
   `NumericalAnalysis.not_isConstrainedSymplecticAt_asymmetricMass`.
+
+## References
+
+* Mario Fernández-Pendás, Elena Akhmatskaya, J. M. Sanz-Serna, *Adaptive multi-stage integrators
+  for optimal energy conservation in molecular simulations*, arXiv:1512.03335 (2015) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

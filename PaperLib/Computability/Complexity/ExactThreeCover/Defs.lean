@@ -130,15 +130,15 @@ lemma toFinset_def (n : ℕ) (t : ExactThreeCoverTriple) :
       (if h₃ : t.a₃ < n then {⟨t.a₃, h₃⟩} else ∅) := rfl
 
 @[simp, grind =] lemma mem_toFinset_iff {n : ℕ} {t : ExactThreeCoverTriple} {x : Fin n} :
-    x ∈ t.toFinset n ↔ x.1 = t.a₁ ∨ x.1 = t.a₂ ∨ x.1 = t.a₃ := by
+    x ∈ t.toFinset n ↔ x.val = t.a₁ ∨ x.val = t.a₂ ∨ x.val = t.a₃ := by
   simp only [toFinset, Finset.mem_union]
   have hmem (k : ℕ) :
-      (x ∈ if hk : k < n then ({⟨k, hk⟩} : Finset (Fin n)) else ∅) ↔ x.1 = k := by
+      (x ∈ if hk : k < n then ({⟨k, hk⟩} : Finset (Fin n)) else ∅) ↔ x.val = k := by
     split_ifs with hk
     · simp [Fin.ext_iff]
     · constructor
       · intro hx; exact (Finset.notMem_empty x hx).elim
-      · intro hxk; exact absurd (hxk ▸ x.2) hk
+      · intro hxk; exact absurd (hxk ▸ x.isLt) hk
   rw [hmem t.a₁, hmem t.a₂, hmem t.a₃, or_assoc]
 
 /-- First coordinate bound from `t.WellFormed n`. -/
@@ -778,7 +778,7 @@ theorem computableInPolyTime_isCanonical_exactThreeCover :
       ExactThreeCoverTriple.lt_iff] using h
 
 private lemma filter_range_length_eq_one_iff {N : ℕ} (p : ℕ → Bool) :
-    ((List.range N).filter p).length = 1 ↔ ∃! j : Fin N, p j.1 = true := by
+    ((List.range N).filter p).length = 1 ↔ ∃! j : Fin N, p j.val = true := by
   have hnodup : ((List.range N).filter p).Nodup := List.nodup_range.filter p
   constructor
   · intro hlen
@@ -786,14 +786,15 @@ private lemma filter_range_length_eq_one_iff {N : ℕ} (p : ℕ → Bool) :
     have hmem : j ∈ (List.range N).filter p := by rw [hj]; exact List.mem_singleton_self j
     rcases List.mem_filter.mp hmem with ⟨hjN, hjp⟩
     refine ⟨⟨j, List.mem_range.mp hjN⟩, hjp, fun k hk ↦ Fin.ext ?_⟩
-    have hkmem : k.1 ∈ (List.range N).filter p := List.mem_filter.mpr ⟨List.mem_range.mpr k.2, hk⟩
+    have hkmem : k.val ∈ (List.range N).filter p :=
+        List.mem_filter.mpr ⟨List.mem_range.mpr k.isLt, hk⟩
     rw [hj] at hkmem
     exact List.mem_singleton.mp hkmem
   · rintro ⟨j, hj, huniq⟩
-    have hset : ((List.range N).filter p).toFinset = {j.1} := by
+    have hset : ((List.range N).filter p).toFinset = {j.val} := by
       ext k
       simp only [List.mem_toFinset, List.mem_filter, List.mem_range, Finset.mem_singleton]
-      exact ⟨fun ⟨hkN, hkp⟩ ↦ congrArg Fin.val (huniq ⟨k, hkN⟩ hkp), fun hkj ↦ hkj ▸ ⟨j.2, hj⟩⟩
+      exact ⟨fun ⟨hkN, hkp⟩ ↦ congrArg Fin.val (huniq ⟨k, hkN⟩ hkp), fun hkj ↦ hkj ▸ ⟨j.isLt, hj⟩⟩
     rw [← List.toFinset_card_of_nodup hnodup, hset, Finset.card_singleton]
 
 /-- `exactThreeCoverLanguage` belongs to `InNP encodeExactThreeCover`. -/
@@ -834,7 +835,7 @@ theorem exactThreeCoverLanguage_inNP : InNP encodeExactThreeCover exactThreeCove
       let hget := List.getElem_of_mem ht.1
       ⟨Classical.choose hget, (Classical.choose_spec hget).1⟩
     have hchoose_spec : ∀ (S : Finset (Fin I.numElts)) (hS : S ∈ C),
-        (I.triples[(chooseIdx S hS).1]'(chooseIdx S hS).2).toFinset I.numElts = S := by
+        (I.triples[(chooseIdx S hS).val]'(chooseIdx S hS).isLt).toFinset I.numElts = S := by
       intro S hS
       dsimp only [chooseIdx]
       generalize_proofs hmem hget
@@ -849,18 +850,18 @@ theorem exactThreeCoverLanguage_inNP : InNP encodeExactThreeCover exactThreeCove
       exact triples_length_le_length_encodeExactThreeCover I
     · rw [filter_range_length_eq_one_iff]
       obtain ⟨S₀, ⟨hS₀C, hxS₀⟩, hS₀uniq⟩ := huniq ⟨x, hx⟩
-      have hw_get : ∀ j : Fin I.triples.length, w.getD j.1 false = true ↔
+      have hw_get : ∀ j : Fin I.triples.length, w.getD j.val false = true ↔
           ∃ (S : Finset (Fin I.numElts)) (hS : S ∈ C), chooseIdx S hS = j := by
         intro j
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [w])]
         simp [w]
       refine ⟨chooseIdx S₀ hS₀C, ?_, fun j hj ↦ ?_⟩
       · simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, hw_get,
-          tripleA1_of_lt (chooseIdx S₀ hS₀C).2, tripleA2_of_lt (chooseIdx S₀ hS₀C).2,
-          tripleA3_of_lt (chooseIdx S₀ hS₀C).2]
+          tripleA1_of_lt (chooseIdx S₀ hS₀C).isLt, tripleA2_of_lt (chooseIdx S₀ hS₀C).isLt,
+          tripleA3_of_lt (chooseIdx S₀ hS₀C).isLt]
         refine ⟨⟨S₀, hS₀C, rfl⟩, ?_⟩
         have hmemS₀ : (⟨x, hx⟩ : Fin I.numElts) ∈
-            (I.triples[(chooseIdx S₀ hS₀C).1]'(chooseIdx S₀ hS₀C).2).toFinset I.numElts := by
+            (I.triples[(chooseIdx S₀ hS₀C).val]'(chooseIdx S₀ hS₀C).isLt).toFinset I.numElts := by
           rw [hchoose_spec S₀ hS₀C]; exact hxS₀
         rw [ExactThreeCoverTriple.mem_toFinset_iff] at hmemS₀
         rcases hmemS₀ with h | h | h
@@ -868,7 +869,7 @@ theorem exactThreeCoverLanguage_inNP : InNP encodeExactThreeCover exactThreeCove
         · exact Or.inl (Or.inr h.symm)
         · exact Or.inr h.symm
       · simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, hw_get,
-          tripleA1_of_lt j.2, tripleA2_of_lt j.2, tripleA3_of_lt j.2] at hj
+          tripleA1_of_lt j.isLt, tripleA2_of_lt j.isLt, tripleA3_of_lt j.isLt] at hj
         rcases hj with ⟨⟨S, hSC, rfl⟩, hxhit⟩
         have hxS : (⟨x, hx⟩ : Fin I.numElts) ∈ S := by
           rw [← hchoose_spec S hSC, ExactThreeCoverTriple.mem_toFinset_iff]
@@ -881,33 +882,33 @@ theorem exactThreeCoverLanguage_inNP : InNP encodeExactThreeCover exactThreeCove
   · rintro ⟨w, _, hwf, hcov⟩
     refine ⟨hwf, ?_⟩
     let J : Finset (Fin I.triples.length) :=
-      Finset.univ.filter fun j ↦ w.getD j.1 false = true
+      Finset.univ.filter fun j ↦ w.getD j.val false = true
     let C : Finset (Finset (Fin I.numElts)) :=
-      J.image fun j ↦ (I.triples[j.1]'j.2).toFinset I.numElts
+      J.image fun j ↦ (I.triples[j.val]'j.isLt).toFinset I.numElts
     refine ⟨C, fun S hS ↦ ?_, fun x ↦ ?_⟩
     · rcases Finset.mem_image.mp hS with ⟨j, _, rfl⟩
       exact ExactThreeCoverInstance.mem_collection_iff.mpr
-        ⟨I.triples[j.1]'j.2, List.getElem_mem j.2, rfl⟩
-    · have hx := hcov x.1 x.2
+        ⟨I.triples[j.val]'j.isLt, List.getElem_mem j.isLt, rfl⟩
+    · have hx := hcov x.val x.isLt
       rw [filter_range_length_eq_one_iff] at hx
       obtain ⟨j₀, hj₀, hj₀uniq⟩ := hx
-      have hj₀' : w.getD j₀.1 false = true ∧
-          x ∈ (I.triples[j₀.1]'j₀.2).toFinset I.numElts := by
-        simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, tripleA1_of_lt j₀.2,
-          tripleA2_of_lt j₀.2, tripleA3_of_lt j₀.2, ExactThreeCoverTriple.mem_toFinset_iff]
+      have hj₀' : w.getD j₀.val false = true ∧
+          x ∈ (I.triples[j₀.val]'j₀.isLt).toFinset I.numElts := by
+        simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, tripleA1_of_lt j₀.isLt,
+          tripleA2_of_lt j₀.isLt, tripleA3_of_lt j₀.isLt, ExactThreeCoverTriple.mem_toFinset_iff]
           at hj₀ ⊢
         rcases hj₀ with ⟨hw0, (h1 | h2) | h3⟩
         · exact ⟨hw0, Or.inl h1.symm⟩
         · exact ⟨hw0, Or.inr (Or.inl h2.symm)⟩
         · exact ⟨hw0, Or.inr (Or.inr h3.symm)⟩
-      refine ⟨(I.triples[j₀.1]'j₀.2).toFinset I.numElts, ⟨?_, hj₀'.2⟩, fun S ⟨hSC, hxS⟩ ↦ ?_⟩
+      refine ⟨(I.triples[j₀.val]'j₀.isLt).toFinset I.numElts, ⟨?_, hj₀'.2⟩, fun S ⟨hSC, hxS⟩ ↦ ?_⟩
       · exact Finset.mem_image.mpr ⟨j₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj₀'.1⟩, rfl⟩
       · rcases Finset.mem_image.mp hSC with ⟨j, hjJ, rfl⟩
-        have hjw : w.getD j.1 false = true := (Finset.mem_filter.mp hjJ).2
-        have hjcond : (w.getD j.1 false && (decide (tripleA1 I j.1 = x.1) ||
-            decide (tripleA2 I j.1 = x.1) || decide (tripleA3 I j.1 = x.1))) = true := by
-          simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, tripleA1_of_lt j.2,
-            tripleA2_of_lt j.2, tripleA3_of_lt j.2]
+        have hjw : w.getD j.val false = true := (Finset.mem_filter.mp hjJ).2
+        have hjcond : (w.getD j.val false && (decide (tripleA1 I j.val = x.val) ||
+            decide (tripleA2 I j.val = x.val) || decide (tripleA3 I j.val = x.val))) = true := by
+          simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, tripleA1_of_lt j.isLt,
+            tripleA2_of_lt j.isLt, tripleA3_of_lt j.isLt]
           rw [ExactThreeCoverTriple.mem_toFinset_iff] at hxS
           rcases hxS with h1 | h2 | h3
           · exact ⟨hjw, Or.inl (Or.inl h1.symm)⟩

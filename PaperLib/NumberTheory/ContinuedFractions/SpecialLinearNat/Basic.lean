@@ -56,6 +56,8 @@ and the breadth-first binary tree enumeration `treeEnum : {k : ℕ // 1 ≤ k} �
 
 * M. B. Nathanson, *A forest of linear fractional transformations*, Int. J. Number Theory 11
   (2015), 1275--1299.
+* Anton Shakov, *Polynomials whose divisors are enumerated by $SL_2(N_0)$*, arXiv:2405.03552
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +111,7 @@ instance instIsRightCancelMul : IsRightCancelMul SpecialLinearNat where
 /-- Every entry of a matrix in `Matrix.SpecialLinearNat` is nonnegative. -/
 theorem apply_nonneg (A : SpecialLinearNat) (i j : Fin 2) :
     0 ≤ ((A : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) i j :=
-  A.2 i j
+  A.property i j
 
 /-- Determinant of a matrix in `Matrix.SpecialLinearNat` viewed in `Matrix (Fin 2) (Fin 2) ℤ`. -/
 @[grind =]
@@ -837,7 +839,7 @@ private def posNatToFreeMonoid : {k : ℕ // 1 ≤ k} → FreeMonoid Bool
     if hk1 : k = 1 then 1
     else if k % 2 = 0 then FreeMonoid.of false * posNatToFreeMonoid ⟨k / 2, by omega⟩
     else FreeMonoid.of true * posNatToFreeMonoid ⟨k / 2, by omega⟩
-termination_by k => k.1
+termination_by k => k.val
 decreasing_by all_goals omega
 
 /-- Encode a `List Bool` path into its breadth-first positive natural index (`[] ↦ 1`,
@@ -846,14 +848,14 @@ private def listBoolToPosNat : List Bool → {k : ℕ // 1 ≤ k}
   | [] => ⟨1, le_rfl⟩
   | false :: ws =>
     let m := listBoolToPosNat ws
-    ⟨2 * m.1, by have := m.2; omega⟩
+    ⟨2 * m.val, by have := m.property; omega⟩
   | true :: ws =>
     let m := listBoolToPosNat ws
-    ⟨2 * m.1 + 1, by have := m.2; omega⟩
+    ⟨2 * m.val + 1, by have := m.property; omega⟩
 
 /-- Left inverse of `posNatToFreeMonoid` via `listBoolToPosNat`. -/
 private theorem listBoolToPosNat_posNatToFreeMonoid_aux (n : ℕ) :
-    ∀ k : {k : ℕ // 1 ≤ k}, k.1 = n →
+    ∀ k : {k : ℕ // 1 ≤ k}, k.val = n →
       listBoolToPosNat (posNatToFreeMonoid k).toList = k := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -877,20 +879,20 @@ private theorem posNatToFreeMonoid_listBoolToPosNat (l : List Bool) :
   | nil => rw [listBoolToPosNat, posNatToFreeMonoid, dite_eq_left rfl, FreeMonoid.ofList_nil]
   | cons b l ih =>
     set m := listBoolToPosNat l
-    have hm : 1 ≤ m.1 := m.2
+    have hm : 1 ≤ m.val := m.property
     cases b
-    · have hne : 2 * m.1 ≠ 1 := by omega
-      have hmod : (2 * m.1) % 2 = 0 := by omega
-      change posNatToFreeMonoid ⟨2 * m.1, _⟩ = FreeMonoid.of false * FreeMonoid.ofList l
+    · have hne : 2 * m.val ≠ 1 := by omega
+      have hmod : (2 * m.val) % 2 = 0 := by omega
+      change posNatToFreeMonoid ⟨2 * m.val, _⟩ = FreeMonoid.of false * FreeMonoid.ofList l
       rw [posNatToFreeMonoid, dite_eq_right hne, ite_eq_left hmod]
-      have hsub : (⟨(2 * m.1) / 2, by omega⟩ : {k : ℕ // 1 ≤ k}) = m :=
+      have hsub : (⟨(2 * m.val) / 2, by omega⟩ : {k : ℕ // 1 ≤ k}) = m :=
         Subtype.ext (by dsimp; omega)
       rw [hsub, ih]
-    · have hne : 2 * m.1 + 1 ≠ 1 := by omega
-      have hmod : (2 * m.1 + 1) % 2 ≠ 0 := by omega
-      change posNatToFreeMonoid ⟨2 * m.1 + 1, _⟩ = FreeMonoid.of true * FreeMonoid.ofList l
+    · have hne : 2 * m.val + 1 ≠ 1 := by omega
+      have hmod : (2 * m.val + 1) % 2 ≠ 0 := by omega
+      change posNatToFreeMonoid ⟨2 * m.val + 1, _⟩ = FreeMonoid.of true * FreeMonoid.ofList l
       rw [posNatToFreeMonoid, dite_eq_right hne, ite_eq_right hmod]
-      have hsub : (⟨(2 * m.1 + 1) / 2, by omega⟩ : {k : ℕ // 1 ≤ k}) = m :=
+      have hsub : (⟨(2 * m.val + 1) / 2, by omega⟩ : {k : ℕ // 1 ≤ k}) = m :=
         Subtype.ext (by dsimp; omega)
       rw [hsub, ih]
 
@@ -902,7 +904,7 @@ def treeEnum : {k : ℕ // 1 ≤ k} ≃ SpecialLinearNat where
   invFun A := listBoolToPosNat (freeMonoidEquiv.symm A).toList
   left_inv k := by
     dsimp only; rw [MulEquiv.symm_apply_apply]
-    exact listBoolToPosNat_posNatToFreeMonoid_aux k.1 k rfl
+    exact listBoolToPosNat_posNatToFreeMonoid_aux k.val k rfl
   right_inv A := by
     dsimp only
     rw [posNatToFreeMonoid_listBoolToPosNat, FreeMonoid.ofList_toList, MulEquiv.apply_symm_apply]
@@ -994,16 +996,16 @@ theorem treeEnum_symm_one : treeEnum.symm 1 = ⟨1, le_rfl⟩ := by
 @[simp, grind =]
 theorem treeEnum_symm_genS_mul (A : SpecialLinearNat) :
     treeEnum.symm (genS * A) =
-      ⟨2 * (treeEnum.symm A).1, by have := (treeEnum.symm A).2; omega⟩ := by
+      ⟨2 * (treeEnum.symm A).val, by have := (treeEnum.symm A).property; omega⟩ := by
   rw [Equiv.symm_apply_eq, treeEnum_two_mul]; simp
 
 /-- Inverse of `treeEnum` on left multiplication by `genT`. -/
 @[simp, grind =]
 theorem treeEnum_symm_genT_mul (A : SpecialLinearNat) :
     treeEnum.symm (genT * A) =
-      ⟨2 * (treeEnum.symm A).1 + 1, by have := (treeEnum.symm A).2; omega⟩ := by
-  rw [Equiv.symm_apply_eq, treeEnum_two_mul_add_one (treeEnum.symm A).2
-    (by have := (treeEnum.symm A).2; omega)]; simp
+      ⟨2 * (treeEnum.symm A).val + 1, by have := (treeEnum.symm A).property; omega⟩ := by
+  rw [Equiv.symm_apply_eq, treeEnum_two_mul_add_one (treeEnum.symm A).property
+    (by have := (treeEnum.symm A).property; omega)]; simp
 
 end TreeEnumeration
 

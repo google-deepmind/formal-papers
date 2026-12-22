@@ -39,6 +39,11 @@ Riordan Arrays.
   `RiordanArray.scalarArrayHom`, `RiordanArray.scalarArray_mem_center`,
   `RiordanArray.center_eq_range_scalarArrayHom`: structural homomorphisms, base change
   `RiordanArray.map`, and the scalar center.
+
+## References
+
+* Tian-Xiao He, Yuanziyi Zhang, *Centralizers of the Riordan Group*, arXiv:2105.07262 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

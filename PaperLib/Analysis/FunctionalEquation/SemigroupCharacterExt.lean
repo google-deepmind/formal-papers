@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+public import PaperLib.Analysis.FunctionalEquation.SemigroupCharacter
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fin.VecNotation
@@ -45,20 +46,24 @@ multiplicative functions.
   `Function.eq_zero_of_mul_add_mul_symm_eq_zero`:
   Dedekind's character independence on semigroups, uniqueness from $S^2$, and bilateral
   annihilation.
-- `Function.isSemigroupMultiplicative_unit_witness`,
-  `Function.not_linearIndependent_isSemigroupMultiplicative_with_zero`:
-  positive and hypothesis-sharpness witnesses.
+- `Function.not_linearIndependent_isSemigroupMultiplicative_with_zero`:
+  hypothesis-sharpness witness for Dedekind's linear independence.
+
+## References
+
+* Omar Ajebbar, Elhoucien Elqorachi, *A generalization of the Cosine-Sine functional equation on
+  a semigroup*, arXiv:2312.05285 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Function
 
 section MultiplicativeAdditiveCentral
 
 /-- A function `f : S → R` is **multiplicative** if `f (x * y) = f x * f y` for all `x, y : S`. -/
-def IsSemigroupMultiplicative {S R : Type*} [Mul S] [Mul R] (f : S → R) : Prop :=
-  ∀ x y : S, f (x * y) = f x * f y
+@[expose] def IsSemigroupMultiplicative {S R : Type*} [Mul S] [Mul R] (f : S → R) : Prop :=
+  Semigroup.IsMultiplicative f
 
 /-- Definitional equality for `Function.IsSemigroupMultiplicative`. -/
 theorem isSemigroupMultiplicative_def {S R : Type*} [Mul S] [Mul R] (f : S → R) :
@@ -74,40 +79,35 @@ theorem isSemigroupMultiplicative_iff {S R : Type*} [Mul S] [Mul R] (f : S → R
 /-- Pointwise congruence for `Function.IsSemigroupMultiplicative`. -/
 theorem isSemigroupMultiplicative_congr {S R : Type*} [Mul S] [Mul R] {f₁ f₂ : S → R}
     (h : ∀ x : S, f₁ x = f₂ x) :
-    IsSemigroupMultiplicative f₁ ↔ IsSemigroupMultiplicative f₂ := by
-  simp only [isSemigroupMultiplicative_iff, h]
+    IsSemigroupMultiplicative f₁ ↔ IsSemigroupMultiplicative f₂ :=
+  Semigroup.isMultiplicative_congr h
 
 /-- The zero function into a `MulZeroClass` is multiplicative. -/
 theorem isSemigroupMultiplicative_zero (S R : Type*) [Mul S] [MulZeroClass R] :
     IsSemigroupMultiplicative (fun _ : S ↦ (0 : R)) :=
-  fun _ _ ↦ (zero_mul 0).symm
+  Semigroup.isMultiplicative_zero S R
 
 /-- The constant function `1` into a `MulOneClass` is multiplicative. -/
 theorem isSemigroupMultiplicative_one (S R : Type*) [Mul S] [MulOneClass R] :
     IsSemigroupMultiplicative (fun _ : S ↦ (1 : R)) :=
-  fun _ _ ↦ (mul_one 1).symm
+  Semigroup.isMultiplicative_one S R
 
 /-- Product of two multiplicative functions into a commutative semigroup is multiplicative. -/
 theorem IsSemigroupMultiplicative.mul {S R : Type*} [Mul S] [CommSemigroup R] {f g : S → R}
     (hf : IsSemigroupMultiplicative f) (hg : IsSemigroupMultiplicative g) :
-    IsSemigroupMultiplicative (fun x ↦ f x * g x) := by
-  intro x y
-  dsimp only
-  rw [hf x y, hg x y]
-  exact mul_mul_mul_comm (f x) (f y) (g x) (g y)
+    IsSemigroupMultiplicative (fun x ↦ f x * g x) :=
+  Semigroup.IsMultiplicative.mul hf hg
 
 /-- Precomposition of a multiplicative function with a semigroup homomorphism is multiplicative. -/
 theorem IsSemigroupMultiplicative.comp_mulHom {S₁ S₂ R : Type*} [Mul S₁] [Mul S₂] [Mul R]
     {f : S₂ → R} (hf : IsSemigroupMultiplicative f) (σ : S₁ →ₙ* S₂) :
-    IsSemigroupMultiplicative (f ∘ σ) := by
-  intro x y
-  simp only [Function.comp_apply, map_mul]
-  exact hf (σ x) (σ y)
+    IsSemigroupMultiplicative (f ∘ σ) :=
+  Semigroup.IsMultiplicative.comp_mulHom hf σ
 
 /-- A function `f : S → M` is **additive** on a magma `S` if `f (x * y) = f x + f y` for all
 `x, y : S`. -/
-def IsSemigroupAdditive {S M : Type*} [Mul S] [Add M] (f : S → M) : Prop :=
-  ∀ x y : S, f (x * y) = f x + f y
+@[expose] def IsSemigroupAdditive {S M : Type*} [Mul S] [Add M] (f : S → M) : Prop :=
+  Semigroup.IsAdditive f
 
 /-- Definitional equality for `Function.IsSemigroupAdditive`. -/
 theorem isSemigroupAdditive_def {S M : Type*} [Mul S] [Add M] (f : S → M) :
@@ -129,37 +129,30 @@ theorem isSemigroupAdditive_congr {S M : Type*} [Mul S] [Add M] {f₁ f₂ : S �
 /-- The zero function into an `AddZeroClass` is additive on a magma. -/
 theorem isSemigroupAdditive_zero (S M : Type*) [Mul S] [AddZeroClass M] :
     IsSemigroupAdditive (fun _ : S ↦ (0 : M)) :=
-  fun _ _ ↦ (add_zero 0).symm
+  Semigroup.isAdditive_zero
 
 /-- Sum of two additive functions into an `AddCommSemigroup` is additive. -/
 theorem IsSemigroupAdditive.add {S M : Type*} [Mul S] [AddCommSemigroup M] {f g : S → M}
     (hf : IsSemigroupAdditive f) (hg : IsSemigroupAdditive g) :
-    IsSemigroupAdditive (fun x ↦ f x + g x) := by
-  intro x y
-  dsimp only
-  rw [hf x y, hg x y]
-  exact add_add_add_comm (f x) (f y) (g x) (g y)
+    IsSemigroupAdditive (fun x ↦ f x + g x) :=
+  Semigroup.IsAdditive.add hf hg
 
 /-- Scalar multiple of an additive function into a module is additive. -/
 theorem IsSemigroupAdditive.smul {S R M : Type*} [Mul S] [AddCommMonoid M] [DistribSMul R M]
     {f : S → M} (hf : IsSemigroupAdditive f) (c : R) :
-    IsSemigroupAdditive (fun x ↦ c • f x) := by
-  intro x y
-  dsimp only
-  rw [hf x y, smul_add]
+    IsSemigroupAdditive (fun x ↦ c • f x) :=
+  Semigroup.IsAdditive.smul c hf
 
 /-- Precomposition of an additive function with a semigroup homomorphism is additive. -/
 theorem IsSemigroupAdditive.comp_mulHom {S₁ S₂ M : Type*} [Mul S₁] [Mul S₂] [Add M]
     {f : S₂ → M} (hf : IsSemigroupAdditive f) (σ : S₁ →ₙ* S₂) :
-    IsSemigroupAdditive (f ∘ σ) := by
-  intro x y
-  simp only [Function.comp_apply, map_mul]
-  exact hf (σ x) (σ y)
+    IsSemigroupAdditive (f ∘ σ) :=
+  Semigroup.IsAdditive.comp_mulHom hf σ
 
 /-- A function `f : S → α` on a magma `S` is **central** if `f (x * y) = f (y * x)` for all
 `x, y : S`. -/
-def IsCentralMap {S α : Type*} [Mul S] (f : S → α) : Prop :=
-  ∀ x y : S, f (x * y) = f (y * x)
+@[expose] def IsCentralMap {S α : Type*} [Mul S] (f : S → α) : Prop :=
+  Semigroup.IsCentral f
 
 /-- Definitional equality for `Function.IsCentralMap`. -/
 theorem isCentralMap_def {S α : Type*} [Mul S] (f : S → α) :
@@ -181,12 +174,12 @@ theorem isCentralMap_congr {S α : Type*} [Mul S] {f₁ f₂ : S → α}
 /-- Every multiplicative function into a commutative magma is central. -/
 theorem IsSemigroupMultiplicative.isCentralMap {S R : Type*} [Mul S] [CommMagma R] {f : S → R}
     (hf : IsSemigroupMultiplicative f) : IsCentralMap f :=
-  fun x y ↦ by rw [hf x y, hf y x, mul_comm]
+  Semigroup.IsMultiplicative.isCentral hf
 
 /-- Every additive function into an additive commutative magma is central. -/
 theorem IsSemigroupAdditive.isCentralMap {S M : Type*} [Mul S] [AddCommMagma M] {f : S → M}
     (hf : IsSemigroupAdditive f) : IsCentralMap f :=
-  fun x y ↦ by rw [hf x y, hf y x, add_comm]
+  Semigroup.IsAdditive.isCentral hf
 
 end MultiplicativeAdditiveCentral
 
@@ -194,8 +187,8 @@ section InvolutionParity
 
 /-- A function `f : α → M` is **even** with respect to `σ : α → α` if `f (σ x) = f x` for all
 `x : α`. -/
-def IsInvolutionEven {α M : Type*} (σ : α → α) (f : α → M) : Prop :=
-  ∀ x : α, f (σ x) = f x
+@[expose] def IsInvolutionEven {α M : Type*} (σ : α → α) (f : α → M) : Prop :=
+  Semigroup.IsInvolutionEven σ f
 
 /-- Definitional equality for `Function.IsInvolutionEven`. -/
 theorem isInvolutionEven_def {α M : Type*} (σ : α → α) (f : α → M) :
@@ -239,8 +232,8 @@ theorem IsInvolutionEven.mul {α R : Type*} [Mul R] {σ : α → α} {f g : α �
 
 /-- A function `f : α → M` is **odd** with respect to `σ : α → α` if `f (σ x) = -f x` for all
 `x : α`. -/
-def IsInvolutionOdd {α M : Type*} [Neg M] (σ : α → α) (f : α → M) : Prop :=
-  ∀ x : α, f (σ x) = -f x
+@[expose] def IsInvolutionOdd {α M : Type*} [Neg M] (σ : α → α) (f : α → M) : Prop :=
+  Semigroup.IsInvolutionOdd σ f
 
 /-- Definitional equality for `Function.IsInvolutionOdd`. -/
 theorem isInvolutionOdd_def {α M : Type*} [Neg M] (σ : α → α) (f : α → M) :
@@ -290,15 +283,15 @@ theorem eq_zero_of_isInvolutionEven_of_isInvolutionOdd {α K : Type*} [Field K] 
 
 /-- The **even part** of `f : α → K` with respect to `σ : α → α`, defined by
 `(f x + f (σ x)) / 2`. -/
-def involutionEvenPart {α K : Type*} [Field K] (σ : α → α) (f : α → K)
+@[expose] def involutionEvenPart {α K : Type*} [Field K] (σ : α → α) (f : α → K)
     (x : α) : K :=
-  (f x + f (σ x)) / 2
+  Semigroup.involutionEvenPart σ f x
 
 /-- The **odd part** of `f : α → K` with respect to `σ : α → α`, defined by
 `(f x - f (σ x)) / 2`. -/
-def involutionOddPart {α K : Type*} [Field K] (σ : α → α) (f : α → K)
+@[expose] def involutionOddPart {α K : Type*} [Field K] (σ : α → α) (f : α → K)
     (x : α) : K :=
-  (f x - f (σ x)) / 2
+  Semigroup.involutionOddPart σ f x
 
 /-- Evaluation lemma for `Function.involutionEvenPart`. -/
 @[simp]
@@ -317,34 +310,27 @@ theorem involutionOddPart_apply {α K : Type*} [Field K] (σ : α → α)
 /-- Decomposition `f x = f^e x + f^o x`. -/
 theorem involutionEvenPart_add_involutionOddPart {α K : Type*} [Field K] [NeZero (2 : K)]
     (σ : α → α) (f : α → K) (x : α) :
-    involutionEvenPart σ f x + involutionOddPart σ f x = f x := by
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
-  simp only [involutionEvenPart_apply, involutionOddPart_apply]
-  field_simp [h2]
-  ring
+    involutionEvenPart σ f x + involutionOddPart σ f x = f x :=
+  Semigroup.involutionEvenPart_add_involutionOddPart σ f x
 
 /-- Reflected decomposition `f (σ x) = f^e x - f^o x`. -/
 theorem involutionEvenPart_sub_involutionOddPart {α K : Type*} [Field K] [NeZero (2 : K)]
     (σ : α → α) (f : α → K) (x : α) :
-    involutionEvenPart σ f x - involutionOddPart σ f x = f (σ x) := by
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
-  simp only [involutionEvenPart_apply, involutionOddPart_apply]
-  field_simp [h2]
-  ring
+    involutionEvenPart σ f x - involutionOddPart σ f x = f (σ x) :=
+  Semigroup.involutionEvenPart_sub_involutionOddPart σ f x
 
 /-- When `σ` is an involution (`σ (σ x) = x`), `involutionEvenPart σ f` is `σ`-even. -/
 theorem isInvolutionEven_involutionEvenPart {α K : Type*} [Field K]
     {σ : α → α} (hσ : Function.Involutive σ) (f : α → K) :
-    IsInvolutionEven σ (involutionEvenPart σ f) := by
-  intro x
-  simp only [involutionEvenPart_apply, hσ x, add_comm]
+    IsInvolutionEven σ (involutionEvenPart σ f) :=
+  Semigroup.isInvolutionEven_involutionEvenPart hσ f
 
 /-- When `σ` is an involution (`σ (σ x) = x`), `involutionOddPart σ f` is `σ`-odd. -/
 theorem isInvolutionOdd_involutionOddPart {α K : Type*} [Field K] [NeZero (2 : K)]
     {σ : α → α} (hσ : Function.Involutive σ) (f : α → K) :
     IsInvolutionOdd σ (involutionOddPart σ f) := by
-  intro x
   have h2 : (2 : K) ≠ 0 := NeZero.ne 2
+  intro x
   simp only [involutionOddPart_apply, hσ x]
   field_simp [h2]
   ring
@@ -467,8 +453,9 @@ section ChiAdditive
 
 /-- A function `φ : S → R` is **`χ`-additive** if `χ` is multiplicative and
 `φ (x * y) = φ x * χ y + χ x * φ y` for all `x, y : S`. -/
-def IsChiAdditive {S R : Type*} [Mul S] [NonUnitalNonAssocSemiring R] (χ φ : S → R) : Prop :=
-  IsSemigroupMultiplicative χ ∧ ∀ x y : S, φ (x * y) = φ x * χ y + χ x * φ y
+@[expose] def IsChiAdditive {S R : Type*} [Mul S] [NonUnitalNonAssocSemiring R] (χ φ : S → R) :
+    Prop :=
+  Semigroup.IsChiAdditive χ φ
 
 /-- Definitional equality for `Function.IsChiAdditive`. -/
 theorem isChiAdditive_def {S R : Type*} [Mul S] [NonUnitalNonAssocSemiring R] (χ φ : S → R) :
@@ -568,71 +555,10 @@ theorem linearIndependent_isSemigroupMultiplicative {ι S R : Type*}
     (hmul : ∀ i, IsSemigroupMultiplicative (χ i))
     (hne : ∀ i, χ i ≠ 0) :
     LinearIndependent R χ := by
-  classical
-  apply linearIndependent_iff'.2
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s has ih =>
-    intro g hg
-    have h1 (i) (his : i ∈ s) : (g i • χ i : S → R) = g i • χ a := by
-      ext x
-      rw [← sub_eq_zero]
-      apply ih (fun j ↦ g j * χ j x - g j * χ a x) _ i his
-      ext y
-      calc
-        (∑ j ∈ s, (g j * χ j x - g j * χ a x) • χ j : S → R) y
-            = (∑ j ∈ s, g j * χ j x * χ j y) - ∑ j ∈ s, g j * χ a x * χ j y := by
-              simp [sub_mul]
-        _ = (∑ j ∈ insert a s, g j * χ j x * χ j y) -
-              ∑ j ∈ insert a s, g j * χ a x * χ j y := by
-              simp [Finset.sum_insert has]
-        _ = (∑ j ∈ insert a s, g j * χ j (x * y)) -
-              ∑ j ∈ insert a s, χ a x * (g j * χ j y) := by
-              congrm ∑ j ∈ insert a s, ?_ - ∑ j ∈ insert a s, ?_
-              · rw [hmul j x y, mul_assoc]
-              · rw [mul_assoc, mul_left_comm]
-        _ = (∑ j ∈ insert a s, g j • χ j : S → R) (x * y) -
-              χ a x * (∑ j ∈ insert a s, (g j • χ j : S → R)) y := by
-              simp [Finset.mul_sum]
-        _ = 0 := by rw [hg]; simp
-    have h2 (i) (his : i ∈ s) : ∃ y, χ i y ≠ χ a y := by
-      by_contra! hia
-      exact has (hinj (funext hia) ▸ his)
-    have h3 (i) (his : i ∈ s) : g i = 0 := by
-      obtain ⟨y, hy⟩ := h2 i his
-      have hyx : ∀ x : S, g i * (χ i y - χ a y) * χ i x = g i * (χ i y - χ a y) * χ a x := by
-        intro x
-        have hx := congrFun (h1 i his) x
-        simp only [Pi.smul_apply, smul_eq_mul] at hx
-        calc
-          g i * (χ i y - χ a y) * χ i x = (g i * χ i x) * χ i y - (g i * χ i x) * χ a y := by
-            ring
-          _ = (g i * χ a x) * χ i y - (g i * χ a x) * χ a y := by rw [hx]
-          _ = g i * (χ i y - χ a y) * χ a x := by ring
-      have hsq : g i * (χ i y - χ a y) ^ 2 = 0 := by
-        have h1' := hyx y
-        linear_combination h1'
-      have hne_sq : (χ i y - χ a y) ^ 2 ≠ 0 := pow_ne_zero 2 (sub_ne_zero.mpr hy)
-      exact (mul_eq_zero.mp hsq).resolve_right hne_sq
-    have h4 : g a = 0 := by
-      have ha_all : ∀ x : S, g a * χ a x = 0 := by
-        intro x
-        have hx := congrFun hg x
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_insert has,
-          Pi.zero_apply] at hx
-        have hsum0 : ∑ i ∈ s, g i * χ i x = 0 :=
-          Finset.sum_eq_zero fun i his ↦ by rw [h3 i his, zero_mul]
-        rwa [hsum0, add_zero] at hx
-      have hne_a : ∃ x₁ : S, χ a x₁ ≠ 0 := by
-        by_contra! hzero
-        exact hne a (funext hzero)
-      obtain ⟨x₁, hx₁⟩ := hne_a
-      exact (mul_eq_zero.mp (ha_all x₁)).resolve_right hx₁
-    intro i hi
-    rcases Finset.mem_insert.mp hi with rfl | his
-    · exact h4
-    · exact h3 i his
+  let χ' : ι → (S →ₙ* R) := fun i ↦ (hmul i).toMulHom
+  have hinj' : Function.Injective χ' := fun i j hij ↦
+    hinj (funext fun x ↦ DFunLike.congr_fun hij x)
+  exact MulHom.linearIndependent_of_ne_zero hinj' hne
 
 /-- Two multiplicative functions on a semigroup `S` into a field `K` that agree on all products
 `x * y` are globally equal on `S`. -/
@@ -690,9 +616,9 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
   classical
   have h2 : (2 : K) ≠ 0 := NeZero.ne 2
   let M : Type _ := {χ : S → K // IsSemigroupMultiplicative χ ∧ χ ≠ 0}
-  have hli : LinearIndependent K (fun m : M ↦ m.1) :=
+  have hli : LinearIndependent K (fun m : M ↦ m.val) :=
     linearIndependent_isSemigroupMultiplicative Subtype.val_injective
-      (fun m ↦ m.2.1) (fun m ↦ m.2.2)
+      (fun m ↦ m.property.1) (fun m ↦ m.property.2)
   have hcoord : ∀ (a b c d : S → K),
       IsSemigroupMultiplicative a → IsSemigroupMultiplicative b →
       IsSemigroupMultiplicative c → IsSemigroupMultiplicative d →
@@ -749,29 +675,29 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
           (if m = md then (1 : K) else 0)
         have hmb_ne_mc : mb ≠ mc := fun h ↦ hbc (congrArg Subtype.val h)
         have hmb_ne_md : mb ≠ md := fun h ↦ hbd (congrArg Subtype.val h)
-        have hsum : ∑ m ∈ s, coeff m • m.1 = 0 := by
+        have hsum : ∑ m ∈ s, coeff m • m.val = 0 := by
           ext x
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-          have hpa : ∑ m ∈ s, (if m = mb then (1 : K) else 0) * m.1 x = b x := by
+          have hpa : ∑ m ∈ s, (if m = mb then (1 : K) else 0) * m.val x = b x := by
             rw [Finset.sum_eq_single mb]
             · simp [mb]
             · intro m _ hne; simp [hne]
             · intro hnot; exact absurd (by simp [s]) hnot
-          have hpc : ∑ m ∈ s, (if m = mc then (1 : K) else 0) * m.1 x = c x := by
+          have hpc : ∑ m ∈ s, (if m = mc then (1 : K) else 0) * m.val x = c x := by
             rw [Finset.sum_eq_single mc]
             · simp [mc]
             · intro m _ hne; simp [hne]
             · intro hnot; exact absurd (by simp [s]) hnot
-          have hpd : ∑ m ∈ s, (if m = md then (1 : K) else 0) * m.1 x = d x := by
+          have hpd : ∑ m ∈ s, (if m = md then (1 : K) else 0) * m.val x = d x := by
             rw [Finset.sum_eq_single md]
             · simp [md]
             · intro m _ hne; simp [hne]
             · intro hnot; exact absurd (by simp [s]) hnot
           calc
-            ∑ m ∈ s, coeff m * m.1 x
-                = (∑ m ∈ s, (if m = mb then (1 : K) else 0) * m.1 x) -
-                  (∑ m ∈ s, (if m = mc then (1 : K) else 0) * m.1 x) -
-                  (∑ m ∈ s, (if m = md then (1 : K) else 0) * m.1 x) := by
+            ∑ m ∈ s, coeff m * m.val x
+                = (∑ m ∈ s, (if m = mb then (1 : K) else 0) * m.val x) -
+                  (∑ m ∈ s, (if m = mc then (1 : K) else 0) * m.val x) -
+                  (∑ m ∈ s, (if m = md then (1 : K) else 0) * m.val x) := by
                   simp only [coeff, sub_mul, Finset.sum_sub_distrib]
             _ = b x - c x - d x := by rw [hpa, hpc, hpd]
             _ = 0 := by linear_combination hbcd x
@@ -783,26 +709,26 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
       let sd : Finset M := if hd0 : d = 0 then ∅ else {⟨d, hd, hd0⟩}
       let s : Finset M := ({ma} : Finset M) ∪ sb ∪ sc ∪ sd
       let coeff : M → K := fun m ↦
-        (if m.1 = a then (1 : K) else 0) +
-        (if m.1 = b then (1 : K) else 0) -
-        (if m.1 = c then (1 : K) else 0) -
-        (if m.1 = d then (1 : K) else 0)
+        (if m.val = a then (1 : K) else 0) +
+        (if m.val = b then (1 : K) else 0) -
+        (if m.val = c then (1 : K) else 0) -
+        (if m.val = d then (1 : K) else 0)
       have hma_mem : ma ∈ s := by simp [s]
-      have hsum : ∑ m ∈ s, coeff m • m.1 = 0 := by
+      have hsum : ∑ m ∈ s, coeff m • m.val = 0 := by
         ext x
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-        have hpart_a : ∑ m ∈ s, (if m.1 = a then (1 : K) else 0) * m.1 x = a x := by
+        have hpart_a : ∑ m ∈ s, (if m.val = a then (1 : K) else 0) * m.val x = a x := by
           rw [Finset.sum_eq_single ma]
           · simp [ma]
           · intro m _ hne_m
-            have hval : m.1 ≠ a := fun h ↦ hne_m (Subtype.ext h)
+            have hval : m.val ≠ a := fun h ↦ hne_m (Subtype.ext h)
             simp [hval]
           · intro hnot; exact absurd hma_mem hnot
-        have hpart_b : ∑ m ∈ s, (if m.1 = b then (1 : K) else 0) * m.1 x = b x := by
+        have hpart_b : ∑ m ∈ s, (if m.val = b then (1 : K) else 0) * m.val x = b x := by
           by_cases hb0 : b = 0
           · subst hb0
             refine Finset.sum_eq_zero fun m _ ↦ ?_
-            simp [m.2.2]
+            simp [m.property.2]
           · let mb : M := ⟨b, hb, hb0⟩
             have hmb_mem : mb ∈ s := by
               have : mb ∈ sb := by simp [sb, hb0, mb]
@@ -810,14 +736,14 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
             rw [Finset.sum_eq_single mb]
             · simp [mb]
             · intro m _ hne_m
-              have hval : m.1 ≠ b := fun h ↦ hne_m (Subtype.ext h)
+              have hval : m.val ≠ b := fun h ↦ hne_m (Subtype.ext h)
               simp [hval]
             · intro hnot; exact absurd hmb_mem hnot
-        have hpart_c : ∑ m ∈ s, (if m.1 = c then (1 : K) else 0) * m.1 x = c x := by
+        have hpart_c : ∑ m ∈ s, (if m.val = c then (1 : K) else 0) * m.val x = c x := by
           by_cases hc0 : c = 0
           · subst hc0
             refine Finset.sum_eq_zero fun m _ ↦ ?_
-            simp [m.2.2]
+            simp [m.property.2]
           · let mc : M := ⟨c, hc, hc0⟩
             have hmc_mem : mc ∈ s := by
               have : mc ∈ sc := by simp [sc, hc0, mc]
@@ -825,14 +751,14 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
             rw [Finset.sum_eq_single mc]
             · simp [mc]
             · intro m _ hne_m
-              have hval : m.1 ≠ c := fun h ↦ hne_m (Subtype.ext h)
+              have hval : m.val ≠ c := fun h ↦ hne_m (Subtype.ext h)
               simp [hval]
             · intro hnot; exact absurd hmc_mem hnot
-        have hpart_d : ∑ m ∈ s, (if m.1 = d then (1 : K) else 0) * m.1 x = d x := by
+        have hpart_d : ∑ m ∈ s, (if m.val = d then (1 : K) else 0) * m.val x = d x := by
           by_cases hd0 : d = 0
           · subst hd0
             refine Finset.sum_eq_zero fun m _ ↦ ?_
-            simp [m.2.2]
+            simp [m.property.2]
           · let md : M := ⟨d, hd, hd0⟩
             have hmd_mem : md ∈ s := by
               have : md ∈ sd := by simp [sd, hd0, md]
@@ -840,15 +766,15 @@ theorem add_eq_add_of_isSemigroupMultiplicative {S K : Type*}
             rw [Finset.sum_eq_single md]
             · simp [md]
             · intro m _ hne_m
-              have hval : m.1 ≠ d := fun h ↦ hne_m (Subtype.ext h)
+              have hval : m.val ≠ d := fun h ↦ hne_m (Subtype.ext h)
               simp [hval]
             · intro hnot; exact absurd hmd_mem hnot
         calc
-          ∑ m ∈ s, coeff m * m.1 x
-              = (∑ m ∈ s, (if m.1 = a then (1 : K) else 0) * m.1 x) +
-                (∑ m ∈ s, (if m.1 = b then (1 : K) else 0) * m.1 x) -
-                (∑ m ∈ s, (if m.1 = c then (1 : K) else 0) * m.1 x) -
-                (∑ m ∈ s, (if m.1 = d then (1 : K) else 0) * m.1 x) := by
+          ∑ m ∈ s, coeff m * m.val x
+              = (∑ m ∈ s, (if m.val = a then (1 : K) else 0) * m.val x) +
+                (∑ m ∈ s, (if m.val = b then (1 : K) else 0) * m.val x) -
+                (∑ m ∈ s, (if m.val = c then (1 : K) else 0) * m.val x) -
+                (∑ m ∈ s, (if m.val = d then (1 : K) else 0) * m.val x) := by
                 simp only [coeff, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
           _ = a x + b x - c x - d x := by rw [hpart_a, hpart_b, hpart_c, hpart_d]
           _ = 0 := by linear_combination habcd x
@@ -874,24 +800,9 @@ of characteristic `≠ 2`, if `f x * g y + g x * f y = 0` for all `x, y : α`, t
 `g = 0`. -/
 theorem eq_zero_of_mul_add_mul_symm_eq_zero {α K : Type*} [Field K] [NeZero (2 : K)] {f g : α → K}
     (h : ∀ x y : α, f x * g y + g x * f y = 0) :
-    f = 0 ∨ g = 0 := by
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
-  by_cases hf : f = 0
-  · exact Or.inl hf
-  · right
-    have hex : ∃ x₀ : α, f x₀ ≠ 0 := by
-      by_contra! h0
-      exact hf (funext h0)
-    obtain ⟨x₀, hx₀⟩ := hex
-    have hgx₀ : g x₀ = 0 := by
-      have h00 := h x₀ x₀
-      have hmul : (2 : K) * (f x₀ * g x₀) = 0 := by linear_combination h00
-      have hprod := (mul_eq_zero.mp hmul).resolve_left h2
-      exact (mul_eq_zero.mp hprod).resolve_left hx₀
-    ext y
-    have hx₀y := h x₀ y
-    rw [hgx₀, zero_mul, add_zero] at hx₀y
-    exact (mul_eq_zero.mp hx₀y).resolve_left hx₀
+    f = 0 ∨ g = 0 :=
+  Semigroup.eq_zero_or_eq_zero_of_mul_add_mul_comm_eq_zero (NeZero.ne 2) fun x y ↦ by
+    rw [mul_comm (f y) (g x)]; exact h x y
 
 /-- **Vanishing of $\chi$-Additive Character Combinations** (Stetkær 2013 / Ajebbar–Elqorachi
 Proposition 3.1): if `φ : S → K` is $\chi$-additive on a semigroup `S` into a field `K` and
@@ -904,29 +815,29 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
     φ = 0 := by
   classical
   let M : Type _ := {m : S → K // IsSemigroupMultiplicative m ∧ m ≠ 0}
-  have hli : LinearIndependent K (fun m : M ↦ m.1) :=
+  have hli : LinearIndependent K (fun m : M ↦ m.val) :=
     linearIndependent_isSemigroupMultiplicative Subtype.val_injective
-      (fun m ↦ m.2.1) (fun m ↦ m.2.2)
+      (fun m ↦ m.property.1) (fun m ↦ m.property.2)
   by_cases hχ0 : χ = 0
   · subst hχ0
     have hmul_zero : ∀ x y : S, φ (x * y) = 0 :=
       (isChiAdditive_zero_iff_eq_zero_on_mul φ).mp hφ
     let t : Finset M := s.attach.biUnion fun ⟨j, hj⟩ ↦
       if hne : ψ j = 0 then ∅ else {⟨ψ j, hψ j hj, hne⟩}
-    let a : M → K := fun m ↦ ∑ j ∈ s, if ψ j = m.1 then c j else 0
-    have hφ_eq : ∀ x : S, φ x = ∑ m ∈ t, a m * m.1 x := by
+    let a : M → K := fun m ↦ ∑ j ∈ s, if ψ j = m.val then c j else 0
+    have hφ_eq : ∀ x : S, φ x = ∑ m ∈ t, a m * m.val x := by
       intro x
       rw [heq x]
       calc
         ∑ j ∈ s, c j * ψ j x
-            = ∑ j ∈ s, ∑ m ∈ t, (if ψ j = m.1 then c j else 0) * m.1 x := by
+            = ∑ j ∈ s, ∑ m ∈ t, (if ψ j = m.val then c j else 0) * m.val x := by
               refine Finset.sum_congr rfl fun j hj ↦ ?_
               by_cases hpsi0 : ψ j = 0
               · simp only [hpsi0, Pi.zero_apply, mul_zero]
                 symm
                 refine Finset.sum_eq_zero fun m _ ↦ ?_
                 split_ifs with hv
-                · exact absurd hv.symm m.2.2
+                · exact absurd hv.symm m.property.2
                 · exact zero_mul _
               · let mj : M := ⟨ψ j, hψ j hj, hpsi0⟩
                 have hmem : mj ∈ t := by
@@ -937,32 +848,32 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
                 rw [Finset.sum_eq_single mj]
                 · simp [mj]
                 · intro m _ hne_m
-                  have hval_ne : ψ j ≠ m.1 := fun hv ↦ hne_m (Subtype.ext hv.symm)
+                  have hval_ne : ψ j ≠ m.val := fun hv ↦ hne_m (Subtype.ext hv.symm)
                   simp [hval_ne]
                 · intro hnot; exact absurd hmem hnot
-        _ = ∑ m ∈ t, a m * m.1 x := by
+        _ = ∑ m ∈ t, a m * m.val x := by
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun m _ ↦ ?_
               simp only [a, Finset.sum_mul]
     have ha_zero : ∀ m ∈ t, a m = 0 := by
       intro m hm
-      have hex : ∃ y₀ : S, m.1 y₀ ≠ 0 := by
+      have hex : ∃ y₀ : S, m.val y₀ ≠ 0 := by
         by_contra! h0
-        exact m.2.2 (funext h0)
+        exact m.property.2 (funext h0)
       obtain ⟨y₀, hy₀⟩ := hex
-      have hsum_y₀ : ∑ k ∈ t, (a k * k.1 y₀) • k.1 = 0 := by
+      have hsum_y₀ : ∑ k ∈ t, (a k * k.val y₀) • k.val = 0 := by
         ext x
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
         have hxy := hmul_zero x y₀
         rw [hφ_eq (x * y₀)] at hxy
         calc
-          ∑ k ∈ t, a k * k.1 y₀ * k.1 x
-              = ∑ k ∈ t, a k * (k.1 x * k.1 y₀) := by
+          ∑ k ∈ t, a k * k.val y₀ * k.val x
+              = ∑ k ∈ t, a k * (k.val x * k.val y₀) := by
                 refine Finset.sum_congr rfl fun k _ ↦ by ring
-          _ = ∑ k ∈ t, a k * k.1 (x * y₀) := by
-                refine Finset.sum_congr rfl fun k _ ↦ by rw [k.2.1 x y₀]
+          _ = ∑ k ∈ t, a k * k.val (x * y₀) := by
+                refine Finset.sum_congr rfl fun k _ ↦ by rw [k.property.1 x y₀]
           _ = 0 := hxy
-      have hcoeff := linearIndependent_iff'.mp hli t (fun k ↦ a k * k.1 y₀) hsum_y₀ m hm
+      have hcoeff := linearIndependent_iff'.mp hli t (fun k ↦ a k * k.val y₀) hsum_y₀ m hm
       exact (mul_eq_zero.mp hcoeff).resolve_right hy₀
     ext x
     rw [hφ_eq x]
@@ -973,16 +884,16 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
     ext y
     let coeff : M → K := fun m ↦
       (if m = mχ then φ y else 0) +
-        ∑ j ∈ s, if ψ j = m.1 then c j * (χ y - ψ j y) else 0
-    have hsum : ∑ m ∈ t, coeff m • m.1 = 0 := by
+        ∑ j ∈ s, if ψ j = m.val then c j * (χ y - ψ j y) else 0
+    have hsum : ∑ m ∈ t, coeff m • m.val = 0 := by
       ext x
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-      have h1 : ∑ m ∈ t, (if m = mχ then φ y else 0) * m.1 x = φ y * χ x := by
+      have h1 : ∑ m ∈ t, (if m = mχ then φ y else 0) * m.val x = φ y * χ x := by
         rw [Finset.sum_eq_single mχ]
         · simp [mχ]
         · intro m _ hne_m; simp [hne_m]
         · intro hnot; exact absurd (by simp [t]) hnot
-      have h2 : ∑ m ∈ t, (∑ j ∈ s, if ψ j = m.1 then c j * (χ y - ψ j y) else 0) * m.1 x =
+      have h2 : ∑ m ∈ t, (∑ j ∈ s, if ψ j = m.val then c j * (χ y - ψ j y) else 0) * m.val x =
           ∑ j ∈ s, c j * (χ y - ψ j y) * ψ j x := by
         simp_rw [Finset.sum_mul]
         rw [Finset.sum_comm]
@@ -991,7 +902,7 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
         · simp only [hpsi0, Pi.zero_apply, sub_zero, mul_zero]
           refine Finset.sum_eq_zero fun m _ ↦ ?_
           split_ifs with hv
-          · exact absurd hv.symm m.2.2
+          · exact absurd hv.symm m.property.2
           · exact zero_mul _
         · let mj : M := ⟨ψ j, hψ j hj, hpsi0⟩
           have hmem : mj ∈ t := by
@@ -1004,10 +915,10 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
           rw [Finset.sum_eq_single mj]
           · simp [mj]
           · intro m _ hne_m
-            have hval_ne : ψ j ≠ m.1 := fun hv ↦ hne_m (Subtype.ext hv.symm)
+            have hval_ne : ψ j ≠ m.val := fun hv ↦ hne_m (Subtype.ext hv.symm)
             simp [hval_ne]
           · intro hnot; exact absurd hmem hnot
-      have hcomb : ∑ m ∈ t, coeff m * m.1 x =
+      have hcomb : ∑ m ∈ t, coeff m * m.val x =
           φ y * χ x + ∑ j ∈ s, c j * (χ y - ψ j y) * ψ j x := by
         simp only [coeff, add_mul, Finset.sum_add_distrib]
         rw [h1, h2]
@@ -1030,7 +941,7 @@ theorem IsChiAdditive.eq_zero_of_eq_sum_isSemigroupMultiplicative {ι S K : Type
               rw [hψ j hj x y]
         _ = 0 := by linear_combination -hlhs
     have hcoeff_mχ := linearIndependent_iff'.mp hli t coeff hsum mχ (by simp [t])
-    have hzero_sum : ∑ j ∈ s, (if ψ j = mχ.1 then c j * (χ y - ψ j y) else 0) = 0 := by
+    have hzero_sum : ∑ j ∈ s, (if ψ j = mχ.val then c j * (χ y - ψ j y) else 0) = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       split_ifs with hv
       · simp [mχ, hv]
@@ -1043,7 +954,7 @@ section Witnesses
 
 /-- **Positive Witness**: On the trivial multiplicative monoid `Unit`, the constant character `1`
 is nonzero multiplicative and `0` is `1`-additive. -/
-theorem isSemigroupMultiplicative_unit_witness :
+private theorem isSemigroupMultiplicative_unit_witness :
     ∃ χ φ : Unit → ℚ, χ ≠ 0 ∧ IsSemigroupMultiplicative χ ∧ IsChiAdditive χ φ :=
   ⟨fun _ ↦ 1, fun _ ↦ 0, fun h ↦ one_ne_zero (congrFun h ()),
     isSemigroupMultiplicative_one Unit ℚ,

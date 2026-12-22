@@ -48,6 +48,11 @@ and `Quiver.Path.vertices` together with `TauCeti`'s `TauCeti.Quiver.IsSink`,
   `Quiver.IsSimplePurelyInfinite.exists_reachable_supportsTwoReturnPaths`,
   `Quiver.IsSimplePurelyInfinite.hasNoSinks`, `Quiver.IsSimplePurelyInfinite.isRegularVertex`.
 * `Quiver.CompleteTwoQuiver`, `Quiver.DisjointTwoLoopsQuiver`, `Quiver.InfiniteEmitterTwoQuiver`.
+
+## References
+
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

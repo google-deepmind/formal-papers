@@ -46,6 +46,12 @@ downstream oracle-class and transcript modules.
   `Turing.FuncOracleTM2ComputableInPolyTime.length_output_le`,
   `Computability.FuncOracleComputableInPolyTime`,
   `Computability.FuncOracleComputableInPolyTime.of_eq`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

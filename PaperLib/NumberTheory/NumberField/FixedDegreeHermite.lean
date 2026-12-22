@@ -212,9 +212,9 @@ $A / \mathbb{Q}$, the set of finite-dimensional subfields $K \subseteq A$ with
 $[K : \mathbb{Q}] \le d$ and $|d_K| \le X$ is finite. -/
 theorem finite_setOf_finrank_le_natAbs_discr_le (d : ℕ) (X : ℝ) :
     {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ d ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        ((NumberField.discr K.1).natAbs : ℝ) ≤ X}.Finite := by
+        Module.finrank ℚ K.val ≤ d ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        ((NumberField.discr K.val).natAbs : ℝ) ≤ X}.Finite := by
   refine (NumberField.finite_of_discr_bdd A ⌊max X 0⌋₊).subset ?_
   rintro ⟨K, hK₀⟩ ⟨_, hX⟩
   have : _root_.NumberField K := @NumberField.mk _ _ inferInstance hK₀
@@ -228,16 +228,16 @@ $K \subseteq A$ with $[K : \mathbb{Q}] \le d$ and $|d_K| \le N$ is at most
 `hermiteCountBound d (fixedDegreeCoeffBound d N)`. -/
 theorem ncard_setOf_finrank_le_natAbs_discr_le_le_hermiteCountBound (d N : ℕ) :
     {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ d ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        (NumberField.discr K.1).natAbs ≤ N}.ncard ≤
+        Module.finrank ℚ K.val ≤ d ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        (NumberField.discr K.val).natAbs ≤ N}.ncard ≤
       hermiteCountBound d (fixedDegreeCoeffBound d N) := by
   classical
   set C := fixedDegreeCoeffBound d N
   set S := {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-      Module.finrank ℚ K.1 ≤ d ∧
-      have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-      (NumberField.discr K.1).natAbs ≤ N}
+      Module.finrank ℚ K.val ≤ d ∧
+      have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+      (NumberField.discr K.val).natAbs ≤ N}
   have hsub : Subtype.val '' S ⊆
       (fun x : A ↦ (ℚ⟮x⟯ : IntermediateField ℚ A)) '' ⋃ (f : ℤ[X])
         (_ : f.natDegree ≤ d ∧ ∀ i, |f.coeff i| ≤ (C : ℤ)),
@@ -263,22 +263,22 @@ $|d_K| \le X$ is bounded explicitly by
 $(2 ((2^d + 2)^d \binom{d}{\lfloor d/2 \rfloor}) + 3)^{d+1} d \cdot X^{d(d+1)}$. -/
 theorem ncard_setOf_finrank_le_natAbs_discr_le_le_pow (d : ℕ) {X : ℝ} (hX : 1 ≤ X) :
     ({K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ d ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        ((NumberField.discr K.1).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
+        Module.finrank ℚ K.val ≤ d ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        ((NumberField.discr K.val).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
       ((2 * ((2 ^ d + 2) ^ d * d.choose (d / 2)) + 3) ^ (d + 1) * d : ℝ) *
         X ^ (d * (d + 1)) := by
   set N : ℕ := ⌊X⌋₊
   have hX0 : 0 ≤ X := zero_le_one.trans hX
   have hset_eq :
       {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-          Module.finrank ℚ K.1 ≤ d ∧
-          have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-          ((NumberField.discr K.1).natAbs : ℝ) ≤ X} =
+          Module.finrank ℚ K.val ≤ d ∧
+          have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+          ((NumberField.discr K.val).natAbs : ℝ) ≤ X} =
         {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-          Module.finrank ℚ K.1 ≤ d ∧
-          have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-          (NumberField.discr K.1).natAbs ≤ N} := by
+          Module.finrank ℚ K.val ≤ d ∧
+          have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+          (NumberField.discr K.val).natAbs ≤ N} := by
     ext ⟨K, hK₀⟩
     simp only [Set.mem_ofPred_eq]
     have : _root_.NumberField K := @NumberField.mk _ _ inferInstance hK₀
@@ -302,9 +302,9 @@ theorem ncard_setOf_finrank_le_natAbs_discr_le_le_pow (d : ℕ) {X : ℝ} (hX : 
 $[K : \mathbb{Q}] \le 1$ and $|d_K| \le 1$ is the bottom subfield $\mathbb{Q} = \bot$. -/
 theorem setOf_finrank_le_one_natAbs_discr_le_one_eq_singleton :
     {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ 1 ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        ((NumberField.discr K.1).natAbs : ℝ) ≤ 1} =
+        Module.finrank ℚ K.val ≤ 1 ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        ((NumberField.discr K.val).natAbs : ℝ) ≤ 1} =
       {⟨⊥, inferInstance⟩} := by
   ext ⟨K, hK₀⟩
   simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.mk.injEq]
@@ -330,9 +330,9 @@ theorem setOf_finrank_le_one_natAbs_discr_le_one_eq_singleton :
 number fields $K \subseteq A$ with $[K : \mathbb{Q}] \le 1$ and $|d_K| \le 1$ equals $1$. -/
 theorem ncard_setOf_finrank_le_one_natAbs_discr_le_one :
     {K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ 1 ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        ((NumberField.discr K.1).natAbs : ℝ) ≤ 1}.ncard = 1 := by
+        Module.finrank ℚ K.val ≤ 1 ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        ((NumberField.discr K.val).natAbs : ℝ) ≤ 1}.ncard = 1 := by
   rw [setOf_finrank_le_one_natAbs_discr_le_one_eq_singleton, Set.ncard_singleton]
 
 end AmbientField
@@ -347,9 +347,9 @@ theorem exists_ncard_setOf_finrank_le_natAbs_discr_le_le_pow {d : ℕ} (hd : 1 �
     ∃ C : ℝ, 0 < C ∧
       ∀ (A : Type u) [Field A] [CharZero A] (X : ℝ), 1 ≤ X →
         ({K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-            Module.finrank ℚ K.1 ≤ d ∧
-            have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-            ((NumberField.discr K.1).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
+            Module.finrank ℚ K.val ≤ d ∧
+            have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+            ((NumberField.discr K.val).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
           C * X ^ (d * (d + 1)) := by
   refine ⟨((2 * ((2 ^ d + 2) ^ d * d.choose (d / 2)) + 3) ^ (d + 1) * d : ℝ), ?_,
     fun A _ _ X hX ↦ ncard_setOf_finrank_le_natAbs_discr_le_le_pow A d hX⟩
@@ -364,9 +364,9 @@ theorem ncard_setOf_finrank_le_natAbs_discr_le_le_poly {d : ℕ} (hd : 1 ≤ d) 
     ∃ C : ℝ, 0 < C ∧ ∃ E : ℕ, 0 < E ∧
       ∀ (A : Type u) [Field A] [CharZero A] (X : ℝ), 1 ≤ X →
         ({K : {F : IntermediateField ℚ A // FiniteDimensional ℚ F} |
-            Module.finrank ℚ K.1 ≤ d ∧
-            have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-            ((NumberField.discr K.1).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
+            Module.finrank ℚ K.val ≤ d ∧
+            have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+            ((NumberField.discr K.val).natAbs : ℝ) ≤ X}.ncard : ℝ) ≤
           C * X ^ E := by
   obtain ⟨C, hC, hbound⟩ := exists_ncard_setOf_finrank_le_natAbs_discr_le_le_pow.{u} hd
   exact ⟨C, hC, d * (d + 1), by positivity, hbound⟩
@@ -375,9 +375,9 @@ theorem ncard_setOf_finrank_le_natAbs_discr_le_le_poly {d : ℕ} (hd : 1 ≤ d) 
 itself, so the count is $1$. -/
 theorem ncard_setOf_finrank_le_one_natAbs_discr_le_one_rat :
     {K : {F : IntermediateField ℚ ℚ // FiniteDimensional ℚ F} |
-        Module.finrank ℚ K.1 ≤ 1 ∧
-        have : _root_.NumberField K.1 := @NumberField.mk _ _ inferInstance K.2
-        ((NumberField.discr K.1).natAbs : ℝ) ≤ 1}.ncard = 1 :=
+        Module.finrank ℚ K.val ≤ 1 ∧
+        have : _root_.NumberField K.val := @NumberField.mk _ _ inferInstance K.property
+        ((NumberField.discr K.val).natAbs : ℝ) ≤ 1}.ncard = 1 :=
   ncard_setOf_finrank_le_one_natAbs_discr_le_one ℚ
 
 /-! ### Primorial Bound and Square-Free Integers in Arithmetic Progressions -/

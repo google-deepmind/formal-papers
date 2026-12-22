@@ -60,15 +60,6 @@ namespace AlgebraicGeometry.Scheme
 
 /-! ### Geometrically integral varieties, scalar extension, and fiber products -/
 
-private lemma respectsIso_geometricallyIntegral :
-    MorphismProperty.RespectsIso @GeometricallyIntegral :=
-  MorphismProperty.IsStableUnderBaseChange.respectsIso
-
-private lemma isClosedUnderIsomorphisms_isIntegral :
-    ObjectProperty.IsClosedUnderIsomorphisms IsIntegral :=
-  ⟨fun {_ Z} e _ ↦ have : Nonempty Z := Nonempty.map e.hom.base inferInstance
-    isIntegral_of_isOpenImmersion e.inv⟩
-
 section VarietyOverField
 variable {X : Scheme.{u}}
 
@@ -104,7 +95,7 @@ theorem isGeometricallyIntegralVarietyOver_iff_of_iso {X' X : Scheme.{u}}
     [Scheme.Over X' (Spec (.of K))] [Scheme.Over X (Spec (.of K))] (e : X' ≅ X)
     [Hom.IsOver e.hom (Spec (.of K))] :
     X'.IsGeometricallyIntegralVarietyOver K ↔ X.IsGeometricallyIntegralVarietyOver K := by
-  have := respectsIso_geometricallyIntegral
+  have := TauCeti.AlgebraicGeometry.respectsIso_geometricallyIntegral
   have he : e.hom ≫ (X ↘ Spec (.of K)) = X' ↘ Spec (.of K) := comp_over e.hom (Spec (.of K))
   have hinv : e.inv ≫ (X' ↘ Spec (.of K)) = X ↘ Spec (.of K) := by rw [← he, Iso.inv_hom_id_assoc]
   rw [isGeometricallyIntegralVarietyOver_iff, isGeometricallyIntegralVarietyOver_iff,
@@ -324,7 +315,7 @@ private lemma isReduced_pullback_spec_of_isOpenImmersion
       ⟨_, Spec.map_preimage _⟩
     let _ : Algebra K R := ψ.hom.toAlgebra
     have hg : g ≫ (X ↘ Spec (.of K)) = Spec.map (CommRingCat.ofHom (algebraMap K R)) := hψ.symm
-    obtain ⟨eF⟩ := Hom.nonempty_functionField_algEquiv_of_isOpenImmersion
+    let eF := Hom.functionFieldAlgEquivOfIsOpenImmersion
       (k := K) (R := R) (Y := X) g hg (FractionRing R)
     have : IsDomain (R ⊗[K] L) := isDomain_tensorProduct_of_embed
       (eF.symm.toAlgHom.comp (IsScalarTower.toAlgHom K R (FractionRing R)))
@@ -718,7 +709,7 @@ instance instIsGeometricallyIntegralVarietyOverProdOverField
     [hY : IsGeometricallyIntegralVarietyOver (X := Y) K] :
     (X.prodOverField K Y).IsGeometricallyIntegralVarietyOver K := by
   have := hY.toIsVarietyOver; have := hX.toGeometricallyIntegral; have := hY.toGeometricallyIntegral
-  have := isClosedUnderIsomorphisms_isIntegral
+  have := TauCeti.AlgebraicGeometry.isClosedUnderIsomorphisms_isIntegral
   have : GeometricallyIntegral (X.prodOverField K Y ↘ Spec (.of K)) := by
     rw [geometricallyIntegral_iff, geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
     intro L _ _; set s := Spec.map (CommRingCat.ofHom (algebraMap K L))
@@ -837,7 +828,7 @@ smooth proper affine geometrically reduced `ℚ`-variety not geometrically integ
 theorem not_isGeometricallyIntegralVarietyOver_spec_gaussianRatExt :
     ¬ (Spec (.of gaussianRatExt)).IsGeometricallyIntegralVarietyOver ℚ := by
   intro _
-  obtain ⟨e⟩ := Hom.nonempty_functionField_algEquiv_of_isOpenImmersion
+  let e := Hom.functionFieldAlgEquivOfIsOpenImmersion
     (k := ℚ) (R := gaussianRatExt) (Y := Spec (.of gaussianRatExt)) (𝟙 _)
     (by simp [specOverSpec_over]) gaussianRatExt
   have := IsGeometricallyIntegralVarietyOver.isRegularExtension_functionField ℚ
@@ -873,24 +864,26 @@ theorem not_isGeometricallyIntegralVarietyOver_spec_polynomial_gaussianRatExt :
   refine ⟨instNontrivialSpecPolynomial gaussianRatExt,
     (isAffineVarietyOver_spec_iff ℚ (Polynomial gaussianRatExt)).mpr ⟨inferInstance, hft⟩, ?_⟩
   intro _
-  let instAlg : Algebra ℚ (FractionRing (Polynomial gaussianRatExt)) :=
-    ((algebraMap (Polynomial gaussianRatExt) (FractionRing (Polynomial gaussianRatExt))).comp
-      (algebraMap ℚ (Polynomial gaussianRatExt))).toAlgebra
   have hTower : @IsScalarTower ℚ (Polynomial gaussianRatExt)
-      (FractionRing (Polynomial gaussianRatExt)) _ _ instAlg.toSMul :=
+      (FractionRing (Polynomial gaussianRatExt)) _ _ DivisionRing.toRatAlgebra.toSMul :=
     @IsScalarTower.of_algebraMap_eq' ℚ (Polynomial gaussianRatExt)
-      (FractionRing (Polynomial gaussianRatExt)) _ _ _ _ _ instAlg rfl
-  obtain ⟨e⟩ := @Hom.nonempty_functionField_algEquiv_of_isOpenImmersion ℚ
+      (FractionRing (Polynomial gaussianRatExt)) _ _ _ _ _ DivisionRing.toRatAlgebra
+      (by ext q; simp)
+  let e := @Hom.functionFieldAlgEquivOfIsOpenImmersion ℚ
     (Polynomial gaussianRatExt) _ _ _ (Spec (.of (Polynomial gaussianRatExt))) _ _
     (𝟙 _) _ (by simp [specOverSpec_over]) (FractionRing (Polynomial gaussianRatExt))
-    _ instAlg _ hTower _
+    _ _ DivisionRing.toRatAlgebra _ hTower _
   have hreg := IsGeometricallyIntegralVarietyOver.isRegularExtension_functionField ℚ
     (Spec (.of (Polynomial gaussianRatExt)))
+  let e_ring : (Spec (.of (Polynomial gaussianRatExt))).functionField ≃+*
+      FractionRing (Polynomial gaussianRatExt) :=
+    @AlgEquiv.toRingEquiv ℚ _ (FractionRing (Polynomial gaussianRatExt)) _ _ _ _ _
+      DivisionRing.toRatAlgebra.toSMul e
   let f : gaussianRatExt →ₐ[ℚ] (Spec (.of (Polynomial gaussianRatExt))).functionField :=
-    e.symm.toAlgHom.comp <|
-      (@IsScalarTower.toAlgHom ℚ (Polynomial gaussianRatExt)
-        (FractionRing (Polynomial gaussianRatExt)) _ _ _ _ _ instAlg hTower).comp
-        (IsScalarTower.toAlgHom ℚ gaussianRatExt (Polynomial gaussianRatExt))
+    { toRingHom := e_ring.symm.toRingHom.comp
+        ((algebraMap (Polynomial gaussianRatExt) (FractionRing (Polynomial gaussianRatExt))).comp
+          (algebraMap gaussianRatExt (Polynomial gaussianRatExt)))
+      commutes' := fun q ↦ by simp [Rat.cast_def] }
   have hα : _root_.IsIntegral ℚ (f (AdjoinRoot.root (Polynomial.X ^ 2 + 1 : ℚ[X]))) :=
     (Algebra.IsIntegral.isIntegral (R := ℚ)
       (AdjoinRoot.root (Polynomial.X ^ 2 + 1 : ℚ[X]))).map f

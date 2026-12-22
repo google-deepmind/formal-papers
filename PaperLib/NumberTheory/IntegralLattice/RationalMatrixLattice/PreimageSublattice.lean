@@ -53,6 +53,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   DOI: `10.1007/978-1-4757-6568-7`.
 * O. T. O'Meara, *Introduction to Quadratic Forms*, Springer, 1973.
   DOI: `10.1007/978-3-662-41922-9`.
+* Seungwon Jung, *Stop using Landau gauge for Tight-binding Models*, arXiv:2410.11909 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,11 @@ weights $d_i > 0$:
 - `PaperLib.Combinatorics.sylvesterWave_constituents_in_bernoulliBasis`: exact representation of
   each Sylvester wave's constituent polynomials as finite $\mathbb{Q}$-linear combinations of
   Bernoulli polynomials $B_k(X)$ ($k < m(n)$).
+
+## References
+
+* Boris Y. Rubinstein, *Unbounded knapsack problem and double partitions*, arXiv:2506.23499
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -815,15 +820,15 @@ theorem sylvesterWave_constituents_in_bernoulliBasis [Nonempty ι] {d : ι → �
   have hrepr_vanish : ∀ k : ℕ, m ≤ k → Polynomial.bernoulliBasis.repr (P r) k = 0 := by
     intro k hk
     rw [← hc_eq, map_sum]
-    change (Finsupp.applyAddHom k)
-      (∑ i : s, Polynomial.bernoulliBasis.repr (c i • Polynomial.bernoulli i.1)) = 0
+    change (FunLike.evalAddMonoidHom (ℕ →₀ ℚ) k)
+      (∑ i : s, Polynomial.bernoulliBasis.repr (c i • Polynomial.bernoulli i.val)) = 0
     rw [map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj_le : j.1 ≤ m - 1 := hs_sub j.2
-    have hjk : j.1 ≠ k := by omega
-    have hbasis_j : Polynomial.bernoulli j.1 = Polynomial.bernoulliBasis j.1 :=
-      (Polynomial.bernoulliBasis_apply j.1).symm
-    simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    have hj_le : j.val ≤ m - 1 := hs_sub j.property
+    have hjk : k ≠ j.val := by omega
+    have hbasis_j : Polynomial.bernoulli j.val = Polynomial.bernoulliBasis j.val :=
+      (Polynomial.bernoulliBasis_apply j.val).symm
+    simp only [FunLike.evalAddMonoidHom_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, hbasis_j, Polynomial.bernoulliBasis.repr_self, Finsupp.single_apply,
       ite_eq_right hjk, mul_zero]
   have hsupp_sub : (Polynomial.bernoulliBasis.repr (P r)).support ⊆ range m := by
@@ -963,9 +968,8 @@ example :
       · simp [F]
       · simp [F]; ring
       · simp only [show 1 ≤ k + 2 by omega, show 2 ≤ k + 2 by omega, ↓reduceIte,
-          show k + 2 ≠ 0 by omega, F, PowerSeries.coeff_mk]
-        rw [show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega, ite_eq_right
-          (by omega : 1 ≠ k + 2)]
+          show k + 2 ≠ 0 by omega, show k + 2 ≠ 1 by omega, F, PowerSeries.coeff_mk]
+        rw [show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega]
         push_cast; ring
     have hps_eq : PowerSeries.mk (sylvesterWave d 1) =
         PowerSeries.mk (fun k : ℕ ↦ (2 * (k : ℚ) + 3) / 4) := by

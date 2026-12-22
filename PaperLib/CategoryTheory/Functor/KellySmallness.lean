@@ -61,6 +61,8 @@ All results are proved unconditionally under standard Lean axioms.
 * G. M. Kelly, *Basic Concepts of Enriched Category Theory*, Cambridge University Press (1982).
 * F. Borceux, *Handbook of Categorical Algebra: Volume 1, Basic Category Theory*,
   Cambridge University Press (1994), ISBN 0-521-44178-1.
+* Alex Martsinkovsky, *The defect, the Malgrange functor, and linear control systems*,
+  arXiv:2403.13520 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

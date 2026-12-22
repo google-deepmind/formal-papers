@@ -5,8 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.HypergraphRegularity.LoebProductSpace
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 
 /-!
 # Keisler Fubini Theorem and Relative Conditional Independence on Loeb Product Spaces
@@ -14,10 +17,11 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 This file establishes Keisler's Fubini theorem for sets, `ℝ≥0∞`-valued measurable functions, and
 bounded real-valued measurable functions on the Loeb product space from `LoebProductSpace`, proves
 that coordinate projections are measure-preserving, and derives relative conditional independence
-(`LoebProduct.loeb_integral_mul_eq_condExp_mul`).
+(`LoebProduct.loeb_integral_mul_eq_condExp_mul`) and hypergraph counting factorization
+(`LoebProduct.loeb_counting_prod_eq_condExp` and quotient-transfer corollaries).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
@@ -585,12 +589,13 @@ theorem keisler_fubini_lintegral (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filte
     _ = ∫⁻ y, (∫⁻ x, f ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS) ∂μD :=
         lintegral_congr_ae hAeSup.symm
 
-/-- Keisler's Fubini theorem for bounded real-valued Loeb-measurable functions. -/
-theorem keisler_fubini_integral (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
-    {S R : Finset (Fin m)} (hSR : S ⊆ R) {f : Space V 𝒰 R → ℝ}
-    (hf : Measurable f) {C : ℝ} (hC : ∀ z, |f z| ≤ C) :
+private lemma keisler_fubini_integral_aux (𝒰 : Ultrafilter ℕ)
+    (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop) {S R : Finset (Fin m)} (hSR : S ⊆ R)
+    {f : Space V 𝒰 R → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ z, |f z| ≤ C) :
     (∀ᵐ y ∂(loebMeasure V 𝒰 h𝒰 (R \ S)),
       Measurable (fun x ↦ f ((splitSpace V 𝒰 hSR).symm (x, y)))) ∧
+    Measurable (fun y ↦ ∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y))
+      ∂(loebMeasure V 𝒰 h𝒰 S)) ∧
     ∫ z, f z ∂(loebMeasure V 𝒰 h𝒰 R) =
       ∫ y, (∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y)) ∂(loebMeasure V 𝒰 h𝒰 S))
         ∂(loebMeasure V 𝒰 h𝒰 (R \ S)) := by
@@ -599,77 +604,90 @@ theorem keisler_fubini_integral (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter
   let μD := loebMeasure V 𝒰 h𝒰 (R \ S)
   let fp : Space V 𝒰 R → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (f z)
   let fn : Space V 𝒰 R → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (-f z)
-  have hfpM : Measurable fp := ENNReal.measurable_ofReal.comp hf
-  have hfnM : Measurable fn := ENNReal.measurable_ofReal.comp hf.neg
-  obtain ⟨hAeP, hMP, hIntP⟩ := keisler_fubini_lintegral V 𝒰 h𝒰 hSR hfpM
-  obtain ⟨hAeN, hMN, hIntN⟩ := keisler_fubini_lintegral V 𝒰 h𝒰 hSR hfnM
+  obtain ⟨hAeP, hMP, hIntP⟩ :=
+    keisler_fubini_lintegral V 𝒰 h𝒰 hSR (ENNReal.measurable_ofReal.comp hf)
+  obtain ⟨hAeN, hMN, hIntN⟩ :=
+    keisler_fubini_lintegral V 𝒰 h𝒰 hSR (ENNReal.measurable_ofReal.comp hf.neg)
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC (Classical.arbitrary _))
   have hfpBnd : ∀ z, fp z ≤ ENNReal.ofReal C := fun z ↦
     ENNReal.ofReal_le_ofReal ((le_abs_self (f z)).trans (hC z))
   have hfnBnd : ∀ z, fn z ≤ ENNReal.ofReal C := fun z ↦
     ENNReal.ofReal_le_ofReal ((neg_le_abs (f z)).trans (hC z))
-  have hSlicePFin : ∀ y, ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS < ⊤ := fun y ↦ by
-    calc ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS
-        ≤ ∫⁻ _x, ENNReal.ofReal C ∂μS := lintegral_mono fun x ↦ hfpBnd _
-      _ = ENNReal.ofReal C := by rw [lintegral_const, measure_univ, mul_one]
-      _ < ⊤ := ENNReal.ofReal_lt_top
-  have hSliceNFin : ∀ y, ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS < ⊤ := fun y ↦ by
-    calc ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS
-        ≤ ∫⁻ _x, ENNReal.ofReal C ∂μS := lintegral_mono fun x ↦ hfnBnd _
-      _ = ENNReal.ofReal C := by rw [lintegral_const, measure_univ, mul_one]
-      _ < ⊤ := ENNReal.ofReal_lt_top
+  have hSlicePFin : ∀ y, ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS < ⊤ := fun y ↦
+    (lintegral_mono fun x ↦ hfpBnd _).trans_lt
+      (by rw [lintegral_const, measure_univ, mul_one]; exact ENNReal.ofReal_lt_top)
+  have hSliceNFin : ∀ y, ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS < ⊤ := fun y ↦
+    (lintegral_mono fun x ↦ hfnBnd _).trans_lt
+      (by rw [lintegral_const, measure_univ, mul_one]; exact ENNReal.ofReal_lt_top)
   have hAeMeas : ∀ᵐ y ∂μD, Measurable (fun x ↦ f ((splitSpace V 𝒰 hSR).symm (x, y))) := by
     filter_upwards [hAeP, hAeN] with y hyp hyn
     have hDecomp : (fun x ↦ f ((splitSpace V 𝒰 hSR).symm (x, y))) =
         fun x ↦ (fp ((splitSpace V 𝒰 hSR).symm (x, y))).toReal -
           (fn ((splitSpace V 𝒰 hSR).symm (x, y))).toReal := by
-      ext x
-      simp only [fp, fn]
+      ext x; simp only [fp, fn]
       rcases le_total 0 (f ((splitSpace V 𝒰 hSR).symm (x, y))) with h | h
       · rw [ENNReal.toReal_ofReal h, ENNReal.ofReal_of_nonpos (neg_nonpos.mpr h),
           ENNReal.toReal_zero, sub_zero]
       · rw [ENNReal.ofReal_of_nonpos h, ENNReal.toReal_zero,
           ENNReal.toReal_ofReal (neg_nonneg.mpr h), zero_sub, neg_neg]
-    rw [hDecomp]
-    exact hyp.ennreal_toReal.sub hyn.ennreal_toReal
-  have hfInt : Integrable f μR :=
-    Integrable.of_bound hf.aestronglyMeasurable C
-      (Filter.Eventually.of_forall fun z ↦ by simpa [Real.norm_eq_abs] using hC z)
+    rw [hDecomp]; exact hyp.ennreal_toReal.sub hyn.ennreal_toReal
+  have hfInt : Integrable f μR := Integrable.of_bound hf.aestronglyMeasurable C
+    (Filter.Eventually.of_forall fun z ↦ by simpa [Real.norm_eq_abs] using hC z)
   have hSliceEq : ∀ᵐ y ∂μD,
       ∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS =
       (∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS).toReal -
         (∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS).toReal := by
     filter_upwards [hAeMeas] with y hy
-    have hIntY : Integrable (fun x ↦ f ((splitSpace V 𝒰 hSR).symm (x, y))) μS :=
-      Integrable.of_bound hy.aestronglyMeasurable C
-        (Filter.Eventually.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using hC _)
-    exact integral_eq_lintegral_pos_part_sub_lintegral_neg_part hIntY
+    exact integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (Integrable.of_bound hy.aestronglyMeasurable C
+        (Filter.Eventually.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using hC _))
+  have hOuterM : Measurable (fun y ↦ ∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS) :=
+    measurable_of_ae_eq_loeb V 𝒰 h𝒰 (R \ S) (hMP.ennreal_toReal.sub hMN.ennreal_toReal)
+      hSliceEq
   have hIntP_toReal : Integrable
       (fun y ↦ (∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS).toReal) μD := by
     refine Integrable.of_bound hMP.ennreal_toReal.aestronglyMeasurable C
       (Filter.Eventually.of_forall fun y ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
-    have hLe : ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS ≤ ENNReal.ofReal C := by
-      calc ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS
-          ≤ ∫⁻ _x, ENNReal.ofReal C ∂μS := lintegral_mono fun x ↦ hfpBnd _
-        _ = ENNReal.ofReal C := by rw [lintegral_const, measure_univ, mul_one]
+    have hLe : ∫⁻ x, fp ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS ≤ ENNReal.ofReal C :=
+      (lintegral_mono fun x ↦ hfpBnd _).trans_eq (by rw [lintegral_const, measure_univ, mul_one])
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hLe).trans_eq (ENNReal.toReal_ofReal hC0)
   have hIntN_toReal : Integrable
       (fun y ↦ (∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS).toReal) μD := by
     refine Integrable.of_bound hMN.ennreal_toReal.aestronglyMeasurable C
       (Filter.Eventually.of_forall fun y ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
-    have hLe : ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS ≤ ENNReal.ofReal C := by
-      calc ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS
-          ≤ ∫⁻ _x, ENNReal.ofReal C ∂μS := lintegral_mono fun x ↦ hfnBnd _
-        _ = ENNReal.ofReal C := by rw [lintegral_const, measure_univ, mul_one]
+    have hLe : ∫⁻ x, fn ((splitSpace V 𝒰 hSR).symm (x, y)) ∂μS ≤ ENNReal.ofReal C :=
+      (lintegral_mono fun x ↦ hfnBnd _).trans_eq (by rw [lintegral_const, measure_univ, mul_one])
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hLe).trans_eq (ENNReal.toReal_ofReal hC0)
-  refine ⟨hAeMeas, ?_⟩
+  refine ⟨hAeMeas, hOuterM, ?_⟩
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hfInt, integral_congr_ae hSliceEq,
-    integral_sub hIntP_toReal hIntN_toReal,
-    integral_toReal hMP.aemeasurable (Filter.Eventually.of_forall hSlicePFin),
-    integral_toReal hMN.aemeasurable (Filter.Eventually.of_forall hSliceNFin),
-    ← hIntP, ← hIntN]
+    integral_sub hIntP_toReal hIntN_toReal]
+  have h1 := integral_toReal (hMP.aemeasurable (μ := μD)) (Filter.Eventually.of_forall hSlicePFin)
+  have h2 := integral_toReal (hMN.aemeasurable (μ := μD)) (Filter.Eventually.of_forall hSliceNFin)
+  simp only [Function.comp_def, Pi.neg_apply] at h1 h2 hIntP hIntN
+  dsimp only [fp, fn]
+  rw [h1, h2, ← hIntP, ← hIntN]
+
+/-- Keisler's Fubini theorem for bounded real-valued Loeb-measurable functions. -/
+theorem keisler_fubini_integral (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    {S R : Finset (Fin m)} (hSR : S ⊆ R) {f : Space V 𝒰 R → ℝ}
+    (hf : Measurable f) {C : ℝ} (hC : ∀ z, |f z| ≤ C) :
+    (∀ᵐ y ∂(loebMeasure V 𝒰 h𝒰 (R \ S)),
+      Measurable (fun x ↦ f ((splitSpace V 𝒰 hSR).symm (x, y)))) ∧
+    ∫ z, f z ∂(loebMeasure V 𝒰 h𝒰 R) =
+      ∫ y, (∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y)) ∂(loebMeasure V 𝒰 h𝒰 S))
+        ∂(loebMeasure V 𝒰 h𝒰 (R \ S)) :=
+  let h := keisler_fubini_integral_aux V 𝒰 h𝒰 hSR hf hC
+  ⟨h.1, h.2.2⟩
+
+/-- Outer-integral measurability companion to `keisler_fubini_integral`. -/
+lemma measurable_keisler_fubini_integral (𝒰 : Ultrafilter ℕ)
+    (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop) {S R : Finset (Fin m)} (hSR : S ⊆ R)
+    {f : Space V 𝒰 R → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ z, |f z| ≤ C) :
+    Measurable (fun y ↦ ∫ x, f ((splitSpace V 𝒰 hSR).symm (x, y))
+      ∂(loebMeasure V 𝒰 h𝒰 S)) :=
+  (keisler_fubini_integral_aux V 𝒰 h𝒰 hSR hf hC).2.1
 
 end KeislerFubini
 
@@ -745,13 +763,13 @@ lemma loebMeasure_preimage_projFull (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Fi
   loebMeasure_preimage_projSub V 𝒰 h𝒰 (Finset.subset_univ S) hE
 
 /-- The coordinate sub-σ-algebra on `FullSpace V 𝒰` induced by `projFull V 𝒰 S`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def subSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
     MeasurableSpace (FullSpace V 𝒰) :=
   (instMeasurableSpaceSpace V 𝒰 S).comap (projFull V 𝒰 S)
 
 /-- The sub-σ-algebra generated by all proper subsets of `S`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def ssubSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
     MeasurableSpace (FullSpace V 𝒰) :=
   ⨆ T ∈ S.ssubsets, subSigma V 𝒰 T
@@ -782,7 +800,7 @@ lemma subSigma_empty (𝒰 : Ultrafilter ℕ) : subSigma V 𝒰 ∅ = ⊥ := by
   refine le_antisymm ?_ bot_le
   rintro _ ⟨s, _, rfl⟩
   have hSub : Subsingleton (Space V 𝒰 ∅) := ⟨fun x y ↦ by
-    ext n t; exact (Finset.notMem_empty t.1 t.2).elim⟩
+    ext n t; exact (Finset.notMem_empty t.val t.property).elim⟩
   rcases Set.subsingleton_of_subsingleton.eq_empty_or_singleton (s := s) with rfl | ⟨a, rfl⟩
   · exact @MeasurableSet.empty _ ⊥
   · have hEq : projFull V 𝒰 ∅ ⁻¹' {a} = Set.univ := by
@@ -797,16 +815,16 @@ lemma subSigma_le_ssubSigma (𝒰 : Ultrafilter ℕ) {T S : Finset (Fin m)} (hTS
 
 lemma ssubSigma_eq_iSup_strictSub (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
     ssubSigma V 𝒰 S =
-      ⨆ T : {T : Finset (Fin m) // 1 ≤ T.card ∧ T ⊂ S}, subSigma V 𝒰 T.1 := by
+      ⨆ T : {T : Finset (Fin m) // 1 ≤ T.card ∧ T ⊂ S}, subSigma V 𝒰 T.val := by
   refine le_antisymm ?_ ?_
   · refine iSup₂_le fun T hT ↦ ?_
     have hTS : T ⊂ S := Finset.mem_ssubsets.mp hT
     by_cases hEmpty : T = ∅
     · subst hEmpty; rw [subSigma_empty]; exact bot_le
-    · have hCard : 1 ≤ T.card := Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hEmpty)
-      exact le_iSup (f := fun U : {U : Finset (Fin m) // 1 ≤ U.card ∧ U ⊂ S} ↦ subSigma V 𝒰 U.1)
+    · have hCard : 1 ≤ T.card := Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp hEmpty)
+      exact le_iSup (f := fun U : {U : Finset (Fin m) // 1 ≤ U.card ∧ U ⊂ S} ↦ subSigma V 𝒰 U.val)
         ⟨T, hCard, hTS⟩
-  · exact iSup_le fun T ↦ subSigma_le_ssubSigma V 𝒰 T.2.2
+  · exact iSup_le fun T ↦ subSigma_le_ssubSigma V 𝒰 T.property.2
 
 lemma measurableSet_subSigma_of_isInternal (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m))
     {E : Set (Space V 𝒰 S)} (hE : IsInternal V 𝒰 S E) :
@@ -1079,6 +1097,365 @@ theorem loeb_integral_mul_eq_condExp_mul
         refine integral_congr_ae ?_
         filter_upwards [hg'_ae] with ω hω
         simp [hω]
+
+/-- **Simultaneous hypergraph counting factorization on `FullSpace V 𝒰`**:
+given an antichain `F` of coordinate subsets (e.g., all of uniform cardinality `r`), bounded
+`subSigma e`-measurable functions `f e`, bounded `ssubSigma e`-measurable conditional expectation
+representatives `f' e =ᵐ μ[f e | ssubSigma e]`, and lower factors `h k` measurable wrt
+`subSigma (T k)` with `¬ (e ⊆ T k)` for all `e ∈ F, k ∈ K`, replacing every `f e` by `f' e`
+preserves the joint integral. -/
+theorem loeb_counting_prod_eq_condExp
+    (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    {F : Finset (Finset (Fin m))}
+    (hF : ∀ e₁ ∈ F, ∀ e₂ ∈ F, e₁ ≠ e₂ → ¬ (e₁ ⊆ e₂))
+    {f f' : Finset (Fin m) → FullSpace V 𝒰 → ℝ}
+    (hf_meas : ∀ e ∈ F, @Measurable _ _ (subSigma V 𝒰 e) _ (f e))
+    (hf_bdd : ∀ e ∈ F, ∃ C, ∀ ω, |f e ω| ≤ C)
+    (hf'_meas : ∀ e ∈ F, @Measurable _ _ (ssubSigma V 𝒰 e) _ (f' e))
+    (hf'_bdd : ∀ e ∈ F, ∃ C, ∀ ω, |f' e ω| ≤ C)
+    (hce : ∀ e ∈ F, f' e =ᵐ[loebFullMeasure V 𝒰 h𝒰]
+      (loebFullMeasure V 𝒰 h𝒰)[f e | ssubSigma V 𝒰 e])
+    {κ : Type*} (K : Finset κ) (T : κ → Finset (Fin m))
+    (hT : ∀ e ∈ F, ∀ k ∈ K, ¬ (e ⊆ T k))
+    {h : κ → FullSpace V 𝒰 → ℝ}
+    (hh_meas : ∀ k ∈ K, @Measurable _ _ (subSigma V 𝒰 (T k)) _ (h k))
+    (hh_bdd : ∀ k ∈ K, ∃ C, ∀ ω, |h k ω| ≤ C) :
+    ∫ ω, (∏ e ∈ F, f e ω) * (∏ k ∈ K, h k ω) ∂(loebFullMeasure V 𝒰 h𝒰) =
+      ∫ ω, (∏ e ∈ F, f' e ω) * (∏ k ∈ K, h k ω) ∂(loebFullMeasure V 𝒰 h𝒰) := by
+  classical
+  let μ := loebFullMeasure V 𝒰 h𝒰
+  suffices hStep : ∀ J : Finset (Finset (Fin m)), J ⊆ F →
+      ∫ ω, (∏ e ∈ F \ J, f e ω) * (∏ e ∈ J, f' e ω) * (∏ k ∈ K, h k ω) ∂μ =
+        ∫ ω, (∏ e ∈ F, f e ω) * (∏ k ∈ K, h k ω) ∂μ by
+    have hFull := hStep F Finset.Subset.rfl
+    simpa [Finset.sdiff_self] using hFull.symm
+  intro J
+  induction J using Finset.induction_on with
+  | empty => intro _; simp
+  | insert e₀ J he₀ ih =>
+    intro hJ'
+    have he₀F : e₀ ∈ F := hJ' (Finset.mem_insert_self e₀ J)
+    have hJF : J ⊆ F := (Finset.subset_insert e₀ J).trans hJ'
+    let idx : Finset (Finset (Fin m) ⊕ κ) :=
+      (F.erase e₀).map Function.Embedding.inl ∪ K.map Function.Embedding.inr
+    let R : Finset (Fin m) ⊕ κ → Finset (Fin m) := Sum.elim id T
+    let ψ : Finset (Fin m) ⊕ κ → FullSpace V 𝒰 → ℝ :=
+      Sum.elim (fun e ω ↦ if e ∈ J then f' e ω else f e ω) h
+    have hmem_inl : ∀ {e : Finset (Fin m)}, Sum.inl e ∈ idx ↔ e ∈ F.erase e₀ := fun {e} ↦ by
+      simp [idx]
+    have hmem_inr : ∀ {k : κ}, Sum.inr k ∈ idx ↔ k ∈ K := fun {k} ↦ by
+      simp [idx]
+    have hnot : ∀ i ∈ idx, ¬ (e₀ ⊆ R i) := by
+      rintro (e | k) hi
+      · rw [hmem_inl] at hi
+        exact hF e₀ he₀F e (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi).symm
+      · rw [hmem_inr] at hi
+        exact hT e₀ he₀F k hi
+    have hψ_meas : ∀ i ∈ idx, @Measurable _ _ (subSigma V 𝒰 (R i)) _ (ψ i) := by
+      rintro (e | k) hi
+      · rw [hmem_inl] at hi
+        have heF : e ∈ F := Finset.mem_of_mem_erase hi
+        dsimp only [ψ, R, Sum.elim_inl, id_eq]
+        split_ifs
+        · exact (hf'_meas e heF).mono (ssubSigma_le_subSigma V 𝒰 h𝒰 e) le_rfl
+        · exact hf_meas e heF
+      · rw [hmem_inr] at hi
+        exact hh_meas k hi
+    have hψ_bdd : ∀ i ∈ idx, ∃ C, ∀ ω, |ψ i ω| ≤ C := by
+      rintro (e | k) hi
+      · rw [hmem_inl] at hi
+        have heF : e ∈ F := Finset.mem_of_mem_erase hi
+        dsimp only [ψ, Sum.elim_inl]
+        split_ifs
+        · exact hf'_bdd e heF
+        · exact hf_bdd e heF
+      · rw [hmem_inr] at hi
+        exact hh_bdd k hi
+    have hProdIdx : ∀ ω, ∏ i ∈ idx, ψ i ω =
+        (∏ e ∈ F \ insert e₀ J, f e ω) * (∏ e ∈ J, f' e ω) * ∏ k ∈ K, h k ω := by
+      intro ω
+      have hDisjIK : Disjoint ((F.erase e₀).map Function.Embedding.inl)
+          (K.map Function.Embedding.inr) := by
+        rw [Finset.disjoint_left]
+        rintro _ h1 h2
+        rcases Finset.mem_map.mp h1 with ⟨_, _, rfl⟩
+        rcases Finset.mem_map.mp h2 with ⟨_, _, hEq⟩
+        cases hEq
+      have hSplit : F.erase e₀ = (F \ insert e₀ J) ∪ J := by
+        ext e; simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_sdiff, Finset.mem_insert]
+        constructor
+        · rintro ⟨hne, heF⟩; by_cases heJ : e ∈ J
+          · exact Or.inr heJ
+          · exact Or.inl ⟨heF, by rintro (rfl | h) <;> contradiction⟩
+        · rintro (⟨heF, hnot⟩ | heJ)
+          · exact ⟨fun h ↦ hnot (Or.inl h), heF⟩
+          · exact ⟨fun h ↦ he₀ (h ▸ heJ), hJF heJ⟩
+      have hDisjSJ : Disjoint (F \ insert e₀ J) J := by
+        rw [Finset.disjoint_left]
+        intro e he1 he2; exact (Finset.mem_sdiff.mp he1).2 (Finset.mem_insert_of_mem he2)
+      rw [Finset.prod_union hDisjIK, Finset.prod_map, Finset.prod_map, hSplit,
+        Finset.prod_union hDisjSJ]
+      congr 1; congr 1
+      · refine Finset.prod_congr rfl fun e he ↦ ?_
+        have hneJ : e ∉ J := fun h ↦ (Finset.mem_sdiff.mp he).2 (Finset.mem_insert_of_mem h)
+        simp [ψ, hneJ]
+      · exact Finset.prod_congr rfl fun e he ↦ by simp [ψ, he]
+    have hSdiffIns : F \ J = insert e₀ (F \ insert e₀ J) := by
+      ext e; simp only [Finset.mem_sdiff, Finset.mem_insert]
+      by_cases he : e = e₀ <;> simp [he, he₀F, he₀]
+    have he₀NotSdiff : e₀ ∉ F \ insert e₀ J := by simp
+    have hLHS_eq : ∀ ω, (∏ e ∈ F \ insert e₀ J, f e ω) * (∏ e ∈ insert e₀ J, f' e ω) *
+        (∏ k ∈ K, h k ω) = f' e₀ ω * ∏ i ∈ idx, ψ i ω := fun ω ↦ by
+      rw [hProdIdx ω, Finset.prod_insert he₀]; ring
+    have hRHS_eq : ∀ ω, (∏ e ∈ F \ J, f e ω) * (∏ e ∈ J, f' e ω) * (∏ k ∈ K, h k ω) =
+        f e₀ ω * ∏ i ∈ idx, ψ i ω := fun ω ↦ by
+      rw [hProdIdx ω, hSdiffIns, Finset.prod_insert he₀NotSdiff]; ring
+    have hStepCE := loeb_integral_mul_eq_condExp_mul V 𝒰 h𝒰 e₀ idx R hnot
+      (hf_meas e₀ he₀F) (hf_bdd e₀ he₀F) hψ_meas hψ_bdd
+    calc ∫ ω, (∏ e ∈ F \ insert e₀ J, f e ω) * (∏ e ∈ insert e₀ J, f' e ω) *
+            (∏ k ∈ K, h k ω) ∂μ
+        = ∫ ω, f' e₀ ω * ∏ i ∈ idx, ψ i ω ∂μ := by simp_rw [hLHS_eq]
+      _ = ∫ ω, μ[f e₀ | ssubSigma V 𝒰 e₀] ω * ∏ i ∈ idx, ψ i ω ∂μ := by
+          refine integral_congr_ae ?_
+          filter_upwards [hce e₀ he₀F] with ω hω; rw [hω]
+      _ = ∫ ω, f e₀ ω * ∏ i ∈ idx, ψ i ω ∂μ := hStepCE.symm
+      _ = ∫ ω, (∏ e ∈ F \ J, f e ω) * (∏ e ∈ J, f' e ω) * (∏ k ∈ K, h k ω) ∂μ := by
+          simp_rw [hRHS_eq]
+      _ = ∫ ω, (∏ e ∈ F, f e ω) * (∏ k ∈ K, h k ω) ∂μ := ih hJF
+
+/-- The sub-σ-algebra on `FullSpace V 𝒰` generated directly by coordinate-`S` internal sets
+(without Carathéodory null-set completion). -/
+@[expose, instance_reducible]
+noncomputable def rawSubSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
+    MeasurableSpace (FullSpace V 𝒰) :=
+  MeasurableSpace.generateFrom {E | ∃ A, E = projFull V 𝒰 S ⁻¹' intSet V 𝒰 S A}
+
+/-- The sub-σ-algebra on `FullSpace V 𝒰` generated by `rawSubSigma V 𝒰 T` for strict subsets
+`T ⊂ S`. -/
+@[expose, instance_reducible]
+noncomputable def rawSsubSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
+    MeasurableSpace (FullSpace V 𝒰) :=
+  ⨆ T ∈ S.ssubsets, rawSubSigma V 𝒰 T
+
+lemma rawSubSigma_le_subSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
+    rawSubSigma V 𝒰 S ≤ subSigma V 𝒰 S := by
+  refine MeasurableSpace.generateFrom_le ?_
+  rintro _ ⟨A, rfl⟩
+  exact measurableSet_subSigma_of_isInternal V 𝒰 S (isInternal_intSet V 𝒰 S A)
+
+lemma rawSsubSigma_le_ssubSigma (𝒰 : Ultrafilter ℕ) (S : Finset (Fin m)) :
+    rawSsubSigma V 𝒰 S ≤ ssubSigma V 𝒰 S :=
+  iSup₂_le fun T hT ↦
+    (rawSubSigma_le_subSigma V 𝒰 T).trans
+      (le_iSup₂ (f := fun U (_ : U ∈ S.ssubsets) ↦ subSigma V 𝒰 U) T hT)
+
+lemma exists_measurableSet_ae_eq_of_generateFrom {Ω : Type*} {m₀ m₁ : MeasurableSpace Ω}
+    {μ : @Measure Ω m₀} {S : Set (Set Ω)}
+    (hS : ∀ s ∈ S, ∃ t, MeasurableSet[m₁] t ∧ μ (symmDiff s t) = 0)
+    {s : Set Ω} (hs : MeasurableSet[MeasurableSpace.generateFrom S] s) :
+    ∃ t, MeasurableSet[m₁] t ∧ μ (symmDiff s t) = 0 := by
+  induction hs with
+  | basic u hu => exact hS u hu
+  | empty => exact ⟨∅, @MeasurableSet.empty _ m₁, by simp⟩
+  | compl u _ ih =>
+    obtain ⟨t, ht, h0⟩ := ih
+    refine ⟨tᶜ, MeasurableSet.compl ht, ?_⟩
+    have hEq : symmDiff uᶜ tᶜ = symmDiff u t := by
+      ext x; simp only [Set.mem_symmDiff, Set.mem_compl_iff]; tauto
+    rwa [hEq]
+  | iUnion f _ ih =>
+    choose t ht h0 using ih
+    refine ⟨⋃ i, t i, MeasurableSet.iUnion ht, ?_⟩
+    refine measure_mono_null (fun x hx ↦ ?_) (measure_iUnion_null h0)
+    simp only [Set.mem_symmDiff, Set.mem_iUnion] at hx ⊢
+    rcases hx with ⟨⟨i, hi⟩, hnt⟩ | ⟨⟨i, hi⟩, hnf⟩
+    · exact ⟨i, Or.inl ⟨hi, fun hti ↦ hnt ⟨i, hti⟩⟩⟩
+    · exact ⟨i, Or.inr ⟨hi, fun hfi ↦ hnf ⟨i, hfi⟩⟩⟩
+
+lemma exists_rawSubSigma_ae_eq (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    (S : Finset (Fin m)) {E : Set (FullSpace V 𝒰)} (hE : MeasurableSet[subSigma V 𝒰 S] E) :
+    ∃ E₀, MeasurableSet[rawSubSigma V 𝒰 S] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0 := by
+  rcases hE with ⟨E₁, hE₁, rfl⟩
+  obtain ⟨A, B, hAm, hBm, hAE, hEB, hBA0⟩ := exists_generateFrom_sandwich V 𝒰 h𝒰 S hE₁
+  have hRawA : MeasurableSet[rawSubSigma V 𝒰 S] (projFull V 𝒰 S ⁻¹' A) := by
+    clear hAE hEB hBA0 hBm hE₁
+    induction hAm with
+    | basic s hs =>
+      rcases hs with ⟨C, rfl⟩; exact MeasurableSpace.measurableSet_generateFrom ⟨C, rfl⟩
+    | empty => exact @MeasurableSet.empty _ (rawSubSigma V 𝒰 S)
+    | compl s _ ih => exact ih.compl
+    | iUnion f _ ih => rw [Set.preimage_iUnion]; exact MeasurableSet.iUnion ih
+  have hloeb : loebFullMeasure V 𝒰 h𝒰 (projFull V 𝒰 S ⁻¹' (B \ A)) = 0 := by
+    rw [loebMeasure_preimage_projFull V 𝒰 h𝒰 S
+      ((generateFrom_isInternal_le V 𝒰 S _ hBm).diff (generateFrom_isInternal_le V 𝒰 S _ hAm))]
+    exact hBA0
+  refine ⟨projFull V 𝒰 S ⁻¹' A, hRawA, measure_mono_null (fun ω hω ↦ ?_) hloeb⟩
+  rcases hω with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact ⟨hEB h1, h2⟩
+  · exact absurd (hAE h1) h2
+
+lemma exists_rawSsubSigma_ae_eq (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    (S : Finset (Fin m)) {E : Set (FullSpace V 𝒰)} (hE : MeasurableSet[ssubSigma V 𝒰 S] E) :
+    ∃ E₀, MeasurableSet[rawSsubSigma V 𝒰 S] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0 := by
+  let gen : Set (Set (FullSpace V 𝒰)) :=
+    ⋃ T ∈ S.ssubsets, {s | MeasurableSet[subSigma V 𝒰 T] s}
+  have hGenEq : ssubSigma V 𝒰 S = MeasurableSpace.generateFrom gen := by
+    refine le_antisymm ?_ ?_
+    · exact iSup₂_le fun T hT s hs ↦
+        MeasurableSpace.measurableSet_generateFrom (Set.mem_iUnion₂.mpr ⟨T, hT, hs⟩)
+    · refine MeasurableSpace.generateFrom_le fun s hs ↦ ?_
+      rcases Set.mem_iUnion₂.mp hs with ⟨T, hT, hsT⟩
+      exact le_iSup₂ (f := fun U (_ : U ∈ S.ssubsets) ↦ subSigma V 𝒰 U) T hT s hsT
+  rw [hGenEq] at hE
+  refine exists_measurableSet_ae_eq_of_generateFrom
+    (m₁ := rawSsubSigma V 𝒰 S) (μ := loebFullMeasure V 𝒰 h𝒰) (fun s hs ↦ ?_) hE
+  rcases Set.mem_iUnion₂.mp hs with ⟨T, hT, hsT⟩
+  obtain ⟨t, ht, h0⟩ := exists_rawSubSigma_ae_eq V 𝒰 h𝒰 T hsT
+  exact ⟨t, le_iSup₂ (f := fun U (_ : U ∈ S.ssubsets) ↦ rawSubSigma V 𝒰 U) T hT t ht, h0⟩
+
+lemma exists_comap_ssubSigma_ae_eq_of_raw_le (𝒰 : Ultrafilter ℕ)
+    (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop) {α : Type*} {p : FullSpace V 𝒰 → α}
+    {S : Finset (Fin m)} {mL : MeasurableSpace α}
+    (hraw : rawSsubSigma V 𝒰 S ≤ mL.comap p)
+    {E : Set (FullSpace V 𝒰)} (hE : MeasurableSet[ssubSigma V 𝒰 S] E) :
+    ∃ E₀, MeasurableSet[mL.comap p] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0 := by
+  obtain ⟨E₀, hE₀, h0⟩ := exists_rawSsubSigma_ae_eq V 𝒰 h𝒰 S hE
+  exact ⟨E₀, hraw E₀ hE₀, h0⟩
+
+/-- Transfer conditional expectation along a measure-preserving map `p : FullSpace V 𝒰 → α`
+whose pulled-back lower σ-algebra `mL.comap p` agrees with `ssubSigma V 𝒰 S` up to null sets. -/
+lemma condExp_ssubSigma_comp_ae_eq (𝒰 : Ultrafilter ℕ)
+    (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop) {α : Type*} {mL : MeasurableSpace α}
+    [mα : MeasurableSpace α] {ν : Measure α} [IsProbabilityMeasure ν] {p : FullSpace V 𝒰 → α}
+    (hp : MeasurePreserving p (loebFullMeasure V 𝒰 h𝒰) ν) {S : Finset (Fin m)}
+    (hmL_le : mL ≤ mα) (hmL_comap : mL.comap p ≤ ssubSigma V 𝒰 S)
+    (h_ae : ∀ E, MeasurableSet[ssubSigma V 𝒰 S] E →
+      ∃ E₀, MeasurableSet[mL.comap p] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0)
+    {f : α → ℝ} (hf : Integrable f ν) :
+    (ν[f | mL]) ∘ p =ᵐ[loebFullMeasure V 𝒰 h𝒰]
+      (loebFullMeasure V 𝒰 h𝒰)[f ∘ p | ssubSigma V 𝒰 S] := by
+  have : IsFiniteMeasure (ν.trim hmL_le) := isFiniteMeasure_trim hmL_le
+  exact (hp.condExp_comap hmL_le hf.aestronglyMeasurable).symm.trans
+    (TauCeti.MeasureTheory.condExp_ae_eq_of_forall_exists_ae_eq hmL_comap
+      (ssubSigma_le_full V 𝒰 h𝒰 S) fun E hE ↦
+        let ⟨E₀, hE₀, h0⟩ := h_ae E hE
+        ⟨E₀, hE₀, measure_symmDiff_eq_zero_iff.mp h0⟩).symm
+
+/-- Simultaneous hypergraph counting factorization transferred along a measure-preserving map
+`p : FullSpace V 𝒰 → α`. -/
+theorem loeb_counting_prod_eq_condExp_of_measurePreserving
+    (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    {α : Type*} [mα : MeasurableSpace α] {ν : Measure α} [IsProbabilityMeasure ν]
+    {p : FullSpace V 𝒰 → α} (hp : MeasurePreserving p (loebFullMeasure V 𝒰 h𝒰) ν)
+    {F : Finset (Finset (Fin m))} (hF : ∀ e₁ ∈ F, ∀ e₂ ∈ F, e₁ ≠ e₂ → ¬ (e₁ ⊆ e₂))
+    (mS mL : Finset (Fin m) → MeasurableSpace α)
+    (hmS_le : ∀ e ∈ F, mS e ≤ mα) (hmL_le : ∀ e ∈ F, mL e ≤ mα)
+    (hmS_comap : ∀ e ∈ F, (mS e).comap p ≤ subSigma V 𝒰 e)
+    (hmL_comap : ∀ e ∈ F, (mL e).comap p ≤ ssubSigma V 𝒰 e)
+    (h_ae : ∀ e ∈ F, ∀ E, MeasurableSet[ssubSigma V 𝒰 e] E →
+      ∃ E₀, MeasurableSet[(mL e).comap p] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0)
+    {f f' : Finset (Fin m) → α → ℝ}
+    (hf_meas : ∀ e ∈ F, @Measurable _ _ (mS e) _ (f e))
+    (hf_bdd : ∀ e ∈ F, ∃ C, ∀ x, |f e x| ≤ C)
+    (hf'_meas : ∀ e ∈ F, @Measurable _ _ (mL e) _ (f' e))
+    (hf'_bdd : ∀ e ∈ F, ∃ C, ∀ x, |f' e x| ≤ C)
+    (hce : ∀ e ∈ F, f' e =ᵐ[ν] ν[f e | mL e])
+    {κ : Type*} (K : Finset κ) (T : κ → Finset (Fin m))
+    (hT : ∀ e ∈ F, ∀ k ∈ K, ¬ (e ⊆ T k))
+    (mT : κ → MeasurableSpace α) (hmT_le : ∀ k ∈ K, mT k ≤ mα)
+    (hmT_comap : ∀ k ∈ K, (mT k).comap p ≤ subSigma V 𝒰 (T k))
+    {h : κ → α → ℝ} (hh_meas : ∀ k ∈ K, @Measurable _ _ (mT k) _ (h k))
+    (hh_bdd : ∀ k ∈ K, ∃ C, ∀ x, |h k x| ≤ C) :
+    ∫ x, (∏ e ∈ F, f e x) * (∏ k ∈ K, h k x) ∂ν =
+      ∫ x, (∏ e ∈ F, f' e x) * (∏ k ∈ K, h k x) ∂ν := by
+  let μ := loebFullMeasure V 𝒰 h𝒰
+  have hce_full : ∀ e ∈ F,
+      (fun ω ↦ f' e (p ω)) =ᵐ[μ] μ[fun ω ↦ f e (p ω) | ssubSigma V 𝒰 e] := by
+    intro e he
+    obtain ⟨C, hC⟩ := hf_bdd e he
+    have hf_int : Integrable (f e) ν :=
+      Integrable.of_bound ((hf_meas e he).mono (hmS_le e he) le_rfl).aestronglyMeasurable C
+        (Filter.Eventually.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using hC x)
+    have hpull : (fun ω ↦ f' e (p ω)) =ᵐ[μ] ((ν[f e | mL e]) ∘ p) :=
+      hp.quasiMeasurePreserving.ae (hce e he)
+    exact hpull.trans
+      (condExp_ssubSigma_comp_ae_eq V 𝒰 h𝒰 hp (hmL_le e he) (hmL_comap e he) (h_ae e he) hf_int)
+  have hmProd : ∀ (g : Finset (Fin m) → α → ℝ), (∀ e ∈ F, Measurable (g e)) →
+      Measurable (fun x ↦ (∏ e ∈ F, g e x) * (∏ k ∈ K, h k x)) := fun g hg ↦
+    (Finset.measurable_prod F hg).mul
+      (Finset.measurable_prod K fun k hk ↦ (hh_meas k hk).mono (hmT_le k hk) le_rfl)
+  have hL : ∫ x, (∏ e ∈ F, f e x) * (∏ k ∈ K, h k x) ∂ν =
+      ∫ ω, (∏ e ∈ F, f e (p ω)) * (∏ k ∈ K, h k (p ω)) ∂μ := by
+    rw [← hp.map_eq, integral_map hp.aemeasurable
+      (hmProd f fun e he ↦ (hf_meas e he).mono (hmS_le e he) le_rfl).aestronglyMeasurable]
+  have hR : ∫ x, (∏ e ∈ F, f' e x) * (∏ k ∈ K, h k x) ∂ν =
+      ∫ ω, (∏ e ∈ F, f' e (p ω)) * (∏ k ∈ K, h k (p ω)) ∂μ := by
+    rw [← hp.map_eq, integral_map hp.aemeasurable
+      (hmProd f' fun e he ↦ (hf'_meas e he).mono (hmL_le e he) le_rfl).aestronglyMeasurable]
+  rw [hL, hR]
+  exact loeb_counting_prod_eq_condExp V 𝒰 h𝒰 hF
+    (fun e he ↦ ((hf_meas e he).comp (comap_measurable p)).mono (hmS_comap e he) le_rfl)
+    (fun e he ↦ let ⟨C, hC⟩ := hf_bdd e he; ⟨C, fun ω ↦ hC (p ω)⟩)
+    (fun e he ↦ ((hf'_meas e he).comp (comap_measurable p)).mono (hmL_comap e he) le_rfl)
+    (fun e he ↦ let ⟨C, hC⟩ := hf'_bdd e he; ⟨C, fun ω ↦ hC (p ω)⟩)
+    hce_full K T hT
+    (fun k hk ↦ ((hh_meas k hk).comp (comap_measurable p)).mono (hmT_comap k hk) le_rfl)
+    (fun k hk ↦ let ⟨C, hC⟩ := hh_bdd k hk; ⟨C, fun ω ↦ hC (p ω)⟩)
+
+/-- Relative conditional independence transferred along a measure-preserving map
+`p : FullSpace V 𝒰 → α`. -/
+theorem loeb_integral_mul_eq_condExp_mul_of_measurePreserving
+    (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 : Filter ℕ) ≤ Filter.atTop)
+    {α : Type*} {mS mL : MeasurableSpace α} [mα : MeasurableSpace α]
+    {ν : Measure α} [IsProbabilityMeasure ν]
+    {p : FullSpace V 𝒰 → α} (hp : MeasurePreserving p (loebFullMeasure V 𝒰 h𝒰) ν)
+    (S : Finset (Fin m)) (hmS_le : mS ≤ mα) (hmL_le : mL ≤ mα)
+    (hmS_comap : mS.comap p ≤ subSigma V 𝒰 S) (hmL_comap : mL.comap p ≤ ssubSigma V 𝒰 S)
+    (h_ae : ∀ E, MeasurableSet[ssubSigma V 𝒰 S] E →
+      ∃ E₀, MeasurableSet[mL.comap p] E₀ ∧ loebFullMeasure V 𝒰 h𝒰 (symmDiff E E₀) = 0)
+    {ι : Type*} (I : Finset ι) (R : ι → Finset (Fin m))
+    (mR : ι → MeasurableSpace α) (hmR_le : ∀ i ∈ I, mR i ≤ mα)
+    (hmR_comap : ∀ i ∈ I, (mR i).comap p ≤ subSigma V 𝒰 (R i))
+    (hnot : ∀ i ∈ I, ¬ (S ⊆ R i))
+    {f : α → ℝ} (hf_meas : @Measurable _ _ mS _ f) (hf_bdd : ∃ C, ∀ x, |f x| ≤ C)
+    {h : ι → α → ℝ} (hh_meas : ∀ i ∈ I, @Measurable _ _ (mR i) _ (h i))
+    (hh_bdd : ∀ i ∈ I, ∃ C, ∀ x, |h i x| ≤ C) :
+    ∫ x, f x * ∏ i ∈ I, h i x ∂ν = ∫ x, ν[f | mL] x * ∏ i ∈ I, h i x ∂ν := by
+  classical
+  obtain ⟨Cf, hCf⟩ := hf_bdd
+  let g : α → ℝ := fun x ↦ max (-Cf) (min Cf ((ν[f | mL]) x))
+  have hf_int : Integrable f ν :=
+    Integrable.of_bound (hf_meas.mono hmS_le le_rfl).aestronglyMeasurable Cf
+      (Filter.Eventually.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using hCf x)
+  have hg_meas : @Measurable _ _ mL _ g :=
+    measurable_const.max (measurable_const.min
+      (stronglyMeasurable_condExp (μ := ν) (m := mL) (f := f)).measurable)
+  have hg_bdd : ∀ x, |g x| ≤ Cf := fun x ↦ by
+    have hCf0 : 0 ≤ Cf := (abs_nonneg _).trans (hCf (p (Classical.arbitrary _)))
+    exact abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+  have hg_ae : g =ᵐ[ν] ν[f | mL] := by
+    have hU : ν[f | mL] ≤ᵐ[ν] fun _ ↦ Cf := by
+      rw [← condExp_const (μ := ν) hmL_le Cf]
+      exact condExp_mono hf_int (integrable_const Cf)
+        (Filter.Eventually.of_forall fun x ↦ (le_abs_self (f x)).trans (hCf x))
+    have hL : (fun _ ↦ -Cf) ≤ᵐ[ν] ν[f | mL] := by
+      rw [← condExp_const (μ := ν) hmL_le (-Cf)]
+      exact condExp_mono (integrable_const (-Cf)) hf_int
+        (Filter.Eventually.of_forall fun x ↦ (abs_le.mp (hCf x)).1)
+    filter_upwards [hU, hL] with x hu hl; simp only [g, min_eq_right hu, max_eq_right hl]
+  have hEq := loeb_counting_prod_eq_condExp_of_measurePreserving V 𝒰 h𝒰 hp
+    (F := {S}) (fun _ h1 _ h2 hne ↦ absurd (by simp_all) hne)
+    (fun _ ↦ mS) (fun _ ↦ mL) (fun _ _ ↦ hmS_le) (fun _ _ ↦ hmL_le)
+    (fun _ h ↦ by cases Finset.mem_singleton.mp h; exact hmS_comap)
+    (fun _ h ↦ by cases Finset.mem_singleton.mp h; exact hmL_comap)
+    (fun _ h ↦ by cases Finset.mem_singleton.mp h; exact h_ae)
+    (f := fun _ ↦ f) (f' := fun _ ↦ g)
+    (fun _ _ ↦ hf_meas) (fun _ _ ↦ ⟨Cf, hCf⟩) (fun _ _ ↦ hg_meas) (fun _ _ ↦ ⟨Cf, hg_bdd⟩)
+    (fun _ _ ↦ hg_ae) I R (fun _ h i hi ↦ by cases Finset.mem_singleton.mp h; exact hnot i hi)
+    mR hmR_le hmR_comap hh_meas hh_bdd
+  simp only [Finset.prod_singleton] at hEq
+  rw [hEq]
+  exact integral_congr_ae (hg_ae.mono fun x hx ↦ by dsimp only; rw [hx])
 
 end ProjectionsAndIndependence
 

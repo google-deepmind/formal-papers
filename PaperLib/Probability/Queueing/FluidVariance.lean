@@ -28,6 +28,11 @@ convergence as $n \to +\infty$.
   `ProbabilityTheory.exists_unique_adjustedFluidVar_solution`,
   `ProbabilityTheory.adjustedFluidVarSolution`, `ProbabilityTheory.remainingFluidVarSolution`,
   `ProbabilityTheory.tendstoUniformlyOn_adjustedFluidVar_solution_atTop`.
+
+## References
+
+* Andrew Daw, Chloe Pache, Angela Zhou, *Due Process on Hold: A Queueing Framework for Improving
+  Access in SNAP*, arXiv:2605.15165 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open Filter Metric Real Set

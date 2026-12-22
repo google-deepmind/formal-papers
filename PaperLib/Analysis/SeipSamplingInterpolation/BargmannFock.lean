@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Complex.GrowthOrder
 
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.MeasureTheory.Integral.Gamma
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Convergence
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -45,6 +46,12 @@ Hilbert space `Complex.BargmannFockSpace α` of entire square-integrable functio
 - `Complex.fockMonomial`, `Complex.orthonormal_fockMonomial`, `Complex.fockMonomialBasis`,
   `Complex.BargmannFockSpace.inner_fockMonomial_left`,
   `Complex.BargmannFockSpace.hasSum_taylor_norm_sq`
+
+## References
+
+* Arindam Chakraborty, *Understanding Partial PT symmetry as weighted composition conjugation in
+  Reproducing Kernel Hilbert Space :An application to non-hermitian Bose-Hubbard type
+  Hamiltonian in Fock space*, arXiv:2012.14101 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -266,7 +273,7 @@ theorem integral_conj_pow_mul_pow_gaussianPlanarMeasure {α : ℝ} (hα : 0 < α
           (r ^ (m + n) : ℂ) * Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * I * θ) := fun θ ↦ by
         simp only [circleMap, zero_add, map_mul, Complex.conj_ofReal, ← Complex.exp_conj,
           Complex.conj_I, mul_neg]
-        rw [mul_pow, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, mul_mul_mul_comm,
+        rw [mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul, mul_mul_mul_comm,
           ← pow_add, ← Complex.exp_add]
         congr 2; push_cast; ring
       simp_rw [hnorm, hterm, Complex.real_smul, ← mul_assoc, intervalIntegral.integral_const_mul]
@@ -408,6 +415,8 @@ theorem isClosed_bargmannFockSubmodule {α : ℝ} (hα : 0 < α) :
         _ < (K + 1) * (ε / (K + 1)) := mul_lt_mul_of_pos_left (hN m hm n hn) (by positivity)
         _ = ε := mul_div_cancel₀ ε (by positivity)
     exact TauCeti.HolomorphicFunctions.exists_tendstoLocallyUniformlyOn_of_cauchySeq
+      (fun K _ hKU ↦ ⟨1, ENNReal.one_ne_top, by
+        rw [one_smul]; exact Measure.restrict_mono hKU le_rfl⟩)
       (fun n ↦ (hf n).differentiableOn) (fun n ↦ (hmem n).coeFn_toLp) hcauchy
   let g : ℂ → ℂ := fun z ↦ limUnder atTop (fun n ↦ f n z)
   have hloc : TendstoLocallyUniformlyOn f g atTop univ := by
@@ -442,7 +451,7 @@ instance instInnerProductSpace (α : ℝ) : InnerProductSpace ℂ (BargmannFockS
 
 /-- Embedding of `BargmannFockSpace α` into the ambient `L²(μ_α)` space. -/
 def toLp (α : ℝ) (f : BargmannFockSpace α) : Lp ℂ 2 (gaussianPlanarMeasure α) :=
-  (f : ↥(bargmannFockSubmodule α)).1
+  (f : ↥(bargmannFockSubmodule α)).val
 
 /-- Injectivity of the embedding `BargmannFockSpace.toLp α`. -/
 theorem toLp_injective (α : ℝ) : Function.Injective (toLp α) := fun _ _ h ↦ Subtype.ext h
@@ -479,7 +488,7 @@ instance instCompleteSpace (α : ℝ) [hα : Fact (0 < α)] : CompleteSpace (Bar
 /-- Locally uniform `L²`-to-pointwise bound for the chosen entire representative. -/
 theorem exists_norm_choose_le {α : ℝ} [hα : Fact (0 < α)] (z : ℂ) :
     ∃ C : ℝ, ∀ g : BargmannFockSpace α,
-      ‖(g : ↥(bargmannFockSubmodule α)).2.choose z‖ ≤ C * ‖g‖ := by
+      ‖(g : ↥(bargmannFockSubmodule α)).property.choose z‖ ≤ C * ‖g‖ := by
   let R : ℝ := ‖z‖ + 2
   have hR : 0 < R := by positivity
   let U : Opens ℂ := ⟨ball 0 R, isOpen_ball⟩
@@ -492,15 +501,17 @@ theorem exists_norm_choose_le {α : ℝ} [hα : Fact (0 < α)] (z : ℂ) :
     ((volume (ball (0 : ℂ) 1)) ^ (1 / 2 : ℝ)).toReal
   let Cgauss : ℝ≥0∞ := ENNReal.ofReal ((π / α) * Real.exp (α * R ^ 2))
   refine ⟨Cvol * √Cgauss.toReal, fun g ↦ ?_⟩
-  let fg := (g : ↥(bargmannFockSubmodule α)).2.choose
+  let fg := (g : ↥(bargmannFockSubmodule α)).property.choose
   have hfg_ae : toLp α g =ᵐ[gaussianPlanarMeasure α] fg :=
-    (g : ↥(bargmannFockSubmodule α)).2.choose_spec.2
+    (g : ↥(bargmannFockSubmodule α)).property.choose_spec.2
   have hmem : MemLp fg 2 (volume.restrict (U : Set ℂ)) :=
     memLp_restrict_ball_of_memLp_gaussianPlanarMeasure hα.out hR
       ((Lp.memLp (toLp α g)).ae_eq hfg_ae)
-  have hlp := TauCeti.HolomorphicFunctions.norm_le_Lp_norm
-    (g : ↥(bargmannFockSubmodule α)).2.choose_spec.1.differentiableOn hmem.coeFn_toLp
-    zero_lt_one hball
+  have hlp : ‖fg z‖ ≤ Cvol * ‖hmem.toLp fg‖ := by
+    simpa [Cvol] using TauCeti.HolomorphicFunctions.norm_le_Lp_norm
+      (g : ↥(bargmannFockSubmodule α)).property.choose_spec.1.differentiableOn hmem.coeFn_toLp
+      zero_lt_one hball (c := 1) ENNReal.one_ne_top
+      (by rw [one_smul]; exact Measure.restrict_mono (ball_subset_closedBall.trans hball) le_rfl)
   have heLp : eLpNorm fg 2 (volume.restrict (U : Set ℂ)) ≤
       Cgauss ^ (1 / (2 : ℝ)) * eLpNorm (toLp α g) 2 (gaussianPlanarMeasure α) := by
     rw [eLpNorm_congr_ae hfg_ae]
@@ -519,28 +530,28 @@ theorem exists_norm_choose_le {α : ℝ} [hα : Fact (0 < α)] (z : ℂ) :
 function coercion maps each class to its unique entire representative on `ℂ`. -/
 instance instRKHS (α : ℝ) [Fact (0 < α)] : RKHS ℂ (BargmannFockSpace α) ℂ ℂ where
   coeCLM := ContinuousLinearMap.pi fun z ↦ LinearMap.mkContinuousOfExistsBound
-    { toFun := fun f ↦ (f : ↥(bargmannFockSubmodule α)).2.choose z
+    { toFun := fun f ↦ (f : ↥(bargmannFockSubmodule α)).property.choose z
       map_add' := fun f g ↦ congrFun (Measure.eq_of_ae_eq
-        (((f + g : ↥(bargmannFockSubmodule α)).2.choose_spec.2).symm.trans
+        (((f + g : ↥(bargmannFockSubmodule α)).property.choose_spec.2).symm.trans
           ((Lp.coeFn_add (toLp α f) (toLp α g)).trans
-            ((f : ↥(bargmannFockSubmodule α)).2.choose_spec.2.add
-              (g : ↥(bargmannFockSubmodule α)).2.choose_spec.2)))
-        (f + g : ↥(bargmannFockSubmodule α)).2.choose_spec.1.continuous
-        ((f : ↥(bargmannFockSubmodule α)).2.choose_spec.1.add
-          (g : ↥(bargmannFockSubmodule α)).2.choose_spec.1).continuous) z
+            ((f : ↥(bargmannFockSubmodule α)).property.choose_spec.2.add
+              (g : ↥(bargmannFockSubmodule α)).property.choose_spec.2)))
+        (f + g : ↥(bargmannFockSubmodule α)).property.choose_spec.1.continuous
+        ((f : ↥(bargmannFockSubmodule α)).property.choose_spec.1.add
+          (g : ↥(bargmannFockSubmodule α)).property.choose_spec.1).continuous) z
       map_smul' := fun c f ↦ by
         simpa using congrFun (Measure.eq_of_ae_eq
-          (((c • f : ↥(bargmannFockSubmodule α)).2.choose_spec.2).symm.trans
+          (((c • f : ↥(bargmannFockSubmodule α)).property.choose_spec.2).symm.trans
             ((Lp.coeFn_smul c (toLp α f)).trans
-              ((f : ↥(bargmannFockSubmodule α)).2.choose_spec.2.const_smul c)))
-          (c • f : ↥(bargmannFockSubmodule α)).2.choose_spec.1.continuous
-          ((f : ↥(bargmannFockSubmodule α)).2.choose_spec.1.const_smul c).continuous) z }
+              ((f : ↥(bargmannFockSubmodule α)).property.choose_spec.2.const_smul c)))
+          (c • f : ↥(bargmannFockSubmodule α)).property.choose_spec.1.continuous
+          ((f : ↥(bargmannFockSubmodule α)).property.choose_spec.1.const_smul c).continuous) z }
     (exists_norm_choose_le z)
   coeCLM_injective := fun f g hfg ↦ toLp_injective α <| Lp.ext <| by
-    filter_upwards [(f : ↥(bargmannFockSubmodule α)).2.choose_spec.2,
-      (g : ↥(bargmannFockSubmodule α)).2.choose_spec.2] with z hf hg
-    have hz : (f : ↥(bargmannFockSubmodule α)).2.choose z =
-      (g : ↥(bargmannFockSubmodule α)).2.choose z := congrFun hfg z
+    filter_upwards [(f : ↥(bargmannFockSubmodule α)).property.choose_spec.2,
+      (g : ↥(bargmannFockSubmodule α)).property.choose_spec.2] with z hf hg
+    have hz : (f : ↥(bargmannFockSubmodule α)).property.choose z =
+      (g : ↥(bargmannFockSubmodule α)).property.choose z := congrFun hfg z
     dsimp only [toLp]; rw [hf, hg, hz]
 
 /-- Construct an element of `BargmannFockSpace α` from an entire `L²(μ_α)` function. -/
@@ -559,7 +570,7 @@ variable {α : ℝ} [hα : Fact (0 < α)]
 
 /-- Every element of `BargmannFockSpace α` coerces to an entire function on `ℂ`. -/
 @[fun_prop] theorem differentiable (f : BargmannFockSpace α) : Differentiable ℂ (f : ℂ → ℂ) :=
-  (f : ↥(bargmannFockSubmodule α)).2.choose_spec.1
+  (f : ↥(bargmannFockSubmodule α)).property.choose_spec.1
 
 /-- Every element of `BargmannFockSpace α` coerces to a continuous function on `ℂ`. -/
 @[fun_prop] theorem continuous (f : BargmannFockSpace α) : Continuous (f : ℂ → ℂ) :=
@@ -568,7 +579,7 @@ variable {α : ℝ} [hα : Fact (0 < α)]
 /-- `(f : ℂ → ℂ)` agrees `gaussianPlanarMeasure α`-almost everywhere with `toLp α f`. -/
 theorem coeFn_ae_eq (f : BargmannFockSpace α) :
     toLp α f =ᵐ[gaussianPlanarMeasure α] (f : ℂ → ℂ) :=
-  (f : ↥(bargmannFockSubmodule α)).2.choose_spec.2
+  (f : ↥(bargmannFockSubmodule α)).property.choose_spec.2
 
 /-- Any entire function almost everywhere equal to `toLp α f` agrees with `f` everywhere on `ℂ`. -/
 theorem eq_of_ae_eq (f : BargmannFockSpace α) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
@@ -643,7 +654,7 @@ theorem not_memLp_exp_mul_sq :
     have hy_sq : z.im ^ 2 ≤ 1 := by nlinarith
     have hre : ((α : ℂ) * z ^ 2).re = α * (z.re ^ 2 - z.im ^ 2) := by
       rw [sq, Complex.mul_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]; ring
-    rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, hre,
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, hre,
       mul_assoc (α / π), ← Real.exp_add, Complex.sq_norm, normSq_apply, ← sq, ← sq]
     gcongr; nlinarith
   have hvol_T : volume T = ∞ := by
@@ -675,7 +686,7 @@ theorem memLp_exp_mul_conj_mul {α : ℝ} (hα : 0 < α) (z : ℂ) :
       ‖Complex.exp ((α : ℂ) * conj z * ζ)‖ ^ 2) =
       fun ζ : ℂ ↦ Real.exp (α * ‖z‖ ^ 2) * ((α / π) * Real.exp (-α * ‖ζ - z‖ ^ 2)) := by
     ext ζ
-    rw [smul_eq_mul, Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_assoc (α / π),
+    rw [smul_eq_mul, Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc (α / π),
       ← Real.exp_add, mul_left_comm, ← Real.exp_add]
     congr 2
     simp only [Complex.sq_norm, normSq_apply, Complex.mul_re, Complex.mul_im, Complex.conj_re,
@@ -854,7 +865,8 @@ private lemma mul_norm_inner_fockNormKernel_sq_eq (f : BargmannFockSpace α) (w 
     (α / π) * ‖⟪fockNormKernel α w, f⟫_ℂ‖ ^ 2 =
       ((α / π) * Real.exp (-α * ‖w‖ ^ 2)) • ‖f w‖ ^ 2 := by
   rw [inner_fockNormKernel_left, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (by positivity), mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, smul_eq_mul]
+    Real.norm_of_nonneg (by positivity), mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
+      smul_eq_mul]
   calc (α / π) * (‖f w‖ ^ 2 * Real.exp (2 * (-(α / 2) * ‖w‖ ^ 2)))
       = (α / π) * Real.exp (2 * (-(α / 2) * ‖w‖ ^ 2)) * ‖f w‖ ^ 2 := by ring
     _ = (α / π) * Real.exp (-α * ‖w‖ ^ 2) * ‖f w‖ ^ 2 := by congr 3; ring
@@ -1025,7 +1037,7 @@ theorem BargmannFockSpace.hasSum_taylor_norm_sq {α : ℝ} [hα : Fact (0 < α)]
     HasSum (fun n : ℕ ↦ ‖iteratedDeriv n (f : ℂ → ℂ) 0‖ ^ 2 / (α ^ n * Nat.factorial n))
       (‖f‖ ^ 2) := by
   have hpos : 0 < α := hα.out
-  refine ((fockMonomialBasis α).hasSum_norm_sq_inner f).congr_fun fun n ↦ ?_
+  refine ((fockMonomialBasis α).hasSum_norm_inner_sq f).congr_fun fun n ↦ ?_
   rw [congrFun coe_fockMonomialBasis n, f.inner_fockMonomial_left n, norm_div, Complex.norm_real,
     Real.norm_of_nonneg (by positivity), div_pow, Real.sq_sqrt (by positivity)]
 

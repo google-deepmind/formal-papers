@@ -50,6 +50,11 @@ algebras together with their axiomatic characterizations and $\le_L$ partial-ord
   `QuantumAlgebra.ImplicativeInvolutiveBEAlgebra.bCompl_leL_imp`,
   `QuantumAlgebra.ImplicativeInvolutiveBEAlgebra.oplus_leL`: partial-order and $\le_L$-arithmetic
   laws in implicative involutive BE algebras.
+
+## References
+
+* Lavinia Corina Ciungu, *Classification of states on certain orthomodular structures*,
+  arXiv:2503.00006 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -6,7 +6,9 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -29,6 +31,11 @@ integration-by-parts identity for exponential tilts of `smoothMinimax`.
   uniform `α⁻¹ log |I| + β⁻¹ log |J|` approximation bound.
 * `ProbabilityTheory.integral_smoothMinimax_exp_ibp_factor`:
   Gaussian integration-by-parts identity for `exp (-c * smoothMinimax α β (Z g))`.
+
+## References
+
+* Mihailo Stojnic, *Deep ReLU networks -- injectivity capacity upper bounds*, arXiv:2412.19677
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +124,8 @@ lemma lseMax_le_sup'_add {J : Type*} [Fintype J] [Nonempty J] {β : ℝ} (hβ : 
     _ = M + β⁻¹ * Real.log (Fintype.card J) := by
         rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hβ.ne', one_mul, add_comm]
 
-private lemma hasDerivAt_lseMax {J : Type*} [Fintype J] [Nonempty J] {β : ℝ} (hβ : 0 < β)
+/-- First-order derivative of `t ↦ lseMax β (fun j ↦ g j t)`. -/
+theorem hasDerivAt_lseMax {J : Type*} [Fintype J] [Nonempty J] {β : ℝ} (hβ : 0 < β)
     {g : J → ℝ → ℝ} {g' : J → ℝ} {t : ℝ} (hg : ∀ j, HasDerivAt (g j) (g' j) t) :
     HasDerivAt (fun s ↦ lseMax β fun j ↦ g j s)
       (∑ j : J, lseMaxWeight β (fun l ↦ g l t) j * g' j) t := by
@@ -132,7 +140,8 @@ private lemma hasDerivAt_lseMax {J : Type*} [Fintype J] [Nonempty J] {β : ℝ} 
     refine Finset.sum_congr rfl fun j _ ↦ ?_; have hβne : β ≠ 0 := hβ.ne'; field_simp
   exact hval ▸ hlog
 
-private lemma hasDerivAt_lseMaxWeight {J : Type*} [Fintype J] [Nonempty J] (β : ℝ)
+/-- First-order derivative of `t ↦ lseMaxWeight β (fun l ↦ g l t) j`. -/
+theorem hasDerivAt_lseMaxWeight {J : Type*} [Fintype J] [Nonempty J] (β : ℝ)
     {g : J → ℝ → ℝ} {g' : J → ℝ} {t : ℝ} (hg : ∀ l, HasDerivAt (g l) (g' l) t) (j : J) :
     HasDerivAt (fun s ↦ lseMaxWeight β (fun l ↦ g l s) j)
       (β * lseMaxWeight β (fun l ↦ g l t) j *
@@ -188,6 +197,11 @@ lemma softminWeight_eq_lseMaxWeight (α : ℝ) {I : Type*} [Fintype I] (f : I �
 @[simp] theorem softminWeight_nonneg (α : ℝ) {I : Type*} [Fintype I] [Nonempty I] (f : I → ℝ)
     (i : I) : 0 ≤ softminWeight α f i := by
   rw [softminWeight_eq_lseMaxWeight]; exact lseMaxWeight_nonneg α _ i
+
+/-- `softmin` weights are at most `1`. -/
+theorem softminWeight_le_one (α : ℝ) {I : Type*} [Fintype I] [Nonempty I] (f : I → ℝ)
+    (i : I) : softminWeight α f i ≤ 1 := by
+  rw [softminWeight_eq_lseMaxWeight]; exact lseMaxWeight_le_one α _ i
 
 /-- `softmin` weights sum to `1`. -/
 @[simp] theorem sum_softminWeight (α : ℝ) {I : Type*} [Fintype I] [Nonempty I] (f : I → ℝ) :
@@ -288,6 +302,29 @@ theorem abs_smoothMinimax_sub_inf'_sup'_le {α β : ℝ} (hα : 0 < α) (hβ : 0
     (Real.log_nonneg (by exact_mod_cast Fintype.card_pos (α := J)))
   rw [abs_le]; constructor <;> linarith
 
+/-- Lower bound `inf'_i sup'_j Z i j - (α⁻¹ log |I| + β⁻¹ log |J|) ≤ smoothMinimax α β Z`. -/
+theorem inf'_sub_le_smoothMinimax {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    {I J : Type*} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J] (Z : I → J → ℝ) :
+    (Finset.univ.inf' Finset.univ_nonempty fun i : I ↦
+        Finset.univ.sup' Finset.univ_nonempty (Z i)) -
+      (α⁻¹ * Real.log (Fintype.card I) + β⁻¹ * Real.log (Fintype.card J)) ≤
+      smoothMinimax α β Z := by
+  have h := (abs_le.mp (abs_smoothMinimax_sub_inf'_sup'_le hα hβ Z)).1
+  linarith
+
+/-- Upper bound `smoothMinimax α β Z ≤ inf'_i sup'_j Z i j + β⁻¹ * log |J|`. -/
+theorem smoothMinimax_le_inf'_add {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    {I J : Type*} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J] (Z : I → J → ℝ) :
+    smoothMinimax α β Z ≤
+      (Finset.univ.inf' Finset.univ_nonempty fun i : I ↦
+        Finset.univ.sup' Finset.univ_nonempty (Z i)) + β⁻¹ * Real.log (Fintype.card J) := by
+  obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
+    (fun i : I ↦ Finset.univ.sup' Finset.univ_nonempty (Z i))
+  refine (softmin_le_inf' hα _).trans <|
+    (Finset.inf'_le (fun i : I ↦ lseMax β (Z i)) (Finset.mem_univ i₀)).trans ?_
+  rw [hi₀]
+  exact lseMax_le_sup'_add hβ (Z i₀)
+
 end SmoothMinimax
 
 /-! ### 2. Continuity, derivatives, and Gaussian integration by parts -/
@@ -324,6 +361,22 @@ lemma continuous_smoothMinimaxWeight {I J X : Type*} [Fintype I] [Nonempty I]
     Continuous (fun x ↦ smoothMinimaxWeight α β (Z x) i j) :=
   (continuous_softminWeight α β hZ i).mul (continuous_lseMaxWeight β (hZ i) j)
 
+/-- First-order derivative of `t ↦ softminWeight α (fun i' ↦ f i' t) i`. -/
+theorem hasDerivAt_softminWeight (α : ℝ) {I : Type*} [Fintype I] [Nonempty I]
+    {f : I → ℝ → ℝ} {f' : I → ℝ} {t : ℝ} (hf : ∀ i', HasDerivAt (f i') (f' i') t) (i : I) :
+    HasDerivAt (fun s ↦ softminWeight α (fun i' ↦ f i' s) i)
+      (-α * softminWeight α (fun i' ↦ f i' t) i *
+        (f' i - ∑ i' : I, softminWeight α (fun k ↦ f k t) i' * f' i')) t := by
+  have hwt := hasDerivAt_lseMaxWeight α (fun i' ↦ (hf i').neg) i
+  have heq : (fun s ↦ softminWeight α (fun i' ↦ f i' s) i) =
+      fun s ↦ lseMaxWeight α (fun i' ↦ (-f i') s) i := by
+    funext s; exact softminWeight_eq_lseMaxWeight α (fun i' ↦ f i' s) i
+  rw [heq]
+  convert hwt using 1
+  simp only [softminWeight_eq_lseMaxWeight, Pi.neg_apply, Finset.sum_neg_distrib,
+    mul_neg, neg_mul]
+  ring
+
 lemma hasDerivAt_smoothMinimax {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     {I J : Type*} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J]
     {Z : ℝ → I → J → ℝ} {Z' : I → J → ℝ} {t : ℝ}
@@ -342,7 +395,8 @@ lemma hasDerivAt_smoothMinimax {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
   · simp only [← Finset.sum_neg_distrib, smoothMinimaxWeight_def,
       softminWeight_eq_lseMaxWeight, Finset.mul_sum, mul_neg, neg_neg, mul_assoc]
 
-private lemma hasDerivAt_smoothMinimaxWeight {α β : ℝ} (hβ : 0 < β)
+/-- First-order derivative of `t ↦ smoothMinimaxWeight α β (Z t) i j`. -/
+theorem hasDerivAt_smoothMinimaxWeight {α β : ℝ} (hβ : 0 < β)
     {I J : Type*} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J]
     {Z : ℝ → I → J → ℝ} {Z' : I → J → ℝ} {t : ℝ}
     (hZ : ∀ i j, HasDerivAt (fun s ↦ Z s i j) (Z' i j) t) (i : I) (j : J) :
@@ -533,6 +587,270 @@ private lemma sum_minimax_hessian_identity {I J ι : Type*} [Fintype I] [Fintype
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j' _ ↦ ?_
     exact (Finset.mul_sum Finset.univ (fun a ↦ (C i j a - C i' j' a) ^ 2) (w i j * w i' j')).symm
+
+/-- Rewrites the coordinate-summed minimax Hessian quadratic form in terms of row-mean
+differences `(M i a - M i' a)^2` and inner differences `(C i j a - C i j' a)^2`. -/
+theorem smoothMinimax_hessian_eq_row_mean {I J ι : Type*} [Fintype I] [Nonempty I]
+    [Fintype J] [Nonempty J] [Fintype ι]
+    (α β : ℝ) (Z : I → J → ℝ) (C : I → J → ι → ℝ) :
+    let u := softminWeight α fun i ↦ lseMax β (Z i)
+    let q := fun i : I ↦ lseMaxWeight β (Z i)
+    let w := smoothMinimaxWeight α β Z
+    let M := fun i : I ↦ fun a : ι ↦ ∑ j : J, q i j * C i j a
+    ((α + β) / 2) * ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' *
+        ∑ a : ι, (C i j a - C i j' a) ^ 2 -
+      (α / 2) * ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J, w i j * w i' j' *
+        ∑ a : ι, (C i j a - C i' j' a) ^ 2 =
+    (1 / 2 : ℝ) * ∑ a : ι,
+      (-(α * ∑ i : I, ∑ i' : I, u i * u i' * (M i a - M i' a) ^ 2) +
+        β * ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' * (C i j a - C i j' a) ^ 2) := by
+  intro u q w M
+  have hu : ∑ i : I, u i = 1 := sum_softminWeight α _
+  have hq (i : I) : ∑ j : J, q i j = 1 := sum_lseMaxWeight β (Z i)
+  have hw_sum : ∑ p : I × J, w p.1 p.2 = 1 := by
+    rw [Fintype.sum_prod_type]; exact sum_smoothMinimaxWeight α β Z
+  have ha_id (a : ι) :
+      ((α + β) / 2) * ∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2 -
+        (α / 2) * ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+          w i j * w i' j' * (C i j a - C i' j' a) ^ 2 =
+      (1 / 2 : ℝ) *
+        (-(α * ∑ i : I, ∑ i' : I, u i * u i' * (M i a - M i' a) ^ 2) +
+          β * ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' * (C i j a - C i j' a) ^ 2) := by
+    have hcross : (1 / 2) * ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+          w i j * w i' j' * (C i j a - C i' j' a) ^ 2 =
+        ∑ i : I, u i * ∑ j : J, q i j * C i j a ^ 2 - (∑ i : I, u i * M i a) ^ 2 := by
+      have hvar := sum_mul_sq_sub (fun p : I × J ↦ w p.1 p.2) hw_sum (fun p : I × J ↦ C p.1 p.2 a)
+      simp only [Fintype.sum_prod_type] at hvar
+      have hA : ∑ i : I, ∑ j : J, w i j * C i j a ^ 2 =
+          ∑ i : I, u i * ∑ j : J, q i j * C i j a ^ 2 :=
+        Finset.sum_congr rfl fun i _ ↦ by
+          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by
+            simp [w, smoothMinimaxWeight_def, u, q, mul_assoc]
+      have hB : ∑ i : I, ∑ j : J, w i j * C i j a = ∑ i : I, u i * M i a :=
+        Finset.sum_congr rfl fun i _ ↦ by
+          simp [w, smoothMinimaxWeight_def, u, q, M, Finset.mul_sum, mul_assoc]
+      have hC : ∑ i : I, ∑ j : J, ∑ i' : I, ∑ j' : J,
+            w i j * w i' j' * (C i j a - C i' j' a) ^ 2 =
+          ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+            w i j * w i' j' * (C i j a - C i' j' a) ^ 2 :=
+        Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
+      simpa only [hA, hB, hC] using hvar.symm
+    have hrow : (1 / 2) * ∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2 =
+        (∑ i : I, u i * ∑ j : J, q i j * C i j a ^ 2) - ∑ i : I, u i * M i a ^ 2 := by
+      have hi (i : I) : u i * (∑ j : J, q i j * C i j a ^ 2 - M i a ^ 2) =
+          (1 / 2) * (u i * ∑ j : J, ∑ j' : J, q i j * q i j' * (C i j a - C i j' a) ^ 2) := by
+        rw [sum_mul_sq_sub (q i) (hq i) (fun j ↦ C i j a)]; ring
+      have hsum := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ hi i
+      simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+      exact hsum.symm
+    have hM : (1 / 2) * ∑ i : I, ∑ i' : I, u i * u i' * (M i a - M i' a) ^ 2 =
+        ∑ i : I, u i * M i a ^ 2 - (∑ i : I, u i * M i a) ^ 2 :=
+      (sum_mul_sq_sub u hu (fun i ↦ M i a)).symm
+    have hdiff : (∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2) -
+        (∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+          w i j * w i' j' * (C i j a - C i' j' a) ^ 2) =
+        -(∑ i : I, ∑ i' : I, u i * u i' * (M i a - M i' a) ^ 2) := by linarith
+    have hcomb : ((α + β) / 2) * (∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2) -
+        (α / 2) * (∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+          w i j * w i' j' * (C i j a - C i' j' a) ^ 2) =
+      (α / 2) * ((∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2) -
+        (∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+          w i j * w i' j' * (C i j a - C i' j' a) ^ 2)) +
+      (β / 2) * ∑ i : I, u i * ∑ j : J, ∑ j' : J,
+          q i j * q i j' * (C i j a - C i j' a) ^ 2 := by ring
+    rw [hcomb, hdiff]; ring
+  have hL1 : ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' *
+        ∑ a : ι, (C i j a - C i j' a) ^ 2 =
+      ∑ a : ι, ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' * (C i j a - C i j' a) ^ 2 := by
+    calc ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' *
+            ∑ a : ι, (C i j a - C i j' a) ^ 2
+        = ∑ i : I, u i * ∑ j : J, ∑ a : ι, ∑ j' : J,
+            q i j * q i j' * (C i j a - C i j' a) ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ ↦ congrArg (u i * ·) ?_
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          simp_rw [Finset.mul_sum]; exact Finset.sum_comm
+      _ = ∑ i : I, ∑ a : ι, u i * ∑ j : J, ∑ j' : J,
+            q i j * q i j' * (C i j a - C i j' a) ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [Finset.sum_comm, Finset.mul_sum]
+      _ = _ := Finset.sum_comm
+  have hL2 : ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J, w i j * w i' j' *
+        ∑ a : ι, (C i j a - C i' j' a) ^ 2 =
+      ∑ a : ι, ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J,
+        w i j * w i' j' * (C i j a - C i' j' a) ^ 2 := by
+    calc ∑ i : I, ∑ i' : I, ∑ j : J, ∑ j' : J, w i j * w i' j' *
+            ∑ a : ι, (C i j a - C i' j' a) ^ 2
+        = ∑ i : I, ∑ i' : I, ∑ j : J, ∑ a : ι, ∑ j' : J,
+            w i j * w i' j' * (C i j a - C i' j' a) ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦
+            Finset.sum_congr rfl fun j _ ↦ ?_
+          simp_rw [Finset.mul_sum]; exact Finset.sum_comm
+      _ = ∑ i : I, ∑ i' : I, ∑ a : ι, ∑ j : J, ∑ j' : J,
+            w i j * w i' j' * (C i j a - C i' j' a) ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦ Finset.sum_comm
+      _ = ∑ i : I, ∑ a : ι, ∑ i' : I, ∑ j : J, ∑ j' : J,
+            w i j * w i' j' * (C i j a - C i' j' a) ^ 2 := by
+          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
+      _ = _ := Finset.sum_comm
+  rw [hL1, hL2, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun a _ ↦ ha_id a
+
+/-- Bilinear symmetry identity rewriting the Gaussian integration-by-parts gradient form in
+terms of squared differences `(M i - M i')^2` and `(C i j - C i j')^2`. -/
+theorem smoothMinimax_ibp_bilinear_identity {I J : Type*} [Fintype I] [Nonempty I]
+    [Fintype J] [Nonempty J] (α β : ℝ) (Z : I → J → ℝ) (C : I → J → ℝ) :
+    let u := softminWeight α fun i ↦ lseMax β (Z i)
+    let q := fun i : I ↦ lseMaxWeight β (Z i)
+    let M := fun i : I ↦ ∑ j : J, q i j * C i j
+    let Mbar := ∑ i : I, u i * M i
+    ∑ i : I, ∑ j : J, C i j *
+      ((-α * u i * (M i - Mbar)) * q i j + u i * (β * q i j * (C i j - M i))) =
+    (1 / 2 : ℝ) *
+      (-(α * ∑ i : I, ∑ i' : I, u i * u i' * (M i - M i') ^ 2) +
+        β * ∑ i : I, u i * ∑ j : J, ∑ j' : J, q i j * q i j' * (C i j - C i j') ^ 2) := by
+  intro u q M Mbar
+  have hid := sum_minimax_hessian_identity u (sum_softminWeight α _)
+    q (fun i ↦ sum_lseMaxWeight β _) (fun i j (_ : Unit) ↦ C i j) α β
+  have hrow := smoothMinimax_hessian_eq_row_mean α β Z (fun i j (_ : Unit) ↦ C i j)
+  dsimp only at hid hrow
+  simp only [Fintype.sum_unique] at hid hrow
+  rw [← hrow]
+  refine Eq.trans ?_ hid
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  have hM : ∑ i' : I, ∑ j' : J, (u i' * q i' j') * C i' j' = Mbar := by
+    dsimp only [Mbar, M]; refine Finset.sum_congr rfl fun i' _ ↦ ?_
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j' _ ↦ mul_assoc _ _ _
+  rw [hM]; dsimp only [M, smoothMinimaxWeight_def, u, q]; ring
+
+private lemma gordon_pair_sq_expand {I J ι : Type*} [Fintype J] [Fintype ι]
+    (p : I → J → ℝ) (C : I → J → ι → ℝ) (u u' : I) :
+    ∑ c : ι, (∑ v : J, p u v * C u v c - ∑ v' : J, p u' v' * C u' v' c) ^ 2 =
+      (∑ v : J, ∑ v' : J, p u v * p u v' * ∑ c : ι, C u v c * C u v' c) +
+      (∑ v : J, ∑ v' : J, p u' v * p u' v' * ∑ c : ι, C u' v c * C u' v' c) -
+      2 * ∑ v : J, ∑ v' : J, p u v * p u' v' * ∑ c : ι, C u v c * C u' v' c := by
+  have hsq_c (c : ι) :
+      (∑ v : J, p u v * C u v c - ∑ v' : J, p u' v' * C u' v' c) ^ 2 =
+      (∑ v : J, p u v * C u v c) ^ 2 + (∑ v' : J, p u' v' * C u' v' c) ^ 2 -
+        2 * ((∑ v : J, p u v * C u v c) * (∑ v' : J, p u' v' * C u' v' c)) := by ring
+  have hprod (w w' : I) (c : ι) :
+      (∑ v : J, p w v * C w v c) * (∑ v' : J, p w' v' * C w' v' c) =
+      ∑ v : J, ∑ v' : J, p w v * p w' v' * (C w v c * C w' v' c) := by
+    rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun v _ ↦ ?_
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun v' _ ↦ by ring
+  have hsq_prod (w : I) (c : ι) :
+      (∑ v : J, p w v * C w v c) ^ 2 =
+      ∑ v : J, ∑ v' : J, p w v * p w v' * (C w v c * C w v' c) := by rw [sq, hprod]
+  have hswap_sum (w w' : I) :
+      (∑ c : ι, ∑ v : J, ∑ v' : J, p w v * p w' v' * (C w v c * C w' v' c)) =
+      ∑ v : J, ∑ v' : J, p w v * p w' v' * ∑ c : ι, C w v c * C w' v' c := by
+    rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v _ ↦ ?_
+    rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v' _ ↦ ?_
+    rw [Finset.mul_sum]
+  simp_rw [hsq_c, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
+    hsq_prod, hprod, hswap_sum]
+
+/-- Quadratic form comparison under Gordon's variance and increment inequalities. -/
+theorem smoothMinimax_quadratic_comparison {I J ι₁ ι₂ : Type*} [Fintype I] [Fintype J]
+    [Fintype ι₁] [Fintype ι₂]
+    (A : I → J → ι₁ → ℝ) (B : I → J → ι₂ → ℝ)
+    (hdiag : ∀ u v, ∑ a : ι₁, A u v a ^ 2 = ∑ b : ι₂, B u v b ^ 2)
+    (hsame : ∀ u v₁ v₂, ∑ b : ι₂, (B u v₁ b - B u v₂ b) ^ 2 ≤
+      ∑ a : ι₁, (A u v₁ a - A u v₂ a) ^ 2)
+    (hdiff : ∀ u₁ u₂ v₁ v₂, u₁ ≠ u₂ →
+      ∑ a : ι₁, (A u₁ v₁ a - A u₂ v₂ a) ^ 2 ≤ ∑ b : ι₂, (B u₁ v₁ b - B u₂ v₂ b) ^ 2)
+    (q : I → ℝ) (hq : ∀ u, 0 ≤ q u) (p : I → J → ℝ) (hp : ∀ u v, 0 ≤ p u v) :
+    (∑ a : ι₁, ∑ u : I, ∑ u' : I,
+        q u * q u' * (∑ v : J, p u v * A u v a - ∑ v' : J, p u' v' * A u' v' a) ^ 2) ≤
+      (∑ b : ι₂, ∑ u : I, ∑ u' : I,
+        q u * q u' * (∑ v : J, p u v * B u v b - ∑ v' : J, p u' v' * B u' v' b) ^ 2) ∧
+    (∀ u : I,
+      (∑ b : ι₂, ∑ v : J, ∑ v' : J, p u v * p u v' * (B u v b - B u v' b) ^ 2) ≤
+        (∑ a : ι₁, ∑ v : J, ∑ v' : J, p u v * p u v' * (A u v a - A u v' a) ^ 2)) := by
+  refine ⟨?_, ?_⟩
+  · have hinner_same (u : I) (v v' : J) :
+        ∑ a : ι₁, A u v a * A u v' a ≤ ∑ b : ι₂, B u v b * B u v' b := by
+      have hd1 := hdiag u v; have hd2 := hdiag u v'; have hsub := hsame u v v'
+      have hexpA : ∑ a : ι₁, (A u v a - A u v' a) ^ 2 =
+          ∑ a : ι₁, A u v a ^ 2 + ∑ a : ι₁, A u v' a ^ 2 -
+            2 * ∑ a : ι₁, A u v a * A u v' a := by
+        have ht (a : ι₁) : (A u v a - A u v' a) ^ 2 =
+            A u v a ^ 2 + A u v' a ^ 2 - 2 * (A u v a * A u v' a) := by ring
+        simp_rw [ht, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      have hexpB : ∑ b : ι₂, (B u v b - B u v' b) ^ 2 =
+          ∑ b : ι₂, B u v b ^ 2 + ∑ b : ι₂, B u v' b ^ 2 -
+            2 * ∑ b : ι₂, B u v b * B u v' b := by
+        have ht (b : ι₂) : (B u v b - B u v' b) ^ 2 =
+            B u v b ^ 2 + B u v' b ^ 2 - 2 * (B u v b * B u v' b) := by ring
+        simp_rw [ht, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      linarith
+    have hinner_diff {u u' : I} (hu : u ≠ u') (v v' : J) :
+        ∑ b : ι₂, B u v b * B u' v' b ≤ ∑ a : ι₁, A u v a * A u' v' a := by
+      have hd1 := hdiag u v; have hd2 := hdiag u' v'; have hsub := hdiff u u' v v' hu
+      have hexpA : ∑ a : ι₁, (A u v a - A u' v' a) ^ 2 =
+          ∑ a : ι₁, A u v a ^ 2 + ∑ a : ι₁, A u' v' a ^ 2 -
+            2 * ∑ a : ι₁, A u v a * A u' v' a := by
+        have ht (a : ι₁) : (A u v a - A u' v' a) ^ 2 =
+            A u v a ^ 2 + A u' v' a ^ 2 - 2 * (A u v a * A u' v' a) := by ring
+        simp_rw [ht, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      have hexpB : ∑ b : ι₂, (B u v b - B u' v' b) ^ 2 =
+          ∑ b : ι₂, B u v b ^ 2 + ∑ b : ι₂, B u' v' b ^ 2 -
+            2 * ∑ b : ι₂, B u v b * B u' v' b := by
+        have ht (b : ι₂) : (B u v b - B u' v' b) ^ 2 =
+            B u v b ^ 2 + B u' v' b ^ 2 - 2 * (B u v b * B u' v' b) := by ring
+        simp_rw [ht, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      linarith
+    have hswapA :
+        (∑ a : ι₁, ∑ u : I, ∑ u' : I,
+          q u * q u' * (∑ v : J, p u v * A u v a - ∑ v' : J, p u' v' * A u' v' a) ^ 2) =
+        ∑ u : I, ∑ u' : I, q u * q u' *
+          ∑ a : ι₁, (∑ v : J, p u v * A u v a - ∑ v' : J, p u' v' * A u' v' a) ^ 2 := by
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u _ ↦ ?_
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u' _ ↦ ?_; rw [Finset.mul_sum]
+    have hswapB :
+        (∑ b : ι₂, ∑ u : I, ∑ u' : I,
+          q u * q u' * (∑ v : J, p u v * B u v b - ∑ v' : J, p u' v' * B u' v' b) ^ 2) =
+        ∑ u : I, ∑ u' : I, q u * q u' *
+          ∑ b : ι₂, (∑ v : J, p u v * B u v b - ∑ v' : J, p u' v' * B u' v' b) ^ 2 := by
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u _ ↦ ?_
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun u' _ ↦ ?_; rw [Finset.mul_sum]
+    rw [hswapA, hswapB]
+    refine Finset.sum_le_sum fun u _ ↦ Finset.sum_le_sum fun u' _ ↦ ?_
+    by_cases hu : u = u'
+    · subst hu; simp
+    · refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hq u) (hq u'))
+      rw [gordon_pair_sq_expand p A u u', gordon_pair_sq_expand p B u u']
+      have h1 : (∑ v : J, ∑ v' : J, p u v * p u v' * ∑ a : ι₁, A u v a * A u v' a) ≤
+          ∑ v : J, ∑ v' : J, p u v * p u v' * ∑ b : ι₂, B u v b * B u v' b :=
+        Finset.sum_le_sum fun v _ ↦ Finset.sum_le_sum fun v' _ ↦
+          mul_le_mul_of_nonneg_left (hinner_same u v v') (mul_nonneg (hp u v) (hp u v'))
+      have h2 : (∑ v : J, ∑ v' : J, p u' v * p u' v' * ∑ a : ι₁, A u' v a * A u' v' a) ≤
+          ∑ v : J, ∑ v' : J, p u' v * p u' v' * ∑ b : ι₂, B u' v b * B u' v' b :=
+        Finset.sum_le_sum fun v _ ↦ Finset.sum_le_sum fun v' _ ↦
+          mul_le_mul_of_nonneg_left (hinner_same u' v v') (mul_nonneg (hp u' v) (hp u' v'))
+      have h3 : (∑ v : J, ∑ v' : J, p u v * p u' v' * ∑ b : ι₂, B u v b * B u' v' b) ≤
+          ∑ v : J, ∑ v' : J, p u v * p u' v' * ∑ a : ι₁, A u v a * A u' v' a :=
+        Finset.sum_le_sum fun v _ ↦ Finset.sum_le_sum fun v' _ ↦
+          mul_le_mul_of_nonneg_left (hinner_diff hu v v') (mul_nonneg (hp u v) (hp u' v'))
+      linarith
+  · intro u
+    have hswapB :
+        (∑ b : ι₂, ∑ v : J, ∑ v' : J, p u v * p u v' * (B u v b - B u v' b) ^ 2) =
+        ∑ v : J, ∑ v' : J, p u v * p u v' * ∑ b : ι₂, (B u v b - B u v' b) ^ 2 := by
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v _ ↦ ?_
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v' _ ↦ ?_; rw [Finset.mul_sum]
+    have hswapA :
+        (∑ a : ι₁, ∑ v : J, ∑ v' : J, p u v * p u v' * (A u v a - A u v' a) ^ 2) =
+        ∑ v : J, ∑ v' : J, p u v * p u v' * ∑ a : ι₁, (A u v a - A u v' a) ^ 2 := by
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v _ ↦ ?_
+      rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun v' _ ↦ ?_; rw [Finset.mul_sum]
+    rw [hswapA, hswapB]
+    exact Finset.sum_le_sum fun v _ ↦ Finset.sum_le_sum fun v' _ ↦
+      mul_le_mul_of_nonneg_left (hsame u v v') (mul_nonneg (hp u v) (hp u v'))
 
 private lemma integrable_eval_pi_gaussianReal {ι : Type*} [Fintype ι] (a : ι) :
     Integrable (fun x : ι → ℝ ↦ |x a|) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=

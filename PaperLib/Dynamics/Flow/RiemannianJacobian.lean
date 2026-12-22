@@ -52,6 +52,11 @@ measure under $C^1$ partial diffeomorphisms on boundaryless Riemannian manifolds
   `Dynamics.setIntegral_riemannianVolume_image_of_partialDiffeomorph`: global change of variables
   for the Riemannian volume measure over measurable subsets of the source of a $C^1$ partial
   diffeomorphism.
+
+## References
+
+* Igor B. Furtat, *Convex Density Design for Regional Phase-Volume Contraction of Nonlinear
+  Systems*, arXiv:2610.06066 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -464,7 +469,7 @@ theorem measurableSet_image_of_partialDiffeomorph
     · rintro ⟨y', hy'T, hy'D, rfl⟩
       exact ⟨hy'T, hy'D⟩
   rw [hpre]
-  exact (MeasurableEmbedding.subtype_coe P.open_target.measurableSet).measurableSet_image.mpr
+  exact (MeasurableEmbedding.subtypeVal P.open_target.measurableSet).measurableSet_image.mpr
     (hmeas_sub hD)
 
 private theorem setLIntegral_riemannianVolume_image_of_partialDiffeomorph_of_subset_chart

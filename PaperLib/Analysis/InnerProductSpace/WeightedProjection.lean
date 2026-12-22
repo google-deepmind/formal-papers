@@ -1,20 +1,23 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
 /-!
-# Weighted Orthogonal Projections, Subspace Coercivity, and Connected Graph Laplacian Surjectivity
+# Weighted Orthogonal Projections and Subspace Coercivity
 
 This module develops positive-semidefinite weighted seminorms on real inner product spaces,
-weighted sums of orthogonal projections, Rayleigh-quotient subspace coercivity and
-positive-eigenspace duality inequalities, and finite-graph closed-neighborhood combinatorics
-together with zero-sum surjectivity of the connected graph Laplacian.
+weighted sums of orthogonal projections, Rayleigh-quotient subspace coercivity, and
+positive-eigenspace duality inequalities, all proved under standard Lean axioms.
 
 ## Main declarations
 
@@ -43,22 +46,21 @@ together with zero-sum surjectivity of the connected graph Laplacian.
   `ContinuousLinearMap.abs_inner_le_div_sqrt_subspaceMinEigenvalue_mul_weightedNorm`,
   `ContinuousLinearMap.exists_weightedProjSum_subspaceMinEigenvalue_pos`: positive-eigenspace
   duality inequalities and `ℝ²` non-vacuity witness.
-* `SimpleGraph.closedNeighborhood`, `SimpleGraph.maxClosedNeighborhoodCard`,
-  `SimpleGraph.degreeReciprocalWeight`,
-  `SimpleGraph.sum_degreeReciprocalWeight_closedNeighborhood_le_one`,
-  `SimpleGraph.sum_closedNeighborhood_comm`: closed neighborhoods and degree-reciprocal weights.
-* `SimpleGraph.lapMatrix_apply_eq_zero_of_not_mem_closedNeighborhood`,
-  `SimpleGraph.sum_closedNeighborhood_lapMatrix_eq_zero`,
-  `SimpleGraph.exists_lapMatrix_mulVec_eq_of_sum_eq_zero`,
-  `SimpleGraph.exists_lapMatrix_sum_smul_eq_of_sum_eq_zero`,
-  `SimpleGraph.not_exists_lapMatrix_bot_finTwo_mulVec_eq`: connected graph Laplacian surjectivity
-  and disconnected two-vertex sharpness counterexample.
+
+## References
+
+* Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
+  Hilbert Spaces*, 2nd ed., Springer, Cham, 2017, DOI: `10.1007/978-3-319-48311-5`.
+* Andrzej Cegielski, *Iterative Methods for Fixed Point Problems in Hilbert Spaces*,
+  Springer-Verlag, Berlin, 2012, DOI: `10.1007/978-3-642-30901-4`.
+* Xuyang Wu, Sindri Magnusson, Mikael Johansson, *Distributed Safe Resource Allocation using
+  Barrier Functions*, arXiv:2207.06009 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
-open scoped InnerProductSpace Matrix
+open scoped InnerProductSpace
 
 namespace ContinuousLinearMap
 
@@ -68,6 +70,7 @@ variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- The quadratic form `x ↦ ⟪x, W x⟫_ℝ` associated with a continuous linear operator `W` on a real
 inner product space. -/
+@[expose]
 def weightedNormSq (W : H →L[ℝ] H) (x : H) : ℝ :=
   ⟪x, W x⟫_ℝ
 
@@ -76,6 +79,7 @@ theorem weightedNormSq_def (W : H →L[ℝ] H) (x : H) : weightedNormSq W x = �
 
 /-- The weighted seminorm `x ↦ √⟪x, W x⟫_ℝ` associated with a continuous linear operator `W` on a
 real inner product space. -/
+@[expose]
 def weightedNorm (W : H →L[ℝ] H) (x : H) : ℝ :=
   Real.sqrt (weightedNormSq W x)
 
@@ -197,6 +201,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The weighted sum `∑ i, w i • P_{S i}` of orthogonal projections onto a finite family of
 subspaces `S i`. -/
+@[expose]
 def weightedProjSum (w : ι → ℝ) (S : ι → Submodule ℝ H)
     [∀ i, (S i).HasOrthogonalProjection] : H →L[ℝ] H :=
   ∑ i : ι, w i • (S i).starProjection
@@ -299,6 +304,7 @@ section SubspaceCoercivity
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- The infimum of the Rayleigh quotient `u ↦ ⟪u, W u⟫_ℝ` over unit vectors in a subspace `K`. -/
+@[expose]
 def subspaceMinEigenvalue (W : H →L[ℝ] H) (K : Submodule ℝ H) : ℝ :=
   sInf ((fun u : H ↦ ⟪u, W u⟫_ℝ) '' ((K : Set H) ∩ Metric.sphere 0 1))
 
@@ -530,218 +536,3 @@ theorem exists_weightedProjSum_subspaceMinEigenvalue_pos :
 end DualityInequalities
 
 end ContinuousLinearMap
-
-namespace SimpleGraph
-
-section ClosedNeighborhood
-
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The closed neighborhood `N[i] = {i} ∪ N(i)` of a vertex `i` in a finite simple graph `G`. -/
-def closedNeighborhood (i : V) : Finset V :=
-  insert i (G.neighborFinset i)
-
-theorem closedNeighborhood_def (i : V) :
-    G.closedNeighborhood i = insert i (G.neighborFinset i) :=
-  rfl
-
-@[simp, grind =]
-theorem mem_closedNeighborhood {i j : V} :
-    j ∈ G.closedNeighborhood i ↔ j = i ∨ G.Adj i j := by
-  simp [closedNeighborhood_def]
-
-/-- Every vertex lies in its own closed neighborhood. -/
-theorem self_mem_closedNeighborhood (i : V) : i ∈ G.closedNeighborhood i := by
-  simp
-
-/-- Closed-neighborhood membership is symmetric. -/
-theorem mem_closedNeighborhood_symm {i j : V} :
-    j ∈ G.closedNeighborhood i ↔ i ∈ G.closedNeighborhood j := by
-  simp only [mem_closedNeighborhood, eq_comm, G.adj_comm]
-
-@[simp, grind =]
-theorem card_closedNeighborhood_eq_degree_add_one (i : V) :
-    (G.closedNeighborhood i).card = G.degree i + 1 := by
-  rw [closedNeighborhood_def, Finset.card_insert_of_notMem (G.notMem_neighborFinset_self i),
-    card_neighborFinset_eq_degree]
-
-/-- Every closed neighborhood has strictly positive cardinality. -/
-theorem card_closedNeighborhood_pos (i : V) : 0 < (G.closedNeighborhood i).card := by
-  simp
-
-@[simp, grind =]
-theorem closedNeighborhood_eq_univ_iff (i : V) :
-    G.closedNeighborhood i = Finset.univ ↔ ∀ j : V, j = i ∨ G.Adj i j := by
-  simp [Finset.ext_iff]
-
-/-- The maximum closed-neighborhood cardinality `max_{ℓ ∈ N[j]} |N[ℓ]|` over vertices `ℓ` in the
-closed neighborhood of `j`. -/
-def maxClosedNeighborhoodCard (j : V) : ℕ :=
-  ((G.closedNeighborhood j).image fun ℓ ↦ (G.closedNeighborhood ℓ).card).max'
-    (Finset.Nonempty.image ⟨j, G.self_mem_closedNeighborhood j⟩ _)
-
-theorem maxClosedNeighborhoodCard_def (j : V) :
-    G.maxClosedNeighborhoodCard j =
-      ((G.closedNeighborhood j).image fun ℓ ↦ (G.closedNeighborhood ℓ).card).max'
-        (Finset.Nonempty.image ⟨j, G.self_mem_closedNeighborhood j⟩ _) :=
-  rfl
-
-/-- For every `ℓ ∈ N[j]`, the cardinality `|N[ℓ]|` is at most `maxClosedNeighborhoodCard j`. -/
-theorem card_closedNeighborhood_le_maxClosedNeighborhoodCard {j ℓ : V}
-    (h : ℓ ∈ G.closedNeighborhood j) :
-    (G.closedNeighborhood ℓ).card ≤ G.maxClosedNeighborhoodCard j :=
-  Finset.le_max' _ _ (Finset.mem_image_of_mem (fun v ↦ (G.closedNeighborhood v).card) h)
-
-/-- `maxClosedNeighborhoodCard j` is strictly positive for every vertex `j`. -/
-theorem maxClosedNeighborhoodCard_pos (j : V) : 0 < G.maxClosedNeighborhoodCard j :=
-  lt_of_lt_of_le (G.card_closedNeighborhood_pos j)
-    (G.card_closedNeighborhood_le_maxClosedNeighborhoodCard (G.self_mem_closedNeighborhood j))
-
-/-- The degree-reciprocal weight `w_j = 1 / max_{ℓ ∈ N[j]} |N[ℓ]|`. -/
-def degreeReciprocalWeight (j : V) : ℝ :=
-  1 / (G.maxClosedNeighborhoodCard j : ℝ)
-
-theorem degreeReciprocalWeight_def (j : V) :
-    G.degreeReciprocalWeight j = 1 / (G.maxClosedNeighborhoodCard j : ℝ) :=
-  rfl
-
-/-- Every degree-reciprocal weight is strictly positive. -/
-theorem degreeReciprocalWeight_pos (j : V) : 0 < G.degreeReciprocalWeight j :=
-  div_pos one_pos (Nat.cast_pos.mpr (G.maxClosedNeighborhoodCard_pos j))
-
-/-- Whenever `j ∈ N[i]`, the weight `degreeReciprocalWeight j` is bounded above by `1 / |N[i]|`. -/
-theorem degreeReciprocalWeight_le_inv_card_of_mem {i j : V} (h : j ∈ G.closedNeighborhood i) :
-    G.degreeReciprocalWeight j ≤ 1 / ((G.closedNeighborhood i).card : ℝ) := by
-  have hi : i ∈ G.closedNeighborhood j := G.mem_closedNeighborhood_symm.mp h
-  have hcard : ((G.closedNeighborhood i).card : ℝ) ≤ (G.maxClosedNeighborhoodCard j : ℝ) :=
-    Nat.cast_le.mpr (G.card_closedNeighborhood_le_maxClosedNeighborhoodCard hi)
-  exact one_div_le_one_div_of_le (Nat.cast_pos.mpr (G.card_closedNeighborhood_pos i)) hcard
-
-/-- The sum of degree-reciprocal weights over any closed neighborhood is at most `1`. -/
-theorem sum_degreeReciprocalWeight_closedNeighborhood_le_one (i : V) :
-    ∑ j ∈ G.closedNeighborhood i, G.degreeReciprocalWeight j ≤ 1 := by
-  calc ∑ j ∈ G.closedNeighborhood i, G.degreeReciprocalWeight j
-      ≤ ∑ _j ∈ G.closedNeighborhood i, (1 / ((G.closedNeighborhood i).card : ℝ)) :=
-        Finset.sum_le_sum fun j hj ↦ G.degreeReciprocalWeight_le_inv_card_of_mem hj
-    _ = ((G.closedNeighborhood i).card : ℝ) * (1 / ((G.closedNeighborhood i).card : ℝ)) := by
-        simp
-    _ = 1 := mul_one_div_cancel (Nat.cast_ne_zero.mpr (G.card_closedNeighborhood_pos i).ne')
-
-/-- Symmetry of summation over closed neighborhoods. -/
-theorem sum_closedNeighborhood_comm {M : Type*} [AddCommMonoid M] (f : V → V → M) :
-    ∑ i : V, ∑ j ∈ G.closedNeighborhood i, f i j =
-      ∑ i : V, ∑ j ∈ G.closedNeighborhood i, f j i := by
-  calc ∑ i : V, ∑ j ∈ G.closedNeighborhood i, f i j
-      = ∑ i : V, ∑ j : V, if j ∈ G.closedNeighborhood i then f i j else 0 := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
-    _ = ∑ j : V, ∑ i : V, if i ∈ G.closedNeighborhood j then f i j else 0 := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-        simp only [G.mem_closedNeighborhood_symm]
-    _ = ∑ j : V, ∑ i ∈ G.closedNeighborhood j, f i j := by
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
-
-end ClosedNeighborhood
-
-section ConnectedLaplacian
-
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- Entries of the graph Laplacian vanish outside closed neighborhoods. -/
-theorem lapMatrix_apply_eq_zero_of_not_mem_closedNeighborhood {R : Type*} [AddGroupWithOne R]
-    {i j : V} (h : j ∉ G.closedNeighborhood i) :
-    G.lapMatrix R j i = 0 := by
-  simp only [mem_closedNeighborhood, not_or] at h
-  rcases h with ⟨hne, hnadj⟩
-  have hnadj' : ¬ G.Adj j i := fun hadj ↦ hnadj ((G.adj_comm j i).mp hadj)
-  simp [lapMatrix, degMatrix, Matrix.diagonal_apply_ne _ hne, adjMatrix_apply, hnadj']
-
-/-- Each column of the real graph Laplacian sums to `0` over the closed neighborhood of its
-vertex. -/
-theorem sum_closedNeighborhood_lapMatrix_eq_zero (i : V) :
-    ∑ j ∈ G.closedNeighborhood i, G.lapMatrix ℝ j i = 0 := by
-  calc ∑ j ∈ G.closedNeighborhood i, G.lapMatrix ℝ j i
-      = ∑ j : V, G.lapMatrix ℝ j i :=
-        Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦
-          G.lapMatrix_apply_eq_zero_of_not_mem_closedNeighborhood hj
-    _ = ∑ j : V, G.lapMatrix ℝ i j :=
-        Finset.sum_congr rfl fun j _ ↦ (G.isSymm_lapMatrix ℝ).apply i j
-    _ = (G.lapMatrix ℝ *ᵥ 1) i := by
-        simp [Matrix.mulVec, dotProduct]
-    _ = 0 := by
-        rw [G.lapMatrix_mulVec_one_eq_zero ℝ, Pi.zero_apply]
-
-/-- For a connected finite simple graph `G`, the real graph Laplacian is surjective onto the
-hyperplane of zero-sum vertex functions. -/
-theorem exists_lapMatrix_mulVec_eq_of_sum_eq_zero (hG : G.Connected) {y : V → ℝ}
-    (hy : ∑ i : V, y i = 0) :
-    ∃ z : V → ℝ, (G.lapMatrix ℝ).mulVec z = y := by
-  let L : (V → ℝ) →ₗ[ℝ] (V → ℝ) := Matrix.toLin' (G.lapMatrix ℝ)
-  let sumMap : (V → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ ∑ i : V, x i
-      map_add' := fun x₁ x₂ ↦ Finset.sum_add_distrib
-      map_smul' := fun c x ↦ by simp [Finset.mul_sum] }
-  have hle : LinearMap.range L ≤ LinearMap.ker sumMap := by
-    rintro _ ⟨z, rfl⟩
-    change ∑ i : V, (G.lapMatrix ℝ *ᵥ z) i = 0
-    have hdot : ∑ i : V, (G.lapMatrix ℝ *ᵥ z) i = (1 : V → ℝ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ z) := by
-      simp [dotProduct]
-    rw [hdot, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-      (G.isSymm_lapMatrix ℝ).eq, G.lapMatrix_mulVec_one_eq_zero ℝ, zero_dotProduct]
-  have hker_dim : Module.finrank ℝ (LinearMap.ker L) = 1 := by
-    rw [← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix, ← Nat.card_eq_fintype_card,
-      G.card_connectedComponent_eq_one_iff.mpr hG]
-  have hL_rn := LinearMap.finrank_range_add_finrank_ker L
-  have hsum_surj : Function.Surjective sumMap := by
-    intro r
-    obtain ⟨v₀⟩ := hG.nonempty
-    refine ⟨Pi.single v₀ r, ?_⟩
-    change ∑ i : V, Pi.single v₀ r i = r
-    simp
-  have hsum_range : LinearMap.range sumMap = ⊤ := LinearMap.range_eq_top.mpr hsum_surj
-  have hsum_rn := LinearMap.finrank_range_add_finrank_ker sumMap
-  rw [hsum_range, finrank_top, Module.finrank_self] at hsum_rn
-  have hdim_eq :
-      Module.finrank ℝ (LinearMap.range L) = Module.finrank ℝ (LinearMap.ker sumMap) := by
-    omega
-  have hrange_eq : LinearMap.range L = LinearMap.ker sumMap :=
-    Submodule.eq_of_le_of_finrank_eq hle hdim_eq
-  have hy_mem : y ∈ LinearMap.range L := by
-    rw [hrange_eq]
-    exact hy
-  exact hy_mem
-
-/-- Vector-valued extension of `exists_lapMatrix_mulVec_eq_of_sum_eq_zero`: on a connected finite
-graph `G`, every zero-sum assignment `y : V → EuclideanSpace ℝ (Fin m)` lies in the image of the
-Kronecker-extended graph Laplacian. -/
-theorem exists_lapMatrix_sum_smul_eq_of_sum_eq_zero {m : ℕ} (hG : G.Connected)
-    {y : V → EuclideanSpace ℝ (Fin m)} (hy : ∑ i : V, y i = 0) :
-    ∃ z : V → EuclideanSpace ℝ (Fin m), ∀ j : V, ∑ i : V, G.lapMatrix ℝ j i • z i = y j := by
-  have hcoord : ∀ k : Fin m, ∃ z : V → ℝ, (G.lapMatrix ℝ).mulVec z = fun i ↦ y i k := by
-    intro k
-    refine G.exists_lapMatrix_mulVec_eq_of_sum_eq_zero hG ?_
-    have hk := congrArg (fun x : EuclideanSpace ℝ (Fin m) ↦ x k) hy
-    simpa only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.zero_apply] using hk
-  choose z hz using hcoord
-  refine ⟨fun i ↦ WithLp.toLp 2 (fun k ↦ z k i), fun j ↦ ?_⟩
-  ext k
-  have hjk := congrFun (hz k) j
-  simpa only [Matrix.mulVec, dotProduct, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply,
-    smul_eq_mul, WithLp.ofLp_toLp] using hjk
-
-/-- Sharpness counterexample: on the disconnected two-vertex graph `⊥ : SimpleGraph (Fin 2)`, the
-zero-sum vector `![1, -1]` is not in the range of the graph Laplacian. -/
-theorem not_exists_lapMatrix_bot_finTwo_mulVec_eq :
-    (∑ i : Fin 2, (![1, -1] : Fin 2 → ℝ) i = 0) ∧
-      ¬ ∃ z : Fin 2 → ℝ, ((⊥ : SimpleGraph (Fin 2)).lapMatrix ℝ).mulVec z = ![1, -1] := by
-  refine ⟨by simp [Fin.sum_univ_two], ?_⟩
-  rintro ⟨z, hz⟩
-  rw [lapMatrix_bot, Matrix.zero_mulVec] at hz
-  have h0 := congrFun hz 0
-  norm_num at h0
-
-end ConnectedLaplacian
-
-end SimpleGraph

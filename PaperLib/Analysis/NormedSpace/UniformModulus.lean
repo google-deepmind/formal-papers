@@ -37,6 +37,11 @@ This module develops modulus-based $q$-uniform convexity (`NormedSpace.IsQUnifor
   `InnerProductSpace.isPUniformlySmoothWith`, `InnerProductSpace.isPUniformlySmooth`,
   `NormedSpace.not_isQUniformlyConvex_pi_fin_two`,
   `NormedSpace.not_isPUniformlySmooth_pi_fin_two`
+
+## References
+
+* Changchi Huang, Jigen Peng, Yuchao Tang, *Hölder property of the resolvent of a monotone
+  operator in Banach spaces*, arXiv:2510.03774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

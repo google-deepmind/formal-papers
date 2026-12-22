@@ -27,6 +27,11 @@ norms, and the pointwise Malliavin finite-difference gradient formula on cylinde
   `ProbabilityTheory.coeFn_bernoulliAnnihil_bernoulliChaosLp`,
   `ProbabilityTheory.coeFn_bernoulliAnnihil_toLp_of_mem_span`: Malliavin finite-difference gradient
   representation along the `k`-th spin coordinate.
+
+## References
+
+* Ce Wang, *The uniform measure for quantum walk on hypercube: A quantum Bernoulli noises
+  approach*, arXiv:2211.07948 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ private def bernoulliAnnihilLpCLM (k : ℕ) :
         (by rintro _ ⟨s, rfl⟩; exact sum_rpow_bernoulliAnnihilSeq_le k c s))
 
 private lemma union_singleton_subtype_injective (k : ℕ) :
-    Function.Injective (fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.1 ∪ {k}) := by
+    Function.Injective (fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.val ∪ {k}) := by
   rintro ⟨τ₁, hτ₁⟩ ⟨τ₂, hτ₂⟩ hEq
   apply Subtype.ext
   have hsdiff := congrArg (· \ {k}) hEq
@@ -254,7 +259,7 @@ theorem bernoulliAnnihil_bernoulliChaosLp (k : ℕ) (σ : Finset ℕ) :
   classical
   apply (bernoulliChaosBasis p hp).repr.injective
   ext τ
-  rw [repr_bernoulliAnnihil_apply, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  rw [repr_bernoulliAnnihil_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
     HilbertBasis.repr_apply_apply, bernoulliChaosBasis_apply, inner_bernoulliChaosLp,
     inner_bernoulliChaosLp, smul_eq_mul]
   by_cases hkσ : k ∈ σ <;> by_cases hkτ : k ∈ τ
@@ -295,7 +300,7 @@ theorem bernoulliCreate_bernoulliChaosLp (k : ℕ) (σ : Finset ℕ) :
   classical
   apply (bernoulliChaosBasis p hp).repr.injective
   ext ρ
-  rw [repr_bernoulliCreate_apply, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  rw [repr_bernoulliCreate_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
     HilbertBasis.repr_apply_apply, bernoulliChaosBasis_apply, inner_bernoulliChaosLp,
     inner_bernoulliChaosLp, smul_eq_mul]
   by_cases hkσ : k ∈ σ <;> by_cases hkρ : k ∈ ρ
@@ -324,12 +329,12 @@ theorem bernoulliCreate_bernoulliChaosLp_of_notMem {k : ℕ} {σ : Finset ℕ} (
 /-- Unconditional series expansion of `bernoulliAnnihil p hp k f` indexed by `{τ // k ∉ τ}`. -/
 theorem hasSum_bernoulliAnnihil_subtype (k : ℕ) (f : Lp ℂ 2 (bernoulliNoiseMeasure p hp)) :
     HasSum (fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-        inner ℂ (bernoulliChaosLp p hp (τ.1 ∪ {k})) f • bernoulliChaosLp p hp τ.1)
+        inner ℂ (bernoulliChaosLp p hp (τ.val ∪ {k})) f • bernoulliChaosLp p hp τ.val)
       (bernoulliAnnihil p hp k f) := by
   have hrepr := (bernoulliChaosBasis p hp).hasSum_repr (bernoulliAnnihil p hp k f)
   simp_rw [bernoulliChaosBasis_apply, repr_bernoulliAnnihil_apply] at hrepr
   have hcomp : (fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-      inner ℂ (bernoulliChaosLp p hp (τ.1 ∪ {k})) f • bernoulliChaosLp p hp τ.1) =
+      inner ℂ (bernoulliChaosLp p hp (τ.val ∪ {k})) f • bernoulliChaosLp p hp τ.val) =
     (fun τ : Finset ℕ ↦ (if k ∈ τ then 0 else inner ℂ (bernoulliChaosLp p hp (τ ∪ {k})) f) •
       bernoulliChaosLp p hp τ) ∘ Subtype.val := funext fun ⟨τ, hτ⟩ ↦ by simp [hτ]
   rw [hcomp]
@@ -351,9 +356,9 @@ theorem hasSum_bernoulliAnnihil (k : ℕ) (f : Lp ℂ 2 (bernoulliNoiseMeasure p
     simp [hk]
   · have hEq : ((fun σ : Finset ℕ ↦
         ((if k ∈ σ then (1 : ℂ) else 0) * inner ℂ (bernoulliChaosLp p hp σ) f) •
-          bernoulliChaosLp p hp (σ \ {k})) ∘ fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.1 ∪ {k}) =
+          bernoulliChaosLp p hp (σ \ {k})) ∘ fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.val ∪ {k}) =
       fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-        inner ℂ (bernoulliChaosLp p hp (τ.1 ∪ {k})) f • bernoulliChaosLp p hp τ.1 :=
+        inner ℂ (bernoulliChaosLp p hp (τ.val ∪ {k})) f • bernoulliChaosLp p hp τ.val :=
       funext fun ⟨τ, hτ⟩ ↦ by
         dsimp only [Function.comp_apply]
         rw [Finset.union_sdiff_cancel_right (Finset.disjoint_singleton_right.mpr hτ)]
@@ -369,15 +374,15 @@ theorem bernoulliAnnihil_def (k : ℕ) (f : Lp ℂ 2 (bernoulliNoiseMeasure p hp
 /-- Unconditional series expansion of `bernoulliCreate p hp k g` indexed by `{τ // k ∉ τ}`. -/
 theorem hasSum_bernoulliCreate_subtype (k : ℕ) (g : Lp ℂ 2 (bernoulliNoiseMeasure p hp)) :
     HasSum (fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-        inner ℂ (bernoulliChaosLp p hp τ.1) g • bernoulliChaosLp p hp (τ.1 ∪ {k}))
+        inner ℂ (bernoulliChaosLp p hp τ.val) g • bernoulliChaosLp p hp (τ.val ∪ {k}))
       (bernoulliCreate p hp k g) := by
   classical
   have hrepr := (bernoulliChaosBasis p hp).hasSum_repr (bernoulliCreate p hp k g)
   simp_rw [bernoulliChaosBasis_apply, repr_bernoulliCreate_apply] at hrepr
   have hcomp : (fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-      inner ℂ (bernoulliChaosLp p hp τ.1) g • bernoulliChaosLp p hp (τ.1 ∪ {k})) =
+      inner ℂ (bernoulliChaosLp p hp τ.val) g • bernoulliChaosLp p hp (τ.val ∪ {k})) =
     (fun ρ : Finset ℕ ↦ (if k ∈ ρ then inner ℂ (bernoulliChaosLp p hp (ρ \ {k})) g else 0) •
-      bernoulliChaosLp p hp ρ) ∘ (fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.1 ∪ {k}) :=
+      bernoulliChaosLp p hp ρ) ∘ (fun τ : {τ : Finset ℕ // k ∉ τ} ↦ τ.val ∪ {k}) :=
     funext fun ⟨τ, hτ⟩ ↦ by
       dsimp only [Function.comp_apply]
       rw [Finset.union_sdiff_cancel_right (Finset.disjoint_singleton_right.mpr hτ)]
@@ -402,7 +407,7 @@ theorem hasSum_bernoulliCreate (k : ℕ) (g : Lp ℂ 2 (bernoulliNoiseMeasure p 
         ((if k ∈ σ then (0 : ℂ) else 1) * inner ℂ (bernoulliChaosLp p hp σ) g) •
           bernoulliChaosLp p hp (σ ∪ {k})) ∘ Subtype.val) =
       fun τ : {τ : Finset ℕ // k ∉ τ} ↦
-        inner ℂ (bernoulliChaosLp p hp τ.1) g • bernoulliChaosLp p hp (τ.1 ∪ {k}) :=
+        inner ℂ (bernoulliChaosLp p hp τ.val) g • bernoulliChaosLp p hp (τ.val ∪ {k}) :=
       funext fun ⟨τ, hτ⟩ ↦ by simp [hτ]
     rw [hEq]; exact hasSum_bernoulliCreate_subtype p hp k g
 

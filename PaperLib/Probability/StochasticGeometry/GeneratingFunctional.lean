@@ -71,6 +71,11 @@ reciprocal generating functionals of Poisson point configurations under standard
 * `ProbabilityTheory.lintegral_tprodPts_Icc_half_poissonConfigMeasure_real`,
   `ProbabilityTheory.integral_inv_tprodPts_Icc_half_poissonConfigMeasure_real`,
   `ProbabilityTheory.lintegral_inv_tprodPts_Ioc_id_poissonConfigMeasure_real_eq_top`.
+
+## References
+
+* Yi Zhong, Wenyi Zhang, Martin Haenggi, *Managing Interference Correlation Through Random
+  Medium Access*, arXiv:1304.1851 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ private theorem measurable_log_toENNReal {X : Type*} [MeasurableSpace X]
 
 private theorem tsum_insert_pts {S : Type*} [Bornology S] (f : S → ℝ≥0∞) {x : S}
     {ω : PointConfig S} (hx : x ∉ ω.pts) :
-    (∑' y : (ω.insertPt x).pts, f y.1) = f x + ∑' y : ω.pts, f y.1 := by
+    (∑' y : (ω.insertPt x).pts, f y.val) = f x + ∑' y : ω.pts, f y.val := by
   have hpts : (ω.insertPt x).pts = {x} ∪ ω.pts := by
     rw [PointConfig.pts_insertPt, singleton_union]
   rw [hpts, Summable.tsum_union_of_disjoint (disjoint_singleton_left.mpr hx)
@@ -144,7 +149,7 @@ private theorem tsum_insert_pts {S : Type*} [Bornology S] (f : S → ℝ≥0∞)
     { toFun := fun _ ↦ ⟨x, mem_singleton x⟩
       invFun := fun _ ↦ ()
       left_inv := fun _ ↦ rfl
-      right_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.2).symm }
+      right_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.property).symm }
   rw [← e.tsum_eq]
   simp [e]
 
@@ -159,23 +164,23 @@ variable {S : Type*} [Bornology S]
 /-- Multiplicative functional `∏_{x ∈ ω.pts} u(x)` of a point configuration `ω : PointConfig S`
 and an extended nonnegative test function `u : S → ℝ≥0∞`. -/
 noncomputable def tprodPts (u : S → ℝ≥0∞) (ω : PointConfig S) : ℝ≥0∞ :=
-  ∏' x : ω.pts, u x.1
+  ∏' x : ω.pts, u x.val
 
 /-- Unapplied defining equation for `PointConfig.tprodPts`. -/
 theorem tprodPts_def (u : S → ℝ≥0∞) :
-    PointConfig.tprodPts u = fun ω : PointConfig S ↦ ∏' x : ω.pts, u x.1 := by
+    PointConfig.tprodPts u = fun ω : PointConfig S ↦ ∏' x : ω.pts, u x.val := by
   rfl
 
 /-- Pointwise defining equation for `PointConfig.tprodPts`. -/
 theorem tprodPts_apply (u : S → ℝ≥0∞) (ω : PointConfig S) :
-    ω.tprodPts u = ∏' x : ω.pts, u x.1 := by
+    ω.tprodPts u = ∏' x : ω.pts, u x.val := by
   rfl
 
 /-- `PointConfig.tprodPts` depends on `u` only through its values on `ω.pts`. -/
 theorem tprodPts_congr {u v : S → ℝ≥0∞} {ω : PointConfig S}
     (h : ∀ x ∈ ω.pts, u x = v x) :
     ω.tprodPts u = ω.tprodPts v :=
-  tprod_congr fun x ↦ h x.1 x.2
+  tprod_congr fun x ↦ h x.val x.property
 
 /-- The product functional of the empty configuration equals `1`. -/
 @[simp, grind =]
@@ -194,7 +199,7 @@ theorem tprodPts_singleton (u : S → ℝ≥0∞) (x : S) :
       invFun := fun _ ↦ ()
       left_inv := fun _ ↦ rfl
       right_inv := fun y ↦ Subtype.ext (by
-        have hy : y.1 ∈ ({x} : Set S) := pts_singleton x ▸ y.2
+        have hy : y.val ∈ ({x} : Set S) := pts_singleton x ▸ y.property
         exact (mem_singleton_iff.mp hy).symm) }
   rw [← e.tprod_eq]
   simp [e]
@@ -208,14 +213,14 @@ theorem tprodPts_one (ω : PointConfig S) :
 /-- Negative-exponential series representation of `PointConfig.tprodPts`. -/
 theorem tprodPts_expNeg (f : S → ℝ≥0∞) (ω : PointConfig S) :
     ω.tprodPts (fun x ↦ (ENNReal.expNeg (f x) : ℝ≥0∞)) =
-      (ENNReal.expNeg (∑' x : ω.pts, f x.1) : ℝ≥0∞) :=
-  (ENNReal.coe_expNeg_tsum fun x : ω.pts ↦ f x.1).symm
+      (ENNReal.expNeg (∑' x : ω.pts, f x.val) : ℝ≥0∞) :=
+  (ENNReal.coe_expNeg_tsum fun x : ω.pts ↦ f x.val).symm
 
 /-- Positive-exponential series representation of `PointConfig.tprodPts`. -/
 theorem tprodPts_exp (g : S → ℝ≥0∞) (ω : PointConfig S) :
     ω.tprodPts (fun x ↦ EReal.exp (g x : EReal)) =
-      EReal.exp (((∑' x : ω.pts, g x.1 : ℝ≥0∞) : EReal)) :=
-  (ereal_exp_coe_tsum fun x : ω.pts ↦ g x.1).symm
+      EReal.exp (((∑' x : ω.pts, g x.val : ℝ≥0∞) : EReal)) :=
+  (ereal_exp_coe_tsum fun x : ω.pts ↦ g x.val).symm
 
 /-- Multiplicative inversion duality of `PointConfig.tprodPts` for tests `u ≤ 1`. -/
 theorem tprodPts_inv_of_le_one {u : S → ℝ≥0∞} (ω : PointConfig S) (hle : ∀ x, u x ≤ 1) :
@@ -273,18 +278,18 @@ theorem tprodPts_insertPt_of_finite {u : S → ℝ≥0∞} {x : S} {ω : PointCo
   let e : Option ω.pts ≃ (ω.insertPt x).pts :=
     { toFun := fun o ↦ match o with
         | none => ⟨x, by simp⟩
-        | some y => ⟨y.1, by simp [y.2]⟩
-      invFun := fun z ↦ if h : z.1 = x then none else some ⟨z.1, by
-        have hz : z.1 = x ∨ z.1 ∈ ω.pts := by simpa [pts_insertPt] using z.2
+        | some y => ⟨y.val, by simp [y.property]⟩
+      invFun := fun z ↦ if h : z.val = x then none else some ⟨z.val, by
+        have hz : z.val = x ∨ z.val ∈ ω.pts := by simpa [pts_insertPt] using z.property
         exact hz.resolve_left h⟩
       left_inv := fun o ↦ by
         cases o with
         | none => simp
         | some y =>
-          have hne : y.1 ≠ x := fun h ↦ hx (h ▸ y.2)
+          have hne : y.val ≠ x := fun h ↦ hx (h ▸ y.property)
           simp [hne]
       right_inv := fun z ↦ by
-        by_cases h : z.1 = x
+        by_cases h : z.val = x
         · exact Subtype.ext (by simp [h])
         · simp [h] }
   rw [tprodPts_apply, tprodPts_apply, ← e.tprod_eq, tprod_fintype, tprod_fintype,
@@ -351,18 +356,18 @@ theorem tprodPts_mono_of_le_one {u v : S → ℝ≥0∞} (ω : PointConfig S)
     (huv : ∀ x ∈ ω.pts, u x ≤ v x) (hv : ∀ x, v x ≤ 1) :
     ω.tprodPts u ≤ ω.tprodPts v := by
   rw [tprodPts_apply, tprodPts_apply,
-    ENNReal.tprod_eq_iInf_prod (fun x : ω.pts ↦ (huv x.1 x.2).trans (hv x.1)),
-    ENNReal.tprod_eq_iInf_prod (fun x : ω.pts ↦ hv x.1)]
-  exact iInf_mono fun s ↦ Finset.prod_le_prod fun x _ ↦ huv x.1 x.2
+    ENNReal.tprod_eq_iInf_prod (fun x : ω.pts ↦ (huv x.val x.property).trans (hv x.val)),
+    ENNReal.tprod_eq_iInf_prod (fun x : ω.pts ↦ hv x.val)]
+  exact iInf_mono fun s ↦ Finset.prod_le_prod fun x _ ↦ huv x.val x.property
 
 /-- Monotonicity of `PointConfig.tprodPts` on tests bounded below by `1`. -/
 theorem tprodPts_mono_of_one_le {u v : S → ℝ≥0∞} (ω : PointConfig S)
     (hu : ∀ x, 1 ≤ u x) (huv : ∀ x ∈ ω.pts, u x ≤ v x) :
     ω.tprodPts u ≤ ω.tprodPts v := by
   rw [tprodPts_apply, tprodPts_apply,
-    tprod_eq_iSup_prod_of_one_le (fun x : ω.pts ↦ hu x.1),
-    tprod_eq_iSup_prod_of_one_le (fun x : ω.pts ↦ (hu x.1).trans (huv x.1 x.2))]
-  exact iSup_mono fun s ↦ Finset.prod_le_prod fun x _ ↦ huv x.1 x.2
+    tprod_eq_iSup_prod_of_one_le (fun x : ω.pts ↦ hu x.val),
+    tprod_eq_iSup_prod_of_one_le (fun x : ω.pts ↦ (hu x.val).trans (huv x.val x.property))]
+  exact iSup_mono fun s ↦ Finset.prod_le_prod fun x _ ↦ huv x.val x.property
 
 end Basic
 
@@ -467,7 +472,7 @@ private theorem lintegral_exp_mul_natCast_poissonMeasure (r : ℝ≥0) (c : ℝ�
         ENNReal.ofReal ((Real.exp c) ^ k) := by
     have hcast : (((c : ℝ≥0∞) * k : ℝ≥0∞) : EReal) = (((c : ℝ) * k : ℝ) : EReal) := by
       norm_cast
-    rw [hcast, EReal.exp_coe, mul_comm, Real.exp_nat_mul]
+    rw [hcast, EReal.exp_coe, mul_comm, Real.exp_natCast_mul]
   simp_rw [hterm]
   rw [TauCeti.Probability.lintegral_ofReal_poissonMeasure (fun _ ↦ by positivity) r
     (TauCeti.Probability.hasSum_pow_poissonMeasure r (Real.exp c))]

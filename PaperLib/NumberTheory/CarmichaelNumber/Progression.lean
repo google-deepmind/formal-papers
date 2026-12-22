@@ -67,6 +67,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   J. Aust. Math. Soc. **88** (2010), no. 3, 313--321, DOI: 10.1017/S1446788710000169.
 - R. K. Guy, *Unsolved Problems in Number Theory*, Springer, 1981,
   DOI: 10.1007/978-1-4757-1738-9.
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

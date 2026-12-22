@@ -107,19 +107,19 @@ lemma fiberEmb_def (φ : S →o T) (t : T) :
 /-- Evaluating `fiberEmb φ t` at `x` returns the underlying element `x.1` in `S`. -/
 @[simp, grind =]
 lemma fiberEmb_apply (φ : S →o T) (t : T) (x : fiber φ t) :
-    fiberEmb φ t x = x.1 :=
+    fiberEmb φ t x = x.val :=
   rfl
 
 /-- Applying `φ` to the image of any `x : φ.fiber t` under `fiberEmb φ t` yields `t`. -/
 lemma apply_fiberEmb (φ : S →o T) (t : T) (x : fiber φ t) :
     φ (fiberEmb φ t x) = t :=
-  x.2
+  x.property
 
 /-- Transporting an element of `fiber φ t₁` along `h : t₁ = t₂` preserves its underlying value in
 `S`. -/
 @[simp, grind =]
 lemma fiber_eq_rec_val (φ : S →o T) {t₁ t₂ : T} (h : t₁ = t₂) (x : fiber φ t₁) :
-    (h ▸ x : fiber φ t₂).1 = x.1 := by
+    (h ▸ x : fiber φ t₂).val = x.val := by
   subst h
   rfl
 
@@ -131,17 +131,17 @@ section FiberProperties
 instance instUniqueFiberId {S : Type*} [Preorder S] (s : S) :
     Unique {x : S // (OrderHom.id : S →o S) x = s} where
   default := ⟨s, rfl⟩
-  uniq x := Subtype.ext x.2
+  uniq x := Subtype.ext x.property
 
 /-- Over any `t : T`, the fiber of an order isomorphism `e : S ≃o T` (viewed as `S →o T`) has
 unique element `⟨e.symm t, e.apply_symm_apply t⟩`. -/
 @[instance_reducible]
 def uniqueFiberOfOrderIso {S T : Type*} [Preorder S] [Preorder T] (e : S ≃o T) (t : T) :
-    Unique (fiber (e : S →o T) t) where
+    Unique (fiber e.toOrderHom t) where
   default := ⟨e.symm t, e.apply_symm_apply t⟩
-  uniq x := Subtype.ext (e.injective (x.2.trans (e.apply_symm_apply t).symm))
+  uniq x := Subtype.ext (e.injective (x.property.trans (e.apply_symm_apply t).symm))
 
-/-- The unique element of `fiber (e : S →o T) t` under `uniqueFiberOfOrderIso e t` is
+/-- The unique element of `fiber e.toOrderHom t` under `uniqueFiberOfOrderIso e t` is
 `⟨e.symm t, e.apply_symm_apply t⟩`. -/
 @[simp]
 lemma uniqueFiberOfOrderIso_default {S T : Type*} [Preorder S] [Preorder T] (e : S ≃o T) (t : T) :
@@ -170,10 +170,10 @@ def fiberCongrOrderIso {α₁ α₂ β₁ β₂ : Type*} [Preorder α₁] [Preor
     [Preorder β₂] (f : α₁ →o β₁) (g : α₂ →o β₂) (eα : α₁ ≃o α₂) (eβ : β₁ ≃o β₂)
     (hcomm : ∀ a, g (eα a) = eβ (f a)) (b₁ : β₁) :
     fiber f b₁ ≃o fiber g (eβ b₁) where
-  toFun x := ⟨eα x.1, by rw [hcomm, x.2]⟩
-  invFun y := ⟨eα.symm y.1, eβ.injective (by rw [← hcomm, eα.apply_symm_apply, y.2])⟩
-  left_inv x := Subtype.ext (eα.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (eα.apply_symm_apply y.1)
+  toFun x := ⟨eα x.val, by rw [hcomm, x.property]⟩
+  invFun y := ⟨eα.symm y.val, eβ.injective (by rw [← hcomm, eα.apply_symm_apply, y.property])⟩
+  left_inv x := Subtype.ext (eα.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (eα.apply_symm_apply y.val)
   map_rel_iff' := eα.map_rel_iff
 
 /-- Underlying value of `fiberCongrOrderIso f g eα eβ hcomm b₁ x` in `α₂`. -/
@@ -181,7 +181,7 @@ def fiberCongrOrderIso {α₁ α₂ β₁ β₂ : Type*} [Preorder α₁] [Preor
 lemma fiberCongrOrderIso_apply {α₁ α₂ β₁ β₂ : Type*} [Preorder α₁] [Preorder α₂] [Preorder β₁]
     [Preorder β₂] (f : α₁ →o β₁) (g : α₂ →o β₂) (eα : α₁ ≃o α₂) (eβ : β₁ ≃o β₂)
     (hcomm : ∀ a, g (eα a) = eβ (f a)) (b₁ : β₁) (x : fiber f b₁) :
-    (fiberCongrOrderIso f g eα eβ hcomm b₁ x).1 = eα x.1 :=
+    (fiberCongrOrderIso f g eα eβ hcomm b₁ x).val = eα x.val :=
   rfl
 
 /-- Underlying value of `(fiberCongrOrderIso f g eα eβ hcomm b₁).symm y` in `α₁`. -/
@@ -189,7 +189,7 @@ lemma fiberCongrOrderIso_apply {α₁ α₂ β₁ β₂ : Type*} [Preorder α₁
 lemma fiberCongrOrderIso_symm_apply {α₁ α₂ β₁ β₂ : Type*} [Preorder α₁] [Preorder α₂]
     [Preorder β₁] [Preorder β₂] (f : α₁ →o β₁) (g : α₂ →o β₂) (eα : α₁ ≃o α₂) (eβ : β₁ ≃o β₂)
     (hcomm : ∀ a, g (eα a) = eβ (f a)) (b₁ : β₁) (y : fiber g (eβ b₁)) :
-    ((fiberCongrOrderIso f g eα eβ hcomm b₁).symm y).1 = eα.symm y.1 :=
+    ((fiberCongrOrderIso f g eα eβ hcomm b₁).symm y).val = eα.symm y.val :=
   rfl
 
 end FiberProperties
@@ -202,7 +202,7 @@ order `S` into a partial order `T` induces an order isomorphism
 def fiberSigmaOrderIso {S T : Type*} [LinearOrder S] [PartialOrder T] (φ : S →o T) :
     S ≃o (Σₗ t : T, fiber φ t) where
   toFun s := toLex (⟨φ s, ⟨s, rfl⟩⟩ : Σ t : T, fiber φ t)
-  invFun p := (ofLex p).2.1
+  invFun p := (ofLex p).2.val
   left_inv _ := rfl
   right_inv p := by
     induction p using Lex.rec with | h p =>
@@ -235,7 +235,7 @@ lemma fiberSigmaOrderIso_apply {S T : Type*} [LinearOrder S] [PartialOrder T] (�
 @[simp, grind =]
 lemma fiberSigmaOrderIso_symm_apply {S T : Type*} [LinearOrder S] [PartialOrder T] (φ : S →o T)
     (p : Σₗ t : T, fiber φ t) :
-    (fiberSigmaOrderIso φ).symm p = (ofLex p).2.1 :=
+    (fiberSigmaOrderIso φ).symm p = (ofLex p).2.val :=
   rfl
 
 /-- Applying `sigmaLexFst (fiber φ)` to `fiberSigmaOrderIso φ s` recovers `φ s`. -/
@@ -250,7 +250,7 @@ recovers `φ`. -/
 @[simp]
 theorem sigmaLexFst_comp_toOrderHom_fiberSigmaOrderIso {S T : Type*} [LinearOrder S]
     [PartialOrder T] (φ : S →o T) :
-    (sigmaLexFst (fiber φ)).comp (fiberSigmaOrderIso φ : S →o Σₗ t : T, fiber φ t) = φ :=
+    (sigmaLexFst (fiber φ)).comp (fiberSigmaOrderIso φ).toOrderHom = φ :=
   rfl
 
 /-- Transporting an element of `fiber φ t₁.1` along `h : t₁ = t₂` in `fiber ψ w` preserves its
@@ -258,8 +258,8 @@ underlying value in `S`. -/
 @[simp, grind =]
 lemma comp_fiber_eq_rec_val {S T W : Type*} [Preorder S] [Preorder T] [Preorder W]
     (ψ : T →o W) (φ : S →o T) (w : W) {t₁ t₂ : fiber ψ w}
-    (h : t₁ = t₂) (x : fiber φ t₁.1) :
-    (h ▸ x : fiber φ t₂.1).1 = x.1 := by
+    (h : t₁ = t₂) (x : fiber φ t₁.val) :
+    (h ▸ x : fiber φ t₂.val).val = x.val := by
   subst h
   rfl
 
@@ -268,9 +268,9 @@ lemma comp_fiber_eq_rec_val {S T W : Type*} [Preorder S] [Preorder T] [Preorder 
 `fiber (ψ.comp φ) w` is canonically order-isomorphic to `Σₗ t : fiber ψ w, fiber φ t.1`. -/
 def compFiberOrderIso {S T W : Type*} [LinearOrder S] [PartialOrder T] [Preorder W]
     (ψ : T →o W) (φ : S →o T) (w : W) :
-    fiber (ψ.comp φ) w ≃o (Σₗ t : fiber ψ w, fiber φ t.1) where
-  toFun s := toLex (⟨⟨φ s.1, s.2⟩, ⟨s.1, rfl⟩⟩ : Σ t : fiber ψ w, fiber φ t.1)
-  invFun p := ⟨(ofLex p).2.1, (congrArg ψ (ofLex p).2.2).trans (ofLex p).1.2⟩
+    fiber (ψ.comp φ) w ≃o (Σₗ t : fiber ψ w, fiber φ t.val) where
+  toFun s := toLex (⟨⟨φ s.val, s.property⟩, ⟨s.val, rfl⟩⟩ : Σ t : fiber ψ w, fiber φ t.val)
+  invFun p := ⟨(ofLex p).2.val, (congrArg ψ (ofLex p).2.property).trans (ofLex p).1.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv p := by
     induction p using Lex.rec with | h p =>
@@ -279,15 +279,15 @@ def compFiberOrderIso {S T W : Type*} [LinearOrder S] [PartialOrder T] [Preorder
     subst hs
     rfl
   map_rel_iff' {s₁ s₂} := by
-    let t₁ : fiber ψ w := ⟨φ s₁.1, s₁.2⟩
-    let t₂ : fiber ψ w := ⟨φ s₂.1, s₂.2⟩
+    let t₁ : fiber ψ w := ⟨φ s₁.val, s₁.property⟩
+    let t₂ : fiber ψ w := ⟨φ s₂.val, s₂.property⟩
     rw [Sigma.Lex.le_def]
     refine ⟨?_, fun hle ↦ ?_⟩
     · rintro (hlt | ⟨heq, hle⟩)
       · by_contra! hgt
         exact not_le_of_gt (Subtype.mk_lt_mk.mp hlt) (φ.monotone hgt.le)
       · rwa [← Subtype.coe_le_coe, comp_fiber_eq_rec_val] at hle
-    · by_cases heq : φ s₁.1 = φ s₂.1
+    · by_cases heq : φ s₁.val = φ s₂.val
       · refine Or.inr ⟨Subtype.ext heq, ?_⟩
         rwa [← Subtype.coe_le_coe, comp_fiber_eq_rec_val]
       · exact Or.inl (Subtype.mk_lt_mk.mpr (lt_of_le_of_ne (φ.monotone hle) heq))
@@ -297,14 +297,14 @@ def compFiberOrderIso {S T W : Type*} [LinearOrder S] [PartialOrder T] [Preorder
 lemma compFiberOrderIso_apply {S T W : Type*} [LinearOrder S] [PartialOrder T] [Preorder W]
     (ψ : T →o W) (φ : S →o T) (w : W) (s : fiber (ψ.comp φ) w) :
     compFiberOrderIso ψ φ w s =
-      toLex (⟨⟨φ s.1, s.2⟩, ⟨s.1, rfl⟩⟩ : Σ t : fiber ψ w, fiber φ t.1) :=
+      toLex (⟨⟨φ s.val, s.property⟩, ⟨s.val, rfl⟩⟩ : Σ t : fiber ψ w, fiber φ t.val) :=
   rfl
 
 /-- Underlying value in `S` of `(compFiberOrderIso ψ φ w).symm p`. -/
 @[simp, grind =]
 lemma compFiberOrderIso_symm_coe {S T W : Type*} [LinearOrder S] [PartialOrder T] [Preorder W]
-    (ψ : T →o W) (φ : S →o T) (w : W) (p : Σₗ t : fiber ψ w, fiber φ t.1) :
-    ((compFiberOrderIso ψ φ w).symm p).1 = (ofLex p).2.1 :=
+    (ψ : T →o W) (φ : S →o T) (w : W) (p : Σₗ t : fiber ψ w, fiber φ t.val) :
+    ((compFiberOrderIso ψ φ w).symm p).val = (ofLex p).2.val :=
   rfl
 
 /-- Canonical order isomorphism identifying `fiber f s₂` with the fiber of `sumLexMap f g` over the
@@ -312,20 +312,20 @@ left summand element `toLex (Sum.inl s₂)`. -/
 def sumLexMapInlFiberOrderIso {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Preorder S₂]
     [Preorder T₁] [Preorder T₂] (f : S₁ →o S₂) (g : T₁ →o T₂) (s₂ : S₂) :
     fiber f s₂ ≃o fiber (sumLexMap f g) (toLex (Sum.inl s₂)) where
-  toFun s₁ := ⟨toLex (Sum.inl s₁.1), congrArg toLex (congrArg Sum.inl s₁.2)⟩
+  toFun s₁ := ⟨toLex (Sum.inl s₁.val), congrArg toLex (congrArg Sum.inl s₁.property)⟩
   invFun x :=
-    match hx : ofLex x.1 with
+    match hx : ofLex x.val with
     | Sum.inl s₁ =>
       ⟨s₁, by
         have hx2 : sumLexMap f g (toLex (Sum.inl s₁)) = toLex (Sum.inl s₂) := by
           rw [← hx, toLex_ofLex]
-          exact x.2
+          exact x.property
         exact Sum.inl.inj (toLex.injective ((sumLexMap_inl f g s₁).symm.trans hx2))⟩
     | Sum.inr t₁ =>
       False.elim (by
         have hx2 : sumLexMap f g (toLex (Sum.inr t₁)) = toLex (Sum.inl s₂) := by
           rw [← hx, toLex_ofLex]
-          exact x.2
+          exact x.property
         exact Sum.inl_ne_inr (toLex.injective ((sumLexMap_inr f g t₁).symm.trans hx2)).symm)
   left_inv _ := Subtype.ext rfl
   right_inv := fun ⟨u, hu⟩ ↦ Subtype.ext (by
@@ -341,7 +341,7 @@ def sumLexMapInlFiberOrderIso {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Pre
 lemma sumLexMapInlFiberOrderIso_apply {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Preorder S₂]
     [Preorder T₁] [Preorder T₂] (f : S₁ →o S₂) (g : T₁ →o T₂) (s₂ : S₂) (s₁ : fiber f s₂) :
     sumLexMapInlFiberOrderIso f g s₂ s₁ =
-      ⟨toLex (Sum.inl s₁.1), congrArg toLex (congrArg Sum.inl s₁.2)⟩ :=
+      ⟨toLex (Sum.inl s₁.val), congrArg toLex (congrArg Sum.inl s₁.property)⟩ :=
   rfl
 
 /-- Evaluating `(sumLexMapInlFiberOrderIso f g s₂).symm` on `⟨toLex (Sum.inl s₁), h⟩` extracts
@@ -359,20 +359,20 @@ right summand element `toLex (Sum.inr t₂)`. -/
 def sumLexMapInrFiberOrderIso {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Preorder S₂]
     [Preorder T₁] [Preorder T₂] (f : S₁ →o S₂) (g : T₁ →o T₂) (t₂ : T₂) :
     fiber g t₂ ≃o fiber (sumLexMap f g) (toLex (Sum.inr t₂)) where
-  toFun t₁ := ⟨toLex (Sum.inr t₁.1), congrArg toLex (congrArg Sum.inr t₁.2)⟩
+  toFun t₁ := ⟨toLex (Sum.inr t₁.val), congrArg toLex (congrArg Sum.inr t₁.property)⟩
   invFun x :=
-    match hx : ofLex x.1 with
+    match hx : ofLex x.val with
     | Sum.inl s₁ =>
       False.elim (by
         have hx2 : sumLexMap f g (toLex (Sum.inl s₁)) = toLex (Sum.inr t₂) := by
           rw [← hx, toLex_ofLex]
-          exact x.2
+          exact x.property
         exact Sum.inl_ne_inr (toLex.injective ((sumLexMap_inl f g s₁).symm.trans hx2)))
     | Sum.inr t₁ =>
       ⟨t₁, by
         have hx2 : sumLexMap f g (toLex (Sum.inr t₁)) = toLex (Sum.inr t₂) := by
           rw [← hx, toLex_ofLex]
-          exact x.2
+          exact x.property
         exact Sum.inr.inj (toLex.injective ((sumLexMap_inr f g t₁).symm.trans hx2))⟩
   left_inv _ := Subtype.ext rfl
   right_inv := fun ⟨u, hu⟩ ↦ Subtype.ext (by
@@ -388,7 +388,7 @@ def sumLexMapInrFiberOrderIso {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Pre
 lemma sumLexMapInrFiberOrderIso_apply {S₁ S₂ T₁ T₂ : Type*} [Preorder S₁] [Preorder S₂]
     [Preorder T₁] [Preorder T₂] (f : S₁ →o S₂) (g : T₁ →o T₂) (t₂ : T₂) (t₁ : fiber g t₂) :
     sumLexMapInrFiberOrderIso f g t₂ t₁ =
-      ⟨toLex (Sum.inr t₁.1), congrArg toLex (congrArg Sum.inr t₁.2)⟩ :=
+      ⟨toLex (Sum.inr t₁.val), congrArg toLex (congrArg Sum.inr t₁.property)⟩ :=
   rfl
 
 /-- Evaluating `(sumLexMapInrFiberOrderIso f g t₂).symm` on `⟨toLex (Sum.inr t₁), h⟩` extracts
@@ -415,11 +415,11 @@ private lemma toLex_sigma_same_le_iff {S : Type*} [Preorder S] {V : S → Type*}
 def sigmaLexMapFiberOrderIso {S : Type*} [Preorder S] {V W : S → Type*}
     [∀ s, Preorder (V s)] [∀ s, Preorder (W s)] (f : ∀ s, V s →o W s) (s : S) (w : W s) :
     fiber (f s) w ≃o fiber (sigmaLexMap f) (toLex ⟨s, w⟩) where
-  toFun v := ⟨toLex ⟨s, v.1⟩, congrArg toLex (Sigma.ext rfl (heq_of_eq v.2))⟩
+  toFun v := ⟨toLex ⟨s, v.val⟩, congrArg toLex (Sigma.ext rfl (heq_of_eq v.property))⟩
   invFun x :=
-    let hs : (ofLex x.1).1 = s :=
-      congrArg Sigma.fst (toLex.injective ((sigmaLexMap_def f x.1).symm.trans x.2))
-    ⟨hs ▸ (ofLex x.1).2, by
+    let hs : (ofLex x.val).1 = s :=
+      congrArg Sigma.fst (toLex.injective ((sigmaLexMap_def f x.val).symm.trans x.property))
+    ⟨hs ▸ (ofLex x.val).2, by
       rcases x with ⟨p, hx⟩
       induction p using Lex.rec with | h p =>
       obtain ⟨s', v'⟩ := p
@@ -445,7 +445,7 @@ lemma sigmaLexMapFiberOrderIso_apply {S : Type*} [Preorder S] {V W : S → Type*
     [∀ s, Preorder (V s)] [∀ s, Preorder (W s)] (f : ∀ s, V s →o W s) (s : S) (w : W s)
     (v : fiber (f s) w) :
     sigmaLexMapFiberOrderIso f s w v =
-      ⟨toLex ⟨s, v.1⟩, congrArg toLex (Sigma.ext rfl (heq_of_eq v.2))⟩ :=
+      ⟨toLex ⟨s, v.val⟩, congrArg toLex (Sigma.ext rfl (heq_of_eq v.property))⟩ :=
   rfl
 
 /-- Evaluating `(sigmaLexMapFiberOrderIso f s w).symm` on `⟨toLex ⟨s, v⟩, h⟩` extracts `v` in
@@ -465,7 +465,7 @@ def sigmaLexFstFiberOrderIso {S : Type*} [Preorder S] (V : S → Type*)
     [∀ s, Preorder (V s)] (s : S) :
     V s ≃o fiber (sigmaLexFst V) s where
   toFun v := ⟨toLex ⟨s, v⟩, rfl⟩
-  invFun x := ((sigmaLexFst_def V x.1).symm.trans x.2) ▸ (ofLex x.1).2
+  invFun x := ((sigmaLexFst_def V x.val).symm.trans x.property) ▸ (ofLex x.val).2
   left_inv _ := rfl
   right_inv := by
     rintro ⟨p, rfl⟩
@@ -487,7 +487,7 @@ fiber equality. -/
 lemma sigmaLexFstFiberOrderIso_symm_apply {S : Type*} [Preorder S] (V : S → Type*)
     [∀ s, Preorder (V s)] (s : S) (x : fiber (sigmaLexFst V) s) :
     (sigmaLexFstFiberOrderIso V s).symm x =
-      ((sigmaLexFst_def V x.1).symm.trans x.2) ▸ (ofLex x.1).2 :=
+      ((sigmaLexFst_def V x.val).symm.trans x.property) ▸ (ofLex x.val).2 :=
   rfl
 
 end FiberDecompositions
@@ -653,29 +653,29 @@ theorem intStepZero_ne_intStepOne : intStepZero ≠ intStepOne := by
 /-- Explicit shift order isomorphism `n ↦ n + 1` between the `b`-fibers of `intStepZero` and
 `intStepOne` over each `b : Bool`. -/
 def intStepFiberOrderIso (b : Bool) : intStepZero.fiber b ≃o intStepOne.fiber b where
-  toFun x := ⟨x.1 + 1, by
-    have hx : decide (1 ≤ x.1) = b := x.2
-    have hiff : (2 ≤ x.1 + 1) ↔ (1 ≤ x.1) := by omega
+  toFun x := ⟨x.val + 1, by
+    have hx : decide (1 ≤ x.val) = b := x.property
+    have hiff : (2 ≤ x.val + 1) ↔ (1 ≤ x.val) := by omega
     simpa only [intStepOne_apply, hiff] using hx⟩
-  invFun y := ⟨y.1 - 1, by
-    have hy : decide (2 ≤ y.1) = b := y.2
-    have hiff : (1 ≤ y.1 - 1) ↔ (2 ≤ y.1) := by omega
+  invFun y := ⟨y.val - 1, by
+    have hy : decide (2 ≤ y.val) = b := y.property
+    have hiff : (1 ≤ y.val - 1) ↔ (2 ≤ y.val) := by omega
     simpa only [intStepZero_apply, hiff] using hy⟩
-  left_inv x := Subtype.ext (add_sub_cancel_right x.1 1)
-  right_inv y := Subtype.ext (sub_add_cancel y.1 1)
+  left_inv x := Subtype.ext (add_sub_cancel_right x.val 1)
+  right_inv y := Subtype.ext (sub_add_cancel y.val 1)
   map_rel_iff' := by intro _ _; exact Int.add_le_add_iff_right 1
 
 /-- Evaluating `OrderHom.intStepFiberOrderIso b` adds `1` to the underlying integer. -/
 @[simp, grind =]
 lemma intStepFiberOrderIso_apply (b : Bool) (x : intStepZero.fiber b) :
-    (intStepFiberOrderIso b x).1 = x.1 + 1 :=
+    (intStepFiberOrderIso b x).val = x.val + 1 :=
   rfl
 
 /-- Evaluating `(OrderHom.intStepFiberOrderIso b).symm` subtracts `1` from the underlying
 integer. -/
 @[simp, grind =]
 lemma intStepFiberOrderIso_symm_apply (b : Bool) (y : intStepOne.fiber b) :
-    ((intStepFiberOrderIso b).symm y).1 = y.1 - 1 :=
+    ((intStepFiberOrderIso b).symm y).val = y.val - 1 :=
   rfl
 
 /-- Over every `b : Bool`, the fibers `intStepZero.fiber b` and `intStepOne.fiber b` are

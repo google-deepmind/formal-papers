@@ -38,6 +38,12 @@ space $E$, this module develops:
   `not_surjective_toKoetheBochnerLI_lp_top_lipZero_Icc`,
   `not_dense_simpleFunc_koetheBochner_lp_top_lipZero_Icc`,
   `surjective_toKoetheBochnerLI_lp_two_lipZero_Icc`.
+
+## References
+
+* Roger Arnau, Jose M. Calabuig, Ezgi Erdoğan, Enrique A. Sánchez Pérez, *Lattice Lipschitz
+  superposition operators on Banach function spaces*, arXiv:2406.03895 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -567,7 +573,7 @@ theorem exists_fin_disjoint_indicator_tmul_sum_of_simpleFunc (Φ : KoetheBochner
   let e : Fin F.card ≃ F := F.equivFin.symm
   let v : Fin F.card → E := fun i ↦ (e i : E)
   let A : Fin F.card → Set Ω := fun i ↦ s ⁻¹' {v i}
-  have hv_ne : ∀ i, v i ≠ 0 := fun i ↦ (Finset.mem_filter.mp (e i).2).2
+  have hv_ne : ∀ i, v i ≠ 0 := fun i ↦ (Finset.mem_filter.mp (e i).property).2
   have hA : ∀ i, MeasurableSet (A i) := fun i ↦ s.measurableSet_fiber (v i)
   choose g hg using fun i ↦ indicator_preimage_mem_range_of_simpleFunc Φ s hs (hv_ne i)
   refine ⟨F.card, v, A, hA, g, fun i j hij ↦ Set.disjoint_left.mpr fun ω hωi hωj ↦ hij

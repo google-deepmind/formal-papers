@@ -63,6 +63,12 @@ squared-distance / metric-projection Moreau calculus:
   `Optimization.nonempty_metricProjSet_iUnion_of_isClosed_convex`,
   `Optimization.moreauYosidaResolvent_half_infDist_sq_eq_image_metricProjSet`.
 - `Optimization.isMinRhoConvex_neg_abs`, `Optimization.not_isRhoConvex_neg_abs`.
+
+## References
+
+* Jan Harold Alcantara, Ching-pei Lee, *Global convergence and acceleration of projection
+  methods for feasibility problems involving union convex sets*, arXiv:2202.10052 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,17 +432,18 @@ theorem iInf_apply_le_add_inner_add_div_norm_sq_of_hasLipschitzGrad
 
 /-- Active-piece subgradient membership for `TauCeti.subdifferential`: if each `hₘ k` is convex on
 `Set.univ`, `hₘ m` has Fréchet derivative `innerSL ℝ g` at `w`, and `w ∈ activeMaxLocus hₘ m`, then
-`innerSL ℝ g ∈ TauCeti.subdifferential (VariationalAnalysis.evalPairing H)
+`innerSL ℝ g ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip
 (fun x ↦ ((⨆ k, hₘ k x : ℝ) : EReal)) w`. -/
 theorem mem_subdifferential_iSup_of_mem_activeMaxLocus
     {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Finite ι]
     {hₘ : ι → H → ℝ} (hh : ∀ k, ConvexOn ℝ Set.univ (hₘ k))
     {m : ι} {w g : H} (hd : HasFDerivAt (hₘ m) (innerSL ℝ g) w) (hw : w ∈ activeMaxLocus hₘ m) :
-    innerSL ℝ g ∈ TauCeti.subdifferential (VariationalAnalysis.evalPairing H)
+    innerSL ℝ g ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip
       (fun x ↦ ((⨆ k, hₘ k x : ℝ) : EReal)) w := by
   have : Nonempty ι := ⟨m⟩
   rw [TauCeti.mem_subdifferential_coe_iff]; intro x
-  rw [VariationalAnalysis.evalPairing_apply, innerSL_apply_apply, mem_activeMaxLocus_iff.1 hw]
+  rw [LinearMap.flip_apply, topDualPairing_apply, innerSL_apply_apply,
+    mem_activeMaxLocus_iff.1 hw]
   exact ((hh m).add_inner_le_of_hasFDerivAt (g := fun _ ↦ g) hd x).trans
     (le_ciSup (Set.Finite.bddAbove (Set.finite_range fun k ↦ hₘ k x)) m)
 
@@ -724,7 +731,7 @@ section Witnesses
 /-- Separation witness: `x ↦ ((-|x| : ℝ) : EReal)` on `ℝ` is `IsMinRhoConvex 0`. -/
 theorem isMinRhoConvex_neg_abs :
     IsMinRhoConvex 0 (fun x : ℝ ↦ ((-|x| : ℝ) : EReal)) := by
-  let gᵢ : Fin 2 → ℝ → EReal := fun j x ↦ if j.1 = 0 then (x : EReal) else ((-x : ℝ) : EReal)
+  let gᵢ : Fin 2 → ℝ → EReal := fun j x ↦ if j.val = 0 then (x : EReal) else ((-x : ℝ) : EReal)
   rw [isMinRhoConvex_iff]
   refine ⟨2, by norm_num, gᵢ, fun j ↦ ?_, fun x ↦ ?_⟩
   · fin_cases j

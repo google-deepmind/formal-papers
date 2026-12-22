@@ -26,6 +26,11 @@ topologically exact piecewise constant-slope maps via the Ruelle–Perron–Frob
   `Dynamics.isPiecewiseSlopeWith_betaMap`, `Dynamics.IsPiecewiseSlopeWith.comp`.
 - `Dynamics.IsPiecewiseSlopeWith.absolutelyContinuous_map`,
   `Dynamics.IsPiecewiseSlopeWith.existsUnique_acip`.
+
+## References
+
+* Karma Dajani, Niels Langeveld, *Coincidence of invariant measure for the alternate base
+  transformations*, arXiv:2603.12877 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,8 +126,8 @@ theorem isPiecewiseSlopeWith_betaMap {β : ℝ} (hβ : 1 < β) :
   have hpm := isPiecewiseMonotoneWith_betaMap hβ0
   refine isPiecewiseSlopeWith_iff.mpr
     ⟨hpm.numBranches_pos, hpm.breakpoint_zero, hpm.breakpoint_last, hpm.strictMono_breakpoint,
-      hβ, mapsTo_betaMap_Ico β, fun i ↦ ⟨(i.1 : ℝ), fun x hx ↦ ?_⟩⟩
-  exact betaMap_eq_on_betaBranch β i.1 ((branchAtom_betaBreakpoint hβ0 i).subset hx)
+      hβ, mapsTo_betaMap_Ico β, fun i ↦ ⟨(i.val : ℝ), fun x hx ↦ ?_⟩⟩
+  exact betaMap_eq_on_betaBranch β i.val ((branchAtom_betaBreakpoint hβ0 i).subset hx)
 
 /-- Composition of two piecewise constant-slope expanding maps is again piecewise constant-slope
 expanding with the product slope $\gamma_1 \gamma_2$. -/
@@ -151,13 +156,13 @@ theorem IsPiecewiseSlopeWith.comp {T₁ T₂ : ℝ → ℝ} {γ₁ γ₂ : ℝ} 
     · exact (Finset.mem_filter.mp hR).2
   have hb0 : b 0 = 0 := le_antisymm
     ((Subtype.coe_le_coe.mpr (e.monotone (Fin.zero_le (e.symm ⟨0, h0F⟩)))).trans_eq (by simp))
-    (hF_mem _ (e 0).2).1
-  have hbM : b (Fin.last M) = 1 := le_antisymm (hF_mem _ (e (Fin.last M)).2).2
+    (hF_mem _ (e 0).property).1
+  have hbM : b (Fin.last M) = 1 := le_antisymm (hF_mem _ (e (Fin.last M)).property).2
     ((by simp : (1 : ℝ) = e (e.symm ⟨1, h1F⟩)).trans_le
       (Subtype.coe_le_coe.mpr (e.monotone (Fin.le_last _))))
   have hb_mono : StrictMono b := fun _ _ h ↦ Subtype.coe_lt_coe.mpr (e.strictMono h)
   have hb_Ico : ∀ k : Fin M, b k.castSucc ∈ Ico (0 : ℝ) 1 := fun k ↦
-    ⟨(hF_mem _ (e k.castSucc).2).1, hbM ▸ hb_mono (Fin.castSucc_lt_last k)⟩
+    ⟨(hF_mem _ (e k.castSucc).property).1, hbM ▸ hb_mono (Fin.castSucc_lt_last k)⟩
   have hprod_gt : 1 < γ₁ * γ₂ :=
     one_lt_mul_of_le_of_lt hs₁.one_lt_slope.le hs₂.one_lt_slope
   refine ⟨M, b, by omega, hb0, hbM, hb_mono, hprod_gt,
@@ -175,8 +180,8 @@ theorem IsPiecewiseSlopeWith.comp {T₁ T₂ : ℝ → ℝ} {γ₁ γ₂ : ℝ} 
     have hk_lt_r : k.castSucc < r :=
       hb_mono.lt_iff_lt.mp (hbr ▸ (mem_branchAtom_iff.mp hi_mem).2)
     have hr_lt_succ : r < k.succ := hb_mono.lt_iff_lt.mp (hbr ▸ hgt)
-    have h1 : k.1 < r.1 := hk_lt_r
-    have h2 : r.1 < k.1 + 1 := hr_lt_succ
+    have h1 : k.val < r.val := hk_lt_r
+    have h2 : r.val < k.val + 1 := hr_lt_succ
     omega
   have hT₂_lo : 0 ≤ γ₂ * b k.castSucc - c₂ i :=
     (hs₂.mapsTo_Ico (hb_Ico k)).1.trans_eq (hc₂ i (b k.castSucc) hi_mem)
@@ -189,7 +194,7 @@ theorem IsPiecewiseSlopeWith.comp {T₁ T₂ : ℝ → ℝ} {γ₁ γ₂ : ℝ} 
       ⟨(lt_div_iff₀' hs₂.slope_pos).mpr (by linarith),
         (div_lt_iff₀' hs₂.slope_pos).mpr (by linarith)⟩
     have hy_Icc : (1 + c₂ i) / γ₂ ∈ Icc (0 : ℝ) 1 :=
-      ⟨(hb_Ico k).1.trans hy_mem.1.le, hy_mem.2.le.trans (hF_mem _ (e k.succ).2).2⟩
+      ⟨(hb_Ico k).1.trans hy_mem.1.le, hy_mem.2.le.trans (hF_mem _ (e k.succ).property).2⟩
     have hy_F : (1 + c₂ i) / γ₂ ∈ F := Finset.mem_union_right _ (Finset.mem_filter.mpr
       ⟨Finset.mem_image.mpr ⟨(i, Fin.last N₁), Finset.mem_univ _,
         by simp [hs₁.breakpoint_last]⟩, hy_Icc⟩)
@@ -197,8 +202,8 @@ theorem IsPiecewiseSlopeWith.comp {T₁ T₂ : ℝ → ℝ} {γ₁ γ₂ : ℝ} 
     have hbr : b r = (1 + c₂ i) / γ₂ := by simp [b, r]
     have hk_lt_r : k.castSucc < r := hb_mono.lt_iff_lt.mp (hbr ▸ hy_mem.1)
     have hr_lt_succ : r < k.succ := hb_mono.lt_iff_lt.mp (hbr ▸ hy_mem.2)
-    have h1 : k.1 < r.1 := hk_lt_r
-    have h2 : r.1 < k.1 + 1 := hr_lt_succ
+    have h1 : k.val < r.val := hk_lt_r
+    have h2 : r.val < k.val + 1 := hr_lt_succ
     omega
   have hT₂_atom : γ₂ * b k.castSucc - c₂ i ∈ Ico (0 : ℝ) 1 :=
     (hc₂ i (b k.castSucc) hi_mem) ▸ hs₂.mapsTo_Ico (hb_Ico k)
@@ -222,15 +227,15 @@ theorem IsPiecewiseSlopeWith.comp {T₁ T₂ : ℝ → ℝ} {γ₁ γ₂ : ℝ} 
             (by linarith [(mem_branchAtom_iff.mp hj_mem).2]),
           (div_lt_iff₀' hs₂.slope_pos).mpr (by linarith)⟩
       have hy_Icc : (b₁ j.succ + c₂ i) / γ₂ ∈ Icc (0 : ℝ) 1 :=
-        ⟨(hb_Ico k).1.trans hy_mem.1.le, hy_mem.2.le.trans (hF_mem _ (e k.succ).2).2⟩
+        ⟨(hb_Ico k).1.trans hy_mem.1.le, hy_mem.2.le.trans (hF_mem _ (e k.succ).property).2⟩
       have hy_F : (b₁ j.succ + c₂ i) / γ₂ ∈ F := Finset.mem_union_right _ (Finset.mem_filter.mpr
         ⟨Finset.mem_image.mpr ⟨(i, j.succ), Finset.mem_univ _, rfl⟩, hy_Icc⟩)
       let r : Fin (M + 1) := e.symm ⟨(b₁ j.succ + c₂ i) / γ₂, hy_F⟩
       have hbr : b r = (b₁ j.succ + c₂ i) / γ₂ := by simp [b, r]
       have hk_lt_r : k.castSucc < r := hb_mono.lt_iff_lt.mp (hbr ▸ hy_mem.1)
       have hr_lt_succ : r < k.succ := hb_mono.lt_iff_lt.mp (hbr ▸ hy_mem.2)
-      have h1 : k.1 < r.1 := hk_lt_r
-      have h2 : r.1 < k.1 + 1 := hr_lt_succ
+      have h1 : k.val < r.val := hk_lt_r
+      have h2 : r.val < k.val + 1 := hr_lt_succ
       omega
     exact mem_branchAtom_iff.mpr ⟨hj_lo, hj_hi⟩
   obtain ⟨c₁, hc₁⟩ := hs₁.exists_affine_on_branchAtom j
@@ -305,8 +310,8 @@ private lemma measure_eq_of_forall_bv_integral_eq_ico {μ₁ μ₂ : Measure Ico
     have heq := h ⟨χ, hbv⟩
     change ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₁ =
       ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₂ at heq
-    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
-      integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
+    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
+      integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
       Measure.real, Measure.real] at heq
     rw [liftIcoMeasure_apply _ measurableSet_Iic, liftIcoMeasure_apply _ measurableSet_Iic]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁ _) (measure_ne_top μ₂ _)).mp heq
@@ -386,7 +391,7 @@ private lemma liftIcoMeasure_restrictIcoMeasure_volume' :
     liftIcoMeasure (restrictIcoMeasure (volume : Measure ℝ)) =
       (volume : Measure ℝ).restrict (Ico (0 : ℝ) 1) := by
   ext A hA
-  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
 
 private lemma setIntegral_branchAtom_constSlope {T : ℝ → ℝ} {γ : ℝ} {N : ℕ}
@@ -491,15 +496,15 @@ theorem IsPiecewiseSlopeWith.existsUnique_acip {T : ℝ → ℝ} {γ : ℝ} {N :
   let leb : Measure Ico01 := restrictIcoMeasure (volume : Measure ℝ)
   have _ : IsProbabilityMeasure leb := isProbabilityMeasure_restrictIcoMeasure_volume
   have hleb_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂leb = 1 * ∫ x : Ico01, w x.1 ∂leb := by
+      ∫ x : Ico01, intervalTransferOp T φ w x.val ∂leb = 1 * ∫ x : Ico01, w x.val ∂leb := by
     rintro w hw ⟨C, hC⟩
     have hL_meas : Measurable (intervalTransferOp T φ w) :=
       hpm.measurable_intervalTransferOp measurable_const hw
-    have hL_eq : ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂leb =
+    have hL_eq : ∫ x : Ico01, intervalTransferOp T φ w x.val ∂leb =
         ∫ x in Ico (0 : ℝ) 1, intervalTransferOp T φ w x := by
       rw [← integral_liftIcoMeasure (hL_meas.indicator measurableSet_Ico),
         liftIcoMeasure_restrictIcoMeasure_volume']
-    have hR_eq : ∫ x : Ico01, w x.1 ∂leb = ∫ x in Ico (0 : ℝ) 1, w x := by
+    have hR_eq : ∫ x : Ico01, w x.val ∂leb = ∫ x in Ico (0 : ℝ) 1, w x := by
       rw [← integral_liftIcoMeasure (hw.indicator measurableSet_Ico),
         liftIcoMeasure_restrictIcoMeasure_volume']
     rw [one_mul, hL_eq, hR_eq]
@@ -570,10 +575,10 @@ theorem IsPiecewiseSlopeWith.existsUnique_acip {T : ℝ → ℝ} {γ : ℝ} {N :
           {γ⁻¹ ^ n} := by
         ext y; simp only [mem_image, mem_singleton_iff]
         exact ⟨fun ⟨_, _, hy⟩ ↦ hy ▸ by
-          simp [φ, Finset.sum_const, nsmul_eq_mul, Real.exp_nat_mul, Real.exp_neg,
+          simp [φ, Finset.sum_const, nsmul_eq_mul, Real.exp_natCast_mul, Real.exp_neg,
             Real.exp_log hγ, inv_pow],
           fun hy ↦ ⟨0, h0_mem, hy ▸ by
-            simp [φ, Finset.sum_const, nsmul_eq_mul, Real.exp_nat_mul, Real.exp_neg,
+            simp [φ, Finset.sum_const, nsmul_eq_mul, Real.exp_natCast_mul, Real.exp_neg,
               Real.exp_log hγ, inv_pow]⟩⟩
       rw [himg, csSup_singleton]
     rw [potentialTopRate_def]
@@ -628,7 +633,7 @@ theorem IsPiecewiseSlopeWith.existsUnique_acip {T : ℝ → ℝ} {γ : ℝ} {N :
         rw [integral_congr_ae (Eventually.of_forall fun x ↦
           extendIco_coe (u : Ico01 → ℝ) x)] at hconf
         calc ∫ x, (intervalTransferCLM hpm hφ_bv) u x ∂leb
-            = ∫ x, intervalTransferOp T φ (extendIco u) x.1 ∂leb :=
+            = ∫ x, intervalTransferOp T φ (extendIco u) x.val ∂leb :=
                 integral_congr_ae (Eventually.of_forall fun x ↦
                   intervalTransferCLM_apply_eq_of_eqOn hpm hφ_bv u (extendIco_coe u) x)
           _ = ∫ x, u x ∂leb := by simpa only [one_mul] using hconf
@@ -698,7 +703,7 @@ theorem IsPiecewiseSlopeWith.existsUnique_acip {T : ℝ → ℝ} {γ : ℝ} {N :
     refine Measure.AbsolutelyContinuous.mk fun A hA hvol ↦ ?_
     rw [liftIcoMeasure_apply _ hA]
     refine hm₀_ac_leb ?_
-    rw [restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+    rw [restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
       Subtype.image_preimage_coe]
     exact measure_mono_null inter_subset_right hvol
   refine ⟨μ₀, ⟨hμ₀_prob, hμ₀_mp, hμ₀_ac⟩, fun μ ⟨hμ_prob, hμ_mp, hμ_ac⟩ ↦ ?_⟩

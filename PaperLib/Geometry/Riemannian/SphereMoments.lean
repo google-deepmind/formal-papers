@@ -20,7 +20,10 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.Geometry.Euclidean.Volume.OrthogonalGroup
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.MeasureTheory.Integral.Gamma
@@ -81,6 +84,8 @@ harmonic orthogonality.
   Princeton University Press, 1972. DOI: `10.1515/9781400883899`.
 * I. Chavel, *Eigenvalues in Riemannian Geometry*, Academic Press, 1984.
   DOI: `10.1016/s0079-8169(08)x6051-9`.
+* Davide Buoso, Vladimir Lotoreichik, *A note on the failure of Payne's inequality on manifolds
+  with boundary*, arXiv:2610.20097 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -153,9 +158,9 @@ public theorem hessian_inner_coe_sphere (a : E) (p : sphere (0 : E) 1)
     apply injective_mvfderiv_subtypeVal_sphere p
     rw [mvfderiv_coe_mgradient_inner_coe_sphere, real_inner_comm,
       inner_coe_mvfderiv_subtypeVal_sphere, zero_smul, sub_zero]
-  rw [hessian_def, ← hXcu,
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← hXcu,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 d)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere
+      (contMDiff_coe_sphere (m := 2) p) (Filter.Eventually.of_forall inner_tangentSpace_sphere)
       ((contMDiff_mgradient (n := ∞) (contMDiff_height c) p).mdifferentiableAt (by simp))
       ((contMDiff_mgradient (n := ∞) (contMDiff_height a) p).mdifferentiableAt (by simp)),
     hXcu, mvfderiv_coe_mgradient_height_eq]
@@ -256,8 +261,8 @@ public theorem mgradient_sphereEval (P : MvPolynomial (Fin (d + 1)) ℝ)
             (MvPolynomial.sphereEval (MvPolynomial.pderiv i P) p • g i)) +
             (if j = i then MvPolynomial.sphereEval P p • g i else 0)) :=
       Finset.sum_congr rfl fun i _ ↦ by
-        rw [pderiv_mul, pderiv_X_eq_ite, map_add, map_mul, map_mul, ContinuousMap.add_apply,
-          ContinuousMap.mul_apply, ContinuousMap.mul_apply, sphereEval_apply (X j), eval_X,
+        rw [pderiv_mul, pderiv_X_eq_ite, map_add, map_mul, map_mul, add_apply,
+          mul_apply, mul_apply, sphereEval_apply (X j), eval_X,
           add_smul, smul_smul, mul_comm ((p : EuclideanSpace ℝ (Fin (d + 1))) j)]
         congr 1; split_ifs <;> simp
     simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hsum
@@ -324,7 +329,7 @@ public theorem laplaceBeltrami_sphereEval (P : MvPolynomial (Fin (d + 1)) ℝ)
             (q : EuclideanSpace ℝ (Fin (d + 1))) k) = fun q ↦ MvPolynomial.sphereEval (X k) q from
             funext fun _ ↦ by simp [sphereEval_apply], inner_mgradient_sphereEval]
       simp_rw [pderiv_X_eq_ite, apply_ite (fun R ↦ MvPolynomial.sphereEval R p), map_one, map_zero,
-        ContinuousMap.one_apply, ContinuousMap.zero_apply, mul_ite, mul_one, mul_zero,
+        one_apply, zero_apply, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq, Finset.mem_univ, ite_true]; ring
     rw [show (fun q ↦ MvPolynomial.sphereEval (P * X k) q) =
         (fun q ↦ MvPolynomial.sphereEval P q) *
@@ -362,7 +367,8 @@ public theorem laplaceBeltrami_sphereEval (P : MvPolynomial (Fin (d + 1)) ℝ)
         rw [Finset.sum_comm (f := fun i j ↦ if k = i then X i * (X j * pderiv j P) else 0)]
         simp_rw [Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Finset.mul_sum]; ring
     rw [hlap, he1, he2]; simp_rw [sphereEval_apply]
-    simp only [map_sub, map_add, map_mul, map_sum, map_ofNat, eval_C, eval_X]; ring
+    simp only [map_sub, map_add, map_mul, map_sum, map_ofNat, eval_C, eval_X,
+      Algebra.algebraMap_self, RingHom.id_apply]; ring
 
 end CoordinateAndPolynomials
 
@@ -425,8 +431,8 @@ public theorem measure_eq_smul_uniformSphereMeasure_of_isInvariant {d : ℕ}
     have hc : Continuous fun p : G × S ↦
         WithLp.toLp 2 ((p.1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ).mulVec
           (p.2 : EuclideanSpace ℝ (Fin (d + 1))).ofLp) :=
-      (PiLp.continuous_toLp 2 _).comp ((continuous_subtype_val.comp continuous_fst).matrix_mulVec
-        ((PiLp.continuous_ofLp 2 _).comp (continuous_subtype_val.comp continuous_snd)))
+      (PiLp.continuous_toLp 2 _).comp ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec
+        ((PiLp.continuous_ofLp 2 _).comp (continuous_subtypeVal.comp continuous_snd)))
     exact hc.congr fun p ↦ by
       simp [LinearIsometryEquiv.coe_unitSphereEquiv_apply,
         Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]

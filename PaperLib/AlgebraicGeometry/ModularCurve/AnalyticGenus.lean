@@ -3,15 +3,17 @@ module
 public import PaperLib.AlgebraicGeometry.ModularCurve.CongruenceIndex
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.EulerCharacteristic
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 public import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.Topology.Triangulable.Basic
 
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Cover
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
-import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Conj
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Fiber
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.RamificationDegree
@@ -19,9 +21,10 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.RiemannHurwitz
 import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
+import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
+import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.Triangulation.Puncture
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
@@ -34,7 +37,7 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 This module develops the topological and complex-analytic invariant theory of compactified modular
 curves $X(H) := (H.\mathrm{map}\;\mathrm{sl2zToPSL2R}).\mathrm{CompactifiedQuotient}$ for
 finite-index subgroups $H \le \mathrm{SL}_2(\mathbb{Z})$: finite-CW foundations via Morse theory,
-$\chi(X(H)) = 2 - b_1(X(H))$, Belyi monodromy parity and evenness of $b_1(X(H))$, the
+$\chi(X(H)) = 2 - b_1(X(H))$, evenness of $\chi(X(H))$ and $b_1(X(H))$, the
 $12(g(X(H)) - 1)$ genus identity, Riemann–Hurwitz genus monotonicity, closed genus formulas for
 $X_0(N)$, $X_1(N)$, and $X(N)$, and sharp prime-level genus-$0$ and genus-$1$ classifications.
 
@@ -45,7 +48,6 @@ $X_0(N)$, $X_1(N)$, and $X(N)$, and sharp prime-level genus-$0$ and genus-$1$ cl
   `CongruenceSubgroup.gamma1Genus`, `CongruenceSubgroup.gammaGenus`: analytic invariants and genera.
 * `Subgroup.finsum_mem_ellipticOrbits_map_sl2zToPSL2R`,
   `Subgroup.finiteCWType_compactifiedQuotient_map_sl2zToPSL2R`,
-  `TauCeti.ModularGroup.finiteCWType_freeLocusQuotient`,
   `Subgroup.even_eulerChar_compactifiedQuotient`, `Subgroup.even_modularCurveBettiOne`,
   `Subgroup.twelve_mul_modularCurveGenus_sub_one`, `Subgroup.modularCurveGenus_mono`: finite-CW
   foundations, parity/evenness, the $12(g - 1)$ genus identity, and genus monotonicity.
@@ -155,7 +157,7 @@ namespace Subgroup
 theorem cardStabilizerOnOrbit_eq_two_or_three_of_mem_ellipticOrbits (H : Subgroup SL(2, ℤ))
     {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ} (hq : q ∈ (H.map sl2zToPSL2R).ellipticOrbits) :
     cardStabilizerOnOrbit q = 2 ∨ cardStabilizerOnOrbit q = 3 := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     rw [quotientMk_mem_ellipticOrbits_iff, mem_freeLocus, ← Subgroup.card_eq_one] at hq
     rw [cardStabilizerOnOrbit_mk]
@@ -213,11 +215,6 @@ theorem finsum_mem_ellipticOrbits_map_sl2zToPSL2R (H : Subgroup SL(2, ℤ)) [H.F
     ring
   rw [hsum₂, hsum₃]
 
-/-- For any finite-index subgroup $H \le \mathrm{SL}_2(\mathbb{Z})$, $X(H)$ is compact. -/
-instance compactSpace_compactifiedQuotient_map_sl2zToPSL2R (H : Subgroup SL(2, ℤ))
-    [H.FiniteIndex] : CompactSpace (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  H.isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
-
 /-- For any finite-index subgroup $H \le \mathrm{SL}_2(\mathbb{Z})$, $X(H)$ has finite CW type. -/
 instance finiteCWType_compactifiedQuotient_map_sl2zToPSL2R (H : Subgroup SL(2, ℤ))
     [H.FiniteIndex] : FiniteCWType (H.map sl2zToPSL2R).CompactifiedQuotient :=
@@ -239,22 +236,9 @@ theorem isTriangulable_compactifiedQuotient :
     IsTriangulable.{0} psl2zToPSL2R.range.CompactifiedQuotient :=
   jBiholomorph.toHomeomorph.symm.isTriangulable_iff.mp isTriangulable_onePoint_complex
 
-/-- The free-locus quotient of the effective level-one modular group has finite CW type. -/
-scoped instance finiteCWType_freeLocusQuotient :
-    FiniteCWType (orbitRel.Quotient psl2zToPSL2R.range (freeLocus psl2zToPSL2R.range ℍ)) := by
-  have hdim : 1 < Module.rank ℝ ℂ := by
-    rw [← finrank_eq_rank ℝ ℂ, Complex.finrank_real_complex]; norm_num
-  have hfin : (ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp).Finite :=
-    finite_ellipticOrbits_union_cusps (Γ := psl2zToPSL2R.range)
-  have : FiniteCWType ↥(ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp)ᶜ :=
-    hfin.finiteCWType_compl_of_isTriangulable (E := ℂ) hdim isTriangulable_compactifiedQuotient
-  exact (freeLocusQuotientHomeomorph psl2zToPSL2R.range).finiteCWType
-
 end TauCeti.ModularGroup
 
 namespace Subgroup
-
-open scoped TauCeti.ModularGroup
 
 private def homologicalOrientationCompactifiedQuotient (H : Subgroup SL(2, ℤ)) :
     HomologicalOrientation (H.map sl2zToPSL2R).CompactifiedQuotient ℂ 2 :=
@@ -318,8 +302,8 @@ theorem withCenter_index_modEq_orderTwoEllipticCount (H : Subgroup SL(2, ℤ)) [
   have hfinF : Finite Fib := Finite.of_equiv _ e.symm
   let fF := Fintype.ofFinite Fib
   rw [hidx, ← finsum_comp_equiv e, finsum_eq_sum_of_fintype] at hsum
-  have hval (x : Fib) : localMultiplicity (compactifiedQuotientMap hle) (e x).1 =
-      if cardStabilizerOnOrbit x.1 = 2 then 1 else 2 := by
+  have hval (x : Fib) : localMultiplicity (compactifiedQuotientMap hle) (e x).val =
+      if cardStabilizerOnOrbit x.val = 2 then 1 else 2 := by
     obtain ⟨q, hq⟩ := x
     induction q using Quotient.inductionOn with
     | h z =>
@@ -343,11 +327,11 @@ theorem withCenter_index_modEq_orderTwoEllipticCount (H : Subgroup SL(2, ℤ)) [
       rcases hdvd with h1 | h2
       · rw [h1] at hmul ⊢; simp only [OfNat.one_ne_ofNat, ↓reduceIte]; omega
       · rw [h2] at hmul ⊢; simp only [↓reduceIte]; omega
-  have hsum' : (∑ x : Fib, if cardStabilizerOnOrbit x.1 = 2 then 1 else 2) = H.withCenter.index :=
+  have hsum' : (∑ x : Fib, if cardStabilizerOnOrbit x.val = 2 then 1 else 2) = H.withCenter.index :=
     (Finset.sum_congr rfl fun x _ ↦ (hval x).symm).trans hsum
   let equivE2 : {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} ≃
-      {x : Fib // cardStabilizerOnOrbit x.1 = 2} :=
-    { toFun q := ⟨⟨q.1, by
+      {x : Fib // cardStabilizerOnOrbit x.val = 2} :=
+    { toFun q := ⟨⟨q.val, by
         obtain ⟨q0, hq0⟩ := q
         induction q0 using Quotient.inductionOn with
         | h z =>
@@ -359,139 +343,39 @@ theorem withCenter_index_modEq_orderTwoEllipticCount (H : Subgroup SL(2, ℤ)) [
             exact Quotient.sound (orbitRel_apply.mpr
               ⟨⟨sl2zToPSL2R γ, TauCeti.range_sl2zToPSL2R_eq_range_psl2zToPSL2R ▸ ⟨γ, rfl⟩⟩,
                 by simpa [Subgroup.smul_def, sl2zToPSL2R_smul] using hγ⟩)
-          · omega⟩, q.2⟩
-      invFun x := ⟨x.1.1, x.2⟩
+          · omega⟩, q.property⟩
+      invFun x := ⟨x.val.val, x.property⟩
       left_inv q := by cases q; rfl
       right_inv x := by obtain ⟨⟨_, _⟩, _⟩ := x; rfl }
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun x : Fib ↦ cardStabilizerOnOrbit x.1 = 2)] at hsum'
-  have hs1 : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.1 = 2),
-      if cardStabilizerOnOrbit x.1 = 2 then 1 else 2) = H.orderTwoEllipticCount := by
-    have hc : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.1 = 2),
-        if cardStabilizerOnOrbit x.1 = 2 then 1 else 2) =
-        ∑ _ ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.1 = 2), 1 :=
+    (fun x : Fib ↦ cardStabilizerOnOrbit x.val = 2)] at hsum'
+  have hs1 : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.val = 2),
+      if cardStabilizerOnOrbit x.val = 2 then 1 else 2) = H.orderTwoEllipticCount := by
+    have hc : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.val = 2),
+        if cardStabilizerOnOrbit x.val = 2 then 1 else 2) =
+        ∑ _ ∈ Finset.univ.filter (fun x : Fib ↦ cardStabilizerOnOrbit x.val = 2), 1 :=
       Finset.sum_congr rfl fun x hx ↦ by simp [(Finset.mem_filter.mp hx).2]
     rw [hc, Finset.sum_const, smul_eq_mul, mul_one, orderTwoEllipticCount_def,
       Nat.card_congr equivE2, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hs2 : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.1 = 2),
-      if cardStabilizerOnOrbit x.1 = 2 then 1 else 2) =
-      2 * (Finset.univ.filter fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.1 = 2).card := by
-    have hc : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.1 = 2),
-        if cardStabilizerOnOrbit x.1 = 2 then 1 else 2) =
-        ∑ _ ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.1 = 2), 2 :=
+  have hs2 : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.val = 2),
+      if cardStabilizerOnOrbit x.val = 2 then 1 else 2) =
+      2 * (Finset.univ.filter fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.val = 2).card := by
+    have hc : (∑ x ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.val = 2),
+        if cardStabilizerOnOrbit x.val = 2 then 1 else 2) =
+        ∑ _ ∈ Finset.univ.filter (fun x : Fib ↦ ¬ cardStabilizerOnOrbit x.val = 2), 2 :=
       Finset.sum_congr rfl fun x hx ↦ by simp [(Finset.mem_filter.mp hx).2]
     rw [hc, Finset.sum_const, smul_eq_mul, mul_comm]
   rw [hs1, hs2] at hsum'
   rw [Nat.ModEq]; omega
 
-private theorem natDegree_scale1728_pos :
-    0 < (Polynomial.C ((1728 : ℂ)⁻¹) * Polynomial.X).natDegree := by
-  simp [Polynomial.natDegree_C_mul (by norm_num : (1728 : ℂ)⁻¹ ≠ 0)]
-
-private def modularBelyiPair (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] : AnalyticBelyiPair.{0} := by
-  let jScaled : FiniteHolomorphicMap psl2zToPSL2R.range.CompactifiedQuotient (OnePoint ℂ) :=
-    (FiniteHolomorphicMap.spherePolynomial natDegree_scale1728_pos).comp
-      TauCeti.ModularGroup.jFiniteHolomorphicMap
-  refine
-    { X := (H.map sl2zToPSL2R).CompactifiedQuotient
-      β := jScaled.comp (TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap
-        H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
-      branchValues_subset := ?_ }
-  rw [FiniteHolomorphicMap.branchValues_comp]
-  have hdeg1 : degree jScaled = 1 := by
-    rw [degree_comp, FiniteHolomorphicMap.coe_spherePolynomial,
-      degree_onePointMap_eval,
-      Polynomial.natDegree_C_mul (by norm_num : (1728 : ℂ)⁻¹ ≠ 0), Polynomial.natDegree_X,
-      TauCeti.ModularGroup.coe_jFiniteHolomorphicMap, TauCeti.ModularGroup.degree_jSphere, mul_one]
-  have hbrj : jScaled.branchValues = ∅ := by
-    ext w; simp only [Set.mem_empty_iff_false, iff_false]
-    intro hw
-    obtain ⟨x, rfl, hx⟩ := (FiniteHolomorphicMap.mem_branchValues_iff _ w).mp hw
-    have hd := degree_eq_fiber_sum jScaled (jScaled x)
-    have hle := Finset.single_le_sum (f := localMultiplicity jScaled) (fun _ _ ↦ Nat.zero_le _)
-      (by simp : x ∈ (jScaled.finite_fiber (jScaled x)).toFinset)
-    rw [hdeg1] at hd; omega
-  have himg : jScaled '' (ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp) ⊆
-      {((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), (OnePoint.infty : OnePoint ℂ)} := by
-    have hcoe : ⇑jScaled =
-        (OnePoint.map fun z : ℂ ↦ (1728 : ℂ)⁻¹ * z) ∘ TauCeti.ModularGroup.jBiholomorph := by
-      funext x; simp [jScaled, FiniteHolomorphicMap.coe_spherePolynomial]
-    rw [hcoe, TauCeti.ModularGroup.ellipticOrbits_psl2zToPSL2RRange]
-    rintro w ⟨x, (⟨q, rfl | rfl, rfl⟩ | ⟨C, rfl⟩), rfl⟩
-    · rw [Function.comp_apply, TauCeti.ModularGroup.jBiholomorph_ρ]; simp
-    · rw [Function.comp_apply, TauCeti.ModularGroup.jBiholomorph_I]; simp
-    · rw [Function.comp_apply, TauCeti.ModularGroup.jBiholomorph_ofCusp]; simp
-  rw [hbrj, Set.union_empty]
-  exact (Set.image_mono (TauCeti.Fuchsian.branchValues_subset_ellipticOrbits_union_cusps
-    H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)).trans himg
-
-private theorem even_eulerChar_of_analyticBelyiPair (P : AnalyticBelyiPair.{0})
-    [FiniteCWType P.X] : Even (eulerChar P.X) := by
-  let S : Set (OnePoint ℂ) :=
-    {((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), (OnePoint.infty : OnePoint ℂ)}
-  have hSfin : S.Finite := by simp [S]
-  have hdim : 1 < Module.rank ℝ ℂ := by
-    rw [← finrank_eq_rank ℝ ℂ, Complex.finrank_real_complex]; norm_num
-  have : FiniteCWType ↥Sᶜ := hSfin.finiteCWType_compl_of_isTriangulable (E := ℂ) hdim
-    TauCeti.ModularGroup.isTriangulable_onePoint_complex
-  have hrh := P.β.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree_of_subset
-    hSfin P.branchValues_subset
-  have hncard := P.β.ncard_preimage_add_ramificationDegree hSfin P.branchValues_subset
-  obtain ⟨ν⟩ := P.nonempty_restrict_preimage_singleton_equiv ThricePuncturedSphere.basePt
-  let t := P.isCoveringMap_restrict.monodromyTriple ν
-  have h01 : ((0 : ℂ) : OnePoint ℂ) ≠ ((1 : ℂ) : OnePoint ℂ) := by simp
-  have h0i : ((0 : ℂ) : OnePoint ℂ) ≠ (OnePoint.infty : OnePoint ℂ) := by simp
-  have h1i : ((1 : ℂ) : OnePoint ℂ) ≠ (OnePoint.infty : OnePoint ℂ) := by simp
-  have hScard : S.ncard = 3 := by
-    rw [Set.ncard_insert_of_notMem (by simp [h01, h0i]),
-      Set.ncard_insert_of_notMem (by simp [h1i]), Set.ncard_singleton]
-  have hpre : P.β ⁻¹' S =
-      (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)} ∪ P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}) ∪
-        P.β ⁻¹' {(OnePoint.infty : OnePoint ℂ)} := by ext x; simp [S, or_assoc]
-  have hd01 : Disjoint (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)}) (P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}) :=
-    Set.disjoint_left.mpr fun _ hx0 hx1 ↦ h01 (hx0.symm.trans hx1)
-  have hdi : Disjoint (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)} ∪ P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)})
-      (P.β ⁻¹' {(OnePoint.infty : OnePoint ℂ)}) :=
-    Set.disjoint_left.mpr fun _ hx hxi ↦ hx.elim (fun hx0 ↦ h0i (hx0.symm.trans hxi))
-      (fun hx1 ↦ h1i (hx1.symm.trans hxi))
-  have hpre_card : (P.β ⁻¹' S).ncard =
-      (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)}).ncard + (P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}).ncard +
-        (P.β ⁻¹' {(OnePoint.infty : OnePoint ℂ)}).ncard := by
-    rw [hpre, Set.ncard_union_eq hdi ((P.β.finite_fiber _).union (P.β.finite_fiber _))
-      (P.β.finite_fiber _), Set.ncard_union_eq hd01 (P.β.finite_fiber _) (P.β.finite_fiber _)]
-  have hfib_card {y : OnePoint ℂ} {m : Multiset ℕ} {c : ℕ}
-      (hm : (P.β.finite_fiber y).toFinset.val.map (localMultiplicity P.β) = m)
-      (hc : m.card = c) : (P.β ⁻¹' {y}).ncard = c := by
-    have hcard := congrArg Multiset.card hm
-    rwa [Multiset.card_map, Finset.card_val,
-      ← Set.ncard_eq_toFinset_card _ (P.β.finite_fiber y), hc] at hcard
-  have hc0 : (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)}).ncard = t.cycleData.1.card :=
-    hfib_card (P.map_localMultiplicity_fiber_zero ν)
-      (by rw [Equiv.Perm.fullCycleType_def, PermutationTriple.cycleData_σ0])
-  have hc1 : (P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}).ncard = t.cycleData.2.1.card :=
-    hfib_card (P.map_localMultiplicity_fiber_one ν)
-      (by rw [Equiv.Perm.fullCycleType_def, PermutationTriple.cycleData_σ1])
-  have hci : (P.β ⁻¹' {(OnePoint.infty : OnePoint ℂ)}).ncard = t.cycleData.2.2.card :=
-    hfib_card (P.map_localMultiplicity_fiber_inf ν)
-      (by rw [Equiv.Perm.fullCycleType_def, PermutationTriple.cycleData_σinf])
-  have hchiS : eulerChar (OnePoint ℂ) = 2 := by
-    rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num
-  have ht := t.even_eulerChar
-  rw [PermutationTriple.eulerChar_eq_cycleCounts,
-    PermutationTriple.cycleCounts_eq_card_cycleData] at ht
-  dsimp only at ht
-  rw [hchiS] at hrh
-  rw [hScard, hpre_card, hc0, hc1, hci] at hncard
-  obtain ⟨k, hk⟩ := ht
-  exact ⟨k, by omega⟩
-
 /-- The Euler characteristic $\chi(X(H))$ is even for every finite-index subgroup
 $H \le \mathrm{SL}_2(\mathbb{Z})$. -/
 theorem even_eulerChar_compactifiedQuotient (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] :
-    Even (eulerChar (H.map sl2zToPSL2R).CompactifiedQuotient) := by
-  have : FiniteCWType (modularBelyiPair H).X :=
-    inferInstanceAs (FiniteCWType (H.map sl2zToPSL2R).CompactifiedQuotient)
-  exact even_eulerChar_of_analyticBelyiPair (modularBelyiPair H)
+    Even (eulerChar (H.map sl2zToPSL2R).CompactifiedQuotient) :=
+  ⟨1 - RiemannSurface.genus (H.map sl2zToPSL2R).CompactifiedQuotient, by
+    rw [(homologicalOrientationCompactifiedQuotient H).eulerChar_eq_two_sub_two_mul_genus
+      Complex.finrank_real_complex]
+    ring⟩
 
 /-- The first rational Betti number $b_1(X(H))$ is even for every finite-index subgroup
 $H \le \mathrm{SL}_2(\mathbb{Z})$. -/
@@ -507,15 +391,6 @@ theorem modularCurveBettiOne_eq_two_mul_modularCurveGenus (H : Subgroup SL(2, �
   obtain ⟨k, hk⟩ := H.even_modularCurveBettiOne
   rw [H.modularCurveGenus_eq_div_two, hk]; omega
 
-/-- For every finite-index subgroup $H \le \mathrm{SL}_2(\mathbb{Z})$,
-$\chi(X(H)) = 2 - 2 g(X(H))$. -/
-theorem eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus (H : Subgroup SL(2, ℤ))
-    [H.FiniteIndex] :
-    eulerChar (H.map sl2zToPSL2R).CompactifiedQuotient = 2 - 2 * (H.modularCurveGenus : ℤ) := by
-  rw [H.eulerChar_compactifiedQuotient_eq_two_sub_bettiOne,
-    H.modularCurveBettiOne_eq_two_mul_modularCurveGenus]
-  push_cast; ring
-
 /-- General modular curve genus identity: for any finite-index subgroup
 $H \le \mathrm{SL}_2(\mathbb{Z})$,
 $12(g(X(H)) - 1) = [\mathrm{SL}_2(\mathbb{Z}) : \pm H] - 3\varepsilon_2(H) -
@@ -525,8 +400,9 @@ theorem twelve_mul_modularCurveGenus_sub_one (H : Subgroup SL(2, ℤ)) [H.Finite
       (H.withCenter.index : ℤ) - 3 * H.orderTwoEllipticCount - 4 * H.orderThreeEllipticCount -
         6 * H.cuspCount := by
   have h6 := H.six_mul_eulerChar_compactifiedQuotient
-  rw [H.eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus] at h6
-  linarith
+  rw [H.eulerChar_compactifiedQuotient_eq_two_sub_bettiOne,
+    H.modularCurveBettiOne_eq_two_mul_modularCurveGenus] at h6
+  push_cast at h6; linarith
 
 /-- At the full modular group $\top = \mathrm{SL}_2(\mathbb{Z})$, $g(X(1)) = 0$. -/
 @[simp] theorem modularCurveGenus_top : (⊤ : Subgroup SL(2, ℤ)).modularCurveGenus = 0 := by
@@ -549,49 +425,22 @@ theorem eulerChar_compactifiedQuotient_eq_degree_mul_sub_ramificationDegree
   have : (H'.map sl2zToPSL2R).IsFiniteRelIndex (H.map sl2zToPSL2R) :=
     Subgroup.IsFiniteRelIndex.map sl2zToPSL2R Subgroup.isFiniteRelIndex_of_finiteIndex
   let f := TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap hmap
-  let g := TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap
-    H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  let S₁ : Set psl2zToPSL2R.range.CompactifiedQuotient :=
-    ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp
-  have hS₁fin : S₁.Finite := finite_ellipticOrbits_union_cusps
-  have : FiniteCWType ↥S₁ᶜ := (freeLocusQuotientHomeomorph psl2zToPSL2R.range).symm.finiteCWType
-  let S : Set (H.map sl2zToPSL2R).CompactifiedQuotient := g ⁻¹' S₁
-  have hSfin : S.Finite := hS₁fin.preimage' fun y _ ↦ g.finite_fiber y
-  have hbrg : g.branchValues ⊆ S₁ :=
-    TauCeti.Fuchsian.branchValues_subset_ellipticOrbits_union_cusps
-      H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  have : FiniteCWType ↥Sᶜ := g.finiteCWType_compl_preimage hbrg
-  have hbrf : f.branchValues ⊆ S := by
-    intro y hy
-    change g y ∈ S₁
-    have hmem : y ∈ f.branchValues := hy
-    have hgf : g y ∈ (g.comp f).branchValues := by
-      rw [FiniteHolomorphicMap.branchValues_comp]
-      exact Or.inl ⟨y, hmem, rfl⟩
-    rw [TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap_comp] at hgf
-    exact TauCeti.Fuchsian.branchValues_subset_ellipticOrbits_union_cusps _ hgf
-  simpa [f] using f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree_of_subset hSfin hbrf
+  simpa [f] using f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree
 
 /-- Riemann–Hurwitz genus monotonicity: for $H' \le H \le \mathrm{SL}_2(\mathbb{Z})$ of finite
 index, $g(X(H)) \le g(X(H'))$. -/
 theorem modularCurveGenus_mono {H' H : Subgroup SL(2, ℤ)} [H'.FiniteIndex] (hle : H' ≤ H) :
     H.modularCurveGenus ≤ H'.modularCurveGenus := by
   have : H.FiniteIndex := Subgroup.finiteIndex_of_le hle
-  by_cases hg0 : H.modularCurveGenus = 0
-  · omega
-  · have hrh := eulerChar_compactifiedQuotient_eq_degree_mul_sub_ramificationDegree hle
-    rw [H'.eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus,
-      H.eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus] at hrh
-    let hmap : H'.map sl2zToPSL2R ≤ H.map sl2zToPSL2R := Subgroup.map_mono hle
-    have : (H'.map sl2zToPSL2R).IsFiniteRelIndex (H.map sl2zToPSL2R) :=
-      Subgroup.IsFiniteRelIndex.map sl2zToPSL2R Subgroup.isFiniteRelIndex_of_finiteIndex
-    have hdeg : 1 ≤ degree (compactifiedQuotientMap hmap) := by
-      rw [degree_compactifiedQuotientMap]
-      exact Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero
-    have hmul_le : (degree (compactifiedQuotientMap hmap) : ℤ) *
-        (2 - 2 * (H.modularCurveGenus : ℤ)) ≤ 1 * (2 - 2 * (H.modularCurveGenus : ℤ)) :=
-      mul_le_mul_of_nonpos_right (by exact_mod_cast hdeg) (by omega)
-    linarith
+  let hmap : H'.map sl2zToPSL2R ≤ H.map sl2zToPSL2R := Subgroup.map_mono hle
+  have : (H'.map sl2zToPSL2R).IsFiniteRelIndex (H.map sl2zToPSL2R) :=
+    Subgroup.IsFiniteRelIndex.map sl2zToPSL2R Subgroup.isFiniteRelIndex_of_finiteIndex
+  rw [H.modularCurveGenus_def, H'.modularCurveGenus_def,
+    ← (homologicalOrientationCompactifiedQuotient H).genus_eq_surfaceGenus
+      Complex.finrank_real_complex,
+    ← (homologicalOrientationCompactifiedQuotient H').genus_eq_surfaceGenus
+      Complex.finrank_real_complex]
+  exact (TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap hmap).genus_le_genus
 
 end Subgroup
 
@@ -626,7 +475,7 @@ theorem twelve_mul_gamma0Genus_sub_one (N : ℕ) [NeZero N] :
 private theorem card_orderElliptic_eq_zero {H : Subgroup SL(2, ℤ)} {m : ℕ} (hm : m ≠ 1)
     (hbot : ∀ z : ℍ, stabilizer (H.map sl2zToPSL2R) z = ⊥) :
     Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = m} = 0 :=
-  Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ Quotient.inductionOn' q (fun z hqz ↦ by
+  Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ Quotient.inductionOn q (fun z hqz ↦ by
     rw [cardStabilizerOnOrbit_mk, hbot z, Subgroup.card_bot] at hqz; exact hm hqz.symm) hq⟩)
 
 /-- For $N \ge 4$, $\Gamma_1(N)$ has no order-$2$ elliptic points. -/
@@ -728,7 +577,7 @@ theorem twentyFour_mul_gamma1Genus_prime {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p
 /-- For $1 \le N \le 4$, $X_0(N)$ has genus $0$. -/
 theorem gamma0Genus_of_le_four {N : ℕ} [NeZero N] (hN : N ≤ 4) : gamma0Genus N = 0 :=
   Nat.eq_zero_of_le_zero
-    ((Subgroup.modularCurveGenus_mono (Gamma1_in_Gamma0 N)).trans_eq (gamma1Genus_of_le_four hN))
+    ((Subgroup.modularCurveGenus_mono (Gamma1_le_Gamma0 N)).trans_eq (gamma1Genus_of_le_four hN))
 
 /-- Evaluation $g_0(1) = 0$. -/
 @[simp] theorem gamma0Genus_one : gamma0Genus 1 = 0 := gamma0Genus_of_le_four (by decide)
@@ -778,7 +627,7 @@ theorem eq_one_of_mem_Gamma_of_smul_eq_self {N : ℕ} {γ : SL(2, ℤ)} {z : ℍ
 @[simp] theorem stabilizer_Gamma_eq_bot {N : ℕ} (hN : 3 ≤ N) (z : ℍ) :
     stabilizer (Gamma N) z = ⊥ :=
   eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr <| Subtype.ext <|
-    eq_one_of_mem_Gamma_of_smul_eq_self hN g.2
+    eq_one_of_mem_Gamma_of_smul_eq_self hN g.property
       (by simpa only [mem_stabilizer_iff, Subgroup.smul_def] using hg)
 
 /-- At level $N \ge 3$, the effective image of $\Gamma(N)$ acts freely on $\mathbb{H}$. -/

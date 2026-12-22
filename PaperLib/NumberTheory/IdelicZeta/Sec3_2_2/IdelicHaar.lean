@@ -642,24 +642,24 @@ theorem isotypicAdelicTheta_inversion
   have hint1 : Integrable (fun u : IdeleClassGroup.normOne K ↦
       adelicThetaClass K f ((u : IdeleClassGroup (𝓞 K) K) * x) * ((ω u : Circle) : ℂ)) μ₁ :=
     (((continuous_adelicThetaClass f).comp
-        (continuous_subtype_val.mul continuous_const)).mul
-      (continuous_subtype_val.comp ω.continuous)).integrable_of_hasCompactSupport
+        (continuous_subtypeVal.mul continuous_const)).mul
+      (continuous_subtypeVal.comp ω.continuous)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint2 : Integrable (fun u : IdeleClassGroup.normOne K ↦ f 0 * ((ω u : Circle) : ℂ)) μ₁ :=
     (continuous_const.mul
-      (continuous_subtype_val.comp ω.continuous)).integrable_of_hasCompactSupport
+      (continuous_subtypeVal.comp ω.continuous)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint3 : Integrable (fun u : IdeleClassGroup.normOne K ↦
       adelicThetaClass K f.fourier ((u : IdeleClassGroup (𝓞 K) K)⁻¹ * x⁻¹) *
         ((ω u : Circle) : ℂ)) μ₁ :=
     (((continuous_adelicThetaClass f.fourier).comp
-        ((continuous_subtype_val.comp continuous_inv).mul continuous_const)).mul
-      (continuous_subtype_val.comp ω.continuous)).integrable_of_hasCompactSupport
+        ((continuous_subtypeVal.comp continuous_inv).mul continuous_const)).mul
+      (continuous_subtypeVal.comp ω.continuous)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint4 : Integrable (fun u : IdeleClassGroup.normOne K ↦
       f.fourier 0 * ((ω u : Circle) : ℂ)) μ₁ :=
     (continuous_const.mul
-      (continuous_subtype_val.comp ω.continuous)).integrable_of_hasCompactSupport
+      (continuous_subtypeVal.comp ω.continuous)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hLHS : isotypicAdelicTheta K μ₁ f ω x +
         f 0 * (∫ u : IdeleClassGroup.normOne K, ((ω u : Circle) : ℂ) ∂μ₁) =
@@ -696,7 +696,8 @@ theorem isotypicAdelicTheta_inversion
   have hinv := adelicThetaClass_inversion f ((u : IdeleClassGroup (𝓞 K) K) * x)
   have hnorm_ux : ideleClassNormReal K ((u : IdeleClassGroup (𝓞 K) K) * x) =
       ideleClassNormReal K x := by
-    rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+    rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+        u.property,
       Units.val_one, NNReal.coe_one, one_mul]
   have hmul_inv : ((u : IdeleClassGroup (𝓞 K) K) * x)⁻¹ =
       (u : IdeleClassGroup (𝓞 K) K)⁻¹ * x⁻¹ := by rw [mul_inv_rev, mul_comm]
@@ -747,8 +748,8 @@ theorem continuous_isotypicAdelicTheta
     adelicThetaClass K f ((p.1 : IdeleClassGroup (𝓞 K) K) * p.2) * ((ω p.1 : Circle) : ℂ)
   have hF_cont : Continuous F :=
     ((continuous_adelicThetaClass f).comp
-        ((continuous_subtype_val.comp continuous_fst).mul continuous_snd)).mul
-      (continuous_subtype_val.comp (ω.continuous.comp continuous_fst))
+        ((continuous_subtypeVal.comp continuous_fst).mul continuous_snd)).mul
+      (continuous_subtypeVal.comp (ω.continuous.comp continuous_fst))
   have hloc : ∀ u : IdeleClassGroup.normOne K,
       ∃ U : Set (IdeleClassGroup.normOne K), ∃ V : Set (IdeleClassGroup (𝓞 K) K),
         IsOpen U ∧ IsOpen V ∧ u ∈ U ∧ x₀ ∈ V ∧
@@ -810,7 +811,8 @@ theorem exists_norm_isotypicAdelicTheta_le_rpow_neg
     rw [norm_mul, Circle.norm_coe, mul_one]
     have hnorm : ideleClassNormReal K ((u : IdeleClassGroup (𝓞 K) K) * x) =
         ideleClassNormReal K x := by
-      rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+      rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+          u.property,
         Units.val_one, NNReal.coe_one, one_mul]
     rw [← hnorm]
     exact hbound _ (hnorm.symm ▸ hx)
@@ -836,7 +838,8 @@ theorem exists_norm_isotypicAdelicTheta_le_inv
     rw [norm_mul, Circle.norm_coe, mul_one]
     have hnorm : ideleClassNormReal K ((u : IdeleClassGroup (𝓞 K) K) * x) =
         ideleClassNormReal K x := by
-      rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+      rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+          u.property,
         Units.val_one, NNReal.coe_one, one_mul]
     rw [← hnorm]
     exact hbound _ (hnorm.symm ▸ hx)

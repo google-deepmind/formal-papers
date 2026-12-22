@@ -1287,20 +1287,20 @@ theorem exists_openSubgroup_compact_normal_hasNoSmallSubgroups {G : Type*} [Grou
   -- Step 2: Apply compact Peter-Weyl NSS approximation to the compact group K
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   have hVK_nhds : (Subtype.val : K → G) ⁻¹' V_open ∈ 𝓝 (1 : K) :=
-    (hVopen_o.preimage continuous_subtype_val).mem_nhds h1Vopen
+    (hVopen_o.preimage continuous_subtypeVal).mem_nhds h1Vopen
   obtain ⟨N_K, hNK_norm, hNK_closed, _, hNK_sub, hKN_nss⟩ :=
     exists_compact_normal_hasNoSmallSubgroups_subset hVK_nhds
   let N : Subgroup G := N_K.map K.subtype
   have hNc : IsCompact (N : Set G) := by
     have heq : (N : Set G) = Subtype.val '' (N_K : Set K) := rfl
     rw [heq]
-    exact hNK_closed.isCompact.image continuous_subtype_val
+    exact hNK_closed.isCompact.image continuous_subtypeVal
   have hNVopen : (N : Set G) ⊆ V_open := by
     rintro _ ⟨x, hx, rfl⟩
     exact hNK_sub hx
   have hNK : N ≤ K := by
     rintro _ ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   have hNU : (N : Set G) ⊆ U := fun x hx ↦ hU₀U (hKU₀ (hNK hx))
   -- Step 3: Lift an NSS neighborhood of K ⧸ N_K to an open set U_O ⊆ G
   obtain ⟨O_bar, hObar_nhds, hObar_nss⟩ := hKN_nss
@@ -1376,7 +1376,7 @@ theorem exists_openSubgroup_compact_normal_hasNoSmallSubgroups {G : Type*} [Grou
   let G' : OpenSubgroup G := ⟨NormN, hnorm_open⟩
   let N' : Subgroup G' := N.subgroupOf G'.toSubgroup
   have hN'_norm : N'.Normal :=
-    ⟨fun n hn g ↦ (Subgroup.mem_normalizer_iff.mp g.2 (n : G)).mp hn⟩
+    ⟨fun n hn g ↦ (Subgroup.mem_normalizer_iff.mp g.property (n : G)).mp hn⟩
   have hN'_comp : IsCompact (N' : Set G') := by
     have hind : Topology.IsInducing (Subtype.val : G' → G) := Topology.IsInducing.subtypeVal
     rw [hind.isCompact_iff]
@@ -1399,7 +1399,7 @@ theorem exists_openSubgroup_compact_normal_hasNoSmallSubgroups {G : Type*} [Grou
   obtain ⟨M₁, U'', _, hU''o, hNM₁, h1U'', hMU⟩ :=
     generalized_tube_lemma hNc isCompact_singleton (hWint_open.preimage continuous_mul) hmul_sub
   let U''_G' : Set G' := (Subtype.val : G' → G) ⁻¹' U''
-  have hU''_G'_open : IsOpen U''_G' := hU''o.preimage continuous_subtype_val
+  have hU''_G'_open : IsOpen U''_G' := hU''o.preimage continuous_subtypeVal
   have h1U''_G' : (1 : G') ∈ U''_G' := h1U'' rfl
   let Ω : Set (G' ⧸ N') := (QuotientGroup.mk : G' → G' ⧸ N') '' U''_G'
   have hΩ_open : IsOpen Ω := QuotientGroup.isOpenMap_coe U''_G' hU''_G'_open

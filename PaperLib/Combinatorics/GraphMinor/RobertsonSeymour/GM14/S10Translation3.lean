@@ -179,7 +179,7 @@ theorem exists_closedCurve_of_loop {u : S} (p : Path u u) :
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   let f : ℝ → S := extI p
   have hf_per : f 0 = f 1 := by
-    change extI p (0 : unitInterval).1 = extI p (1 : unitInterval).1
+    change extI p (0 : unitInterval).val = extI p (1 : unitInterval).val
     rw [extI_coe, extI_coe, p.source, p.target]
   have hf_cont : Continuous f := continuous_extI p.continuous
   let g : AddCircle (1 : ℝ) → S := AddCircle.liftIco (1 : ℝ) 0 f
@@ -187,20 +187,20 @@ theorem exists_closedCurve_of_loop {u : S} (p : Path u u) :
     AddCircle.liftIco_zero_continuous hf_per hf_cont.continuousOn
   let e : Circle ≃ₜ AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm
   let φ : C(Circle, S) := ⟨g ∘ e, hg_cont.comp e.continuous⟩
-  let q : unitInterval → Circle := fun t => Circle.exp (2 * Real.pi * t.1)
-  have hφ_q : ∀ t : unitInterval, t.1 < 1 → φ (q t) = p t := by
+  let q : unitInterval → Circle := fun t => Circle.exp (2 * Real.pi * t.val)
+  have hφ_q : ∀ t : unitInterval, t.val < 1 → φ (q t) = p t := by
     intro t ht1
-    have ht_Ico : t.1 ∈ Ico (0 : ℝ) 1 := ⟨t.2.1, ht1⟩
-    have he_qt : e (q t) = (t.1 : AddCircle (1 : ℝ)) := by
+    have ht_Ico : t.val ∈ Ico (0 : ℝ) 1 := ⟨t.property.1, ht1⟩
+    have he_qt : e (q t) = (t.val : AddCircle (1 : ℝ)) := by
       refine (Homeomorph.symm_apply_eq (AddCircle.homeomorphCircle one_ne_zero)).mpr ?_
       symm
       rw [AddCircle.homeomorphCircle_apply, AddCircle.toCircle_apply_mk]
-      change Circle.exp (2 * Real.pi / 1 * t.1) = Circle.exp (2 * Real.pi * t.1)
+      change Circle.exp (2 * Real.pi / 1 * t.val) = Circle.exp (2 * Real.pi * t.val)
       congr 1
       ring
     change g (e (q t)) = p t
     rw [he_qt]
-    change AddCircle.liftIco (1 : ℝ) 0 f (t.1 : AddCircle (1 : ℝ)) = p t
+    change AddCircle.liftIco (1 : ℝ) 0 f (t.val : AddCircle (1 : ℝ)) = p t
     rw [AddCircle.liftIco_zero_coe_apply ht_Ico]
     exact extI_coe p t
   refine ⟨φ, ?_⟩
@@ -214,7 +214,7 @@ theorem exists_closedCurve_of_loop {u : S} (p : Path u u) :
     rw [← hqt, hφ_q t hs.2]
     exact mem_range_self t
   · rintro ⟨t, rfl⟩
-    rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+    rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
     · have ht_eq : t = 1 := Subtype.ext ht1
       rw [ht_eq, p.target, ← p.source, ← hφ_q 0 zero_lt_one]
       exact mem_range_self (q 0)
@@ -229,10 +229,10 @@ theorem exists_closedCurve_union_path (φ : C(Circle, S)) (z₀ : Circle) {y : S
     (γ : Path (φ z₀) y) :
     ∃ φ' : C(Circle, S), range φ' = range φ ∪ range γ := by
   let p₀ : Path (φ z₀) (φ z₀) :=
-    { toFun := fun t => φ (z₀ * Circle.exp (2 * Real.pi * t.1))
+    { toFun := fun t => φ (z₀ * Circle.exp (2 * Real.pi * t.val))
       continuous_toFun :=
         φ.continuous.comp (continuous_const.mul
-          (Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)))
+          (Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)))
       source' := by simp
       target' := by simp [Circle.exp_two_pi] }
   have hran₀ : range p₀ = range φ := by

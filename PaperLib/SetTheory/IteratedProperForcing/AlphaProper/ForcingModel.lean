@@ -63,6 +63,11 @@ forcing clubs in $\omega_1$:
   `ZFSet.discreteTwoPoset`, `ZFSet.discreteTwoLe`, `ZFSet.isZFPreorder_discreteTwo`,
   `ZFSet.isZFStrongProper_discreteTwo`, `ZFSet.not_isZFForcingPoset_discreteTwo`,
   `ZFSet.not_isZFPreorder_missing_refl`.
+
+## References
+
+* Mohammad Golshani, Rouholah Hoseini Naveh, *Adding Abraham clubs and $\alpha$-properness*,
+  arXiv:2409.09697 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,7 +360,7 @@ theorem exists_club_countable_isWOElemSubmodelIn_mem₂ {lam : Cardinal.{u}} (hl
     (wo : ↥(H_ lam) → ↥(H_ lam) → Prop) {a b : ZFSet.{u}} (ha : a ∈ H_ lam) (hb : b ∈ H_ lam) :
     ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
       Set.CountableSubset.IsClub 𝒞 ∧
-      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
         N.card ≤ ℵ₀ ∧ IsWOElemSubmodelIn lam wo N ∧ a ∈ N ∧ b ∈ N ∧
         ∀ x : HCarrier lam wo, x.val ∈ N ↔ x ∈ Z := by
   obtain ⟨𝒞₀, h𝒞₀_club, h𝒞₀_sub⟩ := exists_club_countable_isWOElemSubmodelIn hlam wo
@@ -449,13 +454,13 @@ private def fEqVar {n : ℕ} (i j : Fin n) : Language.setTheory.BoundedFormula E
 
 private lemma realize_fMemRel_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fMemRel i j).Realize v xs ↔ (xs i).1 ∈ (xs j).1 := by
+    (fMemRel i j).Realize v xs ↔ (xs i).val ∈ (xs j).val := by
   simp only [fMemRel, BoundedFormula.realize_rel₂, fMemVar]
   rfl
 
 private lemma realize_fEqVar_H {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j : Fin n) :
-    (fEqVar i j).Realize v xs ↔ (xs i).1 = (xs j).1 := by
+    (fEqVar i j).Realize v xs ↔ (xs i).val = (xs j).val := by
   simp only [fEqVar, fMemVar, BoundedFormula.realize_bdEqual, Term.realize_var, Sum.elim_inr,
     Subtype.ext_iff]
 
@@ -465,7 +470,7 @@ private def fIsUpairRel {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFo
 
 private lemma realize_fIsUpairRel {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsUpairRel i j k).Realize v xs ↔ (xs k).1 = {(xs i).1, (xs j).1} := by
+    (fIsUpairRel i j k).Realize v xs ↔ (xs k).val = {(xs i).val, (xs j).val} := by
   have htr : ZFSet.IsTransitiveClass (H_ κ : Set ZFSet.{u}) :=
     (isTransitive_hereditarilyLt κ).isTransitiveClass
   simp only [fIsUpairRel, BoundedFormula.realize_all, BoundedFormula.realize_iff,
@@ -473,11 +478,11 @@ private lemma realize_fIsUpairRel {κ : Cardinal.{u}} (v : Empty → ↥((H_ κ)
     Fin.snoc_castSucc]
   have h1 := ZFSet.IsTransitiveClass.forall_mem_iff_eq_or_eq_iff_eq_pair
     (M := (H_ κ : Set ZFSet.{u}))
-    (mem_toSubstructure_iff.mp (xs i).2) (mem_toSubstructure_iff.mp (xs j).2)
-    (mem_toSubstructure_iff.mp (xs k).2)
+    (mem_toSubstructure_iff.mp (xs i).property) (mem_toSubstructure_iff.mp (xs j).property)
+    (mem_toSubstructure_iff.mp (xs k).property)
   rw [← h1]
   exact ⟨fun h w hw ↦ h ⟨w, mem_toSubstructure_iff.mpr hw⟩,
-    fun h w ↦ h w.1 (mem_toSubstructure_iff.mp w.2)⟩
+    fun h w ↦ h w.val (mem_toSubstructure_iff.mp w.property)⟩
 
 private def fIsPairRel {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFormula Empty n :=
   ∃' ∃' ((fIsUpairRel i.castSucc.castSucc i.castSucc.castSucc (Fin.last n).castSucc) ⊓
@@ -487,7 +492,7 @@ private def fIsPairRel {n : ℕ} (i j k : Fin n) : Language.setTheory.BoundedFor
 private lemma realize_fIsPairRel {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     (v : Empty → ↥((H_ κ).toSubstructure))
     {n : ℕ} (xs : Fin n → ↥((H_ κ).toSubstructure)) (i j k : Fin n) :
-    (fIsPairRel i j k).Realize v xs ↔ (xs k).1 = ZFSet.pair (xs i).1 (xs j).1 := by
+    (fIsPairRel i j k).Realize v xs ↔ (xs k).val = ZFSet.pair (xs i).val (xs j).val := by
   simp only [fIsPairRel, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     realize_fIsUpairRel, Fin.snoc_castSucc, Fin.snoc_last]
   constructor
@@ -495,10 +500,10 @@ private lemma realize_fIsPairRel {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ 
     rw [hk, ha, hb, ZFSet.pair_eq_singleton]
     rfl
   · intro hk
-    have hi : (xs i).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).2
-    have hj : (xs j).1 ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).2
-    refine ⟨⟨{(xs i).1}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
-      ⟨{(xs i).1, (xs j).1}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
+    have hi : (xs i).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs i).property
+    have hj : (xs j).val ∈ H_ κ := mem_toSubstructure_iff.mp (xs j).property
+    refine ⟨⟨{(xs i).val}, mem_toSubstructure_iff.mpr (singleton_mem_hereditarilyLt hκ hi)⟩,
+      ⟨{(xs i).val, (xs j).val}, mem_toSubstructure_iff.mpr (upair_mem_hereditarilyLt hκ hi hj)⟩,
       ⟨?_, rfl⟩, ?_⟩
     · simp [ZFSet.pair_eq_singleton]
     · simp [hk, ZFSet.pair]
@@ -547,9 +552,9 @@ theorem IsZFStrongGeneric.isZFGenericCond {pSet leSet N q : ZFSet.{u}}
     simp only [ψ, BoundedFormula.realize_inf, BoundedFormula.realize_ex, realize_fMemRel_H,
       realize_fIsPairRel hlam.aleph0_le] at hc'
     obtain ⟨⟨_, hcD⟩, w, hweq, hwle⟩ := hc'
-    have hcle : pair c.1.1 p ∈ leSet := hweq ▸ hwle
-    exact ⟨c.1.1, mem_inter.mpr ⟨hcD, c.2⟩,
-      mem_inter.mpr ⟨hcle, pair_mem_prod.mpr ⟨c.2, hp_in_N⟩⟩⟩
+    have hcle : pair c.val.val p ∈ leSet := hweq ▸ hwle
+    exact ⟨c.val.val, mem_inter.mpr ⟨hcD, c.property⟩,
+      mem_inter.mpr ⟨hcle, pair_mem_prod.mpr ⟨c.property, hp_in_N⟩⟩⟩
   · obtain ⟨hdD, _⟩ := mem_inter.mp hd
     obtain ⟨hrP, hrN⟩ := mem_inter.mp hr
     obtain ⟨hrd_le, _⟩ := mem_inter.mp hrd
@@ -564,7 +569,7 @@ def IsZFStrongProper (pSet leSet : ZFSet.{u}) : Prop :=
     IsLargeEnoughRegCard pSet lam →
     ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
       Set.CountableSubset.IsClub 𝒞 ∧
-      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
         IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
         ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFStrongGeneric pSet leSet N q
 
@@ -575,7 +580,7 @@ theorem isZFStrongProper_def (pSet leSet : ZFSet.{u}) :
         IsLargeEnoughRegCard pSet lam →
         ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
           Set.CountableSubset.IsClub 𝒞 ∧
-          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
             IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
             ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFStrongGeneric pSet leSet N q) :=
   rfl
@@ -588,7 +593,7 @@ theorem isZFStrongProper_iff {pSet leSet : ZFSet.{u}} :
         IsLargeEnoughRegCard pSet lam →
         ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
           Set.CountableSubset.IsClub 𝒞 ∧
-          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
             IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
             ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFStrongGeneric pSet leSet N q :=
   Iff.rfl
@@ -601,7 +606,7 @@ def IsZFProper (pSet leSet : ZFSet.{u}) : Prop :=
     IsLargeEnoughRegCard pSet lam →
     ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
       Set.CountableSubset.IsClub 𝒞 ∧
-      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+      ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
         IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
         ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFGenericCond pSet leSet N q
 
@@ -612,7 +617,7 @@ theorem isZFProper_def (pSet leSet : ZFSet.{u}) :
         IsLargeEnoughRegCard pSet lam →
         ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
           Set.CountableSubset.IsClub 𝒞 ∧
-          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
             IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
             ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFGenericCond pSet leSet N q) :=
   rfl
@@ -625,7 +630,7 @@ theorem isZFProper_iff {pSet leSet : ZFSet.{u}} :
         IsLargeEnoughRegCard pSet lam →
         ∃ 𝒞 : Set (Set.CountableSubset (HCarrier lam wo)),
           Set.CountableSubset.IsClub 𝒞 ∧
-          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.val
+          ∀ Z ∈ 𝒞, let N : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
             IsWOElemSubmodelIn lam wo N ∧ pSet ∈ N ∧ leSet ∈ N ∧
             ∀ p ∈ pSet, p ∈ N → ∃ q, pair q p ∈ leSet ∧ IsZFGenericCond pSet leSet N q :=
   Iff.rfl
@@ -690,7 +695,7 @@ theorem IsZFProper.isProper {pSet leSet : ZFSet.{u}} [Fact (IsZFPreorder pSet le
   let Y : Set.CountableSubset (HCarrier lam wo) :=
     Set.CountableSubset.skolemClosure h (Set.CountableSubset.map φ Z)
   have hY_mem : Y ∈ 𝒞₀ := hh𝒞₀ (Set.CountableSubset.skolemClosure_mem_skolemClosedSet h _)
-  let N : ZFSet.{u} := ZFSet.range fun x : Y ↦ x.1.val
+  let N : ZFSet.{u} := ZFSet.range fun x : Y ↦ x.val.val
   obtain ⟨_, _, _, hgen⟩ := h𝒞₀ Y hY_mem
   have hp_mem_Y : (⟨p.val, hP_mem_H p⟩ : HCarrier lam wo) ∈ Y :=
     Set.CountableSubset.le_skolemClosure h _ (Set.CountableSubset.mem_map_iff.mpr
@@ -713,8 +718,8 @@ theorem IsZFProper.isProper {pSet leSet : ZFSet.{u}} [Fact (IsZFPreorder pSet le
   obtain ⟨_, _, hsDi⟩ := ZFSet.mem_sep.mp hsD
   have hs_in_S : (⟨s, hsP⟩ : ForcingCond pSet leSet) ∈ D i := hsDi
   obtain ⟨y, hy⟩ := ZFSet.mem_range.mp hsN
-  have hyEq : y.1 = ⟨s, hP_mem_H ⟨s, hsP⟩⟩ := HCarrier.ext hy
-  have hs_in_Y : (⟨s, hP_mem_H ⟨s, hsP⟩⟩ : HCarrier lam wo) ∈ Y := hyEq ▸ y.2
+  have hyEq : y.val = ⟨s, hP_mem_H ⟨s, hsP⟩⟩ := HCarrier.ext hy
+  have hs_in_Y : (⟨s, hP_mem_H ⟨s, hsP⟩⟩ : HCarrier lam wo) ∈ Y := hyEq ▸ y.property
   have hs_in_Z : Sum.inr (⟨s, hsP⟩ : ForcingCond pSet leSet) ∈ Z := by
     rcases Set.CountableSubset.mem_skolemClosure_iff.mp hs_in_Y with hmap | ⟨u, hu, hsu⟩
     · obtain ⟨a, haZ, haEq⟩ := Set.CountableSubset.mem_map_iff.mp hmap
@@ -776,19 +781,19 @@ theorem IsZFProper.isModelProper_univ {pSet leSet one : ZFSet.{u}}
   intro H _ hHtr hpH _ _
   let P := ForcingCond pSet leSet
   let I := ↥(H.sep (ZFClass.IsModelDenseSubset pSet leSet))
-  let down : I → Set P := fun d ↦ {q : P | ∃ x ∈ d.1, pair q.val x ∈ leSet}
+  let down : I → Set P := fun d ↦ {q : P | ∃ x ∈ d.val, pair q.val x ∈ leSet}
   have hdown_dense : ∀ d : I, Forcing.IsDense (down d) := fun d ↦
     Forcing.isDense_iff.mpr fun p ↦ by
-      have hd_spec := (ZFSet.mem_sep.mp d.2).2
+      have hd_spec := (ZFSet.mem_sep.mp d.property).2
       obtain ⟨x, hxd, hxp⟩ := hd_spec.2 p.val p.mem
       have hxP : x ∈ pSet := hd_spec.1 hxd
       exact ⟨⟨x, hxP⟩, hxp, x, hxd, hP.2.2.1 x hxP⟩
   have hdown_low : ∀ d : I, IsLowerSet (down d) := fun d q r hrq ⟨x, hxd, hqx⟩ ↦
-    ⟨x, hxd, hP.2.2.2.1 r.val r.mem q.val q.mem x ((ZFSet.mem_sep.mp d.2).2.1 hxd) hrq hqx⟩
+    ⟨x, hxd, hP.2.2.2.1 r.val r.mem q.val q.mem x ((ZFSet.mem_sep.mp d.property).2.1 hxd) hrq hqx⟩
   obtain ⟨𝒞₀, h𝒞₀_club, h𝒞₀_master⟩ := hPropP.exists_club_master I down hdown_dense hdown_low
   obtain ⟨h₀, hh₀𝒞₀⟩ := Set.CountableSubset.exists_skolemClosedSet_subset_of_isClub h𝒞₀_club
   let φ : I ⊕ P → ↥H := fun
-    | Sum.inl d => ⟨d.1, (ZFSet.mem_sep.mp d.2).1⟩
+    | Sum.inl d => ⟨d.val, (ZFSet.mem_sep.mp d.property).1⟩
     | Sum.inr p => ⟨p.val, hHtr.mem_trans p.mem hpH⟩
   let toIP (X : Set.CountableSubset ↥H) : Set.CountableSubset (I ⊕ P) :=
     ⟨{a : I ⊕ P | φ a ∈ X}, by
@@ -809,11 +814,11 @@ theorem IsZFProper.isModelProper_univ {pSet leSet one : ZFSet.{u}}
       exact (h1.image Sum.inl).union (h2.image Sum.inr)⟩
   let witSub : List ↥H → Set.CountableSubset ↥H
     | [x, y] =>
-      if h1 : ZFClass.IsModelDenseSubset pSet leSet x.1 then
-        if h2 : ∃ hyP : y.1 ∈ pSet,
-            (⟨y.1, hyP⟩ : P) ∈ down ⟨x.1, ZFSet.mem_sep.mpr ⟨x.2, h1⟩⟩ then
+      if h1 : ZFClass.IsModelDenseSubset pSet leSet x.val then
+        if h2 : ∃ hyP : y.val ∈ pSet,
+            (⟨y.val, hyP⟩ : P) ∈ down ⟨x.val, ZFSet.mem_sep.mpr ⟨x.property, h1⟩⟩ then
           Set.CountableSubset.singleton ⟨Classical.choose h2.2,
-            hHtr.mem_trans (Classical.choose_spec h2.2).1 x.2⟩
+            hHtr.mem_trans (Classical.choose_spec h2.2).1 x.property⟩
         else ⊥
       else ⊥
     | _ => ⊥
@@ -846,23 +851,23 @@ theorem IsZFProper.isModelProper_univ {pSet leSet one : ZFSet.{u}}
     exact hX u huX hφb
   have hX_wit : ∀ {X : Set.CountableSubset ↥H},
       X ∈ Set.CountableSubset.skolemClosedSet h_H →
-      ∀ (d : I) (s : P), ⟨d.1, (ZFSet.mem_sep.mp d.2).1⟩ ∈ X →
+      ∀ (d : I) (s : P), ⟨d.val, (ZFSet.mem_sep.mp d.property).1⟩ ∈ X →
         ⟨s.val, hHtr.mem_trans s.mem hpH⟩ ∈ X →
-        ∀ hs : s ∈ down d, ∃ w ∈ d.1,
+        ∀ hs : s ∈ down d, ∃ w ∈ d.val,
           ∃ hwH : w ∈ H, (⟨w, hwH⟩ : ↥H) ∈ X ∧ pair s.val w ∈ leSet := by
     intro X hX d s hdX hsX hs_down
-    let x : ↥H := ⟨d.1, (ZFSet.mem_sep.mp d.2).1⟩
+    let x : ↥H := ⟨d.val, (ZFSet.mem_sep.mp d.property).1⟩
     let y : ↥H := ⟨s.val, hHtr.mem_trans s.mem hpH⟩
-    have h1 : ZFClass.IsModelDenseSubset pSet leSet x.1 := (ZFSet.mem_sep.mp d.2).2
-    have h2 : ∃ hyP : y.1 ∈ pSet,
-        (⟨y.1, hyP⟩ : P) ∈ down ⟨x.1, ZFSet.mem_sep.mpr ⟨x.2, h1⟩⟩ :=
+    have h1 : ZFClass.IsModelDenseSubset pSet leSet x.val := (ZFSet.mem_sep.mp d.property).2
+    have h2 : ∃ hyP : y.val ∈ pSet,
+        (⟨y.val, hyP⟩ : P) ∈ down ⟨x.val, ZFSet.mem_sep.mpr ⟨x.property, h1⟩⟩ :=
       ⟨s.mem, hs_down⟩
     have hu : ∀ z ∈ [x, y], z ∈ X := fun z hz ↦ by
       rcases List.mem_cons.mp hz with rfl | hz'
       · exact hdX
       · rw [List.mem_singleton.mp hz']; exact hsX
     have hwH : Classical.choose h2.2 ∈ H :=
-      hHtr.mem_trans (Classical.choose_spec h2.2).1 x.2
+      hHtr.mem_trans (Classical.choose_spec h2.2).1 x.property
     have hw_mem : (⟨Classical.choose h2.2, hwH⟩ : ↥H) ∈ X := by
       have hsub := (_root_.le_sup_left : witSub [x, y] ≤ h_H [x, y]).trans (hX [x, y] hu)
       have hsing : witSub [x, y] =
@@ -873,22 +878,22 @@ theorem IsZFProper.isModelProper_univ {pSet leSet one : ZFSet.{u}}
       exact hsub
     exact ⟨Classical.choose h2.2, (Classical.choose_spec h2.2).1, hwH, hw_mem,
       (Classical.choose_spec h2.2).2⟩
-  let toSet (Z : Set.CountableSubset ↥H) : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.1.1
+  let toSet (Z : Set.CountableSubset ↥H) : ZFSet.{u} := ZFSet.range fun x : Z ↦ x.val.val
   have htoSet_sub : ∀ Z : Set.CountableSubset ↥H, toSet Z ⊆ H := fun Z z hz ↦ by
     obtain ⟨x, rfl⟩ := ZFSet.mem_range.mp hz
-    exact x.1.2
+    exact x.val.property
   have htoSet_cnt : ∀ Z : Set.CountableSubset ↥H, (toSet Z).card ≤ ℵ₀ := fun Z ↦ by
-    have hZset : (toSet Z : Set ZFSet.{u}) = Set.range fun x : Z ↦ x.1.1 := by
+    have hZset : (toSet Z : Set ZFSet.{u}) = Set.range fun x : Z ↦ x.val.val := by
       ext y; simp [toSet]
-    have : Countable (toSet Z) := (hZset ▸ Set.countable_range fun x : Z ↦ x.1.1).to_subtype
+    have : Countable (toSet Z) := (hZset ▸ Set.countable_range fun x : Z ↦ x.val.val).to_subtype
     have hmk : #↥(toSet Z : Set ZFSet.{u}) = Cardinal.lift.{u + 1, u} (toSet Z).card :=
       ZFSet.cardinalMk_coe_sort
     rw [← Cardinal.lift_le.{u + 1, u}, ← hmk, Cardinal.lift_aleph0]
     exact Cardinal.mk_le_aleph0_iff.mpr this
-  have hmem_toSet : ∀ (Z : Set.CountableSubset ↥H) (x : ↥H), x.1 ∈ toSet Z ↔ x ∈ Z :=
+  have hmem_toSet : ∀ (Z : Set.CountableSubset ↥H) (x : ↥H), x.val ∈ toSet Z ↔ x ∈ Z :=
     fun Z x ↦ by
       simp only [toSet, ZFSet.mem_range]
-      exact ⟨fun ⟨y, hy⟩ ↦ Subtype.ext hy.symm ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+      exact ⟨fun ⟨y, hy⟩ ↦ Subtype.ext hy.symm ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   let C : ZFSet.{u} := H.powerset.sep fun X ↦
     ∃ Z ∈ Set.CountableSubset.skolemClosedSet h_H, X = toSet Z
   refine ⟨C, trivial, fun X hX ↦ ?_, fun Y _ hYH hYcnt ↦ ?_, fun f _ hfFunc hfMono ↦ ?_,
@@ -904,7 +909,7 @@ theorem IsZFProper.isModelProper_univ {pSet leSet one : ZFSet.{u}}
       rw [hmk, ← Cardinal.lift_aleph0.{u + 1, u}]
       exact Cardinal.lift_le.mpr hYle
     let Y_cs : Set.CountableSubset ↥H :=
-      ⟨{x : ↥H | x.1 ∈ Y}, hY_cnt.preimage Subtype.val_injective⟩
+      ⟨{x : ↥H | x.val ∈ Y}, hY_cnt.preimage Subtype.val_injective⟩
     let Z : Set.CountableSubset ↥H := Set.CountableSubset.skolemClosure h_H Y_cs
     refine ⟨toSet Z, ZFSet.mem_sep.mpr ⟨ZFSet.mem_powerset.mpr (htoSet_sub Z), Z,
       Set.CountableSubset.skolemClosure_mem_skolemClosedSet h_H Y_cs, rfl⟩, fun y hyY ↦ ?_⟩
@@ -979,7 +984,7 @@ noncomputable def bvOrdSetName {P : Type v} [Preorder P] {α : Ordinal.{u}}
     (witness : Set.Iio α → Set P) :
     Forcing.BVSet.{u, v} (Forcing.RegularOpenAlgebra P) :=
   Forcing.BVSet.mk α.ToType
-    (fun i ↦ Forcing.BVSet.checkZF (Ordinal.ToType.mk.symm i).1.toZFSet)
+    (fun i ↦ Forcing.BVSet.checkZF (Ordinal.ToType.mk.symm i).val.toZFSet)
     (fun i ↦ ⨆ s ∈ witness (Ordinal.ToType.mk.symm i), Forcing.toRegularOpen s)
 
 /-- Definitional unfolding of `ZFSet.bvOrdSetName`. -/
@@ -987,7 +992,7 @@ theorem bvOrdSetName_def {P : Type v} [Preorder P] {α : Ordinal.{u}}
     (witness : Set.Iio α → Set P) :
     bvOrdSetName witness =
       Forcing.BVSet.mk α.ToType
-        (fun i ↦ Forcing.BVSet.checkZF (Ordinal.ToType.mk.symm i).1.toZFSet)
+        (fun i ↦ Forcing.BVSet.checkZF (Ordinal.ToType.mk.symm i).val.toZFSet)
         (fun i ↦ ⨆ s ∈ witness (Ordinal.ToType.mk.symm i), Forcing.toRegularOpen s) :=
   rfl
 
@@ -1009,9 +1014,9 @@ theorem bvMem_checkZF_bvOrdSetName_of_lt {P : Type v} [Preorder P] {α : Ordinal
     · have hne_sub : Ordinal.ToType.mk.symm i ≠ ⟨γ, hγ⟩ := fun heq ↦
         hi (Ordinal.ToType.mk.symm.injective
           (heq.trans (Ordinal.ToType.mk.symm_apply_apply ⟨γ, hγ⟩).symm))
-      have hne_ord : (Ordinal.ToType.mk.symm i).1 ≠ γ := fun heq ↦
+      have hne_ord : (Ordinal.ToType.mk.symm i).val ≠ γ := fun heq ↦
         hne_sub (Subtype.ext heq)
-      have hne_zf : γ.toZFSet ≠ (Ordinal.ToType.mk.symm i).1.toZFSet := fun heq ↦
+      have hne_zf : γ.toZFSet ≠ (Ordinal.ToType.mk.symm i).val.toZFSet := fun heq ↦
         hne_ord (Ordinal.toZFSet_injective heq.symm)
       rw [Forcing.BVSet.bvEq_checkZF_of_ne hne_zf, inf_bot_eq]
       exact bot_le
@@ -1027,9 +1032,9 @@ theorem bvMem_checkZF_bvOrdSetName_of_not_lt {P : Type v} [Preorder P] {α : Ord
     Forcing.BVSet.bvMem (Forcing.BVSet.checkZF γ.toZFSet) (bvOrdSetName witness) = ⊥ := by
   rw [bvOrdSetName_def, Forcing.BVSet.bvMem_mk, ← le_bot_iff]
   refine iSup_le fun i ↦ ?_
-  have hne_ord : γ ≠ (Ordinal.ToType.mk.symm i).1 := fun heq ↦
-    hγ (heq ▸ (Ordinal.ToType.mk.symm i).2)
-  have hne_zf : γ.toZFSet ≠ (Ordinal.ToType.mk.symm i).1.toZFSet := fun heq ↦
+  have hne_ord : γ ≠ (Ordinal.ToType.mk.symm i).val := fun heq ↦
+    hγ (heq ▸ (Ordinal.ToType.mk.symm i).property)
+  have hne_zf : γ.toZFSet ≠ (Ordinal.ToType.mk.symm i).val.toZFSet := fun heq ↦
     hne_ord (Ordinal.toZFSet_injective heq)
   rw [Forcing.BVSet.bvEq_checkZF_of_ne hne_zf, inf_bot_eq]
 
@@ -1060,7 +1065,7 @@ theorem isZFStrongProper_trivial : IsZFStrongProper ({∅} : ZFSet.{u}) {pair �
     hlam.mem_hereditarilyLt (hlam.prod_mem_hereditarilyLt isZFPreorder_trivial.1)
   refine ⟨𝒞, h𝒞_club, fun Z hZ ↦ ?_⟩
   obtain ⟨_, hN_wo, hpN, hleN, _⟩ := h𝒞 Z hZ
-  have h0N : (∅ : ZFSet.{u}) ∈ ZFSet.range fun x : Z ↦ x.1.val :=
+  have h0N : (∅ : ZFSet.{u}) ∈ ZFSet.range fun x : Z ↦ x.val.val :=
     hN_wo.isElemSubmodelIn.empty_mem hlam.1.pos
   refine ⟨hN_wo, hpN, hleN, fun p hp _ ↦ ?_⟩
   rw [mem_singleton.mp hp]

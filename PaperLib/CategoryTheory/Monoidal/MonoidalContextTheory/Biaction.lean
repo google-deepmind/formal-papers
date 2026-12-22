@@ -61,6 +61,8 @@ All public declarations live in `PaperLib.CategoryTheory.MonoidalCategory`:
   doi:10.1090/surv/205.
 - Saunders Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics
   **5**, Springer, 1971, doi:10.1007/978-1-4612-9839-7.
+* Bojana Femić, Sebastian Halbig, *Categorical centers and Yetter--Drinfel`d-modules as
+  2-categorical (bi)lax structures*, arXiv:2306.05337 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

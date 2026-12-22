@@ -8,9 +8,10 @@ module
 public import PaperLib.Analysis.UnboundedOperator.FormPerturbation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import PaperLib.Analysis.UnboundedOperator.Multiplication
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Order.Filter.Finite
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 import TauCeti.LinearAlgebra.LinearPMap.Shift
 
 /-!
@@ -23,10 +24,10 @@ intervals, and an explicit $\ell^2(\mathbb{N}, \mathbb{C})$ rank-one diagonal co
 showing that norm-resolvent convergence does not imply operator-norm unitary convergence
 (Reed & Simon, Vol. I, Problem VIII.29), all proved under standard Lean axioms:
 
-1. **PVM Unitary-Group Continuity & Second-Moment Lipschitz Bounds**: unitarity norm identity,
-   joint continuity on $\mathbb{R} \times H$, interval integrability of retarded unitary orbits,
-   general PVM second-moment Lipschitz bound, domain-orbit Lipschitz continuity
-   `‖U_A(t) u - U_A(s) u‖ ≤ |t - s| * ‖A u‖`, and exact eigenvector phase evolution.
+1. **PVM Unitary-Group Continuity & Second-Moment Lipschitz Bounds**: symbol-integral norm identity,
+   interval integrability of retarded unitary orbits, general PVM second-moment Lipschitz bound,
+   domain-orbit Lipschitz continuity `‖U_A(t) u - U_A(s) u‖ ≤ |t - s| * ‖A u‖`, and exact
+   eigenvector phase evolution.
 2. **Uniform Trotter–Kato Theorem on Compact Sets**: uniform convergence over compact time sets
    $K \subseteq \mathbb{R}$ and compact state sets $S \subseteq H$ from strong resolvent
    convergence at $-i$ or any common resolvent point $z_0$, guarded supremum formulations on
@@ -37,9 +38,8 @@ showing that norm-resolvent convergence does not imply operator-norm unitary con
 
 ## Main declarations
 
-* `TauCeti.ProjValMeasure`: `norm_pvmUnitaryGroup_apply`, `norm_integral_expISymbol_apply`,
-  `continuous_pvmUnitaryGroup_uncurry`, `intervalIntegrable_pvmUnitaryGroup_neg_sub`,
-  `norm_pvmUnitaryGroup_sub_le_of_integrable_sq`.
+* `TauCeti.ProjValMeasure`: `norm_integral_expISymbol_apply`,
+  `intervalIntegrable_pvmUnitaryGroup_neg_sub`, `norm_pvmUnitaryGroup_sub_le_of_integrable_sq`.
 * `LinearPMap`: `norm_pvmUnitaryGroup_realSpectralPVM_sub_le`,
   `lipschitzWith_pvmUnitaryGroup_realSpectralPVM_apply`,
   `pvmUnitaryGroup_realSpectralPVM_apply_of_apply_eq_smul`,
@@ -54,6 +54,12 @@ showing that norm-resolvent convergence does not imply operator-norm unitary con
   `tendsto_uniform_intervalIntegral_pvmUnitaryGroup_sub_at`,
   `tendsto_sSup_duhamel_pvmUnitaryGroup_of_tendsto_resolvent`,
   `exists_tendsto_norm_resolvent_norm_pvmUnitaryGroup_sub_eq_two`.
+
+## References
+
+* N. Dugandžija, A. Michelangeli, I. Vojnović, *Generalised solutions to linear and non-linear
+  Schrödinger-type equations with point defect: Colombeau and non-Colombeau regimes*,
+  arXiv:2209.07207 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,22 +76,11 @@ section PVMUnitaryBounds
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- Every PVM unitary-group operator `pvmUnitaryGroup P t` preserves the Hilbert-space norm. -/
-theorem norm_pvmUnitaryGroup_apply (P : ProjValMeasure ℝ H) (t : ℝ) (x : H) :
-    ‖pvmUnitaryGroup P t x‖ = ‖x‖ :=
-  (isUnitary_pvmUnitaryGroup P).norm_map t x
-
 @[simp]
 theorem norm_integral_expISymbol_apply (P : ProjValMeasure ℝ H) (t : ℝ) (x : H) :
     ‖P.integral (expISymbol t) x‖ = ‖x‖ := by
   rw [← pvmUnitaryGroup_apply]
-  exact norm_pvmUnitaryGroup_apply P t x
-
-/-- Joint continuity of the unitary group action `(t, x) ↦ pvmUnitaryGroup P t x` on `ℝ × H`. -/
-theorem continuous_pvmUnitaryGroup_uncurry (P : ProjValMeasure ℝ H) :
-    Continuous fun p : ℝ × H ↦ pvmUnitaryGroup P p.1 p.2 :=
-  continuous_iff_continuousAt.mpr fun _ ↦
-    (pvmUnitaryGroup P).tendsto_apply continuous_fst.continuousAt continuous_snd.continuousAt
+  exact (isUnitary_pvmUnitaryGroup P).norm_map t x
 
 /-- Retarded unitary integrand `s ↦ pvmUnitaryGroup P (-(t - s)) (f s)` is interval-integrable on
 `0..t` whenever `0 ≤ t` and `f` is continuous on `Set.Icc 0 t`. -/
@@ -94,12 +89,12 @@ theorem intervalIntegrable_pvmUnitaryGroup_neg_sub (P : ProjValMeasure ℝ H)
     IntervalIntegrable (fun s : ℝ ↦ pvmUnitaryGroup P (-(t - s)) (f s)) volume 0 t := by
   refine ContinuousOn.intervalIntegrable ?_
   rw [Set.uIcc_of_le ht0]
-  exact P.continuous_pvmUnitaryGroup_uncurry.comp_continuousOn
+  exact (pvmUnitaryGroup P).continuous_uncurry.comp_continuousOn
     (((continuous_const.sub continuous_id).neg.continuousOn).prodMk hf)
 
 private lemma norm_expISymbol_sub_le (t s x : ℝ) :
     ‖(expISymbol t - expISymbol s) x‖ ≤ |t - s| * |x| := by
-  rw [BoundedBorelFunction.sub_apply, expISymbol_apply, expISymbol_apply]
+  rw [_root_.sub_apply, expISymbol_apply, expISymbol_apply]
   have hfac : Complex.exp (Complex.I * (t : ℂ) * (x : ℂ)) -
       Complex.exp (Complex.I * (s : ℂ) * (x : ℂ)) =
       (Complex.exp (Complex.I * (((t - s) * x : ℝ) : ℂ)) - 1) *
@@ -152,7 +147,7 @@ theorem norm_pvmUnitaryGroup_realSpectralPVM_sub_le {A : H →ₗ.[ℂ] H} (hA :
     (u : A.domain) (t s : ℝ) :
     ‖pvmUnitaryGroup (A.realSpectralPVM hA) t (u : H) -
       pvmUnitaryGroup (A.realSpectralPVM hA) s (u : H)‖ ≤ |t - s| * ‖A u‖ := by
-  have hint := (mem_domain_iff_integrable_sq_realSpectralPVM hA (u : H)).mp u.2
+  have hint := (mem_domain_iff_integrable_sq_realSpectralPVM hA (u : H)).mp u.property
   refine (norm_pvmUnitaryGroup_sub_le_of_integrable_sq (A.realSpectralPVM hA) hint t s).trans ?_
   rw [← norm_sq_apply_eq_integral_realSpectralPVM hA u, Real.sqrt_sq (norm_nonneg (A u))]
 
@@ -175,7 +170,7 @@ theorem pvmUnitaryGroup_realSpectralPVM_apply_of_apply_eq_smul {A : H →ₗ.[�
   have hB : IsSelfAdjoint B := isSelfAdjoint_subScalar_ofReal hA lam
   have huB_mem : (u : H) ∈ B.domain := by
     rw [show B.domain = A.domain from subScalar_domain A (lam : ℂ)]
-    exact u.2
+    exact u.property
   have hBu_zero : B ⟨(u : H), huB_mem⟩ = 0 := by
     rw [show B ⟨(u : H), huB_mem⟩ = A u - (lam : ℂ) • (u : H) from
       subScalar_apply A (lam : ℂ) ⟨(u : H), huB_mem⟩]
@@ -220,13 +215,13 @@ private lemma tendsto_uniform_pvmUnitaryGroup_point {α : Type*} {l : Filter α}
   let u : T₀.domain := ⟨u_val, hu_mem⟩
   let y : H := (-Complex.I) • (u : H) - T₀ u
   have hu_eq : (u : H) = T₀.resolvent (-Complex.I) y :=
-    (resolvent_smul_sub_apply hT₀.neg_I_mem_resolventSet u).symm
+    (resolvent_smul_sub_apply hT₀.neg_I_mem_continuousResolventSet u).symm
   let v : α → H := fun i ↦ (T i).resolvent (-Complex.I) y
   have hv_mem (i : α) : v i ∈ (T i).domain :=
-    resolvent_mem_domain (hT i).neg_I_mem_resolventSet y
+    resolvent_mem_domain (hT i).neg_I_mem_continuousResolventSet y
   have hv_tendsto : Tendsto v l (𝓝 (u : H)) := hu_eq ▸ hres y
   have hTv_eq (i : α) : (T i) ⟨v i, hv_mem i⟩ = (-Complex.I) • v i - y :=
-    apply_resolvent (hT i).neg_I_mem_resolventSet y
+    apply_resolvent (hT i).neg_I_mem_continuousResolventSet y
   have hTu_eq : (-Complex.I) • (u : H) - y = T₀ u := by simp [y]
   have hTv_tendsto : Tendsto (fun i ↦ (T i) ⟨v i, hv_mem i⟩) l (𝓝 (T₀ u)) := by
     simp_rw [hTv_eq]
@@ -255,7 +250,7 @@ private lemma tendsto_uniform_pvmUnitaryGroup_point {α : Type*} {l : Filter α}
   let U_i := pvmUnitaryGroup ((T i).realSpectralPVM (hT i))
   let U_0 := pvmUnitaryGroup (T₀.realSpectralPVM hT₀)
   have h1 : ‖U_i t x - U_i t (v i)‖ < ε / 4 := by
-    rw [← (U_i t).map_sub, norm_pvmUnitaryGroup_apply]
+    rw [← (U_i t).map_sub, (isUnitary_pvmUnitaryGroup _).norm_map]
     calc ‖x - v i‖ ≤ ‖x - (u : H)‖ + ‖(u : H) - v i‖ :=
           norm_sub_le_norm_sub_add_norm_sub x (u : H) (v i)
       _ = ‖x - (u : H)‖ + ‖v i - (u : H)‖ := by rw [norm_sub_rev (u : H)]
@@ -278,11 +273,11 @@ private lemma tendsto_uniform_pvmUnitaryGroup_point {α : Type*} {l : Filter α}
       _ < δ * L := mul_lt_mul_of_pos_right hts hL_pos
       _ = ε / 4 := by dsimp [δ]; field_simp [hL_pos.ne']
   have h3 : ‖U_i s (v i) - U_i s (u : H)‖ < ε / 8 := by
-    rw [← (U_i s).map_sub, norm_pvmUnitaryGroup_apply]
+    rw [← (U_i s).map_sub, (isUnitary_pvmUnitaryGroup _).norm_map]
     exact hvi
   have h4 : ‖U_i s (u : H) - U_0 s (u : H)‖ < ε / 4 := hFi s hsF
   have h5 : ‖U_0 t (u : H) - U_0 t x‖ < ε / 8 := by
-    rw [← (U_0 t).map_sub, norm_pvmUnitaryGroup_apply, norm_sub_rev]
+    rw [← (U_0 t).map_sub, (isUnitary_pvmUnitaryGroup _).norm_map, norm_sub_rev]
     exact hxu
   have htel : U_i t x - U_0 t x =
       (U_i t x - U_i t (v i)) + ((U_i t (v i) - U_0 t (u : H)) - (U_i s (v i) - U_0 s (u : H))) +
@@ -341,10 +336,10 @@ theorem tendsto_uniform_pvmUnitaryGroup_of_tendsto_resolvent {α : Type*} {l : F
   have htel : U_i t x - U_0 t x =
       (U_i t x - U_i t y) + (U_i t y - U_0 t y) + (U_0 t y - U_0 t x) := by abel
   have h1 : ‖U_i t x - U_i t y‖ < ε / 4 := by
-    rw [← (U_i t).map_sub, norm_pvmUnitaryGroup_apply]; exact hxy
+    rw [← (U_i t).map_sub, (isUnitary_pvmUnitaryGroup _).norm_map]; exact hxy
   have h2 : ‖U_i t y - U_0 t y‖ < ε / 2 := hi y hyG t htK
   have h3 : ‖U_0 t y - U_0 t x‖ < ε / 4 := by
-    rw [← (U_0 t).map_sub, norm_pvmUnitaryGroup_apply, norm_sub_rev]; exact hxy
+    rw [← (U_0 t).map_sub, (isUnitary_pvmUnitaryGroup _).norm_map, norm_sub_rev]; exact hxy
   rw [htel]
   linarith [norm_add_le ((U_i t x - U_i t y) + (U_i t y - U_0 t y)) (U_0 t y - U_0 t x),
     norm_add_le (U_i t x - U_i t y) (U_i t y - U_0 t y)]
@@ -355,7 +350,8 @@ strong resolvent convergence at any common resolvent point `z₀` implies unifor
 theorem tendsto_uniform_pvmUnitaryGroup_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
     {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     {K : Set ℝ} (hK : IsCompact K) {S : Set H} (hS : IsCompact S) :
     ∀ ε > 0, ∀ᶠ i in l, ∀ t ∈ K, ∀ x ∈ S,
@@ -407,7 +403,8 @@ theorem tendsto_sSup_pvmUnitaryGroup_sub_of_tendsto_resolvent {α : Type*} {l : 
 theorem tendsto_sSup_pvmUnitaryGroup_sub_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
     {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     {K : Set ℝ} (hK : IsCompact K) (hKne : K.Nonempty)
     {S : Set H} (hS : IsCompact S) (hSne : S.Nonempty) :
@@ -453,7 +450,8 @@ theorem tendsto_sSup_Icc_pvmUnitaryGroup_neg_sub_of_tendsto_resolvent {α : Type
 theorem tendsto_sSup_Icc_pvmUnitaryGroup_neg_sub_of_tendsto_resolvent_at {α : Type*}
     {l : Filter α} {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     {a b : ℝ} (hab : a ≤ b) (x : H) :
     Tendsto (fun i ↦ sSup ((fun t : ℝ ↦
@@ -509,7 +507,8 @@ theorem tendsto_uniform_intervalIntegral_pvmUnitaryGroup_sub {α : Type*} {l : F
 theorem tendsto_uniform_intervalIntegral_pvmUnitaryGroup_sub_at {α : Type*} {l : Filter α}
     {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     {b : ℝ} (hb : 0 ≤ b) {f : ℝ → H} (hf : ContinuousOn f (Set.Icc 0 b)) :
     Tendsto (fun i ↦ sSup ((fun t : ℝ ↦
@@ -553,21 +552,46 @@ section NormConvergenceFailure
 
 private abbrev l2Nat : Type := lp (fun _ : ℕ ↦ ℂ) 2
 
+private def stdBasis : HilbertBasis ℕ ℂ l2Nat := default
+
 private def baseDiagSeq (k : ℕ) : ℝ := k
 
 private def shiftDiagSeq (n k : ℕ) : ℝ := if k = n then (k : ℝ) + 1 else k
 
 private def baseDiagOp : l2Nat →ₗ.[ℂ] l2Nat :=
-  MeasureTheory.lpDiagonalOp fun k : ℕ ↦ (baseDiagSeq k : ℂ)
+  stdBasis.diagonalPMap fun k : ℕ ↦ (baseDiagSeq k : ℂ)
 
 private def shiftDiagOp (n : ℕ) : l2Nat →ₗ.[ℂ] l2Nat :=
-  MeasureTheory.lpDiagonalOp fun k : ℕ ↦ (shiftDiagSeq n k : ℂ)
+  stdBasis.diagonalPMap fun k : ℕ ↦ (shiftDiagSeq n k : ℂ)
+
+private lemma isSelfAdjoint_ofReal_fun (f : ℕ → ℝ) : IsSelfAdjoint (fun k : ℕ ↦ (f k : ℂ)) := by
+  rw [isSelfAdjoint_iff]
+  ext k
+  exact Complex.conj_ofReal (f k)
 
 private lemma isSelfAdjoint_baseDiagOp : IsSelfAdjoint baseDiagOp :=
-  MeasureTheory.isSelfAdjoint_lpDiagonalOp_ofReal baseDiagSeq
+  stdBasis.isSelfAdjoint_diagonalPMap (isSelfAdjoint_ofReal_fun baseDiagSeq)
 
 private lemma isSelfAdjoint_shiftDiagOp (n : ℕ) : IsSelfAdjoint (shiftDiagOp n) :=
-  MeasureTheory.isSelfAdjoint_lpDiagonalOp_ofReal (shiftDiagSeq n)
+  stdBasis.isSelfAdjoint_diagonalPMap (isSelfAdjoint_ofReal_fun (shiftDiagSeq n))
+
+private lemma diagonalPMap_resolvent_neg_I_apply (c : ℕ → ℝ) (f : l2Nat) (k : ℕ) :
+    ((stdBasis.diagonalPMap fun j : ℕ ↦ (c j : ℂ)).resolvent (-Complex.I) f) k =
+      (-Complex.I - (c k : ℂ))⁻¹ * f k := by
+  set A := stdBasis.diagonalPMap fun j : ℕ ↦ (c j : ℂ)
+  have hA : IsSelfAdjoint A := stdBasis.isSelfAdjoint_diagonalPMap (isSelfAdjoint_ofReal_fun c)
+  have hmem : -Complex.I ∈ A.continuousResolventSet := hA.neg_I_mem_continuousResolventSet
+  have hres := congrArg (inner ℂ (stdBasis k)) (apply_resolvent hmem f)
+  rw [stdBasis.inner_diagonalPMap_apply _ ⟨_, resolvent_mem_domain hmem f⟩ k,
+    inner_sub_right, inner_smul_right] at hres
+  simp only [stdBasis, HilbertBasis.inner_default_apply] at hres
+  have hne : -Complex.I - (c k : ℂ) ≠ 0 := by
+    intro h0
+    have him := congrArg Complex.im h0
+    simp at him
+  have hmul : (-Complex.I - (c k : ℂ)) * (A.resolvent (-Complex.I) f k) = f k := by
+    linear_combination -hres
+  rw [← hmul, inv_mul_cancel_left₀ hne]
 
 private lemma norm_resolvent_shiftDiagOp_sub_le (n : ℕ) :
     ‖(shiftDiagOp n).resolvent (-Complex.I) - baseDiagOp.resolvent (-Complex.I)‖ ≤
@@ -579,15 +603,11 @@ private lemma norm_resolvent_shiftDiagOp_sub_le (n : ℕ) :
   have hdiff_eq : ((shiftDiagOp n).resolvent (-Complex.I) - baseDiagOp.resolvent (-Complex.I)) f =
       c • lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (f n) := by
     ext k
-    have h1 := MeasureTheory.lpDiagonalOp_resolvent_apply (Λ := fun j : ℕ ↦ (shiftDiagSeq n j : ℂ))
-      (fun _ ↦ Complex.ofReal_im _) (by simp : (-Complex.I).im ≠ 0) f k
-    have h2 := MeasureTheory.lpDiagonalOp_resolvent_apply (Λ := fun j : ℕ ↦ (baseDiagSeq j : ℂ))
-      (fun _ ↦ Complex.ofReal_im _) (by simp : (-Complex.I).im ≠ 0) f k
     change (((shiftDiagOp n).resolvent (-Complex.I)) f) k -
       ((baseDiagOp.resolvent (-Complex.I)) f) k =
       c * lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (f n) k
     dsimp only [shiftDiagOp, baseDiagOp]
-    rw [h1, h2, lp.single_apply]
+    rw [diagonalPMap_resolvent_neg_I_apply, diagonalPMap_resolvent_neg_I_apply, lp.single_apply]
     by_cases hkn : k = n
     · subst hkn
       simp [shiftDiagSeq, baseDiagSeq, c, a, b, sub_mul]
@@ -618,26 +638,30 @@ private lemma norm_pvmUnitaryGroup_shiftDiagOp_pi_single (n : ℕ) :
       pvmUnitaryGroup (baseDiagOp.realSpectralPVM isSelfAdjoint_baseDiagOp) Real.pi
         (lp.single (E := fun _ : ℕ ↦ ℂ) 2 n 1)‖ = 2 := by
   let e : l2Nat := lp.single (E := fun _ : ℕ ↦ ℂ) 2 n 1
+  have he_eq : stdBasis n = e := HilbertBasis.default_apply n
   have he_norm : ‖e‖ = 1 := by
-    simp [e, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2)]
+    rw [← he_eq]
+    exact stdBasis.orthonormal.1 n
   have hU₁_e :
       pvmUnitaryGroup ((shiftDiagOp n).realSpectralPVM (isSelfAdjoint_shiftDiagOp n)) Real.pi e =
         Complex.exp (Complex.I * (Real.pi : ℂ) * (((n : ℝ) + 1 : ℝ) : ℂ)) • e := by
-    have hmem := MeasureTheory.lpDiagonalOp_single_mem
-      (fun k : ℕ ↦ (shiftDiagSeq n k : ℂ)) n 1
+    have hmem : e ∈ (shiftDiagOp n).domain := by
+      rw [← he_eq]
+      exact stdBasis.self_mem_diagonalPMap_domain _ n
     have heig : shiftDiagOp n ⟨e, hmem⟩ = (((n : ℝ) + 1 : ℝ) : ℂ) • e := by
-      simpa [shiftDiagOp, shiftDiagSeq, e] using
-        MeasureTheory.lpDiagonalOp_single (fun k : ℕ ↦ (shiftDiagSeq n k : ℂ)) n 1
+      have hself := stdBasis.diagonalPMap_apply_self (fun k : ℕ ↦ (shiftDiagSeq n k : ℂ)) n
+      simpa only [shiftDiagOp, shiftDiagSeq, ↓reduceIte, he_eq] using hself
     exact pvmUnitaryGroup_realSpectralPVM_apply_of_apply_eq_smul
       (isSelfAdjoint_shiftDiagOp n) heig Real.pi
   have hU₀_e :
       pvmUnitaryGroup (baseDiagOp.realSpectralPVM isSelfAdjoint_baseDiagOp) Real.pi e =
         Complex.exp (Complex.I * (Real.pi : ℂ) * ((n : ℝ) : ℂ)) • e := by
-    have hmem := MeasureTheory.lpDiagonalOp_single_mem
-      (fun k : ℕ ↦ (baseDiagSeq k : ℂ)) n 1
+    have hmem : e ∈ baseDiagOp.domain := by
+      rw [← he_eq]
+      exact stdBasis.self_mem_diagonalPMap_domain _ n
     have heig : baseDiagOp ⟨e, hmem⟩ = ((n : ℝ) : ℂ) • e := by
-      simpa [baseDiagOp, baseDiagSeq, e] using
-        MeasureTheory.lpDiagonalOp_single (fun k : ℕ ↦ (baseDiagSeq k : ℂ)) n 1
+      have hself := stdBasis.diagonalPMap_apply_self (fun k : ℕ ↦ (baseDiagSeq k : ℂ)) n
+      simpa only [baseDiagOp, baseDiagSeq, he_eq] using hself
     exact pvmUnitaryGroup_realSpectralPVM_apply_of_apply_eq_smul
       isSelfAdjoint_baseDiagOp heig Real.pi
   change ‖pvmUnitaryGroup ((shiftDiagOp n).realSpectralPVM (isSelfAdjoint_shiftDiagOp n)) Real.pi
@@ -666,7 +690,7 @@ private lemma norm_integral_expISymbol_shiftDiagOp_pi_sub (n : ℕ) :
     simp [e, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2)]
   have hnorm_le (P : ProjValMeasure ℝ l2Nat) : ‖P.integral (expISymbol Real.pi)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
-      rw [← pvmUnitaryGroup_apply, norm_pvmUnitaryGroup_apply, one_mul]
+      rw [norm_integral_expISymbol_apply, one_mul]
   refine le_antisymm ?_ ?_
   · calc ‖U₁ - U₀‖ ≤ ‖U₁‖ + ‖U₀‖ := norm_sub_le U₁ U₀
       _ ≤ 1 + 1 := add_le_add (hnorm_le _) (hnorm_le _)

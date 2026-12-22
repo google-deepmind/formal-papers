@@ -54,6 +54,11 @@ uncertainties over ellipsoids and box-truncated ellipsoids:
 - `ChanceConstrained.hoeffding_ellipsoidalBox_chance_guarantee_of_quarter_one_le`
 - `ChanceConstrained.gaussian_singular_fin2_witness`
 - `ChanceConstrained.hoeffding_covariance_condition_sharp_witness`
+
+## References
+
+* Karl Zhu, Yassine Bohafid, Omar Kadir, Dimitris Bertsimas, *Robust Optimization for Green
+  Ammonia Production*, arXiv:2606.08335 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -756,7 +761,7 @@ theorem hoeffding_covariance_condition_sharp_witness :
       have hpow : (2 : ℝ) ^ 8 < (Real.exp 1) ^ 8 :=
         pow_lt_pow_left₀ he1 (by norm_num) (by norm_num)
       have hmul : (Real.exp 1) ^ 8 = Real.exp 8 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       linarith [show (2 : ℝ) ^ 8 = 256 by norm_num]
     have heneg8 : Real.exp (-8 : ℝ) < 1 / 20 := by

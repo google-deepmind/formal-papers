@@ -38,6 +38,11 @@ Catino--Mazzotta--Miccoli classification on arbitrary groups via normal subgroup
 - `YangBaxter.exists_isPentagonSolution_not_idempotent_not_qybe`,
   `YangBaxter.not_isPentagonSolution_swap`,
   `YangBaxter.exists_isQYBESolution_not_isPentagonSolution`: concrete separation witnesses.
+
+## References
+
+* Marzia Mazzotta, *Idempotent set-theoretical solutions of the pentagon equation*,
+  arXiv:2301.01643 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,7 +165,7 @@ theorem IsLinearPentagon.congr {S : (V ⊗[R] V) →ₗ[R] (V ⊗[R] V)} (hS : I
   have hsw : ∀ z, tensorSwap23 R W (E z) = E (tensorSwap23 R V z) :=
     tensor3_induction (fun _ _ _ ↦ rfl) (fun _ _ hx hy ↦ by simp only [map_add, hx, hy])
   have h13 : ∀ z, tensorLeg13 S' (E z) = E (tensorLeg13 S z) := fun z ↦ by
-    simp only [tensorLeg13_def, LinearMap.comp_apply, LinearEquiv.coe_coe, hsw, h12]
+    simp only [tensorLeg13_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsw, h12]
   rw [isLinearPentagon_iff] at hS ⊢; refine LinearMap.ext fun w ↦ ?_
   rw [← E.apply_symm_apply w]; simp only [S', LinearMap.comp_apply, h23, h13, h12]
   exact congr_arg E (LinearMap.congr_fun hS (E.symm w))
@@ -177,7 +182,7 @@ theorem isLinearPentagon_congr_iff (S : (V ⊗[R] V) →ₗ[R] (V ⊗[R] V)) (e 
       ((TensorProduct.congr e e).toLinearMap ∘ₗ S ∘ₗ
         (TensorProduct.congr e.symm e.symm).toLinearMap) ∘ₗ
       (TensorProduct.congr e e).toLinearMap = S :=
-    LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hinv]
+    LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hinv]
   simpa only [LinearEquiv.symm_symm, hcancel] using h.congr e.symm
 
 end LinearPentagon
@@ -490,7 +495,7 @@ private lemma funTensorEquiv3_legs (s : X × X → X × X)
       (funTensorEquiv3 R).toLinearMap ∘ₗ tensorLeg23 (kashaevSergeevOp R s) =
         pull3 R (map23 s) ∘ₗ (funTensorEquiv3 R).toLinearMap) u
   refine ⟨h12 w, h23 w, funext fun ⟨x, y, z⟩ ↦ ?_⟩
-  rw [tensorLeg13_def]; simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [tensorLeg13_def]; simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hsw, h12]; simp only [Function.comp_apply, map12_apply, hsw, map13_apply]
 
 /-- Kashaev--Sergeev: if $s$ satisfies `YangBaxter.IsPentagonSolution` on finite $X$, then
@@ -740,7 +745,7 @@ private lemma eq_of_mem_of_mul_inv_mem (hR : Subgroup.IsComplement (K : Set G) R
   have hk' : r₂ * r₁⁻¹ ∈ K := by simpa [mul_inv_rev] using K.inv_mem hk
   let p₁ : ↥(K : Set G) × ↥R := (⟨r₂ * r₁⁻¹, hk'⟩, ⟨r₁, hr₁⟩)
   let p₂ : ↥(K : Set G) × ↥R := (⟨1, K.one_mem⟩, ⟨r₂, hr₂⟩)
-  have hprod : p₁.1.1 * p₁.2.1 = p₂.1.1 * p₂.2.1 := by simp [p₁, p₂, inv_mul_cancel_right]
+  have hprod : p₁.1.val * p₁.2.val = p₂.1.val * p₂.2.val := by simp [p₁, p₂, inv_mul_cancel_right]
   exact Subtype.ext_iff.mp (Prod.ext_iff.mp (@hR.1 p₁ p₂ hprod)).2
 
 private lemma mu_eq_of_mul_inv_mem (hR : Subgroup.IsComplement (K : Set G) R)

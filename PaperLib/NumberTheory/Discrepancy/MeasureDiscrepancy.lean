@@ -56,6 +56,11 @@ axioms:
   `NumberTheory.Discrepancy.measureStarDiscrepancy_empiricalPointMeasure_dirac_neg_one`:
   one-dimensional generalized-quantile upper bound and hypothesis-sharpness witnesses in Lean with
   standard axioms.
+
+## References
+
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

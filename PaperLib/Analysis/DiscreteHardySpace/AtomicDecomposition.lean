@@ -57,6 +57,11 @@ unconditionally under standard Lean foundational axioms:
 * `MeasureTheory.isDiscreteAtom_zero_dim_eq_zero`,
   `MeasureTheory.not_exists_atomic_pointwise_zero_dim`,
   `MeasureTheory.not_exists_atomic_decomp_zero_dim`.
+
+## References
+
+* Pablo Rocha, *A note about the discrete Riesz potential on $\mathbb{Z}^n$*, arXiv:2407.15262
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

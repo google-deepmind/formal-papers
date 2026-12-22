@@ -51,10 +51,10 @@ normality.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-normality-departure}`: `Matrix.selfCommutator`,
+- `Matrix.selfCommutator`,
   `Matrix.selfCommutator_eq_zero_iff_isStarNormal`, `Matrix.normalityDepartureSq`,
   `Matrix.normalityDepartureSq_eq_frobenius_norm_sq_sub`.
-- `\label{thm:an-matrix-schur-triangularization}`:
+-
   `Matrix.exists_mem_unitaryGroup_isUpperTriangular_of_splits`,
   `Matrix.exists_mem_unitaryGroup_isUpperTriangular`,
   `Matrix.charpoly_eq_prod_of_mem_unitaryGroup_isUpperTriangular`,
@@ -64,14 +64,14 @@ normality.
   `Matrix.exists_mem_unitaryGroup_forall_isUpperTriangular_of_commute`,
   `Matrix.exists_mem_unitaryGroup_forall_isUpperTriangular_of_pairwise_commute`,
   `Matrix.exists_diag_roots_add_and_mul_of_commute`.
-- `\label{thm:an-matrix-normal-tfae}`: `Matrix.IsUpperTriangular.isDiag_of_isStarNormal`,
+- `Matrix.IsUpperTriangular.isDiag_of_isStarNormal`,
   `Matrix.normalityDepartureSq_eq_sum_strictUpper`, `Matrix.normalityDepartureSq_nonneg`,
   `Matrix.sum_norm_sq_roots_charpoly_le_frobenius_norm_sq`, `Matrix.isStarNormal_tfae`,
   `Matrix.isStarNormal_iff_forall_norm_toEuclideanLin_eq`,
   `Matrix.isStarNormal_iff_commute_hermitian_skewHermitian`,
   `Matrix.isStarNormal_iff_exists_mem_unitaryGroup_eq_mul_diagonal_mul_star`,
   `Matrix.normalityDepartureSq_eq_zero_iff_isStarNormal`.
-- `\label{thm:an-matrix-henrici-eberlein}`: `Matrix.twelve_mul_sq_normalityDepartureSq_le`,
+- `Matrix.twelve_mul_sq_normalityDepartureSq_le`,
   `Matrix.normalityDepartureSq_le_sqrt_mul_frobenius_selfCommutator`,
   `Matrix.normalityDepartureSq_single_zero_one_fin_two`,
   `Matrix.frobenius_norm_sq_selfCommutator_single_zero_one_fin_two`,
@@ -514,9 +514,9 @@ private lemma fin_commuting_schur_aux :
                 orthonormal_iff_ite.mp bW.orthonormal i1 j1]
               by_cases h : i1 = j1 <;> [simp [h, hij.mpr h]; simp [h, mt hij.mp h]]
             · rw [ite_eq_right_iff.mpr fun hc ↦ by rw [hc, hj] at hi; cases hi]
-              exact Submodule.inner_right_of_mem_orthogonal (bW i1).2 (bWp j2).2
+              exact Submodule.inner_right_of_mem_orthogonal (bW i1).property (bWp j2).property
             · rw [ite_eq_right_iff.mpr fun hc ↦ by rw [hc, hj] at hi; cases hi]
-              exact Submodule.inner_left_of_mem_orthogonal (bW j1).2 (bWp i2).2
+              exact Submodule.inner_left_of_mem_orthogonal (bW j1).property (bWp i2).property
             · have hij : (i = j) ↔ (i2 = j2) := by
                 rw [← e_sum.symm.injective.eq_iff, hi, hj, Sum.inr.injEq]
               rw [Sum.elim_inr, Sum.elim_inr, ← Submodule.coe_inner,
@@ -534,7 +534,8 @@ private lemma fin_commuting_schur_aux :
               (toEuclideanLin B (bW i : E)).ofLp a := fun a ↦ by
             simp [Matrix.mul_apply, toLpLin_apply, mulVec, dotProduct, hQ_ap, v_fam]
           rw [Matrix.mul_assoc, Matrix.mul_apply,
-            ← Submodule.inner_left_of_mem_orthogonal (hW_inv B hB _ (bW i).2) (bWp j).2,
+            ← Submodule.inner_left_of_mem_orthogonal (hW_inv B hB _ (bW i).property)
+              (bWp j).property,
             PiLp.inner_apply]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           rw [star_apply, hQ_ap, hBQ, RCLike.inner_apply, RCLike.star_def, mul_comm]

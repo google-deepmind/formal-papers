@@ -794,14 +794,14 @@ theorem good_pert_two_coord {N : ℕ} {B κ η₁ η₂ δ₁ Ψ : ℝ} {E₁ E�
   have hE'κ : |E' - 2| ≤ κ := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hE'
     rcases hE' with rfl | rfl <;> assumption
-  have hM_eq : M = symmMatrixOfCoords x + (-x p) • Matrix.symmElementary p.1.1 p.1.2 +
-      (s - (Function.update x p 0) q) • Matrix.symmElementary q.1.1 q.1.2 := by
+  have hM_eq : M = symmMatrixOfCoords x + (-x p) • Matrix.symmElementary p.val.1 p.val.2 +
+      (s - (Function.update x p 0) q) • Matrix.symmElementary q.val.1 q.val.2 := by
     have h1 : symmMatrixOfCoords (Function.update x p 0) =
-        symmMatrixOfCoords x + (-x p) • Matrix.symmElementary p.1.1 p.1.2 := by
+        symmMatrixOfCoords x + (-x p) • Matrix.symmElementary p.val.1 p.val.2 := by
       have hx0 := symmMatrixOfCoords_update x p (x p); rw [Function.update_eq_self] at hx0
       rw [hx0, add_assoc, ← add_smul, add_neg_cancel, zero_smul, add_zero]
     have h2 : M = symmMatrixOfCoords (Function.update x p 0) +
-        (s - (Function.update x p 0) q) • Matrix.symmElementary q.1.1 q.1.2 := by
+        (s - (Function.update x p 0) q) • Matrix.symmElementary q.val.1 q.val.2 := by
       have h2a := symmMatrixOfCoords_update (Function.update x p 0) q s
       have h2b := symmMatrixOfCoords_update (Function.update x p 0) q ((Function.update x p 0) q)
       rw [Function.update_eq_self] at h2b
@@ -815,7 +815,7 @@ theorem good_pert_two_coord {N : ℕ} {B κ η₁ η₂ δ₁ Ψ : ℝ} {E₁ E�
       · rw [Function.update_of_ne h]; exact hxB q
     exact (abs_sub _ _).trans (by linarith)
   have hbr := localLaw_vertical_perturb_bounds (symmMatrixOfCoords_isHermitian x) hκ0 hκ1 hE'κ
-    hη₂ hη hη₁1 hδ₁0 hB0 hB hu1 hu2 p.1.1 p.1.2 q.1.1 q.1.2 (hxLL E' hE')
+    hη₂ hη hη₁1 hδ₁0 hB0 hB hu1 hu2 p.val.1 p.val.2 q.val.1 q.val.2 (hxLL E' hE')
     (hΛΨ.trans hΨ1)
   dsimp only [G]; rw [hM_eq]
   exact ⟨fun a b ↦ (hbr.1 a b).trans hΛΨ, hbr.2.1, fun a ↦ (hbr.2.2.1 a).trans hΛΨ,
@@ -976,32 +976,32 @@ private lemma norm_integral_deriv_edgeCutoff_mul_green_k_step {N : ℕ} (hN : 1 
       ‖(symmMatrixOfCoords x - (⟨E', η₁⟩ : ℂ) • 1)⁻¹ a b -
         (if a = b then resolventTransform (semicircleReal 0 1) ⟨E', η₁⟩
           else 0)‖ ≤ δ₁} ≤ p_bad)
-    (p : GoeUpTri N) (hp_ne : p.1.1 ≠ p.1.2)
+    (p : GoeUpTri N) (hp_ne : p.val.1 ≠ p.val.2)
     {Cq : ℝ} (hCq : 1 ≤ Cq)
     (hCq_bd : ∀ r ≤ 5, ∀ u : ℝ, |iteratedDeriv r twEdgeCut₁ u| ≤ Cq)
-    (k : Fin N) (hkj : k ≠ p.1.2) :
+    (k : Fin N) (hkj : k ≠ p.val.2) :
     let P := Measure.pi ν
     let A (x : GoeUpTri N → ℝ) := symmMatrixOfCoords (Function.update x p 0)
     let z : ℂ := ⟨E, η₂⟩
     let m := resolventTransform (semicircleReal 0 1) z
     let q1 (x : GoeUpTri N → ℝ) := deriv twEdgeCut₁ (edgeResolventInt (A x) E₁ E₂ η₂)
     let qk : GoeUpTri N :=
-      if h : p.1.1 ≤ k then ⟨(p.1.1, k), h⟩ else ⟨(k, p.1.1), le_of_not_ge h⟩
+      if h : p.val.1 ≤ k then ⟨(p.val.1, k), h⟩ else ⟨(k, p.val.1), le_of_not_ge h⟩
     let vk : ℝ := ∫ t, t ^ 2 ∂(ν qk)
-    Integrable (fun x ↦ A x p.1.1 k * (((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ k p.1.2)) P ∧
-    ‖∫ x, A x p.1.1 k * (((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ k p.1.2) ∂P -
-      (-m * (vk : ℂ)) * ∫ x, ((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ p.1.1 p.1.2 ∂P‖ ≤
+    Integrable (fun x ↦ A x p.val.1 k * (((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ k p.val.2)) P ∧
+    ‖∫ x, A x p.val.1 k * (((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ k p.val.2) ∂P -
+      (-m * (vk : ℂ)) * ∫ x, ((q1 x : ℝ) : ℂ) * (A x - z • 1)⁻¹ p.val.1 p.val.2 ∂P‖ ≤
       (3 * 10 ^ 9) * Cq * (c₂ + m₃_c + 1) ^ 2 *
         ((N : ℝ)⁻¹ * Ψ ^ 2 + (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ + (N : ℝ) ^ (-(2 : ℝ)) +
           (N : ℝ)⁻¹ * η₂⁻¹ ^ 3 * p_bad) := by
   intro P A z m q1 qk vk
-  set i := p.1.1; set j := p.1.2
+  set i := p.val.1; set j := p.val.2
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
   have hz_ne : z.im ≠ 0 := by simp [z, hη₂.ne']
   have hm_norm : ‖m‖ ≤ 1 := (tw_norm_resTrans_sc_lt_one₁ (z := z) hη₂).le
   have hqk_ne : qk ≠ p := by
-    intro heq; have h1 := congr_arg (fun r : GoeUpTri N ↦ r.1) heq
+    intro heq; have h1 := congr_arg (fun r : GoeUpTri N ↦ r.val) heq
     dsimp only [qk] at h1; split_ifs at h1 with hik
     · exact hkj (congr_arg Prod.snd h1)
     · exact hp_ne (congr_arg Prod.snd h1)
@@ -1011,7 +1011,7 @@ private lemma norm_integral_deriv_edgeCutoff_mul_green_k_step {N : ℕ} (hN : 1 
         Function.update_of_ne (by simpa [qk, hik] using hqk_ne)]
     · rw [symmMatrixOfCoords_apply_of_gt _ (lt_of_not_ge hik),
         Function.update_of_ne (by simpa [qk, hik] using hqk_ne)]
-  have hsymm_pk : Matrix.symmElementary qk.1.1 qk.1.2 = Matrix.symmElementary i k := by
+  have hsymm_pk : Matrix.symmElementary qk.val.1 qk.val.2 = Matrix.symmElementary i k := by
     dsimp only [qk]; split_ifs
     · rfl
     · exact Matrix.symmElementary_comm k i
@@ -1260,18 +1260,18 @@ theorem norm_integral_deriv_edgeCutoff_mul_green_le {N : ℕ} (hN : 1 ≤ N)
       ‖(symmMatrixOfCoords x - (⟨E', η₁⟩ : ℂ) • 1)⁻¹ a b -
         (if a = b then resolventTransform (semicircleReal 0 1) ⟨E', η₁⟩
           else 0)‖ ≤ δ₁} ≤ p_bad)
-    (p : GoeUpTri N) (hp_ne : p.1.1 ≠ p.1.2)
+    (p : GoeUpTri N) (hp_ne : p.val.1 ≠ p.val.2)
     {Cq : ℝ} (hCq : 1 ≤ Cq)
     (hCq_bd : ∀ r ≤ 5, ∀ u : ℝ, |iteratedDeriv r twEdgeCut₁ u| ≤ Cq) :
     let P := Measure.pi ν
     let A (x : GoeUpTri N → ℝ) := symmMatrixOfCoords (Function.update x p 0)
     let z : ℂ := ⟨E, η₂⟩
     ‖∫ x, ((deriv twEdgeCut₁ (edgeResolventInt (A x) E₁ E₂ η₂) : ℝ) : ℂ) *
-        (A x - z • 1)⁻¹ p.1.1 p.1.2 ∂P‖ ≤
+        (A x - z • 1)⁻¹ p.val.1 p.val.2 ∂P‖ ≤
       (4 * 10 ^ 9) * Cq * (c₂ + c₃ + m₃_c + 1) ^ 2 *
         (Ψ ^ 2 + (N : ℝ) ^ (-(1 : ℝ) / 2) * Ψ + (N : ℝ)⁻¹ + η₂⁻¹ ^ 3 * p_bad) := by
   intro P A z
-  set i := p.1.1; set j := p.1.2
+  set i := p.val.1; set j := p.val.2
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
   have hη₂_inv1 : 1 ≤ η₂⁻¹ := (one_le_inv₀ hη₂).mpr (hη.trans hη₁1)
@@ -1324,7 +1324,7 @@ theorem norm_integral_deriv_edgeCutoff_mul_green_le {N : ℕ} (hN : 1 ≤ N)
       split_ifs <;> ring
     simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hmul
     have hAj : A x i j = 0 := by
-      dsimp only [A]; rw [symmMatrixOfCoords_apply_of_le _ p.2]
+      dsimp only [A]; rw [symmMatrixOfCoords_apply_of_le _ p.property]
       change ((Function.update x p 0 p : ℝ) : ℂ) = 0; simp
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), hAj, zero_mul, zero_add] at hmul
     exact (sub_eq_zero.mp hmul).symm

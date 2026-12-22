@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Truncation
 
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -502,8 +503,7 @@ theorem linearNeumannParabolic_posPart_sub_const_energy_identity {Ω : Opens E}
   have hv_val : ∀ w : W1p volume Ω 2,
       W1p.value (W1p.posPart hp2 (w - W1p.const c)) =
         Lp.posPart (W1p.value w - Lp.const 2 (volume.restrict (Ω : Set E)) c) := fun w ↦ by
-    rw [W1p.value_posPart, ← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply,
-      W1p.value_const]
+    rw [W1p.value_posPart, map_sub, W1p.value_const]
   have hcomp_eq : ∀ s, lipschitzCompLp hφ (W1p.value (u s)) = W1p.value (v s) := fun s ↦ by
     rw [hv_val (u s)]; apply Lp.ext
     filter_upwards [coeFn_lipschitzCompLp hφ (W1p.value (u s)),
@@ -517,11 +517,10 @@ theorem linearNeumannParabolic_posPart_sub_const_energy_identity {Ω : Opens E}
   have hv_cont : ContinuousOn v (Icc 0 T) :=
     (W1p.continuous_posPart hp2).comp_continuousOn (hu_cont.sub continuousOn_const)
   have hval_cont : ContinuousOn (fun s ↦ W1p.value (v s)) (Icc 0 T) :=
-    ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hv_cont).congr
-      fun s _ ↦ (W1p.valueL_apply (v s)).symm
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hv_cont
   have hgrad_cont : ContinuousOn (fun s ↦ ‖W1p.gradient (v s)‖ ^ 2) (Icc 0 T) :=
-    ((((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
-      hv_cont).congr fun s _ ↦ (W1p.gradientL_apply (v s)).symm).norm).pow 2
+    (((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
+      hv_cont).norm).pow 2
   have hv_mem : MemLp (fun s ↦ W1p.value (v s)) 2 (volume.restrict (Ioo 0 T)) :=
     hval_cont.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self 2
@@ -534,8 +533,7 @@ theorem linearNeumannParabolic_posPart_sub_const_energy_identity {Ω : Opens E}
   have hgrad_self : ∀ s, ⟪W1p.gradient (u s), W1p.gradient (v s)⟫_ℝ = ‖W1p.gradient (v s)‖ ^ 2 :=
     fun s ↦ by
       have hg_sub : W1p.gradient (u s - W1p.const c) = W1p.gradient (u s) := by
-        rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply,
-          W1p.gradient_const, sub_zero]
+        rw [map_sub, W1p.gradient_const, sub_zero]
       rw [← real_inner_self_eq_norm_sq, L2.inner_def, L2.inner_def]; refine integral_congr_ae ?_
       filter_upwards [W1p.gradient_posPart_ae hp2 (u s - W1p.const c)] with x hx
       dsimp only [v]; rw [hx, hg_sub]
@@ -576,23 +574,21 @@ theorem linearNeumannParabolic_const_sub_posPart_energy_identity {Ω : Opens E}
   have hneg_sol : IsLinearNeumannParabolicSolution Ω T κ (-u₀) (-h) (-u) (-u') := by
     refine isLinearNeumannParabolicSolution_iff.mpr
       ⟨hu_cont.neg, by simp [hu0], hu'_mem.neg, fun s hs ↦ ?_, ?_⟩
-    · have hv_neg : ∀ w : W1p volume Ω 2, W1p.value (-w) = -W1p.value w := fun w ↦ by
-        rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+    · have hv_neg : ∀ w : W1p volume Ω 2, W1p.value (-w) = -W1p.value w := fun w ↦ map_neg _ w
       rw [Pi.neg_apply, hv_neg, hv_neg, hu_ftc s hs,
         show ∫ r in (0 : ℝ)..s, (-u') r = -∫ r in (0 : ℝ)..s, u' r from
           intervalIntegral.integral_neg, neg_add]
     · filter_upwards [hpde] with s hs v
-      have hg_neg : W1p.gradient (-u s) = -W1p.gradient (u s) := by
-        rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply]
+      have hg_neg : W1p.gradient (-u s) = -W1p.gradient (u s) := map_neg _ (u s)
       rw [Pi.neg_apply, Pi.neg_apply, Pi.neg_apply, hg_neg, inner_neg_left, inner_neg_left,
         inner_neg_left]
       linarith [hs v]
   have hid := linearNeumannParabolic_posPart_sub_const_energy_identity hT (-c) hneg_sol ht
   have hconst_all : ∀ w : W1p volume Ω 2, -w - W1p.const (-c) = W1p.const c - w := fun w ↦ by
     apply W1p.ext_value
-    rw [← W1p.valueL_apply, map_sub, map_neg, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+    rw [map_sub, map_neg, W1p.value_const]
     symm
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+    rw [map_sub, W1p.value_const]
     apply Lp.ext
     filter_upwards [Lp.coeFn_sub (-W1p.value w) (Lp.const 2 _ (-c)),
       Lp.coeFn_neg (W1p.value w), Lp.coeFn_const 2 (volume.restrict (Ω : Set E)) (-c),
@@ -621,8 +617,7 @@ theorem ae_le_const_of_isLinearNeumannParabolicSolution {Ω : Opens E}
   let v : ℝ → W1p volume Ω 2 := fun s ↦ W1p.posPart hp2 (u s - W1p.const c)
   have hv_ae : ∀ w : W1p volume Ω 2, (W1p.value (W1p.posPart hp2 (w - W1p.const c)) : E → ℝ) =ᵐ[
       volume.restrict (Ω : Set E)] fun x ↦ max ((W1p.value w : E → ℝ) x - c) 0 := fun w ↦ by
-    rw [W1p.value_posPart, ← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply,
-      W1p.value_const]
+    rw [W1p.value_posPart, map_sub, W1p.value_const]
     filter_upwards [Lp.coeFn_posPart (W1p.value w - Lp.const 2 _ c),
       Lp.coeFn_sub (W1p.value w) (Lp.const 2 _ c),
       Lp.coeFn_const 2 (volume.restrict (Ω : Set E)) c] with x hp hs hc
@@ -648,7 +643,7 @@ theorem ae_le_const_of_isLinearNeumannParabolicSolution {Ω : Opens E}
     intervalIntegral.integral_nonneg ht.1 fun s _ ↦ sq_nonneg _
   have hvt0 : W1p.value (v t) = 0 := norm_eq_zero.mp <| sq_eq_zero_iff.mp <| by
     nlinarith [sq_nonneg ‖W1p.value (v t)‖]
-  have hv_zero : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hv_zero : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
   refine ⟨W1p.ext_value (hvt0.trans hv_zero.symm), ?_⟩
   filter_upwards [hv_ae (u t), hvt0 ▸ Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set E))] with x hx hz
   have hmax0 : max ((W1p.value (u t) : E → ℝ) x - c) 0 = 0 := hx.symm.trans hz
@@ -672,8 +667,7 @@ theorem ae_ge_const_of_isLinearNeumannParabolicSolution {Ω : Opens E}
   let v : ℝ → W1p volume Ω 2 := fun s ↦ W1p.posPart hp2 (W1p.const c - u s)
   have hv_ae : ∀ w : W1p volume Ω 2, (W1p.value (W1p.posPart hp2 (W1p.const c - w)) : E → ℝ) =ᵐ[
       volume.restrict (Ω : Set E)] fun x ↦ max (c - (W1p.value w : E → ℝ) x) 0 := fun w ↦ by
-    rw [W1p.value_posPart, ← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply,
-      W1p.value_const]
+    rw [W1p.value_posPart, map_sub, W1p.value_const]
     filter_upwards [Lp.coeFn_posPart (Lp.const 2 _ c - W1p.value w),
       Lp.coeFn_sub (Lp.const 2 _ c) (W1p.value w),
       Lp.coeFn_const 2 (volume.restrict (Ω : Set E)) c] with x hp hs hc
@@ -699,7 +693,7 @@ theorem ae_ge_const_of_isLinearNeumannParabolicSolution {Ω : Opens E}
     intervalIntegral.integral_nonneg ht.1 fun s _ ↦ sq_nonneg _
   have hvt0 : W1p.value (v t) = 0 := norm_eq_zero.mp <| sq_eq_zero_iff.mp <| by
     nlinarith [sq_nonneg ‖W1p.value (v t)‖]
-  have hv_zero : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hv_zero : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
   refine ⟨W1p.ext_value (hvt0.trans hv_zero.symm), ?_⟩
   filter_upwards [hv_ae (u t), hvt0 ▸ Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set E))] with x hx hz
   have hmax0 : max (c - (W1p.value (u t) : E → ℝ) x) 0 = 0 := hx.symm.trans hz
@@ -759,8 +753,7 @@ theorem exists_bochnerW1p_of_isLinearNeumannParabolicSolution {E : Type*}
   let ν := volume.restrict (Ioo (0 : ℝ) T)
   rcases isLinearNeumannParabolicSolution_iff.mp hsol with ⟨hu_cont, hu0, hu'_mem, hu_ftc, _⟩
   have hval_cont : ContinuousOn (fun t ↦ W1p.value (u t)) (Icc 0 T) :=
-    ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hu_cont).congr
-      fun t _ ↦ (W1p.valueL_apply (u t)).symm
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hu_cont
   have hval_mem : MemLp (fun t ↦ W1p.value (u t)) 2 ν :=
     hval_cont.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self 2
@@ -1119,9 +1112,8 @@ theorem exists_isWeakNeumannHeatSolution_of_isLinearNeumannParabolicSolution {N 
       IsWeakNeumannHeatSolution Ω T κ (W1p.value u₀ : EuclideanSpace ℝ (Fin N) → ℝ) f_cyl u_cyl
         uH1 := by
   have hval_cont : ContinuousOn (fun t ↦ W1p.value (u t)) (Icc 0 T) :=
-    ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
-      (isLinearNeumannParabolicSolution_iff.mp hsol).1).congr
-      fun t _ ↦ (W1p.valueL_apply (u t)).symm
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
+      (isLinearNeumannParabolicSolution_iff.mp hsol).1
   have h1 := exists_memLp_parabolicCylinder_of_continuousOn hΩ hT hval_cont
   have h2 := exists_bochnerW1p_of_isLinearNeumannParabolicSolution hT hsol
   let u_cyl := h1.choose
@@ -1182,8 +1174,8 @@ theorem exists_nontrivial_linearNeumannParabolicSolution_ball :
   let constL : ℝ →L[ℝ] W1p volume Ω 2 := (ContinuousLinearMap.id ℝ ℝ).smulRight (W1p.const 1)
   have hconst_eq : ∀ r : ℝ, W1p.const r = constL r := fun r ↦ by
     apply W1p.ext_value
-    rw [W1p.value_const, ← W1p.valueL_apply, show constL r = r • W1p.const 1 from rfl,
-      map_smul, W1p.valueL_apply, W1p.value_const]
+    rw [W1p.value_const, show constL r = r • W1p.const 1 from rfl,
+      map_smul, W1p.value_const]
     apply Lp.ext
     filter_upwards [Lp.coeFn_const 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 1)))) r,
       Lp.coeFn_smul r c1,
@@ -1218,7 +1210,7 @@ theorem exists_nontrivial_linearNeumannParabolicSolution_ball :
     exact hc1_ne (hc1_eq.symm.trans (sub_eq_zero.mpr hv))
   · intro h0
     have hv := congrArg W1p.value h0
-    rw [W1p.value_const, ← W1p.valueL_apply, map_zero] at hv
+    rw [W1p.value_const, map_zero] at hv
     exact hc1_ne hv
 
 /-- **Negative witness (initial-value mismatch).** Perturbing the initial datum `u₀` while keeping
@@ -1248,14 +1240,14 @@ theorem exists_nonunique_without_initial_condition_ball :
   let u₀ : W1p volume Ω 2 := W1p.const 1
   have hu₀_ne : u₀ ≠ 0 := fun h0 ↦ by
     have hv := congrArg W1p.value h0
-    rw [W1p.value_const, ← W1p.valueL_apply, map_zero] at hv
+    rw [W1p.value_const, map_zero] at hv
     exact const_one_lp_ne_zero_ball hv
   refine ⟨fun _ ↦ u₀, fun _ ↦ 0, hu₀_ne,
     isLinearNeumannParabolicSolution_iff.mpr
       ⟨continuousOn_const, rfl, MemLp.zero, fun _ _ ↦ by simp, .of_forall fun _ _ ↦ by simp [u₀]⟩,
     isLinearNeumannParabolicSolution_iff.mpr
       ⟨continuousOn_const, rfl, MemLp.zero, fun _ _ ↦ by simp, .of_forall fun _ _ ↦ ?_⟩⟩
-  have hg0 : W1p.gradient (0 : W1p volume Ω 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
+  have hg0 : W1p.gradient (0 : W1p volume Ω 2) = 0 := map_zero _
   simp [hg0]
 
 end Witnesses

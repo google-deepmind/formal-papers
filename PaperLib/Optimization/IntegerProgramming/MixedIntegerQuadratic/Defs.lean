@@ -81,6 +81,11 @@ $$\min_{y \in \mathbb{R}^\iota} \; y^\top Q y + c^\top y
 - `PaperLib.Optimization.not_isRational_sqrt_two_smul_one_fin_two`,
   `PaperLib.Optimization.mixedIntProjEqDom_ssubset_mixedIntProjSupersetDom_fin_two`: concrete
   `Fin 2` non-rationality and strict-inclusion counterexamples.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,10 +225,11 @@ lemma IsRational.mul [Fintype ι] {A : Matrix κ ι ℝ} {B : Matrix ι μ ℝ}
 
 /-- Bridge to rational polyhedra: if `A : Matrix κ ι ℝ` is rational and `b : κ → ℝ` has
 rational entries, then `A.halfspacePolyhedron b` is a `TauCeti.IsRationalPolyhedron` for
-`Pi.isIntegralLatticeInt ι`. -/
+`TauCeti.Toric.isIntegralLattice_intCast_compLeft ι`. -/
 theorem IsRational.isRationalPolyhedron_halfspacePolyhedron [Finite κ] [Fintype ι]
     {A : Matrix κ ι ℝ} (hA : IsRational A) {b : κ → ℝ} (hb : ∀ i, ∃ q : ℚ, b i = (q : ℝ)) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt ι) (A.halfspacePolyhedron b) := by
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft ι)
+      (A.halfspacePolyhedron b) := by
   rcases hA with ⟨A', rfl⟩
   choose b' hb' using hb
   have hb_eq : b = fun i ↦ (b' i : ℝ) := funext hb'
@@ -234,7 +240,7 @@ theorem IsRational.isRationalPolyhedron_halfspacePolyhedron [Finite κ] [Fintype
 right-hand side `b : κ → ℚ`. -/
 theorem IsRational.isRationalPolyhedron_halfspacePolyhedron_rat [Finite κ] [Fintype ι]
     {A : Matrix κ ι ℝ} (hA : IsRational A) (b : κ → ℚ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt ι)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft ι)
       (A.halfspacePolyhedron (fun i ↦ (b i : ℝ))) :=
   hA.isRationalPolyhedron_halfspacePolyhedron fun i ↦ ⟨b i, rfl⟩
 
@@ -242,7 +248,8 @@ theorem IsRational.isRationalPolyhedron_halfspacePolyhedron_rat [Finite κ] [Fin
 polyhedron. -/
 theorem IsRational.isRationalPolyhedron_halfspacePolyhedron_zero [Finite κ] [Fintype ι]
     {A : Matrix κ ι ℝ} (hA : IsRational A) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt ι) (A.halfspacePolyhedron 0) :=
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft ι)
+      (A.halfspacePolyhedron 0) :=
   hA.isRationalPolyhedron_halfspacePolyhedron fun _ ↦ ⟨0, by simp⟩
 
 end RationalMatrices

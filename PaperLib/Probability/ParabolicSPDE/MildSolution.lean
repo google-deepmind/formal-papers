@@ -33,6 +33,12 @@ Parabolic Anderson Model (PAM).
   `ProbabilityTheory.le_exp_mul_of_pamMomentVolterra_supersolution`,
   `ProbabilityTheory.pamMomentVolterra_intermittency_sandwich`,
   `ProbabilityTheory.eq_const_of_pamMomentVolterra_zero`.
+
+## References
+
+* G. Díaz, J. I. Díaz, *Nonlinear evolution equations with a non-Lipschitz perturbation:
+  convergence of successive approximations and uniqueness of solutions*, arXiv:2604.28086 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -153,22 +159,22 @@ private noncomputable def bieleckiLinearMap (E : Type*) [NormedAddCommGroup E] [
       change ‖exp (-β * (t : ℝ)) • u t‖ ≤ _; rw [norm_smul, Real.norm_of_nonneg (exp_nonneg _)]
       refine mul_le_mul ?_ (u.norm_coe_le_norm t) (norm_nonneg _) (by positivity)
       rcases le_or_gt 0 β with hβ | hβ
-      · exact le_max_of_le_left (exp_le_one_iff.mpr (by nlinarith [t.2.1]))
-      · exact le_max_of_le_right (exp_le_exp.mpr (by nlinarith [t.2.2]))
+      · exact le_max_of_le_left (exp_le_one_iff.mpr (by nlinarith [t.property.1]))
+      · exact le_max_of_le_right (exp_le_exp.mpr (by nlinarith [t.property.2]))
 
 /-- Bielecki exponential rescaling automorphism
 $\mathcal{W}_{\beta, T} \colon C([0, T], E) \simeq_L C([0, T], E)$ sending $u$ to
 $t \mapsto e^{-\beta t} u(t)$, with inverse $\mathcal{W}_{-\beta, T}$. -/
 noncomputable def bieleckiRescale (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     (β T : ℝ) : C(Icc (0 : ℝ) T, E) ≃L[ℝ] C(Icc (0 : ℝ) T, E) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (bieleckiLinearMap E β T) (bieleckiLinearMap E (-β) T)
-    (fun u ↦ by
-      ext t; change exp (- -β * (t : ℝ)) • (exp (-β * (t : ℝ)) • u t) = u t
-      rw [smul_smul, ← exp_add, show - -β * (t : ℝ) + -β * (t : ℝ) = 0 by ring, exp_zero, one_smul])
-    (fun u ↦ by
-      ext t; change exp (-β * (t : ℝ)) • (exp (- -β * (t : ℝ)) • u t) = u t
+    (by
+      ext u t; change exp (-β * (t : ℝ)) • (exp (- -β * (t : ℝ)) • u t) = u t
       rw [smul_smul, ← exp_add, show -β * (t : ℝ) + - -β * (t : ℝ) = 0 by ring, exp_zero, one_smul])
+    (by
+      ext u t; change exp (- -β * (t : ℝ)) • (exp (-β * (t : ℝ)) • u t) = u t
+      rw [smul_smul, ← exp_add, show - -β * (t : ℝ) + -β * (t : ℝ) = 0 by ring, exp_zero, one_smul])
 
 section BieleckiAPI
 
@@ -267,7 +273,7 @@ theorem exp_neg_mul_norm_le_bieleckiNorm {β T : ℝ} (hβ : 0 ≤ β) (u : C(Ic
   have hinv : ‖u‖ ≤ exp (β * T) * bieleckiNorm β T u :=
     (ContinuousMap.norm_le _ (mul_nonneg (exp_nonneg _) (bieleckiNorm_nonneg β T u))).mpr fun t ↦
       (norm_apply_le_exp_mul_bieleckiNorm β T u t).trans
-        (mul_le_mul_of_nonneg_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.2.2 hβ))
+        (mul_le_mul_of_nonneg_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.property.2 hβ))
           (bieleckiNorm_nonneg β T u))
   have hmul := mul_le_mul_of_nonneg_left hinv (exp_nonneg (-β * T))
   rwa [← mul_assoc, ← exp_add, show -β * T + β * T = 0 by ring, exp_zero, one_mul] at hmul
@@ -277,7 +283,7 @@ theorem bieleckiNorm_le_norm {β T : ℝ} (hβ : 0 ≤ β) (u : C(Icc (0 : ℝ) 
     bieleckiNorm β T u ≤ ‖u‖ := by
   rw [bieleckiNorm_le_iff (norm_nonneg u)]; intro t
   exact (mul_le_of_le_one_left (norm_nonneg _)
-    (exp_le_one_iff.mpr (by nlinarith [t.2.1]))).trans (u.norm_coe_le_norm t)
+    (exp_le_one_iff.mpr (by nlinarith [t.property.1]))).trans (u.norm_coe_le_norm t)
 
 end BieleckiAPI
 end BieleckiNorm
@@ -360,7 +366,7 @@ theorem IsSingularParabolicMildMap.bieleckiNorm_sub_le {T γ L : ℝ} {hT : 0 �
       (integrableOn_rpow_sub_mul_continuous hγ1 (by fun_prop))
       measurableSet_Ioc fun s ⟨hs0, hst⟩ ↦
         mul_le_mul_of_nonneg_left ?_ (rpow_nonneg (sub_nonneg.mpr hst) _)
-    have hs_mem : s ∈ Icc (0 : ℝ) T := ⟨hs0.le, hst.trans t.2.2⟩
+    have hs_mem : s ∈ Icc (0 : ℝ) T := ⟨hs0.le, hst.trans t.property.2⟩
     rw [projIcc_of_mem hT hs_mem]
     exact norm_apply_le_exp_mul_bieleckiNorm β T (u - v) ⟨s, hs_mem⟩
   have hrefl : exp (-β * (t : ℝ)) * (∫ s in Ioc 0 (t : ℝ),
@@ -376,9 +382,10 @@ theorem IsSingularParabolicMildMap.bieleckiNorm_sub_le {T γ L : ℝ} {hT : 0 �
         rw [← exp_add, show -β * (t : ℝ) + β * (t : ℝ) = 0 by ring, exp_zero]
       linear_combination ((t : ℝ) - s) ^ (-γ) * exp (-β * ((t : ℝ) - s)) *
         bieleckiNorm β T (u - v) * h1
-    rw [← integral_const_mul, hc, integral_mul_const, ← intervalIntegral.integral_of_le t.2.1,
+    rw [← integral_const_mul, hc, integral_mul_const,
+      ← intervalIntegral.integral_of_le t.property.1,
       intervalIntegral.integral_comp_sub_left (fun r ↦ r ^ (-γ) * exp (-β * r)) (t : ℝ),
-      sub_self, sub_zero, intervalIntegral.integral_of_le t.2.1, abelLaplaceFactor]
+      sub_self, sub_zero, intervalIntegral.integral_of_le t.property.1, abelLaplaceFactor]
   have h1 := mul_le_mul_of_nonneg_left (hlip u v t) (exp_nonneg (-β * (t : ℝ)))
   have h2 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hint_le hL)
     (exp_nonneg (-β * (t : ℝ)))
@@ -471,7 +478,7 @@ private noncomputable def linearVolterraWitness :
   ⟨fun t ↦ 1 + ∫ s in Ioc 0 (t : ℝ), u (projIcc 0 1 zero_le_one s),
     continuous_const.add ((intervalIntegral.continuousOn_primitive
       ((Continuous.continuousOn (by fun_prop)).integrableOn_Icc)).comp_continuous
-      continuous_subtype_val fun t ↦ t.2)⟩
+      continuous_subtypeVal fun t ↦ t.property)⟩
 
 /-- Positive non-vacuity witness on $E = \mathbb{R}$: on $[0, 1]$,
 $(\mathcal{M} u)(t) = 1 + \int_{(0, t]} u(\pi_1(s))\,\mathrm{d}s$ satisfies
@@ -486,7 +493,7 @@ theorem exists_isSingularParabolicMildMap_real :
     have hi (w : C(Icc (0 : ℝ) 1, ℝ)) :
         IntegrableOn (fun s ↦ w (projIcc 0 1 zero_le_one s)) (Ioo 0 (t : ℝ)) volume :=
       ((Continuous.continuousOn (by fun_prop)).integrableOn_Icc).mono_set
-        (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right t.2.2))
+        (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right t.property.2))
     rw [one_mul, add_sub_add_left_eq_sub, integral_Ioc_eq_integral_Ioo,
       integral_Ioc_eq_integral_Ioo (f := fun s ↦ v _),
       integral_Ioc_eq_integral_Ioo (f := fun s ↦ ((t : ℝ) - s) ^ _ * _),
@@ -496,7 +503,7 @@ theorem exists_isSingularParabolicMildMap_real :
         (continuous_norm.comp ((u - v).continuous.comp continuous_projIcc))).mono_set
         Ioo_subset_Ioc_self)
       measurableSet_Ioo fun s ⟨_, hst⟩ ↦ le_mul_of_one_le_left (norm_nonneg _)
-        (one_le_rpow_of_pos_of_le_one_of_nonpos (sub_pos.mpr hst) (by linarith [t.2.2])
+        (one_le_rpow_of_pos_of_le_one_of_nonpos (sub_pos.mpr hst) (by linarith [t.property.2])
           (by norm_num)))
   · intro h
     have h1 := congrArg (fun f : C(Icc (0 : ℝ) 1, ℝ) ↦ f ⟨1, zero_le_one, le_rfl⟩) h
@@ -858,34 +865,35 @@ theorem le_exp_mul_of_pamMomentVolterra_supersolution {m : ℝ → ℝ} {c κ β
   have hβ_pos : 0 < β := lt_of_le_of_lt (by positivity) hβ
   have h1θ_pos : 0 < 1 - κ / √(8 * β) := sub_pos.mpr (div_sqrt_eight_mul_lt_one hκ hβ)
   let u : C(Icc (0 : ℝ) t, ℝ) :=
-    ⟨fun s ↦ m s.1, (hm_cont.mono Icc_subset_Ici_self).comp_continuous
-      continuous_subtype_val fun s ↦ s.2⟩
+    ⟨fun s ↦ m s.val, (hm_cont.mono Icc_subset_Ici_self).comp_continuous
+      continuous_subtypeVal fun s ↦ s.property⟩
   let MT : ℝ := bieleckiNorm β t u
   have hMT_nn : 0 ≤ MT := bieleckiNorm_nonneg β t u
   have hMT_bound : MT ≤ c + (κ / √(8 * β)) * MT := by
     rw [bieleckiNorm_le_iff (by positivity)]; intro s
-    change exp (-β * (s : ℝ)) * ‖m s.1‖ ≤ _; rw [Real.norm_of_nonneg (hm_nonneg s.1 s.2.1)]
+    change exp (-β * (s : ℝ)) * ‖m s.val‖ ≤
+      _; rw [Real.norm_of_nonneg (hm_nonneg s.val s.property.1)]
     have hpam_mono :
-        pamMomentVolterra κ m s.1 ≤ pamMomentVolterra κ (fun r ↦ MT * exp (β * r)) s.1 :=
+        pamMomentVolterra κ m s.val ≤ pamMomentVolterra κ (fun r ↦ MT * exp (β * r)) s.val :=
       mul_le_mul_of_nonneg_left
-        (setIntegral_mono_on (integrableOn_pam_kernel_mul hm_cont s.1)
-          (integrableOn_pam_kernel_mul (Continuous.continuousOn (by fun_prop)) s.1)
+        (setIntegral_mono_on (integrableOn_pam_kernel_mul hm_cont s.val)
+          (integrableOn_pam_kernel_mul (Continuous.continuousOn (by fun_prop)) s.val)
           measurableSet_Ioc fun r ⟨hr0, hrs⟩ ↦ div_le_div_of_nonneg_right
             (by
               have hu_le : ‖m r‖ ≤ exp (β * r) * MT :=
-                norm_apply_le_exp_mul_bieleckiNorm β t u ⟨r, hr0.le, hrs.trans s.2.2⟩
+                norm_apply_le_exp_mul_bieleckiNorm β t u ⟨r, hr0.le, hrs.trans s.property.2⟩
               rwa [Real.norm_of_nonneg (hm_nonneg r hr0.le), mul_comm] at hu_le)
             (sqrt_nonneg _)) hκ
     have hdamp := mul_le_mul_of_nonneg_left
-      (hpam_mono.trans (pamMomentVolterra_mul_exp_le hκ hβ_pos hMT_nn s.2.1))
+      (hpam_mono.trans (pamMomentVolterra_mul_exp_le hκ hβ_pos hMT_nn s.property.1))
       (exp_nonneg (-β * (s : ℝ)))
-    rw [show exp (-β * (s : ℝ)) * ((κ / √(8 * β)) * (MT * exp (β * s.1))) =
-        (κ / √(8 * β)) * MT * (exp (-β * s.1) * exp (β * s.1)) by ring,
-      ← exp_add, show -β * s.1 + β * s.1 = 0 by ring, exp_zero, mul_one] at hdamp
-    have hpt := mul_le_mul_of_nonneg_left (hsup s.1 s.2.1) (exp_nonneg (-β * (s : ℝ)))
+    rw [show exp (-β * (s : ℝ)) * ((κ / √(8 * β)) * (MT * exp (β * s.val))) =
+        (κ / √(8 * β)) * MT * (exp (-β * s.val) * exp (β * s.val)) by ring,
+      ← exp_add, show -β * s.val + β * s.val = 0 by ring, exp_zero, mul_one] at hdamp
+    have hpt := mul_le_mul_of_nonneg_left (hsup s.val s.property.1) (exp_nonneg (-β * (s : ℝ)))
     rw [mul_add] at hpt
     exact hpt.trans (add_le_add
-      (mul_le_of_le_one_left hc (exp_le_one_iff.mpr (by nlinarith [s.2.1]))) hdamp)
+      (mul_le_of_le_one_left hc (exp_le_one_iff.mpr (by nlinarith [s.property.1]))) hdamp)
   have hMT_div : MT ≤ c / (1 - κ / √(8 * β)) := by rw [le_div_iff₀ h1θ_pos]; linarith
   have hut : ‖m t‖ ≤ exp (β * t) * MT :=
     norm_apply_le_exp_mul_bieleckiNorm β t u ⟨t, ht, le_rfl⟩

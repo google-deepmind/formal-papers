@@ -35,6 +35,11 @@ proved under standard Lean axioms.
   `ProbabilityTheory.integral_occupation_eq_brownianGreenPotential`: extended-nonnegative and
   signed Bochner occupation-time identities $\mathbb{E}^x[\int_0^{\tau_D} f(X_t)\,\mathrm{d}t] =
   (G_D f)(x)$.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

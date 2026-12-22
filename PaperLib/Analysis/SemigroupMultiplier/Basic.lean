@@ -149,7 +149,7 @@ theorem semigroupSymbol_add {z₁ z₂ : ℂ} (h₁ : 0 ≤ z₁.re) (h₂ : 0 �
     semigroupSymbol (z₁ + z₂) = semigroupSymbol z₁ * semigroupSymbol z₂ := by
   have h12 : 0 ≤ (z₁ + z₂).re := by simp [add_nonneg h₁ h₂]
   ext t
-  simp only [BoundedBorelFunction.mul_apply, semigroupSymbol_apply_of_re_nonneg h12,
+  simp only [mul_apply, semigroupSymbol_apply_of_re_nonneg h12,
     semigroupSymbol_apply_of_re_nonneg h₁, semigroupSymbol_apply_of_re_nonneg h₂]
   split_ifs with ht
   · rw [← Complex.exp_add]; congr 1; ring
@@ -309,9 +309,9 @@ theorem hasDerivAt_semigroupOp (E : ProjValMeasure ℝ H) {z₀ : ℂ} (hz₀ : 
   rw [hdiff]
   have hbound : ∀ t : ℝ, ‖(semigroupSymbol (z₀ + h) - semigroupSymbol z₀ -
       h • semigroupDerivSymbol z₀ hz₀) t‖ ≤ C₀ * ‖h‖ ^ 2 := fun t ↦ by
-    simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-      semigroupSymbol_apply_of_re_nonneg hh_re, semigroupSymbol_apply_of_re_nonneg hz₀.le,
-      semigroupDerivSymbol, BoundedBorelFunction.ofFunction_apply]
+    simp only [sub_apply, smul_apply, smul_eq_mul, semigroupSymbol_apply_of_re_nonneg hh_re,
+      semigroupSymbol_apply_of_re_nonneg hz₀.le, semigroupDerivSymbol,
+      BoundedBorelFunction.ofFunction_apply]
     split_ifs with ht
     · have hexp_eq :
           Complex.exp (-(z₀ + h) * (t : ℂ)) - Complex.exp (-z₀ * (t : ℂ)) -
@@ -382,9 +382,9 @@ theorem continuousOn_semigroupOp_apply (E : ProjValMeasure ℝ H) (f : H) :
     ContinuousOn (fun z ↦ semigroupOp E z f) {z : ℂ | 0 ≤ z.re} := by
   intro z₀ hz₀
   refine E.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
-    (F := semigroupSymbol) (f := semigroupSymbol z₀)
+    (F := semigroupSymbol) (f := semigroupSymbol z₀) f
     (Eventually.of_forall fun z ↦ Eventually.of_forall fun t ↦ norm_semigroupSymbol_le_one z t)
-    (Eventually.of_forall fun t ↦ ?_) f
+    (Eventually.of_forall fun t ↦ ?_)
   have hcont : Continuous (fun z : ℂ ↦ if 0 ≤ t then Complex.exp (-z * (t : ℂ)) else 0) := by
     split_ifs
     · exact Complex.continuous_exp.comp (continuous_neg.mul continuous_const)
@@ -649,7 +649,7 @@ theorem HasUpperGaussianBound.memLp_two_kernel {P : ℝ → Y → Y → ℝ} {d 
     {t : ℝ} (ht : 0 < t) (y : Y) (hm : Measurable (fun x ↦ P t x y)) :
     MemLp (fun x ↦ (P t x y : ℂ)) 2 μ := by
   have hint := hUG.integrable_kernel hD ht y hm
-  refine memLp_iff.mpr ?_
+  refine (memLp_iff_eLpNorm_of_pos (by norm_num)).mpr ?_
   rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
     hint.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat]

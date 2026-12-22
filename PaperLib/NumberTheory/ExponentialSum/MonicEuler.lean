@@ -257,12 +257,12 @@ theorem coeff_mkMonic {n : ℕ} (c : Fin n → F) (k : ℕ) :
   simp only [mkMonic, coeff_add, coeff_X_pow, finsetSum_coeff, coeff_C_mul_X_pow]
   rcases lt_trichotomy k n with hlt | rfl | hgt
   · simp only [hlt, ↓reduceDIte, hlt.ne, ↓reduceIte, zero_add]
-    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.1 from fun h ↦
+    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.val from fun h ↦
       hi (Fin.ext h.symm)]) (fun h ↦ absurd (mem_univ _) h)]; simp
   · simp only [lt_irrefl, ↓reduceDIte, ↓reduceIte]
     rw [sum_eq_zero fun i _ ↦ by simp [i.isLt.ne'], add_zero]
   · simp only [not_lt.mpr hgt.le, ↓reduceDIte, hgt.ne', ↓reduceIte, zero_add]
-    exact sum_eq_zero fun i _ ↦ by simp [show k ≠ i.1 by omega]
+    exact sum_eq_zero fun i _ ↦ by simp [show k ≠ i.val by omega]
 
 @[simp, grind =]
 theorem mkMonic_natDegree {n : ℕ} (c : Fin n → F) : (mkMonic n c).natDegree = n :=
@@ -278,7 +278,7 @@ theorem mkMonic_injective (n : ℕ) : Function.Injective (mkMonic (F := F) n) :=
     simpa only [coeff_mkMonic, hk, ↓reduceDIte] using congrArg (fun g : F[X] ↦ g.coeff k) h
 
 theorem mkMonic_coeff_eq_self {g : F[X]} {n : ℕ} (hm : g.Monic) (hd : g.natDegree = n) :
-    mkMonic n (fun i : Fin n ↦ g.coeff i.1) = g := by
+    mkMonic n (fun i : Fin n ↦ g.coeff i.val) = g := by
   ext k; rw [coeff_mkMonic]; split_ifs with hlt heq
   · rfl
   · rw [heq, ← hd, hm.coeff_natDegree]

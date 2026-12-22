@@ -299,7 +299,7 @@ theorem hasFDerivAt_of_coord {n : ℕ} {Φ : (Fin n → ℝ) → (Fin n → ℝ)
 theorem det_toLin'_toContinuousLinearMap {n : ℕ} (J : Matrix (Fin n) (Fin n) ℝ) :
     (Matrix.toLin' J).toContinuousLinearMap.det = J.det := by
   rw [ContinuousLinearMap.det]
-  exact LinearMap.det_toLin' J
+  simp
 
 /-- Product over `Fin (2 * m + 1)` splits into even (`Fin (m + 1)`) and odd (`Fin m`) factors. -/
 theorem prod_fin_two_mul_add_one {m : ℕ} (f : Fin (2 * m + 1) → ℝ) :
@@ -647,7 +647,8 @@ theorem det_krylovMatrix {m : ℕ} (u : Fin (2 * m + 1) → ℝ) :
     rw [Finset.prod_const]
     congr 1
     have hbij : Finset.univ.filter (fun r : Fin (m + 1) ↦ s.val < r.val) =
-        (Finset.Ioo s.val (m + 1)).attach.image (fun x ↦ ⟨x.1, (Finset.mem_Ioo.mp x.2).2⟩) := by
+        (Finset.Ioo s.val (m +
+          1)).attach.image (fun x ↦ ⟨x.val, (Finset.mem_Ioo.mp x.property).2⟩) := by
       ext r
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach, Subtype.exists, Finset.mem_Ioo]
@@ -1129,7 +1130,8 @@ theorem det_fderiv_abToMoments {m : ℕ} (u : Fin (2 * m + 1) → ℝ) :
       rw [Finset.prod_const, ← pow_mul]
       congr 1
       have hbij : Finset.univ.filter (fun r : Fin m ↦ s.val < r.val) =
-          (Finset.Ioo s.val m).attach.image (fun x ↦ ⟨x.1, (Finset.mem_Ioo.mp x.2).2⟩) := by
+          (Finset.Ioo s.val m).attach.image (fun x ↦ ⟨x.val,
+            (Finset.mem_Ioo.mp x.property).2⟩) := by
         ext r
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_Ioo]

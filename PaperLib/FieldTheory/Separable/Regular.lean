@@ -419,9 +419,9 @@ theorem Algebra.exists_isIntegrallyClosedIn_and_not_isRegularExtension_witness :
   have : CharP k 2 :=
     CharP.of_ringHom_of_ne_zero (algebraMap (RatFunc (ZMod 2)) k) 2 (by decide)
   have : ExpChar k 2 := .prime Nat.prime_two
-  have hab : TauCeti.IsPIndependentPair 2 (RatFunc.C (RatFunc.X : RatFunc (ZMod 2)))
-      (RatFunc.X : k) :=
-    TauCeti.isPIndependentPair_ratFunc_C_X_X
+  have hab : TauCeti.IsPIndependent 2
+      ![RatFunc.C (RatFunc.X : RatFunc (ZMod 2)), (RatFunc.X : k)] :=
+    TauCeti.isPIndependent_ratFunc_C_X_X
   let K := AdjoinPthRoots k
   have hα : AdjoinPthRoots.root k (RatFunc.C (RatFunc.X : RatFunc (ZMod 2))) ^ 2 =
       algebraMap k K (RatFunc.C (RatFunc.X : RatFunc (ZMod 2))) :=

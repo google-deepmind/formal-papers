@@ -31,6 +31,11 @@ the subsequence Besicovitch limit theorem, Babel–Can–Kwietniak–Oprocha rea
   `Dynamics.exists_seq_isGenericPoint_orbitBesicovitchDist_eq_joiningDist`,
   `Dynamics.exists_quasiGenericPoint_tendsto_orbitBesicovitchDistAlong_of_tendsto_joiningDist`,
   `Dynamics.exists_nontrivial_quasiGeneric_witnesses`.
+
+## References
+
+* Sejal Babel, Martha Łącka, *On the closedness of ergodic measures in a characteristic class*,
+  arXiv:2510.26564 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -905,18 +910,18 @@ theorem joiningDist_le_orbitBesicovitchDistAlong_of_isQuasiGenericPoint
           show |F (x, y)| ≤ ‖Fc‖ from Fc.norm_coe_le_norm _])) (Nat.cast_nonneg _)
     have hF1 : Tendsto (fun k ↦ ∫ w, F (Prod.map T T w) ∂(ρ (ι k) : Measure (X × X))) atTop
         (𝓝 (∫ w, F (Prod.map T T w) ∂(lam : Measure (X × X)))) :=
-      (ProbabilityMeasure.continuous_integral_continuousMap
+      (ProbabilityMeasure.continuous_integral_of_compactSpace
         (F.comp ⟨Prod.map T T, hT.prodMap hT⟩)).tendsto lam |>.comp hι_lim
     have hF2 : Tendsto (fun k ↦ ∫ w, F w ∂(ρ (ι k) : Measure (X × X))) atTop
         (𝓝 (∫ w, F w ∂(lam : Measure (X × X)))) :=
-      (ProbabilityMeasure.continuous_integral_continuousMap F).tendsto lam |>.comp hι_lim
+      (ProbabilityMeasure.continuous_integral_of_compactSpace F).tendsto lam |>.comp hι_lim
     exact sub_eq_zero.mp (tendsto_nhds_unique (hF1.sub hF2) hdiff)
   have hmarg : ∀ {z : X} {γ : ProbabilityMeasure X} {π : X × X → X} (hπ : Continuous π),
       IsQuasiGenericPoint n T z γ → (∀ j, π (T^[j] x, T^[j] y) = T^[j] z) →
       (lam : Measure (X × X)).map π = γ := fun {z γ π} hπ hz hπ_eq ↦
     prob_map_eq_of_forall_continuous_integral_eq hπ lam γ fun f ↦ tendsto_nhds_unique
-      ((ProbabilityMeasure.continuous_integral_continuousMap (f.comp ⟨π, hπ⟩)).tendsto lam |>.comp
-        hι_lim)
+      ((ProbabilityMeasure.continuous_integral_of_compactSpace
+        (f.comp ⟨π, hπ⟩)).tendsto lam |>.comp hι_lim)
       (((hz f).comp hψ_top).congr' (by
         filter_upwards [hnψ_pos] with k hk
         change (n (ψ k) : ℝ)⁻¹ * ∑ j ∈ Finset.range (n (ψ k)), f (T^[j] z) =
@@ -928,7 +933,7 @@ theorem joiningDist_le_orbitBesicovitchDistAlong_of_isQuasiGenericPoint
   have hdist_eq : ∫ w, dist w.1 w.2 ∂(lam : Measure (X × X)) =
       orbitBesicovitchDistAlong n T x y :=
     tendsto_nhds_unique
-      ((ProbabilityMeasure.continuous_integral_continuousMap
+      ((ProbabilityMeasure.continuous_integral_of_compactSpace
         (⟨fun w : X × X ↦ dist w.1 w.2, continuous_dist⟩ : C(X × X, ℝ))).tendsto lam |>.comp
         hι_lim)
       ((hφ_lim.comp hι_mono.tendsto_atTop).congr' (by
@@ -1259,7 +1264,7 @@ theorem exists_seq_isGenericPoint_orbitBesicovitchDist_eq_joiningDist
     refine prob_map_eq_of_forall_continuous_integral_eq (hproj_cont m) Γ lamP fun F ↦ ?_
     have ht1 : Tendsto (fun k ↦ ∫ q, F (projPair m q) ∂(Θ (ψ k) : Measure (X × (ℕ → X)))) atTop
         (𝓝 (∫ q, F (projPair m q) ∂(Γ : Measure (X × (ℕ → X))))) :=
-      (ProbabilityMeasure.continuous_integral_continuousMap
+      (ProbabilityMeasure.continuous_integral_of_compactSpace
         (F.comp ⟨projPair m, hproj_cont m⟩)).tendsto Γ |>.comp hΘ_lim
     have ht2 : Tendsto (fun k ↦ ∫ q, F (projPair m q) ∂(Θ (ψ k) : Measure (X × (ℕ → X)))) atTop
         (𝓝 (∫ w, F w ∂(lamP : Measure (X × X)))) := by

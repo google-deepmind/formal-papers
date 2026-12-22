@@ -47,6 +47,11 @@ antiferromagnetic separating laws on the Boolean square `Bool × Bool`.
   `ProbabilityTheory.antiferromagneticBoolPairMeasure`: dependent log-supermodular positively
   associated ferromagnetic law and negatively correlated non-positively-associated
   antiferromagnetic law on `Bool × Bool`.
+
+## References
+
+* Benjamin Rossman, *Correlation Bounds Against Monotone NC¹*, doi:10.4230/LIPIcs.CCC.2015.392
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 public section

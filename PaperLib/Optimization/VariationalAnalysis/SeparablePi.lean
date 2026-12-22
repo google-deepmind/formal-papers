@@ -33,6 +33,12 @@ spaces `∀ i : ι, F i`, `ℓ_p` product spaces `PiLp p F`, and finite-dimensio
   `VariationalAnalysis.zero_mem_limitingSubdiff_add_sum_euclidean_iff_of_hasFDerivAt`,
   `VariationalAnalysis.zero_mem_limitingSubdiff_add_sum_euclidean_iff_of_continuousAt_fderiv`,
   `VariationalAnalysis.zero_mem_limitingSubdiff_add_sum_euclidean_iff_of_hasGradientAt`.
+
+## References
+
+* Jan Harold Alcantara, Chieu Thanh Nguyen, Takayuki Okuno, Akiko Takeda, Jein-Shan Chen,
+  *Unified Smoothing Approach for Best Hyperparameter Selection Problem Using a Bilevel
+  Optimization Strategy*, arXiv:2110.12630 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -69,18 +75,18 @@ private lemma ereal_sum_eq_coe_sum_toReal {ι : Type*} [Fintype ι] {F : ι → 
 
 /-- **Bidirectional Fenchel–Moreau subdifferential factorization on finite product spaces**: when
 every coordinate functional `φ i` is finite at `x i`, `ξ` belongs to
-`TauCeti.subdifferential (evalPairing (∀ i, F i))` of `y ↦ ∑ i, φ i (y i)` at `x` if and only if
-`ξ ∘ single i` belongs to `TauCeti.subdifferential (evalPairing (F i)) (φ i) (x i)` for every
-`i : ι`. -/
+`TauCeti.subdifferential (topDualPairing ℝ (∀ i, F i)).flip` of `y ↦ ∑ i, φ i (y i)` at `x` if
+and only if `ξ ∘ single i` belongs to
+`TauCeti.subdifferential (topDualPairing ℝ (F i)).flip (φ i) (x i)` for every `i : ι`. -/
 theorem mem_subdifferential_evalPairing_sum_pi_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     {F : ι → Type*} [∀ i, SeminormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
     {φ : ∀ i, F i → EReal} {x : ∀ i, F i}
     (hbot : ∀ i, φ i (x i) ≠ ⊥) (htop : ∀ i, φ i (x i) ≠ ⊤)
     {ξ : (∀ i, F i) →L[ℝ] ℝ} :
-    ξ ∈ TauCeti.subdifferential (evalPairing (∀ i, F i))
+    ξ ∈ TauCeti.subdifferential (topDualPairing ℝ (∀ i, F i)).flip
         (fun y : ∀ i, F i ↦ ∑ i : ι, φ i (y i)) x ↔
       ∀ i : ι, ξ.comp (ContinuousLinearMap.single (R := ℝ) (φ := F) i) ∈
-        TauCeti.subdifferential (evalPairing (F i)) (φ i) (x i) := by
+        TauCeti.subdifferential (topDualPairing ℝ (F i)).flip (φ i) (x i) := by
   have hsum_x : (∑ j : ι, φ j (x j)) = (((∑ j : ι, (φ j (x j)).toReal : ℝ) : EReal)) :=
     ereal_sum_eq_coe_sum_toReal hbot htop
   constructor
@@ -92,10 +98,11 @@ theorem mem_subdifferential_evalPairing_sum_pi_iff {ι : Type*} [Fintype ι] [De
     have hsub : slice - x = ContinuousLinearMap.single (R := ℝ) (φ := F) i (z - x i) :=
       add_sub_cancel_left _ _
     let rest : ℝ := ∑ j ∈ Finset.univ.erase i, (φ j (x j)).toReal
-    have hlhs : (∑ j : ι, φ j (x j)) + (evalPairing (∀ j, F j) (slice - x) ξ : EReal) =
+    have hlhs :
+        (∑ j : ι, φ j (x j)) + ((topDualPairing ℝ (∀ j, F j)).flip (slice - x) ξ : EReal) =
         ((((φ i (x i)).toReal + (ξ.comp (ContinuousLinearMap.single (R := ℝ) (φ := F) i)) (z - x i)
           + rest : ℝ) : EReal)) := by
-      rw [hsum_x, hsub, evalPairing_apply, ← EReal.coe_add,
+      rw [hsum_x, hsub, LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_add,
         ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
       exact congrArg (fun r : ℝ ↦ (r : EReal))
         (by dsimp only [rest, ContinuousLinearMap.comp_apply]; ring)
@@ -110,7 +117,8 @@ theorem mem_subdifferential_evalPairing_sum_pi_iff {ι : Type*} [Fintype ι] [De
       have hj_eq : slice j = x j := by simp [slice, Pi.single_eq_of_ne hne]
       rw [hj_eq, EReal.coe_toReal (htop j) (hbot j)]
     rw [hlhs, hrhs] at hz
-    rw [← EReal.coe_toReal (htop i) (hbot i), evalPairing_apply, ← EReal.coe_add]
+    rw [← EReal.coe_toReal (htop i) (hbot i), LinearMap.flip_apply, topDualPairing_apply,
+      ← EReal.coe_add]
     generalize φ i z = w at hz ⊢
     induction w with
     | bot =>
@@ -128,13 +136,15 @@ theorem mem_subdifferential_evalPairing_sum_pi_iff {ι : Type*} [Fintype ι] [De
         ∑ i : ι, (ξ.comp (ContinuousLinearMap.single (R := ℝ) (φ := F) i)) (y i - x i) := by
       conv_lhs => rw [← clm_eq_sum_comp_single_proj ξ]
       simp
-    have hlhs : (∑ i : ι, φ i (x i)) + (evalPairing (∀ i, F i) (y - x) ξ : EReal) =
+    have hlhs : (∑ i : ι, φ i (x i)) + ((topDualPairing ℝ (∀ i, F i)).flip (y - x) ξ : EReal) =
         ∑ i : ι, (φ i (x i) +
-          (evalPairing (F i) (y i - x i)
+          ((topDualPairing ℝ (F i)).flip (y i - x i)
             (ξ.comp (ContinuousLinearMap.single (R := ℝ) (φ := F) i)) : EReal)) := by
-      rw [hsum_x, evalPairing_apply, hxi, ← EReal.coe_add, ← Finset.sum_add_distrib, ereal_coe_sum]
+      rw [hsum_x, LinearMap.flip_apply, topDualPairing_apply, hxi, ← EReal.coe_add,
+        ← Finset.sum_add_distrib, ereal_coe_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [EReal.coe_add, EReal.coe_toReal (htop i) (hbot i), evalPairing_apply]
+      rw [EReal.coe_add, EReal.coe_toReal (htop i) (hbot i), LinearMap.flip_apply,
+        topDualPairing_apply]
     rw [hlhs]
     exact Finset.sum_le_sum fun i _ ↦ ((TauCeti.mem_subdifferential_iff _).1 (h i)).2.2 (y i)
 
@@ -304,24 +314,26 @@ private lemma toDual_euclidean_comp_symm_comp_single {ι : Type*} [Fintype ι] [
 
 /-- **Euclidean Fenchel–Moreau subdifferential coordinate factorization**: on
 `EuclideanSpace ℝ ι`, the Riesz dual functional of `g` belongs to
-`TauCeti.subdifferential (evalPairing (EuclideanSpace ℝ ι))` of `y ↦ ∑ i, f i (y.ofLp i)` at `x`
-if and only if `g.ofLp i • id ∈ TauCeti.subdifferential (evalPairing ℝ) (f i) (x.ofLp i)` for
-every `i : ι`. -/
+`TauCeti.subdifferential (topDualPairing ℝ (EuclideanSpace ℝ ι)).flip` of
+`y ↦ ∑ i, f i (y.ofLp i)` at `x` if and only if
+`g.ofLp i • id ∈ TauCeti.subdifferential (topDualPairing ℝ ℝ).flip (f i) (x.ofLp i)` for every
+`i : ι`. -/
 theorem mem_subdifferential_evalPairing_sum_euclidean_iff {ι : Type*} [Fintype ι]
     {f : ι → ℝ → ℝ} {x g : EuclideanSpace ℝ ι} :
     InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι) g ∈
-        TauCeti.subdifferential (evalPairing (EuclideanSpace ℝ ι))
+        TauCeti.subdifferential (topDualPairing ℝ (EuclideanSpace ℝ ι)).flip
           (fun y : EuclideanSpace ℝ ι ↦ ((∑ i : ι, f i (y.ofLp i) : ℝ) : EReal)) x ↔
       ∀ i : ι, g.ofLp i • ContinuousLinearMap.id ℝ ℝ ∈
-        TauCeti.subdifferential (evalPairing ℝ) (fun t : ℝ ↦ (f i t : EReal)) (x.ofLp i) := by
+        TauCeti.subdifferential (topDualPairing ℝ ℝ).flip
+          (fun t : ℝ ↦ (f i t : EReal)) (x.ofLp i) := by
   classical
   let e : EuclideanSpace ℝ ι ≃L[ℝ] ι → ℝ := EuclideanSpace.equiv ι ℝ
   let ζ : (ι → ℝ) →L[ℝ] ℝ :=
     (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι) g).comp (e.symm : (ι → ℝ) →L[ℝ] _)
   have heq : InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι) g ∈
-        TauCeti.subdifferential (evalPairing (EuclideanSpace ℝ ι))
+        TauCeti.subdifferential (topDualPairing ℝ (EuclideanSpace ℝ ι)).flip
           (fun y : EuclideanSpace ℝ ι ↦ ((∑ i : ι, f i (y.ofLp i) : ℝ) : EReal)) x ↔
-      ζ ∈ TauCeti.subdifferential (evalPairing (ι → ℝ))
+      ζ ∈ TauCeti.subdifferential (topDualPairing ℝ (ι → ℝ)).flip
         (fun z : ι → ℝ ↦ ∑ i : ι, (f i (z i) : EReal)) (e x) := by
     rw [TauCeti.mem_subdifferential_iff, TauCeti.mem_subdifferential_iff]
     have hfx : (∑ i : ι, (f i (e x i) : EReal)) = (((∑ i : ι, f i (x.ofLp i) : ℝ) : EReal)) :=

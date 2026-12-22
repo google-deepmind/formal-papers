@@ -44,7 +44,7 @@ section RowReplacement
 noncomputable def hybridDepProb {n : ℕ} (α α₀ : ℝ)
     (Z A C : Matrix (Fin n) (Fin n) ℝ) (W_set X_set : Finset (Fin n)) : ℝ :=
   coupledProb α α₀
-    {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ X_set) ↦ hybridRowVec Z A C W_set ω i.1)}
+    {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ X_set) ↦ hybridRowVec Z A C W_set ω i.val)}
 
 private lemma hybridDepProb_le_one {n : ℕ} {α α₀ : ℝ}
     (hα0 : 0 ≤ α) (hα1 : 2 * α ≤ 1) (hα₀0 : 0 ≤ α₀) (hα₀1 : 2 * α₀ ≤ 1)
@@ -80,7 +80,7 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
   have h1α₀_0 : 0 ≤ 1 - α₀ := by linarith
   have hW_dep : ∀ U : Finset (Fin n), U ⊆ W_set →
       coupledProb α α₀
-        {ω | ¬ LinearIndependent ℝ (fun i : ↥U ↦ hybridRowVec Z A C W_set ω i.1)} ≤
+        {ω | ¬ LinearIndependent ℝ (fun i : ↥U ↦ hybridRowVec Z A C W_set ω i.val)} ≤
       (U.card : ℝ) * qMax ^ (n - k_min) := by
     intro U
     induction U using Finset.induction_on with
@@ -88,7 +88,7 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
       intro _
       have hemp : {ω : RowCube n × RowCube n |
           ¬ LinearIndependent ℝ (fun i : ↥(∅ : Finset (Fin n)) ↦
-            hybridRowVec Z A C W_set ω i.1)} = ∅ := by
+            hybridRowVec Z A C W_set ω i.val)} = ∅ := by
         ext ω; simp
       rw [hemp]
       simp [coupledProb_def]
@@ -101,12 +101,12 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
         rw [Finset.card_insert_of_notMem hi₀] at hlt
         omega
       let E_li : Set (RowCube n × RowCube n) :=
-        {ω | LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1)}
+        {ω | LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val)}
       let S_U' : RowCube n × RowCube n → Submodule ℝ (Fin n → ℝ) :=
-        fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1)
+        fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val)
       have hsub_split :
-          {ω | ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ U') ↦ hybridRowVec Z A C W_set ω i.1)} ⊆
-          {ω | ¬ LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1)} ∪
+          {ω | ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ U') ↦ hybridRowVec Z A C W_set ω i.val)} ⊆
+          {ω | ¬ LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val)} ∪
             {ω | ω ∈ E_li ∧
               (fun j ↦ threePointEval 0 (-(C i₀ j - A i₀ j)) (C i₀ j - A i₀ j) (ω.1 i₀ j)) ∈
                 S_U' ω} := by
@@ -119,16 +119,16 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
           exact h2.2
       have hEli_inv : ∀ ω κ, (Function.update ω.1 i₀ κ, ω.2) ∈ E_li ↔ ω ∈ E_li := by
         intro ω κ
-        have hfn : (fun i : ↥U' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.1) =
-            (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1) := by
+        have hfn : (fun i : ↥U' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.val) =
+            (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val) := by
           ext ⟨i, _⟩ j
           have hne : i ≠ i₀ := fun h ↦ hi₀ (h ▸ ‹i ∈ U'›)
           simp [hybridRowVec_def, Function.update_of_ne hne]
         simp [E_li, hfn]
       have hSU'_inv : ∀ ω κ, S_U' (Function.update ω.1 i₀ κ, ω.2) = S_U' ω := by
         intro ω κ
-        have hfn : (fun i : ↥U' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.1) =
-            (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1) := by
+        have hfn : (fun i : ↥U' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.val) =
+            (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val) := by
           ext ⟨i, _⟩ j
           have hne : i ≠ i₀ := fun h ↦ hi₀ (h ▸ ‹i ∈ U'›)
           simp [hybridRowVec_def, Function.update_of_ne hne]
@@ -145,9 +145,9 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
       push_cast
       calc
         coupledProb α α₀
-            {ω | ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ U') ↦ hybridRowVec Z A C W_set ω i.1)}
+            {ω | ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ U') ↦ hybridRowVec Z A C W_set ω i.val)}
           ≤ coupledProb α α₀
-              {ω | ¬ LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.1)} +
+              {ω | ¬ LinearIndependent ℝ (fun i : ↥U' ↦ hybridRowVec Z A C W_set ω i.val)} +
             coupledProb α α₀
               {ω | ω ∈ E_li ∧
                 (fun j ↦ threePointEval 0 (-(C i₀ j - A i₀ j)) (C i₀ j - A i₀ j) (ω.1 i₀ j)) ∈
@@ -160,9 +160,9 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
         _ = ((U'.card : ℝ) + 1) * qMax ^ (n - k_min) := by ring
   have hX_dep : ∀ V_set : Finset (Fin n), V_set ⊆ X_set →
       coupledProb α α₀
-        {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ V_set) ↦ hybridRowVec Z A C W_set ω i.1)} ≤
+        {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ V_set) ↦ hybridRowVec Z A C W_set ω i.val)} ≤
       coupledProb α α₀
-        {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.1)} +
+        {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.val)} +
         (V_set.card : ℝ) * (1 - α₀) ^ d_max := by
     intro V_set
     induction V_set using Finset.induction_on with
@@ -185,14 +185,14 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
         omega
       let I_prev : Finset (Fin n) := W_set ∪ V'
       let E_li : Set (RowCube n × RowCube n) :=
-        {ω | LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1)}
+        {ω | LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val)}
       let S_prev : RowCube n × RowCube n → Submodule ℝ (Fin n → ℝ) :=
-        fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1)
+        fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val)
       have hunion_ins : W_set ∪ insert i₀ V' = insert i₀ I_prev := Finset.union_insert i₀ W_set V'
       have hsub_split :
           {ω | ¬ LinearIndependent ℝ
-            (fun i : ↥(insert i₀ I_prev) ↦ hybridRowVec Z A C W_set ω i.1)} ⊆
-          {ω | ¬ LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1)} ∪
+            (fun i : ↥(insert i₀ I_prev) ↦ hybridRowVec Z A C W_set ω i.val)} ⊆
+          {ω | ¬ LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val)} ∪
             {ω | ω ∈ E_li ∧
               (fun j ↦ threePointEval (Z i₀ j) (A i₀ j) (C i₀ j) (ω.2 i₀ j)) ∈ S_prev ω} := by
         intro ω hω
@@ -205,8 +205,8 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
       have hEli_inv : ∀ ω κ, (ω.1, Function.update ω.2 i₀ κ) ∈ E_li ↔ ω ∈ E_li := by
         intro ω κ
         have hfn :
-            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.1) =
-            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1) := by
+            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.val) =
+            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val) := by
           ext ⟨i, hi⟩ j
           have hne : i ≠ i₀ := fun h ↦ hi₀WV (h ▸ hi)
           rw [hybridRowVec_update_snd_of_ne Z A C W_set ω hne κ]
@@ -214,8 +214,8 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
       have hS_inv : ∀ ω κ, S_prev (ω.1, Function.update ω.2 i₀ κ) = S_prev ω := by
         intro ω κ
         have hfn :
-            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.1) =
-            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1) := by
+            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.val) =
+            (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val) := by
           ext ⟨i, hi⟩ j
           have hne : i ≠ i₀ := fun h ↦ hi₀WV (h ▸ hi)
           rw [hybridRowVec_update_snd_of_ne Z A C W_set ω hne κ]
@@ -234,21 +234,21 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
       calc
         coupledProb α α₀
             {ω | ¬ LinearIndependent ℝ
-              (fun i : ↥(insert i₀ I_prev) ↦ hybridRowVec Z A C W_set ω i.1)}
+              (fun i : ↥(insert i₀ I_prev) ↦ hybridRowVec Z A C W_set ω i.val)}
           ≤ coupledProb α α₀
-              {ω | ¬ LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.1)} +
+              {ω | ¬ LinearIndependent ℝ (fun i : ↥I_prev ↦ hybridRowVec Z A C W_set ω i.val)} +
             coupledProb α α₀
               {ω | ω ∈ E_li ∧
                 (fun j ↦ threePointEval (Z i₀ j) (A i₀ j) (C i₀ j) (ω.2 i₀ j)) ∈ S_prev ω} :=
               (coupledProb_mono hα0 hα1 hα₀0 hα₀1 hsub_split).trans
                 (coupledProb_union_le hα0 hα1 hα₀0 hα₀1 _ _)
         _ ≤ (coupledProb α α₀
-              {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.1)} +
+              {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.val)} +
               (V'.card : ℝ) * (1 - α₀) ^ d_max) + (1 - α₀) ^ d_max * 1 :=
             add_le_add (ih hV'_sub)
               (hhit_le.trans (mul_le_mul_of_nonneg_left hEli_le1 (by positivity)))
         _ = coupledProb α α₀
-              {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.1)} +
+              {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.val)} +
               ((V'.card : ℝ) + 1) * (1 - α₀) ^ d_max := by ring
   have hW_le_n : (W_set.card : ℝ) ≤ (n : ℝ) := by
     exact_mod_cast (Finset.card_le_univ W_set).trans_eq (Fintype.card_fin n)
@@ -257,7 +257,7 @@ private lemma hybridDepProb_stopping_le {n : ℕ} {α α₀ qMax : ℝ}
   calc
     hybridDepProb α α₀ Z A C W_set X_set
       ≤ coupledProb α α₀
-          {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.1)} +
+          {ω | ¬ LinearIndependent ℝ (fun i : ↥W_set ↦ hybridRowVec Z A C W_set ω i.val)} +
         (X_set.card : ℝ) * (1 - α₀) ^ d_max := hX_dep X_set le_rfl
     _ ≤ (W_set.card : ℝ) * qMax ^ (n - k_min) + (X_set.card : ℝ) * (1 - α₀) ^ d_max :=
         add_le_add (hW_dep W_set le_rfl) le_rfl
@@ -271,16 +271,16 @@ private lemma exists_nonzero_orth_of_finrank_lt {n : ℕ} (S : Submodule ℝ (Fi
     ∃ w : Fin n → ℝ, w ≠ 0 ∧ ∀ x ∈ S, ∑ j : Fin n, w j * x j = 0 := by
   let evalS : (Fin n → ℝ) →ₗ[ℝ] (S →ₗ[ℝ] ℝ) :=
     { toFun := fun w ↦
-        { toFun := fun x ↦ ∑ j : Fin n, w j * x.1 j
+        { toFun := fun x ↦ ∑ j : Fin n, w j * x.val j
           map_add' := fun x y ↦ by simp [mul_add, Finset.sum_add_distrib]
           map_smul' := fun c x ↦ by
-            change (∑ j : Fin n, w j * (c * x.1 j)) = c * ∑ j : Fin n, w j * x.1 j
+            change (∑ j : Fin n, w j * (c * x.val j)) = c * ∑ j : Fin n, w j * x.val j
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun j _ ↦ by ring }
       map_add' := fun u v ↦ by ext x; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun c u ↦ by
         ext x
-        change (∑ j : Fin n, (c * u j) * x.1 j) = c * ∑ j : Fin n, u j * x.1 j
+        change (∑ j : Fin n, (c * u j) * x.val j) = c * ∑ j : Fin n, u j * x.val j
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by ring }
   have hker_ne : LinearMap.ker evalS ≠ ⊥ := by
@@ -399,17 +399,17 @@ private lemma hybridDepProb_step_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 1 �
     rw [← Finset.union_insert, Finset.insert_erase hi₀X]
   have hunion_lazy : insert i₀ W_set ∪ X' = insert i₀ I' := Finset.insert_union i₀ W_set X'
   let Dep' : Set (RowCube n × RowCube n) :=
-    {ω | ¬ LinearIndependent ℝ (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1)}
+    {ω | ¬ LinearIndependent ℝ (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val)}
   let Sparse : Set (RowCube n × RowCube n) :=
     {ω | ∃ w : Fin n → ℝ, w ≠ 0 ∧
       (Finset.univ.filter fun j : Fin n ↦ w j ≠ 0).card < s₀ ∧
       ∀ i ∈ I', ∑ j : Fin n, w j * hybridRowVec Z A C W_set ω i j = 0}
   let Good : Set (RowCube n × RowCube n) :=
-    {ω | LinearIndependent ℝ (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) ∧ ω ∉ Sparse}
+    {ω | LinearIndependent ℝ (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) ∧ ω ∉ Sparse}
   let S_I' : RowCube n × RowCube n → Submodule ℝ (Fin n → ℝ) :=
-    fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1)
+    fun ω ↦ Submodule.span ℝ (Set.range fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val)
   have hsub_three :
-      {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ X_set) ↦ hybridRowVec Z A C W_set ω i.1)} ⊆
+      {ω | ¬ LinearIndependent ℝ (fun i : ↥(W_set ∪ X_set) ↦ hybridRowVec Z A C W_set ω i.val)} ⊆
       Dep' ∪ Sparse ∪
         {ω | ω ∈ Good ∧
           (fun j ↦ threePointEval (Z i₀ j) (A i₀ j) (C i₀ j) (ω.2 i₀ j)) ∈ S_I' ω} := by
@@ -433,9 +433,9 @@ private lemma hybridDepProb_step_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 1 �
     hybridRowVec_update_fst_of_notMem Z A C W_set ω hi₀W κ
   have hGood_inv_snd : ∀ ω κ, (ω.1, Function.update ω.2 i₀ κ) ∈ Good ↔ ω ∈ Good := by
     intro ω κ
-    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.1) =
-        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) :=
-      funext fun i ↦ hvec_inv_snd ω κ i.1 i.2
+    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.val) =
+        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) :=
+      funext fun i ↦ hvec_inv_snd ω κ i.val i.property
     have hsp_iff : (ω.1, Function.update ω.2 i₀ κ) ∈ Sparse ↔ ω ∈ Sparse := by
       dsimp [Sparse]
       refine exists_congr fun w ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
@@ -444,9 +444,9 @@ private lemma hybridDepProb_step_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 1 �
     simp [Good, hfn, hsp_iff]
   have hGood_inv_fst : ∀ ω κ, (Function.update ω.1 i₀ κ, ω.2) ∈ Good ↔ ω ∈ Good := by
     intro ω κ
-    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.1) =
-        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) :=
-      funext fun i ↦ hvec_inv_fst ω κ i.1 i.2
+    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.val) =
+        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) :=
+      funext fun i ↦ hvec_inv_fst ω κ i.val i.property
     have hsp_iff : (Function.update ω.1 i₀ κ, ω.2) ∈ Sparse ↔ ω ∈ Sparse := by
       dsimp [Sparse]
       refine exists_congr fun w ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
@@ -455,15 +455,15 @@ private lemma hybridDepProb_step_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 1 �
     simp [Good, hfn, hsp_iff]
   have hSI'_inv_snd : ∀ ω κ, S_I' (ω.1, Function.update ω.2 i₀ κ) = S_I' ω := by
     intro ω κ
-    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.1) =
-        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) :=
-      funext fun i ↦ hvec_inv_snd ω κ i.1 i.2
+    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (ω.1, Function.update ω.2 i₀ κ) i.val) =
+        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) :=
+      funext fun i ↦ hvec_inv_snd ω κ i.val i.property
     simp [S_I', hfn]
   have hSI'_inv_fst : ∀ ω κ, S_I' (Function.update ω.1 i₀ κ, ω.2) = S_I' ω := by
     intro ω κ
-    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.1) =
-        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) :=
-      funext fun i ↦ hvec_inv_fst ω κ i.1 i.2
+    have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) i.val) =
+        (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) :=
+      funext fun i ↦ hvec_inv_fst ω κ i.val i.property
     simp [S_I', hfn]
   have hGood_rel : ∀ ω ∈ Good,
       (threePointCubeMeasure (Fin n) α₀).real
@@ -615,19 +615,20 @@ private lemma hybridDepProb_step_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 1 �
       {ω | ω ∈ Good ∧
         (fun j ↦ threePointEval 0 (-(C i₀ j - A i₀ j)) (C i₀ j - A i₀ j) (ω.1 i₀ j)) ∈ S_I' ω} ⊆
       {ω | ¬ LinearIndependent ℝ
-        (fun i : ↥(insert i₀ W_set ∪ X') ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.1)} := by
+        (fun i : ↥(insert i₀ W_set ∪ X') ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.val)} := by
     rintro ω ⟨_, hmem_W⟩
     rw [hunion_lazy]
-    have hsame_I' : (Set.range fun i : ↥I' ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.1) =
-        (Set.range fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) := by
-      have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.1) =
-          (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.1) := by
+    have hsame_I' : (Set.range fun i : ↥I' ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.val) =
+        (Set.range fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) := by
+      have hfn : (fun i : ↥I' ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.val) =
+          (fun i : ↥I' ↦ hybridRowVec Z A C W_set ω i.val) := by
         ext i j
-        have hne : i.1 ≠ i₀ := fun h ↦ hi₀I' (h ▸ i.2)
+        have hne : i.val ≠ i₀ := fun h ↦ hi₀I' (h ▸ i.property)
         simp [hybridRowVec_def, hne]
       rw [hfn]
     have hmem_ins : hybridRowVec Z A C (insert i₀ W_set) ω i₀ ∈
-        Submodule.span ℝ (Set.range fun i : ↥I' ↦ hybridRowVec Z A C (insert i₀ W_set) ω i.1) := by
+        Submodule.span ℝ (Set.range fun i : ↥I' ↦ hybridRowVec Z A C
+            (insert i₀ W_set) ω i.val) := by
       rw [hsame_I', hybridRowVec_of_mem Z A C ω (Finset.mem_insert_self i₀ W_set)]
       exact hmem_W
     exact linearIndependent_insert_notMem_imp hi₀I' (hybridRowVec Z A C (insert i₀ W_set) ω)
@@ -657,16 +658,16 @@ private lemma measureReal_det_eq_zero_eq_hybridDepProb_empty_univ {n : ℕ} {α 
   have hdet_iff : ∀ u₂ : RowCube n,
       (matOf u₂).det = 0 ↔
         ¬ LinearIndependent ℝ (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.1) := by
+          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.val) := by
     intro u₂
     rw [← Matrix.exists_vecMul_eq_zero_iff]
     have hli_equiv :
         LinearIndependent ℝ (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.1) ↔
+          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.val) ↔
         LinearIndependent ℝ (fun i : Fin n ↦ matOf u₂ i) := by
       let eqv : Fin n ≃ ↥((∅ : Finset (Fin n)) ∪ Finset.univ) :=
         { toFun := fun i ↦ ⟨i, by simp⟩
-          invFun := fun i ↦ i.1
+          invFun := fun i ↦ i.val
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       rw [← linearIndependent_equiv eqv]
@@ -692,7 +693,7 @@ private lemma measureReal_det_eq_zero_eq_hybridDepProb_empty_univ {n : ℕ} {α 
   have hrhs_fact : (∑ u₁ : RowCube n, ∑ u₂ : RowCube n,
       {ω : RowCube n × RowCube n |
         ¬ LinearIndependent ℝ (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ ω i.1)}.indicator
+          hybridRowVec Z A C ∅ ω i.val)}.indicator
         (fun ω ↦ (∏ i, ∏ j, threePointWeight α (ω.1 i j)) *
           ∏ i, ∏ j, threePointWeight α₀ (ω.2 i j)) (u₁, u₂)) =
       (∑ u₁ : RowCube n, ∏ i, ∏ j, threePointWeight α (u₁ i j)) *
@@ -703,16 +704,16 @@ private lemma measureReal_det_eq_zero_eq_hybridDepProb_empty_univ {n : ℕ} {α 
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun u₂ _ ↦ ?_
     have hindep_u₁ :
-        (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦ hybridRowVec Z A C ∅ (u₁, u₂) i.1) =
+        (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦ hybridRowVec Z A C ∅ (u₁, u₂) i.val) =
         (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.1) := rfl
+          hybridRowVec Z A C ∅ ((fun _ _ ↦ 0), u₂) i.val) := rfl
     by_cases hdet : (matOf u₂).det = 0
     · have hdep : ¬ LinearIndependent ℝ (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ (u₁, u₂) i.1) := by
+          hybridRowVec Z A C ∅ (u₁, u₂) i.val) := by
         rw [hindep_u₁]; exact (hdet_iff u₂).mp hdet
       simp [hdet, hdep]
     · have hndep : ¬ ¬ LinearIndependent ℝ (fun i : ↥((∅ : Finset (Fin n)) ∪ Finset.univ) ↦
-          hybridRowVec Z A C ∅ (u₁, u₂) i.1) := by
+          hybridRowVec Z A C ∅ (u₁, u₂) i.val) := by
         rw [hindep_u₁]; exact mt (hdet_iff u₂).mpr hdet
       simp [hdet, hndep]
   rw [hrhs_fact, sum_rowCube_weight n α, one_mul]
@@ -1175,11 +1176,11 @@ theorem exists_threePointCube_singularity_bound {α₀ : ℝ}
         field_simp [hM₁_ne]
       calc
         ρ ^ Q = (Real.exp (Real.log ρ)) ^ Q := by rw [Real.exp_log hρ_pos]
-        _ = Real.exp ((Q : ℝ) * Real.log ρ) := (Real.exp_nat_mul _ Q).symm
+        _ = Real.exp ((Q : ℝ) * Real.log ρ) := (Real.exp_natCast_mul Q _).symm
         _ = Real.exp (-2 * (M₁ : ℝ) * (Q : ℝ) * β_exp) := by rw [hlog_eq]
     have hδn_eq : Real.exp (-(n : ℝ) * (β_exp / 2)) * δ ^ n =
         Real.exp (-(3 / 2 : ℝ) * (n : ℝ) * β_exp) := by
-      rw [hδ_def, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [hδ_def, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1; ring
     rw [hρQ_eq, hδn_eq]
     refine Real.exp_le_exp.mpr ?_

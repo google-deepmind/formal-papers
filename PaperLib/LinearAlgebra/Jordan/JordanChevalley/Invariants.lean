@@ -565,22 +565,22 @@ theorem IsMulJordanDecomposition.isAdditiveJordanDecomposition {g s u : GeneralL
     { q : GeneralLinearGroup R M × GeneralLinearGroup R M //
       IsMulJordanDecomposition g q.1 q.2 } where
   toFun p :=
-    let s' : GeneralLinearGroup R M := (p.2.isUnit_iff.mp g.isUnit).unit
+    let s' : GeneralLinearGroup R M := (p.property.isUnit_iff.mp g.isUnit).unit
     ⟨(s', s'⁻¹ * g), by
-      have hs'_val : (s' : End R M) = p.1.2 := (p.2.isUnit_iff.mp g.isUnit).unit_spec
-      have hs'n : Commute ((s'⁻¹ : GeneralLinearGroup R M) : End R M) p.1.1 :=
-        Commute.units_inv_left (by simpa only [hs'_val] using p.2.commute.symm)
+      have hs'_val : (s' : End R M) = p.val.2 := (p.property.isUnit_iff.mp g.isUnit).unit_spec
+      have hs'n : Commute ((s'⁻¹ : GeneralLinearGroup R M) : End R M) p.val.1 :=
+        Commute.units_inv_left (by simpa only [hs'_val] using p.property.commute.symm)
       have hu'_sub : (((s'⁻¹ * g : GeneralLinearGroup R M) : End R M) - 1) =
-          ((s'⁻¹ : GeneralLinearGroup R M) : End R M) * p.1.1 :=
+          ((s'⁻¹ : GeneralLinearGroup R M) : End R M) * p.val.1 :=
         (congrArg (fun x ↦ ((s'⁻¹ : GeneralLinearGroup R M) : End R M) * x - 1)
-          p.2.eq_add).trans (by rw [mul_add, ← hs'_val, Units.inv_mul, add_sub_cancel_right])
+          p.property.eq_add).trans (by rw [mul_add, ← hs'_val, Units.inv_mul, add_sub_cancel_right])
       have hs'g : Commute s' g :=
-        Commute.units_of_val (by simpa only [hs'_val] using p.2.commute_right.symm)
-      exact ⟨(isSemisimple_def s').mpr (hs'_val ▸ p.2.isSemisimple),
-        (isUnipotent_def _).mpr (hu'_sub ▸ hs'n.isNilpotent_mul_left p.2.isNilpotent),
+        Commute.units_of_val (by simpa only [hs'_val] using p.property.commute_right.symm)
+      exact ⟨(isSemisimple_def s').mpr (hs'_val ▸ p.property.isSemisimple),
+        (isUnipotent_def _).mpr (hu'_sub ▸ hs'n.isNilpotent_mul_left p.property.isNilpotent),
         (Commute.refl s').inv_right.mul_right hs'g, (mul_inv_cancel_left s' g).symm⟩⟩
-  invFun q := ⟨((q.1.1 : End R M) * ((q.1.2 : End R M) - 1),
-    (q.1.1 : End R M)), q.2.isAdditiveJordanDecomposition⟩
+  invFun q := ⟨((q.val.1 : End R M) * ((q.val.2 : End R M) - 1),
+    (q.val.1 : End R M)), q.property.isAdditiveJordanDecomposition⟩
   left_inv := fun ⟨⟨n, s⟩, h⟩ ↦ Subtype.ext <| by
     let s' : GeneralLinearGroup R M := (h.isUnit_iff.mp g.isUnit).unit
     have hs : (s' : End R M) = s := (h.isUnit_iff.mp g.isUnit).unit_spec
@@ -599,33 +599,33 @@ theorem IsMulJordanDecomposition.isAdditiveJordanDecomposition {g s u : GeneralL
     (g : GeneralLinearGroup R M)
     (p : { p : End R M × End R M //
       Module.End.IsAdditiveJordanDecomposition (g : End R M) p.1 p.2 }) :
-    (((addMulJordanDecompositionEquiv g p).1.1 : GeneralLinearGroup R M) : End R M) = p.1.2 :=
-  (p.2.isUnit_iff.mp g.isUnit).unit_spec
+    (((addMulJordanDecompositionEquiv g p).val.1 : GeneralLinearGroup R M) : End R M) = p.val.2 :=
+  (p.property.isUnit_iff.mp g.isUnit).unit_spec
 
 @[simp, grind =] theorem snd_addMulJordanDecompositionEquiv_apply (g : GeneralLinearGroup R M)
     (p : { p : End R M × End R M //
       Module.End.IsAdditiveJordanDecomposition (g : End R M) p.1 p.2 }) :
-    (addMulJordanDecompositionEquiv g p).1.2 =
-      ((addMulJordanDecompositionEquiv g p).1.1)⁻¹ * g := rfl
+    (addMulJordanDecompositionEquiv g p).val.2 =
+      ((addMulJordanDecompositionEquiv g p).val.1)⁻¹ * g := rfl
 
 /-- Underlying endomorphism formula for the unipotent factor produced by
 `addMulJordanDecompositionEquiv`: `(u : End R M) = 1 + s⁻¹ * n`. -/
 theorem coe_snd_addMulJordanDecompositionEquiv_apply (g : GeneralLinearGroup R M)
     (p : { p : End R M × End R M //
       Module.End.IsAdditiveJordanDecomposition (g : End R M) p.1 p.2 }) :
-    (((addMulJordanDecompositionEquiv g p).1.2 : GeneralLinearGroup R M) : End R M) =
-      1 + ((((addMulJordanDecompositionEquiv g p).1.1)⁻¹ : GeneralLinearGroup R M) :
-        End R M) * p.1.1 :=
-  (congrArg ((((addMulJordanDecompositionEquiv g p).1.1⁻¹ : GeneralLinearGroup R M) :
-    End R M) * ·) p.2.eq_add).trans (by
+    (((addMulJordanDecompositionEquiv g p).val.2 : GeneralLinearGroup R M) : End R M) =
+      1 + ((((addMulJordanDecompositionEquiv g p).val.1)⁻¹ : GeneralLinearGroup R M) :
+        End R M) * p.val.1 :=
+  (congrArg ((((addMulJordanDecompositionEquiv g p).val.1⁻¹ : GeneralLinearGroup R M) :
+    End R M) * ·) p.property.eq_add).trans (by
       rw [mul_add, ← coe_fst_addMulJordanDecompositionEquiv_apply g p, Units.inv_mul, add_comm])
 
 @[simp, grind =] theorem coe_addMulJordanDecompositionEquiv_symm_apply
     (g : GeneralLinearGroup R M)
     (q : { q : GeneralLinearGroup R M × GeneralLinearGroup R M //
       IsMulJordanDecomposition g q.1 q.2 }) :
-    ((addMulJordanDecompositionEquiv g).symm q).1 =
-      ((q.1.1 : End R M) * ((q.1.2 : End R M) - 1), (q.1.1 : End R M)) := rfl
+    ((addMulJordanDecompositionEquiv g).symm q).val =
+      ((q.val.1 : End R M) * ((q.val.2 : End R M) - 1), (q.val.1 : End R M)) := rfl
 
 end CommRingBridge
 

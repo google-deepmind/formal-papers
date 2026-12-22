@@ -33,6 +33,11 @@ under face-lattice order isomorphism:
 - **Concrete witnesses**: positive `3 × 2` witnesses with identical minor signs and distinct
   cones/polytopes, plus single-minor sharpness witnesses separating strict feasibility, cone face
   posets, and sliced-polytope affine dimension.
+
+## References
+
+* Jan Draisma, Linda Hoyer, Irem Portakal, *On the dimensions of correlated equilibrium
+  polytopes of generic games*, arXiv:2608.04924 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,7 +216,7 @@ private lemma extend_rows_to_submatrix_basis {K m n : Type*} [Field K] [Finite m
   have hcard : Fintype.card n = Fintype.card B := by
     have h1 := Module.finrank_eq_card_basis bB; rwa [Module.finrank_pi] at h1
   let e : n ≃ B := Fintype.equivOfCardEq hcard
-  let I : n → m := fun k ↦ (e k).1
+  let I : n → m := fun k ↦ (e k).val
   refine ⟨I, Subtype.val_injective.comp e.injective,
     fun r hr ↦ ⟨e.symm ⟨r, hS'B hr⟩, by simp [I]⟩, ?_⟩
   have hM'_li : LinearIndependent K (A'.submatrix I id).row := by
@@ -466,13 +471,13 @@ private noncomputable def zeroSetFaceMap {m n : Type*} [Finite m] [Fintype n]
     (F : {F : Set (n → ℝ) // Convex.IsFace Q F}) :
     {F' : Set (n → ℝ) // Convex.IsFace Q' F'} := by
   classical
-  exact if F.1.Nonempty then
-    ⟨interZeroSet A' Q' (coneZeroSet A F.1), isFace_inter_zeroSet A' hQ' _⟩
+  exact if F.val.Nonempty then
+    ⟨interZeroSet A' Q' (coneZeroSet A F.val), isFace_inter_zeroSet A' hQ' _⟩
   else ⟨∅, Convex.isFace_empty _⟩
 
 private lemma zeroSetFaceMap_empty {m n : Type*} [Finite m] [Fintype n]
     (A A' : Matrix m n ℝ) (Q Q' : Set (n → ℝ)) (hQ' : ∀ x' ∈ Q', ∀ r, 0 ≤ (A' *ᵥ x') r) :
-    (zeroSetFaceMap A A' Q Q' hQ' ⟨∅, Convex.isFace_empty _⟩).1 = ∅ := by
+    (zeroSetFaceMap A A' Q Q' hQ' ⟨∅, Convex.isFace_empty _⟩).val = ∅ := by
   classical
   dsimp [zeroSetFaceMap]
   rw [ite_eq_right_iff.mpr fun h ↦ False.elim (Set.not_nonempty_empty h)]
@@ -480,7 +485,7 @@ private lemma zeroSetFaceMap_empty {m n : Type*} [Finite m] [Fintype n]
 private lemma zeroSetFaceMap_apply_of_nonempty {m n : Type*} [Finite m] [Fintype n]
     (A A' : Matrix m n ℝ) (Q Q' : Set (n → ℝ)) (hQ' : ∀ x' ∈ Q', ∀ r, 0 ≤ (A' *ᵥ x') r)
     {F : Set (n → ℝ)} (hF : Convex.IsFace Q F) (hFne : F.Nonempty) :
-    (zeroSetFaceMap A A' Q Q' hQ' ⟨F, hF⟩).1 = interZeroSet A' Q' (coneZeroSet A F) := by
+    (zeroSetFaceMap A A' Q Q' hQ' ⟨F, hF⟩).val = interZeroSet A' Q' (coneZeroSet A F) := by
   classical
   dsimp [zeroSetFaceMap]
   rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hFne)]
@@ -503,41 +508,47 @@ private noncomputable def zeroSetFaceOrderIso {m n : Type*} [Finite m] [Fintype 
   let fwd := zeroSetFaceMap A A' Q Q' hQ'
   let inv := zeroSetFaceMap A' A Q' Q hQ
   refine ⟨⟨fwd, inv, fun F ↦ Subtype.ext ?_, fun F' ↦ Subtype.ext ?_⟩, ?_⟩
-  · rcases F.1.eq_empty_or_nonempty with h0 | hF
+  · rcases F.val.eq_empty_or_nonempty with h0 | hF
     · have hF0 : F = ⟨∅, Convex.isFace_empty _⟩ := Subtype.ext h0
       have hfwd0 : fwd ⟨∅, Convex.isFace_empty _⟩ = ⟨∅, Convex.isFace_empty _⟩ :=
         Subtype.ext (zeroSetFaceMap_empty _ _ _ _ _)
       rw [hF0, hfwd0]; exact zeroSetFaceMap_empty _ _ _ _ _
-    · have h1 := zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F.2 hF
-      have h2 := zeroSetFaceMap_apply_of_nonempty A' A Q' Q hQ (fwd F).2 (h1 ▸ hFwd_ne F.2 hF)
-      change (inv (fwd F)).1 = F.1; rw [h2, h1, hZ_fwd F.2 hF]; exact (hFwd_eq F.2 hF).symm
-  · rcases F'.1.eq_empty_or_nonempty with h0 | hF'
+    · have h1 := zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F.property hF
+      have h2 := zeroSetFaceMap_apply_of_nonempty A' A Q' Q hQ (fwd F).property
+          (h1 ▸ hFwd_ne F.property hF)
+      change (inv (fwd F)).val =
+          F.val; rw [h2, h1, hZ_fwd F.property hF]; exact (hFwd_eq F.property hF).symm
+  · rcases F'.val.eq_empty_or_nonempty with h0 | hF'
     · have hF'0 : F' = ⟨∅, Convex.isFace_empty _⟩ := Subtype.ext h0
       have hinv0 : inv ⟨∅, Convex.isFace_empty _⟩ = ⟨∅, Convex.isFace_empty _⟩ :=
         Subtype.ext (zeroSetFaceMap_empty _ _ _ _ _)
       rw [hF'0, hinv0]; exact zeroSetFaceMap_empty _ _ _ _ _
-    · have h1 := zeroSetFaceMap_apply_of_nonempty A' A Q' Q hQ F'.2 hF'
-      have h2 := zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' (inv F').2 (h1 ▸ hInv_ne F'.2 hF')
-      change (fwd (inv F')).1 = F'.1; rw [h2, h1, hZ_inv F'.2 hF']; exact (hInv_eq F'.2 hF').symm
+    · have h1 := zeroSetFaceMap_apply_of_nonempty A' A Q' Q hQ F'.property hF'
+      have h2 := zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' (inv F').property
+          (h1 ▸ hInv_ne F'.property hF')
+      change (fwd (inv F')).val =
+          F'.val; rw [h2, h1, hZ_inv F'.property hF']; exact (hInv_eq F'.property hF').symm
   · intro F₁ F₂
-    change (fwd F₁).1 ⊆ (fwd F₂).1 ↔ F₁.1 ⊆ F₂.1
-    rcases F₁.1.eq_empty_or_nonempty with h1e | h1
+    change (fwd F₁).val ⊆ (fwd F₂).val ↔ F₁.val ⊆ F₂.val
+    rcases F₁.val.eq_empty_or_nonempty with h1e | h1
     · have hF1 : F₁ = ⟨∅, Convex.isFace_empty _⟩ := Subtype.ext h1e
       rw [hF1, zeroSetFaceMap_empty]; simp
-    · rcases F₂.1.eq_empty_or_nonempty with h2e | h2
+    · rcases F₂.val.eq_empty_or_nonempty with h2e | h2
       · have hF2 : F₂ = ⟨∅, Convex.isFace_empty _⟩ := Subtype.ext h2e
-        rw [hF2, zeroSetFaceMap_empty, zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₁.2 h1]
-        exact ⟨fun hsub ↦ False.elim ((hFwd_ne F₁.2 h1).ne_empty (Set.subset_empty_iff.mp hsub)),
+        rw [hF2, zeroSetFaceMap_empty, zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₁.property
+            h1]
+        exact ⟨fun hsub ↦ False.elim ((hFwd_ne F₁.property h1).ne_empty
+            (Set.subset_empty_iff.mp hsub)),
           fun hsub ↦ False.elim (h1.ne_empty (Set.subset_empty_iff.mp hsub))⟩
-      · rw [zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₁.2 h1,
-          zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₂.2 h2]
+      · rw [zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₁.property h1,
+          zeroSetFaceMap_apply_of_nonempty A A' Q Q' hQ' F₂.property h2]
         refine ⟨fun hsub x hx1 ↦ ?_,
           fun hsub y' hy' ↦ ⟨hy'.1, fun r hr2 ↦ hy'.2 r fun x hx1 ↦ hr2 x (hsub hx1)⟩⟩
-        have hx1' : x ∈ interZeroSet A Q (coneZeroSet A F₁.1) := (hFwd_eq F₁.2 h1) ▸ hx1
-        have hx2' : x ∈ interZeroSet A Q (coneZeroSet A F₂.1) :=
+        have hx1' : x ∈ interZeroSet A Q (coneZeroSet A F₁.val) := (hFwd_eq F₁.property h1) ▸ hx1
+        have hx2' : x ∈ interZeroSet A Q (coneZeroSet A F₂.val) :=
           ⟨hx1'.1, fun r hr2 ↦ hx1'.2 r <| by
-            rw [← hZ_fwd F₁.2 h1]; intro y' hy'; exact (hsub hy').2 r hr2⟩
-        exact (hFwd_eq F₂.2 h2).symm ▸ hx2'
+            rw [← hZ_fwd F₁.property h1]; intro y' hy'; exact (hsub hy').2 r hr2⟩
+        exact (hFwd_eq F₂.property h2).symm ▸ hx2'
 
 private lemma isFace_cone_eq_interZeroSet {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℝ) {F : Set (n → ℝ)}
@@ -578,7 +589,7 @@ theorem coneFaceOrderIso_empty {m n : Type*} [Finite m] [Fintype n]
     (hsign : ∀ I : n → m,
       SignType.sign (A.submatrix I id).det = SignType.sign (A'.submatrix I id).det) :
     (coneFaceOrderIso hfull hsign
-      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).1 = ∅ := by
+      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).val = ∅ := by
   dsimp [coneFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_empty _ _ _ _ _
 
@@ -588,7 +599,7 @@ theorem coneFaceOrderIso_apply_of_nonempty {m n : Type*} [Finite m]
     (hsign : ∀ I : n → m,
       SignType.sign (A.submatrix I id).det = SignType.sign (A'.submatrix I id).det)
     {F : Set (n → ℝ)} (hF : Convex.IsFace {x | ∀ r, 0 ≤ (A *ᵥ x) r} F) (hFne : F.Nonempty) :
-    (coneFaceOrderIso hfull hsign ⟨F, hF⟩).1 =
+    (coneFaceOrderIso hfull hsign ⟨F, hF⟩).val =
       {x' : n → ℝ |
         (∀ r, 0 ≤ (A' *ᵥ x') r) ∧ ∀ r, (∀ y ∈ F, (A *ᵥ y) r = 0) → (A' *ᵥ x') r = 0} := by
   dsimp [coneFaceOrderIso, zeroSetFaceOrderIso]
@@ -601,7 +612,7 @@ theorem coneFaceOrderIso_symm_empty {m n : Type*} [Finite m] [Fintype n]
     (hsign : ∀ I : n → m,
       SignType.sign (A.submatrix I id).det = SignType.sign (A'.submatrix I id).det) :
     ((coneFaceOrderIso hfull hsign).symm
-      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).1 = ∅ := by
+      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).val = ∅ := by
   dsimp [coneFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_empty _ _ _ _ _
 
@@ -612,7 +623,7 @@ theorem coneFaceOrderIso_symm_apply_of_nonempty {m n : Type*} [Finite m]
       SignType.sign (A.submatrix I id).det = SignType.sign (A'.submatrix I id).det)
     {F' : Set (n → ℝ)} (hF' : Convex.IsFace {x | ∀ r, 0 ≤ (A' *ᵥ x) r} F')
     (hF'ne : F'.Nonempty) :
-    ((coneFaceOrderIso hfull hsign).symm ⟨F', hF'⟩).1 =
+    ((coneFaceOrderIso hfull hsign).symm ⟨F', hF'⟩).val =
       {x : n → ℝ |
         (∀ r, 0 ≤ (A *ᵥ x) r) ∧ ∀ r, (∀ y' ∈ F', (A' *ᵥ y') r = 0) → (A *ᵥ x) r = 0} := by
   dsimp [coneFaceOrderIso, zeroSetFaceOrderIso]
@@ -906,7 +917,7 @@ theorem slicedPolyhedronFaceOrderIso_empty {m n : Type*} [Finite m] [Fintype n]
     (hL : ∀ x, (∀ r, 0 ≤ (A *ᵥ x) r) → 0 ≤ L x ∧ (L x = 0 → x = 0))
     (hL' : ∀ x', (∀ r, 0 ≤ (A' *ᵥ x') r) → 0 ≤ L x' ∧ (L x' = 0 → x' = 0)) :
     (slicedPolyhedronFaceOrderIso hfull hsign hL hL'
-      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).1 = ∅ := by
+      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).val = ∅ := by
   dsimp [slicedPolyhedronFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_empty A A' _ _ (fun _ hx ↦ (mem_slicedPolyhedron_iff.mp hx).1)
 
@@ -918,7 +929,7 @@ theorem slicedPolyhedronFaceOrderIso_apply_of_nonempty {m n : Type*} [Finite m]
     (hL : ∀ x, (∀ r, 0 ≤ (A *ᵥ x) r) → 0 ≤ L x ∧ (L x = 0 → x = 0))
     (hL' : ∀ x', (∀ r, 0 ≤ (A' *ᵥ x') r) → 0 ≤ L x' ∧ (L x' = 0 → x' = 0))
     {F : Set (n → ℝ)} (hF : Convex.IsFace (slicedPolyhedron A L) F) (hFne : F.Nonempty) :
-    (slicedPolyhedronFaceOrderIso hfull hsign hL hL' ⟨F, hF⟩).1 =
+    (slicedPolyhedronFaceOrderIso hfull hsign hL hL' ⟨F, hF⟩).val =
       {x' ∈ slicedPolyhedron A' L | ∀ r, (∀ y ∈ F, (A *ᵥ y) r = 0) → (A' *ᵥ x') r = 0} := by
   dsimp [slicedPolyhedronFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_apply_of_nonempty A A' _ _
@@ -933,7 +944,7 @@ theorem slicedPolyhedronFaceOrderIso_symm_empty {m n : Type*} [Finite m]
     (hL : ∀ x, (∀ r, 0 ≤ (A *ᵥ x) r) → 0 ≤ L x ∧ (L x = 0 → x = 0))
     (hL' : ∀ x', (∀ r, 0 ≤ (A' *ᵥ x') r) → 0 ≤ L x' ∧ (L x' = 0 → x' = 0)) :
     ((slicedPolyhedronFaceOrderIso hfull hsign hL hL').symm
-      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).1 = ∅ := by
+      ⟨(∅ : Set (n → ℝ)), Convex.isFace_empty _⟩).val = ∅ := by
   dsimp [slicedPolyhedronFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_empty A' A _ _ (fun _ hx ↦ (mem_slicedPolyhedron_iff.mp hx).1)
 
@@ -945,7 +956,7 @@ theorem slicedPolyhedronFaceOrderIso_symm_apply_of_nonempty {m n : Type*} [Finit
     (hL : ∀ x, (∀ r, 0 ≤ (A *ᵥ x) r) → 0 ≤ L x ∧ (L x = 0 → x = 0))
     (hL' : ∀ x', (∀ r, 0 ≤ (A' *ᵥ x') r) → 0 ≤ L x' ∧ (L x' = 0 → x' = 0))
     {F' : Set (n → ℝ)} (hF' : Convex.IsFace (slicedPolyhedron A' L) F') (hF'ne : F'.Nonempty) :
-    ((slicedPolyhedronFaceOrderIso hfull hsign hL hL').symm ⟨F', hF'⟩).1 =
+    ((slicedPolyhedronFaceOrderIso hfull hsign hL hL').symm ⟨F', hF'⟩).val =
       {x ∈ slicedPolyhedron A L | ∀ r, (∀ y' ∈ F', (A' *ᵥ y') r = 0) → (A *ᵥ x) r = 0} := by
   dsimp [slicedPolyhedronFaceOrderIso, zeroSetFaceOrderIso]
   exact zeroSetFaceMap_apply_of_nonempty A' A _ _
@@ -975,14 +986,14 @@ private lemma nonempty_map_iff_of_face_orderIso {E E' : Type*}
     {P : Set E} {Q : Set E'}
     (e : {F : Set E // Convex.IsFace P F} ≃o {F' : Set E' // Convex.IsFace Q F'})
     (F : {F : Set E // Convex.IsFace P F}) :
-    (e F).1.Nonempty ↔ F.1.Nonempty := by
+    (e F).val.Nonempty ↔ F.val.Nonempty := by
   have h0 : e ⟨∅, Convex.isFace_empty P⟩ = ⟨∅, Convex.isFace_empty Q⟩ := by
     apply Subtype.ext
     have hle : (⟨∅, Convex.isFace_empty P⟩ : {F : Set E // Convex.IsFace P F}) ≤
         e.symm ⟨∅, Convex.isFace_empty Q⟩ := Set.empty_subset _
     have hle' := e.map_rel_iff.mpr hle; rw [e.apply_symm_apply] at hle'
     exact Set.subset_empty_iff.mp hle'
-  rw [Set.nonempty_iff_ne_empty, Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty, ← Set.ne_empty_iff_nonempty]
   refine ⟨fun hne hF0 ↦ hne ?_, fun hne hF'0 ↦ hne ?_⟩
   · have hFsub : F = ⟨∅, Convex.isFace_empty P⟩ := Subtype.ext hF0; rw [hFsub, h0]
   · have hFe : e F = e ⟨∅, Convex.isFace_empty P⟩ := by rw [h0]; exact Subtype.ext hF'0
@@ -996,7 +1007,7 @@ private lemma affineDim_le_of_face_orderIso {E E' : Type*}
     (e : {F : Set E // Convex.IsFace P F} ≃o {F' : Set E' // Convex.IsFace Q F'}) :
     Convex.affineDim P ≤ Convex.affineDim Q := by
   have hchain : ∀ k : ℕ, k ≤ Convex.affineDim P →
-      ∃ (F : Set E) (hF : Convex.IsKFace P k F), k ≤ Convex.affineDim (e ⟨F, hF.1⟩).1 := by
+      ∃ (F : Set E) (hF : Convex.IsKFace P k F), k ≤ Convex.affineDim (e ⟨F, hF.1⟩).val := by
     intro k; induction k with
     | zero =>
       intro _
@@ -1012,14 +1023,14 @@ private lemma affineDim_le_of_face_orderIso {E E' : Type*}
       obtain ⟨F, hF, hdimF⟩ := ih (Nat.le_of_succ_le hk_le)
       obtain ⟨G, hFG, hG⟩ := Convex.exists_isKFace_succ_of_isKFace hP hF (Nat.lt_of_succ_le hk_le)
       have hFG_ne : F ≠ G := fun heq ↦ by have := hF.2.2; rw [heq, hG.2.2] at this; omega
-      have hlt : Convex.affineDim (e ⟨F, hF.1⟩).1 < Convex.affineDim (e ⟨G, hG.1⟩).1 :=
-        Convex.affineDim_lt_of_isFace_ne (hQ.of_isFace (e ⟨G, hG.1⟩).2).convex
-          ((e ⟨F, hF.1⟩).2.mono (e ⟨G, hG.1⟩).2.subset (e.monotone hFG))
+      have hlt : Convex.affineDim (e ⟨F, hF.1⟩).val < Convex.affineDim (e ⟨G, hG.1⟩).val :=
+        Convex.affineDim_lt_of_isFace_ne (hQ.of_isFace (e ⟨G, hG.1⟩).property).convex
+          ((e ⟨F, hF.1⟩).property.mono (e ⟨G, hG.1⟩).property.subset (e.monotone hFG))
           ((nonempty_map_iff_of_face_orderIso e ⟨F, hF.1⟩).mpr hF.2.1)
           (fun heq ↦ hFG_ne (congrArg Subtype.val (e.injective (Subtype.ext heq))))
       exact ⟨G, hG, by omega⟩
   obtain ⟨F, hF, hdim⟩ := hchain (Convex.affineDim P) le_rfl
-  exact hdim.trans (Convex.affineDim_mono (e ⟨F, hF.1⟩).2.subset)
+  exact hdim.trans (Convex.affineDim_mono (e ⟨F, hF.1⟩).property.subset)
 
 /-- **Affine dimension invariance under face-poset isomorphism.** If `P ⊆ E` and `Q ⊆ E'` are
 nonempty convex polytopes in finite-dimensional real normed spaces whose face lattices are
@@ -1382,10 +1393,10 @@ theorem exists_single_minor_sign_diff_face_posets_noniso :
     have hF1 := isFace_inter_zeroSet dimDropWitnessA (Q := CA) (fun _ hx ↦ hx) {0}
     have hF2 := isFace_inter_zeroSet dimDropWitnessA (Q := CA) (fun _ hx ↦ hx) {1}
     rcases dimDropWitnessB_cone_faces_linear
-        (e ⟨interZeroSet dimDropWitnessA CA {0}, hF1⟩).1
-        (e ⟨interZeroSet dimDropWitnessA CA {1}, hF2⟩).1
-        (e ⟨interZeroSet dimDropWitnessA CA {0}, hF1⟩).2
-        (e ⟨interZeroSet dimDropWitnessA CA {1}, hF2⟩).2 with hsub | hsub
+        (e ⟨interZeroSet dimDropWitnessA CA {0}, hF1⟩).val
+        (e ⟨interZeroSet dimDropWitnessA CA {1}, hF2⟩).val
+        (e ⟨interZeroSet dimDropWitnessA CA {0}, hF1⟩).property
+        (e ⟨interZeroSet dimDropWitnessA CA {1}, hF2⟩).property with hsub | hsub
     · have hle := e.map_rel_iff.mp hsub
       have h01' : (![0, 1] : Fin 2 → ℝ) ∈ interZeroSet dimDropWitnessA CA {0} :=
         ⟨fun r ↦ by

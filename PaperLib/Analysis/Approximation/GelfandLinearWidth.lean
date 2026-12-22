@@ -1,13 +1,16 @@
 module
 
 public import PaperLib.Analysis.Approximation.KolmogorovWidth
-public import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
+public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 
-import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Duality
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Analysis.Normed.Module.Dual.Quotient
+import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
@@ -39,6 +42,11 @@ $\lambda^n(S) = 2\,d^n(S)$, bridges to operator $s$-numbers (`gelfandNumber`, `k
   widths.
 * `Metric.setGelfandWidth_euclideanTwo_closedBall_zero`–
   `Metric.linearCowidth_euclideanTwo_symmSegment_one`: witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -266,8 +274,8 @@ theorem exists_strongDual_fin_iInf_ker_eq {M : Submodule 𝕜 E} (hMc : IsClosed
     · simp [φ, hi, coordL, (Submodule.Quotient.mk_eq_zero M).mpr hx]
     · simp [φ, hi]
   · intro hx; rw [← Submodule.Quotient.mk_eq_zero M]; apply b.ext_elem; intro j
-    have hxj := hx ⟨j.1, j.2.trans_le hk⟩
-    have hjlt : ((⟨j.1, j.2.trans_le hk⟩ : Fin n) : ℕ) < k := j.2
+    have hxj := hx ⟨j.val, j.isLt.trans_le hk⟩
+    have hjlt : ((⟨j.val, j.isLt.trans_le hk⟩ : Fin n) : ℕ) < k := j.isLt
     simpa [φ, hjlt, coordL] using hxj
 
 /-- The joint kernel of any family of continuous linear functionals is closed. -/
@@ -288,7 +296,7 @@ theorem rank_quotient_iInf_ker_le {n : ℕ} (φ : Fin n → StrongDual 𝕜 E) :
   rw [← hker]
   have hle := Ψ.quotKerEquivRange.lift_rank_eq.le.trans
     (Cardinal.lift_le.mpr ((Submodule.rank_le _).trans (rank_fun' (R := 𝕜)).le))
-  simpa only [Fintype.card_fin, Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using hle
+  simpa only [Fintype.card_fin, Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using hle
 
 /-- Over `ℝ` or `ℂ`, `Metric.setGelfandWidth 𝕜 S n` equals the infimum over
 `φ : Fin n → StrongDual 𝕜 E` of `sSup ((norm : E → ℝ) '' (S ∩ {x | ∀ i, φ i x = 0}))`. -/
@@ -675,17 +683,17 @@ theorem linearCowidth_antitone (𝕜 : Type*) {E : Type*} [NontriviallyNormedFie
   intro m n hmn
   refine (le_linearCowidth_iff hS).mpr fun φ ↦ ?_
   let padLM : (Fin m → 𝕜) →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun y j ↦ if hj : j.1 < m then y ⟨j.1, hj⟩ else 0
-      map_add' := fun y₁ y₂ ↦ by ext j; by_cases hj : j.1 < m <;> simp [hj]
-      map_smul' := fun c y ↦ by ext j; by_cases hj : j.1 < m <;> simp [hj] }
+    { toFun := fun y j ↦ if hj : j.val < m then y ⟨j.val, hj⟩ else 0
+      map_add' := fun y₁ y₂ ↦ by ext j; by_cases hj : j.val < m <;> simp [hj]
+      map_smul' := fun c y ↦ by ext j; by_cases hj : j.val < m <;> simp [hj] }
   let pad : (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜) :=
     padLM.mkContinuous 1 fun y ↦ by
       rw [one_mul, pi_norm_le_iff_of_nonneg (norm_nonneg y)]
-      intro j; by_cases hj : j.1 < m
-      · simpa [padLM, hj] using norm_le_pi_norm y ⟨j.1, hj⟩
+      intro j; by_cases hj : j.val < m
+      · simpa [padLM, hj] using norm_le_pi_norm y ⟨j.val, hj⟩
       · simp [padLM, hj]
   have hpad_inj : Function.Injective pad := fun y₁ y₂ h ↦ funext fun i ↦ by
-    simpa [pad, padLM, i.2] using congrFun h ⟨i.1, i.2.trans_le hmn⟩
+    simpa [pad, padLM, i.isLt] using congrFun h ⟨i.val, i.isLt.trans_le hmn⟩
   have hpre (x : E) : (pad.comp φ) ⁻¹' {(pad.comp φ) x} = φ ⁻¹' {φ x} := by
     ext y; simp [hpad_inj.eq_iff]
   refine (linearCowidth_le (bddAbove_image_diam_fiber_of_isBounded hS (pad.comp φ))).trans_eq ?_
@@ -935,7 +943,7 @@ theorem gelfandNumber_le_setGelfandWidth_image_closedBall (T : E →L[𝕜] F) (
     rw [← hker]
     have hle := φ.quotKerEquivRange.lift_rank_eq.le.trans
       (Cardinal.lift_le.mpr ((Submodule.rank_le _).trans hM))
-    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using hle
+    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using hle
   exact_mod_cast T.gelfandNumber_le hN_rank
 
 /-- Over `[DenselyNormedField 𝕜]`, `linearOperatorError P (Metric.closedBall 0 1)` equals
@@ -972,13 +980,51 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
+private lemma kolmogorovNumber_precomp_le_gelfandNumber (T : E →L[𝕜] F) (n : ℕ) :
+    (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).kolmogorovNumber n ≤
+      T.gelfandNumber n := by
+  rw [ContinuousLinearMap.le_gelfandNumber_iff]
+  intro M hMc hM
+  let V : Submodule 𝕜 (StrongDual 𝕜 E) :=
+    Submodule.orthogonalBilin (topDualPairing 𝕜 E).flip M
+  have hV_rank : Module.rank 𝕜 V ≤ n := by
+    have : IsClosed (M : Set E) := hMc
+    have : NormedAddCommGroup (E ⧸ M) := Submodule.Quotient.normedAddCommGroup M
+    have : Module.Finite 𝕜 (E ⧸ M) :=
+      Module.rank_lt_aleph0_iff.mp (hM.trans_lt Cardinal.natCast_lt_aleph0)
+    have hdual : StrongDual 𝕜 (E ⧸ M) ≃ₗ[𝕜] Module.Dual 𝕜 (E ⧸ M) :=
+      { toFun := fun f ↦ f.toLinearMap
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl
+        invFun := fun f ↦ ⟨f, f.continuous_of_finiteDimensional⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+    have : Module.Finite 𝕜 (StrongDual 𝕜 (E ⧸ M)) := Module.Finite.equiv hdual.symm
+    let eV : StrongDual 𝕜 (E ⧸ M) ≃ₗ[𝕜] V := M.quotientDualEquivAnnihilator.toLinearEquiv
+    have : Module.Finite 𝕜 V := Module.Finite.equiv eV
+    rw [← Module.finrank_eq_rank] at hM ⊢
+    rw [← eV.finrank_eq, hdual.finrank_eq, Subspace.dual_finrank_eq]
+    exact_mod_cast (by exact_mod_cast hM : Module.finrank 𝕜 (E ⧸ M) ≤ n)
+  refine (ContinuousLinearMap.kolmogorovNumber_le _ hV_rank).trans ?_
+  rw [← ContinuousLinearMap.nnnorm_precomp (T ∘L M.subtypeL), ← NNReal.coe_le_coe]
+  simp only [coe_nnNorm]
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦ ?_
+  have h1 : ‖V.mkQL (f.comp T)‖ = ‖(f.comp T).comp M.subtypeL‖ := by
+    rw [Submodule.mkQL_apply, Submodule.mkQ_apply]
+    simpa only [Submodule.quotientAnnihilatorEquivDual_mk] using
+      (M.quotientAnnihilatorEquivDual.norm_map (Submodule.Quotient.mk (f.comp T))).symm
+  have h2 : (f.comp T).comp M.subtypeL = f.comp (T.comp M.subtypeL) :=
+    ContinuousLinearMap.comp_assoc f T M.subtypeL
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply, h1, h2] using
+    (ContinuousLinearMap.precomp 𝕜 (T ∘L M.subtypeL)).le_opNorm f
+
 /-- Unconditional lower bound `((precomp 𝕜 T).kolmogorovNumber n : ℝ) ≤ setGelfandWidth 𝕜 (T ''
 closedBall 0 1) n` over `ℝ` or `ℂ`. -/
 theorem kolmogorovNumber_precomp_le_setGelfandWidth_image_closedBall (T : E →L[𝕜] F) (n : ℕ) :
     ((ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).kolmogorovNumber n :
-      ℝ) ≤ setGelfandWidth 𝕜 (T '' Metric.closedBall 0 1) n := by
-  rw [ContinuousLinearMap.kolmogorovNumber_precomp]
-  exact gelfandNumber_le_setGelfandWidth_image_closedBall T n
+      ℝ) ≤ setGelfandWidth 𝕜 (T '' Metric.closedBall 0 1) n :=
+  (NNReal.coe_le_coe.mpr (kolmogorovNumber_precomp_le_gelfandNumber T n)).trans
+    (gelfandNumber_le_setGelfandWidth_image_closedBall T n)
 
 /-- If `ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E` has dense range,
 then `Metric.setGelfandWidth 𝕜 (T '' closedBall 0 1) n = (T.gelfandNumber n : ℝ)`. -/
@@ -988,24 +1034,12 @@ theorem setGelfandWidth_image_closedBall_eq_gelfandNumber {T : E →L[𝕜] F}
     setGelfandWidth 𝕜 (T '' Metric.closedBall 0 1) n = (T.gelfandNumber n : ℝ) := by
   refine le_antisymm ?_ (gelfandNumber_le_setGelfandWidth_image_closedBall T n)
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  let c : ℝ≥0 := ⟨(T.gelfandNumber n : ℝ) + ε / 2, add_nonneg (T.gelfandNumber n).2 (by positivity)⟩
+  let c : ℝ≥0 := ⟨(T.gelfandNumber n : ℝ) +
+      ε / 2, add_nonneg (T.gelfandNumber n).val_nonneg (by positivity)⟩
   have hlt : T.gelfandNumber n < c := by
     change (T.gelfandNumber n : ℝ) < (T.gelfandNumber n : ℝ) + ε / 2; linarith
-  obtain ⟨N, hN_rank, hN_norm⟩ := T.exists_nnnorm_comp_subtypeL_lt_of_gelfandNumber_lt hlt
-  let Nbar : Submodule 𝕜 E := N.topologicalClosure
-  have hNbar_closed : IsClosed (Nbar : Set E) := N.isClosed_topologicalClosure
-  have hNbar_rank : Module.rank 𝕜 (E ⧸ Nbar) ≤ n :=
-    (LinearMap.rank_le_of_surjective _ (Submodule.factor_surjective N.le_topologicalClosure)).trans
-      hN_rank
-  have hNbar_norm : ‖T ∘L Nbar.subtypeL‖ ≤ (c : ℝ) := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (NNReal.coe_nonneg c) fun x ↦ ?_
-    obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp (x.2 : (x : E) ∈ closure (N : Set E))
-    have hle : ‖T x‖ ≤ ‖T ∘L N.subtypeL‖ * ‖x‖ :=
-      (isClosed_le (continuous_norm.comp T.continuous)
-        (continuous_const.mul continuous_norm)).mem_of_tendsto hu_lim
-        (Filter.Eventually.of_forall fun k ↦ (T ∘L N.subtypeL).le_opNorm ⟨u k, hu_mem k⟩)
-    exact hle.trans
-      (mul_le_mul_of_nonneg_right (le_of_lt (by exact_mod_cast hN_norm)) (norm_nonneg _))
+  obtain ⟨Nbar, hNbar_closed, hNbar_rank, hNbar_norm_lt⟩ := T.exists_nnnorm_comp_subtypeL_lt hlt
+  have hNbar_norm : ‖T ∘L Nbar.subtypeL‖ ≤ (c : ℝ) := le_of_lt (by exact_mod_cast hNbar_norm_lt)
   obtain ⟨φ, hNbar_eq⟩ := exists_strongDual_fin_iInf_ker_eq hNbar_closed hNbar_rank
   let Φ₀ : E →ₗ[𝕜] (Fin n → 𝕜) :=
     { toFun := fun x i ↦ φ i x
@@ -1041,7 +1075,7 @@ theorem setGelfandWidth_image_closedBall_eq_gelfandNumber {T : E →L[𝕜] F}
   have hδ : 0 < δ := by positivity
   choose ψ hψ using fun i : Fin n ↦ hT.exists_dist_lt (φ i) hδ
   refine setGelfandWidth_le_of_forall_norm_le (isClosed_iInf_ker ψ) (rank_quotient_iInf_ker_le ψ)
-    (add_nonneg (T.gelfandNumber n).2 hε.le) ?_
+    (add_nonneg (T.gelfandNumber n).val_nonneg hε.le) ?_
   rintro _ ⟨x, hx, rfl⟩ hxM
   have hx1 : ‖x‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
   have hΦ₀_le : ‖Φ₀ x‖ ≤ δ := by

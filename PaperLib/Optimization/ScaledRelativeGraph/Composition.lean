@@ -29,6 +29,11 @@ SRG of composed firmly nonexpansive operators.
   `MonotoneOperator.finiteClassSRG_classComp_averagedClass_half`,
   `MonotoneOperator.classSRG_classComp_averagedClass_half`,
   `MonotoneOperator.classComp_averagedClass_half_ssubset_two_thirds`
+
+## References
+
+* Ernest K. Ryu, Robert Hannah, Wotao Yin, *Scaled Relative Graphs: Nonexpansive operators via
+  2D Euclidean Geometry*, arXiv:1902.09788 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

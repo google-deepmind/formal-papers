@@ -9,7 +9,13 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Data.Finset.Prod
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Homogeneous Dirichlet Scalar Solver, $P_1$ Nodal Basis, Trapezoidal Quadrature, and Weak IBP
@@ -59,6 +65,11 @@ providing the finite element foundation for:
 * `FiniteElement.integral_weakLineDeriv_mul_of_mem_w1p0`,
   `FiniteElement.integral_iteratedGradient_one_diag_mul_eq_of_mem_w1p0`,
   `FiniteElement.integral_iteratedGradient_one_offdiag_mul_eq_of_mem_w1p0`.
+
+## References
+
+* Fethi Ben Belgacem, *Optimisation approach for the Monge-Ampere equation*, arXiv:1701.05388
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,7 +160,7 @@ theorem existsUnique_homDirichlet_scalarPoisson [NeZero d]
         ext v; simp only [LinearMap.coe_mk, AddHom.coe_mk, SetLike.val_smul, map_smul,
           LinearMap.smul_apply, RingHom.id_apply] }
   have hdef : ∀ v : V, v ≠ 0 → B v v ≠ 0 := fun v hv heq ↦ hv <| Subtype.ext <|
-    (pressureGradNormSq_eq_zero_iff_zero_of_zeroOnFacets hmesh v.2).mp heq
+    (pressureGradNormSq_eq_zero_iff_zero_of_zeroOnFacets hmesh v.property).mp heq
   exact existsUnique_bilinear_eq_of_definite B hdef (ℓ.comp V.subtype)
 
 end ScalarDirichletPoisson
@@ -506,9 +517,9 @@ theorem p1NodalHat_mem_zeroOnFacets {Ω : Set Euc[d]} {mesh : Finset MeshSimplex
 
 private lemma principalNode_mem_range_points_deg_one (T : MeshSimplex[d])
     (α : MvPolynomial.PrincipalLattice d 1) : T.principalNode α ∈ Set.range T.points := by
-  have hsum_le : ∑ j : Fin d, α.1 j ≤ 1 := by
-    simpa [MvPolynomial.mem_principalLatticeFinset_iff] using α.2
-  by_cases hzero : ∀ j : Fin d, α.1 j = 0
+  have hsum_le : ∑ j : Fin d, α.val j ≤ 1 := by
+    simpa [MvPolynomial.mem_principalLatticeFinset_iff] using α.property
+  by_cases hzero : ∀ j : Fin d, α.val j = 0
   · refine ⟨Fin.last d, ?_⟩
     rw [Affine.Simplex.principalNode_eq_sum_smul]
     have hslack : MvPolynomial.barycentricSlack α = 1 := by
@@ -524,17 +535,17 @@ private lemma principalNode_mem_range_points_deg_one (T : MeshSimplex[d])
     simp_rw [hw, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ]; simp
   · push Not at hzero
     obtain ⟨j₀, hj₀⟩ := hzero
-    have hj₀_eq : α.1 j₀ = 1 := le_antisymm
+    have hj₀_eq : α.val j₀ = 1 := le_antisymm
       ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j₀)).trans hsum_le)
       (Nat.pos_of_ne_zero hj₀)
-    have hother : ∀ j : Fin d, j ≠ j₀ → α.1 j = 0 := fun j hj ↦ by
-      have h2 := Finset.add_sum_erase Finset.univ α.1 (Finset.mem_univ j₀)
-      have hle : α.1 j ≤ ∑ r ∈ Finset.univ.erase j₀, α.1 r := Finset.single_le_sum
+    have hother : ∀ j : Fin d, j ≠ j₀ → α.val j = 0 := fun j hj ↦ by
+      have h2 := Finset.add_sum_erase Finset.univ α.val (Finset.mem_univ j₀)
+      have hle : α.val j ≤ ∑ r ∈ Finset.univ.erase j₀, α.val r := Finset.single_le_sum
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_erase.mpr ⟨hj, Finset.mem_univ _⟩)
       omega
     have hslack : MvPolynomial.barycentricSlack α = 0 := by
       have h := MvPolynomial.sum_add_barycentricSlack α
-      have hsum1 : ∑ j : Fin d, α.1 j = 1 := by
+      have hsum1 : ∑ j : Fin d, α.val j = 1 := by
         rw [Finset.sum_eq_single j₀ (fun j _ hj ↦ hother j hj)
           (fun hn ↦ (hn (Finset.mem_univ j₀)).elim), hj₀_eq]
       omega
@@ -559,7 +570,7 @@ theorem eq_sum_p1NodalHat {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q
   classical
   refine ConformingFE.ext_iff_eqOn_closure.mpr fun x hx ↦ ?_
   obtain ⟨T, hT, hxT⟩ := mem_iUnion₂.mp (hmesh.iUnion_closedInterior.symm ▸ hx)
-  obtain ⟨pT, hpT, heq_p⟩ := (ConformingFE.toSubmoduleLM v).2.2 T hT
+  obtain ⟨pT, hpT, heq_p⟩ := (ConformingFE.toSubmoduleLM v).property.2 T hT
   have hpoly_val : ∀ z : Euc[d],
       pT z = ∑ i : Fin (d + 1), barycentricCoord T i z * pT (T.points i) := by
     let q : Euc[d] → ℝ :=
@@ -627,20 +638,20 @@ theorem eq_sum_p1NodalHat_zeroOnFacets {Ω : Set Euc[d]}
 
 theorem linearIndependent_p1NodalHat {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : ℝ}
     (hmesh : IsConformingMesh Ω mesh σ Q) (htri : IsTriangulationSimplicialComplex Ω mesh) :
-    LinearIndependent ℝ (fun P : meshVertices mesh ↦ p1NodalHat hmesh htri P.1) := by
+    LinearIndependent ℝ (fun P : meshVertices mesh ↦ p1NodalHat hmesh htri P.val) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc P
-  have hval := congrArg (fun u : ConformingScalarFE hmesh 1 ↦ u P.1) hc
+  have hval := congrArg (fun u : ConformingScalarFE hmesh 1 ↦ u P.val) hc
   rw [conformingFE_sum_apply] at hval
-  change ∑ Q : meshVertices mesh, c Q * p1NodalHat hmesh htri Q.1 P.1 = 0 at hval
+  change ∑ Q : meshVertices mesh, c Q * p1NodalHat hmesh htri Q.val P.val = 0 at hval
   rw [Finset.sum_eq_single P] at hval
-  · rw [p1NodalHat_apply_vertex hmesh htri P.1 P.2] at hval
+  · rw [p1NodalHat_apply_vertex hmesh htri P.val P.property] at hval
     split_ifs at hval with h
     · simpa using hval
     · exact (h rfl).elim
   · intro Q _ hQP
-    rw [p1NodalHat_apply_vertex hmesh htri Q.1 P.2]
+    rw [p1NodalHat_apply_vertex hmesh htri Q.val P.property]
     split_ifs with h
     · exact (hQP (Subtype.ext h.symm)).elim
     · exact mul_zero _
@@ -651,7 +662,7 @@ def p1NodalBasis {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : ℝ}
     (hmesh : IsConformingMesh Ω mesh σ Q) (htri : IsTriangulationSimplicialComplex Ω mesh) :
     Module.Basis (meshVertices mesh) ℝ (ConformingScalarFE hmesh 1) :=
   Module.Basis.mk (linearIndependent_p1NodalHat hmesh htri) fun v _ ↦ by
-    have hv : v = ∑ P : meshVertices mesh, v P.1 • p1NodalHat hmesh htri P.1 := by
+    have hv : v = ∑ P : meshVertices mesh, v P.val • p1NodalHat hmesh htri P.val := by
       have h := eq_sum_p1NodalHat hmesh htri v
       rwa [← Finset.sum_attach (meshVertices mesh)
         (fun P ↦ v P • p1NodalHat hmesh htri P)] at h
@@ -673,25 +684,25 @@ def p1NodalBasisZero {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
       (zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh)) :=
   Module.Basis.mk
     (v := fun P : interiorVertices Ω mesh ↦
-      (⟨p1NodalHat hmesh htri P.1, p1NodalHat_mem_zeroOnFacets hmesh htri P.2⟩ :
+      (⟨p1NodalHat hmesh htri P.val, p1NodalHat_mem_zeroOnFacets hmesh htri P.property⟩ :
         zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh)))
     (by
       classical
       rw [Fintype.linearIndependent_iff]
       intro c hc P
-      have hc' : ∑ Q : interiorVertices Ω mesh, c Q • p1NodalHat hmesh htri Q.1 = 0 := by
+      have hc' : ∑ Q : interiorVertices Ω mesh, c Q • p1NodalHat hmesh htri Q.val = 0 := by
         simpa using congrArg Subtype.val hc
-      have hval := congrArg (fun u : ConformingScalarFE hmesh 1 ↦ u P.1) hc'
+      have hval := congrArg (fun u : ConformingScalarFE hmesh 1 ↦ u P.val) hc'
       rw [conformingFE_sum_apply] at hval
-      change ∑ Q : interiorVertices Ω mesh, c Q * p1NodalHat hmesh htri Q.1 P.1 = 0 at hval
-      have hPm : P.1 ∈ meshVertices mesh := (Finset.filter_subset _ _) P.2
+      change ∑ Q : interiorVertices Ω mesh, c Q * p1NodalHat hmesh htri Q.val P.val = 0 at hval
+      have hPm : P.val ∈ meshVertices mesh := (Finset.filter_subset _ _) P.property
       rw [Finset.sum_eq_single P] at hval
-      · rw [p1NodalHat_apply_vertex hmesh htri P.1 hPm] at hval
+      · rw [p1NodalHat_apply_vertex hmesh htri P.val hPm] at hval
         split_ifs at hval with h
         · simpa using hval
         · exact (h rfl).elim
       · intro Q _ hQP
-        rw [p1NodalHat_apply_vertex hmesh htri Q.1 hPm]
+        rw [p1NodalHat_apply_vertex hmesh htri Q.val hPm]
         split_ifs with h
         · exact (hQP (Subtype.ext h.symm)).elim
         · exact mul_zero _
@@ -700,8 +711,8 @@ def p1NodalBasisZero {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : �
       classical
       rintro ⟨v, hv⟩ _
       have hv_sum : (⟨v, hv⟩ : zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh)) =
-          ∑ P : interiorVertices Ω mesh, v P.1 • ⟨p1NodalHat hmesh htri P.1,
-            p1NodalHat_mem_zeroOnFacets hmesh htri P.2⟩ := by
+          ∑ P : interiorVertices Ω mesh, v P.val • ⟨p1NodalHat hmesh htri P.val,
+            p1NodalHat_mem_zeroOnFacets hmesh htri P.property⟩ := by
         apply Subtype.ext
         have h := eq_sum_p1NodalHat_zeroOnFacets hmesh htri hv
         rw [← Finset.sum_attach (interiorVertices Ω mesh)
@@ -1064,17 +1075,15 @@ theorem integral_weakLineDeriv_mul_of_mem_w1p0 {g h : Euc[d] → ℝ} {w : Euc[d
   let hLp : Lp ℝ 2 ν := hh.toLp h
   let wGradLp : TauCeti.W1p volume Ω 2 →L[ℝ] Lp ℝ 2 ν :=
     ((innerSL ℝ w).compLpL 2 ν).comp
-      (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
+      (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
   let F : TauCeti.W1p volume Ω 2 →L[ℝ] ℝ :=
-    ((innerSL ℝ hLp).comp (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) +
+    ((innerSL ℝ hLp).comp (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2))) +
       ((innerSL ℝ gLp).comp wGradLp)
   have hF_apply : ∀ z : TauCeti.W1p volume Ω 2,
       F z = (∫ x in (Ω : Set Euc[d]), h x * TauCeti.W1p.value z x) +
         ∫ x in (Ω : Set Euc[d]), g x * ⟪TauCeti.W1p.gradient z x, w⟫ := fun z ↦ by
-    change ((innerSL ℝ hLp) (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2) z)) +
-      ((innerSL ℝ gLp) (wGradLp z)) = _
-    rw [innerSL_apply_apply, innerSL_apply_apply, TauCeti.W1p.valueL_apply, L2.inner_def,
-      L2.inner_def]
+    change ((innerSL ℝ hLp) (TauCeti.W1p.value z)) + ((innerSL ℝ gLp) (wGradLp z)) = _
+    rw [innerSL_apply_apply, innerSL_apply_apply, L2.inner_def, L2.inner_def]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hh.coeFn_toLp] with x hx
@@ -1082,10 +1091,9 @@ theorem integral_weakLineDeriv_mul_of_mem_w1p0 {g h : Euc[d] → ℝ} {w : Euc[d
     · refine integral_congr_ae ?_
       filter_upwards [hg.coeFn_toLp,
         (innerSL ℝ w).coeFn_compLpL (TauCeti.W1p.gradient z)] with x hxg hxw
-      have h1 : wGradLp z = (innerSL ℝ w).compLpL 2 ν (TauCeti.W1p.gradient z) :=
-        congrArg ((innerSL ℝ w).compLpL 2 ν) (TauCeti.W1p.gradientL_apply z)
       have hcomp : (wGradLp z : Euc[d] → ℝ) x = ⟪TauCeti.W1p.gradient z x, w⟫ := by
-        rw [h1, hxw, innerSL_apply_apply, real_inner_comm]
+        change ((innerSL ℝ w).compLpL 2 ν (TauCeti.W1p.gradient z) : Euc[d] → ℝ) x = _
+        rw [hxw, innerSL_apply_apply, real_inner_comm]
       rw [RCLike.inner_apply, conj_trivial, hcomp, hxg, mul_comm]
   have hclosed : IsClosed {z : TauCeti.W1p volume Ω 2 | F z = 0} :=
     isClosed_singleton.preimage F.continuous

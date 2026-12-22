@@ -18,19 +18,25 @@ Geometric and measure-theoretic estimates on bounded Lipschitz domains
 $\Omega \subseteq \mathbb{R}^{n+1}$ supporting fractional Musielak--Sobolev embeddings under
 standard Lean axioms:
 
-1. **Uniform Ahlfors lower measure density (`\label{thm:ms-lmd-density}`)**:
+1. **Uniform Ahlfors lower measure density**:
    `PaperLib.MeasureTheory.exists_ball_measure_density_of_isLipschitzDomain_of_isBounded` proves
    that every bounded Lipschitz domain $\Omega \subseteq \mathbb{R}^{n+1}$ satisfies a uniform ball
    density bound $c \, \mathcal{L}^{n+1}(B(x, r)) \le \mathcal{L}^{n+1}(B(x, r) \cap \Omega)$ for
    all $x \in \Omega$ and $0 < r \le R_0$ with $\mathcal{L}^{n+1}(B(0, R_0)) \le 1$.
 2. **Almost-everywhere Lebesgue differentiation on ball intersections
-   (`\label{thm:ms-lmd-lebesgue}`)**:
+**:
    `PaperLib.MeasureTheory.ae_tendsto_setAverage_ball_inter_of_measure_density` proves a.e.\
    convergence of dyadic averages $\fint_{B(x, 2^{-k} R_0) \cap \Omega} u \, dy \to u(x)$.
 3. **Dyadic telescoping and fractional oscillation bounds
-   (`\label{lem:ms-lmd-telescope}`, `\label{thm:ms-lmd-osc}`)**:
+**:
    `PaperLib.MeasureTheory.abs_le_of_tendsto_dyadic_averages` and
    `PaperLib.MeasureTheory.abs_setAverage_sub_setAverage_le_lintegral_fracDiffQuot`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace PaperLib.MeasureTheory
@@ -201,10 +207,10 @@ theorem exists_ball_measure_density_of_isLipschitzDomain_of_isBounded
   have hchart : ∀ p : frontier Ω,
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))
         (γ : EuclideanSpace ℝ (Fin n) → ℝ) (K : ℝ≥0) (h r_c : ℝ),
-        Set.IsLipschitzChart Ω e γ K h r_c ∧ e p.1 = 0 := by
+        Set.IsLipschitzChart Ω e γ K h r_c ∧ e p.val = 0 := by
     intro p
     obtain ⟨e, γ, K, h, r_c, hc, hmem⟩ :=
-      (Set.isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ_lip) p.1 p.2
+      (Set.isLipschitzDomain_iff_exists_mem_normalCylinder.1 hΩ_lip) p.val p.property
     obtain ⟨e', γ', h', r_c', hc', he'⟩ := hc.exists_isLipschitzChart_eq_zero hmem
     exact ⟨e', γ', K, h', r_c', hc', he'⟩
   choose e γ K h r_c hc hep using hchart
@@ -213,10 +219,10 @@ theorem exists_ball_measure_density_of_isLipschitzDomain_of_isBounded
     have : 0 < min (h p) (r_c p) := lt_min (hc p).height_pos (hc p).radius_pos
     positivity
   obtain ⟨F, hF⟩ := hfr_comp.elim_finite_subcover
-    (fun p : frontier Ω ↦ Metric.ball p.1 (δ p))
+    (fun p : frontier Ω ↦ Metric.ball p.val (δ p))
     (fun _ ↦ Metric.isOpen_ball)
     (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (hδ_pos ⟨x, hx⟩)⟩)
-  let U : Set (EuclideanSpace ℝ (Fin (n + 1))) := ⋃ p ∈ F, Metric.ball p.1 (δ p)
+  let U : Set (EuclideanSpace ℝ (Fin (n + 1))) := ⋃ p ∈ F, Metric.ball p.val (δ p)
   have hU_open : IsOpen U := isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   let Kset : Set (EuclideanSpace ℝ (Fin (n + 1))) := closure Ω \ U
   have hKset_comp : IsCompact Kset := hΩ_bdd.isCompact_closure.diff hU_open

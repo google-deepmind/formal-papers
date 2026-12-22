@@ -46,9 +46,15 @@ and the scalar Möbius integrals on `[0, π]`.
   `Matrix.isUnit_cos_add_sin_strohMatrix`.
 - **Scalar Möbius integrals**: `Matrix.cos_add_sin_mul_ne_zero`,
   `Matrix.integral_mobius_eq_sign_I`, and `Matrix.integral_mobius_nilpotent_eq_zero`.
+
+## References
+
+* Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff, *Rayleigh waves in
+  isotropic elastic materials with micro-voids*, arXiv:2309.16147 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -61,15 +67,15 @@ section Definitions
 variable {n : Type*}
 
 /-- The rotated acoustic tensor `T(θ) = cos²θ · X - sinθ cosθ · (Z + Zᵀ) + sin²θ · Y`. -/
-noncomputable def strohFamilyT (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def strohFamilyT (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
   (Real.cos θ ^ 2) • X - (Real.sin θ * Real.cos θ) • (Z + Zᵀ) + (Real.sin θ ^ 2) • Y
 
 /-- The rotated coupling tensor `R(θ) = cos²θ · Z + sinθ cosθ · (X - Y) - sin²θ · Zᵀ`. -/
-noncomputable def strohFamilyR (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def strohFamilyR (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
   (Real.cos θ ^ 2) • Z + (Real.sin θ * Real.cos θ) • (X - Y) - (Real.sin θ ^ 2) • Zᵀ
 
 /-- The rotated dual acoustic tensor `Q(θ) = cos²θ · Y + sinθ cosθ · (Z + Zᵀ) + sin²θ · X`. -/
-noncomputable def strohFamilyQ (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def strohFamilyQ (X Y Z : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
   (Real.cos θ ^ 2) • Y + (Real.sin θ * Real.cos θ) • (Z + Zᵀ) + (Real.sin θ ^ 2) • X
 
 lemma strohFamilyT_def (X Y Z : Matrix n n ℝ) (θ : ℝ) :
@@ -211,26 +217,26 @@ theorem continuous_strohFamilyQ (X Y Z : Matrix n n ℝ) :
 variable [Fintype n] [DecidableEq n]
 
 /-- The `2n × 2n` Stroh matrix associated with `(X, Y, Z)`. -/
-noncomputable def strohMatrix (X Y Z : Matrix n n ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ :=
+@[expose] noncomputable def strohMatrix (X Y Z : Matrix n n ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ :=
   Matrix.fromBlocks (-(X⁻¹ * Zᵀ)) X⁻¹ (Z * X⁻¹ * Zᵀ - Y) (-(Z * X⁻¹))
 
 /-- The rotated `2n × 2n` Stroh matrix `N(θ) = N(T(θ), Q(θ), R(θ))`. -/
-noncomputable def strohRotatedMatrix (X Y Z : Matrix n n ℝ) (θ : ℝ) :
+@[expose] noncomputable def strohRotatedMatrix (X Y Z : Matrix n n ℝ) (θ : ℝ) :
     Matrix (n ⊕ n) (n ⊕ n) ℝ :=
   strohMatrix (strohFamilyT X Y Z θ) (strohFamilyQ X Y Z θ) (strohFamilyR X Y Z θ)
 
 /-- The Barnett–Lothe integral matrix `H = π⁻¹ ∫₀^π T(θ)⁻¹ dθ`. -/
-noncomputable def fuMielkeH (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def fuMielkeH (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
   Matrix.of fun i j ↦ Real.pi⁻¹ * ∫ θ in (0 : ℝ)..Real.pi, (strohFamilyT X Y Z θ)⁻¹ i j
 
 /-- The Barnett–Lothe integral matrix `S = -π⁻¹ ∫₀^π T(θ)⁻¹ R(θ)ᵀ dθ`. -/
-noncomputable def fuMielkeS (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def fuMielkeS (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
   Matrix.of fun i j ↦
     -(Real.pi⁻¹) *
       ∫ θ in (0 : ℝ)..Real.pi, ((strohFamilyT X Y Z θ)⁻¹ * (strohFamilyR X Y Z θ)ᵀ) i j
 
 /-- The Barnett–Lothe integral matrix `L = -π⁻¹ ∫₀^π (R(θ) T(θ)⁻¹ R(θ)ᵀ - Q(θ)) dθ`. -/
-noncomputable def fuMielkeL (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
+@[expose] noncomputable def fuMielkeL (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
   Matrix.of fun i j ↦
     -(Real.pi⁻¹) *
       ∫ θ in (0 : ℝ)..Real.pi,
@@ -238,17 +244,17 @@ noncomputable def fuMielkeL (X Y Z : Matrix n n ℝ) : Matrix n n ℝ :=
           strohFamilyQ X Y Z θ) i j
 
 /-- The averaged Stroh matrix `N̄ = fromBlocks S H (-L) Sᵀ`. -/
-noncomputable def fuMielkeAvg (X Y Z : Matrix n n ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ :=
+@[expose] noncomputable def fuMielkeAvg (X Y Z : Matrix n n ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ :=
   Matrix.fromBlocks (fuMielkeS X Y Z) (fuMielkeH X Y Z)
     (-(fuMielkeL X Y Z)) (fuMielkeS X Y Z)ᵀ
 
 /-- The complex surface impedance matrix `M = H⁻¹ + i H⁻¹ S`. -/
-noncomputable def surfaceImpedanceMatrix (X Y Z : Matrix n n ℝ) : Matrix n n ℂ :=
+@[expose] noncomputable def surfaceImpedanceMatrix (X Y Z : Matrix n n ℝ) : Matrix n n ℂ :=
   ((fuMielkeH X Y Z)⁻¹).map Complex.ofReal +
     Complex.I • (((fuMielkeH X Y Z)⁻¹ * fuMielkeS X Y Z).map Complex.ofReal)
 
 /-- The complex surface decay matrix `E = X⁻¹ (M + i Zᵀ)`. -/
-noncomputable def surfaceDecayMatrix (X Y Z : Matrix n n ℝ) : Matrix n n ℂ :=
+@[expose] noncomputable def surfaceDecayMatrix (X Y Z : Matrix n n ℝ) : Matrix n n ℂ :=
   (X⁻¹).map Complex.ofReal * (surfaceImpedanceMatrix X Y Z + Complex.I • (Zᵀ).map Complex.ofReal)
 
 lemma strohMatrix_def (X Y Z : Matrix n n ℝ) :
@@ -669,7 +675,7 @@ private lemma integral_mobius_im {a b : ℝ} (hb : b ≠ 0) :
     split_ifs with hbp
     · exact Filter.Tendsto.atTop_div_const hbp h1
     · have hbn : b < 0 := lt_of_le_of_ne (not_lt.mp hbp) hb
-      have := Filter.Tendsto.const_mul_atTop_of_neg (inv_neg''.mpr hbn) h1
+      have := Filter.Tendsto.const_mul_atTop_of_neg (inv_neg_iff.mpr hbn) h1
       simpa [u, div_eq_inv_mul] using this
   have hu_bot : Filter.Tendsto u (nhdsWithin (-(Real.pi / 2)) (Set.Ioi (-(Real.pi / 2))))
       (if 0 < b then Filter.atBot else Filter.atTop) := by
@@ -681,7 +687,7 @@ private lemma integral_mobius_im {a b : ℝ} (hb : b ≠ 0) :
     split_ifs with hbp
     · exact Filter.Tendsto.atBot_div_const hbp h1
     · have hbn : b < 0 := lt_of_le_of_ne (not_lt.mp hbp) hb
-      have := Filter.Tendsto.const_mul_atBot_of_neg (inv_neg''.mpr hbn) h1
+      have := Filter.Tendsto.const_mul_atBot_of_neg (inv_neg_iff.mpr hbn) h1
       simpa [u, div_eq_inv_mul] using this
   have hF_top : Filter.Tendsto F (nhdsWithin (Real.pi / 2) (Set.Iio (Real.pi / 2)))
       (nhds (if 0 < b then Real.pi / 2 else -(Real.pi / 2))) := by

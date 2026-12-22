@@ -245,15 +245,15 @@ def operatorOnGraphL [CompleteSpace H] {A₀ A : H →ₗ.[ℝ] H}
     GraphSpace A₀ →L[ℝ] H :=
   let _inst : CompleteSpace (GraphSpace A₀) := GraphSpace.completeSpace_of_isClosed hA₀
   let L : GraphSpace A₀ →ₗ[ℝ] H :=
-    { toFun := fun z ↦ A ⟨(z.val : H), hdom.symm ▸ z.val.2⟩
+    { toFun := fun z ↦ A ⟨(z.val : H), hdom.symm ▸ z.val.property⟩
       map_add' := fun u v ↦ by
-        have h : (⟨((u + v).val : H), hdom.symm ▸ (u + v).val.2⟩ : A.domain) =
-            ⟨(u.val : H), hdom.symm ▸ u.val.2⟩ + ⟨(v.val : H), hdom.symm ▸ v.val.2⟩ :=
+        have h : (⟨((u + v).val : H), hdom.symm ▸ (u + v).val.property⟩ : A.domain) =
+            ⟨(u.val : H), hdom.symm ▸ u.val.property⟩ + ⟨(v.val : H), hdom.symm ▸ v.val.property⟩ :=
           Subtype.ext rfl
         rw [h, A.map_add]
       map_smul' := fun c u ↦ by
-        have h : (⟨((c • u).val : H), hdom.symm ▸ (c • u).val.2⟩ : A.domain) =
-            c • ⟨(u.val : H), hdom.symm ▸ u.val.2⟩ := Subtype.ext rfl
+        have h : (⟨((c • u).val : H), hdom.symm ▸ (c • u).val.property⟩ : A.domain) =
+            c • ⟨(u.val : H), hdom.symm ▸ u.val.property⟩ := Subtype.ext rfl
         rw [h, A.map_smul, RingHom.id_apply] }
   have hclosed : IsClosed (L.graph : Set (GraphSpace A₀ × H)) := by
     have hpre : (L.graph : Set (GraphSpace A₀ × H)) =
@@ -261,9 +261,9 @@ def operatorOnGraphL [CompleteSpace H] {A₀ A : H →ₗ.[ℝ] H}
       ext ⟨z, y⟩
       simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, Set.mem_preimage,
         LinearPMap.mem_graph_iff]
-      refine ⟨fun hy ↦ ⟨⟨(z.val : H), hdom.symm ▸ z.val.2⟩, rfl, hy.symm⟩, ?_⟩
+      refine ⟨fun hy ↦ ⟨⟨(z.val : H), hdom.symm ▸ z.val.property⟩, rfl, hy.symm⟩, ?_⟩
       rintro ⟨w, hw1, hw2⟩
-      have hw : w = ⟨(z.val : H), hdom.symm ▸ z.val.2⟩ := Subtype.ext hw1
+      have hw : w = ⟨(z.val : H), hdom.symm ▸ z.val.property⟩ := Subtype.ext hw1
       exact (hw ▸ hw2).symm
     rw [hpre]
     exact hA.preimage ((graphInclL A₀).continuous.prodMap continuous_id)
@@ -273,7 +273,7 @@ def operatorOnGraphL [CompleteSpace H] {A₀ A : H →ₗ.[ℝ] H}
 @[simp]
 theorem operatorOnGraphL_apply [CompleteSpace H] {A₀ A : H →ₗ.[ℝ] H}
     (hA₀ : A₀.IsClosed) (hA : A.IsClosed) (hdom : A.domain = A₀.domain) (z : GraphSpace A₀) :
-    operatorOnGraphL hA₀ hA hdom z = A ⟨graphInclL A₀ z, hdom.symm ▸ z.val.2⟩ := rfl
+    operatorOnGraphL hA₀ hA hdom z = A ⟨graphInclL A₀ z, hdom.symm ▸ z.val.property⟩ := rfl
 
 /-- `operatorOnGraphL` on `A₀` itself agrees with `graphMapL A₀`. -/
 @[simp]
@@ -290,7 +290,7 @@ def IsKatoStableFamily (T : ℝ) (S : ∀ t ∈ Icc (0 : ℝ) T, StronglyContinu
     (C m : ℝ) : Prop :=
   1 ≤ C ∧ ∀ (steps : List (Subtype (· ∈ Icc (0 : ℝ) T) × ℝ)),
     (steps.map (fun p ↦ (p.1 : ℝ))).IsChain (· ≤ ·) → (∀ p ∈ steps, 0 ≤ p.2) → ∀ x : H,
-      ‖steps.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x‖ ≤
+      ‖steps.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x‖ ≤
         C * Real.exp (m * (steps.map Prod.snd).sum) * ‖x‖
 
 /-- Unfolding equality for `IsKatoStableFamily`. -/
@@ -299,7 +299,7 @@ theorem isKatoStableFamily_def (T : ℝ) (S : ∀ t ∈ Icc (0 : ℝ) T, Strongl
     IsKatoStableFamily T S C m =
       (1 ≤ C ∧ ∀ (steps : List (Subtype (· ∈ Icc (0 : ℝ) T) × ℝ)),
         (steps.map (fun p ↦ (p.1 : ℝ))).IsChain (· ≤ ·) → (∀ p ∈ steps, 0 ≤ p.2) → ∀ x : H,
-          ‖steps.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x‖ ≤
+          ‖steps.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x‖ ≤
             C * Real.exp (m * (steps.map Prod.snd).sum) * ‖x‖) := rfl
 
 /-- Characterization of `IsKatoStableFamily`. -/
@@ -309,7 +309,7 @@ theorem isKatoStableFamily_iff {T : ℝ} {S : ∀ t ∈ Icc (0 : ℝ) T, Strongl
     IsKatoStableFamily T S C m ↔
       1 ≤ C ∧ ∀ (steps : List (Subtype (· ∈ Icc (0 : ℝ) T) × ℝ)),
         (steps.map (fun p ↦ (p.1 : ℝ))).IsChain (· ≤ ·) → (∀ p ∈ steps, 0 ≤ p.2) → ∀ x : H,
-          ‖steps.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x‖ ≤
+          ‖steps.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x‖ ≤
             C * Real.exp (m * (steps.map Prod.snd).sum) * ‖x‖ := Iff.rfl
 
 private lemma foldl_variable_norm_bound {T L m : ℝ}
@@ -322,7 +322,7 @@ private lemma foldl_variable_norm_bound {T L m : ℝ}
       (steps.map (fun p ↦ (p.1 : ℝ))).IsChain (· ≤ ·) →
       (∀ p ∈ steps.head?, s₀ ≤ (p.1 : ℝ)) → (∀ p ∈ steps, 0 ≤ p.2) →
       pNorm (steps.getLast?.elim s₀ (fun p ↦ (p.1 : ℝ)))
-        (steps.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x) ≤
+        (steps.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x) ≤
         Real.exp (L * (steps.getLast?.elim s₀ (fun p ↦ (p.1 : ℝ)) - s₀)) *
           Real.exp (m * (steps.map Prod.snd).sum) * pNorm s₀ x := by
   intro steps
@@ -341,15 +341,16 @@ private lemma foldl_variable_norm_bound {T L m : ℝ}
       | cons q qs =>
         simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hp
         subst hp; exact (List.isChain_cons_cons.mp hchain).1
-    have hcombined : pNorm (hd.1 : ℝ) ((S hd.1.1 hd.1.2).realOperator hd.2 x) ≤
+    have hcombined : pNorm (hd.1 : ℝ) ((S hd.1.val hd.1.property).realOperator hd.2 x) ≤
         Real.exp (L * ((hd.1 : ℝ) - s₀)) * Real.exp (m * hd.2) * pNorm s₀ x := by
-      calc pNorm (hd.1 : ℝ) ((S hd.1.1 hd.1.2).realOperator hd.2 x)
+      calc pNorm (hd.1 : ℝ) ((S hd.1.val hd.1.property).realOperator hd.2 x)
           ≤ Real.exp (m * hd.2) * pNorm (hd.1 : ℝ) x :=
-            hp_semi hd.1.1 hd.1.2 hd.2 (hnonneg hd List.mem_cons_self) x
+            hp_semi hd.1.val hd.1.property hd.2 (hnonneg hd List.mem_cons_self) x
         _ ≤ Real.exp (m * hd.2) * (Real.exp (L * ((hd.1 : ℝ) - s₀)) * pNorm s₀ x) :=
-            mul_le_mul_of_nonneg_left (hp_lip s₀ hs₀ hd.1.1 hd.1.2 hhd_ge x) (Real.exp_nonneg _)
+            mul_le_mul_of_nonneg_left (hp_lip s₀ hs₀ hd.1.val hd.1.property hhd_ge x)
+              (Real.exp_nonneg _)
         _ = Real.exp (L * ((hd.1 : ℝ) - s₀)) * Real.exp (m * hd.2) * pNorm s₀ x := by ring
-    have hih := ih (hd.1 : ℝ) hd.1.2 ((S hd.1.1 hd.1.2).realOperator hd.2 x)
+    have hih := ih (hd.1 : ℝ) hd.1.property ((S hd.1.val hd.1.property).realOperator hd.2 x)
       htl_chain htl_head (fun p hp ↦ hnonneg p (List.mem_cons_of_mem hd hp))
     have hlast : (hd :: tl).getLast?.elim s₀ (fun p ↦ (p.1 : ℝ)) =
         tl.getLast?.elim (hd.1 : ℝ) (fun p ↦ (p.1 : ℝ)) := by
@@ -361,10 +362,10 @@ private lemma foldl_variable_norm_bound {T L m : ℝ}
     set tEnd := tl.getLast?.elim (hd.1 : ℝ) (fun p ↦ (p.1 : ℝ))
     have hexp_nn : 0 ≤ Real.exp (L * (tEnd - (hd.1 : ℝ))) * Real.exp (m * (tl.map Prod.snd).sum) :=
       by positivity
-    calc pNorm tEnd (tl.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u)
-            ((S hd.1.1 hd.1.2).realOperator hd.2 x))
+    calc pNorm tEnd (tl.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u)
+            ((S hd.1.val hd.1.property).realOperator hd.2 x))
         ≤ Real.exp (L * (tEnd - (hd.1 : ℝ))) * Real.exp (m * (tl.map Prod.snd).sum) *
-            pNorm (hd.1 : ℝ) ((S hd.1.1 hd.1.2).realOperator hd.2 x) := hih
+            pNorm (hd.1 : ℝ) ((S hd.1.val hd.1.property).realOperator hd.2 x) := hih
       _ ≤ Real.exp (L * (tEnd - (hd.1 : ℝ))) * Real.exp (m * (tl.map Prod.snd).sum) *
             (Real.exp (L * ((hd.1 : ℝ) - s₀)) * Real.exp (m * hd.2) * pNorm s₀ x) :=
           mul_le_mul_of_nonneg_left hcombined hexp_nn
@@ -398,13 +399,14 @@ theorem isKatoStableFamily_of_variable_norm {T c₁ c₂ L m : ℝ}
   have hp_nn : ∀ t ∈ Icc (0 : ℝ) T, ∀ y : H, 0 ≤ pNorm t y := fun t ht y ↦
     (mul_nonneg hc₁.le (norm_nonneg y)).trans (hequiv t ht y).1
   have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) T := ⟨le_rfl, hT⟩
-  have hfold := foldl_variable_norm_bound hlip hsemi steps 0 h0 x hchain (fun p _ ↦ p.1.2.1) hnonneg
+  have hfold := foldl_variable_norm_bound hlip hsemi steps 0 h0 x hchain
+      (fun p _ ↦ p.1.property.1) hnonneg
   set tLast : ℝ := steps.getLast?.elim 0 (fun p ↦ (p.1 : ℝ))
   have htLast_mem : tLast ∈ Icc (0 : ℝ) T := by
     cases h : steps.getLast? with
     | none => simpa [tLast, h] using h0
     | some p => simp [tLast, h]
-  set y : H := steps.foldl (fun u p ↦ (S p.1.1 p.1.2).realOperator p.2 u) x
+  set y : H := steps.foldl (fun u p ↦ (S p.1.val p.1.property).realOperator p.2 u) x
   have hexp_le : Real.exp (L * (tLast - 0)) ≤ Real.exp (L * T) := by
     rw [sub_zero]; exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left htLast_mem.2 hL)
   have hbound : c₁ * ‖y‖ ≤
@@ -697,11 +699,12 @@ theorem exists_graphOp_norm_bound (hW : IsKatoEvolutionFamily T A hA₀ hA hdom 
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (t s : ℝ), 0 ≤ s → s ≤ t → t ≤ T → ‖hW.graphOp t s‖ ≤ M := by
   let _inst : CompleteSpace (GraphSpace (A 0)) := GraphSpace.completeSpace_of_isClosed hA₀
   have hpt : ∀ z : GraphSpace (A 0), ∃ Mz : ℝ,
-      ∀ p : evolutionSimplex T, ‖hW.graphOp p.1.1 p.1.2 z‖ ≤ Mz := fun z ↦ by
+      ∀ p : evolutionSimplex T, ‖hW.graphOp p.val.1 p.val.2 z‖ ≤ Mz := fun z ↦ by
     obtain ⟨p₀, _, hp₀⟩ := (isCompact_evolutionSimplex T).exists_isMaxOn
       ⟨(0, 0), le_rfl, le_rfl, hT⟩ (hW.graphOp_continuousOn z).norm
-    exact ⟨‖hW.graphOp p₀.1 p₀.2 z‖, fun p ↦ hp₀ p.2⟩
-  obtain ⟨M, hM⟩ := banach_steinhaus (g := fun p : evolutionSimplex T ↦ hW.graphOp p.1.1 p.1.2) hpt
+    exact ⟨‖hW.graphOp p₀.1 p₀.2 z‖, fun p ↦ hp₀ p.property⟩
+  obtain ⟨M, hM⟩ := banach_steinhaus (g :=
+    fun p : evolutionSimplex T ↦ hW.graphOp p.val.1 p.val.2) hpt
   exact ⟨max M 0, le_max_right _ _, fun t s hs hst ht ↦
     (hM ⟨(t, s), hs, hst, ht⟩).trans (le_max_left _ _)⟩
 end IsKatoEvolutionFamily
@@ -746,7 +749,7 @@ private def semigroupGraphOp (S₀ : StronglyContinuousSemigroup H) (r : ℝ) :
     GraphSpace S₀.generator →L[ℝ] GraphSpace S₀.generator :=
   let memDom : ∀ z : GraphSpace S₀.generator,
       S₀.realOperator r (z.val : H) ∈ S₀.generator.domain := fun z ↦ by
-    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.2
+    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.property
     have hmem := S₀.realOperator_mem_domain (s := r) hz
     exact (congrArg ((S₀.realOperator r (z.val : H)) ∈ ·) S₀.generator_domain).mpr hmem
   LinearMap.mkContinuous
@@ -755,7 +758,7 @@ private def semigroupGraphOp (S₀ : StronglyContinuousSemigroup H) (r : ℝ) :
       map_smul' := fun c u ↦ GraphSpace.ext (Subtype.ext (map_smul (S₀.realOperator r) c _)) }
     ‖S₀.realOperator r‖
     fun z ↦ by
-      have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.2
+      have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.property
       have hcomm : S₀.generator ⟨S₀.realOperator r (z.val : H), memDom z⟩ =
           S₀.realOperator r (S₀.generator z.val) :=
         S₀.realOperator_generator_map ⟨(z.val : H), hz⟩
@@ -791,7 +794,7 @@ theorem isKatoEvolutionFamily_const (T : ℝ) (S₀ : StronglyContinuousSemigrou
       (continuous_fst.sub continuous_snd)).continuousOn,
     ⟨fun t s ↦ semigroupGraphOp S₀ (t - s), fun _ _ _ _ _ _ ↦ rfl, ?_, ?_, ?_⟩⟩
   · intro z
-    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.2
+    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.property
     have hsub : Continuous (fun p : ℝ × ℝ ↦
         GraphSpace.toGraphLp S₀.generator (semigroupGraphOp S₀ (p.1 - p.2) z)) := by
       have h1 : Continuous (fun p : ℝ × ℝ ↦ S₀.realOperator (p.1 - p.2) (z.val : H)) :=
@@ -810,7 +813,7 @@ theorem isKatoEvolutionFamily_const (T : ℝ) (S₀ : StronglyContinuousSemigrou
     have hind := (GraphSpace.isometry_toGraphLp S₀.generator).isUniformInducing.isInducing
     exact (hind.continuous_iff.mpr hsub).continuousOn
   · intro z s _ _ t ht
-    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.2
+    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.property
     have hderiv := S₀.realOperator_hasDerivWithinAt_Ici ⟨(z.val : H), hz⟩ (sub_nonneg.mpr ht.1)
     have hshift : HasDerivWithinAt (fun r ↦ r - s) 1 (Icc s T) t :=
       ((hasDerivAt_id t).sub_const s).hasDerivWithinAt
@@ -820,7 +823,7 @@ theorem isKatoEvolutionFamily_const (T : ℝ) (S₀ : StronglyContinuousSemigrou
       hcomp.congr_deriv (show (1 : ℝ) • S₀.generator ⟨S₀.realOperator (t - s) (z.val : H), _⟩ =
         (1 : ℝ) • S₀.generator ⟨((semigroupGraphOp S₀ (t - s) z).val : H), _⟩ from rfl)
   · intro z t _ _ s hs
-    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.2
+    have hz : (z.val : H) ∈ S₀.domain := by rw [← S₀.generator_domain]; exact z.val.property
     have hderiv := S₀.realOperator_hasDerivWithinAt_Ici ⟨(z.val : H), hz⟩ (sub_nonneg.mpr hs.2)
     rw [S₀.realOperator_generator_map ⟨(z.val : H), hz⟩] at hderiv
     have hshift : HasDerivWithinAt (fun r ↦ t - r) (-1) (Icc (0 : ℝ) t) s :=
@@ -1372,8 +1375,8 @@ theorem isNonautClassicalSolutionOn_duhamelEvolution {T C m : ℝ} {A : ℝ → 
     abel
   let u'Ext : ℝ → H := fun r ↦ let p : ℝ := (Set.projIcc (0 : ℝ) T hT r : ℝ); Aop p (uz p) + f p
   have hu'Ext_cont : Continuous u'Ext :=
-    hcont_u'.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun r ↦
-      (Set.projIcc (0 : ℝ) T hT r).2
+    hcont_u'.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun r ↦
+      (Set.projIcc (0 : ℝ) T hT r).property
   refine ⟨?_, uz, huz_cont, huz_eq, fun t ↦ Aop t (uz t) + f t, hcont_u', fun t ht ↦ ?_⟩
   · simp [duhamelEvolution_zero, hW.id_on_diag_apply ⟨le_rfl, hT⟩]
   · refine ⟨?_, by dsimp only; rw [hAop_eq t ht]⟩

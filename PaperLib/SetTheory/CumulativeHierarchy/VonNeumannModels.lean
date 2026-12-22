@@ -158,16 +158,16 @@ def SatisfiesZFCAxiom (M : ZFSet.{u}) : ZFCAxiom → Prop
       ∀ (n : ℕ) (φ : Language.setTheory.Formula (Fin (n + 1))) (a : M.toSubstructure)
         (p : Fin n → M.toSubstructure),
         ∃ b : M.toSubstructure, ∀ z : M.toSubstructure,
-          z.1 ∈ b.1 ↔ z.1 ∈ a.1 ∧ φ.Realize (Fin.cons z p)
+          z.val ∈ b.val ↔ z.val ∈ a.val ∧ φ.Realize (Fin.cons z p)
   | .replacement =>
       ∀ (n : ℕ) (φ : Language.setTheory.Formula (Fin (n + 2))) (a : M.toSubstructure)
         (p : Fin n → M.toSubstructure),
-        (∀ x : M.toSubstructure, x.1 ∈ a.1 →
+        (∀ x : M.toSubstructure, x.val ∈ a.val →
           ∀ y₁ y₂ : M.toSubstructure,
             φ.Realize (Fin.cons x (Fin.cons y₁ p)) →
             φ.Realize (Fin.cons x (Fin.cons y₂ p)) → y₁ = y₂) →
         ∃ b : M.toSubstructure, ∀ y : M.toSubstructure,
-          y.1 ∈ b.1 ↔ ∃ x : M.toSubstructure, x.1 ∈ a.1 ∧
+          y.val ∈ b.val ↔ ∃ x : M.toSubstructure, x.val ∈ a.val ∧
             φ.Realize (Fin.cons x (Fin.cons y p))
   | .choice =>
       ∀ x ∈ M, (∀ y ∈ M, y ∈ x → ∃ z ∈ M, z ∈ y) →
@@ -264,11 +264,11 @@ theorem satisfiesZFCAxiom_separation_vonNeumann (α : Ordinal.{u}) :
   intro n φ a p
   let P : ZFSet.{u} → Prop := fun z ↦
     ∃ hz : z ∈ V_ α, φ.Realize (Fin.cons ⟨z, hz⟩ p)
-  let b : ZFSet.{u} := a.1.sep P
-  have hb_mem : b ∈ V_ α := mem_vonNeumann_of_subset sep_subset a.2
+  let b : ZFSet.{u} := a.val.sep P
+  have hb_mem : b ∈ V_ α := mem_vonNeumann_of_subset sep_subset a.property
   refine ⟨⟨b, hb_mem⟩, fun z ↦ ?_⟩
   simp only [b, mem_sep, P]
-  exact ⟨fun ⟨hza, _, hφ⟩ ↦ ⟨hza, hφ⟩, fun ⟨hza, hφ⟩ ↦ ⟨hza, z.2, hφ⟩⟩
+  exact ⟨fun ⟨hza, _, hφ⟩ ↦ ⟨hza, hφ⟩, fun ⟨hza, hφ⟩ ↦ ⟨hza, z.property, hφ⟩⟩
 
 /-- Every limit stage `V_ α` satisfies Pairing. -/
 theorem satisfiesZFCAxiom_pairing_vonNeumann_of_isSuccLimit {α : Ordinal.{u}}
@@ -419,32 +419,32 @@ section GrothendieckAndHF
 theorem satisfiesZFCAxiom_replacement_of_isGrothendieckUniverse {U : ZFSet.{u}}
     [IsGrothendieckUniverse U] : SatisfiesZFCAxiom U .replacement := by
   intro n φ a p hfunc
-  let dom : ZFSet.{u} := a.1.sep fun x ↦
+  let dom : ZFSet.{u} := a.val.sep fun x ↦
     ∃ hx : x ∈ U, ∃ y : U.toSubstructure, φ.Realize (Fin.cons ⟨x, hx⟩ (Fin.cons y p))
-  have hdomU : dom ∈ U := IsGrothendieckUniverse.sep_mem _ a.2
+  have hdomU : dom ∈ U := IsGrothendieckUniverse.sep_mem _ a.property
   let g : ZFSet.{u} → ZFSet.{u} := fun x ↦
     @dite _ (∃ hx : x ∈ U, ∃ y : U.toSubstructure, φ.Realize (Fin.cons ⟨x, hx⟩ (Fin.cons y p)))
-      (Classical.dec _) (fun h ↦ (Classical.choose h.2).1) (fun _ ↦ ∅)
+      (Classical.dec _) (fun h ↦ (Classical.choose h.2).val) (fun _ ↦ ∅)
   let b : ZFSet.{u} := @ZFSet.image g (Classical.allZFSetDefinable _) dom
   have hbU : b ∈ U := by
     refine @IsGrothendieckUniverse.image_mem U _ g (Classical.allZFSetDefinable _) dom hdomU
       fun x hxdom ↦ ?_
     have hex := (mem_sep.mp hxdom).2
-    have hmem : (Classical.choose hex.2).1 ∈ U := (Classical.choose hex.2).2
+    have hmem : (Classical.choose hex.2).val ∈ U := (Classical.choose hex.2).property
     simpa [g, dite_eq_left hex] using hmem
   refine ⟨⟨b, hbU⟩, fun y ↦ ?_⟩
   rw [@ZFSet.mem_image g (Classical.allZFSetDefinable _)]
   constructor
   · rintro ⟨x, hxdom, hgxy⟩
     obtain ⟨hxa, hex⟩ := mem_sep.mp hxdom
-    have hch_eq : (Classical.choose hex.2).1 = y.1 := by
+    have hch_eq : (Classical.choose hex.2).val = y.val := by
       simpa [g, dite_eq_left hex] using hgxy
     have hch_sub : Classical.choose hex.2 = y := Subtype.ext hch_eq
     exact ⟨⟨x, hex.1⟩, hxa, hch_sub ▸ Classical.choose_spec hex.2⟩
   · rintro ⟨x, hxa, hφ⟩
-    have hex : ∃ hx : x.1 ∈ U, ∃ y' : U.toSubstructure,
-        φ.Realize (Fin.cons ⟨x.1, hx⟩ (Fin.cons y' p)) := ⟨x.2, y, hφ⟩
-    refine ⟨x.1, mem_sep.mpr ⟨hxa, hex⟩, ?_⟩
+    have hex : ∃ hx : x.val ∈ U, ∃ y' : U.toSubstructure,
+        φ.Realize (Fin.cons ⟨x.val, hx⟩ (Fin.cons y' p)) := ⟨x.property, y, hφ⟩
+    refine ⟨x.val, mem_sep.mpr ⟨hxa, hex⟩, ?_⟩
     have heq : Classical.choose hex.2 = y :=
       hfunc x hxa (Classical.choose hex.2) y (Classical.choose_spec hex.2) hφ
     simpa [g, dite_eq_left hex] using congrArg Subtype.val heq
@@ -615,24 +615,26 @@ private def omegaAddMatchingFormula : Language.setTheory.Formula (Fin 3) :=
 private lemma realize_memF {S : Language.setTheory.Substructure ZFSet.{u}} {n : ℕ}
     {v : Fin 3 → S} {xs : Fin n → S} {t₁ t₂ : Language.setTheory.Term (Fin 3 ⊕ Fin n)} :
     (memF t₁ t₂).Realize v xs ↔
-      (t₁.realize (Sum.elim v xs)).1 ∈ (t₂.realize (Sum.elim v xs)).1 := by
+      (t₁.realize (Sum.elim v xs)).val ∈ (t₂.realize (Sum.elim v xs)).val := by
   simp [memF, BoundedFormula.realize_rel₂, relMap_substructure_memSymb]
 
 private lemma realize_omegaAddMatchingFormula_iff
     {S : Language.setTheory.Substructure ZFSet.{u}} (x y p : S) :
     omegaAddMatchingFormula.Realize (Fin.cons x (Fin.cons y ![p])) ↔
-      (∀ u w : S, u.1 ∈ y.1 → w.1 ∈ u.1 → w.1 ∈ y.1) ∧
-      (∀ a b c : S, a.1 ∈ y.1 → b.1 ∈ y.1 → c.1 ∈ y.1 → a.1 ∈ b.1 → b.1 ∈ c.1 → a.1 ∈ c.1) ∧
-      (∀ z : S, z.1 ∈ p.1 → z.1 ∈ y.1) ∧
+      (∀ u w : S, u.val ∈ y.val → w.val ∈ u.val → w.val ∈ y.val) ∧
+      (∀ a b c : S, a.val ∈ y.val → b.val ∈ y.val → c.val ∈ y.val → a.val ∈ b.val →
+          b.val ∈ c.val → a.val ∈ c.val) ∧
+      (∀ z : S, z.val ∈ p.val → z.val ∈ y.val) ∧
       ∃ f : S,
-        (∀ a : S, a.1 ∈ x.1 → ∃ e : S, (e.1 ∈ f.1 ∧ a.1 ∈ e.1) ∧
-          ∀ e' : S, e'.1 ∈ f.1 → a.1 ∈ e'.1 → e' = e) ∧
-        (∀ b : S, b.1 ∈ y.1 → b.1 ∉ p.1 → ∃ e : S, (e.1 ∈ f.1 ∧ b.1 ∈ e.1) ∧
-          ∀ e' : S, e'.1 ∈ f.1 → b.1 ∈ e'.1 → e' = e) ∧
-        (∀ e : S, e.1 ∈ f.1 →
-          (∃ a : S, (a.1 ∈ x.1 ∧ a.1 ∈ e.1) ∧ ∀ a' : S, a'.1 ∈ x.1 → a'.1 ∈ e.1 → a' = a) ∧
-          (∃ b : S, ((b.1 ∈ y.1 ∧ b.1 ∉ p.1) ∧ b.1 ∈ e.1) ∧
-            ∀ b' : S, b'.1 ∈ y.1 → b'.1 ∉ p.1 → b'.1 ∈ e.1 → b' = b)) := by
+        (∀ a : S, a.val ∈ x.val → ∃ e : S, (e.val ∈ f.val ∧ a.val ∈ e.val) ∧
+          ∀ e' : S, e'.val ∈ f.val → a.val ∈ e'.val → e' = e) ∧
+        (∀ b : S, b.val ∈ y.val → b.val ∉ p.val → ∃ e : S, (e.val ∈ f.val ∧ b.val ∈ e.val) ∧
+          ∀ e' : S, e'.val ∈ f.val → b.val ∈ e'.val → e' = e) ∧
+        (∀ e : S, e.val ∈ f.val →
+          (∃ a : S, (a.val ∈ x.val ∧ a.val ∈ e.val) ∧ ∀ a' : S, a'.val ∈ x.val →
+              a'.val ∈ e.val → a' = a) ∧
+          (∃ b : S, ((b.val ∈ y.val ∧ b.val ∉ p.val) ∧ b.val ∈ e.val) ∧
+            ∀ b' : S, b'.val ∈ y.val → b'.val ∉ p.val → b'.val ∈ e.val → b' = b)) := by
   simp only [Formula.Realize, omegaAddMatchingFormula, isTransFormula, isMemTransFormula,
     subsetPFormula, matchLeftFormula, matchRightFormula, matchEdgeFormula,
     BoundedFormula.realize_inf, BoundedFormula.realize_all, BoundedFormula.realize_ex,
@@ -666,46 +668,47 @@ private lemma omegaAddMatching_unique {n : ℕ}
           (isTransitive_vonNeumann _).mem_trans
             (mem_omega_iff.mpr ⟨n, rfl⟩) omega_mem_vonNeumann_omega0_add_omega0⟩
         (Fin.cons y ![⟨ZFSet.omega.{u}, omega_mem_vonNeumann_omega0_add_omega0⟩]))) :
-    y.1 = (Ordinal.omega0.{u} + (n : Ordinal.{u})).toZFSet := by
+    y.val = (Ordinal.omega0.{u} + (n : Ordinal.{u})).toZFSet := by
   let M := V_ (Ordinal.omega0.{u} + Ordinal.omega0.{u})
   have htransM : M.IsTransitive := isTransitive_vonNeumann _
   have hM_cls : IsTransitiveClass (M : Set ZFSet.{u}) := instIsTransitiveClassVonNeumann _
   obtain ⟨htransF, hmemTransF, hsubP, f, hL, hR, hE⟩ :=
     (realize_omegaAddMatchingFormula_iff _ _ _).mp hφ
-  have hy_ord : y.1.IsOrdinal :=
-    (hM_cls.relativized_isOrdinal_iff_isOrdinal y.2).mp
+  have hy_ord : y.val.IsOrdinal :=
+    (hM_cls.relativized_isOrdinal_iff_isOrdinal y.property).mp
       ⟨fun u huM huy w hwM hwu ↦ htransF ⟨u, huM⟩ ⟨w, hwM⟩ huy hwu,
        fun a haM hay b hbM hby c hcM hcy hab hbc ↦
          hmemTransF ⟨a, haM⟩ ⟨b, hbM⟩ ⟨c, hcM⟩ hay hby hcy hab hbc⟩
-  have hω_sub_y : ZFSet.omega.{u} ⊆ y.1 := fun z hzω ↦
+  have hω_sub_y : ZFSet.omega.{u} ⊆ y.val := fun z hzω ↦
     hsubP ⟨z, htransM.mem_trans hzω omega_mem_vonNeumann_omega0_add_omega0⟩ hzω
-  let α : Ordinal.{u} := y.1.rank
-  have hy_eq : α.toZFSet = y.1 := hy_ord.toZFSet_rank_eq
+  let α : Ordinal.{u} := y.val.rank
+  have hy_eq : α.toZFSet = y.val := hy_ord.toZFSet_rank_eq
   have hω_le_α : Ordinal.omega0.{u} ≤ α := by
     rw [← Ordinal.toZFSet_subset_toZFSet_iff, ← omega_eq_toZFSet_omega0, hy_eq]
     exact hω_sub_y
   let δ : Ordinal.{u} := α - Ordinal.omega0.{u}
   have hα_eq : Ordinal.omega0.{u} + δ = α := Ordinal.add_sub_cancel_of_le hω_le_α
   let A := {a : ZFSet.{u} // a ∈ (n : Ordinal.{u}).toZFSet}
-  let B := {b : ZFSet.{u} // b ∈ y.1 ∧ b ∉ ZFSet.omega.{u}}
-  have hL' : ∀ a : A, ∃! e : M.toSubstructure, e.1 ∈ f.1 ∧ a.1 ∈ e.1 := fun a ↦ by
-    have haM : a.1 ∈ M := mem_vonNeumann.mpr <| (rank_lt_of_mem a.2).trans <| by
+  let B := {b : ZFSet.{u} // b ∈ y.val ∧ b ∉ ZFSet.omega.{u}}
+  have hL' : ∀ a : A, ∃! e : M.toSubstructure, e.val ∈ f.val ∧ a.val ∈ e.val := fun a ↦ by
+    have haM : a.val ∈ M := mem_vonNeumann.mpr <| (rank_lt_of_mem a.property).trans <| by
       rw [Ordinal.rank_toZFSet]
       exact (Ordinal.natCast_lt_omega0 n).trans (lt_add_of_pos_right _ Ordinal.omega0_pos)
-    obtain ⟨e, he, hu⟩ := hL ⟨a.1, haM⟩ a.2
+    obtain ⟨e, he, hu⟩ := hL ⟨a.val, haM⟩ a.property
     exact ⟨e, he, fun e' ⟨he'f, hae'⟩ ↦ hu e' he'f hae'⟩
-  have hR' : ∀ b : B, ∃! e : M.toSubstructure, e.1 ∈ f.1 ∧ b.1 ∈ e.1 := fun b ↦ by
-    obtain ⟨e, he, hu⟩ := hR ⟨b.1, htransM.mem_trans b.2.1 y.2⟩ b.2.1 b.2.2
+  have hR' : ∀ b : B, ∃! e : M.toSubstructure, e.val ∈ f.val ∧ b.val ∈ e.val := fun b ↦ by
+    obtain ⟨e, he, hu⟩ :=
+        hR ⟨b.val, htransM.mem_trans b.property.1 y.property⟩ b.property.1 b.property.2
     exact ⟨e, he, fun e' ⟨he'f, hbe'⟩ ↦ hu e' he'f hbe'⟩
-  have hE' : ∀ e : M.toSubstructure, e.1 ∈ f.1 →
-      (∃! a : A, a.1 ∈ e.1) ∧ (∃! b : B, b.1 ∈ e.1) := fun e hef ↦ by
+  have hE' : ∀ e : M.toSubstructure, e.val ∈ f.val →
+      (∃! a : A, a.val ∈ e.val) ∧ (∃! b : B, b.val ∈ e.val) := fun e hef ↦ by
     obtain ⟨⟨a, ⟨hax, hae⟩, hua⟩, ⟨b, ⟨⟨hby, hbω⟩, hbe⟩, hub⟩⟩ := hE e hef
-    exact ⟨⟨⟨a.1, hax⟩, hae, fun a' ha'e ↦
-        Subtype.ext (congrArg (fun x : M.toSubstructure ↦ x.1)
-          (hua ⟨a'.1, htransM.mem_trans ha'e e.2⟩ a'.2 ha'e))⟩,
-      ⟨⟨b.1, hby, hbω⟩, hbe, fun b' hb'e ↦
-        Subtype.ext (congrArg (fun x : M.toSubstructure ↦ x.1)
-          (hub ⟨b'.1, htransM.mem_trans hb'e e.2⟩ b'.2.1 b'.2.2 hb'e))⟩⟩
+    exact ⟨⟨⟨a.val, hax⟩, hae, fun a' ha'e ↦
+        Subtype.ext (congrArg (fun x : M.toSubstructure ↦ x.val)
+          (hua ⟨a'.val, htransM.mem_trans ha'e e.property⟩ a'.property ha'e))⟩,
+      ⟨⟨b.val, hby, hbω⟩, hbe, fun b' hb'e ↦
+        Subtype.ext (congrArg (fun x : M.toSubstructure ↦ x.val)
+          (hub ⟨b'.val, htransM.mem_trans hb'e e.property⟩ b'.property.1 b'.property.2 hb'e))⟩⟩
   let eOfA : A → M.toSubstructure := fun a ↦ Classical.choose (hL' a)
   let eOfB : B → M.toSubstructure := fun b ↦ Classical.choose (hR' b)
   let toB : A → B := fun a ↦ Classical.choose (hE' (eOfA a) (Classical.choose_spec (hL' a)).1.1).2
@@ -728,38 +731,39 @@ private lemma omegaAddMatching_unique {n : ℕ}
         exact ((Classical.choose_spec (hE' (eOfA (toA b)) hLa.1.1).2).2 b
           (he_eq.symm ▸ hRb.1.2)).symm }
   have hA_eq : A ≃ Set.Iio (n : Ordinal.{u}) :=
-    { toFun := fun a ↦ ⟨a.1.rank, by
-        obtain ⟨γ, hγn, hγa⟩ := Ordinal.mem_toZFSet_iff.mp a.2
+    { toFun := fun a ↦ ⟨a.val.rank, by
+        obtain ⟨γ, hγn, hγa⟩ := Ordinal.mem_toZFSet_iff.mp a.property
         rwa [← hγa, Ordinal.rank_toZFSet]⟩
-      invFun := fun γ ↦ ⟨γ.1.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr (Set.mem_Iio.mp γ.2)⟩
+      invFun := fun γ ↦ ⟨γ.val.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr
+          (Set.mem_Iio.mp γ.property)⟩
       left_inv := fun a ↦ Subtype.ext <| by
-        obtain ⟨γ, _, hγa⟩ := Ordinal.mem_toZFSet_iff.mp a.2
+        obtain ⟨γ, _, hγa⟩ := Ordinal.mem_toZFSet_iff.mp a.property
         dsimp only
         rw [← hγa, Ordinal.rank_toZFSet]
-      right_inv := fun γ ↦ Subtype.ext (Ordinal.rank_toZFSet γ.1) }
+      right_inv := fun γ ↦ Subtype.ext (Ordinal.rank_toZFSet γ.val) }
   have hB_eq : Set.Iio δ ≃ B :=
-    { toFun := fun γ ↦ ⟨(Ordinal.omega0.{u} + γ.1).toZFSet,
+    { toFun := fun γ ↦ ⟨(Ordinal.omega0.{u} + γ.val).toZFSet,
         by
           rw [← hy_eq, ← hα_eq, Ordinal.toZFSet_mem_toZFSet_iff]
-          exact (add_lt_add_iff_left Ordinal.omega0.{u}).mpr (Set.mem_Iio.mp γ.2),
+          exact (add_lt_add_iff_left Ordinal.omega0.{u}).mpr (Set.mem_Iio.mp γ.property),
         by
           rw [omega_eq_toZFSet_omega0, Ordinal.toZFSet_mem_toZFSet_iff]
           exact not_lt_of_ge le_self_add⟩
-      invFun := fun b ↦ ⟨b.1.rank - Ordinal.omega0.{u}, by
-        have hb_mem : b.1 ∈ α.toZFSet := hy_eq.symm ▸ b.2.1
+      invFun := fun b ↦ ⟨b.val.rank - Ordinal.omega0.{u}, by
+        have hb_mem : b.val ∈ α.toZFSet := hy_eq.symm ▸ b.property.1
         obtain ⟨β, hβα, hβb⟩ := Ordinal.mem_toZFSet_iff.mp hb_mem
         have hω_le_β : Ordinal.omega0.{u} ≤ β := by_contra fun hlt ↦
-          b.2.2 (hβb ▸ (omega_eq_toZFSet_omega0.symm ▸
+          b.property.2 (hβb ▸ (omega_eq_toZFSet_omega0.symm ▸
             Ordinal.toZFSet_mem_toZFSet_iff.mpr (lt_of_not_ge hlt)))
         rw [← hβb, Ordinal.rank_toZFSet]
         exact (add_lt_add_iff_left Ordinal.omega0.{u}).mp
           (by rw [Ordinal.add_sub_cancel_of_le hω_le_β, hα_eq]; exact hβα)⟩
       left_inv := fun γ ↦ Subtype.ext <| by simp [Ordinal.rank_toZFSet]
       right_inv := fun b ↦ Subtype.ext <| by
-        have hb_mem : b.1 ∈ α.toZFSet := hy_eq.symm ▸ b.2.1
+        have hb_mem : b.val ∈ α.toZFSet := hy_eq.symm ▸ b.property.1
         obtain ⟨β, _, hβb⟩ := Ordinal.mem_toZFSet_iff.mp hb_mem
         have hω_le_β : Ordinal.omega0.{u} ≤ β := by_contra fun hlt ↦
-          b.2.2 (hβb ▸ (omega_eq_toZFSet_omega0.symm ▸
+          b.property.2 (hβb ▸ (omega_eq_toZFSet_omega0.symm ▸
             Ordinal.toZFSet_mem_toZFSet_iff.mpr (lt_of_not_ge hlt)))
         dsimp only
         rw [← hβb, Ordinal.rank_toZFSet, Ordinal.add_sub_cancel_of_le hω_le_β] }
@@ -795,7 +799,8 @@ private lemma omegaAddMatching_exists (n : ℕ) :
   have hynM : yn ∈ M := toZFSet_omega0_add_nat_mem n
   have hord := (hM_cls.relativized_isOrdinal_iff_isOrdinal hynM).mpr (isOrdinal_toZFSet _)
   let edge : Fin n → ZFSet.{u} := fun k ↦
-    ({(k.1 : Ordinal.{u}).toZFSet, (Ordinal.omega0.{u} + (k.1 : Ordinal.{u})).toZFSet} : ZFSet.{u})
+    ({(k.val : Ordinal.{u}).toZFSet, (Ordinal.omega0.{u} +
+        (k.val : Ordinal.{u})).toZFSet} : ZFSet.{u})
   let f : ZFSet.{u} := ZFSet.range edge
   have hf_mem : f ∈ M := by
     rw [mem_vonNeumann]
@@ -804,31 +809,32 @@ private lemma omegaAddMatching_exists (n : ℕ) :
       intro e he
       obtain ⟨k, rfl⟩ := mem_range.mp he
       rw [rank_pair, Ordinal.rank_toZFSet, Ordinal.rank_toZFSet]
-      have hk1 : Order.succ (k.1 : Ordinal.{u}) <
+      have hk1 : Order.succ (k.val : Ordinal.{u}) <
           Ordinal.omega0.{u} + ((n + 1 : ℕ) : Ordinal.{u}) := by
-        have hlt : (k.1 : Ordinal.{u}) + 1 < Ordinal.omega0.{u} := by
-          simpa [Nat.cast_add] using Ordinal.natCast_lt_omega0 (k.1 + 1)
+        have hlt : (k.val : Ordinal.{u}) + 1 < Ordinal.omega0.{u} := by
+          simpa [Nat.cast_add] using Ordinal.natCast_lt_omega0 (k.val + 1)
         rw [Order.succ_eq_add_one]
         exact hlt.trans_le le_self_add
-      have hk2 : Order.succ (Ordinal.omega0.{u} + (k.1 : Ordinal.{u})) <
+      have hk2 : Order.succ (Ordinal.omega0.{u} + (k.val : Ordinal.{u})) <
           Ordinal.omega0.{u} + ((n + 1 : ℕ) : Ordinal.{u}) := by
         rw [Order.succ_eq_add_one, add_assoc]
         refine (add_lt_add_iff_left Ordinal.omega0.{u}).mpr ?_
         rw [← Nat.cast_one, ← Nat.cast_add]
-        exact Nat.cast_lt.mpr (Nat.succ_lt_succ k.2)
+        exact Nat.cast_lt.mpr (Nat.succ_lt_succ k.isLt)
       exact max_lt hk1 hk2
     exact hle.trans_lt (omega0_add_nat_lt_omega0_add_omega0 (n + 1))
   have hedge_not_om : ∀ k : Fin n,
-      (Ordinal.omega0.{u} + (k.1 : Ordinal.{u})).toZFSet ∉ ZFSet.omega.{u} := fun k ↦ by
+      (Ordinal.omega0.{u} + (k.val : Ordinal.{u})).toZFSet ∉ ZFSet.omega.{u} := fun k ↦ by
     rw [omega_eq_toZFSet_omega0, Ordinal.toZFSet_mem_toZFSet_iff]
     exact not_lt_of_ge le_self_add
   have hedge_not_xn : ∀ k : Fin n,
-      (Ordinal.omega0.{u} + (k.1 : Ordinal.{u})).toZFSet ∉ xn := fun k ↦ by
+      (Ordinal.omega0.{u} + (k.val : Ordinal.{u})).toZFSet ∉ xn := fun k ↦ by
     rw [Ordinal.toZFSet_mem_toZFSet_iff]
     exact not_lt_of_ge ((Ordinal.natCast_lt_omega0 n).le.trans le_self_add)
   rw [realize_omegaAddMatchingFormula_iff]
-  refine ⟨fun u w huy hwu ↦ hord.1 u.1 u.2 huy w.1 w.2 hwu,
-    fun a b c hay hby hcy hab hbc ↦ hord.2 a.1 a.2 hay b.1 b.2 hby c.1 c.2 hcy hab hbc,
+  refine ⟨fun u w huy hwu ↦ hord.1 u.val u.property huy w.val w.property hwu,
+    fun a b c hay hby hcy hab hbc ↦ hord.2 a.val a.property hay b.val b.property hby c.val
+        c.property hcy hab hbc,
     fun z hzω ↦ (Ordinal.toZFSet_subset_toZFSet_iff.mpr le_self_add)
       (omega_eq_toZFSet_omega0 ▸ hzω),
     ⟨f, hf_mem⟩, ?_, ?_, ?_⟩
@@ -865,28 +871,28 @@ private lemma omegaAddMatching_exists (n : ℕ) :
     apply Subtype.ext
     rw [← hj] at hbe' ⊢
     exact (mem_pair.mp hbe').elim
-      (fun h1 ↦ (hbω (h1 ▸ mem_omega_iff.mpr ⟨j.1, rfl⟩)).elim)
+      (fun h1 ↦ (hbω (h1 ▸ mem_omega_iff.mpr ⟨j.val, rfl⟩)).elim)
       (fun h2 ↦ congrArg edge (Fin.ext (Nat.cast_injective
         ((add_right_inj Ordinal.omega0.{u}).mp
           (Ordinal.toZFSet_injective
             (h2.symm.trans (hγb.symm.trans (congrArg Ordinal.toZFSet hγ_eq.symm))))))))
   · intro e hef
     obtain ⟨k, hk⟩ := mem_range.mp hef
-    have ha_mem : (k.1 : Ordinal.{u}).toZFSet ∈ xn :=
-      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr k.2)
-    have hb_mem : (Ordinal.omega0.{u} + (k.1 : Ordinal.{u})).toZFSet ∈ yn :=
+    have ha_mem : (k.val : Ordinal.{u}).toZFSet ∈ xn :=
+      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr k.isLt)
+    have hb_mem : (Ordinal.omega0.{u} + (k.val : Ordinal.{u})).toZFSet ∈ yn :=
       Ordinal.toZFSet_mem_toZFSet_iff.mpr
-        ((add_lt_add_iff_left Ordinal.omega0.{u}).mpr (Nat.cast_lt.mpr k.2))
-    refine ⟨⟨⟨(k.1 : Ordinal.{u}).toZFSet, htransM.mem_trans ha_mem hxnM⟩,
+        ((add_lt_add_iff_left Ordinal.omega0.{u}).mpr (Nat.cast_lt.mpr k.isLt))
+    refine ⟨⟨⟨(k.val : Ordinal.{u}).toZFSet, htransM.mem_trans ha_mem hxnM⟩,
         ⟨ha_mem, hk ▸ mem_pair.mpr (Or.inl rfl)⟩, fun a' ha'x ha'e ↦ ?_⟩,
-      ⟨⟨(Ordinal.omega0.{u} + (k.1 : Ordinal.{u})).toZFSet, htransM.mem_trans hb_mem hynM⟩,
+      ⟨⟨(Ordinal.omega0.{u} + (k.val : Ordinal.{u})).toZFSet, htransM.mem_trans hb_mem hynM⟩,
         ⟨⟨hb_mem, hedge_not_om k⟩, hk ▸ mem_pair.mpr (Or.inr rfl)⟩, fun b' _ hb'ω hb'e ↦ ?_⟩⟩
     · rw [← hk] at ha'e
       exact (mem_pair.mp ha'e).elim (fun h1 ↦ Subtype.ext h1)
         fun h2 ↦ (hedge_not_xn k (h2 ▸ ha'x)).elim
     · rw [← hk] at hb'e
       exact (mem_pair.mp hb'e).elim
-        (fun h1 ↦ (hb'ω (h1 ▸ mem_omega_iff.mpr ⟨k.1, rfl⟩)).elim) (fun h2 ↦ Subtype.ext h2)
+        (fun h1 ↦ (hb'ω (h1 ▸ mem_omega_iff.mpr ⟨k.val, rfl⟩)).elim) (fun h2 ↦ Subtype.ext h2)
 
 /-- **Failure of First-Order Replacement in $V_{\omega + \omega}$**: the stage
 `V_ (Ordinal.omega0 + Ordinal.omega0)` does not satisfy the first-order Replacement schema. -/
@@ -896,7 +902,7 @@ theorem not_satisfiesZFCAxiom_vonNeumann_omega0_add_omega0_replacement :
   let ωSub : (V_ (Ordinal.omega0.{u} + Ordinal.omega0.{u})).toSubstructure :=
     ⟨ZFSet.omega.{u}, omega_mem_vonNeumann_omega0_add_omega0⟩
   have hfunc : ∀ x : (V_ (Ordinal.omega0.{u} + Ordinal.omega0.{u})).toSubstructure,
-      x.1 ∈ ωSub.1 →
+      x.val ∈ ωSub.val →
       ∀ y₁ y₂ : (V_ (Ordinal.omega0.{u} + Ordinal.omega0.{u})).toSubstructure,
         omegaAddMatchingFormula.Realize (Fin.cons x (Fin.cons y₁ ![ωSub])) →
         omegaAddMatchingFormula.Realize (Fin.cons x (Fin.cons y₂ ![ωSub])) → y₁ = y₂ := by
@@ -909,26 +915,26 @@ theorem not_satisfiesZFCAxiom_vonNeumann_omega0_add_omega0_replacement :
     subst hx_eq
     exact Subtype.ext ((omegaAddMatching_unique h1).trans (omegaAddMatching_unique h2).symm)
   obtain ⟨b, hb⟩ := hrep 1 omegaAddMatchingFormula ωSub ![ωSub] hfunc
-  have hmem_b : ∀ n : ℕ, (Ordinal.omega0.{u} + (n : Ordinal.{u})).toZFSet ∈ b.1 := fun n ↦
+  have hmem_b : ∀ n : ℕ, (Ordinal.omega0.{u} + (n : Ordinal.{u})).toZFSet ∈ b.val := fun n ↦
     (hb ⟨(Ordinal.omega0.{u} + (n : Ordinal.{u})).toZFSet, toZFSet_omega0_add_nat_mem n⟩).mpr
       ⟨⟨(n : Ordinal.{u}).toZFSet,
         (isTransitive_vonNeumann _).mem_trans
           (mem_omega_iff.mpr ⟨n, rfl⟩) omega_mem_vonNeumann_omega0_add_omega0⟩,
         mem_omega_iff.mpr ⟨n, rfl⟩, omegaAddMatching_exists n⟩
-  have hle : Ordinal.omega0.{u} + Ordinal.omega0.{u} ≤ b.1.rank := by
-    have hlt_all : ∀ n : ℕ, Ordinal.omega0.{u} + (n : Ordinal.{u}) < b.1.rank := fun n ↦ by
+  have hle : Ordinal.omega0.{u} + Ordinal.omega0.{u} ≤ b.val.rank := by
+    have hlt_all : ∀ n : ℕ, Ordinal.omega0.{u} + (n : Ordinal.{u}) < b.val.rank := fun n ↦ by
       have h := rank_lt_of_mem (hmem_b n)
       rwa [Ordinal.rank_toZFSet] at h
     by_contra hlt
     push Not at hlt
-    have hω_le : Ordinal.omega0.{u} ≤ b.1.rank := le_self_add.trans (hlt_all 0).le
-    have hsub_lt : b.1.rank - Ordinal.omega0.{u} < Ordinal.omega0.{u} :=
+    have hω_le : Ordinal.omega0.{u} ≤ b.val.rank := le_self_add.trans (hlt_all 0).le
+    have hsub_lt : b.val.rank - Ordinal.omega0.{u} < Ordinal.omega0.{u} :=
       (add_lt_add_iff_left Ordinal.omega0.{u}).mp (by rwa [Ordinal.add_sub_cancel_of_le hω_le])
     obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp hsub_lt
-    have heq : b.1.rank = Ordinal.omega0.{u} + (n : Ordinal.{u}) := by
+    have heq : b.val.rank = Ordinal.omega0.{u} + (n : Ordinal.{u}) := by
       rw [← hn, Ordinal.add_sub_cancel_of_le hω_le]
-    exact (lt_irrefl b.1.rank) (heq ▸ hlt_all n)
-  exact (not_lt_of_ge hle) (mem_vonNeumann.mp b.2)
+    exact (lt_irrefl b.val.rank) (heq ▸ hlt_all n)
+  exact (not_lt_of_ge hle) (mem_vonNeumann.mp b.property)
 
 /-- **Complete ZFC Axiom Classification of $V_{\omega + \omega}$**: `V_ (ω + ω)` satisfies a
 $\mathrm{ZFC}$ axiom if and only if it is not Replacement. -/

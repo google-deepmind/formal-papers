@@ -34,6 +34,11 @@ connectedness invariance (`not_isDerivedMoritaEquivalent_of_nontrivial_center_id
   `TauCeti.isDerivedMoritaEquivalent_matrix_two_real`,
   `TauCeti.not_isDerivedMoritaEquivalent_real_complex`,
   `TauCeti.not_isDerivedMoritaEquivalent_real_quaternion`: concrete separation witnesses.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,8 +217,8 @@ theorem not_isDerivedMoritaEquivalent_prod
     ¬ IsDerivedMoritaEquivalent R A (B₁ × B₂) :=
   not_isDerivedMoritaEquivalent_of_nontrivial_center_idempotent hA
     (isIdempotentElem_prodFstCenterElem B₁ B₂)
-    (fun h0 ↦ one_ne_zero (congrArg (fun z : Subring.center (B₁ × B₂) ↦ z.1.1) h0))
-    (fun h1 ↦ zero_ne_one (congrArg (fun z : Subring.center (B₁ × B₂) ↦ z.1.2) h1))
+    (fun h0 ↦ one_ne_zero (congrArg (fun z : Subring.center (B₁ × B₂) ↦ z.val.1) h0))
+    (fun h1 ↦ zero_ne_one (congrArg (fun z : Subring.center (B₁ × B₂) ↦ z.val.2) h1))
 end CentralConnectedness
 
 section DivisionRingRigidity
@@ -354,9 +359,9 @@ theorem nonempty_algEquiv_of_divisionRing (F : DerivedMoritaEquivalence R D E) :
     eLT.symm ≪≫ Q₀.mapIso (zeroDiffIsoSingle L hdL m₀ hm_other) ≪≫
       (HomotopyCategory.singleFunctorPostcompQuotientIso (ModuleCat.{u'} E) m₀).symm.app V
   let eEndEmb := AlgEquiv.ofBijective (Emb.mapEndAlgHom R T)
-    (Emb.mapEndAlgHom_bijective R T ⟨Emb.map_injective, Emb.map_surjective⟩)
+    ((Emb.mapEndAlgHom_bijective_iff R T).mpr ⟨Emb.map_injective, Emb.map_surjective⟩)
   let eEndSm₀ := AlgEquiv.ofBijective (Sm₀.mapEndAlgHom R V)
-    (Sm₀.mapEndAlgHom_bijective R V ⟨HomotopyCategory.singleFunctor_map_injective m₀,
+    ((Sm₀.mapEndAlgHom_bijective_iff R V).mpr ⟨HomotopyCategory.singleFunctor_map_injective m₀,
       HomotopyCategory.singleFunctor_map_surjective m₀⟩)
   let Φ : Dᵐᵒᵖ ≃ₐ[R] End V := ((AlgEquiv.op φD).trans (AlgEquiv.opOp R (End T)).symm).trans
     ((eEndEmb.trans (eSingle.conjAlgEquiv R)).trans eEndSm₀.symm)
@@ -422,8 +427,8 @@ section ConcreteWitnesses
 theorem not_isDerivedMoritaEquivalent_int_prod_int :
     ¬ IsDerivedMoritaEquivalent ℤ ℤ (ℤ × ℤ) := by
   refine not_isDerivedMoritaEquivalent_prod fun c hc ↦ ?_
-  have hc_int : c.1 * c.1 = c.1 := congrArg Subtype.val hc.eq
-  by_cases hc0 : c.1 = 0
+  have hc_int : c.val * c.val = c.val := congrArg Subtype.val hc.eq
+  by_cases hc0 : c.val = 0
   · exact Or.inl (Subtype.ext hc0)
   · exact Or.inr (Subtype.ext ((mul_eq_left₀ hc0).mp hc_int))
 

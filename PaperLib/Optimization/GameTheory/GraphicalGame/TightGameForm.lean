@@ -52,6 +52,12 @@ standard Lean axioms:
 - Edmonds and Fulkerson (1970), *J. Combin. Theory* 8, 299–306; Gurvich (1975), *USSR Comput.
   Math. Math. Phys.* 15(2), 74–87; Gurvich (1989), *Soviet Math. Dokl.* 38(3), 597–602; Danilov
   and Sotskov (2002), *Social Choice Mechanisms*, Springer
+
+## References
+
+* Bogdan Butyrin, Vladimir Gurvich, Anton Lutsenko, Mariya Naumova, Maxim Peskin, *A
+  counterexample to conjecture "Catch 22"*, arXiv:2406.14587 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -521,12 +527,12 @@ theorem isZeroSumSolvableTwo_of_isTightTwo [Finite X₁] [Nonempty X₁]
   let e := Fintype.equivFin (Set.range uc)
   let base : LinearOrder (Set.range uc) := LinearOrder.lift' e e.injective
   obtain ⟨x₁, x₂, h₁, h₂⟩ := exists_isNashEquilibriumTwo_of_isTightTwo hgRange
-    (tieBreakLinearOrder base (fun z ↦ u z.1))
-    (tieBreakLinearOrder base (fun z ↦ -u z.1))
+    (tieBreakLinearOrder base (fun z ↦ u z.val))
+    (tieBreakLinearOrder base (fun z ↦ -u z.val))
   exact ⟨x₁, x₂,
-    fun x₁' ↦ le_of_tieBreakLinearOrder_le (f := fun z : Set.range uc ↦ u z.1) (h₁ x₁'),
+    fun x₁' ↦ le_of_tieBreakLinearOrder_le (f := fun z : Set.range uc ↦ u z.val) (h₁ x₁'),
     fun x₂' ↦ neg_le_neg_iff.mp
-      (le_of_tieBreakLinearOrder_le (f := fun z : Set.range uc ↦ -u z.1) (h₂ x₂'))⟩
+      (le_of_tieBreakLinearOrder_le (f := fun z : Set.range uc ↦ -u z.val) (h₂ x₂'))⟩
 
 /-- Tightness and pure-strategy zero-sum solvability are equivalent for finite nonempty two-person
 game forms (Edmonds and Fulkerson, 1970; Gurvich, 1975). -/

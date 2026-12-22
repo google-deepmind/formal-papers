@@ -8,7 +8,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.GlobalSolution
 
 /-!
@@ -203,11 +203,11 @@ theorem exists_contDiff_bump_one_on_compact {A U : Set E} (hA : IsCompact A) (hU
       (∃ W : Set E, IsOpen W ∧ A ⊆ W ∧ ∀ x ∈ W, χ x = 1) ∧
       tsupport χ ⊆ U ∧ IsCompact (tsupport χ) := by
   classical
-  have hrad : ∀ x : A, ∃ r : ℝ, 0 < r ∧ closedBall x.1 r ⊆ U := fun x ↦ by
-    obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hU x.1 (hAU x.2)
+  have hrad : ∀ x : A, ∃ r : ℝ, 0 < r ∧ closedBall x.val r ⊆ U := fun x ↦ by
+    obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hU x.val (hAU x.property)
     exact ⟨r / 2, half_pos hr, closedBall_subset_ball (half_lt_self hr) |>.trans hsub⟩
   choose rx hrx_pos hrx_sub using hrad
-  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.1 (rx x / 2))
+  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.val (rx x / 2))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (half_pos (hrx_pos _))⟩)
   let c : A → ContDiffBump (0 : E) := fun i ↦
@@ -215,7 +215,7 @@ theorem exists_contDiff_bump_one_on_compact {A U : Set E} (hA : IsCompact A) (hU
       rOut := rx i
       rIn_pos := half_pos (hrx_pos i)
       rIn_lt_rOut := half_lt_self (hrx_pos i) }
-  let fi : A → E → ℝ := fun i y ↦ c i (y - i.1)
+  let fi : A → E → ℝ := fun i y ↦ c i (y - i.val)
   have hfi_cd : ∀ i : A, ContDiff ℝ (⊤ : ℕ∞) (fi i) := fun i ↦
     (c i).contDiff.comp (contDiff_id.sub contDiff_const)
   have hfi_mem : ∀ i : A, ∀ y : E, fi i y ∈ Icc (0 : ℝ) 1 := fun i y ↦
@@ -238,20 +238,20 @@ theorem exists_contDiff_bump_one_on_compact {A U : Set E} (hA : IsCompact A) (hU
         ⟨zero_le_one, le_rfl⟩
         (fun i _ ↦ ⟨sub_nonneg.mpr (hfi_mem i y).2, by linarith [(hfi_mem i y).1]⟩)
     exact ⟨by linarith [hprod_mem.2], by linarith [hprod_mem.1]⟩
-  let W : Set E := ⋃ i ∈ s, ball i.1 (rx i / 2)
+  let W : Set E := ⋃ i ∈ s, ball i.val (rx i / 2)
   have hW_open : IsOpen W := isOpen_biUnion fun _ _ ↦ isOpen_ball
   have hW_one : ∀ y ∈ W, χ y = 1 := by
     intro y hy
     obtain ⟨i, his, hyi⟩ := mem_iUnion₂.mp hy
     have hfi1 : fi i y = 1 := by
       apply (c i).one_of_mem_closedBall
-      change dist (y - i.1) 0 ≤ rx i / 2
+      change dist (y - i.val) 0 ≤ rx i / 2
       rw [dist_zero_right, ← dist_eq_norm]
       exact hyi.le
     have hprod0 : ∏ j ∈ s, (1 - fi j y) = 0 :=
       Finset.prod_eq_zero his (by rw [hfi1, sub_self])
     simp [χ, hprod0]
-  let K_supp : Set E := ⋃ i ∈ s, closedBall i.1 (rx i)
+  let K_supp : Set E := ⋃ i ∈ s, closedBall i.val (rx i)
   have hK_supp_comp : IsCompact K_supp := s.isCompact_biUnion fun i _ ↦ isCompact_closedBall _ _
   have hK_supp_sub : K_supp ⊆ U := iUnion₂_subset fun i _ ↦ hrx_sub i
   have hsupp_sub : Function.support χ ⊆ K_supp := by
@@ -259,7 +259,7 @@ theorem exists_contDiff_bump_one_on_compact {A U : Set E} (hA : IsCompact A) (hU
     by_contra hnot
     have hprod1 : ∏ i ∈ s, (1 - fi i y) = 1 := by
       refine Finset.prod_eq_one fun i his ↦ ?_
-      have hy_out : rx i ≤ dist (y - i.1) 0 := by
+      have hy_out : rx i ≤ dist (y - i.val) 0 := by
         rw [dist_zero_right, ← dist_eq_norm]
         by_contra hlt
         push Not at hlt
@@ -313,29 +313,29 @@ theorem exists_compact_nhds_in_submanifold {M₀ K U : Set E} {d r : ℕ}
       IsCompact (closure U_M) ∧ closure U_M ⊆ U ∧
       M₀ ∩ closure U_M ⊆ K₀ := by
   classical
-  have hloc : ∀ x : K, ∃ s : ℝ, 0 < s ∧ closedBall x.1 s ⊆ U ∧
-      IsCompact (M₀ ∩ closedBall x.1 s) := by
+  have hloc : ∀ x : K, ∃ s : ℝ, 0 < s ∧ closedBall x.val s ⊆ U ∧
+      IsCompact (M₀ ∩ closedBall x.val s) := by
     intro x
-    obtain ⟨c⟩ := hM₀.2.2 x.1 (hKM₀ x.2)
+    obtain ⟨c⟩ := hM₀.2.2 x.val (hKM₀ x.property)
     obtain ⟨r₀, hr₀, hr₀_sub⟩ := Metric.isOpen_iff.mp c.isOpen_U (0 : Fin d → ℝ) c.zero_mem_U
     have hcbU : closedBall (0 : Fin d → ℝ) (r₀ / 2) ⊆ c.U :=
       (closedBall_subset_ball (half_lt_self hr₀)).trans hr₀_sub
-    have hψ_at : ContinuousAt c.ψ x.1 :=
+    have hψ_at : ContinuousAt c.ψ x.val :=
       c.contDiffOn_ψ.continuousOn.continuousAt (c.isOpen_W.mem_nhds c.center_mem_W)
-    have hev : ∀ᶠ y in 𝓝 x.1,
+    have hev : ∀ᶠ y in 𝓝 x.val,
         y ∈ c.W ∩ U ∧ c.ψ y ∈ closedBall (0 : Fin d → ℝ) (r₀ / 2) := by
-      filter_upwards [(c.isOpen_W.inter hU).mem_nhds ⟨c.center_mem_W, hKU x.2⟩,
+      filter_upwards [(c.isOpen_W.inter hU).mem_nhds ⟨c.center_mem_W, hKU x.property⟩,
         hψ_at.eventually (by rw [c.ψ_center]; exact closedBall_mem_nhds 0 (half_pos hr₀))]
         with y hy1 hy2
       exact ⟨hy1, hy2⟩
     obtain ⟨s₀, hs₀, hs₀_sub⟩ := Metric.eventually_nhds_iff.mp hev
     let s : ℝ := s₀ / 2
     have hs : 0 < s := half_pos hs₀
-    have hcb_prop : ∀ y ∈ closedBall x.1 s,
+    have hcb_prop : ∀ y ∈ closedBall x.val s,
         y ∈ c.W ∩ U ∧ c.ψ y ∈ closedBall (0 : Fin d → ℝ) (r₀ / 2) :=
       fun y hy ↦ hs₀_sub (lt_of_le_of_lt hy (half_lt_self hs₀))
-    have heq : M₀ ∩ closedBall x.1 s =
-        (c.φ '' closedBall (0 : Fin d → ℝ) (r₀ / 2)) ∩ closedBall x.1 s := by
+    have heq : M₀ ∩ closedBall x.val s =
+        (c.φ '' closedBall (0 : Fin d → ℝ) (r₀ / 2)) ∩ closedBall x.val s := by
       ext y
       refine ⟨fun ⟨hyM, hyb⟩ ↦ ?_, fun ⟨⟨u, hu, huy⟩, hyb⟩ ↦ ?_⟩
       · refine ⟨⟨c.ψ y, (hcb_prop y hyb).2, c.right_inv y ⟨hyM, (hcb_prop y hyb).1.1⟩⟩, hyb⟩
@@ -349,25 +349,25 @@ theorem exists_compact_nhds_in_submanifold {M₀ K U : Set E} {d r : ℕ}
     rw [heq]
     exact himg_comp.inter_right isClosed_closedBall
   choose sx hsx_pos hsx_U hsx_comp using hloc
-  obtain ⟨I, hI_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (sx x / 4))
+  obtain ⟨I, hI_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (sx x / 4))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (by linarith [hsx_pos ⟨x, hx⟩])⟩)
-  let U₁ : Set E := ⋃ i ∈ I, ball i.1 (sx i / 4)
-  let U₂ : Set E := ⋃ i ∈ I, ball i.1 (sx i / 2)
-  let U_M : Set E := ⋃ i ∈ I, ball i.1 (3 * sx i / 4)
-  let K₀ : Set E := ⋃ i ∈ I, M₀ ∩ closedBall i.1 (sx i)
-  have hcl_sub : ∀ (a : K → ℝ), closure (⋃ i ∈ I, ball i.1 (a i)) ⊆
-      ⋃ i ∈ I, closedBall i.1 (a i) := fun a ↦ by
+  let U₁ : Set E := ⋃ i ∈ I, ball i.val (sx i / 4)
+  let U₂ : Set E := ⋃ i ∈ I, ball i.val (sx i / 2)
+  let U_M : Set E := ⋃ i ∈ I, ball i.val (3 * sx i / 4)
+  let K₀ : Set E := ⋃ i ∈ I, M₀ ∩ closedBall i.val (sx i)
+  have hcl_sub : ∀ (a : K → ℝ), closure (⋃ i ∈ I, ball i.val (a i)) ⊆
+      ⋃ i ∈ I, closedBall i.val (a i) := fun a ↦ by
     refine (isClosed_biUnion_finset fun _ _ ↦ isClosed_closedBall).closure_subset_iff.mpr ?_
     exact iUnion₂_mono fun _ _ ↦ ball_subset_closedBall
   have hclU₁ : closure U₁ ⊆ U₂ := (hcl_sub (fun i ↦ sx i / 4)).trans
     (iUnion₂_mono fun i _ ↦ closedBall_subset_ball (by linarith [hsx_pos i]))
   have hclU₂ : closure U₂ ⊆ U_M := (hcl_sub (fun i ↦ sx i / 2)).trans
     (iUnion₂_mono fun i _ ↦ closedBall_subset_ball (by linarith [hsx_pos i]))
-  have hclUM_cb : closure U_M ⊆ ⋃ i ∈ I, closedBall i.1 (sx i) :=
+  have hclUM_cb : closure U_M ⊆ ⋃ i ∈ I, closedBall i.val (sx i) :=
     (hcl_sub (fun i ↦ 3 * sx i / 4)).trans
       (iUnion₂_mono fun i _ ↦ closedBall_subset_closedBall (by linarith [hsx_pos i]))
-  have hcb_comp : IsCompact (⋃ i ∈ I, closedBall i.1 (sx i)) :=
+  have hcb_comp : IsCompact (⋃ i ∈ I, closedBall i.val (sx i)) :=
     I.isCompact_biUnion fun _ _ ↦ isCompact_closedBall _ _
   refine ⟨K₀, U₁, U₂, U_M, I.isCompact_biUnion fun i _ ↦ hsx_comp i,
     iUnion₂_subset fun i _ y hy ↦ ⟨hy.1, hsx_U i hy.2⟩,
@@ -418,60 +418,64 @@ theorem norm_flowOfLipschitz_sub_curve_le_of_nonneg
     have hsub_cont : ContinuousOn (fun σ ↦ ‖φ σ - γ₀ σ‖) (Icc 0 τ) :=
       ((hφ_cont.continuousOn.mono (Icc_subset_Icc_right hτ.2)).sub
         (hγ₀_cont.mono (Icc_subset_Icc_right hτ.2))).norm
-    have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := τ)
-      (c := δ₀ * τ) (K := K_loc) hsub_cont hK_loc (fun σ hσ ↦ ?_)
-    · simpa [sub_zero] using hgr
-    have hσ_t : σ ∈ Icc 0 t := ⟨hσ.1, hσ.2.trans hτ.2⟩
-    have hI_sub : Icc 0 σ ⊆ Icc 0 t := Icc_subset_Icc_right hσ_t.2
-    have hderiv_sub : ∀ s ∈ uIcc 0 σ,
-        HasDerivAt (fun r ↦ φ r - γ₀ r) (v (φ s) - v₀ s) s := fun s hs ↦ by
-      rw [uIcc_of_le hσ.1] at hs
-      exact (TauCeti.hasDerivAt_flowOfLipschitz hv y₀ s).sub (hγ₀_d s (hI_sub hs))
-    have hint_sub : IntervalIntegrable (fun s ↦ v (φ s) - v₀ s) volume 0 σ := by
-      have hcont : ContinuousOn (fun s ↦ v (φ s) - v₀ s) (uIcc 0 σ) := by
-        rw [uIcc_of_le hσ.1]
-        exact (hv.continuous.comp hφ_cont).continuousOn.sub (hv₀_cont.mono hI_sub)
-      exact hcont.intervalIntegrable
-    have hftc : φ σ - γ₀ σ = ∫ s in (0 : ℝ)..σ, (v (φ s) - v₀ s) := by
-      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_sub hint_sub
-      have h0 : φ 0 - γ₀ 0 = 0 := by simp [φ, hγ₀_0]
-      rw [h, h0, sub_zero]
-    have hpt : ∀ s ∈ Icc 0 σ, ‖v (φ s) - v₀ s‖ ≤ δ₀ + K_loc * ‖φ s - γ₀ s‖ := fun s hs ↦ by
-      have hs_τ : s ∈ Icc 0 τ := ⟨hs.1, hs.2.trans hσ.2⟩
-      have hs_t : s ∈ Icc 0 t := ⟨hs.1, hs.2.trans hσ_t.2⟩
-      have hcb_sub : closedBall (γ₀ s) r_buf ⊆ U_out := hbuf s hs_t
-      have hv_lip : ‖v (φ s) - v (γ₀ s)‖ ≤ K_loc * ‖φ s - γ₀ s‖ := by
-        have hconv := convex_closedBall (γ₀ s) r_buf
-        have h := hconv.norm_image_sub_le_of_norm_hasFDerivWithin_le
-          (f := v) (f' := fderiv ℝ v)
-          (fun z hz ↦ ((hv_cd.contDiffAt (hU_out.mem_nhds (hcb_sub hz))).differentiableAt
-            one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
-          (fun z hz ↦ hv_bd z (hcb_sub hz))
-          (mem_closedBall_self hr_buf.le)
-          (by simpa [mem_closedBall, dist_eq_norm] using hin s hs_τ)
-        exact h
+    have hle : ∀ σ ∈ Icc 0 τ,
+        ‖φ σ - γ₀ σ‖ ≤ δ₀ * τ + K_loc * ∫ s in (0 : ℝ)..σ, ‖φ s - γ₀ s‖ := by
+      intro σ hσ
+      have hσ_t : σ ∈ Icc 0 t := ⟨hσ.1, hσ.2.trans hτ.2⟩
+      have hI_sub : Icc 0 σ ⊆ Icc 0 t := Icc_subset_Icc_right hσ_t.2
+      have hderiv_sub : ∀ s ∈ uIcc 0 σ,
+          HasDerivAt (fun r ↦ φ r - γ₀ r) (v (φ s) - v₀ s) s := fun s hs ↦ by
+        rw [uIcc_of_le hσ.1] at hs
+        exact (TauCeti.hasDerivAt_flowOfLipschitz hv y₀ s).sub (hγ₀_d s (hI_sub hs))
+      have hint_sub : IntervalIntegrable (fun s ↦ v (φ s) - v₀ s) volume 0 σ := by
+        have hcont : ContinuousOn (fun s ↦ v (φ s) - v₀ s) (uIcc 0 σ) := by
+          rw [uIcc_of_le hσ.1]
+          exact (hv.continuous.comp hφ_cont).continuousOn.sub (hv₀_cont.mono hI_sub)
+        exact hcont.intervalIntegrable
+      have hftc : φ σ - γ₀ σ = ∫ s in (0 : ℝ)..σ, (v (φ s) - v₀ s) := by
+        have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv_sub hint_sub
+        have h0 : φ 0 - γ₀ 0 = 0 := by simp [φ, hγ₀_0]
+        rw [h, h0, sub_zero]
+      have hpt : ∀ s ∈ Icc 0 σ, ‖v (φ s) - v₀ s‖ ≤ δ₀ + K_loc * ‖φ s - γ₀ s‖ := fun s hs ↦ by
+        have hs_τ : s ∈ Icc 0 τ := ⟨hs.1, hs.2.trans hσ.2⟩
+        have hs_t : s ∈ Icc 0 t := ⟨hs.1, hs.2.trans hσ_t.2⟩
+        have hcb_sub : closedBall (γ₀ s) r_buf ⊆ U_out := hbuf s hs_t
+        have hv_lip : ‖v (φ s) - v (γ₀ s)‖ ≤ K_loc * ‖φ s - γ₀ s‖ := by
+          have hconv := convex_closedBall (γ₀ s) r_buf
+          have h := hconv.norm_image_sub_le_of_norm_hasFDerivWithin_le
+            (f := v) (f' := fderiv ℝ v)
+            (fun z hz ↦ ((hv_cd.contDiffAt (hU_out.mem_nhds (hcb_sub hz))).differentiableAt
+              one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
+            (fun z hz ↦ hv_bd z (hcb_sub hz))
+            (mem_closedBall_self hr_buf.le)
+            (by simpa [mem_closedBall, dist_eq_norm] using hin s hs_τ)
+          exact h
+        calc
+          ‖v (φ s) - v₀ s‖ = ‖(v (φ s) - v (γ₀ s)) + (v (γ₀ s) - v₀ s)‖ := by abel_nf
+          _ ≤ ‖v (φ s) - v (γ₀ s)‖ + ‖v (γ₀ s) - v₀ s‖ := norm_add_le _ _
+          _ ≤ K_loc * ‖φ s - γ₀ s‖ + δ₀ := add_le_add hv_lip (hdiff s hs_t)
+          _ = δ₀ + K_loc * ‖φ s - γ₀ s‖ := add_comm _ _
+      have hint_mul : IntervalIntegrable (fun s ↦ K_loc * ‖φ s - γ₀ s‖) volume 0 σ :=
+        (continuousOn_const.mul
+          (hsub_cont.mono (Icc_subset_Icc_right hσ.2))).intervalIntegrable_of_Icc hσ.1
       calc
-        ‖v (φ s) - v₀ s‖ = ‖(v (φ s) - v (γ₀ s)) + (v (γ₀ s) - v₀ s)‖ := by abel_nf
-        _ ≤ ‖v (φ s) - v (γ₀ s)‖ + ‖v (γ₀ s) - v₀ s‖ := norm_add_le _ _
-        _ ≤ K_loc * ‖φ s - γ₀ s‖ + δ₀ := add_le_add hv_lip (hdiff s hs_t)
-        _ = δ₀ + K_loc * ‖φ s - γ₀ s‖ := add_comm _ _
-    have hint_mul : IntervalIntegrable (fun s ↦ K_loc * ‖φ s - γ₀ s‖) volume 0 σ :=
-      (continuousOn_const.mul
-        (hsub_cont.mono (Icc_subset_Icc_right hσ.2))).intervalIntegrable_of_Icc hσ.1
-    calc
-      ‖φ σ - γ₀ σ‖ = ‖∫ s in (0 : ℝ)..σ, (v (φ s) - v₀ s)‖ := congrArg norm hftc
-      _ ≤ ∫ s in (0 : ℝ)..σ, ‖v (φ s) - v₀ s‖ :=
-        intervalIntegral.norm_integral_le_integral_norm hσ.1
-      _ ≤ ∫ s in (0 : ℝ)..σ, (δ₀ + K_loc * ‖φ s - γ₀ s‖) :=
-        intervalIntegral.integral_mono_on hσ.1 hint_sub.norm
-          (intervalIntegrable_const.add hint_mul) hpt
-      _ = δ₀ * σ + K_loc * ∫ s in (0 : ℝ)..σ, ‖φ s - γ₀ s‖ := by
-        rw [intervalIntegral.integral_add intervalIntegrable_const hint_mul,
-          intervalIntegral.integral_const, smul_eq_mul, sub_zero, mul_comm σ δ₀,
-          intervalIntegral.integral_const_mul]
-      _ ≤ δ₀ * τ + K_loc * ∫ s in (0 : ℝ)..σ, ‖φ s - γ₀ s‖ := by
-        gcongr
-        exact hσ.2
+        ‖φ σ - γ₀ σ‖ = ‖∫ s in (0 : ℝ)..σ, (v (φ s) - v₀ s)‖ := congrArg norm hftc
+        _ ≤ ∫ s in (0 : ℝ)..σ, ‖v (φ s) - v₀ s‖ :=
+          intervalIntegral.norm_integral_le_integral_norm hσ.1
+        _ ≤ ∫ s in (0 : ℝ)..σ, (δ₀ + K_loc * ‖φ s - γ₀ s‖) :=
+          intervalIntegral.integral_mono_on hσ.1 hint_sub.norm
+            (intervalIntegrable_const.add hint_mul) hpt
+        _ = δ₀ * σ + K_loc * ∫ s in (0 : ℝ)..σ, ‖φ s - γ₀ s‖ := by
+          rw [intervalIntegral.integral_add intervalIntegrable_const hint_mul,
+            intervalIntegral.integral_const, smul_eq_mul, sub_zero, mul_comm σ δ₀,
+            intervalIntegral.integral_const_mul]
+        _ ≤ δ₀ * τ + K_loc * ∫ s in (0 : ℝ)..σ, ‖φ s - γ₀ s‖ := by
+          gcongr
+          exact hσ.2
+    intro σ hσ
+    simpa [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+      hsub_cont.integrableOn_Icc hK_loc (ae_restrict_of_forall_mem measurableSet_Icc hle)
+      hσ (hle σ hσ)
   have hin_all : ∀ s ∈ Icc 0 t, ‖φ s - γ₀ s‖ ≤ r_buf := by
     by_contra hnot
     push Not at hnot
@@ -553,10 +557,10 @@ theorem norm_sub_le_of_linear_ode_perturbation_nonneg
   have hsub_cont : ContinuousOn (fun σ ↦ ‖Z σ - Z₀ σ‖) (Icc 0 s) :=
     ((hZ_cont.mono (Icc_subset_Icc_right hs.2)).sub
       (hZ₀_cont.mono (Icc_subset_Icc_right hs.2))).norm
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := s)
-    (c := δ₁ * C₀ * s) (K := K_loc) hsub_cont hK_loc (fun σ hσ ↦ ?_)
-  · simpa [sub_zero] using hgr s ⟨hs.1, le_rfl⟩
-  · have hI_sub : Icc 0 σ ⊆ Icc 0 t := Icc_subset_Icc_right (hσ.2.trans hs.2)
+  have hle : ∀ σ ∈ Icc 0 s,
+      ‖Z σ - Z₀ σ‖ ≤ δ₁ * C₀ * s + K_loc * ∫ r in (0 : ℝ)..σ, ‖Z r - Z₀ r‖ := by
+    intro σ hσ
+    have hI_sub : Icc 0 σ ⊆ Icc 0 t := Icc_subset_Icc_right (hσ.2.trans hs.2)
     have hderiv_sub : ∀ r ∈ uIcc 0 σ,
         HasDerivAt (fun u ↦ Z u - Z₀ u) (A r ∘L Z r - A₀ r ∘L Z₀ r) r := fun r hr ↦ by
       rw [uIcc_of_le hσ.1] at hr
@@ -604,6 +608,9 @@ theorem norm_sub_le_of_linear_ode_perturbation_nonneg
       _ ≤ δ₁ * C₀ * s + K_loc * ∫ r in (0 : ℝ)..σ, ‖Z r - Z₀ r‖ := by
         gcongr
         exact hσ.2
+  simpa [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+    hsub_cont.integrableOn_Icc hK_loc (ae_restrict_of_forall_mem measurableSet_Icc hle)
+    ⟨hs.1, le_rfl⟩ (hle s ⟨hs.1, le_rfl⟩)
 
 end LocalGronwall
 
@@ -1052,11 +1059,11 @@ theorem exists_lebesgue_closedBall {A U : Set E} (hA : IsCompact A) (hU : IsOpen
   classical
   rcases A.eq_empty_or_nonempty with rfl | hne
   · exact ⟨1, zero_lt_one, fun _ hx ↦ hx.elim⟩
-  have hloc : ∀ x : A, ∃ rx : ℝ, 0 < rx ∧ closedBall x.1 rx ⊆ U := fun x ↦ by
-    obtain ⟨rx, hrx, hsub⟩ := Metric.isOpen_iff.mp hU x.1 (hAU x.2)
+  have hloc : ∀ x : A, ∃ rx : ℝ, 0 < rx ∧ closedBall x.val rx ⊆ U := fun x ↦ by
+    obtain ⟨rx, hrx, hsub⟩ := Metric.isOpen_iff.mp hU x.val (hAU x.property)
     exact ⟨rx / 2, half_pos hrx, (closedBall_subset_ball (half_lt_self hrx)).trans hsub⟩
   choose rx hrx_pos hrx_sub using hloc
-  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.1 (rx x / 2))
+  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.val (rx x / 2))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (half_pos (hrx_pos _))⟩)
   have hs_ne : s.Nonempty := by
@@ -1068,10 +1075,10 @@ theorem exists_lebesgue_closedBall {A U : Set E} (hA : IsCompact A) (hU : IsOpen
   refine ⟨r, hr_pos, fun x hx y hy ↦ ?_⟩
   obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hs_cov hx)
   have hr_le : r ≤ rx i / 2 := Finset.inf'_le (fun j ↦ rx j / 2) hi
-  have hyi : y ∈ closedBall i.1 (rx i) := by
+  have hyi : y ∈ closedBall i.val (rx i) := by
     rw [mem_closedBall]
     calc
-      dist y i.1 ≤ dist y x + dist x i.1 := dist_triangle y x i.1
+      dist y i.val ≤ dist y x + dist x i.val := dist_triangle y x i.val
       _ ≤ r + rx i / 2 := add_le_add hy hxi.le
       _ ≤ rx i / 2 + rx i / 2 := add_le_add_left hr_le _
       _ = rx i := add_halves _
@@ -1087,18 +1094,18 @@ theorem exists_uniform_modulus_on_compact {A U : Set E} {f : E → G}
   classical
   rcases A.eq_empty_or_nonempty with rfl | hne
   · exact ⟨1, zero_lt_one, fun _ hx ↦ hx.elim⟩
-  have hloc : ∀ x : A, ∃ rx : ℝ, 0 < rx ∧ closedBall x.1 rx ⊆ U ∧
-      ∀ y ∈ closedBall x.1 rx, ‖f y - f x.1‖ ≤ ε / 2 := fun x ↦ by
-    have hcont := hf.continuousAt (hU.mem_nhds (hAU x.2))
-    have hev : ∀ᶠ y in 𝓝 x.1, y ∈ U ∧ ‖f y - f x.1‖ < ε / 2 := by
-      filter_upwards [hU.mem_nhds (hAU x.2),
-        hcont.eventually (Metric.ball_mem_nhds (f x.1) (half_pos hε))] with y hy1 hy2
+  have hloc : ∀ x : A, ∃ rx : ℝ, 0 < rx ∧ closedBall x.val rx ⊆ U ∧
+      ∀ y ∈ closedBall x.val rx, ‖f y - f x.val‖ ≤ ε / 2 := fun x ↦ by
+    have hcont := hf.continuousAt (hU.mem_nhds (hAU x.property))
+    have hev : ∀ᶠ y in 𝓝 x.val, y ∈ U ∧ ‖f y - f x.val‖ < ε / 2 := by
+      filter_upwards [hU.mem_nhds (hAU x.property),
+        hcont.eventually (Metric.ball_mem_nhds (f x.val) (half_pos hε))] with y hy1 hy2
       exact ⟨hy1, by simpa [mem_ball, dist_eq_norm] using hy2⟩
     obtain ⟨rx, hrx, hrx_sub⟩ := Metric.eventually_nhds_iff.mp hev
     refine ⟨rx / 2, half_pos hrx, fun y hy ↦ (hrx_sub (lt_of_le_of_lt hy (half_lt_self hrx))).1,
       fun y hy ↦ (hrx_sub (lt_of_le_of_lt hy (half_lt_self hrx))).2.le⟩
   choose rx hrx_pos hrx_U hrx_bd using hloc
-  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.1 (rx x / 2))
+  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun x : A ↦ ball x.val (rx x / 2))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (half_pos (hrx_pos _))⟩)
   have hs_ne : s.Nonempty := by
@@ -1110,20 +1117,20 @@ theorem exists_uniform_modulus_on_compact {A U : Set E} {f : E → G}
   refine ⟨r, hr_pos, fun x hx y hyx ↦ ?_⟩
   obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hs_cov hx)
   have hr_le : r ≤ rx i / 2 := Finset.inf'_le (fun j ↦ rx j / 2) hi
-  have hxi_lt : dist x i.1 < rx i / 2 := hxi
-  have hxi_cb : x ∈ closedBall i.1 (rx i) := by
+  have hxi_lt : dist x i.val < rx i / 2 := hxi
+  have hxi_cb : x ∈ closedBall i.val (rx i) := by
     rw [mem_closedBall]; linarith [hxi_lt, hrx_pos i]
-  have hyi_cb : y ∈ closedBall i.1 (rx i) := by
+  have hyi_cb : y ∈ closedBall i.val (rx i) := by
     rw [mem_closedBall]
     calc
-      dist y i.1 ≤ dist y x + dist x i.1 := dist_triangle y x i.1
+      dist y i.val ≤ dist y x + dist x i.val := dist_triangle y x i.val
       _ ≤ r + rx i / 2 := add_le_add hyx hxi_lt.le
       _ ≤ rx i / 2 + rx i / 2 := add_le_add_left hr_le _
       _ = rx i := add_halves _
   refine ⟨hrx_U i hyi_cb, ?_⟩
   calc
-    ‖f y - f x‖ = ‖(f y - f i.1) - (f x - f i.1)‖ := by abel_nf
-    _ ≤ ‖f y - f i.1‖ + ‖f x - f i.1‖ := norm_sub_le _ _
+    ‖f y - f x‖ = ‖(f y - f i.val) - (f x - f i.val)‖ := by abel_nf
+    _ ≤ ‖f y - f i.val‖ + ‖f x - f i.val‖ := norm_sub_le _ _
     _ ≤ ε / 2 + ε / 2 := add_le_add (hrx_bd i y hyi_cb) (hrx_bd i x hxi_cb)
     _ = ε := add_halves _
 

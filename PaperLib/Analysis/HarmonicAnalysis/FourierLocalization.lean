@@ -719,7 +719,7 @@ theorem integral_norm_fourierInv_schwartzAffine {n : ℕ}
   have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar
     (volume : Measure (EuclideanSpace ℝ (Fin n)))
     (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
   rw [← hcov, hmap, integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul,
     det_adjointCLE_symm_eq, inv_inv, ← mul_assoc, inv_mul_cancel₀ hdet_pos.ne', one_mul]
 
@@ -1058,14 +1058,10 @@ lemma fourier_schwartzMul (f g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
     hF_eq ▸ (𝓕 f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)).integrable
   have hG_int : Integrable G volume :=
     hG_eq ▸ (𝓕 g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)).integrable
-  have hFG_int : Integrable (F ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] G) volume := by
-    have hbound := eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ)
-      hF_int.aestronglyMeasurable hG_int.aestronglyMeasurable le_rfl
-    have hfin : eLpNorm (F ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] G) 1 volume < (∞ : ℝ≥0∞) := by
-      refine hbound.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top ?_) ?_)
-      · exact (memLp_one_iff_integrable.mpr hF_int).eLpNorm_lt_top
-      · exact (memLp_one_iff_integrable.mpr hG_int).eLpNorm_lt_top
-    exact memLp_one_iff_integrable.mp hfin
+  have hFG_int : Integrable (F ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] G) volume :=
+    memLp_one_iff_integrable.mp <|
+      hF_int.memLp_convolution (ContinuousLinearMap.mul ℂ ℂ)
+        (memLp_one_iff_integrable.mpr hG_int) le_rfl
   have hFG_cont : Continuous (F ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] G) := by
     obtain ⟨C, _, hC⟩ := (𝓕 g).decay 0 0
     have hGbdd : ∀ u, ‖G u‖ ≤ C := fun u ↦ by
@@ -1225,18 +1221,10 @@ theorem norm_sq_le_reproducing_kernel (d N : ℕ) :
       · rw [fourier_unitReproducingKernel_eq_one (hsupp ξ hξ), one_mul]
       · simp [image_eq_zero_of_notMem_tsupport hξ]
     have hKF_int : Integrable ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-        ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (f : EuclideanSpace ℝ (Fin d) → ℂ)) volume := by
-      have hKi : Integrable (K : EuclideanSpace ℝ (Fin d) → ℂ) volume := K.integrable
-      have hfi : Integrable (f : EuclideanSpace ℝ (Fin d) → ℂ) volume := f.integrable
-      have hb := eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ)
-        hKi.aestronglyMeasurable hfi.aestronglyMeasurable le_rfl
-      have hfin : eLpNorm ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-          ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (f : EuclideanSpace ℝ (Fin d) → ℂ))
-          1 volume < (∞ : ℝ≥0∞) :=
-        hb.trans_lt (ENNReal.mul_lt_top
-          (ENNReal.mul_lt_top eNorm_lt_top (memLp_one_iff_integrable.mpr hKi).eLpNorm_lt_top)
-          (memLp_one_iff_integrable.mpr hfi).eLpNorm_lt_top)
-      exact memLp_one_iff_integrable.mp hfin
+        ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (f : EuclideanSpace ℝ (Fin d) → ℂ)) volume :=
+      memLp_one_iff_integrable.mp <|
+        K.integrable.memLp_convolution (ContinuousLinearMap.mul ℂ ℂ)
+          (memLp_one_iff_integrable.mpr f.integrable) le_rfl
     have hKF_cont : Continuous ((K : EuclideanSpace ℝ (Fin d) → ℂ)
         ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (f : EuclideanSpace ℝ (Fin d) → ℂ)) := by
       obtain ⟨C₀, _, hC₀⟩ := f.decay 0 0
@@ -1274,7 +1262,7 @@ theorem norm_sq_le_reproducing_kernel (d N : ℕ) :
     have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar
       (μ := (volume : Measure (EuclideanSpace ℝ (Fin d))))
       (cleAdjoint A).toLinearEquiv.isUnit_det'.ne_zero
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
     rw [hmap, integral_smul_measure] at hcov
     simp only [abs_inv, ENNReal.toReal_ofReal (inv_nonneg.mpr (abs_nonneg _)),
       smul_eq_mul] at hcov
@@ -1340,7 +1328,7 @@ theorem norm_sq_le_reproducing_kernel (d N : ℕ) :
       volume := by
     have hf2 : Integrable (fun z ↦ ‖f z‖ ^ 2) volume :=
       (memLp_two_iff_integrable_sq f.continuous.norm.aestronglyMeasurable).mp
-        (f.memLp 2 volume).norm
+        (f.memLp 2 two_ne_zero volume).norm
     refine hf2.mono' ?_ (Filter.Eventually.of_forall fun z ↦ ?_)
     · exact ((Continuous.rpow (continuous_const.add
         ((cleAdjoint A).continuous.comp (continuous_const.sub continuous_id)).norm)

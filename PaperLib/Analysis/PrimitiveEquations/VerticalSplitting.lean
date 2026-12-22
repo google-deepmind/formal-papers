@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 
 /-!
 # Vertical Barotropic–Baroclinic Decomposition and Poincaré–Wirtinger Coercivity
@@ -641,7 +642,6 @@ theorem norm_baroclinicPart_sq_le_setIntegral_norm_deriv_sq [CompleteSpace E] {a
   have hf_int : IntegrableOn f (Icc a b) := hf_cont.integrableOn_Icc
   have hdiff_cont : ContinuousOn (fun ζ ↦ f z - f ζ) (Icc a b) :=
     continuousOn_const.sub hf_cont
-  have hdiff_int : IntegrableOn (fun ζ ↦ f z - f ζ) (Icc a b) := hdiff_cont.integrableOn_Icc
   have hdiff_sq_int : IntegrableOn (fun ζ ↦ ‖f z - f ζ‖ ^ 2) (Icc a b) :=
     (hdiff_cont.norm.pow 2).integrableOn_Icc
   have heq : baroclinicPart a b f z = ⨍ ζ in Icc a b, (f z - f ζ) := by
@@ -657,7 +657,7 @@ theorem norm_baroclinicPart_sq_le_setIntegral_norm_deriv_sq [CompleteSpace E] {a
     _ ≤ (⨍ ζ in Icc a b, ‖f z - f ζ‖) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2
     _ ≤ ⨍ ζ in Icc a b, ‖f z - f ζ‖ ^ 2 :=
-        TauCeti.sq_setAverage_norm_le_setAverage_norm_sq hvol0 hvol_top hdiff_int hdiff_sq_int
+        TauCeti.sq_setAverage_norm_le_setAverage_norm_sq hdiff_sq_int
     _ ≤ ⨍ _ζ in Icc a b, ((b - a) * ∫ r in Icc a b, ‖deriv f r‖ ^ 2) := by
         rw [setAverage_eq, setAverage_eq]
         exact smul_le_smul_of_nonneg_left

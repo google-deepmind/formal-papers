@@ -70,6 +70,8 @@ None (reuses `Ring.IsLeftQuasiDuo`, `Ring.IsRightQuasiDuo`, and `Ring.IsQuasiDuo
   Springer, New York (2001), doi:10.1007/978-1-4419-8616-0.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics 189, Springer,
   New York (1999), doi:10.1007/978-1-4612-0525-8.
+* Mai Hoang Bien, *The endomorphism ring of an injective square-free module*, arXiv:1309.0409
+  (2013) (source licensed under CC-PDDC).
 
 ## Tags
 
@@ -152,7 +154,7 @@ theorem isLeftQuasiDuo_iff_forall_exists_mul_add_mul_one_sub_eq_one [Ring R] :
     refine ⟨fun {x} y hx ↦ ?_⟩
     by_contra hxy
     have hsup : I ⊔ Ideal.span {x * y} = ⊤ :=
-      hI.1.2 _ (lt_of_le_of_ne le_sup_left fun heq ↦
+      hI.out.2 _ (lt_of_le_of_ne le_sup_left fun heq ↦
         hxy (heq.symm ▸ Submodule.mem_sup_right (Ideal.mem_span_singleton_self (x * y))))
     obtain ⟨m, hm, b, hb, hmb⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : (1 : R) ∈ _)
     obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hb
@@ -285,7 +287,7 @@ private theorem mem_jacobson_of_sq_mem_jacobson [Ring R] [IsLeftQuasiDuo R] {y :
   refine Ideal.mem_sInf.mpr fun M ⟨_, hM⟩ ↦ ?_
   by_contra hyM
   have hsup : M ⊔ Ideal.span {y} = ⊤ :=
-    hM.1.2 _ (lt_of_le_of_ne le_sup_left fun heq ↦
+    hM.out.2 _ (lt_of_le_of_ne le_sup_left fun heq ↦
       hyM (heq.symm ▸ Submodule.mem_sup_right (Ideal.mem_span_singleton_self y)))
   obtain ⟨m, hm, b, hb, hmb⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : (1 : R) ∈ _)
   obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hb

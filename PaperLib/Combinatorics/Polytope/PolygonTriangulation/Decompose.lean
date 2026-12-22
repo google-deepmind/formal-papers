@@ -36,6 +36,8 @@ quadruples, together with explicit extremal and illustrative triangulation witne
 - D. D. Sleator, R. E. Tarjan, and W. P. Thurston, *Rotation distance, triangulations, and
   hyperbolic geometry*, Journal of the American Mathematical Society **1** (1988), 647–681,
   DOI `10.1090/s0894-0347-1988-0928904-4`.
+* Rob Silversmith, *Cross-ratio degrees and triangulations*, arXiv:2310.07377 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -415,18 +417,18 @@ private lemma leftCap_pulled {n : ℕ} (T : PolygonTriangulation n) (r k : ℕ)
     ⟨⟨if j.val = k + 1 then n - 1 else j.val, by have := j.isLt; split_ifs <;> omega⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := j.isLt; dsimp only; split_ifs <;> omega⟩⟩
   let fromU₀ (x : U₀) : Fin (k + 2) :=
-    ⟨if x.1.val = n - 1 then k + 1 else x.1.val, by
-      have hx := (Finset.mem_filter.mp x.2).2; split_ifs <;> omega⟩
+    ⟨if x.val.val = n - 1 then k + 1 else x.val.val, by
+      have hx := (Finset.mem_filter.mp x.property).2; split_ifs <;> omega⟩
   let e₀ : Fin (k + 2) ≃ U₀ :=
     { toFun := toU₀, invFun := fromU₀
       left_inv := fun j ↦ by have := j.isLt; ext; dsimp only [toU₀, fromU₀]; split_ifs <;> omega
       right_inv := fun x ↦ by
-        have hx := (Finset.mem_filter.mp x.2).2
+        have hx := (Finset.mem_filter.mp x.property).2
         apply Subtype.ext; ext; dsimp only [toU₀, fromU₀]; split_ifs <;> omega }
   have he₀_val : ∀ j : Fin (k + 2),
       (e₀ j : Fin n).val = if j.val = k + 1 then n - 1 else j.val := fun _ ↦ rfl
   have he₀s_val : ∀ x : U₀,
-      (e₀.symm x).val = if x.1.val = n - 1 then k + 1 else x.1.val := fun _ ↦ rfl
+      (e₀.symm x).val = if x.val.val = n - 1 then k + 1 else x.val.val := fun _ ↦ rfl
   have himg₀ : ∀ d (hd' : d ∈ T_sub.diagonals),
       (PolygonDiagonal.incidentEdges d).image (fun j ↦ (e₀ j : Fin n)) =
         PolygonDiagonal.incidentEdges (⟨⟨d.lo.val, by have := d.lo.isLt; omega⟩,
@@ -472,13 +474,13 @@ private lemma leftCap_pulled {n : ℕ} (T : PolygonTriangulation n) (r k : ℕ)
       obtain ⟨_, hmem⟩ := (mem_leftCapTriangulation_iff T₀ hk hkn hd d').mp hd'
       rw [himg₀ d' hd']; refine ⟨⟨_, hmem, rfl⟩, ?_⟩
       rw [← himg₀ d' hd']; intro x hx
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx; exact (e₀ j).2
+      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx; exact (e₀ j).property
   let mkSub : U₀ ≃ U :=
-    { toFun := fun x ↦ ⟨ρ.symm x.1, Finset.mem_image_of_mem _ x.2⟩
-      invFun := fun y ↦ ⟨ρ y.1, by
-        obtain ⟨b, hb, hby⟩ := Finset.mem_image.mp y.2; simpa [← hby] using hb⟩
-      left_inv := fun x ↦ Subtype.ext (ρ.apply_symm_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (ρ.symm_apply_apply y.1) }
+    { toFun := fun x ↦ ⟨ρ.symm x.val, Finset.mem_image_of_mem _ x.property⟩
+      invFun := fun y ↦ ⟨ρ y.val, by
+        obtain ⟨b, hb, hby⟩ := Finset.mem_image.mp y.property; simpa [← hby] using hb⟩
+      left_inv := fun x ↦ Subtype.ext (ρ.apply_symm_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (ρ.symm_apply_apply y.val) }
   let e : Fin (k + 2) ≃ U := e₀.trans mkSub
   have hQ_T₀ : T₀.diagonalQuadruples = T.diagonalQuadruples.image (Finset.image ρ) := by
     rw [rotate_iterate_quadruples]; exact Finset.image_congr fun A _ ↦
@@ -509,7 +511,7 @@ private lemma leftCap_pulled {n : ℕ} (T : PolygonTriangulation n) (r k : ℕ)
         have hback : (S₀.image ρ).image ρ.symm = S₀ := by rw [Finset.image_image]; simp
         rw [← hback, hS₀eq, Finset.image_image]; rfl
       exact ⟨hSeq ▸ hS₀, fun x hx ↦ by
-        obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx; exact (e j).2⟩
+        obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx; exact (e j).property⟩
   have hcard : (T.diagonalQuadruples.filter (· ⊆ U)).card = k - 1 := by
     rw [hQ, Finset.card_image_of_injective, T_sub.card_diagonalQuadruples]
     · omega
@@ -715,7 +717,9 @@ private lemma exists_base_split_of_internal_eq_zero {n : ℕ} (hn : 5 ≤ n)
     · by_cases h2 : Δ.v1.val + 1 = Δ.v2.val
       · exact ⟨Δ.v1, Or.inr (Or.inl ⟨h2, rfl⟩)⟩
       · have h3 : Δ.v0.val = 0 ∧ Δ.v2.val + 1 = n := by
-          dsimp only [bdrySideCount] at hbeq; split_ifs at hbeq <;> omega
+          dsimp only [bdrySideCount] at hbeq
+          split_ifs at hbeq
+          omega
         exact ⟨⟨n - 1, by omega⟩, Or.inr (Or.inr ⟨h3.1, h3.2, rfl⟩)⟩
   have hrot_base : ∀ (m : ℕ) (e : Fin n) (T' : PolygonTriangulation n) (Δ' : PolygonTriangle n),
       n - 1 - e.val = m → Δ'.Mem T' → bdrySideCount Δ' = 1 →

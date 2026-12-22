@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Sobolev.Hardy.Radial
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import PaperLib.Analysis.Sobolev.Hardy.Operator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Operator.Multiplication
@@ -240,7 +241,7 @@ private theorem reg_hilbert_remainder_w1p0 (x₀ : E) {ε : ℝ} (hε : 0 < ε) 
   let g : E → ℝ →L[ℝ] E :=
     fun x ↦ ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (α • Z x)
   have hg_cont : Continuous g :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
       (continuous_const.smul hZ_cont)
   have hg_bdd (x : E) : ‖g x‖ ≤ |α| * ε⁻¹ := by
     dsimp [g]; rw [ContinuousLinearMap.norm_smulRight_apply, norm_smul, Real.norm_eq_abs]
@@ -253,12 +254,12 @@ private theorem reg_hilbert_remainder_w1p0 (x₀ : E) {ε : ℝ} (hε : 0 < ε) 
   obtain ⟨T_Z, hT_Z_ae⟩ := bdd_mulLp (mu := mu) (Omega := Omega) g hg_cont hg_bdd
   have hlhs_cont : Continuous (fun v : W1p mu Omega 2 ↦
       ∫ x in Omega, ‖W1p.gradient v x + (α * W1p.value v x) • Z x‖ ^ 2 ∂mu) := by
-    let L : W1p mu Omega 2 →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradientL + T_Z.comp W1p.valueL
+    let L : W1p mu Omega 2 →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradient + T_Z.comp W1p.value
     have heq (v : W1p mu Omega 2) :
         (∫ x in Omega, ‖W1p.gradient v x + (α * W1p.value v x) • Z x‖ ^ 2 ∂mu) = ‖L v‖ ^ 2 := by
       rw [← Lp.integral_norm_sq_eq_norm_sq (L v)]; refine integral_congr_ae ?_
       have hLv : L v = W1p.gradient v + T_Z (W1p.value v) := by
-        simp [L, W1p.gradientL_apply, W1p.valueL_apply]
+        simp [L]
       rw [hLv]
       filter_upwards [Lp.coeFn_add (W1p.gradient v) (T_Z (W1p.value v)), hT_Z_ae (W1p.value v)]
         with x hx1 hx2
@@ -276,8 +277,7 @@ private theorem reg_hilbert_remainder_w1p0 (x₀ : E) {ε : ℝ} (hε : 0 < ε) 
       (M := (ε ^ 2)⁻¹) fun x ↦ ⟨by positivity, by
         rw [div_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ (by positivity)]
         nlinarith [sq_nonneg ‖x - x₀‖, sq_nonneg ε]⟩
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      h1.comp (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).continuous
+    exact h1.comp (W1p.value (mu := mu) (Omega := Omega) (p := 2)).continuous
   have hc2 : Continuous (fun v : W1p mu Omega 2 ↦
       ∫ x in Omega, W1p.value v x ^ 2 / (‖x - x₀‖ ^ 2 + ε ^ 2) ^ 2 ∂mu) := by
     have h2 := continuous_integral_sq_mul_bdd (mu := mu) (Omega := Omega)
@@ -290,15 +290,15 @@ private theorem reg_hilbert_remainder_w1p0 (x₀ : E) {ε : ℝ} (hε : 0 < ε) 
     have heq_fn :
         (fun v : W1p mu Omega 2 ↦
           ∫ x in Omega, W1p.value v x ^ 2 / (‖x - x₀‖ ^ 2 + ε ^ 2) ^ 2 ∂mu) =
-        fun v ↦ ∫ x in Omega, ((‖x - x₀‖ ^ 2 + ε ^ 2) ^ 2)⁻¹ * W1p.valueL v x ^ 2 ∂mu := by
-      ext v; simp only [W1p.valueL_apply, div_eq_inv_mul]
-    rw [heq_fn]; exact h2.comp (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).continuous
+        fun v ↦ ∫ x in Omega, ((‖x - x₀‖ ^ 2 + ε ^ 2) ^ 2)⁻¹ * W1p.value v x ^ 2 ∂mu := by
+      ext v; simp only [div_eq_inv_mul]
+    rw [heq_fn]; exact h2.comp (W1p.value (mu := mu) (Omega := Omega) (p := 2)).continuous
   have hc_grad :
       Continuous (fun v : W1p mu Omega 2 ↦ ∫ x in Omega, ‖W1p.gradient v x‖ ^ 2 ∂mu) := by
     have heq_g : (fun v : W1p mu Omega 2 ↦ ∫ x in Omega, ‖W1p.gradient v x‖ ^ 2 ∂mu) =
-        fun v ↦ ‖W1p.gradientL v‖ ^ 2 := by
+        fun v ↦ ‖W1p.gradient v‖ ^ 2 := by
       ext v; simp [W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
-    rw [heq_g]; exact (W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).continuous.norm.pow 2
+    rw [heq_g]; exact (W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).continuous.norm.pow 2
   have hrhs_cont : Continuous (fun v : W1p mu Omega 2 ↦
       (∫ x in Omega, ‖W1p.gradient v x‖ ^ 2 ∂mu) -
         α ^ 2 * (∫ x in Omega, ‖x - x₀‖ ^ 2 / (‖x - x₀‖ ^ 2 + ε ^ 2) ^ 2 * W1p.value v x ^ 2 ∂mu) -

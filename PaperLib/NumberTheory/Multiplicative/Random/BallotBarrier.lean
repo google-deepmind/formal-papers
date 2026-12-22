@@ -34,6 +34,8 @@ under standard Lean axioms:
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -859,17 +861,17 @@ theorem logarithmic_barrier_ballot_bound {v_min v_max E₀ : ℝ} (hv_min : 0 < 
             · dsimp only [Function.comp_apply, f₂]
               have hsum_eq : ∑ j : S₂, ξ j.val.val ω = ∑ j : Fin (n - m), ξ₂ j ω := by
                 refine Finset.sum_nbij (fun j : S₂ ↦ ⟨j.val.val - m, by
-                    have := (Finset.mem_filter.mp j.2).2; have := j.val.isLt; omega⟩)
+                    have := (Finset.mem_filter.mp j.property).2; have := j.val.isLt; omega⟩)
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun j₁ _ j₂ _ h ↦ by
-                    have h1 := (Finset.mem_filter.mp j₁.2).2
-                    have h2 := (Finset.mem_filter.mp j₂.2).2
+                    have h1 := (Finset.mem_filter.mp j₁.property).2
+                    have h2 := (Finset.mem_filter.mp j₂.property).2
                     have hval : j₁.val.val - m = j₂.val.val - m := congrArg Fin.val h
                     exact Subtype.ext (Fin.ext (by omega)))
                   (fun i _ ↦ ⟨⟨⟨m + i.val, by omega⟩, by simp [S₂]⟩, Finset.mem_univ _,
                     Fin.ext (by simp)⟩)
                   (fun j _ ↦ by
-                    have h1 := (Finset.mem_filter.mp j.2).2
+                    have h1 := (Finset.mem_filter.mp j.property).2
                     simp only [ξ₂, Nat.add_sub_cancel' h1])
               have hiff : (∑ j : S₂, ξ j.val.val ω ≤ (1 / 10 : ℝ) * Real.sqrt V₂) ↔ ω ∈ T₂ := by
                 rw [hsum_eq]; rfl

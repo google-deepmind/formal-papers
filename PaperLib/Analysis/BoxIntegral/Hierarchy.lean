@@ -65,6 +65,11 @@ McShane, Henstock–Kurzweil, and generalized Perron `GP` integration):
   `BoxIntegral.not_bddAbove_norm_oscillatoryDerivBoxFun`,
   `BoxIntegral.not_integrable_riemann_oscillatoryDerivBoxFun`: unbounded Henstock–Kurzweil
   integrable, non-McShane-integrable, non-Riemann-integrable derivative witness on `(0, 1]`.
+
+## References
+
+* Yuri N. Berdinsky, *Henstock--Kurzweil Gauge Integral in the Non--Gaussian Regime: A
+  Machine--Verified Construction*, arXiv:2609.10793 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,7 +508,7 @@ theorem Integrable.bddAbove_norm_Icc_of_riemann {I : Box ι} {f : (ι → ℝ) �
   obtain ⟨Y, hY⟩ := hf
   obtain ⟨r, hr_cond, hr⟩ := hasIntegral_iff.mp hY 1 zero_lt_one
   set δ : ℝ := (r 0 0 : ℝ)
-  have hδ : 0 < δ := (r 0 0).2
+  have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : ι → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     IntegrationParams.Riemann.exists_memBaseSet_isPartition I (le_refl I.distortion)
@@ -711,7 +716,7 @@ theorem not_integrable_riemann_dirichletBoxFun :
   rintro ⟨Y, hY⟩
   obtain ⟨r, hr_cond, hr⟩ := hasIntegral_iff.mp hY (1 / 4) (by norm_num)
   set δ : ℝ := (r 0 0 : ℝ)
-  have hδ : 0 < δ := (r 0 0).2
+  have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : Fin 1 → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     IntegrationParams.Riemann.exists_memBaseSet_isPartition I₁ (le_refl I₁.distortion)

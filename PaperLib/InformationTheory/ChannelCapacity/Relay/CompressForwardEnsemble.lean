@@ -28,6 +28,11 @@ Lean axioms:
    i.i.d. expectation under `channelJointPMF (cfInputPMF hd pX1 pX) W` and independent per-relay
    compression codebooks drawn from `cfYhatGivenX`.
 5. **Deterministic code existence**: `exists_relayBlockCode_avgError_le_of_ensemble`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,10 +65,10 @@ private lemma pmf_map_eval_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
   classical
   ext a; rw [PMF.map_apply]
   have heq : (∑' x : ∀ i, α i, if a = x k then PMF.pi μ x else 0) =
-      ∑' p : (∀ i : {i // i = k}, α i.1) × (∀ i : {i // i ≠ k}, α i.1),
+      ∑' p : (∀ i : {i // i = k}, α i.val) × (∀ i : {i // i ≠ k}, α i.val),
         if a = p.1 ⟨k, rfl⟩ then
-          PMF.pi (fun i : {i // i = k} ↦ μ i.1) p.1 *
-            PMF.pi (fun j : {i // i ≠ k} ↦ μ j.1) p.2
+          PMF.pi (fun i : {i // i = k} ↦ μ i.val) p.1 *
+            PMF.pi (fun j : {i // i ≠ k} ↦ μ j.val) p.2
         else 0 := by
     refine (Equiv.tsum_eq (piSubtypeSplitEquiv (fun i ↦ i = k)).symm _).symm.trans
       (tsum_congr fun p ↦ ?_)
@@ -73,21 +78,21 @@ private lemma pmf_map_eval_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
         ← Fintype.prod_subtype_mul_prod_subtype (p := fun i ↦ i = k)]
       refine congrArg₂ (· * ·)
         (Finset.prod_congr (by ext x; simp) fun i _ ↦
-          by rw [piSubtypeSplitEquiv_symm_apply_pos (P := fun i ↦ i = k) p i.2])
+          by rw [piSubtypeSplitEquiv_symm_apply_pos (P := fun i ↦ i = k) p i.property])
         (Finset.prod_congr (by ext x; simp) fun j _ ↦
-          by rw [piSubtypeSplitEquiv_symm_apply_neg (P := fun i ↦ i = k) p j.2])
+          by rw [piSubtypeSplitEquiv_symm_apply_neg (P := fun i ↦ i = k) p j.property])
     · rfl
   rw [heq, tsum_prod (f := fun u v ↦
     if a = u ⟨k, rfl⟩ then
-      PMF.pi (fun i : {i // i = k} ↦ μ i.1) u * PMF.pi (fun j : {i // i ≠ k} ↦ μ j.1) v
+      PMF.pi (fun i : {i // i = k} ↦ μ i.val) u * PMF.pi (fun j : {i // i ≠ k} ↦ μ j.val) v
     else 0)]
-  trans ∑' u : ∀ i : {i // i = k}, α i.1,
-      if a = u ⟨k, rfl⟩ then PMF.pi (fun i : {i // i = k} ↦ μ i.1) u else 0
+  trans ∑' u : ∀ i : {i // i = k}, α i.val,
+      if a = u ⟨k, rfl⟩ then PMF.pi (fun i : {i // i = k} ↦ μ i.val) u else 0
   · refine tsum_congr fun u ↦ ?_
     split_ifs with ha
     · rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
     · simp
-  · let u₀ : ∀ i : {i // i = k}, α i.1 := fun i ↦ i.2.symm ▸ a
+  · let u₀ : ∀ i : {i // i = k}, α i.val := fun i ↦ i.property.symm ▸ a
     rw [tsum_eq_single u₀]
     · simp only [u₀, ↓reduceIte, PMF.pi_apply]
       rw [Finset.prod_eq_single_of_mem ⟨k, rfl⟩ (Finset.mem_univ _)]
@@ -154,7 +159,7 @@ private def finSnocEquiv {β : Type*} (k : ℕ) : (Fin k → β) × β ≃ (Fin 
 private lemma tsum_causal_prod_eq_one {α : Type*} :
     ∀ (k : ℕ) (q : ∀ (t : Fin k), (Fin t.val → α) → PMF α),
       (∑' y : Fin k → α,
-        ∏ t : Fin k, q t (fun s : Fin t.val ↦ y ⟨s.1, s.2.trans t.2⟩) (y t)) = 1
+        ∏ t : Fin k, q t (fun s : Fin t.val ↦ y ⟨s.val, s.isLt.trans t.isLt⟩) (y t)) = 1
   | 0, _ => by
     rw [tsum_eq_single (Fin.elim0 : Fin 0 → α)]
     · simp
@@ -167,60 +172,63 @@ private lemma tsum_causal_prod_eq_one {α : Type*} :
     have hstep : ∀ yInit : Fin k → α,
         (∑' yLast : α,
           ∏ t : Fin (k + 1),
-            q t (fun s : Fin t.val ↦ Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.1, s.2.trans t.2⟩)
+            q t (fun s : Fin t.val ↦ Fin.snoc (α :=
+                fun _ ↦ α) yInit yLast ⟨s.val, s.isLt.trans t.isLt⟩)
               (Fin.snoc (α := fun _ ↦ α) yInit yLast t)) =
           ∏ t : Fin k,
-            q t.castSucc (fun s : Fin t.val ↦ yInit ⟨s.1, s.2.trans t.2⟩) (yInit t) :=
+            q t.castSucc (fun s : Fin t.val ↦ yInit ⟨s.val, s.isLt.trans t.isLt⟩) (yInit t) :=
               fun yInit ↦ by
       have hfactor : ∀ yLast : α,
           (∏ t : Fin (k + 1),
-            q t (fun s : Fin t.val ↦ Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.1, s.2.trans t.2⟩)
+            q t (fun s : Fin t.val ↦ Fin.snoc (α :=
+                fun _ ↦ α) yInit yLast ⟨s.val, s.isLt.trans t.isLt⟩)
               (Fin.snoc (α := fun _ ↦ α) yInit yLast t)) =
           (∏ t : Fin k,
-            q t.castSucc (fun s : Fin t.val ↦ yInit ⟨s.1, s.2.trans t.2⟩) (yInit t)) *
+            q t.castSucc (fun s : Fin t.val ↦ yInit ⟨s.val, s.isLt.trans t.isLt⟩) (yInit t)) *
             q (Fin.last k) yInit yLast := fun yLast ↦ by
         rw [Fin.prod_univ_castSucc]
         refine congrArg₂ (· * ·) (Finset.prod_congr rfl fun t _ ↦ ?_) ?_
         · have hhist : (fun s : Fin t.castSucc.val ↦
-              Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.1, s.2.trans t.castSucc.2⟩) =
-              (fun s : Fin t.val ↦ yInit ⟨s.1, s.2.trans t.2⟩) :=
+              Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.val, s.isLt.trans t.castSucc.isLt⟩) =
+              (fun s : Fin t.val ↦ yInit ⟨s.val, s.isLt.trans t.isLt⟩) :=
             funext fun s ↦ by
-              have hcs : (⟨s.1, s.2.trans t.castSucc.2⟩ : Fin (k + 1)) =
-                  (⟨s.1, s.2.trans t.2⟩ : Fin k).castSucc := rfl
+              have hcs : (⟨s.val, s.isLt.trans t.castSucc.isLt⟩ : Fin (k + 1)) =
+                  (⟨s.val, s.isLt.trans t.isLt⟩ : Fin k).castSucc := rfl
               rw [hcs]; exact Fin.snoc_castSucc (α := fun _ ↦ α) yLast yInit _
           rw [hhist, Fin.snoc_castSucc]
         · have hhist : (fun s : Fin (Fin.last k).val ↦
-              Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.1, s.2.trans (Fin.last k).2⟩) = yInit :=
+              Fin.snoc (α := fun _ ↦ α) yInit yLast ⟨s.val, s.isLt.trans (Fin.last k).isLt⟩) =
+                  yInit :=
             funext fun s ↦ by
-              have hcs : (⟨s.1, s.2.trans (Fin.last k).2⟩ : Fin (k + 1)) = s.castSucc := rfl
+              have hcs : (⟨s.val, s.isLt.trans (Fin.last k).isLt⟩ : Fin (k + 1)) = s.castSucc := rfl
               rw [hcs]; exact Fin.snoc_castSucc (α := fun _ ↦ α) yLast yInit s
           rw [hhist, Fin.snoc_last]
       simp_rw [hfactor]; rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
     simp_rw [hstep]; exact tsum_causal_prod_eq_one k (fun t ↦ q t.castSucc)
 
 private def embedRelay {d : ℕ} (hd : 3 ≤ d) {X : Fin d → Type*} [Unique (X (destNode d hd))]
-    (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.1) : ∀ i : Fin d, X i := fun i ↦
+    (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.val) : ∀ i : Fin d, X i := fun i ↦
   if h1 : i = sourceNode d hd then h1 ▸ x₀
   else if hR : i ∈ relayNodes d then xR ⟨i, hR⟩
   else (show i = destNode d hd from
     ((eq_source_or_mem_relayNodes_or_eq_dest hd i).resolve_left h1).resolve_left hR) ▸ default
 
 private lemma embedRelay_source {d : ℕ} (hd : 3 ≤ d) {X : Fin d → Type*}
-    [Unique (X (destNode d hd))] (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.1) :
+    [Unique (X (destNode d hd))] (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.val) :
     embedRelay hd x₀ xR (sourceNode d hd) = x₀ := by simp [embedRelay]
 
 private lemma embedRelay_relay {d : ℕ} (hd : 3 ≤ d) {X : Fin d → Type*}
-    [Unique (X (destNode d hd))] (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.1)
-    (i : relayNodes d) : embedRelay hd x₀ xR i.1 = xR i := by
-  simp [embedRelay, show i.1 ≠ sourceNode d hd from
-    fun h ↦ sourceNode_notMem_relayNodes d hd (h ▸ i.2), i.2]
+    [Unique (X (destNode d hd))] (x₀ : X (sourceNode d hd)) (xR : ∀ i : relayNodes d, X i.val)
+    (i : relayNodes d) : embedRelay hd x₀ xR i.val = xR i := by
+  simp [embedRelay, show i.val ≠ sourceNode d hd from
+    fun h ↦ sourceNode_notMem_relayNodes d hd (h ▸ i.property), i.property]
 
 private def blockInputEquiv {d n : ℕ} (hd : 3 ≤ d) {X : Fin d → Type*}
     [Unique (X (destNode d hd))] :
-    (Fin n → X (sourceNode d hd)) × (∀ i : relayNodes d, Fin n → X i.1) ≃
+    (Fin n → X (sourceNode d hd)) × (∀ i : relayNodes d, Fin n → X i.val) ≃
       (Fin n → ∀ i : Fin d, X i) where
   toFun p s := embedRelay hd (p.1 s) (fun i ↦ p.2 i s)
-  invFun x := (fun s ↦ x s (sourceNode d hd), fun i s ↦ x s i.1)
+  invFun x := (fun s ↦ x s (sourceNode d hd), fun i s ↦ x s i.val)
   left_inv p := Prod.ext (funext fun s ↦ by dsimp only; exact embedRelay_source hd _ _)
     (funext fun i ↦ funext fun s ↦ by dsimp only; exact embedRelay_relay hd _ _ i)
   right_inv x := funext fun s ↦ funext fun i ↦ by
@@ -243,9 +251,9 @@ structure CFBlockCodebook {d : ℕ} (hd : 3 ≤ d) (X Yhat : Fin d → Type*) (n
   /-- Source codewords `x₀(m)` for `m : Fin M₁`. -/
   src : Fin M₁ → Fin n → X (sourceNode d hd)
   /-- Relay transmission codewords `xᵢ(kPrev)` for `i : relayNodes d` and `kPrev : Fin (L i)`. -/
-  relayX : ∀ i : relayNodes d, Fin (L i) → Fin n → X i.1
+  relayX : ∀ i : relayNodes d, Fin (L i) → Fin n → X i.val
   /-- Relay compression codewords `ŷᵢ(kCurr | kPrev)` conditioned on `relayX i kPrev`. -/
-  relayYhat : ∀ i : relayNodes d, Fin (L i) → Fin (L i) → Fin n → Yhat i.1
+  relayYhat : ∀ i : relayNodes d, Fin (L i) → Fin (L i) → Fin n → Yhat i.val
 
 /-- Equivalence decomposing `CFBlockCodebook` into source codewords and per-relay `(xᵢ, ŷᵢ)`
 codebook pairs indexed by previous compression indices. -/
@@ -254,7 +262,7 @@ def cfBlockCodebookEquiv {d : ℕ} (hd : 3 ≤ d) (X Yhat : Fin d → Type*) (n 
     CFBlockCodebook hd X Yhat n M₁ L ≃
       (Fin M₁ → Fin n → X (sourceNode d hd)) ×
         (∀ i : relayNodes d, Fin (L i) →
-          (Fin n → X i.1) × (Fin (L i) → Fin n → Yhat i.1)) where
+          (Fin n → X i.val) × (Fin (L i) → Fin n → Yhat i.val)) where
   toFun C := (C.src, fun i kPrev ↦ (C.relayX i kPrev, C.relayYhat i kPrev))
   invFun p := ⟨p.1, fun i kPrev ↦ (p.2 i kPrev).1, fun i kPrev ↦ (p.2 i kPrev).2⟩
   left_inv _ := rfl
@@ -279,8 +287,8 @@ abbrev CFMultiBlockCodebook {d : ℕ} (hd : 3 ≤ d) (X Yhat : Fin d → Type*)
 
 section EnsemblePMFs
 variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*} [Unique (X (destNode d hd))]
-  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 /-- Single-block compress-forward random codebook ensemble PMF generating independent source
@@ -346,14 +354,14 @@ section CausalExecution
 compression index in `Fin (L i)`. -/
 abbrev CFCompressRule {d : ℕ} (X Y Yhat : Fin d → Type*) (T n : ℕ) (L : relayNodes d → ℕ) :=
   Fin T → ∀ (i : relayNodes d),
-    (Fin n → X i.1) → (Fin n → Y i.1) → (Fin (L i) → Fin n → Yhat i.1) → Fin (L i)
+    (Fin n → X i.val) → (Fin n → Y i.val) → (Fin (L i) → Fin n → Yhat i.val) → Fin (L i)
 
 section RelayIndices
 variable {d T n M₁ : ℕ} {hd : 3 ≤ d} {X Y Yhat : Fin d → Type*} {L : relayNodes d → ℕ}
 
 private def cfRelayPrevIdxAux (C : CFMultiBlockCodebook hd X Yhat T n M₁ L)
     (hL : ∀ i : relayNodes d, 0 < L i) (compress : CFCompressRule X Y Yhat T n L)
-    (i : relayNodes d) : (k : ℕ) → k ≤ T → (Fin k → Fin n → Y i.1) → Fin (L i)
+    (i : relayNodes d) : (k : ℕ) → k ≤ T → (Fin k → Fin n → Y i.val) → Fin (L i)
   | 0, _, _ => ⟨0, hL i⟩
   | k + 1, hk, yPast =>
     let kPrev := cfRelayPrevIdxAux C hL compress i k (Nat.le_of_succ_le hk)
@@ -364,7 +372,7 @@ private def cfRelayPrevIdxAux (C : CFMultiBlockCodebook hd X Yhat T n M₁ L)
 private lemma cfRelayPrevIdxAux_congr {C₁ C₂ : CFMultiBlockCodebook hd X Yhat T n M₁ L}
     (hL : ∀ i : relayNodes d, 0 < L i) (compress : CFCompressRule X Y Yhat T n L)
     (i : relayNodes d) :
-    ∀ (k : ℕ) (hk : k ≤ T) {y₁ y₂ : Fin k → Fin n → Y i.1},
+    ∀ (k : ℕ) (hk : k ≤ T) {y₁ y₂ : Fin k → Fin n → Y i.val},
       (∀ b : Fin T, b.val < k → C₁ b = C₂ b) → y₁ = y₂ →
       cfRelayPrevIdxAux C₁ hL compress i k hk y₁ = cfRelayPrevIdxAux C₂ hL compress i k hk y₂
   | 0, _, _, _, _, _ => rfl
@@ -380,32 +388,33 @@ variable (C : CFMultiBlockCodebook hd X Yhat T n M₁ L) (hL : ∀ i : relayNode
 
 /-- Strictly causal previous compression index of relay `i` at block `b`, depending only on relay
 `i`'s own strictly past block outputs `yPast : Fin b.val → Fin n → Y i.1`. -/
-def cfRelayPrevIdx (b : Fin T) (i : relayNodes d) (yPast : Fin b.val → Fin n → Y i.1) :
+def cfRelayPrevIdx (b : Fin T) (i : relayNodes d) (yPast : Fin b.val → Fin n → Y i.val) :
     Fin (L i) := cfRelayPrevIdxAux C hL compress i b.val b.isLt.le yPast
 
 /-- Previous compression index of relay `i` at block `b` along a full block trajectory `yBlk`. -/
 def cfBlockPrevIdx (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T) (i : relayNodes d) :
     Fin (L i) :=
   cfRelayPrevIdx C hL compress b i
-    (fun r : Fin b.val ↦ fun s : Fin n ↦ yBlk ⟨r.val, r.isLt.trans b.isLt⟩ s i.1)
+    (fun r : Fin b.val ↦ fun s : Fin n ↦ yBlk ⟨r.val, r.isLt.trans b.isLt⟩ s i.val)
 
 /-- Definitional unfolding of `cfBlockPrevIdx`. -/
 lemma cfBlockPrevIdx_def (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T)
     (i : relayNodes d) : cfBlockPrevIdx C hL compress yBlk b i =
       cfRelayPrevIdx C hL compress b i
-        (fun r : Fin b.val ↦ fun s : Fin n ↦ yBlk ⟨r.val, r.isLt.trans b.isLt⟩ s i.1) := by rfl
+        (fun r : Fin b.val ↦ fun s : Fin n ↦ yBlk ⟨r.val, r.isLt.trans b.isLt⟩ s i.val) := by rfl
 
 /-- Current compression index selected by relay `i` at the end of block `b`. -/
 def cfBlockCurrIdx (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T) (i : relayNodes d) :
     Fin (L i) :=
   let kPrev := cfBlockPrevIdx C hL compress yBlk b i
-  compress b i ((C b).relayX i kPrev) (fun s ↦ yBlk b s i.1) ((C b).relayYhat i kPrev)
+  compress b i ((C b).relayX i kPrev) (fun s ↦ yBlk b s i.val) ((C b).relayYhat i kPrev)
 
 /-- Definitional unfolding of `cfBlockCurrIdx`. -/
 lemma cfBlockCurrIdx_def (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T)
     (i : relayNodes d) : cfBlockCurrIdx C hL compress yBlk b i =
       compress b i ((C b).relayX i (cfBlockPrevIdx C hL compress yBlk b i))
-        (fun s ↦ yBlk b s i.1) ((C b).relayYhat i (cfBlockPrevIdx C hL compress yBlk b i)) := by rfl
+        (fun s ↦ yBlk b s i.val) ((C b).relayYhat i (cfBlockPrevIdx C hL compress yBlk b i)) :=
+            by rfl
 
 /-- At block `0`, every relay uses the initial compression index `⟨0, hL i⟩`. -/
 @[simp] theorem cfBlockPrevIdx_zero (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (hT : 0 < T)
@@ -422,11 +431,11 @@ theorem cfBlockPrevIdx_congr {yBlk₁ yBlk₂ : Fin T → Fin n → ∀ i : Fin 
     (hy : ∀ b' : Fin T, b' < b → yBlk₁ b' = yBlk₂ b') (i : relayNodes d) :
     cfBlockPrevIdx C hL compress yBlk₁ b i = cfBlockPrevIdx C hL compress yBlk₂ b i := by
   rw [cfBlockPrevIdx_def, cfBlockPrevIdx_def]; congr 1; funext r s
-  exact congrFun (congrFun (hy ⟨r.val, r.isLt.trans b.isLt⟩ r.isLt) s) i.1
+  exact congrFun (congrFun (hy ⟨r.val, r.isLt.trans b.isLt⟩ r.isLt) s) i.val
 
 /-- Selected relay compression codeword symbols at block `b` and time `s`. -/
 def cfBlockYhat (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T) (s : Fin n)
-    (i : relayNodes d) : Yhat i.1 :=
+    (i : relayNodes d) : Yhat i.val :=
   (C b).relayYhat i (cfBlockPrevIdx C hL compress yBlk b i)
     (cfBlockCurrIdx C hL compress yBlk b i) s
 
@@ -448,7 +457,7 @@ private def cfBlockStepInput (b : Fin T) (yHist : Fin b.val → Fin n → ∀ i 
     (s : Fin n) : ∀ i : Fin d, X i :=
   embedRelay hd ((C b).src (if hb : b.val < B then m ⟨b.val, hb⟩ else ⟨0, hM₁⟩) s)
     (fun i : relayNodes d ↦
-      (C b).relayX i (cfRelayPrevIdx C hL compress b i (fun r s' ↦ yHist r s' i.1)) s)
+      (C b).relayX i (cfRelayPrevIdx C hL compress b i (fun r s' ↦ yHist r s' i.val)) s)
 
 /-- Full `d`-node channel input vector at block `b` and within-block time `s` under multi-block
 codebook `C`, message tuple `m`, and block trajectory `yBlk`. -/
@@ -499,7 +508,7 @@ theorem cfBlockInput_congr {yBlk₁ yBlk₂ : Fin T → Fin n → ∀ i : Fin d,
 
 /-- Joint `(X, Y, Yhat)` length-`n` block outcome tuple at block `b`. -/
 def cfBlockOutcome (yBlk : Fin T → Fin n → ∀ i : Fin d, Y i) (b : Fin T) :
-    Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1) :=
+    Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val) :=
   fun s ↦ (cfBlockInput hd C hL compress hM₁ m yBlk b s, yBlk b s,
     cfBlockYhat C hL compress yBlk b s)
 
@@ -527,8 +536,8 @@ private lemma cfBlockTrajectoryPrefix_apply :
     ∀ (k : ℕ) (hk : k ≤ T) (y : Fin k → Fin n → ∀ i : Fin d, Y i),
       cfBlockTrajectoryPrefix hd W C hL compress hM₁ m k hk y =
         ∏ b : Fin k, dmcExtend n W
-          (cfBlockStepInput hd C hL compress hM₁ m ⟨b.1, b.2.trans_le hk⟩
-            (fun r : Fin b.val ↦ y ⟨r.1, r.2.trans b.2⟩)) (y b)
+          (cfBlockStepInput hd C hL compress hM₁ m ⟨b.val, b.isLt.trans_le hk⟩
+            (fun r : Fin b.val ↦ y ⟨r.val, r.isLt.trans b.isLt⟩)) (y b)
   | 0, _, y => by
     classical
     obtain rfl : y = Fin.elim0 := Subsingleton.elim _ _
@@ -605,7 +614,7 @@ def cfMultiBlockRelayCode {d T n M₁ B N : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin 
     if ht : t.val < T * n then
       let b : Fin T := ⟨t.val / n, (Nat.div_lt_iff_lt_mul hn).mpr ht⟩
       let s : Fin n := ⟨t.val % n, Nat.mod_lt t.val hn⟩
-      let yPast : Fin b.val → Fin n → Y i.1 := fun r s' ↦
+      let yPast : Fin b.val → Fin n → Y i.val := fun r s' ↦
         yHist ⟨r.val * n + s'.val, (blockPos_lt r s').trans_le (Nat.div_mul_le_self t.val n)⟩
       (C b).relayX i (cfRelayPrevIdx C hL compress b i yPast) s
     else (C ⟨0, hT⟩).relayX i ⟨0, hL i⟩ ⟨0, hn⟩
@@ -659,7 +668,7 @@ variable {d T n M₁ B N : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*} [Uni
 private lemma relayStepInput_cfMultiBlockRelayCode_block (mIdx : Fin (M₁ ^ B))
     (y : Fin N → ∀ i : Fin d, Y i) (b : Fin T) (s : Fin n) (ht : b.val * n + s.val < N) :
     relayStepInput hd (cfMultiBlockRelayCode hd C hT hn hM₁ hL hN compress dec) mIdx
-        ⟨b.val * n + s.val, ht⟩ (fun u : Fin (b.val * n + s.val) ↦ y ⟨u.1, u.2.trans ht⟩) =
+        ⟨b.val * n + s.val, ht⟩ (fun u : Fin (b.val * n + s.val) ↦ y ⟨u.val, u.isLt.trans ht⟩) =
       cfBlockInput hd C hL compress hM₁ (cfMsgEquiv B M₁ mIdx) (extractBlocks hN y) b s := by
   have hlt : b.val * n + s.val < T * n := blockPos_lt b s
   have hdiv : (b.val * n + s.val) / n = b.val := by
@@ -725,7 +734,8 @@ theorem relayTrajectoryPMF_cfMultiBlockRelayCode_map_extractBlocks (mIdx : Fin (
             dmcExtend n W (cfBlockInput hd C hL compress hM₁ (cfMsgEquiv B M₁ mIdx) yBlk b)
               (yBlk b)) *
           (∏ j : Fin (N - T * n),
-            qTail j (fun u : Fin j.val ↦ yTail ⟨u.1, u.2.trans j.2⟩) (yTail j)) := fun yTail ↦ by
+            qTail j (fun u : Fin j.val ↦ yTail ⟨u.val, u.isLt.trans j.isLt⟩) (yTail j)) :=
+                fun yTail ↦ by
       let y := splitBlocksTailEquiv hN (yBlk, yTail)
       rw [relayTrajectoryPMF_apply, ← Equiv.prod_comp (blockIndexSplitEquiv hN),
         Fintype.prod_sum_type, Fintype.prod_prod_type]
@@ -742,7 +752,7 @@ theorem relayTrajectoryPMF_cfMultiBlockRelayCode_map_extractBlocks (mIdx : Fin (
           rw [Nat.add_comm, Nat.mul_comm]
         rw [hidx]
         change W (relayStepInput hd code mIdx ⟨b.val * n + s.val, hbn⟩
-            (fun u : Fin (b.val * n + s.val) ↦ y ⟨u.1, u.2.trans hbn⟩))
+            (fun u : Fin (b.val * n + s.val) ↦ y ⟨u.val, u.isLt.trans hbn⟩))
           (y ⟨b.val * n + s.val, hbn⟩) = _
         have hybs : y ⟨b.val * n + s.val, hbn⟩ = yBlk b s := by
           simpa [y] using congrFun (congrFun (extractBlocks_splitBlocksTailEquiv hN yBlk yTail) b) s
@@ -753,12 +763,12 @@ theorem relayTrajectoryPMF_cfMultiBlockRelayCode_map_extractBlocks (mIdx : Fin (
           ext; simp [blockIndexSplitEquiv]
         rw [hidx]
         change W (relayStepInput hd code mIdx ⟨T * n + j.val, by omega⟩
-            (fun u : Fin (T * n + j.val) ↦ y ⟨u.1, by omega⟩))
+            (fun u : Fin (T * n + j.val) ↦ y ⟨u.val, by omega⟩))
           (y ⟨T * n + j.val, by omega⟩) = _
         have hyj : y ⟨T * n + j.val, by omega⟩ = yTail j := by
           have hnot : ¬(T * n + j.val < T * n) := by omega
           simp [y, splitBlocksTailEquiv, hnot]
-        have hhist : (fun u : Fin (T * n + j.val) ↦ y ⟨u.1, by omega⟩) =
+        have hhist : (fun u : Fin (T * n + j.val) ↦ y ⟨u.val, by omega⟩) =
             (fun u : Fin (T * n + j.val) ↦
               if hu : u.val < T * n then
                 yBlk ⟨u.val / n, (Nat.div_lt_iff_lt_mul hn).mpr hu⟩ ⟨u.val % n, Nat.mod_lt u.val hn⟩
@@ -824,8 +834,8 @@ section SingleBlockInvariance
 private lemma map_cfBlockCodebookPMF_active {d n M₁ : ℕ} (hd : 3 ≤ d)
     {X Y Yhat : Fin d → Type*} [∀ i, Finite (X i)] [∀ i, Finite (Yhat i)]
     [Unique (X (destNode d hd))] {L : relayNodes d → ℕ}
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (m₀ : Fin M₁) (kPrev : ∀ i : relayNodes d, Fin (L i)) :
     (cfBlockCodebookPMF hd pX1 pX pYhat W n M₁ L).map
@@ -834,7 +844,7 @@ private lemma map_cfBlockCodebookPMF_active {d n M₁ : ℕ} (hd : 3 ≤ d)
       channelJointPMF (PMF.pi fun _ : Fin n ↦ cfInputPMF hd pX1 pX)
         (fun x ↦ PMF.pi fun i : relayNodes d ↦
           PMF.pi fun _ : Fin (L i) ↦
-            dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ x s i.1)) := by
+            dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ x s i.val)) := by
   classical
   let srcPMF := PMF.pi fun _ : Fin M₁ ↦ PMF.pi fun _ : Fin n ↦ pX1
   let pairPMF (i : relayNodes d) :=
@@ -844,12 +854,12 @@ private lemma map_cfBlockCodebookPMF_active {d n M₁ : ℕ} (hd : 3 ≤ d)
   let πSrc : (Fin M₁ → Fin n → X (sourceNode d hd)) → (Fin n → X (sourceNode d hd)) :=
     fun f ↦ f m₀
   let πRel : (∀ i : relayNodes d, Fin (L i) →
-        (Fin n → X i.1) × (Fin (L i) → Fin n → Yhat i.1)) →
-      (∀ i : relayNodes d, (Fin n → X i.1) × (Fin (L i) → Fin n → Yhat i.1)) :=
+        (Fin n → X i.val) × (Fin (L i) → Fin n → Yhat i.val)) →
+      (∀ i : relayNodes d, (Fin n → X i.val) × (Fin (L i) → Fin n → Yhat i.val)) :=
     fun g i ↦ g i (kPrev i)
   let combine : (Fin n → X (sourceNode d hd)) ×
-      (∀ i : relayNodes d, (Fin n → X i.1) × (Fin (L i) → Fin n → Yhat i.1)) ≃
-      (Fin n → ∀ i : Fin d, X i) × (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1) :=
+      (∀ i : relayNodes d, (Fin n → X i.val) × (Fin (L i) → Fin n → Yhat i.val)) ≃
+      (Fin n → ∀ i : Fin d, X i) × (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val) :=
     { toFun p := (blockInputEquiv hd (p.1, fun i ↦ (p.2 i).1), fun i ↦ (p.2 i).2)
       invFun q := let bx := (blockInputEquiv hd).symm q.1; (bx.1, fun i ↦ (bx.2 i, q.2 i))
       left_inv p := by
@@ -880,7 +890,7 @@ private lemma map_cfBlockCodebookPMF_active {d n M₁ : ℕ} (hd : 3 ≤ d)
   rw [cfBlockCodebookPMF_def, PMF.map_comp, hcomp, ← PMF.map_comp, hprod]
   ext ⟨x, c⟩
   have hcomb : combine.symm (x, c) =
-      (fun s ↦ x s (sourceNode d hd), fun i ↦ (fun s ↦ x s i.1, c i)) := rfl
+      (fun s ↦ x s (sourceNode d hd), fun i ↦ (fun s ↦ x s i.val, c i)) := rfl
   rw [pmf_map_equiv_apply, hcomb, channelJointPMF_apply, channelJointPMF_apply, PMF.pi_apply,
     PMF.pi_apply, PMF.pi_apply, PMF.pi_apply]
   dsimp only [pairPMF]
@@ -891,8 +901,8 @@ private lemma map_cfBlockCodebookPMF_active {d n M₁ : ℕ} (hd : 3 ≤ d)
 section PrefixJoint
 variable {d T n M₁ B : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*} [Unique (X (destNode d hd))]
   {L : relayNodes d → ℕ}
-  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
   (hL : ∀ i : relayNodes d, 0 < L i) (compress : CFCompressRule X Y Yhat T n L)
   (hM₁ : 0 < M₁) (m : Fin B → Fin M₁)
@@ -903,7 +913,7 @@ private def cfPrefixPrevIdx (k : ℕ) (hk : k ≤ T)
   cfRelayPrevIdxAux
     (fun b : Fin T ↦ if hb : b.val < k then CPre ⟨b.val, hb⟩ else
       (cfBlockCodebookPMF hd pX1 pX pYhat W n M₁ L).support_nonempty.some)
-    hL compress i k hk (fun r s ↦ yPre r s i.1)
+    hL compress i k hk (fun r s ↦ yPre r s i.val)
 
 private def cfPrefixJointPMF : (k : ℕ) → k ≤ T →
     PMF ((Fin k → CFBlockCodebook hd X Yhat n M₁ L) × (Fin k → Fin n → ∀ i : Fin d, Y i))
@@ -920,21 +930,21 @@ private lemma cfPrefixJointPMF_apply :
     ∀ (k : ℕ) (hk : k ≤ T) (C : CFMultiBlockCodebook hd X Yhat T n M₁ L)
       (y : Fin k → Fin n → ∀ i : Fin d, Y i),
       cfPrefixJointPMF hd pX1 pX pYhat W hL compress hM₁ m k hk
-          (fun b : Fin k ↦ C ⟨b.1, b.2.trans_le hk⟩, y) =
-        (∏ b : Fin k, cfBlockCodebookPMF hd pX1 pX pYhat W n M₁ L (C ⟨b.1, b.2.trans_le hk⟩)) *
+          (fun b : Fin k ↦ C ⟨b.val, b.isLt.trans_le hk⟩, y) =
+        (∏ b : Fin k, cfBlockCodebookPMF hd pX1 pX pYhat W n M₁ L (C ⟨b.val, b.isLt.trans_le hk⟩)) *
           cfBlockTrajectoryPrefix hd W C hL compress hM₁ m k hk y
   | 0, _, C, y => by
     classical
     obtain rfl : y = Fin.elim0 := Subsingleton.elim _ _
-    have hC0 : (fun b : Fin 0 ↦ C ⟨b.1, b.2.trans_le (Nat.zero_le T)⟩) = Fin.elim0 :=
+    have hC0 : (fun b : Fin 0 ↦ C ⟨b.val, b.isLt.trans_le (Nat.zero_le T)⟩) = Fin.elim0 :=
       Subsingleton.elim _ _
     simp [cfPrefixJointPMF, cfBlockTrajectoryPrefix, hC0]
   | k + 1, hk, C, y => by
     classical
     let CPre : Fin k → CFBlockCodebook hd X Yhat n M₁ L :=
-      fun b ↦ C ⟨b.1, b.2.trans_le (Nat.le_of_succ_le hk)⟩
+      fun b ↦ C ⟨b.val, b.isLt.trans_le (Nat.le_of_succ_le hk)⟩
     let Ck : CFBlockCodebook hd X Yhat n M₁ L := C ⟨k, hk⟩
-    have hsnocC : (fun b : Fin (k + 1) ↦ C ⟨b.1, b.2.trans_le hk⟩) = Fin.snoc CPre Ck :=
+    have hsnocC : (fun b : Fin (k + 1) ↦ C ⟨b.val, b.isLt.trans_le hk⟩) = Fin.snoc CPre Ck :=
       funext fun b ↦ Fin.lastCases (by simp [Ck]) (fun r ↦ by simp [CPre]) b
     simp only [cfPrefixJointPMF, PMF.bind_apply]
     rw [tsum_eq_single (CPre, Fin.init y)]
@@ -942,7 +952,7 @@ private lemma cfPrefixJointPMF_apply :
       · have hprev : ∀ i : relayNodes d,
             cfPrefixPrevIdx hd pX1 pX pYhat W hL compress k (Nat.le_of_succ_le hk) CPre
               (Fin.init y) i =
-            cfRelayPrevIdx C hL compress ⟨k, hk⟩ i (fun r s ↦ Fin.init y r s i.1) := fun i ↦
+            cfRelayPrevIdx C hL compress ⟨k, hk⟩ i (fun r s ↦ Fin.init y r s i.val) := fun i ↦
           cfRelayPrevIdxAux_congr hL compress i k (Nat.le_of_succ_le hk)
             (fun b hb ↦ by simp [hb, CPre]) rfl
         have hx0 : (fun s ↦ embedRelay hd
@@ -952,7 +962,7 @@ private lemma cfPrefixJointPMF_apply :
             cfBlockStepInput hd C hL compress hM₁ m ⟨k, hk⟩ (Fin.init y) := by
           funext s; simp only [cfBlockStepInput, hprev, Ck]
         rw [hx0, PMF.map_apply, tsum_eq_single (y (Fin.last k))]
-        · have heq : (fun b : Fin (k + 1) ↦ C ⟨b.1, b.2.trans_le hk⟩, y) =
+        · have heq : (fun b : Fin (k + 1) ↦ C ⟨b.val, b.isLt.trans_le hk⟩, y) =
               (Fin.snoc CPre Ck, Fin.snoc (Fin.init y) (y (Fin.last k))) :=
             Prod.ext hsnocC (Fin.snoc_init_self y).symm
           simp only [heq, ↓reduceIte]
@@ -998,8 +1008,8 @@ private lemma cfPrefixJointPMF_map_init (k : ℕ) (hk : k + 1 ≤ T) :
 private lemma cfPrefixJointPMF_map_trunc_le {k : ℕ} :
     ∀ {r : ℕ} (hkr : k ≤ r) (hrT : r ≤ T),
       (cfPrefixJointPMF hd pX1 pX pYhat W hL compress hM₁ m r hrT).map
-        (fun q ↦ (fun b : Fin k ↦ q.1 ⟨b.1, b.2.trans_le hkr⟩,
-                  fun b : Fin k ↦ q.2 ⟨b.1, b.2.trans_le hkr⟩)) =
+        (fun q ↦ (fun b : Fin k ↦ q.1 ⟨b.val, b.isLt.trans_le hkr⟩,
+                  fun b : Fin k ↦ q.2 ⟨b.val, b.isLt.trans_le hkr⟩)) =
         cfPrefixJointPMF hd pX1 pX pYhat W hL compress hM₁ m k (hkr.trans hrT) := by
   intro r hkr
   induction hkr with
@@ -1008,12 +1018,12 @@ private lemma cfPrefixJointPMF_map_trunc_le {k : ℕ} :
     intro hrT
     have hcomp : (fun q : (Fin (r + 1) → CFBlockCodebook hd X Yhat n M₁ L) ×
         (Fin (r + 1) → Fin n → ∀ i : Fin d, Y i) ↦
-          (fun b : Fin k ↦ q.1 ⟨b.1, b.2.trans_le (Nat.le_succ_of_le hkr)⟩,
-           fun b : Fin k ↦ q.2 ⟨b.1, b.2.trans_le (Nat.le_succ_of_le hkr)⟩)) =
+          (fun b : Fin k ↦ q.1 ⟨b.val, b.isLt.trans_le (Nat.le_succ_of_le hkr)⟩,
+           fun b : Fin k ↦ q.2 ⟨b.val, b.isLt.trans_le (Nat.le_succ_of_le hkr)⟩)) =
         (fun q : (Fin r → CFBlockCodebook hd X Yhat n M₁ L) ×
           (Fin r → Fin n → ∀ i : Fin d, Y i) ↦
-            (fun b : Fin k ↦ q.1 ⟨b.1, b.2.trans_le hkr⟩,
-             fun b : Fin k ↦ q.2 ⟨b.1, b.2.trans_le hkr⟩)) ∘
+            (fun b : Fin k ↦ q.1 ⟨b.val, b.isLt.trans_le hkr⟩,
+             fun b : Fin k ↦ q.2 ⟨b.val, b.isLt.trans_le hkr⟩)) ∘
         (fun q ↦ (Fin.init q.1, Fin.init q.2)) := rfl
     rw [hcomp, ← PMF.map_comp, cfPrefixJointPMF_map_init, ih (Nat.le_of_succ_le hrT)]
 
@@ -1021,7 +1031,7 @@ private def cfBlockExtract (b₀ : Fin T)
     (q : (Fin (b₀.val + 1) → CFBlockCodebook hd X Yhat n M₁ L) ×
       (Fin (b₀.val + 1) → Fin n → ∀ i : Fin d, Y i)) :
     (Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i)) ×
-      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1) :=
+      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val) :=
   let prevIdx := cfPrefixPrevIdx hd pX1 pX pYhat W hL compress b₀.val b₀.isLt.le
     (Fin.init q.1) (Fin.init q.2)
   let m₀ : Fin M₁ := if hb : b₀.val < B then m ⟨b₀.val, hb⟩ else ⟨0, hM₁⟩
@@ -1036,11 +1046,11 @@ private lemma cfPrefixJointPMF_map_cfBlockExtract [∀ i, Finite (X i)] [∀ i, 
       (cfBlockExtract hd pX1 pX pYhat W hL compress hM₁ m b₀) =
       channelJointPMF (PMF.pi fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W)
         (fun xy ↦ PMF.pi fun i : relayNodes d ↦ PMF.pi fun _ : Fin (L i) ↦
-          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.1)) := by
+          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.val)) := by
   classical
   let singlePMF := channelJointPMF (PMF.pi fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W)
     (fun xy ↦ PMF.pi fun i : relayNodes d ↦ PMF.pi fun _ : Fin (L i) ↦
-      dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.1))
+      dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.val))
   simp only [cfPrefixJointPMF, PMF.map_bind]
   have hstep : ∀ p : (Fin b₀.val → CFBlockCodebook hd X Yhat n M₁ L) ×
       (Fin b₀.val → Fin n → ∀ i : Fin d, Y i),
@@ -1077,7 +1087,7 @@ private lemma cfPrefixJointPMF_map_cfBlockExtract [∀ i, Finite (X i)] [∀ i, 
         fun i ↦ C₀.relayYhat i (kPrev i)))
       (fun xc ↦ (dmcExtend n W xc.1).map fun y₀ ↦ (fun s ↦ (xc.1 s, y₀ s), xc.2))).symm
     change (cfBlockCodebookPMF hd pX1 pX pYhat W n M₁ L).bind
-      ((fun xc : (Fin n → ∀ i : Fin d, X i) × (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1) ↦
+      ((fun xc : (Fin n → ∀ i : Fin d, X i) × (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val) ↦
         (dmcExtend n W xc.1).map fun y₀ ↦ (fun s ↦ (xc.1 s, y₀ s), xc.2)) ∘
         fun C₀ ↦ (fun s ↦ embedRelay hd (C₀.src m₀ s) (fun i ↦ C₀.relayX i (kPrev i) s),
           fun i ↦ C₀.relayYhat i (kPrev i))) = singlePMF
@@ -1108,37 +1118,38 @@ codebooks drawn from `cfYhatGivenX`. -/
 theorem cfEnsemble_block_expectation_eq_singleBlock {d T n M₁ B : ℕ} (hd : 3 ≤ d)
     {X Y Yhat : Fin d → Type*} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [Unique (X (destNode d hd))] {L : relayNodes d → ℕ}
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (hL : ∀ i : relayNodes d, 0 < L i) (compress : CFCompressRule X Y Yhat T n L)
     (hM₁ : 0 < M₁) (m : Fin B → Fin M₁) (b₀ : Fin T)
     (f : (Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-      (∀ i : relayNodes d, Yhat i.1)) → ℝ) :
+      (∀ i : relayNodes d, Yhat i.val)) → ℝ) :
     ∑ C : CFMultiBlockCodebook hd X Yhat T n M₁ L,
       ∑ yBlk : Fin T → Fin n → ∀ i : Fin d, Y i,
         (cfMultiBlockPMF hd pX1 pX pYhat W T n M₁ L C).toReal *
           (cfBlockTrajectoryPMF hd W C hL compress hM₁ m yBlk).toReal *
             f (cfBlockOutcome hd C hL compress hM₁ m yBlk b₀) =
     ∑ xy : Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i),
-      ∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1,
+      ∑ c : ∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val,
         (PMF.pi (fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W) xy).toReal *
           (PMF.pi (fun i : relayNodes d ↦
             PMF.pi fun _ : Fin (L i) ↦
-              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.1)) c).toReal *
+              dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.val)) c).toReal *
           f (fun s ↦ ((xy s).1, (xy s).2, fun i ↦
-            c i (compress b₀ i (fun s' ↦ (xy s').1 i.1) (fun s' ↦ (xy s').2 i.1) (c i)) s)) := by
+            c i (compress b₀ i (fun s' ↦ (xy s').1 i.val) (fun s' ↦ (xy s').2 i.val)
+                (c i)) s)) := by
   classical
   let ψ : (Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i)) ×
-      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.1) →
-      Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1) :=
+      (∀ i : relayNodes d, Fin (L i) → Fin n → Yhat i.val) →
+      Fin n → (∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val) :=
     fun q s ↦ ((q.1 s).1, (q.1 s).2, fun i ↦
-      q.2 i (compress b₀ i (fun s' ↦ (q.1 s').1 i.1) (fun s' ↦ (q.1 s').2 i.1) (q.2 i)) s)
+      q.2 i (compress b₀ i (fun s' ↦ (q.1 s').1 i.val) (fun s' ↦ (q.1 s').2 i.val) (q.2 i)) s)
   let trunc : (CFMultiBlockCodebook hd X Yhat T n M₁ L) × (Fin T → Fin n → ∀ i : Fin d, Y i) →
       (Fin (b₀.val + 1) → CFBlockCodebook hd X Yhat n M₁ L) ×
       (Fin (b₀.val + 1) → Fin n → ∀ i : Fin d, Y i) := fun q ↦
-    (fun b : Fin (b₀.val + 1) ↦ q.1 ⟨b.1, b.2.trans_le b₀.isLt⟩,
-     fun b : Fin (b₀.val + 1) ↦ q.2 ⟨b.1, b.2.trans_le b₀.isLt⟩)
+    (fun b : Fin (b₀.val + 1) ↦ q.1 ⟨b.val, b.isLt.trans_le b₀.isLt⟩,
+     fun b : Fin (b₀.val + 1) ↦ q.2 ⟨b.val, b.isLt.trans_le b₀.isLt⟩)
   let φ := cfBlockExtract hd pX1 pX pYhat W hL compress hM₁ m b₀
   have hfull : ∀ q : CFMultiBlockCodebook hd X Yhat T n M₁ L × (Fin T → Fin n → ∀ i : Fin d, Y i),
       cfPrefixJointPMF hd pX1 pX pYhat W hL compress hM₁ m T le_rfl q =
@@ -1149,7 +1160,7 @@ theorem cfEnsemble_block_expectation_eq_singleBlock {d T n M₁ B : ℕ} (hd : 3
   have hmapFull : (cfPrefixJointPMF hd pX1 pX pYhat W hL compress hM₁ m T le_rfl).map (φ ∘ trunc) =
       channelJointPMF (PMF.pi fun _ : Fin n ↦ channelJointPMF (cfInputPMF hd pX1 pX) W)
         (fun xy ↦ PMF.pi fun i : relayNodes d ↦ PMF.pi fun _ : Fin (L i) ↦
-          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.1)) := by
+          dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i) (fun s ↦ (xy s).1 i.val)) := by
     rw [← PMF.map_comp, cfPrefixJointPMF_map_trunc_le hd pX1 pX pYhat W hL compress hM₁ m
       b₀.isLt le_rfl, cfPrefixJointPMF_map_cfBlockExtract]
   have hout : ∀ C yBlk, cfBlockOutcome hd C hL compress hM₁ m yBlk b₀ = ψ (φ (trunc (C, yBlk))) :=
@@ -1169,9 +1180,9 @@ theorem cfEnsemble_block_expectation_eq_singleBlock {d T n M₁ B : ℕ} (hd : 3
           (funext fun i ↦ by simp only [φ, cfBlockExtract, hlastC, hkPrev])
       rw [hφ]; funext s; refine Prod.ext rfl (Prod.ext rfl (funext fun i ↦ ?_))
       simp only [cfBlockOutcome_def, cfBlockYhat_def, cfBlockCurrIdx_def, ψ]
-      have hrel : (fun s' : Fin n ↦ cfBlockInput hd C hL compress hM₁ m yBlk b₀ s' i.1) =
+      have hrel : (fun s' : Fin n ↦ cfBlockInput hd C hL compress hM₁ m yBlk b₀ s' i.val) =
           (C b₀).relayX i (cfBlockPrevIdx C hL compress yBlk b₀ i) :=
-        funext fun s' ↦ cfBlockInput_relay hd C hL compress hM₁ m yBlk b₀ s' i.2
+        funext fun s' ↦ cfBlockInput_relay hd C hL compress hM₁ m yBlk b₀ s' i.property
       rw [hrel]
   rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
   have hlhs : ∑ q : CFMultiBlockCodebook hd X Yhat T n M₁ L × (Fin T → Fin n → ∀ i : Fin d, Y i),

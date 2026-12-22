@@ -48,6 +48,9 @@ axioms), and proves under standard Lean axioms:
   Probab. **22** (2017), no. 51, 1–7.
 * Thomas Royen, *A simple proof of the Gaussian correlation conjecture extended to some
   multivariate gamma distributions*, Far East J. Theor. Stat. **48** (2014), no. 2, 139–145.
+* Rotem Assouline, Arnon Chor, Shay Sadovsky, *A refinement of the \v{S}id\'ak-Khatri inequality
+  and a strong Gaussian correlation conjecture*, arXiv:2407.15684 (2024) (source licensed under
+  CC BY 4.0).
 
 ## Main declarations
 

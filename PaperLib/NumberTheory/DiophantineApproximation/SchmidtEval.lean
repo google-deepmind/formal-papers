@@ -14,10 +14,10 @@ public import TauCeti.RingTheory.MvPolynomial.FormIndex.Hyperplane
 public import TauCeti.RingTheory.MvPolynomial.FormIndex.Specialization
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.BlockSubst
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.ChainRule
-public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Ideal
 public import PaperLib.NumberTheory.DiophantineApproximation.SchmidtMinima
 
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
@@ -52,47 +52,6 @@ namespace NumberField.SchmidtEval
 
 section FormIndexBridge
 
-/-- Restricting a polynomial by setting variables outside `S` to `0` preserves coefficients
-supported inside `S`. -/
-private lemma coeff_aeval_ite_zero {K σ : Type*} [CommSemiring K]
-    (p : σ → Prop) [DecidablePred p] (F : MvPolynomial σ K) (ν : σ →₀ ℕ)
-    (hν : ∀ s ∈ ν.support, p s) :
-    (aeval (fun s ↦ if p s then X s else (0 : MvPolynomial σ K)) F).coeff ν = F.coeff ν := by
-  classical
-  let φ : MvPolynomial σ K →ₐ[K] MvPolynomial σ K :=
-    aeval fun s ↦ if p s then X s else (0 : MvPolynomial σ K)
-  have hmon (α : σ →₀ ℕ) : (φ (monomial α (1 : K))).coeff ν = if α = ν then 1 else 0 := by
-    by_cases hα : ∀ s ∈ α.support, p s
-    · have hfix : φ (monomial α (1 : K)) = monomial α (1 : K) := by
-        rw [monomial_eq, C_1, one_mul, map_finsuppProd]
-        refine Finsupp.prod_congr fun s hs ↦ ?_
-        simp [φ, hα s hs]
-      rw [hfix, coeff_monomial]
-    · push Not at hα
-      obtain ⟨s, hs, hns⟩ := hα
-      have hzero : φ (monomial α (1 : K)) = 0 := by
-        rw [monomial_eq, C_1, one_mul, map_finsuppProd, Finsupp.prod]
-        refine Finset.prod_eq_zero hs ?_
-        simp [φ, hns, zero_pow (Finsupp.mem_support_iff.mp hs)]
-      have hne : α ≠ ν := fun h ↦ hns (hν s (h ▸ hs))
-      simp [hzero, hne]
-  conv_lhs => rw [F.as_sum]
-  rw [map_sum, coeff_sum]
-  calc ∑ α ∈ F.support, (φ (monomial α (F.coeff α))).coeff ν
-      = ∑ α ∈ F.support, F.coeff α * (φ (monomial α (1 : K))).coeff ν := by
-        refine sum_congr rfl fun α _ ↦ ?_
-        have hsm : monomial α (F.coeff α) = C (F.coeff α) * monomial α (1 : K) := by
-          rw [monomial_eq, monomial_eq, C_1, one_mul]
-        rw [hsm, map_mul, algHom_C, algebraMap_eq, coeff_C_mul]
-    _ = ∑ α ∈ F.support, if α = ν then F.coeff α else 0 := by
-        refine sum_congr rfl fun α _ ↦ by rw [hmon α]; split_ifs <;> simp
-    _ = F.coeff ν := by
-        by_cases hmem : ν ∈ F.support
-        · rw [sum_ite_eq' F.support ν (fun α ↦ F.coeff α)]
-          simp [hmem]
-        · rw [sum_ite_eq' F.support ν (fun α ↦ F.coeff α)]
-          simp [hmem, (notMem_support_iff.mp hmem).symm]
-
 /-- If `formIndex d M P < ENNReal.ofReal t` along nonzero forms `M h` with hyperplane bases `b h`,
 then there is a derivative order `I` of weighted block order `< t` whose Hasse derivative
 `hasseDeriv I P` restricts nontrivially along `blockLinearForm` to the hyperplanes `ker (M h)`. -/
@@ -108,310 +67,52 @@ theorem exists_hasseDeriv_aeval_blockLinearForm_ne_zero_of_formIndex_lt
     ∃ I : Fin m × Fin n →₀ ℕ,
       ∑ h : Fin m, (∑ l : Fin n, (I (h, l) : ℝ)) / d h < t ∧
       aeval (blockLinearForm (fun h l a ↦ b h a l)) (hasseDeriv I P) ≠ 0 := by
-  classical
-  choose i₀ hi₀ using fun h ↦ Function.ne_iff.mp (hM h)
-  let Q : MvPolynomial (Fin m × Fin n) K := substFormInv M i₀ P
-  let g : Fin m × Fin n → MvPolynomial (Fin m × Fin n) K :=
-    fun p ↦ if p.2 = i₀ p.1 then ∑ l, C (M p.1 l) * X (p.1, l) else X p
-  have hsubst : substForm M i₀ = aeval g := by
-    ext ⟨h, l⟩
-    dsimp only [g]
-    by_cases hl : l = i₀ h
-    · subst hl
-      simp [substForm_X_self]
-    · simp [hl, substForm_X_of_ne]
-  have hP_eq : P = aeval g Q := by
-    rw [← hsubst, substForm_substFormInv hi₀ P]
-  have hg_hom : ∀ s, (g s).IsHomogeneous 1 := fun s ↦ by
-    dsimp only [g]
-    split_ifs
-    · exact IsHomogeneous.sum _ _ _ fun l _ ↦ isHomogeneous_C_mul_X _ _
-    · exact isHomogeneous_X K s
-  -- Extract a monomial `μ ∈ Q.support` achieving weighted order `< t`.
-  rw [formIndex_eq_iInf hi₀ P] at hidx
-  obtain ⟨μ, hμ_supp, hμ_lt_enn⟩ := by
-    simpa only [iInf_lt_iff] using hidx
-  have hμ_lt : ∑ h : Fin m, (μ (h, i₀ h) : ℝ) / d h < t := by
-    have hconv : ∑ h : Fin m, (μ (h, i₀ h) : ℝ≥0∞) / (d h : ℝ≥0∞) =
-        ENNReal.ofReal (∑ h : Fin m, (μ (h, i₀ h) : ℝ) / d h) := by
-      rw [ENNReal.ofReal_sum_of_nonneg fun h _ ↦ by positivity]
-      refine sum_congr rfl fun h _ ↦ ?_
-      rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.mpr (hd h)), ENNReal.ofReal_natCast,
-        ENNReal.ofReal_natCast]
-    rw [hconv, ENNReal.ofReal_lt_ofReal_iff ht] at hμ_lt_enn
-    exact hμ_lt_enn
-  -- Choose derivative order `I` supported on `{(h, i₀ h)}` with `I (h, i₀ h) = μ (h, i₀ h)`.
-  let k : Fin m → ℕ := fun h ↦ μ (h, i₀ h)
-  let I : Fin m × Fin n →₀ ℕ := ∑ h : Fin m, Finsupp.single (h, i₀ h) (k h)
-  have hI_apply (h : Fin m) (l : Fin n) : I (h, l) = if l = i₀ h then k h else 0 := by
-    have hsum_apply (s : Finset (Fin m)) (p : Fin m × Fin n) :
-        (∑ h' ∈ s, Finsupp.single (h', i₀ h') (k h')) p =
-          ∑ h' ∈ s, Finsupp.single (h', i₀ h') (k h') p := by
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert a s ha _ => simp [sum_insert ha]
-    change (∑ h' ∈ univ, Finsupp.single (h', i₀ h') (k h')) (h, l) = _
-    rw [hsum_apply]
-    by_cases hl : l = i₀ h
-    · subst hl
-      simp only [↓reduceIte]
-      rw [sum_eq_single h]
-      · simp
-      · intro h' _ hne
-        simp [hne]
-      · intro hm; exact (hm (mem_univ h)).elim
-    · simp only [hl, ↓reduceIte]
-      refine sum_eq_zero fun h' _ ↦ ?_
-      rw [Finsupp.single_apply]
-      split_ifs with heq
-      · cases heq; exact (hl rfl).elim
-      · rfl
-  have hI_sum (h : Fin m) : ∑ l : Fin n, (I (h, l) : ℝ) = (k h : ℝ) := by
-    rw [sum_eq_single (i₀ h)]
-    · simp [hI_apply]
-    · intro l _ hl; simp [hI_apply, hl]
-    · intro hm; exact (hm (mem_univ _)).elim
-  have hI_ord : ∑ h : Fin m, (∑ l : Fin n, (I (h, l) : ℝ)) / d h < t := by
-    simpa only [hI_sum] using hμ_lt
-  -- Compute `hasseDeriv I P = (∏ h, M h (i₀ h) ^ k h) • substForm M i₀ (hasseDeriv I Q)`.
-  have hderiv_eq : hasseDeriv I P =
-      (∏ h : Fin m, M h (i₀ h) ^ k h) • aeval g (hasseDeriv I Q) := by
-    rw [hP_eq, hasseDeriv_aeval hg_hom I Q]
-    have hI_mem : I ∈ (univ : Finset (Fin m × Fin n)).finsuppAntidiag I.degree := by
-      rw [mem_finsuppAntidiag]
-      exact ⟨by rw [Finsupp.degree_eq_sum], subset_univ _⟩
-    rw [sum_eq_single I]
-    · congr 1
-      -- Extract `[X^I] aeval g (monomial I 1)` by killing variables off `(h, i₀ h)`.
-      let π₀ : MvPolynomial (Fin m × Fin n) K →ₐ[K] MvPolynomial (Fin m × Fin n) K :=
-        aeval fun p ↦ if p.2 = i₀ p.1 then X p else (0 : MvPolynomial (Fin m × Fin n) K)
-      have hI_supp : ∀ p ∈ I.support, p.2 = i₀ p.1 := by
-        intro ⟨h, l⟩ hp
-        rw [Finsupp.mem_support_iff, hI_apply] at hp
-        by_contra hne
-        simp [hne] at hp
-      rw [← coeff_aeval_ite_zero (fun p : Fin m × Fin n ↦ p.2 = i₀ p.1)
-        (aeval g (monomial I (1 : K))) I hI_supp]
-      have hmonI : monomial I (1 : K) = ∏ h : Fin m, X (h, i₀ h) ^ k h := by
-        rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-          Fintype.prod_prod_type]
-        refine prod_congr rfl fun h _ ↦ ?_
-        rw [prod_eq_single (i₀ h)]
-        · simp [hI_apply]
-        · intro l _ hl; simp [hI_apply, hl]
-        · intro hm; exact (hm (mem_univ _)).elim
-      have hπg : π₀ (aeval g (monomial I (1 : K))) =
-          C (∏ h : Fin m, M h (i₀ h) ^ k h) * monomial I (1 : K) := by
-        rw [hmonI, map_prod, map_prod]
-        have hfac (h : Fin m) :
-            π₀ (aeval g ((X (h, i₀ h) : MvPolynomial (Fin m × Fin n) K) ^ k h)) =
-              C (M h (i₀ h) ^ k h) * X (h, i₀ h) ^ k h := by
-          rw [map_pow, map_pow, aeval_X]
-          dsimp only [g]
-          rw [ite_eq_left_iff.mpr (fun h' ↦ (h' rfl).elim), map_sum, sum_eq_single (i₀ h)]
-          · rw [map_mul, algHom_C, algebraMap_eq]
-            simp only [π₀, aeval_X, ↓reduceIte, mul_pow, map_pow]
-          · intro l _ hl
-            rw [map_mul, algHom_C, algebraMap_eq]
-            simp [π₀, hl]
-          · intro hm; exact (hm (mem_univ _)).elim
-        simp_rw [hfac, prod_mul_distrib, ← map_prod]
-      change (π₀ (aeval g (monomial I (1 : K)))).coeff I = _
-      rw [hπg, coeff_C_mul, coeff_monomial]
-      simp
-    · intro e _ heI
-      have hcoeff0 : (aeval g (monomial e (1 : K))).coeff I = 0 := by
-        by_contra hne
-        -- First show `e (h, l) = 0` for all `l ≠ i₀ h`.
-        have hoff : ∀ h l, l ≠ i₀ h → e (h, l) = 0 := by
-          intro h l hl
-          by_contra he0
-          have hle : Finsupp.single (h, l) 1 ≤ e := by
-            intro p
-            by_cases hp : p = (h, l)
-            · subst hp; simp; omega
-            · simp [Ne.symm hp]
-          have hsplit : monomial e (1 : K) =
-              X (h, l) * monomial (e - Finsupp.single (h, l) 1) 1 := by
-            rw [X, monomial_mul_monomial, one_mul, add_tsub_cancel_of_le hle]
-          have hdiv : aeval g (monomial e (1 : K)) =
-              X (h, l) * aeval g (monomial (e - Finsupp.single (h, l) 1) (1 : K)) := by
-            rw [hsplit, map_mul, aeval_X]
-            simp [g, hl]
-          have hcoeff_div0 :
-              (X (h, l) * aeval g (monomial (e - Finsupp.single (h, l) 1) (1 : K))).coeff I =
-                0 := by
-            rw [MvPolynomial.coeff_mul]
-            refine sum_eq_zero fun p hp ↦ ?_
-            have hsum := mem_antidiagonal.mp hp
-            have hp1 : p.1 (h, l) = 0 := by
-              have h0 : p.1 (h, l) + p.2 (h, l) = 0 := by
-                rw [← Finsupp.add_apply, hsum, hI_apply]
-                simp [hl]
-              omega
-            have hne1 : Finsupp.single (h, l) 1 ≠ p.1 := fun h1 ↦ by
-              have := congrArg (fun f : Fin m × Fin n →₀ ℕ ↦ f (h, l)) h1
-              simp [hp1] at this
-            rw [MvPolynomial.coeff_X]
-            simp [hne1]
-          exact hne (hdiv ▸ hcoeff_div0)
-        -- Next show `e (h, i₀ h) = k h` by block weighted homogeneity of `g`.
-        have hon : ∀ h, e (h, i₀ h) = k h := by
-          intro h
-          let wh : Fin m × Fin n → ℕ := fun p ↦ if p.1 = h then 1 else 0
-          have hg_wh : ∀ p, (g p).IsWeightedHomogeneous wh (wh p) := fun p ↦ by
-            dsimp only [g]
-            split_ifs
-            · exact IsWeightedHomogeneous.sum _ _ _ fun l _ ↦
-                (isWeightedHomogeneous_X K wh (p.1, l)).C_mul (M p.1 l)
-            · exact isWeightedHomogeneous_X K wh p
-          have hwh := IsWeightedHomogeneous.aeval
-            (isWeightedHomogeneous_monomial wh e (1 : K) rfl) hg_wh
-          have hwt : Finsupp.weight wh I = Finsupp.weight wh e := hwh hne
-          rw [Finsupp.weight_ite_fst_eq_sum, Finsupp.weight_ite_fst_eq_sum] at hwt
-          have hlhs : ∑ l : Fin n, I (h, l) = k h := by
-            rw [sum_eq_single (i₀ h)]
-            · simp [hI_apply]
-            · intro l _ hl; simp [hI_apply, hl]
-            · intro hm; exact (hm (mem_univ _)).elim
-          have hrhs : ∑ l : Fin n, e (h, l) = e (h, i₀ h) := by
-            rw [sum_eq_single (i₀ h)]
-            · intro l _ hl; exact hoff h l hl
-            · intro hm; exact (hm (mem_univ _)).elim
-          omega
-        apply heI
-        ext ⟨h, l⟩
-        rw [hI_apply]
-        split_ifs with hl
-        · subst hl; exact hon h
-        · exact hoff h l hl
-      rw [hcoeff0, zero_smul]
-    · intro hnot; exact (hnot hI_mem).elim
-  -- Restrict `hasseDeriv I Q` to `X (h, i₀ h) = 0`; its coefficient at `μ - I` is `Q.coeff μ ≠ 0`.
-  let R : MvPolynomial (Fin m × Fin n) K :=
-    aeval (fun p ↦ if p.2 ≠ i₀ p.1 then X p else (0 : MvPolynomial (Fin m × Fin n) K))
-      (hasseDeriv I Q)
-  have hI_le_μ : I ≤ μ := fun ⟨h, l⟩ ↦ by
-    rw [hI_apply]
-    split_ifs with hl
-    · subst hl; exact le_rfl
-    · exact Nat.zero_le _
-  let ν : Fin m × Fin n →₀ ℕ := μ - I
-  have hν_supp : ∀ p ∈ ν.support, p.2 ≠ i₀ p.1 := by
-    intro ⟨h, l⟩ hp heq
-    dsimp only at heq
-    subst heq
-    simp [ν, k, hI_apply] at hp
-  have hR_ne : R ≠ 0 := by
-    intro hR0
-    have hcoeff := coeff_aeval_ite_zero (fun p : Fin m × Fin n ↦ p.2 ≠ i₀ p.1)
-      (hasseDeriv I Q) ν hν_supp
-    change R.coeff ν = (hasseDeriv I Q).coeff ν at hcoeff
-    have hzero : (0 : MvPolynomial (Fin m × Fin n) K).coeff ν = 0 := by simp
-    rw [hR0, hzero, hasseDeriv_coeff] at hcoeff
-    have hadd : ν + I = μ := tsub_add_cancel_of_le hI_le_μ
-    have hprod1 : I.prod (fun p r ↦ (ν p + r).choose r) = 1 := by
-      rw [Finsupp.prod]
-      refine Finset.prod_eq_one fun ⟨h, l⟩ hp ↦ ?_
-      have hp_eq : l = i₀ h := by
-        rw [Finsupp.mem_support_iff] at hp
-        by_contra hne
-        exact hp (by rw [hI_apply]; simp [hne])
-      have hνp : ν (h, l) = 0 := by
-        rw [Finsupp.tsub_apply, hI_apply]
-        simp [k, hp_eq]
-      simp [hνp]
-    rw [hprod1, hadd, Nat.cast_one, one_mul] at hcoeff
-    exact (MvPolynomial.mem_support_iff.mp hμ_supp) hcoeff.symm
-  -- Find an evaluation point `z` with `eval z R ≠ 0` (since `K` is infinite).
-  obtain ⟨z, hz⟩ : ∃ z : Fin m × Fin n → K, eval z R ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hR_ne (MvPolynomial.funext fun z ↦ by simpa using hall z)
-  let z' : Fin m × Fin n → K := fun p ↦ if p.2 ≠ i₀ p.1 then z p else 0
-  have hz'_ne : eval z' (hasseDeriv I Q) ≠ 0 := by
-    have heq : eval z R = eval z' (hasseDeriv I Q) := by
-      dsimp only [R]
-      rw [← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply]
-      have hfn : (fun p : Fin m × Fin n ↦
-          aeval z (if p.2 ≠ i₀ p.1 then X p else (0 : MvPolynomial (Fin m × Fin n) K))) = z' := by
-        ext p
-        simp only [z', aeval_eq_eval]
-        split_ifs <;> simp
-      rw [hfn]
-    exact heq ▸ hz
-  -- Realize `z'` on the hyperplanes `ker (M h)` via the linear map `u ↦ ∑ a, u a • b h a`.
-  have hsurj (h : Fin m) : ∃ u : Fin (n - 1) → K,
-      ∀ l : Fin n, l ≠ i₀ h → ∑ a, u a * b h a l = z (h, l) := by
-    let Φ : (Fin (n - 1) → K) →ₗ[K] ({l : Fin n // l ≠ i₀ h} → K) :=
-      { toFun := fun u l ↦ ∑ a, u a * b h a l.1
-        map_add' := fun u₁ u₂ ↦ by ext l; simp [add_mul, sum_add_distrib]
-        map_smul' := fun r u ↦ by ext l; simp [mul_assoc, mul_sum] }
-    have hinj : Function.Injective Φ := by
-      rw [injective_iff_map_eq_zero]
-      intro u hu
-      let v : Fin n → K := ∑ a, u a • b h a
-      have hv_off : ∀ l ≠ i₀ h, v l = 0 := fun l hl ↦ by
-        have := congrFun hu ⟨l, hl⟩
-        simpa [Φ, v, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using this
-      have hv_dot : M h ⬝ᵥ v = 0 := by
-        simp only [v, dotProduct_sum, dotProduct_smul, hb_ker, smul_zero, sum_const_zero]
-      have hv_on : v (i₀ h) = 0 := by
-        rw [dotProduct, ← add_sum_erase univ (fun l ↦ M h l * v l) (mem_univ (i₀ h))] at hv_dot
-        have hrest : ∑ l ∈ univ.erase (i₀ h), M h l * v l = 0 :=
-          sum_eq_zero fun l hl ↦ by rw [hv_off l (mem_erase.mp hl).1, mul_zero]
-        rw [hrest, add_zero] at hv_dot
-        exact (mul_eq_zero.mp hv_dot).resolve_left (hi₀ h)
-      have hv0 : v = 0 := funext fun l ↦ by
-        by_cases hl : l = i₀ h
-        · exact hl ▸ hv_on
-        · exact hv_off l hl
-      have hli := Fintype.linearIndependent_iff.mp (hb_li h) u hv0
-      exact funext hli
-    have hcard_sub : Fintype.card {l : Fin n // l ≠ i₀ h} = n - 1 := by
-      rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
-    have hfr : finrank K (Fin (n - 1) → K) = finrank K ({l : Fin n // l ≠ i₀ h} → K) := by
-      rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card,
-        Fintype.card_fin, hcard_sub]
-    have hsur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr).mp hinj
-    obtain ⟨u, hu⟩ := hsur (fun l ↦ z (h, l.1))
-    exact ⟨u, fun l hl ↦ congrFun hu ⟨l, hl⟩⟩
-  choose u hu using hsurj
-  -- Evaluate the restricted derivative at `t₀ (h, a) := u h a` and obtain a nonzero value.
-  refine ⟨I, hI_ord, fun hzero ↦ ?_⟩
-  let t₀ : Fin m × Fin (n - 1) → K := fun p ↦ u p.1 p.2
-  have hev0 : eval t₀ (aeval (blockLinearForm (fun h l a ↦ b h a l)) (hasseDeriv I P)) = 0 := by
-    rw [hzero, map_zero]
-  rw [eval_aeval_blockLinearForm, hderiv_eq, ← aeval_eq_eval, map_smul, smul_eq_mul,
-    aeval_eq_eval] at hev0
-  let y : Fin m × Fin n → K := fun p ↦ ∑ a, b p.1 a p.2 * t₀ (p.1, a)
-  have hevg : eval y (aeval g (hasseDeriv I Q)) = eval z' (hasseDeriv I Q) := by
-    rw [← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply]
-    have hfn : (fun p : Fin m × Fin n ↦ aeval y (g p)) = z' := by
-      ext ⟨h, l⟩
-      simp only [aeval_eq_eval, g, z']
-      by_cases hl : l = i₀ h
-      · subst hl
-        simp only [↓reduceIte, ne_eq, not_true_eq_false, map_sum]
-        calc ∑ j : Fin n, eval y (C (M h j) * X (h, j))
-            = ∑ j : Fin n, M h j * ∑ a : Fin (n - 1), u h a * b h a j := by
-              refine sum_congr rfl fun j _ ↦ ?_
-              simp only [map_mul, eval_C, eval_X, y, t₀, mul_comm]
-          _ = ∑ a : Fin (n - 1), u h a * (M h ⬝ᵥ b h a) := by
-              simp_rw [mul_sum, dotProduct]
-              rw [sum_comm]
-              refine sum_congr rfl fun a _ ↦ ?_
-              rw [mul_sum]
-              refine sum_congr rfl fun j _ ↦ by ring
-          _ = 0 := sum_eq_zero fun a _ ↦ by rw [hb_ker h a, mul_zero]
-      · simp only [hl, ↓reduceIte, ne_eq, not_false_eq_true, eval_X]
-        simpa only [y, t₀, mul_comm] using hu h l hl
-    rw [hfn]
-  have hev0' : (∏ h : Fin m, M h (i₀ h) ^ k h) * eval z' (hasseDeriv I Q) = 0 := by
-    simpa only [y, hevg] using hev0
-  have hprod_ne : ∏ h : Fin m, M h (i₀ h) ^ k h ≠ 0 :=
-    prod_ne_zero_iff.mpr fun h _ ↦ pow_ne_zero _ (hi₀ h)
-  exact hz'_ne ((mul_eq_zero.mp hev0').resolve_left hprod_ne)
+  have hspan (h : Fin m) (v : Fin n → K) (hv : ∑ i, M h i * v i = 0) :
+      ∃ c : Fin (n - 1) → K, ∀ i : Fin n, v i = ∑ a : Fin (n - 1), b h a i * c a := by
+    let f : (Fin n → K) →ₗ[K] K :=
+      { toFun := fun w ↦ M h ⬝ᵥ w
+        map_add' := dotProduct_add _
+        map_smul' := fun r w ↦ by simp [dotProduct_smul] }
+    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp (hM h)
+    have hf_range : LinearMap.range f = ⊤ := by
+      rw [eq_top_iff]
+      intro r _
+      refine ⟨Pi.single i₀ (r / M h i₀), ?_⟩
+      change M h ⬝ᵥ Pi.single i₀ (r / M h i₀) = r
+      rw [dotProduct_single, mul_div_cancel₀ _ (by simpa using hi₀)]
+    have hker_fr : finrank K (LinearMap.ker f) = n - 1 := by
+      have hrk := LinearMap.finrank_range_add_finrank_ker f
+      rw [hf_range, finrank_top, Module.finrank_self, Module.finrank_fintype_fun_eq_card,
+        Fintype.card_fin] at hrk
+      omega
+    have hS_le : Submodule.span K (Set.range (b h)) ≤ LinearMap.ker f := by
+      rw [Submodule.span_le]
+      rintro _ ⟨a, rfl⟩
+      exact hb_ker h a
+    have hS_fr : finrank K (Submodule.span K (Set.range (b h))) = finrank K (LinearMap.ker f) := by
+      rw [finrank_span_eq_card (hb_li h), Fintype.card_fin, hker_fr]
+    have hS_eq : Submodule.span K (Set.range (b h)) = LinearMap.ker f :=
+      Submodule.eq_of_le_of_finrank_eq hS_le hS_fr
+    have hv_mem : v ∈ Submodule.span K (Set.range (b h)) := hS_eq ▸ hv
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hv_mem
+    refine ⟨c, fun i ↦ ?_⟩
+    have hci := congrFun hc.symm i
+    simpa [Finset.sum_apply, mul_comm] using hci
+  obtain ⟨I, hI_eq, hI_ne⟩ :=
+    MvPolynomial.exists_aeval_blockLinearForm_hasseDeriv_ne_zero_of_formIndex_ne_top
+      hM (ne_top_of_lt hidx) hspan
+  refine ⟨I, ?_, hI_ne⟩
+  rw [← hI_eq] at hidx
+  have hconv : ∑ h : Fin m, (∑ l : Fin n, (I (h, l) : ℝ≥0∞)) / (d h : ℝ≥0∞) =
+      ENNReal.ofReal (∑ h : Fin m, (∑ l : Fin n, (I (h, l) : ℝ)) / d h) := by
+    rw [ENNReal.ofReal_sum_of_nonneg fun h _ ↦ by positivity]
+    refine sum_congr rfl fun h _ ↦ ?_
+    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.mpr (hd h)),
+      ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Nat.cast_nonneg _,
+      ENNReal.ofReal_natCast]
+    simp_rw [ENNReal.ofReal_natCast]
+  rw [hconv, ENNReal.ofReal_lt_ofReal_iff ht] at hidx
+  exact hidx
 
 end FormIndexBridge
 
@@ -845,8 +546,8 @@ theorem formIndex_ge_of_eval_step
     {n m : ℕ} (hn : 2 ≤ n) (hm : 0 < m)
     (S₀ : Finset (FinitePlace K))
     {L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     {c : AbsoluteValue K ℝ → Fin n → ℝ} (hc0 : approxWeight S₀ c = 0)
     {δ C_P ε₀ γ η L₀ Q_min : ℝ} (hδ : 0 < δ) (hCP : 2 ≤ C_P)
     (hε₀ : 0 < ε₀) (hε₀_le : ε₀ ≤ 1 / 8) (hγ : 0 < γ) (hγ_le : γ ≤ 1 / 4)
@@ -856,10 +557,10 @@ theorem formIndex_ge_of_eval_step
       let A : AbsoluteValue K ℝ → Matrix (Fin n) (Fin n) K :=
         fun v ↦ Matrix.of fun a b ↦ L v a (Pi.single b 1)
       let C_inf (v : InfinitePlace K) : ℝ :=
-        (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i)) *
+        (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i)) *
           ((n : ℝ) ^ 2 / ε₀)
       let M_fin (v : FinitePlace K) : ℝ :=
-        max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i))
+        max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i))
       let C_eval : ℝ := (∏ v : InfinitePlace K, C_inf v ^ v.mult) * ∏ v ∈ S₀, M_fin v
       Real.log C_eval / Real.log Q_min ≤ (1 / 16) * (finrank ℚ K : ℝ) * δ)
     {d : Fin m → ℕ} (hd : ∀ h, 0 < d h)
@@ -867,11 +568,11 @@ theorem formIndex_ge_of_eval_step
     (hP_coeff : ∀ μ, |(P.coeff μ : ℝ)| ≤ C_P ^ (∑ h : Fin m, d h))
     (hP_van_inf : ∀ (v : InfinitePlace K) (N : Fin m × Fin n →₀ ℕ) (i : Fin n),
       ∑ h : Fin m, (N (h, i) : ℝ) / d h < ((1 : ℝ) / n - η) * m →
-      (blockSubst (Matrix.of fun a b ↦ L v.1 a (Pi.single b 1))⁻¹
+      (blockSubst (Matrix.of fun a b ↦ L v.val a (Pi.single b 1))⁻¹
         (P.map (Int.castRingHom K))).coeff N = 0)
     (hP_van_fin : ∀ v ∈ S₀, ∀ (N : Fin m × Fin n →₀ ℕ) (i : Fin n),
       ∑ h : Fin m, (N (h, i) : ℝ) / d h < ((1 : ℝ) / n - η) * m →
-      (blockSubst (Matrix.of fun a b ↦ L v.1 a (Pi.single b 1))⁻¹
+      (blockSubst (Matrix.of fun a b ↦ L v.val a (Pi.single b 1))⁻¹
         (P.map (Int.castRingHom K))).coeff N = 0)
     {Q : Fin m → ℝ} (hQ_ge : ∀ h, Q_min ≤ Q h)
     (hdQ_lo : ∀ h, (1 - γ) * L₀ ≤ (d h : ℝ) * Real.log (Q h))
@@ -885,7 +586,7 @@ theorem formIndex_ge_of_eval_step
     (hμ_le : ∀ h, (approxModule S₀ L c (Q h)).successiveMinimum (approxBody L c (Q h)) (n - 2) ≤
       Q h ^ (-δ)) :
     ENNReal.ofReal ((m : ℝ) * ε₀) ≤
-      MvPolynomial.formIndex d (fun h ↦ cofactorVec (fun a : Fin (n - 1) ↦ x h ⟨a.1, by omega⟩))
+      MvPolynomial.formIndex d (fun h ↦ cofactorVec (fun a : Fin (n - 1) ↦ x h ⟨a.val, by omega⟩))
         (P.map (Int.castRingHom K)) := by
   classical
   by_contra hlt
@@ -901,8 +602,8 @@ theorem formIndex_ge_of_eval_step
   have hlogQ_pos (h : Fin m) : 0 < Real.log (Q h) := Real.log_pos (hQ_gt1 h)
   let A : AbsoluteValue K ℝ → Matrix (Fin n) (Fin n) K :=
     fun v ↦ Matrix.of fun a b ↦ L v a (Pi.single b 1)
-  have hA_inf (v : InfinitePlace K) : IsUnit (A v.1).det := isUnit_det_formMatrix (hLinf v)
-  have hA_fin (v : FinitePlace K) (hv : v ∈ S₀) : IsUnit (A v.1).det :=
+  have hA_inf (v : InfinitePlace K) : IsUnit (A v.val).det := isUnit_det_formMatrix (hLinf v)
+  have hA_fin (v : FinitePlace K) (hv : v ∈ S₀) : IsUnit (A v.val).det :=
     isUnit_det_formMatrix (hLfin v hv)
   let P_K : MvPolynomial (Fin m × Fin n) K := P.map (Int.castRingHom K)
   have hPK_mh : P_K.IsMultiHomogeneous d := by
@@ -910,10 +611,10 @@ theorem formIndex_ge_of_eval_step
     intro μ hμ h
     have hμZ : P.coeff μ ≠ 0 := fun h0 ↦ hμ (by simp [P_K, coeff_map, h0])
     exact isMultiHomogeneous_iff.mp hP_mh μ hμZ h
-  let Y : Fin m → Fin (n - 1) → Fin n → K := fun h a ↦ x h ⟨a.1, by omega⟩
+  let Y : Fin m → Fin (n - 1) → Fin n → K := fun h a ↦ x h ⟨a.val, by omega⟩
   let M : Fin m → Fin n → K := fun h ↦ cofactorVec (Y h)
   have hY_li (h : Fin m) : LinearIndependent K (Y h) :=
-    (hx_li h).comp (fun a : Fin (n - 1) ↦ ⟨a.1, by omega⟩)
+    (hx_li h).comp (fun a : Fin (n - 1) ↦ ⟨a.val, by omega⟩)
       (fun a₁ a₂ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
   have hM_ne (h : Fin m) : M h ≠ 0 := cofactorVec_ne_zero (by omega) (hx_li h)
   have hM_ker (h : Fin m) (a : Fin (n - 1)) : M h ⬝ᵥ Y h a = 0 :=
@@ -999,7 +700,7 @@ theorem formIndex_ge_of_eval_step
     refine ha.trans ?_
     rw [map_mul]
     exact (mul_le_mul (finitePlace_intCast_le_one v (z h a))
-      ((mem_approxModule.mp (hx_mod h ⟨a.1, by omega⟩)).2 v hv l)
+      ((mem_approxModule.mp (hx_mod h ⟨a.val, by omega⟩)).2 v hv l)
       (apply_nonneg _ _) zero_le_one).trans_eq (one_mul 1)
   have hone := NumberField.one_le_prod_apply_of_forall_le_one S₀ hval hout
   -- Step 5: Shared exponent estimate for any surviving monomial `N` in `blockSubst (A v)⁻¹ ...`.
@@ -1035,54 +736,56 @@ theorem formIndex_ge_of_eval_step
         _ = (n : ℝ) ^ 2 := (sq _).symm
     linarith
   let C_inf (v : InfinitePlace K) : ℝ :=
-    (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i)) * ((n : ℝ) ^ 2 / ε₀)
+    (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i)) * ((n : ℝ) ^ 2 / ε₀)
   have hC_inf_ge1 (v : InfinitePlace K) : 1 ≤ C_inf v := by
     have h4 : (1 : ℝ) ≤ (4 : ℝ) ^ n := one_le_pow₀ (by norm_num)
-    have hm1 : (1 : ℝ) ≤ max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i)) := le_max_left _ _
+    have hm1 : (1 : ℝ) ≤ max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i)) := le_max_left _ _
     have h1 : 1 * 1 * 1 * 1 ≤ C_inf v := by
       dsimp only [C_inf]
       gcongr; linarith
     linarith
   have hinf_val (v : InfinitePlace K) :
       v val ≤ C_inf v ^ (∑ h : Fin m, d h) *
-        Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)) := by
-    let Qv := blockSubst (A v.1)⁻¹ (hasseDeriv j P_K)
-    have hQv_mh : Qv.IsMultiHomogeneous d' := hd'_mh.blockSubst (A v.1)⁻¹
+        Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)) := by
+    let Qv := blockSubst (A v.val)⁻¹ (hasseDeriv j P_K)
+    have hQv_mh : Qv.IsMultiHomogeneous d' := hd'_mh.blockSubst (A v.val)⁻¹
     -- Bound `v (L v.1 i (y h))`.
     have hLy (h : Fin m) (i : Fin n) :
-        v (L v.1 i (y h)) ≤ ((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.1 i := by
-      have hsum : L v.1 i (y h) = ∑ a : Fin (n - 1), (z h a : K) * L v.1 i (Y h a) := by
+        v (L v.val i (y h)) ≤ ((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.val i := by
+      have hsum : L v.val i (y h) = ∑ a : Fin (n - 1), (z h a : K) * L v.val i (Y h a) := by
         have hy_eq : y h = ∑ a : Fin (n - 1), (z h a : K) • Y h a := by
           ext l; simp [y, Finset.sum_apply]
         rw [hy_eq, map_sum]
         refine sum_congr rfl fun a _ ↦ by rw [map_smul, smul_eq_mul]
       rw [hsum]
-      refine (v.1.sum_le _ _).trans ?_
+      refine (v.val.sum_le _ _).trans ?_
       have hterm (a : Fin (n - 1)) :
-          v ((z h a : K) * L v.1 i (Y h a)) ≤ ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.1 i) := by
+          v ((z h a : K) * L v.val i (Y h a)) ≤
+              ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.val i) := by
         rw [map_mul, infinitePlace_intCast]
         refine mul_le_mul (hz h a) ?_ (apply_nonneg _ _) (by positivity)
-        have hμa_pos := successiveMinimum_approx_pos hLinf hLfin c (hQ_pos h) (by omega : a.1 < n)
+        have hμa_pos := successiveMinimum_approx_pos hLinf hLfin c (hQ_pos h) (by omega : a.val < n)
         have hμa_le := (successiveMinimum_approx_mono hLinf hLfin c (hQ_pos h)
-          (by omega : a.1 ≤ n - 2) (by omega : n - 2 < n)).trans (hμ_le h)
+          (by omega : a.val ≤ n - 2) (by omega : n - 2 < n)).trans (hμ_le h)
         have hbd := (SchmidtMinima.mixedEmbedding_mem_smul_approxBody_iff hμa_pos).mp
-          (hx_body h ⟨a.1, by omega⟩) v i
+          (hx_body h ⟨a.val, by omega⟩) v i
         exact hbd.trans (mul_le_mul_of_nonneg_right hμa_le (Real.rpow_pos_of_pos (hQ_pos h) _).le)
-      have hfac_nn : 0 ≤ ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.1 i) :=
+      have hfac_nn : 0 ≤ ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.val i) :=
         mul_nonneg (div_nonneg (Nat.cast_nonneg n) hε₀.le)
           (mul_nonneg (Real.rpow_pos_of_pos (hQ_pos h) _).le
             (Real.rpow_pos_of_pos (hQ_pos h) _).le)
-      calc ∑ a : Fin (n - 1), v ((z h a : K) * L v.1 i (Y h a))
-          ≤ ∑ _ : Fin (n - 1), ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.1 i) :=
+      calc ∑ a : Fin (n - 1), v ((z h a : K) * L v.val i (Y h a))
+          ≤ ∑ _ : Fin (n - 1), ((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.val i) :=
             sum_le_sum fun a _ ↦ hterm a
-        _ = ((n - 1 : ℕ) : ℝ) * (((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.1 i)) := by
+        _ = ((n - 1 : ℕ) : ℝ) * (((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.val i)) := by
             rw [sum_const, card_fin, nsmul_eq_mul]
-        _ ≤ (n : ℝ) * (((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.1 i)) :=
+        _ ≤ (n : ℝ) * (((n : ℝ) / ε₀) * (Q h ^ (-δ) * Q h ^ c v.val i)) :=
             mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.sub_le n 1)) hfac_nn
-        _ = ((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.1 i := by ring
+        _ = ((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.val i := by ring
     -- Bound `L1Norm v.1 Qv`.
-    have hL1_deriv : L1Norm v.1 (hasseDeriv j P_K) ≤ ((4 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) := by
+    have hL1_deriv : L1Norm v.val (hasseDeriv j P_K) ≤
+        ((4 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) := by
       have hcard_le : (#(hasseDeriv j P_K).support : ℝ) ≤ ((2 : ℝ) ^ n) ^ (∑ h : Fin m, d h) := by
         have hsub : (hasseDeriv j P_K).support ⊆ multiMons (Fin n) d' :=
           isMultiHomogeneous_iff_support_subset.mp hd'_mh
@@ -1111,18 +814,18 @@ theorem formIndex_ge_of_eval_step
           v ((hasseDeriv j P_K).coeff μ) ≤ ((2 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) := by
         have hdeg : ∀ p : Fin m × Fin n, P_K.degreeOf p ≤ d p.1 :=
           fun p ↦ hPK_mh.degreeOf_le p.1 p.2
-        have hB : ∀ α, v.1 (P_K.coeff α) ≤ C_P ^ (∑ h : Fin m, d h) := fun α ↦ by
+        have hB : ∀ α, v.val (P_K.coeff α) ≤ C_P ^ (∑ h : Fin m, d h) := fun α ↦ by
           change v (P_K.coeff α) ≤ _
           rw [coeff_map, Int.coe_castRingHom, infinitePlace_intCast]
           have hPα := hP_coeff α
           rwa [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at hPα
-        have h1 := abv_coeff_hasseDeriv_le_two_pow_mul v.1 hdeg hB j μ
+        have h1 := abv_coeff_hasseDeriv_le_two_pow_mul v.val hdeg hB j μ
         have hsum_p : ∑ p : Fin m × Fin n, d p.1 = n * ∑ h : Fin m, d h := by
           rw [Fintype.sum_prod_type]
           simp only [sum_const, card_fin, smul_eq_mul, mul_sum]
         rw [hsum_p, pow_mul, ← mul_pow] at h1
         exact h1
-      calc L1Norm v.1 (hasseDeriv j P_K)
+      calc L1Norm v.val (hasseDeriv j P_K)
           ≤ ∑ _ ∈ (hasseDeriv j P_K).support, ((2 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) :=
             sum_le_sum fun μ _ ↦ hcoeff_le μ
         _ = (#(hasseDeriv j P_K).support : ℝ) * ((2 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) := by
@@ -1131,21 +834,21 @@ theorem formIndex_ge_of_eval_step
             mul_le_mul_of_nonneg_right hcard_le (by positivity)
         _ = ((4 : ℝ) ^ n * C_P) ^ (∑ h : Fin m, d h) := by
             rw [← mul_pow, ← mul_assoc, ← mul_pow]; norm_num
-    have hL1_Qv : L1Norm v.1 Qv ≤
-        ((4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i))) ^
+    have hL1_Qv : L1Norm v.val Qv ≤
+        ((4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i))) ^
           (∑ h : Fin m, d h) := by
-      have h1 := L1Norm_blockSubst_le v.1 (A v.1)⁻¹ hd'_le hd'_mh
+      have h1 := L1Norm_blockSubst_le v.val (A v.val)⁻¹ hd'_le hd'_mh
       dsimp only at h1
       exact h1.trans ((mul_le_mul_of_nonneg_right hL1_deriv (by positivity)).trans_eq
         (mul_pow _ _ _).symm)
     -- Evaluate `v val` by triangle inequality over `N ∈ Qv.support`.
-    rw [hval_Qv v.1 (hA_inf v), eval_eq']
-    refine (v.1.sum_le _ _).trans ?_
+    rw [hval_Qv v.val (hA_inf v), eval_eq']
+    refine (v.val.sum_le _ _).trans ?_
     have hmon_bd (N : Fin m × Fin n →₀ ℕ) (hN : N ∈ Qv.support) :
-        v (Qv.coeff N * ∏ p : Fin m × Fin n, L v.1 p.2 (y p.1) ^ N p) ≤
+        v (Qv.coeff N * ∏ p : Fin m × Fin n, L v.val p.2 (y p.1) ^ N p) ≤
           v (Qv.coeff N) * (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h) *
-            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|))) := by
+            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|))) := by
       rw [map_mul]
       refine mul_le_mul_of_nonneg_left ?_ (apply_nonneg _ _)
       have hN_mh : ∀ h : Fin m, ∑ i : Fin n, N (h, i) = d' h :=
@@ -1163,16 +866,16 @@ theorem formIndex_ge_of_eval_step
         exact (MvPolynomial.mem_support_iff.mp hN)
           (coeff_blockSubst_hasseDeriv_eq_zero (hA_inf v) (hP_van_inf v · i) hlt')
       rw [map_prod, Fintype.prod_prod_type]
-      calc ∏ h : Fin m, ∏ i : Fin n, v (L v.1 i (y h) ^ N (h, i))
+      calc ∏ h : Fin m, ∏ i : Fin n, v (L v.val i (y h) ^ N (h, i))
           ≤ ∏ h : Fin m, ∏ i : Fin n,
-              (((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.1 i) ^ N (h, i) := by
+              (((n : ℝ) ^ 2 / ε₀) * Q h ^ (-δ) * Q h ^ c v.val i) ^ N (h, i) := by
             refine prod_le_prod₀ (fun _ _ ↦ prod_nonneg fun _ _ ↦ apply_nonneg _ _) fun h _ ↦
               prod_le_prod₀ (fun _ _ ↦ apply_nonneg _ _) fun i _ ↦ ?_
             rw [map_pow]
             exact pow_le_pow_left₀ (apply_nonneg _ _) (hLy h i) _
         _ = (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d' h)) *
               Real.exp (-δ * (∑ h : Fin m, (d' h : ℝ) * Real.log (Q h)) +
-                ∑ i : Fin n, c v.1 i * (∑ h : Fin m, (N (h, i) : ℝ) * Real.log (Q h))) := by
+                ∑ i : Fin n, c v.val i * (∑ h : Fin m, (N (h, i) : ℝ) * Real.log (Q h))) := by
             simp_rw [mul_pow, prod_mul_distrib]
             have h0 : ∏ h : Fin m, ∏ i : Fin n, ((n : ℝ) ^ 2 / ε₀) ^ N (h, i) =
                 ((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d' h) := by
@@ -1185,8 +888,8 @@ theorem formIndex_ge_of_eval_step
               rw [← Real.rpow_natCast, ← Real.rpow_mul (hQ_pos h).le,
                 Real.rpow_def_of_pos (hQ_pos h)]
               congr 1; ring
-            have h2 : ∏ h : Fin m, ∏ i : Fin n, (Q h ^ c v.1 i) ^ N (h, i) =
-                Real.exp (∑ i : Fin n, c v.1 i *
+            have h2 : ∏ h : Fin m, ∏ i : Fin n, (Q h ^ c v.val i) ^ N (h, i) =
+                Real.exp (∑ i : Fin n, c v.val i *
                   ∑ h : Fin m, (N (h, i) : ℝ) * Real.log (Q h)) := by
               rw [Finset.prod_comm, Real.exp_sum]
               refine prod_congr rfl fun i _ ↦ ?_
@@ -1197,57 +900,57 @@ theorem formIndex_ge_of_eval_step
               congr 1; ring
             rw [h0, h1, h2, mul_assoc, ← Real.exp_add]
         _ ≤ (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h)) *
-              Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-                (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)) := by
+              Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+                (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)) := by
             refine mul_le_mul (pow_le_pow_right₀ hn2_ge1 (sum_le_sum fun h _ ↦ hd'_le h)) ?_
               (Real.exp_pos _).le (by positivity)
             refine Real.exp_le_exp.mpr ?_
-            have hEb := hexp_bound v.1 N hN_mh hN_van
+            have hEb := hexp_bound v.val N hN_mh hN_van
             have hδ_term : -δ * (∑ h : Fin m, (d' h : ℝ) * Real.log (Q h)) ≤
                 -(δ / 2) * (m : ℝ) * L₀ := by
               have hsc := mul_le_mul_of_nonneg_left hsum_d'log_ge hδ.le
               linarith
             linarith
-    calc ∑ N ∈ Qv.support, v (Qv.coeff N * ∏ p : Fin m × Fin n, L v.1 p.2 (y p.1) ^ N p)
+    calc ∑ N ∈ Qv.support, v (Qv.coeff N * ∏ p : Fin m × Fin n, L v.val p.2 (y p.1) ^ N p)
         ≤ ∑ N ∈ Qv.support, v (Qv.coeff N) * (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h) *
-            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|))) :=
+            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|))) :=
           sum_le_sum hmon_bd
-      _ = L1Norm v.1 Qv * (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h) *
-            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|))) := by
+      _ = L1Norm v.val Qv * (((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h) *
+            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|))) := by
           rw [← sum_mul]; rfl
       _ ≤ C_inf v ^ (∑ h : Fin m, d h) *
-            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)) := by
+            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)) := by
           have := mul_le_mul_of_nonneg_right hL1_Qv (by positivity :
             0 ≤ ((n : ℝ) ^ 2 / ε₀) ^ (∑ h : Fin m, d h) *
-              Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-                (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)))
+              Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+                (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)))
           refine this.trans_eq ?_
           dsimp only [C_inf]
           rw [← mul_assoc, ← mul_pow]
   -- Step 7: Local nonarchimedean bound at each `v ∈ S₀`.
-  let M_fin (v : FinitePlace K) : ℝ := max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i))
+  let M_fin (v : FinitePlace K) : ℝ := max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i))
   have hM_fin_ge1 (v : FinitePlace K) : 1 ≤ M_fin v := le_max_left _ _
   have hfin_val (v : FinitePlace K) (hv : v ∈ S₀) :
       v val ≤ M_fin v ^ (∑ h : Fin m, d h) *
-        Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)) := by
-    let Qv := blockSubst (A v.1)⁻¹ (hasseDeriv j P_K)
-    have hQv_mh : Qv.IsMultiHomogeneous d' := hd'_mh.blockSubst (A v.1)⁻¹
-    have hLy (h : Fin m) (i : Fin n) : v (L v.1 i (y h)) ≤ Q h ^ c v.1 i := by
-      have hsum : L v.1 i (y h) = ∑ a : Fin (n - 1), (z h a : K) * L v.1 i (Y h a) := by
+        Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)) := by
+    let Qv := blockSubst (A v.val)⁻¹ (hasseDeriv j P_K)
+    have hQv_mh : Qv.IsMultiHomogeneous d' := hd'_mh.blockSubst (A v.val)⁻¹
+    have hLy (h : Fin m) (i : Fin n) : v (L v.val i (y h)) ≤ Q h ^ c v.val i := by
+      have hsum : L v.val i (y h) = ∑ a : Fin (n - 1), (z h a : K) * L v.val i (Y h a) := by
         have hy_eq : y h = ∑ a : Fin (n - 1), (z h a : K) • Y h a := by
           ext l; simp [y, Finset.sum_apply]
         rw [hy_eq, map_sum]
         refine sum_congr rfl fun a _ ↦ by rw [map_smul, smul_eq_mul]
       rw [hsum]
       obtain ⟨a, _, ha⟩ := IsNonarchimedean.finset_image_add_of_nonempty
-        (fun a : Fin (n - 1) ↦ (z h a : K) * L v.1 i (Y h a)) v.add_le ⟨⟨0, by omega⟩, mem_univ _⟩
+        (fun a : Fin (n - 1) ↦ (z h a : K) * L v.val i (Y h a)) v.add_le ⟨⟨0, by omega⟩, mem_univ _⟩
       refine ha.trans ?_
       rw [map_mul]
-      have hmod := (mem_approxModule.mp (hx_mod h ⟨a.1, by omega⟩)).1 v hv i
+      have hmod := (mem_approxModule.mp (hx_mod h ⟨a.val, by omega⟩)).1 v hv i
       rw [abs_of_pos (hQ_pos h)] at hmod
       exact (mul_le_mul (finitePlace_intCast_le_one v (z h a)) hmod
         (apply_nonneg _ _) zero_le_one).trans_eq (one_mul _)
@@ -1256,11 +959,11 @@ theorem formIndex_ge_of_eval_step
       rw [hasseDeriv_map (Int.castRingHom K) j P, coeff_map, Int.coe_castRingHom]
       exact finitePlace_intCast_le_one v _
     have hQv_coeff (N : Fin m × Fin n →₀ ℕ) : v (Qv.coeff N) ≤ M_fin v ^ (∑ h : Fin m, d h) :=
-      coeff_blockSubst_le_of_isNonarchimedean v (A v.1)⁻¹ hd'_le hd'_mh hderiv_le1 N
-    rw [hval_Qv v.1 (hA_fin v hv), eval_eq']
+      coeff_blockSubst_le_of_isNonarchimedean v (A v.val)⁻¹ hd'_le hd'_mh hderiv_le1 N
+    rw [hval_Qv v.val (hA_fin v hv), eval_eq']
     by_cases hne : Qv.support.Nonempty
     · obtain ⟨N, hN, hN_max⟩ := IsNonarchimedean.finset_image_add_of_nonempty
-        (fun N : Fin m × Fin n →₀ ℕ ↦ Qv.coeff N * ∏ p : Fin m × Fin n, L v.1 p.2 (y p.1) ^ N p)
+        (fun N : Fin m × Fin n →₀ ℕ ↦ Qv.coeff N * ∏ p : Fin m × Fin n, L v.val p.2 (y p.1) ^ N p)
         v.add_le hne
       refine hN_max.trans ?_
       rw [map_mul]
@@ -1280,13 +983,13 @@ theorem formIndex_ge_of_eval_step
         exact (MvPolynomial.mem_support_iff.mp hN)
           (coeff_blockSubst_hasseDeriv_eq_zero (hA_fin v hv) (hP_van_fin v hv · i) hlt')
       rw [map_prod, Fintype.prod_prod_type]
-      calc ∏ h : Fin m, ∏ i : Fin n, v (L v.1 i (y h) ^ N (h, i))
-          ≤ ∏ h : Fin m, ∏ i : Fin n, (Q h ^ c v.1 i) ^ N (h, i) := by
+      calc ∏ h : Fin m, ∏ i : Fin n, v (L v.val i (y h) ^ N (h, i))
+          ≤ ∏ h : Fin m, ∏ i : Fin n, (Q h ^ c v.val i) ^ N (h, i) := by
             refine prod_le_prod₀ (fun _ _ ↦ prod_nonneg fun _ _ ↦ apply_nonneg _ _) fun h _ ↦
               prod_le_prod₀ (fun _ _ ↦ apply_nonneg _ _) fun i _ ↦ ?_
             rw [map_pow]
             exact pow_le_pow_left₀ (apply_nonneg _ _) (hLy h i) _
-        _ = Real.exp (∑ i : Fin n, c v.1 i * (∑ h : Fin m, (N (h, i) : ℝ) * Real.log (Q h))) := by
+        _ = Real.exp (∑ i : Fin n, c v.val i * (∑ h : Fin m, (N (h, i) : ℝ) * Real.log (Q h))) := by
             rw [Finset.prod_comm, Real.exp_sum]
             refine prod_congr rfl fun i _ ↦ ?_
             rw [mul_sum, Real.exp_sum]
@@ -1294,9 +997,9 @@ theorem formIndex_ge_of_eval_step
             rw [← Real.rpow_natCast, ← Real.rpow_mul (hQ_pos h).le,
               Real.rpow_def_of_pos (hQ_pos h)]
             congr 1; ring
-        _ ≤ Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|)) :=
-            Real.exp_le_exp.mpr (hexp_bound v.1 N hN_mh hN_van)
+        _ ≤ Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|)) :=
+            Real.exp_le_exp.mpr (hexp_bound v.val N hN_mh hN_van)
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne, sum_empty, map_zero]
       exact mul_nonneg (pow_nonneg (zero_le_one.trans (hM_fin_ge1 v)) _) (Real.exp_pos _).le
   -- Step 8: Multiply over all places and contradict `1 ≤ ∏_v v(val)`.
@@ -1317,17 +1020,17 @@ theorem formIndex_ge_of_eval_step
       ∏ v : InfinitePlace K, v val ^ v.mult ≤
         (∏ v : InfinitePlace K, C_inf v ^ v.mult) ^ (∑ h : Fin m, d h) *
           Real.exp (-(D : ℝ) * (δ / 2) * (m : ℝ) * L₀ +
-            ((m : ℝ) * L₀ / n) * (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i) +
+            ((m : ℝ) * L₀ / n) * (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i) +
             (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ *
-              (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.1 i|)) := by
+              (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.val i|)) := by
     calc ∏ v : InfinitePlace K, v val ^ v.mult
         ≤ ∏ v : InfinitePlace K, (C_inf v ^ (∑ h : Fin m, d h) *
-            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|))) ^ v.mult :=
+            Real.exp (-(δ / 2) * (m : ℝ) * L₀ + ((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|))) ^ v.mult :=
           prod_le_prod₀ (fun _ _ ↦ pow_nonneg (apply_nonneg _ _) _) fun v _ ↦
             pow_le_pow_left₀ (apply_nonneg _ _) (hinf_val v) _
       _ = _ := by
-          simp_rw [mul_pow, prod_mul_distrib, ← Real.exp_nat_mul, ← Real.exp_sum]
+          simp_rw [mul_pow, prod_mul_distrib, ← Real.exp_natCast_mul, ← Real.exp_sum]
           congr 1
           · simp_rw [← pow_mul, mul_comm (∑ h : Fin m, d h), pow_mul, prod_pow]
           · congr 1
@@ -1338,9 +1041,9 @@ theorem formIndex_ge_of_eval_step
                 -(D : ℝ) * (δ / 2) * (m : ℝ) * L₀ := by
               rw [← sum_mul, hDsum]; ring
             have h2 : ∑ v : InfinitePlace K,
-                (v.mult : ℝ) * (((m : ℝ) * L₀ / n) * ∑ i : Fin n, c v.1 i) =
+                (v.mult : ℝ) * (((m : ℝ) * L₀ / n) * ∑ i : Fin n, c v.val i) =
                 ((m : ℝ) * L₀ / n) *
-                  ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i := by
+                  ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i := by
               rw [mul_sum]; refine sum_congr rfl fun v _ ↦ by ring
             rw [h1, h2]
             congr 1
@@ -1349,12 +1052,12 @@ theorem formIndex_ge_of_eval_step
   have hprod_fin :
       ∏ v ∈ S₀, v val ≤
         (∏ v ∈ S₀, M_fin v) ^ (∑ h : Fin m, d h) *
-          Real.exp (((m : ℝ) * L₀ / n) * (∑ v ∈ S₀, ∑ i : Fin n, c v.1 i) +
-            (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ v ∈ S₀, ∑ i : Fin n, |c v.1 i|)) := by
+          Real.exp (((m : ℝ) * L₀ / n) * (∑ v ∈ S₀, ∑ i : Fin n, c v.val i) +
+            (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ v ∈ S₀, ∑ i : Fin n, |c v.val i|)) := by
     calc ∏ v ∈ S₀, v val
         ≤ ∏ v ∈ S₀, (M_fin v ^ (∑ h : Fin m, d h) *
-            Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.1 i) +
-              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.1 i|))) :=
+            Real.exp (((m : ℝ) * L₀ / n) * (∑ i : Fin n, c v.val i) +
+              (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ i : Fin n, |c v.val i|))) :=
           prod_le_prod₀ (fun _ _ ↦ apply_nonneg _ _) fun v hv ↦ hfin_val v hv
       _ = _ := by
           rw [prod_mul_distrib, prod_pow, ← Real.exp_sum]
@@ -1371,25 +1074,25 @@ theorem formIndex_ge_of_eval_step
       rw [← mul_pow]
     have hexp_eq :
         (-(D : ℝ) * (δ / 2) * (m : ℝ) * L₀ +
-          ((m : ℝ) * L₀ / n) * (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i) +
+          ((m : ℝ) * L₀ / n) * (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i) +
           (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ *
-            (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.1 i|)) +
-        (((m : ℝ) * L₀ / n) * (∑ v ∈ S₀, ∑ i : Fin n, c v.1 i) +
-          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ v ∈ S₀, ∑ i : Fin n, |c v.1 i|)) =
+            (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.val i|)) +
+        (((m : ℝ) * L₀ / n) * (∑ v ∈ S₀, ∑ i : Fin n, c v.val i) +
+          (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * (∑ v ∈ S₀, ∑ i : Fin n, |c v.val i|)) =
         -(D : ℝ) * (δ / 2) * (m : ℝ) * L₀ +
           (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ * approxAbsWeight S₀ c := by
-      have hw : (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i) +
-          ∑ v ∈ S₀, ∑ i : Fin n, c v.1 i = 0 := by
+      have hw : (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i) +
+          ∑ v ∈ S₀, ∑ i : Fin n, c v.val i = 0 := by
         simpa only [approxWeight_def] using hc0
-      have habs : (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.1 i|) +
-          ∑ v ∈ S₀, ∑ i : Fin n, |c v.1 i| = approxAbsWeight S₀ c :=
+      have habs : (∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.val i|) +
+          ∑ v ∈ S₀, ∑ i : Fin n, |c v.val i| = approxAbsWeight S₀ c :=
         (approxAbsWeight_def S₀ c).symm
       calc _ = -(D : ℝ) * (δ / 2) * (m : ℝ) * L₀ +
-              ((m : ℝ) * L₀ / n) * ((∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i) +
-                ∑ v ∈ S₀, ∑ i : Fin n, c v.1 i) +
+              ((m : ℝ) * L₀ / n) * ((∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i) +
+                ∑ v ∈ S₀, ∑ i : Fin n, c v.val i) +
               (n * (η + 2 * ε₀) + γ) * (m : ℝ) * L₀ *
-                ((∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.1 i|) +
-                  ∑ v ∈ S₀, ∑ i : Fin n, |c v.1 i|) := by ring
+                ((∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, |c v.val i|) +
+                  ∑ v ∈ S₀, ∑ i : Fin n, |c v.val i|) := by ring
         _ = _ := by rw [hw, habs, mul_zero, add_zero]
     rw [mul_mul_mul_comm, hmul_c, ← Real.exp_add, hexp_eq]
   -- Bound `C_eval ^ (∑ h, d h)` by `exp ((1 / 16) * D * δ * m * L₀)` and conclude `< 1`.

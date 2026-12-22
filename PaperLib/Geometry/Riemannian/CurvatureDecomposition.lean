@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Nil.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Einstein
@@ -31,12 +32,17 @@ orthogonal curvature decomposition, and witnesses on round spheres and `TauCeti.
   `CovariantDerivative.riemannCurvatureTensor_eq_zero_iff_weyl_einstein_scalar`.
 * `TauCeti.isEinstein_sphere`, `TauCeti.riemannCurvatureTensor_hilbertSchmidtNormSq_sphere`,
   `TauCeti.Nil.not_isEinsteinAt`, `TauCeti.Nil.riemannCurvatureTensor_hilbertSchmidtNormSq`.
+
+## References
+
+* Valter Borges, *Rigidity of bach-flat gradient schouten solitons*, arXiv:2103.12796 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Bundle LinearMap.BilinForm Manifold Metric Module
-open LinearMap (BilinForm)
+open LinearMap (BilinForm BilinMap)
 open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 noncomputable section
@@ -150,16 +156,16 @@ theorem hilbertSchmidtInner_add_right (h k₁ k₂ : BilinForm ℝ W) :
 
 /-- Pairing a bilinear form on the right with the metric `innerₗ W` yields its metric trace. -/
 @[simp, grind =] theorem hilbertSchmidtInner_innerₗ_right (h : BilinForm ℝ W) :
-    hilbertSchmidtInner h (innerₗ W) = TauCeti.bilinFormTrace h := by
+    hilbertSchmidtInner h (innerₗ W) = BilinMap.metricTrace h := by
   classical
   let b := stdOrthonormalBasis ℝ W
-  rw [hilbertSchmidtInner_eq_sum _ _ b, TauCeti.bilinFormTrace_eq_sum h b]
+  rw [hilbertSchmidtInner_eq_sum _ _ b, BilinMap.metricTrace_eq_sum h b]
   simp only [innerₗ_apply_apply, orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- Pairing a bilinear form on the left with the metric `innerₗ W` yields its metric trace. -/
 @[simp, grind =] theorem hilbertSchmidtInner_innerₗ_left (h : BilinForm ℝ W) :
-    hilbertSchmidtInner (innerₗ W) h = TauCeti.bilinFormTrace h := by
+    hilbertSchmidtInner (innerₗ W) h = BilinMap.metricTrace h := by
   rw [hilbertSchmidtInner_comm, hilbertSchmidtInner_innerₗ_right]
 
 /-- The squared Hilbert–Schmidt norm `‖h‖_HS² = ⟨h, h⟩_HS` of a real bilinear form on `W`. -/
@@ -188,7 +194,7 @@ theorem hilbertSchmidtNormSq_eq_sum {ι : Type*} [Fintype ι]
 /-- The squared Hilbert–Schmidt norm of the inner-product form `innerₗ W` equals `finrank ℝ W`. -/
 @[simp, grind =] theorem hilbertSchmidtNormSq_innerₗ :
     hilbertSchmidtNormSq (innerₗ W) = (Module.finrank ℝ W : ℝ) := by
-  rw [hilbertSchmidtNormSq_def, hilbertSchmidtInner_innerₗ_right, TauCeti.bilinFormTrace_inner]
+  rw [hilbertSchmidtNormSq_def, hilbertSchmidtInner_innerₗ_right, BilinMap.metricTrace_inner]
 
 /-- Nonnegativity of the squared Hilbert–Schmidt norm on bilinear forms. -/
 theorem hilbertSchmidtNormSq_nonneg (h : BilinForm ℝ W) : 0 ≤ hilbertSchmidtNormSq h := by
@@ -411,14 +417,14 @@ theorem quadHilbertSchmidtInner_kulkarniNomizu_innerₗ_eq_zero {ι : Type*} [Fi
 theorem IsSymm.quadHilbertSchmidtNormSq_kulkarniNomizu_innerₗ {h : BilinForm ℝ W} (hh : h.IsSymm) :
     quadHilbertSchmidtNormSq (kulkarniNomizu h (innerₗ W)) =
       4 * ((Module.finrank ℝ W : ℝ) - 2) * hilbertSchmidtNormSq h +
-        4 * (TauCeti.bilinFormTrace h) ^ 2 := by
+        4 * (BilinMap.metricTrace h) ^ 2 := by
   let b := stdOrthonormalBasis ℝ W
   rw [quadHilbertSchmidtNormSq_def, quadHilbertSchmidtInner_kulkarniNomizu_innerₗ _
     (kulkarniNomizu_antisymm_first h (innerₗ W)) (kulkarniNomizu_antisymm_last h (innerₗ W)) h b]
   have hexp : ∑ i, ∑ j, h (b i) (b j) *
       (∑ k, kulkarniNomizu h (innerₗ W) (b k) (b i) (b j) (b k)) =
       ((Module.finrank ℝ W : ℝ) - 2) * hilbertSchmidtNormSq h +
-        TauCeti.bilinFormTrace h * hilbertSchmidtInner h (innerₗ W) := by
+        BilinMap.metricTrace h * hilbertSchmidtInner h (innerₗ W) := by
     simp only [sum_kulkarniNomizu_innerₗ, hilbertSchmidtNormSq_eq_sum h b,
       hilbertSchmidtInner_eq_sum h (innerₗ W) b, innerₗ_apply_apply, Finset.mul_sum,
       ← Finset.sum_add_distrib]
@@ -431,7 +437,7 @@ theorem IsSymm.sum_sq_kulkarniNomizu_innerₗ {ι : Type*} [Fintype ι] {h : Bil
     (hh : h.IsSymm) (b : OrthonormalBasis ι ℝ W) :
     ∑ i, ∑ j, ∑ k, ∑ l, (kulkarniNomizu h (innerₗ W) (b i) (b j) (b k) (b l)) ^ 2 =
       4 * ((Module.finrank ℝ W : ℝ) - 2) * (∑ i, ∑ j, (h (b i) (b j)) ^ 2) +
-        4 * (TauCeti.bilinFormTrace h) ^ 2 := by
+        4 * (BilinMap.metricTrace h) ^ 2 := by
   rw [← quadHilbertSchmidtNormSq_eq_sum _ b, ← hilbertSchmidtNormSq_eq_sum h b,
     hh.quadHilbertSchmidtNormSq_kulkarniNomizu_innerₗ]
 
@@ -441,18 +447,18 @@ theorem IsSymm.sum_sq_kulkarniNomizu_innerₗ {ι : Type*} [Fintype ι] {h : Bil
       8 * (Module.finrank ℝ W : ℝ) * ((Module.finrank ℝ W : ℝ) - 1) := by
   have hg : LinearMap.BilinForm.IsSymm (innerₗ W) := isSymm_iff.mpr isSymm_inner
   rw [LinearMap.BilinForm.IsSymm.quadHilbertSchmidtNormSq_kulkarniNomizu_innerₗ hg,
-    hilbertSchmidtNormSq_innerₗ, TauCeti.bilinFormTrace_inner]; ring
+    hilbertSchmidtNormSq_innerₗ, BilinMap.metricTrace_inner]; ring
 
 /-- For symmetric trace-free `h` (`tr_g h = 0`), `‖h ⊙ g‖_HS² = 4 (dim W - 2) ‖h‖_HS²`. -/
 theorem IsSymm.quadHilbertSchmidtNormSq_kulkarniNomizu_innerₗ_of_trace_eq_zero
-    {h : BilinForm ℝ W} (hh : h.IsSymm) (htr : TauCeti.bilinFormTrace h = 0) :
+    {h : BilinForm ℝ W} (hh : h.IsSymm) (htr : BilinMap.metricTrace h = 0) :
     quadHilbertSchmidtNormSq (kulkarniNomizu h (innerₗ W)) =
       4 * ((Module.finrank ℝ W : ℝ) - 2) * hilbertSchmidtNormSq h := by
   rw [hh.quadHilbertSchmidtNormSq_kulkarniNomizu_innerₗ, htr]; ring
 
 /-- If `tr_g h = 0`, then `h ⊙ g` and `g ⊙ g` are Hilbert–Schmidt orthogonal. -/
 theorem quadHilbertSchmidtInner_kulkarniNomizu_innerₗ_self_eq_zero
-    {h : BilinForm ℝ W} (htr : TauCeti.bilinFormTrace h = 0) :
+    {h : BilinForm ℝ W} (htr : BilinMap.metricTrace h = 0) :
     quadHilbertSchmidtInner (kulkarniNomizu h (innerₗ W))
       (kulkarniNomizu (innerₗ W) (innerₗ W)) = 0 := by
   let b := stdOrthonormalBasis ℝ W
@@ -462,7 +468,7 @@ theorem quadHilbertSchmidtInner_kulkarniNomizu_innerₗ_self_eq_zero
   have hsum : ∑ i, ∑ j, h (b i) (b j) *
       (∑ k, kulkarniNomizu (innerₗ W) (innerₗ W) (b k) (b i) (b j) (b k)) = 0 := by
     trans (2 * ((Module.finrank ℝ W : ℝ) - 1)) * hilbertSchmidtInner h (innerₗ W)
-    · simp only [sum_kulkarniNomizu_innerₗ, TauCeti.bilinFormTrace_inner, innerₗ_apply_apply,
+    · simp only [sum_kulkarniNomizu_innerₗ, BilinMap.metricTrace_inner, innerₗ_apply_apply,
         hilbertSchmidtInner_eq_sum _ _ b, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
     · rw [hilbertSchmidtInner_innerₗ_right, htr, mul_zero]
@@ -517,11 +523,11 @@ theorem IsEinstein.isEinsteinAt (h : cov.IsEinstein) (x : M) :
 
 /-- The metric trace of the traceless Ricci tensor vanishes in every dimension `n ≥ 0`. -/
 @[simp, grind =] theorem bilinFormTrace_tracelessRicciTensor (x : M) :
-    TauCeti.bilinFormTrace (cov.tracelessRicciTensor x) = 0 := by
-  have hsub := map_sub TauCeti.bilinFormTrace (cov.ricciTensor x)
+    BilinMap.metricTrace (cov.tracelessRicciTensor x) = 0 := by
+  have hsub := map_sub BilinMap.metricTrace (cov.ricciTensor x)
     ((cov.scalarCurvature x / (Module.finrank ℝ (TangentSpace I x) : ℝ)) •
       innerₗ (TangentSpace I x))
-  rw [map_smul, TauCeti.bilinFormTrace_inner, smul_eq_mul, ← cov.scalarCurvature_apply] at hsub
+  rw [map_smul, BilinMap.metricTrace_inner, smul_eq_mul, ← cov.scalarCurvature_apply] at hsub
   rw [tracelessRicciTensor_def, hsub]
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ (TangentSpace I x)) with hn | hn
   · have hcurv : curvature x = 0 := cov.curvatureTensor_eq_zero_of_finrank_le_one x (by omega)

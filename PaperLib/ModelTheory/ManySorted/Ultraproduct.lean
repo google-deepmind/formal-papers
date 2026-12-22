@@ -38,6 +38,11 @@ every ultrapower `MSUltrapower U M` regardless of empty sorts—`MSUltraproduct 
   `FirstOrder.MSLanguage.MSUltrapower.elementarilyEquivalent`,
   `FirstOrder.MSLanguage.Equiv.mapUltrapower`: unconditional and filter-germ Łoś theorems,
   canonical ultrapower elementary embeddings, and functoriality of ultrapowers.
+
+## References
+
+* Chrysafis Hartonas, *A Characterization Result for Non-Distributive Logics*, arXiv:2001.00232
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ lemma mkCoord_def (F : Filter I) {M : I → S → Type w₁} (s : S) (a : ∀ i,
 /-- Quotient induction principle for `MSReducedProduct F M s`. -/
 @[elab_as_elim] protected theorem ind {F : Filter I} {M : I → S → Type w₁} {s : S}
     {P : MSReducedProduct F M s → Prop} (h : ∀ a : ∀ i, M i s, P (a : MSReducedProduct F M s))
-    (q : MSReducedProduct F M s) : P q := Quotient.inductionOn' q h
+    (q : MSReducedProduct F M s) : P q := Quotient.inductionOn q h
 
 /-- The coordinate-to-germ projection `mkCoord F s` is surjective in every sort `s : S`. -/
 theorem mk_surjective (F : Filter I) {M : I → S → Type w₁} (s : S) :
@@ -121,14 +126,14 @@ def liftTuple (F : Filter I) {M : I → S → Type w₁} {s : S} :
   | n + 1, σ, op =>
     let recStep (x₀ : ∀ i, M i (σ 0)) :=
       liftTuple (n := n) (σ := fun k ↦ σ k.succ) F (fun i xtail ↦ op i (Fin.cons (x₀ i) xtail))
-    ⟨fun qs ↦ Quotient.liftOn' (qs 0) (fun x₀ ↦ (recStep x₀).1 (fun k ↦ qs k.succ))
+    ⟨fun qs ↦ Quotient.liftOn' (qs 0) (fun x₀ ↦ (recStep x₀).val (fun k ↦ qs k.succ))
         (fun x₀ y₀ (hxy : ∀ᶠ i in F, x₀ i = y₀ i) ↦ by
           obtain ⟨xtail, htail⟩ := exists_rep_tuple F (fun k : Fin n ↦ qs k.succ)
-          rw [← htail, (recStep x₀).2 xtail, (recStep y₀).2 xtail, coe_eq_coe_iff]
+          rw [← htail, (recStep x₀).property xtail, (recStep y₀).property xtail, coe_eq_coe_iff]
           exact hxy.mono fun i hi ↦ congrArg (fun z ↦ op i (Fin.cons z (fun k ↦ xtail k i))) hi),
       fun xs ↦ by
-        change (recStep (xs 0)).1 (fun k ↦ (xs k.succ : MSReducedProduct F M (σ k.succ))) = _
-        rw [(recStep (xs 0)).2 (fun k ↦ xs k.succ)]
+        change (recStep (xs 0)).val (fun k ↦ (xs k.succ : MSReducedProduct F M (σ k.succ))) = _
+        rw [(recStep (xs 0)).property (fun k ↦ xs k.succ)]
         exact congrArg (mkCoord F s)
           (funext fun i ↦ congrArg (op i) (funext (Fin.cases rfl fun _ ↦ rfl)))⟩
 
@@ -137,7 +142,7 @@ carriers and arbitrary filters `F`). -/
 instance instMSStructure (F : Filter I) (M : I → S → Type w₁) [∀ i, L.MSStructure (M i)] :
     L.MSStructure (MSReducedProduct F M) where
   funMap {n σ s} f qs :=
-    (liftTuple (n := n) (σ := σ) (s := s) F (fun _ xs ↦ MSStructure.funMap f xs)).1 qs
+    (liftTuple (n := n) (σ := σ) (s := s) F (fun _ xs ↦ MSStructure.funMap f xs)).val qs
   relMap {n σ} R :=
     { qs | ∃ xs : ∀ k : Fin n, ∀ i : I, M i (σ k),
         (∀ k, (xs k : MSReducedProduct F M (σ k)) = qs k) ∧
@@ -148,7 +153,7 @@ instance instMSStructure (F : Filter I) (M : I → S → Type w₁) [∀ i, L.MS
     {n : ℕ} {σ : Fin n → S} {s : S} (f : L.Functions n σ s) (xs : ∀ k : Fin n, ∀ i : I, M i (σ k)) :
     MSStructure.funMap f (fun k ↦ (xs k : MSReducedProduct F M (σ k))) =
       (fun i ↦ MSStructure.funMap f (fun k ↦ xs k i) : MSReducedProduct F M s) :=
-  (liftTuple (n := n) (σ := σ) (s := s) F (fun _ ys ↦ MSStructure.funMap f ys)).2 xs
+  (liftTuple (n := n) (σ := σ) (s := s) F (fun _ ys ↦ MSStructure.funMap f ys)).property xs
 
 /-- A germ tuple satisfies `R` in `MSReducedProduct F M` iff it has coordinate representatives
 satisfying `R` `F`-eventually. -/
@@ -297,7 +302,7 @@ def MSUltraSection {I : Type z} (U : Ultrafilter I) (M : I → S → Type w₁) 
 /-- Equivalence relation of `U`-eventual fiberwise equality on `MSUltraSection U M s`. -/
 @[instance_reducible] def msUltraSetoid {I : Type z} (U : Ultrafilter I) (M : I → S → Type w₁)
     (s : S) : Setoid (MSUltraSection U M s) where
-  r a b := ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), a.1 i h = b.1 i h
+  r a b := ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), a.val i h = b.val i h
   iseqv :=
     ⟨fun _ ↦ Eventually.of_forall fun _ _ ↦ rfl,
       fun h ↦ h.mono fun _ hi hne ↦ (hi hne).symm,
@@ -327,7 +332,7 @@ lemma mk_def (U : Ultrafilter I) {M : I → S → Type w₁} {s : S}
     {P : MSUltraproduct U M s → Prop}
     (h : ∀ (a : ∀ i, Nonempty (M i s) → M i s) (ha : {i | Nonempty (M i s)} ∈ (U : Filter I)),
       P (mk U a ha))
-    (x : MSUltraproduct U M s) : P x := Quotient.inductionOn x fun g ↦ h g.1 g.2
+    (x : MSUltraproduct U M s) : P x := Quotient.inductionOn x fun g ↦ h g.val g.property
 
 /-- Two partial sections represent the same element of `MSUltraproduct U M s` iff they agree
 `U`-eventually on all nonempty fibers. -/
@@ -344,22 +349,22 @@ noncomputable def rep {U : Ultrafilter I} {M : I → S → Type w₁} {s : S}
 /-- The set of indices with nonempty `M i s` fiber belongs to `U` whenever `MSUltraproduct U M s`
 has an element `x`. -/
 lemma rep_nonempty_mem {U : Ultrafilter I} {M : I → S → Type w₁} {s : S}
-    (x : MSUltraproduct U M s) : {i : I | Nonempty (M i s)} ∈ (U : Filter I) := x.rep.2
+    (x : MSUltraproduct U M s) : {i : I | Nonempty (M i s)} ∈ (U : Filter I) := x.rep.property
 
 /-- Forming the quotient class of the chosen representative `x.rep` recovers `x`. -/
 @[simp] lemma mk_rep {U : Ultrafilter I} {M : I → S → Type w₁} {s : S}
-    (x : MSUltraproduct U M s) : mk U x.rep.1 x.rep.2 = x := Quotient.out_eq x
+    (x : MSUltraproduct U M s) : mk U x.rep.val x.rep.property = x := Quotient.out_eq x
 
 /-- The chosen representative of `mk U a ha` agrees `U`-eventually with `a` on nonempty fibers. -/
 lemma rep_mk_eventually {U : Ultrafilter I} {M : I → S → Type w₁} {s : S}
     (a : ∀ i : I, Nonempty (M i s) → M i s) (ha : {i : I | Nonempty (M i s)} ∈ (U : Filter I)) :
-    ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), (mk U a ha).rep.1 i h = a i h :=
+    ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), (mk U a ha).rep.val i h = a i h :=
   Quotient.exact (Quotient.out_eq (Quotient.mk (msUltraSetoid U M s) ⟨a, ha⟩))
 
 /-- Two elements of `MSUltraproduct U M s` are equal iff their chosen partial-section
 representatives agree `U`-eventually on nonempty fibers. -/
 theorem eq_iff {U : Ultrafilter I} {M : I → S → Type w₁} {s : S} (x y : MSUltraproduct U M s) :
-    x = y ↔ ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), x.rep.1 i h = y.rep.1 i h := by
+    x = y ↔ ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), x.rep.val i h = y.rep.val i h := by
   refine ⟨fun h ↦ by subst h; exact Eventually.of_forall fun _ _ ↦ rfl, fun h ↦ ?_⟩
   rw [← mk_rep x, ← mk_rep y, mk_eq_mk_iff]; exact h
 
@@ -390,15 +395,15 @@ noncomputable instance instMSStructure (U : Ultrafilter I) (M : I → S → Type
       (fun i hne ↦ by
         classical
         exact if hi : ∀ k : Fin n, Nonempty (M i (σ k)) then
-          MSStructure.funMap f fun k ↦ (xs k).rep.1 i (hi k)
+          MSStructure.funMap f fun k ↦ (xs k).rep.val i (hi k)
         else Classical.choice hne)
       (by
         have hall : ∀ᶠ i in (U : Filter I), ∀ k : Fin n, Nonempty (M i (σ k)) :=
           eventually_all.mpr fun k ↦ (xs k).rep_nonempty_mem
-        exact hall.mono fun i hi ↦ ⟨MSStructure.funMap f fun k ↦ (xs k).rep.1 i (hi k)⟩)
+        exact hall.mono fun i hi ↦ ⟨MSStructure.funMap f fun k ↦ (xs k).rep.val i (hi k)⟩)
   relMap {n σ} R :=
     { xs | ∀ᶠ i in (U : Filter I), ∃ hi : ∀ k : Fin n, Nonempty (M i (σ k)),
-        (fun k ↦ (xs k).rep.1 i (hi k)) ∈ MSStructure.relMap R }
+        (fun k ↦ (xs k).rep.val i (hi k)) ∈ MSStructure.relMap R }
 
 /-- The representative of `MSStructure.funMap f xs` in `MSUltraproduct U M` agrees `U`-eventually
 with the fiberwise function evaluation on the representatives of `xs`. -/
@@ -406,16 +411,16 @@ lemma funMap_rep_eventually {U : Ultrafilter I} {M : I → S → Type w₁} [∀
     {n : ℕ} {σ : Fin n → S} {s : S} (f : L.Functions n σ s)
     (xs : ∀ k : Fin n, MSUltraproduct U M (σ k)) :
     ∀ᶠ i in (U : Filter I), ∀ (hi : ∀ k : Fin n, Nonempty (M i (σ k))) (hs : Nonempty (M i s)),
-      (MSStructure.funMap f xs).rep.1 i hs =
-        MSStructure.funMap f (fun k ↦ (xs k).rep.1 i (hi k)) := by
+      (MSStructure.funMap f xs).rep.val i hs =
+        MSStructure.funMap f (fun k ↦ (xs k).rep.val i (hi k)) := by
   classical
   have hall : ∀ᶠ i in (U : Filter I), ∀ k : Fin n, Nonempty (M i (σ k)) :=
     eventually_all.mpr fun k ↦ (xs k).rep_nonempty_mem
   have hmem : {i : I | Nonempty (M i s)} ∈ (U : Filter I) :=
-    hall.mono fun i hi ↦ ⟨MSStructure.funMap f fun k ↦ (xs k).rep.1 i (hi k)⟩
+    hall.mono fun i hi ↦ ⟨MSStructure.funMap f fun k ↦ (xs k).rep.val i (hi k)⟩
   let a : ∀ i : I, Nonempty (M i s) → M i s := fun i hne ↦
     if hi : ∀ k : Fin n, Nonempty (M i (σ k)) then
-      MSStructure.funMap f fun k ↦ (xs k).rep.1 i (hi k)
+      MSStructure.funMap f fun k ↦ (xs k).rep.val i (hi k)
     else Classical.choice hne
   have heq : MSStructure.funMap f xs = mk U a hmem :=
     mk_eq_mk_iff.mpr (Eventually.of_forall fun _ _ ↦ by congr 1)
@@ -430,7 +435,7 @@ nonempty and the chosen representatives satisfy `R`. -/
     (xs : ∀ k : Fin n, MSUltraproduct U M (σ k)) :
     xs ∈ MSStructure.relMap R ↔ ∀ᶠ i in (U : Filter I),
       ∃ hi : ∀ k : Fin n, Nonempty (M i (σ k)),
-        (fun k ↦ (xs k).rep.1 i (hi k)) ∈ MSStructure.relMap R := Iff.rfl
+        (fun k ↦ (xs k).rep.val i (hi k)) ∈ MSStructure.relMap R := Iff.rfl
 
 /-- A tuple of `MSUltraproduct.mk` classes satisfies `R` iff `U`-eventually the argument fibers are
 nonempty and the given partial sections satisfy `R`. -/
@@ -443,7 +448,7 @@ theorem mem_relMap_mk_iff {U : Ultrafilter I} {M : I → S → Type w₁}
         (fun k ↦ as k i (hi k)) ∈ MSStructure.relMap R := by
   rw [mem_relMap_iff]
   have hrep : ∀ᶠ i in (U : Filter I), ∀ k (hk : Nonempty (M i (σ k))),
-      (mk U (as k) (has k)).rep.1 i hk = as k i hk :=
+      (mk U (as k) (has k)).rep.val i hk = as k i hk :=
     eventually_all.mpr fun k ↦ rep_mk_eventually (as k) (has k)
   refine eventually_congr (hrep.mono fun i hr ↦ ?_)
   exact ⟨fun ⟨hi, hmem⟩ ↦ ⟨hi, funext (fun k ↦ hr k (hi k)) ▸ hmem⟩,
@@ -523,7 +528,7 @@ def equivReducedProductSort {U : Ultrafilter I} {M : I → S → Type w₁}
     (hU : IsUniformSortNonempty U M) (s : S) :
     MSUltraproduct U M s ≃ MSReducedProduct (U : Filter I) M s where
   toFun x := Quotient.liftOn x
-    (fun g ↦ (fun i ↦ g.1 i (hU s g.2 i) : MSReducedProduct (U : Filter I) M s))
+    (fun g ↦ (fun i ↦ g.val i (hU s g.property i) : MSReducedProduct (U : Filter I) M s))
     fun _ _ hg ↦ MSReducedProduct.coe_eq_coe_iff.mpr (hg.mono fun _ hi ↦ hi _)
   invFun q := Quotient.liftOn' q
     (fun a : ∀ i, M i s ↦ mk U (fun i _ ↦ a i) (Eventually.of_forall fun i ↦ ⟨a i⟩))
@@ -541,7 +546,7 @@ def equivReducedProductSort {U : Ultrafilter I} {M : I → S → Type w₁}
 private lemma equivReducedProductSort_eq_rep {U : Ultrafilter I} {M : I → S → Type w₁}
     (hU : IsUniformSortNonempty U M) (s : S) (x : MSUltraproduct U M s) :
     equivReducedProductSort hU s x =
-      (fun i ↦ x.rep.1 i (hU s x.rep_nonempty_mem i) : MSReducedProduct (U : Filter I) M s) := by
+      (fun i ↦ x.rep.val i (hU s x.rep_nonempty_mem i) : MSReducedProduct (U : Filter I) M s) := by
   conv_lhs => rw [← mk_rep x, equivReducedProductSort_mk]
 
 /-- Canonical `L`-isomorphism `MSUltraproduct U M ≃[L] MSReducedProduct (U : Filter I) M` under
@@ -648,8 +653,8 @@ private lemma term_realize_bvar_eventually (U : Ultrafilter I) (M : I → S → 
     [∀ i, L.MSStructure (M i)] {Γ : List S} (xs : ∀ ⦃s⦄, BVar Γ s → MSUltraproduct U M s)
     {s : S} (t : L.MSTerm (fun r ↦ Empty ⊕ BVar Γ r) s) :
     ∀ᶠ i in (U : Filter I), ∀ (hΓ : ∀ r, BVar Γ r → Nonempty (M i r)) (hs : Nonempty (M i s)),
-      (t.realize (fun r ↦ Sum.elim Empty.elim (@xs r))).rep.1 i hs =
-        t.realize (M := M i) (fun r ↦ Sum.elim Empty.elim (fun u ↦ (xs u).rep.1 i (hΓ r u))) := by
+      (t.realize (fun r ↦ Sum.elim Empty.elim (@xs r))).rep.val i hs =
+        t.realize (M := M i) (fun r ↦ Sum.elim Empty.elim (fun u ↦ (xs u).rep.val i (hΓ r u))) := by
   induction t with
   | var x =>
     cases x with
@@ -675,11 +680,11 @@ private lemma realize_all_step (U : Ultrafilter I) (M : I → S → Type w₁)
     (ih : ∀ xs : ∀ ⦃s⦄, BVar (s₀ :: Γ₀) s → MSUltraproduct U M s,
       θ.Realize (fun _ ↦ Empty.elim) xs ↔
         ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar (s₀ :: Γ₀) r → Nonempty (M i r),
-          θ.Realize (M := M i) (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ r u)))
+          θ.Realize (M := M i) (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ r u)))
     (xs : ∀ ⦃s⦄, BVar Γ₀ s → MSUltraproduct U M s) : (θ.all s₀).Realize (fun _ ↦ Empty.elim) xs ↔
       ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r),
         (θ.all s₀).Realize (M := M i) (fun _ ↦ Empty.elim)
-          (fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ r u)) := by
+          (fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ r u)) := by
   have hmem := bvar_nonempty_eventually U M xs
   rw [MSBoundedFormula.realize_all]; simp_rw [MSBoundedFormula.realize_all]
   by_cases hs₀ : {i : I | Nonempty (M i s₀)} ∈ (U : Filter I)
@@ -688,9 +693,9 @@ private lemma realize_all_step (U : Ultrafilter I) (M : I → S → Type w₁)
       have hex : ∀ i, Nonempty (M i s₀) → (hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r)) →
           (¬ ∃ hΓ' : ∀ r, BVar Γ₀ r → Nonempty (M i r),
             ∀ a : M i s₀, θ.Realize (M := M i) (fun _ ↦ Empty.elim)
-              (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ' r u))) →
+              (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ' r u))) →
           ∃ a : M i s₀, ¬ θ.Realize (M := M i) (fun _ ↦ Empty.elim)
-            (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ r u)) := by
+            (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ r u)) := by
         intro i _ hΓ hn; by_contra hall_a
         exact hn ⟨hΓ, fun a ↦ Classical.not_not.mp fun hna ↦ hall_a ⟨a, hna⟩⟩
       classical
@@ -698,7 +703,7 @@ private lemma realize_all_step (U : Ultrafilter I) (M : I → S → Type w₁)
         if hc : ∃ hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r),
             ¬ ∃ hΓ' : ∀ r, BVar Γ₀ r → Nonempty (M i r),
               ∀ a : M i s₀, θ.Realize (M := M i) (fun _ ↦ Empty.elim)
-                (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ' r u)) then
+                (BVar.cons a fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ' r u)) then
           Classical.choose (hex i hne hc.choose hc.choose_spec)
         else Classical.choice hne
       have haU := (ih (BVar.cons (mk U a_sec hs₀) xs)).mp (hall (mk U a_sec hs₀))
@@ -710,7 +715,7 @@ private lemma realize_all_step (U : Ultrafilter I) (M : I → S → Type w₁)
       apply Classical.choose_spec (hex i hne hc.choose hc.choose_spec)
       convert hθ using 1; funext r u; cases u with
       | zero =>
-        change Classical.choose _ = (mk U a_sec hs₀).rep.1 i (hΓ₁ s₀ BVar.zero)
+        change Classical.choose _ = (mk U a_sec hs₀).rep.val i (hΓ₁ s₀ BVar.zero)
         rw [ho (hΓ₁ s₀ BVar.zero)]; dsimp only [a_sec]
         rw [dite_eq_left_of_eq_true (eq_true hc)]
       | succ _ => rfl
@@ -718,7 +723,7 @@ private lemma realize_all_step (U : Ultrafilter I) (M : I → S → Type w₁)
       have ha_ne : ∀ᶠ i in (U : Filter I), Nonempty (M i s₀) := a.rep_nonempty_mem
       refine (hev.and ha_ne).mono fun i ⟨⟨hΓ, hall_i⟩, hne⟩ ↦
         ⟨fun r u ↦ match u with | .zero => hne | .succ w => hΓ r w, ?_⟩
-      convert hall_i (a.rep.1 i hne) using 1; funext r u; cases u <;> rfl
+      convert hall_i (a.rep.val i hne) using 1; funext r u; cases u <;> rfl
   · exact ⟨fun _ ↦ (hmem.and (eventually_isEmpty_of_notMem hs₀)).mono
         fun _ ⟨hΓ, hE⟩ ↦ ⟨hΓ, fun a ↦ hE.elim a⟩,
       fun _ a ↦ (isEmpty_iff.mpr hs₀).elim a⟩
@@ -731,7 +736,7 @@ theorem realize_boundedFormula_iff (U : Ultrafilter I) (M : I → S → Type w�
     [∀ i, L.MSStructure (M i)] {Γ : List S} (φ : L.MSBoundedFormula (fun _ ↦ Empty) Γ)
     (xs : ∀ ⦃s⦄, BVar Γ s → MSUltraproduct U M s) : φ.Realize (fun _ ↦ Empty.elim) xs ↔
       ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar Γ r → Nonempty (M i r),
-        φ.Realize (M := M i) (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (xs u).rep.1 i (hΓ r u)) := by
+        φ.Realize (M := M i) (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (xs u).rep.val i (hΓ r u)) := by
   induction φ with
   | falsum =>
     rw [show (MSBoundedFormula.falsum : L.MSBoundedFormula (fun _ ↦ Empty) _).Realize
@@ -782,11 +787,11 @@ holds if and only if `M i ⊨ σ` holds `U`-eventually. -/
   rw [MSSentence.realize_iff]
   refine ⟨fun ⟨hΓ, h⟩ ↦ ?_, fun h ↦ Exists.intro (fun _ u ↦ nomatch u) ?_⟩
   · have heq : (fun ⦃r⦄ (u : BVar [] r) ↦
-        (BVar.elimNil (M := MSUltraproduct U M) u).rep.1 i (hΓ r u)) = BVar.elimNil :=
+        (BVar.elimNil (M := MSUltraproduct U M) u).rep.val i (hΓ r u)) = BVar.elimNil :=
       BVar.eq_elimNil _
     rwa [heq] at h
   · have heq : (fun ⦃r⦄ (u : BVar [] r) ↦
-        (BVar.elimNil (M := MSUltraproduct U M) u).rep.1 i (nomatch u)) = BVar.elimNil :=
+        (BVar.elimNil (M := MSUltraproduct U M) u).rep.val i (nomatch u)) = BVar.elimNil :=
       BVar.eq_elimNil _
     rwa [heq]
 
@@ -850,15 +855,15 @@ theorem realize_boundedFormula_iff {U : Ultrafilter I} {M : I → S → Type w�
     funext fun _ ↦ funext fun _ ↦ MSUltraproduct.equivReducedProduct_symm_coe (L := L) hU _
   rw [hempty, hqs] at htrans; rw [← htrans, MSUltraproduct.realize_boundedFormula_iff U M ψ₀ qs]
   have hrep : ∀ᶠ i in (U : Filter I), ∀ (p : Σ r, BVar (Δ ++ Γ) r) (h : Nonempty (M i p.1)),
-      (qs p.2).rep.1 i h = bs i p.2 :=
+      (qs p.2).rep.val i h = bs i p.2 :=
     eventually_all.mpr fun p ↦ MSUltraproduct.rep_mk_eventually
       (fun i _ ↦ bs i p.2) (Eventually.of_forall fun i ↦ ⟨bs i p.2⟩)
   refine eventually_congr (hrep.mono fun i hr ↦
     ⟨fun ⟨hΞ, hψ⟩ ↦ ?_, fun hψ ↦ ⟨fun _ u ↦ ⟨bs i u⟩, ?_⟩⟩)
-  · have h₁ : (fun ⦃r⦄ u ↦ (qs u).rep.1 i (hΞ r u)) = bs i :=
+  · have h₁ : (fun ⦃r⦄ u ↦ (qs u).rep.val i (hΞ r u)) = bs i :=
       funext fun r ↦ funext fun u ↦ hr ⟨r, u⟩ (hΞ r u)
     rwa [h₁] at hψ
-  · have h₂ : (fun ⦃r⦄ u ↦ (qs u).rep.1 i ⟨bs i u⟩) = bs i :=
+  · have h₂ : (fun ⦃r⦄ u ↦ (qs u).rep.val i ⟨bs i u⟩) = bs i :=
       funext fun r ↦ funext fun u ↦ hr ⟨r, u⟩ ⟨bs i u⟩
     rwa [h₂]
 

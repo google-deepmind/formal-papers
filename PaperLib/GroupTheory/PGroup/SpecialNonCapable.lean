@@ -10,8 +10,17 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dual.Defs
 import TauCeti.Algebra.Module.ZMod.Dual
-import TauCeti.GroupTheory.Commutator
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Special $p$-Groups and Mazur's Non-Capability Theorem
@@ -36,6 +45,11 @@ special $p$-group ($p$ prime) with $|Z(G)| = p^3$ and $|G| \ge p^{13}$, then $G$
   `natCard_center_dihedralGroup_four`, `isSpecialPGroup_heisenbergGroup_zmod_three`,
   `natCard_heisenbergGroup_zmod_three`, `not_isSpecialPGroup_two_dihedralGroup_eight`,
   `exists_isSpecialPGroup_not_isCapable_rank_three`: positive, negative, and non-vacuity witnesses.
+
+## References
+
+* Pradeep Kumar Rai, *Bounds On the order of the Schur multiplier of $p$-groups*,
+  arXiv:2301.09101 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +141,7 @@ theorem natCard_center_eq_pow_rank (hG : IsSpecialPGroup p G) :
     Nat.card ↥(Subgroup.center G) = p ^ Group.rank ↥(Subgroup.center G) := by
   have hZP : IsPGroup p ↥(Subgroup.center G) := hG.isPGroup.to_subgroup _
   have hfrat : frattini ↥(Subgroup.center G) = ⊥ := hZP.frattini_eq_bot_iff.mpr
-    ⟨inferInstance, fun z ↦ Subtype.ext (hG.center_pow_prime_eq_one z.2)⟩
+    ⟨inferInstance, fun z ↦ Subtype.ext (hG.center_pow_prime_eq_one z.property)⟩
   exact (Nat.card_congr ((QuotientGroup.quotientMulEquivOfEq hfrat).trans
     QuotientGroup.quotientBot).symm.toEquiv).trans hZP.natCard_quotient_frattini_eq_pow_rank
 
@@ -203,7 +217,7 @@ private lemma finrank_comap_subtype_le {F V : Type*} [Field F] [AddCommGroup V] 
     [Module.Finite F V] (A B : Submodule F V) :
     Module.finrank F (B.comap A.subtype) ≤ Module.finrank F B :=
   LinearMap.finrank_le_finrank_of_injective
-    (f := (A.subtype.domRestrict (B.comap A.subtype)).codRestrict B fun x ↦ x.2)
+    (f := (A.subtype.domRestrict (B.comap A.subtype)).codRestrict B fun x ↦ x.property)
     fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : B ↦ (z : V)) h))
 
 private lemma finrank_inf_ker_ge {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
@@ -255,15 +269,15 @@ private lemma exists_ker_sym_finrank_ge {F V W : Type*} [Field F] [AddCommGroup 
   have hu (i : Fin r) : K.mkQ (u i) = bQ i :=
     Classical.choose_spec (Submodule.Quotient.mk_surjective K (bQ i))
   let ψ : K →ₗ[F] ({p : Fin r × Fin r // p.1 ≤ p.2} → F) :=
-    { toFun := fun a p ↦ T (β a.1 (u p.1.1)) (u p.1.2)
+    { toFun := fun a p ↦ T (β a.val (u p.val.1)) (u p.val.2)
       map_add' := fun _ _ ↦ funext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
   have hker_le : LinearMap.ker ψ ≤ (kerSymSubmodule β K T).comap K.subtype := fun a ha ↦ by
-    rw [LinearMap.mem_ker] at ha; refine ⟨a.2, fun b c ↦ ?_⟩
-    have hij : ∀ i j : Fin r, T (β a.1 (u i)) (u j) = 0 := fun i j ↦ by
+    rw [LinearMap.mem_ker] at ha; refine ⟨a.property, fun b c ↦ ?_⟩
+    have hij : ∀ i j : Fin r, T (β a.val (u i)) (u j) = 0 := fun i j ↦ by
       rcases le_total i j with h | h
       · exact congrFun ha ⟨(i, j), h⟩
-      · rw [hsym a.1 a.2 (u i) (u j)]; exact congrFun ha ⟨(j, i), h⟩
+      · rw [hsym a.val a.property (u i) (u j)]; exact congrFun ha ⟨(j, i), h⟩
     let rb := bQ.repr (K.mkQ b); let rc := bQ.repr (K.mkQ c)
     have hmemK (x : V) : x - ∑ i : Fin r, bQ.repr (K.mkQ x) i • u i ∈ K := by
       rw [← Submodule.Quotient.mk_eq_zero]
@@ -271,15 +285,15 @@ private lemma exists_ker_sym_finrank_ge {F V W : Type*} [Field F] [AddCommGroup 
       simp only [map_sub, map_sum, map_smul, hu]
       change K.mkQ x - ∑ i : Fin r, (bQ.repr (K.mkQ x)) i • bQ i = 0
       rw [bQ.sum_repr, sub_self]
-    have h1 : T (β a.1 b) c = T (β a.1 (∑ i : Fin r, rb i • u i)) c := by
-      have hsub := hvan a.1 a.2 _ (hmemK b) c
+    have h1 : T (β a.val b) c = T (β a.val (∑ i : Fin r, rb i • u i)) c := by
+      have hsub := hvan a.val a.property _ (hmemK b) c
       rwa [map_sub, map_sub, LinearMap.sub_apply, sub_eq_zero] at hsub
-    have h2 : T (β a.1 (∑ i : Fin r, rb i • u i)) c =
-        T (β a.1 (∑ i : Fin r, rb i • u i)) (∑ j : Fin r, rc j • u j) := by
-      have hsub : T (β a.1 (∑ i : Fin r, rb i • u i)) (c - ∑ j : Fin r, rc j • u j) = 0 := by
-        rw [hsym a.1 a.2]; exact hvan a.1 a.2 _ (hmemK c) _
+    have h2 : T (β a.val (∑ i : Fin r, rb i • u i)) c =
+        T (β a.val (∑ i : Fin r, rb i • u i)) (∑ j : Fin r, rc j • u j) := by
+      have hsub : T (β a.val (∑ i : Fin r, rb i • u i)) (c - ∑ j : Fin r, rc j • u j) = 0 := by
+        rw [hsym a.val a.property]; exact hvan a.val a.property _ (hmemK c) _
       rwa [map_sub, sub_eq_zero] at hsub
-    change T (β a.1 b) c = 0; rw [h1, h2, map_sum]
+    change T (β a.val b) c = 0; rw [h1, h2, map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     simp only [map_sum, LinearMap.map_smul, LinearMap.coe_sum, Finset.sum_apply,
       LinearMap.smul_apply, smul_eq_mul, hij, mul_zero, Finset.sum_const_zero]
@@ -317,7 +331,7 @@ private lemma exists_dual_span_le_of_finrank_le_two {F E : Type*} [Field F] [Add
     {g : E} (hg : g ∈ S) (hg0 : g ≠ 0) : ∃ h : E, S ≤ Submodule.span F {g, h} := by
   by_cases h1 : S ≤ Submodule.span F {g}
   · exact ⟨0, h1.trans (Submodule.span_mono (Set.singleton_subset_iff.mpr (Set.mem_insert g _)))⟩
-  · obtain ⟨h, hhS, hhspan⟩ := IsConcreteLE.not_le_iff_exists.mp h1
+  · obtain ⟨h, hhS, hhspan⟩ := not_le_iff_exists_mem_notMem.mp h1
     refine ⟨h, ?_⟩
     have hsp_le : Submodule.span F {g, h} ≤ S :=
       Submodule.span_le.mpr (Set.insert_subset hg (Set.singleton_subset_iff.mpr hhS))
@@ -368,7 +382,7 @@ private lemma case_rank_two {F V W : Type*} [Field F] [AddCommGroup V] [Module F
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       have hha : (bR i : Module.Dual F V) a = 0 := congrFun (LinearMap.mem_ker.mp ha) i
       rw [hha, mul_zero]
-    · obtain ⟨w, hw⟩ := (bR i).2; change (bR i : Module.Dual F V) a = 0; rw [← hw, h w]
+    · obtain ⟨w, hw⟩ := (bR i).property; change (bR i : Module.Dual F V) a = 0; rw [← hw, h w]
   have hrk_K : Module.finrank F (V ⧸ K) ≤ 2 := by
     rw [LinearEquiv.finrank_eq φ₀.quotKerEquivRange]
     exact (Submodule.finrank_le _).trans
@@ -418,8 +432,8 @@ private lemma case_rank_two {F V W : Type*} [Field F] [AddCommGroup V] [Module F
       change ω a b + - (ω a c * g b) = 0 at h1
       rwa [LinearMap.mem_ker.mp hb.2, mul_zero, neg_zero, add_zero] at h1
     let pairM : K₁ →ₗ[F] Module.Dual F (V ⧸ M) :=
-      { toFun := fun a ↦ M.liftQ (LinearMap.comp θ (β a.1)) fun b hb ↦
-          LinearMap.mem_ker.mpr (hω_van a.1 a.2 b hb)
+      { toFun := fun a ↦ M.liftQ (LinearMap.comp θ (β a.val)) fun b hb ↦
+          LinearMap.mem_ker.mpr (hω_van a.val a.property b hb)
         map_add' := fun _ _ ↦ LinearMap.ext fun q ↦ by
           obtain ⟨_, rfl⟩ := Submodule.Quotient.mk_surjective M q; simp
         map_smul' := fun _ _ ↦ LinearMap.ext fun q ↦ by
@@ -429,7 +443,7 @@ private lemma case_rank_two {F V W : Type*} [Field F] [AddCommGroup V] [Module F
     exact ha0 (Subtype.ext (hSep a fun b ↦ by
       rw [hβ_K₀ ha.1 b, show ω a b = 0 from DFunLike.congr_fun hpa0 (Submodule.Quotient.mk b),
         zero_smul]))
-  · obtain ⟨b, hbK₀, hgb_ne⟩ := IsConcreteLE.not_le_iff_exists.mp hsub
+  · obtain ⟨b, hbK₀, hgb_ne⟩ := not_le_iff_exists_mem_notMem.mp hsub
     rw [LinearMap.mem_ker] at hgb_ne
     let b' : V := (g b)⁻¹ • b
     have hb'K₀ : b' ∈ K₀ := K₀.smul_mem _ hbK₀
@@ -445,7 +459,7 @@ private lemma case_rank_two {F V W : Type*} [Field F] [AddCommGroup V] [Module F
       rw [LinearMap.mem_ker.mp ha.2, mul_zero, add_zero, hgb', mul_one] at h1
       exact (add_neg_eq_zero.mp h1).symm
     let evalB : K₁ →ₗ[F] F :=
-      { toFun := fun a ↦ ω a.1 b', map_add' := fun _ _ ↦ by simp [ω]
+      { toFun := fun a ↦ ω a.val b', map_add' := fun _ _ ↦ by simp [ω]
         map_smul' := fun _ _ ↦ by simp [ω] }
     obtain ⟨⟨a, ha⟩, ha0, hωab0⟩ := exists_ne_zero_ker_of_finrank_lt evalB
       (by rw [Module.finrank_self]; omega)
@@ -544,7 +558,7 @@ private lemma case_rank_le_one {F V W : Type*} [Field F] [AddCommGroup V] [Modul
     have hK_fin : 9 ≤ Module.finrank F K := by
       have h1 := finrank_le_finrank_ker_add f₁; rw [Module.finrank_self] at h1; linarith
     let mapW : K →ₗ[F] W :=
-      { toFun := fun a ↦ β a.1 c, map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
+      { toFun := fun a ↦ β a.val c, map_add' := fun _ _ ↦ by simp, map_smul' := fun _ _ ↦ by simp }
     obtain ⟨⟨a, ha⟩, ha0, hβac0⟩ := exists_ne_zero_ker_of_finrank_lt mapW (by rw [hW]; omega)
     exact ha0 (Subtype.ext (hSep a fun v ↦ by
       have h0 := hβ_ker a ha (v - f₁ v • c) (by
@@ -643,12 +657,12 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
     { toGroup := inferInstance, mul_comm := have := hG.isMulCommutative_quotient_center; mul_comm' }
   let _ : CommGroup ↥(Subgroup.center G) :=
     { toGroup := inferInstance
-      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp a.2 b.1).symm }
+      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp a.property b.val).symm }
   have _ : Module (ZMod p) (Additive (G ⧸ Subgroup.center G)) := AddCommGroup.zmodModule fun v ↦ by
     rw [← ofMul_toMul v, ← ofMul_pow, hG.quotient_center_pow_prime_eq_one, ofMul_one]
   have _ : Module (ZMod p) (Additive ↥(Subgroup.center G)) := AddCommGroup.zmodModule fun w ↦ by
     rw [← ofMul_toMul w, ← ofMul_pow]
-    exact congrArg Additive.ofMul (Subtype.ext (hG.center_pow_prime_eq_one w.toMul.2))
+    exact congrArg Additive.ofMul (Subtype.ext (hG.center_pow_prime_eq_one w.toMul.property))
   have _ : Module.Finite (ZMod p) (Additive (G ⧸ Subgroup.center G)) := Module.Finite.of_finite
   have _ : Module.Finite (ZMod p) (Additive ↥(Subgroup.center G)) := Module.Finite.of_finite
   have hd : 10 ≤ Module.finrank (ZMod p) (Additive (G ⧸ Subgroup.center G)) := by
@@ -718,8 +732,8 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
     rw [← mul_inv_cancel_left c k₂]; exact hck₁.symm.mul_right (Subgroup.mem_center_iff.mp hz k₁)
   let s : G → H := fun g ↦ Classical.choose (hπH_surj g)
   have hs (g : G) : πH (s g) = g := Classical.choose_spec (hπH_surj g)
-  have hsK₂ (z : Subgroup.center G) : s z.1 ∈ K₂ := by
-    change πH (s z.1) ∈ Subgroup.center G; rw [hs]; exact z.2
+  have hsK₂ (z : Subgroup.center G) : s z.val ∈ K₂ := by
+    change πH (s z.val) ∈ Subgroup.center G; rw [hs]; exact z.property
   have hinv_left : ∀ {k₁ k₂ : H} (x : H), πH k₁ = πH k₂ → ⁅k₁, x⁆ = ⁅k₂, x⁆ := fun {k₁ k₂} x hk ↦ by
     have hz : k₁⁻¹ * k₂ ∈ Subgroup.center H := by
       rw [← hker_πH, MonoidHom.mem_ker, map_mul, map_inv, hk, inv_mul_cancel]
@@ -734,17 +748,18 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
   let U_mul : Subgroup ↥(Subgroup.center H) :=
     { carrier := {u | (u : H) ^ p = 1}, one_mem' := one_pow p
       mul_mem' := fun {a b} ha hb ↦ by
-        change (a.1 * b.1) ^ p = 1
-        rw [(show Commute a.1 b.1 from (Subgroup.mem_center_iff.mp a.2 b.1).symm).mul_pow,
+        change (a.val * b.val) ^ p = 1
+        rw [(show Commute a.val b.val from
+            (Subgroup.mem_center_iff.mp a.property b.val).symm).mul_pow,
           ha, hb, one_mul]
-      inv_mem' := fun {a} ha ↦ by change (a.1)⁻¹ ^ p = 1; rw [inv_pow, ha, inv_one] }
+      inv_mem' := fun {a} ha ↦ by change (a.val)⁻¹ ^ p = 1; rw [inv_pow, ha, inv_one] }
   let _ : CommGroup ↥U_mul :=
     { toGroup := inferInstance
       mul_comm := fun a b ↦
-        Subtype.ext (Subtype.ext (Subgroup.mem_center_iff.mp a.1.2 b.1.1).symm) }
+        Subtype.ext (Subtype.ext (Subgroup.mem_center_iff.mp a.val.property b.val.val).symm) }
   have _ : Module (ZMod p) (Additive ↥U_mul) := AddCommGroup.zmodModule fun u ↦ by
     rw [← ofMul_toMul u, ← ofMul_pow]
-    exact congrArg Additive.ofMul (Subtype.ext (Subtype.ext u.toMul.2))
+    exact congrArg Additive.ofMul (Subtype.ext (Subtype.ext u.toMul.property))
   have hcomm_U : ∀ {k : H}, k ∈ K₂ → ∀ x : H, ⁅k, x⁆ ^ p = 1 := fun {k} hk x ↦ by
     rw [← commutatorElement_pow_left_of_mem_center (hK₂_comm hk x)]
     have hkp : k ^ p ∈ Subgroup.center H := by
@@ -753,31 +768,32 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
   let mkU (k : H) (hk : k ∈ K₂) (x : H) : U_mul := ⟨⟨⁅k, x⁆, hK₂_comm hk x⟩, hcomm_U hk x⟩
   have hq_inv : ∀ (z : Subgroup.center G) {g₁ g₂ : G},
       (g₁ : G ⧸ Subgroup.center G) = (g₂ : G ⧸ Subgroup.center G) →
-      mkU (s z.1) (hsK₂ z) (s g₁) = mkU (s z.1) (hsK₂ z) (s g₂) := fun z {g₁ g₂} hg ↦ by
+      mkU (s z.val) (hsK₂ z) (s g₁) = mkU (s z.val) (hsK₂ z) (s g₂) := fun z {g₁ g₂} hg ↦ by
     have hdK₂ : (s g₁)⁻¹ * s g₂ ∈ K₂ := by
       change πH ((s g₁)⁻¹ * s g₂) ∈ Subgroup.center G
       rw [map_mul, map_inv, hs, hs]; exact QuotientGroup.eq.mp hg
-    have hcomm : ⁅s z.1, (s g₁)⁻¹ * s g₂⁆ = 1 :=
+    have hcomm : ⁅s z.val, (s g₁)⁻¹ * s g₂⁆ = 1 :=
       commutatorElement_eq_one_iff_mul_comm.mpr (hK₂_abel (hsK₂ z) hdK₂)
-    apply Subtype.ext; apply Subtype.ext; change ⁅s z.1, s g₁⁆ = ⁅s z.1, s g₂⁆
+    apply Subtype.ext; apply Subtype.ext; change ⁅s z.val, s g₁⁆ = ⁅s z.val, s g₂⁆
     conv_rhs => rw [← mul_inv_cancel_left (s g₁) (s g₂), commutatorElement_mul_right_eq_mul_conj]
     rw [hcomm, mul_one, mul_inv_cancel_right]
   let pairQ (z : Subgroup.center G) (v : G ⧸ Subgroup.center G) : U_mul :=
-    Quotient.liftOn' v (fun g ↦ mkU (s z.1) (hsK₂ z) (s g)) fun _ _ h ↦ hq_inv z (Quotient.sound h)
+    Quotient.liftOn' v (fun g ↦ mkU (s z.val) (hsK₂ z) (s g)) fun _ _ h ↦ hq_inv z
+        (Quotient.sound h)
   have hpair_mul_left : ∀ z₁ z₂ v, pairQ (z₁ * z₂) v = pairQ z₁ v * pairQ z₂ v := fun z₁ z₂ v ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective v; apply Subtype.ext; apply Subtype.ext
-    change ⁅s (z₁.1 * z₂.1), s g⁆ = ⁅s z₁.1, s g⁆ * ⁅s z₂.1, s g⁆
-    rw [hinv_left (s g) (k₂ := s z₁.1 * s z₂.1) (by rw [hs, map_mul, hs, hs]),
+    change ⁅s (z₁.val * z₂.val), s g⁆ = ⁅s z₁.val, s g⁆ * ⁅s z₂.val, s g⁆
+    rw [hinv_left (s g) (k₂ := s z₁.val * s z₂.val) (by rw [hs, map_mul, hs, hs]),
       commutatorElement_mul_left_eq_conj_mul,
-      Subgroup.mem_center_iff.mp (hK₂_comm (hsK₂ z₂) (s g)) (s z₁.1), mul_inv_cancel_right,
+      Subgroup.mem_center_iff.mp (hK₂_comm (hsK₂ z₂) (s g)) (s z₁.val), mul_inv_cancel_right,
       Subgroup.mem_center_iff.mp (hK₂_comm (hsK₂ z₁) (s g))]
   have hpair_mul_right : ∀ z v₁ v₂, pairQ z (v₁ * v₂) = pairQ z v₁ * pairQ z v₂ := fun z v₁ v₂ ↦ by
     obtain ⟨g₁, rfl⟩ := QuotientGroup.mk_surjective v₁
     obtain ⟨g₂, rfl⟩ := QuotientGroup.mk_surjective v₂
     apply Subtype.ext; apply Subtype.ext
-    change ⁅s z.1, s (g₁ * g₂)⁆ = ⁅s z.1, s g₁⁆ * ⁅s z.1, s g₂⁆
+    change ⁅s z.val, s (g₁ * g₂)⁆ = ⁅s z.val, s g₁⁆ * ⁅s z.val, s g₂⁆
     rw [hinv_right (hsK₂ z) (x₂ := s g₁ * s g₂) (by rw [hs, map_mul, hs, hs]),
-      commutatorElement_mul_right_eq_mul_conj, mul_assoc ⁅s z.1, s g₁⁆ (s g₁) ⁅s z.1, s g₂⁆,
+      commutatorElement_mul_right_eq_mul_conj, mul_assoc ⁅s z.val, s g₁⁆ (s g₁) ⁅s z.val, s g₂⁆,
       Subgroup.mem_center_iff.mp (hK₂_comm (hsK₂ z) (s g₂)) (s g₁), ← mul_assoc,
       mul_inv_cancel_right]
   let pairLeftHom (v : G ⧸ Subgroup.center G) : ↥(Subgroup.center G) →* ↥U_mul :=
@@ -790,7 +806,7 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
   let pairRightHom (z : ↥(Subgroup.center G)) : G ⧸ Subgroup.center G →* ↥U_mul :=
     { toFun := fun v ↦ pairQ z v
       map_one' := by
-        apply Subtype.ext; apply Subtype.ext; change ⁅s z.1, s 1⁆ = 1
+        apply Subtype.ext; apply Subtype.ext; change ⁅s z.val, s 1⁆ = 1
         rw [hinv_right (hsK₂ z) (x₂ := 1) (by rw [hs, map_one]), commutatorElement_one_right]
       map_mul' := fun v₁ v₂ ↦ hpair_mul_right z v₁ v₂ }
   let pair : Additive ↥(Subgroup.center G) →ₗ[ZMod p]
@@ -809,12 +825,12 @@ theorem not_isCapable_of_natCard_center_eq_cube {p : ℕ} [Fact p.Prime] {G : Ty
   have hpair_nondeg : ∀ w : Additive ↥(Subgroup.center G),
       (∀ v : Additive (G ⧸ Subgroup.center G), pair w v = 0) → w = 0 := fun w hw ↦ by
     refine Additive.toMul.injective (Subtype.ext ?_)
-    rw [toMul_zero, OneMemClass.coe_one, ← hs w.toMul.1, ← MonoidHom.mem_ker, hker_πH,
+    rw [toMul_zero, OneMemClass.coe_one, ← hs w.toMul.val, ← MonoidHom.mem_ker, hker_πH,
       Subgroup.mem_center_iff]; intro x
     have hv := congrArg (fun u : Additive ↥U_mul ↦ ((u.toMul : Subgroup.center H) : H))
       (hw (Additive.ofMul (πH x : G ⧸ Subgroup.center G)))
     simp only [toMul_zero, OneMemClass.coe_one] at hv
-    change ⁅s w.toMul.1, s (πH x)⁆ = 1 at hv
+    change ⁅s w.toMul.val, s (πH x)⁆ = 1 at hv
     rw [← hinv_right (hsK₂ w.toMul) (hs (πH x)).symm] at hv
     exact (commutatorElement_eq_one_iff_mul_comm.mp hv).symm
   have hpair_jac : ∀ a b c : Additive (G ⧸ Subgroup.center G),

@@ -4,6 +4,7 @@ public import PaperLib.Probability.StochasticDifferentialEquation.LipschitzWellP
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Localization
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Picard Iteration and Finite-Horizon Strong Existence under Global Lipschitz Continuity
@@ -27,6 +28,11 @@ initial data `ξ ∈ L²(P)` measurable with respect to `(ℱ.ambientNullAugment
 ## Main declarations
 
 * `ProbabilityTheory.exists_strongItoSDESolutionOn_of_lipschitz`
+
+## References
+
+* A. Leroy, B. Leimkuhler, J. Latz, D. J. Higham, *Adaptive Stepsize Algorithms for Langevin
+  Dynamics*, arXiv:2403.11993 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,7 +201,8 @@ private lemma exists_picardNext
     exact (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).comp (continuous_pi hω)
   obtain ⟨I_cont, hIc_ad, hIc_cont, hIc_ind⟩ :=
     exists_continuous_adapted_ambientNullAugmentation hI_ad hI_cont
-  rw [Filtration.ambientNullAugmentation_idem] at hIc_ad
+  rw [show Filtration.ambientNullAugmentation P 𝒢 = 𝒢 from
+    (Filtration.ambientNullAugmentation P).idempotent ℱ] at hIc_ad
   let Z : ℝ≥0 → Ω → EuclideanSpace ℝ ι :=
     fun t ω ↦ ξ ω + WithLp.toLp 2 (fun i : ι ↦ D i t ω) + I_cont t ω
   have hZ_ad : StronglyAdapted 𝒢 Z := fun t ↦ by
@@ -341,12 +348,12 @@ theorem exists_strongItoSDESolutionOn_of_lipschitz
       (fun _ ↦ continuous_const) hξ_lp.norm (.of_forall fun _ _ _ ↦ le_rfl),
     fun _ ↦ continuous_const⟩
   let step (Y : PState) := exists_picardNext hB hcB hξ_sm hξ_lp hb_meas hσ_meas
-    hK hb_growth hσ_growth hb_cont hσ_cont Y.1 Y.2.1 Y.2.2
+    hK hb_growth hσ_growth hb_cont hσ_cont Y.val Y.property.1 Y.property.2
   let seq : ℕ → PState := Nat.rec p0 fun _ Y ↦
     ⟨(step Y).choose, (step Y).choose_spec.1, (step Y).choose_spec.2.1⟩
-  let Xn : ℕ → ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun n ↦ (seq n).1
-  have hXn_sup (n : ℕ) : HasContinuousSupMoment 𝒢 P T 2 (Xn n) := (seq n).2.1
-  have hXn_cont (n : ℕ) (ω : Ω) : Continuous (fun t ↦ Xn n t ω) := (seq n).2.2 ω
+  let Xn : ℕ → ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun n ↦ (seq n).val
+  have hXn_sup (n : ℕ) : HasContinuousSupMoment 𝒢 P T 2 (Xn n) := (seq n).property.1
+  have hXn_cont (n : ℕ) (ω : Ω) : Continuous (fun t ↦ Xn n t ω) := (seq n).property.2 ω
   have hXn_bi (n : ℕ) (i : ι) (j : κ) : BrownianIntegrable 𝒢 P
       (fun s ω ↦ if s ≤ T then σ s (Xn n (min s T) ω) i j else 0) :=
     (step (seq n)).choose_spec.2.2.1 i j
@@ -530,13 +537,14 @@ theorem exists_strongItoSDESolutionOn_of_lipschitz
       exact hsq1.trans hsq2
     have hD_le (ω : Ω) :
         D ω ^ 2 ≤ C₁ ^ 2 * (T : ℝ) * ∫ s in Set.Icc (0 : ℝ) u, ‖Δ n s.toNNReal ω‖ ^ 2 := by
-      have h1 : IntegrableOn (fun s : ℝ ↦ C₁ * ‖Δ n s.toNNReal ω‖) (Set.Icc (0 : ℝ) u) :=
-        (continuousOn_const.mul ((continuous_norm.comp (hΔ_cont n ω)).comp_continuousOn
-          continuous_real_toNNReal.continuousOn)).integrableOn_Icc
       have h2 : IntegrableOn (fun s : ℝ ↦ (C₁ * ‖Δ n s.toNNReal ω‖) ^ 2) (Set.Icc (0 : ℝ) u) :=
         (((continuousOn_const.mul ((continuous_norm.comp (hΔ_cont n ω)).comp_continuousOn
           continuous_real_toNNReal.continuousOn))).pow 2).integrableOn_Icc
-      have hcs := sq_setIntegral_Icc_le_mul h1 h2
+      have hcs : D ω ^ 2 ≤ (u : ℝ) * ∫ s in Set.Icc (0 : ℝ) u, (C₁ * ‖Δ n s.toNNReal ω‖) ^ 2 := by
+        have h := sq_setIntegral_le_measureReal_mul_setIntegral_sq
+          (fun s : ℝ ↦ C₁ * ‖Δ n s.toNNReal ω‖) (Set.Icc (0 : ℝ) u) measure_Icc_lt_top.ne h2
+        rw [Measure.real, Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal u.coe_nonneg] at h
+        exact h
       have hmul : ∫ s in Set.Icc (0 : ℝ) u, (C₁ * ‖Δ n s.toNNReal ω‖) ^ 2 =
           C₁ ^ 2 * ∫ s in Set.Icc (0 : ℝ) u, ‖Δ n s.toNNReal ω‖ ^ 2 := by
         simp_rw [mul_pow, integral_const_mul]
@@ -668,7 +676,7 @@ theorem exists_strongItoSDESolutionOn_of_lipschitz
             IntegrableOn (fun s : ℝ ↦ (ΔH i j s.toNNReal ω) ^ 2) (Set.Icc (0 : ℝ) u) := by
           filter_upwards [(hΔH_bi i j).locallyBrownianIntegrable.ae_memLp] with ω hω
           have hm := (hω u).integrable_sq
-          rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+          rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
           have hmem_Iic : IntegrableOn (fun s : ℝ≥0 ↦ (ΔH i j s ω) ^ 2) (Set.Iic u) nnvolume := by
             refine MeasureTheory.IntegrableOn.congr_set_ae hm (MeasureTheory.ae_eq_set.mpr ⟨?_, ?_⟩)
             · have hsub : Set.Iic u \ Set.Ioc (0 : ℝ≥0) u ⊆ ({0} : Set ℝ≥0) := by
@@ -1190,7 +1198,7 @@ theorem exists_strongItoSDESolutionOn_of_lipschitz
           IntegrableOn (fun s : ℝ ↦ (ΔH_lim n i j s.toNNReal ω) ^ 2) (Set.Icc (0 : ℝ) T) := by
         filter_upwards [(hΔH_lim_bi n i j).locallyBrownianIntegrable.ae_memLp] with ω hω
         have hm := (hω T).integrable_sq
-        rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+        rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
         have hmem_Iic : IntegrableOn (fun s : ℝ≥0 ↦ (ΔH_lim n i j s ω) ^ 2)
             (Set.Iic T) nnvolume := by
           refine MeasureTheory.IntegrableOn.congr_set_ae hm (MeasureTheory.ae_eq_set.mpr ⟨?_, ?_⟩)
@@ -1275,9 +1283,9 @@ theorem exists_strongItoSDESolutionOn_of_lipschitz
         (gt_mem_nhds (by positivity : 0 < (1 / 8 : ℝ) ^ k)))
       ⟨max k N, le_max_left _ _, (hN _ (le_max_right _ _)).le⟩
     ⟨hex.choose, hex.choose_spec⟩
-  let ψ : ℕ → ℕ := fun k ↦ (choose_sub k).1
-  have hψ_ge (k : ℕ) : k ≤ ψ k := (choose_sub k).2.1
-  have hψ_bd (k : ℕ) : ∫ ω, SV_diff (ψ k) ω ^ 2 ∂P ≤ (1 / 8 : ℝ) ^ k := (choose_sub k).2.2
+  let ψ : ℕ → ℕ := fun k ↦ (choose_sub k).val
+  have hψ_ge (k : ℕ) : k ≤ ψ k := (choose_sub k).property.1
+  have hψ_bd (k : ℕ) : ∫ ω, SV_diff (ψ k) ω ^ 2 ∂P ≤ (1 / 8 : ℝ) ^ k := (choose_sub k).property.2
   have hψ_atTop : Tendsto ψ atTop atTop := tendsto_atTop_mono hψ_ge tendsto_id
   have hSV_ae_zero : ∀ᵐ ω ∂P, Tendsto (fun k ↦ SV_diff (ψ k) ω) atTop (𝓝 0) := by
     let F_k : ℕ → Set Ω := fun k ↦ {ω : Ω | (1 / 2 : ℝ) ^ k ≤ SV_diff (ψ k) ω}

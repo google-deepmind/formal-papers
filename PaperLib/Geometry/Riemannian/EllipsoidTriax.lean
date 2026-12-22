@@ -16,6 +16,12 @@ real solid spherical harmonic ladder operators and Kelvin tridiagonal matrix eva
 and discrete dihedral `D_{2 L + 1}` inertia splitting (`EllipsoidSplit`) to establish full
 machine-checked proofs of Eswarathasan–Kolokolnikov's biaxial and triaxial ellipsoid perturbation
 theorems (DOI `10.1093/imamat/hxab045`, Theorems 2 and 4).
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -42,8 +48,8 @@ def normSpherePoly (P : MvPolynomial (Fin 3) ℝ) : C^∞⟮𝓡 2, UnitSphereTw
 
 /-- Standard `(2 l + 1)`-element smooth spherical harmonic family on `UnitSphereTwo`. -/
 def stdHarmBasis (l : ℕ) (j : Fin (2 * l + 1)) : C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-  if j.1 ≤ l then normSpherePoly (realHarmCos l j.1)
-  else normSpherePoly (realHarmSin l (j.1 - l))
+  if j.val ≤ l then normSpherePoly (realHarmCos l j.val)
+  else normSpherePoly (realHarmSin l (j.val - l))
 
 /-- Definitional unfolding of `normSpherePoly`. -/
 theorem normSpherePoly_def (P : MvPolynomial (Fin 3) ℝ) :
@@ -63,8 +69,8 @@ theorem normSpherePoly_apply (P : MvPolynomial (Fin 3) ℝ) (u : UnitSphereTwo) 
 /-- Definitional unfolding of `stdHarmBasis`. -/
 theorem stdHarmBasis_def (l : ℕ) (j : Fin (2 * l + 1)) :
     stdHarmBasis l j =
-      if j.1 ≤ l then normSpherePoly (realHarmCos l j.1)
-      else normSpherePoly (realHarmSin l (j.1 - l)) :=
+      if j.val ≤ l then normSpherePoly (realHarmCos l j.val)
+      else normSpherePoly (realHarmSin l (j.val - l)) :=
   rfl
 
 private theorem totalVol_sphere_pos : 0 < riemannianTotalVolume (𝓡 2) UnitSphereTwo := by
@@ -180,8 +186,8 @@ private theorem stdHarmBasis_dirichlet_right (l : ℕ) (j : Fin (2 * l + 1))
         closedMassBilinForm (𝓡 2) UnitSphereTwo (stdHarmBasis l j) v := by
   dsimp only [stdHarmBasis]
   split_ifs with hj
-  · exact closedDirichlet_normSpherePoly_right (realHarm_mem_harmonicSubmodule l j.1).1 v
-  · exact closedDirichlet_normSpherePoly_right (realHarm_mem_harmonicSubmodule l (j.1 - l)).2 v
+  · exact closedDirichlet_normSpherePoly_right (realHarm_mem_harmonicSubmodule l j.val).1 v
+  · exact closedDirichlet_normSpherePoly_right (realHarm_mem_harmonicSubmodule l (j.val - l)).2 v
 
 /-- Weak Laplace–Beltrami identity on the degree-`l` spherical harmonic span on `S²`. -/
 theorem closedDirichlet_span_stdHarmBasis {l : ℕ} {w : C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯}
@@ -227,25 +233,25 @@ private theorem closedMass_stdHarmBasis (l : ℕ) (i j : Fin (2 * l + 1)) :
       if i = j then 1 else 0 := by
   have horth := integral_realHarm_orthonormal l
   dsimp only [stdHarmBasis]
-  by_cases hi : i.1 ≤ l
-  · by_cases hj : j.1 ≤ l
-    · rw [ite_eq_left hi, ite_eq_left hj, closedMass_normSpherePoly, (horth i.1 j.1).2.1 hi hj]
+  by_cases hi : i.val ≤ l
+  · by_cases hj : j.val ≤ l
+    · rw [ite_eq_left hi, ite_eq_left hj, closedMass_normSpherePoly, (horth i.val j.val).2.1 hi hj]
       by_cases hij : i = j
       · subst hij
         simp
-      · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         simp [hij, hne]
-    · rw [ite_eq_left hi, ite_eq_right hj, closedMass_normSpherePoly, (horth i.1 (j.1 - l)).1,
+    · rw [ite_eq_left hi, ite_eq_right hj, closedMass_normSpherePoly, (horth i.val (j.val - l)).1,
         ite_eq_right fun (h : i = j) ↦ hj (h ▸ hi)]
-  · by_cases hj : j.1 ≤ l
+  · by_cases hj : j.val ≤ l
     · rw [ite_eq_right hi, ite_eq_left hj, closedMassBilinForm_comm, closedMass_normSpherePoly,
-        (horth j.1 (i.1 - l)).1, ite_eq_right fun (h : i = j) ↦ hi (h ▸ hj)]
+        (horth j.val (i.val - l)).1, ite_eq_right fun (h : i = j) ↦ hi (h ▸ hj)]
     · rw [ite_eq_right hi, ite_eq_right hj, closedMass_normSpherePoly,
-        (horth (i.1 - l) (j.1 - l)).2.2 (by omega) (by omega) (by omega) (by omega)]
+        (horth (i.val - l) (j.val - l)).2.2 (by omega) (by omega) (by omega) (by omega)]
       by_cases hij : i = j
       · subst hij
         simp
-      · have hne : i.1 - l ≠ j.1 - l := by omega
+      · have hne : i.val - l ≠ j.val - l := by omega
         simp [hij, hne]
 
 /-- Spectral tail coercivity on `S²`: any smooth function `M₀`-orthogonal to `stdHarmBasis l j`
@@ -271,9 +277,9 @@ theorem sphere_tail_gap_of_ortho_stdHarmBasis (L : ℕ) (z : C^∞⟮𝓡 2, Uni
           rw [hsq]
           ring
       _ = 1 := by rw [inv_mul_cancel₀ hs_pos.ne', mul_one]
-  let ι := ((r : Fin (L + 1)) × Fin (2 * r.1 + 1)) ⊕ Unit
+  let ι := ((r : Fin (L + 1)) × Fin (2 * r.val + 1)) ⊕ Unit
   let g : ι → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯
-    | Sum.inl ⟨r, j⟩ => stdHarmBasis r.1 j
+    | Sum.inl ⟨r, j⟩ => stdHarmBasis r.val j
     | Sum.inr () => s⁻¹ • z
   have hg_M (a b : ι) : M₀ (g a) (g b) = if a = b then 1 else 0 := by
     rcases a with ⟨r₁, j₁⟩ | ⟨⟩
@@ -288,18 +294,18 @@ theorem sphere_tail_gap_of_ortho_stdHarmBasis (L : ℕ) (z : C^∞⟮𝓡 2, Uni
           · have hne_s : (Sum.inl ⟨r₁, j₁⟩ : ι) ≠ Sum.inl ⟨r₁, j₂⟩ :=
               fun h ↦ hj (eq_of_heq (Sigma.mk.inj_iff.mp (Sum.inl.inj h)).2)
             rw [ite_eq_right hj, ite_eq_right hne_s]
-        · have hne_val : r₁.1 ≠ r₂.1 := fun h ↦ hr (Fin.ext h)
-          have h0 : M₀ (stdHarmBasis r₁.1 j₁) (stdHarmBasis r₂.1 j₂) = 0 :=
+        · have hne_val : r₁.val ≠ r₂.val := fun h ↦ hr (Fin.ext h)
+          have h0 : M₀ (stdHarmBasis r₁.val j₁) (stdHarmBasis r₂.val j₂) = 0 :=
             closedMass_ortho_of_ne_deg hne_val (Submodule.subset_span ⟨j₁, rfl⟩)
               (Submodule.subset_span ⟨j₂, rfl⟩)
           have hne_ab : (Sum.inl ⟨r₁, j₁⟩ : ι) ≠ Sum.inl ⟨r₂, j₂⟩ := by simp [hr]
           dsimp only [g]
           rw [h0, ite_eq_right hne_ab]
       · simp only [g, map_smul, smul_eq_mul, reduceCtorEq, ↓reduceIte]
-        rw [horth r₁.1 (Nat.lt_succ_iff.mp r₁.2) j₁, mul_zero]
+        rw [horth r₁.val (Nat.lt_succ_iff.mp r₁.isLt) j₁, mul_zero]
     · rcases b with ⟨r₂, j₂⟩ | ⟨⟩
       · simp only [g, map_smul, LinearMap.smul_apply, smul_eq_mul, reduceCtorEq, ↓reduceIte]
-        rw [closedMassBilinForm_comm, horth r₂.1 (Nat.lt_succ_iff.mp r₂.2) j₂, mul_zero]
+        rw [closedMassBilinForm_comm, horth r₂.val (Nat.lt_succ_iff.mp r₂.isLt) j₂, mul_zero]
       · simp only [g, map_smul, LinearMap.smul_apply, smul_eq_mul, ↓reduceIte]
         exact hs_sq
   have hli : LinearIndependent ℝ g := Fintype.linearIndependent_iff.mpr fun a ha k ↦ by
@@ -308,7 +314,7 @@ theorem sphere_tail_gap_of_ortho_stdHarmBasis (L : ℕ) (z : C^∞⟮𝓡 2, Uni
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, map_zero] at hv
     exact hv
   have hcard : Fintype.card ι = (L + 1) ^ 2 + 1 := by
-    change Fintype.card (((r : Fin (L + 1)) × Fin (2 * r.1 + 1)) ⊕ Unit) = _
+    change Fintype.card (((r : Fin (L + 1)) × Fin (2 * r.val + 1)) ⊕ Unit) = _
     rw [Fintype.card_sum, Fintype.card_unit, Fintype.card_sigma]
     simp only [Fintype.card_fin]
     rw [Fin.sum_univ_eq_sum_range (fun r ↦ 2 * r + 1) (L + 1),
@@ -323,19 +329,19 @@ theorem sphere_tail_gap_of_ortho_stdHarmBasis (L : ℕ) (z : C^∞⟮𝓡 2, Uni
     · have hm : M₀ (g (Sum.inl ⟨r₁, j₁⟩)) (g b) = 0 :=
         (hg_M (Sum.inl ⟨r₁, j₁⟩) b).trans (ite_eq_right hab)
       dsimp only [g] at hm ⊢
-      rw [stdHarmBasis_dirichlet_right r₁.1 j₁ (g b), hm, mul_zero]
+      rw [stdHarmBasis_dirichlet_right r₁.val j₁ (g b), hm, mul_zero]
     · rcases b with ⟨r₂, j₂⟩ | ⟨⟩
       · rw [show D₀ (g (Sum.inr ())) (g (Sum.inl ⟨r₂, j₂⟩)) =
-            D₀ (stdHarmBasis r₂.1 j₂) (s⁻¹ • z) from closedDirichletBilinForm_comm _ _,
+            D₀ (stdHarmBasis r₂.val j₂) (s⁻¹ • z) from closedDirichletBilinForm_comm _ _,
           stdHarmBasis_dirichlet_right, map_smul, smul_eq_mul,
-          horth r₂.1 (Nat.lt_succ_iff.mp r₂.2) j₂, mul_zero, mul_zero]
+          horth r₂.val (Nat.lt_succ_iff.mp r₂.isLt) j₂, mul_zero, mul_zero]
       · exact absurd rfl hab
   have hg_D_le (a : ι) : D₀ (g a) (g a) ≤ c := by
     rcases a with ⟨r, j⟩ | ⟨⟩
     · dsimp only [g]
       rw [stdHarmBasis_dirichlet_right, closedMass_stdHarmBasis, ite_eq_left rfl, mul_one]
-      have hrL : r.1 ≤ L := Nat.lt_succ_iff.mp r.2
-      have hle_L : (r.1 : ℝ) * ((r.1 : ℝ) + 1) ≤ (L : ℝ) * ((L : ℝ) + 1) := by
+      have hrL : r.val ≤ L := Nat.lt_succ_iff.mp r.isLt
+      have hle_L : (r.val : ℝ) * ((r.val : ℝ) + 1) ≤ (L : ℝ) * ((L : ℝ) + 1) := by
         rcases eq_or_lt_of_le hrL with h | h
         · rw [h]
         · exact (sphere_eig_strictMono h).le
@@ -482,27 +488,27 @@ def triOddOffFn (α β : ℝ) (l k : ℕ) : ℝ :=
 private theorem symTridiag_entry_of_symm {N : ℕ} {f : Fin N → Fin N → ℝ}
     (hsymm : ∀ i j, f i j = f j i) (d : Fin N → ℝ) (o : Fin (N - 1) → ℝ)
     (hdiag : ∀ i : Fin N, f i i = d i)
-    (hsucc : ∀ k : Fin (N - 1), f ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩ = o k)
-    (hzero : ∀ i j : Fin N, i ≠ j → i.1 + 1 ≠ j.1 → j.1 + 1 ≠ i.1 → f i j = 0)
+    (hsucc : ∀ k : Fin (N - 1), f ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩ = o k)
+    (hzero : ∀ i j : Fin N, i ≠ j → i.val + 1 ≠ j.val → j.val + 1 ≠ i.val → f i j = 0)
     (i j : Fin N) :
     f i j = Matrix.symTridiag N d o i j := by
   by_cases hij : i = j
   · subst hij
     rw [Matrix.symTridiag_apply_self, hdiag]
-  · by_cases h1 : i.1 + 1 = j.1
-    · have hk : i.1 < N - 1 := by omega
-      have hi_eq : (⟨i.1, by omega⟩ : Fin N) = i := rfl
-      have hj_eq : (⟨i.1 + 1, by omega⟩ : Fin N) = j := Fin.ext h1
-      have hm := Matrix.symTridiag_succ d o ⟨i.1, hk⟩
-      have hf := hsucc ⟨i.1, hk⟩
+  · by_cases h1 : i.val + 1 = j.val
+    · have hk : i.val < N - 1 := by omega
+      have hi_eq : (⟨i.val, by omega⟩ : Fin N) = i := rfl
+      have hj_eq : (⟨i.val + 1, by omega⟩ : Fin N) = j := Fin.ext h1
+      have hm := Matrix.symTridiag_succ d o ⟨i.val, hk⟩
+      have hf := hsucc ⟨i.val, hk⟩
       rw [hi_eq, hj_eq] at hm hf
       exact hf.trans hm.symm
-    · by_cases h2 : j.1 + 1 = i.1
-      · have hk : j.1 < N - 1 := by omega
-        have hj_eq : (⟨j.1, by omega⟩ : Fin N) = j := rfl
-        have hi_eq : (⟨j.1 + 1, by omega⟩ : Fin N) = i := Fin.ext h2
-        have hm := Matrix.symTridiag_pred d o ⟨j.1, hk⟩
-        have hf := hsucc ⟨j.1, hk⟩
+    · by_cases h2 : j.val + 1 = i.val
+      · have hk : j.val < N - 1 := by omega
+        have hj_eq : (⟨j.val, by omega⟩ : Fin N) = j := rfl
+        have hi_eq : (⟨j.val + 1, by omega⟩ : Fin N) = i := Fin.ext h2
+        have hm := Matrix.symTridiag_pred d o ⟨j.val, hk⟩
+        have hf := hsucc ⟨j.val, hk⟩
         rw [hj_eq, hi_eq] at hm hf
         rw [hsymm i j]
         exact hf.trans hm.symm
@@ -511,11 +517,11 @@ private theorem symTridiag_entry_of_symm {N : ℕ} {f : Fin N → Fin N → ℝ}
 private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 ≤ l) :
     let hN : (l / 2 + 1) + l / 2 + (l + 1) / 2 + (l + 1) / 2 = 2 * l + 1 := by omega
     let μ := fourBlockShifts hN
-      (fun p ↦ triCosEvenDiagFn α β γ l p.1) (fun p ↦ triEvenOffFn α β l p.1)
-      (fun p ↦ triCosEvenDiagFn α β γ l (p.1 + 1))
-      (fun p ↦ triEvenOffFn α β l (p.1 + 1))
-      (fun p ↦ triCosOddDiagFn α β γ l p.1) (fun p ↦ triOddOffFn α β l p.1)
-      (fun p ↦ triSinOddDiagFn α β γ l p.1) (fun p ↦ triOddOffFn α β l p.1)
+      (fun p ↦ triCosEvenDiagFn α β γ l p.val) (fun p ↦ triEvenOffFn α β l p.val)
+      (fun p ↦ triCosEvenDiagFn α β γ l (p.val + 1))
+      (fun p ↦ triEvenOffFn α β l (p.val + 1))
+      (fun p ↦ triCosOddDiagFn α β γ l p.val) (fun p ↦ triOddOffFn α β l p.val)
+      (fun p ↦ triSinOddDiagFn α β γ l p.val) (fun p ↦ triOddOffFn α β l p.val)
     ∃ b : Fin (2 * l + 1) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯,
       Submodule.span ℝ (Set.range b) = Submodule.span ℝ (Set.range (stdHarmBasis l)) ∧
       (∀ i j : Fin (2 * l + 1),
@@ -537,13 +543,13 @@ private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 
       R₁ (normSpherePoly P) (normSpherePoly Q) = harmPertEntry α β γ l P Q :=
     rayleighPert_normSpherePoly α β γ hP hQ
   let e₁ : Fin (l / 2 + 1) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-    fun p ↦ normSpherePoly (realHarmCos l (2 * p.1))
+    fun p ↦ normSpherePoly (realHarmCos l (2 * p.val))
   let e₂ : Fin (l / 2) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-    fun p ↦ normSpherePoly (realHarmSin l (2 * (p.1 + 1)))
+    fun p ↦ normSpherePoly (realHarmSin l (2 * (p.val + 1)))
   let e₃ : Fin ((l + 1) / 2) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-    fun p ↦ normSpherePoly (realHarmCos l (2 * p.1 + 1))
+    fun p ↦ normSpherePoly (realHarmCos l (2 * p.val + 1))
   let e₄ : Fin ((l + 1) / 2) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-    fun p ↦ normSpherePoly (realHarmSin l (2 * p.1 + 1))
+    fun p ↦ normSpherePoly (realHarmSin l (2 * p.val + 1))
   have heM₁ (i j : Fin (l / 2 + 1)) : M₀ (e₁ i) (e₁ j) = if i = j then 1 else 0 := by
     rw [closedMass_normSpherePoly, (integral_realHarm_orthonormal l _ _).2.1 (by omega) (by omega)]
     exact if hij : i = j then by simp [hij]
@@ -563,29 +569,29 @@ private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 
     exact if hij : i = j then by simp [hij]
       else by rw [ite_eq_right hij, ite_eq_right fun h ↦ hij (Fin.ext (by omega))]
   have heR₁ (i j : Fin (l / 2 + 1)) : R₁ (e₁ i) (e₁ j) =
-      Matrix.symTridiag (l / 2 + 1) (fun p ↦ triCosEvenDiagFn α β γ l p.1)
-        (fun p ↦ triEvenOffFn α β l p.1) i j :=
+      Matrix.symTridiag (l / 2 + 1) (fun p ↦ triCosEvenDiagFn α β γ l p.val)
+        (fun p ↦ triEvenOffFn α β l p.val) i j :=
     symTridiag_entry_of_symm (fun a b ↦ hR₁_symm.eq (e₁ a) (e₁ b)) _ _
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans
-        ((harmPertEntry_triaxial_even_diag α β γ l p.1).1 hl (by omega)))
+        ((harmPertEntry_triaxial_even_diag α β γ l p.val).1 hl (by omega)))
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans
-        ((harmPertEntry_triaxial_even_offDiag α β γ (l := l) (p := p.1) (by omega)).1))
+        ((harmPertEntry_triaxial_even_offDiag α β γ (l := l) (p := p.val) (by omega)).1))
       (fun a b hab h1 h2 ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans
         ((harmPertEntry_eq_zero_of_nonadj α β γ l
           (fun h ↦ hab (Fin.ext (by omega))) (by omega) (by omega)).1)) i j
   have heR₂ (i j : Fin (l / 2)) : R₁ (e₂ i) (e₂ j) =
-      Matrix.symTridiag (l / 2) (fun p ↦ triCosEvenDiagFn α β γ l (p.1 + 1))
-        (fun p ↦ triEvenOffFn α β l (p.1 + 1)) i j :=
+      Matrix.symTridiag (l / 2) (fun p ↦ triCosEvenDiagFn α β γ l (p.val + 1))
+        (fun p ↦ triEvenOffFn α β l (p.val + 1)) i j :=
     symTridiag_entry_of_symm (fun a b ↦ hR₁_symm.eq (e₂ a) (e₂ b)) _ _
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).2
         (realHarm_mem_harmonicSubmodule l _).2).trans
-        ((harmPertEntry_triaxial_even_diag α β γ l (p.1 + 1)).2 (by omega) (by omega)))
+        ((harmPertEntry_triaxial_even_diag α β γ l (p.val + 1)).2 (by omega) (by omega)))
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).2
         (realHarm_mem_harmonicSubmodule l _).2).trans (by
-          have ho := (harmPertEntry_triaxial_even_offDiag α β γ (l := l) (p := p.1 + 1)
+          have ho := (harmPertEntry_triaxial_even_offDiag α β γ (l := l) (p := p.val + 1)
             (by omega)).2 (by omega)
           rw [triEvenOffFn, ite_eq_right (by omega)]
           exact ho))
@@ -594,35 +600,35 @@ private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 
         ((harmPertEntry_eq_zero_of_nonadj α β γ l
           (fun h ↦ hab (Fin.ext (by omega))) (by omega) (by omega)).2)) i j
   have heR₃ (i j : Fin ((l + 1) / 2)) : R₁ (e₃ i) (e₃ j) =
-      Matrix.symTridiag ((l + 1) / 2) (fun p ↦ triCosOddDiagFn α β γ l p.1)
-        (fun p ↦ triOddOffFn α β l p.1) i j :=
+      Matrix.symTridiag ((l + 1) / 2) (fun p ↦ triCosOddDiagFn α β γ l p.val)
+        (fun p ↦ triOddOffFn α β l p.val) i j :=
     symTridiag_entry_of_symm (fun a b ↦ hR₁_symm.eq (e₃ a) (e₃ b)) _ _
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans
-        ((harmPertEntry_triaxial_odd_diag α β γ (l := l) (p := p.1) (by omega)).1))
+        ((harmPertEntry_triaxial_odd_diag α β γ (l := l) (p := p.val) (by omega)).1))
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans (by
-          rw [show 2 * (p.1 + 1) + 1 = 2 * p.1 + 3 by omega]
-          exact (harmPertEntry_triaxial_odd_offDiag α β γ (l := l) (p := p.1) (by omega)).1))
+          rw [show 2 * (p.val + 1) + 1 = 2 * p.val + 3 by omega]
+          exact (harmPertEntry_triaxial_odd_offDiag α β γ (l := l) (p := p.val) (by omega)).1))
       (fun a b hab h1 h2 ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).1
         (realHarm_mem_harmonicSubmodule l _).1).trans
         ((harmPertEntry_eq_zero_of_nonadj α β γ l
           (fun h ↦ hab (Fin.ext (by omega))) (by omega) (by omega)).1)) i j
   have heR₄ (i j : Fin ((l + 1) / 2)) : R₁ (e₄ i) (e₄ j) =
-      Matrix.symTridiag ((l + 1) / 2) (fun p ↦ triSinOddDiagFn α β γ l p.1)
-        (fun p ↦ triOddOffFn α β l p.1) i j :=
+      Matrix.symTridiag ((l + 1) / 2) (fun p ↦ triSinOddDiagFn α β γ l p.val)
+        (fun p ↦ triOddOffFn α β l p.val) i j :=
     symTridiag_entry_of_symm (fun a b ↦ hR₁_symm.eq (e₄ a) (e₄ b)) _ _
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).2
         (realHarm_mem_harmonicSubmodule l _).2).trans (by
-          rw [(harmPertEntry_triaxial_odd_diag α β γ (l := l) (p := p.1) (by omega)).2]
+          rw [(harmPertEntry_triaxial_odd_diag α β γ (l := l) (p := p.val) (by omega)).2]
           dsimp only [triSinOddDiagFn, triCosOddDiagFn]
-          rcases eq_or_ne p.1 0 with hp0 | hp0
+          rcases eq_or_ne p.val 0 with hp0 | hp0
           · simp [hp0]
           · simp [hp0]))
       (fun p ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).2
         (realHarm_mem_harmonicSubmodule l _).2).trans (by
-          rw [show 2 * (p.1 + 1) + 1 = 2 * p.1 + 3 by omega]
-          exact (harmPertEntry_triaxial_odd_offDiag α β γ (l := l) (p := p.1) (by omega)).2))
+          rw [show 2 * (p.val + 1) + 1 = 2 * p.val + 3 by omega]
+          exact (harmPertEntry_triaxial_odd_offDiag α β γ (l := l) (p := p.val) (by omega)).2))
       (fun a b hab h1 h2 ↦ (hR₁_poly (realHarm_mem_harmonicSubmodule l _).2
         (realHarm_mem_harmonicSubmodule l _).2).trans
         ((harmPertEntry_eq_zero_of_nonadj α β γ l
@@ -664,20 +670,20 @@ private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 
     ext w
     constructor
     · rintro (((⟨p, rfl⟩ | ⟨p, rfl⟩) | ⟨p, rfl⟩) | ⟨p, rfl⟩)
-      · refine ⟨⟨2 * p.1, by omega⟩, ?_⟩
-        simp [stdHarmBasis, e₁, show 2 * p.1 ≤ l by omega]
-      · refine ⟨⟨l + 2 * (p.1 + 1), by omega⟩, ?_⟩
-        have hgt : ¬(l + 2 * (p.1 + 1) ≤ l) := by omega
+      · refine ⟨⟨2 * p.val, by omega⟩, ?_⟩
+        simp [stdHarmBasis, e₁, show 2 * p.val ≤ l by omega]
+      · refine ⟨⟨l + 2 * (p.val + 1), by omega⟩, ?_⟩
+        have hgt : ¬(l + 2 * (p.val + 1) ≤ l) := by omega
         simp [stdHarmBasis, e₂, hgt]
-      · refine ⟨⟨2 * p.1 + 1, by omega⟩, ?_⟩
-        simp [stdHarmBasis, e₃, show 2 * p.1 + 1 ≤ l by omega]
-      · refine ⟨⟨l + (2 * p.1 + 1), by omega⟩, ?_⟩
-        have hgt : ¬(l + (2 * p.1 + 1) ≤ l) := by omega
+      · refine ⟨⟨2 * p.val + 1, by omega⟩, ?_⟩
+        simp [stdHarmBasis, e₃, show 2 * p.val + 1 ≤ l by omega]
+      · refine ⟨⟨l + (2 * p.val + 1), by omega⟩, ?_⟩
+        have hgt : ¬(l + (2 * p.val + 1) ≤ l) := by omega
         simp [stdHarmBasis, e₄, hgt]
     · rintro ⟨j, rfl⟩
       dsimp only [stdHarmBasis]
       split_ifs with hj
-      · rcases Nat.even_or_odd' j.1 with ⟨p, hp | hp⟩
+      · rcases Nat.even_or_odd' j.val with ⟨p, hp | hp⟩
         · left
           left
           left
@@ -687,7 +693,7 @@ private theorem exists_triaxial_degree_basis (α β γ : ℝ) {l : ℕ} (hl : 1 
           right
           refine ⟨⟨p, by omega⟩, ?_⟩
           simp [e₃, hp]
-      · set m : ℕ := j.1 - l
+      · set m : ℕ := j.val - l
         have hm1 : 1 ≤ m := by omega
         have hml : m ≤ l := by omega
         rcases Nat.even_or_odd' m with ⟨p, hp | hp⟩
@@ -711,22 +717,23 @@ theorem ek_triaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β γ : ℝ) :
           ∃ μ : Fin (2 * l + 1) → ℝ,
             Multiset.ofList (List.ofFn μ) =
               (Finset.univ : Finset (Fin (l / 2 + 1))).val.map
-                  (Matrix.isHermitian_symTridiag (l / 2 + 1) (fun p ↦ triCosEvenDiagFn α β γ l p.1)
-                    (fun p ↦ triEvenOffFn α β l p.1)).eigenvalues +
+                  (Matrix.isHermitian_symTridiag (l / 2 +
+                      1) (fun p ↦ triCosEvenDiagFn α β γ l p.val)
+                    (fun p ↦ triEvenOffFn α β l p.val)).eigenvalues +
                 (Finset.univ : Finset (Fin (l / 2))).val.map
                   (Matrix.isHermitian_symTridiag (l / 2)
-                    (fun p ↦ triCosEvenDiagFn α β γ l (p.1 + 1))
-                    (fun p ↦ triEvenOffFn α β l (p.1 + 1))).eigenvalues +
+                    (fun p ↦ triCosEvenDiagFn α β γ l (p.val + 1))
+                    (fun p ↦ triEvenOffFn α β l (p.val + 1))).eigenvalues +
                 (Finset.univ : Finset (Fin ((l + 1) / 2))).val.map
                   (Matrix.isHermitian_symTridiag ((l + 1) / 2)
-                    (fun p ↦ triCosOddDiagFn α β γ l p.1)
-                    (fun p ↦ triOddOffFn α β l p.1)).eigenvalues +
+                    (fun p ↦ triCosOddDiagFn α β γ l p.val)
+                    (fun p ↦ triOddOffFn α β l p.val)).eigenvalues +
                 (Finset.univ : Finset (Fin ((l + 1) / 2))).val.map
                   (Matrix.isHermitian_symTridiag ((l + 1) / 2)
-                    (fun p ↦ triSinOddDiagFn α β γ l p.1)
-                    (fun p ↦ triOddOffFn α β l p.1)).eigenvalues ∧
+                    (fun p ↦ triSinOddDiagFn α β γ l p.val)
+                    (fun p ↦ triOddOffFn α β l p.val)).eigenvalues ∧
             ∀ j : Fin (2 * l + 1),
-              |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hB hC) (l ^ 2 + j.1) -
+              |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hB hC) (l ^ 2 + j.val) -
                 ((l : ℝ) * ((l : ℝ) + 1) + μ j * ε)| ≤ K * ε ^ 2 := by
   let M₀ := closedMassBilinForm (𝓡 2) UnitSphereTwo
   let D₀ := closedDirichletBilinForm (𝓡 2) UnitSphereTwo
@@ -751,11 +758,11 @@ theorem ek_triaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β γ : ℝ) :
   let μ_fam (l : ℕ) : Fin (2 * l + 1) → ℝ :=
     if l = 0 then fun _ ↦ 0
     else fourBlockShifts (hN_fn l)
-      (fun p ↦ triCosEvenDiagFn α β γ l p.1) (fun p ↦ triEvenOffFn α β l p.1)
-      (fun p ↦ triCosEvenDiagFn α β γ l (p.1 + 1))
-      (fun p ↦ triEvenOffFn α β l (p.1 + 1))
-      (fun p ↦ triCosOddDiagFn α β γ l p.1) (fun p ↦ triOddOffFn α β l p.1)
-      (fun p ↦ triSinOddDiagFn α β γ l p.1) (fun p ↦ triOddOffFn α β l p.1)
+      (fun p ↦ triCosEvenDiagFn α β γ l p.val) (fun p ↦ triEvenOffFn α β l p.val)
+      (fun p ↦ triCosEvenDiagFn α β γ l (p.val + 1))
+      (fun p ↦ triEvenOffFn α β l (p.val + 1))
+      (fun p ↦ triCosOddDiagFn α β γ l p.val) (fun p ↦ triOddOffFn α β l p.val)
+      (fun p ↦ triSinOddDiagFn α β γ l p.val) (fun p ↦ triOddOffFn α β l p.val)
   let b_fam (l : ℕ) : Fin (2 * l + 1) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
     if hl : l = 0 then stdHarmBasis l
     else Classical.choose (exists_triaxial_degree_basis α β γ (Nat.pos_of_ne_zero hl))
@@ -862,7 +869,7 @@ theorem ek_triaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β γ : ℝ) :
   · dsimp only [μ_fam]
     rw [ite_eq_right hl_ne]
     exact ofList_ofFn_fourBlockShifts _ _ _ _ _ _ _ _ _
-  · have heig := pulled_ellipsoid_eigenvalue_eq hA hB hC (l ^ 2 + j.1)
+  · have heig := pulled_ellipsoid_eigenvalue_eq hA hB hC (l ^ 2 + j.val)
     have hD_eq : D_fam ε = (closedDirichletBilinForm (𝓡 2) (Ellipsoid hA hB hC)).comp
         (smoothEllipsoidPull hA hB hC).toLinearMap (smoothEllipsoidPull hA hB hC).toLinearMap := by
       dsimp only [D_fam]
@@ -906,7 +913,7 @@ theorem triax_ground_producers_eq :
   refine ⟨?_, ?_, ?_⟩
   · rw [normSphereOne, closedMass_normSpherePoly]
     simp
-  · rw [stdHarmZero, stdHarmBasis_def, ite_eq_left (by simp : (0 : Fin 1).1 ≤ 0),
+  · rw [stdHarmZero, stdHarmBasis_def, ite_eq_left (by simp : (0 : Fin 1).val ≤ 0),
       closedMass_normSpherePoly]
     exact (integral_realHarm_orthonormal 0 0 0).2.1 le_rfl le_rfl
   · simp only [unitTriCosEvenDiag, unitTriCosOddDiag, unitTriSinOddDiag, unitTriOddOff,

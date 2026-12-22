@@ -546,10 +546,10 @@ theorem measurable_bregmanProx_comp {Ω : Type*} [MeasurableSpace Ω]
   have h2nd : SecondCountableTopology X := EMetric.secondCountable_of_sigmaCompact X
   have hcont_on :=
     continuousOn_bregmanProx hX_comp hX_ne hΦ_cont hΦ_sc hm hα hdiff hfderiv_cont
-  have hcont_sub : Continuous (fun p : StrongDual ℝ E × X ↦ bregmanProx X Φ p.1 α p.2.1) :=
+  have hcont_sub : Continuous (fun p : StrongDual ℝ E × X ↦ bregmanProx X Φ p.1 α p.2.val) :=
     hcont_on.comp_continuous
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-      (fun p ↦ ⟨mem_univ p.1, p.2.2⟩)
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+      (fun p ↦ ⟨mem_univ p.1, p.2.property⟩)
   have hpair : Measurable (fun ω : Ω ↦ (v ω, (⟨y ω, hy ω⟩ : X))) :=
     hv.prodMk (hy_meas.subtype_mk)
   exact hcont_sub.measurable.comp hpair

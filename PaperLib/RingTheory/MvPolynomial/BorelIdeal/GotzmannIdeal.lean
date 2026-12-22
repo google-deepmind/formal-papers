@@ -38,6 +38,11 @@ fields and Macaulay stabilization of bounded decreasing Hilbert sequences:
   `PaperLib.MvPolynomial.hilbertFun_lexSeg_compl_add_one`,
   `PaperLib.MvPolynomial.isGotzmannIdeal_lexSeg_compl`
 * `PaperLib.MvPolynomial.exists_macaulayUpper_eq_of_le_macaulayUpper`
+
+## References
+
+* Vittoria Bonanzinga, Shalom Eliahou, *On the Gotzmann threshold of monomials*,
+  arXiv:2403.09497 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ private lemma degree_eq_sum_univ_gi {N : ℕ} (e : Fin N →₀ ℕ) :
 
 private lemma tsub_add_single_gi {N : ℕ} {e : Fin N →₀ ℕ} {j : Fin N} (hj : 1 ≤ e j) :
     e - Finsupp.single j 1 + Finsupp.single j 1 = e := by
-  ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h <;> subst_vars <;> omega
 
 private lemma degree_tsub_single_gi {N : ℕ} {e : Fin N →₀ ℕ} {j : Fin N} (hj : 1 ≤ e j) :
@@ -205,16 +210,17 @@ theorem hilbertFun_span_monomial_finset (K : Type*) [Field K] (n : ℕ)
     {e ∈ monomialExpFinset n m | ¬ ∃ g ∈ G, ∀ i : Fin (n + 1), g i ≤ e i}
   have hU_sub : U ⊆ monomialExpFinset n m := filter_subset _ _
   let v (e : U) : A ⧸ J :=
-    J.mkQ ⟨monomial e.1 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hU_sub e.2))⟩
+    J.mkQ ⟨monomial e.val 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp
+        (hU_sub e.property))⟩
   have hli : LinearIndependent K v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     by_contra! hne
     obtain ⟨e₀, he₀⟩ := hne
-    let p : MvPolynomial (Fin (n + 1)) K := ∑ e : U, monomial e.1 (c e)
+    let p : MvPolynomial (Fin (n + 1)) K := ∑ e : U, monomial e.val (c e)
     have hp_hom : p.IsHomogeneous m :=
       IsHomogeneous.sum _ _ _ fun e _ ↦
-        isHomogeneous_monomial _ (mem_monomialExpFinset.mp (hU_sub e.2))
+        isHomogeneous_monomial _ (mem_monomialExpFinset.mp (hU_sub e.property))
     have hp_mem : p ∈ I := by
       have hsub : ∑ e : U, c e • v e = J.mkQ ⟨p, hp_hom⟩ := by
         simp only [v, ← LinearMap.map_smul, ← map_sum]; congr 1; ext1; simp [p, smul_monomial]
@@ -226,13 +232,13 @@ theorem hilbertFun_span_monomial_finset (K : Type*) [Field K] (n : ℕ)
       split_ifs with heU
       · rw [sum_eq_single (⟨e, heU⟩ : U)]
         · simp
-        · intro x _ hxe; simp [show x.1 ≠ e from fun h ↦ hxe (Subtype.ext h)]
+        · intro x _ hxe; exact ite_eq_right fun h ↦ hxe (Subtype.ext h.symm)
         · intro h; exact (h (mem_univ _)).elim
-      · exact sum_eq_zero fun x _ ↦ by simp [show x.1 ≠ e from fun h ↦ heU (h ▸ x.2)]
-    have he₀_supp : e₀.1 ∈ p.support := by
-      rw [mem_support_iff, hp_coeff]; simpa [e₀.2] using he₀
-    obtain ⟨g, hgG, hgle⟩ := (mem_ideal_span_monomial_image.mp hp_mem) e₀.1 he₀_supp
-    exact (mem_filter.mp e₀.2).2 ⟨g, hgG, fun i ↦ hgle i⟩
+      · exact sum_eq_zero fun x _ ↦ ite_eq_right fun h : e = x.val ↦ heU (h.symm ▸ x.property)
+    have he₀_supp : e₀.val ∈ p.support := by
+      rw [mem_support_iff, hp_coeff]; simpa [e₀.property] using he₀
+    obtain ⟨g, hgG, hgle⟩ := (mem_ideal_span_monomial_image.mp hp_mem) e₀.val he₀_supp
+    exact (mem_filter.mp e₀.property).2 ⟨g, hgG, fun i ↦ hgle i⟩
   have hspan : ⊤ ≤ Submodule.span K (Set.range v) := by
     rintro z -
     obtain ⟨⟨p, hp_hom⟩, rfl⟩ := Submodule.Quotient.mk_surjective J z
@@ -265,12 +271,12 @@ theorem hilbertFun_span_monomial_finset (K : Type*) [Field K] (n : ℕ)
       rwa [this]
     rw [hp_eq]
     have hp₁_sub : (⟨p₁, hp₁_hom⟩ : A) =
-        ∑ e : U, (if e.1 ∈ p.support then p.coeff e.1 else 0) •
-          (⟨monomial e.1 1,
-            isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hU_sub e.2))⟩ : A) := by
+        ∑ e : U, (if e.val ∈ p.support then p.coeff e.val else 0) •
+          (⟨monomial e.val 1,
+            isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hU_sub e.property))⟩ : A) := by
       rw [Subtype.ext_iff]
       simp only [Submodule.coe_sum, SetLike.val_smul, smul_monomial, smul_eq_mul, mul_one]
-      change p₁ = ∑ e : U, monomial e.1 (if e.1 ∈ p.support then p.coeff e.1 else 0)
+      change p₁ = ∑ e : U, monomial e.val (if e.val ∈ p.support then p.coeff e.val else 0)
       rw [sum_coe_sort U (fun e ↦ monomial e (if e ∈ p.support then p.coeff e else 0))]
       have hite : ∀ e : Fin (n + 1) →₀ ℕ,
           monomial e (if e ∈ p.support then p.coeff e else 0) =
@@ -313,7 +319,7 @@ private lemma isGotzmannIdeal_of_homogeneous_ge_eq {K : Type*} [Field K] {n d : 
           ext α
           rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
           split_ifs with hα
-          · exact ((mem_homogeneousSubmodule d w.1).mp w.2).coeff_eq_zero
+          · exact ((mem_homogeneousSubmodule d w.val).mp w.property).coeff_eq_zero
               (fun h ↦ hk.ne (hα.symm.trans h))
           · rfl
         · intro k _; simp
@@ -355,9 +361,9 @@ private lemma isGotzmannIdeal_of_homogeneous_ge_eq {K : Type*} [Field K] {n d : 
             homogeneousComponent (m + 1) (q * x) ∈ idealOfHomogeneousSubmodule Wm)
           ?_ ?_ ?_ ?_ hg
         · rintro _ ⟨w, hwW, rfl⟩ q
-          have hw_hom : w.1.IsHomogeneous d := (mem_homogeneousSubmodule d w.1).mp w.2
-          have hcomp_mul : homogeneousComponent (m + 1) (q * w.1) =
-              homogeneousComponent (m + 1 - d) q * w.1 := by
+          have hw_hom : w.val.IsHomogeneous d := (mem_homogeneousSubmodule d w.val).mp w.property
+          have hcomp_mul : homogeneousComponent (m + 1) (q * w.val) =
+              homogeneousComponent (m + 1 - d) q * w.val := by
             ext α
             rw [coeff_homogeneousComponent, coeff_mul]
             split_ifs with hα
@@ -367,7 +373,7 @@ private lemma isGotzmannIdeal_of_homogeneous_ge_eq {K : Type*} [Field K] {n d : 
               rw [coeff_homogeneousComponent]
               split_ifs with hpq1
               · rfl
-              · have hw0 : w.1.coeff pq.2 = 0 := hw_hom.coeff_eq_zero fun hd2 ↦ by
+              · have hw0 : w.val.coeff pq.2 = 0 := hw_hom.coeff_eq_zero fun hd2 ↦ by
                   apply hpq1
                   have hdsum := congrArg Finsupp.degree hadd
                   rw [map_add] at hdsum
@@ -378,7 +384,7 @@ private lemma isGotzmannIdeal_of_homogeneous_ge_eq {K : Type*} [Field K] {n d : 
               have hadd := mem_antidiagonal.mp hpq
               rw [coeff_homogeneousComponent]
               split_ifs with hpq1
-              · have hw0 : w.1.coeff pq.2 = 0 := hw_hom.coeff_eq_zero fun hd2 ↦ by
+              · have hw0 : w.val.coeff pq.2 = 0 := hw_hom.coeff_eq_zero fun hd2 ↦ by
                   apply hα
                   have hdsum := congrArg Finsupp.degree hadd
                   rw [map_add] at hdsum
@@ -403,18 +409,18 @@ private lemma isGotzmannIdeal_of_homogeneous_ge_eq {K : Type*} [Field K] {n d : 
           rw [he_sub, mul_assoc]
           refine Ideal.mul_mem_left _ _ ?_
           have hdeg_elem :
-              (monomial (e - Finsupp.single j 1) (r.coeff e) * w.1).IsHomogeneous m := by
+              (monomial (e - Finsupp.single j 1) (r.coeff e) * w.val).IsHomogeneous m := by
             have hm1 : (monomial (e - Finsupp.single j 1) (r.coeff e)).IsHomogeneous (m - d) := by
               refine isHomogeneous_monomial _ ?_
               have hsub := degree_tsub_single_gi hej
               omega
             have hmul := hm1.mul hw_hom
             rwa [show (m - d) + d = m by omega] at hmul
-          have hw_mem_I : w.1 ∈ I := by
-            change w.1 ∈ idealOfHomogeneousSubmodule W
+          have hw_mem_I : w.val ∈ I := by
+            change w.val ∈ idealOfHomogeneousSubmodule W
             rw [idealOfHomogeneousSubmodule_def]
             exact Ideal.subset_span ⟨w, hwW, rfl⟩
-          have hmem_Wm : (⟨monomial (e - Finsupp.single j 1) (r.coeff e) * w.1, hdeg_elem⟩ :
+          have hmem_Wm : (⟨monomial (e - Finsupp.single j 1) (r.coeff e) * w.val, hdeg_elem⟩ :
               homogeneousSubmodule (Fin (n + 1)) K m) ∈ Wm := I.mul_mem_left _ hw_mem_I
           rw [idealOfHomogeneousSubmodule_def]
           exact Ideal.subset_span ⟨_, hmem_Wm, rfl⟩
@@ -477,7 +483,7 @@ theorem isGotzmannIdeal_span_deg_iff {K : Type*} [Field K] {n d : ℕ} (hd : 1 �
               (G : Set (Fin (n + 1) →₀ ℕ)))) m) := by
   let W : Submodule K (homogeneousSubmodule (Fin (n + 1)) K d) :=
     Submodule.span K ((fun g : G ↦
-      (⟨monomial g.1 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hG g.2))⟩ :
+      (⟨monomial g.val 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hG g.property))⟩ :
         homogeneousSubmodule (Fin (n + 1)) K d)) '' Set.univ)
   have hI : idealOfHomogeneousSubmodule W =
       Ideal.span ((fun g ↦ monomial g (1 : K)) '' (G : Set (Fin (n + 1) →₀ ℕ))) := by
@@ -486,11 +492,11 @@ theorem isGotzmannIdeal_span_deg_iff {K : Type*} [Field K] {n d : ℕ} (hd : 1 �
     · rw [Ideal.span_le]
       rintro _ ⟨⟨p, hp⟩, hpW, rfl⟩
       change p ∈ Ideal.span ((fun g ↦ monomial g (1 : K)) '' (G : Set (Fin (n + 1) →₀ ℕ)))
-      refine Submodule.span_induction (p := fun w _ ↦ w.1 ∈
+      refine Submodule.span_induction (p := fun w _ ↦ w.val ∈
           Ideal.span ((fun g ↦ monomial g (1 : K)) '' (G : Set (Fin (n + 1) →₀ ℕ))))
         ?_ ?_ ?_ ?_ hpW
       · rintro _ ⟨g, -, rfl⟩
-        exact Ideal.subset_span ⟨g.1, g.2, rfl⟩
+        exact Ideal.subset_span ⟨g.val, g.property, rfl⟩
       · exact Ideal.zero_mem _
       · intro x y _ _ hx hy; exact Ideal.add_mem _ hx hy
       · intro c x _ hx; rw [SetLike.val_smul, smul_eq_C_mul]; exact Ideal.mul_mem_left _ _ hx

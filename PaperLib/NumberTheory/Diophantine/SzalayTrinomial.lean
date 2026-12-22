@@ -5,6 +5,7 @@ import PaperLib.NumberTheory.Diophantine.RamanujanNagell
 import PaperLib.NumberTheory.Diophantine.SzalaySmallExponent
 import PaperLib.NumberTheory.Diophantine.TwoPowSeventeen
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Ring.Parity
 import Mathlib.Data.Int.ModEq
 import Mathlib.Data.Nat.Factorization.Basic
@@ -48,6 +49,11 @@ $b \ge 11$, and a $[3m / m]$ dyadic-scaling cycle covering all large $a$.
   $2^a - 2^b + 1 = z^2$ for $1 \le b < a$ and $1 \le z$.
 - `Int.two_pow_add_pm_two_pow_add_one_eq_sq_iff`: unified classification of
   $z^2 = 2^a + \delta \cdot 2^b + 1$ for $1 \le b < a$ and $\delta \in \{1, -1\}$.
+
+## References
+
+* Xuda Ye, *Classification of the Orbits of Three Quadratic Collatz-type Maps*, arXiv:2610.10660
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

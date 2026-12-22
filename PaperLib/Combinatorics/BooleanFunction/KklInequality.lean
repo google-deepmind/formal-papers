@@ -22,6 +22,11 @@ universally.
 
 - `BooleanFunction.pBiasedTotalInf_ge_kkl_half`: KKL inequality at $p = 1/2$ with constant $1/4$.
 - `BooleanFunction.exists_kkl_sharpness_constant_lt_four`: sharpness witness on `Fin 8`.
+
+## References
+
+* Natalia Cardona-Tobón, Anja Sturm, Jan M. Swart, *A min-max random game on a graph that is not
+  a tree*, arXiv:2409.02660 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,7 +233,7 @@ private lemma poincare_half {X : Type*} [Fintype X] (ℱ : Set (Finset X)) :
     (Finset.sum_le_sum_of_subset_of_nonneg hSub fun S _ _ ↦ by positivity)
   have hNe : S ≠ ∅ := (Finset.mem_erase.mp hS).1
   have hCard : (1 : ℝ) ≤ (S.card : ℝ) :=
-    Nat.one_le_cast.mpr (Finset.nonempty_iff_ne_empty.mpr hNe).card_pos
+    Nat.one_le_cast.mpr (Finset.ne_empty_iff_nonempty.mp hNe).card_pos
   nlinarith [sq_nonneg (pBiasedFourier (1 / 2 : ℝ) Finset.univ
     (fun A ↦ if A ∈ ℱ then (1 : ℝ) else 0) S)]
 
@@ -357,7 +362,7 @@ theorem pBiasedTotalInf_ge_kkl_half {X : Type*} [Fintype X] (ℱ : Set (Finset X
           Finset.mem_filter, true_and]
         constructor
         · intro hNe
-          have hPos : 1 ≤ S.card := (Finset.nonempty_iff_ne_empty.mpr hNe).card_pos
+          have hPos : 1 ≤ S.card := (Finset.ne_empty_iff_nonempty.mp hNe).card_pos
           by_cases hLe : S.card ≤ M
           · exact Or.inl ⟨hPos, hLe⟩
           · exact Or.inr (Nat.lt_of_not_le hLe)
@@ -406,7 +411,7 @@ theorem pBiasedTotalInf_ge_kkl_half {X : Type*} [Fintype X] (ℱ : Set (Finset X
     have hExp4 : 48 < Real.exp 4 := by
       have he : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
       have h4 : (2.7 : ℝ) ^ 4 < Real.exp 1 ^ 4 := by gcongr
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at h4
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at h4
       linarith [show (48 : ℝ) < (2.7 : ℝ) ^ 4 by norm_num]
     have hCoeff : (16 : ℝ) ^ (M - 1) / 4 * Real.sqrt J ≤ 1 / (4 * ((M + 1 : ℕ) : ℝ)) := by
       have h16Exp : (16 : ℝ) ^ M * Real.exp (-4 * (M : ℝ)) ≤ (1 / 3 : ℝ) ^ M := by
@@ -416,7 +421,7 @@ theorem pBiasedTotalInf_ge_kkl_half {X : Type*} [Fintype X] (ℱ : Set (Finset X
           linarith [show (16 : ℝ) * (48 : ℝ)⁻¹ = 1 / 3 by norm_num]
         calc (16 : ℝ) ^ M * Real.exp (-4 * (M : ℝ))
             = (16 : ℝ) ^ M * (Real.exp (-4)) ^ M := by
-              rw [← Real.exp_nat_mul, mul_comm (M : ℝ) (-4)]
+              rw [← Real.exp_natCast_mul, mul_comm (M : ℝ) (-4)]
           _ = (16 * Real.exp (-4)) ^ M := (mul_pow _ _ _).symm
           _ ≤ (1 / 3 : ℝ) ^ M := by gcongr
       have hProd : ((M + 1 : ℕ) : ℝ) * ((16 : ℝ) ^ (M - 1) / 4 * Real.sqrt J) ≤ 1 / 4 := by

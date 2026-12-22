@@ -182,12 +182,8 @@ and `B ⊆ Metric.thickening r A`. -/
 theorem hausdorffDist_eq_sInf_thickening {A B : Set X} (hA : A.Nonempty) (hB : B.Nonempty)
     (hAb : Bornology.IsBounded A) (hBb : Bornology.IsBounded B) :
     hausdorffDist A B =
-      sInf {r : ℝ | 0 < r ∧ A ⊆ thickening r B ∧ B ⊆ thickening r A} := by
-  have hfin : hausdorffEDist A B ≠ ⊤ :=
-    hausdorffEDist_ne_top_of_nonempty_of_bounded hA hB hAb hBb
-  have hne : {r : ℝ | 0 < r ∧ A ⊆ thickening r B ∧ B ⊆ thickening r A}.Nonempty :=
-    ⟨hausdorffDist A B + 1, subset_thickening_hausdorffDist_add hA hB hfin zero_lt_one⟩
-  exact ((isGLB_hausdorffDist_thickening hA hB hAb hBb).csInf_eq hne).symm
+      sInf {r : ℝ | 0 < r ∧ A ⊆ thickening r B ∧ B ⊆ thickening r A} :=
+  (isGLB_hausdorffDist_thickening hA hB hAb hBb).sInf_eq.symm
 
 end ThickeningInfimum
 
@@ -681,7 +677,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 $B \subseteq X$. -/
 theorem infDist_eq_sInf_image {x : X} {s : Set X} (hs : s.Nonempty) :
     infDist x s = sInf ((dist x ·) '' s) :=
-  ((isGLB_infDist hs).csInf_eq (hs.image _)).symm
+  (isGLB_infDist hs).sInf_eq.symm
 
 /-- Dubé's inequality: for closed-bounded sets $A, B \subseteq X$ and any $a \in A$, the
 point-to-set distance satisfies $D(a, B) \le H(A, B)$. -/
@@ -972,17 +968,17 @@ theorem IsMultivaluedContractionWith.exists_fixedPt {X : Type*} [MetricSpace X] 
   let x₀ : X := Classical.arbitrary X
   obtain ⟨x₁, hx₁⟩ := hT.isClosedBoundedValued.nonempty x₀
   have hnext : ∀ (n : ℕ) (p : {p : X × X // p.2 ∈ T p.1}),
-      ∃ z ∈ T p.1.2, dist p.1.2 z < L * dist p.1.1 p.1.2 + q ^ (n + 1) := by
+      ∃ z ∈ T p.val.2, dist p.val.2 z < L * dist p.val.1 p.val.2 + q ^ (n + 1) := by
     intro n p
-    have hlt : hausdorffDist (T p.1.1) (T p.1.2) < L * dist p.1.1 p.1.2 + q ^ (n + 1) :=
-      lt_of_le_of_lt (hT.hausdorffDist_le_mul p.1.1 p.1.2)
+    have hlt : hausdorffDist (T p.val.1) (T p.val.2) < L * dist p.val.1 p.val.2 + q ^ (n + 1) :=
+      lt_of_le_of_lt (hT.hausdorffDist_le_mul p.val.1 p.val.2)
         (lt_add_of_pos_right _ (pow_pos hq_pos (n + 1)))
-    exact (hT.isClosedBoundedValued.isClosedBounded p.1.1).exists_dist_lt_of_hausdorffDist_lt
-      (hT.isClosedBoundedValued.isClosedBounded p.1.2) p.2 hlt
+    exact (hT.isClosedBoundedValued.isClosedBounded p.val.1).exists_dist_lt_of_hausdorffDist_lt
+      (hT.isClosedBoundedValued.isClosedBounded p.val.2) p.property hlt
   let seq : ℕ → {p : X × X // p.2 ∈ T p.1} :=
-    Nat.rec ⟨(x₀, x₁), hx₁⟩ fun n p ↦ ⟨(p.1.2, (hnext n p).choose), (hnext n p).choose_spec.1⟩
-  let x : ℕ → X := fun n ↦ (seq n).1.1
-  have hx_mem : ∀ n, x (n + 1) ∈ T (x n) := fun n ↦ (seq n).2
+    Nat.rec ⟨(x₀, x₁), hx₁⟩ fun n p ↦ ⟨(p.val.2, (hnext n p).choose), (hnext n p).choose_spec.1⟩
+  let x : ℕ → X := fun n ↦ (seq n).val.1
+  have hx_mem : ∀ n, x (n + 1) ∈ T (x n) := fun n ↦ (seq n).property
   have hstep : ∀ n, dist (x (n + 1)) (x (n + 2)) ≤ L * dist (x n) (x (n + 1)) + q ^ (n + 1) :=
     fun n ↦ le_of_lt (hnext n (seq n)).choose_spec.2
   let C : ℝ := dist (x 0) (x 1) + q / (q - L)

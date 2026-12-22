@@ -44,6 +44,11 @@ and KKT-system maintenance when replacing a single interpolation point.
   `PaperLib.Optimization.smwRankTwoUpdate_mul_eq_one`,
   `PaperLib.Optimization.inv_add_rankTwoSymmPerturb_of_mul_eq_one`:
   the explicit analytical rank-two Sherman–Morrison–Woodbury update and two-sided inverse theorems.
+
+## References
+
+* Donghan Wu, Pengcheng Xie, *Parallel Model-Based Derivative-Free Optimization via Rank-Two KKT
+  Updates*, arXiv:2607.24813 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

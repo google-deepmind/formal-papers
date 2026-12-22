@@ -4,13 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.Design.ComplementarySequence.Basic
 public import PaperLib.LinearAlgebra.Matrix.CirculantSpectral
-public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.LinearAlgebra.Matrix.HadamardMatrix
 
 import PaperLib.Analysis.Fourier.CyclicDecimation
-import PaperLib.Analysis.Fourier.CyclicPlancherel
-import Mathlib.Analysis.Fourier.ZMod
 
 /-!
 # Williamson Matrices, Periodic Autocorrelation, Power Spectral Density, and Compression
@@ -69,9 +67,14 @@ Williamson sequences:
 - `Matrix.EvenWilliamsonConjecture`,
   `Matrix.evenWilliamsonConjecture_iff_exists_isWilliamsonCirculant`,
   `Matrix.exists_isHadamard_eight_mul_of_evenWilliamsonConjecture`,
-  `Matrix.isWilliamsonSeq_orderTwo_witness`, `Matrix.isWilliamsonSeq_orderThree_witness`,
   `Matrix.not_isWilliamsonSeq_const_one_orderTwo`: even Williamson conjecture and concrete
-  witnesses.
+  obstruction witness.
+
+## References
+
+* Curtis Bright, Ilias Kotsireas, Vijay Ganesh, *Applying Computer Algebra Systems with SAT
+  Solvers to the Williamson Conjecture*, arXiv:1804.01172 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -197,7 +200,7 @@ theorem isWilliamsonQuadruple_def {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) �
 
 /-- Characterization of `Matrix.IsWilliamsonQuadruple` by `±1` entries, symmetry, pairwise
 commutativity, and the sum-of-squares identity. -/
-@[simp, grind =]
+@[grind =]
 theorem isWilliamsonQuadruple_iff {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℤ) :
     IsWilliamsonQuadruple A B C D ↔
       (∀ i j, A i j = 1 ∨ A i j = -1) ∧
@@ -351,7 +354,7 @@ theorem isWilliamsonCirculant_def {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) �
   rfl
 
 /-- Characterization of `Matrix.IsWilliamsonCirculant`. -/
-@[simp, grind =]
+@[grind =]
 theorem isWilliamsonCirculant_iff {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℤ) :
     IsWilliamsonCirculant A B C D ↔
       IsWilliamsonQuadruple A B C D ∧
@@ -375,7 +378,7 @@ theorem isSymmSeq_def {n : ℕ} {α : Type*} (a : Fin n → α) :
     IsSymmSeq a = ∀ i : Fin n, a (-i) = a i := by rfl
 
 /-- Characterization of `Matrix.IsSymmSeq`. -/
-@[simp, grind =]
+@[grind =]
 theorem isSymmSeq_iff {n : ℕ} {α : Type*} (a : Fin n → α) :
     IsSymmSeq a ↔ ∀ i : Fin n, a (-i) = a i := by rfl
 
@@ -420,30 +423,38 @@ theorem isSymm_rowCirculant_iff_isSymmSeq {n : ℕ} {α : Type*} (a : Fin n → 
 
 /-- The periodic autocorrelation function (PAF) of `a : Fin n → R` at cyclic shift `s : Fin n`:
 `∑ k : Fin n, a k * a (k + s)`. -/
-def periodicAutocorrelation {n : ℕ} {R : Type*} [CommSemiring R] (a : Fin n → R) (s : Fin n) : R :=
-  ∑ k : Fin n, a k * a (k + s)
-
-/-- Definitional equality unfolding `Matrix.periodicAutocorrelation`. -/
-theorem periodicAutocorrelation_def {n : ℕ} {R : Type*} [CommSemiring R] (a : Fin n → R) :
-    periodicAutocorrelation a = fun s ↦ ∑ k : Fin n, a k * a (k + s) := by rfl
+def periodicAutocorrelation {n : ℕ} {R : Type*} [CommSemiring R] (a : Fin n → R) (s : Fin n) :
+    R :=
+  match n with
+  | 0 => Fin.elim0 s
+  | m + 1 =>
+    PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+      (ZMod.finEquiv (m + 1) s)
 
 /-- Pointwise evaluation formula for `Matrix.periodicAutocorrelation`. -/
 @[simp, grind =]
 theorem periodicAutocorrelation_apply {n : ℕ} {R : Type*} [CommSemiring R]
     (a : Fin n → R) (s : Fin n) :
-    periodicAutocorrelation a s = ∑ k : Fin n, a k * a (k + s) := by rfl
+    periodicAutocorrelation a s = ∑ k : Fin n, a k * a (k + s) := by
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m => exact PaperLib.ZMod.paf_comp_finEquiv_symm a s
+
+/-- Definitional equality unfolding `Matrix.periodicAutocorrelation`. -/
+theorem periodicAutocorrelation_def {n : ℕ} {R : Type*} [CommSemiring R] (a : Fin n → R) :
+    periodicAutocorrelation a = fun s ↦ ∑ k : Fin n, a k * a (k + s) :=
+  funext fun s ↦ periodicAutocorrelation_apply a s
 
 /-- For any `±1` sequence `a : Fin n → ℤ` with `[NeZero n]`, the zero-shift periodic
 autocorrelation equals `n`. -/
 theorem periodicAutocorrelation_zero_of_pm_one {n : ℕ} [NeZero n] {a : Fin n → ℤ}
     (ha : ∀ i, a i = 1 ∨ a i = -1) :
     periodicAutocorrelation a 0 = (n : ℤ) := by
-  rw [periodicAutocorrelation_apply]
-  have h1 : ∀ k : Fin n, a k * a (k + 0) = 1 := fun k ↦ by
-    rw [add_zero]
-    rcases ha k with h | h <;> simp [h]
-  simp_rw [h1]
-  simp
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  change PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+    (ZMod.finEquiv (m + 1) 0) = ((m + 1 : ℕ) : ℤ)
+  rw [map_zero]
+  exact PaperLib.ZMod.paf_zero_pmOne fun x ↦ ha _
 
 /-- Evenness of periodic autocorrelation: `PAF a (-s) = PAF a s`. -/
 theorem periodicAutocorrelation_neg {n : ℕ} {R : Type*} [CommSemiring R]
@@ -452,15 +463,24 @@ theorem periodicAutocorrelation_neg {n : ℕ} {R : Type*} [CommSemiring R]
   cases n with
   | zero => exact Fin.elim0 s
   | succ m =>
-    rw [periodicAutocorrelation_apply, periodicAutocorrelation_apply]
-    refine Fintype.sum_equiv (Equiv.subRight s) _ _ fun k ↦ ?_
-    simp [Equiv.subRight_apply, sub_eq_add_neg, mul_comm]
+    change PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+        (ZMod.finEquiv (m + 1) (-s)) =
+      PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+        (ZMod.finEquiv (m + 1) s)
+    rw [map_neg, PaperLib.ZMod.paf_neg]
 
 /-- Sign invariance of periodic autocorrelation: `PAF (-a) s = PAF a s`. -/
 theorem periodicAutocorrelation_neg_seq {n : ℕ} {R : Type*} [CommRing R]
     (a : Fin n → R) (s : Fin n) :
     periodicAutocorrelation (-a) s = periodicAutocorrelation a s := by
-  simp [periodicAutocorrelation_apply]
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m =>
+    change PaperLib.ZMod.paf (-(fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x)))
+        (ZMod.finEquiv (m + 1) s) =
+      PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+        (ZMod.finEquiv (m + 1) s)
+    exact PaperLib.ZMod.paf_neg_seq _ _
 
 /-- Cyclic shift invariance of periodic autocorrelation: `PAF (fun k ↦ a (k + c)) s = PAF a s`. -/
 theorem periodicAutocorrelation_shift {n : ℕ} {R : Type*} [CommSemiring R]
@@ -469,9 +489,18 @@ theorem periodicAutocorrelation_shift {n : ℕ} {R : Type*} [CommSemiring R]
   cases n with
   | zero => exact Fin.elim0 s
   | succ m =>
-    rw [periodicAutocorrelation_apply, periodicAutocorrelation_apply]
-    refine Fintype.sum_equiv (Equiv.addRight c) _ _ fun k ↦ ?_
-    simp [Equiv.coe_addRight, add_right_comm]
+    change PaperLib.ZMod.paf
+        (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x + c))
+        (ZMod.finEquiv (m + 1) s) =
+      PaperLib.ZMod.paf (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x))
+        (ZMod.finEquiv (m + 1) s)
+    have hfn :
+        (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x + c)) =
+          ZMod.cyclicTranslate (-(ZMod.finEquiv (m + 1) c))
+            (fun x : ZMod (m + 1) ↦ a ((ZMod.finEquiv (m + 1)).symm x)) := by
+      ext x
+      rw [ZMod.cyclicTranslate_apply, sub_neg_eq_add, map_add, RingEquiv.symm_apply_apply]
+    rw [hfn, PaperLib.ZMod.paf_cyclicTranslate]
 
 /-- Entrywise formula for `rowCirculant a * (rowCirculant a)ᵀ`: its `(i, j)` entry is
 `periodicAutocorrelation a (i - j)`. -/
@@ -521,7 +550,7 @@ theorem isWilliamsonSeq_def {n : ℕ} (a b c d : Fin n → ℤ) :
           periodicAutocorrelation c s + periodicAutocorrelation d s = 0) := by rfl
 
 /-- Characterization of `Matrix.IsWilliamsonSeq`. -/
-@[simp, grind =]
+@[grind =]
 theorem isWilliamsonSeq_iff {n : ℕ} (a b c d : Fin n → ℤ) :
     IsWilliamsonSeq a b c d ↔
       (∀ i, a i = 1 ∨ a i = -1) ∧
@@ -660,7 +689,7 @@ theorem isEightWilliamsonSeq_def {n : ℕ} (X : Fin 8 → Fin n → ℤ) :
       ∀ s : Fin n, 1 ≤ s.val → ∑ j : Fin 8, periodicAutocorrelation (X j) s = 0) := by rfl
 
 /-- Characterization of `Matrix.IsEightWilliamsonSeq`. -/
-@[simp, grind =]
+@[grind =]
 theorem isEightWilliamsonSeq_iff {n : ℕ} (X : Fin 8 → Fin n → ℤ) :
     IsEightWilliamsonSeq X ↔
       (∀ j i, X j i = 1 ∨ X j i = -1) ∧
@@ -695,106 +724,113 @@ section DFTAndPSD
 /-- The discrete Fourier transform (DFT) of an integer sequence `a : Fin n → ℤ` at frequency
 `s : Fin n`, using the positive-exponent convention `∑ k, a k * exp (2π i k s / n)`. -/
 noncomputable def seqDFT {n : ℕ} (a : Fin n → ℤ) (s : Fin n) : ℂ :=
-  ∑ k : Fin n,
-    (a k : ℂ) * Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ))
-
-/-- Definitional equality unfolding `Matrix.seqDFT`. -/
-theorem seqDFT_def {n : ℕ} (a : Fin n → ℤ) :
-    seqDFT a = fun s ↦
-      ∑ k : Fin n,
-        (a k : ℂ) * Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ)) :=
-  by rfl
+  match n with
+  | 0 => Fin.elim0 s
+  | m + 1 =>
+    ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+      (-(ZMod.finEquiv (m + 1) s))
 
 /-- Pointwise evaluation formula for `Matrix.seqDFT`. -/
 @[simp, grind =]
 theorem seqDFT_apply {n : ℕ} (a : Fin n → ℤ) (s : Fin n) :
     seqDFT a s =
       ∑ k : Fin n,
-        (a k : ℂ) * Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ)) :=
-  by rfl
+        (a k : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ)) := by
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m => exact PaperLib.ZMod.dft_comp_finEquiv_symm_neg (fun k ↦ (a k : ℂ)) s
+
+/-- Definitional equality unfolding `Matrix.seqDFT`. -/
+theorem seqDFT_def {n : ℕ} (a : Fin n → ℤ) :
+    seqDFT a = fun s ↦
+      ∑ k : Fin n,
+        (a k : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ)) :=
+  funext fun s ↦ seqDFT_apply a s
 
 /-- The power spectral density (PSD) of an integer sequence `a : Fin n → ℤ` at frequency
 `s : Fin n`: `‖seqDFT a s‖ ^ 2`. -/
 noncomputable def seqPSD {n : ℕ} (a : Fin n → ℤ) (s : Fin n) : ℝ :=
-  ‖seqDFT a s‖ ^ 2
-
-/-- Definitional equality unfolding `Matrix.seqPSD`. -/
-theorem seqPSD_def {n : ℕ} (a : Fin n → ℤ) :
-    seqPSD a = fun s ↦ ‖seqDFT a s‖ ^ 2 := by rfl
+  match n with
+  | 0 => Fin.elim0 s
+  | m + 1 =>
+    PaperLib.ZMod.psd (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+      (-(ZMod.finEquiv (m + 1) s))
 
 /-- Pointwise evaluation formula for `Matrix.seqPSD`. -/
 @[simp, grind =]
 theorem seqPSD_apply {n : ℕ} (a : Fin n → ℤ) (s : Fin n) :
-    seqPSD a s = ‖seqDFT a s‖ ^ 2 := by rfl
+    seqPSD a s = ‖seqDFT a s‖ ^ 2 := by
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m => exact PaperLib.ZMod.psd_apply _ _
+
+/-- Definitional equality unfolding `Matrix.seqPSD`. -/
+theorem seqPSD_def {n : ℕ} (a : Fin n → ℤ) :
+    seqPSD a = fun s ↦ ‖seqDFT a s‖ ^ 2 :=
+  funext fun s ↦ seqPSD_apply a s
 
 /-- Power spectral density is always nonnegative. -/
-theorem seqPSD_nonneg {n : ℕ} (a : Fin n → ℤ) (s : Fin n) : 0 ≤ seqPSD a s :=
-  sq_nonneg _
+theorem seqPSD_nonneg {n : ℕ} (a : Fin n → ℤ) (s : Fin n) : 0 ≤ seqPSD a s := by
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m => exact PaperLib.ZMod.psd_nonneg _ _
 
 /-- Zero-frequency evaluation of `Matrix.seqDFT`: `seqDFT a 0 = ∑ k, a k`. -/
 theorem seqDFT_zero_apply {n : ℕ} [NeZero n] (a : Fin n → ℤ) :
     seqDFT a 0 = (∑ k : Fin n, a k : ℂ) := by
-  simp [seqDFT_apply]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  change ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+    (-(ZMod.finEquiv (m + 1) 0)) = _
+  rw [map_zero, neg_zero, ZMod.dft_apply_zero]
+  exact Fintype.sum_equiv (ZMod.finEquiv (m + 1)).symm.toEquiv _ _ fun _ ↦ rfl
 
 /-- Zero-frequency evaluation of `Matrix.seqPSD`: `seqPSD a 0 = (∑ k, a k) ^ 2`. -/
 theorem seqPSD_zero_apply {n : ℕ} [NeZero n] (a : Fin n → ℤ) :
     seqPSD a 0 = ((∑ k : Fin n, a k : ℝ)) ^ 2 := by
-  rw [seqPSD_apply, seqDFT_zero_apply]
-  have hcast : ((∑ k : Fin n, a k : ℤ) : ℂ) = (((∑ k : Fin n, a k : ℤ) : ℝ) : ℂ) := by
-    norm_cast
-  rw [← Int.cast_sum, hcast, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  change PaperLib.ZMod.psd
+    (fun x : ZMod (m + 1) ↦ ((a ((ZMod.finEquiv (m + 1)).symm x) : ℤ) : ℂ))
+    (-(ZMod.finEquiv (m + 1) 0)) = _
+  rw [map_zero, neg_zero, PaperLib.ZMod.psd_intCast_zero]
+  congr 1
   norm_cast
-
-private lemma fin_to_zmod_exp {n : ℕ} [NeZero n] (k s : Fin n) :
-    Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℂ) * (s.val : ℂ)) / (n : ℂ)) =
-      ZMod.stdAddChar (((k.val : ZMod n) * (s.val : ZMod n))) := by
-  have hcast : ((k.val : ZMod n) * (s.val : ZMod n)) = (((k.val * s.val : ℕ) : ℤ) : ZMod n) := by
-    push_cast; rfl
-  rw [hcast, ZMod.stdAddChar_coe]
-  push_cast
-  rfl
-
-private def finZModEquiv (n : ℕ) [NeZero n] : Fin n ≃ ZMod n where
-  toFun k := (k.val : ZMod n)
-  invFun x := ⟨x.val, ZMod.val_lt x⟩
-  left_inv k := by
-    apply Fin.ext
-    exact ZMod.val_natCast_of_lt k.isLt
-  right_inv x := ZMod.natCast_zmod_val x
-
-private lemma seqDFT_eq_zmod_dft_neg {n : ℕ} [NeZero n] (a : Fin n → ℤ) (s : Fin n) :
-    seqDFT a s =
-      ZMod.dft (fun x : ZMod n ↦ (a ((finZModEquiv n).symm x) : ℂ)) (-(s.val : ZMod n)) := by
-  rw [seqDFT_apply, ZMod.dft_apply]
-  refine Fintype.sum_equiv (finZModEquiv n) _ _ fun k ↦ ?_
-  rw [Equiv.symm_apply_apply]
-  dsimp only [finZModEquiv, Equiv.coe_fn_mk]
-  rw [smul_eq_mul, mul_comm (ZMod.stdAddChar _), fin_to_zmod_exp]
-  congr 2
-  ring
-
-private lemma fin_neg_val_zmod {n : ℕ} (u : Fin n) :
-    ((-u).val : ZMod n) = -(u.val : ZMod n) := by
-  rw [Fin.val_neg', ZMod.natCast_mod, Nat.cast_sub (le_of_lt u.isLt), ZMod.natCast_self, zero_sub]
 
 private lemma star_seqDFT {n : ℕ} (a : Fin n → ℤ) (s : Fin n) :
     star (seqDFT a s) = seqDFT a (-s) := by
-  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt s.isLt)⟩
-  rw [seqDFT_eq_zmod_dft_neg, seqDFT_eq_zmod_dft_neg,
-    ← ZMod.dft_intCast_neg (fun x : ZMod n ↦ a ((finZModEquiv n).symm x)), neg_neg,
-    fin_neg_val_zmod, neg_neg]
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m =>
+    change star (ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+        (-(ZMod.finEquiv (m + 1) s))) =
+      ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+        (-(ZMod.finEquiv (m + 1) (-s)))
+    rw [← ZMod.dft_intCast_neg, map_neg, neg_neg]
 
 /-- For a symmetric integer sequence `a : Fin n → ℤ`, its discrete Fourier transform is
 self-conjugate at every frequency (`star (seqDFT a s) = seqDFT a s`). -/
 theorem star_seqDFT_of_isSymmSeq {n : ℕ} {a : Fin n → ℤ} (ha : IsSymmSeq a) (s : Fin n) :
     star (seqDFT a s) = seqDFT a s := by
-  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt s.isLt)⟩
-  rw [star_seqDFT, seqDFT_apply, seqDFT_apply]
-  refine Fintype.sum_equiv (Equiv.neg (Fin n)) _ _ fun k ↦ ?_
-  simp only [Equiv.neg_apply, ha k, fin_to_zmod_exp]
-  congr 2
-  rw [fin_neg_val_zmod k, fin_neg_val_zmod s]
-  ring
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m =>
+    rw [star_seqDFT]
+    change ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+        (-(ZMod.finEquiv (m + 1) (-s))) =
+      ZMod.dft (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ))
+        (-(ZMod.finEquiv (m + 1) s))
+    have hneg :
+        (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm (-x)) : ℂ)) =
+          fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ) := by
+      ext x
+      rw [map_neg, ha]
+    have hd := congrFun (ZMod.dft_comp_neg
+      (fun x : ZMod (m + 1) ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ)))
+      (-(ZMod.finEquiv (m + 1) s))
+    rw [hneg] at hd
+    rw [map_neg]
+    exact hd.symm
 
 /-- Evenness of power spectral density: `seqPSD a (-s) = seqPSD a s`. -/
 theorem seqPSD_neg {n : ℕ} (a : Fin n → ℤ) (s : Fin n) :
@@ -809,15 +845,14 @@ theorem sum_seqPSD_eq_of_pm_one {n : ℕ} {a : Fin n → ℤ}
   cases n with
   | zero => simp
   | succ m =>
-    let g : ZMod (m + 1) → ℂ := fun x ↦ (a ((finZModEquiv (m + 1)).symm x) : ℂ)
-    have hsum : ∑ s : Fin (m + 1), seqPSD a s = ∑ y : ZMod (m + 1), ‖ZMod.dft g y‖ ^ 2 := by
-      refine Fintype.sum_equiv ((finZModEquiv (m + 1)).trans (Equiv.neg (ZMod (m + 1)))) _ _
-        fun s ↦ ?_
-      simp only [Equiv.trans_apply, Equiv.neg_apply, seqPSD_apply, seqDFT_eq_zmod_dft_neg]
-      rfl
-    rw [hsum, ZMod.sum_norm_dft_sq_eq]
+    let g : ZMod (m + 1) → ℂ := fun x ↦ (a ((ZMod.finEquiv (m + 1)).symm x) : ℂ)
+    have hsum :
+        ∑ s : Fin (m + 1), seqPSD a s = ∑ y : ZMod (m + 1), PaperLib.ZMod.psd g y := by
+      refine Fintype.sum_equiv ((ZMod.finEquiv (m + 1)).toEquiv.trans (Equiv.neg (ZMod (m + 1))))
+        _ _ fun s ↦ rfl
+    rw [hsum, PaperLib.ZMod.sum_psd]
     have hunit : ∀ x : ZMod (m + 1), ‖g x‖ ^ 2 = 1 := fun x ↦ by
-      rcases ha ((finZModEquiv (m + 1)).symm x) with h1 | h1 <;> simp [g, h1]
+      rcases ha ((ZMod.finEquiv (m + 1)).symm x) with h1 | h1 <;> simp [g, h1]
     simp_rw [hunit]
     simp [sq]
 
@@ -825,72 +860,38 @@ theorem sum_seqPSD_eq_of_pm_one {n : ℕ} {a : Fin n → ℤ}
 transform of its periodic autocorrelation function. -/
 theorem seqPSD_eq_dft_periodicAutocorrelation {n : ℕ} (a : Fin n → ℤ) (s : Fin n) :
     (seqPSD a s : ℂ) = seqDFT (periodicAutocorrelation a) s := by
-  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt s.isLt)⟩
-  have hnorm : (seqPSD a s : ℂ) = seqDFT a s * star (seqDFT a s) := by
-    rw [seqPSD_apply, Complex.star_def, Complex.mul_conj', Complex.ofReal_pow]
-  rw [hnorm, star_seqDFT, seqDFT_apply, seqDFT_apply, seqDFT_apply]
-  simp_rw [fin_to_zmod_exp]
-  have hneg_char : ∀ j : Fin n,
-      ZMod.stdAddChar ((j.val : ZMod n) * ((-s).val : ZMod n)) =
-        ZMod.stdAddChar (-((j.val : ZMod n) * (s.val : ZMod n))) := fun j ↦ by
-    rw [fin_neg_val_zmod, mul_neg]
-  simp_rw [hneg_char]
-  rw [Finset.sum_mul]
-  have hterm : ∀ k : Fin n,
-      (a k : ℂ) * ZMod.stdAddChar ((k.val : ZMod n) * (s.val : ZMod n)) *
-          ∑ j : Fin n, (a j : ℂ) * ZMod.stdAddChar (-((j.val : ZMod n) * (s.val : ZMod n))) =
-        ∑ d : Fin n, (a k : ℂ) * (a (k - d) : ℂ) *
-          ZMod.stdAddChar ((d.val : ZMod n) * (s.val : ZMod n)) := by
-    intro k
-    rw [Finset.mul_sum]
-    refine Fintype.sum_equiv (Equiv.subLeft k) _ _ fun j ↦ ?_
-    simp only [Equiv.subLeft_apply]
-    have hsub : k - (k - j) = j := sub_sub_cancel k j
-    have harg :
-        ZMod.stdAddChar ((k.val : ZMod n) * (s.val : ZMod n)) *
-            ZMod.stdAddChar (-((j.val : ZMod n) * (s.val : ZMod n))) =
-          ZMod.stdAddChar (((k - j).val : ZMod n) * (s.val : ZMod n)) := by
-      rw [← AddChar.map_add_eq_mul]
-      congr 1
-      have hcast : ((k - j).val : ZMod n) = (k.val : ZMod n) - (j.val : ZMod n) := by
-        rw [sub_eq_add_neg, Fin.val_add, ZMod.natCast_mod, Nat.cast_add, fin_neg_val_zmod,
-          sub_eq_add_neg]
-      rw [hcast]
-      ring
-    rw [hsub]
-    calc (a k : ℂ) * ZMod.stdAddChar ((k.val : ZMod n) * (s.val : ZMod n)) *
-            ((a j : ℂ) * ZMod.stdAddChar (-((j.val : ZMod n) * (s.val : ZMod n))))
-        = (a k : ℂ) * (a j : ℂ) *
-            (ZMod.stdAddChar ((k.val : ZMod n) * (s.val : ZMod n)) *
-              ZMod.stdAddChar (-((j.val : ZMod n) * (s.val : ZMod n)))) := by ring
-      _ = (a k : ℂ) * (a j : ℂ) *
-            ZMod.stdAddChar (((k - j).val : ZMod n) * (s.val : ZMod n)) := by rw [harg]
-  simp_rw [hterm]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [← Finset.sum_mul, periodicAutocorrelation_apply, Int.cast_sum]
-  congr 1
-  have hpa : ∑ k : Fin n, (a k : ℂ) * (a (k - d) : ℂ) =
-      ∑ k : Fin n, ((a k * a (k + d) : ℤ) : ℂ) := by
-    refine Fintype.sum_equiv (Equiv.subRight d) _ _ fun k ↦ ?_
-    simp [Equiv.subRight_apply, mul_comm]
-  exact hpa
+  cases n with
+  | zero => exact Fin.elim0 s
+  | succ m =>
+    change ((PaperLib.ZMod.psd
+        (fun x : ZMod (m + 1) ↦ ((a ((ZMod.finEquiv (m + 1)).symm x) : ℤ) : ℂ))
+        (-(ZMod.finEquiv (m + 1) s)) : ℝ) : ℂ) =
+      ZMod.dft
+        (fun x : ZMod (m + 1) ↦
+          ((periodicAutocorrelation a ((ZMod.finEquiv (m + 1)).symm x) : ℤ) : ℂ))
+        (-(ZMod.finEquiv (m + 1) s))
+    rw [PaperLib.ZMod.ofReal_psd_intCast_eq_sum_paf_stdAddChar_neg, ZMod.dft_apply]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    rw [smul_eq_mul, mul_comm (ZMod.stdAddChar _)]
+    rfl
 
 private lemma seqDFT_eq_const_iff {n : ℕ} [NeZero n] (f : Fin n → ℤ) (c : ℤ) :
     (∀ s : Fin n, seqDFT f s = (c : ℂ)) ↔
       (f 0 = c ∧ ∀ k : Fin n, k.val ≠ 0 → f k = 0) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   constructor
   · intro h
-    let g : ZMod n → ℂ := fun x ↦ (f ((finZModEquiv n).symm x) : ℂ)
-    let δ : ZMod n → ℂ := Pi.single 0 (c : ℂ)
+    let g : ZMod (m + 1) → ℂ := fun x ↦ (f ((ZMod.finEquiv (m + 1)).symm x) : ℂ)
+    let δ : ZMod (m + 1) → ℂ := Pi.single 0 (c : ℂ)
     have hdft : ZMod.dft g = ZMod.dft δ := by
       ext y
-      let s : Fin n := ⟨(-y).val, ZMod.val_lt (-y)⟩
-      have hsy : -((s.val : ZMod n)) = y := by simp [s]
+      let s : Fin (m + 1) := (ZMod.finEquiv (m + 1)).symm (-y)
+      have hsy : -(ZMod.finEquiv (m + 1) s) = y := by simp [s]
       have hs : ZMod.dft g y = seqDFT f s := by
-        rw [seqDFT_eq_zmod_dft_neg, hsy]
+        change ZMod.dft g y = ZMod.dft g (-(ZMod.finEquiv (m + 1) s))
+        rw [hsy]
       rw [hs, h s]
-      have hδ : δ = (c : ℂ) • Pi.single (0 : ZMod n) (1 : ℂ) := by
+      have hδ : δ = (c : ℂ) • Pi.single (0 : ZMod (m + 1)) (1 : ℂ) := by
         ext x
         by_cases hx : x = 0 <;> simp [δ, hx]
       rw [hδ, ZMod.dft.map_smul, Pi.smul_apply, smul_eq_mul, ZMod.dft_delta]
@@ -898,21 +899,15 @@ private lemma seqDFT_eq_const_iff {n : ℕ} [NeZero n] (f : Fin n → ℤ) (c : 
     have hfg : g = δ := ZMod.dft.injective hdft
     constructor
     · have h0 := congrFun hfg 0
-      have hsymm0 : (finZModEquiv n).symm (0 : ZMod n) = (0 : Fin n) := by
-        apply Fin.ext
-        simp [finZModEquiv]
-      simpa [g, δ, hsymm0] using h0
+      simpa [g, δ] using h0
     · intro k hk
-      have hne : (k.val : ZMod n) ≠ 0 := by
-        intro h0
-        have := (ZMod.natCast_eq_zero_iff k.val n).mp h0
-        exact hk (Nat.eq_zero_of_dvd_of_lt this k.isLt)
-      have hk' := congrFun hfg (finZModEquiv n k)
-      rw [show g (finZModEquiv n k) = (f k : ℂ) by simp [g]] at hk'
-      have hne' : finZModEquiv n k ≠ 0 := hne
-      simpa only [δ, Pi.single_eq_of_ne hne', Int.cast_eq_zero] using hk'
+      have hne : ZMod.finEquiv (m + 1) k ≠ 0 := fun h0 ↦
+        hk (congrArg Fin.val ((RingEquiv.map_eq_zero_iff (ZMod.finEquiv (m + 1))).mp h0))
+      have hk' := congrFun hfg (ZMod.finEquiv (m + 1) k)
+      rw [show g (ZMod.finEquiv (m + 1) k) = (f k : ℂ) by simp [g]] at hk'
+      simpa only [δ, Pi.single_eq_of_ne hne, Int.cast_eq_zero] using hk'
   · rintro ⟨h0, hne⟩ s
-    rw [seqDFT_apply, Finset.sum_eq_single (0 : Fin n)]
+    rw [seqDFT_apply, Finset.sum_eq_single (0 : Fin (m + 1))]
     · simp [h0]
     · intro k _ hk
       have hkval : k.val ≠ 0 := fun hv ↦ hk (Fin.ext hv)
@@ -1244,7 +1239,7 @@ theorem evenWilliamsonConjecture_def :
       ∀ n : ℕ, Even n → 0 < n → ∃ a b c d : Fin n → ℤ, IsWilliamsonSeq a b c d := by rfl
 
 /-- Characterization of `Matrix.EvenWilliamsonConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem evenWilliamsonConjecture_iff :
     EvenWilliamsonConjecture ↔
       ∀ n : ℕ, Even n → 0 < n → ∃ a b c d : Fin n → ℤ, IsWilliamsonSeq a b c d := by rfl
@@ -1271,7 +1266,7 @@ theorem exists_isHadamard_eight_mul_of_evenWilliamsonConjecture
     hH.reindex (finCongr hmul) (finCongr hmul)⟩
 
 /-- Positive order-`2` Williamson sequence witness: `[1, -1], [1, -1], [1, 1], [1, 1]`. -/
-theorem isWilliamsonSeq_orderTwo_witness :
+private theorem isWilliamsonSeq_orderTwo_witness :
     IsWilliamsonSeq
       (![1, -1] : Fin 2 → ℤ)
       (![1, -1] : Fin 2 → ℤ)
@@ -1289,11 +1284,12 @@ theorem isWilliamsonSeq_orderTwo_witness :
   · intro s hs1 hs2
     fin_cases s
     · simp at hs1
-    · decide
+    · simp only [periodicAutocorrelation_apply]
+      decide
 
 /-- Positive order-`3` Williamson sequence witness:
 `[1, 1, 1], [1, -1, -1], [1, -1, -1], [1, -1, -1]`. -/
-theorem isWilliamsonSeq_orderThree_witness :
+private theorem isWilliamsonSeq_orderThree_witness :
     IsWilliamsonSeq
       (![1, 1, 1] : Fin 3 → ℤ)
       (![1, -1, -1] : Fin 3 → ℤ)
@@ -1311,7 +1307,8 @@ theorem isWilliamsonSeq_orderThree_witness :
   · intro s hs1 hs2
     fin_cases s
     · simp at hs1
-    · decide
+    · simp only [periodicAutocorrelation_apply]
+      decide
     · simp at hs2
 
 /-- Negative order-`2` witness: four all-ones sequences fail to form a Williamson sequence

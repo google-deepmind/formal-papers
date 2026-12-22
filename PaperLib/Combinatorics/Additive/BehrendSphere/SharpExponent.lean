@@ -14,7 +14,7 @@ import Mathlib.Tactic.Ring
 # Behrend's Sharp Asymptotic Exponent, Centered Spheres, and Small Roth Numbers
 
 This module refines Mathlib's formalization of Behrend's 1946 lower bound on three-term
-arithmetic-progression-free subsets of `{1, ..., N}` (F. A. Behrend, *Proc. Nat. Acad. Sci.
+arithmetic-progression-free subsets of `{1,..., N}` (F. A. Behrend, *Proc. Nat. Acad. Sci.
 U.S.A.* **32** (1946), 331–332, T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge
 University Press, 2006, Section 10.2, Theorem 10.6).
 
@@ -26,25 +26,25 @@ exponent `n * log 2` against the sphere-radius pigeonhole loss `(2 / n) * log N`
 
 ## Main declarations
 
-* Sharp Behrend exponent and variational optimality (`\label{def:behrend_exponent}`,
-  `\label{prop:behrend_exponent_enclosure}`, `\label{thm:behrend_exponent_variational}`):
+* Sharp Behrend exponent and variational optimality (
+  ):
   `behrendExponent`, `behrendExponent_def`, `behrendExponent_pos`, `behrendExponent_sq`,
   `two_lt_behrendExponent`, `behrendExponent_lt_five_halves`, `behrendExponent_lt_four`,
   `behrendExponent_tight_enclosure`, `behrendExponent_variational_lower_bound`,
   `behrendExponent_variational_log`, `behrendExponent_variational_eq_iff`,
   `not_exists_smaller_variational_constant`.
-* Optimal dimension and digit schedules (`\label{def:behrend_optimal_schedules}`,
-  `\label{prop:behrend_optimal_schedules_basic}`):
+* Optimal dimension and digit schedules (
+ ):
   `optimalDim`, `optimalDim_def`, `optimalDim_zero`, `optimalDim_one`, `optimalDim_two`,
   `optimalDim_four`, `optimalDim_pos`, `optimalDim_mono`, `optimalDigit`, `optimalDigit_def`,
   `optimalDigit_zero`, `optimalDigit_one`, `optimalDigit_four`, `two_mul_optimalDigit_pow_le`,
   `two_mul_optimalDigit_sub_one_pow_le`.
-* Tao–Vu Theorem 10.6 and subpolynomial dominance (`\label{thm:behrend_sharp_asymptotic}`,
-  `\label{cor:behrend_power_saving}`):
+* Tao–Vu Theorem 10.6 and subpolynomial dominance (
+ ):
   `eventually_behrend_sharp_subset_Icc`, `eventually_behrend_sharp_lower_bound`,
   `tendsto_rothNumberNat_div_rpow_atTop`, `eventually_rpow_le_rothNumberNat`.
-* Centered spheres and `4×` pigeonhole improvement (`\label{def:centered_sphere}`,
-  `\label{prop:centered_sq_dist_congruence}`, `\label{thm:centered_sphere_bound}`):
+* Centered spheres and `4×` pigeonhole improvement (
+  ):
   `centeredSqDist`, `centeredSqDist_def`, `centeredSqDist_zero_dim`, `centeredSqDist_nonneg`,
   `centeredSqDist_le_of_mem_box`, `centeredSqDist_emod_four`,
   `centeredSqDist_emod_eight_of_odd`, `card_image_centeredSqDist_box_le`, `centeredSphere`,
@@ -53,13 +53,18 @@ exponent `n * log 2` against the sphere-radius pigeonhole loss `(2 / n) * log N`
   `threeAPFree_image_centeredSphere`, `card_centeredSphere_le_rothNumberNat`,
   `exists_large_centeredSphere`, `centered_bound_aux`.
 * Exact small Roth numbers, `(2, 2)` centered witness, and sphere-encoding sharpness
-  (`\label{thm:small_roth_numbers}`, `\label{thm:uncentered_sphere_sharpness}`):
+:
   `rothNumberNat_one`, `rothNumberNat_two`, `rothNumberNat_three`, `rothNumberNat_four`,
   `rothNumberNat_five`, `rothNumberNat_six`, `rothNumberNat_seven`, `rothNumberNat_eight`,
   `rothNumberNat_nine`, `card_centeredSphere_two_two_two`,
   `image_map_centeredSphere_two_two_two`, `card_uncentered_sphere_two_two_le`,
   `card_sphere_le_pow_pred`, `card_sphere_box_encoding_bound`,
   `card_sphere_lt_rpow_of_fixed_digit`.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ theorem eventually_behrend_sharp_subset_Icc {ε : ℝ} (hε : 0 < ε) :
         Real.exp (((n - 2 : ℕ) : ℝ) * (Real.log (N : ℝ) / (n : ℝ) - (Real.log 2 + δ)) -
           Real.log (n : ℝ)) := by
     symm
-    rw [Real.exp_sub, Real.exp_log hn_pos_real, Real.exp_nat_mul, sub_eq_add_neg,
+    rw [Real.exp_sub, Real.exp_log hn_pos_real, Real.exp_natCast_mul, sub_eq_add_neg,
       Real.exp_add, ← hx_eq_exp]
   have h2log_term : 2 * Real.log (N : ℝ) / (n : ℝ) ≤ (2 / c) * L := by
     rw [← hLsq, div_le_iff₀ hn_pos_real]

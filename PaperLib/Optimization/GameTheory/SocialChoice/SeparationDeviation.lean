@@ -71,6 +71,9 @@ evaluations:
 - J. G. Kemeny and J. L. Snell, *Mathematical Models in the Social Sciences*, Ginn, Boston, 1962.
 - E. Moreno-Centeno, *The Separation-Deviation Model for Group Decision Making*, Ph.D. thesis,
   University of California, Berkeley, 2010.
+* Dorit S. Hochbaum, Erick Moreno-Centeno, *Joint aggregation of cardinal and ordinal
+  evaluations with an application to a student paper competition*, arXiv:2101.04765 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -726,8 +729,8 @@ theorem npckConsensus_eq_sdObjective {K V : Type*} [Fintype K] [Fintype V]
 /-- Non-vacuity and sharpness witness on `Fin 4`: opposite extremal ratings achieve
 `npckDist 2 a₁ a₂ = 1`. -/
 theorem npckDist_opposite_eq_one :
-    let a₁ : Fin 4 → Option ℝ := fun i ↦ some (if i.1 < 2 then (0 : ℝ) else 2)
-    let a₂ : Fin 4 → Option ℝ := fun i ↦ some (if i.1 < 2 then (2 : ℝ) else 0)
+    let a₁ : Fin 4 → Option ℝ := fun i ↦ some (if i.val < 2 then (0 : ℝ) else 2)
+    let a₂ : Fin 4 → Option ℝ := fun i ↦ some (if i.val < 2 then (2 : ℝ) else 0)
     npckDist 2 a₁ a₂ = 1 := by
   intro a₁ a₂
   rw [npckDist_def]
@@ -1007,8 +1010,8 @@ theorem npksDist_pair_eq {V α β : Type*} [Fintype V] [LinearOrder α] [LinearO
 /-- Non-vacuity and sharpness witness: strictly opposite complete rankings on `Fin 3` achieve
 `npksDist b₁ b₂ = 1`. -/
 theorem npksDist_reverse_eq_one :
-    let b₁ : Fin 3 → Option ℕ := fun i ↦ some i.1
-    let b₂ : Fin 3 → Option ℕ := fun i ↦ some (2 - i.1)
+    let b₁ : Fin 3 → Option ℕ := fun i ↦ some i.val
+    let b₂ : Fin 3 → Option ℕ := fun i ↦ some (2 - i.val)
     npksDist b₁ b₂ = 1 := by
   intro b₁ b₂
   rw [npksDist_def]

@@ -44,17 +44,23 @@ projections onto nonempty compact convex sets:
 Textbook reference: R. Schneider (2014), *Convex Bodies: The Brunn-Minkowski Theory*, 2nd ed.,
 Cambridge University Press, Sections 1.2, 4.2, and 5.4.
 
-- `\label{sec:convex-parallel-normal-steiner}`: module overview.
-- `\label{def:convex-parallel-normal-steiner-curvature-path}`: `Convex.curvaturePath`,
+- module overview.
+- `Convex.curvaturePath`,
   `Convex.curvaturePath_def`, `Convex.curvaturePath_zero`, `Convex.curvaturePath_translate`,
   `Convex.curvaturePath_translate_of_pos`, `Convex.curvaturePath_singleton`.
-- `\label{prop:convex-parallel-normal-steiner-proj}`:
+-
   `Convex.nearestPointProj_mem_and_inner_le_zero`, `Convex.norm_sub_nearestPointProj_le`,
   `Convex.mem_add_smul_closedBall_iff_norm_sub_nearestPointProj_le`,
   `Convex.norm_nearestPointProj_sub_le`, `Convex.continuous_nearestPointProj`.
-- `\label{thm:convex-parallel-normal-steiner-cancellation}`:
+-
   `Convex.integral_sub_nearestPointProj_eq_zero`,
   `Convex.setIntegral_eq_setIntegral_nearestPointProj`.
+
+## References
+
+* Sreenivas Gollapudi, Guru Guruganesh, Kostas Kollias, Pasin Manurangsi, Renato Paes Leme, et
+  al., *Contextual Recommendations and Low-Regret Cutting-Plane Algorithms*, arXiv:2106.04819
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

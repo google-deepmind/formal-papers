@@ -353,8 +353,8 @@ noncomputable def regularRepCLM {A : Type*} [CStarAlgebra A] [CompleteSpace H]
     HilbertZ H →L[ℂ] HilbertZ H :=
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ ⟨fun k ↦ π (autZp α (-k) a) (ξ k), memℓp_regularRep π α a ξ⟩
-      map_add' := fun _ _ ↦ by ext k; exact map_add _ _ _
-      map_smul' := fun _ _ ↦ by ext k; exact map_smul _ _ _ }
+      map_add' := fun x y ↦ by ext k; exact map_add (π (autZp α (-k) a)) (x k) (y k)
+      map_smul' := fun c x ↦ by ext k; exact map_smul (π (autZp α (-k) a)) c (x k) }
     ‖a‖ fun ξ ↦ by
       have h1 := hasSum_norm_sq_hilbertZ
         (⟨fun k ↦ π (autZp α (-k) a) (ξ k), memℓp_regularRep π α a ξ⟩ : HilbertZ H)
@@ -369,7 +369,7 @@ noncomputable def regularRepCLM {A : Type*} [CStarAlgebra A] [CompleteSpace H]
                 ((NonUnitalStarAlgHom.norm_apply_le π _).trans_eq
                   (StarAlgEquiv.norm_map (autZp α (-k)) a))
                 (norm_nonneg _))
-          simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hle 2) h1 h2
+          exact (pow_le_pow_left₀ (norm_nonneg _) hle 2).trans_eq (mul_pow _ _ _)) h1 h2
       exact le_of_pow_le_pow_left₀ (by norm_num : (2 : ℕ) ≠ 0) (by positivity) hsq
 
 /-- Regular covariant representation $\tilde\pi : A \to \mathcal{B}(\ell^2(\mathbb{Z}, H))$
@@ -703,7 +703,7 @@ lemma CrossedProductZ.dense_range_poly (π : A →⋆ₐ[ℂ] (H →L[ℂ] H)) (
     Dense (Set.range (CrossedProductZ.poly π α)) := by
   rw [Metric.dense_iff]
   intro x ε hε
-  have hx : CrossedProductZ.val π α x ∈ closure (Set.range (crossedPoly π α)) := x.2
+  have hx : CrossedProductZ.val π α x ∈ closure (Set.range (crossedPoly π α)) := x.property
   obtain ⟨T, ⟨c, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hx ε hε
   exact ⟨CrossedProductZ.poly π α c, by
     rw [Metric.mem_ball, dist_comm]; exact hdist, ⟨c, rfl⟩⟩
@@ -750,16 +750,16 @@ noncomputable def CrossedProductZ.shiftConj (π : A →⋆ₐ[ℂ] (H →L[ℂ] 
     invFun := fun x ↦ (u : CrossedProductZ π α) * x * (star (u : CrossedProductZ π α))
     left_inv := fun x ↦ by
       simp only [mul_assoc]
-      rw [Unitary.mul_star_self_of_mem u.2, mul_one, ← mul_assoc,
-        Unitary.mul_star_self_of_mem u.2, one_mul]
+      rw [Unitary.mul_star_self_of_mem u.property, mul_one, ← mul_assoc,
+        Unitary.mul_star_self_of_mem u.property, one_mul]
     right_inv := fun x ↦ by
       simp only [mul_assoc]
-      rw [Unitary.star_mul_self_of_mem u.2, mul_one, ← mul_assoc,
-        Unitary.star_mul_self_of_mem u.2, one_mul]
+      rw [Unitary.star_mul_self_of_mem u.property, mul_one, ← mul_assoc,
+        Unitary.star_mul_self_of_mem u.property, one_mul]
     map_mul' := fun x y ↦ by
       simp only [mul_assoc]
       rw [← mul_assoc (u : CrossedProductZ π α) (star (u : CrossedProductZ π α)),
-        Unitary.mul_star_self_of_mem u.2, one_mul]
+        Unitary.mul_star_self_of_mem u.property, one_mul]
     map_add' := fun x y ↦ by rw [mul_add, add_mul]
     map_smul' := fun c x ↦ by simp
     map_star' := fun x ↦ by simp [star_mul, mul_assoc] }
@@ -781,7 +781,7 @@ noncomputable def CrossedProductZ.shiftConj (π : A →⋆ₐ[ℂ] (H →L[ℂ] 
   change star (CrossedProductZ.shift π α : CrossedProductZ π α) *
       (CrossedProductZ.shift π α : CrossedProductZ π α) *
       (CrossedProductZ.shift π α : CrossedProductZ π α) = _
-  rw [Unitary.star_mul_self_of_mem (CrossedProductZ.shift π α).2, one_mul]
+  rw [Unitary.star_mul_self_of_mem (CrossedProductZ.shift π α).property, one_mul]
 
 end CrossedProductDef
 

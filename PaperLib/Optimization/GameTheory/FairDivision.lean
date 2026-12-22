@@ -41,6 +41,11 @@ uniform-cardinality bundles; and finite separation and sharpness witnesses.
   `GameTheory.maximinShare_shift_const`, `GameTheory.isMMS_of_shift_const`,
   `GameTheory.maximinShare_smul`, `GameTheory.isMMS_of_nonneg_scale`: invariance theorems.
 - Concrete witness theorems on `Fin 2`, `Fin 3`, `Fin 4`, and `Fin 5`.
+
+## References
+
+* Hannaneh Akrami, Siyue Liu, Roshan Raj, László A. Végh, *Matroids are Equitable*,
+  arXiv:2507.12100 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,7 +55,7 @@ open scoped BigOperators Function
 namespace GameTheory
 
 private def twoVec {β : Type*} (x₀ x₁ : β) : Fin 2 → β :=
-  fun i ↦ if i.1 = 0 then x₀ else x₁
+  fun i ↦ if i.val = 0 then x₀ else x₁
 
 private lemma twoVec_zero {β : Type*} (x₀ x₁ : β) : twoVec x₀ x₁ 0 = x₀ := rfl
 
@@ -61,7 +66,7 @@ private lemma twoVec_mk0 {β : Type*} (x₀ x₁ : β) (h) : twoVec x₀ x₁ �
 private lemma twoVec_mk1 {β : Type*} (x₀ x₁ : β) (h) : twoVec x₀ x₁ ⟨1, h⟩ = x₁ := rfl
 
 private def threeVec {β : Type*} (x₀ x₁ x₂ : β) : Fin 3 → β :=
-  fun i ↦ if i.1 = 0 then x₀ else if i.1 = 1 then x₁ else x₂
+  fun i ↦ if i.val = 0 then x₀ else if i.val = 1 then x₁ else x₂
 
 private lemma threeVec_zero {β : Type*} (x₀ x₁ x₂ : β) : threeVec x₀ x₁ x₂ 0 = x₀ := rfl
 

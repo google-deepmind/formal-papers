@@ -57,6 +57,11 @@ ideals `I : Ideal (MvPolynomial σ R)`:
   `MvPolynomial.X_zero_mul_X_one_mem_integralClosureIdeal_bivariateSqIdeal`,
   `MvPolynomial.maxMonomialPowerCount_bivariateSqIdeal_one_one`,
   `MvPolynomial.maxRealMonomialPowerCount_bivariateSqIdeal_one_one`
+
+## References
+
+* Shiya Duan, Guangjun Zhu, Yijun Cui, Jiaxin Li, *Integral closure and normality of edge ideals
+  of some edge-weighted graphs*, arXiv:2308.06016 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,13 +162,13 @@ theorem ceilExponent_le_iff (q : σ → ℚ) (α : σ →₀ ℕ) :
 theorem mem_newtonPolyhedron_iff (I : Ideal (MvPolynomial σ R)) (q : σ → ℚ) :
     q ∈ newtonPolyhedron I ↔
       ∃ w : minimalMonomialFinset I → ℚ, (∀ g, 0 ≤ w g) ∧ ∑ g, w g = 1 ∧
-        ∀ i : σ, ∑ g, w g * (g.1 i : ℚ) = q i := by
+        ∀ i : σ, ∑ g, w g * (g.val i : ℚ) = q i := by
   classical
-  let φ : minimalMonomialFinset I → σ → ℚ := fun g i ↦ (g.1 i : ℚ)
+  let φ : minimalMonomialFinset I → σ → ℚ := fun g i ↦ (g.val i : ℚ)
   set S : Finset (σ → ℚ) :=
     (minimalMonomialFinset I).image (fun (α : σ →₀ ℕ) (i : σ) ↦ (α i : ℚ))
   have hmaps : ∀ g ∈ (Finset.univ : Finset (minimalMonomialFinset I)), φ g ∈ S := fun g _ ↦
-    Finset.mem_image.mpr ⟨g.1, g.2, rfl⟩
+    Finset.mem_image.mpr ⟨g.val, g.property, rfl⟩
   have hS : (S : Set (σ → ℚ)) =
       (fun (α : σ →₀ ℕ) (i : σ) ↦ (α i : ℚ)) '' minimalMonomialExponents I := by
     rw [Finset.coe_image, coe_minimalMonomialFinset]
@@ -191,7 +196,7 @@ theorem mem_newtonPolyhedron_iff (I : Ideal (MvPolynomial σ R)) (q : σ → ℚ
           exact mul_div_cancel₀ _ (hcnt_pos x hx).ne'
         _ = 1 := hw1
     · calc
-        ∑ g : minimalMonomialFinset I, w' g * (g.1 i : ℚ)
+        ∑ g : minimalMonomialFinset I, w' g * (g.val i : ℚ)
           = ∑ x ∈ S, ∑ g ∈ Finset.univ with φ g = x, w' g * φ g i :=
             (Finset.sum_fiberwise_of_maps_to hmaps (fun g ↦ w' g * φ g i)).symm
         _ = ∑ x ∈ S, w x * x i := by
@@ -218,7 +223,7 @@ theorem mem_newtonPolyhedron_iff (I : Ideal (MvPolynomial σ R)) (q : σ → ℚ
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun g hg ↦ ?_
           rw [(Finset.mem_filter.mp hg).2]
-        _ = ∑ g : minimalMonomialFinset I, w g * (g.1 i : ℚ) :=
+        _ = ∑ g : minimalMonomialFinset I, w g * (g.val i : ℚ) :=
           Finset.sum_fiberwise_of_maps_to hmaps (fun g ↦ w g * φ g i)
         _ = q i := hq i
 
@@ -238,13 +243,13 @@ When `I = ⊤`, `(0 : σ →₀ ℕ) ∈ minimalMonomialFinset ⊤` makes the fe
 membership theorems guard against this via `I ≠ ⊤`. -/
 noncomputable def maxMonomialPowerCount (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) : ℕ :=
   sSup ((fun y : minimalMonomialFinset I → ℕ ↦ ∑ g, y g) ''
-    {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.1 i * y g ≤ a i})
+    {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.val i * y g ≤ a i})
 
 /-- Definitional unfolding of `MvPolynomial.maxMonomialPowerCount`. -/
 lemma maxMonomialPowerCount_def (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) :
     maxMonomialPowerCount I a =
       sSup ((fun y : minimalMonomialFinset I → ℕ ↦ ∑ g, y g) ''
-        {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.1 i * y g ≤ a i}) := rfl
+        {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.val i * y g ≤ a i}) := rfl
 
 /-- Real LP packing value `v_a^*(I) = sup { ∑ y_g | y : G → ℝ, y ≥ 0, M y ≤ a }` for a monomial
 ideal `I` with minimal generator finset `G` and exponent target `a : σ →₀ ℕ`.
@@ -252,20 +257,20 @@ Membership theorems require `I ≠ ⊤` so the feasible set is bounded above. -/
 noncomputable def maxRealMonomialPowerCount (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) : ℝ :=
   sSup ((fun y : minimalMonomialFinset I → ℝ ↦ ∑ g, y g) ''
     {y : minimalMonomialFinset I → ℝ |
-      (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)})
+      (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)})
 
 /-- Definitional unfolding of `MvPolynomial.maxRealMonomialPowerCount`. -/
 lemma maxRealMonomialPowerCount_def (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) :
     maxRealMonomialPowerCount I a =
       sSup ((fun y : minimalMonomialFinset I → ℝ ↦ ∑ g, y g) ''
         {y : minimalMonomialFinset I → ℝ |
-          (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)}) := rfl
+          (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)}) := rfl
 
 /-- For every ideal `I` and exponent `a`, `0` witnesses nonemptiness of the integer feasible set
 for `maxMonomialPowerCount`. -/
 theorem maxMonomialPowerCount_nonempty (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) :
     ((fun y : minimalMonomialFinset I → ℕ ↦ ∑ g, y g) ''
-      {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.1 i * y g ≤ a i}).Nonempty :=
+      {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.val i * y g ≤ a i}).Nonempty :=
   ⟨0, 0, fun _ ↦ by simp, by simp⟩
 
 /-- For every ideal `I` and exponent `a`, `0` witnesses nonemptiness of the real feasible set for
@@ -273,7 +278,7 @@ theorem maxMonomialPowerCount_nonempty (I : Ideal (MvPolynomial σ R)) (a : σ �
 theorem maxRealMonomialPowerCount_nonempty (I : Ideal (MvPolynomial σ R)) (a : σ →₀ ℕ) :
     ((fun y : minimalMonomialFinset I → ℝ ↦ ∑ g, y g) ''
       {y : minimalMonomialFinset I → ℝ |
-        (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)}).Nonempty :=
+        (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)}).Nonempty :=
   ⟨0, 0, ⟨fun _ ↦ le_rfl, fun _ ↦ by simp⟩, by simp⟩
 
 private lemma zero_notMem_minimalMonomialFinset_of_ne_top {I : Ideal (MvPolynomial σ R)}
@@ -285,25 +290,25 @@ private lemma zero_notMem_minimalMonomialFinset_of_ne_top {I : Ideal (MvPolynomi
 bounded above. -/
 theorem maxMonomialPowerCount_bddAbove {I : Ideal (MvPolynomial σ R)} (hne : I ≠ ⊤) (a : σ →₀ ℕ) :
     BddAbove ((fun y : minimalMonomialFinset I → ℕ ↦ ∑ g, y g) ''
-      {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.1 i * y g ≤ a i}) := by
+      {y : minimalMonomialFinset I → ℕ | ∀ i : σ, ∑ g, g.val i * y g ≤ a i}) := by
   classical
   have : Fintype σ := Fintype.ofFinite σ
   refine ⟨∑ i : σ, a i, ?_⟩
   rintro _ ⟨y, hy, rfl⟩
-  have hle : ∀ g : minimalMonomialFinset I, y g ≤ ∑ i : σ, g.1 i * y g := fun g ↦ by
-    have hg0 : g.1 ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.2)
+  have hle : ∀ g : minimalMonomialFinset I, y g ≤ ∑ i : σ, g.val i * y g := fun g ↦ by
+    have hg0 : g.val ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.property)
     obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hg0
-    have hpos : 1 ≤ g.1 i := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
+    have hpos : 1 ≤ g.val i := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
     calc
-      y g ≤ g.1 i * y g := Nat.le_mul_of_pos_left (y g) hpos
-      _ ≤ ∑ j : σ, g.1 j * y g :=
-        Finset.single_le_sum (f := fun j : σ ↦ g.1 j * y g)
+      y g ≤ g.val i * y g := Nat.le_mul_of_pos_left (y g) hpos
+      _ ≤ ∑ j : σ, g.val j * y g :=
+        Finset.single_le_sum (f := fun j : σ ↦ g.val j * y g)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
   calc
     ∑ g : minimalMonomialFinset I, y g
-      ≤ ∑ g : minimalMonomialFinset I, ∑ i : σ, g.1 i * y g :=
+      ≤ ∑ g : minimalMonomialFinset I, ∑ i : σ, g.val i * y g :=
         Finset.sum_le_sum fun g _ ↦ hle g
-    _ = ∑ i : σ, ∑ g : minimalMonomialFinset I, g.1 i * y g := Finset.sum_comm
+    _ = ∑ i : σ, ∑ g : minimalMonomialFinset I, g.val i * y g := Finset.sum_comm
     _ ≤ ∑ i : σ, a i := Finset.sum_le_sum fun i _ ↦ hy i
 
 /-- For any proper ideal `I ≠ ⊤`, the real LP objective image in `maxRealMonomialPowerCount I a`
@@ -312,26 +317,26 @@ theorem maxRealMonomialPowerCount_bddAbove {I : Ideal (MvPolynomial σ R)} (hne 
     (a : σ →₀ ℕ) :
     BddAbove ((fun y : minimalMonomialFinset I → ℝ ↦ ∑ g, y g) ''
       {y : minimalMonomialFinset I → ℝ |
-        (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)}) := by
+        (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)}) := by
   classical
   have : Fintype σ := Fintype.ofFinite σ
   refine ⟨∑ i : σ, (a i : ℝ), ?_⟩
   rintro _ ⟨y, hy, rfl⟩
-  have hle : ∀ g : minimalMonomialFinset I, y g ≤ ∑ i : σ, (g.1 i : ℝ) * y g := fun g ↦ by
-    have hg0 : g.1 ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.2)
+  have hle : ∀ g : minimalMonomialFinset I, y g ≤ ∑ i : σ, (g.val i : ℝ) * y g := fun g ↦ by
+    have hg0 : g.val ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.property)
     obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hg0
-    have hpos : (1 : ℝ) ≤ (g.1 i : ℝ) :=
+    have hpos : (1 : ℝ) ≤ (g.val i : ℝ) :=
       Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi))
     calc
-      y g ≤ (g.1 i : ℝ) * y g := le_mul_of_one_le_left (hy.1 g) hpos
-      _ ≤ ∑ j : σ, (g.1 j : ℝ) * y g :=
-        Finset.single_le_sum (f := fun j : σ ↦ (g.1 j : ℝ) * y g)
+      y g ≤ (g.val i : ℝ) * y g := le_mul_of_one_le_left (hy.1 g) hpos
+      _ ≤ ∑ j : σ, (g.val j : ℝ) * y g :=
+        Finset.single_le_sum (f := fun j : σ ↦ (g.val j : ℝ) * y g)
           (fun _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (hy.1 g)) (Finset.mem_univ i)
   calc
     ∑ g : minimalMonomialFinset I, y g
-      ≤ ∑ g : minimalMonomialFinset I, ∑ i : σ, (g.1 i : ℝ) * y g :=
+      ≤ ∑ g : minimalMonomialFinset I, ∑ i : σ, (g.val i : ℝ) * y g :=
         Finset.sum_le_sum fun g _ ↦ hle g
-    _ = ∑ i : σ, ∑ g : minimalMonomialFinset I, (g.1 i : ℝ) * y g := Finset.sum_comm
+    _ = ∑ i : σ, ∑ g : minimalMonomialFinset I, (g.val i : ℝ) * y g := Finset.sum_comm
     _ ≤ ∑ i : σ, (a i : ℝ) := Finset.sum_le_sum fun i _ ↦ hy.2 i
 
 end LPCounterDefs
@@ -342,22 +347,23 @@ section PowerPackingAndDuality
 
 private lemma nat_monomial_pow_mem_of_pack {σ R : Type*} [CommSemiring R] [Finite σ]
     {I : Ideal (MvPolynomial σ R)} {k : ℕ} {a : σ →₀ ℕ}
-    {y : minimalMonomialFinset I → ℕ} (hy_le : ∀ i : σ, ∑ g, g.1 i * y g ≤ a i)
+    {y : minimalMonomialFinset I → ℕ} (hy_le : ∀ i : σ, ∑ g, g.val i * y g ≤ a i)
     (hy_sum : k ≤ ∑ g, y g) : monomial a (1 : R) ∈ I ^ k := by
   classical
-  have hprod : (∏ g : minimalMonomialFinset I, (monomial g.1 (1 : R)) ^ y g) ∈ I ^ (∑ g, y g) := by
+  have hprod : (∏ g : minimalMonomialFinset I, (monomial g.val (1 : R)) ^ y g) ∈ I ^
+      (∑ g, y g) := by
     rw [← Finset.prod_pow_eq_pow_sum]
     exact Ideal.prod_mem_prod fun g _ ↦
-      Ideal.pow_mem_pow (mem_minimalMonomialFinset_iff.mp g.2).prop (y g)
-  have hmem_k : (∏ g : minimalMonomialFinset I, (monomial g.1 (1 : R)) ^ y g) ∈ I ^ k :=
+      Ideal.pow_mem_pow (mem_minimalMonomialFinset_iff.mp g.property).prop (y g)
+  have hmem_k : (∏ g : minimalMonomialFinset I, (monomial g.val (1 : R)) ^ y g) ∈ I ^ k :=
     Ideal.pow_le_pow_right hy_sum hprod
-  have hpow_eq : (∏ g : minimalMonomialFinset I, (monomial g.1 (1 : R)) ^ y g) =
-      monomial (∑ g : minimalMonomialFinset I, y g • g.1) (1 : R) := by
+  have hpow_eq : (∏ g : minimalMonomialFinset I, (monomial g.val (1 : R)) ^ y g) =
+      monomial (∑ g : minimalMonomialFinset I, y g • g.val) (1 : R) := by
     induction (Finset.univ : Finset (minimalMonomialFinset I)) using Finset.induction_on with
     | empty => rw [Finset.prod_empty, Finset.sum_empty, one_def]
     | insert g s hgs ih =>
       rw [Finset.prod_insert hgs, Finset.sum_insert hgs, ih]
-      have hgp : (monomial g.1 (1 : R)) ^ y g = monomial (y g • g.1) (1 : R) := by
+      have hgp : (monomial g.val (1 : R)) ^ y g = monomial (y g • g.val) (1 : R) := by
         induction y g with
         | zero => rw [pow_zero, zero_smul, one_def]
         | succ m ihm => rw [pow_succ, ihm, monomial_mul_monomial, mul_one, succ_nsmul, add_comm]
@@ -365,17 +371,17 @@ private lemma nat_monomial_pow_mem_of_pack {σ R : Type*} [CommSemiring R] [Fini
   rw [hpow_eq] at hmem_k
   refine monomial_one_mem_of_le (fun i ↦ ?_) hmem_k
   calc
-    (∑ g : minimalMonomialFinset I, y g • g.1) i
-      = ∑ g : minimalMonomialFinset I, (y g • g.1) i :=
-        map_sum (Finsupp.lapply i : (σ →₀ ℕ) →ₗ[ℕ] ℕ) _ _
-    _ = ∑ g : minimalMonomialFinset I, g.1 i * y g :=
-      Finset.sum_congr rfl fun g _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_comm]
+    (∑ g : minimalMonomialFinset I, y g • g.val) i
+      = ∑ g : minimalMonomialFinset I, (y g • g.val) i :=
+        map_sum (FunLike.evalLinearMap ℕ (σ →₀ ℕ) i) _ _
+    _ = ∑ g : minimalMonomialFinset I, g.val i * y g :=
+      Finset.sum_congr rfl fun g _ ↦ by rw [smul_apply, smul_eq_mul, mul_comm]
     _ ≤ a i := hy_le i
 
 private lemma exists_nat_pack_of_monomial_pow_mem {σ R : Type*} [CommSemiring R] [Nontrivial R]
     [Finite σ] {I : Ideal (MvPolynomial σ R)} (hI : IsMonomialIdeal I) :
     ∀ (k : ℕ) {a : σ →₀ ℕ}, monomial a (1 : R) ∈ I ^ k →
-      ∃ y : minimalMonomialFinset I → ℕ, (∀ i : σ, ∑ g, g.1 i * y g ≤ a i) ∧ ∑ g, y g = k := by
+      ∃ y : minimalMonomialFinset I → ℕ, (∀ i : σ, ∑ g, g.val i * y g ≤ a i) ∧ ∑ g, y g = k := by
   classical
   intro k
   induction k with
@@ -394,11 +400,11 @@ private lemma exists_nat_pack_of_monomial_pow_mem {σ R : Type*} [CommSemiring R
     let g₀' : minimalMonomialFinset I := ⟨g₀, hg₀fin⟩
     refine ⟨Function.update y g₀' (y g₀' + 1), fun i ↦ ?_, ?_⟩
     · calc
-        ∑ g : minimalMonomialFinset I, g.1 i * Function.update y g₀' (y g₀' + 1) g
-          = (∑ g : minimalMonomialFinset I, g.1 i * y g) + g₀ i := by
+        ∑ g : minimalMonomialFinset I, g.val i * Function.update y g₀' (y g₀' + 1) g
+          = (∑ g : minimalMonomialFinset I, g.val i * y g) + g₀ i := by
             have hite : ∀ g : minimalMonomialFinset I,
-                g.1 i * Function.update y g₀' (y g₀' + 1) g =
-                  g.1 i * y g + if g = g₀' then g₀ i else 0 := fun g ↦ by
+                g.val i * Function.update y g₀' (y g₀' + 1) g =
+                  g.val i * y g + if g = g₀' then g₀ i else 0 := fun g ↦ by
               by_cases hgg : g = g₀'
               · subst hgg; simp [g₀', mul_add]
               · simp [hgg]
@@ -419,21 +425,21 @@ private lemma lp_duality_rat_bridge {σ R : Type*} [CommSemiring R] [Fintype σ]
     {I : Ideal (MvPolynomial σ R)} (hne : I ≠ ⊤) (a : σ →₀ ℕ) :
     ∃ (x : σ → ℚ) (y : minimalMonomialFinset I → ℚ),
       (∀ i, 0 ≤ x i) ∧ (∀ g, 0 ≤ y g) ∧
-      (∀ g : minimalMonomialFinset I, 1 ≤ ∑ i : σ, (g.1 i : ℚ) * x i) ∧
-      (∀ i : σ, ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y g ≤ (a i : ℚ)) ∧
+      (∀ g : minimalMonomialFinset I, 1 ≤ ∑ i : σ, (g.val i : ℚ) * x i) ∧
+      (∀ i : σ, ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y g ≤ (a i : ℚ)) ∧
       (∑ i : σ, (a i : ℚ) * x i = ∑ g : minimalMonomialFinset I, y g) ∧
       (∀ yr : minimalMonomialFinset I → ℝ,
-        (∀ g, 0 ≤ yr g) → (∀ i : σ, ∑ g, (g.1 i : ℝ) * yr g ≤ (a i : ℝ)) →
+        (∀ g, 0 ≤ yr g) → (∀ i : σ, ∑ g, (g.val i : ℝ) * yr g ≤ (a i : ℝ)) →
         ∑ g, yr g ≤ ∑ g, (y g : ℝ)) := by
   classical
-  let A : Matrix (minimalMonomialFinset I) σ ℚ := Matrix.of fun g i ↦ (g.1 i : ℚ)
+  let A : Matrix (minimalMonomialFinset I) σ ℚ := Matrix.of fun g i ↦ (g.val i : ℚ)
   let b : minimalMonomialFinset I → ℚ := fun _ ↦ 1
   let c : σ → ℚ := fun i ↦ (a i : ℚ)
   have hP : ∃ x : σ → ℚ, IsIneqPrimalFeasible A b x := by
     refine ⟨fun _ ↦ 1, fun g ↦ ?_, fun _ ↦ zero_le_one⟩
-    have hg0 : g.1 ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.2)
+    have hg0 : g.val ≠ 0 := fun h ↦ zero_notMem_minimalMonomialFinset_of_ne_top hne (h ▸ g.property)
     obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hg0
-    have hpos : (1 : ℚ) ≤ (g.1 i : ℚ) :=
+    have hpos : (1 : ℚ) ≤ (g.val i : ℚ) :=
       Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi))
     calc
       b g = 1 := rfl
@@ -482,7 +488,7 @@ private lemma mem_integralClosureIdeal_pow_imp_rat_pack {σ R : Type*} [CommRing
     [Finite σ] {I : Ideal (MvPolynomial σ R)} (hne : I ≠ ⊤) (hI : IsMonomialIdeal I)
     {k : ℕ} (hk : 1 ≤ k) {f : MvPolynomial σ R} (hf : f ∈ (I ^ k).integralClosureIdeal) :
     ∀ a ∈ f.support, ∃ y : minimalMonomialFinset I → ℚ, (∀ g, 0 ≤ y g) ∧
-      (∀ i : σ, ∑ g, (g.1 i : ℚ) * y g ≤ (a i : ℚ)) ∧ (k : ℚ) ≤ ∑ g, y g := by
+      (∀ i : σ, ∑ g, (g.val i : ℚ) * y g ≤ (a i : ℚ)) ∧ (k : ℚ) ≤ ∑ g, y g := by
   classical
   have : Fintype σ := Fintype.ofFinite σ
   intro a ha
@@ -513,11 +519,11 @@ private lemma mem_integralClosureIdeal_pow_imp_rat_pack {σ R : Type*} [CommRing
         calc
           ((k * m : ℕ) : ℝ) = ((∑ g : minimalMonomialFinset I, z g : ℕ) : ℝ) := by rw [hzsum]
           _ = ∑ g : minimalMonomialFinset I, (z g : ℝ) * 1 := by simp
-          _ ≤ ∑ g : minimalMonomialFinset I, (z g : ℝ) * ∑ i : σ, (g.1 i : ℝ) * (x i : ℝ) := by
+          _ ≤ ∑ g : minimalMonomialFinset I, (z g : ℝ) * ∑ i : σ, (g.val i : ℝ) * (x i : ℝ) := by
             refine Finset.sum_le_sum fun g _ ↦ mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
             have := Rat.cast_le (K := ℝ).mpr (hxg g)
             simpa using this
-          _ = ∑ i : σ, (x i : ℝ) * ∑ g : minimalMonomialFinset I, (g.1 i : ℝ) * (z g : ℝ) := by
+          _ = ∑ i : σ, (x i : ℝ) * ∑ g : minimalMonomialFinset I, (g.val i : ℝ) * (z g : ℝ) := by
             simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
           _ ≤ ∑ i : σ, (x i : ℝ) * (β i : ℝ) :=
@@ -591,7 +597,7 @@ private lemma nat_clearing_rat_mul {D : ℕ} {y : ℚ} (hy : 0 ≤ y) (hdvd : y.
 private lemma rat_pack_imp_monomial_mem_integralClosureIdeal_pow {σ R : Type*} [CommRing R]
     [Finite σ] {I : Ideal (MvPolynomial σ R)} {k : ℕ} (hk : 1 ≤ k)
     {a : σ →₀ ℕ} (y : minimalMonomialFinset I → ℚ) (hy0 : ∀ g, 0 ≤ y g)
-    (hyle : ∀ i : σ, ∑ g, (g.1 i : ℚ) * y g ≤ (a i : ℚ)) (hysum : (k : ℚ) ≤ ∑ g, y g) :
+    (hyle : ∀ i : σ, ∑ g, (g.val i : ℚ) * y g ≤ (a i : ℚ)) (hysum : (k : ℚ) ≤ ∑ g, y g) :
     monomial a (1 : R) ∈ (I ^ k).integralClosureIdeal := by
   classical
   set S : ℚ := ∑ g : minimalMonomialFinset I, y g
@@ -603,16 +609,16 @@ private lemma rat_pack_imp_monomial_mem_integralClosureIdeal_pow {σ R : Type*} 
     rw [← Finset.mul_sum]
     change ((k : ℚ) / S) * S = (k : ℚ)
     exact div_mul_cancel₀ _ hS_pos.ne'
-  have hy'le : ∀ i : σ, ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y' g ≤ (a i : ℚ) := by
+  have hy'le : ∀ i : σ, ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y' g ≤ (a i : ℚ) := by
     intro i
     have hfac : (k : ℚ) / S ≤ 1 := (div_le_one hS_pos).mpr hysum
-    have hsum_nonneg : 0 ≤ ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y g :=
+    have hsum_nonneg : 0 ≤ ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y g :=
       Finset.sum_nonneg fun g _ ↦ mul_nonneg (Nat.cast_nonneg _) (hy0 g)
     calc
-      ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y' g
-        = ((k : ℚ) / S) * ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y g := by
+      ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y' g
+        = ((k : ℚ) / S) * ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y g := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ ≤ 1 * ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y g :=
+      _ ≤ 1 * ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y g :=
           mul_le_mul_of_nonneg_right hfac hsum_nonneg
       _ ≤ (a i : ℚ) := by simpa using hyle i
   let D : ℕ := ∏ g : minimalMonomialFinset I, (y' g).den
@@ -630,16 +636,16 @@ private lemma rat_pack_imp_monomial_mem_integralClosureIdeal_pow {σ R : Type*} 
         _ = (D : ℚ) * ∑ g : minimalMonomialFinset I, y' g := by rw [← Finset.mul_sum]
         _ = ((D * k : ℕ) : ℚ) := by rw [hy'sum]; push_cast; ring
     exact Nat.cast_injective hq
-  have hz_le : ∀ i : σ, ∑ g : minimalMonomialFinset I, g.1 i * z g ≤ (D • a) i := fun i ↦ by
-    have hq : ((∑ g : minimalMonomialFinset I, g.1 i * z g : ℕ) : ℚ) ≤ (((D • a) i : ℕ) : ℚ) :=
+  have hz_le : ∀ i : σ, ∑ g : minimalMonomialFinset I, g.val i * z g ≤ (D • a) i := fun i ↦ by
+    have hq : ((∑ g : minimalMonomialFinset I, g.val i * z g : ℕ) : ℚ) ≤ (((D • a) i : ℕ) : ℚ) :=
       calc
-        ((∑ g : minimalMonomialFinset I, g.1 i * z g : ℕ) : ℚ)
-          = ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * (z g : ℚ) := by push_cast; rfl
-        _ = (D : ℚ) * ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y' g := by
+        ((∑ g : minimalMonomialFinset I, g.val i * z g : ℕ) : ℚ)
+          = ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * (z g : ℚ) := by push_cast; rfl
+        _ = (D : ℚ) * ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y' g := by
           simp_rw [hz_cast, Finset.mul_sum]
           refine Finset.sum_congr rfl fun _ _ ↦ by ring
         _ ≤ (D : ℚ) * (a i : ℚ) := mul_le_mul_of_nonneg_left (hy'le i) (Nat.cast_nonneg D)
-        _ = (((D • a) i : ℕ) : ℚ) := by simp [Finsupp.smul_apply, smul_eq_mul]
+        _ = (((D • a) i : ℕ) : ℚ) := by simp [smul_apply]
     exact Nat.cast_le.mp hq
   have hpow_in : monomial (D • a) (1 : R) ∈ (I ^ k) ^ D := by
     rw [← pow_mul, mul_comm k D]
@@ -667,7 +673,7 @@ with `M y ≤ a` and `k ≤ ∑ y`. -/
 theorem monomial_mem_pow_iff {I : Ideal (MvPolynomial σ R)} (hI : IsMonomialIdeal I)
     (k : ℕ) (a : σ →₀ ℕ) :
     monomial a (1 : R) ∈ I ^ k ↔
-      ∃ y : minimalMonomialFinset I → ℕ, (∀ i : σ, ∑ g, g.1 i * y g ≤ a i) ∧ k ≤ ∑ g, y g := by
+      ∃ y : minimalMonomialFinset I → ℕ, (∀ i : σ, ∑ g, g.val i * y g ≤ a i) ∧ k ≤ ∑ g, y g := by
   refine ⟨fun ha ↦ ?_, fun ⟨y, hyle, hysum⟩ ↦ nat_monomial_pow_mem_of_pack hyle hysum⟩
   obtain ⟨y, hyle, hysum⟩ := exists_nat_pack_of_monomial_pow_mem hI k ha
   exact ⟨y, hyle, hysum.ge⟩
@@ -680,7 +686,7 @@ theorem monomial_mem_integralClosureIdeal_pow_iff {I : Ideal (MvPolynomial σ R)
     (hI : IsMonomialIdeal I) (k : ℕ) (a : σ →₀ ℕ) :
     monomial a (1 : R) ∈ (I ^ k).integralClosureIdeal ↔
       ∃ y : minimalMonomialFinset I → ℝ,
-        (∀ g, 0 ≤ y g) ∧ (∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)) ∧ (k : ℝ) ≤ ∑ g, y g := by
+        (∀ g, 0 ≤ y g) ∧ (∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)) ∧ (k : ℝ) ≤ ∑ g, y g := by
   classical
   have : Fintype σ := Fintype.ofFinite σ
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -704,7 +710,7 @@ theorem monomial_mem_integralClosureIdeal_pow_iff {I : Ideal (MvPolynomial σ R)
         refine ⟨y0, fun g ↦ ?_, fun i ↦ ?_, ?_⟩
         · by_cases h : g = g0 <;> simp [y0, h, Nat.cast_nonneg]
         · have hz : ∀ g : minimalMonomialFinset (⊤ : Ideal (MvPolynomial σ R)),
-              (g.1 i : ℝ) * y0 g = 0 := fun g ↦ by
+              (g.val i : ℝ) * y0 g = 0 := fun g ↦ by
             by_cases h : g = g0
             · subst h; simp [g0]
             · simp [y0, h]
@@ -769,7 +775,7 @@ theorem monomial_mem_integralClosureIdeal_pow_iff_le_maxRealMonomialPowerCount
     obtain ⟨_, yq, _, hyq0, _, hyq_le, _, hmax⟩ := lp_duality_rat_bridge hne a
     have hsup_eq : sSup ((fun y : minimalMonomialFinset I → ℝ ↦ ∑ g, y g) ''
         {y : minimalMonomialFinset I → ℝ |
-          (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.1 i : ℝ) * y g ≤ (a i : ℝ)}) =
+          (∀ g, 0 ≤ y g) ∧ ∀ i : σ, ∑ g, (g.val i : ℝ) * y g ≤ (a i : ℝ)}) =
         ∑ g, (yq g : ℝ) := by
       refine le_antisymm ?_ ?_
       · exact csSup_le (maxRealMonomialPowerCount_nonempty I a) fun _ ⟨y, hy, hyrfl⟩ ↦
@@ -834,14 +840,14 @@ theorem monomial_mem_integralClosureIdeal_iff_exists_pow {I : Ideal (MvPolynomia
     have hy'sum : ∑ g, y' g = 1 := by
       rw [← Finset.sum_div]
       exact div_self hS.ne'
-    have hy'le : ∀ i : σ, ∑ g, (g.1 i : ℚ) * y' g ≤ (a i : ℚ) := fun i ↦ by
-      have hsum0 : 0 ≤ ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g :=
+    have hy'le : ∀ i : σ, ∑ g, (g.val i : ℚ) * y' g ≤ (a i : ℚ) := fun i ↦ by
+      have hsum0 : 0 ≤ ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g :=
         Finset.sum_nonneg fun g _ ↦ mul_nonneg (Nat.cast_nonneg _) (hyq0 g)
       calc
-        ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * y' g
-          = (∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g) / S := by
+        ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * y' g
+          = (∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g) / S := by
             rw [Finset.sum_div]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
-        _ ≤ ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g :=
+        _ ≤ ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g :=
             div_le_self hsum0 hyq_sum
         _ ≤ (a i : ℚ) := hyq_le i
     let D : ℕ := ∏ g : minimalMonomialFinset I, (y' g).den
@@ -857,14 +863,14 @@ theorem monomial_mem_integralClosureIdeal_iff_exists_pow {I : Ideal (MvPolynomia
           _ = (D : ℚ) * ∑ g, y' g := by rw [← Finset.mul_sum]
           _ = (D : ℚ) := by rw [hy'sum, mul_one]
       exact Nat.cast_injective hq
-    have hz_le : ∀ i : σ, ∑ g, g.1 i * z g ≤ (D • a) i := fun i ↦ by
-      have hq : ((∑ g, g.1 i * z g : ℕ) : ℚ) ≤ (((D • a) i : ℕ) : ℚ) :=
+    have hz_le : ∀ i : σ, ∑ g, g.val i * z g ≤ (D • a) i := fun i ↦ by
+      have hq : ((∑ g, g.val i * z g : ℕ) : ℚ) ≤ (((D • a) i : ℕ) : ℚ) :=
         calc
-          ((∑ g, g.1 i * z g : ℕ) : ℚ) = ∑ g, (g.1 i : ℚ) * (z g : ℚ) := by push_cast; rfl
-          _ = (D : ℚ) * ∑ g, (g.1 i : ℚ) * y' g := by
+          ((∑ g, g.val i * z g : ℕ) : ℚ) = ∑ g, (g.val i : ℚ) * (z g : ℚ) := by push_cast; rfl
+          _ = (D : ℚ) * ∑ g, (g.val i : ℚ) * y' g := by
             simp_rw [hz_cast, Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
           _ ≤ (D : ℚ) * (a i : ℚ) := mul_le_mul_of_nonneg_left (hy'le i) (Nat.cast_nonneg D)
-          _ = (((D • a) i : ℕ) : ℚ) := by simp [Finsupp.smul_apply, smul_eq_mul]
+          _ = (((D • a) i : ℕ) : ℚ) := by simp [smul_apply]
       exact Nat.cast_le.mp hq
     have hpow_in : monomial (D • a) (1 : R) ∈ I ^ D :=
       nat_monomial_pow_mem_of_pack hz_le hz_sum.ge
@@ -914,17 +920,17 @@ theorem monomial_mem_integralClosureIdeal_iff_exists_newtonPolyhedron
       set S : ℚ := ∑ g, yq g
       have hS : (0 : ℚ) < S := lt_of_lt_of_le zero_lt_one hyq_sum
       let w : minimalMonomialFinset I → ℚ := fun g ↦ yq g / S
-      refine ⟨fun i ↦ ∑ g, w g * (g.1 i : ℚ), (mem_newtonPolyhedron_iff I _).mpr ?_,
+      refine ⟨fun i ↦ ∑ g, w g * (g.val i : ℚ), (mem_newtonPolyhedron_iff I _).mpr ?_,
         (ceilExponent_le_iff _ a).mpr fun i ↦ ?_⟩
       · exact ⟨w, fun g ↦ div_nonneg (hyq0 g) hS.le,
           by rw [← Finset.sum_div]; exact div_self hS.ne', fun _ ↦ rfl⟩
-      · have hsum0 : 0 ≤ ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g :=
+      · have hsum0 : 0 ≤ ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g :=
           Finset.sum_nonneg fun g _ ↦ mul_nonneg (Nat.cast_nonneg _) (hyq0 g)
         calc
-          ∑ g : minimalMonomialFinset I, w g * (g.1 i : ℚ)
-            = (∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g) / S := by
+          ∑ g : minimalMonomialFinset I, w g * (g.val i : ℚ)
+            = (∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g) / S := by
               rw [Finset.sum_div]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
-          _ ≤ ∑ g : minimalMonomialFinset I, (g.1 i : ℚ) * yq g :=
+          _ ≤ ∑ g : minimalMonomialFinset I, (g.val i : ℚ) * yq g :=
               div_le_self hsum0 hyq_sum
           _ ≤ (a i : ℚ) := hyq_le i
   · rintro ⟨q, hq, hqa⟩
@@ -935,7 +941,7 @@ theorem monomial_mem_integralClosureIdeal_iff_exists_newtonPolyhedron
       by have := congrArg ((↑) : ℚ → ℝ) hw1; simpa using this.ge⟩
     have hqle : (q i : ℝ) ≤ (ceilExponent q i : ℝ) := by
       exact_mod_cast le_ceilExponent_cast q i
-    have hweq : ∑ g : minimalMonomialFinset I, (g.1 i : ℝ) * (w g : ℝ) = (q i : ℝ) := by
+    have hweq : ∑ g : minimalMonomialFinset I, (g.val i : ℝ) * (w g : ℝ) = (q i : ℝ) := by
       have := congrArg ((↑) : ℚ → ℝ) (hwq i)
       simpa [mul_comm] using this
     exact hweq.trans_le hqle

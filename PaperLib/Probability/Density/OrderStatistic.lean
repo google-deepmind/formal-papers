@@ -40,6 +40,11 @@ and unit total integral of the marginal density.
 * `ProbabilityTheory.integrable_orderStatMarginalPDFReal`,
   `ProbabilityTheory.integral_orderStatMarginalPDFReal_eq_one`:
   integrability and unit integral of the order-statistic marginal density.
+
+## References
+
+* K. K. Anakha, V. M. Chacko, *Type I-Type II Mixture Censoring Scheme for Lifetime Data
+  Analysis*, arXiv:2308.11660 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

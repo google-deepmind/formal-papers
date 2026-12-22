@@ -63,7 +63,7 @@ variable {X Y Z : Type*} {f : X → Y} {g : Z → Y}
 @[simp, grind =] theorem base_eq_fst (w : f.Pullback g) : w.base = f w.fst := rfl
 
 /-- Evaluating `Function.Pullback.base` at `w` also equals `g w.snd` by the pullback relation. -/
-theorem base_eq_snd (w : f.Pullback g) : w.base = g w.snd := w.2
+theorem base_eq_snd (w : f.Pullback g) : w.base = g w.snd := w.property
 
 /-- `Function.Pullback.base` factors through `Pullback.fst`. -/
 theorem base_eq_comp_fst (f : X → Y) (g : Z → Y) :
@@ -91,8 +91,8 @@ variable {X Y Z : Type*} {f : X → Y} {g : Z → Y}
 
 /-- Canonical symmetry bijection `f.Pullback g ≃ g.Pullback f` swapping the two factors. -/
 @[expose] def commEquiv : f.Pullback g ≃ g.Pullback f where
-  toFun w := ⟨(w.snd, w.fst), w.2.symm⟩
-  invFun w := ⟨(w.snd, w.fst), w.2.symm⟩
+  toFun w := ⟨(w.snd, w.fst), w.property.symm⟩
+  invFun w := ⟨(w.snd, w.fst), w.property.symm⟩
   left_inv _ := Pullback.ext rfl rfl
   right_inv _ := Pullback.ext rfl rfl
 
@@ -143,7 +143,7 @@ neither a topology on `Y` nor continuity of `f` or `g`. -/
 /-- `commHomeomorph` commutes with the base projection `Pullback.base`. -/
 @[simp] theorem base_comp_commHomeomorph :
     (Pullback.base : g.Pullback f → Y) ∘ ⇑(commHomeomorph (f := f) (g := g)) = Pullback.base :=
-  funext fun w ↦ w.2.symm
+  funext fun w ↦ w.property.symm
 
 end TopologicalSymmetry
 
@@ -157,7 +157,7 @@ variable {X Y Z : Type*}
 @[expose] def idLeftEquiv (g : Z → Y) : (@id Y).Pullback g ≃ Z where
   toFun w := w.snd
   invFun z := ⟨(g z, z), rfl⟩
-  left_inv w := Pullback.ext w.2.symm rfl
+  left_inv w := Pullback.ext w.property.symm rfl
   right_inv _ := rfl
 
 /-- Evaluation of `idLeftEquiv` extracts the second coordinate. -/
@@ -175,7 +175,7 @@ variable {X Y Z : Type*}
 @[expose] def idRightEquiv (f : X → Y) : f.Pullback (@id Y) ≃ X where
   toFun w := w.fst
   invFun x := ⟨(x, f x), rfl⟩
-  left_inv w := Pullback.ext rfl w.2
+  left_inv w := Pullback.ext rfl w.property
   right_inv _ := rfl
 
 /-- Evaluation of `idRightEquiv` extracts the first coordinate. -/
@@ -215,7 +215,7 @@ variable [TopologicalSpace Y] [TopologicalSpace Z] (g : Z → Y) (hg : Continuou
 
 /-- Composing `g` with `idLeftHomeomorph g hg` equals `Pullback.fst`. -/
 @[simp] theorem comp_idLeftHomeomorph : g ∘ ⇑(idLeftHomeomorph g hg) = Pullback.fst :=
-  funext fun w ↦ w.2.symm
+  funext fun w ↦ w.property.symm
 
 /-- Composing `Pullback.fst` with `(idLeftHomeomorph g hg).symm` equals `g`. -/
 @[simp] theorem fst_comp_idLeftHomeomorph_symm :
@@ -253,7 +253,7 @@ variable [TopologicalSpace X] [TopologicalSpace Y] (f : X → Y) (hf : Continuou
 
 /-- Composing `f` with `idRightHomeomorph f hf` equals `Pullback.snd`. -/
 @[simp] theorem comp_idRightHomeomorph : f ∘ ⇑(idRightHomeomorph f hf) = Pullback.snd :=
-  funext fun w ↦ w.2
+  funext fun w ↦ w.property
 
 /-- Composing `Pullback.snd` with `(idRightHomeomorph f hf).symm` equals `f`. -/
 @[simp] theorem snd_comp_idRightHomeomorph_symm :
@@ -274,10 +274,10 @@ variable {X Y Z W : Type*} {f : X → Y} {h : Y → W} {g : Z → W}
 /-- Pullback pasting equivalence `(h ∘ f).Pullback g ≃ f.Pullback (Pullback.fst : h.Pullback g → Y)`
 sending `(x, z)` to `(x, (f x, z))`. -/
 @[expose] def pasteEquiv : (h ∘ f).Pullback g ≃ f.Pullback (Pullback.fst : h.Pullback g → Y) where
-  toFun p := ⟨(p.fst, ⟨(f p.fst, p.snd), p.2⟩), rfl⟩
-  invFun q := ⟨(q.fst, q.snd.snd), (congrArg h q.2).trans q.snd.2⟩
+  toFun p := ⟨(p.fst, ⟨(f p.fst, p.snd), p.property⟩), rfl⟩
+  invFun q := ⟨(q.fst, q.snd.snd), (congrArg h q.property).trans q.snd.property⟩
   left_inv _ := Pullback.ext rfl rfl
-  right_inv q := Pullback.ext rfl (Pullback.ext q.2 rfl)
+  right_inv q := Pullback.ext rfl (Pullback.ext q.property rfl)
 
 /-- First projection of `pasteEquiv p` equals `p.fst`. -/
 @[simp, grind =] theorem fst_pasteEquiv (p : (h ∘ f).Pullback g) : (pasteEquiv p).fst = p.fst := rfl
@@ -393,27 +393,29 @@ variable [TopologicalSpace W] [TopologicalSpace X] [TopologicalSpace Z]
 `C(W, X) × C(W, Z)`. -/
 @[expose] def continuousLiftEquiv :
     C(W, f.Pullback g) ≃ { p : C(W, X) × C(W, Z) // ∀ w, f (p.1 w) = g (p.2 w) } where
-  toFun φ := ⟨(⟨Pullback.fst ∘ φ, by fun_prop⟩, ⟨Pullback.snd ∘ φ, by fun_prop⟩), fun w ↦ (φ w).2⟩
-  invFun p := ⟨lift p.1.1 p.1.2 p.2, continuous_lift p.1.1.continuous p.1.2.continuous p.2⟩
+  toFun φ := ⟨(⟨Pullback.fst ∘ φ, by fun_prop⟩, ⟨Pullback.snd ∘ φ, by fun_prop⟩), fun w ↦
+      (φ w).property⟩
+  invFun p := ⟨lift p.val.1 p.val.2 p.property, continuous_lift p.val.1.continuous
+      p.val.2.continuous p.property⟩
   left_inv _ := ContinuousMap.ext fun _ ↦ Pullback.ext rfl rfl
   right_inv _ := Subtype.ext <| Prod.ext (ContinuousMap.ext fun _ ↦ rfl)
     (ContinuousMap.ext fun _ ↦ rfl)
 
 /-- First component of `continuousLiftEquiv φ` evaluated at `w`. -/
 @[simp, grind =] theorem continuousLiftEquiv_apply_fst (φ : C(W, f.Pullback g)) (w : W) :
-    (continuousLiftEquiv φ).1.1 w = (φ w).fst := rfl
+    (continuousLiftEquiv φ).val.1 w = (φ w).fst := rfl
 
 /-- Second component of `continuousLiftEquiv φ` evaluated at `w`. -/
 @[simp, grind =] theorem continuousLiftEquiv_apply_snd (φ : C(W, f.Pullback g)) (w : W) :
-    (continuousLiftEquiv φ).1.2 w = (φ w).snd := rfl
+    (continuousLiftEquiv φ).val.2 w = (φ w).snd := rfl
 
 /-- First projection of `continuousLiftEquiv.symm p w`. -/
 @[simp, grind =] theorem fst_continuousLiftEquiv_symm_apply (p) (w : W) :
-    ((continuousLiftEquiv (W := W) (f := f) (g := g)).symm p w).fst = p.1.1 w := rfl
+    ((continuousLiftEquiv (W := W) (f := f) (g := g)).symm p w).fst = p.val.1 w := rfl
 
 /-- Second projection of `continuousLiftEquiv.symm p w`. -/
 @[simp, grind =] theorem snd_continuousLiftEquiv_symm_apply (p) (w : W) :
-    ((continuousLiftEquiv (W := W) (f := f) (g := g)).symm p w).snd = p.1.2 w := rfl
+    ((continuousLiftEquiv (W := W) (f := f) (g := g)).symm p w).snd = p.val.2 w := rfl
 
 end ContinuousLift
 
@@ -425,24 +427,24 @@ variable [TopologicalSpace X] [TopologicalSpace Z]
 `l : C(X, Z)` satisfying `g ∘ l = f`. -/
 @[expose] def sectionEquivLift :
     { s : C(X, f.Pullback g) // LeftInverse Pullback.fst s } ≃ { l : C(X, Z) // g ∘ l = f } where
-  toFun s := ⟨⟨Pullback.snd ∘ s.1, by fun_prop⟩,
-    funext fun x ↦ (s.1 x).2.symm.trans (congrArg f (s.2 x))⟩
-  invFun l := ⟨⟨lift id l.1 (fun x ↦ (congr_fun l.2 x).symm),
-    continuous_lift continuous_id l.1.continuous _⟩, fun _ ↦ rfl⟩
-  left_inv s := Subtype.ext <| ContinuousMap.ext fun x ↦ Pullback.ext (s.2 x).symm rfl
+  toFun s := ⟨⟨Pullback.snd ∘ s.val, by fun_prop⟩,
+    funext fun x ↦ (s.val x).property.symm.trans (congrArg f (s.property x))⟩
+  invFun l := ⟨⟨lift id l.val (fun x ↦ (congr_fun l.property x).symm),
+    continuous_lift continuous_id l.val.continuous _⟩, fun _ ↦ rfl⟩
+  left_inv s := Subtype.ext <| ContinuousMap.ext fun x ↦ Pullback.ext (s.property x).symm rfl
   right_inv _ := Subtype.ext <| ContinuousMap.ext fun _ ↦ rfl
 
 /-- Evaluation of `sectionEquivLift s` at `x`. -/
 @[simp, grind =] theorem sectionEquivLift_apply_apply (s) (x : X) :
-    ((sectionEquivLift (f := f) (g := g) s).1 x) = (s.1 x).snd := rfl
+    ((sectionEquivLift (f := f) (g := g) s).val x) = (s.val x).snd := rfl
 
 /-- First projection of `sectionEquivLift.symm l` at `x`. -/
 @[simp, grind =] theorem fst_sectionEquivLift_symm_apply (l) (x : X) :
-    (((sectionEquivLift (f := f) (g := g)).symm l).1 x).fst = x := rfl
+    (((sectionEquivLift (f := f) (g := g)).symm l).val x).fst = x := rfl
 
 /-- Second projection of `sectionEquivLift.symm l` at `x`. -/
 @[simp, grind =] theorem snd_sectionEquivLift_symm_apply (l) (x : X) :
-    (((sectionEquivLift (f := f) (g := g)).symm l).1 x).snd = l.1 x := rfl
+    (((sectionEquivLift (f := f) (g := g)).symm l).val x).snd = l.val x := rfl
 
 /-- `Pullback.fst : f.Pullback g → X` admits a continuous section iff `f` lifts continuously across
 `g`. -/
@@ -450,9 +452,9 @@ theorem exists_continuous_leftInverse_fst_iff :
     (∃ s : X → f.Pullback g, Continuous s ∧ LeftInverse Pullback.fst s) ↔
       ∃ l : X → Z, Continuous l ∧ g ∘ l = f :=
   ⟨fun ⟨s, hs, hinv⟩ ↦ let l := sectionEquivLift (f := f) (g := g) ⟨⟨s, hs⟩, hinv⟩
-    ⟨l.1, l.1.continuous, l.2⟩,
+    ⟨l.val, l.val.continuous, l.property⟩,
    fun ⟨l, hl, hgl⟩ ↦ let s := (sectionEquivLift (f := f) (g := g)).symm ⟨⟨l, hl⟩, hgl⟩
-    ⟨s.1, s.1.continuous, s.2⟩⟩
+    ⟨s.val, s.val.continuous, s.property⟩⟩
 
 end SectionEquivLift
 
@@ -467,14 +469,14 @@ variable {X : Type u} {Y : Type v} {Z : Type w} {f : X → Y} {g : Z → Y}
 /-- Canonical equivalence `(Pullback.snd : f.Pullback g → Z) ⁻¹' {z} ≃ f ⁻¹' {g z}`. -/
 @[expose] def sndPreimageEquiv (z : Z) :
     (Pullback.snd : f.Pullback g → Z) ⁻¹' {z} ≃ f ⁻¹' {g z} where
-  toFun w := ⟨w.1.fst, w.1.2.trans (congrArg g w.2)⟩
-  invFun x := ⟨⟨(x.1, z), x.2⟩, rfl⟩
-  left_inv w := Subtype.ext (Pullback.ext rfl w.2.symm)
+  toFun w := ⟨w.val.fst, w.val.property.trans (congrArg g w.property)⟩
+  invFun x := ⟨⟨(x.val, z), x.property⟩, rfl⟩
+  left_inv w := Subtype.ext (Pullback.ext rfl w.property.symm)
   right_inv _ := rfl
 
 /-- Underlying `X`-point of `sndPreimageEquiv z w`. -/
 @[simp, grind =] theorem sndPreimageEquiv_apply_coe (z : Z) (w) :
-    (sndPreimageEquiv (f := f) (g := g) z w : X) = w.1.fst := rfl
+    (sndPreimageEquiv (f := f) (g := g) z w : X) = w.val.fst := rfl
 
 /-- First coordinate of `(sndPreimageEquiv z).symm x`. -/
 @[simp, grind =] theorem fst_sndPreimageEquiv_symm_apply (z : Z) (x : f ⁻¹' {g z}) :
@@ -487,18 +489,18 @@ variable {X : Type u} {Y : Type v} {Z : Type w} {f : X → Y} {g : Z → Y}
 /-- Canonical equivalence `(Pullback.base : f.Pullback g → Y) ⁻¹' {y} ≃ f ⁻¹' {y} × g ⁻¹' {y}`. -/
 @[expose] def basePreimageEquiv (y : Y) :
     (Pullback.base : f.Pullback g → Y) ⁻¹' {y} ≃ f ⁻¹' {y} × g ⁻¹' {y} where
-  toFun w := (⟨w.1.fst, w.2⟩, ⟨w.1.snd, w.1.2.symm.trans w.2⟩)
-  invFun pq := ⟨⟨(pq.1.1, pq.2.1), pq.1.2.trans pq.2.2.symm⟩, pq.1.2⟩
+  toFun w := (⟨w.val.fst, w.property⟩, ⟨w.val.snd, w.val.property.symm.trans w.property⟩)
+  invFun pq := ⟨⟨(pq.1.val, pq.2.val), pq.1.property.trans pq.2.property.symm⟩, pq.1.property⟩
   left_inv _ := Subtype.ext (Pullback.ext rfl rfl)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 /-- First coordinate of `basePreimageEquiv y w`. -/
 @[simp, grind =] theorem fst_coe_basePreimageEquiv (y : Y) (w) :
-    ((basePreimageEquiv (f := f) (g := g) y w).1 : X) = w.1.fst := rfl
+    ((basePreimageEquiv (f := f) (g := g) y w).1 : X) = w.val.fst := rfl
 
 /-- Second coordinate of `basePreimageEquiv y w`. -/
 @[simp, grind =] theorem snd_coe_basePreimageEquiv (y : Y) (w) :
-    ((basePreimageEquiv (f := f) (g := g) y w).2 : Z) = w.1.snd := rfl
+    ((basePreimageEquiv (f := f) (g := g) y w).2 : Z) = w.val.snd := rfl
 
 /-- First coordinate of `(basePreimageEquiv y).symm pq`. -/
 @[simp, grind =] theorem fst_basePreimageEquiv_symm (y : Y) (pq : f ⁻¹' {y} × g ⁻¹' {y}) :
@@ -590,46 +592,46 @@ theorem IsEvenlyCovered.pullback_base {I J : Type*} [TopologicalSpace I] [Topolo
   obtain ⟨hJ, U₂, hy₂, hU₂, hgU₂, H₂, hH₂⟩ := hg
   let _ := hI; let _ := hJ
   let U : Set Y := U₁ ∩ U₂
-  have hfg (w : f.Pullback g) : f w.fst = g w.snd := w.2
+  have hfg (w : f.Pullback g) : f w.fst = g w.snd := w.property
   have hbU : IsOpen ((Pullback.base : f.Pullback g → Y) ⁻¹' U) := by
     have hpre : (Pullback.base : f.Pullback g → Y) ⁻¹' U =
         Pullback.fst ⁻¹' (f ⁻¹' U₁) ∩ Pullback.snd ⁻¹' (g ⁻¹' U₂) := by
       ext w; simp only [U, mem_preimage, mem_inter_iff, Pullback.base_eq_fst, hfg w]
     exact hpre ▸ (hfU₁.preimage Pullback.continuous_fst).inter
       (hgU₂.preimage Pullback.continuous_snd)
-  let k₁ (w : (Pullback.base : f.Pullback g → Y) ⁻¹' U) : f ⁻¹' U₁ := ⟨w.1.fst, w.2.1⟩
+  let k₁ (w : (Pullback.base : f.Pullback g → Y) ⁻¹' U) : f ⁻¹' U₁ := ⟨w.val.fst, w.property.1⟩
   let k₂ (w : (Pullback.base : f.Pullback g → Y) ⁻¹' U) : g ⁻¹' U₂ :=
-    ⟨w.1.snd, by change g w.1.snd ∈ U₂; rw [← hfg w.1]; exact w.2.2⟩
+    ⟨w.val.snd, by change g w.val.snd ∈ U₂; rw [← hfg w.val]; exact w.property.2⟩
   have hk₁ : Continuous k₁ := by fun_prop
   have hk₂ : Continuous k₂ := by fun_prop
-  let l₁ (v : U × (I × J)) : f ⁻¹' U₁ := H₁.symm (⟨v.1.1, v.1.2.1⟩, v.2.1)
-  let l₂ (v : U × (I × J)) : g ⁻¹' U₂ := H₂.symm (⟨v.1.1, v.1.2.2⟩, v.2.2)
+  let l₁ (v : U × (I × J)) : f ⁻¹' U₁ := H₁.symm (⟨v.1.val, v.1.property.1⟩, v.2.1)
+  let l₂ (v : U × (I × J)) : g ⁻¹' U₂ := H₂.symm (⟨v.1.val, v.1.property.2⟩, v.2.2)
   have hl₁ : Continuous l₁ := by fun_prop
   have hl₂ : Continuous l₂ := by fun_prop
-  have hfl₁ (v : U × (I × J)) : f (l₁ v).1 = v.1.1 := by
+  have hfl₁ (v : U × (I × J)) : f (l₁ v).val = v.1.val := by
     rw [← hH₁ (l₁ v), Homeomorph.apply_symm_apply]
-  have hgl₂ (v : U × (I × J)) : g (l₂ v).1 = v.1.1 := by
+  have hgl₂ (v : U × (I × J)) : g (l₂ v).val = v.1.val := by
     rw [← hH₂ (l₂ v), Homeomorph.apply_symm_apply]
   refine ⟨inferInstance, U, ⟨hy₁, hy₂⟩, hU₁.inter hU₂, hbU,
-    { toFun w := (⟨w.1.base, w.2⟩, ((H₁ (k₁ w)).2, (H₂ (k₂ w)).2))
-      invFun v := ⟨⟨((l₁ v).1, (l₂ v).1), (hfl₁ v).trans (hgl₂ v).symm⟩, by
-        change f (l₁ v).1 ∈ U; rw [hfl₁ v]; exact v.1.2⟩
+    { toFun w := (⟨w.val.base, w.property⟩, ((H₁ (k₁ w)).2, (H₂ (k₂ w)).2))
+      invFun v := ⟨⟨((l₁ v).val, (l₂ v).val), (hfl₁ v).trans (hgl₂ v).symm⟩, by
+        change f (l₁ v).val ∈ U; rw [hfl₁ v]; exact v.1.property⟩
       left_inv w := by
-        have hp₁ : (⟨w.1.base, w.2.1⟩, (H₁ (k₁ w)).2) = H₁ (k₁ w) :=
+        have hp₁ : (⟨w.val.base, w.property.1⟩, (H₁ (k₁ w)).2) = H₁ (k₁ w) :=
           Prod.ext (Subtype.ext (hH₁ (k₁ w)).symm) rfl
-        have hp₂ : (⟨w.1.base, w.2.2⟩, (H₂ (k₂ w)).2) = H₂ (k₂ w) :=
-          Prod.ext (Subtype.ext ((hH₂ (k₂ w)).trans (hfg w.1).symm).symm) rfl
+        have hp₂ : (⟨w.val.base, w.property.2⟩, (H₂ (k₂ w)).2) = H₂ (k₂ w) :=
+          Prod.ext (Subtype.ext ((hH₂ (k₂ w)).trans (hfg w.val).symm).symm) rfl
         exact Subtype.ext <| Pullback.ext
           (congrArg Subtype.val ((congrArg H₁.symm hp₁).trans (H₁.symm_apply_apply (k₁ w))))
           (congrArg Subtype.val ((congrArg H₂.symm hp₂).trans (H₂.symm_apply_apply (k₂ w))))
       right_inv v := Prod.ext (Subtype.ext (hfl₁ v)) <| Prod.ext
-        (Prod.mk.inj (H₁.apply_symm_apply (⟨v.1.1, v.1.2.1⟩, v.2.1))).2
-        (Prod.mk.inj (H₂.apply_symm_apply (⟨v.1.1, v.1.2.2⟩, v.2.2))).2
+        (Prod.mk.inj (H₁.apply_symm_apply (⟨v.1.val, v.1.property.1⟩, v.2.1))).2
+        (Prod.mk.inj (H₂.apply_symm_apply (⟨v.1.val, v.1.property.2⟩, v.2.2))).2
       continuous_toFun := by
         have : Continuous fun w : (Pullback.base : f.Pullback g → Y) ⁻¹' U ↦
-            (⟨w.1.base, w.2⟩ : U) :=
+            (⟨w.val.base, w.property⟩ : U) :=
           Continuous.subtype_mk
-            ((continuous_subtype_val.comp (continuous_fst.comp (H₁.continuous.comp hk₁))).congr
+            ((continuous_subtypeVal.comp (continuous_fst.comp (H₁.continuous.comp hk₁))).congr
               fun w ↦ hH₁ (k₁ w)) _
         fun_prop
       continuous_invFun := by fun_prop },
@@ -718,7 +720,7 @@ theorem IsGloballyTrivial.pullback_fst (hg : IsGloballyTrivial g) (hf : Continuo
       invFun xi := ⟨(xi.1, H.symm (f xi.1, xi.2.down)), hinv_rel xi⟩
       left_inv w := Pullback.ext rfl <| by
         have hpair : (f w.fst, (H w.snd).2) = H w.snd :=
-          Prod.ext (w.2.trans (hH_fst w.snd).symm) rfl
+          Prod.ext (w.property.trans (hH_fst w.snd).symm) rfl
         exact (congrArg H.symm hpair).trans (H.symm_apply_apply w.snd)
       right_inv xi := Prod.ext rfl <|
         congrArg ULift.up (congrArg Prod.snd (H.apply_symm_apply (f xi.1, xi.2.down)))
@@ -745,8 +747,8 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Z]
 
 /-- Self-homeomorphism of `f.Pullback g` over `X` induced by `φ : deck g` on the second factor. -/
 @[expose] def deckMapFst (f : X → Y) {g : Z → Y} (φ : deck g) : f.Pullback g ≃ₜ f.Pullback g where
-  toFun w := ⟨(w.fst, (φ : Z ≃ₜ Z) w.snd), w.2.trans (deck.proj_smul φ w.snd).symm⟩
-  invFun w := ⟨(w.fst, (φ⁻¹ : deck g).1 w.snd), w.2.trans (deck.proj_smul φ⁻¹ w.snd).symm⟩
+  toFun w := ⟨(w.fst, (φ : Z ≃ₜ Z) w.snd), w.property.trans (deck.proj_smul φ w.snd).symm⟩
+  invFun w := ⟨(w.fst, (φ⁻¹ : deck g).val w.snd), w.property.trans (deck.proj_smul φ⁻¹ w.snd).symm⟩
   left_inv w := Pullback.ext rfl ((φ : Z ≃ₜ Z).symm_apply_apply w.snd)
   right_inv w := Pullback.ext rfl ((φ : Z ≃ₜ Z).apply_symm_apply w.snd)
   continuous_toFun := by fun_prop
@@ -818,7 +820,7 @@ theorem TauCeti.Deck.IsRegular.pullback_fst (hg : TauCeti.Deck.IsRegular g) :
     TauCeti.Deck.IsRegular (Pullback.fst : f.Pullback g → X) := by
   rw [TauCeti.Deck.isRegular_iff_exists_apply_eq] at hg ⊢
   refine ⟨fun x ↦ let ⟨z, hz⟩ := hg.1 (f x); ⟨⟨(x, z), hz.symm⟩, rfl⟩, fun {w w'} hww' ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := hg.2 (w.2.symm.trans ((congrArg f hww').trans w'.2))
+  obtain ⟨φ, hφ⟩ := hg.2 (w.property.symm.trans ((congrArg f hww').trans w'.property))
   exact ⟨Pullback.deckPullbackFstHom f g φ, Pullback.ext hww' hφ⟩
 
 /-- Symmetric base-change stability of `TauCeti.Deck.IsRegular` along `Pullback.snd`. -/
@@ -890,7 +892,7 @@ private theorem bijective_pullbackSelfMap (hq : IsQuotientCoveringMap g G) :
   · have hz : z₁ = z₂ := congrArg Pullback.fst h
     subst hz
     exact Prod.ext rfl (IsCancelSMul.right_cancel γ₁ γ₂ z₁ (congrArg Pullback.snd h))
-  · obtain ⟨γ, hγ⟩ := hq.apply_eq_iff_mem_orbit.mp w.2.symm
+  · obtain ⟨γ, hγ⟩ := hq.apply_eq_iff_mem_orbit.mp w.property.symm
     exact ⟨(w.fst, γ), Pullback.ext rfl hγ⟩
 
 section DiscreteGroup

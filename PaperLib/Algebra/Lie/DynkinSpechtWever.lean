@@ -50,7 +50,7 @@ def equivRangeProdKerOfIdempotent (f : M →ₗ[R] M) (hf : f.comp f = f) :
     M ≃ₗ[R] LinearMap.range f × LinearMap.ker f where
   toFun x := (⟨f x, LinearMap.mem_range_self f x⟩, ⟨x - f x, by
     rw [LinearMap.mem_ker, map_sub, ← LinearMap.comp_apply, hf, sub_self]⟩)
-  invFun p := p.1.1 + p.2.1
+  invFun p := p.1.val + p.2.val
   map_add' x y := by ext <;> simp [sub_add_sub_comm]
   map_smul' r x := by ext <;> simp [smul_sub]
   left_inv x := by simp
@@ -66,7 +66,7 @@ def equivRangeProdKerOfIdempotent (f : M →ₗ[R] M) (hf : f.comp f = f) :
 
 @[simp, grind =] theorem equivRangeProdKerOfIdempotent_symm_apply (f : M →ₗ[R] M)
     (hf : f.comp f = f) (p : LinearMap.range f × LinearMap.ker f) :
-    (equivRangeProdKerOfIdempotent f hf).symm p = p.1.1 + p.2.1 := by rfl
+    (equivRangeProdKerOfIdempotent f hf).symm p = p.1.val + p.2.val := by rfl
 
 end IdempotentSplitting
 
@@ -172,9 +172,9 @@ private lemma coeff_mul_single_one {R G : Type*} [CommRing R] [Group G]
     rw [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single, one_mul,
       MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    by_cases hx : x = h * g⁻¹
+    by_cases hx : h * g⁻¹ = x
     · subst hx; simp
-    · simp [hx, show x * g ≠ h from fun heq ↦ hx (eq_mul_inv_of_mul_eq heq)]
+    · simp [hx, show h ≠ x * g from fun heq ↦ hx (by simp [heq])]
   | add x y hx hy => simp [add_mul, hx, hy]
   | smul r x hx =>
     rw [smul_mul_assoc, MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_smul_apply, hx]
@@ -198,7 +198,7 @@ private lemma coeff_mul_single_one {R G : Type*} [CommRing R] [Group G]
 /-- Over any nontrivial commutative ring `R`, `dswElem R k ≠ 0` for all `k`. -/
 theorem dswElem_ne_zero (R : Type*) [CommRing R] [Nontrivial R] (k : ℕ) :
     dswElem R k ≠ 0 := fun h ↦ one_ne_zero <| by
-  simpa only [dswElem_coeff_one, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] using
+  simpa only [dswElem_coeff_one, MonoidAlgebra.coeff_zero, zero_apply] using
     congrArg (fun a : MonoidAlgebra R (Equiv.Perm (Fin k)) ↦ a.coeff 1) h
 
 end PermElements
@@ -679,7 +679,7 @@ noncomputable def dswSplitting (hk : IsUnit (k : R)) (ρ : Representation R (Equ
     (ρ : Representation R (Equiv.Perm (Fin k)) M)
     (p : LinearMap.range (ρ.asAlgebraHom (dswIdempotent R k hk)) ×
       LinearMap.ker (ρ.asAlgebraHom (dswIdempotent R k hk))) :
-    (dswSplitting hk ρ).symm p = p.1.1 + p.2.1 := by rfl
+    (dswSplitting hk ρ).symm p = p.1.val + p.2.val := by rfl
 end SplittingAPI
 end FreeAlgebraDSW
 
@@ -755,11 +755,11 @@ theorem lastFixingSymmetrizer_succ_def (R : Type*) [CommRing R] (d l : ℕ) :
   · rw [Finset.sum_eq_single σ (fun τ _ hτσ ↦ ?_)
       (fun h ↦ absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ σ, hfix⟩) h)]; · simp
     rw [MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      ite_eq_right_iff.mpr fun h ↦ absurd h hτσ, smul_zero]
+      ite_eq_right_iff.mpr fun h ↦ absurd h.symm hτσ, smul_zero]
   · refine Finset.sum_eq_zero fun τ hτ ↦ ?_
     have hne : τ ≠ σ := fun h ↦ hfix (h ▸ (Finset.mem_filter.mp hτ).2)
     rw [MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      ite_eq_right_iff.mpr fun h ↦ absurd h hne, smul_zero]
+      ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne, smul_zero]
 
 /-- The **cyclic-shift coset representative** `σ_j ∈ S_{l + 1}` for `j : Fin (l + 1)`:
 `σ_j (Fin.last l) = j` and `σ_j i.castSucc = j.succAbove i`, so `(σ_j)⁻¹` moves `j` to `Fin.last l`
@@ -840,7 +840,7 @@ theorem sign_cyclicShiftPerm (l : ℕ) (j : Fin (l + 1)) :
 private def permLeftCosetEquiv (l : ℕ) :
     Fin (l + 1) × {τ : Equiv.Perm (Fin (l + 1)) // τ (Fin.last l) = Fin.last l} ≃
       Equiv.Perm (Fin (l + 1)) where
-  toFun p := cyclicShiftPerm l p.1 * p.2.1
+  toFun p := cyclicShiftPerm l p.1 * p.2.val
   invFun π :=
     (π (Fin.last l), ⟨(cyclicShiftPerm l (π (Fin.last l)))⁻¹ * π, by simp [Equiv.Perm.mul_apply]⟩)
   left_inv := fun ⟨j, ⟨τ, hτ⟩⟩ ↦ by

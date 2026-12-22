@@ -67,6 +67,8 @@ monomial power maps over finite fields, all proved unconditionally under standar
   ISBN `0-387-97329-X`.
 - R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and Its
   Applications **20**, Cambridge University Press, 1997, `doi:10.1017/cbo9780511525926`.
+* Xiaoqiang Wang, Dabin Zheng, *Several classes of PcN power functions over finite fields*,
+  arXiv:2104.12942 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

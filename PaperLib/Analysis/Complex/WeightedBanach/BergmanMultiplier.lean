@@ -43,6 +43,11 @@ weighted Bergman spaces `Complex.NormalizedWeightedBergmanSpace 2 α` and
 * `Complex.isBergmanMultiplier_const`, `Complex.bergmanMultiplierNorm_const_le`,
   `Complex.bergmanMultiplierNorm_const`, `Complex.bergmanMultiplierNorm_const_self`,
   `Complex.isBergmanMultiplier_id`, `Complex.bergmanMultiplierNorm_id_le`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,14 +171,15 @@ theorem bergmanMultiplierOp_apply_of_notMem {α β : ℝ} {g : ℂ → ℂ}
 `NormalizedWeightedBergmanSpace 2 β`. -/
 def bergmanMultiplierNorm (α β : ℝ) (g : ℂ → ℂ) : ℝ :=
   ⨆ φ : {φ : NormalizedWeightedBergmanSpace 2 α // φ ≠ 0},
-    (∫⁻ z, ‖g z * φ.1 z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) / ‖φ.1‖
+    (∫⁻ z, ‖g z * φ.val z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) /
+      ‖φ.val‖
 
 /-- Definitional formula for `Complex.bergmanMultiplierNorm`. -/
 theorem bergmanMultiplierNorm_def (α β : ℝ) (g : ℂ → ℂ) :
     bergmanMultiplierNorm α β g =
       ⨆ φ : {φ : NormalizedWeightedBergmanSpace 2 α // φ ≠ 0},
-        (∫⁻ z, ‖g z * φ.1 z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) /
-          ‖φ.1‖ := by rw [bergmanMultiplierNorm]
+        (∫⁻ z, ‖g z * φ.val z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) /
+          ‖φ.val‖ := by rw [bergmanMultiplierNorm]
 
 /-- Nonnegativity of `Complex.bergmanMultiplierNorm`. -/
 theorem bergmanMultiplierNorm_nonneg (α β : ℝ) (g : ℂ → ℂ) :
@@ -181,25 +187,26 @@ theorem bergmanMultiplierNorm_nonneg (α β : ℝ) (g : ℂ → ℂ) :
   rw [bergmanMultiplierNorm_def]
   exact Real.iSup_nonneg fun φ ↦
     div_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)
-      (NormalizedWeightedBergmanSpace.norm_nonneg φ.1)
+      (NormalizedWeightedBergmanSpace.norm_nonneg φ.val)
 
 private lemma mul_norm_ratio_le_of_bound {α β : ℝ} {g : ℂ → ℂ} {C : ℝ} (hC : 0 ≤ C)
     (hfor : ∀ φ : NormalizedWeightedBergmanSpace 2 α,
       ∫⁻ z, ‖g z * φ z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β ≤
         ENNReal.ofReal ((C * ‖φ‖) ^ 2))
     (φ : {φ : NormalizedWeightedBergmanSpace 2 α // φ ≠ 0}) :
-    (∫⁻ z, ‖g z * φ.1 z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) /
-        ‖φ.1‖ ≤ C := by
-  rcases eq_or_lt_of_le (NormalizedWeightedBergmanSpace.norm_nonneg φ.1) with h0 | hpos
+    (∫⁻ z, ‖g z * φ.val z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ) /
+        ‖φ.val‖ ≤ C := by
+  rcases eq_or_lt_of_le (NormalizedWeightedBergmanSpace.norm_nonneg φ.val) with h0 | hpos
   · rw [← h0, div_zero]; exact hC
   · rw [div_le_iff₀ hpos]
-    have hint := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hfor φ.1)
+    have hint := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hfor φ.val)
     rw [ENNReal.toReal_ofReal (sq_nonneg _)] at hint
-    calc (∫⁻ z, ‖g z * φ.1 z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ)
-        ≤ ((C * ‖φ.1‖) ^ 2) ^ (1 / 2 : ℝ) :=
+    calc (∫⁻ z, ‖g z * φ.val z‖ₑ ^ 2 ∂normalizedWeightedDiskAreaMeasure β).toReal ^ (1 / 2 : ℝ)
+        ≤ ((C * ‖φ.val‖) ^ 2) ^ (1 / 2 : ℝ) :=
           Real.rpow_le_rpow ENNReal.toReal_nonneg hint (by norm_num)
-      _ = C * ‖φ.1‖ := by
-          rw [← Real.rpow_natCast (C * ‖φ.1‖) 2, ← Real.rpow_mul (mul_nonneg hC hpos.le)]; norm_num
+      _ = C * ‖φ.val‖ := by
+          rw [← Real.rpow_natCast (C * ‖φ.val‖) 2, ← Real.rpow_mul (mul_nonneg hC hpos.le)]
+          norm_num
 
 /-- Upper bound on `Complex.bergmanMultiplierNorm α β g` from any uniform $L^2$ multiplier bound. -/
 theorem bergmanMultiplierNorm_le_of_forall {α β : ℝ} {g : ℂ → ℂ} {C : ℝ} (hC : 0 ≤ C)
@@ -283,7 +290,7 @@ theorem bergmanMultiplierNorm_congr {α β : ℝ} {g₁ g₂ : ℂ → ℂ}
   exact lintegral_congr fun z ↦ by
     by_cases hz : z ∈ ball (0 : ℂ) 1
     · rw [heq hz]
-    · simp [φ.1.eq_zero_of_notMem hz]
+    · simp [φ.val.eq_zero_of_notMem hz]
 
 private lemma lintegral_mul_le_of_norm_le (β : ℝ) {g₁ g₂ : ℂ → ℂ}
     (hdom : ∀ z ∈ ball (0 : ℂ) 1, ‖g₁ z‖ ≤ ‖g₂ z‖) {α : ℝ}

@@ -99,6 +99,8 @@ layers:
 * P. Schneider and O. Venjakob, *On the codimension of modules over skew power series rings with
   applications to Iwasawa algebras*, Journal of Pure and Applied Algebra (2005).
   DOI `10.1016/j.jpaa.2005.05.007`.
+* Peter Danchev, M. Zahiri, S. Zahiri, *Skew Generalized Power Series Rings With the McCoy
+  Property*, arXiv:2504.19241 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

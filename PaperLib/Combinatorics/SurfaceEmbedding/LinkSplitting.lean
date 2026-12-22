@@ -304,28 +304,29 @@ theorem mem_faceSumEdges_iff_exists_corners {Ψ : Set Φ.Face} {e : Sym2 V} :
     (Nat.card_eq_fintype_card (α := P)).symm.trans (Φ.natCard_corners_edge_eq_two he)
   have hcard_eq :
       Nat.card {c : Φ.toSurfaceModel.Corner // c.1 ∈ Ψ ∧ (Φ.toSurfaceModel.outgoing c).edge = e} =
-        (Finset.univ.filter fun c : P ↦ c.1.1 ∈ Ψ).card := by
+        (Finset.univ.filter fun c : P ↦ c.val.1 ∈ Ψ).card := by
     rw [← Fintype.card_subtype]
     let eqv : {c : Φ.toSurfaceModel.Corner // c.1 ∈ Ψ ∧ (Φ.toSurfaceModel.outgoing c).edge = e} ≃
-        {c : P // c.1.1 ∈ Ψ} :=
+        {c : P // c.val.1 ∈ Ψ} :=
       ⟨fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, h2⟩, h1⟩, fun ⟨⟨c, h2⟩, h1⟩ ↦ ⟨c, h1, h2⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Nat.card_congr eqv, Nat.card_eq_fintype_card]
   have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset P))
-    (fun c : P ↦ c.1.1 ∈ Ψ)
+    (fun c : P ↦ c.val.1 ∈ Ψ)
   rw [Finset.card_univ, hP2] at hsum
   rw [hcard_eq]
   constructor
   · intro h1
     obtain ⟨c₁, hc₁⟩ := Finset.card_pos.mp
-      (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∈ Ψ).card)
+      (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∈ Ψ).card)
     obtain ⟨c₂, hc₂⟩ := Finset.card_pos.mp
-      (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∉ Ψ).card)
-    exact ⟨c₁.1, c₂.1, c₁.2, c₂.2, (Finset.mem_filter.mp hc₁).2, (Finset.mem_filter.mp hc₂).2⟩
+      (by omega : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∉ Ψ).card)
+    exact ⟨c₁.val, c₂.val, c₁.property, c₂.property, (Finset.mem_filter.mp hc₁).2,
+        (Finset.mem_filter.mp hc₂).2⟩
   · rintro ⟨c₁, c₂, h1, h2, hΨ1, hΨ2⟩
-    have hpos1 : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∈ Ψ).card :=
+    have hpos1 : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∈ Ψ).card :=
       Finset.card_pos.mpr ⟨⟨c₁, h1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hΨ1⟩⟩
-    have hpos2 : 0 < (Finset.univ.filter fun c : P ↦ c.1.1 ∉ Ψ).card :=
+    have hpos2 : 0 < (Finset.univ.filter fun c : P ↦ c.val.1 ∉ Ψ).card :=
       Finset.card_pos.mpr ⟨⟨c₂, h2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hΨ2⟩⟩
     omega
 
@@ -409,10 +410,10 @@ theorem existsUnique_linkPartner (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
   let P := {e : L.E // L.src e = x}
   have _ : Fintype P := Fintype.ofFinite P
   have hP2 : Fintype.card P = 2 := by
-    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS x.1
+    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp hS x.val
     rw [S.linkDegree_def] at hdeg
-    have heq : P ≃ {e : (S.vertexLink (S.graph.src x.1)).E //
-        ((S.vertexLink (S.graph.src x.1)).src e).1 = x.1} := by
+    have heq : P ≃ {e : (S.vertexLink (S.graph.src x.val)).E //
+        ((S.vertexLink (S.graph.src x.val)).src e).val = x.val} := by
       rcases x with ⟨ex, hex⟩
       subst hex
       exact ⟨fun ⟨e, he⟩ ↦ ⟨e, congrArg Subtype.val he⟩,
@@ -496,10 +497,10 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
   have _ : Fintype L.E := Fintype.ofFinite L.E
   have hσ_inv : ∀ d : L.E, σ (σ⁻¹ d) = d := fun d ↦ by
     rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
-  have hdeg_a : S.linkDegree a.1 = 2 := isClosed_iff_forall_linkDegree_eq_two.mp hS a.1
+  have hdeg_a : S.linkDegree a.val = 2 := isClosed_iff_forall_linkDegree_eq_two.mp hS a.val
   have hex_a : ∃ d : L.E, L.src d = a := by
-    have hpos : 0 < Nat.card {e : (S.vertexLink (S.graph.src a.1)).E //
-        ((S.vertexLink (S.graph.src a.1)).src e).1 = a.1} := by
+    have hpos : 0 < Nat.card {e : (S.vertexLink (S.graph.src a.val)).E //
+        ((S.vertexLink (S.graph.src a.val)).src e).val = a.val} := by
       rw [← S.linkDegree_def, hdeg_a]; omega
     obtain ⟨⟨e, he⟩⟩ := (Nat.card_pos_iff.mp hpos).1
     rcases a with ⟨ax, hax⟩
@@ -589,12 +590,12 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
     | nil => exact ⟨d₀, ⟨0, rfl⟩, hd₀⟩
     | @cons y z q edge ih =>
       obtain ⟨e, heO, he_src⟩ := ih
-      rcases htwo_darts e edge.1 (edge.2.1.trans he_src.symm) with h1 | h1
+      rcases htwo_darts e edge.val (edge.property.1.trans he_src.symm) with h1 | h1
       · refine ⟨σ e, hO_succ heO, ?_⟩
-        rw [linkStep_src, ← h1]; exact edge.2.2
+        rw [linkStep_src, ← h1]; exact edge.property.2
       · refine ⟨σ⁻¹ e, hO_pred heO, ?_⟩
         have h2 : L.src (σ⁻¹ e) = L.tgt (L.rev (σ⁻¹ e)) := by simp
-        rw [h2, ← h1]; exact edge.2.2
+        rw [h2, ← h1]; exact edge.property.2
   have hO_cover_dart : ∀ e : L.E, e ∈ O ∨ L.rev e ∈ O := by
     intro e
     obtain ⟨d, hdO, hd_src⟩ := hO_cover_vert (L.src e)
@@ -607,7 +608,7 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
     · rintro ⟨k, rfl⟩
       refine ⟨⟨k % n, Nat.mod_lt k hn_pos⟩, ?_⟩
       rw [hpow_eq, hpow_eq, Function.iterate_mod_minimalPeriod_eq]
-    · rintro ⟨k, rfl⟩; exact ⟨k.1, rfl⟩
+    · rintro ⟨k, rfl⟩; exact ⟨k.val, rfl⟩
   have hpow_inj : ∀ {k₁ k₂ : Fin n}, (σ ^ (k₁ : ℕ)) d₀ = (σ ^ (k₂ : ℕ)) d₀ → k₁ = k₂ := by
     intro k₁ k₂ h
     by_contra hne
@@ -623,8 +624,8 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
       have hle : n ≤ j - i := Function.IsPeriodicPt.minimalPeriod_le (by omega) hper
       omega
     rcases Nat.lt_or_gt_of_ne hval_ne with hlt | hgt
-    · exact hdiff_per hlt k₂.2 h
-    · exact hdiff_per hgt k₁.2 h.symm
+    · exact hdiff_per hlt k₂.isLt h
+    · exact hdiff_per hgt k₁.isLt h.symm
   obtain ⟨db, hdbO, hdb_src⟩ := hO_cover_vert b
   obtain ⟨kb, hkb⟩ := (hmem_O_iff db).mp hdbO
   have hkb_pos : 0 < (kb : ℕ) := by
@@ -638,7 +639,7 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
     rcases hO_cover_dart (c, true) with hT | hF
     · obtain ⟨k, hk⟩ := (hmem_O_iff _).mp hT
       refine ⟨k, congrArg Prod.fst hk, fun k' hk' ↦ ?_⟩
-      have hmem' : (σ ^ (k' : ℕ)) d₀ ∈ O := ⟨k'.1, rfl⟩
+      have hmem' : (σ ^ (k' : ℕ)) d₀ ∈ O := ⟨k'.val, rfl⟩
       rcases (show (σ ^ (k' : ℕ)) d₀ = (c, true) ∨ (σ ^ (k' : ℕ)) d₀ = (c, false) by
         cases hb : ((σ ^ (k' : ℕ)) d₀).2
         · exact .inr (Prod.ext hk' hb)
@@ -648,7 +649,7 @@ theorem exists_link_arc_split (S : SurfaceModel.{u, u, w}) (hS : S.IsClosed)
         exact (hO_disj_rev (c, true) hT (hrev ▸ h1 ▸ hmem')).elim
     · obtain ⟨k, hk⟩ := (hmem_O_iff _).mp hF
       refine ⟨k, congrArg Prod.fst hk, fun k' hk' ↦ ?_⟩
-      have hmem' : (σ ^ (k' : ℕ)) d₀ ∈ O := ⟨k'.1, rfl⟩
+      have hmem' : (σ ^ (k' : ℕ)) d₀ ∈ O := ⟨k'.val, rfl⟩
       rcases (show (σ ^ (k' : ℕ)) d₀ = (c, true) ∨ (σ ^ (k' : ℕ)) d₀ = (c, false) by
         cases hb : ((σ ^ (k' : ℕ)) d₀).2
         · exact .inr (Prod.ext hk' hb)

@@ -80,6 +80,8 @@ under standard Lean axioms.
   doi:10.1016/S0924-6509(08)X7030-8.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University Press,
   2003, ISBN 978-0-521-78280-7.
+* Koki Okada, Kenta Kasai, *A Two-Branch Finite-Field Construction for Regular CSS LDPC Bases*,
+  arXiv:2605.23894 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -122,7 +124,7 @@ theorem ofSupport_ne_zero_iff [DecidableEq Q] (S : Finset Q) :
 @[simp]
 theorem ofSupport_eq_zero_iff [DecidableEq Q] (S : Finset Q) :
     ofSupport S = 0 ↔ S = ∅ := by
-  rw [← not_iff_not, ← ne_eq, ofSupport_ne_zero_iff, Finset.nonempty_iff_ne_empty]
+  rw [← not_iff_not, ← ne_eq, ofSupport_ne_zero_iff, ← Finset.ne_empty_iff_nonempty]
 
 /-- The Hamming weight of `ofSupport S` is positive if and only if `S` is nonempty. -/
 theorem hammingNorm_ofSupport_pos_iff [Fintype Q] [DecidableEq Q] (S : Finset Q) :
@@ -261,14 +263,14 @@ theorem one_le_distENat [Fintype Q] [Fintype C_X] [Fintype C_Z] (C : CSSCode Q C
 theorem Commutes.xDistENat_ne_top_iff_logicalDim_pos [Fintype Q] [Fintype C_X]
     {C : CSSCode Q C_X C_Z} (hC : C.Commutes) :
     C.xDistENat ≠ ⊤ ↔ 0 < C.logicalDim := by
-  rw [ne_eq, xDistENat_eq_top_iff, ← ne_eq, ← Set.nonempty_iff_ne_empty]
+  rw [ne_eq, xDistENat_eq_top_iff, ← ne_eq, Set.ne_empty_iff_nonempty]
   exact hC.xNormalizer_sdiff_xStabilizer_nonempty_iff_logicalDim_pos
 
 /-- Under `C.Commutes`, `C.zDistENat ≠ ⊤` holds if and only if `0 < C.logicalDim`. -/
 theorem Commutes.zDistENat_ne_top_iff_logicalDim_pos [Fintype Q] [Fintype C_Z]
     {C : CSSCode Q C_X C_Z} (hC : C.Commutes) :
     C.zDistENat ≠ ⊤ ↔ 0 < C.logicalDim := by
-  rw [ne_eq, zDistENat_eq_top_iff, ← ne_eq, ← Set.nonempty_iff_ne_empty]
+  rw [ne_eq, zDistENat_eq_top_iff, ← ne_eq, Set.ne_empty_iff_nonempty]
   exact hC.zNormalizer_sdiff_zStabilizer_nonempty_iff_logicalDim_pos
 
 /-- Under `C.Commutes`, `C.distENat ≠ ⊤` holds if and only if `0 < C.logicalDim`. -/

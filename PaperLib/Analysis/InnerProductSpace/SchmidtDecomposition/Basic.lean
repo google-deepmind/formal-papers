@@ -39,6 +39,12 @@ finite-dimensional bipartite vectors in `EuclideanSpace ℂ (Fin dA) ⊗[ℂ] Eu
   `InnerProductSpace.mem_supportLeft_iff`, `InnerProductSpace.mem_supportRight_iff`,
   `InnerProductSpace.isFullSchmidtRank_iff_support_eq_top`,
   `InnerProductSpace.isFullSchmidtRank_maxEntangledState`.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -94,26 +100,26 @@ theorem exists_schmidt_decomposition {dA dB : ℕ}
           Finset.card_le_univ s
       _ = dB := by simp [hfinB]
   let e : Fin r ≃ s := (s.orderIsoOfFin rfl).toEquiv
-  let ξ : Fin r → EuclideanSpace ℂ (Fin dA) := fun l ↦ T.leftSingularVector (e l).1
-  let η : Fin r → EuclideanSpace ℂ (Fin dB) := fun l ↦ conjVec (T.rightSingularBasis (e l).1)
-  let α : Fin r → ℝ := fun l ↦ T.singularValues (e l).1
+  let ξ : Fin r → EuclideanSpace ℂ (Fin dA) := fun l ↦ T.leftSingularVector (e l).val
+  let η : Fin r → EuclideanSpace ℂ (Fin dB) := fun l ↦ conjVec (T.rightSingularBasis (e l).val)
+  let α : Fin r → ℝ := fun l ↦ T.singularValues (e l).val
   have hξ : Orthonormal ℂ ξ := by
     have hcomp : ξ = (fun i : {i : Fin (Module.finrank ℂ (EuclideanSpace ℂ (Fin dB))) //
         T.singularValues i ≠ 0} ↦ T.leftSingularVector i) ∘
-        fun l ↦ ⟨(e l).1, (Finset.mem_filter.mp (e l).2).2⟩ := rfl
+        fun l ↦ ⟨(e l).val, (Finset.mem_filter.mp (e l).property).2⟩ := rfl
     rw [hcomp]
     refine T.orthonormal_leftSingularVector.comp _ fun l₁ l₂ h ↦ ?_
     exact e.injective (Subtype.ext (by simpa [Subtype.ext_iff] using h))
   have hr_le_A : r ≤ dA := by
     simpa [hfinA] using hξ.linearIndependent.fintype_card_le_finrank
   refine ⟨r, le_min hr_le_A hr_le_B, ξ, η, α, hξ, ?_, ?_, ?_⟩
-  · have hcomp : η = (fun i ↦ conjVec (T.rightSingularBasis i)) ∘ fun l ↦ (e l).1 := rfl
+  · have hcomp : η = (fun i ↦ conjVec (T.rightSingularBasis i)) ∘ fun l ↦ (e l).val := rfl
     rw [hcomp]
     exact (orthonormal_conjVec T.rightSingularBasis.orthonormal).comp _
       (Subtype.coe_injective.comp e.injective)
   · intro l
     exact lt_of_le_of_ne (T.singularValues_nonneg _)
-      (Finset.mem_filter.mp (e l).2).2.symm
+      (Finset.mem_filter.mp (e l).property).2.symm
   · have hT : T = ∑ i : Fin (Module.finrank ℂ (EuclideanSpace ℂ (Fin dB))),
         ((T.singularValues i : ℝ) : ℂ) •
           (InnerProductSpace.rankOne ℂ (T.leftSingularVector i)
@@ -141,8 +147,8 @@ theorem exists_schmidt_decomposition {dA dB : ℕ}
     rw [hψ]
     symm
     calc ∑ l : Fin r, (α l : ℂ) • (ξ l ⊗ₜ[ℂ] η l)
-        = ∑ i : s, ((T.singularValues i.1 : ℝ) : ℂ) •
-            (T.leftSingularVector i.1 ⊗ₜ[ℂ] conjVec (T.rightSingularBasis i.1)) :=
+        = ∑ i : s, ((T.singularValues i.val : ℝ) : ℂ) •
+            (T.leftSingularVector i.val ⊗ₜ[ℂ] conjVec (T.rightSingularBasis i.val)) :=
           Fintype.sum_equiv e _ _ fun l ↦ by simp [ξ, η, α]
       _ = ∑ i ∈ s, ((T.singularValues i : ℝ) : ℂ) •
             (T.leftSingularVector i ⊗ₜ[ℂ] conjVec (T.rightSingularBasis i)) :=
@@ -330,7 +336,8 @@ theorem schmidt_coefficients_unique {dA dB r₁ r₂ : ℕ}
   let e : ∀ t : ℝ, {l : Fin r₁ // α₁ l = t} ≃ {m : Fin r₂ // α₂ m = t} :=
     fun t ↦ Fintype.equivOfCardEq (hcard t)
   exact ⟨(Equiv.sigmaFiberEquiv α₁).symm.trans
-    ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv α₂)), fun l ↦ (e (α₁ l) ⟨l, rfl⟩).2⟩
+    ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv α₂)), fun l ↦ (e (α₁ l) ⟨l,
+      rfl⟩).property⟩
 
 /-- **Multiset uniqueness of positive Schmidt coefficients**: any two positive Schmidt
 decompositions of `ψ` yield identical multisets of Schmidt coefficients. -/

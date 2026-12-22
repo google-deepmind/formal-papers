@@ -54,6 +54,11 @@ endomorphism algebras (`RatHom`, `RatEnd`, `ratAnalyticRep`, `ratEndAnalyticAlgH
   `PaperLib.AlgebraicGeometry.ComplexTorus.realEndAnalyticAlgHom`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.Iso`: rational homomorphisms, injective complex and real
   analytic representations, and bundled isomorphisms.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,20 +212,18 @@ instance instConnectedSpace (X : ComplexTorus.{u}) : ConnectedSpace X := inferIn
 instance instChartedSpace (X : ComplexTorus.{u}) : ChartedSpace X.space X :=
   X.isLocalHomeomorph_mk.chartedSpace X.mk_surjective
 
-private theorem mk_smooth_deck (X : ComplexTorus.{u}) (n : ℕ∞ω) (z w : X.space)
-    (h : X.mk z = X.mk w) :
-    ∃ φ : X.space → X.space, ContMDiffAt 𝓘(ℂ, X.space) 𝓘(ℂ, X.space) n φ z ∧ φ z = w ∧
-      (X.mk : X.space → X) ∘ φ =ᶠ[𝓝 z] (X.mk : X.space → X) := by
+private theorem mk_smooth_deck (X : ComplexTorus.{u}) (n : ℕ∞ω) :
+    ContMDiffTransitions 𝓘(ℂ, X.space) n X.mk := by
+  intro z w h
   have hmem : w - z ∈ X.lattice := X.mk_eq_mk_iff.mp h.symm
-  refine ⟨fun x ↦ x + (w - z), (contMDiff_id.add contMDiff_const).contMDiffAt, add_sub_cancel _ _,
-    Eventually.of_forall fun x ↦ ?_⟩
+  refine ⟨fun x ↦ x + (w - z), add_sub_cancel _ _,
+    (contMDiff_id.add contMDiff_const).contMDiffAt, Eventually.of_forall fun x ↦ ?_⟩
   change X.mk (x + (w - z)) = X.mk x
   rw [map_add, mk_eq_zero.mpr hmem, add_zero]
 
 /-- Complex manifold structure of arbitrary smoothness order `n : ℕ∞ω` on `X`. -/
 instance instIsManifold (X : ComplexTorus.{u}) (n : ℕ∞ω) : IsManifold 𝓘(ℂ, X.space) n X :=
-  X.isLocalHomeomorph_mk.isManifold_chartedSpaceOfRightInverse
-    X.mk_surjective.hasRightInverse.choose_spec (X.mk_smooth_deck n)
+  X.isLocalHomeomorph_mk.isManifold X.mk_surjective (X.mk_smooth_deck n)
 
 /-- The canonical projection `X.mk : X.space → X` is a `C^n` local diffeomorphism over `ℂ`. -/
 theorem isLocalDiffeomorph_mk (X : ComplexTorus.{u}) (n : ℕ∞ω) :
@@ -628,9 +631,9 @@ instance instAddCommGroupLatticePreserving (X : ComplexTorus.{u}) (Y : ComplexTo
 @[expose] def analyticRepEquiv (X : ComplexTorus.{u}) (Y : ComplexTorus.{v}) :
     X.Hom Y ≃+ { A : X.space →ₗ[ℂ] Y.space // ∀ v ∈ X.lattice, A v ∈ Y.lattice } where
   toFun f := ⟨f.analyticRep, fun _ hv ↦ analyticRep_mem_lattice f hv⟩
-  invFun A := Hom.ofAnalytic A.1 A.2
+  invFun A := Hom.ofAnalytic A.val A.property
   left_inv := ofAnalytic_analyticRep
-  right_inv A := Subtype.ext (analyticRep_ofAnalytic A.1 A.2)
+  right_inv A := Subtype.ext (analyticRep_ofAnalytic A.val A.property)
   map_add' f g := Subtype.ext (map_add Hom.analyticRep f g)
 
 @[simp, grind =] theorem coe_analyticRepEquiv_apply {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}}
@@ -638,7 +641,7 @@ instance instAddCommGroupLatticePreserving (X : ComplexTorus.{u}) (Y : ComplexTo
 
 @[simp, grind =] theorem analyticRepEquiv_symm_apply {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}}
     (A : { A : X.space →ₗ[ℂ] Y.space // ∀ v ∈ X.lattice, A v ∈ Y.lattice }) :
-    (analyticRepEquiv X Y).symm A = Hom.ofAnalytic A.1 A.2 := rfl
+    (analyticRepEquiv X Y).symm A = Hom.ofAnalytic A.val A.property := rfl
 
 /-- The analytic representation as an injective ring homomorphism
 `X.End →+* Module.End ℂ X.space`. -/
@@ -662,9 +665,9 @@ theorem analyticEndRingHom_injective (X : ComplexTorus.{u}) : Injective (analyti
 @[expose] def Hom.integralRep {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}} :
     X.Hom Y →+ (X.lattice →ₗ[ℤ] Y.lattice) where
   toFun f :=
-    { toFun x := ⟨f.analyticRep x.1, analyticRep_mem_lattice f x.2⟩
-      map_add' x y := Subtype.ext (map_add f.analyticRep x.1 y.1)
-      map_smul' n x := Subtype.ext (map_zsmul f.analyticRep n x.1) }
+    { toFun x := ⟨f.analyticRep x.val, analyticRep_mem_lattice f x.property⟩
+      map_add' x y := Subtype.ext (map_add f.analyticRep x.val y.val)
+      map_smul' n x := Subtype.ext (map_zsmul f.analyticRep n x.val) }
   map_zero' := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
   map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext (by simp)
 
@@ -743,7 +746,7 @@ theorem exists_complexBasis_mem_lattice (X : ComplexTorus.{u}) :
   have hcard : Fintype.card t = X.dim := (Module.finrank_eq_card_basis b₀).symm
   refine ⟨b₀.reindex (Fintype.equivFinOfCardEq hcard), fun i ↦ ?_⟩
   rw [Module.Basis.reindex_apply, Module.Basis.mk_apply]
-  exact ht_sub ((Fintype.equivFinOfCardEq hcard).symm i).2
+  exact ht_sub ((Fintype.equivFinOfCardEq hcard).symm i).property
 
 /-- A chosen `ℂ`-basis of `X.space` indexed by `Fin X.dim` consisting of vectors in `X.lattice`. -/
 @[expose] def latticeComplexBasis (X : ComplexTorus.{u}) : Module.Basis (Fin X.dim) ℂ X.space :=
@@ -831,7 +834,7 @@ theorem toRatHom_injective (X : ComplexTorus.{u}) (Y : ComplexTorus.{v}) :
     conv_lhs => rw [← b.linearCombination_repr f]
     simp [Finsupp.linearCombination_apply]
   have hzero : (b.baseChange ℚ).repr ((1 : ℚ) ⊗ₜ[ℤ] f) i = 0 := by
-    rw [← toRatHom_apply, hf, map_zero, Finsupp.zero_apply]
+    rw [← toRatHom_apply, hf, map_zero, zero_apply]
   simpa using Int.cast_eq_zero.mp (hcoord.symm.trans hzero)
 
 /-- `toRatEnd X : X.End →+* X.RatEnd` is injective. -/
@@ -1008,7 +1011,7 @@ theorem realRatAnalyticRep_injective (X : ComplexTorus.{u}) (Y : ComplexTorus.{v
         change bR.repr (r • q • f.analyticRep (bC p.1)) p.2 =
           r * ((q * (bZ.repr (f.integralRep ⟨bC p.1, X.latticeComplexBasis_mem p.1⟩) p.2 :
             ℚ) : ℚ) : ℝ)
-        rw [hsmul, map_smul, Finsupp.smul_apply, smul_eq_mul, hval, hrepr]; push_cast; ring
+        rw [hsmul, map_smul, smul_apply, smul_eq_mul, hval, hrepr]; push_cast; ring
       | add x y ihx ihy =>
         ext p; simp only [TensorProduct.tmul_add, map_add, Pi.add_apply]
         exact congrArg₂ (· + ·) (congrFun ihx p) (congrFun ihy p)

@@ -46,6 +46,11 @@ under standard Lean axioms.
 - `Combinatorics.not_exists_isHindmanSolution_id`,
   `Combinatorics.not_exists_isRestrictedHindmanSolution_id`: sharpness of finiteness of the color
   set $\kappa$, refuting monochromatic solutions for the identity coloring on $\mathbb{N}$.
+
+## References
+
+* Yuke Liao, *A recursive coloring function without $\Pi_3^0$ solution for Hindman theorem*,
+  arXiv:2206.06859 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,7 +441,7 @@ end General
 /-- Lifting a finite sum in the coerced stream `Subtype.val ∘ b : Stream' ℕ` back to a positive
 finite sum in `b : Stream' ℕ+`. -/
 private lemma lift_fs_pnat_val {a : Stream' ℕ} {n : ℕ} (h : Hindman.FS a n) :
-    ∀ b : Stream' ℕ+, a = Subtype.val ∘ b → ∃ m : ℕ+, m.1 = n ∧ Hindman.FS b m := by
+    ∀ b : Stream' ℕ+, a = Subtype.val ∘ b → ∃ m : ℕ+, m.val = n ∧ Hindman.FS b m := by
   induction h with
   | head a =>
     rintro b rfl
@@ -456,7 +461,7 @@ whose finite-sums set `H.finiteSums` the coloring `c` is constant. -/
 theorem exists_isHindmanSolution_pos {κ : Type*} [Finite κ] (c : ℕ → κ) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ IsHindmanSolution c H := by
   let c' : ℕ+ → κ × Fin 2 := fun x ↦
-    (c x.1, ⟨Nat.log 2 x.1 % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
+    (c x.val, ⟨Nat.log 2 x.val % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
   let cover : Set (Set ℕ+) := Set.range fun p : κ × Fin 2 ↦ {x : ℕ+ | c' x = p}
   have hfin : cover.Finite := Set.finite_range _
   have hcov : (⊤ : Set ℕ+) ⊆ ⋃₀ cover := fun x _ ↦
@@ -472,16 +477,16 @@ theorem exists_isHindmanSolution_pos {κ : Type*} [Finite κ] (c : ℕ → κ) :
       rw [← heq] at h2
       exact hb (x + x) h2
     have hpar : (c' (x + x)).2 = (c' x).2 := by rw [hx1, hx2]
-    have hval : (x + x).1 = x.1 * 2 := by
-      change x.1 + x.1 = x.1 * 2
+    have hval : (x + x).val = x.val * 2 := by
+      change x.val + x.val = x.val * 2
       omega
-    have hlog : Nat.log 2 (x + x).1 = Nat.log 2 x.1 + 1 := by
+    have hlog : Nat.log 2 (x + x).val = Nat.log 2 x.val + 1 := by
       rw [hval]
-      exact Nat.log_mul_base (by decide) (Nat.ne_of_gt x.2)
-    have hmod : Nat.log 2 (x + x).1 % 2 = Nat.log 2 x.1 % 2 := congr_arg Fin.val hpar
+      exact Nat.log_mul_base (by decide) (Nat.ne_of_gt x.property)
+    have hmod : Nat.log 2 (x + x).val % 2 = Nat.log 2 x.val % 2 := congr_arg Fin.val hpar
     rw [hlog] at hmod
     omega
-  let g : ℕ → ℕ := fun i ↦ (b.get i).1
+  let g : ℕ → ℕ := fun i ↦ (b.get i).val
   have hg_inj : Function.Injective g := by
     intro i j hij
     have hbij : b.get i = b.get j := Subtype.ext hij
@@ -492,7 +497,7 @@ theorem exists_isHindmanSolution_pos {κ : Type*} [Finite κ] (c : ℕ → κ) :
   let H : Set ℕ := Set.range g
   refine ⟨H, ?_, Set.infinite_range_of_injective hg_inj, col, ?_⟩
   · rintro x ⟨i, rfl⟩
-    exact (b.get i).2
+    exact (b.get i).property
   · rintro z ⟨F, hFH, hne, rfl⟩
     classical
     let idx : ℕ → ℕ := fun y ↦ if hy : y ∈ H then hy.choose else 0
@@ -516,7 +521,7 @@ theorem exists_isHindmanSolution_pos {κ : Type*} [Finite κ] (c : ℕ → κ) :
     rw [← hsum_eq] at hfs_nat
     obtain ⟨m, hm_val, hm_fs⟩ := lift_fs_pnat_val hfs_nat b rfl
     have hcm : c' m = (col, par) := hb m hm_fs
-    have hc1 : c m.1 = col := congr_arg Prod.fst hcm
+    have hc1 : c m.val = col := congr_arg Prod.fst hcm
     rwa [hm_val] at hc1
 
 /-- **Hindman's Finite Sums Theorem**: every finite coloring of `ℕ` admits an infinite Hindman

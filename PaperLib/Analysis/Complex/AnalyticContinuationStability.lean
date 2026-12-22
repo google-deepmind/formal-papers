@@ -66,6 +66,11 @@ conditional Hölder stability for analytic continuation in the complex plane:
 * `Complex.hasOneSidedC1Collar_upperHalfPlane_realLine`,
   `Complex.annulus_continuation_bound_sharp_witness`: boundary-arc non-vacuity and sharp
   annulus-exponent attainment witnesses.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

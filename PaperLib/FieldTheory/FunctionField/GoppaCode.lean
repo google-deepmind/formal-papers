@@ -36,6 +36,11 @@ Reed–Solomon MDS realization on `RatFunc k`, and `[Nontrivial]` `RatFunc ℚ` 
   `TauCeti.Divisor.ratFuncReedSolomonCode`, `TauCeti.Divisor.hammingMinDist_ratFuncReedSolomonCode`,
   `TauCeti.Divisor.isMDS_ratFuncReedSolomonCode`:
   Euclidean duality, Singleton/Goppa–Singleton bounds, and Reed–Solomon MDS realization.
+
+## References
+
+* Sven Puchinger, Johan Rosenkilde, Grigory Solomatov, *Improved Power Decoding of Algebraic
+  Geometry Codes*, arXiv:2105.00178 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,15 +171,16 @@ theorem mem_integers_of_mem_riemannRochSpace {G : Divisor k F} {Q : Place k F}
 /-- **Goppa functional evaluation map** `ev_{P, G} : L(G) →ₗ[k] (ι → k)`, `f ↦ (ev_{P_i}(f))_i`. -/
 noncomputable def goppaEvalLinearMap {P : ι → Place k F} (hP : ∀ i, (P i).degree = 1)
     {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0) : riemannRochSpace G →ₗ[k] (ι → k) where
-  toFun f i := (P i).evalAtRational (hP i) ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩
+  toFun f i := (P i).evalAtRational (hP i) ⟨f.val, mem_integers_of_mem_riemannRochSpace
+      (hG i) f.property⟩
   map_add' f g := funext fun i ↦ by
-    have hadd : (⟨(f + g).1, mem_integers_of_mem_riemannRochSpace (hG i) (f + g).2⟩ :
-        (P i).integers) = ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩ +
-          ⟨g.1, mem_integers_of_mem_riemannRochSpace (hG i) g.2⟩ := rfl
+    have hadd : (⟨(f + g).val, mem_integers_of_mem_riemannRochSpace (hG i) (f + g).property⟩ :
+        (P i).integers) = ⟨f.val, mem_integers_of_mem_riemannRochSpace (hG i) f.property⟩ +
+          ⟨g.val, mem_integers_of_mem_riemannRochSpace (hG i) g.property⟩ := rfl
     rw [Pi.add_apply, hadd, map_add]
   map_smul' c f := funext fun i ↦ by
-    have hsmul : (⟨(c • f).1, mem_integers_of_mem_riemannRochSpace (hG i) (c • f).2⟩ :
-        (P i).integers) = c • ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩ :=
+    have hsmul : (⟨(c • f).val, mem_integers_of_mem_riemannRochSpace (hG i) (c • f).property⟩ :
+        (P i).integers) = c • ⟨f.val, mem_integers_of_mem_riemannRochSpace (hG i) f.property⟩ :=
       Subtype.ext (by simp [Algebra.smul_def])
     rw [RingHom.id_apply, Pi.smul_apply, hsmul, AlgHom.map_smul_of_tower]
 
@@ -183,7 +189,8 @@ noncomputable def goppaEvalLinearMap {P : ι → Place k F} (hP : ∀ i, (P i).d
 theorem goppaEvalLinearMap_apply {P : ι → Place k F} (hP : ∀ i, (P i).degree = 1)
     {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0) (f : riemannRochSpace G) (i : ι) :
     goppaEvalLinearMap hP hG f i =
-      (P i).evalAtRational (hP i) ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩ := (rfl)
+      (P i).evalAtRational (hP i) ⟨f.val, mem_integers_of_mem_riemannRochSpace
+          (hG i) f.property⟩ := (rfl)
 
 /-- The **functional Goppa code** `C_L(P, G) = im(ev_{P, G}) : LinearCode k ι`. -/
 noncomputable def goppaEvalCode {P : ι → Place k F} (hP : ∀ i, (P i).degree = 1)
@@ -205,14 +212,14 @@ theorem mem_goppaEvalCode_iff {P : ι → Place k F} {hP : ∀ i, (P i).degree =
 private theorem coeff_sum_ofPoint_eq_one {P : ι → Place k F} (hPinj : Function.Injective P)
     {S : Finset ι} {i : ι} (hi : i ∈ S) :
     (∑ j ∈ S, WeilDivisor.ofPoint (P j)).coeff (P i) = 1 := by
-  rw [WeilDivisor.coeff, Finsupp.finsetSum_apply, Finset.sum_eq_single i]
+  rw [WeilDivisor.coeff, sum_apply, Finset.sum_eq_single i]
   · exact WeilDivisor.coeff_ofPoint_self (P i)
   · exact fun j _ hji ↦ WeilDivisor.coeff_ofPoint_of_ne (hPinj.ne hji.symm)
   · exact fun h ↦ absurd hi h
 
 private theorem coeff_sum_ofPoint_eq_zero {P : ι → Place k F} {S : Finset ι} {Q : Place k F}
     (hQ : ∀ i ∈ S, Q ≠ P i) : (∑ j ∈ S, WeilDivisor.ofPoint (P j)).coeff Q = 0 := by
-  rw [WeilDivisor.coeff, Finsupp.finsetSum_apply]
+  rw [WeilDivisor.coeff, sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ WeilDivisor.coeff_ofPoint_of_ne (hQ i hi)
 end EvalMap
 section Definitions
@@ -271,7 +278,7 @@ theorem mem_support_goppaEvalDivisor {P : ι → Place k F} {Q : Place k F} :
     exact hne (coeff_goppaEvalDivisor_of_forall_ne fun i hQP ↦ h i hQP.symm)
   · rintro ⟨i, rfl⟩
     have hpos : 1 ≤ (goppaEvalDivisor P).coeff (P i) := by
-      rw [goppaEvalDivisor_def, WeilDivisor.coeff, Finsupp.finsetSum_apply,
+      rw [goppaEvalDivisor_def, WeilDivisor.coeff, sum_apply,
         ← WeilDivisor.coeff_ofPoint_self (P i)]
       exact Finset.single_le_sum (f := fun j : ι ↦ (WeilDivisor.ofPoint (P j)).coeff (P i))
         (fun j _ ↦ WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg (P j)) (P i))
@@ -292,7 +299,7 @@ theorem degree_goppaEvalDivisor {P : ι → Place k F} (hP : ∀ i, (P i).degree
 /-- **Goppa differential map** `res_{P, G} : Ω_F(G - D_P) →ₗ[k] (ι → k)`, `ω ↦ (ω_{P_i}(1))_i`. -/
 noncomputable def goppaDiffLinearMap (P : ι → Place k F) (G : Divisor k F) :
     ↥(weilDifferentialFiltration (G - goppaEvalDivisor P)) →ₗ[k] (ι → k) where
-  toFun ω i := repartitionDualComponent ω.1 (P i) 1
+  toFun ω i := repartitionDualComponent ω.val (P i) 1
   map_add' ω η := funext fun i ↦ by simp
   map_smul' c ω := funext fun i ↦ by simp
 
@@ -300,7 +307,7 @@ noncomputable def goppaDiffLinearMap (P : ι → Place k F) (G : Divisor k F) :
 @[simp, grind =]
 theorem goppaDiffLinearMap_apply (P : ι → Place k F) (G : Divisor k F)
     (ω : ↥(weilDifferentialFiltration (G - goppaEvalDivisor P))) (i : ι) :
-    goppaDiffLinearMap P G ω i = repartitionDualComponent ω.1 (P i) 1 := (rfl)
+    goppaDiffLinearMap P G ω i = repartitionDualComponent ω.val (P i) 1 := (rfl)
 
 /-- The **differential Goppa code** `C_Ω(P, G) = im(res_{P, G}) : LinearCode k ι`. -/
 noncomputable def goppaDiffCode (P : ι → Place k F) (G : Divisor k F) : LinearCode k ι :=
@@ -340,7 +347,7 @@ theorem goppaDiffLinearMap_apply_eq_residue (hF : IsFunctionField k F)
     {t : F} (ht : (P i).ord t = 1) [Algebra.IsSeparable k⟮t⟯ F] :
     let htr : Transcendental k t := (P i).transcendental_of_ord_ne_zero (by simp [ht])
     let ωS : ↥(weilDifferentialSpace k F) :=
-      ⟨ω.1, weilDifferentialFiltration_le_weilDifferentialSpace _ ω.2⟩
+      ⟨ω.val, weilDifferentialFiltration_le_weilDifferentialSpace _ ω.property⟩
     let _ := weilDifferentialSpaceModule hF
     goppaDiffLinearMap P G ω i =
       (P i).residue hPi ht ((weilDifferentialBasisOfSeparating hF hex htr).coord () ωS) := by
@@ -349,7 +356,7 @@ theorem goppaDiffLinearMap_apply_eq_residue (hF : IsFunctionField k F)
   dsimp only
   let htr : Transcendental k t := (P i).transcendental_of_ord_ne_zero (by simp [ht])
   let ωS : ↥(weilDifferentialSpace k F) :=
-    ⟨ω.1, weilDifferentialFiltration_le_weilDifferentialSpace _ ω.2⟩
+    ⟨ω.val, weilDifferentialFiltration_le_weilDifferentialSpace _ ω.property⟩
   rw [goppaDiffLinearMap_apply]
   change repartitionDualComponent (ωS : Module.Dual k ↥(repartitionSpace k F)) (P i) 1 = _
   rw [repartitionDualComponent_eq_traceResidue_coord hF hex ht ωS 1, mul_one,
@@ -371,20 +378,20 @@ private theorem valuation_le_exp_neg_one_of_lt_one {Q : Place k F} {x : F}
 theorem goppaEvalLinearMap_eq_zero_iff {P : ι → Place k F} (hPinj : Function.Injective P)
     (hP : ∀ i, (P i).degree = 1) {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0)
     (f : riemannRochSpace G) :
-    goppaEvalLinearMap hP hG f = 0 ↔ f.1 ∈ riemannRochSpace (G - goppaEvalDivisor P) := by
+    goppaEvalLinearMap hP hG f = 0 ↔ f.val ∈ riemannRochSpace (G - goppaEvalDivisor P) := by
   rw [funext_iff, mem_riemannRochSpace_iff]
   refine ⟨fun hf Q ↦ ?_, fun hf i ↦ ?_⟩
   · by_cases hQ : ∃ i : ι, P i = Q
     · obtain ⟨i, rfl⟩ := hQ
       have h0 : (P i).evalAtRational (hP i)
-          ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩ = 0 := by
+          ⟨f.val, mem_integers_of_mem_riemannRochSpace (hG i) f.property⟩ = 0 := by
         simpa [Pi.zero_apply] using hf i
       rw [coeff_sub_goppaEvalDivisor_apply hPinj hG i]
       exact valuation_le_exp_neg_one_of_lt_one
         (((P i).evalAtRational_eq_zero_iff_valuation_lt_one (hP i) _).mp h0)
     · push Not at hQ
       rw [WeilDivisor.coeff_sub, coeff_goppaEvalDivisor_of_forall_ne fun i ↦ (hQ i).symm, sub_zero]
-      exact mem_riemannRochSpace_iff.mp f.2 Q
+      exact mem_riemannRochSpace_iff.mp f.property Q
   · rw [Pi.zero_apply, goppaEvalLinearMap_apply,
       (P i).evalAtRational_eq_zero_iff_valuation_lt_one (hP i)]
     have h := hf (P i)
@@ -470,11 +477,11 @@ theorem sub_degree_le_hammingNorm_of_mem_goppaEvalCode [DecidableEq k] (hF : IsF
     (Fintype.card ι : ℤ) - Divisor.degree G ≤ hammingNorm c := by
   classical
   obtain ⟨f, rfl⟩ := mem_goppaEvalCode_iff.mp hc
-  have hf0 : f.1 ≠ 0 := fun h ↦ hc0 (by rw [show f = 0 from Subtype.ext h, map_zero])
+  have hf0 : f.val ≠ 0 := fun h ↦ hc0 (by rw [show f = 0 from Subtype.ext h, map_zero])
   let Z : Finset ι := Finset.univ.filter fun i ↦ goppaEvalLinearMap hP hG f i = 0
   let DZ : Divisor k F := ∑ i ∈ Z, WeilDivisor.ofPoint (P i)
   have hDZ_deg : Divisor.degree DZ = Z.card := by rw [map_sum]; simp [hP]
-  have hfDZ : f.1 ∈ riemannRochSpace (G - DZ) := mem_riemannRochSpace_iff.mpr fun Q ↦ by
+  have hfDZ : f.val ∈ riemannRochSpace (G - DZ) := mem_riemannRochSpace_iff.mpr fun Q ↦ by
     by_cases hQ : ∃ i ∈ Z, P i = Q
     · obtain ⟨i, hiZ, rfl⟩ := hQ
       rw [WeilDivisor.coeff_sub, hG i, coeff_sum_ofPoint_eq_one hPinj hiZ, zero_sub]
@@ -483,7 +490,7 @@ theorem sub_degree_le_hammingNorm_of_mem_goppaEvalCode [DecidableEq k] (hF : IsF
           (Finset.mem_filter.mp hiZ).2)
     · push Not at hQ
       rw [WeilDivisor.coeff_sub, coeff_sum_ofPoint_eq_zero fun i hiZ ↦ (hQ i hiZ).symm, sub_zero]
-      exact mem_riemannRochSpace_iff.mp f.2 Q
+      exact mem_riemannRochSpace_iff.mp f.property Q
   have hdeg_nonneg : 0 ≤ Divisor.degree (G - DZ) := by
     by_contra hneg; push Not at hneg
     exact hf0 (by simpa [riemannRochSpace_eq_bot_of_degree_neg hF hneg] using hfDZ)
@@ -536,21 +543,22 @@ private theorem repartitionDualComponent_apply_eq_evalAtRational_mul
 theorem goppaDiffLinearMap_eq_zero_iff {P : ι → Place k F} (hPinj : Function.Injective P)
     (hP : ∀ i, (P i).degree = 1) {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0)
     (ω : ↥(weilDifferentialFiltration (G - goppaEvalDivisor P))) :
-    goppaDiffLinearMap P G ω = 0 ↔ ω.1 ∈ weilDifferentialFiltration G := by
-  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.2
+    goppaDiffLinearMap P G ω = 0 ↔ ω.val ∈ weilDifferentialFiltration G := by
+  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.property
   rw [funext_iff, mem_weilDifferentialFiltration_iff_repartitionDualComponent_eq_zero hωS]
   refine ⟨fun h0 Q z hz ↦ ?_, fun hωG i ↦ ?_⟩
   · by_cases hQ : ∃ i : ι, P i = Q
     · obtain ⟨i, rfl⟩ := hQ
       rw [hG i, WithZero.exp_zero, ← Place.mem_integers_iff] at hz
-      rw [repartitionDualComponent_apply_eq_evalAtRational_mul ω.2 (hP i)
+      rw [repartitionDualComponent_apply_eq_evalAtRational_mul ω.property (hP i)
           (coeff_sub_goppaEvalDivisor_apply hPinj hG i) ⟨z, hz⟩,
-        show repartitionDualComponent ω.1 (P i) 1 = 0 by simpa [Pi.zero_apply] using h0 i, mul_zero]
+        show repartitionDualComponent ω.val (P i) 1 =
+            0 by simpa [Pi.zero_apply] using h0 i, mul_zero]
     · push Not at hQ
       have hcoeff : (G - goppaEvalDivisor P).coeff Q = G.coeff Q := by
         rw [WeilDivisor.coeff_sub, coeff_goppaEvalDivisor_of_forall_ne fun i ↦ (hQ i).symm,
           sub_zero]
-      exact repartitionDualComponent_apply_eq_zero_of_le ω.2 Q (hcoeff ▸ hz)
+      exact repartitionDualComponent_apply_eq_zero_of_le ω.property Q (hcoeff ▸ hz)
   · rw [Pi.zero_apply, goppaDiffLinearMap_apply]
     exact hωG (P i) 1 (by rw [hG i, WithZero.exp_zero, map_one])
 
@@ -651,12 +659,12 @@ theorem degree_sub_two_mul_genus_sub_two_le_hammingNorm_of_mem_goppaDiffCode [De
     Divisor.degree G - (2 * (genus k F : ℤ) - 2) ≤ hammingNorm w := by
   classical
   obtain ⟨ω, rfl⟩ := mem_goppaDiffCode_iff.mp hw
-  have hω0 : ω.1 ≠ 0 := fun h ↦ hw0 (by rw [show ω = 0 from Subtype.ext h, map_zero])
-  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.2
+  have hω0 : ω.val ≠ 0 := fun h ↦ hw0 (by rw [show ω = 0 from Subtype.ext h, map_zero])
+  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.property
   let S : Finset ι := Finset.univ.filter fun i ↦ goppaDiffLinearMap P G ω i ≠ 0
   let DS : Divisor k F := ∑ i ∈ S, WeilDivisor.ofPoint (P i)
   have hDS_deg : Divisor.degree DS = S.card := by rw [map_sum]; simp [hP]
-  have hωDS : ω.1 ∈ weilDifferentialFiltration (G - DS) :=
+  have hωDS : ω.val ∈ weilDifferentialFiltration (G - DS) :=
     (mem_weilDifferentialFiltration_iff_repartitionDualComponent_eq_zero hωS).mpr fun Q z hz ↦ by
       by_cases hQ : ∃ i : ι, P i = Q
       · obtain ⟨i, rfl⟩ := hQ
@@ -664,20 +672,20 @@ theorem degree_sub_two_mul_genus_sub_two_le_hammingNorm_of_mem_goppaDiffCode [De
         · have hcoeff : (G - DS).coeff (P i) = (G - goppaEvalDivisor P).coeff (P i) := by
             rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_sub, coeff_sum_ofPoint_eq_one hPinj hiS,
               coeff_goppaEvalDivisor_apply hPinj i]
-          exact repartitionDualComponent_apply_eq_zero_of_le ω.2 (P i) (hcoeff ▸ hz)
+          exact repartitionDualComponent_apply_eq_zero_of_le ω.property (P i) (hcoeff ▸ hz)
         · have hDS0 := coeff_sum_ofPoint_eq_zero (P := P) (S := S) (Q := P i)
             fun j hjS ↦ hPinj.ne fun hji ↦ hiS (hji ▸ hjS)
           rw [WeilDivisor.coeff_sub, hG i, hDS0, sub_zero, WithZero.exp_zero,
             ← Place.mem_integers_iff] at hz
-          rw [repartitionDualComponent_apply_eq_evalAtRational_mul ω.2 (hP i)
+          rw [repartitionDualComponent_apply_eq_evalAtRational_mul ω.property (hP i)
               (coeff_sub_goppaEvalDivisor_apply hPinj hG i) ⟨z, hz⟩,
-            show repartitionDualComponent ω.1 (P i) 1 = 0 by simpa [S] using hiS, mul_zero]
+            show repartitionDualComponent ω.val (P i) 1 = 0 by simpa [S] using hiS, mul_zero]
       · push Not at hQ
         have hcoeff : (G - DS).coeff Q = (G - goppaEvalDivisor P).coeff Q := by
           rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_sub,
             coeff_sum_ofPoint_eq_zero fun i _ ↦ (hQ i).symm,
             coeff_goppaEvalDivisor_of_forall_ne fun i ↦ (hQ i).symm]
-        exact repartitionDualComponent_apply_eq_zero_of_le ω.2 Q (hcoeff ▸ hz)
+        exact repartitionDualComponent_apply_eq_zero_of_le ω.property Q (hcoeff ▸ hz)
   have hdegle := degree_le_of_le
     ((mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex hωS hω0 _).mp hωDS)
   rw [degree_sub, hDS_deg, degree_weilDifferentialDivisor hF hex hωS hω0] at hdegle
@@ -707,23 +715,23 @@ theorem dotProduct_goppaEvalLinearMap_goppaDiffLinearMap (hF : IsFunctionField k
     (f : riemannRochSpace G) (ω : ↥(weilDifferentialFiltration (G - goppaEvalDivisor P))) :
     goppaEvalLinearMap hP hG f ⬝ᵥ goppaDiffLinearMap P G ω = 0 := by
   classical
-  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.2
-  have hres := finsum_repartitionDualComponent_eq_zero hF hωS f.1
-  have hsupp : Function.support (fun Q ↦ repartitionDualComponent ω.1 Q f.1) ⊆
+  have hωS := weilDifferentialFiltration_le_weilDifferentialSpace _ ω.property
+  have hres := finsum_repartitionDualComponent_eq_zero hF hωS f.val
+  have hsupp : Function.support (fun Q ↦ repartitionDualComponent ω.val Q f.val) ⊆
       Finset.univ.image P := fun Q hQ ↦ by
     rw [Function.mem_support] at hQ; by_contra hnot
     rw [Finset.mem_coe, Finset.mem_image] at hnot; push Not at hnot
     have hcoeff : (G - goppaEvalDivisor P).coeff Q = G.coeff Q := by
       rw [WeilDivisor.coeff_sub,
         coeff_goppaEvalDivisor_of_forall_ne fun i ↦ (hnot i (Finset.mem_univ i)).symm, sub_zero]
-    exact hQ (repartitionDualComponent_apply_eq_zero_of_le ω.2 Q
-      (hcoeff ▸ mem_riemannRochSpace_iff.mp f.2 Q))
+    exact hQ (repartitionDualComponent_apply_eq_zero_of_le ω.property Q
+      (hcoeff ▸ mem_riemannRochSpace_iff.mp f.property Q))
   rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_image (fun i _ j _ hij ↦ hPinj hij)]
     at hres
   rw [← hres, dotProduct]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-  exact (repartitionDualComponent_apply_eq_evalAtRational_mul ω.2 (hP i)
+  exact (repartitionDualComponent_apply_eq_evalAtRational_mul ω.property (hP i)
     (coeff_sub_goppaEvalDivisor_apply hPinj hG i)
-    ⟨f.1, mem_integers_of_mem_riemannRochSpace (hG i) f.2⟩).symm
+    ⟨f.val, mem_integers_of_mem_riemannRochSpace (hG i) f.property⟩).symm
 
 /-- Inclusion half of Goppa duality: `C_Ω(P, G) ≤ C_L(P, G)^⊥`. -/
 theorem goppaDiffCode_le_euclideanDual_goppaEvalCode (hF : IsFunctionField k F)
@@ -865,10 +873,10 @@ theorem mem_ratFuncReedSolomonCode_iff (a : ι → k) (m : ℕ) {c : ι → k} :
   rw [ratFuncReedSolomonCode_def, mem_goppaEvalCode_iff]
   refine ⟨?_, ?_⟩
   · rintro ⟨f, rfl⟩
-    obtain ⟨p, hpdeg, hpf⟩ := mem_riemannRochSpace_zsmul_ofPoint_infty_iff.mp f.2
+    obtain ⟨p, hpdeg, hpf⟩ := mem_riemannRochSpace_zsmul_ofPoint_infty_iff.mp f.property
     refine ⟨p, hpdeg, funext fun i ↦ ?_⟩; rw [goppaEvalLinearMap_apply]
-    have hsub : (⟨f.1, mem_integers_of_mem_riemannRochSpace
-        (coeff_zsmul_ofPoint_infty_ratFuncReedSolomonPlace a (m : ℤ) i) f.2⟩ :
+    have hsub : (⟨f.val, mem_integers_of_mem_riemannRochSpace
+        (coeff_zsmul_ofPoint_infty_ratFuncReedSolomonPlace a (m : ℤ) i) f.property⟩ :
         (ratFuncReedSolomonPlace a i).integers) =
         ⟨algebraMap k[X] (RatFunc k) p,
           (Place.adicOfIrreducible (irreducible_X_sub_C (a i))).algebraMap_polynomial_mem_integers

@@ -57,6 +57,11 @@ subsets over $\mathbb{F}_3$, and finite-field line-pencil incidence counting:
   `AffineSubspace.mul_card_linesThrough_eq_natCard_sub_one`,
   `AffineSubspace.mul_card_linesThrough`, `AffineSubspace.card_linesThrough_zmod_three`,
   `AffineSubspace.card_linesThrough_fin_zmod_three`.
+
+## References
+
+* Oliver Dawson, Oleg Shuvaev, José Felipe Voloch, *Greedy capsets*, arXiv:2502.06005 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,7 +512,7 @@ theorem linesThrough_subtype_eq [Finite P] {H : AffineSubspace K P} [Nonempty H]
   · rintro ⟨L, ⟨hL, hpL⟩, rfl⟩
     refine ⟨⟨(isLine_subtype_iff L).mp hL, mem_map.mpr ⟨p, hpL, rfl⟩⟩, fun x hx ↦ ?_⟩
     obtain ⟨y, _, rfl⟩ := mem_map.mp hx
-    exact y.2
+    exact y.property
   · have hEq : (L'.comap H.subtype).map H.subtype = L' := by
       ext x
       simp only [mem_map, mem_comap, subtype_apply, Subtype.exists, exists_and_right,

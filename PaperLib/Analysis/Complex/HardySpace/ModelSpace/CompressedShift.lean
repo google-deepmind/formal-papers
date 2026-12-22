@@ -34,6 +34,12 @@ $S_\theta^*$, and the rank-one defect identities.
 - `HardyModelSpace.modelConjugation_compressedShift`,
   `HardyModelSpace.norm_compressedShift_apply_sq_add`,
   `HardyModelSpace.compressedShift_adjoint_compressedShift_apply`.
+
+## References
+
+* Rana Badreddine, *Traveling waves & finite gap potentials for the Calogero-Sutherland
+  Derivative nonlinear Schr\"odinger equation*, arXiv:2307.01592 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -157,11 +163,11 @@ theorem hardyShift_adjoint_hardyShift (f : HardySpace) :
   apply hardyBasis.repr.injective
   ext n
   rcases n with _ | k
-  · simp only [map_sub, map_smul, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+  · simp only [map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul, HilbertBasis.repr_self, lp.coeFn_single, Pi.single_eq_same, mul_one]
     rw [HilbertBasis.repr_apply_apply, inner_hardyBasis_zero_hardyShift,
       HilbertBasis.repr_apply_apply, sub_self]
-  · simp only [map_sub, map_smul, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+  · simp only [map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul, HilbertBasis.repr_self, lp.coeFn_single, Pi.single_apply,
       Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, mul_zero, sub_zero]
     rw [HilbertBasis.repr_apply_apply, ← hardyShift_hardyBasis k, inner_hardyShift_map_map,
@@ -336,7 +342,7 @@ theorem norm_compressedMultiplier_le (θ φ : Lp ℂ ∞ (AddCircle.haarAddCircl
 /-- $e_1(S_\theta) = S_\theta$. -/
 @[simp]
 theorem compressedMultiplier_fourierLp_one (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    compressedMultiplier θ (fourierLp (T := 1) ∞ 1) = compressedShift θ :=
+    compressedMultiplier θ (AddCircle.fourierLp (T := 1) ∞ 1) = compressedShift θ :=
   ContinuousLinearMap.ext fun f ↦ by simp [hardyShift_def]
 
 /-- Scalar symbols act by scalar multiplication under compression to $K_\theta$. -/
@@ -405,9 +411,9 @@ $\varphi \mapsto \varphi(S_\theta)$. -/
 def compressedMultiplierHom {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))}
     (hθ : θ ∈ hardyMultiplierAlgebra) :
     hardyMultiplierAlgebra →ₐ[ℂ] (hardyModelSpace θ →L[ℂ] hardyModelSpace θ) where
-  toFun φ := compressedMultiplier θ φ.1
+  toFun φ := compressedMultiplier θ φ.val
   map_one' := compressedMultiplier_one θ
-  map_mul' φ₁ φ₂ := compressedMultiplier_mul hθ φ₁.2 φ₂.2
+  map_mul' φ₁ φ₂ := compressedMultiplier_mul hθ φ₁.property φ₂.property
   map_zero' := ContinuousLinearMap.ext fun f ↦ by simp [compressedMultiplier_apply]
   map_add' φ₁ φ₂ := ContinuousLinearMap.ext fun f ↦ by simp [compressedMultiplier_apply]
   commutes' c := by
@@ -421,7 +427,7 @@ def compressedMultiplierHom {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))}
 theorem compressedMultiplierHom_apply
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : θ ∈ hardyMultiplierAlgebra)
     (φ : hardyMultiplierAlgebra) :
-    compressedMultiplierHom hθ φ = compressedMultiplier θ φ.1 := (rfl)
+    compressedMultiplierHom hθ φ = compressedMultiplier θ φ.val := (rfl)
 
 /-- The adjoint of $S_\theta$ compresses $S^*$. -/
 theorem adjoint_compressedShift (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
@@ -460,10 +466,11 @@ theorem coe_adjoint_compressedShift_pow_apply
 /-- Powers of $S_\theta$ compress $S^n$ for $\theta \in H^\infty(\mathbb{T})$. -/
 theorem compressedShift_pow
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : θ ∈ hardyMultiplierAlgebra) (n : ℕ) :
-    compressedShift θ ^ n = compressedMultiplier θ (fourierLp (T := 1) ∞ (n : ℤ)) := by
-  have h1 : fourierLp (T := 1) ∞ (1 : ℤ) ∈ hardyMultiplierAlgebra :=
+    compressedShift θ ^ n = compressedMultiplier θ (AddCircle.fourierLp (T := 1) ∞ (n : ℤ)) := by
+  have h1 : AddCircle.fourierLp (T := 1) ∞ (1 : ℤ) ∈ hardyMultiplierAlgebra :=
     (fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one
-  have heq : compressedShift θ = compressedMultiplierHom hθ ⟨fourierLp (T := 1) ∞ 1, h1⟩ := by
+  have heq : compressedShift θ = compressedMultiplierHom hθ ⟨AddCircle.fourierLp (T :=
+      1) ∞ 1, h1⟩ := by
     rw [compressedMultiplierHom_apply, compressedMultiplier_fourierLp_one]
   rw [heq, ← map_pow, compressedMultiplierHom_apply]
   congr 1
@@ -472,15 +479,16 @@ theorem compressedShift_pow
     rw [pow_zero]
     apply Lp.ext
     filter_upwards [(Lp.coeFn_one : ((1 : LinfT) : UnitAddCircle → ℂ) =ᵐ[μT] 1),
-      coeFn_fourierLp (T := 1) ∞ 0] with t h1' h0
-    rw [Subalgebra.coe_one, h1', Nat.cast_zero, h0, fourier_zero, Pi.one_apply]
+      AddCircle.coeFn_fourierLp (T := 1) ∞ 0] with t h1' h0
+    rw [Subalgebra.coe_one, h1', Nat.cast_zero, h0, AddCircle.fourier_zero, Pi.one_apply]
   | succ m ih =>
     rw [pow_succ, Subalgebra.coe_mul, ih]
     apply Lp.ext
-    filter_upwards [Lp.coeFn_mul (fourierLp (T := 1) ∞ (m : ℤ)) (fourierLp (T := 1) ∞ 1),
-      coeFn_fourierLp (T := 1) ∞ (m : ℤ), coeFn_fourierLp (T := 1) ∞ 1,
-      coeFn_fourierLp (T := 1) ∞ ((m + 1 : ℕ) : ℤ)] with t hmul hm h1' hm1
-    rw [hmul, Pi.mul_apply, hm, h1', hm1, ← fourier_add, Nat.cast_add, Nat.cast_one]
+    filter_upwards [Lp.coeFn_mul (AddCircle.fourierLp (T :=
+        1) ∞ (m : ℤ)) (AddCircle.fourierLp (T := 1) ∞ 1),
+      AddCircle.coeFn_fourierLp (T := 1) ∞ (m : ℤ), AddCircle.coeFn_fourierLp (T := 1) ∞ 1,
+      AddCircle.coeFn_fourierLp (T := 1) ∞ ((m + 1 : ℕ) : ℤ)] with t hmul hm h1' hm1
+    rw [hmul, Pi.mul_apply, hm, h1', hm1, ← AddCircle.fourier_add, Nat.cast_add, Nat.cast_one]
 
 /-- Strong stability of $S_\theta^*$: $\|(S_\theta^*)^n f\| \to 0$ as $n \to \infty$. -/
 theorem tendsto_norm_adjoint_compressedShift_pow_apply
@@ -496,11 +504,11 @@ theorem tendsto_norm_adjoint_compressedShift_pow_apply
   exact tendsto_norm_adjoint_hardyShift_pow_apply (f : HardySpace)
 
 private lemma coe_modelConj_raw_ae (θ : LinfT) (f : HardySpace) :
-    ((θ • (fourierLp (T := 1) ∞ (-1) • star (f : L2T)) : L2T) : UnitAddCircle → ℂ) =ᵐ[μT]
-      fun t ↦ θ t * fourier (T := 1) (-1) t * starRingEnd ℂ ((f : L2T) t) := by
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) θ (fourierLp (T := 1) ∞ (-1) • star (f : L2T)),
-    Lp.coeFn_lpSMul (r := 2) (fourierLp (T := 1) ∞ (-1)) (star (f : L2T)),
-    Lp.coeFn_star (f : L2T), coeFn_fourierLp (T := 1) ∞ (-1)] with t h1 h2 hs hm1
+    ((θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star (f : L2T)) : L2T) : UnitAddCircle → ℂ) =ᵐ[μT]
+      fun t ↦ θ t * AddCircle.fourier (T := 1) (-1) t * starRingEnd ℂ ((f : L2T) t) := by
+  filter_upwards [Lp.coeFn_lpSMul (r := 2) θ (AddCircle.fourierLp (T := 1) ∞ (-1) • star (f : L2T)),
+    Lp.coeFn_lpSMul (r := 2) (AddCircle.fourierLp (T := 1) ∞ (-1)) (star (f : L2T)),
+    Lp.coeFn_star (f : L2T), AddCircle.coeFn_fourierLp (T := 1) ∞ (-1)] with t h1 h2 hs hm1
   rw [h1, Pi.smul_apply', h2, Pi.smul_apply', hs, hm1, Pi.star_apply, smul_eq_mul, smul_eq_mul,
     RCLike.star_def]
   ring
@@ -508,20 +516,20 @@ private lemma coe_modelConj_raw_ae (θ : LinfT) (f : HardySpace) :
 /-- For $f \in K_\theta$, $\theta e_{-1} \bar{f}$ lies in $H^2(\mathbb{T})$. -/
 lemma coe_modelConjugation_raw_mem (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (f : hardyModelSpace θ) :
-    (θ • (fourierLp (T := 1) ∞ (-1) •
+    (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star ((f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ∈
       hardySubmodule := by
   set u : L2T := (star θ • ((f : HardySpace) : L2T) : L2T)
   have hu_orth : u ∈ hardySubmoduleᗮ :=
     (mem_hardyModelSpace_iff_star_smul_mem_orthogonal θ (f : HardySpace)).mp f.property
-  have hraw : (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) =
-      (fourierLp (T := 1) ∞ (-1) • star u : L2T) := by
+  have hraw : (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) =
+      (AddCircle.fourierLp (T := 1) ∞ (-1) • star u : L2T) := by
     apply Lp.ext
     filter_upwards [coe_modelConj_raw_ae θ (f : HardySpace),
-      Lp.coeFn_lpSMul (r := 2) (fourierLp (T := 1) ∞ (-1)) (star u),
+      Lp.coeFn_lpSMul (r := 2) (AddCircle.fourierLp (T := 1) ∞ (-1)) (star u),
       Lp.coeFn_star u, Lp.coeFn_lpSMul (r := 2) (star θ) ((f : HardySpace) : L2T),
-      Lp.coeFn_star θ, coeFn_fourierLp (T := 1) ∞ (-1)] with t h1 h3 hsu hu hst hm1
+      Lp.coeFn_star θ, AddCircle.coeFn_fourierLp (T := 1) ∞ (-1)] with t h1 h3 hsu hu hst hm1
     rw [h1, h3, Pi.smul_apply', hsu, Pi.star_apply, hu, Pi.smul_apply', hst, Pi.star_apply,
       hm1, smul_eq_mul, smul_eq_mul, RCLike.star_def, map_mul, Complex.conj_conj]
     ring
@@ -536,18 +544,20 @@ lemma coe_modelConjugation_raw_mem (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T 
 lemma modelConjugation_raw_mem_hardyModelSpace
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ)
     (f : hardyModelSpace θ) :
-    (⟨(θ • (fourierLp (T := 1) ∞ (-1) •
+    (⟨(θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star ((f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
       coe_modelConjugation_raw_mem θ f⟩ : HardySpace) ∈ hardyModelSpace θ := by
   rw [mem_hardyModelSpace_iff_star_smul_mem_orthogonal, mem_hardySubmodule_orthogonal_iff]
   intro k
-  have hae : (star θ • (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) :
-        L2T) = (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T) : L2T) := by
+  have hae : (star θ • (θ • (AddCircle.fourierLp (T :=
+      1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) :
+        L2T) = (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T) : L2T) := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (star θ)
-        (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T))),
-      Lp.coeFn_lpSMul (r := 2) θ (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)),
+        (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T))),
+      Lp.coeFn_lpSMul (r := 2) θ (AddCircle.fourierLp (T :=
+          1) ∞ (-1) • star ((f : HardySpace) : L2T)),
       Lp.coeFn_star θ, ae_star_mul_self_of_isInner hθ] with t h1 h2 hst h1t
     rw [h1, Pi.smul_apply', h2, Pi.smul_apply', hst, Pi.star_apply, smul_eq_mul, smul_eq_mul,
       RCLike.star_def, ← mul_assoc, h1t, one_mul]
@@ -560,11 +570,11 @@ lemma modelConjugation_raw_mem_hardyModelSpace
 lemma norm_modelConjugation_raw
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ)
     (f : hardyModelSpace θ) :
-    ‖(⟨(θ • (fourierLp (T := 1) ∞ (-1) •
+    ‖(⟨(θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star ((f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
       coe_modelConjugation_raw_mem θ f⟩ : HardySpace)‖ = ‖f‖ := by
-  change ‖(θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)‖ =
+  change ‖(θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)‖ =
     ‖((f : HardySpace) : L2T)‖
   rw [← Lp.multiplicationOperator_apply,
     Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one hθ.ae_norm_eq_one,
@@ -584,7 +594,7 @@ multiplier $\theta$, bundled as a conjugate-linear isometry. -/
 def modelConjugation (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (hθ : IsInnerMultiplier θ) :
     hardyModelSpace θ →ₛₗᵢ[starRingEnd ℂ] hardyModelSpace θ where
-  toFun f := ⟨⟨(θ • (fourierLp (T := 1) ∞ (-1) •
+  toFun f := ⟨⟨(θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
       star ((f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
     coe_modelConjugation_raw_mem θ f⟩, modelConjugation_raw_mem_hardyModelSpace hθ f⟩
@@ -593,15 +603,15 @@ def modelConjugation (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     filter_upwards [coe_modelConj_raw_ae θ ((f + g : hardyModelSpace θ) : HardySpace),
       coe_modelConj_raw_ae θ (f : HardySpace), coe_modelConj_raw_ae θ (g : HardySpace),
       Lp.coeFn_add ((f : HardySpace) : L2T) ((g : HardySpace) : L2T),
-      Lp.coeFn_add (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)
-        (θ • (fourierLp (T := 1) ∞ (-1) • star ((g : HardySpace) : L2T)) : L2T)]
+      Lp.coeFn_add (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)
+        (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((g : HardySpace) : L2T)) : L2T)]
       with t hfg hf hg hadd1 hadd2
     have hsum : (((f + g : hardyModelSpace θ) : HardySpace) : L2T) =
         ((f : HardySpace) : L2T) + ((g : HardySpace) : L2T) := rfl
-    change ((θ • (fourierLp (T := 1) ∞ (-1) •
+    change ((θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star (((f + g : hardyModelSpace θ) : HardySpace) : L2T)) : L2T) t) =
-      ((θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) +
-        (θ • (fourierLp (T := 1) ∞ (-1) • star ((g : HardySpace) : L2T)) : L2T)) t
+      ((θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T) +
+        (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((g : HardySpace) : L2T)) : L2T)) t
     rw [hfg, hadd2, Pi.add_apply, hf, hg, hsum, hadd1, Pi.add_apply, map_add]
     ring
   map_smul' c f := by
@@ -610,14 +620,14 @@ def modelConjugation (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
       coe_modelConj_raw_ae θ (f : HardySpace),
       Lp.coeFn_smul c ((f : HardySpace) : L2T),
       Lp.coeFn_smul (starRingEnd ℂ c)
-        (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)]
+        (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)]
       with t hcf hf hsm1 hsm2
     have hsm : (((c • f : hardyModelSpace θ) : HardySpace) : L2T) =
         c • ((f : HardySpace) : L2T) := rfl
-    change ((θ • (fourierLp (T := 1) ∞ (-1) •
+    change ((θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star (((c • f : hardyModelSpace θ) : HardySpace) : L2T)) : L2T) t) =
       ((starRingEnd ℂ c •
-        (θ • (fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)) : L2T) t
+        (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) • star ((f : HardySpace) : L2T)) : L2T)) : L2T) t
     rw [hcf, hsm2, Pi.smul_apply, smul_eq_mul, hf, hsm, hsm1, Pi.smul_apply, smul_eq_mul, map_mul]
     ring
   norm_map' f := norm_modelConjugation_raw hθ f
@@ -628,7 +638,7 @@ theorem coe_modelConjugation_apply
     (f : hardyModelSpace θ) :
     (((modelConjugation θ hθ f : hardyModelSpace θ) : HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
-      (θ • (fourierLp (T := 1) ∞ (-1) •
+      (θ • (AddCircle.fourierLp (T := 1) ∞ (-1) •
         star ((f : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := rfl
 
@@ -645,14 +655,15 @@ theorem modelConjugation_modelConjugation
   rw [coe_modelConjugation_apply, hcf, coe_modelConjugation_apply, hf]
   simp only [map_mul, Complex.conj_conj]
   have hmul : θ t * starRingEnd ℂ (θ t) = 1 := by rw [mul_comm]; exact hθ1
-  have hfe : fourier (T := 1) (-1) t * starRingEnd ℂ (fourier (T := 1) (-1) t) = 1 := by
-    rw [mul_comm, Complex.conj_mul', ← Complex.ofReal_pow, fourier_apply, Circle.norm_coe,
+  have hfe : AddCircle.fourier (T := 1) (-1) t * starRingEnd ℂ (AddCircle.fourier (T :=
+      1) (-1) t) = 1 := by
+    rw [mul_comm, Complex.conj_mul', ← Complex.ofReal_pow, AddCircle.fourier_apply, Circle.norm_coe,
       one_pow, Complex.ofReal_one]
-  rw [show θ t * fourier (T := 1) (-1) t *
-      (starRingEnd ℂ (θ t) * starRingEnd ℂ (fourier (T := 1) (-1) t) *
+  rw [show θ t * AddCircle.fourier (T := 1) (-1) t *
+      (starRingEnd ℂ (θ t) * starRingEnd ℂ (AddCircle.fourier (T := 1) (-1) t) *
         ((f : HardySpace) : L2T) t) =
       (θ t * starRingEnd ℂ (θ t)) *
-        (fourier (T := 1) (-1) t * starRingEnd ℂ (fourier (T := 1) (-1) t)) *
+        (AddCircle.fourier (T := 1) (-1) t * starRingEnd ℂ (AddCircle.fourier (T := 1) (-1) t)) *
         ((f : HardySpace) : L2T) t by ring, hmul, hfe, one_mul, one_mul]
 
 /-- Antiunitarity of $C_\theta$:
@@ -671,14 +682,15 @@ theorem inner_modelConjugation
     with t hf hg hθ1
   rw [hf, hg]
   simp only [RCLike.inner_apply, map_mul, Complex.conj_conj]
-  have hfe1 : starRingEnd ℂ (fourier (T := 1) (-1) t) * fourier (T := 1) (-1) t = 1 := by
-    rw [Complex.conj_mul', ← Complex.ofReal_pow, fourier_apply, Circle.norm_coe, one_pow,
+  have hfe1 : starRingEnd ℂ (AddCircle.fourier (T := 1) (-1) t) * AddCircle.fourier (T :=
+      1) (-1) t = 1 := by
+    rw [Complex.conj_mul', ← Complex.ofReal_pow, AddCircle.fourier_apply, Circle.norm_coe, one_pow,
       Complex.ofReal_one]
-  rw [show θ t * fourier (T := 1) (-1) t * starRingEnd ℂ (((g : HardySpace) : L2T) t) *
-        (starRingEnd ℂ (θ t) * starRingEnd ℂ (fourier (T := 1) (-1) t) *
+  rw [show θ t * AddCircle.fourier (T := 1) (-1) t * starRingEnd ℂ (((g : HardySpace) : L2T) t) *
+        (starRingEnd ℂ (θ t) * starRingEnd ℂ (AddCircle.fourier (T := 1) (-1) t) *
           ((f : HardySpace) : L2T) t) =
       (starRingEnd ℂ (θ t) * θ t) *
-        (starRingEnd ℂ (fourier (T := 1) (-1) t) * fourier (T := 1) (-1) t) *
+        (starRingEnd ℂ (AddCircle.fourier (T := 1) (-1) t) * AddCircle.fourier (T := 1) (-1) t) *
         (((f : HardySpace) : L2T) t * starRingEnd ℂ (((g : HardySpace) : L2T) t)) by ring,
     hθ1, hfe1, one_mul, one_mul]
 
@@ -768,9 +780,9 @@ theorem norm_compressedShift_apply_sq_add
     rcases n with _ | k
     · rw [HilbertBasis.repr_apply_apply, ← adjoint_toeplitz,
         ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.adjoint_inner_left,
-        map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         HilbertBasis.repr_self, lp.coeFn_single, Pi.single_eq_same, mul_one]
-    · simp only [HilbertBasis.repr_apply_apply, map_smul, lp.coeFn_smul, Pi.smul_apply,
+    · simp only [HilbertBasis.repr_apply_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, HilbertBasis.repr_self, lp.coeFn_single, Pi.single_apply,
         Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, mul_zero]
       rw [← adjoint_toeplitz, ContinuousLinearMap.adjoint_inner_right,

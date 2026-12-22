@@ -56,6 +56,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   no. 2, 275–294, Theorem 3.1.
 * D. J. Newman, *Simple analytic proof of the prime number theorem*, Amer. Math. Monthly 87
   (1980), no. 9, 693–696.
+* Snehal Shekatkar, Tian An Wong, *Shifts of the prime divisor function of Alladi and
+  Erd\H{o}s*, arXiv:1710.10875 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +109,7 @@ private lemma isSquare_left_of_mul_coprime {m n : ℕ} (hm : m ≠ 0) (hn : n �
   rw [Nat.isSquare_iff_even_factorization] at hmn ⊢
   intro p hp
   have hp_mn := hmn p hp
-  rw [Nat.factorization_mul hm hn, Finsupp.add_apply] at hp_mn
+  rw [Nat.factorization_mul hm hn, add_apply] at hp_mn
   by_cases hpn : p ∣ n
   · have hpm : ¬ p ∣ m := fun hpm ↦ hp.ne_one (Nat.dvd_one.mp (hcop ▸ Nat.dvd_gcd hpm hpn))
     rw [Nat.factorization_eq_zero_of_not_dvd hpm]; exact Even.zero
@@ -119,7 +121,7 @@ private lemma isSquare_mul_of_coprime {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) 
       isSquare_left_of_mul_coprime hn hm hcop.symm (mul_comm m n ▸ h)⟩, fun ⟨hm', hn'⟩ ↦ ?_⟩
   rw [Nat.isSquare_iff_even_factorization] at hm' hn' ⊢
   intro p hp
-  rw [Nat.factorization_mul hm hn, Finsupp.add_apply]
+  rw [Nat.factorization_mul hm hn, add_apply]
   exact (hm' p hp).add (hn' p hp)
 
 private lemma sqInd_isMultiplicative : sqInd.IsMultiplicative := by
@@ -138,7 +140,7 @@ private lemma sqInd_prime_pow {p k : ℕ} (hp : p.Prime) :
     have hm0 : m ≠ 0 := by rintro rfl; exact pow_ne_zero k hp.ne_zero (by simpa using hm)
     have hfac := congrArg (fun x : ℕ ↦ x.factorization p) hm
     rw [hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_mul hm0 hm0,
-      Finsupp.add_apply] at hfac
+      add_apply] at hfac
     exact ⟨m.factorization p, by omega⟩
   split_ifs <;> simp_all
 
@@ -395,7 +397,7 @@ private lemma cpow_two_pow_nat (k : ℕ) (s : ℂ) :
   rw [Nat.cast_pow, Nat.cast_ofNat, ← Complex.ofReal_ofNat, ← Complex.ofReal_pow,
     Complex.cpow_def_of_ne_zero (by norm_num), Complex.cpow_def_of_ne_zero (by norm_num),
     ← Complex.ofReal_log (by positivity), ← Complex.ofReal_log h2pos.le,
-    Real.log_pow, Complex.ofReal_mul, Complex.ofReal_natCast, ← Complex.exp_nat_mul]
+    Real.log_pow, Complex.ofReal_mul, Complex.ofReal_natCast, ← Complex.exp_natCast_mul]
   exact congrArg Complex.exp (by ring)
 
 private lemma LSeriesHasSum_powTwoInd {s : ℂ} (hs : 0 < s.re) :
@@ -657,7 +659,7 @@ private lemma abs_sum_parity_le_of_large
         Real.exp (-(c_z / 4) * Real.sqrt (Real.log x)) := by
   have hx_gt3 : 3 < x := by
     have h2e : (2 : ℝ) ^ (8 : ℕ) ≤ Real.exp 8 := by
-      rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
       exact pow_le_pow_left₀ zero_le_two (by linarith [Real.exp_one_gt_d9]) 8
     have hre8 : Real.exp 8 < x := by
       simpa [Real.log_exp] using (Real.exp_lt_exp.mpr hu_8).trans_eq (Real.exp_log (by linarith))

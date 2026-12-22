@@ -112,7 +112,7 @@ theorem exists_paths_of_forall_reachable_induce {G : SimpleGraph V} {s t : V}
       subst hzeq
       exact hz
     let W : Finset V := ({s, t} ∪ S) ∪ Xs.attach.biUnion
-      fun X ↦ (hwalk X.1 X.2).choose.support.toFinset
+      fun X ↦ (hwalk X.val X.property).choose.support.toFinset
     have hsW : s ∈ W := by simp [W]
     have htW : t ∈ W := by simp [W]
     let H : SimpleGraph W := G.induce (W : Set V)
@@ -188,10 +188,10 @@ theorem exists_paths_of_forall_reachable_induce {G : SimpleGraph V} {s t : V}
         let qH : H.Walk ⟨s, hsW⟩ ⟨t, htW⟩ := q.induce (W : Set V) (fun v hv ↦ hqW v hv)
         have hqY : ∀ x ∈ qH.support, x ∉ Y := by
           intro x hx hxY
-          have hx_sup : x.1 ∈ q.support := by
+          have hx_sup : x.val ∈ q.support := by
             rw [Walk.support_induce, List.mem_attachWith] at hx
             exact hx
-          exact hq_avoid x.1 hx_sup (Finset.mem_image.mpr ⟨x, hxY, rfl⟩)
+          exact hq_avoid x.val hx_sup (Finset.mem_image.mpr ⟨x, hxY, rfl⟩)
         exact ⟨qH.induce (Y : Set W)ᶜ (fun x hx ↦ hqY x hx)⟩
       · push Not at hhit
         obtain ⟨i, hi⟩ := hhit
@@ -202,10 +202,10 @@ theorem exists_paths_of_forall_reachable_induce {G : SimpleGraph V} {s t : V}
         let pH : H.Walk ⟨s, hsW⟩ ⟨t, htW⟩ := (P i).induce (W : Set V) (fun v hv ↦ hPW v hv)
         have hpY : ∀ x ∈ pH.support, x ∉ Y := by
           intro x hx hxY
-          have hx_sup : x.1 ∈ (P i).support := by
+          have hx_sup : x.val ∈ (P i).support := by
             rw [Walk.support_induce, List.mem_attachWith] at hx
             exact hx
-          exact hi x.1 hx_sup (Finset.mem_image.mpr ⟨x, hxY, rfl⟩)
+          exact hi x.val hx_sup (Finset.mem_image.mpr ⟨x, hxY, rfl⟩)
         exact ⟨pH.induce (Y : Set W)ᶜ (fun x hx ↦ hpY x hx)⟩
     obtain ⟨Q, hQpath, hQdisj⟩ :=
       (forall_reachable_induce_iff_exists_paths (G := H) (s := ⟨s, hsW⟩) (t := ⟨t, htW⟩)
@@ -219,7 +219,7 @@ theorem exists_paths_of_forall_reachable_induce {G : SimpleGraph V} {s t : V}
     rw [Walk.support_map] at hvi' hvj'
     obtain ⟨x, hxi, hxv⟩ := List.mem_map.mp hvi'
     obtain ⟨y, hyj, hyv⟩ := List.mem_map.mp hvj'
-    have hxy : x = y := Subtype.ext ((show x.1 = v from hxv).trans (show y.1 = v from hyv).symm)
+    have hxy : x = y := Subtype.ext ((show x.val = v from hxv).trans (show y.val = v from hyv).symm)
     subst hxy
     rcases (Walk.internallyDisjoint_def.mp (hQdisj hij)) x hxi hyj with rfl | rfl
     · exact Or.inl (show s = v from hxv).symm
@@ -268,7 +268,7 @@ theorem IsVertexConnected.exists_fan_infinite {G : SimpleGraph V} {k : ℕ}
         have hXcard : X.card = m := (Finset.mem_powersetCard.mp hX).2
         have hxX : x ∉ X := fun h ↦ by have := hXsub h; simp [Sint] at this
         have hUdiff : (U \ X).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hemp
           have hsub : U ⊆ X := Finset.sdiff_eq_empty_iff_subset.mp hemp
           have := Finset.card_le_card hsub
@@ -286,22 +286,22 @@ theorem IsVertexConnected.exists_fan_infinite {G : SimpleGraph V} {k : ℕ}
         obtain ⟨⟨z, hz⟩, -, hzv⟩ := List.mem_map.mp hv'
         exact (show z = v from hzv) ▸ hz
       let W : Finset V := (insert x U ∪ S) ∪ Xs.attach.biUnion
-        fun X ↦ (hwalk X.1 X.2).choose_spec.choose_spec.choose.support.toFinset
+        fun X ↦ (hwalk X.val X.property).choose_spec.choose_spec.choose.support.toFinset
       have hxW : x ∈ W := by simp [W]
       have hUW : ∀ y ∈ U, y ∈ W := fun y hy ↦ by simp [W, hy]
       let H : SimpleGraph W := G.induce (W : Set V)
       let UH : Finset W := U.attach.map
-        ⟨fun y : {v // v ∈ U} ↦ (⟨y.1, hUW y.1 y.2⟩ : W),
-          fun _ _ h ↦ Subtype.ext (congrArg (fun z : W ↦ z.1) h)⟩
-      have hmem_UH : ∀ z : W, z ∈ UH ↔ z.1 ∈ U := by
+        ⟨fun y : {v // v ∈ U} ↦ (⟨y.val, hUW y.val y.property⟩ : W),
+          fun _ _ h ↦ Subtype.ext (congrArg (fun z : W ↦ z.val) h)⟩
+      have hmem_UH : ∀ z : W, z ∈ UH ↔ z.val ∈ U := by
         intro z
         constructor
         · intro hz
           obtain ⟨y, _, hyz⟩ := Finset.mem_map.mp hz
-          have hval : y.1 = z.1 := congrArg (fun w : W ↦ w.1) hyz
-          exact hval ▸ y.2
+          have hval : y.val = z.val := congrArg (fun w : W ↦ w.val) hyz
+          exact hval ▸ y.property
         · intro hzU
-          exact Finset.mem_map.mpr ⟨⟨z.1, hzU⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+          exact Finset.mem_map.mpr ⟨⟨z.val, hzU⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
       have hxUH : (⟨x, hxW⟩ : W) ∉ UH := fun h ↦ hx ((hmem_UH ⟨x, hxW⟩).mp h)
       have hHfan : ∀ (Y : Finset W), (⟨x, hxW⟩ : W) ∉ Y → Y.card < m + 1 →
           ∃ y ∈ UH, ∃ p : H.Walk ⟨x, hxW⟩ y, ∀ v ∈ p.support, v ∉ Y := by
@@ -360,10 +360,10 @@ theorem IsVertexConnected.exists_fan_infinite {G : SimpleGraph V} {k : ℕ}
             exact Or.inr ⟨YV, hYVXs, hv⟩
           let qH : H.Walk ⟨x, hxW⟩ ⟨y, hUW y hyU⟩ := q.induce (W : Set V) (fun v hv ↦ hqW v hv)
           refine ⟨⟨y, hUW y hyU⟩, (hmem_UH _).mpr hyU, qH, fun z hz hzY ↦ ?_⟩
-          have hz_sup : z.1 ∈ q.support := by
+          have hz_sup : z.val ∈ q.support := by
             rw [Walk.support_induce, List.mem_attachWith] at hz
             exact hz
-          exact hq_avoid z.1 hz_sup (Finset.mem_image.mpr ⟨z, hzY, rfl⟩)
+          exact hq_avoid z.val hz_sup (Finset.mem_image.mpr ⟨z, hzY, rfl⟩)
         · push Not at hhit
           obtain ⟨i, hi⟩ := hhit
           have hPW : ∀ v ∈ (P i).support, v ∈ W := fun v hv ↦ by
@@ -373,26 +373,26 @@ theorem IsVertexConnected.exists_fan_infinite {G : SimpleGraph V} {k : ℕ}
           let pH : H.Walk ⟨x, hxW⟩ ⟨u i, hUW (u i) (hu_mem i)⟩ :=
             (P i).induce (W : Set V) (fun v hv ↦ hPW v hv)
           refine ⟨⟨u i, hUW (u i) (hu_mem i)⟩, (hmem_UH _).mpr (hu_mem i), pH, fun z hz hzY ↦ ?_⟩
-          have hz_sup : z.1 ∈ (P i).support := by
+          have hz_sup : z.val ∈ (P i).support := by
             rw [Walk.support_induce, List.mem_attachWith] at hz
             exact hz
-          exact hi z.1 hz_sup (Finset.mem_image.mpr ⟨z, hzY, rfl⟩)
+          exact hi z.val hz_sup (Finset.mem_image.mpr ⟨z, hzY, rfl⟩)
       obtain ⟨uH, Q, huH_inj, huH_mem, hQ_path, hQ_U, hQ_disj⟩ :=
         (forall_exists_walk_iff_exists_fan (G := H) (x := ⟨x, hxW⟩) (U := UH) hxUH (m + 1)).mp
           (fun Y hY hxY ↦ by
             obtain ⟨y, hy, p, hp⟩ := hHfan Y hxY hY
             exact ⟨y, hy, p, fun z hz hzY ↦ hp z hz hzY⟩)
       let emb := Embedding.induce (G := G) (W : Set V)
-      refine ⟨fun i ↦ (uH i).1, fun i ↦ (Q i).map emb.toHom,
+      refine ⟨fun i ↦ (uH i).val, fun i ↦ (Q i).map emb.toHom,
         fun i j hij ↦ huH_inj (Subtype.ext hij),
         fun i ↦ (hmem_UH (uH i)).mp (huH_mem i), fun i ↦ (hQ_path i).map emb.injective,
         fun i v hv hvU ↦ ?_, fun i j hij v hvi hvj ↦ ?_⟩
       · have hv' : v ∈ ((Q i).map emb.toHom).support := hv
         rw [Walk.support_map] at hv'
         obtain ⟨z, hz, hzv⟩ := List.mem_map.mp hv'
-        have hzUH : z ∈ UH := (hmem_UH z).mpr ((show z.1 = v from hzv).symm ▸ hvU)
+        have hzUH : z ∈ UH := (hmem_UH z).mpr ((show z.val = v from hzv).symm ▸ hvU)
         by_contra hne
-        exact hQ_U i z hz (fun hEq ↦ hne ((show z.1 = v from hzv).symm.trans
+        exact hQ_U i z hz (fun hEq ↦ hne ((show z.val = v from hzv).symm.trans
           (congrArg Subtype.val hEq))) hzUH
       · have hvi' : v ∈ ((Q i).map emb.toHom).support := hvi
         have hvj' : v ∈ ((Q j).map emb.toHom).support := hvj
@@ -400,10 +400,10 @@ theorem IsVertexConnected.exists_fan_infinite {G : SimpleGraph V} {k : ℕ}
         obtain ⟨z₁, hz₁, hzv₁⟩ := List.mem_map.mp hvi'
         obtain ⟨z₂, hz₂, hzv₂⟩ := List.mem_map.mp hvj'
         have hzEq : z₁ = z₂ := Subtype.ext
-          ((show z₁.1 = v from hzv₁).trans (show z₂.1 = v from hzv₂).symm)
+          ((show z₁.val = v from hzv₁).trans (show z₂.val = v from hzv₂).symm)
         subst hzEq
         have := hQ_disj hij z₁ hz₁ hz₂
-        exact (show z₁.1 = v from hzv₁).symm.trans (congrArg Subtype.val this)
+        exact (show z₁.val = v from hzv₁).symm.trans (congrArg Subtype.val this)
   exact hmain k le_rfl
 
 /-- In a 2-vertex-connected graph, only finitely many 2-element vertex sets separate two given
@@ -505,7 +505,7 @@ lemma Iso.separates_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e :
     refine ⟨ha', hb', fun hr ↦ hnr ?_⟩
     obtain ⟨w⟩ := hr
     let φ : G.induce Sᶜ →g H.induce (e '' S)ᶜ :=
-      { toFun := fun x ↦ ⟨e x.1, fun ⟨y, hyS, hyEq⟩ ↦ x.2 (e.injective hyEq ▸ hyS)⟩
+      { toFun := fun x ↦ ⟨e x.val, fun ⟨y, hyS, hyEq⟩ ↦ x.property (e.injective hyEq ▸ hyS)⟩
         map_rel' := fun hab ↦ e.map_rel_iff.mpr hab }
     exact ⟨(w.map φ).copy rfl rfl⟩
   · rintro ⟨ha, hb, hnr⟩
@@ -514,7 +514,8 @@ lemma Iso.separates_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e :
     refine ⟨ha', hb', fun hr ↦ hnr ?_⟩
     obtain ⟨w⟩ := hr
     let ψ : H.induce (e '' S)ᶜ →g G.induce Sᶜ :=
-      { toFun := fun x ↦ ⟨e.symm x.1, fun hmem ↦ x.2 ⟨e.symm x.1, hmem, e.apply_symm_apply x.1⟩⟩
+      { toFun := fun x ↦ ⟨e.symm x.val, fun hmem ↦ x.property ⟨e.symm x.val, hmem,
+          e.apply_symm_apply x.val⟩⟩
         map_rel' := fun hab ↦ e.symm.map_rel_iff.mpr hab }
     exact ⟨(w.map ψ).copy (Subtype.ext (e.symm_apply_apply a)) (Subtype.ext (e.symm_apply_apply b))⟩
 
@@ -523,8 +524,8 @@ lemma Iso.isTwoSep_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : 
   have hcard : (e '' S).ncard = S.ncard := Set.ncard_image_of_injective S e.injective
   have hEq : e '' Sᶜ = (e '' S)ᶜ := Set.image_compl_eq e.bijective
   let eqIso : H.induce (e '' Sᶜ) ≃g H.induce (e '' S)ᶜ :=
-    { toFun := fun x ↦ ⟨x.1, hEq ▸ x.2⟩
-      invFun := fun x ↦ ⟨x.1, hEq.symm ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hEq ▸ x.property⟩
+      invFun := fun x ↦ ⟨x.val, hEq.symm ▸ x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -552,7 +553,7 @@ contains a neighbor of each vertex of `S`. -/
 lemma IsTwoSep.exists_adj_in_component {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
     {S : Set V} (hS : G.IsTwoSep S) {u : V} (hu : u ∈ S)
     (c : (G.induce Sᶜ).ConnectedComponent) : ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj u w.1 := by
+      (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj u w.val := by
   classical
   obtain ⟨v, hvS, huv⟩ : ∃ v ∈ S, v ≠ u := by
     obtain ⟨a, b, hab, hEq⟩ := Set.ncard_eq_two.mp hS.1
@@ -566,14 +567,14 @@ lemma IsTwoSep.exists_adj_in_component {G : SimpleGraph V} (hG : G.IsVertexConne
   by_contra hno
   push Not at hno
   obtain ⟨x, hx⟩ := c.exists_rep
-  have hxnv : x.1 ≠ v := fun h ↦ x.2 (h ▸ hvS)
+  have hxnv : x.val ≠ v := fun h ↦ x.property (h ▸ hvS)
   have hV : ({v} : Set V).encard < 2 := by simp
-  obtain ⟨p⟩ := isVertexReachable_def.mp (hG.isVertexReachable x.1 u) hV hxnv huv.symm
+  obtain ⟨p⟩ := isVertexReachable_def.mp (hG.isVertexReachable x.val u) hV hxnv huv.symm
   -- Walk along `p` from `x` to `u` in `G - v`; take the last vertex in `c` before hitting `u`.
   have hmem_c : ∀ (n : ℕ) {a : (({v} : Set V)ᶜ : Set V)}
       (q : (G.induce ({v} : Set V)ᶜ).Walk a ⟨u, huv.symm⟩),
-      q.length = n → (haS : a.1 ∉ S) → (G.induce Sᶜ).connectedComponentMk ⟨a.1, haS⟩ = c →
-      ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj u w.1 := by
+      q.length = n → (haS : a.val ∉ S) → (G.induce Sᶜ).connectedComponentMk ⟨a.val, haS⟩ = c →
+      ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj u w.val := by
     intro n
     induction n with
     | zero =>
@@ -586,18 +587,18 @@ lemma IsTwoSep.exists_adj_in_component {G : SimpleGraph V} (hG : G.IsVertexConne
       cases q with
       | nil => simp at hlen
       | @cons _ b _ hab q' =>
-        by_cases hbu : b.1 = u
-        · exact ⟨⟨a.1, haS⟩, hac, hbu ▸ hab.symm⟩
-        · have hbS : b.1 ∉ S := by
+        by_cases hbu : b.val = u
+        · exact ⟨⟨a.val, haS⟩, hac, hbu ▸ hab.symm⟩
+        · have hbS : b.val ∉ S := by
             rw [hS_eq]
             rintro (h | h)
             · exact hbu h
-            · exact b.2 h
-          have hbc : (G.induce Sᶜ).connectedComponentMk ⟨b.1, hbS⟩ = c := by
+            · exact b.property h
+          have hbc : (G.induce Sᶜ).connectedComponentMk ⟨b.val, hbS⟩ = c := by
             rw [← hac]
             exact ConnectedComponent.sound (Adj.reachable (G := G.induce Sᶜ) hab.symm)
           exact ih q' (by simpa using hlen) hbS hbc
-  obtain ⟨w, hwc, hwa⟩ := hmem_c p.length p rfl x.2 hx
+  obtain ⟨w, hwc, hwa⟩ := hmem_c p.length p rfl x.property hx
   exact hno w hwc hwa
 
 /-- In a locally finite 2-vertex-connected graph, only finitely many 2-separators (and hence only
@@ -613,11 +614,12 @@ theorem finite_isTwoSep_mem {G : SimpleGraph V} [G.LocallyFinite]
   let A : Set (Set V) := (fun v ↦ ({u, v} : Set V)) '' N
   have hA : A.Finite := hN.image _
   let B : Set (Set V) :=
-    ⋃ (p : {p : V × V // p.1 ∈ N ∧ p.2 ∈ N}), {S : Set V | S.ncard = 2 ∧ G.Separates S p.1.1 p.1.2}
+    ⋃ (p : {p : V × V // p.1 ∈ N ∧ p.2 ∈ N}), {S : Set V | S.ncard = 2 ∧
+        G.Separates S p.val.1 p.val.2}
   have hB : B.Finite := by
     have hfinIdx : Finite {p : V × V // p.1 ∈ N ∧ p.2 ∈ N} :=
       Set.finite_coe_iff.mpr (hN.prod hN)
-    exact Set.finite_iUnion fun p ↦ finite_twoSep_separating hG p.1.1 p.1.2
+    exact Set.finite_iUnion fun p ↦ finite_twoSep_separating hG p.val.1 p.val.2
   refine (hA.union hB).subset fun S ⟨hS, huS⟩ ↦ ?_
   obtain ⟨v, hvS, huv⟩ : ∃ v ∈ S, v ≠ u := by
     obtain ⟨a, b, hab, hEq⟩ := Set.ncard_eq_two.mp hS.1
@@ -637,7 +639,8 @@ theorem finite_isTwoSep_mem {G : SimpleGraph V} [G.LocallyFinite]
     have hcab : ca ≠ cb := fun heq ↦ hnr (ConnectedComponent.exact heq)
     obtain ⟨wa, hwa_c, hwa_adj⟩ := hS.exists_adj_in_component hG huS ca
     obtain ⟨wb, hwb_c, hwb_adj⟩ := hS.exists_adj_in_component hG huS cb
-    refine Set.mem_iUnion.mpr ⟨⟨(wa.1, wb.1), hwa_adj, hwb_adj⟩, hS.1, wa.2, wb.2, fun hr ↦ ?_⟩
+    refine Set.mem_iUnion.mpr ⟨⟨(wa.val, wb.val), hwa_adj, hwb_adj⟩, hS.1, wa.property,
+        wb.property, fun hr ↦ ?_⟩
     exact hcab (hwa_c.symm.trans ((ConnectedComponent.sound hr).trans hwb_c))
 
 /-- In a locally finite 2-vertex-connected graph, only finitely many Tutte pairs contain `u`. -/

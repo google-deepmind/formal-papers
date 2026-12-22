@@ -51,6 +51,8 @@ over `𝕜` (`[RCLike 𝕜]`).
   doi:10.1016/j.laa.2007.05.043.
 * S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Applied and Numerical Harmonic
   Analysis, Birkhäuser/Springer, 2018, doi:10.1007/978-0-8176-4815-2.
+* Peter G. Casazza, Ian Campbell, Tin T. Tran, *The core of a Grassmannian frame*,
+  arXiv:2202.07062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +85,7 @@ private lemma sum_cexp_dft {m : ℕ} (hm : 0 < m) (a : ℤ) :
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * a / m)
   have hterm : ∀ k : Fin m,
       Complex.exp (2 * Real.pi * Complex.I * a * (k : ℕ) / m) = ζ ^ (k : ℕ) := fun k ↦ by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
   simp_rw [hterm, Fin.sum_univ_eq_sum_range]
@@ -117,7 +119,7 @@ private lemma sum_cexp_dft {m : ℕ} (hm : 0 < m) (a : ℤ) :
       exact hdiv ⟨n, Int.cast_injective hmulc⟩
     have hpow : ζ ^ m = 1 := by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul, show (m : ℂ) * (2 * Real.pi * Complex.I * a / m) =
+      rw [← Complex.exp_natCast_mul, show (m : ℂ) * (2 * Real.pi * Complex.I * a / m) =
           (a : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hm_ne]]
       exact Complex.exp_int_mul_two_pi_mul_I a
     rw [geom_sum_eq hζ_ne m, hpow, sub_self, zero_div]
@@ -1167,11 +1169,12 @@ private lemma inner_projFrame_orthogonal {𝕜 ι : Type*} [RCLike 𝕜] [Fintyp
       ⟪(projFrame Wᗮ i : EuclideanSpace 𝕜 ι), (projFrame Wᗮ j : EuclideanSpace 𝕜 ι)⟫_𝕜 = 0 := by
   have horth2 : ⟪(projFrame Wᗮ i : EuclideanSpace 𝕜 ι),
       (projFrame W j : EuclideanSpace 𝕜 ι)⟫_𝕜 = 0 := by
-    rw [← inner_conj_symm, (W.mem_orthogonal _).mp (projFrame Wᗮ i).2 _ (projFrame W j).2,
+    rw [← inner_conj_symm, (W.mem_orthogonal _).mp (projFrame Wᗮ i).property _
+        (projFrame W j).property,
       map_zero]
   have horth3 : ⟪(projFrame W i : EuclideanSpace 𝕜 ι),
       (projFrame Wᗮ j : EuclideanSpace 𝕜 ι)⟫_𝕜 = 0 :=
-    (W.mem_orthogonal _).mp (projFrame Wᗮ j).2 _ (projFrame W i).2
+    (W.mem_orthogonal _).mp (projFrame Wᗮ j).property _ (projFrame W i).property
   have hsum : ∀ k : ι,
       (projFrame W k : EuclideanSpace 𝕜 ι) + (projFrame Wᗮ k : EuclideanSpace 𝕜 ι) =
         EuclideanSpace.single k (1 : 𝕜) := fun k ↦ by

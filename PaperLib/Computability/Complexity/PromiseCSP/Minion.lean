@@ -3,29 +3,38 @@ module
 public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.ModelTheory.Basic
-public import CslibFrontier.Logics.FirstOrder.Encoding
-public import CslibFrontier.Computability.Complexity.Classes.Promise.Basic
-public import CslibFrontier.Computability.Complexity.Classes.Promise.Reduction
-public import CslibFrontier.Computability.Complexity.Classes.Promise.Oracle
+public import PaperLib.Computability.Complexity.LogSpaceOracle
+public import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+public import PaperLib.Computability.Complexity.PolynomialTime.Defs
 public import PaperLib.GroupTheory.Monoid.RegularElement
+import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Perm
-import CslibFrontier.Logics.FirstOrder.Encoding.PolyTime
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Clocked
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Promise Constraint Satisfaction Problems, Polymorphism Minions, and Monoidal Minions
 
-This module defines finite-template Promise Constraint Satisfaction Problems (PCSPs) over
-`Cslib.Logic.Vocabulary` and `Cslib.Complexity.PromiseProblem`, abstract minions and minion
-homomorphisms/isomorphisms, polymorphism minions of relational templates, alternating and
-$2$-block-symmetric minion elements, and monoidal minions $\mathscr{M}_{M, a}$, all proved under
-standard Lean axioms.
+This module defines finite-template Promise Constraint Satisfaction Problems (PCSPs) over finite
+relational vocabularies (`Vocabulary`, `EncodedStructure`) and promise problems
+  (`LogPromiseProblem`),
+abstract minions and minion homomorphisms/isomorphisms, polymorphism minions of relational
+templates, alternating and $2$-block-symmetric minion elements, and monoidal minions
+$\mathscr{M}_{M, a}$, all proved under standard Lean axioms.
 
 ## Main definitions
 
+- `PaperLib.Computability.PCSP.EncodedStructure`, `PaperLib.Computability.PCSP.Vocabulary`:
+  finite relational structures and vocabularies.
 - `PaperLib.Computability.PCSP.pcspProblem`: the promise problem
-  $\mathrm{PCSP}(\mathbf{A}, \mathbf{B})$ over `Cslib.Logic.EncodedStructure`.
+  $\mathrm{PCSP}(\mathbf{A}, \mathbf{B})$ over `EncodedStructure`.
 - `PaperLib.Computability.PCSP.Minion`, `MinionHom`, `MinionEquiv`, `HomEquiv`: abstract minions,
   homomorphisms, isomorphisms, and homomorphic equivalence.
 - `PaperLib.Computability.PCSP.Polymorphism` and `polymorphismMinion`: $n$-ary polymorphisms of a
@@ -66,7 +75,274 @@ namespace Computability
 
 namespace PCSP
 
-open FirstOrder Language Structure Function Cslib.Logic Cslib.Complexity
+open FirstOrder Language Structure Function
+
+/-- Concrete encoding of a finite relational structure: domain cardinality `n` paired with one
+relation table (a list of `ℕ`-tuples) per relation symbol. -/
+abbrev EncodedStructure : Type := ℕ × List (List (List ℕ))
+
+/-- A finite relational vocabulary enumerating all relation symbols of a relational language `L`. -/
+structure Vocabulary (L : FirstOrder.Language.{0, 0}) [L.IsRelational] where
+  /-- Exhaustive duplicate-free enumeration of the relation symbols of `L`. -/
+  symbols : List (Σ k : ℕ, L.Relations k)
+  /-- Relation symbols appear without duplicates. -/
+  nodup : symbols.Nodup
+  /-- Every relation symbol of `L` appears in `symbols`. -/
+  complete : ∀ {k : ℕ} (r : L.Relations k), ⟨k, r⟩ ∈ symbols
+
+/-- Well-formedness of an `EncodedStructure` relative to a finite relational vocabulary `v`: the
+number of tables matches `v.symbols.length`, and every tuple in table `i` has length matching the
+arity of symbol `i` and entries strictly below the domain size `a.1`. -/
+@[expose] def Vocabulary.WellFormed {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (a : EncodedStructure) : Prop :=
+  a.2.length = v.symbols.length ∧
+    ∀ (i : ℕ) (hi : i < v.symbols.length),
+      ∀ t ∈ a.2.getD i [], t.length = (v.symbols[i]'hi).1 ∧ ∀ x ∈ t, x < a.1
+
+/-- Decode an `EncodedStructure` into an `L`-structure on `Fin a.1`. -/
+@[expose, instance_reducible]
+def Vocabulary.decode {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (a : EncodedStructure) : L.Structure (Fin a.1) where
+  funMap f _ := IsEmpty.elim inferInstance f
+  RelMap {k} r tup :=
+    ∃ (i : ℕ) (hi : i < v.symbols.length),
+      v.symbols[i]'hi = ⟨k, r⟩ ∧ List.ofFn (fun j : Fin k => (tup j).val) ∈ a.2.getD i []
+
+/-- Prefix-free unary binary encoding of a natural number: `n` `true` bits followed by `false`. -/
+@[expose] def encUnaryPF (n : ℕ) : List Bool :=
+  List.replicate n true ++ [false]
+@[simp] theorem encUnaryPF_apply (n : ℕ) :
+    encUnaryPF n = List.replicate n true ++ [false] := rfl
+private theorem encUnaryPF_prefixFree :
+    ∀ (n m : ℕ) (r₁ r₂ : List Bool),
+      encUnaryPF n ++ r₁ = encUnaryPF m ++ r₂ → n = m ∧ r₁ = r₂ := by
+  intro n
+  induction n with
+  | zero =>
+    intro m r₁ r₂ h
+    cases m with
+    | zero => simpa [encUnaryPF] using h
+    | succ m => simp [encUnaryPF, List.replicate_succ] at h
+  | succ n ih =>
+    intro m r₁ r₂ h
+    cases m with
+    | zero => simp [encUnaryPF, List.replicate_succ] at h
+    | succ m =>
+      simp only [encUnaryPF, List.replicate_succ, List.cons_append, List.cons.injEq, true_and] at h
+      obtain ⟨hnm, hr⟩ := ih m r₁ r₂ h
+      exact ⟨congrArg Nat.succ hnm, hr⟩
+/-- Prefix-free binary encoding of a list: `[] ↦ [false]`,
+`x :: xs ↦ true :: (e x ++ encListPF e xs)`. -/
+@[expose] def encListPF {α : Type*} (e : α → List Bool) : List α → List Bool
+  | [] => [false]
+  | x :: xs => true :: (e x ++ encListPF e xs)
+@[simp] theorem encListPF_nil {α : Type*} (e : α → List Bool) :
+    encListPF e [] = [false] := rfl
+@[simp] theorem encListPF_cons {α : Type*} (e : α → List Bool) (x : α) (xs : List α) :
+    encListPF e (x :: xs) = true :: (e x ++ encListPF e xs) := rfl
+private theorem encListPF_prefixFree {α : Type*} {e : α → List Bool}
+    (he : ∀ x y r₁ r₂, e x ++ r₁ = e y ++ r₂ → x = y ∧ r₁ = r₂) :
+    ∀ (l₁ l₂ : List α) (r₁ r₂ : List Bool),
+      encListPF e l₁ ++ r₁ = encListPF e l₂ ++ r₂ → l₁ = l₂ ∧ r₁ = r₂ := by
+  intro l₁
+  induction l₁ with
+  | nil =>
+    intro l₂ r₁ r₂ h
+    cases l₂ with
+    | nil => simpa [encListPF] using h
+    | cons _ _ => simp [encListPF] at h
+  | cons x xs ih =>
+    intro l₂ r₁ r₂ h
+    cases l₂ with
+    | nil => simp [encListPF] at h
+    | cons y ys =>
+      simp only [encListPF, List.cons_append, List.append_assoc, List.cons.injEq, true_and] at h
+      obtain ⟨hxy, hrest⟩ := he x y _ _ h
+      obtain ⟨hxs, hr⟩ := ih ys r₁ r₂ hrest
+      exact ⟨by rw [hxy, hxs], hr⟩
+/-- Prefix-free pair concatenation `p ↦ e₁ p.1 ++ e₂ p.2`. -/
+@[expose] def encPairPF {α β : Type*} (e₁ : α → List Bool) (e₂ : β → List Bool) :
+    α × β → List Bool :=
+  fun p => e₁ p.1 ++ e₂ p.2
+@[simp] theorem encPairPF_apply {α β : Type*} (e₁ : α → List Bool) (e₂ : β → List Bool)
+    (p : α × β) : encPairPF e₁ e₂ p = e₁ p.1 ++ e₂ p.2 := rfl
+
+private theorem encPairPF_prefixFree {α β : Type*} {e₁ : α → List Bool} {e₂ : β → List Bool}
+    (h₁ : ∀ x y r₁ r₂, e₁ x ++ r₁ = e₁ y ++ r₂ → x = y ∧ r₁ = r₂)
+    (h₂ : ∀ x y r₁ r₂, e₂ x ++ r₁ = e₂ y ++ r₂ → x = y ∧ r₁ = r₂) :
+    ∀ (p₁ p₂ : α × β) (r₁ r₂ : List Bool),
+      encPairPF e₁ e₂ p₁ ++ r₁ = encPairPF e₁ e₂ p₂ ++ r₂ → p₁ = p₂ ∧ r₁ = r₂ := by
+  rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ r₁ r₂ h
+  simp only [encPairPF, List.append_assoc] at h
+  obtain ⟨ha, hb⟩ := h₁ a₁ a₂ _ _ h
+  obtain ⟨hb', hr⟩ := h₂ b₁ b₂ _ _ hb
+  exact ⟨Prod.ext ha hb', hr⟩
+
+/-- Canonical injective binary encoding of finite relational structures (`EncodedStructure`). -/
+@[expose] def encStructure : EncodedStructure ↪ List Bool where
+  toFun := encPairPF encUnaryPF (encListPF (encListPF (encListPF encUnaryPF)))
+  inj' a b hab := by
+    have hpf := encPairPF_prefixFree encUnaryPF_prefixFree
+      (encListPF_prefixFree (encListPF_prefixFree (encListPF_prefixFree encUnaryPF_prefixFree)))
+    exact (hpf a b [] [] (by simpa using hab)).1
+
+@[simp] theorem encStructure_apply (a : EncodedStructure) :
+    encStructure a =
+      encPairPF encUnaryPF (encListPF (encListPF (encListPF encUnaryPF))) a := rfl
+
+/-- Number of relation symbols in a finite relational vocabulary `v`. -/
+@[expose] def Vocabulary.count {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) : ℕ :=
+  v.symbols.length
+
+/-- Bijection between `Fin v.count` and the relation symbols of `L`. -/
+noncomputable def Vocabulary.symbol {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) : Fin v.count ≃ Σ k : ℕ, L.Relations k :=
+  Equiv.ofBijective (fun i => v.symbols[i.val]'i.isLt)
+    ⟨fun _ _ h => Fin.ext ((List.Nodup.getElem_inj_iff v.nodup).mp h),
+     fun ⟨_, r⟩ =>
+       let h := List.mem_iff_getElem.mp (v.complete r)
+       ⟨⟨h.choose, h.choose_spec.choose⟩, h.choose_spec.choose_spec⟩⟩
+
+@[simp] theorem Vocabulary.symbol_apply {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (i : Fin v.count) :
+    v.symbol i = v.symbols[i.val]'i.isLt := by rfl
+
+/-- Arity of the `i`-th relation symbol in `v`. -/
+@[expose] def Vocabulary.arity {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (i : Fin v.count) : ℕ :=
+  (v.symbols[i.val]'i.isLt).1
+
+theorem Vocabulary.arity_eq_symbol_fst {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (i : Fin v.count) :
+    v.arity i = (v.symbol i).1 := by
+  simp [Vocabulary.arity]
+
+theorem Vocabulary.wellFormed_iff {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (a : EncodedStructure) :
+    v.WellFormed a ↔
+      a.2.length = v.symbols.length ∧
+        ∀ (i : ℕ) (hi : i < v.symbols.length),
+          ∀ t ∈ a.2.getD i [], t.length = (v.symbols[i]'hi).1 ∧ ∀ x ∈ t, x < a.1 :=
+  Iff.rfl
+
+theorem Vocabulary.decode_relMap_iff {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (a : EncodedStructure) {k : ℕ} (r : L.Relations k)
+    (tup : Fin k → Fin a.1) :
+    (let := v.decode a; RelMap r tup) ↔
+      ∃ (i : ℕ) (hi : i < v.symbols.length),
+        v.symbols[i]'hi = ⟨k, r⟩ ∧
+          List.ofFn (fun j : Fin k => (tup j).val) ∈ a.2.getD i [] :=
+  Iff.rfl
+
+theorem Vocabulary.decode_relMap_iff_symbol {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (a : EncodedStructure) {k : ℕ} (r : L.Relations k)
+    (tup : Fin k → Fin a.1) :
+    (let := v.decode a; RelMap r tup) ↔
+      List.ofFn (fun j : Fin k => (tup j).val) ∈ a.2.getD (v.symbol.symm ⟨k, r⟩).val [] := by
+  constructor
+  · rintro ⟨i, hi, hsym, hmem⟩
+    have hidx : (⟨i, hi⟩ : Fin v.count) = v.symbol.symm ⟨k, r⟩ := by
+      apply v.symbol.injective
+      rw [Vocabulary.symbol_apply, Equiv.apply_symm_apply]
+      exact hsym
+    have hval : i = (v.symbol.symm ⟨k, r⟩).val := congrArg Fin.val hidx
+    rwa [← hval]
+  · intro hmem
+    refine ⟨(v.symbol.symm ⟨k, r⟩).val, (v.symbol.symm ⟨k, r⟩).isLt, ?_, hmem⟩
+    rw [← Vocabulary.symbol_apply]
+    exact v.symbol.apply_symm_apply ⟨k, r⟩
+
+/-- Encode a finite `L`-structure `X` (indexed by `e : X ≃ Fin n`) as an `EncodedStructure`. -/
+noncomputable def Vocabulary.encode {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (X : Type) [L.Structure X] {n : ℕ} (e : X ≃ Fin n) :
+    EncodedStructure :=
+  (n, v.symbols.map fun s =>
+    (@Finset.filter (Fin s.1 → Fin n) (fun tup => RelMap s.2 (fun j => e.symm (tup j)))
+      (fun _ => Classical.propDecidable _) Finset.univ).toList.map
+      fun tup => List.ofFn (fun j : Fin s.1 => (tup j).val))
+
+@[simp] theorem Vocabulary.encode_fst {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    (v : Vocabulary L) (X : Type) [L.Structure X] {n : ℕ} (e : X ≃ Fin n) :
+    (v.encode X e).1 = n := by rfl
+
+/-- Every encoded finite structure `v.encode X e` is well-formed relative to `v`. -/
+theorem Vocabulary.wellFormed_encode {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    {v : Vocabulary L} (X : Type) [L.Structure X] {n : ℕ} (e : X ≃ Fin n) :
+    v.WellFormed (v.encode X e) := by
+  refine ⟨by simp [Vocabulary.encode], fun i hi t ht => ?_⟩
+  dsimp only [Vocabulary.encode] at ht ⊢
+  rw [List.getD_eq_getElem _ _ (by simp [hi]), List.getElem_map] at ht
+  rcases List.mem_map.mp ht with ⟨tup, _, rfl⟩
+  refine ⟨List.length_ofFn, fun x hx => ?_⟩
+  rcases List.mem_ofFn.mp hx with ⟨j, rfl⟩
+  exact (tup j).isLt
+
+/-- The decoded structure of `v.encode X e` is isomorphic to `X` via `e`. -/
+noncomputable def Vocabulary.decodeEncodeEquiv {L : FirstOrder.Language.{0, 0}} [L.IsRelational]
+    {v : Vocabulary L} (X : Type) [L.Structure X] {n : ℕ} (e : X ≃ Fin n) :
+    let := v.decode (v.encode X e)
+    X ≃[L] Fin (v.encode X e).1 := by
+  let := v.decode (v.encode X e)
+  let e' : X ≃ Fin (v.encode X e).1 := e
+  refine
+    { toEquiv := e'
+      map_fun' := fun f _ => IsEmpty.elim inferInstance f
+      map_rel' := fun {k} r tup => ?_ }
+  change (let := v.decode (v.encode X e); RelMap r (e' ∘ tup)) ↔ RelMap r tup
+  rw [v.decode_relMap_iff_symbol (v.encode X e) r (e' ∘ tup)]
+  let idx : Fin v.count := v.symbol.symm ⟨k, r⟩
+  have hsym : v.symbols[idx.val]'idx.isLt = ⟨k, r⟩ := by
+    rw [← Vocabulary.symbol_apply]
+    exact v.symbol.apply_symm_apply ⟨k, r⟩
+  dsimp only [Vocabulary.encode]
+  rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; exact idx.isLt), List.getElem_map]
+  have hgen : ∀ (s : Σ m : ℕ, L.Relations m), s = ⟨k, r⟩ →
+      (List.ofFn (fun j : Fin k => (e (tup j)).val) ∈
+        (@Finset.filter (Fin s.1 → Fin n)
+          (fun t => RelMap s.2 (fun j => e.symm (t j)))
+          (fun _ => Classical.propDecidable _) Finset.univ).toList.map
+          (fun t => List.ofFn (fun j : Fin s.1 => (t j).val)) ↔ RelMap r tup) := by
+    intro s hs
+    subst hs
+    simp only [List.mem_map, Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨t, ht, hofFn⟩
+      have hteq : t = fun j => e (tup j) := by
+        funext j
+        have hgetj := congrArg (fun l : List ℕ => l[j.val]?) hofFn
+        simp only [List.getElem?_ofFn, j.isLt, ↓reduceDIte, Option.some.injEq] at hgetj
+        exact Fin.ext hgetj
+      rw [hteq] at ht
+      simpa [Equiv.symm_apply_apply] using ht
+    · intro hrt
+      exact ⟨fun j => e (tup j), by simpa [Equiv.symm_apply_apply] using hrt, rfl⟩
+  exact hgen (v.symbols[idx.val]'idx.isLt) hsym
+
+/-- Polynomial-time Karp (many-one) reducibility between promise problems. -/
+@[expose] def PromisePolyTimeReducible {α β : Type*} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
+  ∃ (f : α → β) (g : List Bool → List Bool),
+    _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) id g ∧
+    (∀ a, encB (f a) = g (encA a)) ∧
+    (∀ a ∈ X.yes, f a ∈ Y.yes) ∧
+    (∀ a ∈ X.no, f a ∈ Y.no)
+
+/-- Polynomial-time Turing (Cook) reducibility between promise problems via a deterministic
+multi-tape polynomial-time oracle Turing machine. -/
+@[expose] def PromisePolyTimeTuringReducible {α β : Type}
+    (encA : α ↪ List Bool) (encB : β ↪ List Bool)
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
+  ∃ (k : ℕ) (State : Type) (_ : Fintype State) (M : OracleTM k State) (p : Polynomial ℕ),
+    ∀ (O : Set (List Bool)),
+      (∀ b ∈ Y.yes, encB b ∈ O) →
+      (∀ b ∈ Y.no, encB b ∉ O) →
+      (∀ a ∈ X.yes, ∃ t ≤ p.eval (encA a).length,
+        (runOracle M O (encA a) t).tapes.state = none ∧
+        (runOracle M O (encA a) t).tapes.output = [true]) ∧
+      (∀ a ∈ X.no, ∃ t ≤ p.eval (encA a).length,
+        (runOracle M O (encA a) t).tapes.state = none ∧
+        (runOracle M O (encA a) t).tapes.output = [false])
 
 /-- The decision version of the **Promise Constraint Satisfaction Problem**
 $\mathrm{PCSP}(\mathbf{A}, \mathbf{B})$ for a template $(\mathbf{A}, \mathbf{B})$ over a
@@ -74,7 +350,7 @@ relational vocabulary `v`: yes-instances are well-formed structures mapping homo
 and no-instances are well-formed structures admitting no homomorphism to `B`. -/
 def pcspProblem {L : FirstOrder.Language.{0, 0}} [L.IsRelational] (v : Vocabulary L)
     (A B : Type) [L.Structure A] [L.Structure B] (hAB : Nonempty (A →[L] B)) :
-    PromiseProblem EncodedStructure where
+    LogPromiseProblem EncodedStructure where
   yes := {a | v.WellFormed a ∧ let := v.decode a; Nonempty (Fin a.1 →[L] A)}
   no := {a | v.WellFormed a ∧ let := v.decode a; IsEmpty (Fin a.1 →[L] B)}
   disjoint := Set.disjoint_left.2 fun a ⟨_, ⟨f⟩⟩ ⟨_, hno⟩ => by
@@ -99,16 +375,16 @@ theorem mem_no_pcspProblem {L : FirstOrder.Language.{0, 0}} [L.IsRelational] (v 
 /-- Two promise problems are **polynomial-time Karp equivalent** if each reduces to the other in
 polynomial time. -/
 @[expose] def PolyTimeEquiv {α β : Type*} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
-  PromiseProblem.PolyTimeReducible encA encB X Y ∧
-    PromiseProblem.PolyTimeReducible encB encA Y X
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
+  PromisePolyTimeReducible encA encB X Y ∧
+    PromisePolyTimeReducible encB encA Y X
 
 /-- Two promise problems are **polynomial-time Turing equivalent** if each Cook-reduces to the
 other in polynomial time. -/
 @[expose] def PolyTimeTuringEquiv {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
-  PromiseProblem.PolyTimeTuringReducible encA encB X Y ∧
-    PromiseProblem.PolyTimeTuringReducible encB encA Y X
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
+  PromisePolyTimeTuringReducible encA encB X Y ∧
+    PromisePolyTimeTuringReducible encB encA Y X
 
 /-- A **minion** assigns a set of `n`-ary elements to each positive arity `n : ℕ` (with
 `[NeZero n]`) and functorial minor operations along maps `Fin n → Fin m`. -/
@@ -791,6 +1067,422 @@ theorem monoidalMinion_relevantCoords_selection {M : Type*} [Monoid M] [Fintype 
           Finset.noncommProd_union_of_disjoint hdisj]
       rw [hprod_erase]
       exact Monoid.isAbelianBelow_mul_right_of_commute hbelow hcomm_a_S2
+
+/-! ### Polynomial-time extractors and builders for `encStructure` -/
+
+section EncStructurePoly
+
+open _root_.Computability PaperLib.Computability.PolyCombinators
+
+/-- Construct `PromisePolyTimeReducible` from any `ComputableInPolyTime` reduction map via clocked
+totalization (`exists_total_bool_list_of_subtype`). -/
+theorem PromisePolyTimeReducible.of_computableInPolyTime {α β : Type} {encA : α ↪ List Bool}
+    {encB : β ↪ List Bool} {X : LogPromiseProblem α} {Y : LogPromiseProblem β} (f : α → β)
+    (hf : ComputableInPolyTime encA encB f)
+    (hyes : ∀ a ∈ X.yes, f a ∈ Y.yes) (hno : ∀ a ∈ X.no, f a ∈ Y.no) :
+    PromisePolyTimeReducible encA encB X Y := by
+  let Q : List Bool → Prop := fun w => ∃ a : α, encA a = w
+  let fSub : {w : List Bool // Q w} → List Bool := fun w => encB (f w.property.choose)
+  have hfSub : ComputableInPolyTime ((id : List Bool → List Bool) ∘ Subtype.val) id fSub :=
+    PaperLib.Computability.computableInPolyTime_reencode_along hf (fun w => w.property.choose)
+      (fun w => w.property.choose_spec.symm) (fun _ => rfl)
+  obtain ⟨g, hg, hgeq⟩ := hfSub.exists_total_bool_list_of_subtype
+  refine ⟨f, g, hg, fun a => ?_, hyes, hno⟩
+  have h1 := hgeq (encA a) ⟨a, rfl⟩
+  dsimp only [fSub] at h1
+  have ha : (⟨a, rfl⟩ : Q (encA a)).choose = a := encA.injective (⟨a, rfl⟩ : Q (encA a)).choose_spec
+  rw [h1, ha]
+
+/-- Transitivity of `PromisePolyTimeReducible`. -/
+theorem PromisePolyTimeReducible.trans {α β γ : Type*} {encA : α ↪ List Bool}
+    {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
+    {X : LogPromiseProblem α} {Y : LogPromiseProblem β} {Z : LogPromiseProblem γ}
+    (h1 : PromisePolyTimeReducible encA encB X Y)
+    (h2 : PromisePolyTimeReducible encB encC Y Z) :
+    PromisePolyTimeReducible encA encC X Z := by
+  rcases h1 with ⟨f₁, g₁, hg₁, heq₁, hy₁, hn₁⟩
+  rcases h2 with ⟨f₂, g₂, hg₂, heq₂, hy₂, hn₂⟩
+  exact ⟨f₂ ∘ f₁, g₂ ∘ g₁, hg₁.comp hg₂, fun a => by simp [heq₁, heq₂],
+    fun a ha => hy₂ _ (hy₁ a ha), fun a ha => hn₂ _ (hn₁ a ha)⟩
+
+/-- Transitivity of `PolyTimeEquiv`. -/
+theorem PolyTimeEquiv.trans {α β γ : Type*} {encA : α ↪ List Bool}
+    {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
+    {X : LogPromiseProblem α} {Y : LogPromiseProblem β} {Z : LogPromiseProblem γ}
+    (h1 : PolyTimeEquiv encA encB X Y) (h2 : PolyTimeEquiv encB encC Y Z) :
+    PolyTimeEquiv encA encC X Z :=
+  ⟨h1.1.trans h2.1, h2.2.trans h1.2⟩
+
+private def pfUnaryLen (bs : List Bool) (p : ℕ) : ℕ :=
+  ((List.range (bs.length - p)).filter fun j =>
+    (List.range (j + 1)).all fun k => bs.getD (p + k) false).length
+
+private def pfUnaryEnd (bs : List Bool) (p : ℕ) : ℕ := p + pfUnaryLen bs p + 1
+
+private lemma pfUnaryLen_spec (u r : List Bool) (n : ℕ) :
+    pfUnaryLen (u ++ encUnaryPF n ++ r) u.length = n := by
+  unfold pfUnaryLen
+  have hlen : (u ++ encUnaryPF n ++ r).length - u.length = n + 1 + r.length := by
+    simp [encUnaryPF]; omega
+  rw [hlen]
+  have hfilt : (List.range (n + 1 + r.length)).filter (fun j =>
+      (List.range (j + 1)).all fun k => (u ++ encUnaryPF n ++ r).getD (u.length + k) false) =
+      (List.range (n + 1 + r.length)).filter (fun j => decide (j < n)) :=
+    List.filter_congr fun j _ => Bool.eq_iff_iff.mpr <| by
+      simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq]
+      refine ⟨fun hall => by
+        by_contra hge; have hfn := hall n (by omega)
+        rw [List.append_assoc, List.getD_eq_getElem?_getD,
+          List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left] at hfn
+        simp [encUnaryPF, List.append_assoc] at hfn, fun hjn k hk => by
+        rw [List.append_assoc, List.getD_eq_getElem?_getD,
+          List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+        have hkn : k < n := by omega
+        have hrep : k < (List.replicate n true).length := by simp [hkn]
+        simp [encUnaryPF, List.append_assoc, List.getElem?_append_left hrep, hkn]⟩
+  rw [hfilt, PaperLib.Computability.length_filter_range_lt _ _ (by omega)]
+private lemma pfUnaryEnd_spec (u : List Bool) (n : ℕ) (r : List Bool) :
+    pfUnaryEnd (u ++ encUnaryPF n ++ r) u.length = u.length + (encUnaryPF n).length := by
+  unfold pfUnaryEnd; rw [pfUnaryLen_spec]; simp [encUnaryPF]; omega
+private lemma encListPF_split {α : Type*} (e : α → List Bool) (ys : List α) (j : ℕ) :
+    encListPF e ys = (ys.take j).flatMap (fun x => true :: e x) ++ encListPF e (ys.drop j) := by
+  induction ys generalizing j with
+  | nil => simp [encListPF]
+  | cons _ _ ih => cases j with | zero => simp | succ j => simp [encListPF, ih j, List.append_assoc]
+private lemma encListPF_length_eq {α : Type*} (e : α → List Bool) (ys : List α) :
+    (encListPF e ys).length = (ys.flatMap fun x => true :: e x).length + 1 := by
+  simpa [encListPF] using congrArg List.length (encListPF_split e ys ys.length)
+private lemma length_lt_encListPF {α : Type*} (e : α → List Bool) (ys : List α) :
+    ys.length < (encListPF e ys).length := by
+  induction ys with | nil => simp [encListPF] | cons _ _ ih => simp [encListPF]; omega
+
+private def pfStep (endElem : List Bool → ℕ → ℕ) (bs : List Bool) (pos : ℕ) : ℕ :=
+  if bs.getD pos false then min (endElem bs (pos + 1)) bs.length else min pos bs.length
+private def pfAdvance (endElem : List Bool → ℕ → ℕ) (bs : List Bool) (p k : ℕ) : ℕ :=
+  (pfStep endElem bs)^[k] (min p bs.length)
+private def pfListEnd (endElem : List Bool → ℕ → ℕ) (bs : List Bool) (p : ℕ) : ℕ :=
+  pfAdvance endElem bs p bs.length + 1
+private def pfListLen (endElem : List Bool → ℕ → ℕ) (bs : List Bool) (p : ℕ) : ℕ :=
+  ((List.range bs.length).filter fun k => bs.getD (pfAdvance endElem bs p k) false).length
+
+private lemma pfTag_getD {α : Type} (e : α → List Bool) (u r : List Bool) (xs : List α) (k : ℕ) :
+    (u ++ encListPF e xs ++ r).getD (u.length + ((xs.take k).flatMap fun x => true :: e x).length)
+      false = decide (k < xs.length) := by
+  let pre := u ++ (xs.take k).flatMap fun x => true :: e x
+  have hl : pre.length = u.length + ((xs.take k).flatMap fun x => true :: e x).length := by
+    simp [pre]
+  rw [← hl]
+  by_cases hk : k < xs.length
+  · have hsp := encListPF_split e xs k; have hdrop := List.drop_eq_getElem_cons hk
+    have heq : u ++ encListPF e xs ++ r =
+        pre ++ [true] ++ (e (xs[k]'hk) ++ encListPF e (xs.drop (k + 1)) ++ r) := by
+      simp only [pre, hsp, hdrop, encListPF, List.append_assoc, List.cons_append, List.nil_append]
+    rw [heq, List.append_assoc, List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl,
+      Nat.sub_self]; simp [hk]
+  · have hsp := encListPF_split e xs xs.length; rw [List.take_length, List.drop_length] at hsp
+    have htk : xs.take k = xs := List.take_of_length_le (by omega)
+    have heq : u ++ encListPF e xs ++ r = pre ++ [false] ++ r := by
+      simp only [pre, htk, hsp, encListPF, List.append_assoc]
+    rw [heq, List.append_assoc, List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl,
+      Nat.sub_self]; simp [hk]
+
+private lemma pfAdvance_spec {α : Type} {e : α → List Bool} {endElem : List Bool → ℕ → ℕ}
+    (hend : ∀ u x r, endElem (u ++ e x ++ r) u.length = u.length + (e x).length)
+    (u r : List Bool) (xs : List α) (k : ℕ) :
+    pfAdvance endElem (u ++ encListPF e xs ++ r) u.length k =
+      u.length + ((xs.take k).flatMap fun x => true :: e x).length := by
+  have hle_all : u.length + (xs.flatMap fun x => true :: e x).length <
+      (u ++ encListPF e xs ++ r).length := by simp [encListPF_length_eq]; omega
+  induction k with
+  | zero => unfold pfAdvance; simp
+  | succ k ih =>
+    unfold pfAdvance at ih ⊢; rw [Function.iterate_succ_apply', ih]
+    have hbit := pfTag_getD e u r xs k
+    by_cases hk : k < xs.length
+    · have hsp := encListPF_split e xs k; have hdrop := List.drop_eq_getElem_cons hk
+      let pre := u ++ (xs.take k).flatMap fun x => true :: e x
+      have hl : pre.length = u.length + ((xs.take k).flatMap fun x => true :: e x).length := by
+        simp [pre]
+      have hbs_eq : u ++ encListPF e xs ++ r =
+          pre ++ [true] ++ e (xs[k]'hk) ++ (encListPF e (xs.drop (k + 1)) ++ r) := by
+        simp only [pre, hsp, hdrop, encListPF, List.append_assoc, List.cons_append, List.nil_append]
+      have hendk : endElem (u ++ encListPF e xs ++ r) (pre.length + 1) =
+          pre.length + 1 + (e (xs[k]'hk)).length := by
+        have h1 : (pre ++ [true]).length = pre.length + 1 := by simp
+        rw [← h1, hbs_eq, hend (pre ++ [true]) (xs[k]'hk) _, h1]
+      have hle : pre.length + 1 + (e (xs[k]'hk)).length ≤ (u ++ encListPF e xs ++ r).length := by
+        rw [hbs_eq]; simp; omega
+      unfold pfStep; simp only [hbit, hk, decide_true, ↓reduceIte]
+      rw [← hl, hendk, min_eq_left hle, hl]
+      simp only [List.take_succ_eq_append_getElem hk, List.flatMap_append, List.flatMap_singleton,
+        List.length_append, List.length_cons]; omega
+    · unfold pfStep; rw [hbit]
+      have htk : xs.take k = xs := List.take_of_length_le (by omega)
+      have htk1 : xs.take (k + 1) = xs := List.take_of_length_le (by omega)
+      simp only [hk, decide_false, Bool.false_eq_true, ↓reduceIte, htk, htk1]
+      exact min_eq_left (Nat.le_of_lt hle_all)
+
+private lemma pfListEnd_spec {α : Type} {e : α → List Bool} {endElem : List Bool → ℕ → ℕ}
+    (hend : ∀ u x r, endElem (u ++ e x ++ r) u.length = u.length + (e x).length)
+    (u r : List Bool) (xs : List α) :
+    pfListEnd endElem (u ++ encListPF e xs ++ r) u.length = u.length + (encListPF e xs).length := by
+  have hlt : xs.length ≤ (u ++ encListPF e xs ++ r).length := by
+    have := length_lt_encListPF e xs; simp; omega
+  unfold pfListEnd
+  rw [pfAdvance_spec hend u r xs _, List.take_of_length_le hlt, encListPF_length_eq]; omega
+private lemma pfListLen_spec {α : Type} {e : α → List Bool} {endElem : List Bool → ℕ → ℕ}
+    (hend : ∀ u x r, endElem (u ++ e x ++ r) u.length = u.length + (e x).length)
+    (u r : List Bool) (xs : List α) :
+    pfListLen endElem (u ++ encListPF e xs ++ r) u.length = xs.length := by
+  have hlt : xs.length < (u ++ encListPF e xs ++ r).length := by
+    have := length_lt_encListPF e xs; simp; omega
+  unfold pfListLen
+  rw [List.filter_congr fun k _ => by rw [pfAdvance_spec hend u r xs k, pfTag_getD],
+    PaperLib.Computability.length_filter_range_lt _ _ (Nat.le_of_lt hlt)]
+private lemma pfElem_split {α : Type} {e : α → List Bool} {endElem : List Bool → ℕ → ℕ}
+    (hend : ∀ u x r, endElem (u ++ e x ++ r) u.length = u.length + (e x).length)
+    (u r : List Bool) (xs : List α) {k : ℕ} (hk : k < xs.length) :
+    ∃ u' r', u ++ encListPF e xs ++ r = u' ++ e (xs[k]'hk) ++ r' ∧
+      u'.length = pfAdvance endElem (u ++ encListPF e xs ++ r) u.length k + 1 := by
+  have hsp := encListPF_split e xs k; have hdrop := List.drop_eq_getElem_cons hk
+  exact ⟨u ++ (xs.take k).flatMap (fun x => true :: e x) ++ [true],
+    encListPF e (xs.drop (k + 1)) ++ r,
+    by simp only [hsp, hdrop, encListPF_cons, List.append_assoc, List.cons_append, List.nil_append],
+    by rw [pfAdvance_spec hend u r xs k]; simp [Nat.add_assoc]⟩
+private abbrev eB : List Bool → List Bool := id
+private lemma poly_pfUnaryLen :
+    ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit (fun p => pfUnaryLen p.1 p.2) :=
+  (psub (plen pfst) psnd).count_lt
+    ((padd psnd (pconst 1)).forall_lt
+      (pget_d ((pfst.comp pfst).comp pfst) (padd ((pfst.comp pfst).comp psnd) psnd)))
+private lemma poly_pfUnaryEnd :
+    ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit (fun p => pfUnaryEnd p.1 p.2) :=
+  padd (padd psnd poly_pfUnaryLen) (pconst 1)
+private lemma poly_pfAdvance {endElem : List Bool → ℕ → ℕ}
+    (hend : ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit
+      (fun p => endElem p.1 p.2)) :
+    ComputableInPolyTime (encodeProdList (encodeProdList eB unaryUnit) unaryUnit) unaryUnit
+      (fun p => pfAdvance endElem p.1.1 p.1.2 p.2) := by
+  let eX := encodeProdList (encodeProdList eB unaryUnit) unaryUnit
+  have hmin : ∀ {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ},
+      ComputableInPolyTime ea unaryUnit f → ComputableInPolyTime ea unaryUnit g →
+      ComputableInPolyTime ea unaryUnit (fun x => min (f x) (g x)) :=
+    fun hf hg => (ComputableInPolyTime.ite (ple hf hg) hf hg).of_eq fun _ => by simp [min_def]
+  have hinit : ComputableInPolyTime eX eB (fun x => List.replicate (min x.1.2 x.1.1.length) true) :=
+    ((hmin (pfst.comp psnd) (plen (pfst.comp pfst))).prodMk (pconst true)).comp
+      computableInPolyTime_list_replicate
+  have hstep : ComputableInPolyTime (encodeProdList (encodeProdList eX unaryUnit) eB) eB
+      (fun q => List.replicate (pfStep endElem q.1.1.1.1 q.2.length) true) := by
+    let hbs := ((pfst (ea := encodeProdList eX unaryUnit) (eb := eB) |>.comp pfst).comp pfst).comp
+      pfst
+    let hpos := plen (psnd (ea := encodeProdList eX unaryUnit) (eb := eB))
+    let hnext := ComputableInPolyTime.ite (pget_d hbs hpos)
+      (hmin ((hbs.prodMk (padd hpos (pconst 1))).comp hend) (plen hbs)) (hmin hpos (plen hbs))
+    exact (hnext.prodMk (pconst true)).comp computableInPolyTime_list_replicate
+  have hinv : ∀ (x : (List Bool × ℕ) × ℕ) (j : ℕ),
+      iterUnary (fun q => List.replicate (pfStep endElem q.1.1.1.1 q.2.length) true)
+        (fun x => List.replicate (min x.1.2 x.1.1.length) true) x j =
+      List.replicate (pfAdvance endElem x.1.1 x.1.2 j) true := fun x j => by
+    induction j with
+    | zero => simp [pfAdvance]
+    | succ j ih =>
+      rw [iterUnary_succ, ih, List.length_replicate]; unfold pfAdvance
+      rw [Function.iterate_succ_apply']
+  have hiter := psnd.iterate_unary hinit hstep Polynomial.X fun x j _ => by
+    rw [hinv, List.length_replicate]
+    have hle : pfAdvance endElem x.1.1 x.1.2 j ≤ x.1.1.length := by
+      cases j with
+      | zero => exact Nat.min_le_right _ _
+      | succ j =>
+        unfold pfAdvance; rw [Function.iterate_succ_apply']; unfold pfStep
+        split_ifs <;> exact Nat.min_le_right _ _
+    simp only [Polynomial.eval_X]; exact hle.trans (by simp; omega)
+  exact (plen hiter).of_eq fun x => by rw [hinv, List.length_replicate]
+private lemma poly_pfListEnd {endElem : List Bool → ℕ → ℕ}
+    (hend : ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit
+      (fun p => endElem p.1 p.2)) :
+    ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit
+      (fun p => pfListEnd endElem p.1 p.2) :=
+  padd (((computableInPolyTime_id _).prodMk (plen pfst)).comp (poly_pfAdvance hend)) (pconst 1)
+private lemma poly_pfListLen {endElem : List Bool → ℕ → ℕ}
+    (hend : ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit
+      (fun p => endElem p.1 p.2)) :
+    ComputableInPolyTime (encodeProdList eB unaryUnit) unaryUnit
+      (fun p => pfListLen endElem p.1 p.2) :=
+  (plen pfst).count_lt (pget_d (pfst.comp pfst) (poly_pfAdvance hend))
+
+private abbrev pfEnd1 := pfListEnd pfUnaryEnd
+private abbrev pfEnd2 := pfListEnd pfEnd1
+private lemma pfEnd1_spec (u : List Bool) (t : List ℕ) (r : List Bool) :
+    pfEnd1 (u ++ encListPF encUnaryPF t ++ r) u.length =
+      u.length + (encListPF encUnaryPF t).length := pfListEnd_spec pfUnaryEnd_spec u r t
+private lemma pfEnd2_spec (u : List Bool) (tbl : List (List ℕ)) (r : List Bool) :
+    pfEnd2 (u ++ encListPF (encListPF encUnaryPF) tbl ++ r) u.length =
+      u.length + (encListPF (encListPF encUnaryPF) tbl).length := pfListEnd_spec pfEnd1_spec u r tbl
+
+/-- Extracting domain size `a.1` in unary from `encStructure` is computable in polynomial time. -/
+theorem computableInPolyTime_encStructure_dom :
+    ComputableInPolyTime encStructure unaryUnit Prod.fst :=
+  PaperLib.Computability.computableInPolyTime_reencode_along
+    (((computableInPolyTime_id (id : List Bool → List Bool)).prodMk (pconst 0)).comp
+      poly_pfUnaryLen) encStructure (fun _ => rfl) fun a => congrArg unaryUnit <| by
+      simpa [encStructure_apply, encPairPF_apply] using
+        (pfUnaryLen_spec [] (encListPF (encListPF (encListPF encUnaryPF)) a.2) a.1).symm
+
+/-- Extracting table count `a.2.length` in unary from `encStructure` is computable in polynomial
+time. -/
+theorem computableInPolyTime_encStructure_numTables :
+    ComputableInPolyTime encStructure unaryUnit (fun a : EncodedStructure => a.2.length) :=
+  PaperLib.Computability.computableInPolyTime_reencode_along
+    (((computableInPolyTime_id (id : List Bool → List Bool)).prodMk
+      (((computableInPolyTime_id _).prodMk (pconst 0)).comp poly_pfUnaryEnd)).comp
+      (poly_pfListLen (poly_pfListEnd (poly_pfListEnd poly_pfUnaryEnd)))) encStructure
+    (fun _ => rfl) fun a => congrArg unaryUnit <| by
+      have hu : pfUnaryEnd (encStructure a) 0 = (encUnaryPF a.1).length := by
+        simpa [encStructure_apply, encPairPF_apply] using pfUnaryEnd_spec [] a.1 _
+      change a.2.length = pfListLen pfEnd2 (encStructure a) (pfUnaryEnd (encStructure a) 0)
+      rw [hu]; simpa [encStructure_apply, encPairPF_apply] using
+        (pfListLen_spec pfEnd2_spec (encUnaryPF a.1) [] a.2).symm
+
+private lemma encStructure_split1 (a : EncodedStructure) {i : ℕ} (hi : i < a.2.length) :
+    ∃ u₁ r₁, encStructure a = u₁ ++ encListPF (encListPF encUnaryPF) (a.2[i]'hi) ++ r₁ ∧
+      pfAdvance pfEnd2 (encStructure a) (pfUnaryEnd (encStructure a) 0) i + 1 = u₁.length := by
+  have hu : pfUnaryEnd (encStructure a) 0 = (encUnaryPF a.1).length := by
+    simpa [encStructure_apply, encPairPF_apply] using pfUnaryEnd_spec [] a.1 _
+  obtain ⟨u₁, r₁, hsp, hl⟩ := pfElem_split pfEnd2_spec (encUnaryPF a.1) [] a.2 hi
+  exact ⟨u₁, r₁, by simpa [encStructure_apply, encPairPF_apply] using hsp, by
+    rw [hu]; simpa [encStructure_apply, encPairPF_apply] using hl.symm⟩
+
+private lemma encStructure_split2 (a : EncodedStructure) {i m : ℕ} (hi : i < a.2.length)
+    (hm : m < (a.2[i]'hi).length) :
+    ∃ u₂ r₂, encStructure a = u₂ ++ encListPF encUnaryPF ((a.2[i]'hi)[m]'hm) ++ r₂ ∧
+      pfAdvance pfEnd1 (encStructure a)
+        (pfAdvance pfEnd2 (encStructure a) (pfUnaryEnd (encStructure a) 0) i + 1) m + 1 =
+      u₂.length := by
+  obtain ⟨u₁, r₁, hEq₁, hp₁⟩ := encStructure_split1 a hi
+  obtain ⟨u₂, r₂, hsp₂, hl₂⟩ := pfElem_split pfEnd1_spec u₁ r₁ (a.2[i]'hi) hm
+  exact ⟨u₂, r₂, hEq₁.trans hsp₂, by rw [hp₁, hEq₁]; exact hl₂.symm⟩
+
+/-- Extracting table length `(a.2.getD i []).length` in unary from `encStructure` is computable in
+polynomial time. -/
+theorem computableInPolyTime_encStructure_tableLen :
+    ComputableInPolyTime (encodeProdList encStructure unaryUnit) unaryUnit
+      (fun p : EncodedStructure × ℕ => (p.1.2.getD p.2 []).length) := by
+  have hEnd1 := poly_pfListEnd poly_pfUnaryEnd; have hEnd2 := poly_pfListEnd hEnd1
+  have hbs : ComputableInPolyTime (encodeProdList encStructure unaryUnit) eB
+      (fun p => encStructure p.1) :=
+    PaperLib.Computability.computableInPolyTime_of_encode_eq pfst fun _ => rfl
+  have hp0 := (hbs.prodMk (pconst 0)).comp poly_pfUnaryEnd
+  have hpos := padd (((hbs.prodMk hp0).prodMk psnd).comp (poly_pfAdvance hEnd2)) (pconst 1)
+  exact (ComputableInPolyTime.ite (plt psnd (pfst.comp computableInPolyTime_encStructure_numTables))
+    ((hbs.prodMk hpos).comp (poly_pfListLen hEnd1)) (pconst 0)).of_eq fun p => by
+      dsimp only [Function.comp_apply]
+      by_cases hi : p.2 < p.1.2.length
+      · simp only [hi, decide_true, ↓reduceIte]
+        obtain ⟨u₁, r₁, hEq, hposEq⟩ := encStructure_split1 p.1 hi
+        rw [hposEq, hEq, pfListLen_spec pfEnd1_spec u₁ r₁, List.getD_eq_getElem _ _ hi]
+      · simp only [hi, decide_false, Bool.false_eq_true, ↓reduceIte]
+        rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hi)]; rfl
+
+/-- Extracting tuple length `((a.2.getD i []).getD m []).length` in unary from `encStructure` is
+computable in polynomial time. -/
+theorem computableInPolyTime_encStructure_tupleLen :
+    ComputableInPolyTime (encodeProdList (encodeProdList encStructure unaryUnit) unaryUnit)
+      unaryUnit
+      (fun p : (EncodedStructure × ℕ) × ℕ => ((p.1.1.2.getD p.1.2 []).getD p.2 []).length) := by
+  have hE1 := poly_pfListEnd poly_pfUnaryEnd; have hE2 := poly_pfListEnd hE1
+  have hbs : ComputableInPolyTime (encodeProdList (encodeProdList encStructure unaryUnit) unaryUnit)
+      eB (fun p => encStructure p.1.1) :=
+    PaperLib.Computability.computableInPolyTime_of_encode_eq (pfst.comp pfst) fun _ => rfl
+  have hp0 := (hbs.prodMk (pconst 0)).comp poly_pfUnaryEnd
+  have hp1 := padd (((hbs.prodMk hp0).prodMk (pfst.comp psnd)).comp (poly_pfAdvance hE2))
+    (pconst 1)
+  have hp2 := padd (((hbs.prodMk hp1).prodMk psnd).comp (poly_pfAdvance hE1)) (pconst 1)
+  have hlt := (plt (pfst.comp psnd)
+      ((pfst.comp pfst).comp computableInPolyTime_encStructure_numTables)).and
+    (plt psnd (pfst.comp computableInPolyTime_encStructure_tableLen))
+  exact (ComputableInPolyTime.ite hlt ((hbs.prodMk hp2).comp (poly_pfListLen poly_pfUnaryEnd))
+    (pconst 0)).of_eq fun p => by
+      dsimp only [Function.comp_apply]
+      by_cases hi : p.1.2 < p.1.1.2.length
+      · by_cases hm : p.2 < (p.1.1.2.getD p.1.2 []).length
+        · simp only [hi, hm, decide_true, Bool.and_self, ↓reduceIte]
+          have hhm : p.2 < (p.1.1.2[p.1.2]'hi).length := by rwa [List.getD_eq_getElem _ _ hi] at hm
+          obtain ⟨u₂, r₂, hEq₂, hp₂⟩ := encStructure_split2 p.1.1 hi hhm
+          rw [hp₂, hEq₂, pfListLen_spec pfUnaryEnd_spec u₂ r₂,
+            List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hhm]
+        · simp only [hi, hm, decide_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+          rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hm)]; rfl
+      · simp only [hi, decide_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+        rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hi)]; rfl
+
+/-- Extracting tuple entry `(((a.2.getD i []).getD m []).getD j 0)` in unary from `encStructure`
+is computable in polynomial time. -/
+theorem computableInPolyTime_encStructure_tupleEntry :
+    ComputableInPolyTime
+      (encodeProdList (encodeProdList (encodeProdList encStructure unaryUnit) unaryUnit) unaryUnit)
+      unaryUnit
+      (fun p : ((EncodedStructure × ℕ) × ℕ) × ℕ =>
+        ((p.1.1.1.2.getD p.1.1.2 []).getD p.1.2 []).getD p.2 0) := by
+  have hE1 := poly_pfListEnd poly_pfUnaryEnd; have hE2 := poly_pfListEnd hE1
+  have hbs : ComputableInPolyTime
+      (encodeProdList (encodeProdList (encodeProdList encStructure unaryUnit) unaryUnit) unaryUnit)
+      (id : List Bool → List Bool) (fun p => encStructure p.1.1.1) :=
+    PaperLib.Computability.computableInPolyTime_of_encode_eq ((pfst.comp pfst).comp pfst)
+      fun _ => rfl
+  have hp0 := (hbs.prodMk (pconst 0)).comp poly_pfUnaryEnd
+  have hp1 := padd (((hbs.prodMk hp0).prodMk ((pfst.comp pfst).comp psnd)).comp
+    (poly_pfAdvance hE2)) (pconst 1)
+  have hp2 := padd (((hbs.prodMk hp1).prodMk (pfst.comp psnd)).comp (poly_pfAdvance hE1)) (pconst 1)
+  have hp3 := padd (((hbs.prodMk hp2).prodMk psnd).comp (poly_pfAdvance poly_pfUnaryEnd)) (pconst 1)
+  have hlt := ((plt ((pfst.comp pfst).comp psnd)
+      (((pfst.comp pfst).comp pfst).comp computableInPolyTime_encStructure_numTables)).and
+    (plt (pfst.comp psnd) ((pfst.comp pfst).comp computableInPolyTime_encStructure_tableLen))).and
+    (plt psnd (pfst.comp computableInPolyTime_encStructure_tupleLen))
+  exact (ComputableInPolyTime.ite hlt ((hbs.prodMk hp3).comp poly_pfUnaryLen) (pconst 0)).of_eq
+    fun p => by
+      dsimp only [Function.comp_apply]
+      by_cases hi : p.1.1.2 < p.1.1.1.2.length
+      · by_cases hm : p.1.2 < (p.1.1.1.2.getD p.1.1.2 []).length
+        · by_cases hj : p.2 < ((p.1.1.1.2.getD p.1.1.2 []).getD p.1.2 []).length
+          · simp only [hi, hm, hj, decide_true, Bool.and_self, ↓reduceIte]
+            have hhm : p.1.2 < (p.1.1.1.2[p.1.1.2]'hi).length := by
+              rwa [List.getD_eq_getElem _ _ hi] at hm
+            obtain ⟨u₂, r₂, hEq₂, hp₂⟩ := encStructure_split2 p.1.1.1 hi hhm
+            have hhj : p.2 < ((p.1.1.1.2[p.1.1.2]'hi)[p.1.2]'hhm).length := by
+              rwa [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hhm] at hj
+            obtain ⟨u₃, r₃, hsp₃, hl₃⟩ := pfElem_split pfUnaryEnd_spec u₂ r₂
+              ((p.1.1.1.2[p.1.1.2]'hi)[p.1.2]'hhm) hhj
+            rw [hp₂, hEq₂, hl₃.symm, hsp₃, pfUnaryLen_spec, List.getD_eq_getElem _ _ hi,
+              List.getD_eq_getElem _ _ hhm, List.getD_eq_getElem _ _ hhj]
+          · simp only [hi, hm, hj, decide_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+            rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hj)]
+        · simp only [hi, hm, decide_false, Bool.and_false, Bool.false_and, Bool.false_eq_true,
+            ↓reduceIte]
+          rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hm)]; rfl
+      · simp only [hi, decide_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+        rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hi)]; rfl
+
+/-- Computing `encUnaryPF` from `unaryUnit` is computable in polynomial time. -/
+theorem computableInPolyTime_encUnaryPF :
+    ComputableInPolyTime unaryUnit (id : List Bool → List Bool) encUnaryPF :=
+  papp (((computableInPolyTime_id unaryUnit).prodMk (pconst true)).comp
+    computableInPolyTime_list_replicate) (pconst [false])
+
+/-- Building `encListPF e` of `(List.range (bound x)).map (fun i => g (x, i))` is computable in
+polynomial time. -/
+theorem computableInPolyTime_encListPF_build {α β αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {e : β → List Bool} {bound : α → ℕ} {g : α × ℕ → β}
+    (hbound : ComputableInPolyTime ea unaryUnit bound)
+    (hg : ComputableInPolyTime (encodeProdList ea unaryUnit) (id : List Bool → List Bool)
+      (fun p => e (g p))) :
+    ComputableInPolyTime ea (id : List Bool → List Bool)
+      (fun x => encListPF e ((List.range (bound x)).map fun i => g (x, i))) :=
+  (papp (hbound.build_flatMap_bool
+    (((pconst true).prodMk hg).comp computableInPolyTime_list_cons)) (pconst [false])).of_eq
+    fun x => List.rec rfl (fun _ _ ih => by simp [← ih, List.append_assoc]) (List.range (bound x))
+
+end EncStructurePoly
 
 end PCSP
 

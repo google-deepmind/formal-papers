@@ -59,6 +59,12 @@ nontrivial complex separation witnesses on `Fin 2 → ℂ`.
 * `LinearMap.stdHermitianFinTwo`, `LinearMap.rankOneHermitianFinTwo`,
   `LinearMap.lorentzHermitianFinTwo`: explicit complex witnesses on `Fin 2 → ℂ` separating
   `IsPosDef`, `IsPosSemidef`, and `IsSymm` (with non-subspace isotropic cone).
+
+## References
+
+* Siarhei Finski, *Geometry at the infinity of the space of positive metrics: test
+  configurations, geodesic rays and chordal distances*, arXiv:2305.15300 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

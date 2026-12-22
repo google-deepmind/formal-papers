@@ -25,6 +25,11 @@ in `EuclideanSpace ℝ (Fin 2)` from the closed unit square `[0, 1]²`:
 - `EuclideanSpace.exists_symmBiLipschitzOnWith_unitSquare_stdTrapezium`,
   `EuclideanSpace.exists_symmBiLipschitzOnWith_unitSquare_trapezium`: quantitative piecewise-affine
   bi-Lipschitz parameterizations of standardized and isometrically placed planar trapezia.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -7,7 +7,6 @@ module
 
 public import PaperLib.Analysis.Matrix.ContinuumStrain
 public import PaperLib.Analysis.Matrix.NumericalRange
-public import CslibFrontier.Foundations.Analysis.ODE.LinearFlow
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -59,6 +58,11 @@ Finite-dimensional dissipative matrix theory over `ℝ`, bridging
 - `Matrix.dampedOscillatorBlock`, `Matrix.planarRot`, `Matrix.modalDampedMatrix`,
   `Matrix.softplusModalDampedMatrix`, exact exponentials, norms, and dichotomy theorems.
 - `Matrix.hurwitzTransientGrowthFinTwo` and `exists_*_fin_two` separation witnesses.
+
+## References
+
+* Dmitriy Drusvyatskiy, Lin Xiao, *Stochastic optimization with decision-dependent
+  distributions*, arXiv:2011.11173 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +157,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 @[simp] theorem toEuclideanCLM_exp_smul (t : ℝ) (A : Matrix ι ι ℝ) :
     toEuclideanCLM (𝕜 := ℝ) (exp (t • A)) = exp (t • toEuclideanCLM (𝕜 := ℝ) A) := by
-  rw [toEuclideanCLM_exp, map_smul]
+  rw [← map_smul]
+  open scoped Matrix.Norms.L2Operator in
+  exact map_exp_of_mem_ball (𝕂 := ℝ) (toEuclideanCLM (n := ι) (𝕜 := ℝ))
+    (Matrix.continuous_toEuclideanCLM (ι := ι) (𝕜 := ℝ)) (t • A) <|
+    (expSeries_radius_eq_top ℝ (Matrix ι ι ℝ)).symm ▸ edist_lt_top _ _
 
 theorem exp_smul_pow_eq (A : Matrix ι ι ℝ) (t : ℝ) (m : ℕ) :
     exp (t • A) ^ m = exp (((m : ℝ) * t) • A) := by
@@ -829,7 +837,7 @@ theorem exp_pow_le_norm_toEuclideanCLM_exp_smul_modalDampedMatrix_pow (γ ω : �
     Real.exp (-γ i₀ * t) ^ m ≤ ‖toEuclideanCLM (𝕜 := ℝ) (exp (t • modalDampedMatrix γ ω) ^ m)‖ := by
   have : Nonempty κ := ⟨i₀⟩
   rw [exp_smul_modalDampedMatrix_pow, norm_toEuclideanCLM_exp_smul_modalDampedMatrix,
-    ← Real.exp_nat_mul, show (m : ℝ) * (-γ i₀ * t) = -γ i₀ * ((m : ℝ) * t) by ring]
+    ← Real.exp_natCast_mul, show (m : ℝ) * (-γ i₀ * t) = -γ i₀ * ((m : ℝ) * t) by ring]
   exact Finset.le_sup' (f := fun i : κ ↦ Real.exp (-γ i * ((m : ℝ) * t))) (Finset.mem_univ i₀)
 
 /-- Unstable mode divergence: if `0 < t` and `γ i₀ < 0`, powers diverge exponentially. -/

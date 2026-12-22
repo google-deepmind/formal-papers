@@ -35,6 +35,8 @@ cycles `C_n`, `n ≥ 3`) all ring graphs:
   (2008), 689–709, Theorem 2.1.
 * U. Nagel and S. Petrović, *Properties of cut ideals associated to ring graphs*, J. Commut.
   Algebra 1 (2009), no. 3, 547–565, Corollary 4.3 and Theorem 6.2.
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,7 +54,7 @@ private theorem toricIdeal_rootedCutExponent_label
     {K W ι : Type*} [CommRing K] {G' : SimpleGraph W} [Fintype G'.edgeSet]
     (r₀ : W) (T : Set W) (hr₀ : r₀ ∈ T) (hTclique : G'.IsClique T)
     (hTcard : T.ncard = 1 ∨ T.ncard = 2) (lbl : RootedPartition W r₀ → (ι → Bool))
-    (hlbl_det : ∀ x : ι, ∃ t ∈ T, ∀ f : RootedPartition W r₀, lbl f x = f.1 t) :
+    (hlbl_det : ∀ x : ι, ∃ t ∈ T, ∀ f : RootedPartition W r₀, lbl f x = f.val t) :
     TauCeti.toricIdeal K (fun f : RootedPartition W r₀ ↦
       (G'.rootedCutExponent r₀ f, Finsupp.single (lbl f) 1)) =
     G'.rootedHeightOneCutIdeal K r₀ := by
@@ -67,7 +69,7 @@ private theorem toricIdeal_rootedCutExponent_label
     intro w; induction w using Finsupp.induction_linear with
     | zero => simp
     | add x y ihx ihy =>
-      simp only [map_add, Prod.snd_add, Finsupp.add_apply]
+      simp only [map_add, Prod.snd_add, add_apply]
       rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ihx, ihy]
     | single f k => simp [cfg0, Finsupp.linearCombination_single]
   have hfst_eq : ∀ w : RootedPartition W r₀ →₀ ℕ,
@@ -105,7 +107,7 @@ private theorem toricIdeal_rootedCutExponent_label
       rw [ht'₀] at ht'
       have hc_const : ∀ f : RootedPartition W r₀, lbl f = fun _ ↦ false := by
         intro f; ext x; obtain ⟨t, ht, htx⟩ := hlbl_det x; rw [ht'] at ht
-        rw [htx f, Set.mem_singleton_iff.mp ht]; exact f.2
+        rw [htx f, Set.mem_singleton_iff.mp ht]; exact f.property
       have hsum_c : ∀ w : RootedPartition W r₀ →₀ ℕ,
           (Finsupp.linearCombination ℕ cfgL w).2 =
             Finsupp.single (fun _ : ι ↦ false) (w.sum fun _ k ↦ k) := by
@@ -131,9 +133,9 @@ private theorem toricIdeal_rootedCutExponent_label
       let cFalse : C := fun _ ↦ false
       let cTrue : C := fun z ↦ if (hlbl_det z).choose = r₁ then true else false
       have hc_cases : ∀ f : RootedPartition W r₀,
-          (f.1 r₁ = false ∧ lbl f = cFalse ∧ (cfg0 f).1 e₀ = 0) ∨
-          (f.1 r₁ = true ∧ lbl f = cTrue ∧ (cfg0 f).1 e₀ = 1) := by
-        intro f; cases hf1 : f.1 r₁
+          (f.val r₁ = false ∧ lbl f = cFalse ∧ (cfg0 f).1 e₀ = 0) ∨
+          (f.val r₁ = true ∧ lbl f = cTrue ∧ (cfg0 f).1 e₀ = 1) := by
+        intro f; cases hf1 : f.val r₁
         · left; refine ⟨rfl, ?_, ?_⟩
           · ext z; obtain ⟨_, hfz⟩ := (hlbl_det z).choose_spec; rw [hfz f]
             have hzxy : (hlbl_det z).choose ∈ ({x, y} : Set W) := by rwa [← htxy]
@@ -144,10 +146,10 @@ private theorem toricIdeal_rootedCutExponent_label
             rcases hzxy with h0 | h0 <;> rcases hr₀xy with h1 | h1 <;> rcases hr₁xy with h2 | h2
             all_goals first
               | exact absurd (h2.trans h1.symm) hr₁₀
-              | rw [h0, ← h1]; exact f.2
+              | rw [h0, ← h1]; exact f.property
               | rw [h0, ← h2]; exact hf1
-          · change edgeCutIndicator s(r₀, r₁) f.1 = 0
-            simp only [edgeCutIndicator_mk, f.2, hf1]; rfl
+          · change edgeCutIndicator s(r₀, r₁) f.val = 0
+            simp only [edgeCutIndicator_mk, f.property, hf1]; rfl
         · right; refine ⟨rfl, ?_, ?_⟩
           · ext z; obtain ⟨_, hfz⟩ := (hlbl_det z).choose_spec; rw [hfz f]
             dsimp [cTrue]; split_ifs with h
@@ -160,18 +162,18 @@ private theorem toricIdeal_rootedCutExponent_label
               all_goals first
                 | exact absurd (h2.trans h1.symm) hr₁₀
                 | exact absurd (h0.trans h2.symm) h
-                | (rw [h0, ← h1]; exact f.2)
-          · change edgeCutIndicator s(r₀, r₁) f.1 = 1
-            rw [edgeCutIndicator_mk, f.2, hf1, ite_eq_right (fun h ↦ Bool.false_ne_true h)]
+                | (rw [h0, ← h1]; exact f.property)
+          · change edgeCutIndicator s(r₀, r₁) f.val = 1
+            rw [edgeCutIndicator_mk, f.property, hf1, ite_eq_right (fun h ↦ Bool.false_ne_true h)]
       have hle_e₀ : ∀ w : RootedPartition W r₀ →₀ ℕ,
           (Finsupp.linearCombination ℕ cfg0 w).1 e₀ ≤ w.sum (fun _ k ↦ k) := by
         intro w; induction w using Finsupp.induction_linear with
         | zero => simp
         | add a b iha ihb =>
-          simp only [map_add, Prod.fst_add, Finsupp.add_apply]
+          simp only [map_add, Prod.fst_add, add_apply]
           rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]; omega
         | single f k =>
-          simp only [Finsupp.linearCombination_single, Prod.smul_fst, Finsupp.smul_apply,
+          simp only [Finsupp.linearCombination_single, Prod.smul_fst, smul_apply,
             smul_eq_mul, Finsupp.sum_single_index]
           rcases hc_cases f with ⟨_, _, he⟩ | ⟨_, _, he⟩ <;> simp [he]
       have hdecomp : ∀ w : RootedPartition W r₀ →₀ ℕ,
@@ -183,7 +185,7 @@ private theorem toricIdeal_rootedCutExponent_label
         | zero => simp
         | add a b iha ihb =>
           have hlea := hle_e₀ a; have hleb := hle_e₀ b
-          simp only [map_add, Prod.snd_add, Prod.fst_add, Finsupp.add_apply]
+          simp only [map_add, Prod.snd_add, Prod.fst_add, add_apply]
           rw [iha, ihb, Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]
           have hsub : a.sum (fun _ k ↦ k) + b.sum (fun _ k ↦ k) -
               ((Finsupp.linearCombination ℕ cfg0 a).1 e₀ +
@@ -193,7 +195,7 @@ private theorem toricIdeal_rootedCutExponent_label
           rw [hsub, Finsupp.single_add, Finsupp.single_add]; abel
         | single f k =>
           simp only [cfgL, Finsupp.linearCombination_single, Prod.smul_snd, Prod.smul_fst,
-            Finsupp.smul_apply, smul_eq_mul, Finsupp.sum_single_index, Finsupp.smul_single]
+            smul_apply, smul_eq_mul, Finsupp.sum_single_index, Finsupp.smul_single]
           rcases hc_cases f with ⟨_, hcf, he0⟩ | ⟨_, hct, he1⟩
           · simp [hcf, he0]
           · simp [hct, he1]
@@ -221,23 +223,23 @@ private noncomputable def gluingFiberProdEquiv
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : A.induce S₁ ≃g B.induce S₂) (s₀ : V₁) (hs₀ : s₀ ∈ S₁) :
     RootedPartition (GluingVertex φ) (gluingInl φ s₀) ≃
       TauCeti.FiberProdIdx
-        (fun f : RootedPartition V₁ s₀ ↦ fun x : S₁ ↦ f.1 x.1)
-        (fun g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).1 ↦ fun x : S₁ ↦ g.1 (φ x).1) where
+        (fun f : RootedPartition V₁ s₀ ↦ fun x : S₁ ↦ f.val x.val)
+        (fun g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).val ↦ fun x : S₁ ↦ g.val (φ x).val) where
   toFun h :=
-    ⟨(⟨fun x ↦ h.1 (gluingInl φ x), h.2⟩,
-      ⟨fun y ↦ h.1 (gluingInr φ y), by
-        change h.1 (gluingInr φ (φ ⟨s₀, hs₀⟩).1) = false
-        rw [← gluingInl_apply_eq_gluingInr φ ⟨s₀, hs₀⟩]; exact h.2⟩),
-      by ext x; exact congrArg h.1 (gluingInl_apply_eq_gluingInr φ x)⟩
+    ⟨(⟨fun x ↦ h.val (gluingInl φ x), h.property⟩,
+      ⟨fun y ↦ h.val (gluingInr φ y), by
+        change h.val (gluingInr φ (φ ⟨s₀, hs₀⟩).val) = false
+        rw [← gluingInl_apply_eq_gluingInr φ ⟨s₀, hs₀⟩]; exact h.property⟩),
+      by ext x; exact congrArg h.val (gluingInl_apply_eq_gluingInr φ x)⟩
   invFun p :=
-    ⟨Quotient.lift (Sum.elim p.1.1.1 p.1.2.1) (by
+    ⟨Quotient.lift (Sum.elim p.val.1.val p.val.2.val) (by
       rintro (x | y) (x' | y') hrel
       · simp only [gluingSetoid_inl_inl] at hrel; rw [hrel]
       · obtain ⟨hx, hy, hφ⟩ := hrel
-        have h1 := congrFun p.2 ⟨x, hx⟩; dsimp only at h1; rw [hφ] at h1; exact h1
+        have h1 := congrFun p.property ⟨x, hx⟩; dsimp only at h1; rw [hφ] at h1; exact h1
       · obtain ⟨hx, hy, hφ⟩ := hrel
-        have h1 := congrFun p.2 ⟨x', hx⟩; dsimp only at h1; rw [hφ] at h1; exact h1.symm
-      · simp only [gluingSetoid_inr_inr] at hrel; rw [hrel]), p.1.1.2⟩
+        have h1 := congrFun p.property ⟨x', hx⟩; dsimp only at h1; rw [hφ] at h1; exact h1.symm
+      · simp only [gluingSetoid_inr_inr] at hrel; rw [hrel]), p.val.1.property⟩
   left_inv h := Subtype.ext (funext fun z ↦ Quotient.inductionOn z fun x ↦ by
     rcases x with x | y <;> rfl)
   right_inv p := Subtype.ext (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))
@@ -245,14 +247,14 @@ private noncomputable def gluingFiberProdEquiv
 private def gluingInlEdge {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂}
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : A.induce S₁ ≃g B.induce S₂) (e : A.edgeSet) :
     (SimpleGraph.glue φ).edgeSet :=
-  ⟨Sym2.map (gluingInl φ) e.1, by
+  ⟨Sym2.map (gluingInl φ) e.val, by
     obtain ⟨e_val, he⟩ := e
     induction e_val using Sym2.ind with | _ x y => exact (glue_adj_inl_inl φ x y).mpr he⟩
 
 private def gluingInrEdge {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂}
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : A.induce S₁ ≃g B.induce S₂) (e : B.edgeSet) :
     (SimpleGraph.glue φ).edgeSet :=
-  ⟨Sym2.map (gluingInr φ) e.1, by
+  ⟨Sym2.map (gluingInr φ) e.val, by
     obtain ⟨e_val, he⟩ := e
     induction e_val using Sym2.ind with | _ x y => exact (glue_adj_inr_inr φ x y).mpr he⟩
 
@@ -266,20 +268,20 @@ private lemma gluing_hunit {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : Simpl
   induction w using Finsupp.induction_linear with
   | zero => simp
   | add x y ihx ihy =>
-    simp only [map_add, Prod.snd_add, Finsupp.add_apply]
+    simp only [map_add, Prod.snd_add, add_apply]
     rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ihx, ihy]
   | single h k => simp [Finsupp.linearCombination_single]
 
 private noncomputable def gluingCfg₁ {V₁ : Type*} (A : SimpleGraph V₁) [Fintype A.edgeSet]
     (S₁ : Set V₁) (s₀ : V₁) (f : RootedPartition V₁ s₀) :
     (A.edgeSet →₀ ℕ) × ((S₁ → Bool) →₀ ℕ) :=
-  (A.rootedCutExponent s₀ f, Finsupp.single (fun x : S₁ ↦ f.1 x.1) 1)
+  (A.rootedCutExponent s₀ f, Finsupp.single (fun x : S₁ ↦ f.val x.val) 1)
 
 private noncomputable def gluingCfg₂ {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂}
     [Fintype B.edgeSet] {S₁ : Set V₁} {S₂ : Set V₂} (φ : A.induce S₁ ≃g B.induce S₂)
-    (s₀ : V₁) (hs₀ : s₀ ∈ S₁) (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).1) :
+    (s₀ : V₁) (hs₀ : s₀ ∈ S₁) (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).val) :
     (B.edgeSet →₀ ℕ) × ((S₁ → Bool) →₀ ℕ) :=
-  (B.rootedCutExponent (φ ⟨s₀, hs₀⟩).1 g, Finsupp.single (fun x : S₁ ↦ g.1 (φ x).1) 1)
+  (B.rootedCutExponent (φ ⟨s₀, hs₀⟩).val g, Finsupp.single (fun x : S₁ ↦ g.val (φ x).val) 1)
 
 private noncomputable def gluingFiberProdCfg {V₁ V₂ : Type*}
     {A : SimpleGraph V₁} {B : SimpleGraph V₂} {S₁ : Set V₁} {S₂ : Set V₂}
@@ -288,7 +290,7 @@ private noncomputable def gluingFiberProdCfg {V₁ V₂ : Type*}
     RootedPartition (GluingVertex φ) (gluingInl φ s₀) →
       ((A.edgeSet →₀ ℕ) × ((S₁ → Bool) →₀ ℕ)) × ((B.edgeSet →₀ ℕ) × ((S₁ → Bool) →₀ ℕ)) :=
   (TauCeti.fiberProdConfig (gluingCfg₁ A S₁ s₀) (gluingCfg₂ φ s₀ hs₀)
-    (fun f x ↦ f.1 x.1) (fun g x ↦ g.1 (φ x).1)) ∘ gluingFiberProdEquiv φ s₀ hs₀
+    (fun f x ↦ f.val x.val) (fun g x ↦ g.val (φ x).val)) ∘ gluingFiberProdEquiv φ s₀ hs₀
 
 private lemma gluing_hsub_inl {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂}
     {S₁ : Set V₁} {S₂ : Set V₂} (φ : A.induce S₁ ≃g B.induce S₂)
@@ -305,7 +307,7 @@ private lemma gluing_hsub_inl {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : Si
   | single h k =>
     simp only [gluingFiberProdCfg, gluingCfg₁, Function.comp_apply,
       Finsupp.linearCombination_single, TauCeti.fiberProdConfig_def, Prod.smul_fst,
-      Finsupp.smul_apply, smul_eq_mul]
+      smul_apply, smul_eq_mul]
     congr 1; obtain ⟨e_val, he⟩ := eA; induction e_val using Sym2.ind with | _ x y => rfl
 
 private lemma gluing_hsub_inr {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂}
@@ -323,7 +325,7 @@ private lemma gluing_hsub_inr {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : Si
   | single h k =>
     simp only [gluingFiberProdCfg, gluingCfg₂, Function.comp_apply,
       Finsupp.linearCombination_single, TauCeti.fiberProdConfig_def, Prod.smul_fst,
-      Finsupp.smul_apply, smul_eq_mul]
+      smul_apply, smul_eq_mul]
     congr 1; obtain ⟨e_val, he⟩ := eB; induction e_val using Sym2.ind with | _ x y => rfl
 
 private theorem toricIdeal_gluing_le_rootedHeightOneCutIdeal
@@ -424,7 +426,7 @@ private lemma gluing_hc_eq {V₁ V₂ : Type*}
   have hlc_eq : ∀ w : RootedPartition (GluingVertex φ) (gluingInl φ s₀) →₀ ℕ,
       (Finsupp.linearCombination ℕ (gluingFiberProdCfg φ s₀ hs₀) w).2.2 =
       (Finsupp.linearCombination ℕ (gluingCfg₁ A S₁ s₀)
-        (w.mapDomain (fun h ↦ (eIdx h).1.1))).2 := by
+        (w.mapDomain (fun h ↦ (eIdx h).val.1))).2 := by
     intro w; induction w using Finsupp.induction_linear with
     | zero => simp
     | add x y ihx ihy => simp [Finsupp.mapDomain_add, map_add, ihx, ihy]
@@ -432,31 +434,31 @@ private lemma gluing_hc_eq {V₁ V₂ : Type*}
       simp only [gluingFiberProdCfg, gluingCfg₁, gluingCfg₂, Function.comp_apply,
         Finsupp.linearCombination_single, TauCeti.fiberProdConfig_def, Prod.smul_snd,
         Finsupp.mapDomain_single]
-      exact congrArg (fun c ↦ k • Finsupp.single c 1) (eIdx h).2.symm
+      exact congrArg (fun c ↦ k • Finsupp.single c 1) (eIdx h).property.symm
   rw [hlc_eq u, hlc_eq v]
-  have hmem_a₁ : monomial (u.mapDomain (fun h ↦ (eIdx h).1.1)) (1 : K) -
-      monomial (v.mapDomain (fun h ↦ (eIdx h).1.1)) 1 ∈ A.rootedHeightOneCutIdeal K s₀ := by
+  have hmem_a₁ : monomial (u.mapDomain (fun h ↦ (eIdx h).val.1)) (1 : K) -
+      monomial (v.mapDomain (fun h ↦ (eIdx h).val.1)) 1 ∈ A.rootedHeightOneCutIdeal K s₀ := by
     rw [rootedHeightOneCutIdeal_def]; refine monomial_sub_monomial_mem_toricIdeal ?_
     refine Prod.ext (Finsupp.ext fun eA ↦ ?_) (Finsupp.ext fun _ ↦ ?_)
     · have h1 : ∀ w : RootedPartition (GluingVertex φ) (gluingInl φ s₀) →₀ ℕ,
-          (Finsupp.linearCombination ℕ aCfg (w.mapDomain (fun h ↦ (eIdx h).1.1))).1 eA =
+          (Finsupp.linearCombination ℕ aCfg (w.mapDomain (fun h ↦ (eIdx h).val.1))).1 eA =
             (Finsupp.linearCombination ℕ gCfg w).1 (gluingInlEdge φ eA) := by
         intro w; induction w using Finsupp.induction_linear with
         | zero => simp
         | add x y ihx ihy =>
-          simp only [Finsupp.mapDomain_add, map_add, Prod.fst_add, Finsupp.add_apply, ihx, ihy]
+          simp only [Finsupp.mapDomain_add, map_add, Prod.fst_add, add_apply, ihx, ihy]
         | single h k =>
           simp only [aCfg, gCfg, Finsupp.mapDomain_single, Finsupp.linearCombination_single,
-            Prod.smul_fst, Finsupp.smul_apply, smul_eq_mul]
+            Prod.smul_fst, smul_apply, smul_eq_mul]
           congr 1; obtain ⟨e_val, he⟩ := eA; induction e_val using Sym2.ind with | _ x y => rfl
       rw [h1 u, h1 v, DFunLike.congr_fun hcut (gluingInlEdge φ eA)]
     · have h2 : ∀ w : RootedPartition (GluingVertex φ) (gluingInl φ s₀) →₀ ℕ,
-          (Finsupp.linearCombination ℕ aCfg (w.mapDomain (fun h ↦ (eIdx h).1.1))).2 () =
+          (Finsupp.linearCombination ℕ aCfg (w.mapDomain (fun h ↦ (eIdx h).val.1))).2 () =
             w.sum (fun _ k ↦ k) := by
         intro w; induction w using Finsupp.induction_linear with
         | zero => simp
         | add x y ihx ihy =>
-          simp only [Finsupp.mapDomain_add, map_add, Prod.snd_add, Finsupp.add_apply]
+          simp only [Finsupp.mapDomain_add, map_add, Prod.snd_add, add_apply]
           rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ihx, ihy]
         | single h k => simp [aCfg, Finsupp.mapDomain_single, Finsupp.linearCombination_single]
       rw [h2 u, h2 v, hdeg]
@@ -475,7 +477,7 @@ private lemma gluingFiberProdCfg_fst_snd_eq {V₁ V₂ : Type*}
   | single h k =>
     simp only [gluingFiberProdCfg, gluingCfg₁, gluingCfg₂, Function.comp_apply,
       TauCeti.fiberProdConfig_def, Finsupp.linearCombination_single, Prod.smul_fst, Prod.smul_snd]
-    exact congrArg (fun c ↦ k • Finsupp.single c 1) (gluingFiberProdEquiv φ s₀ hs₀ h).2
+    exact congrArg (fun c ↦ k • Finsupp.single c 1) (gluingFiberProdEquiv φ s₀ hs₀ h).property
 
 private theorem rootedHeightOneCutIdeal_glue_le_toricIdeal
     {V₁ V₂ : Type*} {A : SimpleGraph V₁} {B : SimpleGraph V₂} {S₁ : Set V₁} {S₂ : Set V₂}
@@ -518,14 +520,14 @@ private theorem hasQuadraticGroebnerBasis_gluingFiberProdCfg
   have := Fintype.ofFinite V₁; have := Fintype.ofFinite V₂
   have hfp := MonomialOrder.hasQuadraticGroebnerBasis_toricIdeal_fiberProdConfig
       (a₁ := gluingCfg₁ A S₁ s₀) (a₂ := gluingCfg₂ φ s₀ hs₀)
-      (c₁ := fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.1 x.1)
-      (c₂ := fun (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).1) (x : S₁) ↦ g.1 (φ x).1)
+      (c₁ := fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.val x.val)
+      (c₂ := fun (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).val) (x : S₁) ↦ g.val (φ x).val)
       (π₁ := AddMonoidHom.snd _ _) (π₂ := AddMonoidHom.snd _ _)
       (fun _ ↦ rfl) (fun _ ↦ rfl) hA₁ hB₁
   exact hasQuadraticGroebnerBasis_toricIdeal_of_equiv
     (a₁ := TauCeti.fiberProdConfig (gluingCfg₁ A S₁ s₀) (gluingCfg₂ φ s₀ hs₀)
-      (fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.1 x.1)
-      (fun (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).1) (x : S₁) ↦ g.1 (φ x).1))
+      (fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.val x.val)
+      (fun (g : RootedPartition V₂ (φ ⟨s₀, hs₀⟩).val) (x : S₁) ↦ g.val (φ x).val))
     (a₂ := gluingFiberProdCfg φ s₀ hs₀)
     (gluingFiberProdEquiv φ s₀ hs₀).symm (AddEquiv.refl _)
     (fun p ↦ by
@@ -551,13 +553,13 @@ theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_glue_of_clique
   have hS₁_nonempty : S₁.Nonempty := by
     refine Set.nonempty_of_ncard_ne_zero ?_; rcases hcard with h1 | h2 <;> omega
   obtain ⟨s₀, hs₀⟩ := hS₁_nonempty
-  let t₀ : V₂ := (φ ⟨s₀, hs₀⟩).1
-  have ht₀ : t₀ ∈ S₂ := (φ ⟨s₀, hs₀⟩).2
+  let t₀ : V₂ := (φ ⟨s₀, hs₀⟩).val
+  have ht₀ : t₀ ∈ S₂ := (φ ⟨s₀, hs₀⟩).property
   have hA₀ := (A.hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_iff v₁ s₀).mp hA
   have hB₀ := (B.hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_iff v₂ t₀).mp hB
   have hS₂_card : S₂.ncard = 1 ∨ S₂.ncard = 2 := by
-    have hbij : Set.BijOn (fun x : S₁ ↦ (φ x).1) Set.univ S₂ :=
-      ⟨fun x _ ↦ (φ x).2, fun x _ y _ hxy ↦ φ.injective (Subtype.ext hxy),
+    have hbij : Set.BijOn (fun x : S₁ ↦ (φ x).val) Set.univ S₂ :=
+      ⟨fun x _ ↦ (φ x).property, fun x _ y _ hxy ↦ φ.injective (Subtype.ext hxy),
        fun y hy ↦ ⟨φ.symm ⟨y, hy⟩, Set.mem_univ _,
          congrArg Subtype.val (φ.apply_symm_apply ⟨y, hy⟩)⟩⟩
     have hnc : S₂.ncard = S₁.ncard := by rw [← hbij.ncard_eq, Set.ncard_univ, Nat.card_coe_set_eq]
@@ -567,16 +569,17 @@ theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_glue_of_clique
     have hne' : φ.symm ⟨x, hx⟩ ≠ φ.symm ⟨y, hy⟩ :=
       fun h ↦ hxy (congrArg Subtype.val (φ.symm.injective.eq_iff.mp h))
     have hadj : (A.induce S₁).Adj (φ.symm ⟨x, hx⟩) (φ.symm ⟨y, hy⟩) :=
-      hclique (φ.symm ⟨x, hx⟩).2 (φ.symm ⟨y, hy⟩).2 (fun h ↦ hne' (Subtype.ext h))
+      hclique (φ.symm ⟨x, hx⟩).property (φ.symm ⟨y, hy⟩).property (fun h ↦ hne' (Subtype.ext h))
     simpa using φ.map_rel_iff.mpr hadj
   have htoric_a₁ : TauCeti.toricIdeal K (gluingCfg₁ A S₁ s₀) = A.rootedHeightOneCutIdeal K s₀ :=
     toricIdeal_rootedCutExponent_label s₀ S₁ hs₀ hclique hcard
-      (fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.1 x.1) (fun x ↦ ⟨x.1, x.2, fun _ ↦ rfl⟩)
+      (fun (f : RootedPartition V₁ s₀) (x : S₁) ↦ f.val x.val)
+      (fun x ↦ ⟨x.val, x.property, fun _ ↦ rfl⟩)
   have htoric_a₂ :
       TauCeti.toricIdeal K (gluingCfg₂ φ s₀ hs₀) = B.rootedHeightOneCutIdeal K t₀ :=
     toricIdeal_rootedCutExponent_label t₀ S₂ ht₀ hS₂_clique hS₂_card
-      (fun (g : RootedPartition V₂ t₀) (x : S₁) ↦ g.1 (φ x).1)
-      (fun x ↦ ⟨(φ x).1, (φ x).2, fun _ ↦ rfl⟩)
+      (fun (g : RootedPartition V₂ t₀) (x : S₁) ↦ g.val (φ x).val)
+      (fun x ↦ ⟨(φ x).val, (φ x).property, fun _ ↦ rfl⟩)
   have hpull : TauCeti.toricIdeal K (gluingFiberProdCfg φ s₀ hs₀) =
       (SimpleGraph.glue φ).rootedHeightOneCutIdeal K (gluingInl φ s₀) :=
     le_antisymm (toricIdeal_gluing_le_rootedHeightOneCutIdeal φ K s₀ hs₀)
@@ -620,7 +623,7 @@ private theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_singleVertex
     refine ⟨fun S₁ S₂ ↦ Subtype.ext (funext fun x ↦ ?_)⟩
     have hxv : x = v₀ := ((Fintype.card_eq_one_iff.mp hcard).choose_spec x).trans
       ((Fintype.card_eq_one_iff.mp hcard).choose_spec v₀).symm
-    rw [hxv, S₁.2, S₂.2]
+    rw [hxv, S₁.property, S₂.property]
   have hbot : H.rootedHeightOneCutIdeal K v₀ = ⊥ := by
     rw [rootedHeightOneCutIdeal_def, toricIdeal_eq_span, Ideal.span_eq_bot]
     rintro _ ⟨u, v, huv, rfl⟩
@@ -657,9 +660,9 @@ private theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_singleEdge
     have hne : f₀ ≠ f₁ := fun h ↦ by
       have h1 := congrFun (congrArg Subtype.val h) 1; simp [f₀, f₁] at h1
     have hcases : ∀ f : RootedPartition (Fin 2) 0, f = f₀ ∨ f = f₁ := by
-      intro f; cases hf1 : f.1 1
-      · left; apply Subtype.ext; ext i; fin_cases i <;> simp [f₀, f.2, hf1]
-      · right; apply Subtype.ext; ext i; fin_cases i <;> simp [f₁, f.2, hf1]
+      intro f; cases hf1 : f.val 1
+      · left; apply Subtype.ext; ext i; fin_cases i <;> simp [f₀, f.property, hf1]
+      · right; apply Subtype.ext; ext i; fin_cases i <;> simp [f₁, f.property, hf1]
     have h1_coord : ∀ w : RootedPartition (Fin 2) 0 →₀ ℕ,
         (Finsupp.linearCombination ℕ (fun f ↦
           ((⊤ : SimpleGraph (Fin 2)).rootedCutExponent 0 f, Finsupp.single () 1)) w).1 e₀ =
@@ -807,12 +810,12 @@ theorem hasQuadraticGroebnerBasis_cutIdeal_of_isTree
             left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Set.mem_singleton_iff.mp hx).symm
             right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (Set.mem_singleton_iff.mp hy).symm
             map_rel_iff' := fun {a b} ↦ by
-              have ha : a = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp a.2)
-              have hb : b = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp b.2)
+              have ha : a = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp a.property)
+              have hb : b = ⟨u', rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp b.property)
               subst ha; subst hb; simp }
         let iso : SimpleGraph.glue φ ≃g H :=
           { toFun := Quotient.lift
-              (fun x ↦ match x with | .inl a => a.1 | .inr ⟨0⟩ => u | .inr ⟨1⟩ => v)
+              (fun x ↦ match x with | .inl a => a.val | .inr ⟨0⟩ => u | .inr ⟨1⟩ => v)
               (by
                 rintro (a₁ | ⟨i₁⟩) (a₂ | ⟨i₂⟩) h
                 · simp only [gluingSetoid_inl_inl] at h; rw [h]
@@ -824,7 +827,8 @@ theorem hasQuadraticGroebnerBasis_cutIdeal_of_isTree
             invFun := fun y ↦ if hy : y = v then gluingInr φ ⟨1⟩ else gluingInl φ ⟨y, hy⟩
             left_inv := fun z ↦ Quotient.inductionOn z fun x ↦ by
               rcases x with a | ⟨⟨_ | _ | m, hm⟩⟩
-              · rw [Quotient.lift_mk]; dsimp only; rw [dite_eq_right (fun h ↦ absurd h a.2)]; rfl
+              · rw [Quotient.lift_mk]; dsimp only
+                rw [dite_eq_right (fun h ↦ absurd h a.property)]; rfl
               · rw [Quotient.lift_mk]; dsimp only; rw [dite_eq_right (fun h ↦ absurd h huv.ne.symm)]
                 exact (gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩).symm
               · rw [Quotient.lift_mk]; dsimp only; simp only [↓reduceDIte]; rfl
@@ -836,10 +840,10 @@ theorem hasQuadraticGroebnerBasis_cutIdeal_of_isTree
             map_rel_iff' := fun {z₁ z₂} ↦ by
               have h0 : gluingInr φ ⟨0⟩ = gluingInl φ u' :=
                 gluingInr_apply_eq_gluingInl φ ⟨⟨0⟩, rfl⟩
-              have h_leaf (a : W') : H.Adj a.1 v ↔
+              have h_leaf (a : W') : H.Adj a.val v ↔
                   (SimpleGraph.glue φ).Adj (gluingInl φ a) (gluingInr φ ⟨1⟩) := by
                 refine ⟨fun hadj ↦ ?_, ?_⟩
-                · have ha_eq : a = u' := Subtype.ext (hu_uniq a.1 hadj.symm)
+                · have ha_eq : a = u' := Subtype.ext (hu_uniq a.val hadj.symm)
                   rw [ha_eq, ← h0]; exact (glue_adj_inr_inr φ _ _).mpr (by decide)
                 · rintro (⟨c₁, c₂, _, h₂, _⟩ | ⟨⟨j₁⟩, ⟨j₂⟩, h₁, _, _⟩)
                   · obtain ⟨_, hj, _⟩ := (gluingInl_eq_gluingInr_iff φ).mp h₂
@@ -850,11 +854,13 @@ theorem hasQuadraticGroebnerBasis_cutIdeal_of_isTree
               rcases x₁ with a₁ | ⟨i₁⟩ <;> rcases x₂ with a₂ | ⟨i₂⟩
               · exact (glue_adj_inl_inl φ a₁ a₂).symm
               · fin_cases i₂
-                · change H.Adj a₁.1 u ↔ (SimpleGraph.glue φ).Adj (gluingInl φ a₁) (gluingInr φ ⟨0⟩)
+                · change H.Adj a₁.val u ↔
+                    (SimpleGraph.glue φ).Adj (gluingInl φ a₁) (gluingInr φ ⟨0⟩)
                   rw [h0, glue_adj_inl_inl]; rfl
                 · exact h_leaf a₁
               · fin_cases i₁
-                · change H.Adj u a₂.1 ↔ (SimpleGraph.glue φ).Adj (gluingInr φ ⟨0⟩) (gluingInl φ a₂)
+                · change H.Adj u a₂.val ↔
+                    (SimpleGraph.glue φ).Adj (gluingInr φ ⟨0⟩) (gluingInl φ a₂)
                   rw [h0, glue_adj_inl_inl]; rfl
                 · exact ⟨fun h ↦ ((h_leaf a₂).mp h.symm).symm,
                     fun h ↦ ((h_leaf a₂).mpr h.symm).symm⟩

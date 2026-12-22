@@ -192,10 +192,10 @@ theorem involutionRank_le_iff_sq_eq_one {n : ℕ} :
   rw [involutionRank_le_iff]
   constructor
   · rintro ⟨k, hkn, s, hs, htop⟩
-    refine ⟨fun i ↦ if hi : i.1 < k then s ⟨i.1, hi⟩ else 1, ?_, ?_⟩
+    refine ⟨fun i ↦ if hi : i.val < k then s ⟨i.val, hi⟩ else 1, ?_, ?_⟩
     · intro i
-      by_cases hi : i.1 < k
-      · simp [hi, (hs ⟨i.1, hi⟩).sq_eq_one]
+      by_cases hi : i.val < k
+      · simp [hi, (hs ⟨i.val, hi⟩).sq_eq_one]
       · simp [hi]
     · refine top_unique ?_
       rw [← htop, Subgroup.closure_le]
@@ -206,10 +206,10 @@ theorem involutionRank_le_iff_sq_eq_one {n : ℕ} :
     classical
     let I : Finset (Fin n) := Finset.univ.filter fun i ↦ s i ≠ 1
     let e : Fin I.card ≃ { i : Fin n // i ∈ I } := I.equivFin.symm
-    refine ⟨I.card, by simpa using I.card_le_univ, fun j ↦ s (e j).1, ?_, ?_⟩
+    refine ⟨I.card, by simpa using I.card_le_univ, fun j ↦ s (e j).val, ?_, ?_⟩
     · intro j
-      have hj : s (e j).1 ≠ 1 := (Finset.mem_filter.mp (e j).2).2
-      exact ⟨hs (e j).1, hj⟩
+      have hj : s (e j).val ≠ 1 := (Finset.mem_filter.mp (e j).property).2
+      exact ⟨hs (e j).val, hj⟩
     · refine top_unique ?_
       rw [← htop, Subgroup.closure_le]
       rintro _ ⟨i, rfl⟩
@@ -452,18 +452,18 @@ theorem isCommutative_commutator_of_involutionRank_le_two (h : Group.involutionR
       simpa [mul_assoc] using mul_mem ha_inv hab
   have hH_comm : IsMulCommutative H := by
     refine ⟨⟨fun u v ↦ ?_⟩⟩
-    obtain ⟨m, hm⟩ := u.2
-    obtain ⟨n, hn⟩ := v.2
+    obtain ⟨m, hm⟩ := u.property
+    obtain ⟨n, hn⟩ := v.property
     apply Subtype.ext
-    change u.1 * v.1 = v.1 * u.1
+    change u.val * v.val = v.val * u.val
     rw [← hm, ← hn, ← zpow_add, add_comm, zpow_add]
   have hcomm_le : commutator G ≤ N :=
     Subgroup.Normal.commutator_le_of_self_sup_commutative_eq_top (N := N) (H := H) hsup
   intro x y
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (hcomm_le x.2)
-  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hcomm_le y.2)
+  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (hcomm_le x.property)
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hcomm_le y.property)
   apply Subtype.ext
-  change x.1 * y.1 = y.1 * x.1
+  change x.val * y.val = y.val * x.val
   rw [← hm, ← hn, ← zpow_add, add_comm, zpow_add]
 
 /-- If the commutator subgroup $[G, G]$ is non-abelian, then $G$ has involution rank at least
@@ -598,7 +598,7 @@ theorem involutionRank_perm_fin_four :
     let c₂ : commutator (Equiv.Perm (Fin 4)) :=
       ⟨⁅Equiv.swap (1 : Fin 4) 2, Equiv.swap (2 : Fin 4) 3⁆,
         Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩
-    have heq : (c₁ * c₂ : commutator (Equiv.Perm (Fin 4))).1 = (c₂ * c₁).1 :=
+    have heq : (c₁ * c₂ : commutator (Equiv.Perm (Fin 4))).val = (c₂ * c₁).val :=
       congrArg Subtype.val (hcomm c₁ c₂)
     have hne :
         ⁅Equiv.swap (0 : Fin 4) 1, Equiv.swap (1 : Fin 4) 2⁆ *

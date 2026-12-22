@@ -63,6 +63,8 @@ commutative domains.
   Communications in Algebra (2008). DOI `10.1080/00927870801941150`.
 * D. A. Jordan, *Primitivity in skew Laurent polynomial rings and related rings*, Mathematische
   Zeitschrift (1993). DOI `10.1007/bf03025725`.
+* Elad Paran, *On a problem of Amitsur and Small*, arXiv:2412.06230 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -326,7 +328,7 @@ theorem intSupport_eq_empty_iff {f : SkewLaurentSeries R α} :
 @[simp, grind =]
 theorem intSupport_nonempty_iff {f : SkewLaurentSeries R α} :
     (intSupport f).Nonempty ↔ f ≠ 0 := by
-  rw [_root_.Set.nonempty_iff_ne_empty, Ne, intSupport_eq_empty_iff]
+  rw [← _root_.Set.ne_empty_iff_nonempty, Ne, intSupport_eq_empty_iff]
 
 /-- The integer support of any `f : SkewLaurentSeries R α` is partially well-ordered in `(ℤ, ≤)`. -/
 theorem isPWO_intSupport (f : SkewLaurentSeries R α) : (intSupport f).IsPWO := by

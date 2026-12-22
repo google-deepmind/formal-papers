@@ -82,6 +82,9 @@ and concrete separating witnesses on $\mathbb{C}^2$:
 - S. Deffner and S. Campbell, "Quantum speed limits: from Heisenberg's uncertainty principle to
   optimal quantum control", *Journal of Physics A: Mathematical and Theoretical* **50** (2017),
   no. 45, 453001, doi:10.1088/1751-8121/aa86c6.
+* Mohit Lal Bera, Sergi Julià-Farré, Maciej Lewenstein, Manabendra Nath Bera, *Quantum Heat
+  Engines with Carnot Efficiency at Maximum Power*, arXiv:2106.01193 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

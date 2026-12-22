@@ -31,6 +31,11 @@ truncated arithmetic on $[-1, 1]$ with dedicated operation names (`msAdd`, `msNe
   `Prod.instMVStarAlgebra`, `Pi.instMVStarAlgebra`, `ULift.instMVStarAlgebra`.
 - Interval models & witnesses: `MVStarAlgebra.instMVStarAlgebraSymmIcc`,
   `MVStarOrthogonalPair.equivSymmInterval`, `StandardMVStar`, and `[Nontrivial]` witnesses.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -286,17 +291,17 @@ private lemma mvAlgebra_eq_of_total {A : Type u} [MVAlgebra A] {a b : A}
     (MVAlgebra.isRepresentablePseudoMV A)
   apply hinj
   funext P
-  have hcomm : ∀ x y : P.1.Quotient, x + y = y + x := fun x y ↦ by
-    obtain ⟨x, rfl⟩ := P.1.quotientMkHom_surjective x
-    obtain ⟨y, rfl⟩ := P.1.quotientMkHom_surjective y
+  have hcomm : ∀ x y : P.val.Quotient, x + y = y + x := fun x y ↦ by
+    obtain ⟨x, rfl⟩ := P.val.quotientMkHom_surjective x
+    obtain ⟨y, rfl⟩ := P.val.quotientMkHom_surjective y
     rw [← map_add, ← map_add]; exact congrArg _ (mvAdd_comm x y)
-  let _ : MVAlgebra P.1.Quotient := PseudoMVAlgebra.toMVAlgebraOfAddComm P.1.Quotient hcomm
-  have htot : ∀ x y : P.1.Quotient, mvLe x y ∨ mvLe y x := fun x y ↦ by
+  let _ : MVAlgebra P.val.Quotient := PseudoMVAlgebra.toMVAlgebraOfAddComm P.val.Quotient hcomm
+  have htot : ∀ x y : P.val.Quotient, mvLe x y ∨ mvLe y x := fun x y ↦ by
     rcases (PseudoMVAlgebra.isPseudoMVChain_primeNormalQuotient P).le_total x y with hle | hle
     · exact Or.inl ((PseudoMVAlgebra.le_iff_pNegL_add_eq_one x y).mp hle)
     · exact Or.inr ((PseudoMVAlgebra.le_iff_pNegL_add_eq_one y x).mp hle)
-  exact h P.1.Quotient htot
-    ⟨P.1.quotientMkHom, map_zero _, fun x ↦ map_pNegL _ x, fun x y ↦ map_add _ x y⟩
+  exact h P.val.Quotient htot
+    ⟨P.val.quotientMkHom, map_zero _, fun x ↦ map_pNegL _ x, fun x y ↦ map_add _ x y⟩
 
 end ChangSubdirect
 
@@ -449,135 +454,139 @@ private lemma pairMV12_total (htot : ∀ x y : A, mvLe x y ∨ mvLe y x)
     · exact hle_case hle (mvLe_refl mvZero)
     · exact hswap (hle_case hle (mvLe_refl mvZero))
 
+private lemma map_mvInf_eq_zero {Q : Type*} [MVAlgebra Q] (π : MVHom A Q)
+    (p : MVStarOrthogonalPair A) : mvInf (π p.val.1) (π p.val.2) = mvZero := by
+  rw [← π.map_mvInf, p.property, π.map_mvZero]
+
 end Helpers
 
 /-- Canonical `MVStarAlgebra` structure on `MVStarOrthogonalPair A` for any `MVAlgebra A`. -/
 instance instMVStarAlgebra {A : Type*} [MVAlgebra A] :
     MVStarAlgebra (MVStarOrthogonalPair A) where
-  msAdd p q := ⟨(mvSub (mvAdd p.1.1 q.1.1) (mvAdd p.1.2 q.1.2),
-    mvSub (mvAdd p.1.2 q.1.2) (mvAdd p.1.1 q.1.1)), mvSub_mvInf_mvSub _ _⟩
-  msNeg p := ⟨(p.1.2, p.1.1), by rw [mvInf_comm, p.2]⟩
+  msAdd p q := ⟨(mvSub (mvAdd p.val.1 q.val.1) (mvAdd p.val.2 q.val.2),
+    mvSub (mvAdd p.val.2 q.val.2) (mvAdd p.val.1 q.val.1)), mvSub_mvInf_mvSub _ _⟩
+  msNeg p := ⟨(p.val.2, p.val.1), by rw [mvInf_comm, p.property]⟩
   msZero := ⟨(mvZero, mvZero), mvInf_self mvZero⟩
   msOne := ⟨(mvOne, mvZero), mvLe_zero_iff.mp (mvInf_le_right mvOne mvZero)⟩
   msAdd_comm _ _ := Subtype.ext (Prod.ext (by simp only [mvAdd_comm]) (by simp only [mvAdd_comm]))
   msAdd_assoc_one p q r := by
     apply Subtype.ext; apply Prod.ext <;>
     exact mvAlgebra_eq_of_total fun Q _ htot π ↦ by
-      have hq : mvInf (π q.1.1) (π q.1.2) = mvZero := by rw [← π.map_mvInf, q.2, π.map_mvZero]
-      have h := pairAssocOne_total htot (mvNeg (π p.1.2)) (π q.1.1) (π q.1.2) (mvNeg (π r.1.2)) hq
+      have h := pairAssocOne_total htot (mvNeg (π p.val.2)) (π q.val.1) (π q.val.2)
+        (mvNeg (π r.val.2)) (map_mvInf_eq_zero π q)
       simp only [π.map_mvSub, π.map_mvAdd, π.map_mvNeg, zero_mvAdd, mvAdd_zero, mvOne_mvAdd,
         mvSub_one, one_mvSub]
       first | exact h.1 | exact h.2
-  msAdd_neg_self p := by apply Subtype.ext; apply Prod.ext <;> simp [mvAdd_comm p.1.2 p.1.1]
+  msAdd_neg_self p := by apply Subtype.ext; apply Prod.ext <;> simp [mvAdd_comm p.val.2 p.val.1]
   msAdd_one_one _ := by apply Subtype.ext; apply Prod.ext <;> simp
   msAdd_zero p := Subtype.ext (Prod.ext
-    (by simpa using mvSub_eq_self_of_mvInf_eq_zero p.2)
-    (by simpa using mvSub_eq_self_of_mvInf_eq_zero (by rw [mvInf_comm, p.2])))
+    (by simpa using mvSub_eq_self_of_mvInf_eq_zero p.property)
+    (by simpa using mvSub_eq_self_of_mvInf_eq_zero (by rw [mvInf_comm, p.property])))
   msNeg_msAdd _ _ := rfl
   msNeg_msNeg _ := rfl
   msAdd_eq_pos_neg _ _ := by apply Subtype.ext; apply Prod.ext <;> simp
   pos_neg_add_add p q := by
     apply Subtype.ext; apply Prod.ext
     · exact mvAlgebra_eq_of_total fun Q _ htot π ↦ by
-        have h1 : mvInf (π p.1.1) (π p.1.2) = mvZero := by rw [← π.map_mvInf, p.2, π.map_mvZero]
-        have h2 : mvInf (π q.1.1) (π q.1.2) = mvZero := by rw [← π.map_mvInf, q.2, π.map_mvZero]
         simpa only [π.map_mvSub, π.map_mvAdd, π.map_mvNeg, π.map_mvZero, π.map_mvOne, zero_mvAdd,
           mvAdd_zero, mvOne_mvAdd, mvSub_one, one_mvSub, zero_mvSub, mvSub_zero, mvNeg_neg] using
-          pairMV9_total htot (π p.1.1) (π p.1.2) (π q.1.1) (π q.1.2) h1 h2
+          pairMV9_total htot (π p.val.1) (π p.val.2) (π q.val.1) (π q.val.2)
+            (map_mvInf_eq_zero π p) (map_mvInf_eq_zero π q)
     · simp only [zero_mvAdd, mvAdd_zero, mvSub_zero, zero_mvSub, mvOne_mvAdd, mvSub_one, one_mvSub,
         mvNeg_neg]
-      exact (mvLe_iff_mvSub_eq_zero.mp (mvLe_mvAdd_left p.1.1 q.1.1)).symm
+      exact (mvLe_iff_mvSub_eq_zero.mp (mvLe_mvAdd_left p.val.1 q.val.1)).symm
   msSup_comm' p q := by
     apply Subtype.ext; apply Prod.ext <;>
     · simp only [zero_mvAdd, mvAdd_zero, mvSub_zero, zero_mvSub, mvOne_mvAdd, mvSub_one, one_mvSub,
         mvNeg_neg]
       first
-      | rw [(pairSup_coord p.2 q.2).1, (pairSup_coord q.2 p.2).1, mvSup_comm]
-      | rw [(pairSup_coord p.2 q.2).2, (pairSup_coord q.2 p.2).2, mvInf_comm]
+      | rw [(pairSup_coord p.property q.property).1,
+          (pairSup_coord q.property p.property).1, mvSup_comm]
+      | rw [(pairSup_coord p.property q.property).2,
+          (pairSup_coord q.property p.property).2, mvInf_comm]
   msSup_assoc' p q r := by
     apply Subtype.ext; apply Prod.ext <;>
     · simp only [zero_mvAdd, mvAdd_zero, mvSub_zero, zero_mvSub, mvOne_mvAdd, mvSub_one, one_mvSub,
         mvNeg_neg]
-      rw [(pairSup_coord q.2 r.2).1, (pairSup_coord q.2 r.2).2, (pairSup_coord p.2 q.2).1,
-        (pairSup_coord p.2 q.2).2]
+      rw [(pairSup_coord q.property r.property).1, (pairSup_coord q.property r.property).2,
+        (pairSup_coord p.property q.property).1, (pairSup_coord p.property q.property).2]
       first
-      | rw [(pairSup_coord p.2 (mvInf_sup_inf_eq_zero q.2 r.2)).1,
-          (pairSup_coord (mvInf_sup_inf_eq_zero p.2 q.2) r.2).1, mvSup_assoc']
-      | rw [(pairSup_coord p.2 (mvInf_sup_inf_eq_zero q.2 r.2)).2,
-          (pairSup_coord (mvInf_sup_inf_eq_zero p.2 q.2) r.2).2, mvInf_assoc']
+      | rw [(pairSup_coord p.property (mvInf_sup_inf_eq_zero q.property r.property)).1,
+          (pairSup_coord (mvInf_sup_inf_eq_zero p.property q.property) r.property).1, mvSup_assoc']
+      | rw [(pairSup_coord p.property (mvInf_sup_inf_eq_zero q.property r.property)).2,
+          (pairSup_coord (mvInf_sup_inf_eq_zero p.property q.property) r.property).2, mvInf_assoc']
   msAdd_msSup' p q r := by
     apply Subtype.ext; apply Prod.ext <;>
     · simp only [zero_mvAdd, mvAdd_zero, mvSub_zero, zero_mvSub, mvOne_mvAdd, mvSub_one, one_mvSub,
         mvNeg_neg]
-      rw [(pairSup_coord q.2 r.2).1, (pairSup_coord q.2 r.2).2]
+      rw [(pairSup_coord q.property r.property).1, (pairSup_coord q.property r.property).2]
       first
       | rw [(pairSup_coord (mvSub_mvInf_mvSub _ _) (mvSub_mvInf_mvSub _ _)).1]
       | rw [(pairSup_coord (mvSub_mvInf_mvSub _ _) (mvSub_mvInf_mvSub _ _)).2]
       exact mvAlgebra_eq_of_total fun Q _ htot π ↦ by
-        have h2 : mvInf (π q.1.1) (π q.1.2) = mvZero := by rw [← π.map_mvInf, q.2, π.map_mvZero]
-        have h3 : mvInf (π r.1.1) (π r.1.2) = mvZero := by rw [← π.map_mvInf, r.2, π.map_mvZero]
-        have h := pairMV12_total htot (π p.1.1) (π p.1.2) (π q.1.1) (π q.1.2) (π r.1.1) (π r.1.2)
-          h2 h3
+        have h := pairMV12_total htot (π p.val.1) (π p.val.2) (π q.val.1) (π q.val.2)
+          (π r.val.1) (π r.val.2) (map_mvInf_eq_zero π q) (map_mvInf_eq_zero π r)
         simp only [π.map_mvSub, π.map_mvAdd, π.map_mvSup, π.map_mvInf]
         first | exact h.1 | exact h.2
 
 variable {A : Type*} [MVAlgebra A]
 open MVStarAlgebra in
 section
-@[simp] theorem fst_msZero : ((msZero : MVStarOrthogonalPair A).1.1) = mvZero := rfl
+@[simp] theorem fst_msZero : ((msZero : MVStarOrthogonalPair A).val.1) = mvZero := rfl
 
-@[simp] theorem snd_msZero : ((msZero : MVStarOrthogonalPair A).1.2) = mvZero := rfl
+@[simp] theorem snd_msZero : ((msZero : MVStarOrthogonalPair A).val.2) = mvZero := rfl
 
-@[simp] theorem fst_msOne : ((msOne : MVStarOrthogonalPair A).1.1) = mvOne := rfl
+@[simp] theorem fst_msOne : ((msOne : MVStarOrthogonalPair A).val.1) = mvOne := rfl
 
-@[simp] theorem snd_msOne : ((msOne : MVStarOrthogonalPair A).1.2) = mvZero := rfl
+@[simp] theorem snd_msOne : ((msOne : MVStarOrthogonalPair A).val.2) = mvZero := rfl
 
-@[simp, grind =] theorem fst_msNeg (p : MVStarOrthogonalPair A) : (msNeg p).1.1 = p.1.2 := rfl
+@[simp, grind =] theorem fst_msNeg (p : MVStarOrthogonalPair A) : (msNeg p).val.1 = p.val.2 := rfl
 
-@[simp, grind =] theorem snd_msNeg (p : MVStarOrthogonalPair A) : (msNeg p).1.2 = p.1.1 := rfl
+@[simp, grind =] theorem snd_msNeg (p : MVStarOrthogonalPair A) : (msNeg p).val.2 = p.val.1 := rfl
 
 @[simp, grind =] theorem fst_msAdd (p q : MVStarOrthogonalPair A) :
-    (msAdd p q).1.1 = mvSub (mvAdd p.1.1 q.1.1) (mvAdd p.1.2 q.1.2) := rfl
+    (msAdd p q).val.1 = mvSub (mvAdd p.val.1 q.val.1) (mvAdd p.val.2 q.val.2) := rfl
 
 @[simp, grind =] theorem snd_msAdd (p q : MVStarOrthogonalPair A) :
-    (msAdd p q).1.2 = mvSub (mvAdd p.1.2 q.1.2) (mvAdd p.1.1 q.1.1) := rfl
+    (msAdd p q).val.2 = mvSub (mvAdd p.val.2 q.val.2) (mvAdd p.val.1 q.val.1) := rfl
 
 @[simp, grind =] theorem fst_posPart (p : MVStarOrthogonalPair A) :
-    (MVStarAlgebra.posPart p).1.1 = p.1.1 := by simp [MVStarAlgebra.posPart_def]
+    (MVStarAlgebra.posPart p).val.1 = p.val.1 := by simp [MVStarAlgebra.posPart_def]
 
 @[simp, grind =] theorem snd_posPart (p : MVStarOrthogonalPair A) :
-    (MVStarAlgebra.posPart p).1.2 = mvZero := by simp [MVStarAlgebra.posPart_def]
+    (MVStarAlgebra.posPart p).val.2 = mvZero := by simp [MVStarAlgebra.posPart_def]
 
 @[simp, grind =] theorem fst_negPart (p : MVStarOrthogonalPair A) :
-    (MVStarAlgebra.negPart p).1.1 = mvZero := by simp [MVStarAlgebra.negPart_def]
+    (MVStarAlgebra.negPart p).val.1 = mvZero := by simp [MVStarAlgebra.negPart_def]
 
 @[simp, grind =] theorem snd_negPart (p : MVStarOrthogonalPair A) :
-    (MVStarAlgebra.negPart p).1.2 = p.1.2 := by simp [MVStarAlgebra.negPart_def]
+    (MVStarAlgebra.negPart p).val.2 = p.val.2 := by simp [MVStarAlgebra.negPart_def]
 
 private lemma msSup_pair_eq (p q : MVStarOrthogonalPair A) :
-    (msSup p q).1 = (mvSup p.1.1 q.1.1, mvInf p.1.2 q.1.2) := by
+    (msSup p q).val = (mvSup p.val.1 q.val.1, mvInf p.val.2 q.val.2) := by
   apply Prod.ext <;>
   · simp only [msSup_def, fst_msAdd, snd_msAdd, fst_posPart, snd_posPart, fst_negPart, snd_negPart,
       fst_msNeg, snd_msNeg, zero_mvAdd, mvAdd_zero, mvSub_zero, zero_mvSub]
-    first | exact (pairSup_coord p.2 q.2).1 | exact (pairSup_coord p.2 q.2).2
+    first | exact (pairSup_coord p.property q.property).1 | exact
+        (pairSup_coord p.property q.property).2
 
 @[simp, grind =] theorem fst_msSup (p q : MVStarOrthogonalPair A) :
-    (msSup p q).1.1 = mvSup p.1.1 q.1.1 := congrArg Prod.fst (msSup_pair_eq p q)
+    (msSup p q).val.1 = mvSup p.val.1 q.val.1 := congrArg Prod.fst (msSup_pair_eq p q)
 
 @[simp, grind =] theorem snd_msSup (p q : MVStarOrthogonalPair A) :
-    (msSup p q).1.2 = mvInf p.1.2 q.1.2 := congrArg Prod.snd (msSup_pair_eq p q)
+    (msSup p q).val.2 = mvInf p.val.2 q.val.2 := congrArg Prod.snd (msSup_pair_eq p q)
 
 @[simp, grind =] theorem fst_msInf (p q : MVStarOrthogonalPair A) :
-    (msInf p q).1.1 = mvInf p.1.1 q.1.1 := by
+    (msInf p q).val.1 = mvInf p.val.1 q.val.1 := by
   rw [msInf_def, fst_msNeg, snd_msSup, snd_msNeg, snd_msNeg]
 
 @[simp, grind =] theorem snd_msInf (p q : MVStarOrthogonalPair A) :
-    (msInf p q).1.2 = mvSup p.1.2 q.1.2 := by
+    (msInf p q).val.2 = mvSup p.val.2 q.val.2 := by
   rw [msInf_def, snd_msNeg, fst_msSup, fst_msNeg, fst_msNeg]
 
 /-- Order characterization on orthogonal pairs: `(a₁, b₁) ≤ (a₂, b₂) ↔ a₁ ≤ a₂ ∧ b₂ ≤ b₁`. -/
 @[simp, grind =] theorem msLe_iff {p q : MVStarOrthogonalPair A} :
-    msLe p q ↔ mvLe p.1.1 q.1.1 ∧ mvLe q.1.2 p.1.2 := by
+    msLe p q ↔ mvLe p.val.1 q.val.1 ∧ mvLe q.val.2 p.val.2 := by
   rw [msLe_def, Subtype.ext_iff, Prod.ext_iff, fst_msSup, snd_msSup]
   exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1 ▸ mvLe_mvSup_left _ _, h2 ▸ mvInf_le_left _ _⟩,
     fun ⟨h1, h2⟩ ↦ ⟨mvSup_eq_right_of_mvLe h1,
@@ -598,43 +607,44 @@ open MVStarAlgebra hiding posPart posPart_def posPart_zero posPart_add_negPart
 variable {B : Type*} [MVStarAlgebra B]
 
 private lemma pos_sub_raw (a b : MVStarPosCone B) :
-    msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg a.1)) b.1)) =
-      MVStarAlgebra.posPart (msAdd a.1 (msNeg b.1)) := by
+    msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg a.val)) b.val)) =
+      MVStarAlgebra.posPart (msAdd a.val (msNeg b.val)) := by
   rw [msNeg_msAdd, msNeg_msAdd, msNeg_msNeg]
-  have hnb : MVStarAlgebra.negPart (msNeg b.1) = msNeg b.1 := by rw [← msNeg_posPart, b.2]
+  have hnb : MVStarAlgebra.negPart (msNeg b.val) = msNeg b.val := by
+      rw [← msNeg_posPart, b.property]
   rw [← negPart_neg_one, ← hnb, ← msAdd_assoc_negPart, negPart_neg_one, hnb,
     ← MVStarAlgebra.posPart_def]
 
 private lemma pos_sup_raw (a b : MVStarPosCone B) :
-    msAdd b.1 (MVStarAlgebra.posPart (msAdd (msNeg b.1) a.1)) = msSup b.1 a.1 := by
-  have ha : MVStarAlgebra.negPart a.1 = msZero := by rw [← a.2, negPart_posPart]
-  have hb : MVStarAlgebra.negPart b.1 = msZero := by rw [← b.2, negPart_posPart]
-  rw [msSup_def, a.2, b.2, ha, hb, msNeg_msZero, msAdd_zero, MVStarAlgebra.posPart_zero,
-    msAdd_zero, msAdd_zero]
+    msAdd b.val (MVStarAlgebra.posPart (msAdd (msNeg b.val) a.val)) = msSup b.val a.val := by
+  have ha : MVStarAlgebra.negPart a.val = msZero := by rw [← a.property, negPart_posPart]
+  have hb : MVStarAlgebra.negPart b.val = msZero := by rw [← b.property, negPart_posPart]
+  rw [msSup_def, a.property, b.property, ha, hb, msNeg_msZero, msAdd_zero,
+    MVStarAlgebra.posPart_zero, msAdd_zero, msAdd_zero]
 
 /-- Canonical Chang `MVAlgebra` structure on `MVStarPosCone B` with `mvAdd := msAdd`,
 `mvNeg x := 1 ⊕ (-x)`, and `mvZero := 0`. -/
 instance instMVAlgebra : MVAlgebra (MVStarPosCone B) where
-  mvAdd x y := ⟨msAdd x.1 y.1, posPart_add_of_pos x.2 y.2⟩
-  mvNeg x := ⟨msAdd msOne (msNeg x.1), posPart_msOne_msAdd (msNeg x.1)⟩
+  mvAdd x y := ⟨msAdd x.val y.val, posPart_add_of_pos x.property y.property⟩
+  mvNeg x := ⟨msAdd msOne (msNeg x.val), posPart_msOne_msAdd (msNeg x.val)⟩
   mvZero := ⟨msZero, MVStarAlgebra.posPart_zero⟩
   mvAdd_assoc x y z := Subtype.ext <| by
-    change msAdd (msAdd x.1 y.1) z.1 = msAdd x.1 (msAdd y.1 z.1)
-    rw [← x.2, ← z.2, msAdd_assoc_posPart]
-  mvAdd_comm x y := Subtype.ext (msAdd_comm x.1 y.1)
-  mvAdd_zero x := Subtype.ext (msAdd_zero x.1)
+    change msAdd (msAdd x.val y.val) z.val = msAdd x.val (msAdd y.val z.val)
+    rw [← x.property, ← z.property, msAdd_assoc_posPart]
+  mvAdd_comm x y := Subtype.ext (msAdd_comm x.val y.val)
+  mvAdd_zero x := Subtype.ext (msAdd_zero x.val)
   mvNeg_neg x := Subtype.ext <| by
-    change msAdd msOne (msNeg (msAdd msOne (msNeg x.1))) = x.1
-    rw [msNeg_msAdd, msNeg_msNeg, ← MVStarAlgebra.posPart_def, x.2]
+    change msAdd msOne (msNeg (msAdd msOne (msNeg x.val))) = x.val
+    rw [msNeg_msAdd, msNeg_msNeg, ← MVStarAlgebra.posPart_def, x.property]
   mvAdd_neg_zero x := Subtype.ext <| by
-    change msAdd x.1 (msAdd msOne (msNeg msZero)) = msAdd msOne (msNeg msZero)
-    rw [msNeg_msZero, msAdd_zero, ← x.2, posPart_msAdd_msOne]
+    change msAdd x.val (msAdd msOne (msNeg msZero)) = msAdd msOne (msNeg msZero)
+    rw [msNeg_msZero, msAdd_zero, ← x.property, posPart_msAdd_msOne]
   lukasiewicz x y := Subtype.ext <| by
-    change msAdd (msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg x.1)) y.1))) y.1 =
-      msAdd (msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg y.1)) x.1))) x.1
-    rw [pos_sub_raw x y, pos_sub_raw y x, msAdd_comm x.1 (msNeg y.1), msAdd_comm y.1 (msNeg x.1),
-      msAdd_comm (MVStarAlgebra.posPart _) y.1, msAdd_comm (MVStarAlgebra.posPart _) x.1,
-      pos_sup_raw x y, pos_sup_raw y x, msSup_comm]
+    change msAdd (msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg x.val)) y.val))) y.val =
+      msAdd (msAdd msOne (msNeg (msAdd (msAdd msOne (msNeg y.val)) x.val))) x.val
+    rw [pos_sub_raw x y, pos_sub_raw y x, msAdd_comm x.val (msNeg y.val),
+      msAdd_comm y.val (msNeg x.val), msAdd_comm (MVStarAlgebra.posPart _) y.val,
+      msAdd_comm (MVStarAlgebra.posPart _) x.val, pos_sup_raw x y, pos_sup_raw y x, msSup_comm]
 
 @[simp] theorem coe_mvZero : ((mvZero : MVStarPosCone B) : B) = msZero := rfl
 
@@ -642,18 +652,18 @@ instance instMVAlgebra : MVAlgebra (MVStarPosCone B) where
   change msAdd msOne (msNeg msZero) = _; rw [msNeg_msZero, msAdd_zero]
 
 @[simp, grind =] theorem coe_mvAdd (x y : MVStarPosCone B) :
-    ((mvAdd x y : MVStarPosCone B) : B) = msAdd x.1 y.1 := rfl
+    ((mvAdd x y : MVStarPosCone B) : B) = msAdd x.val y.val := rfl
 
 @[simp, grind =] theorem coe_mvNeg (x : MVStarPosCone B) :
-    ((mvNeg x : MVStarPosCone B) : B) = msAdd msOne (msNeg x.1) := rfl
+    ((mvNeg x : MVStarPosCone B) : B) = msAdd msOne (msNeg x.val) := rfl
 
 @[simp, grind =] theorem coe_mvSub (x y : MVStarPosCone B) :
-    ((mvSub x y : MVStarPosCone B) : B) = MVStarAlgebra.posPart (msAdd x.1 (msNeg y.1)) := by
+    ((mvSub x y : MVStarPosCone B) : B) = MVStarAlgebra.posPart (msAdd x.val (msNeg y.val)) := by
   rw [mvSub_def, mvMul_def, mvNeg_neg, coe_mvNeg, coe_mvAdd, coe_mvNeg]; exact pos_sub_raw x y
 
 @[simp, grind =] theorem coe_mvSup (x y : MVStarPosCone B) :
-    ((mvSup x y : MVStarPosCone B) : B) = msSup x.1 y.1 := by
-  rw [mvSup_eq_mvAdd_mvSub, coe_mvAdd, coe_mvSub, msAdd_comm y.1]; exact pos_sup_raw y x
+    ((mvSup x y : MVStarPosCone B) : B) = msSup x.val y.val := by
+  rw [mvSup_eq_mvAdd_mvSub, coe_mvAdd, coe_mvSub, msAdd_comm y.val]; exact pos_sup_raw y x
 
 /-- Positive part packaged into `MVStarPosCone B`. -/
 def ofPos (x : B) : MVStarPosCone B := ⟨MVStarAlgebra.posPart x, posPart_idem x⟩
@@ -683,10 +693,10 @@ theorem toOrthogonalPair_def (x : B) : toOrthogonalPair x =
 
 /-- Inverse map of the canonical orthogonal-pair decomposition `(a, b) ↦ a ⊕ (-b)`. -/
 def ofOrthogonalPair (p : MVStarOrthogonalPair (MVStarPosCone B)) : B :=
-  msAdd p.1.1.1 (msNeg p.1.2.1)
+  msAdd p.val.1.val (msNeg p.val.2.val)
 
 theorem ofOrthogonalPair_def (p : MVStarOrthogonalPair (MVStarPosCone B)) :
-    ofOrthogonalPair p = msAdd p.1.1.1 (msNeg p.1.2.1) := rfl
+    ofOrthogonalPair p = msAdd p.val.1.val (msNeg p.val.2.val) := rfl
 
 @[simp, grind =] theorem ofOrthogonalPair_toOrthogonalPair (x : B) :
     ofOrthogonalPair (toOrthogonalPair x) = x := by
@@ -695,13 +705,14 @@ theorem ofOrthogonalPair_def (p : MVStarOrthogonalPair (MVStarPosCone B)) :
 
 @[simp, grind =] theorem toOrthogonalPair_ofOrthogonalPair
     (p : MVStarOrthogonalPair (MVStarPosCone B)) : toOrthogonalPair (ofOrthogonalPair p) = p := by
-  have h1 : mvSub p.1.1 p.1.2 = p.1.1 := by
-    have hd := mvSub_mvAdd_mvInf p.1.1 p.1.2; rwa [p.2, mvAdd_zero] at hd
-  have h2 : mvSub p.1.2 p.1.1 = p.1.2 := by
-    have hd := mvSub_mvAdd_mvInf p.1.2 p.1.1; rwa [mvInf_comm, p.2, mvAdd_zero] at hd
+  have h1 : mvSub p.val.1 p.val.2 = p.val.1 := by
+    have hd := mvSub_mvAdd_mvInf p.val.1 p.val.2; rwa [p.property, mvAdd_zero] at hd
+  have h2 : mvSub p.val.2 p.val.1 = p.val.2 := by
+    have hd := mvSub_mvAdd_mvInf p.val.2 p.val.1; rwa [mvInf_comm, p.property, mvAdd_zero] at hd
   apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext
-  · change posPart (msAdd p.1.1.1 (msNeg p.1.2.1)) = p.1.1.1; rw [← MVStarPosCone.coe_mvSub, h1]
-  · change posPart (msNeg (msAdd p.1.1.1 (msNeg p.1.2.1))) = p.1.2.1
+  · change posPart (msAdd p.val.1.val (msNeg p.val.2.val)) =
+      p.val.1.val; rw [← MVStarPosCone.coe_mvSub, h1]
+  · change posPart (msNeg (msAdd p.val.1.val (msNeg p.val.2.val))) = p.val.2.val
     rw [msNeg_msAdd, msNeg_msNeg, msAdd_comm, ← MVStarPosCone.coe_mvSub, h2]
 
 /-- Injectivity of `toOrthogonalPair`. -/
@@ -803,15 +814,17 @@ theorem msLe_iff_zero_msLe_neg_add {x y : B} : msLe x y ↔ msLe msZero (msAdd (
   simp only [MVStarOrthogonalPair.fst_msZero, MVStarOrthogonalPair.snd_msZero, zero_mvLe,
     true_and, MVStarOrthogonalPair.snd_msAdd, MVStarOrthogonalPair.fst_msNeg,
     MVStarOrthogonalPair.snd_msNeg, mvLe_zero_iff, ← mvLe_iff_mvSub_eq_zero]
-  refine ⟨fun ⟨ha, hb⟩ ↦ by rw [mvAdd_comm p.1.2 q.1.1]; exact mvAdd_mono ha hb, fun h ↦ ⟨?_, ?_⟩⟩
-  · have h2 : mvLe (mvSub p.1.1 q.1.1) p.1.2 := by
-      rw [mvSub_le_iff, mvAdd_comm q.1.1 p.1.2]; exact mvLe_trans (mvLe_mvAdd_left p.1.1 q.1.2) h
-    have h3 := le_mvInf (mvSub_le_self p.1.1 q.1.1) h2
-    rwa [p.2, mvLe_zero_iff, ← mvLe_iff_mvSub_eq_zero] at h3
-  · have h2 : mvLe (mvSub q.1.2 p.1.2) q.1.1 :=
-      mvSub_le_iff.mpr (mvLe_trans (mvLe_mvAdd_right p.1.1 q.1.2) h)
-    have h3 := le_mvInf h2 (mvSub_le_self q.1.2 p.1.2)
-    rwa [q.2, mvLe_zero_iff, ← mvLe_iff_mvSub_eq_zero] at h3
+  refine ⟨fun ⟨ha, hb⟩ ↦ by rw [mvAdd_comm p.val.2 q.val.1]; exact mvAdd_mono ha hb,
+    fun h ↦ ⟨?_, ?_⟩⟩
+  · have h2 : mvLe (mvSub p.val.1 q.val.1) p.val.2 := by
+      rw [mvSub_le_iff, mvAdd_comm q.val.1 p.val.2]
+      exact mvLe_trans (mvLe_mvAdd_left p.val.1 q.val.2) h
+    have h3 := le_mvInf (mvSub_le_self p.val.1 q.val.1) h2
+    rwa [p.property, mvLe_zero_iff, ← mvLe_iff_mvSub_eq_zero] at h3
+  · have h2 : mvLe (mvSub q.val.2 p.val.2) q.val.1 :=
+      mvSub_le_iff.mpr (mvLe_trans (mvLe_mvAdd_right p.val.1 q.val.2) h)
+    have h3 := le_mvInf h2 (mvSub_le_self q.val.2 p.val.2)
+    rwa [q.property, mvLe_zero_iff, ← mvLe_iff_mvSub_eq_zero] at h3
 
 /-- Positivity via positive part: `0 ≤ x ↔ x⁺ = x`. -/
 theorem zero_msLe_iff_posPart_eq {x : B} : msLe msZero x ↔ posPart x = x := by
@@ -820,7 +833,7 @@ theorem zero_msLe_iff_posPart_eq {x : B} : msLe msZero x ↔ posPart x = x := by
     true_and, mvLe_zero_iff]
   refine ⟨fun h ↦ toOrthogonalPair_injective (Subtype.ext (Prod.ext (by simp) (by simp [h]))),
     fun h ↦ ?_⟩
-  have h' := congrArg (fun p : MVStarOrthogonalPair (MVStarPosCone B) ↦ p.1.2)
+  have h' := congrArg (fun p : MVStarOrthogonalPair (MVStarPosCone B) ↦ p.val.2)
     (congrArg toOrthogonalPair h)
   rw [toOrthogonalPair_posPart, MVStarOrthogonalPair.snd_posPart] at h'; exact h'.symm
 
@@ -1001,12 +1014,11 @@ def symm (e : MVStarEquiv B C) : MVStarEquiv C B where
   toEquiv := e.toEquiv.symm
   map_msZero' := e.toEquiv.injective ((e.right_inv _).trans e.map_msZero'.symm)
   map_msOne' := e.toEquiv.injective ((e.right_inv _).trans e.map_msOne'.symm)
-  map_msNeg' y := e.toEquiv.injective <| by
-    change e.toFun (e.invFun (msNeg y)) = e.toFun (msNeg (e.invFun y))
-    rw [e.right_inv, e.map_msNeg', e.right_inv]
-  map_msAdd' y₁ y₂ := e.toEquiv.injective <| by
-    change e.toFun (e.invFun (msAdd y₁ y₂)) = e.toFun (msAdd (e.invFun y₁) (e.invFun y₂))
-    rw [e.right_inv, e.map_msAdd', e.right_inv, e.right_inv]
+  map_msNeg' y := e.toEquiv.injective <|
+    ((e.right_inv _).trans (congrArg msNeg (e.right_inv y).symm)).trans (e.map_msNeg' _).symm
+  map_msAdd' y₁ y₂ := e.toEquiv.injective <|
+    ((e.right_inv _).trans (congrArg₂ msAdd (e.right_inv y₁).symm (e.right_inv y₂).symm)).trans
+      (e.map_msAdd' _ _).symm
 
 @[simp, grind =] theorem symm_symm (e : MVStarEquiv B C) : e.symm.symm = e := rfl
 
@@ -1041,20 +1053,21 @@ variable {A B C : Type*} [MVAlgebra A] [MVAlgebra B] [MVAlgebra C]
 /-- Functorial action of an `MVHom` on orthogonal pairs, yielding an `MVStarHom`. -/
 def MVHom.mapOrthogonalPair (f : MVHom A B) :
     MVStarHom (MVStarOrthogonalPair A) (MVStarOrthogonalPair B) where
-  toFun p := ⟨(f p.1.1, f p.1.2), by rw [← f.map_mvInf, p.2, f.map_mvZero]⟩
+  toFun p := ⟨(f p.val.1, f p.val.2), by rw [← f.map_mvInf, p.property, f.map_mvZero]⟩
   map_msZero' := by ext <;> simp
   map_msOne' := by ext <;> simp
   map_msNeg' _ := by ext <;> rfl
   map_msAdd' _ _ := by ext <;> simp
 
 @[simp, grind =] theorem MVHom.fst_mapOrthogonalPair (f : MVHom A B) (p : MVStarOrthogonalPair A) :
-    (f.mapOrthogonalPair p).1.1 = f p.1.1 := rfl
+    (f.mapOrthogonalPair p).val.1 = f p.val.1 := rfl
 
 @[simp, grind =] theorem MVHom.snd_mapOrthogonalPair (f : MVHom A B) (p : MVStarOrthogonalPair A) :
-    (f.mapOrthogonalPair p).1.2 = f p.1.2 := rfl
+    (f.mapOrthogonalPair p).val.2 = f p.val.2 := rfl
 
 theorem MVHom.mapOrthogonalPair_def (f : MVHom A B) (p : MVStarOrthogonalPair A) :
-    f.mapOrthogonalPair p = ⟨(f p.1.1, f p.1.2), by rw [← f.map_mvInf, p.2, f.map_mvZero]⟩ := rfl
+    f.mapOrthogonalPair p =
+        ⟨(f p.val.1, f p.val.2), by rw [← f.map_mvInf, p.property, f.map_mvZero]⟩ := rfl
 
 @[simp, grind =] theorem MVHom.mapOrthogonalPair_comp (g : MVHom B C) (f : MVHom A B) :
     (g.comp f).mapOrthogonalPair = g.mapOrthogonalPair.comp f.mapOrthogonalPair := by ext p <;> rfl
@@ -1062,8 +1075,8 @@ theorem MVHom.mapOrthogonalPair_def (f : MVHom A B) (p : MVStarOrthogonalPair A)
 /-- `MVHom.mapOrthogonalPair` preserves injectivity. -/
 theorem MVHom.mapOrthogonalPair_injective {f : MVHom A B} (hf : Function.Injective f) :
     Function.Injective f.mapOrthogonalPair :=
-  fun _ _ h ↦ Subtype.ext (Prod.ext (hf (congrArg (fun r : MVStarOrthogonalPair B ↦ r.1.1) h))
-    (hf (congrArg (fun r : MVStarOrthogonalPair B ↦ r.1.2) h)))
+  fun _ _ h ↦ Subtype.ext (Prod.ext (hf (congrArg (fun r : MVStarOrthogonalPair B ↦ r.val.1) h))
+    (hf (congrArg (fun r : MVStarOrthogonalPair B ↦ r.val.2) h)))
 end MapOrthogonalPair
 
 @[simp, grind =] theorem MVHom.mapOrthogonalPair_id (A : Type*) [MVAlgebra A] :
@@ -1128,7 +1141,8 @@ theorem negPart_mem (S : MVStarSubalgebra B) {x : B} (hx : x ∈ S) : MVStarAlge
 /-- Induced `MVStarAlgebra` instance on the subtype `S` of an `MVStarSubalgebra B`. -/
 instance instMVStarAlgebraSubtype (S : MVStarSubalgebra B) : MVStarAlgebra S :=
   ofInjective Subtype.val Subtype.val_injective
-    (fun x y ↦ ⟨msAdd x.1 y.1, S.msAdd_mem x.2 y.2⟩) (fun x ↦ ⟨msNeg x.1, S.msNeg_mem x.2⟩)
+    (fun x y ↦ ⟨msAdd x.val y.val, S.msAdd_mem x.property y.property⟩)
+        (fun x ↦ ⟨msNeg x.val, S.msNeg_mem x.property⟩)
     ⟨msZero, S.msZero_mem⟩ ⟨msOne, S.msOne_mem⟩ rfl rfl (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Canonical inclusion homomorphism `S → B` of an MV*-subalgebra. -/
@@ -1267,12 +1281,15 @@ private lemma lgroup_symm_add_identity {u : G} [Fact (0 ≤ u)] {a₁ b₁ a₂ 
   rw [show (-u) ⊔ (r - d) = r - (d ⊓ (u + r)) by rw [sub_inf, sup_comm]; congr 1; abel,
     hdu_r, sub_zero]
 
+private lemma symmIcc_pair_inf {u : G} [Fact (0 ≤ u)]
+    (p : MVStarOrthogonalPair (Set.Icc (0 : G) u)) : (p.val.1 : G) ⊓ (p.val.2 : G) = 0 := by
+  have := congrArg Subtype.val p.property; rwa [coe_mvInf_icc, coe_mvZero_icc] at this
+
 private lemma symmIcc_to_pair_inv {u : G} [Fact (0 ≤ u)]
     (p : MVStarOrthogonalPair (Set.Icc (0 : G) u)) :
-    (((p.1.1 : G) - (p.1.2 : G)) ⊔ 0 = (p.1.1 : G)) ∧
-      ((-((p.1.1 : G) - (p.1.2 : G))) ⊔ 0 = (p.1.2 : G)) := by
-  have hp : (p.1.1 : G) ⊓ (p.1.2 : G) = 0 := by
-    have := congrArg Subtype.val p.2; rwa [coe_mvInf_icc, coe_mvZero_icc] at this
+    (((p.val.1 : G) - (p.val.2 : G)) ⊔ 0 = (p.val.1 : G)) ∧
+      ((-((p.val.1 : G) - (p.val.2 : G))) ⊔ 0 = (p.val.2 : G)) := by
+  have hp := symmIcc_pair_inf p
   have hsub (x y : G) (h : x ⊓ y = 0) : (x - y) ⊔ 0 = x := by
     have hx : x - (x ⊓ y) = (x - y) ⊔ 0 := by rw [sub_inf, sub_self, sup_comm]
     rw [← hx, h, sub_zero]
@@ -1280,87 +1297,80 @@ private lemma symmIcc_to_pair_inv {u : G} [Fact (0 ≤ u)]
 
 private lemma symmIcc_add_compat {u : G} [Fact (0 ≤ u)]
     (p q : MVStarOrthogonalPair (Set.Icc (0 : G) u)) :
-    ((MVStarAlgebra.msAdd p q).1.1 : G) - ((MVStarAlgebra.msAdd p q).1.2 : G) =
-      (-u) ⊔ (u ⊓ (((p.1.1 : G) - (p.1.2 : G)) + ((q.1.1 : G) - (q.1.2 : G)))) := by
-  have hp : (p.1.1 : G) ⊓ (p.1.2 : G) = 0 := by
-    have := congrArg Subtype.val p.2; rwa [coe_mvInf_icc, coe_mvZero_icc] at this
-  have hq : (q.1.1 : G) ⊓ (q.1.2 : G) = 0 := by
-    have := congrArg Subtype.val q.2; rwa [coe_mvInf_icc, coe_mvZero_icc] at this
+    ((MVStarAlgebra.msAdd p q).val.1 : G) - ((MVStarAlgebra.msAdd p q).val.2 : G) =
+      (-u) ⊔ (u ⊓ (((p.val.1 : G) - (p.val.2 : G)) + ((q.val.1 : G) - (q.val.2 : G)))) := by
   have hsub (a b : Set.Icc (0 : G) u) :
       ((mvSub a b : Set.Icc (0 : G) u) : G) = ((a : G) - b) ⊔ 0 := by
     rw [mvSub_def, coe_mvMul_icc, coe_mvNeg_icc]; congr 1; abel
   rw [MVStarOrthogonalPair.fst_msAdd, MVStarOrthogonalPair.snd_msAdd, hsub, hsub,
-    show ((mvAdd p.1.2 q.1.2 : Set.Icc (0 : G) u) : G) -
-      ((mvAdd p.1.1 q.1.1 : Set.Icc (0 : G) u) : G) =
-      -(((mvAdd p.1.1 q.1.1 : Set.Icc (0 : G) u) : G) -
-        ((mvAdd p.1.2 q.1.2 : Set.Icc (0 : G) u) : G)) by abel,
+    show ((mvAdd p.val.2 q.val.2 : Set.Icc (0 : G) u) : G) -
+      ((mvAdd p.val.1 q.val.1 : Set.Icc (0 : G) u) : G) =
+      -(((mvAdd p.val.1 q.val.1 : Set.Icc (0 : G) u) : G) -
+        ((mvAdd p.val.2 q.val.2 : Set.Icc (0 : G) u) : G)) by abel,
     lgroup_pos_sub_neg, coe_mvAdd_icc, coe_mvAdd_icc,
-    lgroup_symm_add_identity p.1.1.2 p.1.2.2 q.1.1.2 q.1.2.2 hp hq]
+    lgroup_symm_add_identity p.val.1.property p.val.2.property q.val.1.property q.val.2.property
+      (symmIcc_pair_inf p) (symmIcc_pair_inf q)]
 
 /-- Canonical `MVStarAlgebra` structure on `Set.Icc (-u) u` for any abelian $\ell$-group `G` with
 `[Fact (0 ≤ u)]`. On `[LinearOrder G]`, `(-u) ⊔ (u ⊓ (x + y))` equals `max (-u) (min u (x + y))`. -/
 instance MVStarAlgebra.instMVStarAlgebraSymmIcc (u : G) [Fact (0 ≤ u)] :
     MVStarAlgebra (Set.Icc (-u) u) :=
   let f : Set.Icc (-u) u → MVStarOrthogonalPair (Set.Icc (0 : G) u) := fun x ↦
-    ⟨(⟨(x : G) ⊔ 0, le_sup_right, sup_le x.2.2 Fact.out⟩,
-      ⟨(-(x : G)) ⊔ 0, le_sup_right, sup_le (neg_le.mp x.2.1) Fact.out⟩),
-      by exact Subtype.ext (by rw [coe_mvInf_icc, coe_mvZero_icc]; exact lgroup_pos_inf_neg x.1)⟩
+    ⟨(⟨(x : G) ⊔ 0, le_sup_right, sup_le x.property.2 Fact.out⟩,
+      ⟨(-(x : G)) ⊔ 0, le_sup_right, sup_le (neg_le.mp x.property.1) Fact.out⟩),
+      Subtype.ext (by rw [coe_mvInf_icc, coe_mvZero_icc]; exact lgroup_pos_inf_neg x.val)⟩
   MVStarAlgebra.ofInjective f
     (fun x y h ↦ Subtype.ext <| by
-      have h1 := congrArg (fun p : MVStarOrthogonalPair (Set.Icc (0 : G) u) ↦ (p.1.1 : G)) h
-      have h2 := congrArg (fun p : MVStarOrthogonalPair (Set.Icc (0 : G) u) ↦ (p.1.2 : G)) h
-      dsimp only [f] at h1 h2; rw [← lgroup_pos_sub_neg x.1, h1, h2, lgroup_pos_sub_neg])
-    (fun x y ↦ ⟨(-u) ⊔ (u ⊓ (x.1 + y.1)), le_sup_left,
+      have h1 := congrArg (fun p : MVStarOrthogonalPair (Set.Icc (0 : G) u) ↦ (p.val.1 : G)) h
+      have h2 := congrArg (fun p : MVStarOrthogonalPair (Set.Icc (0 : G) u) ↦ (p.val.2 : G)) h
+      dsimp only [f] at h1 h2; rw [← lgroup_pos_sub_neg x.val, h1, h2, lgroup_pos_sub_neg])
+    (fun x y ↦ ⟨(-u) ⊔ (u ⊓ (x.val + y.val)), le_sup_left,
       sup_le ((neg_nonpos.mpr Fact.out).trans Fact.out) inf_le_left⟩)
-    (fun x ↦ ⟨-x.1, neg_le_neg x.2.2, neg_le.mp x.2.1⟩)
+    (fun x ↦ ⟨-x.val, neg_le_neg x.property.2, neg_le.mp x.property.1⟩)
     ⟨0, neg_nonpos.mpr Fact.out, Fact.out⟩ ⟨u, (neg_nonpos.mpr Fact.out).trans Fact.out, le_rfl⟩
     (by apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext <;> simp [f])
     (by apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext
         · change u ⊔ 0 = ((mvOne : Set.Icc (0 : G) u) : G)
           rw [coe_mvOne_icc, sup_eq_left.mpr Fact.out]
-        · change (-u) ⊔ 0 = 0; exact sup_eq_right.mpr (neg_nonpos.mpr Fact.out))
-    (fun x ↦ by apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext
-                · rfl
-                · change (- -(x : G)) ⊔ 0 = (x : G) ⊔ 0; rw [neg_neg])
+        · exact sup_eq_right.mpr (neg_nonpos.mpr Fact.out))
+    (fun x ↦ by apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext <;> simp [f])
     (fun x y ↦ by
-      have hdiff : ((MVStarAlgebra.msAdd (f x) (f y)).1.1 : G) -
-          ((MVStarAlgebra.msAdd (f x) (f y)).1.2 : G) = (-u) ⊔ (u ⊓ (x.1 + y.1)) := by
+      have hd : ((MVStarAlgebra.msAdd (f x) (f y)).val.1 : G) -
+          (MVStarAlgebra.msAdd (f x) (f y)).val.2 = (-u) ⊔ (u ⊓ (x.val + y.val)) := by
         simpa [f, lgroup_pos_sub_neg] using symmIcc_add_compat (f x) (f y)
-      have hinv := symmIcc_to_pair_inv (MVStarAlgebra.msAdd (f x) (f y))
-      apply Subtype.ext; apply Prod.ext <;> apply Subtype.ext
-      · change ((-u) ⊔ (u ⊓ (x.1 + y.1))) ⊔ 0 = _; rw [← hdiff]; exact hinv.1
-      · change (-((-u) ⊔ (u ⊓ (x.1 + y.1)))) ⊔ 0 = _; rw [← hdiff]; exact hinv.2)
+      have hi := symmIcc_to_pair_inv (MVStarAlgebra.msAdd (f x) (f y))
+      exact Subtype.ext (Prod.ext (Subtype.ext (by dsimp only [f]; rw [← hd]; exact hi.1))
+        (Subtype.ext (by dsimp only [f]; rw [← hd]; exact hi.2))))
 
 /-- Canonical isomorphism `MVStarOrthogonalPair (Set.Icc (0 : G) u) ≃* Set.Icc (-u) u` given by
 `(a, b) ↦ a - b`. -/
 def MVStarOrthogonalPair.equivSymmInterval (u : G) [Fact (0 ≤ u)] :
     MVStarEquiv (MVStarOrthogonalPair (Set.Icc (0 : G) u)) (Set.Icc (-u) u) where
-  toFun p := ⟨(p.1.1 : G) - (p.1.2 : G), by simpa using sub_le_sub p.1.1.2.1 p.1.2.2.2,
-    by simpa using sub_le_sub p.1.1.2.2 p.1.2.2.1⟩
-  invFun x := ⟨(⟨(x : G) ⊔ 0, le_sup_right, sup_le x.2.2 Fact.out⟩,
-    ⟨(-(x : G)) ⊔ 0, le_sup_right, sup_le (neg_le.mp x.2.1) Fact.out⟩),
-    by exact Subtype.ext (by rw [coe_mvInf_icc, coe_mvZero_icc]; exact lgroup_pos_inf_neg x.1)⟩
+  toFun p := ⟨(p.val.1 : G) - (p.val.2 : G),
+    by simpa using sub_le_sub p.val.1.property.1 p.val.2.property.2,
+    by simpa using sub_le_sub p.val.1.property.2 p.val.2.property.1⟩
+  invFun x := ⟨(⟨(x : G) ⊔ 0, le_sup_right, sup_le x.property.2 Fact.out⟩,
+    ⟨(-(x : G)) ⊔ 0, le_sup_right, sup_le (neg_le.mp x.property.1) Fact.out⟩),
+    by exact Subtype.ext (by rw [coe_mvInf_icc, coe_mvZero_icc]; exact lgroup_pos_inf_neg x.val)⟩
   left_inv p := by exact Subtype.ext (Prod.ext (Subtype.ext (symmIcc_to_pair_inv p).1)
     (Subtype.ext (symmIcc_to_pair_inv p).2))
-  right_inv x := by exact Subtype.ext (lgroup_pos_sub_neg x.1)
+  right_inv x := by exact Subtype.ext (lgroup_pos_sub_neg x.val)
   map_msZero' := Subtype.ext (sub_self (0 : G))
-  map_msOne' := by apply Subtype.ext; change ((mvOne : Set.Icc (0 : G) u) : G) - 0 = u
-                   rw [coe_mvOne_icc, sub_zero]
-  map_msNeg' p := by apply Subtype.ext
-                     change (p.1.2 : G) - (p.1.1 : G) = -((p.1.1 : G) - (p.1.2 : G)); abel
+  map_msOne' := Subtype.ext (by change ((mvOne : Set.Icc (0 : G) u) : G) - 0 = u; simp)
+  map_msNeg' p := Subtype.ext (neg_sub (p.val.1 : G) (p.val.2 : G)).symm
   map_msAdd' p q := by exact Subtype.ext (symmIcc_add_compat p q)
 
 section EquivSymmAPI
 variable (u : G) [Fact (0 ≤ u)]
 @[simp, grind =] theorem MVStarOrthogonalPair.coe_equivSymmInterval_apply
     (p : MVStarOrthogonalPair (Set.Icc (0 : G) u)) :
-    ((equivSymmInterval u p : Set.Icc (-u) u) : G) = (p.1.1 : G) - p.1.2 := rfl
+    ((equivSymmInterval u p : Set.Icc (-u) u) : G) = (p.val.1 : G) - p.val.2 := rfl
 
 @[simp, grind =] theorem MVStarOrthogonalPair.fst_equivSymmInterval_symm_apply
-    (x : Set.Icc (-u) u) : (((equivSymmInterval u).symm x).1.1 : G) = (x : G) ⊔ 0 := rfl
+    (x : Set.Icc (-u) u) : (((equivSymmInterval u).symm x).val.1 : G) = (x : G) ⊔ 0 := rfl
 
 @[simp, grind =] theorem MVStarOrthogonalPair.snd_equivSymmInterval_symm_apply
-    (x : Set.Icc (-u) u) : (((equivSymmInterval u).symm x).1.2 : G) = (-(x : G)) ⊔ 0 := rfl
+    (x : Set.Icc (-u) u) : (((equivSymmInterval u).symm x).val.2 : G) = (-(x : G)) ⊔ 0 := rfl
 end EquivSymmAPI
 
 section SymmIccAPI

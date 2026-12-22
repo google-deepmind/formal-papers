@@ -52,6 +52,11 @@ completely regular semigroups under standard Lean axioms:
   `Semigroup.isUnionOfGroups_iff_isSemilatticeOfCompletelySimple`.
 - `Semigroup.leftZero_prod_inf_witness`,
   `Semigroup.not_isLeftRegularSemigroup_multiplicative_nat`.
+
+## References
+
+* Anjeza Krakulli, Elton Pasku, *Fuzzy semigroups via semigroups*, arXiv:2310.06728 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem isLeftRegularSemigroup_and_twoSided_of_semilatticePartition_leftSimple
   · obtain ⟨α, ha⟩ := hF.exists_mem a
     let a' : F α := ⟨a, ha⟩
     obtain ⟨x, hx⟩ := isLeftSimple_iff_forall_exists_mul.mp (hL α) (a' * a') a'
-    exact ⟨x.1, congrArg Subtype.val hx⟩
+    exact ⟨x.val, congrArg Subtype.val hx⟩
   · obtain ⟨α, haF⟩ := hF.exists_mem a
     obtain ⟨β, hsF⟩ := hF.exists_mem s
     have h₁ : a * s ∈ F (α ⊓ β) := hF.mul_mem haF hsF
@@ -119,9 +124,9 @@ theorem isLeftRegularSemigroup_and_twoSided_of_semilatticePartition_leftSimple
       simpa only [inf_comm] using hF.mul_mem hsF haF
     obtain ⟨x, hx⟩ := isLeftSimple_iff_forall_exists_mul.mp (hL (α ⊓ β))
       ⟨s * a, h₂⟩ ⟨a * s, h₁⟩
-    have hx' : x.1 * (s * a) = a * s := congrArg Subtype.val hx
+    have hx' : x.val * (s * a) = a * s := congrArg Subtype.val hx
     rw [← hx']
-    exact (isLeftIdealSet_iff.mp hLI) x.1 (s * a) ((isLeftIdealSet_iff.mp hLI) s a ha)
+    exact (isLeftIdealSet_iff.mp hLI) x.val (s * a) ((isLeftIdealSet_iff.mp hLI) s a ha)
 
 private lemma set_mul_subset_leftIdeal {S : Type*} [Semigroup S] {L : Set S}
     (hL : IsLeftIdealSet L) (A : Set S) : A * L ⊆ L := by
@@ -550,7 +555,7 @@ theorem isUnionOfGroups_of_semilatticePartition_completelySimple
   obtain ⟨x, hx₁, hx₂, hx₃⟩ := memSubgroup_iff_exists_comm_semigroup_inverse.mp
     ((hCS α).isUnionOfGroups ⟨a, ha⟩)
   exact memSubgroup_iff_exists_comm_semigroup_inverse.mpr
-    ⟨x.1, congrArg Subtype.val hx₁, congrArg Subtype.val hx₂, congrArg Subtype.val hx₃⟩
+    ⟨x.val, congrArg Subtype.val hx₁, congrArg Subtype.val hx₂, congrArg Subtype.val hx₃⟩
 
 private lemma greenJ_mul_self_of_isUnionOfGroups {S : Type*} [Semigroup S]
     (hU : IsUnionOfGroups S) (a : S) : GreenJ a (a * a) :=

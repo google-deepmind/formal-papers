@@ -80,6 +80,11 @@ This module develops the conformal structure theory of formal vertex algebras
   `TauCeti.FormalVertexAxioms.isPrimary_zero_derivation_polynomial_rat`,
   `TauCeti.FormalVertexAxioms.not_isConformalVector_one_zero_derivation_polynomial_rat`,
   `TauCeti.FormalVertexAxioms.not_isConformalVector_derivative_polynomial_rat`.
+
+## References
+
+* Bora Basa, Gabriele La Nave, Philip W. Phillips, *Nonlocal Conformal Field Theory*,
+  arXiv:2011.04662 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -49,6 +49,8 @@ This module characterizes geodesics and maximal geodesics in Cartesian box produ
   ISBN 978-1-4398-1304-1.
 * R. Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics **173**, Springer, 2017,
   ISBN 978-3-662-53621-6.
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *The geodesic transversal problem on some
+  networks*, arXiv:2109.09372 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

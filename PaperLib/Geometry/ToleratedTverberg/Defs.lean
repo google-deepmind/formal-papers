@@ -512,7 +512,7 @@ lemma setTolerance_eq_zero_of_not_hasTolerantPartition_zero {X : Finset E}
     ext t
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     exact fun ht ↦ h0 (ht.mono_right (Nat.zero_le t))
-  rw [setTolerance_def, hemp, csSup_empty]
+  rw [setTolerance_def, hemp, sSup_empty]
   rfl
 
 /-- If `0 < setTolerance X r`, then `X` admits a `0`-tolerant `r`-partition. -/
@@ -532,7 +532,7 @@ lemma setTolerance_zero_right (X : Finset E) : setTolerance X 0 = 0 := by
       simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact ⟨fun i ↦ i.elim0, fun i ↦ i.elim0, fun _ ↦ by simp,
         fun _ _ _ ↦ ⟨0, Set.mem_iInter.mpr fun i ↦ i.elim0⟩⟩
-    rw [setTolerance_def, huniv, csSup_of_not_bddAbove not_bddAbove_univ, csSup_empty]
+    rw [setTolerance_def, huniv, csSup_of_not_bddAbove not_bddAbove_univ, sSup_empty]
     rfl
   · refine setTolerance_eq_zero_of_not_hasTolerantPartition_zero ?_
     rintro ⟨A, _, hcov, _⟩

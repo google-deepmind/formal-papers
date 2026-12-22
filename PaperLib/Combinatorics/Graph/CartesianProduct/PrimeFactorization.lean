@@ -48,6 +48,11 @@ together with concrete prime/composite witnesses and a looped-multigraph sharpne
   `Graph.not_isPrime_ofSimpleGraph_cycleGraph_four`
 * `Graph.edgelessLooped`, `Graph.edgelessLoopedFactorizationIso`,
   `Graph.not_perm_edgelessLoopedFactorization`
+
+## References
+
+* A. D. Mednykh, I. A. Mednykh, G. K. Sokolova, *One can hear a discrete rectangular torus*,
+  arXiv:2411.18120 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,14 +103,14 @@ private noncomputable def isoNoEdgeSingletonOfCardEqOne {V E : Type*} (G : Graph
     { vertexEquiv :=
         { toFun := fun _ ↦ ⟨(), Set.mem_singleton ()⟩
           invFun := fun _ ↦ ⟨v₀, hv₀⟩
-          left_inv := fun x ↦ Subtype.ext (hsub hv₀ x.2)
+          left_inv := fun x ↦ Subtype.ext (hsub hv₀ x.property)
           right_inv := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) }
       edgeEquiv :=
-        { toFun := fun e ↦ False.elim (by rw [hEempty] at e; exact e.2)
-          invFun := fun e ↦ Empty.elim e.1
-          left_inv := fun e ↦ False.elim (by rw [hEempty] at e; exact e.2)
-          right_inv := fun e ↦ Empty.elim e.1 }
-      map_isLink_iff := fun e _ _ ↦ False.elim (by rw [hEempty] at e; exact e.2) }
+        { toFun := fun e ↦ False.elim (by rw [hEempty] at e; exact e.property)
+          invFun := fun e ↦ Empty.elim e.val
+          left_inv := fun e ↦ False.elim (by rw [hEempty] at e; exact e.property)
+          right_inv := fun e ↦ Empty.elim e.val }
+      map_isLink_iff := fun e _ _ ↦ False.elim (by rw [hEempty] at e; exact e.property) }
 
 private lemma loopless_of_loopless_boxProd_left {α₁ β₁ α₂ β₂ : Type*}
     (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (hne : V(G₂).Nonempty)
@@ -254,18 +259,19 @@ private lemma mem_mapVertexSet_iff_exists {α β α' β' : Type*} {G : Graph α 
   constructor
   · intro hy
     have hyV : y ∈ V(H) := Φ.mapVertexSet_subset_vertexSet S hy
-    exact ⟨_, (Φ.mem_mapVertexSet_iff S ⟨y, hyV⟩).mp hy, (Φ.vertexEquiv.symm ⟨y, hyV⟩).2, by simp⟩
+    exact ⟨_, (Φ.mem_mapVertexSet_iff S ⟨y, hyV⟩).mp hy,
+      (Φ.vertexEquiv.symm ⟨y, hyV⟩).property, by simp⟩
   · rintro ⟨x, hxS, hxV, rfl⟩
     exact (Φ.mem_mapVertexSet_iff S (Φ.vertexEquiv ⟨x, hxV⟩)).mpr (by simpa using hxS)
 
 private lemma simpleBoxProd_apply_eq {α₁ β₁ α₂ β₂ α₃ β₃ α₄ β₄ : Type*}
     {A : Graph α₁ β₁} {B : Graph α₂ β₂} {C : Graph α₃ β₃} {D : Graph α₄ β₄}
     (Φ : A □ B ≃g C □ D) {a : V(A)} {b : V(B)} {c : α₃} {d : α₄}
-    (h : (Φ.vertexEquiv ⟨(a.1, b.1), ⟨a.2, b.2⟩⟩ : α₃ × α₄) = (c, d)) :
+    (h : (Φ.vertexEquiv ⟨(a.val, b.val), ⟨a.property, b.property⟩⟩ : α₃ × α₄) = (c, d)) :
     ((toSimpleGraphBoxProdIso A B).symm.trans
       ((isoToSimpleGraphIso Φ).trans (toSimpleGraphBoxProdIso C D))) (a, b) =
-      ⟨⟨c, (h ▸ (Φ.vertexEquiv ⟨(a.1, b.1), ⟨a.2, b.2⟩⟩).2).1⟩,
-       ⟨d, (h ▸ (Φ.vertexEquiv ⟨(a.1, b.1), ⟨a.2, b.2⟩⟩).2).2⟩⟩ := by
+      ⟨⟨c, (h ▸ (Φ.vertexEquiv ⟨(a.val, b.val), ⟨a.property, b.property⟩⟩).property).1⟩,
+       ⟨d, (h ▸ (Φ.vertexEquiv ⟨(a.val, b.val), ⟨a.property, b.property⟩⟩).property).2⟩⟩ := by
   ext
   · exact congrArg Prod.fst h
   · exact congrArg Prod.snd h
@@ -296,7 +302,7 @@ private lemma mapVertexSet_prod_singleton
         {d' : V(D) | ∃ a : V(A), (f (a, b)).2 = d'} := ⟨⟨a₁, rfl⟩, ⟨a₂, rfl⟩⟩
     rw [← hrect] at hmem
     obtain ⟨a, ha⟩ := hmem
-    exact ⟨(a.1, b.1), ⟨a.2, rfl⟩, ⟨a.2, b.2⟩, Prod.ext
+    exact ⟨(a.val, b.val), ⟨a.property, rfl⟩, ⟨a.property, b.property⟩, Prod.ext
       ((congrArg (fun p ↦ (p.1 : α₃)) ha).trans ha₁)
       ((congrArg (fun p ↦ (p.2 : α₄)) ha).trans ha₂)⟩
 
@@ -309,8 +315,8 @@ private lemma prime_factor_dvd_boxProd_left
     [A.Loopless] [B.Loopless] [D.Loopless]
     (hA_prime : A.IsPrime) (Φ : A □ B ≃g C □ D) (b₀ : V(B))
     (hVD₀ : ∀ a₁ a₂ : V(A),
-      (Φ.vertexEquiv ((boxProdVertexEquiv A B).symm (a₁, b₀))).1.2 =
-      (Φ.vertexEquiv ((boxProdVertexEquiv A B).symm (a₂, b₀))).1.2) :
+      (Φ.vertexEquiv ((boxProdVertexEquiv A B).symm (a₁, b₀))).val.2 =
+      (Φ.vertexEquiv ((boxProdVertexEquiv A B).symm (a₂, b₀))).val.2) :
     ∃ Q : Σ (V E : Type), Graph V E,
       Finite V(Q.2.2) ∧ Finite E(Q.2.2) ∧ Q.2.2.Connected ∧ Q.2.2.Loopless ∧
       Nonempty (C ≃g A □ Q.2.2) ∧ Nonempty (B ≃g Q.2.2 □ D) := by
@@ -324,16 +330,16 @@ private lemma prime_factor_dvd_boxProd_left
       ((isoToSimpleGraphIso Φ).trans (toSimpleGraphBoxProdIso C D))
   let VC : V(B) → Set α₃ := fun b ↦ {c | ∃ a : V(A), ((f (a, b)).1 : α₃) = c}
   let VD : V(B) → Set α₄ := fun b ↦ {d | ∃ a : V(A), ((f (a, b)).2 : α₄) = d}
-  have hVC_sub : ∀ b, VC b ⊆ V(C) := by rintro b _ ⟨a, rfl⟩; exact (f (a, b)).1.2
-  have hVD_sub : ∀ b, VD b ⊆ V(D) := by rintro b _ ⟨a, rfl⟩; exact (f (a, b)).2.2
+  have hVC_sub : ∀ b, VC b ⊆ V(C) := by rintro b _ ⟨a, rfl⟩; exact (f (a, b)).1.property
+  have hVD_sub : ∀ b, VD b ⊆ V(D) := by rintro b _ ⟨a, rfl⟩; exact (f (a, b)).2.property
   have hmap_b : ∀ b : V(B), Φ.mapVertexSet (V(A) ×ˢ {(b : α₂)}) = VC b ×ˢ VD b :=
     mapVertexSet_prod_singleton A B C D hAs hBs hCs hDs Φ
   have hfiber_prime : ∀ b : V(B), Nat.card (VC b) = 1 ∨ Nat.card (VD b) = 1 := by
     intro b
     have hAiso : A ≃g C.induce (VC b) □ D.induce (VD b) :=
-      (isoCopyRight (induceBoxProdSingletonRightIso A B Subset.rfl b.2)
+      (isoCopyRight (induceBoxProdSingletonRightIso A B Subset.rfl b.property)
         A.induce_vertexSet).symm.trans
-        ((isoCopyRight (isoInduce Φ (prod_mono Subset.rfl (singleton_subset_iff.mpr b.2)))
+        ((isoCopyRight (isoInduce Φ (prod_mono Subset.rfl (singleton_subset_iff.mpr b.property)))
           (congrArg (C □ D).induce (hmap_b b))).trans
           (induceBoxProdIso C D (hVC_sub b) (hVD_sub b)).symm)
     simpa using hA_prime.eq_one_or_eq_one_of_iso ⟨hAiso⟩
@@ -384,17 +390,18 @@ private lemma prime_factor_dvd_boxProd_left
     · rintro ⟨⟨a, b⟩, ⟨ha, hb, hgb⟩, _, hfab⟩
       have h1 := simpleBoxProd_apply_eq Φ (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) hfab
       have h2 : (f (⟨a, ha⟩, ⟨b, hb⟩)).2 = vd₀ := (hgD_spec ⟨b, hb⟩ ⟨a, ha⟩).trans hgb
-      exact ⟨(hfab ▸ (Φ.vertexEquiv ⟨(a, b), ⟨ha, hb⟩⟩).2).1,
+      exact ⟨(hfab ▸ (Φ.vertexEquiv ⟨(a, b), ⟨ha, hb⟩⟩).property).1,
         (congrArg (fun p ↦ (p.2 : α₄)) h1).symm.trans (congrArg Subtype.val h2)⟩
     · rintro ⟨hc, rfl⟩
       let ab := f.symm (⟨c, hc⟩, vd₀)
       have hfab : f ab = (⟨c, hc⟩, vd₀) := f.apply_symm_apply _
       have hgb : gD ab.2 = vd₀ := (hgD_spec ab.2 ab.1).symm.trans (congrArg Prod.snd hfab)
-      exact ⟨(ab.1.1, ab.2.1), ⟨ab.1.2, ab.2.2, hgb⟩, ⟨ab.1.2, ab.2.2⟩, Prod.ext
-        (congrArg (fun p ↦ (p.1 : α₃)) hfab) (congrArg (fun p ↦ (p.2 : α₄)) hfab)⟩
+      exact ⟨(ab.1.val, ab.2.val), ⟨ab.1.property, ab.2.property, hgb⟩,
+        ⟨ab.1.property, ab.2.property⟩, Prod.ext
+          (congrArg (fun p ↦ (p.1 : α₃)) hfab) (congrArg (fun p ↦ (p.2 : α₄)) hfab)⟩
   let Q₀ : Graph α₂ β₂ := B.induce B₀
   have hC_iso_AQ₀ : C ≃g A □ Q₀ :=
-    (isoCopyRight (induceBoxProdSingletonRightIso C D Subset.rfl vd₀.2)
+    (isoCopyRight (induceBoxProdSingletonRightIso C D Subset.rfl vd₀.property)
       C.induce_vertexSet).symm.trans
       ((isoCopyRight (isoInduce Φ (prod_mono Subset.rfl hB₀_sub))
         (congrArg (C □ D).induce hmap_C)).symm.trans
@@ -406,17 +413,18 @@ private lemma prime_factor_dvd_boxProd_left
         ((isoToSimpleGraphIso hC_iso_AQ₀).connected_iff.mp hCs))).2
   have hQ₀_loop : Q₀.Loopless := ‹B.Loopless›.anti (B.induce_le hB₀_sub)
   have _ : Finite V(Q₀) :=
-    Finite.of_injective (fun x : V(Q₀) ↦ (⟨x.1, hB₀_sub x.2⟩ : V(B)))
-      (fun _ _ h ↦ Subtype.ext (congrArg (fun v : V(B) ↦ v.1) h))
+    Finite.of_injective (fun x : V(Q₀) ↦ (⟨x.val, hB₀_sub x.property⟩ : V(B)))
+      (fun _ _ h ↦ Subtype.ext (congrArg (fun v : V(B) ↦ v.val) h))
   have _ : Finite E(Q₀) :=
-    Finite.of_injective (fun e : E(Q₀) ↦ (⟨e.1, (B.induce_le hB₀_sub).edgeSet_mono e.2⟩ : E(B)))
-      (fun _ _ h ↦ Subtype.ext (congrArg (fun e : E(B) ↦ e.1) h))
+    Finite.of_injective
+      (fun e : E(Q₀) ↦ (⟨e.val, (B.induce_le hB₀_sub).edgeSet_mono e.property⟩ : E(B)))
+      (fun _ _ h ↦ Subtype.ext (congrArg (fun e : E(B) ↦ e.val) h))
   obtain ⟨a₀⟩ := hA_conn.nonempty.coe_sort
   let f' : B.toSimpleGraph □ A.toSimpleGraph ≃g C.toSimpleGraph □ D.toSimpleGraph :=
     (SimpleGraph.boxProdComm A.toSimpleGraph B.toSimpleGraph).symm.trans f
   have hrect' := fiber_rect_of_iso hBs hAs hCs hDs f' a₀
   let C₀ : Set α₃ := {c | ∃ b : V(B), ((f (a₀, b)).1 : α₃) = c}
-  have hC₀_sub : C₀ ⊆ V(C) := by rintro _ ⟨b, rfl⟩; exact (f (a₀, b)).1.2
+  have hC₀_sub : C₀ ⊆ V(C) := by rintro _ ⟨b, rfl⟩; exact (f (a₀, b)).1.property
   have hmap_B : Φ.mapVertexSet ({(a₀ : α₁)} ×ˢ V(B)) = C₀ ×ˢ V(D) := by
     ext ⟨c, d⟩
     simp only [mem_mapVertexSet_iff_exists, mem_prod, mem_singleton_iff, C₀]
@@ -424,7 +432,7 @@ private lemma prime_factor_dvd_boxProd_left
     · rintro ⟨⟨a, b⟩, ⟨rfl, hb⟩, _, hfab⟩
       have h1 := simpleBoxProd_apply_eq Φ (a := a₀) (b := ⟨b, hb⟩) hfab
       exact ⟨⟨⟨b, hb⟩, congrArg (fun p ↦ (p.1 : α₃)) h1⟩,
-        (hfab ▸ (Φ.vertexEquiv ⟨(a₀.1, b), ⟨a₀.2, hb⟩⟩).2).2⟩
+        (hfab ▸ (Φ.vertexEquiv ⟨(a₀.val, b), ⟨a₀.property, hb⟩⟩).property).2⟩
     · rintro ⟨⟨b₁, hb₁⟩, hd⟩
       let ab₂ := f.symm ((f (a₀, b₁)).1, ⟨d, hd⟩)
       have hfab₂ : f ab₂ = ((f (a₀, b₁)).1, ⟨d, hd⟩) := f.apply_symm_apply _
@@ -435,7 +443,7 @@ private lemma prime_factor_dvd_boxProd_left
           {d' : V(D) | ∃ b : V(B), (f' (b, a₀)).2 = d'} := ⟨⟨b₁, rfl⟩, ⟨ab₂.2, rfl⟩⟩
       rw [← hrect'] at hmem
       obtain ⟨b, hb⟩ := hmem
-      exact ⟨(a₀.1, b.1), ⟨rfl, b.2⟩, ⟨a₀.2, b.2⟩, Prod.ext
+      exact ⟨(a₀.val, b.val), ⟨rfl, b.property⟩, ⟨a₀.property, b.property⟩, Prod.ext
         ((congrArg (fun p ↦ (p.1 : α₃)) hb).trans hb₁)
         ((congrArg (fun p ↦ (p.2 : α₄)) hb).trans (congrArg Subtype.val hd₂))⟩
   have hmap_a₀B₀ : Φ.mapVertexSet ({(a₀ : α₁)} ×ˢ B₀) = C₀ ×ˢ ({d₀} : Set α₄) := by
@@ -449,20 +457,21 @@ private lemma prime_factor_dvd_boxProd_left
         (congrArg (fun p ↦ (p.2 : α₄)) h1).symm.trans (congrArg Subtype.val h2)⟩
     · rintro ⟨⟨b₁, hb₁⟩, hd⟩
       have hmem : (c, d) ∈ Φ.mapVertexSet ({(a₀ : α₁)} ×ˢ V(B)) := by
-        rw [hmap_B]; exact ⟨⟨b₁, hb₁⟩, hd ▸ vd₀.2⟩
+        rw [hmap_B]; exact ⟨⟨b₁, hb₁⟩, hd ▸ vd₀.property⟩
       obtain ⟨⟨a, b⟩, ⟨rfl, hb⟩, _, hfab⟩ := (mem_mapVertexSet_iff_exists Φ _ _).mp hmem
       have h1 := simpleBoxProd_apply_eq Φ (a := a₀) (b := ⟨b, hb⟩) hfab
       have hd' : (f (a₀, ⟨b, hb⟩)).2 = vd₀ :=
         Subtype.ext ((congrArg (fun p ↦ (p.2 : α₄)) h1).trans hd)
-      exact ⟨(a₀.1, b), ⟨rfl, hb, (hgD_spec ⟨b, hb⟩ a₀).symm.trans hd'⟩, ⟨a₀.2, hb⟩, hfab⟩
+      exact ⟨(a₀.val, b), ⟨rfl, hb, (hgD_spec ⟨b, hb⟩ a₀).symm.trans hd'⟩, ⟨a₀.property, hb⟩, hfab⟩
   have hQ₀_iso_C₀ : Q₀ ≃g C.induce C₀ :=
-    (induceBoxProdSingletonLeftIso A B a₀.2 hB₀_sub).symm.trans
-      ((isoCopyRight (isoInduce Φ (prod_mono (singleton_subset_iff.mpr a₀.2) hB₀_sub))
+    (induceBoxProdSingletonLeftIso A B a₀.property hB₀_sub).symm.trans
+      ((isoCopyRight (isoInduce Φ (prod_mono (singleton_subset_iff.mpr a₀.property) hB₀_sub))
         (congrArg (C □ D).induce hmap_a₀B₀)).trans
-        (induceBoxProdSingletonRightIso C D hC₀_sub vd₀.2))
+        (induceBoxProdSingletonRightIso C D hC₀_sub vd₀.property))
   have hB_iso_Q₀D : B ≃g Q₀ □ D :=
-    (isoCopyRight (induceBoxProdSingletonLeftIso A B a₀.2 Subset.rfl) B.induce_vertexSet).symm.trans
-      ((isoCopyRight (isoInduce Φ (prod_mono (singleton_subset_iff.mpr a₀.2) Subset.rfl))
+    (isoCopyRight (induceBoxProdSingletonLeftIso A B a₀.property Subset.rfl)
+      B.induce_vertexSet).symm.trans
+      ((isoCopyRight (isoInduce Φ (prod_mono (singleton_subset_iff.mpr a₀.property) Subset.rfl))
         (congrArg (C □ D).induce hmap_B)).trans
         ((induceBoxProdIso C D hC₀_sub Subset.rfl).symm.trans
           (Iso.boxProd hQ₀_iso_C₀.symm (isoCopyRight (Iso.refl _) D.induce_vertexSet))))
@@ -506,14 +515,14 @@ theorem prime_factor_dvd_boxProd
       ((isoToSimpleGraphIso Φ).trans (toSimpleGraphBoxProdIso C D))
   let VC₀ : Set α₃ := {c | ∃ a : V(A), ((f (a, b₀)).1 : α₃) = c}
   let VD₀ : Set α₄ := {d | ∃ a : V(A), ((f (a, b₀)).2 : α₄) = d}
-  have hVC₀_sub : VC₀ ⊆ V(C) := by rintro _ ⟨a, rfl⟩; exact (f (a, b₀)).1.2
-  have hVD₀_sub : VD₀ ⊆ V(D) := by rintro _ ⟨a, rfl⟩; exact (f (a, b₀)).2.2
+  have hVC₀_sub : VC₀ ⊆ V(C) := by rintro _ ⟨a, rfl⟩; exact (f (a, b₀)).1.property
+  have hVD₀_sub : VD₀ ⊆ V(D) := by rintro _ ⟨a, rfl⟩; exact (f (a, b₀)).2.property
   have hmap_b₀ : Φ.mapVertexSet (V(A) ×ˢ {(b₀ : α₂)}) = VC₀ ×ˢ VD₀ :=
     mapVertexSet_prod_singleton A B C D hAs hBs hCs hDs Φ b₀
   have hAiso : A ≃g C.induce VC₀ □ D.induce VD₀ :=
-    (isoCopyRight (induceBoxProdSingletonRightIso A B Subset.rfl b₀.2)
+    (isoCopyRight (induceBoxProdSingletonRightIso A B Subset.rfl b₀.property)
       A.induce_vertexSet).symm.trans
-      ((isoCopyRight (isoInduce Φ (prod_mono Subset.rfl (singleton_subset_iff.mpr b₀.2)))
+      ((isoCopyRight (isoInduce Φ (prod_mono Subset.rfl (singleton_subset_iff.mpr b₀.property)))
         (congrArg (C □ D).induce hmap_b₀)).trans
         (induceBoxProdIso C D hVC₀_sub hVD₀_sub).symm)
   rcases hA_prime.eq_one_or_eq_one_of_iso ⟨hAiso⟩ with hVC | hVD
@@ -521,8 +530,8 @@ theorem prime_factor_dvd_boxProd
     have hsubC : VC₀.Subsingleton := subsingleton_of_card_le_one hVC.le
     let Φ' := Φ.trans (boxProdCommIso C D)
     have hVD' : ∀ a₁ a₂ : V(A),
-        (Φ'.vertexEquiv ((boxProdVertexEquiv A B).symm (a₁, b₀))).1.2 =
-        (Φ'.vertexEquiv ((boxProdVertexEquiv A B).symm (a₂, b₀))).1.2 := by
+        (Φ'.vertexEquiv ((boxProdVertexEquiv A B).symm (a₁, b₀))).val.2 =
+        (Φ'.vertexEquiv ((boxProdVertexEquiv A B).symm (a₂, b₀))).val.2 := by
       intro a₁ a₂
       simp only [Φ', Iso.trans_vertexEquiv, Equiv.trans_apply, boxProdCommIso_vertexEquiv_apply]
       exact hsubC ⟨a₁, rfl⟩ ⟨a₂, rfl⟩
@@ -905,8 +914,8 @@ noncomputable def cycleFourIsoBoxProd :
       Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 2)) □
         Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 2)) :=
   isoOfSimpleVertexEquiv _ _
-    { toFun := fun x ↦ ⟨cycleFourToPair x.1, ⟨trivial, trivial⟩⟩
-      invFun := fun y ↦ ⟨cycleFourOfPair y.1, trivial⟩
+    { toFun := fun x ↦ ⟨cycleFourToPair x.val, ⟨trivial, trivial⟩⟩
+      invFun := fun y ↦ ⟨cycleFourOfPair y.val, trivial⟩
       left_inv := by rintro ⟨x, _⟩; fin_cases x <;> rfl
       right_inv := by rintro ⟨⟨a, b⟩, _⟩; fin_cases a <;> fin_cases b <;> rfl }
     (fun ⟨u, _⟩ ⟨v, _⟩ ↦ by
@@ -1027,17 +1036,17 @@ def edgelessLoopedFactorizationIso :
     edgelessLooped ![0, 3] □ edgelessLooped ![0, 1, 2] ≃g
       edgelessLooped ![0, 1] □ edgelessLooped ![0, 2, 4] where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨loopedSixVertexEquiv x.1, ⟨mem_univ _, mem_univ _⟩⟩
-      invFun := fun y ↦ ⟨loopedSixVertexEquiv.symm y.1, ⟨mem_univ _, mem_univ _⟩⟩
+    { toFun := fun x ↦ ⟨loopedSixVertexEquiv x.val, ⟨mem_univ _, mem_univ _⟩⟩
+      invFun := fun y ↦ ⟨loopedSixVertexEquiv.symm y.val, ⟨mem_univ _, mem_univ _⟩⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (loopedSixVertexEquiv.left_inv x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (loopedSixVertexEquiv.right_inv y) }
   edgeEquiv :=
-    { toFun := fun e ↦ ⟨loopedEdgeForward e.1, by
-        rcases loopedEdgeForward e.1 with ⟨⟨i, k⟩, b⟩ | ⟨a, ⟨j, k⟩⟩
+    { toFun := fun e ↦ ⟨loopedEdgeForward e.val, by
+        rcases loopedEdgeForward e.val with ⟨⟨i, k⟩, b⟩ | ⟨a, ⟨j, k⟩⟩
         · exact Or.inl ⟨(⟨i, k⟩, b), ⟨mem_univ _, mem_univ _⟩, rfl⟩
         · exact Or.inr ⟨(a, ⟨j, k⟩), ⟨mem_univ _, mem_univ _⟩, rfl⟩⟩
-      invFun := fun e' ↦ ⟨loopedEdgeBackward e'.1, by
-        rcases loopedEdgeBackward e'.1 with ⟨⟨i, k⟩, b⟩ | ⟨a, ⟨j, k⟩⟩
+      invFun := fun e' ↦ ⟨loopedEdgeBackward e'.val, by
+        rcases loopedEdgeBackward e'.val with ⟨⟨i, k⟩, b⟩ | ⟨a, ⟨j, k⟩⟩
         · exact Or.inl ⟨(⟨i, k⟩, b), ⟨mem_univ _, mem_univ _⟩, rfl⟩
         · exact Or.inr ⟨(a, ⟨j, k⟩), ⟨mem_univ _, mem_univ _⟩, rfl⟩⟩
       left_inv := by
@@ -1061,7 +1070,7 @@ def edgelessLoopedFactorizationIso :
   map_isLink_iff := by
     rintro e ⟨x, _⟩ ⟨y, _⟩
     simp only [edgelessLooped_boxProd_isLink, Equiv.coe_fn_mk]
-    have hloc : loopedLoc (loopedEdgeForward e.1) = loopedSixVertexEquiv (loopedLoc e.1) := by
+    have hloc : loopedLoc (loopedEdgeForward e.val) = loopedSixVertexEquiv (loopedLoc e.val) := by
       rcases e with ⟨⟨⟨i, k⟩, b⟩ | ⟨a, ⟨j, k⟩⟩, _⟩
       · fin_cases i
         · exact Fin.elim0 k

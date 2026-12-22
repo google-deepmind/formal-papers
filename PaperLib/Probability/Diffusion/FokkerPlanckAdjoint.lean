@@ -81,6 +81,12 @@ Smoluchowski diffusions on `EuclideanSpace ℝ (Fin d)`:
   `ProbabilityTheory.integral_eucPartial_arctanPotential1D_ne_zero`,
   `ProbabilityTheory.not_integrable_arctanPotential1D`: harmonic Gaussian positive benchmark and
   arctangent integrability counterexample.
+
+## References
+
+* Jorge M. Ramirez, Juan M. Restrepo, Valerio Lucarini, David Weston, *Probabilistic Measures
+  for Biological Adaptation and Resilience*, arXiv:2307.06974 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Gessica Alecci, Ihsane Hadeg, Franziska
-   Jahnke, Margarete Ketelsen, Isabella Negrini, "Definability via the tilting correspondence",
-   arXiv:2605.23466, https://arxiv.org/abs/2605.23466. Original paper copyright (c) 2026 the
-   author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided
-   without warranties (see https://creativecommons.org/licenses/by/4.0/legalcode).
-   Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
-   endorsement by the original authors is implied.
--/
-
 public import PaperLib.RingTheory.HahnSeries.PClosed
 public import PaperLib.RingTheory.Henselian.Valuation
 public import Mathlib.RingTheory.Perfection
@@ -29,9 +19,9 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Henselian.Basic
-import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.Quotient
-import TauCeti.RingTheory.Huber.Henselian
+import TauCeti.RingTheory.Huber.Henselian.Basic
+import TauCeti.RingTheory.Huber.Henselian.IsHenselian
 
 /-!
 # Perfectoid Fields and Tilting Correspondences
@@ -73,6 +63,12 @@ All results are proved under standard Lean axioms.
   `PerfectoidField.Tilt.exists_pseudouniformizer_sharp_quotientEquiv`,
   `PerfectoidField.Tilt.exists_quotientEquiv_modP`: quotient ring isomorphisms comparing
   `valuationSubring K` and `valuationSubring (Tilt p K)`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -124,9 +120,9 @@ theorem valuation_eq_valuation_iff {x y : K} :
 theorem isUnit_valuationSubring_iff {x : valuationSubring K} : IsUnit x ↔ ‖(x : K)‖ = 1 := by
   constructor
   · rintro ⟨u, rfl⟩
-    have h1 : ‖((u : valuationSubring K) : K)‖ ≤ 1 := mem_valuationSubring_iff.mp u.1.2
+    have h1 : ‖((u : valuationSubring K) : K)‖ ≤ 1 := mem_valuationSubring_iff.mp u.val.property
     have h2 : ‖(((u⁻¹ : (valuationSubring K)ˣ) : valuationSubring K) : K)‖ ≤ 1 :=
-      mem_valuationSubring_iff.mp u⁻¹.1.2
+      mem_valuationSubring_iff.mp u⁻¹.val.property
     have hmul : ‖((u : valuationSubring K) : K)‖ *
         ‖(((u⁻¹ : (valuationSubring K)ˣ) : valuationSubring K) : K)‖ = 1 := by
       rw [← norm_mul]
@@ -150,7 +146,7 @@ theorem isUnit_valuationSubring_iff {x : valuationSubring K} : IsUnit x ↔ ‖(
 theorem mem_maximalIdeal_valuationSubring_iff {x : valuationSubring K} :
     x ∈ IsLocalRing.maximalIdeal (valuationSubring K) ↔ ‖(x : K)‖ < 1 := by
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_valuationSubring_iff]
-  have hx : ‖(x : K)‖ ≤ 1 := mem_valuationSubring_iff.mp x.2
+  have hx : ‖(x : K)‖ ≤ 1 := mem_valuationSubring_iff.mp x.property
   exact ⟨fun h ↦ lt_of_le_of_ne hx h, fun h ↦ ne_of_lt h⟩
 
 end ValuationSubring
@@ -159,10 +155,10 @@ end ValuationSubring
 `TauCeti.Huber.powerBoundedSubring K`. -/
 noncomputable def valuationSubringEquivPowerBounded (K : Type u) [NontriviallyNormedField K]
     [IsUltrametricDist K] : valuationSubring K ≃+* TauCeti.Huber.powerBoundedSubring K where
-  toFun x := ⟨x.1, mem_powerBoundedSubring.mpr
-    (isPowerBounded_iff_norm_le_one.mpr (mem_valuationSubring_iff.mp x.2))⟩
-  invFun x := ⟨x.1, mem_valuationSubring_iff.mpr
-    (isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp x.2))⟩
+  toFun x := ⟨x.val, mem_powerBoundedSubring.mpr
+    (isPowerBounded_iff_norm_le_one.mpr (mem_valuationSubring_iff.mp x.property))⟩
+  invFun x := ⟨x.val, mem_valuationSubring_iff.mpr
+    (isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp x.property))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -190,67 +186,13 @@ end ValuationSubringCoe
 ring. -/
 theorem henselianLocalRing_valuationSubring (K : Type u) [NontriviallyNormedField K]
     [IsUltrametricDist K] [CompleteSpace K] : HenselianLocalRing (valuationSubring K) := by
-  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm K
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [norm_zero] at hc
-    linarith
-  set ϖK : K := c⁻¹
-  have hϖ0 : ϖK ≠ 0 := inv_ne_zero hc0
-  have hϖ1 : ‖ϖK‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hc
-  have hϖpu : IsPseudoUniformizer ϖK :=
-    isPseudoUniformizer_iff_norm_lt_one.mpr ⟨hϖ0, hϖ1⟩
-  let ϖPB : powerBoundedSubring K :=
-    ⟨ϖK, mem_powerBoundedSubring.mpr (isPowerBounded_iff_norm_le_one.mpr hϖ1.le)⟩
-  have hHpb : HenselianRing (powerBoundedSubring K) (Ideal.span {ϖPB}) :=
-    henselianRing_powerBoundedSubring ϖPB hϖpu
-  let e := (valuationSubringEquivPowerBounded K).symm
-  have hHval : HenselianRing (valuationSubring K) ((Ideal.span {ϖPB}).map e.toRingHom) :=
-    RingHom.henselianRing_of_surjective e.toRingHom e.surjective (Ideal.span {ϖPB})
-  have hrad : ((Ideal.span {ϖPB}).map e.toRingHom).radical =
-      IsLocalRing.maximalIdeal (valuationSubring K) := by
-    rw [Ideal.map_span, Set.image_singleton]
-    ext x
-    rw [Ideal.mem_radical_iff, mem_maximalIdeal_valuationSubring_iff]
-    constructor
-    · rintro ⟨n, hn⟩
-      rw [Ideal.mem_span_singleton] at hn
-      obtain ⟨q, hq⟩ := hn
-      have hnorm : ‖(x : K)‖ ^ n ≤ ‖ϖK‖ := by
-        have hqK : (x : K) ^ n = ϖK * (q : K) := by
-          have := congrArg (Subtype.val : valuationSubring K → K) hq
-          simpa [e] using this
-        rw [← norm_pow, hqK, norm_mul]
-        calc
-          ‖ϖK‖ * ‖(q : K)‖ ≤ ‖ϖK‖ * 1 :=
-            mul_le_mul_of_nonneg_left (mem_valuationSubring_iff.mp q.2) (norm_nonneg _)
-          _ = ‖ϖK‖ := mul_one _
-      have hn0 : n ≠ 0 := by
-        rintro rfl
-        simp only [pow_zero] at hnorm
-        linarith
-      by_contra hge
-      push Not at hge
-      have h1 : 1 ≤ ‖(x : K)‖ ^ n := one_le_pow₀ hge
-      linarith
-    · intro hx
-      have hϖpos : 0 < ‖ϖK‖ := norm_pos_iff.mpr hϖ0
-      obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hϖpos hx
-      refine ⟨n, Ideal.mem_span_singleton.mpr ?_⟩
-      have hdiv : ‖(x : K) ^ n / ϖK‖ ≤ 1 := by
-        rw [norm_div, norm_pow]
-        exact (div_le_one hϖpos).mpr hn.le
-      refine ⟨⟨(x : K) ^ n / ϖK, mem_valuationSubring_iff.mpr hdiv⟩, ?_⟩
-      apply Subtype.ext
-      change (x : K) ^ n = ϖK * ((x : K) ^ n / ϖK)
-      exact (mul_div_cancel₀ _ hϖ0).symm
-  have hHmax :
-      HenselianRing (valuationSubring K) (IsLocalRing.maximalIdeal (valuationSubring K)) := by
-    rw [← hrad]
-    exact Ideal.henselianRing_radical_iff.mpr hHval
-  exact TauCeti.HenselianRing.henselianLocalRing (valuationSubring K)
+  have : HenselianRing (powerBoundedSubring K)
+      (IsLocalRing.maximalIdeal (powerBoundedSubring K)) := by
+    rw [maximalIdeal_powerBoundedSubring]
+    exact IsHenselian.henselianRing
+  have : HenselianLocalRing (powerBoundedSubring K) :=
+    TauCeti.HenselianRing.henselianLocalRing (powerBoundedSubring K)
+  exact (valuationSubringEquivPowerBounded K).symm.henselianLocalRing
 
 /-- The canonical valuation on `valuationSubring K` has rank one. -/
 theorem rankOne_valuationSubring (K : Type u) [NontriviallyNormedField K] [IsUltrametricDist K] :
@@ -376,16 +318,6 @@ theorem exists_one_lt_valueGroup_lt (p : ℕ) [Fact p.Prime] (K : Type u)
 
 section TiltField
 
-private theorem fact_isTopologicallyNilpotent_natCast (p : ℕ) (K : Type u)
-    [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
-    [TauCeti.Perfectoid.IsPerfectoidField p K] :
-    Fact (IsTopologicallyNilpotent (p : K)) :=
-  ⟨by
-    rw [IsTopologicallyNilpotent, tendsto_zero_iff_norm_tendsto_zero]
-    simpa only [norm_pow] using
-      tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg (p : K))
-        (IsPerfectoidField.norm_natCast_lt_one p K)⟩
-
 /-- The tilt `K♭` of a perfectoid field `K`, wrapped as a dedicated structure over
 `TauCeti.Perfectoid.uniformTilt p K` so that all field, normed-field, ultrametric, completeness,
 and perfectoid-field instances attach directly to `PerfectoidField.Tilt`. -/
@@ -400,25 +332,6 @@ namespace Tilt
 variable {p : ℕ} [hp : Fact p.Prime]
 variable {K : Type u} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
 variable [TauCeti.Perfectoid.IsPerfectoidField p K]
-
-local instance instFactIsTopologicallyNilpotentNatCastLocal :
-    Fact (IsTopologicallyNilpotent (p : K)) :=
-  fact_isTopologicallyNilpotent_natCast p K
-
-private theorem coeff_zero_eq_zero_iff {x : uniformTilt p K} :
-    uniformTilt.coeff p K 0 x = 0 ↔ x = 0 := by
-  constructor
-  · intro h0
-    apply uniformTilt.ext
-    intro n
-    have hpow : uniformTilt.coeff p K n x ^ p ^ n = 0 := by
-      have h := uniformTilt.coeff_pow_p_pow x 0 n
-      rw [zero_add] at h
-      rw [h, h0]
-    rw [uniformTilt.coeff_zero]
-    exact eq_zero_of_pow_eq_zero hpow
-  · rintro rfl
-    exact uniformTilt.coeff_zero 0
 
 /-- Commutative ring structure on `Tilt p K` inherited from `TauCeti.Perfectoid.uniformTilt p K`. -/
 @[instance_reducible]
@@ -468,7 +381,7 @@ noncomputable def tiltField : Field (Tilt p K) :=
   have hunit : ∀ x : Tilt p K, x ≠ 0 → IsUnit x.val := fun x hx ↦ by
     rw [uniformTilt.isUnit_iff_coeff_zero, isUnit_iff_ne_zero]
     intro h0
-    exact hx (Tilt.ext (coeff_zero_eq_zero_iff.mp h0))
+    exact hx (Tilt.ext (uniformTilt.coeff_zero_eq_zero_iff.mp h0))
   let invFun : Tilt p K → Tilt p K := fun x ↦
     if hx : x = 0 then 0 else ⟨((hunit x hx).unit⁻¹).val⟩
   { tiltCommRing with
@@ -520,7 +433,7 @@ noncomputable def tiltAbsoluteValue :
       rw [map_mul, norm_mul]
     nonneg' := fun x ↦ norm_nonneg _
     eq_zero' := fun x ↦ by
-      rw [norm_eq_zero, coeff_zero_eq_zero_iff]
+      rw [norm_eq_zero, uniformTilt.coeff_zero_eq_zero_iff]
       exact ⟨fun h ↦ Tilt.ext h, fun h ↦ congrArg Tilt.val h⟩
     add_le' := fun x y ↦
       (norm_add_sharp_le_max x.val y.val).trans
@@ -569,7 +482,7 @@ theorem val_mul (x y : Tilt p K) : (x * y).val = x.val * y.val := by rfl
 theorem val_pow (x : Tilt p K) (n : ℕ) : (x ^ n).val = x.val ^ n := by rfl
 
 theorem sharp_eq_zero_iff {x : Tilt p K} : sharp x = 0 ↔ x = 0 := by
-  rw [sharp_apply, coeff_zero_eq_zero_iff]
+  rw [sharp_apply, uniformTilt.coeff_zero_eq_zero_iff]
   exact ⟨fun h ↦ Tilt.ext h, fun h ↦ congrArg Tilt.val h⟩
 
 /-- The canonical ring isomorphism `Tilt p K ≃+* TauCeti.Perfectoid.uniformTilt p K`. -/
@@ -677,14 +590,14 @@ instance instIsPerfectoidField : TauCeti.Perfectoid.IsPerfectoidField p (Tilt p 
 private noncomputable def valuationSubringEquivPlusSubring :
     valuationSubring (Tilt p K) ≃+*
       uniformTilt.plusSubring p (isRingOfIntegralElements_powerBoundedSubring K) where
-  toFun x := ⟨x.1.val, by
+  toFun x := ⟨x.val.val, by
     rw [uniformTilt.mem_plusSubring_iff_coeff_zero, mem_powerBoundedSubring,
       isPowerBounded_iff_norm_le_one]
-    exact mem_valuationSubring_iff.mp x.2⟩
-  invFun x := ⟨⟨x.1⟩, by
+    exact mem_valuationSubring_iff.mp x.property⟩
+  invFun x := ⟨⟨x.val⟩, by
     rw [mem_valuationSubring_iff, norm_eq_norm_sharp, sharp_apply]
     exact isPowerBounded_iff_norm_le_one.mp
-      (mem_powerBoundedSubring.mp (uniformTilt.mem_plusSubring_iff_coeff_zero.mp x.2))⟩
+      (mem_powerBoundedSubring.mp (uniformTilt.mem_plusSubring_iff_coeff_zero.mp x.property))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -692,7 +605,7 @@ private noncomputable def valuationSubringEquivPlusSubring :
 
 @[simp]
 private theorem coe_valuationSubringEquivPlusSubring (x : valuationSubring (Tilt p K)) :
-    (valuationSubringEquivPlusSubring x : uniformTilt p K) = x.1.val := rfl
+    (valuationSubringEquivPlusSubring x : uniformTilt p K) = x.val.val := rfl
 
 section Correspondences
 
@@ -777,20 +690,20 @@ theorem exists_norm_eq (y : K) : ∃ x : Tilt p K, ‖x‖ = ‖y‖ := by
     (Ideal.span {(p : powerBoundedSubring K)}) (Ideal.mem_span_singleton_self _)
   obtain ⟨xPB, hxPB⟩ := hsurj (Ideal.Quotient.mk _ zPB)
   rw [uniformTilt.sharpQuot_apply, Ideal.Quotient.eq, Ideal.mem_span_singleton] at hxPB
-  have hdiff : ‖uniformTilt.coeff p K 0 xPB.1 - z‖ ≤ ‖(p : K)‖ := by
+  have hdiff : ‖uniformTilt.coeff p K 0 xPB.val - z‖ ≤ ‖(p : K)‖ := by
     have hle := powerBoundedSubring.dvd_iff_norm_le.mp hxPB
     simpa [uniformTilt.coe_plusSharp, zPB] using hle
-  have hlt_max : ‖uniformTilt.coeff p K 0 xPB.1 + -z‖ <
-      max ‖uniformTilt.coeff p K 0 xPB.1‖ ‖-z‖ := by
+  have hlt_max : ‖uniformTilt.coeff p K 0 xPB.val + -z‖ <
+      max ‖uniformTilt.coeff p K 0 xPB.val‖ ‖-z‖ := by
     refine lt_max_of_lt_right ?_
     rw [norm_neg, ← sub_eq_add_neg]
     exact hdiff.trans_lt (hp_lt_π.trans hπ_lt_z)
-  have hnorm_x0 : ‖uniformTilt.coeff p K 0 xPB.1‖ = ‖z‖ := by
+  have hnorm_x0 : ‖uniformTilt.coeff p K 0 xPB.val‖ = ‖z‖ := by
     simpa [norm_neg] using IsUltrametricDist.norm_eq_of_add_norm_lt_max hlt_max
   let ϖTilt : Tilt p K := ⟨ϖ.toTilt⟩
   have hϖTilt_norm : ‖ϖTilt‖ = ‖π‖ := by
     rw [norm_eq_norm_sharp, sharp_apply, PseudoUniformizerRoots.coeff_toTilt]
-  refine ⟨⟨xPB.1⟩ * ϖTilt ^ (-k), ?_⟩
+  refine ⟨⟨xPB.val⟩ * ϖTilt ^ (-k), ?_⟩
   rw [norm_mul, norm_zpow, hϖTilt_norm, norm_eq_norm_sharp, sharp_apply, hnorm_x0,
     norm_mul, norm_zpow, mul_assoc, ← zpow_add₀ hπpos.ne', add_neg_cancel, zpow_zero, mul_one]
 
@@ -902,7 +815,7 @@ theorem exists_pseudouniformizer_sharp_quotientEquiv :
   let ϖ : valuationSubring (Tilt p K) := ⟨ϖTilt, hϖmem⟩
   have hϖsharp_mem : sharp (ϖ : Tilt p K) ∈ valuationSubring K := by
     rw [mem_valuationSubring_iff, ← norm_eq_norm_sharp]
-    exact mem_valuationSubring_iff.mp ϖ.2
+    exact mem_valuationSubring_iff.mp ϖ.property
   have hϖne : (ϖ : Tilt p K) ≠ 0 := by
     intro h0
     have : ϖ₀.root 0 = 0 := by
@@ -932,7 +845,7 @@ theorem exists_pseudouniformizer_sharp_quotientEquiv :
   let eK := valuationSubringEquivPowerBounded K
   let πPlus := eTilt ϖ
   let sSharp := uniformTilt.plusSharp p (isRingOfIntegralElements_powerBoundedSubring K) πPlus
-  have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.1) := by
+  have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.val) := by
     rw [isUnit_iff_ne_zero]
     exact fun h0 ↦ hϖne (sharp_eq_zero_iff.mp h0)
   have hπdvd : sSharp ∣ (p : powerBoundedSubring K) := by
@@ -984,7 +897,7 @@ theorem exists_pseudouniformizer_quotientEquiv (hpK : (p : K) ≠ 0) :
   let eK := valuationSubringEquivPowerBounded K
   let πPlus := eTilt ϖ
   let sSharp := uniformTilt.plusSharp p (isRingOfIntegralElements_powerBoundedSubring K) πPlus
-  have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.1) := by
+  have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.val) := by
     rw [isUnit_iff_ne_zero]
     exact fun h0 ↦ hϖne (sharp_eq_zero_iff.mp h0)
   have hπnorm_eq : ‖(sSharp : K)‖ = ‖(p : K)‖ := by
@@ -1026,17 +939,17 @@ theorem exists_quotientEquiv_modP :
   · have : CharP K p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hpK
     refine ⟨0, by simp, zero_mem _, ?_⟩
     let eVal : valuationSubring (Tilt p K) ≃+* valuationSubring K :=
-      { toFun := fun x ↦ ⟨ringEquivOfCharP p K x.1,
-          (mem_valuationSubring_ringEquivOfCharP_iff p K x.1).mpr x.2⟩
-        invFun := fun y ↦ ⟨(ringEquivOfCharP p K).symm y.1, by
+      { toFun := fun x ↦ ⟨ringEquivOfCharP p K x.val,
+          (mem_valuationSubring_ringEquivOfCharP_iff p K x.val).mpr x.property⟩
+        invFun := fun y ↦ ⟨(ringEquivOfCharP p K).symm y.val, by
           have := (mem_valuationSubring_ringEquivOfCharP_iff p K
-            ((ringEquivOfCharP p K).symm y.1)).mp
+            ((ringEquivOfCharP p K).symm y.val)).mp
           rw [RingEquiv.apply_symm_apply] at this
-          exact this y.2⟩
-        left_inv := fun x ↦ Subtype.ext ((ringEquivOfCharP p K).symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext ((ringEquivOfCharP p K).apply_symm_apply y.1)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.1 y.1)
-        map_add' := fun x y ↦ Subtype.ext (map_add _ x.1 y.1) }
+          exact this y.property⟩
+        left_inv := fun x ↦ Subtype.ext ((ringEquivOfCharP p K).symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext ((ringEquivOfCharP p K).apply_symm_apply y.val)
+        map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.val y.val)
+        map_add' := fun x y ↦ Subtype.ext (map_add _ x.val y.val) }
     have hpVal : (p : valuationSubring K) = 0 := Subtype.ext (by simp)
     have hspan : Ideal.span {(0 : valuationSubring (Tilt p K))} =
         (Ideal.span {(p : valuationSubring K)}).map eVal.symm.toRingHom := by
@@ -1055,7 +968,7 @@ theorem exists_quotientEquiv_modP :
     let eK := valuationSubringEquivPowerBounded K
     let πPlus := eTilt ϖ0
     let sSharp := uniformTilt.plusSharp p (isRingOfIntegralElements_powerBoundedSubring K) πPlus
-    have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.1) := by
+    have hπunit : IsUnit (uniformTilt.coeff p K 0 πPlus.val) := by
       rw [isUnit_iff_ne_zero]
       exact fun h0 ↦ hϖ0ne (sharp_eq_zero_iff.mp h0)
     have hπnorm_eq : ‖(sSharp : K)‖ = ‖(p : K)‖ := by

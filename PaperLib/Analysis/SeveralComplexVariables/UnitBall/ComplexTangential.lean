@@ -44,6 +44,11 @@ identical under both conventions.
   from `RealAlgebraic.openCube m → Fin (2 * n) → ℝ` into `EuclideanSpace ℂ (Fin n)`.
 * `Complex.realCircleMap`, `Complex.complexCircleMap`, `Complex.realCircleCurve`,
   `Complex.complexCircleCurve`: positive and negative witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Dimitrios Vavitsas, Konstantinos Zarvalis, *Non-cyclicity and polynomials in Dirichlet-type
+  spaces of the unit ball*, arXiv:2405.03020 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -777,15 +782,15 @@ private lemma complex_linearIndependent_cons_of_totallyReal {E : Type*}
     rw [inner_zero_right, inner_add_right, inner_smul_right, inner_sum] at hinner
     have htail : ∑ i : Fin m, inner ℂ z (c' i • (b i : E)) = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
-        rw [inner_smul_right, horth (b i : E) (b i).2, mul_zero]
+        rw [inner_smul_right, horth (b i : E) (b i).property, mul_zero]
     rw [htail, add_zero, mul_eq_zero] at hinner
     exact hinner.resolve_right (inner_self_ne_zero.mpr hz)
   have hsum' : ∑ i : Fin m, c' i • (b i : E) = 0 := by
     simpa [hc₀] using hsum
   let uRe : E := ∑ i : Fin m, (c' i).re • (b i : E)
   let uIm : E := ∑ i : Fin m, (c' i).im • (b i : E)
-  have huRe_mem : uRe ∈ V := V.sum_mem fun i _ ↦ V.smul_mem _ (b i).2
-  have huIm_mem : uIm ∈ V := V.sum_mem fun i _ ↦ V.smul_mem _ (b i).2
+  have huRe_mem : uRe ∈ V := V.sum_mem fun i _ ↦ V.smul_mem _ (b i).property
+  have huIm_mem : uIm ∈ V := V.sum_mem fun i _ ↦ V.smul_mem _ (b i).property
   have hsplit : uRe + Complex.I • uIm = 0 := by
     have hterm (i : Fin m) : c' i • (b i : E) =
         (c' i).re • (b i : E) + Complex.I • ((c' i).im • (b i : E)) := by

@@ -104,11 +104,11 @@ theorem isAddLCyclic_zmod (ℓ n : ℕ) : IsAddLCyclic ℓ (ZMod n) :=
 theorem AddEquiv.isAddLCyclic_iff {ℓ : ℕ} {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) : IsAddLCyclic ℓ G ↔ IsAddLCyclic ℓ H := by
   let eP : AddCommGroup.primaryComponent G ℓ ≃+ AddCommGroup.primaryComponent H ℓ :=
-    { toFun := fun x ↦ ⟨e x.1, x.2.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
-      invFun := fun y ↦ ⟨e.symm y.1, y.2.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (e.map_add x₁.1 x₂.1) }
+    { toFun := fun x ↦ ⟨e x.val, x.property.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
+      invFun := fun y ↦ ⟨e.symm y.val, y.property.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (e.map_add x₁.val x₂.val) }
   exact eP.isAddCyclic
 
 /-- Subgroup permanence: if `G` is `ℓ`-cyclic and `f : H →+ G` is injective, then `H` is
@@ -117,9 +117,9 @@ theorem IsAddLCyclic.of_injective {ℓ : ℕ} {G H : Type*} [AddCommGroup G] [Ad
     (hG : IsAddLCyclic ℓ G) (f : H →+ G) (hf : Function.Injective f) :
     IsAddLCyclic ℓ H := by
   let fP : AddCommGroup.primaryComponent H ℓ →+ AddCommGroup.primaryComponent G ℓ :=
-    { toFun := fun x ↦ ⟨f x.1, x.2.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
+    { toFun := fun x ↦ ⟨f x.val, x.property.imp fun k hk ↦ by rw [← map_nsmul, hk, map_zero]⟩
       map_zero' := Subtype.ext f.map_zero
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (f.map_add x₁.1 x₂.1) }
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (f.map_add x₁.val x₂.val) }
   have hfP : Function.Injective fP := fun x₁ x₂ h ↦
     Subtype.ext (hf (congrArg Subtype.val h))
   have : IsAddCyclic (AddCommGroup.primaryComponent G ℓ) := hG
@@ -151,8 +151,8 @@ private lemma card_ker_nsmul_eq_card_filter (A : Type*) [AddCommGroup A] [Fintyp
     Nat.card (nsmulAddMonoidHom m : A →+ A).ker = ({a : A | m • a = 0} : Finset A).card := by
   rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
   refine Fintype.card_congr
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
-      invFun := fun z ↦ ⟨z.1, (Finset.mem_filter.mp z.2).2⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
+      invFun := fun z ↦ ⟨z.val, (Finset.mem_filter.mp z.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -170,9 +170,9 @@ theorem isAddLCyclic_iff_card_ker_nsmul_le (G : Type*) [AddCommGroup G] [Finite 
   have hker_eq : Nat.card (nsmulAddMonoidHom ℓ : G →+ G).ker = S.card := by
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun x ↦ ⟨⟨x.1, 1, by rw [pow_one]; exact x.2⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext x.2⟩⟩
-        invFun := fun z ↦ ⟨z.1.1, congrArg Subtype.val (Finset.mem_filter.mp z.2).2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, 1, by rw [pow_one]; exact x.property⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext x.property⟩⟩
+        invFun := fun z ↦ ⟨z.val.val, congrArg Subtype.val (Finset.mem_filter.mp z.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [isAddLCyclic_iff, hker_eq]
@@ -190,19 +190,20 @@ theorem isAddLCyclic_iff_card_ker_nsmul_le (G : Type*) [AddCommGroup G] [Finite 
       let K₁ := (nsmulAddMonoidHom (ℓ ^ (k + 1)) : P →+ P).ker
       let K₀ := (nsmulAddMonoidHom (ℓ ^ k) : P →+ P).ker
       let ψ : K₁ →+ K₀ :=
-        { toFun := fun x ↦ ⟨ℓ • x.1, by
-            change (ℓ ^ k) • (ℓ • x.1) = 0
+        { toFun := fun x ↦ ⟨ℓ • x.val, by
+            change (ℓ ^ k) • (ℓ • x.val) = 0
             rw [← mul_nsmul', ← pow_succ]
-            exact x.2⟩
+            exact x.property⟩
           map_zero' := Subtype.ext (smul_zero ℓ)
-          map_add' := fun x y ↦ Subtype.ext (nsmul_add x.1 y.1 ℓ) }
+          map_add' := fun x y ↦ Subtype.ext (nsmul_add x.val y.val ℓ) }
       have hker_ψ : Nat.card ψ.ker ≤ S.card := by
         rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
         refine Fintype.card_le_of_injective
           (fun z : ψ.ker ↦
-            (⟨z.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, congrArg Subtype.val z.2⟩⟩ : S)) ?_
+            (⟨z.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, congrArg Subtype.val
+                z.property⟩⟩ : S)) ?_
         intro z₁ z₂ h
-        exact Subtype.ext (Subtype.ext (congrArg (fun w : S ↦ w.1) h))
+        exact Subtype.ext (Subtype.ext (congrArg (fun w : S ↦ w.val) h))
       have hindex : Nat.card ψ.ker * Nat.card (K₁ ⧸ ψ.ker) = Nat.card K₁ :=
         AddSubgroup.card_mul_index ψ.ker
       have hrange : Nat.card (K₁ ⧸ ψ.ker) ≤ Nat.card K₀ := by
@@ -226,7 +227,7 @@ theorem isAddLCyclic_iff_card_ker_nsmul_le (G : Type*) [AddCommGroup G] [Finite 
       ({p : P | (ℓ ^ k * m) • p = 0} : Finset P) ⊆ ({p : P | (ℓ ^ k) • p = 0} : Finset P) := by
     intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    obtain ⟨r, hr⟩ := p.2
+    obtain ⟨r, hr⟩ := p.property
     have hd1 : addOrderOf (p : G) ∣ ℓ ^ r := addOrderOf_dvd_of_nsmul_eq_zero hr
     have hd2 : addOrderOf (p : G) ∣ ℓ ^ k * m :=
       addOrderOf_dvd_of_nsmul_eq_zero (congrArg Subtype.val hp)
@@ -328,7 +329,7 @@ theorem isAddLCyclic_of_not_sq_dvd_card {G : Type*} [AddCommGroup G] [Finite G]
     intro q hq hqdvd
     have : Fact q.Prime := ⟨hq⟩
     obtain ⟨z, hz⟩ := exists_prime_addOrderOf_dvd_card' q hqdvd
-    have hℓz : ℓ • z = 0 := Subtype.ext z.2
+    have hℓz : ℓ • z = 0 := Subtype.ext z.property
     have hdvd_ℓ : addOrderOf z ∣ ℓ := addOrderOf_dvd_of_nsmul_eq_zero hℓz
     rw [hz] at hdvd_ℓ
     exact (Nat.prime_dvd_prime_iff_eq hq hℓ).mp hdvd_ℓ
@@ -458,26 +459,26 @@ section MazurFineStructure
 private def torsionByCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) (n : ℕ) :
     AddSubgroup.torsionBy G (n : ℤ) ≃+ AddSubgroup.torsionBy H (n : ℤ) where
-  toFun x := ⟨e x.1, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
-    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp x.2, map_zero]⟩
-  invFun y := ⟨e.symm y.1, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
-    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp y.2, map_zero]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun x := ⟨e x.val, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
+    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp x.property, map_zero]⟩
+  invFun y := ⟨e.symm y.val, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
+    rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp y.property, map_zero]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 private def torsionByProdEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] (n : ℕ) :
     AddSubgroup.torsionBy (G × H) (n : ℤ) ≃+
       AddSubgroup.torsionBy G (n : ℤ) × AddSubgroup.torsionBy H (n : ℤ) where
   toFun x :=
-    (⟨x.1.1, AddSubgroup.torsionBy.nsmul_iff.mpr
-        (congrArg Prod.fst (AddSubgroup.torsionBy.nsmul_iff.mp x.2))⟩,
-      ⟨x.1.2, AddSubgroup.torsionBy.nsmul_iff.mpr
-        (congrArg Prod.snd (AddSubgroup.torsionBy.nsmul_iff.mp x.2))⟩)
-  invFun y := ⟨(y.1.1, y.2.1),
+    (⟨x.val.1, AddSubgroup.torsionBy.nsmul_iff.mpr
+        (congrArg Prod.fst (AddSubgroup.torsionBy.nsmul_iff.mp x.property))⟩,
+      ⟨x.val.2, AddSubgroup.torsionBy.nsmul_iff.mpr
+        (congrArg Prod.snd (AddSubgroup.torsionBy.nsmul_iff.mp x.property))⟩)
+  invFun y := ⟨(y.1.val, y.2.val),
     AddSubgroup.torsionBy.nsmul_iff.mpr
-      (Prod.ext (AddSubgroup.torsionBy.nsmul_iff.mp y.1.2)
-        (AddSubgroup.torsionBy.nsmul_iff.mp y.2.2))⟩
+      (Prod.ext (AddSubgroup.torsionBy.nsmul_iff.mp y.1.property)
+        (AddSubgroup.torsionBy.nsmul_iff.mp y.2.property))⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   map_add' _ _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
@@ -599,10 +600,10 @@ theorem IsMazurTorsionGroup.subsingleton_torsionBy_of_prime_ge_eleven {G : Type*
     [AddCommGroup G] (hG : IsMazurTorsionGroup G) {p : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) :
     Subsingleton (AddSubgroup.torsionBy G (p : ℤ)) := by
   refine subsingleton_of_forall_eq 0 fun x ↦ Subtype.ext ?_
-  have hpx : p • x.1 = 0 := AddSubgroup.torsionBy.nsmul_iff.mp x.2
-  have hdvd : addOrderOf x.1 ∣ p := addOrderOf_dvd_of_nsmul_eq_zero hpx
+  have hpx : p • x.val = 0 := AddSubgroup.torsionBy.nsmul_iff.mp x.property
+  have hdvd : addOrderOf x.val ∣ p := addOrderOf_dvd_of_nsmul_eq_zero hpx
   rcases (Nat.dvd_prime hp).mp hdvd with h1 | hp'
-  · have hx0 := addOrderOf_nsmul_eq_zero x.1
+  · have hx0 := addOrderOf_nsmul_eq_zero x.val
     rw [h1, one_nsmul] at hx0
     exact hx0
   · have hle : p ≤ 7 := hG.prime_addOrderOf_le_seven hp hp'
@@ -619,36 +620,36 @@ private def torsionByTorsionAddEquiv (G : Type*) [AddCommGroup G] {n : ℕ} (hn 
     AddSubgroup.torsionBy G (n : ℤ) ≃+
       AddSubgroup.torsionBy (AddCommGroup.torsion G) (n : ℤ) where
   toFun x :=
-    ⟨⟨x.1, isOfFinAddOrder_iff_nsmul_eq_zero.mpr
-      ⟨n, hn, AddSubgroup.torsionBy.nsmul_iff.mp x.2⟩⟩,
+    ⟨⟨x.val, isOfFinAddOrder_iff_nsmul_eq_zero.mpr
+      ⟨n, hn, AddSubgroup.torsionBy.nsmul_iff.mp x.property⟩⟩,
       AddSubgroup.torsionBy.nsmul_iff.mpr
-        (Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp x.2))⟩
+        (Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp x.property))⟩
   invFun y :=
-    ⟨y.1.1, AddSubgroup.torsionBy.nsmul_iff.mpr
-      (congrArg Subtype.val (AddSubgroup.torsionBy.nsmul_iff.mp y.2))⟩
+    ⟨y.val.val, AddSubgroup.torsionBy.nsmul_iff.mpr
+      (congrArg Subtype.val (AddSubgroup.torsionBy.nsmul_iff.mp y.property))⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
   map_add' _ _ := Subtype.ext (Subtype.ext rfl)
 
 private def moduleTorsionAddEquiv {G : Type*} [AddCommGroup G] :
     Submodule.torsion ℤ G ≃+ AddCommGroup.torsion G where
-  toFun x := ⟨x.1, by
+  toFun x := ⟨x.val, by
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
-    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.1).mp x.2
+    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.val).mp x.property
     refine ⟨a.natAbs, Int.natAbs_pos.mpr (mem_nonZeroDivisors_iff_ne_zero.mp ha), ?_⟩
-    have hsmul : a • x.1 = 0 := hax
+    have hsmul : a • x.val = 0 := hax
     rcases Int.natAbs_eq a with h | h
     · rw [← natCast_zsmul, ← h]
       exact hsmul
     · rw [← neg_eq_zero, ← natCast_zsmul, ← neg_smul, ← h]
       exact hsmul⟩
-  invFun x := ⟨x.1, by
+  invFun x := ⟨x.val, by
     rw [Submodule.mem_torsion_iff]
-    have hx := x.2
+    have hx := x.property
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero] at hx
     obtain ⟨n, hn, hnx⟩ := hx
     refine ⟨⟨(n : ℤ), mem_nonZeroDivisors_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn.ne')⟩, ?_⟩
-    change (n : ℤ) • x.1 = 0
+    change (n : ℤ) • x.val = 0
     rwa [natCast_zsmul]⟩
   left_inv _ := rfl
   right_inv _ := rfl

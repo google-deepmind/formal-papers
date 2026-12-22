@@ -5,7 +5,7 @@ public import PaperLib.Analysis.Spectral.CollectivelyCompact
 public import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 
 import TauCeti.Analysis.Normed.Lp.Schur
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Sequential Space Properties and Individual/Collective Operator Classes on Banach Lattices
@@ -80,9 +80,19 @@ develops:
   `ContinuousLinearMap.IsCollectivelyLimitedlyMWeaklyCompact`,
   `ContinuousLinearMap.IsCollectivelyDunfordPettis`,
   `ContinuousLinearMap.IsCollectivelyAlmostDunfordPettis`
+
+## References
+
+* C. D. Aliprantis and O. Burkinshaw, *Positive Operators*, Springer, 2006.
+* P. Meyer-Nieberg, *Banach Lattices*, Springer, 1991.
+* P. G. Dodds and D. H. Fremlin, *Compact operators in Banach lattices*, Israel J. Math. (1979).
+* L. Drewnowski, *On Banach spaces with the Gelfand-Phillips property*, Math. Z. (1986).
+* W. Wnuk, *On the dual positive Schur property in Banach lattices*, Positivity (2012).
+* J. X. Chen, Z. L. Chen, and G. X. Ji, *Almost limited sets in Banach lattices*, J. Math. Anal.
+  Appl. (2014).
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Metric Set Topology
 open scoped Pointwise
@@ -102,7 +112,7 @@ class HasGelfandPhillipsProperty (X : Type*) [SeminormedAddCommGroup X] [NormedS
 @[simp, grind =]
 theorem hasGelfandPhillipsProperty_iff (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ X] :
     HasGelfandPhillipsProperty X ↔ ∀ ⦃A : Set X⦄, IsLimitedSet A → IsCompact (closure A) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isCompact_closure_of_isLimitedSet, fun h ↦ ⟨h⟩⟩
 
 theorem IsLimitedSet.isCompact_closure {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     [HasGelfandPhillipsProperty X] {A : Set X} (hA : IsLimitedSet A) : IsCompact (closure A) :=
@@ -118,7 +128,7 @@ class HasSchurProperty (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ X
 theorem hasSchurProperty_iff (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ X] :
     HasSchurProperty X ↔ ∀ ⦃x : ℕ → X⦄,
       Tendsto (fun n ↦ toWeakSpace ℝ X (x n)) atTop (𝓝 0) → Tendsto x atTop (𝓝 0) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.tendsto_zero_of_tendsto_toWeakSpace, fun h ↦ ⟨h⟩⟩
 
 /-- Concrete witness: `lp (fun _ : α ↦ ℝ) 1` has the Schur property
 (`lp.tendsto_of_tendsto_toWeakSpace_one` from `TauCeti.Analysis.Normed.Lp.Schur`). -/
@@ -143,7 +153,7 @@ theorem hasPositiveSchurProperty_iff (E : Type*) [SeminormedAddCommGroup E] [Nor
     [LE E] : HasPositiveSchurProperty E ↔
       ∀ ⦃x : ℕ → E⦄, (∀ n, 0 ≤ x n) →
         Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 0) → Tendsto x atTop (𝓝 0) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.tendsto_zero_of_nonneg_tendsto_toWeakSpace, fun h ↦ ⟨h⟩⟩
 
 instance instHasPositiveSchurPropertyOfSchur {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] [LE E] [hS : HasSchurProperty E] : HasPositiveSchurProperty E where
@@ -157,7 +167,7 @@ class HasLimitedOrderIntervals (E : Type*) [SeminormedAddCommGroup E] [NormedSpa
 @[simp, grind =]
 theorem hasLimitedOrderIntervals_iff (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [Preorder E] : HasLimitedOrderIntervals E ↔ ∀ a b : E, IsLimitedSet (Set.Icc a b) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isLimitedSet_Icc, fun h ↦ ⟨h⟩⟩
 
 /-- `E` has limited order intervals iff every symmetric interval `Set.Icc (-u) u` (`0 ≤ u`) is
 limited. -/
@@ -187,7 +197,7 @@ theorem hasDualPositiveSchurProperty_iff (E : Type*) [SeminormedAddCommGroup E] 
     [Preorder E] : HasDualPositiveSchurProperty E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, (∀ n, 0 ≤ f n) → OrderedDual.IsWeakStarNullSeq f →
         Tendsto f atTop (𝓝 0) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.tendsto_zero_of_nonneg_isWeakStarNullSeq, fun h ↦ ⟨h⟩⟩
 
 /-- `E` has the *positive Grothendieck property* ($\mathrm{PGP}$) if every nonnegative weak*-null
 sequence in `OrderedDual E` is weakly null. -/
@@ -202,7 +212,7 @@ theorem hasPositiveGrothendieckProperty_iff (E : Type*) [SeminormedAddCommGroup 
     [NormedSpace ℝ E] [Preorder E] : HasPositiveGrothendieckProperty E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, (∀ n, 0 ≤ f n) → OrderedDual.IsWeakStarNullSeq f →
         OrderedDual.IsWeakNullSeq f :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isWeakNullSeq_of_nonneg_isWeakStarNullSeq, fun h ↦ ⟨h⟩⟩
 
 end DualPositiveProperties
 
@@ -223,7 +233,7 @@ theorem hasDualDisjointWeakStarProperty_iff :
     HasDualDisjointWeakStarProperty E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, IsDisjointSeq f → Bornology.IsBounded (range f) →
         OrderedDual.IsWeakStarNullSeq f :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isWeakStarNullSeq_of_isDisjointSeq_isBounded, fun h ↦ ⟨h⟩⟩
 
 /-- `E` has the *dual disjoint Schur property* ($\mathrm{DDSP}$) if every disjoint weak*-null
 sequence in `OrderedDual E` converges to `0` in norm. -/
@@ -237,7 +247,7 @@ theorem hasDualDisjointSchurProperty_iff :
     HasDualDisjointSchurProperty E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, IsDisjointSeq f → OrderedDual.IsWeakStarNullSeq f →
         Tendsto f atTop (𝓝 0) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.tendsto_zero_of_isDisjointSeq_isWeakStarNullSeq, fun h ↦ ⟨h⟩⟩
 
 /-- `E` has the dual disjoint Schur property iff its closed unit ball `Metric.closedBall 0 1` is
 almost limited in `E`. -/
@@ -282,7 +292,7 @@ theorem hasPropertyD_iff :
     HasPropertyD E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, IsDisjointSeq f → OrderedDual.IsWeakStarNullSeq f →
         OrderedDual.IsWeakStarNullSeq (fun n ↦ |f n|) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.abs_isWeakStarNullSeq, fun h ↦ ⟨h⟩⟩
 
 /-- `E` has the *disjoint Grothendieck property* ($\mathrm{DGP}$) if every disjoint weak*-null
 sequence in `OrderedDual E` is weakly null. -/
@@ -296,7 +306,7 @@ theorem hasDisjointGrothendieckProperty_iff :
     HasDisjointGrothendieckProperty E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄, IsDisjointSeq f → OrderedDual.IsWeakStarNullSeq f →
         OrderedDual.IsWeakNullSeq f :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isWeakNullSeq_of_isDisjointSeq_isWeakStarNullSeq, fun h ↦ ⟨h⟩⟩
 
 /-- The dual `OrderedDual E` has *weak*-sequentially continuous lattice operations* if weak*
 convergence `f n →[w*] g` implies `|f n| →[w*] |g|`. -/
@@ -310,7 +320,7 @@ theorem hasWeakStarSeqContinuousLatticeOps_iff :
     HasWeakStarSeqContinuousLatticeOps E ↔
       ∀ ⦃f : ℕ → OrderedDual E⦄ ⦃g : OrderedDual E⦄, OrderedDual.IsWeakStarTendsto f g →
         OrderedDual.IsWeakStarTendsto (fun n ↦ |f n|) |g| :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.abs_isWeakStarTendsto, fun h ↦ ⟨h⟩⟩
 
 /-- Weak*-sequentially continuous dual lattice operations imply `HasPropertyD E`. -/
 instance instHasPropertyDOfWeakStarSeqContinuousLatticeOps
@@ -346,7 +356,7 @@ section DiscreteLattice
 
 /-- An element `a ∈ E` is *discrete* (or an *atom*) if `0 < a` and
 `Set.Icc 0 a = (· • a) '' Set.Icc (0 : ℝ) 1`. -/
-def IsDiscreteElement {E : Type*} [Zero E] [Preorder E] [SMul ℝ E] (a : E) : Prop :=
+@[expose] def IsDiscreteElement {E : Type*} [Zero E] [Preorder E] [SMul ℝ E] (a : E) : Prop :=
   0 < a ∧ ∀ ⦃x : E⦄, x ∈ Set.Icc 0 a → ∃ t ∈ Set.Icc (0 : ℝ) 1, x = t • a
 
 theorem isDiscreteElement_def {E : Type*} [Zero E] [Preorder E] [SMul ℝ E] (a : E) :
@@ -372,7 +382,7 @@ class IsDiscreteBanachLattice (E : Type*) [Zero E] [Preorder E] [SMul ℝ E] : P
 @[simp, grind =]
 theorem isDiscreteBanachLattice_iff (E : Type*) [Zero E] [Preorder E] [SMul ℝ E] :
     IsDiscreteBanachLattice E ↔ ∀ ⦃u : E⦄, 0 < u → ∃ a : E, IsDiscreteElement a ∧ a ≤ u :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_isDiscreteElement_le, fun h ↦ ⟨h⟩⟩
 
 end DiscreteLattice
 
@@ -390,7 +400,7 @@ variable {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
   [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- `T : X →L[ℝ] Y` is a *limited operator* if `T '' Metric.closedBall 0 1` is limited in `Y`. -/
-def IsLimitedOperator (T : X →L[ℝ] Y) : Prop :=
+@[expose] def IsLimitedOperator (T : X →L[ℝ] Y) : Prop :=
   IsLimitedSet ((T : X → Y) '' Metric.closedBall 0 1)
 
 theorem isLimitedOperator_def (T : X →L[ℝ] Y) :
@@ -413,7 +423,7 @@ variable {X F : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- `T : X →L[ℝ] F` is *positively limited* if `‖T' (f_n)‖ → 0` for every nonnegative weak*-null
 sequence `f_n` in `OrderedDual F`. -/
-def IsPositivelyLimitedOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsPositivelyLimitedOperator (T : X →L[ℝ] F) : Prop :=
   ∀ f : ℕ → OrderedDual F, (∀ n, 0 ≤ f n) → OrderedDual.IsWeakStarNullSeq f →
     Tendsto (fun n ↦ ‖(OrderedDual.ofOrderedDual (f n)).comp T‖) atTop (𝓝 0)
 
@@ -435,7 +445,7 @@ variable {X F : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- `T : X →L[ℝ] F` is *semi-compact* if `T '' Metric.closedBall 0 1` is almost order bounded in
 `F`. -/
-def IsSemiCompactOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsSemiCompactOperator (T : X →L[ℝ] F) : Prop :=
   IsAlmostOrderBoundedSet ((T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -449,7 +459,7 @@ theorem isSemiCompactOperator_iff {T : X →L[ℝ] F} :
 
 /-- `T : X →L[ℝ] F` is *L-weakly compact* (`T ∈ Lwc(X, F)`) if `T '' Metric.closedBall 0 1` is an
 L-weakly compact subset of `F`. -/
-def IsLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
   IsLWeaklyCompactSet ((T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -470,7 +480,7 @@ theorem isLWeaklyCompactOperator_iff {T : X →L[ℝ] F} :
 
 /-- `T : X →L[ℝ] F` is *almost L-weakly compact* (`T ∈ aLwc(X, F)`) if `T '' W` is L-weakly compact
 in `F` for every relatively weakly compact subset `W ⊆ X`. -/
-def IsAlmostLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsAlmostLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
   ∀ ⦃W : Set X⦄, IsCompact (closure (toWeakSpace ℝ X '' W)) → IsLWeaklyCompactSet ((T : X → F) '' W)
 
 @[grind =]
@@ -481,7 +491,7 @@ theorem isAlmostLWeaklyCompactOperator_iff {T : X →L[ℝ] F} :
 
 /-- `T : X →L[ℝ] F` is *limitedly L-weakly compact* (`T ∈ l-Lwc(X, F)`) if `T '' A` is L-weakly
 compact in `F` for every limited subset `A ⊆ X`. -/
-def IsLimitedlyLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsLimitedlyLWeaklyCompactOperator (T : X →L[ℝ] F) : Prop :=
   ∀ ⦃A : Set X⦄, IsLimitedSet A → IsLWeaklyCompactSet ((T : X → F) '' A)
 
 @[grind =]
@@ -538,7 +548,7 @@ theorem IsLWeaklyCompactOperator.isLimitedlyLWeaklyCompactOperator {T : X →L[�
 variable [HasSolidNorm F]
 
 /-- `T : X →L[ℝ] F` is *almost limited* if `T '' Metric.closedBall 0 1` is almost limited in `F`. -/
-def IsAlmostLimitedOperator (T : X →L[ℝ] F) : Prop :=
+@[expose] def IsAlmostLimitedOperator (T : X →L[ℝ] F) : Prop :=
   IsAlmostLimitedSet ((T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -561,7 +571,7 @@ variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Preorder 
 
 /-- `T : E →L[ℝ] Y` is *AM-compact* if `T '' Set.Icc a b` is relatively norm-compact in `Y` for all
 `a b : E`. -/
-def IsAMCompactOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsAMCompactOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ a b : E, IsCompact (closure ((T : E → Y) '' Set.Icc a b))
 
 @[grind =]
@@ -569,7 +579,7 @@ theorem isAMCompactOperator_iff {T : E →L[ℝ] Y} :
     T.IsAMCompactOperator ↔ ∀ a b : E, IsCompact (closure ((T : E → Y) '' Set.Icc a b)) := Iff.rfl
 
 /-- `T : E →L[ℝ] Y` is *order-limited* if `T '' Set.Icc a b` is limited in `Y` for all `a b : E`. -/
-def IsOrderLimitedOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsOrderLimitedOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ a b : E, IsLimitedSet ((T : E → Y) '' Set.Icc a b)
 
 @[grind =]
@@ -578,7 +588,7 @@ theorem isOrderLimitedOperator_iff {T : E →L[ℝ] Y} :
 
 /-- `T : E →L[ℝ] Y` is *order-weakly compact* (`T ∈ owc(E, Y)`) if `T '' Set.Icc a b` is relatively
 weakly compact in `Y` for all `a b : E`. -/
-def IsOrderWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsOrderWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ a b : E, IsCompact (closure (toWeakSpace ℝ Y '' ((T : E → Y) '' Set.Icc a b)))
 
 @[grind =]
@@ -635,7 +645,7 @@ variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E
 
 /-- `T : E →L[ℝ] Y` is *M-weakly compact* (`T ∈ Mwc(E, Y)`) if `‖T (x n)‖ → 0` for every disjoint
 norm-bounded sequence `x` in `E`. -/
-def IsMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     Tendsto (fun n ↦ ‖T (x n)‖) atTop (𝓝 0)
 
@@ -651,7 +661,7 @@ theorem isMWeaklyCompactOperator_iff {T : E →L[ℝ] Y} :
 /-- `T : E →L[ℝ] Y` is *almost M-weakly compact* (`T ∈ aMwc(E, Y)`) if `g_n (T x_n) → 0` for every
 disjoint norm-bounded sequence `x_n` in `E` and every weakly convergent sequence `g_n` in
 `StrongDual ℝ Y`. -/
-def IsAlmostMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsAlmostMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     ∀ ⦃g : ℕ → StrongDual ℝ Y⦄ ⦃g₀ : StrongDual ℝ Y⦄,
       Tendsto (fun n ↦ toWeakSpace ℝ (StrongDual ℝ Y) (g n)) atTop
@@ -669,7 +679,7 @@ theorem isAlmostMWeaklyCompactOperator_iff {T : E →L[ℝ] Y} :
 
 /-- `T : E →L[ℝ] Y` is *limitedly M-weakly compact* (`T ∈ l-Mwc(E, Y)`) if `(T (x n))` is weakly
 null in `Y` for every disjoint norm-bounded sequence `x` in `E`. -/
-def IsLimitedlyMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsLimitedlyMWeaklyCompactOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     Tendsto (fun n ↦ toWeakSpace ℝ Y (T (x n))) atTop (𝓝 0)
 
@@ -708,7 +718,7 @@ theorem IsMWeaklyCompactOperator.isAlmostMWeaklyCompactOperator [CompleteSpace Y
 
 /-- `T : E →L[ℝ] Y` is *almost Dunford–Pettis* if `‖T (x n)‖ → 0` for every disjoint weakly null
 sequence `x` in `E`. -/
-def IsAlmostDunfordPettisOperator (T : E →L[ℝ] Y) : Prop :=
+@[expose] def IsAlmostDunfordPettisOperator (T : E →L[ℝ] Y) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 0) →
     Tendsto (fun n ↦ ‖T (x n)‖) atTop (𝓝 0)
 
@@ -731,6 +741,7 @@ section OrderBoundedAndRegular
 
 /-- `T : E →L[ℝ] F` is *order-bounded* if `T '' Set.Icc a b` is order-bounded (`BddBelow` and
 `BddAbove`) in `F` for all `a b : E`. -/
+@[expose]
 def IsOrderBoundedOperator {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Preorder E]
     [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Preorder F] (T : E →L[ℝ] F) : Prop :=
   ∀ a b : E, BddBelow ((T : E → F) '' Set.Icc a b) ∧ BddAbove ((T : E → F) '' Set.Icc a b)
@@ -766,25 +777,90 @@ theorem isOrderBoundedOperator_iff_symm {E F : Type*} [SeminormedAddCommGroup E]
           hx.2.trans ((le_abs_self b).trans le_sup_right)⟩).trans hv
     exact ⟨⟨-v, fun _ hy ↦ (hsub hy).1⟩, ⟨v, fun _ hy ↦ (hsub hy).2⟩⟩
 
+section RegularOperators
+variable {E F G : Type*}
+  [TopologicalSpace E] [AddCommGroup E] [Preorder E] [Module ℝ E]
+  [TopologicalSpace F] [AddCommGroup F] [Preorder F] [IsTopologicalAddGroup F] [Module ℝ F]
+  [TopologicalSpace G] [AddCommGroup G] [Preorder G] [Module ℝ G]
+
 /-- `T : E →L[ℝ] F` is *regular* if `T = T₁ - T₂` for two positive continuous linear maps
 `T₁ T₂ : E →L[ℝ] F` (`∀ x ≥ 0, 0 ≤ Tᵢ x`). -/
-def IsRegularOperator {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Preorder E]
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Preorder F] (T : E →L[ℝ] F) : Prop :=
+@[expose] def IsRegularOperator (T : E →L[ℝ] F) : Prop :=
   ∃ T₁ T₂ : E →L[ℝ] F, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₁ x) ∧ (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₂ x) ∧
     T = T₁ - T₂
 
 @[grind =]
-theorem isRegularOperator_iff {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [Preorder E] [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Preorder F] {T : E →L[ℝ] F} :
+theorem isRegularOperator_iff {T : E →L[ℝ] F} :
     T.IsRegularOperator ↔
       ∃ T₁ T₂ : E →L[ℝ] F, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₁ x) ∧ (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T₂ x) ∧
         T = T₁ - T₂ := Iff.rfl
 
+/-- Every positive continuous linear operator is regular (`T = T - 0`). -/
+theorem IsRegularOperator.of_nonneg {T : E →L[ℝ] F} (hT : ∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ T x) :
+    T.IsRegularOperator := ⟨T, 0, hT, fun _ _ ↦ le_rfl, (sub_zero T).symm⟩
+
 @[simp]
-theorem isRegularOperator_zero {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [Preorder E] [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Preorder F] :
-    (0 : E →L[ℝ] F).IsRegularOperator :=
-  ⟨0, 0, fun _ _ ↦ le_rfl, fun _ _ ↦ le_rfl, (sub_zero 0).symm⟩
+theorem isRegularOperator_zero : (0 : E →L[ℝ] F).IsRegularOperator :=
+  .of_nonneg fun _ _ ↦ le_rfl
+
+/-- The identity continuous linear operator is regular. -/
+theorem isRegularOperator_id [IsTopologicalAddGroup E] :
+    (ContinuousLinearMap.id ℝ E).IsRegularOperator := .of_nonneg fun _ hx ↦ hx
+
+/-- Negation preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.neg {T : E →L[ℝ] F} (hT : T.IsRegularOperator) :
+    (-T).IsRegularOperator := by
+  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT; exact ⟨T₂, T₁, h₂, h₁, neg_sub T₁ T₂⟩
+
+/-- Addition preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.add [IsOrderedAddMonoid F] {S T : E →L[ℝ] F}
+    (hS : S.IsRegularOperator) (hT : T.IsRegularOperator) : (S + T).IsRegularOperator := by
+  obtain ⟨S₁, S₂, hS₁, hS₂, rfl⟩ := hS; obtain ⟨T₁, T₂, hT₁, hT₂, rfl⟩ := hT
+  exact ⟨S₁ + T₁, S₂ + T₂, fun _ hx ↦ add_nonneg (hS₁ hx) (hT₁ hx),
+    fun _ hx ↦ add_nonneg (hS₂ hx) (hT₂ hx), by abel⟩
+
+/-- Subtraction preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.sub [IsOrderedAddMonoid F] {S T : E →L[ℝ] F}
+    (hS : S.IsRegularOperator) (hT : T.IsRegularOperator) : (S - T).IsRegularOperator :=
+  sub_eq_add_neg S T ▸ hS.add hT.neg
+
+/-- Natural-number scalar multiplication preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.nsmul [IsOrderedAddMonoid F] (n : ℕ) {T : E →L[ℝ] F}
+    (hT : T.IsRegularOperator) : (n • T).IsRegularOperator := by
+  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT
+  exact ⟨n • T₁, n • T₂, fun _ hx ↦ nsmul_nonneg (h₁ hx) n,
+    fun _ hx ↦ nsmul_nonneg (h₂ hx) n, smul_sub n T₁ T₂⟩
+
+/-- Integer scalar multiplication preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.zsmul [IsOrderedAddMonoid F] (z : ℤ) {T : E →L[ℝ] F}
+    (hT : T.IsRegularOperator) : (z • T).IsRegularOperator := by
+  rcases le_or_gt 0 z with hz | hz
+  · lift z to ℕ using hz; simpa only [natCast_zsmul] using hT.nsmul z
+  · lift -z to ℕ using (Int.neg_pos_of_neg hz).le with m hm
+    rw [show z = -(m : ℤ) by omega, neg_zsmul, natCast_zsmul]; exact (hT.nsmul m).neg
+
+/-- Real scalar multiplication preserves `ContinuousLinearMap.IsRegularOperator`. -/
+theorem IsRegularOperator.smul [ContinuousConstSMul ℝ F] [PosSMulMono ℝ F]
+    (c : ℝ) {T : E →L[ℝ] F} (hT : T.IsRegularOperator) : (c • T).IsRegularOperator := by
+  obtain ⟨T₁, T₂, h₁, h₂, rfl⟩ := hT
+  rcases le_total 0 c with hc | hc
+  · exact ⟨c • T₁, c • T₂, fun _ hx ↦ smul_nonneg hc (h₁ hx),
+      fun _ hx ↦ smul_nonneg hc (h₂ hx), smul_sub c T₁ T₂⟩
+  · have hnc : 0 ≤ -c := neg_nonneg.mpr hc
+    refine ⟨(-c) • T₂, (-c) • T₁, fun _ hx ↦ smul_nonneg hnc (h₂ hx),
+      fun _ hx ↦ smul_nonneg hnc (h₁ hx), ?_⟩
+    rw [smul_sub, neg_smul, neg_smul, sub_neg_eq_add, sub_eq_add_neg, add_comm]
+
+/-- Composition of regular continuous linear operators is regular. -/
+theorem IsRegularOperator.comp [IsTopologicalAddGroup E] [IsOrderedAddMonoid F]
+    {S : E →L[ℝ] F} {T : G →L[ℝ] E} (hS : S.IsRegularOperator) (hT : T.IsRegularOperator) :
+    (S.comp T).IsRegularOperator := by
+  obtain ⟨S₁, S₂, hS₁, hS₂, rfl⟩ := hS; obtain ⟨T₁, T₂, hT₁, hT₂, rfl⟩ := hT
+  refine ⟨S₁.comp T₁ + S₂.comp T₂, S₁.comp T₂ + S₂.comp T₁,
+    fun _ hx ↦ add_nonneg (hS₁ (hT₁ hx)) (hS₂ (hT₂ hx)),
+    fun _ hx ↦ add_nonneg (hS₁ (hT₂ hx)) (hS₂ (hT₁ hx)), ?_⟩
+  ext x; simp only [comp_apply, sub_apply, add_apply, map_sub]; abel
+end RegularOperators
 
 /-- Every regular operator between Banach lattices is order-bounded. -/
 theorem IsRegularOperator.isOrderBoundedOperator {E F : Type*} [SeminormedAddCommGroup E]
@@ -826,7 +902,7 @@ variable {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- A set `ℱ ⊆ X →L[ℝ] Y` is *collectively limited* if `⋃ T ∈ ℱ, T '' Metric.closedBall 0 1` is
 limited in `Y`. -/
-def IsCollectivelyLimited (ℱ : Set (X →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyLimited (ℱ : Set (X →L[ℝ] Y)) : Prop :=
   IsLimitedSet (⋃ T ∈ ℱ, (T : X → Y) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -851,7 +927,7 @@ theorem IsCollectivelyLimited.union {ℱ 𝒢 : Set (X →L[ℝ] Y)} (hℱ : IsC
 
 /-- A set `ℱ ⊆ X →L[ℝ] Y` is *collectively Dunford–Pettis* if `⋃ T ∈ ℱ, T '' Metric.closedBall 0 1`
 is a Dunford–Pettis set in `Y`. -/
-def IsCollectivelyDunfordPettis (ℱ : Set (X →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyDunfordPettis (ℱ : Set (X →L[ℝ] Y)) : Prop :=
   IsDunfordPettisSet (⋃ T ∈ ℱ, (T : X → Y) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -890,7 +966,7 @@ variable {X F : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively positively limited* if it is operator-norm bounded and every
 nonnegative weak*-null sequence `f_n` in `OrderedDual F` satisfies
 `∀ ε > 0, ∀ᶠ n, ∀ T ∈ ℱ, ‖T' f_n‖ ≤ ε`. -/
-def IsCollectivelyPositivelyLimited (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelyPositivelyLimited (ℱ : Set (X →L[ℝ] F)) : Prop :=
   Bornology.IsBounded ℱ ∧
     ∀ f : ℕ → OrderedDual F, (∀ n, 0 ≤ f n) → OrderedDual.IsWeakStarNullSeq f →
       ∀ ε > 0, ∀ᶠ n in atTop, ∀ T ∈ ℱ, ‖(OrderedDual.ofOrderedDual (f n)).comp T‖ ≤ ε
@@ -939,7 +1015,7 @@ variable {X F : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively semi-compact* if `⋃ T ∈ ℱ, T(B_X)` is almost order bounded
 in `F`. -/
-def IsCollectivelySemiCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelySemiCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
   IsAlmostOrderBoundedSet (⋃ T ∈ ℱ, (T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -965,7 +1041,7 @@ theorem IsCollectivelySemiCompact.union [IsOrderedAddMonoid F] [HasSolidNorm F]
 
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively L-weakly compact* if `⋃ T ∈ ℱ, T(B_X)` is L-weakly compact
 in `F`. -/
-def IsCollectivelyLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelyLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
   IsLWeaklyCompactSet (⋃ T ∈ ℱ, (T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -991,7 +1067,7 @@ theorem IsCollectivelyLWeaklyCompact.union [IsOrderedAddMonoid F] {ℱ 𝒢 : Se
 
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively almost L-weakly compact* if `⋃ T ∈ ℱ, T '' W` is L-weakly
 compact in `F` for every relatively weakly compact subset `W ⊆ X`. -/
-def IsCollectivelyAlmostLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelyAlmostLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
   ∀ ⦃W : Set X⦄, IsCompact (closure (toWeakSpace ℝ X '' W)) →
     IsLWeaklyCompactSet (⋃ T ∈ ℱ, (T : X → F) '' W)
 
@@ -1020,7 +1096,7 @@ theorem IsCollectivelyAlmostLWeaklyCompact.union [IsOrderedAddMonoid F] {ℱ �
 
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively limitedly L-weakly compact* if `⋃ T ∈ ℱ, T '' A` is L-weakly
 compact in `F` for every limited subset `A ⊆ X`. -/
-def IsCollectivelyLimitedlyLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelyLimitedlyLWeaklyCompact (ℱ : Set (X →L[ℝ] F)) : Prop :=
   ∀ ⦃A : Set X⦄, IsLimitedSet A → IsLWeaklyCompactSet (⋃ T ∈ ℱ, (T : X → F) '' A)
 
 @[grind =]
@@ -1056,7 +1132,7 @@ variable {X F : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- `ℱ ⊆ X →L[ℝ] F` is *collectively almost limited* if `⋃ T ∈ ℱ, T(B_X)` is almost limited in
 `F`. -/
-def IsCollectivelyAlmostLimited (ℱ : Set (X →L[ℝ] F)) : Prop :=
+@[expose] def IsCollectivelyAlmostLimited (ℱ : Set (X →L[ℝ] F)) : Prop :=
   IsAlmostLimitedSet (⋃ T ∈ ℱ, (T : X → F) '' Metric.closedBall 0 1)
 
 @[grind =]
@@ -1089,7 +1165,7 @@ variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Preorder 
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively AM-compact* if `⋃ T ∈ ℱ, T '' Set.Icc a b` is relatively
 norm-compact in `Y` for all `a b : E`. -/
-def IsCollectivelyAMCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyAMCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ a b : E, IsCompact (closure (⋃ T ∈ ℱ, (T : E → Y) '' Set.Icc a b))
 
 @[grind =]
@@ -1116,7 +1192,7 @@ theorem IsCollectivelyAMCompact.union {ℱ 𝒢 : Set (E →L[ℝ] Y)} (hℱ : I
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively order-limited* if `⋃ T ∈ ℱ, T '' Set.Icc a b` is limited in
 `Y` for all `a b : E`. -/
-def IsCollectivelyOrderLimited (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyOrderLimited (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ a b : E, IsLimitedSet (⋃ T ∈ ℱ, (T : E → Y) '' Set.Icc a b)
 
 @[grind =]
@@ -1142,7 +1218,7 @@ theorem IsCollectivelyOrderLimited.union {ℱ 𝒢 : Set (E →L[ℝ] Y)}
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively order-weakly compact* if `⋃ T ∈ ℱ, T '' Set.Icc a b` is
 relatively weakly compact in `Y` for all `a b : E`. -/
-def IsCollectivelyOrderWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyOrderWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ a b : E, IsCompact (closure (toWeakSpace ℝ Y '' (⋃ T ∈ ℱ, (T : E → Y) '' Set.Icc a b)))
 
 @[grind =]
@@ -1179,7 +1255,7 @@ variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively M-weakly compact* if for every disjoint norm-bounded sequence
 `x` in `E`, `∀ ε > 0, ∀ᶠ n, ∀ T ∈ ℱ, ‖T (x n)‖ ≤ ε`. -/
-def IsCollectivelyMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     ∀ ε > 0, ∀ᶠ n in atTop, ∀ T ∈ ℱ, ‖T (x n)‖ ≤ ε
 
@@ -1216,7 +1292,7 @@ theorem IsCollectivelyMWeaklyCompact.union {ℱ 𝒢 : Set (E →L[ℝ] Y)}
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively almost M-weakly compact* if for every disjoint norm-bounded
 sequence `x` in `E` and every weakly convergent sequence `g` in `StrongDual ℝ Y`,
 `∀ ε > 0, ∀ᶠ n, ∀ T ∈ ℱ, |g n (T (x n))| ≤ ε`. -/
-def IsCollectivelyAlmostMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyAlmostMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     ∀ ⦃g : ℕ → StrongDual ℝ Y⦄ ⦃g₀ : StrongDual ℝ Y⦄,
       Tendsto (fun n ↦ toWeakSpace ℝ (StrongDual ℝ Y) (g n)) atTop
@@ -1260,7 +1336,7 @@ theorem IsCollectivelyAlmostMWeaklyCompact.union {ℱ 𝒢 : Set (E →L[ℝ] Y)
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively limitedly M-weakly compact* if for every disjoint norm-bounded
 sequence `x` in `E` and every `g : StrongDual ℝ Y`, `∀ ε > 0, ∀ᶠ n, ∀ T ∈ ℱ, |g (T (x n))| ≤ ε`. -/
-def IsCollectivelyLimitedlyMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyLimitedlyMWeaklyCompact (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Bornology.IsBounded (range x) →
     ∀ g : StrongDual ℝ Y, ∀ ε > 0, ∀ᶠ n in atTop, ∀ T ∈ ℱ, |g (T (x n))| ≤ ε
 
@@ -1304,7 +1380,7 @@ theorem IsCollectivelyLimitedlyMWeaklyCompact.union {ℱ 𝒢 : Set (E →L[ℝ]
 
 /-- `ℱ ⊆ E →L[ℝ] Y` is *collectively almost Dunford–Pettis* if for every disjoint weakly null
 sequence `x` in `E`, `∀ ε > 0, ∀ᶠ n, ∀ T ∈ ℱ, ‖T (x n)‖ ≤ ε`. -/
-def IsCollectivelyAlmostDunfordPettis (ℱ : Set (E →L[ℝ] Y)) : Prop :=
+@[expose] def IsCollectivelyAlmostDunfordPettis (ℱ : Set (E →L[ℝ] Y)) : Prop :=
   ∀ ⦃x : ℕ → E⦄, IsDisjointSeq x → Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 0) →
     ∀ ε > 0, ∀ᶠ n in atTop, ∀ T ∈ ℱ, ‖T (x n)‖ ≤ ε
 
@@ -1345,6 +1421,7 @@ section CollectiveOrderBounded
 
 /-- `ℱ ⊆ E →L[ℝ] F` is *collectively order-bounded* if `⋃ T ∈ ℱ, T '' Set.Icc a b` is order-bounded
 (`BddBelow` and `BddAbove`) in `F` for all `a b : E`. -/
+@[expose]
 def IsCollectivelyOrderBounded {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [Preorder E] [SeminormedAddCommGroup F] [NormedSpace ℝ F] [Preorder F]
     (ℱ : Set (E →L[ℝ] F)) : Prop :=
@@ -1399,7 +1476,7 @@ theorem IsCollectivelyOrderBounded.uniformBounded {E F : Type*} [NormedAddCommGr
       let v := |c| ⊔ |d|
       refine ⟨‖v‖, fun T ↦ ?_⟩
       have hmem : (T : E →L[ℝ] F) u ∈ ⋃ S ∈ ℱ, (S : E → F) '' Set.Icc (-u) u :=
-        mem_iUnion₂.mpr ⟨T.1, T.2, u, ⟨neg_le_self hu, le_rfl⟩, rfl⟩
+        mem_iUnion₂.mpr ⟨T.val, T.property, u, ⟨neg_le_self hu, le_rfl⟩, rfl⟩
       have hle : |(T : E →L[ℝ] F) u| ≤ v := sup_le
         ((hd hmem).trans ((le_abs_self d).trans le_sup_right))
         (neg_le.mpr (((neg_le_neg le_sup_left).trans (neg_le.mp (neg_le_abs c))).trans (hc hmem)))

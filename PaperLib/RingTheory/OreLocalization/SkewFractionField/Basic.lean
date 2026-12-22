@@ -56,6 +56,8 @@ a canonically isomorphic right fraction field.
   Mathematics **30**, American Mathematical Society, 2001. DOI `10.1090/gsm/030`.
 * Ø. Ore, *Theory of Non-Commutative Polynomials*, Annals of Mathematics **34** (1933), 480–508.
   DOI `10.2307/1968173`.
+* Vladimir Sidorenko, Wenhui Li, Onur Günlü, Gerhard Kramer, *On Skew Convolutional and Trellis
+  Codes*, arXiv:2102.01510 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -582,7 +584,7 @@ theorem exists_common_left_denom {n : ℕ} (w : Fin n → SkewFractionField R θ
     ∃ (s : SkewPolynomialRing R θ) (a : Fin n → SkewPolynomialRing R θ),
       s ≠ 0 ∧ ∀ i, ofPoly s * w i = ofPoly (a i) := by
   obtain ⟨s, a, hs⟩ := isLeftOreLocalization_ofPoly.exists_common_left_denom w
-  exact ⟨s.1, a, nonZeroDivisors.coe_ne_zero s, hs⟩
+  exact ⟨s.val, a, nonZeroDivisors.coe_ne_zero s, hs⟩
 
 /-- Common right denominator clearing for finite tuples over `PaperLib.SkewFractionField R θ`. -/
 theorem exists_common_right_denom [IsNoetherianRing Rᵐᵒᵖ] {n : ℕ}
@@ -590,7 +592,7 @@ theorem exists_common_right_denom [IsNoetherianRing Rᵐᵒᵖ] {n : ℕ}
     ∃ (s : SkewPolynomialRing R θ) (a : Fin n → SkewPolynomialRing R θ),
       s ≠ 0 ∧ ∀ i, w i * ofPoly s = ofPoly (a i) := by
   obtain ⟨s, a, hs⟩ := isRightOreLocalization_ofPoly.exists_common_right_denom w
-  exact ⟨s.1, a, nonZeroDivisors.coe_ne_zero s, hs⟩
+  exact ⟨s.val, a, nonZeroDivisors.coe_ne_zero s, hs⟩
 
 /-- Common row-wise left denominator clearing for matrices over
 `PaperLib.SkewFractionField R θ`. -/
@@ -657,13 +659,13 @@ private lemma isLeftOreLocalization_op :
   ⟨MulOpposite.op_injective.comp
       (SkewFractionField.ofPoly_injective.comp MulOpposite.unop_injective),
     fun s ↦ by
-      have hs0 : s.1.unop ∈ (SkewPolynomialRing R θ)⁰ :=
-        OreLocalization.mem_nonZeroDivisors_mulOpposite_iff.mp s.2
-      exact (SkewFractionField.isRightOreLocalization_ofPoly.isUnit ⟨s.1.unop, hs0⟩).op,
+      have hs0 : s.val.unop ∈ (SkewPolynomialRing R θ)⁰ :=
+        OreLocalization.mem_nonZeroDivisors_mulOpposite_iff.mp s.property
+      exact (SkewFractionField.isRightOreLocalization_ofPoly.isUnit ⟨s.val.unop, hs0⟩).op,
     fun y ↦ by
       obtain ⟨a, s, has⟩ := SkewFractionField.isRightOreLocalization_ofPoly.exists_mul_eq y.unop
       refine ⟨op a, ⟨op (s : SkewPolynomialRing R θ),
-        OreLocalization.mem_nonZeroDivisors_mulOpposite_iff.mpr s.2⟩, ?_⟩
+        OreLocalization.mem_nonZeroDivisors_mulOpposite_iff.mpr s.property⟩, ?_⟩
       have hop := congrArg op has
       simpa [op_mul] using hop⟩
 

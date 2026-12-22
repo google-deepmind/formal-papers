@@ -36,6 +36,11 @@ maximal-independent-set construction game.
   `compIndepSwellerFrom_eq_ncard_add`, `compIndepDiminisherFrom_eq_ncard_add`,
   `compIndepSweller_eq_compIndepSwellerFrom_empty`,
   `compIndepDiminisher_eq_compIndepDiminisherFrom_empty`.
+
+## References
+
+* Jan Petr, Julien Portier, *Bounds for the competition-independence game on trees*,
+  arXiv:2303.09993 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +57,7 @@ private lemma nat_card_compl_closedNeighborSet_lt [Finite V] (G : SimpleGraph V)
   let _ := Fintype.ofFinite V; classical
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_lt_of_injective_not_surjective Subtype.val Subtype.val_injective fun hsurj ↦
-    let ⟨x, hx⟩ := hsurj u; x.2 (by rw [hx]; exact G.self_mem_closedNeighborSet u)
+    let ⟨x, hx⟩ := hsurj u; x.property (by rw [hx]; exact G.self_mem_closedNeighborSet u)
 
 private noncomputable def compIndepAux : Bool → ℕ → ∀ {U : Type*} [Finite U], SimpleGraph U → ℕ
   | _, 0, _, _, _ => 0
@@ -229,7 +234,7 @@ private lemma indepDominationNumber_le_one_add_deleteClosedNeighborhood [Finite 
   let f : {v : V // v ∉ G.closedNeighborSet u} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hu_notMem : u ∉ S₀.map f := by
     simp only [Finset.mem_map, not_exists, not_and]; intro x _ hxu
-    exact x.2 (by change x.1 = u at hxu; rw [hxu]; exact G.self_mem_closedNeighborSet u)
+    exact x.property (by change x.val = u at hxu; rw [hxu]; exact G.self_mem_closedNeighborSet u)
   have hindS : G.IsIndepSet ((insert u (S₀.map f) : Finset V) : Set V) := by
     rw [Finset.coe_insert, Finset.coe_map]
     exact (isIndepSet_insert_iff_notMem_setClosedNeighborSet
@@ -238,7 +243,8 @@ private lemma indepDominationNumber_le_one_add_deleteClosedNeighborhood [Finite 
           exact hind₀ hx hy (Subtype.coe_ne_coe.mp hxy),
         fun hmem ↦ (G.mem_setClosedNeighborSet _ u).mp hmem |>.elim
           (fun hu ↦ hu_notMem (Finset.mem_map.mpr hu))
-          fun ⟨_, ⟨x, _, rfl⟩, hadj⟩ ↦ x.2 ((G.mem_closedNeighborSet u x.1).mpr (Or.inr hadj.symm))⟩
+          fun ⟨_, ⟨x, _, rfl⟩, hadj⟩ ↦ x.property ((G.mem_closedNeighborSet u x.val).mpr
+              (Or.inr hadj.symm))⟩
   have hdomS : G.IsDominatingSet ((insert u (S₀.map f) : Finset V) : Set V) :=
     isDominatingSet_iff.mpr fun w ↦ by
       rw [Finset.coe_insert, Finset.coe_map]
@@ -249,7 +255,7 @@ private lemma indepDominationNumber_le_one_add_deleteClosedNeighborhood [Finite 
         · exact Or.inr ⟨u, Set.mem_insert u _, hadj.symm⟩
       · rcases isDominatingSet_iff.mp hdom₀ ⟨w, hwu⟩ with hwS₀ | ⟨x, hxS₀, hadj⟩
         · exact Or.inl (Set.mem_insert_of_mem u ⟨⟨w, hwu⟩, hwS₀, rfl⟩)
-        · exact Or.inr ⟨x.1, Set.mem_insert_of_mem u ⟨x, hxS₀, rfl⟩, hadj⟩
+        · exact Or.inr ⟨x.val, Set.mem_insert_of_mem u ⟨x, hxS₀, rfl⟩, hadj⟩
   refine (G.indepDominationNumber_le_of_isIndepDominatingSet
     ((G.isIndepDominatingSet_iff _).mpr ⟨hindS, hdomS⟩)).trans_eq ?_
   rw [Finset.card_insert_of_notMem hu_notMem, Finset.card_map, hcard₀, Nat.add_comm]
@@ -261,7 +267,7 @@ private lemma one_add_indepNum_deleteClosedNeighborhood_le [Finite V] (G : Simpl
   let f : {v : V // v ∉ G.closedNeighborSet u} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hu_notMem : u ∉ t₀.map f := by
     simp only [Finset.mem_map, not_exists, not_and]; intro x _ hxu
-    exact x.2 (by change x.1 = u at hxu; rw [hxu]; exact G.self_mem_closedNeighborSet u)
+    exact x.property (by change x.val = u at hxu; rw [hxu]; exact G.self_mem_closedNeighborSet u)
   have hind : G.IsIndepSet ((insert u (t₀.map f) : Finset V) : Set V) := by
     rw [Finset.coe_insert, Finset.coe_map]
     exact (isIndepSet_insert_iff_notMem_setClosedNeighborSet
@@ -270,7 +276,8 @@ private lemma one_add_indepNum_deleteClosedNeighborhood_le [Finite V] (G : Simpl
           exact ht₀ hx hy (Subtype.coe_ne_coe.mp hxy),
         fun hmem ↦ (G.mem_setClosedNeighborSet _ u).mp hmem |>.elim
           (fun hu ↦ hu_notMem (Finset.mem_map.mpr hu))
-          fun ⟨_, ⟨x, _, rfl⟩, hadj⟩ ↦ x.2 ((G.mem_closedNeighborSet u x.1).mpr (Or.inr hadj.symm))⟩
+          fun ⟨_, ⟨x, _, rfl⟩, hadj⟩ ↦ x.property ((G.mem_closedNeighborSet u x.val).mpr
+              (Or.inr hadj.symm))⟩
   simpa [Finset.card_insert_of_notMem hu_notMem, hcard₀, Nat.add_comm] using hind.card_le_indepNum
 
 private lemma compIndep_sandwich_aux :
@@ -392,15 +399,16 @@ subgraph `G.induce (G.setClosedNeighborSet I)ᶜ` with
 def induceComplClosedNeighborDeleteIso (G : SimpleGraph V) (I : Set V)
     (u : ((G.setClosedNeighborSet I)ᶜ : Set V)) :
     (G.induce (G.setClosedNeighborSet I)ᶜ).deleteClosedNeighborhood u ≃g
-      G.induce (G.setClosedNeighborSet (insert u.1 I))ᶜ where
+      G.induce (G.setClosedNeighborSet (insert u.val I))ᶜ where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, by
+    { toFun := fun x ↦ ⟨x.val.val, by
         rw [Set.mem_compl_iff, G.setClosedNeighborSet_insert, Set.mem_union]
-        exact fun h ↦ h.elim (fun hcu ↦ x.2 <| by
-          rw [mem_closedNeighborSet] at hcu ⊢; exact hcu.imp (fun h ↦ Subtype.ext h) id) x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, fun hcI ↦ y.2 <|
-          (G.setClosedNeighborSet_insert u.1 I).symm.subset (Or.inr hcI)⟩,
-        fun hcu ↦ y.2 <| (G.setClosedNeighborSet_insert u.1 I).symm.subset <| Or.inl <| by
+        exact fun h ↦ h.elim (fun hcu ↦ x.property <| by
+          rw [mem_closedNeighborSet] at hcu ⊢; exact hcu.imp
+              (fun h ↦ Subtype.ext h) id) x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, fun hcI ↦ y.property <|
+          (G.setClosedNeighborSet_insert u.val I).symm.subset (Or.inr hcI)⟩,
+        fun hcu ↦ y.property <| (G.setClosedNeighborSet_insert u.val I).symm.subset <| Or.inl <| by
           rw [mem_closedNeighborSet] at hcu ⊢; exact hcu.imp (congrArg Subtype.val) id⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -410,19 +418,19 @@ def induceComplClosedNeighborDeleteIso (G : SimpleGraph V) (I : Set V)
     (u : ((G.setClosedNeighborSet I)ᶜ : Set V))
     (x : {v : ((G.setClosedNeighborSet I)ᶜ : Set V) //
       v ∉ (G.induce (G.setClosedNeighborSet I)ᶜ).closedNeighborSet u}) :
-    (G.induceComplClosedNeighborDeleteIso I u x).1 = x.1.1 := by exact Eq.symm rfl
+    (G.induceComplClosedNeighborDeleteIso I u x).val = x.val.val := by exact Eq.symm rfl
 
 @[simp] lemma induceComplClosedNeighborDeleteIso_symm_coe_apply (G : SimpleGraph V) (I : Set V)
     (u : ((G.setClosedNeighborSet I)ᶜ : Set V))
-    (y : ((G.setClosedNeighborSet (insert u.1 I))ᶜ : Set V)) :
-    ((G.induceComplClosedNeighborDeleteIso I u).symm y).1.1 = y.1 := by exact Eq.symm rfl
+    (y : ((G.setClosedNeighborSet (insert u.val I))ᶜ : Set V)) :
+    ((G.induceComplClosedNeighborDeleteIso I u).symm y).val.val = y.val := by exact Eq.symm rfl
 
 private noncomputable def compIndepFromAux (G : SimpleGraph V) : Bool → ℕ → Set V → ℕ
   | _, 0, I => I.ncard
   | b, k + 1, I => by
     classical exact if Nonempty (G.IndepExt I) then
-      if b then ⨆ u : G.IndepExt I, compIndepFromAux G false k (insert u.1 I)
-      else ⨅ u : G.IndepExt I, compIndepFromAux G true k (insert u.1 I)
+      if b then ⨆ u : G.IndepExt I, compIndepFromAux G false k (insert u.val I)
+      else ⨅ u : G.IndepExt I, compIndepFromAux G true k (insert u.val I)
     else I.ncard
 
 private lemma compIndepFromAux_of_isEmpty (G : SimpleGraph V) (b : Bool) (k : ℕ) {I : Set V}
@@ -430,8 +438,8 @@ private lemma compIndepFromAux_of_isEmpty (G : SimpleGraph V) (b : Bool) (k : �
   cases k with | zero => rfl | succ _ => simp [compIndepFromAux, not_nonempty_iff.mpr hE]
 
 private lemma notMem_setClosedNeighborSet_of_move {G : SimpleGraph V} {I : Set V}
-    (u : G.IndepExt I) : u.1 ∉ G.setClosedNeighborSet I :=
-  ((isIndepSet_insert_iff_notMem_setClosedNeighborSet u.2.1).mp u.2.2).2
+    (u : G.IndepExt I) : u.val ∉ G.setClosedNeighborSet I :=
+  ((isIndepSet_insert_iff_notMem_setClosedNeighborSet u.property.1).mp u.property.2).2
 
 /-- Residual-state optimal final independent-set size in the alternating maximal-independent-set
 construction game on `G` from already chosen set `I` when **Sweller** (maximizer) moves next. -/
@@ -445,16 +453,17 @@ noncomputable def compIndepDiminisherFrom (G : SimpleGraph V) (I : Set V) : ℕ 
 
 private lemma compIndepFrom_step [Finite V] (G : SimpleGraph V) {I : Set V}
     (hNE : Nonempty (G.IndepExt I)) :
-    G.compIndepSwellerFrom I = (⨆ u : G.IndepExt I, G.compIndepDiminisherFrom (insert u.1 I)) ∧
+    G.compIndepSwellerFrom I = (⨆ u : G.IndepExt I, G.compIndepDiminisherFrom (insert u.val I)) ∧
       G.compIndepDiminisherFrom I =
-        (⨅ u : G.IndepExt I, G.compIndepSwellerFrom (insert u.1 I)) := by
+        (⨅ u : G.IndepExt I, G.compIndepSwellerFrom (insert u.val I)) := by
   have ⟨u₀⟩ := hNE
   have hle : I.ncard + 1 ≤ Nat.card V := by
-    rw [← Set.ncard_insert_of_notMem u₀.2.1 (Set.toFinite I), ← Set.ncard_univ V]
+    rw [← Set.ncard_insert_of_notMem u₀.property.1 (Set.toFinite I), ← Set.ncard_univ V]
     exact Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
   have hfuel : Nat.card V - I.ncard = (Nat.card V - (I.ncard + 1)) + 1 := by omega
-  have hins : ∀ u : G.IndepExt I, Nat.card V - (I.ncard + 1) = Nat.card V - (insert u.1 I).ncard :=
-    fun u ↦ by rw [Set.ncard_insert_of_notMem u.2.1 (Set.toFinite I)]
+  have hins : ∀ u : G.IndepExt I, Nat.card V - (I.ncard + 1) =
+      Nat.card V - (insert u.val I).ncard :=
+    fun u ↦ by rw [Set.ncard_insert_of_notMem u.property.1 (Set.toFinite I)]
   rw [compIndepSwellerFrom, compIndepDiminisherFrom, hfuel]
   simp only [compIndepFromAux, hNE, ↓reduceIte, Bool.false_eq_true]
   exact ⟨iSup_congr fun u ↦ by rw [hins u]; rfl, iInf_congr fun u ↦ by rw [hins u]; rfl⟩
@@ -462,21 +471,21 @@ private lemma compIndepFrom_step [Finite V] (G : SimpleGraph V) {I : Set V}
 private lemma compIndepFromAux_of_not_isIndepSet (G : SimpleGraph V) (b : Bool)
     {I : Set V} (hI : ¬ G.IsIndepSet I) :
     compIndepFromAux G b (Nat.card V - I.ncard) I = I.ncard :=
-  compIndepFromAux_of_isEmpty G b _ ⟨fun u ↦ hI (u.2.2.mono (Set.subset_insert u.1 I))⟩
+  compIndepFromAux_of_isEmpty G b _ ⟨fun u ↦ hI (u.property.2.mono (Set.subset_insert u.val I))⟩
 
 /-- Terminal evaluation of `SimpleGraph.compIndepSwellerFrom` when `I` already dominates `G`. -/
 theorem compIndepSwellerFrom_eq_of_isDominatingSet (G : SimpleGraph V) {I : Set V}
     (hI : G.IsDominatingSet I) : G.compIndepSwellerFrom I = I.ncard := by
   exact compIndepFromAux_of_isEmpty G true _ ⟨fun u ↦
-    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.1).resolve_left u.2.1
-    u.2.2 (Set.mem_insert u.1 I) (Set.mem_insert_of_mem u.1 hvI) (G.ne_of_adj hadj) hadj⟩
+    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.val).resolve_left u.property.1
+    u.property.2 (Set.mem_insert u.val I) (Set.mem_insert_of_mem u.val hvI) (G.ne_of_adj hadj) hadj⟩
 
 /-- Terminal evaluation of `SimpleGraph.compIndepDiminisherFrom` when `I` already dominates `G`. -/
 theorem compIndepDiminisherFrom_eq_of_isDominatingSet (G : SimpleGraph V) {I : Set V}
     (hI : G.IsDominatingSet I) : G.compIndepDiminisherFrom I = I.ncard := by
   exact compIndepFromAux_of_isEmpty G false _ ⟨fun u ↦
-    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.1).resolve_left u.2.1
-    u.2.2 (Set.mem_insert u.1 I) (Set.mem_insert_of_mem u.1 hvI) (G.ne_of_adj hadj) hadj⟩
+    let ⟨_, hvI, hadj⟩ := (isDominatingSet_iff.mp hI u.val).resolve_left u.property.1
+    u.property.2 (Set.mem_insert u.val I) (Set.mem_insert_of_mem u.val hvI) (G.ne_of_adj hadj) hadj⟩
 
 private lemma ncard_le_compIndepFromAux [Finite V] (G : SimpleGraph V) :
     ∀ (k : ℕ) (b : Bool) (I : Set V), I.ncard ≤ compIndepFromAux G b k I
@@ -486,34 +495,34 @@ private lemma ncard_le_compIndepFromAux [Finite V] (G : SimpleGraph V) :
     · rw [compIndepFromAux_of_isEmpty G b (k + 1) hE]
     · have ⟨u₀⟩ := hNE
       have hsub := fun u : G.IndepExt I ↦
-        (Set.ncard_le_ncard (Set.subset_insert u.1 I) (Set.toFinite _)).trans
-          (ncard_le_compIndepFromAux G k (!b) (insert u.1 I))
+        (Set.ncard_le_ncard (Set.subset_insert u.val I) (Set.toFinite _)).trans
+          (ncard_le_compIndepFromAux G k (!b) (insert u.val I))
       cases b
       · simp only [compIndepFromAux, hNE, ↓reduceIte, Bool.false_eq_true]; exact le_ciInf hsub
       · simp only [compIndepFromAux, hNE, ↓reduceIte]
-        let g : G.IndepExt I → ℕ := fun u ↦ compIndepFromAux G false k (insert u.1 I)
+        let g : G.IndepExt I → ℕ := fun u ↦ compIndepFromAux G false k (insert u.val I)
         exact (hsub u₀).trans (le_ciSup (f := g) (Set.finite_range g).bddAbove u₀)
 
 lemma compIndepSwellerFrom_def [Finite V] (G : SimpleGraph V) (I : Set V) :
     G.compIndepSwellerFrom I = max I.ncard
       (⨆ u : {u : V // u ∉ I ∧ G.IsIndepSet (insert u I)},
-        G.compIndepDiminisherFrom (insert u.1 I)) := by
+        G.compIndepDiminisherFrom (insert u.val I)) := by
   rcases isEmpty_or_nonempty (G.IndepExt I) with hE | hNE
   · simp [compIndepSwellerFrom, compIndepFromAux_of_isEmpty G true _ hE]
   · have ⟨u₀⟩ := hNE; rw [(G.compIndepFrom_step hNE).1]
-    let g : G.IndepExt I → ℕ := fun u ↦ G.compIndepDiminisherFrom (insert u.1 I)
-    exact (max_eq_right <| ((Set.ncard_le_ncard (Set.subset_insert u₀.1 I) (Set.toFinite _)).trans
-      (ncard_le_compIndepFromAux G _ false (insert u₀.1 I))).trans
+    let g : G.IndepExt I → ℕ := fun u ↦ G.compIndepDiminisherFrom (insert u.val I)
+    exact (max_eq_right <| ((Set.ncard_le_ncard (Set.subset_insert u₀.val I) (Set.toFinite _)).trans
+      (ncard_le_compIndepFromAux G _ false (insert u₀.val I))).trans
       (le_ciSup (f := g) (Set.finite_range g).bddAbove u₀)).symm
 
 lemma compIndepDiminisherFrom_def [Finite V] (G : SimpleGraph V) (I : Set V) :
     G.compIndepDiminisherFrom I =
       sInf ({k | IsEmpty {u : V // u ∉ I ∧ G.IsIndepSet (insert u I)} ∧ k = I.ncard} ∪
         Set.range fun u : {u : V // u ∉ I ∧ G.IsIndepSet (insert u I)} ↦
-          G.compIndepSwellerFrom (insert u.1 I)) := by
+          G.compIndepSwellerFrom (insert u.val I)) := by
   rcases isEmpty_or_nonempty (G.IndepExt I) with hE | hNE
   · have hset : ({k | IsEmpty (G.IndepExt I) ∧ k = I.ncard} ∪
-        Set.range fun u : G.IndepExt I ↦ G.compIndepSwellerFrom (insert u.1 I)) = {I.ncard} := by
+        Set.range fun u : G.IndepExt I ↦ G.compIndepSwellerFrom (insert u.val I)) = {I.ncard} := by
       ext k; simp [hE]
     rw [hset, csInf_singleton, compIndepDiminisherFrom, compIndepFromAux_of_isEmpty G false _ hE]
   · have hempty : {k | IsEmpty (G.IndepExt I) ∧ k = I.ncard} = ∅ := by ext k; simp
@@ -534,7 +543,7 @@ theorem compIndepSwellerFrom_le_of_forall_move [Finite V] (G : SimpleGraph V) {I
       have hNE : Nonempty (G.IndepExt I) := ⟨⟨u₀, hu₀_notMem,
         (isIndepSet_insert_iff_notMem_setClosedNeighborSet hu₀_notMem).mpr ⟨hindI, hu₀⟩⟩⟩
       rw [(G.compIndepFrom_step hNE).1]
-      exact ciSup_le fun u ↦ hmove u.1 (notMem_setClosedNeighborSet_of_move u)
+      exact ciSup_le fun u ↦ hmove u.val (notMem_setClosedNeighborSet_of_move u)
     · rw [compIndepSwellerFrom, G.compIndepFromAux_of_not_isIndepSet true hindI]
       have hval := hmove u₀ hu₀
       rw [compIndepDiminisherFrom, G.compIndepFromAux_of_not_isIndepSet false
@@ -592,24 +601,26 @@ private lemma compIndepFrom_bridge_aux [Finite V] (G : SimpleGraph V) :
         compIndepSweller_of_isEmpty, compIndepDiminisher_of_isEmpty, Nat.add_zero]
       exact ⟨rfl, rfl⟩
     · let eMove : ((G.setClosedNeighborSet I)ᶜ : Set V) ≃ G.IndepExt I :=
-        { toFun := fun u ↦ ⟨u.1, fun hm ↦ u.2 ((G.mem_setClosedNeighborSet I u.1).mpr (Or.inl hm)),
+        { toFun := fun u ↦ ⟨u.val, fun hm ↦ u.property ((G.mem_setClosedNeighborSet I u.val).mpr
+            (Or.inl hm)),
             (isIndepSet_insert_iff_notMem_setClosedNeighborSet
-              fun hm ↦ u.2 ((G.mem_setClosedNeighborSet I u.1).mpr (Or.inl hm))).mpr ⟨hI, u.2⟩⟩
-          invFun := fun u ↦ ⟨u.1, notMem_setClosedNeighborSet_of_move u⟩
+              fun hm ↦ u.property ((G.mem_setClosedNeighborSet I u.val).mpr
+                  (Or.inl hm))).mpr ⟨hI, u.property⟩⟩
+          invFun := fun u ↦ ⟨u.val, notMem_setClosedNeighborSet_of_move u⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       have hNEM : Nonempty (G.IndepExt I) := eMove.nonempty_congr.mp hNE
       have hstep : ∀ u : ((G.setClosedNeighborSet I)ᶜ : Set V),
-          G.compIndepSwellerFrom (insert u.1 I) = I.ncard +
+          G.compIndepSwellerFrom (insert u.val I) = I.ncard +
             (1 + ((G.induce (G.setClosedNeighborSet I)ᶜ).deleteClosedNeighborhood u
               |>.compIndepSweller)) ∧
-          G.compIndepDiminisherFrom (insert u.1 I) = I.ncard +
+          G.compIndepDiminisherFrom (insert u.val I) = I.ncard +
             (1 + ((G.induce (G.setClosedNeighborSet I)ᶜ).deleteClosedNeighborhood u
               |>.compIndepDiminisher)) := fun u ↦ by
-        have hu_notMem : u.1 ∉ I :=
-          fun hm ↦ u.2 ((G.mem_setClosedNeighborSet I u.1).mpr (Or.inl hm))
-        have hind_ins : G.IsIndepSet (insert u.1 I) :=
-          (isIndepSet_insert_iff_notMem_setClosedNeighborSet hu_notMem).mpr ⟨hI, u.2⟩
-        have hlt := hn ▸ G.ncard_compl_setClosedNeighborSet_insert_lt u.2
+        have hu_notMem : u.val ∉ I :=
+          fun hm ↦ u.property ((G.mem_setClosedNeighborSet I u.val).mpr (Or.inl hm))
+        have hind_ins : G.IsIndepSet (insert u.val I) :=
+          (isIndepSet_insert_iff_notMem_setClosedNeighborSet hu_notMem).mpr ⟨hI, u.property⟩
+        have hlt := hn ▸ G.ncard_compl_setClosedNeighborSet_insert_lt u.property
         obtain ⟨ihS, ihD⟩ := ih _ hlt hind_ins rfl
         have hncard := Set.ncard_insert_of_notMem hu_notMem (Set.toFinite _)
         have hisoS := Iso.compIndepSweller_eq (G.induceComplClosedNeighborDeleteIso I u)

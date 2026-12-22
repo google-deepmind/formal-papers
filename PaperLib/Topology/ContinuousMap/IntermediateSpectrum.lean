@@ -67,6 +67,12 @@ intermediate ring $A \in \Sigma(X)$ ($C^*(X) \le A \le C(X, \mathbb{R})$):
   `ContinuousMap.maximalSpectrum_boundedSubring_fin_two_nontrivial`,
   `ContinuousMap.surjective_fixedMaximalMap_fin_two`: `[Nontrivial]` witnesses on $\mathbb{R}$ and
   `Fin 2`.
+
+## References
+
+* Amrita Acharyya, Sudip Kumar Acharyya, Sagarmoy Bag, Joshua Sack, *Intermediate rings of
+  complex-valued continuous functions*, arXiv:2001.09659 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -100,11 +106,11 @@ instance IsIntermediateRing.instIsGelfandRing (A : Subring C(X, ℝ)) [IsInterme
     let v : A := (|b| - |a|) ⊔ 0
     have huv : u * v = 0 := by
       ext x
-      change max (|a.1 x| - |b.1 x|) 0 * max (|b.1 x| - |a.1 x|) 0 = 0
-      rcases le_total |a.1 x| |b.1 x| with h | h
-      · have : |a.1 x| - |b.1 x| ≤ 0 := sub_nonpos.mpr h
+      change max (|a.val x| - |b.val x|) 0 * max (|b.val x| - |a.val x|) 0 = 0
+      rcases le_total |a.val x| |b.val x| with h | h
+      · have : |a.val x| - |b.val x| ≤ 0 := sub_nonpos.mpr h
         simp [max_eq_right this]
-      · have : |b.1 x| - |a.1 x| ≤ 0 := sub_nonpos.mpr h
+      · have : |b.val x| - |a.val x| ≤ 0 := sub_nonpos.mpr h
         simp [max_eq_right this]
     have hmem : u ∈ P ∨ v ∈ P := hP.mem_or_mem (huv ▸ P.zero_mem)
     rcases hmem with huP | hvP
@@ -112,11 +118,11 @@ instance IsIntermediateRing.instIsGelfandRing (A : Subring C(X, ℝ)) [IsInterme
       have hM₂_ac : M₂.IsAbsolutelyConvex := IsIntermediateRing.isAbsolutelyConvex_of_isMaximal hM₂
       have hsum : u + |b| ∈ M₂ := M₂.add_mem huM₂ (hM₂_ac.abs_mem hb)
       have ha_le : |a| ≤ |u + (|b|)| := fun x ↦ by
-        change |a.1 x| ≤ |max (|a.1 x| - |b.1 x|) 0 + (|b.1 x|)|
-        have hpos : 0 ≤ max (|a.1 x| - |b.1 x|) 0 + |b.1 x| :=
+        change |a.val x| ≤ |max (|a.val x| - |b.val x|) 0 + (|b.val x|)|
+        have hpos : 0 ≤ max (|a.val x| - |b.val x|) 0 + |b.val x| :=
           add_nonneg (le_max_right _ _) (abs_nonneg _)
         rw [abs_of_nonneg hpos]
-        linarith [le_max_left (|a.1 x| - |b.1 x|) 0]
+        linarith [le_max_left (|a.val x| - |b.val x|) 0]
       have haM₂ : a ∈ M₂ := hM₂_ac ha_le hsum
       have h1M₂ : (1 : A) ∈ M₂ := hab ▸ M₂.add_mem haM₂ hb
       exact hM₂.ne_top (Ideal.eq_top_of_isUnit_mem M₂ h1M₂ isUnit_one)
@@ -124,11 +130,11 @@ instance IsIntermediateRing.instIsGelfandRing (A : Subring C(X, ℝ)) [IsInterme
       have hM₁_ac : M₁.IsAbsolutelyConvex := IsIntermediateRing.isAbsolutelyConvex_of_isMaximal hM₁
       have hsum : v + |a| ∈ M₁ := M₁.add_mem hvM₁ (hM₁_ac.abs_mem ha)
       have hb_le : |b| ≤ |v + (|a|)| := fun x ↦ by
-        change |b.1 x| ≤ |max (|b.1 x| - |a.1 x|) 0 + (|a.1 x|)|
-        have hpos : 0 ≤ max (|b.1 x| - |a.1 x|) 0 + |a.1 x| :=
+        change |b.val x| ≤ |max (|b.val x| - |a.val x|) 0 + (|a.val x|)|
+        have hpos : 0 ≤ max (|b.val x| - |a.val x|) 0 + |a.val x| :=
           add_nonneg (le_max_right _ _) (abs_nonneg _)
         rw [abs_of_nonneg hpos]
-        linarith [le_max_left (|b.1 x| - |a.1 x|) 0]
+        linarith [le_max_left (|b.val x| - |a.val x|) 0]
       have hbM₁ : b ∈ M₁ := hM₁_ac hb_le hsum
       have h1M₁ : (1 : A) ∈ M₁ := hab ▸ M₁.add_mem ha hbM₁
       exact hM₁.ne_top (Ideal.eq_top_of_isUnit_mem M₁ h1M₁ isUnit_one)
@@ -169,24 +175,24 @@ theorem isFixedIdeal_of_compactSpace [CompactSpace Y] {I : Ideal C(Y, ℝ)} (hI 
     (⋂ g ∈ I, g.zeroSet).Nonempty := by
   by_contra hne
   rw [Set.not_nonempty_iff_eq_empty] at hne
-  have hdisj : Disjoint (Set.univ : Set Y) (⋂ g : I, g.1.zeroSet) := by
+  have hdisj : Disjoint (Set.univ : Set Y) (⋂ g : I, g.val.zeroSet) := by
     rw [Set.disjoint_iff_inter_eq_empty, Set.univ_inter, ← hne]
     ext y
     simp
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subfamily_closed (fun g : I ↦ g.1.zeroSet)
-    (fun g ↦ g.1.isClosed_zeroSet) hdisj
-  let h : C(Y, ℝ) := ∑ g ∈ s, g.1 * g.1
-  have hh_mem : h ∈ I := I.sum_mem fun g _ ↦ I.mul_mem_left g.1 g.2
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subfamily_closed (fun g : I ↦ g.val.zeroSet)
+    (fun g ↦ g.val.isClosed_zeroSet) hdisj
+  let h : C(Y, ℝ) := ∑ g ∈ s, g.val * g.val
+  have hh_mem : h ∈ I := I.sum_mem fun g _ ↦ I.mul_mem_left g.val g.property
   have hh_pos : ∀ y : Y, 0 < h y := fun y ↦ by
-    have hy_not : y ∉ ⋂ g ∈ s, g.1.zeroSet := fun hy ↦ Set.disjoint_left.mp hs (Set.mem_univ y) hy
+    have hy_not : y ∉ ⋂ g ∈ s, g.val.zeroSet := fun hy ↦ Set.disjoint_left.mp hs (Set.mem_univ y) hy
     rw [Set.mem_iInter₂] at hy_not
     push Not at hy_not
     obtain ⟨g, hgs, hgy⟩ := hy_not
-    have hg_pos : 0 < g.1 y * g.1 y := mul_self_pos.mpr hgy
-    have hsum_apply : h y = ∑ f ∈ s, f.1 y * f.1 y := by
-      simp [h, ContinuousMap.sum_apply, ContinuousMap.mul_apply]
+    have hg_pos : 0 < g.val y * g.val y := mul_self_pos.mpr hgy
+    have hsum_apply : h y = ∑ f ∈ s, f.val y * f.val y := by
+      simp [h, sum_apply, mul_apply]
     rw [hsum_apply]
-    exact lt_of_lt_of_le hg_pos (Finset.single_le_sum (fun f _ ↦ mul_self_nonneg (f.1 y)) hgs)
+    exact lt_of_lt_of_le hg_pos (Finset.single_le_sum (fun f _ ↦ mul_self_nonneg (f.val y)) hgs)
   let hInv : C(Y, ℝ) := ⟨fun y ↦ (h y)⁻¹, h.continuous.inv₀ fun y ↦ (hh_pos y).ne'⟩
   have hmul : hInv * h = 1 := by
     ext y
@@ -269,7 +275,7 @@ cozero set $\{x \in X \mid f(x) \neq 0\}$. -/
 @[simp]
 theorem preimage_fixedMaximalMap_basicOpen (f : A) :
     fixedMaximalMap A ⁻¹' (MaximalSpectrum.basicOpen f : Set (MaximalSpectrum A)) =
-      {x : X | f.1 x ≠ 0} := by
+      {x : X | f.val x ≠ 0} := by
   ext x
   simp [MaximalSpectrum.mem_basicOpen, fixedMaximalMap_asIdeal, mem_fixedMaximalIdeal_iff]
 
@@ -277,7 +283,7 @@ theorem preimage_fixedMaximalMap_basicOpen (f : A) :
 is the zero set $Z(f)$. -/
 @[simp]
 theorem preimage_fixedMaximalMap_zeroLocus_singleton (f : A) :
-    fixedMaximalMap A ⁻¹' MaximalSpectrum.zeroLocus {f} = f.1.zeroSet := by
+    fixedMaximalMap A ⁻¹' MaximalSpectrum.zeroLocus {f} = f.val.zeroSet := by
   ext x
   simp [MaximalSpectrum.mem_zeroLocus, fixedMaximalMap_asIdeal, mem_fixedMaximalIdeal_iff]
 
@@ -287,7 +293,7 @@ theorem continuous_fixedMaximalMap : Continuous (fixedMaximalMap A) := by
   rw [MaximalSpectrum.isTopologicalBasis_basic_opens.continuous_iff]
   rintro _ ⟨f, rfl⟩
   rw [preimage_fixedMaximalMap_basicOpen]
-  exact isOpen_ne.preimage f.1.continuous
+  exact isOpen_ne.preimage f.val.continuous
 
 /-- The vanishing ideal of `Set.range (fixedMaximalMap A)` is `⊥`. -/
 theorem vanishingIdeal_range_fixedMaximalMap :
@@ -295,7 +301,7 @@ theorem vanishingIdeal_range_fixedMaximalMap :
   ext f
   simp only [MaximalSpectrum.mem_vanishingIdeal, Set.mem_range, forall_exists_index,
     forall_apply_eq_imp_iff, fixedMaximalMap_asIdeal, mem_fixedMaximalIdeal_iff, Ideal.mem_bot,
-    Subtype.ext_iff, Subring.coe_zero, ContinuousMap.ext_iff, ContinuousMap.zero_apply]
+    Subtype.ext_iff, Subring.coe_zero, ContinuousMap.ext_iff, zero_apply]
 
 /-- The range of `fixedMaximalMap A` is dense in `MaximalSpectrum A`. -/
 theorem denseRange_fixedMaximalMap : DenseRange (fixedMaximalMap A) := by
@@ -314,10 +320,13 @@ theorem isInducing_fixedMaximalMap [CompletelyRegularSpace X] :
   let fA : A := ⟨f, IsIntermediateRing.boundedSubring_le hf_bdd⟩
   refine mem_comap.mpr ⟨(MaximalSpectrum.basicOpen fA : Set (MaximalSpectrum A)),
     (MaximalSpectrum.basicOpen fA).isOpen.mem_nhds ?_, fun y hy ↦ ?_⟩
-  · change f x ≠ 0
+  · rw [SetLike.mem_coe, MaximalSpectrum.mem_basicOpen, fixedMaximalMap_asIdeal,
+      mem_fixedMaximalIdeal_iff]
+    change f x ≠ 0
     rw [hfx]
     exact one_ne_zero
-  · by_contra hyU
+  · rw [preimage_fixedMaximalMap_basicOpen] at hy
+    by_contra hyU
     exact hy (hf_zero y hyU)
 
 /-- On a Tychonoff ($T_{3\frac{1}{2}}$) space $X$, `fixedMaximalMap A` is injective. -/
@@ -440,14 +449,16 @@ noncomputable def extendMaximalSpectrum (f : C(X, Y)) : C(MaximalSpectrum A, Y) 
         simp [h2]
     have hM_mem :
         M ∈ (MaximalSpectrum.basicOpen (compRingHom A f g₁) : Set (MaximalSpectrum A)) :=
-      fun hg₁M ↦ hyU₁ (hext_spec M g₁ hg₁M)
+      SetLike.mem_coe.mpr <|
+        (MaximalSpectrum.mem_basicOpen _ _).mpr fun hg₁M ↦ hyU₁ (hext_spec M g₁ hg₁M)
     refine Filter.mem_of_superset
       ((MaximalSpectrum.basicOpen (compRingHom A f g₁)).isOpen.mem_nhds hM_mem) fun N hN ↦ ?_
     have hprod : compRingHom A f g₁ * compRingHom A f g₂ ∈ N.asIdeal := by
       rw [← map_mul, hmul, map_zero]
       exact N.asIdeal.zero_mem
     have hg₂N : compRingHom A f g₂ ∈ N.asIdeal :=
-      (N.isMaximal.isPrime.mem_or_mem hprod).resolve_left hN
+      (N.isMaximal.isPrime.mem_or_mem hprod).resolve_left
+        ((MaximalSpectrum.mem_basicOpen _ _).mp (SetLike.mem_coe.mp hN))
     exact hZ₂_sub (hext_spec N g₂ hg₂N)
 
 /-- For any $g \in C(Y, \mathbb{R})$ with $g \circ f \in M$, the extension
@@ -566,7 +577,7 @@ theorem maximalSpectrumHomeomorphStoneCech_symm_stoneCechUnit (x : X) :
 `stoneCechUnit` to an element $f \in M$ of a maximal ideal $M \in \mathrm{Max}(A)$, then $g$
 vanishes at `maximalSpectrumHomeomorphStoneCech A M`. -/
 theorem apply_maximalSpectrumHomeomorphStoneCech_eq_zero {g : C(StoneCech X, ℝ)} {f : A}
-    {M : MaximalSpectrum A} (hfg : ∀ x : X, f.1 x = g (stoneCechUnit x)) (hfM : f ∈ M.asIdeal) :
+    {M : MaximalSpectrum A} (hfg : ∀ x : X, f.val x = g (stoneCechUnit x)) (hfM : f ∈ M.asIdeal) :
     g (maximalSpectrumHomeomorphStoneCech A M) = 0 := by
   have heq : IsIntermediateRing.compRingHom A ⟨stoneCechUnit, continuous_stoneCechUnit⟩ g = f :=
     Subtype.ext (ContinuousMap.ext fun x ↦ (hfg x).symm)
@@ -578,7 +589,7 @@ functions $f \in C^*(X)$ viewed in $A \in \Sigma(X)$ and their Stone--Čech exte
 `BoundedContinuousFunction.stoneCechContinuousMapRingEquiv X (boundedSubringRingEquiv X f)`. -/
 theorem boundedSubring_stoneCech_apply_eq_zero_of_mem
     {f : boundedSubring X} {M : MaximalSpectrum A}
-    (hfM : (⟨f.1, IsIntermediateRing.boundedSubring_le f.2⟩ : A) ∈ M.asIdeal) :
+    (hfM : (⟨f.val, IsIntermediateRing.boundedSubring_le f.property⟩ : A) ∈ M.asIdeal) :
     BoundedContinuousFunction.stoneCechContinuousMapRingEquiv X (boundedSubringRingEquiv X f)
       (maximalSpectrumHomeomorphStoneCech A M) = 0 :=
   apply_maximalSpectrumHomeomorphStoneCech_eq_zero A (fun x ↦ by simp) hfM

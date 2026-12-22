@@ -37,6 +37,12 @@ vectors, the Badea–Müller weak-orbit lower bound in both inner-product slots,
   `ContinuousLinearMap.one_mem_spectrum_weakOrbitDiag`,
   `ContinuousLinearMap.exists_weak_orbit_lower_bound_weakOrbitDiag`:
   concrete diagonal contraction example on `lp (fun _ : ℕ ↦ ℂ) 2`.
+
+## References
+
+* Moacir Aloisio, Silas L. de Carvalho, César R. de Oliveira, Edson Souza, *On spectral measures
+  and convergence rates in von Neumann's Ergodic Theorem*, arXiv:2209.05290 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,11 +98,10 @@ theorem spectrum_subset_closedBall_of_tendsto_inner_pow_zero
   rw [Metric.mem_closedBall, dist_zero_right]
   by_contra hgt
   obtain ⟨j, hj⟩ := (tendsto_atTop.mp (tendsto_pow_atTop_atTop_of_one_lt (lt_of_not_ge hgt))
-    (M * ‖(1 : H →L[ℂ] H)‖ + 1)).exists
-  have hle : ‖z‖ ^ j ≤ M * ‖(1 : H →L[ℂ] H)‖ := by
+    (M + 1)).exists
+  have hle : ‖z‖ ^ j ≤ M := by
     rw [← norm_pow]
-    exact (spectrum.norm_le_norm_mul_of_mem (spectrum.pow_mem_pow L j hz)).trans
-      (mul_le_mul_of_nonneg_right (hM j) (norm_nonneg _))
+    exact (spectrum.norm_le_norm_of_mem (spectrum.pow_mem_pow L j hz)).trans (hM j)
   linarith
 
 /-- If the powers of a bounded linear operator `L : H →L[ℂ] H` on a complex Hilbert space converge

@@ -2,7 +2,6 @@ module
 
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FixedPoints
 
 /-!
@@ -40,6 +39,11 @@ harmonic conjugacy.
 * `Projectivization.IsHarmonicQuadruple`, `OnePoint.IsHarmonicQuadruple`,
   `OnePoint.existsUnique_isHarmonicQuadruple`, `OnePoint.isHarmonicQuadruple_infty_zero_coe_iff`,
   `OnePoint.isHarmonicQuadruple_coe_infty_iff_midpoint`: harmonic quadruples and conjugates.
+
+## References
+
+* Zoltán Szilasi, *Hagge configurations and a projective generalization of inversion*,
+  arXiv:2311.15645 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -675,11 +679,11 @@ private lemma exists_gl_smul_infty_zero_one {z₁ z₂ z₃ : OnePoint K}
     rw [← h2, ne_eq, (MulAction.injective g₀⁻¹).eq_iff]; exact h₂₃.symm
   obtain ⟨u, hu⟩ := OnePoint.ne_infty_iff_exists.mp h3_ne_inf
   have hu0 : u ≠ 0 := by rintro rfl; exact h3_ne_zero hu.symm
-  let d : GL (Fin 2) K := TauCeti.diagGL ![Units.mk0 u⁻¹ (inv_ne_zero hu0), 1]
+  let d : GL (Fin 2) K := Matrix.GeneralLinearGroup.diagonal ![Units.mk0 u⁻¹ (inv_ne_zero hu0), 1]
   refine ⟨d * g₀⁻¹, ?_, ?_, ?_⟩
   · rw [mul_smul, h1, smul_infty_eq_ite]; simp [d]
   · rw [mul_smul, h2, smul_some_eq_ite]; simp [d]
-  · rw [mul_smul, ← hu, smul_some_eq_ite]; simp [d, inv_mul_cancel₀ hu0]
+  · rw [mul_smul, ← hu, smul_some_eq_ite]; simp [d, hu0]
 
 /-- **Sharp `PGL(2, K)` triple transitivity**: given any two triples `(z₁, z₂, z₃)` and
 `(w₁, w₂, w₃)` of pairwise distinct points in `OnePoint K`, there exists a unique

@@ -43,6 +43,11 @@ denominators (`a11Denom`, `a11DenomTw`), and the open Weyl--Kac convergence cham
   `PaperLib.Algebra.Lie.AffineA11.InWeylKacCone`,
   `PaperLib.Algebra.Lie.AffineA11.InTwistedWeylKacCone`:
   characters, denominators, and convergence cones.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -246,19 +251,20 @@ def mkDecompositionAffineA11Grading : DirectSum.Decomposition affineA11Grading :
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
       · have h0 : mkP 0 (Y : AffineA11Alg) = Y := Subtype.ext <| AffineA11Alg.ext
-          (projLoop_eq_self Y.2.1) (by simp [mkP, projA11]) (by simp [mkP, projA11])
+          (projLoop_eq_self Y.property.1) (by simp [mkP, projA11]) (by simp [mkP, projA11])
         have h1 : mkP 1 (Y : AffineA11Alg) = 0 := Subtype.ext <| AffineA11Alg.ext
           (by ext n; simp [mkP, projA11, projLoop_apply,
-                proj_of_mem_ne _ (Y.2.1 n) (by decide : (0 : ZMod 2) ≠ 1)])
+                proj_of_mem_ne _ (Y.property.1 n) (by decide : (0 : ZMod 2) ≠ 1)])
           (by simp [mkP, projA11]) (by simp [mkP, projA11])
         rw [h0, h1, map_zero, add_zero]
-      · obtain ⟨hcK, hcd⟩ := Y.2.2 (by decide)
+      · obtain ⟨hcK, hcd⟩ := Y.property.2 (by decide)
         have h0 : mkP 0 (Y : AffineA11Alg) = 0 := Subtype.ext <| AffineA11Alg.ext
           (by ext n; simp [mkP, projA11, projLoop_apply,
-                proj_of_mem_ne _ (Y.2.1 n) (by decide : (1 : ZMod 2) ≠ 0)])
+                proj_of_mem_ne _ (Y.property.1 n) (by decide : (1 : ZMod 2) ≠ 0)])
           (by simp [mkP, projA11, hcK]) (by simp [mkP, projA11, hcd])
         have h1 : mkP 1 (Y : AffineA11Alg) = Y := Subtype.ext <| AffineA11Alg.ext
-          (projLoop_eq_self Y.2.1) (by simp [mkP, projA11, hcK]) (by simp [mkP, projA11, hcd])
+          (projLoop_eq_self Y.property.1) (by simp [mkP, projA11, hcK])
+              (by simp [mkP, projA11, hcd])
         rw [h0, h1, map_zero, zero_add])
 
 instance instDecompositionAffineA11Grading : DirectSum.Decomposition affineA11Grading :=
@@ -336,7 +342,7 @@ private lemma loopDeriv_apply (f : ℤ →₀ psl22) (n : ℤ) : loopDeriv f n =
   | zero => simp
   | add g₁ g₂ h₁ h₂ => simp [h₁, h₂, smul_add]
   | single m x =>
-    rw [loopDeriv_single, Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_apply]
+    rw [loopDeriv_single, FunLike.coe_smul, Pi.smul_apply, Finsupp.single_apply]
     split_ifs with h
     · subst h; rfl
     · simp only [smul_zero]
@@ -420,12 +426,12 @@ private lemma loopBrk_projLoop_mem (i j : ZMod 2) (f g : ℤ →₀ psl22) (k : 
   induction f using Finsupp.induction_linear with
   | zero => simp
   | add f₁ f₂ h₁ h₂ =>
-    simp only [map_add, LinearMap.add_apply, Finsupp.add_apply]
+    simp only [map_add, LinearMap.add_apply, add_apply]
     exact add_mem h₁ h₂
   | single m x =>
     induction g using Finsupp.induction_linear with
     | zero => simp
-    | add g₁ g₂ h₁ h₂ => simp only [map_add, Finsupp.add_apply]; exact add_mem h₁ h₂
+    | add g₁ g₂ h₁ h₂ => simp only [map_add, add_apply]; exact add_mem h₁ h₂
     | single n y =>
       rw [projLoop_single, projLoop_single, loopBrk_single, Finsupp.single_apply]
       split_ifs
@@ -606,8 +612,8 @@ def mkLieSuperalgebraAffineA11Alg : LieSuperalgebra ℂ affineA11Grading where
   bracket := affineA11Bracket
   bracket_mem_grading {i j X Y} hX hY := by
     refine ⟨fun k ↦ ?_, fun hij ↦ ?_⟩
-    · simp only [affineA11Bracket, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.add_apply,
-        Finsupp.sub_apply, Finsupp.coe_smul, Pi.smul_apply, loopDeriv_apply]
+    · simp only [affineA11Bracket, LinearMap.coe_mk, AddHom.coe_mk, add_apply,
+        sub_apply, FunLike.coe_smul, Pi.smul_apply, loopDeriv_apply]
       have hlp : loopBrk X.loop Y.loop k ∈ psl22Grading (i + j) := by
         rw [← projLoop_eq_self hX.1, ← projLoop_eq_self hY.1]
         exact loopBrk_projLoop_mem i j X.loop Y.loop k
@@ -800,7 +806,7 @@ private lemma filterNonpos_eq_self {f : ℤ →₀ psl22} (hf : ∀ n, 0 < n →
   have h : ∀ g : ℤ →₀ psl22, filterNonpos g k = if k ≤ 0 then g k else 0 := fun g ↦ by
     induction g using Finsupp.induction_linear with
     | zero => simp
-    | add g₁ g₂ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]; split_ifs <;> simp
+    | add g₁ g₂ h₁ h₂ => simp only [map_add, add_apply, h₁, h₂]; split_ifs <;> simp
     | single m x =>
       rw [filterNonpos_single]; by_cases hmk : m = k
       · subst hmk; split_ifs <;> simp
@@ -822,7 +828,7 @@ private lemma filterNonneg_eq_self {f : ℤ →₀ psl22} (hf : ∀ n, n < 0 →
   have h : ∀ g : ℤ →₀ psl22, filterNonneg g k = if 0 ≤ k then g k else 0 := fun g ↦ by
     induction g using Finsupp.induction_linear with
     | zero => simp
-    | add g₁ g₂ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]; split_ifs <;> simp
+    | add g₁ g₂ h₁ h₂ => simp only [map_add, add_apply, h₁, h₂]; split_ifs <;> simp
     | single m x =>
       rw [filterNonneg_single]; by_cases hmk : m = k
       · subst hmk; split_ifs <;> simp
@@ -845,8 +851,8 @@ private lemma loopBrk_filterNonpos (f g : ℤ →₀ psl22) :
     | zero => simp
     | add g₁ g₂ h₁ h₂ =>
       refine ⟨fun k hk ↦ by
-          rw [map_add, map_add, Finsupp.add_apply, h₁.1 k hk, h₂.1 k hk, add_zero],
-        by rw [map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, map_add, h₁.2, h₂.2]⟩
+          rw [map_add, map_add, add_apply, h₁.1 k hk, h₂.1 k hk, add_zero],
+        by rw [map_add, map_add, add_apply, add_apply, map_add, h₁.2, h₂.2]⟩
     | single n y =>
       rw [filterNonpos_single, filterNonpos_single]
       split_ifs with hm hn
@@ -875,8 +881,8 @@ private lemma loopBrk_filterNonneg (f g : ℤ →₀ psl22) :
     | zero => simp
     | add g₁ g₂ h₁ h₂ =>
       refine ⟨fun k hk ↦ by
-          rw [map_add, map_add, Finsupp.add_apply, h₁.1 k hk, h₂.1 k hk, add_zero],
-        by rw [map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, map_add, h₁.2, h₂.2]⟩
+          rw [map_add, map_add, add_apply, h₁.1 k hk, h₂.1 k hk, add_zero],
+        by rw [map_add, map_add, add_apply, add_apply, map_add, h₁.2, h₂.2]⟩
     | single n y =>
       rw [filterNonneg_single, filterNonneg_single]
       split_ifs with hm hn
@@ -1077,8 +1083,8 @@ def a11Triangular : SuperTriangularDecomposition ℂ AffineA11Alg affineA11Gradi
     rw [filterNonneg_eq_self hu_nn, filterNonneg_eq_self hY.2.2.1] at hcoc
     refine ⟨hcoc, rfl, fun k hk ↦ ?_, ?_⟩
     · simp [affineA11_bracket_apply, hY.2.1, hsup.1 k hk, loopDeriv_apply, hY.2.2.1 k hk]
-    · simp only [affineA11_bracket_apply, hY.2.1, zero_smul, sub_zero, Finsupp.add_apply,
-        Finsupp.coe_smul, Pi.smul_apply, loopDeriv_apply, Int.cast_zero, smul_zero, add_zero]
+    · simp only [affineA11_bracket_apply, hY.2.1, zero_smul, sub_zero, add_apply,
+        FunLike.coe_smul, Pi.smul_apply, loopDeriv_apply, Int.cast_zero, smul_zero, add_zero]
       rw [hsup.2, affCartanMap_apply]
       dsimp only
       rw [Finsupp.single_eq_same]
@@ -1137,7 +1143,7 @@ def a11Triangular : SuperTriangularDecomposition ℂ AffineA11Alg affineA11Gradi
         by simpa [XPos] using hp0⟩
       have hsum : X = XNeg + (affCartanMap u + XPos) := by
         ext n
-        · simp only [add_loop, Finsupp.add_apply, XNeg, XPos, affCartanMap_apply,
+        · simp only [add_loop, add_apply, XNeg, XPos, affCartanMap_apply,
             Finsupp.filter_apply]
           rcases lt_trichotomy n 0 with hlt | rfl | hgt
           · simp [hlt, not_lt.mpr hlt.le, show ¬(0 : ℤ) = n by omega]
@@ -1179,12 +1185,12 @@ def a11Triangular : SuperTriangularDecomposition ℂ AffineA11Alg affineA11Gradi
     have hstrict : filterNonpos X.loop - Finsupp.single 0 (X.loop 0) =
         X.loop.filter (· < 0) := by
       ext n
-      rw [filterNonpos_eq_self hX.2.2.1, Finsupp.sub_apply, Finsupp.filter_apply,
+      rw [filterNonpos_eq_self hX.2.2.1, sub_apply, Finsupp.filter_apply,
         Finsupp.single_apply]
       rcases lt_trichotomy n 0 with hlt | rfl | hgt
-      · simp [hlt, show ¬(0 : ℤ) = n by omega]
+      · simp [hlt, hlt.ne]
       · simp
-      · simp [not_lt.mpr hgt.le, show ¬(0 : ℤ) = n by omega, hX.2.2.1 n hgt]
+      · simp [not_lt.mpr hgt.le, hgt.ne', hX.2.2.1 n hgt]
     have hsplit : filterNonpos X.loop =
         X.loop.filter (· < 0) + Finsupp.single 0 (X.loop 0) :=
       eq_add_of_sub_eq hstrict
@@ -1199,7 +1205,7 @@ def a11Triangular : SuperTriangularDecomposition ℂ AffineA11Alg affineA11Gradi
         rw [hz, map_zero]; exact zero_mem _
       | add g₁ g₂ h₁ h₂ =>
         have hadd : (g₁ + g₂).filter (· < 0) = g₁.filter (· < 0) + g₂.filter (· < 0) := by
-          ext k; simp only [Finsupp.filter_apply, Finsupp.add_apply]; split_ifs <;> simp
+          ext k; simp only [Finsupp.filter_apply, add_apply]; split_ifs <;> simp
         rw [hadd, map_add]; exact add_mem h₁ h₂
       | single m q =>
         by_cases hm : m < 0
@@ -1208,7 +1214,7 @@ def a11Triangular : SuperTriangularDecomposition ℂ AffineA11Alg affineA11Gradi
             split_ifs with h1 h2 <;> first | rfl | omega
           rw [hs]; simpa [emb] using loopGen_neg_mode_mem_iSup hm q
         · have hs : (Finsupp.single m q).filter (· < 0) = 0 := by
-            ext k; simp only [Finsupp.filter_apply, Finsupp.single_apply, Finsupp.zero_apply]
+            ext k; simp only [Finsupp.filter_apply, Finsupp.single_apply, zero_apply]
             split_ifs with h1 h2 <;> first | rfl | omega
           rw [hs, map_zero]; exact zero_mem _
     exact hfilt_mem X.loop

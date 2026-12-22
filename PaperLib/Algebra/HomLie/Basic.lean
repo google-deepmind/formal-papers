@@ -63,6 +63,8 @@ indexed direct products.
 - J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, Springer-Verlag,
   New York–Berlin, 1972 (`doi:10.1007/978-1-4612-6398-2`).
 - N. Jacobson, *Basic Algebra. I*, W. H. Freeman and Co., San Francisco, CA, 1974.
+* Shadi Shaqaqha, Nadeen Kdaisat, *Extraction Algorithm of Hom-Lie Algebras Based on Solvable
+  and Nilpotent Groups*, arXiv:2303.14826 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

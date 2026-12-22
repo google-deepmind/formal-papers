@@ -25,6 +25,12 @@ increments $\int_{|y| \ge 1} |\psi(x - y) - \psi(x)| J(y)\,\mathrm{d}y \le C_J$.
   slow-growth
   barrier $\psi \in C^\infty(\mathbb{R})$ with bounded first and second derivatives, uniform
   principal-value dispersal bound, and uniform outer tail variation bound.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,8 +308,10 @@ theorem exists_subadditive_levy_barrier {J : ℝ → ℝ} (hJ : IsSymmetricLevyK
       (hor.imp (fun h ↦ by linarith) (fun h ↦ by linarith)) le_rfl le_rfl
   have hg_d1_eq : ∀ n x,
       deriv (g n) x = deriv Real.smoothTransition (smoothHypot x - R n) * deriv smoothHypot x :=
-    fun n x ↦ ((hχ_cd.differentiable (by simp) (smoothHypot x - R n)).hasDerivAt.comp x
-      ((hasDerivAt_smoothHypot x).deriv ▸ (hasDerivAt_smoothHypot x).sub_const (R n))).deriv
+    fun n x ↦ by
+      simpa only [g, Function.comp_def] using
+        ((hχ_cd.differentiable (by simp) (smoothHypot x - R n)).hasDerivAt.comp x
+          ((hasDerivAt_smoothHypot x).deriv ▸ (hasDerivAt_smoothHypot x).sub_const (R n))).deriv
   have hg_d1_bd : ∀ n x, |deriv (g n) x| ≤ M₁ := fun n x ↦ by
     rw [hg_d1_eq n x, abs_mul]
     exact (mul_le_mul (hχ_d1 _) (abs_deriv_smoothHypot_le_one x) (abs_nonneg _)

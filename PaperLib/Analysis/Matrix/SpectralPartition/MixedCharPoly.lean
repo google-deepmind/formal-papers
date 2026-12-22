@@ -650,6 +650,7 @@ private lemma coeff_one_det_add_X_smul_eq_sum_updateRow {d R : Type*} [Fintype d
       change ((pieceMat s).map Polynomial.C).det = Polynomial.C (pieceMat s).det
       exact (RingHom.map_det (Polynomial.C : R →+* R[X]) (pieceMat s)).symm
     rw [hD, mul_comm, C_mul_X_pow_eq_monomial, coeff_monomial, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   rw [hsum, ← Finset.sum_filter]
   refine (Finset.sum_bij (fun (i : d) _ ↦ {i}) (fun i _ ↦ by simp)
     (fun i _ j _ hij ↦ Finset.singleton_injective hij) ?_ ?_).symm
@@ -1068,14 +1069,6 @@ private lemma isHermitian_finset_sum_vecMulVec {d : Type*} {m : ℕ} (u : Fin m 
     (∑ i : Fin m, Matrix.vecMulVec (u i) (u i)).IsHermitian :=
   Finset.sum_induction _ Matrix.IsHermitian (fun _ _ h₁ h₂ ↦ h₁.add h₂) isHermitian_zero
     fun i _ ↦ isHermitian_vecMulVec_self (u i)
-
-private lemma posSemidef_vecMulVec_self {d : Type*} (u : d → ℝ) :
-    (Matrix.vecMulVec u u).PosSemidef := by
-  have heq : Matrix.vecMulVec u u = fun a b ↦ star (u a) * u b := by
-    ext a b
-    simp [Matrix.vecMulVec_apply]
-  rw [heq]
-  exact TauCeti.posSemidef_rankOne u
 
 private lemma isPosLeadRealRooted_charpoly_of_isHermitian {d : Type*} [Fintype d] [DecidableEq d]
     {M : Matrix d d ℝ} (hM : M.IsHermitian) : M.charpoly.IsPosLeadRealRooted :=

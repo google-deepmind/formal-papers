@@ -25,6 +25,12 @@ and curvatures $\lambda > 0$.
   lens rigidity.
 - `Convex.euclidean_reverse_isoperimetric_lens_witness`:
   non-vacuity witness for inner-parallel curvature scaling and reverse isoperimetric comparison.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

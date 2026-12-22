@@ -9,7 +9,6 @@ public import PaperLib.Statistics.Asymptotic.UStatisticMoment
 
 import PaperLib.Probability.Copula.Measure
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Moments.Chebyshev
 
 /-!
 # Weak Law of Large Numbers for $U$-Statistics
@@ -22,7 +21,7 @@ integrability assumption $h \in L^1(\mu^{\otimes (r + 1)})$ (under standard Lean
 The proof replaces the kernel by a measurable representative $h_0 =_{\text{a.e.}} h$, truncates
 $h_0$ at level $M > 0$ into a bounded kernel $g_B = \max(-M, \min(M, h_0))$ and an $L^1$-small
 tail $g_T = h_0 - g_B$, bounds the bounded part via `ProbabilityTheory.variance_empiricalUStat_le`
-and Chebyshev's inequality (`TauCeti.meas_ge_le_integral_norm_sq_div_sq`), bounds the tail via
+and Chebyshev's inequality (`ProbabilityTheory.meas_ge_le_variance_div_sq`), bounds the tail via
 Markov's inequality (`MeasureTheory.mul_meas_ge_le_integral_of_nonneg`), and sends $M \to \infty$
 by dominated convergence.
 
@@ -56,6 +55,8 @@ by dominated convergence.
   Zbl 0771.62001.
 - V. S. Koroljuk and Yu. V. Borovskich, *Theory of U-Statistics*, Springer (1994),
   doi:10.1007/978-94-017-3515-5.
+* Sudheesh Kattumannil, *A new goodness of fit test for normal distribution based on Stein's
+  characterization*, arXiv:2001.07932 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,23 +179,16 @@ private lemma measureReal_empiricalUStat_bounded_tail {r n : ℕ} (hrn : r + 1 �
         fun _ ↦ aemeasurable_id)
       hg_meas hmem_e hvar_e
     simpa only [Function.comp_def, Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using hv
-  have hU_mem2 : MemLp (fun x : Fin n → α ↦ empiricalUStat (r + 1) g x - uStatMean μ g) 2 Pn :=
-    (memLp_empiricalUStat hmem_e).sub (memLp_const (uStatMean μ g))
+  have hU_mem2 : MemLp (fun x : Fin n → α ↦ empiricalUStat (r + 1) g x) 2 Pn :=
+    memLp_empiricalUStat hmem_e
   have hU_mean : ∫ x, empiricalUStat (r + 1) g x ∂Pn = uStatMean μ g :=
     integral_empiricalUStat_eq hrn (fun e ↦ (hmem_e e).integrable one_le_two) hmean_e
-  have hsq_eq : ∫ x, ‖empiricalUStat (r + 1) g x - uStatMean μ g‖ ^ 2 ∂Pn =
-      Var[fun x : Fin n → α ↦ empiricalUStat (r + 1) g x; Pn] := by
-    simp only [Real.norm_eq_abs, sq_abs]
-    rw [variance_eq_integral (memLp_empiricalUStat hmem_e).aemeasurable, hU_mean]
-  have hcheb := TauCeti.meas_ge_le_integral_norm_sq_div_sq (μ := Pn)
-    ((memLp_two_iff_integrable_sq_norm hU_mem2.aestronglyMeasurable).mp hU_mem2) hδ
+  have hcheb := meas_ge_le_variance_div_sq hU_mem2 hδ
+  rw [hU_mean] at hcheb
   have hreal : Pn.real {x : Fin n → α | δ ≤ |empiricalUStat (r + 1) g x - uStatMean μ g|} ≤
-      (∫ x, ‖empiricalUStat (r + 1) g x - uStatMean μ g‖ ^ 2 ∂Pn) / δ ^ 2 := by
-    refine ENNReal.toReal_le_of_le_ofReal (div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _)
-      (sq_nonneg _)) ?_
-    simpa only [Real.norm_eq_abs] using hcheb
+      Var[fun x : Fin n → α ↦ empiricalUStat (r + 1) g x; Pn] / δ ^ 2 :=
+    ENNReal.toReal_le_of_le_ofReal (div_nonneg (variance_nonneg _ _) (sq_nonneg _)) hcheb
   refine hreal.trans ?_
-  rw [hsq_eq]
   calc Var[fun x : Fin n → α ↦ empiricalUStat (r + 1) g x; Pn] / δ ^ 2
       ≤ (((r + 1 : ℝ) ^ 2 / (n : ℝ)) * M ^ 2) / δ ^ 2 :=
         div_le_div_of_nonneg_right hvar_U (sq_nonneg δ)

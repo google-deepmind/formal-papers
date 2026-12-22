@@ -31,6 +31,11 @@ spectral and covariance estimation:
 - `Matrix.topUnitEigenvector`, `Matrix.norm_topUnitEigenvector`,
   `Matrix.IsHermitian.mulVec_topUnitEigenvector`, `Matrix.measurable_topUnitEigenvector`.
 - `Matrix.exists_isCover_sphere_l2_opNorm_topUnitEigenvector_fin_two`.
+
+## References
+
+* Abhinav Chakraborty, Subha Maity, *The Statistical Cost of Adaptation in Multi-Source Transfer
+  Learning*, arXiv:2605.09471 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +163,7 @@ private lemma isClosed_eigSpace_inter_nonempty_of_isCompact {d : ℕ} (hd : 1 �
     exact ⟨fun ⟨v, hc, he⟩ ↦ ⟨v, he, hc⟩, fun ⟨v, he, hc⟩ ↦ ⟨v, hc, he⟩⟩
   rw [← himg]
   exact isClosedMap_fst_of_compactSpace _ ((isClosed_eigSpace_graph hd).preimage
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
 
 private def splitHalf {d : ℕ} (left : Bool) (b : Fin d → ℝ × ℝ) (j : Fin d) :
     Fin d → ℝ × ℝ :=
@@ -455,7 +460,8 @@ private lemma eigSpace_eq_of_isHermitian {d : ℕ} (hd : 1 ≤ d) {A : Matrix (F
   have hsub : (⟨symMat A, symMat_isHermitian A⟩ :
       {B : Matrix (Fin d) (Fin d) ℝ // B.IsHermitian}) = ⟨A, hA⟩ := Subtype.ext hsym
   have heig : (symMat_isHermitian A).eigenvalues₀ = hA.eigenvalues₀ :=
-    congrArg (fun p : {B : Matrix (Fin d) (Fin d) ℝ // B.IsHermitian} ↦ p.2.eigenvalues₀) hsub
+    congrArg (fun p : {B : Matrix (Fin d)
+        (Fin d) ℝ // B.IsHermitian} ↦ p.property.eigenvalues₀) hsub
   simp only [eigSpace, Set.mem_ofPred_eq, hsym]
 
 /-- When `A : Matrix (Fin d) (Fin d) ℝ` is Hermitian, `Matrix.topUnitEigenvector d hd A` is an
@@ -626,7 +632,7 @@ theorem exists_isCover_sphere_l2_opNorm_topUnitEigenvector_fin_two :
     have hsub : (⟨A, hA⟩ : {B : Matrix (Fin 2) (Fin 2) ℝ // B.IsHermitian}) =
         ⟨spikedCovariance 1 2 v₀, isHermitian_spikedCovariance 1 2 v₀⟩ := Subtype.ext hA_spiked
     have h' := congrArg (fun p : {B : Matrix (Fin 2) (Fin 2) ℝ // B.IsHermitian} ↦
-      p.2.eigenvalues₀ ⟨0, by norm_num⟩) hsub
+      p.property.eigenvalues₀ ⟨0, by norm_num⟩) hsub
     exact h'.trans (h.trans (by norm_num))
   have hnormA : ‖A‖ = 3 := by
     rw [hA_spiked, l2_opNorm_spikedCovariance zero_le_one zero_le_two hv₀_sq]; norm_num

@@ -35,6 +35,11 @@ Rudnick–Sarnak explicit formula for $L$-functions $F$ in the Selberg class $\m
   `IsSelbergClass.integrable_weilArchimedean`, `hasFiniteSupport_weilPrimeSum`,
   `summable_weilPrimeSum`: absolute convergence of the spectral zero sum, critical-line
   archimedean integral, and prime-power sum.
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ theorem bilatFourier_def (u : ℝ → ℂ) (s : ℂ) :
 private lemma one_le_two_mul_log_add_two (t : ℝ) : (1 : ℝ) ≤ 2 * Real.log (|t| + 2) := by
   have hexp : Real.exp (1 / 2 : ℝ) ≤ |t| + 2 := by
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ), abs_nonneg t]
   linarith [(Real.le_log_iff_exp_le (by positivity)).mpr hexp]
 
@@ -355,7 +360,7 @@ $u \in C_c^2(\mathbb{R}, \mathbb{C})$. -/
 theorem IsSelbergClass.summable_analyticOrderNatAt_mul_bilatFourier (hF : F.IsSelbergClass)
     {u : ℝ → ℂ} (hu_diff : ContDiff ℝ 2 u) (hu_supp : HasCompactSupport u) :
     Summable fun ρ : {ρ : ℂ // F.xiFunction ρ = 0} ↦
-      (analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1 := by
+      (analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val := by
   refine Summable.of_norm ?_
   obtain ⟨C_u, hC_u, hdecay⟩ :=
     exists_norm_bilatFourier_le_div_one_add_sq hu_diff hu_supp zero_lt_one
@@ -377,14 +382,14 @@ theorem IsSelbergClass.summable_analyticOrderNatAt_mul_bilatFourier (hF : F.IsSe
     rw [mem_closedBall, dist_zero_right]
     exact (Complex.norm_le_abs_re_add_abs_im z).trans
       (by linarith [(abs_le.mpr ⟨by linarith [hre.1], by linarith [hre.2]⟩ : |z.re| ≤ 1)])
-  let P : ℤ → Set {ρ : ℂ // F.xiFunction ρ = 0} := fun k ↦ {ρ | ⌊ρ.1.im⌋ = k}
+  let P : ℤ → Set {ρ : ℂ // F.xiFunction ρ = 0} := fun k ↦ {ρ | ⌊ρ.val.im⌋ = k}
   have hfin_k : ∀ k : ℤ, (P k).Finite := fun k ↦
-    ((hfin_band k).preimage Subtype.val_injective.injOn).subset fun ρ (hρ : ⌊ρ.1.im⌋ = k) ↦
-      ⟨⟨hρ ▸ Int.floor_le ρ.1.im, by
-        have := Int.lt_floor_add_one ρ.1.im; rw [hρ] at this; exact_mod_cast this.le⟩,
-       Function.mem_support.mpr ((xiFunction_divisor_toNat_eq hF ρ.1).2.mp ρ.2).ne'⟩
+    ((hfin_band k).preimage Subtype.val_injective.injOn).subset fun ρ (hρ : ⌊ρ.val.im⌋ = k) ↦
+      ⟨⟨hρ ▸ Int.floor_le ρ.val.im, by
+        have := Int.lt_floor_add_one ρ.val.im; rw [hρ] at this; exact_mod_cast this.le⟩,
+       Function.mem_support.mpr ((xiFunction_divisor_toNat_eq hF ρ.val).2.mp ρ.property).ne'⟩
   let g : {ρ : ℂ // F.xiFunction ρ = 0} → ℝ :=
-    fun ρ ↦ ‖(analyticOrderNatAt F.xiFunction ρ.1 : ℂ) * bilatFourier u ρ.1‖
+    fun ρ ↦ ‖(analyticOrderNatAt F.xiFunction ρ.val : ℂ) * bilatFourier u ρ.val‖
   let maj : ℤ → ℝ := fun k ↦ 3 * C_u * C_z * Real.log (|(k : ℝ)| + 2) / (1 + (k : ℝ) ^ 2)
   have hmaj_sum : Summable maj := by
     have hnat :
@@ -413,58 +418,63 @@ theorem IsSelbergClass.summable_analyticOrderNatAt_mul_bilatFourier (hF : F.IsSe
       hnat.congr fun n ↦ by
         dsimp [maj]
         simp [Int.cast_neg, Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n)]⟩
-  rw [← (Equiv.sigmaPreimageEquiv (fun ρ : {ρ : ℂ // F.xiFunction ρ = 0} ↦ ⌊ρ.1.im⌋)).summable_iff]
+  rw [← (Equiv.sigmaPreimageEquiv (fun ρ : {ρ : ℂ // F.xiFunction ρ =
+      0} ↦ ⌊ρ.val.im⌋)).summable_iff]
   refine (summable_sigma_of_nonneg (f := fun p : Σ k : ℤ, P k ↦ g p.2)
     (fun _ ↦ norm_nonneg _)).mpr ⟨fun k ↦ by
       let _ : Fintype (P k) := (hfin_k k).fintype
       exact summable_of_ne_finset_zero (s := Finset.univ) fun x hx ↦ absurd (Finset.mem_univ x) hx,
     hmaj_sum.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _) fun k ↦ ?_⟩
   let _ : Fintype (P k) := (hfin_k k).fintype; rw [tsum_fintype]
-  have hfl1 : ∀ ρ : P k, (k : ℝ) ≤ ρ.1.1.im := fun ρ ↦ by
-    have h : ⌊ρ.1.1.im⌋ = k := ρ.2; simpa [h] using Int.floor_le ρ.1.1.im
-  have hfl2 : ∀ ρ : P k, ρ.1.1.im ≤ (k : ℝ) + 1 := fun ρ ↦ by
-    have h : ⌊ρ.1.1.im⌋ = k := ρ.2
-    have hlt := Int.lt_floor_add_one ρ.1.1.im; rw [h] at hlt; exact_mod_cast hlt.le
-  have hinv_le : ∀ ρ : P k, 1 / (1 + ρ.1.1.im ^ 2) ≤ 3 / (1 + (k : ℝ) ^ 2) := fun ρ ↦ by
+  have hfl1 : ∀ ρ : P k, (k : ℝ) ≤ ρ.val.val.im := fun ρ ↦ by
+    have h : ⌊ρ.val.val.im⌋ = k := ρ.property; simpa [h] using Int.floor_le ρ.val.val.im
+  have hfl2 : ∀ ρ : P k, ρ.val.val.im ≤ (k : ℝ) + 1 := fun ρ ↦ by
+    have h : ⌊ρ.val.val.im⌋ = k := ρ.property
+    have hlt := Int.lt_floor_add_one ρ.val.val.im; rw [h] at hlt; exact_mod_cast hlt.le
+  have hinv_le : ∀ ρ : P k, 1 / (1 + ρ.val.val.im ^ 2) ≤ 3 / (1 + (k : ℝ) ^ 2) := fun ρ ↦ by
     have hk1 := hfl1 ρ; have hk2 := hfl2 ρ
-    have hsq : (k : ℝ) ^ 2 ≤ 3 * ρ.1.1.im ^ 2 + 2 := by
+    have hsq : (k : ℝ) ^ 2 ≤ 3 * ρ.val.val.im ^ 2 + 2 := by
       by_cases hk0 : (0 : ℝ) ≤ (k : ℝ)
       · nlinarith
-      · push Not at hk0; nlinarith [sq_nonneg ((k : ℝ) + 1 - ρ.1.1.im),
-          sq_nonneg ((k : ℝ) + 1 + ρ.1.1.im), sq_nonneg ((k : ℝ) + 2)]
+      · push Not at hk0; nlinarith [sq_nonneg ((k : ℝ) + 1 - ρ.val.val.im),
+          sq_nonneg ((k : ℝ) + 1 + ρ.val.val.im), sq_nonneg ((k : ℝ) + 2)]
     rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
-  have hsum_ord : (∑ ρ : P k, (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ)) ≤
+  have hsum_ord : (∑ ρ : P k, (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ)) ≤
       (TauCeti.zeroCount F.xiFunction Set.univ
         {s : ℂ | (k : ℝ) ≤ s.im ∧ s.im ≤ (k : ℝ) + 1} : ℝ) := by
     rw [← Nat.cast_sum]; refine Nat.cast_le.mpr ?_; rw [TauCeti.zeroCount_def]
     change _ ≤ ∑ᶠ z ∈ {s : ℂ | (k : ℝ) ≤ s.im ∧ s.im ≤ (k : ℝ) + 1},
       (MeromorphicOn.divisor F.xiFunction Set.univ z).toNat
-    have himg : (Finset.univ.image (fun ρ : P k ↦ ρ.1.1)).sum
+    have himg : (Finset.univ.image (fun ρ : P k ↦ ρ.val.val)).sum
         (fun z : ℂ ↦ (MeromorphicOn.divisor F.xiFunction Set.univ z).toNat) =
-        ∑ ρ : P k, (MeromorphicOn.divisor F.xiFunction Set.univ ρ.1.1).toNat :=
+        ∑ ρ : P k, (MeromorphicOn.divisor F.xiFunction Set.univ ρ.val.val).toNat :=
       Finset.sum_image fun ρ₁ _ ρ₂ _ h ↦ Subtype.ext (Subtype.ext h)
     rw [← finsum_mem_inter_support, finsum_mem_eq_finite_toFinset_sum
         (f := fun z ↦ (MeromorphicOn.divisor F.xiFunction Set.univ z).toNat) (hfin_band k),
-      Finset.sum_congr rfl fun ρ _ ↦ ((xiFunction_divisor_toNat_eq hF ρ.1.1).1).symm, ← himg]
+      Finset.sum_congr rfl fun ρ _ ↦ ((xiFunction_divisor_toNat_eq hF ρ.val.val).1).symm, ← himg]
     refine Finset.sum_le_sum_of_subset_of_nonneg (fun z hz ↦ ?_) (fun _ _ _ ↦ Nat.zero_le _)
     rcases Finset.mem_image.mp hz with ⟨ρ, _, rfl⟩
     exact (hfin_band k).mem_toFinset.mpr ⟨⟨hfl1 ρ, hfl2 ρ⟩,
-      Function.mem_support.mpr ((xiFunction_divisor_toNat_eq hF ρ.1.1).2.mp ρ.1.2).ne'⟩
+      Function.mem_support.mpr ((xiFunction_divisor_toNat_eq hF ρ.val.val).2.mp ρ.val.property).ne'⟩
   calc ∑ ρ : P k, g ρ
-      ≤ ∑ ρ : P k, (3 * C_u / (1 + (k : ℝ) ^ 2)) * (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ) :=
+      ≤ ∑ ρ : P k, (3 * C_u / (1 +
+          (k : ℝ) ^ 2)) * (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ) :=
         Finset.sum_le_sum fun ρ _ ↦ by
           dsimp only [g]; rw [norm_mul, Complex.norm_natCast]
-          have hre := hF.re_mem_Icc_of_xiFunction_eq_zero ρ.1.2
-          have hre1 : |ρ.1.1.re| ≤ 1 := abs_le.mpr ⟨by linarith [hre.1], by linarith [hre.2]⟩
-          calc (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ) * ‖bilatFourier u ρ.1.1‖
-              ≤ (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ) * (C_u / (1 + ρ.1.1.im ^ 2)) := by
-                gcongr; exact hdecay ρ.1.1 hre1
-            _ ≤ (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ) * (C_u * (3 / (1 + (k : ℝ) ^ 2))) := by
+          have hre := hF.re_mem_Icc_of_xiFunction_eq_zero ρ.val.property
+          have hre1 : |ρ.val.val.re| ≤ 1 := abs_le.mpr ⟨by linarith [hre.1], by linarith [hre.2]⟩
+          calc (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ) * ‖bilatFourier u ρ.val.val‖
+              ≤ (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ) * (C_u / (1 +
+                  ρ.val.val.im ^ 2)) := by
+                gcongr; exact hdecay ρ.val.val hre1
+            _ ≤ (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ) * (C_u * (3 / (1 +
+                (k : ℝ) ^ 2))) := by
                 rw [div_eq_mul_inv, ← one_div]
                 exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hinv_le ρ) hC_u.le)
                   (Nat.cast_nonneg _)
             _ = _ := by ring
-    _ = (3 * C_u / (1 + (k : ℝ) ^ 2)) * ∑ ρ : P k, (analyticOrderNatAt F.xiFunction ρ.1.1 : ℝ) :=
+    _ = (3 * C_u / (1 +
+        (k : ℝ) ^ 2)) * ∑ ρ : P k, (analyticOrderNatAt F.xiFunction ρ.val.val : ℝ) :=
         (Finset.mul_sum _ _ _).symm
     _ ≤ (3 * C_u / (1 + (k : ℝ) ^ 2)) * (C_z * Real.log (|(k : ℝ)| + 2)) := by
         gcongr; exact hsum_ord.trans (hband (k : ℝ))

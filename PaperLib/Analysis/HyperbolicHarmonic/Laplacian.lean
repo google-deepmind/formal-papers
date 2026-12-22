@@ -62,6 +62,11 @@ principle and Dirichlet uniqueness.
   `InnerProductSpace.eqOn_closedBall_of_isHyperbolicHarmonicOn`:
   weak maximum/minimum principles and Dirichlet uniqueness on concentric subballs
   $\overline{B(0, R)}$ ($0 < R < 1$).
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

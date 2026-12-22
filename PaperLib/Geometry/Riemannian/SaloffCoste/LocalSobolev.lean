@@ -32,6 +32,12 @@ together with a concrete `[Nontrivial]` witness on `ℝ` with `ν = 3`.
 * `saloffCosteConst`, `saloffCoste_sobolev_abstract`: abstract `L²` Saloff-Coste local Sobolev
   inequality with explicit constant polynomial in `(C_D, C_rel, C_P)`.
 * `saloffCoste_sobolev_abstract_witness`: concrete `[Nontrivial]` witness on `ℝ` with `ν = 3`.
+
+## References
+
+* Zhen Qiu, Youde Wang, Jun Yang, *Gradient estimates for $p$-Laplacian equation with cubic
+  polynomial nonlinearity on Riemannian manifolds*, arXiv:2603.00933 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

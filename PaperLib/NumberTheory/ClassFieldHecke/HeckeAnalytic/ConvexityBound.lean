@@ -13,12 +13,20 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.ResidueDegree
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
@@ -610,7 +618,7 @@ private lemma norm_inv_gammaFactor_le_exp {d : AnalyticLFunctionData}
     (fun μ ↦ Complex.Gammaℝ (s + μ)) (by positivity) hfacR
   have hC_le := hprod_bound d.gammaC (K₀ ^ 2 * Real.exp (2 * Real.pi * (‖s‖ + 1)))
     (fun ν ↦ Complex.Gammaℂ (s + ν)) (by positivity) hfacC
-  rw [mul_pow, ← Real.exp_nat_mul] at hR_le hC_le
+  rw [mul_pow, ← Real.exp_natCast_mul] at hR_le hC_le
   calc ‖((d.gammaR.map fun μ ↦ Complex.Gammaℝ (s + μ)).prod)⁻¹‖ *
         ‖((d.gammaC.map fun ν ↦ Complex.Gammaℂ (s + ν)).prod)⁻¹‖
       ≤ (K₀ ^ d.gammaR.card * Real.exp ((d.gammaR.card : ℝ) * (Real.pi * (‖s‖ + 1)))) *
@@ -627,7 +635,7 @@ private lemma polarOrder_eq_zero_of_ne_zero_one {K : Type} [Field K] [NumberFiel
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
     {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) : d.polarOrder s = 0 := by
   by_cases h1 : ψ.character = 1
-  · rw [h.2.2.2.2.2.2.1 h1, Finsupp.add_apply, Finsupp.single_eq_of_ne hs0,
+  · rw [h.2.2.2.2.2.2.1 h1, add_apply, Finsupp.single_eq_of_ne hs0,
       Finsupp.single_eq_of_ne hs1, add_zero]
   · rw [h.2.2.2.2.2.1 h1]; simp
 
@@ -712,7 +720,7 @@ private lemma exists_entire_lFunction_sub_pole {K : Type} [Field K] [NumberField
         (fun h0 ↦ by subst h0; norm_num at hs))
       (gammaFactor_ne_zero_of_re_pos hspec.2.2.2.1 hspec.2.2.2.2.1 (by linarith)),
       hspec.2.2.1, hψ1, PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
       TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
   set H : ℂ → ℂ := fun s ↦ if s = 1 then G 1 else
@@ -798,16 +806,16 @@ private lemma norm_lFunction_convexity_of_spec {K : Type} [Field K] [NumberField
               _ hpr,
             GlobalNumberFields.RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo
               _ hpr]
-          have hpow1 : ((ψ.character.onIdeals ⟨I.1,
+          have hpow1 : ((ψ.character.onIdeals ⟨I.val,
               NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
                 (Ideal.isPrimeTo_iff.mp hpr)⟩ : ℂ) ^
               Nat.card (GlobalNumberFields.RayClassGroup ψ.conductor)) = 1 := by
             rw [GlobalNumberFields.RayClassCharacter.onIdeals_apply, ← Units.val_pow_eq_pow_val,
               ← map_pow, pow_card_eq_one', map_one, Units.val_one]
-          have hnorm1 : ‖(ψ.character.onIdeals ⟨I.1,
+          have hnorm1 : ‖(ψ.character.onIdeals ⟨I.val,
               NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
                 (Ideal.isPrimeTo_iff.mp hpr)⟩ : ℂ)‖ = 1 := by
-            have hnp : ‖(ψ.character.onIdeals ⟨I.1,
+            have hnp : ‖(ψ.character.onIdeals ⟨I.val,
                 NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
                   (Ideal.isPrimeTo_iff.mp hpr)⟩ : ℂ)‖ ^
                 Nat.card (GlobalNumberFields.RayClassGroup ψ.conductor) = 1 := by
@@ -816,10 +824,10 @@ private lemma norm_lFunction_convexity_of_spec {K : Type} [Field K] [NumberField
             rcases lt_or_gt_of_ne hne with hlt | hgt
             · exact ne_of_lt (pow_lt_one₀ (norm_nonneg _) hlt Nat.card_pos.ne') hnp
             · exact ne_of_gt (one_lt_pow₀ hgt Nat.card_pos.ne') hnp
-          have hinv : (ψ.character⁻¹.onIdeals ⟨I.1,
+          have hinv : (ψ.character⁻¹.onIdeals ⟨I.val,
               NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
                 (Ideal.isPrimeTo_iff.mp hpr)⟩ : ℂ) =
-              ((ψ.character.onIdeals ⟨I.1,
+              ((ψ.character.onIdeals ⟨I.val,
                 NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
                   (Ideal.isPrimeTo_iff.mp hpr)⟩ : ℂ))⁻¹ := by
             simp [GlobalNumberFields.RayClassCharacter.onIdeals_apply]
@@ -829,7 +837,7 @@ private lemma norm_lFunction_convexity_of_spec {K : Type} [Field K] [NumberField
             hI (GlobalNumberFields.Modulus.isCoprimeTo_iff.mpr (Ideal.isPrimeTo_iff.mp h))
           rw [ψ.character.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo hpr,
             ψ.character⁻¹.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo hpr, map_zero]
-      rw [TauCeti.normCoeff_eq_sum_normFiber, TauCeti.normCoeff_eq_sum_normFiber, map_sum]
+      rw [TauCeti.normCoeff_eq_sum_absNormFiber, TauCeti.normCoeff_eq_sum_absNormFiber, map_sum]
       exact Finset.sum_congr rfl fun I _ ↦ hconj I
     rw [hcoeff_inv]
     exact hdir_bdd ψ.character⁻¹.toUnitaryIdealWeight hz
@@ -1075,7 +1083,7 @@ private lemma norm_lFunction_convexity_of_spec {K : Type} [Field K] [NumberField
           ring
       _ ≤ ((d.conductor : ℕ) : ℝ) * Real.exp (C₁ * (n : ℝ)) * 3 ^ n := by gcongr
       _ = ((d.conductor : ℕ) : ℝ) * (3 * Real.exp C₁) ^ n := by
-          rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+          rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
   have hline_right : ∀ w : ℂ, w.re = 3 / 2 → ‖g w‖ ≤ (3 * Real.exp C₁) ^ n := by
     intro w hw
     have hw_ne1 : w ≠ 1 := fun h ↦ by rw [h] at hw; norm_num at hw
@@ -1093,7 +1101,7 @@ private lemma norm_lFunction_convexity_of_spec {K : Type} [Field K] [NumberField
             (by positivity) zero_le_one
       _ = Real.exp (C₁ * (n : ℝ)) := by ring
       _ ≤ (3 * Real.exp C₁) ^ n := by
-          rw [mul_pow, ← Real.exp_nat_mul, mul_comm (n : ℝ) C₁]
+          rw [mul_pow, ← Real.exp_natCast_mul, mul_comm (n : ℝ) C₁]
           nlinarith [Real.exp_pos (C₁ * (n : ℝ))]
   intro s hlo hhi hs1
   have hinterp := TauCeti.PhragmenLindelof.norm_le_interp_of_isBigO_exp_rpow
@@ -1227,7 +1235,7 @@ theorem hecke_strip_convexity_of_tate {K : Type} [Field K] [NumberField K]
     have h3n : (1 : ℝ) ≤ (3 : ℝ) ^ n := one_le_pow₀ (by norm_num)
     have h5n : (1 : ℝ) ≤ (|s.im| + 5) ^ n := one_le_pow₀ (by linarith [abs_nonneg s.im])
     have heq : Real.exp (C₁ * (n : ℝ)) = (Real.exp C₁) ^ n := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     rw [heq] at hb
     rw [mul_pow]
     have hpos : (0 : ℝ) ≤ (Real.exp C₁) ^ n := by positivity

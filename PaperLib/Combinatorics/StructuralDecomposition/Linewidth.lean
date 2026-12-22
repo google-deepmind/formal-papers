@@ -85,6 +85,11 @@ line-width on canonical `SimpleGraph` carriers across arbitrary and finite verte
   `SimpleGraph.woWidth_mono`, `SimpleGraph.linewidth_le_woWidth`,
   `SimpleGraph.woWidth_le_pathwidth`, `SimpleGraph.woWidth_eq_pathwidth`,
   `SimpleGraph.Iso.woWidth_eq`: well-ordered line decompositions and well-ordered line-width.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Line-width and path-width*, arXiv:2509.16786 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,11 +242,11 @@ theorem IsPathDecompositionOfWidthLe.isLineDecompositionOfWidthLe {G : SimpleGra
 
 private noncomputable def bagRangeRep.{u, w} {V : Type u} {L : Type w} (W : L → Set V)
     (S : Set.range W) : L :=
-  Classical.choose S.2
+  Classical.choose S.property
 
 private lemma bagRangeRep_spec.{u, w} {V : Type u} {L : Type w} (W : L → Set V)
-    (S : Set.range W) : W (bagRangeRep W S) = S.1 :=
-  Classical.choose_spec S.2
+    (S : Set.range W) : W (bagRangeRep W S) = S.val :=
+  Classical.choose_spec S.property
 
 private lemma bagRangeRep_injective.{u, w} {V : Type u} {L : Type w} (W : L → Set V) :
     Function.Injective (bagRangeRep W) := by

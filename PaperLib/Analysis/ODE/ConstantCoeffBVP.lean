@@ -48,6 +48,12 @@ conditions.
 * `ODE.eq_sinh_sub_of_zero_right_of_hasDerivWithinAt_zero`: mixed Neumann–Dirichlet uniqueness on
   $[0, b]$ ($b > 0$) when $\sinh(\omega b) \ne 0$, $\cosh(\omega b) \ne 0$, $y(b) = 0$, and
   $y'_+(0) = q$.
+
+## References
+
+* Deeksha Tomer, Bankim Chandra Mandal, *Dirichlet-Neumann and Neumann-Neumann Waveform
+  Relaxation Methods for PDEs with Time Delay*, arXiv:2408.11171 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ oscillatory orthonormal systems:
   the skew-symmetric discrete Hilbert matrix and Hilbert's $\ell^2$ operator bound.
 * `MeasureTheory.exists_halmosOrthogonal_of_skew_contraction`:
   existence of an orthogonal $(2m) \times (2m)$ matrix dilating a skew-symmetric contraction.
+
+## References
+
+* L-E. Persson, V. Tsagareishvili, G. Tutberidze, *Properties of sequence of linear functionals
+  on $BV$ with applications*, arXiv:2308.04403 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

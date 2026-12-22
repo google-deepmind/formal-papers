@@ -48,6 +48,8 @@ standard Lean axioms.
   (1974), Chapter 2.
 * E. Räty, B. Sudakov, and I. Tomon, *Positive discrepancy, MaxCut, and eigenvalues of graphs*,
   Trans. Amer. Math. Soc. 379 (2026), 2111–2140.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,15 +147,16 @@ private lemma indicator_dotProduct_adjMatrix_mulVec_indicator [Fintype V] [Decid
       2 * (#(H.induce (U : Set V)).edgeFinset : ℝ) := by
   simp only [dotProduct, adjMatrix_mulVec_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_mem,
     Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one]
-  have hrow (i : (U : Set V)) : #(H.neighborFinset i.1 ∩ U) = (H.induce (U : Set V)).degree i := by
+  have hrow (i : (U : Set V)) : #(H.neighborFinset i.val ∩ U) =
+      (H.induce (U : Set V)).degree i := by
     rw [← card_neighborFinset_eq_degree]
     refine Finset.card_bij (fun w hw ↦ ⟨w, (Finset.mem_inter.mp hw).2⟩)
       (fun _ hw ↦ ((H.induce (U : Set V)).mem_neighborFinset i _).mpr
         ((H.mem_neighborFinset _ _).mp (Finset.mem_inter.mp hw).1))
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun w hw ↦ ⟨w.1, Finset.mem_inter.mpr
+      (fun w hw ↦ ⟨w.val, Finset.mem_inter.mpr
         ⟨(H.mem_neighborFinset _ _).mpr (((H.induce (U : Set V)).mem_neighborFinset i w).mp hw),
-          w.2⟩, Subtype.ext rfl⟩)
+          w.property⟩, Subtype.ext rfl⟩)
   rw [← Nat.cast_sum, ← Finset.sum_coe_sort U (fun i : V ↦ #(H.neighborFinset i ∩ U))]
   exact_mod_cast (Finset.sum_congr rfl fun (i : U) _ ↦ hrow i).trans
     (H.induce (U : Set V)).sum_degrees_eq_twice_card_edges

@@ -44,6 +44,11 @@ all proved under standard Lean axioms.
   `Finset.bloomGreenDimensionConjecture_iff`: the Bloom–Green additive-dimension conjecture
   asserting logarithmic-squared additive dimension and a linearly dense logarithmic-dimension
   subset for sets with logarithmic Fourier $L^1$ norm.
+
+## References
+
+* Thomas F. Bloom, Ben Green, *Remarks on the inverse Littlewood conjecture*, arXiv:2602.16482
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,25 +136,27 @@ end IntArithProg
 section IntFourierL1Norm
 
 /-- The discrete Fourier $L^1$ norm of a finite set of integers `A`, given by
-`∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, fourier (-n) (θ : UnitAddCircle)‖`. -/
+`∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, AddCircle.fourier (-n) (θ : UnitAddCircle)‖`. -/
 @[expose] noncomputable def intFourierL1Norm (A : Finset ℤ) : ℝ :=
-  ∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, fourier (-n) (θ : UnitAddCircle)‖
+  ∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, AddCircle.fourier (-n) (θ : UnitAddCircle)‖
 
 /-- Definitional unfolding of `Finset.intFourierL1Norm`. -/
 theorem intFourierL1Norm_def (A : Finset ℤ) :
-    A.intFourierL1Norm = ∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, fourier (-n) (θ : UnitAddCircle)‖ :=
+    A.intFourierL1Norm =
+      ∫ θ in (0 : ℝ)..1, ‖∑ n ∈ A, AddCircle.fourier (-n) (θ : UnitAddCircle)‖ :=
   rfl
 
 /-- Expressing `Finset.intFourierL1Norm` as an integral over `UnitAddCircle` with respect to
 normalized Haar measure `AddCircle.haarAddCircle`. -/
 theorem intFourierL1Norm_eq_integral_unitAddCircle (A : Finset ℤ) :
     A.intFourierL1Norm =
-      ∫ θ : UnitAddCircle, ‖∑ n ∈ A, fourier (-n) θ‖ ∂AddCircle.haarAddCircle := by
+      ∫ θ : UnitAddCircle, ‖∑ n ∈ A, AddCircle.fourier (-n) θ‖ ∂AddCircle.haarAddCircle := by
   rw [intFourierL1Norm_def]
-  have h1 : ∫ θ in (0 : ℝ)..(0 + 1), ‖∑ n ∈ A, fourier (-n) (θ : UnitAddCircle)‖ =
-      ∫ θ : UnitAddCircle, ‖∑ n ∈ A, fourier (-n) θ‖ :=
+  have h1 :
+      ∫ θ in (0 : ℝ)..(0 + 1), ‖∑ n ∈ A, AddCircle.fourier (-n) (θ : UnitAddCircle)‖ =
+        ∫ θ : UnitAddCircle, ‖∑ n ∈ A, AddCircle.fourier (-n) θ‖ :=
     UnitAddCircle.intervalIntegral_preimage 0
-      (fun θ : UnitAddCircle ↦ ‖∑ n ∈ A, fourier (-n) θ‖)
+      (fun θ : UnitAddCircle ↦ ‖∑ n ∈ A, AddCircle.fourier (-n) θ‖)
   rw [zero_add] at h1
   rw [h1, AddCircle.integral_haarAddCircle, inv_one, one_smul]
 
@@ -165,57 +172,62 @@ theorem intFourierL1Norm_empty : (∅ : Finset ℤ).intFourierL1Norm = 0 := by
 /-- Any singleton set of integers has discrete Fourier $L^1$ norm `1`. -/
 theorem intFourierL1Norm_singleton (n : ℤ) : ({n} : Finset ℤ).intFourierL1Norm = 1 := by
   rw [intFourierL1Norm_def]
-  have h1 : ∀ θ : ℝ, ‖∑ m ∈ ({n} : Finset ℤ), fourier (-m) (θ : UnitAddCircle)‖ = 1 := by
+  have h1 : ∀ θ : ℝ,
+      ‖∑ m ∈ ({n} : Finset ℤ), AddCircle.fourier (-m) (θ : UnitAddCircle)‖ = 1 := by
     intro θ
-    rw [sum_singleton, fourier_apply, Circle.norm_coe]
+    rw [sum_singleton, AddCircle.fourier_apply, Circle.norm_coe]
   simp_rw [h1]
   simp
 
 private lemma integral_fourier_haarAddCircle (k : ℤ) :
-    ∫ θ : UnitAddCircle, fourier k θ ∂AddCircle.haarAddCircle = if k = 0 then 1 else 0 := by
-  have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
-  simpa [fourierCoeff, Pi.single_apply, eq_comm] using hc
+    ∫ θ : UnitAddCircle, AddCircle.fourier k θ ∂AddCircle.haarAddCircle =
+      if k = 0 then 1 else 0 := by
+  have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
+  simpa [AddCircle.fourierCoeff, Pi.single_apply, eq_comm] using hc
 
 private lemma integral_norm_sum_fourier_sq (A : Finset ℤ) :
-    ∫ θ : UnitAddCircle, ‖∑ n ∈ A, fourier (-n) θ‖ ^ 2 ∂AddCircle.haarAddCircle =
+    ∫ θ : UnitAddCircle, ‖∑ n ∈ A, AddCircle.fourier (-n) θ‖ ^ 2 ∂AddCircle.haarAddCircle =
       (A.card : ℝ) := by
   let μ : MeasureTheory.Measure UnitAddCircle := AddCircle.haarAddCircle
   have hint_prod : ∀ n ∈ A, ∀ m ∈ A,
-      MeasureTheory.Integrable (fun θ : UnitAddCircle ↦ fourier (m - n) θ) μ := fun n _ m _ ↦
-    (fourier (m - n)).continuous.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+      MeasureTheory.Integrable (fun θ : UnitAddCircle ↦ AddCircle.fourier (m - n) θ) μ :=
+    fun n _ m _ ↦
+      (AddCircle.fourier (m - n)).continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
   have hpt : ∀ θ : UnitAddCircle,
-      (‖∑ n ∈ A, fourier (-n) θ‖ ^ 2 : ℝ) =
-        RCLike.re (∑ n ∈ A, ∑ m ∈ A, fourier (m - n) θ) := by
+      (‖∑ n ∈ A, AddCircle.fourier (-n) θ‖ ^ 2 : ℝ) =
+        RCLike.re (∑ n ∈ A, ∑ m ∈ A, AddCircle.fourier (m - n) θ) := by
     intro θ
-    have hmul : (∑ n ∈ A, fourier (-n) θ) * conj (∑ m ∈ A, fourier (-m) θ) =
-        ∑ n ∈ A, ∑ m ∈ A, fourier (m - n) θ := by
+    have hmul :
+        (∑ n ∈ A, AddCircle.fourier (-n) θ) * conj (∑ m ∈ A, AddCircle.fourier (-m) θ) =
+          ∑ n ∈ A, ∑ m ∈ A, AddCircle.fourier (m - n) θ := by
       rw [map_sum, sum_mul_sum]
       refine sum_congr rfl fun n _ ↦ sum_congr rfl fun m _ ↦ ?_
-      rw [← fourier_neg, neg_neg, ← fourier_add, sub_eq_neg_add]
-    have hsq : ((‖∑ n ∈ A, fourier (-n) θ‖ ^ 2 : ℝ) : ℂ) =
-        (∑ n ∈ A, fourier (-n) θ) * conj (∑ m ∈ A, fourier (-m) θ) := by
+      rw [← AddCircle.fourier_neg, neg_neg, ← AddCircle.fourier_add, sub_eq_neg_add]
+    have hsq : ((‖∑ n ∈ A, AddCircle.fourier (-n) θ‖ ^ 2 : ℝ) : ℂ) =
+        (∑ n ∈ A, AddCircle.fourier (-n) θ) * conj (∑ m ∈ A, AddCircle.fourier (-m) θ) := by
       rw [Complex.mul_conj', Complex.ofReal_pow]
     have hre := congrArg Complex.re hsq
     rw [Complex.ofReal_re, hmul] at hre
     exact hre
   simp_rw [hpt]
   have hint_sum : MeasureTheory.Integrable
-      (fun θ : UnitAddCircle ↦ ∑ n ∈ A, ∑ m ∈ A, fourier (m - n) θ) μ :=
+      (fun θ : UnitAddCircle ↦ ∑ n ∈ A, ∑ m ∈ A, AddCircle.fourier (m - n) θ) μ :=
     MeasureTheory.integrable_finsetSum _ fun n hn ↦
       MeasureTheory.integrable_finsetSum _ fun m hm ↦ hint_prod n hn m hm
   rw [integral_re hint_sum, MeasureTheory.integral_finsetSum _ fun n hn ↦
     MeasureTheory.integrable_finsetSum _ fun m hm ↦ hint_prod n hn m hm]
-  have hinner : ∑ n ∈ A, (∫ θ : UnitAddCircle, ∑ m ∈ A, fourier (m - n) θ ∂μ) =
-      (A.card : ℂ) := by
+  have hinner :
+      ∑ n ∈ A, (∫ θ : UnitAddCircle, ∑ m ∈ A, AddCircle.fourier (m - n) θ ∂μ) =
+        (A.card : ℂ) := by
     calc
-      ∑ n ∈ A, (∫ θ : UnitAddCircle, ∑ m ∈ A, fourier (m - n) θ ∂μ)
-          = ∑ n ∈ A, ∑ m ∈ A, ∫ θ : UnitAddCircle, fourier (m - n) θ ∂μ := by
+      ∑ n ∈ A, (∫ θ : UnitAddCircle, ∑ m ∈ A, AddCircle.fourier (m - n) θ ∂μ)
+          = ∑ n ∈ A, ∑ m ∈ A, ∫ θ : UnitAddCircle, AddCircle.fourier (m - n) θ ∂μ := by
             refine sum_congr rfl fun n hn ↦ ?_
             exact MeasureTheory.integral_finsetSum _ fun m hm ↦ hint_prod n hn m hm
       _ = ∑ n ∈ A, ∑ m ∈ A, (if m = n then (1 : ℂ) else 0) := by
             refine sum_congr rfl fun n _ ↦ sum_congr rfl fun m _ ↦ ?_
-            change ∫ θ : UnitAddCircle, fourier (m - n) θ ∂AddCircle.haarAddCircle =
+            change ∫ θ : UnitAddCircle, AddCircle.fourier (m - n) θ ∂AddCircle.haarAddCircle =
               if m = n then 1 else 0
             rw [integral_fourier_haarAddCircle]
             simp [sub_eq_zero]
@@ -232,10 +244,10 @@ theorem intFourierL1Norm_le_sqrt (A : Finset ℤ) :
     A.intFourierL1Norm ≤ Real.sqrt (A.card : ℝ) := by
   rw [intFourierL1Norm_eq_integral_unitAddCircle]
   let μ : MeasureTheory.Measure UnitAddCircle := AddCircle.haarAddCircle
-  let g : UnitAddCircle → ℝ := fun θ ↦ ‖∑ n ∈ A, fourier (-n) θ‖
+  let g : UnitAddCircle → ℝ := fun θ ↦ ‖∑ n ∈ A, AddCircle.fourier (-n) θ‖
   let m : ℝ := ∫ θ : UnitAddCircle, g θ ∂μ
   have hg_cont : Continuous g :=
-    (continuous_finsetSum _ fun _ _ ↦ (fourier _).continuous).norm
+    (continuous_finsetSum _ fun _ _ ↦ (AddCircle.fourier _).continuous).norm
   have hg_int : MeasureTheory.Integrable g μ :=
     hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hg2_int : MeasureTheory.Integrable (fun θ ↦ g θ ^ 2) μ :=

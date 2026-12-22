@@ -52,6 +52,12 @@ General framework for interval-data min-max regret optimization over any ground 
   `robustCost_min_mid_upper_le`, `optRobustCost_le_min_mid_upper`.
 - `exists_robustCost_midpoint_eq_two_mul_opt`, `exists_upperHeuristic_unbounded_ratio`,
   `exists_not_robustCost_mono_of_subset_neg`.
+
+## References
+
+* Iago A. Carvalho, Amadeu A. Coco, Thiago F. Noronha, Christophe Duhamel, *A min-max regret
+  approach for the Steiner Tree Problem with Interval Costs*, arXiv:2101.03347 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -500,8 +506,8 @@ theorem isBendersCut_regretCut {l u : E → ℝ} {Φ : Set (Finset E)} (hΦfin :
 theorem isBendersCutFamily_regretCut {l u : E → ℝ} {Φ Γ : Set (Finset E)} (hΦfin : Φ.Finite)
     (hSub : Γ ⊆ Φ) :
     IsBendersCutFamily Φ (fun x ↦ -optDetValue Φ (worstCaseScenario l u x))
-      (fun z : Γ ↦ regretCut l u z.1) :=
-  isBendersCutFamily_iff.mpr fun z ↦ isBendersCut_regretCut hΦfin (hSub z.2)
+      (fun z : Γ ↦ regretCut l u z.val) :=
+  isBendersCutFamily_iff.mpr fun z ↦ isBendersCut_regretCut hΦfin (hSub z.property)
 
 /-- Feasibility of `(x, θ)` in the interval-regret Benders master relaxation over cut pool `Γ`. -/
 def regretMasterFeasible (l u : E → ℝ) (Φ Γ : Set (Finset E)) (x : Finset E) (θ : ℝ) : Prop :=
@@ -521,7 +527,7 @@ under `α = -θ`. -/
 theorem regretMasterFeasible_iff_bendersMasterFeasible {l u : E → ℝ} {Φ Γ : Set (Finset E)}
     {x : Finset E} {θ : ℝ} :
     regretMasterFeasible l u Φ Γ x θ ↔
-      BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.1) x (-θ) := by
+      BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.val) x (-θ) := by
   rw [regretMasterFeasible_iff, bendersMasterFeasible_iff, Subtype.forall]
   simp only [regretCut_apply, neg_le_neg_iff]
 
@@ -539,7 +545,7 @@ lemma regretMasterLowerBound_def (l u : E → ℝ) (Φ Γ : Set (Finset E)) :
 
 private lemma regretMaster_values_eq_bendersMaster (l u : E → ℝ) (Φ Γ : Set (Finset E)) :
     {v | ∃ x θ, regretMasterFeasible l u Φ Γ x θ ∧ v = regretMasterObj u x θ} =
-      {v | ∃ x α, BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.1) x α ∧
+      {v | ∃ x α, BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.val) x α ∧
         v = detSolutionCost u x + α} := by
   ext v; refine ⟨?_, ?_⟩
   · rintro ⟨x, θ, hFeas, rfl⟩
@@ -554,7 +560,7 @@ private lemma regretMaster_values_eq_bendersMaster (l u : E → ℝ) (Φ Γ : Se
 `PaperLib.Optimization.bendersMasterLowerBound`. -/
 theorem regretMasterLowerBound_eq_bendersMasterLowerBound (l u : E → ℝ) (Φ Γ : Set (Finset E)) :
     regretMasterLowerBound l u Φ Γ =
-      bendersMasterLowerBound Φ (detSolutionCost u) (fun z : Γ ↦ regretCut l u z.1) := by
+      bendersMasterLowerBound Φ (detSolutionCost u) (fun z : Γ ↦ regretCut l u z.val) := by
   rw [regretMasterLowerBound_apply, bendersMasterLowerBound_apply,
     regretMaster_values_eq_bendersMaster]
 
@@ -570,7 +576,7 @@ private lemma isMinOn_regretMaster_to_benders {l u : E → ℝ} {Φ Γ : Set (Fi
     (hMin : IsMinOn (fun p : Finset E × ℝ ↦ regretMasterObj u p.1 p.2)
       {p | regretMasterFeasible l u Φ Γ p.1 p.2} (xStar, θStar)) :
     IsMinOn (fun p : Finset E × ℝ ↦ bendersMasterObj (detSolutionCost u) p.1 p.2)
-      (bendersMasterFeasibleSet Φ (fun z : Γ ↦ regretCut l u z.1)) (xStar, -θStar) := by
+      (bendersMasterFeasibleSet Φ (fun z : Γ ↦ regretCut l u z.val)) (xStar, -θStar) := by
   rintro ⟨y, α⟩ hy; rw [mem_bendersMasterFeasibleSet_iff] at hy
   have hy' : (y, -α) ∈ {p : Finset E × ℝ | regretMasterFeasible l u Φ Γ p.1 p.2} :=
     regretMasterFeasible_iff_bendersMasterFeasible.mpr (by simpa [neg_neg] using hy)
@@ -611,7 +617,7 @@ theorem regretMasterLowerBound_le_robustCost {l u : E → ℝ} {Φ Γ : Set (Fin
     regretMasterLowerBound l u Φ Γ ≤ robustCost l u Φ x := by
   rw [regretMasterLowerBound_eq_bendersMasterLowerBound, robustCost_eq_detSolutionCost_sub,
     sub_eq_add_neg]
-  have hBdd : BddBelow {z | ∃ y α, BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.1) y α ∧
+  have hBdd : BddBelow {z | ∃ y α, BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.val) y α ∧
       z = detSolutionCost u y + α} :=
     regretMaster_values_eq_bendersMaster l u Φ Γ ▸ bddBelow_regretMaster l u hΦfin hΓne
   exact bendersMasterLowerBound_le_true_obj (isBendersCutFamily_regretCut hΦfin hSub) hBdd hx
@@ -630,8 +636,8 @@ theorem regretMasterLowerBound_mono (l u : E → ℝ) {Φ Γ₁ Γ₂ : Set (Fin
   rw [regretMasterLowerBound_eq_bendersMasterLowerBound,
     regretMasterLowerBound_eq_bendersMasterLowerBound]
   obtain ⟨x₀, hx₀⟩ := hΦne
-  let cuts₁ : Γ₁ → Finset E → ℝ := fun z ↦ regretCut l u z.1
-  let cuts₂ : Γ₂ → Finset E → ℝ := fun z ↦ regretCut l u z.1
+  let cuts₁ : Γ₁ → Finset E → ℝ := fun z ↦ regretCut l u z.val
+  let cuts₂ : Γ₂ → Finset E → ℝ := fun z ↦ regretCut l u z.val
   have hNe₂ : (bendersMasterFeasibleSet Φ cuts₂).Nonempty :=
     ⟨(x₀, -optDetValue Γ₂ (worstCaseScenario l u x₀)), mem_bendersMasterFeasibleSet_iff.mpr
       (regretMasterFeasible_iff_bendersMasterFeasible.mp
@@ -639,7 +645,8 @@ theorem regretMasterLowerBound_mono (l u : E → ℝ) {Φ Γ₁ Γ₂ : Set (Fin
   have hBdd₁ : BddBelow {z | ∃ y α,
       BendersMasterFeasible Φ cuts₁ y α ∧ z = detSolutionCost u y + α} := by
     rw [← regretMaster_values_eq_bendersMaster]; exact bddBelow_regretMaster l u hΦfin hΓ₁ne
-  exact bendersMasterLowerBound_mono_cuts (fun z : Γ₁ ↦ ⟨z.1, hSub z.2⟩) (fun _ ↦ rfl) hNe₂ hBdd₁
+  exact bendersMasterLowerBound_mono_cuts (fun z : Γ₁ ↦ ⟨z.val, hSub z.property⟩)
+      (fun _ ↦ rfl) hNe₂ hBdd₁
 
 /-- Exactness on a tight cut (via `PaperLib.Optimization.benders_exact_of_tight_cut`): if
 `(xStar, θStar)` is feasible and optimal for the master relaxation with `Γ ⊆ Φ` (`Φ` finite) and
@@ -658,7 +665,7 @@ theorem regretBenders_exact_of_tight_cut {l u : E → ℝ} {Φ Γ : Set (Finset 
       regretMasterObj u xStar θStar = robustCost l u Φ xStar ∧
       IsMinOn (robustCost l u Φ) Φ xStar := by
   let v : Finset E → ℝ := fun x ↦ -optDetValue Φ (worstCaseScenario l u x)
-  have hFeasB : BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.1) xStar (-θStar) :=
+  have hFeasB : BendersMasterFeasible Φ (fun z : Γ ↦ regretCut l u z.val) xStar (-θStar) :=
     regretMasterFeasible_iff_bendersMasterFeasible.mp hFeas
   obtain ⟨zStar, hzStar, hEqZ⟩ := hTight
   have hExact := benders_exact_of_tight_cut (isBendersCutFamily_regretCut hΦfin hSub) hFeasB

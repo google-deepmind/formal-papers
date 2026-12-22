@@ -50,6 +50,11 @@ realizations and non-degenerate witnesses are developed in
   `ProbabilityTheory.IsPengSublinearExpectation.pengUpperCapacity_abs_rpow_markov_ge`:
   induced upper and lower Peng capacities, `EReal`/`toReal` indicator sandwiches, and Markov
   bounds.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

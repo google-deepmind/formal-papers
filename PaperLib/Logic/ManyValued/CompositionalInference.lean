@@ -38,6 +38,22 @@ Turksen–Zhong matching functions:
   `lukasiewiczBiResid`, `chebyshevMatching`, `isMatchingFunction_chebyshevMatching`,
   `turksenModFMP`: literal and consistent Turksen–Zhong matching axioms, impossibility theorems,
   Chebyshev–Łukasiewicz matching witness, and modification-based inference.
+
+## References
+
+* L. A. Zadeh (1971, 1973, 1975), Similarity relations and fuzzy orderings / The concept of a
+  linguistic variable and compositional rule of inference, Information Sciences / IEEE Trans.
+  SMC, missing from CompositionalInference.lean and FuzzyCovering.lean.
+* E. H. Ruspini (1969), A new approach to clustering, Information and Control 15(1):22-32,
+  missing for IsRuspiniPartition in CompositionalInference.lean.
+* P. Magrez and P. Smets (1989), Fuzzy modus ponens: A new model suitable for applications in
+  knowledge-based systems, Int. J. Intelligent Systems 4(2):181-200, missing for
+  SatisfiesGMP1-SatisfiesGMP4 in CompositionalInference.lean.
+* I. B. Turksen and Z. Zhong (1988), An approximate analogical reasoning approach based on
+  similarity measures, IEEE Trans. SMC 18(6):1049-1056, missing for IsMatchingFunction and
+  turksenModFMP in CompositionalInference.lean.
+* Guangming Lang, Qingguo Li, Lankun Guo, *Generalized fuzzy rough sets based on fuzzy
+  coverings*, arXiv:1204.0072 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -346,7 +362,8 @@ theorem IsRuspiniPartition.eq_zero_of_eq_one {ι : Type*} [Fintype ι] {P : ι �
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hi, Set.Icc.coe_one] at hsum
   have herase : ∑ k ∈ Finset.univ.erase i, (P k x : ℝ) = 0 := by linarith
   have hjmem : j ∈ Finset.univ.erase i := Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩
-  exact Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ (P k x).2.1).mp herase j hjmem)
+  exact Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦
+      (P k x).property.1).mp herase j hjmem)
 
 /-- Two-element fuzzy family $(D, D^C)$ indexed by `Fin 2`. -/
 def binaryFuzzyPartition (D : U → unitInterval) : Fin 2 → U → unitInterval :=
@@ -798,7 +815,8 @@ lemma IsMatchingFunction.anti_right_of_le
 def lukasiewiczBiResid (a b : unitInterval) : unitInterval :=
   ⟨1 - |(a : ℝ) - (b : ℝ)|, by
     have hab : |(a : ℝ) - (b : ℝ)| ≤ 1 :=
-      abs_le.mpr ⟨by linarith [a.2.1, b.2.2], by linarith [a.2.2, b.2.1]⟩
+      abs_le.mpr ⟨by linarith [a.property.1, b.property.2], by linarith [a.property.2,
+          b.property.1]⟩
     exact ⟨by linarith, by linarith [abs_nonneg ((a : ℝ) - (b : ℝ))]⟩⟩
 
 /-- Real coercion of `lukasiewiczBiResid`. -/

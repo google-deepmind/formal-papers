@@ -69,6 +69,11 @@ witnesses:
   `TopologicalSpace.isDeltaPreopen_rat_real`,
   `TopologicalSpace.isDeltaPreopen_irrational_insert_zero_real`,
   `TopologicalSpace.not_isDeltaPreopen_singleton_zero_real`: strict separation witnesses.
+
+## References
+
+* Huda Mohsin, Faik Mayah, *On $\delta\mathbb{P}$-approximation Spaces*, arXiv:2403.00654 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

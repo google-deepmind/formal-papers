@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 This module builds the global Bochner-integral variational forms and unconditional finite element
 estimates on `(σ, Q)`-conforming simplicial meshes (`IsConformingMesh Ω mesh σ Q`), completing the
 Layer 3 infrastructure for
-(`\label{sec:fe-conforming-mesh}`):
+:
 
 1. **`L^2(Ω)` embeddings, divergence seminorms, and body-force pairings**: `vecFEToL2` (isometric
    into `Lp Euc[d] 2 (volume.restrict Ω)`), `divInner`, `divNormSq`, `divNorm`, unconditional
@@ -53,6 +53,11 @@ Layer 3 infrastructure for
   `FiniteElement.existsUnique_bilinear_eq_of_definite`,
   `FiniteElement.existsUnique_zeroMeanPressure_of_annihilates_const`,
   `FiniteElement.existsUnique_homDirichlet_aux_velocity`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -507,7 +512,7 @@ theorem convectiveForm_def (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ)
 omit [NeZero d] in
 private lemma contDiff_polyFun {k : ℕ} (p : Module.polyFunSubmodule Euc[d] k) :
     ContDiff ℝ 1 (p : Euc[d] → ℝ) :=
-  (analyticOnNhd_of_mem_polyFunSubmodule p.2).contDiff.of_le (m := 1) le_top
+  (analyticOnNhd_of_mem_polyFunSubmodule p.property).contDiff.of_le (m := 1) le_top
 
 /-- **Exact boundary flux identity for `convectiveForm`**:
 `convectiveForm hmesh k w v v = (1/2) * ∑ b ∈ boundaryMeshFacets Ω mesh, ∫_{F_b} ⟪w, ν_b⟫ ‖v‖^2`.
@@ -902,7 +907,7 @@ theorem extClosure_smul (r : ℝ) (g : C(closure Ω, Euc[d])) (x : Euc[d]) :
 theorem continuousOn_extClosure (g : C(closure Ω, Euc[d])) :
     ContinuousOn (extClosure Ω g) (closure Ω) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact g.continuous.congr fun x ↦ (extClosure_of_mem x.2).symm
+  exact g.continuous.congr fun x ↦ (extClosure_of_mem x.property).symm
 
 /-- Union of all Neumann facets in `Γ_N`. -/
 def neumannFacetSet (Γ_N : Finset (MeshSimplex[d] × Fin (d + 1))) : Set Euc[d] :=
@@ -1110,8 +1115,8 @@ def normalTractionFacetFun (hmesh : IsConformingMesh Ω mesh σ Q)
     {Γ_N : Finset (MeshSimplex[d] × Fin (d + 1))} (hΓ_N : Γ_N ⊆ boundaryMeshFacets Ω mesh)
     {k_u : ℕ} (ν : ℝ) (u : ConformingVecFE hmesh k_u) (t_bc : C(closure Ω, Euc[d]))
     (b : {b // b ∈ Γ_N}) (x : Euc[d]) : ℝ :=
-  let hT := (mem_boundaryMeshFacets_iff.mp (hΓ_N b.2)).1
-  let νb := simplexOutwardNormal b.1.1 b.1.2
+  let hT := (mem_boundaryMeshFacets_iff.mp (hΓ_N b.property)).1
+  let νb := simplexOutwardNormal b.val.1 b.val.2
   ν * ∑ c : Fin d, ∑ l : Fin d,
       (gradient (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ) x).ofLp l *
         νb.ofLp l * νb.ofLp c -
@@ -1120,37 +1125,37 @@ def normalTractionFacetFun (hmesh : IsConformingMesh Ω mesh σ Q)
 theorem memLp_normalTractionResidual (hmesh : IsConformingMesh Ω mesh σ Q)
     (Γ_N : Finset (MeshSimplex[d] × Fin (d + 1))) (hΓ_N : Γ_N ⊆ boundaryMeshFacets Ω mesh)
     {k_u : ℕ} (ν : ℝ) (u : ConformingVecFE hmesh k_u) (t_bc : C(closure Ω, Euc[d])) :
-    MemLp (fun x ↦ ∑ b ∈ Γ_N.attach, (simplexFace b.1.1 b.1.2).indicator
+    MemLp (fun x ↦ ∑ b ∈ Γ_N.attach, (simplexFace b.val.1 b.val.2).indicator
         (normalTractionFacetFun hmesh hΓ_N ν u t_bc b) x)
       2 (neumannSurfaceMeasure Γ_N) := by
   have : IsFiniteMeasure ((μHE[d - 1]).restrict (neumannFacetSet Γ_N)) :=
     isFiniteMeasure_neumannSurface Γ_N
   refine memLp_finsetSum Γ_N.attach fun b _ ↦ ?_
-  let hT := (mem_boundaryMeshFacets_iff.mp (hΓ_N b.2)).1
+  let hT := (mem_boundaryMeshFacets_iff.mp (hΓ_N b.property)).1
   have hf_cont : ContinuousOn (normalTractionFacetFun hmesh hΓ_N ν u t_bc b)
-      (simplexFace b.1.1 b.1.2) := by
-    have hsub : simplexFace b.1.1 b.1.2 ⊆ closure Ω :=
-      (mem_boundaryMeshFacets_iff.mp (hΓ_N b.2)).2.trans frontier_subset_closure
+      (simplexFace b.val.1 b.val.2) := by
+    have hsub : simplexFace b.val.1 b.val.2 ⊆ closure Ω :=
+      (mem_boundaryMeshFacets_iff.mp (hΓ_N b.property)).2.trans frontier_subset_closure
     have hgrad_cont : ∀ c : Fin d, Continuous (gradient
         (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c)) : Euc[d] → ℝ)) := fun c ↦
       (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
         (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).2).2
+          (localPolyRep hT (ConformingFE.toSubmoduleLM (u.coord c))).property).2
     refine ContinuousOn.sub ?_
       ((continuousOn_extClosure t_bc).mono hsub |>.inner continuousOn_const)
     refine continuousOn_const.mul (continuousOn_finsetSum Finset.univ fun c _ ↦
       continuousOn_finsetSum Finset.univ fun l _ ↦ ?_)
     exact (((((PiLp.continuous_apply 2 _ l).comp (hgrad_cont c)).mul continuous_const).mul
       continuous_const)).continuousOn
-  obtain ⟨M, hM⟩ := (isCompact_simplexFace b.1.1 b.1.2).exists_bound_of_continuousOn hf_cont
-  have hmeasF : MeasurableSet (simplexFace b.1.1 b.1.2) := measurableSet_simplexFace _ _
-  have haes : AEStronglyMeasurable ((simplexFace b.1.1 b.1.2).indicator
+  obtain ⟨M, hM⟩ := (isCompact_simplexFace b.val.1 b.val.2).exists_bound_of_continuousOn hf_cont
+  have hmeasF : MeasurableSet (simplexFace b.val.1 b.val.2) := measurableSet_simplexFace _ _
+  have haes : AEStronglyMeasurable ((simplexFace b.val.1 b.val.2).indicator
       (normalTractionFacetFun hmesh hΓ_N ν u t_bc b)) (neumannSurfaceMeasure Γ_N) :=
     (aestronglyMeasurable_indicator_iff hmeasF).mpr
-      (hf_cont.aestronglyMeasurable_of_subset_isCompact (isCompact_simplexFace b.1.1 b.1.2)
+      (hf_cont.aestronglyMeasurable_of_subset_isCompact (isCompact_simplexFace b.val.1 b.val.2)
         hmeasF Subset.rfl)
   refine (memLp_top_of_bound haes (max M 0) (.of_forall fun x ↦ ?_)).mono_exponent le_top
-  by_cases hx : x ∈ simplexFace b.1.1 b.1.2
+  by_cases hx : x ∈ simplexFace b.val.1 b.val.2
   · rw [Set.indicator_of_mem hx]; exact (hM x hx).trans (le_max_left _ _)
   · simp [hx]
 
@@ -1204,7 +1209,7 @@ theorem pressureGradNormSq_eq_zero_iff_const (hmesh : IsConformingMesh Ω mesh �
       let pT : Module.polyFunSubmodule Euc[d] k_p := localPolyRep hT (ConformingFE.toSubmoduleLM q)
       have hpT_cont : Continuous (gradient (pT : Euc[d] → ℝ)) :=
         (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
-          (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule pT.2).2
+          (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule pT.property).2
       have hcell_pT : ∫ x in interior T.closedInterior, ‖gradient (pT : Euc[d] → ℝ) x‖ ^ 2 = 0 := by
         rw [setIntegral_congr_set (ae_eq_volume_interior_closedInterior T), ← hcell0 T hT]
         refine integral_congr_ae ?_
@@ -1342,7 +1347,8 @@ theorem existsUnique_zeroMeanPressure_of_annihilates_const (hmesh : IsConforming
   have hdef : ∀ p : Z, p ≠ 0 → B p p ≠ 0 := fun p hp heq ↦ by
     have h0 : pressureGradNormSq hmesh k_p (p : ConformingScalarFE hmesh k_p) = 0 :=
       (mul_eq_zero.mp heq).resolve_left hψ
-    exact hp (Subtype.ext ((pressureGradNormSq_eq_zero_iff_of_mem_zeroMean hmesh hconn p.2).mp h0))
+    exact hp (Subtype.ext
+        ((pressureGradNormSq_eq_zero_iff_of_mem_zeroMean hmesh hconn p.property).mp h0))
   obtain ⟨p, hp, huniq⟩ := existsUnique_bilinear_eq_of_definite B hdef (ℓ.comp Z.subtype)
   have hall : ∀ q : ConformingScalarFE hmesh k_p, ψ * pressureGradInner hmesh k_p p q = ℓ q := by
     intro q
@@ -1456,7 +1462,7 @@ theorem existsUnique_homDirichlet_aux_velocity (hmesh : IsConformingMesh Ω mesh
   have hdef : ∀ u : V, u ≠ 0 → B u u ≠ 0 := fun u hu ↦ by
     have hpos_m : 0 < (3 / (2 * τ)) * ‖(u : ConformingVecFE hmesh k_u)‖ ^ 2 :=
       mul_pos (by positivity) (sq_pos_of_pos (norm_pos_iff.mpr fun h0 ↦ hu (Subtype.ext h0)))
-    have hnn_c := convectiveForm_self_nonneg_of_partition hmesh hpart u.2 hw
+    have hnn_c := convectiveForm_self_nonneg_of_partition hmesh hpart u.property hw
     have hnn_g := gradNormSq_nonneg hmesh (u : ConformingVecFE hmesh k_u)
     have hnn_d := divNormSq_nonneg hmesh (u : ConformingVecFE hmesh k_u)
     have hB : 0 < B u u := by

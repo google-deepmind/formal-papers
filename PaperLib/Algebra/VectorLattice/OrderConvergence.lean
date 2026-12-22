@@ -79,6 +79,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (`doi:10.1515/9783110476293`).
 - H. H. Schaefer, *Topological Vector Spaces*, Springer-Verlag, New York, 1971
   (`doi:10.1007/978-1-4684-9928-5`).
+* Akbar Bahramnezhad, Kazem Haghnejad Azar, *Strongly order continuous operators on Riesz
+  spaces*, arXiv:1712.04275 (2017) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -558,14 +560,15 @@ theorem OrderTendsto.exists_net.{u, v} {X : Type u} {Γ : Type v}
   let Λ : Type u := (↥S)ᵒᵈ
   have hne : Nonempty Λ := ⟨OrderDual.toDual ⟨s₀, hs₀⟩⟩
   have hdirΛ : IsDirectedOrder Λ := ⟨fun β₁ β₂ ↦ by
-    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ (OrderDual.ofDual β₁).2 _ (OrderDual.ofDual β₂).2
+    obtain ⟨s₃, hs₃, h₁, h₂⟩ :=
+        hdir _ (OrderDual.ofDual β₁).property _ (OrderDual.ofDual β₂).property
     exact ⟨OrderDual.toDual ⟨s₃, hs₃⟩, h₁, h₂⟩⟩
-  refine ⟨Λ, inferInstance, hne, hdirΛ, fun β ↦ (OrderDual.ofDual β).1, ?_,
-    fun β ↦ hbound _ (OrderDual.ofDual β).2⟩
+  refine ⟨Λ, inferInstance, hne, hdirΛ, fun β ↦ (OrderDual.ofDual β).val, ?_,
+    fun β ↦ hbound _ (OrderDual.ofDual β).property⟩
   refine VectorLattice.tendstoDown_iff.mpr ⟨fun _ _ hβ ↦ hβ, ?_⟩
-  have hrange : Set.range (fun β : Λ ↦ (OrderDual.ofDual β).1) = S := by
+  have hrange : Set.range (fun β : Λ ↦ (OrderDual.ofDual β).val) = S := by
     ext y
-    exact ⟨fun ⟨β, hy⟩ ↦ hy ▸ (OrderDual.ofDual β).2,
+    exact ⟨fun ⟨β, hy⟩ ↦ hy ▸ (OrderDual.ofDual β).property,
       fun hy ↦ ⟨OrderDual.toDual ⟨y, hy⟩, rfl⟩⟩
   rwa [hrange]
 
@@ -809,17 +812,17 @@ theorem IsOrderContinuous.orderTendsto.{u', v', w'} {X : Type u'} {Y : Type v'} 
     {f : X → Y} (hf : IsOrderContinuous f) {x : Γ → X} {a : X} (hx : OrderTendsto x a) :
     OrderTendsto (f ∘ x) (f a) := by
   obtain ⟨S, ⟨s₀, hs₀⟩, hdir, hglb, hbound⟩ := hx
-  let α₀ : ↥S → Γ := fun s ↦ (hbound s.1 s.2).choose
-  have hα₀ : ∀ s : ↥S, ∀ α ≥ α₀ s, -s.1 ≤ x α - a ∧ x α - a ≤ s.1 :=
-    fun s ↦ (hbound s.1 s.2).choose_spec
+  let α₀ : ↥S → Γ := fun s ↦ (hbound s.val s.property).choose
+  have hα₀ : ∀ s : ↥S, ∀ α ≥ α₀ s, -s.val ≤ x α - a ∧ x α - a ≤ s.val :=
+    fun s ↦ (hbound s.val s.property).choose_spec
   let Δ : Type u' := KelleyNetIndex S (fun s e ↦ ∃ α : Γ, α₀ s ≤ α ∧ x α = e)
   let _ : Preorder Δ :=
-    { le := fun δ₁ δ₂ ↦ δ₂.bound.1 ≤ δ₁.bound.1
+    { le := fun δ₁ δ₂ ↦ δ₂.bound.val ≤ δ₁.bound.val
       le_refl := fun _ ↦ le_rfl
       le_trans := fun _ _ _ h₁ h₂ ↦ h₂.trans h₁ }
   have hneΔ : Nonempty Δ := ⟨⟨⟨s₀, hs₀⟩, x (α₀ ⟨s₀, hs₀⟩), α₀ ⟨s₀, hs₀⟩, le_rfl, rfl⟩⟩
   have hdirΔ : IsDirectedOrder Δ := ⟨fun δ₁ δ₂ ↦ by
-    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ δ₁.bound.2 _ δ₂.bound.2
+    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ δ₁.bound.property _ δ₂.bound.property
     exact ⟨⟨⟨s₃, hs₃⟩, x (α₀ ⟨s₃, hs₃⟩), α₀ ⟨s₃, hs₃⟩, le_rfl, rfl⟩, h₁, h₂⟩⟩
   have hy : OrderTendsto (fun δ : Δ ↦ δ.val) a := by
     refine ⟨S, ⟨s₀, hs₀⟩, hdir, hglb, fun s hs ↦ ?_⟩
@@ -905,13 +908,15 @@ theorem OrderTendsto.exists_net.{u, v} {E : Type u} {Γ : Type v}
   let Λ : Type u := (↥S)ᵒᵈ
   have hne : Nonempty Λ := ⟨OrderDual.toDual ⟨s₀, hs₀⟩⟩
   have hdirΛ : IsDirectedOrder Λ := ⟨fun β₁ β₂ ↦ by
-    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ (OrderDual.ofDual β₁).2 _ (OrderDual.ofDual β₂).2
+    obtain ⟨s₃, hs₃, h₁, h₂⟩ :=
+        hdir _ (OrderDual.ofDual β₁).property _ (OrderDual.ofDual β₂).property
     exact ⟨OrderDual.toDual ⟨s₃, hs₃⟩, h₁, h₂⟩⟩
-  refine ⟨Λ, inferInstance, hne, hdirΛ, fun β ↦ (OrderDual.ofDual β).1, ⟨fun _ _ hβ ↦ hβ, ?_⟩,
-    fun β ↦ hbound _ (OrderDual.ofDual β).2⟩
-  have hrange : Set.range (fun β : Λ ↦ (OrderDual.ofDual β).1) = S := by
+  refine ⟨Λ, inferInstance, hne, hdirΛ, fun β ↦ (OrderDual.ofDual β).val, ⟨fun _ _ hβ ↦ hβ, ?_⟩,
+    fun β ↦ hbound _ (OrderDual.ofDual β).property⟩
+  have hrange : Set.range (fun β : Λ ↦ (OrderDual.ofDual β).val) = S := by
     ext y
-    exact ⟨fun ⟨β, hy⟩ ↦ hy ▸ (OrderDual.ofDual β).2, fun hy ↦ ⟨OrderDual.toDual ⟨y, hy⟩, rfl⟩⟩
+    exact ⟨fun ⟨β, hy⟩ ↦ hy ▸
+        (OrderDual.ofDual β).property, fun hy ↦ ⟨OrderDual.toDual ⟨y, hy⟩, rfl⟩⟩
   rwa [hrange]
 
 /-- Characterization of `OrderTendsto x a` by existence of a dominating decreasing net indexed
@@ -1195,16 +1200,17 @@ theorem IsOrderContinuous.orderTendsto.{u', v', w'} {E : Type u'} {F : Type v'} 
     {f : E → F} (hf : IsOrderContinuous f) {x : Γ → E} {a : E} (hx : OrderTendsto x a) :
     OrderTendsto (f ∘ x) (f a) := by
   obtain ⟨S, ⟨s₀, hs₀⟩, hdir, hglb, hbound⟩ := hx
-  let α₀ : ↥S → Γ := fun s ↦ (hbound s.1 s.2).choose
-  have hα₀ : ∀ s : ↥S, ∀ α ≥ α₀ s, |x α - a| ≤ s.1 := fun s ↦ (hbound s.1 s.2).choose_spec
+  let α₀ : ↥S → Γ := fun s ↦ (hbound s.val s.property).choose
+  have hα₀ : ∀ s : ↥S, ∀ α ≥ α₀ s, |x α - a| ≤ s.val :=
+      fun s ↦ (hbound s.val s.property).choose_spec
   let Δ : Type u' := KelleyNetIndex S (fun s e ↦ ∃ α : Γ, α₀ s ≤ α ∧ x α = e)
   let _ : Preorder Δ :=
-    { le := fun δ₁ δ₂ ↦ δ₂.bound.1 ≤ δ₁.bound.1
+    { le := fun δ₁ δ₂ ↦ δ₂.bound.val ≤ δ₁.bound.val
       le_refl := fun _ ↦ le_rfl
       le_trans := fun _ _ _ h₁ h₂ ↦ h₂.trans h₁ }
   have hneΔ : Nonempty Δ := ⟨⟨⟨s₀, hs₀⟩, x (α₀ ⟨s₀, hs₀⟩), α₀ ⟨s₀, hs₀⟩, le_rfl, rfl⟩⟩
   have hdirΔ : IsDirectedOrder Δ := ⟨fun δ₁ δ₂ ↦ by
-    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ δ₁.bound.2 _ δ₂.bound.2
+    obtain ⟨s₃, hs₃, h₁, h₂⟩ := hdir _ δ₁.bound.property _ δ₂.bound.property
     exact ⟨⟨⟨s₃, hs₃⟩, x (α₀ ⟨s₃, hs₃⟩), α₀ ⟨s₃, hs₃⟩, le_rfl, rfl⟩, h₁, h₂⟩⟩
   have hy : OrderTendsto (fun δ : Δ ↦ δ.val) a := by
     refine ⟨S, ⟨s₀, hs₀⟩, hdir, hglb, fun s hs ↦ ?_⟩

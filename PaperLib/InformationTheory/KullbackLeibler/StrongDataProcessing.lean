@@ -39,6 +39,11 @@ Fano inequality in bits.
   bits.
 - `InformationTheory.exists_bool_isMarkovChain_and_not_isMarkovChain`: concrete positive and
   negative Markov-chain witnesses on `Bool`.
+
+## References
+
+* Chenyang Sun, *Noise Quantification and Control in Circuits via Strong Data-Processing
+  Inequalities*, arXiv:2507.15108 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ theorem condMutualInfoRVBase2_eq_cond_sub {Ω X Y Z : Type*} [MeasurableSpace Ω
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
     condMutualInfoRVBase2 U V W P =
       condEntropyRVTwo U W P - condEntropyRVTwo U (fun ω ↦ (V ω, W ω)) P := by
-  rw [condMutualInfoRVBase2_def, condEntropyRVTwo_def, condEntropyRVTwo_def,
+  rw [condMutualInfoRVBase2_eq_div hU hV hW, condEntropyRVTwo_def, condEntropyRVTwo_def,
     condMutualInfoRVReal_eq_cond_sub hU hV hW, sub_div]
 
 end Base2Bridges
@@ -131,15 +136,17 @@ theorem isMarkovChain_iff_condMutualInfoRVReal_eq_zero {Ω X Y Z : Type*} [Measu
 /-- A triple $(U, V, W)$ forms a Markov chain $U - V - W$ if and only if $I_2(U; W \mid V) = 0$.
 -/
 theorem isMarkovChain_iff_condMutualInfoRVBase2_eq_zero {Ω X Y Z : Type*} [MeasurableSpace Ω]
-    [Fintype X] [Fintype Y] [Fintype Z]
+    [Finite X] [Fintype Y] [Finite Z]
     [MeasurableSpace X] [MeasurableSingletonClass X]
     [MeasurableSpace Y] [MeasurableSingletonClass Y]
     [MeasurableSpace Z] [MeasurableSingletonClass Z]
     {U : Ω → X} {V : Ω → Y} {W : Ω → Z} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : AEMeasurable U P) (hV : AEMeasurable V P) (hW : AEMeasurable W P) :
     IsMarkovChain U V W P ↔ condMutualInfoRVBase2 U W V P = 0 := by
-  rw [isMarkovChain_iff_condMutualInfoRVReal_eq_zero hU hV hW, condMutualInfoRVBase2_def,
-    div_eq_zero_iff, or_iff_left (Real.log_pos one_lt_two).ne']
+  let _ : Fintype X := Fintype.ofFinite X; let _ : Fintype Z := Fintype.ofFinite Z
+  rw [isMarkovChain_iff_condMutualInfoRVReal_eq_zero hU hV hW,
+    condMutualInfoRVBase2_eq_div hU hW hV, div_eq_zero_iff,
+    or_iff_left (Real.log_pos one_lt_two).ne']
 
 /-- Reversibility of Markov chains: if $U - V - W$, then $W - V - U$. -/
 theorem IsMarkovChain.symm {Ω X Y Z : Type*} [MeasurableSpace Ω]

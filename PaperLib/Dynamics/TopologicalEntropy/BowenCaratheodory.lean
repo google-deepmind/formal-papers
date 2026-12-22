@@ -101,18 +101,19 @@ private lemma tendsto_expWeight_zero {δ : ℝ} (hδ : 0 < δ) :
 
 private lemma tsum_snd_image_le {α β : Type*} {I : Set (α × ℕ)} (g : α × ℕ → β × ℕ)
     (hg : ∀ p ∈ I, (g p).2 = p.2) (s : ℝ) :
-    (∑' q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.1.2 : ℝ)))) ≤
-      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) := by
+    (∑' q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.val.2 : ℝ)))) ≤
+      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) := by
   classical
-  have hinv : ∀ q : g '' I, ∃ p : I, g p.1 = q.1 := by rintro ⟨q, p, hp, rfl⟩; exact ⟨⟨p, hp⟩, rfl⟩
+  have hinv : ∀ q : g '' I, ∃ p : I, g p.val = q.val := by
+      rintro ⟨q, p, hp, rfl⟩; exact ⟨⟨p, hp⟩, rfl⟩
   choose sec hsec using hinv
   have hinj : Function.Injective sec := fun _ _ h ↦ Subtype.ext (by rw [← hsec _, ← hsec _, h])
-  have heq : ∀ q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.1.2 : ℝ))) =
-      ENNReal.ofReal (Real.exp (-s * ((sec q).1.2 : ℝ))) := fun q ↦ by
-    rw [← congrArg Prod.snd (hsec q), hg (sec q).1 (sec q).2]
+  have heq : ∀ q : g '' I, ENNReal.ofReal (Real.exp (-s * (q.val.2 : ℝ))) =
+      ENNReal.ofReal (Real.exp (-s * ((sec q).val.2 : ℝ))) := fun q ↦ by
+    rw [← congrArg Prod.snd (hsec q), hg (sec q).val (sec q).property]
   simp_rw [heq]
   exact tsum_comp_le_tsum_of_injective hinj
-    (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))))
+    (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))))
 
 private lemma mul_expWeight_le_of_le_exp {u : ℕ → ℝ≥0∞} {r c : ℝ} {n : ℕ}
     (hn : u n ≤ EReal.exp ((r : EReal) * (n : EReal))) :
@@ -203,13 +204,13 @@ $Z \subseteq \bigcup_{(x, n) \in I} B_n^f(x, \varepsilon)$ and $N \le n$ for all
 noncomputable def bowenCarathPremeasure (f : X → X) (Z : Set X) (s : ℝ) (N : ℕ) (ε : ℝ) : ℝ≥0∞ :=
   ⨅ (I : Set (X × ℕ)) (_ : I.Countable) (_ : ∀ p ∈ I, N ≤ p.2)
     (_ : Z ⊆ ⋃ p ∈ I, bowenBall f p.2 p.1 ε),
-      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))
+      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))
 
 theorem bowenCarathPremeasure_def (f : X → X) (Z : Set X) (s : ℝ) (N : ℕ) (ε : ℝ) :
     bowenCarathPremeasure f Z s N ε =
       ⨅ (I : Set (X × ℕ)) (_ : I.Countable) (_ : ∀ p ∈ I, N ≤ p.2)
         (_ : Z ⊆ ⋃ p ∈ I, bowenBall f p.2 p.1 ε),
-          ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) := rfl
+          ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) := rfl
 
 /-- Bowen–Pesin Carathéodory measure
 $m(Z, s, \varepsilon) = \sup_{N \in \mathbb{N}} m(Z, s, N, \varepsilon)$. -/
@@ -232,7 +233,7 @@ theorem bowenCarathScaleEntropy_def (f : X → X) (Z : Set X) (ε : ℝ) :
 theorem bowenCarathPremeasure_le_tsum {f : X → X} {Z : Set X} {s : ℝ} {N : ℕ} {ε : ℝ}
     {I : Set (X × ℕ)} (hI : I.Countable) (hN : ∀ p ∈ I, N ≤ p.2)
     (hcov : Z ⊆ ⋃ p ∈ I, bowenBall f p.2 p.1 ε) :
-    bowenCarathPremeasure f Z s N ε ≤ ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) :=
+    bowenCarathPremeasure f Z s N ε ≤ ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) :=
   iInf_le_of_le I (iInf_le_of_le hI (iInf₂_le hN hcov))
 
 /-- Upper bound on `bowenCarathPremeasure` from any finite admissible cover `I : Finset (X × ℕ)`. -/
@@ -265,7 +266,7 @@ theorem bowenCarathPremeasure_mono_subset {f : X → X} {Z₁ Z₂ : Set X} (hZ 
 theorem bowenCarathPremeasure_anti_exp (f : X → X) (Z : Set X) (N : ℕ) (ε : ℝ) :
     Antitone fun s ↦ bowenCarathPremeasure f Z s N ε := fun _ _ hs ↦
   iInf_mono fun _ ↦ iInf_mono fun _ ↦ iInf_mono fun _ ↦ iInf_mono fun _ ↦
-    tsum_le_tsum fun p ↦ expWeight_anti_exp hs p.1.2
+    tsum_le_tsum fun p ↦ expWeight_anti_exp hs p.val.2
 
 /-- Antitonicity of `bowenCarathPremeasure` in the radius `ε`. -/
 theorem bowenCarathPremeasure_anti_radius (f : X → X) (Z : Set X) (s : ℝ) (N : ℕ) :
@@ -305,9 +306,9 @@ theorem bowenCarathMeasure_eq_zero_of_lt_top {f : X → X} {Z : Set X} {s₁ s�
       refine le_iInf fun I ↦ le_iInf fun hI ↦ le_iInf fun hN ↦ le_iInf fun hcov ↦ ?_
       rw [ENNReal.div_le_iff hc0 ENNReal.ofReal_ne_top, mul_comm, ← ENNReal.tsum_mul_left]
       refine (bowenCarathPremeasure_le_tsum hI hN hcov).trans (tsum_le_tsum fun p ↦ ?_)
-      change expWeight s₂ p.1.2 ≤ _; rw [expWeight_mul_factor s₁ s₂ p.1.2]
+      change expWeight s₂ p.val.2 ≤ _; rw [expWeight_mul_factor s₁ s₂ p.val.2]
       exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr
-        (mul_le_mul_of_nonpos_left (Nat.cast_le.mpr (hN p.1 p.2))
+        (mul_le_mul_of_nonpos_left (Nat.cast_le.mpr (hN p.val p.property))
           (neg_nonpos.mpr (sub_pos.mpr hs).le)))) _
     exact hpre.trans (mul_le_mul_right (le_iSup (fun n ↦ bowenCarathPremeasure f Z s₁ n ε) N) _)
   have hlim : Tendsto (fun N : ℕ ↦
@@ -328,7 +329,7 @@ theorem one_le_bowenCarathMeasure_of_nonpos {f : X → X} {Z : Set X} (hZ : Z.No
     rw [← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal (Real.one_le_exp
       (mul_nonneg (neg_nonneg.mpr hs) p.2.cast_nonneg))
-  exact h1.trans (le_tsum (fun q : I ↦ ENNReal.ofReal (Real.exp (-s * (q.1.2 : ℝ)))) ⟨p, hpI⟩)
+  exact h1.trans (le_tsum (fun q : I ↦ ENNReal.ofReal (Real.exp (-s * (q.val.2 : ℝ)))) ⟨p, hpI⟩)
 
 /-- For any nonempty `Z` and strictly negative exponent `s < 0`, `m(Z, s, ε) = ⊤`. -/
 theorem bowenCarathMeasure_eq_top_of_neg {f : X → X} {Z : Set X} (hZ : Z.Nonempty)
@@ -384,16 +385,16 @@ theorem bowenCarathScaleEntropy_ge_of_measure_bowenBall_le [MeasurableSpace X]
     let I' : Set (X × ℕ) := {p ∈ I | (bowenBall f p.2 p.1 ε ∩ Z).Nonempty}
     have hI'sub : I' ⊆ I := fun _ hp ↦ hp.1
     have : Countable I' := (hI.mono hI'sub).to_subtype
-    have hZ_sub : Z ⊆ ⋃ p : I', bowenBall f p.1.2 p.1.1 ε := fun z hz ↦ by
+    have hZ_sub : Z ⊆ ⋃ p : I', bowenBall f p.val.2 p.val.1 ε := fun z hz ↦ by
       obtain ⟨p, hpI, hzp⟩ := mem_iUnion₂.mp (hcov hz)
       exact mem_iUnion.mpr ⟨⟨p, hpI, z, hzp, hz⟩, hzp⟩
-    calc μ Z ≤ μ (⋃ p : I', bowenBall f p.1.2 p.1.1 ε) := measure_mono hZ_sub
-      _ ≤ ∑' p : I', μ (bowenBall f p.1.2 p.1.1 ε) := measure_iUnion_le _
-      _ ≤ ∑' p : I', C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))) :=
-          tsum_le_tsum fun p ↦ hball p.1.2 (hN p.1 p.2.1) p.1.1 p.2.2
-      _ ≤ ∑' p : I, C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))) :=
+    calc μ Z ≤ μ (⋃ p : I', bowenBall f p.val.2 p.val.1 ε) := measure_mono hZ_sub
+      _ ≤ ∑' p : I', μ (bowenBall f p.val.2 p.val.1 ε) := measure_iUnion_le _
+      _ ≤ ∑' p : I', C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))) :=
+          tsum_le_tsum fun p ↦ hball p.val.2 (hN p.val p.property.1) p.val.1 p.property.2
+      _ ≤ ∑' p : I, C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))) :=
           tsum_comp_le_tsum_of_injective (Set.inclusion_injective hI'sub)
-            (fun p : I ↦ C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))))
+            (fun p : I ↦ C * ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))))
   have hmeas_pos : 0 < bowenCarathMeasure f Z (s : ℝ) ε :=
     lt_of_lt_of_le (ENNReal.div_pos hμZ.ne' hCtop)
       (hpre_ge.trans (le_iSup (fun n ↦ bowenCarathPremeasure f Z (s : ℝ) n ε) N))
@@ -492,9 +493,9 @@ theorem bowenCarathPremeasure_le_capCarathPremeasure (f : X → X) (Z : Set X) (
     exact mem_iUnion₂.mpr ⟨(x, N), ⟨x, hx, rfl⟩, hzx⟩
   refine (bowenCarathPremeasure_le_tsum (hI.image _) (by rintro _ ⟨_, _, rfl⟩; exact le_rfl)
     hJcov).trans ?_
-  have hconst : (∑' p : J, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))) =
+  have hconst : (∑' p : J, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))) =
       ∑' _ : J, ENNReal.ofReal (Real.exp (-s * (N : ℝ))) :=
-    tsum_congr fun p ↦ by obtain ⟨_, _, hy⟩ := p.2; rw [(congrArg Prod.snd hy).symm]
+    tsum_congr fun p ↦ by obtain ⟨_, _, hy⟩ := p.property; rw [(congrArg Prod.snd hy).symm]
   rw [hconst, tsum_const_set, tsum_const_set]
   exact mul_le_mul_left (ENat.toENNReal_mono (Set.encard_image_le _ I)) _
 
@@ -621,13 +622,13 @@ noncomputable def openCoverCarathPremeasure (f : X → X) (Z : Set X) (𝒰 : Se
     (s : ℝ) (N : ℕ) : ℝ≥0∞ :=
   ⨅ (I : Set (Set X × ℕ)) (_ : I.Countable) (_ : ∀ p ∈ I, N ≤ p.2 ∧ p.1 ∈ dynSetCover f 𝒰 p.2)
     (_ : Z ⊆ ⋃ p ∈ I, p.1),
-      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))
+      ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))
 
 theorem openCoverCarathPremeasure_def (f : X → X) (Z : Set X) (𝒰 : Set (Set X)) (s : ℝ) (N : ℕ) :
     openCoverCarathPremeasure f Z 𝒰 s N =
       ⨅ (I : Set (Set X × ℕ)) (_ : I.Countable)
         (_ : ∀ p ∈ I, N ≤ p.2 ∧ p.1 ∈ dynSetCover f 𝒰 p.2) (_ : Z ⊆ ⋃ p ∈ I, p.1),
-          ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ))) := rfl
+          ∑' p : I, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ))) := rfl
 
 /-- Open-cover Carathéodory measure `m(Z, s, 𝒰) = ⨆ N, openCoverCarathPremeasure f Z 𝒰 s N`. -/
 noncomputable def openCoverCarathMeasure (f : X → X) (Z : Set X) (𝒰 : Set (Set X))
@@ -727,9 +728,9 @@ theorem openCoverCarathPremeasure_le_openCoverCapPremeasure (f : X → X) (Z : S
     exact mem_iUnion₂.mpr ⟨(E, N), ⟨E, hE, rfl⟩, hzE⟩
   refine (iInf_le_of_le J (iInf_le_of_le (hI.image _) (iInf₂_le
     (by rintro _ ⟨E, hE, rfl⟩; exact ⟨le_rfl, hsub hE⟩) hJcov))).trans ?_
-  have hconst : (∑' p : J, ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))) =
+  have hconst : (∑' p : J, ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))) =
       ∑' _ : J, ENNReal.ofReal (Real.exp (-s * (N : ℝ))) :=
-    tsum_congr fun p ↦ by obtain ⟨_, _, hF⟩ := p.2; rw [(congrArg Prod.snd hF).symm]
+    tsum_congr fun p ↦ by obtain ⟨_, _, hF⟩ := p.property; rw [(congrArg Prod.snd hF).symm]
   rw [hconst, tsum_const_set, tsum_const_set]
   exact mul_le_mul_left (ENat.toENNReal_mono (Set.encard_image_le _ I)) _
 
@@ -803,7 +804,8 @@ private lemma bowenBall_subset_dynSetCover_of_lebesgue {f : X → X} {𝒰 : Set
   | succ m =>
     choose A hA hball using fun k : Fin (m + 1) ↦ hleb (f^[(k : ℕ)] x)
     refine ⟨⋂ k : Fin (m + 1), f^[(k : ℕ)] ⁻¹' A k, ⟨A, hA, rfl⟩, fun y hy ↦ ?_⟩
-    simpa only [mem_iInter, mem_preimage] using fun k ↦ hball k (Metric.mem_ball.mpr (hy k.1 k.2))
+    simpa only [mem_iInter, mem_preimage] using fun k ↦ hball k (Metric.mem_ball.mpr
+        (hy k.val k.isLt))
 
 private lemma bowenCarathPremeasure_le_openCoverCarathPremeasure {f : X → X} {Z : Set X}
     {𝒰 : Set (Set X)} {δ : ℝ} (hδ : 0 < δ) (hdiam : ∀ U ∈ 𝒰, IsBounded U ∧ Metric.diam U ≤ δ)
@@ -825,7 +827,7 @@ private lemma bowenCarathPremeasure_le_openCoverCarathPremeasure {f : X → X} {
   refine (bowenCarathPremeasure_le_tsum ((hI.mono hI'sub).image hpt) hJN hJcov).trans ?_
   exact (tsum_snd_image_le hpt (fun _ _ ↦ by dsimp only [hpt]; split_ifs <;> rfl) s).trans
     (tsum_comp_le_tsum_of_injective (Set.inclusion_injective hI'sub)
-      (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.1.2 : ℝ)))))
+      (fun p : I ↦ ENNReal.ofReal (Real.exp (-s * (p.val.2 : ℝ)))))
 
 private lemma openCoverCarathPremeasure_le_bowenCarathPremeasure {f : X → X} {Z : Set X}
     {𝒰 : Set (Set X)} {δ : ℝ} (hleb : ∀ x : X, ∃ U ∈ 𝒰, Metric.ball x δ ⊆ U) (s : ℝ) (N : ℕ) :
@@ -944,21 +946,21 @@ private lemma dynSetCover_concat_mem {X : Type*} {f : X → X} {𝒰 : Set (Set 
   obtain ⟨B, hB, rfl⟩ := mem_dynSetCover_succ_iff.mp hE₂
   rw [show m' + 1 + (n' + 1) = (m' + n' + 1) + 1 by omega, mem_dynSetCover_succ_iff]
   let D : Fin ((m' + n' + 1) + 1) → Set X := fun k ↦
-    if hk : (k : ℕ) < m' + 1 then A ⟨k.1, hk⟩ else B ⟨k.1 - (m' + 1), by omega⟩
+    if hk : (k : ℕ) < m' + 1 then A ⟨k.val, hk⟩ else B ⟨k.val - (m' + 1), by omega⟩
   refine ⟨D, fun k ↦ by dsimp only [D]; split_ifs <;> [exact hA _; exact hB _], ?_⟩
   ext x; simp only [mem_inter_iff, mem_preimage, mem_iInter]
   refine ⟨fun ⟨h1, h2⟩ k ↦ ?_, fun h ↦ ⟨fun k ↦ ?_, fun k ↦ ?_⟩⟩
   · dsimp only [D]; split_ifs with hk
-    · exact h1 ⟨k.1, hk⟩
-    · rw [show f^[(k : ℕ)] x = f^[k.1 - (m' + 1)] (f^[m' + 1] x) by
+    · exact h1 ⟨k.val, hk⟩
+    · rw [show f^[(k : ℕ)] x = f^[k.val - (m' + 1)] (f^[m' + 1] x) by
         rw [← Function.iterate_add_apply]; congr 1; omega]
-      exact h2 ⟨k.1 - (m' + 1), by omega⟩
-  · have h' := h ⟨k.1, by omega⟩; dsimp only [D] at h'; simpa [k.2] using h'
-  · have h' := h ⟨m' + 1 + k.1, by omega⟩
-    dsimp only [D] at h'; simp only [show ¬ (m' + 1 + k.1 < m' + 1) by omega, ↓reduceDIte] at h'
-    rw [show f^[k.1] (f^[m' + 1] x) = f^[m' + 1 + k.1] x by
+      exact h2 ⟨k.val - (m' + 1), by omega⟩
+  · have h' := h ⟨k.val, by omega⟩; dsimp only [D] at h'; simpa [k.isLt] using h'
+  · have h' := h ⟨m' + 1 + k.val, by omega⟩
+    dsimp only [D] at h'; simp only [show ¬ (m' + 1 + k.val < m' + 1) by omega, ↓reduceDIte] at h'
+    rw [show f^[k.val] (f^[m' + 1] x) = f^[m' + 1 + k.val] x by
       rw [← Function.iterate_add_apply, add_comm]]
-    simpa [show m' + 1 + k.1 - (m' + 1) = k.1 by omega] using h'
+    simpa [show m' + 1 + k.val - (m' + 1) = k.val by omega] using h'
 
 private lemma dynSetCover_truncate_of_le {X : Type*} {f : X → X} {𝒰 : Set (Set X)} {m n : ℕ}
     (hmn : m ≤ n) {E : Set X} (hE : E ∈ dynSetCover f 𝒰 n) :
@@ -968,9 +970,9 @@ private lemma dynSetCover_truncate_of_le {X : Type*} {f : X → X} {𝒰 : Set (
   | succ m' =>
     obtain ⟨n', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
     obtain ⟨A, hA, rfl⟩ := mem_dynSetCover_succ_iff.mp hE
-    let B : Fin (m' + 1) → Set X := fun k ↦ A ⟨k.1, by omega⟩
+    let B : Fin (m' + 1) → Set X := fun k ↦ A ⟨k.val, by omega⟩
     refine ⟨⋂ k : Fin (m' + 1), f^[(k : ℕ)] ⁻¹' B k, ⟨B, fun k ↦ hA _, rfl⟩, fun x hx ↦ ?_⟩
-    simp only [mem_iInter, mem_preimage] at hx ⊢; exact fun k ↦ hx ⟨k.1, by omega⟩
+    simp only [mem_iInter, mem_preimage] at hx ⊢; exact fun k ↦ hx ⟨k.val, by omega⟩
 
 private lemma subcoverMincard_le_of_finset_cylinder_cover {X : Type*} {f : X → X} {Z : Set X}
     (hf_inv : MapsTo f Z Z) {𝒰 : Set (Set X)} {G : Finset (Set X × ℕ)}
@@ -1102,12 +1104,12 @@ theorem openCoverCarathEntropy_eq_akmCoverEntropy {f : X → X} (hf_cont : Conti
   have hG_sub : (G : Set (Set X × ℕ)) ⊆ I := by simpa [G] using htI
   have hG_sum_enn : ∑ p ∈ G, ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.2 : ℝ))) ≤ 1 := by
     have h1 : (∑ p ∈ G, ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.2 : ℝ)))) =
-        ∑' p : (G : Set (Set X × ℕ)), ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))) := by
+        ∑' p : (G : Set (Set X × ℕ)), ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))) := by
       rw [tsum_fintype, ← Finset.sum_coe_sort G fun p ↦
         ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.2 : ℝ)))]; rfl
     rw [h1]
     exact (tsum_comp_le_tsum_of_injective (Set.inclusion_injective hG_sub)
-      (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.1.2 : ℝ))))).trans hI_sum.le
+      (fun p : I ↦ ENNReal.ofReal (Real.exp (-(s : ℝ) * (p.val.2 : ℝ))))).trans hI_sum.le
   have hG_sum : ∑ p ∈ G, Real.exp (-(s : ℝ) * (p.2 : ℝ)) ≤ 1 :=
     (ENNReal.ofReal_le_ofReal_iff zero_le_one).mp <| by
       rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ (Real.exp_pos _).le), ENNReal.ofReal_one]
@@ -1198,7 +1200,7 @@ theorem bowenCarathScaleEntropy_oneSidedShift_bool_pos :
     refine (measure_mono hsub).trans (hmeas_cyl.trans_le ?_)
     have hexp_eq : Real.exp (-(Real.log 2) * (n : ℝ)) = (1 / 2 : ℝ) ^ n := by
       rw [show -(Real.log 2) * (n : ℝ) = (n : ℝ) * (-Real.log 2) by ring,
-        Real.exp_nat_mul, Real.exp_neg, Real.exp_log two_pos, one_div]
+        Real.exp_natCast_mul, Real.exp_neg, Real.exp_log two_pos, one_div]
     rw [one_mul, hexp_eq, ENNReal.ofReal_pow (by positivity),
       ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
   let s₀ : ℝ≥0 := ⟨Real.log 2, Real.log_nonneg one_le_two⟩

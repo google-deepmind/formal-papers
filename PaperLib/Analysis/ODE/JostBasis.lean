@@ -36,6 +36,12 @@ characterization for 1D Schrödinger equations `y''(x) = (κ^2 - q(x)) y(x)` (`�
   McGraw-Hill (1955), Ch. 3, §8; K. Chadan and P. C. Sabatier, *Inverse Problems in Quantum
   Scattering Theory*, 2nd ed., Springer (1989), Ch. I; M. Reed and B. Simon, *Methods of Modern
   Mathematical Physics, Vol. III: Scattering Theory*, Academic Press (1979), §XI.8.
+
+## References
+
+* Mulyanto, Afif Jalu Pradipta, Ardian Nata Atmaja, Bobby Eka Gunara, *Heun Spectrum, Threshold
+  Hierarchy, and One-Loop Quantum Mass of the Christ--Lee Kink*, arXiv:2609.27178 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +353,7 @@ private lemma tendsto_jGrow_fac {κ : ℝ} {q : ℝ → ℝ} (hκ : 0 < κ) (hq_
         rw [uIcc_of_le hx] at ht
         have hf0 : f t ≠ 0 := (jDecay_pos hκ hq_cont hq_int ht.1).ne'
         have hexp2 : exp (κ * t) ^ 2 = exp (2 * κ * t) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
         dsimp [r]; rw [max_eq_left ht.1, mul_pow, hexp2]
         have he0 : exp (2 * κ * t) ≠ 0 := Real.exp_ne_zero _
         field_simp [hf0, he0]; ring
@@ -588,7 +594,7 @@ theorem jostGrow_zero_pot {κ : ℝ} (hκ : 0 < κ) (x : ℝ) :
         (exp (2 * κ * t) - exp (2 * κ * X₂)) / (2 * κ) := by
       rw [← integral_exp_const_mul (by positivity : 2 * κ ≠ 0)]
       refine intervalIntegral.integral_congr fun s _ ↦ ?_
-      rw [jostDecay_zero_pot hκ, ← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; push_cast; ring
+      rw [jostDecay_zero_pot hκ, ← Real.exp_natCast_mul, ← Real.exp_neg]; congr 1; push_cast; ring
     rw [hint, mul_div_cancel₀ _ (by positivity : 2 * κ ≠ 0)]
     have hexp : exp (-κ * t) * exp (2 * κ * t) = exp (κ * t) := by
       rw [← Real.exp_add]; congr 1; ring

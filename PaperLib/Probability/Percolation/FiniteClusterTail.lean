@@ -127,15 +127,15 @@ private lemma reachable_allTrue_setCoord_false_axisStep {d : ℕ} (hd : 2 ≤ d)
       (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
   by_cases he : (⟨s(u, v), (intLatticeGraph d).mem_edgeSet.mpr hadj_uv⟩ :
       (intLatticeGraph d).edgeSet) = e
-  · let j : Fin d := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  · let j : Fin d := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
     have hji : j ≠ i := fun h ↦ by
       have hval := congrArg Fin.val h
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp [j, hi0] at hval
       · simp [j, hi0] at hval; omega
     let u₁ := u + intAxisPoint d j 1
     let u₂ := u + intAxisPoint d i 1 + intAxisPoint d j 1
-    have hnot_mem : ∀ w : Fin d → ℤ, w j = u j + 1 → w ∉ e.1 := fun w hw hwe ↦ by
+    have hnot_mem : ∀ w : Fin d → ℤ, w j = u j + 1 → w ∉ e.val := fun w hw hwe ↦ by
       have hwe' : w ∈ s(u, v) := by
         have hsub := congrArg Subtype.val he; rwa [← hsub] at hwe
       rcases Sym2.mem_iff.mp hwe' with rfl | rfl
@@ -145,9 +145,9 @@ private lemma reachable_allTrue_setCoord_false_axisStep {d : ℕ} (hd : 2 ≤ d)
     have hu₁j : u₁ j = u j + 1 := by simp [u₁]
     have hu₂j : u₂ j = u j + 1 := by simp [u₂, hji]
     have hopen_of_adj : ∀ {a b : Fin d → ℤ}, (intLatticeGraph d).Adj a b →
-        (a ∉ e.1 ∨ b ∉ e.1) → H.Adj a b := fun {a b} hab hne ↦
+        (a ∉ e.val ∨ b ∉ e.val) → H.Adj a b := fun {a b} hab hne ↦
       ⟨hab, setCoord_of_ne (fun _ ↦ true) false fun hEq ↦ by
-        have hs : s(a, b) = e.1 := congrArg Subtype.val hEq
+        have hs : s(a, b) = e.val := congrArg Subtype.val hEq
         rcases hne with ha | hb
         · exact ha (hs ▸ Sym2.mem_mk_left a b)
         · exact hb (hs ▸ Sym2.mem_mk_right a b)⟩
@@ -213,7 +213,7 @@ theorem uniqueInfBondCluster_setCoord_symmDiff {V : Type*} (G : SimpleGraph V)
   exact ⟨fun h ↦ h.elim id fun ⟨hz0, hz1⟩ ↦ (hz1 (hsub hz0)).elim, Or.inl⟩
 
 private lemma walk_bondOpenGraph_setCoord_true {V : Type*} (G : SimpleGraph V) (ω : G.BondConfig)
-    (e : G.edgeSet) {u v : V} (he : e.1 = s(u, v)) {a w : V}
+    (e : G.edgeSet) {u v : V} (he : e.val = s(u, v)) {a w : V}
     (p : (G.bondOpenGraph (setCoord ω e true)).Walk a w) :
     (G.bondOpenGraph (setCoord ω e false)).Reachable a w ∨
       (G.bondOpenGraph (setCoord ω e false)).Reachable a u ∨
@@ -240,7 +240,7 @@ private lemma walk_bondOpenGraph_setCoord_true {V : Type*} (G : SimpleGraph V) (
 vertices to `G.uniqueInfBondCluster` only from whichever of the open clusters of $u$ and $v$ in
 `setCoord ω e false` are finite. -/
 theorem uniqueInfBondCluster_setCoord_diff_subset {V : Type*} (G : SimpleGraph V)
-    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.1 = s(u, v)) :
+    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.val = s(u, v)) :
     G.uniqueInfBondCluster (setCoord ω e true) \
         G.uniqueInfBondCluster (setCoord ω e false) ⊆
       @ite _ (G.bondCluster (setCoord ω e false) u).Finite (Classical.propDecidable _)
@@ -276,7 +276,7 @@ theorem finite_uniqueInfBondCluster_setCoord_diff {V : Type*} (G : SimpleGraph V
     (G.uniqueInfBondCluster (setCoord ω e true) \
       G.uniqueInfBondCluster (setCoord ω e false)).Finite := by
   classical
-  obtain ⟨u, v, he⟩ : ∃ u v : V, e.1 = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) e.1
+  obtain ⟨u, v, he⟩ : ∃ u v : V, e.val = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) e.val
   have hfu : (@ite _ (G.bondCluster (setCoord ω e false) u).Finite (Classical.propDecidable _)
       (G.bondCluster (setCoord ω e false) u) ∅).Finite := by
     split_ifs with h
@@ -291,7 +291,7 @@ theorem finite_uniqueInfBondCluster_setCoord_diff {V : Type*} (G : SimpleGraph V
 $e = \{u, v\}$, the number of vertices in $B$ added to `G.uniqueInfBondCluster` upon opening $e$ is
 at most the sum of the truncated finite cluster sizes of $u$ and $v$ in `setCoord ω e false`. -/
 theorem ncard_uniqueInfBondCluster_setCoord_diff_le {V : Type*} (G : SimpleGraph V)
-    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.1 = s(u, v)) (B : Set V) :
+    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.val = s(u, v)) (B : Set V) :
     ((G.uniqueInfBondCluster (setCoord ω e true) \
         G.uniqueInfBondCluster (setCoord ω e false)) ∩ B).ncard ≤
       @ite _ (G.bondCluster (setCoord ω e false) u).Finite (Classical.propDecidable _)
@@ -324,7 +324,7 @@ theorem ncard_uniqueInfBondCluster_setCoord_diff_le {V : Type*} (G : SimpleGraph
 /-- Symmetric-difference formulation of single-edge cluster volume sensitivity on any simple
 graph $G$. -/
 theorem ncard_uniqueInfBondCluster_setCoord_symmDiff_le {V : Type*} (G : SimpleGraph V)
-    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.1 = s(u, v)) (B : Set V) :
+    (ω : G.BondConfig) (e : G.edgeSet) {u v : V} (he : e.val = s(u, v)) (B : Set V) :
     ((G.uniqueInfBondCluster (setCoord ω e true) ∆
         G.uniqueInfBondCluster (setCoord ω e false)) ∩ B).ncard ≤
       @ite _ (G.bondCluster (setCoord ω e false) u).Finite (Classical.propDecidable _)
@@ -360,8 +360,8 @@ theorem intLInfDist_add_one_le_ncard_bondCluster_of_reachable {d : ℕ}
   obtain ⟨w⟩ := hz.symm
   let m := intLInfDist z u
   have hex : ∀ k : Fin (m + 1),
-      ∃ y ∈ (intLatticeGraph d).bondCluster ω u, intLInfDist z y = k.1 := fun k ↦
-    exists_mem_bondCluster_intLInfDist_eq w (by simp) (Nat.le_of_lt_succ k.2)
+      ∃ y ∈ (intLatticeGraph d).bondCluster ω u, intLInfDist z y = k.val := fun k ↦
+    exists_mem_bondCluster_intLInfDist_eq w (by simp) (Nat.le_of_lt_succ k.isLt)
   choose f hf_mem hf_dist using hex
   have hfinj : Function.Injective f := fun i j hij ↦ Fin.ext <| by
     rw [← hf_dist i, ← hf_dist j, hij]
@@ -453,7 +453,7 @@ theorem abs_finiteBondClusterCard (d : ℕ) (x : Fin d → ℤ)
 `finiteBondClusterCard`. -/
 theorem cast_ncard_uniqueInfBondCluster_setCoord_symmDiff_le {d : ℕ}
     (ω : (intLatticeGraph d).BondConfig) (e : (intLatticeGraph d).edgeSet)
-    {u v : Fin d → ℤ} (he : e.1 = s(u, v)) (B : Set (Fin d → ℤ)) :
+    {u v : Fin d → ℤ} (he : e.val = s(u, v)) (B : Set (Fin d → ℤ)) :
     ((((intLatticeGraph d).uniqueInfBondCluster (setCoord ω e true) ∆
         (intLatticeGraph d).uniqueInfBondCluster (setCoord ω e false)) ∩ B).ncard : ℝ) ≤
       finiteBondClusterCard d u (setCoord ω e false) +
@@ -482,8 +482,8 @@ theorem measurableSet_encard_bondCluster_ge {V : Type*} [Countable V] (G : Simpl
         rw [Set.Finite.coe_toFinset, hcard] at h
         exact_mod_cast h.symm
       let eqv : Fin n ≃ htfin.toFinset := (Fintype.equivFinOfCardEq (by simp [hcard'])).symm
-      exact ⟨fun i ↦ (eqv i).1, fun i j hij ↦ eqv.injective (Subtype.ext hij),
-        fun i ↦ htS (htfin.mem_toFinset.mp (eqv i).2)⟩
+      exact ⟨fun i ↦ (eqv i).val, fun i j hij ↦ eqv.injective (Subtype.ext hij),
+        fun i ↦ htS (htfin.mem_toFinset.mp (eqv i).property)⟩
     · rw [show (n : ℕ∞) = (Finset.univ.image f : Set V).encard by
         rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ hfinj,
           Finset.card_fin]]
@@ -672,7 +672,7 @@ theorem kesten_zhang_finite_bondCluster_setCoord_false_tail {d : ℕ} (hd : 2 �
             {ω | ((intLatticeGraph d).bondCluster (setCoord ω e false) x).Finite ∧
               n ≤ ((intLatticeGraph d).bondCluster (setCoord ω e false) x).ncard} ≤
           C * Real.exp (-c * (n : ℝ) ^ (((d - 1 : ℕ) : ℝ) / (d : ℝ))) := by
-  rcases eq_or_lt_of_le p.2.2 with hp1 | hp_lt
+  rcases eq_or_lt_of_le p.property.2 with hp1 | hp_lt
   · have hp_eq : p = 1 := Subtype.ext hp1
     subst hp_eq
     refine ⟨1, 1, zero_lt_one, zero_lt_one, fun e x n ↦ ?_⟩

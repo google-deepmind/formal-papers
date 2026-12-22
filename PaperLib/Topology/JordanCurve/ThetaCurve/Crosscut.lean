@@ -39,6 +39,11 @@ exact two connected components of `(filledHull C \ C) \ Set.range γ`.
   `TauCeti.IsThetaTriad.connectedComponentIn_inside_sdiff_eq_right_of_crosscut`,
   `TauCeti.IsThetaTriad.natCard_connectedComponents_inside_sdiff_eq_two_of_crosscut`: the Planar
   Crosscut Domain-Splitting Theorem.
+
+## References
+
+* Shinwoo An, Eunjin Oh, Jie Xue, *Sparse Outerstring Graphs Have Logarithmic Treewidth*,
+  arXiv:2406.17424 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ theorem natCard_connectedComponents_subtype_eq_of_isOpen_cover {X ι : Type*} [T
     (hunion : (⋃ i, U i) = S) (hconn : ∀ i, IsConnected (U i)) :
     Nat.card (ConnectedComponents ↥S) = Nat.card ι := by
   let V : ι → Set ↥S := fun i ↦ ((↑) : ↥S → X) ⁻¹' U i
-  have hVopen : ∀ i, IsOpen (V i) := fun i ↦ (hopen i).preimage continuous_subtype_val
+  have hVopen : ∀ i, IsOpen (V i) := fun i ↦ (hopen i).preimage continuous_subtypeVal
   have hVdisj : Pairwise (Function.onFun Disjoint V) :=
     fun i j hij ↦ (hdisj hij).preimage ((↑) : ↥S → X)
   have hVunion : (⋃ i, V i) = univ := by
@@ -139,7 +144,7 @@ theorem IsThetaTriad.filledHull_eq_union_of_crosscut {p q : ℂ} {α₁ γ α₂
   have hJC₂ : IsJordanCurve C₂ := h.symm₂₃.isJordanCurve_union_mid
   have hγ_sub : range γ ⊆ filledHull C := by
     rintro _ ⟨t, rfl⟩
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · rw [γ.source]; exact subset_filledHull (Or.inl α₁.source_mem_range)
     · rw [γ.target]; exact subset_filledHull (Or.inl α₁.target_mem_range)
     · exact (hcross ⟨t, ht, rfl⟩).1
@@ -201,7 +206,7 @@ theorem IsThetaTriad.disjoint_inside_of_crosscut {p q : ℂ} {α₁ γ α₂ : P
   have hJC₂ : IsJordanCurve C₂ := h.symm₂₃.isJordanCurve_union_mid
   refine disjoint_iff_inter_eq_empty.mpr ?_
   by_contra hne
-  obtain ⟨z, hz₁, hz₂⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨z, hz₁, hz₂⟩ := ne_empty_iff_nonempty.mp hne
   have h₁_miss : filledHull C₁ \ C₁ ⊆ C₂ᶜ := fun w hw hmem ↦
     let hw' := h.inside_left_subset_of_crosscut hcross hw
     hmem.elim (fun hα₂ ↦ hw'.1.2 (Or.inr hα₂)) hw'.2
@@ -253,7 +258,7 @@ theorem IsThetaTriad.inside_eq_union_of_crosscut {p q : ℂ} {α₁ γ α₂ : P
       ((h.inside_right_subset_of_crosscut hcross).trans sdiff_subset)) hcross)
   by_cases hzγ : z ∈ range γ
   · obtain ⟨t, rfl⟩ := hzγ
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · rw [γ.source] at hz; exact (hz.2 (Or.inl α₁.source_mem_range)).elim
     · rw [γ.target] at hz; exact (hz.2 (Or.inl α₁.target_mem_range)).elim
     · exact Or.inr ⟨t, ht, rfl⟩

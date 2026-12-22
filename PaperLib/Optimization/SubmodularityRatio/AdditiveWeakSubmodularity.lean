@@ -41,6 +41,12 @@ for partition-matroid and cardinality-constrained greedy maximization:
   `canonicalPartitionGreedySeq_approx_of_superadditive`,
   `greedy_cardinality_approx_of_step_dom`, `greedy_cardinality_approx_of_superadditive`.
 * `exists_nontrivial_additiveWeakSubmodular_not_isSubmodular`.
+
+## References
+
+* Jayanth Bhargav, Mahsa Ghasemi, Shreyas Sundaram, *A Unified Framework for Joint Sensor
+  Placement and Scheduling for Intrusion Detection*, arXiv:2606.19695 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -685,7 +691,7 @@ theorem greedy_partitionMatroid_approx_sdiff {Q V : Type*} [Fintype Q] [Decidabl
       exact hπ_inj hu₁S hu₂S (hπ₁.trans hπ₂.symm)
     by_cases hU_empty : U_last = ∅
     · simp [T₀, hU_empty]
-    · obtain ⟨u₀, hu₀⟩ := Finset.nonempty_iff_ne_empty.mpr hU_empty
+    · obtain ⟨u₀, hu₀⟩ := Finset.ne_empty_iff_nonempty.mp hU_empty
       have hU_eq : U_last = {u₀} := by
         ext x
         refine ⟨fun hx ↦ ?_, fun hx ↦ (Finset.mem_singleton.mp hx) ▸ hu₀⟩
@@ -732,7 +738,7 @@ theorem greedy_partitionMatroid_approx_sdiff {Q V : Type*} [Fintype Q] [Decidabl
       by_cases hD_empty : D = ∅
       · rw [hA_succ, hD_empty, Finset.union_empty, Nat.cast_add, Nat.cast_one]
         linarith
-      · obtain ⟨u_m, hu_m⟩ := Finset.nonempty_iff_ne_empty.mpr hD_empty
+      · obtain ⟨u_m, hu_m⟩ := Finset.ne_empty_iff_nonempty.mp hD_empty
         have hD_eq : D = {u_m} := by
           ext x
           refine ⟨fun hx ↦ ?_, fun hx ↦ (Finset.mem_singleton.mp hx) ▸ hu_m⟩
@@ -864,11 +870,11 @@ private lemma superadditive_le_sum_singleton_add_const {Q : Type*} [Fintype Q] [
     let k := S_opt.card
     have hk_pos : 0 < k := Finset.Nonempty.card_pos ⟨u₀, hu₀⟩
     let e : Fin k ≃ S_opt := S_opt.equivFin.symm
-    let σ : Fin k → Q := fun r ↦ (e r).1
+    let σ : Fin k → Q := fun r ↦ (e r).val
     have himg_univ : Finset.univ.image σ = S_opt := by
       ext x
       simp only [Finset.mem_image, Finset.mem_univ, true_and, σ]
-      refine ⟨fun ⟨r, hr⟩ ↦ hr ▸ (e r).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, ?_⟩⟩
+      refine ⟨fun ⟨r, hr⟩ ↦ hr ▸ (e r).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, ?_⟩⟩
       simp
     have htele : ∑ r : Fin k, marginalReturn f (σ r) ((Finset.Iio r).image σ) = f S_opt := by
       rw [sum_marginalReturn f σ, himg_univ, hf0, sub_zero]
@@ -1118,7 +1124,7 @@ theorem greedy_cardinality_approx_of_step_dom {Q V : Type*}
       have hε_nonneg : 0 ≤ ((B - 1 : ℕ) : ℝ) * ε := mul_nonneg (Nat.cast_nonneg _) hε0
       dsimp [P]
       linarith
-    · obtain ⟨u₀, hu₀⟩ := Finset.nonempty_iff_ne_empty.mpr hdiff_empty
+    · obtain ⟨u₀, hu₀⟩ := Finset.ne_empty_iff_nonempty.mp hdiff_empty
       rcases Finset.mem_sdiff.mp hu₀ with ⟨hu₀_opt, _⟩
       let T₀ : Finset Q := insert u₀ (S_seq t)
       let A : Finset Q := (S_opt \ S_seq t).erase u₀

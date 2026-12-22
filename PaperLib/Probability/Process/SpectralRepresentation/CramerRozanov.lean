@@ -61,6 +61,11 @@ This module establishes the discrete-time multivariate Cramér–Rozanov spectra
   `PaperLib.ProbabilityTheory.spectralDistMatrix_apply_eq_zero_of_disjoint_Ico`,
   `PaperLib.ProbabilityTheory.variation_spectralDistMatrix_compl_Ico`:
   multivariate Cramér–Rozanov representation, cross-orthogonality, and correlation recovery.
+
+## References
+
+* N . Modarresi, S . Rezakhah, *A new structure for analyzing discrete scale invariant
+  processes: Covariance and Spectra*, arXiv:1003.1187 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -217,7 +222,7 @@ end WideSenseStationary
 section HerglotzIco
 
 private theorem continuous_circle_zpow (n : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ n :=
-  (continuous_subtype_val.comp (continuous_zpow (G := Circle) n)).congr
+  (continuous_subtypeVal.comp (continuous_zpow (G := Circle) n)).congr
     fun z ↦ Circle.coe_zpow z n
 
 /-- Canonical Borel measurable inverse `Circle → [0, 2π) ⊆ ℝ` sending `z` on the unit circle to
@@ -227,7 +232,7 @@ noncomputable def circleToIco (z : Circle) : ℝ :=
     (AddCircle.homeomorphCircle'.symm z)) : ℝ)
 
 private theorem measurable_circleToIco : Measurable circleToIco :=
-  measurable_subtype_coe.comp
+  measurable_subtypeVal.comp
     ((@AddCircle.measurableEquivIco (2 * Real.pi) ⟨Real.two_pi_pos⟩ 0).measurable.comp
       AddCircle.homeomorphCircle'.symm.continuous.measurable)
 
@@ -235,7 +240,7 @@ private theorem circleToIco_mem_Ico (z : Circle) :
     circleToIco z ∈ Set.Ico (0 : ℝ) (2 * Real.pi) := by
   dsimp only [circleToIco]
   rcases ((@AddCircle.measurableEquivIco (2 * Real.pi) ⟨Real.two_pi_pos⟩ 0)
-    (AddCircle.homeomorphCircle'.symm z)).2 with ⟨h1, h2⟩
+    (AddCircle.homeomorphCircle'.symm z)).property with ⟨h1, h2⟩
   exact ⟨h1, by linarith⟩
 
 private theorem exp_circleToIco (z : Circle) :
@@ -261,7 +266,7 @@ private theorem circleToIco_exp {ω : ℝ} (hω : ω ∈ Set.Ico (0 : ℝ) (2 * 
 
 private theorem circle_exp_zpow_eq (ω : ℝ) (τ : ℤ) :
     ((Circle.exp ω : ℂ) ^ τ) = Complex.exp (Complex.I * (ω : ℂ) * (τ : ℂ)) := by
-  rw [Circle.coe_exp, ← Complex.exp_int_mul]
+  rw [Circle.coe_exp, ← exp_intCast_mul]
   congr 1
   ring
 
@@ -386,7 +391,7 @@ theorem span_fourierModeLp_closure_eq_top {μ : Measure ℝ} [IsFiniteMeasure μ
   let r : AddCircle (2 * Real.pi) → ℝ :=
     fun θ ↦ (AddCircle.equivIco (2 * Real.pi) 0 θ : ℝ)
   have hr_meas : Measurable r :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * Real.pi) 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (2 * Real.pi) 0).measurable
   have hrq_ae : r ∘ q =ᵐ[μ] id := by
     rw [EventuallyEq, ae_iff]
     refine measure_mono_null (fun ω hω ↦ ?_) hsupp
@@ -412,31 +417,32 @@ theorem span_fourierModeLp_closure_eq_top {μ : Measure ℝ} [IsFiniteMeasure μ
   have hU_dense : DenseRange U := (Function.RightInverse.surjective hUV).denseRange
   have hT_dense :
       (Submodule.span ℂ
-        (Set.range fun n : ℤ ↦ ContinuousMap.toLp (E := ℂ) 2 μT ℂ (fourier n))).topologicalClosure =
+        (Set.range fun n : ℤ ↦ ContinuousMap.toLp (E :=
+            ℂ) 2 μT ℂ (AddCircle.fourier n))).topologicalClosure =
         ⊤ := by
     have hd := (ContinuousMap.toLp_denseRange (E := ℂ) (μ := μT) ℂ
       (by simp : (2 : ℝ≥0∞) ≠ ∞)).topologicalClosure_map_submodule
-      (@span_fourier_closure_eq_top (2 * Real.pi) _)
+      (@AddCircle.span_fourier_closure_eq_top (2 * Real.pi) _)
     rwa [Submodule.map_span, ← Set.range_comp] at hd
   have hmap_top := hU_dense.topologicalClosure_map_submodule hT_dense
   rw [Submodule.map_span, ← Set.range_comp] at hmap_top
   simp only [ContinuousLinearMap.coe_coe] at hmap_top
-  have hmode : (U ∘ fun n : ℤ ↦ ContinuousMap.toLp (E := ℂ) 2 μT ℂ (fourier n)) =
+  have hmode : (U ∘ fun n : ℤ ↦ ContinuousMap.toLp (E := ℂ) 2 μT ℂ (AddCircle.fourier n)) =
       fourierModeLp μ := by
     ext1 n
     ext1
     change ⇑(Lp.compMeasurePreserving q hmp_q
-      (ContinuousMap.toLp (E := ℂ) 2 μT ℂ (fourier n))) =ᵐ[μ] ⇑(fourierModeLp μ n)
+      (ContinuousMap.toLp (E := ℂ) 2 μT ℂ (AddCircle.fourier n))) =ᵐ[μ] ⇑(fourierModeLp μ n)
     have hc1 := Lp.coeFn_compMeasurePreserving
-      (ContinuousMap.toLp (E := ℂ) 2 μT ℂ (fourier n)) hmp_q
-    have hc2 : ((ContinuousMap.toLp (E := ℂ) 2 μT ℂ (fourier n)) ∘ q) =ᵐ[μ]
-        ((fourier n : AddCircle (2 * Real.pi) → ℂ) ∘ q) :=
-      hmp_q.quasiMeasurePreserving.ae_eq_comp (ContinuousMap.coeFn_toLp μT (fourier n))
+      (ContinuousMap.toLp (E := ℂ) 2 μT ℂ (AddCircle.fourier n)) hmp_q
+    have hc2 : ((ContinuousMap.toLp (E := ℂ) 2 μT ℂ (AddCircle.fourier n)) ∘ q) =ᵐ[μ]
+        ((AddCircle.fourier n : AddCircle (2 * Real.pi) → ℂ) ∘ q) :=
+      hmp_q.quasiMeasurePreserving.ae_eq_comp (ContinuousMap.coeFn_toLp μT (AddCircle.fourier n))
     have hc3 := coeFn_fourierModeLp μ n
     filter_upwards [hc1, hc2, hc3] with ω h1 h2 h3
     rw [h1, h2, h3]
     dsimp only [Function.comp_apply, q]
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
     push_cast
@@ -703,7 +709,7 @@ theorem variation_spectralDistMatrix_compl_Ico
 private theorem measure_le_of_trigPoly_sq_le {σc σ : Measure Circle}
     [IsFiniteMeasure σc] [IsFiniteMeasure σ]
     (hpoly : let _ : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-      ∀ Q ∈ Submodule.span ℂ (Set.range (@fourier (2 * Real.pi))),
+      ∀ Q ∈ Submodule.span ℂ (Set.range (@AddCircle.fourier (2 * Real.pi))),
         (∫ z : Circle, ‖Q (AddCircle.homeomorphCircle'.symm z)‖ ^ 2 ∂σc) ≤
           ∫ z : Circle, ‖Q (AddCircle.homeomorphCircle'.symm z)‖ ^ 2 ∂σ) :
     σc ≤ σ := by
@@ -716,10 +722,11 @@ private theorem measure_le_of_trigPoly_sq_le {σc σ : Measure Circle}
         Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
           (hg.comp AddCircle.homeomorphCircle'.continuous))⟩
     have hmem : hsqrt ∈
-        ((Submodule.span ℂ (Set.range (@fourier (2 * Real.pi)))).topologicalClosure :
+        ((Submodule.span ℂ (Set.range (@AddCircle.fourier (2 * Real.pi)))).topologicalClosure :
           Set C(AddCircle (2 * Real.pi), ℂ)) := by
-      change hsqrt ∈ (Submodule.span ℂ (Set.range (@fourier (2 * Real.pi)))).topologicalClosure
-      rw [span_fourier_closure_eq_top]; trivial
+      change hsqrt ∈ (Submodule.span ℂ (Set.range (@AddCircle.fourier
+          (2 * Real.pi)))).topologicalClosure
+      rw [AddCircle.span_fourier_closure_eq_top]; trivial
     rw [Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hmem
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
     let M : ℝ := ‖hsqrt‖ + 1
@@ -813,16 +820,16 @@ private theorem herglotzMeasure_stationaryLinearCombAutocorr_le
   rcases hQ with ⟨w, rfl⟩
   let S := w.support
   have hval : ∀ z : Circle,
-      (Finsupp.linearCombination ℂ (@fourier (2 * Real.pi)) w)
+      (Finsupp.linearCombination ℂ (@AddCircle.fourier (2 * Real.pi)) w)
         (AddCircle.homeomorphCircle'.symm z) = ∑ n ∈ S, w n * (z : ℂ) ^ n := fun z ↦ by
-    simp only [Finsupp.linearCombination_apply, Finsupp.sum, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, S]
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, S]
     refine Finset.sum_congr rfl fun n _ ↦ congrArg (w n * ·) ?_
     let x : ℝ := circleToIco z
     have hx : AddCircle.homeomorphCircle'.symm z = (x : AddCircle (2 * Real.pi)) := by
       apply AddCircle.homeomorphCircle'.injective
       rw [Homeomorph.apply_symm_apply, AddCircle.homeomorphCircle'_apply_mk, exp_circleToIco]
-    rw [hx, fourier_coe_apply]
+    rw [hx, AddCircle.fourier_coe_apply]
     have harg : 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) * (x : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
         Complex.I * (x : ℂ) * (n : ℂ) := by
       have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'

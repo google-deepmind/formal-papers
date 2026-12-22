@@ -46,7 +46,7 @@ theorem polydiscUnitPoint_def {d : ℕ} (θ : Fin d → AddCircle (1 : ℝ)) :
 
 @[simp]
 theorem polydiscUnitPoint_apply {d : ℕ} (θ : Fin d → AddCircle (1 : ℝ)) (i : Fin d) :
-    polydiscUnitPoint θ i = fourier (T := 1) (1 : ℤ) (θ i) := by
+    polydiscUnitPoint θ i = AddCircle.fourier (T := 1) (1 : ℤ) (θ i) := by
   rw [polydiscUnitPoint_def, polydiscRadialPoint_apply]; simp
 
 theorem continuous_polydiscUnitPoint (d : ℕ) :
@@ -57,8 +57,8 @@ theorem continuous_polydiscUnitPoint (d : ℕ) :
   exact continuous_polydiscRadialPoint (fun _ ↦ 1)
 
 private lemma fourier_one_coe_eq_unitCircle (t : ℝ) :
-    fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)) = HardyMaximal.unitCircle t := by
-  rw [fourier_coe_apply]
+    AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)) = HardyMaximal.unitCircle t := by
+  rw [AddCircle.fourier_coe_apply]
   change Complex.exp (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) * (t : ℂ) / ((1 : ℝ) : ℂ)) =
     Complex.exp (2 * Real.pi * Complex.I * (t : ℂ))
   congr 1; push_cast; ring
@@ -72,7 +72,7 @@ private lemma vecNorm_finOne_eq (c : ℂ) :
 private lemma polydiscRadialPoint_cons {d : ℕ} (r : Fin (d + 1) → ℝ)
     (a : AddCircle (1 : ℝ)) (θ' : Fin d → AddCircle (1 : ℝ)) :
     polydiscRadialPoint r (Fin.cons a θ') =
-      Fin.cons ((r 0 : ℂ) * fourier (T := 1) (1 : ℤ) a)
+      Fin.cons ((r 0 : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) a)
         (polydiscRadialPoint (fun j : Fin d ↦ r j.succ) θ') := by
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [polydiscRadialPoint_apply]
@@ -80,7 +80,7 @@ private lemma polydiscRadialPoint_cons {d : ℕ} (r : Fin (d + 1) → ℝ)
 private lemma polydiscUnitPoint_cons {d : ℕ} (a : AddCircle (1 : ℝ))
     (θ' : Fin d → AddCircle (1 : ℝ)) :
     polydiscUnitPoint (Fin.cons a θ') =
-      Fin.cons (fourier (T := 1) (1 : ℤ) a) (polydiscUnitPoint θ') := by
+      Fin.cons (AddCircle.fourier (T := 1) (1 : ℤ) a) (polydiscUnitPoint θ') := by
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [polydiscUnitPoint_apply]
 
@@ -255,7 +255,8 @@ theorem integral_entire_radial_mono {d : ℕ} {P : (Fin d → ℂ) → ℂ} (hP 
         ((hcont_t r₁).intervalIntegrable (μ := volume) 0 1)
         ((hcont_t r_mid).intervalIntegrable (μ := volume) 0 1) fun t _ ↦ ?_
       have hP_t : Differentiable ℂ fun z' : Fin d → ℂ ↦
-          P (Fin.cons ((r₁ 0 : ℂ) * fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ))) z') :=
+          P (Fin.cons ((r₁ 0 : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (t : AddCircle (1 : ℝ)))
+            z') :=
         hP.comp (differentiable_finCons_right _)
       have hih := ih hP_t (fun j ↦ hr0 j.succ) (fun j ↦ hr j.succ)
       rw [polydiscRadialMean_def, polydiscRadialMean_def] at hih
@@ -330,14 +331,15 @@ theorem norm_ofEntire_rpow (p : ℝ) (d : ℕ) [Fact (0 < p)] (hp2 : p ≤ 2)
       ⟨⟨0, fun _ ↦ ⟨le_rfl, zero_lt_one⟩⟩⟩
     rw [norm_rpow_eq_iSup]
     refine ciSup_le fun r ↦ ?_
-    rw [hmean_eq r.1 r.2]
+    rw [hmean_eq r.val r.property]
     have hunit : ∫ θ, ‖P (polydiscUnitPoint θ)‖ ^ p ∂(polydiscTorusMeasure d) =
         polydiscRadialMean p P (fun _ ↦ 1) := by
       rw [polydiscRadialMean_def]
       exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only; rw [polydiscUnitPoint_def])
     rw [hunit]
-    exact integral_entire_radial_mono hP hp hp2 (fun i ↦ (r.2 i).1) (fun i ↦ (r.2 i).2.le)
+    exact integral_entire_radial_mono hP hp hp2
+      (fun i ↦ (r.property i).1) (fun i ↦ (r.property i).2.le)
   have hge : ∫ θ, ‖P (polydiscUnitPoint θ)‖ ^ p ∂(polydiscTorusMeasure d) ≤
       ‖ofEntire p d hp2 P hP‖ ^ p := by
     have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
@@ -348,7 +350,8 @@ theorem norm_ofEntire_rpow (p : ℝ) (d : ℕ) [Fact (0 < p)] (hp2 : p ≤ 2)
         continuous_pi fun i ↦ by
           simp_rw [polydiscRadialPoint_apply]
           exact (Complex.continuous_ofReal.comp continuous_fst).mul
-            ((fourier (T := 1) (1 : ℤ)).continuous.comp ((continuous_apply i).comp continuous_snd))
+            ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp
+              ((continuous_apply i).comp continuous_snd))
       exact ((hP.continuous.comp hmap).norm).rpow_const fun _ ↦ Or.inr hp.le
     have hcp : IsCompact (Icc (0 : ℝ) 1 ×ˢ (univ : Set (Fin d → AddCircle (1 : ℝ)))) :=
       isCompact_Icc.prod isCompact_univ
@@ -588,7 +591,7 @@ private lemma dyadicSq1D_eq_vecNorm_sq {d M L : ℕ} (N : ℕ)
     let M' : ℕ := Fintype.card (F₀x × Fin M)
     let e : (F₀x × Fin M) ≃ Fin M' := Fintype.equivFin (F₀x × Fin M)
     let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-      ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+      ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
     HardySynthesis.dyadicSq1D F₀
         (fun I ↦ ∑ R' ∈ F', tensorWaveletPoly N R' z' • cExt I R') x₀ =
       HardyMaximal.vecNorm (∑ R' ∈ F', tensorWaveletPoly N R' z' • dCoeff R') ^ 2 := by
@@ -610,14 +613,14 @@ private lemma dyadicSq1D_eq_vecNorm_sq {d M L : ℕ} (N : ℕ)
   rw [HardyMaximal.vecNorm_sq, Finset.sum_div]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   have hval : (∑ R' ∈ F', tensorWaveletPoly N R' z' • dCoeff R') (e (I, m)) =
-      ((Real.sqrt I.1.len)⁻¹ : ℂ) *
-        (∑ R' ∈ F', tensorWaveletPoly N R' z' • cExt I.1 R') m := by
+      ((Real.sqrt I.val.len)⁻¹ : ℂ) *
+        (∑ R' ∈ F', tensorWaveletPoly N R' z' • cExt I.val R') m := by
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, dCoeff, Equiv.symm_apply_apply,
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun R' _ ↦ by ring
   rw [hval, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, inv_pow,
-    Real.sq_sqrt I.1.len_nonneg, inv_mul_eq_div]
+    Real.sq_sqrt I.val.len_nonneg, inv_mul_eq_div]
 
 private lemma dyadicSqMD_cons_eq {d M L : ℕ} (F : Finset (DyadicRect (d + 1)))
     (c : DyadicRect (d + 1) → Fin M → ℂ) (x₀ : Fin (2 ^ L)) (x' : Fin d → Fin (2 ^ L)) :
@@ -629,7 +632,7 @@ private lemma dyadicSqMD_cons_eq {d M L : ℕ} (F : Finset (DyadicRect (d + 1)))
     let M' : ℕ := Fintype.card (F₀x × Fin M)
     let e : (F₀x × Fin M) ≃ Fin M' := Fintype.equivFin (F₀x × Fin M)
     let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-      ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+      ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
     dyadicSqMD F' dCoeff x' = dyadicSqMD F c (Fin.cons x₀ x') := by
   classical
   intro F₀ F' cExt F₀x M' e dCoeff
@@ -654,7 +657,7 @@ private lemma dyadicSqMD_cons_eq {d M L : ℕ} (F : Finset (DyadicRect (d + 1)))
     simp only [dCoeff, Equiv.symm_apply_apply]
     rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, inv_pow,
-      Real.sq_sqrt I.1.len_nonneg, inv_mul_eq_div]
+      Real.sq_sqrt I.val.len_nonneg, inv_mul_eq_div]
   have hrew :
       (∑ R' ∈ F', if R'.memGrid x' then HardyMaximal.vecNorm (dCoeff R') ^ 2 / R'.vol else 0) =
       ∑ p ∈ F₀ ×ˢ F',
@@ -798,7 +801,7 @@ theorem exists_wavelet_synthesis_MD {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (d : �
       let M' := Fintype.card (F₀x × Fin M)
       let e := Fintype.equivFin (F₀x × Fin M)
       let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-        ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+        ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
       have hfun : (fun θ' ↦ (HardySynthesis.dyadicSq1D F₀ (Cθ θ') x₀) ^ (p / 2)) =
           fun θ' ↦ HardyMaximal.vecNorm
             (∑ R' ∈ F', tensorWaveletPoly N R' (polydiscUnitPoint θ') • dCoeff R') ^ p := by
@@ -836,7 +839,7 @@ theorem exists_wavelet_synthesis_MD {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (d : �
       let M' := Fintype.card (F₀x × Fin M)
       let e := Fintype.equivFin (F₀x × Fin M)
       let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-        ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+        ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
       have hrew_l : (∫ θ', (HardySynthesis.dyadicSq1D F₀ (Cθ θ') x₀) ^ (p / 2)
             ∂(polydiscTorusMeasure d)) =
           ∫ θ', HardyMaximal.vecNorm
@@ -926,7 +929,7 @@ theorem exists_wavelet_analysis_MD {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (d : �
       let M' := Fintype.card (F₀x × Fin M)
       let e := Fintype.equivFin (F₀x × Fin M)
       let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-        ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+        ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
       have hfun : (fun θ' ↦ (HardySynthesis.dyadicSq1D F₀ (Cθ θ') x₀) ^ (p / 2)) =
           fun θ' ↦ HardyMaximal.vecNorm
             (∑ R' ∈ F', tensorWaveletPoly N R' (polydiscUnitPoint θ') • dCoeff R') ^ p := by
@@ -951,7 +954,7 @@ theorem exists_wavelet_analysis_MD {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (d : �
       let M' := Fintype.card (F₀x × Fin M)
       let e := Fintype.equivFin (F₀x × Fin M)
       let dCoeff : DyadicRect d → Fin M' → ℂ := fun R' k ↦
-        ((Real.sqrt (e.symm k).1.1.len)⁻¹ : ℂ) * cExt (e.symm k).1.1 R' (e.symm k).2
+        ((Real.sqrt (e.symm k).1.val.len)⁻¹ : ℂ) * cExt (e.symm k).1.val R' (e.symm k).2
       have hih := ih M' L F' hF'L dCoeff
       have hlhs : (∑ x' : Fin d → Fin (2 ^ L), (dyadicSqMD F' dCoeff x') ^ (p / 2)) =
           ∑ x' : Fin d → Fin (2 ^ L), (dyadicSqMD F c (Fin.cons x₀ x')) ^ (p / 2) :=

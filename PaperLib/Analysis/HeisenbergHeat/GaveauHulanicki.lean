@@ -98,7 +98,7 @@ private theorem four_fifths_pow_five_le_exp_neg_one : ((4 : ℝ) / 5) ^ 5 ≤ Re
   have h5 : (4 : ℝ) / 5 ≤ Real.exp (-1 / 5) := by
     have := Real.add_one_le_exp (-1 / 5 : ℝ); linarith
   have hpow : Real.exp (-1 : ℝ) = Real.exp (-1 / 5) ^ 5 := by
-    rw [← Real.exp_nat_mul]; ring_nf
+    rw [← Real.exp_natCast_mul]; ring_nf
   rw [hpow]; exact pow_le_pow_left₀ (by norm_num) h5 5
 
 private theorem sinhRatioC_ofReal (s : ℝ) : sinhRatioC (s : ℂ) = (sinhRatioR s : ℂ) := by
@@ -878,7 +878,7 @@ private theorem integrable_eight_pow_decay {n : ℕ} (hn : 1 ≤ n) :
     ((integrable_pow_mul_exp_neg_abs 0 hnpos).add
       (integrable_pow_mul_exp_neg_abs n hnpos)).const_mul (16 ^ n)
   refine hdom.mono' hcont.aestronglyMeasurable (Eventually.of_forall fun s ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_pow, mul_pow, ← Real.exp_nat_mul]
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_pow, mul_pow, ← Real.exp_natCast_mul]
   have h1 : (1 + |s|) ^ n ≤ 2 ^ n * (1 + |s| ^ n) := by
     rcases le_total |s| 1 with h | h
     · have := pow_le_pow_left₀ (by positivity) (show 1 + |s| ≤ 2 by linarith) n

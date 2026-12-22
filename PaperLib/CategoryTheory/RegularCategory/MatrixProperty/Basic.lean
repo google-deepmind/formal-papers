@@ -50,6 +50,11 @@ morphism also factors through $r$.
 - `PaperLib.CategoryTheory.isArithmeticalCategory_iff`: a finitely complete category is
   arithmetical if and only if it is both a Mal'tsev category and a majority category, accompanied by
   separation witnesses on `Type u` and `GrpCat.{u}`.
+
+## References
+
+* Michael Hoefnagel, Pierre-Alain Jacqmin, *A note on the atomicity of arithmeticity*,
+  arXiv:2401.06414 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

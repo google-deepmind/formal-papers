@@ -169,7 +169,7 @@ private lemma strictConvexOn_quadNormSq : StrictConvexOn ℝ Set.univ (quadNormS
         a * ((Module.finBasis ℝ X).repr x i) ^ 2 + b * ((Module.finBasis ℝ X).repr y i) ^ 2 -
           a * b * ((Module.finBasis ℝ X).repr x i - (Module.finBasis ℝ X).repr y i) ^ 2 :=
     fun i ↦ by
-      simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+      simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
         Pi.smul_apply, smul_eq_mul]
       have h1 : a * ((Module.finBasis ℝ X).repr x i) ^ 2 +
             b * ((Module.finBasis ℝ X).repr y i) ^ 2 -
@@ -795,11 +795,11 @@ theorem prob_violationProb_gt_le_scenarioTailBound_convex {Xset : Set X}
         measurable_scenarioSolution_of_convex hX_convex hX_closed hJη_convex hJη_cont hgηR_convex
           hgηR_cont hgηR_meas Finset.univ
       have hSk_n : ∀ k : Fin (Module.finrank ℝ X + 1),
-          MeasurableSet {D' : Fin k.1 → Ξ × ℝ |
+          MeasurableSet {D' : Fin k.val → Ξ × ℝ |
             (∃ x, IsScenarioUniqueMinimizer Xset (Jη n) (gηR n) D' Finset.univ x) ∧
               supportConstraints Xset (Jη n) (gηR n) D' = Finset.univ} := fun k ↦
         measurableSet_supportConstraints_eq_univ_of_convex hX_convex hX_closed hJη_convex hJη_cont
-          hgηR_convex hgηR_cont hgηR_meas k.1
+          hgηR_convex hgηR_cont hgηR_meas k.val
       exact prob_violationProb_gt_le_scenarioTailBound hX_convex hJη_convex hgηR_convex Phat' N
         huniq_n hnd_n hm_joint_n hsol_n hSk_n hε
     let gR : X → Ξ → ℝ := gRestr Xset g

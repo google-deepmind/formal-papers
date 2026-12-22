@@ -35,6 +35,11 @@ $(m, n)$-hyperrings (`CommKrasnerMNHyperring`):
   `MNHyperringHom.map_mpow`, `MNHyperringHom.id`, `MNHyperringHom.comp`.
 - `MNHyperringEquiv`, `MNHyperringEquiv.refl`, `MNHyperringEquiv.symm`,
   `MNHyperringEquiv.trans`, `MNHyperringEquiv.ofBijective`, `MNHyperringEquiv.mkOfEquiv`.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

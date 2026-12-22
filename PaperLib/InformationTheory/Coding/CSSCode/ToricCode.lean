@@ -343,9 +343,10 @@ private lemma mem_xNormalizerCode_interleave_iff {Q C_X C_Z : Type*} [Fintype Q]
 private noncomputable def interleaveZNormalizerEquiv {Q C_X C_Z : Type*} [Fintype Q]
     (C : CSSCode Q C_X C_Z) (m : ℕ) :
     (C.interleave m).zNormalizerCode ≃ₗ[ZMod 2] (Fin m → C.zNormalizerCode) where
-  toFun v j := ⟨fun q ↦ v.1 (j, q), (mem_zNormalizerCode_interleave_iff C m v.1).mp v.2 j⟩
-  invFun f := ⟨fun p ↦ (f p.1).1 p.2,
-    (mem_zNormalizerCode_interleave_iff C m _).mpr fun j ↦ (f j).2⟩
+  toFun v j :=
+    ⟨fun q ↦ v.val (j, q), (mem_zNormalizerCode_interleave_iff C m v.val).mp v.property j⟩
+  invFun f := ⟨fun p ↦ (f p.1).val p.2,
+    (mem_zNormalizerCode_interleave_iff C m _).mpr fun j ↦ (f j).property⟩
   left_inv v := by ext ⟨j, q⟩; rfl
   right_inv f := by ext j q; rfl
   map_add' _ _ := rfl
@@ -354,9 +355,10 @@ private noncomputable def interleaveZNormalizerEquiv {Q C_X C_Z : Type*} [Fintyp
 private noncomputable def interleaveXNormalizerEquiv {Q C_X C_Z : Type*} [Fintype Q]
     (C : CSSCode Q C_X C_Z) (m : ℕ) :
     (C.interleave m).xNormalizerCode ≃ₗ[ZMod 2] (Fin m → C.xNormalizerCode) where
-  toFun v j := ⟨fun q ↦ v.1 (j, q), (mem_xNormalizerCode_interleave_iff C m v.1).mp v.2 j⟩
-  invFun f := ⟨fun p ↦ (f p.1).1 p.2,
-    (mem_xNormalizerCode_interleave_iff C m _).mpr fun j ↦ (f j).2⟩
+  toFun v j :=
+    ⟨fun q ↦ v.val (j, q), (mem_xNormalizerCode_interleave_iff C m v.val).mp v.property j⟩
+  invFun f := ⟨fun p ↦ (f p.1).val p.2,
+    (mem_xNormalizerCode_interleave_iff C m _).mpr fun j ↦ (f j).property⟩
   left_inv v := by ext ⟨j, q⟩; rfl
   right_inv f := by ext j q; rfl
   map_add' _ _ := rfl
@@ -762,7 +764,7 @@ private lemma toric2D_rank_hX (q : ℕ) [NeZero q] :
     have hqpos : 1 ≤ q ^ 2 := Nat.one_le_pow 2 q (NeZero.pos q)
     rw [sq] at hqpos ⊢
     omega
-  rw [Matrix.rank, hrange, hker_dim]
+  rw [← Matrix.finrank_span_range_col, ← Matrix.range_mulVecLin, hrange, hker_dim]
 
 private lemma toric2D_rank_hZ (q : ℕ) [NeZero q] :
     (toricCode2D q).hZ.rank = q ^ 2 - 1 := by
@@ -781,7 +783,7 @@ theorem logicalDim_toricCode2D (q : ℕ) [NeZero q] (hq : 2 ≤ q) :
 theorem zDistENat_toricCode2D (q : ℕ) [NeZero q] (hq : 2 ≤ q) :
     (toricCode2D q).zDistENat = q := by
   let Φ : (toricCode2D q).zNormalizerCode →ₗ[ZMod 2] (Fin 2 → ZMod 2) :=
-    { toFun := fun v ↦ ![∑ y : ZMod q, v.1 (.inl (0, y)), ∑ x : ZMod q, v.1 (.inr (x, 0))]
+    { toFun := fun v ↦ ![∑ y : ZMod q, v.val (.inl (0, y)), ∑ x : ZMod q, v.val (.inr (x, 0))]
       map_add' := fun u v ↦ by
         ext i; fin_cases i <;> simp [Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by

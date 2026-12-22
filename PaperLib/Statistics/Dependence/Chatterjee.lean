@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Probability.Moments.CondVar
 public import PaperLib.Statistics.Dependence.Concordance.GradeCorrelation
 
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -59,16 +60,22 @@ marginals:
   `ProbabilityTheory.Copula.detteSiburgStoimenov_fgm`: exact values on canonical copulas.
 * `ProbabilityTheory.chatterjeeNumer`, `ProbabilityTheory.chatterjeeDenom`,
   `ProbabilityTheory.chatterjeeXi`: Chatterjee's population dependence coefficient.
-* `ProbabilityTheory.variance_condExp_add_variance_sub`, `ProbabilityTheory.variance_condExp_le`,
+* `ProbabilityTheory.variance_condExp_add_variance_sub`,
   `ProbabilityTheory.chatterjeeXi_mem_Icc`, `ProbabilityTheory.chatterjeeDenom_eq_one_div_six`,
   `ProbabilityTheory.IndepFun.chatterjeeXi_eq_zero`,
-  `ProbabilityTheory.chatterjeeXi_eq_one_of_ae_eq_comp`: total variance contraction, `[0, 1]`
-  bounds, atom-free denominator `1 / 6`, independence vanishing, and functional dependence `= 1`.
+  `ProbabilityTheory.chatterjeeXi_eq_one_of_ae_eq_comp`: Pythagorean law of total variance,
+  `[0, 1]` bounds, atom-free denominator `1 / 6`, independence vanishing, and functional
+  dependence `= 1`.
 * `ProbabilityTheory.chatterjeeXi_eq_detteSiburgStoimenov`,
   `ProbabilityTheory.chatterjeeXi_eq_detteSiburgStoimenov_of_indepFun`,
   `ProbabilityTheory.chatterjeeXi_self_eq_detteSiburgStoimenov_frechetUpper`: coincidence between
   Chatterjee's coefficient and Dette–Siburg–Stoimenov dependence with independent and comonotonic
   instantiations.
+
+## References
+
+* Mona Azadkia, Holger Dette, *Kernel Estimation Of Chatterjee's Dependence Coefficient*,
+  arXiv:2602.14206 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -450,7 +457,7 @@ theorem detteSiburgStoimenov_eq_zero_iff (C : Copula) :
   have hcont₁ : Continuous (fun t : ℝ ↦ C.cdf u t) :=
     C.continuous_uncurry_cdf.comp (continuous_const.prodMk continuous_id)
   have hcont₂ : Continuous (fun t : ℝ ↦ (u : ℝ) * t) := continuous_const.mul continuous_id
-  have heq := eq_on_Icc_of_continuous_of_ae_eq hcont₁ hcont₂ hae_u v ⟨v.2.1, v.2.2⟩
+  have heq := eq_on_Icc_of_continuous_of_ae_eq hcont₁ hcont₂ hae_u v ⟨v.property.1, v.property.2⟩
   simpa only [cdf_coe, indep_apply] using heq
 
 private lemma firstPartial_frechetUpper_of_lt {u v : ℝ} (hu0 : 0 < u) (huv : u < v)
@@ -783,18 +790,6 @@ theorem variance_condExp_add_variance_sub (P : Measure Ω) [IsProbabilityMeasure
     (∫ ω, (Z ω) ^ 2 ∂P) - P[Z] ^ 2
   ring
 
-/-- **Conditional variance contraction**: for any probability measure `P`, arbitrary measurable
-space `m` on `Ω`, and `Z ∈ L²(P)`, `variance (P[Z | m]) P ≤ variance Z P`. -/
-theorem variance_condExp_le (P : Measure Ω) [IsProbabilityMeasure P]
-    (m : MeasurableSpace Ω) {Z : Ω → ℝ} (hZ : MemLp Z 2 P) :
-    variance (P[Z | m]) P ≤ variance Z P := by
-  by_cases hm : m ≤ mΩ
-  · have htot := variance_condExp_add_variance_sub (mΩ := mΩ) P hm hZ
-    have hnn : 0 ≤ @variance Ω mΩ (Z - P[Z | m]) P := @variance_nonneg Ω mΩ _ P
-    linarith
-  · rw [condExp_of_not_le hm, variance_zero]
-    exact variance_nonneg Z P
-
 /-- Nonnegativity of `chatterjeeNumer`. -/
 theorem chatterjeeNumer_nonneg (P : Measure Ω) (X Y : Ω → ℝ) : 0 ≤ chatterjeeNumer P X Y := by
   rw [chatterjeeNumer_def]
@@ -911,7 +906,7 @@ theorem chatterjeeNumer_le_chatterjeeDenom (P : Measure Ω) [IsProbabilityMeasur
     by_cases hZ_meas : AEStronglyMeasurable (Z y) P
     · have hZ_lp : MemLp (Z y) 2 P :=
         MemLp.of_bound hZ_meas 1 (.of_forall fun ω ↦ norm_indicator_Ici_one_le y (Y ω))
-      exact variance_condExp_le P (MeasurableSpace.comap X inferInstance) hZ_lp
+      exact variance_condExp_le hZ_lp
     · have hnot_int : ¬ Integrable (Z y) P := fun hi ↦ hZ_meas hi.aestronglyMeasurable
       rw [condExp_of_not_integrable hnot_int, variance_zero]
       exact variance_nonneg (Z y) P

@@ -3,13 +3,15 @@ module
 public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import TauCeti.MeasureTheory.Measure.Vague
 
-import PaperLib.Probability.FunctionalLimit.ContinuousMapping
 import Mathlib.MeasureTheory.Constructions.Projective
+import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.TietzeExtension
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 import TauCeti.Probability.RandomMeasure.LaplaceFunctional
@@ -64,6 +66,11 @@ functional convergence theorem together with a dense-test approximation criterio
   `ProbabilityTheory.tendsto_probabilityMeasure_map_of_dense_laplace_of_bdd_expected_compact`:
   Laplace uniqueness on nonnegative `C_c(X, ℝ)`, Kallenberg's vague convergence theorem via
   Laplace functionals, and the dense-test approximation criterion.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +309,7 @@ theorem tendsto_dirac_inv_Ioi_zero :
   intro K hK
   by_cases hKne : K.Nonempty
   · have hK_im : IsCompact (((↑) : Set.Ioi (0 : ℝ) → ℝ) '' K) :=
-      hK.image continuous_subtype_val
+      hK.image continuous_subtypeVal
     obtain ⟨a, ha_mem, ha_min⟩ := hK_im.exists_isMinOn (hKne.image _) continuousOn_id
     obtain ⟨y, hyK, rfl⟩ := ha_mem
     have hy_pos : (0 : ℝ) < y.val := y.prop
@@ -805,9 +812,10 @@ private lemma exists_vague_subseq_of_forall_measure_le (K : CompactExhaustion X)
             (hc_sum.comp_injective (add_left_injective N))).symm
       _ ≤ ENNReal.ofReal ε.toReal := ENNReal.ofReal_le_ofReal hN.le
       _ = ε := ENNReal.ofReal_toReal hε_top
-  obtain ⟨μ, φ, hμ_lf, hφ_mono, hφ_lim⟩ :=
+  obtain ⟨μ, φ, hμ_lf, hφ_mono, _, hφ_lim⟩ :=
     TauCeti.exists_subseq_tendsto_integral_of_withDensity
-      (fun n ↦ (μs n : Measure X)) w hw_cont hw_pos 2 hmass hTight
+      (fun n ↦ (μs n : Measure X)) w hw_cont hw_pos 2
+      (by rintro _ ⟨n, rfl⟩; exact hmass n) hTight (.of_forall fun n ↦ ⟨n, rfl⟩)
   exact ⟨⟨μ, hμ_lf⟩, φ, hφ_mono, tendsto_iff_forall_integral_tendsto.mpr hφ_lim⟩
 
 /-- **Vague relative compactness of exhaustion-bounded sets**: on an LCSC Hausdorff Borel space
@@ -1051,7 +1059,7 @@ theorem probabilityMeasure_map_eq_iff_forall_laplace_compactlySupported
         have hnn_q : 0 ≤ ∫ x, H q.val x ∂(μ : Measure X) := integral_nonneg (hH_nn q.val)
         rw [show -((c q : ℝ) * ∫ x, H q.val x ∂(μ : Measure X)) =
             (c q : ℝ) * (-(∫ x, H q.val x ∂(μ : Measure X))) by ring,
-          Real.exp_nat_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
+          Real.exp_natCast_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
         congr 1
         dsimp only [Ψ]
         rw [ENNReal.ofReal_eq_coe_nnreal (Real.exp_pos _).le,
@@ -1074,6 +1082,31 @@ theorem probabilityMeasure_map_eq_iff_forall_laplace_compactlySupported
     have hB' : MeasurableSet[MeasurableSpace.comap Ψ inferInstance] B := hborel_eq ▸ hB
     obtain ⟨C, hC, rfl⟩ := hB'
     simpa only [Measure.map_apply hΨ_meas hC] using congrArg (fun R ↦ R C) hmaps
+
+private lemma tendsto_probabilityMeasure_of_isTight_of_subseq
+    {E : Type*} [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [BorelSpace E]
+    [FirstCountableTopology (ProbabilityMeasure E)]
+    {μs : ℕ → ProbabilityMeasure E} {μ : ProbabilityMeasure E}
+    (hTight : IsTightMeasureSet (Set.range fun n ↦ (μs n : Measure E)))
+    (hsub : ∀ (φ : ℕ → ℕ) (ν : ProbabilityMeasure E),
+      StrictMono φ → Tendsto (μs ∘ φ) atTop (𝓝 ν) → ν = μ) :
+    Tendsto μs atTop (𝓝 μ) := by
+  by_contra hnot
+  rw [Filter.tendsto_def] at hnot
+  push Not at hnot
+  obtain ⟨U, hU_nhds, hnot_ev⟩ := hnot
+  obtain ⟨ψ, hψ_mono, hψ_out⟩ :=
+    Filter.extraction_of_frequently_atTop (Filter.not_eventually.mp hnot_ev)
+  have hcomp : IsCompact (closure (Set.range μs)) := by
+    refine isCompact_closure_of_isTightMeasureSet (hTight.subset ?_)
+    rintro - ⟨ν, ⟨n, rfl⟩, rfl⟩
+    exact ⟨n, rfl⟩
+  obtain ⟨ν, -, θ, hθ_mono, hlim⟩ :=
+    hcomp.isSeqCompact fun k ↦ subset_closure (mem_range_self (ψ k))
+  have hν_eq : ν = μ := hsub (ψ ∘ θ) ν (hψ_mono.comp hθ_mono) hlim
+  subst hν_eq
+  obtain ⟨k, hk⟩ := (hlim.eventually hU_nhds).exists
+  exact hψ_out (θ k) hk
 
 /-- **Kallenberg's vague convergence theorem via Laplace functionals**: on an LCSC Hausdorff Borel
 space `X`, a sequence of random locally finite measures `ξ_n : Ω_n → LocallyFiniteMeasure X`
@@ -1109,7 +1142,7 @@ theorem tendsto_probabilityMeasure_map_iff_forall_laplace_compactlySupported
       integral_map hξ'.aemeasurable F.continuous.aestronglyMeasurable
     exact hF.congr (fun n ↦ hmap_n n) |>.trans (by rw [hmap_lim])
   · intro hlap
-    refine ProbabilityMeasure.tendsto_of_isTightMeasureSet_of_subseq_tendsto ?_ ?_
+    refine tendsto_probabilityMeasure_of_isTight_of_subseq ?_ ?_
     · rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
       intro ε hε
       by_cases hε_top : ε = ∞

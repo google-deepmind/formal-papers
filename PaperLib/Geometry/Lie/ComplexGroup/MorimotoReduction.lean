@@ -51,6 +51,8 @@ that the connectedness assumption `[ConnectedSpace G]` cannot be omitted.
 * J. Hilgert and K.-H. Neeb, *Structure and Geometry of Lie Groups*, Springer Monographs in
   Mathematics, Springer, New York, 2012, ISBN `978-0-387-84793-1`,
   DOI: `10.1007/978-0-387-84794-8`, MR3025417, Theorems 15.3.2 & 15.3.4.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +146,7 @@ theorem morimoto_quotient_and_const_of_holomorphic_reduction {E G : Type*}
       obtain ⟨f, hf_mem, hf_ne⟩ := hKStein.separatesPoints hne
       have hf_diff : MDifferentiable 𝓘(ℂ, E ⧸ hK.modelSubmodule) 𝓘(ℂ, ℂ) f := hf_mem
       have hcomp : MDifferentiable 𝓘(ℂ, hN.modelSubmodule) 𝓘(ℂ, ℂ)
-          (fun x : N ↦ f (QuotientGroup.mk' K x.1)) :=
+          (fun x : N ↦ f (QuotientGroup.mk' K x.val)) :=
         hf_diff.comp (hK.mdifferentiable_quotientMk.comp hN.mdifferentiable_subtypeVal)
       exact hf_ne (hconst _ hcomp ⟨g, hg⟩)
     · exact morimotoSubgroup_le hN hStein
@@ -159,10 +161,10 @@ theorem morimoto_quotient_and_const_of_holomorphic_reduction {E G : Type*}
   · let _ := hN.chartedSpace
     let _ := hM.chartedSpace
     intro f hf x
-    let e : N → morimotoSubgroup E G := fun y ↦ ⟨y.1, hEq ▸ y.2⟩
+    let e : N → morimotoSubgroup E G := fun y ↦ ⟨y.val, hEq ▸ y.property⟩
     have he : MDifferentiable 𝓘(ℂ, hN.modelSubmodule) 𝓘(ℂ, hM.modelSubmodule) e :=
       hM.mdifferentiable_into_iff.mpr hN.mdifferentiable_subtypeVal
-    exact hconst (f ∘ e) (hf.comp he) ⟨x.1, hEq.symm ▸ x.2⟩
+    exact hconst (f ∘ e) (hf.comp he) ⟨x.val, hEq.symm ▸ x.property⟩
 
 /-! ### 3. Unconditional Base Cases and Connectedness-Sharpness Counterexample -/
 
@@ -245,7 +247,7 @@ theorem morimoto_holomorphic_reduction_gaussianComplexTorus :
     let g : GaussianComplexTorus → ℂ := fun y ↦ f ⟨y, Subgroup.mem_top y⟩
     have hg : MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ) g :=
       hf.comp (hN.mdifferentiable_into_iff.mpr mdifferentiable_id)
-    exact eq_const_of_mdifferentiable_compact_preconnected hg x.1
+    exact eq_const_of_mdifferentiable_compact_preconnected hg x.val
 
 /-- Unconditional hypothesis-sharpness witness for `morimoto_holomorphic_reduction`: dropping
 `[ConnectedSpace G]` falsifies the conclusion on the uncountable discrete `0`-dimensional complex

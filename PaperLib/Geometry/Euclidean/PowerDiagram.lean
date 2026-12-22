@@ -32,6 +32,12 @@ of Lloyd's alternating minimization in the `Metric` and `EuclideanGeometry.Spher
   `Metric.marginalLaguerreEnergy_lloydStep_twoPointSymmetricDirac_lt`: Huygens--Steiner identity,
   partition optimality, quantitative quadratic Lloyd descent, stationarity, and strict-descent
   witness $0 < 1$ on $\mathbb{R}$.
+
+## References
+
+* Solal Martin, Emilie Chouzenoux, Victor Elvira, *A novel sequential method for building upper
+  and lower bounds of moments of distributions*, arXiv:2512.01761 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

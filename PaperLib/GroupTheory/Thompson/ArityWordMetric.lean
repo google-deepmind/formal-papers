@@ -24,6 +24,11 @@ right-vine caret-replacement subgroups into $T_m$ over a finite linearly ordered
    `ThompsonGroupVn.wordLength_finiteGenSetFn_le_eighteen_mul_finiteGenSetTn`,
    `ThompsonGroupVn.isQuasiIsometricEmbedding_inclusion_thompsonFn_thompsonTn`,
    `ThompsonGroupVn.isQuasiIsometricEmbedding_caretEmbed_thompsonTn_allRightTree`.
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -39,7 +44,7 @@ section ImplicitHelpers
 variable {ι : Type*} [LinearOrder ι] [Fintype ι]
 
 private lemma leafAddr_cast {s₁ s₂ : ArityTree ι} (h : s₁ = s₂) {k₁ : Fin s₁.numLeaves}
-    {k₂ : Fin s₂.numLeaves} (hk : k₁.1 = k₂.1) : s₁.leafAddr k₁ = s₂.leafAddr k₂ := by
+    {k₂ : Fin s₂.numLeaves} (hk : k₁.val = k₂.val) : s₁.leafAddr k₁ = s₂.leafAddr k₂ := by
   subst h; cases Fin.ext hk; rfl
 
 omit [LinearOrder ι] in
@@ -53,18 +58,18 @@ private lemma branchOrderEquiv_lt_iff {a b : ι} :
     branchOrderEquiv ι a < branchOrderEquiv ι b ↔ a < b := by
   have hs : StrictMono (branchOrderEquiv ι).symm := fun i j hij ↦ by
     simpa [branchOrderEquiv_symm_apply] using List.pairwise_iff_getElem.mp
-      (pairwise_orderedAlphabet ι) i.1 j.1 (by rw [length_orderedAlphabet]; exact i.2)
-      (by rw [length_orderedAlphabet]; exact j.2) hij
+      (pairwise_orderedAlphabet ι) i.val j.val (by rw [length_orderedAlphabet]; exact i.isLt)
+      (by rw [length_orderedAlphabet]; exact j.isLt) hij
   simpa using (hs.lt_iff_lt (a := branchOrderEquiv ι a) (b := branchOrderEquiv ι b)).symm
 
 private lemma card_filter_lt_eq (a : ι) :
-    (Finset.univ.filter (· < a)).card = (branchOrderEquiv ι a).1 := by
-  let f : Fin (branchOrderEquiv ι a).1 → ι :=
-    fun j ↦ (branchOrderEquiv ι).symm (Fin.castLE (branchOrderEquiv ι a).2.le j)
+    (Finset.univ.filter (· < a)).card = (branchOrderEquiv ι a).val := by
+  let f : Fin (branchOrderEquiv ι a).val → ι :=
+    fun j ↦ (branchOrderEquiv ι).symm (Fin.castLE (branchOrderEquiv ι a).isLt.le j)
   have heq : Finset.univ.filter (· < a) = Finset.univ.image f := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, f]
-    exact ⟨fun h ↦ ⟨⟨(branchOrderEquiv ι x).1, branchOrderEquiv_lt_iff.mpr h⟩, by simp⟩,
-      fun ⟨j, hj⟩ ↦ hj ▸ branchOrderEquiv_lt_iff.mp (by rw [Equiv.apply_symm_apply]; exact j.2)⟩
+    exact ⟨fun h ↦ ⟨⟨(branchOrderEquiv ι x).val, branchOrderEquiv_lt_iff.mpr h⟩, by simp⟩,
+      fun ⟨j, hj⟩ ↦ hj ▸ branchOrderEquiv_lt_iff.mp (by rw [Equiv.apply_symm_apply]; exact j.isLt)⟩
   rw [heq, Finset.card_image_of_injective _ fun x y h ↦ Fin.ext <| congrArg Fin.val <|
     Fin.castLE_injective _ ((branchOrderEquiv ι).symm.injective h), Finset.card_fin]
 
@@ -88,7 +93,7 @@ private lemma one_le_card_sub_one (ι : Type*) [Fintype ι] [Nontrivial ι] :
     1 ≤ Fintype.card ι - 1 := by have := Fintype.one_lt_card (α := ι); omega
 
 private lemma splitLeaf_cast_eq {ι : Type*} [LinearOrder ι] [Fintype ι] {s₁ s₂ : ArityTree ι}
-    (h : s₁ = s₂) {i₁ : Fin s₁.numLeaves} {i₂ : Fin s₂.numLeaves} (hi : i₁.1 = i₂.1) :
+    (h : s₁ = s₂) {i₁ : Fin s₁.numLeaves} {i₂ : Fin s₂.numLeaves} (hi : i₁.val = i₂.val) :
     s₁.splitLeaf i₁ = s₂.splitLeaf i₂ := by subst h; cases Fin.ext hi; rfl
 
 end ImplicitHelpers2
@@ -185,11 +190,11 @@ private lemma numCarets_word_le {G : Type*} [Group G] (f : G →* ThompsonGroupV
 omit [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [DiscreteTopology ι] in
 omit [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [DiscreteTopology ι] in
 private lemma fin_div_card_sub_one_le (i : Fin (Fintype.card ι)) :
-    i.1 / (Fintype.card ι - 1) ≤ 1 := by
+    i.val / (Fintype.card ι - 1) ≤ 1 := by
   have hm := one_le_card_sub_one ι
-  by_cases hlt : i.1 < Fintype.card ι - 1
+  by_cases hlt : i.val < Fintype.card ι - 1
   · rw [Nat.div_eq_of_lt hlt]; exact Nat.zero_le _
-  · rw [show i.1 = Fintype.card ι - 1 by have := i.2; omega, Nat.div_self hm]
+  · rw [show i.val = Fintype.card ι - 1 by have := i.isLt; omega, Nat.div_self hm]
 
 
 end ExplicitHelpers
@@ -247,7 +252,7 @@ theorem xGen_mul_cGen_pow {k l : ℕ} (hk : 1 ≤ k) (hl0 : 0 < l)
         (allRightTree_splitLeaf_last (ι := ι) (k' + 1)))
       (splitLeaf_cast_eq rfl (congrArg Fin.val hσc_last)) _, mkTreePair_mul_same]; exact ⟨_, rfl⟩
   obtain ⟨r₁, hr₁⟩ := (isCyclicEquiv_iff_exists_pow_cyclicPerm hNk1 τ).mp <| by
-    rw [← treePerm_mem_thompsonTn_iff, treePerm_apply, ← hτ_eq]; exact (x * _).2
+    rw [← treePerm_mem_thompsonTn_iff, treePerm_apply, ← hτ_eq]; exact (x * _).property
   let r₀ := r₁ % Tk1.numLeaves; have hr₀_lt : r₀ < Tk1.numLeaves := Nat.mod_lt r₁ hNk1
   have hr₁_mod : τ = cyclicPerm hNk1 ^ r₀ := by rw [hr₁, ← pow_mod_orderOf, orderOf_cyclicPerm]
   let r₂ := Tk1.numLeaves - l
@@ -340,8 +345,8 @@ theorem exists_pcq_factorization (ω : thompsonTn ι) :
         (midPermOfTreePair ι D R σ) = (toAllRight ι R : ThompsonGroupVn ι) *
         (ω : ThompsonGroupVn ι) * (toAllRight ι D : ThompsonGroupVn ι)⁻¹ by rw [← hω, hconj]; group]
     exact (thompsonTn ι).mul_mem ((thompsonTn ι).mul_mem
-      (thompsonFn_le_thompsonTn ι (toAllRight ι R).2) ω.2)
-      ((thompsonTn ι).inv_mem (thompsonFn_le_thompsonTn ι (toAllRight ι D).2))
+      (thompsonFn_le_thompsonTn ι (toAllRight ι R).property) ω.property)
+      ((thompsonTn ι).inv_mem (thompsonFn_le_thompsonTn ι (toAllRight ι D).property))
   let r₀ := r % Tk.numLeaves; have hr₀_lt : r₀ < Tk.numLeaves := Nat.mod_lt r hNTk
   let l := if r₀ = 0 then 0 else Tk.numLeaves - r₀
   have hperm : midPermOfTreePair ι D R σ = (cyclicPerm hNTk)⁻¹ ^ l := by
@@ -641,7 +646,7 @@ theorem isQuasiIsometricEmbedding_caretEmbed_thompsonTn_allRightTree
     have h2 : numCarets ((φ g : thompsonTn ι₂) : ThompsonGroupVn ι₂) ≤
         l * numCarets ((g : thompsonTn ι₁) : ThompsonGroupVn ι₁) := by
       rw [coe_caretEmbed_thompsonTn]
-      exact (numCarets_caretEmbed_le (allRightTree ι₂ l) hβ g.1).trans_eq
+      exact (numCarets_caretEmbed_le (allRightTree ι₂ l) hβ g.val).trans_eq
         (by rw [numInternal_allRightTree])
     have h3 := numCarets_le_three_mul_wordLength_finiteGenSetTn ι₁ g
     calc Group.wordLength (finiteGenSetTn ι₂) (φ g)
@@ -659,7 +664,7 @@ theorem isQuasiIsometricEmbedding_caretEmbed_thompsonTn_allRightTree
     have h2 : numCarets ((g : thompsonTn ι₁) : ThompsonGroupVn ι₁) ≤
         numCarets ((φ g : thompsonTn ι₂) : ThompsonGroupVn ι₂) := by
       rw [coe_caretEmbed_thompsonTn]
-      exact numCarets_le_numCarets_caretEmbed_allRightTree hβ g.1
+      exact numCarets_le_numCarets_caretEmbed_allRightTree hβ g.val
     have h3 := numCarets_le_three_mul_wordLength_finiteGenSetTn ι₂ (φ g)
     have h4 : Fintype.card ι₁ - 1 = l * (Fintype.card ι₂ - 1) := by omega
     rw [h4] at h1

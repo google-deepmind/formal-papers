@@ -38,6 +38,11 @@ cardinality bounds for semiregular (`IsCancelSMul`) actions, exact non-free `2`-
   `Finset.freeInvariantPackingNum_fin_two_zmod_two_eq_zero`,
   `Finset.not_isFreeInvariantTPacking_fin_two_zmod_two_singleton`,
   `MulAction.pow_lt_nonFreeSubsetCount_fin_two_zmod_two`.
+
+## References
+
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -404,26 +409,26 @@ theorem nonFreeSubsetCount_le_pow (G V : Type*) [Group G] [Fintype V] [Decidable
       have hC_mem_ne : ∀ O ∈ C, O.Nonempty := fun O hO ↦ by
         rcases mem_image.mp hO with ⟨x, -, rfl⟩; exact ⟨x, mem_zpowOrbit_self g x⟩
       let eC : Fin #C ≃ C := C.equivFin.symm
-      let rep : C → V := fun O ↦ (hC_mem_ne O.1 O.2).choose
-      have hrep_orbit : ∀ O : C, zpowOrbit g (rep O) = O.1 := fun O ↦ by
-        rcases mem_image.mp O.2 with ⟨x, -, hx⟩
-        exact (zpowOrbit_eq_of_mem (hx ▸ (hC_mem_ne O.1 O.2).choose_spec)).trans hx
+      let rep : C → V := fun O ↦ (hC_mem_ne O.val O.property).choose
+      have hrep_orbit : ∀ O : C, zpowOrbit g (rep O) = O.val := fun O ↦ by
+        rcases mem_image.mp O.property with ⟨x, -, hx⟩
+        exact (zpowOrbit_eq_of_mem (hx ▸ (hC_mem_ne O.val O.property).choose_spec)).trans hx
       let f : Fin (t / 2) → V := fun i ↦
-        if h : i.1 < #C then rep (eC ⟨i.1, h⟩) else rep (eC ⟨0, card_pos.mpr hCne⟩)
+        if h : i.val < #C then rep (eC ⟨i.val, h⟩) else rep (eC ⟨0, card_pos.mpr hCne⟩)
       refine mem_image.mpr ⟨(g, f), mem_univ _, ?_⟩
       dsimp only [decode]; rw [← hC_union]; ext z
       simp only [mem_biUnion, mem_univ, true_and, id_eq]
       constructor
       · rintro ⟨i, hi⟩; dsimp only [f] at hi; split_ifs at hi with hlt
-        · exact ⟨(eC ⟨i.1, hlt⟩).1, (eC ⟨i.1, hlt⟩).2, by rwa [← hrep_orbit]⟩
-        · exact ⟨(eC ⟨0, card_pos.mpr hCne⟩).1, (eC ⟨0, card_pos.mpr hCne⟩).2,
+        · exact ⟨(eC ⟨i.val, hlt⟩).val, (eC ⟨i.val, hlt⟩).property, by rwa [← hrep_orbit]⟩
+        · exact ⟨(eC ⟨0, card_pos.mpr hCne⟩).val, (eC ⟨0, card_pos.mpr hCne⟩).property,
             by rwa [← hrep_orbit]⟩
       · rintro ⟨O, hO, hz⟩
         let j : Fin #C := C.equivFin ⟨O, hO⟩
-        refine ⟨⟨j.1, lt_of_lt_of_le j.2 hC_le⟩, ?_⟩
-        have hfval : f ⟨j.1, lt_of_lt_of_le j.2 hC_le⟩ = rep (eC j) := by
+        refine ⟨⟨j.val, lt_of_lt_of_le j.isLt hC_le⟩, ?_⟩
+        have hfval : f ⟨j.val, lt_of_lt_of_le j.isLt hC_le⟩ = rep (eC j) := by
           dsimp only [f]; split_ifs with hlt; · rfl
-          · exact False.elim (hlt j.2)
+          · exact False.elim (hlt j.isLt)
         rw [hfval, hrep_orbit]; simpa [eC, j] using hz
     have hcardG : Fintype.card G ≤ Fintype.card V :=
       (Nat.card_eq_fintype_card (α := G)) ▸ natCard_le_card_of_isCancelSMul G V ⟨x₀⟩

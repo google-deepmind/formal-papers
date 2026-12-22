@@ -47,6 +47,11 @@ geometric corollaries:
   smooth boundaryless Riemannian manifolds.
 * `ProbabilityTheory.isStochasticallyComplete_euclidean`: stochastic completeness of
   finite-dimensional real inner product spaces.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

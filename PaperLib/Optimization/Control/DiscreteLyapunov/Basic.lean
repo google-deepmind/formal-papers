@@ -40,6 +40,11 @@ stability and Lyapunov theory on canonical real `Matrix` carriers:
   `Matrix.sum_dotProduct_steinLinearMap_pow_mulVec`, `Matrix.isSchurStable_transpose_iff`,
   `Matrix.isDetectable_iff_isStabilizable_transpose`,
   `Matrix.isStabilizable_iff_isDetectable_transpose`.
+
+## References
+
+* Anilkumar Parsi, Diyou Liu, Andrea Iannelli, Roy S. Smith, *Dual adaptive MPC using an exact
+  set-membership reformulation*, arXiv:2211.16300 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

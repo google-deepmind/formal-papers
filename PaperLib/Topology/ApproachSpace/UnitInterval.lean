@@ -30,6 +30,11 @@ contractions `f : X → unitInterval` via `Filter.unitLimsup`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,9 +108,9 @@ theorem adhSet_unitInterval {A : Set unitInterval} (hA : A.Nonempty) (v : unitIn
     refine iSup₂_le fun F hFA ↦ ?_
     rw [limit_unitInterval_eq_iInf_grill]
     exact iInf₂_le A hFA
-  · let G : Filter unitInterval := ⨅ r : Set.Ioi (sInf A), 𝓟 (Set.Iic r.1)
-    have hdir : Directed (· ≥ ·) (fun r : Set.Ioi (sInf A) ↦ 𝓟 (Set.Iic r.1)) :=
-      fun r₁ r₂ ↦ ⟨⟨min r₁.1 r₂.1, lt_min r₁.2 r₂.2⟩,
+  · let G : Filter unitInterval := ⨅ r : Set.Ioi (sInf A), 𝓟 (Set.Iic r.val)
+    have hdir : Directed (· ≥ ·) (fun r : Set.Ioi (sInf A) ↦ 𝓟 (Set.Iic r.val)) :=
+      fun r₁ r₂ ↦ ⟨⟨min r₁.val r₂.val, lt_min r₁.property r₂.property⟩,
         Filter.principal_mono.mpr (Set.Iic_subset_Iic.mpr (min_le_left _ _)),
         Filter.principal_mono.mpr (Set.Iic_subset_Iic.mpr (min_le_right _ _))⟩
     have hne_GA : (G ⊓ 𝓟 A).NeBot := by
@@ -114,7 +119,7 @@ theorem adhSet_unitInterval {A : Set unitInterval} (hA : A.Nonempty) (v : unitIn
       by_cases hIoi : (Set.Ioi (sInf A)).Nonempty
       · have : Nonempty (Set.Ioi (sInf A)) := hIoi.to_subtype
         obtain ⟨r, hr⟩ := (Filter.mem_iInf_of_directed hdir s).mp hs
-        have hr_lt : sInf A < r.1 := r.2
+        have hr_lt : sInf A < r.val := r.property
         obtain ⟨a, haA, har⟩ := sInf_lt_iff.mp hr_lt
         exact ⟨a, hr har.le, haA⟩
       · have hbot : G = ⊤ := by

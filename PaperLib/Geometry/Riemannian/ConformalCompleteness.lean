@@ -64,6 +64,12 @@ geometry:
   `RiemannianGeometry.conformalDiffeomorph_of_pullback_eq_sq_of_le`,
   `RiemannianGeometry.completeSpace_of_pullback_eq_sq`,
   `RiemannianGeometry.completeSpace_of_pullback_eq_sq_of_le`
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -650,7 +656,7 @@ private lemma norm_curveVelocity_le_of_eventuallyEq_comp
           rw [TauCeti.Manifold.curveVelocityLiftWithin_apply,
             TauCeti.Manifold.curveVelocityWithin_univ,
             TauCeti.Manifold.curveVelocityWithin_of_mem_nhds hU]
-  exact (hnorm (γ t) _).trans_eq (congrArg (fun z : TangentBundle J N ↦ ‖z.2‖) hmk)
+  exact (hnorm (γ t) _).trans_eq (congrArg (fun z : TangentBundle J N ↦ ‖z.snd‖) hmk)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
@@ -949,28 +955,28 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
       fun t ht ↦ hr_sub (hrad_ball y hy t ht)
   have hrad0 : ∀ y : N, rad y 0 = y₀ := fun y ↦ by simp [rad, φ]
   have hrad1 : ∀ y ∈ U, rad y 1 = y := fun y hy ↦ by simp [rad, φ.left_inv hy.1]
-  have hH_cont : Continuous (fun p : U × Icc (0 : ℝ) 1 ↦ rad p.1.1 p.2.1) := by
-    have hφU : Continuous (fun y : U ↦ φ y.1) :=
+  have hH_cont : Continuous (fun p : U × Icc (0 : ℝ) 1 ↦ rad p.1.val p.2.val) := by
+    have hφU : Continuous (fun y : U ↦ φ y.val) :=
       ((continuousOn_extChartAt (I := J) y₀).mono inter_subset_left).domRestrict
-    have hlin : Continuous (fun p : U × Icc (0 : ℝ) 1 ↦ φ y₀ + p.2.1 • (φ p.1.1 - φ y₀)) :=
+    have hlin : Continuous (fun p : U × Icc (0 : ℝ) 1 ↦ φ y₀ + p.2.val • (φ p.1.val - φ y₀)) :=
       continuous_const.add
-        ((continuous_subtype_val.comp continuous_snd).smul
+        ((continuous_subtypeVal.comp continuous_snd).smul
           ((hφU.comp continuous_fst).sub continuous_const))
     exact (continuousOn_extChartAt_symm (I := J) y₀).comp_continuous hlin
-      fun p ↦ hr_sub (hrad_ball p.1.1 p.1.2 p.2.1 p.2.2)
+      fun p ↦ hr_sub (hrad_ball p.1.val p.1.property p.2.val p.2.property)
   have hex_rad : ∀ (x : f ⁻¹' {y₀}) (y : U),
-      ∃ γ : ℝ → M, ContMDiffOn 𝓘(ℝ) I 1 γ (Icc 0 1) ∧ γ 0 = x.1 ∧
-        ∀ t ∈ Icc (0 : ℝ) 1, f (γ t) = rad y.1 t := fun x y ↦
-    (existsUnique_lift_of_norm_le_norm_mfderiv hdim hf hnorm (hrad_C1 y.1 y.2)
-      ((hrad0 y.1).trans (Set.mem_singleton_iff.mp x.2).symm)).1
+      ∃ γ : ℝ → M, ContMDiffOn 𝓘(ℝ) I 1 γ (Icc 0 1) ∧ γ 0 = x.val ∧
+        ∀ t ∈ Icc (0 : ℝ) 1, f (γ t) = rad y.val t := fun x y ↦
+    (existsUnique_lift_of_norm_le_norm_mfderiv hdim hf hnorm (hrad_C1 y.val y.property)
+      ((hrad0 y.val).trans (Set.mem_singleton_iff.mp x.property).symm)).1
   classical
   let lift : f ⁻¹' {y₀} → U → ℝ → M := fun x y ↦ (hex_rad x y).choose
   have hlift_C1 : ∀ x y, ContMDiffOn 𝓘(ℝ) I 1 (lift x y) (Icc 0 1) :=
     fun x y ↦ (hex_rad x y).choose_spec.1
-  have hlift_0 : ∀ x y, lift x y 0 = x.1 := fun x y ↦ (hex_rad x y).choose_spec.2.1
-  have hlift_f : ∀ x y, ∀ t ∈ Icc (0 : ℝ) 1, f (lift x y t) = rad y.1 t :=
+  have hlift_0 : ∀ x y, lift x y 0 = x.val := fun x y ↦ (hex_rad x y).choose_spec.2.1
+  have hlift_f : ∀ x y, ∀ t ∈ Icc (0 : ℝ) 1, f (lift x y t) = rad y.val t :=
     fun x y ↦ (hex_rad x y).choose_spec.2.2
-  let sec : f ⁻¹' {y₀} → N → M := fun x y ↦ if hy : y ∈ U then lift x ⟨y, hy⟩ 1 else x.1
+  let sec : f ⁻¹' {y₀} → N → M := fun x y ↦ if hy : y ∈ U then lift x ⟨y, hy⟩ 1 else x.val
   have hsec_proj : ∀ x, ∀ y ∈ U, f (sec x y) = y := fun x y hy ↦ by
     simp only [sec, hy, ↓reduceDIte]
     rw [hlift_f x ⟨y, hy⟩ 1 (right_mem_Icc.mpr zero_le_one), hrad1 y hy]
@@ -998,18 +1004,20 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
   swap
   · have : IsEmpty (f ⁻¹' {y₀}) := isEmpty_coe_sort.mpr (not_nonempty_iff_eq_empty.mp hF)
     exact IsEvenlyCovered.of_preimage_eq_empty _ (hUo.mem_nhds hy₀U)
-      (eq_empty_of_forall_notMem fun p hp ↦ by obtain ⟨x, -⟩ := hexh p hp; exact hF ⟨x.1, x.2⟩)
+      (eq_empty_of_forall_notMem fun p hp ↦ by
+        obtain ⟨x, -⟩ := hexh p hp
+        exact hF ⟨x.val, x.property⟩)
   have hsec_local : ∀ (x : f ⁻¹' {y₀}) (y₁ : U),
       ∃ (ψ : PartialDiffeomorph J I N M ∞),
-        y₁.1 ∈ ψ.source ∧ sec x y₁.1 ∈ ψ.target ∧
+        y₁.val ∈ ψ.source ∧ sec x y₁.val ∈ ψ.target ∧
         (∀ y ∈ ψ.source, f (ψ y) = y) ∧
-        ∀ᶠ y in 𝓝 y₁.1, y ∈ U ∧ y ∈ ψ.source ∧ sec x y = ψ y := fun x y₁ ↦ by
+        ∀ᶠ y in 𝓝 y₁.val, y ∈ U ∧ y ∈ ψ.source ∧ sec x y = ψ y := fun x y₁ ↦ by
     let γ := lift x y₁
-    have hγ_cont : Continuous (fun s : Icc (0 : ℝ) 1 ↦ γ s.1) :=
+    have hγ_cont : Continuous (fun s : Icc (0 : ℝ) 1 ↦ γ s.val) :=
       (hlift_C1 x y₁).continuousOn.domRestrict
     obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ
-      (fun s : Icc (0 : ℝ) 1 ↦ ((hloc (γ s.1)).localInverse.open_target).preimage hγ_cont)
-      (fun s _ ↦ mem_iUnion.mpr ⟨s, mem_preimage.mpr (hloc (γ s.1)).localInverse_mem_target⟩)
+      (fun s : Icc (0 : ℝ) 1 ↦ ((hloc (γ s.val)).localInverse.open_target).preimage hγ_cont)
+      (fun s _ ↦ mem_iUnion.mpr ⟨s, mem_preimage.mpr (hloc (γ s.val)).localInverse_mem_target⟩)
     obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
     let m : ℕ := n + 1
     have hm_posR : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.succ_pos n)
@@ -1020,7 +1028,7 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
     have hτ_mem : ∀ k ≤ m, τ k ∈ Icc (0 : ℝ) 1 := fun k hk ↦
       ⟨div_nonneg (Nat.cast_nonneg k) hm_posR.le, (div_le_one hm_posR).mpr (Nat.cast_le.mpr hk)⟩
     have hex_chart : ∀ k < m, ∃ s : Icc (0 : ℝ) 1,
-        ∀ t ∈ Icc (τ k) (τ (k + 1)), γ t ∈ (hloc (γ s.1)).localInverse.target := fun k hk ↦ by
+        ∀ t ∈ Icc (τ k) (τ (k + 1)), γ t ∈ (hloc (γ s.val)).localInverse.target := fun k hk ↦ by
       obtain ⟨s, hs⟩ := hleb ⟨τ k, hτ_mem k hk.le⟩ (mem_univ _)
       refine ⟨s, fun t ht ↦ ?_⟩
       have ht_mem : t ∈ Icc (0 : ℝ) 1 :=
@@ -1032,34 +1040,34 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
         exact (sub_le_sub_right ht.2 (τ k)).trans_lt (hdiff ▸ hstep_lt))
     let center : ∀ k < m, Icc (0 : ℝ) 1 := fun k hk ↦ (hex_chart k hk).choose
     have hcenter_spec : ∀ (k : ℕ) (hk : k < m),
-        ∀ t ∈ Icc (τ k) (τ (k + 1)), γ t ∈ (hloc (γ (center k hk).1)).localInverse.target :=
+        ∀ t ∈ Icc (τ k) (τ (k + 1)), γ t ∈ (hloc (γ (center k hk).val)).localInverse.target :=
       fun k hk ↦ (hex_chart k hk).choose_spec
     let ψk : ∀ k < m, PartialDiffeomorph J I N M ∞ :=
-      fun k hk ↦ (hloc (γ (center k hk).1)).localInverse
-    have hslab : ∀ (k : ℕ) (hk : k < m), ∀ᶠ y in 𝓝 y₁.1,
+      fun k hk ↦ (hloc (γ (center k hk).val)).localInverse
+    have hslab : ∀ (k : ℕ) (hk : k < m), ∀ᶠ y in 𝓝 y₁.val,
         y ∈ U ∧ ∀ t ∈ Icc (τ k) (τ (k + 1)), rad y t ∈ (ψk k hk).source := fun k hk ↦ by
       let Ksub : Set (Icc (0 : ℝ) 1) := Subtype.val ⁻¹' Icc (τ k) (τ (k + 1))
       have hsub : ({y₁} : Set U) ×ˢ Ksub ⊆
-          (fun p : U × Icc (0 : ℝ) 1 ↦ rad p.1.1 p.2.1) ⁻¹' (ψk k hk).source := by
+          (fun p : U × Icc (0 : ℝ) 1 ↦ rad p.1.val p.2.val) ⁻¹' (ψk k hk).source := by
         rintro ⟨y, t⟩ ⟨hy, ht⟩
-        rw [mem_preimage, show y = y₁ from hy, ← hlift_f x y₁ t.1 t.2]
-        have hγt : γ t.1 ∈ (ψk k hk).target := hcenter_spec k hk t.1 ht
-        have hsym : (ψk k hk).toPartialEquiv.symm (γ t.1) ∈ (ψk k hk).source :=
+        rw [mem_preimage, show y = y₁ from hy, ← hlift_f x y₁ t.val t.property]
+        have hγt : γ t.val ∈ (ψk k hk).target := hcenter_spec k hk t.val ht
+        have hsym : (ψk k hk).toPartialEquiv.symm (γ t.val) ∈ (ψk k hk).source :=
           (ψk k hk).map_target hγt
-        have hfeq : f (γ t.1) = (ψk k hk).toPartialEquiv.symm (γ t.1) := by
-          have h1 := (hloc (γ (center k hk).1)).localInverse_right_inv hsym
+        have hfeq : f (γ t.val) = (ψk k hk).toPartialEquiv.symm (γ t.val) := by
+          have h1 := (hloc (γ (center k hk).val)).localInverse_right_inv hsym
           rwa [(ψk k hk).right_inv hγt] at h1
         exact hfeq ▸ hsym
       obtain ⟨V, _, hVo, _, hy₁V, hKV, hVW⟩ := generalized_tube_lemma isCompact_singleton
-        (isClosed_Icc.preimage continuous_subtype_val).isCompact
+        (isClosed_Icc.preimage continuous_subtypeVal).isCompact
         ((ψk k hk).open_source.preimage hH_cont) hsub
-      filter_upwards [(hUo.isOpenMap_subtype_val V hVo).mem_nhds ⟨y₁, hy₁V rfl, rfl⟩] with y hy
+      filter_upwards [(hUo.isOpenMap_subtypeVal V hVo).mem_nhds ⟨y₁, hy₁V rfl, rfl⟩] with y hy
       rcases hy with ⟨⟨y', hy'U⟩, hy'V, rfl⟩
       refine ⟨hy'U, fun t ht ↦ ?_⟩
       let t' : Icc (0 : ℝ) 1 := ⟨t, (hτ_mem k hk.le).1.trans ht.1, ht.2.trans (hτ_mem (k + 1) hk).2⟩
       exact hVW (a := (⟨y', hy'U⟩, t')) ⟨hy'V, hKV (show t' ∈ Ksub from ht)⟩
     have hind : ∀ (k : ℕ) (hk : 1 ≤ k) (hkm : k ≤ m),
-        ∀ᶠ y in 𝓝 y₁.1,
+        ∀ᶠ y in 𝓝 y₁.val,
           ∃ hyU : y ∈ U, rad y (τ k) ∈ (ψk (k - 1) (by omega)).source ∧
             lift x ⟨y, hyU⟩ (τ k) = (ψk (k - 1) (by omega)) (rad y (τ k)) := by
       intro k hk hkm
@@ -1067,33 +1075,33 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
       | zero => exact absurd hk (by decide)
       | succ j ih =>
         have hjm : j < m := hkm
-        have hprev_in_tgt : ∀ᶠ y in 𝓝 y₁.1,
+        have hprev_in_tgt : ∀ᶠ y in 𝓝 y₁.val,
             ∃ hyU : y ∈ U, lift x ⟨y, hyU⟩ (τ j) ∈ (ψk j hjm).target := by
           rcases Nat.eq_zero_or_pos j with rfl | hjpos
-          · filter_upwards [hUo.mem_nhds y₁.2] with y hyU
+          · filter_upwards [hUo.mem_nhds y₁.property] with y hyU
             refine ⟨hyU, ?_⟩
             rw [show τ 0 = 0 by simp [τ], hlift_0]
             simpa only [γ, hlift_0] using hcenter_spec 0 hjm 0 (by simp [τ, hm_posR.le])
           · let ψprev := ψk (j - 1) (by omega)
-            have hrad_cont : ContinuousAt (fun y : N ↦ rad y (τ j)) y₁.1 := by
-              have hcomp : Continuous (fun y : U ↦ rad y.1 (τ j)) :=
+            have hrad_cont : ContinuousAt (fun y : N ↦ rad y (τ j)) y₁.val := by
+              have hcomp : Continuous (fun y : U ↦ rad y.val (τ j)) :=
                 hH_cont.comp (continuous_id.prodMk
                   (continuous_const (y := (⟨τ j, hτ_mem j hjm.le⟩ : Icc (0 : ℝ) 1))))
               exact (continuousOn_iff_continuous_domRestrict.mpr hcomp).continuousAt
-                (hUo.mem_nhds y₁.2)
+                (hUo.mem_nhds y₁.property)
             have hτ_end : τ j ∈ Icc (τ (j - 1)) (τ (j - 1 + 1)) :=
               ⟨div_le_div_of_nonneg_right (Nat.cast_le.mpr (Nat.sub_le j 1)) hm_posR.le,
                 le_of_eq (congrArg τ (Nat.sub_add_cancel hjpos).symm)⟩
-            have hval_y1 : ψprev (rad y₁.1 (τ j)) = γ (τ j) := by
+            have hval_y1 : ψprev (rad y₁.val (τ j)) = γ (τ j) := by
               rw [← hlift_f x y₁ (τ j) (hτ_mem j hjm.le)]
-              exact (hloc (γ (center (j - 1) (by omega)).1)).localInverse_left_inv
+              exact (hloc (γ (center (j - 1) (by omega)).val)).localInverse_left_inv
                 (hcenter_spec (j - 1) (by omega) (τ j) hτ_end)
-            have hcont_comp : ContinuousAt (fun y : N ↦ ψprev (rad y (τ j))) y₁.1 :=
+            have hcont_comp : ContinuousAt (fun y : N ↦ ψprev (rad y (τ j))) y₁.val :=
               ContinuousAt.comp (g := ⇑ψprev) (f := fun y : N ↦ rad y (τ j))
                 ((ψprev.contMDiffOn_toFun.continuousOn).continuousAt
                   (ψprev.open_source.mem_nhds
                     ((hslab (j - 1) (by omega)).self_of_nhds.2 (τ j) hτ_end))) hrad_cont
-            have hmem_tgt : ∀ᶠ y in 𝓝 y₁.1, ψprev (rad y (τ j)) ∈ (ψk j hjm).target :=
+            have hmem_tgt : ∀ᶠ y in 𝓝 y₁.val, ψprev (rad y (τ j)) ∈ (ψk j hjm).target :=
               hcont_comp.preimage_mem_nhds ((ψk j hjm).open_target.mem_nhds (by
                 rw [hval_y1]
                 exact hcenter_spec j hjm (τ j) ⟨le_rfl,
@@ -1113,18 +1121,18 @@ theorem isCoveringMap_of_norm_le_norm_mfderiv [CompleteSpace M] [J.Boundaryless]
             ⟨le_rfl, hstep⟩ (by
               simp only [Function.comp_apply]
               rw [← hlift_f x ⟨y, hyU⟩ (τ j) (hτ_mem j hjm.le)]
-              exact ((hloc (γ (center j hjm).1)).localInverse_left_inv htgt).symm)
+              exact ((hloc (γ (center j hjm).val)).localInverse_left_inv htgt).symm)
             (fun t ht ↦ hlift_f x ⟨y, hyU⟩ t (hτ_sub ht))
-            (fun t ht ↦ (hloc (γ (center j hjm).1)).localInverse_right_inv (hrad_slab t ht))
+            (fun t ht ↦ (hloc (γ (center j hjm).val)).localInverse_right_inv (hrad_slab t ht))
             ⟨hstep, le_rfl⟩⟩
     let ψ_last := ψk (m - 1) (by omega)
-    have hsec_eq : ∀ᶠ y in 𝓝 y₁.1, y ∈ U ∧ y ∈ ψ_last.source ∧ sec x y = ψ_last y := by
+    have hsec_eq : ∀ᶠ y in 𝓝 y₁.val, y ∈ U ∧ y ∈ ψ_last.source ∧ sec x y = ψ_last y := by
       filter_upwards [hind m (Nat.succ_le_succ (Nat.zero_le n)) le_rfl] with y ⟨hyU, hsrc, heq⟩
       rw [show τ m = 1 from div_self hm_posR.ne', hrad1 y hyU] at hsrc heq
       exact ⟨hyU, hsrc, by simp only [sec, hyU, ↓reduceDIte]; exact heq⟩
     have hy1_spec := hsec_eq.self_of_nhds
     exact ⟨ψ_last, hy1_spec.2.1, hy1_spec.2.2 ▸ ψ_last.map_source hy1_spec.2.1,
-      fun y hy ↦ (hloc (γ (center (m - 1) (by omega)).1)).localInverse_right_inv hy, hsec_eq⟩
+      fun y hy ↦ (hloc (γ (center (m - 1) (by omega)).val)).localInverse_right_inv hy, hsec_eq⟩
   have hsec_cont : ∀ x : f ⁻¹' {y₀}, ContinuousOn (sec x) U := fun x y₁ hy₁ ↦ by
     obtain ⟨ψ, hy₁_src, _, _, hev⟩ := hsec_local x ⟨y₁, hy₁⟩
     exact (((ψ.contMDiffOn_toFun.continuousOn).continuousAt
@@ -1181,7 +1189,7 @@ theorem surjective_of_norm_le_norm_mfderiv
     obtain ⟨_, U, hyU, hUo, _, H, _⟩ := hcov y
     refine mem_nhds_iff.mpr ⟨U, fun z hz ↦ ?_, hUo, hyU⟩
     rintro ⟨x, rfl⟩
-    exact hy ⟨(H ⟨x, hz⟩).2.1, (H ⟨x, hz⟩).2.2⟩
+    exact hy ⟨(H ⟨x, hz⟩).2.val, (H ⟨x, hz⟩).2.property⟩
   exact Set.range_eq_univ.mp <|
     (isClopen_iff.mp ⟨hclosed, hcov.isOpenMap.isOpen_range⟩).resolve_left
       (Set.Nonempty.ne_empty ⟨f (Classical.arbitrary M), mem_range_self _⟩)
@@ -1393,7 +1401,7 @@ theorem completeSpace_of_norm_le_norm_mfderiv [Nonempty M] [CompleteSpace M]
       have hspeed : ‖TauCeti.Manifold.curveVelocityWithin J γ D t‖ = ‖w‖ := by
         rw [hgeo.isGeodesicCurveOn.norm_curveVelocityWithin_eq
           TauCeti.Manifold.isPreconnected_geodesicInterval (hIco_sub ⟨ht.1.le, ht.2⟩) h0D]
-        exact congrArg (fun z : TangentBundle J N ↦ ‖z.2‖) hgeo.initial_eq
+        exact congrArg (fun z : TangentBundle J N ↦ ‖z.snd‖) hgeo.initial_eq
       exact (norm_curveVelocity_le_of_eventuallyEq_comp hf hnorm
         ((hΓ_sm t ht).mdifferentiableAt one_ne_zero) hfg
         (TauCeti.Manifold.isOpen_geodesicInterval.mem_nhds (hIco_sub ⟨ht.1.le, ht.2⟩))).trans_eq
@@ -1401,7 +1409,7 @@ theorem completeSpace_of_norm_le_norm_mfderiv [Nonempty M] [CompleteSpace M]
     have htb : TotallyBounded (Γ '' Ioo 0 b) := by
       have huniv : TotallyBounded (univ : Set (Ioo (0 : ℝ) b)) := by
         simpa using totallyBounded_preimage
-          (f := (Subtype.val : Ioo (0 : ℝ) b → ℝ)) isUniformEmbedding_subtype_val.isUniformInducing
+          (f := (Subtype.val : Ioo (0 : ℝ) b → ℝ)) isUniformEmbedding_subtypeVal.isUniformInducing
           ((isCompact_Icc (a := (0 : ℝ)) (b := b)).totallyBounded.subset Ioo_subset_Icc_self)
       simpa using huniv.image hΓ_lip.to_restrict.uniformContinuous
     have hKN : IsCompact (f '' closure (Γ '' Ioo 0 b)) :=

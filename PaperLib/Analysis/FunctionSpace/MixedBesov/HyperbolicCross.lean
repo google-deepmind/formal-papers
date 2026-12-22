@@ -49,6 +49,11 @@ trigonometric polynomials on `UnitAddTorus (Fin d)`.
   `PaperLib.UnitAddTorus.exists_subspace_eval_ge_sqrt_finrank`: finite-dimensional
   `L²`-orthonormal trace lower bounds for block-decomposed and global trigonometric polynomial
   subspaces.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -975,8 +980,8 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
       a ∈ W ∧ ‖a‖ = 1 ∧ ∃ x₀ : UnitAddTorus (Fin d),
         Real.sqrt ((Module.finrank ℂ W : ℝ) / (Fintype.card ι : ℝ)) ≤
           ‖∑ k ∈ (B i₀).attach,
-            a ⟨k.1, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩⟩ *
-              mFourier k.1 x₀‖ := by
+            a ⟨k.val, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩⟩ *
+              mFourier k.val x₀‖ := by
   classical
   let S : Finset (Fin d → ℤ) := Finset.univ.biUnion B
   let r : ℕ := Module.finrank ℂ W
@@ -985,13 +990,13 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
     if hk : k ∈ B i then v ⟨k, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hk⟩⟩ else 0
   let P : ι → EuclideanSpace ℂ S → UnitAddTorus (Fin d) → ℂ := fun i v x ↦
     ∑ k ∈ (B i).attach,
-      v ⟨k.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x
+      v ⟨k.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.property⟩⟩ * mFourier k.val x
   have hP_eq : ∀ i v x, P i v x = torusTrigPoly (B i) (coeff i v) x := by
     intro i v x
     rw [torusTrigPoly_apply]
     dsimp only [P]
     rw [← Finset.sum_attach (B i) (fun k ↦ coeff i v k * mFourier k x)]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp only [coeff, k.2, ↓reduceDIte]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp only [coeff, k.property, ↓reduceDIte]
   have hP_cont : ∀ i v, Continuous (P i v) := by
     intro i v
     have hEq : P i v = torusTrigPoly (B i) (coeff i v) := funext fun x ↦ hP_eq i v x
@@ -1000,7 +1005,7 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
   have hparseval : ∀ i v,
       ∫ x : UnitAddTorus (Fin d), ‖P i v x‖ ^ 2 =
         ∑ k ∈ (B i).attach,
-          ‖v ⟨k.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.2⟩⟩‖ ^ 2 := by
+          ‖v ⟨k.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.property⟩⟩‖ ^ 2 := by
     intro i v
     have hC := integral_torusTrigPoly_mul_conj (B i) (B i) (coeff i v) (coeff i v)
     rw [Finset.inter_self] at hC
@@ -1019,11 +1024,12 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
     have hrhs :
         (∑ k ∈ B i, coeff i v k * conj (coeff i v k)) =
           ((∑ k ∈ (B i).attach,
-            ‖v ⟨k.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.2⟩⟩‖ ^ 2 : ℝ) : ℂ) := by
+            ‖v ⟨k.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.property⟩⟩‖ ^ 2 :
+              ℝ) : ℂ) := by
       rw [← Finset.sum_attach (B i) (fun k ↦ coeff i v k * conj (coeff i v k)),
         Complex.ofReal_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by
-        simp only [coeff, k.2, ↓reduceDIte, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        simp only [coeff, k.property, ↓reduceDIte, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     exact Complex.ofReal_injective (hlhs.symm.trans (hC.trans hrhs))
   have hsum_blocks : ∀ v : EuclideanSpace ℂ S,
       ∑ i : ι, ∫ x : UnitAddTorus (Fin d), ‖P i v x‖ ^ 2 = ‖v‖ ^ 2 := by
@@ -1031,20 +1037,20 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
     simp_rw [hparseval]
     have hrew : ∀ i : ι,
         (∑ k ∈ (B i).attach,
-          ‖v ⟨k.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.2⟩⟩‖ ^ 2) =
+          ‖v ⟨k.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.property⟩⟩‖ ^ 2) =
           ∑ k ∈ B i, if hk : k ∈ S then ‖v ⟨k, hk⟩‖ ^ 2 else 0 := by
       intro i
       rw [← Finset.sum_attach (B i) (fun k ↦ if hk : k ∈ S then ‖v ⟨k, hk⟩‖ ^ 2 else 0)]
       exact Finset.sum_congr rfl fun k _ ↦ by
-        have hkS : k.1 ∈ S := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.2⟩
+        have hkS : k.val ∈ S := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, k.property⟩
         simp only [hkS, ↓reduceDIte]
     simp_rw [hrew]
     rw [← Finset.sum_biUnion (fun i _ j _ hij ↦ hdisj hij),
       ← Finset.sum_attach S (fun k ↦ if hk : k ∈ S then ‖v ⟨k, hk⟩‖ ^ 2 else 0)]
     have hattach :
-        (∑ k ∈ S.attach, if hk : k.1 ∈ S then ‖v ⟨k.1, hk⟩‖ ^ 2 else 0) =
+        (∑ k ∈ S.attach, if hk : k.val ∈ S then ‖v ⟨k.val, hk⟩‖ ^ 2 else 0) =
           ∑ k : S, ‖v k‖ ^ 2 :=
-      Finset.sum_congr rfl fun k _ ↦ by simp only [k.2, ↓reduceDIte]
+      Finset.sum_congr rfl fun k _ ↦ by simp only [k.property, ↓reduceDIte]
     rw [hattach, EuclideanSpace.norm_sq_eq]
   have htotal :
       ∑ i : ι, ∑ ℓ : Fin r, ∫ x : UnitAddTorus (Fin d), ‖P i (u ℓ : EuclideanSpace ℂ S) x‖ ^ 2 =
@@ -1119,7 +1125,8 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
         (∑ k ∈ (B i₀).attach,
           (∑ ℓ : Fin r, (conj (P i₀ (u ℓ : EuclideanSpace ℂ S) x₀)) •
             (u ℓ : EuclideanSpace ℂ S))
-            ⟨k.1, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x₀) =
+            ⟨k.val, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩⟩ *
+              mFourier k.val x₀) =
         ∑ ℓ : Fin r, conj (P i₀ (u ℓ : EuclideanSpace ℂ S) x₀) *
           P i₀ (u ℓ : EuclideanSpace ℂ S) x₀ := by
       simp_rw [WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
@@ -1131,12 +1138,13 @@ theorem exists_block_subspace_eval_ge_sqrt {d : ℕ} {ι : Type*} [Fintype ι] [
       rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   let a : EuclideanSpace ℂ S :=
     (((‖(b : EuclideanSpace ℂ S)‖⁻¹ : ℝ) : ℂ)) • (b : EuclideanSpace ℂ S)
-  refine ⟨i₀, a, W.smul_mem _ b.2, ?_, x₀, ?_⟩
+  refine ⟨i₀, a, W.smul_mem _ b.property, ?_, x₀, ?_⟩
   · rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hb_pos.le),
       inv_mul_cancel₀ hb_pos.ne']
   · have hP_a :
         (∑ k ∈ (B i₀).attach,
-          a ⟨k.1, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x₀) =
+          a ⟨k.val, Finset.mem_biUnion.mpr ⟨i₀, Finset.mem_univ _, k.property⟩⟩ *
+            mFourier k.val x₀) =
           (((‖(b : EuclideanSpace ℂ S)‖⁻¹ : ℝ) : ℂ)) * P i₀ (b : EuclideanSpace ℂ S) x₀ := by
       dsimp only [a, P]
       simp_rw [PiLp.smul_apply, smul_eq_mul, mul_assoc]
@@ -1172,12 +1180,14 @@ theorem exists_subspace_eval_ge_sqrt_finrank {d : ℕ} (S : Finset (Fin d → �
   refine ⟨a, haW, by simpa using ha'norm, x₀, ?_⟩
   have hsum_eq :
       (∑ k ∈ (B u₀).attach,
-        (Φ a) ⟨k.1, Finset.mem_biUnion.mpr ⟨u₀, Finset.mem_univ _, k.2⟩⟩ * mFourier k.1 x₀) =
+        (Φ a) ⟨k.val, Finset.mem_biUnion.mpr ⟨u₀, Finset.mem_univ _, k.property⟩⟩ *
+          mFourier k.val x₀) =
         ∑ k : S, a k * mFourier (k : Fin d → ℤ) x₀ := by
-    change ∑ k ∈ S.attach, (Φ a) ⟨k.1, _⟩ * mFourier k.1 x₀ =
+    change ∑ k ∈ S.attach, (Φ a) ⟨k.val, _⟩ * mFourier k.val x₀ =
       ∑ k ∈ S.attach, a k * mFourier (k : Fin d → ℤ) x₀
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hΦ : (Φ a) ⟨k.1, Finset.mem_biUnion.mpr ⟨u₀, Finset.mem_univ _, k.2⟩⟩ = a k := rfl
+    have hΦ :
+        (Φ a) ⟨k.val, Finset.mem_biUnion.mpr ⟨u₀, Finset.mem_univ _, k.property⟩⟩ = a k := rfl
     rw [hΦ]
   rw [hfinrank, Fintype.card_unit, Nat.cast_one, div_one] at hx₀
   exact hx₀.trans_eq (congrArg norm hsum_eq)

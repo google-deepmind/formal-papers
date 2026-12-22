@@ -52,6 +52,9 @@ positive-weight necessity, and verification on the optimal 3-stage, 3rd-order Sh
   DOI `10.1137/S0036142903427068`.
 - S. Gottlieb, D. Ketcheson, and C.-W. Shu, *Strong Stability Preserving Runge–Kutta and Multistep
   Time Discretizations*, World Scientific, 2011, ISBN `978-981-4289-26-9`.
+* Daniel Doehring, Michael Schlottke-Lakemper, Gregor J. Gassner, Manuel Torrilhon, *Multirate
+  Time-Integration based on Dynamic ODE Partitioning through Adaptively Refined Meshes for
+  Compressible Fluid Dynamics*, arXiv:2403.05144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,7 +310,7 @@ private lemma inv_one_sub_nonneg {s : ℕ} {B : Matrix (Fin s) (Fin s) ℝ}
     ext ⟨i, hi⟩
     simp only [D, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, Pi.one_apply, mul_one,
       Pi.zero_apply]
-    have hsum_eq : (∑ j : S, (1 - B) i j.1) = ∑ j : Fin s, (1 - B) i j := by
+    have hsum_eq : (∑ j : S, (1 - B) i j.val) = ∑ j : Fin s, (1 - B) i j := by
       rw [Finset.sum_coe_sort S (fun j ↦ (1 - B) i j)]
       exact Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ hzero_out i hi j hj
     rw [hsum_eq]
@@ -336,16 +339,16 @@ private lemma inv_one_sub_nonneg {s : ℕ} {B : Matrix (Fin s) (Fin s) ℝ}
   have hU_ker : (1 - B)ᵀ *ᵥ U = 0 := by
     ext j
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply]
-    have hsum_S : (∑ i : Fin s, (1 - B) i j * U i) = ∑ i : S, (1 - B) i.1 j * u i := by
+    have hsum_S : (∑ i : Fin s, (1 - B) i j * U i) = ∑ i : S, (1 - B) i.val j * u i := by
       rw [← Finset.sum_subset (Finset.subset_univ S) (fun i _ hi ↦ by simp [U, hi]),
         ← Finset.sum_coe_sort S (fun i ↦ (1 - B) i j * U i)]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp [U, i.2]
+      exact Finset.sum_congr rfl fun i _ ↦ by simp [U, i.property]
     rw [hsum_S]
     by_cases hj : j ∈ S
     · have := congrFun hu_ker ⟨j, hj⟩
       simpa [D, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
         Matrix.submatrix_apply] using this
-    · exact Finset.sum_eq_zero fun i _ ↦ by rw [hzero_out i.1 i.2 j hj, zero_mul]
+    · exact Finset.sum_eq_zero fun i _ ↦ by rw [hzero_out i.val i.property j hj, zero_mul]
   have hdet0 : (1 - B).det = 0 := by
     rw [← Matrix.det_transpose]
     exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨U, hU_ne, hU_ker⟩

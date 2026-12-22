@@ -39,6 +39,11 @@ fields, and the $L \to \infty$ dominated-convergence limits on the open unit dis
   $\lVert q \rVert < 1$.
 * `QCalculus.bilateral_bailey_unit_witness`, `QCalculus.bilateral_bailey_iter_sharpness_two`:
   concrete non-vacuity checks at $v = 1, 2$ and sharpness counterexample at $a = 2$, $L = 0$.
+
+## References
+
+* Alexander Berkovich, *On the q-binomial identities involving the Legendre symbol modulo 3*,
+  arXiv:2302.06017 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,7 +380,7 @@ theorem partialTailSum_zero {v : ℕ} (hv : 0 < v) (n : Fin v → ℕ) :
     partialTailSum n ⟨0, hv⟩ = ∑ k : Fin v, n k := by
   rw [partialTailSum_def, Finset.filter_eq_self.mpr]
   intro k _
-  exact Nat.zero_le k.1
+  exact Nat.zero_le k.val
 
 /-- At the last index $v - 1$, `partialTailSum` returns the final entry $n_{v - 1}$. -/
 @[simp, grind =]
@@ -459,7 +464,7 @@ def bilateralBaileyIterTerm {K : Type*} [Field K] (q : K) (a : ℕ) (F : ℕ →
   q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
     TauCeti.qPochhammer q q (2 * L + a) *
     QSeries.A2Bailey.invQPoch q ((L : ℤ) - ∑ i, n i) *
-    (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+    (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
     QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
     F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩)
 
@@ -470,7 +475,7 @@ theorem bilateralBaileyIterTerm_def {K : Type*} [Field K] (q : K) (a : ℕ) (F :
       q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
         TauCeti.qPochhammer q q (2 * L + a) *
         QSeries.A2Bailey.invQPoch q ((L : ℤ) - ∑ i, n i) *
-        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
         QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
         F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩) := by
   rfl
@@ -483,7 +488,7 @@ theorem bilateralBaileyIterTerm_apply {K : Type*} [Field K] (q : K) (a : ℕ) (F
       q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
         TauCeti.qPochhammer q q (2 * L + a) *
         QSeries.A2Bailey.invQPoch q ((L : ℤ) - ∑ i, n i) *
-        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
         QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
         F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩) := by
   rfl
@@ -602,14 +607,14 @@ private lemma bilateralBaileyIterSum_succ {K : Type*} [Field K] {q : K}
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [n, partialTailSum_cons_succ]
   have hprod_inv :
-      (∏ i : Fin (m + 2 - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) =
+      (∏ i : Fin (m + 2 - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) =
       QSeries.A2Bailey.invQPoch q ((r : ℤ) - ∑ i, n' i) *
-        ∏ i : Fin (m + 1 - 1), QSeries.A2Bailey.invQPoch q (n' ⟨i.1, by omega⟩) := by
-    change (∏ i : Fin (m + 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) =
+        ∏ i : Fin (m + 1 - 1), QSeries.A2Bailey.invQPoch q (n' ⟨i.val, by omega⟩) := by
+    change (∏ i : Fin (m + 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) =
       QSeries.A2Bailey.invQPoch q ((r : ℤ) - ∑ i, n' i) *
-        ∏ i : Fin m, QSeries.A2Bailey.invQPoch q (n' ⟨i.1, by omega⟩)
+        ∏ i : Fin m, QSeries.A2Bailey.invQPoch q (n' ⟨i.val, by omega⟩)
     rw [Fin.prod_univ_succ]
-    have hfirst : (n ⟨(0 : Fin (m + 1)).1, by omega⟩ : ℤ) = (r : ℤ) - ∑ i, n' i := by
+    have hfirst : (n ⟨(0 : Fin (m + 1)).val, by omega⟩ : ℤ) = (r : ℤ) - ∑ i, n' i := by
       change ((r - ∑ i, n' i : ℕ) : ℤ) = (r : ℤ) - ∑ i, n' i
       omega
     rw [hfirst]
@@ -633,7 +638,7 @@ private lemma bilateralBaileyIterSum_succ {K : Type*} [Field K] {q : K}
       TauCeti.qPochhammer q q (2 * L + a) *
       QSeries.A2Bailey.invQPoch q ((L : ℤ) - r) *
       QSeries.A2Bailey.invQPoch q ((r : ℤ) - ∑ i, n' i) *
-      (∏ i : Fin (m + 1 - 1), QSeries.A2Bailey.invQPoch q (n' ⟨i.1, by omega⟩)) *
+      (∏ i : Fin (m + 1 - 1), QSeries.A2Bailey.invQPoch q (n' ⟨i.val, by omega⟩)) *
       QSeries.A2Bailey.invQPoch q
         (2 * n' ⟨m + 1 - 1, Nat.sub_lt (Nat.succ_pos m) zero_lt_one⟩ + a) *
       F (n' ⟨m + 1 - 1, Nat.sub_lt (Nat.succ_pos m) zero_lt_one⟩)) * hcancel
@@ -732,7 +737,7 @@ $\mathbb{C}$ (obtained by dropping $(q; q)_{2 L + a} (q)_{L - \sum n}^{-1} \to 1
 noncomputable def bilateralBaileyIterInfTerm (q : ℂ) (a : ℕ) (F : ℕ → ℂ)
     {v : ℕ} (hv : 0 < v) (n : Fin v → ℕ) : ℂ :=
   q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
-    (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+    (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
     QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
     F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩)
 
@@ -741,7 +746,7 @@ theorem bilateralBaileyIterInfTerm_def (q : ℂ) (a : ℕ) (F : ℕ → ℂ)
     {v : ℕ} (hv : 0 < v) :
     bilateralBaileyIterInfTerm q a F hv = fun n ↦
       q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
-        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
         QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
         F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩) := by
   rfl
@@ -752,7 +757,7 @@ theorem bilateralBaileyIterInfTerm_apply (q : ℂ) (a : ℕ) (F : ℕ → ℂ)
     {v : ℕ} (hv : 0 < v) (n : Fin v → ℕ) :
     bilateralBaileyIterInfTerm q a F hv n =
       q ^ (∑ i : Fin v, (partialTailSum n i ^ 2 + a * partialTailSum n i)) *
-        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)) *
+        (∏ i : Fin (v - 1), QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)) *
         QSeries.A2Bailey.invQPoch q (2 * n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ + a) *
         F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩) := by
   rfl
@@ -787,7 +792,7 @@ theorem summable_norm_bilateralBaileyIterInfTerm_of_bounded {q : ℂ} (hq : ‖q
       ‖q‖ ^ (∑ i : Fin v, n i) :=
     pow_le_pow_of_le_one (norm_nonneg q) hq.le hexp
   have hprod :
-      (∏ i : Fin (v - 1), ‖QSeries.A2Bailey.invQPoch q (n ⟨i.1, by omega⟩)‖) ≤ C ^ (v - 1) :=
+      (∏ i : Fin (v - 1), ‖QSeries.A2Bailey.invQPoch q (n ⟨i.val, by omega⟩)‖) ≤ C ^ (v - 1) :=
     (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) (fun _ _ ↦ hinv _)).trans_eq (by simp)
   have hFr : ‖F (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩)‖ ≤ B' := (hB _).trans (le_max_left B 0)
   have hinv_last := hinv (2 * (n ⟨v - 1, Nat.sub_lt hv zero_lt_one⟩ : ℤ) + a)

@@ -260,12 +260,12 @@ theorem coe_toInvLimFun_apply (s : ℕ → ℕ) (z : Odometer s) (k : ℕ) :
 `((y.1 (k + 1)).val / partialProd s k : ℕ) : ZMod (s k)`. -/
 @[expose]
 def invLimToOdometerFun (s : ℕ → ℕ) (y : InvLimOdometer s) : Odometer s :=
-  ⟨fun k ↦ (((y.1 (k + 1)).val / partialProd s k : ℕ) : ZMod (s k))⟩
+  ⟨fun k ↦ (((y.val (k + 1)).val / partialProd s k : ℕ) : ZMod (s k))⟩
 
 /-- Definitional formula for `Odometer.invLimToOdometerFun`. -/
 theorem invLimToOdometerFun_def (s : ℕ → ℕ) (y : InvLimOdometer s) :
     invLimToOdometerFun s y =
-      ⟨fun k ↦ (((y.1 (k + 1)).val / partialProd s k : ℕ) : ZMod (s k))⟩ := rfl
+      ⟨fun k ↦ (((y.val (k + 1)).val / partialProd s k : ℕ) : ZMod (s k))⟩ := rfl
 
 @[simp, grind =]
 theorem invLimToOdometerFun_digits (s : ℕ → ℕ) (y : InvLimOdometer s) (k : ℕ) :
@@ -293,7 +293,7 @@ theorem continuous_invLimToOdometerFun (s : ℕ → ℕ) : Continuous (invLimToO
   refine continuous_iff.mpr fun k ↦ ?_
   have hcoord : Continuous fun y : InvLimOdometer s ↦
       (y : ∀ j, ZMod (partialProd s j)) (k + 1) :=
-    (continuous_apply (k + 1)).comp continuous_subtype_val
+    (continuous_apply (k + 1)).comp continuous_subtypeVal
   exact (continuous_of_discreteTopology
     (f := fun a : ZMod (partialProd s (k + 1)) ↦
       ((a.val / partialProd s k : ℕ) : ZMod (s k)))).comp hcoord
@@ -326,7 +326,7 @@ theorem mixedRadixNat_invLimToOdometerFun (s : ℕ → ℕ) [∀ k, NeZero (s k)
     rw [mixedRadixNat_zero]
     omega
   | succ k ih =>
-    have hcomp := (mem_invLimOdometerSubgroup_iff.mp y.2) k
+    have hcomp := (mem_invLimOdometerSubgroup_iff.mp y.property) k
     have hyk_cast :
         (((y : ∀ j, ZMod (partialProd s j)) (k + 1)).val : ZMod (partialProd s k)) =
           (y : ∀ j, ZMod (partialProd s j)) k := by
@@ -570,7 +570,7 @@ theorem dense_forwardOrbit_zero {s : ℕ → ℕ} (hs : ∀ k, 0 < s k) :
         (ZMod (Odometer.partialProd s k))
         ((y : ∀ j, ZMod (Odometer.partialProd s j)) K) =
         (y : ∀ j, ZMod (Odometer.partialProd s j)) k :=
-    (mem_invLimOdometerSubgroup_iff.mp y.2).castHom_of_le hkK
+    (mem_invLimOdometerSubgroup_iff.mp y.property).castHom_of_le hkK
   have hval : (n : ZMod (Odometer.partialProd s k)) =
       (y : ∀ j, ZMod (Odometer.partialProd s j)) k := by
     have h1 := congrArg (ZMod.castHom (Odometer.partialProd_dvd_of_le s hkK)

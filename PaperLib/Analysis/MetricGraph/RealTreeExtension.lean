@@ -22,26 +22,31 @@ tent-and-height partition of unity and `0`-thin geodesic segment components.
   `Metric.IsRealTree.exists_lipschitz_extension_pBanach_const`: every `L`-Lipschitz map from a
   subset `S ⊆ T` of a real tree `T` into a `p`-Banach space `X` (`0 < p ≤ 1`) extends to a globally
   `((16 : ℝ) ^ (1 / p) * 36 * L)`-Lipschitz map `F : T → X` agreeing with `f` on `S`.
-* `Metric.IsRealTree.BimaQuantitativeExtensionHypothesis`: universe-polymorphic `Prop` formulating
-  the sharp `7 * 12 ^ (1 / p - 1) * L` bound across all real trees and `p`-Banach spaces
-  (attributed to Bima, 2023 preprint in preparation), with `bimaQuantitativeExtensionHypothesis_def`
-  and `bimaQuantitativeExtensionHypothesis_iff`.
 * `Metric.IsRealTree.exists_lipschitz_extension_real_pair_pBanach`,
   `Metric.IsRealTree.exists_lipschitz_extension_real_pair_ellHalfTwo`: nontrivial positive
   extension witnesses on `ℝ` (`IsRealTree ℝ`) from `{0, 1}` into arbitrary `p`-Banach spaces and
   $\ell^{1/2}_2$ achieving Lipschitz constant `L` (and in particular `7 * 12 ^ (1 / p - 1) * L`).
+
+## References
+
+* Y. Benyamini and J. Lindenstrauss, *Geometric Nonlinear Functional Analysis*, Vol. 1, Amer.
+  Math. Soc. Colloq. Publ. **48**, 1999, DOI `10.1090/coll/048`.
+* J. R. Lee and A. Naor, *Extending Lipschitz functions via random metric partitions*, Invent.
+  Math. **160** (2005), no. 1, 59–95, DOI `10.1007/s00222-004-0400-5`.
+* F. Albiac and N. J. Kalton, *Lipschitz structure of quasi-Banach spaces*, Israel J. Math.
+  **170** (2009), 317–335, DOI `10.1007/s11856-009-0031-z`.
+* A. Brudnyi and Y. Brudnyi, *Methods of Geometric Analysis in Extension and Trace Problems*,
+  Monogr. Math. **102**, Birkhäuser/Springer, Basel, 2011, DOI `10.1007/978-3-0348-0209-3`.
 -/
 
 public section
-
-universe u v
 
 open Filter Finset Function Set
 open scoped Topology
 
 namespace Metric.IsRealTree
 
-/-! ### 1. Quantitative Extension Constant and Sharp Constant Hypothesis -/
+/-! ### 1. Quantitative Extension Constant -/
 
 /-- Quantitative Lipschitz extension constant `(16 : ℝ) ^ (1 / p) * 36` for extending Lipschitz
 maps from subsets of real trees into `p`-Banach spaces (`0 < p ≤ 1`). -/
@@ -62,41 +67,6 @@ theorem bimaTreeExtensionConst_pos (p : ℝ) : 0 < bimaTreeExtensionConst p := b
 theorem one_le_bimaTreeExtensionConst {p : ℝ} (hp0 : 0 < p) : 1 ≤ bimaTreeExtensionConst p := by
   rw [bimaTreeExtensionConst_apply]
   linarith [Real.one_le_rpow (by norm_num : (1 : ℝ) ≤ 16) (one_div_pos.mpr hp0).le]
-
-/-- Sharp quantitative constant hypothesis for Lipschitz extensions from real trees into
-`p`-Banach spaces (attributed to Bima, 2023 preprint in preparation): for every real tree `T`,
-every `p`-Banach space `X` with `0 < p < 1`, every subset `S ⊆ T`, and every `L`-Lipschitz map
-`f : T → X` on `S` (`0 ≤ L`), there exists `F : T → X` agreeing with `f` on `S` such that
-`‖F x - F y‖ ≤ 7 * 12 ^ (1 / p - 1) * L * dist x y` for all `x, y : T`. -/
-def BimaQuantitativeExtensionHypothesis : Prop :=
-  ∀ {T : Type u} {X : Type v} [MetricSpace T] [IsRealTree T]
-    [AddCommGroup X] [Module ℝ X] [Norm X] {p : ℝ},
-    0 < p → p < 1 → PaperLib.NormedSpace.IsPBanachSpace X p →
-    ∀ {S : Set T} {L : ℝ}, 0 ≤ L → ∀ {f : T → X},
-      (∀ u ∈ S, ∀ v ∈ S, ‖f u - f v‖ ≤ L * dist u v) →
-      ∃ F : T → X, Set.EqOn F f S ∧
-        ∀ x y : T, ‖F x - F y‖ ≤ 7 * (12 : ℝ) ^ (1 / p - 1) * L * dist x y
-
-theorem bimaQuantitativeExtensionHypothesis_def :
-    BimaQuantitativeExtensionHypothesis.{u, v} =
-      ∀ {T : Type u} {X : Type v} [MetricSpace T] [IsRealTree T]
-        [AddCommGroup X] [Module ℝ X] [Norm X] {p : ℝ},
-        0 < p → p < 1 → PaperLib.NormedSpace.IsPBanachSpace X p →
-        ∀ {S : Set T} {L : ℝ}, 0 ≤ L → ∀ {f : T → X},
-          (∀ u ∈ S, ∀ v ∈ S, ‖f u - f v‖ ≤ L * dist u v) →
-          ∃ F : T → X, Set.EqOn F f S ∧
-            ∀ x y : T, ‖F x - F y‖ ≤ 7 * (12 : ℝ) ^ (1 / p - 1) * L * dist x y := by rfl
-
-@[simp, grind =]
-theorem bimaQuantitativeExtensionHypothesis_iff :
-    BimaQuantitativeExtensionHypothesis.{u, v} ↔
-      ∀ {T : Type u} {X : Type v} [MetricSpace T] [IsRealTree T]
-        [AddCommGroup X] [Module ℝ X] [Norm X] {p : ℝ},
-        0 < p → p < 1 → PaperLib.NormedSpace.IsPBanachSpace X p →
-        ∀ {S : Set T} {L : ℝ}, 0 ≤ L → ∀ {f : T → X},
-          (∀ u ∈ S, ∀ v ∈ S, ‖f u - f v‖ ≤ L * dist u v) →
-          ∃ F : T → X, Set.EqOn F f S ∧
-            ∀ x y : T, ‖F x - F y‖ ≤ 7 * (12 : ℝ) ^ (1 / p - 1) * L * dist x y := by rfl
 
 /-! ### 2. Closure Extension into `p`-Banach Spaces -/
 
@@ -506,39 +476,41 @@ private lemma dist_lt_zpow_of_metricSegment_subset_dyadicShellCell {S : Set T}
     hx.2.2, hy.2.2, hm₀.2.1]
 
 private def cellRel (S : Set T) (r₀ : T) (km : ℤ × ℤ) (a b : dyadicShellCell S r₀ km) : Prop :=
-  Metric.metricSegment T a.1 b.1 ⊆ dyadicShellCell S r₀ km
+  Metric.metricSegment T a.val b.val ⊆ dyadicShellCell S r₀ km
 
 private def cellSetoid (S : Set T) (r₀ : T) (km : ℤ × ℤ) :
     Setoid (dyadicShellCell S r₀ km) where
   r := cellRel S r₀ km
   iseqv := {
     refl := fun a ↦ by
-      rw [cellRel, Metric.metricSegment_self]; exact Set.singleton_subset_iff.mpr a.2
+      rw [cellRel, Metric.metricSegment_self]; exact Set.singleton_subset_iff.mpr a.property
     symm := fun hab ↦ by rwa [cellRel, Metric.metricSegment_comm]
     trans := fun {a b c} hab hbc ↦
-      (metricSegment_subset_union a.1 b.1 c.1).trans (Set.union_subset hab hbc)
+      (metricSegment_subset_union a.val b.val c.val).trans (Set.union_subset hab hbc)
   }
 
 private noncomputable def cellAnchor {S : Set T} (hS : S.Nonempty) (r₀ : T) (km : ℤ × ℤ)
     (c : Quotient (cellSetoid S r₀ km)) : T :=
-  Classical.choose ((Metric.infDist_lt_iff hS).mp (Classical.choose (Quotient.exists_rep c)).2.1)
+  Classical.choose ((Metric.infDist_lt_iff hS).mp (Classical.choose
+      (Quotient.exists_rep c)).property.1)
 
 private lemma cellAnchor_mem_and_dist_lt {S : Set T} (hS : S.Nonempty) (r₀ : T) (km : ℤ × ℤ)
     (a : dyadicShellCell S r₀ km) :
     cellAnchor hS r₀ km (Quotient.mk (cellSetoid S r₀ km) a) ∈ S ∧
-      dist a.1 (cellAnchor hS r₀ km (Quotient.mk (cellSetoid S r₀ km) a)) <
+      dist a.val (cellAnchor hS r₀ km (Quotient.mk (cellSetoid S r₀ km) a)) <
         (79 / 15 : ℝ) * (2 : ℝ) ^ km.1 := by
   let c := Quotient.mk (cellSetoid S r₀ km) a
   let b := Classical.choose (Quotient.exists_rep c)
-  have hab : dist a.1 b.1 < (44 / 15 : ℝ) * (2 : ℝ) ^ km.1 :=
+  have hab : dist a.val b.val < (44 / 15 : ℝ) * (2 : ℝ) ^ km.1 :=
     dist_lt_zpow_of_metricSegment_subset_dyadicShellCell ((cellSetoid S r₀ km).iseqv.symm
       (Quotient.exact (Classical.choose_spec (Quotient.exists_rep c))))
-  obtain ⟨hs_mem, hs_dist⟩ := Classical.choose_spec ((Metric.infDist_lt_iff hS).mp b.2.1)
+  obtain ⟨hs_mem, hs_dist⟩ := Classical.choose_spec ((Metric.infDist_lt_iff hS).mp b.property.1)
   have hanchor_eq : cellAnchor hS r₀ km c =
-      Classical.choose ((Metric.infDist_lt_iff hS).mp b.2.1) := rfl
+      Classical.choose ((Metric.infDist_lt_iff hS).mp b.property.1) := rfl
   refine ⟨hanchor_eq ▸ hs_mem, ?_⟩
   rw [hanchor_eq]
-  linarith [dist_triangle a.1 b.1 (Classical.choose ((Metric.infDist_lt_iff hS).mp b.2.1))]
+  linarith [dist_triangle a.val b.val (Classical.choose
+      ((Metric.infDist_lt_iff hS).mp b.property.1))]
 
 private noncomputable def pointAnchor {S : Set T} (hS : S.Nonempty) (r₀ x : T)
     (km : ℤ × ℤ) : T :=

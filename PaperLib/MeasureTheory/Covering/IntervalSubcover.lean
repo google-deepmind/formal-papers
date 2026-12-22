@@ -55,6 +55,11 @@ standard axioms:
 - `MeasureTheory.exists_intervalSubcover_three_pruned_witness`,
   `MeasureTheory.not_exists_intervalSubcover_card_le_one_witness`,
   `MeasureTheory.exists_quadSublevel_euclidean_fin_two_witness`
+
+## References
+
+* Michael Landrigan, Matthew Powell, *Fine dimensional properties of spectral measures*,
+  arXiv:2107.10883 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ private lemma exists_subset_biUnion_eq_and_card_le_two_aux
       obtain ⟨i₁, hi₁S, hi₁_min⟩ := Finset.exists_min_image S l hS_ne
       obtain ⟨i₂, hi₂S, hi₂_max⟩ := Finset.exists_max_image S u hS_ne
       have hdiff_ne : (S \ ({i₁, i₂} : Finset ι)).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have := (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)).trans
           Finset.card_le_two
@@ -234,16 +239,16 @@ theorem measure_le_two_mul_of_forall_mem_Ioo_cover_Ioo {ι : Type*}
   refine iSup₂_le fun K hKE ↦ iSup_le fun hKc ↦ ?_
   classical
   let J : Set ι := {i : ι | volume (E ∩ Ioo (l i) (u i)) ≤ c * volume (D ∩ Ioo (l i) (u i))}
-  obtain ⟨F₀, hKF₀⟩ := hKc.elim_finite_subcover (fun i : J ↦ Ioo (l i.1) (u i.1))
+  obtain ⟨F₀, hKF₀⟩ := hKc.elim_finite_subcover (fun i : J ↦ Ioo (l i.val) (u i.val))
     (fun _ ↦ isOpen_Ioo) fun x hxK ↦ by
       obtain ⟨i, hxi, hratio⟩ := hcov x (hKE hxK)
       exact mem_iUnion.mpr ⟨⟨i, hratio⟩, hxi⟩
   let F : Finset ι := F₀.image Subtype.val
   have hF_mem : ∀ i ∈ F, i ∈ J := fun i hiF ↦ by
-    rcases Finset.mem_image.mp hiF with ⟨j, _, rfl⟩; exact j.2
+    rcases Finset.mem_image.mp hiF with ⟨j, _, rfl⟩; exact j.property
   have hKF : K ⊆ ⋃ i ∈ F, Ioo (l i) (u i) := fun x hxK ↦ by
     rcases mem_iUnion₂.mp (hKF₀ hxK) with ⟨j, hjF₀, hxj⟩
-    exact mem_iUnion₂.mpr ⟨j.1, Finset.mem_image_of_mem Subtype.val hjF₀, hxj⟩
+    exact mem_iUnion₂.mpr ⟨j.val, Finset.mem_image_of_mem Subtype.val hjF₀, hxj⟩
   obtain ⟨G, hGF, hG_union, hG_mult⟩ := exists_subset_biUnion_eq_and_card_le_two_Ioo F l u
   have hKG : K ⊆ ⋃ i ∈ G, (E ∩ Ioo (l i) (u i)) := fun x hxK ↦ by
     rcases mem_iUnion₂.mp (hG_union.symm ▸ hKF hxK) with ⟨i, hiG, hxi⟩

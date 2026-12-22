@@ -63,7 +63,7 @@ private noncomputable def locAwayQuotEquiv (P : MvPolynomial (Fin 2) ℂ) :
   let q : A →+* Q := Ideal.Quotient.mk (Ideal.span {P})
   let S := Localization.Away (q (X 1))
   let toS : A →ₐ[ℂ] S := (IsScalarTower.toAlgHom ℂ Q S).comp (Ideal.Quotient.mkₐ ℂ (Ideal.span {P}))
-  have hunitX1 : ∀ y : Submonoid.powers (X (1 : Fin 2) : A), IsUnit (toS y.1) := by
+  have hunitX1 : ∀ y : Submonoid.powers (X (1 : Fin 2) : A), IsUnit (toS y.val) := by
     rintro ⟨_, k, rfl⟩
     rw [map_pow]
     exact (IsLocalization.Away.algebraMap_isUnit (S := S) (q (X 1))).pow k
@@ -91,7 +91,7 @@ private noncomputable def locAwayQuotEquiv (P : MvPolynomial (Fin 2) ℂ) :
       have h0 : qT (algebraMap A T P) = 0 :=
         Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
       rw [h0, zero_mul]
-  have hunitQ : ∀ y : Submonoid.powers (q (X 1)), IsUnit (liftQ y.1) := by
+  have hunitQ : ∀ y : Submonoid.powers (q (X 1)), IsUnit (liftQ y.val) := by
     rintro ⟨_, k, rfl⟩
     rw [map_pow]
     have h1 : liftQ (q (X 1)) = qT (algebraMap A T (X 1)) := rfl
@@ -222,10 +222,10 @@ noncomputable def rayChartOpenCover {S L : Finset (Fin 2 → ℤ)} (D : PlanarLa
     (hne : Nonempty (normalFan (isIntegralLattice_intCast 2) hbdd h_int).cones)
     {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     (toricCurveIdealSheaf Φ hne f).subscheme.OpenCover :=
   let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   have hray_mem : ∀ i : Fin D.r, D.rayCone i ∈ Φ.cones :=
     (D.classify_normalFan_cones eDual heDual u b hbdd h_int hPoly).2.1
   let _ (i : Fin D.r) : IsOpenImmersion (chartOpenImm Φ hne f ⟨D.rayCone i, hray_mem i⟩) :=
@@ -257,7 +257,7 @@ theorem smoothOfRelativeDimension_toricCurve {S L : Finset (Fin 2 → ℤ)}
         aeval a (pderiv 1 (rayChartPoly D c i)) ≠ 0) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
     let _ := Φ.algebraicRealization_over
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     SmoothOfRelativeDimension 1 ((toricCurveIdealSheaf Φ hne f).subscheme ↘ Spec (.of ℂ)) := by
   intro Φ _ f
   let 𝒰 := rayChartOpenCover D eDual heDual u b hbdd h_int hPoly hne hc_vert
@@ -289,7 +289,8 @@ private theorem isDomain_chartQuotRing
     IsDomain (chartQuotRing Φ f σ) := by
   have hprime : (Ideal.span {f}).IsPrime := isPrime_span_laurent_of_irreducible hf_irr
   have _ : ((Ideal.span {f}).comap
-      (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom).IsPrime :=
+      (faceToLaurentAlgHom Φ.lattice
+          (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom).IsPrime :=
     hprime.comap _
   exact Ideal.Quotient.isDomain _
 
@@ -339,7 +340,7 @@ private theorem denseRange_chartOpenImm_bot
     rw [range_chartOpenImm, Set.mem_preimage, hx']
     rw [Φ.denseTorusι_eq hne ⟨σbot⟩, Φ.denseTorusι_face σbot]
     exact ⟨faceAffineToricSchemeMap Φ.lattice
-      (Φ.isToricCone σbot.2).salient.bot_isFaceOf t, rfl⟩
+      (Φ.isToricCone σbot.property).salient.bot_isFaceOf t, rfl⟩
   exact ⟨x', by rwa [Set.mem_preimage, hx'], hx'_range⟩
 
 /-- The toric curve `X` is integral whenever `f` is irreducible and `hc_vert` holds. -/
@@ -355,9 +356,9 @@ theorem isIntegral_toricCurve {S L : Finset (Fin 2 → ℤ)}
       facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) u b)
     (hne : Nonempty (normalFan (isIntegralLattice_intCast 2) hbdd h_int).cones)
     {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
-    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m))) :
+    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m))) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     IsIntegral (toricCurveIdealSheaf Φ hne f).subscheme := by
   intro Φ f
   let X := (toricCurveIdealSheaf Φ hne f).subscheme
@@ -402,10 +403,10 @@ noncomputable def toricCurveFunctionFieldEquiv {S L : Finset (Fin 2 → ℤ)}
       facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) u b)
     (hne : Nonempty (normalFan (isIntegralLattice_intCast 2) hbdd h_int).cones)
     {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
-    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m))) :
+    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m))) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
     let _ := Φ.algebraicRealization_over
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     let _ : IsIntegral (toricCurveIdealSheaf Φ hne f).subscheme :=
       isIntegral_toricCurve D eDual heDual u b hbdd h_int hPoly hne hc_vert hf_irr
     let _ : (Ideal.span {f}).IsPrime := isPrime_span_laurent_of_irreducible hf_irr
@@ -420,10 +421,9 @@ noncomputable def toricCurveFunctionFieldEquiv {S L : Finset (Fin 2 → ℤ)}
   let uBot := chartOpenImm Φ hne f σbot
   let _ : IsOpenImmersion uBot := isOpenImmersion_chartOpenImm Φ hne f σbot
   let _ : IsDomain Rbot := isDomain_chartQuotRing Φ hf_irr σbot
-  have hne_e : Nonempty (X.functionField ≃ₐ[ℂ] FractionRing Rbot) :=
-    Scheme.Hom.nonempty_functionField_algEquiv_of_isOpenImmersion uBot
+  let e12 : X.functionField ≃ₐ[ℂ] FractionRing Rbot :=
+    Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion uBot
       (chartOpenImm_comp_over Φ hne f σbot) (FractionRing Rbot)
-  let e12 : X.functionField ≃ₐ[ℂ] FractionRing Rbot := Classical.choice hne_e
   let eBot := botChartQuotEquiv Φ hbot_mem f
   have hmap_nzd : Submonoid.map eBot.toRingEquiv.toMonoidHom (nonZeroDivisors Rbot) =
       nonZeroDivisors (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸ Ideal.span {f}) := by
@@ -438,7 +438,7 @@ noncomputable def toricCurveFunctionFieldEquiv {S L : Finset (Fin 2 → ℤ)}
       rwa [eBot.apply_symm_apply, map_zero] at this
   let e3 : FractionRing Rbot ≃ₐ[ℂ]
       FractionRing (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸ Ideal.span {f}) :=
-    AlgEquiv.ofRingEquiv (f := IsLocalization.ringEquivOfRingEquiv
+    AlgEquiv.ofCommutes (e := IsLocalization.ringEquivOfRingEquiv
       (FractionRing Rbot) (FractionRing (AddMonoidAlgebra ℂ (Fin 2 → ℤ) ⧸ Ideal.span {f}))
       eBot.toRingEquiv hmap_nzd) fun z ↦ by
       rw [IsScalarTower.algebraMap_apply ℂ Rbot (FractionRing Rbot),
@@ -467,7 +467,7 @@ theorem isProper_toricCurve {S L : Finset (Fin 2 → ℤ)}
         aeval a (pderiv 1 (rayChartPoly D c i)) ≠ 0) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
     let _ := Φ.algebraicRealization_over
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     IsProper ((toricCurveIdealSheaf Φ hne f).subscheme ↘ Spec (.of ℂ)) := by
   intro Φ _ f
   let X := (toricCurveIdealSheaf Φ hne f).subscheme
@@ -509,13 +509,13 @@ theorem exists_regularProjectiveCurve_of_toricHypersurface {S L : Finset (Fin 2 
       facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) u b)
     (hne : Nonempty (normalFan (isIntegralLattice_intCast 2) hbdd h_int).cones)
     {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
-    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.1 (c m)))
+    (hf_irr : Irreducible (∑ m : L, AddMonoidAlgebra.single m.val (c m)))
     (hsm : ∀ (i : Fin D.r) (a : Fin 2 → ℂ), a 1 ≠ 0 → aeval a (rayChartPoly D c i) = 0 →
       aeval a (pderiv 0 (rayChartPoly D c i)) ≠ 0 ∨
         aeval a (pderiv 1 (rayChartPoly D c i)) ≠ 0) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
     let _ := Φ.algebraicRealization_over
-    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     let _ : (Ideal.span {f}).IsPrime := isPrime_span_laurent_of_irreducible hf_irr
     ∃ (C : RegularProjectiveCurveCat ℂ)
       (e : C.toScheme ≅ (toricCurveIdealSheaf Φ hne f).subscheme),
@@ -536,7 +536,7 @@ theorem exists_regularProjectiveCurve_of_toricHypersurface {S L : Finset (Fin 2 
   have hdim : topologicalKrullDim X = 1 :=
     topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of ℂ))
   have _ : X.IsCurveOver ℂ := ⟨hdim⟩
-  have _ : ∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk y.1) :=
+  have _ : ∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk y.val) :=
     fun _ ↦ inferInstance
   let C : RegularProjectiveCurveCat ℂ :=
     RegularProjectiveCurveCat.ofRegularProperCurveCat (RegularProperCurveCat.of X)

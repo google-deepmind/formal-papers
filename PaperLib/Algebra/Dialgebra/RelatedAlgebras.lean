@@ -37,6 +37,11 @@ $\mathbb{Z}$.
   `Dialgebra.not_isHomDendriform_int_mul`: `[Nontrivial]` positive and negative witnesses.
 
 All results in this module are proved under standard Lean axioms.
+
+## References
+
+* Ahmed Zahari, *Classification, $\alpha^k$-Derivations and Centroids of $4$-dimensional Complex
+  Hom-associative Dialgebras*, arXiv:2305.04041 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -474,17 +479,17 @@ identity. -/
 def equivSymmetricHomDendriform :
     HomZinbielAlgebra R A ≃ { D : HomDendriformAlgebra R A // D.IsSymmetric } where
   toFun Z := ⟨Z.toHomDendriformAlgebra, Z.isSymmetric_toHomDendriformAlgebra⟩
-  invFun D := D.2.toHomZinbielAlgebra
+  invFun D := D.property.toHomZinbielAlgebra
   left_inv Z := Z.toHomZinbielAlgebra_toHomDendriformAlgebra
-  right_inv D := Subtype.ext D.2.toHomDendriformAlgebra_toHomZinbielAlgebra
+  right_inv D := Subtype.ext D.property.toHomDendriformAlgebra_toHomZinbielAlgebra
 
 theorem equivSymmetricHomDendriform_def :
     (equivSymmetricHomDendriform :
       HomZinbielAlgebra R A ≃ { D : HomDendriformAlgebra R A // D.IsSymmetric }) =
       ⟨fun Z ↦ ⟨Z.toHomDendriformAlgebra, Z.isSymmetric_toHomDendriformAlgebra⟩,
-        fun D ↦ D.2.toHomZinbielAlgebra,
+        fun D ↦ D.property.toHomZinbielAlgebra,
         fun Z ↦ Z.toHomZinbielAlgebra_toHomDendriformAlgebra,
-        fun D ↦ Subtype.ext D.2.toHomDendriformAlgebra_toHomZinbielAlgebra⟩ := by rfl
+        fun D ↦ Subtype.ext D.property.toHomDendriformAlgebra_toHomZinbielAlgebra⟩ := by rfl
 
 @[simp, grind =] theorem equivSymmetricHomDendriform_apply (Z : HomZinbielAlgebra R A) :
     equivSymmetricHomDendriform Z =
@@ -492,7 +497,7 @@ theorem equivSymmetricHomDendriform_def :
 
 @[simp, grind =] theorem equivSymmetricHomDendriform_symm_apply
     (D : { D : HomDendriformAlgebra R A // D.IsSymmetric }) :
-    equivSymmetricHomDendriform.symm D = D.2.toHomZinbielAlgebra := by rfl
+    equivSymmetricHomDendriform.symm D = D.property.toHomZinbielAlgebra := by rfl
 
 end HomZinbielAlgebra
 

@@ -26,6 +26,11 @@ universal adjunctions for `StarAlgCat R`:
   `StarAlgCat.groupStarAlgUnitaryAdj`.
 - `StarAlgCat.ConjOp`, `StarAlgCat.CofreeStarAlg`, `StarAlgCat.cofreeFunctor`,
   `StarAlgCat.forget₂CofreeAdj`, `StarAlgCat.instIsLeftAdjointForgetToAlgCat`.
+
+## References
+
+* Seung-Yeal Ha, Hansol Park, *Emergent behaviors in group ring flocks*, arXiv:2011.07717 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,7 +338,7 @@ theorem groupStarAlgUnitaryAdj_def (G : GrpCat.{u}) (A : StarAlgCat.{u} R)
 @[simp] theorem groupStarAlgUnitaryAdj_homEquiv_symm_single (G : GrpCat.{u})
     (A : StarAlgCat.{u} R) (ρ : G ⟶ (unitaryFunctor R).obj A) (g : G) (r : R) :
     (((groupStarAlgUnitaryAdj R).homEquiv G A).symm ρ).hom (MonoidAlgebra.single g r) =
-      r • (ρ.hom g : unitary A).1 := by
+      r • (ρ.hom g : unitary A).val := by
   rw [groupStarAlgUnitaryAdj, Adjunction.mkOfHomEquiv_homEquiv]
   exact MonoidAlgebra.liftUnitary_apply_single R ρ.hom g r
 
@@ -701,7 +706,7 @@ theorem exists_mem_unitary_and_notMem_unitary_groupStarAlg :
   let G : GrpCat.{u} := GrpCat.of (ULift.{u} (Multiplicative ℤ))
   have hu : unitary ((groupStarAlgFunctor R).obj G) :=
     ((groupStarAlgUnitaryAdj R).unit.app G).hom ⟨Multiplicative.ofAdd 1⟩
-  refine ⟨⟨hu.1, hu.2⟩, ⟨0, fun hz ↦ zero_ne_one (α := MonoidAlgebra R G) ?_⟩⟩
+  refine ⟨⟨hu.val, hu.property⟩, ⟨0, fun hz ↦ zero_ne_one (α := MonoidAlgebra R G) ?_⟩⟩
   have hz0 : star (0 : MonoidAlgebra R G) * 0 = 1 := (Unitary.mem_iff.mp hz).1
   rwa [star_zero, zero_mul] at hz0
 

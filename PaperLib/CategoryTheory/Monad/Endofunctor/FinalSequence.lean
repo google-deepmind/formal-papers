@@ -57,6 +57,11 @@ explicit terminal coalgebra. Sharpness witnesses show that `finsetFunctor` does 
   `PaperLib.CategoryTheory.not_surjective_omegaPlusStep_zero_finsetFunctor`,
   `PaperLib.CategoryTheory.isEmpty_terminal_powersetFunctor`: stabilization and sharpness
   witnesses.
+
+## References
+
+* Alexander V. Gheorghiu, David J. Pym, *Semantic Foundations of Reductive Reasoning*,
+  arXiv:2412.14758 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,19 +260,19 @@ theorem Functor.HasFiniteSupport.comp {F G : Type u ⥤ Type u}
   obtain ⟨t, θ₀, hθ⟩ := hG (F.obj X) θ
   let s : Finset X := t.biUnion fun u ↦ (hF X u).choose
   let φ : ↥(t : Set (F.obj X)) ⟶ F.obj ↥(s : Set X) :=
-    ↾fun u ↦ F.map (↾(fun a ↦ ⟨a.1, Finset.mem_biUnion.mpr ⟨u.1, u.2, a.2⟩⟩))
-      (hF X u.1).choose_spec.choose
+    ↾fun u ↦ F.map (↾(fun a ↦ ⟨a.val, Finset.mem_biUnion.mpr ⟨u.val, u.property, a.property⟩⟩))
+      (hF X u.val).choose_spec.choose
   have hφ : φ ≫ F.map (↾(Subtype.val : ↥(s : Set X) → X)) =
       ↾(Subtype.val : ↥(t : Set (F.obj X)) → F.obj X) := by
     ext u
-    let inc : ↥((hF X u.1).choose : Set X) ⟶ ↥(s : Set X) :=
-      ↾fun a ↦ ⟨a.1, Finset.mem_biUnion.mpr ⟨u.1, u.2, a.2⟩⟩
+    let inc : ↥((hF X u.val).choose : Set X) ⟶ ↥(s : Set X) :=
+      ↾fun a ↦ ⟨a.val, Finset.mem_biUnion.mpr ⟨u.val, u.property, a.property⟩⟩
     have hcomp := types_map_comp_apply inc (↾(Subtype.val : ↥(s : Set X) → X))
-      (hF X u.1).choose_spec.choose
+      (hF X u.val).choose_spec.choose
     change F.map (↾(Subtype.val : ↥(s : Set X) → X))
-        (F.map inc (hF X u.1).choose_spec.choose) = u.1
+        (F.map inc (hF X u.val).choose_spec.choose) = u.val
     rw [← hcomp]
-    exact (hF X u.1).choose_spec.choose_spec
+    exact (hF X u.val).choose_spec.choose_spec
   refine ⟨s, G.map φ θ₀, ?_⟩
   have hcompG := types_map_comp_apply (F := G) φ (F.map (↾(Subtype.val : ↥(s : Set X) → X))) θ₀
   change G.map (F.map (↾(Subtype.val : ↥(s : Set X) → X))) (G.map φ θ₀) = θ
@@ -293,8 +298,8 @@ theorem hasFiniteSupport_listFunctor : listFunctor.{u}.HasFiniteSupport := by
   classical
   rw [Functor.hasFiniteSupport_def]
   intro X l
-  refine ⟨l.toFinset, l.attach.map fun a ↦ ⟨a.1, List.mem_toFinset.mpr a.2⟩, ?_⟩
-  change List.map Subtype.val (l.attach.map fun a ↦ ⟨a.1, List.mem_toFinset.mpr a.2⟩) = l
+  refine ⟨l.toFinset, l.attach.map fun a ↦ ⟨a.val, List.mem_toFinset.mpr a.property⟩, ?_⟩
+  change List.map Subtype.val (l.attach.map fun a ↦ ⟨a.val, List.mem_toFinset.mpr a.property⟩) = l
   rw [List.map_map]
   exact (List.attach_map_val (f := _root_.id)).trans (List.map_id l)
 
@@ -538,18 +543,18 @@ def omegaLimit : Type u :=
 
 /-- Extensionality for `omegaLimit F base step0`. -/
 @[ext]
-theorem omegaLimit_ext {x y : omegaLimit F base step0} (h : ∀ n : ℕ, x.1 n = y.1 n) : x = y :=
+theorem omegaLimit_ext {x y : omegaLimit F base step0} (h : ∀ n : ℕ, x.val n = y.val n) : x = y :=
   Subtype.ext (funext h)
 
 /-- Canonical projection `omegaLimit F base step0 ⟶ finObj F base n` at stage `n : ℕ`. -/
 @[expose]
-def omegaProj (n : ℕ) : omegaLimit F base step0 ⟶ finObj F base n := ↾fun x ↦ x.1 n
+def omegaProj (n : ℕ) : omegaLimit F base step0 ⟶ finObj F base n := ↾fun x ↦ x.val n
 @[simp, grind =] lemma omegaProj_apply (n : ℕ) (x : omegaLimit F base step0) :
-    omegaProj F base step0 n x = x.1 n := rfl
+    omegaProj F base step0 n x = x.val n := rfl
 @[reassoc (attr := simp)]
 lemma omegaProj_comp_finTrans {m n : ℕ} (h : m ≤ n) :
     omegaProj F base step0 n ≫ finTrans F base step0 h = omegaProj F base step0 m :=
-  TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun x ↦ x.2 m n h
+  TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun x ↦ x.property m n h
 @[reassoc (attr := simp)]
 lemma omegaProj_comp_finStep (n : ℕ) :
     omegaProj F base step0 (n + 1) ≫ finStep F base step0 n = omegaProj F base step0 n := by
@@ -586,9 +591,10 @@ def omegaPlusStep : ∀ k : ℕ, omegaPlusObj F base step0 (k + 1) ⟶ omegaPlus
 @[simp, grind =] lemma omegaPlusStep_succ (k : ℕ) :
     omegaPlusStep F base step0 (k + 1) = F.map (omegaPlusStep F base step0 k) := rfl
 @[grind =] lemma omegaPlusStep_zero_apply_zero (z : F.obj (omegaLimit F base step0)) :
-    (omegaPlusStep F base step0 0 z).1 0 = step0 (F.map (omegaProj F base step0 0) z) := rfl
+    (omegaPlusStep F base step0 0 z).val 0 = step0 (F.map (omegaProj F base step0 0) z) := rfl
 @[grind =] lemma omegaPlusStep_zero_apply_succ (z : F.obj (omegaLimit F base step0))
-    (n : ℕ) : (omegaPlusStep F base step0 0 z).1 (n + 1) = F.map (omegaProj F base step0 n) z := rfl
+    (n : ℕ) : (omegaPlusStep F base step0 0 z).val (n + 1) =
+        F.map (omegaProj F base step0 n) z := rfl
 @[reassoc (attr := simp)] lemma omegaPlusStep_zero_comp_omegaProj_zero :
     omegaPlusStep F base step0 0 ≫ omegaProj F base step0 0 =
       F.map (omegaProj F base step0 0) ≫ step0 := rfl
@@ -668,20 +674,20 @@ def twoOmegaLimit : Type u :=
 
 /-- Extensionality for `twoOmegaLimit F base step0`. -/
 @[ext]
-theorem twoOmegaLimit_ext {x y : twoOmegaLimit F base step0} (h : ∀ k : ℕ, x.1 k = y.1 k) :
+theorem twoOmegaLimit_ext {x y : twoOmegaLimit F base step0} (h : ∀ k : ℕ, x.val k = y.val k) :
     x = y :=
   Subtype.ext (funext h)
 
 /-- Canonical projection `twoOmegaLimit F base step0 ⟶ omegaPlusObj F base step0 k`. -/
 @[expose]
 def twoOmegaProj (k : ℕ) : twoOmegaLimit F base step0 ⟶ omegaPlusObj F base step0 k :=
-  ↾fun x ↦ x.1 k
+  ↾fun x ↦ x.val k
 @[simp, grind =] lemma twoOmegaProj_apply (k : ℕ) (x : twoOmegaLimit F base step0) :
-    twoOmegaProj F base step0 k x = x.1 k := rfl
+    twoOmegaProj F base step0 k x = x.val k := rfl
 @[reassoc (attr := simp)]
 lemma twoOmegaProj_comp_omegaPlusTrans {j k : ℕ} (h : j ≤ k) :
     twoOmegaProj F base step0 k ≫ omegaPlusTrans F base step0 h = twoOmegaProj F base step0 j :=
-  TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun x ↦ x.2 j k h
+  TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun x ↦ x.property j k h
 @[reassoc (attr := simp)]
 lemma twoOmegaProj_comp_omegaPlusStep (k : ℕ) :
     twoOmegaProj F base step0 (k + 1) ≫ omegaPlusStep F base step0 k =
@@ -705,10 +711,11 @@ def twoOmegaStep : F.obj (twoOmegaLimit F base step0) ⟶ twoOmegaLimit F base s
             F.map (twoOmegaProj F base step0 k) z
           rw [← types_map_comp_apply, twoOmegaProj_comp_omegaPlusStep]) h⟩
 @[simp, grind =] lemma twoOmegaStep_apply_zero (z : F.obj (twoOmegaLimit F base step0)) :
-    (twoOmegaStep F base step0 z).1 0 =
+    (twoOmegaStep F base step0 z).val 0 =
       omegaPlusStep F base step0 0 (F.map (twoOmegaProj F base step0 0) z) := rfl
 @[simp, grind =] lemma twoOmegaStep_apply_succ (z : F.obj (twoOmegaLimit F base step0))
-    (k : ℕ) : (twoOmegaStep F base step0 z).1 (k + 1) = F.map (twoOmegaProj F base step0 k) z := rfl
+    (k : ℕ) : (twoOmegaStep F base step0 z).val (k + 1) =
+        F.map (twoOmegaProj F base step0 k) z := rfl
 @[reassoc (attr := simp)] lemma twoOmegaStep_comp_twoOmegaProj_zero :
     twoOmegaStep F base step0 ≫ twoOmegaProj F base step0 0 =
       F.map (twoOmegaProj F base step0 0) ≫ omegaPlusStep F base step0 0 := rfl
@@ -850,14 +857,14 @@ theorem mem_range_map_inter_of_nonempty (F : Type u ⥤ Type u) {X : Type u} {A 
   let ιA : ↥A ⟶ X := ↾Subtype.val
   let ιB : ↥B ⟶ X := ↾Subtype.val
   let ιAB : ↥(A ∩ B) ⟶ X := ↾Subtype.val
-  let j : ↥(A ∩ B) ⟶ ↥A := ↾fun z ↦ ⟨z.1, z.2.1⟩
+  let j : ↥(A ∩ B) ⟶ ↥A := ↾fun z ↦ ⟨z.val, z.property.1⟩
   let r : X ⟶ ↥A := ↾fun x ↦ if hx : x ∈ A then ⟨x, hx⟩ else ⟨x₀, hx₀A⟩
   let g : ↥B ⟶ ↥(A ∩ B) :=
-    ↾fun y ↦ if hy : y.1 ∈ A then ⟨y.1, hy, y.2⟩ else ⟨x₀, hx₀A, hx₀B⟩
+    ↾fun y ↦ if hy : y.val ∈ A then ⟨y.val, hy, y.property⟩ else ⟨x₀, hx₀A, hx₀B⟩
   have hrA : ιA ≫ r = 𝟙 ↥A :=
-    TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun y ↦ dite_eq_left y.2
+    TypeCat.Hom.ext <| TypeCat.Fun.ext <| funext fun y ↦ dite_eq_left y.property
   have hrg : ιB ≫ r = g ≫ j := by
-    ext y; by_cases hy : y.1 ∈ A <;> simp [ιB, r, g, j, hy]
+    ext y; by_cases hy : y.val ∈ A <;> simp [ιB, r, g, j, hy]
   have ha' : F.map j (F.map g b) = a := by
     rw [← types_map_comp_apply g j b, ← hrg, types_map_comp_apply ιB r b, hb, ← ha,
       ← types_map_comp_apply ιA r a, hrA, F.map_id, types_id_apply]
@@ -915,8 +922,8 @@ private lemma eq_of_mem_range_map_injOn {F : Type u ⥤ Type u} {L B : Type u}
   classical
   obtain ⟨x₀, hx₀⟩ := hx; obtain ⟨y₀, hy₀⟩ := hy
   let ιs : ↥(s : Set L) ⟶ L := ↾Subtype.val
-  have hg_inj : Function.Injective (fun a : ↥(s : Set L) ↦ f a.1) :=
-    fun a₁ a₂ h ↦ Subtype.ext (hinj a₁.2 a₂.2 h)
+  have hg_inj : Function.Injective (fun a : ↥(s : Set L) ↦ f a.val) :=
+    fun a₁ a₂ h ↦ Subtype.ext (hinj a₁.property a₂.property h)
   obtain ⟨z₀, hz₀⟩ := hs; have hne : Nonempty ↥(s : Set L) := ⟨⟨z₀, hz₀⟩⟩
   have hx₀y₀ : x₀ = y₀ := by
     apply injective_map_of_injective_of_nonempty F (f := ιs ≫ f) hg_inj
@@ -927,7 +934,7 @@ private lemma mem_range_map_of_subset {F : Type u ⥤ Type u} {X : Type u} {s t 
     (hst : s ⊆ t) {θ : F.obj X}
     (h : θ ∈ Set.range (F.map (↾(Subtype.val : ↥(s : Set X) → X)))) :
     θ ∈ Set.range (F.map (↾(Subtype.val : ↥(t : Set X) → X))) := by
-  obtain ⟨θ₀, hθ₀⟩ := h; let inc : ↥(s : Set X) ⟶ ↥(t : Set X) := ↾fun a ↦ ⟨a.1, hst a.2⟩
+  obtain ⟨θ₀, hθ₀⟩ := h; let inc : ↥(s : Set X) ⟶ ↥(t : Set X) := ↾fun a ↦ ⟨a.val, hst a.property⟩
   refine ⟨F.map inc θ₀, ?_⟩; rw [← types_map_comp_apply inc _ θ₀]; exact hθ₀
 
 /-- If `F.obj PEmpty` is nonempty, then `omegaLimit F base step0` is nonempty via a compatible
@@ -961,7 +968,7 @@ theorem injective_omegaPlusStep_zero (F : Type u ⥤ Type u) (hF : F.HasFiniteSu
     obtain ⟨N, hN⟩ := exists_nat_proj_injOn (finTrans F base step0) (omegaProj F base step0)
       (fun h ↦ omegaProj_comp_finTrans F base step0 h) (fun _ _ ↦ omegaLimit_ext F base step0) s
     have hproj : F.map (omegaProj F base step0 N) x = F.map (omegaProj F base step0 N) y := by
-      have h1 := congrArg (fun z : omegaLimit F base step0 ↦ z.1 (N + 1)) hxy
+      have h1 := congrArg (fun z : omegaLimit F base step0 ↦ z.val (N + 1)) hxy
       exact (omegaPlusStep_zero_apply_succ F base step0 x N).symm.trans
         (h1.trans (omegaPlusStep_zero_apply_succ F base step0 y N))
     exact eq_of_mem_range_map_injOn (omegaProj F base step0 N) s ⟨z₀, Finset.mem_insert_self _ _⟩
@@ -1004,7 +1011,7 @@ theorem injective_twoOmegaStep (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport)
     (twoOmegaProj F base step0) (fun h ↦ twoOmegaProj_comp_omegaPlusTrans F base step0 h)
     (fun _ _ ↦ twoOmegaLimit_ext F base step0) s
   have hproj : F.map (twoOmegaProj F base step0 K) x = F.map (twoOmegaProj F base step0 K) y := by
-    have h1 := congrArg (fun z : twoOmegaLimit F base step0 ↦ z.1 (K + 1)) hxy
+    have h1 := congrArg (fun z : twoOmegaLimit F base step0 ↦ z.val (K + 1)) hxy
     simpa [twoOmegaStep_apply_succ] using h1
   exact eq_of_mem_range_map_injOn (twoOmegaProj F base step0 K) s ⟨z₀, Finset.mem_insert_self _ _⟩
     hK (mem_range_map_of_subset (Finset.subset_insert _ _ |>.trans' Finset.subset_union_left) hx₁)
@@ -1017,9 +1024,9 @@ theorem surjective_twoOmegaStep (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport
     Function.Surjective (twoOmegaStep F base step0) := by
   classical
   intro z
-  let θ : F.obj (omegaLimit F base step0) := z.1 1
+  let θ : F.obj (omegaLimit F base step0) := z.val 1
   obtain ⟨s₀, hθs₀⟩ := (Functor.hasFiniteSupport_def F).mp hF (omegaLimit F base step0) θ
-  let s : Finset (omegaLimit F base step0) := insert (z.1 0) s₀
+  let s : Finset (omegaLimit F base step0) := insert (z.val 0) s₀
   have hθs : θ ∈ Set.range (F.map (↾(Subtype.val : ↥(s : Set _) → omegaLimit F base step0))) :=
     mem_range_map_of_subset (Finset.subset_insert _ _) hθs₀
   let R (k : ℕ) : Set (omegaLimit F base step0) :=
@@ -1042,10 +1049,10 @@ theorem surjective_twoOmegaStep (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport
   have hSK_in_R : ∀ x ∈ S K, ∀ k : ℕ, x ∈ R k :=
     fun x hx k ↦ (Finset.mem_filter.mp (hS_stab k hx)).2
   let liftVal (x : ↥(S K : Set (omegaLimit F base step0))) (k : ℕ) :
-      omegaPlusObj F base step0 k := Classical.choose (hSK_in_R x.1 x.2 k)
+      omegaPlusObj F base step0 k := Classical.choose (hSK_in_R x.val x.property k)
   have hliftVal_spec (x : ↥(S K : Set (omegaLimit F base step0))) (k : ℕ) :
-      omegaPlusTrans F base step0 (Nat.zero_le k) (liftVal x k) = x.1 :=
-    Classical.choose_spec (hSK_in_R x.1 x.2 k)
+      omegaPlusTrans F base step0 (Nat.zero_le k) (liftVal x k) = x.val :=
+    Classical.choose_spec (hSK_in_R x.val x.property k)
   have hliftVal_compat (x : ↥(S K : Set (omegaLimit F base step0))) :
       ∀ j k (h : j ≤ k), omegaPlusTrans F base step0 h (liftVal x k) = liftVal x j := by
     intro j k h; apply injective_omegaPlusTrans_zero F hF base step0 j
@@ -1059,20 +1066,20 @@ theorem surjective_twoOmegaStep (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport
   have hθR : θ ∈ Set.range (F.map (↾(Subtype.val : ↥(R K) → omegaLimit F base step0))) := by
     let e : omegaPlusObj F base step0 K ⟶ ↥(R K) :=
       ↾fun y ↦ ⟨omegaPlusTrans F base step0 (Nat.zero_le K) y, y, rfl⟩
-    refine ⟨F.map e (z.1 (K + 1)), ?_⟩
-    rw [← types_map_comp_apply e (↾(Subtype.val : ↥(R K) → _)) (z.1 (K + 1))]
-    exact z.2 1 (K + 1) (Nat.succ_le_succ (Nat.zero_le K))
-  have hz0_inter : z.1 0 ∈ (s : Set (omegaLimit F base step0)) ∩ R K :=
-    ⟨Finset.mem_insert_self _ _, z.1 K, z.2 0 K (Nat.zero_le K)⟩
+    refine ⟨F.map e (z.val (K + 1)), ?_⟩
+    rw [← types_map_comp_apply e (↾(Subtype.val : ↥(R K) → _)) (z.val (K + 1))]
+    exact z.property 1 (K + 1) (Nat.succ_le_succ (Nat.zero_le K))
+  have hz0_inter : z.val 0 ∈ (s : Set (omegaLimit F base step0)) ∩ R K :=
+    ⟨Finset.mem_insert_self _ _, z.val K, z.property 0 K (Nat.zero_le K)⟩
   have hθ_inter :
       θ ∈ Set.range (F.map (↾(Subtype.val : ↥((s : Set _) ∩ R K) → omegaLimit F base step0))) :=
-    mem_range_map_inter_of_nonempty F ⟨z.1 0, hz0_inter⟩ hθs hθR
+    mem_range_map_inter_of_nonempty F ⟨z.val 0, hz0_inter⟩ hθs hθR
   have hSK_set : ((s : Set (omegaLimit F base step0)) ∩ R K) = (S K : Set _) := by
     ext x; simp [S]
   rw [hSK_set] at hθ_inter
   obtain ⟨θ₀, hθ₀⟩ := hθ_inter
-  have hstep : ∀ k : ℕ, F.map (twoOmegaProj F base step0 k) (F.map lift θ₀) = z.1 (k + 1) := by
-    intro k; have hne_k : Nonempty (omegaPlusObj F base step0 k) := ⟨z.1 k⟩
+  have hstep : ∀ k : ℕ, F.map (twoOmegaProj F base step0 k) (F.map lift θ₀) = z.val (k + 1) := by
+    intro k; have hne_k : Nonempty (omegaPlusObj F base step0 k) := ⟨z.val k⟩
     apply injective_map_of_injective_of_nonempty F (injective_omegaPlusTrans_zero F hF base step0 k)
     have hlift_val : F.map (twoOmegaProj F base step0 0) (F.map lift θ₀) = θ := by
       rw [← types_map_comp_apply lift (twoOmegaProj F base step0 0) θ₀]
@@ -1080,10 +1087,10 @@ theorem surjective_twoOmegaStep (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport
     rw [← types_map_comp_apply (twoOmegaProj F base step0 k)
         (omegaPlusTrans F base step0 (Nat.zero_le k)) (F.map lift θ₀),
       twoOmegaProj_comp_omegaPlusTrans, hlift_val]
-    exact (z.2 1 (k + 1) (Nat.succ_le_succ (Nat.zero_le k))).symm
+    exact (z.property 1 (k + 1) (Nat.succ_le_succ (Nat.zero_le k))).symm
   refine ⟨F.map lift θ₀, twoOmegaLimit_ext F base step0 fun k ↦ ?_⟩
   cases k with
-  | zero => rw [twoOmegaStep_apply_zero, hstep 0]; exact z.2 0 1 (Nat.zero_le 1)
+  | zero => rw [twoOmegaStep_apply_zero, hstep 0]; exact z.property 0 1 (Nat.zero_le 1)
   | succ k => rw [twoOmegaStep_apply_succ]; exact hstep k
 
 /-- **Worrell's Theorem (2005)**: for any endofunctor `F : Type u ⥤ Type u` with finite support,
@@ -1275,7 +1282,7 @@ theorem anamorphism_unique (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport)
     | succ n ih =>
       apply TypeCat.Hom.ext; apply TypeCat.Fun.ext; funext x
       let g₀ : c.V ⟶ omegaLimit F base step0 := g ≫ twoOmegaProj F base step0 0
-      have hcoord : ((twoOmegaStep F base step0 (F.map g (c.str x))).1 0).1 (n + 1) =
+      have hcoord : ((twoOmegaStep F base step0 (F.map g (c.str x))).val 0).val (n + 1) =
           F.map (omegaProj F base step0 n)
             (F.map (twoOmegaProj F base step0 0) (F.map g (c.str x))) := rfl
       have hcomp1 : F.map (twoOmegaProj F base step0 0) (F.map g (c.str x)) =
@@ -1287,13 +1294,13 @@ theorem anamorphism_unique (F : Type u ⥤ Type u) (hF : F.HasFiniteSupport)
       have hassoc : g₀ ≫ omegaProj F base step0 n =
           g ≫ twoOmegaProj F base step0 0 ≫ omegaProj F base step0 n :=
         Category.assoc g (twoOmegaProj F base step0 0) (omegaProj F base step0 n)
-      change ((g x).1 0).1 (n + 1) = (c.str ≫ F.map (toFin c init n)) x
+      change ((g x).val 0).val (n + 1) = (c.str ≫ F.map (toFin c init n)) x
       rw [← hg_str x, hcoord, hcomp1, hcomp2, hassoc, ih]; rfl
   have homegaPlus : ∀ k : ℕ, g ≫ twoOmegaProj F base step0 k = toOmegaPlus c init hinit k := by
     intro k; induction k with
     | zero => ext x; apply omegaLimit_ext; intro n; exact ConcreteCategory.congr_hom (hfin n) x
     | succ k ih =>
-      ext x; change (g x).1 (k + 1) = (c.str ≫ F.map (toOmegaPlus c init hinit k)) x
+      ext x; change (g x).val (k + 1) = (c.str ≫ F.map (toOmegaPlus c init hinit k)) x
       rw [← hg_str x, twoOmegaStep_apply_succ,
         ← types_map_comp_apply g (twoOmegaProj F base step0 k) (c.str x), ih]; rfl
   ext x; apply twoOmegaLimit_ext; intro k; exact ConcreteCategory.congr_hom (homegaPlus k) x
@@ -1384,10 +1391,10 @@ private lemma finsetUnaryElem_inj_le :
   | _ + 1, 0, 0, _, _, _ => rfl
   | n + 1, 0, d' + 1, _, _, h => by
     change (∅ : Finset _) = ({finsetUnaryElem n d'} : Finset _) at h
-    exact False.elim (Finset.singleton_ne_empty _ h.symm)
+    exact False.elim ((Finset.singleton_nonempty _).ne_empty h.symm)
   | n + 1, d + 1, 0, _, _, h => by
     change ({finsetUnaryElem n d} : Finset _) = (∅ : Finset _) at h
-    exact False.elim (Finset.singleton_ne_empty _ h)
+    exact False.elim ((Finset.singleton_nonempty _).ne_empty h)
   | n + 1, d + 1, d' + 1, hd, hd', h => by
     change ({finsetUnaryElem n d} : Finset _) = ({finsetUnaryElem n d'} : Finset _) at h
     exact congrArg Nat.succ (finsetUnaryElem_inj_le (Nat.le_of_succ_le_succ hd)
@@ -1437,7 +1444,8 @@ theorem not_surjective_omegaPlusStep_zero_finsetFunctor :
   obtain ⟨S, hS⟩ := hsurj z; dsimp only [omegaPlusObj] at S; let N : ℕ := S.card + 1
   have himg : (finsetAllUnaryPrefix.{u} (N + 1) : Finset _) =
       Finset.image (omegaProj finsetFunctor.{u} PUnit.{u + 1} step0 N) S := by
-    have h1 := congrArg (fun x : omegaLimit finsetFunctor.{u} PUnit.{u + 1} step0 ↦ x.1 (N + 1)) hS
+    have h1 := congrArg (fun x : omegaLimit finsetFunctor.{u} PUnit.{u + 1} step0 ↦ x.val (N +
+        1)) hS
     rw [omegaPlusStep_zero_apply_succ] at h1
     exact ((finsetFunctor_map_apply (omegaProj finsetFunctor.{u} PUnit.{u + 1} step0 N)
       S).symm.trans h1).symm

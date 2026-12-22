@@ -43,6 +43,11 @@ Haynes–Hedetniemi–Slater characterization of efficient dominating sets (perf
   `SimpleGraph.knodelGraph_ten_dominationNumber`,
   `SimpleGraph.knodelGraph_sixteen_dominationNumber`,
   `SimpleGraph.knodelGraph_twentyfour_dominationNumber`.
+
+## References
+
+* Jesse Racicot, Giovanni Rosso, *Domination in Knödel Graphs*, arXiv:2102.00505 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -632,7 +637,8 @@ theorem dominationNumber_knodelGraph_le_of_halfModulus {M m : ℕ}
     (hD.of_le (generalKnodelGraph_le_knodelGraph hmlog))).trans_eq hcard
 
 private def modFourFinset (M a len : ℕ) (hbound : ∀ k < len, 4 * k + a < M) : Finset (Fin M) :=
-  (Finset.range len).attach.image fun k ↦ ⟨4 * k.1 + a, hbound k.1 (Finset.mem_range.mp k.2)⟩
+  (Finset.range len).attach.image fun k ↦ ⟨4 * k.val +
+      a, hbound k.val (Finset.mem_range.mp k.property)⟩
 
 private lemma card_modFourFinset (M a len : ℕ) (hbound : ∀ k < len, 4 * k + a < M) :
     (modFourFinset M a len hbound).card = len := by

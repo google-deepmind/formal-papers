@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import PaperLib.Analysis.SeveralComplexVariables.HartogsExtension.Figure
 import TauCeti.Analysis.Complex.Annulus.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc

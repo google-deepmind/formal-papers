@@ -139,7 +139,7 @@ theorem enatMorseIndex_eq_iSup_finrank (Q : V → ℝ) :
       have hZsub_fd : FiniteDimensional ℝ Z_sub :=
         FiniteDimensional.span_of_finite ℝ (Set.finite_range f)
       have hZ_fd : FiniteDimensional ℝ Z := Module.Finite.map Z_sub Y.subtype
-      have hZ_neg : Z.IsNegDefOn Q := hY.mono (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+      have hZ_neg : Z.IsNegDefOn Q := hY.mono (by rintro _ ⟨y, _, rfl⟩; exact y.property)
       have hZ_rank : Module.finrank ℝ Z = n + 1 := by
         rw [Submodule.finrank_map_subtype_eq]
         simpa using finrank_span_eq_card hf_li
@@ -289,11 +289,11 @@ theorem enatMorseIndex_le_ker_add_one (Q : V → ℝ) (Λ : V →ₗ[ℝ] ℝ) :
   have hrange_le : Module.finrank ℝ (LinearMap.range f) ≤ 1 := by
     simpa [Module.finrank_self] using Submodule.finrank_le (LinearMap.range f)
   let g : LinearMap.ker f →ₗ[ℝ] LinearMap.ker Λ :=
-    { toFun := fun y ↦ ⟨(y.1 : V), y.2⟩
+    { toFun := fun y ↦ ⟨(y.val : V), y.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hg_inj : Function.Injective g := fun x y hxy ↦ by
-    have hval : (x.1 : V) = (y.1 : V) := congrArg (fun z : LinearMap.ker Λ ↦ (z : V)) hxy
+    have hval : (x.val : V) = (y.val : V) := congrArg (fun z : LinearMap.ker Λ ↦ (z : V)) hxy
     exact Subtype.ext (Subtype.ext hval)
   let K_sub : Submodule ℝ (LinearMap.ker Λ) := LinearMap.range g
   have hK_fd : FiniteDimensional ℝ K_sub := LinearMap.finiteDimensional_range g
@@ -302,8 +302,8 @@ theorem enatMorseIndex_le_ker_add_one (Q : V → ℝ) (Λ : V →ₗ[ℝ] ℝ) :
   have hK_neg : K_sub.IsNegDefOn (Q ∘ (LinearMap.ker Λ).subtype) := by
     rw [isNegDefOn_iff]
     rintro _ ⟨y, rfl⟩ hy_ne
-    have hyV_ne : (y.1 : V) ≠ 0 := fun h0 ↦ hy_ne (Subtype.ext h0)
-    exact hY (y.1 : V) y.1.2 hyV_ne
+    have hyV_ne : (y.val : V) ≠ 0 := fun h0 ↦ hy_ne (Subtype.ext h0)
+    exact hY (y.val : V) y.val.property hyV_ne
   have hle_ker : (Module.finrank ℝ (LinearMap.ker f) : ℕ∞) ≤
       enatMorseIndex (Q ∘ (LinearMap.ker Λ).subtype) := by
     rw [← hK_rank]
@@ -326,7 +326,7 @@ theorem enatMorseIndex_eq_one_of_neg_and_nonneg_on_ker {Q : V → ℝ} {u : V}
   have hge : 1 ≤ enatMorseIndex Q := one_le_enatMorseIndex_of_neg h2hom hu hQu
   have hker0 : enatMorseIndex (Q ∘ (LinearMap.ker Λ).subtype) = 0 :=
     enatMorseIndex_eq_zero_of_nonneg fun ψ hψ ↦
-      hker ψ.1 ψ.2 (fun h0 ↦ hψ (Subtype.ext h0))
+      hker ψ.val ψ.property (fun h0 ↦ hψ (Subtype.ext h0))
   have hle := enatMorseIndex_le_ker_add_one Q Λ
   rw [hker0, zero_add] at hle
   exact le_antisymm hle hge
@@ -367,7 +367,7 @@ theorem enatMorseIndex_comp_subtype_eq_of_dense {Q : V → ℝ} (hQ_cont : Conti
       have hmem : (∑ i : Fin k, a i • (b i : V)) = (b.equivFun.symm a : V) := by
         simp [Module.Basis.equivFun_symm_apply]
       rw [hmem]
-      refine hY _ (b.equivFun.symm a).2 fun h0 ↦ ?_
+      refine hY _ (b.equivFun.symm a).property fun h0 ↦ ?_
       have h0' : b.equivFun.symm a = 0 := Subtype.ext h0
       have ha0 : a = 0 := b.equivFun.symm.injective (h0'.trans (map_zero _).symm)
       simp [S, ha0] at ha

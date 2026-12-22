@@ -39,6 +39,12 @@ trapezoidal geometric identity, and first-return recurrences for `r`-th area pow
   `Combinatorics.exists_dyckPath_area_ne`, `Combinatorics.exists_motzkinPath_area_ne`:
   path area, trapezoidal geometric identity, area power-sum recurrences, and non-degeneracy
   witnesses.
+
+## References
+
+* AJ Bu, Shalosh B. Ekhad, Doron Zeilberger, *Explicit Expressions for the First 20 Moments of
+  the Area Under Dyck and Motzkin Paths*, arXiv:2405.03079 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -113,8 +119,8 @@ theorem height_succ_eq_add_delta {p j l : ℕ} (ω : MotzkinPath p j l) (t : Fin
       rw [← Option.some.inj h, MotzkinStep.delta_down]; omega
 
 private lemma filter_lt_succ_eq_insert {p : ℕ} (t : Fin p) :
-    Finset.univ.filter (fun i : Fin p ↦ i.1 < t.succ.1) =
-      insert t (Finset.univ.filter (fun i : Fin p ↦ i.1 < t.castSucc.1)) := by
+    Finset.univ.filter (fun i : Fin p ↦ i.val < t.succ.val) =
+      insert t (Finset.univ.filter (fun i : Fin p ↦ i.val < t.castSucc.val)) := by
   ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
     Fin.val_succ, Fin.val_castSucc, Fin.ext_iff]; omega
 
@@ -122,10 +128,10 @@ private lemma filter_lt_succ_eq_insert {p : ℕ} (t : Fin p) :
 all preceding steps. -/
 theorem height_eq_add_sum_delta {p j l : ℕ} (ω : MotzkinPath p j l) (k : Fin (p + 1)) :
     (ω.height k : ℤ) =
-      (j : ℤ) + ∑ t ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k.1), (ω.step t).delta := by
+      (j : ℤ) + ∑ t ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k.val), (ω.step t).delta := by
   induction k using Fin.induction with
   | zero =>
-    rw [height_zero, show Finset.univ.filter (fun i : Fin p ↦ i.1 < (0 : Fin (p + 1)).1) = ∅ by
+    rw [height_zero, show Finset.univ.filter (fun i : Fin p ↦ i.val < (0 : Fin (p + 1)).val) = ∅ by
       ext i; simp, Finset.sum_empty, add_zero]
   | succ t ih =>
     rw [height_succ_eq_add_delta, ih, filter_lt_succ_eq_insert,
@@ -135,7 +141,8 @@ theorem height_eq_add_sum_delta {p j l : ℕ} (ω : MotzkinPath p j l) (k : Fin 
 theorem sum_delta_eq_sub {p j l : ℕ} (ω : MotzkinPath p j l) :
     ∑ t : Fin p, (ω.step t).delta = (l : ℤ) - (j : ℤ) := by
   have h := ω.height_eq_add_sum_delta (Fin.last p)
-  rw [height_last, show Finset.univ.filter (fun i : Fin p ↦ i.1 < (Fin.last p).1) = Finset.univ by
+  rw [height_last, show Finset.univ.filter (fun i : Fin p ↦ i.val < (Fin.last p).val) =
+      Finset.univ by
     ext i; simp] at h; omega
 
 end MotzkinPath
@@ -146,26 +153,26 @@ end MotzkinPath
 `{-1, 0, 1}`, its total sum vanishes, and all prefix sums are non-negative. -/
 def IsMotzkinStepSeq {n : ℕ} (s : Fin n → ℤ) : Prop :=
   (∀ i : Fin n, s i = -1 ∨ s i = 0 ∨ s i = 1) ∧ (∑ i : Fin n, s i = 0) ∧
-    ∀ k : ℕ, k ≤ n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), s i
+    ∀ k : ℕ, k ≤ n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), s i
 
 @[simp, grind =] theorem isMotzkinStepSeq_iff {n : ℕ} (s : Fin n → ℤ) :
     IsMotzkinStepSeq s ↔ (∀ i : Fin n, s i = -1 ∨ s i = 0 ∨ s i = 1) ∧ (∑ i : Fin n, s i = 0) ∧
-      ∀ k : ℕ, k ≤ n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), s i := Iff.rfl
+      ∀ k : ℕ, k ≤ n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), s i := Iff.rfl
 
 /-- Type of length-`n` Motzkin step sequences. -/
 abbrev MotzkinStepSeq (n : ℕ) : Type := { s : Fin n → ℤ // IsMotzkinStepSeq s }
 
 private lemma sum_filter_lt_succ {p : ℕ} (s : Fin (p + 1) → ℤ) (k : ℕ) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.1 < k + 1), s i =
-      s 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k), s i.succ := by
+    ∑ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.val < k + 1), s i =
+      s 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k), s i.succ := by
   simp only [Finset.sum_filter, Fin.sum_univ_succ, Fin.val_zero, Nat.zero_lt_succ,
     ↓reduceIte, Fin.val_succ, Nat.add_lt_add_iff_right]
 
 private lemma pos_of_pref_neg_one {p j : ℕ} {s : Fin (p + 1) → ℤ} (hs0 : s 0 = -1)
     (hpref : ∀ k : ℕ, k ≤ p + 1 →
-      0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.1 < k), s i) : 1 ≤ j := by
+      0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin (p + 1) ↦ i.val < k), s i) : 1 ≤ j := by
   have h1 := hpref 1 (Nat.succ_le_succ (Nat.zero_le p))
-  have hf1 : Finset.univ.filter (fun i : Fin (p + 1) ↦ i.1 < 1) = {0} := by
+  have hf1 : Finset.univ.filter (fun i : Fin (p + 1) ↦ i.val < 1) = {0} := by
     ext i; rw [Finset.mem_filter, Finset.mem_singleton, Fin.ext_iff]
     simp only [Finset.mem_univ, true_and, Fin.val_zero, Nat.lt_one_iff]
   rw [hf1, Finset.sum_singleton, hs0] at h1; omega
@@ -174,7 +181,7 @@ private lemma pos_of_pref_neg_one {p j : ℕ} {s : Fin (p + 1) → ℤ} (hs0 : s
 in `{-1, 0, 1}` whose cumulative prefix sums stay non-negative starting from `j`. -/
 def MotzkinPath.ofDeltaSeq : ∀ (p j l : ℕ) (s : Fin p → ℤ),
     (∀ i : Fin p, s i = -1 ∨ s i = 0 ∨ s i = 1) → ((j : ℤ) + ∑ i : Fin p, s i = l) →
-    (∀ k : ℕ, k ≤ p → 0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k), s i) →
+    (∀ k : ℕ, k ≤ p → 0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k), s i) →
     MotzkinPath p j l
   | 0, j, l, _, _, hsum, _ => (show j = l by simp at hsum; omega) ▸ .nil j
   | p + 1, j, l, s, hvals, hsum, hpref =>
@@ -183,7 +190,7 @@ def MotzkinPath.ofDeltaSeq : ∀ (p j l : ℕ) (s : Fin p → ℤ),
     have hsum' : (j : ℤ) + s 0 + ∑ i : Fin p, s' i = l := by
       rw [Fin.sum_univ_succ] at hsum; dsimp [s']; omega
     have hpref' : ∀ k : ℕ, k ≤ p →
-        0 ≤ (j : ℤ) + s 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k), s' i := by
+        0 ≤ (j : ℤ) + s 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k), s' i := by
       intro k hk; have h := hpref (k + 1) (Nat.succ_le_succ hk)
       rw [sum_filter_lt_succ] at h; dsimp [s']; omega
     if h0 : s 0 = 1 then
@@ -205,7 +212,7 @@ private theorem delta_step_ofDeltaSeq :
     ∀ (p j l : ℕ) (s : Fin p → ℤ) (hvals : ∀ i : Fin p, s i = -1 ∨ s i = 0 ∨ s i = 1)
       (hsum : (j : ℤ) + ∑ i : Fin p, s i = l)
       (hpref : ∀ k : ℕ, k ≤ p →
-        0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < k), s i) (i : Fin p),
+        0 ≤ (j : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < k), s i) (i : Fin p),
       ((MotzkinPath.ofDeltaSeq p j l s hvals hsum hpref).step i).delta = s i
   | 0, _, _, _, _, _, _, i => i.elim0
   | p + 1, j, l, s, hvals, hsum, hpref, i => by
@@ -225,12 +232,12 @@ private theorem delta_step_ofDeltaSeq :
 
 /-- Construct a `MotzkinPath n 0 0` from a `MotzkinStepSeq n`. -/
 def MotzkinPath.ofStepSeq {n : ℕ} (s : MotzkinStepSeq n) : MotzkinPath n 0 0 :=
-  MotzkinPath.ofDeltaSeq n 0 0 s.1 s.2.1 (by simpa using s.2.2.1)
-    (fun k hk ↦ by simpa using s.2.2.2 k hk)
+  MotzkinPath.ofDeltaSeq n 0 0 s.val s.property.1 (by simpa using s.property.2.1)
+    (fun k hk ↦ by simpa using s.property.2.2 k hk)
 
 @[simp] theorem MotzkinPath.delta_step_ofStepSeq {n : ℕ} (s : MotzkinStepSeq n) (i : Fin n) :
-    ((MotzkinPath.ofStepSeq s).step i).delta = s.1 i :=
-  delta_step_ofDeltaSeq n 0 0 s.1 s.2.1 _ _ i
+    ((MotzkinPath.ofStepSeq s).step i).delta = s.val i :=
+  delta_step_ofDeltaSeq n 0 0 s.val s.property.1 _ _ i
 
 /-- Equivalence between `MotzkinPath n 0 0` and `MotzkinStepSeq n`. -/
 def motzkinPathEquivStepSeq (n : ℕ) : MotzkinPath n 0 0 ≃ MotzkinStepSeq n where
@@ -244,7 +251,7 @@ def motzkinPathEquivStepSeq (n : ℕ) : MotzkinPath n 0 0 ≃ MotzkinStepSeq n w
   right_inv s := Subtype.ext (funext fun i ↦ MotzkinPath.delta_step_ofStepSeq s i)
 
 @[simp] theorem motzkinPathEquivStepSeq_apply (n : ℕ) (ω : MotzkinPath n 0 0) :
-    (motzkinPathEquivStepSeq n ω).1 = fun i ↦ (ω.step i).delta := rfl
+    (motzkinPathEquivStepSeq n ω).val = fun i ↦ (ω.step i).delta := rfl
 
 @[simp] theorem motzkinPathEquivStepSeq_symm_apply (n : ℕ) (s : MotzkinStepSeq n) :
     (motzkinPathEquivStepSeq n).symm s = MotzkinPath.ofStepSeq s := rfl
@@ -253,11 +260,11 @@ def motzkinPathEquivStepSeq (n : ℕ) : MotzkinPath n 0 0 ≃ MotzkinStepSeq n w
 `{1, -1}`, its total sum vanishes, and all prefix sums are non-negative. -/
 def IsDyckStepSeq {n : ℕ} (s : Fin (2 * n) → ℤ) : Prop :=
   (∀ i : Fin (2 * n), s i = 1 ∨ s i = -1) ∧ (∑ i : Fin (2 * n), s i = 0) ∧
-    ∀ k : ℕ, k ≤ 2 * n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin (2 * n) ↦ i.1 < k), s i
+    ∀ k : ℕ, k ≤ 2 * n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin (2 * n) ↦ i.val < k), s i
 
 @[simp, grind =] theorem isDyckStepSeq_iff {n : ℕ} (s : Fin (2 * n) → ℤ) :
     IsDyckStepSeq s ↔ (∀ i : Fin (2 * n), s i = 1 ∨ s i = -1) ∧ (∑ i : Fin (2 * n), s i = 0) ∧
-      ∀ k : ℕ, k ≤ 2 * n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin (2 * n) ↦ i.1 < k), s i :=
+      ∀ k : ℕ, k ≤ 2 * n → 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin (2 * n) ↦ i.val < k), s i :=
   Iff.rfl
 
 /-- Type of length-`2 * n` Dyck step sequences. -/
@@ -265,34 +272,36 @@ abbrev DyckStepSeq (n : ℕ) : Type := { s : Fin (2 * n) → ℤ // IsDyckStepSe
 
 /-- Every `DyckStepSeq n` is in particular a `MotzkinStepSeq (2 * n)`. -/
 def DyckStepSeq.toMotzkinStepSeq {n : ℕ} (s : DyckStepSeq n) : MotzkinStepSeq (2 * n) :=
-  ⟨s.1, fun i ↦ (s.2.1 i).elim (fun h ↦ Or.inr (Or.inr h)) (fun h ↦ Or.inl h), s.2.2⟩
+  ⟨s.val, fun i ↦ (s.property.1 i).elim (fun h ↦ Or.inr (Or.inr h))
+      (fun h ↦ Or.inl h), s.property.2⟩
 
 /-- Construct a `DyckPath (2 * n) 0 0` from a `DyckStepSeq n`. -/
 def dyckPathOfStepSeq {n : ℕ} (s : DyckStepSeq n) : DyckPath (2 * n) 0 0 :=
   ⟨MotzkinPath.ofStepSeq s.toMotzkinStepSeq, fun t hlev ↦ by
     have hd := MotzkinPath.delta_step_ofStepSeq s.toMotzkinStepSeq t
     rw [hlev, MotzkinStep.delta_level] at hd
-    rcases s.2.1 t with h | h <;> simp [DyckStepSeq.toMotzkinStepSeq, h] at hd⟩
+    rcases s.property.1 t with h | h <;> simp [DyckStepSeq.toMotzkinStepSeq, h] at hd⟩
 
 @[simp] theorem coe_dyckPathOfStepSeq {n : ℕ} (s : DyckStepSeq n) :
-    (dyckPathOfStepSeq s).1 = MotzkinPath.ofStepSeq s.toMotzkinStepSeq := rfl
+    (dyckPathOfStepSeq s).val = MotzkinPath.ofStepSeq s.toMotzkinStepSeq := rfl
 
 /-- Equivalence between `DyckPath (2 * n) 0 0` and `DyckStepSeq n`. -/
 def dyckPathEquivStepSeq (n : ℕ) : DyckPath (2 * n) 0 0 ≃ DyckStepSeq n where
-  toFun ω := ⟨fun i ↦ (ω.1.step i).delta, fun i ↦ by
-      have hne := ω.2 i
-      cases hs : ω.1.step i with
+  toFun ω := ⟨fun i ↦ (ω.val.step i).delta, fun i ↦ by
+      have hne := ω.property i
+      cases hs : ω.val.step i with
       | up => exact Or.inl (by simp [hs])
       | level => exact False.elim (hne hs)
       | down => exact Or.inr (by simp [hs]),
-    (motzkinPathEquivStepSeq (2 * n) ω.1).2.2.1, (motzkinPathEquivStepSeq (2 * n) ω.1).2.2.2⟩
+    (motzkinPathEquivStepSeq (2 * n) ω.val).property.2.1, (motzkinPathEquivStepSeq
+        (2 * n) ω.val).property.2.2⟩
   invFun := dyckPathOfStepSeq
   left_inv ω := Subtype.ext (MotzkinPath.step_injective (funext fun i ↦
     MotzkinStep.delta_injective (MotzkinPath.delta_step_ofStepSeq _ i)))
   right_inv s := Subtype.ext (funext fun i ↦ MotzkinPath.delta_step_ofStepSeq s.toMotzkinStepSeq i)
 
 @[simp] theorem dyckPathEquivStepSeq_apply (n : ℕ) (ω : DyckPath (2 * n) 0 0) :
-    (dyckPathEquivStepSeq n ω).1 = fun i ↦ (ω.1.step i).delta := rfl
+    (dyckPathEquivStepSeq n ω).val = fun i ↦ (ω.val.step i).delta := rfl
 
 @[simp] theorem dyckPathEquivStepSeq_symm_apply (n : ℕ) (s : DyckStepSeq n) :
     (dyckPathEquivStepSeq n).symm s = dyckPathOfStepSeq s := rfl
@@ -315,70 +324,75 @@ private lemma count_U_sub_count_D_ofFn {m : ℕ} (g : Fin m → DyckStep) :
 private lemma count_U_sub_count_D_take_ofFn {m : ℕ} (f : Fin m → DyckStep) (k : ℕ) :
     ((List.ofFn f).take k |>.count DyckStep.U : ℤ) -
         ((List.ofFn f).take k |>.count DyckStep.D : ℤ) =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < k),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < k),
         (if f i = DyckStep.U then (1 : ℤ) else -1) := by
-  have htake : (List.ofFn f).take k = List.ofFn (fun i : Fin (min k m) ↦ f ⟨i.1, by omega⟩) :=
+  have htake : (List.ofFn f).take k = List.ofFn (fun i : Fin (min k m) ↦ f ⟨i.val, by omega⟩) :=
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp
   rw [htake, count_U_sub_count_D_ofFn]
-  refine Finset.sum_bij (fun i _ ↦ ⟨i.1, by omega⟩) (fun i _ ↦ by simp [lt_min_iff.mp i.isLt])
+  refine Finset.sum_bij (fun i _ ↦ ⟨i.val, by omega⟩) (fun i _ ↦ by simp [lt_min_iff.mp i.isLt])
     (fun _ _ _ _ heq ↦ Fin.ext (Fin.mk.inj heq)) (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-  exact ⟨⟨j.1, lt_min_iff.mpr ⟨hj, j.isLt⟩⟩, Finset.mem_univ _, Fin.ext rfl⟩
+  exact ⟨⟨j.val, lt_min_iff.mpr ⟨hj, j.isLt⟩⟩, Finset.mem_univ _, Fin.ext rfl⟩
 
 /-- Convert a `DyckPath (2 * n) 0 0` into a `DyckWord` of semilength `n`. -/
 def dyckPathToDyckWord {n : ℕ} (ω : DyckPath (2 * n) 0 0) :
     { p : DyckWord // p.semilength = n } :=
-  let f : Fin (2 * n) → DyckStep := fun i ↦ if ω.1.step i = .up then DyckStep.U else DyckStep.D
+  let f : Fin (2 * n) → DyckStep := fun i ↦ if ω.val.step i = .up then DyckStep.U else DyckStep.D
   have hdelta : ∀ i : Fin (2 * n),
-      (if f i = DyckStep.U then (1 : ℤ) else -1) = (ω.1.step i).delta := fun i ↦ by
-    have hne := ω.2 i; cases hs : ω.1.step i <;> simp [f, hs] at hne ⊢
+      (if f i = DyckStep.U then (1 : ℤ) else -1) = (ω.val.step i).delta := fun i ↦ by
+    have hne := ω.property i; cases hs : ω.val.step i <;> simp [f, hs] at hne ⊢
   have hpref : ∀ k : ℕ,
       ((List.ofFn f).take k).count DyckStep.D ≤ ((List.ofFn f).take k).count DyckStep.U :=
     fun k ↦ by
       have hsub := count_U_sub_count_D_take_ofFn f k; simp_rw [hdelta] at hsub
-      rw [show Finset.univ.filter (fun i : Fin (2 * n) ↦ i.1 < k) =
-        Finset.univ.filter (fun i : Fin (2 * n) ↦ i.1 < min k (2 * n)) by ext i; simp [lt_min_iff]]
+      rw [show Finset.univ.filter (fun i : Fin (2 * n) ↦ i.val < k) =
+        Finset.univ.filter (fun i : Fin (2 * n) ↦ i.val < min k
+            (2 * n)) by ext i; simp [lt_min_iff]]
         at hsub
-      have hnonneg := (dyckPathEquivStepSeq n ω).2.2.2 (min k (2 * n)) (min_le_right _ _)
-      change 0 ≤ ∑ i ∈ _, (ω.1.step i).delta at hnonneg; omega
+      have hnonneg := (dyckPathEquivStepSeq n ω).property.2.2 (min k (2 * n)) (min_le_right _ _)
+      change 0 ≤ ∑ i ∈ _, (ω.val.step i).delta at hnonneg; omega
   have htot : (List.ofFn f).count DyckStep.U = (List.ofFn f).count DyckStep.D := by
     have hsub := count_U_sub_count_D_ofFn f; simp_rw [hdelta] at hsub
-    have hzero := (dyckPathEquivStepSeq n ω).2.2.1
-    change ∑ i : Fin (2 * n), (ω.1.step i).delta = 0 at hzero; omega
+    have hzero := (dyckPathEquivStepSeq n ω).property.2.1
+    change ∑ i : Fin (2 * n), (ω.val.step i).delta = 0 at hzero; omega
   let p : DyckWord := ⟨List.ofFn f, htot, hpref⟩
   ⟨p, by have h := p.two_mul_semilength_eq_length; change 2 * _ = (List.ofFn f).length at h
          rw [List.length_ofFn] at h; omega⟩
 
 @[simp] theorem toList_dyckPathToDyckWord {n : ℕ} (ω : DyckPath (2 * n) 0 0) :
-    (dyckPathToDyckWord ω).1.toList =
-      List.ofFn (fun i : Fin (2 * n) ↦ if ω.1.step i = .up then DyckStep.U else DyckStep.D) := rfl
+    (dyckPathToDyckWord ω).val.toList =
+      List.ofFn (fun i : Fin (2 * n) ↦ if ω.val.step i = .up then DyckStep.U else DyckStep.D) := rfl
 
 /-- Convert a `DyckWord` of semilength `n` into a `DyckPath (2 * n) 0 0`. -/
 def dyckWordToDyckPath {n : ℕ} (p : { p : DyckWord // p.semilength = n }) :
     DyckPath (2 * n) 0 0 :=
-  have hlen : p.1.toList.length = 2 * n := by rw [← p.1.two_mul_semilength_eq_length, p.2]
-  let f : Fin (2 * n) → DyckStep := fun i ↦ p.1.toList[i.1]'(by omega)
-  have hofFn : List.ofFn f = p.1.toList := List.ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp [f]
+  have hlen : p.val.toList.length = 2 * n := by
+      rw [← p.val.two_mul_semilength_eq_length, p.property]
+  let f : Fin (2 * n) → DyckStep := fun i ↦ p.val.toList[i.val]'(by omega)
+  have hofFn : List.ofFn f = p.val.toList :=
+      List.ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp [f]
   let s : Fin (2 * n) → ℤ := fun i ↦ if f i = DyckStep.U then 1 else -1
   dyckPathOfStepSeq ⟨s, fun i ↦ by dsimp [s]; split_ifs <;> simp,
     by have hsub := count_U_sub_count_D_ofFn f
-       rw [hofFn, p.1.count_U_eq_count_D, sub_self] at hsub; exact hsub.symm,
+       rw [hofFn, p.val.count_U_eq_count_D, sub_self] at hsub; exact hsub.symm,
     fun k _ ↦ by
       have hsub := count_U_sub_count_D_take_ofFn f k; rw [hofFn] at hsub
-      have hle := p.1.count_D_le_count_U k; dsimp [s]; omega⟩
+      have hle := p.val.count_D_le_count_U k; dsimp [s]; omega⟩
 
 /-- Step displacement of `dyckWordToDyckPath p` at index `i`. -/
 theorem delta_step_dyckWordToDyckPath {n : ℕ}
     (p : { p : DyckWord // p.semilength = n }) (i : Fin (2 * n)) :
-    ((dyckWordToDyckPath p).1.step i).delta =
-      if p.1.toList[i.1]'(by rw [← p.1.two_mul_semilength_eq_length, p.2]; exact i.isLt) =
+    ((dyckWordToDyckPath p).val.step i).delta =
+      if p.val.toList[i.val]'(by rw [← p.val.two_mul_semilength_eq_length, p.property]; exact
+          i.isLt) =
           DyckStep.U then (1 : ℤ) else -1 := by
   simp [dyckWordToDyckPath, DyckStepSeq.toMotzkinStepSeq]
 
 @[simp] theorem step_dyckWordToDyckPath {n : ℕ}
     (p : { p : DyckWord // p.semilength = n }) (i : Fin (2 * n)) :
-    (dyckWordToDyckPath p).1.step i =
-      if p.1.toList[i.1]'(by rw [← p.1.two_mul_semilength_eq_length, p.2]; exact i.isLt) =
+    (dyckWordToDyckPath p).val.step i =
+      if p.val.toList[i.val]'(by rw [← p.val.two_mul_semilength_eq_length, p.property]; exact
+          i.isLt) =
           DyckStep.U then .up else .down := by
   apply MotzkinStep.delta_injective; rw [delta_step_dyckWordToDyckPath]; split_ifs <;> simp
 
@@ -389,12 +403,13 @@ def dyckPathEquivDyckWord (n : ℕ) :
   invFun := dyckWordToDyckPath
   left_inv ω := Subtype.ext <| MotzkinPath.step_injective <| funext fun i ↦ by
     rw [step_dyckWordToDyckPath]; simp only [toList_dyckPathToDyckWord, List.getElem_ofFn]
-    have hne := ω.2 i; cases hs : ω.1.step i <;> simp [hs] at hne ⊢
+    have hne := ω.property i; cases hs : ω.val.step i <;> simp [hs] at hne ⊢
   right_inv p := Subtype.ext <| DyckWord.ext <| by
-    have hlen : p.1.toList.length = 2 * n := by rw [← p.1.two_mul_semilength_eq_length, p.2]
+    have hlen : p.val.toList.length = 2 * n := by
+        rw [← p.val.two_mul_semilength_eq_length, p.property]
     refine List.ext_getElem (by simp [hlen]) fun i _ hi₂ ↦ ?_
     simp only [toList_dyckPathToDyckWord, List.getElem_ofFn, step_dyckWordToDyckPath]
-    cases p.1.toList[i]'hi₂ <;> simp
+    cases p.val.toList[i]'hi₂ <;> simp
 
 @[simp] theorem dyckPathEquivDyckWord_apply (n : ℕ) (ω : DyckPath (2 * n) 0 0) :
     dyckPathEquivDyckWord n ω = dyckPathToDyckWord ω := rfl
@@ -407,16 +422,16 @@ def dyckPathEquivDyckWord (n : ℕ) :
 `k` steps of the corresponding `DyckWord`. -/
 theorem dyckPath_height_eq_count_U_sub_count_D {n : ℕ} (ω : DyckPath (2 * n) 0 0)
     (k : Fin (2 * n + 1)) :
-    ω.1.height k =
-      ((dyckPathEquivDyckWord n ω).1.toList.take k.1).count DyckStep.U -
-        ((dyckPathEquivDyckWord n ω).1.toList.take k.1).count DyckStep.D := by
-  have h1 := ω.1.height_eq_add_sum_delta k; simp only [Nat.cast_zero, zero_add] at h1
+    ω.val.height k =
+      ((dyckPathEquivDyckWord n ω).val.toList.take k.val).count DyckStep.U -
+        ((dyckPathEquivDyckWord n ω).val.toList.take k.val).count DyckStep.D := by
+  have h1 := ω.val.height_eq_add_sum_delta k; simp only [Nat.cast_zero, zero_add] at h1
   have h2 := count_U_sub_count_D_take_ofFn
-    (fun i : Fin (2 * n) ↦ if ω.1.step i = .up then DyckStep.U else DyckStep.D) k.1
+    (fun i : Fin (2 * n) ↦ if ω.val.step i = .up then DyckStep.U else DyckStep.D) k.val
   have hstep : ∀ i : Fin (2 * n),
-      (if (if ω.1.step i = .up then DyckStep.U else DyckStep.D) = DyckStep.U
-        then (1 : ℤ) else -1) = (ω.1.step i).delta := fun i ↦ by
-    have hne := ω.2 i; cases hs : ω.1.step i <;> simp [hs] at hne ⊢
+      (if (if ω.val.step i = .up then DyckStep.U else DyckStep.D) = DyckStep.U
+        then (1 : ℤ) else -1) = (ω.val.step i).delta := fun i ↦ by
+    have hne := ω.property i; cases hs : ω.val.step i <;> simp [hs] at hne ⊢
   simp_rw [hstep] at h2; rw [dyckPathEquivDyckWord_apply, toList_dyckPathToDyckWord]; omega
 
 /-- Exact cardinality of Dyck excursions of length `2 * n`: `catalan n`. -/
@@ -508,33 +523,34 @@ theorem step_append_right {p q j k l : ℕ} (ω₁ : MotzkinPath p j k) (ω₂ :
 
 /-- Heights of `ω₁.append ω₂` on `[0, p]` agree with `ω₁.height`. -/
 theorem height_append_left {p q j k l : ℕ} (ω₁ : MotzkinPath p j k) (ω₂ : MotzkinPath q k l)
-    (t : Fin (p + 1)) : (ω₁.append ω₂).height ⟨t.1, by omega⟩ = ω₁.height t := by
+    (t : Fin (p + 1)) : (ω₁.append ω₂).height ⟨t.val, by omega⟩ = ω₁.height t := by
   induction ω₁ with
   | nil _ =>
     rw [Fin.eq_zero t, append_nil_left, height_cast, height_nil,
       show Fin.cast (congrArg (· + 1) (Nat.zero_add q))
-        (⟨(0 : Fin 1).1, by omega⟩ : Fin (0 + q + 1)) = 0 from rfl, height_zero]
+        (⟨(0 : Fin 1).val, by omega⟩ : Fin (0 + q + 1)) = 0 from rfl, height_zero]
   | @cons p' _ _ _ _ _ _ ih =>
     refine Fin.cases ?_ (fun t' ↦ ?_) t
     · rw [append_cons_left, height_cast, height_cons_zero,
         show Fin.cast (congrArg (· + 1) (Nat.succ_add p' q))
-          (⟨(0 : Fin (p' + 2)).1, by omega⟩ : Fin (p' + 1 + q + 1)) = 0 from rfl, height_cons_zero]
+          (⟨(0 : Fin (p' + 2)).val, by omega⟩ : Fin (p' + 1 + q + 1)) =
+              0 from rfl, height_cons_zero]
     · rw [append_cons_left, height_cast, height_cons_succ,
         show Fin.cast (congrArg (· + 1) (Nat.succ_add p' q))
-          (⟨t'.succ.1, by omega⟩ : Fin (p' + 1 + q + 1)) =
-          (⟨t'.1, by omega⟩ : Fin (p' + q + 1)).succ from rfl, height_cons_succ, ih ω₂ t']
+          (⟨t'.succ.val, by omega⟩ : Fin (p' + 1 + q + 1)) =
+          (⟨t'.val, by omega⟩ : Fin (p' + q + 1)).succ from rfl, height_cons_succ, ih ω₂ t']
 
 /-- Heights of `ω₁.append ω₂` on `[p, p + q]` agree with `ω₂.height`. -/
 theorem height_append_right {p q j k l : ℕ} (ω₁ : MotzkinPath p j k) (ω₂ : MotzkinPath q k l)
-    (t : Fin (q + 1)) : (ω₁.append ω₂).height ⟨p + t.1, by omega⟩ = ω₂.height t := by
+    (t : Fin (q + 1)) : (ω₁.append ω₂).height ⟨p + t.val, by omega⟩ = ω₂.height t := by
   induction ω₁ with
   | nil _ =>
     rw [append_nil_left, height_cast, show Fin.cast (congrArg (· + 1) (Nat.zero_add q))
-      (⟨0 + t.1, by omega⟩ : Fin (0 + q + 1)) = t from Fin.ext (by simp)]
+      (⟨0 + t.val, by omega⟩ : Fin (0 + q + 1)) = t from Fin.ext (by simp)]
   | @cons p' _ _ _ _ _ _ ih =>
     rw [append_cons_left, height_cast, show Fin.cast (congrArg (· + 1) (Nat.succ_add p' q))
-      (⟨(p' + 1) + t.1, by omega⟩ : Fin (p' + 1 + q + 1)) =
-      (⟨p' + t.1, by omega⟩ : Fin (p' + q + 1)).succ from Fin.ext (by simp; omega),
+      (⟨(p' + 1) + t.val, by omega⟩ : Fin (p' + 1 + q + 1)) =
+      (⟨p' + t.val, by omega⟩ : Fin (p' + q + 1)).succ from Fin.ext (by simp; omega),
       height_cons_succ, ih ω₂]
 
 @[simp, grind =] theorem isDyck_append_iff {p q j k l : ℕ} (ω₁ : MotzkinPath p j k)
@@ -542,9 +558,9 @@ theorem height_append_right {p q j k l : ℕ} (ω₁ : MotzkinPath p j k) (ω₂
   simp only [isDyck_iff]
   refine ⟨fun h ↦ ⟨fun i ↦ step_append_left ω₁ ω₂ i ▸ h _,
     fun i ↦ step_append_right ω₁ ω₂ i ▸ h _⟩, fun ⟨h₁, h₂⟩ t ↦ ?_⟩
-  rcases lt_or_ge t.1 p with hlt | hge
-  · rw [show t = Fin.castAdd q ⟨t.1, hlt⟩ from rfl, step_append_left]; exact h₁ _
-  · rw [show t = Fin.natAdd p ⟨t.1 - p, by omega⟩ from Fin.ext (by simp; omega),
+  rcases lt_or_ge t.val p with hlt | hge
+  · rw [show t = Fin.castAdd q ⟨t.val, hlt⟩ from rfl, step_append_left]; exact h₁ _
+  · rw [show t = Fin.natAdd p ⟨t.val - p, by omega⟩ from Fin.ext (by simp; omega),
       step_append_right]; exact h₂ _
 
 /-- Shift every height of a Motzkin path upwards by `d`. -/
@@ -632,26 +648,26 @@ theorem height_elevate_last {p : ℕ} (ω : MotzkinPath p 0 0) :
 private lemma sum_subpath_delta' {p j l : ℕ} (ω : MotzkinPath p j l) {a b k : ℕ}
     (hab : a ≤ b) (hb : b ≤ p) (hk : k ≤ b - a) :
     (ω.height ⟨a, by omega⟩ : ℤ) +
-        ∑ i ∈ Finset.univ.filter (fun i : Fin (b - a) ↦ i.1 < k),
-          (ω.step ⟨a + i.1, by omega⟩).delta =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin (b - a) ↦ i.val < k),
+          (ω.step ⟨a + i.val, by omega⟩).delta =
       (ω.height ⟨a + k, by omega⟩ : ℤ) := by
   have ha := ω.height_eq_add_sum_delta ⟨a, by omega⟩
   have hak := ω.height_eq_add_sum_delta ⟨a + k, by omega⟩
-  have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin (b - a) ↦ i.1 < k),
-      (ω.step ⟨a + i.1, by omega⟩).delta =
-      ∑ t ∈ Finset.univ.filter (fun t : Fin p ↦ a ≤ t.1 ∧ t.1 < a + k), (ω.step t).delta := by
-    refine Finset.sum_bij (fun i _ ↦ ⟨a + i.1, by omega⟩)
+  have hbij : ∑ i ∈ Finset.univ.filter (fun i : Fin (b - a) ↦ i.val < k),
+      (ω.step ⟨a + i.val, by omega⟩).delta =
+      ∑ t ∈ Finset.univ.filter (fun t : Fin p ↦ a ≤ t.val ∧ t.val < a + k), (ω.step t).delta := by
+    refine Finset.sum_bij (fun i _ ↦ ⟨a + i.val, by omega⟩)
       (fun i hi ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; omega)
       (fun _ _ _ _ heq ↦ Fin.ext (by have := Fin.mk.inj heq; omega)) (fun t ht ↦ ?_)
       (fun _ _ ↦ rfl)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-    exact ⟨⟨t.1 - a, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
-  have hunion : Finset.univ.filter (fun t : Fin p ↦ t.1 < a + k) =
-      Finset.univ.filter (fun t : Fin p ↦ t.1 < a) ∪
-        Finset.univ.filter (fun t : Fin p ↦ a ≤ t.1 ∧ t.1 < a + k) := by
+    exact ⟨⟨t.val - a, by omega⟩, by simp; omega, Fin.ext (by dsimp; omega)⟩
+  have hunion : Finset.univ.filter (fun t : Fin p ↦ t.val < a + k) =
+      Finset.univ.filter (fun t : Fin p ↦ t.val < a) ∪
+        Finset.univ.filter (fun t : Fin p ↦ a ≤ t.val ∧ t.val < a + k) := by
     ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
-  have hdisj : Disjoint (Finset.univ.filter (fun t : Fin p ↦ t.1 < a))
-      (Finset.univ.filter (fun t : Fin p ↦ a ≤ t.1 ∧ t.1 < a + k)) :=
+  have hdisj : Disjoint (Finset.univ.filter (fun t : Fin p ↦ t.val < a))
+      (Finset.univ.filter (fun t : Fin p ↦ a ≤ t.val ∧ t.val < a + k)) :=
     Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
   rw [hunion, Finset.sum_union hdisj] at hak
   rw [hbij, ha, hak]; ring
@@ -660,10 +676,10 @@ private lemma sum_subpath_delta' {p j l : ℕ} (ω : MotzkinPath p j l) {a b k :
 def subpath {p j l : ℕ} (ω : MotzkinPath p j l) (a b : ℕ) (hab : a ≤ b) (hb : b ≤ p) :
     MotzkinPath (b - a) (ω.height ⟨a, by omega⟩) (ω.height ⟨b, by omega⟩) :=
   MotzkinPath.ofDeltaSeq (b - a) (ω.height ⟨a, by omega⟩) (ω.height ⟨b, by omega⟩)
-    (fun i ↦ (ω.step ⟨a + i.1, by omega⟩).delta) (fun _ ↦ (ω.step _).delta_mem_values)
+    (fun i ↦ (ω.step ⟨a + i.val, by omega⟩).delta) (fun _ ↦ (ω.step _).delta_mem_values)
     (by
       rw [show (Finset.univ : Finset (Fin (b - a))) =
-        Finset.univ.filter (fun i : Fin (b - a) ↦ i.1 < b - a) by ext i; simp]
+        Finset.univ.filter (fun i : Fin (b - a) ↦ i.val < b - a) by ext i; simp]
       have hsp := sum_subpath_delta' ω hab hb le_rfl
       have habk : a + (b - a) = b := by omega
       simpa [habk] using hsp)
@@ -671,13 +687,13 @@ def subpath {p j l : ℕ} (ω : MotzkinPath p j l) (a b : ℕ) (hab : a ≤ b) (
 
 @[simp] theorem step_subpath {p j l : ℕ} (ω : MotzkinPath p j l) (a b : ℕ) (hab : a ≤ b)
     (hb : b ≤ p) (i : Fin (b - a)) :
-    (ω.subpath a b hab hb).step i = ω.step ⟨a + i.1, by omega⟩ := by
+    (ω.subpath a b hab hb).step i = ω.step ⟨a + i.val, by omega⟩ := by
   apply MotzkinStep.delta_injective; rw [subpath, delta_step_ofDeltaSeq]
 
 /-- Height along `MotzkinPath.subpath` equals the shifted height of the ambient path. -/
 theorem height_subpath {p j l : ℕ} (ω : MotzkinPath p j l) (a b : ℕ) (hab : a ≤ b)
     (hb : b ≤ p) (t : Fin (b - a + 1)) :
-    (ω.subpath a b hab hb).height t = ω.height ⟨a + t.1, by omega⟩ := by
+    (ω.subpath a b hab hb).height t = ω.height ⟨a + t.val, by omega⟩ := by
   have h1 := (ω.subpath a b hab hb).height_eq_add_sum_delta t; simp_rw [step_subpath] at h1
   have h2 := sum_subpath_delta' ω hab hb (Nat.le_of_lt_succ t.isLt); omega
 
@@ -736,20 +752,20 @@ theorem firstReturn_aux_nonempty {n : ℕ} (rest : MotzkinPath n 1 0) :
 theorem firstReturn_step_down {n : ℕ} (rest : MotzkinPath n 1 0) :
     let S := Finset.univ.filter (fun t : Fin n ↦ rest.height t.succ = 0)
     let k := S.min' (firstReturn_aux_nonempty rest)
-    rest.height k.succ = 0 ∧ (∀ t : Fin (k.1 + 1), 1 ≤ rest.height ⟨t.1, by omega⟩) ∧
+    rest.height k.succ = 0 ∧ (∀ t : Fin (k.val + 1), 1 ≤ rest.height ⟨t.val, by omega⟩) ∧
       rest.height k.castSucc = 1 ∧ rest.step k = .down := by
   intro S k
   have hk_mem : rest.height k.succ = 0 := (Finset.mem_filter.mp (Finset.min'_mem S _)).2
-  have hge1 : ∀ t : Fin (k.1 + 1), 1 ≤ rest.height ⟨t.1, by omega⟩ := fun t ↦ by
-    rcases Nat.eq_zero_or_pos t.1 with ht0 | htpos
-    · rw [show (⟨t.1, by omega⟩ : Fin (n + 1)) = 0 from Fin.ext ht0, height_zero]
-    · let u : Fin n := ⟨t.1 - 1, by have := t.isLt; omega⟩
+  have hge1 : ∀ t : Fin (k.val + 1), 1 ≤ rest.height ⟨t.val, by omega⟩ := fun t ↦ by
+    rcases Nat.eq_zero_or_pos t.val with ht0 | htpos
+    · rw [show (⟨t.val, by omega⟩ : Fin (n + 1)) = 0 from Fin.ext ht0, height_zero]
+    · let u : Fin n := ⟨t.val - 1, by have := t.isLt; omega⟩
       have hu_not : u ∉ S := fun hm ↦
         not_lt_of_ge (Finset.min'_le S _ hm) (Fin.lt_def.mpr (by have := t.isLt; dsimp [u]; omega))
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu_not
-      rw [show (⟨t.1, by omega⟩ : Fin (n + 1)) = u.succ from Fin.ext (by simp [u]; omega)]
+      rw [show (⟨t.val, by omega⟩ : Fin (n + 1)) = u.succ from Fin.ext (by simp [u]; omega)]
       exact Nat.pos_of_ne_zero hu_not
-  have hcast_ge : 1 ≤ rest.height k.castSucc := hge1 ⟨k.1, Nat.lt_succ_self k.1⟩
+  have hcast_ge : 1 ≤ rest.height k.castSucc := hge1 ⟨k.val, Nat.lt_succ_self k.val⟩
   have htrans := rest.nextHeight?_height_castSucc k; rw [hk_mem] at htrans
   cases hs : rest.step k with
   | up => rw [hs, MotzkinStep.nextHeight?_up] at htrans; cases htrans
@@ -764,15 +780,16 @@ theorem firstReturn_step_down {n : ℕ} (rest : MotzkinPath n 1 0) :
 
 /-- Split a path `rest : MotzkinPath n 1 0` at its first visit to height `0`. -/
 def firstReturnSplit {n : ℕ} (rest : MotzkinPath n 1 0) :
-    Σ k : Fin n, MotzkinPath k.1 0 0 × MotzkinPath (n - 1 - k.1) 0 0 :=
+    Σ k : Fin n, MotzkinPath k.val 0 0 × MotzkinPath (n - 1 - k.val) 0 0 :=
   let k := (Finset.univ.filter (fun t : Fin n ↦ rest.height t.succ = 0)).min'
     (firstReturn_aux_nonempty rest)
   have hinfo := firstReturn_step_down rest
   have h0 : rest.height ⟨0, by omega⟩ = 1 := by
     rw [show (⟨0, by omega⟩ : Fin (n + 1)) = 0 from Fin.ext (by simp), rest.height_zero]
-  let ω₁ := ((rest.subpath 0 k.1 (Nat.zero_le _) k.isLt.le).castHeight h0 hinfo.2.2.1).lowerHeight 1
+  let ω₁ := ((rest.subpath 0 k.val
+      (Nat.zero_le _) k.isLt.le).castHeight h0 hinfo.2.2.1).lowerHeight 1
     fun t ↦ by rw [height_castHeight, height_subpath]; simpa only [zero_add] using hinfo.2.1 t
-  let ω₂ := ((rest.subpath (k.1 + 1) n k.isLt le_rfl).castHeight hinfo.1 rest.height_last).cast
+  let ω₂ := ((rest.subpath (k.val + 1) n k.isLt le_rfl).castHeight hinfo.1 rest.height_last).cast
     (by omega)
   ⟨k, ω₁, ω₂⟩
 
@@ -787,17 +804,17 @@ theorem nextHeight?_up_inj {j k : ℕ} (h : MotzkinStep.nextHeight? j .up = some
   Option.some.inj (by rwa [MotzkinStep.nextHeight?_up] at h)
 
 private lemma sigma_motzkin_ext {n : ℕ} {k₁ k₂ : Fin n} (hk : k₁ = k₂)
-    {a₁ : MotzkinPath k₁.1 0 0} {b₁ : MotzkinPath (n - 1 - k₁.1) 0 0}
-    {a₂ : MotzkinPath k₂.1 0 0} {b₂ : MotzkinPath (n - 1 - k₂.1) 0 0}
+    {a₁ : MotzkinPath k₁.val 0 0} {b₁ : MotzkinPath (n - 1 - k₁.val) 0 0}
+    {a₂ : MotzkinPath k₂.val 0 0} {b₂ : MotzkinPath (n - 1 - k₂.val) 0 0}
     (ha : a₁ = a₂.cast (by rw [hk])) (hb : b₁ = b₂.cast (by rw [hk])) :
-    (⟨k₁, a₁, b₁⟩ : Σ k : Fin n, MotzkinPath k.1 0 0 × MotzkinPath (n - 1 - k.1) 0 0) =
+    (⟨k₁, a₁, b₁⟩ : Σ k : Fin n, MotzkinPath k.val 0 0 × MotzkinPath (n - 1 - k.val) 0 0) =
       ⟨k₂, a₂, b₂⟩ := by
   subst hk; simp only [MotzkinPath.cast_rfl] at ha hb; subst ha hb; rfl
 
 /-- Forward map for `motzkinFirstReturnEquiv`. -/
 def motzkinFirstReturnFwd (n : ℕ) :
     MotzkinPath (n + 1) 0 0 →
-      MotzkinPath n 0 0 ⊕ Σ k : Fin n, MotzkinPath k.1 0 0 × MotzkinPath (n - 1 - k.1) 0 0
+      MotzkinPath n 0 0 ⊕ Σ k : Fin n, MotzkinPath k.val 0 0 × MotzkinPath (n - 1 - k.val) 0 0
   | .cons .level hs tail => Sum.inl (tail.castHeight (nextHeight?_level_inj hs).symm rfl)
   | .cons .down hs _ => False.elim (by simp at hs)
   | .cons .up hs tail =>
@@ -820,7 +837,7 @@ returns to height `0` after `k + 2` steps (`k : Fin n`), splitting into an eleva
 length `k` and a trailing excursion of length `n - 1 - k`. -/
 def motzkinFirstReturnEquiv (n : ℕ) :
     MotzkinPath (n + 1) 0 0 ≃
-      MotzkinPath n 0 0 ⊕ Σ k : Fin n, MotzkinPath k.1 0 0 × MotzkinPath (n - 1 - k.1) 0 0 where
+      MotzkinPath n 0 0 ⊕ Σ k : Fin n, MotzkinPath k.val 0 0 × MotzkinPath (n - 1 - k.val) 0 0 where
   toFun := motzkinFirstReturnFwd n
   invFun x := match x with
     | Sum.inl tail => .cons .level (MotzkinStep.nextHeight?_level 0) tail
@@ -837,35 +854,37 @@ def motzkinFirstReturnEquiv (n : ℕ) :
         dsimp only [MotzkinPath.firstReturnSplit]
         let k := (Finset.univ.filter (fun t : Fin n ↦ tail.height t.succ = 0)).min'
           (MotzkinPath.firstReturn_aux_nonempty tail)
-        have hlen' : n + 1 = k.1 + 2 + (n - 1 - k.1) := by have := k.isLt; omega
+        have hlen' : n + 1 = k.val + 2 + (n - 1 - k.val) := by have := k.isLt; omega
         have hinfo := MotzkinPath.firstReturn_step_down tail
         refine MotzkinPath.step_injective (funext fun i ↦ Fin.cases ?_ (fun i' ↦ ?_) i)
         · simp only [MotzkinPath.step_cast, MotzkinPath.step_cons_zero]
-          rw [show Fin.cast hlen' 0 = Fin.castAdd (n - 1 - k.1) 0 from rfl,
+          rw [show Fin.cast hlen' 0 = Fin.castAdd (n - 1 - k.val) 0 from rfl,
             MotzkinPath.step_append_left, MotzkinPath.step_elevate_zero]
         · simp only [MotzkinPath.step_cast, MotzkinPath.step_cons_succ]
-          rcases lt_trichotomy i'.1 k.1 with hlt | heq | hgt
+          rcases lt_trichotomy i'.val k.val with hlt | heq | hgt
           · rw [show Fin.cast hlen' i'.succ =
-              Fin.castAdd (n - 1 - k.1) (⟨i'.1, hlt⟩ : Fin k.1).castSucc.succ from rfl,
+              Fin.castAdd (n - 1 - k.val) (⟨i'.val, hlt⟩ : Fin k.val).castSucc.succ from rfl,
               MotzkinPath.step_append_left, MotzkinPath.step_elevate_succ_castSucc,
               MotzkinPath.step_lowerHeight, MotzkinPath.step_castHeight, MotzkinPath.step_subpath]
             congr 1; exact Fin.ext (zero_add _)
-          · rw [show Fin.cast hlen' i'.succ = Fin.castAdd (n - 1 - k.1) (Fin.last (k.1 + 1)) from
+          · rw [show Fin.cast hlen' i'.succ =
+              Fin.castAdd (n - 1 - k.val) (Fin.last (k.val + 1)) from
               Fin.ext (by simp [heq]), MotzkinPath.step_append_left, MotzkinPath.step_elevate_last]
             have hk_down : tail.step k = .down := hinfo.2.2.2
             exact hk_down ▸ congrArg tail.step (Fin.ext heq.symm)
-          · rw [show Fin.cast hlen' i'.succ = Fin.natAdd (k.1 + 2) ⟨i'.1 - k.1 - 1, by omega⟩ from
+          · rw [show Fin.cast hlen' i'.succ =
+              Fin.natAdd (k.val + 2) ⟨i'.val - k.val - 1, by omega⟩ from
               Fin.ext (by simp; omega), MotzkinPath.step_append_right, MotzkinPath.step_cast,
               MotzkinPath.step_castHeight, MotzkinPath.step_subpath]
             congr 1; exact Fin.ext (by dsimp [k]; omega)
   right_inv := fun
     | Sum.inl _ => rfl
     | Sum.inr ⟨k, ω₁, ω₂⟩ => by
-      have hlen : k.1 + 2 + (n - 1 - k.1) = n + 1 := by have := k.isLt; omega
+      have hlen : k.val + 2 + (n - 1 - k.val) = n + 1 := by have := k.isLt; omega
       let ω := (ω₁.elevate.append ω₂).cast hlen
       have h0 : ω.step 0 = .up := by
         dsimp [ω]; rw [MotzkinPath.step_cast,
-          show Fin.cast hlen.symm 0 = Fin.castAdd (n - 1 - k.1) 0 from rfl,
+          show Fin.cast hlen.symm 0 = Fin.castAdd (n - 1 - k.val) 0 from rfl,
           MotzkinPath.step_append_left, MotzkinPath.step_elevate_zero]
       obtain ⟨rest, hrest⟩ : ∃ rest : MotzkinPath n 1 0,
           ω = MotzkinPath.cons .up (MotzkinStep.nextHeight?_up 0) rest := by
@@ -877,28 +896,29 @@ def motzkinFirstReturnEquiv (n : ℕ) :
       rw [hrest, motzkinFirstReturnFwd_cons_up, MotzkinPath.castHeight_rfl]
       dsimp only [MotzkinPath.firstReturnSplit]
       have hht : ∀ t : Fin n, rest.height t.succ =
-          (ω₁.elevate.append ω₂).height ⟨t.1 + 2, by have := k.isLt; omega⟩ := fun t ↦ by
+          (ω₁.elevate.append ω₂).height ⟨t.val + 2, by have := k.isLt; omega⟩ := fun t ↦ by
         have h1 : rest.height t.succ = ω.height t.succ.succ := by
           rw [hrest, MotzkinPath.height_cons_succ]
         rw [h1]; dsimp [ω]; rw [MotzkinPath.height_cast]; rfl
       set S := Finset.univ.filter (fun t : Fin n ↦ rest.height t.succ = 0)
       set k' := S.min' (MotzkinPath.firstReturn_aux_nonempty rest)
       have hk_mem : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        rw [hht k, show (⟨k.1 + 2, by have := k.isLt; omega⟩ : Fin (k.1 + 2 + (n - 1 - k.1) + 1)) =
-          ⟨(k.1 + 2) + (0 : Fin (n - 1 - k.1 + 1)).1, by omega⟩ from rfl,
+        rw [hht k, show (⟨k.val + 2, by omega⟩ : Fin (k.val + 2 + (n - 1 - k.val) + 1)) =
+          ⟨(k.val + 2) + (0 : Fin (n - 1 - k.val + 1)).val, by omega⟩ from rfl,
           MotzkinPath.height_append_right, MotzkinPath.height_zero]⟩
       have hk_le : k ≤ k' := by
         by_contra! hlt
         have hmem' := (Finset.mem_filter.mp
           (Finset.min'_mem S (MotzkinPath.firstReturn_aux_nonempty rest))).2
-        have hlt2 : k'.1 + 2 < k.1 + 2 + 1 :=
+        have hlt2 : k'.val + 2 < k.val + 2 + 1 :=
           Nat.lt_succ_of_lt (Nat.add_lt_add_right (Fin.lt_def.mp hlt) 2)
-        have hk'_lt_k : k'.1 + 1 < k.1 + 1 := Nat.add_lt_add_right (Fin.lt_def.mp hlt) 1
-        rw [hht k', show (⟨k'.1 + 2, by have := k.isLt; omega⟩ :
-          Fin (k.1 + 2 + (n - 1 - k.1) + 1)) = ⟨(⟨k'.1 + 2, hlt2⟩ : Fin (k.1 + 3)).1, by omega⟩
+        have hk'_lt_k : k'.val + 1 < k.val + 1 := Nat.add_lt_add_right (Fin.lt_def.mp hlt) 1
+        rw [hht k', show (⟨k'.val + 2, by have := k.isLt; omega⟩ :
+          Fin (k.val + 2 + (n - 1 - k.val) + 1)) =
+              ⟨(⟨k'.val + 2, hlt2⟩ : Fin (k.val + 3)).val, by omega⟩
           from rfl, MotzkinPath.height_append_left,
-          show (⟨k'.1 + 2, hlt2⟩ : Fin (k.1 + 3)) =
-            (⟨k'.1 + 1, hk'_lt_k⟩ : Fin (k.1 + 1)).castSucc.succ from rfl,
+          show (⟨k'.val + 2, hlt2⟩ : Fin (k.val + 3)) =
+            (⟨k'.val + 1, hk'_lt_k⟩ : Fin (k.val + 1)).castSucc.succ from rfl,
           MotzkinPath.height_elevate_succ_castSucc] at hmem'
         omega
       have hk_eq : k' = k := le_antisymm (Finset.min'_le S k hk_mem) hk_le
@@ -908,7 +928,7 @@ def motzkinFirstReturnEquiv (n : ℕ) :
         rw [h1]; dsimp [ω]; rw [MotzkinPath.step_cast]
       congr 1
       have hk_val : ((Finset.univ.filter (fun t : Fin n ↦ rest.height t.succ = 0)).min'
-          (MotzkinPath.firstReturn_aux_nonempty rest)).1 = k.1 := congrArg Fin.val hk_eq
+          (MotzkinPath.firstReturn_aux_nonempty rest)).val = k.val := congrArg Fin.val hk_eq
       refine sigma_motzkin_ext hk_eq ?_ ?_ <;> refine MotzkinPath.step_injective (funext fun i ↦ ?_)
       · rw [MotzkinPath.step_lowerHeight, MotzkinPath.step_castHeight, MotzkinPath.step_subpath,
           hstep_rest, MotzkinPath.step_cast,
@@ -923,8 +943,8 @@ def motzkinFirstReturnEquiv (n : ℕ) :
     (motzkinFirstReturnEquiv n).symm (Sum.inl tail) =
       MotzkinPath.cons .level (MotzkinStep.nextHeight?_level 0) tail := rfl
 
-@[simp] theorem motzkinFirstReturnEquiv_symm_inr (n : ℕ) (k : Fin n) (ω₁ : MotzkinPath k.1 0 0)
-    (ω₂ : MotzkinPath (n - 1 - k.1) 0 0) :
+@[simp] theorem motzkinFirstReturnEquiv_symm_inr (n : ℕ) (k : Fin n) (ω₁ : MotzkinPath k.val 0 0)
+    (ω₂ : MotzkinPath (n - 1 - k.val) 0 0) :
     (motzkinFirstReturnEquiv n).symm (Sum.inr ⟨k, ω₁, ω₂⟩) =
       (ω₁.elevate.append ω₂).cast (by have := k.isLt; omega) := rfl
 
@@ -936,46 +956,46 @@ private lemma cast_elevate_append_cast {a a' b b' c : ℕ} (ha : a = a') (hb : b
 
 /-- A Dyck excursion cannot take the level-step branch of `motzkinFirstReturnEquiv`. -/
 theorem motzkinFirstReturn_ne_inl {n : ℕ} (ω : DyckPath (n + 1) 0 0) (tail : MotzkinPath n 0 0)
-    (h : motzkinFirstReturnEquiv n ω.1 = Sum.inl tail) : False := by
+    (h : motzkinFirstReturnEquiv n ω.val = Sum.inl tail) : False := by
   have hs := congrArg (motzkinFirstReturnEquiv n).symm h
   rw [Equiv.symm_apply_apply, motzkinFirstReturnEquiv_symm_inl] at hs
-  have h0 := ω.2 0; rw [hs, MotzkinPath.step_cons_zero] at h0; exact h0 rfl
+  have h0 := ω.property 0; rw [hs, MotzkinPath.step_cons_zero] at h0; exact h0 rfl
 
 /-- Auxiliary function extracting the Dyck first-return triple from a `motzkinFirstReturnEquiv`
 branch. -/
 def dyckFirstReturnAux {n : ℕ} (ω : DyckPath (2 * (n + 1)) 0 0) :
-    ∀ x, motzkinFirstReturnEquiv (2 * n + 1) ω.1 = x →
-      Σ k : Fin (n + 1), DyckPath (2 * k.1) 0 0 × DyckPath (2 * (n - k.1)) 0 0
+    ∀ x, motzkinFirstReturnEquiv (2 * n + 1) ω.val = x →
+      Σ k : Fin (n + 1), DyckPath (2 * k.val) 0 0 × DyckPath (2 * (n - k.val)) 0 0
   | Sum.inl tail, h => False.elim (motzkinFirstReturn_ne_inl ω tail h)
   | Sum.inr ⟨k_m, ω₁_m, ω₂_m⟩, h =>
-    have hsymm : ω.1 = (ω₁_m.elevate.append ω₂_m).cast (by have := k_m.isLt; omega) := by
+    have hsymm : ω.val = (ω₁_m.elevate.append ω₂_m).cast (by have := k_m.isLt; omega) := by
       have hs := congrArg (motzkinFirstReturnEquiv (2 * n + 1)).symm h
       rwa [Equiv.symm_apply_apply, motzkinFirstReturnEquiv_symm_inr] at hs
     have hdyck : ω₁_m.IsDyck ∧ ω₂_m.IsDyck := by
-      have hd := ω.2
+      have hd := ω.property
       rwa [hsymm, MotzkinPath.isDyck_cast_iff, MotzkinPath.isDyck_append_iff,
         MotzkinPath.isDyck_elevate_iff] at hd
-    have heven : Even k_m.1 := by simpa using MotzkinPath.even_add_of_isDyck hdyck.1
-    have hk_mul : 2 * (k_m.1 / 2) = k_m.1 := by obtain ⟨m, hm⟩ := heven; omega
-    have hk_eq2 : 2 * (n - k_m.1 / 2) = (2 * n + 1) - 1 - k_m.1 := by have := k_m.isLt; omega
-    ⟨⟨k_m.1 / 2, by have := k_m.isLt; omega⟩,
+    have heven : Even k_m.val := by simpa using MotzkinPath.even_add_of_isDyck hdyck.1
+    have hk_mul : 2 * (k_m.val / 2) = k_m.val := by obtain ⟨m, hm⟩ := heven; omega
+    have hk_eq2 : 2 * (n - k_m.val / 2) = (2 * n + 1) - 1 - k_m.val := by have := k_m.isLt; omega
+    ⟨⟨k_m.val / 2, by have := k_m.isLt; omega⟩,
       ⟨ω₁_m.cast hk_mul.symm, (MotzkinPath.isDyck_cast_iff _ _).mpr hdyck.1⟩,
       ⟨ω₂_m.cast hk_eq2.symm, (MotzkinPath.isDyck_cast_iff _ _).mpr hdyck.2⟩⟩
 
 private lemma dyckFirstReturnAux_inr {n : ℕ} (ω : DyckPath (2 * (n + 1)) 0 0)
-    {k_m : Fin (2 * n + 1)} {ω₁_m : MotzkinPath k_m.1 0 0}
-    {ω₂_m : MotzkinPath (2 * n + 1 - 1 - k_m.1) 0 0}
-    (h : motzkinFirstReturnEquiv (2 * n + 1) ω.1 = Sum.inr ⟨k_m, ω₁_m, ω₂_m⟩) :
-    ∀ x (hx : motzkinFirstReturnEquiv (2 * n + 1) ω.1 = x),
+    {k_m : Fin (2 * n + 1)} {ω₁_m : MotzkinPath k_m.val 0 0}
+    {ω₂_m : MotzkinPath (2 * n + 1 - 1 - k_m.val) 0 0}
+    (h : motzkinFirstReturnEquiv (2 * n + 1) ω.val = Sum.inr ⟨k_m, ω₁_m, ω₂_m⟩) :
+    ∀ x (hx : motzkinFirstReturnEquiv (2 * n + 1) ω.val = x),
       x = Sum.inr ⟨k_m, ω₁_m, ω₂_m⟩ →
       dyckFirstReturnAux ω x hx = dyckFirstReturnAux ω (Sum.inr ⟨k_m, ω₁_m, ω₂_m⟩) h := by
   rintro x hx rfl; rfl
 
 private lemma sigma_dyck_ext {n : ℕ} {k₁ k₂ : Fin (n + 1)} (hk : k₁ = k₂)
-    {a₁ : DyckPath (2 * k₁.1) 0 0} {b₁ : DyckPath (2 * (n - k₁.1)) 0 0}
-    {a₂ : DyckPath (2 * k₂.1) 0 0} {b₂ : DyckPath (2 * (n - k₂.1)) 0 0}
-    (ha : a₁.1 = a₂.1.cast (by rw [hk])) (hb : b₁.1 = b₂.1.cast (by rw [hk])) :
-    (⟨k₁, a₁, b₁⟩ : Σ k : Fin (n + 1), DyckPath (2 * k.1) 0 0 × DyckPath (2 * (n - k.1)) 0 0) =
+    {a₁ : DyckPath (2 * k₁.val) 0 0} {b₁ : DyckPath (2 * (n - k₁.val)) 0 0}
+    {a₂ : DyckPath (2 * k₂.val) 0 0} {b₂ : DyckPath (2 * (n - k₂.val)) 0 0}
+    (ha : a₁.val = a₂.val.cast (by rw [hk])) (hb : b₁.val = b₂.val.cast (by rw [hk])) :
+    (⟨k₁, a₁, b₁⟩ : Σ k : Fin (n + 1), DyckPath (2 * k.val) 0 0 × DyckPath (2 * (n - k.val)) 0 0) =
       ⟨k₂, a₂, b₂⟩ := by
   subst hk; rcases a₁ with ⟨a₁, _⟩; rcases a₂ with ⟨a₂, _⟩
   rcases b₁ with ⟨b₁, _⟩; rcases b₂ with ⟨b₂, _⟩
@@ -986,44 +1006,45 @@ first return to height `0` decomposes a path into `k : Fin (n + 1)` and a pair o
 of lengths `2 * k` and `2 * (n - k)`. -/
 def dyckFirstReturnEquiv (n : ℕ) :
     DyckPath (2 * (n + 1)) 0 0 ≃
-      Σ k : Fin (n + 1), DyckPath (2 * k.1) 0 0 × DyckPath (2 * (n - k.1)) 0 0 where
+      Σ k : Fin (n + 1), DyckPath (2 * k.val) 0 0 × DyckPath (2 * (n - k.val)) 0 0 where
   toFun ω := dyckFirstReturnAux ω _ rfl
-  invFun x := ⟨(x.2.1.1.elevate.append x.2.2.1).cast (by have := x.1.isLt; omega), by
+  invFun x := ⟨(x.2.1.val.elevate.append x.2.2.val).cast (by have := x.1.isLt; omega), by
     rw [MotzkinPath.isDyck_cast_iff, MotzkinPath.isDyck_append_iff, MotzkinPath.isDyck_elevate_iff]
-    exact ⟨x.2.1.2, x.2.2.2⟩⟩
+    exact ⟨x.2.1.property, x.2.2.property⟩⟩
   left_inv ω := Subtype.ext <| by
-    rcases h : motzkinFirstReturnEquiv (2 * n + 1) ω.1 with tail | ⟨k_m, ω₁_m, ω₂_m⟩
+    rcases h : motzkinFirstReturnEquiv (2 * n + 1) ω.val with tail | ⟨k_m, ω₁_m, ω₂_m⟩
     · exact False.elim (motzkinFirstReturn_ne_inl ω tail h)
     · have hs := congrArg (motzkinFirstReturnEquiv (2 * n + 1)).symm h
       rw [Equiv.symm_apply_apply, motzkinFirstReturnEquiv_symm_inr] at hs
       dsimp only; rw [dyckFirstReturnAux_inr ω h _ rfl h]; unfold dyckFirstReturnAux
-      have hdiv : 2 * (k_m.1 / 2) = k_m.1 := by
-        have hd := ω.2
+      have hdiv : 2 * (k_m.val / 2) = k_m.val := by
+        have hd := ω.property
         rw [hs, MotzkinPath.isDyck_cast_iff, MotzkinPath.isDyck_append_iff,
           MotzkinPath.isDyck_elevate_iff] at hd
         obtain ⟨m, hm⟩ := by simpa using MotzkinPath.even_add_of_isDyck hd.1
         omega
-      have hsub : (2 * n + 1) - 1 - k_m.1 = 2 * (n - k_m.1 / 2) := by
+      have hsub : (2 * n + 1) - 1 - k_m.val = 2 * (n - k_m.val / 2) := by
         have := k_m.isLt; omega
       exact (cast_elevate_append_cast hdiv.symm hsub
         (by have := k_m.isLt; omega) (by have := k_m.isLt; omega) ω₁_m ω₂_m).trans hs.symm
   right_inv := fun ⟨k, ω₁, ω₂⟩ ↦ by
     dsimp only
-    let k_m : Fin (2 * n + 1) := ⟨2 * k.1, by have := k.isLt; omega⟩
-    have hk_sub : 2 * (n - k.1) = (2 * n + 1) - 1 - k_m.1 := by have := k.isLt; dsimp [k_m]; omega
+    let k_m : Fin (2 * n + 1) := ⟨2 * k.val, by have := k.isLt; omega⟩
+    have hk_sub : 2 * (n - k.val) = (2 * n + 1) - 1 - k_m.val := by
+        have := k.isLt; dsimp [k_m]; omega
     have hmap : motzkinFirstReturnEquiv (2 * n + 1)
-        ((ω₁.1.elevate.append ω₂.1).cast (by have := k.isLt; omega)) =
-        Sum.inr ⟨k_m, ω₁.1, ω₂.1.cast hk_sub⟩ := by
+        ((ω₁.val.elevate.append ω₂.val).cast (by have := k.isLt; omega)) =
+        Sum.inr ⟨k_m, ω₁.val, ω₂.val.cast hk_sub⟩ := by
       rw [← (motzkinFirstReturnEquiv (2 * n + 1)).eq_symm_apply, motzkinFirstReturnEquiv_symm_inr]
       exact (cast_elevate_append_cast rfl hk_sub
-        (by have := k.isLt; dsimp [k_m]; omega) (by have := k.isLt; omega) ω₁.1 ω₂.1).symm
+        (by have := k.isLt; dsimp [k_m]; omega) (by have := k.isLt; omega) ω₁.val ω₂.val).symm
     rw [dyckFirstReturnAux_inr _ hmap _ rfl hmap]; unfold dyckFirstReturnAux
     refine sigma_dyck_ext (Fin.ext (by simp [k_m])) ?_ ?_ <;> simp
 
 @[simp] theorem coe_dyckFirstReturnEquiv_symm_apply (n : ℕ) (k : Fin (n + 1))
-    (ω₁ : DyckPath (2 * k.1) 0 0) (ω₂ : DyckPath (2 * (n - k.1)) 0 0) :
-    ((dyckFirstReturnEquiv n).symm ⟨k, ω₁, ω₂⟩).1 =
-      (ω₁.1.elevate.append ω₂.1).cast (by have := k.isLt; omega) := rfl
+    (ω₁ : DyckPath (2 * k.val) 0 0) (ω₂ : DyckPath (2 * (n - k.val)) 0 0) :
+    ((dyckFirstReturnEquiv n).symm ⟨k, ω₁, ω₂⟩).val =
+      (ω₁.val.elevate.append ω₂.val).cast (by have := k.isLt; omega) := rfl
 
 /-- Exact cardinality of Motzkin excursions of length `n`: `Nat.motzkin n`. -/
 theorem card_motzkinPath_zero (n : ℕ) : Fintype.card (MotzkinPath n 0 0) = Nat.motzkin n := by
@@ -1119,10 +1140,10 @@ end MotzkinPath
 /-- First-return recurrence for the `r`-th area power sum over Dyck excursions of length
 `2 * (n + 1)`. -/
 theorem sum_dyckPath_area_pow_succ (r n : ℕ) :
-    (∑ ω : DyckPath (2 * (n + 1)) 0 0, ω.1.area ^ r) =
-      ∑ k : Fin (n + 1), ∑ ω₁ : DyckPath (2 * k.1) 0 0, ∑ ω₂ : DyckPath (2 * (n - k.1)) 0 0,
-        (ω₁.1.area + ω₂.1.area + (2 * k.1 + 1)) ^ r := by
-  rw [← Fintype.sum_equiv (dyckFirstReturnEquiv n).symm _ (fun ω ↦ ω.1.area ^ r) (fun _ ↦ rfl),
+    (∑ ω : DyckPath (2 * (n + 1)) 0 0, ω.val.area ^ r) =
+      ∑ k : Fin (n + 1), ∑ ω₁ : DyckPath (2 * k.val) 0 0, ∑ ω₂ : DyckPath (2 * (n - k.val)) 0 0,
+        (ω₁.val.area + ω₂.val.area + (2 * k.val + 1)) ^ r := by
+  rw [← Fintype.sum_equiv (dyckFirstReturnEquiv n).symm _ (fun ω ↦ ω.val.area ^ r) (fun _ ↦ rfl),
     Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun ω₁ _ ↦ Finset.sum_congr rfl fun ω₂ _ ↦ ?_
@@ -1133,8 +1154,8 @@ theorem sum_dyckPath_area_pow_succ (r n : ℕ) :
 `n + 1`. -/
 theorem sum_motzkinPath_area_pow_succ (r n : ℕ) :
     (∑ ω : MotzkinPath (n + 1) 0 0, ω.area ^ r) = (∑ ω : MotzkinPath n 0 0, ω.area ^ r) +
-      ∑ k : Fin n, ∑ ω₁ : MotzkinPath k.1 0 0, ∑ ω₂ : MotzkinPath (n - 1 - k.1) 0 0,
-        (ω₁.area + ω₂.area + (k.1 + 1)) ^ r := by
+      ∑ k : Fin n, ∑ ω₁ : MotzkinPath k.val 0 0, ∑ ω₂ : MotzkinPath (n - 1 - k.val) 0 0,
+        (ω₁.area + ω₂.area + (k.val + 1)) ^ r := by
   rw [← Fintype.sum_equiv (motzkinFirstReturnEquiv n).symm _ (fun ω ↦ ω.area ^ r) (fun _ ↦ rfl),
     Fintype.sum_sum_type]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun _ _ ↦ by simp) ?_; rw [Fintype.sum_sigma]
@@ -1147,27 +1168,27 @@ private def dyckZigZag : (m : ℕ) → DyckPath (2 * m) 0 0
   | 0 => ⟨.nil 0, MotzkinPath.isDyck_nil 0⟩
   | m + 1 =>
     ⟨.cons .up (MotzkinStep.nextHeight?_up 0)
-        (.cons .down (MotzkinStep.nextHeight?_down_succ 0) (dyckZigZag m).1),
+        (.cons .down (MotzkinStep.nextHeight?_down_succ 0) (dyckZigZag m).val),
       by rw [MotzkinPath.isDyck_cons, MotzkinPath.isDyck_cons]
-         exact ⟨by decide, by decide, (dyckZigZag m).2⟩⟩
+         exact ⟨by decide, by decide, (dyckZigZag m).property⟩⟩
 
-private theorem area_dyckZigZag (m : ℕ) : (dyckZigZag m).1.area = m := by
+private theorem area_dyckZigZag (m : ℕ) : (dyckZigZag m).val.area = m := by
   induction m with | zero => simp [dyckZigZag] | succ _ ih => simp [dyckZigZag, ih]; omega
 
 /-- Non-degeneracy witness for Dyck area variance: for every `n ≥ 2`, there exist two Dyck
 excursions of length `2 * n` with distinct path areas. -/
 theorem exists_dyckPath_area_ne {n : ℕ} (hn : 2 ≤ n) :
-    ∃ ω₁ ω₂ : DyckPath (2 * n) 0 0, ω₁.1.area ≠ ω₂.1.area := by
+    ∃ ω₁ ω₂ : DyckPath (2 * n) 0 0, ω₁.val.area ≠ ω₂.val.area := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   let uudd : DyckPath 4 0 0 :=
-    ⟨(dyckZigZag 1).1.elevate, (MotzkinPath.isDyck_elevate_iff _).mpr (dyckZigZag 1).2⟩
+    ⟨(dyckZigZag 1).val.elevate, (MotzkinPath.isDyck_elevate_iff _).mpr (dyckZigZag 1).property⟩
   let ω₂ : DyckPath (2 * (m + 2)) 0 0 :=
-    ⟨(uudd.1.append (dyckZigZag m).1).cast (by ring), by
+    ⟨(uudd.val.append (dyckZigZag m).val).cast (by ring), by
       rw [MotzkinPath.isDyck_cast_iff, MotzkinPath.isDyck_append_iff]
-      exact ⟨uudd.2, (dyckZigZag m).2⟩⟩
+      exact ⟨uudd.property, (dyckZigZag m).property⟩⟩
   refine ⟨dyckZigZag (m + 2), ω₂, ?_⟩
   have h1 := area_dyckZigZag (m + 2)
-  have h2 : ω₂.1.area = m + 4 := by
+  have h2 : ω₂.val.area = m + 4 := by
     dsimp [ω₂, uudd]; rw [MotzkinPath.area_cast, MotzkinPath.area_append_zero,
       MotzkinPath.area_elevate, area_dyckZigZag 1, area_dyckZigZag m]; omega
   omega

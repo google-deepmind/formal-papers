@@ -180,7 +180,7 @@ theorem cross_self (x : Octonion R) : cross x x = 0 := by
 /-- Every octonion cross product has vanishing trace. -/
 @[grind =]
 theorem trace_cross (x y : Octonion R) : trace (cross x y) = 0 := by
-  rw [cross_apply, map_smul, map_sub, trace_mul_comm x y, sub_self, smul_zero]
+  rw [cross_apply, _root_.map_smul, map_sub, trace_mul_comm x y, sub_self, smul_zero]
 
 /-- The two diagonal entries of any octonion cross product sum to zero. -/
 @[simp]
@@ -255,7 +255,7 @@ theorem associativeForm_cycle (x y z : Octonion R) :
     associated_normQuadraticForm_of_mem_imaginary_left (cross_mem_imaginary y z) x,
     associated_normQuadraticForm_of_mem_imaginary_left (cross_mem_imaginary x y) z,
     cross_apply, cross_apply, smul_mul_assoc, smul_mul_assoc, sub_mul, sub_mul,
-    map_smul, map_smul, map_sub, map_sub, smul_eq_mul, smul_eq_mul]
+    _root_.map_smul, _root_.map_smul, map_sub, map_sub, smul_eq_mul, smul_eq_mul]
   have h1 : trace (y * z * x) = trace (x * y * z) := by
     rw [trace_mul_cycle x y z, trace_mul_cycle z x y]
   have h2 : trace (z * y * x) = trace (y * x * z) := by
@@ -347,7 +347,7 @@ theorem norm_cross {u v : Octonion R} (hu : u ∈ imaginary R) (hv : v ∈ imagi
   rw [← associated_normQuadraticForm_self (cross u v), ← associativeForm_apply,
     associativeForm_cycle, associativeForm_apply, cross_anticomm u (cross u v),
     cross_cross_eq_smul_sub_smul hu hv]
-  simp only [map_neg, map_sub, map_smul, LinearMap.neg_apply, LinearMap.sub_apply,
+  simp only [map_neg, map_sub, _root_.map_smul, LinearMap.neg_apply, LinearMap.sub_apply,
     LinearMap.smul_apply, associated_normQuadraticForm_self, smul_eq_mul]
   ring
 
@@ -357,7 +357,7 @@ section CrossWitnesses
 
 private lemma cross_upperVec_std {R : Type*} [CommRing R] [Invertible (2 : R)] :
     cross (upperVec R ![1, 0, 0]) (upperVec R ![0, 1, 0]) = lowerVec R ![0, 0, 1] := by
-  rw [cross_apply, upperVec_mul_upperVec, upperVec_mul_upperVec, ← map_sub, ← map_smul]
+  rw [cross_apply, upperVec_mul_upperVec, upperVec_mul_upperVec, ← map_sub, ← _root_.map_smul]
   apply congrArg (lowerVec R)
   funext i
   fin_cases i <;> simp [_root_.cross_apply, one_add_one_eq_two]

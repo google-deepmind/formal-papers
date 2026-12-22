@@ -720,14 +720,15 @@ private lemma exists_smooth_two_sided_approx {G : Type*} [Group G] [TopologicalS
         (∫⁻ z, ENNReal.ofReal (k z) * μ (symmDiff (E * {z}) E) ∂μ).toReal := by
       have hsub_int : Lp.convolutionL μ 1 ENNReal.one_ne_top eL1 kL1 - eL1 =
           ∫ z, k z • (Lp.rightTranslation μ 1 ℝ z⁻¹ eL1 - eL1) ∂μ := by
-        rw [Lp.convolutionL_eq_integral_smul_rightTranslation]
+        rw [Lp.convolutionL_eq_integral_smul_rightTranslation_inv]
         have hconv_coe : ∫ z, (kL1 : G → ℝ) z • Lp.rightTranslation μ 1 ℝ z⁻¹ eL1 ∂μ =
             ∫ z, k z • Lp.rightTranslation μ 1 ℝ z⁻¹ eL1 ∂μ := by
           refine integral_congr_ae ?_
           filter_upwards [hki.coeFn_toL1] with z hz; rw [hz]
         have heq_e : eL1 = ∫ z, k z • eL1 ∂μ := by rw [integral_smul_const, hk1, one_smul]
         rw [hconv_coe]; conv_lhs => rhs; rw [heq_e]
-        rw [← integral_sub (Lp.integrable_smul_rightTranslation_inv hki eL1) (hki.smul_const eL1)]
+        rw [← integral_sub (Lp.integrable_smul_rightTranslation_inv ENNReal.one_ne_top hki eL1)
+          (hki.smul_const eL1)]
         refine integral_congr_ae (.of_forall fun z ↦ (smul_sub _ _ _).symm)
       have h_symm_le : ∀ z : G, μ (symmDiff (E * {z}) E) ≤ 2 * μ E := fun z ↦ by
         have h_mul : μ (E * {z}) = μ E := by

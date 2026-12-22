@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.RingTheory.MvPowerSeries.Dvd
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.MvPowerSeries.Ideal
@@ -27,8 +28,9 @@ ideal-theoretic and homological foundations of `MvPowerSeries σ R`:
   `Ring.jacobson (MvPowerSeries σ R) = (Ring.jacobson R).comap constantCoeff` over arbitrary rings.
 * **Extended ideals, quotients, and prime elements**: Cauchy ideal-product bounds, contraction
   `(I.map C).comap C = I`, the explicit `R`-algebra isomorphism
-  `(MvPowerSeries σ R ⧸ I.map C) ≃ₐ[R] MvPowerSeries σ (R ⧸ I)` for finitely generated `I`, prime
-  extension `MvPowerSeries.isPrime_map_C_of_fg`, and `MvPowerSeries.prime_C_iff`.
+  `(MvPowerSeries σ R ⧸ I.map C) ≃ₐ[R] MvPowerSeries σ (R ⧸ I)` for finitely generated `I`, and
+  prime extension `MvPowerSeries.isPrime_map_C_of_fg` (with `MvPowerSeries.prime_C_iff` imported
+  from `TauCeti.RingTheory.MvPowerSeries.Dvd`).
 * **Fields' nilradical theorem and Nagata's counterexample**: nilpotence of coefficients, Fields'
   characterization over Noetherian rings (`nilradical (MvPowerSeries σ R) = (nilradical R).map C`),
   and Nagata's non-nilpotent series `MvPowerSeries.nagataNilSeries` with square-zero coefficients.
@@ -45,7 +47,7 @@ ideal-theoretic and homological foundations of `MvPowerSeries σ R`:
 * `MvPowerSeries.coeff_mul_mem_ideal_mul_ideal_of_le`,
   `MvPowerSeries.coeff_mul_mem_ideal_mul_ideal`, `MvPowerSeries.coeff_pow_mem_ideal_pow`,
   `MvPowerSeries.comap_C_map_C`, `MvPowerSeries.quotientMapCAlgEquiv`,
-  `MvPowerSeries.isPrime_map_C_of_fg`, `MvPowerSeries.prime_C_iff`
+  `MvPowerSeries.isPrime_map_C_of_fg`
 * `MvPowerSeries.coeff_isNilpotent_of_isNilpotent`,
   `MvPowerSeries.isNilpotent_of_fg_le_nilradical`,
   `MvPowerSeries.isNilpotent_iff_forall_coeff_isNilpotent`,
@@ -58,6 +60,11 @@ ideal-theoretic and homological foundations of `MvPowerSeries σ R`:
   `MvPowerSeries.not_faithfullyFlat_mvPolynomial`
 * `MvPowerSeries.not_fg_ker_constantCoeff_of_infinite`,
   `MvPowerSeries.not_isNoetherianRing_of_infinite`
+
+## References
+
+* Andrea Taccani, *Integral trace duality and the Witt filtration on Lubin--Tate space*,
+  arXiv:2610.18246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,7 +379,7 @@ noncomputable def quotientMapCAlgEquiv {I : Ideal R} (hI : I.FG) :
           Ideal.Quotient.algebraMap_eq, coeff_C, coeff_C]
         split_ifs <;> simp }
     (AlgHom.ext fun g ↦ ext fun d ↦ mk_coeff_liftQuotientCoeff g d)
-    (AlgHom.ext fun x ↦ Quotient.inductionOn' x fun f ↦ by
+    (AlgHom.ext fun x ↦ Quotient.inductionOn x fun f ↦ by
       change Ideal.Quotient.mk (I.map C) (liftQuotientCoeff (map (Ideal.Quotient.mk I) f)) =
         Ideal.Quotient.mk (I.map C) f
       rw [Ideal.Quotient.eq, mem_map_C_iff_of_fg hI]
@@ -428,23 +435,6 @@ theorem isPrime_map_C_of_fg {p : Ideal R} [p.IsPrime] (hp : p.FG) :
     (p.map (C (σ := σ) (R := R))).IsPrime := by
   rw [← Ideal.Quotient.isDomain_iff_prime]
   exact (quotientMapCAlgEquiv σ hp).toRingEquiv.isDomain (MvPowerSeries σ (R ⧸ p))
-
-/-- Over any commutative ring `R` and variable index type `σ`, a constant power series `C r` is a
-prime element of `MvPowerSeries σ R` if and only if `r` is a prime element of `R`. -/
-theorem prime_C_iff {r : R} : Prime (C (σ := σ) r) ↔ Prime r := by
-  refine ⟨fun h ↦ ⟨?_, fun hu ↦ h.not_isUnit (hu.map C), fun a b hab ↦ ?_⟩, fun hr ↦ ?_⟩
-  · rintro rfl
-    exact h.ne_zero (map_zero C)
-  · have hC : (C (σ := σ) r) ∣ C a * C b := map_mul (C (σ := σ)) a b ▸ map_dvd C hab
-    rcases h.dvd_or_dvd hC with ha | hb
-    · exact Or.inl (by simpa only [constantCoeff_C] using map_dvd constantCoeff ha)
-    · exact Or.inr (by simpa only [constantCoeff_C] using map_dvd constantCoeff hb)
-  · have hCr : (C (σ := σ) r) ≠ 0 := fun h0 ↦ hr.ne_zero (C_injective (h0.trans (map_zero C).symm))
-    have hp : (Ideal.span {r}).IsPrime := (Ideal.span_singleton_prime hr.ne_zero).mpr hr
-    have hmap : ((Ideal.span {r}).map (C (σ := σ) (R := R))).IsPrime :=
-      isPrime_map_C_of_fg (Submodule.fg_span_singleton r)
-    rw [Ideal.map_span, Set.image_singleton] at hmap
-    exact (Ideal.span_singleton_prime hCr).mp hmap
 
 end QuotientAndPrimeCommRing
 
@@ -534,7 +524,7 @@ private lemma coeff_eq_zero_of_mem_nagataNilIdeal {p : MvPolynomial ℕ ℚ}
     split_ifs with h
     · exfalso
       have hwn := hw n
-      rw [← h, Finsupp.single_eq_same] at hwn
+      rw [h, Finsupp.single_eq_same] at hwn
       omega
     · rfl
   · intro _ _
@@ -547,7 +537,7 @@ private lemma coeff_eq_zero_of_mem_nagataNilIdeal {p : MvPolynomial ℕ ℚ}
     rw [Finset.mem_antidiagonal] at huv
     rw [ihx fun n ↦ ?_, mul_zero]
     have hwn := hw n
-    rw [← huv, Finsupp.add_apply] at hwn
+    rw [← huv, add_apply] at hwn
     omega
 
 /-- `MvPowerSeries.NagataNilRing` is a nontrivial commutative ring since `1 ∉ nagataNilIdeal`. -/
@@ -621,7 +611,7 @@ private lemma coeff_pow_eq_of_forall_lt {A : Type*} [CommSemiring A]
 
 private lemma prod_nagataGenerator_eq_zero_of_not_injective {k : ℕ} {σ : Fin k → Fin k}
     (hσ : ¬ Function.Injective σ) :
-    (∏ j : Fin k, Ideal.Quotient.mk nagataNilIdeal (MvPolynomial.X (σ j).1)) = 0 := by
+    (∏ j : Fin k, Ideal.Quotient.mk nagataNilIdeal (MvPolynomial.X (σ j).val)) = 0 := by
   rw [Function.Injective] at hσ
   push Not at hσ
   obtain ⟨p, q, hpq_eq, hpq_ne⟩ := hσ
@@ -629,9 +619,9 @@ private lemma prod_nagataGenerator_eq_zero_of_not_injective {k : ℕ} {σ : Fin 
   have hq_mem : q ∈ Finset.univ.erase p :=
     Finset.mem_erase.mpr ⟨hpq_ne.symm, Finset.mem_univ q⟩
   rw [← Finset.mul_prod_erase (Finset.univ.erase p) _ hq_mem, hpq_eq, ← mul_assoc, ← sq]
-  have hsq : Ideal.Quotient.mk nagataNilIdeal (MvPolynomial.X (σ q).1) ^ 2 = 0 := by
+  have hsq : Ideal.Quotient.mk nagataNilIdeal (MvPolynomial.X (σ q).val) ^ 2 = 0 := by
     rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span ⟨(σ q).1, rfl⟩
+    exact Ideal.subset_span ⟨(σ q).val, rfl⟩
   rw [hsq, zero_mul]
 
 private lemma coeff_two_pow_sub_one_nagataNilSeries_pow (k : ℕ) :
@@ -639,7 +629,7 @@ private lemma coeff_two_pow_sub_one_nagataNilSeries_pow (k : ℕ) :
       Ideal.Quotient.mk nagataNilIdeal
         ((k.factorial : MvPolynomial ℕ ℚ) * ∏ i ∈ Finset.range k, MvPolynomial.X i) := by
   let t : ℕ → NagataNilRing := fun n ↦ Ideal.Quotient.mk nagataNilIdeal (MvPolynomial.X n)
-  let P : PowerSeries NagataNilRing := ∑ i : Fin k, PowerSeries.monomial (2 ^ i.1) (t i.1)
+  let P : PowerSeries NagataNilRing := ∑ i : Fin k, PowerSeries.monomial (2 ^ i.val) (t i.val)
   have hagree : ∀ m < 2 ^ k, PowerSeries.coeff m nagataNilSeries = PowerSeries.coeff m P := by
     intro m hm
     simp only [P, map_sum, PowerSeries.coeff_monomial]
@@ -656,32 +646,32 @@ private lemma coeff_two_pow_sub_one_nagataNilSeries_pow (k : ℕ) :
       · exact fun hmem ↦ (hmem (Finset.mem_univ _)).elim
     · push Not at hex
       rw [coeff_nagataNilSeries_of_forall_ne_two_pow hex]
-      exact (Finset.sum_eq_zero fun b _ ↦ ite_eq_right fun hpow ↦ (hex b.1 hpow.symm).elim).symm
+      exact (Finset.sum_eq_zero fun b _ ↦ ite_eq_right fun hpow ↦ (hex b.val hpow.symm).elim).symm
   have hlt : 2 ^ k - 1 < 2 ^ k := by
     have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
     omega
   rw [coeff_pow_eq_of_forall_lt hagree k (2 ^ k - 1) hlt]
-  have hPpow : P ^ k = (∏ _ : Fin k, ∑ i : Fin k, PowerSeries.monomial (2 ^ i.1) (t i.1)) := by
+  have hPpow : P ^ k = (∏ _ : Fin k, ∑ i : Fin k, PowerSeries.monomial (2 ^ i.val) (t i.val)) := by
     rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [hPpow, Fintype.prod_sum]
   simp_rw [PowerSeries.prod_monomial, map_sum]
   classical
   have hterm (σ : Fin k → Fin k) :
       PowerSeries.coeff (2 ^ k - 1)
-          (PowerSeries.monomial (∑ j : Fin k, 2 ^ (σ j).1) (∏ j : Fin k, t (σ j).1)) =
+          (PowerSeries.monomial (∑ j : Fin k, 2 ^ (σ j).val) (∏ j : Fin k, t (σ j).val)) =
         if Function.Injective σ then ∏ i ∈ Finset.range k, t i else 0 := by
     by_cases hσ : Function.Injective σ
     · let e : Equiv.Perm (Fin k) := Equiv.ofBijective σ ⟨hσ, Finite.surjective_of_injective hσ⟩
-      have hsum : (∑ j : Fin k, 2 ^ (σ j).1) = 2 ^ k - 1 := by
+      have hsum : (∑ j : Fin k, 2 ^ (σ j).val) = 2 ^ k - 1 := by
         calc
-          (∑ j : Fin k, 2 ^ (e j).1) = ∑ j : Fin k, 2 ^ j.1 :=
-            Equiv.sum_comp e fun j : Fin k ↦ 2 ^ j.1
+          (∑ j : Fin k, 2 ^ (e j).val) = ∑ j : Fin k, 2 ^ j.val :=
+            Equiv.sum_comp e fun j : Fin k ↦ 2 ^ j.val
           _ = ∑ i ∈ Finset.range k, 2 ^ i := Fin.sum_univ_eq_sum_range (fun i ↦ 2 ^ i) k
           _ = 2 ^ k - 1 := by simpa using Nat.geomSum_eq le_rfl k
-      have hprod : (∏ j : Fin k, t (σ j).1) = ∏ i ∈ Finset.range k, t i := by
+      have hprod : (∏ j : Fin k, t (σ j).val) = ∏ i ∈ Finset.range k, t i := by
         calc
-          (∏ j : Fin k, t (e j).1) = ∏ j : Fin k, t j.1 :=
-            Equiv.prod_comp e fun j : Fin k ↦ t j.1
+          (∏ j : Fin k, t (e j).val) = ∏ j : Fin k, t j.val :=
+            Equiv.prod_comp e fun j : Fin k ↦ t j.val
           _ = ∏ i ∈ Finset.range k, t i := Fin.prod_univ_eq_prod_range t k
       rw [ite_eq_left hσ, hsum, hprod, PowerSeries.coeff_monomial_same]
     · rw [ite_eq_right hσ, prod_nagataGenerator_eq_zero_of_not_injective hσ, map_zero, map_zero]
@@ -814,7 +804,7 @@ private lemma coeff_single_one_mul_of_constantCoeff_eq_zero {σ R : Type*} [Semi
   · rintro ⟨u, v⟩ huv hne
     rw [Finset.mem_antidiagonal] at huv
     have hus : u s + v s = 1 := by
-      simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using congrArg (fun d ↦ d s) huv
+      simpa only [add_apply, Finsupp.single_eq_same] using congrArg (fun d ↦ d s) huv
     rcases Nat.eq_zero_or_pos (v s) with hvs | hvs
     · rw [eq_zero_of_le_single_one_of_apply_eq_zero (le_add_self.trans huv.le) hvs,
         coeff_zero_eq_constantCoeff, hg, mul_zero]

@@ -45,6 +45,11 @@ axioms.
   `LineArrangement.not_exists_crossingArrangement_rep_parallelPairRankThree`:
   sharpness witness proved under standard Lean axioms demonstrating that
   `χ.toMatroid.Simple` cannot be dropped from `folkman_lawrence_rank_three_representation`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +95,7 @@ theorem folkman_lawrence_rank_three_representation
         ∃ (eL : E ≃ ↥𝒜)
           (eV : ↥{H : Set E | χ.toMatroid.IsHyperplane H} ≃ ↥(vertices 𝒜)),
           ∀ (x : E) (H : ↥{H : Set E | χ.toMatroid.IsHyperplane H}),
-            x ∈ H.1 ↔ (eV H).1 ∈ (eL x).1 := by
+            x ∈ H.val ↔ (eV H).val ∈ (eL x).val := by
   have hcard : 3 ≤ Fintype.card E := χ.rank_le_card
   let n : ℕ := Fintype.card E - 1
   have hn : 2 ≤ n := by omega
@@ -121,16 +126,16 @@ theorem folkman_lawrence_rank_three_representation
     rw [hEq, hlineSet_img, e₀.apply_symm_apply, e₀.apply_symm_apply]
   let eH₀ : ↥{H : Set E | χ.toMatroid.IsHyperplane H} ≃
       ↥{H : Set (Fin (n + 1)) | χ₀.toMatroid.IsHyperplane H} :=
-    { toFun := fun H ↦ ⟨e₀ '' H.1, (hisHyp_img H.1).mp H.2⟩
-      invFun := fun H' ↦ ⟨e₀.symm '' H'.1, (hisHyp_img _).mpr (by
-        have hEq : e₀ '' (e₀.symm '' H'.1) = H'.1 := by ext y; simp
-        rw [hEq]; exact H'.2)⟩
+    { toFun := fun H ↦ ⟨e₀ '' H.val, (hisHyp_img H.val).mp H.property⟩
+      invFun := fun H' ↦ ⟨e₀.symm '' H'.val, (hisHyp_img _).mpr (by
+        have hEq : e₀ '' (e₀.symm '' H'.val) = H'.val := by ext y; simp
+        rw [hEq]; exact H'.property)⟩
       left_inv := fun H ↦ Subtype.ext (by ext x; simp)
       right_inv := fun H' ↦ Subtype.ext (by ext y; simp) }
   refine ⟨W.arrangement, W.finite_arrangement, W.isCrossingPseudolineArrangement,
     W.not_isPencil_arrangement, e₀.trans (eL₁.trans W.lineEquiv),
     eH₀.trans (eH₁.trans W.vertexEquiv), fun x H ↦ ?_⟩
-  have hx_mem : x ∈ H.1 ↔ e₀ x ∈ (eH₀ H).1 :=
+  have hx_mem : x ∈ H.val ↔ e₀ x ∈ (eH₀ H).val :=
     ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hEq⟩ ↦ e₀.injective hEq ▸ hy⟩
   have h1 := hinc₁ (e₀ x) (eH₀ H)
   have h2 := W.mem_vertexEquiv_iff (eH₁ (eH₀ H)) (eL₁ (e₀ x))
@@ -163,21 +168,21 @@ theorem ncard_indepHyperplane_eq_pointCount_of_rep
     {𝒜 : Set (Set X)} (eL : ↥M.E ≃ ↥𝒜)
     (eV : ↥{H : Set α | M.IsHyperplane H} ≃ ↥(vertices 𝒜))
     (hinc : ∀ (x : M.E) (H : ↥{H : Set α | M.IsHyperplane H}),
-      x.1 ∈ H.1 ↔ (eV H).1 ∈ (eL x).1) :
+      x.val ∈ H.val ↔ (eV H).val ∈ (eL x).val) :
     {H : Set α | M.IsHyperplane H ∧ M.Indep H}.ncard = pointCountOfMultiplicity 𝒜 2 := by
   have hncard_mul : ∀ (H : ↥{H : Set α | M.IsHyperplane H}),
-      H.1.ncard = multiplicity 𝒜 (eV H).1 := fun H ↦ by
+      H.val.ncard = multiplicity 𝒜 (eV H).val := fun H ↦ by
     rw [multiplicity_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-    have hHE : H.1 ⊆ M.E := H.2.subset_ground
-    let eqv : ↥H.1 ≃ ↥{L ∈ 𝒜 | (eV H).1 ∈ L} :=
+    have hHE : H.val ⊆ M.E := H.property.subset_ground
+    let eqv : ↥H.val ≃ ↥{L ∈ 𝒜 | (eV H).val ∈ L} :=
       { toFun := fun x ↦
-          let xE : M.E := ⟨x.1, hHE x.2⟩
-          ⟨(eL xE).1, (eL xE).2, (hinc xE H).mp x.2⟩
+          let xE : M.E := ⟨x.val, hHE x.property⟩
+          ⟨(eL xE).val, (eL xE).property, (hinc xE H).mp x.property⟩
         invFun := fun L ↦
-          let xE := eL.symm ⟨L.1, L.2.1⟩
-          ⟨xE.1, (hinc xE H).mpr (by
-            have hmem := L.2.2
-            have heq : (eL xE).1 = L.1 := by simp [xE]
+          let xE := eL.symm ⟨L.val, L.property.1⟩
+          ⟨xE.val, (hinc xE H).mpr (by
+            have hmem := L.property.2
+            have heq : (eL xE).val = L.val := by simp [xE]
             rwa [heq])⟩
         left_inv := fun x ↦ Subtype.ext (by simp)
         right_inv := fun L ↦ Subtype.ext (by simp) }
@@ -185,19 +190,20 @@ theorem ncard_indepHyperplane_eq_pointCount_of_rep
   rw [pointCountOfMultiplicity_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   let eqvH : ↥{H : Set α | M.IsHyperplane H ∧ M.Indep H} ≃ ↥(verticesOfMultiplicity 𝒜 2) :=
     { toFun := fun H ↦
-        let H0 : ↥{H : Set α | M.IsHyperplane H} := ⟨H.1, H.2.1⟩
-        let hc : H.1.ncard = 2 := (isHyperplane_indep_iff_ncard_eq_two hr H.2.1).mp H.2.2
-        ⟨(eV H0).1, mem_verticesOfMultiplicity_iff.mpr ⟨(eV H0).2, by
+        let H0 : ↥{H : Set α | M.IsHyperplane H} := ⟨H.val, H.property.1⟩
+        let hc : H.val.ncard = 2 :=
+          (isHyperplane_indep_iff_ncard_eq_two hr H.property.1).mp H.property.2
+        ⟨(eV H0).val, mem_verticesOfMultiplicity_iff.mpr ⟨(eV H0).property, by
           rw [← hncard_mul H0]
           exact hc⟩⟩
       invFun := fun p ↦
-        let hp := mem_verticesOfMultiplicity_iff.mp p.2
-        let H0 := eV.symm ⟨p.1, hp.1⟩
-        have hmul : H0.1.ncard = 2 := by
+        let hp := mem_verticesOfMultiplicity_iff.mp p.property
+        let H0 := eV.symm ⟨p.val, hp.1⟩
+        have hmul : H0.val.ncard = 2 := by
           have h := hncard_mul H0
           rw [eV.apply_symm_apply] at h
           exact h.trans hp.2
-        ⟨H0.1, H0.2, (isHyperplane_indep_iff_ncard_eq_two hr H0.2).mpr hmul⟩
+        ⟨H0.val, H0.property, (isHyperplane_indep_iff_ncard_eq_two hr H0.property).mpr hmul⟩
       left_inv := fun H ↦ Subtype.ext (by simp)
       right_inv := fun p ↦ Subtype.ext (by simp) }
   exact Nat.card_congr eqvH
@@ -229,7 +235,7 @@ theorem isOrientable_simple_rank_three_exists_crossingArrangement
         ∃ (eL : ↥M.E ≃ ↥𝒜)
           (eV : ↥{H : Set α | M.IsHyperplane H} ≃ ↥(vertices 𝒜)),
           ∀ (x : M.E) (H : ↥{H : Set α | M.IsHyperplane H}),
-            x.1 ∈ H.1 ↔ (eV H).1 ∈ (eL x).1 := by
+            x.val ∈ H.val ↔ (eV H).val ∈ (eL x).val := by
   have _ : M.Finite := hO.finite
   obtain ⟨_, n, χ, hiso⟩ := hO
   let χ₃ : OrientedMatroid.Chirotope (Fin n) 3 := χ.castRank hr
@@ -240,7 +246,7 @@ theorem isOrientable_simple_rank_three_exists_crossingArrangement
     folkman_lawrence_rank_three_representation χ₃ hsimple₃
   obtain ⟨φ⟩ := hiso₃
   let eL : ↥M.E ≃ ↥𝒜 :=
-    { toFun := fun x ↦ eL₀ (φ.toEquiv x).1
+    { toFun := fun x ↦ eL₀ (φ.toEquiv x).val
       invFun := fun L ↦ φ.toEquiv.symm ⟨eL₀.symm L, Set.mem_univ _⟩
       left_inv := fun x ↦ by
         simp only [Equiv.symm_apply_apply, Subtype.coe_eta]
@@ -248,23 +254,24 @@ theorem isOrientable_simple_rank_three_exists_crossingArrangement
         simp only [Equiv.apply_symm_apply] }
   let eH : ↥{H : Set α | M.IsHyperplane H} ≃ ↥{H : Set (Fin n) | χ₃.toMatroid.IsHyperplane H} :=
     { toFun := fun H ↦
-        ⟨φ.image H.1, (isIso_isHyperplane_iff φ H.2.subset_ground).mp H.2⟩
+        ⟨φ.image H.val, (isIso_isHyperplane_iff φ H.property.subset_ground).mp H.property⟩
       invFun := fun H' ↦
-        ⟨φ.symm.image H'.1, (isIso_isHyperplane_iff φ.symm H'.2.subset_ground).mp H'.2⟩
-      left_inv := fun H ↦ Subtype.ext (φ.symm_image_image H.2.subset_ground)
-      right_inv := fun H' ↦ Subtype.ext (φ.image_symm_image H'.2.subset_ground) }
+        ⟨φ.symm.image H'.val,
+          (isIso_isHyperplane_iff φ.symm H'.property.subset_ground).mp H'.property⟩
+      left_inv := fun H ↦ Subtype.ext (φ.symm_image_image H.property.subset_ground)
+      right_inv := fun H' ↦ Subtype.ext (φ.image_symm_image H'.property.subset_ground) }
   let eV : ↥{H : Set α | M.IsHyperplane H} ≃ ↥(vertices 𝒜) := eH.trans eV₀
   have hinc : ∀ (x : M.E) (H : ↥{H : Set α | M.IsHyperplane H}),
-      x.1 ∈ H.1 ↔ (eV H).1 ∈ (eL x).1 := fun x H ↦ by
-    have hx_mem : x.1 ∈ H.1 ↔ (φ.toEquiv x).1 ∈ (eH H).1 := by
-      change x.1 ∈ H.1 ↔ (φ.toEquiv x).1 ∈ φ.image H.1
+      x.val ∈ H.val ↔ (eV H).val ∈ (eL x).val := fun x H ↦ by
+    have hx_mem : x.val ∈ H.val ↔ (φ.toEquiv x).val ∈ (eH H).val := by
+      change x.val ∈ H.val ↔ (φ.toEquiv x).val ∈ φ.image H.val
       rw [φ.image_def]
       constructor
       · intro hx
         exact ⟨φ.toEquiv x, ⟨x, hx, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨y, hy, rfl⟩, hEq⟩
         exact (congr_arg Subtype.val (φ.toEquiv.injective (Subtype.ext hEq))) ▸ hy
-    exact hx_mem.trans (hinc₀ (φ.toEquiv x).1 (eH H))
+    exact hx_mem.trans (hinc₀ (φ.toEquiv x).val (eH H))
   have hcardE : M.E.ncard = 𝒜.ncard := by
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     exact Nat.card_congr eL
@@ -409,7 +416,7 @@ theorem coordinateTriangleChirotope_folkman_lawrence_witness :
           ↥(vertices coordinateTriangleArrangement)),
         ∀ (x : Fin 3)
           (H : ↥{H : Set (Fin 3) | coordinateTriangleChirotope.toMatroid.IsHyperplane H}),
-          x ∈ H.1 ↔ (eV H).1 ∈ (eL x).1 := by
+          x ∈ H.val ↔ (eV H).val ∈ (eL x).val := by
   refine ⟨finite_coordinateTriangleArrangement,
     PaperLib.LineArrangement.isCrossingPseudolineArrangement_coordinateTriangleArrangement,
     not_isPencil_coordinateTriangleArrangement, ?_⟩
@@ -417,24 +424,25 @@ theorem coordinateTriangleChirotope_folkman_lawrence_witness :
     { toFun := fun i ↦
         ⟨Projectivization.orthogonalLine (coordinatePoint i),
           mem_coordinateTriangleArrangement_iff.mpr ⟨i, rfl⟩⟩
-      invFun := fun L ↦ Classical.choose (mem_coordinateTriangleArrangement_iff.mp L.2)
+      invFun := fun L ↦ Classical.choose (mem_coordinateTriangleArrangement_iff.mp L.property)
       left_inv := fun i ↦ by
         have hspec := Classical.choose_spec
           (mem_coordinateTriangleArrangement_iff.mp
             (mem_coordinateTriangleArrangement_iff.mpr ⟨i, rfl⟩))
         exact coordinatePoint_injective (Projectivization.orthogonalLine_injective hspec)
       right_inv := fun L ↦ Subtype.ext
-        (Classical.choose_spec (mem_coordinateTriangleArrangement_iff.mp L.2)) }
+        (Classical.choose_spec (mem_coordinateTriangleArrangement_iff.mp L.property)) }
   let hH_iff : ∀ H : Set (Fin 3),
       coordinateTriangleChirotope.toMatroid.IsHyperplane H ↔
         ∃ i : Fin 3, H = ({i} : Set (Fin 3))ᶜ :=
     fun H ↦ by rw [coordinateTriangleChirotope_toMatroid_eq]; exact isHyperplane_freeOn_univ_iff H
   let hvert : ∀ p : ↥(vertices coordinateTriangleArrangement),
-      p.1 ∈ Set.range coordinatePoint := fun p ↦ vertices_coordinateTriangleArrangement ▸ p.2
+      p.val ∈ Set.range coordinatePoint := fun p ↦
+    vertices_coordinateTriangleArrangement ▸ p.property
   let eV : ↥{H : Set (Fin 3) | coordinateTriangleChirotope.toMatroid.IsHyperplane H} ≃
       ↥(vertices coordinateTriangleArrangement) :=
     { toFun := fun H ↦
-        let i := Classical.choose ((hH_iff H.1).mp H.2)
+        let i := Classical.choose ((hH_iff H.val).mp H.property)
         ⟨coordinatePoint i,
           by rw [vertices_coordinateTriangleArrangement]; exact ⟨i, rfl⟩⟩
       invFun := fun p ↦
@@ -442,18 +450,19 @@ theorem coordinateTriangleChirotope_folkman_lawrence_witness :
         ⟨({i} : Set (Fin 3))ᶜ, (hH_iff _).mpr ⟨i, rfl⟩⟩
       left_inv := fun H ↦ Subtype.ext (by
         dsimp only
-        set i := Classical.choose ((hH_iff H.1).mp H.2)
-        have hi : H.1 = ({i} : Set (Fin 3))ᶜ := Classical.choose_spec ((hH_iff H.1).mp H.2)
+        set i := Classical.choose ((hH_iff H.val).mp H.property)
+        have hi : H.val = ({i} : Set (Fin 3))ᶜ :=
+          Classical.choose_spec ((hH_iff H.val).mp H.property)
         let p₀ : ↥(vertices coordinateTriangleArrangement) :=
           ⟨coordinatePoint i, by rw [vertices_coordinateTriangleArrangement]; exact ⟨i, rfl⟩⟩
         have hi_eq : Classical.choose (hvert p₀) = i :=
           coordinatePoint_injective (Classical.choose_spec (hvert p₀))
-        change ({Classical.choose (hvert p₀)} : Set (Fin 3))ᶜ = H.1
+        change ({Classical.choose (hvert p₀)} : Set (Fin 3))ᶜ = H.val
         rw [hi_eq, ← hi])
       right_inv := fun p ↦ Subtype.ext (by
         dsimp only
         set i := Classical.choose (hvert p)
-        have hip : coordinatePoint i = p.1 := Classical.choose_spec (hvert p)
+        have hip : coordinatePoint i = p.val := Classical.choose_spec (hvert p)
         set j := Classical.choose ((hH_iff ({i} : Set (Fin 3))ᶜ).mp ((hH_iff _).mpr ⟨i, rfl⟩))
         have hj : ({i} : Set (Fin 3))ᶜ = ({j} : Set (Fin 3))ᶜ :=
           Classical.choose_spec ((hH_iff ({i} : Set (Fin 3))ᶜ).mp ((hH_iff _).mpr ⟨i, rfl⟩))
@@ -461,12 +470,12 @@ theorem coordinateTriangleChirotope_folkman_lawrence_witness :
           have hsi : ({i} : Set (Fin 3)) = {j} := by
             rw [← compl_compl ({i} : Set (Fin 3)), hj, compl_compl]
           exact Set.singleton_eq_singleton_iff.mp hsi
-        change coordinatePoint j = p.1
+        change coordinatePoint j = p.val
         rw [← hij, hip]) }
   refine ⟨eL, eV, fun x H ↦ ?_⟩
-  set i := Classical.choose ((hH_iff H.1).mp H.2)
-  have hi : H.1 = ({i} : Set (Fin 3))ᶜ := Classical.choose_spec ((hH_iff H.1).mp H.2)
-  change x ∈ H.1 ↔ coordinatePoint i ∈ Projectivization.orthogonalLine (coordinatePoint x)
+  set i := Classical.choose ((hH_iff H.val).mp H.property)
+  have hi : H.val = ({i} : Set (Fin 3))ᶜ := Classical.choose_spec ((hH_iff H.val).mp H.property)
+  change x ∈ H.val ↔ coordinatePoint i ∈ Projectivization.orthogonalLine (coordinatePoint x)
   rw [hi, Set.mem_compl_iff, Set.mem_singleton_iff, coordinatePoint_mem_orthogonalLine_iff, ne_comm]
 
 /-- A `3 × 4` real matrix `[e_0 | e_1 | e_2 | e_0]` with repeated column `0` and `3`, representing a
@@ -497,7 +506,7 @@ theorem parallelPairRankThreeMatrix_rank : parallelPairRankThreeMatrix.rank = 3 
   have hcol := Matrix.linearIndependent_cols_of_det_ne_zero hdet
   have hle : Module.finrank ℝ (Submodule.span ℝ (Set.range
       (parallelPairRankThreeMatrix.submatrix id f).col)) ≤ parallelPairRankThreeMatrix.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col]
     refine Submodule.finrank_mono (Submodule.span_mono ?_)
     rintro _ ⟨j, rfl⟩
     exact ⟨f j, rfl⟩
@@ -716,14 +725,14 @@ theorem not_exists_crossingArrangement_rep_parallelPairRankThree
             ↥(vertices 𝒜)),
           ∀ (x : Fin 4)
             (H : ↥{H : Set (Fin 4) | parallelPairRankThreeChirotope.toMatroid.IsHyperplane H}),
-            x ∈ H.1 ↔ (eV H).1 ∈ (eL x).1 := by
+            x ∈ H.val ↔ (eV H).val ∈ (eL x).val := by
   rintro ⟨𝒜, hfin, hcross, hnotp, eL, eV, hinc⟩
   let eL' : ↥parallelPairRankThreeChirotope.toMatroid.E ≃ ↥𝒜 :=
     (Equiv.Set.univ (Fin 4)).trans eL
   have hinc' :
       ∀ (x : parallelPairRankThreeChirotope.toMatroid.E)
         (H : ↥{H : Set (Fin 4) | parallelPairRankThreeChirotope.toMatroid.IsHyperplane H}),
-        x.1 ∈ H.1 ↔ (eV H).1 ∈ (eL' x).1 := fun x H ↦ hinc x.1 H
+        x.val ∈ H.val ↔ (eV H).val ∈ (eL' x).val := fun x H ↦ hinc x.val H
   have hpc := ncard_indepHyperplane_eq_pointCount_of_rep
     (OrientedMatroid.Chirotope.toMatroid_rank parallelPairRankThreeChirotope) eL' eV hinc'
   rw [parallelPairRankThree_indep_hyps_ncard] at hpc

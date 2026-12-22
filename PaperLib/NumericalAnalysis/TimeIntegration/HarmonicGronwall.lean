@@ -55,6 +55,9 @@ $e_n \le \frac{\mu}{n} \sum_{i=1}^{n-1} e_i + \delta$ ($1 \le n \le N$, $\mu > 0
   `doi:10.1007/978-3-642-14574-2`.
 - E. Hairer, S. P. Nørsett, and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
   Problems*, Springer-Verlag, Berlin, 1993, `doi:10.1007/978-3-540-78862-1`.
+* Hanna Okrasińska-Płociniczak, Łukasz Płociniczak, *Second order scheme for self-similar
+  solutions of a time-fractional porous medium equation on the half-line*, arXiv:2106.05138
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

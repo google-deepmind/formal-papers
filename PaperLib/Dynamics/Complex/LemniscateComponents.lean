@@ -5,6 +5,7 @@ public import PaperLib.Dynamics.Complex.PolynomialLemniscate
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Analytic.Order
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Analytic.IsolatedZeros
@@ -45,6 +46,11 @@ number of connected components of a complex polynomial lemniscate to its critica
   `Polynomial.natCard_connectedComponents_lemniscate_eq_one_add_card_of_rootMultiplicity_eq_one`,
   `Polynomial.natCard_connectedComponents_lemniscate_eq_one_add_card_of_separable`:
   component-wise critical-point identity and the global Walsh–Titchmarsh component formula.
+
+## References
+
+* Subhajit Ghosh, *On the number of components of random polynomial lemniscates*,
+  arXiv:2306.10795 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter Metric Polynomial Set Topology
@@ -136,7 +142,7 @@ private lemma isConnected_compl_ball_zero {r : ℝ} (hr : 0 < r) :
 
 private lemma isEmpty_connectedComponents_empty :
     IsEmpty (ConnectedComponents ↥(∅ : Set ℂ)) :=
-  ⟨fun c ↦ let ⟨x, _⟩ := ConnectedComponents.surjective_coe c; x.2⟩
+  ⟨fun c ↦ let ⟨x, _⟩ := ConnectedComponents.surjective_coe c; x.property⟩
 
 public section
 
@@ -175,24 +181,25 @@ private lemma finite_connectedComponents_lemniscate_pos {Q : ℂ[X]} (hQ : 1 ≤
   have hQ0 : Q ≠ 0 := fun h0 ↦ by rw [h0, natDegree_zero] at hQ; omega
   have hchoose : ∀ c : ConnectedComponents ↥(Q.lemniscate t),
       ∃ α : Q.roots.toFinset,
-        (α : ℂ) ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1 := by
+        (α : ℂ) ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val := by
     intro c
     obtain ⟨α, hαU, hαr⟩ :=
-      exists_root_mem_connectedComponentIn_lemniscate hQ ht (Quotient.out c).2
+      exists_root_mem_connectedComponentIn_lemniscate hQ ht (Quotient.out c).property
     refine ⟨⟨α, Multiset.mem_toFinset.mpr ((mem_roots hQ0).mpr hαr)⟩, hαU⟩
   choose f hf using hchoose
   have hinj : Function.Injective f := by
     intro c₁ c₂ heq
     have hmem₁ := hf c₁
-    have hmem₂ : (f c₁ : ℂ) ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c₂).1 := by
+    have hmem₂ : (f c₁ : ℂ) ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c₂).val := by
       rw [heq]
       exact hf c₂
-    have hcomp : connectedComponentIn (Q.lemniscate t) (Quotient.out c₁).1 =
-        connectedComponentIn (Q.lemniscate t) (Quotient.out c₂).1 :=
+    have hcomp : connectedComponentIn (Q.lemniscate t) (Quotient.out c₁).val =
+        connectedComponentIn (Q.lemniscate t) (Quotient.out c₂).val :=
       (connectedComponentIn_eq hmem₁).trans (connectedComponentIn_eq hmem₂).symm
     exact (Quotient.out_eq' c₁).symm.trans <|
       ((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-        (Quotient.out c₁).2 (Quotient.out c₂).2).mpr hcomp).trans (Quotient.out_eq' c₂)
+        (Quotient.out c₁).property (Quotient.out c₂).property).mpr hcomp).trans
+        (Quotient.out_eq' c₂)
   refine ⟨Finite.of_injective f hinj, ?_⟩
   simpa only [Nat.card_eq_fintype_card, Fintype.card_coe] using
     Nat.card_le_card_of_injective f hinj
@@ -228,12 +235,12 @@ theorem finite_components_lemniscate (Q : ℂ[X]) (t : ℝ) :
     finite_connectedComponents_lemniscate Q t
   have hsub : {U : Set ℂ | ∃ z ∈ Q.lemniscate t, U = connectedComponentIn (Q.lemniscate t) z} ⊆
       Set.range (fun c : ConnectedComponents ↥(Q.lemniscate t) ↦
-        connectedComponentIn (Q.lemniscate t) (Quotient.out c).1) := by
+        connectedComponentIn (Q.lemniscate t) (Quotient.out c).val) := by
     rintro U ⟨z, hz, rfl⟩
     let c : ConnectedComponents ↥(Q.lemniscate t) := ConnectedComponents.mk ⟨z, hz⟩
     refine ⟨c, ?_⟩
     exact (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-      (Quotient.out c).2 hz).mp (Quotient.out_eq' c)
+      (Quotient.out c).property hz).mp (Quotient.out_eq' c)
   exact (Set.finite_range _).subset hsub
 
 /-- For `t ≤ 0`, `Q.lemniscate t` is empty and hence has `0` connected components. -/
@@ -498,7 +505,7 @@ theorem mul_logDeriv_blaschkeFactor {a w : ℂ} (ha : ‖a‖ < 1)
     rw [logDeriv_apply, hd.deriv, hnum_eq, blaschkeFactor_def]
     field_simp [hden, hwa]
   have hw_conj : w * starRingEnd ℂ w = 1 := by
-    simpa [hw1] using Complex.mul_conj' w
+    simp [hw1]
   have hwa_conj : (w - a) * starRingEnd ℂ (w - a) = (‖w - a‖ : ℂ) ^ 2 :=
     Complex.mul_conj' (w - a)
   have hwa_conj_ne : starRingEnd ℂ (w - a) ≠ 0 := fun h ↦
@@ -582,7 +589,7 @@ private lemma exists_delta_norm_blaschkeProduct_gt (u : Circle) {A : Multiset �
     simp only [K, mem_inter_iff, mem_ofPred_eq, mem_image, Subtype.exists,
       exists_and_right, exists_eq_right]
     exact ⟨fun ⟨hz, hB⟩ ↦ ⟨hz, hB⟩, fun ⟨hz, hB⟩ ↦ ⟨hz, hB⟩⟩
-  have hK_cpt : IsCompact K := hK_eq ▸ hpre.isCompact.image continuous_subtype_val
+  have hK_cpt : IsCompact K := hK_eq ▸ hpre.isCompact.image continuous_subtypeVal
   have hK_sub : K ⊆ Metric.ball (0 : ℂ) 1 := by
     intro z ⟨hzcl, hBz⟩
     rw [mem_closedBall_zero_iff] at hzcl
@@ -1112,7 +1119,7 @@ private lemma sum_connectedComponents_filter_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.natDe
     let _ : Fintype (ConnectedComponents ↥(Q.lemniscate t)) :=
       Fintype.ofFinite _
     ∑ c : ConnectedComponents ↥(Q.lemniscate t),
-        ∑ z ∈ @Finset.filter _ (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1)
+        ∑ z ∈ @Finset.filter _ (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val)
           (Classical.decPred _) S, g z =
       ∑ z ∈ S, g z := by
   classical
@@ -1130,7 +1137,7 @@ private lemma sum_connectedComponents_filter_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.natDe
     if hz : z ∈ Q.lemniscate t then ConnectedComponents.mk ⟨z, hz⟩
     else ConnectedComponents.mk ⟨α₀, hα₀_mem⟩
   have hfilt : ∀ c : ConnectedComponents ↥(Q.lemniscate t),
-      @Finset.filter _ (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1)
+      @Finset.filter _ (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val)
           (Classical.decPred _) S =
         S.filter (fun z ↦ f z = c) := by
     intro c
@@ -1142,18 +1149,18 @@ private lemma sum_connectedComponents_filter_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.natDe
       refine ⟨hzS, ?_⟩
       simp only [f, hzL, ↓reduceDIte]
       have hcomp : connectedComponentIn (Q.lemniscate t) z =
-          connectedComponentIn (Q.lemniscate t) (Quotient.out c).1 :=
+          connectedComponentIn (Q.lemniscate t) (Quotient.out c).val :=
         (connectedComponentIn_eq hzU).symm
       exact ((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-        hzL (Quotient.out c).2).mpr hcomp).trans (Quotient.out_eq' c)
+        hzL (Quotient.out c).property).mpr hcomp).trans (Quotient.out_eq' c)
     · rintro ⟨hzS, hfc⟩
       have hzL : z ∈ Q.lemniscate t := hS z hzS
       refine ⟨hzS, ?_⟩
       simp only [f, hzL, ↓reduceDIte] at hfc
       have hcomp : connectedComponentIn (Q.lemniscate t) z =
-          connectedComponentIn (Q.lemniscate t) (Quotient.out c).1 :=
-        (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hzL (Quotient.out c).2).mp
-          (hfc.trans (Quotient.out_eq' c).symm)
+          connectedComponentIn (Q.lemniscate t) (Quotient.out c).val :=
+        (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hzL
+          (Quotient.out c).property).mp (hfc.trans (Quotient.out_eq' c).symm)
       exact hcomp ▸ mem_connectedComponentIn hzL
   have hsum : ∑ c : ConnectedComponents ↥(Q.lemniscate t),
       ∑ z ∈ S.filter (fun z ↦ f z = c), g z = ∑ z ∈ S, g z :=
@@ -1178,11 +1185,11 @@ theorem natCard_connectedComponents_lemniscate_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.nat
   have hQ'0 : Q.derivative ≠ 0 := Polynomial.derivative_ne_zero.mpr (by omega)
   have hcomp_id : ∀ c : ConnectedComponents ↥(Q.lemniscate t),
       ∑ α ∈ Q.roots.toFinset.filter
-          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1), Q.rootMultiplicity α =
+          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val), Q.rootMultiplicity α =
         1 + ∑ β ∈ Q.derivative.roots.toFinset.filter
-            (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1),
+            (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val),
           Q.derivative.rootMultiplicity β := fun c ↦
-    sum_rootMultiplicity_connectedComponentIn_lemniscate hQ ht (Quotient.out c).2
+    sum_rootMultiplicity_connectedComponentIn_lemniscate hQ ht (Quotient.out c).property
   have hsum_all := Finset.sum_congr rfl fun c (_ : c ∈ Finset.univ) ↦ hcomp_id c
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at hsum_all
   have hroots_mem : ∀ α ∈ Q.roots.toFinset, α ∈ Q.lemniscate t := by
@@ -1191,7 +1198,7 @@ theorem natCard_connectedComponents_lemniscate_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.nat
     simp [hαr, ht]
   have hlhs : ∑ c : ConnectedComponents ↥(Q.lemniscate t),
       ∑ α ∈ Q.roots.toFinset.filter
-        (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1),
+        (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val),
         Q.rootMultiplicity α = Q.natDegree := by
     rw [sum_connectedComponents_filter_eq hQ ht Q.roots.toFinset hroots_mem Q.rootMultiplicity]
     have hcnt : ∑ α ∈ Q.roots.toFinset, Q.rootMultiplicity α = Q.roots.card := by
@@ -1200,9 +1207,9 @@ theorem natCard_connectedComponents_lemniscate_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.nat
     rw [hcnt, IsAlgClosed.card_roots_eq_natDegree]
   have hfilt_eq : ∀ c : ConnectedComponents ↥(Q.lemniscate t),
       Q.derivative.roots.toFinset.filter
-          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1) =
+          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val) =
         (Q.derivative.roots.toFinset.filter (· ∈ Q.lemniscate t)).filter
-          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1) := by
+          (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val) := by
     intro c
     ext β
     simp only [Finset.mem_filter, and_assoc]
@@ -1213,7 +1220,7 @@ theorem natCard_connectedComponents_lemniscate_eq {Q : ℂ[X]} (hQ : 1 ≤ Q.nat
       exact ⟨hβ, hβU⟩
   have hS_in : ∑ c : ConnectedComponents ↥(Q.lemniscate t),
       ∑ β ∈ Q.derivative.roots.toFinset.filter
-        (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).1),
+        (· ∈ connectedComponentIn (Q.lemniscate t) (Quotient.out c).val),
         Q.derivative.rootMultiplicity β =
       ∑ β ∈ Q.derivative.roots.toFinset.filter (· ∈ Q.lemniscate t),
         Q.derivative.rootMultiplicity β := by

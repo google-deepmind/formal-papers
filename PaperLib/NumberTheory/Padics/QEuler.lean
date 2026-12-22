@@ -76,6 +76,9 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
   484--491, `doi:10.1134/s1061920809040037`.
 * N. Koblitz, *$p$-adic Numbers, $p$-adic Analysis, and Zeta-Functions*, Graduate Texts in
   Mathematics, Springer-Verlag, New York, 1984, `doi:10.1007/978-1-4612-1112-9`.
+* Dmitry V. Dolgy, Dae San Kim, Taekyun Kim, *Some identities of symmetry for q-Euler
+  polynomials under the symmetric group of degree n arising from fermionic p-adic q-integrals on
+  Zp*, arXiv:1504.05801 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -191,7 +194,7 @@ theorem fermionicQIntegral_exp_mul_eq_tsum (hp2 : p ≠ 2) [CompleteSpace K] {q 
     PaperLib.PadicInt.fermionicQIntegral_tsum_of_tendsto_norm_zero hp2 hq hg_norm
   have hexp_eq : (fun y : ℤ_[p] ↦ ∑' m : ℕ, g m y) = fun y ↦ Padic.exp (f y * t) := by
     ext y; rw [Padic.exp_def]; refine tsum_congr fun m ↦ ?_
-    simp only [g, ContinuousMap.smul_apply, ContinuousMap.coe_pow, Pi.pow_apply, smul_eq_mul,
+    simp only [g, smul_apply, FunLike.coe_pow, Pi.pow_apply, smul_eq_mul,
       mul_pow, div_eq_mul_inv]
     ring
   have hterm : ∀ m : ℕ, fermionicQIntegral p hp2 q hq (g m) =
@@ -242,8 +245,8 @@ $\mathcal{E}_{n+1, q} = -\frac{q \sum_{i=0}^n \binom{n+1}{i} q^i \mathcal{E}_{i,
 @[expose] noncomputable def qEuler (q : K) : ℕ → K
   | 0 => 1
   | n + 1 => -(q * ∑ i : Fin (n + 1),
-      have : i.1 < n + 1 := i.2
-      ((n + 1).choose i.1 : K) * q ^ i.1 * qEuler q i.1) / (1 + q ^ (n + 2))
+      have : i.val < n + 1 := i.isLt
+      ((n + 1).choose i.val : K) * q ^ i.val * qEuler q i.val) / (1 + q ^ (n + 2))
 termination_by m => m
 
 /-- Recursive unfolding of `Padic.qEuler` over `Finset.range`. -/
@@ -431,8 +434,8 @@ theorem fermionicQIntegral_padicQBracket_pow (hp2 : p ≠ 2) {q : K} (hq : ‖q 
   have hbinom : (B ^ k).comp ⟨fun y ↦ y + 1, by fun_prop⟩ =
       ∑ i ∈ Finset.range (k + 1), ((k.choose i : K) * q ^ i) • B ^ i := by
     ext y
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.coe_pow,
-      Pi.pow_apply, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, FunLike.coe_pow,
+      Pi.pow_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
     rw [show B (y + 1) = 1 + q * B y by simpa only [B] using padicQBracket_succ q hq y,
       add_comm (1 : K), add_pow]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [one_pow, mul_one, mul_pow]; ring
@@ -453,7 +456,7 @@ theorem fermionicQIntegral_qBracket_pow (hp2 : p ≠ 2) {q : K} (hq : ‖1 - q�
   have hq1 : ‖q - 1‖ < 1 := by rw [norm_sub_rev]; exact hq.trans Padic.expRadius_lt_one
   refine Eq.trans (congrArg (fermionicQIntegral p hp2 q hq1) (ContinuousMap.ext fun y ↦ ?_))
     (fermionicQIntegral_padicQBracket_pow hp2 hq1 n)
-  simp only [ContinuousMap.coe_mk, ContinuousMap.coe_pow, Pi.pow_apply,
+  simp only [ContinuousMap.coe_mk, FunLike.coe_pow, Pi.pow_apply,
     Padic.qBracket_eq_padicQBracket hq y]
 
 /-- Kim's fermionic $q$-integral representation
@@ -477,8 +480,8 @@ theorem fermionicQIntegral_qBracket_add_pow (hp2 : p ≠ 2) {q : K}
         ∑ l ∈ Finset.range (n + 1),
           ((n.choose l : K) * Padic.qPow q x ^ l * Padic.qBracket q x ^ (n - l)) • B ^ l := by
     ext y
-    simp only [ContinuousMap.coe_mk, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, ContinuousMap.coe_pow, Pi.pow_apply, smul_eq_mul]
+    simp only [ContinuousMap.coe_mk, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, FunLike.coe_pow, Pi.pow_apply, smul_eq_mul]
     rw [Padic.qBracket_add hq hx (hy_lt y), Padic.qBracket_eq_padicQBracket hq y,
       add_comm (Padic.qBracket q x), add_pow]
     exact Finset.sum_congr rfl fun l _ ↦ by dsimp only [B]; rw [mul_pow]; ring
@@ -522,14 +525,14 @@ theorem fermionicQIntegral_qBracket_add_one_pow_add (hp2 : p ≠ 2) {q : K}
         fermionicQIntegral p hp2 q hq1 (B ^ n) := by
       rw [smul_eq_mul]; congr 1
       · congr 2; exact ContinuousMap.ext fun y ↦ by
-          simp only [B, ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContinuousMap.coe_pow,
+          simp only [B, ContinuousMap.coe_mk, ContinuousMap.comp_apply, FunLike.coe_pow,
             Pi.pow_apply, Padic.qBracket_eq_padicQBracket hq]
       · congr 1; exact ContinuousMap.ext fun y ↦ by
-          simp only [B, ContinuousMap.coe_mk, ContinuousMap.coe_pow, Pi.pow_apply,
+          simp only [B, ContinuousMap.coe_mk, FunLike.coe_pow, Pi.pow_apply,
             Padic.qBracket_eq_padicQBracket hq]
     _ = (1 + q) • (B ^ n) 0 := fermionicQIntegral_shift_eq hp2 hq1 (B ^ n)
     _ = if n = 0 then QAnalogue.qInt q 2 else 0 := by
-      simp only [ContinuousMap.coe_pow, Pi.pow_apply, B, padicQBracket_zero, smul_eq_mul]
+      simp only [FunLike.coe_pow, Pi.pow_apply, B, padicQBracket_zero, smul_eq_mul]
       cases n with
       | zero =>
         simp only [pow_zero, mul_one, ↓reduceIte, QAnalogue.qInt_def, Finset.sum_range_succ,

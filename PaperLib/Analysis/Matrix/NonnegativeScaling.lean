@@ -39,6 +39,11 @@ standard Lean axioms.
   `Matrix.exists_nontrivial_approxScalable_not_exact_and_not_approxScalable`:
   Rothblum–Schneider criteria for approximate and exact positive diagonal scaling of nonnegative
   kernels, together with nontrivial `Fin 2` separation witnesses.
+
+## References
+
+* Koyo Hayashi, Hiroshi Hirai, Keiya Sakabe, *Finding Hall Blockers by Matrix Scaling*,
+  arXiv:2204.07425 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -774,7 +779,7 @@ theorem exists_sinkhorn_scaling_iff_rothblumSchneider {K : Matrix ι κ ℝ}
         (hasMarginals_def _ _ _).2 ⟨fun i ↦ by simp [ha0 i], fun j ↦ by simp [hb0 j]⟩⟩
     · choose Q_fam hQ_fam using fun e : E ↦
         exists_pos_entry_of_rothblumSchneider hK ha hb hmass hhall htight
-          (Finset.mem_filter.1 e.2).2
+          (Finset.mem_filter.1 e.property).2
       have hcard_pos : (0 : ℝ) < E.card := Nat.cast_pos.2 hE_ne.card_pos
       let Q : Matrix ι κ ℝ := of fun i j ↦ (E.card : ℝ)⁻¹ * ∑ e : E, Q_fam e i j
       refine ⟨Q, fun i j ↦ mul_nonneg (inv_nonneg.2 hcard_pos.le)

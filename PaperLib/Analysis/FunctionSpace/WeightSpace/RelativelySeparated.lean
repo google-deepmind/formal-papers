@@ -51,6 +51,8 @@ concrete positive and negative witnesses (`ℤ^d` vs `{1 / (n + 1)}`).
   J. Amer. Math. Soc. **17** (2004), no. 1, 1–18. DOI: 10.1090/s0894-0347-03-00444-2.
 * H. G. Feichtinger, *Modulation Spaces: Looking Back and Ahead*, Sampl. Theory Signal Image
   Process. **5** (2006), no. 2, 109–140. DOI: 10.1007/bf03549447.
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Set
@@ -336,7 +338,7 @@ private lemma card_filter_closedBall_le {X : Set (EuclideanSpace ℝ (Fin d))}
     (hC : ∀ (l : EuclideanSpace ℝ (Fin d)) (R : ℝ), 0 ≤ R →
       ((X ∩ Metric.closedBall l R).ncard : ℝ) ≤ C * (1 + R) ^ d)
     (F : Finset X) (x : EuclideanSpace ℝ (Fin d)) {R : ℝ} (hR : 0 ≤ R)
-    (hFR : ∀ k ∈ F, ‖x - k.1‖ ≤ R) :
+    (hFR : ∀ k ∈ F, ‖x - k.val‖ ≤ R) :
     (F.card : ℝ) ≤ C * (1 + R) ^ d := by
   let S : Set (EuclideanSpace ℝ (Fin d)) := Subtype.val '' (F : Set X)
   have hS_sub : S ⊆ X ∩ Metric.closedBall x R := by
@@ -353,7 +355,7 @@ private lemma card_filter_closedBall_le {X : Set (EuclideanSpace ℝ (Fin d))}
 private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
     (hX : IsRelativelySeparated X) {s : ℝ} (hs : (d : ℝ) < s) :
     ∃ B > 0, ∀ (x : EuclideanSpace ℝ (Fin d)) (F : Finset X),
-      ∑ k ∈ F, (1 + ‖x - k.1‖) ^ (-s) ≤ B := by
+      ∑ k ∈ F, (1 + ‖x - k.val‖) ^ (-s) ≤ B := by
   classical
   obtain ⟨C₀, hC₀, hball⟩ := hX.ncard_inter_closedBall_le
   set r : ℝ := (2 : ℝ) ^ ((d : ℝ) - s)
@@ -368,7 +370,7 @@ private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
     linarith
   refine ⟨B, hB, fun x F ↦ ?_⟩
   by_cases hF : F.Nonempty
-  · let distFn : X → ℝ := fun k ↦ ‖x - k.1‖
+  · let distFn : X → ℝ := fun k ↦ ‖x - k.val‖
     let Rmax : ℝ := F.sup' hF distFn
     obtain ⟨J, hJ⟩ := pow_unbounded_of_one_lt Rmax (by norm_num : (1 : ℝ) < 2)
     let F₀ : Finset X := F.filter (fun k ↦ distFn k < 1)
@@ -387,25 +389,25 @@ private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
     have hs_pos : 0 < s := by
       have : (0 : ℝ) ≤ d := Nat.cast_nonneg d
       linarith
-    have hF₀_bound : ∑ k ∈ F₀, (1 + ‖x - k.1‖) ^ (-s) ≤ C₀ * (2 : ℝ) ^ d := by
+    have hF₀_bound : ∑ k ∈ F₀, (1 + ‖x - k.val‖) ^ (-s) ≤ C₀ * (2 : ℝ) ^ d := by
       have hcard := card_filter_closedBall_le hX hball F₀ x zero_le_one
         fun k hk ↦ (Finset.mem_filter.mp hk).2.le
-      have hterm : ∀ k ∈ F₀, (1 + ‖x - k.1‖) ^ (-s) ≤ 1 := fun k _ ↦
-        Real.rpow_le_one_of_one_le_of_nonpos (by linarith [norm_nonneg (x - k.1)])
+      have hterm : ∀ k ∈ F₀, (1 + ‖x - k.val‖) ^ (-s) ≤ 1 := fun k _ ↦
+        Real.rpow_le_one_of_one_le_of_nonpos (by linarith [norm_nonneg (x - k.val)])
           (neg_nonpos.mpr hs_pos.le)
-      calc ∑ k ∈ F₀, (1 + ‖x - k.1‖) ^ (-s)
+      calc ∑ k ∈ F₀, (1 + ‖x - k.val‖) ^ (-s)
           ≤ ∑ _ ∈ F₀, (1 : ℝ) := Finset.sum_le_sum hterm
         _ = (F₀.card : ℝ) := by simp
         _ ≤ C₀ * (1 + 1) ^ d := hcard
         _ = C₀ * (2 : ℝ) ^ d := by norm_num
-    have hFj_bound : ∀ j : ℕ, ∑ k ∈ Fj j, (1 + ‖x - k.1‖) ^ (-s) ≤
+    have hFj_bound : ∀ j : ℕ, ∑ k ∈ Fj j, (1 + ‖x - k.val‖) ^ (-s) ≤
         C₀ * (4 : ℝ) ^ d * r ^ j := fun j ↦ by
       have hcard := card_filter_closedBall_le hX hball (Fj j) x (by positivity)
         fun k hk ↦ (Finset.mem_filter.mp hk).2.2.le
-      have hterm : ∀ k ∈ Fj j, (1 + ‖x - k.1‖) ^ (-s) ≤ ((2 : ℝ) ^ (-s)) ^ j := fun k hk ↦ by
-        have hlow : (2 : ℝ) ^ j ≤ ‖x - k.1‖ := (Finset.mem_filter.mp hk).2.1
-        have h1 : (2 : ℝ) ^ j ≤ 1 + ‖x - k.1‖ := by linarith
-        calc (1 + ‖x - k.1‖) ^ (-s)
+      have hterm : ∀ k ∈ Fj j, (1 + ‖x - k.val‖) ^ (-s) ≤ ((2 : ℝ) ^ (-s)) ^ j := fun k hk ↦ by
+        have hlow : (2 : ℝ) ^ j ≤ ‖x - k.val‖ := (Finset.mem_filter.mp hk).2.1
+        have h1 : (2 : ℝ) ^ j ≤ 1 + ‖x - k.val‖ := by linarith
+        calc (1 + ‖x - k.val‖) ^ (-s)
             ≤ ((2 : ℝ) ^ j) ^ (-s) :=
               Real.rpow_le_rpow_of_nonpos (by positivity) h1 (neg_nonpos.mpr hs_pos.le)
           _ = ((2 : ℝ) ^ (-s)) ^ j := by
@@ -422,7 +424,7 @@ private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
       have hrj : ((2 : ℝ) ^ d) ^ j * ((2 : ℝ) ^ (-s)) ^ j = r ^ j := by
         rw [← mul_pow, ← Real.rpow_natCast (2 : ℝ) d, ← Real.rpow_add (by norm_num),
           ← sub_eq_add_neg]
-      calc ∑ k ∈ Fj j, (1 + ‖x - k.1‖) ^ (-s)
+      calc ∑ k ∈ Fj j, (1 + ‖x - k.val‖) ^ (-s)
           ≤ ∑ _ ∈ Fj j, ((2 : ℝ) ^ (-s)) ^ j := Finset.sum_le_sum hterm
         _ = ((Fj j).card : ℝ) * ((2 : ℝ) ^ (-s)) ^ j := by
             simp [Finset.sum_const, nsmul_eq_mul]
@@ -439,31 +441,31 @@ private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
           fun _ _ ↦ pow_nonneg hr₀.le _)
         (by positivity)
     have hsum_union : ∀ s₁ t₁ : Finset X,
-        ∑ k ∈ s₁ ∪ t₁, (1 + ‖x - k.1‖) ^ (-s) ≤
-          ∑ k ∈ s₁, (1 + ‖x - k.1‖) ^ (-s) + ∑ k ∈ t₁, (1 + ‖x - k.1‖) ^ (-s) := by
+        ∑ k ∈ s₁ ∪ t₁, (1 + ‖x - k.val‖) ^ (-s) ≤
+          ∑ k ∈ s₁, (1 + ‖x - k.val‖) ^ (-s) + ∑ k ∈ t₁, (1 + ‖x - k.val‖) ^ (-s) := by
       intro s₁ t₁
       have h := Finset.sum_union_inter (s₁ := s₁) (s₂ := t₁)
-        (f := fun k : X ↦ (1 + ‖x - k.1‖) ^ (-s))
-      have hnn : 0 ≤ ∑ k ∈ s₁ ∩ t₁, (1 + ‖x - k.1‖) ^ (-s) :=
-        Finset.sum_nonneg fun k _ ↦ one_add_norm_rpow_neg_pos x k.1 s
+        (f := fun k : X ↦ (1 + ‖x - k.val‖) ^ (-s))
+      have hnn : 0 ≤ ∑ k ∈ s₁ ∩ t₁, (1 + ‖x - k.val‖) ^ (-s) :=
+        Finset.sum_nonneg fun k _ ↦ one_add_norm_rpow_neg_pos x k.val s
       linarith
     have hsum_biUnion : ∀ u : Finset ℕ,
-        ∑ k ∈ u.biUnion Fj, (1 + ‖x - k.1‖) ^ (-s) ≤
-          ∑ j ∈ u, ∑ k ∈ Fj j, (1 + ‖x - k.1‖) ^ (-s) := by
+        ∑ k ∈ u.biUnion Fj, (1 + ‖x - k.val‖) ^ (-s) ≤
+          ∑ j ∈ u, ∑ k ∈ Fj j, (1 + ‖x - k.val‖) ^ (-s) := by
       intro u
       induction u using Finset.induction_on with
       | empty => simp
       | @insert a u ha ih =>
         rw [Finset.biUnion_insert, Finset.sum_insert ha]
         exact (hsum_union _ _).trans (by gcongr)
-    calc ∑ k ∈ F, (1 + ‖x - k.1‖) ^ (-s)
-        ≤ ∑ k ∈ F₀ ∪ (Finset.range J).biUnion Fj, (1 + ‖x - k.1‖) ^ (-s) :=
+    calc ∑ k ∈ F, (1 + ‖x - k.val‖) ^ (-s)
+        ≤ ∑ k ∈ F₀ ∪ (Finset.range J).biUnion Fj, (1 + ‖x - k.val‖) ^ (-s) :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub
-            fun k _ _ ↦ one_add_norm_rpow_neg_pos x k.1 s
-      _ ≤ (∑ k ∈ F₀, (1 + ‖x - k.1‖) ^ (-s)) +
-            ∑ k ∈ (Finset.range J).biUnion Fj, (1 + ‖x - k.1‖) ^ (-s) := hsum_union _ _
-      _ ≤ (∑ k ∈ F₀, (1 + ‖x - k.1‖) ^ (-s)) +
-            ∑ j ∈ Finset.range J, ∑ k ∈ Fj j, (1 + ‖x - k.1‖) ^ (-s) := by
+            fun k _ _ ↦ one_add_norm_rpow_neg_pos x k.val s
+      _ ≤ (∑ k ∈ F₀, (1 + ‖x - k.val‖) ^ (-s)) +
+            ∑ k ∈ (Finset.range J).biUnion Fj, (1 + ‖x - k.val‖) ^ (-s) := hsum_union _ _
+      _ ≤ (∑ k ∈ F₀, (1 + ‖x - k.val‖) ^ (-s)) +
+            ∑ j ∈ Finset.range J, ∑ k ∈ Fj j, (1 + ‖x - k.val‖) ^ (-s) := by
           gcongr; exact hsum_biUnion _
       _ ≤ C₀ * (2 : ℝ) ^ d + ∑ j ∈ Finset.range J, (C₀ * (4 : ℝ) ^ d * r ^ j) :=
           add_le_add hF₀_bound (Finset.sum_le_sum fun j _ ↦ hFj_bound j)
@@ -476,35 +478,35 @@ private lemma exists_uniform_sum_bound {X : Set (EuclideanSpace ℝ (Fin d))}
 theorem IsRelativelySeparated.summable_one_add_norm_rpow_neg
     {X : Set (EuclideanSpace ℝ (Fin d))} (hX : IsRelativelySeparated X)
     {s : ℝ} (hs : (d : ℝ) < s) (x : EuclideanSpace ℝ (Fin d)) :
-    Summable fun k : X ↦ (1 + ‖x - k.1‖) ^ (-s) := by
+    Summable fun k : X ↦ (1 + ‖x - k.val‖) ^ (-s) := by
   obtain ⟨B, _, hB⟩ := exists_uniform_sum_bound hX hs
-  exact summable_of_sum_le (fun k ↦ one_add_norm_rpow_neg_pos x k.1 s) (hB x)
+  exact summable_of_sum_le (fun k ↦ one_add_norm_rpow_neg_pos x k.val s) (hB x)
 
 /-- Uniform upper bound for discrete kernel sums over a relatively separated set `X`, without
 requiring `X.Nonempty`. -/
 theorem IsRelativelySeparated.exists_tsum_one_add_norm_rpow_neg_le
     {X : Set (EuclideanSpace ℝ (Fin d))} (hX : IsRelativelySeparated X)
     {s : ℝ} (hs : (d : ℝ) < s) :
-    ∃ C > 0, ∀ x : EuclideanSpace ℝ (Fin d), ∑' k : X, (1 + ‖x - k.1‖) ^ (-s) ≤ C := by
+    ∃ C > 0, ∀ x : EuclideanSpace ℝ (Fin d), ∑' k : X, (1 + ‖x - k.val‖) ^ (-s) ≤ C := by
   obtain ⟨B, hB_pos, hB⟩ := exists_uniform_sum_bound hX hs
   exact ⟨B, hB_pos, fun x ↦
-    Real.tsum_le_of_sum_le (fun k ↦ one_add_norm_rpow_neg_pos x k.1 s) (hB x)⟩
+    Real.tsum_le_of_sum_le (fun k ↦ one_add_norm_rpow_neg_pos x k.val s) (hB x)⟩
 
 /-- Supremum identity for nonempty relatively separated sets:
 `⨆ x, ∑' k : X, (1 + ‖x - k.1‖) ^ (-s) = C` with `C > 0`. -/
 theorem IsRelativelySeparated.exists_iSup_tsum_one_add_norm_rpow_neg_eq
     {X : Set (EuclideanSpace ℝ (Fin d))} (hX : IsRelativelySeparated X) [Nonempty X]
     {s : ℝ} (hs : (d : ℝ) < s) :
-    ∃ C > 0, (⨆ x : EuclideanSpace ℝ (Fin d), ∑' k : X, (1 + ‖x - k.1‖) ^ (-s)) = C := by
+    ∃ C > 0, (⨆ x : EuclideanSpace ℝ (Fin d), ∑' k : X, (1 + ‖x - k.val‖) ^ (-s)) = C := by
   obtain ⟨B, _, hB⟩ := hX.exists_tsum_one_add_norm_rpow_neg_le hs
-  let f : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ ∑' k : X, (1 + ‖x - k.1‖) ^ (-s)
+  let f : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ ∑' k : X, (1 + ‖x - k.val‖) ^ (-s)
   have hbdd : BddAbove (Set.range f) := ⟨B, by rintro _ ⟨x, rfl⟩; exact hB x⟩
   obtain ⟨k₀⟩ := ‹Nonempty X›
-  have h1_le : 1 ≤ f k₀.1 := by
-    have hs_k₀ := hX.summable_one_add_norm_rpow_neg hs k₀.1
-    have hle := hs_k₀.le_tsum k₀ fun k _ ↦ one_add_norm_rpow_neg_pos k₀.1 k.1 s
+  have h1_le : 1 ≤ f k₀.val := by
+    have hs_k₀ := hX.summable_one_add_norm_rpow_neg hs k₀.val
+    have hle := hs_k₀.le_tsum k₀ fun k _ ↦ one_add_norm_rpow_neg_pos k₀.val k.val s
     simpa [f] using hle
-  have hpos : 0 < ⨆ x, f x := lt_of_lt_of_le zero_lt_one (h1_le.trans (le_ciSup hbdd k₀.1))
+  have hpos : 0 < ⨆ x, f x := lt_of_lt_of_le zero_lt_one (h1_le.trans (le_ciSup hbdd k₀.val))
   exact ⟨⨆ x, f x, hpos, rfl⟩
 
 /-- Empty-set sharpness witness: when `X = ∅`, the supremum over `x : EuclideanSpace ℝ (Fin d)`
@@ -512,10 +514,10 @@ of `∑' k : X, (1 + ‖x - k.1‖) ^ (-s)` equals `0`, so no strictly positive 
 satisfies the supremum equality. -/
 theorem not_exists_iSup_tsum_one_add_norm_rpow_neg_eq_pos_empty (s : ℝ) :
     ¬ ∃ C > 0, (⨆ x : EuclideanSpace ℝ (Fin d),
-      ∑' k : (∅ : Set (EuclideanSpace ℝ (Fin d))), (1 + ‖x - k.1‖) ^ (-s)) = C := by
+      ∑' k : (∅ : Set (EuclideanSpace ℝ (Fin d))), (1 + ‖x - k.val‖) ^ (-s)) = C := by
   rintro ⟨C, hC, hEq⟩
   have h0 : (⨆ x : EuclideanSpace ℝ (Fin d),
-      ∑' k : (∅ : Set (EuclideanSpace ℝ (Fin d))), (1 + ‖x - k.1‖) ^ (-s)) = 0 := by
+      ∑' k : (∅ : Set (EuclideanSpace ℝ (Fin d))), (1 + ‖x - k.val‖) ^ (-s)) = 0 := by
     simp only [tsum_empty, ciSup_const]
   linarith
 
@@ -561,18 +563,18 @@ over a relatively separated set `X` for `s > d`. -/
 theorem IsRelativelySeparated.summable_one_add_norm_rpow_neg_mul
     {X : Set (EuclideanSpace ℝ (Fin d))} (hX : IsRelativelySeparated X)
     {s : ℝ} (hs : (d : ℝ) < s) (k l : X) :
-    Summable fun n : X ↦ (1 + ‖k.1 - n.1‖) ^ (-s) * (1 + ‖l.1 - n.1‖) ^ (-s) := by
+    Summable fun n : X ↦ (1 + ‖k.val - n.val‖) ^ (-s) * (1 + ‖l.val - n.val‖) ^ (-s) := by
   have hs_pos : 0 < s := by
     have : (0 : ℝ) ≤ d := Nat.cast_nonneg d
     linarith
-  have hmaj : Summable fun n : X ↦ (2 : ℝ) ^ s * (1 + ‖k.1 - l.1‖) ^ (-s) *
-      ((1 + ‖k.1 - n.1‖) ^ (-s) + (1 + ‖l.1 - n.1‖) ^ (-s)) :=
-    ((hX.summable_one_add_norm_rpow_neg hs k.1).add
-      (hX.summable_one_add_norm_rpow_neg hs l.1)).mul_left _
+  have hmaj : Summable fun n : X ↦ (2 : ℝ) ^ s * (1 + ‖k.val - l.val‖) ^ (-s) *
+      ((1 + ‖k.val - n.val‖) ^ (-s) + (1 + ‖l.val - n.val‖) ^ (-s)) :=
+    ((hX.summable_one_add_norm_rpow_neg hs k.val).add
+      (hX.summable_one_add_norm_rpow_neg hs l.val)).mul_left _
   exact Summable.of_nonneg_of_le
-    (fun n ↦ mul_nonneg (one_add_norm_rpow_neg_pos k.1 n.1 s)
-      (one_add_norm_rpow_neg_pos l.1 n.1 s))
-    (fun n ↦ one_add_norm_rpow_neg_mul_le hs_pos k.1 l.1 n.1) hmaj
+    (fun n ↦ mul_nonneg (one_add_norm_rpow_neg_pos k.val n.val s)
+      (one_add_norm_rpow_neg_pos l.val n.val s))
+    (fun n ↦ one_add_norm_rpow_neg_mul_le hs_pos k.val l.val n.val) hmaj
 
 /-- **Off-diagonal discrete convolution estimate**: for any relatively separated set `X ⊆ ℝ^d`
 and `s > d`, there exists `C > 0` such that
@@ -581,31 +583,31 @@ theorem IsRelativelySeparated.exists_tsum_one_add_norm_rpow_neg_mul_le
     {X : Set (EuclideanSpace ℝ (Fin d))} (hX : IsRelativelySeparated X)
     {s : ℝ} (hs : (d : ℝ) < s) :
     ∃ C > 0, ∀ k l : X,
-      ∑' n : X, (1 + ‖k.1 - n.1‖) ^ (-s) * (1 + ‖l.1 - n.1‖) ^ (-s) ≤
-        C * (1 + ‖k.1 - l.1‖) ^ (-s) := by
+      ∑' n : X, (1 + ‖k.val - n.val‖) ^ (-s) * (1 + ‖l.val - n.val‖) ^ (-s) ≤
+        C * (1 + ‖k.val - l.val‖) ^ (-s) := by
   obtain ⟨C₀, hC₀, hbound⟩ := hX.exists_tsum_one_add_norm_rpow_neg_le hs
   refine ⟨(2 : ℝ) ^ s * (2 * C₀), by positivity, fun k l ↦ ?_⟩
   have hs_pos : 0 < s := by
     have : (0 : ℝ) ≤ d := Nat.cast_nonneg d
     linarith
-  have hsk := hX.summable_one_add_norm_rpow_neg hs k.1
-  have hsl := hX.summable_one_add_norm_rpow_neg hs l.1
-  have hsum_maj : Summable fun n : X ↦ (2 : ℝ) ^ s * (1 + ‖k.1 - l.1‖) ^ (-s) *
-      ((1 + ‖k.1 - n.1‖) ^ (-s) + (1 + ‖l.1 - n.1‖) ^ (-s)) :=
+  have hsk := hX.summable_one_add_norm_rpow_neg hs k.val
+  have hsl := hX.summable_one_add_norm_rpow_neg hs l.val
+  have hsum_maj : Summable fun n : X ↦ (2 : ℝ) ^ s * (1 + ‖k.val - l.val‖) ^ (-s) *
+      ((1 + ‖k.val - n.val‖) ^ (-s) + (1 + ‖l.val - n.val‖) ^ (-s)) :=
     (hsk.add hsl).mul_left _
-  calc ∑' n : X, (1 + ‖k.1 - n.1‖) ^ (-s) * (1 + ‖l.1 - n.1‖) ^ (-s)
-      ≤ ∑' n : X, (2 : ℝ) ^ s * (1 + ‖k.1 - l.1‖) ^ (-s) *
-          ((1 + ‖k.1 - n.1‖) ^ (-s) + (1 + ‖l.1 - n.1‖) ^ (-s)) :=
+  calc ∑' n : X, (1 + ‖k.val - n.val‖) ^ (-s) * (1 + ‖l.val - n.val‖) ^ (-s)
+      ≤ ∑' n : X, (2 : ℝ) ^ s * (1 + ‖k.val - l.val‖) ^ (-s) *
+          ((1 + ‖k.val - n.val‖) ^ (-s) + (1 + ‖l.val - n.val‖) ^ (-s)) :=
         (hX.summable_one_add_norm_rpow_neg_mul hs k l).tsum_le_tsum
-          (fun n ↦ one_add_norm_rpow_neg_mul_le hs_pos k.1 l.1 n.1) hsum_maj
-    _ = (2 : ℝ) ^ s * (1 + ‖k.1 - l.1‖) ^ (-s) *
-          ((∑' n : X, (1 + ‖k.1 - n.1‖) ^ (-s)) + ∑' n : X, (1 + ‖l.1 - n.1‖) ^ (-s)) := by
+          (fun n ↦ one_add_norm_rpow_neg_mul_le hs_pos k.val l.val n.val) hsum_maj
+    _ = (2 : ℝ) ^ s * (1 + ‖k.val - l.val‖) ^ (-s) *
+          ((∑' n : X, (1 + ‖k.val - n.val‖) ^ (-s)) + ∑' n : X, (1 + ‖l.val - n.val‖) ^ (-s)) := by
         rw [tsum_mul_left, hsk.tsum_add hsl]
-    _ ≤ (2 : ℝ) ^ s * (1 + ‖k.1 - l.1‖) ^ (-s) * (C₀ + C₀) := by
+    _ ≤ (2 : ℝ) ^ s * (1 + ‖k.val - l.val‖) ^ (-s) * (C₀ + C₀) := by
         gcongr
-        · exact hbound k.1
-        · exact hbound l.1
-    _ = (2 : ℝ) ^ s * (2 * C₀) * (1 + ‖k.1 - l.1‖) ^ (-s) := by ring
+        · exact hbound k.val
+        · exact hbound l.val
+    _ = (2 : ℝ) ^ s * (2 * C₀) * (1 + ‖k.val - l.val‖) ^ (-s) := by ring
 
 end SeparatedLemma
 

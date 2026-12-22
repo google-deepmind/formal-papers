@@ -28,6 +28,12 @@ $$\mathrm{Sid}\bigl(\Lambda_1(\le m, n)\bigr) \le
   $\ell_{2m/(m+1)}$ Bohnenblust–Hille inequality with constant `16 ^ m`.
 - `PontryaginDual.sidonConstant_torusAnalyticL1Ball_le`: hypercontractive Sidon upper bound on
   `torusAnalyticL1Ball m n` with explicit constant `(32 * Real.exp 1) ^ m`.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,7 +54,7 @@ private lemma integrable_of_cont_circle {E : Type*} [NormedAddCommGroup E] {f : 
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
 
 private lemma continuous_coe_circle : Continuous fun z : Circle ↦ (z : ℂ) :=
-  continuous_subtype_val.comp (continuous_id (X := Circle))
+  continuous_subtypeVal.comp (continuous_id (X := Circle))
 
 private lemma continuous_coe_zpow_circle (k : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ k := by
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
@@ -917,7 +923,7 @@ private lemma slice_row_l2_bound {k l m n : ℕ} (hk : 1 ≤ k)
           (1 / TauCeti.bhExponent k) ≤
         (16 : ℝ) ^ k * M') :
     (∑ β : ↥(torusAnalyticL1Sphere k n),
-      (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ 2) ^
+      (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ 2) ^
         (TauCeti.bhExponent k / 2)) ^ (1 / TauCeti.bhExponent k) ≤
       (2 : ℝ) ^ ((l : ℝ) / 2) * ((16 : ℝ) ^ k * ((2 : ℝ) ^ m * M)) := by
   set pk : ℝ := TauCeti.bhExponent k
@@ -993,14 +999,14 @@ private lemma slice_row_l2_bound {k l m n : ℕ} (hk : 1 ≤ k)
       (HasCompactSupport.of_compactSpace _)
   have hsum_int_le :
       (∑ β : ↥(torusAnalyticL1Sphere k n),
-          (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ 2) ^ (pk / 2)) ≤
+          (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ 2) ^ (pk / 2)) ≤
         ((2 : ℝ) ^ ((l : ℝ) / 2) * ((16 : ℝ) ^ k * ((2 : ℝ) ^ m * M))) ^ pk := by
     have hcoe : (∑ β : ↥(torusAnalyticL1Sphere k n),
-          (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ 2) ^ (pk / 2)) =
+          (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ 2) ^ (pk / 2)) =
         ∑ β ∈ torusAnalyticL1Sphere k n,
           (∑ γ ∈ torusAnalyticL1Sphere l n, ‖d β γ‖ ^ 2) ^ (pk / 2) := by
       rw [Finset.sum_coe_sort (torusAnalyticL1Sphere k n)
-        (fun β ↦ (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β γ.1‖ ^ 2) ^ (pk / 2))]
+        (fun β ↦ (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β γ.val‖ ^ 2) ^ (pk / 2))]
       exact Finset.sum_congr rfl fun β _ ↦ by
         rw [Finset.sum_coe_sort (torusAnalyticL1Sphere l n) (fun γ ↦ ‖d β γ‖ ^ 2)]
     rw [hcoe]
@@ -1112,43 +1118,47 @@ private lemma homogeneous_bh_aux (m : ℕ) :
           have h2 := (mem_torusAnalyticL1Sphere.mp hγ).1 j; omega))
       have hsplit_sum : ∑ α ∈ torusAnalyticL1Sphere m n, ‖c α‖ ^ p ≤
           ∑ β : ↥(torusAnalyticL1Sphere k n),
-            ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ p := by
+            ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ p := by
         let fPick : ↥(torusAnalyticL1Sphere m n) →
             ↥(torusAnalyticL1Sphere k n) × ↥(torusAnalyticL1Sphere l n) := fun α ↦
           let hex := exists_add_eq_of_mem_torusAnalyticL1Sphere
-            (by simpa only [hkl] using α.2 : α.1 ∈ torusAnalyticL1Sphere (k + l) n)
+            (by simpa only [hkl] using α.property : α.val ∈ torusAnalyticL1Sphere (k + l) n)
           (⟨hex.choose, hex.choose_spec.1⟩,
             ⟨hex.choose_spec.2.choose, hex.choose_spec.2.choose_spec.1⟩)
-        have hfPick_sum : ∀ α : ↥(torusAnalyticL1Sphere m n), (fPick α).1.1 + (fPick α).2.1 = α.1 :=
+        have hfPick_sum : ∀ α : ↥(torusAnalyticL1Sphere m n), (fPick α).1.val +
+            (fPick α).2.val = α.val :=
           fun α ↦ (exists_add_eq_of_mem_torusAnalyticL1Sphere
-            (by simpa only [hkl] using α.2 :
-              α.1 ∈ torusAnalyticL1Sphere (k + l) n)).choose_spec.2.choose_spec.2
+            (by simpa only [hkl] using α.property :
+              α.val ∈ torusAnalyticL1Sphere (k + l) n)).choose_spec.2.choose_spec.2
         have hfPick_inj : Function.Injective fPick := fun α₁ α₂ heq ↦
           Subtype.ext (by rw [← hfPick_sum α₁, ← hfPick_sum α₂, heq])
         rw [← Finset.sum_coe_sort (torusAnalyticL1Sphere m n) (fun α ↦ ‖c α‖ ^ p)]
-        calc ∑ α : ↥(torusAnalyticL1Sphere m n), ‖c α.1‖ ^ p
-            ≤ ∑ α : ↥(torusAnalyticL1Sphere m n), ‖d (fPick α).1.1 (fPick α).2.1‖ ^ p :=
+        calc ∑ α : ↥(torusAnalyticL1Sphere m n), ‖c α.val‖ ^ p
+            ≤ ∑ α : ↥(torusAnalyticL1Sphere m n), ‖d (fPick α).1.val (fPick α).2.val‖ ^ p :=
               Finset.sum_le_sum fun α _ ↦ Real.rpow_le_rpow (norm_nonneg _)
-                (by rw [← hfPick_sum α]; exact hc_le_d _ (fPick α).1.2 _ (fPick α).2.2) hp_pos.le
-          _ = ∑ q ∈ Finset.univ.image fPick, ‖d q.1.1 q.2.1‖ ^ p := by
+                (by
+                  rw [← hfPick_sum α]
+                  exact hc_le_d _ (fPick α).1.property _ (fPick α).2.property) hp_pos.le
+          _ = ∑ q ∈ Finset.univ.image fPick, ‖d q.1.val q.2.val‖ ^ p := by
               rw [Finset.sum_image fun _ _ _ _ h ↦ hfPick_inj h]
           _ ≤ ∑ q : ↥(torusAnalyticL1Sphere k n) × ↥(torusAnalyticL1Sphere l n),
-                ‖d q.1.1 q.2.1‖ ^ p :=
+                ‖d q.1.val q.2.val‖ ^ p :=
               Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p
           _ = ∑ β : ↥(torusAnalyticL1Sphere k n),
-                ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ p := Fintype.sum_prod_type _
+                ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ p := Fintype.sum_prod_type _
       have hlhs_rpow : (∑ α ∈ torusAnalyticL1Sphere m n, ‖c α‖ ^ p) ^ (1 / p) ≤
           (∑ β : ↥(torusAnalyticL1Sphere k n),
-            ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ p) ^ (1 / p) :=
+            ∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ p) ^ (1 / p) :=
         Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) p)
           hsplit_sum (one_div_nonneg.2 hp_pos.le)
       have hblei := blei_two_group_rpow_le hk hl
-        (fun (β : ↥(torusAnalyticL1Sphere k n)) (γ : ↥(torusAnalyticL1Sphere l n)) ↦ ‖d β.1 γ.1‖)
+        (fun (β : ↥(torusAnalyticL1Sphere k n))
+            (γ : ↥(torusAnalyticL1Sphere l n)) ↦ ‖d β.val γ.val‖)
         (fun _ _ ↦ norm_nonneg _)
       rw [hkl] at hblei
       have hrow_bd :
           (∑ β : ↥(torusAnalyticL1Sphere k n),
-              (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.1 γ.1‖ ^ 2) ^
+              (∑ γ : ↥(torusAnalyticL1Sphere l n), ‖d β.val γ.val‖ ^ 2) ^
                 (TauCeti.bhExponent k / 2)) ^ (1 / TauCeti.bhExponent k) ≤
             (2 : ℝ) ^ ((l : ℝ) / 2) * ((16 : ℝ) ^ k * ((2 : ℝ) ^ m * M)) :=
         slice_row_l2_bound hk d hM
@@ -1158,30 +1168,32 @@ private lemma homogeneous_bh_aux (m : ℕ) :
           (fun c' {M'} hM' hz ↦ ih k (by omega) hk n c' hM' hz)
       have hcol_bd :
           (∑ γ : ↥(torusAnalyticL1Sphere l n),
-              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d β.1 γ.1‖ ^ 2) ^
+              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d β.val γ.val‖ ^ 2) ^
                 (TauCeti.bhExponent l / 2)) ^ (1 / TauCeti.bhExponent l) ≤
             (2 : ℝ) ^ ((k : ℝ) / 2) * ((16 : ℝ) ^ l * ((2 : ℝ) ^ m * M)) := by
         let d' : (Fin n → ℤ) → (Fin n → ℤ) → ℂ := fun γ β ↦
           ((∏ j : Fin n, Nat.choose ((γ j + β j).toNat) (γ j).toNat : ℕ) : ℂ) * c (γ + β)
         have hd_symm : ∀ (β : ↥(torusAnalyticL1Sphere k n)) (γ : ↥(torusAnalyticL1Sphere l n)),
-            d' γ.1 β.1 = d β.1 γ.1 := fun β γ ↦ by
+            d' γ.val β.val = d β.val γ.val := fun β γ ↦ by
           dsimp [d', d]
           have hprod :
-              (∏ j : Fin n, Nat.choose ((γ.1 j + β.1 j).toNat) (γ.1 j).toNat) =
-                ∏ j : Fin n, Nat.choose ((β.1 j + γ.1 j).toNat) (β.1 j).toNat :=
+              (∏ j : Fin n, Nat.choose ((γ.val j + β.val j).toNat) (γ.val j).toNat) =
+                ∏ j : Fin n, Nat.choose ((β.val j + γ.val j).toNat) (β.val j).toNat :=
             Finset.prod_congr rfl fun j _ ↦ by
-              have h1 := (mem_torusAnalyticL1Sphere.mp β.2).1 j
-              have h2 := (mem_torusAnalyticL1Sphere.mp γ.2).1 j
-              rw [show (γ.1 j + β.1 j).toNat = (β.1 j).toNat + (γ.1 j).toNat by omega,
-                show (β.1 j + γ.1 j).toNat = (β.1 j).toNat + (γ.1 j).toNat by omega,
+              have h1 := (mem_torusAnalyticL1Sphere.mp β.property).1 j
+              have h2 := (mem_torusAnalyticL1Sphere.mp γ.property).1 j
+              rw [show (γ.val j + β.val j).toNat = (β.val j).toNat + (γ.val j).toNat by omega,
+                show (β.val j + γ.val j).toNat = (β.val j).toNat + (γ.val j).toNat by omega,
                 ← Nat.choose_symm_add]
-          rw [hprod, add_comm γ.1 β.1]
+          rw [hprod, add_comm γ.val β.val]
         have hsum_eq :
             (∑ γ : ↥(torusAnalyticL1Sphere l n),
-              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d β.1 γ.1‖ ^ 2) ^ (TauCeti.bhExponent l / 2)) ^
+              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d β.val γ.val‖ ^ 2) ^
+                  (TauCeti.bhExponent l / 2)) ^
                 (1 / TauCeti.bhExponent l) =
             (∑ γ : ↥(torusAnalyticL1Sphere l n),
-              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d' γ.1 β.1‖ ^ 2) ^ (TauCeti.bhExponent l / 2)) ^
+              (∑ β : ↥(torusAnalyticL1Sphere k n), ‖d' γ.val β.val‖ ^ 2) ^
+                  (TauCeti.bhExponent l / 2)) ^
                 (1 / TauCeti.bhExponent l) :=
           congrArg (· ^ (1 / TauCeti.bhExponent l)) (Finset.sum_congr rfl fun γ _ ↦
             congrArg (· ^ (TauCeti.bhExponent l / 2))
@@ -1301,7 +1313,7 @@ private lemma card_torusAnalyticL1Sphere_rpow_le {k m n : ℕ}
           pow_le_pow_left₀ (by positivity) (h1n_le.trans (mul_le_mul_of_nonneg_right hmk_exp
             (by positivity))) k
       _ = Real.exp ((k : ℝ) * (((m : ℝ) - (k : ℝ)) / (k : ℝ))) * R ^ k := by
-          rw [mul_pow, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul]
       _ = Real.exp ((m : ℝ) - (k : ℝ)) * R ^ k := by congr 2; exact mul_div_cancel₀ _ hk_pos.ne'
   have hcard_exp : ((torusAnalyticL1Sphere k n).card : ℝ) ≤ Real.exp m * R ^ k := by
     rw [card_torusAnalyticL1Sphere k hn]
@@ -1324,7 +1336,7 @@ private lemma card_torusAnalyticL1Sphere_rpow_le {k m n : ℕ}
     calc (Real.exp m) ^ e ≤ (Real.exp m) ^ (1 : ℝ) :=
           Real.rpow_le_rpow_of_exponent_le (Real.one_le_exp (Nat.cast_nonneg m)) he_le_one
       _ = Real.exp m := Real.rpow_one _
-      _ = (Real.exp 1) ^ m := by rw [← Real.exp_nat_mul, mul_one]
+      _ = (Real.exp 1) ^ m := by rw [← Real.exp_natCast_mul, mul_one]
   have hR_pow : R ^ ((k : ℝ) * e) ≤ R ^ (((m : ℝ) - 1) / 2) := by
     rw [show (k : ℝ) * e = ((k : ℝ) - 1) / 2 by dsimp [e]; field_simp [hk_pos.ne']]
     have hkmR : (k : ℝ) ≤ m := by exact_mod_cast hkm
@@ -1346,7 +1358,7 @@ theorem sidonConstant_torusAnalyticL1Ball_le {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
   have hR_pow_ge1 : 1 ≤ R ^ (((m : ℝ) - 1) / 2) := Real.one_le_rpow hR_ge1 (by linarith)
   rw [sidonConstant_le_iff (by positivity)]
   intro p
-  set q : C(Fin n → Circle, ℂ) := p.1
+  set q : C(Fin n → Circle, ℂ) := p.val
   set M : ℝ := ‖p‖
   have hM : 0 ≤ M := norm_nonneg p
   let χOf : (Fin n → ℤ) → PontryaginDual (Fin n → Circle) :=
@@ -1354,7 +1366,7 @@ theorem sidonConstant_torusAnalyticL1Ball_le {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
   let c : (Fin n → ℤ) → ℂ := fun α ↦ fourierCoeff q (χOf α)
   have hq_eq : q = ∑ γ ∈ torusSpectrum (torusAnalyticL1Ball m n),
       fourierCoeff q γ • toContinuousMap γ :=
-    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
   have hq_sum : q = ∑ α ∈ torusAnalyticL1Ball m n, c α • toContinuousMap (χOf α) := by
     rw [hq_eq, torusSpectrum_def, Finset.sum_map]; rfl
   have htorus : ∀ z : Fin n → Circle,
@@ -1362,7 +1374,7 @@ theorem sidonConstant_torusAnalyticL1Ball_le {m n : ℕ} (hm : 1 ≤ m) (hn : 1 
     rw [evalTorusPoly_circle _ (fun α hα ↦ (mem_torusAnalyticL1Ball.mp hα).1)]
     have hqz : q z = ∑ α ∈ torusAnalyticL1Ball m n, c α * ∏ j : Fin n, (z j : ℂ) ^ (α j) := by
       conv_lhs => rw [hq_sum]
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
         toContinuousMap_apply, smul_eq_mul, χOf, piChar_apply, zpowHom_apply]
       refine Finset.sum_congr rfl fun α _ ↦ congrArg (c α * ·) ?_
       change Circle.coeHom (∏ j : Fin n, z j ^ α j) = _

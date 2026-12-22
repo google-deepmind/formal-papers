@@ -85,6 +85,8 @@ This module develops Todorčević's axiomatic theory of topological Ramsey space
   Princeton University Press, 2010 (`doi:10.1515/9781400835409`).
 - Alexander S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156,
   Springer, 1995 (`doi:10.1007/978-1-4612-4190-4`, ISBN `0-387-94374-9`).
+* Balázs Bursics, Zoltán Vidnyánszky, *Hyperfiniteness on Topological Ramsey Spaces*,
+  arXiv:2412.01315 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -600,12 +602,12 @@ private lemma isClosedEmbedding_toApproxSeq :
     rw [isOpen_induced_iff]
     constructor
     · intro hU
-      have hex : ∀ A : U, ∃ n : ℕ, {B : R | approx n B = approx n A.1} ⊆ U :=
-        fun A ↦ (isOpen_iff_approx U).mp hU A.1 A.2
+      have hex : ∀ A : U, ∃ n : ℕ, {B : R | approx n B = approx n A.val} ⊆ U :=
+        fun A ↦ (isOpen_iff_approx U).mp hU A.val A.property
       choose n hn using hex
-      refine ⟨⋃ A : U, {α : ℕ → AR | α (n A) = approx (n A) A.1}, ?_, ?_⟩
+      refine ⟨⋃ A : U, {α : ℕ → AR | α (n A) = approx (n A) A.val}, ?_, ?_⟩
       · refine isOpen_iUnion fun A ↦ ?_
-        exact (isOpen_discrete {approx (n A) A.1}).preimage
+        exact (isOpen_discrete {approx (n A) A.val}).preimage
           (continuous_apply (A := fun _ : ℕ ↦ AR) (n A))
       · ext B
         simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred_eq, toApproxSeq]
@@ -716,19 +718,19 @@ instance instPolishSpaceCone (B : R) : PolishSpace (cone B) := by
   have _ : Countable (approxBelow B) := (countable_approxBelow B).to_subtype
   have _ : PolishSpace (ℕ → approxBelow B) := TauCeti.polishSpace_pi_of_discreteTopology
   let f : cone B → (ℕ → approxBelow B) :=
-    fun A n ↦ ⟨approx n A.1, approx_mem_approxBelow_of_le A.2 n⟩
-  let g : (ℕ → approxBelow B) → (ℕ → AR) := fun α n ↦ (α n).1
+    fun A n ↦ ⟨approx n A.val, approx_mem_approxBelow_of_le A.property n⟩
+  let g : (ℕ → approxBelow B) → (ℕ → AR) := fun α n ↦ (α n).val
   have hf_cont : Continuous f := by
     refine continuous_pi_iff.mpr fun n ↦ ?_
     refine continuous_discrete_rng.mpr fun a ↦ ?_
     have hpre : (fun A : cone B ↦ f A n) ⁻¹' {a} =
-        (Subtype.val : cone B → R) ⁻¹' {C : R | approx n C = a.1} := by
+        (Subtype.val : cone B → R) ⁻¹' {C : R | approx n C = a.val} := by
       ext A
       simp [f, Subtype.ext_iff]
     rw [hpre]
-    exact (isClopen_cylinder n a.1).isOpen.preimage continuous_subtype_val
+    exact (isClopen_cylinder n a.val).isOpen.preimage continuous_subtypeVal
   have hg_cont : Continuous g :=
-    continuous_pi fun n ↦ continuous_subtype_val.comp (continuous_apply n)
+    continuous_pi fun n ↦ continuous_subtypeVal.comp (continuous_apply n)
   have hg_inj : Function.Injective g :=
     fun _ _ h ↦ funext fun n ↦ Subtype.ext (congrFun h n)
   have hgf : IsClosedEmbedding (g ∘ f) :=
@@ -750,19 +752,19 @@ instance instPolishSpaceCone (B : R) : PolishSpace (cone B) := by
 /-- Every basic Ellentuck set `matSet a B` (`[a, B]`) is a Polish space, without assuming
 `[Countable AR]`. -/
 instance instPolishSpaceMatSet (a : AR) (B : R) : PolishSpace (matSet a B) := by
-  let f : matSet a B → cone B := fun A ↦ ⟨A.1, A.2.1⟩
+  let f : matSet a B → cone B := fun A ↦ ⟨A.val, A.property.1⟩
   have hf_cont : Continuous f :=
-    continuous_subtype_val.subtype_mk fun A ↦ A.2.1
+    continuous_subtypeVal.subtype_mk fun A ↦ A.property.1
   have hf_ind : IsInducing f :=
-    .of_comp hf_cont continuous_subtype_val IsInducing.subtypeVal
+    .of_comp hf_cont continuous_subtypeVal IsInducing.subtypeVal
   have hf_inj : Function.Injective f :=
-    fun _ _ h ↦ Subtype.ext (congrArg (fun z : cone B ↦ z.1) h)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun z : cone B ↦ z.val) h)
   have hf_range : Set.range f = (Subtype.val : cone B → R) ⁻¹' matSet a B := by
     ext A
-    exact ⟨fun ⟨C, hC⟩ ↦ hC ▸ C.2, fun hA ↦ ⟨⟨A.1, hA⟩, rfl⟩⟩
+    exact ⟨fun ⟨C, hC⟩ ↦ hC ▸ C.property, fun hA ↦ ⟨⟨A.val, hA⟩, rfl⟩⟩
   have hf_closed : IsClosed (Set.range f) := by
     rw [hf_range]
-    exact (isClosed_matSet a B).preimage continuous_subtype_val
+    exact (isClosed_matSet a B).preimage continuous_subtypeVal
   exact IsClosedEmbedding.polishSpace ⟨⟨hf_ind, hf_inj⟩, hf_closed⟩
 
 /-- Every approximation set `approxSet n B` (`[n, B]`) is a Polish space. -/

@@ -30,6 +30,11 @@ analytic continuation of Watson's Laplace-type integral representation.
 * `Complex.besselJ_one_lower_bound_on_square`: for every $N \ge 2$ and $z \in \mathbb{C}$ on the
   square $\max(|\mathrm{Re}\,z|, |\mathrm{Im}\,z|) = (N + \tfrac{3}{4})\pi$,
   $e^{|\mathrm{Im}\,z|} / (8 \sqrt{\pi \|z\|}) \le \|J_1(z)\|$.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

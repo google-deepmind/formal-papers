@@ -23,6 +23,12 @@ on two-dimensional abelian derived ideals.
 
 * `LieAlgebra.isEmpty_lieEquiv_of_ne`: for any `T₁ ≠ T₂` in `BianchiType`,
   `IsEmpty (BianchiAlgebra T₁ ≃ₗ⁅ℝ⁆ BianchiAlgebra T₂)`.
+
+## References
+
+* Robbert W. Scholtens, Marcello Seri, Holger Waalkens, Rien van de Weygaert, *Fundamental
+  Cosmic Anisotropy and its Ramifications I: Killing vector fields and constructing their
+  metric*, arXiv:2408.04938 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,12 +59,12 @@ private lemma map_mem_derivedSeries_one {L₁ L₂ : Type*} [LieRing L₁] [LieA
 private noncomputable def derivedSeriesOneEquiv {L₁ L₂ : Type*} [LieRing L₁] [LieAlgebra ℝ L₁]
     [LieRing L₂] [LieAlgebra ℝ L₂] (φ : L₁ ≃ₗ⁅ℝ⁆ L₂) :
     LieAlgebra.derivedSeries ℝ L₁ 1 ≃ₗ[ℝ] LieAlgebra.derivedSeries ℝ L₂ 1 where
-  toFun v := ⟨φ v.1, map_mem_derivedSeries_one φ v.2⟩
-  invFun w := ⟨φ.symm w.1, map_mem_derivedSeries_one φ.symm w.2⟩
-  left_inv v := Subtype.ext (φ.left_inv v.1)
-  right_inv w := Subtype.ext (φ.right_inv w.1)
-  map_add' u v := Subtype.ext (map_add φ u.1 v.1)
-  map_smul' r u := Subtype.ext (map_smul φ r u.1)
+  toFun v := ⟨φ v.val, map_mem_derivedSeries_one φ v.property⟩
+  invFun w := ⟨φ.symm w.val, map_mem_derivedSeries_one φ.symm w.property⟩
+  left_inv v := Subtype.ext (φ.left_inv v.val)
+  right_inv w := Subtype.ext (φ.right_inv w.val)
+  map_add' u v := Subtype.ext (map_add φ u.val v.val)
+  map_smul' r u := Subtype.ext (map_smul φ r u.val)
 
 private lemma derivedDim_eq_of_lieEquiv {T₁ T₂ : BianchiType}
     (φ : BianchiAlgebra T₁ ≃ₗ⁅ℝ⁆ BianchiAlgebra T₂) :
@@ -140,14 +146,14 @@ private lemma not_lieEquiv_VIII_IX : IsEmpty (BianchiAlgebra .VIII ≃ₗ⁅ℝ�
 
 private noncomputable def adDerived (L : Type*) [LieRing L] [LieAlgebra ℝ L] (x : L) :
     LieAlgebra.derivedSeries ℝ L 1 →ₗ[ℝ] LieAlgebra.derivedSeries ℝ L 1 where
-  toFun v := ⟨⁅x, v.1⁆, lie_mem_derivedSeries_one x v.1⟩
-  map_add' u v := Subtype.ext (lie_add x u.1 v.1)
-  map_smul' r u := Subtype.ext (lie_smul r x u.1)
+  toFun v := ⟨⁅x, v.val⁆, lie_mem_derivedSeries_one x v.val⟩
+  map_add' u v := Subtype.ext (lie_add x u.val v.val)
+  map_smul' r u := Subtype.ext (lie_smul r x u.val)
 
 @[simp]
 private lemma adDerived_apply (L : Type*) [LieRing L] [LieAlgebra ℝ L] (x : L)
     (v : LieAlgebra.derivedSeries ℝ L 1) :
-    (adDerived L x v : L) = ⁅x, v.1⁆ := rfl
+    (adDerived L x v : L) = ⁅x, v.val⁆ := rfl
 
 private lemma trace_adDerived_conj {L₁ L₂ : Type*} [LieRing L₁] [LieAlgebra ℝ L₁]
     [LieRing L₂] [LieAlgebra ℝ L₂] (φ : L₁ ≃ₗ⁅ℝ⁆ L₂) (x : L₁) :
@@ -209,10 +215,10 @@ private lemma mem_derivedSeries_one_iff_x₁ (p : BianchiParams) (hp : p.a * p.n
 private noncomputable def derivedEquivFin2 (p : BianchiParams) (hp : p.a * p.n₁ = 0)
     (hn₁ : p.n₁ = 0) (hdet : p.n₂ * p.n₃ + p.a ^ 2 ≠ 0) :
     LieAlgebra.derivedSeries ℝ (BianchiLie p hp) 1 ≃ₗ[ℝ] (Fin 2 → ℝ) where
-  toFun x := ![x.1.x₂, x.1.x₃]
+  toFun x := ![x.val.x₂, x.val.x₃]
   invFun v := ⟨⟨0, v 0, v 1⟩, (mem_derivedSeries_one_iff_x₁ p hp hn₁ hdet _).mpr rfl⟩
   left_inv x := Subtype.ext (by
-    ext <;> simp [(mem_derivedSeries_one_iff_x₁ p hp hn₁ hdet x.1).mp x.2])
+    ext <;> simp [(mem_derivedSeries_one_iff_x₁ p hp hn₁ hdet x.val).mp x.property])
   right_inv v := by ext i; fin_cases i <;> rfl
   map_add' _ _ := by ext i; fin_cases i <;> rfl
   map_smul' _ _ := by ext i; fin_cases i <;> rfl
@@ -221,7 +227,7 @@ private noncomputable def derivedEquivFin2 (p : BianchiParams) (hp : p.a * p.n�
 private lemma derivedEquivFin2_apply (p : BianchiParams) (hp : p.a * p.n₁ = 0)
     (hn₁ : p.n₁ = 0) (hdet : p.n₂ * p.n₃ + p.a ^ 2 ≠ 0)
     (x : LieAlgebra.derivedSeries ℝ (BianchiLie p hp) 1) :
-    derivedEquivFin2 p hp hn₁ hdet x = ![x.1.x₂, x.1.x₃] := rfl
+    derivedEquivFin2 p hp hn₁ hdet x = ![x.val.x₂, x.val.x₃] := rfl
 
 @[simp]
 private lemma derivedEquivFin2_symm_apply (p : BianchiParams) (hp : p.a * p.n₁ = 0)

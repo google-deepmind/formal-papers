@@ -41,6 +41,12 @@ constant-limit collapse on probability spaces:
 - `Ergodic.ae_tendsto_div_subadditiveConstant`,
   `Ergodic.tendsto_integral_abs_div_sub_subadditiveConstant`: ergodic collapse to
   `MeasureTheory.subadditiveConstant F μ` $\mu$-a.e. and in $L^1(\mu)$.
+
+## References
+
+* Valerie Berthe, Karma Dajani, Charlene Kalle, Ela Krawczyk, Hamide Suluyer, et al., *Rational
+  approximations, multidimensional continued fractions and lattice reduction*, arXiv:2303.07777
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

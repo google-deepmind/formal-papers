@@ -222,19 +222,20 @@ lemma exists_spectral_step_approx_corner {H : Type*} [NormedAddCommGroup H]
     have hCm : (m : ℝ) * C / m = C := mul_div_cancel_left₀ C hm_posR.ne'
     simp only [P, hm_ne, ↓reduceIte, hCm]
     exact spectralProjGt_eq_zero_of_le hy_nonneg hy_le
-  let r : Fin m → M := fun k ↦ P k.1 - P (k.1 + 1)
+  let r : Fin m → M := fun k ↦ P k.val - P (k.val + 1)
   have hrp : ∀ k, IsStarProjection (r k) := fun k ↦
-    projLe_isStarProjection_sub (hPp k.1) (hPp (k.1 + 1)) (hP_anti k.1)
+    projLe_isStarProjection_sub (hPp k.val) (hPp (k.val + 1)) (hP_anti k.val)
   have hro : ∀ i j : Fin m, i ≠ j → r i * r j = 0 := by
-    have hlt : ∀ i j : Fin m, i.1 < j.1 → r i * r j = 0 := fun i j hij ↦ by
+    have hlt : ∀ i j : Fin m, i.val < j.val → r i * r j = 0 := fun i j hij ↦ by
       have h1 := hP_le hij
       have h2 := hP_le (Nat.le_succ_of_le hij)
       have h1' := hP_le hij.le
       have h2' := hP_le (Nat.le_succ_of_le hij.le)
       dsimp only [r]
-      rw [sub_mul, mul_sub, mul_sub, h1'.mul_eq_right (hPp j.1) (hPp i.1),
-        h2'.mul_eq_right (hPp (j.1 + 1)) (hPp i.1), h1.mul_eq_right (hPp j.1) (hPp (i.1 + 1)),
-        h2.mul_eq_right (hPp (j.1 + 1)) (hPp (i.1 + 1))]
+      rw [sub_mul, mul_sub, mul_sub, h1'.mul_eq_right (hPp j.val) (hPp i.val),
+        h2'.mul_eq_right (hPp (j.val +
+            1)) (hPp i.val), h1.mul_eq_right (hPp j.val) (hPp (i.val + 1)),
+        h2.mul_eq_right (hPp (j.val + 1)) (hPp (i.val + 1))]
       abel
     intro i j hij
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with h | h
@@ -248,7 +249,7 @@ lemma exists_spectral_step_approx_corner {H : Type*} [NormedAddCommGroup H]
       | zero => simp
       | succ n ih => rw [Finset.sum_range_succ, ih]; abel
     rw [htel m, hPm, sub_zero]; simp [P]
-  let μ : Fin m → ℝ := fun k ↦ (k.1 : ℝ) * C / (m : ℝ)
+  let μ : Fin m → ℝ := fun k ↦ (k.val : ℝ) * C / (m : ℝ)
   set z : M := ∑ k : Fin m, (μ k : ℂ) • r k
   have hz_abel : z = (((C / m : ℝ) : ℂ) •
       ∑ k ∈ Finset.Ico 1 m, spectralProjGt y hy_nonneg ((k : ℝ) * C / m)) := by
@@ -319,7 +320,7 @@ lemma exists_spectral_step_approx_corner {H : Type*} [NormedAddCommGroup H]
   · dsimp only [μ]; positivity
   · dsimp only [μ]
     rw [div_le_iff₀ hm_posR, mul_comm C]
-    exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_of_lt k.2)) hC_pos.le
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_of_lt k.isLt)) hC_pos.le
 
 lemma fourier_paving_of_step_approx_corner {A : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] {τ : A →ₚ[ℂ] ℂ}

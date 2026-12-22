@@ -51,6 +51,11 @@ Gaussian $q$-binomial coefficients (`QAnalogue.qBinom`, `QAnalogue.polyQBinom`):
   `QAnalogue.BitWord.invCount_appendOnesEmb`, `QAnalogue.polyQBinom_coeffLe_add_left`,
   `QAnalogue.polyQBinomInt_coeffLe_add_left`: binary-word inversion model, trailing-ones embedding,
   and coefficientwise upper-index monotonicity.
+
+## References
+
+* Tewodros Amdeberhan, David Callan, *Gaussian inequality*, arXiv:2304.03395 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,22 +546,22 @@ instance instFintypeBitWord (n k : ℕ) : Fintype (BitWord n k) :=
 namespace BitWord
 
 /-- Extensionality for `QAnalogue.BitWord`. -/
-@[ext] lemma ext {n k : ℕ} {w₁ w₂ : BitWord n k} (h : ∀ i : Fin n, w₁.1 i = w₂.1 i) :
+@[ext] lemma ext {n k : ℕ} {w₁ w₂ : BitWord n k} (h : ∀ i : Fin n, w₁.val i = w₂.val i) :
     w₁ = w₂ :=
   Subtype.ext (funext h)
 
 /-- The inversion set $\mathrm{Inv}(w) = \{(u, v) \in \mathrm{Fin}\, n \times \mathrm{Fin}\, n :
 u < v \wedge w(v) < w(u)\}$ of a binary word $w \in \mathcal{W}_{n, k}$. -/
 def invSet {n k : ℕ} (w : BitWord n k) : Finset (Fin n × Fin n) :=
-  Finset.univ.filter fun p ↦ p.1 < p.2 ∧ w.1 p.2 < w.1 p.1
+  Finset.univ.filter fun p ↦ p.1 < p.2 ∧ w.val p.2 < w.val p.1
 
 /-- Explicit unfolding of `QAnalogue.BitWord.invSet`. -/
 lemma invSet_def {n k : ℕ} (w : BitWord n k) :
-    w.invSet = Finset.univ.filter fun p ↦ p.1 < p.2 ∧ w.1 p.2 < w.1 p.1 := rfl
+    w.invSet = Finset.univ.filter fun p ↦ p.1 < p.2 ∧ w.val p.2 < w.val p.1 := rfl
 
 /-- Membership characterization for `QAnalogue.BitWord.invSet`. -/
 @[simp, grind =] lemma mem_invSet {n k : ℕ} {w : BitWord n k} {p : Fin n × Fin n} :
-    p ∈ w.invSet ↔ p.1 < p.2 ∧ w.1 p.2 < w.1 p.1 := by
+    p ∈ w.invSet ↔ p.1 < p.2 ∧ w.val p.2 < w.val p.1 := by
   simp [invSet_def]
 
 /-- The inversion count $\mathrm{inv}(w) = |\mathrm{Inv}(w)|$ of a binary word
@@ -591,12 +596,12 @@ private lemma card_filter_split {α : Type*} (s : Finset α) (P : α → Prop) [
 $\iota_{i, k, m} : \mathcal{W}_{i, m} \hookrightarrow \mathcal{W}_{i + k, m}$. -/
 def appendOnesEmb (i k m : ℕ) : BitWord i m ↪ BitWord (i + k) m where
   toFun w :=
-    ⟨fun j : Fin (i + k) ↦ if h : (j : ℕ) < i then w.1 ⟨j, h⟩ else 1, by
+    ⟨fun j : Fin (i + k) ↦ if h : (j : ℕ) < i then w.val ⟨j, h⟩ else 1, by
       have hcard :
           (Finset.univ.filter fun j : Fin (i + k) ↦
-              (if h : (j : ℕ) < i then w.1 ⟨j, h⟩ else 1) = 0).card =
-            (Finset.univ.filter fun j : Fin i ↦ w.1 j = 0).card := by
-        refine Finset.card_bij (fun j hj ↦ ⟨j.1, ?_⟩) ?_ ?_ ?_
+              (if h : (j : ℕ) < i then w.val ⟨j, h⟩ else 1) = 0).card =
+            (Finset.univ.filter fun j : Fin i ↦ w.val j = 0).card := by
+        refine Finset.card_bij (fun j hj ↦ ⟨j.val, ?_⟩) ?_ ?_ ?_
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           split_ifs at hj with hlt
           · exact hlt
@@ -611,26 +616,26 @@ def appendOnesEmb (i k m : ℕ) : BitWord i m ↪ BitWord (i + k) m where
         · intro u hu
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
           refine ⟨Fin.castAdd k u, ?_, ?_⟩
-          · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castAdd, u.2,
+          · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castAdd, u.isLt,
               ↓reduceDIte]
             exact hu
           · exact Fin.ext (Fin.val_castAdd k u)
-      exact hcard.trans w.2⟩
+      exact hcard.trans w.property⟩
   inj' w₁ w₂ heq := by
     apply ext
     intro j
     have hj := congrFun (congrArg Subtype.val heq) (Fin.castAdd k j)
-    simpa [Fin.val_castAdd, j.2] using hj
+    simpa [Fin.val_castAdd, j.isLt] using hj
 
 private lemma appendOnesEmb_val {i k m : ℕ} (w : BitWord i m) (j : Fin (i + k)) :
-    (appendOnesEmb i k m w).1 j = if h : (j : ℕ) < i then w.1 ⟨j, h⟩ else 1 := rfl
+    (appendOnesEmb i k m w).val j = if h : (j : ℕ) < i then w.val ⟨j, h⟩ else 1 := rfl
 
 /-- On the initial prefix `Fin.castAdd k j`, `QAnalogue.BitWord.appendOnesEmb` agrees with the
 original binary word. -/
 @[simp, grind =] lemma appendOnesEmb_apply_castAdd {i k m : ℕ} (w : BitWord i m) (j : Fin i) :
-    (appendOnesEmb i k m w).1 (Fin.castAdd k j) = w.1 j := by
+    (appendOnesEmb i k m w).val (Fin.castAdd k j) = w.val j := by
   rw [appendOnesEmb_val]
-  simp [Fin.val_castAdd, j.2]
+  simp [Fin.val_castAdd, j.isLt]
 
 /-- Appending $k$ trailing ones preserves the inversion count of every binary word. -/
 @[simp, grind =] theorem invCount_appendOnesEmb {i k m : ℕ} (w : BitWord i m) :
@@ -654,18 +659,20 @@ original binary word. -/
     rw [mem_invSet] at hq
     have hq2 : (q.2 : ℕ) < i := by
       by_contra hge
-      have hval2 : (appendOnesEmb i k m w).1 q.2 = 1 := by simp [appendOnesEmb_val, hge]
+      have hval2 : (appendOnesEmb i k m w).val q.2 = 1 := by simp [appendOnesEmb_val, hge]
       have hlt2 := hq.2
       rw [hval2] at hlt2
-      have hbound := ((appendOnesEmb i k m w).1 q.1).2
+      have hbound := ((appendOnesEmb i k m w).val q.1).isLt
       simp only [Fin.lt_def, Fin.val_one] at hlt2
       omega
     have hq1 : (q.1 : ℕ) < i := lt_trans (Fin.lt_def.mp hq.1) hq2
     refine ⟨(⟨q.1, hq1⟩, ⟨q.2, hq2⟩), ?_, ?_⟩
     · rw [mem_invSet]
       refine ⟨Fin.lt_def.mpr (Fin.lt_def.mp hq.1), ?_⟩
-      have hv1 : (appendOnesEmb i k m w).1 q.1 = w.1 ⟨q.1, hq1⟩ := by simp [appendOnesEmb_val, hq1]
-      have hv2 : (appendOnesEmb i k m w).1 q.2 = w.1 ⟨q.2, hq2⟩ := by simp [appendOnesEmb_val, hq2]
+      have hv1 : (appendOnesEmb i k m w).val q.1 = w.val ⟨q.1, hq1⟩ := by
+          simp [appendOnesEmb_val, hq1]
+      have hv2 : (appendOnesEmb i k m w).val q.2 = w.val ⟨q.2, hq2⟩ := by
+          simp [appendOnesEmb_val, hq2]
       have hlt := hq.2
       rwa [hv1, hv2] at hlt
     · exact Prod.ext (Fin.ext (Fin.val_castAdd k _)) (Fin.ext (Fin.val_castAdd k _))
@@ -678,7 +685,7 @@ private def initWord {n : ℕ} (v : Fin (n + 1) → Fin 2) (j : Fin n) : Fin 2 :
 
 private lemma extendLast_castSucc {n : ℕ} (u : Fin n → Fin 2) (b : Fin 2) (j : Fin n) :
     extendLast u b (Fin.castSucc j) = u j := by
-  simp [extendLast, Fin.val_castSucc, j.2]
+  simp [extendLast, Fin.val_castSucc, j.isLt]
 
 private lemma extendLast_last {n : ℕ} (u : Fin n → Fin 2) (b : Fin 2) :
     extendLast u b (Fin.last n) = b := by
@@ -687,7 +694,7 @@ private lemma extendLast_last {n : ℕ} (u : Fin n → Fin 2) (b : Fin 2) :
 private lemma extendLast_initWord {n : ℕ} (v : Fin (n + 1) → Fin 2) (i : Fin (n + 1)) :
     extendLast (initWord v) (v (Fin.last n)) i = v i := by
   by_cases hi : (i : ℕ) < n
-  · have hcast : Fin.castSucc ⟨i.1, hi⟩ = i := Fin.ext (Fin.val_castSucc _)
+  · have hcast : Fin.castSucc ⟨i.val, hi⟩ = i := Fin.ext (Fin.val_castSucc _)
     simp [extendLast, hi, initWord, hcast]
   · have hval : (Fin.last n : ℕ) = n := Fin.val_last n
     have hlast : i = Fin.last n := Fin.ext (by omega)
@@ -732,18 +739,18 @@ private lemma card_filter_zero_extendLast {n : ℕ} (u : Fin n → Fin 2) (b : F
       have hilt : (i : ℕ) < n := by
         have hne : (i : ℕ) ≠ n := fun h ↦ hi.2 (Fin.ext h)
         omega
-      refine ⟨⟨i.1, hilt⟩, ?_, Fin.ext (Fin.val_castSucc _)⟩
+      refine ⟨⟨i.val, hilt⟩, ?_, Fin.ext (Fin.val_castSucc _)⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have hcast : Fin.castSucc ⟨i.1, hilt⟩ = i := Fin.ext (Fin.val_castSucc _)
-      rw [← extendLast_castSucc u b ⟨i.1, hilt⟩, hcast]
+      have hcast : Fin.castSucc ⟨i.val, hilt⟩ = i := Fin.ext (Fin.val_castSucc _)
+      rw [← extendLast_castSucc u b ⟨i.val, hilt⟩, hcast]
       exact hi.1
   rw [h1, h2]
 
 private def snocZero {n r : ℕ} (u : BitWord n r) : BitWord (n + 1) (r + 1) :=
-  ⟨extendLast u.1 0, by rw [card_filter_zero_extendLast, u.2]; simp [add_comm]⟩
+  ⟨extendLast u.val 0, by rw [card_filter_zero_extendLast, u.property]; simp [add_comm]⟩
 
 private lemma snocZero_val {n r : ℕ} (u : BitWord n r) (i : Fin (n + 1)) :
-    (snocZero u).1 i = extendLast u.1 0 i := rfl
+    (snocZero u).val i = extendLast u.val 0 i := rfl
 
 private lemma invCount_snocZero {n r : ℕ} (hr : r ≤ n) (u : BitWord n r) :
     (snocZero u).invCount = u.invCount + (n - r) := by
@@ -768,10 +775,10 @@ private lemma invCount_snocZero {n r : ℕ} (hr : r ≤ n) (u : BitWord n r) :
         have hne : (p.2 : ℕ) ≠ n := fun h ↦ hp.2 (Fin.ext h)
         omega
       have hx : (p.1 : ℕ) < n := lt_trans (Fin.lt_def.mp hp.1.1) hy
-      refine ⟨(⟨p.1.1, hx⟩, ⟨p.2.1, hy⟩), ?_, ?_⟩
+      refine ⟨(⟨p.1.val, hx⟩, ⟨p.2.val, hy⟩), ?_, ?_⟩
       · rw [mem_invSet]
-        have hcx : Fin.castSucc ⟨p.1.1, hx⟩ = p.1 := Fin.ext (Fin.val_castSucc _)
-        have hcy : Fin.castSucc ⟨p.2.1, hy⟩ = p.2 := Fin.ext (Fin.val_castSucc _)
+        have hcx : Fin.castSucc ⟨p.1.val, hx⟩ = p.1 := Fin.ext (Fin.val_castSucc _)
+        have hcy : Fin.castSucc ⟨p.2.val, hy⟩ = p.2 := Fin.ext (Fin.val_castSucc _)
         refine ⟨Fin.lt_def.mpr (Fin.lt_def.mp hp.1.1), ?_⟩
         have hval := hp.1.2
         rwa [snocZero_val, snocZero_val, ← hcx, ← hcy, extendLast_castSucc,
@@ -781,7 +788,7 @@ private lemma invCount_snocZero {n r : ℕ} (hr : r ≤ n) (u : BitWord n r) :
       ((snocZero u).invSet.filter fun p ↦ ¬¬ p.2 = Fin.last n).card = n - r := by
     have hbij :
         ((snocZero u).invSet.filter fun p ↦ ¬¬ p.2 = Fin.last n).card =
-          (Finset.univ.filter fun i : Fin n ↦ ¬ u.1 i = 0).card := by
+          (Finset.univ.filter fun i : Fin n ↦ ¬ u.val i = 0).card := by
       symm
       refine Finset.card_bij (fun i _ ↦ (Fin.castSucc i, Fin.last n)) ?_ ?_ ?_
       · intro i hi
@@ -790,7 +797,7 @@ private lemma invCount_snocZero {n r : ℕ} (hr : r ≤ n) (u : BitWord n r) :
         rw [mem_invSet]
         refine ⟨Fin.castSucc_lt_last i, ?_⟩
         rw [snocZero_val, snocZero_val, extendLast_last, extendLast_castSucc]
-        rcases fin_two_eq_zero_or_one (u.1 i) with h0 | h1
+        rcases fin_two_eq_zero_or_one (u.val i) with h0 | h1
         · exact absurd h0 hi.2
         · rw [h1]
           decide
@@ -803,17 +810,17 @@ private lemma invCount_snocZero {n r : ℕ} (hr : r ≤ n) (u : BitWord n r) :
           have hlt := Fin.lt_def.mp hp.1.1
           rw [hy, Fin.val_last] at hlt
           exact hlt
-        refine ⟨⟨p.1.1, hxlt⟩, ?_, ?_⟩
+        refine ⟨⟨p.1.val, hxlt⟩, ?_, ?_⟩
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          have hcx : Fin.castSucc ⟨p.1.1, hxlt⟩ = p.1 := Fin.ext (Fin.val_castSucc _)
+          have hcx : Fin.castSucc ⟨p.1.val, hxlt⟩ = p.1 := Fin.ext (Fin.val_castSucc _)
           have hval := hp.1.2
           rw [snocZero_val, snocZero_val, hy, extendLast_last, ← hcx, extendLast_castSucc] at hval
           intro h0
           rw [h0] at hval
           exact lt_irrefl 0 hval
         · exact Prod.ext (Fin.ext (Fin.val_castSucc _)) hy.symm
-    have hcompl := card_filter_split (Finset.univ : Finset (Fin n)) (fun i : Fin n ↦ u.1 i = 0)
-    rw [Finset.card_fin, u.2] at hcompl
+    have hcompl := card_filter_split (Finset.univ : Finset (Fin n)) (fun i : Fin n ↦ u.val i = 0)
+    rw [Finset.card_fin, u.property] at hcompl
     rw [hbij]
     omega
   rw [h1, h2]
@@ -836,14 +843,14 @@ theorem sum_pow_invCount_eq_qBinom {A : Type*} [CommSemiring A] (q : A) (n k : �
       have hinv0 : w₀.invCount = 0 := by simp [invCount_def, invSet_def]
       rw [huniq, Finset.sum_singleton, hinv0, pow_zero, qBinom_zero_right]
     | succ r =>
-      have hemp : IsEmpty (BitWord 0 (r + 1)) := ⟨fun w ↦ by have := w.2; simp at this⟩
+      have hemp : IsEmpty (BitWord 0 (r + 1)) := ⟨fun w ↦ by have := w.property; simp at this⟩
       simp
   | succ n ih =>
     rcases lt_or_ge (n + 1) k with hgt | hle
     · have hemp : IsEmpty (BitWord (n + 1) k) := ⟨fun w ↦ by
-        have hle_card : (Finset.univ.filter fun i : Fin (n + 1) ↦ w.1 i = 0).card ≤ n + 1 :=
+        have hle_card : (Finset.univ.filter fun i : Fin (n + 1) ↦ w.val i = 0).card ≤ n + 1 :=
           (Finset.card_filter_le _ _).trans (by rw [Finset.card_fin])
-        have hw := w.2
+        have hw := w.property
         omega⟩
       rw [Fintype.sum_empty, qBinom_eq_zero_of_lt q hgt]
     · cases k with
@@ -854,10 +861,10 @@ theorem sum_pow_invCount_eq_qBinom {A : Type*} [CommSemiring A] (q : A) (n k : �
           simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
           apply ext
           intro i
-          have hw0 : Finset.univ.filter (fun j : Fin (n + 1) ↦ w.1 j = 0) = ∅ :=
-            Finset.card_eq_zero.mp w.2
-          rcases fin_two_eq_zero_or_one (w.1 i) with h0 | h1
-          · have hmem : i ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ w.1 j = 0) :=
+          have hw0 : Finset.univ.filter (fun j : Fin (n + 1) ↦ w.val j = 0) = ∅ :=
+            Finset.card_eq_zero.mp w.property
+          rcases fin_two_eq_zero_or_one (w.val i) with h0 | h1
+          · have hmem : i ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ w.val j = 0) :=
               Finset.mem_filter.mpr ⟨Finset.mem_univ i, h0⟩
             rw [hw0] at hmem
             simp at hmem
@@ -871,9 +878,9 @@ theorem sum_pow_invCount_eq_qBinom {A : Type*} [CommSemiring A] (q : A) (n k : �
       | succ r =>
         have hr : r ≤ n := Nat.le_of_succ_le_succ hle
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-          (fun w : BitWord (n + 1) (r + 1) ↦ w.1 (Fin.last n) = 1)]
+          (fun w : BitWord (n + 1) (r + 1) ↦ w.val (Fin.last n) = 1)]
         have hsum1 :
-            (∑ w ∈ Finset.univ.filter (fun w : BitWord (n + 1) (r + 1) ↦ w.1 (Fin.last n) = 1),
+            (∑ w ∈ Finset.univ.filter (fun w : BitWord (n + 1) (r + 1) ↦ w.val (Fin.last n) = 1),
                 q ^ w.invCount) =
               ∑ u : BitWord n (r + 1), q ^ u.invCount := by
           symm
@@ -887,24 +894,25 @@ theorem sum_pow_invCount_eq_qBinom {A : Type*} [CommSemiring A] (q : A) (n k : �
             exact (appendOnesEmb n 1 (r + 1)).injective heq
           · intro w hw
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-            have hinit : (Finset.univ.filter fun j : Fin n ↦ initWord w.1 j = 0).card = r + 1 := by
-              have hc := card_filter_zero_extendLast (initWord w.1) (w.1 (Fin.last n))
-              have hfun : extendLast (initWord w.1) (w.1 (Fin.last n)) = w.1 :=
-                funext (extendLast_initWord w.1)
-              rw [hfun, w.2, hw] at hc
+            have hinit : (Finset.univ.filter fun j : Fin n ↦ initWord w.val j = 0).card =
+                r + 1 := by
+              have hc := card_filter_zero_extendLast (initWord w.val) (w.val (Fin.last n))
+              have hfun : extendLast (initWord w.val) (w.val (Fin.last n)) = w.val :=
+                funext (extendLast_initWord w.val)
+              rw [hfun, w.property, hw] at hc
               simpa using hc.symm
-            let u : BitWord n (r + 1) := ⟨initWord w.1, hinit⟩
+            let u : BitWord n (r + 1) := ⟨initWord w.val, hinit⟩
             refine ⟨u, Finset.mem_univ u, ?_⟩
             apply ext
             intro i
             rw [appendOnesEmb_val]
-            have hext := extendLast_initWord w.1 i
+            have hext := extendLast_initWord w.val i
             rw [hw] at hext
             exact hext
           · intro u _
             rw [invCount_appendOnesEmb]
         have hsum0 :
-            (∑ w ∈ Finset.univ.filter (fun w : BitWord (n + 1) (r + 1) ↦ ¬ w.1 (Fin.last n) = 1),
+            (∑ w ∈ Finset.univ.filter (fun w : BitWord (n + 1) (r + 1) ↦ ¬ w.val (Fin.last n) = 1),
                 q ^ w.invCount) =
               q ^ (n - r) * ∑ u : BitWord n r, q ^ u.invCount := by
           rw [Finset.mul_sum]
@@ -922,23 +930,23 @@ theorem sum_pow_invCount_eq_qBinom {A : Type*} [CommSemiring A] (q : A) (n k : �
             simpa [snocZero_val, extendLast_castSucc] using hj
           · intro w hw
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-            have hw0 : w.1 (Fin.last n) = 0 := by
-              rcases fin_two_eq_zero_or_one (w.1 (Fin.last n)) with h0 | h1
+            have hw0 : w.val (Fin.last n) = 0 := by
+              rcases fin_two_eq_zero_or_one (w.val (Fin.last n)) with h0 | h1
               · exact h0
               · exact absurd h1 hw
-            have hinit : (Finset.univ.filter fun j : Fin n ↦ initWord w.1 j = 0).card = r := by
-              have hc := card_filter_zero_extendLast (initWord w.1) (w.1 (Fin.last n))
-              have hfun : extendLast (initWord w.1) (w.1 (Fin.last n)) = w.1 :=
-                funext (extendLast_initWord w.1)
-              rw [hfun, w.2, hw0] at hc
+            have hinit : (Finset.univ.filter fun j : Fin n ↦ initWord w.val j = 0).card = r := by
+              have hc := card_filter_zero_extendLast (initWord w.val) (w.val (Fin.last n))
+              have hfun : extendLast (initWord w.val) (w.val (Fin.last n)) = w.val :=
+                funext (extendLast_initWord w.val)
+              rw [hfun, w.property, hw0] at hc
               simp only [↓reduceIte] at hc
               omega
-            let u : BitWord n r := ⟨initWord w.1, hinit⟩
+            let u : BitWord n r := ⟨initWord w.val, hinit⟩
             refine ⟨u, Finset.mem_univ u, ?_⟩
             apply ext
             intro i
             rw [snocZero_val]
-            have hext := extendLast_initWord w.1 i
+            have hext := extendLast_initWord w.val i
             rw [hw0] at hext
             exact hext
           · intro u _

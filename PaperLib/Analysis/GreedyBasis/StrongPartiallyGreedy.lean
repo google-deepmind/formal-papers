@@ -47,6 +47,11 @@ and qualitative characterizations of Berasategui–Berná–Lassalle and Berná 
   `ZeroAtInftyContinuousMap.markushevichBasis_isPartiallySymmetricForLargestCoeffsWith_one`,
   `ZeroAtInftyContinuousMap.markushevichBasis_isSuperReverseConservativeWith_one`,
   `ZeroAtInftyContinuousMap.not_markushevichBasis_isStrongPartiallyGreedyWith_half`
+
+## References
+
+* Hung Viet Chu, *Performance of the Thresholding Greedy Algorithm with Larger Greedy Sums*,
+  arXiv:2205.00268 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,8 @@ the abundancy corridor $2 < I(n) < H(n)$, and the exclusion $105 \nmid n$ from
   `doi:10.1007/978-0-387-26677-0`.
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed., Oxford
   University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
+* Akira Toyohara, Ye Tao, Siqiong Yao, *Every quasiperfect number has at least eight distinct
+  prime factors*, arXiv:2608.02066 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,9 +74,9 @@ subsequent ordered prime factor at index `i ≥ j` is at least
 theorem nth_prime_sub_add_le_orderEmbOfFin {n k s : ℕ} (hk : n.primeFactors.card = k)
     {j : Fin k} (hj : Nat.nth Nat.Prime s ≤ n.primeFactors.orderEmbOfFin hk j)
     {i : Fin k} (hji : j ≤ i) :
-    Nat.nth Nat.Prime (i.1 - j.1 + s) ≤ n.primeFactors.orderEmbOfFin hk i := by
+    Nat.nth Nat.Prime (i.val - j.val + s) ≤ n.primeFactors.orderEmbOfFin hk i := by
   set emb := n.primeFactors.orderEmbOfFin hk
-  have hd : ∀ d : ℕ, (hd : j.1 + d < k) → Nat.nth Nat.Prime (d + s) ≤ emb ⟨j.1 + d, hd⟩ := by
+  have hd : ∀ d : ℕ, (hd : j.val + d < k) → Nat.nth Nat.Prime (d + s) ≤ emb ⟨j.val + d, hd⟩ := by
     intro d
     induction d with
     | zero =>
@@ -82,33 +84,34 @@ theorem nth_prime_sub_add_le_orderEmbOfFin {n k s : ℕ} (hk : n.primeFactors.ca
       simpa using hj
     | succ m ih =>
       intro hd
-      have hm_lt : j.1 + m < k := by omega
+      have hm_lt : j.val + m < k := by omega
       have hprev := ih hm_lt
-      have hlt : emb ⟨j.1 + m, hm_lt⟩ < emb ⟨j.1 + (m + 1), hd⟩ :=
+      have hlt : emb ⟨j.val + m, hm_lt⟩ < emb ⟨j.val + (m + 1), hd⟩ :=
         emb.strictMono (Fin.mk_lt_mk.mpr (by omega))
-      have hp_emb : (emb ⟨j.1 + (m + 1), hd⟩).Prime :=
-        prime_of_mem_primeFactors (Finset.orderEmbOfFin_mem n.primeFactors hk ⟨j.1 + (m + 1), hd⟩)
+      have hp_emb : (emb ⟨j.val + (m + 1), hd⟩).Prime :=
+        prime_of_mem_primeFactors (Finset.orderEmbOfFin_mem n.primeFactors hk ⟨j.val + (m + 1), hd⟩)
       have hnth_eq := Nat.nth_count hp_emb
       have hlt_nth : Nat.nth Nat.Prime (m + s) <
-          Nat.nth Nat.Prime (Nat.count Nat.Prime (emb ⟨j.1 + (m + 1), hd⟩)) :=
+          Nat.nth Nat.Prime (Nat.count Nat.Prime (emb ⟨j.val + (m + 1), hd⟩)) :=
         hnth_eq.symm ▸ hprev.trans_lt hlt
-      have hidx : (m + 1) + s ≤ Nat.count Nat.Prime (emb ⟨j.1 + (m + 1), hd⟩) := by
+      have hidx : (m + 1) + s ≤ Nat.count Nat.Prime (emb ⟨j.val + (m + 1), hd⟩) := by
         have := (Nat.nth_strictMono infinite_setOfPred_prime).lt_iff_lt.mp hlt_nth
         omega
       exact hnth_eq ▸ (Nat.nth_strictMono infinite_setOfPred_prime).monotone hidx
-  have hk_lt : j.1 + (i.1 - j.1) < k := (Nat.add_sub_of_le hji).symm ▸ i.2
-  have hi_eq : (⟨j.1 + (i.1 - j.1), hk_lt⟩ : Fin k) = i := Fin.ext (Nat.add_sub_of_le hji)
-  simpa [hi_eq] using hd (i.1 - j.1) hk_lt
+  have hk_lt : j.val + (i.val - j.val) < k := (Nat.add_sub_of_le hji).symm ▸ i.isLt
+  have hi_eq : (⟨j.val + (i.val - j.val), hk_lt⟩ : Fin k) = i := Fin.ext (Nat.add_sub_of_le hji)
+  simpa [hi_eq] using hd (i.val - j.val) hk_lt
 
 /-- If every prime factor `p ∈ n.primeFactors` satisfies `Nat.nth Nat.Prime s ≤ p`, then for all
 `i : Fin k` (where `n.primeFactors.card = k`),
 `Nat.nth Nat.Prime (i.1 + s) ≤ n.primeFactors.orderEmbOfFin hk i`. -/
 theorem nth_prime_add_le_orderEmbOfFin {n k s : ℕ} (hk : n.primeFactors.card = k)
     (hs : ∀ p ∈ n.primeFactors, Nat.nth Nat.Prime s ≤ p) (i : Fin k) :
-    Nat.nth Nat.Prime (i.1 + s) ≤ n.primeFactors.orderEmbOfFin hk i :=
+    Nat.nth Nat.Prime (i.val + s) ≤ n.primeFactors.orderEmbOfFin hk i :=
   nth_prime_sub_add_le_orderEmbOfFin hk
-    (hs _ (Finset.orderEmbOfFin_mem n.primeFactors hk ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) i.2⟩))
-    (Fin.le_def.mpr (Nat.zero_le i.1))
+    (hs _ (Finset.orderEmbOfFin_mem n.primeFactors hk ⟨0, Nat.lt_of_le_of_lt
+        (Nat.zero_le _) i.isLt⟩))
+    (Fin.le_def.mpr (Nat.zero_le i.val))
 
 /-- Monotonic Euler-product ceiling along ordered prime factors: if `n.primeFactors.card = k` and
 `g : Fin k → ℕ` satisfies `2 ≤ g i` and `g i ≤ n.primeFactors.orderEmbOfFin hk i` for all
@@ -133,7 +136,7 @@ theorem abundancyEulerProd_le_prod_nth_prime {n k s : ℕ} (hk : n.primeFactors.
     (hs : ∀ p ∈ n.primeFactors, Nat.nth Nat.Prime s ≤ p) :
     n.abundancyEulerProd ≤
       ∏ i : Fin k,
-        (Nat.nth Nat.Prime (i.1 + s) : ℝ) / ((Nat.nth Nat.Prime (i.1 + s) : ℝ) - 1) :=
+        (Nat.nth Nat.Prime (i.val + s) : ℝ) / ((Nat.nth Nat.Prime (i.val + s) : ℝ) - 1) :=
   abundancyEulerProd_le_prod_of_le hk fun i ↦
     ⟨(Nat.nth_mem_of_infinite infinite_setOfPred_prime _).two_le,
       nth_prime_add_le_orderEmbOfFin hk hs i⟩
@@ -203,39 +206,39 @@ private lemma abundancyEulerProd_lt_two_of_prod_rat_lt {n k : ℕ}
 private lemma false_of_nth_shift_prod_lt_two {n k : ℕ} (hq : IsQuasiperfect n)
     (hk : n.primeFactors.card = k) (j : Fin k) (s t : ℕ)
     (hprev : ∀ i : Fin k, i < j →
-      n.primeFactors.orderEmbOfFin hk i = Nat.nth Nat.Prime (i.1 + s))
+      n.primeFactors.orderEmbOfFin hk i = Nat.nth Nat.Prime (i.val + s))
     (hj_le : Nat.nth Nat.Prime t ≤ n.primeFactors.orderEmbOfFin hk j)
     (hprod : (∏ i : Fin k,
-      ((if i.1 < j.1 then Nat.nth Nat.Prime (i.1 + s)
-        else Nat.nth Nat.Prime (t + (i.1 - j.1)) : ℕ) : ℚ) /
-      (((if i.1 < j.1 then Nat.nth Nat.Prime (i.1 + s)
-        else Nat.nth Nat.Prime (t + (i.1 - j.1)) : ℕ) : ℚ) - 1)) < 2) :
+      ((if i.val < j.val then Nat.nth Nat.Prime (i.val + s)
+        else Nat.nth Nat.Prime (t + (i.val - j.val)) : ℕ) : ℚ) /
+      (((if i.val < j.val then Nat.nth Nat.Prime (i.val + s)
+        else Nat.nth Nat.Prime (t + (i.val - j.val)) : ℕ) : ℚ) - 1)) < 2) :
     False := by
   let g : Fin k → ℕ := fun i ↦
-    if i.1 < j.1 then Nat.nth Nat.Prime (i.1 + s) else Nat.nth Nat.Prime (t + (i.1 - j.1))
+    if i.val < j.val then Nat.nth Nat.Prime (i.val + s) else Nat.nth Nat.Prime (t + (i.val - j.val))
   have hg : ∀ i : Fin k, 2 ≤ g i ∧ g i ≤ n.primeFactors.orderEmbOfFin hk i := by
     intro i
-    by_cases hij : i.1 < j.1
+    by_cases hij : i.val < j.val
     · simp only [g, hij, ↓reduceIte]
       exact ⟨(Nat.nth_mem_of_infinite infinite_setOfPred_prime _).two_le,
         (hprev i hij).ge⟩
     · have hji : j ≤ i := Fin.le_def.mpr (not_lt.mp hij)
       simp only [g, hij, ↓reduceIte]
       refine ⟨(Nat.nth_mem_of_infinite infinite_setOfPred_prime _).two_le, ?_⟩
-      rw [add_comm t (i.1 - j.1)]
+      rw [add_comm t (i.val - j.val)]
       exact nth_prime_sub_add_le_orderEmbOfFin hk hj_le hji
   exact (abundancyEulerProd_lt_two_of_prod_rat_lt hk hg hprod).not_gt hq.two_lt_abundancyEulerProd
 
 private lemma orderEmbOfFin_eq_nth_of_shift_prod_lt {n k : ℕ} (hq : IsQuasiperfect n)
     (hk : n.primeFactors.card = k) (j : Fin k) (s c : ℕ)
     (hprev : ∀ i : Fin k, i < j →
-      n.primeFactors.orderEmbOfFin hk i = Nat.nth Nat.Prime (i.1 + s))
+      n.primeFactors.orderEmbOfFin hk i = Nat.nth Nat.Prime (i.val + s))
     (hle : Nat.nth Nat.Prime c ≤ n.primeFactors.orderEmbOfFin hk j)
     (hprod : (∏ i : Fin k,
-      ((if i.1 < j.1 then Nat.nth Nat.Prime (i.1 + s)
-        else Nat.nth Nat.Prime ((c + 1) + (i.1 - j.1)) : ℕ) : ℚ) /
-      (((if i.1 < j.1 then Nat.nth Nat.Prime (i.1 + s)
-        else Nat.nth Nat.Prime ((c + 1) + (i.1 - j.1)) : ℕ) : ℚ) - 1)) < 2) :
+      ((if i.val < j.val then Nat.nth Nat.Prime (i.val + s)
+        else Nat.nth Nat.Prime ((c + 1) + (i.val - j.val)) : ℕ) : ℚ) /
+      (((if i.val < j.val then Nat.nth Nat.Prime (i.val + s)
+        else Nat.nth Nat.Prime ((c + 1) + (i.val - j.val)) : ℕ) : ℚ) - 1)) < 2) :
     n.primeFactors.orderEmbOfFin hk j = Nat.nth Nat.Prime c := by
   have hlt : n.primeFactors.orderEmbOfFin hk j < Nat.nth Nat.Prime (c + 1) := by
     by_contra! hge
@@ -535,20 +538,20 @@ theorem IsQuasiperfect.seven_le_card_primeFactors_of_not_three_dvd {n : ℕ}
 private lemma abbott_seven_step {n : ℕ} (hq : IsQuasiperfect n)
     (h7 : n.primeFactors.card = 7) (j : Fin 7) (c : ℕ)
     (hprev : ∀ i : Fin 7, i < j →
-      n.primeFactors.orderEmbOfFin h7 i = Nat.nth Nat.Prime (i.1 + 2))
+      n.primeFactors.orderEmbOfFin h7 i = Nat.nth Nat.Prime (i.val + 2))
     (hle : Nat.nth Nat.Prime c ≤ n.primeFactors.orderEmbOfFin h7 j)
     (hprod : (∏ i ∈ Finset.range 7,
-      ((if i < j.1 then Nat.nth Nat.Prime (i + 2)
-        else Nat.nth Nat.Prime ((c + 1) + (i - j.1)) : ℕ) : ℚ) /
-      (((if i < j.1 then Nat.nth Nat.Prime (i + 2)
-        else Nat.nth Nat.Prime ((c + 1) + (i - j.1)) : ℕ) : ℚ) - 1)) < 2) :
+      ((if i < j.val then Nat.nth Nat.Prime (i + 2)
+        else Nat.nth Nat.Prime ((c + 1) + (i - j.val)) : ℕ) : ℚ) /
+      (((if i < j.val then Nat.nth Nat.Prime (i + 2)
+        else Nat.nth Nat.Prime ((c + 1) + (i - j.val)) : ℕ) : ℚ) - 1)) < 2) :
     n.primeFactors.orderEmbOfFin h7 j = Nat.nth Nat.Prime c := by
   refine orderEmbOfFin_eq_nth_of_shift_prod_lt hq h7 j 2 c hprev hle ?_
   rwa [Fin.prod_univ_eq_prod_range
-    (fun i ↦ ((if i < j.1 then Nat.nth Nat.Prime (i + 2)
-        else Nat.nth Nat.Prime ((c + 1) + (i - j.1)) : ℕ) : ℚ) /
-      (((if i < j.1 then Nat.nth Nat.Prime (i + 2)
-        else Nat.nth Nat.Prime ((c + 1) + (i - j.1)) : ℕ) : ℚ) - 1)) 7]
+    (fun i ↦ ((if i < j.val then Nat.nth Nat.Prime (i + 2)
+        else Nat.nth Nat.Prime ((c + 1) + (i - j.val)) : ℕ) : ℚ) /
+      (((if i < j.val then Nat.nth Nat.Prime (i + 2)
+        else Nat.nth Nat.Prime ((c + 1) + (i - j.val)) : ℕ) : ℚ) - 1)) 7]
 
 /-- If a quasiperfect number `n` with `3 ∣ n` false has exactly seven distinct prime factors,
 then `n.primeFactors = {5, 7, 11, 13, 17, 19, q₇}` for some `q₇ ∈ {23, 29, 31, 37}`. -/
@@ -612,10 +615,10 @@ theorem IsQuasiperfect.primeFactors_eq_of_not_three_dvd_of_card_eq_seven {n : �
         | exact h0 | exact h1 | exact h2 | exact h3_p | exact h4 | exact h5
         | exact absurd hi (by decide)) (np12.symm ▸ hge41) ?_
     rw [Fin.prod_univ_eq_prod_range
-      (fun i ↦ ((if i < (6 : Fin 7).1 then Nat.nth Nat.Prime (i + 2)
-          else Nat.nth Nat.Prime (12 + (i - (6 : Fin 7).1)) : ℕ) : ℚ) /
-        (((if i < (6 : Fin 7).1 then Nat.nth Nat.Prime (i + 2)
-          else Nat.nth Nat.Prime (12 + (i - (6 : Fin 7).1)) : ℕ) : ℚ) - 1)) 7]
+      (fun i ↦ ((if i < (6 : Fin 7).val then Nat.nth Nat.Prime (i + 2)
+          else Nat.nth Nat.Prime (12 + (i - (6 : Fin 7).val)) : ℕ) : ℚ) /
+        (((if i < (6 : Fin 7).val then Nat.nth Nat.Prime (i + 2)
+          else Nat.nth Nat.Prime (12 + (i - (6 : Fin 7).val)) : ℕ) : ℚ) - 1)) 7]
     simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul]
     norm_num [Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven,
       Nat.nth_prime_four_eq_eleven, np5, np6, np7, np12]

@@ -32,6 +32,12 @@ problems $-y'' + q(x) y = \rho^2 y$ with real-valued $q \in L^2(0, L)$.
   `SturmLiouville.exists_nsbf_zeros_close`: uniform $\varepsilon$-approximation of all zeros with
   no extraneous roots, conservation of multiplicity on the compact interior disk, and exact
   simple-root bijection on the asymptotic tail.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -145,7 +151,7 @@ private lemma exp_le_mul_sinh_of_one_le {t : ℝ} (ht : 1 ≤ t) :
     have hexp1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     calc (4 : ℝ) = 2 ^ 2 := by norm_num
       _ ≤ Real.exp 1 ^ 2 := by gcongr
-      _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
   have hneg : Real.exp (-2 * t) ≤ 1 / 4 := by
     calc Real.exp (-2 * t) ≤ Real.exp (-2) := Real.exp_le_exp.mpr (by linarith)
       _ = (Real.exp 2)⁻¹ := Real.exp_neg 2
@@ -433,8 +439,7 @@ private lemma finsum_analyticOrderNatAt_sin_ball {L r : ℝ} (hL : 0 < L) (hr : 
   have hz₀ : sin (z₀ * L) = 0 := Complex.sin_eq_zero_iff.mpr
     ⟨k, by dsimp [z₀]; push_cast; field_simp [hL.ne']⟩
   have hderiv : deriv (fun ρ : ℂ ↦ sin (ρ * L)) z₀ = cos (z₀ * L) * L :=
-    ((Complex.hasDerivAt_sin (z₀ * L)).comp z₀
-      (by simpa using (hasDerivAt_id z₀).mul_const (L : ℂ))).deriv
+    (hasDerivAt_mul_const (L : ℂ)).csin.deriv
   have hd_ne : deriv (fun ρ : ℂ ↦ sin (ρ * L)) z₀ ≠ 0 := by
     rw [hderiv]
     have hcos_ne : cos (z₀ * L) ≠ 0 := by
@@ -463,8 +468,7 @@ private lemma finsum_analyticOrderNatAt_cos_ball {L r : ℝ} (hL : 0 < L) (hr : 
   have hz₀ : cos (z₀ * L) = 0 := Complex.cos_eq_zero_iff.mpr
     ⟨k, by dsimp [z₀]; push_cast; field_simp [hL.ne']⟩
   have hderiv : deriv (fun ρ : ℂ ↦ cos (ρ * L)) z₀ = -sin (z₀ * L) * L :=
-    ((Complex.hasDerivAt_cos (z₀ * L)).comp z₀
-      (by simpa using (hasDerivAt_id z₀).mul_const (L : ℂ))).deriv
+    (hasDerivAt_mul_const (L : ℂ)).ccos.deriv
   have hd_ne : deriv (fun ρ : ℂ ↦ cos (ρ * L)) z₀ ≠ 0 := by
     rw [hderiv]
     have hsin_ne : sin (z₀ * L) ≠ 0 := by

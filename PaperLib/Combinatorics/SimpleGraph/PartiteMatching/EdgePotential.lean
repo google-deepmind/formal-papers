@@ -52,6 +52,8 @@ intra-class edges that may exist in the ambient graph `G`.
   National Bureau of Standards, Section B 69B (1965), 125–130, doi:10.6028/jres.069b.013.
 - W. T. Tutte, *The factors of graphs*, Canadian Journal of Mathematics 4 (1952), 314–328,
   doi:10.4153/cjm-1952-028-2.
+* Katarzyna Paluch, Mateusz Wasylkiewicz, *Clique-free t-matchings in degree-bounded graphs*,
+  arXiv:2405.00429 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

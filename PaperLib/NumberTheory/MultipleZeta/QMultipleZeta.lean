@@ -397,13 +397,13 @@ index list $\mathbf{k} = (k_1, \dots, k_r)$, and strictly decreasing tuple
 $m_1 > \dots > m_r > 0$ (`m.1 i + 1`). -/
 noncomputable def bradleyZhaoTerm (q : ℝ) (k : List ℕ)
     (m : {m : Fin k.length → ℕ // StrictAnti m}) : ℝ :=
-  ∏ i : Fin k.length, q ^ ((m.1 i + 1) * (k[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ k[i]
+  ∏ i : Fin k.length, q ^ ((m.val i + 1) * (k[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ k[i]
 
 /-- Definitional expansion of `MultipleZeta.bradleyZhaoTerm`. -/
 theorem bradleyZhaoTerm_def (q : ℝ) (k : List ℕ)
     (m : {m : Fin k.length → ℕ // StrictAnti m}) :
     bradleyZhaoTerm q k m =
-      ∏ i : Fin k.length, q ^ ((m.1 i + 1) * (k[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ k[i] := by
+      ∏ i : Fin k.length, q ^ ((m.val i + 1) * (k[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ k[i] := by
   unfold bradleyZhaoTerm
   rfl
 
@@ -434,13 +434,13 @@ index list $\mathbf{k} = (k_1, \dots, k_r)$, and strictly decreasing tuple
 $m_1 > \dots > m_r > 0$ (`m.1 i + 1`). -/
 noncomputable def schlesingerZudilinTerm (q : ℝ) (k : List ℕ)
     (m : {m : Fin k.length → ℕ // StrictAnti m}) : ℝ :=
-  ∏ i : Fin k.length, q ^ ((m.1 i + 1) * k[i]) / (1 - q ^ (m.1 i + 1)) ^ k[i]
+  ∏ i : Fin k.length, q ^ ((m.val i + 1) * k[i]) / (1 - q ^ (m.val i + 1)) ^ k[i]
 
 /-- Definitional expansion of `MultipleZeta.schlesingerZudilinTerm`. -/
 theorem schlesingerZudilinTerm_def (q : ℝ) (k : List ℕ)
     (m : {m : Fin k.length → ℕ // StrictAnti m}) :
     schlesingerZudilinTerm q k m =
-      ∏ i : Fin k.length, q ^ ((m.1 i + 1) * k[i]) / (1 - q ^ (m.1 i + 1)) ^ k[i] := by
+      ∏ i : Fin k.length, q ^ ((m.val i + 1) * k[i]) / (1 - q ^ (m.val i + 1)) ^ k[i] := by
   unfold schlesingerZudilinTerm
   rfl
 
@@ -471,7 +471,7 @@ theorem bradleyZhaoTerm_pos {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (k : List ℕ)
     (m : {m : Fin k.length → ℕ // StrictAnti m}) : 0 < bradleyZhaoTerm q k m := by
   rw [bradleyZhaoTerm_def]
   refine Finset.prod_pos fun i _ ↦ ?_
-  have hqp : q ^ (m.1 i + 1) < 1 := pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero _)
+  have hqp : q ^ (m.val i + 1) < 1 := pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero _)
   exact div_pos (pow_pos hq0 _) (pow_pos (sub_pos.mpr hqp) _)
 
 /-- Nonnegativity of `bradleyZhaoQMZV` for $0 < q < 1$. -/
@@ -484,7 +484,7 @@ theorem schlesingerZudilinTerm_pos {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (k : Li
     (m : {m : Fin k.length → ℕ // StrictAnti m}) : 0 < schlesingerZudilinTerm q k m := by
   rw [schlesingerZudilinTerm_def]
   refine Finset.prod_pos fun i _ ↦ ?_
-  have hqp : q ^ (m.1 i + 1) < 1 := pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero _)
+  have hqp : q ^ (m.val i + 1) < 1 := pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero _)
   exact div_pos (pow_pos hq0 _) (pow_pos (sub_pos.mpr hqp) _)
 
 /-- Nonnegativity of `schlesingerZudilinQMZV` for $0 < q < 1$. -/
@@ -494,7 +494,7 @@ theorem schlesingerZudilinQMZV_nonneg {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (k :
 
 private def strictAntiConsInj (r : ℕ) :
     {m : Fin (r + 1) → ℕ // StrictAnti m} → Σ M : ℕ, (Fin r → Fin (M + 1)) :=
-  fun m ↦ ⟨m.1 0, fun i ↦ ⟨m.1 i.succ, Nat.lt_succ_of_lt (m.2 (Fin.succ_pos i))⟩⟩
+  fun m ↦ ⟨m.val 0, fun i ↦ ⟨m.val i.succ, Nat.lt_succ_of_lt (m.property (Fin.succ_pos i))⟩⟩
 
 private lemma strictAntiConsInj_injective (r : ℕ) :
     Function.Injective (strictAntiConsInj r) := by
@@ -504,7 +504,7 @@ private lemma strictAntiConsInj_injective (r : ℕ) :
   exact congrArg (fun p : Σ M : ℕ, (Fin r → Fin (M + 1)) ↦ (p.2 i : ℕ)) h
 
 private lemma summable_headPow_strictAnti {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (r : ℕ) :
-    Summable fun m : {m : Fin (r + 1) → ℕ // StrictAnti m} ↦ q ^ (m.1 0 + 1) := by
+    Summable fun m : {m : Fin (r + 1) → ℕ // StrictAnti m} ↦ q ^ (m.val 0 + 1) := by
   let g : (Σ M : ℕ, (Fin r → Fin (M + 1))) → ℝ := fun p ↦ q ^ (p.1 + 1)
   have hg_fib : ∀ M : ℕ, Summable (fun f : Fin r → Fin (M + 1) ↦ g ⟨M, f⟩) := fun M ↦
     (hasSum_fintype _).summable
@@ -547,39 +547,39 @@ theorem summable_schlesingerZudilinTerm {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {k
     have hk₁ : 1 ≤ k₁ := (isSZAdmissible_cons k₁ ks).mp hk
     let C : ℝ := ∏ i : Fin (k₁ :: ks).length, (1 - q)⁻¹ ^ (k₁ :: ks)[i]
     have hle : ∀ m : {m : Fin (k₁ :: ks).length → ℕ // StrictAnti m},
-        schlesingerZudilinTerm q (k₁ :: ks) m ≤ C * q ^ (m.1 0 + 1) := fun m ↦ by
+        schlesingerZudilinTerm q (k₁ :: ks) m ≤ C * q ^ (m.val 0 + 1) := fun m ↦ by
       rw [schlesingerZudilinTerm_def]
-      change (∏ i : Fin (ks.length + 1), q ^ ((m.1 i + 1) * (k₁ :: ks)[i]) /
-          (1 - q ^ (m.1 i + 1)) ^ (k₁ :: ks)[i]) ≤
-        (∏ i : Fin (ks.length + 1), (1 - q)⁻¹ ^ (k₁ :: ks)[i]) * q ^ (m.1 0 + 1)
+      change (∏ i : Fin (ks.length + 1), q ^ ((m.val i + 1) * (k₁ :: ks)[i]) /
+          (1 - q ^ (m.val i + 1)) ^ (k₁ :: ks)[i]) ≤
+        (∏ i : Fin (ks.length + 1), (1 - q)⁻¹ ^ (k₁ :: ks)[i]) * q ^ (m.val 0 + 1)
       rw [Fin.prod_univ_succ, Fin.prod_univ_succ, mul_right_comm]
       refine mul_le_mul ?_ ?_ (Finset.prod_nonneg fun i _ ↦ div_nonneg (pow_nonneg hq0.le _)
         (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _)) (by positivity)
-      · have hq0_le : q ^ ((m.1 0 + 1) * k₁) ≤ q ^ (m.1 0 + 1) :=
+      · have hq0_le : q ^ ((m.val 0 + 1) * k₁) ≤ q ^ (m.val 0 + 1) :=
           pow_le_pow_of_le_one hq0.le hq1.le (Nat.le_mul_of_pos_right _ hk₁)
-        have hden : 1 - q ≤ 1 - q ^ (m.1 0 + 1) :=
+        have hden : 1 - q ≤ 1 - q ^ (m.val 0 + 1) :=
           sub_le_sub_left (pow_le_of_le_one hq0.le hq1.le (Nat.succ_ne_zero _)) 1
         have h1q : 0 < 1 - q := sub_pos.mpr hq1
-        have hden_pow : (1 - q) ^ k₁ ≤ (1 - q ^ (m.1 0 + 1)) ^ k₁ :=
+        have hden_pow : (1 - q) ^ k₁ ≤ (1 - q ^ (m.val 0 + 1)) ^ k₁ :=
           pow_le_pow_left₀ h1q.le hden k₁
-        change q ^ ((m.1 0 + 1) * k₁) / (1 - q ^ (m.1 0 + 1)) ^ k₁ ≤
-          (1 - q)⁻¹ ^ k₁ * q ^ (m.1 0 + 1)
+        change q ^ ((m.val 0 + 1) * k₁) / (1 - q ^ (m.val 0 + 1)) ^ k₁ ≤
+          (1 - q)⁻¹ ^ k₁ * q ^ (m.val 0 + 1)
         rw [div_eq_mul_inv, mul_comm, inv_pow]
         exact mul_le_mul (inv_anti₀ (pow_pos h1q _) hden_pow) hq0_le
           (pow_nonneg hq0.le _) (by positivity)
       · refine Finset.prod_le_prod₀ (fun i _ ↦ div_nonneg (pow_nonneg hq0.le _)
           (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _)) fun i _ ↦ ?_
         dsimp only [Fin.getElem_fin, Fin.val_succ, List.getElem_cons_succ]
-        have hnum : q ^ ((m.1 i.succ + 1) * ks[(i : ℕ)]) ≤ 1 := pow_le_one₀ hq0.le hq1.le
-        have hden : 1 - q ≤ 1 - q ^ (m.1 i.succ + 1) :=
+        have hnum : q ^ ((m.val i.succ + 1) * ks[(i : ℕ)]) ≤ 1 := pow_le_one₀ hq0.le hq1.le
+        have hden : 1 - q ≤ 1 - q ^ (m.val i.succ + 1) :=
           sub_le_sub_left (pow_le_of_le_one hq0.le hq1.le (Nat.succ_ne_zero _)) 1
         have h1q : 0 < 1 - q := sub_pos.mpr hq1
-        have hden_pow : (1 - q) ^ ks[(i : ℕ)] ≤ (1 - q ^ (m.1 i.succ + 1)) ^ ks[(i : ℕ)] :=
+        have hden_pow : (1 - q) ^ ks[(i : ℕ)] ≤ (1 - q ^ (m.val i.succ + 1)) ^ ks[(i : ℕ)] :=
           pow_le_pow_left₀ h1q.le hden _
         calc
-          q ^ ((m.1 i.succ + 1) * ks[(i : ℕ)]) / (1 - q ^ (m.1 i.succ + 1)) ^ ks[(i : ℕ)]
-              = q ^ ((m.1 i.succ + 1) * ks[(i : ℕ)]) *
-                  ((1 - q ^ (m.1 i.succ + 1)) ^ ks[(i : ℕ)])⁻¹ :=
+          q ^ ((m.val i.succ + 1) * ks[(i : ℕ)]) / (1 - q ^ (m.val i.succ + 1)) ^ ks[(i : ℕ)]
+              = q ^ ((m.val i.succ + 1) * ks[(i : ℕ)]) *
+                  ((1 - q ^ (m.val i.succ + 1)) ^ ks[(i : ℕ)])⁻¹ :=
                 div_eq_mul_inv _ _
           _ ≤ 1 * ((1 - q) ^ ks[(i : ℕ)])⁻¹ :=
                 mul_le_mul hnum (inv_anti₀ (pow_pos h1q _) hden_pow)
@@ -599,12 +599,12 @@ theorem summable_bradleyZhaoTerm {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {k : List
   let C : ℝ := (1 - q)⁻¹ ^ k.length
   let g : {m : Fin k.length → ℕ // StrictAnti m} →
       {m : Fin (k.map (· - 1)).length → ℕ // StrictAnti m} :=
-    fun m ↦ ⟨fun i ↦ m.1 (Fin.cast (List.length_map _) i),
-      fun _ _ hab ↦ m.2 (Fin.cast_strictMono (List.length_map _) hab)⟩
+    fun m ↦ ⟨fun i ↦ m.val (Fin.cast (List.length_map _) i),
+      fun _ _ hab ↦ m.property (Fin.cast_strictMono (List.length_map _) hab)⟩
   have hg_inj : Function.Injective g := by
     intro m₁ m₂ h
     ext i
-    exact congrArg (fun x ↦ x.1 (Fin.cast (List.length_map _).symm i)) h
+    exact congrArg (fun x ↦ x.val (Fin.cast (List.length_map _).symm i)) h
   have hsum' : Summable (fun m : {m : Fin k.length → ℕ // StrictAnti m} ↦
       schlesingerZudilinTerm q (k.map (· - 1)) (g m)) :=
     hsum.comp_injective hg_inj
@@ -612,10 +612,10 @@ theorem summable_bradleyZhaoTerm {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {k : List
     (fun m ↦ (bradleyZhaoTerm_pos hq0 hq1 k m).le) (fun m ↦ ?_) (hsum'.mul_left C)
   rw [bradleyZhaoTerm_def, schlesingerZudilinTerm_def]
   have hterm_eq : (∏ i : Fin (k.map (· - 1)).length,
-        q ^ (((g m).1 i + 1) * (k.map (· - 1))[i]) /
-          (1 - q ^ ((g m).1 i + 1)) ^ (k.map (· - 1))[i]) =
-      ∏ i : Fin k.length, q ^ ((m.1 i + 1) * (k[i] - 1)) /
-        (1 - q ^ (m.1 i + 1)) ^ (k[i] - 1) := by
+        q ^ (((g m).val i + 1) * (k.map (· - 1))[i]) /
+          (1 - q ^ ((g m).val i + 1)) ^ (k.map (· - 1))[i]) =
+      ∏ i : Fin k.length, q ^ ((m.val i + 1) * (k[i] - 1)) /
+        (1 - q ^ (m.val i + 1)) ^ (k[i] - 1) := by
     refine Fintype.prod_equiv (finCongr (List.length_map _)) _ _ fun i ↦ ?_
     simp [g, Fin.cast]
   rw [hterm_eq]
@@ -624,20 +624,20 @@ theorem summable_bradleyZhaoTerm {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {k : List
   refine Finset.prod_le_prod₀ (fun i _ ↦ div_nonneg (pow_nonneg hq0.le _)
     (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _)) fun i _ ↦ ?_
   have hki : 1 ≤ k[i] := hk.pos k[i] (List.getElem_mem _)
-  have hsub : 1 - q ≤ 1 - q ^ (m.1 i + 1) :=
+  have hsub : 1 - q ≤ 1 - q ^ (m.val i + 1) :=
     sub_le_sub_left (pow_le_of_le_one hq0.le hq1.le (Nat.succ_ne_zero _)) 1
   have h1q : 0 < 1 - q := sub_pos.mpr hq1
-  have h1qm : 0 < 1 - q ^ (m.1 i + 1) :=
+  have h1qm : 0 < 1 - q ^ (m.val i + 1) :=
     sub_pos.mpr (pow_lt_one₀ hq0.le hq1 (Nat.succ_ne_zero _))
   have hki_eq : k[i] = (k[i] - 1) + 1 := (Nat.sub_add_cancel hki).symm
   calc
-    q ^ ((m.1 i + 1) * (k[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ k[i]
-        = (1 - q ^ (m.1 i + 1))⁻¹ *
-            (q ^ ((m.1 i + 1) * (k[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ (k[i] - 1)) := by
+    q ^ ((m.val i + 1) * (k[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ k[i]
+        = (1 - q ^ (m.val i + 1))⁻¹ *
+            (q ^ ((m.val i + 1) * (k[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ (k[i] - 1)) := by
           conv_lhs => arg 2; rw [hki_eq, pow_succ]
           field_simp [h1qm.ne']
     _ ≤ (1 - q)⁻¹ *
-          (q ^ ((m.1 i + 1) * (k[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ (k[i] - 1)) :=
+          (q ^ ((m.val i + 1) * (k[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ (k[i] - 1)) :=
         mul_le_mul_of_nonneg_right (inv_anti₀ h1q hsub)
           (div_nonneg (pow_nonneg hq0.le _)
             (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _))
@@ -673,7 +673,7 @@ private lemma mul_add_one_mul_pow_le_const (W : ℕ) {q : ℝ} (hq0 : 0 < q) (hq
       have := Real.add_one_le_exp (-(1 - q))
       linarith
     have hpow : q ^ M ≤ (Real.exp (-(1 - q))) ^ M := pow_le_pow_left₀ hq0.le h1 M
-    rw [← Real.exp_nat_mul, show (M : ℝ) * -(1 - q) = -x by ring, Real.exp_neg] at hpow
+    rw [← Real.exp_natCast_mul, show (M : ℝ) * -(1 - q) = -x by ring, Real.exp_neg] at hpow
     exact hpow
   have hbin : (1 + x) ^ W ≤
       (∑ a ∈ Finset.range (W + 1), (Nat.choose W a * a.factorial : ℝ)) * Real.exp x := by
@@ -720,7 +720,7 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
       (1 - q) ^ W * bradleyZhaoTerm q (k₁ :: ks) m
     have hsum_cast : ∀ (q : ℝ) (m : {m : Fin r → ℕ // StrictAnti m}),
         F q m = ∏ i : Fin r, ((1 - q) ^ (k₁ :: ks)[i] *
-          q ^ ((m.1 i + 1) * ((k₁ :: ks)[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ (k₁ :: ks)[i]) := by
+          q ^ ((m.val i + 1) * ((k₁ :: ks)[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ (k₁ :: ks)[i]) := by
       intro q m
       dsimp only [F, W]
       rw [bradleyZhaoTerm_def, pow_list_sum_eq_prod, ← Finset.prod_mul_distrib]
@@ -732,7 +732,7 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
       (𝓝 (multipleZeta (k₁ :: ks)))
     simp_rw [hrew]
     let bound : {m : Fin r → ℕ // StrictAnti m} → ℝ := fun m ↦
-      C * ∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i])
+      C * ∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i])
     have hbound_sum : Summable bound :=
       (summable_multipleZeta hk.pos (fun h ↦ hk.two_le_head h)).mul_left C
     have h_ev : ∀ᶠ q in 𝓝[<] (1 : ℝ), q ∈ Set.Ioo (0 : ℝ) 1 := by
@@ -745,29 +745,29 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
       have hF_nn : 0 ≤ F q m :=
         mul_nonneg (pow_nonneg (sub_pos.mpr hq1).le W) (bradleyZhaoTerm_pos hq0 hq1 _ m).le
       rw [Real.norm_of_nonneg hF_nn, hsum_cast q m]
-      let M : ℕ := m.1 0 + 1
+      let M : ℕ := m.val 0 + 1
       have hM_pos : 0 < M := Nat.succ_pos _
       have h1q : 0 < 1 - q := sub_pos.mpr hq1
       have h1qM : 0 < 1 - q ^ M := sub_pos.mpr (pow_lt_one₀ hq0.le hq1 hM_pos.ne')
       have hprod_le : (∏ i : Fin r, ((1 - q) ^ (k₁ :: ks)[i] *
-            q ^ ((m.1 i + 1) * ((k₁ :: ks)[i] - 1)) / (1 - q ^ (m.1 i + 1)) ^ (k₁ :: ks)[i])) ≤
+            q ^ ((m.val i + 1) * ((k₁ :: ks)[i] - 1)) / (1 - q ^ (m.val i + 1)) ^ (k₁ :: ks)[i])) ≤
           q ^ M * (1 + (M : ℝ) * (1 - q)) ^ W *
-            ∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]) := by
+            ∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]) := by
         have hpow_fac : (1 + (M : ℝ) * (1 - q)) ^ W =
             ∏ i : Fin r, (1 + (M : ℝ) * (1 - q)) ^ (k₁ :: ks)[i] := by
           dsimp only [W, r]
           exact pow_list_sum_eq_prod (k₁ :: ks) _
         have hsplit : (∏ i : Fin r, ((1 - q) ^ (k₁ :: ks)[i] *
-              q ^ ((m.1 i + 1) * ((k₁ :: ks)[i] - 1)) /
-              (1 - q ^ (m.1 i + 1)) ^ (k₁ :: ks)[i])) ≤
+              q ^ ((m.val i + 1) * ((k₁ :: ks)[i] - 1)) /
+              (1 - q ^ (m.val i + 1)) ^ (k₁ :: ks)[i])) ≤
             q ^ M * ∏ i : Fin r, ((1 + (M : ℝ) * (1 - q)) ^ (k₁ :: ks)[i] *
-              (1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := by
+              (1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := by
           dsimp only [r]
           change (∏ i : Fin (ks.length + 1), ((1 - q) ^ (k₁ :: ks)[i] *
-              q ^ ((m.1 i + 1) * ((k₁ :: ks)[i] - 1)) /
-              (1 - q ^ (m.1 i + 1)) ^ (k₁ :: ks)[i])) ≤
+              q ^ ((m.val i + 1) * ((k₁ :: ks)[i] - 1)) /
+              (1 - q ^ (m.val i + 1)) ^ (k₁ :: ks)[i])) ≤
             q ^ M * ∏ i : Fin (ks.length + 1), ((1 + (M : ℝ) * (1 - q)) ^ (k₁ :: ks)[i] *
-              (1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i])))
+              (1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i])))
           rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
           have h0 : (1 - q) ^ k₁ * q ^ (M * (k₁ - 1)) / (1 - q ^ M) ^ k₁ ≤
               q ^ M * ((1 + (M : ℝ) * (1 - q)) ^ k₁ * (1 / ((M : ℝ) ^ k₁))) := by
@@ -787,16 +787,16 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
                   (pow_nonneg hq0.le _)
               _ = q ^ M * ((1 + (M : ℝ) * (1 - q)) ^ k₁ * (1 / (M : ℝ) ^ k₁)) := by ring
           have hrest : ∏ i : Fin ks.length, ((1 - q) ^ ks[i] *
-                q ^ ((m.1 i.succ + 1) * (ks[i] - 1)) / (1 - q ^ (m.1 i.succ + 1)) ^ ks[i]) ≤
+                q ^ ((m.val i.succ + 1) * (ks[i] - 1)) / (1 - q ^ (m.val i.succ + 1)) ^ ks[i]) ≤
               ∏ i : Fin ks.length, ((1 + (M : ℝ) * (1 - q)) ^ ks[i] *
-                (1 / ((m.1 i.succ + 1 : ℝ) ^ ks[i]))) := by
+                (1 / ((m.val i.succ + 1 : ℝ) ^ ks[i]))) := by
             refine Finset.prod_le_prod₀ (fun i _ ↦ div_nonneg
               (mul_nonneg (pow_nonneg h1q.le _) (pow_nonneg hq0.le _))
               (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _)) fun i _ ↦ ?_
-            let mᵢ := m.1 i.succ + 1
+            let mᵢ := m.val i.succ + 1
             have hmᵢ_pos : 0 < mᵢ := Nat.succ_pos _
             have h1qmᵢ : 0 < 1 - q ^ mᵢ := sub_pos.mpr (pow_lt_one₀ hq0.le hq1 hmᵢ_pos.ne')
-            have hmᵢ_le : mᵢ ≤ M := Nat.succ_le_succ (m.2 (Fin.succ_pos i)).le
+            have hmᵢ_le : mᵢ ≤ M := Nat.succ_le_succ (m.property (Fin.succ_pos i)).le
             have hq_le : q ^ (mᵢ * (ks[i] - 1)) ≤ 1 := pow_le_one₀ hq0.le hq1.le
             have hrat := one_sub_div_one_sub_pow_le hq0.le hq1 (m := mᵢ) hmᵢ_pos
             have hrat_le : (1 + (mᵢ : ℝ) * (1 - q)) / (mᵢ : ℝ) ≤
@@ -814,43 +814,43 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
               _ ≤ 1 * ((1 + (M : ℝ) * (1 - q)) ^ ks[i] / (mᵢ : ℝ) ^ ks[i]) :=
                 mul_le_mul hq_le hrat_pow
                   (div_nonneg (pow_nonneg h1q.le _) (pow_nonneg h1qmᵢ.le _)) zero_le_one
-              _ = (1 + (M : ℝ) * (1 - q)) ^ ks[i] * (1 / ((m.1 i.succ + 1 : ℝ) ^ ks[i])) := by
+              _ = (1 + (M : ℝ) * (1 - q)) ^ ks[i] * (1 / ((m.val i.succ + 1 : ℝ) ^ ks[i])) := by
                 push_cast [mᵢ]
                 ring
           rw [← mul_assoc]
           refine mul_le_mul ?_ hrest (Finset.prod_nonneg fun i _ ↦ div_nonneg
             (mul_nonneg (pow_nonneg h1q.le _) (pow_nonneg hq0.le _))
             (pow_nonneg (sub_nonneg.mpr (pow_le_one₀ hq0.le hq1.le)) _)) (by positivity)
-          have hM_cast : (m.1 0 : ℝ) + 1 = (M : ℝ) := by dsimp only [M]; push_cast; ring
+          have hM_cast : (m.val 0 : ℝ) + 1 = (M : ℝ) := by dsimp only [M]; push_cast; ring
           dsimp only [Fin.getElem_fin, Fin.val_zero, List.getElem_cons_zero]
           rw [hM_cast]
           exact h0
         calc
           _ ≤ q ^ M * ∏ i : Fin r, ((1 + (M : ℝ) * (1 - q)) ^ (k₁ :: ks)[i] *
-              (1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := hsplit
+              (1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := hsplit
           _ = q ^ M * (1 + (M : ℝ) * (1 - q)) ^ W *
-              ∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]) := by
+              ∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]) := by
             rw [Finset.prod_mul_distrib, ← hpow_fac, mul_assoc]
       calc
         _ ≤ q ^ M * (1 + (M : ℝ) * (1 - q)) ^ W *
-            ∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]) := hprod_le
-        _ ≤ C * ∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]) :=
+            ∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]) := hprod_le
+        _ ≤ C * ∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]) :=
           mul_le_mul_of_nonneg_right (mul_add_one_mul_pow_le_const W hq0 hq1 M)
             (Finset.prod_nonneg fun _ _ ↦ by positivity)
     have hlim : ∀ m : {m : Fin r → ℕ // StrictAnti m},
         Tendsto (fun q : ℝ ↦ F q m) (𝓝[<] 1)
-          (𝓝 (∏ i : Fin r, 1 / ((m.1 i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := fun m ↦ by
+          (𝓝 (∏ i : Fin r, 1 / ((m.val i + 1 : ℝ) ^ (k₁ :: ks)[i]))) := fun m ↦ by
       have hcongr : (fun q : ℝ ↦ F q m) =ᶠ[𝓝[<] (1 : ℝ)]
           fun q : ℝ ↦ ∏ i : Fin r,
-            (q ^ ((m.1 i + 1) * ((k₁ :: ks)[i] - 1)) *
-              (1 / (∑ j ∈ Finset.range (m.1 i + 1), q ^ j) ^ (k₁ :: ks)[i])) := by
+            (q ^ ((m.val i + 1) * ((k₁ :: ks)[i] - 1)) *
+              (1 / (∑ j ∈ Finset.range (m.val i + 1), q ^ j) ^ (k₁ :: ks)[i])) := by
         refine eventually_nhdsWithin_of_forall fun q hq ↦ ?_
         dsimp only
         rw [hsum_cast q m]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         have hq1 : q ≠ 1 := ne_of_lt hq
         have h1q : 1 - q ≠ 0 := sub_ne_zero.mpr hq1.symm
-        have hgeom : 1 - q ^ (m.1 i + 1) = (1 - q) * ∑ j ∈ Finset.range (m.1 i + 1), q ^ j := by
+        have hgeom : 1 - q ^ (m.val i + 1) = (1 - q) * ∑ j ∈ Finset.range (m.val i + 1), q ^ j := by
           rw [mul_comm, geom_sum_mul_neg]
         rw [hgeom, mul_pow]
         field_simp [h1q]
@@ -858,11 +858,11 @@ theorem tendsto_bradleyZhaoQMZV_multipleZeta {k : List ℕ} (hk : IsAdmissible k
       refine tendsto_finsetProd Finset.univ fun i _ ↦ ?_
       have hid : Tendsto (fun q : ℝ ↦ q) (𝓝[<] 1) (𝓝 1) :=
         (continuous_id.tendsto 1).mono_left nhdsWithin_le_nhds
-      have hsum_lim : Tendsto (fun q : ℝ ↦ ∑ j ∈ Finset.range (m.1 i + 1), q ^ j)
-          (𝓝[<] 1) (𝓝 ((m.1 i + 1 : ℝ))) := by
+      have hsum_lim : Tendsto (fun q : ℝ ↦ ∑ j ∈ Finset.range (m.val i + 1), q ^ j)
+          (𝓝[<] 1) (𝓝 ((m.val i + 1 : ℝ))) := by
         suffices h : ∀ N : ℕ, Tendsto (fun q : ℝ ↦ ∑ j ∈ Finset.range N, q ^ j)
             (𝓝[<] 1) (𝓝 (N : ℝ)) by
-          simpa [Nat.cast_add, Nat.cast_one] using h (m.1 i + 1)
+          simpa [Nat.cast_add, Nat.cast_one] using h (m.val i + 1)
         intro N
         induction N with
         | zero => simp

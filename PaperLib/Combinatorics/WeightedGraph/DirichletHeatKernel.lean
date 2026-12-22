@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.WeightedGraph.HardyRellich
+public import PaperLib.Combinatorics.WeightedGraph.WeightedLp
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Analysis.Normed.Algebra.Exponential
@@ -20,16 +21,17 @@ import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Dirichlet Eigenvalues, Spectral Bottom, and Finite-Domain Heat Kernels on Graphs
-
 This module develops the variational theory of the first Dirichlet eigenvalue $\lambda(U)$ and
 spectral bottom $\Lambda$, together with the finite-subset conjugated Dirichlet operator $H_U$,
 Dirichlet heat kernel $p_t^U(x, y)$, discrete parabolic comparison principle, and spectral trace
-bounds on universe-polymorphic weighted graphs $(X, b, m)$.
+bounds on universe-polymorphic weighted graphs $(X, b, m)$, bridged to the canonical
+`WeightedGraph.WeightedLp` Hilbert space at $p = 2$.
 
 ## Main declarations
 
 - **Weighted $\ell^2$ norm, first Dirichlet eigenvalue, and spectral bottom**:
-  `WeightedGraph.weightedNormSq`, `WeightedGraph.dirichletEigenvalue`,
+  `WeightedGraph.weightedNormSq`, `WeightedGraph.weightedNormSq_eq_norm_sq_weightedLp`,
+  `WeightedGraph.dirichletEigenvalue`,
   `WeightedGraph.dirichletEigenvalue_nonneg`,
   `WeightedGraph.dirichletEigenvalue_mul_weightedNormSq_le`,
   `WeightedGraph.dirichletEigenvalue_mul_sum_le_laplacian`,
@@ -48,7 +50,10 @@ bounds on universe-polymorphic weighted graphs $(X, b, m)$.
   `WeightedGraph.sum_dirichletHeatKernel_le_one`, `WeightedGraph.dirichletHeatKernel_le_inv_sqrt`,
   `WeightedGraph.dirichletHeatKernel_mono`, `WeightedGraph.sum_mul_dirichletHeatKernel_diag_eq`,
   `WeightedGraph.exists_eigenvalue_eq_dirichletEigenvalue`,
-  `WeightedGraph.exp_neg_dirichletEigenvalue_le_trace`.
+  `WeightedGraph.exp_neg_dirichletEigenvalue_le_trace`,
+  `WeightedGraph.memWeightedLp_dirichletHeatApply`,
+  `WeightedGraph.sum_mul_dirichletHeatApply_sq_le`,
+  `WeightedGraph.norm_dirichletHeatApply_le`.
 - **Concrete witnesses**:
   `WeightedGraph.exists_dirichletHeatKernel_fin2`,
   `WeightedGraph.exists_dirichletEigenvalue_gt_spectralBottom_fin2`.
@@ -61,9 +66,10 @@ bounds on universe-polymorphic weighted graphs $(X, b, m)$.
   walks*, Trans. Amer. Math. Soc. 284 (1984), 787–794.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021, Chapters 1 and 7.
--/
+* Christian Rose, *Gaussian upper heat kernel bounds and Faber-Krahn inequalities on graphs*,
+  arXiv:2410.11715 (2024) (source licensed under CC BY 4.0). -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -83,14 +89,13 @@ theorem schrodingerForm_zero_pot_eq (b : X → X → ℝ) (φ : X →₀ ℝ) :
 /-- Nonnegativity of the pure Dirichlet energy form $h_{b, 0}(\varphi) \ge 0$ for a graph weight
 $b$. -/
 theorem schrodingerForm_zero_pot_nonneg {b : X → X → ℝ} (hb : IsGraphWeight b) (φ : X →₀ ℝ) :
-    0 ≤ schrodingerForm b 0 φ := by
-  rw [schrodingerForm_zero_pot_eq]
-  exact mul_nonneg (by norm_num)
+    0 ≤ schrodingerForm b 0 φ :=
+  (schrodingerForm_zero_pot_eq b φ).symm ▸ mul_nonneg (by norm_num)
     (tsum_nonneg fun p ↦ mul_nonneg (hb.nonneg p.1 p.2) (sq_nonneg _))
 
 /-- The squared weighted $\ell^2(X, m)$ norm $\|\varphi\|_{\ell^2(m)}^2 = \sum_x m(x)\varphi(x)^2$
 of a finitely supported function $\varphi \in C_c(X)$. -/
-noncomputable def weightedNormSq (m : X → ℝ) (φ : X →₀ ℝ) : ℝ :=
+@[expose] noncomputable def weightedNormSq (m : X → ℝ) (φ : X →₀ ℝ) : ℝ :=
   ∑ x ∈ φ.support, m x * (φ x) ^ 2
 
 lemma weightedNormSq_def (m : X → ℝ) (φ : X →₀ ℝ) :
@@ -98,16 +103,14 @@ lemma weightedNormSq_def (m : X → ℝ) (φ : X →₀ ℝ) :
 
 lemma weightedNormSq_eq_sum_of_support_subset {m : X → ℝ} {φ : X →₀ ℝ} {U : Finset X}
     (hU : φ.support ⊆ U) : weightedNormSq m φ = ∑ x ∈ U, m x * (φ x) ^ 2 :=
-  Finset.sum_subset hU fun x _ hx ↦ by
-    rw [Finsupp.notMem_support_iff.mp hx, sq, mul_zero, mul_zero]
+  Finset.sum_subset hU fun x _ hx ↦ by rw [Finsupp.notMem_support_iff.mp hx, sq, mul_zero, mul_zero]
 
 lemma weightedNormSq_eq_tsum (m : X → ℝ) (φ : X →₀ ℝ) :
     weightedNormSq m φ = ∑' x : X, m x * (φ x) ^ 2 :=
-  (tsum_eq_sum fun x hx ↦ by
-    rw [Finsupp.notMem_support_iff.mp hx, sq, mul_zero, mul_zero]).symm
+  (tsum_eq_sum fun x hx ↦ by rw [Finsupp.notMem_support_iff.mp hx, sq, mul_zero, mul_zero]).symm
 
-@[simp, grind =] lemma weightedNormSq_zero (m : X → ℝ) : weightedNormSq m (0 : X →₀ ℝ) = 0 := by
-  simp [weightedNormSq_def]
+@[simp, grind =] lemma weightedNormSq_zero (m : X → ℝ) :
+    weightedNormSq m (0 : X →₀ ℝ) = 0 := by simp [weightedNormSq_def]
 
 @[simp, grind =] lemma weightedNormSq_single (m : X → ℝ) (x : X) (c : ℝ) :
     weightedNormSq m (Finsupp.single x c) = m x * c ^ 2 := by
@@ -120,16 +123,14 @@ lemma weightedNormSq_smul (m : X → ℝ) (c : ℝ) (φ : X →₀ ℝ) :
     weightedNormSq m (c • φ) = c ^ 2 * weightedNormSq m φ := by
   rw [weightedNormSq_eq_sum_of_support_subset Finsupp.support_smul, weightedNormSq_def,
     Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
+  exact Finset.sum_congr rfl fun x _ ↦ by
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
 
 @[simp, grind =] lemma weightedNormSq_neg (m : X → ℝ) (φ : X →₀ ℝ) :
-    weightedNormSq m (-φ) = weightedNormSq m φ := by
-  simpa using weightedNormSq_smul m (-1) φ
+    weightedNormSq m (-φ) = weightedNormSq m φ := by simpa using weightedNormSq_smul m (-1) φ
 
 lemma weightedNormSq_nonneg {m : X → ℝ} (hm : ∀ x, 0 ≤ m x) (φ : X →₀ ℝ) :
-    0 ≤ weightedNormSq m φ :=
-  Finset.sum_nonneg fun x _ ↦ mul_nonneg (hm x) (sq_nonneg _)
+    0 ≤ weightedNormSq m φ := Finset.sum_nonneg fun x _ ↦ mul_nonneg (hm x) (sq_nonneg _)
 
 /-- For a strictly positive vertex weight $m > 0$, every nonzero $\varphi \in C_c(X)$ has strictly
 positive weighted norm squared. -/
@@ -144,10 +145,17 @@ theorem weightedNormSq_pos_of_ne_zero {m : X → ℝ} (hm : ∀ x, 0 < m x) {φ 
   ⟨fun h ↦ by by_contra hne; exact ne_of_gt (weightedNormSq_pos_of_ne_zero hm hne) h,
     fun h ↦ by simp [h]⟩
 
+/-- The squared weighted norm `weightedNormSq m φ` agrees with the squared canonical
+`WeightedLp m hm 2` norm `‖WeightedLp.ofFinsupp m hm 2 φ‖ ^ 2`. -/
+theorem weightedNormSq_eq_norm_sq_weightedLp {m : X → ℝ} (hm : ∀ x, 0 < m x) (φ : X →₀ ℝ) :
+    weightedNormSq m φ = ‖WeightedLp.ofFinsupp m hm 2 φ‖ ^ 2 := by
+  rw [weightedNormSq_def, WeightedLp.norm_two_sq_ofFinsupp]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
 /-- The first Dirichlet eigenvalue of a subset $U \subseteq X$:
 $\lambda(U) = \inf\{\mathcal{Q}(\varphi) / \|\varphi\|_{\ell^2(m)}^2 \mid
 \varphi \in C_c(U),\, \varphi \ne 0\}$, defaulting to $0$ when $U = \emptyset$. -/
-noncomputable def dirichletEigenvalue (b : X → X → ℝ) (m : X → ℝ) (U : Set X) : ℝ :=
+@[expose] noncomputable def dirichletEigenvalue (b : X → X → ℝ) (m : X → ℝ) (U : Set X) : ℝ :=
   sInf {r : ℝ | ∃ φ : X →₀ ℝ, φ ≠ 0 ∧ (φ.support : Set X) ⊆ U ∧
     schrodingerForm b 0 φ / weightedNormSq m φ = r}
 
@@ -170,10 +178,8 @@ private lemma bddBelow_rayleighQuotientSet {b : X → X → ℝ} (hb : IsGraphWe
     (hm : ∀ x, 0 < m x) (U : Set X) :
     BddBelow {r : ℝ | ∃ φ : X →₀ ℝ, φ ≠ 0 ∧ (φ.support : Set X) ⊆ U ∧
       schrodingerForm b 0 φ / weightedNormSq m φ = r} :=
-  ⟨0, by
-    rintro _ ⟨φ, hφ, _, h⟩
-    exact h ▸ div_nonneg (schrodingerForm_zero_pot_nonneg hb φ)
-      (le_of_lt (weightedNormSq_pos_of_ne_zero hm hφ))⟩
+  ⟨0, fun _ ⟨φ, hφ, _, h⟩ ↦ h ▸ div_nonneg (schrodingerForm_zero_pot_nonneg hb φ)
+    (le_of_lt (weightedNormSq_pos_of_ne_zero hm hφ))⟩
 
 /-- Nonnegativity of the first Dirichlet eigenvalue $\lambda(U) \ge 0$ for every subset
 $U \subseteq X$. -/
@@ -185,8 +191,7 @@ theorem dirichletEigenvalue_nonneg {b : X → X → ℝ} (hb : IsGraphWeight b) 
 /-- Every nonzero test function $\varphi \in C_c(U)$ bounds $\lambda(U)$ from above by its
 Rayleigh quotient. -/
 theorem dirichletEigenvalue_le_div {b : X → X → ℝ} (hb : IsGraphWeight b) {m : X → ℝ}
-    (hm : ∀ x, 0 < m x) {U : Set X} {φ : X →₀ ℝ} (hφ : φ ≠ 0)
-    (hsupp : (φ.support : Set X) ⊆ U) :
+    (hm : ∀ x, 0 < m x) {U : Set X} {φ : X →₀ ℝ} (hφ : φ ≠ 0) (hsupp : (φ.support : Set X) ⊆ U) :
     dirichletEigenvalue b m U ≤ schrodingerForm b 0 φ / weightedNormSq m φ :=
   csInf_le (bddBelow_rayleighQuotientSet hb hm U) ⟨φ, hφ, hsupp, rfl⟩
 
@@ -194,8 +199,7 @@ theorem dirichletEigenvalue_le_div {b : X → X → ℝ} (hb : IsGraphWeight b) 
 (including $\varphi = 0$ and $U = \emptyset$),
 $\lambda(U)\,\|\varphi\|_{\ell^2(m)}^2 \le h_{b, 0}(\varphi)$. -/
 theorem dirichletEigenvalue_mul_weightedNormSq_le {b : X → X → ℝ} (hb : IsGraphWeight b)
-    {m : X → ℝ} (hm : ∀ x, 0 < m x) {U : Set X} {φ : X →₀ ℝ}
-    (hsupp : (φ.support : Set X) ⊆ U) :
+    {m : X → ℝ} (hm : ∀ x, 0 < m x) {U : Set X} {φ : X →₀ ℝ} (hsupp : (φ.support : Set X) ⊆ U) :
     dirichletEigenvalue b m U * weightedNormSq m φ ≤ schrodingerForm b 0 φ := by
   by_cases hφ : φ = 0
   · simp [hφ]
@@ -206,8 +210,7 @@ theorem dirichletEigenvalue_mul_weightedNormSq_le {b : X → X → ℝ} (hb : Is
 h_{b, 0}(\varphi)$ for all $\varphi \in C_c(U)$, then $c \le \lambda(U)$. -/
 theorem le_dirichletEigenvalue {b : X → X → ℝ} {m : X → ℝ} (hm : ∀ x, 0 < m x) {U : Set X}
     (hU : U.Nonempty) {c : ℝ}
-    (hc : ∀ φ : X →₀ ℝ, (φ.support : Set X) ⊆ U →
-      c * weightedNormSq m φ ≤ schrodingerForm b 0 φ) :
+    (hc : ∀ φ : X →₀ ℝ, (φ.support : Set X) ⊆ U → c * weightedNormSq m φ ≤ schrodingerForm b 0 φ) :
     c ≤ dirichletEigenvalue b m U := by
   obtain ⟨x, hx⟩ := hU
   have hsub : ((Finsupp.single x (1 : ℝ)).support : Set X) ⊆ U := fun y hy ↦ by
@@ -290,8 +293,7 @@ theorem finset_green_formula_zero_compl {b : X → X → ℝ} (hb : IsGraphWeigh
 $f : X \to \mathbb{R}$ vanishing outside $U$,
 $\lambda(U)\sum_{x \in U} m(x) f(x)^2 \le \sum_{x \in U} f(x)(L_b f)(x)$. -/
 theorem dirichletEigenvalue_mul_sum_le_laplacian {b : X → X → ℝ} (hb : IsGraphWeight b)
-    {m : X → ℝ} (hm : ∀ x, 0 < m x) (U : Finset X) {f : X → ℝ}
-    (hf : ∀ x, x ∉ U → f x = 0) :
+    {m : X → ℝ} (hm : ∀ x, 0 < m x) (U : Finset X) {f : X → ℝ} (hf : ∀ x, x ∉ U → f x = 0) :
     dirichletEigenvalue b m (U : Set X) * (∑ x ∈ U, m x * (f x) ^ 2) ≤
       ∑ x ∈ U, f x * formalLaplacian b f x := by
   let φ := finsetOnFinsupp U hf
@@ -316,7 +318,7 @@ theorem dirichletEigenvalue_anti {b : X → X → ℝ} (hb : IsGraphWeight b) {m
 
 /-- The bottom of the spectrum $\Lambda(b, m) = \inf_{\emptyset \ne U \subseteq X} \lambda(U)$
 of the Dirichlet Laplacian on $(X, b, m)$, defaulting to $0$ when $X$ is empty. -/
-noncomputable def spectralBottom (b : X → X → ℝ) (m : X → ℝ) : ℝ :=
+@[expose] noncomputable def spectralBottom (b : X → X → ℝ) (m : X → ℝ) : ℝ :=
   sInf {r : ℝ | ∃ U : Set X, U.Nonempty ∧ dirichletEigenvalue b m U = r}
 
 lemma spectralBottom_def (b : X → X → ℝ) (m : X → ℝ) :
@@ -403,7 +405,7 @@ variable {X : Type*}
 
 /-- The standard orthonormal basis vector $e_x \in \mathbb{R}^U$ at $x \in U$, defined without
 requiring a `[DecidableEq X]` binder. -/
-noncomputable def euclideanUnit {U : Finset X} (x : U) : EuclideanSpace ℝ U :=
+@[expose] noncomputable def euclideanUnit {U : Finset X} (x : U) : EuclideanSpace ℝ U :=
   have := Classical.decEq X; EuclideanSpace.single x (1 : ℝ)
 
 lemma euclideanUnit_def [DecidableEq X] {U : Finset X} (x : U) :
@@ -411,8 +413,7 @@ lemma euclideanUnit_def [DecidableEq X] {U : Finset X} (x : U) :
   dsimp only [euclideanUnit]; congr 1; exact Subsingleton.elim _ _
 
 @[simp, grind =] lemma euclideanUnit_apply [DecidableEq X] {U : Finset X} (x y : U) :
-    euclideanUnit x y = if y = x then 1 else 0 := by
-  rw [euclideanUnit_def, PiLp.single_apply]
+    euclideanUnit x y = if y = x then 1 else 0 := by rw [euclideanUnit_def, PiLp.single_apply]
 
 @[simp, grind =] lemma euclideanUnit_apply_self {U : Finset X} (x : U) :
     euclideanUnit x x = 1 := by classical simp
@@ -447,39 +448,36 @@ lemma sum_smul_euclideanUnit {U : Finset X} (v : EuclideanSpace ℝ U) :
 the finite-domain Dirichlet Laplacian $\Delta^U$ under $f \mapsto \sqrt{m}\,f$:
 $(H_U u)(x) = \frac{\deg_b(x)}{m(x)}\,u(x) -
 \sum_{y \in U} \frac{b(x, y)}{\sqrt{m(x)m(y)}}\,u(y)$. -/
-noncomputable def dirichletSymmOp (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) :
+@[expose] noncomputable def dirichletSymmOp (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) :
     EuclideanSpace ℝ U →L[ℝ] EuclideanSpace ℝ U :=
   let f : (U → ℝ) →ₗ[ℝ] (U → ℝ) :=
-    { toFun := fun u x ↦
-        (weightedDegree b x.1 / m x.1) * u x -
-          ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y
+    { toFun := fun u x ↦ (weightedDegree b x.val / m x.val) * u x -
+        ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y
       map_add' := fun u v ↦ by
         ext x; simp only [Pi.add_apply]
-        have hs : (∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * (u y + v y)) =
-            (∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y) +
-              ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * v y := by
+        have hs : (∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * (u y + v y)) =
+            (∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y) +
+              ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * v y := by
           rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
         rw [hs]; ring
       map_smul' := fun c u ↦ by
         ext x; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        have hs : (∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * (c * u y)) =
-            c * ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y := by
+        have hs : (∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * (c * u y)) =
+            c * ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
         rw [hs]; ring }
   ((WithLp.linearEquiv 2 ℝ (U → ℝ)).symm.toLinearMap.comp
     (f.comp (WithLp.linearEquiv 2 ℝ (U → ℝ)).toLinearMap)).toContinuousLinearMap
 
 @[simp, grind =] lemma dirichletSymmOp_apply (b : X → X → ℝ) (m : X → ℝ) (U : Finset X)
-    (u : EuclideanSpace ℝ U) (x : U) :
-    dirichletSymmOp b m U u x =
-      (weightedDegree b x.1 / m x.1) * u x -
-        ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y := rfl
+    (u : EuclideanSpace ℝ U) (x : U) : dirichletSymmOp b m U u x =
+      (weightedDegree b x.val / m x.val) * u x -
+        ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y := rfl
 
 lemma dirichletSymmOp_def (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (u : EuclideanSpace ℝ U) :
-    dirichletSymmOp b m U u =
-      WithLp.toLp 2 fun x : U ↦
-        (weightedDegree b x.1 / m x.1) * u x -
-          ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y := by
+    dirichletSymmOp b m U u = WithLp.toLp 2 fun x : U ↦
+      (weightedDegree b x.val / m x.val) * u x -
+        ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y := by
   ext x; exact dirichletSymmOp_apply b m U u x
 
 /-- The conjugated finite-domain Dirichlet operator $H_U$ is symmetric on $\mathbb{R}^U$. -/
@@ -489,24 +487,23 @@ theorem isSymmetric_dirichletSymmOp {b : X → X → ℝ} (hb : IsGraphWeight b)
   intro u v
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, ContinuousLinearMap.coe_coe,
     dirichletSymmOp_apply]
-  have h1 : (∑ x : U, v x * ((weightedDegree b x.1 / m x.1) * u x -
-        ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y)) =
-      (∑ x : U, (weightedDegree b x.1 / m x.1) * u x * v x) -
-        ∑ x : U, ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * u y * v x := by
+  have h1 : (∑ x : U, v x * ((weightedDegree b x.val / m x.val) * u x -
+        ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y)) =
+      (∑ x : U, (weightedDegree b x.val / m x.val) * u x * v x) -
+        ∑ x : U, ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * u y * v x := by
     rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [mul_sub, Finset.mul_sum]; congr 1; · ring
-    · exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  have h2 : (∑ x : U, ((weightedDegree b x.1 / m x.1) * v x -
-        ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * v y) * u x) =
-      (∑ x : U, (weightedDegree b x.1 / m x.1) * u x * v x) -
-        ∑ x : U, ∑ y : U, (b x.1 y.1 / Real.sqrt (m x.1 * m y.1)) * v y * u x := by
+    exact Finset.sum_congr rfl fun x _ ↦ by
+      rw [mul_sub, Finset.mul_sum]; congr 1; · ring
+      · exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  have h2 : (∑ x : U, ((weightedDegree b x.val / m x.val) * v x -
+        ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * v y) * u x) =
+      (∑ x : U, (weightedDegree b x.val / m x.val) * u x * v x) -
+        ∑ x : U, ∑ y : U, (b x.val y.val / Real.sqrt (m x.val * m y.val)) * v y * u x := by
     rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [sub_mul, Finset.sum_mul]; congr 1; ring
+    exact Finset.sum_congr rfl fun x _ ↦ by rw [sub_mul, Finset.sum_mul]; congr 1; ring
   rw [h1, h2]; congr 1; rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [hb.symm y.1 x.1, mul_comm (m y.1) (m x.1)]; ring
+  exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by
+    rw [hb.symm y.val x.val, mul_comm (m y.val) (m x.val)]; ring
 
 /-- Self-adjointness of $H_U$ as a bounded linear operator on $\mathbb{R}^U$. -/
 theorem isSelfAdjoint_dirichletSymmOp {b : X → X → ℝ} (hb : IsGraphWeight b) (m : X → ℝ)
@@ -516,7 +513,8 @@ theorem isSelfAdjoint_dirichletSymmOp {b : X → X → ℝ} (hb : IsGraphWeight 
 private noncomputable def euclideanToFinsupp (m : X → ℝ) (U : Finset X)
     (u : EuclideanSpace ℝ U) : X →₀ ℝ := by
   classical
-  exact Finsupp.onFinset U (fun x ↦ if hx : x ∈ U then u ⟨x, hx⟩ / Real.sqrt (m x) else 0)
+  exact Finsupp.onFinset U
+    (fun x ↦ if hx : x ∈ U then u ⟨x, hx⟩ / Real.sqrt (m x) else 0)
     fun x hx ↦ by by_contra hnot; simp [hnot] at hx
 
 private lemma euclideanToFinsupp_apply_mem {m : X → ℝ} {U : Finset X} (u : EuclideanSpace ℝ U)
@@ -536,33 +534,33 @@ private lemma weightedNormSq_euclideanToFinsupp {m : X → ℝ} (hm : ∀ x, 0 <
   rw [weightedNormSq_eq_sum_of_support_subset (support_euclideanToFinsupp_subset m U u),
     EuclideanSpace.real_norm_sq_eq, ← Finset.sum_attach U]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [euclideanToFinsupp_apply_mem u x.2, div_pow, Real.sq_sqrt (le_of_lt (hm x.1))]
-  field_simp [(hm x.1).ne']
+  rw [euclideanToFinsupp_apply_mem u x.property, div_pow, Real.sq_sqrt (le_of_lt (hm x.val))]
+  field_simp [(hm x.val).ne']
 
 private lemma formalLaplacian_euclideanToFinsupp {b : X → X → ℝ} (hb : IsGraphWeight b)
     {m : X → ℝ} (hm : ∀ x, 0 < m x) (U : Finset X) (u : EuclideanSpace ℝ U) (x : U) :
-    formalLaplacian b (euclideanToFinsupp m U u) x.1 =
-      Real.sqrt (m x.1) * dirichletSymmOp b m U u x := by
+    formalLaplacian b (euclideanToFinsupp m U u) x.val =
+      Real.sqrt (m x.val) * dirichletSymmOp b m U u x := by
   let φ := euclideanToFinsupp m U u
-  rw [formalLaplacian_eq_deg_mul_sub hb (inFormalDomain_finsupp b φ) x.1, dirichletSymmOp_apply]
-  have htsum : (∑' y : X, b x.1 y * φ y) =
-      ∑ y : U, b x.1 y.1 * (u y / Real.sqrt (m y.1)) := by
+  rw [formalLaplacian_eq_deg_mul_sub hb (inFormalDomain_finsupp b φ) x.val, dirichletSymmOp_apply]
+  have htsum : (∑' y : X, b x.val y * φ y) =
+      ∑ y : U, b x.val y.val * (u y / Real.sqrt (m y.val)) := by
     rw [tsum_eq_sum (s := U) fun y hy ↦ by
       rw [euclideanToFinsupp_apply_notMem u hy, mul_zero], ← Finset.sum_attach U]
-    exact Finset.sum_congr rfl fun y _ ↦ by rw [euclideanToFinsupp_apply_mem u y.2]
-  rw [htsum, euclideanToFinsupp_apply_mem u x.2, mul_sub, Finset.mul_sum]
-  have hpos : 0 < Real.sqrt (m x.1) := Real.sqrt_pos.mpr (hm x.1)
-  have hsq : Real.sqrt (m x.1) * Real.sqrt (m x.1) = m x.1 :=
-    Real.mul_self_sqrt (le_of_lt (hm x.1))
+    exact Finset.sum_congr rfl fun y _ ↦ by rw [euclideanToFinsupp_apply_mem u y.property]
+  rw [htsum, euclideanToFinsupp_apply_mem u x.property, mul_sub, Finset.mul_sum]
+  have hpos : 0 < Real.sqrt (m x.val) := Real.sqrt_pos.mpr (hm x.val)
+  have hsq : Real.sqrt (m x.val) * Real.sqrt (m x.val) = m x.val :=
+    Real.mul_self_sqrt (le_of_lt (hm x.val))
   congr 1
-  · calc weightedDegree b x.1 * (u x / Real.sqrt (m x.1))
-        = (Real.sqrt (m x.1) * (weightedDegree b x.1 * u x)) /
-            (Real.sqrt (m x.1) * Real.sqrt (m x.1)) := by
+  · calc weightedDegree b x.val * (u x / Real.sqrt (m x.val))
+        = (Real.sqrt (m x.val) * (weightedDegree b x.val * u x)) /
+            (Real.sqrt (m x.val) * Real.sqrt (m x.val)) := by
           rw [mul_div_mul_left _ _ hpos.ne', mul_div_assoc]
-      _ = Real.sqrt (m x.1) * ((weightedDegree b x.1 / m x.1) * u x) := by rw [hsq]; ring
+      _ = Real.sqrt (m x.val) * ((weightedDegree b x.val / m x.val) * u x) := by rw [hsq]; ring
   · refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [Real.sqrt_mul (le_of_lt (hm x.1))]
-    field_simp [hpos.ne', (Real.sqrt_pos.mpr (hm y.1)).ne']
+    rw [Real.sqrt_mul (le_of_lt (hm x.val))]
+    field_simp [hpos.ne', (Real.sqrt_pos.mpr (hm y.val)).ne']
 
 private lemma schrodingerForm_euclideanToFinsupp {b : X → X → ℝ} (hb : IsGraphWeight b)
     {m : X → ℝ} (hm : ∀ x, 0 < m x) (U : Finset X) (u : EuclideanSpace ℝ U) :
@@ -574,8 +572,8 @@ private lemma schrodingerForm_euclideanToFinsupp {b : X → X → ℝ} (hb : IsG
     ← Finset.sum_attach U, PiLp.inner_apply]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [formalSchrodinger_zero_pot, formalLaplacian_euclideanToFinsupp hb hm U u x,
-    euclideanToFinsupp_apply_mem u x.2, RCLike.inner_apply, conj_trivial]
-  field_simp [(Real.sqrt_pos.mpr (hm x.1)).ne']
+    euclideanToFinsupp_apply_mem u x.property, RCLike.inner_apply, conj_trivial]
+  field_simp [(Real.sqrt_pos.mpr (hm x.val)).ne']
 
 /-- **Spectral coercivity of $H_U$**: for every $u \in \mathbb{R}^U$,
 $\lambda(U)\,\|u\|^2 \le \langle u, H_U u \rangle_{\mathbb{R}}$. -/
@@ -597,7 +595,7 @@ theorem inner_dirichletSymmOp_nonneg {b : X → X → ℝ} (hb : IsGraphWeight b
 /-- The finite-subset Dirichlet heat kernel $p_t^U(x, y)$ on $U \subseteq X$:
 $p_t^U(x, y) = (m(x) m(y))^{-1/2} \langle e_x, e^{-t H_U} e_y \rangle_{\mathbb{R}}$ for
 $x, y \in U$, and $0$ if $x \notin U$ or $y \notin U$. -/
-noncomputable def dirichletHeatKernel (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ)
+@[expose] noncomputable def dirichletHeatKernel (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ)
     (x y : X) : ℝ := by
   classical
   exact if hx : x ∈ U then
@@ -611,17 +609,13 @@ noncomputable def dirichletHeatKernel (b : X → X → ℝ) (m : X → ℝ) (U :
 lemma dirichletHeatKernel_def (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ) (x y : X) :
     dirichletHeatKernel b m U t x y = by
       classical
-      exact if hx : x ∈ U then
-        if hy : y ∈ U then
-          (Real.sqrt (m x * m y))⁻¹ *
-            ⟪euclideanUnit ⟨x, hx⟩,
-              NormedSpace.exp ((-t) • dirichletSymmOp b m U) (euclideanUnit ⟨y, hy⟩)⟫_ℝ
-        else 0
-      else 0 := rfl
+      exact if hx : x ∈ U then if hy : y ∈ U then (Real.sqrt (m x * m y))⁻¹ *
+        ⟪euclideanUnit ⟨x, hx⟩,
+          NormedSpace.exp ((-t) • dirichletSymmOp b m U) (euclideanUnit ⟨y, hy⟩)⟫_ℝ
+      else 0 else 0 := rfl
 
 lemma dirichletHeatKernel_of_mem {b : X → X → ℝ} {m : X → ℝ} {U : Finset X} (t : ℝ) {x y : X}
-    (hx : x ∈ U) (hy : y ∈ U) :
-    dirichletHeatKernel b m U t x y =
+    (hx : x ∈ U) (hy : y ∈ U) : dirichletHeatKernel b m U t x y =
       (Real.sqrt (m x * m y))⁻¹ *
         ⟪euclideanUnit ⟨x, hx⟩,
           NormedSpace.exp ((-t) • dirichletSymmOp b m U) (euclideanUnit ⟨y, hy⟩)⟫_ℝ := by
@@ -651,8 +645,7 @@ lemma dirichletHeatKernel_of_mem {b : X → X → ℝ} {m : X → ℝ} {U : Fins
 
 /-- Off-diagonal initial value $p_0^U(x, y) = 0$ for $x \ne y$. -/
 @[simp, grind =] theorem dirichletHeatKernel_zero_of_ne (b : X → X → ℝ) (m : X → ℝ)
-    (U : Finset X) {x y : X} (hxy : x ≠ y) :
-    dirichletHeatKernel b m U 0 x y = 0 := by
+    (U : Finset X) {x y : X} (hxy : x ≠ y) : dirichletHeatKernel b m U 0 x y = 0 := by
   by_cases hx : x ∈ U
   · by_cases hy : y ∈ U
     · rw [dirichletHeatKernel_of_mem 0 hx hy, neg_zero, zero_smul, NormedSpace.exp_zero,
@@ -696,9 +689,8 @@ theorem dirichletHeatKernel_symm {b : X → X → ℝ} (hb : IsGraphWeight b) (m
       have hsymm := isSymmetric_exp_neg_smul_dirichletSymmOp hb m U t
         (euclideanUnit ⟨y, hy⟩) (euclideanUnit ⟨x, hx⟩)
       change ⟪(NormedSpace.exp ((-t) • dirichletSymmOp b m U)) (euclideanUnit ⟨y, hy⟩),
-          euclideanUnit ⟨x, hx⟩⟫_ℝ =
-        ⟪euclideanUnit ⟨y, hy⟩,
-          (NormedSpace.exp ((-t) • dirichletSymmOp b m U)) (euclideanUnit ⟨x, hx⟩)⟫_ℝ at hsymm
+          euclideanUnit ⟨x, hx⟩⟫_ℝ = ⟪euclideanUnit ⟨y, hy⟩,
+            (NormedSpace.exp ((-t) • dirichletSymmOp b m U)) (euclideanUnit ⟨x, hx⟩)⟫_ℝ at hsymm
       rw [inner_euclideanUnit_left, inner_euclideanUnit_right] at hsymm
       rw [inner_euclideanUnit_left, inner_euclideanUnit_left, hsymm]
     · rw [dirichletHeatKernel_of_notMem_right b m t x hy,
@@ -733,7 +725,7 @@ theorem dirichletHeatKernel_add {b : X → X → ℝ} (hb : IsGraphWeight b) {m 
         (isSymmetric_exp_neg_smul_dirichletSymmOp hb m U s _ _).symm
       rw [hsymm_s, PiLp.inner_apply, Finset.mul_sum, ← Finset.sum_attach U]
       refine Finset.sum_congr rfl fun z _ ↦ ?_
-      rw [dirichletHeatKernel_of_mem s hx z.2, dirichletHeatKernel_of_mem t z.2 hy,
+      rw [dirichletHeatKernel_of_mem s hx z.property, dirichletHeatKernel_of_mem t z.property hy,
         RCLike.inner_apply, conj_trivial,
         ← inner_euclideanUnit_left z (NormedSpace.exp ((-s) • dirichletSymmOp b m U) _),
         ← inner_euclideanUnit_left z (NormedSpace.exp ((-t) • dirichletSymmOp b m U) _)]
@@ -746,11 +738,11 @@ theorem dirichletHeatKernel_add {b : X → X → ℝ} (hb : IsGraphWeight b) {m 
           (euclideanUnit z)
         rw [real_inner_comm] at h1; exact h1
       rw [hsymm_zx, Real.sqrt_mul (le_of_lt (hm x)), Real.sqrt_mul (le_of_lt (hm x)),
-        Real.sqrt_mul (le_of_lt (hm z.1))]
-      have hsqz : Real.sqrt (m z.1) * Real.sqrt (m z.1) = m z.1 :=
-        Real.mul_self_sqrt (le_of_lt (hm z.1))
+        Real.sqrt_mul (le_of_lt (hm z.val))]
+      have hsqz : Real.sqrt (m z.val) * Real.sqrt (m z.val) = m z.val :=
+        Real.mul_self_sqrt (le_of_lt (hm z.val))
       field_simp [(Real.sqrt_pos.mpr (hm x)).ne', (Real.sqrt_pos.mpr (hm y)).ne',
-        (Real.sqrt_pos.mpr (hm z.1)).ne']
+        (Real.sqrt_pos.mpr (hm z.val)).ne']
       rw [sq, hsqz]
     · rw [dirichletHeatKernel_of_notMem_right b m (s + t) x hy]
       exact (Finset.sum_eq_zero fun z _ ↦ by
@@ -761,7 +753,7 @@ theorem dirichletHeatKernel_add {b : X → X → ℝ} (hb : IsGraphWeight b) {m 
 
 /-- The finite-domain Dirichlet heat semigroup action
 $(P_t^U f)(y) = \sum_{z \in U} m(z)\,p_t^U(y, z)\,f(z)$. -/
-noncomputable def dirichletHeatApply (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ)
+@[expose] noncomputable def dirichletHeatApply (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ)
     (f : X → ℝ) (y : X) : ℝ :=
   ∑ z ∈ U, m z * dirichletHeatKernel b m U t y z * f z
 
@@ -770,8 +762,7 @@ lemma dirichletHeatApply_def (b : X → X → ℝ) (m : X → ℝ) (U : Finset X
     dirichletHeatApply b m U t f y = ∑ z ∈ U, m z * dirichletHeatKernel b m U t y z * f z := rfl
 
 @[simp, grind =] lemma dirichletHeatApply_of_notMem (b : X → X → ℝ) (m : X → ℝ) {U : Finset X}
-    (t : ℝ) (f : X → ℝ) {y : X} (hy : y ∉ U) :
-    dirichletHeatApply b m U t f y = 0 :=
+    (t : ℝ) (f : X → ℝ) {y : X} (hy : y ∉ U) : dirichletHeatApply b m U t f y = 0 :=
   Finset.sum_eq_zero fun z _ ↦ by
     rw [dirichletHeatKernel_of_notMem_left b m t hy z, mul_zero, zero_mul]
 
@@ -781,14 +772,14 @@ lemma dirichletHeatApply_def (b : X → X → ℝ) (m : X → ℝ) (U : Finset X
   rw [dirichletHeatApply_def, Finset.sum_eq_single y]
   · rw [dirichletHeatKernel_zero_self b hm hy, mul_inv_cancel₀ (hm y).ne', one_mul]
   · intro z _ hzy; rw [dirichletHeatKernel_zero_of_ne b m U hzy.symm, mul_zero, zero_mul]
-  · intro hnot; exact False.elim (hnot hy)
+  · exact fun hnot ↦ False.elim (hnot hy)
 
 private noncomputable def funToEuclidean (m : X → ℝ) (U : Finset X) (f : X → ℝ) :
     EuclideanSpace ℝ U :=
-  (WithLp.linearEquiv 2 ℝ (U → ℝ)).symm fun z ↦ Real.sqrt (m z.1) * f z.1
+  (WithLp.linearEquiv 2 ℝ (U → ℝ)).symm fun z ↦ Real.sqrt (m z.val) * f z.val
 
 private lemma funToEuclidean_apply (m : X → ℝ) (U : Finset X) (f : X → ℝ) (z : U) :
-    funToEuclidean m U f z = Real.sqrt (m z.1) * f z.1 := rfl
+    funToEuclidean m U f z = Real.sqrt (m z.val) * f z.val := rfl
 
 private lemma dirichletHeatApply_eq_exp {b : X → X → ℝ} {m : X → ℝ} (hm : ∀ x, 0 < m x)
     (U : Finset X) (t : ℝ) (f : X → ℝ) {y : X} (hy : y ∈ U) :
@@ -799,11 +790,11 @@ private lemma dirichletHeatApply_eq_exp {b : X → X → ℝ} {m : X → ℝ} (h
     ← sum_smul_euclideanUnit (funToEuclidean m U f), map_sum,
     ← inner_euclideanUnit_left ⟨y, hy⟩ (∑ x : U, _), inner_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rw [dirichletHeatKernel_of_mem t hy z.2, map_smul, inner_smul_right,
+  rw [dirichletHeatKernel_of_mem t hy z.property, map_smul, inner_smul_right,
     funToEuclidean_apply, inner_euclideanUnit_left, Real.sqrt_mul (le_of_lt (hm y))]
-  have hsqz : Real.sqrt (m z.1) * Real.sqrt (m z.1) = m z.1 :=
-    Real.mul_self_sqrt (le_of_lt (hm z.1))
-  field_simp [(Real.sqrt_pos.mpr (hm y)).ne', (Real.sqrt_pos.mpr (hm z.1)).ne']
+  have hsqz : Real.sqrt (m z.val) * Real.sqrt (m z.val) = m z.val :=
+    Real.mul_self_sqrt (le_of_lt (hm z.val))
+  field_simp [(Real.sqrt_pos.mpr (hm y)).ne', (Real.sqrt_pos.mpr (hm z.val)).ne']
   rw [sq, hsqz]
 
 private lemma inFormalDomain_dirichletHeatApply (b : X → X → ℝ) (m : X → ℝ) (U : Finset X)
@@ -892,18 +883,18 @@ theorem dirichletHeatKernel_nonneg {b : X → X → ℝ} (hb : IsGraphWeight b) 
   · by_cases hy : y ∈ U
     · rw [dirichletHeatKernel_of_mem t hx hy]
       refine mul_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)) ?_
-      let c : ℝ := ∑ z : U, weightedDegree b z.1 / m z.1
+      let c : ℝ := ∑ z : U, weightedDegree b z.val / m z.val
       let A : EuclideanSpace ℝ U →L[ℝ] EuclideanSpace ℝ U := c • 1 - dirichletSymmOp b m U
-      have hc_ge : ∀ z : U, weightedDegree b z.1 / m z.1 ≤ c := fun z ↦
-        Finset.single_le_sum (fun w _ ↦ div_nonneg (weightedDegree_nonneg hb w.1)
-          (le_of_lt (hm w.1))) (Finset.mem_univ z)
+      have hc_ge : ∀ z : U, weightedDegree b z.val / m z.val ≤ c := fun z ↦
+        Finset.single_le_sum (fun w _ ↦ div_nonneg (weightedDegree_nonneg hb w.val)
+          (le_of_lt (hm w.val))) (Finset.mem_univ z)
       have hA_nonneg : ∀ w : EuclideanSpace ℝ U, (∀ z : U, 0 ≤ w z) →
           ∀ z : U, 0 ≤ (t • A) w z := by
         intro w hw z
         rw [smul_apply, PiLp.smul_apply, smul_eq_mul]
         refine mul_nonneg ht ?_
-        have hAw : A w z = (c - weightedDegree b z.1 / m z.1) * w z +
-            ∑ q : U, (b z.1 q.1 / Real.sqrt (m z.1 * m q.1)) * w q := by
+        have hAw : A w z = (c - weightedDegree b z.val / m z.val) * w z +
+            ∑ q : U, (b z.val q.val / Real.sqrt (m z.val * m q.val)) * w q := by
           change (c • (1 : EuclideanSpace ℝ U →L[ℝ] EuclideanSpace ℝ U) -
             dirichletSymmOp b m U) w z = _
           rw [sub_apply, smul_apply, one_apply_eq_self, PiLp.sub_apply, PiLp.smul_apply,
@@ -912,7 +903,7 @@ theorem dirichletHeatKernel_nonneg {b : X → X → ℝ} (hb : IsGraphWeight b) 
         rw [hAw]
         exact add_nonneg (mul_nonneg (sub_nonneg.mpr (hc_ge z)) (hw z))
           (Finset.sum_nonneg fun q _ ↦ mul_nonneg
-            (div_nonneg (hb.nonneg z.1 q.1) (Real.sqrt_nonneg _)) (hw q))
+            (div_nonneg (hb.nonneg z.val q.val) (Real.sqrt_nonneg _)) (hw q))
       have hpow_nonneg : ∀ (k : ℕ) (z : U),
           0 ≤ (((t • A) ^ k) (euclideanUnit ⟨y, hy⟩)) z := by
         intro k
@@ -989,13 +980,13 @@ theorem parabolic_comparison_finset {b : X → X → ℝ} (hb : IsGraphWeight b)
     have hv_cont : ∀ z ∈ U, ContinuousOn (fun s ↦ v s z) (Set.Icc 0 t) := fun z hz ↦
       ((hw_cont z hz).mono (Set.Icc_subset_Icc_right (le_of_lt ht.2))).add
         (continuous_const.mul (continuous_const.add continuous_id)).continuousOn
-    have hex_min : ∀ z : U, ∃ s ∈ Set.Icc 0 t, ∀ τ ∈ Set.Icc 0 t, v s z.1 ≤ v τ z.1 :=
+    have hex_min : ∀ z : U, ∃ s ∈ Set.Icc 0 t, ∀ τ ∈ Set.Icc 0 t, v s z.val ≤ v τ z.val :=
       fun z ↦ isCompact_Icc.exists_isMinOn
-        (Set.nonempty_Icc.mpr (le_of_lt ht.1)) (hv_cont z.1 z.2)
+        (Set.nonempty_Icc.mpr (le_of_lt ht.1)) (hv_cont z.val z.property)
     choose sMin hsMin_mem hsMin_le using hex_min
     obtain ⟨z₀, -, hz₀_min⟩ := Finset.exists_min_image Finset.univ
-      (fun z : U ↦ v (sMin z) z.1) ⟨⟨y, hy⟩, Finset.mem_univ _⟩
-    let t₀ := sMin z₀; let y₀ := z₀.1; have hy₀ : y₀ ∈ U := z₀.2
+      (fun z : U ↦ v (sMin z) z.val) ⟨⟨y, hy⟩, Finset.mem_univ _⟩
+    let t₀ := sMin z₀; let y₀ := z₀.val; have hy₀ : y₀ ∈ U := z₀.property
     have ht₀_mem : t₀ ∈ Set.Icc 0 t := hsMin_mem z₀
     have hv_min : ∀ τ ∈ Set.Icc 0 t, ∀ z ∈ U, v t₀ y₀ ≤ v τ z := fun τ hτ z hz ↦
       (hz₀_min ⟨z, hz⟩ (Finset.mem_univ _)).trans (hsMin_le ⟨z, hz⟩ τ hτ)
@@ -1161,7 +1152,7 @@ theorem norm_exp_neg_smul_dirichletSymmOp_le {b : X → X → ℝ} (hb : IsGraph
       (Real.exp (-(L * t)) * ‖u‖) ^ 2 := by
     rw [← show NormedSpace.exp (t • (-dirichletSymmOp b m U)) u =
         NormedSpace.exp ((-t) • dirichletSymmOp b m U) u from by rw [smul_neg, neg_smul],
-      mul_pow, ← Real.exp_nat_mul]
+      mul_pow, ← Real.exp_natCast_mul]
     have hdiv : ‖F t‖ ^ 2 ≤ ‖u‖ ^ 2 / Real.exp (2 * L * t) :=
       (le_div_iff₀' (Real.exp_pos _)).mpr hle
     calc ‖F t‖ ^ 2 ≤ ‖u‖ ^ 2 / Real.exp (2 * L * t) := hdiv
@@ -1260,7 +1251,9 @@ theorem dirichletHeatKernel_mono {b : X → X → ℝ} (hb : IsGraphWeight b) {m
   · rw [dirichletHeatKernel_of_notMem_left b m t hx y]
     exact dirichletHeatKernel_nonneg hb hm V ht x y
 
-private lemma exp_neg_smul_dirichletSymmOp_eigenvector
+/-- An eigenvector of `dirichletSymmOp b m U` with eigenvalue $\mu$ is an eigenvector of
+$\exp((-t) H_U)$ with eigenvalue $e^{-t\mu}$. -/
+theorem exp_neg_smul_dirichletSymmOp_eigenvector
     (b : X → X → ℝ) (m : X → ℝ) (U : Finset X) (t : ℝ) (v : EuclideanSpace ℝ U) (μ : ℝ)
     (hv : dirichletSymmOp b m U v = μ • v) :
     NormedSpace.exp ((-t) • dirichletSymmOp b m U) v = Real.exp (-t * μ) • v := by
@@ -1273,17 +1266,16 @@ private lemma exp_neg_smul_dirichletSymmOp_eigenvector
       rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ih,
         smul_apply, map_smul, hv, smul_smul, smul_smul, mul_pow]
       congr 1; ring
-  let ev : A →L[ℝ] EuclideanSpace ℝ U :=
-    ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ U) v
+  let ev : A →L[ℝ] EuclideanSpace ℝ U := ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ U) v
   have hsum1 := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ)
     ((-t) • dirichletSymmOp b m U)).map ev ev.continuous
   have hsum2 : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹ * (-t * μ) ^ k) • v)
       (Real.exp (-t * μ) • v) := by
     have hs := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (-t * μ)).smul_const v
     rw [← Real.exp_eq_exp_ℝ] at hs
-    refine hs.congr_fun fun k ↦ ?_
-    change ((k.factorial : ℝ)⁻¹ • (-t * μ) ^ k) • v = ((k.factorial : ℝ)⁻¹ * (-t * μ) ^ k) • v
-    rw [smul_eq_mul]
+    exact hs.congr_fun fun k ↦ by
+      change ((k.factorial : ℝ)⁻¹ • (-t * μ) ^ k) • v = ((k.factorial : ℝ)⁻¹ * (-t * μ) ^ k) • v
+      rw [smul_eq_mul]
   refine hsum1.unique (hsum2.congr_fun fun k ↦ ?_)
   change ev ((k.factorial : ℝ)⁻¹ • ((-t) • dirichletSymmOp b m U) ^ k) = _
   rw [ContinuousLinearMap.apply_apply, smul_apply, hpow k, smul_smul]
@@ -1302,10 +1294,10 @@ theorem sum_mul_dirichletHeatKernel_diag_eq {b : X → X → ℝ} (hb : IsGraphW
     finrank_euclideanSpace.trans (Fintype.card_coe U)
   let B := hsym.eigenvectorBasis hn
   let μ := hsym.eigenvalues hn
-  have hdiag : ∀ x : U, m x.1 * dirichletHeatKernel b m U t x.1 x.1 =
+  have hdiag : ∀ x : U, m x.val * dirichletHeatKernel b m U t x.val x.val =
       ⟪euclideanUnit x, NormedSpace.exp ((-t) • dirichletSymmOp b m U) (euclideanUnit x)⟫_ℝ := by
-    intro x; rw [dirichletHeatKernel_of_mem t x.2 x.2, Real.sqrt_mul_self (le_of_lt (hm x.1))]
-    field_simp [(hm x.1).ne']
+    intro x; rw [dirichletHeatKernel_of_mem t x.property x.property,
+      Real.sqrt_mul_self (hm x.val).le]; field_simp [(hm x.val).ne']
   rw [← Finset.sum_attach U]; simp_rw [hdiag]
   have hexp_basis : ∀ i : Fin U.card,
       NormedSpace.exp ((-t) • dirichletSymmOp b m U) (B i) = Real.exp (-t * μ i) • B i :=
@@ -1346,18 +1338,18 @@ theorem exists_eigenvalue_eq_dirichletEigenvalue {b : X → X → ℝ} (hb : IsG
   let B := hsym.eigenvectorBasis hn; let μ := hsym.eigenvalues hn
   let i₀ : Fin U.card := ⟨U.card - 1, Nat.sub_lt (Finset.card_pos.mpr hU) one_pos⟩
   have hmin : ∀ i : Fin U.card, μ i₀ ≤ μ i := fun i ↦
-    hsym.eigenvalues_antitone hn (Nat.le_sub_one_of_lt i.2)
+    hsym.eigenvalues_antitone hn (Nat.le_sub_one_of_lt i.isLt)
   refine ⟨i₀, le_antisymm ?_ ?_⟩
   · refine le_dirichletEigenvalue hm (Finset.coe_nonempty.mpr hU) fun φ hsupp ↦ ?_
     let u : EuclideanSpace ℝ U :=
-      (WithLp.linearEquiv 2 ℝ (U → ℝ)).symm fun x ↦ Real.sqrt (m x.1) * φ x.1
+      (WithLp.linearEquiv 2 ℝ (U → ℝ)).symm fun x ↦ Real.sqrt (m x.val) * φ x.val
     have hφ_supp : φ.support ⊆ U := Finset.coe_subset.mp hsupp
     have hnorm : weightedNormSq m φ = ‖u‖ ^ 2 := by
       rw [weightedNormSq_eq_sum_of_support_subset hφ_supp, EuclideanSpace.real_norm_sq_eq,
         ← Finset.sum_attach U]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      change _ = (Real.sqrt (m x.1) * φ x.1) ^ 2
-      rw [mul_pow, Real.sq_sqrt (le_of_lt (hm x.1))]
+      change _ = (Real.sqrt (m x.val) * φ x.val) ^ 2
+      rw [mul_pow, Real.sq_sqrt (le_of_lt (hm x.val))]
     have hform : schrodingerForm b 0 φ = ⟪u, dirichletSymmOp b m U u⟫_ℝ := by
       have heq : euclideanToFinsupp m U u = φ := by
         ext z; by_cases hz : z ∈ U
@@ -1395,8 +1387,8 @@ theorem exp_neg_dirichletEigenvalue_le_trace {b : X → X → ℝ} (hb : IsGraph
     Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) ≤
       ∑ x ∈ U, m x * dirichletHeatKernel b m U t x x := by
   obtain ⟨i₀, hi₀⟩ := exists_eigenvalue_eq_dirichletEigenvalue hb hm hU
-  rw [sum_mul_dirichletHeatKernel_diag_eq hb hm U t]
-  rw [show Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) =
+  rw [sum_mul_dirichletHeatKernel_diag_eq hb hm U t,
+    show Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) =
       Real.exp (-t * (isSymmetric_dirichletSymmOp hb m U).eigenvalues
         (finrank_euclideanSpace.trans (Fintype.card_coe U)) i₀) from by rw [hi₀]; ring_nf]
   exact Finset.single_le_sum (s := Finset.univ)
@@ -1404,18 +1396,73 @@ theorem exp_neg_dirichletEigenvalue_le_trace {b : X → X → ℝ} (hb : IsGraph
       (finrank_euclideanSpace.trans (Fintype.card_coe U)) i))
     (fun i _ ↦ Real.exp_nonneg _) (Finset.mem_univ i₀)
 
+/-- For every $f : X \to \mathbb{R}$ and exponent $p \in [0, \infty]$, $P_t^U f$ vanishes outside
+$U$ and therefore belongs to $\ell^p(X, m)$. -/
+theorem memWeightedLp_dirichletHeatApply {b : X → X → ℝ} (m : X → ℝ) (p : ENNReal) (U : Finset X)
+    (t : ℝ) (f : X → ℝ) : MemWeightedLp m p (dirichletHeatApply b m U t f) :=
+  (coe_finsetOnFinsupp U (f := dirichletHeatApply b m U t f) fun _ hx ↦
+    dirichletHeatApply_of_notMem b m t f hx) ▸ memWeightedLp_finsupp m p _
+
+/-- Energy contraction for `dirichletHeatApply`: for $t \ge 0$ and $f : X \to \mathbb{R}$,
+$\sum_{x \in U} m(x) (P_t^U f)(x)^2 \le e^{-2 \lambda(U) t} \sum_{x \in U} m(x) f(x)^2$. -/
+theorem sum_mul_dirichletHeatApply_sq_le {b : X → X → ℝ} (hb : IsGraphWeight b) {m : X → ℝ}
+    (hm : ∀ x, 0 < m x) (U : Finset X) {t : ℝ} (ht : 0 ≤ t) (f : X → ℝ) :
+    ∑ x ∈ U, m x * (dirichletHeatApply b m U t f x) ^ 2 ≤
+      Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) *
+        ∑ x ∈ U, m x * (f x) ^ 2 := by
+  let u := NormedSpace.exp ((-t) • dirichletSymmOp b m U) (funToEuclidean m U f)
+  have hL : ∑ x ∈ U, m x * (dirichletHeatApply b m U t f x) ^ 2 = ‖u‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_attach U]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [dirichletHeatApply_eq_exp hm U t f x.property, mul_pow, inv_pow, Real.sq_sqrt (hm x.val).le]
+    dsimp only [u]; field_simp [(hm x.val).ne']
+  have hR : ∑ x ∈ U, m x * (f x) ^ 2 = ‖funToEuclidean m U f‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_attach U]
+    exact Finset.sum_congr rfl fun x _ ↦ by
+      rw [show (funToEuclidean m U f x) ^ 2 = (Real.sqrt (m x.val) * f x.val) ^ 2 from rfl,
+        mul_pow, Real.sq_sqrt (hm x.val).le]
+  have hsq := pow_le_pow_left₀ (norm_nonneg _)
+    (norm_exp_neg_smul_dirichletSymmOp_le hb hm U ht (funToEuclidean m U f)) 2
+  rw [mul_pow, ← Real.exp_natCast_mul] at hsq
+  rw [hL, hR]; exact hsq.trans_eq (by congr 2; push_cast; ring)
+
+/-- Canonical $\ell^2(X, m)$ contraction bound for the finite-domain Dirichlet heat semigroup
+`dirichletHeatApply`: $\|P_t^U u\|_{\ell^2(m)} \le e^{-\lambda(U) t} \|u\|_{\ell^2(m)}$. -/
+theorem norm_dirichletHeatApply_le {b : X → X → ℝ} (hb : IsGraphWeight b) {m : X → ℝ}
+    (hm : ∀ x, 0 < m x) (U : Finset X) {t : ℝ} (ht : 0 ≤ t) (u : WeightedLp m hm 2) :
+    ‖WeightedLp.ofMem hm (dirichletHeatApply b m U t u)
+        (memWeightedLp_dirichletHeatApply (b := b) m 2 U t u)‖ ≤
+      Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) * ‖u‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.exp_nonneg _) (norm_nonneg _))).mp ?_
+  rw [WeightedLp.norm_two_sq_eq_tsum, tsum_eq_sum (s := U)]
+  · have hsum_u : ∑ x ∈ U, m x * (u x) ^ 2 ≤ ‖u‖ ^ 2 := by
+      rw [u.norm_two_sq_eq_tsum]
+      exact (Summable.sum_le_tsum U (fun x _ ↦ mul_nonneg (hm x).le (sq_nonneg _))
+        ((u.summable_mul_mul_two u).congr fun _ ↦ by ring)).trans_eq (tsum_congr fun _ ↦ by ring)
+    have hexp : Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) =
+        (Real.exp (-(dirichletEigenvalue b m (U : Set X) * t))) ^ 2 := by
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+    calc ∑ x ∈ U, (WeightedLp.ofMem hm (dirichletHeatApply b m U t u)
+            (memWeightedLp_dirichletHeatApply (b := b) m 2 U t u) x) ^ 2 * m x
+        = ∑ x ∈ U, m x * (dirichletHeatApply b m U t u x) ^ 2 :=
+          Finset.sum_congr rfl fun _ _ ↦ by rw [WeightedLp.coe_ofMem]; ring
+      _ ≤ Real.exp (-(2 * dirichletEigenvalue b m (U : Set X) * t)) *
+            ∑ x ∈ U, m x * (u x) ^ 2 := sum_mul_dirichletHeatApply_sq_le hb hm U ht u
+      _ ≤ (Real.exp (-(dirichletEigenvalue b m (U : Set X) * t)) * ‖u‖) ^ 2 := by
+          rw [mul_pow, ← hexp]; exact mul_le_mul_of_nonneg_left hsum_u (Real.exp_nonneg _)
+  · intro x hx
+    rw [WeightedLp.coe_ofMem, dirichletHeatApply_of_notMem b m t u hx, sq, zero_mul, zero_mul]
+
 end FiniteDirichletHeatKernel
 
 /-! ### Concrete Two-Vertex Benchmarks -/
 
 section ConcreteWitnesses
 
-/-- Concrete two-vertex benchmark: on $K_2 = \mathrm{Fin}\,2$ with unit edge weight and unit
-vertex measure, the singleton Dirichlet heat kernel is strictly positive on $\{0\}$ at $t = 1$
-(hence so is the full-graph kernel by domain monotonicity), while vanishing outside $\{0\}$. -/
+/-- Concrete two-vertex benchmark on $K_2 = \mathrm{Fin}\,2$: singleton positivity at $t = 1$
+and exterior vanishing. -/
 theorem exists_dirichletHeatKernel_fin2 :
-    ∃ (b : Fin 2 → Fin 2 → ℝ) (m : Fin 2 → ℝ),
-      IsGraphWeight b ∧ (∀ x, 0 < m x) ∧
+    ∃ (b : Fin 2 → Fin 2 → ℝ) (m : Fin 2 → ℝ), IsGraphWeight b ∧ (∀ x, 0 < m x) ∧
       dirichletHeatKernel b m ({0} : Finset (Fin 2)) 0 0 0 = 1 ∧
       0 < dirichletHeatKernel b m Finset.univ 1 0 0 ∧
       dirichletHeatKernel b m ({0} : Finset (Fin 2)) 1 0 1 = 0 := by
@@ -1429,33 +1476,23 @@ theorem exists_dirichletHeatKernel_fin2 :
   exact (Real.exp_pos _).trans_le
     (htr.trans (dirichletHeatKernel_mono hb hm (Finset.subset_univ _) zero_le_one 0 0))
 
-/-- Strict domain-monotonicity benchmark on $K_2 = \mathrm{Fin}\,2$: the singleton Dirichlet
-eigenvalue satisfies $\lambda(\{0\}) = 1$, whereas the global spectral bottom vanishes
-($\Lambda = 0 < \lambda(\{0\})$). -/
+/-- Strict domain-monotonicity benchmark on $K_2 = \mathrm{Fin}\,2$: $\lambda(\{0\}) = 1 > 0 =
+\Lambda$. -/
 theorem exists_dirichletEigenvalue_gt_spectralBottom_fin2 :
-    ∃ (b : Fin 2 → Fin 2 → ℝ) (m : Fin 2 → ℝ),
-      IsGraphWeight b ∧ (∀ x, 0 < m x) ∧
-      dirichletEigenvalue b m ({0} : Set (Fin 2)) = 1 ∧
-      spectralBottom b m = 0 := by
+    ∃ (b : Fin 2 → Fin 2 → ℝ) (m : Fin 2 → ℝ), IsGraphWeight b ∧ (∀ x, 0 < m x) ∧
+      dirichletEigenvalue b m ({0} : Set (Fin 2)) = 1 ∧ spectralBottom b m = 0 := by
   let b := simpleGraphWeight (⊤ : SimpleGraph (Fin 2))
   have hb : IsGraphWeight b := isGraphWeight_simpleGraphWeight _
   have hm : ∀ x : Fin 2, 0 < (1 : ℝ) := fun _ ↦ zero_lt_one
-  refine ⟨b, fun _ ↦ 1, hb, hm, ?_, ?_⟩
+  refine ⟨b, fun _ ↦ 1, hb, hm, ?_, le_antisymm ?_ (spectralBottom_nonneg hb hm)⟩
   · have hb01 : b 0 1 = 1 := simpleGraphWeight_of_adj (G := (⊤ : SimpleGraph (Fin 2))) (by decide)
     rw [dirichletEigenvalue_singleton hb hm 0, weightedDegree_def, tsum_fintype, Fin.sum_univ_two,
-      hb.diag 0, hb01]
-    norm_num
-  · refine le_antisymm ?_ (spectralBottom_nonneg hb hm)
-    let φ : Fin 2 →₀ ℝ := Finsupp.equivFunOnFinite.symm (fun _ ↦ 1)
-    have hφ : φ ≠ 0 := fun h ↦ by
-      have h0 : φ 0 = 0 := DFunLike.congr_fun h 0
-      norm_num [φ] at h0
-    have hform : schrodingerForm b 0 φ = 0 := by
-      rw [schrodingerForm_zero_pot_eq]; simp [φ]
-    have huniv : dirichletEigenvalue b (fun _ ↦ 1) (Set.univ : Set (Fin 2)) ≤ 0 := by
-      simpa [hform] using dirichletEigenvalue_le_div hb hm hφ (Set.subset_univ _)
-    exact (spectralBottom_le_dirichletEigenvalue hb hm Set.univ_nonempty).trans huniv
+      hb.diag 0, hb01]; norm_num
+  · let φ : Fin 2 →₀ ℝ := Finsupp.equivFunOnFinite.symm (fun _ ↦ 1)
+    have hφ : φ ≠ 0 := fun h ↦ by have h0 : φ 0 = 0 := DFunLike.congr_fun h 0; norm_num [φ] at h0
+    have hform : schrodingerForm b 0 φ = 0 := by rw [schrodingerForm_zero_pot_eq]; simp [φ]
+    exact (spectralBottom_le_dirichletEigenvalue hb hm Set.univ_nonempty).trans
+      (by simpa [hform] using dirichletEigenvalue_le_div hb hm hφ (Set.subset_univ _))
 
 end ConcreteWitnesses
-
 end WeightedGraph

@@ -69,6 +69,11 @@ This module develops the theory of ascending HNN-extensions built directly on Ma
   `BaumslagSolitar.oneTwoReducedNormalForm_eval_notMem_range`,
   `BaumslagSolitar.oneTwo_nonreduced_collision`,
   `BaumslagSolitar.oneTwo_ascendingHNN_nonreduced_collision`.
+
+## References
+
+* Eduardo Silva, *Subshifts and colorings on ascending HNN-extensions of finitely generated
+  abelian groups*, arXiv:2103.04414 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

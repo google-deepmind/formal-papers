@@ -20,7 +20,7 @@ standard consequences on canonical `SimpleGraph` and `EuclideanSpace`
 carriers:
 
 1. **Base-case (under standard Lean axioms) witnesses and non-vacuity
-   (`\label{prop:fgr-ght-jj-witnesses}`)**:
+**:
    - Complete-graph base cases $K_V$ on $|V| \ge d + 2$ vertices in $\mathbb{R}^d$: global rigidity
      together with a positive-semidefinite equilibrium stress achieving maximal rank
      $\mathrm{rank}(\Omega(\omega)) + d + 1 = |V|$.
@@ -35,7 +35,7 @@ carriers:
    - Nontrivial positive and negative non-vacuity witnesses for
      `SimpleGraph.IsRedundantlyRigidGraph` and generic `EuclideanGeometry.IsGloballyRigid`.
 2. **Under standard Lean axioms, hypothesis-sharpness counterexamples
-   (`\label{prop:fgr-ght-jj-witnesses}`)**:
+**:
    - Sharpness of genericity (`IsGenericConfig`) for both Gortler--Healy--Thurston and
      Jackson--Jordán via the collinear unit-step $4$-cycle `collinearStepConfig` ($p(k) = (k, 0)$):
      universally globally rigid yet every equilibrium stress has rank $0$ or $2$ (never $1$), and
@@ -47,10 +47,10 @@ carriers:
      $\overline{K}_3$ in $\mathbb{R}^2$ (`sharpness_card_ge_add_two_connelly`) and the collinear
      triangle plus isolated vertex $K_3 \sqcup K_1$ in $\mathbb{R}^2$ with a full-rank PSD stress
      (`sharpness_generic_connelly`).
-3. **Canonical megatheorem pillars and consequences (`\label{thm:fgr-ght-stress-necessity}`,
-   `\label{thm:fgr-connelly-generic-sufficiency}`, `\label{cor:fgr-ght-consequences}`,
-   `\label{thm:fgr-jackson-jordan-planar}`, `\label{cor:fgr-jackson-jordan-consequences}`,
-   `\label{rem:fgr-megatheorem-architecture}`)**:
+3. **Canonical megatheorem pillars and consequences (
+
+
+ )**:
    - `EuclideanGeometry.gortlerHealyThurston_exists_stressMatrix_rank` and
      `EuclideanGeometry.connelly_isGloballyRigid_of_stressMatrix_rank`, yielding the exact
      Connelly--Gortler--Healy--Thurston characterization (additive rank, subtraction rank, and
@@ -150,9 +150,9 @@ private lemma not_isVertexConnected_three_of_adj_zero {G : SimpleGraph (Fin 4)}
   cases w with
   | cons hadj _ =>
     rename_i v _
-    rcases hadj0 v.1 hadj with hv | hv
-    · exact v.2 (by simp [s, hv])
-    · exact v.2 (by simp [s, hv])
+    rcases hadj0 v.val hadj with hv | hv
+    · exact v.property (by simp [s, hv])
+    · exact v.property (by simp [s, hv])
 
 /-- The complete graph $K_4$ on `Fin 4` is $3$-vertex-connected. -/
 theorem isVertexConnected_three_top_fin_four :
@@ -476,7 +476,7 @@ theorem rank_stressMatrix_eq_zero_or_two_collinearStepConfig {ω : Fin 4 → Fin
       rw [Fintype.linearIndependent_iff]
       intro a ha
       have hcoord : ∀ r : Fin 4, a 0 * M r 0 + a 1 * M r 1 = 0 := fun r ↦ by
-        have hr := congrArg (fun x : LinearMap.range M.mulVecLin ↦ x.1 r) ha
+        have hr := congrArg (fun x : LinearMap.range M.mulVecLin ↦ x.val r) ha
         simpa [v, Fin.sum_univ_two, Matrix.mulVec_single, mul_comm] using hr
       have hr3 := hcoord 3
       have hr2 := hcoord 2
@@ -489,7 +489,8 @@ theorem rank_stressMatrix_eq_zero_or_two_collinearStepConfig {ω : Fin 4 → Fin
       · exact ha0
       · exact ha1
     have hge2 : 2 ≤ M.rank := by
-      simpa [Matrix.rank, Fintype.card_fin] using hv_li.fintype_card_le_finrank
+      simpa [Matrix.finrank_range_mulVecLin, Fintype.card_fin] using
+        hv_li.fintype_card_le_finrank
     let kvec : Fin 2 → LinearMap.ker M.mulVecLin := fun i ↦
       match i with
       | 0 => ⟨fun _ ↦ 1, range_stressAffineEvalMap_le_ker_stressMatrix hω ⟨(0, 1), by
@@ -499,8 +500,8 @@ theorem rank_stressMatrix_eq_zero_or_two_collinearStepConfig {ω : Fin 4 → Fin
     have hk_li : LinearIndependent ℝ kvec := by
       rw [Fintype.linearIndependent_iff]
       intro a ha
-      have h0 := congrArg (fun x : LinearMap.ker M.mulVecLin ↦ x.1 0) ha
-      have h1 := congrArg (fun x : LinearMap.ker M.mulVecLin ↦ x.1 1) ha
+      have h0 := congrArg (fun x : LinearMap.ker M.mulVecLin ↦ x.val 0) ha
+      have h1 := congrArg (fun x : LinearMap.ker M.mulVecLin ↦ x.val 1) ha
       simp only [kvec, Fin.sum_univ_two, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
         Pi.smul_apply, smul_eq_mul, Submodule.coe_zero, Pi.zero_apply, Fin.val_zero, Fin.val_one,
         Nat.cast_zero, Nat.cast_one, mul_one, mul_zero, add_zero] at h0 h1
@@ -511,8 +512,8 @@ theorem rank_stressMatrix_eq_zero_or_two_collinearStepConfig {ω : Fin 4 → Fin
     have hker_ge2 : 2 ≤ Module.finrank ℝ (LinearMap.ker M.mulVecLin) := by
       simpa [Fintype.card_fin] using hk_li.fintype_card_le_finrank
     have hrn : M.rank + Module.finrank ℝ (LinearMap.ker M.mulVecLin) = 4 := by
-      simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] using
-        LinearMap.finrank_range_add_finrank_ker M.mulVecLin
+      simpa [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card,
+        Fintype.card_fin] using LinearMap.finrank_range_add_finrank_ker M.mulVecLin
     change M.rank = 2
     omega
 
@@ -674,12 +675,13 @@ theorem sharpness_generic_connelly :
         change (stressMatrix ω).mulVec x ∈ Submodule.span ℝ {v}
         rw [hmul]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
+      rw [← Matrix.finrank_range_mulVecLin]
       exact (Submodule.finrank_mono hsub).trans (by
         simpa using finrank_span_le_card ({v} : Set (Fin 4 → ℝ)))
     have hne : (stressMatrix ω).rank ≠ 0 := by
       intro h0
       have hbot : LinearMap.range (Matrix.mulVecLin (stressMatrix ω)) = ⊥ :=
-        Submodule.finrank_eq_zero.mp h0
+        Submodule.finrank_eq_zero.mp ((Matrix.finrank_range_mulVecLin _).trans h0)
       have hmem : (stressMatrix ω).mulVec (Pi.single 0 1) ∈
           LinearMap.range (Matrix.mulVecLin (stressMatrix ω)) := ⟨Pi.single 0 1, rfl⟩
       rw [hbot, Submodule.mem_bot, hmul] at hmem
@@ -839,7 +841,7 @@ theorem isGloballyRigid_iff_exists_ker_stressMatrix_eq_range_stressAffineEvalMap
   · exact ker_stressMatrix_eq_range_stressAffineEvalMap hspan hω (by omega)
   · have hrn : (stressMatrix ω).rank +
         Module.finrank ℝ (LinearMap.ker (Matrix.mulVecLin (stressMatrix ω))) = Fintype.card V := by
-      simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
+      simpa [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] using
         LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin (stressMatrix ω))
     rw [hker, finrank_range_stressAffineEvalMap_of_affineSpan_eq_top hspan] at hrn
     omega

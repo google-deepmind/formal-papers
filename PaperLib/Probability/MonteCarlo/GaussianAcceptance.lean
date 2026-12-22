@@ -35,6 +35,11 @@ existence and uniqueness of optimal scaling maximizers.
   `ProbabilityTheory.isStrictMaxOn_powerGaussianTail`,
   `ProbabilityTheory.existsUnique_longitudinalSpeed_root`,
   `ProbabilityTheory.isStrictMaxOn_longitudinalSpeed`.
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +282,7 @@ private lemma integral_Iic_sub_mul_gaussianPDFReal (m b : ℝ) :
       rw [TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one m 1 x]; simp
     simp only [sub_zero, NNReal.coe_one, div_one, hshift]; ring
   have hlim : Tendsto (fun x : ℝ ↦ -gaussianPDFReal 0 1 (x - m)) atBot (𝓝 0) := by
-    have hbot := TauCeti.Probability.tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left
+    have hbot := (TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left
       _root_.atBot_le_cocompact
     have hprod : Tendsto (fun y : ℝ ↦ y⁻¹ * (y * gaussianPDFReal 0 1 y)) atBot (𝓝 0) := by
       simpa using tendsto_inv_atBot_zero.mul hbot
@@ -319,7 +324,7 @@ private lemma integral_Iic_sq_sub_mul_gaussianPDFReal (m b : ℝ) :
   have hlim : Tendsto (fun x : ℝ ↦ -(x - m) * gaussianPDFReal 0 1 (x - m)) atBot (𝓝 0) := by
     have hsub : Tendsto (fun x : ℝ ↦ x - m) atBot atBot :=
       tendsto_atBot_add_const_right _ (-m) tendsto_id
-    have h := (TauCeti.Probability.tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left
+    have h := ((TauCeti.Probability.tendsto_mul_gaussianPDFReal_cocompact 0 1).mono_left
       _root_.atBot_le_cocompact).neg.comp hsub
     rw [neg_zero] at h; exact h.congr fun x ↦ by dsimp only [Function.comp_def]; ring
   have hint2 := (integrable_sub_pow_mul_gaussianPDFReal m 2).integrableOn (s := Set.Iic b)

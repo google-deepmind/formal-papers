@@ -547,13 +547,15 @@ theorem repTrace_eq_sum_compositionSeries
   let f : Fin s.length → A →ₗ[k] k := fun r ↦
     repTrace k A (↥(s r.succ) ⧸ Submodule.comap (s r.succ).subtype (s r.castSucc))
   have hstep : ∀ i : Fin (s.length + 1),
-      repTrace k A ↥(s i) = ∑ r : Fin i.1, f ⟨r.1, r.2.trans_le (Nat.le_of_lt_succ i.2)⟩ := by
+      repTrace k A ↥(s i) =
+          ∑ r : Fin i.val, f ⟨r.val, r.isLt.trans_le (Nat.le_of_lt_succ i.isLt)⟩ := by
     intro i
     refine Fin.induction ?_ ?_ i
     · have h0 : s 0 = ⊥ := s.apply_zero.trans hs_bot
       have : Subsingleton ↥(s 0) := h0 ▸ inferInstance
       rw [repTrace_subsingleton (k := k) (A := A) (M := ↥(s 0))]
-      exact (Finset.sum_empty (f := fun r : Fin 0 ↦ f ⟨r.1, r.2.trans_le (Nat.zero_le _)⟩)).symm
+      exact (Finset.sum_empty (f :=
+          fun r : Fin 0 ↦ f ⟨r.val, r.isLt.trans_le (Nat.zero_le _)⟩)).symm
     · intro j ih
       have : Module.Finite k ↥(s j.succ) :=
         Module.Finite.of_injective ((s j.succ).subtype.restrictScalars k)
@@ -561,15 +563,15 @@ theorem repTrace_eq_sum_compositionSeries
       let W : Submodule A ↥(s j.succ) := Submodule.comap (s j.succ).subtype (s j.castSucc)
       have hle : s j.castSucc ≤ s j.succ := (s.step j).le
       have hequiv : ↥W ≃ₗ[A] ↥(s j.castSucc) :=
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, y.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, y.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       rw [repTrace_submodule_add_quotient W, repTrace_congr hequiv, ih]
-      exact (Fin.sum_univ_castSucc (n := j.1)
-        (fun r : Fin (j.1 + 1) ↦ f ⟨r.1, r.2.trans_le j.2⟩)).symm
+      exact (Fin.sum_univ_castSucc (n := j.val)
+        (fun r : Fin (j.val + 1) ↦ f ⟨r.val, r.isLt.trans_le j.isLt⟩)).symm
   have htop' : s (Fin.last s.length) = ⊤ := s.apply_last.trans hs_top
   have hM : M ≃ₗ[A] ↥(s (Fin.last s.length)) :=
     Submodule.topEquiv.symm.trans (LinearEquiv.ofEq _ _ htop'.symm)

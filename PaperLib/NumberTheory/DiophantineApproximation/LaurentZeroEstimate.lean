@@ -1087,11 +1087,12 @@ private lemma exists_det_ne_zero_of_row_linearIndependent {E : Type*} [Field E]
       simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] using
         (by rw [← hz]; exact Finset.sum_congr rfl fun i _ ↦ mul_comm (c i) (rowVec i z))))
   have hrankA : A.rank = N := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj (LinearMap.ker_eq_bot.mp hkerA),
-      Module.finrank_fin_fun]
+    rw [← Matrix.finrank_range_mulVecLin,
+      LinearMap.finrank_range_of_inj (LinearMap.ker_eq_bot.mp hkerA), Module.finrank_fin_fun]
   have hrankAT : Aᵀ.rank = N := by rw [Matrix.rank_transpose, hrankA]
   have hrangeAT : LinearMap.range Aᵀ.mulVecLin = ⊤ :=
-    Submodule.eq_top_of_finrank_eq (by rw [← Matrix.rank, hrankAT, Module.finrank_fin_fun])
+    Submodule.eq_top_of_finrank_eq
+      (by rw [Matrix.finrank_range_mulVecLin, hrankAT, Module.finrank_fin_fun])
   set r : ↥Ω → (Fin N → E) := fun z i ↦ rowVec i z
   have hspan_r : Submodule.span E (Set.range r) = ⊤ := by
     rw [← hrangeAT]
@@ -1119,7 +1120,7 @@ private lemma exists_det_ne_zero_of_row_linearIndependent {E : Type*} [Field E]
       Finset.mem_univ, true_and]
     exact ⟨fun h ↦ h.2, fun hv ↦ ⟨by simpa using hS_sub hv, hv⟩⟩
   have hliT : LinearIndependent E (fun v : ↥T ↦ (v : Fin N → E)) :=
-    hliS.comp (fun v : ↥T ↦ (⟨v.1, hT_coe ▸ v.2⟩ : ↥S))
+    hliS.comp (fun v : ↥T ↦ (⟨v.val, hT_coe ▸ v.property⟩ : ↥S))
       (fun _ _ h ↦ Subtype.ext (congr_arg (Subtype.val : ↥S → Fin N → E) h))
   have hspanT : ⊤ ≤ Submodule.span E (Set.range (fun v : ↥T ↦ (v : Fin N → E))) := by
     rw [Subtype.range_coe_subtype]
@@ -1131,8 +1132,8 @@ private lemma exists_det_ne_zero_of_row_linearIndependent {E : Type*} [Field E]
     rw [Module.finrank_fin_fun, Fintype.card_coe] at this
     exact this.symm
   let eT : Fin N ≃ ↥T := (T.equivFinOfCardEq hT_card).symm
-  have hch : ∀ j : Fin N, ∃ z : ↥Ω, r z = (eT j).1 := fun j ↦
-    hS_sub (hT_coe ▸ (eT j).2)
+  have hch : ∀ j : Fin N, ∃ z : ↥Ω, r z = (eT j).val := fun j ↦
+    hS_sub (hT_coe ▸ (eT j).property)
   choose pts hpts using hch
   have hli_pts : LinearIndependent E (fun j : Fin N ↦ r (pts j)) := by
     have h1 : (fun j : Fin N ↦ r (pts j)) = (fun v : ↥T ↦ (v : Fin N → E)) ∘ eT := by
@@ -1173,36 +1174,36 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
       Function.Injective pts ∧
       (∀ j, pts j ∈ latticeDiamond a₁ a₂ (T₁ + T₂)) ∧
       (Matrix.of fun i j : Fin (liftedTriSet M q c₀).card ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
             (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
           (α₁ ^ (pts j).1 * α₂ ^ (pts j).2) ^
-            (((idx i).1.2 : ℤ) - (M : ℤ))).det ≠ 0 := by
+            (((idx i).val.2 : ℤ) - (M : ℤ))).det ≠ 0 := by
   classical
   let N : ℕ := (liftedTriSet M q c₀).card
   set Ω : Finset (ℤ × ℤ) := latticeDiamond a₁ a₂ (T₁ + T₂)
   set rowVec : Fin N → (↥Ω → E) := fun i z ↦
-    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
-        (((z.1.1 * b₂ + z.1.2 * b₁ : ℤ) : E)) *
-      (α₁ ^ z.1.1 * α₂ ^ z.1.2) ^ (idx i).1.2
+    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
+        (((z.val.1 * b₂ + z.val.2 * b₁ : ℤ) : E)) *
+      (α₁ ^ z.val.1 * α₂ ^ z.val.2) ^ (idx i).val.2
   have hli_row : LinearIndependent E rowVec := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     set P : (E[X])[X] := ∑ i : Fin N,
       Polynomial.C (Polynomial.C (c i) *
-        (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)) *
-        Polynomial.X ^ (idx i).1.2
+        (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)) *
+        Polynomial.X ^ (idx i).val.2
     have hP_Y : P.natDegree ≤ 2 * M := by
       refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun i _ ↦ ?_)
       dsimp only [Function.comp_apply]
-      have hmem := (mem_liftedTriSet.mp (idx i).2).1
+      have hmem := (mem_liftedTriSet.mp (idx i).property).1
       calc (Polynomial.C (Polynomial.C (c i) *
-              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)) *
-              Polynomial.X ^ (idx i).1.2).natDegree
+              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)) *
+              Polynomial.X ^ (idx i).val.2).natDegree
           ≤ (Polynomial.C (Polynomial.C (c i) *
-              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map
+              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map
                 (algebraMap ℚ E))).natDegree +
-            (Polynomial.X ^ (idx i).1.2 : (E[X])[X]).natDegree := Polynomial.natDegree_mul_le
-        _ ≤ 0 + (idx i).1.2 :=
+            (Polynomial.X ^ (idx i).val.2 : (E[X])[X]).natDegree := Polynomial.natDegree_mul_le
+        _ ≤ 0 + (idx i).val.2 :=
             add_le_add (le_of_eq (Polynomial.natDegree_C _)) (Polynomial.natDegree_X_pow_le _)
         _ ≤ 2 * M := by omega
     have hP_X : ∀ l, (P.coeff l).natDegree ≤ liftedTriDeg M q c₀ l := by
@@ -1214,19 +1215,19 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
       split_ifs with hl
       · subst hl
         rw [mul_one]
-        have hkle := (mem_liftedTriSet.mp (idx i).2).2
+        have hkle := (mem_liftedTriSet.mp (idx i).property).2
         calc (Polynomial.C (c i) *
-                (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map
+                (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map
                   (algebraMap ℚ E)).natDegree
             ≤ (Polynomial.C (c i)).natDegree +
-              ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map
+              ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map
                 (algebraMap ℚ E)).natDegree :=
               Polynomial.natDegree_mul_le
-          _ = 0 + (idx i).1.1 := by
+          _ = 0 + (idx i).val.1 := by
               rw [Polynomial.natDegree_C,
                 Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ E).injective,
                 TauCeti.natDegree_multichoose_X_add_one]
-          _ ≤ liftedTriDeg M q c₀ (idx i).1.2 := by omega
+          _ ≤ liftedTriDeg M q c₀ (idx i).val.2 := by omega
       · simp
     have hvan : ∀ p ∈ Ω,
         P.evalEval ((p.1 * b₂ + p.2 * b₁ : ℤ) : E) (α₁ ^ p.1 * α₂ ^ p.2) = 0 := by
@@ -1243,8 +1244,8 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
       rw [heval_sum]
       have hterm : ∀ i : Fin N,
           (Polynomial.C (Polynomial.C (c i) *
-            (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)) *
-            Polynomial.X ^ (idx i).1.2).evalEval xp yp = c i * rowVec i ⟨p, hp⟩ := fun i ↦ by
+            (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)) *
+            Polynomial.X ^ (idx i).val.2).evalEval xp yp = c i * rowVec i ⟨p, hp⟩ := fun i ↦ by
         rw [Polynomial.evalEval_mul, Polynomial.evalEval_C, Polynomial.evalEval_pow,
           Polynomial.evalEval_X, Polynomial.eval_mul, Polynomial.eval_C]
         simp only [rowVec, xp, yp, mul_assoc]
@@ -1256,8 +1257,8 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
       exact zero_estimate_liftedTri hM hq ha₁ ha₂ hα₁ hα₂ hcard₁ hcard₂ hinj_x hinj_y
         P hPne hP_Y hP_X hvan
     intro i₀
-    set l₀ := (idx i₀).1.2
-    have hl₀ : l₀ ≤ 2 * M := (mem_liftedTriSet.mp (idx i₀).2).1
+    set l₀ := (idx i₀).val.2
+    have hl₀ : l₀ ≤ 2 * M := (mem_liftedTriSet.mp (idx i₀).property).1
     have hcoeff_l : P.coeff l₀ = 0 := by rw [hP0, Polynomial.coeff_zero]
     set cSlice : ℕ → E := fun k ↦
       if h : (k, l₀) ∈ liftedTriSet M q c₀ then c (idx.symm ⟨(k, l₀), h⟩) else 0
@@ -1267,28 +1268,28 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
       simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
       have hfilter : ∑ i : Fin N,
           Polynomial.C (c i) *
-            (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E) *
-            (if l₀ = (idx i).1.2 then (1 : E[X]) else 0) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ (idx i).1.2 = l₀),
+            (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E) *
+            (if l₀ = (idx i).val.2 then (1 : E[X]) else 0) =
+          ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ (idx i).val.2 = l₀),
             Polynomial.C (c i) *
-              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map
+              (Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map
                 (algebraMap ℚ E) := by
         rw [Finset.sum_filter]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        by_cases h : (idx i).1.2 = l₀
+        by_cases h : (idx i).val.2 = l₀
         · simp [h]
-        · have h' : l₀ ≠ (idx i).1.2 := Ne.symm h
+        · have h' : l₀ ≠ (idx i).val.2 := Ne.symm h
           simp [h, h']
       rw [hfilter]
-      refine Finset.sum_nbij (fun i ↦ (idx i).1.1) ?_ ?_ ?_ ?_
+      refine Finset.sum_nbij (fun i ↦ (idx i).val.1) ?_ ?_ ?_ ?_
       · intro i hi
-        have h2 : (idx i).1.2 = l₀ := (Finset.mem_filter.mp hi).2
-        have h1 : (idx i).1.1 ≤ liftedTriDeg M q c₀ l₀ :=
-          h2 ▸ (mem_liftedTriSet.mp (idx i).2).2
+        have h2 : (idx i).val.2 = l₀ := (Finset.mem_filter.mp hi).2
+        have h1 : (idx i).val.1 ≤ liftedTriDeg M q c₀ l₀ :=
+          h2 ▸ (mem_liftedTriSet.mp (idx i).property).2
         exact Finset.mem_range.mpr (by omega)
       · intro i₁ hi₁ i₂ hi₂ heq
-        have h2₁ : (idx i₁).1.2 = l₀ := (Finset.mem_filter.mp hi₁).2
-        have h2₂ : (idx i₂).1.2 = l₀ := (Finset.mem_filter.mp hi₂).2
+        have h2₁ : (idx i₁).val.2 = l₀ := (Finset.mem_filter.mp hi₁).2
+        have h2₂ : (idx i₂).val.2 = l₀ := (Finset.mem_filter.mp hi₂).2
         exact idx.injective (Subtype.ext (Prod.ext heq (h2₁.trans h2₂.symm)))
       · intro k hk
         simp only [Finset.mem_coe, Finset.mem_range] at hk
@@ -1298,46 +1299,46 @@ theorem exists_nonzero_interp_det {E : IntermediateField ℚ ℝ}
         · exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩)
         · simp
       · intro i hi
-        have h2 : (idx i).1.2 = l₀ := (Finset.mem_filter.mp hi).2
-        have hmem : ((idx i).1.1, l₀) ∈ liftedTriSet M q c₀ := by
-          have : ((idx i).1.1, l₀) = (idx i).1 := Prod.ext rfl h2.symm
-          rw [this]; exact (idx i).2
-        have hidx_eq : idx.symm ⟨((idx i).1.1, l₀), hmem⟩ = i := by
+        have h2 : (idx i).val.2 = l₀ := (Finset.mem_filter.mp hi).2
+        have hmem : ((idx i).val.1, l₀) ∈ liftedTriSet M q c₀ := by
+          have : ((idx i).val.1, l₀) = (idx i).val := Prod.ext rfl h2.symm
+          rw [this]; exact (idx i).property
+        have hidx_eq : idx.symm ⟨((idx i).val.1, l₀), hmem⟩ = i := by
           apply idx.injective
           simp only [Equiv.apply_symm_apply]
           exact Subtype.ext (Prod.ext rfl h2.symm)
         simp only [cSlice, dite_eq_left hmem, hidx_eq]
     rw [hslice_eq] at hcoeff_l
     have hzero := bakerDelta_linear_comb_eq_zero (liftedTriDeg M q c₀ l₀) cSlice hcoeff_l
-      (idx i₀).1.1 (mem_liftedTriSet.mp (idx i₀).2).2
-    have hmem₀ : ((idx i₀).1.1, l₀) ∈ liftedTriSet M q c₀ := (idx i₀).2
-    have hidx₀ : idx.symm ⟨((idx i₀).1.1, l₀), hmem₀⟩ = i₀ := by
+      (idx i₀).val.1 (mem_liftedTriSet.mp (idx i₀).property).2
+    have hmem₀ : ((idx i₀).val.1, l₀) ∈ liftedTriSet M q c₀ := (idx i₀).property
+    have hidx₀ : idx.symm ⟨((idx i₀).val.1, l₀), hmem₀⟩ = i₀ := by
       apply idx.injective
       simp only [Equiv.apply_symm_apply]
       exact Subtype.ext (Prod.ext rfl rfl)
     simp only [cSlice, dite_eq_left hmem₀, hidx₀] at hzero
     exact hzero
   obtain ⟨pts', hpts'_inj, hB_det⟩ := exists_det_ne_zero_of_row_linearIndependent rowVec hli_row
-  refine ⟨fun j ↦ (pts' j).1, fun j₁ j₂ h ↦ hpts'_inj (Subtype.ext h),
-    fun j ↦ (pts' j).2, ?_⟩
+  refine ⟨fun j ↦ (pts' j).val, fun j₁ j₂ h ↦ hpts'_inj (Subtype.ext h),
+    fun j ↦ (pts' j).property, ?_⟩
   have hα₁_ne : α₁ ≠ 0 := fun h ↦ hα₁.ne' (by simp [h])
   have hα₂_ne : α₂ ≠ 0 := fun h ↦ hα₂.ne' (by simp [h])
-  set scale : Fin N → E := fun j ↦ (α₁ ^ (pts' j).1.1 * α₂ ^ (pts' j).1.2) ^ (-(M : ℤ))
+  set scale : Fin N → E := fun j ↦ (α₁ ^ (pts' j).val.1 * α₂ ^ (pts' j).val.2) ^ (-(M : ℤ))
   have hscale_ne : ∀ j : Fin N, scale j ≠ 0 := fun j ↦
     zpow_ne_zero _ (mul_ne_zero (zpow_ne_zero _ hα₁_ne) (zpow_ne_zero _ hα₂_ne))
   let B : Matrix (Fin N) (Fin N) E := Matrix.of fun i j ↦ rowVec i (pts' j)
   have hmat_eq : (Matrix.of fun i j : Fin N ↦
-        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
-            ((((pts' j).1.1 * b₂ + (pts' j).1.2 * b₁ : ℤ) : E)) *
-          (α₁ ^ (pts' j).1.1 * α₂ ^ (pts' j).1.2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))) =
+        ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
+            ((((pts' j).val.1 * b₂ + (pts' j).val.2 * b₁ : ℤ) : E)) *
+          (α₁ ^ (pts' j).val.1 * α₂ ^ (pts' j).val.2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))) =
       Matrix.of fun i j : Fin N ↦ scale j * B i j := by
     apply Matrix.ext
     intro i j
     simp only [Matrix.of_apply, B, rowVec, scale]
-    set y : E := α₁ ^ (pts' j).1.1 * α₂ ^ (pts' j).1.2
+    set y : E := α₁ ^ (pts' j).val.1 * α₂ ^ (pts' j).val.2
     have hy : y ≠ 0 := mul_ne_zero (zpow_ne_zero _ hα₁_ne) (zpow_ne_zero _ hα₂_ne)
-    have hpow : y ^ (((idx i).1.2 : ℤ) - (M : ℤ)) = y ^ (-(M : ℤ)) * y ^ (idx i).1.2 := by
-      rw [← zpow_natCast y (idx i).1.2, ← zpow_add₀ hy, neg_add_eq_sub]
+    have hpow : y ^ (((idx i).val.2 : ℤ) - (M : ℤ)) = y ^ (-(M : ℤ)) * y ^ (idx i).val.2 := by
+      rw [← zpow_natCast y (idx i).val.2, ← zpow_add₀ hy, neg_add_eq_sub]
     rw [hpow]; ring
   dsimp only
   rw [hmat_eq, Matrix.det_mul_row scale B]

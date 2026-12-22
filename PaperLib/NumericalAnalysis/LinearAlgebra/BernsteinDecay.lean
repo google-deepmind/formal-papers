@@ -55,6 +55,12 @@ its exact Bernstein-ellipse decay bound:
   `Matrix.careShiftedComplexFun`, `Matrix.sSup_norm_careShiftedComplexFun_eq`,
   `Matrix.abs_closedFormCARE_apply_le`, `Matrix.exists_closedFormCARE_banded_decay_fin_three`,
   `Matrix.not_benzi_golub_of_isSymm_complex`.
+
+## References
+
+* Mario Sperl, Luca Saluzzi, Dante Kalise, Lars Grüne, *Separable Approximations of Optimal
+  Value Functions and Their Representation by Neural Networks*, arXiv:2502.08559 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -445,16 +451,6 @@ private lemma spectrum_real_map_ofReal_eq {n : ℕ} (A : Matrix (Fin n) (Fin n) 
   rw [hmap, isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, ← RingHom.map_det, isUnit_iff_ne_zero,
     isUnit_iff_ne_zero]
   exact Complex.ofReal_ne_zero
-
-private lemma aeval_diagonal {n : ℕ} {R : Type*} [CommSemiring R] (d : Fin n → R) (p : R[X]) :
-    Polynomial.aeval (diagonal d) p = diagonal (fun r ↦ p.eval (d r)) := by
-  induction p using Polynomial.induction_on' with
-  | add p₁ p₂ ih₁ ih₂ => simp only [map_add, Polynomial.eval_add, ih₁, ih₂, ← diagonal_add]
-  | monomial m c =>
-    ext i j; by_cases hij : i = j
-    · subst hij; simp [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, diagonal_pow]
-    · simp [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, diagonal_pow,
-        diagonal_apply_ne _ hij, one_apply_ne hij]
 
 /-- **Real symmetric Benzi–Golub off-diagonal decay**. -/
 theorem abs_cfc_apply_le_of_bernsteinEllipse {n p : ℕ} {χ M : ℝ}

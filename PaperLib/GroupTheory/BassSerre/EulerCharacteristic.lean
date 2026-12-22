@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import PaperLib.GroupTheory.BassSerre.SubgroupTheorem
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -83,7 +84,7 @@ variable {G : Type w} [Group G] (T : GTree.{u, v} G)
 private theorem cardStabilizerOnOrbit_rev_dart (d : (T.toSerreGraph.quotientGraph G).E) :
     TauCeti.cardStabilizerOnOrbit ((T.toSerreGraph.quotientGraph G).rev d) =
       TauCeti.cardStabilizerOnOrbit d :=
-  Quotient.inductionOn' d fun e ↦ by
+  Quotient.inductionOn d fun e ↦ by
     change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' (T.rev e)) =
       TauCeti.cardStabilizerOnOrbit (Quotient.mk'' e)
     rw [TauCeti.cardStabilizerOnOrbit_mk, TauCeti.cardStabilizerOnOrbit_mk,
@@ -100,7 +101,7 @@ noncomputable def cardGeomEdgeStabilizer : (T.toSerreGraph.quotientGraph G).Geom
 theorem cardGeomEdgeStabilizer_def (y : (T.toSerreGraph.quotientGraph G).GeomEdge) :
     T.cardGeomEdgeStabilizer y = SerreGraph.GeomEdge.lift (T.toSerreGraph.quotientGraph G)
       (fun d : (T.toSerreGraph.quotientGraph G).E ↦ TauCeti.cardStabilizerOnOrbit d)
-      (fun d ↦ Quotient.inductionOn' d fun e ↦ by
+      (fun d ↦ Quotient.inductionOn d fun e ↦ by
         change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' (T.rev e)) =
           TauCeti.cardStabilizerOnOrbit (Quotient.mk'' e)
         rw [TauCeti.cardStabilizerOnOrbit_mk, TauCeti.cardStabilizerOnOrbit_mk,
@@ -179,16 +180,16 @@ instance instFiniteStabilizerRestrictVertex [∀ x : T.V, Finite (MulAction.stab
     (H : Subgroup G) (x : (T.restrictSubgroup H).V) : Finite (MulAction.stabilizer H x) :=
   let x₀ : T.V := x
   Finite.of_injective (fun g : MulAction.stabilizer H x ↦
-    (⟨g.1.1, g.2⟩ : MulAction.stabilizer G x₀)) fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : MulAction.stabilizer G x₀ ↦ z.1) h))
+    (⟨g.val.val, g.property⟩ : MulAction.stabilizer G x₀)) fun _ _ h ↦
+    Subtype.ext (Subtype.ext (congrArg (fun z : MulAction.stabilizer G x₀ ↦ z.val) h))
 
 /-- Subgroup dart stabilizers inherit finiteness from ambient `G`-stabilizers. -/
 instance instFiniteStabilizerRestrictDart [∀ e : T.E, Finite (MulAction.stabilizer G e)]
     (H : Subgroup G) (e : (T.restrictSubgroup H).E) : Finite (MulAction.stabilizer H e) :=
   let e₀ : T.E := e
   Finite.of_injective (fun g : MulAction.stabilizer H e ↦
-    (⟨g.1.1, g.2⟩ : MulAction.stabilizer G e₀)) fun _ _ h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : MulAction.stabilizer G e₀ ↦ z.1) h))
+    (⟨g.val.val, g.property⟩ : MulAction.stabilizer G e₀)) fun _ _ h ↦
+    Subtype.ext (Subtype.ext (congrArg (fun z : MulAction.stabilizer G e₀ ↦ z.val) h))
 
 private theorem sum_inv_card_stabilizer_doubleCoset {X : Type*} [MulAction G X]
     (H : Subgroup G) [H.FiniteIndex] (x₀ : X) [Finite (MulAction.stabilizer G x₀)] :
@@ -317,7 +318,8 @@ theorem eulerChar_restrictSubgroup [Finite (T.toSerreGraph.quotientGraph G).V]
         ∑ v : (T.toSerreGraph.quotientGraph H).V, (TauCeti.cardStabilizerOnOrbit v : ℚ)⁻¹ from
         Fintype.sum_equiv (Equiv.refl _) _ _ fun _ ↦ rfl,
       ← Fintype.sum_equiv (Equiv.sigmaFiberEquiv (T.quotientSubgroupHom H).mapV)
-        (fun s ↦ (TauCeti.cardStabilizerOnOrbit s.2.1 : ℚ)⁻¹) _ (fun _ ↦ rfl), Fintype.sum_sigma]
+        (fun s ↦ (TauCeti.cardStabilizerOnOrbit s.snd.val : ℚ)⁻¹) _ (fun _ ↦ rfl),
+      Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     obtain ⟨x₀, rfl⟩ := T.toSerreGraph.quotientHom_mapV_surjective G w
     let _ : Fintype (DoubleCoset.Quotient (H : Set G) (MulAction.stabilizer G x₀)) :=
@@ -336,7 +338,7 @@ theorem eulerChar_restrictSubgroup [Finite (T.toSerreGraph.quotientGraph G).V]
           ((T.restrictSubgroup H).cardGeomEdgeStabilizer y : ℚ)⁻¹ from
         Fintype.sum_equiv (Equiv.refl _) _ _ fun _ ↦ rfl,
       ← Fintype.sum_equiv (Equiv.sigmaFiberEquiv (T.quotientSubgroupHom H).mapGeomEdge)
-        (fun s ↦ ((T.restrictSubgroup H).cardGeomEdgeStabilizer s.2.1 : ℚ)⁻¹) _ (fun _ ↦ rfl),
+        (fun s ↦ ((T.restrictSubgroup H).cardGeomEdgeStabilizer s.snd.val : ℚ)⁻¹) _ (fun _ ↦ rfl),
       Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     obtain ⟨d₀, rfl⟩ := (T.toSerreGraph.quotientGraph G).toGeomEdge_surjective z
@@ -360,7 +362,7 @@ section VirtualFreeRank
 private def lastTreeDart {Γ : SerreGraph.{u, v}} {a : Γ.V} :
     ∀ {b : Γ.V}, Γ.Path a b → b ≠ a → Γ.E
   | _, .nil, h => (h rfl).elim
-  | _, .cons _ f, _ => f.1
+  | _, .cons _ f, _ => f.val
 
 private theorem tree_path_step {Γ : SerreGraph.{u, v}} (T : Γ.SpanningTree) (r : Γ.V) {e : Γ.E}
     (he : e ∈ T.darts) :
@@ -373,11 +375,11 @@ private theorem tree_path_step {Γ : SerreGraph.{u, v}} (T : Γ.SpanningTree) (r
   · right; rcases hp : T.path r (Γ.src e) with _ | @⟨b, _, q, f⟩
     · exact (hred (hp ▸ SerreGraph.Path.isReduced_toPath Γ (Γ.dart e))).elim
     · have hprev : SerreGraph.Path.IsReduced Γ (q.cons f) := hp ▸ T.isReduced_path r (Γ.src e)
-      have hf : e = Γ.rev f.1 := Classical.byContradiction fun hne ↦
+      have hf : e = Γ.rev f.val := Classical.byContradiction fun hne ↦
         hred (hp ▸ (SerreGraph.Path.isReduced_cons_cons Γ q f (Γ.dart e)).mpr
           ⟨hprev, by rwa [Γ.dart_val]⟩)
-      have hf' : f.1 = Γ.rev e := by simpa only [Γ.rev_rev] using congrArg Γ.rev hf.symm
-      obtain rfl : b = Γ.tgt e := by rw [← f.2.1, hf', Γ.src_rev]
+      have hf' : f.val = Γ.rev e := by simpa only [Γ.rev_rev] using congrArg Γ.rev hf.symm
+      obtain rfl : b = Γ.tgt e := by rw [← f.property.1, hf', Γ.src_rev]
       exact congrArg₂ Quiver.Path.cons (T.eq_path hprev.of_cons fun d hd ↦
         T.mem_of_mem_darts_path (a := r) (b := Γ.src e)
           (by rw [hp, SerreGraph.Path.darts_cons]; exact List.mem_append_left _ hd))
@@ -396,49 +398,50 @@ private theorem card_orientation_inter_spanningTree {Γ : SerreGraph.{u, v}} (T 
     have hq : q = T.path r b := T.eq_path (hp ▸ T.isReduced_path r v).of_cons fun x hx ↦
       T.mem_of_mem_darts_path (a := r) (b := v)
         (by rw [hp, SerreGraph.Path.darts_cons]; exact List.mem_append_left _ hx)
-    have hdf : lastTreeDart (q.cons f) hv = f.1 := rfl
+    have hdf : lastTreeDart (q.cons f) hv = f.val := rfl
     exact ⟨hdf ▸ T.mem_of_mem_darts_path (a := r) (b := v)
         (by rw [hp, SerreGraph.Path.darts_cons]; exact List.mem_append_right _ (by simp)),
-      by rw [Quiver.Path.length_cons, hdf, ← f.2.1.symm, hq], hdf ▸ f.2.2⟩
+      by rw [Quiver.Path.length_cons, hdf, ← f.property.1.symm, hq], hdf ▸ f.property.2⟩
   let φ : {v : Γ.V // v ≠ r} → ↥(O ∩ T.darts) := fun v ↦
-    toO (lastTreeDart (T.path r v.1) v.2) (hspec v.1 v.2).1
+    toO (lastTreeDart (T.path r v.val) v.property) (hspec v.val v.property).1
   have hfar : ∀ e : ↥(O ∩ T.darts),
-      (if (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length
-        then Γ.tgt e.1 else Γ.src e.1) ≠ r := fun e ↦ by
-    rcases tree_path_step T r e.2.2 with h1 | h2
-    · have hlt : (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length := by simp [h1]
+      (if (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length
+        then Γ.tgt e.val else Γ.src e.val) ≠ r := fun e ↦ by
+    rcases tree_path_step T r e.property.2 with h1 | h2
+    · have hlt : (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length := by simp [h1]
       rw [ite_eq_left hlt]; intro htr; rw [htr, T.path_self] at hlt; exact Nat.not_lt_zero _ hlt
-    · have hlt : (T.path r (Γ.tgt e.1)).length < (T.path r (Γ.src e.1)).length := by simp [h2]
+    · have hlt : (T.path r (Γ.tgt e.val)).length < (T.path r (Γ.src e.val)).length := by simp [h2]
       rw [ite_eq_right (Nat.not_lt.mpr hlt.le)]; intro hsr; rw [hsr, T.path_self] at hlt
       exact Nat.not_lt_zero _ hlt
   let ψ : ↥(O ∩ T.darts) → {v : Γ.V // v ≠ r} := fun e ↦ ⟨_, hfar e⟩
   let heq : ↥(O ∩ T.darts) ≃ {v : Γ.V // v ≠ r} :=
     { toFun := ψ, invFun := φ
       left_inv := fun e ↦ Subtype.ext <| by
-        rcases tree_path_step T r e.2.2 with h1 | h2
-        · have hψ : (ψ e).1 = Γ.tgt e.1 := ite_eq_left (by simp [h1])
-          have hld : ∀ (w : Γ.V) (_ : w = Γ.tgt e.1) (hw : w ≠ r),
-              lastTreeDart (T.path r w) hw = e.1 := by rintro _ rfl _; simp [h1, lastTreeDart]
-          change (toO (lastTreeDart (T.path r (ψ e).1) (ψ e).2)
-            (hspec (ψ e).1 (ψ e).2).1).1 = e.1
-          simp [toO, hld (ψ e).1 hψ (ψ e).2, e.2.1]
-        · have hψ : (ψ e).1 = Γ.src e.1 := ite_eq_right (Nat.not_lt.mpr (by simp [h2]))
-          have hld : ∀ (w : Γ.V) (_ : w = Γ.src e.1) (hw : w ≠ r),
-              lastTreeDart (T.path r w) hw = Γ.rev e.1 := by rintro _ rfl _; simp [h2, lastTreeDart]
-          change (toO (lastTreeDart (T.path r (ψ e).1) (ψ e).2)
-            (hspec (ψ e).1 (ψ e).2).1).1 = e.1
-          simp [toO, hld (ψ e).1 hψ (ψ e).2, hO.rev_notMem_of_mem Γ e.1 e.2.1]
+        rcases tree_path_step T r e.property.2 with h1 | h2
+        · have hψ : (ψ e).val = Γ.tgt e.val := ite_eq_left (by simp [h1])
+          have hld : ∀ (w : Γ.V) (_ : w = Γ.tgt e.val) (hw : w ≠ r),
+              lastTreeDart (T.path r w) hw = e.val := by rintro _ rfl _; simp [h1, lastTreeDart]
+          change (toO (lastTreeDart (T.path r (ψ e).val) (ψ e).property)
+            (hspec (ψ e).val (ψ e).property).1).val = e.val
+          simp [toO, hld (ψ e).val hψ (ψ e).property, e.property.1]
+        · have hψ : (ψ e).val = Γ.src e.val := ite_eq_right (Nat.not_lt.mpr (by simp [h2]))
+          have hld : ∀ (w : Γ.V) (_ : w = Γ.src e.val) (hw : w ≠ r),
+              lastTreeDart (T.path r w) hw = Γ.rev e.val := by
+                  rintro _ rfl _; simp [h2, lastTreeDart]
+          change (toO (lastTreeDart (T.path r (ψ e).val) (ψ e).property)
+            (hspec (ψ e).val (ψ e).property).1).val = e.val
+          simp [toO, hld (ψ e).val hψ (ψ e).property, hO.rev_notMem_of_mem Γ e.val e.property.1]
       right_inv := fun ⟨v, hv⟩ ↦ Subtype.ext <| by
         obtain ⟨_, hlen, htgt⟩ := hspec v hv
         set d := lastTreeDart (T.path r v) hv
         by_cases hdO : d ∈ O
-        · have hφ : (φ ⟨v, hv⟩).1 = d := by simp [φ, toO, d, hdO]
-          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).1)).length <
-              (T.path r (Γ.tgt (φ ⟨v, hv⟩).1)).length then _ else _) = v
+        · have hφ : (φ ⟨v, hv⟩).val = d := by simp [φ, toO, d, hdO]
+          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).val)).length <
+              (T.path r (Γ.tgt (φ ⟨v, hv⟩).val)).length then _ else _) = v
           rw [hφ, htgt, ite_eq_left (by omega)]
-        · have hφ : (φ ⟨v, hv⟩).1 = Γ.rev d := by simp [φ, toO, d, hdO]
-          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).1)).length <
-              (T.path r (Γ.tgt (φ ⟨v, hv⟩).1)).length then _ else _) = v
+        · have hφ : (φ ⟨v, hv⟩).val = Γ.rev d := by simp [φ, toO, d, hdO]
+          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).val)).length <
+              (T.path r (Γ.tgt (φ ⟨v, hv⟩).val)).length then _ else _) = v
           rw [hφ, Γ.src_rev, Γ.tgt_rev, htgt, ite_eq_right (by omega)] }
   have := Fintype.ofFinite Γ.V; rw [Nat.card_congr heq]
   simpa only [Nat.card_eq_fintype_card, Fintype.card_option] using
@@ -451,10 +454,10 @@ private theorem eulerChar_free_gTree {G : Type w} [Group G] (T : GTree.{u, v} G)
     IsFreeGroup G ∧ ∃ hFG : Group.FG G, (1 : ℚ) - (@Group.rank G _ hFG : ℚ) = T.eulerChar := by
   classical
   have hsubV : ∀ x : T.V, Subsingleton (MulAction.stabilizer G x) := fun x ↦
-    ⟨fun a b ↦ Subtype.ext ((hfree a.1 x a.2).trans (hfree b.1 x b.2).symm)⟩
+    ⟨fun a b ↦ Subtype.ext ((hfree a.val x a.property).trans (hfree b.val x b.property).symm)⟩
   have hsubE : ∀ e : T.E, Subsingleton (MulAction.stabilizer G e) := fun e ↦
-    ⟨fun a b ↦ Subtype.ext <| (hfree a.1 _ (by rw [← T.src_smul, a.2])).trans
-      (hfree b.1 _ (by rw [← T.src_smul, b.2])).symm⟩
+    ⟨fun a b ↦ Subtype.ext <| (hfree a.val _ (by rw [← T.src_smul, a.property])).trans
+      (hfree b.val _ (by rw [← T.src_smul, b.property])).symm⟩
   let Δ := T.toSerreGraph.quotientGraph G
   obtain ⟨T_G⟩ :=
     Δ.exists_spanningTree (T.toSerreGraph.quotientGraph_connected G T.isTree.connected)
@@ -471,7 +474,7 @@ private theorem eulerChar_free_gTree {G : Type w} [Group G] (T : GTree.{u, v} G)
   let _ : Fintype Δ.GeomEdge := Fintype.ofFinite _
   rw [T.eulerChar_def, hrank, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
   have hcardV : ∀ v : Δ.V, TauCeti.cardStabilizerOnOrbit v = 1 := fun v ↦
-    Quotient.inductionOn' v fun x ↦
+    Quotient.inductionOn v fun x ↦
       (TauCeti.cardStabilizerOnOrbit_mk x).trans (@Nat.card_unique _ ⟨1⟩ (hsubV x))
   have hcardE : ∀ y : Δ.GeomEdge, T.cardGeomEdgeStabilizer y = 1 := fun y ↦ by
     obtain ⟨d, rfl⟩ := Δ.toGeomEdge_surjective y
@@ -483,9 +486,11 @@ private theorem eulerChar_free_gTree {G : Type w} [Group G] (T : GTree.{u, v} G)
   have hO_card : Nat.card ↥O = Nat.card Δ.GeomEdge := Nat.card_congr hO.geomEdgeEquiv
   have hpart : Nat.card ↥(O \ T_G.darts) + Nat.card ↥(O ∩ T_G.darts) = Nat.card ↥O := by
     let splitO : ↥O ≃ ↥(O \ T_G.darts) ⊕ ↥(O ∩ T_G.darts) :=
-      { toFun := fun x ↦ if hx : x.1 ∈ T_G.darts then .inr ⟨x.1, x.2, hx⟩ else .inl ⟨x.1, x.2, hx⟩
-        invFun := Sum.elim (fun x ↦ ⟨x.1, x.2.1⟩) (fun x ↦ ⟨x.1, x.2.1⟩)
-        left_inv := fun x ↦ by by_cases hx : x.1 ∈ T_G.darts <;> simp [hx]
+      { toFun := fun x ↦
+          if hx : x.val ∈ T_G.darts then .inr ⟨x.val, x.property, hx⟩
+          else .inl ⟨x.val, x.property, hx⟩
+        invFun := Sum.elim (fun x ↦ ⟨x.val, x.property.1⟩) (fun x ↦ ⟨x.val, x.property.1⟩)
+        left_inv := fun x ↦ by by_cases hx : x.val ∈ T_G.darts <;> simp [hx]
         right_inv := fun s ↦ by rcases s with ⟨_, _, hxT⟩ | ⟨_, _, hxT⟩ <;> simp [hxT] }
     let _ : Fintype ↥O := Fintype.ofFinite _
     let _ : Fintype ↥(O \ T_G.darts) := Fintype.ofFinite _
@@ -523,10 +528,11 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
   let e := T₀.π₁Equivπ₁Tree a 𝔸
   let K₀ : Subgroup (π₁ 𝔸 a) := K.comap e.toMonoidHom
   let isoK : K₀ ≃* K :=
-    { toFun := fun z ↦ ⟨e z.1, z.2⟩, invFun := fun k ↦ ⟨e.symm k.1, by simp [K₀, k.2]⟩
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      right_inv := fun k ↦ Subtype.ext (e.apply_symm_apply k.1)
-      map_mul' := fun z₁ z₂ ↦ Subtype.ext (map_mul e z₁.1 z₂.1) }
+    { toFun := fun z ↦ ⟨e z.val, z.property⟩, invFun :=
+        fun k ↦ ⟨e.symm k.val, by simp [K₀, k.property]⟩
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      right_inv := fun k ↦ Subtype.ext (e.apply_symm_apply k.val)
+      map_mul' := fun z₁ z₂ ↦ Subtype.ext (map_mul e z₁.val z₂.val) }
   have hidx : K₀.index = K.index := Subgroup.index_comap_of_surjective K e.surjective
   have : K₀.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
   have : IsMulTorsionFree K₀ := IsMulTorsionFree.of_not_isOfFinOrder fun z hne hfin ↦
@@ -546,11 +552,11 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
         ((𝔸.orbit_bassSerreDart_eq_iff a d₂ d₁).trans eq_comm)
   let eqV : (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).V ≃ Γ.V := Equiv.ofBijective
     (Quotient.liftOn' · (𝔸.bassSerrePathProj a).mapV fun _ _ h ↦ (horbV _ _).mp h)
-    ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbV _ _).mpr h),
+    ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbV _ _).mpr h),
      fun v ↦ let ⟨z, hz⟩ := 𝔸.bassSerreProj_mapV_surjective a hpre v; ⟨Quotient.mk'' z, hz⟩⟩
   let eqE : (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).E ≃ Γ.E := Equiv.ofBijective
     (Quotient.liftOn' · (𝔸.bassSerrePathProj a).mapE fun _ _ h ↦ (horbE _ _).mp h)
-    ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbE _ _).mpr h),
+    ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun _ _ h ↦ Quotient.sound' ((horbE _ _).mpr h),
      fun d₀ ↦ let ⟨d, hd⟩ := 𝔸.bassSerreProj_mapE_surjective a hpre d₀; ⟨Quotient.mk'' d, hd⟩⟩
   have : Finite (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).V := Finite.of_equiv _ eqV.symm
   have : Finite (T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)).E := Finite.of_equiv _ eqE.symm
@@ -572,7 +578,7 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       (𝔸.mem_stabilizer_bassSerreGTree_dart_iff a d γ).symm)
   let Δ := T_BS.toSerreGraph.quotientGraph (π₁ 𝔸 a)
   have hrev : ∀ q : Δ.E, eqE (Δ.rev q) = Γ.rev (eqE q) := fun q ↦
-    Quotient.inductionOn' q fun d ↦ (𝔸.bassSerrePathProj a).map_rev d
+    Quotient.inductionOn q fun d ↦ (𝔸.bassSerrePathProj a).map_rev d
   let eqGE : Δ.GeomEdge ≃ Γ.GeomEdge :=
     { toFun := SerreGraph.GeomEdge.lift Δ (fun q ↦ Γ.toGeomEdge (eqE q)) fun q ↦ by
         rw [hrev, Γ.toGeomEdge_rev]
@@ -599,7 +605,7 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
       finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]; congr 1
     · refine Fintype.sum_equiv eqV _ _ fun q ↦ ?_
-      induction q using Quotient.inductionOn' with | h x =>
+      induction q using Quotient.inductionOn with | h x =>
       rw [TauCeti.cardStabilizerOnOrbit_mk]; congr 2
       rw [← Nat.card_congr (Equiv.subtypeEquivRight fun γ ↦
         (𝔸.mem_stabilizer_bassSerreGTree_vertex_iff a x γ).symm)]
@@ -611,11 +617,12 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       exact Nat.card_congr (𝔸.stabilizerVertexEquiv a p).symm.toEquiv
     · refine Fintype.sum_equiv eqGE _ _ fun y ↦ ?_
       obtain ⟨q, rfl⟩ := Δ.toGeomEdge_surjective y
-      induction q using Quotient.inductionOn' with | h d =>
-      have hmk : eqGE (Δ.toGeomEdge (Quotient.mk'' d)) =
-          Γ.toGeomEdge ((𝔸.bassSerrePathProj a).mapE d) :=
-        SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ _
-      rw [hmk, ← SerreGraph.quotientHom_mapE_def, T_BS.cardGeomEdgeStabilizer_toGeomEdge]; congr 2
+      obtain ⟨d, rfl⟩ := T_BS.toSerreGraph.quotientHom_mapE_surjective (π₁ 𝔸 a) q
+      have hmk : eqGE (Δ.toGeomEdge ((T_BS.toSerreGraph.quotientHom (π₁ 𝔸 a)).mapE d)) =
+          Γ.toGeomEdge ((𝔸.bassSerrePathProj a).mapE d) := by
+        rw [SerreGraph.quotientHom_mapE_def]
+        exact SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ _
+      rw [hmk, T_BS.cardGeomEdgeStabilizer_toGeomEdge]; congr 2
       rw [← Nat.card_congr (Equiv.subtypeEquivRight fun γ ↦
         (𝔸.mem_stabilizer_bassSerreGTree_dart_iff a d γ).symm)]
       let d₀ : (𝔸.bassSerrePathGraph a).E := d
@@ -626,7 +633,7 @@ theorem one_sub_rank_eq_index_mul_eulerChar {Γ : SerreGraph.{u, v}} [Finite Γ.
       exact Nat.card_congr (𝔸.stabilizerDartEquiv a e₀ p).symm.toEquiv
   obtain ⟨hFree₀, hFG₀, hrank₀⟩ := eulerChar_free_gTree (T_BS.restrictSubgroup K₀) fun z x hzx ↦ by
     let x₀ : T_BS.V := x
-    let zStab : MulAction.stabilizer (π₁ 𝔸 a) x₀ := ⟨z.1, hzx⟩
+    let zStab : MulAction.stabilizer (π₁ 𝔸 a) x₀ := ⟨z.val, hzx⟩
     have hfinG : IsOfFinOrder (zStab : π₁ 𝔸 a) :=
       Submonoid.isOfFinOrder_coe.mpr (isOfFinOrder_of_finite zStab)
     exact (Submonoid.isOfFinOrder_coe.mp hfinG : IsOfFinOrder z).eq_one'
@@ -705,7 +712,7 @@ namespace GTree
 /-- The quotient graph of `GTree.point.{0, 0} G` has at most one vertex. -/
 instance instSubsingletonPointQuotientV (G : Type w) [Group G] :
     Subsingleton ((GTree.point.{0, 0} G).toSerreGraph.quotientGraph G).V :=
-  ⟨fun v₁ v₂ ↦ Quotient.inductionOn₂' v₁ v₂ fun x y ↦
+  ⟨fun v₁ v₂ ↦ Quotient.inductionOn₂ v₁ v₂ fun x y ↦
     congrArg Quotient.mk'' (Subsingleton.elim x y)⟩
 
 /-- The quotient graph of `GTree.point.{0, 0} G` has finitely many vertices. -/

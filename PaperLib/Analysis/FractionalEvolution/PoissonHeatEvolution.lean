@@ -35,6 +35,11 @@ arbitrary Poisson-tail-integrable Borel measures.
   verification for the Cauchy–Poisson kernel.
 * `FractionalEvolution.isFracHeatHalfSolutionOn_poissonMeasureIntegral`: classical PDE
   verification for arbitrary Poisson-tail-integrable Borel measures.
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *Geometric aspects of the Harnack Inequality for a nonlocal
+  heat equation*, arXiv:2506.08187 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

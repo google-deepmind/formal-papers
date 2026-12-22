@@ -44,6 +44,11 @@ measure on `C(unitInterval, ℝ)`:
 * `ProbabilityTheory.real_card_binaryWalkPos_end_and_forall_abs_lt`
 * `ProbabilityTheory.stdWienerMeasure_norm_le_and_abs_eval_one_le`
 * `ProbabilityTheory.exists_twoBarrierReflection_witness`
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -151,29 +156,27 @@ private noncomputable def reflectHitsSubseqConsEquiv {n : ℕ} {b z : ℤ} (hb :
       {η : Fin n → Bool //
         HitsSubseqFrom (binaryWalkPos 0 η) 0 n (bs.map (fun c ↦ 2 * b - c)) ∧
           binaryWalkPos 0 η n = 2 * b - z} where
-  toFun hε := ⟨reflectBinarySteps 0 b hε.1, by
-    obtain ⟨⟨t₁, ht₁, hft₁, hrest⟩, hend⟩ := hε.2
+  toFun hε := ⟨reflectBinarySteps 0 b hε.val, by
+    obtain ⟨⟨t₁, ht₁, hft₁, hrest⟩, hend⟩ := hε.property
     have hτ_le_t₁ :
-        hittingAfter (fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) {b} 0 hε.1 ≤
-          (t₁ : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le t₁) hft₁
+        Function.hittingAfter (binaryWalkPos 0 hε.val) {b} 0 ≤ (t₁ : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le t₁) hft₁
     have hτ_le_n := hτ_le_t₁.trans (WithTop.coe_le_coe.mpr (Finset.mem_Icc.mp ht₁).2)
-    cases hτ : hittingAfter (fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) {b} 0 hε.1 with
+    cases hτ : Function.hittingAfter (binaryWalkPos 0 hε.val) {b} 0 with
     | top => rw [hτ] at hτ_le_t₁; exact absurd hτ_le_t₁ (by simp)
     | coe m =>
       have hmt₁ : m ≤ t₁ := WithTop.coe_le_coe.mp (hτ ▸ hτ_le_t₁)
       have hfg : ∀ t, m ≤ t →
-          binaryWalkPos 0 (reflectBinarySteps 0 b hε.1) t = 2 * b - binaryWalkPos 0 hε.1 t :=
+          binaryWalkPos 0 (reflectBinarySteps 0 b hε.val) t = 2 * b - binaryWalkPos 0 hε.val t :=
         fun t hmt ↦ binaryWalkPos_reflectBinarySteps_of_ge (hτ ▸ WithTop.coe_le_coe.mpr hmt)
       exact ⟨hitsSubseqFrom_mono_start (Nat.zero_le t₁)
         (hitsSubseqFrom_reflect_after hfg hmt₁ hrest),
         by rw [binaryWalkPos_reflectBinarySteps_of_ge hτ_le_n, hend]⟩⟩
-  invFun hη := ⟨reflectBinarySteps 0 b hη.1, by
-    obtain ⟨hrest, hend⟩ := hη.2
+  invFun hη := ⟨reflectBinarySteps 0 b hη.val, by
+    obtain ⟨hrest, hend⟩ := hη.property
     cases bs with
     | nil =>
-      have hhit : hittingAfter (fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) {b} 0 hη.1 ≤
-          (n : WithTop ℕ) :=
+      have hhit : Function.hittingAfter (binaryWalkPos 0 hη.val) {b} 0 ≤ (n : WithTop ℕ) :=
         hittingAfter_binaryWalkPos_le_of_le_end hb (by rw [hend]; omega)
       obtain ⟨t₁, ht₁n, hft₁⟩ := hittingAfter_binaryWalkPos_le_nat_iff.mp
         (by rwa [hittingAfter_reflectBinarySteps])
@@ -183,34 +186,32 @@ private noncomputable def reflectHitsSubseqConsEquiv {n : ℕ} {b z : ℤ} (hb :
       obtain ⟨t₂, ht₂, hft₂, hrest'⟩ := hrest
       have ht₂n : t₂ ≤ n := (Finset.mem_Icc.mp ht₂).2
       dsimp only at hft₂ hnext
-      obtain ⟨m, hmt₂, hfm⟩ := exists_eq_of_unit_step (f := binaryWalkPos 0 hη.1)
+      obtain ⟨m, hmt₂, hfm⟩ := exists_eq_of_unit_step (f := binaryWalkPos 0 hη.val)
         (by simpa using hb) (by rw [hft₂]; omega)
-        (fun k _ ↦ abs_binaryWalkPos_succ_sub_le_one 0 hη.1 k)
+        (fun k _ ↦ abs_binaryWalkPos_succ_sub_le_one 0 hη.val k)
       have hτ_le_t₂ :
-          hittingAfter (fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) {b} 0 hη.1 ≤
-            (t₂ : WithTop ℕ) :=
-        (hittingAfter_le_of_mem (Nat.zero_le m) hfm).trans (WithTop.coe_le_coe.mpr hmt₂)
-      cases hτ : hittingAfter (fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) {b} 0 hη.1 with
+          Function.hittingAfter (binaryWalkPos 0 hη.val) {b} 0 ≤ (t₂ : WithTop ℕ) :=
+        (Function.hittingAfter_le_of_mem (Nat.zero_le m) hfm).trans (WithTop.coe_le_coe.mpr hmt₂)
+      cases hτ : Function.hittingAfter (binaryWalkPos 0 hη.val) {b} 0 with
       | top => rw [hτ] at hτ_le_t₂; exact absurd hτ_le_t₂ (by simp)
       | coe τ =>
         have hτt₂ : τ ≤ t₂ := WithTop.coe_le_coe.mp (hτ ▸ hτ_le_t₂)
         have hτn : τ ≤ n := hτt₂.trans ht₂n
-        have hmem_τ : binaryWalkPos 0 hη.1 τ = b := by
-          have hm' := hittingAfter_mem_set_of_ne_top
-            (u := fun k (ξ : Fin n → Bool) ↦ binaryWalkPos 0 ξ k) (s := {b}) (n := 0) (ω := hη.1)
-            (by simp [hτ])
+        have hmem_τ : binaryWalkPos 0 hη.val τ = b := by
+          have hm' := Function.hittingAfter_mem_of_ne_top
+            (f := binaryWalkPos 0 hη.val) (A := {b}) (t₀ := 0) (by simp [hτ])
           rw [hτ] at hm'; exact hm'
-        have hτ_refl : binaryWalkPos 0 (reflectBinarySteps 0 b hη.1) τ = b := by
+        have hτ_refl : binaryWalkPos 0 (reflectBinarySteps 0 b hη.val) τ = b := by
           rw [binaryWalkPos_reflectBinarySteps_of_le (le_of_eq hτ.symm), hmem_τ]
         have hfg : ∀ t, τ ≤ t →
-            binaryWalkPos 0 (reflectBinarySteps 0 b hη.1) t = 2 * b - binaryWalkPos 0 hη.1 t :=
+            binaryWalkPos 0 (reflectBinarySteps 0 b hη.val) t = 2 * b - binaryWalkPos 0 hη.val t :=
           fun t hτt ↦ binaryWalkPos_reflectBinarySteps_of_ge (hτ ▸ WithTop.coe_le_coe.mpr hτt)
         refine ⟨⟨τ, Finset.mem_Icc.mpr ⟨Nat.zero_le τ, hτn⟩, hτ_refl,
           ⟨t₂, Finset.mem_Icc.mpr ⟨hτt₂, ht₂n⟩, by rw [hfg t₂ hτt₂, hft₂]; ring,
             hitsSubseqFrom_reflect_back hfg hτt₂ hrest'⟩⟩, ?_⟩
         rw [hfg n hτn, hend]; ring⟩
-  left_inv hε := Subtype.ext (reflectBinarySteps_involutive 0 b hε.1)
-  right_inv hη := Subtype.ext (reflectBinarySteps_involutive 0 b hη.1)
+  left_inv hε := Subtype.ext (reflectBinarySteps_involutive 0 b hε.val)
+  right_inv hη := Subtype.ext (reflectBinarySteps_involutive 0 b hη.val)
 
 private noncomputable def reflectTwoLevelEquiv {n : ℕ} :
     ∀ (r : ℕ) {a b z : ℤ}, 0 ≤ a → b ≤ z → z ≤ a →
@@ -565,7 +566,7 @@ private lemma summable_exp_neg_mul_int_sq {c : ℝ} (hc : 0 < c) :
     summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by linarith))
   have hnat : Summable (fun n : ℕ ↦ Real.exp (-c * (n : ℝ) ^ 2)) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun n ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     apply Real.exp_le_exp.mpr
     have hn : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
       rcases eq_or_lt_of_le (Nat.zero_le n) with rfl | hpos
@@ -688,7 +689,7 @@ private lemma rademacher_iid_props :
       cases h : ω 0 <;> simp [rademacherStep, h]]
     simp
   have hsubG : ∀ j, HasSubgaussianMGF (rademacherStep j) 1 rademacherMeasure := fun j ↦ by
-    have hc : ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2 : ℝ≥0) = 1 := by apply Subtype.ext; simp; norm_num
+    have hc : ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2 : ℝ≥0) = 1 := by ext; norm_num
     rw [← hc]
     exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero
       (rademacherStep_measurable j).aemeasurable (Eventually.of_forall (hIcc j)) (hmean_j j)
@@ -717,10 +718,10 @@ private lemma rademacher_abs_sum_ge_le (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     (measureReal_union_le (μ := rademacherMeasure) _ _)]
 
 private lemma rademacher_prefix_finset_real (n : ℕ) (S : Finset (Fin n → Bool)) :
-    rademacherMeasure.real {ω | (fun i : Fin n ↦ ω i.1) ∈ S} =
+    rademacherMeasure.real {ω | (fun i : Fin n ↦ ω i.val) ∈ S} =
       (#S : ℝ) * (1 / 2 : ℝ) ^ n := by
-  let proj : (ℕ → Bool) → (Fin n → Bool) := fun ω i ↦ ω i.1
-  have hproj : Measurable proj := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  let proj : (ℕ → Bool) → (Fin n → Bool) := fun ω i ↦ ω i.val
+  have hproj : Measurable proj := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hpi : rademacherMeasure.map proj =
       Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false rademacherHalf := by
     dsimp [rademacherMeasure, proj]
@@ -742,10 +743,10 @@ private lemma rademacher_prefix_finset_real (n : ℕ) (S : Finset (Fin n → Boo
     ENNReal.toReal_ofReal (mul_nonneg (Nat.cast_nonneg _) (by positivity))]
 
 private lemma binaryWalkPos_prefix_eq_sum_rademacher {n j : ℕ} (hj : j ≤ n) (ω : ℕ → Bool) :
-    (binaryWalkPos 0 (fun i : Fin n ↦ ω i.1) j : ℝ) =
+    (binaryWalkPos 0 (fun i : Fin n ↦ ω i.val) j : ℝ) =
       ∑ i ∈ Finset.range j, rademacherStep i ω := by
   rw [binaryWalkPos_def, zero_add, Int.cast_sum]
-  exact Finset.sum_bij (fun i _ ↦ i.1)
+  exact Finset.sum_bij (fun i _ ↦ i.val)
     (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans_le hj⟩,
@@ -768,14 +769,14 @@ private lemma rademacher_donskerWalk_two_barrier_eq_tsum {n : ℕ} (hn : 1 ≤ n
   let S_lhs : Finset (Fin n → Bool) :=
     {ε : Fin n → Bool | |binaryWalkPos 0 ε n| ≤ E ∧ ∀ j ≤ n, |binaryWalkPos 0 ε j| < M}
   have hlhs_eq : {ω | ‖donskerWalk n rademacherStep ω‖ < u' ∧
-      |donskerWalk n rademacherStep ω 1| ≤ η'} = {ω | (fun i : Fin n ↦ ω i.1) ∈ S_lhs} := by
+      |donskerWalk n rademacherStep ω 1| ≤ η'} = {ω | (fun i : Fin n ↦ ω i.val) ∈ S_lhs} := by
     ext ω
     simp only [Set.mem_ofPred_eq, S_lhs, Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [norm_donskerWalk_eq_mul_sup'_abs hn, donskerWalk_def, ContinuousMap.smul_apply,
+    rw [norm_donskerWalk_eq_mul_sup'_abs hn, donskerWalk_def, smul_apply,
       smul_eq_mul, brokenLine_apply_one, abs_mul, abs_of_pos (inv_pos.mpr hsq_pos)]
     have h1 : (√(n : ℝ))⁻¹ * (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one
         (fun j ↦ |∑ i ∈ Finset.range j, rademacherStep i ω|) < u' ↔
-        ∀ j ≤ n, |binaryWalkPos 0 (fun i : Fin n ↦ ω i.1) j| < M := by
+        ∀ j ≤ n, |binaryWalkPos 0 (fun i : Fin n ↦ ω i.val) j| < M := by
       rw [inv_mul_lt_iff₀ hsq_pos, mul_comm √(n : ℝ) u', Finset.sup'_lt_iff]
       refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
       · have hj' := h j (Finset.mem_range.mpr (Nat.lt_succ_of_le hj))
@@ -785,7 +786,7 @@ private lemma rademacher_donskerWalk_two_barrier_eq_tsum {n : ℕ} (hn : 1 ≤ n
         rw [← binaryWalkPos_prefix_eq_sum_rademacher hj_le, ← Int.cast_abs]
         exact Int.lt_ceil.mp (h j hj_le)
     have h2 : (√(n : ℝ))⁻¹ * |∑ i ∈ Finset.range n, rademacherStep i ω| ≤ η' ↔
-        |binaryWalkPos 0 (fun i : Fin n ↦ ω i.1) n| ≤ E := by
+        |binaryWalkPos 0 (fun i : Fin n ↦ ω i.val) n| ≤ E := by
       rw [inv_mul_le_iff₀ hsq_pos, mul_comm √(n : ℝ) η',
         ← binaryWalkPos_prefix_eq_sum_rademacher le_rfl, ← Int.cast_abs]
       exact Int.le_floor.symm
@@ -797,10 +798,10 @@ private lemma rademacher_donskerWalk_two_barrier_eq_tsum {n : ℕ} (hn : 1 ≤ n
       {ω | donskerWalk n rademacherStep ω 1 ∈
         Set.Icc (((2 * k * M - E : ℤ) : ℝ) / √(n : ℝ))
           (((2 * k * M + E : ℤ) : ℝ) / √(n : ℝ))} =
-        {ω | (fun i : Fin n ↦ ω i.1) ∈ S_rhs k} := fun k ↦ by
+        {ω | (fun i : Fin n ↦ ω i.val) ∈ S_rhs k} := fun k ↦ by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_Icc, S_rhs, Finset.mem_filter, Finset.mem_univ, true_and,
-      donskerWalk_def, ContinuousMap.smul_apply, smul_eq_mul, brokenLine_apply_one,
+      donskerWalk_def, smul_apply, smul_eq_mul, brokenLine_apply_one,
       ← binaryWalkPos_prefix_eq_sum_rademacher le_rfl, div_eq_inv_mul]
     rw [mul_le_mul_iff_right₀ (inv_pos.mpr hsq_pos), mul_le_mul_iff_right₀ (inv_pos.mpr hsq_pos)]
     exact_mod_cast Iff.rfl
@@ -1024,7 +1025,7 @@ private lemma tendsto_rademacher_donskerWalk_two_barrier {u' η' : ℝ}
             (((2 * k * M n + E n : ℤ) : ℝ) / √(n : ℝ))} ⊆
           {ω | |(k : ℝ)| * u' * √(n : ℝ) ≤ |∑ j ∈ Finset.range n, rademacherStep j ω|} := by
         intro ω ⟨hlo, hhi⟩
-        simp only [donskerWalk_def, ContinuousMap.smul_apply, smul_eq_mul, brokenLine_apply_one,
+        simp only [donskerWalk_def, smul_apply, smul_eq_mul, brokenLine_apply_one,
           div_eq_inv_mul] at hlo hhi
         rw [mul_le_mul_iff_right₀ (inv_pos.mpr hsq)] at hlo hhi
         have hMc : u' * √(n : ℝ) ≤ (M n : ℝ) := Int.le_ceil _
@@ -1283,10 +1284,11 @@ theorem exists_twoBarrierReflection_witness :
       (measureReal_mono fun ω hω ↦ ⟨?_, ?_⟩)
     · refine (ContinuousMap.norm_le (R ω) (by norm_num)).mpr fun t ↦ ?_
       rw [Real.norm_eq_abs, unitIntervalRestrict_apply]
-      exact (hω ⟨t.1, t.2.1⟩ (NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2))).trans (by norm_num)
+      exact (hω ⟨t.val, t.property.1⟩ (NNReal.coe_le_coe.mp (show t.val ≤
+          1 from t.property.2))).trans (by norm_num)
     · change |R ω 1| ≤ 1
       rw [unitIntervalRestrict_apply,
-        show (⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 from Subtype.ext (by simp)]
+        show (⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 from rfl]
       exact hω 1 le_rfl
   have hwiener_lt :
       (stdWienerMeasure : Measure C(unitInterval, ℝ)).real {γ | ‖γ‖ ≤ 2 ∧ |γ 1| ≤ 1} < 1 := by

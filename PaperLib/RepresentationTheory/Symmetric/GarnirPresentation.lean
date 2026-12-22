@@ -33,6 +33,11 @@ $\lambda$), and the complex Young-symmetrizer left-ideal identification over $\m
   `SymmetricGroup.garnirMinQuotientℂIsoSpechtModuleℂ`,
   `SymmetricGroup.garnirQuotientℂIsoSpechtIdeal`: complex Specht module presentations and
   Young-symmetrizer left-ideal identification.
+
+## References
+
+* Tamar Friedmann, Phil Hanlon, Michelle L. Wachs, *A New Presentation for Specht Modules with
+  Distinct Parts*, arXiv:2307.00587 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,7 +166,7 @@ private theorem asAlgebraHom_antisymmetrizerOn_garnirSet_polytabloid_eq_zero_of_
   rw [map_smul]
   obtain ⟨x, hx, y, hy, hxy, hrow⟩ := YoungTableau.exists_ne_rowIndex_relabel_eq t
     (fun _ hk ↦ YoungTableau.colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [YoungTableau.card_garnirSet t h]; exact Nat.lt_succ_self _) q.2
+    (by rw [YoungTableau.card_garnirSet t h]; exact Nat.lt_succ_self _) q.property
   have h2 : Function.Injective
       (fun w : (permutationModule (R := k) (shapePartition μ)).V ↦ (2 : ℕ) • w) := by
     intro w₁ w₂ hw
@@ -356,41 +361,41 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
           let HX := fixingSubgroup (Equiv.Perm (Fin μ.card)) ((X : Set (Fin μ.card))ᶜ)
           let _ : Fintype ↥HX := Fintype.ofFinite _
           have hA_zero' : (∑ σ : ↥HX, Submodule.mkQ (garnirMinSubmodule k μ)
-                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                  columnTabloidRep k μ σ.1 (columnTabloid k t))) = 0 := by
+                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                  columnTabloidRep k μ σ.val (columnTabloid k t))) = 0 := by
             convert hA_zero
           have hsplit : (∑ σ : ↥HX, Submodule.mkQ (garnirMinSubmodule k μ)
-                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                  columnTabloidRep k μ σ.1 (columnTabloid k t))) =
+                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                  columnTabloidRep k μ σ.val (columnTabloid k t))) =
               (∑ σ ∈ (Finset.univ : Finset ↥HX).filter
-                  (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t),
+                  (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t),
                 Submodule.mkQ (garnirMinSubmodule k μ)
-                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                    columnTabloidRep k μ σ.1 (columnTabloid k t))) +
+                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                    columnTabloidRep k μ σ.val (columnTabloid k t))) +
               (∑ σ ∈ (Finset.univ : Finset ↥HX).filter
-                  (fun σ : ↥HX ↦ σ.1 ∉ YoungTableau.colSubgroup t),
+                  (fun σ : ↥HX ↦ σ.val ∉ YoungTableau.colSubgroup t),
                 Submodule.mkQ (garnirMinSubmodule k μ)
-                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                    columnTabloidRep k μ σ.1 (columnTabloid k t))) :=
+                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                    columnTabloidRep k μ σ.val (columnTabloid k t))) :=
             (Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset ↥HX)
-              (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t)
+              (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t)
               (fun σ : ↥HX ↦ Submodule.mkQ (garnirMinSubmodule k μ)
-                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                  columnTabloidRep k μ σ.1 (columnTabloid k t)))).symm
+                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                  columnTabloidRep k μ σ.val (columnTabloid k t)))).symm
           rw [hsplit] at hA_zero'
           have hcol_part : (∑ σ ∈ (Finset.univ : Finset ↥HX).filter
-              (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t),
+              (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t),
               Submodule.mkQ (garnirMinSubmodule k μ)
-                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                  columnTabloidRep k μ σ.1 (columnTabloid k t))) =
+                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                  columnTabloidRep k μ σ.val (columnTabloid k t))) =
               (((Finset.univ : Finset ↥HX).filter
-                (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t)).card : k) •
+                (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t)).card : k) •
                 Submodule.mkQ (garnirMinSubmodule k μ) (columnTabloid k t) := by
             have hterm : ∀ σ ∈ (Finset.univ : Finset ↥HX).filter
-                (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t),
+                (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t),
                 Submodule.mkQ (garnirMinSubmodule k μ)
-                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                    columnTabloidRep k μ σ.1 (columnTabloid k t)) =
+                  (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                    columnTabloidRep k μ σ.val (columnTabloid k t)) =
                 Submodule.mkQ (garnirMinSubmodule k μ) (columnTabloid k t) := by
               intro σ hσ
               rw [columnTabloidRep_apply_columnTabloid,
@@ -401,29 +406,29 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
             rw [Finset.sum_congr rfl hterm, Finset.sum_const, ← Nat.cast_smul_eq_nsmul k]
           rw [hcol_part] at hA_zero'
           have hN_pos : 0 < ((Finset.univ : Finset ↥HX).filter
-              (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t)).card :=
+              (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t)).card :=
             Finset.card_pos.mpr ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, one_mem _⟩⟩
           have hN_ne : (((Finset.univ : Finset ↥HX).filter
-              (fun σ : ↥HX ↦ σ.1 ∈ YoungTableau.colSubgroup t)).card : k) ≠
+              (fun σ : ↥HX ↦ σ.val ∈ YoungTableau.colSubgroup t)).card : k) ≠
               0 :=
             Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN_pos)
           have hnoncol_mem : (∑ σ ∈ (Finset.univ : Finset ↥HX).filter
-              (fun σ : ↥HX ↦ σ.1 ∉ YoungTableau.colSubgroup t),
+              (fun σ : ↥HX ↦ σ.val ∉ YoungTableau.colSubgroup t),
               Submodule.mkQ (garnirMinSubmodule k μ)
-                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                  columnTabloidRep k μ σ.1 (columnTabloid k t))) ∈
+                (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                  columnTabloidRep k μ σ.val (columnTabloid k t))) ∈
               Submodule.span k (Set.range fun T : StandardYoungTableau μ ↦
                 Submodule.Quotient.mk (p := garnirMinSubmodule k μ)
                   (columnTabloid k T.toTableau)) := by
             refine Submodule.sum_mem _ fun σ hσ ↦ ?_
             rw [map_smul, columnTabloidRep_apply_columnTabloid]
-            refine Submodule.smul_mem _ _ (ih (B - tableauWeight (YoungTableau.relabel σ.1 t)) ?_
-              (YoungTableau.relabel σ.1 t) rfl)
-            have hw_lt : tableauWeight t < tableauWeight (YoungTableau.relabel σ.1 t) := by
-              have hsupp : ∀ w ∉ X, σ.1 w = w := fun w hw ↦
-                (mem_fixingSubgroup_iff _).mp σ.2 w (by simpa using hw)
-              have hnot_col : σ.1 ∉ YoungTableau.colSubgroup t := (Finset.mem_filter.mp hσ).2
-              have hnot_img : (YoungTableau.garnirSetLeft t i c).image σ.1 ≠
+            refine Submodule.smul_mem _ _ (ih (B - tableauWeight (YoungTableau.relabel σ.val t)) ?_
+              (YoungTableau.relabel σ.val t) rfl)
+            have hw_lt : tableauWeight t < tableauWeight (YoungTableau.relabel σ.val t) := by
+              have hsupp : ∀ w ∉ X, σ.val w = w := fun w hw ↦
+                (mem_fixingSubgroup_iff _).mp σ.property w (by simpa using hw)
+              have hnot_col : σ.val ∉ YoungTableau.colSubgroup t := (Finset.mem_filter.mp hσ).2
+              have hnot_img : (YoungTableau.garnirSetLeft t i c).image σ.val ≠
                   YoungTableau.garnirSetLeft t i c := fun himg ↦
                 hnot_col ((YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq hsupp).mpr himg)
               set XL := YoungTableau.garnirSetLeft t i c
@@ -437,41 +442,41 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
               have hX_union : XL ∪ XR = X := by
                 ext k
                 simp [X, XL, XR, YoungTableau.mem_garnirSet, YoungTableau.mem_garnirSetLeft]
-              have h_ap_inv : ∀ a, σ.1 (σ.1⁻¹ a) = a := fun a ↦ by simp
-              have h_inv_ap : ∀ a, σ.1⁻¹ (σ.1 a) = a := fun a ↦ by simp
-              have h_img_X : ∀ z ∈ X, σ.1 z ∈ X := by
+              have h_ap_inv : ∀ a, σ.val (σ.val⁻¹ a) = a := fun a ↦ by simp
+              have h_inv_ap : ∀ a, σ.val⁻¹ (σ.val a) = a := fun a ↦ by simp
+              have h_img_X : ∀ z ∈ X, σ.val z ∈ X := by
                 intro z hz
                 by_contra hnot
-                have heq : σ.1 z = z := σ.1.injective (hsupp (σ.1 z) hnot)
+                have heq : σ.val z = z := σ.val.injective (hsupp (σ.val z) hnot)
                 exact hnot (heq.symm ▸ hz)
-              have h_pre_X : ∀ z ∈ X, σ.1⁻¹ z ∈ X := by
+              have h_pre_X : ∀ z ∈ X, σ.val⁻¹ z ∈ X := by
                 intro z hz
                 by_contra hnot
-                have hfix : σ.1 (σ.1⁻¹ z) = σ.1⁻¹ z := hsupp (σ.1⁻¹ z) hnot
+                have hfix : σ.val (σ.val⁻¹ z) = σ.val⁻¹ z := hsupp (σ.val⁻¹ z) hnot
                 rw [h_ap_inv] at hfix
                 exact hnot (hfix ▸ hz)
               have hcol_out : ∀ m ∉ X,
-                  YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m =
+                  YoungTableau.colIndex (YoungTableau.relabel σ.val t) m =
                     YoungTableau.colIndex t m := fun m hm ↦ by
                 rw [YoungTableau.colIndex_relabel]
-                have hinv : σ.1⁻¹ m = m :=
-                  σ.1.injective (by rw [h_ap_inv, hsupp m hm])
+                have hinv : σ.val⁻¹ m = m :=
+                  σ.val.injective (by rw [h_ap_inv, hsupp m hm])
                 rw [hinv]
               have hcol_in : ∀ m ∈ X,
-                  YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m =
-                    c + if m ∈ XR.image σ.1 then 1 else 0 := by
+                  YoungTableau.colIndex (YoungTableau.relabel σ.val t) m =
+                    c + if m ∈ XR.image σ.val then 1 else 0 := by
                 intro m hm
                 rw [YoungTableau.colIndex_relabel]
                 have hinvX := h_pre_X m hm
                 rw [← hX_union, Finset.mem_union] at hinvX
-                by_cases hmR : m ∈ XR.image σ.1
+                by_cases hmR : m ∈ XR.image σ.val
                 · obtain ⟨z, hzR, rfl⟩ := Finset.mem_image.mp hmR
                   simp [h_inv_ap, hmR, (Finset.mem_filter.mp hzR).2.1]
                 · simp only [hmR, ↓reduceIte, add_zero]
                   rcases hinvX with hL | hR
                   · exact (YoungTableau.mem_garnirSetLeft.mp hL).1
                   · exact absurd
-                      (Finset.mem_image.mpr ⟨σ.1⁻¹ m, hR, h_ap_inv _⟩) hmR
+                      (Finset.mem_image.mpr ⟨σ.val⁻¹ m, hR, h_ap_inv _⟩) hmR
               have hcol_t_in : ∀ m ∈ X,
                   YoungTableau.colIndex t m = c + if m ∈ XR then 1 else 0 := by
                 intro m hm
@@ -483,22 +488,23 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
                   · exact (YoungTableau.mem_garnirSetLeft.mp hL).1
                   · exact absurd hR hmR
               have hsum_col_diff :
-                  ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ) =
+                  ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.val t) m * (m : ℕ) =
                     (∑ m ∈ X, YoungTableau.colIndex t m * (m : ℕ)) +
-                    (∑ m ∈ XR.image σ.1, (m : ℕ)) - (∑ m ∈ XR, (m : ℕ)) := by
-                have h1 : ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ) =
-                    c * (∑ m ∈ X, (m : ℕ)) + ∑ m ∈ XR.image σ.1, (m : ℕ) := by
-                  have hsubR : XR.image σ.1 ⊆ X := fun z hz ↦ by
+                    (∑ m ∈ XR.image σ.val, (m : ℕ)) - (∑ m ∈ XR, (m : ℕ)) := by
+                have h1 : ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.val t) m *
+                    (m : ℕ) =
+                    c * (∑ m ∈ X, (m : ℕ)) + ∑ m ∈ XR.image σ.val, (m : ℕ) := by
+                  have hsubR : XR.image σ.val ⊆ X := fun z hz ↦ by
                     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hz
                     exact h_img_X w (hX_union ▸ Finset.mem_union_right _ hw)
                   calc ∑ m ∈ X,
-                        YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ)
+                        YoungTableau.colIndex (YoungTableau.relabel σ.val t) m * (m : ℕ)
                       = ∑ m ∈ X, (c * (m : ℕ) +
-                          if m ∈ XR.image σ.1 then (m : ℕ) else 0) := by
+                          if m ∈ XR.image σ.val then (m : ℕ) else 0) := by
                         refine Finset.sum_congr rfl fun m hm ↦ ?_
                         rw [hcol_in m hm, add_mul]
                         split_ifs <;> simp
-                    _ = c * (∑ m ∈ X, (m : ℕ)) + ∑ m ∈ XR.image σ.1, (m : ℕ) := by
+                    _ = c * (∑ m ∈ X, (m : ℕ)) + ∑ m ∈ XR.image σ.val, (m : ℕ) := by
                         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_filter,
                           Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsubR]
                 have h2 : ∑ m ∈ X, YoungTableau.colIndex t m * (m : ℕ) =
@@ -513,28 +519,28 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
                         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_filter,
                           Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsubR]
                 omega
-              let A := XL \ XL.image σ.1
-              let B_set := XR \ XR.image σ.1
+              let A := XL \ XL.image σ.val
+              let B_set := XR \ XR.image σ.val
               have hA_nonempty : A.Nonempty := by
                 by_contra hemp
                 rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hemp
                 exact hnot_img (Finset.eq_of_subset_of_card_le hemp
-                  (Finset.card_image_of_injective _ σ.1.injective).le).symm
-              have himg_union : XL.image σ.1 ∪ XR.image σ.1 = X := by
+                  (Finset.card_image_of_injective _ σ.val.injective).le).symm
+              have himg_union : XL.image σ.val ∪ XR.image σ.val = X := by
                 rw [← Finset.image_union, hX_union]
                 ext z
                 refine ⟨fun hz ↦ by
                     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hz
                     exact h_img_X w hw,
-                  fun hz ↦ Finset.mem_image.mpr ⟨σ.1⁻¹ z, h_pre_X z hz, h_ap_inv _⟩⟩
-              have himg_disj : Disjoint (XL.image σ.1) (XR.image σ.1) := by
+                  fun hz ↦ Finset.mem_image.mpr ⟨σ.val⁻¹ z, h_pre_X z hz, h_ap_inv _⟩⟩
+              have himg_disj : Disjoint (XL.image σ.val) (XR.image σ.val) := by
                 rw [Finset.disjoint_left]
                 intro z h1 h2
                 obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp h1
                 obtain ⟨b, hb, hab⟩ := Finset.mem_image.mp h2
-                cases σ.1.injective hab
+                cases σ.val.injective hab
                 exact Finset.disjoint_left.mp hX_disj ha hb
-              have hXR_img_split : XR.image σ.1 = A ∪ (XR ∩ XR.image σ.1) := by
+              have hXR_img_split : XR.image σ.val = A ∪ (XR ∩ XR.image σ.val) := by
                 ext z
                 simp only [A, Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]
                 constructor
@@ -551,19 +557,19 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
                     rw [← himg_union, Finset.mem_union] at hzX
                     exact hzX.resolve_left hznotL
                   · exact hz
-              have hXR_split : XR = B_set ∪ (XR ∩ XR.image σ.1) := by
+              have hXR_split : XR = B_set ∪ (XR ∩ XR.image σ.val) := by
                 ext z
                 simp only [B_set, Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]
                 tauto
               have hcard_AB : A.card = B_set.card := by
-                have h1 : XR.card = A.card + (XR ∩ XR.image σ.1).card := by
+                have h1 : XR.card = A.card + (XR ∩ XR.image σ.val).card := by
                   have hc := congrArg Finset.card hXR_img_split
-                  rw [Finset.card_image_of_injective _ σ.1.injective,
+                  rw [Finset.card_image_of_injective _ σ.val.injective,
                     Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun z h1 h2 ↦
                       Finset.disjoint_left.mp hX_disj (Finset.mem_sdiff.mp h1).1
                         (Finset.mem_inter.mp h2).1)] at hc
                   exact hc
-                have h2 : XR.card = B_set.card + (XR ∩ XR.image σ.1).card := by
+                have h2 : XR.card = B_set.card + (XR ∩ XR.image σ.val).card := by
                   have hc := congrArg Finset.card hXR_split
                   rw [Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun z h1 h2 ↦
                     (Finset.mem_sdiff.mp h1).2 (Finset.mem_inter.mp h2).2)] at hc
@@ -605,35 +611,36 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
                 let eAB : ↥B_set ≃ ↥A :=
                   (B_set.equivFin.trans (finCongr hcard_AB.symm)).trans A.equivFin.symm
                 rw [← Finset.sum_coe_sort B_set, ← Finset.sum_coe_sort A]
-                have hsumA_eq' : ∑ a : ↥A, (a.1 : ℕ) = ∑ b : ↥B_set, ((eAB b).1 : ℕ) :=
+                have hsumA_eq' : ∑ a : ↥A, (a.val : ℕ) = ∑ b : ↥B_set, ((eAB b).val : ℕ) :=
                   (Fintype.sum_equiv eAB _ _ fun _ ↦ rfl).symm
                 rw [hsumA_eq']
-                have hle_sum : ∑ b : ↥B_set, ((b.1 : ℕ) + 1) ≤ ∑ b : ↥B_set, ((eAB b).1 : ℕ) :=
-                  Finset.sum_le_sum fun b _ ↦ Nat.succ_le_of_lt (hlt_AB (eAB b).1 (eAB b).2 b.1 b.2)
+                have hle_sum : ∑ b : ↥B_set, ((b.val : ℕ) + 1) ≤ ∑ b : ↥B_set, ((eAB b).val : ℕ) :=
+                  Finset.sum_le_sum fun b _ ↦ Nat.succ_le_of_lt (hlt_AB (eAB b).val
+                      (eAB b).property b.val b.property)
                 rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
                   Fintype.card_coe, smul_eq_mul, mul_one] at hle_sum
                 omega
               have hcolX_lt : (∑ m ∈ X, YoungTableau.colIndex t m * (m : ℕ)) + 1 ≤
-                  ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ) := by
-                have hR_img : ∑ m ∈ XR.image σ.1, (m : ℕ) =
-                    (∑ a ∈ A, (a : ℕ)) + ∑ z ∈ XR ∩ XR.image σ.1, (z : ℕ) := by
+                  ∑ m ∈ X, YoungTableau.colIndex (YoungTableau.relabel σ.val t) m * (m : ℕ) := by
+                have hR_img : ∑ m ∈ XR.image σ.val, (m : ℕ) =
+                    (∑ a ∈ A, (a : ℕ)) + ∑ z ∈ XR ∩ XR.image σ.val, (z : ℕ) := by
                   conv_lhs =>
                     rw [hXR_img_split, Finset.sum_union (Finset.disjoint_left.mpr fun z h1 h2 ↦
                       Finset.disjoint_left.mp hX_disj (Finset.mem_sdiff.mp h1).1
                         (Finset.mem_inter.mp h2).1)]
                 have hR_orig : ∑ m ∈ XR, (m : ℕ) =
-                    (∑ b ∈ B_set, (b : ℕ)) + ∑ z ∈ XR ∩ XR.image σ.1, (z : ℕ) := by
+                    (∑ b ∈ B_set, (b : ℕ)) + ∑ z ∈ XR ∩ XR.image σ.val, (z : ℕ) := by
                   conv_lhs =>
                     rw [hXR_split, Finset.sum_union (Finset.disjoint_left.mpr fun z h1 h2 ↦
                       (Finset.mem_sdiff.mp h1).2 (Finset.mem_inter.mp h2).2)]
                 omega
               have hcol_all_lt : (∑ m : Fin μ.card, YoungTableau.colIndex t m * (m : ℕ)) + 1 ≤
                   ∑ m : Fin μ.card,
-                    YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ) := by
+                    YoungTableau.colIndex (YoungTableau.relabel σ.val t) m * (m : ℕ) := by
                 rw [← Finset.sum_sdiff (Finset.subset_univ X),
                   ← Finset.sum_sdiff (Finset.subset_univ X)]
                 have hout : ∑ m ∈ Finset.univ \ X,
-                    YoungTableau.colIndex (YoungTableau.relabel σ.1 t) m * (m : ℕ) =
+                    YoungTableau.colIndex (YoungTableau.relabel σ.val t) m * (m : ℕ) =
                     ∑ m ∈ Finset.univ \ X, YoungTableau.colIndex t m * (m : ℕ) :=
                   Finset.sum_congr rfl fun m hm ↦ by
                     rw [hcol_out m (Finset.mem_sdiff.mp hm).2]
@@ -644,22 +651,22 @@ private theorem quotient_garnirMin_eq_span_standard (k : Type*) [Field k] [CharZ
               have hmul := Nat.mul_le_mul_left (μ.card ^ 3 + 1) hcol_all_lt
               rw [Nat.mul_add, Nat.mul_one] at hmul
               omega
-            have htot_le := tableauWeight_le (YoungTableau.relabel σ.1 t)
+            have htot_le := tableauWeight_le (YoungTableau.relabel σ.val t)
             omega
           have hsolve : Submodule.mkQ (garnirMinSubmodule k μ) (columnTabloid k t) =
               - (((Finset.univ : Finset ↥HX).filter (fun σ : ↥HX ↦
-                  σ.1 ∈ YoungTableau.colSubgroup t)).card : k)⁻¹ •
+                  σ.val ∈ YoungTableau.colSubgroup t)).card : k)⁻¹ •
                 (∑ σ ∈ (Finset.univ : Finset ↥HX).filter (fun σ : ↥HX ↦
-                    σ.1 ∉ YoungTableau.colSubgroup t),
+                    σ.val ∉ YoungTableau.colSubgroup t),
                   Submodule.mkQ (garnirMinSubmodule k μ)
-                    (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.1 •
-                      columnTabloidRep k μ σ.1 (columnTabloid k t))) := by
+                    (((Units.coeHom k).comp (signLinearCharacter k (Fin μ.card))) σ.val •
+                      columnTabloidRep k μ σ.val (columnTabloid k t))) := by
             have h1 := eq_neg_of_add_eq_zero_left hA_zero'
             calc Submodule.mkQ (garnirMinSubmodule k μ) (columnTabloid k t)
                 = (((Finset.univ : Finset ↥HX).filter (fun σ : ↥HX ↦
-                    σ.1 ∈ YoungTableau.colSubgroup t)).card : k)⁻¹ •
+                    σ.val ∈ YoungTableau.colSubgroup t)).card : k)⁻¹ •
                     ((((Finset.univ : Finset ↥HX).filter (fun σ : ↥HX ↦
-                      σ.1 ∈ YoungTableau.colSubgroup t)).card : k) •
+                      σ.val ∈ YoungTableau.colSubgroup t)).card : k) •
                       Submodule.mkQ (garnirMinSubmodule k μ) (columnTabloid k t)) := by
                   rw [smul_smul, inv_mul_cancel₀ hN_ne, one_smul]
               _ = _ := by rw [h1, smul_neg, neg_smul]
@@ -799,7 +806,7 @@ private noncomputable def spechtBaseChangeEquiv (k : Type*) [Field k] [CharZero 
       (spechtSubrepresentation (R := k) μ).toSubmodule fun z ↦ by
       induction z using TensorProduct.inductionOn with
       | tmul a w =>
-        simpa [embK, embQ] using hmem_span a w.1 w.2
+        simpa [embK, embQ] using hmem_span a w.val w.property
       | add z₁ z₂ ih₁ ih₂ =>
         rw [map_add]
         exact Submodule.add_mem _ ih₁ ih₂

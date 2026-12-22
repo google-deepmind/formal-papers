@@ -47,6 +47,12 @@ and constructs the canonical quaternionic Moore–Penrose pseudoinverse `Matrix.
   `Matrix.quatPinv_quatPinvRectWitnessA`, `Matrix.exists_fin_two_three_quatPinv_noncomm_witness`:
   concrete `2 × 3` noncommutative quaternionic witness with full row rank `A * A.quatPinv = 1` and
   `A.quatPinv * A ≠ 1`.
+
+## References
+
+* Chen Ling, Liqun Qi, Hong Yan, *Minimax principle for eigenvalues of dual quaternion Hermitian
+  matrices and generalized inverses of dual quaternion matrices*, arXiv:2203.03161 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,7 +305,7 @@ private lemma rectDiagonal_mul_rectDiagonal_inv_real {p q r : ℕ} (σ : Fin r �
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
       by_cases hik : (i : ℕ) = (k : ℕ)
       · rw [rectDiagonal_apply_of_ge p q _
-          (by by_contra hlt; exact h ⟨hik ▸ k.2, Nat.lt_of_not_le hlt⟩), zero_mul]
+          (by by_contra hlt; exact h ⟨hik ▸ k.isLt, Nat.lt_of_not_le hlt⟩), zero_mul]
       · rw [rectDiagonal_apply_ne p q _ hik, zero_mul]
   · rw [diagonal_apply_ne _ hij]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -331,7 +337,7 @@ theorem isMoorePenroseInverse_rectDiagonal_quaternion {p q r : ℕ} (σ : Fin r 
     refine Matrix.ext fun i j ↦ ?_
     rw [diagonal_mul]
     by_cases h : (i : ℕ) = (j : ℕ) ∧ (i : ℕ) < r
-    · have hqr : (i : ℕ) < q ∧ (i : ℕ) < r := ⟨h.1 ▸ j.2, h.2⟩
+    · have hqr : (i : ℕ) < q ∧ (i : ℕ) < r := ⟨h.1 ▸ j.isLt, h.2⟩
       rw [dite_eq_left hqr, rectDiagonal_apply_same p q _ i j h.1 h.2, ← Quaternion.coe_mul]
       congr 1
       by_cases hs : σ ⟨i, h.2⟩ = 0 <;> simp [hs]
@@ -340,7 +346,7 @@ theorem isMoorePenroseInverse_rectDiagonal_quaternion {p q r : ℕ} (σ : Fin r 
     refine Matrix.ext fun i j ↦ ?_
     rw [diagonal_mul]
     by_cases h : (i : ℕ) = (j : ℕ) ∧ (i : ℕ) < r
-    · have hpr : (i : ℕ) < p ∧ (i : ℕ) < r := ⟨h.1 ▸ j.2, h.2⟩
+    · have hpr : (i : ℕ) < p ∧ (i : ℕ) < r := ⟨h.1 ▸ j.isLt, h.2⟩
       rw [dite_eq_left hpr, hinv_eq, rectDiagonal_apply_same q p _ i j h.1 h.2,
         ← Quaternion.coe_mul]
       congr 1

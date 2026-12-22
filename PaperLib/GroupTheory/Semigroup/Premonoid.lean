@@ -67,6 +67,11 @@ and the ascending chain condition on principal two-sided ideals.
 - Literature: S. Tringali, *An abstract factorization theorem and some applications*,
   J. Algebra **602** (2022), 352–380; S. Tringali, *A characterization of atomicity*,
   Math. Proc. Cambridge Philos. Soc. **175** (2023), 459–465.
+
+## References
+
+* Laura Cossu, *Some applications of a new approach to factorization*, arXiv:2312.08145 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

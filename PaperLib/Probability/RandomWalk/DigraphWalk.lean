@@ -52,6 +52,11 @@ equations, and worked calculations on the two-vertex directed cycle `directedCyc
   `Digraph.randomWalkKernel_directedCycleTwo_one`,
   `Digraph.meanHittingTime_randomWalkKernel_directedCycleTwo`: explicit transition laws, mean
   hitting times, and commute time on the two-vertex directed cycle `directedCycleTwo`.
+
+## References
+
+* Yuuho Tanaka, *On the average hitting times of Cay($Z_N,\{+1,+2\}$)*, arXiv:2304.02526 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,30 +327,28 @@ theorem Iso.meanHittingTime_randomWalkKernel {D : Digraph V} {E : Digraph W} (φ
     exact Measure.markovChainLaw_map_comp (Measure.dirac x) D.randomWalkKernel
       E.randomWalkKernel hφ φ.map_randomWalkKernel
   have hmeas : Measurable fun ω : ℕ → W ↦
-      ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {φ y} 0 ω) :=
+      ENat.toENNReal (Function.hittingAfter ω {φ y} 0) :=
     (measurable_of_countable _).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (measurableSet_singleton (φ y))).measurable'
   calc E.randomWalkKernel.meanHittingTime (φ x) (φ y)
-      = ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {φ y} 0 ω)
+      = ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {φ y} 0)
           ∂markovChainLaw (Measure.dirac (φ x)) E.randomWalkKernel := by
         rw [Kernel.meanHittingTime_def, Kernel.meanSetHittingTime_def]
-    _ = ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {φ y} 0 ω)
+    _ = ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {φ y} 0)
           ∂((markovChainLaw (Measure.dirac x) D.randomWalkKernel).map (fun ω n ↦ φ (ω n))) := by
         rw [hlaw]
-    _ = ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {φ y} 0 (fun n ↦ φ (ω n)))
+    _ = ∫⁻ ω, ENat.toENNReal (Function.hittingAfter (fun n ↦ φ (ω n)) {φ y} 0)
           ∂markovChainLaw (Measure.dirac x) D.randomWalkKernel :=
         MeasureTheory.lintegral_map hmeas
           (measurable_pi_iff.mpr fun n ↦ hφ.comp (measurable_pi_apply n))
-    _ = ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) {y} 0 ω)
+    _ = ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {y} 0)
           ∂markovChainLaw (Measure.dirac x) D.randomWalkKernel := by
         refine lintegral_congr fun ω ↦ congrArg ENat.toENNReal ?_
-        have hpred : ∀ j : ℕ, (φ (ω j) ∈ ({φ y} : Set W)) ↔ (ω j ∈ ({y} : Set V)) := fun j ↦ by
-          simp [φ.injective.eq_iff]
-        dsimp only [hittingAfter]
-        rw [exists_congr fun j ↦ and_congr_right fun _ ↦ hpred j]
-        simp_rw [hpred]
-        rfl
+        rw [show (fun n ↦ φ (ω n)) = φ ∘ ω from rfl, Function.hittingAfter_comp]
+        congr 1
+        ext z
+        simp [φ.injective.eq_iff]
     _ = D.randomWalkKernel.meanHittingTime x y := by
         rw [Kernel.meanHittingTime_def, Kernel.meanSetHittingTime_def]
 

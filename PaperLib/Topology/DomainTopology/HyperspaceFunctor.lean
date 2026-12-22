@@ -270,8 +270,7 @@ private lemma nhdsKer_image_nhdsKer_singleton {X Y : Type*} [TopologicalSpace X]
 /-- The canonical principal unit `X → SmythHyperspace X` sending `x ↦ nhdsKer {x}`. -/
 @[expose]
 def smythUnit (X : Type*) [TopologicalSpace X] : C(X, SmythHyperspace X) where
-  toFun := UpperVietorisSpace.principalUpper fun x ↦
-    ⟨⟨x, subset_nhdsKer (mem_singleton x)⟩, isCompactSaturated_nhdsKer_singleton x⟩
+  toFun := UpperVietorisSpace.principalUpper nhdsKer_singleton_mem_nonemptyCompactSaturateds
   continuous_toFun := UpperVietorisSpace.continuous_principalUpper _
 
 /-- Definitional unfolding of `TopologicalSpace.smythUnit`. -/

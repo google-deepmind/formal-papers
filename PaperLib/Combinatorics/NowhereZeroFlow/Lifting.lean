@@ -246,7 +246,7 @@ private theorem exists_walk_in_lift_fibre [Finite E(G)] (o : G.Orientation) {k :
       Qs.Pairwise (fun Q₁ Q₂ ↦ Q₁.walk.edges.Disjoint Q₂.walk.edges) →
       (∀ e, F' e = F e + (k : ℤ) * (Qs.map (fun Q ↦ Q.indicator o e)).sum) →
       ∃ p : (o.intFlowGraph k).Walk ⟨F, hF.1⟩ ⟨F', hF'.1⟩,
-        ∀ v ∈ p.support, o.IsIntLift k f v.1
+        ∀ v ∈ p.support, o.IsIntLift k f v.val
   | [], F, F', hF, hF', _, hEq => by
     have hFF' : F = F' := funext fun e ↦ by simpa using (hEq e).symm
     subst hFF'
@@ -258,7 +258,7 @@ private theorem exists_walk_in_lift_fibre [Finite E(G)] (o : G.Orientation) {k :
     rw [List.pairwise_cons] at hdisj
     let G₁ : E(G) → ℤ := fun e ↦ F e + (k : ℤ) * Q.indicator o e
     have hG₁_or (e : E(G)) : G₁ e = F e ∨ G₁ e = F' e := by
-      by_cases heQ : e.1 ∈ Q.walk.edges
+      by_cases heQ : e.val ∈ Q.walk.edges
       · right
         have hrest0 : (rest.map (fun Q' ↦ Q'.indicator o e)).sum = 0 :=
           List.sum_eq_zero fun x hx ↦ by
@@ -309,7 +309,7 @@ theorem intLift_reachable_of_same_mod [Finite V(G)] [Finite E(G)] (o : G.Orienta
     {k : ℕ} (hk : 2 ≤ k) {f : E(G) → ZMod k} {F F' : E(G) → ℤ}
     (hF : o.IsIntLift k f F) (hF' : o.IsIntLift k f F') :
     ∃ p : (o.intFlowGraph k).Walk ⟨F, hF.1⟩ ⟨F', hF'.1⟩,
-      ∀ v ∈ p.support, o.IsIntLift k f v.1 := by
+      ∀ v ∈ p.support, o.IsIntLift k f v.val := by
   let h : E(G) → ℤ := fun e ↦ (F' e - F e) / (k : ℤ)
   have hk0 : (k : ℤ) ≠ 0 := by omega
   have hdiv_neg : (-(k : ℤ)) / (k : ℤ) = -1 := by
@@ -545,11 +545,11 @@ theorem isKFlowConnected_of_isTJoined_pm_one_two [Finite V(G)] [Finite E(G)]
         exact ((ih hF₁ hFmid).trans hadj.reachable).trans ⟨p_end⟩
   rw [o.isKFlowConnected_def]
   intro u v
-  let f₁ : E(G) → ZMod k := fun e ↦ (u.1 e : ZMod k)
-  let f₂ : E(G) → ZMod k := fun e ↦ (v.1 e : ZMod k)
-  have hf₁ : o.IsNowhereZeroFlow f₁ := o.isNowhereZeroFlow_cast_zmod hk2 u.2
-  have hf₂ : o.IsNowhereZeroFlow f₂ := o.isNowhereZeroFlow_cast_zmod hk2 v.2
-  exact hlift (hconn f₁ f₂ hf₁ hf₂) ⟨u.2, fun _ ↦ rfl⟩ ⟨v.2, fun _ ↦ rfl⟩
+  let f₁ : E(G) → ZMod k := fun e ↦ (u.val e : ZMod k)
+  let f₂ : E(G) → ZMod k := fun e ↦ (v.val e : ZMod k)
+  have hf₁ : o.IsNowhereZeroFlow f₁ := o.isNowhereZeroFlow_cast_zmod hk2 u.property
+  have hf₂ : o.IsNowhereZeroFlow f₂ := o.isNowhereZeroFlow_cast_zmod hk2 v.property
+  exact hlift (hconn f₁ f₂ hf₁ hf₂) ⟨u.property, fun _ ↦ rfl⟩ ⟨v.property, fun _ ↦ rfl⟩
 
 end Orientation
 
@@ -584,16 +584,16 @@ private theorem bananaTwo_isFlow_iff {A : Type*} [AddCommGroup A]
       f ⟨0, Set.mem_univ _⟩ + f ⟨1, Set.mem_univ _⟩ := by
     have hbij : (∑ e : E(Graph.banana false true (Set.univ : Set (Fin 2))), f e) =
         ∑ i : Fin 2, f ⟨i, Set.mem_univ _⟩ :=
-      Finset.sum_bij (fun e _ ↦ e.1) (fun _ _ ↦ Finset.mem_univ _)
+      Finset.sum_bij (fun e _ ↦ e.val) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun i _ ↦ ⟨⟨i, Set.mem_univ _⟩, Finset.mem_univ _, rfl⟩)
         fun _ _ ↦ rfl
     rw [hbij, Fin.sum_univ_two]
   have hbd (v : V(Graph.banana false true (Set.univ : Set (Fin 2)))) :
       bananaTwoOrient.boundary f v =
-        if v.1 = true then f ⟨0, Set.mem_univ _⟩ + f ⟨1, Set.mem_univ _⟩
+        if v.val = true then f ⟨0, Set.mem_univ _⟩ + f ⟨1, Set.mem_univ _⟩
         else -(f ⟨0, Set.mem_univ _⟩ + f ⟨1, Set.mem_univ _⟩) := by
     rw [bananaTwoOrient.boundary_eq_sum]
-    rcases (show v.1 = false ∨ v.1 = true by cases v.1 <;> simp) with hv | hv <;>
+    rcases (show v.val = false ∨ v.val = true by cases v.val <;> simp) with hv | hv <;>
       · have hv' : v = ⟨_, by simp⟩ := Subtype.ext hv; subst hv'
         simp [bananaTwoOrient, hsum]
   rw [Orientation.isFlow_def]
@@ -608,8 +608,8 @@ theorem exists_isIntLift_banana_bool_fin_two_three :
       o.IsNowhereZeroFlow f ∧ o.IsIntLift 3 f F := by
   dsimp only
   set G := Graph.banana false true (Set.univ : Set (Fin 2))
-  let f : E(G) → ZMod 3 := fun e ↦ if e.1 = 0 then 1 else 2
-  let F : E(G) → ℤ := fun e ↦ if e.1 = 0 then 1 else -1
+  let f : E(G) → ZMod 3 := fun e ↦ if e.val = 0 then 1 else 2
+  let F : E(G) → ℤ := fun e ↦ if e.val = 0 then 1 else -1
   have hf : bananaTwoOrient.IsNowhereZeroFlow f :=
     (bananaTwoOrient.isNowhereZeroFlow_def f).mpr
       ⟨(bananaTwo_isFlow_iff f).mpr (by decide),
@@ -636,8 +636,8 @@ theorem exists_not_isIntLift_banana_bool_fin_two_three :
       o.IsNowhereZeroFlow f ∧ o.IsIntKFlow 3 F ∧ ¬ o.IsIntLift 3 f F := by
   dsimp only
   set G := Graph.banana false true (Set.univ : Set (Fin 2))
-  let f : E(G) → ZMod 3 := fun e ↦ if e.1 = 0 then 1 else 2
-  let F : E(G) → ℤ := fun e ↦ if e.1 = 0 then 2 else -2
+  let f : E(G) → ZMod 3 := fun e ↦ if e.val = 0 then 1 else 2
+  let F : E(G) → ℤ := fun e ↦ if e.val = 0 then 2 else -2
   have hf : bananaTwoOrient.IsNowhereZeroFlow f :=
     (bananaTwoOrient.isNowhereZeroFlow_def f).mpr
       ⟨(bananaTwo_isFlow_iff f).mpr (by decide),

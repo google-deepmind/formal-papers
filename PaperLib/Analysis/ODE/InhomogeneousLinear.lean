@@ -62,6 +62,12 @@ weight $k \in L^1$, without operator-norm measurability of $A$.
 * `ODE.l1LinearPropagator_duhamel_neg_id_one`,
   `ODE.strongLinearPropagator_indicator_duhamel`,
   `ODE.isStronglyIntegrableLinearOn_lpSingle_not_aestronglyMeasurable`.
+
+## References
+
+* Yacov Satin, Rostislav Razumchik, Alexander Zeifman, Ivan Kovalev, *Upper bound on the rate of
+  convergence and truncation bound for nonhomogeneous birth and death processes on
+  $\mathbb{Z}$*, arXiv:2110.02191 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1392,14 +1398,14 @@ projection family `P t x := lp.single 1 t (x t)` is strongly integrable on `[0, 
 weight `1`, is NOT operator-norm `AEStronglyMeasurable` on `[0, 1]`, and generates the identity
 propagator `strongLinearPropagator P t 0 = 1` for all `t ∈ [0, 1]`. -/
 theorem isStronglyIntegrableLinearOn_lpSingle_not_aestronglyMeasurable :
-    let E := ↥(lp (fun _ : ℝ ↦ ℝ) 1)
+    let E := lp (fun _ : ℝ ↦ ℝ) 1
     let P : ℝ → E →L[ℝ] E := fun t ↦
       LinearMap.mkContinuous
         { toFun := fun x ↦ lp.single 1 t (x t)
           map_add' := fun x y ↦ by
-            dsimp only [E] at x y; rw [lp.coeFn_add, Pi.add_apply, lp.single_add]
+            dsimp only [E] at x y; rw [FunLike.coe_add, Pi.add_apply, lp.single_add]
           map_smul' := fun c x ↦ by
-            dsimp only [E] at x; rw [lp.coeFn_smul, Pi.smul_apply, lp.single_smul]; rfl }
+            dsimp only [E] at x; rw [FunLike.coe_smul, Pi.smul_apply, lp.single_smul]; rfl }
         1
         fun x ↦ by
           dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
@@ -1429,12 +1435,12 @@ theorem isStronglyIntegrableLinearOn_lpSingle_not_aestronglyMeasurable :
       intro t₁ _ t₂ _ hne
       let e₁ : E := lp.single 1 t₁ 1
       have he₁ : ‖e₁‖ = 1 := by simp [e₁, lp.norm_single zero_lt_one]
-      have hPe₁ : P t₁ e₁ = e₁ := by ext s; by_cases hs : s = t₁ <;> simp [P, e₁, hs]
-      have hPe₂ : P t₂ e₁ = 0 := by ext s; by_cases hs : s = t₂ <;> simp [P, e₁, hs, hne.symm]
+      have hPe₁ : P t₁ e₁ = e₁ := by simp [P, e₁, E]
+      have hPe₂ : P t₂ e₁ = 0 := by simp [P, e₁, E, hne.symm]
       exact (show (1 : ℝ) = ‖(P t₁ - P t₂) e₁‖ by simp [hPe₁, hPe₂, he₁]).trans_le
         (((P t₁ - P t₂).le_opNorm e₁).trans_eq (by rw [he₁, mul_one, dist_eq_norm]))
     have hchoose : ∀ t : S, ∃ d ∈ D, dist (P t) d < 1 / 2 := fun t ↦
-      Metric.mem_closure_iff.mp (hDd ⟨t, t.2, rfl⟩) (1 / 2) (by norm_num)
+      Metric.mem_closure_iff.mp (hDd ⟨t, t.property, rfl⟩) (1 / 2) (by norm_num)
     let φ : S → D := fun t ↦ ⟨(hchoose t).choose, (hchoose t).choose_spec.1⟩
     have hinj : Injective φ := fun t₁ t₂ hφ ↦ by
       by_contra hne
@@ -1442,7 +1448,7 @@ theorem isStronglyIntegrableLinearOn_lpSingle_not_aestronglyMeasurable :
       have hd2 := (hchoose t₂).choose_spec.2
       have hdeq : (hchoose t₁).choose = (hchoose t₂).choose := congrArg Subtype.val hφ
       rw [← hdeq] at hd2
-      have h1 := hdist t₁ t₁.2 t₂ t₂.2 (Subtype.coe_ne_coe.mpr hne)
+      have h1 := hdist t₁ t₁.property t₂ t₂.property (Subtype.coe_ne_coe.mpr hne)
       linarith [dist_triangle_right (P ↑t₁) (P ↑t₂) (hchoose ↑t₁).choose]
     have hS_cnt : S.Countable := have := hDc.to_subtype; hinj.countable
     have hN_vol : volume (Icc (0 : ℝ) 1 \ S) = 0 := by

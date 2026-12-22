@@ -45,6 +45,12 @@ chain rules, and Fréchet–`TauCeti.coordinateDeriv` bridges on open and global
   `HirotaBilinear.coordSliceDeriv_eq_iteratedFDeriv`,
   `HirotaBilinear.coordSliceDeriv_eq_coordinateDeriv`:
   planar and open-set Schwarz symmetry plus Fréchet derivative identification.
+
+## References
+
+* Wen-Hui Zhu, Jian-Guo Liu, *Stripe solitons and lump solutions to a generalized (3 +
+  1)-dimensional B-type Kadomtsev-Petviashvili equation with variable coefficients in fluid
+  dynamics*, arXiv:1911.07230 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

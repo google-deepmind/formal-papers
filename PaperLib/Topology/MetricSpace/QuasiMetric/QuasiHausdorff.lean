@@ -34,6 +34,8 @@ $S_{\mathrm{cl}}$ (`Metric.IsJoinBiClosed`, `Metric.JoinBiClosedCompacts`) on wh
 
 - H.-P. A. Künzi and C. Ryser, *The Bourbaki quasi-uniformity*, Topology Proc. 20 (1995),
   161–183.
+* Collins Amburo Agyingi, Yaé Ulrich Gaba, *Common Coupled Fixed Point Theorems for Maps in a
+  $T_0$-ultra-quasi-metric Space*, arXiv:1412.1362 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -473,7 +475,7 @@ private lemma distPtSet_le_infDist_symm {d : X → X → ℝ} [IsT0QuasiMetric d
   rw [Metric.infDist_eq_iInf]
   have := (hT.image (toSymm d)).to_subtype
   refine le_ciInf fun p ↦ ?_
-  obtain ⟨t, ht, hpt⟩ := p.2
+  obtain ⟨t, ht, hpt⟩ := p.property
   rw [← hpt, dist_toSymm]
   exact (distPtSet_le_of_mem (IsT0QuasiMetric.isPremetric d) ht).trans
     (le_symmetrizeDist_left d x t)
@@ -484,7 +486,7 @@ private lemma distSetPt_le_infDist_symm {d : X → X → ℝ} [IsT0QuasiMetric d
   rw [Metric.infDist_eq_iInf]
   have := (hS.image (toSymm d)).to_subtype
   refine le_ciInf fun p ↦ ?_
-  obtain ⟨s, hs, hps⟩ := p.2
+  obtain ⟨s, hs, hps⟩ := p.property
   rw [← hps, dist_toSymm]
   exact (distSetPt_le_of_mem (IsT0QuasiMetric.isPremetric d) hs).trans
     (le_symmetrizeDist_right d y s)

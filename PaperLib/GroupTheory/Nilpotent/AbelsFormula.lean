@@ -51,6 +51,8 @@ under standard Lean axioms.
   `doi:10.1017/cbo9780511565953`.
 * D. J. S. Robinson, *A Course in the Theory of Groups*, Springer (1982),
   `doi:10.1007/978-1-4684-0128-8`.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -93,16 +95,16 @@ private lemma exists_basis_fin_of_finiteIndex {k : ℕ} (L : AddSubgroup (Fin k 
 
 private noncomputable def basisElem {k : ℕ} (L : AddSubgroup (Fin k → ℤ))
     (bL : Basis (Fin k) ℤ L.toIntSubmodule) (j : Fin k) : L :=
-  ⟨(bL j : Fin k → ℤ), (bL j).2⟩
+  ⟨(bL j : Fin k → ℤ), (bL j).property⟩
 
 private noncomputable def basisSymmElem {k : ℕ} (L : AddSubgroup (Fin k → ℤ))
     (bL : Basis (Fin k) ℤ L.toIntSubmodule) (z : Fin k → ℤ) : L :=
-  ⟨(bL.equivFun.symm z : Fin k → ℤ), (bL.equivFun.symm z).2⟩
+  ⟨(bL.equivFun.symm z : Fin k → ℤ), (bL.equivFun.symm z).property⟩
 
 private lemma basisSymmElem_equivFun {k : ℕ} {L : AddSubgroup (Fin k → ℤ)}
     (bL : Basis (Fin k) ℤ L.toIntSubmodule) (x : L) :
-    basisSymmElem L bL (bL.equivFun ⟨x.1, x.2⟩) = x :=
-  Subtype.ext (congrArg Subtype.val (bL.equivFun.symm_apply_apply ⟨x.1, x.2⟩))
+    basisSymmElem L bL (bL.equivFun ⟨x.val, x.property⟩) = x :=
+  Subtype.ext (congrArg Subtype.val (bL.equivFun.symm_apply_apply ⟨x.val, x.property⟩))
 
 private lemma basisSymmElem_eq_zero_iff {k : ℕ} {L : AddSubgroup (Fin k → ℤ)}
     (bL : Basis (Fin k) ℤ L.toIntSubmodule) (z : Fin k → ℤ) :
@@ -145,7 +147,7 @@ private lemma basis_finInt_facts {k : ℕ} (L : AddSubgroup (Fin k → ℤ)) [L.
     ext i
     have hsum : (bL.equivFun.symm z : L.toIntSubmodule) = ∑ j, z j • bL j :=
       bL.equivFun_symm_apply z
-    change ∑ j, B i j * z j = (bL.equivFun.symm z : L.toIntSubmodule).1 i
+    change ∑ j, B i j * z j = (bL.equivFun.symm z : L.toIntSubmodule).val i
     rw [hsum]
     simp [B, basisMatrixB, mul_comm]
   have hAz : ∀ z : Fin k → ℤ, ψ (basisSymmElem L bL z) = A *ᵥ z := fun z ↦ by
@@ -205,9 +207,9 @@ private lemma range_sub_eq_range_mulVec {k : ℕ} (L : AddSubgroup (Fin k → �
     change (basisSymmElem L bL z : Fin k → ℤ) - ψ (basisSymmElem L bL z) = (B - A) *ᵥ z
     rw [Matrix.sub_mulVec, hBz z, hAz z]
   ext y
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨bL.equivFun ⟨x.1, x.2⟩, ?_⟩,
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨bL.equivFun ⟨x.val, x.property⟩, ?_⟩,
     fun ⟨z, hz⟩ ↦ ⟨basisSymmElem L bL z, hz ▸ hΔ z⟩⟩
-  change (B - A) *ᵥ bL.equivFun ⟨x.1, x.2⟩ = y
+  change (B - A) *ᵥ bL.equivFun ⟨x.val, x.property⟩ = y
   rw [← hΔ, basisSymmElem_equivFun bL x, hx]
 
 /-- Existence and uniqueness of the rational matrix `M : Matrix (Fin k) (Fin k) ℚ` representing
@@ -229,9 +231,9 @@ theorem existsUnique_matrix_of_finIntHom {k : ℕ} (L : AddSubgroup (Fin k → �
   have hM_mul : M * Bq = Aq := by
     rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hBq_det, Matrix.mul_one]
   refine ⟨M, fun x ↦ ?_, fun M' hM' ↦ ?_⟩
-  · let z := bL.equivFun ⟨x.1, x.2⟩
+  · let z := bL.equivFun ⟨x.val, x.property⟩
     have hx_sub := basisSymmElem_equivFun bL x
-    have hx_eq : x.1 = B *ᵥ z := by rw [hBz z, hx_sub]
+    have hx_eq : x.val = B *ᵥ z := by rw [hBz z, hx_sub]
     have hψ_eq : ψ x = A *ᵥ z := by rw [← hAz z, hx_sub]
     have hxq : (fun i ↦ ((x : Fin k → ℤ) i : ℚ)) = Bq *ᵥ (fun i ↦ (z i : ℚ)) := by
       ext i
@@ -278,28 +280,28 @@ theorem tfae_det_one_sub_eq_zero_finIntHom {k : ℕ} (L : AddSubgroup (Fin k →
       rw [hBAz] at hdiff
       exact (sub_eq_zero.mp hdiff).symm
     · rintro ⟨x, hx0, hψx⟩
-      let z := bL.equivFun ⟨x.1, x.2⟩
+      let z := bL.equivFun ⟨x.val, x.property⟩
       have hzx := basisSymmElem_equivFun bL x
       refine ⟨z, fun hz0 ↦ hx0 (hzx.symm.trans ((basisSymmElem_eq_zero_iff bL z).mpr hz0)), ?_⟩
       have hdiff := hΔ_apply z
-      have hzx' : (basisSymmElem L bL z : Fin k → ℤ) = x.1 := congrArg Subtype.val hzx
+      have hzx' : (basisSymmElem L bL z : Fin k → ℤ) = x.val := congrArg Subtype.val hzx
       rw [hzx', hzx, hψx, sub_self] at hdiff
       exact hdiff.symm
   -- Step 2: A nonzero fixed point generates an infinite `ℤ`-subgroup of fixed points.
   tfae_have 2 → 4 := fun ⟨x, hx0, hψx⟩ ↦
     Infinite.of_injective (fun n : ℤ ↦ ⟨n • x, by simp [hψx]⟩) fun n₁ n₂ hn ↦
       smul_left_injective ℤ (fun h ↦ hx0 (Subtype.ext h))
-        (congrArg (fun p : {x : L // ψ x = x} ↦ p.1.1) hn)
+        (congrArg (fun p : {x : L // ψ x = x} ↦ p.val.val) hn)
   -- Step 3: Identify the fixed-point subtype with `eqLocus L.subtype ψ` and close the cycle.
   tfae_have 4 ↔ 3 :=
     Equiv.infinite_iff
-      { toFun := fun x ↦ ⟨x.1, x.2.symm⟩
-        invFun := fun x ↦ ⟨x.1, x.2.symm⟩
+      { toFun := fun x ↦ ⟨x.val, x.property.symm⟩
+        invFun := fun x ↦ ⟨x.val, x.property.symm⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   tfae_have 4 → 2 := fun _ ↦ by
     obtain ⟨x, hx⟩ := exists_ne (⟨0, map_zero ψ⟩ : {x : L // ψ x = x})
-    exact ⟨x.1, fun h ↦ hx (Subtype.ext h), x.2⟩
+    exact ⟨x.val, fun h ↦ hx (Subtype.ext h), x.property⟩
   tfae_finish
 
 /-- Singularity `det (1 - M) = 0` iff `ψ` has a nonzero fixed point in `L`. -/
@@ -433,7 +435,7 @@ theorem reidemeisterNumber_finIntHom_eq_top_iff {k : ℕ} (L : AddSubgroup (Fin 
 theorem reidemeisterNumber_addSubgroupHom_eq {A : Type*} [AddCommGroup A]
     {k : ℕ} (e : A ≃+ (Fin k → ℤ)) (L : AddSubgroup A) [L.FiniteIndex] (ψ : L →+ A)
     (M : Matrix (Fin k) (Fin k) ℚ)
-    (hM : ∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.1 i : ℚ))) :
+    (hM : ∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.val i : ℚ))) :
     (AddGroup.reidemeisterNumber ψ).toENNReal =
         (L.index : ℝ≥0∞) * ennrealAbsInf (Matrix.det (1 - M.map (algebraMap ℚ ℝ))) ∧
       ((1 - M).det = 0 ↔ ∃ x : L, x ≠ 0 ∧ ψ x = x) ∧
@@ -444,7 +446,7 @@ theorem reidemeisterNumber_addSubgroupHom_eq {A : Type*} [AddCommGroup A]
   have : L'.FiniteIndex := ⟨hidx_eq ▸ L.index_ne_zero⟩
   let ψ' : L' →+ (Fin k → ℤ) := e.toAddMonoidHom.comp (ψ.comp eL.symm.toAddMonoidHom)
   have hcoe : ∀ x : L', e (eL.symm x : A) = (x : Fin k → ℤ) := fun x ↦ by
-    change (eL (eL.symm x) : Fin k → ℤ) = x.1
+    change (eL (eL.symm x) : Fin k → ℤ) = x.val
     simp
   have hM' : ∀ x : L', (fun i ↦ (ψ' x i : ℚ)) = M *ᵥ (fun i ↦ ((x : Fin k → ℤ) i : ℚ)) :=
     fun x ↦ by simpa [ψ', hcoe x] using hM (eL.symm x)
@@ -454,18 +456,18 @@ theorem reidemeisterNumber_addSubgroupHom_eq {A : Type*} [AddCommGroup A]
       change e (ψ (eL.symm (eL h))) = e (ψ h)
       rw [eL.symm_apply_apply]
   have heqLocus_equiv : AddMonoidHom.eqLocus L.subtype ψ ≃ AddMonoidHom.eqLocus L'.subtype ψ' :=
-    { toFun := fun x ↦ ⟨eL x.1, by
-        have hx : ψ x.1 = x.1.1 := x.2.symm
-        change (eL x.1 : Fin k → ℤ) = e (ψ (eL.symm (eL x.1)))
+    { toFun := fun x ↦ ⟨eL x.val, by
+        have hx : ψ x.val = x.val.val := x.property.symm
+        change (eL x.val : Fin k → ℤ) = e (ψ (eL.symm (eL x.val)))
         rw [eL.symm_apply_apply, hx]
         rfl⟩
-      invFun := fun y ↦ ⟨eL.symm y.1, e.injective <| by
-        have hy : (y.1 : Fin k → ℤ) = e (ψ (eL.symm y.1)) := y.2
-        change e (eL.symm y.1 : A) = e (ψ (eL.symm y.1))
+      invFun := fun y ↦ ⟨eL.symm y.val, e.injective <| by
+        have hy : (y.val : Fin k → ℤ) = e (ψ (eL.symm y.val)) := y.property
+        change e (eL.symm y.val : A) = e (ψ (eL.symm y.val))
         rw [hcoe y]
         exact hy⟩
-      left_inv := fun x ↦ Subtype.ext (eL.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eL.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (eL.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eL.apply_symm_apply y.val) }
   refine ⟨?_, ?_, ?_⟩
   · rw [hR_eq, ← hidx_eq]
     exact reidemeisterNumber_finIntHom_eq L' ψ' M hM'
@@ -484,7 +486,7 @@ satisfying Abels' index formula for any `[AddCommGroup A] [Module.Free ℤ A] [M
 theorem exists_addEquiv_fin_int_and_matrix_of_addSubgroupHom {A : Type*} [AddCommGroup A]
     [Module.Free ℤ A] [Module.Finite ℤ A] (L : AddSubgroup A) [L.FiniteIndex] (ψ : L →+ A) :
     ∃ (k : ℕ) (e : A ≃+ (Fin k → ℤ)) (M : Matrix (Fin k) (Fin k) ℚ),
-      (∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.1 i : ℚ))) ∧
+      (∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.val i : ℚ))) ∧
       (AddGroup.reidemeisterNumber ψ).toENNReal =
         (L.index : ℝ≥0∞) * ennrealAbsInf (Matrix.det (1 - M.map (algebraMap ℚ ℝ))) := by
   obtain ⟨k, b⟩ := Module.basisOfFiniteTypeTorsionFree' (R := ℤ) (M := A)
@@ -494,8 +496,8 @@ theorem exists_addEquiv_fin_int_and_matrix_of_addSubgroupHom {A : Type*} [AddCom
   have : L'.FiniteIndex := ⟨(AddSubgroup.index_map_equiv L e).symm ▸ L.index_ne_zero⟩
   let ψ' : L' →+ (Fin k → ℤ) := e.toAddMonoidHom.comp (ψ.comp eL.symm.toAddMonoidHom)
   obtain ⟨M, hM', -⟩ := existsUnique_matrix_of_finIntHom L' ψ'
-  have hM : ∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.1 i : ℚ)) := fun x ↦ by
-    have hcoe : (eL x : Fin k → ℤ) = e x.1 := rfl
+  have hM : ∀ x : L, (fun i ↦ (e (ψ x) i : ℚ)) = M *ᵥ (fun i ↦ (e x.val i : ℚ)) := fun x ↦ by
+    have hcoe : (eL x : Fin k → ℤ) = e x.val := rfl
     have hev : ψ' (eL x) = e (ψ x) := by
       change e (ψ (eL.symm (eL x))) = e (ψ x)
       rw [eL.symm_apply_apply]
@@ -512,14 +514,14 @@ theorem reidemeisterNumber_fin2_diagonal_witness :
         add_mem' := fun ha hb ↦ dvd_add ha hb
         neg_mem' := fun ha ↦ ha.neg_right }
     let ψ : L →+ (Fin 2 → ℤ) :=
-      { toFun := fun x ↦ ![x.1 0 / 2, -x.1 1]
+      { toFun := fun x ↦ ![x.val 0 / 2, -x.val 1]
         map_zero' := by ext i; fin_cases i <;> simp
         map_add' := fun x y ↦ by
-          obtain ⟨a, ha⟩ := x.2
-          obtain ⟨b, hb⟩ := y.2
+          obtain ⟨a, ha⟩ := x.property
+          obtain ⟨b, hb⟩ := y.property
           ext i
           fin_cases i
-          · change (x.1 0 + y.1 0) / 2 = x.1 0 / 2 + y.1 0 / 2
+          · change (x.val 0 + y.val 0) / 2 = x.val 0 / 2 + y.val 0 / 2
             rw [ha, hb, show 2 * a + 2 * b = 2 * (a + b) by ring,
               Int.mul_ediv_cancel_left _ (by decide), Int.mul_ediv_cancel_left _ (by decide),
               Int.mul_ediv_cancel_left _ (by decide)]
@@ -540,13 +542,13 @@ theorem reidemeisterNumber_fin2_diagonal_witness :
   let M : Matrix (Fin 2) (Fin 2) ℚ := Matrix.diagonal ![(1 / 2 : ℚ), -1]
   have hM : ∀ x : L, (fun i ↦ (ψ x i : ℚ)) = M *ᵥ (fun i ↦ ((x : Fin 2 → ℤ) i : ℚ)) := by
     intro x
-    obtain ⟨a, ha⟩ := x.2
+    obtain ⟨a, ha⟩ := x.property
     ext i
     fin_cases i
-    · change ((x.1 0 / 2 : ℤ) : ℚ) = (M *ᵥ fun j ↦ (x.1 j : ℚ)) 0
+    · change ((x.val 0 / 2 : ℤ) : ℚ) = (M *ᵥ fun j ↦ (x.val j : ℚ)) 0
       rw [Matrix.mulVec_diagonal, ha, Int.mul_ediv_cancel_left _ (by decide)]
       simp
-    · change ((-x.1 1 : ℤ) : ℚ) = (M *ᵥ fun j ↦ (x.1 j : ℚ)) 1
+    · change ((-x.val 1 : ℤ) : ℚ) = (M *ᵥ fun j ↦ (x.val j : ℚ)) 1
       rw [Matrix.mulVec_diagonal]
       simp
   have hdet : (1 - M).det = 1 := by

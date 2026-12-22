@@ -68,6 +68,11 @@ partitions `TreePartition` used in James tree space theory:
 
 * Self-contained reusable infrastructure for James tree space (`2^{<\omega}` and its compact space
   of segment partitions).
+
+## References
+
+* Spiros A. Argyros, *A Study of the Extreme Points in the Unit Ball of $JT$*, arXiv:2602.23207
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -930,10 +935,10 @@ namespace TreePartition
 /-- Every `TreePartition` has countably many segments, since choosing one vertex per segment
 injects `P.segments` into the countable type `DyadicTree`. -/
 instance instCountableSegments (P : TreePartition) : Countable P.segments := by
-  choose f hf using fun S : P.segments ↦ P.nonempty_mem S.1 S.2
+  choose f hf using fun S : P.segments ↦ P.nonempty_mem S.val S.property
   refine Function.Injective.countable (f := f) fun S₁ S₂ h ↦ Subtype.ext ?_
   by_contra hne
-  have hdisj : Disjoint S₁.1 S₂.1 := P.pairwiseDisjoint S₁.2 S₂.2 hne
+  have hdisj : Disjoint S₁.val S₂.val := P.pairwiseDisjoint S₁.property S₂.property hne
   exact Set.disjoint_left.mp hdisj (hf S₁) (h ▸ hf S₂)
 
 /-- The finest partition of `DyadicTree` consisting of all vertex singletons `{u}`. -/
@@ -1312,8 +1317,8 @@ theorem isClosed_separates (u v : DyadicTree) :
 
 /-- Restricting `P.toRel` to `F × F` for a finite set `F : Finset DyadicTree` is continuous. -/
 theorem continuous_restrictToRel (F : Finset DyadicTree) :
-    Continuous (fun P : TreePartition ↦ fun p : F × F ↦ P.toRel (p.1.1, p.2.1)) :=
-  continuous_pi fun p ↦ (continuous_apply (p.1.1, p.2.1)).comp continuous_toRel
+    Continuous (fun P : TreePartition ↦ fun p : F × F ↦ P.toRel (p.1.val, p.2.val)) :=
+  continuous_pi fun p ↦ (continuous_apply (p.1.val, p.2.val)).comp continuous_toRel
 
 /-- Any map out of `TreePartition` whose value depends only on the restriction of `P.toRel` to
 `F × F` for some `F : Finset DyadicTree` is continuous. -/
@@ -1323,7 +1328,7 @@ theorem continuous_of_depends_on_finset {α : Type*} [TopologicalSpace α]
       (∀ u ∈ F, ∀ v ∈ F, P₁.toRel (u, v) = P₂.toRel (u, v)) → f P₁ = f P₂) :
     Continuous f := by
   classical
-  let res : TreePartition → (F × F → Bool) := fun P p ↦ P.toRel (p.1.1, p.2.1)
+  let res : TreePartition → (F × F → Bool) := fun P p ↦ P.toRel (p.1.val, p.2.val)
   let g : (F × F → Bool) → α := fun r ↦
     if h : ∃ P : TreePartition, res P = r then f (Classical.choose h) else f singletons
   have hfg : ∀ P : TreePartition, f P = g (res P) := by
@@ -1345,7 +1350,7 @@ theorem continuous_of_depends_on_finset {α : Type*} [TopologicalSpace α]
 `F : Finset DyadicTree` is continuous. -/
 theorem continuous_comp_finset {α : Type*} [TopologicalSpace α]
     (F : Finset DyadicTree) (g : (F × F → Bool) → α) :
-    Continuous (fun P : TreePartition ↦ g (fun p : F × F ↦ P.toRel (p.1.1, p.2.1))) :=
+    Continuous (fun P : TreePartition ↦ g (fun p : F × F ↦ P.toRel (p.1.val, p.2.val))) :=
   continuous_of_discreteTopology.comp (continuous_restrictToRel F)
 
 /-- Any map out of `TreePartition` factoring through the nonempty trace of `P.segments` on a

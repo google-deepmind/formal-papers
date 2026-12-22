@@ -48,6 +48,8 @@ specialization for three-dimensional radial Poisson identities:
 
 * W. Magnus, F. Oberhettinger, and R. P. Soni, *Formulas and Theorems for the Special
   Functions of Mathematical Physics*, 3rd ed., Springer-Verlag, Berlin/Heidelberg, 1966, p. 39.
+* Congwen Liu, Heng Xu, *Lipschitz continuity of the solutions to the Dirichlet problems for the
+  invariant Laplacians*, arXiv:2304.07760 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,11 @@ positive exactness and parameter-sharpness witnesses.
 * `Polynomial.tendsto_shiftedLegendreDerivApprox`, `Polynomial.tendsto_legendreDerivApprox`,
   `Polynomial.tendsto_gegenbauerDerivApprox`, `Polynomial.tendsto_jacobiDerivApprox`.
 * `Polynomial.legendreDerivApprox_two_sq`, `Polynomial.gegenbauerDerivApprox_zero_param_sharpness`.
+
+## References
+
+* Enno Diekema, *An extension of the orthogonal derivative with adjustable precision*,
+  arXiv:2105.13019 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

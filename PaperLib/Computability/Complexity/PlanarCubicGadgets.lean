@@ -98,7 +98,7 @@ private def toIntPt (p : ℕ × ℕ) : ℤ × ℤ := ((p.1 : ℤ), (p.2 : ℤ))
 `tk : Fin 10`. Boundary ports `0 .. 7` occupy fixed paired positions on the four sides of
 $[1, 79]^2$, while interior vertices `8 .. 65` lie strictly inside $[2, 78]^2$. -/
 def pvcTileCoords (tk : Fin 10) (s : Fin 66) : ℤ × ℤ :=
-  toIntPt (pvcNatCoords tk s.1)
+  toIntPt (pvcNatCoords tk s.val)
 
 /-- Exact coordinates of the eight boundary ports `0 .. 7` across every tile template `tk`. -/
 theorem pvcTileCoords_ports (tk : Fin 10) :
@@ -109,14 +109,14 @@ theorem pvcTileCoords_ports (tk : Fin 10) :
   revert tk; decide
 
 /-- Every interior vertex `s ≥ 8` of `pvcTileCoords tk` lies in the closed box `[2, 78]^2`. -/
-theorem pvcTileCoords_interior_bounds (tk : Fin 10) {s : Fin 66} (hs : 8 ≤ s.1) :
+theorem pvcTileCoords_interior_bounds (tk : Fin 10) {s : Fin 66} (hs : 8 ≤ s.val) :
     2 ≤ (pvcTileCoords tk s).1 ∧ (pvcTileCoords tk s).1 ≤ 78 ∧
     2 ≤ (pvcTileCoords tk s).2 ∧ (pvcTileCoords tk s).2 ≤ 78 := by
   have hcert : ∀ k : Fin 10,
       ((List.finRange 66).all fun v ↦
-        !(decide (8 ≤ v.1)) ||
-          (decide (2 ≤ (pvcNatCoords k v.1).1) && decide ((pvcNatCoords k v.1).1 ≤ 78) &&
-           decide (2 ≤ (pvcNatCoords k v.1).2) && decide ((pvcNatCoords k v.1).2 ≤ 78))) =
+        !(decide (8 ≤ v.val)) ||
+          (decide (2 ≤ (pvcNatCoords k v.val).1) && decide ((pvcNatCoords k v.val).1 ≤ 78) &&
+           decide (2 ≤ (pvcNatCoords k v.val).2) && decide ((pvcNatCoords k v.val).2 ≤ 78))) =
         true := by decide
   have hv := List.all_eq_true.mp (hcert tk) s (List.mem_finRange s)
   simp only [hs, decide_true, Bool.not_true, Bool.false_or, Bool.and_eq_true,
@@ -134,14 +134,14 @@ theorem pvcTileCoords_box_bounds (tk : Fin 10) (s : Fin 66) :
     ((pvcTileCoords tk s).1 = 79 → s = 6 ∨ s = 7) ∧
     ((pvcTileCoords tk s).2 = 1 → s = 0 ∨ s = 1) ∧
     ((pvcTileCoords tk s).2 = 79 → s = 2 ∨ s = 3) := by
-  by_cases hs8 : 8 ≤ s.1
+  by_cases hs8 : 8 ≤ s.val
   · obtain ⟨hx1, hx2, hy1, hy2⟩ := pvcTileCoords_interior_bounds tk hs8
     refine ⟨by omega, by omega, by omega, by omega,
       fun h ↦ by omega, fun h ↦ by omega, fun h ↦ by omega, fun h ↦ by omega⟩
   · have hp := pvcTileCoords_ports tk
     have hs_cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 ∨ s = 7 := by
-      simp only [Fin.ext_iff]; change s.1 = 0 ∨ s.1 = 1 ∨ s.1 = 2 ∨ s.1 = 3 ∨
-        s.1 = 4 ∨ s.1 = 5 ∨ s.1 = 6 ∨ s.1 = 7; omega
+      simp only [Fin.ext_iff]; change s.val = 0 ∨ s.val = 1 ∨ s.val = 2 ∨ s.val = 3 ∨
+        s.val = 4 ∨ s.val = 5 ∨ s.val = 6 ∨ s.val = 7; omega
     rcases hs_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [hp.1]; decide
     · rw [hp.2.1]; decide
@@ -167,13 +167,13 @@ private lemma nodup_of_listNodupBool66 {α : Type*} [DecidableEq α] :
 /-- For every template `tk : Fin 10`, all $66$ vertices have pairwise distinct coordinates. -/
 theorem pvcTileCoords_injective (tk : Fin 10) : Function.Injective (pvcTileCoords tk) := by
   have hnodup : ∀ k : Fin 10,
-      listNodupBool66 ((List.finRange 66).map fun s ↦ pvcNatCoords k s.1) = true := by decide
+      listNodupBool66 ((List.finRange 66).map fun s ↦ pvcNatCoords k s.val) = true := by decide
   have hinj := (List.nodup_map_iff_inj_on (List.nodup_finRange 66)).mp
     (nodup_of_listNodupBool66 (hnodup tk))
   intro u v heq
-  have h1 : (pvcNatCoords tk u.1).1 = (pvcNatCoords tk v.1).1 :=
+  have h1 : (pvcNatCoords tk u.val).1 = (pvcNatCoords tk v.val).1 :=
     Int.ofNat.inj (congrArg Prod.fst heq)
-  have h2 : (pvcNatCoords tk u.1).2 = (pvcNatCoords tk v.1).2 :=
+  have h2 : (pvcNatCoords tk u.val).2 = (pvcNatCoords tk v.val).2 :=
     Int.ofNat.inj (congrArg Prod.snd heq)
   exact hinj u (List.mem_finRange u) v (List.mem_finRange v) (Prod.ext h1 h2)
 
@@ -280,12 +280,12 @@ end TileDefinitions
 section ValencyAndPlanarity
 
 /-- No two boundary ports (`< 8`) are directly adjacent inside `pvcTileGraph tk`. -/
-theorem pvcTileGraph_not_adj_ports (tk : Fin 10) {u v : Fin 66} (hu : u.1 < 8) (hv : v.1 < 8) :
+theorem pvcTileGraph_not_adj_ports (tk : Fin 10) {u v : Fin 66} (hu : u.val < 8) (hv : v.val < 8) :
     ¬ (pvcTileGraph tk).Adj u v := by
   have hcert : ∀ k : Fin 10,
-      ((pvcTileEdges k).all fun e ↦ !(decide (e.1.1 < 8) && decide (e.2.1 < 8))) = true := by
+      ((pvcTileEdges k).all fun e ↦ !(decide (e.1.val < 8) && decide (e.2.val < 8))) = true := by
     decide
-  have hnot : ∀ {a b : Fin 66}, a.1 < 8 → b.1 < 8 → (a, b) ∉ pvcTileEdges tk :=
+  have hnot : ∀ {a b : Fin 66}, a.val < 8 → b.val < 8 → (a, b) ∉ pvcTileEdges tk :=
     fun ha hb hm ↦ by
       have h1 := List.all_eq_true.mp (hcert tk) _ hm
       simp [ha, hb] at h1
@@ -303,27 +303,27 @@ private lemma pvcTileEdges_irrefl_and_deg :
       ((List.finRange 66).all fun v ↦
         listNodupBool66 (incNeighbors66 (pvcTileEdges tk) v) &&
         decide ((incNeighbors66 (pvcTileEdges tk) v).length =
-          if v.1 < 8 then 2 else 3)) = true := by decide
+          if v.val < 8 then 2 else 3)) = true := by decide
 
 private lemma mem_pvcNatEdges_of_mem_pvcTileEdges {tk : Fin 10} {a b : Fin 66}
-    (hm : (a, b) ∈ pvcTileEdges tk) : (a.1, b.1) ∈ pvcNatEdges tk := by
+    (hm : (a, b) ∈ pvcTileEdges tk) : (a.val, b.val) ∈ pvcNatEdges tk := by
   obtain ⟨⟨x, y⟩, hxy, heq⟩ := List.mem_map.mp hm
   have hlt := List.all_eq_true.mp (pvcTileEdges_irrefl_and_deg tk).1 (x, y) hxy
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hlt
-  have ha : a.1 = x := by
-    have h1 := congrArg (fun p : Fin 66 × Fin 66 ↦ p.1.1) heq
+  have ha : a.val = x := by
+    have h1 := congrArg (fun p : Fin 66 × Fin 66 ↦ p.1.val) heq
     dsimp only [Fin.val_ofNat] at h1
     rw [Nat.mod_eq_of_lt hlt.1] at h1
     exact h1.symm
-  have hb : b.1 = y := by
-    have h2 := congrArg (fun p : Fin 66 × Fin 66 ↦ p.2.1) heq
+  have hb : b.val = y := by
+    have h2 := congrArg (fun p : Fin 66 × Fin 66 ↦ p.2.val) heq
     dsimp only [Fin.val_ofNat] at h2
     rw [Nat.mod_eq_of_lt hlt.2] at h2
     exact h2.symm
   rwa [ha, hb]
 
 private lemma degree_pvcTileGraph_eq_ite (tk : Fin 10) (v : Fin 66) :
-    (pvcTileGraph tk).degree v = if v.1 < 8 then 2 else 3 := by
+    (pvcTileGraph tk).degree v = if v.val < 8 then 2 else 3 := by
   obtain ⟨_, hirr, hall⟩ := pvcTileEdges_irrefl_and_deg tk
   have hv := List.all_eq_true.mp hall v (List.mem_finRange v)
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
@@ -355,15 +355,15 @@ private lemma degree_pvcTileGraph_eq_ite (tk : Fin 10) (v : Fin 66) :
     List.toFinset_card_of_nodup (nodup_of_listNodupBool66 hv.1), hv.2]
 
 /-- Every boundary port `p < 8` has exact degree $2$ in `pvcTileGraph tk`. -/
-theorem pvcTileGraph_degree_port (tk : Fin 10) {p : Fin 66} (hp : p.1 < 8) :
+theorem pvcTileGraph_degree_port (tk : Fin 10) {p : Fin 66} (hp : p.val < 8) :
     (pvcTileGraph tk).degree p = 2 := by
   rw [degree_pvcTileGraph_eq_ite]; simp [hp]
 
 /-- Every interior vertex `i ≥ 8` has exact degree $3$ in `pvcTileGraph tk`. -/
-theorem pvcTileGraph_degree_interior (tk : Fin 10) {i : Fin 66} (hi : 8 ≤ i.1) :
+theorem pvcTileGraph_degree_interior (tk : Fin 10) {i : Fin 66} (hi : 8 ≤ i.val) :
     (pvcTileGraph tk).degree i = 3 := by
   rw [degree_pvcTileGraph_eq_ite]
-  have h : ¬ i.1 < 8 := by omega
+  have h : ¬ i.val < 8 := by omega
   simp [h]
 
 private lemma segment_intPointToComplex_re_im' (p q : ℤ × ℤ) (t : unitInterval) :
@@ -408,7 +408,7 @@ theorem segment_intShift_pvcTileCoords_mem_openBox {tk : Fin 10} {dx dy : ℤ} {
   rcases hz with ⟨t, ⟨ht0, ht1⟩, rfl⟩
   have ha := pvcTileCoords_box_bounds tk a
   have hb := pvcTileCoords_box_bounds tk b
-  have hint : 8 ≤ a.1 ∨ 8 ≤ b.1 := by
+  have hint : 8 ≤ a.val ∨ 8 ≤ b.val := by
     by_contra h; push Not at h; exact pvcTileGraph_not_adj_ports tk h.1 h.2 hab
   have hstr_x : (2 ≤ (pvcTileCoords tk a).1 ∧ (pvcTileCoords tk a).1 ≤ 78) ∨
       (2 ≤ (pvcTileCoords tk b).1 ∧ (pvcTileCoords tk b).1 ≤ 78) :=
@@ -579,10 +579,10 @@ theorem pvcTileGraph_not_mem_segment_Ioo {tk : Fin 10} {a b : Fin 66}
         _root_.Path.segment (intPointToComplex (intShift dx dy (pvcTileCoords tk u)))
           (intPointToComplex (intShift dx dy (pvcTileCoords tk v))) ''
           Set.Ioo (0 : unitInterval) 1 := fun {u v} hne hm ↦ by
-    have h1 := List.all_eq_true.mp (pvcAvoidNat_all tk) (u.1, v.1)
+    have h1 := List.all_eq_true.mp (pvcAvoidNat_all tk) (u.val, v.val)
       (mem_pvcNatEdges_of_mem_pvcTileEdges hm)
-    have h2 := List.all_eq_true.mp h1 (pvcNatCoords tk w.1)
-      (List.mem_map_of_mem (List.mem_range.mpr w.2))
+    have h2 := List.all_eq_true.mp h1 (pvcNatCoords tk w.val)
+      (List.mem_map_of_mem (List.mem_range.mpr w.isLt))
     rw [Bool.or_eq_true] at h2
     rcases h2 with hbox | havoid
     · exact not_mem_segment_of_natAvoidsBox dx dy hbox
@@ -595,14 +595,14 @@ theorem pvcTileGraph_not_mem_segment_Ioo {tk : Fin 10} {a b : Fin 66}
     exact hdir hne.symm hm
 
 private lemma sym2_eq_iff_canonNatEdge_eq (a₁ b₁ a₂ b₂ : Fin 66) :
-    s(a₁, b₁) = s(a₂, b₂) ↔ canonNatEdge (a₁.1, b₁.1) = canonNatEdge (a₂.1, b₂.1) := by
+    s(a₁, b₁) = s(a₂, b₂) ↔ canonNatEdge (a₁.val, b₁.val) = canonNatEdge (a₂.val, b₂.val) := by
   simp only [Sym2.eq_iff, canonNatEdge, Fin.ext_iff]
   split_ifs <;> simp only [Prod.mk.injEq] <;> omega
 
 private lemma pvcTileEdges_oriented_disjoint {tk : Fin 10} {u₁ v₁ u₂ v₂ : Fin 66}
     (hne1 : u₁ ≠ v₁)
     (hm₁ : (u₁, v₁) ∈ pvcTileEdges tk) (hm₂ : (u₂, v₂) ∈ pvcTileEdges tk)
-    (hcanon : canonLtNat (canonNatEdge (u₁.1, v₁.1)) (canonNatEdge (u₂.1, v₂.1)) = true)
+    (hcanon : canonLtNat (canonNatEdge (u₁.val, v₁.val)) (canonNatEdge (u₂.val, v₂.val)) = true)
     (dx dy : ℤ) :
     Disjoint
       (_root_.Path.segment (intPointToComplex (intShift dx dy (pvcTileCoords tk u₁)))
@@ -651,7 +651,7 @@ theorem pvcTileGraph_disjoint_segment_Ioo {tk : Fin 10} {a₁ b₁ a₂ b₂ : F
         (_root_.Path.segment (intPointToComplex (intShift dx dy (pvcTileCoords tk u₂)))
           (intPointToComplex (intShift dx dy (pvcTileCoords tk v₂))) ''
           Set.Ioo (0 : unitInterval) 1) := fun {u₁ v₁ u₂ v₂} ha hb hsym hmA hmB ↦ by
-    have hce : canonNatEdge (u₁.1, v₁.1) ≠ canonNatEdge (u₂.1, v₂.1) :=
+    have hce : canonNatEdge (u₁.val, v₁.val) ≠ canonNatEdge (u₂.val, v₂.val) :=
       fun hc ↦ hsym ((sym2_eq_iff_canonNatEdge_eq u₁ v₁ u₂ v₂).mpr hc)
     rcases canonLtNat_or_symm hce with hlt | hlt
     · exact pvcTileEdges_oriented_disjoint ha hmA hmB hlt dx dy
@@ -757,12 +757,13 @@ theorem pvcTileGraph_connected (tk : Fin 10) : (pvcTileGraph tk).Connected := by
 `caps d = true`. -/
 @[expose] def pvcCapEdge (caps : Fin 4 → Bool) (u v : Fin 66) : Prop :=
   ∃ d : Fin 4, caps d = true ∧
-    ((u.1 = 2 * d.1 ∧ v.1 = 2 * d.1 + 1) ∨ (u.1 = 2 * d.1 + 1 ∧ v.1 = 2 * d.1))
+    ((u.val = 2 * d.val ∧ v.val = 2 * d.val + 1) ∨ (u.val = 2 * d.val + 1 ∧ v.val = 2 * d.val))
 
 lemma pvcCapEdge_def (caps : Fin 4 → Bool) (u v : Fin 66) :
     pvcCapEdge caps u v =
       (∃ d : Fin 4, caps d = true ∧
-        ((u.1 = 2 * d.1 ∧ v.1 = 2 * d.1 + 1) ∨ (u.1 = 2 * d.1 + 1 ∧ v.1 = 2 * d.1))) := rfl
+        ((u.val = 2 * d.val ∧ v.val = 2 * d.val + 1) ∨ (u.val = 2 * d.val + 1 ∧
+            v.val = 2 * d.val))) := rfl
 
 lemma pvcCapEdge_symm {caps : Fin 4 → Bool} {u v : Fin 66} (h : pvcCapEdge caps u v) :
     pvcCapEdge caps v u := by
@@ -966,15 +967,15 @@ uncapped (`caps 0 = false ∨ caps 1 = false`), then deleting any single vertex 
 boundary port `p` (`p.1 < 8`, `p ≠ rem`) whose side `⟨p.1 / 2, _⟩` is uncapped. -/
 theorem pvcCappedTileGraph_exists_reachable_uncapped_port (tk : Fin 10) (caps : Fin 4 → Bool)
     (hSN : caps 0 = false ∨ caps 1 = false) (rem v : Fin 66) (hv : v ≠ rem) :
-    ∃ (p : Fin 66) (hp_ne : p ≠ rem) (hp8 : p.1 < 8),
-      caps ⟨p.1 / 2, by omega⟩ = false ∧
+    ∃ (p : Fin 66) (hp_ne : p ≠ rem) (hp8 : p.val < 8),
+      caps ⟨p.val / 2, by omega⟩ = false ∧
         ((pvcCappedTileGraph tk caps).induce ({rem}ᶜ : Set (Fin 66))).Reachable
           ⟨v, hv⟩ ⟨p, hp_ne⟩ := by
   let ne : Bool := if caps 0 = false then false else true
   obtain ⟨q, hq_ne, hq_st, ⟨W⟩⟩ := supCapped_exists_reachable_st tk ne rem v hv
-  have hq8 : q.1 < 8 := by
+  have hq8 : q.val < 8 := by
     rcases hq_st with rfl | rfl <;> (dsimp only [sPort, tPort]; split_ifs <;> decide)
-  have hq_uncap : caps ⟨q.1 / 2, by omega⟩ = false := by
+  have hq_uncap : caps ⟨q.val / 2, by omega⟩ = false := by
     by_cases hc0 : caps 0 = false
     · have hne0 : ne = false := by simp [ne, hc0]
       rcases hq_st with rfl | rfl <;>
@@ -985,19 +986,19 @@ theorem pvcCappedTileGraph_exists_reachable_uncapped_port (tk : Fin 10) (caps : 
         (simp only [sPort, tPort, hne1, ↓reduceIte]; exact hc1)
   have htrunc : ∀ {x y : ↑({rem}ᶜ : Set (Fin 66))}
       (_ : ((pvcCappedTileGraph tk (supCaps ne)).induce ({rem}ᶜ : Set (Fin 66))).Walk x y)
-      (hy8 : y.1.1 < 8) (_ : caps ⟨y.1.1 / 2, by omega⟩ = false),
-      ∃ (p : Fin 66) (hp_ne : p ≠ rem) (hp8 : p.1 < 8),
-        caps ⟨p.1 / 2, by omega⟩ = false ∧
+      (hy8 : y.val.val < 8) (_ : caps ⟨y.val.val / 2, by omega⟩ = false),
+      ∃ (p : Fin 66) (hp_ne : p ≠ rem) (hp8 : p.val < 8),
+        caps ⟨p.val / 2, by omega⟩ = false ∧
           ((pvcCappedTileGraph tk caps).induce ({rem}ᶜ : Set (Fin 66))).Reachable x ⟨p, hp_ne⟩ := by
     intro x y walk
     induction walk with
     | @nil u =>
       intro hy8 hyc
-      exact ⟨u.1, u.2, hy8, hyc, SimpleGraph.Reachable.refl u⟩
+      exact ⟨u.val, u.property, hy8, hyc, SimpleGraph.Reachable.refl u⟩
     | @cons u w z hadj _ ih =>
       intro hz8 hzc
       obtain ⟨p, hp_ne, hp8, hpc, hreach⟩ := ih hz8 hzc
-      change (pvcCappedTileGraph tk (supCaps ne)).Adj u.1 w.1 at hadj
+      change (pvcCappedTileGraph tk (supCaps ne)).Adj u.val w.val at hadj
       rcases hadj with htile | ⟨d, _, hpair⟩
       · have hadj' : ((pvcCappedTileGraph tk caps).induce ({rem}ᶜ : Set (Fin 66))).Adj u w :=
           Or.inl htile
@@ -1007,11 +1008,11 @@ theorem pvcCappedTileGraph_exists_reachable_uncapped_port (tk : Fin 10) (caps : 
             Or.inr ⟨d, hcd, hpair⟩
           exact ⟨p, hp_ne, hp8, hpc, hadj'.reachable.trans hreach⟩
         · have hcdf : caps d = false := Bool.eq_false_iff.mpr hcd
-          have hd4 : d.1 < 4 := d.2
-          have hu8 : u.1.1 < 8 := by rcases hpair with ⟨h1, _⟩ | ⟨h1, _⟩ <;> omega
-          have hud : (⟨u.1.1 / 2, by omega⟩ : Fin 4) = d :=
+          have hd4 : d.val < 4 := d.isLt
+          have hu8 : u.val.val < 8 := by rcases hpair with ⟨h1, _⟩ | ⟨h1, _⟩ <;> omega
+          have hud : (⟨u.val.val / 2, by omega⟩ : Fin 4) = d :=
             Fin.ext (by rcases hpair with ⟨h1, _⟩ | ⟨h1, _⟩ <;> dsimp only <;> omega)
-          exact ⟨u.1, u.2, hu8, hud ▸ hcdf, SimpleGraph.Reachable.refl u⟩
+          exact ⟨u.val, u.property, hu8, hud ▸ hcdf, SimpleGraph.Reachable.refl u⟩
   exact htrunc W hq8 hq_uncap
 
 end ConnectivityAndEscape

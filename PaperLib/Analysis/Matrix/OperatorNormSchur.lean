@@ -33,6 +33,11 @@ strict diagonal dominance.
   `Matrix.jacobiSharpCounterexample_isStrictlyRowDiagDominant`,
   `Matrix.jacobiSharpCounterexample_isStrictlyColDiagDominant`,
   `Matrix.one_lt_l2_opNorm_rightJacobiIter_jacobiSharpCounterexample`.
+
+## References
+
+* Ziyang Yuan, Hui Zhang, Hongxia Wang, *Sparse Sampling Kaczmarz-Motzkin Method with Linear
+  Convergence*, arXiv:2101.04807 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

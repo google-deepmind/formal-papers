@@ -73,6 +73,11 @@ first-order Lagrange-multiplier reduction.
   Lagrangian $\widetilde{L}$, exact equivalence between $\mathcal{E}_{m+1}(L)(\phi) = 0$ and
   the first-order Euler--Lagrange equations for $\widetilde{L}$, and identification of
   $(x, \lambda)$ with $(j^m\phi, P)$.
+
+## References
+
+* Eleonora Svanberg, *Theories with higher-order time derivatives and the Ostrogradsky ghost*,
+  arXiv:2211.14319 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,16 +96,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The $n$-jet prolongation $j^n\phi(t) = (\phi(t), \phi'(t), \dots, \phi^{(n)}(t))$ of a curve
 $\phi \colon \mathbb{R} \to E$ at time $t \in \mathbb{R}$. -/
 noncomputable def jetProlongation (n : ℕ) (φ : ℝ → E) (t : ℝ) : Fin (n + 1) → E :=
-  fun k ↦ iteratedDeriv k.1 φ t
+  fun k ↦ iteratedDeriv k.val φ t
 
 /-- Unfolding `Dynamics.jetProlongation`. -/
 theorem jetProlongation_def (n : ℕ) (φ : ℝ → E) (t : ℝ) :
-    jetProlongation n φ t = fun k ↦ iteratedDeriv k.1 φ t :=
+    jetProlongation n φ t = fun k ↦ iteratedDeriv k.val φ t :=
   (rfl)
 
 @[simp, grind =]
 theorem jetProlongation_apply (n : ℕ) (φ : ℝ → E) (t : ℝ) (k : Fin (n + 1)) :
-    jetProlongation n φ t k = iteratedDeriv k.1 φ t :=
+    jetProlongation n φ t k = iteratedDeriv k.val φ t :=
   (rfl)
 
 theorem jetProlongation_zero (n : ℕ) (φ : ℝ → E) (t : ℝ) :
@@ -174,7 +179,8 @@ private lemma fderiv_jet_single {n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
   · simp
   · simp [hik]
 
-private lemma fderiv_jet_apply {n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
+/-- Decomposition of `fderiv ℝ L j w` across the $n + 1$ jet slots via `Dynamics.jetSlotDeriv`. -/
+theorem fderiv_jet_apply {n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
     {j : Fin (n + 1) → E} (hL : DifferentiableAt ℝ L j) (w : Fin (n + 1) → E) :
     fderiv ℝ L j w = ∑ k : Fin (n + 1), jetSlotDeriv L j k (w k) := by
   simp_rw [← fderiv_jet_single hL]; rw [← map_sum]
@@ -211,7 +217,9 @@ private lemma contDiffAt_iteratedDeriv_of_le {F : Type*} [NormedAddCommGroup F] 
     F).symm.toContinuousLinearEquiv.contDiff.contDiffAt.comp t
       (hf.iteratedFDeriv_right (i := k) (m := m) (by exact_mod_cast hmkr))
 
-private lemma hasDerivAt_iteratedDeriv_of_lt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+/-- If $f \colon \mathbb{R} \to F$ is $C^r$ at $t$ and $k < r$, then `iteratedDeriv k f` has
+derivative `iteratedDeriv (k + 1) f t` at $t$. -/
+theorem hasDerivAt_iteratedDeriv_of_lt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {k r : ℕ} {f : ℝ → F} {t : ℝ} (hf : ContDiffAt ℝ r f t) (hkr : k < r) :
     HasDerivAt (iteratedDeriv k f) (iteratedDeriv (k + 1) f t) t := by
   rw [iteratedDeriv_succ]
@@ -223,7 +231,9 @@ private lemma contDiffAt_jetProlongation {m n r : ℕ} {φ : ℝ → E} {t : ℝ
     ContDiffAt ℝ m (jetProlongation n φ) t :=
   contDiffAt_pi.2 fun k ↦ contDiffAt_iteratedDeriv_of_le hφ (by omega)
 
-private lemma contDiffAt_jetSlotDeriv {m n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
+/-- If $L \colon E^{n+1} \to \mathbb{R}$ is $C^{m+1}$ at $j$, then `Dynamics.jetSlotDeriv L · k`
+is $C^m$ at $j$. -/
+theorem contDiffAt_jetSlotDeriv {m n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
     {j : Fin (n + 1) → E} (hL : ContDiffAt ℝ (m + 1) L j) (k : Fin (n + 1)) :
     ContDiffAt ℝ m (fun j' ↦ jetSlotDeriv L j' k) j := by
   have hupd : ContDiff ℝ (m + 1) (fun p : (Fin (n + 1) → E) × E ↦ Function.update p.1 k p.2) := by
@@ -269,7 +279,9 @@ private lemma strongDualRealEquiv_symm_apply (c y : ℝ) :
     (strongDualRealEquiv.symm c) y = c * y := by
   change (c • ContinuousLinearMap.id ℝ ℝ) y = c * y; simp
 
-private lemma iteratedDeriv_comp_continuousLinearEquiv {F G : Type*}
+/-- Iterated differentiation commutes unconditionally with a continuous $\mathbb{R}$-linear
+equivalence $e \colon F \simeq_L G$. -/
+theorem iteratedDeriv_comp_continuousLinearEquiv {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     (e : F ≃L[ℝ] G) (g : ℝ → F) (m : ℕ) (t : ℝ) :
     iteratedDeriv m (fun s ↦ e (g s)) t = e (iteratedDeriv m g t) := by
@@ -308,13 +320,14 @@ D_k L(j^n\phi(t)) \in E^*$. -/
 noncomputable def higherEulerLagrange {n : ℕ} (L : (Fin (n + 1) → E) → ℝ)
     (φ : ℝ → E) (t : ℝ) : StrongDual ℝ E :=
   ∑ k : Fin (n + 1),
-    (-1 : ℝ) ^ k.1 • iteratedDeriv k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t
+    (-1 : ℝ) ^ k.val • iteratedDeriv k.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t
 
 /-- Unfolding `Dynamics.higherEulerLagrange`. -/
 theorem higherEulerLagrange_def {n : ℕ} (L : (Fin (n + 1) → E) → ℝ) (φ : ℝ → E) (t : ℝ) :
     higherEulerLagrange L φ t =
       ∑ k : Fin (n + 1),
-        (-1 : ℝ) ^ k.1 • iteratedDeriv k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t :=
+        (-1 : ℝ) ^ k.val • iteratedDeriv k.val (fun s ↦
+          jetSlotDeriv L (jetProlongation n φ s) k) t :=
   (rfl)
 
 @[simp, grind =]
@@ -322,8 +335,8 @@ theorem higherEulerLagrange_apply {n : ℕ} (L : (Fin (n + 1) → E) → ℝ)
     (φ : ℝ → E) (t : ℝ) (v : E) :
     higherEulerLagrange L φ t v =
       ∑ k : Fin (n + 1),
-        (-1 : ℝ) ^ k.1 *
-          iteratedDeriv k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t v := by
+        (-1 : ℝ) ^ k.val *
+          iteratedDeriv k.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t v := by
   simp [higherEulerLagrange]
 
 /-- The scalar $n$-th order Euler--Lagrange expression
@@ -332,15 +345,15 @@ $\mathcal{E}_n(L)(\phi)(t) = \sum_{k=0}^n (-1)^k \frac{\mathrm{d}^k}{\mathrm{d}t
 noncomputable def scalarHigherEulerLagrange {n : ℕ} (L : (Fin (n + 1) → ℝ) → ℝ)
     (φ : ℝ → ℝ) (t : ℝ) : ℝ :=
   ∑ k : Fin (n + 1),
-    (-1 : ℝ) ^ k.1 * iteratedDeriv k.1 (fun s ↦ scalarJetPartial L (jetProlongation n φ s) k) t
+    (-1 : ℝ) ^ k.val * iteratedDeriv k.val (fun s ↦ scalarJetPartial L (jetProlongation n φ s) k) t
 
 /-- Unfolding `Dynamics.scalarHigherEulerLagrange`. -/
 theorem scalarHigherEulerLagrange_def {n : ℕ} (L : (Fin (n + 1) → ℝ) → ℝ)
     (φ : ℝ → ℝ) (t : ℝ) :
     scalarHigherEulerLagrange L φ t =
       ∑ k : Fin (n + 1),
-        (-1 : ℝ) ^ k.1 *
-          iteratedDeriv k.1 (fun s ↦ scalarJetPartial L (jetProlongation n φ s) k) t :=
+        (-1 : ℝ) ^ k.val *
+          iteratedDeriv k.val (fun s ↦ scalarJetPartial L (jetProlongation n φ s) k) t :=
   (rfl)
 
 /-- Evaluating `Dynamics.higherEulerLagrange` at `1 : ℝ` recovers
@@ -352,7 +365,7 @@ theorem higherEulerLagrange_real_apply_one {n : ℕ} (L : (Fin (n + 1) → ℝ) 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   congr 1
   exact (iteratedDeriv_comp_continuousLinearEquiv strongDualRealEquiv
-    (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) k.1 t).symm
+    (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) k.val t).symm
 
 /-- Explicit two-term expansion of the first-order (`n = 1`) scalar Euler--Lagrange expression. -/
 theorem scalarHigherEulerLagrange_fin_two (L : (Fin 2 → ℝ) → ℝ) (φ : ℝ → ℝ) (t : ℝ) :
@@ -374,7 +387,7 @@ theorem scalarHigherEulerLagrange_fin_three (L : (Fin 3 → ℝ) → ℝ) (φ : 
   rw [scalarHigherEulerLagrange_def, Fin.sum_univ_three]
   simp only [Fin.val_zero, pow_zero, one_mul, iteratedDeriv_zero, Fin.val_one, pow_one,
     neg_one_mul, iteratedDeriv_one]
-  have h2 : (2 : Fin 3).1 = 2 := rfl
+  have h2 : (2 : Fin 3).val = 2 := rfl
   rw [h2]
   norm_num
   ring
@@ -477,11 +490,11 @@ private lemma jetProlongation_add_smul {n : ℕ} {φ η : ℝ → E} {t : ℝ}
     jetProlongation n (fun s ↦ φ s + ε • η s) t =
       jetProlongation n φ t + ε • jetProlongation n η t := by
   ext k
-  have hkφ : ContDiffAt ℝ k.1 φ t :=
-    hφ.of_le (by exact_mod_cast (by omega : k.1 ≤ 2 * n))
-  have hkη : ContDiffAt ℝ k.1 η t :=
-    hη.of_le (by exact_mod_cast (by omega : k.1 ≤ n))
-  have hsmul : ContDiffAt ℝ k.1 (fun s ↦ ε • η s) t := contDiffAt_const.smul hkη
+  have hkφ : ContDiffAt ℝ k.val φ t :=
+    hφ.of_le (by exact_mod_cast (by omega : k.val ≤ 2 * n))
+  have hkη : ContDiffAt ℝ k.val η t :=
+    hη.of_le (by exact_mod_cast (by omega : k.val ≤ n))
+  have hsmul : ContDiffAt ℝ k.val (fun s ↦ ε • η s) t := contDiffAt_const.smul hkη
   simp only [jetProlongation_apply, Pi.add_apply, Pi.smul_apply]
   rw [iteratedDeriv_fun_add hkφ hsmul, iteratedDeriv_fun_const_smul_field]
 
@@ -603,7 +616,7 @@ theorem hasDerivAt_higherLagrangianAction {n : ℕ} {L : (Fin (n + 1) → E) →
   have hstep1 : ∫ t in a..b, (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ))
       (fderiv ℝ (fun x ↦ F x t) 0) =
       ∫ t in a..b, ∑ k : Fin (n + 1),
-        jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.1 η t) := by
+        jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.val η t) := by
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     have h0 : fderiv ℝ (fun x ↦ F x t) 0 1 = fderiv ℝ L (g (0, t)) (jetProlongation n η t) :=
       (hF_diff t ht 0 h0u).deriv
@@ -614,30 +627,31 @@ theorem hasDerivAt_higherLagrangianAction {n : ℕ} {L : (Fin (n + 1) → E) →
     rfl
   rw [hstep1]
   have hslot_int : ∀ k ∈ (Finset.univ : Finset (Fin (n + 1))),
-      IntervalIntegrable (fun t ↦ jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.1 η t))
+      IntervalIntegrable (fun t ↦
+        jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.val η t))
         volume a b := fun k _ ↦ ContinuousOn.intervalIntegrable (μ := volume) fun t ht ↦
     ((contDiffAt_jetSlotDeriv_jetProlongation (hL t ht) (hφ t ht) k).continuousAt.clm_apply
-      (contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.1) (r := n)
+      (contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.val) (r := n)
         (hη t ht) (by omega)).continuousAt).continuousWithinAt
   rw [(intervalIntegral_sum Finset.univ hslot_int).2]
   have hel_int : ∀ k ∈ (Finset.univ : Finset (Fin (n + 1))),
-      IntervalIntegrable (fun t ↦ (-1 : ℝ) ^ k.1 *
-        iteratedDeriv k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t (η t))
+      IntervalIntegrable (fun t ↦ (-1 : ℝ) ^ k.val *
+        iteratedDeriv k.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t (η t))
         volume a b := fun k _ ↦ ContinuousOn.intervalIntegrable (μ := volume) fun t ht ↦
-    (continuousAt_const.mul ((contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.1) (r := n)
+    (continuousAt_const.mul ((contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.val) (r := n)
       (contDiffAt_jetSlotDeriv_jetProlongation (hL t ht) (hφ t ht) k)
       (by omega)).continuousAt.clm_apply (hη t ht).continuousAt)).continuousWithinAt
   have hsum_eq : ∑ k : Fin (n + 1),
-      ∫ t in a..b, jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.1 η t) =
-      ∑ k : Fin (n + 1), ∫ t in a..b, (-1 : ℝ) ^ k.1 *
-        iteratedDeriv k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t (η t) := by
+      ∫ t in a..b, jetSlotDeriv L (jetProlongation n φ t) k (iteratedDeriv k.val η t) =
+      ∑ k : Fin (n + 1), ∫ t in a..b, (-1 : ℝ) ^ k.val *
+        iteratedDeriv k.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t (η t) := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hfk : ∀ t ∈ uIcc a b,
-        ContDiffAt ℝ k.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t :=
+        ContDiffAt ℝ k.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) k) t :=
       fun t ht ↦ (contDiffAt_jetSlotDeriv_jetProlongation (hL t ht) (hφ t ht) k).of_le
-        (by exact_mod_cast (by omega : k.1 ≤ n))
-    have hηk : ∀ t ∈ uIcc a b, ContDiffAt ℝ k.1 η t :=
-      fun t ht ↦ (hη t ht).of_le (by exact_mod_cast (by omega : k.1 ≤ n))
+        (by exact_mod_cast (by omega : k.val ≤ n))
+    have hηk : ∀ t ∈ uIcc a b, ContDiffAt ℝ k.val η t :=
+      fun t ht ↦ (hη t ht).of_le (by exact_mod_cast (by omega : k.val ≤ n))
     rw [integral_mul_iteratedDeriv_eq_of_boundary_zero hfk hηk
       (fun j hj ↦ hbdry j (lt_of_lt_of_le hj (by omega))),
       ← intervalIntegral.integral_const_mul]
@@ -665,15 +679,15 @@ theorem higherEulerLagrange_eq_zero_of_isStationary {n : ℕ} {L : (Fin (n + 1) 
   rw [zero_apply]
   let g : ℝ → ℝ := fun t ↦ higherEulerLagrange L φ t v
   have hgcont : ContinuousOn g (Ioo a b) := by
-    have hgeq : g = fun s ↦ ∑ k : Fin (n + 1), (-1 : ℝ) ^ k.1 *
-        iteratedDeriv k.1 (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) k) s v :=
+    have hgeq : g = fun s ↦ ∑ k : Fin (n + 1), (-1 : ℝ) ^ k.val *
+        iteratedDeriv k.val (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) k) s v :=
       funext fun s ↦ higherEulerLagrange_apply L φ s v
     rw [hgeq]
     refine continuousOn_sum Finset.univ fun k _ t ht ↦ ?_
     have htIcc : t ∈ Icc a b := Ioo_subset_Icc_self ht
     have hc1 : ContinuousAt
-        (iteratedDeriv k.1 (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) k)) t :=
-      (contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.1) (r := n)
+        (iteratedDeriv k.val (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) k)) t :=
+      (contDiffAt_iteratedDeriv_of_le (m := 0) (k := k.val) (r := n)
         (contDiffAt_jetSlotDeriv_jetProlongation (hL t htIcc) (hφ t htIcc) k)
         (by omega)).continuousAt
     exact (continuousAt_const.mul (hc1.clm_apply continuousAt_const)).continuousWithinAt
@@ -724,25 +738,26 @@ $P_k(t) = \sum_{m=0}^{n-1-k} (-1)^m \frac{\mathrm{d}^m}{\mathrm{d}t^m}
 D_{k+m+1} L(j^n\phi(t)) \in E^*$ for $0 \le k < n$. -/
 noncomputable def ostrogradskyMomentum {n : ℕ} (L : (Fin (n + 1) → E) → ℝ)
     (φ : ℝ → E) (k : Fin n) (t : ℝ) : StrongDual ℝ E :=
-  ∑ m : Fin (n - k.1), (-1 : ℝ) ^ m.1 •
-    iteratedDeriv m.1 (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) t
+  ∑ m : Fin (n - k.val), (-1 : ℝ) ^ m.val •
+    iteratedDeriv m.val (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.val + m.val +
+      1, by omega⟩) t
 
 /-- Unfolding `Dynamics.ostrogradskyMomentum`. -/
 theorem ostrogradskyMomentum_def {n : ℕ} (L : (Fin (n + 1) → E) → ℝ)
     (φ : ℝ → E) (k : Fin n) (t : ℝ) :
     ostrogradskyMomentum L φ k t =
-      ∑ m : Fin (n - k.1), (-1 : ℝ) ^ m.1 •
-        iteratedDeriv m.1
-          (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) t :=
+      ∑ m : Fin (n - k.val), (-1 : ℝ) ^ m.val •
+        iteratedDeriv m.val
+          (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.val + m.val + 1, by omega⟩) t :=
   (rfl)
 
 @[simp, grind =]
 theorem ostrogradskyMomentum_apply {n : ℕ} (L : (Fin (n + 1) → E) → ℝ)
     (φ : ℝ → E) (k : Fin n) (t : ℝ) (v : E) :
     ostrogradskyMomentum L φ k t v =
-      ∑ m : Fin (n - k.1), (-1 : ℝ) ^ m.1 *
-        iteratedDeriv m.1
-          (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) t v := by
+      ∑ m : Fin (n - k.val), (-1 : ℝ) ^ m.val *
+        iteratedDeriv m.val
+          (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.val + m.val + 1, by omega⟩) t v := by
   simp [ostrogradskyMomentum]
 
 /-- For an $(m + 1)$-st order Lagrangian, the top Ostrogradsky momentum $P_m(t)$ equals the
@@ -750,7 +765,7 @@ partial Fr\'echet derivative $D_{m+1} L(j^{m+1}\phi(t))$ with respect to the hig
 theorem ostrogradskyMomentum_last {m : ℕ} (L : (Fin (m + 2) → E) → ℝ) (φ : ℝ → E) (t : ℝ) :
     ostrogradskyMomentum L φ (Fin.last m) t =
       jetSlotDeriv L (jetProlongation (m + 1) φ t) (Fin.last (m + 1)) := by
-  have hsub : (m + 1) - (Fin.last m).1 = 1 := by simp [Fin.val_last]
+  have hsub : (m + 1) - (Fin.last m).val = 1 := by simp [Fin.val_last]
   rw [ostrogradskyMomentum_def, ← (finCongr hsub.symm).sum_comp, Fin.sum_univ_one]
   simp only [finCongr_apply, Fin.val_cast, Fin.val_zero, pow_zero, one_smul, iteratedDeriv_zero]
   exact congrArg (jetSlotDeriv L (jetProlongation (m + 1) φ t)) (Fin.ext (by simp [Fin.val_last]))
@@ -758,30 +773,30 @@ theorem ostrogradskyMomentum_last {m : ℕ} (L : (Fin (m + 2) → E) → ℝ) (�
 /-- Downward Ostrogradsky momentum recurrence: for $k + 1 < n$,
 $\frac{\mathrm{d}}{\mathrm{d}t} P_{k+1}(t) = D_{k+1} L(j^n\phi(t)) - P_k(t)$. -/
 theorem hasDerivAt_ostrogradskyMomentum_succ {n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
-    {φ : ℝ → E} {k : Fin n} {t : ℝ} (hk : k.1 + 1 < n)
+    {φ : ℝ → E} {k : Fin n} {t : ℝ} (hk : k.val + 1 < n)
     (hL : ContDiffAt ℝ (n + 1) L (jetProlongation n φ t))
     (hφ : ContDiffAt ℝ (2 * n) φ t) :
-    HasDerivAt (fun s ↦ ostrogradskyMomentum L φ ⟨k.1 + 1, hk⟩ s)
+    HasDerivAt (fun s ↦ ostrogradskyMomentum L φ ⟨k.val + 1, hk⟩ s)
       (jetSlotDeriv L (jetProlongation n φ t) k.succ - ostrogradskyMomentum L φ k t) t := by
-  have hd_each : ∀ j : Fin (n - (k.1 + 1)), HasDerivAt
-      (fun s ↦ (-1 : ℝ) ^ j.1 • iteratedDeriv j.1 (fun r ↦
-        jetSlotDeriv L (jetProlongation n φ r) ⟨(k.1 + 1) + j.1 + 1, by omega⟩) s)
-      ((-1 : ℝ) ^ j.1 • iteratedDeriv (j.1 + 1) (fun r ↦
-        jetSlotDeriv L (jetProlongation n φ r) ⟨(k.1 + 1) + j.1 + 1, by omega⟩) t) t := fun j ↦
+  have hd_each : ∀ j : Fin (n - (k.val + 1)), HasDerivAt
+      (fun s ↦ (-1 : ℝ) ^ j.val • iteratedDeriv j.val (fun r ↦
+        jetSlotDeriv L (jetProlongation n φ r) ⟨(k.val + 1) + j.val + 1, by omega⟩) s)
+      ((-1 : ℝ) ^ j.val • iteratedDeriv (j.val + 1) (fun r ↦
+        jetSlotDeriv L (jetProlongation n φ r) ⟨(k.val + 1) + j.val + 1, by omega⟩) t) t := fun j ↦
     (hasDerivAt_iteratedDeriv_of_lt
-      (contDiffAt_jetSlotDeriv_jetProlongation hL hφ ⟨(k.1 + 1) + j.1 + 1, by omega⟩)
-      (by omega)).const_smul ((-1 : ℝ) ^ j.1)
+      (contDiffAt_jetSlotDeriv_jetProlongation hL hφ ⟨(k.val + 1) + j.val + 1, by omega⟩)
+      (by omega)).const_smul ((-1 : ℝ) ^ j.val)
   refine (hasDerivAt_finset_sum Finset.univ fun j _ ↦ hd_each j).congr_deriv ?_
-  have hr : n - k.1 = (n - (k.1 + 1)) + 1 := by omega
+  have hr : n - k.val = (n - (k.val + 1)) + 1 := by omega
   rw [ostrogradskyMomentum, ← (finCongr hr.symm).sum_comp, Fin.sum_univ_succ]
   simp only [finCongr_apply, Fin.val_cast, Fin.val_zero, pow_zero, one_smul, iteratedDeriv_zero,
     Fin.val_succ]
-  rw [show (⟨k.1 + 0 + 1, by omega⟩ : Fin (n + 1)) = k.succ from Fin.ext (by simp),
+  rw [show (⟨k.val + 0 + 1, by omega⟩ : Fin (n + 1)) = k.succ from Fin.ext (by simp),
     sub_add_eq_sub_sub, sub_self, zero_sub, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show (⟨k.1 + (j.1 + 1) + 1, by omega⟩ : Fin (n + 1)) =
-      ⟨(k.1 + 1) + j.1 + 1, by omega⟩ from Fin.ext (by dsimp only; omega),
-    pow_succ, mul_comm ((-1 : ℝ) ^ j.1) (-1), mul_smul, neg_one_smul, neg_neg]
+  rw [show (⟨k.val + (j.val + 1) + 1, by omega⟩ : Fin (n + 1)) =
+      ⟨(k.val + 1) + j.val + 1, by omega⟩ from Fin.ext (by dsimp only; omega),
+    pow_succ, mul_comm ((-1 : ℝ) ^ j.val) (-1), mul_smul, neg_one_smul, neg_neg]
 
 /-- Zeroth Ostrogradsky momentum identity: for $n \ge 1$,
 $\frac{\mathrm{d}}{\mathrm{d}t} P_0(t) = D_0 L(j^n\phi(t)) - \mathcal{E}_n(L)(\phi)(t)$. -/
@@ -791,29 +806,29 @@ theorem hasDerivAt_ostrogradskyMomentum_zero {n : ℕ} [NeZero n]
     (hφ : ContDiffAt ℝ (2 * n) φ t) :
     HasDerivAt (fun s ↦ ostrogradskyMomentum L φ 0 s)
       (jetSlotDeriv L (jetProlongation n φ t) 0 - higherEulerLagrange L φ t) t := by
-  have hsub : n - (0 : Fin n).1 = n := by simp
+  have hsub : n - (0 : Fin n).val = n := by simp
   have hd_each : ∀ m : Fin n, HasDerivAt
-      (fun s ↦ (-1 : ℝ) ^ m.1 •
-        iteratedDeriv m.1 (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) s)
-      ((-1 : ℝ) ^ m.1 •
-        iteratedDeriv (m.1 + 1) (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) t) t :=
+      (fun s ↦ (-1 : ℝ) ^ m.val •
+        iteratedDeriv m.val (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) s)
+      ((-1 : ℝ) ^ m.val •
+        iteratedDeriv (m.val + 1) (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) t) t :=
     fun m ↦ (hasDerivAt_iteratedDeriv_of_lt
-      (contDiffAt_jetSlotDeriv_jetProlongation hL hφ m.succ) m.2).const_smul ((-1 : ℝ) ^ m.1)
+      (contDiffAt_jetSlotDeriv_jetProlongation hL hφ m.succ) m.isLt).const_smul ((-1 : ℝ) ^ m.val)
   rw [show (fun s ↦ ostrogradskyMomentum L φ 0 s) =
-      fun s ↦ ∑ m : Fin n, (-1 : ℝ) ^ m.1 •
-        iteratedDeriv m.1 (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) s from
+      fun s ↦ ∑ m : Fin n, (-1 : ℝ) ^ m.val •
+        iteratedDeriv m.val (fun r ↦ jetSlotDeriv L (jetProlongation n φ r) m.succ) s from
     funext fun s ↦ by
       rw [ostrogradskyMomentum, ← (finCongr hsub.symm).sum_comp]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       simp only [finCongr_apply, Fin.val_cast]
-      rw [show (⟨(0 : Fin n).1 + m.1 + 1, by omega⟩ : Fin (n + 1)) = m.succ from
+      rw [show (⟨(0 : Fin n).val + m.val + 1, by omega⟩ : Fin (n + 1)) = m.succ from
         Fin.ext (by simp)] ]
   refine (hasDerivAt_finset_sum Finset.univ fun m _ ↦ hd_each m).congr_deriv ?_
   rw [higherEulerLagrange, Fin.sum_univ_succ]
   simp only [Fin.val_zero, pow_zero, one_smul, iteratedDeriv_zero, Fin.val_succ]
   rw [sub_add_eq_sub_sub, sub_self, zero_sub, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [pow_succ, mul_comm ((-1 : ℝ) ^ m.1) (-1), mul_smul, neg_one_smul, neg_neg]
+  rw [pow_succ, mul_comm ((-1 : ℝ) ^ m.val) (-1), mul_smul, neg_one_smul, neg_neg]
 
 /-- **Conservation of physical Ostrogradsky momentum.** Whenever $\mathcal{E}_n(L)(\phi)(t) = 0$
 and $D_0 L(j^n\phi(t)) = 0$ (shift invariance in the base configuration variable), the physical
@@ -832,17 +847,17 @@ $P_k(t) = \sum_{m=0}^{n-1-k} (-1)^m \frac{\mathrm{d}^m}{\mathrm{d}t^m}
 \partial_{k+m+1} L(j^n\phi(t)) \in \mathbb{R}$ for $0 \le k < n$. -/
 noncomputable def scalarOstrogradskyMomentum {n : ℕ} (L : (Fin (n + 1) → ℝ) → ℝ)
     (φ : ℝ → ℝ) (k : Fin n) (t : ℝ) : ℝ :=
-  ∑ m : Fin (n - k.1), (-1 : ℝ) ^ m.1 *
-    iteratedDeriv m.1
-      (fun s ↦ scalarJetPartial L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) t
+  ∑ m : Fin (n - k.val), (-1 : ℝ) ^ m.val *
+    iteratedDeriv m.val
+      (fun s ↦ scalarJetPartial L (jetProlongation n φ s) ⟨k.val + m.val + 1, by omega⟩) t
 
 /-- Unfolding `Dynamics.scalarOstrogradskyMomentum`. -/
 theorem scalarOstrogradskyMomentum_def {n : ℕ} (L : (Fin (n + 1) → ℝ) → ℝ)
     (φ : ℝ → ℝ) (k : Fin n) (t : ℝ) :
     scalarOstrogradskyMomentum L φ k t =
-      ∑ m : Fin (n - k.1), (-1 : ℝ) ^ m.1 *
-        iteratedDeriv m.1
-          (fun s ↦ scalarJetPartial L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) t :=
+      ∑ m : Fin (n - k.val), (-1 : ℝ) ^ m.val *
+        iteratedDeriv m.val
+          (fun s ↦ scalarJetPartial L (jetProlongation n φ s) ⟨k.val + m.val + 1, by omega⟩) t :=
   (rfl)
 
 /-- Evaluating `Dynamics.ostrogradskyMomentum` at `1 : ℝ` recovers
@@ -853,7 +868,7 @@ theorem ostrogradskyMomentum_real_apply_one {n : ℕ} (L : (Fin (n + 1) → ℝ)
   rw [ostrogradskyMomentum_apply, scalarOstrogradskyMomentum_def]
   refine Finset.sum_congr rfl fun m _ ↦ congrArg _ ?_
   exact (iteratedDeriv_comp_continuousLinearEquiv strongDualRealEquiv
-    (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.1 + m.1 + 1, by omega⟩) m.1 t).symm
+    (fun s ↦ jetSlotDeriv L (jetProlongation n φ s) ⟨k.val + m.val + 1, by omega⟩) m.val t).symm
 
 /-- For an $(m + 1)$-st order scalar Lagrangian, the top Ostrogradsky momentum $P_m(t)$ equals
 $\partial_{m+1} L(j^{m+1}\phi(t))$. -/
@@ -866,10 +881,10 @@ theorem scalarOstrogradskyMomentum_last {m : ℕ} (L : (Fin (m + 2) → ℝ) →
 /-- Downward recurrence for scalar Ostrogradsky momenta: for $k + 1 < n$,
 $\frac{\mathrm{d}}{\mathrm{d}t} P_{k+1}(t) = \partial_{k+1} L(j^n\phi(t)) - P_k(t)$. -/
 theorem hasDerivAt_scalarOstrogradskyMomentum_succ {n : ℕ} {L : (Fin (n + 1) → ℝ) → ℝ}
-    {φ : ℝ → ℝ} {k : Fin n} {t : ℝ} (hk : k.1 + 1 < n)
+    {φ : ℝ → ℝ} {k : Fin n} {t : ℝ} (hk : k.val + 1 < n)
     (hL : ContDiffAt ℝ (n + 1) L (jetProlongation n φ t))
     (hφ : ContDiffAt ℝ (2 * n) φ t) :
-    HasDerivAt (fun s ↦ scalarOstrogradskyMomentum L φ ⟨k.1 + 1, hk⟩ s)
+    HasDerivAt (fun s ↦ scalarOstrogradskyMomentum L φ ⟨k.val + 1, hk⟩ s)
       (scalarJetPartial L (jetProlongation n φ t) k.succ -
         scalarOstrogradskyMomentum L φ k t) t := by
   have h := (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).hasFDerivAt.comp_hasDerivAt t
@@ -897,14 +912,14 @@ private lemma scalarOstrogradskyMomentum_castSucc_last {m' : ℕ}
       scalarJetPartial L (jetProlongation (m' + 2) φ t) (Fin.last (m' + 1)).castSucc -
         deriv (fun s ↦ scalarJetPartial L (jetProlongation (m' + 2) φ s)
           (Fin.last (m' + 2))) t := by
-  have hsub : (m' + 1 + 1) - (Fin.last m').castSucc.1 = 2 := by
+  have hsub : (m' + 1 + 1) - (Fin.last m').castSucc.val = 2 := by
     simp only [Fin.val_castSucc, Fin.val_last]; omega
   rw [scalarOstrogradskyMomentum, ← (finCongr hsub.symm).sum_comp, Fin.sum_univ_two]
   simp only [finCongr_apply, Fin.val_cast, Fin.val_zero, pow_zero, one_mul, iteratedDeriv_zero,
     Fin.val_one, pow_one, neg_one_mul, iteratedDeriv_one]
-  rw [show (⟨(Fin.last m').castSucc.1 + 0 + 1, by omega⟩ : Fin (m' + 3)) =
+  rw [show (⟨(Fin.last m').castSucc.val + 0 + 1, by omega⟩ : Fin (m' + 3)) =
       (Fin.last (m' + 1)).castSucc from Fin.ext (by simp [Fin.val_castSucc, Fin.val_last]),
-    show (⟨(Fin.last m').castSucc.1 + 1 + 1, by omega⟩ : Fin (m' + 3)) =
+    show (⟨(Fin.last m').castSucc.val + 1 + 1, by omega⟩ : Fin (m' + 3)) =
       Fin.last (m' + 2) from Fin.ext (by simp [Fin.val_castSucc, Fin.val_last])]
   ring
 
@@ -912,15 +927,15 @@ private lemma scalarOstrogradskyMomentum_castSucc_succ_deriv {m' : ℕ}
     {L : (Fin (m' + 3) → ℝ) → ℝ} {φ : ℝ → ℝ} {t : ℝ}
     (hL : ContDiffAt ℝ ((m' + 2) + 1) L (jetProlongation (m' + 2) φ t))
     (hφ : ContDiffAt ℝ (2 * (m' + 2)) φ t)
-    (k : Fin (m' + 1)) (hk : k.1 + 1 < m' + 1) :
+    (k : Fin (m' + 1)) (hk : k.val + 1 < m' + 1) :
     deriv (fun s ↦ scalarOstrogradskyMomentum L φ
-        (⟨k.1 + 1, hk⟩ : Fin (m' + 1)).castSucc s) t =
+        (⟨k.val + 1, hk⟩ : Fin (m' + 1)).castSucc s) t =
       scalarJetPartial L (jetProlongation (m' + 2) φ t) k.succ.castSucc -
         scalarOstrogradskyMomentum L φ k.castSucc t := by
-  have hk' : k.castSucc.1 + 1 < m' + 2 := by simp [Fin.val_castSucc]; omega
+  have hk' : k.castSucc.val + 1 < m' + 2 := by simp [Fin.val_castSucc]; omega
   have hd := hasDerivAt_scalarOstrogradskyMomentum_succ (n := m' + 2) (k := k.castSucc) hk' hL hφ
-  rw [show (fun s ↦ scalarOstrogradskyMomentum L φ ⟨k.castSucc.1 + 1, hk'⟩ s) =
-      fun s ↦ scalarOstrogradskyMomentum L φ (⟨k.1 + 1, hk⟩ : Fin (m' + 1)).castSucc s from
+  rw [show (fun s ↦ scalarOstrogradskyMomentum L φ ⟨k.castSucc.val + 1, hk'⟩ s) =
+      fun s ↦ scalarOstrogradskyMomentum L φ (⟨k.val + 1, hk⟩ : Fin (m' + 1)).castSucc s from
     funext fun s ↦ congrArg (fun idx ↦ scalarOstrogradskyMomentum L φ idx s)
       (Fin.ext (by simp [Fin.val_castSucc])),
     show k.castSucc.succ = k.succ.castSucc from Fin.ext rfl] at hd
@@ -1091,9 +1106,9 @@ private lemma deriv_prod_apply {m : ℕ} {x : ℝ → (Fin (m + 1) → ℝ)} {μ
   (hx.hasDerivAt.prodMk hμ.hasDerivAt).deriv
 
 private lemma fin_val_lt_of_ne_last {m : ℕ} {r : Fin (m + 1)} (hr : r ≠ Fin.last m) :
-    r.1 < m := by
-  have hne : r.1 ≠ m := fun h ↦ hr (Fin.ext (h.trans (Fin.val_last m).symm))
-  have hlt := r.2
+    r.val < m := by
+  have hne : r.val ≠ m := fun h ↦ hr (Fin.ext (h.trans (Fin.val_last m).symm))
+  have hlt := r.isLt
   omega
 
 private lemma aug_clm_eq_iff {m : ℕ} (a_last : ℝ) (a_cast : Fin m → ℝ)
@@ -1103,13 +1118,13 @@ private lemma aug_clm_eq_iff {m : ℕ} (a_last : ℝ) (a_cast : Fin m → ℝ)
         ∑ k : Fin m, (b_mult k • augMultProj k - b_succ k • augVelProj k.succ) ↔
     (∀ k : Fin m, b_mult k = 0) ∧
       (∀ r : Fin (m + 1),
-        (if h : r = Fin.last m then a_last else a_cast ⟨r.1, fin_val_lt_of_ne_last h⟩) =
-          b_r r - if h0 : 0 < r.1 then b_succ ⟨r.1 - 1, by have := r.2; omega⟩ else 0) := by
+        (if h : r = Fin.last m then a_last else a_cast ⟨r.val, fin_val_lt_of_ne_last h⟩) =
+          b_r r - if h0 : 0 < r.val then b_succ ⟨r.val - 1, by have := r.isLt; omega⟩ else 0) := by
   have heval : ∀ (δx : Fin (m + 1) → ℝ) (δμ : Fin m → ℝ),
       (a_last • augVelProj (Fin.last m) +
         ∑ k : Fin m, a_cast k • augVelProj k.castSucc) (δx, δμ) =
         ∑ r : Fin (m + 1),
-          (if h : r = Fin.last m then a_last else a_cast ⟨r.1, fin_val_lt_of_ne_last h⟩) *
+          (if h : r = Fin.last m then a_last else a_cast ⟨r.val, fin_val_lt_of_ne_last h⟩) *
             δx r := fun δx δμ ↦ by
     rw [add_apply, sum_apply, Fin.sum_univ_castSucc, dite_eq_left rfl, add_comm]
     refine congrArg (· + a_last * δx (Fin.last m)) (Finset.sum_congr rfl fun k _ ↦ ?_)
@@ -1118,14 +1133,16 @@ private lemma aug_clm_eq_iff {m : ℕ} (a_last : ℝ) (a_cast : Fin m → ℝ)
       ((∑ r : Fin (m + 1), b_r r • augVelProj r) +
         ∑ k : Fin m, (b_mult k • augMultProj k - b_succ k • augVelProj k.succ)) (δx, δμ) =
         (∑ r : Fin (m + 1),
-          (b_r r - if h0 : 0 < r.1 then b_succ ⟨r.1 - 1, by have := r.2; omega⟩ else 0) * δx r) +
+          (b_r r - if h0 : 0 < r.val then
+            b_succ ⟨r.val - 1, by have := r.isLt; omega⟩ else 0) * δx r) +
           ∑ k : Fin m, b_mult k * δμ k := fun δx δμ ↦ by
     rw [add_apply, sum_apply, sum_apply]
     conv_rhs => rw [Fin.sum_univ_succ]
-    rw [dite_eq_right (by simp : ¬ (0 < (0 : Fin (m + 1)).1)), sub_zero]
+    rw [dite_eq_right (by simp : ¬ (0 < (0 : Fin (m + 1)).val)), sub_zero]
     simp_rw [fun k : Fin m ↦ show
-        (b_r k.succ - if h0 : 0 < k.succ.1 then b_succ ⟨k.succ.1 - 1, by have := k.succ.2; omega⟩
-          else 0) * δx k.succ = (b_r k.succ - b_succ k) * δx k.succ from by
+        (b_r k.succ - if h0 : 0 < k.succ.val then
+          b_succ ⟨k.succ.val - 1, by have := k.succ.isLt; omega⟩ else 0) * δx k.succ =
+          (b_r k.succ - b_succ k) * δx k.succ from by
       rw [dite_eq_left (by simp [Fin.val_succ])]; rfl]
     rw [show ∑ k : Fin m,
         (b_mult k • augMultProj k - b_succ k • augVelProj k.succ) (δx, δμ) =
@@ -1173,10 +1190,10 @@ private lemma aug_el_eq_iff {m : ℕ} {L : (Fin (m + 2) → ℝ) → ℝ} (hL : 
         (if h : r = Fin.last m then
           deriv (fun s ↦ scalarJetPartial L (Fin.snoc (α := fun _ ↦ ℝ) (x s)
             (deriv x s (Fin.last m))) (Fin.last (m + 1))) t
-        else deriv (fun s ↦ μ s ⟨r.1, fin_val_lt_of_ne_last h⟩) t) =
+        else deriv (fun s ↦ μ s ⟨r.val, fin_val_lt_of_ne_last h⟩) t) =
           scalarJetPartial L (Fin.snoc (α := fun _ ↦ ℝ) (x t) (deriv x t (Fin.last m)))
             r.castSucc -
-            if h0 : 0 < r.1 then μ t ⟨r.1 - 1, by have := r.2; omega⟩ else 0) := by
+            if h0 : 0 < r.val then μ t ⟨r.val - 1, by have := r.isLt; omega⟩ else 0) := by
   have hL_diff : ∀ j : Fin (m + 2) → ℝ, DifferentiableAt ℝ L j :=
     fun j ↦ (hL.contDiffAt (x := j)).differentiableAt (by exact_mod_cast Nat.succ_ne_zero (m + 1))
   have hx_diff : ∀ s, DifferentiableAt ℝ x s :=
@@ -1274,7 +1291,7 @@ private lemma lagrangeMultiplier_solution_props {m : ℕ} {L : (Fin (m + 2) → 
       rw [show (fun r ↦ x r ⟨i, hi_m1⟩) = iteratedDeriv i φ from funext (ih hi_m1)] at hd_proj
       exact hd_proj.deriv.symm
   have hx_eq : ∀ t : ℝ, x t = jetProlongation m φ t :=
-    fun t ↦ funext fun r ↦ hx_jet r.1 r.2 t
+    fun t ↦ funext fun r ↦ hx_jet r.val r.isLt t
   have hsnoc_jet : ∀ s,
       Fin.snoc (x s) (deriv x s (Fin.last m)) = jetProlongation (m + 1) φ s := fun s ↦ by
     ext i
@@ -1286,14 +1303,14 @@ private lemma lagrangeMultiplier_solution_props {m : ℕ} {L : (Fin (m + 2) → 
         funext fun r ↦ hx_jet m (Nat.lt_succ_self m) r] at hd_proj
       rw [← hd_proj.deriv, ← iteratedDeriv_succ]
     | cast r =>
-      rw [Fin.snoc_castSucc, jetProlongation_apply, Fin.val_castSucc]; exact hx_jet r.1 r.2 s
+      rw [Fin.snoc_castSucc, jetProlongation_apply, Fin.val_castSucc]; exact hx_jet r.val r.isLt s
   have hcoord : ∀ s (r : Fin (m + 1)),
       (if h : r = Fin.last m then
         deriv (fun u ↦ scalarJetPartial L (jetProlongation (m + 1) φ u)
           (Fin.last (m + 1))) s
-      else deriv (fun u ↦ μ u ⟨r.1, fin_val_lt_of_ne_last h⟩) s) =
+      else deriv (fun u ↦ μ u ⟨r.val, fin_val_lt_of_ne_last h⟩) s) =
         scalarJetPartial L (jetProlongation (m + 1) φ s) r.castSucc -
-          if h0 : 0 < r.1 then μ s ⟨r.1 - 1, by have := r.2; omega⟩ else 0 := fun s r ↦ by
+          if h0 : 0 < r.val then μ s ⟨r.val - 1, by have := r.isLt; omega⟩ else 0 := fun s r ↦ by
     have hr := (hchar s).2 r; simp_rw [hsnoc_jet] at hr; exact hr
   cases m with
   | zero =>
@@ -1304,7 +1321,7 @@ private lemma lagrangeMultiplier_solution_props {m : ℕ} {L : (Fin (m + 2) → 
       show Fin.last (0 + 1) = (1 : Fin 2) from rfl] at ht
     rw [scalarHigherEulerLagrange_fin_two]; linarith
   | succ m' =>
-    have hμ_mom : ∀ (d : ℕ) (k : Fin (m' + 1)) (hd : m' - k.1 = d) (s : ℝ),
+    have hμ_mom : ∀ (d : ℕ) (k : Fin (m' + 1)) (hd : m' - k.val = d) (s : ℝ),
         μ s k = scalarOstrogradskyMomentum L φ k.castSucc s := by
       intro d
       induction d with
@@ -1314,36 +1331,36 @@ private lemma lagrangeMultiplier_solution_props {m : ℕ} {L : (Fin (m + 2) → 
         subst hk_last
         have ht := hcoord s (Fin.last (m' + 1))
         rw [dite_eq_left rfl, dite_eq_left (by simp [Fin.val_last]),
-          show (⟨(Fin.last (m' + 1)).1 - 1, by simp [Fin.val_last]⟩ : Fin (m' + 1)) =
+          show (⟨(Fin.last (m' + 1)).val - 1, by simp [Fin.val_last]⟩ : Fin (m' + 1)) =
             Fin.last m' from Fin.ext (by simp [Fin.val_last])] at ht
         rw [scalarOstrogradskyMomentum_castSucc_last]; linarith
       | succ d ih =>
         intro k hd s
-        have hk_lt : k.1 + 1 < m' + 1 := by omega
+        have hk_lt : k.val + 1 < m' + 1 := by omega
         have hne_last : k.succ ≠ Fin.last (m' + 1) := fun heq ↦ by
           have := congrArg Fin.val heq; simp at this; omega
         have ht := hcoord s k.succ
         rw [dite_eq_right hne_last, dite_eq_left (by simp [Fin.val_succ]),
-          show (⟨k.succ.1, fin_val_lt_of_ne_last hne_last⟩ : Fin (m' + 1)) =
-            ⟨k.1 + 1, hk_lt⟩ from Fin.ext rfl,
-          show (⟨k.succ.1 - 1, by have := k.succ.2; omega⟩ : Fin (m' + 1)) = k from
+          show (⟨k.succ.val, fin_val_lt_of_ne_last hne_last⟩ : Fin (m' + 1)) =
+            ⟨k.val + 1, hk_lt⟩ from Fin.ext rfl,
+          show (⟨k.succ.val - 1, by have := k.succ.isLt; omega⟩ : Fin (m' + 1)) = k from
             Fin.ext rfl] at ht
         have hd_mom := scalarOstrogradskyMomentum_castSucc_succ_deriv (hL_cd₁ s) (hφ_cd s) k hk_lt
-        rw [← show (fun r ↦ μ r ⟨k.1 + 1, hk_lt⟩) = fun r ↦ scalarOstrogradskyMomentum L φ
-          (⟨k.1 + 1, hk_lt⟩ : Fin (m' + 1)).castSucc r from
-          funext fun r ↦ ih ⟨k.1 + 1, hk_lt⟩ (by simp; omega) r] at hd_mom
+        rw [← show (fun r ↦ μ r ⟨k.val + 1, hk_lt⟩) = fun r ↦ scalarOstrogradskyMomentum L φ
+          (⟨k.val + 1, hk_lt⟩ : Fin (m' + 1)).castSucc r from
+          funext fun r ↦ ih ⟨k.val + 1, hk_lt⟩ (by simp; omega) r] at hd_mom
         linarith
-    refine ⟨fun t ↦ ?_, hx_eq, fun t k ↦ hμ_mom (m' - k.1) k rfl t⟩
+    refine ⟨fun t ↦ ?_, hx_eq, fun t k ↦ hμ_mom (m' - k.val) k rfl t⟩
     have ht := hcoord t 0
     have h0_ne_last : (0 : Fin (m' + 2)) ≠ Fin.last (m' + 1) := fun heq ↦ by
       have := congrArg Fin.val heq; simp at this
-    rw [dite_eq_right h0_ne_last, dite_eq_right (by simp : ¬ (0 < (0 : Fin (m' + 2)).1)),
+    rw [dite_eq_right h0_ne_last, dite_eq_right (by simp : ¬ (0 < (0 : Fin (m' + 2)).val)),
       Fin.castSucc_zero, sub_zero,
-      show (⟨(0 : Fin (m' + 2)).1, fin_val_lt_of_ne_last h0_ne_last⟩ : Fin (m' + 1)) = 0 from
+      show (⟨(0 : Fin (m' + 2)).val, fin_val_lt_of_ne_last h0_ne_last⟩ : Fin (m' + 1)) = 0 from
         Fin.ext (by simp)] at ht
     have hd0 := hasDerivAt_scalarOstrogradskyMomentum_zero (n := m' + 2) (hL_cd₁ t) (hφ_cd t)
     rw [show (fun r ↦ scalarOstrogradskyMomentum L φ 0 r) = fun r ↦ μ r 0 from
-      funext fun r ↦ (hμ_mom (m' - (0 : Fin (m' + 1)).1) 0 rfl r).symm] at hd0
+      funext fun r ↦ (hμ_mom (m' - (0 : Fin (m' + 1)).val) 0 rfl r).symm] at hd0
     have hd0' := hd0.deriv; linarith
 
 /-- **First-order Lagrange-multiplier equivalence.** Let $m \in \mathbb{N}$,
@@ -1376,15 +1393,16 @@ theorem scalarHigherEulerLagrange_eq_zero_iff_lagrangeMultiplier {m : ℕ}
       contDiffAt_iteratedDeriv_of_le (hφ_cd t) (by simp only [Nat.mul_add]; omega)
     have hμ_cd : ContDiff ℝ 1 μ := contDiff_pi.2 fun k ↦
       contDiff_iff_contDiffAt.2 fun t ↦ ContDiffAt.sum fun i _ ↦ by
-        have hi1 : i.1 < (m + 1) - k.1 := lt_of_lt_of_eq i.2 (by rw [Fin.val_castSucc])
-        have hk_bound : k.castSucc.1 + i.1 + 1 < (m + 1) + 1 := by
-          change k.1 + i.1 + 1 < (m + 1) + 1; omega
-        exact contDiffAt_const.mul (contDiffAt_iteratedDeriv_of_le (m := 1) (k := i.1) (r := m + 1)
+        have hi1 : i.val < (m + 1) - k.val := lt_of_lt_of_eq i.isLt (by rw [Fin.val_castSucc])
+        have hk_bound : k.castSucc.val + i.val + 1 < (m + 1) + 1 := by
+          change k.val + i.val + 1 < (m + 1) + 1; omega
+        exact contDiffAt_const.mul (contDiffAt_iteratedDeriv_of_le (m := 1) (k := i.val) (r :=
+          m + 1)
           (contDiffAt_scalarJetPartial_jetProlongation (hL_cd₁ t) (hφ_cd t)
-            ⟨k.castSucc.1 + i.1 + 1, hk_bound⟩) (by omega))
-    have hdx_apply : ∀ s (r : Fin (m + 1)), deriv x s r = iteratedDeriv (r.1 + 1) φ s := fun s r ↦
+            ⟨k.castSucc.val + i.val + 1, hk_bound⟩) (by omega))
+    have hdx_apply : ∀ s (r : Fin (m + 1)), deriv x s r = iteratedDeriv (r.val + 1) φ s := fun s r ↦
       (hasDerivAt_proj_apply (hx_cd.contDiffAt.differentiableAt (by norm_num)) r).unique
-        (hasDerivAt_iteratedDeriv_of_lt (hφ_cd s) (k := r.1) (by omega))
+        (hasDerivAt_iteratedDeriv_of_lt (hφ_cd s) (k := r.val) (by omega))
     have hsnoc_jet : ∀ s,
         Fin.snoc (x s) (deriv x s (Fin.last m)) = jetProlongation (m + 1) φ s := fun s ↦ by
       ext i; cases i using Fin.lastCases with
@@ -1399,7 +1417,7 @@ theorem scalarHigherEulerLagrange_eq_zero_iff_lagrangeMultiplier {m : ℕ}
     · simp_rw [hsnoc_jet]
       cases m with
       | zero =>
-        have hr0 : r = Fin.last 0 := Fin.ext (by have := r.2; omega); subst hr0
+        have hr0 : r = Fin.last 0 := Fin.ext (by have := r.isLt; omega); subst hr0
         rw [dite_eq_left rfl, dite_eq_right (by simp),
           show (Fin.last 0 : Fin 1).castSucc = (0 : Fin 2) from rfl,
           show Fin.last (0 + 1) = (1 : Fin 2) from rfl]
@@ -1408,17 +1426,17 @@ theorem scalarHigherEulerLagrange_eq_zero_iff_lagrangeMultiplier {m : ℕ}
         by_cases hrlast : r = Fin.last (m' + 1)
         · subst hrlast
           rw [dite_eq_left rfl, dite_eq_left (by simp [Fin.val_last]),
-            show (⟨(Fin.last (m' + 1)).1 - 1, by simp [Fin.val_last]⟩ : Fin (m' + 1)) =
+            show (⟨(Fin.last (m' + 1)).val - 1, by simp [Fin.val_last]⟩ : Fin (m' + 1)) =
               Fin.last m' from Fin.ext (by simp [Fin.val_last])]
           have hlast_mom := scalarOstrogradskyMomentum_castSucc_last L φ t
           change _ = _ - μ t (Fin.last m'); dsimp only [μ]; linarith
         · rw [dite_eq_right hrlast]
-          have hr_lt : r.1 < m' + 1 := fin_val_lt_of_ne_last hrlast
-          by_cases hr0 : 0 < r.1
+          have hr_lt : r.val < m' + 1 := fin_val_lt_of_ne_last hrlast
+          by_cases hr0 : 0 < r.val
           · rw [dite_eq_left hr0]
-            let k : Fin (m' + 1) := ⟨r.1 - 1, by omega⟩
-            have hk_lt : k.1 + 1 < m' + 1 := by simp [k]; omega
-            rw [show (⟨r.1, hr_lt⟩ : Fin (m' + 1)) = ⟨k.1 + 1, hk_lt⟩ from
+            let k : Fin (m' + 1) := ⟨r.val - 1, by omega⟩
+            have hk_lt : k.val + 1 < m' + 1 := by simp [k]; omega
+            rw [show (⟨r.val, hr_lt⟩ : Fin (m' + 1)) = ⟨k.val + 1, hk_lt⟩ from
                 Fin.ext (by simp [k]; omega),
               show r.castSucc = k.succ.castSucc from
                 Fin.ext (by simp [k, Fin.val_castSucc]; omega)]
@@ -1427,7 +1445,7 @@ theorem scalarHigherEulerLagrange_eq_zero_iff_lagrangeMultiplier {m : ℕ}
             have hr_zero : r = 0 :=
               Fin.ext ((Nat.eq_zero_of_not_pos hr0).trans (Fin.val_zero _).symm)
             subst hr_zero
-            rw [show (⟨(0 : Fin (m' + 2)).1, hr_lt⟩ : Fin (m' + 1)) = 0 from Fin.ext (by simp),
+            rw [show (⟨(0 : Fin (m' + 2)).val, hr_lt⟩ : Fin (m' + 1)) = 0 from Fin.ext (by simp),
               Fin.castSucc_zero, sub_zero]
             have hd := hasDerivAt_scalarOstrogradskyMomentum_zero (n := m' + 2)
               (hL_cd₁ t) (hφ_cd t)

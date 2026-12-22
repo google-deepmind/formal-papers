@@ -40,6 +40,12 @@ symmetric matrices in `Matrix.SymmFrobenius`:
 - `Matrix.gradient_conj_orthogonal_of_isOrthogonalInvariantOn`,
   `Matrix.gradient_conj_specialOrthogonal_of_isSpecialOrthogonalInvariantOn`,
   `Matrix.gradient_eq_spectralLiftSymm_of_isSpecialOrthogonalInvariantOn`
+
+## References
+
+* Marco Valerio d'Agostino, Sebastian Holthausen, Davide Bernardini, Adam Sky, Ionel-Dumitrel
+  Ghiba, et al., *A constitutive condition for idealized isotropic Cauchy elasticity involving
+  the logarithmic strain*, arXiv:2409.01811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -482,9 +488,9 @@ theorem gradient_eq_spectralLiftSymm_of_isSpecialOrthogonalInvariantOn {ι : Typ
     rw [← heig (d ∘ σ) fun k ↦ hd_mem (σ k), ← heig d hd_mem]
     exact isPermEquivariantOn_eigDiag_of_specialOrthogonal hΦ_eq σ d hd_mem
   rw [spectralLift_eq_orthogonal_conj (isPermEquivariantOn_eigDiag_of_specialOrthogonal hΦ_eq)
-    hA'.eigenvectorUnitary.2 (spectral_decomp A.isSymm_toMatrix) hd, heig hA'.eigenvalues hd,
-    ← spectralLift_eq_orthogonal_conj hg_eq hA'.eigenvectorUnitary.2
-      (spectral_decomp A.isSymm_toMatrix) hd]
+    hA'.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix) hd,
+    heig hA'.eigenvalues hd, ← spectralLift_eq_orthogonal_conj hg_eq
+      hA'.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix) hd]
 
 end GradientEquivariance
 

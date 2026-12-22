@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Combinatorics.Matroid.BasisExchange
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -38,7 +37,9 @@ conjecture `Prop` predicates for Gabow (1976), White (1980), and Hamidoune (Cord
   `Matroid.unif_two_four_not_isSymmExchangeSeq_incompatible`,
   `Matroid.unif_two_four_isTupleSymmExchangeSeq_witness`,
   `Matroid.unif_two_four_not_isTupleSymmExchangeSeq_incompatible`.
--/
+## References
+* Kristóf Bérczi, Benedek Nádor, *A note on embracing exchange sequences in oriented
+  matroids*, arXiv:2511.14526 (2025) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -136,7 +137,8 @@ private lemma seqAppend_path {β : Type*} {R : β → β → Prop} {x y z : β} 
     (h20 : P₂ 0 = y) (h2L : P₂ (Fin.last q₂) = z)
     (h2s : ∀ i : Fin q₂, R (P₂ i.castSucc) (P₂ i.succ)) :
     let P : Fin (q₁ + q₂ + 1) → β :=
-      fun k ↦ if hk : k.1 < q₁ then P₁ ⟨k.1, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.1 - q₁, by omega⟩
+      fun k ↦ if hk : k.val < q₁ then P₁ ⟨k.val, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.val -
+          q₁, by omega⟩
     P 0 = x ∧ P (Fin.last (q₁ + q₂)) = z ∧ ∀ i : Fin (q₁ + q₂), R (P i.castSucc) (P i.succ) := by
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · by_cases hq₁ : 0 < q₁
@@ -148,14 +150,14 @@ private lemma seqAppend_path {β : Type*} {R : β → β → Prop} {x y z : β} 
     · omega
     · exact (congrArg P₂ (Fin.ext (by simp))).trans h2L
   · simp only [Fin.val_castSucc, Fin.val_succ]; split_ifs with h0 h1 h1
-    · exact h1s ⟨i.1, h0⟩
-    · rw [show (⟨i.1 + 1 - q₁, by omega⟩ : Fin (q₂ + 1)) = 0 from Fin.ext (by simp; omega),
+    · exact h1s ⟨i.val, h0⟩
+    · rw [show (⟨i.val + 1 - q₁, by omega⟩ : Fin (q₂ + 1)) = 0 from Fin.ext (by simp; omega),
         h20, ← h1L]
-      have hst := h1s ⟨i.1, h0⟩
-      rwa [show (⟨i.1, h0⟩ : Fin q₁).succ = Fin.last q₁ from Fin.ext (by simp; omega)] at hst
+      have hst := h1s ⟨i.val, h0⟩
+      rwa [show (⟨i.val, h0⟩ : Fin q₁).succ = Fin.last q₁ from Fin.ext (by simp; omega)] at hst
     · omega
-    · have hq2 : i.1 - q₁ < q₂ := (by omega); have hst := h2s ⟨i.1 - q₁, hq2⟩
-      rwa [show (⟨i.1 - q₁, hq2⟩ : Fin q₂).succ = ⟨i.1 + 1 - q₁, by omega⟩ from
+    · have hq2 : i.val - q₁ < q₂ := (by omega); have hst := h2s ⟨i.val - q₁, hq2⟩
+      rwa [show (⟨i.val - q₁, hq2⟩ : Fin q₂).succ = ⟨i.val + 1 - q₁, by omega⟩ from
         Fin.ext (by simp; omega)] at hst
 
 /-! ### 2. Symmetric Basis Exchange Sequences -/
@@ -229,13 +231,13 @@ theorem IsSymmExchangeSeq.symm {q : ℕ} {P : Fin (q + 1) → Set α × Set α}
 `P₂ : Fin (q₂ + 1) → Set α × Set α` into a length-`(q₁ + q₂)` sequence. -/
 def symmExchangeSeqAppend {q₁ q₂ : ℕ} (P₁ : Fin (q₁ + 1) → Set α × Set α)
     (P₂ : Fin (q₂ + 1) → Set α × Set α) : Fin (q₁ + q₂ + 1) → Set α × Set α :=
-  fun k ↦ if hk : k.1 < q₁ then P₁ ⟨k.1, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.1 - q₁, by omega⟩
+  fun k ↦ if hk : k.val < q₁ then P₁ ⟨k.val, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.val - q₁, by omega⟩
 
 /-- Unfolded definition of `Matroid.symmExchangeSeqAppend`. -/
 lemma symmExchangeSeqAppend_def {q₁ q₂ : ℕ} (P₁ : Fin (q₁ + 1) → Set α × Set α)
     (P₂ : Fin (q₂ + 1) → Set α × Set α) :
-    symmExchangeSeqAppend P₁ P₂ = fun k ↦ if hk : k.1 < q₁ then
-      P₁ ⟨k.1, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.1 - q₁, by omega⟩ := rfl
+    symmExchangeSeqAppend P₁ P₂ = fun k ↦ if hk : k.val < q₁ then
+      P₁ ⟨k.val, Nat.lt_succ_of_lt hk⟩ else P₂ ⟨k.val - q₁, by omega⟩ := rfl
 
 /-- Concatenation of compatible symmetric basis exchange sequences yields a symmetric exchange
 sequence of length `q₁ + q₂`. -/
@@ -511,13 +513,13 @@ theorem IsTupleSymmExchangeSeq.symm {q : ℕ} {P : Fin (q + 1) → Fin k → Set
 sequence. -/
 def tupleSymmExchangeSeqAppend {q₁ q₂ : ℕ} (P₁ : Fin (q₁ + 1) → Fin k → Set α)
     (P₂ : Fin (q₂ + 1) → Fin k → Set α) : Fin (q₁ + q₂ + 1) → Fin k → Set α :=
-  fun m ↦ if hm : m.1 < q₁ then P₁ ⟨m.1, Nat.lt_succ_of_lt hm⟩ else P₂ ⟨m.1 - q₁, by omega⟩
+  fun m ↦ if hm : m.val < q₁ then P₁ ⟨m.val, Nat.lt_succ_of_lt hm⟩ else P₂ ⟨m.val - q₁, by omega⟩
 
 /-- Unfolded definition of `Matroid.tupleSymmExchangeSeqAppend`. -/
 lemma tupleSymmExchangeSeqAppend_def {q₁ q₂ : ℕ} (P₁ : Fin (q₁ + 1) → Fin k → Set α)
     (P₂ : Fin (q₂ + 1) → Fin k → Set α) :
-    tupleSymmExchangeSeqAppend P₁ P₂ = fun m ↦ if hm : m.1 < q₁ then
-      P₁ ⟨m.1, Nat.lt_succ_of_lt hm⟩ else P₂ ⟨m.1 - q₁, by omega⟩ := rfl
+    tupleSymmExchangeSeqAppend P₁ P₂ = fun m ↦ if hm : m.val < q₁ then
+      P₁ ⟨m.val, Nat.lt_succ_of_lt hm⟩ else P₂ ⟨m.val - q₁, by omega⟩ := rfl
 
 /-- Concatenation of compatible tuple symmetric basis exchange sequences yields a sequence of
 length `q₁ + q₂`. -/
@@ -1415,11 +1417,8 @@ theorem whiteConjectureFor_two (M : Matroid α) : M.WhiteConjectureFor 2 := by
         exact ⟨σ, (1 + 1) + q, _, hseq12.trans hP⟩
 
 end LowRank
-
 /-! ### 8. Concrete Non-Vacuity and Sharpness Witnesses on `unif 2 4` -/
-
 section Witnesses
-
 private lemma unif_two_four_isBase_pair {a b : Fin 4} (hab : a ≠ b) :
     (unif 2 4).IsBase ({a, b} : Set (Fin 4)) := by
   simp [unif_isBase_iff (by omega : 2 ≤ 4), encard_pair hab]

@@ -95,6 +95,11 @@ and greedy endpoint-separation reductions:
   `Set.isPowerfulIntervalSet_witness`, `Set.not_isPowerfulIntervalSet_witness`,
   `Set.isMinPowerfulIntervalSet_witness`, `Set.not_isMinPowerfulIntervalSet_witness`,
   `Set.isIntervalStandardForm_witness`, `Set.not_exists_isIntervalStandardForm_witness`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *A counterexample to the coarse Menger conjecture*,
+  arXiv:2401.06685 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -870,11 +875,11 @@ theorem IsPowerfulIntervalSet.exists_standardForm_half_powerful {ℋ : Set (ℤ 
   let L : List (Fin s) := s0 :: tail
   let t : ℕ := L.length
   have ht : 1 ≤ t := by simp [t, L]
-  let φ : Fin t → Fin s := fun k ↦ L[k.1]
+  let φ : Fin t → Fin s := fun k ↦ L[k.val]
   have hL_pair : L.Pairwise (· < ·) :=
     List.isChain_iff_pairwise.mp (hL_chain.imp fun _ _ h ↦ h.1)
   have hφ_mono : StrictMono φ :=
-    fun i j hij ↦ List.pairwise_iff_getElem.mp hL_pair i.1 j.1 i.2 j.2 hij
+    fun i j hij ↦ List.pairwise_iff_getElem.mp hL_pair i.val j.val i.isLt j.isLt hij
   have hφ_zero : φ ⟨0, ht⟩ = s0 := rfl
   have hL_ne : L ≠ [] := List.cons_ne_nil s0 tail
   have hφ_last : φ ⟨t - 1, Nat.sub_lt ht Nat.one_pos⟩ = slast :=

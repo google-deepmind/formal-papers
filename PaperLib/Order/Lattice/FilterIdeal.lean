@@ -30,6 +30,11 @@ cardinal bounds together with the Generalized Continuum Hypothesis dichotomy for
   `Cardinal.mk_ideal_le_two_power`, `Cardinal.mk_pfilter_mem_pair_of_succ_eq`,
   `Cardinal.mk_ideal_mem_pair_of_succ_eq`, `Cardinal.mk_eq_of_pair_pfilter_ideal_eq`: sharp
   cardinal bounds and Generalized Continuum Hypothesis dichotomy for filters and ideals.
+
+## References
+
+* A. Mani, *On Deductive Systems of AC Semantics for Rough Sets*, arXiv:1610.02634 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,20 +383,20 @@ variable (L) in
 sending a prime ideal $I$ to $L \setminus I$. -/
 def primeComplEquiv :
     {I : Order.Ideal L // I.IsPrime} ≃ {F : Order.PFilter L // F.IsPrime} where
-  toFun I := ⟨I.2.toPrimePair.F, I.2.toPrimePair.F_isPrime⟩
-  invFun F := ⟨F.2.toPrimePair.I, F.2.toPrimePair.I_isPrime⟩
-  left_inv I := Subtype.ext (Order.Ideal.ext (compl_compl (I.1 : Set L)))
-  right_inv F := Subtype.ext (SetLike.ext' (compl_compl (F.1 : Set L)))
+  toFun I := ⟨I.property.toPrimePair.F, I.property.toPrimePair.F_isPrime⟩
+  invFun F := ⟨F.property.toPrimePair.I, F.property.toPrimePair.I_isPrime⟩
+  left_inv I := Subtype.ext (Order.Ideal.ext (compl_compl (I.val : Set L)))
+  right_inv F := Subtype.ext (SetLike.ext' (compl_compl (F.val : Set L)))
 
 /-- Carrier set of `Order.Ideal.primeComplEquiv L I` as the complement of `I`. -/
 @[simp, grind =]
 lemma coe_primeComplEquiv_apply (I : {I : Order.Ideal L // I.IsPrime}) :
-    ((primeComplEquiv L I).1 : Set L) = (I.1 : Set L)ᶜ := rfl
+    ((primeComplEquiv L I).val : Set L) = (I.val : Set L)ᶜ := rfl
 
 /-- Carrier set of `(Order.Ideal.primeComplEquiv L).symm F` as the complement of `F`. -/
 @[simp, grind =]
 lemma coe_primeComplEquiv_symm_apply (F : {F : Order.PFilter L // F.IsPrime}) :
-    (((primeComplEquiv L).symm F).1 : Set L) = (F.1 : Set L)ᶜ := rfl
+    (((primeComplEquiv L).symm F).val : Set L) = (F.val : Set L)ᶜ := rfl
 
 end Order.Ideal
 
@@ -478,12 +483,12 @@ def properComplEquiv :
 /-- Carrier set of `Order.Ideal.properComplEquiv L I` as the complement of `I`. -/
 @[simp, grind =]
 lemma coe_properComplEquiv_apply (I : {I : Order.Ideal L // I.IsProper}) :
-    ((properComplEquiv L I).1 : Set L) = (I.1 : Set L)ᶜ := rfl
+    ((properComplEquiv L I).val : Set L) = (I.val : Set L)ᶜ := rfl
 
 /-- Carrier set of `(Order.Ideal.properComplEquiv L).symm F` as the complement of `F`. -/
 @[simp, grind =]
 lemma coe_properComplEquiv_symm_apply (F : {F : Order.PFilter L // F.IsProper}) :
-    (((properComplEquiv L).symm F).1 : Set L) = (F.1 : Set L)ᶜ := rfl
+    (((properComplEquiv L).symm F).val : Set L) = (F.val : Set L)ᶜ := rfl
 
 variable (L) in
 /-- In a chain (`LinearOrder L`), the filters and ideals of `L` are in bijection via set
@@ -492,18 +497,18 @@ complementation on proper filters/ideals and preservation of the improper filter
 noncomputable def _root_.Order.PFilter.chainIdealEquiv : Order.PFilter L ≃ Order.Ideal L where
   toFun F :=
     @dite _ F.IsProper (Classical.propDecidable _)
-      (fun h ↦ ((properComplEquiv L).symm ⟨F, h⟩).1)
+      (fun h ↦ ((properComplEquiv L).symm ⟨F, h⟩).val)
       (fun _ ↦ ⟨⟨Set.univ, isLowerSet_univ⟩,
         F.nonempty.mono (Set.subset_univ _), directedOn_univ⟩)
   invFun I :=
     @dite _ I.IsProper (Classical.propDecidable _)
-      (fun h ↦ (properComplEquiv L ⟨I, h⟩).1)
+      (fun h ↦ (properComplEquiv L ⟨I, h⟩).val)
       (fun _ ↦
         ⟨⟨⟨Set.univ, isLowerSet_univ⟩,
           let ⟨x, _⟩ := I.nonempty; ⟨toDual x, trivial⟩, directedOn_univ⟩⟩)
   left_inv F := by
     by_cases h₁ : F.IsProper
-    · simp only [h₁, (((properComplEquiv L).symm ⟨F, h₁⟩).2 : _), ↓reduceDIte]
+    · simp only [h₁, (((properComplEquiv L).symm ⟨F, h₁⟩).property : _), ↓reduceDIte]
       exact congr_arg Subtype.val ((properComplEquiv L).right_inv ⟨F, h₁⟩)
     · have h₂ : ¬ (⟨⟨Set.univ, isLowerSet_univ⟩, F.nonempty.mono (Set.subset_univ _),
           directedOn_univ⟩ : Order.Ideal L).IsProper := fun h ↦ h.ne_univ rfl
@@ -511,7 +516,7 @@ noncomputable def _root_.Order.PFilter.chainIdealEquiv : Order.PFilter L ≃ Ord
       exact SetLike.ext' (not_ne_iff.mp h₁).symm
   right_inv I := by
     by_cases h₁ : I.IsProper
-    · simp only [h₁, ((properComplEquiv L ⟨I, h₁⟩).2 : _), ↓reduceDIte]
+    · simp only [h₁, ((properComplEquiv L ⟨I, h₁⟩).property : _), ↓reduceDIte]
       exact congr_arg Subtype.val ((properComplEquiv L).left_inv ⟨I, h₁⟩)
     · have h₂ : ¬ (⟨⟨⟨Set.univ, isLowerSet_univ⟩,
           let ⟨x, _⟩ := I.nonempty; ⟨toDual x, trivial⟩, directedOn_univ⟩⟩ :
@@ -590,21 +595,21 @@ $(a]_L$. -/
 noncomputable def Order.Ideal.principalEquiv :
     L ≃ {I : Order.Ideal L // I.IsPrincipal} where
   toFun a := ⟨Order.Ideal.principal a, Order.Ideal.isPrincipal_principal a⟩
-  invFun I := I.2.choose
+  invFun I := I.property.choose
   left_inv a :=
     Order.Ideal.principal_injective (Order.Ideal.isPrincipal_principal a).choose_spec.symm
-  right_inv I := Subtype.ext I.2.choose_spec.symm
+  right_inv I := Subtype.ext I.property.choose_spec.symm
 
 /-- Underlying ideal of `Order.Ideal.principalEquiv L a`. -/
 @[simp, grind =]
 lemma Order.Ideal.coe_principalEquiv_apply (a : L) :
-    (Order.Ideal.principalEquiv L a).1 = Order.Ideal.principal a := rfl
+    (Order.Ideal.principalEquiv L a).val = Order.Ideal.principal a := rfl
 
 /-- The principal ideal generated by `(Order.Ideal.principalEquiv L).symm I` equals `I`. -/
 @[simp, grind =]
 lemma Order.Ideal.principal_principalEquiv_symm
     (I : {I : Order.Ideal L // I.IsPrincipal}) :
-    Order.Ideal.principal ((Order.Ideal.principalEquiv L).symm I) = I.1 :=
+    Order.Ideal.principal ((Order.Ideal.principalEquiv L).symm I) = I.val :=
   congr_arg Subtype.val ((Order.Ideal.principalEquiv L).apply_symm_apply I)
 
 /-- `(Order.Ideal.principalEquiv L).symm` recovers the generator of a principal ideal. -/
@@ -626,13 +631,13 @@ noncomputable def Order.PFilter.principalEquiv :
 /-- Underlying filter of `Order.PFilter.principalEquiv L a`. -/
 @[simp, grind =]
 lemma Order.PFilter.coe_principalEquiv_apply (a : L) :
-    (Order.PFilter.principalEquiv L a).1 = Order.PFilter.principal a := rfl
+    (Order.PFilter.principalEquiv L a).val = Order.PFilter.principal a := rfl
 
 /-- The principal filter generated by `(Order.PFilter.principalEquiv L).symm F` equals `F`. -/
 @[simp, grind =]
 lemma Order.PFilter.principal_principalEquiv_symm
     (F : {F : Order.PFilter L // F.IsPrincipal}) :
-    Order.PFilter.principal ((Order.PFilter.principalEquiv L).symm F) = F.1 :=
+    Order.PFilter.principal ((Order.PFilter.principalEquiv L).symm F) = F.val :=
   congr_arg Subtype.val ((Order.PFilter.principalEquiv L).apply_symm_apply F)
 
 /-- `(Order.PFilter.principalEquiv L).symm` recovers the generator of a principal filter. -/

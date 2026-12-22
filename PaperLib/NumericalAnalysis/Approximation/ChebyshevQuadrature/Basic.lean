@@ -34,6 +34,11 @@ compact interval $[a, b]$ ($a < b$):
 * `Polynomial.Chebyshev.chebyshevPartialSum`,
   `Polynomial.Chebyshev.chebyshevApproxPartialSum`
 * `Polynomial.Chebyshev.intervalChebyshevCoeff_id_one`
+
+## References
+
+* S Akansha, *Exploring Chebyshev Polynomial Approximations: Error Estimates for Functions of
+  Bounded Variation*, arXiv:2404.18723 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,6 +52,7 @@ namespace Polynomial.Chebyshev
 
 /-- Canonical affine map `G : [-1, 1] → [a, b]` defined by
 `G(t) = a + ((b - a) / 2) * (t + 1)`. -/
+@[expose]
 noncomputable def affineMap (a b t : ℝ) : ℝ :=
   a + ((b - a) / 2) * (t + 1)
 
@@ -57,6 +63,7 @@ theorem affineMap_def (a b t : ℝ) :
 
 /-- Inverse affine map `G⁻¹ : [a, b] → [-1, 1]` defined by
 `G⁻¹(x) = 2 * (x - a) / (b - a) - 1`. -/
+@[expose]
 noncomputable def affineInv (a b x : ℝ) : ℝ :=
   2 * (x - a) / (b - a) - 1
 
@@ -127,6 +134,11 @@ theorem affineMap_mem_Icc {a b t : ℝ} (hab : a ≤ b) (ht : t ∈ Set.Icc (-1 
   · nlinarith [ht.1]
   · nlinarith [ht.2]
 
+/-- For $a \le b$, `affineMap a b` maps $[-1, 1]$ into $[a, b]$. -/
+theorem mapsTo_Icc_affineMap {a b : ℝ} (hab : a ≤ b) :
+    Set.MapsTo (affineMap a b) (Set.Icc (-1 : ℝ) 1) (Set.Icc a b) :=
+  fun _ ht ↦ affineMap_mem_Icc hab ht
+
 /-- For $a < b$, `affineInv a b` maps $[a, b]$ into $[-1, 1]$. -/
 theorem affineInv_mem_Icc {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Icc a b) :
     affineInv a b x ∈ Set.Icc (-1 : ℝ) 1 := by
@@ -140,6 +152,18 @@ theorem affineInv_mem_Icc {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Icc a b) :
       rw [div_le_iff₀ hba]
       linarith [hx.2]
     linarith
+
+/-- For $a < b$, `affineInv a b` maps $[a, b]$ into $[-1, 1]$. -/
+theorem mapsTo_Icc_affineInv {a b : ℝ} (hab : a < b) :
+    Set.MapsTo (affineInv a b) (Set.Icc a b) (Set.Icc (-1 : ℝ) 1) :=
+  fun _ hx ↦ affineInv_mem_Icc hab hx
+
+/-- For $a \le b$, `affineMap a b` is monotone on $\mathbb{R}$. -/
+theorem monotone_affineMap {a b : ℝ} (hab : a ≤ b) : Monotone (affineMap a b) := by
+  intro t₁ t₂ ht
+  have hba : 0 ≤ b - a := sub_nonneg.mpr hab
+  rw [affineMap_def, affineMap_def]
+  nlinarith
 
 /-- For $a < b$, `affineMap a b` is strictly increasing on $\mathbb{R}$. -/
 theorem strictMono_affineMap {a b : ℝ} (hab : a < b) : StrictMono (affineMap a b) := by
@@ -169,6 +193,20 @@ theorem continuous_affineInv (a b : ℝ) : Continuous (affineInv a b) := by
   unfold affineInv
   fun_prop
 
+/-- Smoothness of `Polynomial.Chebyshev.affineMap`. -/
+@[fun_prop]
+theorem contDiff_affineMap (a b : ℝ) (n : WithTop ℕ∞) :
+    ContDiff ℝ n (affineMap a b) := by
+  unfold affineMap
+  fun_prop
+
+/-- Smoothness of `Polynomial.Chebyshev.affineInv`. -/
+@[fun_prop]
+theorem contDiff_affineInv (a b : ℝ) (n : WithTop ℕ∞) :
+    ContDiff ℝ n (affineInv a b) := by
+  unfold affineInv
+  fun_prop
+
 /-- `affineMap a b` has derivative $(b - a) / 2$ at every $t \in \mathbb{R}$. -/
 theorem hasDerivAt_affineMap (a b t : ℝ) :
     HasDerivAt (affineMap a b) ((b - a) / 2) t := by
@@ -177,6 +215,10 @@ theorem hasDerivAt_affineMap (a b t : ℝ) :
   rw [← h]
   have hd : HasDerivAt (fun s : ℝ ↦ s + 1) 1 t := (hasDerivAt_id t).add_const 1
   simpa using ((hd.const_mul ((b - a) / 2)).const_add a)
+
+/-- Derivative of `Polynomial.Chebyshev.affineMap`. -/
+theorem deriv_affineMap (a b t : ℝ) : deriv (affineMap a b) t = (b - a) / 2 :=
+  (hasDerivAt_affineMap a b t).deriv
 
 /-- Whenever $a \ne b$, `affineInv a b` has derivative $2 / (b - a)$ at every $x \in \mathbb{R}$. -/
 theorem hasDerivAt_affineInv {a b : ℝ} (hab : a ≠ b) (x : ℝ) :
@@ -189,6 +231,57 @@ theorem hasDerivAt_affineInv {a b : ℝ} (hab : a ≠ b) (x : ℝ) :
   refine hd'.congr_deriv ?_
   have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
   field_simp [hba]
+
+/-- Whenever $a \ne b$, derivative of `Polynomial.Chebyshev.affineInv`. -/
+theorem deriv_affineInv {a b : ℝ} (hab : a ≠ b) (x : ℝ) :
+    deriv (affineInv a b) x = 2 / (b - a) :=
+  (hasDerivAt_affineInv hab x).deriv
+
+/-- Affine change-of-variables formula for `intervalIntegral` along `affineMap`. -/
+theorem intervalIntegral_comp_affineMap (a b : ℝ) (g : ℝ → ℝ) :
+    ∫ x in a..b, g x = ((b - a) / 2) * ∫ y in (-1 : ℝ)..1, g (affineMap a b y) := by
+  by_cases hab : a = b
+  · subst hab
+    simp
+  · have hc : (b - a) / 2 ≠ 0 := div_ne_zero (sub_ne_zero.mpr (Ne.symm hab)) two_ne_zero
+    have hcomp := intervalIntegral.integral_comp_mul_add (a := (-1 : ℝ)) (b := 1)
+      (f := g) hc ((a + b) / 2)
+    have ha_eq : ((b - a) / 2) * (-1 : ℝ) + (a + b) / 2 = a := by ring
+    have hb_eq : ((b - a) / 2) * 1 + (a + b) / 2 = b := by ring
+    have heq : ∫ y in (-1 : ℝ)..1, g (((b - a) / 2) * y + (a + b) / 2) =
+        ∫ y in (-1 : ℝ)..1, g (affineMap a b y) :=
+      intervalIntegral.integral_congr fun y _ ↦ by
+        rw [affineMap_def]
+        congr 1
+        ring
+    rw [ha_eq, hb_eq, smul_eq_mul, heq] at hcomp
+    rw [hcomp]
+    field_simp [hc]
+
+/-- Inverse affine change-of-variables formula for `intervalIntegral` along `affineMap`. -/
+theorem intervalIntegral_affineMap {a b : ℝ} (hab : a ≠ b) (g : ℝ → ℝ) :
+    ∫ y in (-1 : ℝ)..1, g (affineMap a b y) = (2 / (b - a)) * ∫ x in a..b, g x := by
+  have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
+  rw [intervalIntegral_comp_affineMap a b g]
+  field_simp [hba]
+
+/-- Equivalence of `IntervalIntegrable` under pullback by `affineMap`. -/
+theorem intervalIntegrable_comp_affineMap_iff {a b : ℝ} (hab : a ≠ b) (g : ℝ → ℝ) :
+    IntervalIntegrable (fun y ↦ g (affineMap a b y)) volume (-1) 1 ↔
+      IntervalIntegrable g volume a b := by
+  have hc : (b - a) / 2 ≠ 0 := div_ne_zero (sub_ne_zero.mpr hab.symm) two_ne_zero
+  rw [show (fun y ↦ g (affineMap a b y)) = fun y ↦ g (((b - a) / 2) * y + (a + b) / 2)
+    from by ext y; rw [affineMap_def]; congr 1; ring]
+  have h1 := IntervalIntegrable.comp_mul_left_iff
+    (f := fun t ↦ g (t + (a + b) / 2)) (a := ((b - a) / 2) * (-1 : ℝ))
+    (b := ((b - a) / 2) * (1 : ℝ)) hc
+  have h2 := IntervalIntegrable.comp_add_right_iff (f := g)
+    (a := ((b - a) / 2) * (-1 : ℝ)) (b := ((b - a) / 2) * (1 : ℝ)) (c := (a + b) / 2)
+  have h12 := h1.trans h2
+  rw [mul_neg_one, mul_one, neg_div, div_self hc,
+    show -((b - a) / 2) + (a + b) / 2 = a by ring,
+    show (b - a) / 2 + (a + b) / 2 = b by ring] at h12
+  exact h12
 
 /-- For $a \le b$, the composite map $\theta \mapsto G(\cos \theta)$ sends $[0, \pi]$ into
 $[a, b]$. -/
@@ -359,6 +452,7 @@ theorem intervalChebyshevCoeff_id_one (a b : ℝ) :
 
 /-- The `n` first-kind Chebyshev zero nodes on `[-1, 1]`, indexed by `l : Fin n`:
 `t_l = cos((2 * l + 1) * π / (2 * n))`. -/
+@[expose]
 noncomputable def gaussChebyshevNode (n : ℕ) (l : Fin n) : ℝ :=
   Real.cos (((2 * (l : ℕ) + 1 : ℝ) * Real.pi) / (2 * (n : ℝ)))
 
@@ -378,8 +472,32 @@ theorem gaussChebyshevNode_succ (m : ℕ) (l : Fin (m + 1)) :
     gaussChebyshevNode (m + 1) l = chebyshevZeroNode m l := by
   simp [gaussChebyshevNode_def, chebyshevZeroNode_def]
 
+/-- The `n` Gauss–Chebyshev nodes `gaussChebyshevNode n` are strictly decreasing. -/
+theorem strictAnti_gaussChebyshevNode (n : ℕ) : StrictAnti (gaussChebyshevNode n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact fun i ↦ Fin.elim0 i
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rw [add_comm 1 m]
+    intro i j hij
+    rw [gaussChebyshevNode_succ, gaussChebyshevNode_succ]
+    exact strictAnti_chebyshevZeroNode m hij
+
+/-- The `n` Gauss–Chebyshev nodes `gaussChebyshevNode n` are pairwise distinct. -/
+theorem injective_gaussChebyshevNode (n : ℕ) : Function.Injective (gaussChebyshevNode n) :=
+  (strictAnti_gaussChebyshevNode n).injective
+
+/-- At each Gauss–Chebyshev node `gaussChebyshevNode n l`, `T ℝ n` vanishes. -/
+theorem eval_T_gaussChebyshevNode_self (n : ℕ) (l : Fin n) :
+    (T ℝ n).eval (gaussChebyshevNode n l) = 0 := by
+  cases n with
+  | zero => exact Fin.elim0 l
+  | succ m =>
+    rw [gaussChebyshevNode_succ]
+    exact eval_T_chebyshevZeroNode m l
+
 /-- The `n`-point Gauss–Chebyshev quadrature approximation to the `k`-th Chebyshev coefficient of
 `f` on `[-1, 1]`: `c_{k,n} = (2 / n) ∑_{l=0}^{n-1} f(t_l) T_k(t_l)`. -/
+@[expose]
 noncomputable def gaussChebyshevApproxCoeff (n : ℕ) (f : ℝ → ℝ) (k : ℕ) : ℝ :=
   (2 / (n : ℝ)) * ∑ l : Fin n, f (gaussChebyshevNode n l) * (T ℝ k).eval (gaussChebyshevNode n l)
 

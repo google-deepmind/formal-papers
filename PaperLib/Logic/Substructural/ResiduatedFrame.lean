@@ -69,6 +69,8 @@ frame representation theorem for nonassociative residuated Boolean algebras:
   2054–2070, doi:10.1016/j.jalgebra.2009.06.017.
 * N. Galatos and P. Jipsen, *Distributive residuated frames and generalized bunched implication
   algebras*, Algebra Universalis **78** (2017), 303–336, doi:10.1007/s00012-017-0456-x.
+* Paweł Płaczek, *Complexity of Nonassociative Lambek Calculus with classical logic*,
+  arXiv:2501.00493 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -394,14 +396,14 @@ theorem primeRel_exists_rdiv {B : Type u} [ResiduatedBooleanAlgebra B]
 @[expose]
 def associatedFrame (B : Type u) [ResiduatedBooleanAlgebra B] : ResiduatedFrame.{u} where
   carrier := {F : Order.PFilter B // F.IsPrime}
-  unit := {F | (1 : B) ∈ F.1}
-  rel := {t | primeRel t.1.1 t.2.1.1 t.2.2.1}
+  unit := {F | (1 : B) ∈ F.val}
+  rel := {t | primeRel t.1.val t.2.1.val t.2.2.val}
   unit_exists F := by
-    obtain ⟨P, Q, hPp, hQp, h1P, h1Q, hFPF, hQFF⟩ := exists_unital_primes F.2
+    obtain ⟨P, Q, hPp, hQp, h1P, h1Q, hFPF, hQFF⟩ := exists_unital_primes F.property
     exact ⟨⟨P, hPp⟩, h1P, ⟨Q, hQp⟩, h1Q, hFPF, hQFF⟩
   unit_eq {F U H} hU hrel := by
     apply Subtype.ext
-    apply PFilter.eq_of_le_of_isPrime _ F.2 (PFilter.isProper_of_isPrime H.2)
+    apply PFilter.eq_of_le_of_isPrime _ F.property (PFilter.isProper_of_isPrime H.property)
     intro a ha
     rcases hrel with hFUH | hUFH
     · simpa using hFUH a 1 ha hU
@@ -412,11 +414,11 @@ residuated Boolean algebra of `associatedFrame B`. -/
 @[expose]
 def toComplexAlgebra {B : Type u} [ResiduatedBooleanAlgebra B] (a : B) :
     (associatedFrame B).ComplexAlgebra :=
-  ⟨{F | a ∈ F.1}⟩
+  ⟨{F | a ∈ F.val}⟩
 
 @[simp, grind =]
 theorem val_toComplexAlgebra {B : Type u} [ResiduatedBooleanAlgebra B] (a : B) :
-    (toComplexAlgebra a).val = {F | a ∈ F.1} := rfl
+    (toComplexAlgebra a).val = {F | a ∈ F.val} := rfl
 
 /-- `toComplexAlgebra` reflects and preserves the partial order. -/
 theorem toComplexAlgebra_le_iff {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B) :
@@ -427,7 +429,7 @@ theorem toComplexAlgebra_le_iff {B : Type u} [ResiduatedBooleanAlgebra B] (a b :
     obtain ⟨F, hFp, haF, hbF⟩ := PFilter.exists_prime_separating hnot
     exact hbF (hsub (a := ⟨F, hFp⟩) haF)
   · intro hab F haF
-    exact F.1.mem_of_le hab haF
+    exact F.val.mem_of_le hab haF
 
 /-- `toComplexAlgebra` is injective. -/
 theorem toComplexAlgebra_injective (B : Type u) [ResiduatedBooleanAlgebra B] :
@@ -449,15 +451,15 @@ theorem toComplexAlgebra_top (B : Type u) [ResiduatedBooleanAlgebra B] :
 theorem toComplexAlgebra_bot (B : Type u) [ResiduatedBooleanAlgebra B] :
     toComplexAlgebra (⊥ : B) = ⊥ :=
   ResiduatedFrame.ComplexAlgebra.ext (Set.eq_empty_of_forall_notMem fun F ↦
-    PFilter.bot_notMem_of_isPrime F.2)
+    PFilter.bot_notMem_of_isPrime F.property)
 
 @[simp]
 theorem toComplexAlgebra_sup {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B) :
     toComplexAlgebra (a ⊔ b) = toComplexAlgebra a ⊔ toComplexAlgebra b := by
   apply ResiduatedFrame.ComplexAlgebra.ext
   ext F
-  exact ⟨fun h ↦ PFilter.mem_or_mem_of_isPrime F.2 h,
-    fun h ↦ h.elim (F.1.mem_of_le le_sup_left) (F.1.mem_of_le le_sup_right)⟩
+  exact ⟨fun h ↦ PFilter.mem_or_mem_of_isPrime F.property h,
+    fun h ↦ h.elim (F.val.mem_of_le le_sup_left) (F.val.mem_of_le le_sup_right)⟩
 
 @[simp]
 theorem toComplexAlgebra_inf {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B) :
@@ -471,7 +473,8 @@ theorem toComplexAlgebra_compl {B : Type u} [ResiduatedBooleanAlgebra B] (a : B)
     toComplexAlgebra aᶜ = (toComplexAlgebra a)ᶜ := by
   apply ResiduatedFrame.ComplexAlgebra.ext
   ext F
-  exact (PFilter.isPrime_iff_compl_mem_iff_notMem (PFilter.isProper_of_isPrime F.2)).mp F.2 a
+  exact (PFilter.isPrime_iff_compl_mem_iff_notMem
+    (PFilter.isProper_of_isPrime F.property)).mp F.property a
 
 @[simp]
 theorem toComplexAlgebra_mul {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B) :
@@ -480,7 +483,7 @@ theorem toComplexAlgebra_mul {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B)
   ext H
   constructor
   · intro habH
-    obtain ⟨F, G, hFp, hGp, haF, hbG, hrel⟩ := primeRel_exists_mul H.2 habH
+    obtain ⟨F, G, hFp, hGp, haF, hbG, hrel⟩ := primeRel_exists_mul H.property habH
     exact ⟨⟨F, hFp⟩, haF, ⟨G, hGp⟩, hbG, hrel⟩
   · rintro ⟨F, haF, G, hbG, hrel⟩
     exact hrel a b haF hbG
@@ -493,7 +496,7 @@ theorem toComplexAlgebra_ldiv {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B
   ext G
   constructor
   · intro hG F H hrel haF
-    exact (primeRel_iff_ldiv F.1 G.1 H.1).mp hrel a b haF hG
+    exact (primeRel_iff_ldiv F.val G.val H.val).mp hrel a b haF hG
   · intro hG
     by_contra hnot
     obtain ⟨F, H, hFp, hHp, haF, hbH, hrel⟩ := primeRel_exists_ldiv hnot
@@ -507,7 +510,7 @@ theorem toComplexAlgebra_rdiv {B : Type u} [ResiduatedBooleanAlgebra B] (a b : B
   ext F
   constructor
   · intro hF G H hrel hbG
-    exact (primeRel_iff_rdiv F.1 G.1 H.1).mp hrel b a hF hbG
+    exact (primeRel_iff_rdiv F.val G.val H.val).mp hrel b a hF hbG
   · intro hF
     by_contra hnot
     obtain ⟨G, H, hGp, hHp, hbG, haH, hrel⟩ := primeRel_exists_rdiv hnot

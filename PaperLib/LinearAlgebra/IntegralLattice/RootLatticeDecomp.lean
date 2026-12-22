@@ -6,7 +6,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD
+import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
+import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.RootDatum
+import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.StandardWeights
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.SimpleGraph
 
 /-!
@@ -592,9 +594,10 @@ theorem exists_simpleRootBasis (hL : L.IsEvenRootLattice) :
   -- Step 4: `Δ` is `ℝ`-linearly independent and packages into a `Fin (finrank ℝ E)` basis.
   have : Fintype Δ := hΔfin.fintype
   have hΔ_indep : LinearIndependent ℝ (fun α : Δ ↦ (α : E)) :=
-    linearIndependent_of_nonpos_inner_and_pos_dual (fun α : Δ ↦ (α : E)) v (fun α ↦ α.2.1.2)
+    linearIndependent_of_nonpos_inner_and_pos_dual (fun α : Δ ↦ (α : E)) v (fun α ↦ α.property.1.2)
       fun α β hne ↦ by
-        rcases hΔ_inner α α.2 β β.2 (Subtype.coe_ne_coe.mpr hne) with h0 | h1 <;> linarith
+        rcases hΔ_inner α α.property β β.property
+          (Subtype.coe_ne_coe.mpr hne) with h0 | h1 <;> linarith
   let bΔ : Module.Basis Δ ℝ E :=
     Module.Basis.mk hΔ_indep (by rw [Subtype.range_coe, hspanRΔ])
   have hcard : Fintype.card Δ = Module.finrank ℝ E :=
@@ -604,16 +607,16 @@ theorem exists_simpleRootBasis (hL : L.IsEvenRootLattice) :
   have hb_apply (i : Fin (Module.finrank ℝ E)) : b i = (e.symm i : E) := by
     simp [b, bΔ]
   refine ⟨b, fun i ↦ ?_, ?_, fun i ↦ ?_, fun i j hij ↦ ?_⟩
-  · rw [hb_apply]; exact (e.symm i).2.1.1.1
+  · rw [hb_apply]; exact (e.symm i).property.1.1.1
   · have hrange : Set.range b = Δ := by
       ext x
       simp only [Set.mem_range, hb_apply]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2,
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property,
         fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
     rw [hrange, hL_spanΔ]
-  · rw [hb_apply]; exact (e.symm i).2.1.1.2
+  · rw [hb_apply]; exact (e.symm i).property.1.1.2
   · rw [hb_apply, hb_apply]
-    exact hΔ_inner _ (e.symm i).2 _ (e.symm j).2
+    exact hΔ_inner _ (e.symm i).property _ (e.symm j).property
       (Subtype.coe_ne_coe.mpr (e.symm.injective.ne hij))
 
 end IsEvenRootLattice
@@ -720,8 +723,8 @@ private theorem sum_smul_euclidTypeASimpleRoot (d : ℕ)
         ∑ j ∈ Finset.Iic m, (z : EuclideanSpace ℝ (Fin (d + 1))) j := by
     induction m using Fin.lastCases with
     | last =>
-      have hw0 : ∑ j : Fin (d + 1), (w : EuclideanSpace ℝ (Fin (d + 1))) j = 0 := w.2
-      have hz0 : ∑ j : Fin (d + 1), (z : EuclideanSpace ℝ (Fin (d + 1))) j = 0 := z.2
+      have hw0 : ∑ j : Fin (d + 1), (w : EuclideanSpace ℝ (Fin (d + 1))) j = 0 := w.property
+      have hz0 : ∑ j : Fin (d + 1), (z : EuclideanSpace ℝ (Fin (d + 1))) j = 0 := z.property
       have htop : Finset.Iic (Fin.last d) = Finset.univ := by ext; simp [Fin.le_last]
       rw [htop, hw0, hz0]
     | cast k => exact sum_Iic_castSucc_sum_smul_typeA d _ k
@@ -796,13 +799,13 @@ private theorem mem_span_euclidTypeABasis_iff (d : ℕ)
 /-- The `k`-th Bourbaki simple root of type `D_d` inside `EuclideanSpace ℝ (Fin d)`. -/
 private noncomputable def euclidTypeDSimpleRoot (d : ℕ) (hd : 4 ≤ d) (k : Fin d) :
     EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun j : Fin d ↦ (DynkinType.typeDSimpleRoot d hd k j : ℝ)
+  WithLp.toLp 2 fun j : Fin d ↦ (DynkinType.typeDSimpleRoot d (by omega) k j : ℝ)
 
 private theorem inner_euclidTypeDSimpleRoot (d : ℕ) (hd : 4 ≤ d) (i j : Fin d) :
     ⟪euclidTypeDSimpleRoot d hd i, euclidTypeDSimpleRoot d hd j⟫_ℝ =
       ((CartanMatrix.D d i j : ℤ) : ℝ) := by
   rw [euclidTypeDSimpleRoot, euclidTypeDSimpleRoot, EuclideanSpace.inner_toLp_toLp]
-  have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hd i j
+  have hdot := DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega : 2 ≤ d) i j
   rw [← hdot]
   simp only [star_trivial, dotProduct, Int.cast_sum, Int.cast_mul]
   exact Finset.sum_congr rfl fun m _ ↦ mul_comm _ _
@@ -811,7 +814,8 @@ private theorem inner_euclidTypeDSimpleRoot (d : ℕ) (hd : 4 ≤ d) (i j : Fin 
 `EuclideanSpace ℝ (Fin d)`. -/
 private noncomputable def euclidTypeDBasis (d : ℕ) (hd : 4 ≤ d) :
     Module.Basis (Fin d) ℝ (EuclideanSpace ℝ (Fin d)) :=
-  (DynkinType.typeDSimpleRootBasis ℝ d hd).map (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm
+  (DynkinType.typeDSimpleRootBasis ℝ d (by omega)).map
+    (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm
 
 private theorem euclidTypeDBasis_apply (d : ℕ) (hd : 4 ≤ d) (k : Fin d) :
     euclidTypeDBasis d hd k = euclidTypeDSimpleRoot d hd k := by
@@ -826,15 +830,16 @@ private theorem mem_span_euclidTypeDBasis_iff (d : ℕ) (hd : 4 ≤ d)
     { toFun := fun v ↦ WithLp.toLp 2 fun j ↦ (v j : ℝ)
       map_add' := fun u v ↦ by ext j; simp
       map_smul' := fun c v ↦ by ext j; simp }
-  have hcomp : toE ∘ DynkinType.typeDSimpleRoot d hd = euclidTypeDBasis d hd :=
+  have hcomp : toE ∘ DynkinType.typeDSimpleRoot d (by omega) = euclidTypeDBasis d hd :=
     funext fun k ↦ by rw [Function.comp_apply, euclidTypeDBasis_apply]; rfl
   have hmap : Submodule.span ℤ (Set.range (euclidTypeDBasis d hd)) =
-      Submodule.map toE (Submodule.span ℤ (Set.range (DynkinType.typeDSimpleRoot d hd))) := by
+      Submodule.map toE
+        (Submodule.span ℤ (Set.range (DynkinType.typeDSimpleRoot d (by omega)))) := by
     rw [Submodule.map_span, ← Set.range_comp, hcomp]
   rw [hmap, Submodule.mem_map]
   constructor
   · rintro ⟨v, hv, rfl⟩
-    obtain ⟨k, hk⟩ := (DynkinType.mem_span_range_typeDSimpleRoot_iff hd).mp hv
+    obtain ⟨k, hk⟩ := (DynkinType.mem_span_range_typeDSimpleRoot_iff (by omega : 2 ≤ d)).mp hv
     refine ⟨fun i ↦ ⟨v i, rfl⟩, k, ?_⟩
     have hsum : ∑ i : Fin d, (v i : ℝ) = ((∑ i : Fin d, v i : ℤ) : ℝ) := by push_cast; rfl
     change ∑ i : Fin d, (v i : ℝ) = _
@@ -847,7 +852,8 @@ private theorem mem_span_euclidTypeDBasis_iff (d : ℕ) (hd : 4 ≤ d)
         rw [← hk]
         exact (Finset.sum_congr rfl fun i _ ↦ hv i).symm
       exact_mod_cast hcast
-    refine ⟨v, (DynkinType.mem_span_range_typeDSimpleRoot_iff hd).mpr ⟨k, by omega⟩, ?_⟩
+    refine ⟨v, (DynkinType.mem_span_range_typeDSimpleRoot_iff (by omega : 2 ≤ d)).mpr
+      ⟨k, by omega⟩, ?_⟩
     ext i
     exact (hv i).symm
 

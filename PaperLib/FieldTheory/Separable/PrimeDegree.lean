@@ -84,6 +84,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   ISBN `3-540-19375-8`, MR1080964.
 * S. Lang, *Algebra*, Revised 3rd ed., Graduate Texts in Mathematics 211, Springer (2002),
   Ch. V, §§4–6, DOI `10.1007/978-1-4613-0041-0`, ISBN `978-0-387-95385-4`.
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -123,7 +125,7 @@ theorem charP_of_finrank_prime_of_not_isSeparable
     (hp : (Module.finrank K L).Prime) (hs : ¬ Algebra.IsSeparable K L) :
     CharP K (Module.finrank K L) :=
   (CharP.charP_iff_prime_eq_zero hp).mpr
-    (not_not.mp (mt (TauCeti.Algebra.isSeparable_of_finrank_prime hp) hs))
+    (not_not.mp (mt TauCeti.Algebra.isSeparable_of_cast_finrank_ne_zero hs))
 
 /-- If a field extension `L / K` of prime degree `p = Module.finrank K L` is not separable, then
 the top field `L` has characteristic `p`. -/
@@ -261,7 +263,7 @@ theorem adjoin_range_pow_le_of_finrank_eq_prime_of_not_isSeparable
   obtain ⟨c, hc⟩ :=
     TauCeti.Algebra.pow_finrank_mem_range_algebraMap_of_not_isSeparable (hfin ▸ hp) hs a
   rw [← hfin, ← hc]
-  exact c.2
+  exact c.property
 
 /-- If `L` is separable over the simple intermediate field `K⟮t⟯` and `E` is an intermediate field
 of `L / K` of prime index `[L : E] = p` over which `L` is not separable, then the compositum
@@ -282,7 +284,7 @@ theorem sup_adjoin_simple_eq_top_of_finrank_eq_prime_of_not_isSeparable
   have : IsPurelyInseparable F L := IsPurelyInseparable.tower_top E F L
   refine eq_top_iff.mpr fun a _ ↦ ?_
   obtain ⟨b, rfl⟩ := IsPurelyInseparable.surjective_algebraMap_of_isSeparable F L a
-  exact b.2
+  exact b.property
 
 /-- If `L` is separable over some simple intermediate field `K⟮t⟯` of `L / K`, then for any prime
 `p` there is at most one intermediate field `E` of `L / K` with `[L : E] = p` and `L / E`

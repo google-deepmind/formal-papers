@@ -31,6 +31,11 @@ models and polynomial lower bounds near $0^+$.
 - `IsJleliSametTheta`, `isJleliSametTheta_exp_sqrt`, `not_isJleliSametTheta_exp`,
   `IsJleliSametTheta.exists_lower_poly_bound`: Jleli–Samet $\Theta$ control functions, positive
   model $e^{\sqrt{t}}$, negative witness $e^t$, and polynomial lower bound near $0^+$.
+
+## References
+
+* Ovidiu Popescu, Cristina Maria Pacurar, *Some remarks on expansive mappings in metric spaces*,
+  arXiv:2307.04524 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

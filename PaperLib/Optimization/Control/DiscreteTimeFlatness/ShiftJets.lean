@@ -36,6 +36,11 @@ All results are proved under standard Lean axioms.
   exact real vector-space dimensions of multi-index shift-jet spaces.
 - `Dynamics.DiscreteTime.jetCylinder`: coordinatewise cylinder set in `ShiftJet m A B` induced by
   a subset `S ⊆ ℝ^m`, together with openness, monotonicity, and invariance properties.
+
+## References
+
+* Johannes Schrotshamer, Bernd Kolar, Markus Schöberl, *Testing Backward-Flatness of Nonlinear
+  Discrete-Time Systems*, arXiv:2602.08385 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,17 +61,17 @@ abbrev ShiftJet (m : ℕ) (A B : Fin m → ℤ) : Type :=
 
 /-- Evaluates a bi-infinite trajectory `y` at time `t` on the multi-index shift window `[A, B]`. -/
 def trajJet {m : ℕ} (y : ℤ → Fin m → ℝ) (A B : Fin m → ℤ) (t : ℤ) : ShiftJet m A B :=
-  fun idx ↦ y (t + idx.2.1) idx.1
+  fun idx ↦ y (t + idx.2.val) idx.1
 
 theorem trajJet_def {m : ℕ} (y : ℤ → Fin m → ℝ) (A B : Fin m → ℤ) (t : ℤ) :
-    trajJet y A B t = fun idx ↦ y (t + idx.2.1) idx.1 := by
+    trajJet y A B t = fun idx ↦ y (t + idx.2.val) idx.1 := by
   ext idx
   rfl
 
 @[simp]
 theorem trajJet_apply {m : ℕ} (y : ℤ → Fin m → ℝ) (A B : Fin m → ℤ) (t : ℤ)
     (idx : ShiftIndex m A B) :
-    trajJet y A B t idx = y (t + idx.2.1) idx.1 := by
+    trajJet y A B t idx = y (t + idx.2.val) idx.1 := by
   dsimp only [trajJet]
 
 /-- Evaluating a constant trajectory on any shift window is independent of the base time. -/
@@ -101,14 +106,14 @@ theorem shiftJetLinearCLE_apply {m : ℕ} {A B A' B' : Fin m → ℤ}
 /-- Time-reflection equivalence `s ↦ c - s` between mirrored shift-jet spaces. -/
 noncomputable def shiftJetReflect {m : ℕ} (A B : Fin m → ℤ) (c : ℤ) :
     ShiftJet m (fun j ↦ c - B j) (fun j ↦ c - A j) ≃L[ℝ] ShiftJet m A B where
-  toFun w idx := w ⟨idx.1, c - idx.2.1, by
-    have h1 : A idx.1 ≤ idx.2.1 := idx.2.property.1
-    have h2 : idx.2.1 ≤ B idx.1 := idx.2.property.2
+  toFun w idx := w ⟨idx.1, c - idx.2.val, by
+    have h1 : A idx.1 ≤ idx.2.val := idx.2.property.1
+    have h2 : idx.2.val ≤ B idx.1 := idx.2.property.2
     dsimp only
     exact ⟨by omega, by omega⟩⟩
-  invFun w idx := w ⟨idx.1, c - idx.2.1, by
-    have h1 : c - B idx.1 ≤ idx.2.1 := idx.2.property.1
-    have h2 : idx.2.1 ≤ c - A idx.1 := idx.2.property.2
+  invFun w idx := w ⟨idx.1, c - idx.2.val, by
+    have h1 : c - B idx.1 ≤ idx.2.val := idx.2.property.1
+    have h2 : idx.2.val ≤ c - A idx.1 := idx.2.property.2
     dsimp only
     exact ⟨by omega, by omega⟩⟩
   map_add' _ _ := rfl
@@ -116,15 +121,15 @@ noncomputable def shiftJetReflect {m : ℕ} (A B : Fin m → ℤ) (c : ℤ) :
   left_inv w := by ext ⟨j, s, hs⟩; simp [sub_sub_cancel]
   right_inv w := by ext ⟨j, s, hs⟩; simp [sub_sub_cancel]
   continuous_toFun := continuous_pi fun idx ↦
-    continuous_apply (⟨idx.1, c - idx.2.1, by
-      have h1 : A idx.1 ≤ idx.2.1 := idx.2.property.1
-      have h2 : idx.2.1 ≤ B idx.1 := idx.2.property.2
+    continuous_apply (⟨idx.1, c - idx.2.val, by
+      have h1 : A idx.1 ≤ idx.2.val := idx.2.property.1
+      have h2 : idx.2.val ≤ B idx.1 := idx.2.property.2
       dsimp only
       exact ⟨by omega, by omega⟩⟩ : ShiftIndex m (fun j ↦ c - B j) (fun j ↦ c - A j))
   continuous_invFun := continuous_pi fun idx ↦
-    continuous_apply (⟨idx.1, c - idx.2.1, by
-      have h1 : c - B idx.1 ≤ idx.2.1 := idx.2.property.1
-      have h2 : idx.2.1 ≤ c - A idx.1 := idx.2.property.2
+    continuous_apply (⟨idx.1, c - idx.2.val, by
+      have h1 : c - B idx.1 ≤ idx.2.val := idx.2.property.1
+      have h2 : idx.2.val ≤ c - A idx.1 := idx.2.property.2
       dsimp only
       exact ⟨by omega, by omega⟩⟩ : ShiftIndex m A B)
 
@@ -172,7 +177,7 @@ noncomputable def shiftJetProj {m : ℕ} {A B A' B' : Fin m → ℤ}
     (hA : ∀ j, A j ≤ A' j) (hB : ∀ j, B' j ≤ B j) :
     ShiftJet m A B →L[ℝ] ShiftJet m A' B' :=
   shiftJetLinearCLE fun idx ↦
-    ⟨idx.1, idx.2.1, le_trans (hA idx.1) idx.2.2.1, le_trans idx.2.2.2 (hB idx.1)⟩
+    ⟨idx.1, idx.2.val, le_trans (hA idx.1) idx.2.property.1, le_trans idx.2.property.2 (hB idx.1)⟩
 
 @[simp]
 theorem shiftJetProj_apply {m : ℕ} {A B A' B' : Fin m → ℤ}
@@ -194,9 +199,9 @@ theorem shiftJetProj_trajJet {m : ℕ} (y : ℤ → Fin m → ℝ) {A B A' B' : 
 noncomputable def shiftJetStep {m : ℕ} (A B : Fin m → ℤ) :
     ShiftJet m A (fun j ↦ B j + 1) →L[ℝ] ShiftJet m A B :=
   shiftJetLinearCLE fun idx ↦
-    ⟨idx.1, idx.2.1 + 1, by
-      have h1 : A idx.1 ≤ idx.2.1 := idx.2.property.1
-      have h2 : idx.2.1 ≤ B idx.1 := idx.2.property.2
+    ⟨idx.1, idx.2.val + 1, by
+      have h1 : A idx.1 ≤ idx.2.val := idx.2.property.1
+      have h2 : idx.2.val ≤ B idx.1 := idx.2.property.2
       dsimp only
       exact ⟨by omega, by omega⟩⟩
 
@@ -223,7 +228,7 @@ theorem shiftJetStep_trajJet {m : ℕ} (y : ℤ → Fin m → ℝ) (A B : Fin m 
 noncomputable def sliceInject {m : ℕ} (A B k : Fin m → ℤ)
     (_hkA : ∀ j, A j ≤ k j) (_hkB : ∀ j, k j ≤ B j) :
     (Fin m → ℝ) →L[ℝ] ShiftJet m A B where
-  toFun h idx := if idx.2.1 = k idx.1 then h idx.1 else 0
+  toFun h idx := if idx.2.val = k idx.1 then h idx.1 else 0
   map_add' h₁ h₂ := by
     ext idx
     simp only [Pi.add_apply]
@@ -234,11 +239,11 @@ noncomputable def sliceInject {m : ℕ} (A B k : Fin m → ℤ)
     split_ifs <;> simp
   cont := by
     refine continuous_pi fun idx ↦ ?_
-    by_cases h : idx.2.1 = k idx.1 <;> simp [h, continuous_apply, continuous_const]
+    by_cases h : idx.2.val = k idx.1 <;> simp [h, continuous_apply, continuous_const]
 
 theorem sliceInject_def {m : ℕ} (A B k : Fin m → ℤ)
     (hkA : ∀ j, A j ≤ k j) (hkB : ∀ j, k j ≤ B j) :
-    ⇑(sliceInject A B k hkA hkB) = fun h idx ↦ if idx.2.1 = k idx.1 then h idx.1 else 0 := by
+    ⇑(sliceInject A B k hkA hkB) = fun h idx ↦ if idx.2.val = k idx.1 then h idx.1 else 0 := by
   dsimp only [sliceInject, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
 
 @[simp]
@@ -355,7 +360,7 @@ theorem trajJet_mem_jetCylinder {m : ℕ} {y : ℤ → Fin m → ℝ} {A B : Fin
     {S : Set (Fin m → ℝ)} (hy : ∀ t, y t ∈ S) (t : ℤ) :
     trajJet y A B t ∈ jetCylinder S := by
   intro idx
-  exact ⟨y (t + idx.2.1), hy (t + idx.2.1), rfl⟩
+  exact ⟨y (t + idx.2.val), hy (t + idx.2.val), rfl⟩
 
 /-- Monotonicity of `jetCylinder` with respect to set inclusion. -/
 theorem jetCylinder_mono {m : ℕ} {A B : Fin m → ℤ} {S T : Set (Fin m → ℝ)} (hST : S ⊆ T) :

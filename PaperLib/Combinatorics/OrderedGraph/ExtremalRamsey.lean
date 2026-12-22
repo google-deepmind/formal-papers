@@ -30,6 +30,12 @@ Extremal and two-color Ramsey theory for ordered simple graphs on top of
   existence via `SimpleGraph.cliqueRamsey`, comparison
   `edgeRamseyNumber₂ ≤ orderedRamseyNumber₂ ≤ cliqueRamsey`, majority-color Turán-to-Ramsey
   bounds, and nontrivial positive and negative witnesses.
+
+## References
+
+* Gaurav Kucheriya, Allan Lo, Jan Petr, Amedeo Sgueglia, Jun Yan, *Ordered Ramsey and Turán
+  numbers of alternating paths and their variants*, arXiv:2603.12358 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,7 +70,7 @@ private lemma sSup_edgeCardSet_le_iff {V : Type*} [Finite V] (P : SimpleGraph V 
   · rw [csSup_le_iff (bddAbove_edgeCardSet P) hne]
     exact ⟨fun h G _ hP ↦ h #G.edgeFinset ⟨G, inferInstance, hP, rfl⟩,
       fun h _ ⟨G, _, hP, hk⟩ ↦ hk ▸ h hP⟩
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact ⟨fun _ G _ hP ↦ False.elim (hne ⟨#G.edgeFinset, ⟨G, inferInstance, hP, rfl⟩⟩),
       fun _ ↦ Nat.zero_le m⟩
 
@@ -200,10 +206,10 @@ theorem orderedTuranNumber_mono_left {H : SimpleGraph W} {N₁ N₂ : ℕ} (hN :
   let G₂ : SimpleGraph (Fin N₂) := G₁.map ι
   have hfree₂ : H.OrderedFree G₂ := by
     rintro ⟨f⟩
-    have hlt : ∀ w : W, (f w).1 < N₁ := fun w ↦ by
+    have hlt : ∀ w : W, (f w).val < N₁ := fun w ↦ by
       obtain ⟨w', hww'⟩ := hH w; obtain ⟨_, u, _, _, hu, _⟩ := f.map_adj hww'
       rw [← hu]; exact u.isLt
-    let g : W → Fin N₁ := fun w ↦ ⟨(f w).1, hlt w⟩
+    let g : W → Fin N₁ := fun w ↦ ⟨(f w).val, hlt w⟩
     have hιg : ∀ w : W, ι (g w) = f w := fun _ ↦ Fin.ext rfl
     refine hfree ⟨OrderedCopy.mk' g (fun _ _ h ↦ f.strictMono h) (fun {u v} huv ↦ ?_)
       (fun u v huv ↦ f.injective (by rw [← hιg u, ← hιg v, huv]))⟩
@@ -288,14 +294,14 @@ theorem isOrderedContained_top_iff_isContained {W V : Type*} [Finite W] [LinearO
     rw [Finset.card_image_of_injective _ hinj, Finset.card_univ]
   let eW : W ≃o Fin (Fintype.card W) := (Fintype.orderIsoFinOfCardEq W rfl).symm
   let eS : Fin (Fintype.card W) ≃o S := S.orderIsoOfFin hcard
-  let g : W → V := fun w ↦ (eS (eW w)).1
+  let g : W → V := fun w ↦ (eS (eW w)).val
   have hg_mono : StrictMono g := fun _ _ h ↦ eS.strictMono (eW.strictMono h)
   refine ⟨OrderedCopy.ofStrictMono g hg_mono fun {w₁ w₂} hne ↦ ?_⟩
-  obtain ⟨u₁, -, hu₁⟩ := Finset.mem_image.mp (eS (eW w₁)).2
-  obtain ⟨u₂, -, hu₂⟩ := Finset.mem_image.mp (eS (eW w₂)).2
+  obtain ⟨u₁, -, hu₁⟩ := Finset.mem_image.mp (eS (eW w₁)).property
+  obtain ⟨u₂, -, hu₂⟩ := Finset.mem_image.mp (eS (eW w₂)).property
   have hu : u₁ ≠ u₂ := fun hEq ↦ hne (hg_mono.injective (by dsimp [g]; rw [← hu₁, ← hu₂, hEq]))
   have hadj : G.Adj (f u₁) (f u₂) := f.toHom.map_adj hu
-  change G.Adj (eS (eW w₁)).1 (eS (eW w₂)).1
+  change G.Adj (eS (eW w₁)).val (eS (eW w₂)).val
   rwa [← hu₁, ← hu₂]
 
 /-- For complete pattern graphs on finite linearly ordered vertex types, the ordered and unordered
@@ -320,25 +326,26 @@ section OrderedBipartiteTuran
 /-- The interval ordered complete bipartite graph `K_{N₁, N₂}^<` on `Fin (N₁ + N₂)`, with all edges
 between `{0, ..., N₁ - 1}` and `{N₁, ..., N₁ + N₂ - 1}`. -/
 def orderedBipartiteCompleteGraph (N₁ N₂ : ℕ) : SimpleGraph (Fin (N₁ + N₂)) where
-  Adj u v := (u.1 < N₁ ∧ N₁ ≤ v.1) ∨ (v.1 < N₁ ∧ N₁ ≤ u.1)
+  Adj u v := (u.val < N₁ ∧ N₁ ≤ v.val) ∨ (v.val < N₁ ∧ N₁ ≤ u.val)
   symm.symm _ _ h := h.symm
   loopless.irrefl _ h := by omega
 
 /-- Adjacency in `orderedBipartiteCompleteGraph N₁ N₂` is decidable. -/
 instance instDecidableRelOrderedBipartiteCompleteGraphAdj (N₁ N₂ : ℕ) :
     DecidableRel (orderedBipartiteCompleteGraph N₁ N₂).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable ((u.1 < N₁ ∧ N₁ ≤ v.1) ∨ (v.1 < N₁ ∧ N₁ ≤ u.1)))
+  fun u v ↦ inferInstanceAs (Decidable ((u.val < N₁ ∧ N₁ ≤ v.val) ∨ (v.val < N₁ ∧ N₁ ≤ u.val)))
 
 /-- Definitional expansion of `SimpleGraph.orderedBipartiteCompleteGraph`. -/
 theorem orderedBipartiteCompleteGraph_def (N₁ N₂ : ℕ) :
     orderedBipartiteCompleteGraph N₁ N₂ =
-      SimpleGraph.mk (fun u v : Fin (N₁ + N₂) ↦ (u.1 < N₁ ∧ N₁ ≤ v.1) ∨ (v.1 < N₁ ∧ N₁ ≤ u.1))
+      SimpleGraph.mk (fun u v : Fin (N₁ + N₂) ↦ (u.val < N₁ ∧ N₁ ≤ v.val) ∨ (v.val < N₁ ∧
+          N₁ ≤ u.val))
         ⟨fun _ _ h ↦ h.symm⟩ ⟨fun _ h ↦ by omega⟩ := rfl
 
 @[simp, grind =]
 theorem orderedBipartiteCompleteGraph_adj (N₁ N₂ : ℕ) {u v : Fin (N₁ + N₂)} :
     (orderedBipartiteCompleteGraph N₁ N₂).Adj u v ↔
-      (u.1 < N₁ ∧ N₁ ≤ v.1) ∨ (v.1 < N₁ ∧ N₁ ≤ u.1) := Iff.rfl
+      (u.val < N₁ ∧ N₁ ≤ v.val) ∨ (v.val < N₁ ∧ N₁ ≤ u.val) := Iff.rfl
 
 private def orderedBipartiteEdgeEmb (N₁ N₂ : ℕ) : Fin N₁ × Fin N₂ ↪ Sym2 (Fin (N₁ + N₂)) where
   toFun p := s(Fin.castAdd N₂ p.1, Fin.natAdd N₁ p.2)
@@ -361,9 +368,9 @@ theorem card_edgeFinset_orderedBipartiteCompleteGraph (N₁ N₂ : ℕ) :
         Finset.mem_univ, true_and]
       constructor
       · rintro (⟨hu, hv⟩ | ⟨hv, hu⟩)
-        · exact ⟨(⟨u.1, hu⟩, ⟨v.1 - N₁, by omega⟩),
+        · exact ⟨(⟨u.val, hu⟩, ⟨v.val - N₁, by omega⟩),
             Sym2.eq_iff.mpr (Or.inl ⟨Fin.ext rfl, Fin.ext (by dsimp; omega)⟩)⟩
-        · exact ⟨(⟨v.1, hv⟩, ⟨u.1 - N₁, by omega⟩),
+        · exact ⟨(⟨v.val, hv⟩, ⟨u.val - N₁, by omega⟩),
             Sym2.eq_iff.mpr (Or.inr ⟨Fin.ext rfl, Fin.ext (by dsimp; omega)⟩)⟩
       · rintro ⟨⟨a, b⟩, h⟩
         change s(Fin.castAdd N₂ a, Fin.natAdd N₁ b) = s(u, v) at h
@@ -455,20 +462,20 @@ theorem orderedTuranNumber_add_le (N₁ N₂ : ℕ) (H : SimpleGraph W) :
     induction e using Sym2.ind with
     | _ u v =>
       rw [mem_edgeFinset, mem_edgeSet] at he; rw [Finset.mem_union, Finset.mem_union]
-      by_cases hu : u.1 < N₁ <;> by_cases hv : v.1 < N₁
+      by_cases hu : u.val < N₁ <;> by_cases hv : v.val < N₁
       · left; left
-        have hU : Fin.castAdd N₂ ⟨u.1, hu⟩ = u := Fin.ext rfl
-        have hV : Fin.castAdd N₂ ⟨v.1, hv⟩ = v := Fin.ext rfl
-        exact Finset.mem_map.mpr ⟨s(⟨u.1, hu⟩, ⟨v.1, hv⟩),
+        have hU : Fin.castAdd N₂ ⟨u.val, hu⟩ = u := Fin.ext rfl
+        have hV : Fin.castAdd N₂ ⟨v.val, hv⟩ = v := Fin.ext rfl
+        exact Finset.mem_map.mpr ⟨s(⟨u.val, hu⟩, ⟨v.val, hv⟩),
           by simpa only [G₁, mem_edgeFinset, mem_edgeSet, comap_adj, hU, hV] using he,
           by simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk, Fin.castAddEmb_apply,
             hU, hV]⟩
       · exact Or.inr (mem_edgeFinset.mpr ⟨he, Or.inl ⟨hu, Nat.le_of_not_lt hv⟩⟩)
       · exact Or.inr (mem_edgeFinset.mpr ⟨he, Or.inr ⟨hv, Nat.le_of_not_lt hu⟩⟩)
       · left; right
-        have hU : Fin.natAdd N₁ ⟨u.1 - N₁, by omega⟩ = u := Fin.ext (by dsimp; omega)
-        have hV : Fin.natAdd N₁ ⟨v.1 - N₁, by omega⟩ = v := Fin.ext (by dsimp; omega)
-        exact Finset.mem_map.mpr ⟨s(⟨u.1 - N₁, by omega⟩, ⟨v.1 - N₁, by omega⟩),
+        have hU : Fin.natAdd N₁ ⟨u.val - N₁, by omega⟩ = u := Fin.ext (by dsimp; omega)
+        have hV : Fin.natAdd N₁ ⟨v.val - N₁, by omega⟩ = v := Fin.ext (by dsimp; omega)
+        exact Finset.mem_map.mpr ⟨s(⟨u.val - N₁, by omega⟩, ⟨v.val - N₁, by omega⟩),
           by simpa only [G₂, mem_edgeFinset, mem_edgeSet, comap_adj, hU, hV] using he,
           by simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk, Fin.natAddEmb_apply,
             hU, hV]⟩
@@ -510,7 +517,7 @@ theorem orderedBipartiteTuranNumber_reverseOrderedGraph {m : ℕ} (N₁ N₂ : �
     have hG' : G' ≤ orderedBipartiteCompleteGraph b a := fun _ _ ⟨_, u, v, huv, hx, hy⟩ ↦ by
       have hbadj := hG huv; subst hx hy
       simp only [orderedBipartiteCompleteGraph_adj, Fin.val_rev] at hbadj ⊢
-      change (u.1 < b ∧ b ≤ v.1) ∨ (v.1 < b ∧ b ≤ u.1); omega
+      change (u.val < b ∧ b ≤ v.val) ∨ (v.val < b ∧ b ≤ u.val); omega
     have hfree' : F.OrderedFree G' := by
       rwa [orderedFree_map_orderIso_iff e, ← orderedFree_reverseOrderedGraph_iff,
         reverseOrderedGraph_reverseOrderedGraph]

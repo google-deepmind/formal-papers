@@ -34,6 +34,11 @@ homogeneous representation theorem.
   `Quandle.instIsJoycePairStabilizer`, `Quandle.joyceOrbitHom`, `Quandle.joyceCosetEquiv`,
   `Quandle.joyceConjAutTop`, `Quandle.joyceCosetTopEquiv`, `Quandle.joyceConjAutInner`,
   `Quandle.joyceCosetInnerEquiv`: Joyce's coset quandles and representation theorem.
+
+## References
+
+* E. Markhinina, T. Nasybullov, *Verbal quandles with one parameter*, arXiv:2204.11308 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -813,7 +818,7 @@ theorem mk_eq_mk_iff {a b : G} : mk H φ a = mk H φ b ↔ a⁻¹ * b ∈ H := b
 /-- Induction principle for `Quandle.JoyceCoset H φ` along coset representatives `mk H φ a`. -/
 @[elab_as_elim] theorem ind {motive : JoyceCoset H φ → Prop}
     (h : ∀ a : G, motive (mk H φ a)) (x : JoyceCoset H φ) : motive x := by
-  obtain ⟨q⟩ := x; exact Quotient.inductionOn' q h
+  obtain ⟨q⟩ := x; exact Quotient.inductionOn q h
 
 /-- `Quandle.JoyceCoset H φ` is always nonempty (`mk H φ 1`). -/
 instance instNonempty : Nonempty (JoyceCoset H φ) := ⟨mk H φ 1⟩
@@ -954,28 +959,28 @@ private lemma joyce_inv_conj_mem (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulActi
     (Rack.innerAut x₀)⁻¹ * g * Rack.innerAut x₀ ∈ G := by
   set L : Q ≃◃ Q := Rack.innerAut x₀
   obtain ⟨k, hk⟩ := MulAction.exists_smul_eq G x₀ (L⁻¹ (g x₀))
-  have hk_apply : k.1 x₀ = L⁻¹ (g x₀) := hk
-  set k' : Q ≃◃ Q := L * k.1 * L⁻¹
+  have hk_apply : k.val x₀ = L⁻¹ (g x₀) := hk
+  set k' : Q ≃◃ Q := L * k.val * L⁻¹
   have hk'_apply : k' x₀ = g x₀ := by
-    change L (k.1 (L⁻¹ x₀)) = g x₀
+    change L (k.val (L⁻¹ x₀)) = g x₀
     rw [Rack.innerAut_inv_apply, Quandle.fix_inv, hk_apply, ShelfEquiv.apply_inv_self]
   set h : Q ≃◃ Q := k'⁻¹ * g
-  have hh_mem : h ∈ G := G.mul_mem (G.inv_mem (hnorm k.1 k.2)) hg
+  have hh_mem : h ∈ G := G.mul_mem (G.inv_mem (hnorm k.val k.property)) hg
   have hh_fix : h x₀ = x₀ := by
     change k'⁻¹ (g x₀) = x₀; rw [← hk'_apply, ShelfEquiv.inv_apply_self]
   have hcomm : L⁻¹ * h * L = h := by
     calc L⁻¹ * h * L = L⁻¹ * (L * h * L⁻¹) * L := by rw [stabilizer_comm_innerAut hh_fix]
       _ = h := by group
-  rw [show L⁻¹ * g * L = k.1 * (L⁻¹ * h * L) by simp only [h, k']; group, hcomm]
-  exact G.mul_mem k.2 hh_mem
+  rw [show L⁻¹ * g * L = k.val * (L⁻¹ * h * L) by simp only [h, k']; group, hcomm]
+  exact G.mul_mem k.property hh_mem
 
 /-- Group automorphism of a transitive subgroup `G ≤ Q ≃◃ Q` normalized by `Rack.innerAut x₀`,
 given by conjugation `g ↦ Rack.innerAut x₀ * g * (Rack.innerAut x₀)⁻¹`. -/
 def joyceConjAut (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAction.IsPretransitive G Q]
     (hnorm : ∀ g ∈ G, Rack.innerAut x₀ * g * (Rack.innerAut x₀)⁻¹ ∈ G) : MulAut G where
-  toFun g := ⟨Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹, hnorm g.1 g.2⟩
-  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.1 * Rack.innerAut x₀,
-    by exact joyce_inv_conj_mem x₀ G hnorm g.2⟩
+  toFun g := ⟨Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹, hnorm g.val g.property⟩
+  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.val * Rack.innerAut x₀,
+    by exact joyce_inv_conj_mem x₀ G hnorm g.property⟩
   left_inv _ := Subtype.ext (by dsimp; group); right_inv _ := Subtype.ext (by dsimp; group)
   map_mul' _ _ := Subtype.ext (by dsimp; group)
 
@@ -983,14 +988,14 @@ def joyceConjAut (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAction.IsPretransiti
 @[simp, grind =] theorem coe_joyceConjAut_apply (x₀ : Q) (G : Subgroup (Q ≃◃ Q))
     [MulAction.IsPretransitive G Q]
     (hnorm : ∀ g ∈ G, Rack.innerAut x₀ * g * (Rack.innerAut x₀)⁻¹ ∈ G) (g : G) :
-    (joyceConjAut x₀ G hnorm g : Q ≃◃ Q) = Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹ := rfl
+    (joyceConjAut x₀ G hnorm g : Q ≃◃ Q) = Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹ := rfl
 
 /-- Underlying automorphism value of `(Quandle.joyceConjAut x₀ G hnorm).symm g`. -/
 @[simp, grind =] theorem coe_joyceConjAut_symm_apply (x₀ : Q) (G : Subgroup (Q ≃◃ Q))
     [MulAction.IsPretransitive G Q]
     (hnorm : ∀ g ∈ G, Rack.innerAut x₀ * g * (Rack.innerAut x₀)⁻¹ ∈ G) (g : G) :
     ((joyceConjAut x₀ G hnorm).symm g : Q ≃◃ Q) =
-      (Rack.innerAut x₀)⁻¹ * g.1 * Rack.innerAut x₀ := rfl
+      (Rack.innerAut x₀)⁻¹ * g.val * Rack.innerAut x₀ := rfl
 
 /-- Conjugation by `Rack.innerAut x₀` fixes `MulAction.stabilizer G x₀` pointwise. -/
 instance instIsJoycePairStabilizer (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAction.IsPretransitive G Q]
@@ -1009,8 +1014,9 @@ def joyceOrbitHom (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAction.IsPretransit
     rw [← mul_smul, mul_inv_cancel_left] at hsmul; exact hsmul.symm
   map_act' := fun {u v} ↦ by
     induction u using JoyceCoset.ind with | h a => induction v using JoyceCoset.ind with | h b =>
-    change a.1 (Rack.innerAut x₀ (a.1⁻¹ (b.1 ((Rack.innerAut x₀)⁻¹ x₀)))) = a.1 x₀ ◃ b.1 x₀
-    rw [Rack.innerAut_inv_apply, Quandle.fix_inv, Rack.innerAut_apply, a.1.map_act,
+    change a.val (Rack.innerAut x₀ (a.val⁻¹ (b.val ((Rack.innerAut x₀)⁻¹ x₀)))) =
+        a.val x₀ ◃ b.val x₀
+    rw [Rack.innerAut_inv_apply, Quandle.fix_inv, Rack.innerAut_apply, a.val.map_act,
       ShelfEquiv.apply_inv_self]
 
 /-- Evaluation of `Quandle.joyceOrbitHom` on a coset representative. -/
@@ -1028,8 +1034,8 @@ noncomputable def joyceCosetEquiv (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAct
   ShelfEquiv.ofBijective (joyceOrbitHom x₀ G hnorm) ⟨fun u v huv ↦ by
     induction u using JoyceCoset.ind with | h a => induction v using JoyceCoset.ind with | h b =>
     rw [JoyceCoset.mk_eq_mk_iff, MulAction.mem_stabilizer_iff, mul_smul]
-    change a.1⁻¹ (b.1 x₀) = x₀
-    have hab : a.1 x₀ = b.1 x₀ := huv
+    change a.val⁻¹ (b.val x₀) = x₀
+    have hab : a.val x₀ = b.val x₀ := huv
     rw [← hab, ShelfEquiv.inv_apply_self],
     fun y ↦ let ⟨g, hg⟩ := MulAction.exists_smul_eq G x₀ y; ⟨JoyceCoset.mk _ _ g, hg⟩⟩
 
@@ -1048,14 +1054,14 @@ noncomputable def joyceCosetEquiv (x₀ : Q) (G : Subgroup (Q ≃◃ Q)) [MulAct
 
 /-- Conjugation by `Rack.innerAut x₀` on the full automorphism subgroup `⊤ : Subgroup (Q ≃◃ Q)`. -/
 def joyceConjAutTop (x₀ : Q) : MulAut (⊤ : Subgroup (Q ≃◃ Q)) where
-  toFun g := ⟨Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹, Subgroup.mem_top _⟩
-  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.1 * Rack.innerAut x₀, Subgroup.mem_top _⟩
+  toFun g := ⟨Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹, Subgroup.mem_top _⟩
+  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.val * Rack.innerAut x₀, Subgroup.mem_top _⟩
   left_inv _ := Subtype.ext (by dsimp; group); right_inv _ := Subtype.ext (by dsimp; group)
   map_mul' _ _ := Subtype.ext (by dsimp; group)
 
 /-- Underlying automorphism value of `Quandle.joyceConjAutTop x₀ g`. -/
 @[simp, grind =] theorem coe_joyceConjAutTop_apply (x₀ : Q) (g : (⊤ : Subgroup (Q ≃◃ Q))) :
-    (joyceConjAutTop x₀ g : Q ≃◃ Q) = Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹ := rfl
+    (joyceConjAutTop x₀ g : Q ≃◃ Q) = Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹ := rfl
 
 /-- `joyceConjAutTop x₀` fixes `MulAction.stabilizer (⊤ : Subgroup (Q ≃◃ Q)) x₀` pointwise. -/
 instance instIsJoycePairStabilizerTop (x₀ : Q) :
@@ -1082,17 +1088,17 @@ noncomputable def joyceCosetTopEquiv (hQ : Rack.IsHomogeneous Q) (x₀ : Q) :
 
 /-- Conjugation by `Rack.innerAut x₀` on `Rack.innerAutSubgroup Q`. -/
 def joyceConjAutInner (x₀ : Q) : MulAut (Rack.innerAutSubgroup Q) where
-  toFun g := ⟨Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹,
-    (Rack.innerAutSubgroup_normal Q).conj_mem g.1 g.2 (Rack.innerAut x₀)⟩
-  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.1 * Rack.innerAut x₀, by
+  toFun g := ⟨Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹,
+    (Rack.innerAutSubgroup_normal Q).conj_mem g.val g.property (Rack.innerAut x₀)⟩
+  invFun g := ⟨(Rack.innerAut x₀)⁻¹ * g.val * Rack.innerAut x₀, by
     simpa only [inv_inv] using
-      (Rack.innerAutSubgroup_normal Q).conj_mem g.1 g.2 (Rack.innerAut x₀)⁻¹⟩
+      (Rack.innerAutSubgroup_normal Q).conj_mem g.val g.property (Rack.innerAut x₀)⁻¹⟩
   left_inv _ := Subtype.ext (by dsimp; group); right_inv _ := Subtype.ext (by dsimp; group)
   map_mul' _ _ := Subtype.ext (by dsimp; group)
 
 /-- Underlying automorphism value of `Quandle.joyceConjAutInner x₀ g`. -/
 @[simp, grind =] theorem coe_joyceConjAutInner_apply (x₀ : Q) (g : Rack.innerAutSubgroup Q) :
-    (joyceConjAutInner x₀ g : Q ≃◃ Q) = Rack.innerAut x₀ * g.1 * (Rack.innerAut x₀)⁻¹ := rfl
+    (joyceConjAutInner x₀ g : Q ≃◃ Q) = Rack.innerAut x₀ * g.val * (Rack.innerAut x₀)⁻¹ := rfl
 
 /-- `joyceConjAutInner x₀` fixes `MulAction.stabilizer (Rack.innerAutSubgroup Q) x₀` pointwise. -/
 instance instIsJoycePairStabilizerInner (x₀ : Q) :

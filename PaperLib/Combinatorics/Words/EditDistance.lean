@@ -22,6 +22,12 @@ subsequence length along with the edit-LCS length bound.
   constructive witness, `List.Sublist` greatest-length characterization, and edit-LCS bound.
 - `WithEditDist`, `WithEditDist.instMetricSpace`: finite words over $\alpha$ equipped with the
   Levenshtein `MetricSpace` structure.
+
+## References
+
+* Van Long Phuoc Pham, Keshav Goyal, Han Mao Kiah, *Sequence reconstruction problem for deletion
+  channels: A complete asymptotic solution*, arXiv:2111.04255 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

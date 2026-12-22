@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
 # Pettis $\varepsilon$-$\delta$ Continuity and Bartle–Dunford–Schwartz Control Measures
 
 This module develops quantitative $\varepsilon$-$\delta$ continuity and Bartle–Dunford–Schwartz
-control measures for countably additive vector measures $\mu : \Sigma \to E$ on an arbitrary
+control measures for countably additive vector measures $\mu: \Sigma \to E$ on an arbitrary
 measurable space $(X, \Sigma)$:
 
 1. **Quantitative $\varepsilon$-$\delta$ continuity and Pettis equivalence**:
@@ -41,8 +41,8 @@ measurable space $(X, \Sigma)$:
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:control-measures-and-rybakov}`):
-  - Definition (`\label{def:epsilon-delta-and-control-measure}`):
+- Subsection:
+  - Definition:
     `MeasureTheory.VectorMeasure.IsEpsDeltaContinuous`,
     `MeasureTheory.VectorMeasure.isEpsDeltaContinuous_def`,
     `MeasureTheory.VectorMeasure.isEpsDeltaContinuous_iff`,
@@ -59,7 +59,7 @@ measurable space $(X, \Sigma)$:
     `MeasureTheory.VectorMeasure.isEpsDeltaContinuous_dirac`,
     `MeasureTheory.VectorMeasure.exists_isEpsDeltaContinuous_and_ne_zero`,
     `MeasureTheory.VectorMeasure.exists_not_isEpsDeltaContinuous`
-  - Proposition (`\label{prop:absolutely-continuous-iff-eps-delta}`):
+  - Proposition:
     `MeasureTheory.VectorMeasure.IsEpsDeltaContinuous.absolutelyContinuous`,
     `MeasureTheory.VectorMeasure.AbsolutelyContinuous.isEpsDeltaContinuous`,
     `MeasureTheory.VectorMeasure.absolutelyContinuous_iff_isEpsDeltaContinuous`,
@@ -71,7 +71,7 @@ measurable space $(X, \Sigma)$:
     `MeasureTheory.VectorMeasure.isEpsDeltaContinuous_iff_forall_pos_semivariation_lt`,
     `MeasureTheory.VectorMeasure.isEpsDeltaContinuous_iff_forall_eps_semivariation_lt`,
     `MeasureTheory.VectorMeasure.absolutelyContinuous_iff_forall_eps_semivariation_lt`
-  - Definition (`\label{def:control-measure}`):
+  - Definition:
     `MeasureTheory.VectorMeasure.IsControlMeasure`,
     `MeasureTheory.VectorMeasure.isControlMeasure_def`,
     `MeasureTheory.VectorMeasure.isControlMeasure_iff`,
@@ -93,7 +93,7 @@ measurable space $(X, \Sigma)$:
     `MeasureTheory.VectorMeasure.IsControlMeasure.measure_eq_zero_iff_semivariation_eq_zero`,
     `MeasureTheory.VectorMeasure.IsControlMeasure.forall_eps_exists_delta_semivariation`,
     `MeasureTheory.VectorMeasure.IsControlMeasure.forall_pos_exists_semivariation_lt_imp_measure_lt`
-  - Theorem (`\label{thm:bartle-dunford-schwartz-control-measure}`):
+  - Theorem:
     `MeasureTheory.VectorMeasure.exists_bartleDunfordSchwartz_controlMeasure`,
     `MeasureTheory.VectorMeasure.controlMeasure`,
     `MeasureTheory.VectorMeasure.controlMeasure_def`,
@@ -457,7 +457,7 @@ theorem absolutelyContinuous_tfae (μ : VectorMeasure X E) (ν : Measure X) :
     intro h ℓ
     refine AbsolutelyContinuous.mk fun s hs hνs ↦ ?_
     rw [Measure.toENNRealVectorMeasure_apply_measurable hs] at hνs
-    have hμ0 : μ s = 0 := eNorm_eq_zero.mp <| le_zero_iff.mp <|
+    have hμ0 : μ s = 0 := eNorm_eq_zero.mp <| nonpos_iff_eq_zero.mp <|
       h hs hνs ▸ eNorm_apply_le_semivariation
     simp [hμ0]
   tfae_have 3 → 1 := fun h ↦ AbsolutelyContinuous.mk fun s _ hνs ↦ by

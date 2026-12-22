@@ -29,6 +29,12 @@ proved under standard Lean axioms.
   `LieSuperalgebra.isCompatibleLSSA_qfConnection`.
 - `LieSuperalgebra.affineConnection`, `LieSuperalgebra.isTorsionFreeFlat_affineConnection`,
   `LieSuperalgebra.qfConnection_affineLieAlgebra_eq`.
+
+## References
+
+* Sofiane Bouarroudj, Ana-Maria Radu, *Lagrangian extensions and left symmetric structures on
+  the four-dimensional real Lie superalgebras*, arXiv:2410.01520 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -405,15 +411,15 @@ instance instDecompositionDualGrading (𝒱 : ZMod 2 → Submodule R V) [DirectS
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun ξ ↦ by
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
-      have hξ : IsHomogeneousDual 𝒱 i ξ.1 := mem_dualGrading_iff.mp ξ.2
+      have hξ : IsHomogeneousDual 𝒱 i ξ.val := mem_dualGrading_iff.mp ξ.property
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hp0 : p 0 ξ.1 = ξ := Subtype.ext (LinearMap.ext fun x ↦ hξ.apply_proj_eq x)
-        have hp1 : p 1 ξ.1 = 0 := Subtype.ext (LinearMap.ext fun x ↦
+      · have hp0 : p 0 ξ.val = ξ := Subtype.ext (LinearMap.ext fun x ↦ hξ.apply_proj_eq x)
+        have hp1 : p 1 ξ.val = 0 := Subtype.ext (LinearMap.ext fun x ↦
           hξ.apply_eq_zero (proj_mem 𝒱 1 x) zmod2_one_ne_zero)
         rw [hp0, hp1, map_zero, add_zero]
-      · have hp0 : p 0 ξ.1 = 0 := Subtype.ext (LinearMap.ext fun x ↦
+      · have hp0 : p 0 ξ.val = 0 := Subtype.ext (LinearMap.ext fun x ↦
           hξ.apply_eq_zero (proj_mem 𝒱 0 x) zmod2_zero_ne_one)
-        have hp1 : p 1 ξ.1 = ξ := Subtype.ext (LinearMap.ext fun x ↦ hξ.apply_proj_eq x)
+        have hp1 : p 1 ξ.val = ξ := Subtype.ext (LinearMap.ext fun x ↦ hξ.apply_proj_eq x)
         rw [hp0, hp1, map_zero, zero_add])
 
 /-- The homogeneous projection on `dualGrading 𝒱` acts by precomposition with `proj 𝒱 i`. -/
@@ -466,19 +472,20 @@ instance instDecompositionParityShiftGrading (𝒱 : ZMod 2 → Submodule R V)
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hx : (x : V) ∈ 𝒱 1 := by simpa only [zero_add] using mem_parityShiftGrading_iff.mp x.2
-        have hp0 : p 0 x.1 = x := Subtype.ext (by
+      · have hx : (x : V) ∈ 𝒱 1 := by
+          simpa only [zero_add] using mem_parityShiftGrading_iff.mp x.property
+        have hp0 : p 0 x.val = x := Subtype.ext (by
           simpa only [p, LinearMap.codRestrict_apply, zero_add] using proj_of_mem_same 𝒱 hx)
-        have hp1 : p 1 x.1 = 0 := Subtype.ext (by
+        have hp1 : p 1 x.val = 0 := Subtype.ext (by
           simpa only [p, LinearMap.codRestrict_apply, zmod2_one_add_one, Submodule.coe_zero] using
             proj_of_mem_ne 𝒱 hx zmod2_one_ne_zero)
         rw [hp0, hp1, map_zero, add_zero]
       · have hx : (x : V) ∈ 𝒱 0 := by
-          simpa only [zmod2_one_add_one] using mem_parityShiftGrading_iff.mp x.2
-        have hp0 : p 0 x.1 = 0 := Subtype.ext (by
+          simpa only [zmod2_one_add_one] using mem_parityShiftGrading_iff.mp x.property
+        have hp0 : p 0 x.val = 0 := Subtype.ext (by
           simpa only [p, LinearMap.codRestrict_apply, zero_add, Submodule.coe_zero] using
             proj_of_mem_ne 𝒱 hx zmod2_zero_ne_one)
-        have hp1 : p 1 x.1 = x := Subtype.ext (by
+        have hp1 : p 1 x.val = x := Subtype.ext (by
           simpa only [p, LinearMap.codRestrict_apply, zmod2_one_add_one] using
             proj_of_mem_same 𝒱 hx)
         rw [hp0, hp1, map_zero, zero_add])
@@ -533,23 +540,23 @@ instance instDecompositionPiDualGrading (𝒱 : ZMod 2 → Submodule R V)
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun ξ ↦ by
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
-      have hξ : IsHomogeneousDual 𝒱 (i + 1) ξ.1 := mem_piDualGrading_iff.mp ξ.2
+      have hξ : IsHomogeneousDual 𝒱 (i + 1) ξ.val := mem_piDualGrading_iff.mp ξ.property
       rcases eq_zero_or_eq_one i with rfl | rfl
       · rw [zero_add] at hξ
-        have hp0 : p 0 ξ.1 = ξ := Subtype.ext (LinearMap.ext fun x ↦ by
+        have hp0 : p 0 ξ.val = ξ := Subtype.ext (LinearMap.ext fun x ↦ by
           simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, zero_add] using
             hξ.apply_proj_eq x)
-        have hp1 : p 1 ξ.1 = 0 := Subtype.ext (LinearMap.ext fun x ↦ by
+        have hp1 : p 1 ξ.val = 0 := Subtype.ext (LinearMap.ext fun x ↦ by
           simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
             zmod2_one_add_one, Submodule.coe_zero, LinearMap.zero_apply] using
             hξ.apply_eq_zero (proj_mem 𝒱 0 x) zmod2_zero_ne_one)
         rw [hp0, hp1, map_zero, add_zero]
       · rw [zmod2_one_add_one] at hξ
-        have hp0 : p 0 ξ.1 = 0 := Subtype.ext (LinearMap.ext fun x ↦ by
+        have hp0 : p 0 ξ.val = 0 := Subtype.ext (LinearMap.ext fun x ↦ by
           simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply, zero_add,
             Submodule.coe_zero, LinearMap.zero_apply] using
             hξ.apply_eq_zero (proj_mem 𝒱 1 x) zmod2_one_ne_zero)
-        have hp1 : p 1 ξ.1 = ξ := Subtype.ext (LinearMap.ext fun x ↦ by
+        have hp1 : p 1 ξ.val = ξ := Subtype.ext (LinearMap.ext fun x ↦ by
           simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
             zmod2_one_add_one] using hξ.apply_proj_eq x)
         rw [hp0, hp1, map_zero, zero_add])

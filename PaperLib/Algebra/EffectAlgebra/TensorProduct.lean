@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Algebra.EffectAlgebra.Category
 public import Mathlib.CategoryTheory.Monoidal.Category
 
@@ -35,7 +34,9 @@ monoidal unit `Order.EffectCat.twoObj.{u}`, proved under standard Lean axioms.
   `Order.EffectCat.oneObjTensorIso`, `Order.EffectCat.tensorOneObjIso`:
   functoriality, associators, unitors, monoidal structure on `Order.EffectCat.{u}`, and
   absorption on the strict terminal object.
--/
+## References
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*,
+  arXiv:2503.01365 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -199,22 +200,18 @@ end EABihom
 /-! ### Canonical Construction of `EATensor E F` -/
 
 section Construction
-
 private def evalList {E : Type u} {F : Type v} {H : Type w}
     [EffectAlgebra E] [EffectAlgebra F] [EffectAlgebra H]
     (β : EABihom E F H) : List (E × F) → Option H
   | [] => some 0
   | p :: xs => (evalList β xs).bind fun s ↦ oadd? (β p.1 p.2) s
-
 private lemma evalList_nil {E : Type u} {F : Type v} {H : Type w}
     [EffectAlgebra E] [EffectAlgebra F] [EffectAlgebra H] (β : EABihom E F H) :
     evalList β [] = some 0 := rfl
-
 private lemma evalList_singleton {E : Type u} {F : Type v} {H : Type w}
     [EffectAlgebra E] [EffectAlgebra F] [EffectAlgebra H] (β : EABihom E F H) (p : E × F) :
     evalList β [p] = some (β p.1 p.2) := by
   simp [evalList]
-
 private lemma evalList_eq_some_iff {E : Type u} {F : Type v} {H : Type w}
     [EffectAlgebra E] [EffectAlgebra F] [EffectAlgebra H]
     (β : EABihom E F H) (xs : List (E × F)) (s : H) :
@@ -231,7 +228,6 @@ private lemma evalList_eq_some_iff {E : Type u} {F : Type v} {H : Type w}
       exact ⟨t, (ih t).mp ht, ho, rfl⟩
     · rintro ⟨t, ht, ho, rfl⟩
       exact Option.bind_eq_some_iff.mpr ⟨t, (ih t).mpr ht, oadd?_eq_some ho⟩
-
 private lemma evalList_append {E : Type u} {F : Type v} {H : Type w}
     [EffectAlgebra E] [EffectAlgebra F] [EffectAlgebra H]
     (β : EABihom E F H) (xs ys : List (E × F)) :
@@ -251,7 +247,6 @@ private lemma evalList_append {E : Type u} {F : Type v} {H : Type w}
     | some s₂ =>
       simp only [Option.bind_some]
       rw [oadd?_assoc (β p.1 p.2) s₁ s₂]
-
 private lemma isSome_of_bind_isSome {α β : Type*} {m : Option α} {f : α → Option β}
     (h : (m.bind f).isSome) : m.isSome := by
   cases m with
@@ -280,7 +275,7 @@ private abbrev QRep (E : Type u) (F : Type v) [EffectAlgebra E] [EffectAlgebra F
 
 private def Rel {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     (x y : QRep E F) : Prop :=
-  ∀ (G : Type (max u v)) [EffectAlgebra G] (β : EABihom E F G), evalList β x.1 = evalList β y.1
+  ∀ (G : Type (max u v)) [EffectAlgebra G] (β : EABihom E F G), evalList β x.val = evalList β y.val
 
 private lemma rel_equivalence (E : Type u) (F : Type v) [EffectAlgebra E] [EffectAlgebra F] :
     Equivalence (Rel (E := E) (F := F)) where
@@ -329,14 +324,14 @@ private lemma evalList_append_of_isDefined {E : Type u} {F : Type v} {H : Type w
 private noncomputable def oaddAuxQ {E : Type u} {F : Type v}
     [EffectAlgebra E] [EffectAlgebra F] (q₁ q₂ : Q E F) : Option (Q E F) :=
   Quotient.liftOn₂ q₁ q₂
-    (fun x y ↦ @dite (Option (Q E F)) (IsDefined (x.1 ++ y.1)) (Classical.propDecidable _)
-      (fun h ↦ some (Quotient.mk (qSetoid E F) ⟨x.1 ++ y.1, h⟩)) (fun _ ↦ none))
+    (fun x y ↦ @dite (Option (Q E F)) (IsDefined (x.val ++ y.val)) (Classical.propDecidable _)
+      (fun h ↦ some (Quotient.mk (qSetoid E F) ⟨x.val ++ y.val, h⟩)) (fun _ ↦ none))
     fun x₁ y₁ x₂ y₂ hx hy ↦ by
       classical
       have heq : ∀ (G : Type (max u v)) [EffectAlgebra G] (β : EABihom E F G),
-          evalList β (x₁.1 ++ y₁.1) = evalList β (x₂.1 ++ y₂.1) := fun G _ β ↦ by
+          evalList β (x₁.val ++ y₁.val) = evalList β (x₂.val ++ y₂.val) := fun G _ β ↦ by
         rw [evalList_append, evalList_append, hx G β, hy G β]
-      have hiff : IsDefined (x₁.1 ++ y₁.1) ↔ IsDefined (x₂.1 ++ y₂.1) :=
+      have hiff : IsDefined (x₁.val ++ y₁.val) ↔ IsDefined (x₂.val ++ y₂.val) :=
         ⟨fun h G _ β ↦ heq G β ▸ h G β, fun h G _ β ↦ heq G β ▸ h G β⟩
       split_ifs with h₁ h₂ h₂
       · exact congrArg some (Quotient.sound fun G _ β ↦ heq G β)
@@ -347,14 +342,14 @@ private noncomputable def oaddAuxQ {E : Type u} {F : Type v}
 private lemma oaddAuxQ_mk {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
     (x y : QRep E F) :
     oaddAuxQ (Quotient.mk (qSetoid E F) x) (Quotient.mk (qSetoid E F) y) =
-      @dite (Option (Q E F)) (IsDefined (x.1 ++ y.1)) (Classical.propDecidable _)
-        (fun h ↦ some (Quotient.mk (qSetoid E F) ⟨x.1 ++ y.1, h⟩)) (fun _ ↦ none) := rfl
+      @dite (Option (Q E F)) (IsDefined (x.val ++ y.val)) (Classical.propDecidable _)
+        (fun h ↦ some (Quotient.mk (qSetoid E F) ⟨x.val ++ y.val, h⟩)) (fun _ ↦ none) := rfl
 
 private lemma oaddAuxQ_mk_eq_some_iff {E : Type u} {F : Type v}
     [EffectAlgebra E] [EffectAlgebra F] (x y z : QRep E F) :
     oaddAuxQ (Quotient.mk (qSetoid E F) x) (Quotient.mk (qSetoid E F) y) =
       some (Quotient.mk (qSetoid E F) z) ↔
-      ∃ h : IsDefined (x.1 ++ y.1), Rel ⟨x.1 ++ y.1, h⟩ z := by
+      ∃ h : IsDefined (x.val ++ y.val), Rel ⟨x.val ++ y.val, h⟩ z := by
   classical
   rw [oaddAuxQ_mk]
   split_ifs with h
@@ -373,10 +368,10 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
   oadd?_comm q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun x y ↦ by
     classical
     have heq : ∀ (G : Type (max u v)) [EffectAlgebra G] (β : EABihom E F G),
-        evalList β (x.1 ++ y.1) = evalList β (y.1 ++ x.1) := fun G _ β ↦ by
-      rw [evalList_append_of_isDefined β (x.2 G β) (y.2 G β),
-        evalList_append_of_isDefined β (y.2 G β) (x.2 G β), oadd?_comm]
-    have hiff : IsDefined (x.1 ++ y.1) ↔ IsDefined (y.1 ++ x.1) :=
+        evalList β (x.val ++ y.val) = evalList β (y.val ++ x.val) := fun G _ β ↦ by
+      rw [evalList_append_of_isDefined β (x.property G β) (y.property G β),
+        evalList_append_of_isDefined β (y.property G β) (x.property G β), oadd?_comm]
+    have hiff : IsDefined (x.val ++ y.val) ↔ IsDefined (y.val ++ x.val) :=
       ⟨fun h G _ β ↦ heq G β ▸ h G β, fun h G _ β ↦ heq G β ▸ h G β⟩
     change oaddAuxQ (Quotient.mk (qSetoid E F) x) (Quotient.mk (qSetoid E F) y) =
       oaddAuxQ (Quotient.mk (qSetoid E F) y) (Quotient.mk (qSetoid E F) x)
@@ -389,17 +384,19 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
   oadd?_assoc q₁ q₂ q₃ := Quotient.inductionOn₃ q₁ q₂ q₃ fun x y z ↦ by
     classical
     have heq : ∀ (G : Type (max u v)) [EffectAlgebra G] (β : EABihom E F G),
-        evalList β ((x.1 ++ y.1) ++ z.1) = evalList β (x.1 ++ (y.1 ++ z.1)) :=
+        evalList β ((x.val ++ y.val) ++ z.val) = evalList β (x.val ++ (y.val ++ z.val)) :=
       fun G _ β ↦ by rw [List.append_assoc]
-    have hL_def : IsDefined ((x.1 ++ y.1) ++ z.1) → IsDefined (x.1 ++ y.1) := fun h G _ β ↦ by
+    have hL_def : IsDefined ((x.val ++ y.val) ++ z.val) → IsDefined (x.val ++ y.val) :=
+        fun h G _ β ↦ by
       have hb := h G β; rw [evalList_append] at hb; exact isSome_of_bind_isSome hb
-    have hR_def : IsDefined (x.1 ++ (y.1 ++ z.1)) → IsDefined (y.1 ++ z.1) := fun h G _ β ↦ by
+    have hR_def : IsDefined (x.val ++ (y.val ++ z.val)) → IsDefined (y.val ++ z.val) :=
+        fun h G _ β ↦ by
       have hb := h G β; rw [evalList_append] at hb
       obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hb
       obtain ⟨_, _, hrest⟩ := Option.bind_eq_some_iff.mp hs
       obtain ⟨s₂, hs₂, _⟩ := Option.bind_eq_some_iff.mp hrest
       exact Option.isSome_iff_exists.mpr ⟨s₂, hs₂⟩
-    have hiff : IsDefined ((x.1 ++ y.1) ++ z.1) ↔ IsDefined (x.1 ++ (y.1 ++ z.1)) :=
+    have hiff : IsDefined ((x.val ++ y.val) ++ z.val) ↔ IsDefined (x.val ++ (y.val ++ z.val)) :=
       ⟨fun h G _ β ↦ heq G β ▸ h G β, fun h G _ β ↦ heq G β ▸ h G β⟩
     change (oaddAuxQ (Quotient.mk (qSetoid E F) x) (Quotient.mk (qSetoid E F) y)).bind
         (fun ab ↦ oaddAuxQ ab (Quotient.mk (qSetoid E F) z)) =
@@ -429,7 +426,7 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     rw [oaddAuxQ_mk]
     split_ifs with h
     · exact congrArg some (Quotient.sound fun G _ β ↦ rfl)
-    · exact absurd x.2 h
+    · exact absurd x.property h
   oadd?_cancel {q₁ q₂ q₃ q₄} h12 h13 := by
     induction q₁ using Quotient.inductionOn with | h x =>
     induction q₂ using Quotient.inductionOn with | h y =>
@@ -439,10 +436,10 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     obtain ⟨_, hrel13⟩ := (oaddAuxQ_mk_eq_some_iff x z s).mp h13
     apply Quotient.sound
     intro G _ β
-    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.2 G β)
-    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.2 G β)
-    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (z.2 G β)
-    obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (s.2 G β)
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.property G β)
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.property G β)
+    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (z.property G β)
+    obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (s.property G β)
     have h12G : oadd? u v = some t := by
       have h := hrel12 G β
       rw [evalList_append, hu, hv, Option.bind_some, Option.bind_some, ht] at h
@@ -458,8 +455,8 @@ private noncomputable instance instGeneralizedEffectAlgebraQ
     obtain ⟨_, hrel⟩ := (oaddAuxQ_mk_eq_some_iff x y ⟨[], isDefined_nil⟩).mp h
     apply Quotient.sound
     intro G _ β
-    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.2 G β)
-    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.2 G β)
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp (x.property G β)
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (y.property G β)
     have hG : oadd? u v = some 0 := by
       have h0 := hrel G β
       rw [evalList_append, hu, hv, Option.bind_some, Option.bind_some, evalList_nil] at h0
@@ -491,6 +488,11 @@ inductive EATensor (E : Type u) (F : Type v) [EffectAlgebra E] [EffectAlgebra F]
   | private mk (val : GeneralizedEffectAlgebra.Interval (unitQ (E := E) (F := F)))
 
 namespace EATensor
+
+/-- Diagonal inhabitation of `EATensor.noConfusionType`. -/
+theorem nonempty_noConfusionType_self {E : Type u} {F : Type v} [EffectAlgebra E] [EffectAlgebra F]
+    (x : EATensor E F) : Nonempty (EATensor.noConfusionType (x = x) x x) := by
+  cases x; exact ⟨fun k ↦ k HEq.rfl⟩
 
 section Core
 
@@ -711,12 +713,12 @@ private lemma evalList_bihom_eq_some :
 theorem exists_listOrthoSum_tmul (y : EATensor E F) :
     ∃ xs : List (E × F), ListOrthoSum (xs.map fun p ↦ tmul p.1 p.2) y := by
   obtain ⟨x, hx⟩ := Quotient.exists_rep (valQ y)
-  obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp (x.2 (EATensor E F) (bihom E F))
-  obtain ⟨_, hval_z⟩ := evalList_bihom_eq_some x.1 z hz
+  obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp (x.property (EATensor E F) (bihom E F))
+  obtain ⟨_, hval_z⟩ := evalList_bihom_eq_some x.val z hz
   have hyz : z = y := eaTensor_ext (hval_z.trans hx)
   subst hyz
-  refine ⟨x.1, ?_⟩
-  simpa only [bihom_apply] using (evalList_eq_some_iff (bihom E F) x.1 z).mp hz
+  refine ⟨x.val, ?_⟩
+  simpa only [bihom_apply] using (evalList_eq_some_iff (bihom E F) x.val z).mp hz
 
 /-- If `E` is subsingleton, then `Order.EATensor E F` is subsingleton. -/
 theorem subsingleton_of_subsingleton_left [Subsingleton E] : Subsingleton (EATensor E F) :=
@@ -877,13 +879,13 @@ private lemma isDefined_forall {xs : List (E × F)} (h : IsDefined xs) (β : EAB
   exact h (TermQuot β) (termBihom β)
 
 private lemma rel_forall {x y : QRep E F} (h : Rel x y) (β : EABihom E F H) :
-    evalList β x.1 = evalList β y.1 := by
+    evalList β x.val = evalList β y.val := by
   let _ := instEffectAlgebraTermQuot β
-  rw [evalList_eq_map_termEval β x.1, evalList_eq_map_termEval β y.1]
+  rw [evalList_eq_map_termEval β x.val, evalList_eq_map_termEval β y.val]
   exact congrArg (Option.map (termEval β)) (h (TermQuot β) (termBihom β))
 
 private noncomputable def evalQ (β : EABihom E F H) : GEAHom (Q E F) H where
-  toFun := Quotient.lift (fun x : QRep E F ↦ (evalList β x.1).get (isDefined_forall x.2 β))
+  toFun := Quotient.lift (fun x : QRep E F ↦ (evalList β x.val).get (isDefined_forall x.property β))
     fun x y h ↦ by
       apply Option.some.inj; rw [Option.some_get, Option.some_get]; exact rel_forall h β
   map_oadd?_some' {q₁ q₂ q₃} h := by
@@ -891,16 +893,16 @@ private noncomputable def evalQ (β : EABihom E F H) : GEAHom (Q E F) H where
     induction q₂ using Quotient.inductionOn with | h y =>
     induction q₃ using Quotient.inductionOn with | h z =>
     obtain ⟨hxy, hrel⟩ := (oaddAuxQ_mk_eq_some_iff x y z).mp h
-    have hx := Option.some_get (isDefined_forall x.2 β)
-    have hy := Option.some_get (isDefined_forall y.2 β)
-    have hz := Option.some_get (isDefined_forall z.2 β)
-    have hev : evalList β (x.1 ++ y.1) = evalList β z.1 := rel_forall hrel β
+    have hx := Option.some_get (isDefined_forall x.property β)
+    have hy := Option.some_get (isDefined_forall y.property β)
+    have hz := Option.some_get (isDefined_forall z.property β)
+    have hev : evalList β (x.val ++ y.val) = evalList β z.val := rel_forall hrel β
     rw [evalList_append, ← hx, ← hy, Option.bind_some, Option.bind_some, ← hz] at hev
     exact hev
 
 private lemma evalQ_mk (β : EABihom E F H) (x : QRep E F) :
-    some (evalQ β (Quotient.mk (qSetoid E F) x)) = evalList β x.1 :=
-  Option.some_get (isDefined_forall x.2 β)
+    some (evalQ β (Quotient.mk (qSetoid E F) x)) = evalList β x.val :=
+  Option.some_get (isDefined_forall x.property β)
 
 end TermModel
 
@@ -1436,57 +1438,55 @@ private lemma ext_fourfold_tensor {W X Y Z K : EffectCat.{u}} {f g : (((W ⊗ X)
 noncomputable instance instMonoidalCategory : MonoidalCategory EffectCat.{u} :=
   MonoidalCategory.ofTensorHom
     (id_tensorHom_id := fun _ _ ↦ by
-      refine ext_tensor fun a b ↦ ?_
-      simp only [tensorHom_tmul, ConcreteCategory.id_apply])
+      exact ext_tensor fun a b ↦ by simp only [tensorHom_tmul, ConcreteCategory.id_apply])
     (tensorHom_comp_tensorHom := fun _ _ _ _ ↦ by
-      refine ext_tensor fun a b ↦ ?_
-      simp only [ConcreteCategory.comp_apply, tensorHom_tmul])
+      exact ext_tensor fun a b ↦ by simp only [ConcreteCategory.comp_apply, tensorHom_tmul])
     (associator_naturality := fun _ _ _ ↦ by
-      refine ext_threefold_tensor fun a b c ↦ ?_
-      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, tensorHom_tmul,
-        tensorHom_tmul, associator_hom_tmul, associator_hom_tmul, tensorHom_tmul, tensorHom_tmul])
+      exact ext_threefold_tensor fun a b c ↦ by
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, tensorHom_tmul,
+          tensorHom_tmul, associator_hom_tmul, associator_hom_tmul, tensorHom_tmul, tensorHom_tmul])
     (leftUnitor_naturality := fun {X Y} f ↦ by
-      refine ext_tensor fun (b : ↑(𝟙_ EffectCat.{u})) x ↦ ?_
-      rcases b with ⟨_ | _⟩
-      · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
-          leftUnitor_hom_false]
-        exact f.hom.map_zero.symm
-      · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
-          leftUnitor_hom_true])
+      exact ext_tensor fun (b : ↑(𝟙_ EffectCat.{u})) x ↦ by
+        rcases b with ⟨_ | _⟩
+        · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
+            leftUnitor_hom_false]
+          exact f.hom.map_zero.symm
+        · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
+            leftUnitor_hom_true])
     (rightUnitor_naturality := fun {X Y} f ↦ by
-      refine ext_tensor fun x (b : ↑(𝟙_ EffectCat.{u})) ↦ ?_
-      rcases b with ⟨_ | _⟩
-      · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
-          rightUnitor_hom_false]
-        exact f.hom.map_zero.symm
-      · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
-          rightUnitor_hom_true])
+      exact ext_tensor fun x (b : ↑(𝟙_ EffectCat.{u})) ↦ by
+        rcases b with ⟨_ | _⟩
+        · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
+            rightUnitor_hom_false]
+          exact f.hom.map_zero.symm
+        · simp only [ConcreteCategory.comp_apply, tensorHom_tmul, ConcreteCategory.id_apply,
+            rightUnitor_hom_true])
     (pentagon := fun _ _ _ _ ↦ by
-      refine ext_fourfold_tensor fun w x y z ↦ ?_
-      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-        tensorHom_tmul, ConcreteCategory.id_apply, associator_hom_tmul, associator_hom_tmul,
-        tensorHom_tmul, ConcreteCategory.id_apply, associator_hom_tmul, associator_hom_tmul,
-        associator_hom_tmul])
+      exact ext_fourfold_tensor fun w x y z ↦ by
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+          tensorHom_tmul, ConcreteCategory.id_apply, associator_hom_tmul, associator_hom_tmul,
+          tensorHom_tmul, ConcreteCategory.id_apply, associator_hom_tmul, associator_hom_tmul,
+          associator_hom_tmul])
     (triangle := fun _ _ ↦ by
-      refine ext_threefold_tensor fun x (b : ↑(𝟙_ EffectCat.{u})) y ↦ ?_
-      rcases b with ⟨_ | _⟩
-      · rw [ConcreteCategory.comp_apply, associator_hom_tmul, tensorHom_tmul,
-          ConcreteCategory.id_apply, leftUnitor_hom_false, tensorHom_tmul, rightUnitor_hom_false,
-          ConcreteCategory.id_apply, tmul_zero_right, tmul_zero_left]
-      · rw [ConcreteCategory.comp_apply, associator_hom_tmul, tensorHom_tmul,
-          ConcreteCategory.id_apply, leftUnitor_hom_true, tensorHom_tmul, rightUnitor_hom_true,
-          ConcreteCategory.id_apply])
+      exact ext_threefold_tensor fun x (b : ↑(𝟙_ EffectCat.{u})) y ↦ by
+        rcases b with ⟨_ | _⟩
+        · rw [ConcreteCategory.comp_apply, associator_hom_tmul, tensorHom_tmul,
+            ConcreteCategory.id_apply, leftUnitor_hom_false, tensorHom_tmul, rightUnitor_hom_false,
+            ConcreteCategory.id_apply, tmul_zero_right, tmul_zero_left]
+        · rw [ConcreteCategory.comp_apply, associator_hom_tmul, tensorHom_tmul,
+            ConcreteCategory.id_apply, leftUnitor_hom_true, tensorHom_tmul, rightUnitor_hom_true,
+            ConcreteCategory.id_apply])
 
 section OneObjTensor
 open scoped EffectAlgebra.Instances
 /-- Absorption of the strict terminal object on the left: `oneObj.{u} ⊗ G ≅ oneObj.{u}`. -/
-noncomputable def oneObjTensorIso (G : EffectCat.{u}) : (oneObj.{u} ⊗ G) ≅ oneObj.{u} :=
+@[expose] noncomputable def oneObjTensorIso (G : EffectCat.{u}) : (oneObj.{u} ⊗ G) ≅ oneObj.{u} :=
   have : Subsingleton (EATensor oneObj.{u} G) := subsingleton_of_subsingleton_left
   isoOneObjOfHom <| ofHom
     ⟨⟨fun _ ↦ (0 : EATensor oneObj.{u} G), fun {_ _ _} _ ↦ zero_oadd? 0⟩, Subsingleton.elim 0 1⟩
 
 /-- Absorption of the strict terminal object on the right: `G ⊗ oneObj.{u} ≅ oneObj.{u}`. -/
-noncomputable def tensorOneObjIso (G : EffectCat.{u}) : (G ⊗ oneObj.{u}) ≅ oneObj.{u} :=
+@[expose] noncomputable def tensorOneObjIso (G : EffectCat.{u}) : (G ⊗ oneObj.{u}) ≅ oneObj.{u} :=
   have : Subsingleton (EATensor G oneObj.{u}) := subsingleton_of_subsingleton_right
   isoOneObjOfHom <| ofHom
     ⟨⟨fun _ ↦ (0 : EATensor G oneObj.{u}), fun {_ _ _} _ ↦ zero_oadd? 0⟩, Subsingleton.elim 0 1⟩

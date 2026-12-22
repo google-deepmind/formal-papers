@@ -22,6 +22,11 @@ Foundational theory of rich-neighbor edge colorings on multigraphs (`Graph α β
   `IsRichNeighborEdgeColoring`, `equivOfSimpleGraphEdgeColoring`, `richNeighborChromaticIndex`,
   $\chi'(G) \le \mathrm{rn}(G) \le \chi'_s(G)$, `richEdgeSubgraph`, `Graph.ofSimpleGraph` bridges,
   `RichNeighborTwoChromaticConjecture`, and witnesses ($K_2$, $P_3$, $K_3$, $C_4 \cong K_{2,2}$).
+
+## References
+
+* Jiangxu Kong, *Linear bounds for rich-neighbor edge-colorings*, arXiv:2610.21036 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ theorem isRichNeighborEdgeColoring_of_subsingleton_edge (G : Graph α β) [Subsi
 
 /-- Every edge coloring of `⊥` is vacuously a rich-neighbor edge coloring. -/
 theorem isRichNeighborEdgeColoring_bot (c : (⊥ : Graph α β).EdgeColoring C) :
-    (⊥ : Graph α β).IsRichNeighborEdgeColoring c := fun e _ ↦ by have := e.2; simp at this
+    (⊥ : Graph α β).IsRichNeighborEdgeColoring c := fun e _ ↦ by have := e.property; simp at this
 
 private theorem isRichNeighborEdgeColoring_of_injective {G : Graph α β} {c : E(G) → C}
     (hc : Function.Injective c) : ∃ c' : G.EdgeColoring C, G.IsRichNeighborEdgeColoring c' :=
@@ -201,7 +206,7 @@ theorem vertexPalette_def (G : Graph α β) (c : G.EdgeColoring C) (v : α) :
 /-- Membership characterization of `Graph.vertexPalette`. -/
 @[simp, grind =]
 theorem mem_vertexPalette_iff {G : Graph α β} {c : G.EdgeColoring C} {v : α} {k : C} :
-    k ∈ G.vertexPalette c v ↔ ∃ e : E(G), G.Inc e.1 v ∧ c e = k := Iff.rfl
+    k ∈ G.vertexPalette c v ↔ ∃ e : E(G), G.Inc e.val v ∧ c e = k := Iff.rfl
 
 /-- On a finite-edge multigraph, every vertex palette is finite. -/
 theorem finite_vertexPalette (G : Graph α β) [Finite E(G)] (c : G.EdgeColoring C) (v : α) :
@@ -215,22 +220,22 @@ theorem ncard_vertexPalette_eq_incidenceCount (G : Graph α β) (c : G.EdgeColor
     (by simpa using G.incidenceSet_subset_edgeSet v)
 
 private lemma eq_of_link_palette_inter {G : Graph α β} {c : G.EdgeColoring C} {u v : α}
-    {f₁ f₂ : E(G)} (hf₁ : G.Inc f₁.1 u) (hf₂ : G.Inc f₂.1 v) (hcol : c f₁ = c f₂)
+    {f₁ f₂ : E(G)} (hf₁ : G.Inc f₁.val u) (hf₂ : G.Inc f₂.val v) (hcol : c f₁ = c f₂)
     (hmem : c f₁ ∈ c '' (Subtype.val ⁻¹' G.linkEdgeSet u v)) : f₁ = f₂ := by
   obtain ⟨f₀, hf₀, hf₀_eq⟩ := hmem
-  have hfl₀ := (G.mem_linkEdgeSet_iff u v f₀.1).mp hf₀
+  have hfl₀ := (G.mem_linkEdgeSet_iff u v f₀.val).mp hf₀
   exact c.injOn_incidenceSet v
     ((c.injOn_incidenceSet u hfl₀.inc_left hf₁ hf₀_eq) ▸ hfl₀).inc_right hf₂ hcol
 
 /-- Palette-intersection characterization in a loopless finite-edge multigraph: `e` linking `u, v`
 is rich iff `(G.vertexPalette c u ∩ G.vertexPalette c v).ncard = G.edgeMultiplicity u v`. -/
 theorem isRichEdge_iff_ncard_palette_inter {G : Graph α β} [G.Loopless] [Finite E(G)]
-    {c : G.EdgeColoring C} {e : E(G)} {u v : α} (hlink : G.IsLink e.1 u v) :
+    {c : G.EdgeColoring C} {e : E(G)} {u v : α} (hlink : G.IsLink e.val u v) :
     G.IsRichEdge c e ↔
       (G.vertexPalette c u ∩ G.vertexPalette c v).ncard = G.edgeMultiplicity u v := by
   let S : Set C := c '' (Subtype.val ⁻¹' G.linkEdgeSet u v)
   have hS_sub : S ⊆ G.vertexPalette c u ∩ G.vertexPalette c v := fun k ⟨f, hf, hk⟩ ↦
-    let hfl := (G.mem_linkEdgeSet_iff u v f.1).mp hf
+    let hfl := (G.mem_linkEdgeSet_iff u v f.val).mp hf
     ⟨⟨f, hfl.inc_left, hk⟩, ⟨f, hfl.inc_right, hk⟩⟩
   have hS_card : S.ncard = G.edgeMultiplicity u v := by
     have hinj : Set.InjOn c (Subtype.val ⁻¹' G.linkEdgeSet u v) :=
@@ -325,20 +330,20 @@ private lemma relabelGraph_le {α β α' β' : Type*} (G : Graph α β) [G.Loopl
     G.richNeighborChromaticIndex ≤ 2 * G.lineGraph.chromaticNumber := by
   let G' : Graph α' β' := {
     vertexSet := Set.univ, edgeSet := Set.univ
-    IsLink e' x' y' := G.IsLink (eE.symm e').1 (eV.symm x').1 (eV.symm y').1
+    IsLink e' x' y' := G.IsLink (eE.symm e').val (eV.symm x').val (eV.symm y').val
     isLink_symm _ _ := ⟨fun _ _ hl ↦ hl.symm⟩
     eq_or_eq_of_isLink_of_isLink _ _ _ _ _ hl hl' := (hl.left_eq_or_eq hl').imp
       (fun heq ↦ eV.symm.injective (Subtype.ext heq))
       (fun heq ↦ eV.symm.injective (Subtype.ext heq))
     edge_mem_iff_exists_isLink e' := ⟨fun _ ↦
-      let ⟨_, _, hl⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e').2
+      let ⟨_, _, hl⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e').property
       ⟨eV ⟨_, hl.left_mem⟩, eV ⟨_, hl.right_mem⟩, by simpa using hl⟩, fun _ ↦ mem_univ _⟩
     left_mem_of_isLink _ _ _ _ := Set.mem_univ _ }
   let φ : G.Iso G' := {
     vertexEquiv := eV.trans ⟨fun x ↦ ⟨x, trivial⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     edgeEquiv := eE.trans ⟨fun e ↦ ⟨e, trivial⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     map_isLink_iff := fun e x y ↦ by
-      change G.IsLink (eE.symm (eE e)).1 (eV.symm (eV x)).1 (eV.symm (eV y)).1 ↔ _
+      change G.IsLink (eE.symm (eE e)).val (eV.symm (eV x)).val (eV.symm (eV y)).val ↔ _
       simp only [Equiv.symm_apply_apply] }
   have : G'.Loopless := ⟨fun _ _ hl ↦ G.not_isLoopAt _ _ hl⟩
   rw [φ.richNeighborChromaticIndex_eq, SimpleGraph.chromaticNumber_congr φ.lineGraph]; exact h G'
@@ -386,7 +391,7 @@ theorem IsRichEdge.comp_of_injective {G : SimpleGraph V} {c : G.EdgeLabeling C} 
 
 private lemma mapEdgeSet_eq_lineGraph {G : SimpleGraph V} {G' : SimpleGraph W}
     (φ : G ≃g G') (e : G.edgeSet) : φ.toHom.mapEdgeSet e = φ.lineGraph e := by
-  rcases e with ⟨s, hs⟩; induction s using Sym2.inductionOn with | hf u v => rfl
+  rcases e with ⟨s, hs⟩; induction s using Sym2.inductionOn with | mk u v => rfl
 
 /-- Graph isomorphisms preserve rich edges. -/
 theorem Iso.isRichEdge_iff {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
@@ -403,7 +408,7 @@ theorem Iso.isRichEdge_iff {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g
 theorem isRichEdge_iff_incidentColorSet_inter {G : SimpleGraph V} {c : G.EdgeLabeling C}
     (hc : G.IsProperEdgeColoring c) {e : G.edgeSet} {u v : V} (he : (e : Sym2 V) = s(u, v)) :
     G.IsRichEdge c e ↔ c.incidentColorSet u ∩ c.incidentColorSet v = {c e} := by
-  have huv : G.Adj u v := (G.mem_edgeSet).mp (he ▸ e.2)
+  have huv : G.Adj u v := (G.mem_edgeSet).mp (he ▸ e.property)
   have he_eq : e = ⟨s(u, v), huv⟩ := Subtype.ext he
   have he_sw : (⟨s(v, u), huv.symm⟩ : G.edgeSet) = e := Subtype.ext (Sym2.eq_swap.trans he.symm)
   refine ⟨fun hrich ↦ ?_, fun hinter e₁ he₁ e₂ he₂ hcol ↦ ?_⟩
@@ -494,7 +499,7 @@ theorem isRichNeighborEdgeColoring_of_subsingleton_edge (G : SimpleGraph V)
 /-- Every edge labeling of `⊥` is vacuously a rich-neighbor edge coloring. -/
 theorem isRichNeighborEdgeColoring_bot (c : (⊥ : SimpleGraph V).EdgeLabeling C) :
     (⊥ : SimpleGraph V).IsRichNeighborEdgeColoring c :=
-  ⟨isProperEdgeColoring_bot c, fun e _ ↦ False.elim (by have := e.2; simp at this)⟩
+  ⟨isProperEdgeColoring_bot c, fun e _ ↦ False.elim (by have := e.property; simp at this)⟩
 
 /-- Canonical equivalence between proper edge colorings of `G` and of `Graph.ofSimpleGraph G`. -/
 def equivOfSimpleGraphEdgeColoring (G : SimpleGraph V) (C : Type*) :
@@ -511,13 +516,13 @@ def equivOfSimpleGraphEdgeColoring (G : SimpleGraph V) (C : Type*) :
 theorem equivOfSimpleGraphEdgeColoring_apply (G : SimpleGraph V) (C : Type*)
     (c : {c : G.EdgeLabeling C // G.IsProperEdgeColoring c})
     (e : (Graph.ofSimpleGraph G).edgeSet) :
-    G.equivOfSimpleGraphEdgeColoring C c e = c.1 (Graph.lineGraphOfSimpleGraphIso G e) := by rfl
+    G.equivOfSimpleGraphEdgeColoring C c e = c.val (Graph.lineGraphOfSimpleGraphIso G e) := by rfl
 
 /-- Evaluation of the inverse of `SimpleGraph.equivOfSimpleGraphEdgeColoring` on an edge. -/
 @[simp]
 theorem equivOfSimpleGraphEdgeColoring_symm_apply (G : SimpleGraph V) (C : Type*)
     (c' : (Graph.ofSimpleGraph G).EdgeColoring C) (e : G.edgeSet) :
-    ((G.equivOfSimpleGraphEdgeColoring C).symm c').1 e =
+    ((G.equivOfSimpleGraphEdgeColoring C).symm c').val e =
       c' ((Graph.lineGraphOfSimpleGraphIso G).symm e) := by rfl
 
 /-- Rich edges in `Graph.ofSimpleGraph G` correspond to rich edges in `G`. -/
@@ -541,7 +546,7 @@ theorem isRichNeighborEdgeColoring_iff_ofSimpleGraph {G : SimpleGraph V} {c : G.
 theorem isRichNeighborEdgeColoring_ofSimpleGraph_iff {G : SimpleGraph V}
     (c' : (Graph.ofSimpleGraph G).EdgeColoring C) :
     (Graph.ofSimpleGraph G).IsRichNeighborEdgeColoring c' ↔
-      G.IsRichNeighborEdgeColoring ((G.equivOfSimpleGraphEdgeColoring C).symm c').1 := by
+      G.IsRichNeighborEdgeColoring ((G.equivOfSimpleGraphEdgeColoring C).symm c').val := by
   conv_lhs => rw [← (G.equivOfSimpleGraphEdgeColoring C).apply_symm_apply c']
   exact (isRichNeighborEdgeColoring_iff_ofSimpleGraph _).symm
 
@@ -578,7 +583,7 @@ theorem richNeighborChromaticIndex_ofSimpleGraph (G : SimpleGraph V) :
           (isRichNeighborEdgeColoring_iff_ofSimpleGraph hc.isProperEdgeColoring).mp hc⟩)
     (Graph.le_richNeighborChromaticIndex_iff.mpr fun n c' hc' ↦
       richNeighborChromaticIndex_le_of_exists
-        ⟨((G.equivOfSimpleGraphEdgeColoring (Fin n)).symm c').1,
+        ⟨((G.equivOfSimpleGraphEdgeColoring (Fin n)).symm c').val,
           (isRichNeighborEdgeColoring_ofSimpleGraph_iff c').mp hc'⟩)
 
 /-- On a finite vertex type, `G.richNeighborChromaticIndex` is finite. -/
@@ -593,7 +598,7 @@ theorem exists_isRichNeighborEdgeColoring_card_eq (G : SimpleGraph V) [Finite V]
       G.IsRichNeighborEdgeColoring c := by
   rw [← richNeighborChromaticIndex_ofSimpleGraph]
   obtain ⟨c', hc'⟩ := (Graph.ofSimpleGraph G).exists_isRichNeighborEdgeColoring_card_eq
-  exact ⟨((G.equivOfSimpleGraphEdgeColoring _).symm c').1,
+  exact ⟨((G.equivOfSimpleGraphEdgeColoring _).symm c').val,
     (isRichNeighborEdgeColoring_ofSimpleGraph_iff c').mp hc'⟩
 
 /-- $\chi'(G) \le \mathrm{rn}(G)$ for every simple graph `G`. -/
@@ -659,7 +664,7 @@ theorem richEdgeSubgraph_adj {G : SimpleGraph V} {c : G.EdgeLabeling C} {u v : V
 theorem mem_edgeSet_richEdgeSubgraph_iff {G : SimpleGraph V} {c : G.EdgeLabeling C}
     {e : Sym2 V} :
     e ∈ (G.richEdgeSubgraph c).edgeSet ↔ ∃ he : e ∈ G.edgeSet, G.IsRichEdge c ⟨e, he⟩ := by
-  induction e using Sym2.inductionOn with | hf u v => rfl
+  induction e using Sym2.inductionOn with | mk u v => rfl
 
 /-- Bridge equating `Graph.ofSimpleGraph (G.richEdgeSubgraph c)` with `richEdgeSubgraph`. -/
 theorem ofSimpleGraph_richEdgeSubgraph {G : SimpleGraph V} {c : G.EdgeLabeling C}
@@ -684,7 +689,7 @@ theorem richEdgeSubgraph_ofSimpleGraph {G : SimpleGraph V}
     (c' : (Graph.ofSimpleGraph G).EdgeColoring C) :
     (Graph.ofSimpleGraph G).richEdgeSubgraph c' =
       Graph.ofSimpleGraph
-        (G.richEdgeSubgraph ((G.equivOfSimpleGraphEdgeColoring C).symm c').1) := by
+        (G.richEdgeSubgraph ((G.equivOfSimpleGraphEdgeColoring C).symm c').val) := by
   conv_lhs => rw [← (G.equivOfSimpleGraphEdgeColoring C).apply_symm_apply c']
   exact (ofSimpleGraph_richEdgeSubgraph _).symm
 
@@ -752,8 +757,8 @@ private lemma two_le_chromaticNumber_lineGraph_of_adj {V : Type*} {G : SimpleGra
 theorem richNeighborChromaticIndex_top_fin_two :
     (⊤ : SimpleGraph (Fin 2)).richNeighborChromaticIndex = 1 := by
   have : Subsingleton (⊤ : SimpleGraph (Fin 2)).edgeSet := ⟨fun ⟨s₁, h₁⟩ ⟨s₂, h₂⟩ ↦ by
-    induction s₁ using Sym2.inductionOn with | hf a b =>
-    induction s₂ using Sym2.inductionOn with | hf c d =>
+    induction s₁ using Sym2.inductionOn with | mk a b =>
+    induction s₂ using Sym2.inductionOn with | mk c d =>
     fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> simp at h₁ h₂ ⊢⟩
   exact le_antisymm (richNeighborChromaticIndex_le_of_exists ⟨fun _ ↦ (0 : Fin 1),
     isRichNeighborEdgeColoring_of_subsingleton_edge _ fun _ _ h ↦
@@ -762,12 +767,12 @@ theorem richNeighborChromaticIndex_top_fin_two :
       (chromaticNumber_lineGraph_le_richNeighborChromaticIndex _))
 
 private def p3ColorTwo : (pathGraph 3).EdgeLabeling (Fin 2) :=
-  fun e ↦ if (0 : Fin 3) ∈ e.1 then 0 else 1
+  fun e ↦ if (0 : Fin 3) ∈ e.val then 0 else 1
 
 private lemma p3ColorTwo_injective : Function.Injective p3ColorTwo := by
   rintro ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩ hcol
-  induction s₁ using Sym2.inductionOn with | hf a b =>
-  induction s₂ using Sym2.inductionOn with | hf c d =>
+  induction s₁ using Sym2.inductionOn with | mk a b =>
+  induction s₂ using Sym2.inductionOn with | mk c d =>
   rw [mem_edgeSet, pathGraph_adj] at hs₁ hs₂
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
     simp [p3ColorTwo] at hs₁ hs₂ hcol ⊢
@@ -793,8 +798,8 @@ theorem richNeighborChromaticIndex_top_fin_three :
     (⊤ : SimpleGraph (Fin 3)).richNeighborChromaticIndex = 3 := by
   have hinj : Function.Injective topFinThreeEdgeColoring := by
     rintro ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩ hcol
-    induction s₁ using Sym2.inductionOn with | hf a b =>
-    induction s₂ using Sym2.inductionOn with | hf c d =>
+    induction s₁ using Sym2.inductionOn with | mk a b =>
+    induction s₂ using Sym2.inductionOn with | mk c d =>
     rw [mem_edgeSet] at hs₁ hs₂
     have hget : topFinThreeEdgeColoring.get a b hs₁ = topFinThreeEdgeColoring.get c d hs₂ := hcol
     rw [topFinThreeEdgeColoring_get, topFinThreeEdgeColoring_get] at hget
@@ -807,7 +812,7 @@ theorem richNeighborChromaticIndex_top_fin_three :
 private def c4ColorTwo : (completeBipartiteGraph (Fin 2) (Fin 2)).EdgeLabeling (Fin 2) :=
   fun e ↦ Sym2.lift ⟨fun x y ↦ match x, y with
     | .inl i, .inr j | .inr j, .inl i => if i = j then 0 else 1
-    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.1
+    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.val
 
 /-- Chromatic index of $C_4 \cong K_{2,2}$: $\chi'(C_4) = 2$. -/
 theorem chromaticNumber_lineGraph_completeBipartiteGraph_fin_two :
@@ -830,7 +835,7 @@ private lemma c4_opp {a b : Fin 2} (f : (completeBipartiteGraph (Fin 2) (Fin 2))
     (completeBipartiteGraph (Fin 2) (Fin 2)).lineGraph.Adj f
       ⟨s(Sum.inl (1 - a), Sum.inr (1 - b)), by simp⟩ := by
   obtain ⟨a', b', rfl⟩ : ∃ a' b', f = ⟨s(Sum.inl a', Sum.inr b'), by simp⟩ := by
-    rcases f with ⟨s, hs⟩; induction s using Sym2.inductionOn with | hf u v =>
+    rcases f with ⟨s, hs⟩; induction s using Sym2.inductionOn with | mk u v =>
     rcases u with x | y <;> rcases v with z | w
     exacts [(by simp at hs : False).elim, ⟨x, w, rfl⟩,
       ⟨z, y, Subtype.ext Sym2.eq_swap⟩, (by simp at hs : False).elim]
@@ -862,21 +867,21 @@ theorem not_exists_isRichNeighborEdgeColoring_completeBipartiteGraph_fin_two_thr
     fin_cases a <;> fin_cases b <;> simp [e] at hs
   have h1 := Fin.val_ne_of_ne (hprop (hadjL 0)); have h2 := Fin.val_ne_of_ne (hprop (hadjL 1))
   have h3 := Fin.val_ne_of_ne (hprop (hadjR 0)); have h4 := Fin.val_ne_of_ne (hprop (hadjR 1))
-  have h5 : (c (e 0 0)).1 ≠ (c (e 1 1)).1 := Fin.val_ne_of_ne (hdiag 0 0)
-  have h6 : (c (e 0 1)).1 ≠ (c (e 1 0)).1 := Fin.val_ne_of_ne (hdiag 0 1); omega
+  have h5 : (c (e 0 0)).val ≠ (c (e 1 1)).val := Fin.val_ne_of_ne (hdiag 0 0)
+  have h6 : (c (e 0 1)).val ≠ (c (e 1 0)).val := Fin.val_ne_of_ne (hdiag 0 1); omega
 
 private def c4ColorFour : (completeBipartiteGraph (Fin 2) (Fin 2)).EdgeLabeling (Fin 4) :=
   fun e ↦ Sym2.lift ⟨fun x y ↦ match x, y with
     | .inl i, .inr j | .inr j, .inl i => ⟨2 * i.val + j.val, by omega⟩
-    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.1
+    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.val
 
 /-- Rich-neighbor chromatic index of $C_4 \cong K_{2,2}$: $\mathrm{rn}(C_4) = 4 = 2\chi'(C_4)$. -/
 theorem richNeighborChromaticIndex_completeBipartiteGraph_fin_two :
     (completeBipartiteGraph (Fin 2) (Fin 2)).richNeighborChromaticIndex = 4 := by
   have hinj : Function.Injective c4ColorFour := by
     rintro ⟨s₁, hs₁⟩ ⟨s₂, hs₂⟩ hcol
-    induction s₁ using Sym2.inductionOn with | hf x₁ y₁ =>
-    induction s₂ using Sym2.inductionOn with | hf x₂ y₂ =>
+    induction s₁ using Sym2.inductionOn with | mk x₁ y₁ =>
+    induction s₂ using Sym2.inductionOn with | mk x₂ y₂ =>
     rcases x₁ with i₁ | i₁ <;> rcases y₁ with j₁ | j₁ <;>
       rcases x₂ with i₂ | i₂ <;> rcases y₂ with j₂ | j₂
     all_goals simp at hs₁ hs₂

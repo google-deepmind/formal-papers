@@ -52,6 +52,11 @@ with their poset specializations for Hasse diagrams `SimpleGraph.hasse`:
 - `SimpleGraph.orderedWienerSum_pathGraph_three`,
   `SimpleGraph.unorderedWienerIndex_pathGraph_three`,
   `SimpleGraph.orderedWienerSum_top_fin_three`, `SimpleGraph.orderedWienerSum_bot_fin_three`.
+
+## References
+
+* Rebecca Bourn, William Q. Erickson, *Palindromicity of the numerator of a statistical
+  generating function*, arXiv:2307.02652 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset

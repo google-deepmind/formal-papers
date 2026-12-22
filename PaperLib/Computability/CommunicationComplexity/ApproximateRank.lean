@@ -192,7 +192,7 @@ theorem exists_orthonormal_rank_decomposition (A : Matrix ι κ ℝ) :
   let e : (ι → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ ι := (WithLp.linearEquiv 2 ℝ (ι → ℝ)).symm
   let W : Submodule ℝ (EuclideanSpace ℝ ι) := (LinearMap.range A.mulVecLin).map e.toLinearMap
   have hfin : Module.finrank ℝ W = A.rank :=
-    LinearEquiv.finrank_map_eq e (LinearMap.range A.mulVecLin)
+    (LinearEquiv.finrank_map_eq e (LinearMap.range A.mulVecLin)).trans A.finrank_range_mulVecLin
   let b : OrthonormalBasis (Fin A.rank) ℝ W := (stdOrthonormalBasis ℝ W).reindex (finCongr hfin)
   have hcol : ∀ j : κ, e (A.col j) ∈ W := fun j ↦ by
     classical
@@ -425,7 +425,8 @@ theorem exists_pos_approxRank_lt_rank :
       have hmul : B.mulVecLin (Pi.single 0 1) = 0 := by
         have hmem : B.mulVecLin (Pi.single 0 1) ∈ LinearMap.range B.mulVecLin :=
           ⟨Pi.single 0 1, rfl⟩
-        have hbot : LinearMap.range B.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hB0
+        have hbot : LinearMap.range B.mulVecLin = ⊥ :=
+          Submodule.finrank_eq_zero.mp (B.finrank_range_mulVecLin.trans hB0)
         rwa [hbot, Submodule.mem_bot] at hmem
       simpa [mulVec_single_one] using congr_fun hmul 0
     have hentry := (linfNorm_le_iff (by norm_num) (B - M)).mp hB 0 0

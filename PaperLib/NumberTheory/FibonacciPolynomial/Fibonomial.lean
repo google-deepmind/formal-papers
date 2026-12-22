@@ -58,6 +58,11 @@ sharpness witnesses.
   `LucasSequence.fibonomial_three_neg_two_four_two`, `LucasSequence.stCatalan_three_neg_two_two`,
   `LucasSequence.genFib_two_neg_one_one_ne_lucasU`, `LucasSequence.norm_fibRatio_two_neg_one`,
   `LucasSequence.genFibonomial_one_zero_one_one_ne`: concrete evaluations and sharpness witnesses.
+
+## References
+
+* Ronald Orozco López, *Interesting Deformed $q$-Series Involving The Central Fibonomial
+  Coefficient*, arXiv:2504.07352 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -917,7 +922,7 @@ theorem genFibonomial_half_eq_qBinom_div_qPochhammer {s t : ℝ} (hs : 0 < s) (h
           q ^ (1 / 2 : ℂ) * q ^ m = q ^ (1 / 2 : ℂ) * q ^ (m : ℂ) := by rw [Complex.cpow_natCast]
           _ = q ^ ((1 / 2 : ℂ) + (m : ℂ)) := (Complex.cpow_add _ _ hq0).symm
           _ = q ^ (((m + 1 : ℕ) : ℂ) - 1 / 2) := by push_cast; ring_nf
-      rw [TauCeti.qPochhammer_succ_left, hmulq, TauCeti.qPochhammer_succ, hpow_m]
+      rw [TauCeti.qPochhammer_succ', hmulq, TauCeti.qPochhammer_succ, hpow_m]
       ring
   have hden_ne : 1 - q ^ ((k : ℂ) - 1 / 2) ≠ 0 := by
     intro h
@@ -1243,7 +1248,7 @@ theorem genFibonomial_half_succ_eq_stCatalan_div_qPochhammer {s t : ℝ} (hs : 0
           TauCeti.qPochhammer (-(q ^ (1 / 2 : ℂ))) q n *
           TauCeti.qPochhammer (-q) q n / TauCeti.qPochhammer q q (n + 1)) /
         (TauCeti.qPochhammer (-(q ^ (1 / 2 : ℂ))) q n * TauCeti.qPochhammer (-q) q n))
-  rw [hφ_split, pow_succ (-1 : ℂ) n, TauCeti.qPochhammer_succ_left, hmulq, h1_half]
+  rw [hφ_split, pow_succ (-1 : ℂ) n, TauCeti.qPochhammer_succ', hmulq, h1_half]
   calc
     (-(q ^ (-(1 / 2 : ℂ))) * (1 - q ^ (1 / 2 : ℂ)) * TauCeti.qPochhammer (q ^ (1 / 2 : ℂ)) q n /
         TauCeti.qPochhammer q q (n + 1)) * ((-1 : ℂ) ^ n * -1) *

@@ -35,20 +35,26 @@ establishing its rational evaluation formula and principal-specialization telesc
 
 ## Source correspondence
 
-- `\label{sec:macdonald_difference_operators}`: foundational $q$-shift automorphisms and
+- foundational $q$-shift automorphisms and
   Vandermonde-cleared first Macdonald difference operator.
-- `\label{def:qshift_and_cleared_macdonald_op}`: `MvPolynomial.qShift`,
+- `MvPolynomial.qShift`,
   `MvPolynomial.qShiftAlgEquiv`, `TauCeti.vandermondeProd`, `TauCeti.macdonaldEigenvalue`,
   `TauCeti.macdonaldClearedOp`.
-- `\label{prop:qshift_properties}`: `MvPolynomial.qShift_eq_aeval_update`,
+- `MvPolynomial.qShift_eq_aeval_update`,
   `MvPolynomial.qShift_monomial`, `MvPolynomial.qShift_one_left`, `MvPolynomial.qShift_mul_left`,
   `MvPolynomial.qShift_comm`, `MvPolynomial.qShiftAlgEquiv_apply`,
   `MvPolynomial.qShiftAlgEquiv_symm_apply`, `MvPolynomial.IsHomogeneous.qShift`,
   `MvPolynomial.rename_qShift`, `MvPolynomial.aeval_qShift`, `MvPolynomial.eval_qShift`.
-- `\label{prop:vandermonde_clearing_and_principal_eval}`: `TauCeti.vandermondeProd_succ`,
+- `TauCeti.vandermondeProd_succ`,
   `TauCeti.vandermondeProd_eq_alternant`, `TauCeti.vandermondeProd_eq_mul_erase`,
   `TauCeti.eval_vandermondeProd_ne_zero`, `TauCeti.eval_macdonaldClearedOp_div_vandermondeProd`,
   `TauCeti.eval_principal_macdonaldClearedOp`.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +123,7 @@ theorem coeff_qShift (q : R) (i : σ) (f : MvPolynomial σ R) (d : σ →₀ ℕ
     (qShift q i f).coeff d = f.coeff d * q ^ d i := by
   classical
   conv_lhs => rw [f.as_sum]
-  rw [map_sum, coeff_sum]; simp only [qShift_monomial, coeff_monomial]; rw [Finset.sum_ite_eq']
+  rw [map_sum, coeff_sum]; simp only [qShift_monomial, coeff_monomial]; rw [Finset.sum_ite_eq]
   by_cases hd : d ∈ f.support
   · rw [ite_eq_left hd]
   · rw [ite_eq_right hd, Finsupp.notMem_support_iff.mp hd, zero_mul]

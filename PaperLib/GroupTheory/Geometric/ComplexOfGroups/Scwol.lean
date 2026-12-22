@@ -31,6 +31,11 @@ trees with unique reduced tree paths.
   `GeometricGroupTheory.ScwolTree.uniqueTreePath`,
   `GeometricGroupTheory.ScwolTree.exists_maximalTree`: trees, maximal trees on connected scwols,
   and unique reduced tree paths.
+
+## References
+
+* Joshua L. Faber, *Sheaves over complexes of groups and developability*, arXiv:2202.05899
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 universe u v w

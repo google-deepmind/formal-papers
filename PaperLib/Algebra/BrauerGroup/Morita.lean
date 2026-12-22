@@ -67,10 +67,7 @@ def endModuleEndAlgEquiv (X : ModuleCat.{v} A) :
   right_inv _ := by ext; rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' r := by
-    ext x
-    change ((r • (1 : CategoryTheory.End X)).asHom).hom x = _
-    simp
+  map_smul' _ _ := rfl
 
 /-- Unfolding equation for `ModuleCat.endModuleEndAlgEquiv`. -/
 theorem endModuleEndAlgEquiv_def (X : ModuleCat.{v} A) (f : CategoryTheory.End X) :
@@ -100,9 +97,9 @@ def endCongrAlgEquiv {X Y : ModuleCat.{v} A} (α : X ≅ Y) :
   right_inv g := by ext : 1; simp
   map_mul' f g := by ext : 1; simp
   map_add' f g := by ext : 1; simp
-  commutes' r := by
+  map_smul' r f := by
     ext : 1
-    change α.inv ≫ (r • 𝟙 X) ≫ α.hom = r • 𝟙 Y
+    change α.inv ≫ (r • f.asHom) ≫ α.hom = r • (α.inv ≫ f.asHom ≫ α.hom)
     simp
 
 /-- Unfolding equation for `ModuleCat.endCongrAlgEquiv`. -/
@@ -168,11 +165,10 @@ def regularEndAlgEquiv : Aᵐᵒᵖ ≃ₐ[R] CategoryTheory.End (ModuleCat.of A
   map_add' a b := by
     refine CategoryTheory.End.ext (hom_ext (LinearMap.ext fun x ↦ ?_))
     exact mul_add x a.unop b.unop
-  commutes' r := by
+  map_smul' r a := by
     refine CategoryTheory.End.ext (hom_ext (LinearMap.ext fun x ↦ ?_))
-    change x * algebraMap R A r = ((r • (1 : CategoryTheory.End (ModuleCat.of A A))).asHom).hom x
-    rw [← Algebra.commutes, Algebra.smul_def]
-    rfl
+    change x * (r • a.unop) = algebraMap R A r * (x * a.unop)
+    rw [Algebra.smul_def, ← mul_assoc, ← Algebra.commutes, mul_assoc]
 
 /-- Unfolding equation for `ModuleCat.regularEndAlgEquiv`. -/
 theorem regularEndAlgEquiv_def (a : Aᵐᵒᵖ) :
@@ -236,12 +232,10 @@ def uliftRegularEndAlgEquiv :
   map_add' a b := by
     refine CategoryTheory.End.ext (hom_ext (LinearMap.ext fun x ↦ ULift.ext ?_))
     exact mul_add x.down a.unop b.unop
-  commutes' r := by
+  map_smul' r a := by
     refine CategoryTheory.End.ext (hom_ext (LinearMap.ext fun x ↦ ULift.ext ?_))
-    change x.down * algebraMap R A r =
-      (((r • (1 : CategoryTheory.End (ModuleCat.of A (ULift.{w} A)))).asHom).hom x).down
-    rw [← Algebra.commutes, Algebra.smul_def]
-    rfl
+    change x.down * (r • a.unop) = algebraMap R A r * (x.down * a.unop)
+    rw [Algebra.smul_def, ← mul_assoc, ← Algebra.commutes, mul_assoc]
 
 /-- Evaluation formula for `ModuleCat.uliftRegularEndAlgEquiv` after `ULift.down`. -/
 theorem uliftRegularEndAlgEquiv_def (a : Aᵐᵒᵖ) (x : ULift.{w} A) :
@@ -286,10 +280,9 @@ noncomputable def endAlgEquiv (e : MoritaEquivalence R A B) (X : ModuleCat.{max 
   right_inv g := by ext : 1; simp
   map_mul' f g := by ext : 1; simp
   map_add' f g := by ext : 1; simp
-  commutes' r := by
+  map_smul' r f := by
     ext : 1
-    change e.eqv.functor.map (r • 𝟙 X) = r • 𝟙 (e.eqv.functor.obj X)
-    rw [Functor.map_smul, CategoryTheory.Functor.map_id]
+    exact e.eqv.functor.map_smul r f.asHom
 
 /-- Unfolding equation for `MoritaEquivalence.endAlgEquiv`. -/
 theorem endAlgEquiv_def (e : MoritaEquivalence R A B) (X : ModuleCat.{max u₁ u₂} A)
@@ -435,7 +428,7 @@ theorem nonempty_algEquiv_of_divisionRing (e : MoritaEquivalence R D E) :
   have : Nontrivial W := inferInstance
   obtain ⟨w₀, hw₀⟩ := exists_ne (0 : W)
   have : IsDomain (CategoryTheory.End W) :=
-    Function.Injective.isDomain Φ.symm.toRingHom Φ.symm.injective
+    Φ.symm.toMulEquiv.isDomain Dᵐᵒᵖ
   have hspan : Submodule.span E {w₀} = ⊤ := span_singleton_eq_top_of_domain_end hw₀
   let flin : ULift.{u₁} E →ₗ[E] W :=
     { toFun x := x.down • w₀

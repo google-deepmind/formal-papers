@@ -5,7 +5,6 @@ public import PaperLib.LinearAlgebra.Quaternion.DualComplexAdjoint
 public import PaperLib.LinearAlgebra.Quaternion.EckartYoung
 public import PaperLib.LinearAlgebra.Quaternion.Pseudoinverse
 
-import PaperLib.LinearAlgebra.Quaternion.SingularValue
 import TauCeti.Analysis.Quaternion.UnitaryMatrix
 
 /-!
@@ -33,9 +32,14 @@ dual quaternion matrices*, Pacific J. Optim. 19 (2023), 257–272.
   `Matrix.exists_isMoorePenroseInverse_quatDual_iff`.
 * `Matrix.exists_nondiag_hermitian_quatDual_fin_two`,
   `Matrix.exists_infinitesimal_singularValue_not_moorePenrose_fin_two`.
--/
 
-@[expose] public section
+## References
+
+* Chen Ling, Liqun Qi, Hong Yan, *Minimax principle for eigenvalues of dual quaternion Hermitian
+  matrices and generalized inverses of dual quaternion matrices*, arXiv:2203.03161 (2022) (CC BY
+  4.0). -/
+
+public section
 open DualNumber TrivSqZeroExt
 open scoped Quaternion Matrix DualNumber.Order
 namespace Matrix
@@ -103,11 +107,8 @@ theorem isHermitian_quatDual_iff {n : Type*} {A : Matrix n n ℍ[R[ε]]} :
 theorem quatDualMk_diagonal {n : Type*} [DecidableEq n] (a b : n → R) :
     quatDualMk (diagonal fun i ↦ (a i : ℍ[R])) (diagonal fun i ↦ (b i : ℍ[R])) =
       diagonal fun i ↦ ((inl (a i) + inr (b i) : R[ε]) : ℍ[R[ε]]) :=
-  ext_quatDual
-    (by rw [quatDualFst_quatDualMk, quatDualFst_diagonal]
-        exact congrArg diagonal (funext fun _ ↦ by simp))
-    (by rw [quatDualSnd_quatDualMk, quatDualSnd_diagonal]
-        exact congrArg diagonal (funext fun _ ↦ by simp))
+  ext_quatDual (by rw [quatDualFst_quatDualMk, quatDualFst_diagonal]; congr 1; funext x; simp)
+    (by rw [quatDualSnd_quatDualMk, quatDualSnd_diagonal]; congr 1; funext x; simp)
 
 /-- Every `R[ε]`-scalar diagonal matrix in `Matrix n n ℍ[R[ε]]` is Hermitian. -/
 theorem isHermitian_diagonal_quatDual {n : Type*} [DecidableEq n] (d : n → R[ε]) :
@@ -144,11 +145,8 @@ theorem quatDualMk_rectDiagonal {m n r : ℕ} (a b : Fin r → R) :
     quatDualMk (rectDiagonal m n fun i ↦ (a i : ℍ[R]))
         (rectDiagonal m n fun i ↦ (b i : ℍ[R])) =
       rectDiagonal m n fun i ↦ ((inl (a i) + inr (b i) : R[ε]) : ℍ[R[ε]]) :=
-  ext_quatDual
-    (by rw [quatDualFst_quatDualMk, quatDualFst_rectDiagonal]
-        exact congrArg (rectDiagonal m n) (funext fun _ ↦ by simp))
-    (by rw [quatDualSnd_quatDualMk, quatDualSnd_rectDiagonal]
-        exact congrArg (rectDiagonal m n) (funext fun _ ↦ by simp))
+  ext_quatDual (by rw [quatDualFst_quatDualMk, quatDualFst_rectDiagonal]; congr 1; funext x; simp)
+    (by rw [quatDualSnd_quatDualMk, quatDualSnd_rectDiagonal]; congr 1; funext x; simp)
 
 /-- Conjugate transpose of a `R[ε]`-scalar rectangular diagonal matrix over `ℍ[R[ε]]`. -/
 @[simp] theorem rectDiagonal_quatDual_conjTranspose {m n r : ℕ} (σ : Fin r → R[ε]) :
@@ -162,11 +160,11 @@ theorem conjTranspose_rectDiagonal_quatDual_mul_self {m n : ℕ} (σ : Fin (min 
     (rectDiagonal m n fun i ↦ (σ i : ℍ[R[ε]]))ᴴ *
         rectDiagonal m n (fun i ↦ (σ i : ℍ[R[ε]])) =
       diagonal fun j : Fin n ↦
-        if hj : (j : ℕ) < m then ((σ ⟨j, lt_min hj j.2⟩ ^ 2 : R[ε]) : ℍ[R[ε]]) else 0 := by
+        if hj : (j : ℕ) < m then ((σ ⟨j, lt_min hj j.isLt⟩ ^ 2 : R[ε]) : ℍ[R[ε]]) else 0 := by
   rw [conjTranspose_rectDiagonal_mul_rectDiagonal]
   refine congrArg diagonal (funext fun j ↦ ?_)
   by_cases hj : (j : ℕ) < m
-  · rw [dite_eq_left ⟨hj, lt_min hj j.2⟩, dite_eq_left hj, Quaternion.star_coe,
+  · rw [dite_eq_left ⟨hj, lt_min hj j.isLt⟩, dite_eq_left hj, Quaternion.star_coe,
       ← Quaternion.coe_mul, sq]
   · rw [dite_eq_right (fun h ↦ hj h.1), dite_eq_right hj]
 end CommRingBridges
@@ -177,7 +175,7 @@ dual-quaternionic unitary matrix `U ∈ unitary (Matrix (Fin m) (Fin m) ℍ[ℝ[
 theorem exists_quatDualUnitary_ext_orthonormal {m r : ℕ} (hr : r ≤ m)
     {U₁ : Matrix (Fin m) (Fin r) ℍ[ℝ[ε]]} (hU₁ : U₁ᴴ * U₁ = 1) :
     ∃ U ∈ unitary (Matrix (Fin m) (Fin m) ℍ[ℝ[ε]]),
-      ∀ (i : Fin m) (j : Fin r), U i ⟨j.1, lt_of_lt_of_le j.2 hr⟩ = U₁ i j := by
+      ∀ (i : Fin m) (j : Fin r), U i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ = U₁ i j := by
   have h₀ : (quatDualFst U₁)ᴴ * quatDualFst U₁ = 1 := by simpa using congrArg quatDualFst hU₁
   have h₁ : (quatDualFst U₁)ᴴ * quatDualSnd U₁ + (quatDualSnd U₁)ᴴ * quatDualFst U₁ = 0 := by
     simpa [add_comm] using congrArg quatDualSnd hU₁
@@ -187,23 +185,23 @@ theorem exists_quatDualUnitary_ext_orthonormal {m r : ℕ} (hr : r ≤ m)
       congr_fun₂ h₀ a b
   obtain ⟨U₀, hU₀_vec⟩ := exists_quatUnitary_ext_orthonormal hr v hv
   have hU₀_col (i : Fin m) (j : Fin r) :
-      U₀.1 i ⟨j.1, lt_of_lt_of_le j.2 hr⟩ = quatDualFst U₁ i j := by
+      U₀.val i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ = quatDualFst U₁ i j := by
     simpa [v, Matrix.mulVec_single_one, Fin.castLE] using congrFun (hU₀_vec j) i
-  let C : Matrix (Fin m) (Fin r) ℍ[ℝ] := U₀.1ᴴ * quatDualSnd U₁
-  have hU₀C : U₀.1 * C = quatDualSnd U₁ := by
-    rw [← Matrix.mul_assoc, unitary_mul_conj U₀.2, Matrix.one_mul]
+  let C : Matrix (Fin m) (Fin r) ℍ[ℝ] := U₀.valᴴ * quatDualSnd U₁
+  have hU₀C : U₀.val * C = quatDualSnd U₁ := by
+    rw [← Matrix.mul_assoc, unitary_mul_conj U₀.property, Matrix.one_mul]
   have hC_top (a b : Fin r) :
-      C ⟨a.1, lt_of_lt_of_le a.2 hr⟩ b = ((quatDualFst U₁)ᴴ * quatDualSnd U₁) a b := by
+      C ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ b = ((quatDualFst U₁)ᴴ * quatDualSnd U₁) a b := by
     simp only [C, Matrix.mul_apply, conjTranspose_apply, hU₀_col]
   let S : Matrix (Fin m) (Fin m) ℍ[ℝ] := Matrix.of fun i j ↦
-    if hj : (j : ℕ) < r then C i ⟨j.1, hj⟩
-    else if hi : (i : ℕ) < r then -star (C j ⟨i.1, hi⟩) else 0
+    if hj : (j : ℕ) < r then C i ⟨j.val, hj⟩
+    else if hi : (i : ℕ) < r then -star (C j ⟨i.val, hi⟩) else 0
   have hS_skew : S ∈ skewAdjoint (Matrix (Fin m) (Fin m) ℍ[ℝ]) := by
     rw [skewAdjoint.mem_iff, star_eq_conjTranspose]
     refine Matrix.ext fun i j ↦ ?_
     simp only [S, conjTranspose_apply, of_apply, Matrix.neg_apply]
     by_cases hi : (i : ℕ) < r <;> by_cases hj : (j : ℕ) < r <;> simp only [hi, hj, ↓reduceDIte]
-    · let ia : Fin r := ⟨i.1, hi⟩; let jb : Fin r := ⟨j.1, hj⟩
+    · let ia : Fin r := ⟨i.val, hi⟩; let jb : Fin r := ⟨j.val, hj⟩
       have hst : star (((quatDualFst U₁)ᴴ * quatDualSnd U₁) jb ia) =
           ((quatDualSnd U₁)ᴴ * quatDualFst U₁) ia jb := by
         change ((quatDualFst U₁)ᴴ * quatDualSnd U₁)ᴴ ia jb = _
@@ -211,19 +209,18 @@ theorem exists_quatDualUnitary_ext_orthonormal {m r : ℕ} (hr : r ≤ m)
       rw [hC_top jb ia, hC_top ia jb, hst]
       exact eq_neg_of_add_eq_zero_right (by simpa using congr_fun₂ h₁ ia jb)
     all_goals simp
-  have hUS_skew : (U₀.1 * S) * U₀.1ᴴ ∈ skewAdjoint (Matrix (Fin m) (Fin m) ℍ[ℝ]) := by
+  have hUS_skew : (U₀.val * S) * U₀.valᴴ ∈ skewAdjoint (Matrix (Fin m) (Fin m) ℍ[ℝ]) := by
     rw [skewAdjoint.mem_iff, star_eq_conjTranspose] at hS_skew ⊢
     simp [conjTranspose_mul, hS_skew, Matrix.mul_assoc]
-  refine ⟨quatDualMk U₀.1 (U₀.1 * S), (mem_unitary_quatDual_iff' _).mpr
+  refine ⟨quatDualMk U₀.val (U₀.val * S), (mem_unitary_quatDual_iff' _).mpr
       ⟨by simp [quatDualFst_quatDualMk],
        by simpa [quatDualFst_quatDualMk, quatDualSnd_quatDualMk] using hUS_skew⟩,
-    fun i j ↦ (quatDual_apply_eq_iff (A := quatDualMk U₀.1 (U₀.1 * S)) (B := U₁)).mpr
-      ⟨by rw [show quatDualFst (quatDualMk U₀.1 (U₀.1 * S)) = U₀.1 from quatDualFst_quatDualMk _ _]
-          exact hU₀_col i j, ?_⟩⟩
-  rw [show quatDualSnd (quatDualMk U₀.1 (U₀.1 * S)) = U₀.1 * S from quatDualSnd_quatDualMk _ _]
-  have hSj (k : Fin m) : S k ⟨j.1, lt_of_lt_of_le j.2 hr⟩ = C k j := by simp [S, j.2]
-  calc (U₀.1 * S) i ⟨j.1, lt_of_lt_of_le j.2 hr⟩
-      = ∑ k : Fin m, U₀.1 i k * C k j := by simp [Matrix.mul_apply, hSj]
+    fun i j ↦ (quatDual_apply_eq_iff (A := quatDualMk U₀.val (U₀.val * S)) (B := U₁)).mpr
+      ⟨by rw [quatDualFst_quatDualMk]; exact hU₀_col i j, ?_⟩⟩
+  rw [quatDualSnd_quatDualMk]
+  have hSj (k : Fin m) : S k ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ = C k j := by simp [S, j.isLt]
+  calc (U₀.val * S) i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩
+      = ∑ k : Fin m, U₀.val i k * C k j := by simp [Matrix.mul_apply, hSj]
     _ = quatDualSnd U₁ i j := congr_fun₂ hU₀C i j
 
 end DualDiagonalAndOrthonormalExt
@@ -248,10 +245,10 @@ theorem eq_of_unitary_diagonal_quaternion {m : ℕ}
   · let last : Fin m := ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩
     let M : ℝ := max 0 (max (-μ₁ last) (-μ₂ last))
     have hnn₁ (i : Fin m) : 0 ≤ μ₁ i + M := by
-      linarith [hμ₁ (show i ≤ last from Nat.le_sub_one_of_lt i.2),
+      linarith [hμ₁ (show i ≤ last from Nat.le_sub_one_of_lt i.isLt),
         (le_max_left (-μ₁ last) (-μ₂ last)).trans (le_max_right 0 _)]
     have hnn₂ (i : Fin m) : 0 ≤ μ₂ i + M := by
-      linarith [hμ₂ (show i ≤ last from Nat.le_sub_one_of_lt i.2),
+      linarith [hμ₂ (show i ≤ last from Nat.le_sub_one_of_lt i.isLt),
         (le_max_right (-μ₁ last) (-μ₂ last)).trans (le_max_right 0 _)]
     let σ₁ : Fin (min m m) → ℝ := fun i ↦ μ₁ (Fin.cast (min_self m) i) + M
     let σ₂ : Fin (min m m) → ℝ := fun i ↦ μ₂ (Fin.cast (min_self m) i) + M
@@ -272,7 +269,7 @@ theorem eq_of_unitary_diagonal_quaternion {m : ℕ}
         Matrix.ext fun i j ↦ by
           by_cases hij : i = j
           · subst hij; rw [rectDiagonal_apply_same m m _ i i rfl (by simp)]
-            simp [Quaternion.coe_add, ← Quaternion.coe_mul_eq_smul]
+            simp [← Quaternion.coe_mul_eq_smul]
           · rw [rectDiagonal_apply_ne m m _ (Fin.val_ne_of_ne hij), Matrix.add_apply,
               diagonal_apply_ne _ hij, Matrix.smul_apply, Matrix.one_apply_ne hij, smul_zero,
               add_zero]
@@ -344,7 +341,7 @@ private lemma exists_commuting_quatUnitary_diagonal :
         Matrix.ext fun i ↦ i.elim0⟩
     · classical
       let c : ℝ := μ ⟨0, hm⟩
-      have hμ_le_c (i : Fin m) : μ i ≤ c := hμ (Nat.zero_le i.1)
+      have hμ_le_c (i : Fin m) : μ i ≤ c := hμ (Nat.zero_le i.val)
       let g : Fin m → ℝ := fun i ↦ if μ i = c then 1 else 0
       have hg_anti : Antitone g := fun i j hij ↦ by
         dsimp only [g]; split_ifs with hjc hic hic
@@ -360,10 +357,10 @@ private lemma exists_commuting_quatUnitary_diagonal :
       have hk_pos : 0 < k := (h_eq_c_iff ⟨0, hm⟩).mp rfl
       let e : Fin k ⊕ Fin (m - k) ≃ Fin m :=
         finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk_le))
-      have he_inl_val (a : Fin k) : (e (Sum.inl a) : ℕ) = a.1 := by simp [e]
-      have he_inr_val (b : Fin (m - k)) : (e (Sum.inr b) : ℕ) = k + b.1 := by simp [e]
+      have he_inl_val (a : Fin k) : (e (Sum.inl a) : ℕ) = a.val := by simp [e]
+      have he_inr_val (b : Fin (m - k)) : (e (Sum.inr b) : ℕ) = k + b.val := by simp [e]
       have hμ_inl (a : Fin k) : μ (e (Sum.inl a)) = c :=
-        (h_eq_c_iff _).mpr (by rw [he_inl_val]; exact a.2)
+        (h_eq_c_iff _).mpr (by rw [he_inl_val]; exact a.isLt)
       have hμ_inr_lt (b : Fin (m - k)) : μ (e (Sum.inr b)) < c :=
         lt_of_le_of_ne (hμ_le_c _) fun h ↦ by
           have hlt := (h_eq_c_iff _).mp h; rw [he_inr_val] at hlt; omega
@@ -593,9 +590,9 @@ theorem eq_of_unitary_diagonal_quatDual {m : ℕ}
   let c : ℝ := μ i₀
   let Sc : Finset (Fin m) := Finset.univ.filter fun i ↦ μ i = c
   let e : Fin Sc.card ≃o Sc := Sc.orderIsoOfFin rfl
-  let f : Fin Sc.card → Fin m := fun a ↦ (e a).1
+  let f : Fin Sc.card → Fin m := fun a ↦ (e a).val
   have hf_inj : Function.Injective f := Subtype.val_injective.comp e.injective
-  have he_μ (a : Fin Sc.card) : μ (f a) = c := (Finset.mem_filter.mp (e a).2).2
+  have he_μ (a : Fin Sc.card) : μ (f a) = c := (Finset.mem_filter.mp (e a).property).2
   have hnot_range (y : Fin m) (hy : y ∉ Set.range f) : μ y ≠ c := fun hyc ↦
     hy ⟨e.symm ⟨y, Finset.mem_filter.mpr ⟨Finset.mem_univ y, hyc⟩⟩,
       congrArg Subtype.val (e.apply_symm_apply _)⟩
@@ -626,7 +623,7 @@ theorem eq_of_unitary_diagonal_quatDual {m : ℕ}
   simpa [ν₁, ν₂, hea₀] using congrFun hν_eq a₀
 
 /-- Canonical antitone `ℝ[ε]`-valued eigenvalue tuple of a Hermitian dual-quaternion matrix. -/
-noncomputable def IsHermitian.dualQuatEigenvalues {m : ℕ}
+@[expose] noncomputable def IsHermitian.dualQuatEigenvalues {m : ℕ}
     {A : Matrix (Fin m) (Fin m) ℍ[ℝ[ε]]} (hA : A.IsHermitian) : Fin m → ℝ[ε] :=
   hA.exists_unitary_mul_diagonal_mul_conjTranspose_quatDual.choose_spec.choose
 
@@ -755,15 +752,15 @@ private lemma unitary_block_corner_mem {p r : ℕ} (hr : r ≤ p)
     (h_tr : ∀ (i j : Fin p), (i : ℕ) < r → r ≤ (j : ℕ) → P₀ i j = 0)
     (h_bl : ∀ (i j : Fin p), r ≤ (i : ℕ) → (j : ℕ) < r → P₀ i j = 0) :
     (P₀.submatrix
-      (fun a : Fin (p - r) ↦ (⟨r + a.1, by omega⟩ : Fin p))
-      (fun b : Fin (p - r) ↦ (⟨r + b.1, by omega⟩ : Fin p))) ∈
+      (fun a : Fin (p - r) ↦ (⟨r + a.val, by omega⟩ : Fin p))
+      (fun b : Fin (p - r) ↦ (⟨r + b.val, by omega⟩ : Fin p))) ∈
         unitary (Matrix (Fin (p - r)) (Fin (p - r)) ℍ[ℝ]) := by
-  let f : Fin (p - r) → Fin p := fun a ↦ ⟨r + a.1, by omega⟩
+  let f : Fin (p - r) → Fin p := fun a ↦ ⟨r + a.val, by omega⟩
   have hf_inj : Function.Injective f := fun a b h ↦
     Fin.ext (Nat.add_left_cancel (congrArg Fin.val h))
   have hnot_range (y : Fin p) (hy : y ∉ Set.range f) : (y : ℕ) < r := by
     by_contra hge
-    exact hy ⟨⟨y.1 - r, by omega⟩, Fin.ext (by dsimp [f]; omega)⟩
+    exact hy ⟨⟨y.val - r, by omega⟩, Fin.ext (by dsimp [f]; omega)⟩
   exact submatrix_unitary_of_offDiag_zero hP₀ f hf_inj
     (fun y b hy ↦ h_tr y (f b) (hnot_range y hy) (by dsimp [f]; omega))
     (fun a y hy ↦ h_bl (f a) y (by dsimp [f]; omega) (hnot_range y hy))
@@ -778,15 +775,15 @@ private lemma exists_svd_block_reduction_quatDual {m n : ℕ}
       V₁ ∈ unitary (Matrix (Fin n) (Fin n) ℍ[ℝ[ε]]) ∧
       Antitone d ∧
       (∀ j : Fin n, r ≤ (j : ℕ) → d j = 0) ∧
-      (∀ a : Fin r, 0 < (d ⟨a.1, lt_of_lt_of_le a.2 hr_n⟩).fst) ∧
+      (∀ a : Fin r, 0 < (d ⟨a.val, lt_of_lt_of_le a.isLt hr_n⟩).fst) ∧
       (∀ a : Fin r, DualNumber.IsAppreciable (s a)) ∧
-      (∀ a : Fin r, s a ^ 2 = d ⟨a.1, lt_of_lt_of_le a.2 hr_n⟩) ∧
-      (∀ a : Fin r, s a = DualNumber.dualSqrt (d ⟨a.1, lt_of_lt_of_le a.2 hr_n⟩)) ∧
-      (∀ (i : Fin m) (a : Fin r), (U₁ᴴ * A * V₁) i ⟨a.1, lt_of_lt_of_le a.2 hr_n⟩ =
-        if (i : ℕ) = a.1 then (s a : ℍ[ℝ[ε]]) else 0) ∧
+      (∀ a : Fin r, s a ^ 2 = d ⟨a.val, lt_of_lt_of_le a.isLt hr_n⟩) ∧
+      (∀ a : Fin r, s a = DualNumber.dualSqrt (d ⟨a.val, lt_of_lt_of_le a.isLt hr_n⟩)) ∧
+      (∀ (i : Fin m) (a : Fin r), (U₁ᴴ * A * V₁) i ⟨a.val, lt_of_lt_of_le a.isLt hr_n⟩ =
+        if (i : ℕ) = a.val then (s a : ℍ[ℝ[ε]]) else 0) ∧
       (∀ (i : Fin m) (j : Fin n), r ≤ (j : ℕ) → (U₁ᴴ * A * V₁).quatDualFst i j = 0) ∧
       (∀ (a : Fin r) (j : Fin n), r ≤ (j : ℕ) →
-        (U₁ᴴ * A * V₁) ⟨a.1, lt_of_lt_of_le a.2 hr_m⟩ j = 0) := by
+        (U₁ᴴ * A * V₁) ⟨a.val, lt_of_lt_of_le a.isLt hr_m⟩ j = 0) := by
   obtain ⟨V₁, d, hV₁, hd_anti, hAV₁⟩ :=
     (isHermitian_conjTranspose_mul_self A).exists_unitary_mul_diagonal_mul_conjTranspose_quatDual
   let B : Matrix (Fin m) (Fin n) ℍ[ℝ[ε]] := A * V₁
@@ -803,24 +800,24 @@ private lemma exists_svd_block_reduction_quatDual {m n : ℕ}
   have hd_zero_of_ge (j : Fin n) (hj : r ≤ (j : ℕ)) : d j = 0 :=
     (hd_prop j).2 (le_antisymm (not_lt.mp fun hp ↦ Nat.not_lt.mpr hj ((hpos_iff j).mp hp))
       (hd_prop j).1)
-  let s : Fin r → ℝ[ε] := fun a ↦ DualNumber.dualSqrt (d ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩)
-  have hs_pos_fst (a : Fin r) : 0 < (d ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩).fst :=
-    (hpos_iff ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩).mpr a.2
+  let s : Fin r → ℝ[ε] := fun a ↦ DualNumber.dualSqrt (d ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩)
+  have hs_pos_fst (a : Fin r) : 0 < (d ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩).fst :=
+    (hpos_iff ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩).mpr a.isLt
   have hs_app (a : Fin r) : DualNumber.IsAppreciable (s a) :=
     DualNumber.isAppreciable_dualSqrt_of_fst_pos (hs_pos_fst a)
-  have hs_sq (a : Fin r) : s a ^ 2 = d ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩ :=
+  have hs_sq (a : Fin r) : s a ^ 2 = d ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩ :=
     DualNumber.sq_dualSqrt (hs_pos_fst a)
   let U_cols : Matrix (Fin m) (Fin r) ℍ[ℝ[ε]] := Matrix.of fun i a ↦
-    B i ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩ * ((Ring.inverse (s a) : ℝ[ε]) : ℍ[ℝ[ε]])
+    B i ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩ * ((Ring.inverse (s a) : ℝ[ε]) : ℍ[ℝ[ε]])
   have hU_cols_orth : U_colsᴴ * U_cols = 1 := by
     refine Matrix.ext fun a b ↦ ?_
-    let a' : Fin n := ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩
-    let b' : Fin n := ⟨b.1, lt_of_lt_of_le b.2 hr_le_n⟩
+    let a' : Fin n := ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩
+    let b' : Fin n := ⟨b.val, lt_of_lt_of_le b.isLt hr_le_n⟩
     let ca : ℍ[ℝ[ε]] := ((Ring.inverse (s a) : ℝ[ε]) : ℍ[ℝ[ε]])
     let cb : ℍ[ℝ[ε]] := ((Ring.inverse (s b) : ℝ[ε]) : ℍ[ℝ[ε]])
     have hterm (i : Fin m) : U_colsᴴ a i * U_cols i b = ca * (Bᴴ a' i * B i b') * cb := by
       dsimp only [U_cols, conjTranspose_apply, of_apply, a', b', ca, cb]
-      rw [star_mul (B i ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩)
+      rw [star_mul (B i ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩)
         ((Ring.inverse (s a) : ℝ[ε]) : ℍ[ℝ[ε]]), Quaternion.star_coe, mul_assoc, mul_assoc,
         mul_assoc]
     calc (U_colsᴴ * U_cols) a b
@@ -857,34 +854,34 @@ private lemma exists_svd_block_reduction_quatDual {m n : ℕ}
     dsimp only [M]; rw [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
       ← Matrix.mul_assoc U₁ U₁ᴴ, unitary_mul_conj hU₁, Matrix.one_mul, hB_gram]
   have hB_col_lt (i : Fin m) (a : Fin r) :
-      B i ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩ =
-        U₁ i ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ * (s a : ℍ[ℝ[ε]]) := by
+      B i ⟨a.val, lt_of_lt_of_le a.isLt hr_le_n⟩ =
+        U₁ i ⟨a.val, lt_of_lt_of_le a.isLt hr_le_m⟩ * (s a : ℍ[ℝ[ε]]) := by
     rw [hU₁_col i a]; dsimp only [U_cols, of_apply]
     rw [mul_assoc, ← Quaternion.coe_mul,
       DualNumber.ringInverse_mul_of_isAppreciable (hs_app a), Quaternion.coe_one, mul_one]
   have hM_left (i : Fin m) (a : Fin r) :
-      M i ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩ = if (i : ℕ) = a.1 then (s a : ℍ[ℝ[ε]]) else 0 := by
-    calc M i ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩
-        = ∑ k : Fin m, U₁ᴴ i k * (U₁ k ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ * (s a : ℍ[ℝ[ε]])) := by
+      M i ⟨a.val, a.isLt.trans_le hr_le_n⟩ = if (i : ℕ) = a.val then (s a : ℍ[ℝ[ε]]) else 0 := by
+    calc M i ⟨a.val, a.isLt.trans_le hr_le_n⟩
+        = ∑ k : Fin m, U₁ᴴ i k * (U₁ k ⟨a.val, a.isLt.trans_le hr_le_m⟩ * (s a : ℍ[ℝ[ε]])) := by
             dsimp only [M]; rw [Matrix.mul_apply]
             exact Finset.sum_congr rfl fun k _ ↦ by rw [hB_col_lt k a]
-      _ = (U₁ᴴ * U₁) i ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ * (s a : ℍ[ℝ[ε]]) := by
+      _ = (U₁ᴴ * U₁) i ⟨a.val, a.isLt.trans_le hr_le_m⟩ * (s a : ℍ[ℝ[ε]]) := by
             rw [Matrix.mul_apply, Finset.sum_mul]
             exact Finset.sum_congr rfl fun _ _ ↦ (mul_assoc _ _ _).symm
-      _ = if (i : ℕ) = a.1 then (s a : ℍ[ℝ[ε]]) else 0 := by
+      _ = if (i : ℕ) = a.val then (s a : ℍ[ℝ[ε]]) else 0 := by
             rw [unitary_conj_mul hU₁, Matrix.one_apply]
-            by_cases hia : (i : ℕ) = a.1
+            by_cases hia : (i : ℕ) = a.val
             · rw [ite_eq_left (Fin.ext hia), ite_eq_left hia, one_mul]
             · rw [ite_eq_right (fun e ↦ hia (congrArg Fin.val e)), ite_eq_right hia, zero_mul]
   have hM_fst_right (i : Fin m) (j : Fin n) (hj : r ≤ (j : ℕ)) : M.quatDualFst i j = 0 :=
     col_quatDualFst_eq_zero_of_gram_diag M j
       (by rw [hM_gram, diagonal_apply_eq, hd_zero_of_ge j hj]; rfl) i
   have hM_top_right (a : Fin r) (j : Fin n) (hj : r ≤ (j : ℕ)) :
-      M ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ j = 0 := by
-    let a_n : Fin n := ⟨a.1, lt_of_lt_of_le a.2 hr_le_n⟩
-    let a_m : Fin m := ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩
+      M ⟨a.val, a.isLt.trans_le hr_le_m⟩ j = 0 := by
+    let a_n : Fin n := ⟨a.val, a.isLt.trans_le hr_le_n⟩
+    let a_m : Fin m := ⟨a.val, a.isLt.trans_le hr_le_m⟩
     have horth : (Mᴴ * M) a_n j = 0 := by
-      rw [hM_gram, diagonal_apply_ne _ (fun e ↦ by have : a.1 = j.1 := congrArg Fin.val e; omega)]
+      rw [hM_gram, diagonal_apply_ne _ fun e ↦ by have : (a : ℕ) = j := congrArg Fin.val e; omega]
     rw [Matrix.mul_apply, Finset.sum_eq_single a_m
       (fun k _ hka ↦ by
         rw [conjTranspose_apply, hM_left k a, ite_eq_right (fun e ↦ hka (Fin.ext e))]
@@ -912,8 +909,8 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
   obtain ⟨U₁, V₁, d, r, hr_le_n, hr_le_m, s, hU₁, hV₁, hd_anti, _, hs_pos_fst, _, _, hs_def,
     hM_left, hM_fst_right, hM_top_right⟩ := exists_svd_block_reduction_quatDual A
   let M : Matrix (Fin m) (Fin n) ℍ[ℝ[ε]] := U₁ᴴ * A * V₁
-  let M₂₂ := M.quatDualSnd.submatrix (fun x : Fin (m - r) ↦ ⟨r + x.1, by omega⟩)
-    (fun y : Fin (n - r) ↦ ⟨r + y.1, by omega⟩)
+  let M₂₂ := M.quatDualSnd.submatrix (fun x : Fin (m - r) ↦ ⟨r + x.val, by omega⟩)
+    (fun y : Fin (n - r) ↦ ⟨r + y.val, by omega⟩)
   obtain ⟨U₂_sub, V₂_sub, τ, hU₂_sub, hV₂_sub, hτ_anti, hτ_nn, hM₂₂_svd⟩ :=
     exists_ordered_svd_quaternion M₂₂
   let e_m : Fin r ⊕ Fin (m - r) ≃ Fin m :=
@@ -933,18 +930,19 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
     reindex_mem_unitary_any e_n <| fromBlocks_mem_unitary (one_mem _) <|
       (mem_unitary_quatDual_iff _).mpr ⟨by simpa using hV₂_sub, by simp⟩
   let σ : Fin (min m n) → ℝ[ε] := fun i ↦
-    if hi : (i : ℕ) < r then s ⟨i.1, hi⟩
+    if hi : (i : ℕ) < r then s ⟨i.val, hi⟩
     else inr (τ ⟨(i : ℕ) - r, lt_min
-      (by have := (Nat.lt_min.mp i.2).1; omega) (by have := (Nat.lt_min.mp i.2).2; omega)⟩)
+      (by have := (Nat.lt_min.mp i.isLt).1; omega)
+      (by have := (Nat.lt_min.mp i.isLt).2; omega)⟩)
   have hσ_anti : Antitone σ := fun i j hij ↦ by
     dsimp only [σ]
     by_cases hi : (i : ℕ) < r <;> by_cases hj : (j : ℕ) < r
     · rw [dite_eq_left hi, dite_eq_left hj, hs_def, hs_def]
-      exact DualNumber.dualSqrt_mono (hs_pos_fst ⟨j.1, hj⟩) (hd_anti (by simpa using hij))
+      exact DualNumber.dualSqrt_mono (hs_pos_fst ⟨j.val, hj⟩) (hd_anti (by simpa using hij))
     · rw [dite_eq_left hi, dite_eq_right hj]
-      have hpos : 0 < (s ⟨i.1, hi⟩).fst := by
-        rw [hs_def, DualNumber.dualSqrt_of_fst_pos (hs_pos_fst ⟨i.1, hi⟩)]
-        exact Real.sqrt_pos.mpr (hs_pos_fst ⟨i.1, hi⟩)
+      have hpos : 0 < (s ⟨i.val, hi⟩).fst := by
+        rw [hs_def, DualNumber.dualSqrt_of_fst_pos (hs_pos_fst ⟨i.val, hi⟩)]
+        exact Real.sqrt_pos.mpr (hs_pos_fst ⟨i.val, hi⟩)
       exact (DualNumber.lt_of_fst_lt (by simpa using hpos)).le
     · omega
     · rw [dite_eq_right hi, dite_eq_right hj, DualNumber.inr_le_inr_iff]
@@ -964,10 +962,10 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
     let D_top : Matrix (Fin r) (Fin r) ℍ[ℝ[ε]] := diagonal fun a ↦ (s a : ℍ[ℝ[ε]])
     let D_bot : Matrix (Fin (m - r)) (Fin (n - r)) ℍ[ℝ] :=
       rectDiagonal (m - r) (n - r) fun k ↦ (τ k : ℍ[ℝ])
-    have hex_inl (a : Fin r) : (e_m.symm.symm (Sum.inl a) : ℕ) = a.1 := by simp [e_m]
-    have hey_inl (b : Fin r) : (e_n.symm.symm (Sum.inl b) : ℕ) = b.1 := by simp [e_n]
-    have hex_inr (a : Fin (m - r)) : (e_m.symm.symm (Sum.inr a) : ℕ) = r + a.1 := by simp [e_m]
-    have hey_inr (b : Fin (n - r)) : (e_n.symm.symm (Sum.inr b) : ℕ) = r + b.1 := by simp [e_n]
+    have hex_inl (a : Fin r) : (e_m.symm.symm (Sum.inl a) : ℕ) = a.val := by simp [e_m]
+    have hey_inl (b : Fin r) : (e_n.symm.symm (Sum.inl b) : ℕ) = b.val := by simp [e_n]
+    have hex_inr (a : Fin (m - r)) : (e_m.symm.symm (Sum.inr a) : ℕ) = r + a.val := by simp [e_m]
+    have hey_inr (b : Fin (n - r)) : (e_n.symm.symm (Sum.inr b) : ℕ) = r + b.val := by simp [e_n]
     have hrect_re : reindex e_m.symm e_n.symm (rectDiagonal m n fun i ↦ (σ i : ℍ[ℝ[ε]])) =
         fromBlocks D_top 0 0 (quatDualMk 0 D_bot) := by
       refine Matrix.ext fun x y ↦ ?_
@@ -978,10 +976,10 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
           have heq_idx : (e_m.symm.symm (Sum.inl a) : ℕ) = (e_n.symm.symm (Sum.inl a) : ℕ) :=
             (hex_inl a).trans (hey_inl a).symm
           have hlt_idx : (e_m.symm.symm (Sum.inl a) : ℕ) < min m n := by
-            rw [hex_inl]; exact lt_min (lt_of_lt_of_le a.2 hr_le_m) (lt_of_lt_of_le a.2 hr_le_n)
+            rw [hex_inl]; exact lt_min (a.isLt.trans_le hr_le_m) (a.isLt.trans_le hr_le_n)
           rw [diagonal_apply_eq, rectDiagonal_apply_same m n _ _ _ heq_idx hlt_idx]
           dsimp only [σ]
-          rw [dite_eq_left (by rw [hex_inl]; exact a.2)]
+          rw [dite_eq_left (by rw [hex_inl]; exact a.isLt)]
           exact congrArg (fun t ↦ (s t : ℍ[ℝ[ε]])) (Fin.ext (hex_inl a))
         · rw [diagonal_apply_ne _ hab, rectDiagonal_apply_ne m n _
             (by rw [hex_inl, hey_inl]; exact Fin.val_ne_of_ne hab)]
@@ -991,17 +989,18 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
         exact rectDiagonal_apply_ne m n _ (by rw [hex_inr, hey_inl]; omega)
       · simp only [reindex_apply, submatrix_apply, fromBlocks_apply₂₂]
         have hex := hex_inr a; have hey := hey_inr b
-        by_cases hab : a.1 = b.1
-        · have hmin_sub : a.1 < min (m - r) (n - r) := lt_min a.2 (hab ▸ b.2)
-          have hmin : r + a.1 < min m n := lt_min (by omega) (by omega)
+        by_cases hab : a.val = b.val
+        · have hmin_sub : a.val < min (m - r) (n - r) := lt_min a.isLt (hab ▸ b.isLt)
+          have hmin : r + a.val < min m n := lt_min (by omega) (by omega)
           have heq_idx : (e_m.symm.symm (Sum.inr a) : ℕ) = (e_n.symm.symm (Sum.inr b) : ℕ) := by
             rw [hex, hey, hab]
           have hlt_idx : (e_m.symm.symm (Sum.inr a) : ℕ) < min m n := by rw [hex]; exact hmin
           rw [rectDiagonal_apply_same m n _ _ _ heq_idx hlt_idx]
-          have hσ_val : σ ⟨e_m.symm.symm (Sum.inr a), hlt_idx⟩ = inr (τ ⟨a.1, hmin_sub⟩) := by
+          have hσ_val :
+              σ ⟨e_m.symm.symm (Sum.inr a), hlt_idx⟩ = inr (τ ⟨a.val, hmin_sub⟩) := by
             dsimp only [σ]
             rw [dite_eq_right (by rw [hex]; omega)]
-            congr 2; ext; change (e_m.symm.symm (Sum.inr a) : ℕ) - r = a.1; rw [hex]; omega
+            congr 2; ext; change (e_m.symm.symm (Sum.inr a) : ℕ) - r = a.val; rw [hex]; omega
           rw [hσ_val]
           apply Quaternion.dualNumberEquiv.injective
           refine TrivSqZeroExt.ext ?_ ?_
@@ -1025,9 +1024,9 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
     have hM_re : reindex e_m.symm e_n.symm M = fromBlocks D_top 0 0 (quatDualMk 0 M₂₂) := by
       refine Matrix.ext fun x y ↦ ?_
       rcases x with a | a <;> rcases y with b | b
-      · have hex : e_m.symm.symm (Sum.inl a) = ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ :=
+      · have hex : e_m.symm.symm (Sum.inl a) = ⟨a.val, lt_of_lt_of_le a.isLt hr_le_m⟩ :=
           Fin.ext (hex_inl a)
-        have hey : e_n.symm.symm (Sum.inl b) = ⟨b.1, lt_of_lt_of_le b.2 hr_le_n⟩ :=
+        have hey : e_n.symm.symm (Sum.inl b) = ⟨b.val, lt_of_lt_of_le b.isLt hr_le_n⟩ :=
           Fin.ext (hey_inl b)
         simp only [reindex_apply, submatrix_apply, fromBlocks_apply₁₁, D_top]
         rw [hex, hey]; dsimp only [M]; rw [hM_left]
@@ -1035,15 +1034,15 @@ theorem exists_ordered_svd_quatDual {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[
         · subst hab; simp
         · simp [hab, Fin.val_ne_of_ne hab]
       · simp only [reindex_apply, submatrix_apply, fromBlocks_apply₁₂, Matrix.zero_apply]
-        rw [show e_m.symm.symm (Sum.inl a) = ⟨a.1, lt_of_lt_of_le a.2 hr_le_m⟩ from
+        rw [show e_m.symm.symm (Sum.inl a) = ⟨a.val, lt_of_lt_of_le a.isLt hr_le_m⟩ from
           Fin.ext (hex_inl a)]
         exact hM_top_right a (e_n.symm.symm (Sum.inr b)) (by rw [hey_inr]; omega)
       · simp only [reindex_apply, submatrix_apply, fromBlocks_apply₂₁, Matrix.zero_apply]
-        rw [show e_n.symm.symm (Sum.inl b) = ⟨b.1, lt_of_lt_of_le b.2 hr_le_n⟩ from
+        rw [show e_n.symm.symm (Sum.inl b) = ⟨b.val, lt_of_lt_of_le b.isLt hr_le_n⟩ from
             Fin.ext (hey_inl b)]
         dsimp only [M]; rw [hM_left _ b, ite_eq_right (by rw [hex_inr]; omega)]
-      · have hex : e_m.symm.symm (Sum.inr a) = ⟨r + a.1, by omega⟩ := Fin.ext (hex_inr a)
-        have hey : e_n.symm.symm (Sum.inr b) = ⟨r + b.1, by omega⟩ := Fin.ext (hey_inr b)
+      · have hex : e_m.symm.symm (Sum.inr a) = ⟨r + a.val, by omega⟩ := Fin.ext (hex_inr a)
+        have hey : e_n.symm.symm (Sum.inr b) = ⟨r + b.val, by omega⟩ := Fin.ext (hey_inr b)
         simp only [reindex_apply, submatrix_apply, fromBlocks_apply₂₂]; rw [hex, hey]
         exact (quatDual_apply_eq_iff (A := M) (B := quatDualMk 0 M₂₂)).mpr
           ⟨by rw [quatDualFst_quatDualMk, Matrix.zero_apply, hM_fst_right _ _ (by dsimp; omega)],
@@ -1072,10 +1071,10 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
     (hA₁ : A = U₁ * Matrix.rectDiagonal m n (fun i ↦ (σ₁ i : ℍ[ℝ[ε]])) * V₁ᴴ)
     (hA₂ : A = U₂ * Matrix.rectDiagonal m n (fun i ↦ (σ₂ i : ℍ[ℝ[ε]])) * V₂ᴴ) :
     σ₁ = σ₂ := by
-  let g₁ : Fin n → ℝ[ε] := fun j ↦ if hj : (j : ℕ) < m then σ₁ ⟨j, lt_min hj j.2⟩ ^ 2 else 0
-  let g₂ : Fin n → ℝ[ε] := fun j ↦ if hj : (j : ℕ) < m then σ₂ ⟨j, lt_min hj j.2⟩ ^ 2 else 0
+  let g₁ (j : Fin n) : ℝ[ε] := if hj : (j : ℕ) < m then σ₁ ⟨j, lt_min hj j.isLt⟩ ^ 2 else 0
+  let g₂ (j : Fin n) : ℝ[ε] := if hj : (j : ℕ) < m then σ₂ ⟨j, lt_min hj j.isLt⟩ ^ 2 else 0
   have hg_anti {σ : Fin (min m n) → ℝ[ε]} (hanti : Antitone σ) (hnn : ∀ i, 0 ≤ σ i) :
-      Antitone (fun j : Fin n ↦ if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.2⟩ ^ 2 else 0) :=
+      Antitone fun j : Fin n ↦ if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.isLt⟩ ^ 2 else 0 :=
     fun j₁ j₂ hj ↦ by
       dsimp only
       by_cases h₁ : (j₁ : ℕ) < m <;> by_cases h₂ : (j₂ : ℕ) < m
@@ -1088,7 +1087,8 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
       {σ : Fin (min m n) → ℝ[ε]} (hU : U ∈ unitary (Matrix (Fin m) (Fin m) ℍ[ℝ[ε]]))
       (hA : A = U * rectDiagonal m n (fun i ↦ (σ i : ℍ[ℝ[ε]])) * Vᴴ) :
       Aᴴ * A = V * diagonal (fun j : Fin n ↦
-        ((if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.2⟩ ^ 2 else 0 : ℝ[ε]) : ℍ[ℝ[ε]])) * Vᴴ := by
+        ((if hj : (j : ℕ) < m then σ ⟨j, lt_min hj j.isLt⟩ ^ 2 else 0 : ℝ[ε]) : ℍ[ℝ[ε]])) *
+        Vᴴ := by
     rw [hA, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose]
     simp only [Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Uᴴ U, unitary_conj_mul hU, Matrix.one_mul,
@@ -1098,9 +1098,9 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
     eq_of_unitary_diagonal_quatDual hV₁ hV₂ (hg_anti hσ₁_anti hσ₁_nn) (hg_anti hσ₂_anti hσ₂_nn)
       ((hgram hU₁ hA₁).symm.trans (hgram hU₂ hA₂))
   have hsq_eq (i : Fin (min m n)) : σ₁ i ^ 2 = σ₂ i ^ 2 := by
-    have hi_m : (i : ℕ) < m := (Nat.lt_min.mp i.2).1
-    have hi_n : (i : ℕ) < n := (Nat.lt_min.mp i.2).2
-    simpa [g₁, g₂, hi_m] using congrFun hg_eq ⟨i.1, hi_n⟩
+    have hi_m : (i : ℕ) < m := (Nat.lt_min.mp i.isLt).1
+    have hi_n : (i : ℕ) < n := (Nat.lt_min.mp i.isLt).2
+    simpa [g₁, g₂, hi_m] using congrFun hg_eq ⟨i.val, hi_n⟩
   have hfst_nn₁ (i : Fin (min m n)) : 0 ≤ (σ₁ i).fst := by
     simpa using DualNumber.fst_mono (hσ₁_nn i)
   have hfst_nn₂ (i : Fin (min m n)) : 0 ≤ (σ₂ i).fst := by
@@ -1165,14 +1165,14 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
       (Y : Matrix (Fin q) (Fin q) ℍ[ℝ]) (i : Fin p) (j : Fin q) (hi : r ≤ (i : ℕ)) :
       (rectDiagonal p q (fun k : Fin (min m n) ↦ (σf k : ℍ[ℝ])) * Y) i j = 0 := by
     rw [rectDiagonal_mul_apply]; split_ifs with h
-    · rw [hz ⟨i.1, h.2⟩ hi, Quaternion.coe_zero, zero_mul]
+    · rw [hz ⟨i.val, h.2⟩ hi, Quaternion.coe_zero, zero_mul]
     · rfl
   have hD₀_col_zero {p q : ℕ} (σf : Fin (min m n) → ℝ)
       (hz : ∀ i : Fin (min m n), r ≤ (i : ℕ) → σf i = 0)
       (X : Matrix (Fin p) (Fin p) ℍ[ℝ]) (i : Fin p) (j : Fin q) (hj : r ≤ (j : ℕ)) :
       (X * rectDiagonal p q (fun k : Fin (min m n) ↦ (σf k : ℍ[ℝ]))) i j = 0 := by
     rw [mul_rectDiagonal_apply]; split_ifs with h
-    · rw [hz ⟨j.1, h.2⟩ hj, Quaternion.coe_zero, mul_zero]
+    · rw [hz ⟨j.val, h.2⟩ hj, Quaternion.coe_zero, mul_zero]
     · rfl
   have hoff_tr {p q : ℕ} (hp : r ≤ p) {X : Matrix (Fin p) (Fin p) ℍ[ℝ]}
       {Y : Matrix (Fin q) (Fin q) ℍ[ℝ]}
@@ -1180,48 +1180,48 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
         X * rectDiagonal p q (fun i ↦ ((σ₂ i).fst : ℍ[ℝ])))
       (i j : Fin q) (hi : (i : ℕ) < r) (hj : r ≤ (j : ℕ)) : Y i j = 0 := by
     have hi_min : (i : ℕ) < min m n := lt_of_lt_of_le hi hr_min
-    have hlhs := congr_fun₂ hinter0 ⟨i.1, lt_of_lt_of_le hi hp⟩ j
+    have hlhs := congr_fun₂ hinter0 ⟨i.val, lt_of_lt_of_le hi hp⟩ j
     rw [hD₀_col_zero _ hfst_zero₂ X _ j hj, rectDiagonal_mul_apply,
-      dite_eq_left ⟨i.2, hi_min⟩, Quaternion.coe_mul_eq_smul] at hlhs
-    exact (smul_eq_zero.mp hlhs).resolve_left ((hpos_iff₁ ⟨i.1, hi_min⟩).mpr hi).ne'
+      dite_eq_left ⟨i.isLt, hi_min⟩, Quaternion.coe_mul_eq_smul] at hlhs
+    exact (smul_eq_zero.mp hlhs).resolve_left ((hpos_iff₁ ⟨i.val, hi_min⟩).mpr hi).ne'
   have hoff_bl {p q : ℕ} (hq : r ≤ q) {X : Matrix (Fin p) (Fin p) ℍ[ℝ]}
       {Y : Matrix (Fin q) (Fin q) ℍ[ℝ]}
       (hinter0 : rectDiagonal p q (fun i ↦ ((σ₁ i).fst : ℍ[ℝ])) * Y =
         X * rectDiagonal p q (fun i ↦ ((σ₂ i).fst : ℍ[ℝ])))
       (i j : Fin p) (hi : r ≤ (i : ℕ)) (hj : (j : ℕ) < r) : X i j = 0 := by
     have hj_min : (j : ℕ) < min m n := lt_of_lt_of_le hj hr_min
-    have hrhs := congr_fun₂ hinter0 i ⟨j.1, lt_of_lt_of_le hj hq⟩
+    have hrhs := congr_fun₂ hinter0 i ⟨j.val, lt_of_lt_of_le hj hq⟩
     rw [hD₀_row_zero _ hfst_zero₁ Y i _ hi, mul_rectDiagonal_apply,
-      dite_eq_left ⟨j.2, hj_min⟩, ← coe_quat_comm, Quaternion.coe_mul_eq_smul] at hrhs
-    have hpos₂ : 0 < (σ₂ ⟨j.1, hj_min⟩).fst := by
-      rw [← hfst_eq]; exact (hpos_iff₁ ⟨j.1, hj_min⟩).mpr hj
+      dite_eq_left ⟨j.isLt, hj_min⟩, ← coe_quat_comm, Quaternion.coe_mul_eq_smul] at hrhs
+    have hpos₂ : 0 < (σ₂ ⟨j.val, hj_min⟩).fst := by
+      rw [← hfst_eq]; exact (hpos_iff₁ ⟨j.val, hj_min⟩).mpr hj
     exact (smul_eq_zero.mp hrhs.symm).resolve_left hpos₂.ne'
   let P₂₂ : Matrix (Fin (m - r)) (Fin (m - r)) ℍ[ℝ] :=
-    P₀.submatrix (fun a ↦ ⟨r + a.1, by omega⟩) (fun b ↦ ⟨r + b.1, by omega⟩)
+    P₀.submatrix (fun a ↦ ⟨r + a.val, by omega⟩) (fun b ↦ ⟨r + b.val, by omega⟩)
   let Q₂₂ : Matrix (Fin (n - r)) (Fin (n - r)) ℍ[ℝ] :=
-    Q₀.submatrix (fun a ↦ ⟨r + a.1, by omega⟩) (fun b ↦ ⟨r + b.1, by omega⟩)
+    Q₀.submatrix (fun a ↦ ⟨r + a.val, by omega⟩) (fun b ↦ ⟨r + b.val, by omega⟩)
   have hP₂₂ : P₂₂ ∈ unitary (Matrix (Fin (m - r)) (Fin (m - r)) ℍ[ℝ]) :=
     unitary_block_corner_mem hr_m hP₀ (hoff_tr hr_n hfst_inter_adj) (hoff_bl hr_n hfst_inter)
   have hQ₂₂ : Q₂₂ ∈ unitary (Matrix (Fin (n - r)) (Fin (n - r)) ℍ[ℝ]) :=
     unitary_block_corner_mem hr_n hQ₀ (hoff_tr hr_m hfst_inter) (hoff_bl hr_m hfst_inter_adj)
-  have hshift_idx (k : Fin (min (m - r) (n - r))) : r + k.1 < min m n :=
-    lt_min (by have := (Nat.lt_min.mp k.2).1; omega) (by have := (Nat.lt_min.mp k.2).2; omega)
-  let τ₁ : Fin (min (m - r) (n - r)) → ℝ := fun k ↦ (σ₁ ⟨r + k.1, hshift_idx k⟩).snd
-  let τ₂ : Fin (min (m - r) (n - r)) → ℝ := fun k ↦ (σ₂ ⟨r + k.1, hshift_idx k⟩).snd
+  have hshift_idx (k : Fin (min (m - r) (n - r))) : r + k.val < min m n := by
+    have := Nat.lt_min.mp k.isLt; exact lt_min (by omega) (by omega)
+  let τ₁ : Fin (min (m - r) (n - r)) → ℝ := fun k ↦ (σ₁ ⟨r + k.val, hshift_idx k⟩).snd
+  let τ₂ : Fin (min (m - r) (n - r)) → ℝ := fun k ↦ (σ₂ ⟨r + k.val, hshift_idx k⟩).snd
   have hτ_prop {σ : Fin (min m n) → ℝ[ε]} (hanti : Antitone σ) (hnn : ∀ i, 0 ≤ σ i)
       (hz : ∀ i : Fin (min m n), r ≤ (i : ℕ) → (σ i).fst = 0) :
-      Antitone (fun k : Fin (min (m - r) (n - r)) ↦ (σ ⟨r + k.1, hshift_idx k⟩).snd) ∧
-        ∀ k : Fin (min (m - r) (n - r)), 0 ≤ (σ ⟨r + k.1, hshift_idx k⟩).snd :=
-    ⟨fun a b hab ↦ (DualNumber.le_def.mp (hanti (show (⟨r + a.1, _⟩ : Fin (min m n)) ≤ ⟨r + b.1, _⟩
+      Antitone (fun k : Fin (min (m - r) (n - r)) ↦ (σ ⟨r + k.val, hshift_idx k⟩).snd) ∧
+        ∀ k : Fin (min (m - r) (n - r)), 0 ≤ (σ ⟨r + k.val, hshift_idx k⟩).snd :=
+    ⟨fun a b hab ↦ (DualNumber.le_def.mp (hanti (show (⟨r + a.val, _⟩ : Fin _) ≤ ⟨r + b.val, _⟩
       from Nat.add_le_add_left hab r))).resolve_left
         (by rw [hz _ (by dsimp; omega), hz _ (by dsimp; omega)]; exact lt_irrefl _) |>.2,
-     fun k ↦ (DualNumber.nonneg_iff.mp (hnn ⟨r + k.1, hshift_idx k⟩)).resolve_left
+     fun k ↦ (DualNumber.nonneg_iff.mp (hnn ⟨r + k.val, hshift_idx k⟩)).resolve_left
         (by rw [hz _ (by dsimp; omega)]; exact lt_irrefl _) |>.2⟩
   have hsnd_bot : rectDiagonal (m - r) (n - r) (fun k ↦ (τ₁ k : ℍ[ℝ])) * Q₂₂ =
       P₂₂ * rectDiagonal (m - r) (n - r) (fun k ↦ (τ₂ k : ℍ[ℝ])) := by
     refine Matrix.ext fun a b ↦ ?_
-    let ia : Fin m := ⟨r + a.1, by omega⟩
-    let jb : Fin n := ⟨r + b.1, by omega⟩
+    let ia : Fin m := ⟨r + a.val, by omega⟩
+    let jb : Fin n := ⟨r + b.val, by omega⟩
     have hsnd := congr_fun₂ (congrArg quatDualSnd hinter) ia jb
     simp only [D₁, D₂, quatDualSnd_mul, quatDualFst_rectDiagonal, quatDualSnd_rectDiagonal,
       Matrix.add_apply] at hsnd
@@ -1234,7 +1234,7 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
       · rw [dite_eq_left (by dsimp [ia]; exact ⟨by omega, lt_min (by omega) (by omega)⟩),
           dite_eq_left h]; rfl
       · rw [dite_eq_right (fun ⟨h1, h2⟩ ↦ h ⟨by dsimp [ia] at h1; omega,
-          lt_min a.2 (by dsimp [ia] at h2; omega)⟩), dite_eq_right h]
+          lt_min a.isLt (by dsimp [ia] at h2; omega)⟩), dite_eq_right h]
     have hrhs : (P₀ * rectDiagonal m n (fun i ↦ ((σ₂ i).snd : ℍ[ℝ]))) ia jb =
         (P₂₂ * rectDiagonal (m - r) (n - r) (fun k ↦ (τ₂ k : ℍ[ℝ]))) a b := by
       rw [mul_rectDiagonal_apply, mul_rectDiagonal_apply]
@@ -1242,7 +1242,7 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
       · rw [dite_eq_left (by dsimp [jb]; exact ⟨by omega, lt_min (by omega) (by omega)⟩),
           dite_eq_left h]; rfl
       · rw [dite_eq_right (fun ⟨h1, h2⟩ ↦ h ⟨by dsimp [jb] at h1; omega,
-          lt_min (by dsimp [jb] at h2; omega) b.2⟩), dite_eq_right h]
+          lt_min (by dsimp [jb] at h2; omega) b.isLt⟩), dite_eq_right h]
     exact hlhs.symm.trans (hsnd.trans hrhs)
   have hτ_eq : τ₁ = τ₂ := by
     let H_bot := rectDiagonal (m - r) (n - r) (fun k ↦ (τ₁ k : ℍ[ℝ]))
@@ -1262,13 +1262,13 @@ theorem eq_of_ordered_svd_quatDual {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℍ[�
   funext i; by_cases hi : (i : ℕ) < r
   · exact happ_eq i (DualNumber.isAppreciable_iff.mpr ((hpos_iff₁ i).mpr hi).ne')
   · refine TrivSqZeroExt.ext (hfst_eq i) ?_
-    let k : Fin (min (m - r) (n - r)) := ⟨(i : ℕ) - r, lt_min
-      (by have := (Nat.lt_min.mp i.2).1; omega) (by have := (Nat.lt_min.mp i.2).2; omega)⟩
-    have hrk : (⟨r + k.1, hshift_idx k⟩ : Fin (min m n)) = i := by ext; dsimp [k]; omega
+    let k : Fin (min (m - r) (n - r)) :=
+      ⟨(i : ℕ) - r, by have := Nat.lt_min.mp i.isLt; exact lt_min (by omega) (by omega)⟩
+    have hrk : (⟨r + k.val, hshift_idx k⟩ : Fin (min m n)) = i := by ext; dsimp [k]; omega
     simpa [τ₁, τ₂, hrk] using congrFun hτ_eq k
 
 /-- Canonical antitone nonnegative `ℝ[ε]`-valued singular value tuple of `A`. -/
-noncomputable def dualQuatSingularValue {m n : ℕ}
+@[expose] noncomputable def dualQuatSingularValue {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) ℍ[ℝ[ε]]) : Fin (min m n) → ℝ[ε] :=
   (exists_ordered_svd_quatDual A).choose_spec.choose_spec.choose
 
@@ -1312,10 +1312,10 @@ theorem dualQuatSingularValue_eq_of_ordered_svd {m n : ℕ}
   exact eq_of_ordered_svd_quatDual hU₀ hU hV₀ hV A.dualQuatSingularValue_antitone hanti
     A.dualQuatSingularValue_nonneg hnn hA₀ hA
 
-/-- Standard part `(A.dualQuatSingularValue i).fst` equals `A.quatDualFst.quatSingularValue i.1`. -/
+/-- Standard part `(A.dualQuatSingularValue i).fst` equals `A.quatDualFst.quatSingularValue i`. -/
 theorem fst_dualQuatSingularValue_eq_quatSingularValue {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) ℍ[ℝ[ε]]) (i : Fin (min m n)) :
-    (A.dualQuatSingularValue i).fst = A.quatDualFst.quatSingularValue i.1 := by
+    (A.dualQuatSingularValue i).fst = A.quatDualFst.quatSingularValue i.val := by
   obtain ⟨U, V, hU, hV, hA⟩ := exists_unitary_eq_rectDiagonal_dualQuatSingularValue A
   have hU₀ := (mem_unitary_quatDual_iff U).mp hU |>.1
   have hV₀ := (mem_unitary_quatDual_iff V).mp hV |>.1
@@ -1367,15 +1367,15 @@ theorem exists_isMoorePenroseInverse_quatDual_iff {m n : ℕ}
   rw [hMP_equiv]; constructor
   · rintro ⟨H, hH⟩ i hσ_ne; by_contra hnot_app
     have hfst0 : (σ i).fst = 0 := by simpa [DualNumber.isAppreciable_iff] using hnot_app
-    have hi_m : (i : ℕ) < m := (Nat.lt_min.mp i.2).1
-    have hi_n : (i : ℕ) < n := (Nat.lt_min.mp i.2).2
-    let im : Fin m := ⟨i.1, hi_m⟩; let jn : Fin n := ⟨i.1, hi_n⟩
+    have hi_m : (i : ℕ) < m := (Nat.lt_min.mp i.isLt).1
+    have hi_n : (i : ℕ) < n := (Nat.lt_min.mp i.isLt).2
+    let im : Fin m := ⟨i.val, hi_m⟩; let jn : Fin n := ⟨i.val, hi_n⟩
     have h1 := congr_fun₂ hH.1 im jn
     have hDHD_ii : (D * H * D) im jn = (σ i : ℍ[ℝ[ε]]) * H jn im * (σ i : ℍ[ℝ[ε]]) := by
-      dsimp only [D]; rw [Matrix.mul_assoc, rectDiagonal_mul_apply, dite_eq_left ⟨hi_n, i.2⟩,
-        mul_rectDiagonal_apply, dite_eq_left ⟨hi_m, i.2⟩, ← mul_assoc]
-    rw [hDHD_ii, show D im jn = (σ i : ℍ[ℝ[ε]]) from rectDiagonal_apply_same m n _ im jn rfl i.2]
-      at h1
+      dsimp only [D]; rw [Matrix.mul_assoc, rectDiagonal_mul_apply, dite_eq_left ⟨hi_n, i.isLt⟩,
+        mul_rectDiagonal_apply, dite_eq_left ⟨hi_m, i.isLt⟩, ← mul_assoc]
+    rw [hDHD_ii] at h1; dsimp only [D] at h1
+    rw [rectDiagonal_apply_same m n _ im jn rfl i.isLt] at h1
     have hfst_σ : (Quaternion.dualNumberEquiv (σ i : ℍ[ℝ[ε]])).fst = 0 := by
       rw [fst_dualNumberEquiv_coe, hfst0, Quaternion.coe_zero]
     have hprod : Quaternion.dualNumberEquiv ((σ i : ℍ[ℝ[ε]]) * H jn im * (σ i : ℍ[ℝ[ε]])) = 0 := by
@@ -1417,7 +1417,7 @@ theorem exists_isMoorePenroseInverse_quatDual_iff {m n : ℕ}
       refine ⟨by
         rw [hdiag]; refine Matrix.ext fun r c ↦ ?_; rw [diagonal_mul]
         by_cases h : (r : ℕ) = (c : ℕ) ∧ (r : ℕ) < min m n
-        · rw [dite_eq_left ⟨h.1 ▸ c.2, h.2⟩, rectDiagonal_apply_same p q _ r c h.1 h.2,
+        · rw [dite_eq_left ⟨h.1 ▸ c.isLt, h.2⟩, rectDiagonal_apply_same p q _ r c h.1 h.2,
             ← Quaternion.coe_mul, hid]
         · rw [rectDiagonal_def, of_apply, dite_eq_right h, mul_zero],
         by rw [hdiag]; exact isHermitian_diagonal_quatDual _⟩
@@ -1468,13 +1468,13 @@ theorem exists_infinitesimal_singularValue_not_moorePenrose_fin_two :
       DualNumber.IsInfinitesimal (A.dualQuatSingularValue ⟨1, by decide⟩) ∧
       ¬ ∃ G : Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]], A.IsMoorePenroseInverse G := by
   let i₀ : Fin (min 2 2) := ⟨0, by decide⟩; let i₁ : Fin (min 2 2) := ⟨1, by decide⟩
-  let σ : Fin (min 2 2) → ℝ[ε] := fun i ↦ if i.1 = 0 then 1 else ε
+  let σ : Fin (min 2 2) → ℝ[ε] := fun i ↦ if i.val = 0 then 1 else ε
   let A : Matrix (Fin 2) (Fin 2) ℍ[ℝ[ε]] := rectDiagonal 2 2 fun i ↦ (σ i : ℍ[ℝ[ε]])
   have hσ_anti : Antitone σ := fun a b hab ↦ by
-    by_cases ha : a.1 = 0 <;> by_cases hb : b.1 = 0
+    by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0
     · simp [σ, ha, hb]
     · simp only [σ, ha, hb, ↓reduceIte]; exact (DualNumber.lt_of_fst_lt (by simp)).le
-    · have : a.1 ≤ b.1 := hab; omega
+    · have : a.val ≤ b.val := hab; omega
     · simp [σ, ha, hb]
   have hσ_nn (i : Fin (min 2 2)) : 0 ≤ σ i := by
     dsimp only [σ]; split_ifs

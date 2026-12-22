@@ -1185,7 +1185,7 @@ theorem exists_analytic_factorization_denef_vdd {n k : ℕ}
   have hT_pre : ∀ t ∈ T, ∃ α : MultiIdx k, multiCoeff k p₀ g α = t :=
     fun t ht ↦ hT_sub ht
   choose pre hpre using hT_pre
-  let S : Finset (MultiIdx k) := T.attach.image fun t ↦ pre t.1 t.2
+  let S : Finset (MultiIdx k) := T.attach.image fun t ↦ pre t.val t.property
   let D : ℕ := S.sup totalDeg + 1
   let B : Finset (MultiIdx k) := finsetMultiIdxLt k D
   have hSB : S ⊆ B := by
@@ -1267,9 +1267,9 @@ theorem exists_analytic_factorization_denef_vdd {n k : ℕ}
       (funext fun q ↦ Finset.sum_apply q B _)
   let eB : B ≃ Fin B.card := B.equivFin
   let a : Fin B.card → (Fin n → ℝ) → ℝ :=
-    fun j x ↦ (A (eB.symm j).1 (fun i ↦ (x i : ℂ))).re
+    fun j x ↦ (A (eB.symm j).val (fun i ↦ (x i : ℂ))).re
   let u : Fin B.card → (Fin n → ℝ) × (Fin k → ℝ) → ℝ :=
-    fun j p ↦ monomEval (eB.symm j).1 (p.2 - y₀) + (H (eB.symm j).1 (realEmbed n k p.1 p.2)).re
+    fun j p ↦ monomEval (eB.symm j).val (p.2 - y₀) + (H (eB.symm j).val (realEmbed n k p.1 p.2)).re
   refine ⟨B.card, a, u, ?_, ?_, ?_, ?_⟩
   · intro j
     have hreal_pi : AnalyticAt ℝ (fun x : Fin n → ℝ ↦ fun i ↦ (x i : ℂ)) x₀ :=
@@ -1277,15 +1277,15 @@ theorem exists_analytic_factorization_denef_vdd {n k : ℕ}
         (Complex.ofRealCLM.analyticAt _).comp
           ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i).analyticAt x₀)
     exact (Complex.reCLM.analyticAt _).comp
-      (((hA_an (eB.symm j).1).restrictScalars (𝕜 := ℝ)).comp hreal_pi)
+      (((hA_an (eB.symm j).val).restrictScalars (𝕜 := ℝ)).comp hreal_pi)
   · intro j
     have hmon_an : AnalyticAt ℝ (fun p : (Fin n → ℝ) × (Fin k → ℝ) ↦
-        monomEval (eB.symm j).1 (p.2 - y₀)) (x₀, y₀) :=
-      (analyticAt_monomEval (eB.symm j).1 y₀).comp_of_eq analyticAt_snd rfl
+        monomEval (eB.symm j).val (p.2 - y₀)) (x₀, y₀) :=
+      (analyticAt_monomEval (eB.symm j).val y₀).comp_of_eq analyticAt_snd rfl
     have hH_re : AnalyticAt ℝ (fun p : (Fin n → ℝ) × (Fin k → ℝ) ↦
-        (H (eB.symm j).1 (realEmbed n k p.1 p.2)).re) (x₀, y₀) :=
+        (H (eB.symm j).val (realEmbed n k p.1 p.2)).re) (x₀, y₀) :=
       (Complex.reCLM.analyticAt _).comp_of_eq
-        (((hH_an (eB.symm j).1).restrictScalars (𝕜 := ℝ)).comp_of_eq
+        (((hH_an (eB.symm j).val).restrictScalars (𝕜 := ℝ)).comp_of_eq
           (analyticAt_realEmbed n k x₀ y₀) rfl) rfl
     exact hmon_an.add hH_re
   · have hA_im_all : ∀ᶠ p : (Fin n → ℝ) × (Fin k → ℝ) in 𝓝 (x₀, y₀),
@@ -1307,19 +1307,20 @@ theorem exists_analytic_factorization_denef_vdd {n k : ℕ}
     rw [hre]
     have hsum_B : ∑ β ∈ B, (A β (fun i ↦ (p.1 i : ℂ)) *
         ((monomEval β (p.2 - y₀) : ℂ) + H β (realEmbed n k p.1 p.2))).re =
-        ∑ β : B, (A β.1 (fun i ↦ (p.1 i : ℂ))).re *
-          (monomEval β.1 (p.2 - y₀) + (H β.1 (realEmbed n k p.1 p.2)).re) := by
+        ∑ β : B, (A β.val (fun i ↦ (p.1 i : ℂ))).re *
+          (monomEval β.val (p.2 - y₀) + (H β.val (realEmbed n k p.1 p.2)).re) := by
       rw [← Finset.sum_attach B]
       refine Finset.sum_congr rfl fun β _ ↦ ?_
-      rw [Complex.mul_re, hpIm β.1 β.2, zero_mul, sub_zero, Complex.add_re, Complex.ofReal_re]
+      rw [Complex.mul_re, hpIm β.val β.property, zero_mul, sub_zero, Complex.add_re,
+        Complex.ofReal_re]
     rw [hsum_B]
-    exact (Equiv.sum_comp eB.symm fun β : B ↦ (A β.1 (fun i ↦ (p.1 i : ℂ))).re *
-      (monomEval β.1 (p.2 - y₀) + (H β.1 (realEmbed n k p.1 p.2)).re)).symm
+    exact (Equiv.sum_comp eB.symm fun β : B ↦ (A β.val (fun i ↦ (p.1 i : ℂ))).re *
+      (monomEval β.val (p.2 - y₀) + (H β.val (realEmbed n k p.1 p.2)).re)).symm
   · intro c ⟨j₀, hj₀⟩ hvan
     let cB : MultiIdx k → ℝ := fun β ↦ if hβ : β ∈ B then c (eB ⟨β, hβ⟩) else 0
     have hex_cB : ∃ β ∈ B, cB β ≠ 0 := by
-      refine ⟨(eB.symm j₀).1, (eB.symm j₀).2, ?_⟩
-      simpa [cB, (eB.symm j₀).2] using hj₀
+      refine ⟨(eB.symm j₀).val, (eB.symm j₀).property, ?_⟩
+      simpa [cB, (eB.symm j₀).property] using hj₀
     obtain ⟨v, hv⟩ := exists_eval_monom_sum_ne_zero B cB hex_cB
     have hline_zero :
         (fun t : ℝ ↦ ∑ j : Fin B.card, c j * u j (x₀, y₀ + t • v)) =ᶠ[𝓝 (0 : ℝ)]
@@ -1369,16 +1370,16 @@ theorem exists_analytic_factorization_denef_vdd {n k : ℕ}
           ∑ β ∈ B, cB β *
             (monomEval β (t • v) + (H β (realEmbed n k x₀ (y₀ + t • v))).re) := by
         have h1 := Equiv.sum_comp eB.symm (fun β : B ↦ c (eB β) *
-          (monomEval β.1 (y₀ + t • v - y₀) +
-            (H β.1 (realEmbed n k x₀ (y₀ + t • v))).re))
+          (monomEval β.val (y₀ + t • v - y₀) +
+            (H β.val (realEmbed n k x₀ (y₀ + t • v))).re))
         simp only [Equiv.apply_symm_apply, add_sub_cancel_left] at h1
         rw [show (∑ j : Fin B.card, c j * u j (x₀, y₀ + t • v)) =
-            ∑ β : B, c (eB β) * (monomEval β.1 (t • v) +
-              (H β.1 (realEmbed n k x₀ (y₀ + t • v))).re) by
+            ∑ β : B, c (eB β) * (monomEval β.val (t • v) +
+              (H β.val (realEmbed n k x₀ (y₀ + t • v))).re) by
           simpa only [u, add_sub_cancel_left] using h1]
         rw [← Finset.sum_attach B]
         refine Finset.sum_congr rfl fun β _ ↦ ?_
-        simp [cB, β.2]
+        simp [cB, β.property]
       rw [hsum_j]
       simp_rw [mul_add]
       rw [Finset.sum_add_distrib]

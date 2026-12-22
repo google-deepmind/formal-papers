@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 
 /-!
@@ -127,19 +128,8 @@ theorem domainH1_inner_eq_setIntegral {Ω : Opens E} (u v : DomainH1 Ω) :
     ⟪u, v⟫_ℝ =
       (∫ x in (Ω : Set E), TauCeti.W1p.value u x * TauCeti.W1p.value v x) +
         ∫ x in (Ω : Set E), ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient v x⟫_ℝ := by
-  rw [Submodule.coe_inner, L2.inner_def]
-  have hint₁ : Integrable (fun x ↦ TauCeti.W1p.value u x * TauCeti.W1p.value v x)
-      (volume.restrict (Ω : Set E)) :=
-    (Lp.memLp (TauCeti.W1p.value u)).integrable_mul (Lp.memLp (TauCeti.W1p.value v))
-  have hint₂ : Integrable (fun x ↦ ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient v x⟫_ℝ)
-      (volume.restrict (Ω : Set E)) :=
-    L2.integrable_inner (TauCeti.W1p.gradient u) (TauCeti.W1p.gradient v)
-  rw [← integral_add hint₁ hint₂]
-  refine integral_congr_ae ?_
-  filter_upwards [TauCeti.W1p.coe_ae_eq_toLp_value_gradient u,
-    TauCeti.W1p.coe_ae_eq_toLp_value_gradient v] with x hu hv
-  rw [hu, hv, WithLp.prod_inner_apply]
-  simp [RCLike.inner_apply, mul_comm]
+  rw [TauCeti.W1p.inner_eq_inner_value_add_inner_gradient, TauCeti.W1p.inner_value_eq_setIntegral,
+    L2.inner_def]
 
 omit [FiniteDimensional ℝ E] in
 /-- Explicit integral formula for the squared Hilbert norm on `DomainH1 Ω`. -/
@@ -236,7 +226,7 @@ theorem toDomainH1_value {Ω : Opens E} (w : DomainH1 Ω) :
 /-- `MemDomainH1` contains the zero function. -/
 theorem memDomainH1_zero (Ω : Opens E) : MemDomainH1 Ω (0 : E → ℝ) :=
   (memDomainH1_iff_exists_domainH1 Ω 0).2 ⟨0, by
-    rw [← TauCeti.W1p.valueL_apply, map_zero]
+    rw [map_zero]
     exact Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set E))⟩
 
 /-- `MemDomainH1` is closed under addition. -/
@@ -334,9 +324,9 @@ theorem weakGrad_zero_ae (Ω : Opens E) :
   have h0 := memDomainH1_zero Ω
   have heq : h0.toDomainH1 = 0 :=
     (h0.eq_toDomainH1 (by
-      rw [← TauCeti.W1p.valueL_apply, map_zero]
+      rw [map_zero]
       exact Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set E)))).symm
-  rw [weakGrad_eq_of_mem h0, heq, ← TauCeti.W1p.gradientL_apply, map_zero]
+  rw [weakGrad_eq_of_mem h0, heq, map_zero]
   exact Lp.coeFn_zero E 2 (volume.restrict (Ω : Set E))
 
 /-- The **Dirichlet energy** `∫_Ω ‖∇u(x)‖² dx` of a function `u : E → ℝ` on `Ω`. -/
@@ -393,8 +383,8 @@ theorem dirichletEnergyOn_smul {Ω : Opens E} (c : ℝ) {u : E → ℝ} (hu : Me
       (hu.value_toDomainH1_ae.const_smul c))).symm
   rw [dirichletEnergyOn_eq_norm_gradient_sq hcu, dirichletEnergyOn_eq_norm_gradient_sq hu, heq]
   have hgrad : TauCeti.W1p.gradient (c • hu.toDomainH1) =
-      c • TauCeti.W1p.gradient hu.toDomainH1 := by
-    simpa only [TauCeti.W1p.gradientL_apply] using map_smul TauCeti.W1p.gradientL c hu.toDomainH1
+      c • TauCeti.W1p.gradient hu.toDomainH1 :=
+    map_smul TauCeti.W1p.gradient c hu.toDomainH1
   rw [hgrad, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
 
 /-- The squared `H¹(Ω)` norm `∫_Ω u(x)² dx + ∫_Ω ‖∇u(x)‖² dx` of a function `u : E → ℝ` on `Ω`. -/
@@ -586,34 +576,33 @@ private theorem lintegral_indicator_compact_gradient_sq_eq_zero {Ω : Opens E} (
   have hweak_eval : ∀ L : StrongDual ℝ (DomainH1 Ω),
       Tendsto (fun n ↦ L (w (ψ n))) atTop (𝓝 (L w₀)) := fun L ↦ by
     have hcont : Continuous (fun x : WeakSpace ℝ (DomainH1 Ω) ↦
-        ((topDualPairing ℝ (DomainH1 Ω)).flip x) L) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ (DomainH1 Ω)).flip L
+        WeakSpace.pairing ℝ (DomainH1 Ω) x L) :=
+      LinearMap.IsWeak.continuous_eval (hB := WeakSpace.isWeak)
+        (WeakSpace.pairing ℝ (DomainH1 Ω)) L
     have heq : ∀ x : DomainH1 Ω,
-        ((topDualPairing ℝ (DomainH1 Ω)).flip (toWeakSpace ℝ (DomainH1 Ω) x)) L = L x := by
+        WeakSpace.pairing ℝ (DomainH1 Ω) (toWeakSpace ℝ (DomainH1 Ω) x) L = L x := by
       intro x
       rfl
     simpa only [Function.comp_def, heq] using (hcont.tendsto _).comp hψ_weak
   -- Therefore `W1p.value w₀ = 0`, hence `w₀ = 0` by `TauCeti.W1p.ext_value`.
   have hw₀ : w₀ = 0 := by
     apply TauCeti.W1p.ext_value
-    rw [← TauCeti.W1p.valueL_apply, ← TauCeti.W1p.valueL_apply, map_zero, TauCeti.W1p.valueL_apply]
+    rw [map_zero]
     have hval_weak : Tendsto (fun n ↦ TauCeti.W1p.value (w (ψ n))) atTop (𝓝 0) :=
       hval_tendsto.comp hψ_mono.tendsto_atTop
     have hinner_zero : ⟪TauCeti.W1p.value w₀, TauCeti.W1p.value w₀⟫_ℝ = 0 := by
       let L : StrongDual ℝ (DomainH1 Ω) :=
-        (innerSL ℝ (TauCeti.W1p.value w₀)).comp TauCeti.W1p.valueL
+        (innerSL ℝ (TauCeti.W1p.value w₀)).comp TauCeti.W1p.value
       have h1 : Tendsto (fun n ↦ L (w (ψ n))) atTop (𝓝 (L w₀)) := hweak_eval L
       have h2 : Tendsto (fun n ↦ L (w (ψ n))) atTop (𝓝 0) := by
         have hcont := (innerSL ℝ (TauCeti.W1p.value w₀)).continuous.tendsto 0 |>.comp hval_weak
-        simpa only [Function.comp_def, map_zero, L, ContinuousLinearMap.comp_apply,
-          TauCeti.W1p.valueL_apply] using hcont
+        simpa only [Function.comp_def, map_zero, L, ContinuousLinearMap.comp_apply] using hcont
       have heq := tendsto_nhds_unique h1 h2
-      simpa only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-        TauCeti.W1p.valueL_apply] using heq
+      simpa only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply] using heq
     exact inner_self_eq_zero.1 hinner_zero
   -- Pair `W1p.gradient (w (ψ n))` against `W1p.gradient u`: this tends to `0`.
   let G_dual : StrongDual ℝ (DomainH1 Ω) :=
-    (innerSL ℝ (TauCeti.W1p.gradient u)).comp TauCeti.W1p.gradientL
+    (innerSL ℝ (TauCeti.W1p.gradient u)).comp TauCeti.W1p.gradient
   have hG_tendsto : Tendsto (fun n ↦ G_dual (w (ψ n))) atTop (𝓝 0) := by
     simpa only [hw₀, map_zero] using hweak_eval G_dual
   -- Lower bound `G_dual (w k)` by `∫_Ω 1_K(u) ‖∇u‖²`.
@@ -626,8 +615,7 @@ private theorem lintegral_indicator_compact_gradient_sq_eq_zero {Ω : Opens E} (
     have hGeval : G_dual (w (ψ n)) =
         ∫ x in (Ω : Set E), φ (ψ n) (TauCeti.W1p.value u x) *
           ‖TauCeti.W1p.gradient u x‖ ^ 2 := by
-      simp only [G_dual, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-        TauCeti.W1p.gradientL_apply]
+      simp only [G_dual, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
       rw [L2.inner_def]
       refine integral_congr_ae ?_
       filter_upwards [TauCeti.W1p.gradient_contDiffComp_ae (by norm_num) (hG_cd (ψ n))
@@ -1084,22 +1072,19 @@ theorem exists_lipschitzComp {Ω : Opens E} {F : ℝ → ℝ} {K : ℝ≥0}
           TauCeti.W1p.norm_le_norm_value_add_norm_gradient _
       _ = dist (TauCeti.W1p.value (v m)) (TauCeti.W1p.value (v n)) +
             dist (TauCeti.W1p.gradient (v m)) (TauCeti.W1p.gradient (v n)) := by
-          rw [← TauCeti.W1p.valueL_apply, map_sub, TauCeti.W1p.valueL_apply,
-            TauCeti.W1p.valueL_apply, TauCeti.W1p.gradient_sub, dist_eq_norm, dist_eq_norm]
+          rw [map_sub, map_sub, dist_eq_norm, dist_eq_norm]
       _ < δ / 2 + δ / 2 := add_lt_add (hN₁ m (le_of_max_le_left hm) n (le_of_max_le_left hn))
             (hN₂ m (le_of_max_le_right hm) n (le_of_max_le_right hn))
       _ = δ := add_halves δ
   obtain ⟨v₀, hv₀⟩ := cauchySeq_tendsto_of_complete hv_cauchy
   have hv₀_val : TauCeti.W1p.value v₀ = fLp := by
-    have hlim : Tendsto (fun n ↦ TauCeti.W1p.value (v n)) atTop (𝓝 (TauCeti.W1p.value v₀)) := by
-      simpa only [Function.comp_def, TauCeti.W1p.valueL_apply] using
-        (TauCeti.W1p.valueL.continuous.tendsto v₀).comp hv₀
+    have hlim : Tendsto (fun n ↦ TauCeti.W1p.value (v n)) atTop (𝓝 (TauCeti.W1p.value v₀)) :=
+      (TauCeti.W1p.value.continuous.tendsto v₀).comp hv₀
     exact tendsto_nhds_unique hlim hval_conv
   have hv₀_grad : TauCeti.W1p.gradient v₀ = gLp := by
     have hlim : Tendsto (fun n ↦ TauCeti.W1p.gradient (v n)) atTop
-        (𝓝 (TauCeti.W1p.gradient v₀)) := by
-      simpa only [Function.comp_def, TauCeti.W1p.gradientL_apply] using
-        (TauCeti.W1p.gradientL.continuous.tendsto v₀).comp hv₀
+        (𝓝 (TauCeti.W1p.gradient v₀)) :=
+      (TauCeti.W1p.gradient.continuous.tendsto v₀).comp hv₀
     exact tendsto_nhds_unique hlim hgrad_conv
   refine ⟨v₀, ?_, ?_, fun hu0 ↦ ?_⟩
   · rw [hv₀_val]; exact hval_memLp.coeFn_toLp
@@ -1238,7 +1223,7 @@ theorem gradient_truncUpper_ae {Ω : Opens E} {M : ℝ} (hM : 0 ≤ M) (u : Doma
   have hgsub : TauCeti.W1p.gradient (truncUpper hM u) =ᵐ[volume.restrict (Ω : Set E)]
       fun x ↦ TauCeti.W1p.gradient u x -
         TauCeti.W1p.gradient (TauCeti.W1p.posPartAbove (by norm_num) hM u) x := by
-    rw [truncUpper, TauCeti.W1p.gradient_sub]
+    rw [truncUpper, map_sub]
     exact Lp.coeFn_sub _ _
   filter_upwards [hgsub, TauCeti.W1p.gradient_posPartAbove_ae (by norm_num) hM u,
     TauCeti.W1p.gradient_ae_eq_zero_on_level_set (by norm_num) u M] with x h1 h2 hlev
@@ -1283,7 +1268,7 @@ theorem norm_value_le_mul_norm_gradient_of_subset_slab {n : ℕ}
     (hΩ : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), x i ∈ Icc a b)
     (u : DomainH1Zero Ω) :
     ‖TauCeti.W1p.value (u : DomainH1 Ω)‖ ≤ (b - a) * ‖TauCeti.W1p.gradient (u : DomainH1 Ω)‖ :=
-  TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_slab hΩ u.2
+  TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_slab hΩ u.property
 
 /-- **Poincaré inequality on a ball-contained domain `Ω ⊆ B(c, R) ⊆ ℝ^{n+1}`**:
 `‖u‖_{L²(Ω)} ≤ 2R ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹₀(Ω)`. -/
@@ -1292,7 +1277,7 @@ theorem norm_value_le_mul_norm_gradient_of_subset_ball {n : ℕ}
     (hΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball c R)
     (u : DomainH1Zero Ω) :
     ‖TauCeti.W1p.value (u : DomainH1 Ω)‖ ≤ 2 * R * ‖TauCeti.W1p.gradient (u : DomainH1 Ω)‖ :=
-  TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball hΩ u.2
+  TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball hΩ u.property
 
 /-- **Poincaré inequality on any bounded open domain `Ω ⊆ ℝ^d` (`d ≥ 1`)**: there exists `C > 0`
 such that `‖u‖_{L²(Ω)} ≤ C ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹₀(Ω)`. -/

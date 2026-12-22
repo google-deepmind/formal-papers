@@ -50,7 +50,8 @@ theorem firstHalf_def (t : I) :
 /-- Real coercion formula `(firstHalf t : ℝ) = min 1 (2 * t)` on `I`. -/
 @[grind =]
 theorem coe_firstHalf (t : I) : (firstHalf t : ℝ) = min 1 (2 * (t : ℝ)) := by
-  rw [firstHalf_def, Set.coe_projIcc, max_eq_right (le_min zero_le_one (by linarith [t.2.1]))]
+  rw [firstHalf_def, Set.coe_projIcc,
+    max_eq_right (le_min zero_le_one (by linarith [t.property.1]))]
 
 /-- Continuity of `unitInterval.firstHalf`. -/
 @[fun_prop]
@@ -90,7 +91,7 @@ theorem secondHalf_def (t : I) :
 /-- Real coercion formula `(secondHalf t : ℝ) = max 0 (2 * t - 1)` on `I`. -/
 @[grind =]
 theorem coe_secondHalf (t : I) : (secondHalf t : ℝ) = max 0 (2 * (t : ℝ) - 1) := by
-  rw [secondHalf_def, Set.coe_projIcc, min_eq_right (by linarith [t.2.2])]
+  rw [secondHalf_def, Set.coe_projIcc, min_eq_right (by linarith [t.property.2])]
 
 /-- Continuity of `unitInterval.secondHalf`. -/
 @[fun_prop]

@@ -88,24 +88,25 @@ theorem starEdges_inter_starEdges_of_adj (G : SimpleGraph V) {u v : V} (h : G.Ad
 `PaperLib.SimpleGraph.starEdges G v`. -/
 @[expose] noncomputable def neighborSetEquivStarEdges (G : SimpleGraph V) (v : V) :
     G.neighborSet v ≃ PaperLib.SimpleGraph.starEdges G v where
-  toFun w := ⟨⟨s(v, w.1), w.2⟩, Sym2.mem_mk_left v w.1⟩
+  toFun w := ⟨⟨s(v, w.val), w.property⟩, Sym2.mem_mk_left v w.val⟩
   invFun e :=
-    ⟨Sym2.Mem.other e.2, by
-      have he : s(v, Sym2.Mem.other e.2) ∈ G.edgeSet := by rw [Sym2.other_spec e.2]; exact e.1.2
+    ⟨Sym2.Mem.other e.property, by
+      have he : s(v, Sym2.Mem.other e.property) ∈ G.edgeSet := by
+          rw [Sym2.other_spec e.property]; exact e.val.property
       exact he⟩
-  left_inv w := Subtype.ext (Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left v w.1)))
-  right_inv e := Subtype.ext (Subtype.ext (Sym2.other_spec e.2))
+  left_inv w := Subtype.ext (Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left v w.val)))
+  right_inv e := Subtype.ext (Subtype.ext (Sym2.other_spec e.property))
 
 /-- Evaluation of `SimpleGraph.neighborSetEquivStarEdges` on a neighbor. -/
 @[simp]
 theorem neighborSetEquivStarEdges_apply (G : SimpleGraph V) (v : V) (w : G.neighborSet v) :
-    (G.neighborSetEquivStarEdges v w : G.edgeSet) = ⟨s(v, w.1), w.2⟩ := rfl
+    (G.neighborSetEquivStarEdges v w : G.edgeSet) = ⟨s(v, w.val), w.property⟩ := rfl
 
 /-- Evaluation of the inverse of `SimpleGraph.neighborSetEquivStarEdges` on an incident edge. -/
 @[simp]
 theorem neighborSetEquivStarEdges_symm_apply (G : SimpleGraph V) (v : V)
     (e : PaperLib.SimpleGraph.starEdges G v) :
-    ((G.neighborSetEquivStarEdges v).symm e : V) = Sym2.Mem.other e.2 := rfl
+    ((G.neighborSetEquivStarEdges v).symm e : V) = Sym2.Mem.other e.property := rfl
 
 /-- The neighbors of an edge `s(u, v)` in `G.lineGraph` are precisely the other edges in
 `PaperLib.SimpleGraph.starEdges G u ∪ PaperLib.SimpleGraph.starEdges G v`. -/
@@ -172,7 +173,7 @@ private lemma exists_subset_starEdges_or_eq_triangle_aux {S : Set G.edgeSet}
       ((Sym2.mem_iff.mp hx₁).resolve_left fun h ↦ he₂a (h ▸ hx₂)) ▸ hx₂
     let c : V := Sym2.Mem.other hb₂
     have he₂_eq : (e₂ : Sym2 V) = s(b, c) := (Sym2.other_spec hb₂).symm
-    have hbc : G.Adj b c := by have : s(b, c) ∈ G.edgeSet := he₂_eq ▸ e₂.2; exact this
+    have hbc : G.Adj b c := by have : s(b, c) ∈ G.edgeSet := he₂_eq ▸ e₂.property; exact this
     have hbc_ne : b ≠ c := hbc.ne
     have hac_ne : a ≠ c := fun h ↦
       he₂a (by rw [PaperLib.SimpleGraph.mem_starEdges_iff, he₂_eq, h]; simp)
@@ -186,7 +187,7 @@ private lemma exists_subset_starEdges_or_eq_triangle_aux {S : Set G.edgeSet}
       rw [he₂_eq, Sym2.mem_iff] at hz₂; exact hz₂.resolve_left (fun h ↦ he₃b (h ▸ hz₃))
     have he₃_eq : (e₃ : Sym2 V) = s(a, c) :=
       (Sym2.mem_and_mem_iff hac_ne).mp ⟨ha₃, hzc ▸ hz₃⟩
-    have hac : G.Adj a c := by have : s(a, c) ∈ G.edgeSet := he₃_eq ▸ e₃.2; exact this
+    have hac : G.Adj a c := by have : s(a, c) ∈ G.edgeSet := he₃_eq ▸ e₃.property; exact this
     refine Or.inr ⟨a, b, c, hab, hbc, hac, hane, hbc_ne, hac_ne, Set.Subset.antisymm ?_ ?_⟩
     · intro e heS
       by_cases h1 : e = ⟨s(a, b), hab⟩; · exact Or.inl h1
@@ -458,7 +459,7 @@ private lemma existsUnique_starCenter_of_two_le {V W : Type*} [Finite V]
     rcases Sym2.mem_iff.mp hzf with hzu | hzx
     · rcases hz_mem with hzv | hz_other
       · exact huv (hzu.symm.trans hzv)
-      · exact hnu (by rw [← hzu, hz_other, ← G.mem_edgeSet, ← he₀_sym]; exact e₀.2)
+      · exact hnu (by rw [← hzu, hz_other, ← G.mem_edgeSet, ← he₀_sym]; exact e₀.property)
     · exact he₀_ne (Subtype.ext
         ((Sym2.mem_and_mem_iff (hx_mem : G.Adj v x).ne).mp ⟨he₀_mem, hzx ▸ hz₀⟩))
 
@@ -722,14 +723,14 @@ private lemma whitneyMap_ne_of_two_le_of_lt_two {V W : Type*} [Finite V]
   rcases Sym2.mem_iff.mp hty with rfl | rfl
   · have he_val : (e : Sym2 V) = s(t, x) :=
       (Sym2.mem_and_mem_iff hxy_ne.symm).mp ⟨hte, he_mem⟩
-    have htx_adj : G.Adj t x := by rw [← G.mem_edgeSet, ← he_val]; exact e.2
+    have htx_adj : G.Adj t x := by rw [← G.mem_edgeSet, ← he_val]; exact e.property
     exact he_ne (Subtype.ext (by rw [he_val, huniq x htx_adj]))
   · have hxu_ne : x ≠ t := fun hxt ↦ by
       have hHedge : s(whitneyMap hG hH hV ψ y, whitneyMap hG hH hV ψ t) ∈ H.edgeSet := by
-        rw [← whitneyMap_edge_eq_mk hG hH hV ψ hyu]; exact (ψ ⟨s(y, t), hyu⟩).2
+        rw [← whitneyMap_edge_eq_mk hG hH hV ψ hyu]; exact (ψ ⟨s(y, t), hyu⟩).property
       exact H.ne_of_adj hHedge (heq.symm.trans (congrArg (whitneyMap hG hH hV ψ) hxt))
     have he_val : (e : Sym2 V) = s(x, t) := (Sym2.mem_and_mem_iff hxu_ne).mp ⟨he_mem, hte⟩
-    have hxt_adj : G.Adj x t := by rw [← G.mem_edgeSet, ← he_val]; exact e.2
+    have hxt_adj : G.Adj x t := by rw [← G.mem_edgeSet, ← he_val]; exact e.property
     have he_eq_sym : (ψ ⟨s(x, t), hxt_adj⟩ : Sym2 W) = (ψ ⟨s(y, t), hyu⟩ : Sym2 W) := by
       rw [whitneyMap_edge_eq_mk hG hH hV ψ hxt_adj, whitneyMap_edge_eq_mk hG hH hV ψ hyu, heq]
     have hsym_eq : s(x, t) = s(y, t) := congrArg Subtype.val (ψ.injective (Subtype.ext he_eq_sym))
@@ -828,7 +829,7 @@ theorem existsUnique_iso_of_lineGraph_iso {V W : Type*} [Finite V]
         · rw [← hinj hay, ← hinj hbx]; exact he_edge.symm
     · intro hadj
       have hmem : s(f x, f y) ∈ H.edgeSet := by
-        rw [← whitneyMap_edge_eq_mk hG hH hV ψ hadj]; exact (ψ ⟨s(x, y), hadj⟩).2
+        rw [← whitneyMap_edge_eq_mk hG hH hV ψ hadj]; exact (ψ ⟨s(x, y), hadj⟩).property
       exact hmem
   let σ : G ≃g H := ⟨e_vert, fun {x y} ↦ hmap_rel⟩
   have hσ_eq : σ.lineGraph = ψ := by
@@ -977,7 +978,7 @@ theorem nonempty_iso_lineGraph_top_fin_three_completeBipartiteGraph :
           simp [mem_edgeSet, completeBipartiteGraph_adj] at he₂ <;> simp [Fin.eq_zero]
   rw [htop₃, hk₁₃]
   let f : (⊤ : SimpleGraph (Fin 3)).edgeSet → Fin 3 := fun e ↦
-    Sym2.lift ⟨fun a b ↦ -(a + b), fun a b ↦ by dsimp; rw [add_comm]⟩ e.1
+    Sym2.lift ⟨fun a b ↦ -(a + b), fun a b ↦ by dsimp; rw [add_comm]⟩ e.val
   let g : Fin 3 → (⊤ : SimpleGraph (Fin 3)).edgeSet := fun k ↦
     ⟨s(k + 1, k + 2), by fin_cases k <;> decide⟩
   have e₁ : (⊤ : SimpleGraph (Fin 3)).edgeSet ≃ Fin 3 :=
@@ -993,7 +994,7 @@ theorem nonempty_iso_lineGraph_top_fin_three_completeBipartiteGraph :
       right_inv := fun k ↦ by fin_cases k <;> decide }
   let e₂ : Fin 3 ≃ (completeBipartiteGraph (Fin 1) (Fin 3)).edgeSet :=
     { toFun := fun k ↦ ⟨s(Sum.inl 0, Sum.inr k), by simp⟩
-      invFun := fun e ↦ Sym2.lift ⟨k13EdgeInr, k13EdgeInr_symm⟩ e.1
+      invFun := fun e ↦ Sym2.lift ⟨k13EdgeInr, k13EdgeInr_symm⟩ e.val
       left_inv := fun k ↦ by simp [k13EdgeInr]
       right_inv := fun ⟨e, he⟩ ↦ by
         induction e using Sym2.inductionOn with

@@ -23,6 +23,12 @@ for bounded measurable processes.
 - `ProbabilityTheory.variance_sum_range_le_of_processAlphaMixing`,
   `ProbabilityTheory.variance_sum_range_le_tsum_processAlphaMixing`: finite-horizon and linear
   partial-sum variance bounds under $\alpha$-mixing.
+
+## References
+
+* Duc Trong Dang, Van Ha Hoang, Phuc Hung Thai, *Nonparametric density estimation for stationary
+  processes under multiplicative measurement errors*, arXiv:2403.13410 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

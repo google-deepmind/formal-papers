@@ -5,7 +5,7 @@ public import Mathlib.Order.BooleanSubalgebra
 public import Mathlib.Order.PrimeIdeal
 public import Mathlib.Order.SupIndep
 
-import PaperLib.Logic.NonClassical.ModalAlgebra
+import Mathlib.Order.Heyting.Hom
 import TauCeti.Order.Atoms
 import TauCeti.Order.Disjoint
 import TauCeti.Order.SupIndep
@@ -60,6 +60,12 @@ finiteness of Boolean algebras:
 - `BooleanSubalgebra.finite_closure`, `BooleanSubalgebra.finite_coe_closure`,
   `BooleanSubalgebra.ncard_closure_le`, `BooleanSubalgebra.natCard_closure_le`: local finiteness
   and sharp `2 ^ (2 ^ |G|)` cardinality bound for generated Boolean subalgebras.
+
+## References
+
+* Tommaso Flaminio, Angelo Gilio, Lluis Godo, Giuseppe Sanfilippo, *Compound conditionals as
+  random quantities and Boolean algebras*, arXiv:2204.14131 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -96,27 +102,37 @@ theorem isAtom_iff_isPrime_principal {a : B} :
     rw [hcompl]
     exact (Order.Ideal.principal aᶜ).isIdeal
   · refine isAtom_iff_le_or_le_compl.mpr ⟨fun h ↦ ?_, fun x ↦ ?_⟩
-    · exact Order.PFilter.bot_notMem (Order.PFilter.principal a) (by simp [h])
+    · exact hP.compl_ideal.toIdeal.bot_mem (by simp [h])
     · classical
       by_cases hax : a ≤ x
       · exact Or.inl hax
-      · exact Or.inr ((Order.PFilter.compl_mem_iff_notMem
-          (P := Order.PFilter.principal a)).mpr hax)
+      · refine Or.inr ?_
+        by_contra haxc
+        have hxI : x ∈ hP.compl_ideal.toIdeal := hax
+        have hxcI : xᶜ ∈ hP.compl_ideal.toIdeal := haxc
+        have htopI : (⊤ : B) ∈ hP.compl_ideal.toIdeal :=
+          sup_compl_eq_top (x := x) ▸ hP.compl_ideal.toIdeal.sup_mem hxI hxcI
+        exact htopI Order.PFilter.top_mem
 
 /-- The subtype `{a : B // IsAtom a}` of atoms of a Boolean algebra is pairwise disjoint. -/
 theorem pairwise_disjoint_atom :
     Pairwise (Function.onFun Disjoint (Subtype.val : {a : B // IsAtom a} → B)) :=
-  fun a b hab ↦ a.2.disjoint_of_ne b.2 (Subtype.coe_ne_coe.mpr hab)
+  fun a b hab ↦ a.property.disjoint_of_ne b.property (Subtype.coe_ne_coe.mpr hab)
 
 /-- Two atoms in `{a : B // IsAtom a}` have disjoint underlying elements iff they are distinct. -/
 @[simp, grind =]
 theorem disjoint_coe_atom_iff_ne {a b : {a : B // IsAtom a}} :
-    Disjoint a.1 b.1 ↔ a ≠ b := pairwise_disjoint_atom.disjoint_iff_ne a.2.ne_bot
+    Disjoint a.val b.val ↔ a ≠ b := pairwise_disjoint_atom.disjoint_iff_ne a.property.ne_bot
 
 /-- An atom in a Boolean algebra is join-prime: `a ≤ x ⊔ y ↔ a ≤ x ∨ a ≤ y`. -/
 theorem isAtom_le_sup_iff {a x y : B} (ha : IsAtom a) : a ≤ x ⊔ y ↔ a ≤ x ∨ a ≤ y := by
-  have : (Order.PFilter.principal a).IsPrime := isAtom_iff_isPrime_principal.mp ha
-  exact Order.PFilter.sup_mem_iff (P := Order.PFilter.principal a)
+  refine ⟨fun h ↦ ?_, fun h ↦
+    h.elim (fun hx ↦ hx.trans le_sup_left) (fun hy ↦ hy.trans le_sup_right)⟩
+  rcases (isAtom_iff_le_or_disjoint.mp ha).2 x with hax | hdisj
+  · exact Or.inl hax
+  · refine Or.inr ?_
+    rw [← inf_eq_left.mpr h, inf_sup_left, hdisj.eq_bot, bot_sup_eq]
+    exact inf_le_right
 
 /-- An atom in a Boolean algebra lies below a finite supremum `s.sup f` if and only if it lies
 below `f i` for some `i ∈ s`. -/
@@ -133,7 +149,7 @@ theorem supIndep_subtype_val_atom (s : Finset {a : B // IsAtom a}) : s.SupIndep 
   rw [Finset.supIndep_iff_disjoint_erase]
   intro a _
   exact Finset.disjoint_sup_right.mpr fun b hb ↦
-    a.2.disjoint_of_ne b.2 (Subtype.coe_ne_coe.mpr (Finset.ne_of_mem_erase hb).symm)
+    a.property.disjoint_of_ne b.property (Subtype.coe_ne_coe.mpr (Finset.ne_of_mem_erase hb).symm)
 
 /-- If a finite indexed family of atoms in a Boolean algebra has supremum `⊤`, then the complement
 of every element is realized as the supremum of a subfamily. -/
@@ -147,20 +163,20 @@ variable (B) in
 /-- Involutive complementation equivalence `{a : B // IsAtom a} ≃ {c : B // IsCoatom c}` between
 atoms and coatoms of a Boolean algebra `B`. -/
 def atomEquivCoatom : {a : B // IsAtom a} ≃ {c : B // IsCoatom c} where
-  toFun a := ⟨a.1ᶜ, a.2.compl⟩
-  invFun c := ⟨c.1ᶜ, c.2.compl⟩
-  left_inv a := Subtype.ext (compl_compl a.1)
-  right_inv c := Subtype.ext (compl_compl c.1)
+  toFun a := ⟨a.valᶜ, a.property.compl⟩
+  invFun c := ⟨c.valᶜ, c.property.compl⟩
+  left_inv a := Subtype.ext (compl_compl a.val)
+  right_inv c := Subtype.ext (compl_compl c.val)
 
 lemma atomEquivCoatom_def : atomEquivCoatom B =
-    ⟨fun a ↦ ⟨a.1ᶜ, a.2.compl⟩, fun c ↦ ⟨c.1ᶜ, c.2.compl⟩,
-      fun a ↦ Subtype.ext (compl_compl a.1), fun c ↦ Subtype.ext (compl_compl c.1)⟩ := rfl
+    ⟨fun a ↦ ⟨a.valᶜ, a.property.compl⟩, fun c ↦ ⟨c.valᶜ, c.property.compl⟩,
+      fun a ↦ Subtype.ext (compl_compl a.val), fun c ↦ Subtype.ext (compl_compl c.val)⟩ := rfl
 
 @[simp, grind =] theorem atomEquivCoatom_apply (a : {a : B // IsAtom a}) :
-    atomEquivCoatom B a = ⟨a.1ᶜ, a.2.compl⟩ := rfl
+    atomEquivCoatom B a = ⟨a.valᶜ, a.property.compl⟩ := rfl
 
 @[simp, grind =] theorem atomEquivCoatom_symm_apply (c : {c : B // IsCoatom c}) :
-    (atomEquivCoatom B).symm c = ⟨c.1ᶜ, c.2.compl⟩ := rfl
+    (atomEquivCoatom B).symm c = ⟨c.valᶜ, c.property.compl⟩ := rfl
 
 end AtomCharacterizations
 
@@ -170,26 +186,26 @@ section OrderIsoTransfer
 equivalence `{a : A // IsAtom a} ≃ {b : B // IsAtom b}` between their subtypes of atoms. -/
 def orderIsoAtomEquiv {A B : Type*} [PartialOrder A] [OrderBot A] [PartialOrder B] [OrderBot B]
     (e : A ≃o B) : {a : A // IsAtom a} ≃ {b : B // IsAtom b} where
-  toFun a := ⟨e a.1, (e.isAtom_iff a.1).mpr a.2⟩
-  invFun b := ⟨e.symm b.1, (e.symm.isAtom_iff b.1).mpr b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
+  toFun a := ⟨e a.val, (e.isAtom_iff a.val).mpr a.property⟩
+  invFun b := ⟨e.symm b.val, (e.symm.isAtom_iff b.val).mpr b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
 
 lemma orderIsoAtomEquiv_def {A B : Type*} [PartialOrder A] [OrderBot A]
     [PartialOrder B] [OrderBot B] (e : A ≃o B) :
     orderIsoAtomEquiv e =
-      ⟨fun a ↦ ⟨e a.1, (e.isAtom_iff a.1).mpr a.2⟩,
-        fun b ↦ ⟨e.symm b.1, (e.symm.isAtom_iff b.1).mpr b.2⟩,
-        fun a ↦ Subtype.ext (e.symm_apply_apply a.1),
-        fun b ↦ Subtype.ext (e.apply_symm_apply b.1)⟩ := rfl
+      ⟨fun a ↦ ⟨e a.val, (e.isAtom_iff a.val).mpr a.property⟩,
+        fun b ↦ ⟨e.symm b.val, (e.symm.isAtom_iff b.val).mpr b.property⟩,
+        fun a ↦ Subtype.ext (e.symm_apply_apply a.val),
+        fun b ↦ Subtype.ext (e.apply_symm_apply b.val)⟩ := rfl
 
 @[simp, grind =] theorem orderIsoAtomEquiv_apply {A B : Type*} [PartialOrder A] [OrderBot A]
     [PartialOrder B] [OrderBot B] (e : A ≃o B) (a : {a : A // IsAtom a}) :
-    orderIsoAtomEquiv e a = ⟨e a.1, (e.isAtom_iff a.1).mpr a.2⟩ := rfl
+    orderIsoAtomEquiv e a = ⟨e a.val, (e.isAtom_iff a.val).mpr a.property⟩ := rfl
 
 @[simp, grind =] theorem orderIsoAtomEquiv_symm_apply {A B : Type*} [PartialOrder A] [OrderBot A]
     [PartialOrder B] [OrderBot B] (e : A ≃o B) (b : {b : B // IsAtom b}) :
-    (orderIsoAtomEquiv e).symm b = ⟨e.symm b.1, (e.symm.isAtom_iff b.1).mpr b.2⟩ := rfl
+    (orderIsoAtomEquiv e).symm b = ⟨e.symm b.val, (e.symm.isAtom_iff b.val).mpr b.property⟩ := rfl
 
 @[simp, grind =] theorem orderIsoAtomEquiv_refl (A : Type*) [PartialOrder A] [OrderBot A] :
     orderIsoAtomEquiv (OrderIso.refl A) = Equiv.refl {a : A // IsAtom a} := by ext a; rfl
@@ -209,14 +225,14 @@ variable {B : Type*} [BooleanAlgebra B] [WellFoundedLT B]
 
 /-- In a Boolean algebra `B` satisfying the descending chain condition (`WellFoundedLT B`), the set
 of atoms below any element `x : B` is finite. -/
-theorem finite_atomsBelow (x : B) : {a : {a : B // IsAtom a} | a.1 ≤ x}.Finite := by
+theorem finite_atomsBelow (x : B) : {a : {a : B // IsAtom a} | a.val ≤ x}.Finite := by
   obtain ⟨s, hatom, -, hsup⟩ := TauCeti.exists_finset_isAtom_sup_eq x
   refine (s.finite_toSet.preimage Subtype.val_injective.injOn).subset fun a ha ↦ ?_
-  change a.1 ≤ x at ha
+  change a.val ≤ x at ha
   rw [← hsup] at ha
-  obtain ⟨b, hbs, hab⟩ := (isAtom_le_finset_sup_iff a.2).mp ha
-  change a.1 ≤ b at hab
-  have heq : a.1 = b := ((hatom b hbs).le_iff_eq a.2.ne_bot).mp hab
+  obtain ⟨b, hbs, hab⟩ := (isAtom_le_finset_sup_iff a.property).mp ha
+  change a.val ≤ b at hab
+  have heq : a.val = b := ((hatom b hbs).le_iff_eq a.property.ne_bot).mp hab
   simpa [heq] using hbs
 
 /-- The finite set `At(x)` of atoms below `x` in a Boolean algebra satisfying `WellFoundedLT`. -/
@@ -226,10 +242,10 @@ noncomputable def atomsBelow (x : B) : Finset {a : B // IsAtom a} :=
 lemma atomsBelow_def (x : B) : atomsBelow x = (finite_atomsBelow x).toFinset := rfl
 
 @[simp, grind =] theorem mem_atomsBelow {x : B} {a : {a : B // IsAtom a}} :
-    a ∈ atomsBelow x ↔ a.1 ≤ x := by simp [atomsBelow_def]
+    a ∈ atomsBelow x ↔ a.val ≤ x := by simp [atomsBelow_def]
 
 @[simp, grind =] theorem coe_atomsBelow (x : B) :
-    (atomsBelow x : Set {a : B // IsAtom a}) = {a | a.1 ≤ x} := by ext a; simp
+    (atomsBelow x : Set {a : B // IsAtom a}) = {a | a.val ≤ x} := by ext a; simp
 
 /-- Every element `x` of a Boolean algebra satisfying `WellFoundedLT` equals the supremum of the
 finite set of atoms below `x`. -/
@@ -245,21 +261,23 @@ finite set of atoms below `x`. -/
 @[simp, grind =] theorem atomsBelow_sup_coe (s : Finset {a : B // IsAtom a}) :
     atomsBelow (s.sup Subtype.val) = s := by
   ext a
-  rw [mem_atomsBelow, isAtom_le_finset_sup_iff a.2]
+  rw [mem_atomsBelow, isAtom_le_finset_sup_iff a.property]
   refine ⟨fun ⟨b, hbs, hab⟩ ↦ ?_, fun ha ↦ ⟨a, ha, le_rfl⟩⟩
-  exact Subtype.ext ((b.2.le_iff_eq a.2.ne_bot).mp hab) ▸ hbs
+  exact Subtype.ext ((b.property.le_iff_eq a.property.ne_bot).mp hab) ▸ hbs
 
-@[simp, grind =] theorem atomsBelow_bot : atomsBelow (⊥ : B) = ∅ := by ext a; simp [a.2.ne_bot]
+@[simp, grind =] theorem atomsBelow_bot : atomsBelow (⊥ : B) = ∅ := by
+    ext a; simp [a.property.ne_bot]
 
 @[simp, grind =] theorem atomsBelow_sup [DecidableEq B] (x y : B) :
-    atomsBelow (x ⊔ y) = atomsBelow x ∪ atomsBelow y := by ext a; simp [isAtom_le_sup_iff a.2]
+    atomsBelow (x ⊔ y) = atomsBelow x ∪ atomsBelow y := by
+        ext a; simp [isAtom_le_sup_iff a.property]
 
 @[simp, grind =] theorem atomsBelow_inf [DecidableEq B] (x y : B) :
     atomsBelow (x ⊓ y) = atomsBelow x ∩ atomsBelow y := by ext a; simp
 
 @[simp, grind =] theorem atomsBelow_sdiff [DecidableEq B] (x y : B) :
     atomsBelow (x \ y) = atomsBelow x \ atomsBelow y := by
-  ext a; simp [le_sdiff, ← a.2.not_le_iff_disjoint]
+  ext a; simp [le_sdiff, ← a.property.not_le_iff_disjoint]
 
 /-- The atoms below `xᶜ` are the atoms of `B` not lying below `x`. -/
 theorem atomsBelow_compl [DecidableEq B] (x : B) :
@@ -306,27 +324,27 @@ variable (B) in
 `WellFoundedLT B` (in particular any `[Finite B]` Boolean algebra) is order-isomorphic to the power
 set `Set {a : B // IsAtom a}` via `x ↦ {a | a.1 ≤ x}`. -/
 noncomputable def setAtomOrderIso : B ≃o Set {a : B // IsAtom a} where
-  toFun x := {a | a.1 ≤ x}
+  toFun x := {a | a.val ≤ x}
   invFun S := S.toFinite.toFinset.sup Subtype.val
   left_inv x := by
-    have h : ({a : {a : B // IsAtom a} | a.1 ≤ x}).toFinite.toFinset = atomsBelow x := by
+    have h : ({a : {a : B // IsAtom a} | a.val ≤ x}).toFinite.toFinset = atomsBelow x := by
       ext a; simp
-    change ({a : {a : B // IsAtom a} | a.1 ≤ x}).toFinite.toFinset.sup Subtype.val = x
+    change ({a : {a : B // IsAtom a} | a.val ≤ x}).toFinite.toFinset.sup Subtype.val = x
     rw [h, sup_atomsBelow]
   right_inv S := by
     ext a
-    change a.1 ≤ S.toFinite.toFinset.sup Subtype.val ↔ a ∈ S
+    change a.val ≤ S.toFinite.toFinset.sup Subtype.val ↔ a ∈ S
     rw [← mem_atomsBelow, atomsBelow_sup_coe, Set.Finite.mem_toFinset]
   map_rel_iff' {x y} := by
-    change ({a : {a : B // IsAtom a} | a.1 ≤ x} : Set _) ⊆ {a | a.1 ≤ y} ↔ x ≤ y
+    change ({a : {a : B // IsAtom a} | a.val ≤ x} : Set _) ⊆ {a | a.val ≤ y} ↔ x ≤ y
     simp_rw [Set.subset_def, Set.mem_ofPred_eq, ← mem_atomsBelow, ← Finset.subset_iff]
     exact atomsBelow_le_atomsBelow_iff
 
 lemma setAtomOrderIso_apply (x : B) :
-    setAtomOrderIso B x = {a : {a : B // IsAtom a} | a.1 ≤ x} := rfl
+    setAtomOrderIso B x = {a : {a : B // IsAtom a} | a.val ≤ x} := rfl
 
 @[simp, grind =] theorem mem_setAtomOrderIso_iff {x : B} {a : {a : B // IsAtom a}} :
-    a ∈ setAtomOrderIso B x ↔ a.1 ≤ x := Iff.rfl
+    a ∈ setAtomOrderIso B x ↔ a.val ≤ x := Iff.rfl
 
 @[simp, grind =] theorem setAtomOrderIso_symm_apply (S : Set {a : B // IsAtom a}) :
     (setAtomOrderIso B).symm S = S.toFinite.toFinset.sup Subtype.val := rfl
@@ -599,16 +617,17 @@ variable {B : Type*} [BooleanAlgebra B]
 finite index subset `F : Finset ι` and polarity assignment `σ : F → Bool`, the finite meet
 `⨅ i ∈ F, polarize (x i) (σ i)` is nonzero (`≠ ⊥`). -/
 def IsIndepFamily {ι : Type*} (x : ι → B) : Prop :=
-  ∀ (F : Finset ι) (σ : F → Bool), (F.attach.inf fun i ↦ polarize (x i.1) (σ i)) ≠ ⊥
+  ∀ (F : Finset ι) (σ : F → Bool), (F.attach.inf fun i ↦ polarize (x i.val) (σ i)) ≠ ⊥
 
 @[grind =] theorem isIndepFamily_iff {ι : Type*} {x : ι → B} :
     IsIndepFamily x ↔
-      ∀ (F : Finset ι) (σ : F → Bool), (F.attach.inf fun i ↦ polarize (x i.1) (σ i)) ≠ ⊥ := Iff.rfl
+      ∀ (F : Finset ι) (σ : F → Bool), (F.attach.inf fun i ↦ polarize (x i.val) (σ i)) ≠ ⊥ :=
+          Iff.rfl
 
 /-- Any Boolean algebra admitting a Boolean-independent family (even over an empty index type) is
 nontrivial (`⊥ ≠ ⊤`). -/
 theorem IsIndepFamily.nontrivial {ι : Type*} {x : ι → B} (hx : IsIndepFamily x) : Nontrivial B :=
-  nontrivial_of_ne ⊤ ⊥ (by simpa using hx ∅ (fun i ↦ False.elim (Finset.notMem_empty _ i.2)))
+  nontrivial_of_ne ⊤ ⊥ (by simpa using hx ∅ (fun i ↦ False.elim (Finset.notMem_empty _ i.property)))
 
 /-- No element of a Boolean-independent family equals `⊥`. -/
 theorem IsIndepFamily.ne_bot {ι : Type*} {x : ι → B} (hx : IsIndepFamily x) (i : ι) : x i ≠ ⊥ :=
@@ -627,11 +646,11 @@ theorem IsIndepFamily.injective {ι : Type*} {x : ι → B} (hx : IsIndepFamily 
   intro i j hij
   by_contra hne
   let F : Finset ι := {i, j}
-  let σ : F → Bool := fun k ↦ decide (k.1 = i)
+  let σ : F → Bool := fun k ↦ decide (k.val = i)
   refine hx F σ (eq_bot_iff.mpr ?_)
-  have hle_i := Finset.inf_le (f := fun k : F ↦ polarize (x k.1) (σ k))
+  have hle_i := Finset.inf_le (f := fun k : F ↦ polarize (x k.val) (σ k))
     (Finset.mem_attach F ⟨i, Finset.mem_insert_self i {j}⟩)
-  have hle_j := Finset.inf_le (f := fun k : F ↦ polarize (x k.1) (σ k))
+  have hle_j := Finset.inf_le (f := fun k : F ↦ polarize (x k.val) (σ k))
     (Finset.mem_attach F ⟨j, Finset.mem_insert_of_mem (Finset.mem_singleton_self j)⟩)
   simp only [σ, decide_true, polarize_true] at hle_i
   simp only [σ, Ne.symm hne, decide_false, polarize_false, ← hij] at hle_j
@@ -644,21 +663,22 @@ theorem IsIndepFamily.comp_injective {ι κ : Type*} {x : ι → B} (hx : IsInde
   intro F σ
   let F' : Finset ι := F.map ⟨u, hu⟩
   let e : F' ≃ F :=
-    { toFun := fun j ↦ ⟨(Finset.mem_map.mp j.2).choose, (Finset.mem_map.mp j.2).choose_spec.1⟩
-      invFun := fun i ↦ ⟨u i.1, Finset.mem_map_of_mem ⟨u, hu⟩ i.2⟩
-      left_inv := fun j ↦ Subtype.ext (Finset.mem_map.mp j.2).choose_spec.2
+    { toFun := fun j ↦ ⟨(Finset.mem_map.mp j.property).choose,
+        (Finset.mem_map.mp j.property).choose_spec.1⟩
+      invFun := fun i ↦ ⟨u i.val, Finset.mem_map_of_mem ⟨u, hu⟩ i.property⟩
+      left_inv := fun j ↦ Subtype.ext (Finset.mem_map.mp j.property).choose_spec.2
       right_inv := fun i ↦ Subtype.ext (hu (Finset.mem_map.mp
-        (Finset.mem_map_of_mem ⟨u, hu⟩ i.2)).choose_spec.2) }
-  have heq : (F.attach.inf fun i ↦ polarize (x (u i.1)) (σ i)) =
-      (F'.attach.inf fun j ↦ polarize (x j.1) (σ (e j))) := by
+        (Finset.mem_map_of_mem ⟨u, hu⟩ i.property)).choose_spec.2) }
+  have heq : (F.attach.inf fun i ↦ polarize (x (u i.val)) (σ i)) =
+      (F'.attach.inf fun j ↦ polarize (x j.val) (σ (e j))) := by
     refine le_antisymm (Finset.le_inf fun j _ ↦ ?_) (Finset.le_inf fun i _ ↦ ?_)
-    · have hj : u (e j).1 = j.1 := (Finset.mem_map.mp j.2).choose_spec.2
-      simpa [hj] using Finset.inf_le (f := fun i : F ↦ polarize (x (u i.1)) (σ i))
+    · have hj : u (e j).val = j.val := (Finset.mem_map.mp j.property).choose_spec.2
+      simpa [hj] using Finset.inf_le (f := fun i : F ↦ polarize (x (u i.val)) (σ i))
         (Finset.mem_attach F (e j))
-    · have hi : e ⟨u i.1, Finset.mem_map_of_mem ⟨u, hu⟩ i.2⟩ = i := e.right_inv i
-      simpa [hi] using Finset.inf_le (f := fun j : F' ↦ polarize (x j.1) (σ (e j)))
-        (Finset.mem_attach F' ⟨u i.1, Finset.mem_map_of_mem ⟨u, hu⟩ i.2⟩)
-  change (F.attach.inf fun i ↦ polarize (x (u i.1)) (σ i)) ≠ ⊥
+    · have hi : e ⟨u i.val, Finset.mem_map_of_mem ⟨u, hu⟩ i.property⟩ = i := e.right_inv i
+      simpa [hi] using Finset.inf_le (f := fun j : F' ↦ polarize (x j.val) (σ (e j)))
+        (Finset.mem_attach F' ⟨u i.val, Finset.mem_map_of_mem ⟨u, hu⟩ i.property⟩)
+  change (F.attach.inf fun i ↦ polarize (x (u i.val)) (σ i)) ≠ ⊥
   rw [heq]
   exact hx F' (σ ∘ e)
 
@@ -688,12 +708,12 @@ minterms `minterm x σ` are nonzero (`≠ ⊥`). -/
 theorem isIndepFamily_fin_iff {n : ℕ} {x : Fin n → B} :
     IsIndepFamily x ↔ ∀ σ : Fin n → Bool, minterm x σ ≠ ⊥ := by
   refine ⟨fun hx σ ↦ ?_, fun h F τ hbot ↦ ?_⟩
-  · have h' := hx Finset.univ (fun i ↦ σ i.1)
+  · have h' := hx Finset.univ (fun i ↦ σ i.val)
     rwa [Finset.inf_attach Finset.univ (fun i ↦ polarize (x i) (σ i))] at h'
   · classical
     let σ : Fin n → Bool := fun i ↦ if hi : i ∈ F then τ ⟨i, hi⟩ else true
-    have hle : minterm x σ ≤ F.attach.inf fun j ↦ polarize (x j.1) (τ j) :=
-      Finset.le_inf fun j _ ↦ by simpa [σ, j.2] using minterm_le_polarize x σ j.1
+    have hle : minterm x σ ≤ F.attach.inf fun j ↦ polarize (x j.val) (τ j) :=
+      Finset.le_inf fun j _ ↦ by simpa [σ, j.property] using minterm_le_polarize x σ j.val
     exact h σ (le_bot_iff.mp (hbot ▸ hle))
 
 /-- The disjunctive normal form homomorphism `mintermDNF x` is injective if and only if the tuple
@@ -702,7 +722,7 @@ theorem mintermDNF_injective_iff {n : ℕ} {x : Fin n → B} :
     Function.Injective (mintermDNF x) ↔ IsIndepFamily x := by
   rw [isIndepFamily_fin_iff]
   refine ⟨fun hinj σ hbot ↦ ?_, fun h S T hST ↦ ?_⟩
-  · exact Finset.singleton_ne_empty σ (hinj (by simp [hbot]))
+  · exact (Finset.singleton_nonempty σ).ne_empty (hinj (by simp [hbot]))
   · ext σ
     have hmem : ∀ {U V : Finset (Fin n → Bool)},
         U.sup (minterm x) = V.sup (minterm x) → σ ∈ U → σ ∈ V := by
@@ -739,12 +759,12 @@ selects the minterms lying below a given element. -/
 noncomputable def IsIndepFamily.mintermOrderIso {n : ℕ} {x : Fin n → B} (hx : IsIndepFamily x) :
     Finset (Fin n → Bool) ≃o BooleanSubalgebra.closure (Set.range x) where
   toFun := mintermDNFToClosure x
-  invFun y := by classical exact Finset.univ.filter fun σ ↦ minterm x σ ≤ y.1
+  invFun y := by classical exact Finset.univ.filter fun σ ↦ minterm x σ ≤ y.val
   left_inv S := by classical ext σ; simp [hx.minterm_le_sup_iff]
   right_inv y := by
     classical
     obtain ⟨S, rfl⟩ := mintermDNFToClosure_surjective x y
-    have hS : (Finset.univ.filter fun σ ↦ minterm x σ ≤ (mintermDNFToClosure x S).1) = S := by
+    have hS : (Finset.univ.filter fun σ ↦ minterm x σ ≤ (mintermDNFToClosure x S).val) = S := by
       ext σ; simp [hx.minterm_le_sup_iff]
     exact congrArg (mintermDNFToClosure x) hS
   map_rel_iff' {S T} := hx.mintermDNF_le_iff
@@ -755,9 +775,9 @@ noncomputable def IsIndepFamily.mintermOrderIso {n : ℕ} {x : Fin n → B} (hx 
 
 @[simp, grind =] theorem IsIndepFamily.mem_mintermOrderIso_symm_iff {n : ℕ} {x : Fin n → B}
     (hx : IsIndepFamily x) (y : BooleanSubalgebra.closure (Set.range x)) (σ : Fin n → Bool) :
-    σ ∈ hx.mintermOrderIso.symm y ↔ minterm x σ ≤ y.1 := by
+    σ ∈ hx.mintermOrderIso.symm y ↔ minterm x σ ≤ y.val := by
   classical
-  change σ ∈ Finset.univ.filter (fun τ ↦ minterm x τ ≤ y.1) ↔ minterm x σ ≤ y.1
+  change σ ∈ Finset.univ.filter (fun τ ↦ minterm x τ ≤ y.val) ↔ minterm x σ ≤ y.val
   simp
 
 /-- The Boolean subalgebra generated by a Boolean-independent tuple `x : Fin n → B` has exact
@@ -790,11 +810,11 @@ theorem finite_closure {s : Set B} (hs : s.Finite) :
     (BooleanSubalgebra.closure s : Set B).Finite := by
   let _ : Fintype s := hs.fintype
   let e : Fin s.ncard ≃ s := (Fintype.equivFinOfCardEq (Set.fintypeCard_eq_ncard s)).symm
-  let x : Fin s.ncard → B := fun i ↦ (e i).1
+  let x : Fin s.ncard → B := fun i ↦ (e i).val
   have hrange : Set.range x = s := by
     ext a
     simp only [Set.mem_range, x]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
   rw [← hrange, ← BooleanAlgebra.range_mintermDNF_eq_closure]
   exact Set.finite_range _
 
@@ -815,11 +835,11 @@ theorem natCard_closure_le {s : Set B} (hs : s.Finite) :
   let n := s.ncard
   let _ : Fintype s := hs.fintype
   let e : Fin n ≃ s := (Fintype.equivFinOfCardEq (Set.fintypeCard_eq_ncard s)).symm
-  let x : Fin n → B := fun i ↦ (e i).1
+  let x : Fin n → B := fun i ↦ (e i).val
   have hrange : Set.range x = s := by
     ext a
     simp only [Set.mem_range, x]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun ha ↦ ⟨e.symm ⟨a, ha⟩, by simp⟩⟩
   have hsurj : Function.Surjective (fun S : Finset (Fin n → Bool) ↦
       (⟨BooleanAlgebra.mintermDNF x S, by
         have hmem : BooleanAlgebra.mintermDNF x S ∈ Set.range (BooleanAlgebra.mintermDNF x) :=

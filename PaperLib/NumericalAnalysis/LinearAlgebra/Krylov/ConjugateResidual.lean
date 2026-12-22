@@ -53,6 +53,11 @@ approximately solving $H d = -g$ with $H \in \mathbb{R}^{I \times I}$ symmetric 
   `Matrix.PosSemidef.norm_crState_d_le_pinv`, `Matrix.crState_strongPosDef_on_krylovSubspace`.
 - `Matrix.exists_crState_posDef_fin2_witness`, `Matrix.exists_crState_indef_lpc_fin2_witness`,
   `Matrix.exists_crState_psd_breakdown_fin3_witness`.
+
+## References
+
+* Oscar Smee, Fred Roosta, *Primal-Dual Inexact Newton-MR for Nonconvex Optimization with
+  Equality Constraints*, arXiv:2609.09683 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -471,7 +476,7 @@ private lemma pow_apply_mem_span_crState_r {H : Matrix I I ℝ} (hH : H.IsHermit
       refine Submodule.sub_mem _ (hAy_mem (m + 1) hm) (Submodule.smul_mem _ _ ?_)
       refine Submodule.span_mono ?_ (hAy_mem m (Nat.lt_of_succ_lt hm))
       rintro _ ⟨i, rfl⟩
-      exact ⟨⟨i.1, by omega⟩, rfl⟩
+      exact ⟨⟨i.val, by omega⟩, rfl⟩
   intro j hj
   induction j with
   | zero =>
@@ -487,9 +492,9 @@ private lemma pow_apply_mem_span_crState_r {H : Matrix I I ℝ} (hH : H.IsHermit
         Submodule.span ℝ (Set.range fun i : Fin (j + 2) ↦ r i) := by
       rw [Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-      refine Submodule.span_mono ?_ (hAr i.1 (lt_of_lt_of_le i.isLt hj))
+      refine Submodule.span_mono ?_ (hAr i.val (lt_of_lt_of_le i.isLt hj))
       rintro _ ⟨k, rfl⟩
-      exact ⟨⟨k.1, by omega⟩, rfl⟩
+      exact ⟨⟨k.val, by omega⟩, rfl⟩
     exact hmap (Submodule.mem_map_of_mem ihj)
 
 /-- Span equality $\mathcal{K}_{t+1}(H, g) = \mathrm{span}\{r^{(0)}, \dots, r^{(t)}\}$ whenever
@@ -506,11 +511,11 @@ theorem krylovSubspace_succ_eq_span_crState_r {H : Matrix I I ℝ} (hH : H.IsHer
     refine Submodule.span_mono ?_ (pow_apply_mem_span_crState_r hH g hcurv j hj')
     rintro _ ⟨i, rfl⟩
     have hi := i.isLt
-    exact ⟨⟨i.1, by omega⟩, rfl⟩
+    exact ⟨⟨i.val, by omega⟩, rfl⟩
   · rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     exact Module.End.krylovSubspace_mono _ _ (Nat.succ_le_of_lt i.isLt)
-      (crState_r_mem_krylovSubspace H g i.1)
+      (crState_r_mem_krylovSubspace H g i.val)
 
 /-- Span equality $\mathcal{K}_n(H, g) = \mathrm{span}\{r^{(0)}, \dots, r^{(n-1)}\}$ for
 $n \le t$ prior to zero-curvature breakdown. -/
@@ -556,7 +561,7 @@ theorem krylovSubspace_eq_span_crState_y {H : Matrix I I ℝ} (hH : H.IsHermitia
         (Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨m, by omega⟩, rfl⟩))
   · rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact Module.End.krylovSubspace_mono _ _ i.isLt (crState_y_mem_krylovSubspace H g i.1)
+    exact Module.End.krylovSubspace_mono _ _ i.isLt (crState_y_mem_krylovSubspace H g i.val)
 
 /-- Orthogonality of the CR residual to $H(\mathcal{K}_t(H, g))$ prior to breakdown. -/
 theorem inner_crState_r_toEuclideanLin_eq_zero {H : Matrix I I ℝ} (hH : H.IsHermitian)
@@ -1152,8 +1157,8 @@ theorem exists_crState_psd_breakdown_fin3_witness :
     norm_num
   have hcurv : ∀ i < 2, ⟪(crState H g i).r, H.toEuclideanLin (crState H g i).r⟫_ℝ ≠ 0 := by
     intro i hi; interval_cases i <;> linarith [hr0_curv, hr1_curv]
-  have hr2_orth : ∀ i : Fin 3, i.1 < 2 →
-      ⟪(crState H g 2).r, H.toEuclideanLin (crState H g i.1).r⟫_ℝ = 0 := fun i hi ↦
+  have hr2_orth : ∀ i : Fin 3, i.val < 2 →
+      ⟪(crState H g 2).r, H.toEuclideanLin (crState H g i.val).r⟫_ℝ = 0 := fun i hi ↦
     inner_crState_r_Hr_eq_zero hH_herm g hcurv le_rfl hi
   have hr2_mem : (crState H g 2).r ∈ LinearMap.range H.toEuclideanLin := by
     rw [crState_r_eq]

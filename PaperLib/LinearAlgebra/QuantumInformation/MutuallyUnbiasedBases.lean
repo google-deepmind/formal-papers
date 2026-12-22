@@ -53,6 +53,11 @@ All declarations are proved under standard Lean axioms:
   `QuantumInformation.not_areMutuallyUnbiased_self_fin_two`,
   `QuantumInformation.not_isCompleteMUBSet_singleton_fin_two`: canonical three-basis qubit MUB
   witnesses and negative separation witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* William M. Kantor, *MUBs from bent functions*, arXiv:2605.17594 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

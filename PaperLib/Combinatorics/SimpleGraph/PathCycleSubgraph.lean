@@ -29,6 +29,11 @@ disjoint unions of paths.
   `SimpleGraph.subgraph_pathGraph_isContained_sum`: vertex and edge deletions on `pathGraph n`,
   and containment of every proper subgraph of `pathGraph n` in a disjoint union of two smaller
   paths `pathGraph r ⊕g pathGraph q` with `r, q ≤ n - 1`.
+
+## References
+
+* Gülnaz Boruzanlı Ekinci, Csilla Bujtás, Didem Gözüpek, Aslıhan Gür, *S-packing chromatic
+  critical paths and cycles*, arXiv:2604.02267 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem cycleGraph_induce_compl_singleton_iso_pathGraph {n : ℕ} (hn : 1 ≤ n)
     calc v = 0 + v := (zero_add v).symm
       _ = (Fin.last m + 1) + v := by rw [hlast]
       _ = Fin.last m + (v + 1) := by abel
-  have hlt : ∀ x : ({v}ᶜ : Set (Fin (m + 1))), (x.1 - (v + 1)).val < m := by
+  have hlt : ∀ x : ({v}ᶜ : Set (Fin (m + 1))), (x.val - (v + 1)).val < m := by
     intro ⟨x, hx⟩
     dsimp only
     have hxv : x ≠ v := Set.mem_compl_singleton_iff.mp hx
@@ -186,7 +191,7 @@ theorem cycleGraph_induce_compl_singleton_iso_pathGraph {n : ℕ} (hn : 1 ≤ n)
     have hle := (x - (v + 1)).isLt
     omega
   let e : ({v}ᶜ : Set (Fin (m + 1))) ≃ Fin m :=
-    { toFun := fun x ↦ ⟨(x.1 - (v + 1)).val, hlt x⟩
+    { toFun := fun x ↦ ⟨(x.val - (v + 1)).val, hlt x⟩
       invFun := fun i ↦
         let y : Fin (m + 1) := Fin.castSucc i + (v + 1)
         have hy : y ∈ ({v}ᶜ : Set (Fin (m + 1))) := by
@@ -215,26 +220,26 @@ theorem cycleGraph_induce_compl_singleton_iso_pathGraph {n : ℕ} (hn : 1 ≤ n)
   dsimp only [e]
   simp only [Equiv.coe_fn_mk, pathGraph_adj, induce_adj]
   rcases m with _ | m'
-  · exact (a.2 (Fin.ext (by have ha := a.1.isLt; have hv := v.isLt; omega))).elim
+  · exact (a.property (Fin.ext (by have ha := a.val.isLt; have hv := v.isLt; omega))).elim
   · rcases m' with _ | m''
     · have ha : a = b := by
         ext
-        have h1 := a.1.isLt
-        have h2 := b.1.isLt
-        have hav : a.1 ≠ v := a.2
-        have hbv : b.1 ≠ v := b.2
+        have h1 := a.val.isLt
+        have h2 := b.val.isLt
+        have hav : a.val ≠ v := a.property
+        have hbv : b.val ≠ v := b.property
         omega
       subst ha
       simp
     · have ha_lt := hlt a
       have hb_lt := hlt b
-      let x' := a.1 - (v + 1)
-      let y' := b.1 - (v + 1)
-      have hadj : (cycleGraph (m'' + 3)).Adj a.1 b.1 ↔
+      let x' := a.val - (v + 1)
+      let y' := b.val - (v + 1)
+      have hadj : (cycleGraph (m'' + 3)).Adj a.val b.val ↔
           x'.val + 1 = y'.val ∨ y'.val + 1 = x'.val := by
         rw [cycleGraph_adj]
-        have h1 : a.1 - b.1 = x' - y' := by dsimp [x', y']; abel
-        have h2 : b.1 - a.1 = y' - x' := by dsimp [x', y']; abel
+        have h1 : a.val - b.val = x' - y' := by dsimp [x', y']; abel
+        have h2 : b.val - a.val = y' - x' := by dsimp [x', y']; abel
         rw [h1, h2]
         have heq_sub : ∀ p q : Fin (m'' + 3), p.val < m'' + 2 → q.val < m'' + 2 →
             (p - q = 1 ↔ q.val + 1 = p.val) := by
@@ -282,7 +287,7 @@ theorem subgraph_cycleGraph_isContained_pathGraph {n : ℕ} (hn : 3 ≤ n)
   refine ⟨⟨φ.toHom.comp ⟨Subtype.val, ?_⟩, φ.injective.comp Subtype.val_injective⟩⟩
   intro x y hxy
   rw [deleteEdges_adj]
-  exact ⟨hxy.adj_sub, fun hs ↦ hnotH x.1 y.1 hs.symm hxy⟩
+  exact ⟨hxy.adj_sub, fun hs ↦ hnotH x.val y.val hs.symm hxy⟩
 
 end CycleDeletions
 
@@ -455,7 +460,7 @@ theorem subgraph_pathGraph_isContained_sum {n : ℕ} (hn : 1 ≤ n)
   rcases Nat.eq_or_lt_of_le hn with rfl | hn2
   · have hempty : H.verts = ∅ := by
       by_contra hne
-      obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
       apply hH.ne
       ext x y
       · simp only [Subgraph.verts_top, Set.mem_univ, iff_true]
@@ -467,7 +472,7 @@ theorem subgraph_pathGraph_isContained_sum {n : ℕ} (hn : 1 ≤ n)
         have hy := y.isLt
         omega
     have hbot : ∀ x : H.verts, False := fun x ↦
-      Set.eq_empty_iff_forall_notMem.mp hempty x.1 x.2
+      Set.eq_empty_iff_forall_notMem.mp hempty x.val x.property
     refine ⟨0, 0, le_rfl, le_rfl, ⟨⟨⟨fun x ↦ (hbot x).elim,
       fun {x} ↦ (hbot x).elim⟩, fun x ↦ (hbot x).elim⟩⟩⟩
   · have hex_edge : ∃ i : ℕ, ∃ hi : i + 1 < n,

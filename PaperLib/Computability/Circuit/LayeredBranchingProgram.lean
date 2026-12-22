@@ -68,6 +68,8 @@ independent across layers.
   1998, Section 10.11, ISBN 978-0-201-89539-1.
 * S. Jukna, *Boolean Function Complexity: Advances and Frontiers*, Springer, 2012,
   ISBN 978-3-642-24507-7.
+* Huacheng Yu, Wei Zhan, *Randomized vs. Deterministic Separation in Time-Space Tradeoffs of
+  Multi-Output Functions*, arXiv:2306.15817 (2023) (CC BY 4.0).
 -/
 
 public section
@@ -1019,14 +1021,14 @@ noncomputable def toLayeredBPOn [DecidableEq σ] (R : Finset σ) (hinit : M.init
     LayeredBranchingProgram ι D Out :=
   let subInit : {s : σ // s ∈ R} := ⟨M.init, hinit⟩
   let stepSub : {s : σ // s ∈ R} → D → {s : σ // s ∈ R} := fun s d ↦
-    if M.halted s.1 then s
+    if M.halted s.val then s
     else
-      let s' := M.transition s.1 d
+      let s' := M.transition s.val d
       if hs' : s' ∈ R then ⟨s', hs'⟩ else subInit
   LayeredBranchingProgram.ofUniformState T subInit
-    (fun _ s ↦ if M.halted s.1 then defaultIdx else M.nextQuery s.1)
+    (fun _ s ↦ if M.halted s.val then defaultIdx else M.nextQuery s.val)
     (fun _ s d ↦ stepSub s d)
-    (fun _ s d ↦ if M.halted s.1 then [] else M.emitOn s.1 d)
+    (fun _ s d ↦ if M.halted s.val then [] else M.emitOn s.val d)
 
 /-- Space and time bound of `toLayeredBPOn`: width equals `R.card`. -/
 theorem hasTimeSpace_toLayeredBPOn [DecidableEq σ] (R : Finset σ) (hinit : M.init ∈ R)
@@ -1044,11 +1046,11 @@ theorem pathOutputs_toLayeredBPOn [DecidableEq σ] [DecidableEq Out]
       (M.runSteps x T M.init).2.toFinset := by
   have htrack : ∀ t : Fin (T + 1),
       (LayeredBranchingProgram.uniformStateAt T (⟨M.init, hinit⟩ : {s : σ // s ∈ R})
-        (fun _ s ↦ if M.halted s.1 then defaultIdx else M.nextQuery s.1)
+        (fun _ s ↦ if M.halted s.val then defaultIdx else M.nextQuery s.val)
         (fun _ s d ↦
-          if M.halted s.1 then s
-          else if hs' : M.transition s.1 d ∈ R then ⟨M.transition s.1 d, hs'⟩
-          else ⟨M.init, hinit⟩) x t).1 =
+          if M.halted s.val then s
+          else if hs' : M.transition s.val d ∈ R then ⟨M.transition s.val d, hs'⟩
+          else ⟨M.init, hinit⟩) x t).val =
       (M.stepState x)^[t.val] M.init := by
     intro t
     induction t using Fin.induction with
@@ -1058,13 +1060,13 @@ theorem pathOutputs_toLayeredBPOn [DecidableEq σ] [DecidableEq Out]
         Function.iterate_succ_apply']
       set cur := LayeredBranchingProgram.uniformStateAt T (⟨M.init, hinit⟩ : {s // s ∈ R})
         _ _ x t.castSucc
-      have hcur : cur.1 = (M.stepState x)^[t.val] M.init := by
+      have hcur : cur.val = (M.stepState x)^[t.val] M.init := by
         simpa [Fin.val_castSucc] using ih
-      by_cases hh : M.halted cur.1 = true
+      by_cases hh : M.halted cur.val = true
       · rw [ite_eq_left hh, stepState, hcur]
         rw [hcur] at hh
         rw [ite_eq_left hh]
-      · have hhf : M.halted cur.1 = false := Bool.eq_false_iff.mpr hh
+      · have hhf : M.halted cur.val = false := Bool.eq_false_iff.mpr hh
         have hhf' : M.halted ((M.stepState x)^[t.val] M.init) = false := hcur ▸ hhf
         have hmem : M.transition ((M.stepState x)^[t.val] M.init)
             (x (M.nextQuery ((M.stepState x)^[t.val] M.init))) ∈ R := by

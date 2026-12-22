@@ -330,10 +330,10 @@ has bounded orbit $B \cdot x$, then the family $\{\mathrm{Fix}_\partial(b)\}_{b 
 finite in $\partial_\infty X$. -/
 theorem IsAcylindrical.locallyFinite_boundaryFixSet [IsAcylindrical G X]
     (o x : X) {B : Set G} (hB : Bornology.IsBounded ((fun b : G ↦ b • x) '' B)) :
-    LocallyFinite (fun b : B ↦ boundaryFixSet o b.1) := fun p ↦ by
+    LocallyFinite (fun b : B ↦ boundaryFixSet o b.val) := fun p ↦ by
   obtain ⟨U, hUo, hpU, hfin⟩ := IsAcylindrical.finite_boundaryFixSet_inter_nhds o x hB p
   refine ⟨U, hUo.mem_nhds hpU, ?_⟩
-  have himg : Subtype.val '' {b : B | (boundaryFixSet o b.1 ∩ U).Nonempty} ⊆
+  have himg : Subtype.val '' {b : B | (boundaryFixSet o b.val ∩ U).Nonempty} ⊆
       {b ∈ B | (boundaryFixSet o b ∩ U).Nonempty} := by
     rintro _ ⟨⟨b, hb⟩, hne, rfl⟩; exact ⟨hb, hne⟩
   exact (hfin.subset himg).of_finite_image Subtype.val_injective.injOn
@@ -360,7 +360,7 @@ theorem IsAcylindrical.discrete_iUnion_boundaryFixSet [IsAcylindrical G X]
       exact ⟨V, hVo, hpV, hVp.subset⟩
     · refine ⟨(boundaryFixSet o b)ᶜ, (isClosed_boundaryFixSet o b).isOpen_compl, hpb, ?_⟩
       simp
-  choose V hV using fun b : F ↦ hchoose b.1 b.2
+  choose V hV using fun b : F ↦ hchoose b.val b.property
   refine ⟨U ∩ ⋂ b : F, V b, ?_, ?_⟩
   · have : Finite F := hfin.to_subtype
     exact hUo.inter (isOpen_iInter_of_finite fun b ↦ (hV b).1)
@@ -451,10 +451,10 @@ theorem _root_.Metric.IsGromovHyperbolicWith.exists_dist_smul_le_of_isBounded_or
   ext z
   simp only [mem_smul_set_iff_inv_smul_mem, MulAction.mem_orbit_iff]
   refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨h, hh⟩ * k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨⟨h, hh⟩⁻¹ * k, ?_⟩⟩
-  · change (h * k.1) • x = z
-    rw [mul_smul, show k.1 • x = h⁻¹ • z from hk, smul_inv_smul]
-  · change (h⁻¹ * k.1) • x = h⁻¹ • z
-    rw [mul_smul, show k.1 • x = z from hk]
+  · change (h * k.val) • x = z
+    rw [mul_smul, show k.val • x = h⁻¹ • z from hk, smul_inv_smul]
+  · change (h⁻¹ * k.val) • x = h⁻¹ • z
+    rw [mul_smul, show k.val • x = z from hk]
 
 variable [Metric.IsGromovHyperbolic X]
 

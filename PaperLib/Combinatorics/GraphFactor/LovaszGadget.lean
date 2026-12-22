@@ -37,6 +37,11 @@ and `F.degree v.1 ≡ f v [MOD 2]`, and provides concrete loop-bearing multigrap
 * `Graph.exists_isPerfectMatching_lovaszGadgetGraph_bouquet`,
   `Graph.isTutteViolator_bouquet_lovaszGadgetGraph`: concrete positive and negative witnesses on a
   single-loop bouquet.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *$\ell$-covering $k$-hypergraphs are quasi-eulerian*,
+  arXiv:2101.11165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,8 +139,8 @@ theorem lovaszGadgetDartSymm_ne {G : Graph α β} (d : E(G) × Bool) :
   | mk e b => cases b <;> simp [lovaszGadgetDartSymm]
 
 theorem isLink_lovaszGadgetDartVert {G : Graph α β} (o : G.Orientation) (d : E(G) × Bool) :
-    G.IsLink d.1.1 (lovaszGadgetDartVert o d).1
-      (lovaszGadgetDartVert o (lovaszGadgetDartSymm d)).1 := by
+    G.IsLink d.1.val (lovaszGadgetDartVert o d).val
+      (lovaszGadgetDartVert o (lovaszGadgetDartSymm d)).val := by
   cases d with
   | mk e b =>
     cases b
@@ -264,8 +269,8 @@ variable {α : Type u} {β : Type v}
 attached to `v : V(G)` whose underlying edge lies in `E₀` equals `(G.restrict E₀).degree v.1`. -/
 theorem ncard_lovaszGadgetDartVert_eq_degree_restrict {G : Graph α β} [Finite E(G)]
     (o : G.Orientation) (E₀ : Set β) (v : V(G)) :
-    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.1 ∈ E₀}.ncard =
-      (G.restrict E₀).degree v.1 := by
+    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.val ∈ E₀}.ncard =
+      (G.restrict E₀).degree v.val := by
   classical
   have : Fintype E(G) := Fintype.ofFinite E(G)
   let H := G.restrict E₀
@@ -273,59 +278,59 @@ theorem ncard_lovaszGadgetDartVert_eq_degree_restrict {G : Graph α β} [Finite 
   have hfinH : Finite E(H) := (Set.toFinite E(G)).subset hHG.edgeSet_mono |>.to_subtype
   have : Fintype E(H) := Fintype.ofFinite E(H)
   let oH : H.Orientation := o.restrict hHG
-  let vH : V(H) := ⟨v.1, v.2⟩
-  have hsum : oH.indegree vH + oH.outdegree vH = H.degree v.1 :=
+  let vH : V(H) := ⟨v.val, v.property⟩
+  have hsum : oH.indegree vH + oH.outdegree vH = H.degree v.val :=
     oH.indegree_add_outdegree_eq_degree vH
   have hind : oH.indegree vH =
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.head e = v).card := by
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.head e = v).card := by
     convert o.indegree_restrict hHG vH
   have hout : oH.outdegree vH =
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.tail e = v).card := by
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.tail e = v).card := by
     rw [← oH.indegree_reverse, show oH.reverse = o.reverse.restrict hHG from
       o.reverse_restrict hHG]
     convert o.reverse.indegree_restrict hHG vH using 4 with e
     rw [o.reverse_head]
   let S_true : Set (E(G) × Bool) :=
-    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.1 ∈ E₀ ∧ d.2 = true}
+    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.val ∈ E₀ ∧ d.2 = true}
   let S_false : Set (E(G) × Bool) :=
-    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.1 ∈ E₀ ∧ d.2 = false}
+    {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.val ∈ E₀ ∧ d.2 = false}
   have hdisj : Disjoint S_true S_false := Set.disjoint_left.mpr fun _ h1 h2 ↦ by
     have ht := h1.2.2; have hf := h2.2.2; rw [ht] at hf; cases hf
-  have hunion : {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.1 ∈ E₀} =
+  have hunion : {d : E(G) × Bool | lovaszGadgetDartVert o d = v ∧ d.1.val ∈ E₀} =
       S_true ∪ S_false := by
     ext ⟨e, b⟩
     cases b <;> simp [S_true, S_false]
   have hcard_true : S_true.ncard =
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.head e = v).card := by
-    let e_bij : S_true ≃ {e : E(G) // e.1 ∈ E(H) ∧ o.head e = v} :=
-      { toFun d := ⟨d.1.1, by
-          refine ⟨(edgeSet_restrict G E₀).symm ▸ ⟨d.1.1.2, d.2.2.1⟩, ?_⟩
-          have h1 := d.2.1
-          rw [lovaszGadgetDartVert, d.2.2.2, Bool.cond_true] at h1
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.head e = v).card := by
+    let e_bij : S_true ≃ {e : E(G) // e.val ∈ E(H) ∧ o.head e = v} :=
+      { toFun d := ⟨d.val.1, by
+          refine ⟨(edgeSet_restrict G E₀).symm ▸ ⟨d.val.1.property, d.property.2.1⟩, ?_⟩
+          have h1 := d.property.1
+          rw [lovaszGadgetDartVert, d.property.2.2, Bool.cond_true] at h1
           exact h1⟩
-        invFun e := ⟨(e.1, true), by
-          refine ⟨by simpa using e.2.2, ?_, rfl⟩
-          exact ((edgeSet_restrict G E₀).subset e.2.1).2⟩
-        left_inv d := Subtype.ext (Prod.ext rfl d.2.2.2.symm)
+        invFun e := ⟨(e.val, true), by
+          refine ⟨by simpa using e.property.2, ?_, rfl⟩
+          exact ((edgeSet_restrict G E₀).subset e.property.1).2⟩
+        left_inv d := Subtype.ext (Prod.ext rfl d.property.2.2.symm)
         right_inv e := rfl }
     rw [← Nat.card_coe_set_eq, Nat.card_congr e_bij, Nat.card_eq_fintype_card,
-      Fintype.card_of_subtype (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.head e = v)
+      Fintype.card_of_subtype (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.head e = v)
         (fun e ↦ by simp)]
   have hcard_false : S_false.ncard =
-      (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.tail e = v).card := by
-    let e_bij : S_false ≃ {e : E(G) // e.1 ∈ E(H) ∧ o.tail e = v} :=
-      { toFun d := ⟨d.1.1, by
-          refine ⟨(edgeSet_restrict G E₀).symm ▸ ⟨d.1.1.2, d.2.2.1⟩, ?_⟩
-          have h1 := d.2.1
-          rw [lovaszGadgetDartVert, d.2.2.2, Bool.cond_false] at h1
+      (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.tail e = v).card := by
+    let e_bij : S_false ≃ {e : E(G) // e.val ∈ E(H) ∧ o.tail e = v} :=
+      { toFun d := ⟨d.val.1, by
+          refine ⟨(edgeSet_restrict G E₀).symm ▸ ⟨d.val.1.property, d.property.2.1⟩, ?_⟩
+          have h1 := d.property.1
+          rw [lovaszGadgetDartVert, d.property.2.2, Bool.cond_false] at h1
           exact h1⟩
-        invFun e := ⟨(e.1, false), by
-          refine ⟨by simpa using e.2.2, ?_, rfl⟩
-          exact ((edgeSet_restrict G E₀).subset e.2.1).2⟩
-        left_inv d := Subtype.ext (Prod.ext rfl d.2.2.2.symm)
+        invFun e := ⟨(e.val, false), by
+          refine ⟨by simpa using e.property.2, ?_, rfl⟩
+          exact ((edgeSet_restrict G E₀).subset e.property.1).2⟩
+        left_inv d := Subtype.ext (Prod.ext rfl d.property.2.2.symm)
         right_inv e := rfl }
     rw [← Nat.card_coe_set_eq, Nat.card_congr e_bij, Nat.card_eq_fintype_card,
-      Fintype.card_of_subtype (Finset.univ.filter fun e : E(G) ↦ e.1 ∈ E(H) ∧ o.tail e = v)
+      Fintype.card_of_subtype (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(H) ∧ o.tail e = v)
         (fun e ↦ by simp)]
   rw [hunion, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
     hcard_true, hcard_false, ← hind, ← hout, hsum]
@@ -333,15 +338,15 @@ theorem ncard_lovaszGadgetDartVert_eq_degree_restrict {G : Graph α β} [Finite 
 private theorem not_adj_symm_iff_mem_edgeSet {G : Graph α β} {o : G.Orientation}
     {g f : V(G) → ℕ} {M : (lovaszGadgetGraph G o g f).Subgraph} (d : E(G) × Bool) :
     ¬ M.Adj (.inr d) (.inr (lovaszGadgetDartSymm d)) ↔
-      d.1.1 ∈ E(factorOfLovaszGadgetSubgraph G o g f M) := by
+      d.1.val ∈ E(factorOfLovaszGadgetSubgraph G o g f M) := by
   rw [mem_edgeSet_factorOfLovaszGadgetSubgraph_iff]
   cases hd : d with
   | mk e b =>
     cases b
     · simp only [lovaszGadgetDartSymm, Bool.not_false]
-      exact ⟨fun h ↦ ⟨e.2, h⟩, fun ⟨_, h⟩ ↦ h⟩
+      exact ⟨fun h ↦ ⟨e.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
     · simp only [lovaszGadgetDartSymm, Bool.not_true]
-      exact ⟨fun h ↦ ⟨e.2, fun h' ↦ h h'.symm⟩, fun ⟨_, h⟩ h' ↦ h h'.symm⟩
+      exact ⟨fun h ↦ ⟨e.property, fun h' ↦ h h'.symm⟩, fun ⟨_, h⟩ h' ↦ h h'.symm⟩
 
 /-- Every perfect matching `M` of `Graph.lovaszGadgetGraph` projects via
 `Graph.factorOfLovaszGadgetSubgraph` to a spanning subgraph `F ≤s G` whose vertex degrees satisfy
@@ -351,52 +356,54 @@ theorem degree_factorOfLovaszGadgetSubgraph_bounds_and_modEq {G : Graph α β} [
     {o : G.Orientation} {g f : V(G) → ℕ} (hgf : ∀ v : V(G), g v ≤ f v)
     {M : (lovaszGadgetGraph G o g f).Subgraph} (hM : M.IsPerfectMatching) (v : V(G)) :
     let F := factorOfLovaszGadgetSubgraph G o g f M
-    g v ≤ F.degree v.1 ∧ F.degree v.1 ≤ f v ∧ F.degree v.1 ≡ f v [MOD 2] := by
+    g v ≤ F.degree v.val ∧ F.degree v.val ≤ f v ∧ F.degree v.val ≡ f v [MOD 2] := by
   classical
   intro F
   let Fiber := Fin (g v) ⊕ Fin (f v - g v)
   let A_ext : Set Fiber := {a | ∃ d : E(G) × Bool, M.Adj (.inl ⟨v, a⟩) (.inr d)}
   let A_int : Set Fiber := A_extᶜ
-  let D_v : Set (E(G) × Bool) := {d | lovaszGadgetDartVert o d = v ∧ d.1.1 ∈ E(F)}
+  let D_v : Set (E(G) × Bool) := {d | lovaszGadgetDartVert o d = v ∧ d.1.val ∈ E(F)}
   have hF_eq : G.restrict E(F) = F := by
     dsimp only [F]
     rw [factorOfLovaszGadgetSubgraph_def, edgeSet_restrict, restrict_edgeSet_inter]
-  have hdeg_eq : F.degree v.1 = A_ext.ncard := by
-    have hD : D_v.ncard = F.degree v.1 := by
+  have hdeg_eq : F.degree v.val = A_ext.ncard := by
+    have hD : D_v.ncard = F.degree v.val := by
       simpa only [hF_eq] using ncard_lovaszGadgetDartVert_eq_degree_restrict o E(F) v
     have h_toD : ∀ a : A_ext,
-        lovaszGadgetDartVert o a.2.choose = v ∧ a.2.choose.1.1 ∈ E(F) := fun a ↦ by
-      have hadj : M.Adj (.inl ⟨v, a.1⟩) (.inr a.2.choose) := a.2.choose_spec
-      have hv : lovaszGadgetDartVert o a.2.choose = v :=
-        (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, a.1⟩ _).mp hadj.adj_sub
-      have hnot : ¬ M.Adj (.inr a.2.choose) (.inr (lovaszGadgetDartSymm a.2.choose)) := by
+        lovaszGadgetDartVert o a.property.choose = v ∧ a.property.choose.1.val ∈ E(F) := fun a ↦ by
+      have hadj : M.Adj (.inl ⟨v, a.val⟩) (.inr a.property.choose) := a.property.choose_spec
+      have hv : lovaszGadgetDartVert o a.property.choose = v :=
+        (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, a.val⟩ _).mp hadj.adj_sub
+      have hnot : ¬ M.Adj (.inr a.property.choose) (.inr
+          (lovaszGadgetDartSymm a.property.choose)) := by
         intro hsymm
         cases hM.1.eq_of_adj_right hadj hsymm.symm
-      exact ⟨hv, (not_adj_symm_iff_mem_edgeSet a.2.choose).mp hnot⟩
-    have h_toA : ∀ d : D_v, ∃ a : Fiber, M.Adj (.inl ⟨v, a⟩) (.inr d.1) := fun d ↦ by
-      have hnot : ¬ M.Adj (.inr d.1) (.inr (lovaszGadgetDartSymm d.1)) :=
-        (not_adj_symm_iff_mem_edgeSet d.1).mpr d.2.2
-      obtain ⟨w, hdw, -⟩ := hM.1 (hM.2 (.inr d.1))
+      exact ⟨hv, (not_adj_symm_iff_mem_edgeSet a.property.choose).mp hnot⟩
+    have h_toA : ∀ d : D_v, ∃ a : Fiber, M.Adj (.inl ⟨v, a⟩) (.inr d.val) := fun d ↦ by
+      have hnot : ¬ M.Adj (.inr d.val) (.inr (lovaszGadgetDartSymm d.val)) :=
+        (not_adj_symm_iff_mem_edgeSet d.val).mpr d.property.2
+      obtain ⟨w, hdw, -⟩ := hM.1 (hM.2 (.inr d.val))
       rcases w with ⟨v', a⟩ | d₂
       · have hv' : v = v' :=
-          d.2.1.symm.trans ((lovaszGadgetGraph_adj_inr_inl G o g f d.1 ⟨v', a⟩).mp hdw.adj_sub)
+          d.property.1.symm.trans
+              ((lovaszGadgetGraph_adj_inr_inl G o g f d.val ⟨v', a⟩).mp hdw.adj_sub)
         subst hv'; exact ⟨a, hdw.symm⟩
-      · have hd₂ : d₂ = lovaszGadgetDartSymm d.1 :=
-          (lovaszGadgetGraph_adj_inr_inr G o g f d.1 d₂).mp hdw.adj_sub
+      · have hd₂ : d₂ = lovaszGadgetDartSymm d.val :=
+          (lovaszGadgetGraph_adj_inr_inr G o g f d.val d₂).mp hdw.adj_sub
         subst hd₂; exact (hnot hdw).elim
     let e_bij : A_ext ≃ D_v :=
-      { toFun a := ⟨a.2.choose, h_toD a⟩
-        invFun d := ⟨(h_toA d).choose, ⟨d.1, (h_toA d).choose_spec⟩⟩
+      { toFun a := ⟨a.property.choose, h_toD a⟩
+        invFun d := ⟨(h_toA d).choose, ⟨d.val, (h_toA d).choose_spec⟩⟩
         left_inv a := by
           apply Subtype.ext
-          have hadj := a.2.choose_spec
-          have hchoose := (h_toA ⟨a.2.choose, h_toD a⟩).choose_spec
+          have hadj := a.property.choose_spec
+          have hchoose := (h_toA ⟨a.property.choose, h_toD a⟩).choose_spec
           exact eq_of_heq (Sigma.mk.inj (Sum.inl.inj (hM.1.eq_of_adj_right hchoose hadj))).2
         right_inv d := by
           apply Subtype.ext
           let a := (h_toA d).choose
-          have ha : M.Adj (.inl ⟨v, a⟩) (.inr d.1) := (h_toA d).choose_spec
-          have hmem : a ∈ A_ext := ⟨d.1, ha⟩
+          have ha : M.Adj (.inl ⟨v, a⟩) (.inr d.val) := (h_toA d).choose_spec
+          have hmem : a ∈ A_ext := ⟨d.val, ha⟩
           exact Sum.inr.inj (hM.1.eq_of_adj_left hmem.choose_spec ha) }
     rw [← hD, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     exact Nat.card_congr e_bij.symm
@@ -486,7 +493,7 @@ theorem exists_isPerfectMatching_lovaszGadgetGraph_bouquet :
       symm := ⟨fun a b h ↦ by
         rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [rel]⟩ }
   let tag : LovaszGadgetVert G g f → ℕ
-    | .inl ⟨_, .inr k⟩ => k.1
+    | .inl ⟨_, .inr k⟩ => k.val
     | .inr (_, false) => 2
     | .inr (_, true) => 3
     | .inl ⟨_, .inl _⟩ => 4
@@ -497,8 +504,8 @@ theorem exists_isPerfectMatching_lovaszGadgetGraph_bouquet :
       subst hv
       rcases a with i | k
       · exact i.elim0
-      · have hk2 : k.1 < 2 := k.2
-        rcases (by omega : k.1 = 0 ∨ k.1 = 1) with hk0 | hk1
+      · have hk2 : k.val < 2 := k.isLt
+        rcases (by omega : k.val = 0 ∨ k.val = 1) with hk0 | hk1
         · have hk : k = 0 := Fin.ext (by simpa [g, f] using hk0)
           subst hk
           refine ⟨y₀, Or.inl ⟨rfl, rfl⟩, ?_⟩
@@ -587,14 +594,14 @@ theorem isTutteViolator_bouquet_lovaszGadgetGraph :
       | nil => rfl
       | @cons _ w _ hadj _ =>
         exfalso
-        have hadj' : (lovaszGadgetGraph G o g f).Adj (mkV i).1 w.1 := by
-          change ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).Adj (mkV i).1 w.1
+        have hadj' : (lovaszGadgetGraph G o g f).Adj (mkV i).val w.val := by
+          change ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).Adj (mkV i).val w.val
             at hadj
           rw [SimpleGraph.Subgraph.deleteVerts_adj] at hadj
           exact hadj.2.2.2.2
-        cases hw : w.1 with
+        cases hw : w.val with
         | inl q =>
-          have h0 : (mkV i).1 = .inl ⟨v₀, .inl i⟩ := rfl
+          have h0 : (mkV i).val = .inl ⟨v₀, .inl i⟩ := rfl
           rw [h0, hw, lovaszGadgetGraph_adj_inl_inl] at hadj'
           simp at hadj'
         | inr d =>
@@ -605,8 +612,8 @@ theorem isTutteViolator_bouquet_lovaszGadgetGraph :
               subst hed
               cases bd <;> simp
           rcases hd with rfl | rfl
-          · exact w.2.2 (hw ▸ Or.inl rfl)
-          · exact w.2.2 (hw ▸ Or.inr rfl)
+          · exact w.property.2 (hw ▸ Or.inl rfl)
+          · exact w.property.2 (hw ▸ Or.inr rfl)
     · rintro rfl
       exact (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr rfl
   let emb : Fin 3 → HU.oddComponents := fun i ↦
@@ -616,11 +623,11 @@ theorem isTutteViolator_bouquet_lovaszGadgetGraph :
       exact ⟨0, rfl⟩⟩
   have hemb_inj : Function.Injective emb := fun i j h ↦ by
     have hmem : mkV i ∈ (HU.connectedComponentMk (mkV j)).supp := by
-      rw [← congrArg (fun x : HU.oddComponents ↦ x.1.supp) h, hsupp_sing i]
+      rw [← congrArg (fun x : HU.oddComponents ↦ x.val.supp) h, hsupp_sing i]
       exact Set.mem_singleton _
     rw [hsupp_sing j, Set.mem_singleton_iff] at hmem
     let idx : ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).verts → ℕ := fun z ↦
-      match z.1 with | .inl ⟨_, .inl k⟩ => (k : ℕ) | _ => 99
+      match z.val with | .inl ⟨_, .inl k⟩ => (k : ℕ) | _ => 99
     exact Fin.ext (congrArg idx hmem)
   have hodd_ge : 3 ≤ HU.oddComponents.ncard := by
     have h1 : Nat.card (Fin 3) ≤ Nat.card HU.oddComponents :=

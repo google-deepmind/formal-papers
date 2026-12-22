@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.GeometricGroupTheory.MilnorSchwarz
 public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import Mathlib.Algebra.Order.Group.Action.End
 public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 /-!
 # Rays, Graph Ends, and Quasi-Transitive Actions
@@ -66,30 +67,31 @@ def IsRay (G : SimpleGraph V) (r : ℕ → V) : Prop :=
 abbrev Ray (G : SimpleGraph V) : Type _ := {r : ℕ → V // G.IsRay r}
 
 /-- The vertex sequence of a ray is injective. -/
-theorem Ray.injective {G : SimpleGraph V} (r : G.Ray) : Function.Injective r.1 := r.2.1
+theorem Ray.injective {G : SimpleGraph V} (r : G.Ray) : Function.Injective r.val := r.property.1
 
 /-- Consecutive vertices of a ray are adjacent in $G$. -/
-theorem Ray.adj {G : SimpleGraph V} (r : G.Ray) (n : ℕ) : G.Adj (r.1 n) (r.1 (n + 1)) := r.2.2 n
+theorem Ray.adj {G : SimpleGraph V} (r : G.Ray) (n : ℕ) : G.Adj (r.val n) (r.val (n + 1)) :=
+    r.property.2 n
 
 /-- Every ray induces a connected subgraph of $G$ on its range. -/
 theorem Ray.connected_induce_range {G : SimpleGraph V} (r : G.Ray) :
-    (G.induce (Set.range r.1)).Connected := by
-  have h0 : ∀ n : ℕ, (G.induce (Set.range r.1)).Reachable ⟨r.1 0, 0, rfl⟩ ⟨r.1 n, n, rfl⟩ :=
+    (G.induce (Set.range r.val)).Connected := by
+  have h0 : ∀ n : ℕ, (G.induce (Set.range r.val)).Reachable ⟨r.val 0, 0, rfl⟩ ⟨r.val n, n, rfl⟩ :=
     Nat.rec (.refl _) fun n ih ↦ ih.trans (Adj.reachable (r.adj n))
-  refine (connected_iff _).mpr ⟨?_, ⟨⟨r.1 0, 0, rfl⟩⟩⟩
+  refine (connected_iff _).mpr ⟨?_, ⟨⟨r.val 0, 0, rfl⟩⟩⟩
   rintro ⟨_, n₁, rfl⟩ ⟨_, n₂, rfl⟩; exact (h0 n₁).symm.trans (h0 n₂)
 
 /-- Transport of a ray along a graph isomorphism. -/
 def Iso.mapRay {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (r : G.Ray) : H.Ray :=
-  ⟨e ∘ r.1, e.injective.comp r.injective, fun n ↦ e.map_rel_iff.mpr (r.adj n)⟩
+  ⟨e ∘ r.val, e.injective.comp r.injective, fun n ↦ e.map_rel_iff.mpr (r.adj n)⟩
 
 /-- Evaluation of `SimpleGraph.Iso.mapRay` at index `n`. -/
 @[simp, grind =] lemma Iso.mapRay_apply {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (r : G.Ray) (n : ℕ) : (e.mapRay r).1 n = e (r.1 n) := rfl
+    (e : G ≃g H) (r : G.Ray) (n : ℕ) : (e.mapRay r).val n = e (r.val n) := rfl
 
 /-- Every ray eventually leaves any finite vertex subset $K \subseteq V$. -/
 theorem Ray.eventually_notMem_of_finite {G : SimpleGraph V} (r : G.Ray) {K : Set V}
-    (hK : K.Finite) : ∃ N : ℕ, ∀ n ≥ N, r.1 n ∉ K := by
+    (hK : K.Finite) : ∃ N : ℕ, ∀ n ≥ N, r.val n ∉ K := by
   obtain ⟨N, hN⟩ := (hK.preimage r.injective.injOn).bddAbove
   exact ⟨N + 1, fun n hn hmem ↦ by have := hN hmem; omega⟩
 
@@ -100,9 +102,9 @@ noncomputable def Ray.endComponent {G : SimpleGraph V} (r : G.Ray) {K : Set V} (
 
 /-- Every ray eventually stays inside its end-component `r.endComponent hK`. -/
 theorem Ray.eventually_mem_endComponent {G : SimpleGraph V} (r : G.Ray) {K : Set V}
-    (hK : K.Finite) : ∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ r.endComponent hK := by
+    (hK : K.Finite) : ∃ N : ℕ, ∀ n ≥ N, r.val n ∈ r.endComponent hK := by
   let N := (r.eventually_notMem_of_finite hK).choose
-  have hN : ∀ n ≥ N, r.1 n ∉ K := (r.eventually_notMem_of_finite hK).choose_spec
+  have hN : ∀ n ≥ N, r.val n ∉ K := (r.eventually_notMem_of_finite hK).choose_spec
   refine ⟨N, fun n hn ↦ ⟨hN n hn, ?_⟩⟩
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
   induction d with
@@ -113,7 +115,7 @@ theorem Ray.eventually_mem_endComponent {G : SimpleGraph V} (r : G.Ray) {K : Set
 
 /-- `r.endComponent hK = C` iff a tail of $r$ lies in $C$. -/
 theorem Ray.endComponent_eq_iff {G : SimpleGraph V} (r : G.Ray) {K : Set V} (hK : K.Finite)
-    {C : G.ComponentCompl K} : r.endComponent hK = C ↔ ∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ C := by
+    {C : G.ComponentCompl K} : r.endComponent hK = C ↔ ∃ N : ℕ, ∀ n ≥ N, r.val n ∈ C := by
   refine ⟨fun h ↦ h ▸ r.eventually_mem_endComponent hK, fun ⟨N₁, hN₁⟩ ↦ ?_⟩
   obtain ⟨N₂, hN₂⟩ := r.eventually_mem_endComponent hK
   exact ((hN₂ (max N₁ N₂) (le_max_right _ _)).choose_spec.symm).trans
@@ -176,24 +178,24 @@ theorem GraphEnd.eq_iff_endComponent_eq {G : SimpleGraph V} {ω₁ ω₂ : G.Gra
 families of pairwise vertex-disjoint rays in $\omega$. -/
 noncomputable def GraphEnd.endSize {G : SimpleGraph V} (ω : G.GraphEnd) : ℕ∞ :=
   sSup {c : ℕ∞ | ∃ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) ∧
-    R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) ∧ R.encard = c}
+    R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) ∧ R.encard = c}
 
 /-- Definitional expansion of `SimpleGraph.GraphEnd.endSize`. -/
 lemma GraphEnd.endSize_def {G : SimpleGraph V} (ω : G.GraphEnd) :
     ω.endSize = sSup {c : ℕ∞ | ∃ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) ∧
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) ∧ R.encard = c} := rfl
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) ∧ R.encard = c} := rfl
 
 /-- Characterization of upper bounds on `SimpleGraph.GraphEnd.endSize`. -/
 theorem GraphEnd.endSize_le_iff {G : SimpleGraph V} {ω : G.GraphEnd} {b : ℕ∞} :
     ω.endSize ≤ b ↔ ∀ R : Set G.Ray, (∀ r ∈ R, r.toEnd = ω) →
-      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) → R.encard ≤ b := by
+      R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) → R.encard ≤ b := by
   rw [GraphEnd.endSize_def, sSup_le_iff]
   exact ⟨fun h R hm hd ↦ h R.encard ⟨R, hm, hd, rfl⟩, fun h _ ⟨R, hm, hd, hc⟩ ↦ hc ▸ h R hm hd⟩
 
 /-- Lower bound on `SimpleGraph.GraphEnd.endSize` from a family of pairwise disjoint rays. -/
 theorem GraphEnd.le_endSize_of_pairwise_disjoint {G : SimpleGraph V} {ω : G.GraphEnd}
     {R : Set G.Ray} (hmem : ∀ r ∈ R, r.toEnd = ω)
-    (hdisj : R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1))) :
+    (hdisj : R.Pairwise (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val))) :
     R.encard ≤ ω.endSize := le_sSup ⟨R, hmem, hdisj, rfl⟩
 
 /-- Every graph end has size at least $1$. -/
@@ -248,7 +250,7 @@ def IsVertexAccessible (G : SimpleGraph V) : Prop :=
 /-- No simple graph on a finite vertex type admits a ray, so its end space is empty. -/
 theorem isEmpty_graphEnd_of_finite [Finite V] (G : SimpleGraph V) : IsEmpty G.GraphEnd :=
   ⟨fun ω ↦ ω.ind fun r ↦ by
-    have : Finite ℕ := Finite.of_injective r.1 r.injective; exact not_finite ℕ⟩
+    have : Finite ℕ := Finite.of_injective r.val r.injective; exact not_finite ℕ⟩
 
 /-- No simple graph on a finite vertex type is one-ended. -/
 theorem not_isOneEnded_of_finite [Finite V] (G : SimpleGraph V) : ¬ G.IsOneEnded :=
@@ -272,7 +274,7 @@ theorem isOneEnded_completeGraph_nat : (completeGraph ℕ).IsOneEnded := by
       obtain ⟨N₂, hN₂⟩ := r₂.eventually_mem_endComponent hK
       obtain ⟨h1, hc1⟩ := hN₁ (max N₁ N₂) (le_max_left _ _)
       obtain ⟨h2, hc2⟩ := hN₂ (max N₁ N₂) (le_max_right _ _)
-      rcases eq_or_ne (r₁.1 (max N₁ N₂)) (r₂.1 (max N₁ N₂)) with heq | hne
+      rcases eq_or_ne (r₁.val (max N₁ N₂)) (r₂.val (max N₁ N₂)) with heq | hne
       · exact hc1.symm.trans ((by simp [heq] : (completeGraph ℕ).componentComplMk h1 =
           (completeGraph ℕ).componentComplMk h2).trans hc2)
       · exact hc1.symm.trans (((completeGraph ℕ).componentComplMk_eq_of_adj h1 h2 hne).trans hc2)
@@ -287,7 +289,7 @@ theorem isThick_completeGraph_nat (ω : (completeGraph ℕ).GraphEnd) : ω.IsThi
     (Nat.pair_eq_pair.mp (show Nat.pair k₁ 0 = Nat.pair k₂ 0 from
       congrFun (congrArg Subtype.val h) 0)).1
   have hdisj : (Set.range f).Pairwise
-      (fun r₁ r₂ ↦ Disjoint (Set.range r₁.1) (Set.range r₂.1)) := by
+      (fun r₁ r₂ ↦ Disjoint (Set.range r₁.val) (Set.range r₂.val)) := by
     rintro _ ⟨k₁, rfl⟩ _ ⟨k₂, rfl⟩ hne; rw [Set.disjoint_left]
     rintro _ ⟨n₁, rfl⟩ ⟨n₂, heq⟩; exact hne (congrArg f (Nat.pair_eq_pair.mp heq.symm).1)
   have hle := GraphEnd.le_endSize_of_pairwise_disjoint (ω := ω) (R := Set.range f)
@@ -380,7 +382,9 @@ theorem IsQuasiTransitiveAction.isQuasiTransitive {G : SimpleGraph V} {Γ : Type
 theorem IsVertexTransitive.isQuasiTransitive {G : SimpleGraph V} (hvt : G.IsVertexTransitive) :
     G.IsQuasiTransitive := by
   have : Subsingleton (MulAction.orbitRel.Quotient (G ≃g G) V) :=
-    ⟨Quotient.ind₂ fun u v ↦ let ⟨f, hf⟩ := hvt v u; Quotient.sound ⟨f, hf⟩⟩
+    ⟨Quotient.ind₂ fun u v ↦
+      let ⟨f, hf⟩ := isVertexTransitive_iff.mp hvt v u
+      Quotient.sound ⟨f, hf⟩⟩
   exact Finite.of_subsingleton
 
 /-- Every simple graph on a finite vertex type is quasi-transitive. -/
@@ -388,11 +392,13 @@ theorem isQuasiTransitive_of_finite [Finite V] (G : SimpleGraph V) : G.IsQuasiTr
   Quotient.finite _
 
 /-- The bi-infinite path `SimpleGraph.hasse ℤ` is vertex-transitive via integer translations. -/
-theorem isVertexTransitive_hasse_int : (hasse ℤ).IsVertexTransitive := fun u v ↦
-  ⟨{ toEquiv := ⟨(· + (v - u)), (· - (v - u)), fun x ↦ by dsimp; omega, fun x ↦ by dsimp; omega⟩
-     map_rel_iff' := fun {a b} ↦ by
-       change (hasse ℤ).Adj (a + (v - u)) (b + (v - u)) ↔ (hasse ℤ).Adj a b
-       rw [adj_hasse_int_iff, adj_hasse_int_iff]; omega }, by change u + (v - u) = v; omega⟩
+theorem isVertexTransitive_hasse_int : (hasse ℤ).IsVertexTransitive :=
+  isVertexTransitive_iff.mpr fun u v ↦
+    ⟨{ toEquiv := Equiv.addRight (v - u)
+       map_rel_iff' := fun {a b} ↦ by
+         change (hasse ℤ).Adj (a + (v - u)) (b + (v - u)) ↔ (hasse ℤ).Adj a b
+         rw [adj_hasse_int_iff, adj_hasse_int_iff]; omega },
+      by change u + (v - u) = v; omega⟩
 
 /-- The bi-infinite path `SimpleGraph.hasse ℤ` is quasi-transitive. -/
 theorem isQuasiTransitive_hasse_int : (hasse ℤ).IsQuasiTransitive :=
@@ -446,18 +452,19 @@ theorem IsVertexTransitive.connected_of_isOneEnded {G : SimpleGraph V}
   let ω₀ : G.GraphEnd := u.default
   induction ω₀ using GraphEnd.ind with
   | h r₀ =>
-    have ray_reach : ∀ (r : G.Ray) (n : ℕ), G.Reachable (r.1 0) (r.1 n) := fun r ↦
+    have ray_reach : ∀ (r : G.Ray) (n : ℕ), G.Reachable (r.val 0) (r.val n) := fun r ↦
       Nat.rec (.refl _) fun n ih ↦ ih.trans (r.adj n).reachable
-    refine (connected_iff _).mpr ⟨?_, ⟨r₀.1 0⟩⟩
-    suffices hall : ∀ v : V, G.Reachable (r₀.1 0) v from fun v₁ v₂ ↦ (hall v₁).symm.trans (hall v₂)
-    intro v; obtain ⟨f, hf⟩ := hvt (r₀.1 0) v
+    refine (connected_iff _).mpr ⟨?_, ⟨r₀.val 0⟩⟩
+    suffices hall : ∀ v : V, G.Reachable (r₀.val 0) v from fun v₁ v₂ ↦ (hall v₁).symm.trans
+        (hall v₂)
+    intro v; obtain ⟨f, hf⟩ := isVertexTransitive_iff.mp hvt (r₀.val 0) v
     have heq_ray : G.RayEquiv r₀ (f.mapRay r₀) :=
       Ray.toEnd_eq_iff.mp ((u.eq_default r₀.toEnd).trans (u.eq_default (f.mapRay r₀).toEnd).symm)
     obtain ⟨N₁, hN₁⟩ := r₀.eventually_mem_endComponent Set.finite_empty
     obtain ⟨N₂, hN₂⟩ := (f.mapRay r₀).eventually_mem_endComponent Set.finite_empty
     obtain ⟨_, hc₁⟩ := hN₁ N₁ le_rfl; obtain ⟨_, hc₂⟩ := heq_ray Set.finite_empty ▸ hN₂ N₂ le_rfl
     obtain ⟨p⟩ := ConnectedComponent.exact (hc₁.trans hc₂.symm)
-    have hmid : G.Reachable (r₀.1 N₁) ((f.mapRay r₀).1 N₂) :=
+    have hmid : G.Reachable (r₀.val N₁) ((f.mapRay r₀).val N₂) :=
       (p.map (Embedding.induce (∅ : Set V)ᶜ).toHom).reachable
     exact (ray_reach r₀ N₁).trans (hmid.trans (hf ▸ (ray_reach (f.mapRay r₀) N₂).symm))
 

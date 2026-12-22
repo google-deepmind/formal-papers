@@ -58,6 +58,11 @@ prepending the time coordinate via `Fin.cons`:
   `MeasureTheory.double_lintegral_abs_sub_rpow_lt_top`.
 * `MeasureTheory.dimH_euclideanGraphSet_Icc_of_lipschitzOnWith`,
   `MeasureTheory.dimH_euclideanGraphSet_singleton`.
+
+## References
+
+* Benjamin B. Bruce, Malabika Pramanik, *Two-point patterns determined by curves*,
+  arXiv:2304.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -379,8 +384,8 @@ theorem hausdorffMeasure_euclideanGraphSet_lt_top_of_holderOnWith
           linarith
     obtain ⟨k, hk⟩ := hk_ex
     have htk_mem : a + (k : ℝ) * δ n ∈ Icc a b := by
-      refine ⟨by linarith [mul_nonneg (Nat.cast_nonneg k.1) hδn.le], ?_⟩
-      have hk_le : (k : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast k.2
+      refine ⟨by linarith [mul_nonneg (Nat.cast_nonneg k.val) hδn.le], ?_⟩
+      have hk_le : (k : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast k.isLt
       have h1 : ((k : ℝ) + 1) * δ n ≤ ((n : ℝ) + 1) * δ n :=
         mul_le_mul_of_nonneg_right hk_le hδn.le
       linarith [hδ_end n]

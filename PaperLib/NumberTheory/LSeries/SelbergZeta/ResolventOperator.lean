@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Complex.Fuchsian.Covolume
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Automorphic Green Kernel and Hilbert–Schmidt Resolvent Operator
@@ -58,6 +59,8 @@ For a cocompact torsion-free Fuchsian group `Γ ≤ PSL(2, ℝ)` with Dirichlet 
 * D. A. Hejhal, *The Selberg Trace Formula for `PSL(2, ℝ)`*, Vol. 1, LNM **548**, Springer (1976),
   Ch. 1–2.
 * H. Iwaniec, *Spectral Methods of Automorphic Forms*, 2nd ed., GSM **53**, AMS (2002), Ch. 1–4.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +537,8 @@ theorem memLp_automorphicKernel_right (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTo
   obtain ⟨B, _, hB⟩ := exists_lintegral_automorphicKernel_sq_le Γ hs
   have hmeas : Measurable fun w : ℍ ↦ (automorphicKernel Γ s z w : ℂ) :=
     Complex.continuous_ofReal.measurable.comp (measurable_automorphicKernel_right Γ hs z)
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas.aestronglyMeasurable,
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas.aestronglyMeasurable,
     eLpNorm']
   have hfin :
       ∫⁻ w, ‖(automorphicKernel Γ s z w : ℂ)‖ₑ ^ (2 : ℝ)
@@ -711,7 +715,8 @@ theorem memLp_resolventFun (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFree �
       (Lp.aestronglyMeasurable f).comp_snd
   have hmeas : AEStronglyMeasurable (resolventFun Γ s f) (dirichletMeasure Γ) :=
     hmeas_prod.integral_prod_right'
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas, eLpNorm']
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas, eLpNorm']
   have hf2 : ∫⁻ w, ‖f w‖ₑ ^ (2 : ℝ) ∂(dirichletMeasure Γ) < ⊤ :=
     lintegral_enorm_sq_lt_top Γ f
   have hlt : ∫⁻ z, ‖resolventFun Γ s f z‖ₑ ^ (2 : ℝ) ∂(dirichletMeasure Γ) < ⊤ :=
@@ -983,17 +988,6 @@ theorem enorm_sq_automorphicKernelSlice (Γ : Subgroup PSL(2, ℝ)) [IsCocompact
   rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
 
-/-- For any `f ∈ L²(μF)`, `‖f‖ₑ ^ 2 = ∫⁻ z, ‖f z‖ₑ ^ 2 ∂μF`. -/
-theorem enorm_sq_Lp_eq_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    (f : Lp ℂ 2 μ) :
-    ‖f‖ₑ ^ 2 = ∫⁻ z, ‖f z‖ₑ ^ 2 ∂μ := by
-  rw [← ofReal_norm, Lp.norm_def,
-    ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f),
-    eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top (Lp.aestronglyMeasurable f),
-    eLpNorm', ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  simp only [ENNReal.toReal_ofNat, Nat.cast_ofNat]
-  norm_num
-
 /-- For every Hilbert basis `b` of `L²(dirichletMeasure Γ)`, the Hilbert–Schmidt energy of
 `resolventOp Γ hs` is bounded by the double integral of `K_s^2`. -/
 theorem hilbertSchmidtEnergy_resolventOp_le (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFree Γ]
@@ -1009,7 +1003,7 @@ theorem hilbertSchmidtEnergy_resolventOp_le (Γ : Subgroup PSL(2, ℝ)) [IsCocom
         ∫⁻ z, ‖⟪automorphicKernelSlice Γ hs z, b i⟫_ℂ‖ₑ ^ 2
           ∂(dirichletMeasure Γ) := by
     intro i
-    rw [enorm_sq_Lp_eq_lintegral]
+    rw [Lp.eNorm_def, eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _)]
     refine lintegral_congr_ae ?_
     filter_upwards [resolventOp_ae_eq Γ hs (b i)] with z hz
     rw [hz, inner_automorphicKernelSlice]

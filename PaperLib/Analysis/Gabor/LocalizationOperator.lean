@@ -3,13 +3,15 @@ module
 public import PaperLib.Analysis.Gabor.ShortTimeFourier
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.HilbertBasis
 
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.RingTheory.Polynomial.Hermite.Basic
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
-import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
 # Daubechies Time-Frequency Localization Operators and Radial Spectral Theorem
@@ -20,11 +22,10 @@ weights with the canonical $L^2$-normalized Gaussian window (I. Daubechies, *Tim
 localization operators: A geometric phase space approach*, IEEE Trans. Inform. Theory 34(4),
 1988, 605--612), entirely under standard Lean axioms.
 
-1. **$\pi$-normalized Daubechies--Hermite functions and Hilbert basis**: defines the orthonormal
-   basis `daubechiesHermiteBasis` of $L^2(\mathbb{R}, \mathbb{C})$ corresponding under the
-   $\pi$-scaled Bargmann transform `bargmannTransformPi` to the normalized Fock monomials
-   `Complex.fockMonomial Real.pi`, identifies its representatives with `daubechiesHermiteFunction`,
-   and proves the Rodrigues iterated-derivative representation and Gaussian base case $k = 0$.
+1. **$\pi$-normalized Hermite functions and Hilbert basis**: connects TauCeti's
+   `TauCeti.twoPiHermiteFunction` and `TauCeti.twoPiHermiteHilbertBasis ℂ` to `dilateFun`,
+   `gaussianWindow`, the Rodrigues iterated-derivative representation, and the $\pi$-scaled
+   Bargmann transform `bargmannTransformPi` on `Complex.fockMonomial Real.pi`.
 2. **Time-frequency localization operators**: defines `localizationOperator F φ` for any
    integrable weight $F \in L^1(\mathbb{R}^2, \mathbb{C})$ and window $\varphi \in L^2(\mathbb{R},
    \mathbb{C})$ by Riesz representation of the bounded sesquilinear form
@@ -33,20 +34,16 @@ localization operators: A geometric phase space approach*, IEEE Trans. Inform. T
    self-adjointness for real weights, and almost-everywhere invariance in the weight.
 3. **Daubechies' radial spectral theorem**: for any radial profile $\mathcal{F} \in L^1((0,
    \infty))$ and Gaussian window $h_0$, proves that `localizationOperator (radialLocalizationWeight
-   ℱ) gaussianWindowLp` is diagonalized by `daubechiesHermiteBasis` with explicit eigenvalues
-   `radialLocalizationEigenvalue ℱ k` converging to $0$, deduces compactness and exact operator
-   norm formulas (including attainment of the supremum for nonnegative profiles), and evaluates
-   measurable radial-indicator profiles and the disk benchmark $E = [0, R^2]$.
+   ℱ) gaussianWindowLp` is diagonalized by `TauCeti.twoPiHermiteHilbertBasis ℂ` with explicit
+   eigenvalues `radialLocalizationEigenvalue ℱ k` converging to $0$, deduces compactness and exact
+   operator norm formulas (including attainment of the supremum for nonnegative profiles), and
+   evaluates measurable radial-indicator profiles and the disk benchmark $E = [0, R^2]$.
 
 ## Main declarations
 
-- Daubechies--Hermite functions and Hilbert basis (`Gabor`): `daubechiesHermiteFunction`,
-  `daubechiesHermiteFunction_def`, `daubechiesHermiteFunction_apply`,
-  `daubechiesHermiteFunction_eq_dilateFun`, `daubechiesHermiteFunction_zero`,
-  `daubechiesHermiteFunction_eq_iteratedDeriv`, `continuous_daubechiesHermiteFunction`,
-  `memLp_two_daubechiesHermiteFunction`, `daubechiesHermiteBasis`,
-  `bargmannTransformPi_daubechiesHermiteBasis`, `coeFn_daubechiesHermiteBasis`,
-  `daubechiesHermiteBasis_zero`.
+- $\pi$-normalized Hermite identities (`Gabor`): `twoPiHermiteFunction_eq_dilateFun`,
+  `twoPiHermiteFunction_zero_eq_gaussianWindow`, `twoPiHermiteFunction_eq_iteratedDeriv`,
+  `bargmannTransformPi_twoPiHermiteHilbertBasis`, `twoPiHermiteHilbertBasis_zero`.
 - General localization operators (`Gabor`): `localizationOperator`,
   `inner_localizationOperator_right`, `inner_localizationOperator_left`,
   `opNorm_localizationOperator_le`, `isSelfAdjoint_localizationOperator`,
@@ -55,7 +52,7 @@ localization operators: A geometric phase space approach*, IEEE Trans. Inform. T
   `radialLocalizationWeight_def`, `radialLocalizationWeight_apply`,
   `radialLocalizationEigenvalue`, `radialLocalizationEigenvalue_def`,
   `radialLocalizationEigenvalue_apply`, `integrable_radialLocalizationWeight`,
-  `localizationOperator_radial_apply_daubechiesHermiteBasis`,
+  `localizationOperator_radial_apply_twoPiHermiteHilbertBasis`,
   `tendsto_radialLocalizationEigenvalue_zero`, `isCompactOperator_localizationOperator_radial`,
   `opNorm_localizationOperator_radial`, `opNorm_localizationOperator_radial_nonneg`,
   `exists_eq_opNorm_localizationOperator_radial_nonneg`,
@@ -70,35 +67,14 @@ open scoped ENNReal InnerProductSpace ComplexConjugate Real Pointwise symmDiff
 
 namespace Gabor
 
-/-! ### 1. Daubechies' π-Normalized Hermite Functions and Hilbert Basis -/
+/-! ### 1. Daubechies' π-Normalized Hermite Identities -/
 
-/-- The `k`-th `π`-normalized Daubechies--Hermite function on `ℝ`, given by
-`(2π)^{1/4} ψ_k(√(2π) t)` where `ψ_k = TauCeti.hermiteFunction k`. -/
-def daubechiesHermiteFunction (k : ℕ) (t : ℝ) : ℂ :=
-  ((Real.sqrt (Real.sqrt (2 * Real.pi)) *
-    TauCeti.hermiteFunction k (Real.sqrt (2 * Real.pi) * t) : ℝ) : ℂ)
-
-/-- Definitional unfolding of `daubechiesHermiteFunction`. -/
-theorem daubechiesHermiteFunction_def (k : ℕ) :
-    daubechiesHermiteFunction k = fun t : ℝ ↦
-      ((Real.sqrt (Real.sqrt (2 * Real.pi)) *
-        TauCeti.hermiteFunction k (Real.sqrt (2 * Real.pi) * t) : ℝ) : ℂ) := by
-  rfl
-
-/-- Pointwise evaluation of `daubechiesHermiteFunction`. -/
-@[simp, grind =]
-theorem daubechiesHermiteFunction_apply (k : ℕ) (t : ℝ) :
-    daubechiesHermiteFunction k t =
-      ((Real.sqrt (Real.sqrt (2 * Real.pi)) *
-        TauCeti.hermiteFunction k (Real.sqrt (2 * Real.pi) * t) : ℝ) : ℂ) := by
-  rfl
-
-/-- `daubechiesHermiteFunction k` is the `D_{(√π)⁻¹}` dilation of
+/-- `(TauCeti.twoPiHermiteFunction k t : ℂ)` is the `D_{(√π)⁻¹}` dilation of
 `Complex.scaledHermiteFunction k`. -/
-theorem daubechiesHermiteFunction_eq_dilateFun (k : ℕ) (t : ℝ) :
-    daubechiesHermiteFunction k t =
+theorem twoPiHermiteFunction_eq_dilateFun (k : ℕ) (t : ℝ) :
+    ((TauCeti.twoPiHermiteFunction k t : ℝ) : ℂ) =
       dilateFun (Real.sqrt Real.pi)⁻¹ (Complex.scaledHermiteFunction k) t := by
-  rw [daubechiesHermiteFunction_apply, dilateFun_apply, Complex.scaledHermiteFunction_def,
+  rw [TauCeti.twoPiHermiteFunction_def, dilateFun_apply, Complex.scaledHermiteFunction_def,
     div_inv_eq_mul, mul_comm t, Real.sqrt_inv, Complex.ofReal_inv, inv_inv, Complex.ofReal_mul]
   have h1 : Real.sqrt (Real.sqrt (2 * Real.pi)) =
       Real.sqrt (Real.sqrt Real.pi) * Real.sqrt (Real.sqrt 2) := by
@@ -107,10 +83,11 @@ theorem daubechiesHermiteFunction_eq_dilateFun (k : ℕ) (t : ℝ) :
     rw [Real.sqrt_mul zero_le_two, mul_assoc]
   rw [h1, h2, Complex.ofReal_mul, Complex.ofReal_mul, mul_assoc]
 
-/-- The zeroth Daubechies--Hermite function is the canonical `L²`-normalized Gaussian window. -/
-theorem daubechiesHermiteFunction_zero (t : ℝ) :
-    daubechiesHermiteFunction 0 t = gaussianWindow t := by
-  rw [daubechiesHermiteFunction_apply, TauCeti.hermiteFunction_zero, gaussianWindow_apply]
+/-- The zeroth `TauCeti.twoPiHermiteFunction` equals the canonical `L²`-normalized Gaussian window
+after casting to `ℂ`. -/
+theorem twoPiHermiteFunction_zero_eq_gaussianWindow (t : ℝ) :
+    ((TauCeti.twoPiHermiteFunction 0 t : ℝ) : ℂ) = gaussianWindow t := by
+  rw [TauCeti.twoPiHermiteFunction_zero, gaussianWindow_apply]
   have h1 : Real.sqrt (Real.sqrt (2 * Real.pi)) =
       (2 : ℝ) ^ (1 / 4 : ℝ) * Real.sqrt (Real.sqrt Real.pi) := by
     rw [Real.sqrt_mul zero_le_two, Real.sqrt_mul (Real.sqrt_nonneg 2), Real.sqrt_eq_rpow,
@@ -118,11 +95,9 @@ theorem daubechiesHermiteFunction_zero (t : ℝ) :
     norm_num
   have hpi : Real.sqrt (Real.sqrt Real.pi) ≠ 0 :=
     (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr Real.pi_pos)).ne'
-  have hexp : -((Real.sqrt (2 * Real.pi) * t) ^ 2 / 2) = -(Real.pi * t ^ 2) := by
-    rw [mul_pow, Real.sq_sqrt (by positivity)]; ring
   rw [← Complex.ofReal_neg, ← Complex.ofReal_exp, ← Complex.ofReal_mul]
   congr 1
-  rw [h1, hexp]
+  rw [h1]
   field_simp [hpi]
 
 private lemma iteratedDeriv_exp_neg_half_sq (k : ℕ) (x : ℝ) :
@@ -164,7 +139,7 @@ private lemma iteratedDeriv_exp_neg_half_sq (k : ℕ) (x : ℝ) :
       cases k with
       | zero => simp [Polynomial.hermite_zero]
       | succ m =>
-        rw [Polynomial.hermite_add_two, Polynomial.derivative_hermite_succ]
+        rw [Polynomial.hermite_add_two, Polynomial.derivative_hermite_add_one]
         simp [map_sub, map_mul]
     rw [hrec, pow_succ]
     ring
@@ -186,15 +161,14 @@ private lemma iteratedDeriv_comp_const_mul (k : ℕ) (c : ℝ) {f : ℝ → ℝ}
     rw [(hd.const_mul (c ^ k)).deriv, iteratedDeriv_succ, pow_succ]
     ring
 
-/-- Rodrigues iterated-derivative formula for Daubechies' `π`-normalized Hermite functions:
-`h_k(t) = 2^{1/4} / √(k!) * (-(1 / (2 √π)))^k * exp (π t²) * (d/dt)^k exp (-2π t²)`. -/
-theorem daubechiesHermiteFunction_eq_iteratedDeriv (k : ℕ) (t : ℝ) :
-    daubechiesHermiteFunction k t =
-      (((2 : ℝ) ^ (1 / 4 : ℝ) / Real.sqrt (k.factorial : ℝ) *
+/-- Rodrigues iterated-derivative formula for `TauCeti.twoPiHermiteFunction`:
+`Φ_k(t) = 2^{1/4} / √(k!) * (-(1 / (2 √π)))^k * exp (π t²) * (d/dt)^k exp (-2π t²)`. -/
+theorem twoPiHermiteFunction_eq_iteratedDeriv (k : ℕ) (t : ℝ) :
+    TauCeti.twoPiHermiteFunction k t =
+      (2 : ℝ) ^ (1 / 4 : ℝ) / Real.sqrt (k.factorial : ℝ) *
         (-(1 / (2 * Real.sqrt Real.pi))) ^ k * Real.exp (Real.pi * t ^ 2) *
-        iteratedDeriv k (fun u : ℝ ↦ Real.exp (-2 * Real.pi * u ^ 2)) t : ℝ) : ℂ) := by
-  rw [daubechiesHermiteFunction_apply, TauCeti.hermiteFunction_def]
-  congr 1
+        iteratedDeriv k (fun u : ℝ ↦ Real.exp (-2 * Real.pi * u ^ 2)) t := by
+  rw [TauCeti.twoPiHermiteFunction_def, TauCeti.hermiteFunction_def]
   have hc_pos : 0 < 2 * Real.sqrt Real.pi := by positivity
   have hfun : (fun u : ℝ ↦ Real.exp (-2 * Real.pi * u ^ 2)) =
       fun u : ℝ ↦ Real.exp (-((2 * Real.sqrt Real.pi * u) ^ 2 / 2)) := by
@@ -252,41 +226,6 @@ theorem daubechiesHermiteFunction_eq_iteratedDeriv (k : ℕ) (t : ℝ) :
             Real.exp (-((2 * Real.sqrt Real.pi * t) ^ 2 / 2))) := by
         rw [hcoeff, hpow, hexp_r]; ring
     _ = _ := by ring
-
-/-- Continuity of `daubechiesHermiteFunction k`. -/
-@[fun_prop]
-theorem continuous_daubechiesHermiteFunction (k : ℕ) :
-    Continuous (daubechiesHermiteFunction k) := by
-  rw [daubechiesHermiteFunction_def]
-  exact Complex.continuous_ofReal.comp
-    (continuous_const.mul
-      ((TauCeti.continuous_hermiteFunction k).comp (continuous_const.mul continuous_id)))
-
-/-- `daubechiesHermiteFunction k` belongs to `L²(ℝ, ℂ)`. -/
-theorem memLp_two_daubechiesHermiteFunction (k : ℕ) :
-    MemLp (daubechiesHermiteFunction k) 2 (volume : Measure ℝ) := by
-  have h1 : MemLp (fun x : ℝ ↦ ((TauCeti.hermiteFunction k x : ℝ) : ℂ)) 2 volume :=
-    (TauCeti.memLp_two_hermiteFunction k).ofReal (K := ℂ)
-  have hc : 0 < Real.sqrt (2 * Real.pi) := Real.sqrt_pos.mpr (by positivity)
-  refine (h1.unitaryDilate hc.ne').ae_eq (.of_forall fun t ↦ ?_)
-  have hfin : (Module.finrank ℝ ℝ : ℝ) = 1 := by simp
-  simp only [daubechiesHermiteFunction_apply, smul_eq_mul, Complex.real_smul, hfin,
-    abs_of_pos hc, ← Real.sqrt_eq_rpow, Complex.ofReal_mul]
-
-/-- The `π`-normalized Daubechies--Hermite orthonormal `HilbertBasis` of `L²(ℝ, ℂ)`, obtained by
-pulling back `Complex.fockMonomialBasis Real.pi` along `bargmannTransformPi`. -/
-def daubechiesHermiteBasis : HilbertBasis ℕ ℂ (Lp ℂ 2 (volume : Measure ℝ)) :=
-  HilbertBasis.ofRepr (bargmannTransformPi.trans (Complex.fockMonomialBasis Real.pi).repr)
-
-/-- `bargmannTransformPi` maps `daubechiesHermiteBasis k` to `Complex.fockMonomial Real.pi k`. -/
-@[simp]
-theorem bargmannTransformPi_daubechiesHermiteBasis (k : ℕ) :
-    bargmannTransformPi (daubechiesHermiteBasis k) = Complex.fockMonomial Real.pi k := by
-  rw [← HilbertBasis.repr_symm_single]
-  change bargmannTransformPi
-      ((bargmannTransformPi.trans (Complex.fockMonomialBasis Real.pi).repr).symm
-        (lp.single 2 k 1)) = _
-  simp
 
 private lemma bargmannTransformPi_dilateLp_scaledHermite (k : ℕ) :
     bargmannTransformPi
@@ -361,30 +300,38 @@ private lemma bargmannTransformPi_dilateLp_scaledHermite (k : ℕ) :
   exact ((Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)).mpr
     (by rw [← pow_mul, mul_comm k 2, pow_mul, Real.sq_sqrt Real.pi_pos.le])).symm
 
-/-- Almost-everywhere representative of `daubechiesHermiteBasis k`. -/
-theorem coeFn_daubechiesHermiteBasis (k : ℕ) :
-    (⇑(daubechiesHermiteBasis k) : ℝ → ℂ) =ᵐ[volume] daubechiesHermiteFunction k := by
-  have hs_pos : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have heq : daubechiesHermiteBasis k =
-      dilateLp (Real.sqrt Real.pi)⁻¹ (inv_pos.mpr hs_pos)
-        (Complex.scaledHermiteHilbertBasis k) :=
-    bargmannTransformPi.injective (by
-      rw [bargmannTransformPi_daubechiesHermiteBasis,
-        bargmannTransformPi_dilateLp_scaledHermite])
-  rw [heq]
-  have hqmp := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hs_pos.ne'
-  filter_upwards [coeFn_dilateLp (inv_pos.mpr hs_pos) (Complex.scaledHermiteHilbertBasis k),
-    hqmp.ae_eq_comp (Complex.coeFn_scaledHermiteHilbertBasis k)] with t h1 h2
-  simp only [Function.comp_apply, smul_eq_mul] at h2
-  rw [daubechiesHermiteFunction_eq_dilateFun, h1, dilateFun_apply, dilateFun_apply,
-    div_inv_eq_mul, mul_comm t, h2]
-
-/-- The zeroth Daubechies--Hermite basis vector is `gaussianWindowLp`. -/
+/-- `bargmannTransformPi` maps `TauCeti.twoPiHermiteHilbertBasis ℂ k` to
+`Complex.fockMonomial Real.pi k`. -/
 @[simp]
-theorem daubechiesHermiteBasis_zero : daubechiesHermiteBasis 0 = gaussianWindowLp := by
+theorem bargmannTransformPi_twoPiHermiteHilbertBasis (k : ℕ) :
+    bargmannTransformPi (TauCeti.twoPiHermiteHilbertBasis ℂ k) =
+      Complex.fockMonomial Real.pi k := by
+  have hs_pos : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
+  have heq : TauCeti.twoPiHermiteHilbertBasis ℂ k =
+      dilateLp (Real.sqrt Real.pi)⁻¹ (inv_pos.mpr hs_pos)
+        (Complex.scaledHermiteHilbertBasis k) := by
+    apply Lp.ext
+    have hqmp := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hs_pos.ne'
+    have hcoe : (⇑(TauCeti.twoPiHermiteHilbertBasis ℂ k) : ℝ → ℂ) =ᵐ[volume]
+        fun t : ℝ ↦ ((TauCeti.twoPiHermiteFunction k t : ℝ) : ℂ) := by
+      simpa [TauCeti.coe_twoPiHermiteHilbertBasis] using TauCeti.coeFn_twoPiHermiteFunctionLp ℂ k
+    filter_upwards [hcoe, coeFn_dilateLp (inv_pos.mpr hs_pos) (Complex.scaledHermiteHilbertBasis k),
+      hqmp.ae_eq_comp (Complex.coeFn_scaledHermiteHilbertBasis k)] with t h0 h1 h2
+    simp only [Function.comp_apply, smul_eq_mul] at h2
+    rw [h0, twoPiHermiteFunction_eq_dilateFun, h1, dilateFun_apply, dilateFun_apply,
+      div_inv_eq_mul, mul_comm t, h2]
+  rw [heq, bargmannTransformPi_dilateLp_scaledHermite]
+
+/-- The zeroth `TauCeti.twoPiHermiteHilbertBasis ℂ` vector is `gaussianWindowLp`. -/
+@[simp]
+theorem twoPiHermiteHilbertBasis_zero :
+    TauCeti.twoPiHermiteHilbertBasis ℂ 0 = gaussianWindowLp := by
   apply Lp.ext
-  filter_upwards [coeFn_daubechiesHermiteBasis 0, coeFn_gaussianWindowLp] with t h1 h2
-  rw [h1, h2, daubechiesHermiteFunction_zero]
+  have hcoe : (⇑(TauCeti.twoPiHermiteHilbertBasis ℂ 0) : ℝ → ℂ) =ᵐ[volume]
+      fun t : ℝ ↦ ((TauCeti.twoPiHermiteFunction 0 t : ℝ) : ℂ) := by
+    simpa [TauCeti.coe_twoPiHermiteHilbertBasis] using TauCeti.coeFn_twoPiHermiteFunctionLp ℂ 0
+  filter_upwards [hcoe, coeFn_gaussianWindowLp] with t h1 h2
+  rw [h1, h2, twoPiHermiteFunction_zero_eq_gaussianWindow]
 
 /-! ### 2. Daubechies' Localization Operator (Weak Definition and General Properties) -/
 
@@ -809,27 +756,28 @@ private lemma integral_exp_int_mul_I_neg_pi_pi (n : ℤ) :
 /-- **Daubechies' 1988 radial spectral theorem**: for any radial profile `ℱ ∈ L¹((0, ∞))` and the
 canonical Gaussian window `gaussianWindowLp`, the localization operator
 `localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp` is diagonalized by the
-Daubechies--Hermite basis `daubechiesHermiteBasis` with eigenvalues
+rescaled Hermite basis `TauCeti.twoPiHermiteHilbertBasis ℂ` with eigenvalues
 `radialLocalizationEigenvalue ℱ k`. -/
-theorem localizationOperator_radial_apply_daubechiesHermiteBasis {ℱ : ℝ → ℝ}
+theorem localizationOperator_radial_apply_twoPiHermiteHilbertBasis {ℱ : ℝ → ℝ}
     (hℱ : IntegrableOn ℱ (Set.Ioi (0 : ℝ)) volume) (k : ℕ) :
     localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp
-      (daubechiesHermiteBasis k) =
-      ((radialLocalizationEigenvalue ℱ k : ℝ) : ℂ) • daubechiesHermiteBasis k := by
+      (TauCeti.twoPiHermiteHilbertBasis ℂ k) =
+      ((radialLocalizationEigenvalue ℱ k : ℝ) : ℂ) •
+        TauCeti.twoPiHermiteHilbertBasis ℂ k := by
   have hW := integrable_radialLocalizationWeight hℱ
-  refine daubechiesHermiteBasis.repr.injective (lp.ext (funext fun m ↦ ?_))
+  refine (TauCeti.twoPiHermiteHilbertBasis ℂ).repr.injective (lp.ext (funext fun m ↦ ?_))
   simp only [HilbertBasis.repr_apply_apply, inner_smul_right]
   rw [inner_localizationOperator_right hW,
     ← measurePreserving_conjRealProdEquivLoc.integral_comp'
       (g := fun p : ℝ × ℝ ↦ radialLocalizationWeight ℱ p *
-        stft gaussianWindowLp (daubechiesHermiteBasis k) p.1 p.2 *
-        star (stft gaussianWindowLp (daubechiesHermiteBasis m) p.1 p.2))]
+        stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ k) p.1 p.2 *
+        star (stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ m) p.1 p.2))]
   have hpt : ∀ z : ℂ,
       radialLocalizationWeight ℱ (conjRealProdEquivLoc z) *
-        stft gaussianWindowLp (daubechiesHermiteBasis k) (conjRealProdEquivLoc z).1
+        stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ k) (conjRealProdEquivLoc z).1
           (conjRealProdEquivLoc z).2 *
-        star (stft gaussianWindowLp (daubechiesHermiteBasis m) (conjRealProdEquivLoc z).1
-          (conjRealProdEquivLoc z).2) =
+        star (stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ m)
+          (conjRealProdEquivLoc z).1 (conjRealProdEquivLoc z).2) =
       ((ℱ (‖z‖ ^ 2) : ℝ) : ℂ) *
         (Complex.fockMonomial Real.pi k z * star (Complex.fockMonomial Real.pi m z) *
           ((Real.exp (-Real.pi * ‖z‖ ^ 2) : ℝ) : ℂ)) := fun z ↦ by
@@ -838,30 +786,30 @@ theorem localizationOperator_radial_apply_daubechiesHermiteBasis {ℱ : ℝ → 
     rw [radialLocalizationWeight_apply, hre, him, neg_sq,
       show z.re ^ 2 + z.im ^ 2 = ‖z‖ ^ 2 by
         rw [Complex.sq_norm, Complex.normSq_apply]; ring]
-    have hk : stft gaussianWindowLp (daubechiesHermiteBasis k) z.re (-z.im) =
+    have hk : stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ k) z.re (-z.im) =
         Complex.fockMonomial Real.pi k z / bargmannEta z := by
       rw [eq_div_iff (bargmannEta_ne_zero z), stft_gaussianWindowLp_mul_bargmannEta,
-        bargmannTransformPi_daubechiesHermiteBasis]
-    have hm : stft gaussianWindowLp (daubechiesHermiteBasis m) z.re (-z.im) =
+        bargmannTransformPi_twoPiHermiteHilbertBasis]
+    have hm : stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ m) z.re (-z.im) =
         Complex.fockMonomial Real.pi m z / bargmannEta z := by
       rw [eq_div_iff (bargmannEta_ne_zero z), stft_gaussianWindowLp_mul_bargmannEta,
-        bargmannTransformPi_daubechiesHermiteBasis]
+        bargmannTransformPi_twoPiHermiteHilbertBasis]
     have heta : bargmannEta z * star (bargmannEta z) =
         ((Real.exp (Real.pi * ‖z‖ ^ 2) : ℝ) : ℂ) := by
       rw [Complex.star_def, Complex.mul_conj', norm_bargmannEta, ← Complex.ofReal_pow,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       congr 2; ring
     have hexp_inv : ((Real.exp (Real.pi * ‖z‖ ^ 2) : ℝ) : ℂ)⁻¹ =
         ((Real.exp (-Real.pi * ‖z‖ ^ 2) : ℝ) : ℂ) := by
       rw [← Complex.ofReal_inv, ← Real.exp_neg, neg_mul]
     rw [hk, hm, star_div₀, mul_assoc, div_mul_div_comm, heta, div_eq_mul_inv, hexp_inv]
   have hint_prod : Integrable (fun p : ℝ × ℝ ↦ radialLocalizationWeight ℱ p *
-      stft gaussianWindowLp (daubechiesHermiteBasis k) p.1 p.2 *
-      star (stft gaussianWindowLp (daubechiesHermiteBasis m) p.1 p.2))
+      stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ k) p.1 p.2 *
+      star (stft gaussianWindowLp (TauCeti.twoPiHermiteHilbertBasis ℂ m) p.1 p.2))
       (volume : Measure (ℝ × ℝ)) := by
     have h1 := Complex.conjCLE.toContinuousLinearMap.integrable_comp
       (integrable_locIntegrand hW gaussianWindowLp
-        (daubechiesHermiteBasis k) (daubechiesHermiteBasis m))
+        (TauCeti.twoPiHermiteHilbertBasis ℂ k) (TauCeti.twoPiHermiteHilbertBasis ℂ m))
     refine h1.congr (.of_forall fun p ↦ ?_)
     simp only [ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, RCLike.star_def, map_mul,
       RingHomCompTriple.comp_apply, RingHom.id_apply]
@@ -954,7 +902,7 @@ theorem localizationOperator_radial_apply_daubechiesHermiteBasis {ℱ : ℝ → 
       rw [hnorm θ, Complex.fockMonomial_apply, Complex.fockMonomial_apply, circleMap, zero_add,
         mul_pow, mul_pow, star_mul', star_mul', Complex.star_def, Complex.conj_ofReal,
         map_pow, Complex.conj_ofReal, map_pow, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
-        Complex.conj_I, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+        Complex.conj_I, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
       have hexp_mul : Complex.exp ((k : ℂ) * ((θ : ℂ) * Complex.I)) *
           Complex.exp ((m : ℂ) * ((θ : ℂ) * -Complex.I)) =
           Complex.exp ((((k : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ) * Complex.I) := by
@@ -997,9 +945,9 @@ theorem localizationOperator_radial_apply_daubechiesHermiteBasis {ℱ : ℝ → 
     · have hne : (k : ℤ) - (m : ℤ) ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast Ne.symm hmk)
       simp [hmk, hne]
   rw [setIntegral_congr_fun measurableSet_Ioi hslice]
-  have horth : ⟪daubechiesHermiteBasis m, daubechiesHermiteBasis k⟫_ℂ =
+  have horth : ⟪TauCeti.twoPiHermiteHilbertBasis ℂ m, TauCeti.twoPiHermiteHilbertBasis ℂ k⟫_ℂ =
       if m = k then 1 else 0 :=
-    orthonormal_iff_ite.mp daubechiesHermiteBasis.orthonormal m k
+    orthonormal_iff_ite.mp (TauCeti.twoPiHermiteHilbertBasis ℂ).orthonormal m k
   rw [horth]
   by_cases hmk : m = k
   · subst hmk
@@ -1053,7 +1001,7 @@ private lemma pow_div_factorial_mul_exp_neg_le_inv_sqrt {k : ℕ} (hk : 1 ≤ k)
       linarith [Real.add_one_le_exp (r / (k : ℝ) - 1)]
     have h2 : (r / (k : ℝ)) ^ k ≤ (Real.exp (r / (k : ℝ) - 1)) ^ k :=
       pow_le_pow_left₀ (by positivity) h1 k
-    rw [← Real.exp_nat_mul, mul_sub, mul_div_cancel₀ _ hk_pos.ne', mul_one] at h2
+    rw [← Real.exp_natCast_mul, mul_sub, mul_div_cancel₀ _ hk_pos.ne', mul_one] at h2
     have h3 := mul_le_mul_of_nonneg_right h2 (show 0 ≤ (k : ℝ) ^ k * Real.exp (-r) by positivity)
     rw [div_pow, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero k hk_pos.ne')] at h3
     refine h3.trans_eq ?_
@@ -1063,7 +1011,7 @@ private lemma pow_div_factorial_mul_exp_neg_le_inv_sqrt {k : ℕ} (hk : 1 ≤ k)
   have hst' : Real.sqrt (2 * Real.pi * k) * ((k : ℝ) ^ k * Real.exp (-(k : ℝ))) ≤
       (k.factorial : ℝ) := by
     refine hst.trans_eq' ?_
-    rw [div_pow, ← Real.exp_nat_mul, mul_one, div_eq_mul_inv, ← Real.exp_neg]
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one, div_eq_mul_inv, ← Real.exp_neg]
   have hfac_pos : (0 : ℝ) < k.factorial := Nat.cast_pos.mpr k.factorial_pos
   have hsqrt_pos : 0 < Real.sqrt (2 * Real.pi * k) := Real.sqrt_pos.mpr (by positivity)
   calc r ^ k / (k.factorial : ℝ) * Real.exp (-r)
@@ -1183,27 +1131,25 @@ private def radialEigenvalueSeq {ℱ : ℝ → ℝ} (hℱ : IntegrableOn ℱ (Se
 private lemma localizationOperator_radial_eq_conj_diagonal {ℱ : ℝ → ℝ}
     (hℱ : IntegrableOn ℱ (Set.Ioi (0 : ℝ)) volume) :
     localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp =
-      (daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+      ((TauCeti.twoPiHermiteHilbertBasis ℂ).repr.symm.toLinearIsometry.toContinuousLinearMap.comp
         (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ))).comp
-        daubechiesHermiteBasis.repr.toLinearIsometry.toContinuousLinearMap := by
+        (TauCeti.twoPiHermiteHilbertBasis ℂ).repr.toLinearIsometry.toContinuousLinearMap := by
+  let b := TauCeti.twoPiHermiteHilbertBasis ℂ
   let P := localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp
-  let Q := (daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+  let Q := (b.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
       (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ))).comp
-      daubechiesHermiteBasis.repr.toLinearIsometry.toContinuousLinearMap
-  have hbasis : ∀ k : ℕ, P (daubechiesHermiteBasis k) = Q (daubechiesHermiteBasis k) := fun k ↦ by
-    change localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp
-        (daubechiesHermiteBasis k) =
-      daubechiesHermiteBasis.repr.symm
-        (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)
-          (daubechiesHermiteBasis.repr (daubechiesHermiteBasis k)))
-    rw [localizationOperator_radial_apply_daubechiesHermiteBasis hℱ, HilbertBasis.repr_self,
+      b.repr.toLinearIsometry.toContinuousLinearMap
+  have hbasis : ∀ k : ℕ, P (b k) = Q (b k) := fun k ↦ by
+    change localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp (b k) =
+      b.repr.symm (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ) (b.repr (b k)))
+    rw [localizationOperator_radial_apply_twoPiHermiteHilbertBasis hℱ, HilbertBasis.repr_self,
       lp.diagonalCLM_single, mul_one,
       show (radialEigenvalueSeq hℱ : ℕ → ℂ) k = ((radialLocalizationEigenvalue ℱ k : ℝ) : ℂ) • 1
         from by simp [radialEigenvalueSeq],
       lp.single_smul, map_smul, HilbertBasis.repr_symm_single]
   apply ContinuousLinearMap.ext
   intro f
-  have hsum := daubechiesHermiteBasis.hasSum_repr f
+  have hsum := b.hasSum_repr f
   have hP := hsum.map P P.continuous
   have hQ := hsum.map Q Q.continuous
   refine hP.unique ?_
@@ -1220,9 +1166,9 @@ theorem isCompactOperator_localizationOperator_radial {ℱ : ℝ → ℝ}
       (tendsto_radialLocalizationEigenvalue_zero hℱ).norm
   have hcomp : IsCompactOperator (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)) :=
     lp.isCompactOperator_diagonalCLM (radialEigenvalueSeq hℱ) hlim
-  exact (hcomp.clm_comp
-      daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap).comp_clm
-    daubechiesHermiteBasis.repr.toLinearIsometry.toContinuousLinearMap
+  let b := TauCeti.twoPiHermiteHilbertBasis ℂ
+  exact (hcomp.clm_comp b.repr.symm.toLinearIsometry.toContinuousLinearMap).comp_clm
+    b.repr.toLinearIsometry.toContinuousLinearMap
 
 /-- Exact operator norm of Daubechies' radial localization operator with Gaussian window:
 `‖localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp‖ = ⨆ k, |λ_k(ℱ)|`. -/
@@ -1230,17 +1176,18 @@ theorem opNorm_localizationOperator_radial {ℱ : ℝ → ℝ}
     (hℱ : IntegrableOn ℱ (Set.Ioi (0 : ℝ)) volume) :
     ‖localizationOperator (radialLocalizationWeight ℱ) gaussianWindowLp‖ =
       ⨆ k : ℕ, |radialLocalizationEigenvalue ℱ k| := by
+  let b := TauCeti.twoPiHermiteHilbertBasis ℂ
   have hnorm_eq :
-      ‖(daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+      ‖(b.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
           (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ))).comp
-          daubechiesHermiteBasis.repr.toLinearIsometry.toContinuousLinearMap‖ =
+          b.repr.toLinearIsometry.toContinuousLinearMap‖ =
         ‖lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)‖ := by
     have h1 := ContinuousLinearMap.opNorm_comp_linearIsometryEquiv
-      (daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+      (b.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
         (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)))
-      daubechiesHermiteBasis.repr
+      b.repr
     have h2 :
-        ‖daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+        ‖b.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
           (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ))‖ =
         ‖lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)‖ := by
       refine le_antisymm ?_ ?_
@@ -1249,7 +1196,7 @@ theorem opNorm_localizationOperator_radial {ℱ : ℝ → ℝ}
           (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ)) x
       · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
         simpa using ContinuousLinearMap.le_opNorm
-          (daubechiesHermiteBasis.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
+          (b.repr.symm.toLinearIsometry.toContinuousLinearMap.comp
             (lp.diagonalCLM (p := 2) (radialEigenvalueSeq hℱ))) x
     exact h1.trans h2
   rw [localizationOperator_radial_eq_conj_diagonal hℱ, hnorm_eq, lp.norm_diagonalCLM,

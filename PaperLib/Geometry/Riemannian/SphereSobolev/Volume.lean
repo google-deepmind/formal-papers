@@ -162,7 +162,7 @@ private theorem riemannianVolume_sphere_apply_eq_toSphere_of_notMem (v : sphere 
   rw [finrank_euclideanSpace_fin, show ψ '' A = ((↑) : sphere (0 : E) 1 → E) '' s by
     rw [← him_s, image_comp]] at harea
   rw [toSphere_volume_eq_comap_euclideanHausdorffMeasure, hdim_sub,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).comap_apply, hRiem, ← harea]
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).comap_apply, hRiem, ← harea]
   exact setLIntegral_congr_fun hA_meas fun y _ ↦ by
     rw [riemannianJacobian_stereographic'_symm, normDet_fderiv_coe_stereographic'_symm]
 
@@ -334,7 +334,7 @@ theorem inner_equatorialStereoInv_pole (z : sphere (0 : E) 1) (y : EuclideanSpac
   set U := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n
     (ne_zero_of_mem_unit_sphere z)).repr
   have horth : ⟪((U.symm y : (ℝ ∙ (z : E))ᗮ) : E), (z : E)⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (U.symm y).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (U.symm y).property
   rw [coe_equatorialStereoInv, real_inner_smul_left, inner_add_left, real_inner_smul_left,
     real_inner_smul_left, horth, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere z]
   ring
@@ -353,9 +353,9 @@ theorem one_sub_inner_equatorialStereoInv_equatorialStereoInv (z : sphere (0 : E
   set U := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n
     (ne_zero_of_mem_unit_sphere z)).repr
   have h1 : ⟪((U.symm y₁ : (ℝ ∙ (z : E))ᗮ) : E), (z : E)⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (U.symm y₁).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (U.symm y₁).property
   have h2 : ⟪(z : E), ((U.symm y₂ : (ℝ ∙ (z : E))ᗮ) : E)⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (U.symm y₂).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (U.symm y₂).property
   have h12 : ⟪((U.symm y₁ : (ℝ ∙ (z : E))ᗮ) : E), ((U.symm y₂ : (ℝ ∙ (z : E))ᗮ) : E)⟫ =
       ⟪y₁, y₂⟫ := by rw [← Submodule.coe_inner, LinearIsometryEquiv.inner_map_map]
   have hp1 : 1 + ‖y₁‖ ^ 2 ≠ 0 := by positivity
@@ -611,8 +611,8 @@ theorem sphereDist_map_linearIsometryEquiv {F : Type*} [NormedAddCommGroup F]
 theorem continuous_sphereDist :
     Continuous (fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦ sphereDist p.1 p.2) :=
   Real.continuous_arccos.comp
-    ((continuous_subtype_val.comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd))
+    ((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd))
 
 /-- Lower chordal-geodesic equivalence: `(2 / π) * sphereDist x y ≤ ‖x - y‖`. -/
 theorem two_div_pi_mul_sphereDist_le_norm_sub (x y : sphere (0 : E) 1) :
@@ -640,7 +640,7 @@ theorem sphereBall_def (z : sphere (0 : E) 1) (r : ℝ) :
     x ∈ sphereBallVolume z r ↔ sphereDist x z < r := Iff.rfl
 
 theorem isOpen_sphereBall (z : sphere (0 : E) 1) (r : ℝ) : IsOpen (sphereBallVolume z r) :=
-  isOpen_lt (Real.continuous_arccos.comp (continuous_subtype_val.inner continuous_const))
+  isOpen_lt (Real.continuous_arccos.comp (continuous_subtypeVal.inner continuous_const))
     continuous_const
 
 theorem measurableSet_sphereBall [MeasurableSpace E] [BorelSpace E]
@@ -796,29 +796,29 @@ theorem lintegral_comp_sphereDist_riemannianVolume (hn : 1 ≤ n) (z : sphere (0
         ∫⁻ ρ in Ioi (0 : ℝ), ENNReal.ofReal (ρ ^ (n - 1)) * F ρ := by
     have h0 : ∫⁻ y : EuclideanSpace ℝ (Fin n), F ‖y‖ ∂volume =
         ∫⁻ y : ({(0 : EuclideanSpace ℝ (Fin n))}ᶜ : Set _),
-          F ‖y.1‖ ∂(volume.comap Subtype.val) := by
+          F ‖y.val‖ ∂(volume.comap Subtype.val) := by
       rw [lintegral_subtype_comap (measurableSet_singleton _).compl fun y ↦ F ‖y‖,
         restrict_compl_singleton]
     have hmp :=
       (volume : Measure (EuclideanSpace ℝ (Fin n))).measurePreserving_homeomorphUnitSphereProd
     have h1 := hmp.lintegral_comp_emb (Homeomorph.measurableEmbedding _)
-      (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ F p.2.1)
+      (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ F p.2.val)
     simp only [homeomorphUnitSphereProd_apply_snd_coe] at h1
     have hmeas_prod :
-        AEMeasurable (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ F p.2.1)
+        AEMeasurable (fun p : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 × Ioi (0 : ℝ) ↦ F p.2.val)
           ((volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere.prod
             (Measure.volumeIoiPow (finrank ℝ (EuclideanSpace ℝ (Fin n)) - 1))) :=
-      (hF.comp (measurable_subtype_coe.comp measurable_snd)).aemeasurable
+      (hF.comp (measurable_subtypeVal.comp measurable_snd)).aemeasurable
     rw [h0, h1, lintegral_prod _ hmeas_prod, finrank_euclideanSpace_fin]
     simp only [lintegral_const, Measure.volumeIoiPow]
-    have hdens : ∫⁻ (y : ↑(Ioi (0 : ℝ))), F y.1
+    have hdens : ∫⁻ (y : ↑(Ioi (0 : ℝ))), F y.val
         ∂((Measure.comap Subtype.val volume).withDensity
-          fun r : ↑(Ioi (0 : ℝ)) ↦ ENNReal.ofReal (r.1 ^ (n - 1))) =
+          fun r : ↑(Ioi (0 : ℝ)) ↦ ENNReal.ofReal (r.val ^ (n - 1))) =
         ∫⁻ ρ in Ioi (0 : ℝ), ENNReal.ofReal (ρ ^ (n - 1)) * F ρ := by
-      rw [show (fun y : ↑(Ioi (0 : ℝ)) ↦ F y.1) = F ∘ Subtype.val from rfl,
+      rw [show (fun y : ↑(Ioi (0 : ℝ)) ↦ F y.val) = F ∘ Subtype.val from rfl,
         lintegral_withDensity_eq_lintegral_mul₀
-          ((measurable_subtype_coe.pow_const _).ennreal_ofReal.aemeasurable)
-          (hF.comp measurable_subtype_coe).aemeasurable]
+          ((measurable_subtypeVal.pow_const _).ennreal_ofReal.aemeasurable)
+          (hF.comp measurable_subtypeVal).aemeasurable]
       exact lintegral_subtype_comap measurableSet_Ioi
         (fun ρ : ℝ ↦ ENNReal.ofReal (ρ ^ (n - 1)) * F ρ)
     rw [toSphere_volume_euclideanSpace_univ hn, hdens, mul_comm]
@@ -843,7 +843,7 @@ theorem map_sphereDist_riemannianVolume (hn : 1 ≤ n) (z : sphere (0 : E) 1) :
           (fun r ↦ ENNReal.ofReal (Real.sin r ^ (n - 1))) := by
   ext s hs
   have hmeas : Measurable (fun x : sphere (0 : E) 1 ↦ sphereDist x z) :=
-    (Real.continuous_arccos.comp (continuous_subtype_val.inner continuous_const)).measurable
+    (Real.continuous_arccos.comp (continuous_subtypeVal.inner continuous_const)).measurable
   rw [Measure.map_apply hmeas hs, smul_apply, smul_eq_mul, withDensity_apply _ hs,
     ← lintegral_indicator_one (hs.preimage hmeas),
     show ∫⁻ x, ((fun x ↦ sphereDist x z) ⁻¹' s).indicator 1 x
@@ -944,7 +944,7 @@ theorem riemannianVolume_sphere_hemisphere (hn : 1 ≤ n) (ξ : sphere (0 : E) 1
   let A : Set (sphere (0 : E) 1) := {z | Real.pi / 2 ≤ sphereDist z ξ}
   let B : Set (sphere (0 : E) 1) := {z | sphereDist z ξ ≤ Real.pi / 2}
   have hcont : Continuous (fun z : sphere (0 : E) 1 ↦ sphereDist z ξ) :=
-    Real.continuous_arccos.comp (continuous_subtype_val.inner continuous_const)
+    Real.continuous_arccos.comp (continuous_subtypeVal.inner continuous_const)
   have hA : MeasurableSet A := (isClosed_le continuous_const hcont).measurableSet
   have hunion : A ∪ B = univ := ext fun z ↦ by
     simp only [A, B, mem_union, mem_ofPred_eq, mem_univ, iff_true]; exact le_total _ _
@@ -1211,14 +1211,14 @@ theorem integrable_stereoDrift {n : ℕ} [Fact (finrank ℝ E = n + 1)] (hn : 2 
     rw [continuousOn_iff_continuous_domRestrict]
     have hval :
         Continuous (fun z : ({x}ᶜ : Set (sphere (0 : E) 1)) ↦ ((z : sphere (0 : E) 1) : E)) :=
-      continuous_subtype_val.comp continuous_subtype_val
+      continuous_subtypeVal.comp continuous_subtypeVal
     have hinner : Continuous (fun z : ({x}ᶜ : Set (sphere (0 : E) 1)) ↦
         ⟪(x : E), ((z : sphere (0 : E) 1) : E)⟫) := continuous_const.inner hval
     have hsub_cont : Continuous (fun z : ({x}ᶜ : Set (sphere (0 : E) 1)) ↦
         (-(((n : ℝ) - p) / p) * (1 - ⟪(x : E), ((z : sphere (0 : E) 1) : E)⟫)⁻¹) •
           (((z : sphere (0 : E) 1) : E) - ⟪(x : E), ((z : sphere (0 : E) 1) : E)⟫ • (x : E))) :=
       (continuous_const.mul ((continuous_const.sub hinner).inv₀ fun z ↦
-        (stereoOmega_pos_iff.mpr (Ne.symm (mem_compl_singleton_iff.mp z.2))).ne')).smul
+        (stereoOmega_pos_iff.mpr (Ne.symm (mem_compl_singleton_iff.mp z.property))).ne')).smul
         (hval.sub (hinner.smul continuous_const))
     exact (sphereTangentEquiv x).symm.continuous.comp (hsub_cont.subtype_mk _)
   have hae :

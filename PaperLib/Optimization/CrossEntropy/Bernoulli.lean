@@ -68,6 +68,12 @@ sampling on `ι → Bool`:
 - `Optimization.CrossEntropy.witness_interior_bernoulli_mle_fin3`,
   `Optimization.CrossEntropy.witness_boundary_mle_and_interior_persistence`,
   `Optimization.CrossEntropy.witness_tie_breaking_slice_ssubset_fin4`.
+
+## References
+
+* Daijiafan Mao, Jun Tan, Guangyi Liu, Jiankang Wang, *Location Planning of Fast Charging
+  Station considering its Impact on the Power Grid Assets*, arXiv:1903.10149 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +229,7 @@ theorem toReal_bernoulliProdPMF [Fintype ι] [DecidableEq ι] (v : ι → ℝ)
 /-- The measure associated to `bernoulliProdPMF` agrees with `bernoulliProdMeasure`. -/
 theorem toMeasure_bernoulliProdPMF [Fintype ι] [DecidableEq ι] (v : ι → unitInterval) :
     (bernoulliProdPMF (fun i ↦ (v i : ℝ))
-      ((PaperLib.UnitCommitment.isUnitBoxVec_iff _).mpr fun i ↦ (v i).2)).toMeasure =
+      ((PaperLib.UnitCommitment.isUnitBoxVec_iff _).mpr fun i ↦ (v i).property)).toMeasure =
       bernoulliProdMeasure v := by
   refine Measure.ext fun s _ ↦ ?_
   have hs_fin : s.Finite := Set.toFinite s
@@ -385,11 +391,11 @@ private lemma binaryKL_eq_ofReal_sub_bernoulliCoordLogLik {p q : unitInterval}
     binaryKL p q =
       ENNReal.ofReal
         (bernoulliCoordLogLik (p : ℝ) (p : ℝ) - bernoulliCoordLogLik (p : ℝ) (q : ℝ)) := by
-  rcases p.2.1.eq_or_lt with hp0 | hp0
+  rcases p.property.1.eq_or_lt with hp0 | hp0
   · have hpz : p = 0 := Subtype.ext hp0.symm; subst hpz
     rw [binaryKL_zero_left ((isSupportedProb_iff 0 q).mp hsupp |>.2 zero_lt_one)]
     simp [bernoulliCoordLogLik_def]
-  rcases p.2.2.eq_or_lt with hp1 | hp1
+  rcases p.property.2.eq_or_lt with hp1 | hp1
   · have hpo : p = 1 := Subtype.ext hp1; subst hpo
     rw [binaryKL_one_left ((isSupportedProb_iff 1 q).mp hsupp |>.1 zero_lt_one)]
     simp [bernoulliCoordLogLik_def]
@@ -406,15 +412,15 @@ theorem toReal_binaryKL_eq_sub_bernoulliCoordLogLik {p q : unitInterval}
     (binaryKL p q).toReal =
       bernoulliCoordLogLik (p : ℝ) (p : ℝ) - bernoulliCoordLogLik (p : ℝ) (q : ℝ) := by
   have hge : 0 ≤ bernoulliCoordLogLik (p : ℝ) (p : ℝ) - bernoulliCoordLogLik (p : ℝ) (q : ℝ) := by
-    rcases p.2.1.eq_or_lt with hp0 | hp0
+    rcases p.property.1.eq_or_lt with hp0 | hp0
     · have hq1 : (q : ℝ) < 1 := (isSupportedProb_iff (p : ℝ) q).mp hsupp |>.2 (by linarith)
       rw [← hp0]; simp only [bernoulliCoordLogLik_zero_left, sub_zero, Real.log_one, zero_sub,
         neg_nonneg]
-      exact Real.log_nonpos (sub_pos.mpr hq1).le (by linarith [q.2.1])
-    rcases p.2.2.eq_or_lt with hp1 | hp1
+      exact Real.log_nonpos (sub_pos.mpr hq1).le (by linarith [q.property.1])
+    rcases p.property.2.eq_or_lt with hp1 | hp1
     · have hq0 : 0 < (q : ℝ) := (isSupportedProb_iff (p : ℝ) q).mp hsupp |>.1 (by linarith)
       rw [hp1]; simp only [bernoulliCoordLogLik_one_left, Real.log_one, zero_sub, neg_nonneg]
-      exact Real.log_nonpos hq0.le q.2.2
+      exact Real.log_nonpos hq0.le q.property.2
     have hq0 : 0 < (q : ℝ) := (isSupportedProb_iff (p : ℝ) q).mp hsupp |>.1 hp0
     have hq1 : (q : ℝ) < 1 := (isSupportedProb_iff (p : ℝ) q).mp hsupp |>.2 hp1
     have h1p : 0 < 1 - (p : ℝ) := sub_pos.mpr hp1
@@ -938,30 +944,30 @@ variable {ι : Type*}
 
 /-- The `m`-element order-statistic elite index slice under sorting permutation `σ`. -/
 def eliteSliceIndices {N : ℕ} (σ : Equiv.Perm (Fin N)) (m : ℕ) : Finset (Fin N) :=
-  Finset.univ.filter fun i : Fin N ↦ (σ.symm i).1 < m
+  Finset.univ.filter fun i : Fin N ↦ (σ.symm i).val < m
 
 theorem eliteSliceIndices_def {N : ℕ} (σ : Equiv.Perm (Fin N)) (m : ℕ) :
-    eliteSliceIndices σ m = Finset.univ.filter fun i : Fin N ↦ (σ.symm i).1 < m := rfl
+    eliteSliceIndices σ m = Finset.univ.filter fun i : Fin N ↦ (σ.symm i).val < m := rfl
 
 @[simp, grind =] lemma mem_eliteSliceIndices_iff {N : ℕ} (σ : Equiv.Perm (Fin N)) (m : ℕ)
-    (i : Fin N) : i ∈ eliteSliceIndices σ m ↔ (σ.symm i).1 < m := by simp [eliteSliceIndices_def]
+    (i : Fin N) : i ∈ eliteSliceIndices σ m ↔ (σ.symm i).val < m := by simp [eliteSliceIndices_def]
 
 /-- Exact cardinality of `eliteSliceIndices σ m` is `min m N`. -/
 theorem card_eliteSliceIndices {N : ℕ} (σ : Equiv.Perm (Fin N)) (m : ℕ) :
     (eliteSliceIndices σ m).card = min m N := by
   have heq : eliteSliceIndices σ m =
-      (Finset.univ.filter fun k : Fin N ↦ k.1 < m).map σ.toEmbedding := by
+      (Finset.univ.filter fun k : Fin N ↦ k.val < m).map σ.toEmbedding := by
     ext i; simp only [mem_eliteSliceIndices_iff, Finset.mem_map, Finset.mem_filter,
       Finset.mem_univ, true_and, Equiv.coe_toEmbedding]
     exact ⟨fun h ↦ ⟨σ.symm i, h, by simp⟩, fun ⟨k, hk, hki⟩ ↦ by simpa [← hki] using hk⟩
   rw [heq, Finset.card_map]
-  have hfilter : Finset.univ.filter (fun k : Fin N ↦ k.1 < m) =
+  have hfilter : Finset.univ.filter (fun k : Fin N ↦ k.val < m) =
       (Finset.range (min m N)).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_range.mp x.2).trans_le (min_le_right m N)⟩,
+        ⟨fun x ↦ ⟨x.val, (Finset.mem_range.mp x.property).trans_le (min_le_right m N)⟩,
           fun a b h ↦ Subtype.ext (by simpa using congrArg Fin.val h)⟩ := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Finset.mem_attach, Fin.ext_iff]
-    exact ⟨fun hk ↦ ⟨⟨k.1, Finset.mem_range.mpr (lt_min hk k.2)⟩, rfl⟩,
+    exact ⟨fun hk ↦ ⟨⟨k.val, Finset.mem_range.mpr (lt_min hk k.isLt)⟩, rfl⟩,
       fun ⟨⟨x, hx⟩, hxk⟩ ↦ by rw [← hxk]; exact (Finset.mem_range.mp hx).trans_le (min_le_left m N)⟩
   rw [hfilter, Finset.card_map, Finset.card_attach, Finset.card_range]
 
@@ -999,7 +1005,7 @@ theorem eliteSliceIndices_eq_eliteLevelSet_of_strict {N m : ℕ} (hm0 : 0 < m) (
     (eliteSliceIndices_subset_eliteLevelSet hm0 hmN σ S X hmono) fun i hi ↦ ?_
   rw [mem_eliteLevelSet_iff] at hi; rw [mem_eliteSliceIndices_iff]
   by_cases hm_eq : m = N
-  · subst hm_eq; exact (σ.symm i).2
+  · subst hm_eq; exact (σ.symm i).isLt
   · have hm_lt : m < N := lt_of_le_of_ne hmN hm_eq; by_contra hnot
     have h1 : S (X (σ ⟨m, hm_lt⟩)) ≤ S (X (σ (σ.symm i))) :=
       hmono (Fin.le_def.mpr (not_lt.mp hnot))

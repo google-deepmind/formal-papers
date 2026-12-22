@@ -9,7 +9,7 @@ public import PaperLib.CategoryTheory.Dagger.Basic
 public import PaperLib.CategoryTheory.Monoidal.ReverseDerivative.Basic
 public import PaperLib.CategoryTheory.Monoidal.TangentCategory.DisplayDifferentialBundle
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import TauCeti.Analysis.InnerProductSpace.Category
+public import TauCeti.Analysis.InnerProductSpace.Category.Basic
 
 /-!
 # Finite-Dimensional Real Hilbert Spaces as a Tangent, Dagger, and Reverse Derivative Category
@@ -89,6 +89,8 @@ Lean axioms.
 * G. S. H. Cruttwell and J.-S. P. Lemay, *Reverse Tangent Categories*, 32nd EACSL Annual
   Conference on Computer Science Logic (CSL 2024), LIPIcs, Vol. 288, pp. 21:1–21:21, 2024,
   doi:10.4230/LIPIcs.CSL.2024.21.
+* Davide Barbarossa, *An excursion into Dialectica and Differentiation*, arXiv:2410.22494 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -335,7 +337,7 @@ variable {X Y Z : FinHilbCat.{u}}
 theorem pullback_comm (f : X ⟶ Z) (g : Y ⟶ Z) :
     pullbackFst f g ≫ f = pullbackSnd f g ≫ g := by
   ext p
-  exact p.2
+  exact p.property
 
 /-- The explicit pullback cone for a cospan `f : X ⟶ Z`, `g : Y ⟶ Z` in `FinHilbCat`. -/
 noncomputable def pullbackCone (f : X ⟶ Z) (g : Y ⟶ Z) : PullbackCone f g :=
@@ -468,7 +470,7 @@ theorem pullback_fst_snd_dagger_sum {X Y Z : FinHilbCat.{u}} (f : X ⟶ Z) (g : 
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
     inner_add_left, ContinuousLinearMap.adjoint_inner_left,
     ContinuousLinearMap.adjoint_inner_left]
-  exact (WithLp.prod_inner_apply x.1 y.1).symm
+  exact (WithLp.prod_inner_apply x.val y.val).symm
 
 /-! ### Canonical Cartesian Reverse Derivative Structure -/
 

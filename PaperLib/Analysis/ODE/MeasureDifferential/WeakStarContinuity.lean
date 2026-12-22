@@ -10,7 +10,10 @@ import PaperLib.Analysis.Sobolev.Duality.Basic
 import PaperLib.Analysis.Spectral.FormPerturbation
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Measure-Order Monotonicity and Weak* Spectral Continuity for Linear MDEs
@@ -52,6 +55,12 @@ for the second-order linear measure differential eigenvalue problem
 - `ODE.tendsto_mdeIntegral_of_tendsto_weakDualIcc`, `ODE.sturmForm_le_liminf_of_weakTendsto`
 - `ODE.tendsto_courantFischer_sturmForm_of_tendsto_weakDualIcc`
 - `ODE.tendsto_courantFischer_sturmForm_zero_mul_witness`
+
+## References
+
+* Gang Meng, Yuzhou Tian, Bing Xie, Meirong Zhang, *Characterization of Maximizers for Sums of
+  the First Two Eigenvalues of Sturm-Liouville Operators*, arXiv:2603.06019 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -95,11 +104,11 @@ private lemma bilinForm_add_smul_eq (hab : a < b) (μ : RadonSignedMeasure (Icc 
 private lemma orthonormal_fin_inner_eq_ite {M : Type*}
     [NormedAddCommGroup M] [InnerProductSpace ℝ M]
     {g : ℕ → M} (hg : Orthonormal ℝ g) {d : ℕ} (i j : Fin d) :
-    ⟪g i.1, g j.1⟫_ℝ = if i = j then 1 else 0 := by
+    ⟪g i.val, g j.val⟫_ℝ = if i = j then 1 else 0 := by
   by_cases h : i = j
   · subst h
     rw [ite_eq_left_iff.mpr (fun hne ↦ (hne rfl).elim), real_inner_self_eq_norm_sq,
-      hg.1 i.1, one_pow]
+      hg.1 i.val, one_pow]
   · rw [ite_eq_right_iff.mpr (fun heq ↦ (h heq).elim)]
     exact hg.2 (fun heq ↦ h (Fin.ext heq))
 
@@ -109,7 +118,7 @@ private lemma sturm_courantFischerSet_nonempty (hab : a < b) (μ : RadonSignedMe
       (l2FormL (a := a) (b := b)).toBilinForm ⊤ m).Nonempty := by
   obtain ⟨basis, _, eigvec, _, _, _, hval, _⟩ :=
     exists_shifted_hilbertBasis_nat_mde hab μ (C := (‖μ‖ + 1) * ‖μ‖ / 2 + 1) le_rfl
-  let e : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ eigvec i.1
+  let e : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ eigvec i.val
   have hortho : ∀ i j : Fin (m + 1),
       (l2FormL (a := a) (b := b)).toBilinForm (e i) (e j) = if i = j then 1 else 0 := by
     intro i j
@@ -175,7 +184,7 @@ private lemma mdeIntegral_le_of_le (hab : a < b) {μ₁ μ₂ : RadonSignedMeasu
     (f.continuous.comp continuous_projIcc).continuousOn
   have hpair : mdeIntegral (μ₂ - μ₁) (fun t ↦ f (Set.projIcc a b hab.le t)) (Icc a b) =
       signedRieszMarkovEquiv.symm (μ₂ - μ₁) f :=
-    mdeIntegral_toContinuousMapDual (μ₂ - μ₁) f fun x ↦ by rw [Set.projIcc_of_mem hab.le x.2]
+    mdeIntegral_toContinuousMapDual (μ₂ - μ₁) f fun x ↦ by rw [Set.projIcc_of_mem hab.le x.property]
   have hnonneg : 0 ≤ signedRieszMarkovEquiv.symm (μ₂ - μ₁) f :=
     (signedRieszMarkovEquiv_symm_nonneg_iff (μ₂ - μ₁)).mp (sub_nonneg.mpr hle) f hf
   rw [mdeIntegral_sub μ₂ μ₁ hcont measurableSet_Icc] at hpair
@@ -299,7 +308,7 @@ theorem tendsto_mdeIntegral_of_tendsto_weakDualIcc (hab : a < b)
   have heq (ν : RadonSignedMeasure (Icc a b)) (f : C(Icc a b, ℝ)) :
       mdeIntegral ν (fun t ↦ f (Set.projIcc a b hab.le t)) (Icc a b) =
         signedRieszMarkovEquiv.symm ν f :=
-    mdeIntegral_toContinuousMapDual ν f fun x ↦ by rw [Set.projIcc_of_mem hab.le x.2]
+    mdeIntegral_toContinuousMapDual ν f fun x ↦ by rw [Set.projIcc_of_mem hab.le x.property]
   simp_rw [heq]
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -445,9 +454,9 @@ theorem sturmForm_le_liminf_of_weakTendsto (hab : a < b)
       (v : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
       sturmForm hab ν v v = ‖v‖ ^ 2 - (‖TauCeti.W1p0.valueL v‖ ^ 2 +
         mdeIntegral ν (fun t ↦ ((h10RepL hab v) ^ 2) (Set.projIcc a b hab.le t)) (Icc a b)) := by
-    have hdecomp : ‖v‖ ^ 2 = ‖TauCeti.W1p0.valueL v‖ ^ 2 + ‖TauCeti.W1p.gradient v.1‖ ^ 2 := by
+    have hdecomp : ‖v‖ ^ 2 = ‖TauCeti.W1p0.valueL v‖ ^ 2 + ‖TauCeti.W1p.gradient v.val‖ ^ 2 := by
       rw [TauCeti.W1p0.valueL_apply]
-      exact TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq v.1
+      exact TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq v.val
     have hsq :
         mdeIntegral ν (fun t ↦ ((h10RepL hab v) ^ 2) (Set.projIcc a b hab.le t)) (Icc a b) =
           mdeIntegral ν (fun t ↦ h10RepL hab v (Set.projIcc a b hab.le t) *
@@ -469,7 +478,7 @@ theorem sturmForm_le_liminf_of_weakTendsto (hab : a < b)
           (Icc a b)| ≤ ‖h10RepL hab (u n)‖ ^ 2 * ‖μ n‖ := by
         refine abs_mdeIntegral_le_of_bound (μ n) measurableSet_Icc (sq_nonneg _) fun t ht ↦ ?_
         rw [Set.projIcc_of_mem hab.le ht.1]
-        simp only [ContinuousMap.coe_pow, Pi.pow_apply, abs_pow]
+        simp only [FunLike.coe_pow, Pi.pow_apply, abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _)
           (by simpa [Real.norm_eq_abs] using (h10RepL hab (u n)).norm_coe_le_norm ⟨t, ht.1⟩) 2
       have h2 : ‖h10RepL hab (u n)‖ ^ 2 ≤ (1 / 2 : ℝ) * B₀ ^ 2 :=
@@ -583,8 +592,8 @@ private lemma mdeIntegral_sq_clm_sum {V : Type*} [NormedAddCommGroup V] [NormedS
         (c i * c j) * (L (w i) * L (w j)) (Set.projIcc a b hab.le t)) (Icc a b) := by
     intro t _
     rw [map_sum]
-    simp only [map_smul, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
-      Pi.smul_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum, ContinuousMap.mul_apply]
+    simp only [map_smul, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum, mul_apply]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   rw [mdeIntegral_congr_Icc ν hfun (Icc a b),
     mdeIntegral_sum_finset Finset.univ ν _ fun i _ ↦ hcont_i i]
@@ -868,7 +877,7 @@ private lemma shifted_eigval_le_courantFischer (hab : a < b) (μ : RadonSignedMe
       rw [← hr, bilinForm_add_smul_eq]
       exact LinearMap.BilinForm.subspaceRayleighSup_add_smul hbW hpos C
     refine LinearMap.BilinForm.le_courantFischer_of_forall_ortho_le hbPos hne_BC
-      (fun i : Fin m ↦ eigvec i.1) fun v _ hortho ↦ ?_
+      (fun i : Fin m ↦ eigvec i.val) fun v _ hortho ↦ ?_
     have hlow := bessel_lower_bound_nat hBC_nn hBC_symm basis hmono hval hBC_eig
       (m := m) (v := v) fun r hr ↦ by
         have h := hortho ⟨r, hr⟩
@@ -950,7 +959,7 @@ private lemma exists_courantFischer_sturmForm_ub (hab : a < b)
   obtain ⟨_, W₀, ⟨hW₀V, hFin₀, hDim₀⟩, _⟩ := sturm_courantFischerSet_nonempty hab μ₀ m
   let bW₀ : Module.Basis (Fin (m + 1)) ℝ W₀ :=
     (Module.finBasis ℝ W₀).reindex (finCongr hDim₀)
-  let w₀ : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ (bW₀ i).1
+  let w₀ : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ (bW₀ i).val
   have hli₀ : LinearIndependent ℝ w₀ :=
     bW₀.linearIndependent.map' W₀.subtype (Submodule.ker_subtype W₀)
   have hw₀_range : Submodule.span ℝ (Set.range w₀) = W₀ := by
@@ -1009,9 +1018,9 @@ private lemma exists_courantFischer_sturmForm_ub (hab : a < b)
         calc |mdeIntegral (μ n) _ (Icc a b)| ≤ ‖h10RepL hab v‖ ^ 2 * ‖μ n‖ := h1
           _ ≤ ((1 / 2 : ℝ) * K₀ ^ 2) * M₀ := mul_le_mul h2 (hM₀ n) (norm_nonneg _) (by positivity)
           _ = (1 / 2 : ℝ) * M₀ * K₀ ^ 2 := by ring
-      have hgrad_bd : ⟪TauCeti.W1p.gradient v.1, TauCeti.W1p.gradient v.1⟫_ℝ ≤ K₀ ^ 2 := by
+      have hgrad_bd : ⟪TauCeti.W1p.gradient v.val, TauCeti.W1p.gradient v.val⟫_ℝ ≤ K₀ ^ 2 := by
         rw [real_inner_self_eq_norm_sq]
-        exact (pow_le_pow_left₀ (norm_nonneg _) (TauCeti.W1p.norm_gradient_le v.1) 2).trans
+        exact (pow_le_pow_left₀ (norm_nonneg _) (TauCeti.W1p.norm_gradient_le v.val) 2).trans
           (pow_le_pow_left₀ (norm_nonneg _) hv_norm 2)
       rw [sturmForm_def]; dsimp only [B_up]; linarith [(abs_le.mp hmde_bd).1]
     have hscale : sturmForm hab (μ n) v v = (r ^ 2)⁻¹ * sturmForm hab (μ n) u u := by
@@ -1099,45 +1108,45 @@ private lemma eigen_combo_liminf_le {V M : Type*}
     (hg : ∀ k, Orthonormal ℝ (g k))
     (hJe : ∀ k n, J (e k n) = g k n)
     (heig : ∀ k n (v : V), Bk k (e k n) v + C₀ * ⟪J (e k n), J v⟫_ℝ = lam k n * ⟪J (e k n), J v⟫_ℝ)
-    (hle : ∀ k (j : Fin d), lam k j.1 - C₀ ≤ γ)
+    (hle : ∀ k (j : Fin d), lam k j.val - C₀ ≤ γ)
     (w : Fin d → V)
     (hw_ortho : ∀ i j : Fin d, ⟪J (w i), J (w j)⟫_ℝ = if i = j then 1 else 0)
     (c : Fin d → ℝ) :
-    Filter.liminf (fun k ↦ Bk k (∑ i : Fin d, c i • e k i.1) (∑ i : Fin d, c i • e k i.1))
+    Filter.liminf (fun k ↦ Bk k (∑ i : Fin d, c i • e k i.val) (∑ i : Fin d, c i • e k i.val))
         atTop ≤
       γ * ⟪J (∑ i : Fin d, c i • w i), J (∑ i : Fin d, c i • w i)⟫_ℝ := by
-  have hdiag_a (k : ℕ) (i j : Fin d) (hij : i ≠ j) : Bk k (e k i.1) (e k j.1) = 0 := by
-    have he := heig k i.1 (e k j.1)
-    rw [hJe k i.1, hJe k j.1, (hg k).2 (fun heq ↦ hij (Fin.ext heq))] at he; linarith
-  have hdiag_i (k : ℕ) (i : Fin d) : Bk k (e k i.1) (e k i.1) = lam k i.1 - C₀ := by
-    have he := heig k i.1 (e k i.1)
-    rw [hJe k i.1, real_inner_self_eq_norm_sq, (hg k).1 i.1, one_pow] at he; linarith
-  have h_uk_eq (k : ℕ) : Bk k (∑ i : Fin d, c i • e k i.1) (∑ i : Fin d, c i • e k i.1) =
-      ∑ i : Fin d, (c i) ^ 2 * (lam k i.1 - C₀) := by
+  have hdiag_a (k : ℕ) (i j : Fin d) (hij : i ≠ j) : Bk k (e k i.val) (e k j.val) = 0 := by
+    have he := heig k i.val (e k j.val)
+    rw [hJe k i.val, hJe k j.val, (hg k).2 (fun heq ↦ hij (Fin.ext heq))] at he; linarith
+  have hdiag_i (k : ℕ) (i : Fin d) : Bk k (e k i.val) (e k i.val) = lam k i.val - C₀ := by
+    have he := heig k i.val (e k i.val)
+    rw [hJe k i.val, real_inner_self_eq_norm_sq, (hg k).1 i.val, one_pow] at he; linarith
+  have h_uk_eq (k : ℕ) : Bk k (∑ i : Fin d, c i • e k i.val) (∑ i : Fin d, c i • e k i.val) =
+      ∑ i : Fin d, (c i) ^ 2 * (lam k i.val - C₀) := by
     have horth := bilinForm_apply_sum_smul_of_orthogonal
-      (Bk k) (fun i : Fin d ↦ e k i.1) c (hdiag_a k)
+      (Bk k) (fun i : Fin d ↦ e k i.val) c (hdiag_a k)
     simp_rw [hdiag_i k] at horth; exact horth
   have h_u_eq : ⟪J (∑ i : Fin d, c i • w i), J (∑ i : Fin d, c i • w i)⟫_ℝ =
       ∑ i : Fin d, (c i) ^ 2 :=
     inner_clm_sum_smul_of_orthonormal J c w hw_ortho
   have hterm_le (k : ℕ) :
-      Bk k (∑ i : Fin d, c i • e k i.1) (∑ i : Fin d, c i • e k i.1) ≤
+      Bk k (∑ i : Fin d, c i • e k i.val) (∑ i : Fin d, c i • e k i.val) ≤
         γ * ⟪J (∑ i : Fin d, c i • w i), J (∑ i : Fin d, c i • w i)⟫_ℝ := by
     rw [h_uk_eq k, h_u_eq, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    calc (c i) ^ 2 * (lam k i.1 - C₀) ≤ (c i) ^ 2 * γ :=
+    calc (c i) ^ 2 * (lam k i.val - C₀) ≤ (c i) ^ 2 * γ :=
           mul_le_mul_of_nonneg_left (hle k i) (sq_nonneg _)
       _ = γ * (c i) ^ 2 := by ring
   have hbdd : Filter.IsBoundedUnder (· ≥ ·) atTop
-      (fun k ↦ Bk k (∑ i : Fin d, c i • e k i.1) (∑ i : Fin d, c i • e k i.1)) := by
+      (fun k ↦ Bk k (∑ i : Fin d, c i • e k i.val) (∑ i : Fin d, c i • e k i.val)) := by
     refine ⟨-C₀ * (∑ i : Fin d, (c i) ^ 2), Filter.Eventually.of_forall
-      (p := fun k : ℕ ↦ Bk k (∑ i : Fin d, c i • e k i.1) (∑ i : Fin d, c i • e k i.1) ≥
+      (p := fun k : ℕ ↦ Bk k (∑ i : Fin d, c i • e k i.val) (∑ i : Fin d, c i • e k i.val) ≥
         -C₀ * (∑ i : Fin d, (c i) ^ 2)) fun k ↦ ge_iff_le.mpr ?_⟩
     rw [h_uk_eq k, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     calc -C₀ * (c i) ^ 2 = (c i) ^ 2 * (-C₀) := by ring
-      _ ≤ (c i) ^ 2 * (lam k i.1 - C₀) :=
-        mul_le_mul_of_nonneg_left (by linarith [hpos k i.1]) (sq_nonneg _)
+      _ ≤ (c i) ^ 2 * (lam k i.val - C₀) :=
+        mul_le_mul_of_nonneg_left (by linarith [hpos k i.val]) (sq_nonneg _)
   exact Filter.liminf_le_of_frequently_le (Eventually.of_forall hterm_le).frequently hbdd
 
 private lemma weak_limit_combo_form_le (hab : a < b)
@@ -1153,14 +1162,14 @@ private lemma weak_limit_combo_form_le (hab : a < b)
       sturmForm hab (ν k) (eigvec_k k n) v +
         C₀ * ⟪TauCeti.W1p0.valueL (eigvec_k k n), TauCeti.W1p0.valueL v⟫_ℝ =
         eigval_k k n * ⟪TauCeti.W1p0.valueL (eigvec_k k n), TauCeti.W1p0.valueL v⟫_ℝ)
-    (heig_k_le : ∀ (k : ℕ) (j : Fin (m + 1)), eigval_k k j.1 - C₀ ≤ γ)
+    (heig_k_le : ∀ (k : ℕ) (j : Fin (m + 1)), eigval_k k j.val - C₀ ≤ γ)
     {w : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
     (hw_weak : ∀ i : Fin (m + 1),
       Tendsto (fun k ↦ toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
-        (eigvec_k k i.1)) atTop
+        (eigvec_k k i.val)) atTop
         (𝓝 (toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (w i))))
     (hw_rep : ∀ i : Fin (m + 1),
-      Tendsto (fun k ↦ h10RepL hab (eigvec_k k i.1)) atTop (𝓝 (h10RepL hab (w i))))
+      Tendsto (fun k ↦ h10RepL hab (eigvec_k k i.val)) atTop (𝓝 (h10RepL hab (w i))))
     (hw_ortho : ∀ i j : Fin (m + 1),
       ⟪TauCeti.W1p0.valueL (w i), TauCeti.W1p0.valueL (w j)⟫_ℝ = if i = j then 1 else 0)
     (c : Fin (m + 1) → ℝ) :
@@ -1168,7 +1177,7 @@ private lemma weak_limit_combo_form_le (hab : a < b)
       γ * ⟪TauCeti.W1p0.valueL (∑ i : Fin (m + 1), c i • w i),
         TauCeti.W1p0.valueL (∑ i : Fin (m + 1), c i • w i)⟫_ℝ := by
   let u_k : ℕ → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 :=
-    fun k ↦ ∑ i : Fin (m + 1), c i • eigvec_k k i.1
+    fun k ↦ ∑ i : Fin (m + 1), c i • eigvec_k k i.val
   have hu_k_weak : Tendsto
       (fun k ↦ toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (u_k k)) atTop
       (𝓝 (toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
@@ -1202,14 +1211,14 @@ private lemma weak_limit_span_form_le (hab : a < b)
       sturmForm hab (ν k) (eigvec_k k n) v +
         C₀ * ⟪TauCeti.W1p0.valueL (eigvec_k k n), TauCeti.W1p0.valueL v⟫_ℝ =
         eigval_k k n * ⟪TauCeti.W1p0.valueL (eigvec_k k n), TauCeti.W1p0.valueL v⟫_ℝ)
-    (heig_k_le : ∀ (k : ℕ) (j : Fin (m + 1)), eigval_k k j.1 - C₀ ≤ γ)
+    (heig_k_le : ∀ (k : ℕ) (j : Fin (m + 1)), eigval_k k j.val - C₀ ≤ γ)
     {w : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
     (hw_weak : ∀ i : Fin (m + 1),
       Tendsto (fun k ↦ toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
-        (eigvec_k k i.1)) atTop
+        (eigvec_k k i.val)) atTop
         (𝓝 (toWeakSpace ℝ (TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (w i))))
     (hw_rep : ∀ i : Fin (m + 1),
-      Tendsto (fun k ↦ h10RepL hab (eigvec_k k i.1)) atTop (𝓝 (h10RepL hab (w i))))
+      Tendsto (fun k ↦ h10RepL hab (eigvec_k k i.val)) atTop (𝓝 (h10RepL hab (w i))))
     (hw_ortho : ∀ i j : Fin (m + 1),
       ⟪TauCeti.W1p0.valueL (w i), TauCeti.W1p0.valueL (w j)⟫_ℝ = if i = j then 1 else 0)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
@@ -1235,7 +1244,7 @@ private lemma eventually_courantFischer_sturmForm_le_add (hab : a < b)
       (lt_add_of_pos_right eig₀ (half_pos hε))
   let bW : Module.Basis (Fin (m + 1)) ℝ W :=
     (Module.finBasis ℝ W).reindex (finCongr hDim)
-  let w : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ (bW i).1
+  let w : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ (bW i).val
   have hli : LinearIndependent ℝ w :=
     bW.linearIndependent.map' W.subtype (Submodule.ker_subtype W)
   have hw_range : Submodule.span ℝ (Set.range w) = W := by
@@ -1294,20 +1303,20 @@ private lemma courantFischer_sturmForm_le_liminf (hab : a < b)
   have hex_spec (k : ℕ) :=
     exists_shifted_hilbertBasis_nat_mde hab (μ (φ₀ k)) (hC₀_le (φ₀ k))
   choose basis_k eigval_k eigvec_k hpos_k hmono_k _ hval_k heq_k using hex_spec
-  have heig_k_le (k : ℕ) (j : Fin (m + 1)) : eigval_k k j.1 - C₀ ≤ γ := by
-    have h1 : eigval_k k j.1 ≤ eigval_k k m := hmono_k k (Nat.le_of_lt_succ j.2)
+  have heig_k_le (k : ℕ) (j : Fin (m + 1)) : eigval_k k j.val - C₀ ≤ γ := by
+    have h1 : eigval_k k j.val ≤ eigval_k k m := hmono_k k (Nat.le_of_lt_succ j.isLt)
     have h2 := shifted_eigval_le_courantFischer hab (μ (φ₀ k)) (hC₀_le (φ₀ k))
       (hmono_k k) (hval_k k) (heq_k k) m
     linarith [hφ₀_lt k]
   let R : ℝ := Real.sqrt (2 * max (γ + C₀) 0)
-  have hu_bnd (k : ℕ) (j : Fin (m + 1)) : ‖eigvec_k k j.1‖ ≤ R := by
+  have hu_bnd (k : ℕ) (j : Fin (m + 1)) : ‖eigvec_k k j.val‖ ≤ R := by
     have hcoerc := sturmFormL_add_smul_coercive_bound hab (μ (φ₀ k)) (hC₀_le (φ₀ k))
-      (eigvec_k k j.1)
+      (eigvec_k k j.val)
     simp only [add_apply, smul_apply, smul_eq_mul,
       sturmFormL_apply, l2FormL_apply] at hcoerc
-    rw [heq_k k j.1 (eigvec_k k j.1), hval_k k j.1, real_inner_self_eq_norm_sq,
-      (basis_k k).orthonormal.1 j.1, one_pow, mul_one] at hcoerc
-    have hsq : ‖eigvec_k k j.1‖ ^ 2 ≤ R ^ 2 := by
+    rw [heq_k k j.val (eigvec_k k j.val), hval_k k j.val, real_inner_self_eq_norm_sq,
+      (basis_k k).orthonormal.1 j.val, one_pow, mul_one] at hcoerc
+    have hsq : ‖eigvec_k k j.val‖ ^ 2 ≤ R ^ 2 := by
       rw [Real.sq_sqrt (by positivity)]
       have := le_max_left (γ + C₀) 0
       linarith [heig_k_le k j]
@@ -1319,15 +1328,15 @@ private lemma courantFischer_sturmForm_le_liminf (hab : a < b)
         (by norm_num) (by norm_num)
         (isBounded_iff_forall_norm_le.mpr ⟨R', Set.forall_mem_range.mpr hv⟩))
       (fun v {R'} hv ↦ exists_tendsto_h10RepL_of_bounded hab hv)
-      (m + 1) (fun k (j : Fin (m + 1)) ↦ eigvec_k k j.1) hu_bnd
+      (m + 1) (fun k (j : Fin (m + 1)) ↦ eigvec_k k j.val) hu_bnd
   have hw_ortho : ∀ i j : Fin (m + 1),
       (l2FormL (a := a) (b := b)).toBilinForm (w i) (w j) = if i = j then 1 else 0 := by
     intro i j
     have hlim_ij := tendsto_inner_valueL_of_tendsto_h10RepL hab (hw_rep i) (hw_rep j)
     have hconst_ij (k : ℕ) :
-        ⟪TauCeti.W1p0.valueL (eigvec_k (ψ k) i.1),
-          TauCeti.W1p0.valueL (eigvec_k (ψ k) j.1)⟫_ℝ = if i = j then 1 else 0 := by
-      rw [hval_k (ψ k) i.1, hval_k (ψ k) j.1]
+        ⟪TauCeti.W1p0.valueL (eigvec_k (ψ k) i.val),
+          TauCeti.W1p0.valueL (eigvec_k (ψ k) j.val)⟫_ℝ = if i = j then 1 else 0 := by
+      rw [hval_k (ψ k) i.val, hval_k (ψ k) j.val]
       exact orthonormal_fin_inner_eq_ite (basis_k (ψ k)).orthonormal i j
     simp_rw [hconst_ij] at hlim_ij
     simp only [ContinuousLinearMap.toBilinForm_apply, l2FormL_apply]

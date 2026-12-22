@@ -32,6 +32,11 @@ maximal filters and prime separation, filter quotients (`Filter.Quotient`,
 - `MVAlgebra.Filter.isMaximal_bot_icc_two_int`, `MVAlgebra.Filter.principal_mid_eq_top_icc_two_int`,
   `MVAlgebra.Filter.isMaximal_bot_bool`, `MVAlgebra.Filter.not_isProper_principal_false_bool`,
   `MVAlgebra.Filter.isProper_bot_prod_bool`, `MVAlgebra.Filter.not_isPrime_bot_prod_bool`.
+
+## References
+
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -899,15 +904,15 @@ variable (B) in
 /-- Universal mapping property of `F.Quotient`: homomorphisms out of `F.Quotient` correspond
 bijectively to homomorphisms out of `A` sending `F` to `mvOne`. -/
 def quotientLiftEquiv : {f : MVHom A B // F ≤ coker f} ≃ MVHom F.Quotient B :=
-  ⟨fun f ↦ F.quotientLift f.1 f.2,
+  ⟨fun f ↦ F.quotientLift f.val f.property,
    fun g ↦ ⟨g.comp F.quotientMkHom, fun x hx ↦ by
      rw [mem_coker, MVHom.comp_apply, quotientMkHom_apply, F.quotientMk_eq_one_iff.mpr hx,
        g.map_mvOne]⟩,
-   fun f ↦ Subtype.ext (F.quotientLift_comp_quotientMkHom f.1 f.2),
+   fun f ↦ Subtype.ext (F.quotientLift_comp_quotientMkHom f.val f.property),
    fun g ↦ (F.quotientLift_unique _ rfl).symm⟩
 
 @[simp, grind =] lemma quotientLiftEquiv_apply (f : {f : MVHom A B // F ≤ coker f}) :
-    F.quotientLiftEquiv B f = F.quotientLift f.1 f.2 := rfl
+    F.quotientLiftEquiv B f = F.quotientLift f.val f.property := rfl
 
 @[simp, grind =] lemma coe_quotientLiftEquiv_symm_apply (g : MVHom F.Quotient B) :
     ((F.quotientLiftEquiv B).symm g : MVHom A B) = g.comp F.quotientMkHom := rfl
@@ -982,12 +987,12 @@ section Witnesses
 
 /-- Positive witness: `⊥ = {mvOne}` is proper in `Set.Icc (0 : ℤ) 2` (`Ł₃`). -/
 theorem isProper_bot_icc_two_int :
-    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1)).IsProper :=
+    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val)).IsProper :=
   isProper_bot_iff_nontrivial.mpr inferInstance
 
 /-- Positive witness: `⊥ = {mvOne}` is prime in `Set.Icc (0 : ℤ) 2` (`Ł₃`). -/
 theorem isPrime_bot_icc_two_int :
-    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1)).IsPrime := by
+    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val)).IsPrime := by
   rw [isPrime_iff_mvImp_mem_or]; refine ⟨isProper_bot_icc_two_int, fun x y ↦ ?_⟩
   rcases isMVChain_icc_two_int.2 x y with h | h
   · exact Or.inl (mem_bot.mpr (mvLe_iff_mvImp_eq_one.mp h))
@@ -995,7 +1000,7 @@ theorem isPrime_bot_icc_two_int :
 
 /-- Positive witness: `⊥ = {mvOne}` is maximal in `Set.Icc (0 : ℤ) 2` (`Ł₃`). -/
 theorem isMaximal_bot_icc_two_int :
-    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1)).IsMaximal := by
+    (⊥ : Filter (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val)).IsMaximal := by
   rw [← negEquivIdeal_isMaximal_iff, negEquivIdeal_bot, ← isSimple_iff_isMaximal_bot,
     isSimple_iff_isArchimedean_and_isChain]
   exact ⟨isArchimedeanMV_icc_two_int, isMVChain_icc_two_int⟩
@@ -1004,11 +1009,12 @@ theorem isMaximal_bot_icc_two_int :
 `⊤`. -/
 theorem principal_mid_eq_top_icc_two_int :
     principal
-        (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) =
+        (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val) =
       ⊤ := by
   refine (eq_top_iff_mvZero_mem _).mpr ?_
   have hpow :
-      mvPow (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) 2 =
+      mvPow (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤
+          g}).val) 2 =
         mvZero := by
     apply Subtype.ext; rw [mvPow_succ, mvPow_one, coe_mvMul_icc, coe_mvZero_icc]; decide
   exact hpow ▸ mvPow_mem (principal _) (mem_principal_self _) 2
@@ -1017,7 +1023,7 @@ theorem principal_mid_eq_top_icc_two_int :
 theorem not_isProper_principal_mid_icc_two_int :
     ¬ (principal
         (⟨1, by decide, by decide⟩ :
-          Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1)).IsProper := by
+          Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val)).IsProper := by
   rw [principal_mid_eq_top_icc_two_int]; exact not_isProper_top
 
 /-- Positive witness: `⊥ = {true}` is maximal in `Bool` (via `MVAlgebra.ofBooleanAlgebra Bool`). -/

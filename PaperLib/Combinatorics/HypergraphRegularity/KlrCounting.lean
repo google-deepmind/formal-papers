@@ -165,7 +165,7 @@ private lemma forest_embedding_ind {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
           (1 - (#((univ \ S).filter (F.Adj i)) : ℝ) * (1 / (4 * (m : ℝ)))) * (n : ℝ) ≤
             (#(W i) : ℝ)) →
         ∃ f : ↥S → Fin (m * n),
-          (∀ i : ↥S, f i ∈ W i.1) ∧ ∀ i j : ↥S, F.Adj i.1 j.1 → H'.Adj (f i) (f j) := by
+          (∀ i : ↥S, f i ∈ W i.val) ∧ ∀ i j : ↥S, F.Adj i.val j.val → H'.Adj (f i) (f j) := by
   let η : ℝ := 1 / (4 * (m : ℝ))
   let ε : ℝ := min (d / 2) η
   have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -185,8 +185,9 @@ private lemma forest_embedding_ind {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     intro S hS W _
     have hSe : S = ∅ := card_eq_zero.mp hS
     subst hSe
-    exact ⟨fun i ↦ False.elim (notMem_empty i.1 i.2),
-      fun i ↦ False.elim (notMem_empty i.1 i.2), fun i ↦ False.elim (notMem_empty i.1 i.2)⟩
+    exact ⟨fun i ↦ False.elim (notMem_empty i.val i.property),
+      fun i ↦ False.elim (notMem_empty i.val i.property), fun i ↦ False.elim
+          (notMem_empty i.val i.property)⟩
   | succ k ih =>
     intro S hS W hW
     have hSne : S.Nonempty := card_pos.mp (by omega)
@@ -233,17 +234,19 @@ private lemma forest_embedding_ind {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
         have : (0 : ℝ) < (#(W u) : ℝ) := lt_of_lt_of_le (by positivity) (hW_half u huS)
         exact_mod_cast this
       obtain ⟨x₀, hx₀⟩ := hWune
-      refine ⟨fun i ↦ if h : i.1 = u then x₀ else g ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩, ?_, ?_⟩
+      refine ⟨fun i ↦ if h : i.val =
+          u then x₀ else g ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩, ?_, ?_⟩
       · intro i; dsimp only; split_ifs with h
         · exact h ▸ hx₀
-        · exact hgW ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩
+        · exact hgW ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩
       · intro i j hij
-        have hi : i.1 ≠ u := fun h ↦
-          hno_nbr j.1 (mem_erase.mpr ⟨(F.ne_of_adj (h ▸ hij)).symm, j.2⟩) (h ▸ hij)
-        have hj : j.1 ≠ u := fun h ↦
-          hno_nbr i.1 (mem_erase.mpr ⟨hi, i.2⟩) (h ▸ hij).symm
+        have hi : i.val ≠ u := fun h ↦
+          hno_nbr j.val (mem_erase.mpr ⟨(F.ne_of_adj (h ▸ hij)).symm, j.property⟩) (h ▸ hij)
+        have hj : j.val ≠ u := fun h ↦
+          hno_nbr i.val (mem_erase.mpr ⟨hi, i.property⟩) (h ▸ hij).symm
         simp only [hi, hj, ↓reduceDIte]
-        exact hgAdj ⟨i.1, mem_erase.mpr ⟨hi, i.2⟩⟩ ⟨j.1, mem_erase.mpr ⟨hj, j.2⟩⟩ hij
+        exact hgAdj ⟨i.val, mem_erase.mpr ⟨hi, i.property⟩⟩ ⟨j.val, mem_erase.mpr ⟨hj,
+            j.property⟩⟩ hij
     · have hone : #(S'.filter (F.Adj u)) = 1 := by omega
       obtain ⟨v, hv_eq⟩ := card_eq_one.mp hone
       have hv_mem : v ∈ S'.filter (F.Adj u) := hv_eq ▸ mem_singleton_self v
@@ -348,34 +351,37 @@ private lemma forest_embedding_ind {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
       have hgv : g ⟨v, hvS'⟩ ∈ W' v := hgW' ⟨v, hvS'⟩
       simp only [W', ↓reduceIte, mem_filter] at hgv
       obtain ⟨_, x₀, hx₀Wu, hadj_vx₀⟩ := hgv
-      refine ⟨fun i ↦ if h : i.1 = u then x₀ else g ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩, ?_, ?_⟩
+      refine ⟨fun i ↦ if h : i.val =
+          u then x₀ else g ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩, ?_, ?_⟩
       · intro i; dsimp only; split_ifs with h
         · exact h ▸ hx₀Wu
         · have hsub : ∀ j : Fin m, W' j ⊆ W j := fun j ↦ by
             dsimp only [W']; split_ifs with hjv
             · subst hjv; exact filter_subset _ _
             · exact Subset.rfl
-          exact hsub i.1 (hgW' ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩)
+          exact hsub i.val (hgW' ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩)
       · intro i j hij
-        by_cases hi : i.1 = u
-        · have hj : j.1 ≠ u := (F.ne_of_adj (hi ▸ hij)).symm
-          have hjv : j.1 = v := by
-            have hmem : j.1 ∈ ({v} : Finset (Fin m)) :=
-              hv_eq ▸ mem_filter.mpr ⟨mem_erase.mpr ⟨hj, j.2⟩, hi ▸ hij⟩
+        by_cases hi : i.val = u
+        · have hj : j.val ≠ u := (F.ne_of_adj (hi ▸ hij)).symm
+          have hjv : j.val = v := by
+            have hmem : j.val ∈ ({v} : Finset (Fin m)) :=
+              hv_eq ▸ mem_filter.mpr ⟨mem_erase.mpr ⟨hj, j.property⟩, hi ▸ hij⟩
             exact mem_singleton.mp hmem
           simp only [hi, hj, ↓reduceDIte]
-          have hsub : (⟨j.1, mem_erase.mpr ⟨hj, j.2⟩⟩ : ↥S') = ⟨v, hvS'⟩ := Subtype.ext hjv
+          have hsub : (⟨j.val, mem_erase.mpr ⟨hj, j.property⟩⟩ : ↥S') = ⟨v, hvS'⟩ := Subtype.ext hjv
           rw [hsub]; exact hadj_vx₀.symm
-        · by_cases hj : j.1 = u
-          · have hiv : i.1 = v := by
-              have hmem : i.1 ∈ ({v} : Finset (Fin m)) :=
-                hv_eq ▸ mem_filter.mpr ⟨mem_erase.mpr ⟨hi, i.2⟩, (hj ▸ hij).symm⟩
+        · by_cases hj : j.val = u
+          · have hiv : i.val = v := by
+              have hmem : i.val ∈ ({v} : Finset (Fin m)) :=
+                hv_eq ▸ mem_filter.mpr ⟨mem_erase.mpr ⟨hi, i.property⟩, (hj ▸ hij).symm⟩
               exact mem_singleton.mp hmem
             simp only [hi, hj, ↓reduceDIte]
-            have hsub : (⟨i.1, mem_erase.mpr ⟨hi, i.2⟩⟩ : ↥S') = ⟨v, hvS'⟩ := Subtype.ext hiv
+            have hsub : (⟨i.val, mem_erase.mpr ⟨hi, i.property⟩⟩ : ↥S') = ⟨v, hvS'⟩ :=
+                Subtype.ext hiv
             rw [hsub]; exact hadj_vx₀
           · simp only [hi, hj, ↓reduceDIte]
-            exact hgAdj ⟨i.1, mem_erase.mpr ⟨hi, i.2⟩⟩ ⟨j.1, mem_erase.mpr ⟨hj, j.2⟩⟩ hij
+            exact hgAdj ⟨i.val, mem_erase.mpr ⟨hi, i.property⟩⟩ ⟨j.val, mem_erase.mpr ⟨hj,
+                j.property⟩⟩ hij
 
 /-- Probabilistic KŁR theorem in the forest case: when every nonempty induced subgraph of `F` has a
 vertex of degree `≤ 1`, the deletion-resilient KŁR property holds deterministically for every host
@@ -531,15 +537,15 @@ section DenseCounting
 def copiesOn {m n : ℕ} (F : SimpleGraph (Fin m)) [DecidableRel F.Adj]
     (S : Finset (Fin m)) (W : Fin m → Finset (Fin (m * n)))
     (C : Finset (Sym2 (Fin (m * n)))) : Finset (↥S → Fin (m * n)) :=
-  (Fintype.piFinset fun i : ↥S ↦ W i.1).filter fun f ↦
-    ∀ i j : ↥S, F.Adj i.1 j.1 → s(f i, f j) ∈ C
+  (Fintype.piFinset fun i : ↥S ↦ W i.val).filter fun f ↦
+    ∀ i j : ↥S, F.Adj i.val j.val → s(f i, f j) ∈ C
 
 /-- Membership characterization for `SimpleGraph.copiesOn`. -/
 @[simp] lemma mem_copiesOn {m n : ℕ} {F : SimpleGraph (Fin m)} [DecidableRel F.Adj]
     {S : Finset (Fin m)} {W : Fin m → Finset (Fin (m * n))}
     {C : Finset (Sym2 (Fin (m * n)))} {f : ↥S → Fin (m * n)} :
     f ∈ copiesOn F S W C ↔
-      (∀ i : ↥S, f i ∈ W i.1) ∧ ∀ i j : ↥S, F.Adj i.1 j.1 → s(f i, f j) ∈ C := by
+      (∀ i : ↥S, f i ∈ W i.val) ∧ ∀ i j : ↥S, F.Adj i.val j.val → s(f i, f j) ∈ C := by
   simp only [copiesOn, mem_filter, Fintype.mem_piFinset]
 
 private lemma card_copiesOn_lower {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
@@ -575,8 +581,8 @@ private lemma card_copiesOn_lower {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     have hSe : S = ∅ := card_eq_zero.mp hS
     subst hSe
     have hcard1 : #(copiesOn F ∅ W C) = 1 := by
-      have hfilt : copiesOn F ∅ W C = Fintype.piFinset fun i : ↥(∅ : Finset (Fin m)) ↦ W i.1 := by
-        refine filter_true_of_mem fun f _ i ↦ False.elim (notMem_empty i.1 i.2)
+      have hfilt : copiesOn F ∅ W C = Fintype.piFinset fun i : ↥(∅ : Finset (Fin m)) ↦ W i.val := by
+        refine filter_true_of_mem fun f _ i ↦ False.elim (notMem_empty i.val i.property)
       rw [hfilt, Fintype.card_piFinset]
       simp only [univ_eq_empty, prod_empty]
     rw [card_empty, pow_zero, pow_zero, one_mul, hcard1, Nat.cast_one]
@@ -684,41 +690,43 @@ private lemma card_copiesOn_lower {m n : ℕ} (hm : 3 ≤ m) (hn : 1 ≤ n)
     have hcard_sigma : ∑ x ∈ Gu, #(copiesOn F S' (Wx x) C) ≤ #(copiesOn F S W C) := by
       rw [← card_sigma]
       refine card_le_card_of_injOn
-        (fun p (i : ↥S) ↦ if h : i.1 = u then p.1 else p.2 ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩) ?_ ?_
+        (fun p (i : ↥S) ↦ if h : i.val =
+            u then p.1 else p.2 ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩) ?_ ?_
       · intro p hp
         rcases mem_sigma.mp hp with ⟨hxGu, hg⟩
         rcases mem_filter.mp hg with ⟨hg_pi, hg_adj⟩
         refine mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦ ?_, fun i j hij ↦ ?_⟩
         · dsimp only; split_ifs with h
           · exact h ▸ (mem_sdiff.mp hxGu).1
-          · have hmem := Fintype.mem_piFinset.mp hg_pi ⟨i.1, mem_erase.mpr ⟨h, i.2⟩⟩
+          · have hmem := Fintype.mem_piFinset.mp hg_pi ⟨i.val, mem_erase.mpr ⟨h, i.property⟩⟩
             dsimp only [Wx] at hmem
             split_ifs at hmem
             · exact (mem_filter.mp hmem).1
             · exact hmem
-        · by_cases hi : i.1 = u
-          · have hj : j.1 ≠ u := (F.ne_of_adj (hi ▸ hij)).symm
+        · by_cases hi : i.val = u
+          · have hj : j.val ≠ u := (F.ne_of_adj (hi ▸ hij)).symm
             simp only [hi, hj, ↓reduceDIte]
-            have hmem := Fintype.mem_piFinset.mp hg_pi ⟨j.1, mem_erase.mpr ⟨hj, j.2⟩⟩
-            have huj : F.Adj u j.1 := hi ▸ hij
+            have hmem := Fintype.mem_piFinset.mp hg_pi ⟨j.val, mem_erase.mpr ⟨hj, j.property⟩⟩
+            have huj : F.Adj u j.val := hi ▸ hij
             simp only [Wx, huj, ↓reduceIte, mem_filter] at hmem
             exact hmem.2
-          · by_cases hj : j.1 = u
+          · by_cases hj : j.val = u
             · simp only [hi, hj, ↓reduceDIte]
-              have hmem := Fintype.mem_piFinset.mp hg_pi ⟨i.1, mem_erase.mpr ⟨hi, i.2⟩⟩
-              have hui : F.Adj u i.1 := (hj ▸ hij).symm
+              have hmem := Fintype.mem_piFinset.mp hg_pi ⟨i.val, mem_erase.mpr ⟨hi, i.property⟩⟩
+              have hui : F.Adj u i.val := (hj ▸ hij).symm
               simp only [Wx, hui, ↓reduceIte, mem_filter] at hmem
               rw [Sym2.eq_swap]; exact hmem.2
             · simp only [hi, hj, ↓reduceDIte]
-              exact hg_adj ⟨i.1, mem_erase.mpr ⟨hi, i.2⟩⟩ ⟨j.1, mem_erase.mpr ⟨hj, j.2⟩⟩ hij
+              exact hg_adj ⟨i.val, mem_erase.mpr ⟨hi, i.property⟩⟩ ⟨j.val, mem_erase.mpr ⟨hj,
+                  j.property⟩⟩ hij
       · intro p₁ _ p₂ _ hEq
         have h1 : p₁.1 = p₂.1 := by
           have := congrFun hEq ⟨u, huS⟩
           simpa only [↓reduceDIte] using this
         have h2 : p₁.2 = p₂.2 := by
           funext j
-          have hjne : j.1 ≠ u := (mem_erase.mp j.2).1
-          have := congrFun hEq ⟨j.1, mem_of_mem_erase j.2⟩
+          have hjne : j.val ≠ u := (mem_erase.mp j.property).1
+          have := congrFun hEq ⟨j.val, mem_of_mem_erase j.property⟩
           simpa only [hjne, ↓reduceDIte] using this
         exact Sigma.ext h1 (heq_of_eq h2)
     have hsum_ge : (#Gu : ℝ) * ((α ^ m / 2) ^ k * (n : ℝ) ^ k) ≤

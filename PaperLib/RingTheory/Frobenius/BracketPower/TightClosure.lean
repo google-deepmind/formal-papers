@@ -166,7 +166,7 @@ theorem tightClosure_tightClosure_of_fg {I : Ideal R} (p : ℕ) [ExpChar R p]
   rcases hfg with ⟨s, hs⟩
   have hex : ∀ z : s, ∃ c ∈ Ring.minimalPrimeCompl R, ∃ E : ℕ,
       ∀ e ≥ E, c * (z : R) ^ p ^ e ∈ I.frobeniusBracketPow p e :=
-    fun z ↦ (mem_tightClosure_iff p).mp (hs ▸ Ideal.subset_span z.2)
+    fun z ↦ (mem_tightClosure_iff p).mp (hs ▸ Ideal.subset_span z.property)
   choose cz hcz Ez hEz using hex
   let U : Finset s := Finset.univ
   let d : R := ∏ z ∈ U, cz z
@@ -375,35 +375,35 @@ theorem mem_tightClosure_iff_forall_minimalPrimes [IsNoetherianRing R] {I : Idea
   · have hfin : (minimalPrimes R).Finite := minimalPrimes.finite_of_isNoetherianRing R
     let s : Finset (Ideal R) := hfin.toFinset
     have hs_mem : ∀ P : Ideal R, P ∈ s ↔ P ∈ minimalPrimes R := fun P ↦ hfin.mem_toFinset
-    have hlift : ∀ P : s, ∃ cP : R, cP ∉ P.1 ∧ ∃ EP : ℕ, ∀ e ≥ EP,
-        cP * x ^ p ^ e ∈ I.frobeniusBracketPow p e ⊔ P.1 := fun P ↦ by
-      have hP : P.1 ∈ minimalPrimes R := (hs_mem P.1).mp P.2
-      have : P.1.IsPrime := hP.isPrime
-      rcases (mem_tightClosure_iff p).mp (h P.1 hP) with ⟨cbar, hcbar, EP, hEP⟩
+    have hlift : ∀ P : s, ∃ cP : R, cP ∉ P.val ∧ ∃ EP : ℕ, ∀ e ≥ EP,
+        cP * x ^ p ^ e ∈ I.frobeniusBracketPow p e ⊔ P.val := fun P ↦ by
+      have hP : P.val ∈ minimalPrimes R := (hs_mem P.val).mp P.property
+      have : P.val.IsPrime := hP.isPrime
+      rcases (mem_tightClosure_iff p).mp (h P.val hP) with ⟨cbar, hcbar, EP, hEP⟩
       obtain ⟨cP, rfl⟩ := Ideal.Quotient.mk_surjective cbar
-      have hcP : cP ∉ P.1 := by
+      have hcP : cP ∉ P.val := by
         rwa [Ring.mem_minimalPrimeCompl_iff_ne_zero, Ne, Ideal.Quotient.eq_zero_iff_mem] at hcbar
       refine ⟨cP, hcP, EP, fun e he ↦ ?_⟩
       have hqe := hEP e he
-      have hmap_eq : (I.map (Ideal.Quotient.mk P.1)).frobeniusBracketPow p e =
-          (I.frobeniusBracketPow p e).map (Ideal.Quotient.mk P.1) := by
+      have hmap_eq : (I.map (Ideal.Quotient.mk P.val)).frobeniusBracketPow p e =
+          (I.frobeniusBracketPow p e).map (Ideal.Quotient.mk P.val) := by
         rw [frobeniusBracketPow_def, frobeniusBracketPow_def, Ideal.map_map, Ideal.map_map,
           RingHom.iterateFrobenius_comm]
       rw [hmap_eq] at hqe
       rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hqe with
         ⟨y, hyI, hy_eq⟩
-      have hsub : cP * x ^ p ^ e - y ∈ P.1 := by
+      have hsub : cP * x ^ p ^ e - y ∈ P.val := by
         rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, map_pow, ← hy_eq, sub_self]
       have hsum : cP * x ^ p ^ e = y + (cP * x ^ p ^ e - y) := by ring
       exact hsum ▸ Submodule.add_mem_sup hyI hsub
     choose cP hcP EP hEP using hlift
-    have hd_ex : ∀ P : s, ∃ dP : R, dP ∉ P.1 ∧ ∀ Q : s, Q ≠ P → dP ∈ Q.1 := fun P ↦ by
-      have hP : P.1 ∈ minimalPrimes R := (hs_mem P.1).mp P.2
+    have hd_ex : ∀ P : s, ∃ dP : R, dP ∉ P.val ∧ ∀ Q : s, Q ≠ P → dP ∈ Q.val := fun P ↦ by
+      have hP : P.val ∈ minimalPrimes R := (hs_mem P.val).mp P.property
       obtain ⟨g, hgP, hg_all⟩ := Ideal.exists_notMem_forall_le_of_mem_minimalPrimes ⊥ hfin hP
       refine ⟨g, hgP, fun Q hQP ↦ ?_⟩
-      have hQ : Q.1 ∈ minimalPrimes R := (hs_mem Q.1).mp Q.2
+      have hQ : Q.val ∈ minimalPrimes R := (hs_mem Q.val).mp Q.property
       by_contra hgQ
-      have hPQ : P.1 ≤ Q.1 := hg_all Q.1 hQ.isPrime bot_le hgQ
+      have hPQ : P.val ≤ Q.val := hg_all Q.val hQ.isPrime bot_le hgQ
       exact hQP (Subtype.ext (le_antisymm (hQ.2 ⟨hP.isPrime, bot_le⟩ hPQ) hPQ))
     choose dP hdP_not hdP_in using hd_ex
     let U : Finset s := Finset.univ
@@ -432,7 +432,7 @@ theorem mem_tightClosure_iff_forall_minimalPrimes [IsNoetherianRing R] {I : Idea
           intro Q hQ
           let Qs : s := ⟨Q, (hs_mem Q).mpr hQ⟩
           by_cases hQP : Qs = P
-          · have hQP1 : Q = P.1 := congrArg Subtype.val hQP
+          · have hQP1 : Q = P.val := congrArg Subtype.val hQP
             exact hQP1 ▸ Ideal.mul_mem_left _ _ hvP
           · exact Ideal.mul_mem_right _ _ (hdP_in P Qs hQP)
         · linear_combination dP P * huv
@@ -482,7 +482,7 @@ theorem isTightlyClosed_of_flat_frobenius [IsNoetherianRing R]
     have hnilp : IsNilpotent (1 - (k : R)) := hsub_nil
     simpa only [sub_sub_cancel] using hnilp.isUnit_one_sub
   have hone_K : (1 : R) ∈ I.colon (Ideal.span {x} : Set R) :=
-    (Ideal.eq_top_iff_one K).mp (Ideal.eq_top_of_isUnit_mem K k.2 hk_unit)
+    (Ideal.eq_top_iff_one K).mp (Ideal.eq_top_of_isUnit_mem K k.property hk_unit)
   rwa [Ideal.colon_span, Submodule.mem_colon_singleton, smul_eq_mul, one_mul] at hone_K
 
 /-- **Principal normality for tight closure**: in an integrally closed Noetherian domain `R` of

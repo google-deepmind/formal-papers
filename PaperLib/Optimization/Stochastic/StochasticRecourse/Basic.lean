@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import PaperLib.Optimization.StochasticProgramming.Basic
 
 import Mathlib.Analysis.Convex.Integral
 import PaperLib.Optimization.Minimax.DanskinEnvelope
@@ -82,6 +83,8 @@ measure-theoretic (`MeasureTheory.Measure`) and finite-scenario (`[Fintype S]`) 
 - C. C. Huang, W. T. Ziemba, and A. Ben-Tal, *Bounds on the Expectation of a Convex Function of a
   Random Variable: With Applications to Stochastic Programming*, Oper. Res. 25 (1977), 315–325,
   `doi:10.1287/opre.25.2.315`.
+* Hanyu Cheng, Liangqi Cheng, Xiwen Bai, *Dynamic Carbon Intensity Indicator (CII) Management in
+  Stochastic Tramp Shipping Market*, arXiv:2511.14471 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +100,7 @@ section ExtremaBridges
 /-- At any minimizer `u ∈ C` of `f : Y → ℝ` over `C`, `sInf (f '' C) = f u`. -/
 theorem sInf_image_eq_of_isMinOn {Y : Type*} {C : Set Y} {f : Y → ℝ} {u : Y}
     (hu : u ∈ C) (hmin : IsMinOn f C u) : sInf (f '' C) = f u :=
-  IsLeast.csInf_eq ⟨⟨u, hu, rfl⟩, by rintro _ ⟨v, hv, rfl⟩; exact hmin hv⟩
+  Optimization.sInf_eq_value_of_isMinOn hmin hu
 
 /-- Any point `u` satisfying `IsMaxOn f C u` witnesses `BddAbove (f '' C)`. -/
 theorem bddAbove_image_of_isMaxOn {Y : Type*} {C : Set Y} {f : Y → ℝ} {u : Y}
@@ -141,7 +144,7 @@ variable {S : Type*} [Fintype S]
 /-- Predicate that scenario weights `p : S → ℝ` form a probability distribution on `S`:
 every weight is nonnegative and the weights sum to `1`. -/
 def IsScenarioSimplex (p : S → ℝ) : Prop :=
-  (∀ s, 0 ≤ p s) ∧ ∑ s, p s = 1
+  Optimization.IsProbWeights p
 
 lemma isScenarioSimplex_def (p : S → ℝ) :
     IsScenarioSimplex p = ((∀ s, 0 ≤ p s) ∧ ∑ s, p s = 1) := by rfl
@@ -152,18 +155,17 @@ lemma isScenarioSimplex_def (p : S → ℝ) :
 /-- Every scenario weight on the simplex is nonnegative. -/
 theorem IsScenarioSimplex.nonneg {p : S → ℝ} (hp : IsScenarioSimplex p) (s : S) :
     0 ≤ p s :=
-  hp.1 s
+  Optimization.IsProbWeights.nonneg hp s
 
 /-- Scenario simplex weights sum to `1`. -/
 theorem IsScenarioSimplex.sum_eq_one {p : S → ℝ} (hp : IsScenarioSimplex p) :
     ∑ s, p s = 1 :=
-  hp.2
+  Optimization.IsProbWeights.sum_eq_one hp
 
 /-- Every scenario weight on the simplex is bounded above by `1`. -/
 theorem IsScenarioSimplex.le_one {p : S → ℝ} (hp : IsScenarioSimplex p) (s : S) :
-    p s ≤ 1 := by
-  rw [← hp.2]
-  exact Finset.single_le_sum (fun t _ ↦ hp.1 t) (Finset.mem_univ s)
+    p s ≤ 1 :=
+  Optimization.IsProbWeights.le_one hp s
 
 /-- Any scenario weight vector on the simplex admits at least one strictly positive scenario. -/
 theorem IsScenarioSimplex.exists_pos {p : S → ℝ} (hp : IsScenarioSimplex p) :
@@ -171,7 +173,7 @@ theorem IsScenarioSimplex.exists_pos {p : S → ℝ} (hp : IsScenarioSimplex p) 
   by_contra h
   push Not at h
   have hZero : ∑ s, p s ≤ 0 := Finset.sum_nonpos fun s _ ↦ h s
-  linarith [hp.2]
+  linarith [hp.sum_eq_one]
 
 end ScenarioSimplex
 
@@ -179,7 +181,7 @@ section UniformScenarioWeights
 
 /-- Uniform probability weights `s ↦ (Fintype.card S : ℝ)⁻¹` on a finite scenario type `S`. -/
 noncomputable def uniformScenarioWeights (S : Type*) [Fintype S] : S → ℝ :=
-  fun _ ↦ (Fintype.card S : ℝ)⁻¹
+  Optimization.uniformWeights S
 
 lemma uniformScenarioWeights_def (S : Type*) [Fintype S] :
     uniformScenarioWeights S = fun _ ↦ (Fintype.card S : ℝ)⁻¹ := by rfl
@@ -196,10 +198,8 @@ theorem uniformScenarioWeights_pos {S : Type*} [Fintype S] [Nonempty S] (s : S) 
 /-- On a nonempty finite scenario set `S`, `uniformScenarioWeights S` lies on the scenario
 probability simplex. -/
 theorem isScenarioSimplex_uniformScenarioWeights (S : Type*) [Fintype S] [Nonempty S] :
-    IsScenarioSimplex (uniformScenarioWeights S) := by
-  refine ⟨fun s ↦ (uniformScenarioWeights_pos s).le, ?_⟩
-  have hNe : (Fintype.card S : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  simp [uniformScenarioWeights_apply, hNe]
+    IsScenarioSimplex (uniformScenarioWeights S) :=
+  Optimization.isProbWeights_uniformWeights S
 
 end UniformScenarioWeights
 
@@ -313,7 +313,7 @@ variable {S α Ξ : Type*} [Fintype S]
 
 /-- Finite-scenario weighted objective `∑ s, p s * v x (ξ s)` at decision `x : α`. -/
 def weightedObjective (p : S → ℝ) (v : α → Ξ → ℝ) (ξ : S → Ξ) (x : α) : ℝ :=
-  ∑ s, p s * v x (ξ s)
+  Optimization.recourseObjective p (fun s y ↦ v y (ξ s)) x
 
 lemma weightedObjective_def (p : S → ℝ) (v : α → Ξ → ℝ) (ξ : S → Ξ) (x : α) :
     weightedObjective p v ξ x = ∑ s, p s * v x (ξ s) := by rfl
@@ -334,21 +334,19 @@ theorem weightedObjective_const (p : S → ℝ) (c : ℝ) (ξ : S → Ξ) (x : �
 /-- On the scenario probability simplex, a constant payoff `c` has weighted objective `c`. -/
 theorem weightedObjective_const_of_isScenarioSimplex {p : S → ℝ} (hp : IsScenarioSimplex p)
     (c : ℝ) (ξ : S → Ξ) (x : α) :
-    weightedObjective p (fun _ _ ↦ c) ξ x = c := by
-  rw [weightedObjective_const, hp.2, one_mul]
+    weightedObjective p (fun _ _ ↦ c) ξ x = c :=
+  Optimization.recourseObjective_const hp c x
 
 /-- Scalar homogeneity of `weightedObjective` in the payoff function. -/
 theorem weightedObjective_smul (p : S → ℝ) (c : ℝ) (v : α → Ξ → ℝ) (ξ : S → Ξ) (x : α) :
-    weightedObjective p (fun y ξ₀ ↦ c * v y ξ₀) ξ x = c * weightedObjective p v ξ x := by
-  simp only [weightedObjective_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  ring
+    weightedObjective p (fun y ξ₀ ↦ c * v y ξ₀) ξ x = c * weightedObjective p v ξ x :=
+  Optimization.recourseObjective_const_mul p c (fun s y ↦ v y (ξ s)) x
 
 /-- Additivity of `weightedObjective` in the payoff function. -/
 theorem weightedObjective_add (p : S → ℝ) (v₁ v₂ : α → Ξ → ℝ) (ξ : S → Ξ) (x : α) :
     weightedObjective p (fun y ξ₀ ↦ v₁ y ξ₀ + v₂ y ξ₀) ξ x =
-      weightedObjective p v₁ ξ x + weightedObjective p v₂ ξ x := by
-  simp only [weightedObjective_apply, mul_add, Finset.sum_add_distrib]
+      weightedObjective p v₁ ξ x + weightedObjective p v₂ ξ x :=
+  Optimization.recourseObjective_add p (fun s y ↦ v₁ y (ξ s)) (fun s y ↦ v₂ y (ξ s)) x
 
 /-- Subtractitivity of `weightedObjective` in the payoff function. -/
 theorem weightedObjective_sub (p : S → ℝ) (v₁ v₂ : α → Ξ → ℝ) (ξ : S → Ξ) (x : α) :
@@ -370,7 +368,7 @@ theorem weightedObjective_mono_of_pos {p : S → ℝ} {v₁ v₂ : α → Ξ →
 theorem weightedObjective_mono {p : S → ℝ} {v₁ v₂ : α → Ξ → ℝ} {ξ : S → Ξ} {x : α}
     (hp : ∀ s, 0 ≤ p s) (hLe : ∀ s, v₁ x (ξ s) ≤ v₂ x (ξ s)) :
     weightedObjective p v₁ ξ x ≤ weightedObjective p v₂ ξ x :=
-  weightedObjective_mono_of_pos hp fun s _ ↦ hLe s
+  Optimization.recourseObjective_mono hp hLe
 
 end BasicWeightedObjective
 
@@ -380,7 +378,7 @@ variable {S Ξ : Type*} [Fintype S] [AddCommGroup Ξ] [Module ℝ Ξ]
 
 /-- Finite-scenario weighted mean scenario `∑ s, p s • ξ s` in a real vector space `Ξ`. -/
 def weightedScenarioPoint (p : S → ℝ) (ξ : S → Ξ) : Ξ :=
-  ∑ s, p s • ξ s
+  Optimization.scenarioExpectation p ξ
 
 lemma weightedScenarioPoint_def (p : S → ℝ) (ξ : S → Ξ) :
     weightedScenarioPoint p ξ = ∑ s, p s • ξ s := by rfl
@@ -397,15 +395,15 @@ theorem weightedScenarioPoint_const (p : S → ℝ) (ξ₀ : Ξ) :
 `ξ₀`. -/
 theorem weightedScenarioPoint_const_of_isScenarioSimplex {p : S → ℝ} (hp : IsScenarioSimplex p)
     (ξ₀ : Ξ) :
-    weightedScenarioPoint p (fun _ ↦ ξ₀) = ξ₀ := by
-  rw [weightedScenarioPoint_const, hp.2, one_smul]
+    weightedScenarioPoint p (fun _ ↦ ξ₀) = ξ₀ :=
+  Optimization.scenarioExpectation_const hp ξ₀
 
 /-- If `p` lies on the scenario simplex and every scenario `ξ s` belongs to a convex set `C ⊆ Ξ`,
 then `weightedScenarioPoint p ξ ∈ C`. -/
 theorem weightedScenarioPoint_mem_of_convex {p : S → ℝ} {C : Set Ξ} {ξ : S → Ξ}
     (hp : IsScenarioSimplex p) (hConv : Convex ℝ C) (hMem : ∀ s, ξ s ∈ C) :
     weightedScenarioPoint p ξ ∈ C :=
-  hConv.sum_mem (fun s _ ↦ hp.1 s) hp.2 fun s _ ↦ hMem s
+  Optimization.scenarioExpectation_mem_convex hConv hp hMem
 
 end WeightedScenarioPoint
 
@@ -556,7 +554,7 @@ lemma weightedRecourseSupVal_def (p : S → ℝ) (X : Set α) (v : α → Ξ →
 /-- Finite-scenario Recourse Problem infimal value `sInf ((weightedObjective p f ξ) '' X)`. -/
 noncomputable def weightedRecourseInfVal (p : S → ℝ) (X : Set α) (f : α → Ξ → ℝ)
     (ξ : S → Ξ) : ℝ :=
-  sInf ((weightedObjective p f ξ) '' X)
+  Optimization.recourseOptVal X p (fun s x ↦ f x (ξ s))
 
 lemma weightedRecourseInfVal_def (p : S → ℝ) (X : Set α) (f : α → Ξ → ℝ) (ξ : S → Ξ) :
     weightedRecourseInfVal p X f ξ = sInf ((weightedObjective p f ξ) '' X) := by rfl
@@ -580,7 +578,7 @@ lemma weightedWaitAndSeeSupVal_def (p : S → ℝ) (X : Set α) (v : α → Ξ �
 /-- Finite-scenario Wait-and-See infimal value `∑ s, p s * sInf ((fun x ↦ f x (ξ s)) '' X)`. -/
 noncomputable def weightedWaitAndSeeInfVal (p : S → ℝ) (X : Set α) (f : α → Ξ → ℝ)
     (ξ : S → Ξ) : ℝ :=
-  ∑ s, p s * sInf ((fun x ↦ f x (ξ s)) '' X)
+  Optimization.waitAndSeeVal X p (fun s x ↦ f x (ξ s))
 
 lemma weightedWaitAndSeeInfVal_def (p : S → ℝ) (X : Set α) (f : α → Ξ → ℝ) (ξ : S → Ξ) :
     weightedWaitAndSeeInfVal p X f ξ = ∑ s, p s * sInf ((fun x ↦ f x (ξ s)) '' X) := by rfl
@@ -601,7 +599,7 @@ objective image on `X` is bounded below. -/
 theorem weightedRecourseInfVal_le {p : S → ℝ} {X : Set α} {f : α → Ξ → ℝ} {ξ : S → Ξ} {x : α}
     (hx : x ∈ X) (hBdd : BddBelow ((weightedObjective p f ξ) '' X)) :
     weightedRecourseInfVal p X f ξ ≤ weightedObjective p f ξ x :=
-  csInf_le hBdd ⟨x, hx, rfl⟩
+  Optimization.recourseOptVal_le hBdd hx
 
 /-- Attainment of `weightedRecourseSupVal` at an `RP` maximizer `xRP ∈ X`. -/
 theorem weightedRecourseSupVal_eq_of_isMaxOn {p : S → ℝ} {X : Set α} {v : α → Ξ → ℝ} {ξ : S → Ξ}
@@ -613,7 +611,7 @@ theorem weightedRecourseSupVal_eq_of_isMaxOn {p : S → ℝ} {X : Set α} {v : �
 theorem weightedRecourseInfVal_eq_of_isMinOn {p : S → ℝ} {X : Set α} {f : α → Ξ → ℝ} {ξ : S → Ξ}
     {xRP : α} (hxRP : xRP ∈ X) (hRP : IsMinOn (weightedObjective p f ξ) X xRP) :
     weightedRecourseInfVal p X f ξ = weightedObjective p f ξ xRP :=
-  sInf_image_eq_of_isMinOn hxRP hRP
+  Optimization.recourseOptVal_eq_of_isMinOn hRP hxRP
 
 /-- Attainment of `weightedWaitAndSeeSupVal` along a family of scenario maximizers `xStar : S → α`
 on positive-weight scenarios. -/
@@ -692,10 +690,8 @@ x` at fixed decision `x`. -/
 theorem map_weightedScenarioPoint_le_weightedObjective {p : S → ℝ} {C : Set Ξ} {f : α → Ξ → ℝ}
     {ξ : S → Ξ} {x : α} (hp : IsScenarioSimplex p) (hξ : ∀ s, ξ s ∈ C)
     (hf : ConvexOn ℝ C (f x)) :
-    f x (weightedScenarioPoint p ξ) ≤ weightedObjective p f ξ x := by
-  rw [weightedObjective_apply, weightedScenarioPoint_apply]
-  simpa only [smul_eq_mul] using
-    hf.map_sum_le (fun s _ ↦ hp.nonneg s) hp.sum_eq_one fun s _ ↦ hξ s
+    f x (weightedScenarioPoint p ξ) ≤ weightedObjective p f ξ x :=
+  Optimization.finite_jensen_scenarioExpectation hf hp hξ
 
 end FiniteDecisionJensen
 
@@ -732,28 +728,12 @@ theorem convexOn_sInf_scenario {X : Set α} {C : Set Ξ} {f : α → Ξ → ℝ}
     (hf : ConvexOn ℝ (X ×ˢ C) (Function.uncurry f))
     (hBdd : ∀ ξ₀ ∈ C, BddBelow ((fun x ↦ f x ξ₀) '' X)) :
     ConvexOn ℝ C (fun ξ₀ ↦ sInf ((fun x ↦ f x ξ₀) '' X)) := by
-  refine ⟨hC, fun ξ₁ hξ₁ ξ₂ hξ₂ a b ha hb hab ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
-  obtain ⟨_, ⟨x₁, hx₁, rfl⟩, hlt₁⟩ :=
-    exists_lt_of_csInf_lt (hXne.image _) (lt_add_of_pos_right _ (half_pos hε))
-  obtain ⟨_, ⟨x₂, hx₂, rfl⟩, hlt₂⟩ :=
-    exists_lt_of_csInf_lt (hXne.image _) (lt_add_of_pos_right _ (half_pos hε))
-  have hInfLe : sInf ((fun x ↦ f x (a • ξ₁ + b • ξ₂)) '' X) ≤
-      f (a • x₁ + b • x₂) (a • ξ₁ + b • ξ₂) :=
-    csInf_le (hBdd _ (hC hξ₁ hξ₂ ha hb hab)) ⟨a • x₁ + b • x₂, hX hx₁ hx₂ ha hb hab, rfl⟩
-  have hJoint := hf.2 (x := (x₁, ξ₁)) ⟨hx₁, hξ₁⟩ (y := (x₂, ξ₂)) ⟨hx₂, hξ₂⟩ ha hb hab
-  simp only [Prod.smul_mk, Prod.mk_add_mk, Function.uncurry_apply_pair, smul_eq_mul] at hJoint
-  have h₁ : a * f x₁ ξ₁ ≤ a * (sInf ((fun x ↦ f x ξ₁) '' X) + ε / 2) :=
-    mul_le_mul_of_nonneg_left hlt₁.le ha
-  have h₂ : b * f x₂ ξ₂ ≤ b * (sInf ((fun x ↦ f x ξ₂) '' X) + ε / 2) :=
-    mul_le_mul_of_nonneg_left hlt₂.le hb
-  have hId : a * (sInf ((fun x ↦ f x ξ₁) '' X) + ε / 2) +
-      b * (sInf ((fun x ↦ f x ξ₂) '' X) + ε / 2) =
-      a * sInf ((fun x ↦ f x ξ₁) '' X) + b * sInf ((fun x ↦ f x ξ₂) '' X) +
-        (a + b) * (ε / 2) := by ring
-  rw [hab] at hId
-  have hLin : a * f x₁ ξ₁ + b * f x₂ ξ₂ ≤
-      a * sInf ((fun x ↦ f x ξ₁) '' X) + b * sInf ((fun x ↦ f x ξ₂) '' X) + ε := by linarith
-  simpa only [smul_eq_mul] using le_trans (le_trans hInfLe hJoint) hLin
+  have hQ : ConvexOn ℝ (C ×ˢ X) (fun p : Ξ × α ↦ f p.2 p.1) := by
+    refine ⟨hC.prod hX, fun p₁ h₁ p₂ h₂ a b ha hb hab ↦ ?_⟩
+    simpa only [Prod.smul_mk, Prod.mk_add_mk, Prod.fst_add, Prod.smul_fst, Prod.snd_add,
+      Prod.smul_snd, Function.uncurry_apply_pair] using
+      hf.2 (x := (p₁.2, p₁.1)) ⟨h₁.2, h₁.1⟩ (y := (p₂.2, p₂.1)) ⟨h₂.2, h₂.1⟩ ha hb hab
+  exact Optimization.convexOn_waitAndSee_inf hXne hQ hBdd
 
 /-- Concavity of `ξ₀ ↦ sSup ((fun x ↦ v x ξ₀) '' X)` on `C` under joint concavity on `X ×ˢ C`. -/
 theorem concaveOn_sSup_scenario {X : Set α} {C : Set Ξ} {v : α → Ξ → ℝ}

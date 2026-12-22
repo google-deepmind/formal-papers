@@ -23,6 +23,11 @@ equivalence `PaperLib.PFunctor.Lens.curryEquiv`.
 - `PaperLib.PFunctor.internalHom`, `PaperLib.PFunctor.internalHom.evalLens`,
   `PaperLib.PFunctor.Lens.curryEquiv`: the internal hom `[Q, R]`, evaluation lens, and tensor-hom
   adjunction equivalence.
+
+## References
+
+* C. B. Aberlé, *Compositional Program Verification with Polynomial Functors in Dependent Type
+  Theory*, arXiv:2604.01303 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

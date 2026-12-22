@@ -234,32 +234,33 @@ private lemma mvPoly_pow_mem_range_of_gal_fixed {k σ : Type*} [Field k]
   have hex : ∀ s ∈ F.support, ∃ n : ℕ, F.coeff s ^ q ^ n ∈ φ.range := fun s _ ↦
     coeff_pow_mem_range_of_gal_fixed q (F.coeff s) (fun τ ↦ hfix τ s)
   choose nfn hnfn using hex
-  let R : ℕ := F.support.attach.sup fun s ↦ nfn s.1 s.2
+  let R : ℕ := F.support.attach.sup fun s ↦ nfn s.val s.property
   have hpow_mem : ∀ s ∈ F.support, ∃ c : k, φ c = F.coeff s ^ q ^ R := by
     intro s hs
     obtain ⟨c₀, hc₀⟩ := hnfn s hs
-    have hle : nfn s hs ≤ R := Finset.le_sup (f := fun t : ↥F.support ↦ nfn t.1 t.2)
+    have hle : nfn s hs ≤ R := Finset.le_sup (f := fun t : ↥F.support ↦ nfn t.val t.property)
       (Finset.mem_attach _ ⟨s, hs⟩)
     refine ⟨c₀ ^ q ^ (R - nfn s hs), ?_⟩
     rw [map_pow, hc₀, ← pow_mul, ← pow_add, Nat.add_sub_cancel' hle]
   choose cfn hcfn using hpow_mem
   cases hqk with
   | zero =>
-    refine ⟨1, ∑ s ∈ F.support.attach, MvPolynomial.monomial s.1 (cfn s.1 s.2), le_rfl, ?_⟩
+    refine ⟨1, ∑ s ∈ F.support.attach, MvPolynomial.monomial s.val
+        (cfn s.val s.property), le_rfl, ?_⟩
     rw [pow_one, map_sum]
     conv_lhs => rw [F.as_sum]
     rw [← Finset.sum_attach F.support]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [MvPolynomial.map_monomial, hcfn s.1 s.2, one_pow, pow_one]
+    rw [MvPolynomial.map_monomial, hcfn s.val s.property, one_pow, pow_one]
   | prime hqp =>
     have hq_pos : 1 ≤ q ^ R := Nat.one_le_pow R q hqp.pos
     have : ExpChar (MvPolynomial σ (AlgebraicClosure k)) q := ExpChar.prime hqp
     refine ⟨q ^ R, ∑ s ∈ F.support.attach,
-      MvPolynomial.monomial (q ^ R • s.1) (cfn s.1 s.2), hq_pos, ?_⟩
+      MvPolynomial.monomial (q ^ R • s.val) (cfn s.val s.property), hq_pos, ?_⟩
     conv_lhs => rw [F.as_sum]
     rw [sum_pow_expChar_pow q R, map_sum, ← Finset.sum_attach F.support]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [MvPolynomial.map_monomial, hcfn s.1 s.2, MvPolynomial.monomial_pow]
+    rw [MvPolynomial.map_monomial, hcfn s.val s.property, MvPolynomial.monomial_pow]
 
 /-- If `g₁ ∈ K[X₀, X₁, X₂, X₃]` is irreducible homogeneous of degree `e ≥ 1` with
 `g₁(1, 0, 0, 0) ≠ 0` and separable axis restriction `qK = linePoly e₁ e₀ g₁` of degree `e`,
@@ -624,13 +625,13 @@ private lemma coeff_mul_of_isHomogeneous {R : Type*} [CommSemiring R] {d₁ d₂
     (m : Fin 3 →₀ ℕ) :
     (A * B).coeff m =
       ∑ a : ↥(monoms3 d₁), ∑ b : ↥(monoms3 d₂),
-        if a.1 + b.1 = m then A.coeff a.1 * B.coeff b.1 else 0 := by
+        if a.val + b.val = m then A.coeff a.val * B.coeff b.val else 0 := by
   classical
   conv_lhs => rw [eq_sum_monoms3 hA, eq_sum_monoms3 hB]
   rw [← Finset.sum_attach (monoms3 d₁), ← Finset.sum_attach (monoms3 d₂), Finset.sum_mul]
   simp only [Finset.mul_sum, MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_sum,
     MvPolynomial.coeff_monomial]
-  rfl
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ if_congr eq_comm rfl rfl
 
 private lemma clear_ratFunc_denom_any {K σ : Type*} [Field K]
     (P : MvPolynomial σ (RatFunc K)) :
@@ -650,7 +651,7 @@ private lemma clear_ratFunc_denom_any {K σ : Type*} [Field K]
   rw [MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul]
   simp only [A, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
   by_cases hs : s ∈ P.support
-  · rw [Finset.sum_eq_single s (fun t _ hts ↦ by simp [hts]) (fun h ↦ absurd hs h)]
+  · rw [Finset.sum_eq_single s (fun t _ hts ↦ by simp [hts.symm]) (fun h ↦ absurd hs h)]
     simp only [↓reduceIte, map_mul]
     have hmul_c : c = RatFunc.denom (P.coeff s) *
         ∏ t ∈ P.support.erase s, RatFunc.denom (P.coeff t) :=
@@ -668,7 +669,7 @@ private lemma clear_ratFunc_denom_any {K σ : Type*} [Field K]
         _ = φ (RatFunc.denom (P.coeff s)) * P.coeff s := by rw [hnd]
     rw [hmul_c, map_mul, hfrac]
     ring
-  · rw [Finset.sum_eq_zero (fun t ht ↦ by simp [show t ≠ s from fun h ↦ hs (h ▸ ht)]),
+  · rw [Finset.sum_eq_zero (fun t ht ↦ by simp [show s ≠ t from fun h ↦ hs (h.symm ▸ ht)]),
       MvPolynomial.notMem_support_iff.mp hs, map_zero, mul_zero]
 
 private lemma exists_poly_ne_zero_of_no_common_zero {K σ ι : Type*} [Field K]
@@ -745,35 +746,33 @@ private lemma exists_poly_no_factor_of_deg {K : Type*} [Field K] {e d : ℕ}
     | none => MvPolynomial.X (Sum.inl ⟨Finsupp.single 0 d, e0Mon_mem_monoms3 d⟩) - 1
     | some m =>
         (∑ a : ↥(monoms3 d), ∑ b : ↥(monoms3 (e - d)),
-          if a.1 + b.1 = m.1 then
+          if a.val + b.val = m.val then
             MvPolynomial.X (Sum.inl a) * MvPolynomial.X (Sum.inr b)
-          else 0) - MvPolynomial.C (F.coeff m.1)
+          else 0) - MvPolynomial.C (F.coeff m.val)
   have hno : ∀ x : σ → L, ∃ i : ι, MvPolynomial.aeval x ((eqs i).map φ) ≠ 0 := by
     intro x
     by_contra! hall
     let A : MvPolynomial (Fin 3) L :=
-      ∑ a : ↥(monoms3 d), MvPolynomial.monomial a.1 (x (Sum.inl a))
+      ∑ a : ↥(monoms3 d), MvPolynomial.monomial a.val (x (Sum.inl a))
     let B : MvPolynomial (Fin 3) L :=
-      ∑ b : ↥(monoms3 (e - d)), MvPolynomial.monomial b.1 (x (Sum.inr b))
+      ∑ b : ↥(monoms3 (e - d)), MvPolynomial.monomial b.val (x (Sum.inr b))
     have hA_hom : A.IsHomogeneous d :=
       MvPolynomial.IsHomogeneous.sum _ _ _ fun a _ ↦
-        MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp a.2)
+        MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp a.property)
     have hB_hom : B.IsHomogeneous (e - d) :=
       MvPolynomial.IsHomogeneous.sum _ _ _ fun b _ ↦
-        MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp b.2)
+        MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp b.property)
     have hAB_hom : (A * B).IsHomogeneous e := by
       have hmul := hA_hom.mul hB_hom
       rwa [Nat.add_sub_cancel' (by omega)] at hmul
     have hFL_hom : ((F.map φ).map ψ).IsHomogeneous e := (hF_hom.map φ).map ψ
-    have hA_coeff : ∀ a : ↥(monoms3 d), A.coeff a.1 = x (Sum.inl a) := fun a ↦ by
+    have hA_coeff : ∀ a : ↥(monoms3 d), A.coeff a.val = x (Sum.inl a) := fun a ↦ by
       simp only [A, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      rw [Finset.sum_eq_single a (fun a' _ hne ↦ by
-        simp [show a'.1 ≠ a.1 from fun h ↦ hne (Subtype.ext h)]) (by simp)]
+      rw [Finset.sum_eq_single a (fun a' _ hne ↦ by simp [hne.symm]) (by simp)]
       simp
-    have hB_coeff : ∀ b : ↥(monoms3 (e - d)), B.coeff b.1 = x (Sum.inr b) := fun b ↦ by
+    have hB_coeff : ∀ b : ↥(monoms3 (e - d)), B.coeff b.val = x (Sum.inr b) := fun b ↦ by
       simp only [B, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      rw [Finset.sum_eq_single b (fun b' _ hne ↦ by
-        simp [show b'.1 ≠ b.1 from fun h ↦ hne (Subtype.ext h)]) (by simp)]
+      rw [Finset.sum_eq_single b (fun b' _ hne ↦ by simp [hne.symm]) (by simp)]
       simp
     have hA_e0 : A.coeff (Finsupp.single 0 d) = 1 := by
       have h0 := hall none
@@ -789,17 +788,17 @@ private lemma exists_poly_no_factor_of_deg {K : Type*} [Field K] {e d : ℕ}
           sub_eq_zero] at hm0
         have hLHS : (A * B).coeff m =
             ∑ a : ↥(monoms3 d), ∑ b : ↥(monoms3 (e - d)),
-              if a.1 + b.1 = m then x (Sum.inl a) * x (Sum.inr b) else 0 := by
+              if a.val + b.val = m then x (Sum.inl a) * x (Sum.inr b) else 0 := by
           rw [coeff_mul_of_isHomogeneous hA_hom hB_hom]
           refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
           rw [hA_coeff a, hB_coeff b]
         have hev_sum : (∑ a : ↥(monoms3 d), ∑ b : ↥(monoms3 (e - d)),
             MvPolynomial.aeval x
-              ((if a.1 + b.1 = m then
+              ((if a.val + b.val = m then
                   MvPolynomial.X (Sum.inl a) * MvPolynomial.X (Sum.inr b)
                 else (0 : MvPolynomial σ (Polynomial K))).map φ)) =
             ∑ a : ↥(monoms3 d), ∑ b : ↥(monoms3 (e - d)),
-              if a.1 + b.1 = m then x (Sum.inl a) * x (Sum.inr b) else 0 := by
+              if a.val + b.val = m then x (Sum.inl a) * x (Sum.inr b) else 0 := by
           refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
           split_ifs <;> simp
         rw [hLHS, ← hev_sum]
@@ -838,18 +837,19 @@ private lemma exists_poly_no_factor_of_deg {K : Type*} [Field K] {e d : ℕ}
   have hA'_e0 : A'.coeff (Finsupp.single 0 d) = 1 := by
     rw [← eval_e0_eq_coeff_single hA'_hom]
     simp [A', c, inv_mul_cancel₀ hA_e0]
-  let x : σ → K := Sum.elim (fun a ↦ A'.coeff a.1) (fun b ↦ B'.coeff b.1)
+  let x : σ → K := Sum.elim (fun a ↦ A'.coeff a.val) (fun b ↦ B'.coeff b.val)
   obtain ⟨i, hi⟩ := hD_spec lam hlam x
   rcases i with _ | m
   · apply hi
     simp [eqs, x, hA'_e0]
   · apply hi
-    have hcoeff_AB : (A' * B').coeff m.1 = F₀.coeff m.1 := congrArg (fun p ↦ p.coeff m.1) hA'B'
-    have hprod_sum := coeff_mul_of_isHomogeneous hA'_hom hB'_hom m.1
+    have hcoeff_AB : (A' * B').coeff m.val = F₀.coeff m.val :=
+        congrArg (fun p ↦ p.coeff m.val) hA'B'
+    have hprod_sum := coeff_mul_of_isHomogeneous hA'_hom hB'_hom m.val
     have hev_eq : MvPolynomial.eval₂ (Polynomial.evalRingHom lam) x (eqs (some m)) =
         (∑ a : ↥(monoms3 d), ∑ b : ↥(monoms3 (e - d)),
-          if a.1 + b.1 = m.1 then A'.coeff a.1 * B'.coeff b.1 else 0) -
-          (F.coeff m.1).eval lam := by
+          if a.val + b.val = m.val then A'.coeff a.val * B'.coeff b.val else 0) -
+          (F.coeff m.val).eval lam := by
       simp only [eqs, MvPolynomial.eval₂_sub, MvPolynomial.eval₂_sum, MvPolynomial.eval₂_C,
         Polynomial.coe_evalRingHom]
       congr 1
@@ -953,20 +953,19 @@ private lemma exists_poly_not_dvd {K : Type*} [Field K] {e d_h : ℕ}
     let ι := ↥(monoms3 d_h)
     let eqs : ι → MvPolynomial σ (Polynomial K) := fun m ↦
       (∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
-        if f.1 + q.1 = m.1 then MvPolynomial.C (F.coeff f.1) * MvPolynomial.X q else 0) -
-        MvPolynomial.C (H.coeff m.1)
+        if f.val + q.val = m.val then MvPolynomial.C (F.coeff f.val) * MvPolynomial.X q else 0) -
+        MvPolynomial.C (H.coeff m.val)
     have hno : ∀ x : σ → L, ∃ i : ι, MvPolynomial.aeval x ((eqs i).map φ) ≠ 0 := by
       intro x
       by_contra! hall
       let Q : MvPolynomial (Fin 3) L :=
-        ∑ q : ↥(monoms3 (d_h - e)), MvPolynomial.monomial q.1 (x q)
+        ∑ q : ↥(monoms3 (d_h - e)), MvPolynomial.monomial q.val (x q)
       have hQ_hom : Q.IsHomogeneous (d_h - e) :=
         MvPolynomial.IsHomogeneous.sum _ _ _ fun q _ ↦
-          MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp q.2)
-      have hQ_coeff : ∀ q : ↥(monoms3 (d_h - e)), Q.coeff q.1 = x q := fun q ↦ by
+          MvPolynomial.isHomogeneous_monomial _ (mem_monoms3_iff.mp q.property)
+      have hQ_coeff : ∀ q : ↥(monoms3 (d_h - e)), Q.coeff q.val = x q := fun q ↦ by
         simp only [Q, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-        rw [Finset.sum_eq_single q (fun q' _ hne ↦ by
-          simp [show q'.1 ≠ q.1 from fun h ↦ hne (Subtype.ext h)]) (by simp)]
+        rw [Finset.sum_eq_single q (fun q' _ hne ↦ by simp [hne.symm]) (by simp)]
         simp
       have hFQ_hom : ((F.map φ).map ψ * Q).IsHomogeneous d_h := by
         have := ((hF_hom.map φ).map ψ).mul hQ_hom
@@ -982,17 +981,17 @@ private lemma exists_poly_not_dvd {K : Type*} [Field K] {e d_h : ℕ}
           sub_eq_zero] at hm0
         have hLHS : ((F.map φ).map ψ * Q).coeff m =
             ∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
-              if f.1 + q.1 = m then ψ (φ (F.coeff f.1)) * x q else 0 := by
+              if f.val + q.val = m then ψ (φ (F.coeff f.val)) * x q else 0 := by
           rw [coeff_mul_of_isHomogeneous ((hF_hom.map φ).map ψ) hQ_hom]
           refine Finset.sum_congr rfl fun f _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
           rw [hQ_coeff q, MvPolynomial.coeff_map, MvPolynomial.coeff_map]
         have hev_sum : (∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
             MvPolynomial.aeval x
-              ((if f.1 + q.1 = m then
-                  MvPolynomial.C (F.coeff f.1) * MvPolynomial.X q
+              ((if f.val + q.val = m then
+                  MvPolynomial.C (F.coeff f.val) * MvPolynomial.X q
                 else (0 : MvPolynomial σ (Polynomial K))).map φ)) =
             ∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
-              if f.1 + q.1 = m then ψ (φ (F.coeff f.1)) * x q else 0 := by
+              if f.val + q.val = m then ψ (φ (F.coeff f.val)) * x q else 0 := by
           refine Finset.sum_congr rfl fun f _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
           split_ifs <;> simp [ψ]
         rw [hLHS, ← hev_sum]
@@ -1021,22 +1020,22 @@ private lemma exists_poly_not_dvd {K : Type*} [Field K] {e d_h : ℕ}
         have hmul := MvPolynomial.totalDegree_mul_of_isDomain hF0_ne hQ_ne
         rw [← hQ, (hF_hom.map _).totalDegree hF0_ne, (hH_hom.map _).totalDegree hH0_ne] at hmul
         rwa [show Q.totalDegree = d_h - e by omega] at hQh
-    let x : σ → K := fun q ↦ Q.coeff q.1
+    let x : σ → K := fun q ↦ Q.coeff q.val
     obtain ⟨m, hm⟩ := hD_spec lam hD_eval x
     apply hm
-    have hcoeff_FQ : (F.map (Polynomial.evalRingHom lam) * Q).coeff m.1 =
-        (H.map (Polynomial.evalRingHom lam)).coeff m.1 :=
-      congrArg (fun p ↦ p.coeff m.1) hQ.symm
-    have hprod_sum : (F.map (Polynomial.evalRingHom lam) * Q).coeff m.1 =
+    have hcoeff_FQ : (F.map (Polynomial.evalRingHom lam) * Q).coeff m.val =
+        (H.map (Polynomial.evalRingHom lam)).coeff m.val :=
+      congrArg (fun p ↦ p.coeff m.val) hQ.symm
+    have hprod_sum : (F.map (Polynomial.evalRingHom lam) * Q).coeff m.val =
         ∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
-          if f.1 + q.1 = m.1 then (F.coeff f.1).eval lam * Q.coeff q.1 else 0 := by
+          if f.val + q.val = m.val then (F.coeff f.val).eval lam * Q.coeff q.val else 0 := by
       rw [coeff_mul_of_isHomogeneous (hF_hom.map (Polynomial.evalRingHom lam)) hQ_hom]
       refine Finset.sum_congr rfl fun f _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
       simp [MvPolynomial.coeff_map]
     have hev_eq : MvPolynomial.eval₂ (Polynomial.evalRingHom lam) x (eqs m) =
         (∑ f : ↥(monoms3 e), ∑ q : ↥(monoms3 (d_h - e)),
-          if f.1 + q.1 = m.1 then (F.coeff f.1).eval lam * Q.coeff q.1 else 0) -
-          (H.coeff m.1).eval lam := by
+          if f.val + q.val = m.val then (F.coeff f.val).eval lam * Q.coeff q.val else 0) -
+          (H.coeff m.val).eval lam := by
       simp only [eqs, MvPolynomial.eval₂_sub, MvPolynomial.eval₂_sum, MvPolynomial.eval₂_C,
         Polynomial.coe_evalRingHom]
       congr 1
@@ -1129,10 +1128,10 @@ theorem exists_bertini_plane_section {K : Type*} [Field K] [IsAlgClosed K]
       simpa [linV] using congrArg (fun p : Polynomial K ↦ p.coeff 1) h0
     exact ⟨hc1, hc0⟩
   let bigPoly : Polynomial K :=
-    Dndvd * (∏ d ∈ (Finset.Ico 1 e).attach, Dfac d.1 d.2) * (∏ v ∈ V_bad, linV v)
+    Dndvd * (∏ d ∈ (Finset.Ico 1 e).attach, Dfac d.val d.property) * (∏ v ∈ V_bad, linV v)
   have hbig_ne : bigPoly ≠ 0 :=
     mul_ne_zero (mul_ne_zero hDndvd_ne
-      (Finset.prod_ne_zero_iff.mpr fun d _ ↦ hDfac_ne d.1 d.2))
+      (Finset.prod_ne_zero_iff.mpr fun d _ ↦ hDfac_ne d.val d.property))
       (Finset.prod_ne_zero_iff.mpr fun v hv ↦ hlinV_ne v hv)
   have hex_lam : ∃ lam : K, bigPoly.eval lam ≠ 0 := by
     by_contra! hall
@@ -1229,13 +1228,13 @@ theorem card_lines_on_surface_inter_le {K : Type*} [Field K] [IsAlgClosed K]
     (hℒ : ∀ L ∈ ℒ, VanishesOnLine g L ∧ VanishesOnLine h L) :
     ℒ.card ≤ e * d_h := by
   classical
-  have hline_vec : ∀ L : ProjLine K, ∃ v : Fin 4 → K, v ∈ L.1 ∧ v ≠ 0 := fun L ↦ by
+  have hline_vec : ∀ L : ProjLine K, ∃ v : Fin 4 → K, v ∈ L.val ∧ v ≠ 0 := fun L ↦ by
     obtain ⟨u, v, hli, rfl⟩ := L.exists_basis
     refine ⟨u, (ProjLine.mem_ofBasis_iff hli).mpr ⟨1, 0, by simp⟩, ?_⟩
     exact hli.ne_zero (0 : Fin 2)
   choose vL hvL_mem hvL_ne using hline_vec
   let pairVec : ProjLine K × ProjLine K → Fin 4 → K := fun P ↦
-    if h : ∃ v : Fin 4 → K, v ∈ P.1.1 ∧ v ∈ P.2.1 ∧ v ≠ 0 then
+    if h : ∃ v : Fin 4 → K, v ∈ P.1.val ∧ v ∈ P.2.val ∧ v ≠ 0 then
       Classical.choose h
     else ![1, 0, 0, 0]
   have hpairVec_ne : ∀ P : ProjLine K × ProjLine K, pairVec P ≠ 0 := fun P ↦ by
@@ -1268,20 +1267,22 @@ theorem card_lines_on_surface_inter_le {K : Type*} [Field K] [IsAlgClosed K]
       have hg0_dvd_w : g₀ ∣ w := ⟨↑u⁻¹, by
         rw [Classical.choose_spec hwg, ← hu, mul_assoc, Units.mul_inv, mul_one]⟩
       exact hg0_ndvd (hg0_dvd_w.trans hwh)
-  have hhit : ∀ L ∈ ℒ, ∃ w : Fin 3 → K, w ≠ 0 ∧ N.mulVec (Fin.snoc w 0) ∈ L.1 := by
+  have hhit : ∀ L ∈ ℒ, ∃ w : Fin 3 → K, w ≠ 0 ∧ N.mulVec (Fin.snoc w 0) ∈ L.val := by
     intro L hL
     obtain ⟨u, v, hli, hLeq⟩ := L.exists_basis
-    have hu_mem : u ∈ L.1 := by rw [hLeq]; exact (ProjLine.mem_ofBasis_iff hli).mpr ⟨1, 0, by simp⟩
-    have hv_mem : v ∈ L.1 := by rw [hLeq]; exact (ProjLine.mem_ofBasis_iff hli).mpr ⟨0, 1, by simp⟩
+    have hu_mem : u ∈ L.val := by
+        rw [hLeq]; exact (ProjLine.mem_ofBasis_iff hli).mpr ⟨1, 0, by simp⟩
+    have hv_mem : v ∈ L.val := by
+        rw [hLeq]; exact (ProjLine.mem_ofBasis_iff hli).mpr ⟨0, 1, by simp⟩
     let a : K := (N⁻¹.mulVec u) 3
     let b : K := (N⁻¹.mulVec v) 3
     let z : Fin 4 → K := b • u - a • v
-    have hz_mem : z ∈ L.1 :=
+    have hz_mem : z ∈ L.val :=
       Submodule.sub_mem _ (Submodule.smul_mem _ b hu_mem) (Submodule.smul_mem _ a hv_mem)
     have hz_ne : z ≠ 0 := by
       have hab : a ≠ 0 ∨ b ≠ 0 := by
         by_contra! h0
-        have hvL_in : vL L ∈ (ProjLine.ofBasis hli).1 := hLeq ▸ hvL_mem L
+        have hvL_in : vL L ∈ (ProjLine.ofBasis hli).val := hLeq ▸ hvL_mem L
         obtain ⟨c₁, c₂, hc⟩ := (ProjLine.mem_ofBasis_iff hli).mp hvL_in
         have hbad := hN_bad (vL L) (Finset.mem_union_left _ (Finset.mem_image_of_mem vL hL))
         rw [← hc, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul] at hbad
@@ -1318,29 +1319,30 @@ theorem card_lines_on_surface_inter_le {K : Type*} [Field K] [IsAlgClosed K]
     exact ⟨w, hw_ne, hNw ▸ hz_mem⟩
   choose wL hwL_ne hwL_mem using hhit
   let fMap : ↥ℒ → Projectivization K (Fin 3 → K) :=
-    fun L ↦ Projectivization.mk K (wL L.1 L.2) (hwL_ne L.1 L.2)
+    fun L ↦ Projectivization.mk K (wL L.val L.property) (hwL_ne L.val L.property)
   have hfMap_mem : ∀ L : ↥ℒ, fMap L ∈ g₀.projectiveZeroSet K ∩ h₀.projectiveZeroSet K := by
     intro L
-    rw [Set.mem_inter_iff, hg0_hom.mem_projectiveZeroSet_mk_iff (hwL_ne L.1 L.2),
-      hh0_hom.mem_projectiveZeroSet_mk_iff (hwL_ne L.1 L.2)]
-    have hsnoc : ![wL L.1 L.2 0, wL L.1 L.2 1, wL L.1 L.2 2, 0] = Fin.snoc (wL L.1 L.2) 0 := by
+    rw [Set.mem_inter_iff, hg0_hom.mem_projectiveZeroSet_mk_iff (hwL_ne L.val L.property),
+      hh0_hom.mem_projectiveZeroSet_mk_iff (hwL_ne L.val L.property)]
+    have hsnoc : ![wL L.val L.property 0, wL L.val L.property 1, wL L.val L.property 2, 0] =
+        Fin.snoc (wL L.val L.property) 0 := by
       ext i; fin_cases i <;> rfl
     refine ⟨?_, ?_⟩
     · rw [MvPolynomial.aeval_eq_eval, eval_planeRestrict, MvPolynomial.eval_linearSubst, hsnoc]
-      exact (vanishesOnLine_iff.mp (hℒ L.1 L.2).1) _ (hwL_mem L.1 L.2)
+      exact (vanishesOnLine_iff.mp (hℒ L.val L.property).1) _ (hwL_mem L.val L.property)
     · rw [MvPolynomial.aeval_eq_eval, eval_planeRestrict, MvPolynomial.eval_linearSubst, hsnoc]
-      exact (vanishesOnLine_iff.mp (hℒ L.1 L.2).2) _ (hwL_mem L.1 L.2)
+      exact (vanishesOnLine_iff.mp (hℒ L.val L.property).2) _ (hwL_mem L.val L.property)
   have hfMap_inj : Function.Injective fMap := by
     intro L₁ L₂ hEq
     by_contra hne
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' K _ _ _ _).mp hEq
-    let z₁ := N.mulVec (Fin.snoc (wL L₁.1 L₁.2) 0)
+    let z₁ := N.mulVec (Fin.snoc (wL L₁.val L₁.property) 0)
     have hz₁_ne : z₁ ≠ 0 := by
       intro h0
-      apply hwL_ne L₁.1 L₁.2
-      have hsnoc0 : Fin.snoc (wL L₁.1 L₁.2) 0 = (0 : Fin 4 → K) := by
-        calc Fin.snoc (wL L₁.1 L₁.2) 0
-            = (N⁻¹ * N).mulVec (Fin.snoc (wL L₁.1 L₁.2) 0) := by
+      apply hwL_ne L₁.val L₁.property
+      have hsnoc0 : Fin.snoc (wL L₁.val L₁.property) 0 = (0 : Fin 4 → K) := by
+        calc Fin.snoc (wL L₁.val L₁.property) 0
+            = (N⁻¹ * N).mulVec (Fin.snoc (wL L₁.val L₁.property) 0) := by
                 rw [hNinv_mul, Matrix.one_mulVec]
           _ = N⁻¹.mulVec z₁ := by rw [← Matrix.mulVec_mulVec]
           _ = 0 := by rw [h0, Matrix.mulVec_zero]
@@ -1348,54 +1350,56 @@ theorem card_lines_on_surface_inter_le {K : Type*} [Field K] [IsAlgClosed K]
       have := congrFun hsnoc0 i.castSucc
       simpa using this
     have hsnoc3 : ∀ (w : Fin 3 → K), Fin.snoc (α := fun _ ↦ K) w 0 3 = 0 := fun _ ↦ rfl
-    have hz₁_in_L₂ : z₁ ∈ L₂.1.1 := by
-      have hsnoc_eq : Fin.snoc (wL L₁.1 L₁.2) 0 = c • Fin.snoc (wL L₂.1 L₂.2) (0 : K) := by
+    have hz₁_in_L₂ : z₁ ∈ L₂.val.val := by
+      have hsnoc_eq : Fin.snoc (wL L₁.val L₁.property) 0 =
+          c • Fin.snoc (wL L₂.val L₂.property) (0 : K) := by
         ext i; fin_cases i
         · exact congrFun hc.symm 0
         · exact congrFun hc.symm 1
         · exact congrFun hc.symm 2
         · simp [hsnoc3]
-      change N.mulVec (Fin.snoc (wL L₁.1 L₁.2) 0) ∈ L₂.1.1
+      change N.mulVec (Fin.snoc (wL L₁.val L₁.property) 0) ∈ L₂.val.val
       rw [hsnoc_eq, Matrix.mulVec_smul]
-      exact Submodule.smul_mem _ c (hwL_mem L₂.1 L₂.2)
-    have hex_inter : ∃ v : Fin 4 → K, v ∈ L₁.1.1 ∧ v ∈ L₂.1.1 ∧ v ≠ 0 :=
-      ⟨z₁, hwL_mem L₁.1 L₁.2, hz₁_in_L₂, hz₁_ne⟩
-    have hpv_mem : pairVec (L₁.1, L₂.1) ∈ V_bad :=
+      exact Submodule.smul_mem _ c (hwL_mem L₂.val L₂.property)
+    have hex_inter : ∃ v : Fin 4 → K, v ∈ L₁.val.val ∧ v ∈ L₂.val.val ∧ v ≠ 0 :=
+      ⟨z₁, hwL_mem L₁.val L₁.property, hz₁_in_L₂, hz₁_ne⟩
+    have hpv_mem : pairVec (L₁.val, L₂.val) ∈ V_bad :=
       Finset.mem_union_right _ (Finset.mem_image_of_mem pairVec
-        (Finset.mem_product.mpr ⟨L₁.2, L₂.2⟩))
-    have hpv_spec : pairVec (L₁.1, L₂.1) ∈ L₁.1.1 ∧
-        pairVec (L₁.1, L₂.1) ∈ L₂.1.1 ∧ pairVec (L₁.1, L₂.1) ≠ 0 := by
+        (Finset.mem_product.mpr ⟨L₁.property, L₂.property⟩))
+    have hpv_spec : pairVec (L₁.val, L₂.val) ∈ L₁.val.val ∧
+        pairVec (L₁.val, L₂.val) ∈ L₂.val.val ∧ pairVec (L₁.val, L₂.val) ≠ 0 := by
       simpa [pairVec, hex_inter] using Classical.choose_spec hex_inter
-    have hdim_inter : Module.finrank K ↥(L₁.1.1 ⊓ L₂.1.1) = 1 := by
-      have hlt : L₁.1.1 ⊓ L₂.1.1 < L₁.1.1 := by
+    have hdim_inter : Module.finrank K ↥(L₁.val.val ⊓ L₂.val.val) = 1 := by
+      have hlt : L₁.val.val ⊓ L₂.val.val < L₁.val.val := by
         refine lt_of_le_of_ne inf_le_left fun heq ↦ hne (Subtype.ext ?_)
-        have hle : L₁.1.1 ≤ L₂.1.1 := heq ▸ inf_le_right
-        exact Subtype.ext (Submodule.eq_of_le_of_finrank_eq hle (by rw [L₁.1.2, L₂.1.2]))
-      have hle1 : Module.finrank K ↥(L₁.1.1 ⊓ L₂.1.1) < 2 := by
+        have hle : L₁.val.val ≤ L₂.val.val := heq ▸ inf_le_right
+        exact Subtype.ext (Submodule.eq_of_le_of_finrank_eq hle
+            (by rw [L₁.val.property, L₂.val.property]))
+      have hle1 : Module.finrank K ↥(L₁.val.val ⊓ L₂.val.val) < 2 := by
         have h := Submodule.finrank_lt_finrank_of_lt hlt
-        rwa [L₁.1.2] at h
-      have hpos : 0 < Module.finrank K ↥(L₁.1.1 ⊓ L₂.1.1) :=
+        rwa [L₁.val.property] at h
+      have hpos : 0 < Module.finrank K ↥(L₁.val.val ⊓ L₂.val.val) :=
         Module.finrank_pos_iff_exists_ne_zero.mpr
-          ⟨⟨z₁, hwL_mem L₁.1 L₁.2, hz₁_in_L₂⟩, fun h0 ↦ hz₁_ne (congrArg Subtype.val h0)⟩
+          ⟨⟨z₁, hwL_mem L₁.val L₁.property, hz₁_in_L₂⟩, fun h0 ↦ hz₁_ne (congrArg Subtype.val h0)⟩
       omega
-    have hspan_eq : Submodule.span K ({⟨z₁, hwL_mem L₁.1 L₁.2, hz₁_in_L₂⟩} :
-        Set ↥(L₁.1.1 ⊓ L₂.1.1)) = ⊤ := by
+    have hspan_eq : Submodule.span K ({⟨z₁, hwL_mem L₁.val L₁.property, hz₁_in_L₂⟩} :
+        Set ↥(L₁.val.val ⊓ L₂.val.val)) = ⊤ := by
       refine Submodule.eq_top_of_finrank_eq ?_
       rw [hdim_inter, finrank_span_singleton (fun h0 ↦ hz₁_ne (congrArg Subtype.val h0))]
-    have hpv_in_span : (⟨pairVec (L₁.1, L₂.1), hpv_spec.1, hpv_spec.2.1⟩ :
-        ↥(L₁.1.1 ⊓ L₂.1.1)) ∈
-        Submodule.span K ({⟨z₁, hwL_mem L₁.1 L₁.2, hz₁_in_L₂⟩} :
-          Set ↥(L₁.1.1 ⊓ L₂.1.1)) := by rw [hspan_eq]; trivial
+    have hpv_in_span : (⟨pairVec (L₁.val, L₂.val), hpv_spec.1, hpv_spec.2.1⟩ :
+        ↥(L₁.val.val ⊓ L₂.val.val)) ∈
+        Submodule.span K ({⟨z₁, hwL_mem L₁.val L₁.property, hz₁_in_L₂⟩} :
+          Set ↥(L₁.val.val ⊓ L₂.val.val)) := by rw [hspan_eq]; trivial
     rw [Submodule.mem_span_singleton] at hpv_in_span
     obtain ⟨t, ht⟩ := hpv_in_span
-    have hpv_eq : pairVec (L₁.1, L₂.1) = t • z₁ := (congrArg Subtype.val ht).symm
-    have hbad := hN_bad (pairVec (L₁.1, L₂.1)) hpv_mem
+    have hpv_eq : pairVec (L₁.val, L₂.val) = t • z₁ := (congrArg Subtype.val ht).symm
+    have hbad := hN_bad (pairVec (L₁.val, L₂.val)) hpv_mem
     rw [hpv_eq, Matrix.mulVec_smul] at hbad
     have hz1_y3 : (N⁻¹.mulVec z₁) 3 = 0 := by
-      have hmul : N⁻¹.mulVec z₁ = Fin.snoc (wL L₁.1 L₁.2) 0 := by
+      have hmul : N⁻¹.mulVec z₁ = Fin.snoc (wL L₁.val L₁.property) 0 := by
         simp [z₁, Matrix.mulVec_mulVec, hNinv_mul]
       rw [hmul]
-      exact hsnoc3 (wL L₁.1 L₁.2)
+      exact hsnoc3 (wL L₁.val L₁.property)
     simp [hz1_y3] at hbad
   have hfin : (g₀.projectiveZeroSet K ∩ h₀.projectiveZeroSet K).Finite :=
     hg0_hom.finite_inter_projectiveZeroSet K hh0_hom hrel

@@ -38,6 +38,11 @@ bornological and pseudometric spaces:
   `ProbabilityTheory.exists_mem_distinctTuples_two`,
   `ProbabilityTheory.exists_not_mem_distinctTuples_two`,
   `ProbabilityTheory.tsum_distinctTuples_succ_eq`.
+
+## References
+
+* Yuri Kondratiev, *Random zeros entire functions*, arXiv:2208.00515 (2022) (source licensed
+  under CC BY 4.0).
 -/
 public section
 
@@ -462,27 +467,27 @@ theorem distinctTuples_mono {S : Type*} (m : ℕ) {ξ₁ ξ₂ : Set S} (h : ξ�
 theorem finite_distinctTuples {S : Type*} (m : ℕ) {ξ : Set S} (hξ : ξ.Finite) :
     (distinctTuples m ξ).Finite := by
   have : Finite ξ := hξ
-  let f : (Fin m → ξ) → (Fin m → S) := fun u i ↦ (u i).1
+  let f : (Fin m → ξ) → (Fin m → S) := fun u i ↦ (u i).val
   refine (Set.finite_range f).subset fun x hx ↦ ?_
   exact ⟨fun i ↦ ⟨x i, hx.2 ⟨i, rfl⟩⟩, rfl⟩
 
 /-- Canonical equivalence between `distinctTuples 1 ξ` and the subtype `ξ`. -/
 def distinctTuplesOneEquiv {S : Type*} (ξ : Set S) : distinctTuples 1 ξ ≃ ξ where
-  toFun u := ⟨u.1 0, u.2.2 ⟨0, rfl⟩⟩
-  invFun x := ⟨fun _ ↦ x.1, fun i j _ ↦ Subsingleton.elim i j,
-    by rintro _ ⟨_, rfl⟩; exact x.2⟩
+  toFun u := ⟨u.val 0, u.property.2 ⟨0, rfl⟩⟩
+  invFun x := ⟨fun _ ↦ x.val, fun i j _ ↦ Subsingleton.elim i j,
+    by rintro _ ⟨_, rfl⟩; exact x.property⟩
   left_inv u := Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
   right_inv _ := (rfl)
 
 /-- Coercion of `distinctTuplesOneEquiv ξ u` to `S` evaluates `u` at `0 : Fin 1`. -/
 @[simp, grind =]
 theorem coe_distinctTuplesOneEquiv_apply {S : Type*} (ξ : Set S) (u : distinctTuples 1 ξ) :
-    (distinctTuplesOneEquiv ξ u : S) = u.1 0 := (rfl)
+    (distinctTuplesOneEquiv ξ u : S) = u.val 0 := (rfl)
 
 /-- Coercion of `(distinctTuplesOneEquiv ξ).symm x` at any index `i : Fin 1` equals `x.1`. -/
 @[simp, grind =]
 theorem coe_distinctTuplesOneEquiv_symm_apply {S : Type*} (ξ : Set S) (x : ξ) (i : Fin 1) :
-    (((distinctTuplesOneEquiv ξ).symm x).1 i : S) = x.1 := (rfl)
+    (((distinctTuplesOneEquiv ξ).symm x).val i : S) = x.val := (rfl)
 
 /-- Non-vacuity witness for `distinctTuples` of order `2` on a nontrivial type. -/
 theorem exists_mem_distinctTuples_two :
@@ -508,32 +513,33 @@ theorem exists_not_mem_distinctTuples_two :
 configuration `ω.eraseSet (range z)`. -/
 theorem tsum_distinctTuples_succ_eq {S : Type*} [Bornology S] {m : ℕ} (ω : PointConfig S)
     (Φ : (Fin (m + 1) → S) → PointConfig S → ℝ≥0∞) :
-    (∑' z : distinctTuples (m + 1) ω.pts, Φ z.1 (ω.eraseSet (range z.1))) =
-      ∑' y : ω.pts, ∑' x : distinctTuples m (ω.erasePt y.1).pts,
-        Φ (Fin.snoc x.1 y.1) ((ω.erasePt y.1).eraseSet (range x.1)) := by
+    (∑' z : distinctTuples (m + 1) ω.pts, Φ z.val (ω.eraseSet (range z.val))) =
+      ∑' y : ω.pts, ∑' x : distinctTuples m (ω.erasePt y.val).pts,
+        Φ (Fin.snoc x.val y.val) ((ω.erasePt y.val).eraseSet (range x.val)) := by
   rw [← tsum_sigma]
-  let f_sig : (Σ y : ω.pts, distinctTuples m (ω.erasePt y.1).pts) →
+  let f_sig : (Σ y : ω.pts, distinctTuples m (ω.erasePt y.val).pts) →
       distinctTuples (m + 1) ω.pts := fun ⟨y, x⟩ ↦
-    ⟨Fin.snoc x.1 y.1,
+    ⟨Fin.snoc x.val y.val,
       ⟨fun i j hij ↦ by
         rcases Fin.eq_castSucc_or_eq_last i with ⟨i', rfl⟩ | rfl <;>
         rcases Fin.eq_castSucc_or_eq_last j with ⟨j', rfl⟩ | rfl
         · simp only [Fin.snoc_castSucc] at hij
-          exact congrArg Fin.castSucc (x.2.1 hij)
+          exact congrArg Fin.castSucc (x.property.1 hij)
         · simp only [Fin.snoc_castSucc, Fin.snoc_last] at hij
-          exact False.elim ((x.2.2 ⟨i', rfl⟩).2 hij)
+          exact False.elim ((x.property.2 ⟨i', rfl⟩).2 hij)
         · simp only [Fin.snoc_castSucc, Fin.snoc_last] at hij
-          exact False.elim ((x.2.2 ⟨j', rfl⟩).2 hij.symm)
+          exact False.elim ((x.property.2 ⟨j', rfl⟩).2 hij.symm)
         · rfl,
        by
         rintro z ⟨j, rfl⟩
         rcases Fin.eq_castSucc_or_eq_last j with ⟨i', rfl⟩ | rfl
-        · simp only [Fin.snoc_castSucc]; exact (x.2.2 ⟨i', rfl⟩).1
-        · simp only [Fin.snoc_last]; exact y.2⟩⟩
+        · simp only [Fin.snoc_castSucc]; exact (x.property.2 ⟨i', rfl⟩).1
+        · simp only [Fin.snoc_last]; exact y.property⟩⟩
   have hf_bij : Function.Bijective f_sig := by
     refine ⟨?_, ?_⟩
     · rintro ⟨y₁, x₁⟩ ⟨y₂, x₂⟩ heq
-      have hfn : Fin.snoc (α := fun _ ↦ S) x₁.1 y₁.1 = Fin.snoc (α := fun _ ↦ S) x₂.1 y₂.1 :=
+      have hfn : Fin.snoc (α := fun _ ↦ S) x₁.val y₁.val = Fin.snoc (α :=
+        fun _ ↦ S) x₂.val y₂.val :=
         congrArg Subtype.val heq
       have hy : y₁ = y₂ := Subtype.ext (by
         have hl := congrFun hfn (Fin.last m)
@@ -556,22 +562,22 @@ theorem tsum_distinctTuples_succ_eq {S : Type*} [Bornology S] {m : ℕ} (ω : Po
       · simp [Fin.snoc_last]
   rw [← (Equiv.ofBijective f_sig hf_bij).tsum_eq]
   refine tsum_congr fun ⟨y, x⟩ ↦ ?_
-  have her_eq : ω.eraseSet (range (Equiv.ofBijective f_sig hf_bij ⟨y, x⟩).1) =
-      (ω.erasePt y.1).eraseSet (range x.1) := by
+  have her_eq : ω.eraseSet (range (Equiv.ofBijective f_sig hf_bij ⟨y, x⟩).val) =
+      (ω.erasePt y.val).eraseSet (range x.val) := by
     ext z
     simp only [PointConfig.pts_eraseSet, PointConfig.pts_erasePt, Set.mem_sdiff, mem_range,
       mem_singleton_iff]
     constructor
     · rintro ⟨hzω, hnot⟩
       exact ⟨⟨hzω, fun hzy ↦ hnot ⟨Fin.last m, by
-          change Fin.snoc (α := fun _ ↦ S) x.1 y.1 (Fin.last m) = z
+          change Fin.snoc (α := fun _ ↦ S) x.val y.val (Fin.last m) = z
           simp [Fin.snoc_last, hzy]⟩⟩,
         fun ⟨i, hi⟩ ↦ hnot ⟨i.castSucc, by
-          change Fin.snoc (α := fun _ ↦ S) x.1 y.1 i.castSucc = z
+          change Fin.snoc (α := fun _ ↦ S) x.val y.val i.castSucc = z
           simp [Fin.snoc_castSucc, hi]⟩⟩
     · rintro ⟨⟨hzω, hzy⟩, hnot_i⟩
       refine ⟨hzω, fun ⟨j, hj⟩ ↦ ?_⟩
-      change Fin.snoc (α := fun _ ↦ S) x.1 y.1 j = z at hj
+      change Fin.snoc (α := fun _ ↦ S) x.val y.val j = z at hj
       rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl
       · rw [Fin.snoc_castSucc] at hj; exact hnot_i ⟨i, hj⟩
       · rw [Fin.snoc_last] at hj; exact hzy hj.symm

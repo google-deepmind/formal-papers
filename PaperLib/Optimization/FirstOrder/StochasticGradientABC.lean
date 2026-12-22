@@ -50,6 +50,12 @@ independent Hilbert-space random vectors and non-vacuity / sharpness witnesses.
   rate and `A = 0` exact average-iterate rate (`8`-constant form for `B = 2`).
 * `Optimization.exists_sgd_abc_gaussian_witness`, `Optimization.not_sgd_abc_without_stepsize_cap`:
   nontrivial positive and sharpness witnesses.
+
+## References
+
+* Artavazd Maranjyan, Omar Shaikh Omar, Peter Richtárik, *MindFlayer SGD: Efficient Parallel SGD
+  in the Presence of Heterogeneous and Random Worker Compute Times*, arXiv:2410.04285 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

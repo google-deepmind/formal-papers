@@ -62,6 +62,8 @@ of `PaperLib.NormedSpace.MolecularSpace p d o` with respect to its snowflaked ps
   DOI `10.1016/j.jfa.2019.108354`.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, Cambridge Univ. Press, 1984,
   DOI `10.1017/cbo9780511662447`.
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,7 +627,7 @@ noncomputable def basisOfNe [Finite M] (hd : Metric.IsPMetric p d) :
 
 /-- Evaluating `basisOfNe` at a non-basepoint `u` yields `delta u.1`. -/
 @[simp] theorem basisOfNe_apply [Finite M] (hd : Metric.IsPMetric p d) (u : {x : M // x ≠ o}) :
-    basisOfNe hd u = delta u.1 := by simp [basisOfNe]
+    basisOfNe hd u = delta u.val := by simp [basisOfNe]
 
 /-- On any finite nontrivial `p`-metric space, the closed unit ball of `LipschitzFreeP p d o`
 equals the `p`-convex hull of its elementary molecules. -/
@@ -698,9 +700,9 @@ theorem norm_sum_delta_eq_sInf_finset (hd : Metric.IsPMetric p d)
     {F : Finset M} (hoF : o ∈ F) (a : M → ℝ) :
     ‖∑ x ∈ F, a x • (delta x : LipschitzFreeP p d o)‖ =
       sInf {r : ℝ | ∃ (N : Finset M) (hFN : F ⊆ N),
-        r = ‖∑ x ∈ F.attach, a x.1 •
-          (delta (⟨x.1, hFN x.2⟩ : N) :
-            LipschitzFreeP p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)‖} := by
+        r = ‖∑ x ∈ F.attach, a x.val •
+          (delta (⟨x.val, hFN x.property⟩ : N) :
+            LipschitzFreeP p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)‖} := by
   have hL : ‖∑ x ∈ F, a x • (delta x : LipschitzFreeP p d o)‖ =
       ‖∑ x ∈ F, a x • (MolecularSpace.delta x : MolecularSpace p d o)‖ := by
     rw [← norm_ofMolecular hd, map_sum]
@@ -717,9 +719,9 @@ theorem norm_sum_delta_eq_sInf_finite_set (hd : Metric.IsPMetric p d)
     {F : Finset M} (hoF : o ∈ F) (a : M → ℝ) :
     ‖∑ x ∈ F, a x • (delta x : LipschitzFreeP p d o)‖ =
       sInf {r : ℝ | ∃ (N : Set M) (_ : N.Finite) (hFN : (F : Set M) ⊆ N),
-        r = ‖∑ x ∈ F.attach, a x.1 •
-          (delta (⟨x.1, hFN x.2⟩ : N) :
-            LipschitzFreeP p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)‖} := by
+        r = ‖∑ x ∈ F.attach, a x.val •
+          (delta (⟨x.val, hFN x.property⟩ : N) :
+            LipschitzFreeP p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)‖} := by
   have hL : ‖∑ x ∈ F, a x • (delta x : LipschitzFreeP p d o)‖ =
       ‖∑ x ∈ F, a x • (MolecularSpace.delta x : MolecularSpace p d o)‖ := by
     rw [← norm_ofMolecular hd, map_sum]
@@ -1155,8 +1157,8 @@ noncomputable def changeRoot (hd : Metric.IsPMetric p d) (o' : M) :
       (MolecularSpace.basisOfNe p d o').ext fun u ↦ by
         simp only [LinearMap.coe_comp, Function.comp_apply, MolecularSpace.basisOfNe_apply,
           ofMolecular_delta, bwd, fwd]
-        rw [lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o' o) u.1, map_sub,
-          lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o o') u.1,
+        rw [lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o' o) u.val, map_sub,
+          lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o o') u.val,
           lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o o') o', delta_root,
           zero_sub, sub_neg_eq_add, sub_add_cancel]
     exact LinearMap.congr_fun hcomp μ
@@ -1167,8 +1169,8 @@ noncomputable def changeRoot (hd : Metric.IsPMetric p d) (o' : M) :
       (MolecularSpace.basisOfNe p d o).ext fun u ↦ by
         simp only [LinearMap.coe_comp, Function.comp_apply, MolecularSpace.basisOfNe_apply,
           ofMolecular_delta, bwd, fwd]
-        rw [lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o o') u.1, map_sub,
-          lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o' o) u.1,
+        rw [lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o o') u.val, map_sub,
+          lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o' o) u.val,
           lift_delta hd (isPBanachSpace hd) (sub_self _) (hlip o' o) o, delta_root,
           zero_sub, sub_neg_eq_add, sub_add_cancel]
     exact LinearMap.congr_fun hcomp μ
@@ -1203,11 +1205,11 @@ theorem changeRoot_ofMolecular (hd : Metric.IsPMetric p d) (o' : M) (μ : Molecu
   have hlin : (changeRoot (o := o) hd o').toLinearMap.comp ofMolecular =
       ofMolecular.comp (MolecularSpace.changeRoot o').toLinearMap :=
     (MolecularSpace.basisOfNe p d o).ext fun u ↦ by
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
-        MolecularSpace.basisOfNe_apply, ofMolecular_delta, changeRoot_delta hd o' u.1]
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+        MolecularSpace.basisOfNe_apply, ofMolecular_delta, changeRoot_delta hd o' u.val]
       have hcr : MolecularSpace.changeRoot (p := p) (d := d) (o := o) o'
-          (MolecularSpace.delta u.1) = MolecularSpace.delta u.1 - MolecularSpace.delta o := by
-        have h := MolecularSpace.changeRoot_delta_sub (p := p) (d := d) (o := o) o' u.1 o
+          (MolecularSpace.delta u.val) = MolecularSpace.delta u.val - MolecularSpace.delta o := by
+        have h := MolecularSpace.changeRoot_delta_sub (p := p) (d := d) (o := o) o' u.val o
         rwa [MolecularSpace.delta_root, sub_zero] at h
       rw [hcr, map_sub, ofMolecular_delta, ofMolecular_delta]
   exact LinearMap.congr_fun hlin μ
@@ -1240,10 +1242,11 @@ theorem changeRoot_comp_canonicalLinearization {N : Type v} {dN : N → N → �
   have hL : 0 ≤ L := MeasureTheory.QuasiMetric.minDistLipschitzConst_nonneg d dN f
   refine linearMap_eq_of_eq_ofMolecular hdM (isPBanachSpace hdN)
     ⟨L, hL, fun z ↦ by
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, norm_changeRoot hdN]
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+        norm_changeRoot hdN]
       exact norm_canonicalLinearization_le_minDistLipschitzConst hdM hdN f z⟩
     ⟨L, hL, fun z ↦ by
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
       simpa only [norm_changeRoot hdM] using
         norm_canonicalLinearization_le_minDistLipschitzConst hdM hdN f
           (changeRoot (o := o) hdM o' z)⟩
@@ -1254,7 +1257,7 @@ theorem changeRoot_comp_canonicalLinearization {N : Type v} {dN : N → N → �
       ((canonicalLinearization (o := o') (oN := f o') hdM hdN f).comp
         (changeRoot (o := o) hdM o').toLinearMap).comp ofMolecular :=
     (MolecularSpace.basisOfNe p d o).ext fun u ↦ by
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         MolecularSpace.basisOfNe_apply, ofMolecular_delta,
         canonicalLinearization_delta hdM hdN rfl hf, changeRoot_delta, map_sub]
   exact LinearMap.congr_fun hlin μ
@@ -1271,7 +1274,7 @@ variable {p : ℝ} {M : Type u} {d : M → M → ℝ} {o : M}
 `L_j : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩ →ₗ[ℝ] LipschitzFreeP p d o`
 associated to a subset `S : Set M` containing the basepoint `o`. -/
 noncomputable def inclusionLinearization (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S) :
-    LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩ →ₗ[ℝ] LipschitzFreeP p d o :=
+    LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩ →ₗ[ℝ] LipschitzFreeP p d o :=
   canonicalLinearization (hd.restrict S) hd Subtype.val
 
 /-- Defining equation for `inclusionLinearization`. -/
@@ -1282,7 +1285,7 @@ theorem inclusionLinearization_def (hd : Metric.IsPMetric p d) (S : Set M) (ho :
 /-- Applying `inclusionLinearization` to `delta x` (`x : S`) yields `delta x.1`. -/
 @[simp] theorem inclusionLinearization_delta (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S)
     (x : S) :
-    inclusionLinearization hd S ho (delta x) = delta x.1 := by
+    inclusionLinearization hd S ho (delta x) = delta x.val := by
   rw [inclusionLinearization_def]
   exact canonicalLinearization_delta (hd.restrict S) hd rfl
     ⟨1, MeasureTheory.QuasiMetric.isDistLipschitzWith_iff.mpr
@@ -1290,7 +1293,7 @@ theorem inclusionLinearization_def (hd : Metric.IsPMetric p d) (S : Set M) (ho :
 
 /-- `inclusionLinearization` agrees with `ofMolecular ∘ MolecularSpace.map Subtype.val`. -/
 theorem inclusionLinearization_ofMolecular (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S)
-    (μ : MolecularSpace p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩) :
+    (μ : MolecularSpace p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩) :
     inclusionLinearization hd S ho (ofMolecular μ) =
       ofMolecular (MolecularSpace.map (dN := d) (oN := o) Subtype.val μ) := by
   rw [inclusionLinearization_def]
@@ -1300,7 +1303,7 @@ theorem inclusionLinearization_ofMolecular (hd : Metric.IsPMetric p d) (S : Set 
 
 /-- `inclusionLinearization` is always a contraction (`‖L_j z‖ ≤ ‖z‖`). -/
 theorem norm_inclusionLinearization_le (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S)
-    (z : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩) :
+    (z : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩) :
     ‖inclusionLinearization hd S ho z‖ ≤ ‖z‖ := by
   rw [inclusionLinearization_def]
   simpa only [one_mul] using
@@ -1311,9 +1314,9 @@ lower norm bound `∀ z, ‖z‖ ≤ C * ‖L_j z‖` on all of `LipschitzFreeP(
 bound holds on the dense molecular subspace `MolecularSpace(S)`. -/
 theorem bound_inclusionLinearization_iff (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S)
     {C : ℝ} (hC : 0 ≤ C) :
-    (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+    (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
       ‖z‖ ≤ C * ‖inclusionLinearization hd S ho z‖) ↔
-    (∀ μ : MolecularSpace p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+    (∀ μ : MolecularSpace p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
       ‖μ‖ ≤ C * ‖MolecularSpace.map (dN := d) (oN := o) Subtype.val μ‖) := by
   refine ⟨fun h μ ↦ ?_, fun h z ↦ ?_⟩
   · have hμ := h (ofMolecular μ)
@@ -1377,13 +1380,13 @@ admits a `C`-Lipschitz extension `r : M → LipschitzFreeP p (d|_S) ⟨o, ho⟩`
 of norm at most `C`, so `inclusionLinearization` is injective and satisfies `‖z‖ ≤ C * ‖L_j z‖`. -/
 theorem exists_projection_and_bound_of_lipschitz_extension_delta
     (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S) {C : ℝ} (hC : 0 ≤ C)
-    {r : M → LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩}
-    (hr_ext : ∀ x : S, r x.1 = delta x)
+    {r : M → LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩}
+    (hr_ext : ∀ x : S, r x.val = delta x)
     (hr_lip : ∀ x y : M, ‖r x - r y‖ ≤ C * d x y) :
-    ∃ P : LipschitzFreeP p d o →ₗ[ℝ] LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+    ∃ P : LipschitzFreeP p d o →ₗ[ℝ] LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
       P.comp (inclusionLinearization hd S ho) = LinearMap.id ∧
       (∀ w : LipschitzFreeP p d o, ‖P w‖ ≤ C * ‖w‖) ∧
-      (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+      (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
         ‖z‖ ≤ C * ‖inclusionLinearization hd S ho z‖) ∧
       Function.Injective (inclusionLinearization hd S ho) := by
   have hdS := hd.restrict S
@@ -1391,7 +1394,7 @@ theorem exists_projection_and_bound_of_lipschitz_extension_delta
   let P := lift (o := o) hd hFS r
   have hro : r o = 0 := by simpa only [delta_root] using hr_ext ⟨o, ho⟩
   have hrlip : ∃ L, MeasureTheory.QuasiMetric.IsDistLipschitzWith d
-      (fun u v : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩ ↦ ‖u - v‖) L r :=
+      (fun u v : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩ ↦ ‖u - v‖) L r :=
     ⟨C, MeasureTheory.QuasiMetric.isDistLipschitzWith_iff.mpr ⟨hC, hr_lip⟩⟩
   have hPnorm : ∀ w : LipschitzFreeP p d o, ‖P w‖ ≤ C * ‖w‖ := norm_lift_le hd hFS hC hr_lip
   have hcomp : P.comp (inclusionLinearization hd S ho) = LinearMap.id := by
@@ -1401,11 +1404,11 @@ theorem exists_projection_and_bound_of_lipschitz_extension_delta
       · exact ⟨C, hC, fun z ↦ (hPnorm _).trans
           (mul_le_mul_of_nonneg_left (norm_inclusionLinearization_le hd S ho z) hC)⟩
       · simp only [LinearMap.coe_comp, Function.comp_apply, inclusionLinearization_delta, P]
-        rw [lift_delta hd hFS hro hrlip x.1, hr_ext x]
+        rw [lift_delta hd hFS hro hrlip x.val, hr_ext x]
     rw [hcomp_id]
     exact (lift_unique (o := ⟨o, ho⟩) hdS hFS
       (T := LinearMap.id) ⟨1, zero_le_one, fun z ↦ by simp⟩ (fun _ ↦ rfl)).symm
-  have hbound : ∀ z : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+  have hbound : ∀ z : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
       ‖z‖ ≤ C * ‖inclusionLinearization hd S ho z‖ := fun z ↦ by
     have hz : P (inclusionLinearization hd S ho z) = z := LinearMap.congr_fun hcomp z
     simpa only [hz] using hPnorm (inclusionLinearization hd S ho z)
@@ -1415,8 +1418,8 @@ theorem exists_projection_and_bound_of_lipschitz_extension_delta
 ⟨o, ho⟩`, then `inclusionLinearization hd S ho` is a `C`-linear isomorphic embedding. -/
 theorem isLinearIsomorphicEmbeddingWith_inclusionLinearization_of_lipschitz_extension_delta
     (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S) {C : ℝ} (hC : 0 < C)
-    {r : M → LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩}
-    (hr_ext : ∀ x : S, r x.1 = delta x)
+    {r : M → LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩}
+    (hr_ext : ∀ x : S, r x.val = delta x)
     (hr_lip : ∀ x y : M, ‖r x - r y‖ ≤ C * d x y) :
     IsLinearIsomorphicEmbeddingWith C (inclusionLinearization hd S ho) := by
   obtain ⟨_, _, _, hbound, _⟩ :=
@@ -1432,16 +1435,16 @@ inverse `P` of norm at most `C` and satisfies `‖z‖ ≤ C * ‖inclusionLinea
 theorem bound_of_isSetRetraction (hd : Metric.IsPMetric p d) (S : Set M) (ho : o ∈ S)
     {C : ℝ} (hC : 0 ≤ C) {r : M → M} (hr : _root_.Metric.IsSetRetraction S r)
     (hr_lip : ∀ x y : M, d (r x) (r y) ≤ C * d x y) :
-    ∃ P : LipschitzFreeP p d o →ₗ[ℝ] LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+    ∃ P : LipschitzFreeP p d o →ₗ[ℝ] LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
       P.comp (inclusionLinearization hd S ho) = LinearMap.id ∧
       (∀ w : LipschitzFreeP p d o, ‖P w‖ ≤ C * ‖w‖) ∧
-      (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩,
+      (∀ z : LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩,
         ‖z‖ ≤ C * ‖inclusionLinearization hd S ho z‖) ∧
       Function.Injective (inclusionLinearization hd S ho) := by
-  let rδ : M → LipschitzFreeP p (fun u v : S ↦ d u.1 v.1) ⟨o, ho⟩ :=
+  let rδ : M → LipschitzFreeP p (fun u v : S ↦ d u.val v.val) ⟨o, ho⟩ :=
     fun x ↦ delta ⟨r x, hr.apply_mem x⟩
   refine exists_projection_and_bound_of_lipschitz_extension_delta hd S ho hC (r := rδ)
-    (fun x ↦ by simp only [rδ, hr.eq_of_mem x.2]) (fun x y ↦ ?_)
+    (fun x ↦ by simp only [rδ, hr.eq_of_mem x.property]) (fun x y ↦ ?_)
   dsimp only [rδ]; rw [norm_delta_sub (hd.restrict S)]; exact hr_lip x y
 
 end SubspaceInclusion

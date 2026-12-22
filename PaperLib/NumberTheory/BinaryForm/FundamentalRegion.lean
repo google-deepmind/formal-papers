@@ -4,10 +4,16 @@ public import PaperLib.RingTheory.Polynomial.BinaryDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Fundamental Regions, Classical Discriminants, and Bean's Invariant for Binary Forms
@@ -18,7 +24,7 @@ Lebesgue area, Mahler's finiteness theorem, Bean's integral formula, and Bean's
 $(\mathbb{C}^\times \times \mathrm{GL}_2(\mathbb{R}))$-invariant $Q(F)$:
 
 1. **Bivariate polynomial ↔ binary-form bridge**: `Polynomial.mvPolyToBinaryForm` and
-   `Polynomial.mvPolySubst` bridge homogeneous bivariate polynomials to `Polynomial.homogenize`,
+   `MvPolynomial.linearSubst` bridge homogeneous bivariate polynomials to `Polynomial.homogenize`,
    `AlgebraicGeometry.evalBinaryForm`, and `Polynomial.binaryFormSubst`.
 2. **Classical normalized binary-form discriminant (`Polynomial.binaryFormClassicDiscr`)**:
    normalizes `Polynomial.binaryFormDiscr` over a field `K` to agree with `Polynomial.discr` on
@@ -34,10 +40,10 @@ $(\mathbb{C}^\times \times \mathrm{GL}_2(\mathbb{R}))$-invariant $Q(F)$:
 
 ## Main declarations
 
-- `Polynomial.mvPolyToBinaryForm`, `Polynomial.mvPolySubst`, `Polynomial.binaryFormClassicDiscr`.
+- `Polynomial.mvPolyToBinaryForm`, `Polynomial.binaryFormClassicDiscr`.
 - `Polynomial.binaryFormClassicDiscr_homogenize`, `Polynomial.binaryFormClassicDiscr_prod_linear`,
   `Polynomial.binaryFormClassicDiscr_prod_linear_eq_prod`,
-  `Polynomial.binaryFormClassicDiscr_smul`, `Polynomial.binaryFormClassicDiscr_mvPolySubst`,
+  `Polynomial.binaryFormClassicDiscr_smul`, `Polynomial.binaryFormClassicDiscr_linearSubst`,
   `Polynomial.binaryFormClassicDiscr_ne_zero_iff_roots_simple`.
 - `Polynomial.fundamentalRegion`, `Polynomial.fundamentalRegionArea`, `Polynomial.beanInvariant`,
   `Polynomial.measurableSet_fundamentalRegion`, `Polynomial.fundamentalRegion_map_ofReal`,
@@ -47,14 +53,20 @@ $(\mathbb{C}^\times \times \mathrm{GL}_2(\mathbb{R}))$-invariant $Q(F)$:
   `Polynomial.integrable_rpow_fundamentalRegion_of_discr_ne_zero`,
   `Polynomial.volume_fundamentalRegion_lt_top_of_discr_ne_zero`,
   `Polynomial.fundamentalRegionArea_eq_integral`, `Polynomial.volume_fundamentalRegion_smul`,
-  `Polynomial.fundamentalRegionArea_smul`, `Polynomial.volume_fundamentalRegion_mvPolySubst`,
-  `Polynomial.fundamentalRegionArea_mvPolySubst`, `Polynomial.beanInvariant_smul`,
-  `Polynomial.beanInvariant_mvPolySubst`.
+  `Polynomial.fundamentalRegionArea_smul`, `Polynomial.volume_fundamentalRegion_linearSubst`,
+  `Polynomial.fundamentalRegionArea_linearSubst`, `Polynomial.beanInvariant_smul`,
+  `Polynomial.beanInvariant_linearSubst`.
 - `Polynomial.binaryFormClassicDiscr_fermat_cubic`,
   `Polynomial.volume_fundamentalRegion_fermat_cubic_lt_top`,
   `Polynomial.fundamentalRegionArea_fermat_cubic_pos`, `Polynomial.beanInvariant_fermat_cubic_pos`,
   `Polynomial.binaryFormClassicDiscr_X_zero_cube`,
   `Polynomial.volume_fundamentalRegion_X_zero_cube`.
+
+## References
+
+* Anton Mosunov, *On the Area of the Fundamental Region of a Binary Form Associated with
+  Algebraic Trigonometric Quantities*, arXiv:2012.13274 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -72,18 +84,18 @@ variable {R : Type*} [CommSemiring R]
 /-- Extract the degree-`d` binary-form coefficient vector `Fin (d + 1) → R` from a bivariate
 polynomial `F : MvPolynomial (Fin 2) R`, taking the coefficient of $X_0^k X_1^{d - k}$ at `k`. -/
 noncomputable def mvPolyToBinaryForm (d : ℕ) (F : MvPolynomial (Fin 2) R) : Fin (d + 1) → R :=
-  fun k ↦ F.coeff (fun₀ | 0 => k.1 | 1 => d - k.1)
+  fun k ↦ F.coeff (fun₀ | 0 => k.val | 1 => d - k.val)
 
 lemma mvPolyToBinaryForm_def (d : ℕ) (F : MvPolynomial (Fin 2) R) :
-    mvPolyToBinaryForm d F = fun k ↦ F.coeff (fun₀ | 0 => k.1 | 1 => d - k.1) := rfl
+    mvPolyToBinaryForm d F = fun k ↦ F.coeff (fun₀ | 0 => k.val | 1 => d - k.val) := rfl
 
 @[simp, grind =]
 lemma mvPolyToBinaryForm_apply (d : ℕ) (F : MvPolynomial (Fin 2) R) (k : Fin (d + 1)) :
-    mvPolyToBinaryForm d F k = F.coeff (fun₀ | 0 => k.1 | 1 => d - k.1) := rfl
+    mvPolyToBinaryForm d F k = F.coeff (fun₀ | 0 => k.val | 1 => d - k.val) := rfl
 
 @[grind =]
 lemma mvPolyToBinaryForm_homogenize (d : ℕ) (p : R[X]) (k : Fin (d + 1)) :
-    mvPolyToBinaryForm d (homogenize p d) k = p.coeff k.1 := by
+    mvPolyToBinaryForm d (homogenize p d) k = p.coeff k.val := by
   rw [mvPolyToBinaryForm_apply, coeff_homogenize]
   simp [Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)]
 
@@ -149,107 +161,11 @@ theorem eval_binaryFormToPoly_mvPolyToBinaryForm {d : ℕ} {F : MvPolynomial (Fi
     (binaryFormToPoly d (mvPolyToBinaryForm d F)).eval x = F.eval ![x, 1] := by
   rw [eval_binaryFormToPoly, evalBinaryForm_mvPolyToBinaryForm hF]
 
-/-- Right linear substitution on bivariate polynomials by `M : Matrix (Fin 2) (Fin 2) R`,
-sending `(X₀, X₁)` to `(M 0 0 * X₀ + M 0 1 * X₁, M 1 0 * X₀ + M 1 1 * X₁)`. -/
-noncomputable def mvPolySubst (M : Matrix (Fin 2) (Fin 2) R)
-    (F : MvPolynomial (Fin 2) R) : MvPolynomial (Fin 2) R :=
-  MvPolynomial.aeval
-    ![MvPolynomial.C (M 0 0) * MvPolynomial.X 0 + MvPolynomial.C (M 0 1) * MvPolynomial.X 1,
-      MvPolynomial.C (M 1 0) * MvPolynomial.X 0 + MvPolynomial.C (M 1 1) * MvPolynomial.X 1] F
-
-lemma mvPolySubst_def (M : Matrix (Fin 2) (Fin 2) R) (F : MvPolynomial (Fin 2) R) :
-    mvPolySubst M F = MvPolynomial.aeval
-      ![MvPolynomial.C (M 0 0) * MvPolynomial.X 0 + MvPolynomial.C (M 0 1) * MvPolynomial.X 1,
-        MvPolynomial.C (M 1 0) * MvPolynomial.X 0 + MvPolynomial.C (M 1 1) * MvPolynomial.X 1] F :=
-  rfl
-
-@[simp, grind =]
-theorem eval_mvPolySubst (M : Matrix (Fin 2) (Fin 2) R) (F : MvPolynomial (Fin 2) R) (x y : R) :
-    (mvPolySubst M F).eval ![x, y] = F.eval ![M 0 0 * x + M 0 1 * y, M 1 0 * x + M 1 1 * y] := by
-  rw [mvPolySubst_def]; change (MvPolynomial.eval ![x, y]) (MvPolynomial.aeval _ F) = _
-  rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval]
-  exact congrArg (fun g ↦ MvPolynomial.eval g F) (by ext i; fin_cases i <;> simp)
-
-@[simp, grind =]
-theorem mvPolySubst_one (F : MvPolynomial (Fin 2) R) :
-    mvPolySubst (1 : Matrix (Fin 2) (Fin 2) R) F = F := by
-  rw [mvPolySubst_def,
-    show ![MvPolynomial.C ((1 : Matrix (Fin 2) (Fin 2) R) 0 0) * MvPolynomial.X 0 +
-        MvPolynomial.C ((1 : Matrix (Fin 2) (Fin 2) R) 0 1) * MvPolynomial.X 1,
-      MvPolynomial.C ((1 : Matrix (Fin 2) (Fin 2) R) 1 0) * MvPolynomial.X 0 +
-        MvPolynomial.C ((1 : Matrix (Fin 2) (Fin 2) R) 1 1) * MvPolynomial.X 1] =
-      (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) R) by ext i; fin_cases i <;> simp,
-    MvPolynomial.aeval_X_left_apply]
-
-/-- Composition law: `mvPolySubst N (mvPolySubst M F) = mvPolySubst (M * N) F`. -/
-theorem mvPolySubst_mul (M N : Matrix (Fin 2) (Fin 2) R) (F : MvPolynomial (Fin 2) R) :
-    mvPolySubst N (mvPolySubst M F) = mvPolySubst (M * N) F := by
-  rw [mvPolySubst_def, mvPolySubst_def, mvPolySubst_def, MvPolynomial.comp_aeval_apply]
-  refine congrArg (fun g ↦ MvPolynomial.aeval g F) (_root_.funext fun i ↦ ?_)
-  fin_cases i
-  · change MvPolynomial.aeval _ (MvPolynomial.C (M 0 0) * MvPolynomial.X 0 +
-        MvPolynomial.C (M 0 1) * MvPolynomial.X 1) = MvPolynomial.C ((M * N) 0 0) *
-      MvPolynomial.X 0 + MvPolynomial.C ((M * N) 0 1) * MvPolynomial.X 1
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, map_add, map_mul, MvPolynomial.aeval_C,
-      MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
-  · change MvPolynomial.aeval _ (MvPolynomial.C (M 1 0) * MvPolynomial.X 0 +
-        MvPolynomial.C (M 1 1) * MvPolynomial.X 1) = MvPolynomial.C ((M * N) 1 0) *
-      MvPolynomial.X 0 + MvPolynomial.C ((M * N) 1 1) * MvPolynomial.X 1
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, map_add, map_mul, MvPolynomial.aeval_C,
-      MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
-
-@[simp, grind =]
-lemma mvPolySubst_smul (M : Matrix (Fin 2) (Fin 2) R) (c : R) (F : MvPolynomial (Fin 2) R) :
-    mvPolySubst M (c • F) = c • mvPolySubst M F := map_smul _ c F
-
-lemma mvPolySubst_prod {ι : Type*} (s : Finset ι) (M : Matrix (Fin 2) (Fin 2) R)
-    (f : ι → MvPolynomial (Fin 2) R) :
-    mvPolySubst M (∏ i ∈ s, f i) = ∏ i ∈ s, mvPolySubst M (f i) := map_prod _ f s
-
-/-- Action of `mvPolySubst M` on a linear form $a X_0 + b X_1$. -/
-theorem mvPolySubst_linearForm (M : Matrix (Fin 2) (Fin 2) R) (a b : R) :
-    mvPolySubst M (MvPolynomial.C a * MvPolynomial.X 0 + MvPolynomial.C b * MvPolynomial.X 1) =
-      MvPolynomial.C (a * M 0 0 + b * M 1 0) * MvPolynomial.X 0 +
-        MvPolynomial.C (a * M 0 1 + b * M 1 1) * MvPolynomial.X 1 := by
-  rw [mvPolySubst_def]; simp only [map_add, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-    MvPolynomial.algebraMap_eq, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
-
-lemma mvPolySubst_map {S : Type*} [CommSemiring S] (φ : R →+* S)
-    (M : Matrix (Fin 2) (Fin 2) R) (F : MvPolynomial (Fin 2) R) :
-    MvPolynomial.map φ (mvPolySubst M F) = mvPolySubst (M.map φ) (MvPolynomial.map φ F) := by
-  rw [mvPolySubst_def, mvPolySubst_def, MvPolynomial.map_aeval, MvPolynomial.aeval_def,
-    MvPolynomial.eval₂_map]
-  change MvPolynomial.eval₂ _ _ F = MvPolynomial.eval₂ _ _ F
-  congr 1
-  · ext r; simp
-  · ext i; fin_cases i <;> simp
-
 private lemma isHomogeneous_linearForm (a b : R) :
     (MvPolynomial.C a * (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) +
       MvPolynomial.C b * MvPolynomial.X 1).IsHomogeneous 1 :=
   ((MvPolynomial.isHomogeneous_C (Fin 2) a).mul (MvPolynomial.isHomogeneous_X R 0)).add
     ((MvPolynomial.isHomogeneous_C (Fin 2) b).mul (MvPolynomial.isHomogeneous_X R 1))
-
-/-- Linear substitution preserves homogeneity of degree `d`. -/
-theorem isHomogeneous_mvPolySubst {d : ℕ} (M : Matrix (Fin 2) (Fin 2) R)
-    {F : MvPolynomial (Fin 2) R} (hF : F.IsHomogeneous d) : (mvPolySubst M F).IsHomogeneous d := by
-  rw [mvPolySubst_def, F.as_sum, map_sum]
-  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun m hm ↦ ?_
-  rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-  have hmdeg : m 0 + m 1 = d := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using
-      hF (MvPolynomial.mem_support_iff.mp hm)
-  have h0 : ((MvPolynomial.C (M 0 0) * (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) +
-      MvPolynomial.C (M 0 1) * MvPolynomial.X 1) ^ m 0).IsHomogeneous (m 0) := by
-    simpa using (isHomogeneous_linearForm (M 0 0) (M 0 1)).pow (m 0)
-  have h1 : ((MvPolynomial.C (M 1 0) * (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) +
-      MvPolynomial.C (M 1 1) * MvPolynomial.X 1) ^ m 1).IsHomogeneous (m 1) := by
-    simpa using (isHomogeneous_linearForm (M 1 0) (M 1 1)).pow (m 1)
-  simpa only [zero_add, hmdeg, mul_assoc, Matrix.cons_val_zero, Matrix.cons_val_one] using
-    ((MvPolynomial.isHomogeneous_C (Fin 2) (F.coeff m)).mul h0).mul h1
 
 end BridgeSemiring
 
@@ -265,21 +181,23 @@ private lemma det_swapConjMatrix (M : Matrix (Fin 2) (Fin 2) R) :
     (swapConjMatrix M).det = M.det := by
   rw [Matrix.det_fin_two, Matrix.det_fin_two]; simp only [swapConjMatrix, Matrix.of_apply]; ring
 
-private lemma mvPolyToBinaryForm_mvPolySubst {d : ℕ} (M : Matrix (Fin 2) (Fin 2) R)
+private lemma mvPolyToBinaryForm_linearSubst {d : ℕ} (M : Matrix (Fin 2) (Fin 2) R)
     {F : MvPolynomial (Fin 2) R} (hF : F.IsHomogeneous d) :
-    mvPolyToBinaryForm d (mvPolySubst M F) =
+    mvPolyToBinaryForm d (MvPolynomial.linearSubst M F) =
       binaryFormSubst d (swapConjMatrix M) (mvPolyToBinaryForm d F) := by
   apply binaryFormToPoly_injective d
   have hbin : ∀ g : Fin (d + 1) → R,
       binaryFormToPoly d g = AlgebraicGeometry.evalBinaryForm d (fun k ↦ C (g k)) 1 X := fun g ↦ by
     rw [binaryFormToPoly_def]; change _ = (fun k ↦ C (g k)) ⬝ᵥ AlgebraicGeometry.veroneseHom d 1 X
     exact Finset.sum_congr rfl fun k _ ↦ by simp [AlgebraicGeometry.veroneseHom_apply]
-  rw [binaryFormToPoly_mvPolyToBinaryForm (isHomogeneous_mvPolySubst M hF), hbin,
+  rw [binaryFormToPoly_mvPolyToBinaryForm (hF.linearSubst M), hbin,
     binaryFormSubst_map (C : R →+* R[X]), evalBinaryForm_subst,
     ← mvPolyToBinaryForm_map (C : R →+* R[X]),
     evalBinaryForm_mvPolyToBinaryForm (hF.map (C : R →+* R[X])),
-    mvPolySubst_def, MvPolynomial.comp_aeval_apply, MvPolynomial.eval_map, MvPolynomial.aeval_def]
-  congr 1; ext i; fin_cases i <;> simp [swapConjMatrix, RingHom.mapMatrix_apply, add_comm]
+    MvPolynomial.aeval_linearSubst, MvPolynomial.eval_map, MvPolynomial.aeval_def]
+  congr 1; ext i; fin_cases i <;>
+    simp [swapConjMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two, RingHom.mapMatrix_apply,
+      add_comm]
 
 end BridgeRing
 
@@ -329,14 +247,15 @@ lemma binaryFormClassicDiscr_zero_form {d : ℕ} (hd : 2 ≤ d) :
   rw [binaryFormClassicDiscr_of_two_le hd, mvPolyToBinaryForm_zero,
     binaryFormDiscr_zero_form hd, mul_zero]
 
-/-- $\mathrm{GL}_2$-semi-invariance: `binaryFormClassicDiscr d (mvPolySubst M F) =
+/-- $\mathrm{GL}_2$-semi-invariance: `binaryFormClassicDiscr d (MvPolynomial.linearSubst M F) =
 M.det ^ (d * (d - 1)) * binaryFormClassicDiscr d F` (`2 ≤ d`, homogeneous `F`). -/
-theorem binaryFormClassicDiscr_mvPolySubst {d : ℕ} (hd : 2 ≤ d) (M : Matrix (Fin 2) (Fin 2) K)
+theorem binaryFormClassicDiscr_linearSubst {d : ℕ} (hd : 2 ≤ d) (M : Matrix (Fin 2) (Fin 2) K)
     {F : MvPolynomial (Fin 2) K} (hF : F.IsHomogeneous d) :
-    binaryFormClassicDiscr d (mvPolySubst M F) =
+    binaryFormClassicDiscr d (MvPolynomial.linearSubst M F) =
       M.det ^ (d * (d - 1)) * binaryFormClassicDiscr d F := by
   rw [binaryFormClassicDiscr_of_two_le hd, binaryFormClassicDiscr_of_two_le hd,
-    mvPolyToBinaryForm_mvPolySubst M hF, binaryFormDiscr_subst (by omega), det_swapConjMatrix]; ring
+    mvPolyToBinaryForm_linearSubst M hF, binaryFormDiscr_subst (by omega), det_swapConjMatrix]
+  ring
 
 private lemma discr_norm_cancel [CharZero K] {d : ℕ} (hd : 2 ≤ d) (x : K) :
     (-1 : K) ^ (d * (d - 1) / 2) * ((d : K) ^ (d - 2))⁻¹ *
@@ -401,7 +320,7 @@ private lemma evalBinaryForm_smul_args {d : ℕ} (f : Fin (d + 1) → K) (c u v 
     c ^ d * (f ⬝ᵥ AlgebraicGeometry.veroneseHom d u v)
   rw [dotProduct, dotProduct, Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [AlgebraicGeometry.veroneseHom_apply, AlgebraicGeometry.veroneseHom_apply, mul_pow, mul_pow]
-  calc _ = c ^ (d - k.1 + k.1) * (f k * (u ^ (d - k.1) * v ^ k.1)) := by rw [pow_add]; ring
+  calc _ = c ^ (d - k.val + k.val) * (f k * (u ^ (d - k.val) * v ^ k.val)) := by rw [pow_add]; ring
     _ = _ := by rw [Nat.sub_add_cancel (Nat.le_of_lt_succ k.isLt)]
 
 private lemma evalBinaryForm_zero_one {d : ℕ} (f : Fin (d + 1) → K) :
@@ -410,7 +329,7 @@ private lemma evalBinaryForm_zero_one {d : ℕ} (f : Fin (d + 1) → K) :
   rw [dotProduct, Finset.sum_eq_single (Fin.last d)]
   · simp [AlgebraicGeometry.veroneseHom_apply]
   · intro k _ hk; simp [AlgebraicGeometry.veroneseHom_apply,
-      zero_pow (show d - k.1 ≠ 0 by have : k.1 ≠ d := fun h ↦ hk (Fin.ext h); omega)]
+      zero_pow (show d - k.val ≠ 0 by have : k.val ≠ d := fun h ↦ hk (Fin.ext h); omega)]
   · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 private lemma exists_common_root_deriv_of_not_separable [IsAlgClosed K] {p : K[X]}
@@ -988,31 +907,36 @@ theorem fundamentalRegionArea_smul {n : ℕ} (hn : 1 ≤ n)
     ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)]
 
 /-- $\mathrm{GL}_2(\mathbb{R})$ transformation law for `volume (fundamentalRegion F)`. -/
-theorem volume_fundamentalRegion_mvPolySubst (F : MvPolynomial (Fin 2) ℂ)
+theorem volume_fundamentalRegion_linearSubst (F : MvPolynomial (Fin 2) ℂ)
     {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M.det ≠ 0) :
-    MeasureTheory.volume (fundamentalRegion (mvPolySubst (M.map Complex.ofReal) F)) =
+    MeasureTheory.volume (fundamentalRegion (MvPolynomial.linearSubst (M.map Complex.ofReal) F)) =
       ENNReal.ofReal |M.det|⁻¹ * MeasureTheory.volume (fundamentalRegion F) := by
   let L : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) :=
     (finTwoEquivProd : (Fin 2 → ℝ) →ₗ[ℝ] ℝ × ℝ).comp
-      ((Matrix.toLin' M).comp (finTwoEquivProd.symm : ℝ × ℝ →ₗ[ℝ] Fin 2 → ℝ))
+      (M.mulVecLin.comp (finTwoEquivProd.symm : ℝ × ℝ →ₗ[ℝ] Fin 2 → ℝ))
   have hL_apply : ∀ p : ℝ × ℝ,
       L p = (M 0 0 * p.1 + M 0 1 * p.2, M 1 0 * p.1 + M 1 1 * p.2) := fun p ↦ by
-    change (Matrix.toLin' M ![p.1, p.2] 0, Matrix.toLin' M ![p.1, p.2] 1) = _
-    simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-  have hdet : LinearMap.det L = M.det := by dsimp [L]; rw [LinearMap.det_conj, LinearMap.det_toLin']
-  have hpre : fundamentalRegion (mvPolySubst (M.map Complex.ofReal) F) =
+    change ((M *ᵥ ![p.1, p.2]) 0, (M *ᵥ ![p.1, p.2]) 1) = _
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  have hdet : LinearMap.det L = M.det := by dsimp [L]; rw [LinearMap.det_conj, Matrix.det_mulVecLin]
+  have hpre : fundamentalRegion (MvPolynomial.linearSubst (M.map Complex.ofReal) F) =
       L ⁻¹' fundamentalRegion F := by
-    ext p; simp only [Set.mem_preimage, mem_fundamentalRegion_iff, eval_mvPolySubst,
-      Matrix.map_apply, hL_apply, Complex.ofReal_add, Complex.ofReal_mul]
+    ext p
+    simp only [Set.mem_preimage, mem_fundamentalRegion_iff, MvPolynomial.eval_linearSubst,
+      hL_apply]
+    have hvec : (M.map Complex.ofReal) *ᵥ ![(p.1 : ℂ), (p.2 : ℂ)] =
+        ![((M 0 0 * p.1 + M 0 1 * p.2 : ℝ) : ℂ), ((M 1 0 * p.1 + M 1 1 * p.2 : ℝ) : ℂ)] := by
+      ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [hvec]
   rw [hpre, volume_prod_preimage_linearMap (by rwa [hdet]), hdet, abs_inv]
 
 /-- $\mathrm{GL}_2(\mathbb{R})$ transformation law: $A_{F \circ M} = |\det M|^{-1} A_F$. -/
-theorem fundamentalRegionArea_mvPolySubst (F : MvPolynomial (Fin 2) ℂ)
+theorem fundamentalRegionArea_linearSubst (F : MvPolynomial (Fin 2) ℂ)
     {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M.det ≠ 0) :
-    fundamentalRegionArea (mvPolySubst (M.map Complex.ofReal) F) =
+    fundamentalRegionArea (MvPolynomial.linearSubst (M.map Complex.ofReal) F) =
       |M.det|⁻¹ * fundamentalRegionArea F := by
   rw [fundamentalRegionArea_def, fundamentalRegionArea_def, MeasureTheory.measureReal_def,
-    MeasureTheory.measureReal_def, volume_fundamentalRegion_mvPolySubst F hM, ENNReal.toReal_mul,
+    MeasureTheory.measureReal_def, volume_fundamentalRegion_linearSubst F hM, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (inv_nonneg.mpr (abs_nonneg _))]
 
 /-- Scaling invariance of Bean's invariant: $Q(c F) = Q(F)$ (`2 ≤ n`, homogeneous `F`, `c ≠ 0`). -/
@@ -1039,10 +963,10 @@ theorem beanInvariant_smul {n : ℕ} (hn : 2 ≤ n)
         Real.rpow_zero, one_mul]
 
 /-- $\mathrm{GL}_2(\mathbb{R})$ invariance of Bean's invariant: $Q(F \circ M) = Q(F)$. -/
-theorem beanInvariant_mvPolySubst {n : ℕ} (hn : 2 ≤ n)
+theorem beanInvariant_linearSubst {n : ℕ} (hn : 2 ≤ n)
     {F : MvPolynomial (Fin 2) ℂ} (hF : F.IsHomogeneous n)
     {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M.det ≠ 0) :
-    beanInvariant n (mvPolySubst (M.map Complex.ofReal) F) = beanInvariant n F := by
+    beanInvariant n (MvPolynomial.linearSubst (M.map Complex.ofReal) F) = beanInvariant n F := by
   have hdet_pos : 0 < |M.det| := abs_pos.mpr hM
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hn1_pos : (0 : ℝ) < (n : ℝ) - 1 := by
@@ -1051,10 +975,11 @@ theorem beanInvariant_mvPolySubst {n : ℕ} (hn : 2 ≤ n)
   have hdet_map : (M.map Complex.ofReal).det = (M.det : ℂ) := by
     change (Complex.ofRealHom.mapMatrix M).det = Complex.ofRealHom M.det
     exact (RingHom.map_det Complex.ofRealHom M).symm
-  rw [beanInvariant_def, beanInvariant_def, binaryFormClassicDiscr_mvPolySubst hn _ hF,
+  rw [beanInvariant_def, beanInvariant_def, binaryFormClassicDiscr_linearSubst hn _ hF,
     hdet_map, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
     Real.mul_rpow (pow_nonneg (abs_nonneg _) _) (norm_nonneg _),
-    ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _), fundamentalRegionArea_mvPolySubst F hM]
+    ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _),
+    fundamentalRegionArea_linearSubst F hM]
   rw [show ((n * (n - 1) : ℕ) : ℝ) * ((1 : ℝ) / (n * (n - 1))) = 1 by
     rw [Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_one]
     field_simp [hn_pos.ne', hn1_pos.ne'], Real.rpow_one]

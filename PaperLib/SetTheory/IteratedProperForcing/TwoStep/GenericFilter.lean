@@ -86,8 +86,8 @@ theorem mem_of_le_res {H : Order.PFilter (TwoStep F)}
 def fiberFilter (H : Order.PFilter (TwoStep F)) :
     Order.PFilter (GenericFiber F (baseFilter F H)) := by
   let S : Set (GenericFiber F (baseFilter F H)) :=
-    {u | Quotient.lift (fun v : (p : (baseFilter F H : Set P)) × Q p.1 ↦
-      (⟨v.1.1, v.2⟩ : TwoStep F) ∈ H)
+    {u | Quotient.lift (fun v : (p : (baseFilter F H : Set P)) × Q p.val ↦
+      (⟨v.1.val, v.2⟩ : TwoStep F) ∈ H)
       (fun u₁ u₂ (huv : (genericFiberSetoid F (baseFilter F H)).r u₁ u₂) ↦
         let ⟨r, hrG, hr₁, hr₂, heq⟩ := huv
         propext ⟨mem_of_le_res F hrG hr₁ hr₂ heq.le, mem_of_le_res F hrG hr₂ hr₁ heq.ge⟩) u}

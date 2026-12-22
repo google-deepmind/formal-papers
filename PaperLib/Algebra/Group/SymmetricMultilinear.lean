@@ -42,6 +42,11 @@ diagonal homogeneous monomials, and mixed forward-difference polarization via `T
   `MultilinearMap.IsSymmetric.fwdDiffList_ofFn_evalDiag`,
   `MultilinearMap.IsSymmetric.eq_of_evalDiag_eq`: subset-sum expansion, group-polynomial degree
   bound, mixed-difference polarization, and unique recovery from diagonals.
+
+## References
+
+* D. Bambusi, A. Carati, T. Penati, *Boundary effects on the dynamics of chains of coupled
+  oscillators*, arXiv:0802.2211 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

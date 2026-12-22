@@ -56,6 +56,11 @@ principal-minor, adjugate, and signed deleted-minor forms, all proved under stan
   `DirectedMultigraph.det_submatrix_eraseOrderEmb_inLaplacianMatrix`
 - Non-vacuity and sharpness witnesses on `Fin 2` (`witness_two_cycle_outArborescence`,
   `witness_loop_parallel_outArborescence`)
+
+## References
+
+* Sayani Ghosh, Bradley S. Meyer, *On Directed Graphs with the Same Sum over Arborescence
+  Weights*, arXiv:2603.11451 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,8 +580,8 @@ ring `R`, the principal `(r, r)`-cofactor of `G.inLaplacianMatrix w` equals
 theorem det_submatrix_inLaplacianMatrix_eq_outArborescenceWeightSum
     [Fintype V] [Fintype E] [DecidableEq V] [CommRing R]
     (G : DirectedMultigraph V E) (w : E → R) (r : V) :
-    ((G.inLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.1)
-      (fun x : {v : V // v ≠ r} ↦ x.1)).det = G.outArborescenceWeightSum w r := by
+    ((G.inLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.val)
+      (fun x : {v : V // v ≠ r} ↦ x.val)).det = G.outArborescenceWeightSum w r := by
   rw [inLaplacianMatrix_eq_transpose_reverse, ← Matrix.transpose_submatrix, Matrix.det_transpose,
     G.reverse.det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum w r,
     ← G.outArborescenceWeightSum_eq_reverse]
@@ -619,8 +624,8 @@ theorem witness_two_cycle_outArborescence (R : Type*) [CommRing R] [Nontrivial R
     G.IsOutArborescence 0 {0} ∧
     G.outArborescencePoly R 0 ≠ 0 ∧
     G.outArborescencePoly R 0 = MvPolynomial.X 0 ∧
-    ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)
-      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)).det = w 0 ∧
+    ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)
+      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)).det = w 0 ∧
     (∀ v : Fin 2, (G.inLaplacianMatrix w).adjugate 0 v = w 0) := by
   intro G
   have h0 : G.IsOutArborescence 0 {0} := by
@@ -665,8 +670,8 @@ theorem witness_loop_parallel_outArborescence (R : Type*) [CommRing R] (w : Fin 
     G.IsOutArborescence 0 {1} ∧
     ¬ G.IsOutArborescence 0 {2} ∧
     G.outArborescencePoly R 0 = MvPolynomial.X 0 + MvPolynomial.X 1 ∧
-    ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)
-      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)).det = w 0 + w 1 ∧
+    ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)
+      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)).det = w 0 + w 1 ∧
     G.inLaplacianMatrix (Function.update w 2 c) = G.inLaplacianMatrix w := by
   intro G
   have hrev := DirectedMultigraph.witness_loop_parallel_arborescence R w c
@@ -683,8 +688,8 @@ theorem witness_loop_parallel_outArborescence (R : Type*) [CommRing R] (w : Fin 
   have hpoly : G.outArborescencePoly R 0 = MvPolynomial.X 0 + MvPolynomial.X 1 := by
     rw [outArborescencePoly_eq_reverse, hGrev]
     exact hpoly_rev
-  have hdet : ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)
-      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)).det = w 0 + w 1 := by
+  have hdet : ((G.inLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)
+      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)).det = w 0 + w 1 := by
     rw [det_submatrix_inLaplacianMatrix_eq_outArborescenceWeightSum,
       outArborescenceWeightSum_eq_reverse, hGrev,
       ← DirectedMultigraph.det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum]

@@ -39,6 +39,11 @@ specializations, and provides concrete strict-inequality and sharpness examples.
 * `ProbabilityTheory.exists_fin_two_gordon_strict_witness`,
   `ProbabilityTheory.exists_gordon_counterexample_diag_only`:
   strict-inequality and diagonal-variance-sharpness examples.
+
+## References
+
+* Mihailo Stojnic, *An RDT based approach to large deviations of Wishart and Wigner matrices
+  spectral edges*, arXiv:2606.25501 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,8 +244,8 @@ private lemma measure_monotone_comp_le {α β γ : Type*}
         change V y ∈ S
         rw [hS_univ]; trivial
       rw [hL, hR, measure_univ, measure_univ]
-    · have hne : S.Nonempty := Set.nonempty_iff_ne_empty.mpr hS
-      have hnot : (Sᶜ).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hc ↦ hS_univ
+    · have hne : S.Nonempty := Set.ne_empty_iff_nonempty.mp hS
+      have hnot : (Sᶜ).Nonempty := Set.ne_empty_iff_nonempty.mp fun hc ↦ hS_univ
         (Set.compl_empty_iff.mp hc)
       obtain ⟨u₀, hu₀⟩ := hnot
       have hbdd : BddBelow S := ⟨u₀, fun u hu ↦ by

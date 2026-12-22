@@ -35,6 +35,11 @@ uniqueness, conditional left/right tail measures, and one-step submartingale cou
 * `IsSubmartingaleCoupling`, `IsSubmartingaleCoupling.isIncreasingConvexOrder_map`,
   `IsIncreasingConvexOrder.integral_rpow_le`, `IsIncreasingConvexOrder.variance_le_of_integral_eq`:
   submartingale coupling dominance and moment/variance inequalities.
+
+## References
+
+* Joshua Habiger, Pratyaydipta Rudra, *Minimally Discrete and Minimally Randomized p-Values*,
+  arXiv:2602.18656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

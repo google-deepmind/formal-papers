@@ -55,6 +55,11 @@ proves Zhu's correspondence for irreducible `ℕ`-gradable modules (Zhu 1996, §
 - `TauCeti.FormalVertexAxioms.exists_central_smul_eq_of_isSimpleModule_of_isAlgClosed`,
   `simpleInducedModule_isIrreducible_of_isAlgClosed`, `simpleInducedModule_isIrreducible_complex`
 - `TauCeti.FormalVertexAxioms.simpleInducedModule_zero_derivation_complex_witness`
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ private lemma isSubmodule_sSup {R V M : Type*} [CommRing R] [AddCommGroup V] [Mo
   rw [sSup_eq_iSup'] at hx ⊢
   exact Submodule.iSup_induction (p := fun U : S ↦ (U : Submodule R M))
     (motive := fun y ↦ ((W.field a)[[n]]) y ∈ ⨆ U : S, (U : Submodule R M)) hx
-    (fun U y hy ↦ Submodule.mem_iSup_of_mem U ((hS U.1 U.2).ncoeff_mem a hy n))
+    (fun U y hy ↦ Submodule.mem_iSup_of_mem U ((hS U.val U.property).ncoeff_mem a hy n))
     (by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact Submodule.add_mem _ h₁ h₂)
 
 private lemma isGradedSubmodule_sSup {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
@@ -141,7 +146,7 @@ theorem inducedMaxGradedSubmodule_inf_grad_zero :
     have hmemU : proj0 x ∈ U :=
       Submodule.isGradedSubmodule_iff_decomposeLinearEquiv.mp hU.2.1 x hx 0
     have hmem0 : proj0 x ∈ inducedModuleGrad hgr Z 0 :=
-      (DirectSum.decomposeLinearEquiv (inducedModuleGrad hgr Z) x 0).2
+      (DirectSum.decomposeLinearEquiv (inducedModuleGrad hgr Z) x 0).property
     have hbot : proj0 x ∈ U ⊓ inducedModuleGrad hgr Z 0 := ⟨hmemU, hmem0⟩
     rwa [hU.2.2, Submodule.mem_bot] at hbot
   refine eq_bot_iff.mpr fun x hx ↦ ?_

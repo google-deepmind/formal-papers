@@ -61,6 +61,11 @@ thresholds `ART(n)` and `RT(n)`:
   `List.abelianRepetitionThreshold_anti`, `List.not_avoidsAbelianPowerAbove_fin_one`,
   `List.two_le_of_avoidsAbelianPowerAbove_of_le_three`,
   `List.not_exists_avoidsAbelianPowerAbove_of_le_three_of_lt_two`.
+
+## References
+
+* James D. Currie, Narad Rampersad, *A small morphism giving Abelian repetition threshold less
+  than 2*, arXiv:2312.16665 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -824,13 +829,13 @@ private lemma exists_repeated_letter_factor_fin {n : ℕ} (w : ℕ → Fin n) :
   have hcard : Fintype.card (Fin n) < Fintype.card (Fin (n + 1)) := by
     simp only [Fintype.card_fin, Nat.lt_succ_self]
   obtain ⟨i₀, j₀, hne, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (n + 1) ↦ w k.1) hcard
+    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (n + 1) ↦ w k.val) hcard
   suffices h : ∀ i j : ℕ, i < j → j ≤ n → w i = w j →
       ∃ x y : List (Fin n), IsFactorOfInf (x ++ y ++ x) w ∧ IsPowerFactor x y ∧
         x.length = 1 ∧ x.length + y.length ≤ n by
     rcases Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact h i₀.1 j₀.1 hlt (Nat.le_of_lt_succ j₀.isLt) heq
-    · exact h j₀.1 i₀.1 hgt (Nat.le_of_lt_succ i₀.isLt) heq.symm
+    · exact h i₀.val j₀.val hlt (Nat.le_of_lt_succ j₀.isLt) heq
+    · exact h j₀.val i₀.val hgt (Nat.le_of_lt_succ i₀.isLt) heq.symm
   intro i j hij hjn hwij
   let x : List (Fin n) := [w i]
   let y : List (Fin n) := infSlice w (i + 1) (j - i - 1)
@@ -1228,7 +1233,7 @@ lemma not_infix_isAbelianSquare_zero_one_zero :
   rw [hmod] at hk heq; subst heq
   have hk2 : k < 2 := by simp only [length_cons, length_nil] at hk; omega
   obtain ⟨a, ha⟩ := (by decide : ∀ j : Fin 2, ∃ a : Fin 2,
-    let s := (([0, 1, 0] : List (Fin 2)).drop j.1).take 2
+    let s := (([0, 1, 0] : List (Fin 2)).drop j.val).take 2
     (s.take (s.length / 2)).count a ≠ (s.drop (s.length / 2)).count a) ⟨k, hk2⟩
   exact not_isAbelianSquare_of_count_ne hsq ha
 
@@ -1245,19 +1250,19 @@ lemma not_infix_isAbelianSquare_ternary_seven :
   · rw [hu2] at hk heq; subst heq
     have hk6 : k < 6 := by simp only [length_cons, length_nil] at hk; omega
     obtain ⟨a, ha⟩ := (by decide : ∀ j : Fin 6, ∃ a : Fin 3,
-      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.1).take 2
+      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.val).take 2
       (s.take (s.length / 2)).count a ≠ (s.drop (s.length / 2)).count a) ⟨k, hk6⟩
     exact not_isAbelianSquare_of_count_ne hsq ha
   · rw [hu4] at hk heq; subst heq
     have hk4 : k < 4 := by simp only [length_cons, length_nil] at hk; omega
     obtain ⟨a, ha⟩ := (by decide : ∀ j : Fin 4, ∃ a : Fin 3,
-      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.1).take 4
+      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.val).take 4
       (s.take (s.length / 2)).count a ≠ (s.drop (s.length / 2)).count a) ⟨k, hk4⟩
     exact not_isAbelianSquare_of_count_ne hsq ha
   · rw [hu6] at hk heq; subst heq
     have hk2 : k < 2 := by simp only [length_cons, length_nil] at hk; omega
     obtain ⟨a, ha⟩ := (by decide : ∀ j : Fin 2, ∃ a : Fin 3,
-      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.1).take 6
+      let s := (([0, 1, 0, 2, 0, 1, 0] : List (Fin 3)).drop j.val).take 6
       (s.take (s.length / 2)).count a ≠ (s.drop (s.length / 2)).count a) ⟨k, hk2⟩
     exact not_isAbelianSquare_of_count_ne hsq ha
 end Witnesses

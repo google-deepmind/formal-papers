@@ -62,6 +62,8 @@ differentiability and smoothness are independent of the choice of matrix norm.
 
 - P. D. Lax, *Linear Algebra and Its Applications*, 2nd ed., Wiley-Interscience (2007), Ch. 9.
 - T. Kato, *Perturbation Theory for Linear Operators*, 2nd ed., Springer (1976), Ch. II.
+* Tianhong Zhao, *A finite dimensional trace formula*, arXiv:2505.14947 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +137,7 @@ private lemma contDiffAt_charpoly_coeff {A : ℝ → Matrix n n ℂ} {t₀ : ℝ
   let subCLM : Matrix n n ℂ →L[ℝ] Matrix s s ℂ :=
     { toFun := fun M ↦ M.submatrix (Subtype.val : s → n) Subtype.val, map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl
-      cont := continuous_matrix fun a b ↦ continuous_id.matrix_elem a.1 b.1 }
+      cont := continuous_matrix fun a b ↦ continuous_id.matrix_elem a.val b.val }
   exact hdet.contDiffAt.comp t₀ (subCLM.contDiff.contDiffAt.comp t₀ hA)
 
 private lemma eval_sub_eval_eq_mul_sum (p : ℂ[X]) (z w : ℂ) :

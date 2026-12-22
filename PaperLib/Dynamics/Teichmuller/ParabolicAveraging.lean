@@ -150,7 +150,7 @@ theorem sl2Geodesic_mul_sl2UpperHorocycle (t s : ℝ) :
 /-- The connected upper-triangular parabolic subgroup
 $P = \{M \in \mathrm{SL}_2(\mathbb{R}) \mid M_{10} = 0 \wedge 0 < M_{00}\}$. -/
 def upperParabolicSubgroup : Subgroup SL(2, ℝ) where
-  carrier := {M : SL(2, ℝ) | M.1 1 0 = 0 ∧ 0 < M.1 0 0}
+  carrier := {M : SL(2, ℝ) | M.val 1 0 = 0 ∧ 0 < M.val 0 0}
   one_mem' := by simp
   mul_mem' {M N} hM hN := by
     refine ⟨by simp [Matrix.mul_apply, Fin.sum_univ_two, hM.1, hN.1], ?_⟩
@@ -158,24 +158,24 @@ def upperParabolicSubgroup : Subgroup SL(2, ℝ) where
       mul_zero, add_zero]
     exact mul_pos hM.2 hN.2
   inv_mem' {M} hM := by
-    have hdet : M.1 0 0 * M.1 1 1 = 1 := by
+    have hdet : M.val 0 0 * M.val 1 1 = 1 := by
       have h := M.det_coe; rwa [Matrix.det_fin_two, hM.1, mul_zero, sub_zero] at h
-    have h11 : 0 < M.1 1 1 := pos_of_mul_pos_right (hdet.symm ▸ zero_lt_one) hM.2.le
+    have h11 : 0 < M.val 1 1 := pos_of_mul_pos_right (hdet.symm ▸ zero_lt_one) hM.2.le
     exact ⟨by simp [Matrix.adjugate_fin_two, hM.1], by simpa [Matrix.adjugate_fin_two] using h11⟩
 
 /-- Definitional carrier formula for `Dynamics.upperParabolicSubgroup`. -/
 lemma upperParabolicSubgroup_def :
-    (upperParabolicSubgroup : Set SL(2, ℝ)) = {M : SL(2, ℝ) | M.1 1 0 = 0 ∧ 0 < M.1 0 0} := by
+    (upperParabolicSubgroup : Set SL(2, ℝ)) = {M : SL(2, ℝ) | M.val 1 0 = 0 ∧ 0 < M.val 0 0} := by
   rw [upperParabolicSubgroup]; rfl
 
 /-- Membership characterization for `Dynamics.upperParabolicSubgroup`. -/
 @[simp, grind =] lemma mem_upperParabolicSubgroup_iff {M : SL(2, ℝ)} :
-    M ∈ upperParabolicSubgroup ↔ M.1 1 0 = 0 ∧ 0 < M.1 0 0 := by
+    M ∈ upperParabolicSubgroup ↔ M.val 1 0 = 0 ∧ 0 < M.val 0 0 := by
   rw [← SetLike.mem_coe, upperParabolicSubgroup_def]; rfl
 
 /-- Every matrix `M ∈ upperParabolicSubgroup` satisfies `M 1 1 = (M 0 0)⁻¹`. -/
 lemma apply_one_one_eq_inv_of_mem_upperParabolicSubgroup {M : SL(2, ℝ)}
-    (hM : M ∈ upperParabolicSubgroup) : M.1 1 1 = (M.1 0 0)⁻¹ := by
+    (hM : M ∈ upperParabolicSubgroup) : M.val 1 1 = (M.val 0 0)⁻¹ := by
   have hdet := M.det_coe; rw [Matrix.det_fin_two, hM.1, mul_zero, sub_zero] at hdet
   exact eq_inv_of_mul_eq_one_right hdet
 
@@ -241,37 +241,37 @@ theorem upperParabolicElem_eq_horocycle_mul_geodesic (t s : ℝ) :
 theorem eq_sl2Geodesic_mul_sl2UpperHorocycle_iff {p : SL(2, ℝ)}
     (hp : p ∈ upperParabolicSubgroup) {t u : ℝ} :
     p = sl2Geodesic t * sl2UpperHorocycle u ↔
-      Real.exp t = p.1 0 0 ∧ Real.exp t * u = p.1 0 1 := by
+      Real.exp t = p.val 0 0 ∧ Real.exp t * u = p.val 0 1 := by
   refine ⟨by rintro rfl; simp [Matrix.mul_apply], fun ⟨ht, hu⟩ ↦ ?_⟩
-  have h11 : p.1 1 1 = (p.1 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hp
-  have hneg : Real.exp (-t) = (p.1 0 0)⁻¹ := by rw [Real.exp_neg, ht]
-  have h01 : p.1 0 1 = p.1 0 0 * u := by rw [← hu, ht]
+  have h11 : p.val 1 1 = (p.val 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hp
+  have hneg : Real.exp (-t) = (p.val 0 0)⁻¹ := by rw [Real.exp_neg, ht]
+  have h01 : p.val 0 1 = p.val 0 0 * u := by rw [← hu, ht]
   ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, hp.1, h11, ht, h01, hneg]
 
 /-- Unique left-horocycle factorization $p = u_v g_t$ of every element $p \in P$. -/
 theorem eq_sl2UpperHorocycle_mul_sl2Geodesic_iff {p : SL(2, ℝ)}
     (hp : p ∈ upperParabolicSubgroup) {v t : ℝ} :
     p = sl2UpperHorocycle v * sl2Geodesic t ↔
-      Real.exp t = p.1 0 0 ∧ Real.exp (-t) * v = p.1 0 1 := by
+      Real.exp t = p.val 0 0 ∧ Real.exp (-t) * v = p.val 0 1 := by
   refine ⟨by rintro rfl; simp [Matrix.mul_apply, mul_comm], fun ⟨ht, hv⟩ ↦ ?_⟩
-  have h11 : p.1 1 1 = (p.1 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hp
-  have hneg : Real.exp (-t) = (p.1 0 0)⁻¹ := by rw [Real.exp_neg, ht]
+  have h11 : p.val 1 1 = (p.val 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hp
+  have hneg : Real.exp (-t) = (p.val 0 0)⁻¹ := by rw [Real.exp_neg, ht]
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, hp.1, h11, ht, hneg, ← hv, mul_comm]
 
-private lemma continuous_sl2_entry (i j : Fin 2) : Continuous (fun M : SL(2, ℝ) ↦ M.1 i j) :=
-  (continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val)
+private lemma continuous_sl2_entry (i j : Fin 2) : Continuous (fun M : SL(2, ℝ) ↦ M.val i j) :=
+  (continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal)
 
 /-- Explicit homeomorphism $(t, s) \mapsto
 \bigl(\begin{smallmatrix} e^t & s \\ 0 & e^{-t} \end{smallmatrix}\bigr)$ from $\mathbb{R} \times
 \mathbb{R}$ onto the upper-triangular parabolic subgroup $P$. -/
 noncomputable def upperParabolicHomeomorph : ℝ × ℝ ≃ₜ upperParabolicSubgroup where
   toFun p := upperParabolicElem p.1 p.2
-  invFun M := (Real.log (M.1.1 0 0), M.1.1 0 1)
+  invFun M := (Real.log (M.val.val 0 0), M.val.val 0 1)
   left_inv p := by ext <;> simp [upperParabolicElem]
   right_inv M := by
     rcases M with ⟨M, hM⟩
-    have h11 : M.1 1 1 = (M.1 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hM
+    have h11 : M.val 1 1 = (M.val 0 0)⁻¹ := apply_one_one_eq_inv_of_mem_upperParabolicSubgroup hM
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [upperParabolicElem, Real.exp_log hM.2, Real.exp_neg, hM.1, h11]
   continuous_toFun := by
@@ -281,13 +281,13 @@ noncomputable def upperParabolicHomeomorph : ℝ × ℝ ≃ₜ upperParabolicSub
     exacts [Real.continuous_exp.comp continuous_fst, continuous_snd, continuous_const,
       Real.continuous_exp.comp continuous_fst.neg]
   continuous_invFun := by
-    let f00 : upperParabolicSubgroup → ℝ := fun M ↦ M.1.1 0 0
-    have h00 : Continuous f00 := (continuous_sl2_entry 0 0).comp continuous_subtype_val
-    have h01 : Continuous (fun M : upperParabolicSubgroup ↦ M.1.1 0 1) :=
-      (continuous_sl2_entry 0 1).comp continuous_subtype_val
+    let f00 : upperParabolicSubgroup → ℝ := fun M ↦ M.val.val 0 0
+    have h00 : Continuous f00 := (continuous_sl2_entry 0 0).comp continuous_subtypeVal
+    have h01 : Continuous (fun M : upperParabolicSubgroup ↦ M.val.val 0 1) :=
+      (continuous_sl2_entry 0 1).comp continuous_subtypeVal
     exact Continuous.prodMk (continuous_iff_continuousAt.mpr fun M ↦
       ContinuousAt.comp (g := Real.log) (f := f00)
-        (Real.continuousAt_log M.2.2.ne') h00.continuousAt) h01
+        (Real.continuousAt_log M.property.2.ne') h00.continuousAt) h01
 
 /-- Forward evaluation of `Dynamics.upperParabolicHomeomorph`. -/
 @[simp, grind =] lemma upperParabolicHomeomorph_apply (p : ℝ × ℝ) :
@@ -295,19 +295,19 @@ noncomputable def upperParabolicHomeomorph : ℝ × ℝ ≃ₜ upperParabolicSub
 
 /-- The second coordinate of `upperParabolicHomeomorph.symm M` is the `(0, 1)` entry `M 0 1`. -/
 @[simp, grind =] lemma upperParabolicHomeomorph_symm_snd (M : upperParabolicSubgroup) :
-    (upperParabolicHomeomorph.symm M).2 = M.1.1 0 1 := by rw [upperParabolicHomeomorph]; rfl
+    (upperParabolicHomeomorph.symm M).2 = M.val.val 0 1 := by rw [upperParabolicHomeomorph]; rfl
 
 /-- Exponentiating the first coordinate of `upperParabolicHomeomorph.symm M` recovers `M 0 0`. -/
 @[simp, grind =] lemma exp_upperParabolicHomeomorph_symm_fst (M : upperParabolicSubgroup) :
-    Real.exp (upperParabolicHomeomorph.symm M).1 = M.1.1 0 0 := by
-  have h : (upperParabolicHomeomorph.symm M).1 = Real.log (M.1.1 0 0) := by
+    Real.exp (upperParabolicHomeomorph.symm M).1 = M.val.val 0 0 := by
+  have h : (upperParabolicHomeomorph.symm M).1 = Real.log (M.val.val 0 0) := by
     rw [upperParabolicHomeomorph]; rfl
-  rw [h, Real.exp_log M.2.2]
+  rw [h, Real.exp_log M.property.2]
 
 /-- The upper-triangular parabolic subgroup $P$ is closed in $\mathrm{SL}_2(\mathbb{R})$. -/
 theorem isClosed_upperParabolicSubgroup : IsClosed (upperParabolicSubgroup : Set SL(2, ℝ)) := by
   have h_eq : (upperParabolicSubgroup : Set SL(2, ℝ)) =
-      {M : SL(2, ℝ) | M.1 1 0 = 0 ∧ 0 ≤ M.1 0 0} := by
+      {M : SL(2, ℝ) | M.val 1 0 = 0 ∧ 0 ≤ M.val 0 0} := by
     ext M; refine ⟨fun h ↦ ⟨h.1, h.2.le⟩, fun h ↦ ⟨h.1, lt_of_le_of_ne h.2 fun h0 ↦ ?_⟩⟩
     have hdet := M.det_coe; rw [Matrix.det_fin_two, h.1, ← h0] at hdet; norm_num at hdet
   rw [h_eq]
@@ -337,14 +337,14 @@ theorem closure_range_sl2Geodesic_union_upperHorocycle :
   · rintro M (⟨t, rfl⟩ | ⟨s, rfl⟩)
     · exact sl2Geodesic_mem_upperParabolicSubgroup t
     · exact sl2UpperHorocycle_mem_upperParabolicSubgroup s
-  · have hfac : M = sl2Geodesic (Real.log (M.1 0 0)) *
-        sl2UpperHorocycle ((M.1 0 0)⁻¹ * M.1 0 1) := by
+  · have hfac : M = sl2Geodesic (Real.log (M.val 0 0)) *
+        sl2UpperHorocycle ((M.val 0 0)⁻¹ * M.val 0 1) := by
       rw [eq_sl2Geodesic_mul_sl2UpperHorocycle_iff hM]
       exact ⟨Real.exp_log hM.2, by rw [Real.exp_log hM.2, mul_inv_cancel_left₀ hM.2.ne']⟩
     rw [hfac]
     exact Subgroup.mul_mem _
-      (Subgroup.subset_closure (Or.inl ⟨Real.log (M.1 0 0), rfl⟩))
-      (Subgroup.subset_closure (Or.inr ⟨(M.1 0 0)⁻¹ * M.1 0 1, rfl⟩))
+      (Subgroup.subset_closure (Or.inl ⟨Real.log (M.val 0 0), rfl⟩))
+      (Subgroup.subset_closure (Or.inr ⟨(M.val 0 0)⁻¹ * M.val 0 1, rfl⟩))
 
 /-! ### 3. Parabolic Følner average functional and quantitative invariance defect bounds -/
 
@@ -805,7 +805,7 @@ end WeakStarInvariance
 /-- `upperParabolicSubgroup` is nontrivial, witnessed by `sl2UpperHorocycle 1` and `1`. -/
 instance instNontrivialUpperParabolicSubgroup : Nontrivial upperParabolicSubgroup :=
   ⟨⟨⟨sl2UpperHorocycle 1, sl2UpperHorocycle_mem_upperParabolicSubgroup 1⟩, 1, fun h ↦ by
-    have h01 := congrArg (fun M : upperParabolicSubgroup ↦ M.1 0 1) h; norm_num at h01⟩⟩
+    have h01 := congrArg (fun M : upperParabolicSubgroup ↦ M.val 0 1) h; norm_num at h01⟩⟩
 
 /-- Positive and negative membership witnesses for `upperParabolicSubgroup` in nontrivial
 `SL(2, ℝ)`: `sl2UpperHorocycle 1 ∈ P` whereas `-1 ∉ P`. -/
@@ -816,7 +816,7 @@ theorem exists_mem_and_notMem_upperParabolicSubgroup :
     ⟨-1, fun h ↦ ?_⟩⟩
   · have h01 := congrArg (fun M ↦ M 0 1) h; norm_num at h01
   · rw [mem_upperParabolicSubgroup_iff] at h
-    have hneg : ((-1 : SL(2, ℝ)).1 0 0 : ℝ) = -1 := by simp
+    have hneg : ((-1 : SL(2, ℝ)).val 0 0 : ℝ) = -1 := by simp
     linarith [h.2]
 
 /-- Active `[Nontrivial]` planar witness on `Fin 2 → ℝ`: the Dirac mass at `0` is a weak-$*$ limit

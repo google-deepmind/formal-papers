@@ -7,6 +7,7 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Time-Difference-Quotient Uniqueness for Nonlinear Parabolic `C^{2, 1/2}` Solutions
@@ -45,12 +46,15 @@ private lemma half_pos_nn' : (0 : ℝ≥0) < 1 / 2 := by norm_num
 private lemma half_le_one_nn' : (1 / 2 : ℝ≥0) ≤ 1 := by norm_num
 
 /-- Matrix partial derivative along `R` equals `fderiv F_ext` on `Matrix.single i j 1`. -/
-lemma matrixPartialDeriv_fderiv_eq' {F_ext : BootJetSpace n → ℝ}
-    (hF_cd : ContDiff ℝ ∞ F_ext) (q : BootJetSpace n) (i j : Fin n) :
+lemma matrixPartialDeriv_fderiv_eq'
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (hF_cd : ContDiff ℝ ∞ F_ext)
+    (q : EuclideanSpace ℝ (Fin n) × BootJet4 n) (i j : Fin n) :
     matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2 i j =
       fderiv ℝ F_ext q (0, 0, 0, Matrix.single i j (1 : ℝ)) := by
   rw [matrixPartialDeriv_apply]
-  let e_ij : BootJetSpace n := (0, 0, 0, Matrix.single i j (1 : ℝ))
+  let e_ij : EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    (0, 0, 0, Matrix.single i j (1 : ℝ))
   have hfd0 : HasFDerivAt F_ext (fderiv ℝ F_ext q) (q + (0 : ℝ) • e_ij) := by
     rw [zero_smul, add_zero]; exact (hF_cd.differentiable (by simp) q).hasFDerivAt
   have hd := (hfd0.comp_hasDerivAt (0 : ℝ)
@@ -66,20 +70,24 @@ lemma matrixPartialDeriv_fderiv_eq' {F_ext : BootJetSpace n → ℝ}
   rw [heq_fn, hd]
   rfl
 
-/-- Basis decomposition of a continuous linear functional `L : BootJetSpace n →L[ℝ] ℝ` on
-vertical 2-jet increments `(0, v_z, v_p, v_R)`. -/
-lemma clm_bootJet_decomp (L : BootJetSpace n →L[ℝ] ℝ)
-    (v : BootJetSpace n) (hv0 : v.1 = 0) :
+/-- Basis decomposition of a continuous linear functional
+`L : EuclideanSpace ℝ (Fin n) × BootJet4 n →L[ℝ] ℝ` on vertical 2-jet increments
+`(0, v_z, v_p, v_R)`. -/
+lemma clm_bootJet_decomp (L : EuclideanSpace ℝ (Fin n) × BootJet4 n →L[ℝ] ℝ)
+    (v : EuclideanSpace ℝ (Fin n) × BootJet4 n) (hv0 : v.1 = 0) :
     L v =
       (∑ i : Fin n, ∑ j : Fin n,
         L (0, 0, 0, Matrix.single i j 1) * v.2.2.2 i j) +
       (∑ i : Fin n, L (0, 0, EuclideanSpace.single i 1, 0) * v.2.2.1 i) +
       L (0, 1, 0, 0) * v.2.1 := by
   have hv_eq : v =
-      (∑ i : Fin n, ∑ j : Fin n, v.2.2.2 i j • ((0, 0, 0, Matrix.single i j (1 : ℝ)) :
-        BootJetSpace n)) +
-      (∑ i : Fin n, v.2.2.1 i • ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : BootJetSpace n)) +
-      v.2.1 • ((0, (1 : ℝ), 0, 0) : BootJetSpace n) := by
+      (∑ i : Fin n, ∑ j : Fin n,
+        v.2.2.2 i j • ((0, 0, 0, Matrix.single i j (1 : ℝ)) :
+          EuclideanSpace ℝ (Fin n) × BootJet4 n)) +
+      (∑ i : Fin n,
+        v.2.2.1 i • ((0, 0, EuclideanSpace.single i (1 : ℝ), 0) :
+          EuclideanSpace ℝ (Fin n) × BootJet4 n)) +
+      v.2.1 • ((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n) := by
     apply Prod.ext
     · simpa [Prod.fst_sum] using hv0
     apply Prod.ext
@@ -93,8 +101,8 @@ lemma clm_bootJet_decomp (L : BootJetSpace n →L[ℝ] ℝ)
   simp only [map_add, map_sum, map_smul, smul_eq_mul, mul_comm]
 
 /-- Basis decomposition of `fderiv ℝ F_ext q` on vertical 2-jet increments. -/
-lemma fderiv_bootJet_decomp {F_ext : BootJetSpace n → ℝ}
-    (q : BootJetSpace n) (v : BootJetSpace n) (hv0 : v.1 = 0) :
+lemma fderiv_bootJet_decomp {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (q v : EuclideanSpace ℝ (Fin n) × BootJet4 n) (hv0 : v.1 = 0) :
     fderiv ℝ F_ext q v =
       (∑ i : Fin n, ∑ j : Fin n,
         fderiv ℝ F_ext q (0, 0, 0, Matrix.single i j 1) * v.2.2.2 i j) +
@@ -107,7 +115,7 @@ lemma holderSpace_of_spatial_smooth_cpt {Y : Type*} [NormedAddCommGroup Y] [Norm
     {τ : ℝ} {φ : EuclideanSpace ℝ (Fin n) → Y}
     (hφ_cd : ContDiff ℝ ∞ φ) (hφ_cpt : HasCompactSupport φ) :
     ∃ φH : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) Y,
-      ∀ p, φH p = φ p.1.space := by
+      ∀ p, φH p = φ p.val.space := by
   obtain ⟨M, hM⟩ := hφ_cpt.exists_bound_of_continuous hφ_cd.continuous
   have hM0 : 0 ≤ max M 0 := le_max_right _ _
   obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hφ_cpt (hφ_cd.of_le (by simp))
@@ -115,8 +123,8 @@ lemma holderSpace_of_spatial_smooth_cpt {Y : Type*} [NormedAddCommGroup Y] [Norm
   let K : ℝ := max (2 * max M 0) L
   have hK0 : 0 ≤ K := le_trans (by positivity) (le_max_left _ _)
   let fBCF : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ φ p.1.space)
-      (hφ_cd.continuous.comp (continuous_space.comp continuous_subtype_val))
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ φ p.val.space)
+      (hφ_cd.continuous.comp (continuous_space.comp continuous_subtypeVal))
       (max M 0) fun p ↦ (hM _).trans (le_max_left _ _)
   have hhold : HolderWith K.toNNReal (1 / 2 : ℝ≥0) (fBCF : _ → Y) := by
     intro p q
@@ -124,27 +132,27 @@ lemma holderSpace_of_spatial_smooth_cpt {Y : Type*} [NormedAddCommGroup Y] [Norm
       Real.coe_toNNReal K hK0, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat,
       ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num), ← ENNReal.ofReal_mul hK0]
     apply ENNReal.ofReal_le_ofReal
-    change ‖φ p.1.space - φ q.1.space‖ ≤ K * dist p q ^ (1 / 2 : ℝ)
+    change ‖φ p.val.space - φ q.val.space‖ ≤ K * dist p q ^ (1 / 2 : ℝ)
     by_cases h1 : 1 ≤ dist p q
-    · have hp : ‖φ p.1.space‖ ≤ max M 0 := (hM _).trans (le_max_left _ _)
-      have hq : ‖φ q.1.space‖ ≤ max M 0 := (hM _).trans (le_max_left _ _)
-      calc ‖φ p.1.space - φ q.1.space‖
-          ≤ ‖φ p.1.space‖ + ‖φ q.1.space‖ := norm_sub_le _ _
+    · have hp : ‖φ p.val.space‖ ≤ max M 0 := (hM _).trans (le_max_left _ _)
+      have hq : ‖φ q.val.space‖ ≤ max M 0 := (hM _).trans (le_max_left _ _)
+      calc ‖φ p.val.space - φ q.val.space‖
+          ≤ ‖φ p.val.space‖ + ‖φ q.val.space‖ := norm_sub_le _ _
         _ ≤ 2 * max M 0 := by linarith
         _ ≤ K * 1 := by simp [K]
         _ ≤ K * dist p q ^ (1 / 2 : ℝ) :=
             mul_le_mul_of_nonneg_left (Real.one_le_rpow h1 (by norm_num)) hK0
     · push Not at h1
-      have hdx : dist p.1.space q.1.space ≤ dist p q := by
+      have hdx : dist p.val.space q.val.space ≤ dist p q := by
         rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq]
         exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
       have hpow : dist p q ≤ dist p q ^ (1 / 2 : ℝ) := by
         calc dist p q = dist p q ^ (1 : ℝ) := (Real.rpow_one _).symm
           _ ≤ dist p q ^ (1 / 2 : ℝ) :=
               Real.rpow_le_rpow_of_exponent_ge' dist_nonneg h1.le (by norm_num) (by norm_num)
-      have hlip : ‖φ p.1.space - φ q.1.space‖ ≤ (L : ℝ) * dist p.1.space q.1.space := by
-        simpa [dist_eq_norm] using hL.dist_le_mul p.1.space q.1.space
-      calc ‖φ p.1.space - φ q.1.space‖
+      have hlip : ‖φ p.val.space - φ q.val.space‖ ≤ (L : ℝ) * dist p.val.space q.val.space := by
+        simpa [dist_eq_norm] using hL.dist_le_mul p.val.space q.val.space
+      calc ‖φ p.val.space - φ q.val.space‖
           ≤ (L : ℝ) * dist p q := hlip.trans (mul_le_mul_of_nonneg_left hdx L.coe_nonneg)
         _ ≤ K * dist p q := mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg
         _ ≤ K * dist p q ^ (1 / 2 : ℝ) := mul_le_mul_of_nonneg_left hpow hK0
@@ -156,11 +164,13 @@ lemma exists_bootJetCutH {Q U_ok : Set (EuclideanSpace ℝ (Fin n))}
     (hQ : IsSmoothBoundedDomain Q) (hU : IsOpen U_ok) (hcl : closure Q ⊆ U_ok)
     {τ : ℝ} (hτ : 0 < τ)
     (u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ) :
-    ∃ J_u : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (BootJetSpace n),
+    ∃ J_u : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ)
+        (EuclideanSpace ℝ (Fin n) × BootJet4 n),
       ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, J_u (slabMk x t) = bootJetOf u x t := by
   obtain ⟨θ_Q, hθ_cd, _, hθ_one, hθ_cpt, _⟩ :=
     hQ.isCompact_closure.exists_contDiff_cutoff hU hcl
-  let φ_x : EuclideanSpace ℝ (Fin n) → BootJetSpace n := fun x ↦ (θ_Q x • x, 0, 0, 0)
+  let φ_x : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun x ↦ (θ_Q x • x, 0, 0, 0)
   have hφ_cd : ContDiff ℝ ∞ φ_x := (hθ_cd.smul contDiff_id).prodMk contDiff_const
   have hφ_cpt : HasCompactSupport φ_x := by
     refine HasCompactSupport.of_support_subset_isCompact hθ_cpt.isCompact fun x hx ↦ ?_
@@ -178,7 +188,7 @@ lemma exists_bootJetCutH {Q U_ok : Set (EuclideanSpace ℝ (Fin n))}
 `HolderSpace (1 / 2)` on `slab 0 τ`. -/
 theorem exists_fixed_linear_coeffs {Q U_ok : Set (EuclideanSpace ℝ (Fin n))}
     (hQ : IsSmoothBoundedDomain Q) (hU : IsOpen U_ok) (hcl : closure Q ⊆ U_ok)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
     {τ : ℝ} (hτ : 0 < τ)
     (u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ) :
     ∃ (a_u : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0)
@@ -196,21 +206,22 @@ theorem exists_fixed_linear_coeffs {Q U_ok : Set (EuclideanSpace ℝ (Fin n))}
   have ha_ex : ∀ i j : Fin n, ∃ φ : HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       ∀ p, φ p = fderiv ℝ F_ext (J_u p) (0, 0, 0, Matrix.single i j 1) := fun i j ↦ by
-    have hG : ContDiff ℝ 1 (fun q : BootJetSpace n ↦
+    have hG : ContDiff ℝ 1 (fun q : EuclideanSpace ℝ (Fin n) × BootJet4 n ↦
         fderiv ℝ F_ext q (0, 0, 0, Matrix.single i j 1)) :=
       (((hF_cd.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const).of_le (by simp))
     exact holderSpace_comp_contDiff_of_finiteDimensional hG J_u
   have hb_ex : ∀ i : Fin n, ∃ φ : HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       ∀ p, φ p = fderiv ℝ F_ext (J_u p) (0, 0, EuclideanSpace.single i 1, 0) := fun i ↦ by
-    have hG : ContDiff ℝ 1 (fun q : BootJetSpace n ↦
+    have hG : ContDiff ℝ 1 (fun q : EuclideanSpace ℝ (Fin n) × BootJet4 n ↦
         fderiv ℝ F_ext q (0, 0, EuclideanSpace.single i 1, 0)) :=
       (((hF_cd.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const).of_le (by simp))
     exact holderSpace_comp_contDiff_of_finiteDimensional hG J_u
   have hc_ex : ∃ φ : HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       ∀ p, φ p = fderiv ℝ F_ext (J_u p) (0, 1, 0, 0) := by
-    have hG : ContDiff ℝ 1 (fun q : BootJetSpace n ↦ fderiv ℝ F_ext q (0, 1, 0, 0)) :=
+    have hG : ContDiff ℝ 1 (fun q : EuclideanSpace ℝ (Fin n) × BootJet4 n ↦
+        fderiv ℝ F_ext q (0, 1, 0, 0)) :=
       (((hF_cd.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const).of_le (by simp))
     exact holderSpace_comp_contDiff_of_finiteDimensional hG J_u
   choose a_u ha_u using fun i j ↦ ha_ex i j
@@ -384,7 +395,7 @@ private lemma hessianMatrix_sub' {f g : EuclideanSpace ℝ (Fin n) → ℝ}
 
 private lemma timeQuotient_hstep_bd
     {Q : Set (EuclideanSpace ℝ (Fin n))} (hQ : IsSmoothBoundedDomain Q)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
     {g : EuclideanSpace ℝ (Fin n) → ℝ}
     {τ₁ : ℝ} (hτ₁ : 0 < τ₁)
     (w₀ w₁ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ₁)
@@ -406,16 +417,18 @@ private lemma timeQuotient_hstep_bd
               spatialFDerivL w₁ (slabMk x t) (EuclideanSpace.single i 1) +
           fderiv ℝ F_ext (bootJetOf w₀ x t) (0, 1, 0, 0) * w₁ (slabMk x t)) = 0)
     {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hF_bd1 : ∀ q : BootJetSpace n, |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁)
-    (hF_lip : ∀ v q₁ q₂ : BootJetSpace n,
+    (hF_bd1 : ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁)
+    (hF_lip : ∀ v q₁ q₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ F_ext q₁ v - fderiv ℝ F_ext q₂ v| ≤ M₂ * ‖v‖ * dist q₁ q₂)
-    {δ_par : ℝ} (hpar_thick : ∀ x ∈ closure Q, ∀ s : Icc (0 : ℝ) τ₁, ∀ q : BootJetSpace n,
+    {δ_par : ℝ} (hpar_thick : ∀ x ∈ closure Q, ∀ s : Icc (0 : ℝ) τ₁,
+      ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       dist q (bootJetOf w₀ x s) ≤ δ_par → ∀ ξ : EuclideanSpace ℝ (Fin n),
         0 ≤ (matrixPartialDeriv
           (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2).toQuadraticForm' ξ)
     {K_w₀ : ℝ} (hKw₀_nn : 0 ≤ K_w₀)
     (hJ_time_hold : ∀ y, ∀ s₁ s₂ : Icc (0 : ℝ) τ₁,
-      dist (bootJetOf w₀ y s₁) (bootJetOf w₀ y s₂) ≤ K_w₀ * |s₁.1 - s₂.1| ^ (1 / 4 : ℝ))
+      dist (bootJetOf w₀ y s₁) (bootJetOf w₀ y s₂) ≤ K_w₀ * |s₁.val - s₂.val| ^ (1 / 4 : ℝ))
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closure Q)
     {t₀ τ' : ℝ} (hτ'_pos : 0 < τ') (hτ'_lt : τ' < τ₁) (ht₀_mem : t₀ ∈ Icc 0 τ')
     {h : ℝ} (hh : 0 < h) (hh_τ : τ' + h ≤ τ₁) (hKh : K_w₀ * h ^ (1 / 4 : ℝ) ≤ δ_par) :
@@ -433,10 +446,10 @@ private lemma timeQuotient_hstep_bd
     h⁻¹ * (timeExtension hτ₁.le (timeDerivL w₀) y (s + h) -
       timeExtension hτ₁.le (timeDerivL w₀) y s) -
     timeExtension hτ₁.le (timeDerivL w₁) y s
-  let J_ex : EuclideanSpace ℝ (Fin n) → ℝ → BootJetSpace n := fun y s ↦
-    bootJetOf w₀ y (projIcc 0 τ₁ hτ₁.le s)
-  let seg : EuclideanSpace ℝ (Fin n) → ℝ → ℝ → BootJetSpace n := fun y s θ ↦
-    (1 - θ) • J_ex y s + θ • J_ex y (s + h)
+  let J_ex : EuclideanSpace ℝ (Fin n) → ℝ → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun y s ↦ bootJetOf w₀ y (projIcc 0 τ₁ hτ₁.le s)
+  let seg : EuclideanSpace ℝ (Fin n) → ℝ → ℝ → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun y s θ ↦ (1 - θ) • J_ex y s + θ • J_ex y (s + h)
   let a_h : EuclideanSpace ℝ (Fin n) → ℝ → Matrix (Fin n) (Fin n) ℝ := fun y s ↦
     Matrix.of fun i j ↦ ∫ θ in (0 : ℝ)..1,
       fderiv ℝ F_ext (seg y s θ) (0, 0, 0, Matrix.single i j 1)
@@ -819,7 +832,7 @@ private lemma timeQuotient_hstep_bd
         rw [htw1]
         simp only [sub_mul, Finset.sum_sub_distrib]
         ring
-      have hcoeff_bd : ∀ v : BootJetSpace n, ‖v‖ ≤ 1 →
+      have hcoeff_bd : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n, ‖v‖ ≤ 1 →
           |fderiv ℝ F_ext (bootJetOf w₀ y ⟨s, hs_mem⟩) v -
             ∫ θ in (0 : ℝ)..1, fderiv ℝ F_ext (seg y s θ) v| ≤
             M₂ * K_w₀ * h ^ (1 / 4 : ℝ) := fun v hv ↦ by
@@ -890,16 +903,19 @@ private lemma timeQuotient_hstep_bd
             ‖hessianMatrix (fun z ↦ w₁ (slabMk z ⟨s, hs_mem⟩)) y‖ ≤
               ‖jet4Of w₁ y ⟨s, hs_mem⟩‖).trans hjet_bd
       have h_eij : ∀ i j : Fin n,
-          ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) : BootJetSpace n)‖ ≤ 1 := fun i j ↦ by
+          ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) :
+            EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := fun i j ↦ by
         simp only [Prod.norm_def, norm_zero, norm_nonneg, sup_of_le_right]
         rw [Matrix.norm_le_iff zero_le_one]
         intro i' j'
         simp only [Matrix.single_apply]
         split_ifs <;> norm_num
       have h_ei : ∀ i : Fin n,
-          ‖((0, 0, EuclideanSpace.single i (1 : ℝ), 0) : BootJetSpace n)‖ ≤ 1 := fun i ↦ by
+          ‖((0, 0, EuclideanSpace.single i (1 : ℝ), 0) :
+            EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := fun i ↦ by
         simp [Prod.norm_def, PiLp.norm_single]
-      have h_e0 : ‖((0, (1 : ℝ), 0, 0) : BootJetSpace n)‖ ≤ 1 := by simp [Prod.norm_def]
+      have h_e0 : ‖((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := by
+        simp [Prod.norm_def]
       have ha_d : ∀ i j : Fin n,
           |fderiv ℝ F_ext (bootJetOf w₀ y ⟨s, hs_mem⟩) (0, 0, 0, Matrix.single i j 1) -
             a_h y s i j| ≤ M₂ * K_w₀ * h ^ (1 / 4 : ℝ) := fun i j ↦
@@ -960,9 +976,10 @@ private lemma timeQuotient_hstep_bd
 `closure Q × [0, τ₁]`. -/
 theorem timeDerivL_eq_of_nonlinear_step
     {Q : Set (EuclideanSpace ℝ (Fin n))} (hQ : IsSmoothBoundedDomain Q)
-    {V_jet : Set (BootJetSpace n)}
+    {V_jet : Set (EuclideanSpace ℝ (Fin n) × BootJet4 n)}
     {F : EuclideanSpace ℝ (Fin n) → ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ → ℝ}
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
     (hF_eq : ∀ q ∈ V_jet, F_ext q = F q.1 q.2.1 q.2.2.1 q.2.2.2)
     {g u₀ : EuclideanSpace ℝ (Fin n) → ℝ}
     (hu₀_c2 : ∀ x ∈ closure Q, ContDiffAt ℝ 2 u₀ x)
@@ -994,7 +1011,8 @@ theorem timeDerivL_eq_of_nonlinear_step
   obtain ⟨_, M₁, M₂, _, hM₁, hM₂, _, hF_bd1, hF_bd2⟩ := exists_fderiv_global_bounds' hF_cd hF_cs
   let δ_par : ℝ := lam₁ / (2 * ((n : ℝ) ^ 2 * M₂ + 1))
   have hδ_par : 0 < δ_par := by positivity
-  have hpar_thick : ∀ x ∈ closure Q, ∀ s : Icc (0 : ℝ) τ₁, ∀ q : BootJetSpace n,
+  have hpar_thick : ∀ x ∈ closure Q, ∀ s : Icc (0 : ℝ) τ₁,
+      ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       dist q (bootJetOf w₀ x s) ≤ δ_par → ∀ ξ : EuclideanSpace ℝ (Fin n),
         0 ≤ (matrixPartialDeriv
           (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2).toQuadraticForm' ξ :=
@@ -1025,7 +1043,9 @@ theorem timeDerivL_eq_of_nonlinear_step
                     matrixPartialDeriv (fun R ↦ F_ext (q₀.1, q₀.2.1, q₀.2.2.1, R)) q₀.2.2.2 i j| ≤
                     M₂ * δ_par := by
                   rw [matrixPartialDeriv_fderiv_eq' hF_cd, matrixPartialDeriv_fderiv_eq' hF_cd]
-                  have he_n : ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) : BootJetSpace n)‖ ≤ 1 := by
+                  have he_n :
+                      ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) :
+                        EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := by
                     simp only [Prod.norm_def, norm_zero, norm_nonneg, sup_of_le_right]
                     rw [Matrix.norm_le_iff zero_le_one]
                     intro i' j'
@@ -1033,7 +1053,8 @@ theorem timeDerivL_eq_of_nonlinear_step
                     split_ifs <;> norm_num
                   calc |fderiv ℝ F_ext q (0, 0, 0, Matrix.single i j 1) -
                         fderiv ℝ F_ext q₀ (0, 0, 0, Matrix.single i j 1)|
-                      ≤ M₂ * ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) : BootJetSpace n)‖ *
+                      ≤ M₂ * ‖((0, 0, 0, Matrix.single i j (1 : ℝ)) :
+                          EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ *
                           dist q q₀ :=
                         fderiv_lipschitz_of_bounds' hF_cd hF_bd2 _ q q₀
                     _ ≤ M₂ * 1 * δ_par := by gcongr
@@ -1056,12 +1077,13 @@ theorem timeDerivL_eq_of_nonlinear_step
   let K_w₀ : ℝ := ((n : ℝ) + 6) * ‖w₀‖
   have hKw₀_nn : 0 ≤ K_w₀ := by positivity
   have hJ_time_hold : ∀ y, ∀ s₁ s₂ : Icc (0 : ℝ) τ₁,
-      dist (bootJetOf w₀ y s₁) (bootJetOf w₀ y s₂) ≤ K_w₀ * |s₁.1 - s₂.1| ^ (1 / 4 : ℝ) := by
+      dist (bootJetOf w₀ y s₁) (bootJetOf w₀ y s₂) ≤ K_w₀ * |s₁.val - s₂.val| ^ (1 / 4 : ℝ) := by
     intro y s₁ s₂
     rw [dist_eq_norm, bootJetOf_apply, bootJetOf_apply, Prod.norm_def, Prod.fst_sub, Prod.snd_sub,
       sub_self, norm_zero, max_eq_right (norm_nonneg _)]
     have h1 := holder_jet4Of_le_of_parabolicC2 w₀ y y s₁ s₂
-    have hpd : parabolicDist (y, s₁.1) (y, s₂.1) ^ (1 / 2 : ℝ) = |s₁.1 - s₂.1| ^ (1 / 4 : ℝ) := by
+    have hpd :
+        parabolicDist (y, s₁.val) (y, s₂.val) ^ (1 / 2 : ℝ) = |s₁.val - s₂.val| ^ (1 / 4 : ℝ) := by
       simp only [parabolicDist_def, sub_self, norm_zero, zero_add, Real.sqrt_eq_rpow]
       rw [← Real.rpow_mul (abs_nonneg _)]
       norm_num
@@ -1108,8 +1130,10 @@ theorem timeDerivL_eq_of_nonlinear_step
                 norm_num
         calc K_w₀ * h ^ (1 / 4 : ℝ) ≤ (K_w₀ + 1) * (δ_par / (K_w₀ + 1)) := by gcongr; linarith
           _ = δ_par := by field_simp
-      have hF_bd1' : ∀ q : BootJetSpace n, |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁ := fun q ↦ by
-        have h10 : ‖((0, (1 : ℝ), 0, 0) : BootJetSpace n)‖ ≤ 1 := by simp [Prod.norm_def]
+      have hF_bd1' : ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+          |fderiv ℝ F_ext q (0, 1, 0, 0)| ≤ M₁ := fun q ↦ by
+        have h10 : ‖((0, (1 : ℝ), 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n)‖ ≤ 1 := by
+          simp [Prod.norm_def]
         rw [← Real.norm_eq_abs]
         exact ((fderiv ℝ F_ext q).le_opNorm _).trans
           ((mul_le_mul (hF_bd1 q) h10 (norm_nonneg _) hM₁).trans_eq (mul_one _))
@@ -1174,17 +1198,17 @@ theorem timeDerivL_eq_of_nonlinear_step
     have hlim := tendsto_nhds_unique (htend_dq.sub tendsto_const_nhds) htend_diff
     exact (sub_eq_zero.mp hlim).symm
   intro x hx t
-  rcases lt_or_eq_of_le t.2.2 with hlt | heq
-  · exact hIco x hx t.1 ⟨t.2.1, hlt⟩
-  · have hcl : t.1 ∈ closure (Ico (0 : ℝ) τ₁) := by
-      rw [closure_Ico hτ₁.ne]; exact ⟨t.2.1, t.2.2⟩
+  rcases lt_or_eq_of_le t.property.2 with hlt | heq
+  · exact hIco x hx t.val ⟨t.property.1, hlt⟩
+  · have hcl : t.val ∈ closure (Ico (0 : ℝ) τ₁) := by
+      rw [closure_Ico hτ₁.ne]; exact ⟨t.property.1, t.property.2⟩
     have hc1 : ContinuousWithinAt (fun s : ℝ ↦ w₁ (slabMk x (projIcc 0 τ₁ hτ₁.le s)))
-        (Ico 0 τ₁) t.1 := by
+        (Ico 0 τ₁) t.val := by
       simpa only [Function.comp_def, id_eq, timeExtension_def] using
         ((continuous_timeExtension hτ₁.le (valueL w₁).continuous).comp
           (continuous_id.prodMk continuous_const)).continuousWithinAt
     have hc2 : ContinuousWithinAt (fun s : ℝ ↦ timeDerivL w₀ (slabMk x (projIcc 0 τ₁ hτ₁.le s)))
-        (Ico 0 τ₁) t.1 := by
+        (Ico 0 τ₁) t.val := by
       simpa only [Function.comp_def, id_eq, timeExtension_def] using
         ((continuous_timeExtension hτ₁.le (timeDerivL w₀).continuous).comp
           (continuous_id.prodMk continuous_const)).continuousWithinAt
@@ -1196,10 +1220,10 @@ theorem timeDerivL_eq_of_nonlinear_step
       have hpr : projIcc 0 τ₁ hτ₁.le s = ⟨s, Ico_subset_Icc_self hs⟩ :=
         projIcc_of_mem hτ₁.le (Ico_subset_Icc_self hs)
       rw [hpr]; exact hIco x hx s hs
-    have hne : (𝓝[Ico 0 τ₁] t.1).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hcl
+    have hne : (𝓝[Ico 0 τ₁] t.val).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hcl
     have hres := tendsto_nhds_unique hc1 (hc2.congr' (eventually_mem_nhdsWithin.mono fun s hs ↦
       (heq_on hs).symm))
-    have hpr_t : projIcc 0 τ₁ hτ₁.le t.1 = t := projIcc_of_mem hτ₁.le t.2
+    have hpr_t : projIcc 0 τ₁ hτ₁.le t.val = t := projIcc_of_mem hτ₁.le t.property
     simpa only [hpr_t] using hres
 
 

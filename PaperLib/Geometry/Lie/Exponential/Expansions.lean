@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Lie.Exponential.BCH.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Asymptotic Expansions, BCH Remainder, Strong-Dual Expansions, and Concrete Witnesses
@@ -47,6 +48,12 @@ under standard Lean axioms.
 * `LeftInvariantDerivation.multiplicative_real_witness`,
   `LeftInvariantDerivation.gl2_real_witness`: nontrivial abelian and non-abelian concrete
   witnesses.
+
+## References
+
+* Minghang Du, François Gay-Balmaz, Tianzhi Li, Donghua Shi, *Stochastic Geometrically Exact
+  Beams: Continuous-Time Geometric Principles and Variational Discretizations*, arXiv:2610.14717
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,7 +624,7 @@ theorem precomp_AdCLM_inv_apply (g : G)
     ← _root_.leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g⁻¹ X,
     _root_.leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rfl
 
 /-- Second-order strong-dual expansion of `[rightDexpInv A]*`:

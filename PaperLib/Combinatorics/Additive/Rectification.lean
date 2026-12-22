@@ -47,6 +47,11 @@ unique-sum subset choice lemma:
   `Finset.exists_isAddFreimanIso_nat_of_card_le_log2_minFac`.
 * `ZMod.exists_isAddFreimanIso_int_of_card_le_log2`, `ZMod.not_isAddFreimanIso_int_seven`.
 * `Finset.exists_choice_unique_sum_of_card_le_log2_minFac`.
+
+## References
+
+* Benjamin Bedert, *On unique sums in Abelian groups*, arXiv:2303.15134 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -561,9 +566,9 @@ private lemma exists_fullRank_relSubmatrix
   have hrowQ_span : Submodule.span ℚ (Set.range rowQ) = W := by
     have hrange : Set.range rowQ = B := by
       ext x; simp only [rowQ, Set.mem_range]
-      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eB.symm t).2, fun hx ↦ ⟨eB ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eB.symm t).property, fun hx ↦ ⟨eB ⟨x, hx⟩, by simp⟩⟩
     exact hrange ▸ hBspan
-  have hrowQ_memR : ∀ t : Fin m, rowQ t ∈ R := fun t ↦ hBR (eB.symm t).2
+  have hrowQ_memR : ∀ t : Fin m, rowQ t ∈ R := fun t ↦ hBR (eB.symm t).property
   let pickQuad : Fin m → Fin k × Fin k × Fin k × Fin k := fun t ↦
     Classical.choose (hR (rowQ t) (hrowQ_memR t))
   have hpickQuad_rel : ∀ t, z (pickQuad t).1 + z (pickQuad t).2.1 =
@@ -607,9 +612,9 @@ private lemma exists_fullRank_relSubmatrix
     rw [hsp, finrank_top, Module.finrank_pi, Fintype.card_fin] at hfr
     exact hfr.symm
   let eT : T ≃ Fin m := Fintype.equivFinOfCardEq hT_card
-  let col : Fin m → Fin k := fun j ↦ Classical.choose (hT_sub (eT.symm j).2)
+  let col : Fin m → Fin k := fun j ↦ Classical.choose (hT_sub (eT.symm j).property)
   have hcol_spec : ∀ j : Fin m, MQ.col (col j) = (eT.symm j : Fin m → ℚ) :=
-    fun j ↦ Classical.choose_spec (hT_sub (eT.symm j).2)
+    fun j ↦ Classical.choose_spec (hT_sub (eT.symm j).property)
   have hcol_li : LinearIndependent ℚ (fun j : Fin m ↦ MQ.col (col j)) := by
     simpa [Function.comp_def, hcol_spec] using hT_li.comp eT.symm eT.symm.injective
   have hcol_inj : Function.Injective col := fun j₁ j₂ h ↦ by

@@ -56,6 +56,8 @@ and the five intersective mixed consequence relations (`ss`, `tt`, `st`, `ts`, `
 - J. Cantwell, *Notre Dame J. Form. Log.* **49** (2008), 245–260, `doi:10.1215/00294527-2008-010`.
 - B. Mobasher, D. Pigozzi, G. Slutzki, and G. Voutsadakis, *Algebra Univers.* **43** (2000),
   109–125, `doi:10.1007/s000120050149`.
+* Bruno Da Ré, Damian Szmuc, Emmanuel Chemla, Paul Égré, *On three-valued presentations of
+  classical logic*, arXiv:2312.16035 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ multivariate Krivine–Stengle Positivstellensätze, and the strong and weak Rea
   `MvPolynomial.zeroLocus_eq_empty_iff_exists_isSumSq_one_add_mem`: multivariate Artin–Lang sign
   transfer, Krivine–Stengle Positivstellensätze, and the Real Nullstellensatz over arbitrary real
   closed fields `[IsRealClosed R]` and `[Finite σ]`.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Greg Reid, *Index Reduction for Degenerated Differential-Algebraic
+  Equations by Embedding*, arXiv:2210.16707 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -879,7 +884,7 @@ theorem exists_common_sign_solution_of_isRealClosed {R F σ : Type*} [Field R] [
   classical
   obtain ⟨z, hpos, hzero, hnonneg⟩ := hF
   let U : Finset (MvPolynomial σ R) := S_pos ∪ S_zero ∪ S_nonneg
-  obtain ⟨x, hx⟩ := exists_sign_eval_eq_of_isRealClosed φ (fun g : U ↦ g.1) z
+  obtain ⟨x, hx⟩ := exists_sign_eval_eq_of_isRealClosed φ (fun g : U ↦ g.val) z
   refine ⟨x, fun f hf ↦ ?_, fun f hf ↦ ?_, fun f hf ↦ ?_⟩
   · have hs := hx ⟨f, Finset.mem_union_left _ (Finset.mem_union_left _ hf)⟩
     rwa [sign_pos (hpos f hf), sign_eq_one_iff] at hs

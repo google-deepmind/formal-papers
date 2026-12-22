@@ -151,36 +151,36 @@ theorem abs_iterKernel_le {K : ℝ × ℝ → ℝ} {M c : ℝ} (hcont : Continuo
     refine continuousOn_iff_continuous_domRestrict.mpr ?_
     refine continuous_of_dominated (μ := airyPosMeasure)
       (F := fun p : ↥(Set.Ici (0 : ℝ) ×ˢ Set.Ici (0 : ℝ)) ↦
-        fun u : ℝ ↦ iterKernel K n (p.1.1, u) * K (u, p.1.2))
+        fun u : ℝ ↦ iterKernel K n (p.val.1, u) * K (u, p.val.2))
       (bound := fun u : ℝ ↦ (M * (M / (2 * c)) ^ n * M) * Real.exp (-(2 * c) * u)) ?_ ?_ ?_ ?_
     · intro p
-      have h1 : ContinuousOn (fun u ↦ iterKernel K n (p.1.1, u)) (Set.Ioi 0) :=
+      have h1 : ContinuousOn (fun u ↦ iterKernel K n (p.val.1, u)) (Set.Ioi 0) :=
         hcn.comp (continuousOn_const.prodMk continuousOn_id) fun u hu ↦
-          ⟨p.2.1, (Set.mem_Ioi.mp hu).le⟩
-      have h2 : ContinuousOn (fun u ↦ K (u, p.1.2)) (Set.Ioi 0) :=
+          ⟨p.property.1, (Set.mem_Ioi.mp hu).le⟩
+      have h2 : ContinuousOn (fun u ↦ K (u, p.val.2)) (Set.Ioi 0) :=
         (hcont.comp (continuous_id.prodMk continuous_const)).continuousOn
       exact (h1.mul h2).aestronglyMeasurable measurableSet_Ioi
     · intro p
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
       have hu0 : 0 ≤ u := (Set.mem_Ioi.mp hu).le
-      have hp1 : 0 ≤ p.1.1 := p.2.1
-      have hp2 : 0 ≤ p.1.2 := p.2.2
+      have hp1 : 0 ≤ p.val.1 := p.property.1
+      have hp2 : 0 ≤ p.val.2 := p.property.2
       rw [Real.norm_eq_abs, abs_mul]
-      have hexp_le : Real.exp (-c * (p.1.1 + p.1.2)) ≤ 1 := by
+      have hexp_le : Real.exp (-c * (p.val.1 + p.val.2)) ≤ 1 := by
         rw [Real.exp_le_one_iff]; nlinarith
-      calc |iterKernel K n (p.1.1, u)| * |K (u, p.1.2)|
-          ≤ (M * (M / (2 * c)) ^ n * Real.exp (-c * (p.1.1 + u))) *
-              (M * Real.exp (-c * (u + p.1.2))) :=
+      calc |iterKernel K n (p.val.1, u)| * |K (u, p.val.2)|
+          ≤ (M * (M / (2 * c)) ^ n * Real.exp (-c * (p.val.1 + u))) *
+              (M * Real.exp (-c * (u + p.val.2))) :=
             mul_le_mul (hbn _ hp1 _ hu0) (hbound _ hu0 _ hp2) (abs_nonneg _) (by positivity)
-        _ = (M * (M / (2 * c)) ^ n * M) * Real.exp (-c * (p.1.1 + p.1.2)) *
+        _ = (M * (M / (2 * c)) ^ n * M) * Real.exp (-c * (p.val.1 + p.val.2)) *
               Real.exp (-(2 * c) * u) := by
-            have hexp : Real.exp (-c * (p.1.1 + u)) * Real.exp (-c * (u + p.1.2)) =
-                Real.exp (-c * (p.1.1 + p.1.2)) * Real.exp (-(2 * c) * u) := by
+            have hexp : Real.exp (-c * (p.val.1 + u)) * Real.exp (-c * (u + p.val.2)) =
+                Real.exp (-c * (p.val.1 + p.val.2)) * Real.exp (-(2 * c) * u) := by
               rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-            calc (M * (M / (2 * c)) ^ n * Real.exp (-c * (p.1.1 + u))) *
-                  (M * Real.exp (-c * (u + p.1.2)))
+            calc (M * (M / (2 * c)) ^ n * Real.exp (-c * (p.val.1 + u))) *
+                  (M * Real.exp (-c * (u + p.val.2)))
                 = (M * (M / (2 * c)) ^ n * M) *
-                    (Real.exp (-c * (p.1.1 + u)) * Real.exp (-c * (u + p.1.2))) := by ring
+                    (Real.exp (-c * (p.val.1 + u)) * Real.exp (-c * (u + p.val.2))) := by ring
               _ = _ := by rw [hexp]; ring
         _ ≤ (M * (M / (2 * c)) ^ n * M) * 1 * Real.exp (-(2 * c) * u) := by
             exact mul_le_mul_of_nonneg_right
@@ -190,11 +190,11 @@ theorem abs_iterKernel_le {K : ℝ × ℝ → ℝ} {M c : ℝ} (hcont : Continuo
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
       have hu0 : 0 ≤ u := (Set.mem_Ioi.mp hu).le
       have h1 : Continuous fun p : ↥(Set.Ici (0 : ℝ) ×ˢ Set.Ici (0 : ℝ)) ↦
-          iterKernel K n (p.1.1, u) :=
-        hcn.comp_continuous ((continuous_fst.comp continuous_subtype_val).prodMk continuous_const)
-          fun p ↦ ⟨p.2.1, hu0⟩
-      have h2 : Continuous fun p : ↥(Set.Ici (0 : ℝ) ×ˢ Set.Ici (0 : ℝ)) ↦ K (u, p.1.2) :=
-        hcont.comp (continuous_const.prodMk (continuous_snd.comp continuous_subtype_val))
+          iterKernel K n (p.val.1, u) :=
+        hcn.comp_continuous ((continuous_fst.comp continuous_subtypeVal).prodMk continuous_const)
+          fun p ↦ ⟨p.property.1, hu0⟩
+      have h2 : Continuous fun p : ↥(Set.Ici (0 : ℝ) ×ˢ Set.Ici (0 : ℝ)) ↦ K (u, p.val.2) :=
+        hcont.comp (continuous_const.prodMk (continuous_snd.comp continuous_subtypeVal))
       exact h1.mul h2
 
 /-- Inner-product representation of `iterKernel K (n + 1)` for a symmetric exponentially decaying

@@ -52,20 +52,24 @@ power-saving bounds on gaps between consecutive primes.
 
 ## Source correspondence
 
-- `\label{prop:nt-sip-interval-counting}`: `PaperLib.Nat.mem_primesLE_sdiff_iff`,
+- `PaperLib.Nat.mem_primesLE_sdiff_iff`,
   `PaperLib.Nat.card_primesLE_sdiff_eq_primeCounting_sub`,
   `PaperLib.Nat.primeCounting_lt_iff_exists_prime_Ioc`.
-- `\label{prop:nt-sip-bertrand-sharpness}`: `PaperLib.Nat.exists_prime_Ioc_two_mul`,
+- `PaperLib.Nat.exists_prime_Ioc_two_mul`,
   `PaperLib.Nat.nth_prime_gap_le_self`, `PaperLib.Nat.nth_prime_gap_isBigO_one`,
   `PaperLib.Nat.primeCounting_sub_at_126_eq_zero`,
   `PaperLib.Nat.not_exists_pos_short_interval_primes_from_two`,
   `PaperLib.Nat.exists_prime_free_Ioc`, `PaperLib.Nat.not_nth_prime_gap_isBigO_const`.
-- `\label{thm:nt-sip-baker-harman-pintz}`: `PaperLib.Nat.baker_harman_pintz_short_interval_primes`
+- `PaperLib.Nat.baker_harman_pintz_short_interval_primes`
   (Baker, Harman, and Pintz, *Proc. London Math. Soc.* (3) 83 (2001), no. 3, 532–562, Theorem 1).
-- `\label{cor:nt-sip-prime-gap-bounds}`: `PaperLib.Nat.exists_prime_Ioc_sub_rpow`,
+- `PaperLib.Nat.exists_prime_Ioc_sub_rpow`,
   `PaperLib.Nat.exists_prime_Ioc_add_two_mul_rpow`,
   `PaperLib.Nat.nth_prime_gap_isBigO_twenty_one_fortieths`,
   `PaperLib.Nat.nth_prime_gap_isBigO_of_ge`, `PaperLib.Nat.exists_nth_prime_gap_le_rpow_of_ge`.
+
+## References
+
+* Hisanobu Shinya, *A note on gaps*, arXiv:0809.3458 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section

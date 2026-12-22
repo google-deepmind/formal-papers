@@ -166,22 +166,22 @@ theorem exists_fanoDual_or_bondK5_of_contract_threeConnected_graphic {α : Type 
       let x : M.E := eIso.symm.toEquiv ⟨some f, hsf⟩
       have hsub : ({some f} : Set (Option α)) ⊆ (signedCoext G sig).E :=
         singleton_subset_iff.mpr hsf
-      have himg : eIso.symm.image {some f} = {x.1} := by
+      have himg : eIso.symm.image {some f} = {x.val} := by
         ext y
         simp only [Iso.image_def, mem_image, mem_preimage, mem_singleton_iff, Subtype.exists]
         constructor
         · rintro ⟨a, ha, ⟨b, hb, rfl, hEq⟩, rfl⟩
           exact congr_arg Subtype.val hEq.symm
         · rintro rfl
-          exact ⟨x.1, x.2, ⟨some f, hsf, rfl, rfl⟩, rfl⟩
-      have hisoC : ((signedCoext G sig) ／ {some f}).IsIso (M ／ {x.1}) := by
+          exact ⟨x.val, x.property, ⟨some f, hsf, rfl, rfl⟩, rfl⟩
+      have hisoC : ((signedCoext G sig) ／ {some f}).IsIso (M ／ {x.val}) := by
         rw [← himg]; exact ⟨eIso.symm.contract hsub⟩
-      have hlt : (M ／ {x.1}).E.ncard < M.E.ncard := by
+      have hlt : (M ／ {x.val}).E.ncard < M.E.ncard := by
         rw [contract_ground]
-        have := Set.ncard_sdiff_singleton_add_one x.2 M.ground_finite
+        have := Set.ncard_sdiff_singleton_add_one x.property M.ground_finite
         omega
-      have hgrC : (M ／ {x.1}).IsGraphic :=
-        hmin (M ／ {x.1}) (by simpa using contract_delete_isMinor M {x.1} ∅) hlt
+      have hgrC : (M ／ {x.val}).IsGraphic :=
+        hmin (M ／ {x.val}) (by simpa using contract_delete_isMinor M {x.val} ∅) hlt
       exact hisoC.isGraphic_iff.mpr hgrC
     rcases exists_fanoDual_or_oddCyclePair_of_five_le_verts hG3 hV5 hngS hminS with
       hF7d | ⟨sig', hEqS, ⟨P⟩⟩

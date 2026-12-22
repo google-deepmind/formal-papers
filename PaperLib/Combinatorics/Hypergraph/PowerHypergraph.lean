@@ -33,6 +33,11 @@ eigenpair equations over original graph vertices and auxiliary edge vertices.
   `SimpleGraph.zero_isEigenvalue_powerHypergraph_top_fin_two`,
   `SimpleGraph.one_isEigenvalue_powerHypergraph_top_fin_two`,
   `SimpleGraph.not_two_isEigenvalue_powerHypergraph_top_fin_two`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *All eigenvalues of the power hypergraph and
+  signed subgraphs of a graph*, arXiv:2209.03709 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,16 +56,16 @@ variable {V : Type*}
 formed by adjoining `k - 2` private auxiliary vertices `(e, i)` to the two endpoints of `e`. -/
 def powerHypergraphEdge (G : SimpleGraph V) (k : ℕ) (e : G.edgeSet) :
     Set (V ⊕ (G.edgeSet × Fin (k - 2))) :=
-  (Sum.inl '' {v : V | v ∈ e.1}) ∪ Set.range (fun i : Fin (k - 2) ↦ Sum.inr (e, i))
+  (Sum.inl '' {v : V | v ∈ e.val}) ∪ Set.range (fun i : Fin (k - 2) ↦ Sum.inr (e, i))
 
 /-- Definitional expansion of `SimpleGraph.powerHypergraphEdge`. -/
 theorem powerHypergraphEdge_def (G : SimpleGraph V) (k : ℕ) (e : G.edgeSet) :
     G.powerHypergraphEdge k e =
-      (Sum.inl '' {v : V | v ∈ e.1}) ∪ Set.range (fun i : Fin (k - 2) ↦ Sum.inr (e, i)) := rfl
+      (Sum.inl '' {v : V | v ∈ e.val}) ∪ Set.range (fun i : Fin (k - 2) ↦ Sum.inr (e, i)) := rfl
 
 @[simp, grind =] theorem mem_powerHypergraphEdge_inl_iff {G : SimpleGraph V} {k : ℕ}
     {e : G.edgeSet} {v : V} :
-    Sum.inl v ∈ G.powerHypergraphEdge k e ↔ v ∈ e.1 := by
+    Sum.inl v ∈ G.powerHypergraphEdge k e ↔ v ∈ e.val := by
   simp [powerHypergraphEdge_def]
 
 @[simp, grind =] theorem mem_powerHypergraphEdge_inr_iff {G : SimpleGraph V} {k : ℕ}
@@ -191,7 +196,7 @@ def Iso.powerHypergraphIso {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} (
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (eqv.symm_apply_apply x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (eqv.apply_symm_apply y) }
   have htoEq : ∀ x : (G₁.powerHypergraph k).vertexSet,
-      (toEq x : V₂ ⊕ (G₂.edgeSet × Fin (k - 2))) = eqv x.1 := fun _ ↦ rfl
+      (toEq x : V₂ ⊕ (G₂.edgeSet × Fin (k - 2))) = eqv x.val := fun _ ↦ rfl
   have hmap : ∀ f : G₁.edgeSet,
       Hypergraph.mapSet toEq (G₁.powerHypergraphEdge k f) =
         G₂.powerHypergraphEdge k (e.mapEdgeSet f) := fun f ↦ by
@@ -203,7 +208,7 @@ def Iso.powerHypergraphIso {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} (
       · rintro ⟨x, hx, hxy⟩
         rw [htoEq] at hxy
         rcases x with ⟨v₁ | p₁, _⟩
-        · have hv₁ : v₁ ∈ f.1 := mem_powerHypergraphEdge_inl_iff.mp hx
+        · have hv₁ : v₁ ∈ f.val := mem_powerHypergraphEdge_inl_iff.mp hx
           have hev : e v₁ = v₂ := Sum.inl.inj hxy
           rw [← hev]
           exact Sym2.mem_map.mpr ⟨v₁, hv₁, rfl⟩
@@ -237,12 +242,12 @@ def Iso.powerHypergraphIso {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} (
 /-- Image of an original vertex `Sum.inl v` under `(e.powerHypergraphIso k).toEquiv`. -/
 theorem Iso.powerHypergraphIso_toEquiv_inl {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (e : G₁ ≃g G₂) (k : ℕ) (v : V₁) :
-    ((e.powerHypergraphIso k).toEquiv ⟨Sum.inl v, Set.mem_univ _⟩).1 = Sum.inl (e v) := rfl
+    ((e.powerHypergraphIso k).toEquiv ⟨Sum.inl v, Set.mem_univ _⟩).val = Sum.inl (e v) := rfl
 
 /-- Image of an auxiliary edge vertex `Sum.inr (f, i)` under `(e.powerHypergraphIso k).toEquiv`. -/
 theorem Iso.powerHypergraphIso_toEquiv_inr {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (e : G₁ ≃g G₂) (k : ℕ) (f : G₁.edgeSet) (i : Fin (k - 2)) :
-    ((e.powerHypergraphIso k).toEquiv ⟨Sum.inr (f, i), Set.mem_univ _⟩).1 =
+    ((e.powerHypergraphIso k).toEquiv ⟨Sum.inr (f, i), Set.mem_univ _⟩).val =
       Sum.inr (e.mapEdgeSet f, i) := rfl
 
 /-- Graph isomorphism invariance of complex adjacency eigenvalues of `G.powerHypergraph k`. -/
@@ -275,7 +280,7 @@ private lemma mem_powerEdgeFinset_iff {V : Type*} (G : SimpleGraph V) (k : ℕ) 
   Set.Finite.mem_toFinset _
 
 private lemma powerEdgeFinset_mem_incEdgeFinset_inl {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} {e : G.edgeSet} {i : V} (hi : i ∈ e.1) :
+    [DecidableRel G.Adj] {k : ℕ} {e : G.edgeSet} {i : V} (hi : i ∈ e.val) :
     powerEdgeFinset G k e ∈ (G.powerHypergraph k).incEdgeFinset (Sum.inl i) := by
   classical
   rw [Hypergraph.mem_incEdgeFinset, coe_powerEdgeFinset]
@@ -300,7 +305,7 @@ private lemma erase_powerEdgeFinset_inl {V : Type*} [DecidableEq V] {G : SimpleG
     exact ⟨fun he' ↦ ⟨t, he'.symm, rfl⟩, fun ⟨_, he', _⟩ ↦ he'.symm⟩
 
 private lemma erase_powerEdgeFinset_inr {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-    {k : ℕ} {e : G.edgeSet} {i j : V} (he : e.1 = s(i, j)) (t : Fin (k - 2)) :
+    {k : ℕ} {e : G.edgeSet} {i j : V} (he : e.val = s(i, j)) (t : Fin (k - 2)) :
     (powerEdgeFinset G k e).erase (Sum.inr (e, t)) =
       insert (Sum.inl i) (insert (Sum.inl j)
         ((Finset.univ.erase t).image (fun s : Fin (k - 2) ↦ Sum.inr (e, s)))) := by
@@ -363,13 +368,13 @@ theorem contract_toComplex_adjTensor_powerHypergraph_inl {k : ℕ} (hk : 2 ≤ k
     rcases hs with ⟨⟨e, he⟩, his⟩
     have his' : Sum.inl i ∈ (s : Set (V ⊕ (G.edgeSet × Fin (k - 2)))) := Finset.mem_coe.mpr his
     rw [← he] at his'
-    have hie : i ∈ e.1 := mem_powerHypergraphEdge_inl_iff.mp his'
+    have hie : i ∈ e.val := mem_powerHypergraphEdge_inl_iff.mp his'
     let j : V := Sym2.Mem.other hie
-    have hs_eq : s(i, j) = e.1 := Sym2.other_spec hie
+    have hs_eq : s(i, j) = e.val := Sym2.other_spec hie
     have hadj : G.Adj i j := by
       change s(i, j) ∈ G.edgeSet
       rw [hs_eq]
-      exact e.2
+      exact e.property
     refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hadj⟩, ?_⟩
     apply Finset.coe_injective
     rw [coe_powerEdgeFinset, show (⟨s(i, j), hadj⟩ : G.edgeSet) = e from Subtype.ext hs_eq, he]
@@ -395,7 +400,7 @@ edge vertex `Sum.inr (e, t)` when `e.1 = s(i, j)`:
 `(𝒜(G^{(k)}) x)_{inr (e, t)} = x_{inl i} x_{inl j} ∏_{s ≠ t} x_{inr (e, s)}`. -/
 theorem contract_toComplex_adjTensor_powerHypergraph_inr_of_eq {k : ℕ} (hk : 2 ≤ k)
     (x : (V ⊕ (G.edgeSet × Fin (k - 2))) → ℂ) {e : G.edgeSet} {i j : V}
-    (he : e.1 = s(i, j)) (t : Fin (k - 2)) :
+    (he : e.val = s(i, j)) (t : Fin (k - 2)) :
     Hypermatrix.contract (R := ℂ) ((G.powerHypergraph k).adjTensor k).toComplex x
         (Sum.inr (e, t)) =
       x (Sum.inl i) * x (Sum.inl j) * ∏ s ∈ Finset.univ.erase t, x (Sum.inr (e, s)) := by
@@ -409,7 +414,7 @@ theorem contract_toComplex_adjTensor_powerHypergraph_inr_of_eq {k : ℕ} (hk : 2
   · have hadj : G.Adj i j := by
       change s(i, j) ∈ G.edgeSet
       rw [← he]
-      exact e.2
+      exact e.property
     have hne_ij : Sum.inl i ≠ (Sum.inl j : V ⊕ (G.edgeSet × Fin (k - 2))) :=
       fun h ↦ G.ne_of_adj hadj (Sum.inl.inj h)
     have hnot_i : Sum.inl i ∉
@@ -447,7 +452,7 @@ theorem powerHypergraph_isEigenvector_iff {k : ℕ} (hk : 2 ≤ k) (lam : ℂ)
       (∀ i : V, lam * x (Sum.inl i) ^ (k - 1) =
         ∑ j : V, if h : G.Adj i j then
           x (Sum.inl j) * ∏ t : Fin (k - 2), x (Sum.inr (⟨s(i, j), h⟩, t)) else 0) ∧
-      (∀ (e : G.edgeSet) (i j : V), e.1 = s(i, j) → ∀ t : Fin (k - 2),
+      (∀ (e : G.edgeSet) (i j : V), e.val = s(i, j) → ∀ t : Fin (k - 2),
         lam * x (Sum.inr (e, t)) ^ (k - 1) =
           x (Sum.inl i) * x (Sum.inl j) * ∏ s ∈ Finset.univ.erase t, x (Sum.inr (e, s))) := by
   classical

@@ -59,6 +59,11 @@ finite-dimensional real inner product spaces.
 * `MeasureTheory.lct1DSchwartz_one`, `MeasureTheory.lct1DSchwartz_fourier`,
   `MeasureTheory.lct1DSchwartz_chirp`,
   `MeasureTheory.lct1DSchwartz_scale_of_pos`: classical special cases.
+
+## References
+
+* S. K. Panchal, Pravinkumar V. Dole, *Linear Canonical Transform On Boehmian Space*,
+  arXiv:1710.04864 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,11 +226,11 @@ private lemma angularFourierCLM_comp_neg_apply (f : 𝓢(E, ℂ)) :
 /-- The unitary angular Fourier transform as a continuous linear equivalence on `𝓢(E, ℂ)`, with
 inverse `(angularFourierCLE.symm f) x = angularFourierCLE f (-x)`. -/
 def angularFourierCLE : 𝓢(E, ℂ) ≃L[ℂ] 𝓢(E, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (angularFourierCLM (E := E))
     (angularFourierInvCLM (E := E))
-    angularFourierCLM_comp_neg_apply
-    angularFourierCLM_neg_comp_apply
+    (ContinuousLinearMap.ext angularFourierCLM_neg_comp_apply)
+    (ContinuousLinearMap.ext angularFourierCLM_comp_neg_apply)
 
 @[simp]
 theorem angularFourierCLE_toContinuousLinearMap :
@@ -262,7 +267,7 @@ theorem eLpNorm_angularFourierCLE_two (f : 𝓢(E, ℂ)) :
   have hcoe : (⇑(angularFourierCLE f) : E → ℂ) = bochnerFourier (f : E → ℂ) :=
     funext (angularFourierCLM_eq_bochnerFourier f)
   rw [hcoe]
-  exact f.integrable.eLpNorm_bochnerFourier_two_eq (f.memLp 2 volume)
+  exact f.integrable.eLpNorm_bochnerFourier_two_eq (f.memLp 2 (by simp) volume)
 
 theorem norm_angularFourierCLE_toLp (f : 𝓢(E, ℂ)) :
     ‖(angularFourierCLE f).toLp 2‖ = ‖f.toLp 2‖ := by
@@ -303,12 +308,13 @@ theorem angularFourierLIE_eq_bochnerPlancherelEquiv :
   LinearIsometryEquiv.ext <| lp2_eq_of_schwartz
     angularFourierLIE.continuous (Lp.bochnerPlancherelEquiv E ℂ).continuous fun φ ↦ by
     rw [angularFourierLIE_toLp]
-    have htoLp : φ.toLp 2 (μ := volume) = (φ.memLp 2 volume).toLp (φ : E → ℂ) :=
-      Lp.ext_iff.mpr ((φ.coeFn_toLp 2 volume).trans (φ.memLp 2 volume).coeFn_toLp.symm)
+    have htoLp : φ.toLp 2 (μ := volume) = (φ.memLp 2 (by simp) volume).toLp (φ : E → ℂ) :=
+      Lp.ext_iff.mpr ((φ.coeFn_toLp (by simp) volume).trans
+        (φ.memLp 2 (by simp) volume).coeFn_toLp.symm)
     rw [htoLp]
     apply Lp.ext
-    filter_upwards [(angularFourierCLE φ).coeFn_toLp 2 volume,
-      φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 volume)] with ω h1 h2
+    filter_upwards [(angularFourierCLE φ).coeFn_toLp (p := 2) (by simp) volume,
+      φ.integrable.coeFn_bochnerPlancherelEquiv_toLp (φ.memLp 2 (by simp) volume)] with ω h1 h2
     rw [h1, h2]
     exact angularFourierCLM_eq_bochnerFourier φ ω
 
@@ -516,16 +522,20 @@ theorem chirpMulCLM_apply (r : ℝ) (f : 𝓢(ℝ, ℂ)) (x : ℝ) :
 /-- Multiplication by the quadratic chirp `x ↦ exp(i r x² / 2)` as a continuous linear equivalence
 on `𝓢(ℝ, ℂ)`, with inverse `chirpMulCLE (-r)`. -/
 def chirpMulCLE (r : ℝ) : 𝓢(ℝ, ℂ) ≃L[ℂ] 𝓢(ℝ, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse (chirpMulCLM r) (chirpMulCLM (-r))
-    (fun f ↦ by
-      ext x; simp only [chirpMulCLM_apply, ← mul_assoc, ← Complex.exp_add]
-      rw [show (((-r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) +
-          (((r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) = 0 by push_cast; ring,
-        Complex.exp_zero, one_mul])
-    (fun f ↦ by
-      ext x; simp only [chirpMulCLM_apply, ← mul_assoc, ← Complex.exp_add]
+  ContinuousLinearEquiv.ofContinuousLinearMap (chirpMulCLM r) (chirpMulCLM (-r))
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext x
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, chirpMulCLM_apply,
+        ← mul_assoc, ← Complex.exp_add]
       rw [show (((r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) +
           (((-r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) = 0 by push_cast; ring,
+        Complex.exp_zero, one_mul])
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext x
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, chirpMulCLM_apply,
+        ← mul_assoc, ← Complex.exp_add]
+      rw [show (((-r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) +
+          (((r * x ^ 2 / 2 : ℝ) : ℂ) * Complex.I) = 0 by push_cast; ring,
         Complex.exp_zero, one_mul])
 
 @[simp, grind =]
@@ -605,8 +615,8 @@ theorem coeFn_chirpMulLIE (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     lp2_eq_of_schwartz (chirpMulLIE r).continuous hT_cont (fun φ ↦ by
       rw [chirpMulLIE_toLp]
       apply Lp.ext
-      filter_upwards [(chirpMulCLE r φ).coeFn_toLp 2 volume, (hmem (φ.toLp 2)).coeFn_toLp,
-        φ.coeFn_toLp 2 volume] with x h1 h2 h3
+      filter_upwards [(chirpMulCLE r φ).coeFn_toLp (p := 2) (by simp) volume,
+        (hmem (φ.toLp 2)).coeFn_toLp, φ.coeFn_toLp (p := 2) (by simp) volume] with x h1 h2 h3
       rw [h1, h2, h3, chirpMulCLE_apply]) f
   rw [heq]
   exact (hmem f).coeFn_toLp
@@ -662,32 +672,34 @@ section Dilation
 /-- `L²`-normalized dilation `f ↦ (u ↦ |b|^{-1/2} f(u / b))` as a continuous linear equivalence on
 `𝓢(ℝ, ℂ)` for `b ≠ 0`. -/
 def scaleCLE (b : ℝ) (hb : b ≠ 0) : 𝓢(ℝ, ℂ) ≃L[ℂ] 𝓢(ℝ, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((((|b| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) •
       SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (smulRealCLE (E := ℝ) b⁻¹ (inv_ne_zero hb)))
     ((((|b⁻¹| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) •
       SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (smulRealCLE (E := ℝ) b hb))
-    (fun f ↦ by
+    (ContinuousLinearMap.ext fun f ↦ by
       ext u
-      simp only [smul_apply, smul_eq_mul, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-        Function.comp_apply, smulRealCLE_apply, ← mul_assoc, ← Complex.ofReal_mul]
-      have hsc : |b⁻¹| ^ (-(1 / 2 : ℝ)) * |b| ^ (-(1 / 2 : ℝ)) = 1 := by
-        rw [abs_inv, Real.inv_rpow (abs_nonneg b), ← Real.rpow_neg (abs_nonneg b), neg_neg,
-          ← Real.rpow_add (abs_pos.mpr hb), add_neg_cancel, Real.rpow_zero]
-      rw [hsc, Complex.ofReal_one, one_mul, inv_mul_cancel₀ hb, one_mul])
-    (fun f ↦ by
-      ext u
-      simp only [smul_apply, smul_eq_mul, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-        Function.comp_apply, smulRealCLE_apply, ← mul_assoc, ← Complex.ofReal_mul]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, smul_apply,
+        smul_eq_mul, SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+        smulRealCLE_apply, ← mul_assoc, ← Complex.ofReal_mul]
       have hsc : |b| ^ (-(1 / 2 : ℝ)) * |b⁻¹| ^ (-(1 / 2 : ℝ)) = 1 := by
         rw [abs_inv, Real.inv_rpow (abs_nonneg b), ← Real.rpow_neg (abs_nonneg b), neg_neg,
           ← Real.rpow_add (abs_pos.mpr hb), neg_add_cancel, Real.rpow_zero]
       rw [hsc, Complex.ofReal_one, one_mul, mul_inv_cancel₀ hb, one_mul])
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext u
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, smul_apply,
+        smul_eq_mul, SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+        smulRealCLE_apply, ← mul_assoc, ← Complex.ofReal_mul]
+      have hsc : |b⁻¹| ^ (-(1 / 2 : ℝ)) * |b| ^ (-(1 / 2 : ℝ)) = 1 := by
+        rw [abs_inv, Real.inv_rpow (abs_nonneg b), ← Real.rpow_neg (abs_nonneg b), neg_neg,
+          ← Real.rpow_add (abs_pos.mpr hb), add_neg_cancel, Real.rpow_zero]
+      rw [hsc, Complex.ofReal_one, one_mul, inv_mul_cancel₀ hb, one_mul])
 
 @[simp, grind =]
 theorem scaleCLE_apply (b : ℝ) (hb : b ≠ 0) (f : 𝓢(ℝ, ℂ)) (u : ℝ) :
     scaleCLE b hb f u = ((|b| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * f (u / b) := by
-  simp only [scaleCLE, ContinuousLinearEquiv.equivOfInverse_apply, smul_apply, smul_eq_mul,
+  simp only [scaleCLE, ContinuousLinearEquiv.coe_ofContinuousLinearMap, smul_apply, smul_eq_mul,
     SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, smulRealCLE_apply,
     div_eq_inv_mul]
 
@@ -696,8 +708,8 @@ theorem scaleCLE_symm (b : ℝ) (hb : b ≠ 0) :
     (scaleCLE b hb).symm = scaleCLE b⁻¹ (inv_ne_zero hb) := by
   ext f u
   rw [scaleCLE_apply, div_inv_eq_mul, mul_comm u b]
-  simp only [scaleCLE, ContinuousLinearEquiv.symm_equivOfInverse,
-    ContinuousLinearEquiv.equivOfInverse_apply, smul_apply, smul_eq_mul,
+  simp only [scaleCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap, smul_apply, smul_eq_mul,
     SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, smulRealCLE_apply]
 
 private lemma scaleCLE_apply_eq_unitaryDilate (b : ℝ) (hb : b ≠ 0) (f : 𝓢(ℝ, ℂ)) (u : ℝ) :
@@ -745,9 +757,9 @@ theorem scaleLIE_eq_dilateLinearIsometryEquiv (b : ℝ) (hb : b ≠ 0) :
     apply Lp.ext
     have hqmp : QuasiMeasurePreserving (fun u : ℝ ↦ b⁻¹ • u) volume volume :=
       Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hb)
-    filter_upwards [(scaleCLE b hb φ).coeFn_toLp 2 volume,
+    filter_upwards [(scaleCLE b hb φ).coeFn_toLp (p := 2) (by simp) volume,
       Lp.coeFn_dilateLinearIsometryEquiv b⁻¹ (inv_ne_zero hb) (φ.toLp 2),
-      hqmp.ae_eq_comp (φ.coeFn_toLp 2 volume)] with u h1 h2 h3
+      hqmp.ae_eq_comp (φ.coeFn_toLp (p := 2) (by simp) volume)] with u h1 h2 h3
     dsimp only [Function.comp_apply] at h3
     rw [h1, h2, h3]
     exact scaleCLE_apply_eq_unitaryDilate b hb φ u
@@ -885,7 +897,8 @@ private lemma tendsto_scaleCLE_toLp_of_schwartz {b : ℝ} (hb : b ≠ 0) (φ : �
   congr 1
   refine (eLpNorm_congr_ae ?_).symm
   filter_upwards [Lp.coeFn_sub ((scaleCLE b' hb'0 φ).toLp 2) ((scaleCLE b hb φ).toLp 2),
-    (scaleCLE b' hb'0 φ).coeFn_toLp 2 volume, (scaleCLE b hb φ).coeFn_toLp 2 volume]
+    (scaleCLE b' hb'0 φ).coeFn_toLp (p := 2) (by simp) volume,
+    (scaleCLE b hb φ).coeFn_toLp (p := 2) (by simp) volume]
     with u hsub h1 h2
   rw [hsub, Pi.sub_apply, Pi.sub_apply, h1, h2, scaleCLE_apply, scaleCLE_apply]
 
@@ -1374,9 +1387,10 @@ theorem tendsto_eLpNorm_lct1DSchwartz {ι : Type*} {l : Filter ι} {Aₘ : ι �
   refine hofReal.congr fun m ↦ ?_
   simp only [Function.comp_apply, lct1DLIE_toLp]
   have hsub : (lct1DSchwartz (Aₘ m) φ).toLp 2 volume - (lct1DSchwartz A φ).toLp 2 volume =
-      (lct1DSchwartz (Aₘ m) φ - lct1DSchwartz A φ).toLp 2 volume := rfl
+      (lct1DSchwartz (Aₘ m) φ - lct1DSchwartz A φ).toLp 2 volume :=
+    ((SchwartzMap.toLpCLM ℂ (E := ℝ) ℂ 2 volume).map_sub _ _).symm
   rw [hsub, SchwartzMap.norm_toLp, ENNReal.ofReal_toReal
-    ((lct1DSchwartz (Aₘ m) φ - lct1DSchwartz A φ).memLp 2 volume).eLpNorm_lt_top.ne]
+    ((lct1DSchwartz (Aₘ m) φ - lct1DSchwartz A φ).memLp 2 (by simp) volume).eLpNorm_lt_top.ne]
 
 /-! ### Classical special cases -/
 

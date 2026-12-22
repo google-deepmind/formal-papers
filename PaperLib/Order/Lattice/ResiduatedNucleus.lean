@@ -7,24 +7,34 @@ public import Mathlib.Order.Closure
 # Closure Operators, Interior Operators, Nuclei, and Conuclei on Residuated Lattices
 
 This module develops closure operators, interior operators, nuclei, and conuclei on posets and
-residuated lattices, establishes a direct bridge from `ResiduatedLattice.IsClosureOperator` to
-Mathlib's bundled `ClosureOperator`, and constructs the induced residuated lattice structures on
-the fixed-point images $A_\gamma$ and $A_\sigma$ together with preservation of commutativity,
-integrality, and cancellativity.
+residuated lattices, factors `ResiduatedLattice.IsClosureOperator` onto Mathlib's bundled
+`ClosureOperator`, and constructs the induced residuated lattice structures on the fixed-point
+images $A_\gamma$ and $A_\sigma$ together with preservation of commutativity, integrality, and
+cancellativity under standard Lean axioms.
 
 ## Main declarations
 
 - `ResiduatedLattice.IsClosureOperator`, `ResiduatedLattice.IsClosureOperator.toClosureOperator`,
   `ClosureOperator.isClosureOperator`, `ResiduatedLattice.IsInteriorOperator`: closure and interior
-  operator predicates on posets and bridge to Mathlib's `ClosureOperator`.
+  operator predicates on posets factored onto Mathlib's `ClosureOperator`.
 - `ResiduatedLattice.IsNucleus`, `ResiduatedLattice.IsConucleus`: multiplicative closure operators
   (nuclei) and unital multiplicative interior operators (conuclei) on residuated lattices.
 - `ResiduatedLattice.NucleusImage`, `ResiduatedLattice.NucleusImage.instResiduatedLattice`,
   `ResiduatedLattice.ConucleusImage`, `ResiduatedLattice.ConucleusImage.instResiduatedLattice`:
   fixed-point residuated lattices $A_\gamma$ and $A_\sigma$ of nuclei and conuclei.
+
+## References
+
+- N. Galatos, P. Jipsen, T. Kowalski, and H. Ono, *Residuated Lattices: An Algebraic Glimpse at
+  Substructural Logics*, Studies in Logic and the Foundations of Mathematics, vol. 151, Elsevier,
+  2007 (DOI: `10.1016/s0049-237x(07)x8002-9`).
+- N. Galatos and H. Ono, "Glivenko theorems for substructural logics over FL", *Journal of Symbolic
+  Logic* (2006), DOI: `10.2178/jsl/1164060460`.
+* Quentin Blomet, Bruno Da Ré, *Reaching Classicality through Transitive Closure*,
+  arXiv:2503.22492 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section ClosureAndInteriorOperators
 
@@ -32,38 +42,47 @@ namespace ResiduatedLattice
 
 variable {P : Type*} [PartialOrder P]
 
-/-- A unary operation $\gamma : P \to P$ on a poset $P$ is a closure operator if it is monotone,
-idempotent ($\gamma(\gamma(x)) = \gamma(x)$), and extensive ($x \le \gamma(x)$). -/
+/-- A unary operation $\gamma : P \to P$ on a poset $P$ is a closure operator if it is the
+underlying function of a Mathlib `ClosureOperator P` (equivalently: monotone, idempotent
+($\gamma(\gamma(x)) = \gamma(x)$), and extensive ($x \le \gamma(x)$)). -/
+@[expose]
 def IsClosureOperator (γ : P → P) : Prop :=
-  Monotone γ ∧ (∀ x : P, γ (γ x) = γ x) ∧ (∀ x : P, x ≤ γ x)
+  ∃ c : ClosureOperator P, (c : P → P) = γ
 
-/-- Definitional unfolding of `ResiduatedLattice.IsClosureOperator`. -/
+/-- Axiomatic characterization of `ResiduatedLattice.IsClosureOperator`. -/
 @[simp, grind =]
 lemma isClosureOperator_iff {γ : P → P} :
-    IsClosureOperator γ ↔ Monotone γ ∧ (∀ x : P, γ (γ x) = γ x) ∧ (∀ x : P, x ≤ γ x) := Iff.rfl
+    IsClosureOperator γ ↔ Monotone γ ∧ (∀ x : P, γ (γ x) = γ x) ∧ (∀ x : P, x ≤ γ x) :=
+  ⟨fun ⟨c, hc⟩ ↦ hc ▸ ⟨c.monotone, c.idempotent, c.le_closure⟩,
+   fun ⟨hm, hidem, hle⟩ ↦
+     ⟨{ toFun := γ, monotone' := hm, le_closure' := hle, idempotent' := hidem }, rfl⟩⟩
 
 /-- A closure operator is monotone. -/
-lemma IsClosureOperator.monotone {γ : P → P} (hγ : IsClosureOperator γ) : Monotone γ := hγ.1
+lemma IsClosureOperator.monotone {γ : P → P} (hγ : IsClosureOperator γ) : Monotone γ :=
+  let ⟨c, hc⟩ := hγ; hc ▸ c.monotone
 
 /-- A closure operator is idempotent: $\gamma(\gamma(x)) = \gamma(x)$. -/
 lemma IsClosureOperator.idempotent {γ : P → P} (hγ : IsClosureOperator γ) (x : P) :
-    γ (γ x) = γ x := hγ.2.1 x
+    γ (γ x) = γ x :=
+  let ⟨c, hc⟩ := hγ; hc ▸ c.idempotent x
 
 /-- A closure operator is extensive: $x \le \gamma(x)$. -/
 lemma IsClosureOperator.le_apply {γ : P → P} (hγ : IsClosureOperator γ) (x : P) : x ≤ γ x :=
-  hγ.2.2 x
+  let ⟨c, hc⟩ := hγ; hc ▸ c.le_closure x
 
 /-- For a closure operator $\gamma$ and a $\gamma$-closed element $y$,
 $\gamma(x) \le y \iff x \le y$. -/
 lemma IsClosureOperator.apply_le_iff {γ : P → P} (hγ : IsClosureOperator γ) {x y : P}
-    (hy : γ y = y) : γ x ≤ y ↔ x ≤ y :=
-  ⟨fun h ↦ le_trans (hγ.le_apply x) h, fun h ↦ hy ▸ hγ.monotone h⟩
+    (hy : γ y = y) : γ x ≤ y ↔ x ≤ y := by
+  rcases hγ with ⟨c, rfl⟩
+  exact (c.isClosed_iff.mpr hy).closure_le_iff
 
 /-- The identity map on any poset is a closure operator. -/
 lemma isClosureOperator_id : IsClosureOperator (id : P → P) :=
-  ⟨monotone_id, fun _ ↦ rfl, fun _ ↦ le_rfl⟩
+  ⟨ClosureOperator.id P, rfl⟩
 
 /-- Bundle a unary operation satisfying `IsClosureOperator` as a Mathlib `ClosureOperator`. -/
+@[expose]
 def IsClosureOperator.toClosureOperator {γ : P → P} (hγ : IsClosureOperator γ) :
     ClosureOperator P where
   toFun := γ
@@ -86,10 +105,11 @@ lemma IsClosureOperator.toClosureOperator_isClosed_iff {γ : P → P} (hγ : IsC
 
 /-- Every Mathlib `ClosureOperator` on a poset satisfies `ResiduatedLattice.IsClosureOperator`. -/
 lemma _root_.ClosureOperator.isClosureOperator (c : ClosureOperator P) : IsClosureOperator c :=
-  ⟨c.monotone, c.idempotent, c.le_closure⟩
+  ⟨c, rfl⟩
 
 /-- A unary operation $\sigma : P \to P$ on a poset $P$ is an interior operator if it is monotone,
 idempotent ($\sigma(\sigma(x)) = \sigma(x)$), and contractive ($\sigma(x) \le x$). -/
+@[expose]
 def IsInteriorOperator (σ : P → P) : Prop :=
   Monotone σ ∧ (∀ x : P, σ (σ x) = σ x) ∧ (∀ x : P, σ x ≤ x)
 
@@ -136,6 +156,7 @@ variable {A : Type*} [ResiduatedLattice A]
 
 /-- A closure operator $\gamma : A \to A$ on a residuated lattice $A$ is a nucleus if
 $\gamma(x) \cdot \gamma(y) \le \gamma(x \cdot y)$ for all $x, y \in A$. -/
+@[expose]
 def IsNucleus (γ : A → A) : Prop := IsClosureOperator γ ∧ ∀ x y : A, γ x * γ y ≤ γ (x * y)
 
 /-- Definitional unfolding of `ResiduatedLattice.IsNucleus`. -/
@@ -193,6 +214,7 @@ theorem IsNucleus.rdiv_apply_right_of_fixed {γ : A → A} (hγ : IsNucleus γ) 
 
 /-- An interior operator $\sigma : A \to A$ on a residuated lattice $A$ is a conucleus if
 $\sigma(x) \cdot \sigma(y) \le \sigma(x \cdot y)$ for all $x, y \in A$ and $\sigma(1) = 1$. -/
+@[expose]
 def IsConucleus (σ : A → A) : Prop :=
   IsInteriorOperator σ ∧ (∀ x y : A, σ x * σ y ≤ σ (x * y)) ∧ σ 1 = 1
 
@@ -235,6 +257,7 @@ namespace ResiduatedLattice
 
 /-- The nuclear image $A_\gamma = \{x \in A \mid \gamma(x) = x\}$ of a unary map
 $\gamma : A \to A$. -/
+@[expose]
 def NucleusImage {A : Type*} (γ : A → A) : Type _ := {x : A // γ x = x}
 
 namespace NucleusImage
@@ -244,7 +267,8 @@ lemma nucleusImage_def {A : Type*} (γ : A → A) : NucleusImage γ = {x : A // 
 
 /-- Two elements of `NucleusImage γ` are equal iff their underlying values in `A` coincide. -/
 @[ext]
-lemma ext {A : Type*} {γ : A → A} {x y : NucleusImage γ} (h : x.1 = y.1) : x = y := Subtype.ext h
+lemma ext {A : Type*} {γ : A → A} {x y : NucleusImage γ} (h : x.val = y.val) : x = y :=
+    Subtype.ext h
 
 variable {A : Type*} [ResiduatedLattice A] {γ : A → A}
 
@@ -252,56 +276,57 @@ variable {A : Type*} [ResiduatedLattice A] {γ : A → A}
 $\gamma : A \to A$, with meets and divisions inherited from $A$, joins
 $x \sqcup_\gamma y = \gamma(x \sqcup y)$, multiplication $x \cdot_\gamma y = \gamma(x \cdot y)$,
 and unit $1_\gamma = \gamma(1)$. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def instResiduatedLattice (hγ : IsNucleus γ) : ResiduatedLattice (NucleusImage γ) where
-  le x y := x.1 ≤ y.1
-  lt x y := x.1 < y.1
-  le_refl x := le_refl x.1
+  le x y := x.val ≤ y.val
+  lt x y := x.val < y.val
+  le_refl x := le_refl x.val
   le_trans _ _ _ := le_trans
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
-  sup x y := ⟨γ (x.1 ⊔ y.1), hγ.1.idempotent (x.1 ⊔ y.1)⟩
-  le_sup_left x y := le_trans le_sup_left (hγ.1.le_apply (x.1 ⊔ y.1))
-  le_sup_right x y := le_trans le_sup_right (hγ.1.le_apply (x.1 ⊔ y.1))
-  sup_le _ _ z hxz hyz := (hγ.1.apply_le_iff z.2).mpr (sup_le hxz hyz)
-  inf x y := ⟨x.1 ⊓ y.1, le_antisymm (le_inf
-    ((hγ.1.monotone (inf_le_left (a := x.1) (b := y.1))).trans x.2.le)
-    ((hγ.1.monotone (inf_le_right (a := x.1) (b := y.1))).trans y.2.le))
-    (hγ.1.le_apply (x.1 ⊓ y.1))⟩
+  sup x y := ⟨γ (x.val ⊔ y.val), hγ.1.idempotent (x.val ⊔ y.val)⟩
+  le_sup_left x y := le_trans le_sup_left (hγ.1.le_apply (x.val ⊔ y.val))
+  le_sup_right x y := le_trans le_sup_right (hγ.1.le_apply (x.val ⊔ y.val))
+  sup_le _ _ z hxz hyz := (hγ.1.apply_le_iff z.property).mpr (sup_le hxz hyz)
+  inf x y := ⟨x.val ⊓ y.val, le_antisymm (le_inf
+    ((hγ.1.monotone (inf_le_left (a := x.val) (b := y.val))).trans x.property.le)
+    ((hγ.1.monotone (inf_le_right (a := x.val) (b := y.val))).trans y.property.le))
+    (hγ.1.le_apply (x.val ⊓ y.val))⟩
   inf_le_left _ _ := inf_le_left
   inf_le_right _ _ := inf_le_right
   le_inf _ _ _ := le_inf
-  mul x y := ⟨γ (x.1 * y.1), hγ.1.idempotent (x.1 * y.1)⟩
+  mul x y := ⟨γ (x.val * y.val), hγ.1.idempotent (x.val * y.val)⟩
   one := ⟨γ 1, hγ.1.idempotent 1⟩
   mul_assoc x y z := Subtype.ext (by
-    calc γ (γ (x.1 * y.1) * z.1) = γ (γ (x.1 * y.1) * γ z.1) := by rw [z.2]
-      _ = γ (x.1 * (y.1 * z.1)) := by rw [hγ.mul_gamma_eq, mul_assoc]
-      _ = γ (x.1 * γ (y.1 * z.1)) := by rw [← hγ.mul_gamma_eq x.1, x.2])
-  one_mul x := Subtype.ext ((congrArg (fun t ↦ γ (γ 1 * t)) x.2.symm).trans
-    ((hγ.mul_gamma_eq 1 x.1).trans ((congrArg γ (one_mul x.1)).trans x.2)))
-  mul_one x := Subtype.ext ((congrArg (fun t ↦ γ (t * γ 1)) x.2.symm).trans
-    ((hγ.mul_gamma_eq x.1 1).trans ((congrArg γ (mul_one x.1)).trans x.2)))
-  ldiv x z := ⟨ldiv x.1 z.1, hγ.apply_ldiv_of_fixed x.1 z.2⟩
-  rdiv z y := ⟨rdiv z.1 y.1, hγ.apply_rdiv_of_fixed y.1 z.2⟩
+    calc γ (γ (x.val * y.val) * z.val) = γ (γ (x.val * y.val) * γ z.val) := by rw [z.property]
+      _ = γ (x.val * (y.val * z.val)) := by rw [hγ.mul_gamma_eq, mul_assoc]
+      _ = γ (x.val * γ (y.val * z.val)) := by rw [← hγ.mul_gamma_eq x.val, x.property])
+  one_mul x := Subtype.ext ((congrArg (fun t ↦ γ (γ 1 * t)) x.property.symm).trans
+    ((hγ.mul_gamma_eq 1 x.val).trans ((congrArg γ (one_mul x.val)).trans x.property)))
+  mul_one x := Subtype.ext ((congrArg (fun t ↦ γ (t * γ 1)) x.property.symm).trans
+    ((hγ.mul_gamma_eq x.val 1).trans ((congrArg γ (mul_one x.val)).trans x.property)))
+  ldiv x z := ⟨ldiv x.val z.val, hγ.apply_ldiv_of_fixed x.val z.property⟩
+  rdiv z y := ⟨rdiv z.val y.val, hγ.apply_rdiv_of_fixed y.val z.property⟩
   mul_le_iff_le_rdiv x y z :=
-    (hγ.1.apply_le_iff z.2).trans (ResiduatedLattice.mul_le_iff_le_rdiv x.1 y.1 z.1)
+    (hγ.1.apply_le_iff z.property).trans (ResiduatedLattice.mul_le_iff_le_rdiv x.val y.val z.val)
   mul_le_iff_le_ldiv x y z :=
-    (hγ.1.apply_le_iff z.2).trans (ResiduatedLattice.mul_le_iff_le_ldiv x.1 y.1 z.1)
+    (hγ.1.apply_le_iff z.property).trans (ResiduatedLattice.mul_le_iff_le_ldiv x.val y.val z.val)
 
 /-- The nuclear image of a commutative residuated lattice is commutative. -/
 theorem isComm (hγ : IsNucleus γ) (hcomm : IsComm A) :
     @IsComm (NucleusImage γ) (instResiduatedLattice hγ).toResiduatedLatticeOps :=
-  fun x y ↦ Subtype.ext (congrArg γ (hcomm x.1 y.1))
+  fun x y ↦ Subtype.ext (congrArg γ (hcomm x.val y.val))
 
 /-- The nuclear image of an integral residuated lattice is integral. -/
 theorem isIntegral (hγ : IsNucleus γ) (hint : IsIntegral A) :
     @IsIntegral (NucleusImage γ) (instResiduatedLattice hγ).toResiduatedLatticeOps :=
-  fun x ↦ show x.1 ≤ γ 1 from x.2 ▸ hγ.1.monotone (hint x.1)
+  fun x ↦ show x.val ≤ γ 1 from x.property ▸ hγ.1.monotone (hint x.val)
 
 end NucleusImage
 
 /-- The conuclear image $A_\sigma = \{x \in A \mid \sigma(x) = x\}$ of a unary map
 $\sigma : A \to A$. -/
+@[expose]
 def ConucleusImage {A : Type*} (σ : A → A) : Type _ := {x : A // σ x = x}
 
 namespace ConucleusImage
@@ -311,7 +336,8 @@ lemma conucleusImage_def {A : Type*} (σ : A → A) : ConucleusImage σ = {x : A
 
 /-- Two elements of `ConucleusImage σ` are equal iff their underlying values in `A` coincide. -/
 @[ext]
-lemma ext {A : Type*} {σ : A → A} {x y : ConucleusImage σ} (h : x.1 = y.1) : x = y := Subtype.ext h
+lemma ext {A : Type*} {σ : A → A} {x y : ConucleusImage σ} (h : x.val = y.val) : x = y :=
+    Subtype.ext h
 
 variable {A : Type*} [ResiduatedLattice A] {σ : A → A}
 
@@ -319,45 +345,45 @@ variable {A : Type*} [ResiduatedLattice A] {σ : A → A}
 $\sigma : A \to A$, where joins, products, and $1$ agree with those of $A$, meets are
 $x \sqcap_\sigma y = \sigma(x \sqcap y)$, and residuals are $x \backslash_\sigma z =
 \sigma(x \backslash z)$ and $z /_\sigma y = \sigma(z / y)$. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def instResiduatedLattice (hσ : IsConucleus σ) : ResiduatedLattice (ConucleusImage σ) where
-  le x y := x.1 ≤ y.1
-  lt x y := x.1 < y.1
-  le_refl x := le_refl x.1
+  le x y := x.val ≤ y.val
+  lt x y := x.val < y.val
+  le_refl x := le_refl x.val
   le_trans _ _ _ := le_trans
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
-  sup x y := ⟨x.1 ⊔ y.1, le_antisymm (hσ.1.le_self (x.1 ⊔ y.1)) (sup_le
-    (x.2.symm.le.trans (hσ.1.monotone (le_sup_left (a := x.1) (b := y.1))))
-    (y.2.symm.le.trans (hσ.1.monotone (le_sup_right (a := x.1) (b := y.1)))))⟩
+  sup x y := ⟨x.val ⊔ y.val, le_antisymm (hσ.1.le_self (x.val ⊔ y.val)) (sup_le
+    (x.property.symm.le.trans (hσ.1.monotone (le_sup_left (a := x.val) (b := y.val))))
+    (y.property.symm.le.trans (hσ.1.monotone (le_sup_right (a := x.val) (b := y.val)))))⟩
   le_sup_left _ _ := le_sup_left
   le_sup_right _ _ := le_sup_right
   sup_le _ _ _ := sup_le
-  inf x y := ⟨σ (x.1 ⊓ y.1), hσ.1.idempotent (x.1 ⊓ y.1)⟩
-  inf_le_left x y := le_trans (hσ.1.le_self (x.1 ⊓ y.1)) inf_le_left
-  inf_le_right x y := le_trans (hσ.1.le_self (x.1 ⊓ y.1)) inf_le_right
-  le_inf x _ _ hxy hxz := (hσ.1.le_iff_le_apply x.2).mp (le_inf hxy hxz)
-  mul x y := ⟨x.1 * y.1, hσ.map_mul_of_fixed x.2 y.2⟩
+  inf x y := ⟨σ (x.val ⊓ y.val), hσ.1.idempotent (x.val ⊓ y.val)⟩
+  inf_le_left x y := le_trans (hσ.1.le_self (x.val ⊓ y.val)) inf_le_left
+  inf_le_right x y := le_trans (hσ.1.le_self (x.val ⊓ y.val)) inf_le_right
+  le_inf x _ _ hxy hxz := (hσ.1.le_iff_le_apply x.property).mp (le_inf hxy hxz)
+  mul x y := ⟨x.val * y.val, hσ.map_mul_of_fixed x.property y.property⟩
   one := ⟨1, hσ.map_one⟩
-  mul_assoc x y z := Subtype.ext (mul_assoc x.1 y.1 z.1)
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
-  ldiv x z := ⟨σ (ldiv x.1 z.1), hσ.1.idempotent (ldiv x.1 z.1)⟩
-  rdiv z y := ⟨σ (rdiv z.1 y.1), hσ.1.idempotent (rdiv z.1 y.1)⟩
+  mul_assoc x y z := Subtype.ext (mul_assoc x.val y.val z.val)
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
+  ldiv x z := ⟨σ (ldiv x.val z.val), hσ.1.idempotent (ldiv x.val z.val)⟩
+  rdiv z y := ⟨σ (rdiv z.val y.val), hσ.1.idempotent (rdiv z.val y.val)⟩
   mul_le_iff_le_rdiv x y z :=
-    (ResiduatedLattice.mul_le_iff_le_rdiv x.1 y.1 z.1).trans (hσ.1.le_iff_le_apply x.2)
+    (ResiduatedLattice.mul_le_iff_le_rdiv x.val y.val z.val).trans (hσ.1.le_iff_le_apply x.property)
   mul_le_iff_le_ldiv x y z :=
-    (ResiduatedLattice.mul_le_iff_le_ldiv x.1 y.1 z.1).trans (hσ.1.le_iff_le_apply y.2)
+    (ResiduatedLattice.mul_le_iff_le_ldiv x.val y.val z.val).trans (hσ.1.le_iff_le_apply y.property)
 
 /-- The conuclear image of an integral residuated lattice is integral. -/
 theorem isIntegral (hσ : IsConucleus σ) (hint : IsIntegral A) :
     @IsIntegral (ConucleusImage σ) (instResiduatedLattice hσ).toResiduatedLatticeOps :=
-  fun x ↦ hint x.1
+  fun x ↦ hint x.val
 
 /-- The conuclear image of a commutative residuated lattice is commutative. -/
 theorem isComm (hσ : IsConucleus σ) (hcomm : IsComm A) :
     @IsComm (ConucleusImage σ) (instResiduatedLattice hσ).toResiduatedLatticeOps :=
-  fun x y ↦ Subtype.ext (hcomm x.1 y.1)
+  fun x y ↦ Subtype.ext (hcomm x.val y.val)
 
 /-- The conuclear image of a cancellative residuated lattice is cancellative. -/
 theorem isCancellative (hσ : IsConucleus σ) (hcanc : IsCancellative A) :
@@ -385,6 +411,7 @@ lemma not_isInteriorOperator_sub_one_int : ¬ IsInteriorOperator (fun x : ℤ �
   fun h ↦ absurd (h.idempotent 0) (by decide)
 
 /-- Non-identity nucleus $x \mapsto x \sqcup (-1)$ on `NonposIntRL`. -/
+@[expose]
 def maxNegOneNonposIntRL (x : NonposIntRL) : NonposIntRL :=
   x ⊔ (⟨-1, by decide⟩ : NonposIntRL)
 
@@ -395,18 +422,19 @@ lemma maxNegOneNonposIntRL_apply (x : NonposIntRL) :
 
 /-- `maxNegOneNonposIntRL` is a nucleus on `NonposIntRL`. -/
 lemma isNucleus_maxNegOneNonposIntRL : IsNucleus maxNegOneNonposIntRL :=
-  ⟨⟨fun _ _ h ↦ sup_le_sup_right h _,
+  ⟨isClosureOperator_iff.mpr ⟨fun _ _ h ↦ sup_le_sup_right h _,
     fun x ↦ (sup_assoc x _ _).trans (congrArg (x ⊔ ·) (sup_idem _)),
     fun _ ↦ le_sup_left⟩,
    fun x y ↦ by
-     have hx := x.2; have hy := y.2
-     change max x.1 (-1) + max y.1 (-1) ≤ max (x.1 + y.1) (-1); omega⟩
+     have hx := x.property; have hy := y.property
+     change max x.val (-1) + max y.val (-1) ≤ max (x.val + y.val) (-1); omega⟩
 
 /-- Non-tautology witness: the constant map $x \mapsto 1$ on `IntRL` is not a nucleus. -/
 lemma not_isNucleus_const_zero_intRL : ¬ IsNucleus (fun _ : IntRL ↦ (1 : IntRL)) :=
   fun h ↦ absurd (IntRL.mk_le_mk.mp (h.1.le_apply ⟨1⟩)) (by decide)
 
 /-- Non-identity conucleus $x \mapsto x \sqcap 1$ (truncation above at $0$) on `IntRL`. -/
+@[expose]
 def minOneIntRL (x : IntRL) : IntRL := x ⊓ 1
 
 /-- Pointwise evaluation of `minOneIntRL`. -/
@@ -432,7 +460,7 @@ namespace NucleusImage
 scoped instance instNontrivialMaxNegOneNonposIntRL :
     Nontrivial (NucleusImage maxNegOneNonposIntRL) :=
   ⟨⟨⟨0, le_rfl⟩, Subtype.ext (by decide)⟩, ⟨⟨-1, by decide⟩, Subtype.ext (by decide)⟩,
-   fun h ↦ absurd (congrArg (fun u ↦ u.1.1) h) (by decide)⟩
+   fun h ↦ absurd (congrArg (fun u ↦ u.val.val) h) (by decide)⟩
 
 end NucleusImage
 
@@ -442,7 +470,7 @@ namespace ConucleusImage
 scoped instance instNontrivialMinOneIntRL :
     Nontrivial (ConucleusImage minOneIntRL) :=
   ⟨⟨⟨0⟩, IntRL.ext (by decide)⟩, ⟨⟨-1⟩, IntRL.ext (by decide)⟩,
-   fun h ↦ absurd (congrArg (fun u ↦ u.1.val) h) (by decide)⟩
+   fun h ↦ absurd (congrArg (fun u ↦ u.val.val) h) (by decide)⟩
 
 end ConucleusImage
 

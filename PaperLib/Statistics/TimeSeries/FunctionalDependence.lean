@@ -14,10 +14,12 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Independence.ZeroOne
+import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Probability.Ergodic.Bernoulli.Action
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Martingale.Convergence
@@ -58,12 +60,17 @@ and the three-regime polynomial convolution variance rate for $\gamma > 1/2$.
   `ProbabilityTheory.tsum_sq_sum_shifted_div_sq_le_of_lt_one`,
   `ProbabilityTheory.tsum_sq_sum_shifted_div_sq_le_polyConvolutionRate`: three-regime polynomial
   convolution variance rates for $\gamma > 1$, $\gamma = 1$, and $1/2 < \gamma < 1$.
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal NNReal ProbabilityTheory RealInnerProductSpace Topology
+open scoped ENNReal NNReal ProbabilityTheory Topology
 
 namespace ProbabilityTheory
 
@@ -100,124 +107,27 @@ theorem measurePreserving_intShift_infinitePi_const {E : Type*} [MeasurableSpace
   ⟨measurable_intShift,
     Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℤ ↦ μ) (add_left_injective 1)⟩
 
-private lemma measurable_comp_intShift_iterate_blockSigma {E F : Type*}
-    [MeasurableSpace E] [MeasurableSpace F] {S : Set ℤ} {g : (ℤ → E) → F} (k : ℕ)
-    (hg : Measurable[TauCeti.Probability.blockSigma (fun i (x : ℤ → E) ↦ x i) S] g) :
-    Measurable[TauCeti.Probability.blockSigma (fun i (x : ℤ → E) ↦ x i)
-      ((· + (k : ℤ)) '' S)] (fun x ↦ g ((intShift E)^[k] x)) := by
-  have hle : MeasurableSpace.comap ((intShift E)^[k])
-      (TauCeti.Probability.blockSigma (fun i (x : ℤ → E) ↦ x i) S) ≤
-      TauCeti.Probability.blockSigma (fun i (x : ℤ → E) ↦ x i) ((· + (k : ℤ)) '' S) := by
-    rw [TauCeti.Probability.blockSigma_def, MeasurableSpace.comap_iSup]
-    refine iSup_le fun i ↦ ?_
-    rw [MeasurableSpace.comap_iSup]
-    refine iSup_le fun hi ↦ ?_
-    rw [MeasurableSpace.comap_comp]
-    have hcomp : ((fun x : ℤ → E ↦ x i) ∘ (intShift E)^[k]) = fun x ↦ x (i + (k : ℤ)) := by
-      ext x; exact intShift_iterate_apply E k x i
-    rw [hcomp]
-    have hmem : i + (k : ℤ) ∈ (· + (k : ℤ)) '' S := ⟨i, hi, rfl⟩
-    exact (TauCeti.Probability.measurable_blockSigma_of_mem
-      (Z := fun j (x : ℤ → E) ↦ x j) hmem).comap_le
-  exact (hg.comp (Measurable.of_comap_le le_rfl)).mono hle le_rfl
-
 /-- **Ergodicity of the two-sided Bernoulli shift.** For any measurable space `E` and any
 probability measure `μ` on `E`, the two-sided left shift `intShift E` is ergodic for the i.i.d.
 product law `Measure.infinitePi (fun _ : ℤ ↦ μ)`. -/
 theorem ergodic_intShift_infinitePi_const {E : Type*} [MeasurableSpace E]
     (μ : Measure E) [IsProbabilityMeasure μ] :
     Ergodic (intShift E) (Measure.infinitePi fun _ : ℤ ↦ μ) := by
-  set P : Measure (ℤ → E) := Measure.infinitePi fun _ : ℤ ↦ μ
-  have hmp : MeasurePreserving (intShift E) P P := measurePreserving_intShift_infinitePi_const μ
-  refine Ergodic.of_preimage_eq hmp fun s hs hs_inv ↦ ?_
-  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace (ℤ → E)) :=
-    { seq := fun n ↦ TauCeti.Probability.blockSigma (fun i (x : ℤ → E) ↦ x i)
-        (Set.Icc (-(n : ℤ)) (n : ℤ))
-      mono' := fun _ _ hmn ↦ TauCeti.Probability.blockSigma_mono
-        (Set.Icc_subset_Icc (neg_le_neg (Int.ofNat_le.mpr hmn)) (Int.ofNat_le.mpr hmn))
-      le' := fun _ ↦ TauCeti.Probability.blockSigma_le _ fun i _ ↦ measurable_pi_apply i }
-  have hℱ_sup : (⨆ n : ℕ, ℱ n) = (inferInstance : MeasurableSpace (ℤ → E)) := by
-    refine le_antisymm (iSup_le fun n ↦ ℱ.le n) (iSup_le fun k ↦ ?_)
-    have hk : k ∈ Set.Icc (-(k.natAbs : ℤ)) (k.natAbs : ℤ) :=
-      ⟨neg_le.mp (by simpa [abs_le] using Int.le_natAbs (a := -k)), Int.le_natAbs⟩
-    exact (TauCeti.Probability.measurable_blockSigma_of_mem
-      (Z := fun i (x : ℤ → E) ↦ x i) hk).comap_le.trans (le_iSup (fun n ↦ ℱ n) k.natAbs)
-  let f : (ℤ → E) → ℝ := s.indicator (fun _ ↦ (1 : ℝ))
-  have hf_sm : StronglyMeasurable f := stronglyMeasurable_const.indicator hs
-  have hf_mem : MemLp f 2 P := MemLp.of_bound hf_sm.aestronglyMeasurable 1
-    (ae_of_all _ fun x ↦ by by_cases hx : x ∈ s <;> simp [f, hx])
-  have hf_int : ∫ x, f x ∂P = P.real s := by simp [f, integral_indicator_const _ hs]
-  have hf_inv : ∀ k : ℕ, f ∘ (intShift E)^[k] = f := fun k ↦ by
-    have hpre : (intShift E)^[k] ⁻¹' s = s := by
-      induction k with
-      | zero => simp
-      | succ k ih => rw [Function.iterate_succ, Set.preimage_comp, ih, hs_inv]
-    ext x
-    have hmem : (intShift E)^[k] x ∈ s ↔ x ∈ s := by
-      simpa only [Set.mem_preimage] using Set.ext_iff.mp hpre x
-    by_cases hx : x ∈ s <;> simp [f, hx, hmem]
-  let g : ℕ → (ℤ → E) → ℝ := fun n ↦ P[f | ℱ n]
-  let gShift : ℕ → (ℤ → E) → ℝ := fun n x ↦ g n ((intShift E)^[2 * n + 1] x)
-  have hg_mem : ∀ n, MemLp (g n) 2 P := fun n ↦ hf_mem.condExp one_le_two
-  have hgShift_mem : ∀ n, MemLp (gShift n) 2 P := fun n ↦
-    (hg_mem n).comp_measurePreserving (hmp.iterate (2 * n + 1))
-  have hconv : Tendsto (fun n ↦ eLpNorm (g n - f) 2 P) atTop (𝓝 0) := by
-    have htop : P[f | ⨆ n, ℱ n] = f := by
-      rw [hℱ_sup]; exact condExp_of_stronglyMeasurable le_rfl hf_sm (hf_mem.integrable one_le_two)
-    simpa only [g, htop] using hf_mem.tendsto_eLpNorm_condExp (ℱ := ℱ) (by simp : (2 : ℝ≥0∞) ≠ ∞)
-  have hg_Lp : Tendsto (fun n ↦ (hg_mem n).toLp (g n)) atTop (𝓝 (hf_mem.toLp f)) := by
-    rw [tendsto_iff_edist_tendsto_0]; simpa only [Lp.edist_toLp_toLp] using hconv
-  have hgShift_Lp :
-      Tendsto (fun n ↦ (hgShift_mem n).toLp (gShift n)) atTop (𝓝 (hf_mem.toLp f)) := by
-    rw [tendsto_iff_edist_tendsto_0]
-    refine hconv.congr fun n ↦ ?_
-    rw [Lp.edist_toLp_toLp, show gShift n - f = (g n - f) ∘ (intShift E)^[2 * n + 1] by
-      ext x; simpa [gShift] using (congrFun (hf_inv (2 * n + 1)) x).symm]
-    exact (eLpNorm_comp_measurePreserving ((hg_mem n).sub hf_mem).aestronglyMeasurable
-      (hmp.iterate (2 * n + 1))).symm
-  have hprod_const : ∀ n, ∫ x, g n x * gShift n x ∂P = (P.real s) ^ 2 := fun n ↦ by
-    have hdisj : Disjoint (Set.Icc (-(n : ℤ)) (n : ℤ))
-        ((· + ((2 * n + 1 : ℕ) : ℤ)) '' Set.Icc (-(n : ℤ)) (n : ℤ)) := by
-      rw [Set.disjoint_left]; rintro i ⟨_, hi2⟩ ⟨j, ⟨hj1, _⟩, rfl⟩; push_cast at hi2 ⊢; omega
-    have hi := (TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : ℤ ↦ μ)).precomp
-      (Subtype.val_injective (p := fun i : ℤ ↦ i ∈ Set.Icc (-(n : ℤ)) (n : ℤ) ∪
-        ((· + ((2 * n + 1 : ℕ) : ℤ)) '' Set.Icc (-(n : ℤ)) (n : ℤ))))
-    have hind : IndepFun (g n) (gShift n) P :=
-      TauCeti.Probability.indepFun_of_measurable_blockSigma hi
-        (fun i _ ↦ measurable_pi_apply i) hdisj stronglyMeasurable_condExp.measurable
-        (measurable_comp_intShift_iterate_blockSigma (2 * n + 1)
-          stronglyMeasurable_condExp.measurable)
-    rw [hind.integral_fun_mul_eq_mul_integral
-      (hg_mem n).aestronglyMeasurable (hgShift_mem n).aestronglyMeasurable]
-    have hg_int : ∫ x, g n x ∂P = P.real s := by rw [integral_condExp (ℱ.le n), hf_int]
-    have hmap := (hmp.iterate (2 * n + 1)).map_eq
-    have hgShift_int : ∫ x, gShift n x ∂P = P.real s := by
-      change ∫ x, g n ((intShift E)^[2 * n + 1] x) ∂P = P.real s
-      rw [← integral_map (hmp.iterate (2 * n + 1)).measurable.aemeasurable
-        (hmap.symm ▸ (hg_mem n).aestronglyMeasurable), hmap, hg_int]
-    rw [hg_int, hgShift_int, sq]
-  have hinner_tendsto : Tendsto (fun n ↦ ∫ x, g n x * gShift n x ∂P) atTop
-      (𝓝 (∫ x, f x * f x ∂P)) := by
-    have hinner_eq : ∀ n, inner ℝ ((hg_mem n).toLp (g n)) ((hgShift_mem n).toLp (gShift n)) =
-        ∫ x, g n x * gShift n x ∂P := fun n ↦ by
-      rw [L2.inner_def]; refine integral_congr_ae ?_
-      filter_upwards [(hg_mem n).coeFn_toLp, (hgShift_mem n).coeFn_toLp] with x h1 h2
-      simp only [RCLike.inner_apply, conj_trivial, h1, h2, mul_comm]
-    have hinner_f : inner ℝ (hf_mem.toLp f) (hf_mem.toLp f) = ∫ x, f x * f x ∂P := by
-      rw [L2.inner_def]; refine integral_congr_ae ?_
-      filter_upwards [hf_mem.coeFn_toLp] with x h1; simp only [RCLike.inner_apply, conj_trivial, h1]
-    simpa only [hinner_eq, hinner_f] using Filter.Tendsto.inner (𝕜 := ℝ) hg_Lp hgShift_Lp
-  have hf_sq : ∫ x, f x * f x ∂P = P.real s := by
-    rw [show (fun x ↦ f x * f x) = f by ext x; by_cases hx : x ∈ s <;> simp [f, hx], hf_int]
-  have hsq : (P.real s) ^ 2 = P.real s :=
-    tendsto_nhds_unique tendsto_const_nhds
-      (by simpa only [hprod_const, hf_sq] using hinner_tendsto)
-  rcases mul_eq_zero.mp (show P.real s * (P.real s - 1) = 0 by linarith) with h0 | h1
-  · exact eventuallyEmptyOrUniv_iff.2 (Or.inr (ae_iff.mpr (by
-      simpa using ((ENNReal.toReal_eq_zero_iff (P s)).mp (by rwa [← measureReal_def])).resolve_right
-        (measure_ne_top P s))))
-  · exact eventuallyEmptyOrUniv_iff.2 (Or.inl ((mem_ae_iff_prob_eq_one hs).2
-      ((ENNReal.toReal_eq_one_iff (P s)).mp (sub_eq_zero.mp (by rwa [← measureReal_def])))))
+  have hshift : intShift E = SymbolicDynamics.FullShift.shift (1 : ℤ) := by
+    funext x t
+    simp [intShift_apply, add_comm]
+  let := arrowAction (G := Multiplicative ℤ) (A := ℤ) (B := E)
+  have h := TauCeti.Probability.ergodicSMul_arrowAction_multiplicative_infinitePi_const
+    (Λ := ℤ) (ν := μ)
+  refine Ergodic.of_preimage_eq (measurePreserving_intShift_infinitePi_const μ) fun s hs hinv ↦
+    h.aeconst_of_forall_preimage_smul_ae_eq hs fun g ↦ ?_
+  rw [hshift] at hinv
+  have hg : (fun x : ℤ → E ↦ g • x) = SymbolicDynamics.FullShift.shift (-Multiplicative.toAdd g) :=
+    funext (SymbolicDynamics.FullShift.arrowAction_multiplicative_smul_eq_shift g)
+  have hk := SymbolicDynamics.FullShift.preimage_shift_zsmul_eq_of_preimage_shift_eq hinv
+    (-Multiplicative.toAdd g)
+  rw [smul_eq_mul, mul_one] at hk
+  rw [hg, hk]
 
 end TwoSidedShift
 
@@ -237,7 +147,7 @@ lemma innovationFiltration_def (E : Type*) [MeasurableSpace E] (j : ℤ) :
 /-- Pullback characterization of `innovationFiltration`. -/
 lemma innovationFiltration_eq_comap_restrict (E : Type*) [MeasurableSpace E] (j : ℤ) :
     innovationFiltration E j =
-      MeasurableSpace.comap (fun (x : ℤ → E) (k : {i : ℤ // i ≤ j}) ↦ x k.1) inferInstance :=
+      MeasurableSpace.comap (fun (x : ℤ → E) (k : {i : ℤ // i ≤ j}) ↦ x k.val) inferInstance :=
   TauCeti.Probability.blockSigma_eq_comap_restrict _ _
 
 /-- `innovationFiltration E` is monotone in the time index `j : ℤ`. -/
@@ -326,8 +236,12 @@ theorem tendsto_eLpNorm_condExp_innovationFiltration_neg
   have hconst : μ[X | ⨅ L : ℕ, 𝔽 L] =ᵐ[μ] fun _ ↦ ∫ x, X x ∂μ :=
     TauCeti.MeasureTheory.condExp_ae_eq_integral_of_forall_zero_or_one hinf_le
       (fun _ hs ↦ measure_zero_or_one_iInf_innovationFiltration P hs) X
-  exact (hX.tendsto_eLpNorm_condExp_iInf hanti hle0 hp).congr fun L ↦
-    eLpNorm_congr_ae (Filter.EventuallyEq.sub .rfl hconst)
+  have hconv : Tendsto (fun L : ℕ ↦ eLpNorm (μ[X | 𝔽 L] - μ[X | ⨅ L : ℕ, 𝔽 L]) p μ) atTop (𝓝 0) :=
+    (le_total 1 p).elim
+      (fun hp1 ↦ hX.tendsto_eLpNorm_condExp_iInf hanti hle0 hp1 hp)
+      (fun hp1 ↦ TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1
+        (MeasureTheory.tendsto_eLpNorm_condExp_iInf hanti hle0 X))
+  exact hconv.congr fun L ↦ eLpNorm_congr_ae (Filter.EventuallyEq.sub .rfl hconst)
 
 end InnovationFiltration
 
@@ -854,8 +768,8 @@ theorem predictiveDependence_le_functionalDependence {G : (ℕ → E) → ℝ} (
       rw [innovationFiltration_eq_comap_restrict] at hA
       rcases hA with ⟨B, _, rfl⟩
       ext ⟨x, e⟩; simp only [Set.mem_preimage, swap]
-      rw [show (fun (i : {j : ℤ // j ≤ -(k : ℤ) - 1}) ↦ Function.update x (-(k : ℤ)) e i.1) =
-        fun i ↦ x i.1 by ext ⟨i, hi⟩; dsimp only; exact Function.update_of_ne (by omega) _ _]
+      rw [show (fun (i : {j : ℤ // j ≤ -(k : ℤ) - 1}) ↦ Function.update x (-(k : ℤ)) e i.val) =
+        fun i ↦ x i.val by ext ⟨i, hi⟩; dsimp only; exact Function.update_of_ne (by omega) _ _]
     have hX₂_setInt : ∫ z in Prod.fst ⁻¹' A, X₂ z ∂Q = ∫ z in Prod.fst ⁻¹' A, X₁ z ∂Q := by
       calc ∫ z in Prod.fst ⁻¹' A, X₂ z ∂Q
           = ∫ z in swap ⁻¹' (Prod.fst ⁻¹' A), X₁ (swap z) ∂Q := by rw [hA_fix]
@@ -1198,8 +1112,8 @@ private lemma tsum_sq_sum_shifted_rpow_div_sq_le {γ : ℝ} (hγ : 1 / 2 < γ) {
     have hf_inj : Function.Injective f := fun _ _ h ↦ by
       have := congrArg Subtype.val h; dsimp [f] at this; omega
     have htsum_tail : ∑' r : ℕ, (A (-(m : ℤ) - 1 - (r : ℤ))) ^ 2 =
-        ∑' j : ↑(W : Set ℤ)ᶜ, (A j.1) ^ 2 := by
-      refine hf_inj.tsum_eq (f := fun j : ↑(W : Set ℤ)ᶜ ↦ (A j.1) ^ 2) ?_
+        ∑' j : ↑(W : Set ℤ)ᶜ, (A j.val) ^ 2 := by
+      refine hf_inj.tsum_eq (f := fun j : ↑(W : Set ℤ)ᶜ ↦ (A j.val) ^ 2) ?_
       rintro ⟨j, hjW⟩ hsupp
       by_cases hlt : j < -(m : ℤ)
       · exact ⟨(-(m : ℤ) - 1 - j).toNat, Subtype.ext (by dsimp [f]; omega)⟩

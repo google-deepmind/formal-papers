@@ -25,6 +25,11 @@ counterexample on $K_{S, T}$ for uncountable $S$ and countably infinite $T$.
 - `BipartiteGraph.completeGraph_isMuAdmissible_not_coversTop_of_not_countable`,
   `BipartiteGraph.completeGraph_set_nat_nat_sharpness`: sharpness of the countable bottom-degree
   hypothesis on $K_{S, T}$ (and concretely $K_{\mathcal{P}(\mathbb{N}), \mathbb{N}}$).
+
+## References
+
+* J. Pascal Gollin, Attila Joó, *Matching variables to equations in infinite linear equation
+  systems*, arXiv:2211.12917 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ private lemma exists_maximal_isBotClosedMatching {S : Type u} {T : Type v}
     exact ⟨t', M, hMC, ht'⟩
 
 private def finSnoc {X : Type*} {n : ℕ} (f : Fin n → X) (x : X) (i : Fin (n + 1)) : X :=
-  if h : i.1 < n then f ⟨i.1, h⟩ else x
+  if h : i.val < n then f ⟨i.val, h⟩ else x
 
 private lemma finSnoc_lt {X : Type*} {n : ℕ} (f : Fin n → X) (x : X) {k : ℕ} (hk : k < n) :
     finSnoc f x ⟨k, Nat.lt_succ_of_lt hk⟩ = f ⟨k, hk⟩ := by
@@ -79,18 +84,18 @@ private lemma finSnoc_injective {X : Type*} {n : ℕ} {f : Fin n → X} (hf : Fu
   dsimp only [finSnoc] at hEq
   split_ifs at hEq with h₁ h₂ h₂
   · exact Fin.ext (Fin.mk.inj (hf hEq))
-  · exact False.elim (hx ⟨⟨i₁.1, h₁⟩, hEq⟩)
-  · exact False.elim (hx ⟨⟨i₂.1, h₂⟩, hEq.symm⟩)
+  · exact False.elim (hx ⟨⟨i₁.val, h₁⟩, hEq⟩)
+  · exact False.elim (hx ⟨⟨i₂.val, h₂⟩, hEq.symm⟩)
   · exact Fin.ext (by omega)
 
 private lemma compl_range_finSnoc {X : Type*} {n : ℕ} (f : Fin n → X) (x : X) :
     (Set.range (finSnoc f x))ᶜ = (Set.range f)ᶜ \ {x} := by
   ext y
   simp only [Set.mem_compl_iff, Set.mem_range, Set.mem_sdiff, Set.mem_singleton_iff, finSnoc]
-  refine ⟨fun h ↦ ⟨fun ⟨i, hi⟩ ↦ h ⟨⟨i.1, Nat.lt_succ_of_lt i.2⟩, by simp [i.2, hi]⟩,
+  refine ⟨fun h ↦ ⟨fun ⟨i, hi⟩ ↦ h ⟨⟨i.val, Nat.lt_succ_of_lt i.isLt⟩, by simp [i.isLt, hi]⟩,
     fun hyx ↦ h ⟨⟨n, Nat.lt_succ_self n⟩, by simp [hyx]⟩⟩, fun ⟨h₁, h₂⟩ ⟨i, hi⟩ ↦ ?_⟩
   split_ifs at hi with hlt
-  · exact h₁ ⟨⟨i.1, hlt⟩, hi⟩
+  · exact h₁ ⟨⟨i.val, hlt⟩, hi⟩
   · exact h₂ hi.symm
 
 private structure QueueState {A : Type u} {B : Type v} (H : BipartiteGraph A B) where
@@ -137,7 +142,7 @@ private noncomputable def extendQueueState {A : Type u} {B : Type v} {H : Bipart
     adj := fun i ↦ by
       dsimp only [finSnoc]
       split_ifs with h
-      · exact st.adj ⟨i.1, h⟩
+      · exact st.adj ⟨i.val, h⟩
       · exact hb_adj
     adm := by
       rw [compl_range_finSnoc, compl_range_finSnoc]
@@ -276,25 +281,27 @@ private lemma isMatching_queuePairs {A : Type u} {B : Type v} {H : BipartiteGrap
     let m := max n₁ n₂
     have hm₁ : n₁ ≤ m := le_max_left n₁ n₂
     have hm₂ : n₂ ≤ m := le_max_right n₁ n₂
-    let j₁ : Fin (stSeq m).len := ⟨i₁.1, lt_of_lt_of_le i₁.2 (queueSeq_len_mono hm₁)⟩
-    let j₂ : Fin (stSeq m).len := ⟨i₂.1, lt_of_lt_of_le i₂.2 (queueSeq_len_mono hm₂)⟩
+    let j₁ : Fin (stSeq m).len := ⟨i₁.val, lt_of_lt_of_le i₁.isLt (queueSeq_len_mono hm₁)⟩
+    let j₂ : Fin (stSeq m).len := ⟨i₂.val, lt_of_lt_of_le i₂.isLt (queueSeq_len_mono hm₂)⟩
     have hj : j₁ = j₂ := (stSeq m).top_inj <|
-      (queueSeq_topSeq_eq hm₁ i₁.2 j₁.2).trans (h₁.1.symm.trans h₂.1) |>.trans
-        (queueSeq_topSeq_eq hm₂ i₂.2 j₂.2).symm
-    exact h₁.2.trans ((queueSeq_botSeq_eq hm₁ i₁.2 j₁.2).symm.trans
-      ((congrArg (stSeq m).botSeq hj).trans ((queueSeq_botSeq_eq hm₂ i₂.2 j₂.2).trans h₂.2.symm)))
+      (queueSeq_topSeq_eq hm₁ i₁.isLt j₁.isLt).trans (h₁.1.symm.trans h₂.1) |>.trans
+        (queueSeq_topSeq_eq hm₂ i₂.isLt j₂.isLt).symm
+    exact h₁.2.trans ((queueSeq_botSeq_eq hm₁ i₁.isLt j₁.isLt).symm.trans
+      ((congrArg (stSeq m).botSeq hj).trans
+          ((queueSeq_botSeq_eq hm₂ i₂.isLt j₂.isLt).trans h₂.2.symm)))
   · rintro a₁ a₂ b ⟨n₁, i₁, h₁⟩ ⟨n₂, i₂, h₂⟩
     simp only [Prod.mk.injEq] at h₁ h₂
     let m := max n₁ n₂
     have hm₁ : n₁ ≤ m := le_max_left n₁ n₂
     have hm₂ : n₂ ≤ m := le_max_right n₁ n₂
-    let j₁ : Fin (stSeq m).len := ⟨i₁.1, lt_of_lt_of_le i₁.2 (queueSeq_len_mono hm₁)⟩
-    let j₂ : Fin (stSeq m).len := ⟨i₂.1, lt_of_lt_of_le i₂.2 (queueSeq_len_mono hm₂)⟩
+    let j₁ : Fin (stSeq m).len := ⟨i₁.val, lt_of_lt_of_le i₁.isLt (queueSeq_len_mono hm₁)⟩
+    let j₂ : Fin (stSeq m).len := ⟨i₂.val, lt_of_lt_of_le i₂.isLt (queueSeq_len_mono hm₂)⟩
     have hj : j₁ = j₂ := (stSeq m).bot_inj <|
-      (queueSeq_botSeq_eq hm₁ i₁.2 j₁.2).trans (h₁.2.symm.trans h₂.2) |>.trans
-        (queueSeq_botSeq_eq hm₂ i₂.2 j₂.2).symm
-    exact h₁.1.trans ((queueSeq_topSeq_eq hm₁ i₁.2 j₁.2).symm.trans
-      ((congrArg (stSeq m).topSeq hj).trans ((queueSeq_topSeq_eq hm₂ i₂.2 j₂.2).trans h₂.1.symm)))
+      (queueSeq_botSeq_eq hm₁ i₁.isLt j₁.isLt).trans (h₁.2.symm.trans h₂.2) |>.trans
+        (queueSeq_botSeq_eq hm₂ i₂.isLt j₂.isLt).symm
+    exact h₁.1.trans ((queueSeq_topSeq_eq hm₁ i₁.isLt j₁.isLt).symm.trans
+      ((congrArg (stSeq m).topSeq hj).trans
+          ((queueSeq_topSeq_eq hm₂ i₂.isLt j₂.isLt).trans h₂.1.symm)))
 
 private lemma exists_nonempty_isBotClosedMatching_of_isMuAdmissible {A : Type u} {B : Type v}
     {H : BipartiteGraph A B} (hdeg : ∀ b : B, (H.botNeighborSet b).Countable)
@@ -321,19 +328,19 @@ private lemma exists_nonempty_isBotClosedMatching_of_isMuAdmissible {A : Type u}
   by_contra hnotCov
   have hnotMem : ∀ n : ℕ, u ∉ Set.range (stSeq n).topSeq := fun n ⟨i, hi⟩ ↦
     hnotCov ⟨(stSeq n).botSeq i, n, i, by rw [hi]⟩
-  let pStar : ℕ := Nat.pair i₀.1 j
+  let pStar : ℕ := Nat.pair i₀.val j
   have hpStar_mem : ∀ d : ℕ, pendingPred enumBot (stSeq (n₀ + d)) pStar := fun d ↦ by
     have hk : (Nat.unpair pStar).1 < (stSeq (n₀ + d)).len := by
       rw [Nat.unpair_pair]
-      exact lt_of_lt_of_le i₀.2 (queueSeq_len_mono (Nat.le_add_right n₀ d))
+      exact lt_of_lt_of_le i₀.isLt (queueSeq_len_mono (Nat.le_add_right n₀ d))
     refine ⟨hk, ?_⟩
     have hbot_d : (stSeq (n₀ + d)).botSeq ⟨(Nat.unpair pStar).1, hk⟩ = b := by
-      have hk' : i₀.1 < (stSeq (n₀ + d)).len :=
-        lt_of_lt_of_le i₀.2 (queueSeq_len_mono (Nat.le_add_right n₀ d))
-      have hidx : (⟨(Nat.unpair pStar).1, hk⟩ : Fin (stSeq (n₀ + d)).len) = ⟨i₀.1, hk'⟩ :=
-        Fin.ext (congrArg Prod.fst (Nat.unpair_pair i₀.1 j))
-      rw [hidx, queueSeq_botSeq_eq (Nat.le_add_right n₀ d) i₀.2 hk', ← hEq.2]
-    rw [hbot_d, congrArg Prod.snd (Nat.unpair_pair i₀.1 j), hj]
+      have hk' : i₀.val < (stSeq (n₀ + d)).len :=
+        lt_of_lt_of_le i₀.isLt (queueSeq_len_mono (Nat.le_add_right n₀ d))
+      have hidx : (⟨(Nat.unpair pStar).1, hk⟩ : Fin (stSeq (n₀ + d)).len) = ⟨i₀.val, hk'⟩ :=
+        Fin.ext (congrArg Prod.fst (Nat.unpair_pair i₀.val j))
+      rw [hidx, queueSeq_botSeq_eq (Nat.le_add_right n₀ d) i₀.isLt hk', ← hEq.2]
+    rw [hbot_d, congrArg Prod.snd (Nat.unpair_pair i₀.val j), hj]
     exact hnotMem (n₀ + d)
   have hP : ∀ d : ℕ, ∃ p : ℕ, pendingPred enumBot (stSeq (n₀ + d)) p :=
     fun d ↦ ⟨pStar, hpStar_mem d⟩
@@ -345,8 +352,8 @@ private lemma exists_nonempty_isBotClosedMatching_of_isMuAdmissible {A : Type u}
     have hstep_le : n₀ + d₁ + 1 ≤ n₀ + d₂ := by omega
     have hmem_d₂ : enumBot ((stSeq (n₀ + d₁)).botSeq ⟨(Nat.unpair (pSeq d₁)).1,
         minPending_lt (hP d₁)⟩) (Nat.unpair (pSeq d₁)).2 ∈ Set.range (stSeq (n₀ + d₂)).topSeq :=
-      ⟨⟨i₁.1, lt_of_lt_of_le i₁.2 (queueSeq_len_mono hstep_le)⟩,
-        (queueSeq_topSeq_eq hstep_le i₁.2 _).trans hi₁⟩
+      ⟨⟨i₁.val, lt_of_lt_of_le i₁.isLt (queueSeq_len_mono hstep_le)⟩,
+        (queueSeq_topSeq_eq hstep_le i₁.isLt _).trans hi₁⟩
     have hp₂_pend : pendingPred enumBot (stSeq (n₀ + d₂)) (pSeq d₁) :=
       hEq_p ▸ minPending_spec (hP d₂)
     have hbot_agree :
@@ -355,11 +362,11 @@ private lemma exists_nonempty_isBotClosedMatching_of_isMuAdmissible {A : Type u}
       queueSeq_botSeq_eq (by omega : n₀ + d₁ ≤ n₀ + d₂) (minPending_lt (hP d₁)) _
     exact Classical.choose_spec hp₂_pend (hbot_agree ▸ hmem_d₂)
   let g : Fin (pStar + 2) → Fin (pStar + 1) :=
-    fun i ↦ ⟨pSeq i.1, Nat.lt_succ_of_le (hpSeq_le i.1)⟩
+    fun i ↦ ⟨pSeq i.val, Nat.lt_succ_of_le (hpSeq_le i.val)⟩
   have hg_inj : Function.Injective g := by
     intro i₁ i₂ hEq_g
-    have hEq_p : pSeq i₁.1 = pSeq i₂.1 := Fin.mk.inj hEq_g
-    rcases lt_trichotomy i₁.1 i₂.1 with hlt | hEq_i | hgt
+    have hEq_p : pSeq i₁.val = pSeq i₂.val := Fin.mk.inj hEq_g
+    rcases lt_trichotomy i₁.val i₂.val with hlt | hEq_i | hgt
     · exact False.elim (hpSeq_lt_ne hlt hEq_p)
     · exact Fin.ext hEq_i
     · exact False.elim (hpSeq_lt_ne hgt hEq_p.symm)
@@ -385,10 +392,10 @@ theorem exists_isMatching_coversTop_univ_iff_isMuAdmissible {S : Type u} {T : Ty
   have hG' : (G.induce S' T').IsMuAdmissible := hG.induce_of_topNeighborSet_subset hclosed
   have hdeg' : ∀ b : T', ((G.induce S' T').botNeighborSet b).Countable := by
     intro b
-    have hpre : (G.induce S' T').botNeighborSet b = Subtype.val ⁻¹' G.botNeighborSet b.1 := by
+    have hpre : (G.induce S' T').botNeighborSet b = Subtype.val ⁻¹' G.botNeighborSet b.val := by
       ext a; rw [mem_botNeighborSet, Set.mem_preimage, mem_botNeighborSet, induce_adj]
     rw [hpre]
-    exact (hdeg b.1).preimage Subtype.val_injective
+    exact (hdeg b.val).preimage Subtype.val_injective
   obtain ⟨M₁', ⟨hM₁'_match, hM₁'_closed⟩, b₀, hb₀⟩ :=
     exists_nonempty_isBotClosedMatching_of_isMuAdmissible hdeg' hG' ⟨x₀, hx₀⟩
   let M₁ : Set (S × T) := Prod.map Subtype.val Subtype.val '' M₁'
@@ -396,7 +403,7 @@ theorem exists_isMatching_coversTop_univ_iff_isMuAdmissible {S : Type u} {T : Ty
   have hM₁_mem : ∀ ⦃s : S⦄ ⦃t : T⦄, (s, t) ∈ M₁ → s ∈ S' ∧ t ∈ T' := by
     rintro s t ⟨⟨a, b⟩, _, hEq⟩
     simp only [Prod.map_apply, Prod.mk.injEq] at hEq
-    exact ⟨hEq.1 ▸ a.2, hEq.2 ▸ b.2⟩
+    exact ⟨hEq.1 ▸ a.property, hEq.2 ▸ b.property⟩
   have hUnion_closed : IsBotClosedMatching G (MStar ∪ M₁) := by
     refine ⟨(isMatching_def G _).mpr ⟨?_, ?_, ?_⟩, ?_⟩
     · exact Set.union_subset hMax.prop.1.subset_edgeSet hM₁_match.subset_edgeSet
@@ -421,9 +428,9 @@ theorem exists_isMatching_coversTop_univ_iff_isMuAdmissible {S : Type u} {T : Ty
             rw [mem_botNeighborSet, induce_adj, hEq.2]
             exact (mem_botNeighborSet G t u).mp hu
           obtain ⟨b', hb'⟩ := hM₁'_closed hab hu_adj
-          exact ⟨b'.1, Or.inr ⟨(⟨u, hu_cov⟩, b'), hb', rfl⟩⟩
+          exact ⟨b'.val, Or.inr ⟨(⟨u, hu_cov⟩, b'), hb', rfl⟩⟩
   have hsub : MStar ∪ M₁ ⊆ MStar := hMax.le_of_ge hUnion_closed Set.subset_union_left
-  exact hx₀ ⟨b₀.1, hsub (Or.inr ⟨(⟨x₀, hx₀⟩, b₀), hb₀, rfl⟩)⟩
+  exact hx₀ ⟨b₀.val, hsub (Or.inr ⟨(⟨x₀, hx₀⟩, b₀), hb₀, rfl⟩)⟩
 
 /-- **Wojciechowski's Criterion** (functional neighbor-selection form): when every bottom vertex
 `t : T` of `G : BipartiteGraph S T` has countable degree, there exists an injective neighbor
@@ -484,7 +491,8 @@ private lemma mu_nonneg_of_topRange_eq_empty {S : Type u} {T : Type v}
   | limit α hα ih =>
     rw [mu_limit_eq_iSup_iInf hα f]
     exact le_iSup_of_le ⟨0, hα.bot_lt⟩ (le_iInf₂ fun β _ ↦
-      ih β.1 β.2.out (Set.eq_empty_of_subset (topRange_restrictLe_subset f β.2.out.le) hemp))
+      ih β.val β.property.out (Set.eq_empty_of_subset
+          (topRange_restrictLe_subset f β.property.out.le) hemp))
 
 private lemma mu_restrictLe_nat_eq_of_topRange_eq_empty {S : Type u} {T : Type v}
     {g : Set.Iio Ordinal.omega0.{w} → S ⊕ T} (hemp : topRange g = ∅) (n : ℕ) :

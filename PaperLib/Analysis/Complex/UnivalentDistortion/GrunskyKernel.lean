@@ -49,6 +49,11 @@ defines the Grunsky matrix coefficients $\gamma_{n,k}(f)$ including their Koebe 
   `Complex.grunskyMatrixCoeff_comm`, `Complex.hasSum_grunskyMatrixCoeff_grunskyKernel`,
   `Complex.hasSum_iterated_grunskyMatrixCoeff_grunskyKernel`,
   `Complex.grunskyMatrixCoeff_koebeFun`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

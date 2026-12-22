@@ -36,6 +36,11 @@ specializations).
   `ProbabilityTheory.tendstoInDistribution_multivariateGaussian_shift_of_eventually_ac`,
   `ProbabilityTheory.tendstoInDistribution_multivariateGaussian_shift_of_linear_expansion`:
   multivariate Gaussian shift theorems and their affine-score LAN specialization.
+
+## References
+
+* Wenjie Hu, Ruoyu Wang, Wei Li, Wang Miao, *Semiparametric Efficient Fusion of Individual Data
+  and Summary Statistics*, arXiv:2210.00200 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -395,7 +400,7 @@ private lemma bivariate_gaussian_cexp_i_add
     have hc0 : c = 0 := by
       by_contra hne
       obtain ⟨w_bad, hw_bad, _⟩ := hpair (-c) ((s₁ + 1) / 2 + c ^ 2)
-      have hnn : (0 : ℝ) ≤ w_bad := w_bad.2
+      have hnn : (0 : ℝ) ≤ w_bad := w_bad.val_nonneg
       rw [hw_bad] at hnn; simp only [NNReal.coe_zero, mul_zero, add_zero] at hnn
       nlinarith [sq_pos_of_ne_zero hne]
     subst hc0
@@ -543,9 +548,7 @@ theorem tendstoInDistribution_multivariateGaussian_shift
     (withDensity_exp_map_eq_multivariateGaussian hS
       (measurable_fst.comp_aemeasurable hJoint.aemeasurable_limit) hpair).trans hW.map_eq.symm
   refine ⟨hX_Q, hW.aemeasurable, ?_⟩
-  exact (Subtype.ext hmap_eq :
-    (⟨Q'.map X, inferInstance⟩ : ProbabilityMeasure _) = ⟨P''.map W, inferInstance⟩) ▸
-    h_tilt.tendsto
+  exact ((Measure.toProbabilityMeasure_inj _ _).mpr hmap_eq) ▸ h_tilt.tendsto
 
 /-- Eventual absolute-continuity corollary of the multivariate Gaussian shift formula. -/
 theorem tendstoInDistribution_multivariateGaussian_shift_of_eventually_ac

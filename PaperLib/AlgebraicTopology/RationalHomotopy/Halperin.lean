@@ -143,7 +143,7 @@ private theorem finrank_quotientPiece_zero_of_pos_degrees {fs : List (A × ℕ)}
     let e := (DoubleQuot.quotQuotEquivQuotSupₐ k I (Ideal.span {q.1})).toLinearEquiv
     have hdim := (e.finrank_map_eq _).symm.trans (congrArg
       (fun m : Submodule k (A ⧸ (I ⊔ Ideal.span {q.1})) ↦ Module.finrank k m) hmap)
-    rw [Ideal.map_span, Set.image_singleton, Ideal.Quotient.mkₐ_eq_mk] at hdim
+    rw [Ideal.map_span, Set.image_singleton] at hdim
     have hsup : Ideal.ofList ((q :: fs).map Prod.fst) = I ⊔ Ideal.span {q.1} := by
       rw [List.map_cons, Ideal.ofList_cons, sup_comm]
     rw [hsup, ← hdim, hstep, ih hhom' hpos']
@@ -814,7 +814,7 @@ private theorem halperin_pos_euler_tfae_aux {P₀ P : Polynomial ℤ} {Hodd : Pr
   tfae_have 1 ↔ 5 := by rw [hχ_eq]; exact htfae.out 1 5
   tfae_have 5 → 6 := fun hk ↦ hiff.mpr fun m ↦ by
     have hprod1 : (∏ l : Fin M.k, (1 + Polynomial.X ^ (2 * M.c l + 1) : Polynomial ℤ)) = 1 :=
-      Finset.prod_eq_one fun l _ ↦ absurd l.2 (by omega)
+      Finset.prod_eq_one fun l _ ↦ absurd l.isLt (by omega)
     rw [hP_eq, hprod1, mul_one]; exact hbase.2.2.1 m
   tfae_have 6 → 1 := fun hHodd ↦ by
     have hodd := hiff.mp hHodd
@@ -932,11 +932,11 @@ private theorem halperin_acyclic_of_minimal_aux {P₀ : Polynomial ℤ} {ev1 : �
     have hp0 : M.p = 0 := by by_contra hp_ne; have := h2 hp_ne; omega
     exact ⟨hp0, by omega⟩
   · have hpp : (∏ i : Fin M.p, (1 - Polynomial.X ^ (2 * M.a i) : Polynomial ℤ)) = 1 :=
-      Finset.prod_eq_one fun i _ ↦ absurd i.2 (by omega)
+      Finset.prod_eq_one fun i _ ↦ absurd i.isLt (by omega)
     have hpr : (∏ j : Fin M.r, (1 - Polynomial.X ^ (2 * M.b j) : Polynomial ℤ)) = 1 :=
-      Finset.prod_eq_one fun j _ ↦ absurd j.2 (by omega)
+      Finset.prod_eq_one fun j _ ↦ absurd j.isLt (by omega)
     have hpk : (∏ l : Fin M.k, (1 + Polynomial.X ^ (2 * M.c l + 1) : Polynomial ℤ)) = 1 :=
-      Finset.prod_eq_one fun l _ ↦ absurd l.2 (by omega)
+      Finset.prod_eq_one fun l _ ↦ absurd l.isLt (by omega)
     rw [hpp, hpr, mul_one] at hrel; rw [hrel, hpk, mul_one, Polynomial.eval_one]
 
 /-- **Halperin's Theorem for Pure Regular Sullivan DGAs, Part 5b (rational Whitehead–Serre
@@ -1168,7 +1168,7 @@ private theorem submodule_eq_bot_of_linearEquiv_bot {K V W : Type*} [Ring K]
     {P : Submodule K V} {Q : Submodule K W} (e : P ≃ₗ[K] Q) (hQ : Q = ⊥) : P = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro x hx
-  have hmem : (e ⟨x, hx⟩ : W) ∈ (⊥ : Submodule K W) := hQ ▸ (e ⟨x, hx⟩).2
+  have hmem : (e ⟨x, hx⟩ : W) ∈ (⊥ : Submodule K W) := hQ ▸ (e ⟨x, hx⟩).property
   have he0 : e ⟨x, hx⟩ = 0 := Subtype.ext ((Submodule.mem_bot K).mp hmem)
   exact congrArg Subtype.val (e.injective (he0.trans (map_zero e).symm))
 
@@ -1243,7 +1243,7 @@ theorem halperin_evenSphere_sullivan (K : Type*) [Field K] [Invertible (2 : K)]
           show (∏ j : Fin M.r, (1 - Polynomial.X ^ (2 * M.b j) : Polynomial ℤ)) =
             1 - Polynomial.X ^ (2 * (2 * m)) from Fin.prod_univ_one _] at hrel; exact hrel
     let hpoly_M := (M.hilbertPoincarePoly_eq_of_base hfin_M hP₀).trans (by
-      rw [hbase_eq, Finset.prod_eq_one fun l _ ↦ absurd l.2
+      rw [hbase_eq, Finset.prod_eq_one fun l _ ↦ absurd l.isLt
         (by simp [M, evenSpherePureSullivanData]), mul_one])
     let hpoly := (hilbertPoincarePoly_congr_equiv fun n ↦
       evenSphereCohomologyLinearEquiv K hm (n : ℤ)).trans hpoly_M
@@ -1295,7 +1295,7 @@ theorem halperin_complexProj_sullivan (K : Type*) [Field K] [Invertible (2 : K)]
           show (∏ j : Fin M.r, (1 - Polynomial.X ^ (2 * M.b j) : Polynomial ℤ)) =
             1 - Polynomial.X ^ (2 * (n + 1)) from Fin.prod_univ_one _] at hrel; exact hrel
     let hpoly_M := (M.hilbertPoincarePoly_eq_of_base hfin_M hP₀).trans (by
-      rw [hbase_eq, Finset.prod_eq_one fun l _ ↦ absurd l.2
+      rw [hbase_eq, Finset.prod_eq_one fun l _ ↦ absurd l.isLt
         (by simp [M, complexProjPureSullivanData]), mul_one])
     let hpoly := (hilbertPoincarePoly_congr_equiv fun d ↦
       complexProjCohomologyLinearEquiv K n (d : ℤ)).trans hpoly_M

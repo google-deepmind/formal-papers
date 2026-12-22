@@ -87,6 +87,8 @@ dimension bounds:
   `doi:10.1016/s0924-6509(08)x7030-8`, ISBN 0-444-85193-3, Zbl 0369.94008.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University Press,
   Cambridge, 2003, ISBN 978-0-521-78280-7, Zbl 1099.94030.
+* Noga Alon, *On bipartite coverings of graphs and multigraphs*, arXiv:2307.16784 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -112,7 +114,7 @@ def extendedBCHCheck (K : Type u) [Field K] [Fintype K] [Algebra (ZMod 2) K] (t 
     (K → ZMod 2) →ₗ[ZMod 2] ZMod 2 × (Fin t → K) where
   toFun c :=
     (∑ x : K, c x,
-      fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.1 + 1))
+      fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.val + 1))
   map_add' c₁ c₂ := by
     ext
     · simp [Finset.sum_add_distrib]
@@ -126,7 +128,7 @@ def extendedBCHCheck (K : Type u) [Field K] [Fintype K] [Algebra (ZMod 2) K] (t 
 theorem extendedBCHCheck_def (K : Type u) [Field K] [Fintype K] [Algebra (ZMod 2) K] (t : ℕ) :
     ⇑(extendedBCHCheck K t) = fun c : K → ZMod 2 ↦
       (∑ x : K, c x,
-        fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.1 + 1)) := by
+        fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.val + 1)) := by
   rfl
 
 /-- Explicit pair evaluation of `CodingTheory.extendedBCHCheck`. -/
@@ -134,7 +136,7 @@ theorem extendedBCHCheck_apply {K : Type u} [Field K] [Fintype K] [Algebra (ZMod
     (c : K → ZMod 2) :
     extendedBCHCheck K t c =
       (∑ x : K, c x,
-        fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.1 + 1)) := by
+        fun j : Fin t ↦ ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.val + 1)) := by
   rfl
 
 @[simp, grind =]
@@ -147,7 +149,7 @@ theorem extendedBCHCheck_apply_fst {K : Type u} [Field K] [Fintype K] [Algebra (
 theorem extendedBCHCheck_apply_snd {K : Type u} [Field K] [Fintype K] [Algebra (ZMod 2) K] {t : ℕ}
     (c : K → ZMod 2) (j : Fin t) :
     (extendedBCHCheck K t c).2 j =
-      ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.1 + 1) := by
+      ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.val + 1) := by
   rfl
 
 /-- The extended primitive binary BCH code over a finite field $K$ over $\mathbb{F}_2$ with design
@@ -168,7 +170,7 @@ theorem mem_extendedBCHCode_iff {K : Type u} [Field K] [Fintype K] [Algebra (ZMo
     {c : K → ZMod 2} :
     c ∈ extendedBCHCode K t ↔
       ∑ x : K, c x = 0 ∧
-        ∀ j : Fin t, ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.1 + 1) = 0 := by
+        ∀ j : Fin t, ∑ x : K, algebraMap (ZMod 2) K (c x) * x ^ (2 * j.val + 1) = 0 := by
   rw [extendedBCHCode_def, LinearMap.mem_ker, Prod.ext_iff, funext_iff]
   simp
 
@@ -185,7 +187,7 @@ theorem extendedBCHCode_antitone (K : Type u) [Field K] [Fintype K] [Algebra (ZM
     Antitone (extendedBCHCode K) := by
   intro t₁ t₂ ht c hc
   rw [mem_extendedBCHCode_iff] at hc ⊢
-  exact ⟨hc.1, fun j ↦ hc.2 ⟨j.1, lt_of_lt_of_le j.2 ht⟩⟩
+  exact ⟨hc.1, fun j ↦ hc.2 ⟨j.val, lt_of_lt_of_le j.isLt ht⟩⟩
 
 /-- Every codeword in `CodingTheory.extendedBCHCode K t` has even Hamming weight. -/
 theorem isEven_extendedBCHCode (K : Type u) [Field K] [Fintype K] [Algebra (ZMod 2) K] (t : ℕ) :

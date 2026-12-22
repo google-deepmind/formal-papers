@@ -5,6 +5,7 @@ public import TauCeti.Analysis.ODE.DysonSeries
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -62,6 +63,11 @@ periodic trajectories on Banach spaces:
   `PaperLib.Dynamics.ccwPlanarHarmonicFlow`,
   `PaperLib.Dynamics.stuartLandau_autonomous_degeneracy_spec`:
   concrete non-degenerate planar benchmark witnesses on $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Clara Cufí-Cabré, Jaume Llibre, *Limit cycles of linear vector fields on $(\mathbb{S}^2)^m
+  \times \mathbb{R}^n$*, arXiv:2207.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +260,7 @@ private lemma contDiffOn_one_modLin {U : Set W} {ε₀ : ℝ} {h : W × ℝ → 
       (ContinuousLinearMap.compL ℝ (W × ℝ) (W × ℝ) Y).flip
         ((ContinuousLinearMap.inr ℝ W ℝ).comp (ContinuousLinearMap.snd ℝ W ℝ))
     let L₃ : Y →L[ℝ] ((W × ℝ) →L[ℝ] Y) :=
-      ContinuousLinearMap.smulRightL ℝ (W × ℝ) Y (ContinuousLinearMap.snd ℝ W ℝ)
+      ContinuousLinearMap.smulRightL ℝ ℝ ℝ (W × ℝ) Y (ContinuousLinearMap.snd ℝ W ℝ)
     exact (continuous_snd.continuousOn.smul (L₁.continuous.comp_continuousOn hc_DH)).add
       ((L₃.continuous.comp_continuousOn hc_h).add
         ((continuous_abs.comp continuous_snd).continuousOn.smul
@@ -284,7 +290,7 @@ theorem contDiffOn_two_modulatedQuadRemainder {U : Set W} {ε₀ : ℝ} {g : W �
     (ContinuousLinearMap.compL ℝ (W × ℝ) (W × ℝ) Y).flip
       ((ContinuousLinearMap.inr ℝ W ℝ).comp (ContinuousLinearMap.snd ℝ W ℝ))
   let L₃ : Y →L[ℝ] ((W × ℝ) →L[ℝ] Y) :=
-    ContinuousLinearMap.smulRightL ℝ (W × ℝ) Y (ContinuousLinearMap.snd ℝ W ℝ)
+    ContinuousLinearMap.smulRightL ℝ ℝ ℝ (W × ℝ) Y (ContinuousLinearMap.snd ℝ W ℝ)
   have hfderiv_quad : ∀ p ∈ Ω, HasFDerivAt (modulatedQuadRemainder g)
       (modLin (fun q ↦ L₃ (g q)) p +
         (p.2 • modLin (fun q ↦ L₁ (fderivWithin ℝ g S q)) p +
@@ -538,18 +544,18 @@ $s \mapsto D_x F_0(s, x_0(s))$ is continuous. -/
 def variationalPropagatorEquiv (F₀ : ℝ × E → E) (x₀ : ℝ → E)
     (hF₀ : Continuous fun s ↦ fderiv ℝ (fun x ↦ F₀ (s, x)) (x₀ s)) (t : ℝ) :
     E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (variationalPropagator F₀ x₀ t) (variationalPropagatorInv F₀ x₀ t)
-    (variationalPropagatorInv_apply_apply hF₀ t) (variationalPropagator_apply_inv_apply hF₀ t)
+    (variationalPropagator_comp_inv hF₀ t) (variationalPropagatorInv_comp hF₀ t)
 
 /-- Definitional unfolding of `PaperLib.Dynamics.variationalPropagatorEquiv`. -/
 theorem variationalPropagatorEquiv_def (F₀ : ℝ × E → E) (x₀ : ℝ → E)
     (hF₀ : Continuous fun s ↦ fderiv ℝ (fun x ↦ F₀ (s, x)) (x₀ s)) (t : ℝ) :
     variationalPropagatorEquiv F₀ x₀ hF₀ t =
-      ContinuousLinearEquiv.equivOfInverse
+      ContinuousLinearEquiv.ofContinuousLinearMap
         (variationalPropagator F₀ x₀ t) (variationalPropagatorInv F₀ x₀ t)
-        (variationalPropagatorInv_apply_apply hF₀ t)
-        (variationalPropagator_apply_inv_apply hF₀ t) := by rfl
+        (variationalPropagator_comp_inv hF₀ t)
+        (variationalPropagatorInv_comp hF₀ t) := by rfl
 
 @[simp, grind =]
 theorem coe_variationalPropagatorEquiv (F₀ : ℝ × E → E) (x₀ : ℝ → E)

@@ -8,7 +8,7 @@ public import PaperLib.Optimization.FirstOrder.Smoothness
 public import PaperLib.Optimization.VariationalAnalysis.HighOrderMoreau
 public import PaperLib.Optimization.VariationalAnalysis.HorizonClarke
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Asplund Functions, Moreau–Asplund DC Decompositions, and Forward-Backward Envelopes
@@ -59,6 +59,12 @@ plus extended-real sum $f + \psi$:
   `VariationalAnalysis.not_iInf_forwardBackwardEnvelope_eq_quartic`,
   `VariationalAnalysis.asplundFun_charIndicator_sphere_two`,
   `VariationalAnalysis.not_convexOn_example_quad_sphere`.
+
+## References
+
+* Francisco J. Aragón-Artacho, Boris S. Mordukhovich, Pedro Pérez-Aros, *Coderivative-Based
+  Semi-Newton Method in Nonsmooth Difference Programming*, arXiv:2301.03491 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.FractionalSobolev.HarmonicVariationalIFT
 
 import Mathlib.Topology.Sequences
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Birman–Schwinger Resolvent Continuity and Morse-Index-`1` Stability
@@ -30,6 +33,12 @@ purely under standard Lean axioms (`[propext, Classical.choice, Quot.sound]`):
 * `TauCeti.RealFracSobolev.hasHarmonicMorseIndexOne_iff_ortho`,
   `TauCeti.RealFracSobolev.morseIndexOne_of_seq_tendsto`,
   `TauCeti.RealFracSobolev.eventually_morseIndexOne_of_tendsto`.
+
+## References
+
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -1192,9 +1201,9 @@ theorem eventually_morseIndexOne_of_tendsto [Nontrivial E] {q : ℝ}
       ∀ k, ¬ HasHarmonicMorseIndexOne q (lam_seq (φ k)) (u_seq (φ k)) := by
     let build : ℕ → {n : ℕ // ¬ HasHarmonicMorseIndexOne q (lam_seq n) (u_seq n)} :=
       Nat.rec ⟨(hnot_ev 0).choose, (hnot_ev 0).choose_spec.2⟩ fun _ prev ↦
-        ⟨(hnot_ev (prev.1 + 1)).choose, (hnot_ev (prev.1 + 1)).choose_spec.2⟩
-    refine ⟨fun k ↦ (build k).1, strictMono_nat_of_lt_succ fun k ↦ ?_, fun k ↦ (build k).2⟩
-    exact Nat.lt_of_succ_le (hnot_ev ((build k).1 + 1)).choose_spec.1
+        ⟨(hnot_ev (prev.val + 1)).choose, (hnot_ev (prev.val + 1)).choose_spec.2⟩
+    refine ⟨fun k ↦ (build k).val, strictMono_nat_of_lt_succ fun k ↦ ?_, fun k ↦ (build k).property⟩
+    exact Nat.lt_of_succ_le (hnot_ev ((build k).val + 1)).choose_spec.1
   obtain ⟨φ, hφ, hnot_k⟩ := hex_sub
   have heig : ∀ k, ∃ (h : Lp ℝ (ENNReal.ofReal q) (volume : Measure E)) (μ : ℝ),
       ‖h‖ = 1 ∧ 1 < μ ∧

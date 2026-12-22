@@ -48,7 +48,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
   obtain ⟨hP, hpM, hleM, honeM, hBase⟩ := (hM.isModelProper_iff_isModelProperOn_base).mp hProp
   obtain ⟨τ, hτM, rfl⟩ := hfMG
   obtain ⟨cf, hcfM, hcfpf, _, hcfval⟩ := hzf.exists_checkName_func honeM (hrud.prod_mem hAM hBM)
-  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).1 (xs 1).1 τ :=
+  have hFmem : ModelDef M 2 fun xs ↦ ForcesMem pSet leSet (xs 0).val (xs 1).val τ :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]) <|
@@ -56,16 +56,16 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
         ![1, 2, 0]).fix ⟨τ, hτM⟩
   let FPair : ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → Prop := fun q a b ↦
     ∃ w, w = ZFSet.pair a b ∧ ∃ c, ZFSet.pair w c ∈ cf ∧ ForcesMem pSet leSet q c τ
-  have hFPairDef : ModelDef M 3 fun xs ↦ FPair (xs 0).1 (xs 1).1 (xs 2).1 :=
+  have hFPairDef : ModelDef M 3 fun xs ↦ FPair (xs 0).val (xs 1).val (xs 2).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [FPair, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       constructor
       · rintro ⟨w, hw, c, hwc, hf⟩
-        exact ⟨⟨w, hw ▸ hrud.pair_mem (xs 1).2 (xs 2).2⟩, hw,
+        exact ⟨⟨w, hw ▸ hrud.pair_mem (xs 1).property (xs 2).property⟩, hw,
           ⟨c, pfa_pairR_mem htr (htr.mem_of_mem hcfM hwc)⟩, hwc, hf⟩
       · rintro ⟨w, hw, c, hwc, hf⟩
-        exact ⟨w.1, hw, c.1, hwc, hf⟩) <|
+        exact ⟨w.val, hw, c.val, hwc, hf⟩) <|
       ModelDef.ex <| ((uDef_isPair.toModelDef htr).relabel ![2, 3, 0]).and <|
       ModelDef.ex <| (mDef_pairMem_const htr ⟨cf, hcfM⟩ 1 0).and (hFmem.relabel ![2, 0])
   have hFPair_iff : ∀ a ∈ A, ∀ b ∈ B, ∀ q,
@@ -79,7 +79,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
         exact ⟨ZFSet.pair a b, rfl, ZFSet.checkName one (ZFSet.pair a b), hcfval _ hab, hf⟩
   let Bad : ZFSet.{u} → Prop := fun s ↦
     ∃ a ∈ A, ∃ b₁ ∈ B, ∃ b₂ ∈ B, b₁ ≠ b₂ ∧ FPair s a b₁ ∧ FPair s a b₂
-  have hBadDef : ModelDef M 1 fun xs ↦ Bad (xs 0).1 :=
+  have hBadDef : ModelDef M 1 fun xs ↦ Bad (xs 0).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [Bad, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val, Subtype.ext_iff]
@@ -88,7 +88,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
         exact ⟨⟨a, htr.mem_of_mem hAM ha⟩, ha, ⟨b₁, htr.mem_of_mem hBM hb₁⟩, hb₁,
           ⟨b₂, htr.mem_of_mem hBM hb₂⟩, hb₂, hne, h1, h2⟩
       · rintro ⟨a, ha, b₁, hb₁, b₂, hb₂, hne, h1, h2⟩
-        exact ⟨a.1, ha, b₁.1, hb₁, b₂.1, hb₂, hne, h1, h2⟩) <|
+        exact ⟨a.val, ha, b₁.val, hb₁, b₂.val, hb₂, hne, h1, h2⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨B, hBM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨B, hBM⟩).and <|
@@ -100,7 +100,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
     (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact or_congr_right
-        ⟨fun h s hs hsp ↦ h s.1 hs hsp,
+        ⟨fun h s hs hsp ↦ h s.val hs hsp,
          fun h s hs hsp ↦ h ⟨s, htr.mem_of_mem hpM hs⟩ hs hsp⟩) <|
       hBadDef.or <| ModelDef.all ((ModelDef.of_mem_const 0 ⟨pSet, hpM⟩).imp
         ((mDef_pairMem_const htr ⟨leSet, hleM⟩ 0 1).imp (hBadDef.relabel ![0]).not))).sep_mem
@@ -135,23 +135,23 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
     · exact hGood
   let HasVal : ZFSet.{u} → ZFSet.{u} → Prop := fun a d ↦
     ZFSet.pair d p₀ ∈ leSet ∧ ∃ b ∈ B, FPair d a b
-  have hHasValDef : ModelDef M 2 fun xs ↦ HasVal (xs 0).1 (xs 1).1 :=
+  have hHasValDef : ModelDef M 2 fun xs ↦ HasVal (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [HasVal, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       exact and_congr_right fun _ ↦
         ⟨fun ⟨b, hb, hf⟩ ↦ ⟨⟨b, htr.mem_of_mem hBM hb⟩, hb, hf⟩,
-         fun ⟨b, hb, hf⟩ ↦ ⟨b.1, hb, hf⟩⟩) <|
+         fun ⟨b, hb, hf⟩ ↦ ⟨b.val, hb, hf⟩⟩) <|
       (((mDef_pairMem_const htr ⟨leSet, hleM⟩ 1 0).fix ⟨p₀, hp₀M⟩).relabel ![1]).and <|
         ModelDef.ex ((ModelDef.of_mem_const 0 ⟨B, hBM⟩).and (hFPairDef.relabel ![2, 1, 0]))
   let DPred : ZFSet.{u} → ZFSet.{u} → Prop := fun a d ↦
     HasVal a d ∨ ∀ r ∈ pSet, ZFSet.pair r d ∈ leSet → ¬ HasVal a r
-  have hDPredDef : ModelDef M 2 fun xs ↦ DPred (xs 0).1 (xs 1).1 :=
+  have hDPredDef : ModelDef M 2 fun xs ↦ DPred (xs 0).val (xs 1).val :=
     ModelDef.congr (fun xs ↦ by
       simp only [DPred, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
       exact or_congr_right
-        ⟨fun h r hr hrd ↦ h r.1 hr hrd,
+        ⟨fun h r hr hrd ↦ h r.val hr hrd,
          fun h r hr hrd ↦ h ⟨r, htr.mem_of_mem hpM hr⟩ hr hrd⟩) <|
       hHasValDef.or <| ModelDef.all ((ModelDef.of_mem_const 0 ⟨pSet, hpM⟩).imp
         ((mDef_pairMem_const htr ⟨leSet, hleM⟩ 0 2).imp (hHasValDef.relabel ![1, 0]).not))
@@ -175,9 +175,9 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
       constructor
       · rintro ⟨a, ha, D, hD, hw, hiff⟩
         exact ⟨⟨a, htr.mem_of_mem hAM ha⟩, ha, ⟨D, htr.mem_of_mem hPpM hD⟩, hD, hw,
-          fun d hd ↦ hiff d.1 hd⟩
+          fun d hd ↦ hiff d.val hd⟩
       · rintro ⟨a, ha, D, hD, hw, hiff⟩
-        exact ⟨a.1, ha, D.1, hD, hw, fun d hd ↦ hiff ⟨d, htr.mem_of_mem hpM hd⟩ hd⟩) <|
+        exact ⟨a.val, ha, D.val, hD, hw, fun d hd ↦ hiff ⟨d, htr.mem_of_mem hpM hd⟩ hd⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Pp, hPpM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
@@ -211,19 +211,19 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
   obtain ⟨C, hCM, hC, hgen⟩ := hBase
   let E := pSet.sep fun q ↦ ∃ X ∈ C, DSet ⊆ X ∧ IsModelGenericCond pSet leSet X q
   have hEM : E ∈ M := by
-    have hGenDef : ModelDef M 2 fun xs ↦ IsModelGenericCond pSet leSet (xs 0).1 (xs 1).1 :=
+    have hGenDef : ModelDef M 2 fun xs ↦ IsModelGenericCond pSet leSet (xs 0).val (xs 1).val :=
       ModelDef.congr (fun xs ↦ by
         simp only [isModelGenericCond_iff, Function.comp_apply, Matrix.cons_val_zero,
           Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · intro h D hDX hD r hr hrq
-          obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ := h D.1 hDX hD r.1 hr hrq
-          exact ⟨⟨d, htr.mem_of_mem (xs 0).2 hdX⟩, hdD, hdX,
+          obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ := h D.val hDX hD r.val hr hrq
+          exact ⟨⟨d, htr.mem_of_mem (xs 0).property hdX⟩, hdD, hdX,
             ⟨s, htr.mem_of_mem hpM hsP⟩, hsP, hsr, hsd⟩
         · intro h D hDX hD r hr hrq
           obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ :=
-            h ⟨D, htr.mem_of_mem (xs 0).2 hDX⟩ hDX hD ⟨r, htr.mem_of_mem hpM hr⟩ hr hrq
-          exact ⟨d.1, hdD, hdX, s.1, hsP, hsr, hsd⟩) <|
+            h ⟨D, htr.mem_of_mem (xs 0).property hDX⟩ hDX hD ⟨r, htr.mem_of_mem hpM hr⟩ hr hrq
+          exact ⟨d.val, hdD, hdX, s.val, hsP, hsr, hsd⟩) <|
         ModelDef.all <| (ModelDef.of_mem 0 1).imp <|
           (((((uDef_isDense.toModelDef htr).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).relabel ![0]).imp <|
             ModelDef.all <| (ModelDef.of_mem_const 0 ⟨pSet, hpM⟩).imp <|
@@ -235,7 +235,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
     exact (ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       exact ⟨fun ⟨X, hXC, hsub, hgx⟩ ↦ ⟨⟨X, htr.mem_of_mem hCM hXC⟩, hXC, hsub, hgx⟩,
-        fun ⟨X, hXC, hsub, hgx⟩ ↦ ⟨X.1, hXC, hsub, hgx⟩⟩) <|
+        fun ⟨X, hXC, hsub, hgx⟩ ↦ ⟨X.val, hXC, hsub, hgx⟩⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨C, hCM⟩).and <|
         (((uDef_sub.toModelDef htr).fix ⟨DSet, hDSetM⟩).relabel ![0]).and
           (hGenDef.relabel ![0, 1])).sep_mem htr hzf.satisfiesComprehension hpM
@@ -300,7 +300,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
       · rintro ⟨a, ha, d, hd, hdp₀, hfp⟩
         exact ⟨⟨a, htr.mem_of_mem hAM ha⟩, ha, ⟨d, htr.mem_of_mem hXPM hd⟩, hd, hdp₀, hfp⟩
       · rintro ⟨a, ha, d, hd, hdp₀, hfp⟩
-        exact ⟨a.1, ha, d.1, hd, hdp₀, hfp⟩) <|
+        exact ⟨a.val, ha, d.val, hd, hdp₀, hfp⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨XP, hXPM⟩).and <|
       (((mDef_pairMem_const htr ⟨leSet, hleM⟩ 1 0).fix ⟨p₀, hp₀M⟩).relabel ![0]).and
@@ -314,7 +314,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
       · rintro ⟨a, ha, d, hd, hw, hhv⟩
         exact ⟨⟨a, htr.mem_of_mem hAM ha⟩, ha, ⟨d, htr.mem_of_mem hXPM hd⟩, hd, hw, hhv⟩
       · rintro ⟨a, ha, d, hd, hw, hhv⟩
-        exact ⟨a.1, ha, d.1, hd, hw, hhv⟩) <|
+        exact ⟨a.val, ha, d.val, hd, hw, hhv⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨XP, hXPM⟩).and <|
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and
@@ -339,7 +339,7 @@ theorem IsZFCModel.isModelProper_exists_countable_cover {M : ZFClass.{u}} (hM : 
           ⟨ZFSet.pair a d, hrud.pair_mem (htr.mem_of_mem hAM ha) (htr.mem_of_mem hXPM hd)⟩,
           rfl, hw, hfp⟩
       · rintro ⟨a, ha, d, hd, b, hb, ad, had, hw, hfp⟩
-        exact ⟨a.1, ha, d.1, hd, b.1, hb, had ▸ hw, hfp⟩) <|
+        exact ⟨a.val, ha, d.val, hd, b.val, hb, had ▸ hw, hfp⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨A, hAM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨XP, hXPM⟩).and <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨S, hSM⟩).and <|
@@ -455,12 +455,12 @@ theorem isClassCountable_iff {C : ZFClass.{u}} {x : ZFSet.{u}} :
 
 /-- `IsClassCountable` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_isClassCountable :
-    UniformDef IsTransitiveClass.{u} 1 (fun C xs ↦ IsClassCountable C (xs 0).1) :=
+    UniformDef IsTransitiveClass.{u} 1 (fun C xs ↦ IsClassCountable C (xs 0).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
-    simp only [isClassCountable_iff, (xs 0).2, true_and, Function.comp_apply,
+    simp only [isClassCountable_iff, (xs 0).property, true_and, Function.comp_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     exact ⟨fun ⟨om, homC, hom, f, hfC, hf⟩ ↦ ⟨⟨om, homC⟩, hom, ⟨f, hfC⟩, hf⟩,
-      fun ⟨om, hom, f, hf⟩ ↦ ⟨om.1, om.2, hom, f.1, f.2, hf⟩⟩) <|
+      fun ⟨om, hom, f, hf⟩ ↦ ⟨om.val, om.property, hom, f.val, f.property, hf⟩⟩) <|
     UniformDef.ex <| (uDef_isOmega.relabel ![0]).and <|
       UniformDef.ex (uDef_isInj.relabel ![2, 1, 0])
 
@@ -486,39 +486,40 @@ theorem isClassClub_iff {C : ZFClass.{u}} {H K : ZFSet.{u}} :
 
 /-- `IsClassClub` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_isClassClub :
-    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ IsClassClub C (xs 0).1 (xs 1).1) := by
+    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ IsClassClub C (xs 0).val (xs 1).val) := by
   have h1 : UniformDef IsTransitiveClass.{u} 2
-      (fun C xs ↦ ∀ X ∈ (xs 1).1, X ⊆ (xs 0).1 ∧ IsClassCountable C X) :=
+      (fun C xs ↦ ∀ X ∈ (xs 1).val, X ⊆ (xs 0).val ∧ IsClassCountable C X) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      exact ⟨fun h X hXK ↦ h X.1 hXK,
-        fun h X hXK ↦ h ⟨X, htr.mem_of_mem (xs 1).2 hXK⟩ hXK⟩) <|
+      exact ⟨fun h X hXK ↦ h X.val hXK,
+        fun h X hXK ↦ h ⟨X, htr.mem_of_mem (xs 1).property hXK⟩ hXK⟩) <|
       UniformDef.all ((UniformDef.of_mem 0 2).imp
         ((uDef_sub.relabel ![0, 1]).and (uDef_isClassCountable.relabel ![0])))
   have h2 : UniformDef IsTransitiveClass.{u} 2
-      (fun C xs ↦ ∀ Y ∈ C, Y ⊆ (xs 0).1 → IsClassCountable C Y → ∃ X ∈ (xs 1).1, Y ⊆ X) :=
+      (fun C xs ↦ ∀ Y ∈ C, Y ⊆ (xs 0).val → IsClassCountable C Y → ∃ X ∈ (xs 1).val, Y ⊆ X) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      exact ⟨fun h Y hYH hYcnt ↦ let ⟨X, hXK, hYX⟩ := h Y.1 Y.2 hYH hYcnt
-          ⟨⟨X, htr.mem_of_mem (xs 1).2 hXK⟩, hXK, hYX⟩,
+      exact ⟨fun h Y hYH hYcnt ↦ let ⟨X, hXK, hYX⟩ := h Y.val Y.property hYH hYcnt
+          ⟨⟨X, htr.mem_of_mem (xs 1).property hXK⟩, hXK, hYX⟩,
         fun h Y hYC hYH hYcnt ↦ let ⟨X, hXK, hYX⟩ := h ⟨Y, hYC⟩ hYH hYcnt
-          ⟨X.1, hXK, hYX⟩⟩) <|
+          ⟨X.val, hXK, hYX⟩⟩) <|
       UniformDef.all ((uDef_sub.relabel ![0, 1]).imp
         ((uDef_isClassCountable.relabel ![0]).imp
           (UniformDef.ex ((UniformDef.of_mem 0 3).and (uDef_sub.relabel ![1, 0])))))
   have hMono : UniformDef IsTransitiveClass.{u} 2
-      (fun _ xs ↦ ∀ m ∈ (xs 0).1, ∀ n ∈ (xs 0).1, (m ∈ n ∨ m = n) →
-        ∀ X Y, ZFSet.pair m X ∈ (xs 1).1 → ZFSet.pair n Y ∈ (xs 1).1 → X ⊆ Y) :=
+      (fun _ xs ↦ ∀ m ∈ (xs 0).val, ∀ n ∈ (xs 0).val, (m ∈ n ∨ m = n) →
+        ∀ X Y, ZFSet.pair m X ∈ (xs 1).val → ZFSet.pair n Y ∈ (xs 1).val → X ⊆ Y) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         Subtype.ext_iff]
       constructor
       · intro h m hm n hn hmn X Y hmX hnY
-        exact h m.1 hm n.1 hn hmn X.1 Y.1 hmX hnY
+        exact h m.val hm n.val hn hmn X.val Y.val hmX hnY
       · intro h m hm n hn hmn X Y hmX hnY
-        exact h ⟨m, htr.mem_of_mem (xs 0).2 hm⟩ hm ⟨n, htr.mem_of_mem (xs 0).2 hn⟩ hn hmn
-          ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 1).2 hmX)⟩
-          ⟨Y, pfa_pairR_mem htr (htr.mem_of_mem (xs 1).2 hnY)⟩ hmX hnY) <|
+        exact h ⟨m, htr.mem_of_mem (xs 0).property hm⟩ hm ⟨n, htr.mem_of_mem
+            (xs 0).property hn⟩ hn hmn
+          ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 1).property hmX)⟩
+          ⟨Y, pfa_pairR_mem htr (htr.mem_of_mem (xs 1).property hnY)⟩ hmX hnY) <|
       UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
       UniformDef.all <| (UniformDef.of_mem 0 2).imp <|
       ((UniformDef.of_mem 1 0).or (UniformDef.of_eq 1 0)).imp <|
@@ -526,46 +527,46 @@ theorem uDef_isClassClub :
         (uDef_pairMem.relabel ![3, 1, 5]).imp <|
           (uDef_pairMem.relabel ![2, 0, 5]).imp (uDef_sub.relabel ![1, 0])
   have hUnion : UniformDef IsTransitiveClass.{u} 4
-      (fun _ xs ↦ ∀ z, z ∈ (xs 0).1 ↔
-        z ∈ (xs 1).1 ∧ ∃ n ∈ (xs 2).1, ∃ X, ZFSet.pair n X ∈ (xs 3).1 ∧ z ∈ X) :=
+      (fun _ xs ↦ ∀ z, z ∈ (xs 0).val ↔
+        z ∈ (xs 1).val ∧ ∃ n ∈ (xs 2).val, ∃ X, ZFSet.pair n X ∈ (xs 3).val ∧ z ∈ X) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h z
-        rw [h z.1]
+        rw [h z.val]
         refine and_congr_right fun _ ↦
           ⟨fun ⟨n, hn, X, hnX, hzX⟩ ↦
-            ⟨⟨n, htr.mem_of_mem (xs 2).2 hn⟩, hn,
-              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 3).2 hnX)⟩, hnX, hzX⟩,
-           fun ⟨n, hn, X, hnX, hzX⟩ ↦ ⟨n.1, hn, X.1, hnX, hzX⟩⟩
+            ⟨⟨n, htr.mem_of_mem (xs 2).property hn⟩, hn,
+              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 3).property hnX)⟩, hnX, hzX⟩,
+           fun ⟨n, hn, X, hnX, hzX⟩ ↦ ⟨n.val, hn, X.val, hnX, hzX⟩⟩
       · intro h z
         constructor
         · intro hz
-          obtain ⟨hz1, n, hn, X, hnX, hzX⟩ := (h ⟨z, htr.mem_of_mem (xs 0).2 hz⟩).mp hz
-          exact ⟨hz1, n.1, hn, X.1, hnX, hzX⟩
+          obtain ⟨hz1, n, hn, X, hnX, hzX⟩ := (h ⟨z, htr.mem_of_mem (xs 0).property hz⟩).mp hz
+          exact ⟨hz1, n.val, hn, X.val, hnX, hzX⟩
         · rintro ⟨hz1, n, hn, X, hnX, hzX⟩
-          exact (h ⟨z, htr.mem_of_mem (xs 1).2 hz1⟩).mpr
-            ⟨hz1, ⟨n, htr.mem_of_mem (xs 2).2 hn⟩, hn,
-              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 3).2 hnX)⟩, hnX, hzX⟩) <|
+          exact (h ⟨z, htr.mem_of_mem (xs 1).property hz1⟩).mpr
+            ⟨hz1, ⟨n, htr.mem_of_mem (xs 2).property hn⟩, hn,
+              ⟨X, pfa_pairR_mem htr (htr.mem_of_mem (xs 3).property hnX)⟩, hnX, hzX⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
         (UniformDef.of_mem 0 2).and <|
           UniformDef.ex <| (UniformDef.of_mem 0 4).and <|
             UniformDef.ex ((uDef_pairMem.relabel ![1, 0, 6]).and (UniformDef.of_mem 2 0))
   have h3 : UniformDef IsTransitiveClass.{u} 2
-      (fun C xs ↦ ∀ om ∈ C, om = Ordinal.omega0.toZFSet → ∀ f ∈ C, ZFSet.IsFunc om (xs 1).1 f →
+      (fun C xs ↦ ∀ om ∈ C, om = Ordinal.omega0.toZFSet → ∀ f ∈ C, ZFSet.IsFunc om (xs 1).val f →
         (∀ m ∈ om, ∀ n ∈ om, (m ∈ n ∨ m = n) → ∀ X Y,
           ZFSet.pair m X ∈ f → ZFSet.pair n Y ∈ f → X ⊆ Y) →
-        ∃ U ∈ (xs 1).1, ∀ z, z ∈ U ↔
-          z ∈ (xs 0).1 ∧ ∃ n ∈ om, ∃ X, ZFSet.pair n X ∈ f ∧ z ∈ X) :=
+        ∃ U ∈ (xs 1).val, ∀ z, z ∈ U ↔
+          z ∈ (xs 0).val ∧ ∃ n ∈ om, ∃ X, ZFSet.pair n X ∈ f ∧ z ∈ X) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h om hom f hfFunc hmon
-        obtain ⟨U, hUK, hUiff⟩ := h om.1 om.2 hom f.1 f.2 hfFunc hmon
-        exact ⟨⟨U, htr.mem_of_mem (xs 1).2 hUK⟩, hUK, hUiff⟩
+        obtain ⟨U, hUK, hUiff⟩ := h om.val om.property hom f.val f.property hfFunc hmon
+        exact ⟨⟨U, htr.mem_of_mem (xs 1).property hUK⟩, hUK, hUiff⟩
       · intro h om homC hom f hfC hfFunc hmon
         obtain ⟨U, hUK, hUiff⟩ := h ⟨om, homC⟩ hom ⟨f, hfC⟩ hfFunc hmon
-        exact ⟨U.1, hUK, hUiff⟩) <|
+        exact ⟨U.val, hUK, hUiff⟩) <|
       UniformDef.all <| (uDef_isOmega.relabel ![0]).imp <|
       UniformDef.all <| (uDef_isFunc.relabel ![1, 3, 0]).imp <|
         (hMono.relabel ![1, 0]).imp <|
@@ -593,21 +594,22 @@ theorem isClassProper_iff {C : ZFClass.{u}} {pSet leSet one : ZFSet.{u}} :
 /-- `IsClassProper` is uniformly first-order definable across all transitive classes. -/
 theorem uDef_isClassProper :
     UniformDef IsTransitiveClass.{u} 3
-      (fun C xs ↦ IsClassProper C (xs 0).1 (xs 1).1 (xs 2).1) := by
+      (fun C xs ↦ IsClassProper C (xs 0).val (xs 1).val (xs 2).val) := by
   have hGen : UniformDef IsTransitiveClass.{u} 4
-      (fun _ xs ↦ IsModelGenericCond (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun _ xs ↦ IsModelGenericCond (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [isModelGenericCond_iff, Function.comp_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h D hDX hD r hr hrq
-        obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ := h D.1 hDX hD r.1 hr hrq
-        exact ⟨⟨d, htr.mem_of_mem (xs 2).2 hdX⟩, hdD, hdX,
-          ⟨s, htr.mem_of_mem (xs 0).2 hsP⟩, hsP, hsr, hsd⟩
+        obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ := h D.val hDX hD r.val hr hrq
+        exact ⟨⟨d, htr.mem_of_mem (xs 2).property hdX⟩, hdD, hdX,
+          ⟨s, htr.mem_of_mem (xs 0).property hsP⟩, hsP, hsr, hsd⟩
       · intro h D hDX hD r hr hrq
         obtain ⟨d, hdD, hdX, s, hsP, hsr, hsd⟩ :=
-          h ⟨D, htr.mem_of_mem (xs 2).2 hDX⟩ hDX hD ⟨r, htr.mem_of_mem (xs 0).2 hr⟩ hr hrq
-        exact ⟨d.1, hdD, hdX, s.1, hsP, hsr, hsd⟩) <|
+          h ⟨D, htr.mem_of_mem (xs 2).property hDX⟩ hDX hD ⟨r, htr.mem_of_mem
+              (xs 0).property hr⟩ hr hrq
+        exact ⟨d.val, hdD, hdX, s.val, hsP, hsr, hsd⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 3).imp <|
         (uDef_isDense.relabel ![1, 2, 0]).imp <|
           UniformDef.all <| (UniformDef.of_mem 0 2).imp <|
@@ -616,39 +618,40 @@ theorem uDef_isClassProper :
                 UniformDef.ex <| (UniformDef.of_mem 0 4).and <|
                   (uDef_pairMem.relabel ![0, 2, 5]).and (uDef_pairMem.relabel ![0, 1, 5])
   have hGenAll : UniformDef IsTransitiveClass.{u} 3
-      (fun _ xs ↦ ∀ X ∈ (xs 2).1, ∀ p ∈ X, p ∈ (xs 0).1 →
-        ∃ q ∈ (xs 0).1, ZFSet.pair q p ∈ (xs 1).1 ∧
-          IsModelGenericCond (xs 0).1 (xs 1).1 X q) :=
+      (fun _ xs ↦ ∀ X ∈ (xs 2).val, ∀ p ∈ X, p ∈ (xs 0).val →
+        ∃ q ∈ (xs 0).val, ZFSet.pair q p ∈ (xs 1).val ∧
+          IsModelGenericCond (xs 0).val (xs 1).val X q) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h X hXK p hpX hpP
-        obtain ⟨q, hqP, hqp, hgx⟩ := h X.1 hXK p.1 hpX hpP
-        exact ⟨⟨q, htr.mem_of_mem (xs 0).2 hqP⟩, hqP, hqp, hgx⟩
+        obtain ⟨q, hqP, hqp, hgx⟩ := h X.val hXK p.val hpX hpP
+        exact ⟨⟨q, htr.mem_of_mem (xs 0).property hqP⟩, hqP, hqp, hgx⟩
       · intro h X hXK p hpX hpP
-        have hXM : X ∈ _ := htr.mem_of_mem (xs 2).2 hXK
+        have hXM : X ∈ _ := htr.mem_of_mem (xs 2).property hXK
         obtain ⟨q, hqP, hqp, hgx⟩ := h ⟨X, hXM⟩ hXK ⟨p, htr.mem_of_mem hXM hpX⟩ hpX hpP
-        exact ⟨q.1, hqP, hqp, hgx⟩) <|
+        exact ⟨q.val, hqP, hqp, hgx⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 3).imp <|
       UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
       (UniformDef.of_mem 0 2).imp <|
         UniformDef.ex <| (UniformDef.of_mem 0 3).and <|
           (uDef_pairMem.relabel ![0, 1, 4]).and (hGen.relabel ![3, 4, 2, 0])
   have hBaseSpec : UniformDef IsTransitiveClass.{u} 2
-      (fun C xs ↦ ∀ z ∈ C, z ∈ (xs 0).1 ↔ z ∈ (xs 1).1 ∨ z ⊆ (xs 1).1) :=
+      (fun C xs ↦ ∀ z ∈ C, z ∈ (xs 0).val ↔ z ∈ (xs 1).val ∨ z ⊆ (xs 1).val) :=
     UniformDef.congr (fun _ _ xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      exact ⟨fun h z ↦ h z.1 z.2, fun h z hzC ↦ h ⟨z, hzC⟩⟩) <|
+      exact ⟨fun h z ↦ h z.val z.property, fun h z hzC ↦ h ⟨z, hzC⟩⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 1).iff
         ((UniformDef.of_mem 0 2).or (uDef_sub.relabel ![0, 2]))
   exact UniformDef.congr (fun _ _ xs ↦ by
-    simp only [isClassProper_iff, (xs 0).2, (xs 1).2, (xs 2).2, true_and, Function.comp_apply,
+    simp only [isClassProper_iff, (xs 0).property, (xs 1).property,
+        (xs 2).property, true_and, Function.comp_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine and_congr_right fun _ ↦
       ⟨fun ⟨H, hHC, hHspec, K, hKC, hKclub, hKgen⟩ ↦
         ⟨⟨H, hHC⟩, hHspec, ⟨K, hKC⟩, hKclub, hKgen⟩,
        fun ⟨H, hHspec, K, hKclub, hKgen⟩ ↦
-        ⟨H.1, H.2, hHspec, K.1, K.2, hKclub, hKgen⟩⟩) <|
+        ⟨H.val, H.property, hHspec, K.val, K.property, hKclub, hKgen⟩⟩) <|
     uDef_isForcingPoset.and <|
     UniformDef.ex <| (hBaseSpec.relabel ![0, 1]).and <|
       UniformDef.ex ((uDef_isClassClub.relabel ![1, 0]).and (hGenAll.relabel ![2, 3, 0]))

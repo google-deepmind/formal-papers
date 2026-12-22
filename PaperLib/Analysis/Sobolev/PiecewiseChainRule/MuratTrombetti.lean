@@ -36,6 +36,11 @@ negative witnesses on the unit ball of `EuclideanSpace ℝ (Fin 2)`.
 * `Sobolev.not_exists_w1p_stepFin2`, `Sobolev.not_exists_w12_sqrtAbsFin2`,
   `Sobolev.not_exists_w1infty_sqrtAbsFin2`: negative witnesses for discontinuous and continuous
   non-Lipschitz outer nonlinearities.
+
+## References
+
+* Charles Pierre, Guy Vallet, *A mathematical model of marine mucilage, the case of the liga on
+  the Basque coast*, arXiv:2301.03476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,8 +91,10 @@ theorem exists_value_gradient_ae_eq_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
       gradient U =ᵐ[μ.restrict Ω]
         (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ (G ∘ u) x)) ∧
       ∀ᵐ x ∂μ.restrict Ω, ‖gradient U x‖ ≤ LG * Ku := by
-  simpa only [NNReal.coe_mul] using exists_value_gradient_ae_eq_of_lipschitzOnWith
-    (μ := μ) (Ω := Ω) (p := p) hΩ (hG.comp hu hmaps)
+  exact ⟨ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := p) hΩ (hG.comp hu hmaps),
+    value_ofLipschitzOnWith_ae hΩ (hG.comp hu hmaps),
+    gradient_ofLipschitzOnWith_ae hΩ (hG.comp hu hmaps),
+    ae_norm_gradient_comp_le hΩ hu hG hmaps⟩
 
 end CompW1p
 
@@ -167,16 +174,17 @@ theorem ae_fderiv_eq_of_piecewise_contDiffOn
     obtain ⟨δ, hδ, hδV⟩ := Metric.isOpen_iff.1
       (hu.continuousOn.isOpen_inter_preimage Ω.isOpen hW) x hx
     exact ⟨δ / 2, half_pos hδ, (Metric.closedBall_subset_ball (half_lt_self hδ)).trans hδV⟩
-  let r : V → ℝ := fun x ↦ (hball x.1 x.2).choose
-  have hr_pos : ∀ x : V, 0 < r x := fun x ↦ (hball x.1 x.2).choose_spec.1
-  have hr_sub : ∀ x : V, Metric.closedBall x.1 (r x) ⊆ V := fun x ↦ (hball x.1 x.2).choose_spec.2
-  have hV_eq : (⋃ x : V, Metric.ball x.1 (r x)) = V :=
+  let r : V → ℝ := fun x ↦ (hball x.val x.property).choose
+  have hr_pos : ∀ x : V, 0 < r x := fun x ↦ (hball x.val x.property).choose_spec.1
+  have hr_sub : ∀ x : V, Metric.closedBall x.val (r x) ⊆ V :=
+      fun x ↦ (hball x.val x.property).choose_spec.2
+  have hV_eq : (⋃ x : V, Metric.ball x.val (r x)) = V :=
     Subset.antisymm (iUnion_subset fun x ↦ Metric.ball_subset_closedBall.trans (hr_sub x))
       fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos ⟨x, hx⟩)⟩
   obtain ⟨T, hTc, hT_eq⟩ := isOpen_iUnion_countable
-    (fun x : V ↦ Metric.ball x.1 (r x)) (fun _ ↦ Metric.isOpen_ball)
+    (fun x : V ↦ Metric.ball x.val (r x)) (fun _ ↦ Metric.isOpen_ball)
   rw [hV_eq] at hT_eq
-  have hcov_ae : ∀ᵐ y ∂μ, ∀ x ∈ T, y ∈ Metric.ball x.1 (r x) → u y ∈ P →
+  have hcov_ae : ∀ᵐ y ∂μ, ∀ x ∈ T, y ∈ Metric.ball x.val (r x) → u y ∈ P →
       fderiv ℝ (G ∘ u) y = (fderiv ℝ G_tilde (u y)).comp (fderiv ℝ u y) :=
     (ae_ball_iff hTc).2 fun x _ ↦ (ae_restrict_iff' Metric.isOpen_ball.measurableSet).1
       (ae_fderiv_eq_on_ball_of_piecewise_contDiffOn hu hGu hW hG_tilde h_eq (hr_pos x) (hr_sub x))

@@ -33,6 +33,11 @@ showing that the spectral gap `z.re < θ` on `zeroSumSubmodule ι` cannot be dro
   diagonal Pólya–Eggenberger urn `I₂` (`θ = 1`), where `z = 1` is a root of `χ_{A_W}` and
   trajectories starting from distinct initial compositions preserve distinct asymptotic
   expectations.
+
+## References
+
+* Kiran R. Bhutani, Ravi Kalpathy, Hosam Mahmoud, *Degrees in random $m$-ary hooking networks*,
+  arXiv:2308.03857 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,12 @@ and exhibit positive and negative `[Nontrivial]` witnesses on `Fin 3`.
   `SimpleGraph.Iso.hasFractionalTriangleDecomposition_iff_of_iso`
 - `SimpleGraph.singleEdgeFinThree`: single-edge tripartite graph on `Fin 3` separating
   tripartiteness from triangle-divisibility and triangle decomposability
+
+## References
+
+* Naivedya Amarnani, Amaury De Burgos, Wayne Broughton, *Packing and Covering Triangles in
+  Bilaterally-Complete Tripartite Graphs*, arXiv:2307.08824 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -134,7 +140,7 @@ lemma mem_crossDegreeSet_iff (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : F
 /-- `G.crossDegreeSet X Y Z` is nonempty iff at least one of `X`, `Y`, `Z` is nonempty. -/
 lemma crossDegreeSet_nonempty_iff (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V) :
     (G.crossDegreeSet X Y Z).Nonempty ↔ X.Nonempty ∨ Y.Nonempty ∨ Z.Nonempty := by
-  simp only [crossDegreeSet_def, Finset.nonempty_iff_ne_empty, ne_eq, Finset.union_eq_empty,
+  simp only [crossDegreeSet_def, ← Finset.ne_empty_iff_nonempty, ne_eq, Finset.union_eq_empty,
     Finset.image_eq_empty]
   tauto
 
@@ -310,7 +316,7 @@ lemma existsUnique_mem_tripartiteTriangleFinset [DecidableRel G.Adj]
   have hle : ∀ A : Finset V, (∀ u ∈ A, ∀ v ∈ A, ¬ G.Adj u v) → (T ∩ A).card ≤ 1 :=
     fun A hA ↦ Finset.card_le_one.mpr fun u hu v hv ↦ by_contra fun hne ↦
       hA u (Finset.mem_inter.mp hu).2 v (Finset.mem_inter.mp hv).2
-        (hcl.1 (Finset.mem_inter.mp hu).1 (Finset.mem_inter.mp hv).1 hne)
+        (hcl.isClique (Finset.mem_inter.mp hu).1 (Finset.mem_inter.mp hv).1 hne)
   have hunion : T ∩ X ∪ T ∩ Y ∪ T ∩ Z = T := by
     ext v; simp only [Finset.mem_union, Finset.mem_inter]
     exact ⟨fun hv ↦ hv.elim (fun h1 ↦ h1.elim And.left And.left) And.left,
@@ -320,7 +326,8 @@ lemma existsUnique_mem_tripartiteTriangleFinset [DecidableRel G.Adj]
     have hdXY : Disjoint (T ∩ X) (T ∩ Y) := h.1.mono inf_le_right inf_le_right
     have hdZ : Disjoint (T ∩ X ∪ T ∩ Y) (T ∩ Z) := Finset.disjoint_union_left.mpr
       ⟨h.2.1.mono inf_le_right inf_le_right, h.2.2.1.mono inf_le_right inf_le_right⟩
-    rw [← Finset.card_union_of_disjoint hdXY, ← Finset.card_union_of_disjoint hdZ, hunion, hcl.2]
+    rw [← Finset.card_union_of_disjoint hdXY, ← Finset.card_union_of_disjoint hdZ, hunion,
+      hcl.card_eq]
   have hcX := hle X h.2.2.2.2.1; have hcY := hle Y h.2.2.2.2.2.1; have hcZ := hle Z h.2.2.2.2.2.2
   rcases Finset.card_eq_one.mp (by omega : (T ∩ X).card = 1) with ⟨x, hx⟩
   rcases Finset.card_eq_one.mp (by omega : (T ∩ Y).card = 1) with ⟨y, hy⟩
@@ -331,7 +338,7 @@ lemma existsUnique_mem_tripartiteTriangleFinset [DecidableRel G.Adj]
   have hTeq : T = {x, y, z} := by rw [← hunion, hx, hy, hz]; ext; simp
   have hadj {u v : V} {A B : Finset V} (hd : Disjoint A B) (hu : u ∈ T ∧ u ∈ A)
       (hv : v ∈ T ∧ v ∈ B) : G.Adj u v :=
-    hcl.1 hu.1 hv.1 fun heq ↦ Finset.disjoint_left.mp hd hu.2 (heq ▸ hv.2)
+    hcl.isClique hu.1 hv.1 fun heq ↦ Finset.disjoint_left.mp hd hu.2 (heq ▸ hv.2)
   have ht : (x, y, z) ∈ G.tripartiteTriangleFinset X Y Z := mem_tripartiteTriangleFinset_iff
     G X Y Z _ |>.mpr ⟨hx'.2, hy'.2, hz'.2, hadj h.1 hx' hy', hadj h.2.2.1 hy' hz',
       hadj h.2.1.symm hz' hx'⟩
@@ -345,20 +352,21 @@ lemma existsUnique_mem_tripartiteTriangleFinset [DecidableRel G.Adj]
 triangle triples `G.tripartiteTriangleFinset X Y Z` on a tripartite graph `G`. -/
 noncomputable def cliqueFinsetThreeEquiv [DecidableRel G.Adj] (h : G.IsTripartiteWith X Y Z) :
     G.cliqueFinset 3 ≃ G.tripartiteTriangleFinset X Y Z where
-  toFun T := ⟨(h.existsUnique_mem_tripartiteTriangleFinset T.2).choose,
-    (h.existsUnique_mem_tripartiteTriangleFinset T.2).choose_spec.1.1⟩
-  invFun t := ⟨{t.1.1, t.1.2.1, t.1.2.2},
-    mem_cliqueFinset_three_of_mem_tripartiteTriangleFinset t.2⟩
-  left_inv T := Subtype.ext (h.existsUnique_mem_tripartiteTriangleFinset T.2).choose_spec.1.2.symm
+  toFun T := ⟨(h.existsUnique_mem_tripartiteTriangleFinset T.property).choose,
+    (h.existsUnique_mem_tripartiteTriangleFinset T.property).choose_spec.1.1⟩
+  invFun t := ⟨{t.val.1, t.val.2.1, t.val.2.2},
+    mem_cliqueFinset_three_of_mem_tripartiteTriangleFinset t.property⟩
+  left_inv T :=
+    Subtype.ext (h.existsUnique_mem_tripartiteTriangleFinset T.property).choose_spec.1.2.symm
   right_inv t := Subtype.ext <|
-    let hT := mem_cliqueFinset_three_of_mem_tripartiteTriangleFinset t.2
+    let hT := mem_cliqueFinset_three_of_mem_tripartiteTriangleFinset t.property
     (h.existsUnique_mem_tripartiteTriangleFinset hT).unique
-      (h.existsUnique_mem_tripartiteTriangleFinset hT).choose_spec.1 ⟨t.2, rfl⟩
+      (h.existsUnique_mem_tripartiteTriangleFinset hT).choose_spec.1 ⟨t.property, rfl⟩
 
 /-- Definitional evaluation of `cliqueFinsetThreeEquiv` on a $3$-clique `T`. -/
 lemma cliqueFinsetThreeEquiv_apply [DecidableRel G.Adj] (h : G.IsTripartiteWith X Y Z)
     (T : G.cliqueFinset 3) : (h.cliqueFinsetThreeEquiv T : V × V × V) =
-      (h.existsUnique_mem_tripartiteTriangleFinset T.2).choose := rfl
+      (h.existsUnique_mem_tripartiteTriangleFinset T.property).choose := rfl
 
 /-- Evaluating `cliqueFinsetThreeEquiv.symm` on an ordered cross-part triangle `t` returns its
 underlying unordered triple `{t.1.1, t.1.2.1, t.1.2.2}`. -/
@@ -366,7 +374,7 @@ underlying unordered triple `{t.1.1, t.1.2.1, t.1.2.2}`. -/
 lemma cliqueFinsetThreeEquiv_symm_apply [DecidableRel G.Adj] (h : G.IsTripartiteWith X Y Z)
     (t : G.tripartiteTriangleFinset X Y Z) :
     ((h.cliqueFinsetThreeEquiv.symm t : G.cliqueFinset 3) : Finset V) =
-      {t.1.1, t.1.2.1, t.1.2.2} := rfl
+      {t.val.1, t.val.2.1, t.val.2.2} := rfl
 
 /-- Evaluating `cliqueFinsetThreeEquiv` on `{x, y, z}` for a cross-part triangle `(x, y, z)`
 recovers `(x, y, z)`. -/
@@ -590,7 +598,7 @@ theorem IsTripartiteWith.hasFractionalTriangleDecomposition_iff_exists_tripartit
       exact Finset.sum_congr rfl fun y hy ↦ by simp [hx, hy, hz, hzx, hperm y]
   · let wSet : Finset V → ℝ := fun T ↦
       if hT : T ∈ G.cliqueFinset 3 then
-        let t := (hG.cliqueFinsetThreeEquiv ⟨T, hT⟩).1; w t.1 t.2.1 t.2.2
+        let t := (hG.cliqueFinsetThreeEquiv ⟨T, hT⟩).val; w t.1 t.2.1 t.2.2
       else 0
     have hwPerm : ∀ {x y z : V}, x ∈ X → y ∈ Y → z ∈ Z → G.Adj x y → G.Adj y z → G.Adj z x →
         wSet {x, y, z} = w x y z := fun {x y z} hx hy hz hxy hyz hzx ↦ by
@@ -899,7 +907,7 @@ lemma isTriangleDecomposition_top_fin_three :
   · obtain rfl := Finset.mem_singleton.mp hT; decide
   · rcases eq_or_ne v 0 with rfl | h0; · simp
     rcases eq_or_ne v 1 with rfl | h1; · simp
-    exact (Fin.ext (by have := v.2; omega) : v = 2) ▸ (by simp)
+    exact (Fin.ext (by have := v.isLt; omega) : v = 2) ▸ (by simp)
 
 /-- Negative witness: `∅` is not a triangle decomposition of `⊤ : SimpleGraph (Fin 3)`. -/
 lemma not_isTriangleDecomposition_top_fin_three_empty :

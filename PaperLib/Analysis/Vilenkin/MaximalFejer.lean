@@ -36,6 +36,11 @@ weak-Lorentz quasi-norm boundedness.
   concrete non-vacuity benchmark on the ternary Vilenkin group $G_{(3, 3, \dots)}$ verifying
   mean-zero $(1/2)$-atom membership, $H_{1/2}$ membership, $L_{1/2, \infty}$ membership, explicit
   quasi-norm bound, and nontriviality of $\sigma^*$ on $\psi_1$.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

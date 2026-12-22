@@ -56,6 +56,11 @@ All results are proved under standard Lean axioms.
   ((C \setminus B) \to \mathrm{Bool})$.
 - `TopologicalSpace.exists_nontrivial_retractSpectrum_witness`: non-degenerate retract-spectrum
   witness on an uncountable Cantor cube.
+
+## References
+
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -79,15 +84,15 @@ theorem exists_closedEmbedding_cantorCube_of_compact_zeroDimensional
   classical
   obtain ⟨ℬ, hℬ_basis, hℬ_card⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
   have hℬ_inf : Cardinal.aleph0 ≤ #↥ℬ := hℬ_card.symm ▸ hw
-  let Pair := {p : ↥ℬ × ↥ℬ // closure p.1.1 ⊆ p.2.1}
+  let Pair := {p : ↥ℬ × ↥ℬ // closure p.1.val ⊆ p.2.val}
   have hclopen_sep (p : Pair) :
-      ∃ W : Clopens X, closure p.1.1.1 ⊆ (W : Set X) ∧ (W : Set X) ⊆ p.1.2.1 := by
-    have hdisj : Disjoint (closure p.1.1.1) (p.1.2.1)ᶜ :=
-      Set.disjoint_compl_right_iff_subset.mpr p.2
+      ∃ W : Clopens X, closure p.val.1.val ⊆ (W : Set X) ∧ (W : Set X) ⊆ p.val.2.val := by
+    have hdisj : Disjoint (closure p.val.1.val) (p.val.2.val)ᶜ :=
+      Set.disjoint_compl_right_iff_subset.mpr p.property
     have hultra : UltranormalSpace X := ultranormalSpace_of_lindelofSpace_zeroDimensionalSpace
     obtain ⟨U, hUc, hclU, hUdisj⟩ :=
       hultra.exists_isClopen_of_disjoint
-        isClosed_closure (hℬ_basis.isOpen p.1.2.2).isClosed_compl hdisj
+        isClosed_closure (hℬ_basis.isOpen p.val.2.property).isClosed_compl hdisj
     exact ⟨⟨U, hUc⟩, hclU, Set.disjoint_compl_right_iff_subset.mp hUdisj⟩
   choose W hW_cl hW_sub using hclopen_sep
   let A := Pair ⊕ (topologicalWeight X).ord.ToType
@@ -128,10 +133,10 @@ theorem exists_closedEmbedding_cantorCube_of_compact_zeroDimensional
       rw [hpre]
       refine IsClosed.union ?_ ?_
       · split_ifs
-        · exact (W p).2.isClosed
+        · exact (W p).isClopen'.isClosed
         · exact isClosed_empty
       · split_ifs
-        · exact (W p).2.isOpen.isClosed_compl
+        · exact (W p).isClopen'.isOpen.isClosed_compl
         · exact isClosed_empty
     | inr _ => exact continuous_const
   have he_inj : Function.Injective e := by
@@ -158,12 +163,12 @@ section PrivateHelpers
 
 private noncomputable def prodRestrictHomeomorph {A : Type*} (F : A → Type*)
     [∀ a, TopologicalSpace (F a)] {B C : Set A} (hBC : B ⊆ C) :
-    (∀ c : C, F c.1) ≃ₜ (∀ b : B, F b.1) × (∀ d : ↥(C \ B), F d.1) := by
+    (∀ c : C, F c.val) ≃ₜ (∀ b : B, F b.val) × (∀ d : ↥(C \ B), F d.val) := by
   classical
   exact
     { toFun := fun x ↦ (Set.domRestrict₂ hBC x, Set.domRestrict₂ Set.sdiff_subset x)
       invFun := fun p c ↦
-        if hcB : c.1 ∈ B then p.1 ⟨c.1, hcB⟩ else p.2 ⟨c.1, ⟨c.2, hcB⟩⟩
+        if hcB : c.val ∈ B then p.1 ⟨c.val, hcB⟩ else p.2 ⟨c.val, ⟨c.property, hcB⟩⟩
       left_inv := fun x ↦ by
         funext ⟨c, hcC⟩
         dsimp only
@@ -177,30 +182,33 @@ private noncomputable def prodRestrictHomeomorph {A : Type*} (F : A → Type*)
       continuous_toFun :=
         (Pi.continuous_domRestrict₂ hBC).prodMk (Pi.continuous_domRestrict₂ Set.sdiff_subset)
       continuous_invFun := continuous_pi fun c ↦ by
-        by_cases hcB : c.1 ∈ B
-        · exact ((continuous_apply (⟨c.1, hcB⟩ : B)).comp continuous_fst).congr fun p ↦ by
+        by_cases hcB : c.val ∈ B
+        · exact ((continuous_apply (⟨c.val, hcB⟩ : B)).comp continuous_fst).congr fun p ↦ by
             symm; exact dite_eq_left hcB
-        · exact ((continuous_apply (⟨c.1, ⟨c.2, hcB⟩⟩ : ↥(C \ B))).comp continuous_snd).congr
+        · exact ((continuous_apply
+            (⟨c.val, ⟨c.property, hcB⟩⟩ : ↥(C \ B))).comp continuous_snd).congr
             fun p ↦ by symm; exact dite_eq_right hcB }
 
 private lemma prodRestrictHomeomorph_symm_apply_mem {A : Type*} (F : A → Type*)
     [∀ a, TopologicalSpace (F a)] {B C : Set A} (hBC : B ⊆ C)
-    (p : (∀ b : B, F b.1) × (∀ d : ↥(C \ B), F d.1)) {c : C} (hcB : c.1 ∈ B) :
-    (prodRestrictHomeomorph F hBC).symm p c = p.1 ⟨c.1, hcB⟩ := by
+    (p : (∀ b : B, F b.val) × (∀ d : ↥(C \ B), F d.val)) {c : C} (hcB : c.val ∈ B) :
+    (prodRestrictHomeomorph F hBC).symm p c = p.1 ⟨c.val, hcB⟩ := by
   classical
-  change (if hc : c.1 ∈ B then p.1 ⟨c.1, hc⟩ else p.2 ⟨c.1, ⟨c.2, hc⟩⟩) = p.1 ⟨c.1, hcB⟩
+  change (if hc : c.val ∈ B then p.1 ⟨c.val, hc⟩ else p.2 ⟨c.val, ⟨c.property, hc⟩⟩) =
+      p.1 ⟨c.val, hcB⟩
   exact dite_eq_left hcB
 
 private lemma prodRestrictHomeomorph_symm_apply_notMem {A : Type*} (F : A → Type*)
     [∀ a, TopologicalSpace (F a)] {B C : Set A} (hBC : B ⊆ C)
-    (p : (∀ b : B, F b.1) × (∀ d : ↥(C \ B), F d.1)) {c : C} (hcB : c.1 ∉ B) :
-    (prodRestrictHomeomorph F hBC).symm p c = p.2 ⟨c.1, ⟨c.2, hcB⟩⟩ := by
+    (p : (∀ b : B, F b.val) × (∀ d : ↥(C \ B), F d.val)) {c : C} (hcB : c.val ∉ B) :
+    (prodRestrictHomeomorph F hBC).symm p c = p.2 ⟨c.val, ⟨c.property, hcB⟩⟩ := by
   classical
-  change (if hc : c.1 ∈ B then p.1 ⟨c.1, hc⟩ else p.2 ⟨c.1, ⟨c.2, hc⟩⟩) = p.2 ⟨c.1, ⟨c.2, hcB⟩⟩
+  change (if hc : c.val ∈ B then p.1 ⟨c.val, hc⟩ else p.2 ⟨c.val, ⟨c.property, hc⟩⟩) =
+      p.2 ⟨c.val, ⟨c.property, hcB⟩⟩
   exact dite_eq_right hcB
 
 private lemma surjective_domRestrict_pi {A : Type*} {F : A → Type*} [∀ a, Nonempty (F a)]
-    (B : Set A) : Function.Surjective (B.domRestrict : (∀ a, F a) → ∀ b : B, F b.1) := by
+    (B : Set A) : Function.Surjective (B.domRestrict : (∀ a, F a) → ∀ b : B, F b.val) := by
   classical
   intro y
   refine ⟨fun a ↦ if ha : a ∈ B then y ⟨a, ha⟩ else Classical.arbitrary (F a), ?_⟩
@@ -261,13 +269,13 @@ private lemma pointPseudocharacter_eq_pointCharacter {X : Type u} [TopologicalSp
   · classical
     have hinf : Cardinal.aleph0 ≤ #↥𝒰 :=
       Cardinal.aleph0_le_mk_iff.mpr (Set.infinite_coe_iff.mpr hfin)
-    have hshrink : ∀ U : ↥𝒰, ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ closure V ⊆ U.1 := fun U ↦ by
+    have hshrink : ∀ U : ↥𝒰, ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ closure V ⊆ U.val := fun U ↦ by
       obtain ⟨V, ⟨hxV, hVo⟩, hclV⟩ :=
-        (hasBasis_opens_closure x).mem_iff.mp ((h𝒰sub U.2).1.mem_nhds (h𝒰sub U.2).2)
+        (hasBasis_opens_closure x).mem_iff.mp ((h𝒰sub U.property).1.mem_nhds (h𝒰sub U.property).2)
       exact ⟨V, hVo, hxV, hclV⟩
     choose V hVo hxV hVcl using hshrink
     let ℬ : Set (Set X) :=
-      Set.range fun F : {F : Finset ↥𝒰 // F.Nonempty} ↦ ⋂ u ∈ F.1, V u
+      Set.range fun F : {F : Finset ↥𝒰 // F.Nonempty} ↦ ⋂ u ∈ F.val, V u
     have hsub : ℬ ⊆ openNhds x := by
       rintro _ ⟨F, rfl⟩
       exact ⟨isOpen_biInter_finset fun u _ ↦ hVo u, Set.mem_iInter₂.mpr fun u _ ↦ hxV u⟩
@@ -316,14 +324,14 @@ $\pi_B \circ r$ depends only on the coordinates in $B$. -/
 def IsRetractAdmissible {A : Type u} {P : Set (A → Bool)}
     (r : C(A → Bool, P)) (B : Set A) : Prop :=
   ∀ x y : A → Bool, B.domRestrict x = B.domRestrict y →
-    B.domRestrict (r x).1 = B.domRestrict (r y).1
+    B.domRestrict (r x).val = B.domRestrict (r y).val
 
 /-- Definitional unfolding of `TopologicalSpace.IsRetractAdmissible`. -/
 theorem isRetractAdmissible_def {A : Type u} {P : Set (A → Bool)}
     (r : C(A → Bool, P)) (B : Set A) :
     IsRetractAdmissible r B =
       (∀ x y : A → Bool, B.domRestrict x = B.domRestrict y →
-        B.domRestrict (r x).1 = B.domRestrict (r y).1) :=
+        B.domRestrict (r x).val = B.domRestrict (r y).val) :=
   propext Iff.rfl
 
 /-- Equivalence characterization of `TopologicalSpace.IsRetractAdmissible`. -/
@@ -332,7 +340,7 @@ theorem isRetractAdmissible_iff {A : Type u} {P : Set (A → Bool)}
     (r : C(A → Bool, P)) (B : Set A) :
     IsRetractAdmissible r B ↔
       ∀ x y : A → Bool, B.domRestrict x = B.domRestrict y →
-        B.domRestrict (r x).1 = B.domRestrict (r y).1 :=
+        B.domRestrict (r x).val = B.domRestrict (r y).val :=
   iff_of_eq (isRetractAdmissible_def r B)
 
 /-- The empty coordinate subset is $r$-admissible. -/
@@ -375,16 +383,16 @@ theorem exists_countable_isRetractAdmissible {A : Type u} {P : Set (A → Bool)}
     TopologicalSpace.metrizableSpace_of_t3_secondCountable Bool
   let _ : MetricSpace Bool := TopologicalSpace.metrizableSpaceMetric Bool
   have hstep : ∀ S : {S : Set A // S.Countable},
-      ∃ T : {S : Set A // S.Countable}, S.1 ⊆ T.1 ∧
-        ∀ x y : A → Bool, T.1.domRestrict x = T.1.domRestrict y →
-          S.1.domRestrict (r x).1 = S.1.domRestrict (r y).1 := by
+      ∃ T : {S : Set A // S.Countable}, S.val ⊆ T.val ∧
+        ∀ x y : A → Bool, T.val.domRestrict x = T.val.domRestrict y →
+          S.val.domRestrict (r x).val = S.val.domRestrict (r y).val := by
     intro S
-    let φ : C((Set.univ : Set (A → Bool)), ↥S.1 → Bool) :=
-      ⟨fun x ↦ S.1.domRestrict (r x.1).1,
-        (Pi.continuous_domRestrict S.1).comp (continuous_subtype_val.comp
-          (r.continuous.comp continuous_subtype_val))⟩
+    let φ : C((Set.univ : Set (A → Bool)), ↥S.val → Bool) :=
+      ⟨fun x ↦ S.val.domRestrict (r x.val).val,
+        (Pi.continuous_domRestrict S.val).comp (continuous_subtypeVal.comp
+          (r.continuous.comp continuous_subtypeVal))⟩
     obtain ⟨B', hB'c, hSB', ψ, hψ⟩ :=
-      exists_countable_factor_pi_countable isClosed_univ S.2 φ
+      exists_countable_factor_pi_countable isClosed_univ S.property φ
     refine ⟨⟨B', hB'c⟩, hSB', fun x y hxy ↦ ?_⟩
     have hx := hψ ⟨x, Set.mem_univ x⟩
     have hy := hψ ⟨y, Set.mem_univ y⟩
@@ -393,44 +401,44 @@ theorem exists_countable_isRetractAdmissible {A : Type u} {P : Set (A → Bool)}
     exact congrArg ψ (Subtype.ext hxy)
   choose next hsub hfac using hstep
   let seq : ℕ → {S : Set A // S.Countable} := Nat.rec ⟨C, hC⟩ fun _ prev ↦ next prev
-  let B : Set A := ⋃ n : ℕ, (seq n).1
-  refine ⟨B, Set.countable_iUnion fun n ↦ (seq n).2, subset_iUnion (fun n ↦ (seq n).1) 0,
+  let B : Set A := ⋃ n : ℕ, (seq n).val
+  refine ⟨B, Set.countable_iUnion fun n ↦ (seq n).property, subset_iUnion (fun n ↦ (seq n).val) 0,
     fun x y hxy ↦ ?_⟩
   ext ⟨a, ha⟩
   obtain ⟨n, han⟩ := Set.mem_iUnion.mp ha
-  have hseq_eq : (seq (n + 1)).1.domRestrict x = (seq (n + 1)).1.domRestrict y := by
+  have hseq_eq : (seq (n + 1)).val.domRestrict x = (seq (n + 1)).val.domRestrict y := by
     ext ⟨b, hb⟩
     exact congr_fun hxy ⟨b, Set.mem_iUnion.mpr ⟨n + 1, hb⟩⟩
   exact congr_fun (hfac (seq n) x y hseq_eq) ⟨a, han⟩
 
 private lemma exists_induced_retraction_of_isRetractAdmissible {A : Type u}
     {P : Set (A → Bool)} (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x) {B : Set A} (hadm : IsRetractAdmissible r B) :
+    (hr : ∀ x : P, r x.val = x) {B : Set A} (hadm : IsRetractAdmissible r B) :
     ∃ rB : C(↥B → Bool, B.domRestrict '' P),
-      (∀ z : B.domRestrict '' P, rB z.1 = z) ∧
-      (∀ x : A → Bool, (rB (B.domRestrict x)).1 = B.domRestrict (r x).1) := by
+      (∀ z : B.domRestrict '' P, rB z.val = z) ∧
+      (∀ x : A → Bool, (rB (B.domRestrict x)).val = B.domRestrict (r x).val) := by
   let φ : C(A → Bool, B.domRestrict '' P) :=
-    ⟨fun x ↦ ⟨B.domRestrict (r x).1, ⟨(r x).1, (r x).2, rfl⟩⟩, by fun_prop⟩
+    ⟨fun x ↦ ⟨B.domRestrict (r x).val, ⟨(r x).val, (r x).property, rfl⟩⟩, by fun_prop⟩
   have hsurj : Function.Surjective (B.domRestrict : (A → Bool) → (↥B → Bool)) :=
     surjective_domRestrict_pi (F := fun _ : A ↦ Bool) B
   have hfib : ∀ x₁ x₂ : A → Bool, B.domRestrict x₁ = B.domRestrict x₂ → φ x₁ = φ x₂ :=
     fun x₁ x₂ h ↦ Subtype.ext (hadm x₁ x₂ h)
   obtain ⟨rB, hrB⟩ := exists_factor_of_compact_t2 (Pi.continuous_domRestrict B) hsurj φ hfib
   refine ⟨rB, fun z ↦ ?_, fun x ↦ congrArg Subtype.val (hrB x)⟩
-  obtain ⟨x, hxP, hxz⟩ := z.2
+  obtain ⟨x, hxP, hxz⟩ := z.property
   apply Subtype.ext
   rw [← hxz]
   have h1 := congrArg Subtype.val (hrB x)
-  change (rB (B.domRestrict x)).1 = B.domRestrict (r x).1 at h1
+  change (rB (B.domRestrict x)).val = B.domRestrict (r x).val at h1
   rw [h1, hr ⟨x, hxP⟩]
 
 private lemma isOpenMap_restrict₂_of_isRetractAdmissible {A : Type u}
     {P : Set (A → Bool)} (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x) {B C : Set A} (hBC : B ⊆ C)
+    (hr : ∀ x : P, r x.val = x) {B C : Set A} (hBC : B ⊆ C)
     (hadmB : IsRetractAdmissible r B) (hadmC : IsRetractAdmissible r C) :
     IsOpenMap (fun z : C.domRestrict '' P ↦
-      (⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC z.1, by
-        obtain ⟨x, hxP, hzx⟩ := z.2
+      (⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC z.val, by
+        obtain ⟨x, hxP, hzx⟩ := z.property
         exact ⟨x, hxP, funext fun ⟨b, hb⟩ ↦ congr_fun hzx ⟨b, hBC hb⟩⟩⟩ : B.domRestrict '' P)) := by
   classical
   obtain ⟨rB, hrB_id, hrB_comm⟩ := exists_induced_retraction_of_isRetractAdmissible r hr hadmB
@@ -441,28 +449,28 @@ private lemma isOpenMap_restrict₂_of_isRetractAdmissible {A : Type u}
     have hcomp : πBC = Prod.fst ∘ s := rfl
     rw [hcomp]
     exact isOpenMap_fst.comp s.isOpenMap
-  have hrC_comm_B (w : ↥C → Bool) : πBC (rC w).1 = (rB (πBC w)).1 := by
+  have hrC_comm_B (w : ↥C → Bool) : πBC (rC w).val = (rB (πBC w)).val := by
     obtain ⟨x, rfl⟩ := surjective_domRestrict_pi (F := fun _ : A ↦ Bool) C w
     have hπ : πBC (C.domRestrict x) = B.domRestrict x := rfl
     rw [hrC_comm x, hπ, hrB_comm x]
     rfl
   intro U hUo
   obtain ⟨V, hVo, rfl⟩ := isOpen_induced_iff.mp hUo
-  let W_C : Set (↥C → Bool) := (fun w ↦ (rC w).1) ⁻¹' V
-  have hWC_open : IsOpen W_C := hVo.preimage (continuous_subtype_val.comp rC.continuous)
+  let W_C : Set (↥C → Bool) := (fun w ↦ (rC w).val) ⁻¹' V
+  have hWC_open : IsOpen W_C := hVo.preimage (continuous_subtypeVal.comp rC.continuous)
   let W_B : Set (↥B → Bool) := πBC '' W_C
   have hWB_open : IsOpen W_B := hπBC_open W_C hWC_open
-  refine isOpen_induced_iff.mpr ⟨(fun u ↦ (rB u).1) ⁻¹' W_B,
-    hWB_open.preimage (continuous_subtype_val.comp rB.continuous), ?_⟩
+  refine isOpen_induced_iff.mpr ⟨(fun u ↦ (rB u).val) ⁻¹' W_B,
+    hWB_open.preimage (continuous_subtypeVal.comp rB.continuous), ?_⟩
   ext u
   simp only [Set.mem_preimage, Set.mem_image, hrB_id u, W_B, W_C]
   constructor
   · rintro ⟨w, hwV, hwu⟩
     refine ⟨rC w, hwV, Subtype.ext ?_⟩
-    change πBC (rC w).1 = u.1
+    change πBC (rC w).val = u.val
     rw [hrC_comm_B w, hwu, hrB_id u]
   · rintro ⟨z, hzV, hzu⟩
-    refine ⟨z.1, ?_, congrArg Subtype.val hzu⟩
+    refine ⟨z.val, ?_, congrArg Subtype.val hzu⟩
     rw [hrC_id z]
     exact hzV
 
@@ -472,14 +480,14 @@ private lemma exists_splitting_coord_of_card_lt {A : Type u}
     {B : Set A} (hB_lt : #↥B < #A) (hinf : Cardinal.aleph0 ≤ #A)
     (z : B.domRestrict '' P) :
     ∃ a : A, a ∉ B ∧
-      (∃ x ∈ P, B.domRestrict x = z.1 ∧ x a = false) ∧
-      (∃ y ∈ P, B.domRestrict y = z.1 ∧ y a = true) := by
+      (∃ x ∈ P, B.domRestrict x = z.val ∧ x a = false) ∧
+      (∃ y ∈ P, B.domRestrict y = z.val ∧ y a = true) := by
   classical
   by_contra hno
   push Not at hno
-  obtain ⟨x₀, hx₀P, hx₀z⟩ := z.2
+  obtain ⟨x₀, hx₀P, hx₀z⟩ := z.property
   let x₀' : ↥P := ⟨x₀, hx₀P⟩
-  have hfib_single : ∀ x ∈ P, B.domRestrict x = z.1 → x = x₀ := by
+  have hfib_single : ∀ x ∈ P, B.domRestrict x = z.val → x = x₀ := by
     intro x hxP hxz
     funext a
     by_cases ha : a ∈ B
@@ -506,10 +514,10 @@ private lemma exists_splitting_coord_of_card_lt {A : Type u}
     rw [hcharP x₀'] at hch_le
     exact not_lt_of_ge hch_le (Cardinal.one_lt_aleph0.trans_le hinf)
   let U_at (b : ↥B) : Set ↥P :=
-    ((fun p : A → Bool ↦ p b.1) ∘ Subtype.val) ⁻¹' ({z.1 b} : Set Bool)
+    ((fun p : A → Bool ↦ p b.val) ∘ Subtype.val) ⁻¹' ({z.val b} : Set Bool)
   have hU_open (b : ↥B) : IsOpen (U_at b) :=
-    (isOpen_discrete ({z.1 b} : Set Bool)).preimage
-      ((continuous_apply b.1).comp continuous_subtype_val)
+    (isOpen_discrete ({z.val b} : Set Bool)).preimage
+      ((continuous_apply b.val).comp continuous_subtypeVal)
   have hx₀_U (b : ↥B) : x₀' ∈ U_at b := congr_fun hx₀z b
   let 𝒰 : Set (Set ↥P) := insert Set.univ (Set.range U_at)
   have h𝒰_nhds : 𝒰 ⊆ openNhds x₀' := by
@@ -542,13 +550,13 @@ private lemma exists_splitting_coord_of_card_lt {A : Type u}
 
 private lemma exists_finite_fiber_split_over_admissible {A : Type u}
     {P : Set (A → Bool)} (hP : IsClosed P) (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x)
+    (hr : ∀ x : P, r x.val = x)
     (hinf : Cardinal.aleph0 ≤ #A)
     (hcharP : ∀ x : P, pointCharacter x = #A)
     {B : Set A} (hB_lt : #↥B < #A) (hadmB : IsRetractAdmissible r B) :
     ∃ F : Finset A, Disjoint (F : Set A) B ∧
       ∀ z : B.domRestrict '' P,
-        ∃ x ∈ P, ∃ y ∈ P, B.domRestrict x = z.1 ∧ B.domRestrict y = z.1 ∧
+        ∃ x ∈ P, ∃ y ∈ P, B.domRestrict x = z.val ∧ B.domRestrict y = z.val ∧
           ∃ a ∈ F, x a ≠ y a := by
   classical
   have hPB_closed : IsClosed (B.domRestrict '' P) :=
@@ -556,25 +564,25 @@ private lemma exists_finite_fiber_split_over_admissible {A : Type u}
   have _ : CompactSpace ↥(B.domRestrict '' P) :=
     isCompact_iff_compactSpace.mp hPB_closed.isCompact
   have _ : CompactSpace ↥P := isCompact_iff_compactSpace.mp hP.isCompact
-  let πP : ↥P → ↥(B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.1, ⟨x.1, x.2, rfl⟩⟩
+  let πP : ↥P → ↥(B.domRestrict '' P) := fun x ↦ ⟨B.domRestrict x.val, ⟨x.val, x.property, rfl⟩⟩
   let O_split (a : ↥(Bᶜ : Set A)) : Set (B.domRestrict '' P) :=
-    (πP '' {x : ↥P | x.1 a.1 = false}) ∩ (πP '' {x : ↥P | x.1 a.1 = true})
+    (πP '' {x : ↥P | x.val a.val = false}) ∩ (πP '' {x : ↥P | x.val a.val = true})
   have hO_open (a : ↥(Bᶜ : Set A)) : IsOpen (O_split a) := by
     obtain ⟨E, _, haE, hadmE⟩ := exists_countable_isRetractAdmissible r
-      (Set.countable_singleton a.1)
+      (Set.countable_singleton a.val)
     let C : Set A := B ∪ E
     have hBC : B ⊆ C := Set.subset_union_left
-    have haC : a.1 ∈ C := Or.inr (haE (Set.mem_singleton a.1))
+    have haC : a.val ∈ C := Or.inr (haE (Set.mem_singleton a.val))
     have hadmC : IsRetractAdmissible r C := isRetractAdmissible_union r hadmB hadmE
     let πCB : (C.domRestrict '' P) → (B.domRestrict '' P) := fun w ↦
-      ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.1, by
-        obtain ⟨x, hxP, hwx⟩ := w.2
+      ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.val, by
+        obtain ⟨x, hxP, hwx⟩ := w.property
         exact ⟨x, hxP, funext fun ⟨b, hb⟩ ↦ congr_fun hwx ⟨b, hBC hb⟩⟩⟩
     have hπCB_open : IsOpenMap πCB :=
       isOpenMap_restrict₂_of_isRetractAdmissible r hr hBC hadmB hadmC
     have himg (b : Bool) :
-        πP '' {x : ↥P | x.1 a.1 = b} =
-          πCB '' {w : C.domRestrict '' P | w.1 ⟨a.1, haC⟩ = b} := by
+        πP '' {x : ↥P | x.val a.val = b} =
+          πCB '' {w : C.domRestrict '' P | w.val ⟨a.val, haC⟩ = b} := by
       ext z
       simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
       constructor
@@ -585,9 +593,9 @@ private lemma exists_finite_fiber_split_over_admissible {A : Type u}
     dsimp only [O_split]
     rw [himg false, himg true]
     exact (hπCB_open _ ((isOpen_discrete ({false} : Set Bool)).preimage
-        ((continuous_apply ⟨a.1, haC⟩).comp continuous_subtype_val))).inter
+        ((continuous_apply ⟨a.val, haC⟩).comp continuous_subtypeVal))).inter
       (hπCB_open _ ((isOpen_discrete ({true} : Set Bool)).preimage
-        ((continuous_apply ⟨a.1, haC⟩).comp continuous_subtype_val)))
+        ((continuous_apply ⟨a.val, haC⟩).comp continuous_subtypeVal)))
   have hO_cov : (⋃ a : ↥(Bᶜ : Set A), O_split a) = Set.univ := by
     refine Set.eq_univ_of_forall fun z ↦ ?_
     obtain ⟨a, haB, ⟨x, hxP, hxz, hxa⟩, ⟨y, hyP, hyz, hya⟩⟩ :=
@@ -600,11 +608,12 @@ private lemma exists_finite_fiber_split_over_admissible {A : Type u}
   · rw [Finset.coe_image]
     refine Set.disjoint_left.mpr ?_
     rintro _ ⟨a, -, rfl⟩ haB
-    exact a.2 haB
+    exact a.property haB
   · obtain ⟨a, hat, ⟨⟨x, hx_f, hxz⟩, ⟨y, hy_t, hyz⟩⟩⟩ :=
       Set.mem_iUnion₂.mp (ht (Set.mem_univ z))
-    refine ⟨x.1, x.2, y.1, y.2, congrArg Subtype.val hxz, congrArg Subtype.val hyz,
-      a.1, Finset.mem_image.mpr ⟨a, hat, rfl⟩, ?_⟩
+    refine ⟨x.val, x.property, y.val, y.property, congrArg Subtype.val hxz, congrArg Subtype.val
+        hyz,
+      a.val, Finset.mem_image.mpr ⟨a, hat, rfl⟩, ?_⟩
     rw [hx_f, hy_t]
     exact Bool.false_ne_true
 
@@ -614,7 +623,7 @@ $a_{\mathrm{pick}}$ with $C \setminus B$ countably infinite, $\#C < \#A$, and ev
 $P_C \to P_B$ free of isolated points. -/
 theorem exists_countable_no_isolated_retract_step {A : Type u}
     {P : Set (A → Bool)} (hP : IsClosed P) (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x)
+    (hr : ∀ x : P, r x.val = x)
     (hunc : Cardinal.aleph0 < #A)
     (hcharP : ∀ x : P, pointCharacter x = #A)
     (a_pick : A) {B : Set A} (hB_lt : #↥B < #A) (hadmB : IsRetractAdmissible r B) :
@@ -622,15 +631,15 @@ theorem exists_countable_no_isolated_retract_step {A : Type u}
       #↥C < #A ∧ IsRetractAdmissible r C ∧
       ∀ (x : A → Bool), x ∈ P → ∀ (I_fin : Finset ↥(C \ B)),
         ∃ y ∈ P, B.domRestrict y = B.domRestrict x ∧
-          (∀ d ∈ I_fin, y d.1 = x d.1) ∧
-          ∃ d : ↥(C \ B), y d.1 ≠ x d.1 := by
+          (∀ d ∈ I_fin, y d.val = x d.val) ∧
+          ∃ d : ↥(C \ B), y d.val ≠ x d.val := by
   classical
   have hnext :
       ∀ S : {S : Set A // B ⊆ S ∧ #↥S < #A ∧ IsRetractAdmissible r S ∧ (S \ B).Countable},
       ∃ T : {S : Set A // B ⊆ S ∧ #↥S < #A ∧ IsRetractAdmissible r S ∧ (S \ B).Countable},
-        S.1 ⊆ T.1 ∧ ∃ F : Finset A, (F : Set A) ⊆ T.1 ∧ Disjoint (F : Set A) S.1 ∧
-          ∀ z : S.1.domRestrict '' P,
-            ∃ x ∈ P, ∃ y ∈ P, S.1.domRestrict x = z.1 ∧ S.1.domRestrict y = z.1 ∧
+        S.val ⊆ T.val ∧ ∃ F : Finset A, (F : Set A) ⊆ T.val ∧ Disjoint (F : Set A) S.val ∧
+          ∀ z : S.val.domRestrict '' P,
+            ∃ x ∈ P, ∃ y ∈ P, S.val.domRestrict x = z.val ∧ S.val.domRestrict y = z.val ∧
               ∃ a ∈ F, x a ≠ y a := by
     rintro ⟨S, hBS, hS_lt, hadmS, hSB_cnt⟩
     obtain ⟨F, hF_disj, hF_split⟩ :=
@@ -663,17 +672,17 @@ theorem exists_countable_no_isolated_retract_step {A : Type u}
   let seq : ℕ →
       {S : Set A // B ⊆ S ∧ #↥S < #A ∧ IsRetractAdmissible r S ∧ (S \ B).Countable} :=
     Nat.rec ⟨B₀, hBB₀, hB₀_lt, hadmB₀, hB₀B_cnt⟩ fun _ prev ↦ next prev
-  have hseq_mono : Monotone fun n ↦ (seq n).1 :=
+  have hseq_mono : Monotone fun n ↦ (seq n).val :=
     monotone_nat_of_le_succ fun n ↦ hsub_next (seq n)
-  let C : Set A := ⋃ n : ℕ, (seq n).1
-  have hBC : B ⊆ C := hBB₀.trans (Set.subset_iUnion (fun n ↦ (seq n).1) 0)
+  let C : Set A := ⋃ n : ℕ, (seq n).val
+  have hBC : B ⊆ C := hBB₀.trans (Set.subset_iUnion (fun n ↦ (seq n).val) 0)
   have haC : a_pick ∈ C := Set.mem_iUnion.mpr ⟨0, Or.inr (haE₀ (Set.mem_singleton a_pick))⟩
-  have hCB_eq : C \ B = ⋃ n : ℕ, (seq n).1 \ B := Set.iUnion_sdiff B fun n ↦ (seq n).1
+  have hCB_eq : C \ B = ⋃ n : ℕ, (seq n).val \ B := Set.iUnion_sdiff B fun n ↦ (seq n).val
   have hCB_cnt : (C \ B).Countable := by
     rw [hCB_eq]
-    exact Set.countable_iUnion fun n ↦ (seq n).2.2.2.2
+    exact Set.countable_iUnion fun n ↦ (seq n).property.2.2.2
   have hadmC : IsRetractAdmissible r C :=
-    isRetractAdmissible_iUnion r fun n ↦ (seq n).2.2.2.1
+    isRetractAdmissible_iUnion r fun n ↦ (seq n).property.2.2.1
   have hC_lt : #↥C < #A := by
     have hsub_C : C ⊆ B ∪ (C \ B) := fun a ha ↦ by
       by_cases haB : a ∈ B
@@ -685,40 +694,40 @@ theorem exists_countable_no_isolated_retract_step {A : Type u}
           ((Cardinal.le_aleph0_iff_set_countable.mpr hCB_cnt).trans_lt hunc)
   have hsplit_all (x : A → Bool) (hxP : x ∈ P) (I_fin : Finset ↥(C \ B)) :
       ∃ y ∈ P, B.domRestrict y = B.domRestrict x ∧
-        (∀ d ∈ I_fin, y d.1 = x d.1) ∧
-        ∃ d : ↥(C \ B), y d.1 ≠ x d.1 := by
-    have hfin_idx : ∀ d : ↥I_fin, ∃ n : ℕ, d.1.1 ∈ (seq n).1 := fun d ↦
-      Set.mem_iUnion.mp d.1.2.1
+        (∀ d ∈ I_fin, y d.val = x d.val) ∧
+        ∃ d : ↥(C \ B), y d.val ≠ x d.val := by
+    have hfin_idx : ∀ d : ↥I_fin, ∃ n : ℕ, d.val.val ∈ (seq n).val := fun d ↦
+      Set.mem_iUnion.mp d.val.property.1
     choose n_of hn_of using hfin_idx
     let N : ℕ := I_fin.attach.sup n_of
-    have hI_in_N : ∀ d ∈ I_fin, d.1 ∈ (seq N).1 := by
+    have hI_in_N : ∀ d ∈ I_fin, d.val ∈ (seq N).val := by
       intro d hd
       exact hseq_mono (Finset.le_sup (f := n_of) (Finset.mem_attach I_fin ⟨d, hd⟩))
         (hn_of ⟨d, hd⟩)
     obtain ⟨x₁, hx₁P, y₁, hy₁P, hx₁_eq, hy₁_eq, a, haF, hxy_ne⟩ :=
-      hF_split (seq N) ⟨(seq N).1.domRestrict x, ⟨x, hxP, rfl⟩⟩
-    have ha_in_succ : a ∈ (seq (N + 1)).1 := hF_sub (seq N) (Finset.mem_coe.mpr haF)
-    have ha_not_N : a ∉ (seq N).1 := Set.disjoint_left.mp (hF_disj (seq N)) haF
+      hF_split (seq N) ⟨(seq N).val.domRestrict x, ⟨x, hxP, rfl⟩⟩
+    have ha_in_succ : a ∈ (seq (N + 1)).val := hF_sub (seq N) (Finset.mem_coe.mpr haF)
+    have ha_not_N : a ∉ (seq N).val := Set.disjoint_left.mp (hF_disj (seq N)) haF
     have ha_CB : a ∈ C \ B :=
-      ⟨Set.mem_iUnion.mpr ⟨N + 1, ha_in_succ⟩, fun haB ↦ ha_not_N ((seq N).2.1 haB)⟩
+      ⟨Set.mem_iUnion.mpr ⟨N + 1, ha_in_succ⟩, fun haB ↦ ha_not_N ((seq N).property.1 haB)⟩
     by_cases hxa : x₁ a = x a
     · refine ⟨y₁, hy₁P, ?_, ?_, ⟨a, ha_CB⟩, ?_⟩
       · ext ⟨b, hb⟩
-        exact congr_fun hy₁_eq ⟨b, (seq N).2.1 hb⟩
+        exact congr_fun hy₁_eq ⟨b, (seq N).property.1 hb⟩
       · intro d hd
-        exact congr_fun hy₁_eq ⟨d.1, hI_in_N d hd⟩
+        exact congr_fun hy₁_eq ⟨d.val, hI_in_N d hd⟩
       · intro hya
         exact hxy_ne (hxa.trans hya.symm)
     · refine ⟨x₁, hx₁P, ?_, ?_, ⟨a, ha_CB⟩, hxa⟩
       · ext ⟨b, hb⟩
-        exact congr_fun hx₁_eq ⟨b, (seq N).2.1 hb⟩
+        exact congr_fun hx₁_eq ⟨b, (seq N).property.1 hb⟩
       · intro d hd
-        exact congr_fun hx₁_eq ⟨d.1, hI_in_N d hd⟩
+        exact congr_fun hx₁_eq ⟨d.val, hI_in_N d hd⟩
   have hCB_inf : (C \ B).Infinite := by
     by_contra hfin
     rw [Set.not_infinite] at hfin
     have _ : Fintype ↥(C \ B) := hfin.fintype
-    obtain ⟨x₀, hx₀P⟩ : P.Nonempty := ⟨(r (fun _ ↦ false)).1, (r (fun _ ↦ false)).2⟩
+    obtain ⟨x₀, hx₀P⟩ : P.Nonempty := ⟨(r (fun _ ↦ false)).val, (r (fun _ ↦ false)).property⟩
     obtain ⟨y, _, _, hy_all, d, hne⟩ := hsplit_all x₀ hx₀P Finset.univ
     exact hne (hy_all d (Finset.mem_univ d))
   exact ⟨C, hBC, haC, hCB_cnt, hCB_inf, hC_lt, hadmC, hsplit_all⟩
@@ -727,17 +736,17 @@ theorem exists_countable_no_isolated_retract_step {A : Type u}
 countably infinite difference $C \setminus B$ and non-isolated fibers. -/
 theorem exists_succ_retract_homeomorph {A : Type u}
     {P : Set (A → Bool)} (hP : IsClosed P) (r : C(A → Bool, P))
-    (hr : ∀ x : P, r x.1 = x)
+    (hr : ∀ x : P, r x.val = x)
     {B C : Set A} (hBC : B ⊆ C)
     (hCB_cnt : (C \ B).Countable) (hCB_inf : (C \ B).Infinite)
     (hadmB : IsRetractAdmissible r B) (hadmC : IsRetractAdmissible r C)
     (hsplit : ∀ (x : A → Bool), x ∈ P → ∀ (I_fin : Finset ↥(C \ B)),
       ∃ y ∈ P, B.domRestrict y = B.domRestrict x ∧
-        (∀ d ∈ I_fin, y d.1 = x d.1) ∧
-        ∃ d : ↥(C \ B), y d.1 ≠ x d.1) :
+        (∀ d ∈ I_fin, y d.val = x d.val) ∧
+        ∃ d : ↥(C \ B), y d.val ≠ x d.val) :
     ∃ eC : (C.domRestrict '' P) ≃ₜ ((B.domRestrict '' P) × (↥(C \ B) → Bool)),
       ∀ w : C.domRestrict '' P,
-        ((eC w).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.1 := by
+        ((eC w).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.val := by
   classical
   have _ : Countable ↥(C \ B) := hCB_cnt.to_subtype
   have _ : Infinite ↥(C \ B) := hCB_inf.to_subtype
@@ -753,55 +762,55 @@ theorem exists_succ_retract_homeomorph {A : Type u}
     isCompact_iff_compactSpace.mp hPC_closed.isCompact
   let s := prodRestrictHomeomorph (fun _ : A ↦ Bool) hBC
   let K : Set (Z × (ℕ → Bool)) :=
-    {q | s.symm (q.1.1, e_nat.symm q.2) ∈ C.domRestrict '' P}
+    {q | s.symm (q.1.val, e_nat.symm q.2) ∈ C.domRestrict '' P}
   have hKc : IsClosed K := hPC_closed.preimage
     (s.symm.continuous.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
         (e_nat.symm.continuous.comp continuous_snd)))
   let e_CK : (C.domRestrict '' P) ≃ₜ K :=
-    { toFun := fun w ↦ ⟨(⟨(s w.1).1, by
-          obtain ⟨x, hxP, hwx⟩ := w.2
+    { toFun := fun w ↦ ⟨(⟨(s w.val).1, by
+          obtain ⟨x, hxP, hwx⟩ := w.property
           exact ⟨x, hxP, funext fun ⟨b, hb⟩ ↦ congr_fun hwx ⟨b, hBC hb⟩⟩⟩,
-        e_nat (s w.1).2), by
-          change s.symm ((s w.1).1, e_nat.symm (e_nat (s w.1).2)) ∈ C.domRestrict '' P
+        e_nat (s w.val).2), by
+          change s.symm ((s w.val).1, e_nat.symm (e_nat (s w.val).2)) ∈ C.domRestrict '' P
           rw [e_nat.symm_apply_apply, s.symm_apply_apply]
-          exact w.2⟩
-      invFun := fun q ↦ ⟨s.symm (q.1.1.1, e_nat.symm q.1.2), q.2⟩
+          exact w.property⟩
+      invFun := fun q ↦ ⟨s.symm (q.val.1.val, e_nat.symm q.val.2), q.property⟩
       left_inv := fun w ↦ by
         apply Subtype.ext
-        change s.symm ((s w.1).1, e_nat.symm (e_nat (s w.1).2)) = w.1
+        change s.symm ((s w.val).1, e_nat.symm (e_nat (s w.val).2)) = w.val
         rw [e_nat.symm_apply_apply, s.symm_apply_apply]
       right_inv := fun q ↦ by
         apply Subtype.ext
         apply Prod.ext
         · apply Subtype.ext
-          exact congrArg Prod.fst (s.apply_symm_apply (q.1.1.1, e_nat.symm q.1.2))
-        · have h2 := congrArg Prod.snd (s.apply_symm_apply (q.1.1.1, e_nat.symm q.1.2))
-          change e_nat (s (s.symm (q.1.1.1, e_nat.symm q.1.2))).2 = q.1.2
+          exact congrArg Prod.fst (s.apply_symm_apply (q.val.1.val, e_nat.symm q.val.2))
+        · have h2 := congrArg Prod.snd (s.apply_symm_apply (q.val.1.val, e_nat.symm q.val.2))
+          change e_nat (s (s.symm (q.val.1.val, e_nat.symm q.val.2))).2 = q.val.2
           rw [h2, e_nat.apply_symm_apply]
       continuous_toFun := by fun_prop
       continuous_invFun := (s.symm.continuous.comp
-        (((continuous_subtype_val.comp continuous_fst).comp continuous_subtype_val).prodMk
-          (e_nat.symm.continuous.comp (continuous_snd.comp continuous_subtype_val)))).subtype_mk
-        fun q ↦ q.2 }
+        (((continuous_subtypeVal.comp continuous_fst).comp continuous_subtypeVal).prodMk
+          (e_nat.symm.continuous.comp (continuous_snd.comp continuous_subtypeVal)))).subtype_mk
+        fun q ↦ q.property }
   let πCB : (C.domRestrict '' P) → Z := fun w ↦
-    ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.1, by
-      obtain ⟨x, hxP, hwx⟩ := w.2
+    ⟨Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.val, by
+      obtain ⟨x, hxP, hwx⟩ := w.property
       exact ⟨x, hxP, funext fun ⟨b, hb⟩ ↦ congr_fun hwx ⟨b, hBC hb⟩⟩⟩
   have hπCB_open : IsOpenMap πCB :=
     isOpenMap_restrict₂_of_isRetractAdmissible r hr hBC hadmB hadmC
-  have hK_open : IsOpenMap (fun q : K ↦ q.1.1) := by
-    have hcomp : (fun q : K ↦ q.1.1) = πCB ∘ e_CK.symm := funext fun q ↦
-      Subtype.ext (congrArg Prod.fst (s.apply_symm_apply (q.1.1.1, e_nat.symm q.1.2))).symm
+  have hK_open : IsOpenMap (fun q : K ↦ q.val.1) := by
+    have hcomp : (fun q : K ↦ q.val.1) = πCB ∘ e_CK.symm := funext fun q ↦
+      Subtype.ext (congrArg Prod.fst (s.apply_symm_apply (q.val.1.val, e_nat.symm q.val.2))).symm
     rw [hcomp]
     exact hπCB_open.comp e_CK.symm.isOpenMap
   have hK_surj : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K := by
     intro z
-    obtain ⟨x, hxP, hxz⟩ := z.2
+    obtain ⟨x, hxP, hxz⟩ := z.property
     refine ⟨e_nat ((s (C.domRestrict x)).2), ?_⟩
-    change s.symm (z.1, e_nat.symm (e_nat ((s (C.domRestrict x)).2))) ∈ C.domRestrict '' P
+    change s.symm (z.val, e_nat.symm (e_nat ((s (C.domRestrict x)).2))) ∈ C.domRestrict '' P
     rw [e_nat.symm_apply_apply]
-    have hs1 : (s (C.domRestrict x)).1 = z.1 := by
+    have hs1 : (s (C.domRestrict x)).1 = z.val := by
       ext ⟨b, hb⟩
       exact congr_fun hxz ⟨b, hb⟩
     rw [← hs1, s.symm_apply_apply]
@@ -811,34 +820,34 @@ theorem exists_succ_retract_homeomorph {A : Type u}
     intro z c hiso
     obtain ⟨U, hUo, hU_eq⟩ := isOpen_induced_iff.mp hiso
     have hUe : IsOpen (e_nat ⁻¹' U) := hUo.preimage e_nat.continuous
-    have hc_in_U : c.1 ∈ U := by
+    have hc_in_U : c.val ∈ U := by
       have hc_pre : c ∈ (Subtype.val ⁻¹' U) := by
         rw [hU_eq]
         exact Set.mem_singleton c
       exact hc_pre
-    have hc_mem : e_nat.symm c.1 ∈ e_nat ⁻¹' U := by
-      change e_nat (e_nat.symm c.1) ∈ U
+    have hc_mem : e_nat.symm c.val ∈ e_nat ⁻¹' U := by
+      change e_nat (e_nat.symm c.val) ∈ U
       rw [e_nat.apply_symm_apply]
       exact hc_in_U
     obtain ⟨I_fin, V_fin, hV_fin, hV_sub⟩ := exists_finset_open_pi_subset hUe hc_mem
-    obtain ⟨x, hxP, hwx⟩ := c.2
-    have hxz : B.domRestrict x = z.1 := by
+    obtain ⟨x, hxP, hwx⟩ := c.property
+    have hxz : B.domRestrict x = z.val := by
       have h1 : Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC (C.domRestrict x) =
-          Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC (s.symm (z.1, e_nat.symm c.1)) :=
+          Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC (s.symm (z.val, e_nat.symm c.val)) :=
         congrArg (Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC) hwx
-      have h2 := congrArg Prod.fst (s.apply_symm_apply (z.1, e_nat.symm c.1))
+      have h2 := congrArg Prod.fst (s.apply_symm_apply (z.val, e_nat.symm c.val))
       exact h1.trans h2
-    have hxc : ∀ d : ↥(C \ B), x d.1 = e_nat.symm c.1 d := by
+    have hxc : ∀ d : ↥(C \ B), x d.val = e_nat.symm c.val d := by
       intro d
-      have h1 : x d.1 = s.symm (z.1, e_nat.symm c.1) ⟨d.1, d.2.1⟩ :=
-        congr_fun hwx ⟨d.1, d.2.1⟩
+      have h1 : x d.val = s.symm (z.val, e_nat.symm c.val) ⟨d.val, d.property.1⟩ :=
+        congr_fun hwx ⟨d.val, d.property.1⟩
       rw [h1]
       exact prodRestrictHomeomorph_symm_apply_notMem (fun _ : A ↦ Bool) hBC
-        (z.1, e_nat.symm c.1) d.2.2
+        (z.val, e_nat.symm c.val) d.property.2
     obtain ⟨y, hyP, hyx_B, hyx_I, d₀, hyx_ne⟩ := hsplit x hxP I_fin
-    let cy : ℕ → Bool := e_nat (fun d : ↥(C \ B) ↦ y d.1)
+    let cy : ℕ → Bool := e_nat (fun d : ↥(C \ B) ↦ y d.val)
     have hcy_K : (z, cy) ∈ K := by
-      change s.symm (z.1, e_nat.symm cy) ∈ C.domRestrict '' P
+      change s.symm (z.val, e_nat.symm cy) ∈ C.domRestrict '' P
       rw [e_nat.symm_apply_apply]
       refine ⟨y, hyP, funext fun ⟨a, haC⟩ ↦ ?_⟩
       by_cases haB : a ∈ B
@@ -847,7 +856,7 @@ theorem exists_succ_retract_homeomorph {A : Type u}
       · rw [prodRestrictHomeomorph_symm_apply_notMem (fun _ : A ↦ Bool) hBC _ haB]
         rfl
     have hcy_U : cy ∈ U := by
-      have hmem_pre : (fun d : ↥(C \ B) ↦ y d.1) ∈ e_nat ⁻¹' U :=
+      have hmem_pre : (fun d : ↥(C \ B) ↦ y d.val) ∈ e_nat ⁻¹' U :=
         hV_sub fun d hd ↦ by
           rw [hyx_I d (Finset.mem_coe.mp hd), hxc d]
           exact (hV_fin d).2
@@ -856,7 +865,7 @@ theorem exists_succ_retract_homeomorph {A : Type u}
     rw [hU_eq] at hcy_pre
     have hcy_eq : (⟨cy, hcy_K⟩ : {c : ℕ → Bool // (z, c) ∈ K}) = c :=
       Set.mem_singleton_iff.mp hcy_pre
-    have hfun_eq : (fun d : ↥(C \ B) ↦ y d.1) = e_nat.symm c.1 := by
+    have hfun_eq : (fun d : ↥(C \ B) ↦ y d.val) = e_nat.symm c.val := by
       apply e_nat.injective
       rw [e_nat.apply_symm_apply]
       exact congrArg Subtype.val hcy_eq
@@ -867,7 +876,7 @@ theorem exists_succ_retract_homeomorph {A : Type u}
     (Homeomorph.refl Z).prodCongr e_nat.symm
   refine ⟨(e_CK.trans F_triv).trans e_prod, fun w ↦ ?_⟩
   have h1 := hF_triv (e_CK w)
-  change ((F_triv (e_CK w)).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.1
+  change ((F_triv (e_CK w)).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.val
   rw [h1]
   rfl
 
@@ -881,13 +890,13 @@ $(C.\mathrm{domRestrict}''\,P) \simeqₜ (B.\mathrm{domRestrict}''\,P) \times
 ((C \setminus B) \to \mathrm{Bool})$. -/
 theorem exists_nontrivial_retractSpectrum_witness :
     ∃ (A : Type) (P : Set (A → Bool)) (r : C(A → Bool, P)) (B C : Set A) (hBC : B ⊆ C),
-      IsClosed P ∧ P.Nonempty ∧ P ≠ Set.univ ∧ (∀ x : P, r x.1 = x) ∧
+      IsClosed P ∧ P.Nonempty ∧ P ≠ Set.univ ∧ (∀ x : P, r x.val = x) ∧
       (∃ a₀ ∈ B, ¬ IsRetractAdmissible r {a₀}) ∧
       IsRetractAdmissible r B ∧ (C \ B).Countable ∧ (C \ B).Infinite ∧
       IsRetractAdmissible r C ∧
       ∃ eC : (C.domRestrict '' P) ≃ₜ ((B.domRestrict '' P) × (↥(C \ B) → Bool)),
         ∀ w : C.domRestrict '' P,
-          ((eC w).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.1 := by
+          ((eC w).1 : ↥B → Bool) = Set.domRestrict₂ (π := fun _ : A ↦ Bool) hBC w.val := by
   classical
   let A := ℕ ⊕ (Order.succ Cardinal.aleph0.{0}).ord.ToType
   let a₀ : A := Sum.inl 0
@@ -911,7 +920,7 @@ theorem exists_nontrivial_retractSpectrum_witness :
         simpa [rfun] using continuous_apply a₁
       · simpa [rfun, ha] using continuous_apply a).subtype_mk _
   let r : C(A → Bool, P) := ⟨rfun, hr_cont⟩
-  have hr : ∀ x : P, r x.1 = x := fun ⟨x, hx⟩ ↦ by
+  have hr : ∀ x : P, r x.val = x := fun ⟨x, hx⟩ ↦ by
     apply Subtype.ext
     ext a
     by_cases ha : a = a₀
@@ -951,21 +960,21 @@ theorem exists_nontrivial_retractSpectrum_witness :
     intro x
     have hle : pointCharacter x ≤ #A := by
       let ballFam : Finset A → Set ↥P := fun F ↦
-        {y : ↥P | ∀ a ∈ F, y.1 a = x.1 a}
+        {y : ↥P | ∀ a ∈ F, y.val a = x.val a}
       have hsub : Set.range ballFam ⊆ openNhds x := by
         rintro _ ⟨F, rfl⟩
         have hopen : IsOpen (ballFam F) := by
           have heq : ballFam F =
-              ⋂ a ∈ F, (fun y : ↥P ↦ y.1 a) ⁻¹' ({x.1 a} : Set Bool) := by
+              ⋂ a ∈ F, (fun y : ↥P ↦ y.val a) ⁻¹' ({x.val a} : Set Bool) := by
             ext y; simp [ballFam]
           rw [heq]
           exact isOpen_biInter_finset fun a _ ↦
-            (isOpen_discrete _).preimage ((continuous_apply a).comp continuous_subtype_val)
+            (isOpen_discrete _).preimage ((continuous_apply a).comp continuous_subtypeVal)
         exact ⟨hopen, fun _ _ ↦ rfl⟩
       have hbase : ∀ W ∈ openNhds x, ∃ U ∈ Set.range ballFam, U ⊆ W := by
         rintro W ⟨hWo, hxW⟩
         obtain ⟨V, hVo, hVW⟩ := isOpen_induced_iff.mp hWo
-        have hxV : x.1 ∈ V := by
+        have hxV : x.val ∈ V := by
           change x ∈ Subtype.val ⁻¹' V
           rwa [hVW]
         obtain ⟨I, u, hu, hIu⟩ := exists_finset_open_pi_subset hVo hxV
@@ -979,10 +988,10 @@ theorem exists_nontrivial_retractSpectrum_witness :
     refine le_antisymm hle ?_
     obtain ⟨ℬ, ⟨hℬsub, hℬbase⟩, hℬcard⟩ := exists_eq_pointCharacter x
     have hfin : ∀ U : ↥ℬ, ∃ I : Finset A,
-        ∀ (y : A → Bool) (hyP : y ∈ P), (∀ a ∈ I, y a = x.1 a) → (⟨y, hyP⟩ : ↥P) ∈ U.1 := by
+        ∀ (y : A → Bool) (hyP : y ∈ P), (∀ a ∈ I, y a = x.val a) → (⟨y, hyP⟩ : ↥P) ∈ U.val := by
       intro U
-      obtain ⟨V, hVo, hVU⟩ := isOpen_induced_iff.mp (hℬsub U.2).1
-      have hxV : x.1 ∈ V := hVU.symm.subset (hℬsub U.2).2
+      obtain ⟨V, hVo, hVU⟩ := isOpen_induced_iff.mp (hℬsub U.property).1
+      have hxV : x.val ∈ V := hVU.symm.subset (hℬsub U.property).2
       obtain ⟨I, u, hu, hIu⟩ := exists_finset_open_pi_subset hVo hxV
       refine ⟨I, fun y hyP hy ↦ ?_⟩
       rw [← hVU]
@@ -992,22 +1001,22 @@ theorem exists_nontrivial_retractSpectrum_witness :
     let A_free : Set A := {a : A | a ≠ a₀ ∧ a ≠ a₁}
     have hfree_sub : A_free ⊆ ⋃ U : ↥ℬ, (I U : Set A) := by
       rintro a ⟨ha0, ha1⟩
-      have hopen_a : IsOpen ({y : ↥P | y.1 a = x.1 a}) := by
-        change IsOpen (((fun p : A → Bool ↦ p a) ∘ Subtype.val) ⁻¹' ({x.1 a} : Set Bool))
-        exact (isOpen_discrete ({x.1 a} : Set Bool)).preimage
-          ((continuous_apply a).comp continuous_subtype_val)
-      obtain ⟨U, hU, hUsub⟩ := hℬbase {y : ↥P | y.1 a = x.1 a} ⟨hopen_a, rfl⟩
+      have hopen_a : IsOpen ({y : ↥P | y.val a = x.val a}) := by
+        change IsOpen (((fun p : A → Bool ↦ p a) ∘ Subtype.val) ⁻¹' ({x.val a} : Set Bool))
+        exact (isOpen_discrete ({x.val a} : Set Bool)).preimage
+          ((continuous_apply a).comp continuous_subtypeVal)
+      obtain ⟨U, hU, hUsub⟩ := hℬbase {y : ↥P | y.val a = x.val a} ⟨hopen_a, rfl⟩
       refine Set.mem_iUnion.mpr ⟨⟨U, hU⟩, ?_⟩
       by_contra haI
-      let y : A → Bool := Function.update x.1 a (!x.1 a)
+      let y : A → Bool := Function.update x.val a (!x.val a)
       have hyP : y ∈ P := by
-        change Function.update x.1 a (!x.1 a) a₀ = Function.update x.1 a (!x.1 a) a₁
+        change Function.update x.val a (!x.val a) a₀ = Function.update x.val a (!x.val a) a₁
         rw [Function.update_of_ne ha0.symm, Function.update_of_ne ha1.symm]
-        exact x.2
+        exact x.property
       have hyU : (⟨y, hyP⟩ : ↥P) ∈ U := hI ⟨U, hU⟩ y hyP fun b hb ↦ by
         have hba : b ≠ a := fun h ↦ haI (h ▸ hb)
         simp [y, hba]
-      have hyeq : y a = x.1 a := hUsub hyU
+      have hyeq : y a = x.val a := hUsub hyU
       simp [y] at hyeq
     have hA_free_card : #↥A_free = #A := by
       have hcov : (Set.univ : Set A) ⊆ A_free ∪ ({a₀, a₁} : Set A) := fun a _ ↦ by
@@ -1026,7 +1035,7 @@ theorem exists_nontrivial_retractSpectrum_witness :
       rw [Cardinal.mk_univ] at hlt_univ
       exact lt_irrefl #A hlt_univ
     by_cases hℬfin : #↥ℬ < Cardinal.aleph0
-    · have : Finite ↥ℬ := Cardinal.lt_aleph0_iff_finite.mp hℬfin
+    · have : Finite ↥ℬ := mk_lt_aleph0_iff.mp hℬfin
       have hAfin : A_free.Finite :=
         (Set.finite_iUnion fun U : ↥ℬ ↦ (I U).finite_toSet).subset hfree_sub
       have hle_al : #↥A_free ≤ Cardinal.aleph0 :=

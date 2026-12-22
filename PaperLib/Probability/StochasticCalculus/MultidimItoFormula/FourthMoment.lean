@@ -17,10 +17,10 @@ import TauCeti.Probability.Process.AccumulatedEnergy
 
 This leaf module establishes the conditional and unconditional $p = 4$ Burkholder–Davis–Gundy
 inequality with explicit constant `36` for continuous Brownian stochastic calculus on raw
-filtrations `ℱ` (`\label{prop:sc-cond-bdg4-stochastic-fubini}`, part (a)):
+filtrations `ℱ` ( part (a)):
 
 * For any finite-dimensional independent filtered Brownian motion
-  `IsFilteredIndepPreBrownian ℱ B P` (`[Fintype ι]`), `H : ι → ℝ≥0 → Ω → ℝ` with
+  `IsFilteredIndepPreBrownian ℱ B P` (`[Fintype ι]`), `H: ι → ℝ≥0 → Ω → ℝ` with
   `∀ i, BrownianIntegrable ℱ P (H i)`, and `s ≤ t` such that
   `Integrable (fun ω ↦ (multiItoQuadVar H t ω - multiItoQuadVar H s ω) ^ 2) P`, the increment
   `indepMultiIto hB H t - indepMultiIto hB H s` belongs to `L⁴(P)` and satisfies
@@ -37,6 +37,12 @@ filtrations `ℱ` (`\label{prop:sc-cond-bdg4-stochastic-fubini}`, part (a)):
   `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_four_itoIntegral_sub`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_pow_four_itoIntegral_sub_le`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.condExp_pow_four_itoIntegral_sub_ae_le`
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

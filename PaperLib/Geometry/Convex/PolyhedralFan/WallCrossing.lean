@@ -13,6 +13,11 @@ import TauCeti.Analysis.Convex.Intrinsic
 
 Wall-crossing polytopality criterion for a complete simplicial polyhedral fan `Δ` in a
 finite-dimensional real inner product space, under standard Lean axioms.
+
+## References
+
+* Filip D. Jevtić, Rade T. Živaljević, *Bier spheres of extremal volume and generalized
+  permutohedra*, arXiv:2108.00618 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,8 +114,8 @@ theorem IsChamber.finrank_span {Δ : PolyhedralFan E} {σ : PointedCone ℝ E} (
 private lemma span_cone_eq_span_activeRays {ι : Type*} [Fintype ι] {Δ : PolyhedralFan E}
     {v : ι → E} (hv : Δ.HasRayGenerators v) {σ : PointedCone ℝ E} (hσ : σ ∈ Δ.cones) :
     Submodule.span ℝ (σ : Set E) =
-      Submodule.span ℝ (Set.range fun i : activeRays v σ ↦ v i.1) := by
-  have hr : v '' {i | v i ∈ σ} = Set.range fun i : activeRays v σ ↦ v i.1 := by
+      Submodule.span ℝ (Set.range fun i : activeRays v σ ↦ v i.val) := by
+  have hr : v '' {i | v i ∈ σ} = Set.range fun i : activeRays v σ ↦ v i.val := by
     ext y; simp [mem_activeRays_iff]
   conv_lhs => rw [hv.cone_eq_hull hσ]
   rw [Submodule.span_span_of_tower (Nonneg ℝ) ℝ _, hr]
@@ -142,7 +147,7 @@ noncomputable def chamberBasis {ι : Type*} [Module.Finite ℝ E] [Fintype ι] {
 @[simp]
 theorem chamberBasis_apply {ι : Type*} [Module.Finite ℝ E] [Fintype ι] {Δ : PolyhedralFan E}
     {v : ι → E} (hSimp : Δ.IsSimplicial) (hv : Δ.HasRayGenerators v) {σ : PointedCone ℝ E}
-    (hσ : Δ.IsChamber σ) (i : activeRays v σ) : chamberBasis hSimp hv hσ i = v i.1 := by
+    (hσ : Δ.IsChamber σ) (i : activeRays v σ) : chamberBasis hSimp hv hσ i = v i.val := by
   simp [chamberBasis]
 
 end Chambers
@@ -157,15 +162,16 @@ theorem existsUnique_chamberVertex {Δ : PolyhedralFan E} {v : ι → E} (hSimp 
     ∃! x : E, ∀ i ∈ activeRays v σ, ⟪v i, x⟫ = h i := by
   let b := chamberBasis hSimp hv hσ
   let x : E :=
-    (InnerProductSpace.toDual ℝ E).symm (b.constr ℝ fun i ↦ h i.1).toContinuousLinearMap
-  have hx (i : activeRays v σ) : ⟪v i.1, x⟫ = h i.1 := by
-    rw [real_inner_comm]; change (InnerProductSpace.toDual ℝ E x) (v i.1) = h i.1
+    (InnerProductSpace.toDual ℝ E).symm (b.constr ℝ fun i ↦ h i.val).toContinuousLinearMap
+  have hx (i : activeRays v σ) : ⟪v i.val, x⟫ = h i.val := by
+    rw [real_inner_comm]; change (InnerProductSpace.toDual ℝ E x) (v i.val) = h i.val
     rw [(InnerProductSpace.toDual ℝ E).apply_symm_apply, ← chamberBasis_apply hSimp hv hσ i]
-    exact b.constr_basis ℝ (fun j ↦ h j.1) i
+    exact b.constr_basis ℝ (fun j ↦ h j.val) i
   refine ⟨x, fun i hi ↦ hx ⟨i, hi⟩, fun y hy ↦ (InnerProductSpace.toDual ℝ E).injective
     (ContinuousLinearMap.ext fun z ↦ LinearMap.congr_fun (b.ext fun i ↦ ?_) z)⟩
   simp only [ContinuousLinearMap.coe_coe, InnerProductSpace.toDual_apply_apply]
-  rw [real_inner_comm (b i) y, real_inner_comm (b i) x, chamberBasis_apply, hy i.1 i.2, hx i]
+  rw [real_inner_comm (b i) y, real_inner_comm
+      (b i) x, chamberBasis_apply, hy i.val i.property, hx i]
 
 /-- The **chamber vertex** solving `⟪v i, x⟫ = h i` on active rays of `σ` (`0` outside domain).
 -/
@@ -273,10 +279,10 @@ theorem exists_wall_dependence {E ι : Type*} [AddCommGroup E] [Module ℝ E] [M
   let d : ι → ℝ := fun t ↦ if ht : t ∈ activeRays v σ then b.repr (v s) ⟨t, ht⟩ else 0
   have hsplit_vs : v s = d r • v r + ∑ t ∈ E_r, d t • v t := by
     have hrepr := (b.sum_repr (v s)).symm
-    have hba (t : activeRays v σ) : b t = v t.1 := chamberBasis_apply hSimp hv hadj.1 t
+    have hba (t : activeRays v σ) : b t = v t.val := chamberBasis_apply hSimp hv hadj.1 t
     simp only [hba] at hrepr
     have hvs : ∑ t ∈ activeRays v σ, d t • v t = v s := ((Finset.sum_coe_sort _ _).symm.trans
-      (Finset.sum_congr rfl fun t _ ↦ by dsimp [d]; simp [t.2])).trans hrepr.symm
+      (Finset.sum_congr rfl fun t _ ↦ by dsimp [d]; simp [t.property])).trans hrepr.symm
     rw [← hvs, ← Finset.add_sum_erase (activeRays v σ) _ (mem_activeRays_iff.mpr hadj.2.2.2.1)]
   have hdr_lt : d r < 0 := not_le.mp fun hdr0 ↦ by
     let z : E := v s + ∑ t ∈ E_r, max (-d t) 0 • v t

@@ -80,6 +80,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   J. Math. Anal. Appl. **414** (2014), 546–552, `doi:10.1016/j.jmaa.2014.01.023`.
 - Keonhee Lee, Carlos Arnoldo Morales, and B. Shin, *On the set of expansive measures*,
   Commun. Contemp. Math. **20** (2018), no. 7, 1750086.
+* Gabriel Lacerda, *Typical expansive measures for infinite-dimensional maps*, arXiv:2610.09482
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,24 +359,24 @@ theorem exists_finitelySupported_levyProkhorovDist_lt {X : Type*} [PseudoMetricS
   let N : ℕ := S.card
   have hN : 0 < N := Finset.card_pos.mpr hS_ne
   let e : Fin N ≃ S := S.equivFin.symm
-  have hE_ne : ∀ i : Fin N, (E (e i).1).Nonempty := fun i ↦ by
-    have hi : 0 < lam (E (e i).1) := (Finset.mem_filter.mp (e i).2).2
-    have hi' : (lam : Measure X) (E (e i).1) ≠ 0 := by
+  have hE_ne : ∀ i : Fin N, (E (e i).val).Nonempty := fun i ↦ by
+    have hi : 0 < lam (E (e i).val) := (Finset.mem_filter.mp (e i).property).2
+    have hi' : (lam : Measure X) (E (e i).val) ≠ 0 := by
       rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
       exact ENNReal.coe_ne_zero.mpr hi.ne'
     exact nonempty_of_measure_ne_zero hi'
   let x : Fin N → X := fun i ↦ (hE_ne i).some
-  have hx_mem : ∀ i : Fin N, x i ∈ E (e i).1 := fun i ↦ (hE_ne i).some_mem
+  have hx_mem : ∀ i : Fin N, x i ∈ E (e i).val := fun i ↦ (hE_ne i).some_mem
   let i₀ : Fin N := ⟨0, hN⟩
-  let t : Fin N → ℝ≥0 := fun i ↦ lam (E (e i).1) + if i = i₀ then lam Uᶜ else 0
+  let t : Fin N → ℝ≥0 := fun i ↦ lam (E (e i).val) + if i = i₀ then lam Uᶜ else 0
   have ht_pos : ∀ i : Fin N, 0 < t i := fun i ↦
-    add_pos_of_pos_of_nonneg (Finset.mem_filter.mp (e i).2).2 bot_le
+    add_pos_of_pos_of_nonneg (Finset.mem_filter.mp (e i).property).2 bot_le
   have ht_sum_enn : ∑ i : Fin N, (t i : ℝ≥0∞) = 1 := by
     simp only [t, ENNReal.coe_add, Finset.sum_add_distrib]
-    have h1 : ∑ i : Fin N, (lam (E (e i).1) : ℝ≥0∞) = (lam : Measure X) U := by
+    have h1 : ∑ i : Fin N, (lam (E (e i).val) : ℝ≥0∞) = (lam : Measure X) U := by
       simp_rw [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
       rw [hU_sum, ← Finset.sum_coe_sort S]
-      exact Equiv.sum_comp e fun k : S ↦ (lam : Measure X) (E k.1)
+      exact Equiv.sum_comp e fun k : S ↦ (lam : Measure X) (E k.val)
     have h2 : (∑ i : Fin N, ((if i = i₀ then lam Uᶜ else 0 : ℝ≥0) : ℝ≥0∞)) =
         (lam : Measure X) Uᶜ := by
       have hite : ∀ i : Fin N,
@@ -399,7 +401,7 @@ theorem exists_finitelySupported_levyProkhorovDist_lt {X : Type*} [PseudoMetricS
     by_cases hwU : w ∈ U
     · exact Or.inl ⟨hw, hwU⟩
     · exact Or.inr hwU
-  have hAU_eq : (lam : Measure X) (A ∩ U) = ∑ i : Fin N, (lam : Measure X) (A ∩ E (e i).1) := by
+  have hAU_eq : (lam : Measure X) (A ∩ U) = ∑ i : Fin N, (lam : Measure X) (A ∩ E (e i).val) := by
     have hAU_union : A ∩ U = ⋃ k ∈ Finset.range M, (A ∩ E k) := by
       simp only [U, Set.inter_iUnion]
     rw [hAU_union, measure_biUnion_finset
@@ -412,10 +414,10 @@ theorem exists_finitelySupported_levyProkhorovDist_lt {X : Type*} [PseudoMetricS
       exact measure_mono_null Set.inter_subset_right
         ((ProbabilityMeasure.null_iff_toMeasure_null lam (E k)).mp hkS)
     rw [hfilt, ← Finset.sum_coe_sort S]
-    exact (Equiv.sum_comp e fun k : S ↦ (lam : Measure X) (A ∩ E k.1)).symm
-  have hterm : ∀ i : Fin N, (lam : Measure X) (A ∩ E (e i).1) ≤
+    exact (Equiv.sum_comp e fun k : S ↦ (lam : Measure X) (A ∩ E k.val)).symm
+  have hterm : ∀ i : Fin N, (lam : Measure X) (A ∩ E (e i).val) ≤
       (t i : ℝ≥0∞) * Measure.dirac (x i) (Metric.thickening ε' A) := fun i ↦ by
-    rcases (A ∩ E (e i).1).eq_empty_or_nonempty with hemp | ⟨w, hwA, hwE⟩
+    rcases (A ∩ E (e i).val).eq_empty_or_nonempty with hemp | ⟨w, hwA, hwE⟩
     · simp [hemp]
     · have hdist : dist (x i) w < ε' :=
         lt_of_le_of_lt ((Metric.dist_le_diam_of_mem (hE_bdd _) (hx_mem i) hwE).trans
@@ -424,9 +426,9 @@ theorem exists_finitelySupported_levyProkhorovDist_lt {X : Type*} [PseudoMetricS
         Metric.mem_thickening_iff.mpr ⟨w, hwA, hdist⟩
       rw [Measure.dirac_apply' (x i) Metric.isOpen_thickening.measurableSet,
         Set.indicator_of_mem hx_th, Pi.one_apply, mul_one]
-      have hle1 : (lam : Measure X) (A ∩ E (e i).1) ≤ (lam : Measure X) (E (e i).1) :=
+      have hle1 : (lam : Measure X) (A ∩ E (e i).val) ≤ (lam : Measure X) (E (e i).val) :=
         measure_mono Set.inter_subset_right
-      have hle2 : (lam : Measure X) (E (e i).1) ≤ (t i : ℝ≥0∞) := by
+      have hle2 : (lam : Measure X) (E (e i).val) ≤ (t i : ℝ≥0∞) := by
         rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
         exact ENNReal.coe_le_coe.mpr le_self_add
       exact hle1.trans hle2

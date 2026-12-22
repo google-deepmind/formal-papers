@@ -60,6 +60,11 @@ subspaces of a vector space $V$ over a division ring $F$:
   `SimpleGraph.exists_isNClique_grassmannGraph_graphPower`,
   `SimpleGraph.le_cliqueNum_grassmannGraph_graphPower`,
   `SimpleGraph.le_chromaticNumber_grassmannGraph_graphPower`, and concrete witnesses.
+
+## References
+
+* Gianira N. Alfarano, Alessandro Neri, Beatrice Toesca, *Combinatorial constructions of
+  Schubert subspace codes*, arXiv:2607.07479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,20 +78,20 @@ namespace SimpleGraph
 `Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k` (automatically loopless even at `k = 0`). -/
 def grassmannGraph (F V : Type*) [DivisionRing F] [AddCommGroup V] [Module F V] (k : ℕ) :
     SimpleGraph {W : Submodule F V // Module.finrank F W = k} where
-  Adj W₁ W₂ := Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k
+  Adj W₁ W₂ := Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 = k
   symm := ⟨fun _ _ h ↦ by rwa [inf_comm]⟩
-  loopless := ⟨fun W h ↦ by rw [inf_idem, W.2] at h; omega⟩
+  loopless := ⟨fun W h ↦ by rw [inf_idem, W.property] at h; omega⟩
 
 /-- Definitional unfolding of `SimpleGraph.grassmannGraph` adjacency. -/
 theorem grassmannGraph_def (F V : Type*) [DivisionRing F] [AddCommGroup V] [Module F V] (k : ℕ) :
     (grassmannGraph F V k).Adj = fun (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) ↦
-      Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k := rfl
+      Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 = k := rfl
 
 /-- Adjacency characterization in `SimpleGraph.grassmannGraph`. -/
 @[simp, grind =]
 theorem grassmannGraph_adj {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] {k : ℕ}
     (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) :
-    (grassmannGraph F V k).Adj W₁ W₂ ↔ Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k := Iff.rfl
+    (grassmannGraph F V k).Adj W₁ W₂ ↔ Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 = k := Iff.rfl
 
 /-- At `k = 0`, the Grassmann graph `grassmannGraph F V 0` is edgeless (`⊥`). -/
 @[simp, grind =]
@@ -99,15 +104,15 @@ theorem grassmannGraph_zero_eq_bot (F V : Type*) [DivisionRing F] [AddCommGroup 
 theorem grassmannGraph_one_eq_top (F V : Type*) [DivisionRing F] [AddCommGroup V] [Module F V] :
     grassmannGraph F V 1 = ⊤ := by
   ext W₁ W₂; rw [grassmannGraph_adj, top_adj]
-  refine ⟨fun h heq ↦ by subst heq; rw [inf_idem, W₁.2] at h; omega, fun hne ↦ ?_⟩
-  have _ : FiniteDimensional F W₁.1 := Module.finite_of_finrank_pos (by rw [W₁.2]; omega)
-  have _ : FiniteDimensional F W₂.1 := Module.finite_of_finrank_pos (by rw [W₂.2]; omega)
-  have hlt : Module.finrank F ↥(W₁.1 ⊓ W₂.1) < 1 := by
+  refine ⟨fun h heq ↦ by subst heq; rw [inf_idem, W₁.property] at h; omega, fun hne ↦ ?_⟩
+  have _ : FiniteDimensional F W₁.val := Module.finite_of_finrank_pos (by rw [W₁.property]; omega)
+  have _ : FiniteDimensional F W₂.val := Module.finite_of_finrank_pos (by rw [W₂.property]; omega)
+  have hlt : Module.finrank F ↥(W₁.val ⊓ W₂.val) < 1 := by
     by_contra! hge
-    have h1 := Submodule.eq_of_le_of_finrank_eq (inf_le_left : W₁.1 ⊓ W₂.1 ≤ W₁.1)
-      (by have := Submodule.finrank_mono (inf_le_left : W₁.1 ⊓ W₂.1 ≤ W₁.1); omega)
-    have h2 := Submodule.eq_of_le_of_finrank_eq (inf_le_right : W₁.1 ⊓ W₂.1 ≤ W₂.1)
-      (by have := Submodule.finrank_mono (inf_le_right : W₁.1 ⊓ W₂.1 ≤ W₂.1); omega)
+    have h1 := Submodule.eq_of_le_of_finrank_eq (inf_le_left : W₁.val ⊓ W₂.val ≤ W₁.val)
+      (by have := Submodule.finrank_mono (inf_le_left : W₁.val ⊓ W₂.val ≤ W₁.val); omega)
+    have h2 := Submodule.eq_of_le_of_finrank_eq (inf_le_right : W₁.val ⊓ W₂.val ≤ W₂.val)
+      (by have := Submodule.finrank_mono (inf_le_right : W₁.val ⊓ W₂.val ≤ W₂.val); omega)
     exact hne (Subtype.ext (h1.symm.trans h2))
   omega
 
@@ -118,8 +123,9 @@ theorem grassmannGraph_top_eq_bot {F V : Type*} [DivisionRing F] [AddCommGroup V
   · exact grassmannGraph_zero_eq_bot F V
   · have _ : FiniteDimensional F V := Module.finite_of_finrank_pos (hV ▸ hk)
     ext W₁ W₂; simp only [grassmannGraph_adj, bot_adj, iff_false]
-    rw [Submodule.eq_top_of_finrank_eq (W₁.2.trans hV.symm),
-      Submodule.eq_top_of_finrank_eq (W₂.2.trans hV.symm), inf_top_eq, finrank_top, hV]; omega
+    rw [Submodule.eq_top_of_finrank_eq (W₁.property.trans hV.symm),
+      Submodule.eq_top_of_finrank_eq
+          (W₂.property.trans hV.symm), inf_top_eq, finrank_top, hV]; omega
 
 section Iso
 variable {F V V' : Type*} [DivisionRing F] [AddCommGroup V] [Module F V]
@@ -129,16 +135,16 @@ variable {F V V' : Type*} [DivisionRing F] [AddCommGroup V] [Module F V]
 linear equivalence `e : V ≃ₗ[F] V'`. -/
 def _root_.LinearEquiv.grassmannGraphIso (e : V ≃ₗ[F] V') (k : ℕ) :
     grassmannGraph F V k ≃g grassmannGraph F V' k where
-  toFun W := ⟨W.1.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, W.2]⟩
-  invFun W := ⟨W.1.map e.symm.toLinearMap, by rw [LinearEquiv.finrank_map_eq, W.2]⟩
+  toFun W := ⟨W.val.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, W.property]⟩
+  invFun W := ⟨W.val.map e.symm.toLinearMap, by rw [LinearEquiv.finrank_map_eq, W.property]⟩
   left_inv W := Subtype.ext <| by ext; simp
   right_inv W := Subtype.ext <| by ext; simp
   map_rel_iff' {W₁ W₂} := by
-    change Module.finrank F ↥(W₁.1.map e.toLinearMap ⊓ W₂.1.map e.toLinearMap) + 1 = k ↔
-      Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k
-    have hmap : (W₁.1 ⊓ W₂.1).map e.toLinearMap =
-        W₁.1.map e.toLinearMap ⊓ W₂.1.map e.toLinearMap := by
-      ext y; simp only [Submodule.mem_map, Submodule.mem_inf, LinearEquiv.coe_coe]
+    change Module.finrank F ↥(W₁.val.map e.toLinearMap ⊓ W₂.val.map e.toLinearMap) + 1 = k ↔
+      Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 = k
+    have hmap : (W₁.val ⊓ W₂.val).map e.toLinearMap =
+        W₁.val.map e.toLinearMap ⊓ W₂.val.map e.toLinearMap := by
+      ext y; simp only [Submodule.mem_map, Submodule.mem_inf, LinearEquiv.coe_toLinearMap]
       exact ⟨fun ⟨x, ⟨h₁, h₂⟩, hy⟩ ↦ ⟨⟨x, h₁, hy⟩, ⟨x, h₂, hy⟩⟩,
         fun ⟨⟨x₁, h₁, hy₁⟩, ⟨_, h₂, hy₂⟩⟩ ↦ ⟨x₁, ⟨h₁, e.injective (hy₁.trans hy₂.symm) ▸ h₂⟩, hy₁⟩⟩
     rw [← hmap, LinearEquiv.finrank_map_eq]
@@ -147,13 +153,13 @@ def _root_.LinearEquiv.grassmannGraphIso (e : V ≃ₗ[F] V') (k : ℕ) :
 @[simp, grind =]
 theorem _root_.LinearEquiv.grassmannGraphIso_apply_val (e : V ≃ₗ[F] V') (k : ℕ)
     (W : {W : Submodule F V // Module.finrank F W = k}) :
-    (e.grassmannGraphIso k W).1 = W.1.map e.toLinearMap := rfl
+    (e.grassmannGraphIso k W).val = W.val.map e.toLinearMap := rfl
 
 /-- Inverse evaluation of `LinearEquiv.grassmannGraphIso` on the underlying submodule. -/
 @[simp, grind =]
 theorem _root_.LinearEquiv.grassmannGraphIso_symm_apply_val (e : V ≃ₗ[F] V') (k : ℕ)
     (W : {W : Submodule F V' // Module.finrank F W = k}) :
-    ((e.grassmannGraphIso k).symm W).1 = W.1.map e.symm.toLinearMap := rfl
+    ((e.grassmannGraphIso k).symm W).val = W.val.map e.symm.toLinearMap := rfl
 end Iso
 
 section MetricAndDiameter
@@ -162,14 +168,15 @@ variable {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] [FiniteDim
 private lemma finrank_inf_le_finrank_inf_add_one_of_adj {k : ℕ}
     {A B C : {W : Submodule F V // Module.finrank F W = k}}
     (hadj : (grassmannGraph F V k).Adj A B) :
-    Module.finrank F ↥(B.1 ⊓ C.1) ≤ Module.finrank F ↥(A.1 ⊓ C.1) + 1 := by
-  have hmod := Submodule.finrank_sup_add_finrank_inf_eq (A.1 ⊓ B.1) (B.1 ⊓ C.1)
-  have hsup : Module.finrank F ↥((A.1 ⊓ B.1) ⊔ (B.1 ⊓ C.1)) ≤ k :=
-    (Submodule.finrank_mono (sup_le inf_le_right inf_le_left)).trans_eq B.2
-  have hinf : Module.finrank F ↥((A.1 ⊓ B.1) ⊓ (B.1 ⊓ C.1)) ≤ Module.finrank F ↥(A.1 ⊓ C.1) :=
+    Module.finrank F ↥(B.val ⊓ C.val) ≤ Module.finrank F ↥(A.val ⊓ C.val) + 1 := by
+  have hmod := Submodule.finrank_sup_add_finrank_inf_eq (A.val ⊓ B.val) (B.val ⊓ C.val)
+  have hsup : Module.finrank F ↥((A.val ⊓ B.val) ⊔ (B.val ⊓ C.val)) ≤ k :=
+    (Submodule.finrank_mono (sup_le inf_le_right inf_le_left)).trans_eq B.property
+  have hinf : Module.finrank F ↥((A.val ⊓ B.val) ⊓ (B.val ⊓ C.val)) ≤
+      Module.finrank F ↥(A.val ⊓ C.val) :=
     Submodule.finrank_mono
       (le_inf (inf_le_left.trans inf_le_left) (inf_le_right.trans inf_le_right))
-  have hadj' : Module.finrank F ↥(A.1 ⊓ B.1) + 1 = k := (grassmannGraph_adj A B).mp hadj
+  have hadj' : Module.finrank F ↥(A.val ⊓ B.val) + 1 = k := (grassmannGraph_adj A B).mp hadj
   omega
 
 /-- Any walk in `grassmannGraph F V k` between `W₁` and `W₂` has length at least
@@ -177,63 +184,65 @@ private lemma finrank_inf_le_finrank_inf_add_one_of_adj {k : ℕ}
 theorem card_sub_finrank_inf_le_length_walk_grassmannGraph {k : ℕ}
     {W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}}
     (w : (grassmannGraph F V k).Walk W₁ W₂) :
-    k - Module.finrank F ↥(W₁.1 ⊓ W₂.1) ≤ w.length := by
+    k - Module.finrank F ↥(W₁.val ⊓ W₂.val) ≤ w.length := by
   induction w with
-  | @nil U => rw [inf_idem, U.2, Nat.sub_self]; exact Nat.zero_le _
+  | @nil U => rw [inf_idem, U.property, Nat.sub_self]; exact Nat.zero_le _
   | @cons _ _ C hadj _ ih =>
     have := finrank_inf_le_finrank_inf_add_one_of_adj (C := C) hadj
     simp only [Walk.length_cons]; omega
 
 private lemma exists_walk_grassmannGraph_of_sub_eq {k : ℕ} :
     ∀ (d : ℕ) (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}),
-      k - Module.finrank F ↥(W₁.1 ⊓ W₂.1) = d →
+      k - Module.finrank F ↥(W₁.val ⊓ W₂.val) = d →
       ∃ w : (grassmannGraph F V k).Walk W₁ W₂, w.length = d
   | 0, W₁, W₂, hd => by
-    have hle := (Submodule.finrank_mono (inf_le_left : W₁.1 ⊓ W₂.1 ≤ W₁.1)).trans_eq W₁.2
-    have hcard : Module.finrank F ↥(W₁.1 ⊓ W₂.1) = k := by omega
+    have hle := (Submodule.finrank_mono (inf_le_left : W₁.val ⊓ W₂.val ≤
+        W₁.val)).trans_eq W₁.property
+    have hcard : Module.finrank F ↥(W₁.val ⊓ W₂.val) = k := by omega
     obtain rfl : W₁ = W₂ := Subtype.ext
-      ((Submodule.eq_of_le_of_finrank_eq inf_le_left (hcard.trans W₁.2.symm)).symm.trans
-        (Submodule.eq_of_le_of_finrank_eq inf_le_right (hcard.trans W₂.2.symm)))
+      ((Submodule.eq_of_le_of_finrank_eq inf_le_left (hcard.trans W₁.property.symm)).symm.trans
+        (Submodule.eq_of_le_of_finrank_eq inf_le_right (hcard.trans W₂.property.symm)))
     exact ⟨.nil, rfl⟩
   | d + 1, W₁, W₂, hd => by
-    have hlt : Module.finrank F ↥(W₁.1 ⊓ W₂.1) < k := by omega
-    have hnot_le : ¬ W₂.1 ≤ W₁.1 := fun hsub ↦ by
-      rw [show W₁.1 ⊓ W₂.1 = W₂.1 from inf_eq_right.mpr hsub, W₂.2] at hlt
+    have hlt : Module.finrank F ↥(W₁.val ⊓ W₂.val) < k := by omega
+    have hnot_le : ¬ W₂.val ≤ W₁.val := fun hsub ↦ by
+      rw [show W₁.val ⊓ W₂.val = W₂.val from inf_eq_right.mpr hsub, W₂.property] at hlt
       exact Nat.lt_irrefl k hlt
-    obtain ⟨y, hyW₂, hyW₁⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
-    let I₀ := (W₁.1 ⊓ W₂.1).comap W₁.1.subtype
-    have hI₀_dim : Module.finrank F I₀ = Module.finrank F ↥(W₁.1 ⊓ W₂.1) :=
+    obtain ⟨y, hyW₂, hyW₁⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
+    let I₀ := (W₁.val ⊓ W₂.val).comap W₁.val.subtype
+    have hI₀_dim : Module.finrank F I₀ = Module.finrank F ↥(W₁.val ⊓ W₂.val) :=
       (Submodule.comapSubtypeEquivOfLe inf_le_left).finrank_eq
     obtain ⟨H₀, hH₀_dim, hH₀_inf⟩ := Submodule.exists_finrank_eq_add_and_inf_eq I₀ I₀ le_rfl
-      (by rw [W₁.2, hI₀_dim]; omega :
-        (k - 1) - Module.finrank F I₀ ≤ Module.finrank F W₁.1 - Module.finrank F I₀)
-    let H := H₀.map W₁.1.subtype
-    have hH_le : H ≤ W₁.1 := Submodule.map_subtype_le W₁.1 H₀
-    have hinf_le_H : W₁.1 ⊓ W₂.1 ≤ H := by
-      have hm := Submodule.map_mono (f := W₁.1.subtype)
+      (by rw [W₁.property, hI₀_dim]; omega :
+        (k - 1) - Module.finrank F I₀ ≤ Module.finrank F W₁.val - Module.finrank F I₀)
+    let H := H₀.map W₁.val.subtype
+    have hH_le : H ≤ W₁.val := Submodule.map_subtype_le W₁.val H₀
+    have hinf_le_H : W₁.val ⊓ W₂.val ≤ H := by
+      have hm := Submodule.map_mono (f := W₁.val.subtype)
         (hH₀_inf ▸ (inf_le_left : H₀ ⊓ I₀ ≤ H₀) : I₀ ≤ H₀)
       rwa [Submodule.map_comap_subtype, inf_eq_right.mpr inf_le_left] at hm
     have hH_dim : Module.finrank F H = k - 1 := by
-      rw [(Submodule.equivMapOfInjective W₁.1.subtype W₁.1.injective_subtype H₀).symm.finrank_eq,
+      rw [(Submodule.equivMapOfInjective W₁.val.subtype W₁.val.injective_subtype
+          H₀).symm.finrank_eq,
         hH₀_dim, hI₀_dim]; omega
     let W'₀ := H ⊔ F ∙ y
     let W' : {W : Submodule F V // Module.finrank F W = k} :=
       ⟨W'₀, by rw [Submodule.finrank_sup_span_singleton (fun hy ↦ hyW₁ (hH_le hy)), hH_dim]; omega⟩
     have hadj : (grassmannGraph F V k).Adj W₁ W' := by
-      rw [grassmannGraph_adj, inf_comm]; change Module.finrank F ↥(W'₀ ⊓ W₁.1) + 1 = k
+      rw [grassmannGraph_adj, inf_comm]; change Module.finrank F ↥(W'₀ ⊓ W₁.val) + 1 = k
       rw [Submodule.sup_span_singleton_inf_eq_of_notMem_sup (by rwa [sup_eq_right.mpr hH_le]),
         inf_eq_left.mpr hH_le, hH_dim]; omega
-    have hH_inf_W₂ : H ⊓ W₂.1 = W₁.1 ⊓ W₂.1 :=
-      le_antisymm (inf_le_inf_right W₂.1 hH_le) (le_inf hinf_le_H inf_le_right)
-    have hinter_t : W'₀ ⊓ W₂.1 = (W₁.1 ⊓ W₂.1) ⊔ F ∙ y := by
+    have hH_inf_W₂ : H ⊓ W₂.val = W₁.val ⊓ W₂.val :=
+      le_antisymm (inf_le_inf_right W₂.val hH_le) (le_inf hinf_le_H inf_le_right)
+    have hinter_t : W'₀ ⊓ W₂.val = (W₁.val ⊓ W₂.val) ⊔ F ∙ y := by
       dsimp only [W'₀]
       rw [sup_comm H (F ∙ y), sup_inf_assoc_of_le H
         (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hyW₂)), hH_inf_W₂, sup_comm]
-    have hdim_t : Module.finrank F ↥(W'₀ ⊓ W₂.1) = Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 := by
+    have hdim_t : Module.finrank F ↥(W'₀ ⊓ W₂.val) = Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 := by
       rw [hinter_t, Submodule.finrank_sup_span_singleton
         (fun hy ↦ hyW₁ (Submodule.mem_inf.mp hy).1)]
     obtain ⟨w, hw⟩ := exists_walk_grassmannGraph_of_sub_eq d W' W₂
-      (by change k - Module.finrank F ↥(W'₀ ⊓ W₂.1) = d; rw [hdim_t]; omega)
+      (by change k - Module.finrank F ↥(W'₀ ⊓ W₂.val) = d; rw [hdim_t]; omega)
     exact ⟨.cons hadj w, by simp [hw]⟩
 
 /-- Between any two $k$-subspaces `W₁` and `W₂` of a finite-dimensional vector space, there is a
@@ -241,14 +250,14 @@ swap walk in `grassmannGraph F V k` of exact length `k - Module.finrank F ↥(W�
 theorem exists_walk_grassmannGraph_length_eq {k : ℕ}
     (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) :
     ∃ w : (grassmannGraph F V k).Walk W₁ W₂,
-      w.length = k - Module.finrank F ↥(W₁.1 ⊓ W₂.1) :=
-  exists_walk_grassmannGraph_of_sub_eq (k - Module.finrank F ↥(W₁.1 ⊓ W₂.1)) W₁ W₂ rfl
+      w.length = k - Module.finrank F ↥(W₁.val ⊓ W₂.val) :=
+  exists_walk_grassmannGraph_of_sub_eq (k - Module.finrank F ↥(W₁.val ⊓ W₂.val)) W₁ W₂ rfl
 
 /-- The extended shortest-path distance in `grassmannGraph F V k` equals
 `k - Module.finrank F ↥(W₁.1 ⊓ W₂.1)`. -/
 @[simp, grind =]
 theorem edist_grassmannGraph {k : ℕ} (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) :
-    (grassmannGraph F V k).edist W₁ W₂ = (k - Module.finrank F ↥(W₁.1 ⊓ W₂.1) : ℕ) := by
+    (grassmannGraph F V k).edist W₁ W₂ = (k - Module.finrank F ↥(W₁.val ⊓ W₂.val) : ℕ) := by
   refine le_antisymm ?_
     (le_iInf fun w ↦ Nat.cast_le.mpr (card_sub_finrank_inf_le_length_walk_grassmannGraph w))
   obtain ⟨w, hw⟩ := exists_walk_grassmannGraph_length_eq W₁ W₂
@@ -258,7 +267,7 @@ theorem edist_grassmannGraph {k : ℕ} (W₁ W₂ : {W : Submodule F V // Module
 `k - Module.finrank F ↥(W₁.1 ⊓ W₂.1)`. -/
 @[simp, grind =]
 theorem dist_grassmannGraph {k : ℕ} (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) :
-    (grassmannGraph F V k).dist W₁ W₂ = k - Module.finrank F ↥(W₁.1 ⊓ W₂.1) := by
+    (grassmannGraph F V k).dist W₁ W₂ = k - Module.finrank F ↥(W₁.val ⊓ W₂.val) := by
   rw [SimpleGraph.dist, edist_grassmannGraph, ENat.toNat_natCast]
 
 /-- When `k ≤ Module.finrank F V`, the extended diameter of `grassmannGraph F V k` equals
@@ -267,8 +276,8 @@ theorem ediam_grassmannGraph {k : ℕ} (hk : k ≤ Module.finrank F V) :
     (grassmannGraph F V k).ediam = (min k (Module.finrank F V - k) : ℕ) := by
   refine le_antisymm (ediam_le_of_edist_le fun W₁ W₂ ↦ ?_) ?_
   · rw [edist_grassmannGraph, Nat.cast_le, le_min_iff]
-    have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.1 W₂.1
-    rw [W₁.2, W₂.2] at hsup; have hle := Submodule.finrank_le (W₁.1 ⊔ W₂.1)
+    have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.val W₂.val
+    rw [W₁.property, W₂.property] at hsup; have hle := Submodule.finrank_le (W₁.val ⊔ W₂.val)
     exact ⟨Nat.sub_le _ _, by omega⟩
   · set m := min k (Module.finrank F V - k)
     obtain ⟨W₁₀, -, hW₁₀⟩ := Submodule.exists_le_and_finrank_eq (⊤ : Submodule F V)
@@ -292,7 +301,7 @@ theorem diam_grassmannGraph {k : ℕ} (hk : k ≤ Module.finrank F V) :
 theorem graphPower_grassmannGraph_adj_iff {k s : ℕ}
     (W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}) :
     ((grassmannGraph F V k).graphPower s).Adj W₁ W₂ ↔
-      W₁ ≠ W₂ ∧ k ≤ Module.finrank F ↥(W₁.1 ⊓ W₂.1) + s := by
+      W₁ ≠ W₂ ∧ k ≤ Module.finrank F ↥(W₁.val ⊓ W₂.val) + s := by
   rw [graphPower_adj, edist_grassmannGraph, Nat.cast_le, Nat.sub_le_iff_le_add, add_comm s]
 
 /-- Once `s ≥ min k (Module.finrank F V - k)`, `(grassmannGraph F V k).graphPower s = ⊤`. -/
@@ -300,19 +309,20 @@ theorem graphPower_grassmannGraph_eq_top_of_le {k s : ℕ}
     (hs : min k (Module.finrank F V - k) ≤ s) :
     (grassmannGraph F V k).graphPower s = ⊤ := by
   ext W₁ W₂; rw [graphPower_grassmannGraph_adj_iff, top_adj, and_iff_left_iff_imp]; intro _
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.1 W₂.1
-  rw [W₁.2, W₂.2] at hsup; have hle := Submodule.finrank_le (W₁.1 ⊔ W₂.1); omega
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.val W₂.val
+  rw [W₁.property, W₂.property] at hsup; have hle := Submodule.finrank_le (W₁.val ⊔ W₂.val); omega
 
 private lemma finrank_inf_le_and_ge_of_ne {k : ℕ}
     {W₁ W₂ : {W : Submodule F V // Module.finrank F W = k}} (hne : W₁ ≠ W₂) :
-    Module.finrank F ↥(W₁.1 ⊓ W₂.1) < k ∧
-      k - (Module.finrank F V - k) ≤ Module.finrank F ↥(W₁.1 ⊓ W₂.1) := by
-  have hlt : Module.finrank F ↥(W₁.1 ⊓ W₂.1) < k :=
-    lt_of_le_of_ne ((Submodule.finrank_mono inf_le_left).trans_eq W₁.2) fun heq ↦ hne <|
-      Subtype.ext ((Submodule.eq_of_le_of_finrank_eq inf_le_left (heq.trans W₁.2.symm)).symm.trans
-        (Submodule.eq_of_le_of_finrank_eq inf_le_right (heq.trans W₂.2.symm)))
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.1 W₂.1
-  rw [W₁.2, W₂.2] at hsup; have hleV := Submodule.finrank_le (W₁.1 ⊔ W₂.1); omega
+    Module.finrank F ↥(W₁.val ⊓ W₂.val) < k ∧
+      k - (Module.finrank F V - k) ≤ Module.finrank F ↥(W₁.val ⊓ W₂.val) := by
+  have hlt : Module.finrank F ↥(W₁.val ⊓ W₂.val) < k :=
+    lt_of_le_of_ne ((Submodule.finrank_mono inf_le_left).trans_eq W₁.property) fun heq ↦ hne <|
+      Subtype.ext ((Submodule.eq_of_le_of_finrank_eq inf_le_left
+          (heq.trans W₁.property.symm)).symm.trans
+        (Submodule.eq_of_le_of_finrank_eq inf_le_right (heq.trans W₂.property.symm)))
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq W₁.val W₂.val
+  rw [W₁.property, W₂.property] at hsup; have hleV := Submodule.finrank_le (W₁.val ⊔ W₂.val); omega
 end MetricAndDiameter
 
 /-- Over a finite-dimensional vector space `V`, `grassmannGraph F V k` is preconnected. -/
@@ -334,7 +344,7 @@ if `k ≤ Module.finrank F V`. -/
 theorem connected_grassmannGraph_iff (F V : Type*) [DivisionRing F] [AddCommGroup V] [Module F V]
     [FiniteDimensional F V] (k : ℕ) :
     (grassmannGraph F V k).Connected ↔ k ≤ Module.finrank F V :=
-  ⟨fun h ↦ let ⟨W⟩ := h.nonempty; W.2 ▸ Submodule.finrank_le W.1, connected_grassmannGraph⟩
+  ⟨fun h ↦ let ⟨W⟩ := h.nonempty; W.property ▸ Submodule.finrank_le W.val, connected_grassmannGraph⟩
 
 section Regularity
 variable {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
@@ -351,18 +361,18 @@ theorem isRegularOfDegree_grassmannGraph {k : ℕ} (hk : k ≤ Module.finrank F 
   · have : IsEmpty ((grassmannGraph F V 0).neighborSet W₁) := ⟨fun ⟨_, h⟩ ↦ by simp at h⟩
     simp [qBinom_eq_zero_of_lt _ Nat.zero_lt_one]
   · let e : (grassmannGraph F V k).neighborSet W₁ ≃
-        {B : Submodule F V // Module.finrank F B = k ∧ Module.finrank F ↥(B ⊓ W₁.1) = k - 1} :=
-      { toFun := fun ⟨W₂, hW₂⟩ ↦ ⟨W₂.1, W₂.2, by
+        {B : Submodule F V // Module.finrank F B = k ∧ Module.finrank F ↥(B ⊓ W₁.val) = k - 1} :=
+      { toFun := fun ⟨W₂, hW₂⟩ ↦ ⟨W₂.val, W₂.property, by
           rw [mem_neighborSet, grassmannGraph_adj, inf_comm] at hW₂; omega⟩
         invFun := fun ⟨B, hB, hinf⟩ ↦ ⟨⟨B, hB⟩, by
-          rw [mem_neighborSet, grassmannGraph_adj]; change Module.finrank F ↥(W₁.1 ⊓ B) + 1 = k
+          rw [mem_neighborSet, grassmannGraph_adj]; change Module.finrank F ↥(W₁.val ⊓ B) + 1 = k
           rw [inf_comm, hinf]; omega⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have hsub : k - (k - 1) = 1 := by omega
     have hsymm : qBinom (Nat.card F) k (k - 1) = qBinom (Nat.card F) k 1 := by
       rw [← qBinom_symm (Nat.card F) (Nat.sub_le k 1), hsub]
-    rw [Nat.card_congr e, Submodule.natCard_finrank_eq_and_finrank_inf_eq W₁.1 (Nat.sub_le k 1),
-      W₁.2, hsub, hsymm]
+    rw [Nat.card_congr e, Submodule.natCard_finrank_eq_and_finrank_inf_eq W₁.val (Nat.sub_le k 1),
+      W₁.property, hsub, hsymm]
     simp only [pow_one, mul_one]; ring
 
 /-- Every finite distance-power Grassmann graph `(grassmannGraph F V k).graphPower s` is regular of
@@ -378,29 +388,33 @@ theorem isRegularOfDegree_grassmannGraph_graphPower (k s : ℕ)
   intro W₁; rw [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card]
   have hpart : ((grassmannGraph F V k).graphPower s).neighborSet W₁ ≃
       Σ i : Finset.Icc 1 (min s (min k (Module.finrank F V - k))),
-        {B : Submodule F V // Module.finrank F B = k ∧ Module.finrank F ↥(B ⊓ W₁.1) = k - i.1} :=
+        {B : Submodule F V // Module.finrank F B = k ∧
+            Module.finrank F ↥(B ⊓ W₁.val) = k - i.val} :=
     { toFun := fun ⟨W₂, hW₂⟩ ↦
-        ⟨⟨k - Module.finrank F ↥(W₁.1 ⊓ W₂.1),
+        ⟨⟨k - Module.finrank F ↥(W₁.val ⊓ W₂.val),
             let hadj := (graphPower_grassmannGraph_adj_iff W₁ W₂).mp hW₂
             let ⟨_, hge⟩ := finrank_inf_le_and_ge_of_ne hadj.1
-            have hkn : k ≤ Module.finrank F V := W₁.2 ▸ Submodule.finrank_le W₁.1
+            have hkn : k ≤ Module.finrank F V := W₁.property ▸ Submodule.finrank_le W₁.val
             Finset.mem_Icc.mpr ⟨by omega, le_min (by omega) (le_min (by omega) (by omega))⟩⟩,
-          ⟨W₂.1, W₂.2, by
-            have hle_k := (Submodule.finrank_mono (inf_le_left : W₁.1 ⊓ W₂.1 ≤ W₁.1)).trans_eq W₁.2
-            change Module.finrank F ↥(W₂.1 ⊓ W₁.1) = k - (k - Module.finrank F ↥(W₁.1 ⊓ W₂.1))
+          ⟨W₂.val, W₂.property, by
+            have hle_k := (Submodule.finrank_mono (inf_le_left : W₁.val ⊓ W₂.val ≤
+                W₁.val)).trans_eq W₁.property
+            change Module.finrank F ↥(W₂.val ⊓ W₁.val) =
+                k - (k - Module.finrank F ↥(W₁.val ⊓ W₂.val))
             rw [inf_comm, Nat.sub_sub_self hle_k]⟩⟩
       invFun := fun ⟨i, ⟨B, hB, hinf⟩⟩ ↦ ⟨⟨B, hB⟩, by
-        have hi := Finset.mem_Icc.mp i.2; rw [mem_neighborSet, graphPower_grassmannGraph_adj_iff]
+        have hi := Finset.mem_Icc.mp i.property; rw [mem_neighborSet,
+            graphPower_grassmannGraph_adj_iff]
         refine ⟨fun heq ↦ ?_, ?_⟩
-        · have heqB : W₁.1 = B := congrArg Subtype.val heq
-          rw [← heqB, inf_idem, W₁.2] at hinf; omega
-        · change k ≤ Module.finrank F ↥(W₁.1 ⊓ B) + s; rw [inf_comm, hinf]; omega⟩
+        · have heqB : W₁.val = B := congrArg Subtype.val heq
+          rw [← heqB, inf_idem, W₁.property] at hinf; omega
+        · change k ≤ Module.finrank F ↥(W₁.val ⊓ B) + s; rw [inf_comm, hinf]; omega⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨⟨i, hi⟩, ⟨B, hB, hinf⟩⟩ ↦ by
         have hi' : 1 ≤ i ∧ i ≤ min s (min k (Module.finrank F V - k)) := Finset.mem_Icc.mp hi
         have hle_k : i ≤ k := hi'.2.trans ((min_le_right _ _).trans (min_le_left _ _))
-        change Module.finrank F ↥(B ⊓ W₁.1) = k - i at hinf
-        have hsub : k - Module.finrank F ↥(W₁.1 ⊓ B) = i := by rw [inf_comm, hinf]; omega
+        change Module.finrank F ↥(B ⊓ W₁.val) = k - i at hinf
+        have hsub : k - Module.finrank F ↥(W₁.val ⊓ B) = i := by rw [inf_comm, hinf]; omega
         refine Sigma.ext (Subtype.ext hsub) ?_
         exact (Subtype.heq_iff_coe_eq (fun _ ↦ by dsimp only; rw [hsub])).mpr rfl }
   have _ : Finite V := Module.finite_of_finite F
@@ -408,15 +422,16 @@ theorem isRegularOfDegree_grassmannGraph_graphPower (k s : ℕ)
   have _ : Finite {W : Submodule F V // Module.finrank F W = k} := Subtype.finite
   have _ : ∀ i : Finset.Icc 1 (min s (min k (Module.finrank F V - k))),
       Finite {B : Submodule F V //
-        Module.finrank F B = k ∧ Module.finrank F ↥(B ⊓ W₁.1) = k - i.1} := fun _ ↦ Subtype.finite
+        Module.finrank F B = k ∧ Module.finrank F ↥(B ⊓ W₁.val) = k - i.val} :=
+            fun _ ↦ Subtype.finite
   rw [Nat.card_congr hpart, Nat.card_sigma, ← Finset.sum_coe_sort
     (Finset.Icc 1 (min s (min k (Module.finrank F V - k))))
     (fun i ↦ Nat.card F ^ (i ^ 2) * qBinom (Nat.card F) k (k - i) *
       qBinom (Nat.card F) (Module.finrank F V - k) i)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hle_k : i.1 ≤ k :=
-    (Finset.mem_Icc.mp i.2).2.trans ((min_le_right _ _).trans (min_le_left _ _))
-  rw [Submodule.natCard_finrank_eq_and_finrank_inf_eq W₁.1 (Nat.sub_le k i.1), W₁.2,
+  have hle_k : i.val ≤ k :=
+    (Finset.mem_Icc.mp i.property).2.trans ((min_le_right _ _).trans (min_le_left _ _))
+  rw [Submodule.natCard_finrank_eq_and_finrank_inf_eq W₁.val (Nat.sub_le k i.val), W₁.property,
     Nat.sub_sub_self hle_k, sq]; ring
 end Regularity
 
@@ -539,19 +554,19 @@ private lemma cliqueFree_maxDegree_add_one_of_connected_of_ne_top [Fintype V] {G
     [DecidableRel G.Adj] (hconn : G.Connected) (hnot_top : G ≠ ⊤) :
     G.CliqueFree (G.maxDegree + 1) := by
   classical
-  intro S hS; have hS_ne : S.Nonempty := Finset.card_pos.mp (by rw [hS.2]; omega)
+  intro S hS; have hS_ne : S.Nonempty := Finset.card_pos.mp (by rw [hS.card_eq]; omega)
   have hnbr_eq : ∀ v ∈ S, G.neighborFinset v = S.erase v := fun v hv ↦ by
     have hsub : S.erase v ⊆ G.neighborFinset v := fun w hw ↦ (mem_neighborFinset G v w).mpr
-      (hS.1 hv (Finset.mem_erase.mp hw).2 (Finset.mem_erase.mp hw).1.symm)
+      (hS.isClique hv (Finset.mem_erase.mp hw).2 (Finset.mem_erase.mp hw).1.symm)
     have hle : (G.neighborFinset v).card ≤ (S.erase v).card := by
-      rw [card_neighborFinset_eq_degree, Finset.card_erase_of_mem hv, hS.2]
+      rw [card_neighborFinset_eq_degree, Finset.card_erase_of_mem hv, hS.card_eq]
       exact (G.degree_le_maxDegree v).trans (by omega)
     exact (Finset.eq_of_subset_of_card_le hsub hle).symm
   have hall : ∀ u : V, u ∈ S := fun u ↦ by
     by_contra huS; obtain ⟨v₀, hv₀⟩ := hS_ne; obtain ⟨p⟩ := hconn v₀ u
     obtain ⟨x, hxS, y, hyS, hxy⟩ := exists_adj_mem_notMem_of_walk (S := (S : Set V)) p hv₀ huS
     exact hyS (Finset.mem_of_mem_erase (hnbr_eq x hxS ▸ (mem_neighborFinset G x y).mpr hxy))
-  exact hnot_top (eq_top_iff.mpr fun u v huv ↦ hS.1 (hall u) (hall v) huv)
+  exact hnot_top (eq_top_iff.mpr fun u v huv ↦ hS.isClique (hall u) (hall v) huv)
 
 /-- **Brooks' Theorem (sharp colorability form)**: every finite connected simple graph `G` that
 is neither complete (`G = ⊤`) nor an odd cycle (`cycleGraph (2 * m + 1)`, `1 ≤ m`) is
@@ -723,16 +738,16 @@ theorem chromaticNumber_grassmannGraph_graphPower_le_degree {k s : ℕ} (hs : 1 
     simp only [one_pow, pow_one] at hterm; exact h18'.trans hterm
   have hnot_top : G ≠ ⊤ := fun htop ↦ by
     obtain ⟨W₁⟩ := hconn.nonempty
-    obtain ⟨W₂₀, hW₂₀, hinf⟩ := Submodule.exists_finrank_eq_and_finrank_inf_eq W₁.1
-      (h := k - (s + 1)) (k := k) (by rw [W₁.2]; omega) (by omega)
-      (by have := lt_of_le_of_lt hs (hsk.trans_le (min_le_right _ _)); rw [W₁.2]; omega)
+    obtain ⟨W₂₀, hW₂₀, hinf⟩ := Submodule.exists_finrank_eq_and_finrank_inf_eq W₁.val
+      (h := k - (s + 1)) (k := k) (by rw [W₁.property]; omega) (by omega)
+      (by have := lt_of_le_of_lt hs (hsk.trans_le (min_le_right _ _)); rw [W₁.property]; omega)
     let W₂ : {W : Submodule F V // Module.finrank F W = k} := ⟨W₂₀, hW₂₀⟩
     have hne : W₁ ≠ W₂ := fun heq ↦ by
-      have heq' : W₁.1 = W₂₀ := congrArg Subtype.val heq
-      rw [← heq', inf_idem, W₁.2] at hinf; omega
+      have heq' : W₁.val = W₂₀ := congrArg Subtype.val heq
+      rw [← heq', inf_idem, W₁.property] at hinf; omega
     have hadj : G.Adj W₁ W₂ := by rw [htop, top_adj]; exact hne
     rw [graphPower_grassmannGraph_adj_iff] at hadj
-    change W₁ ≠ W₂ ∧ k ≤ Module.finrank F ↥(W₁.1 ⊓ W₂₀) + s at hadj
+    change W₁ ≠ W₂ ∧ k ≤ Module.finrank F ↥(W₁.val ⊓ W₂₀) + s at hadj
     rw [inf_comm, hinf] at hadj
     have := lt_of_le_of_lt hs (hsk.trans_le (min_le_left _ _)); omega
   exact hmax ▸ chromaticNumber_le_of_not_top_of_eighteen_le hconn hnot_top h18
@@ -748,17 +763,17 @@ open scoped LinearAlgebra.Projectivization
 matrix `(w i ^ (q ^ j.1))_{i, j}` has nonzero determinant. -/
 theorem mooreDet_ne_zero_of_linearIndependent {F E : Type*} [Field F] [Finite F] [Field E]
     [Algebra F E] {k : ℕ} {w : Fin k → E} (hw : LinearIndependent F w) :
-    Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.1)) ≠ 0 := by
+    Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.val)) ≠ 0 := by
   classical
   let _ := Fintype.ofFinite F
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
   · simp [Matrix.det_isEmpty]
   · set q := Nat.card F; have hq : 1 < q := Finite.one_lt_card; intro hdet
     obtain ⟨c, hc_ne, hMc⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-    let P : Polynomial E := ∑ j : Fin k, Polynomial.C (c j) * Polynomial.X ^ (q ^ j.1)
+    let P : Polynomial E := ∑ j : Fin k, Polynomial.C (c j) * Polynomial.X ^ (q ^ j.val)
     have hP_ne : P ≠ 0 := fun hP0 ↦ by
       obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hc_ne
-      have hcoeff := congrArg (fun p : Polynomial E ↦ p.coeff (q ^ j₀.1)) hP0
+      have hcoeff := congrArg (fun p : Polynomial E ↦ p.coeff (q ^ j₀.val)) hP0
       rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff, Finset.sum_eq_single j₀] at hcoeff
       · exact hj₀ (by simpa using hcoeff)
       · intro j _ hne; rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right]
@@ -768,9 +783,9 @@ theorem mooreDet_ne_zero_of_linearIndependent {F E : Type*} [Field F] [Finite F]
       (Finset.sup_le fun j _ ↦
         (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.pow_le_pow_right hq.le (by omega)))
     have hP_lin : P.IsQLinearized q := Finset.sum_induction
-      (fun j ↦ Polynomial.C (c j) * Polynomial.X ^ (q ^ j.1))
+      (fun j ↦ Polynomial.C (c j) * Polynomial.X ^ (q ^ j.val))
       (fun p : Polynomial E ↦ p.IsQLinearized q) (fun _ _ ha hb ↦ ha.add hb)
-      (Polynomial.IsQLinearized.zero q) fun j _ ↦ Polynomial.IsQLinearized.C_mul_X_pow q j.1 (c j)
+      (Polynomial.IsQLinearized.zero q) fun j _ ↦ Polynomial.IsQLinearized.C_mul_X_pow q j.val (c j)
     let S : Submodule F E := Submodule.span F (Set.range w)
     have hS_sub : S ≤ hP_lin.rootSubmodule := Submodule.span_le.mpr <| by
       rintro _ ⟨i, rfl⟩
@@ -790,7 +805,7 @@ theorem mooreDet_ne_zero_of_linearIndependent {F E : Type*} [Field F] [Finite F]
     have hsub_roots : rootsSet.val ⊆ P.roots := fun x hx ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_val.mp hx)
       rw [Polynomial.mem_roots hP_ne, Polynomial.IsRoot.def, ← hP_lin.mem_rootSubmodule]
-      exact hS_sub u.2
+      exact hS_sub u.property
     have hle := ((Multiset.card_le_card (Finset.val_le_iff_val_subset.mpr hsub_roots)).trans
       (Polynomial.card_roots' P)).trans hP_deg
     rw [Finset.card_val, hroots_card] at hle
@@ -800,14 +815,15 @@ theorem mooreDet_ne_zero_of_linearIndependent {F E : Type*} [Field F] [Finite F]
 Moore determinant by `algebraMap F E A.det`. -/
 theorem mooreDet_mul {F E : Type*} [Field F] [Finite F] [Field E] [Algebra F E] {k : ℕ}
     (A : Matrix (Fin k) (Fin k) F) (w : Fin k → E) :
-    Matrix.det (Matrix.of fun i j : Fin k ↦ (∑ r : Fin k, A i r • w r) ^ (Nat.card F ^ j.1)) =
+    Matrix.det (Matrix.of fun i j : Fin k ↦ (∑ r : Fin k, A i r • w r) ^ (Nat.card F ^ j.val)) =
       algebraMap F E A.det *
-        Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.1)) := by
+        Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.val)) := by
   let _ := Fintype.ofFinite F
-  have hmat : (Matrix.of fun i j : Fin k ↦ (∑ r : Fin k, A i r • w r) ^ (Nat.card F ^ j.1)) =
-      A.map (algebraMap F E) * (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.1)) := by
+  have hmat : (Matrix.of fun i j : Fin k ↦ (∑ r : Fin k, A i r • w r) ^ (Nat.card F ^ j.val)) =
+      A.map (algebraMap F E) * (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.val)) := by
     ext i j
-    rw [Matrix.of_apply, Matrix.mul_apply, ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E j.1,
+    rw [Matrix.of_apply, Matrix.mul_apply, ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E
+        j.val,
       map_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [map_smul, TauCeti.FiniteField.frobeniusAlgHom_pow_apply, Matrix.map_apply,
@@ -820,13 +836,13 @@ noncomputable def grassmannMoorePoint {F E : Type*} [Field F] [Finite F] [Field 
     {k : ℕ} (W : {W : Submodule F E // Module.finrank F W = k}) : ℙ F E :=
   if hk : k = 0 then Projectivization.mk F (1 : E) one_ne_zero
   else
-    have _ : Module.Finite F W.1 := Module.finite_of_finrank_pos (by rw [W.2]; omega)
-    let b := Module.finBasisOfFinrankEq F W.1 W.2
+    have _ : Module.Finite F W.val := Module.finite_of_finrank_pos (by rw [W.property]; omega)
+    let b := Module.finBasisOfFinrankEq F W.val W.property
     let w : Fin k → E := fun i ↦ (b i : E)
     have hw : LinearIndependent F w :=
-      (LinearMap.linearIndependent_iff W.1.subtype (Submodule.ker_subtype W.1)).mpr
+      (LinearMap.linearIndependent_iff W.val.subtype (Submodule.ker_subtype W.val)).mpr
         b.linearIndependent
-    Projectivization.mk F (Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.1)))
+    Projectivization.mk F (Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.val)))
       (mooreDet_ne_zero_of_linearIndependent hw)
 
 /-- Well-definedness of `SimpleGraph.grassmannMoorePoint`: any `F`-linearly independent tuple
@@ -834,24 +850,25 @@ noncomputable def grassmannMoorePoint {F E : Type*} [Field F] [Finite F] [Field 
 theorem grassmannMoorePoint_eq_mk_of_linearIndependent {F E : Type*} [Field F] [Finite F]
     [Field E] [Algebra F E] {k : ℕ} (W : {W : Submodule F E // Module.finrank F W = k})
     {w' : Fin k → E} (hw' : LinearIndependent F w')
-    (hspan : Submodule.span F (Set.range w') = W.1) :
+    (hspan : Submodule.span F (Set.range w') = W.val) :
     grassmannMoorePoint W =
       Projectivization.mk F
-        (Matrix.det (Matrix.of fun i j : Fin k ↦ w' i ^ (Nat.card F ^ j.1)))
+        (Matrix.det (Matrix.of fun i j : Fin k ↦ w' i ^ (Nat.card F ^ j.val)))
         (mooreDet_ne_zero_of_linearIndependent hw') := by
   by_cases hk : k = 0
   · subst hk; simp [grassmannMoorePoint, Matrix.det_isEmpty]
-  · have _ : Module.Finite F W.1 := Module.finite_of_finrank_pos (by rw [W.2]; omega)
-    let b := Module.finBasisOfFinrankEq F W.1 W.2
+  · have _ : Module.Finite F W.val := Module.finite_of_finrank_pos (by rw [W.property]; omega)
+    let b := Module.finBasisOfFinrankEq F W.val W.property
     let w : Fin k → E := fun i ↦ (b i : E)
     let A : Matrix (Fin k) (Fin k) F := fun i r ↦
       b.repr ⟨w' i, hspan ▸ Submodule.subset_span (Set.mem_range_self i)⟩ r
     have hw'_eq : ∀ i : Fin k, w' i = ∑ r : Fin k, A i r • w r := fun i ↦
-      (congrArg W.1.subtype (b.sum_repr ⟨w' i, hspan ▸ Submodule.subset_span ⟨i, rfl⟩⟩)).symm.trans
+      (congrArg W.val.subtype
+          (b.sum_repr ⟨w' i, hspan ▸ Submodule.subset_span ⟨i, rfl⟩⟩)).symm.trans
         (by simp only [A, w, map_sum, map_smul, Submodule.coe_subtype])
     have hdet :
-        Matrix.det (Matrix.of fun i j : Fin k ↦ w' i ^ (Nat.card F ^ j.1)) =
-          A.det • Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.1)) := by
+        Matrix.det (Matrix.of fun i j : Fin k ↦ w' i ^ (Nat.card F ^ j.val)) =
+          A.det • Matrix.det (Matrix.of fun i j : Fin k ↦ w i ^ (Nat.card F ^ j.val)) := by
       simp_rw [hw'_eq, mooreDet_mul, Algebra.smul_def]
     simp only [grassmannMoorePoint, hk, ↓reduceDIte]
     symm; rw [Projectivization.mk_eq_mk_iff']; exact ⟨A.det, hdet.symm⟩
@@ -881,14 +898,14 @@ theorem grassmannMoorePoint_ne_of_adj {F E : Type*} [Field F] [Finite F] [Field 
     (hadj : (grassmannGraph F E k).Adj W₁ W₂) :
     grassmannMoorePoint W₁ ≠ grassmannMoorePoint W₂ := by
   let _ := Fintype.ofFinite F
-  have hinf : Module.finrank F ↥(W₁.1 ⊓ W₂.1) + 1 = k := (grassmannGraph_adj W₁ W₂).mp hadj
+  have hinf : Module.finrank F ↥(W₁.val ⊓ W₂.val) + 1 = k := (grassmannGraph_adj W₁ W₂).mp hadj
   have hk_pos : 1 ≤ k := by omega
   let m := k - 1; have hm : m + 1 = k := by omega
-  let I := W₁.1 ⊓ W₂.1
-  have _ : FiniteDimensional F W₁.1 := Module.finite_of_finrank_pos (by omega)
-  have _ : FiniteDimensional F W₂.1 := Module.finite_of_finrank_pos (by omega)
+  let I := W₁.val ⊓ W₂.val
+  have _ : FiniteDimensional F W₁.val := Module.finite_of_finrank_pos (by omega)
+  have _ : FiniteDimensional F W₂.val := Module.finite_of_finrank_pos (by omega)
   have _ : FiniteDimensional F I := Module.Finite.of_injective
-    (Submodule.inclusion (inf_le_left : I ≤ W₁.1)) (Submodule.inclusion_injective _)
+    (Submodule.inclusion (inf_le_left : I ≤ W₁.val)) (Submodule.inclusion_injective _)
   let bI := Module.finBasisOfFinrankEq F I (by dsimp [I, m]; omega : Module.finrank F I = m)
   let u : Fin m → E := fun i ↦ (bI i : E)
   have hu_li : LinearIndependent F u :=
@@ -897,10 +914,10 @@ theorem grassmannMoorePoint_ne_of_adj {F E : Type*} [Field F] [Finite F] [Field 
     have hmap : Submodule.span F (Set.range u) = (⊤ : Submodule F I).map I.subtype := by
       rw [← bI.span_eq, Submodule.map_span, ← Set.range_comp]; rfl
     rw [hmap, Submodule.map_top, Submodule.range_subtype]
-  obtain ⟨v₁, hv₁W₁, hv₁I⟩ := IsConcreteLE.not_le_iff_exists.mp
-    (fun h ↦ by have := Submodule.finrank_mono h; dsimp [I] at this; omega : ¬ W₁.1 ≤ I)
-  obtain ⟨v₂, hv₂W₂, hv₂I⟩ := IsConcreteLE.not_le_iff_exists.mp
-    (fun h ↦ by have := Submodule.finrank_mono h; dsimp [I] at this; omega : ¬ W₂.1 ≤ I)
+  obtain ⟨v₁, hv₁W₁, hv₁I⟩ := not_le_iff_exists_mem_notMem.mp
+    (fun h ↦ by have := Submodule.finrank_mono h; dsimp [I] at this; omega : ¬ W₁.val ≤ I)
+  obtain ⟨v₂, hv₂W₂, hv₂I⟩ := not_le_iff_exists_mem_notMem.mp
+    (fun h ↦ by have := Submodule.finrank_mono h; dsimp [I] at this; omega : ¬ W₂.val ≤ I)
   have hw₁_li := linearIndependent_fin_snoc hu_li (hu_span.symm ▸ hv₁I)
   have hw₂_li := linearIndependent_fin_snoc hu_li (hu_span.symm ▸ hv₂I)
   have hspan_snoc : ∀ {W : Submodule F E} {v : E} (hvW : v ∈ W) (hIW : I ≤ W)
@@ -921,30 +938,30 @@ theorem grassmannMoorePoint_ne_of_adj {F E : Type*} [Field F] [Finite F] [Field 
   have hw₂_range : Set.range w₂ = Set.range (Fin.snoc u v₂) := by
     ext x; simp only [Set.mem_range, w₂]; exact Equiv.exists_congr_left (finCongr hm.symm)
   rw [grassmannMoorePoint_eq_mk_of_linearIndependent W₁ hw₁_li'
-      (hw₁_range ▸ hspan_snoc hv₁W₁ inf_le_left W₁.2 hw₁_li),
+      (hw₁_range ▸ hspan_snoc hv₁W₁ inf_le_left W₁.property hw₁_li),
     grassmannMoorePoint_eq_mk_of_linearIndependent W₂ hw₂_li'
-      (hw₂_range ▸ hspan_snoc hv₂W₂ inf_le_right W₂.2 hw₂_li)]
+      (hw₂_range ▸ hspan_snoc hv₂W₂ inf_le_right W₂.property hw₂_li)]
   intro heq; rw [eq_comm, Projectivization.mk_eq_mk_iff'] at heq; obtain ⟨a, ha⟩ := heq
   let mooreMat := fun (g : Fin (m + 1) → E) ↦
-    Matrix.of fun i j : Fin (m + 1) ↦ g i ^ (Nat.card F ^ j.1)
+    Matrix.of fun i j : Fin (m + 1) ↦ g i ^ (Nat.card F ^ j.val)
   have hreidx : ∀ (g : Fin (m + 1) → E),
-      Matrix.det (Matrix.of fun i j : Fin k ↦ g (finCongr hm.symm i) ^ (Nat.card F ^ j.1)) =
+      Matrix.det (Matrix.of fun i j : Fin k ↦ g (finCongr hm.symm i) ^ (Nat.card F ^ j.val)) =
         (mooreMat g).det := fun g ↦ by
     rw [← Matrix.det_reindex_self (finCongr hm) (mooreMat g)]; rfl
   change a • (Matrix.det (Matrix.of fun i j : Fin k ↦
-      Fin.snoc (α := fun _ ↦ E) u v₁ (finCongr hm.symm i) ^ (Nat.card F ^ j.1))) =
+      Fin.snoc (α := fun _ ↦ E) u v₁ (finCongr hm.symm i) ^ (Nat.card F ^ j.val))) =
     Matrix.det (Matrix.of fun i j : Fin k ↦
-      Fin.snoc (α := fun _ ↦ E) u v₂ (finCongr hm.symm i) ^ (Nat.card F ^ j.1)) at ha
+      Fin.snoc (α := fun _ ↦ E) u v₂ (finCongr hm.symm i) ^ (Nat.card F ^ j.val)) at ha
   rw [hreidx (Fin.snoc u v₁), hreidx (Fin.snoc u v₂)] at ha
   let v : E := v₂ - a • v₁; let M₁ := mooreMat (Fin.snoc u v₁)
   have hupd : ∀ x : E, mooreMat (Fin.snoc u x) =
-      M₁.updateRow (Fin.last m) (fun j ↦ x ^ (Nat.card F ^ j.1)) := fun x ↦ by
+      M₁.updateRow (Fin.last m) (fun j ↦ x ^ (Nat.card F ^ j.val)) := fun x ↦ by
     ext i j; refine Fin.lastCases (by simp [mooreMat]) (fun r ↦ by simp [mooreMat, M₁]) i
-  have hrow_diff : (fun j : Fin (m + 1) ↦ v ^ (Nat.card F ^ j.1)) =
-      (fun j ↦ v₂ ^ (Nat.card F ^ j.1)) +
-        (-algebraMap F E a) • (fun j ↦ v₁ ^ (Nat.card F ^ j.1)) := by
+  have hrow_diff : (fun j : Fin (m + 1) ↦ v ^ (Nat.card F ^ j.val)) =
+      (fun j ↦ v₂ ^ (Nat.card F ^ j.val)) +
+        (-algebraMap F E a) • (fun j ↦ v₁ ^ (Nat.card F ^ j.val)) := by
     ext j; simp only [v, Pi.add_apply, Pi.smul_apply, smul_eq_mul, neg_mul]
-    rw [← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E j.1, map_sub, map_smul,
+    rw [← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E j.val, map_sub, map_smul,
       TauCeti.FiniteField.frobeniusAlgHom_pow_apply, TauCeti.FiniteField.frobeniusAlgHom_pow_apply,
       Algebra.smul_def, sub_eq_add_neg]
   have hM₃_det : (mooreMat (Fin.snoc u v)).det = 0 := by
@@ -956,9 +973,9 @@ theorem grassmannMoorePoint_ne_of_adj {F E : Type*} [Field F] [Finite F] [Field 
     by_contra hv_not
     exact mooreDet_ne_zero_of_linearIndependent (linearIndependent_fin_snoc hu_li hv_not) hM₃_det
   rw [hu_span] at hv_mem
-  have hv₂_mem : v₂ ∈ W₁.1 := by
+  have hv₂_mem : v₂ ∈ W₁.val := by
     rw [← sub_add_cancel v₂ (a • v₁)]
-    exact W₁.1.add_mem hv_mem.1 (W₁.1.smul_mem a hv₁W₁)
+    exact W₁.val.add_mem hv_mem.1 (W₁.val.smul_mem a hv₁W₁)
   exact hv₂I ⟨hv₂_mem, hv₂W₂⟩
 
 /-- **D'haeseleer–Taranchuk (2026) colorability bound**: for `1 ≤ k ≤ Module.finrank F V` over a
@@ -1007,16 +1024,18 @@ private lemma exists_isNClique_grassmannGraph_graphPower_super {k s d : ℕ}
   let _ : Fintype {W : Submodule F V // Module.finrank F W = k} := Fintype.ofFinite _
   obtain ⟨U, -, hU⟩ := Submodule.exists_le_and_finrank_eq (⊤ : Submodule F V)
     (by rw [finrank_top]; omega : d ≤ Module.finrank F (⊤ : Submodule F V))
-  let S : Finset {W : Submodule F V // Module.finrank F W = k} := Finset.univ.filter fun W ↦ U ≤ W.1
+  let S : Finset {W : Submodule F V // Module.finrank F W = k} :=
+      Finset.univ.filter fun W ↦ U ≤ W.val
   refine ⟨S, ⟨fun W₁ hW₁ W₂ hW₂ hne ↦ ?_, ?_⟩⟩
-  · have hle : d ≤ Module.finrank F ↥(W₁.1 ⊓ W₂.1) :=
+  · have hle : d ≤ Module.finrank F ↥(W₁.val ⊓ W₂.val) :=
       hU ▸ Submodule.finrank_mono (le_inf (Finset.mem_filter.mp hW₁).2 (Finset.mem_filter.mp hW₂).2)
     rw [graphPower_grassmannGraph_adj_iff]; exact ⟨hne, by omega⟩
   · let T := {B : Submodule F V //
       U ≤ B ∧ B ≤ ⊤ ∧ Module.finrank F B = Module.finrank F U + (k - d)}
     let _ : Fintype T := Fintype.ofFinite _
     let e : S ≃ T :=
-      { toFun := fun ⟨W, hW⟩ ↦ ⟨W.1, (Finset.mem_filter.mp hW).2, le_top, by rw [W.2, hU]; omega⟩
+      { toFun := fun ⟨W, hW⟩ ↦ ⟨W.val,
+          (Finset.mem_filter.mp hW).2, le_top, by rw [W.property, hU]; omega⟩
         invFun := fun ⟨B, hUB, _, hB⟩ ↦ ⟨⟨B, by rw [hB, hU]; omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hUB⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
@@ -1033,16 +1052,18 @@ private lemma exists_isNClique_grassmannGraph_graphPower_sub {k s m : ℕ}
   let _ : Fintype {W : Submodule F V // Module.finrank F W = k} := Fintype.ofFinite _
   obtain ⟨M, -, hM⟩ := Submodule.exists_le_and_finrank_eq (⊤ : Submodule F V)
     (by rw [finrank_top]; exact hmn : m ≤ Module.finrank F (⊤ : Submodule F V))
-  let S : Finset {W : Submodule F V // Module.finrank F W = k} := Finset.univ.filter fun W ↦ W.1 ≤ M
+  let S : Finset {W : Submodule F V // Module.finrank F W = k} :=
+      Finset.univ.filter fun W ↦ W.val ≤ M
   refine ⟨S, ⟨fun W₁ hW₁ W₂ hW₂ hne ↦ ?_, ?_⟩⟩
-  · have hsup_le : Module.finrank F ↥(W₁.1 ⊔ W₂.1) ≤ m :=
+  · have hsup_le : Module.finrank F ↥(W₁.val ⊔ W₂.val) ≤ m :=
       hM ▸ Submodule.finrank_mono (sup_le (Finset.mem_filter.mp hW₁).2 (Finset.mem_filter.mp hW₂).2)
-    have hmod := Submodule.finrank_sup_add_finrank_inf_eq W₁.1 W₂.1
-    rw [W₁.2, W₂.2] at hmod; rw [graphPower_grassmannGraph_adj_iff]; exact ⟨hne, by omega⟩
+    have hmod := Submodule.finrank_sup_add_finrank_inf_eq W₁.val W₂.val
+    rw [W₁.property, W₂.property] at hmod; rw [graphPower_grassmannGraph_adj_iff]; exact ⟨hne, by
+        omega⟩
   · let T := {B : Submodule F V // B ≤ M ∧ Module.finrank F B = k}
     let _ : Fintype T := Fintype.ofFinite _
     let e : S ≃ T :=
-      { toFun := fun ⟨W, hW⟩ ↦ ⟨W.1, (Finset.mem_filter.mp hW).2, W.2⟩
+      { toFun := fun ⟨W, hW⟩ ↦ ⟨W.val, (Finset.mem_filter.mp hW).2, W.property⟩
         invFun := fun ⟨B, hBM, hB⟩ ↦ ⟨⟨B, hB⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hBM⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [← Fintype.card_coe, Fintype.card_congr e, ← Nat.card_eq_fintype_card,

@@ -29,6 +29,11 @@ This module develops elementary and tame automorphisms of `FreeLieAlgebra R X` a
   `LieAlgebra.FreeMetabelianLie.TAut_fin_two_eq_map`,
   `LieAlgebra.FreeMetabelianLie.TAut_fin_two_eq_range_of_field`,
   `FreeLieAlgebra.TAut_fin_two_eq_map`, and `FreeLieAlgebra.TAut_fin_two_eq_range_of_field`.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,11 +144,11 @@ def elemLieEquiv {R X : Type*} [CommRing R] [DecidableEq X] (i : X) (α : Rˣ)
       FreeLieAlgebra R X)) else of R j
   left_inv x := by
     exact elem_comp_eq_id (of R) (lift R) (lift_of_apply (R := R)) (fun _ _ h ↦ hom_ext h)
-      i (α : R) (↑α⁻¹ : R) (Units.mul_inv α) f.2 x
+      i (α : R) (↑α⁻¹ : R) (Units.mul_inv α) f.property x
   right_inv x := by
     have hf' : -((↑α⁻¹ : R) • (f : FreeLieAlgebra R X)) ∈
         LieSubalgebra.lieSpan R (FreeLieAlgebra R X) (of R '' {j | j ≠ i}) :=
-      Submodule.neg_mem _ (Submodule.smul_mem _ _ f.2)
+      Submodule.neg_mem _ (Submodule.smul_mem _ _ f.property)
     have hid : (α : R) • (↑α⁻¹ : R) • (f : FreeLieAlgebra R X) = (f : FreeLieAlgebra R X) := by
       rw [smul_smul, Units.mul_inv, one_smul]
     have hfun : (fun j ↦ if j = i then (α : R) • of R i + (f : FreeLieAlgebra R X) else of R j) =
@@ -174,11 +179,11 @@ theorem elemLieEquiv_inv {R X : Type*} [CommRing R] [DecidableEq X]
     (f : LieSubalgebra.lieSpan R (FreeLieAlgebra R X) (of R '' {j | j ≠ i})) :
     (elemLieEquiv i α f)⁻¹ =
       elemLieEquiv i α⁻¹ ⟨-((↑α⁻¹ : R) • (f : FreeLieAlgebra R X)),
-        Submodule.neg_mem _ (Submodule.smul_mem _ _ f.2)⟩ := by
+        Submodule.neg_mem _ (Submodule.smul_mem _ _ f.property)⟩ := by
   rw [inv_eq_iff_mul_eq_one]; apply lieEquiv_ext; intro j
   rw [LieEquiv.aut_mul_apply]
   have hfix : elemLieEquiv i α f (f : FreeLieAlgebra R X) = f := mem_lieSpan_fixed _ _
-    (by rintro _ ⟨k, hk, rfl⟩; exact elemLieEquiv_apply_ne hk α f) f.2
+    (by rintro _ ⟨k, hk, rfl⟩; exact elemLieEquiv_apply_ne hk α f) f.property
   by_cases hj : j = i
   · subst hj; simp [smul_add, smul_smul, hfix]
   · simp [hj]
@@ -277,11 +282,12 @@ def linearLieEquiv (R X : Type*) [CommRing R] [Fintype X] [DecidableEq X] :
 
 theorem linearLieEquiv_diagGL_single {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
     (i : X) (α : Rˣ) :
-    linearLieEquiv R X (TauCeti.diagGL (Function.update 1 i α)) = elemLieEquiv i α 0 := by
+    linearLieEquiv R X (Matrix.GeneralLinearGroup.diagonal (Function.update 1 i α)) =
+      elemLieEquiv i α 0 := by
   apply lieEquiv_ext; intro j; rw [linearLieEquiv_apply_of]
   by_cases hj : j = i
-  · subst hj; simp [TauCeti.diagGL_apply, Finset.sum_ite_eq']
-  · simp [TauCeti.diagGL_apply, hj, Finset.sum_ite_eq']
+  · subst hj; simp [Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, Finset.sum_ite_eq']
+  · simp [Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, hj, Finset.sum_ite_eq']
 
 theorem linearLieEquiv_transvectionUnit {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
     {i j : X} (hij : i ≠ j) (c : R) :
@@ -303,9 +309,11 @@ theorem linearLieEquiv_transvectionUnit {R X : Type*} [CommRing R] [Fintype X] [
 
 theorem linearLieEquiv_mem_TAut_of_mem_sup {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
     {M : GL X R}
-    (hM : M ∈ (TauCeti.diagGL (ι := X) (k := R)).range ⊔ TauCeti.elementarySubgroup X R) :
+    (hM : M ∈ (Matrix.GeneralLinearGroup.diagonal (n := X) (R := R)).range ⊔
+      TauCeti.elementarySubgroup X R) :
     linearLieEquiv R X M ∈ TAut R X := by
-  have hle : (TauCeti.diagGL (ι := X) (k := R)).range ⊔ TauCeti.elementarySubgroup X R ≤
+  have hle : (Matrix.GeneralLinearGroup.diagonal (n := X) (R := R)).range ⊔
+      TauCeti.elementarySubgroup X R ≤
       (TAut R X).comap (linearLieEquiv R X) := by
     refine sup_le ?_ (TauCeti.elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_)
     · rintro _ ⟨t, rfl⟩
@@ -336,7 +344,7 @@ def shearAut {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
         LieSubalgebra R (FreeLieAlgebra R (Fin n))) ⊓
       LieSubalgebra.lieSpan R (FreeLieAlgebra R (Fin n)) (of R '' {j : Fin n | j ≠ 0}))) :
     FreeLieAlgebra R (Fin n) ≃ₗ⁅R⁆ FreeLieAlgebra R (Fin n) :=
-  elemLieEquiv (0 : Fin n) 1 ⟨(f : FreeLieAlgebra R (Fin n)), f.2.2⟩
+  elemLieEquiv (0 : Fin n) 1 ⟨(f : FreeLieAlgebra R (Fin n)), f.property.2⟩
 
 @[simp] theorem shearAut_apply_zero {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
     (f : ↥((LieAlgebra.derivedSeries R (FreeLieAlgebra R (Fin n)) 1 :
@@ -452,11 +460,11 @@ def elemLieEquiv {R X : Type*} [CommRing R] [DecidableEq X] (i : X) (α : Rˣ)
       FreeMetabelianLie R X)) else of R j
   left_inv x := by
     exact elem_comp_eq_id (of R) (lift R) (lift_of_apply (R := R)) (fun _ _ h ↦ hom_ext h)
-      i (α : R) (↑α⁻¹ : R) (Units.mul_inv α) f.2 x
+      i (α : R) (↑α⁻¹ : R) (Units.mul_inv α) f.property x
   right_inv x := by
     have hf' : -((↑α⁻¹ : R) • (f : FreeMetabelianLie R X)) ∈
         LieSubalgebra.lieSpan R (FreeMetabelianLie R X) (of R '' {j | j ≠ i}) :=
-      Submodule.neg_mem _ (Submodule.smul_mem _ _ f.2)
+      Submodule.neg_mem _ (Submodule.smul_mem _ _ f.property)
     have hid : (α : R) • (↑α⁻¹ : R) • (f : FreeMetabelianLie R X) =
         (f : FreeMetabelianLie R X) := by
       rw [smul_smul, Units.mul_inv, one_smul]
@@ -490,11 +498,11 @@ theorem elemLieEquiv_inv {R X : Type*} [CommRing R] [DecidableEq X]
     (f : LieSubalgebra.lieSpan R (FreeMetabelianLie R X) (of R '' {j | j ≠ i})) :
     (elemLieEquiv i α f)⁻¹ =
       elemLieEquiv i α⁻¹ ⟨-((↑α⁻¹ : R) • (f : FreeMetabelianLie R X)),
-        Submodule.neg_mem _ (Submodule.smul_mem _ _ f.2)⟩ := by
+        Submodule.neg_mem _ (Submodule.smul_mem _ _ f.property)⟩ := by
   rw [inv_eq_iff_mul_eq_one]; apply lieEquiv_ext; intro j
   rw [LieEquiv.aut_mul_apply]
   have hfix : elemLieEquiv i α f (f : FreeMetabelianLie R X) = f := mem_lieSpan_fixed _ _
-    (by rintro _ ⟨k, hk, rfl⟩; exact elemLieEquiv_apply_ne hk α f) f.2
+    (by rintro _ ⟨k, hk, rfl⟩; exact elemLieEquiv_apply_ne hk α f) f.property
   by_cases hj : j = i
   · subst hj; simp [smul_add, smul_smul, hfix]
   · simp [hj]
@@ -554,8 +562,8 @@ namespace FreeLieAlgebra
         have himg : FreeMetabelianLie.mk R X '' (of R '' {j | j ≠ i}) =
             FreeMetabelianLie.of R '' {j | j ≠ i} := by
           ext y; simp [FreeMetabelianLie.mk_of]
-        rw [← himg, ← FreeMetabelianLie.map_lieSpan_eq (R := R) (FreeMetabelianLie.mk R X)]
-        exact ⟨f, f.2, rfl⟩⟩ := by
+        rw [← himg, ← LieSubalgebra.map_lieSpan (FreeMetabelianLie.mk R X)]
+        exact ⟨f, f.property, rfl⟩⟩ := by
   apply LieEquiv.ext fun x ↦ DFunLike.congr_fun
     (FreeMetabelianLie.hom_ext fun j ↦ ?_) x
   by_cases hj : j = i
@@ -582,10 +590,10 @@ theorem TAut_eq_map_toMetabelianAut {R X : Type*} [CommRing R] [DecidableEq X] :
     have hmap : (LieSubalgebra.lieSpan R (FreeLieAlgebra R X)
         (FreeLieAlgebra.of R '' {j | j ≠ i})).map (mk R X) =
         LieSubalgebra.lieSpan R (FreeMetabelianLie R X) (of R '' {j | j ≠ i}) := by
-      rw [map_lieSpan_eq]; congr 1; ext y; simp [mk_of]
+      rw [LieSubalgebra.map_lieSpan]; congr 1; ext y; simp [mk_of]
     have hf : (f : FreeMetabelianLie R X) ∈ (LieSubalgebra.lieSpan R (FreeLieAlgebra R X)
         (FreeLieAlgebra.of R '' {j | j ≠ i})).map (mk R X) := by
-      rw [hmap]; exact f.2
+      rw [hmap]; exact f.property
     obtain ⟨f₀, hf₀, hmk⟩ := (LieSubalgebra.mem_map _ _ _).1 hf
     refine ⟨FreeLieAlgebra.elemLieEquiv i α ⟨f₀, hf₀⟩, ⟨i, α, ⟨f₀, hf₀⟩, rfl⟩, ?_⟩
     rw [FreeLieAlgebra.toMetabelianAut_elemLieEquiv]
@@ -601,7 +609,8 @@ theorem exists_tame_lift {R X : Type*} [CommRing R] [DecidableEq X]
 
 theorem linearLieEquiv_diagGL_single {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
     (i : X) (α : Rˣ) :
-    linearLieEquiv R X (TauCeti.diagGL (Function.update 1 i α)) = elemLieEquiv i α 0 := by
+    linearLieEquiv R X (Matrix.GeneralLinearGroup.diagonal (Function.update 1 i α)) =
+      elemLieEquiv i α 0 := by
   change FreeLieAlgebra.toMetabelianAut R X _ = _
   rw [FreeLieAlgebra.linearLieEquiv_diagGL_single, FreeLieAlgebra.toMetabelianAut_elemLieEquiv]
   apply lieEquiv_ext; intro j; by_cases hj : j = i <;> simp [hj]
@@ -617,7 +626,8 @@ theorem linearLieEquiv_transvectionUnit {R X : Type*} [CommRing R] [Fintype X] [
 
 theorem linearLieEquiv_mem_TAut_of_mem_sup {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
     {M : GL X R}
-    (hM : M ∈ (TauCeti.diagGL (ι := X) (k := R)).range ⊔ TauCeti.elementarySubgroup X R) :
+    (hM : M ∈ (Matrix.GeneralLinearGroup.diagonal (n := X) (R := R)).range ⊔
+      TauCeti.elementarySubgroup X R) :
     linearLieEquiv R X M ∈ TAut R X := by
   rw [TAut_eq_map_toMetabelianAut]
   exact Subgroup.mem_map_of_mem _ (FreeLieAlgebra.linearLieEquiv_mem_TAut_of_mem_sup hM)
@@ -628,7 +638,7 @@ def shearAut {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
         LieSubalgebra R (FreeMetabelianLie R (Fin n))) ⊓
       LieSubalgebra.lieSpan R (FreeMetabelianLie R (Fin n)) (of R '' {j : Fin n | j ≠ 0}))) :
     FreeMetabelianLie R (Fin n) ≃ₗ⁅R⁆ FreeMetabelianLie R (Fin n) :=
-  elemLieEquiv (0 : Fin n) 1 ⟨(f : FreeMetabelianLie R (Fin n)), f.2.2⟩
+  elemLieEquiv (0 : Fin n) 1 ⟨(f : FreeMetabelianLie R (Fin n)), f.property.2⟩
 
 @[simp] theorem shearAut_apply_zero {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
     (f : ↥((LieAlgebra.derivedSeries R (FreeMetabelianLie R (Fin n)) 1 :
@@ -657,7 +667,8 @@ end LieAlgebra.FreeMetabelianLie
 section GLGeneration
 
 theorem Matrix.GeneralLinearGroup.diagGL_range_eq_diagonalTorus (R : Type*) [Semiring R] (n : ℕ) :
-    (TauCeti.diagGL (ι := Fin n) (k := R)).range = TauCeti.diagonalTorus R n := by
+    (Matrix.GeneralLinearGroup.diagonal (n := Fin n) (R := R)).range =
+      TauCeti.diagonalTorus R n := by
   ext g; exact TauCeti.mem_diagonalTorus_iff_exists_diagGL.symm
 
 variable {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
@@ -665,11 +676,12 @@ variable {R X : Type*} [CommRing R] [Fintype X] [DecidableEq X]
 private lemma diag_sup_elementarySubgroup_eq_top_of_sl
     (htop : Subgroup.closure (Set.range (Matrix.TransvectionStruct.toSpecialLinearGroup :
       Matrix.TransvectionStruct X R → Matrix.SpecialLinearGroup X R)) = ⊤) :
-    (TauCeti.diagGL (ι := X) (k := R)).range ⊔ TauCeti.elementarySubgroup X R = ⊤ := by
+    (Matrix.GeneralLinearGroup.diagonal (n := X) (R := R)).range ⊔
+      TauCeti.elementarySubgroup X R = ⊤ := by
   refine eq_top_iff.2 fun M _ ↦ ?_
   obtain ⟨u, hu⟩ := TauCeti.exists_det_mul_diagGL_eq_one M
   let S : Matrix.SpecialLinearGroup X R :=
-    ⟨(M * TauCeti.diagGL u : GL X R), by
+    ⟨(M * Matrix.GeneralLinearGroup.diagonal u : GL X R), by
       rw [← Matrix.GeneralLinearGroup.val_det_apply, hu, Units.val_one]⟩
   have hS : S ∈ Subgroup.closure (Set.range (Matrix.TransvectionStruct.toSpecialLinearGroup :
       Matrix.TransvectionStruct X R → Matrix.SpecialLinearGroup X R)) := by rw [htop]; trivial
@@ -682,20 +694,23 @@ private lemma diag_sup_elementarySubgroup_eq_top_of_sl
       Matrix.TransvectionStruct.toSpecialLinearGroup_mk,
       TauCeti.toGL_transvection_eq_transvectionUnit]
     exact TauCeti.transvectionUnit_mem_elementarySubgroup hij c
-  have hM : (M * TauCeti.diagGL u) ∈ TauCeti.elementarySubgroup X R :=
+  have hM : (M * Matrix.GeneralLinearGroup.diagonal u) ∈ TauCeti.elementarySubgroup X R :=
     hle ⟨S, hS, Units.ext rfl⟩
   simpa [mul_assoc] using mul_mem (Subgroup.mem_sup_right hM)
     (Subgroup.mem_sup_left (inv_mem ⟨u, rfl⟩) :
-      (TauCeti.diagGL u)⁻¹ ∈ (TauCeti.diagGL (ι := X) (k := R)).range ⊔ _)
+      (Matrix.GeneralLinearGroup.diagonal u)⁻¹ ∈
+        (Matrix.GeneralLinearGroup.diagonal (n := X) (R := R)).range ⊔ _)
 
 theorem Matrix.GeneralLinearGroup.diag_sup_elementarySubgroup_eq_top_of_field
     (K : Type*) [Field K] :
-    (TauCeti.diagGL (ι := X) (k := K)).range ⊔ TauCeti.elementarySubgroup X K = ⊤ :=
+    (Matrix.GeneralLinearGroup.diagonal (n := X) (R := K)).range ⊔
+      TauCeti.elementarySubgroup X K = ⊤ :=
   diag_sup_elementarySubgroup_eq_top_of_sl
     Matrix.SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top_of_field
 
 theorem Matrix.GeneralLinearGroup.diag_sup_elementarySubgroup_eq_top_int :
-    (TauCeti.diagGL (ι := X) (k := ℤ)).range ⊔ TauCeti.elementarySubgroup X ℤ = ⊤ :=
+    (Matrix.GeneralLinearGroup.diagonal (n := X) (R := ℤ)).range ⊔
+      TauCeti.elementarySubgroup X ℤ = ⊤ :=
   diag_sup_elementarySubgroup_eq_top_of_sl
     Matrix.SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top
 
@@ -717,7 +732,8 @@ section TAutGenerationAndRankTwo
 variable {R : Type*} [CommRing R]
 
 private def swapGL {n : ℕ} (a b : Fin n) (hab : a ≠ b) : GL (Fin n) R :=
-  TauCeti.diagGL (Function.update 1 a (-1)) * TauCeti.transvectionUnit hab.symm 1 *
+  Matrix.GeneralLinearGroup.diagonal (Function.update 1 a (-1)) *
+    TauCeti.transvectionUnit hab.symm 1 *
     TauCeti.transvectionUnit hab (-1) * TauCeti.transvectionUnit hab.symm 1
 
 private lemma swapGL_mem_sup {n : ℕ} (a b : Fin n) (hab : a ≠ b) :
@@ -745,9 +761,10 @@ private lemma swapGL_mulVec_single {n : ℕ} (a b k : Fin n) (hab : a ≠ b) :
       · subst hx; simp
       · simp [hx, Ne.symm hx]
     rw [hsum]; split_ifs with h <;> simp [h]
-  have hd : ∀ w : Fin n → R, (TauCeti.diagGL (Function.update (1 : Fin n → Rˣ) a (-1)) :
-      Matrix (Fin n) (Fin n) R) *ᵥ w = fun x ↦ if x = a then -w a else w x := by
-    intro w; ext x; simp only [TauCeti.diagGL_coe, Matrix.mulVec_diagonal]
+  have hd : ∀ w : Fin n → R,
+      (Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n → Rˣ) a (-1)) :
+        Matrix (Fin n) (Fin n) R) *ᵥ w = fun x ↦ if x = a then -w a else w x := by
+    intro w; ext x; simp only [Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.mulVec_diagonal]
     split_ifs with h <;> simp [h]
   rw [h1, h1, h1, hd]
   by_cases hka : k = a
@@ -841,7 +858,7 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
       (DirectSum.decompose (FreeMetabelianLie.homogeneousSubmodule R (Fin n)) f 1 : _)
     let f' : FreeMetabelianLie R (Fin n) := f - f₁
     have hf₁_deg : f₁ ∈ FreeMetabelianLie.homogeneousSubmodule R (Fin n) 1 :=
-      (DirectSum.decompose _ f 1).2
+      (DirectSum.decompose _ f 1).property
     have hπf₁ : π f₁ = f₁ := by
       have hcomp := DirectSum.map_decompose_shift
         (FreeMetabelianLie.homogeneousSubmodule R (Fin n))
@@ -860,7 +877,8 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
       rw [← FreeMetabelianLie.tailSubmodule_one, FreeMetabelianLie.mem_tailSubmodule_iff]
       intro d hd
       rcases (by omega : d = 0 ∨ d = 1) with rfl | rfl
-      · have h0 := (DirectSum.decompose (FreeMetabelianLie.homogeneousSubmodule R (Fin n)) f' 0).2
+      · have h0 :=
+          (DirectSum.decompose (FreeMetabelianLie.homogeneousSubmodule R (Fin n)) f' 0).property
         have hbot : (DirectSum.decompose (FreeMetabelianLie.homogeneousSubmodule R (Fin n))
             f' 0 : FreeMetabelianLie R (Fin n)) ∈ (⊥ : Submodule R _) := by
           simpa [FreeMetabelianLie.homogeneousSubmodule_zero] using h0
@@ -880,15 +898,15 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
           add_mem' := fun {a b} ha hb ↦ by
             change FreeMetabelianLie.abelianizationLinearEquiv R (Fin n)
               (LieAlgebra.Abelianization.mk R _ (a + b)) i = 0
-            simp only [map_add, Finsupp.add_apply]; rw [ha, hb, add_zero]
+            simp only [map_add, add_apply]; rw [ha, hb, add_zero]
           smul_mem' := fun r {a} ha ↦ by
             change FreeMetabelianLie.abelianizationLinearEquiv R (Fin n)
               (LieAlgebra.Abelianization.mk R _ (r • a)) i = 0
-            simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]; rw [ha, mul_zero]
+            simp only [map_smul, smul_apply, smul_eq_mul]; rw [ha, mul_zero]
           lie_mem' := fun {a b} _ _ ↦ by
             change FreeMetabelianLie.abelianizationLinearEquiv R (Fin n)
               (LieAlgebra.Abelianization.mk R _ ⁅a, b⁆) i = 0
-            rw [LieAlgebra.Abelianization.mk_lie, map_zero, Finsupp.zero_apply] }
+            rw [LieAlgebra.Abelianization.mk_lie, map_zero, zero_apply] }
       have h1 : FreeMetabelianLie.abelianizationLinearEquiv R (Fin n)
           (LieAlgebra.Abelianization.mk R (FreeMetabelianLie R (Fin n)) f₁) i = 0 :=
         (LieSubalgebra.lieSpan_le (K := K).2 (by
@@ -923,7 +941,7 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
     let t (j : Fin n) : GL (Fin n) R :=
       if hj : j ≠ i then TauCeti.transvectionUnit hj (c j) else 1
     let Tprod : GL (Fin n) R := (l.map t).prod
-    have hD_mem : TauCeti.diagGL (Function.update (1 : Fin n → Rˣ) i α) ∈
+    have hD_mem : Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin n → Rˣ) i α) ∈
         TauCeti.diagonalTorus R n := (TauCeti.mem_diagonalTorus_iff_exists_diagGL).2 ⟨_, rfl⟩
     have hTprod_mem : Tprod ∈ TauCeti.elementarySubgroup (Fin n) R := by
       refine Subgroup.list_prod_mem _ ?_
@@ -932,7 +950,7 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
       · exact TauCeti.transvectionUnit_mem_elementarySubgroup hj _
       · exact Subgroup.one_mem _
     have hlin_mem : FreeMetabelianLie.linearLieEquiv R (Fin n)
-        (TauCeti.diagGL (Function.update 1 i α) * Tprod) ∈ S :=
+        (Matrix.GeneralLinearGroup.diagonal (Function.update 1 i α) * Tprod) ∈ S :=
       Subgroup.subset_closure (Or.inl ⟨_, mul_mem (Subgroup.mem_sup_left hD_mem)
         (Subgroup.mem_sup_right hTprod_mem), rfl⟩)
     have ht_apply : ∀ (a : Fin n) (ha : a ≠ i),
@@ -970,7 +988,7 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
     have hsplit : FreeMetabelianLie.elemLieEquiv i α ⟨f, hf⟩ =
         FreeMetabelianLie.elemLieEquiv i 1 ⟨g, hg_span⟩ *
           FreeMetabelianLie.linearLieEquiv R (Fin n)
-            (TauCeti.diagGL (Function.update 1 i α) * Tprod) := by
+            (Matrix.GeneralLinearGroup.diagonal (Function.update 1 i α) * Tprod) := by
       apply FreeMetabelianLie.lieEquiv_ext; intro k
       rw [LieEquiv.aut_mul_apply, map_mul, LieEquiv.aut_mul_apply]
       have hT : FreeMetabelianLie.linearLieEquiv R (Fin n) Tprod =
@@ -1018,7 +1036,7 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_succ_eq_closure (n : ℕ) [NeZero 
             (FreeMetabelianLie.of R '' {j | j ≠ i})).map (w : _ →ₗ⁅R⁆ _) ≤
             LieSubalgebra.lieSpan R (FreeMetabelianLie R (Fin n))
               (FreeMetabelianLie.of R '' {j | j ≠ 0}) := by
-          rw [FreeMetabelianLie.map_lieSpan_eq, LieSubalgebra.lieSpan_le]
+          rw [LieSubalgebra.map_lieSpan, LieSubalgebra.lieSpan_le]
           rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩; change w (FreeMetabelianLie.of R j) ∈ _; rw [hw_of]
           refine LieSubalgebra.subset_lieSpan ⟨Equiv.swap 0 i j, fun h0 ↦ hj ?_, rfl⟩
           have h0' := congrArg (Equiv.swap 0 i) h0
@@ -1092,10 +1110,10 @@ theorem LieAlgebra.FreeMetabelianLie.TAut_fin_two_eq_map :
     have hf1 : (f : FreeMetabelianLie R (Fin 2)) ∈
         FreeMetabelianLie.homogeneousSubmodule R (Fin 2) 1 := by
       rw [FreeMetabelianLie.homogeneousSubmodule_one]
-      exact Submodule.span_mono (by rintro _ rfl; exact ⟨1, rfl⟩) (hab f.2.2)
+      exact Submodule.span_mono (by rintro _ rfl; exact ⟨1, rfl⟩) (hab f.property.2)
     have hf_tail : (f : FreeMetabelianLie R (Fin 2)) ∈
         FreeMetabelianLie.tailSubmodule R (Fin 2) 1 := by
-      rw [FreeMetabelianLie.tailSubmodule_one]; exact f.2.1
+      rw [FreeMetabelianLie.tailSubmodule_one]; exact f.property.1
     rw [FreeMetabelianLie.mem_tailSubmodule_iff] at hf_tail
     have h0 := hf_tail 1 le_rfl
     rwa [DirectSum.decompose_of_mem_same _ hf1] at h0
@@ -1147,11 +1165,12 @@ theorem FreeLieAlgebra.TAut_fin_two_eq_map :
         have hjj₀ : j = j₀ := by fin_cases i <;> fin_cases j <;> simp_all [j₀]
         subst hjj₀; exact Submodule.subset_span rfl)
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hspan hf)
-    have hD : TauCeti.diagGL (Function.update (1 : Fin 2 → Rˣ) i α) ∈
+    have hD : Matrix.GeneralLinearGroup.diagonal (Function.update (1 : Fin 2 → Rˣ) i α) ∈
         TauCeti.diagonalTorus R 2 := (TauCeti.mem_diagonalTorus_iff_exists_diagGL).2 ⟨_, rfl⟩
     have hE : TauCeti.transvectionUnit hj₀ c ∈ TauCeti.elementarySubgroup (Fin 2) R :=
       TauCeti.transvectionUnit_mem_elementarySubgroup _ _
-    refine ⟨TauCeti.diagGL (Function.update 1 i α) * TauCeti.transvectionUnit hj₀ c,
+    refine ⟨Matrix.GeneralLinearGroup.diagonal (Function.update 1 i α) *
+        TauCeti.transvectionUnit hj₀ c,
       mul_mem (Subgroup.mem_sup_left hD) (Subgroup.mem_sup_right hE), ?_⟩
     rw [map_mul, FreeLieAlgebra.linearLieEquiv_diagGL_single,
       FreeLieAlgebra.linearLieEquiv_transvectionUnit]

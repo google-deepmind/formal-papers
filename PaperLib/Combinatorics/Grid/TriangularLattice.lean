@@ -35,6 +35,12 @@ exiting a hexagonal ball.
   `SimpleGraph.triangularLatticeGraph_dist_eq_triangularDist`,
   `SimpleGraph.exists_mem_triangularSphere_adj_of_walk`: connectedness, exact graph distance, and
   sphere-crossing edge existence along walks leaving a hexagonal ball.
+
+## References
+
+* Noam Benson-Tilsen, Samuel Brock, Brandon Faunce, Monish Kumar, Noah Dokko Stein, et al.,
+  *Total Difference Labeling of Regular Infinite Graphs*, arXiv:2107.11706 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

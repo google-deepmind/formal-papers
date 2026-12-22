@@ -60,6 +60,8 @@ algebraically closed extensions):
   n = 4*, J. Approx. Theory 159 (2009), 224–242, `doi:10.1016/j.jat.2009.04.006`.
 * H. Hakopian, K. Jetter, and G. Zimmermann, *The Gasca–Maeztu conjecture for n = 5*, Numer. Math.
   127 (2013), 685–713, `doi:10.1007/s00211-013-0599-4`.
+* Hakop Hakopian, Harutyun Kloyan, *On the dimension of spaces of algebraic curves passing
+  through $n$-independent nodes*, arXiv:1903.10874 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +85,7 @@ private lemma totalDegree_aeval_linear_le {n : ℕ} (f : Fin 2 → MvPolynomial 
   have hp_mem : p ∈ MvPolynomial.restrictTotalDegree (Fin 2) K n :=
     (MvPolynomial.mem_restrictTotalDegree (Fin 2) n p).mpr hp
   exact (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mp
-    (MvPolynomial.aeval_mem_restrictTotalDegree hf hp_mem)
+    (MvPolynomial.aeval_mem_restrictTotalDegree p (fun i _ ↦ hf i) hp_mem)
 
 private lemma line_coeffs {l : MvPolynomial (Fin 2) K} (hl : IsLine K l) :
     ∃ a b c : K, (a ≠ 0 ∨ b ≠ 0) ∧
@@ -118,12 +120,12 @@ private lemma line_coeffs {l : MvPolynomial (Fin 2) K} (hl : IsLine K l) :
           subst hd1
           rw [ha]
           symm
-          exact ite_eq_right_iff.mpr fun h ↦ absurd h h00
+          exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm h00
         · have hd2 : d = Finsupp.single 1 1 := by ext i; fin_cases i <;> simp [h0, h1]
           subst hd2
           rw [hb]
           symm
-          exact ite_eq_right_iff.mpr fun h ↦ absurd h h01'
+          exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm h01'
       · have hcz : l.coeff d = 0 := MvPolynomial.notMem_support_iff.mp hd
         split_ifs with hzd
         · subst hzd; rfl
@@ -131,8 +133,8 @@ private lemma line_coeffs {l : MvPolynomial (Fin 2) K} (hl : IsLine K l) :
     have hd0 : l.totalDegree = 0 := by rw [hl0]; exact MvPolynomial.totalDegree_C _
     omega
   · ext d
-    rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
+    rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+      add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
       MvPolynomial.coeff_X, MvPolynomial.coeff_C]
     by_cases hd : d ∈ l.support
     · have hle : d 0 + d 1 ≤ 1 := by
@@ -143,17 +145,18 @@ private lemma line_coeffs {l : MvPolynomial (Fin 2) K} (hl : IsLine K l) :
         omega
       rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
       · have hd0 : d = 0 := by ext i; fin_cases i <;> simp [h0, h1]
-        subst hd0; simp [h00.symm, h01'.symm]
+        subst hd0; simp [h00, h01']
       · have hd1 : d = Finsupp.single 0 1 := by ext i; fin_cases i <;> simp [h0, h1]
         subst hd1
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
-          ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h01),
-          ite_eq_right_iff.mpr (fun h ↦ absurd h h00)]
+          ite_eq_right_iff.mpr (fun h ↦ absurd h h01),
+          ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h00)]
         ring
       · have hd2 : d = Finsupp.single 1 1 := by ext i; fin_cases i <;> simp [h0, h1]
         subst hd2
-        rw [ite_eq_right_iff.mpr (fun h ↦ absurd h h01), ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
-          ite_eq_right_iff.mpr (fun h ↦ absurd h h01')]
+        rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h01),
+          ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
+          ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h01')]
         ring
     · have hcz : l.coeff d = 0 := MvPolynomial.notMem_support_iff.mp hd
       rw [hcz]
@@ -214,12 +217,12 @@ private lemma dvd_X1_of_eval_zero {n : ℕ} {p : MvPolynomial (Fin 2) K}
               · have hdm' : d ≠ m := Ne.symm hdm
                 rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hdm),
                   ite_eq_right_iff.mpr (fun h ↦ absurd h.1 hdm'), mul_zero]
-          · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hk), Polynomial.coeff_zero]
+          · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hk), Polynomial.coeff_zero]
             rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
               Polynomial.Bivariate.equivMvPolynomial_X]
             induction c using Polynomial.induction_on' with
             | add u v hu hv =>
-              simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+              simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, add_apply]
               rw [← hu, ← hv, add_zero]
             | monomial d r =>
               rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.C_mul, Polynomial.C_pow,
@@ -468,15 +471,15 @@ private noncomputable def mulVanishingMap {n k : ℕ} (hk : k ≤ n) {q : MvPoly
     (hqX : ∀ A ∈ X, MvPolynomial.eval A q = 0) :
     MvPolynomial.restrictTotalDegree (Fin 2) K (n - k) →ₗ[K] vanishingSubspace K n X where
   toFun r :=
-    ⟨⟨q * r.1, (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mpr <|
+    ⟨⟨q * r.val, (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mpr <|
       (MvPolynomial.totalDegree_mul _ _).trans <| by
-        have hr_deg := (MvPolynomial.mem_restrictTotalDegree (Fin 2) (n - k) r.1).mp r.2
+        have hr_deg := (MvPolynomial.mem_restrictTotalDegree (Fin 2) (n - k) r.val).mp r.property
         omega⟩,
       (mem_vanishingSubspace_iff K).mpr fun A hA ↦ by
         simp [hqX A hA]⟩
-  map_add' r s := Subtype.ext (Subtype.ext (mul_add q r.1 s.1))
+  map_add' r s := Subtype.ext (Subtype.ext (mul_add q r.val s.val))
   map_smul' c r := Subtype.ext (Subtype.ext (by
-    change q * (c • r.1) = c • (q * r.1)
+    change q * (c • r.val) = c • (q * r.val)
     simp [MvPolynomial.smul_eq_C_mul]; ring))
 
 private lemma mulVanishingMap_injective {n k : ℕ} (hk : k ≤ n) {q : MvPolynomial (Fin 2) K}
@@ -485,7 +488,7 @@ private lemma mulVanishingMap_injective {n k : ℕ} (hk : k ≤ n) {q : MvPolyno
     Function.Injective (mulVanishingMap hk hq_deg hqX) := by
   intro r s hrs
   apply Subtype.ext
-  have hmul : q * r.1 = q * s.1 := congrArg (fun z ↦ (z.1 : MvPolynomial (Fin 2) K)) hrs
+  have hmul : q * r.val = q * s.val := congrArg (fun z ↦ (z.val : MvPolynomial (Fin 2) K)) hrs
   exact mul_left_cancel₀ hq_ne hmul
 
 /-- Any `n`-independent subset lying on an algebraic curve `q = 0` of total degree `≤ k ≤ n` has
@@ -592,16 +595,16 @@ theorem isIndependent_curve_iff_forall_dvd {n k : ℕ} (hk : k ≤ n)
       ⟨⟨p, (MvPolynomial.mem_restrictTotalDegree (Fin 2) n p).mpr hp⟩,
         (mem_vanishingSubspace_iff K).mpr hpX⟩
     obtain ⟨r, hr⟩ := hsurj p_sub
-    have hmul : q * r.1 = p := congrArg (fun z ↦ (z.1 : MvPolynomial (Fin 2) K)) hr
-    exact ⟨r.1, hmul.symm⟩
+    have hmul : q * r.val = p := congrArg (fun z ↦ (z.val : MvPolynomial (Fin 2) K)) hr
+    exact ⟨r.val, hmul.symm⟩
   · intro hdvd
     have hsurj : Function.Surjective φ := by
       intro p_sub
-      have hp_deg : p_sub.1.1.totalDegree ≤ n :=
-        (MvPolynomial.mem_restrictTotalDegree (Fin 2) n p_sub.1.1).mp p_sub.1.2
-      have hpX : ∀ A ∈ X, MvPolynomial.eval A p_sub.1.1 = 0 :=
-        (mem_vanishingSubspace_iff K).mp p_sub.2
-      obtain ⟨r, hr⟩ := hdvd p_sub.1.1 hp_deg hpX
+      have hp_deg : p_sub.val.val.totalDegree ≤ n :=
+        (MvPolynomial.mem_restrictTotalDegree (Fin 2) n p_sub.val.val).mp p_sub.val.property
+      have hpX : ∀ A ∈ X, MvPolynomial.eval A p_sub.val.val = 0 :=
+        (mem_vanishingSubspace_iff K).mp p_sub.property
+      obtain ⟨r, hr⟩ := hdvd p_sub.val.val hp_deg hpX
       have hr_deg : r.totalDegree ≤ n - k := by
         rcases eq_or_ne r 0 with rfl | hr0
         · simp
@@ -646,7 +649,7 @@ theorem IsPoised.isMaximalCurve_iff_forall_dvd {n k : ℕ} (hk : k ≤ n)
   have hY_ind : IsIndependent K n Y := hX.isIndependent.subset (Finset.filter_subset _ _)
   have hY_le : Y.card ≤ curveNodeBound n k :=
     card_subset_curve_le hk hμ_ne hμ_deg hY_ind (fun A hA ↦ (Finset.mem_filter.mp hA).2)
-  have hY_natCard : Nat.card {A : X // MvPolynomial.eval A.1 μ = 0} = Y.card :=
+  have hY_natCard : Nat.card {A : X // MvPolynomial.eval A.val μ = 0} = Y.card :=
     natCard_subtype_eq_card_filter X (fun A ↦ MvPolynomial.eval A μ = 0)
   constructor
   · rintro ⟨_, _, _, _, _, hcard_eq⟩ A hAX hμA
@@ -660,12 +663,13 @@ theorem IsPoised.isMaximalCurve_iff_forall_dvd {n k : ℕ} (hk : k ≤ n)
     have hBA : B ≠ A := by rintro rfl; exact hμA hμB
     exact hspec.2.2.2 B hBX hBA
   · intro hdvd
-    choose r hr using fun A : Z ↦ hdvd A.1 (Finset.mem_filter.mp A.2).1 (Finset.mem_filter.mp A.2).2
+    choose r hr using fun A : Z ↦ hdvd A.val (Finset.mem_filter.mp A.property).1
+        (Finset.mem_filter.mp A.property).2
     have hr_deg : ∀ A : Z, r A ∈ MvPolynomial.restrictTotalDegree (Fin 2) K (n - k) := by
       intro A
       rw [MvPolynomial.mem_restrictTotalDegree]
-      have hspec := hX.fundamentalPoly_spec (Finset.mem_filter.mp A.2).1
-      have hfp_deg : (fundamentalPoly n X A.1).totalDegree ≤ n :=
+      have hspec := hX.fundamentalPoly_spec (Finset.mem_filter.mp A.property).1
+      have hfp_deg : (fundamentalPoly n X A.val).totalDegree ≤ n :=
         (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mp hspec.2.1
       have hr0 : r A ≠ 0 := by
         rintro h0
@@ -686,21 +690,22 @@ theorem IsPoised.isMaximalCurve_iff_forall_dvd {n k : ℕ} (hk : k ≤ n)
         simp only [MvPolynomial.smul_eq_C_mul]
         rw [hval, mul_zero]
       rw [Finset.mul_sum] at hsum_poly
-      have hsum_fp : (∑ B : Z, c B • fundamentalPoly n X B.1) = 0 := by
-        calc ∑ B : Z, c B • fundamentalPoly n X B.1
+      have hsum_fp : (∑ B : Z, c B • fundamentalPoly n X B.val) = 0 := by
+        calc ∑ B : Z, c B • fundamentalPoly n X B.val
             = ∑ B : Z, μ * (MvPolynomial.C (c B) * r B) := by
                 refine Finset.sum_congr rfl fun B _ ↦ ?_
                 rw [hr B, MvPolynomial.smul_eq_C_mul]; ring
           _ = 0 := by simpa [MvPolynomial.smul_eq_C_mul] using hsum_poly
-      have hevA := congrArg (MvPolynomial.eval A.1) hsum_fp
+      have hevA := congrArg (MvPolynomial.eval A.val) hsum_fp
       rw [map_sum, map_zero] at hevA
       rw [Finset.sum_eq_single A] at hevA
-      · have hspecA := hX.fundamentalPoly_spec (Finset.mem_filter.mp A.2).1
+      · have hspecA := hX.fundamentalPoly_spec (Finset.mem_filter.mp A.property).1
         simpa [MvPolynomial.smul_eq_C_mul, hspecA.2.2.1] using hevA
       · intro B _ hBA
-        have hspecB := hX.fundamentalPoly_spec (Finset.mem_filter.mp B.2).1
-        have hAB : A.1 ≠ B.1 := fun h ↦ hBA (Subtype.ext h.symm)
-        simp [MvPolynomial.smul_eq_C_mul, hspecB.2.2.2 A.1 (Finset.mem_filter.mp A.2).1 hAB]
+        have hspecB := hX.fundamentalPoly_spec (Finset.mem_filter.mp B.property).1
+        have hAB : A.val ≠ B.val := fun h ↦ hBA (Subtype.ext h.symm)
+        simp [MvPolynomial.smul_eq_C_mul, hspecB.2.2.2 A.val
+            (Finset.mem_filter.mp A.property).1 hAB]
       · intro hA; exact absurd (Finset.mem_univ A) hA
     have hZ_le : Z.card ≤ planePolyDim (n - k) := by
       have hcard_le := hr_lin.fintype_card_le_finrank
@@ -973,15 +978,15 @@ theorem exists_isMaximalCurve_superset [IsAlgClosed K] {n k : ℕ} (hk : k ≤ n
       push Not at h_all
       exact hrange_lt.ne (eq_top_iff.mpr fun x _ ↦ h_all x)
     obtain ⟨p_sub, hp_not_range⟩ := hex_not_mem
-    have hndvd : ¬ σ ∣ p_sub.1.1 := by
+    have hndvd : ¬ σ ∣ p_sub.val.val := by
       rintro ⟨r, hr⟩
       rcases eq_or_ne r 0 with rfl | hr0
       · apply hp_not_range
         refine ⟨0, ?_⟩
         ext1; ext1
         simpa using hr.symm
-      · have hp_deg : p_sub.1.1.totalDegree ≤ n :=
-          (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mp p_sub.1.2
+      · have hp_deg : p_sub.val.val.totalDegree ≤ n :=
+          (MvPolynomial.mem_restrictTotalDegree (Fin 2) n _).mp p_sub.val.property
         have hdeg := MvPolynomial.totalDegree_mul_of_isDomain hσ_ne hr0
         rw [← hr, hσ_deg] at hdeg
         have hr_deg : r.totalDegree ≤ n - k := by omega
@@ -993,14 +998,14 @@ theorem exists_isMaximalCurve_superset [IsAlgClosed K] {n k : ℕ} (hk : k ≤ n
     have hw_irr : Irreducible w := UniqueFactorizationMonoid.irreducible_of_factor w hw_mem
     have hw_dvd_σ : w ∣ σ := UniqueFactorizationMonoid.dvd_of_mem_factors hw_mem
     obtain ⟨A', hwA', hpA'⟩ := exists_eval_eq_zero_forall_ne_zero_of_irreducible hw_irr
-      {p_sub.1.1} (fun g hg ↦ by rw [Finset.mem_singleton.mp hg]; exact hw_ndvd)
-    have hpA'_ne : MvPolynomial.eval A' p_sub.1.1 ≠ 0 :=
-      hpA' p_sub.1.1 (Finset.mem_singleton_self _)
+      {p_sub.val.val} (fun g hg ↦ by rw [Finset.mem_singleton.mp hg]; exact hw_ndvd)
+    have hpA'_ne : MvPolynomial.eval A' p_sub.val.val ≠ 0 :=
+      hpA' p_sub.val.val (Finset.mem_singleton_self _)
     have hσA' : MvPolynomial.eval A' σ = 0 := by
       obtain ⟨c, hc⟩ := hw_dvd_σ
       rw [hc, map_mul, hwA', zero_mul]
-    obtain ⟨hA'X, hX'⟩ := isIndependent_insert_of_vanish hX p_sub.1.2
-      ((mem_vanishingSubspace_iff K).mp p_sub.2) hpA'_ne
+    obtain ⟨hA'X, hX'⟩ := isIndependent_insert_of_vanish hX p_sub.val.property
+      ((mem_vanishingSubspace_iff K).mp p_sub.property) hpA'_ne
     have hσX' : ∀ B ∈ insert A' X, MvPolynomial.eval B σ = 0 := by
       intro B hB
       rcases Finset.mem_insert.mp hB with rfl | hBX

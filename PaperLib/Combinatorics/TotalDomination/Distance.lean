@@ -59,6 +59,11 @@ finite witnesses on canonical `Mathlib` `SimpleGraph` carriers.
   `SimpleGraph.totalDistDomNum_pathGraph_four_two`,
   `SimpleGraph.sortedDistDegreeSeqDesc_pathGraph_four_two_zero`,
   `SimpleGraph.totalDistDomNum_starGraph_fin_four_two`.
+
+## References
+
+* Randy Davila, *Lower bounds for the total (distance) $k$-domination number of a graph*,
+  arXiv:2406.08770 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -521,19 +526,20 @@ theorem IsTree.two_mul_radius_toNat_le_diam_add_one [Finite V] {T : SimpleGraph 
     intro z
     rw [← (hT.connected m z).coe_dist_eq_edist, Nat.cast_le]
     set p₀ := hT.nearestSubtreeVertex hH z
-    have hp₀_supp : p₀.1 ∈ (hT.uniquePath x y).support := hT.mem_verts_pathSubgraph_iff.mp p₀.2
-    have hzx : T.dist z x = T.dist z p₀.1 + T.dist p₀.1 x :=
+    have hp₀_supp : p₀.val ∈ (hT.uniquePath x y).support :=
+        hT.mem_verts_pathSubgraph_iff.mp p₀.property
+    have hzx : T.dist z x = T.dist z p₀.val + T.dist p₀.val x :=
       hT.nearestSubtreeVertex_spec hH z ⟨x, hT.left_mem_verts_pathSubgraph x y⟩
-    have hzy : T.dist z y = T.dist z p₀.1 + T.dist p₀.1 y :=
+    have hzy : T.dist z y = T.dist z p₀.val + T.dist p₀.val y :=
       hT.nearestSubtreeVertex_spec hH z ⟨y, hT.right_mem_verts_pathSubgraph x y⟩
-    have hzm : T.dist z m = T.dist z p₀.1 + T.dist p₀.1 m :=
+    have hzm : T.dist z m = T.dist z p₀.val + T.dist p₀.val m :=
       hT.nearestSubtreeVertex_spec hH z ⟨m, hm_H⟩
     have hzx_le : T.dist z x ≤ T.diam := dist_le_diam hed
     have hzy_le : T.dist z y ≤ T.diam := dist_le_diam hed
-    have hcomm_xp : T.dist p₀.1 x = T.dist x p₀.1 := dist_comm
+    have hcomm_xp : T.dist p₀.val x = T.dist x p₀.val := dist_comm
     have hcomm_mz : T.dist m z = T.dist z m := dist_comm
-    have hcomm_mp : T.dist m p₀.1 = T.dist p₀.1 m := dist_comm
-    rcases le_total (T.dist x p₀.1) (T.dist x m) with hle | hle
+    have hcomm_mp : T.dist m p₀.val = T.dist p₀.val m := dist_comm
+    rcases le_total (T.dist x p₀.val) (T.dist x m) with hle | hle
     · obtain ⟨_, hpm_y⟩ := dist_ordered_on_uniquePath hT hp₀_supp hm_supp hle
       omega
     · obtain ⟨hxm_p, _⟩ := dist_ordered_on_uniquePath hT hm_supp hp₀_supp hle
@@ -564,80 +570,81 @@ theorem IsTree.card_distDom_support_le_two_mul {T : SimpleGraph V} (hT : T.IsTre
     let H := hT.pathSubgraph u v
     have hH : H.IsSubtree := hT.isSubtree_pathSubgraph u v
     set p := hT.nearestSubtreeVertex hH q
-    have hp_supp : p.1 ∈ (hT.uniquePath u v).support := hT.mem_verts_pathSubgraph_iff.mp p.2
+    have hp_supp : p.val ∈ (hT.uniquePath u v).support :=
+        hT.mem_verts_pathSubgraph_iff.mp p.property
     have hsplit : ∀ w ∈ Q,
-        T.dist q w = T.dist q p.1 + T.dist p.1 w ∧
-          (T.dist u w + T.dist p.1 w = T.dist u p.1 ∨
-            T.dist u w = T.dist u p.1 + T.dist p.1 w) := by
+        T.dist q w = T.dist q p.val + T.dist p.val w ∧
+          (T.dist u w + T.dist p.val w = T.dist u p.val ∨
+            T.dist u w = T.dist u p.val + T.dist p.val w) := by
       intro w hw
       have hqw := hT.nearestSubtreeVertex_spec hH q
         ⟨w, hT.mem_verts_pathSubgraph_iff.mpr (hQP w hw)⟩
       have hw_supp := hQP w hw
       refine ⟨hqw, ?_⟩
-      rcases le_total (T.dist u w) (T.dist u p.1) with hle | hle
+      rcases le_total (T.dist u w) (T.dist u p.val) with hle | hle
       · obtain ⟨hadd, _⟩ := dist_ordered_on_uniquePath hT hw_supp hp_supp hle
-        have hcomm : T.dist w p.1 = T.dist p.1 w := dist_comm
+        have hcomm : T.dist w p.val = T.dist p.val w := dist_comm
         exact Or.inl (by omega)
       · obtain ⟨hadd, _⟩ := dist_ordered_on_uniquePath hT hp_supp hw_supp hle
         exact Or.inr (by omega)
     rw [← Finset.card_image_of_injOn hinj]
-    by_cases hqp : q = p.1
+    by_cases hqp : q = p.val
     · let target : Finset ℕ :=
-        (Finset.Icc 1 k).image (fun j ↦ T.dist u p.1 - j) ∪
-          (Finset.Icc 1 k).image (fun j ↦ T.dist u p.1 + j)
+        (Finset.Icc 1 k).image (fun j ↦ T.dist u p.val - j) ∪
+          (Finset.Icc 1 k).image (fun j ↦ T.dist u p.val + j)
       have hsub : Q.image (T.dist u) ⊆ target := by
         intro d hd
         obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hd
         obtain ⟨hqw, hsplit_w⟩ := hsplit w hw
         have hw_k := hQk w hw
-        have hpw_ge : 1 ≤ T.dist p.1 w := by
-          have hqp0 : T.dist q p.1 = 0 := by rw [hqp, dist_self]
+        have hpw_ge : 1 ≤ T.dist p.val w := by
+          have hqp0 : T.dist q p.val = 0 := by rw [hqp, dist_self]
           omega
-        have hpw_le : T.dist p.1 w ≤ k := by omega
-        have hmem_Icc : T.dist p.1 w ∈ Finset.Icc 1 k := Finset.mem_Icc.mpr ⟨hpw_ge, hpw_le⟩
+        have hpw_le : T.dist p.val w ≤ k := by omega
+        have hmem_Icc : T.dist p.val w ∈ Finset.Icc 1 k := Finset.mem_Icc.mpr ⟨hpw_ge, hpw_le⟩
         rcases hsplit_w with hsub_w | hadd_w
         · exact Finset.mem_union_left _
-            (Finset.mem_image.mpr ⟨T.dist p.1 w, hmem_Icc, by omega⟩)
+            (Finset.mem_image.mpr ⟨T.dist p.val w, hmem_Icc, by omega⟩)
         · exact Finset.mem_union_right _
-            (Finset.mem_image.mpr ⟨T.dist p.1 w, hmem_Icc, hadd_w.symm⟩)
+            (Finset.mem_image.mpr ⟨T.dist p.val w, hmem_Icc, hadd_w.symm⟩)
       have hcard_target : target.card ≤ 2 * k := by
         calc target.card
-            ≤ ((Finset.Icc 1 k).image (fun j ↦ T.dist u p.1 - j)).card +
-                ((Finset.Icc 1 k).image (fun j ↦ T.dist u p.1 + j)).card :=
+            ≤ ((Finset.Icc 1 k).image (fun j ↦ T.dist u p.val - j)).card +
+                ((Finset.Icc 1 k).image (fun j ↦ T.dist u p.val + j)).card :=
               Finset.card_union_le _ _
           _ ≤ (Finset.Icc 1 k).card + (Finset.Icc 1 k).card :=
               Nat.add_le_add Finset.card_image_le Finset.card_image_le
           _ = 2 * k := by rw [Nat.card_Icc]; omega
       exact (Finset.card_le_card hsub).trans hcard_target
-    · have hqp_pos : 1 ≤ T.dist q p.1 := hT.connected.pos_dist_of_ne hqp
-      let target : Finset ℕ := insert (T.dist u p.1)
-        ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 - j) ∪
-          (Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 + j))
+    · have hqp_pos : 1 ≤ T.dist q p.val := hT.connected.pos_dist_of_ne hqp
+      let target : Finset ℕ := insert (T.dist u p.val)
+        ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val - j) ∪
+          (Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val + j))
       have hsub : Q.image (T.dist u) ⊆ target := by
         intro d hd
         obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hd
         obtain ⟨hqw, hsplit_w⟩ := hsplit w hw
         have hw_k := hQk w hw
-        have hpw_le : T.dist p.1 w ≤ k - 1 := by omega
-        rcases Nat.eq_zero_or_pos (T.dist p.1 w) with h0 | hpos
-        · have hwp : w = p.1 := (hT.connected.dist_eq_zero_iff.mp h0).symm
+        have hpw_le : T.dist p.val w ≤ k - 1 := by omega
+        rcases Nat.eq_zero_or_pos (T.dist p.val w) with h0 | hpos
+        · have hwp : w = p.val := (hT.connected.dist_eq_zero_iff.mp h0).symm
           rw [hwp]
           exact Finset.mem_insert_self _ _
-        · have hmem_Icc : T.dist p.1 w ∈ Finset.Icc 1 (k - 1) :=
+        · have hmem_Icc : T.dist p.val w ∈ Finset.Icc 1 (k - 1) :=
             Finset.mem_Icc.mpr ⟨hpos, hpw_le⟩
           refine Finset.mem_insert_of_mem ?_
           rcases hsplit_w with hsub_w | hadd_w
           · exact Finset.mem_union_left _
-              (Finset.mem_image.mpr ⟨T.dist p.1 w, hmem_Icc, by omega⟩)
+              (Finset.mem_image.mpr ⟨T.dist p.val w, hmem_Icc, by omega⟩)
           · exact Finset.mem_union_right _
-              (Finset.mem_image.mpr ⟨T.dist p.1 w, hmem_Icc, hadd_w.symm⟩)
+              (Finset.mem_image.mpr ⟨T.dist p.val w, hmem_Icc, hadd_w.symm⟩)
       have hcard_target : target.card ≤ 2 * k := by
         calc target.card
-            ≤ ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 - j) ∪
-                (Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 + j)).card + 1 :=
+            ≤ ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val - j) ∪
+                (Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val + j)).card + 1 :=
               Finset.card_insert_le _ _
-          _ ≤ (((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 - j)).card +
-                ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.1 + j)).card) + 1 :=
+          _ ≤ (((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val - j)).card +
+                ((Finset.Icc 1 (k - 1)).image (fun j ↦ T.dist u p.val + j)).card) + 1 :=
               Nat.add_le_add_right (Finset.card_union_le _ _) 1
           _ ≤ ((Finset.Icc 1 (k - 1)).card + (Finset.Icc 1 (k - 1)).card) + 1 :=
               Nat.add_le_add_right (Nat.add_le_add Finset.card_image_le Finset.card_image_le) 1

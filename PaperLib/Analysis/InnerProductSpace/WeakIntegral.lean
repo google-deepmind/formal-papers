@@ -97,6 +97,11 @@ operator norm bound and Loewner two-sided invertibility lemmas over any `RCLike`
   `InnerProductSpace.witness_not_weaklyIntegrable_const_real`,
   `ContinuousLinearMap.witness_posForm_invertible_finTwo`,
   `ContinuousLinearMap.witness_posForm_degenerate_finTwo`.
+
+## References
+
+* Fakhr-dine Nhari, Mohamed Rossafi, *Continuous relay fusion frame in Hilbert spaces*,
+  arXiv:2212.14708 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

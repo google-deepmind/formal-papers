@@ -88,6 +88,11 @@ concrete witnesses in `ModuleCat.{u} k`:
   `ModuleCat.injective_toSpanSingleton_id_prod_self`,
   `ModuleCat.not_surjective_toSpanSingleton_id_prod_self`, `ModuleCat.finrank_end_self`: concrete
   constructive equivalences and positive/negative witnesses in `ModuleCat.{u} k`.
+
+## References
+
+* Linus Hamann, *Compatibility of the Fargues-Scholze and Gan-Takeda Local Langlands*,
+  arXiv:2109.01210 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -836,10 +841,8 @@ def selfEndAlgEquiv :
     rw [End.mul_asHom, hom_comp, LinearMap.comp_apply]
     simp
   map_add' _ _ := rfl
-  commutes' c := by
-    dsimp only
-    rw [End.algebraMap_asHom]
-    change (c • LinearMap.id : k →ₗ[k] k) 1 = c
+  map_smul' r u := by
+    change (r • u.asHom).hom 1 = r • u.asHom.hom 1
     simp
 
 /-- Explicit evaluation formula for `ModuleCat.selfEndAlgEquiv` on `u : End (ModuleCat.of k k)`. -/

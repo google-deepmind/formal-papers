@@ -6,7 +6,9 @@ public import PaperLib.Analysis.Fourier.Summability.Kernels
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Fractional Cosine Multipliers on `AddCircle (2 * Real.pi)`
@@ -29,6 +31,11 @@ Hardy--Littlewood--Sobolev cosine-multiplier inequality on the `2π`-periodic ad
    `0 < r < 1`, and `1 / q = 1 / p - r`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -418,7 +425,7 @@ theorem monotoneCosMultiplier_const (lam : ℕ → ℝ) (N : ℕ) (c : ℝ)
     have h1 : (fun _ : AddCircle (2 * Real.pi) ↦ (c : ℂ)) =
         (c : ℂ) • (fourier (T := 2 * Real.pi) 0 : AddCircle (2 * Real.pi) → ℂ) := by
       ext y; simp
-    rw [h1, fourierCoeff.const_smul, fourierCoeff_fourier, Pi.single_eq_of_ne hk0, smul_zero]
+    rw [h1, fourierCoeff_const_smul, fourierCoeff_fourier, Pi.single_eq_of_ne hk0, smul_zero]
   simp [hfc]
 
 /-- Continuity of `AddCircle.monotoneCosMultiplier lam N f`. -/
@@ -442,8 +449,8 @@ private lemma fourierCoeff_realFourier_aux (m : ℕ) (hm : 1 ≤ m) (c₁ c₂ :
     fourierCoeff f n = if n = (m : ℤ) then c₁ else if n = -(m : ℤ) then c₂ else 0 := by
   have hint (k : ℤ) : Integrable (fourier (T := 2 * Real.pi) k : AddCircle (2 * Real.pi) → ℂ)
       haarAddCircle := (fourier k).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-  rw [hf, fourierCoeff.add (Integrable.smul _ (hint _)) (Integrable.smul _ (hint _)),
-    Pi.add_apply, fourierCoeff.const_smul, fourierCoeff.const_smul,
+  rw [hf, fourierCoeff_add (Integrable.smul _ (hint _)) (Integrable.smul _ (hint _)),
+    Pi.add_apply, fourierCoeff_const_smul, fourierCoeff_const_smul,
     fourierCoeff_fourier, fourierCoeff_fourier]
   split_ifs with h1 h2
   · subst h1; simp [Pi.single_eq_same, Pi.single_eq_of_ne (show (m : ℤ) ≠ -(m : ℤ) by omega)]
@@ -730,7 +737,8 @@ theorem eLpNorm_monotoneCosMultiplier_le {p q : ℝ≥0} {r : ℝ}
   swap
   · have htop : eLpNorm f p haarAddCircle = ∞ := by
       by_contra hne
-      exact hf ((memLp_iff.mpr (lt_of_le_of_ne le_top hne)).integrable (by exact_mod_cast hp.le))
+      exact hf ((memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (lt_of_le_of_ne le_top hne)).integrable
+        (by exact_mod_cast hp.le))
     rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (mul_pos hC_pos hMpos)).ne']; exact le_top
   let g : ℝ → ℝ := (Set.Icc (-2 * Real.pi) (4 * Real.pi)).indicator (fun v : ℝ ↦ f v)
   have hmeas_ind : AEStronglyMeasurable

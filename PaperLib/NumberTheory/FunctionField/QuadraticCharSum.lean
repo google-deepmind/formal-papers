@@ -1,21 +1,26 @@
 module
 
 public import PaperLib.FieldTheory.Finite.IrreducibleCount
-public import PaperLib.NumberTheory.FunctionField.PowerResidue
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveRiemannHypothesis
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveZetaEuler
 import PaperLib.NumberTheory.FunctionField.QuadraticField
 import PaperLib.NumberTheory.FunctionField.ZetaSeries
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
 # Quadratic Character Sums over Polynomial Rings and Hyperelliptic Trace Formulas
@@ -40,6 +45,12 @@ irreducible polynomials $P$ of degree $n$ together with sharp bounds for square 
   `Polynomial.abs_sum_quadChar_le_of_not_isSquare`: Weil bounds for quadratic character sums.
 * `Polynomial.sum_quadChar_sq_eq_card_sub_dvd`, `Polynomial.card_monicIrreduciblesFinset_dvd_le`,
   `Polynomial.sum_quadChar_sq_bounds`: exact formula and sharp bounds for square arguments.
+
+## References
+
+* Ahammad Mostafa Hossain, *Extreme Values of Quadratic Dirichlet $L$-functions over Monic
+  Irreducible Polynomials in $\mathbb{F}_q[t]$*, arXiv:2609.18452 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,18 +100,21 @@ end QuadCharHelpers
 
 section QuadChar
 
-variable {F : Type*} [Field F] [Finite F]
+variable {F : Type*} [Field F]
 
 /-- The integer-valued quadratic Dirichlet character $\chi_D(f) = \left(\frac{f}{D}\right)_2 \in
-\{-1, 0, 1\}$ in $F[X]$, lifting `Polynomial.powerResidueSym 2 f D` to $\mathbb{Z}$. -/
+\{-1, 0, 1\}$ in $F[X]$, lifting the resultant power $\mathrm{Res}(D, f)^{(|F| - 1)/2}$ to
+$\mathbb{Z}$. -/
 noncomputable def quadChar (D f : F[X]) : ℤ := by
   classical
-  exact if powerResidueSym 2 f D = 0 then 0 else if powerResidueSym 2 f D = 1 then 1 else -1
+  exact if D.resultant f ^ ((Nat.card F - 1) / 2) = 0 then 0
+    else if D.resultant f ^ ((Nat.card F - 1) / 2) = 1 then 1 else -1
 
 /-- Definitional unfolding of `Polynomial.quadChar`. -/
 theorem quadChar_def [DecidableEq F] (D f : F[X]) :
     quadChar D f =
-      if powerResidueSym 2 f D = 0 then 0 else if powerResidueSym 2 f D = 1 then 1 else -1 := by
+      if D.resultant f ^ ((Nat.card F - 1) / 2) = 0 then 0
+      else if D.resultant f ^ ((Nat.card F - 1) / 2) = 1 then 1 else -1 := by
   have hdec : ‹DecidableEq F› = Classical.typeDecidableEq F := Subsingleton.elim _ _
   subst hdec; rfl
 
@@ -115,25 +129,41 @@ theorem quadChar_abs_le_one (D f : F[X]) : |quadChar D f| ≤ 1 := by
 /-- Modulo $1$, $\chi_1(f) = 1$ for every $f \in F[X]$. -/
 @[simp]
 theorem quadChar_one_left (f : F[X]) : quadChar (1 : F[X]) f = 1 := by
-  classical rw [quadChar_def, powerResidueSym_one_right]; simp
+  classical rw [quadChar_def]; simp
+
+variable [Finite F]
+
+private lemma odd_natCard_of_two_ne_zero (h2 : (2 : F) ≠ 0) : Odd (Nat.card F) := by
+  let _ := Fintype.ofFinite F
+  rw [Nat.card_eq_fintype_card]
+  exact Nat.odd_iff.mpr (FiniteField.odd_card_of_char_ne_two (ringChar_ne_two_of_two_ne_zero h2))
 
 private lemma two_dvd_natCard_sub_one (h2 : (2 : F) ≠ 0) : 2 ∣ Nat.card F - 1 := by
-  let _ := Fintype.ofFinite F
-  have hodd := FiniteField.odd_card_of_char_ne_two (ringChar_ne_two_of_two_ne_zero h2)
-  rw [Nat.card_eq_fintype_card]; omega
+  obtain ⟨k, hk⟩ := odd_natCard_of_two_ne_zero h2
+  omega
 
-/-- Casting `Polynomial.quadChar D f` into $F$ recovers `Polynomial.powerResidueSym 2 f D`
+private lemma natCard_sub_one_div_two_pos (h2 : (2 : F) ≠ 0) : 0 < (Nat.card F - 1) / 2 := by
+  have hq : 2 ≤ Nat.card F := Finite.one_lt_card
+  obtain ⟨k, hk⟩ := odd_natCard_of_two_ne_zero h2
+  omega
+
+/-- Casting `Polynomial.quadChar D f` into $F$ recovers $\mathrm{Res}(D, f)^{(|F| - 1)/2}$
 whenever $(2 : F) \ne 0$ and $D$ is monic. -/
-theorem quadChar_intCast_eq (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (f : F[X]) :
-    (quadChar D f : F) = powerResidueSym 2 f D := by
+theorem quadChar_intCast_eq (h2 : (2 : F) ≠ 0) {D : F[X]} (_hD : D.Monic) (f : F[X]) :
+    (quadChar D f : F) = D.resultant f ^ ((Nat.card F - 1) / 2) := by
   classical
   have hd : 2 ∣ Nat.card F - 1 := two_dvd_natCard_sub_one h2
+  have hpos : 0 < (Nat.card F - 1) / 2 := natCard_sub_one_div_two_pos h2
   rw [quadChar_def]
   split_ifs with h0 h1
   · simp [h0]
   · simp [h1]
-  · have hcop : IsCoprime f D := (powerResidueSym_ne_zero_iff hd hD f).mp h0
-    rcases sq_eq_one_iff.mp (powerResidueSym_pow_eq_one hd hD hcop) with h1' | hm1
+  · have hr : D.resultant f ≠ 0 := fun hr0 ↦ h0 (by rw [hr0, zero_pow hpos.ne'])
+    have hsq : (D.resultant f ^ ((Nat.card F - 1) / 2)) ^ 2 = 1 := by
+      let _ := Fintype.ofFinite F
+      rw [← pow_mul, Nat.div_mul_cancel hd, Nat.card_eq_fintype_card]
+      exact FiniteField.pow_card_sub_one_eq_one _ hr
+    rcases sq_eq_one_iff.mp hsq with h1' | hm1
     · exact absurd h1' h1
     · simp [hm1]
 
@@ -141,8 +171,11 @@ theorem quadChar_intCast_eq (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (f : 
 if $f$ and $D$ are not coprime. -/
 theorem quadChar_eq_zero_iff (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (f : F[X]) :
     quadChar D f = 0 ↔ ¬ IsCoprime f D := by
-  rw [← powerResidueSym_eq_zero_iff (two_dvd_natCard_sub_one h2) hD f,
-    ← quadChar_intCast_eq h2 hD f]
+  have hpos : 0 < (Nat.card F - 1) / 2 := natCard_sub_one_div_two_pos h2
+  have hres0 : D.resultant f ^ ((Nat.card F - 1) / 2) = 0 ↔ ¬ IsCoprime f D := by
+    rw [pow_eq_zero_iff hpos.ne', ← not_ne_iff, ← isUnit_iff_ne_zero,
+      isUnit_resultant_iff_isCoprime hD, isCoprime_comm]
+  rw [← hres0, ← quadChar_intCast_eq h2 hD f]
   exact ⟨fun h ↦ by simp [h], fun h ↦
     int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D f) (Or.inl rfl) (by simpa using h)⟩
 
@@ -165,8 +198,8 @@ theorem quadChar_sq_eq_one_of_isCoprime (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.
 @[simp]
 theorem quadChar_one_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) : quadChar D 1 = 1 := by
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D 1) (Or.inr (Or.inl rfl)) ?_
-  rw [quadChar_intCast_eq h2 hD 1, powerResidueSym_one_left (two_dvd_natCard_sub_one h2) hD,
-    Int.cast_one]
+  rw [quadChar_intCast_eq h2 hD 1, ← C_1, resultant_C_right]
+  simp
 
 /-- On $f = 0$, $\chi_D(0) = 0$ for every monic nonconstant $D \in F[X]$ when $(2 : F) \ne 0$. -/
 theorem quadChar_zero_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (hdeg : 0 < D.natDegree) :
@@ -181,7 +214,9 @@ theorem quadChar_mul_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (f₁ 
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D (f₁ * f₂))
     (mul_mem_vals (quadChar_mem_vals D f₁) (quadChar_mem_vals D f₂)) ?_
   rw [Int.cast_mul, quadChar_intCast_eq h2 hD, quadChar_intCast_eq h2 hD,
-    quadChar_intCast_eq h2 hD, powerResidueSym_mul_left (two_dvd_natCard_sub_one h2) hD]
+    quadChar_intCast_eq h2 hD, ← mul_pow, ← AdjoinRoot.norm_mk_eq_resultant hD,
+    ← AdjoinRoot.norm_mk_eq_resultant hD, ← AdjoinRoot.norm_mk_eq_resultant hD,
+    map_mul, map_mul]
 
 /-- Multiplicativity of `Polynomial.quadChar` in the monic modulus:
 $\chi_{D_1 D_2}(f) = \chi_{D_1}(f) \chi_{D_2}(f)$. -/
@@ -189,8 +224,13 @@ theorem quadChar_mul_left (h2 : (2 : F) ≠ 0) {D₁ D₂ : F[X]} (hD₁ : D₁.
     (f : F[X]) : quadChar (D₁ * D₂) f = quadChar D₁ f * quadChar D₂ f := by
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals (D₁ * D₂) f)
     (mul_mem_vals (quadChar_mem_vals D₁ f) (quadChar_mem_vals D₂ f)) ?_
+  have hres : (D₁ * D₂).resultant f = D₁.resultant f * D₂.resultant f := by
+    rw [show (D₁ * D₂).resultant f =
+      (D₁ * D₂).resultant f (D₁.natDegree + D₂.natDegree) f.natDegree by
+        rw [hD₁.natDegree_mul hD₂]]
+    exact resultant_mul_left D₁ D₂ f f.natDegree le_rfl
   rw [Int.cast_mul, quadChar_intCast_eq h2 (hD₁.mul hD₂), quadChar_intCast_eq h2 hD₁,
-    quadChar_intCast_eq h2 hD₂, powerResidueSym_mul_right 2 hD₁ hD₂]
+    quadChar_intCast_eq h2 hD₂, ← mul_pow, hres]
 
 /-- Power law in the numerator: $\chi_D(f^n) = \chi_D(f)^n$ for monic $D$. -/
 theorem quadChar_pow_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) (f : F[X]) (n : ℕ) :
@@ -211,8 +251,10 @@ $\chi_D(f_1) = \chi_D(f_2)$. -/
 theorem quadChar_congr_of_dvd_sub (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) {f₁ f₂ : F[X]}
     (hcong : D ∣ f₁ - f₂) : quadChar D f₁ = quadChar D f₂ := by
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D f₁) (quadChar_mem_vals D f₂) ?_
-  rw [quadChar_intCast_eq h2 hD, quadChar_intCast_eq h2 hD]
-  exact powerResidueSym_congr_of_dvd_sub (two_dvd_natCard_sub_one h2) hD hcong
+  have hmk : AdjoinRoot.mk D f₁ = AdjoinRoot.mk D f₂ :=
+    sub_eq_zero.mp (by rw [← map_sub]; exact AdjoinRoot.mk_eq_zero.mpr hcong)
+  rw [quadChar_intCast_eq h2 hD, quadChar_intCast_eq h2 hD,
+    ← AdjoinRoot.norm_mk_eq_resultant hD, ← AdjoinRoot.norm_mk_eq_resultant hD, hmk]
 
 /-- Evaluation on nonzero constant polynomials: for $c \in F^\times$ and monic $D \in F[X]$,
 $\chi_D(C(c)) = (1 \text{ if } \mathrm{IsSquare}(c) \text{ else } -1)^{\deg D}$. -/
@@ -226,8 +268,9 @@ theorem quadChar_C_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) {c : F} 
     split_ifs
     · exact Or.inr (Or.inl (one_pow _))
     · exact neg_one_pow_mem_vals D.natDegree
+  have hres : D.resultant (C c) = c ^ D.natDegree := by rw [resultant_C_right]; simp
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D (C c)) hval ?_
-  rw [quadChar_intCast_eq h2 hD, powerResidueSym_C_left hd hD hc, pow_mul, Int.cast_pow]
+  rw [quadChar_intCast_eq h2 hD, hres, ← pow_mul, mul_comm D.natDegree, pow_mul, Int.cast_pow]
   congr 1
   have hpow2 : (c ^ ((Nat.card F - 1) / 2)) ^ 2 = 1 := by
     let _ := Fintype.ofFinite F
@@ -247,10 +290,11 @@ theorem quadChar_C_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) {c : F} 
 $D \in F[X]$ when $(2 : F) \ne 0$. -/
 theorem quadChar_C_neg_one_right (h2 : (2 : F) ≠ 0) {D : F[X]} (hD : D.Monic) :
     quadChar D (C (-1 : F)) = (-1 : ℤ) ^ (((Nat.card F - 1) / 2) * D.natDegree) := by
-  have hd : 2 ∣ Nat.card F - 1 := two_dvd_natCard_sub_one h2
+  have hres : D.resultant (C (-1 : F)) = (-1 : F) ^ D.natDegree := by
+    rw [resultant_C_right]; simp
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals D (C (-1 : F)))
     (neg_one_pow_mem_vals _) ?_
-  rw [quadChar_intCast_eq h2 hD, powerResidueSym_C_left hd hD (neg_ne_zero.mpr one_ne_zero)]
+  rw [quadChar_intCast_eq h2 hD, hres, ← pow_mul, mul_comm D.natDegree]
   simp
 
 /-- Vanishing criterion modulo a monic irreducible $P$: $\chi_P(f) = 0 \iff P \mid f$. -/
@@ -263,18 +307,52 @@ $\chi_P(f) = 1 \iff P \nmid f \wedge \exists g,\, P \mid (g^2 - f)$. -/
 theorem quadChar_prime_eq_one_iff (h2 : (2 : F) ≠ 0) {P : F[X]} (hPm : P.Monic)
     (hPi : Irreducible P) (f : F[X]) :
     quadChar P f = 1 ↔ ¬ P ∣ f ∧ ∃ g : F[X], P ∣ g ^ 2 - f := by
-  have hd : 2 ∣ Nat.card F - 1 := two_dvd_natCard_sub_one h2
+  have _ : Fact (Irreducible P) := ⟨hPi⟩
+  let L := AdjoinRoot P
+  have _ : FiniteDimensional F L := (AdjoinRoot.powerBasis hPm.ne_zero).finite
+  have _ : Finite L := Module.finite_of_finite F
+  set x : L := AdjoinRoot.mk P f
+  have hoddF : Odd (Nat.card F) := odd_natCard_of_two_ne_zero h2
+  have h2L : (2 : L) ≠ 0 := fun h ↦
+    h2 ((algebraMap F L).injective (by rw [map_ofNat, map_zero, h]))
+  have hoddL : Odd (Nat.card L) := odd_natCard_of_two_ne_zero h2L
+  have hdL : 2 ∣ Nat.card L - 1 := two_dvd_natCard_sub_one h2L
+  have hdiv_eq : (Nat.card L - 1) / (Nat.card F - 1) * ((Nat.card F - 1) / 2) =
+      (Nat.card L - 1) / 2 := by
+    have hFdiv : (Nat.card F - 1) / 2 = Nat.card F / 2 := by obtain ⟨k, hk⟩ := hoddF; omega
+    have hLdiv : (Nat.card L - 1) / 2 = Nat.card L / 2 := by obtain ⟨k, hk⟩ := hoddL; omega
+    rw [hFdiv, hLdiv]
+    exact (TauCeti.FiniteField.card_div_two_eq_mul_card_div_two hoddF).symm
+  have hmap_res : algebraMap F L (P.resultant f ^ ((Nat.card F - 1) / 2)) =
+      x ^ ((Nat.card L - 1) / 2) := by
+    rw [map_pow, ← AdjoinRoot.norm_mk_eq_resultant hPm,
+      FiniteField.algebraMap_norm_eq_pow, ← pow_mul, hdiv_eq]
+  have hsq_iff : (∃ y : L, y ^ 2 = x) ↔ ∃ g : F[X], P ∣ g ^ 2 - f := by
+    constructor
+    · rintro ⟨y, hy⟩
+      obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
+      refine ⟨g, AdjoinRoot.mk_eq_zero.mp ?_⟩
+      rw [map_sub, map_pow, hy, sub_self]
+    · rintro ⟨g, hg⟩
+      refine ⟨AdjoinRoot.mk P g, sub_eq_zero.mp ?_⟩
+      rw [← map_pow, ← map_sub]
+      exact AdjoinRoot.mk_eq_zero.mpr hg
   constructor
   · intro h1
     have hndvd : ¬ P ∣ f := fun hdvd ↦ by
       rw [(quadChar_prime_eq_zero_iff h2 hPm hPi f).mpr hdvd] at h1; omega
-    refine ⟨hndvd, (primePowerResidueSym_eq_one_iff_exists_dvd_pow_sub hd hPm hPi hndvd).mp ?_⟩
-    rw [← powerResidueSym_of_irreducible 2 f hPm hPi, ← quadChar_intCast_eq h2 hPm f, h1,
-      Int.cast_one]
+    have hx0 : x ≠ 0 := mt AdjoinRoot.mk_eq_zero.mp hndvd
+    refine ⟨hndvd, hsq_iff.mp ?_⟩
+    rw [TauCeti.FiniteField.exists_pow_eq_iff_pow_card_sub_one_div_eq_one hdL hx0, ← hmap_res,
+      ← quadChar_intCast_eq h2 hPm f, h1, Int.cast_one, map_one]
   · rintro ⟨hndvd, hg⟩
+    have hx0 : x ≠ 0 := mt AdjoinRoot.mk_eq_zero.mp hndvd
     refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals P f) (Or.inr (Or.inl rfl)) ?_
-    rw [quadChar_intCast_eq h2 hPm f, powerResidueSym_of_irreducible 2 f hPm hPi, Int.cast_one]
-    exact (primePowerResidueSym_eq_one_iff_exists_dvd_pow_sub hd hPm hPi hndvd).mpr hg
+    rw [quadChar_intCast_eq h2 hPm f, Int.cast_one]
+    apply (algebraMap F L).injective
+    rw [hmap_res, map_one]
+    exact (TauCeti.FiniteField.exists_pow_eq_iff_pow_card_sub_one_div_eq_one hdL hx0).mp
+      (hsq_iff.mpr hg)
 
 /-- Evaluation of $\chi_P(A^2)$ modulo a monic irreducible $P$: equals $0$ if $P \mid A$ and $1$
 otherwise. -/
@@ -297,9 +375,8 @@ theorem quadChar_quadratic_reciprocity (h2 : (2 : F) ≠ 0) {A B : F[X]} (hA : A
   refine int_eq_of_cast_eq_of_mem_vals h2 (quadChar_mem_vals B A)
     (mul_mem_vals (neg_one_pow_mem_vals _) (quadChar_mem_vals A B)) ?_
   rw [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, quadChar_intCast_eq h2 hB,
-    quadChar_intCast_eq h2 hA]
-  exact powerResidueSym_quadratic_reciprocity_of_ringChar_ne_two
-    (ringChar_ne_two_of_two_ne_zero h2) hA hB
+    quadChar_intCast_eq h2 hA, resultant_comm, mul_pow, ← pow_mul]
+  congr 1; congr 1; ring
 
 /-- **Twisted symmetry law**: for any monic $P, Q \in F[X]$ with $(2 : F) \ne 0$,
 $\chi_Q((-1)^{\deg P} P) = \chi_P(Q)$. -/
@@ -546,17 +623,18 @@ private lemma fiber_sum_finite_sq_eq {F K : Type*} [Field F] [Finite F] [Field K
         (TauCeti.IsFunctionField.ratFunc F) v hgen hφ_min
         (fun b ↦ by cases b <;> exact monic_X_sub_C _)
         (fun b ↦ by cases b <;> exact irreducible_X_sub_C _) hinj hprod
-      have hne : (e true).1 ≠ (e false).1 :=
+      have hne : (e true).val ≠ (e false).val :=
         fun h ↦ Bool.noConfusion (e.injective (Subtype.ext h))
-      have hdeg_b : ∀ b : Bool, (e b).1.degree = P.natDegree := fun b ↦ by
-        rw [TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e b).2,
-          TauCeti.Place.degree_adicOfIrreducible, he b]
+      have hdeg_b : ∀ b : Bool, (e b).val.degree = P.natDegree := fun b ↦ by
+        rw [TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F),
+          (e b).property, TauCeti.Place.degree_adicOfIrreducible, he b]
         cases b <;> simp [γ]
-      have hfs : hfin.toFinset = {(e true).1, (e false).1} := by
+      have hfs : hfin.toFinset = {(e true).val, (e false).val} := by
         ext Q
         simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
           Finset.mem_singleton]
-        refine ⟨fun hQ ↦ ?_, fun h ↦ h.elim (fun h ↦ h ▸ (e true).2) (fun h ↦ h ▸ (e false).2)⟩
+        refine ⟨fun hQ ↦ ?_, fun h ↦
+          h.elim (fun h ↦ h ▸ (e true).property) (fun h ↦ h ▸ (e false).property)⟩
         have hmem := e.apply_symm_apply ⟨Q, hQ⟩
         cases hb : e.symm ⟨Q, hQ⟩ <;> [right; left] <;>
           · rw [hb] at hmem; exact (congrArg Subtype.val hmem).symm
@@ -582,12 +660,12 @@ private lemma fiber_sum_finite_sq_eq {F K : Type*} [Field F] [Finite F] [Field K
         (TauCeti.IsFunctionField.ratFunc F) v hgen hφ_min
         (fun _ ↦ monic_X_pow_sub_C c two_ne_zero)
         (fun _ ↦ irreducible_X_sq_sub_C_of_not_isSquare hnsq) (fun _ _ _ ↦ rfl) hprod
-      have hdeg0 : (e ()).1.degree = P.natDegree * 2 := by
-        rw [TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e ()).2,
-          TauCeti.Place.degree_adicOfIrreducible, he ()]; simp
-      have hfs : hfin.toFinset = {(e ()).1} := by
+      have hdeg0 : (e ()).val.degree = P.natDegree * 2 := by
+        rw [TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F),
+          (e ()).property, TauCeti.Place.degree_adicOfIrreducible, he ()]; simp
+      have hfs : hfin.toFinset = {(e ()).val} := by
         ext Q; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton]
-        refine ⟨fun hQ ↦ ?_, fun h ↦ h ▸ (e ()).2⟩
+        refine ⟨fun hQ ↦ ?_, fun h ↦ h ▸ (e ()).property⟩
         have hmem := e.apply_symm_apply ⟨Q, hQ⟩
         rw [show e.symm ⟨Q, hQ⟩ = () from rfl] at hmem; exact (congrArg Subtype.val hmem).symm
       rw [hfs, Finset.sum_singleton, hdeg0]
@@ -643,7 +721,7 @@ private lemma placeDegreeDivSum_sq_eq {F K : Type*} [Field F] [Finite F] [Field 
       rw [TauCeti.Place.degree_infty]; exact one_dvd n)
   have herase_eq : hfinBase.toFinset.erase (TauCeti.Place.infty F) =
       n.divisors.biUnion fun d ↦ (monicIrreduciblesFinset F d).attach.image fun P ↦
-        TauCeti.Place.adicOfIrreducible (mem_monicIrreduciblesFinset.mp P.2).2.1 := by
+        TauCeti.Place.adicOfIrreducible (mem_monicIrreduciblesFinset.mp P.property).2.1 := by
     ext v
     simp only [Finset.mem_erase, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_biUnion,
       Nat.mem_divisors, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -666,13 +744,14 @@ private lemma placeDegreeDivSum_sq_eq {F K : Type*} [Field F] [Finite F] [Field 
         rw [TauCeti.Place.degree_adicOfIrreducible, hPdeg]; exact hdn⟩
   have hbase_split : ∑ v ∈ hfinBase.toFinset, fPlace v = fPlace (TauCeti.Place.infty F) +
       ∑ d ∈ n.divisors, ∑ P ∈ (monicIrreduciblesFinset F d).attach,
-        fPlace (TauCeti.Place.adicOfIrreducible (mem_monicIrreduciblesFinset.mp P.2).2.1) := by
+        fPlace (TauCeti.Place.adicOfIrreducible
+          (mem_monicIrreduciblesFinset.mp P.property).2.1) := by
     rw [← Finset.add_sum_erase _ _ hinf_mem, herase_eq, Finset.sum_biUnion]
     · refine congrArg (fPlace (TauCeti.Place.infty F) + ·) (Finset.sum_congr rfl fun d _ ↦ ?_)
       rw [Finset.sum_image]
       intro P₁ _ P₂ _ heq
-      obtain ⟨hPm₁, hPi₁, _⟩ := mem_monicIrreduciblesFinset.mp P₁.2
-      obtain ⟨hPm₂, hPi₂, _⟩ := mem_monicIrreduciblesFinset.mp P₂.2
+      obtain ⟨hPm₁, hPi₁, _⟩ := mem_monicIrreduciblesFinset.mp P₁.property
+      obtain ⟨hPm₂, hPi₂, _⟩ := mem_monicIrreduciblesFinset.mp P₂.property
       exact Subtype.ext (eq_of_monic_of_associated hPm₁ hPm₂
         ((TauCeti.Place.adicOfIrreducible_eq_adicOfIrreducible_iff hPi₁ hPi₂).mp heq))
     · intro d₁ _ d₂ _ hne
@@ -683,17 +762,19 @@ private lemma placeDegreeDivSum_sq_eq {F K : Type*} [Field F] [Finite F] [Field 
       obtain ⟨P₂, -, heq⟩ := Finset.mem_image.mp hv₂
       have h1 := congrArg TauCeti.Place.degree heq
       rw [TauCeti.Place.degree_adicOfIrreducible, TauCeti.Place.degree_adicOfIrreducible,
-        (mem_monicIrreduciblesFinset.mp P₁.2).2.2, (mem_monicIrreduciblesFinset.mp P₂.2).2.2] at h1
+        (mem_monicIrreduciblesFinset.mp P₁.property).2.2,
+        (mem_monicIrreduciblesFinset.mp P₂.property).2.2] at h1
       exact hne h1.symm
   have hcast : (TauCeti.placeDegreeDivSum F K n : ℂ) = (fPlace (TauCeti.Place.infty F) : ℂ) +
       ∑ d ∈ n.divisors, ∑ P ∈ (monicIrreduciblesFinset F d).attach,
         (fPlace (TauCeti.Place.adicOfIrreducible
-          (mem_monicIrreduciblesFinset.mp P.2).2.1) : ℂ) := by
+          (mem_monicIrreduciblesFinset.mp P.property).2.1) : ℂ) := by
     rw [hsum_fib, hbase_split]; push_cast; rfl
   rw [hcast, fiber_sum_infty_sq_eq h2 hD hdeg hgen hy hn]
   have hfin_terms :
       ∑ d ∈ n.divisors, ∑ P ∈ (monicIrreduciblesFinset F d).attach,
-        (fPlace (TauCeti.Place.adicOfIrreducible (mem_monicIrreduciblesFinset.mp P.2).2.1) : ℂ) =
+        (fPlace (TauCeti.Place.adicOfIrreducible
+          (mem_monicIrreduciblesFinset.mp P.property).2.1) : ℂ) =
       ∑ d ∈ n.divisors, (d : ℂ) * (monicIrreducibleCount F d : ℂ) +
         ∑ d ∈ n.divisors, (d : ℂ) *
           ∑ P ∈ monicIrreduciblesFinset F d, (quadChar P D : ℂ) ^ (n / d) := by
@@ -702,12 +783,13 @@ private lemma placeDegreeDivSum_sq_eq {F K : Type*} [Field F] [Finite F] [Field 
     have hdn : d ∣ n := (Nat.mem_divisors.mp hd).1
     have hinner :
         ∑ P ∈ (monicIrreduciblesFinset F d).attach,
-          (fPlace (TauCeti.Place.adicOfIrreducible (mem_monicIrreduciblesFinset.mp P.2).2.1) : ℂ) =
+          (fPlace (TauCeti.Place.adicOfIrreducible
+            (mem_monicIrreduciblesFinset.mp P.property).2.1) : ℂ) =
         ∑ P ∈ monicIrreduciblesFinset F d, ((d : ℂ) * (1 + (quadChar P D : ℂ) ^ (n / d))) := by
       rw [← Finset.sum_attach (monicIrreduciblesFinset F d)
         (fun P ↦ (d : ℂ) * (1 + (quadChar P D : ℂ) ^ (n / d)))]
       refine Finset.sum_congr rfl fun P _ ↦ ?_
-      obtain ⟨hPm, hPi, hPdeg⟩ := mem_monicIrreduciblesFinset.mp P.2
+      obtain ⟨hPm, hPi, hPdeg⟩ := mem_monicIrreduciblesFinset.mp P.property
       simpa only [hPdeg] using
         fiber_sum_finite_sq_eq h2 hD hdeg hgen hy hPm hPi hn (hPdeg.symm ▸ hdn)
     rw [hinner, ← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one,
@@ -1086,11 +1168,20 @@ local instance instQuadCharFactPrimeThree : Fact (Nat.Prime 3) := ⟨by decide�
 
 /-- Over $\mathbb{F}_3[X]$, $\chi_X(X - 1) = -1$. -/
 theorem quadChar_zmod_three_X_X_sub_one : quadChar (X : (ZMod 3)[X]) (X - 1) = -1 := by
-  rw [quadChar_def, powerResidueSym_two_zmod_three_X_sub_one_X]; decide
+  have hres : (X : (ZMod 3)[X]).resultant (X - 1) = -1 := by
+    rw [← AdjoinRoot.norm_mk_eq_resultant monic_X,
+      AdjoinRoot.norm_mk_eq_prod_eval (ι := Unit) (r := fun _ ↦ (0 : ZMod 3)) (by simp)]
+    simp
+  rw [quadChar_def, hres, Nat.card_zmod]; decide
 
 /-- Over $\mathbb{F}_3[X]$, $\chi_{X - 1}(X) = 1$. -/
 theorem quadChar_zmod_three_X_sub_one_X : quadChar (X - 1 : (ZMod 3)[X]) X = 1 := by
-  rw [quadChar_def, powerResidueSym_two_zmod_three_X_X_sub_one]; decide
+  have hres : (X - 1 : (ZMod 3)[X]).resultant X = 1 := by
+    rw [show (X - 1 : (ZMod 3)[X]) = X - C 1 by simp,
+      ← AdjoinRoot.norm_mk_eq_resultant (monic_X_sub_C (1 : ZMod 3)),
+      AdjoinRoot.norm_mk_eq_prod_eval (ι := Unit) (r := fun _ ↦ (1 : ZMod 3)) (by simp)]
+    simp
+  rw [quadChar_def, hres, Nat.card_zmod]; decide
 
 /-- Over $\mathbb{F}_3[X]$, $\chi_X(X) = 0$. -/
 theorem quadChar_zmod_three_X_X : quadChar (X : (ZMod 3)[X]) X = 0 := by

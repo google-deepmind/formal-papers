@@ -14,7 +14,10 @@ import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Sequence-Space Operators, `c₀`-Embeddings, and Amemiya's Convergence Lemma
@@ -40,6 +43,11 @@ proved under standard Lean axioms.
 - `ContinuousLinearMap.IsOrderWeaklyCompactOperator.of_not_containsIsomorphicCopyOfC0`
 - `BanachLattice.exists_disjoint_c0_copy_of_not_isKBSpace`
 - `BanachLattice.tendsto_zero_of_le_of_tendsto_toWeakSpace_zero`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,10 +102,10 @@ noncomputable def l1SeriesCLM {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
   LinearMap.mkContinuous
     { toFun := fun α ↦ ∑' k : ℕ, α k • y k
       map_add' := fun α β ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (summable_lpOne_smul hy α).tsum_add (summable_lpOne_smul hy β)
       map_smul' := fun r α ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
         exact (summable_lpOne_smul hy α).tsum_const_smul r }
     C fun α ↦ by
       have ha : Summable (fun k : ℕ ↦ ‖α k‖) := by
@@ -411,7 +419,7 @@ theorem containsIsomorphicCopyOfC0_of_c0_bdd_not_tendsto_zero {Y : Type*}
     hμ_add hμ_nonneg hμ_bdd (half_pos hδ_pos) Set.infinite_univ
   have : Infinite ↥Γ' := hΓ'_inf.to_subtype
   let emb : ℕ ↪ ↥Γ' := Infinite.natEmbedding ↥Γ'
-  let idx : ℕ → ℕ := fun j ↦ (emb j).1
+  let idx : ℕ → ℕ := fun j ↦ (emb j).val
   have hidx_inj : Function.Injective idx := fun j₁ j₂ h ↦ emb.injective (Subtype.ext h)
   let v : ℕ → Y := fun j ↦ w (idx j)
   have hv_bdd : ∀ (s : Finset ℕ) (c : ℕ → ℝ) (B : ℝ), 0 ≤ B → (∀ j ∈ s, |c j| ≤ B) →
@@ -436,7 +444,7 @@ theorem containsIsomorphicCopyOfC0_of_c0_bdd_not_tendsto_zero {Y : Type*}
   · obtain ⟨j₀, hj₀_norm⟩ := ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm ξ
     rw [Real.norm_eq_abs] at hj₀_norm
     let k₀ : ℕ := idx j₀
-    have hk₀_mem : k₀ ∈ Γ' := (emb j₀).2
+    have hk₀_mem : k₀ ∈ Γ' := (emb j₀).property
     have hoff_lt : μ k₀ (Γ' \ {k₀}) < δ / 2 := hΓ'_est k₀ hk₀_mem
     have hJ_sum : HasSum (fun j : ℕ ↦ ξ j • v j) (J ξ) := by
       rw [c0SeriesCLM_apply]; exact (summable_c0_smul hC hv_bdd ξ).hasSum
@@ -458,7 +466,7 @@ theorem containsIsomorphicCopyOfC0_of_c0_bdd_not_tendsto_zero {Y : Type*}
         · simp only [hjj₀, ↓reduceIte, μTerm]
           exact mul_nonneg (norm_nonneg ξ) (by split_ifs <;> positivity)
         · have hne : idx j ≠ k₀ := fun h ↦ hjj₀ (hidx_inj h)
-          have hmem : idx j ∈ Γ' \ {k₀} := ⟨(emb j).2, hne⟩
+          have hmem : idx j ∈ Γ' \ {k₀} := ⟨(emb j).property, hne⟩
           simp only [hjj₀, ↓reduceIte, μTerm, hmem, abs_mul, v]
           exact mul_le_mul_of_nonneg_right
             ((Real.norm_eq_abs (ξ j)).symm.trans_le (ξ.norm_coe_le_norm j)) (abs_nonneg _)

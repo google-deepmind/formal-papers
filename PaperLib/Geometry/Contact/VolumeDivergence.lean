@@ -61,6 +61,11 @@ developed in `PaperLib.Geometry.Contact.Cohomology`.
   `TauCeti.SmoothForm.IsContactForm.mpullback_flowOf_reebVectorField_contactVolumeForm_apply`,
   `TauCeti.mlieDerivForm_standardContactForm_z_ne_zero`,
   `TauCeti.mlieDerivForm_standardContactForm_x_eq_zero`.
+
+## References
+
+* R. Azuaje, *Contact canonoid maps and their conserved and dissipated quantities*,
+  arXiv:2609.18661 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,8 +133,8 @@ theorem pairedWedge_wedgePow_add_pairedWedge_left (a l : E [⋀^Fin 1]→L[ℝ] 
           (u ∘ Fin.cast (Nat.add_assoc (2 * m) 1 1))
         simp only [Function.comp_def, Fin.cast_eq_self] at ha
         exact ha.symm
-      rw [hassoc, pairedWedge_pairedWedge_right_eq_zero, coe_zero, Pi.zero_apply, smul_zero,
-        coe_zero, Pi.zero_apply]
+      rw [hassoc, pairedWedge_pairedWedge_right_eq_zero, FunLike.coe_zero, Pi.zero_apply,
+        smul_zero, FunLike.coe_zero, Pi.zero_apply]
     rw [hkill, zero_add]
     ext v
     have ha1 := pairedWedge_assoc μ μ μ μ hμ hμ hμ hμ (fun x y z ↦ mul_assoc x y z) a P B
@@ -185,19 +190,19 @@ theorem contactVolumeForm_def (α : SmoothForm I M ℝ 1) (n : ℕ) :
 /-- Pointwise evaluation formula for $\Upsilon_{\alpha, n}$ at $x \in M$. -/
 @[simp, grind =]
 theorem contactTopForm_apply (α : SmoothForm I M ℝ 1) (n : ℕ) (x : M) :
-    (α.contactTopForm n).1 x =
+    (α.contactTopForm n).val x =
       ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.1 x) ((mextDeriv α.1 x).wedgePow n) := by
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.val x) ((mextDeriv α.val x).wedgePow n) := by
   rw [contactTopForm, coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     wedgePow_apply, mextDerivₗ_apply]
 
 /-- Pointwise evaluation formula for $\Omega_{\alpha, n}$ at $x \in M$. -/
 @[simp, grind =]
 theorem contactVolumeForm_apply (α : SmoothForm I M ℝ 1) (n : ℕ) (x : M) :
-    (α.contactVolumeForm n).1 x =
+    (α.contactVolumeForm n).val x =
       ((n.factorial : ℝ)⁻¹) •
         ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.1 x) ((mextDeriv α.1 x).wedgePow n) := by
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.val x) ((mextDeriv α.val x).wedgePow n) := by
   rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply, contactTopForm_apply]
 
 /-- In degree $n = 0$, the unnormalized contact top form $\Upsilon_{\alpha, 0}$ is $\alpha$. -/
@@ -207,7 +212,8 @@ theorem contactTopForm_zero (α : SmoothForm I M ℝ 1) : α.contactTopForm 0 = 
   ext x v
   rw [contactTopForm_apply]
   change (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.1 x) ((mextDeriv α.1 x).wedgePow 0)) v = α.1 x v
+    (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.val x) ((mextDeriv α.val x).wedgePow 0)) v =
+      α.val x v
   rw [ContinuousAlternatingMap.pairedWedge_apply_zero_right, ContinuousLinearMap.mul_apply',
     ContinuousAlternatingMap.wedgePow_zero_apply, mul_one]
 
@@ -251,20 +257,21 @@ theorem contactVolumeForm_neg (α : SmoothForm I M ℝ 1) (n : ℕ) :
 
 private theorem pairedWedge_wedgePow_mextDeriv_of_eventuallyEq_smul
     {α : SmoothForm I M ℝ 1} {β : RoughForm I M ℝ 1} {f : M → ℝ} {x : M} (n : ℕ)
-    (hf : MDifferentiableAt I 𝓘(ℝ, ℝ) f x) (hβ : ∀ᶠ y in 𝓝 x, β y = f y • α.1 y) :
+    (hf : MDifferentiableAt I 𝓘(ℝ, ℝ) f x) (hβ : ∀ᶠ y in 𝓝 x, β y = f y • α.val y) :
     ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (β x) ((mextDeriv β x).wedgePow n) =
-      (f x) ^ (n + 1) • (α.contactTopForm n).1 x := by
-  have hβx : β x = f x • α.1 x := hβ.self_of_nhds
+      (f x) ^ (n + 1) • (α.contactTopForm n).val x := by
+  have hβx : β x = f x • α.val x := hβ.self_of_nhds
   have hdβ : mextDeriv β x =
       ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (mextDeriv (RoughForm.ofFunction I f) x) (α.1 x) +
-        f x • mextDeriv α.1 x := by
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (mextDeriv (RoughForm.ofFunction I f) x)
+          (α.val x) +
+        f x • mextDeriv α.val x := by
     rw [mextDeriv_congr_of_eventuallyEq hβ]
     ext v
     have hv : (![v 0, v 1] : Fin 2 → TangentSpace I x) = v := by ext i; fin_cases i <;> rfl
-    rw [← hv, mextDeriv_fun_smul hf (α.mdifferentiableAt x), ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, RoughForm.wedge_def,
+    rw [← hv, mextDeriv_fun_smul hf (α.mdifferentiableAt x), add_apply,
+      smul_apply, smul_eq_mul, RoughForm.wedge_def,
       RoughForm.wedgeWith_apply']
     rfl
   rw [hβx, hdβ, ContinuousAlternatingMap.pairedWedge_smul_left,
@@ -276,8 +283,8 @@ private theorem pairedWedge_wedgePow_mextDeriv_of_eventuallyEq_smul
 function $f$ of class $C^1$ at $x$, then
 $(\Upsilon_{\beta, n})_x = f(x)^{n + 1} (\Upsilon_{\alpha, n})_x$. -/
 theorem contactTopForm_apply_of_eventuallyEq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ} {x : M}
-    (n : ℕ) (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x) (hβ : ∀ᶠ y in 𝓝 x, β.1 y = f y • α.1 y) :
-    (β.contactTopForm n).1 x = (f x) ^ (n + 1) • (α.contactTopForm n).1 x := by
+    (n : ℕ) (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x) (hβ : ∀ᶠ y in 𝓝 x, β.val y = f y • α.val y) :
+    (β.contactTopForm n).val x = (f x) ^ (n + 1) • (α.contactTopForm n).val x := by
   rw [contactTopForm_apply]
   exact pairedWedge_wedgePow_mextDeriv_of_eventuallyEq_smul n (hf.mdifferentiableAt one_ne_zero) hβ
 
@@ -285,8 +292,8 @@ theorem contactTopForm_apply_of_eventuallyEq_smul {α β : SmoothForm I M ℝ 1}
 $C^1$ function $f : M \to \mathbb{R}$, then
 $(\Upsilon_{\beta, n})_x = f(x)^{n + 1} (\Upsilon_{\alpha, n})_x$. -/
 theorem contactTopForm_apply_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ} (n : ℕ)
-    (hf : ContMDiff I 𝓘(ℝ, ℝ) 1 f) (hβ : ∀ y, β.1 y = f y • α.1 y) (x : M) :
-    (β.contactTopForm n).1 x = (f x) ^ (n + 1) • (α.contactTopForm n).1 x :=
+    (hf : ContMDiff I 𝓘(ℝ, ℝ) 1 f) (hβ : ∀ y, β.val y = f y • α.val y) (x : M) :
+    (β.contactTopForm n).val x = (f x) ^ (n + 1) • (α.contactTopForm n).val x :=
   contactTopForm_apply_of_eventuallyEq_smul n (hf x) (Eventually.of_forall hβ)
 
 /-- Local conformal rescaling of $\Omega_{\alpha, n}$: if $\beta = f \alpha$ near $x$ for a
@@ -294,8 +301,8 @@ function $f$ of class $C^1$ at $x$, then
 $(\Omega_{\beta, n})_x = f(x)^{n + 1} (\Omega_{\alpha, n})_x$. -/
 theorem contactVolumeForm_apply_of_eventuallyEq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ}
     {x : M} (n : ℕ) (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x)
-    (hβ : ∀ᶠ y in 𝓝 x, β.1 y = f y • α.1 y) :
-    (β.contactVolumeForm n).1 x = (f x) ^ (n + 1) • (α.contactVolumeForm n).1 x := by
+    (hβ : ∀ᶠ y in 𝓝 x, β.val y = f y • α.val y) :
+    (β.contactVolumeForm n).val x = (f x) ^ (n + 1) • (α.contactVolumeForm n).val x := by
   rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply,
     contactTopForm_apply_of_eventuallyEq_smul n hf hβ, smul_comm, contactVolumeForm,
     Submodule.coe_smul, Pi.smul_apply]
@@ -304,8 +311,8 @@ theorem contactVolumeForm_apply_of_eventuallyEq_smul {α β : SmoothForm I M ℝ
 $C^1$ function $f : M \to \mathbb{R}$, then
 $(\Omega_{\beta, n})_x = f(x)^{n + 1} (\Omega_{\alpha, n})_x$. -/
 theorem contactVolumeForm_apply_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ} (n : ℕ)
-    (hf : ContMDiff I 𝓘(ℝ, ℝ) 1 f) (hβ : ∀ y, β.1 y = f y • α.1 y) (x : M) :
-    (β.contactVolumeForm n).1 x = (f x) ^ (n + 1) • (α.contactVolumeForm n).1 x :=
+    (hf : ContMDiff I 𝓘(ℝ, ℝ) 1 f) (hβ : ∀ y, β.val y = f y • α.val y) (x : M) :
+    (β.contactVolumeForm n).val x = (f x) ^ (n + 1) • (α.contactVolumeForm n).val x :=
   contactVolumeForm_apply_of_eventuallyEq_smul n (hf x) (Eventually.of_forall hβ)
 
 end DefinitionsAndRescaling
@@ -341,7 +348,7 @@ $d\alpha_x$, defined for any contact form $\alpha$ on a smooth manifold. -/
 def IsContactForm.kerSymplecticFormAt {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (x : M) :
     SymplecticForm (α.kerDistribution x) where
   toBilinForm := ((mextDerivₗ I 1 α).bilinFormAt x).restrict (α.kerDistribution x)
-  isAlt v := (isAlt_bilinFormAt (mextDerivₗ I 1 α) x) v.1
+  isAlt v := (isAlt_bilinFormAt (mextDerivₗ I 1 α) x) v.val
   nondegenerate := by
     rw [kerDistribution_def]
     exact (isContactForm_def.1 hα x).nondegenerate_restrict
@@ -350,7 +357,7 @@ def IsContactForm.kerSymplecticFormAt {α : SmoothForm I M ℝ 1} (hα : α.IsCo
 @[simp, grind =]
 theorem IsContactForm.kerSymplecticFormAt_apply {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
     (x : M) (v w : α.kerDistribution x) :
-    hα.kerSymplecticFormAt x v w = mextDeriv α.1 x ![v.1, w.1] := by
+    hα.kerSymplecticFormAt x v w = mextDeriv α.val x ![v.val, w.val] := by
   simp [kerSymplecticFormAt]
 
 variable [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1} {n : ℕ}
@@ -359,14 +366,14 @@ variable [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1} {n : ℕ}
 if its unnormalized contact top form $\Upsilon_{\alpha, n}$ vanishes nowhere. -/
 theorem isContactForm_iff_contactTopForm_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)
     (α : SmoothForm I M ℝ 1) :
-    α.IsContactForm ↔ ∀ x, (α.contactTopForm n).1 x ≠ 0 :=
+    α.IsContactForm ↔ ∀ x, (α.contactTopForm n).val x ≠ 0 :=
   isContactForm_iff_wedge_wedgePow_apply_ne_zero hn α
 
 /-- On a manifold of dimension $2n + 1$, a smooth one-form $\alpha$ is a contact form if and only
 if its normalized contact volume form $\Omega_{\alpha, n}$ vanishes nowhere. -/
 theorem isContactForm_iff_contactVolumeForm_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)
     (α : SmoothForm I M ℝ 1) :
-    α.IsContactForm ↔ ∀ x, (α.contactVolumeForm n).1 x ≠ 0 := by
+    α.IsContactForm ↔ ∀ x, (α.contactVolumeForm n).val x ≠ 0 := by
   rw [isContactForm_iff_contactTopForm_apply_ne_zero hn]
   refine forall_congr' fun x ↦ ?_
   rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply,
@@ -376,23 +383,23 @@ theorem isContactForm_iff_contactVolumeForm_apply_ne_zero (hn : finrank ℝ E = 
 nowhere. -/
 theorem IsContactForm.contactTopForm_apply_ne_zero (hα : α.IsContactForm)
     (hn : finrank ℝ E = 2 * n + 1) (x : M) :
-    (α.contactTopForm n).1 x ≠ 0 :=
+    (α.contactTopForm n).val x ≠ 0 :=
   (isContactForm_iff_contactTopForm_apply_ne_zero hn α).1 hα x
 
 /-- The normalized contact volume form of a contact form on a $(2n + 1)$-manifold vanishes
 nowhere. -/
 theorem IsContactForm.contactVolumeForm_apply_ne_zero (hα : α.IsContactForm)
     (hn : finrank ℝ E = 2 * n + 1) (x : M) :
-    (α.contactVolumeForm n).1 x ≠ 0 :=
+    (α.contactVolumeForm n).val x ≠ 0 :=
   (isContactForm_iff_contactVolumeForm_apply_ne_zero hn α).1 hα x
 
 /-- Pointwise Reeb contraction of $\Upsilon_{\alpha, n}$: inserting $R_\alpha(x)$ into
 $\Upsilon_{\alpha, n}$ on any tuple $w$ of $2n$ tangent vectors recovers $(d\alpha_x)^n(w)$. -/
 theorem IsContactForm.contactTopForm_apply_reebVectorField_vecCons (hα : α.IsContactForm)
     (n : ℕ) (x : M) (w : Fin (2 * n) → TangentSpace I x) :
-    (α.contactTopForm n).1 x
+    (α.contactTopForm n).val x
       (Matrix.vecCons (α.reebVectorField x) w ∘ Fin.cast (Nat.add_comm 1 (2 * n))) =
-      ((mextDerivₗ I 1 α).wedgePow n).1 x w := by
+      ((mextDerivₗ I 1 α).wedgePow n).val x w := by
   rw [contactTopForm_apply, wedgePow_apply, mextDerivₗ_apply]
   cases n with
   | zero =>
@@ -417,12 +424,12 @@ theorem IsContactForm.contactTopForm_apply_reebVectorField_vecCons (hα : α.IsC
         rfl
     rw [hcons, ← ContinuousAlternatingMap.curryLeftTopological_apply_apply (n := 1 + (2 * m + 1)),
       ContinuousAlternatingMap.curryLeftTopological_pairedWedge (k := 0) (l := 2 * m + 1),
-      ContinuousAlternatingMap.curryLeftTopological_wedgePow_succ_eq_zero (mextDeriv α.1 x) m
+      ContinuousAlternatingMap.curryLeftTopological_wedgePow_succ_eq_zero (mextDeriv α.val x) m
         (hα.mextDeriv_reebVectorField_left x),
-      ContinuousAlternatingMap.pairedWedge_zero_right, ContinuousAlternatingMap.coe_zero,
+      ContinuousAlternatingMap.pairedWedge_zero_right, FunLike.coe_zero,
       Pi.zero_apply, smul_zero, add_zero, ContinuousAlternatingMap.pairedWedge_apply_zero_left,
       ContinuousLinearMap.mul_apply']
-    have h0 : ContinuousAlternatingMap.curryLeftTopological (n := 0) (α.1 x)
+    have h0 : ContinuousAlternatingMap.curryLeftTopological (n := 0) (α.val x)
         (α.reebVectorField x) 0 = 1 := by
       rw [ContinuousAlternatingMap.curryLeftTopological_apply_apply]
       have hv : Matrix.vecCons (α.reebVectorField x) (0 : Fin 0 → TangentSpace I x) =
@@ -436,8 +443,8 @@ vector field $R_\alpha$ equals $(d\alpha)^n$. -/
 theorem IsContactForm.interior_reebVectorField_contactTopForm (hα : α.IsContactForm) (n : ℕ) :
     RoughForm.interior α.reebVectorField
       (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-        (Nat.add_comm 1 (2 * n)) (α.contactTopForm n)).1 =
-      ((mextDerivₗ I 1 α).wedgePow n).1 := by
+        (Nat.add_comm 1 (2 * n)) (α.contactTopForm n)).val =
+      ((mextDerivₗ I 1 α).wedgePow n).val := by
   ext x w
   rw [RoughForm.interior_apply, SmoothForm.cast_apply]
   exact hα.contactTopForm_apply_reebVectorField_vecCons n x w
@@ -446,10 +453,10 @@ theorem IsContactForm.interior_reebVectorField_contactTopForm (hα : α.IsContac
 $\Omega_{\alpha, n}$ recovers $\frac{1}{n!}(d\alpha_x)^n$. -/
 theorem IsContactForm.contactVolumeForm_apply_reebVectorField_vecCons (hα : α.IsContactForm)
     (n : ℕ) (x : M) (w : Fin (2 * n) → TangentSpace I x) :
-    (α.contactVolumeForm n).1 x
+    (α.contactVolumeForm n).val x
       (Matrix.vecCons (α.reebVectorField x) w ∘ Fin.cast (Nat.add_comm 1 (2 * n))) =
-      ((n.factorial : ℝ)⁻¹) * ((mextDerivₗ I 1 α).wedgePow n).1 x w := by
-  rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+      ((n.factorial : ℝ)⁻¹) * ((mextDerivₗ I 1 α).wedgePow n).val x w := by
+  rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply, smul_apply,
     hα.contactTopForm_apply_reebVectorField_vecCons, smul_eq_mul]
 
 /-- Darboux--Reeb normalization of $\Upsilon_{\alpha, n}$: on an augmented Darboux--Reeb tuple
@@ -458,13 +465,13 @@ $(\ker \alpha_x, d\alpha_x)$, $\Upsilon_{\alpha, n}$ takes the value $n!$. -/
 theorem IsContactForm.contactTopForm_apply_reebVectorField_darbouxBasis (hα : α.IsContactForm)
     {x : M} {b : Basis (Fin n × Fin 2) ℝ (α.kerDistribution x)}
     (hb : (hα.kerSymplecticFormAt x).IsDarbouxBasis b) :
-    (α.contactTopForm n).1 x
+    (α.contactTopForm n).val x
       (Matrix.vecCons (α.reebVectorField x)
-        (fun r : Fin (2 * n) ↦ (b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))).1) ∘
+        (fun r : Fin (2 * n) ↦ (b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))).val) ∘
         Fin.cast (Nat.add_comm 1 (2 * n))) = n.factorial := by
   rw [hα.contactTopForm_apply_reebVectorField_vecCons, wedgePow_apply, mextDerivₗ_apply]
-  exact ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv (mextDeriv α.1 x)
-    (fun p ↦ (b p).1)
+  exact ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv (mextDeriv α.val x)
+    (fun p ↦ (b p).val)
     (fun i j ↦ by rw [← hα.kerSymplecticFormAt_apply, hb.apply_fst_fst])
     (fun i j ↦ by rw [← hα.kerSymplecticFormAt_apply, hb.apply_fst_snd])
 
@@ -474,11 +481,11 @@ $(\ker \alpha_x, d\alpha_x)$, $\Omega_{\alpha, n}$ takes the value $1$. -/
 theorem IsContactForm.contactVolumeForm_apply_reebVectorField_darbouxBasis (hα : α.IsContactForm)
     {x : M} {b : Basis (Fin n × Fin 2) ℝ (α.kerDistribution x)}
     (hb : (hα.kerSymplecticFormAt x).IsDarbouxBasis b) :
-    (α.contactVolumeForm n).1 x
+    (α.contactVolumeForm n).val x
       (Matrix.vecCons (α.reebVectorField x)
-        (fun r : Fin (2 * n) ↦ (b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))).1) ∘
+        (fun r : Fin (2 * n) ↦ (b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))).val) ∘
         Fin.cast (Nat.add_comm 1 (2 * n))) = 1 := by
-  rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [contactVolumeForm, Submodule.coe_smul, Pi.smul_apply, smul_apply,
     hα.contactTopForm_apply_reebVectorField_darbouxBasis hb, smul_eq_mul,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
 
@@ -497,12 +504,12 @@ theorem IsContactForm.interior_reebVectorField_contactVolumeForm
     (hα : α.IsContactForm) (n : ℕ) :
     RoughForm.interior α.reebVectorField
       (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-        (Nat.add_comm 1 (2 * n)) (α.contactVolumeForm n)).1 =
-      (SmoothTwoForm.volumeForm (mextDerivₗ I 1 α) n).1 := by
+        (Nat.add_comm 1 (2 * n)) (α.contactVolumeForm n)).val =
+      (SmoothTwoForm.volumeForm (mextDerivₗ I 1 α) n).val := by
   ext x w
   rw [RoughForm.interior_apply, SmoothForm.cast_apply,
     hα.contactVolumeForm_apply_reebVectorField_vecCons, SmoothTwoForm.volumeForm_apply,
-    mextDerivₗ_apply, ContinuousAlternatingMap.smul_apply, wedgePow_apply, mextDerivₗ_apply,
+    mextDerivₗ_apply, smul_apply, wedgePow_apply, mextDerivₗ_apply,
     smul_eq_mul]
 
 end FiniteDimensionalSmooth
@@ -525,23 +532,23 @@ back at $x$ to $\exp\bigl((n + 1)\int_0^t (R_\alpha f)(\varphi_s x)\,ds\bigr)
 theorem mpullback_flowOf_contactTopForm_apply (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ)
     {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain X) :
-    TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).1 x =
+    TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).val x =
       Real.exp ((n + 1 : ℝ) * ∫ s in 0..t,
         mvfderiv I f (flowOf X s x) (α.reebVectorField (flowOf X s x))) •
-        (α.contactTopForm n).1 x := by
+        (α.contactTopForm n).val x := by
   have hX2 : ContMDiff I I.tangent 2 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
     hX.contMDiff hα (by simp) (by norm_num [hf])
   have hX1 := hX2.of_le one_le_two
   have hφ : ContMDiffAt I I 2 (flowOf X t) x :=
     contMDiffAt_flowOf_comp (n := 2) one_le_two hX2 contMDiffAt_const contMDiffAt_id hx
   have hα1 : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α.1 y)) (flowOf X t x) :=
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α.val y)) (flowOf X t x) :=
     (α.contMDiff.of_le (by simp)) _
-  have hp : TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).1 x =
+  have hp : TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).val x =
       ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-        (TauCeti.mpullback I I (flowOf X t) α.1 x)
-        ((mextDeriv (TauCeti.mpullback I I (flowOf X t) α.1) x).wedgePow n) := by
+        (TauCeti.mpullback I I (flowOf X t) α.val x)
+        ((mextDeriv (TauCeti.mpullback I I (flowOf X t) α.val) x).wedgePow n) := by
     have hpull_x {k : ℕ} (η : RoughForm I M ℝ k) :
         TauCeti.mpullback I I (flowOf X t) η x =
           (η (flowOf X t x)).compContinuousLinearMap (mfderiv I I (flowOf X t) x) :=
@@ -556,9 +563,9 @@ theorem mpullback_flowOf_contactTopForm_apply (hα : α.IsContactForm)
     ((isOpen_flowDomain hX1).preimage (continuous_const.prodMk continuous_id)).mem_nhds hx
   let g : M → ℝ := fun y ↦ Real.exp (∫ s in 0..t,
     mvfderiv I f (flowOf X s y) (α.reebVectorField (flowOf X s y)))
-  have hev : ∀ᶠ y in 𝓝 x, TauCeti.mpullback I I (flowOf X t) α.1 y = g y • α.1 y :=
+  have hev : ∀ᶠ y in 𝓝 x, TauCeti.mpullback I I (flowOf X t) α.val y = g y • α.val y :=
     hopen.mono fun y hy ↦ hX.mpullback_flowOf_apply hα hf hy
-  let β : RoughForm I M ℝ 1 := TauCeti.mpullback I I (flowOf X t) α.1
+  let β : RoughForm I M ℝ 1 := TauCeti.mpullback I I (flowOf X t) α.val
   have hβd : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (β y)) x :=
     (((α.contMDiff _).of_le (m := 1) (by simp)).mpullback_form hφ le_rfl).mdifferentiableAt
@@ -570,8 +577,8 @@ theorem mpullback_flowOf_contactTopForm_apply (hα : α.IsContactForm)
     have hvec : (fun _ : Fin 1 ↦ α.reebVectorField y) = ![α.reebVectorField y] := by
       ext i; fin_cases i; rfl
     change (β y) (fun _ : Fin 1 ↦ α.reebVectorField y) = g y
-    rw [hvec, show β y = TauCeti.mpullback I I (flowOf X t) α.1 y from rfl, hy,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, hα.apply_reebVectorField, mul_one]
+    rw [hvec, show β y = TauCeti.mpullback I I (flowOf X t) α.val y from rfl, hy,
+      smul_apply, smul_eq_mul, hα.apply_reebVectorField, mul_one]
   have hgd : MDifferentiableAt I 𝓘(ℝ, ℝ) g x := by
     have h1 : MDifferentiableAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
         (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
@@ -580,7 +587,7 @@ theorem mpullback_flowOf_contactTopForm_apply (hα : α.IsContactForm)
             (β y))) x :=
       mdifferentiableAt_ofSubsingleton_iff.mp (by simpa using hβd)
     have happ := h1.clm_bundle_apply ((hα.contMDiff_reebVectorField x).mdifferentiableAt (by simp))
-    rw [mdifferentiableAt_section] at happ
+    rw [mdifferentiableAt_section_iff] at happ
     have happ' : MDifferentiableAt I 𝓘(ℝ, ℝ)
         (fun y ↦ ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ (0 : Fin 1)).symm
           (β y)) (α.reebVectorField y)) x := by
@@ -588,7 +595,7 @@ theorem mpullback_flowOf_contactTopForm_apply (hα : α.IsContactForm)
     exact happ'.congr_of_eventuallyEq hgeval.symm
   rw [hp, pairedWedge_wedgePow_mextDeriv_of_eventuallyEq_smul n hgd hev]
   congr 1
-  simp only [g, ← Real.exp_nat_mul]
+  simp only [g, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 
@@ -599,10 +606,10 @@ back at $x$ to $\exp\bigl((n + 1)\int_0^t (R_\alpha f)(\varphi_s x)\,ds\bigr)
 theorem mpullback_flowOf_contactVolumeForm_apply (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ)
     {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain X) :
-    TauCeti.mpullback I I (flowOf X t) (α.contactVolumeForm n).1 x =
+    TauCeti.mpullback I I (flowOf X t) (α.contactVolumeForm n).val x =
       Real.exp ((n + 1 : ℝ) * ∫ s in 0..t,
         mvfderiv I f (flowOf X s x) (α.reebVectorField (flowOf X s x))) •
-        (α.contactVolumeForm n).1 x := by
+        (α.contactVolumeForm n).val x := by
   rw [contactVolumeForm, Submodule.coe_smul, TauCeti.mpullback_smul, Pi.smul_apply,
     Pi.smul_apply, hX.mpullback_flowOf_contactTopForm_apply hα hf n hx, smul_comm]
 
@@ -610,17 +617,17 @@ theorem mpullback_flowOf_contactVolumeForm_apply (hα : α.IsContactForm)
 $(\mathcal{L}_{X_f} \Upsilon_{\alpha, n})_x = (n + 1)(R_\alpha f)(x) (\Upsilon_{\alpha, n})_x$. -/
 theorem mlieDerivForm_contactTopForm_apply (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ) (x : M) :
-    mlieDerivForm X (α.contactTopForm n).1 x =
-      ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactTopForm n).1 x := by
+    mlieDerivForm X (α.contactTopForm n).val x =
+      ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactTopForm n).val x := by
   have hX2 : ContMDiff I I.tangent 2 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
     hX.contMDiff hα (by simp) (by norm_num [hf])
   have hX1 := hX2.of_le one_le_two
-  have hd := hasDerivAt_mpullback_flowOf_zero hX2 x ((α.contactTopForm n).mdifferentiable x)
+  have hd := hasDerivAt_mpullback_flowOf_zero hX1 x ((α.contactTopForm n).mdifferentiable x)
   let U : Set ℝ := {s | (s, x) ∈ flowDomain X}
   have hU_open : IsOpen U :=
     (isOpen_flowDomain hX1).preimage (continuous_id.prodMk continuous_const)
   obtain ⟨δ, hδ, hIcc⟩ : ∃ δ > 0, Icc (-δ) δ ⊆ U := by
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU_open 0 (mem_flowDomain_zero hX1 x)
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU_open 0 (mem_flowDomain_zero (hX1 x))
     refine ⟨r / 2, half_pos hr, fun s hs ↦ hball ?_⟩
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]
     exact ⟨by linarith [hs.1], by linarith [hs.2]⟩
@@ -633,24 +640,24 @@ theorem mlieDerivForm_contactTopForm_apply (hα : α.IsContactForm)
   have hle : -δ ≤ δ := by linarith
   let h' : ℝ → ℝ := fun u ↦ h (projIcc (-δ) δ hle u)
   have hh' : Continuous h' :=
-    (hh_cont.mono hIcc).comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    (hh_cont.mono hIcc).comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun _ ↦ Subtype.mem _
   have hint_deriv : HasDerivAt (fun t ↦ ∫ s in 0..t, h' s) (h' 0) 0 :=
     (hh'.integral_hasStrictDerivAt 0 0).hasDerivAt
   have hexp_deriv : HasDerivAt (fun t ↦ Real.exp ((n + 1 : ℝ) * ∫ s in 0..t, h' s))
       ((n + 1 : ℝ) * h' 0) 0 := by
     simpa [intervalIntegral.integral_same] using (hint_deriv.const_mul (n + 1 : ℝ)).exp
-  let ω₀ : E [⋀^Fin (1 + 2 * n)]→L[ℝ] ℝ := (α.contactTopForm n).1 x
+  let ω₀ : E [⋀^Fin (1 + 2 * n)]→L[ℝ] ℝ := (α.contactTopForm n).val x
   have hsmul_deriv : HasDerivAt (F := E [⋀^Fin (1 + 2 * n)]→L[ℝ] ℝ)
       (fun t ↦ Real.exp ((n + 1 : ℝ) * ∫ s in 0..t, h' s) • ω₀)
       (((n + 1 : ℝ) * h' 0) • ω₀) 0 :=
     hexp_deriv.smul_const ω₀
-  have heq : (fun t ↦ TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).1 x) =ᶠ[𝓝 0]
+  have heq : (fun t ↦ TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).val x) =ᶠ[𝓝 0]
       fun t ↦ Real.exp ((n + 1 : ℝ) * ∫ s in 0..t, h' s) • ω₀ := by
     filter_upwards [Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ] with t ht
     have htIcc : t ∈ Icc (-δ) δ := Ioo_subset_Icc_self ht
-    change TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).1 x =
-      Real.exp ((n + 1 : ℝ) * ∫ s in 0..t, h' s) • (α.contactTopForm n).1 x
+    change TauCeti.mpullback I I (flowOf X t) (α.contactTopForm n).val x =
+      Real.exp ((n + 1 : ℝ) * ∫ s in 0..t, h' s) • (α.contactTopForm n).val x
     rw [hX.mpullback_flowOf_contactTopForm_apply hα hf n (hIcc htIcc)]
     have hint_eq : ∫ s in 0..t, h s = ∫ s in 0..t, h' s :=
       intervalIntegral.integral_congr fun s hs ↦ by
@@ -660,7 +667,7 @@ theorem mlieDerivForm_contactTopForm_apply (hα : α.IsContactForm)
   have h0 : h' 0 = mvfderiv I f x (α.reebVectorField x) := by
     dsimp only [h', h]
     rw [projIcc_of_mem hle ⟨neg_nonpos.mpr hδ.le, hδ.le⟩, flowOf_zero]
-  change mlieDerivForm X (α.contactTopForm n).1 x =
+  change mlieDerivForm X (α.contactTopForm n).val x =
     ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • ω₀
   rw [← h0]
   exact (hd.congr_of_eventuallyEq heq.symm).unique hsmul_deriv
@@ -669,16 +676,16 @@ theorem mlieDerivForm_contactTopForm_apply (hα : α.IsContactForm)
 $\mathcal{L}_{X_f} \Upsilon_{\alpha, n} = (n + 1)(R_\alpha f)\,\Upsilon_{\alpha, n}$. -/
 theorem mlieDerivForm_contactTopForm (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ) :
-    mlieDerivForm X (α.contactTopForm n).1 =
-      fun x ↦ ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactTopForm n).1 x :=
+    mlieDerivForm X (α.contactTopForm n).val =
+      fun x ↦ ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactTopForm n).val x :=
   funext (hX.mlieDerivForm_contactTopForm_apply hα hf n)
 
 /-- Pointwise contact Liouville divergence formula for $\Omega_{\alpha, n}$:
 $(\mathcal{L}_{X_f} \Omega_{\alpha, n})_x = (n + 1)(R_\alpha f)(x) (\Omega_{\alpha, n})_x$. -/
 theorem mlieDerivForm_contactVolumeForm_apply (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ) (x : M) :
-    mlieDerivForm X (α.contactVolumeForm n).1 x =
-      ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactVolumeForm n).1 x := by
+    mlieDerivForm X (α.contactVolumeForm n).val x =
+      ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) • (α.contactVolumeForm n).val x := by
   rw [contactVolumeForm, Submodule.coe_smul, mlieDerivForm_smul, Pi.smul_apply,
     Pi.smul_apply, hX.mlieDerivForm_contactTopForm_apply hα hf n x, smul_comm]
 
@@ -686,9 +693,9 @@ theorem mlieDerivForm_contactVolumeForm_apply (hα : α.IsContactForm)
 $\mathcal{L}_{X_f} \Omega_{\alpha, n} = (n + 1)(R_\alpha f)\,\Omega_{\alpha, n}$. -/
 theorem mlieDerivForm_contactVolumeForm (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f) (n : ℕ) :
-    mlieDerivForm X (α.contactVolumeForm n).1 =
+    mlieDerivForm X (α.contactVolumeForm n).val =
       fun x ↦ ((n + 1 : ℝ) * mvfderiv I f x (α.reebVectorField x)) •
-        (α.contactVolumeForm n).1 x :=
+        (α.contactVolumeForm n).val x :=
   funext (hX.mlieDerivForm_contactVolumeForm_apply hα hf n)
 
 /-- On a boundaryless contact manifold of dimension $2n + 1$, the contact Hamiltonian vector field
@@ -697,7 +704,7 @@ $R_\alpha f = 0$ everywhere. -/
 theorem mlieDerivForm_contactVolumeForm_eq_zero_iff (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f)
     (hn : finrank ℝ E = 2 * n + 1) :
-    mlieDerivForm X (α.contactVolumeForm n).1 = 0 ↔
+    mlieDerivForm X (α.contactVolumeForm n).val = 0 ↔
       ∀ x, mvfderiv I f x (α.reebVectorField x) = 0 := by
   rw [hX.mlieDerivForm_contactVolumeForm hα hf n, funext_iff]
   refine forall_congr' fun x ↦ ?_
@@ -709,8 +716,8 @@ theorem mlieDerivForm_contactVolumeForm_eq_zero_iff (hα : α.IsContactForm)
 theorem mlieDerivForm_contactVolumeForm_eq_zero_iff_mpullback_flowOf_eq (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f)
     (hn : finrank ℝ E = 2 * n + 1) :
-    mlieDerivForm X (α.contactVolumeForm n).1 = 0 ↔
-      ∀ t x, (t, x) ∈ flowDomain X → TauCeti.mpullback I I (flowOf X t) α.1 x = α.1 x :=
+    mlieDerivForm X (α.contactVolumeForm n).val = 0 ↔
+      ∀ t x, (t, x) ∈ flowDomain X → TauCeti.mpullback I I (flowOf X t) α.val x = α.val x :=
   (hX.mlieDerivForm_contactVolumeForm_eq_zero_iff hα hf hn).trans
     (hX.mpullback_flowOf_apply_eq_self_iff hα hf).symm
 
@@ -720,8 +727,8 @@ theorem mpullback_flowOf_contactVolumeForm_eq_iff (hα : α.IsContactForm)
     (hX : α.IsContactHamiltonianVectorField f X) (hf : ContMDiff I 𝓘(ℝ) 3 f)
     (hn : finrank ℝ E = 2 * n + 1) :
     (∀ t x, (t, x) ∈ flowDomain X →
-        TauCeti.mpullback I I (flowOf X t) (α.contactVolumeForm n).1 x =
-          (α.contactVolumeForm n).1 x) ↔
+        TauCeti.mpullback I I (flowOf X t) (α.contactVolumeForm n).val x =
+          (α.contactVolumeForm n).val x) ↔
       ∀ x, mvfderiv I f x (α.reebVectorField x) = 0 := by
   have hX2 : ContMDiff I I.tangent 2 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
     hX.contMDiff hα (by simp) (by norm_num [hf])
@@ -730,14 +737,17 @@ theorem mpullback_flowOf_contactVolumeForm_eq_iff (hα : α.IsContactForm)
   · intro hflow
     rw [← hX.mlieDerivForm_contactVolumeForm_eq_zero_iff hα hf hn]
     funext x
-    have hd := hasDerivAt_mpullback_flowOf_zero hX2 x ((α.contactVolumeForm n).mdifferentiable x)
-    have hconst : (fun s ↦ TauCeti.mpullback I I (flowOf X s) (α.contactVolumeForm n).1 x) =ᶠ[𝓝 0]
-        fun _ ↦ (α.contactVolumeForm n).1 x := by
+    have hd := hasDerivAt_mpullback_flowOf_zero hX1 x ((α.contactVolumeForm n).mdifferentiable x)
+    have hconst : (fun s ↦
+        TauCeti.mpullback I I (flowOf X s) (α.contactVolumeForm n).val x) =ᶠ[𝓝 0]
+        fun _ ↦ (α.contactVolumeForm n).val x := by
       filter_upwards [((isOpen_flowDomain hX1).preimage
-        (continuous_id.prodMk continuous_const)).mem_nhds (mem_flowDomain_zero hX1 x)] with s hs
+        (continuous_id.prodMk continuous_const)).mem_nhds
+        (mem_flowDomain_zero (hX1 x))] with s hs
       exact hflow s x hs
     exact (hd.congr_of_eventuallyEq hconst.symm).unique
-      (hasDerivAt_const (F := E [⋀^Fin (1 + 2 * n)]→L[ℝ] ℝ) (0 : ℝ) ((α.contactVolumeForm n).1 x))
+      (hasDerivAt_const (F := E [⋀^Fin (1 + 2 * n)]→L[ℝ] ℝ) (0 : ℝ)
+        ((α.contactVolumeForm n).val x))
   · intro hRf t x hx
     rw [hX.mpullback_flowOf_contactVolumeForm_apply hα hf n hx]
     simp [hRf]
@@ -750,12 +760,12 @@ theorem mpullback_globalFlow_contactVolumeForm_apply (hα : α.IsContactForm)
     (hc : IsCompleteVectorField X) (n : ℕ) (t : ℝ) (x : M) :
     TauCeti.mpullback I I
         (globalFlow X (hX.contMDiff hα (n := 1) (by simp) (hf.of_le (by norm_num))) hc t)
-        (α.contactVolumeForm n).1 x =
+        (α.contactVolumeForm n).val x =
       Real.exp ((n + 1 : ℝ) * ∫ s in 0..t,
         mvfderiv I f (globalFlow X (hX.contMDiff hα (n := 1) (by simp) (hf.of_le (by norm_num)))
           hc s x) (α.reebVectorField (globalFlow X
             (hX.contMDiff hα (n := 1) (by simp) (hf.of_le (by norm_num))) hc s x))) •
-        (α.contactVolumeForm n).1 x := by
+        (α.contactVolumeForm n).val x := by
   rw [← flowOf_eq_globalFlow]
   exact hX.mpullback_flowOf_contactVolumeForm_apply hα hf n (hc.mem_flowDomain t x)
 
@@ -765,7 +775,7 @@ end IsContactHamiltonianVectorField
 $\mathcal{L}_{R_\alpha} \Upsilon_{\alpha, n} = 0$. -/
 theorem IsContactForm.mlieDerivForm_reebVectorField_contactTopForm (hα : α.IsContactForm)
     (n : ℕ) :
-    mlieDerivForm α.reebVectorField (α.contactTopForm n).1 = 0 := by
+    mlieDerivForm α.reebVectorField (α.contactTopForm n).val = 0 := by
   have hX : α.IsContactHamiltonianVectorField 1 α.reebVectorField :=
     hα.contactHamiltonianVectorField_one ▸
       hα.isContactHamiltonianVectorField_contactHamiltonianVectorField 1
@@ -777,7 +787,7 @@ theorem IsContactForm.mlieDerivForm_reebVectorField_contactTopForm (hα : α.IsC
 $\mathcal{L}_{R_\alpha} \Omega_{\alpha, n} = 0$. -/
 theorem IsContactForm.mlieDerivForm_reebVectorField_contactVolumeForm (hα : α.IsContactForm)
     (n : ℕ) :
-    mlieDerivForm α.reebVectorField (α.contactVolumeForm n).1 = 0 := by
+    mlieDerivForm α.reebVectorField (α.contactVolumeForm n).val = 0 := by
   rw [contactVolumeForm, Submodule.coe_smul, mlieDerivForm_smul,
     hα.mlieDerivForm_reebVectorField_contactTopForm, smul_zero]
 
@@ -785,8 +795,8 @@ theorem IsContactForm.mlieDerivForm_reebVectorField_contactVolumeForm (hα : α.
 theorem IsContactForm.mpullback_flowOf_reebVectorField_contactTopForm_apply
     (hα : α.IsContactForm) (n : ℕ) {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain α.reebVectorField) :
-    TauCeti.mpullback I I (flowOf α.reebVectorField t) (α.contactTopForm n).1 x =
-      (α.contactTopForm n).1 x := by
+    TauCeti.mpullback I I (flowOf α.reebVectorField t) (α.contactTopForm n).val x =
+      (α.contactTopForm n).val x := by
   have hX : α.IsContactHamiltonianVectorField 1 α.reebVectorField :=
     hα.contactHamiltonianVectorField_one ▸
       hα.isContactHamiltonianVectorField_contactHamiltonianVectorField 1
@@ -797,8 +807,8 @@ theorem IsContactForm.mpullback_flowOf_reebVectorField_contactTopForm_apply
 theorem IsContactForm.mpullback_flowOf_reebVectorField_contactVolumeForm_apply
     (hα : α.IsContactForm) (n : ℕ) {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain α.reebVectorField) :
-    TauCeti.mpullback I I (flowOf α.reebVectorField t) (α.contactVolumeForm n).1 x =
-      (α.contactVolumeForm n).1 x := by
+    TauCeti.mpullback I I (flowOf α.reebVectorField t) (α.contactVolumeForm n).val x =
+      (α.contactVolumeForm n).val x := by
   rw [contactVolumeForm, Submodule.coe_smul, TauCeti.mpullback_smul, Pi.smul_apply,
     hα.mpullback_flowOf_reebVectorField_contactTopForm_apply n hx, ← Pi.smul_apply]
 
@@ -807,8 +817,8 @@ $\Omega_{\alpha, n}$. -/
 theorem IsContactForm.mpullback_globalFlow_reebVectorField_contactVolumeForm
     (hα : α.IsContactForm) (hc : IsCompleteVectorField α.reebVectorField) (n : ℕ) (t : ℝ) :
     TauCeti.mpullback I I (globalFlow α.reebVectorField
-      (hα.contMDiff_reebVectorField.of_le (by simp)) hc t) (α.contactVolumeForm n).1 =
-      (α.contactVolumeForm n).1 := by
+      (hα.contMDiff_reebVectorField.of_le (by simp)) hc t) (α.contactVolumeForm n).val =
+      (α.contactVolumeForm n).val := by
   funext x
   rw [← flowOf_eq_globalFlow]
   exact hα.mpullback_flowOf_reebVectorField_contactVolumeForm_apply n (hc.mem_flowDomain t x)
@@ -852,7 +862,7 @@ theorem mvfderiv_fst_reebVectorField_standardContactForm (p : ℝ × ℝ × ℝ)
 $f(x, y, z) = z$, $\mathcal{L}_{X_z} \Omega_{\alpha, 1} = 2\,\Omega_{\alpha, 1} \neq 0$. -/
 theorem mlieDerivForm_standardContactForm_z_ne_zero :
     mlieDerivForm (standardContactForm.contactHamiltonianVectorField fun q : ℝ × ℝ × ℝ ↦ q.2.2)
-      (standardContactForm.contactVolumeForm 1).1 ≠ 0 := by
+      (standardContactForm.contactVolumeForm 1).val ≠ 0 := by
   have hf : ContMDiff 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ) 3 (fun q : ℝ × ℝ × ℝ ↦ q.2.2) :=
     (contDiff_snd.comp contDiff_snd).contMDiff
   have hdim : finrank ℝ (ℝ × ℝ × ℝ) = 2 * 1 + 1 := by simp [Module.finrank_prod]
@@ -869,7 +879,7 @@ theorem mlieDerivForm_standardContactForm_z_ne_zero :
 $f(x, y, z) = x$, $\mathcal{L}_{X_x} \Omega_{\alpha, 1} = 0$. -/
 theorem mlieDerivForm_standardContactForm_x_eq_zero :
     mlieDerivForm (standardContactForm.contactHamiltonianVectorField fun q : ℝ × ℝ × ℝ ↦ q.1)
-      (standardContactForm.contactVolumeForm 1).1 = 0 := by
+      (standardContactForm.contactVolumeForm 1).val = 0 := by
   have hf : ContMDiff 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ) 3 (fun q : ℝ × ℝ × ℝ ↦ q.1) :=
     contDiff_fst.contMDiff
   have hdim : finrank ℝ (ℝ × ℝ × ℝ) = 2 * 1 + 1 := by simp [Module.finrank_prod]

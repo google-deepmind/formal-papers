@@ -47,6 +47,11 @@ and frequency projections `projSet`, `projZero`, `projPm1`, `projHigh`, `projLe1
   `VortexFilament.hmNorm_le_mul_norm`, `VortexFilament.projSet`, `VortexFilament.projMode`,
   `VortexFilament.projZero`, `VortexFilament.projPm1`, `VortexFilament.projHigh`,
   `VortexFilament.projLe1`, `VortexFilament.hmNorm_sq_eq_projZero_add_projPm1_add_projHigh_two`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Stability of the Shape for Circular Vortex Filaments under
+  Non-Symmetric Perturbations*, arXiv:2602.18155 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,11 +454,6 @@ end Euclidean3D
 
 section IsRealPeriodic
 
-private lemma conj_fourier (L : ℝ) (n : ℤ) (θ : AddCircle L) :
-    starRingEnd ℂ (fourier n θ) = fourier (-n) θ := by
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  rw [fourier_coe_apply, fourier_coe_apply, ← Complex.exp_conj]; congr 1; simp [mul_comm, map_ofNat]
-
 /-- Conjugate-symmetry predicate characterizing real-valued periodic Sobolev curves in
 `CircleSobolev s (EuclideanSpace ℂ (Fin 3))`: $u_{-n} = \overline{u_n}$. -/
 def IsRealPeriodic {s : ℝ} (u : CircleSobolev s E₃) : Prop :=
@@ -503,7 +503,7 @@ theorem IsRealPeriodic.derivative (L : ℝ) [Fact (0 < L)] {s t : ℝ} (h : s + 
 
 theorem IsRealPeriodic.rotate {L s : ℝ} (θ : AddCircle L) {u : CircleSobolev s E₃}
     (hu : IsRealPeriodic u) : IsRealPeriodic (CircleSobolev.rotate θ u) := fun n i ↦ by
-  simp only [coeff_rotate, PiLp.smul_apply, smul_eq_mul, map_mul, hu n i, conj_fourier]
+  simp only [coeff_rotate, PiLp.smul_apply, smul_eq_mul, map_mul, hu n i, AddCircle.fourier_neg]
 
 theorem isRealPeriodic_single_zero_ofRealE3 {s : ℝ} (v : R₃) :
     IsRealPeriodic (single (s := s) 0 (ofRealE3 v)) := fun n i ↦ by
@@ -529,32 +529,34 @@ theorem isRealPeriodic_iff_forall_im_eq_zero (L : ℝ) [Fact (0 < L)] {s : ℝ} 
     (u : CircleSobolev s E₃) :
     IsRealPeriodic u ↔ ∀ (θ : AddCircle L) (i : Fin 3), (toContinuousMap L hs u θ i).im = 0 := by
   refine ⟨fun hu θ i ↦ ?_, fun him ↦ isRealPeriodic_iff_conjVec3.mpr fun n ↦ ?_⟩
-  · have hsum : HasSum (fun n : ℤ ↦ fourier n θ • u.coeff n) (toContinuousMap L hs u θ) := by
+  · have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • u.coeff n) (toContinuousMap L hs u θ)
+    := by
       simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
         ContinuousMap.const_apply] using
         (hasSum_toContinuousMap L hs u).mapL (ContinuousMap.evalCLM ℂ θ)
     have hconj := hsum.mapL conjVec3.toContinuousLinearMap
     have hneg := (Equiv.neg ℤ).hasSum_iff.mpr hsum
-    have hterm (n : ℤ) : conjVec3 (fourier n θ • u.coeff n) = fourier (-n) θ • u.coeff (-n) := by
-      rw [conjVec3_smul, isRealPeriodic_iff_conjVec3.mp hu n, conj_fourier]
+    have hterm (n : ℤ) : conjVec3 (AddCircle.fourier n θ • u.coeff n) =
+      AddCircle.fourier (-n) θ • u.coeff (-n) := by
+      rw [conjVec3_smul, isRealPeriodic_iff_conjVec3.mp hu n, ← AddCircle.fourier_neg]
     simp only [Function.comp_def, Equiv.neg_apply] at hneg
     simp_rw [ContinuousLinearEquiv.coe_coe, hterm] at hconj
     exact Complex.conj_eq_iff_im.mp (congrArg (fun x : E₃ ↦ x i) (hconj.unique hneg))
   · have hfix (θ : AddCircle L) : conjVec3 (toContinuousMap L hs u θ) = toContinuousMap L hs u θ :=
       by ext i; exact Complex.conj_eq_iff_im.mpr (him θ i)
     have hint : MeasureTheory.Integrable (fun θ : AddCircle L ↦
-        fourier (-n) θ • toContinuousMap L hs u θ) AddCircle.haarAddCircle :=
-      ((map_continuous (fourier (-n))).smul
+        AddCircle.fourier (-n) θ • toContinuousMap L hs u θ) AddCircle.haarAddCircle :=
+      ((map_continuous (AddCircle.fourier (-n))).smul
         (toContinuousMap L hs u).continuous).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
     rw [← fourierCoeff_toContinuousMap L hs u (-n), ← fourierCoeff_toContinuousMap L hs u n,
-      fourierCoeff, fourierCoeff, neg_neg]
-    have hc : conjVec3 (∫ θ : AddCircle L, fourier (-n) θ • toContinuousMap L hs u θ
+      AddCircle.fourierCoeff, AddCircle.fourierCoeff, neg_neg]
+    have hc : conjVec3 (∫ θ : AddCircle L, AddCircle.fourier (-n) θ • toContinuousMap L hs u θ
           ∂AddCircle.haarAddCircle) =
-        ∫ θ : AddCircle L, conjVec3 (fourier (-n) θ • toContinuousMap L hs u θ)
+        ∫ θ : AddCircle L, conjVec3 (AddCircle.fourier (-n) θ • toContinuousMap L hs u θ)
           ∂AddCircle.haarAddCircle := (conjVec3.toContinuousLinearMap.integral_comp_comm hint).symm
     rw [hc]; refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun θ ↦ ?_)
-    dsimp only; rw [conjVec3_smul, hfix θ, conj_fourier, neg_neg]
+    dsimp only; rw [conjVec3_smul, hfix θ, ← AddCircle.fourier_neg, neg_neg]
 
 /-- Real continuous representative $\theta \mapsto \mathrm{Re}(u(\theta)) \in \mathbb{R}^3$. -/
 noncomputable def realRep (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
@@ -618,11 +620,12 @@ theorem matMulSobolevC3_mul {s : ℝ} (P Q : Matrix (Fin 3) (Fin 3) ℝ) (u : Ci
 @[simp] theorem toContinuousMap_matMulSobolevC3 (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
     (Q : Matrix (Fin 3) (Fin 3) ℝ) (u : CircleSobolev s E₃) (θ : AddCircle L) :
     toContinuousMap L hs (matMulSobolevC3 Q u) θ = matMulC3 Q (toContinuousMap L hs u θ) := by
-  have hsum : HasSum (fun n : ℤ ↦ fourier n θ • u.coeff n) (toContinuousMap L hs u θ) := by
+  have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • u.coeff n) (toContinuousMap L hs u θ)
+    := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
       (hasSum_toContinuousMap L hs u).mapL (ContinuousMap.evalCLM ℂ θ)
-  have hsumQ : HasSum (fun n : ℤ ↦ fourier n θ • (matMulSobolevC3 Q u).coeff n)
+  have hsumQ : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • (matMulSobolevC3 Q u).coeff n)
       (toContinuousMap L hs (matMulSobolevC3 Q u) θ) := by
     simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
       ContinuousMap.const_apply] using
@@ -754,20 +757,20 @@ theorem derivIter_isRealPeriodic (L : ℝ) [Fact (0 < L)] (j : ℕ) {s t : ℝ} 
 noncomputable def sobolevJet (L : ℝ) [Fact (0 < L)] (m : ℕ) :
     CircleSobolev (m : ℝ) E →L[ℂ] PiLp 2 (fun _ : Fin (m + 1) ↦ CircleSobolev 0 E) where
   toFun u := WithLp.toLp 2 (fun j : Fin (m + 1) ↦
-    (Real.sqrt L : ℂ) • derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+    (Real.sqrt L : ℂ) • derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
       (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u)
   map_add' _ _ := by ext j n; simp
   map_smul' c _ := by
     ext j n; simp only [PiLp.smul_apply, coeff_smul, Pi.smul_apply, map_smul, RingHom.id_apply]
     rw [smul_comm]
   cont := (PiLp.continuous_toLp 2 (fun _ : Fin (m + 1) ↦ CircleSobolev 0 E)).comp
-    (continuous_pi fun j ↦ (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+    (continuous_pi fun j ↦ (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
       (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt))).continuous.const_smul
       (Real.sqrt L : ℂ))
 
 @[simp] theorem sobolevJet_apply (L : ℝ) [Fact (0 < L)] (m : ℕ) (u : CircleSobolev (m : ℝ) E)
     (j : Fin (m + 1)) : sobolevJet L m u j = (Real.sqrt L : ℂ) •
-      derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+      derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u := rfl
 
 /-- Physical $H^m(\mathbb{T}_L)$ norm $(\sum_{j=0}^m L \|\partial_x^j u\|_{H^0}^2)^{1/2}$. -/
@@ -785,7 +788,7 @@ theorem hmNorm_nonneg (L : ℝ) [Fact (0 < L)] (m : ℕ) (u : CircleSobolev (m :
 
 theorem hmNorm_sq_eq_sum (L : ℝ) [Fact (0 < L)] (m : ℕ) (u : CircleSobolev (m : ℝ) E) :
     hmNorm L m u ^ 2 = ∑ j : Fin (m + 1),
-      l2Norm L (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+      l2Norm L (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u) ^ 2 := by
   rw [hmNorm_def, PiLp.norm_sq_eq_of_L2]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [sobolevJet_apply, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg L),
@@ -793,13 +796,13 @@ theorem hmNorm_sq_eq_sum (L : ℝ) [Fact (0 < L)] (m : ℕ) (u : CircleSobolev (
 
 theorem hasSum_hmNorm_sq (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) (u : CircleSobolev (m : ℝ) E) :
     HasSum (fun n : ℤ ↦
-        L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) * ‖u.coeff n‖ ^ 2)
+        L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) * ‖u.coeff n‖ ^ 2)
       (hmNorm L m u ^ 2) := by
   have hterm (j : Fin (m + 1)) :
-      HasSum (fun n : ℤ ↦ L * (2 * π * |(n : ℝ)| / L) ^ (2 * j.1) * ‖u.coeff n‖ ^ 2)
-        (l2Norm L (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+      HasSum (fun n : ℤ ↦ L * (2 * π * |(n : ℝ)| / L) ^ (2 * j.val) * ‖u.coeff n‖ ^ 2)
+        (l2Norm L (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u) ^ 2) := by
-    have h0 := (hasSum_norm_sq (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+    have h0 := (hasSum_norm_sq (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
       (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u)).mul_left L
     rw [← l2Norm_sq hL.out.le] at h0; refine h0.congr_fun fun n ↦ ?_
     simp only [mul_zero, weight_zero_left, one_mul, coeff_derivIter, norm_smul, norm_pow,
@@ -833,14 +836,14 @@ theorem norm_le_mul_hmNorm (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) :
   have hCsq : 0 < Csq := by dsimp [Csq]; positivity
   refine ⟨Real.sqrt Csq, Real.sqrt_pos.mpr hCsq, fun u ↦ ?_⟩
   have hpt (n : ℤ) : weight (2 * (m : ℝ)) n * ‖u.coeff n‖ ^ 2 ≤ Csq * (L *
-      (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) * ‖u.coeff n‖ ^ 2) := by
-    let S := ∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)
+      (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) * ‖u.coeff n‖ ^ 2) := by
+    let S := ∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)
     have hsum1 : (1 : ℝ) ≤ S := by
       simpa [S] using Finset.single_le_sum (f := fun j : Fin (m + 1) ↦
-        (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) (fun _ _ ↦ by positivity) (Finset.mem_univ 0)
+        (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) (fun _ _ ↦ by positivity) (Finset.mem_univ 0)
     have hsumm : |(n : ℝ)| ^ (2 * m) ≤ (L / (2 * π)) ^ (2 * m) * S := by
       have hsingle := Finset.single_le_sum (f := fun j : Fin (m + 1) ↦
-        (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) (fun _ _ ↦ by positivity)
+        (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) (fun _ _ ↦ by positivity)
         (Finset.mem_univ (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)))
       rw [show |(n : ℝ)| ^ (2 * m) = (L / (2 * π)) ^ (2 * m) * (2 * π * |(n : ℝ)| / L) ^ (2 * m) by
         rw [← mul_pow]; congr 1; field_simp [hL0.ne', Real.pi_ne_zero]]
@@ -870,25 +873,25 @@ theorem norm_le_mul_hmNorm (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) :
 theorem hmNorm_le_mul_norm (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) :
     ∃ C > 0, ∀ u : CircleSobolev (m : ℝ) E, hmNorm L m u ≤ C * ‖u‖ := by
   have hL0 : 0 < L := hL.out
-  let Csq : ℝ := L * ∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.1)
+  let Csq : ℝ := L * ∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.val)
   have hCsq : 0 < Csq := by
-    have h0 := Finset.single_le_sum (f := fun j : Fin (m + 1) ↦ (2 * π / L) ^ (2 * j.1))
+    have h0 := Finset.single_le_sum (f := fun j : Fin (m + 1) ↦ (2 * π / L) ^ (2 * j.val))
       (fun _ _ ↦ by positivity) (Finset.mem_univ (0 : Fin (m + 1)))
     simp only [Fin.val_zero, mul_zero, pow_zero] at h0
     exact mul_pos hL0 (lt_of_lt_of_le zero_lt_one h0)
   refine ⟨Real.sqrt Csq, Real.sqrt_pos.mpr hCsq, fun u ↦ ?_⟩
   have hpt (n : ℤ) :
-      L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) * ‖u.coeff n‖ ^ 2 ≤
+      L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) * ‖u.coeff n‖ ^ 2 ≤
         Csq * (weight (2 * (m : ℝ)) n * ‖u.coeff n‖ ^ 2) := by
-    have hsum : ∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1) ≤
-        (∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.1)) * weight (2 * (m : ℝ)) n := by
+    have hsum : ∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val) ≤
+        (∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.val)) * weight (2 * (m : ℝ)) n := by
       rw [Finset.sum_mul]; refine Finset.sum_le_sum fun j _ ↦ ?_
       rw [show 2 * π * |(n : ℝ)| / L = (2 * π / L) * |(n : ℝ)| by ring, mul_pow, weight_two_nat]
       exact mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ (abs_nonneg _)
         (le_add_of_nonneg_left zero_le_one) _).trans (pow_le_pow_right₀
           (le_add_of_nonneg_right (abs_nonneg _)) (by omega))) (by positivity)
-    calc L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.1)) * ‖u.coeff n‖ ^ 2
-        ≤ L * ((∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.1)) * weight (2 * (m : ℝ)) n) *
+    calc L * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / L) ^ (2 * j.val)) * ‖u.coeff n‖ ^ 2
+        ≤ L * ((∑ j : Fin (m + 1), (2 * π / L) ^ (2 * j.val)) * weight (2 * (m : ℝ)) n) *
             ‖u.coeff n‖ ^ 2 := by gcongr
       _ = Csq * (weight (2 * (m : ℝ)) n * ‖u.coeff n‖ ^ 2) := by dsimp [Csq]; ring
   have hle := hasSum_le hpt (hasSum_hmNorm_sq L m u) ((hasSum_norm_sq u).mul_left Csq)
@@ -1116,9 +1119,9 @@ theorem hmInner_eq_zero_of_disjoint (L : ℝ) [Fact (0 < L)] (m : ℕ) {u v : Ci
     hmInner L m u v = 0 := by
   rw [hmInner_def, PiLp.inner_apply]; refine Finset.sum_eq_zero fun j _ ↦ ?_
   rw [sobolevJet_apply, sobolevJet_apply, inner_smul_left, inner_smul_right]
-  have hin : inner ℂ (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+  have hin : inner ℂ (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
       (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u)
-      (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.1
+      (derivIter (s := (0 : ℝ)) (t := (m : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) v) = 0 := by
     rw [inner_eq_tsum]; refine (tsum_congr fun n ↦ ?_).trans tsum_zero
     by_cases hu : u.coeff n = 0

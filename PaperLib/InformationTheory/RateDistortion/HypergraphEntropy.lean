@@ -41,6 +41,11 @@ active vertex cores (`Hypergraph.restrictHypergraph`), pullback hypergraphs
   `InformationTheory.hypergraphEntropy_eq_mul_condFinsetPMF`,
   `InformationTheory.hypergraphEntropy_pullbackHypergraph`,
   `InformationTheory.hypergraphEntropy_restrictSupport`.
+
+## References
+
+* Jianfeng Xu, *Closure-Preserving Rate-Distortion for Reversible Logging*, arXiv:2606.16592
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,17 +170,17 @@ lemma indepFinsets_def [Fintype X] (H : Hypergraph X)
 symbol `x ∈ supp(p)` is contained in every independent set receiving positive conditional mass. -/
 def IsHypergraphFaithful [Fintype X] (H : Hypergraph X) (p : PMF X)
     (W : DiscreteChannel X ↥(indepFinsets H)) : Prop :=
-  ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.1
+  ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.val
 
 /-- Definitional unfolding of `IsHypergraphFaithful`. -/
 lemma isHypergraphFaithful_def [Fintype X] (H : Hypergraph X) (p : PMF X)
     (W : DiscreteChannel X ↥(indepFinsets H)) :
-    IsHypergraphFaithful H p W ↔ ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.1 := Iff.rfl
+    IsHypergraphFaithful H p W ↔ ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.val := Iff.rfl
 
 /-- Characterization of `IsHypergraphFaithful H p W`. -/
 @[simp, grind =] theorem isHypergraphFaithful_iff [Fintype X] (H : Hypergraph X) (p : PMF X)
     (W : DiscreteChannel X ↥(indepFinsets H)) :
-    IsHypergraphFaithful H p W ↔ ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.1 := Iff.rfl
+    IsHypergraphFaithful H p W ↔ ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.val := Iff.rfl
 
 /-- Körner-type **hypergraph entropy** $H(\mathcal{H}, p) \in [0, \infty]$ of a hypergraph `H`
 with respect to a probability mass function `p` on finite `X`. -/
@@ -204,11 +209,11 @@ theorem le_hypergraphEntropy [Fintype X] {H : Hypergraph X} {p : PMF X} {r : ℝ
 
 /-- Indicator membership distortion $d_{\mathcal{F}}(x, S) = \mathbf{1}_{x \notin S}$. -/
 def membershipDist (F : Finset (Finset X)) (x : X) (S : ↥F) : ℝ := by
-  classical exact if x ∈ S.1 then 0 else 1
+  classical exact if x ∈ S.val then 0 else 1
 
 /-- Definitional unfolding of `membershipDist`. -/
-lemma membershipDist_def (F : Finset (Finset X)) (x : X) (S : ↥F) [Decidable (x ∈ S.1)] :
-    membershipDist F x S = if x ∈ S.1 then 0 else 1 := by
+lemma membershipDist_def (F : Finset (Finset X)) (x : X) (S : ↥F) [Decidable (x ∈ S.val)] :
+    membershipDist F x S = if x ∈ S.val then 0 else 1 := by
   classical simp only [membershipDist]; split_ifs <;> simp_all
 
 /-- Membership distortion is nonnegative everywhere. -/
@@ -220,11 +225,11 @@ theorem membershipDist_le_one (F : Finset (Finset X)) (x : X) (S : ↥F) :
     membershipDist F x S ≤ 1 := by classical simp only [membershipDist]; split_ifs <;> norm_num
 
 /-- `membershipDist F x S = 0` when `x ∈ S.1`. -/
-@[simp] theorem membershipDist_of_mem {F : Finset (Finset X)} {x : X} {S : ↥F} (hx : x ∈ S.1) :
+@[simp] theorem membershipDist_of_mem {F : Finset (Finset X)} {x : X} {S : ↥F} (hx : x ∈ S.val) :
     membershipDist F x S = 0 := by classical simp [membershipDist, hx]
 
 /-- `membershipDist F x S = 1` when `x ∉ S.1`. -/
-@[simp] theorem membershipDist_of_notMem {F : Finset (Finset X)} {x : X} {S : ↥F} (hx : x ∉ S.1) :
+@[simp] theorem membershipDist_of_notMem {F : Finset (Finset X)} {x : X} {S : ↥F} (hx : x ∉ S.val) :
     membershipDist F x S = 1 := by classical simp [membershipDist, hx]
 
 /-- Inclusion-maximal $\mathcal{H}$-independent subsets of `X`. -/
@@ -264,7 +269,7 @@ variable {X : Type*} [Fintype X]
 private lemma expectedDistortion_membershipDist_le_zero_iff_gen {F : Finset (Finset X)}
     {p : PMF X} {W : DiscreteChannel X ↥F} :
     expectedDistortion p W (membershipDist F) ≤ 0 ↔
-      ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.1 := by
+      ∀ x S, p x ≠ 0 → W x S ≠ 0 → x ∈ S.val := by
   have hnn (x : X) (S : ↥F) : 0 ≤ (p x).toReal * (W x S).toReal * membershipDist F x S :=
     mul_nonneg (mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
       (membershipDist_nonneg F x S)
@@ -309,9 +314,9 @@ theorem hypergraphEntropy_lt_top_iff (H : Hypergraph X) (p : PMF X) :
     obtain ⟨_, W, hW, rfl⟩ := hne
     refine ⟨fun hemp ↦ ?_, fun x hpx hsing ↦ ?_⟩
     · obtain ⟨x₀, _⟩ := p.support_nonempty; obtain ⟨S, _⟩ := (W x₀).support_nonempty
-      exact (mem_indepFinsets_iff.mp S.2).2 ∅ hemp (Set.empty_subset _)
+      exact (mem_indepFinsets_iff.mp S.property).2 ∅ hemp (Set.empty_subset _)
     · obtain ⟨S, hS⟩ := (W x).support_nonempty
-      exact (mem_indepFinsets_iff.mp S.2).2 {x} hsing
+      exact (mem_indepFinsets_iff.mp S.property).2 {x} hsing
         (Set.singleton_subset_iff.mpr (hW x S hpx (((W x).mem_support_iff S).mp hS)))
   · rintro ⟨hemp, hsing⟩; classical
     obtain ⟨x₀, hx₀⟩ := p.support_nonempty
@@ -351,14 +356,15 @@ theorem erateDistortion_membershipDist_zero_eq_of_cofinal (p : PMF X) {F₁ F₂
     erateDistortion p (membershipDist F₁) 0 = erateDistortion p (membershipDist F₂) 0 := by
   refine le_antisymm (le_erateDistortion fun W₂ hW₂ ↦ ?_) (le_erateDistortion fun W₁ hW₁ ↦ ?_)
   · rw [mem_rdFeasibleChannels_iff, expectedDistortion_membershipDist_le_zero_iff_gen] at hW₂
-    let g : ↥F₂ → ↥F₁ := fun S ↦ ⟨(hcof S.1 S.2).choose, (hcof S.1 S.2).choose_spec.1⟩
+    let g : ↥F₂ → ↥F₁ :=
+        fun S ↦ ⟨(hcof S.val S.property).choose, (hcof S.val S.property).choose_spec.1⟩
     exact (erateDistortion_le_of_mem_rdFeasibleChannels (W := fun x ↦ (W₂ x).map g) <| by
       rw [mem_rdFeasibleChannels_iff, expectedDistortion_membershipDist_le_zero_iff_gen]
       intro x T hpx hT; obtain ⟨S, hS_ne, rfl⟩ := exists_preimage_map_ne_zero hT
-      exact (hcof S.1 S.2).choose_spec.2 (hW₂ x S hpx hS_ne)).trans
+      exact (hcof S.val S.property).choose_spec.2 (hW₂ x S hpx hS_ne)).trans
       (ENNReal.ofReal_le_ofReal (channelMutualInfo_map_le p W₂ g))
   · rw [mem_rdFeasibleChannels_iff, expectedDistortion_membershipDist_le_zero_iff_gen] at hW₁
-    let ι : ↥F₁ → ↥F₂ := fun S ↦ ⟨S.1, hsub S.2⟩
+    let ι : ↥F₁ → ↥F₂ := fun S ↦ ⟨S.val, hsub S.property⟩
     exact (erateDistortion_le_of_mem_rdFeasibleChannels (W := fun x ↦ (W₁ x).map ι) <| by
       rw [mem_rdFeasibleChannels_iff, expectedDistortion_membershipDist_le_zero_iff_gen]
       intro x T hpx hT; obtain ⟨S, hS_ne, hST⟩ := exists_preimage_map_ne_zero hT
@@ -388,8 +394,8 @@ theorem hypergraphEntropy_mono {H₁ H₂ : Hypergraph X} (hsub : E(H₁) ⊆ E(
     hypergraphEntropy H₁ p ≤ hypergraphEntropy H₂ p := by
   refine le_hypergraphEntropy fun W₂ hW₂ ↦ ?_
   let ι : ↥(indepFinsets H₂) → ↥(indepFinsets H₁) := fun S ↦
-    ⟨S.1, mem_indepFinsets_iff.mpr ⟨(mem_indepFinsets_iff.mp S.2).1,
-      fun e he ↦ (mem_indepFinsets_iff.mp S.2).2 e (hsub he)⟩⟩
+    ⟨S.val, mem_indepFinsets_iff.mpr ⟨(mem_indepFinsets_iff.mp S.property).1,
+      fun e he ↦ (mem_indepFinsets_iff.mp S.property).2 e (hsub he)⟩⟩
   refine (hypergraphEntropy_le_of_faithful (W := fun x ↦ (W₂ x).map ι) fun x T hpx hT ↦ ?_).trans
     (ENNReal.ofReal_le_ofReal (channelMutualInfo_map_le p W₂ ι))
   obtain ⟨S, hS_ne, hST⟩ := exists_preimage_map_ne_zero hT
@@ -440,7 +446,7 @@ theorem hypergraphEntropy_completePairHypergraph (p : PMF X) :
     exact Finset.mem_singleton_self x
   · have hrow (x : X) (hpx : p x ≠ 0) : W x = PMF.pure (ι x) := by
       have hother (T) (hne : T ≠ ι x) : W x T = 0 := by_contra fun hWT ↦
-        let ⟨y, hy⟩ := mem_indepFinsets_completePairHypergraph_iff.mp T.2
+        let ⟨y, hy⟩ := mem_indepFinsets_completePairHypergraph_iff.mp T.property
         hne (Subtype.ext (by simp [ι, hy, show x = y by simpa [hy] using hW x T hpx hWT]))
       have hsum : ∑ T : ↥(indepFinsets (Hypergraph.completePairHypergraph X)), W x T = 1 :=
         (tsum_fintype _).symm.trans (W x).tsum_coe
@@ -485,27 +491,27 @@ section CoreFactorization
 subset `C : Finset X` with nonzero mass. -/
 def condFinsetPMF {X : Type*} (p : PMF X) (C : Finset X) (hC : ∑ x ∈ C, p x ≠ 0) :
     PMF ↥C :=
-  PMF.ofFintype (fun a : ↥C ↦ p a.1 / ∑ x ∈ C, p x) (by
+  PMF.ofFintype (fun a : ↥C ↦ p a.val / ∑ x ∈ C, p x) (by
     simp_rw [div_eq_mul_inv]
     rw [← Finset.sum_mul, Finset.sum_coe_sort C (fun x ↦ p x), ← div_eq_mul_inv,
       ENNReal.div_self hC (finset_sum_pmf_ne_top p C)])
 
 /-- Definitional unfolding of `condFinsetPMF`. -/
 lemma condFinsetPMF_def {X : Type*} (p : PMF X) (C : Finset X) (hC : ∑ x ∈ C, p x ≠ 0) :
-    condFinsetPMF p C hC = PMF.ofFintype (fun a : ↥C ↦ p a.1 / ∑ x ∈ C, p x) (by
+    condFinsetPMF p C hC = PMF.ofFintype (fun a : ↥C ↦ p a.val / ∑ x ∈ C, p x) (by
       simp_rw [div_eq_mul_inv]
       rw [← Finset.sum_mul, Finset.sum_coe_sort C (fun x ↦ p x), ← div_eq_mul_inv,
         ENNReal.div_self hC (finset_sum_pmf_ne_top p C)]) := rfl
 
 /-- Pointwise evaluation of `condFinsetPMF p C hC`. -/
 @[simp, grind =] theorem condFinsetPMF_apply {X : Type*} (p : PMF X) (C : Finset X)
-    (hC : ∑ x ∈ C, p x ≠ 0) (a : ↥C) : condFinsetPMF p C hC a = p a.1 / ∑ x ∈ C, p x := by
+    (hC : ∑ x ∈ C, p x ≠ 0) (a : ↥C) : condFinsetPMF p C hC a = p a.val / ∑ x ∈ C, p x := by
   simp [condFinsetPMF]
 
 /-- Real-valued evaluation of `condFinsetPMF p C hC`. -/
 theorem toReal_condFinsetPMF_apply {X : Type*} (p : PMF X) (C : Finset X)
     (hC : ∑ x ∈ C, p x ≠ 0) (a : ↥C) :
-    (condFinsetPMF p C hC a).toReal = (p a.1).toReal / ∑ x ∈ C, (p x).toReal := by
+    (condFinsetPMF p C hC a).toReal = (p a.val).toReal / ∑ x ∈ C, (p x).toReal := by
   rw [condFinsetPMF_apply, ENNReal.toReal_div, ENNReal.toReal_sum fun x _ ↦ p.apply_ne_top x]
 
 private lemma sum_toReal_condFinset_pos {X : Type*} (p : PMF X) (C : Finset X)
@@ -514,7 +520,7 @@ private lemma sum_toReal_condFinset_pos {X : Type*} (p : PMF X) (C : Finset X)
   exact ENNReal.toReal_pos hC (finset_sum_pmf_ne_top p C)
 
 private lemma condFinsetPMF_apply_ne_zero_iff {X : Type*} (p : PMF X) (C : Finset X)
-    (hC : ∑ x ∈ C, p x ≠ 0) (a : ↥C) : condFinsetPMF p C hC a ≠ 0 ↔ p a.1 ≠ 0 := by
+    (hC : ∑ x ∈ C, p x ≠ 0) (a : ↥C) : condFinsetPMF p C hC a ≠ 0 ↔ p a.val ≠ 0 := by
   rw [condFinsetPMF_apply]
   exact ⟨fun h hp0 ↦ h (by simp [hp0]),
     fun h ↦ ENNReal.div_ne_zero.mpr ⟨h, finset_sum_pmf_ne_top p C⟩⟩
@@ -549,7 +555,7 @@ theorem channelMutualInfo_extend_core_eq {X Y Z : Type*} [Fintype X] [DecidableE
         simp only [← Finset.univ_eq_attach]
       rw [h1, Finset.mul_sum, ← Finset.sum_coe_sort C (fun x ↦ p x * W x z)]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      have hWa : W a.1 = (W_C a).map ι := by have := a.2; dsimp [W]; split_ifs; rfl
+      have hWa : W a.val = (W_C a).map ι := by have := a.property; dsimp [W]; split_ifs; rfl
       rw [hWa, condFinsetPMF_apply, ← mul_assoc,
         ENNReal.mul_div_cancel' (fun h ↦ False.elim (hC h)) (fun h ↦ False.elim (hmass_ne_top h))]
     have hOut_term : ∑ x ∈ Finset.univ \ C, p x * W x z =
@@ -568,7 +574,7 @@ theorem channelMutualInfo_extend_core_eq {X Y Z : Type*} [Fintype X] [DecidableE
         (∑ x ∈ C, (p x).toReal) * (∑ a : ↥C, (pC a).toReal * pmfShannonEntropyReal (W_C a)) := by
       rw [Finset.mul_sum, ← Finset.sum_coe_sort C (fun x ↦ (p x).toReal * _)]
       refine Finset.sum_congr (by ext; simp) fun a _ ↦ ?_
-      have ha : W a.1 = (W_C a).map ι := by have := a.2; dsimp [W]; split_ifs; rfl
+      have ha : W a.val = (W_C a).map ι := by have := a.property; dsimp [W]; split_ifs; rfl
       rw [ha, pmfShannonEntropyReal_map_of_injective (W_C a) hι, toReal_condFinsetPMF_apply,
         ← mul_assoc, mul_div_cancel₀ _ (sum_toReal_condFinset_pos p C hC).ne']
     have hOut_ent : ∑ x ∈ Finset.univ \ C, (p x).toReal * pmfShannonEntropyReal (W x) =
@@ -590,9 +596,9 @@ nonzero probability and any discrete channel `W`,
   channelMutualInfo p W`. -/
 theorem condFinsetPMF_mul_channelMutualInfo_le_id {X Z : Type*} [Fintype X] [Fintype Z]
     (p : PMF X) (C : Finset X) (hC : ∑ x ∈ C, p x ≠ 0) (W : DiscreteChannel X Z) :
-    (∑ x ∈ C, (p x).toReal) * channelMutualInfo (condFinsetPMF p C hC) (fun a ↦ W a.1) ≤
+    (∑ x ∈ C, (p x).toReal) * channelMutualInfo (condFinsetPMF p C hC) (fun a ↦ W a.val) ≤
       channelMutualInfo p W := by
-  let pC := condFinsetPMF p C hC; let W_C : DiscreteChannel ↥C Z := fun a ↦ W a.1
+  let pC := condFinsetPMF p C hC; let W_C : DiscreteChannel ↥C Z := fun a ↦ W a.val
   let q := channelOutputPMF p W; let qC := channelOutputPMF pC W_C
   have hpC_pos := sum_toReal_condFinset_pos p C hC
   have hmi_p : Real.log 2 * channelMutualInfo p W =
@@ -620,8 +626,8 @@ theorem condFinsetPMF_mul_channelMutualInfo_le_id {X Z : Type*} [Fintype X] [Fin
       (∑ x ∈ C, (p x).toReal) * (Real.log 2 * channelMutualInfo pC W_C +
         discreteKLDiv (fun z ↦ (qC z).toReal) (fun z ↦ (q z).toReal)) := by
     rw [← Finset.sum_coe_sort C (fun x ↦ (p x).toReal * _)]
-    have h1 : ∑ a : ↥C, (p a.1).toReal *
-          discreteKLDiv (fun z ↦ (W a.1 z).toReal) (fun z ↦ (q z).toReal) =
+    have h1 : ∑ a : ↥C, (p a.val).toReal *
+          discreteKLDiv (fun z ↦ (W a.val z).toReal) (fun z ↦ (q z).toReal) =
         (∑ x ∈ C, (p x).toReal) * ∑ a ∈ C.attach, (pC a).toReal *
           discreteKLDiv (fun z ↦ (W_C a z).toReal) (fun z ↦ (q z).toReal) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr (by ext; simp) fun a _ ↦ ?_
@@ -637,11 +643,11 @@ theorem condFinsetPMF_mul_channelMutualInfo_le_id {X Z : Type*} [Fintype X] [Fin
       · simp [← hw0]
       have hqCz_pos : 0 < (qC z).toReal :=
         (mul_pos hpa_pos hw_pos).trans_le (single_toReal_mul_le_output pC W_C a z)
-      have hpa1_pos : 0 < (p a.1).toReal := ENNReal.toReal_pos
+      have hpa1_pos : 0 < (p a.val).toReal := ENNReal.toReal_pos
         ((condFinsetPMF_apply_ne_zero_iff p C hC a).mp fun h0 ↦ by
-          rw [h0, ENNReal.toReal_zero] at hpa_pos; exact lt_irrefl 0 hpa_pos) (p.apply_ne_top a.1)
+          rw [h0, ENNReal.toReal_zero] at hpa_pos; exact lt_irrefl 0 hpa_pos) (p.apply_ne_top a.val)
       have hqz_pos : 0 < (q z).toReal :=
-        (mul_pos hpa1_pos hw_pos).trans_le (single_toReal_mul_le_output p W a.1 z)
+        (mul_pos hpa1_pos hw_pos).trans_le (single_toReal_mul_le_output p W a.val z)
       rw [Real.log_div hw_pos.ne' hqz_pos.ne', Real.log_div hw_pos.ne' hqCz_pos.ne',
         Real.log_div hqCz_pos.ne' hqz_pos.ne']; ring
     simp_rw [hterm, Finset.sum_add_distrib]; congr 1; rw [Finset.sum_comm]
@@ -654,7 +660,7 @@ theorem condFinsetPMF_mul_channelMutualInfo_le_id {X Z : Type*} [Fintype X] [Fin
     have hqCz0 : qC z = 0 := by
       rw [channelOutputPMF_apply_fintype]; refine Finset.sum_eq_zero fun a _ ↦ ?_
       rw [condFinsetPMF_apply]
-      rcases mul_eq_zero.mp (le_antisymm ((single_mul_le_output p W a.1 z).trans_eq hqz0)
+      rcases mul_eq_zero.mp (le_antisymm ((single_mul_le_output p W a.val z).trans_eq hqz0)
         zero_le) with hpa0 | hw0
       · simp [hpa0]
       · simp [W_C, hw0]
@@ -669,7 +675,7 @@ theorem condFinsetPMF_mul_channelMutualInfo_le_id {X Z : Type*} [Fintype X] [Fin
 private lemma condFinsetPMF_mul_channelMutualInfo_le {X Y Z : Type*} [Fintype X] [Fintype Y]
     [Fintype Z] (p : PMF X) (C : Finset X) (hC : ∑ x ∈ C, p x ≠ 0)
     (W : DiscreteChannel X Y) (g : Y → Z) :
-    (∑ x ∈ C, (p x).toReal) * channelMutualInfo (condFinsetPMF p C hC) (fun a ↦ (W a.1).map g) ≤
+    (∑ x ∈ C, (p x).toReal) * channelMutualInfo (condFinsetPMF p C hC) (fun a ↦ (W a.val).map g) ≤
       channelMutualInfo p W :=
   (condFinsetPMF_mul_channelMutualInfo_le_id p C hC (fun x ↦ (W x).map g)).trans
     (channelMutualInfo_map_le p W g)
@@ -713,7 +719,7 @@ theorem hypergraphEntropy_eq_mul_condFinsetPMF {X : Type*} [Fintype X] (H : Hype
       (∅ ∉ E(H) ∧ ∀ x, p x ≠ 0 → ({x} : Set X) ∉ E(H)) ↔
         (∅ ∉ E(HC) ∧ ∀ a : ↥C, pC a ≠ 0 → ({a} : Set ↥C) ∉ E(HC)) := by
     refine ⟨fun ⟨hemp, hsing⟩ ↦ ⟨fun h ↦ hemp ?_, fun a hpa h ↦
-      hsing a.1 ((condFinsetPMF_apply_ne_zero_iff p C hC a).mp hpa) ?_⟩,
+      hsing a.val ((condFinsetPMF_apply_ne_zero_iff p C hC a).mp hpa) ?_⟩,
       fun ⟨hempC, hsingC⟩ ↦ ⟨fun hemp ↦ hempC ?_, fun x hpx hsing ↦ ?_⟩⟩
     · have h' := Hypergraph.mem_restrictHypergraph_edgeSet_iff.mp h
       rwa [Set.image_empty] at h'
@@ -730,28 +736,28 @@ theorem hypergraphEntropy_eq_mul_condFinsetPMF {X : Type*} [Fintype X] (H : Hype
     have hupper : hypergraphEntropy H p ≤
         ENNReal.ofReal (∑ x ∈ C, (p x).toReal) * hypergraphEntropy HC pC := by
       let extSet : ↥(indepFinsets HC) → ↥(indepFinsets H) := fun S ↦
-        ⟨S.1.map (Function.Embedding.subtype (· ∈ C)) ∪ (Finset.univ \ C),
+        ⟨S.val.map (Function.Embedding.subtype (· ∈ C)) ∪ (Finset.univ \ C),
           mem_indepFinsets_iff.mpr ⟨by
-            obtain ⟨a, ha⟩ := (mem_indepFinsets_iff.mp S.2).1
-            exact ⟨a.1, Finset.mem_union_left _ (Finset.mem_map.mpr ⟨a, ha, rfl⟩)⟩,
+            obtain ⟨a, ha⟩ := (mem_indepFinsets_iff.mp S.property).1
+            exact ⟨a.val, Finset.mem_union_left _ (Finset.mem_map.mpr ⟨a, ha, rfl⟩)⟩,
             fun e he hes ↦ by
               have himg : Subtype.val '' (Subtype.val ⁻¹' e : Set ↥C) = e := by
                 ext z; exact ⟨fun ⟨_, hw, h⟩ ↦ h ▸ hw, fun hz ↦ ⟨⟨z, hsub e he hz⟩, hz, rfl⟩⟩
-              refine (mem_indepFinsets_iff.mp S.2).2 _
+              refine (mem_indepFinsets_iff.mp S.property).2 _
                 (Hypergraph.mem_restrictHypergraph_edgeSet_iff.mpr (himg ▸ he)) fun a ha ↦ ?_
               rcases Finset.mem_union.mp (Finset.mem_coe.mp (hes ha)) with ha_map | ha_diff
               · obtain ⟨b, hb, hba⟩ := Finset.mem_map.mp ha_map
                 exact Subtype.ext hba ▸ Finset.mem_coe.mpr hb
-              · exact False.elim ((Finset.mem_sdiff.mp ha_diff).2 a.2)⟩⟩
+              · exact False.elim ((Finset.mem_sdiff.mp ha_diff).2 a.property)⟩⟩
       have hext_inj : Function.Injective extSet := fun S₁ S₂ h ↦ Subtype.ext <|
         Finset.ext fun a ↦ by
-        have hm := congrArg (fun T : ↥(indepFinsets H) ↦ a.1 ∈ T.1) h
+        have hm := congrArg (fun T : ↥(indepFinsets H) ↦ a.val ∈ T.val) h
         simp only [extSet, Finset.mem_union, Finset.mem_map, Function.Embedding.coe_subtype,
           Finset.mem_sdiff, Finset.mem_univ, true_and] at hm
         exact ⟨fun ha ↦ (hm.mp (Or.inl ⟨a, ha, rfl⟩)).elim
-            (fun ⟨b, hb, hba⟩ ↦ Subtype.ext hba ▸ hb) (fun h ↦ False.elim (h a.2)),
+            (fun ⟨b, hb, hba⟩ ↦ Subtype.ext hba ▸ hb) (fun h ↦ False.elim (h a.property)),
           fun ha ↦ (hm.mpr (Or.inl ⟨a, ha, rfl⟩)).elim
-            (fun ⟨b, hb, hba⟩ ↦ Subtype.ext hba ▸ hb) (fun h ↦ False.elim (h a.2))⟩
+            (fun ⟨b, hb, hba⟩ ↦ Subtype.ext hba ▸ hb) (fun h ↦ False.elim (h a.property))⟩
       rw [← hWC_eq, ← ENNReal.ofReal_mul hpC_mass_pos.le,
         ← channelMutualInfo_extend_core_eq p C hC W_C extSet hext_inj]
       refine hypergraphEntropy_le_of_faithful fun x T hpx hWT ↦ ?_
@@ -766,25 +772,26 @@ theorem hypergraphEntropy_eq_mul_condFinsetPMF {X : Type*} [Fintype X] (H : Hype
         hypergraphEntropy H p := by
       obtain ⟨T₀, hT₀⟩ : (indepFinsets HC).Nonempty := by
         obtain ⟨a₀, _⟩ := pC.support_nonempty; obtain ⟨T, _⟩ := (W_C a₀).support_nonempty
-        exact ⟨T.1, T.2⟩
+        exact ⟨T.val, T.property⟩
       let g : ↥(indepFinsets H) → ↥(indepFinsets HC) := fun T ↦
-        if hne : (T.1.subtype (· ∈ C)).Nonempty then
-          ⟨T.1.subtype (· ∈ C), mem_indepFinsets_iff.mpr ⟨hne, fun e' he' hsub' ↦
-            (mem_indepFinsets_iff.mp T.2).2 (Subtype.val '' e')
+        if hne : (T.val.subtype (· ∈ C)).Nonempty then
+          ⟨T.val.subtype (· ∈ C), mem_indepFinsets_iff.mpr ⟨hne, fun e' he' hsub' ↦
+            (mem_indepFinsets_iff.mp T.property).2 (Subtype.val '' e')
               (Hypergraph.mem_restrictHypergraph_edgeSet_iff.mp he') fun z ⟨a, ha, haz⟩ ↦
                 haz ▸ Finset.mem_coe.mpr (Finset.mem_subtype.mp (hsub' ha))⟩⟩
         else ⟨T₀, hT₀⟩
-      have hW_res_faith : IsHypergraphFaithful HC pC (fun a ↦ (W a.1).map g) := fun a S hpa hWS ↦ by
+      have hW_res_faith : IsHypergraphFaithful HC pC (fun a ↦ (W a.val).map g) :=
+          fun a S hpa hWS ↦ by
         obtain ⟨T, hT_ne, rfl⟩ := exists_preimage_map_ne_zero hWS
-        have haT := hW_faith a.1 T ((condFinsetPMF_apply_ne_zero_iff p C hC a).mp hpa) hT_ne
-        have hne : (T.1.subtype (· ∈ C)).Nonempty := ⟨a, Finset.mem_subtype.mpr haT⟩
+        have haT := hW_faith a.val T ((condFinsetPMF_apply_ne_zero_iff p C hC a).mp hpa) hT_ne
+        have hne : (T.val.subtype (· ∈ C)).Nonempty := ⟨a, Finset.mem_subtype.mpr haT⟩
         dsimp only [g]; split_ifs; exact Finset.mem_subtype.mpr haT
       calc ENNReal.ofReal (∑ x ∈ C, (p x).toReal) * hypergraphEntropy HC pC
           ≤ ENNReal.ofReal (∑ x ∈ C, (p x).toReal) *
-              ENNReal.ofReal (channelMutualInfo pC (fun a ↦ (W a.1).map g)) :=
+              ENNReal.ofReal (channelMutualInfo pC (fun a ↦ (W a.val).map g)) :=
             mul_le_mul_of_nonneg_left (hypergraphEntropy_le_of_faithful hW_res_faith) zero_le
         _ = ENNReal.ofReal ((∑ x ∈ C, (p x).toReal) *
-              channelMutualInfo pC (fun a ↦ (W a.1).map g)) :=
+              channelMutualInfo pC (fun a ↦ (W a.val).map g)) :=
             (ENNReal.ofReal_mul hpC_mass_pos.le).symm
         _ ≤ ENNReal.ofReal (channelMutualInfo p W) :=
             ENNReal.ofReal_le_ofReal (condFinsetPMF_mul_channelMutualInfo_le p C hC W g)
@@ -848,10 +855,10 @@ theorem hypergraphEntropy_pullbackHypergraph {X Z : Type*} [Fintype X] [Fintype 
           rcases hes with rfl | rfl
           exacts [hfeasX.1 he, hfeasX.2 x₀ ((p.mem_support_iff x₀).mp hx₀) he]⟩
       let h : ↥(indepFinsets H₀) → ↥(indepFinsets (Hypergraph.pullbackHypergraph π H₀)) := fun T ↦
-        if hne : (Finset.univ.filter fun x ↦ π x ∈ T.1).Nonempty then
-          ⟨Finset.univ.filter fun x ↦ π x ∈ T.1, mem_indepFinsets_pullbackHypergraph_iff.mpr
+        if hne : (Finset.univ.filter fun x ↦ π x ∈ T.val).Nonempty then
+          ⟨Finset.univ.filter fun x ↦ π x ∈ T.val, mem_indepFinsets_pullbackHypergraph_iff.mpr
             ⟨hne, mem_indepFinsets_iff.mpr ⟨hne.image π, fun e₀ he₀ hes ↦
-              (mem_indepFinsets_iff.mp T.2).2 e₀ he₀ fun z hz ↦ by
+              (mem_indepFinsets_iff.mp T.property).2 e₀ he₀ fun z hz ↦ by
                 have hz' := hes hz; rw [Finset.mem_coe, Finset.mem_image] at hz'
                 obtain ⟨x, hx, rfl⟩ := hz'; exact (Finset.mem_filter.mp hx).2⟩⟩⟩
         else ⟨{x₀}, hS₀⟩
@@ -861,7 +868,7 @@ theorem hypergraphEntropy_pullbackHypergraph {X Z : Type*} [Fintype X] [Fintype 
         have hπxT := hW₀_faith (π x) T (by
           rw [← (p.map π).mem_support_iff (π x), PMF.mem_support_map_iff]
           exact ⟨x, (p.mem_support_iff x).mp hpx, rfl⟩) hT_ne
-        have hne : (Finset.univ.filter fun x' ↦ π x' ∈ T.1).Nonempty :=
+        have hne : (Finset.univ.filter fun x' ↦ π x' ∈ T.val).Nonempty :=
           ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, hπxT⟩⟩
         dsimp only [h]; split_ifs; exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, hπxT⟩
       exact (hypergraphEntropy_le_of_faithful hW_pull_faith).trans
@@ -876,7 +883,7 @@ theorem hypergraphEntropy_pullbackHypergraph {X Z : Type*} [Fintype X] [Fintype 
           rcases hes with rfl | rfl
           exacts [hfeas.1 he, hfeas.2 z₀ (((p.map π).mem_support_iff z₀).mp hz₀) he]⟩
       let g : ↥(indepFinsets (Hypergraph.pullbackHypergraph π H₀)) → ↥(indepFinsets H₀) := fun S ↦
-        ⟨S.1.image π, (mem_indepFinsets_pullbackHypergraph_iff.mp S.2).2⟩
+        ⟨S.val.image π, (mem_indepFinsets_pullbackHypergraph_iff.mp S.property).2⟩
       let W_mid : DiscreteChannel X ↥(indepFinsets H₀) := fun x ↦ (W x).map g
       let W₀' : DiscreteChannel Z ↥(indepFinsets H₀) := fun z ↦
         if hz : p.map π z ≠ 0 then (p.fiberCond π z hz).bind W_mid else PMF.pure ⟨{z₀}, hT₀⟩
@@ -975,9 +982,9 @@ theorem hypergraphEntropy_restrictSupport {X : Type*} [Fintype X] (H : Hypergrap
     by_cases hemp_indep : (indepFinsets H).Nonempty
     · obtain ⟨T₀, hT₀⟩ := hemp_indep; refine le_hypergraphEntropy fun W' hW' ↦ ?_
       let g : ↥(indepFinsets H') → ↥(indepFinsets H) := fun S ↦
-        if hne : (S.1 ∩ C).Nonempty then
-          ⟨S.1 ∩ C, mem_indepFinsets_iff.mpr ⟨hne, fun e he hes ↦
-            (mem_indepFinsets_iff.mp S.2).2 e
+        if hne : (S.val ∩ C).Nonempty then
+          ⟨S.val ∩ C, mem_indepFinsets_iff.mpr ⟨hne, fun e he hes ↦
+            (mem_indepFinsets_iff.mp S.property).2 e
               ⟨he, hes.trans (by simp [Finset.coe_inter])⟩
               (hes.trans (by simp [Finset.coe_inter]))⟩⟩
         else ⟨T₀, hT₀⟩
@@ -985,14 +992,14 @@ theorem hypergraphEntropy_restrictSupport {X : Type*} [Fintype X] (H : Hypergrap
         obtain ⟨S, hS_ne, rfl⟩ := exists_preimage_map_ne_zero hWT
         have hxS := hW' x S hpx hS_ne
         have hxC : x ∈ C := Set.mem_toFinset.mpr ((p.mem_support_iff x).mpr hpx)
-        have hne : (S.1 ∩ C).Nonempty := ⟨x, Finset.mem_inter.mpr ⟨hxS, hxC⟩⟩
+        have hne : (S.val ∩ C).Nonempty := ⟨x, Finset.mem_inter.mpr ⟨hxS, hxC⟩⟩
         dsimp only [g]; split_ifs; exact Finset.mem_inter.mpr ⟨hxS, hxC⟩
       exact (hypergraphEntropy_le_of_faithful hW_faith).trans
         (ENNReal.ofReal_le_ofReal (channelMutualInfo_map_le p W' g))
     · have hnonempty_of (h1 : ∅ ∉ E(H)) (h2 : ∀ x, p x ≠ 0 → ({x} : Set X) ∉ E(H)) : False := by
         obtain ⟨W, _, _⟩ := hypergraphEntropy_attained H p h1 h2
         obtain ⟨x₀, _⟩ := p.support_nonempty; obtain ⟨S, _⟩ := (W x₀).support_nonempty
-        exact hemp_indep ⟨S.1, S.2⟩
+        exact hemp_indep ⟨S.val, S.property⟩
       have htopH : hypergraphEntropy H p = ⊤ := by_contra fun hne ↦
         let ⟨h1, h2⟩ := (hypergraphEntropy_lt_top_iff H p).mp (lt_top_iff_ne_top.mpr hne)
         hnonempty_of h1 h2
@@ -1004,17 +1011,17 @@ theorem hypergraphEntropy_restrictSupport {X : Type*} [Fintype X] (H : Hypergrap
       rw [htopH, htopH']
   rw [hH_eq_H', hypergraphEntropy_eq_mul_condFinsetPMF H' p C (fun _ he ↦ he.2) hC_ne, hC_mass,
     ENNReal.ofReal_one, one_mul]
-  let e : ↥C → p.support := fun a ↦ ⟨a.1, Set.mem_toFinset.mp a.2⟩
+  let e : ↥C → p.support := fun a ↦ ⟨a.val, Set.mem_toFinset.mp a.property⟩
   have hH_pull : Hypergraph.restrictHypergraph H' (C : Set X) =
       Hypergraph.pullbackHypergraph e (Hypergraph.restrictHypergraph H p.support) := by
     ext x
     · simp
     · simp only [Hypergraph.mem_restrictHypergraph_edgeSet_iff,
         Hypergraph.mem_pullbackHypergraph_edgeSet_iff, Set.image_image, H', Set.mem_ofPred_eq]
-      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun _ ⟨a, _, hz⟩ ↦ hz ▸ a.2⟩⟩
+      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun _ ⟨a, _, hz⟩ ↦ hz ▸ a.property⟩⟩
   have hp_map : (condFinsetPMF p C hC_ne).map e = p.restrictSupport := by
     ext b
-    rw [PMF.map_apply, tsum_fintype, Finset.sum_eq_single ⟨b.1, Set.mem_toFinset.mpr b.2⟩]
+    rw [PMF.map_apply, tsum_fintype, Finset.sum_eq_single ⟨b.val, Set.mem_toFinset.mpr b.property⟩]
     · simp [e, condFinsetPMF_apply, hsum1]
     · intro a _ hne; split_ifs with heq
       · exact False.elim (hne (Subtype.ext (congrArg Subtype.val heq).symm))

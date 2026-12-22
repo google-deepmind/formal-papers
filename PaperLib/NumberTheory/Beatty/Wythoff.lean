@@ -39,6 +39,11 @@ Quarterly* **14** (1976), 289--294; Kimberling, *American Mathematical Monthly* 
   `Beatty.wythoffSwap_eq_of_mem_natSeq_goldenRatio_sq`, `Beatty.wythoffSwap_eq_ite_floor`,
   `Beatty.wythoffSwap_sub_self_bijective`: the classical Wythoff swap involution on $\mathbb{N}$
   and its signed difference bijection $\mathbb{N} \to \mathbb{Z}$.
+
+## References
+
+* Luis Martínez, Iker Malaina, *Wythoff-Fibonacci Sequences and a Perturbed Greedy
+  Almost-involution*, arXiv:2607.00814 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

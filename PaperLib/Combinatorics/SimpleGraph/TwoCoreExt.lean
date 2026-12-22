@@ -3,13 +3,16 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.ChainDecomposition
 public import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 public import PaperLib.Combinatorics.SimpleGraph.TreeGluing
+public import PaperLib.Combinatorics.SimpleGraph.TwoCore
 
 /-!
 # Feedback Edge Sets, the Two-Core, Leaf Peeling, and Chain Decomposition
 
 Theory of feedback edge sets (`IsFeedbackEdgeSet`, `fesNum`), core vertices (`coreVerts`),
-2-core and base graph (`twoCoreSet`, `baseGraph`), leaf-peeling induction
-(`twoCoreSet_induction`), and chain decomposition of the 2-core under standard Lean axioms.
+2-core and base graph (`twoCoreSet`, `baseGraph`, factored through `SimpleGraph.HasMinDegreeTwo`
+and `SimpleGraph.twoCore` from `PaperLib.Combinatorics.SimpleGraph.TwoCore`), leaf-peeling
+induction (`twoCoreSet_induction`), and chain decomposition of the 2-core under standard Lean
+axioms.
 
 ## Main declarations
 
@@ -22,12 +25,13 @@ Theory of feedback edge sets (`IsFeedbackEdgeSet`, `fesNum`), core vertices (`co
   `Connected.fesNum_add_card_verts`, `Connected.fesNum_eq`).
 * `SimpleGraph.coreVerts` (`_def`, `mem_coreVerts_iff`, `Iso.mem_coreVerts_iff`,
   `Iso.card_coreVerts_eq`), `SimpleGraph.twoCoreSet` (`_def`, `mem_twoCoreSet_iff`,
-  `twoCoreSet_bot`, `twoCoreSet_eq_empty_iff_isAcyclic`, `nonempty_twoCoreSet_iff_one_le_fesNum`,
+  `twoCoreSet_subset_twoCore_verts`, `twoCoreSet_eq_twoCore_verts`, `twoCoreSet_bot`,
+  `twoCoreSet_eq_empty_iff_isAcyclic`, `nonempty_twoCoreSet_iff_one_le_fesNum`,
   `twoCoreSet_eq_univ_iff`), `SimpleGraph.baseGraph` (`_def`, `baseGraph_adj`,
-  `baseGraphEmbedding`, `exists_ne_adj_baseGraph`, `two_le_degree_baseGraph`, `Iso.baseGraphIso`,
-  `Walk.IsCycle.mem_twoCoreSet_of_mem_support`, `Walk.IsPath.mem_twoCoreSet_of_mem_support`,
-  `baseGraph_reachable_iff`, `Connected.baseGraph`, `baseGraph_dist_eq`,
-  `baseGraphOfTwoCoreSetEqUnivIso`).
+  `baseGraphEmbedding`, `baseGraphIsoTwoCoreCoe`, `exists_ne_adj_baseGraph`,
+  `two_le_degree_baseGraph`, `Iso.baseGraphIso`, `Walk.IsCycle.mem_twoCoreSet_of_mem_support`,
+  `Walk.IsPath.mem_twoCoreSet_of_mem_support`, `baseGraph_reachable_iff`, `Connected.baseGraph`,
+  `baseGraph_dist_eq`, `baseGraphOfTwoCoreSetEqUnivIso`).
 * `SimpleGraph.notMem_twoCoreSet_of_degree_le_one`, `SimpleGraph.notMem_twoCoreSet_of_mem_leaves`,
   `SimpleGraph.twoCoreSet_induce_compl_singleton`, `SimpleGraph.baseGraphInduceComplSingletonIso`,
   `SimpleGraph.exists_leaf_notMem_twoCoreSet`, `SimpleGraph.twoCoreSet_induction`,
@@ -38,10 +42,13 @@ Theory of feedback edge sets (`IsFeedbackEdgeSet`, `fesNum`), core vertices (`co
   `SimpleGraph.Connected.nonempty_coreVerts_baseGraph`,
   `SimpleGraph.Connected.card_coreVerts_baseGraph_le`,
   `SimpleGraph.Connected.exists_baseGraph_iso_chainGraph_fin`,
-  `SimpleGraph.Connected.exists_baseGraph_iso_chainGraph`, and concrete witnesses
-  `SimpleGraph.fesNum_and_twoCoreSet_pathGraph_three`,
-  `SimpleGraph.completeGraph_fin_four_core_witness`,
-  `SimpleGraph.attachLeaf_completeGraph_fin_four_witness`.
+  `SimpleGraph.Connected.exists_baseGraph_iso_chainGraph`, and concrete witness
+  `SimpleGraph.fesNum_and_twoCoreSet_pathGraph_three`.
+
+## References
+
+* Florent Foucaud, N. Krishna, Lekshmi R S, *Monitoring edge-geodetic sets in graphs*,
+  arXiv:2210.03774 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,35 +305,48 @@ end CoreVerts
 
 section TwoCoreAndBaseGraph
 variable {V W : Type*}
-private lemma two_le_degree_of_adj_ne {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
-    {u x y : V} (hx : G.Adj u x) (hy : G.Adj u y) (hxy : x ≠ y) : 2 ≤ G.degree u := by
-  classical
-  rw [← card_neighborFinset_eq_degree]
-  refine (Finset.card_pair hxy).symm.trans_le (Finset.card_le_card fun z hz ↦ ?_)
-  rw [mem_neighborFinset]; rcases Finset.mem_insert.mp hz with rfl | hz
-  · exact hx
-  · exact Finset.mem_singleton.mp hz ▸ hy
-
-private lemma walk_support_eq_cons {G : SimpleGraph V} :
-    ∀ {a b : V} (w : G.Walk a b), w.support = a :: w.support.tail
-  | _, _, .nil => rfl
-  | _, _, .cons _ _ => rfl
 
 /-- The *2-core vertex set* of a simple graph `G`: the set of vertices belonging to some finite
-vertex subset whose induced subgraph gives every vertex at least two distinct neighbors. -/
-def twoCoreSet (G : SimpleGraph V) : Set V := {v : V | ∃ U : Set V, U.Finite ∧
-    (∀ u : U, ∃ w₁ w₂ : U, w₁ ≠ w₂ ∧ (G.induce U).Adj u w₁ ∧ (G.induce U).Adj u w₂) ∧ v ∈ U}
+subgraph of `G` with minimum degree at least `2` (`SimpleGraph.HasMinDegreeTwo`). -/
+def twoCoreSet (G : SimpleGraph V) : Set V :=
+  {v : V | ∃ H : G.Subgraph, H.verts.Finite ∧ G.HasMinDegreeTwo H ∧ v ∈ H.verts}
 
 /-- Definitional expansion of `SimpleGraph.twoCoreSet`. -/
 theorem twoCoreSet_def (G : SimpleGraph V) : G.twoCoreSet = {v : V | ∃ U : Set V, U.Finite ∧
       (∀ u : U, ∃ w₁ w₂ : U, w₁ ≠ w₂ ∧ (G.induce U).Adj u w₁ ∧ (G.induce U).Adj u w₂) ∧
-      v ∈ U} := by rfl
+      v ∈ U} := by
+  ext v
+  simp only [twoCoreSet, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨H, hfin, hmin, hv⟩
+    refine ⟨H.verts, hfin, fun u ↦ ?_, hv⟩
+    obtain ⟨w₁, hw₁, w₂, hw₂, hne, ha₁, ha₂⟩ := hmin u.val u.property
+    exact ⟨⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩, fun heq ↦ hne (congrArg Subtype.val heq),
+      ha₁.adj_sub, ha₂.adj_sub⟩
+  · rintro ⟨U, hfin, hU2, hv⟩
+    refine ⟨(⊤ : G.Subgraph).induce U, hfin, fun u hu ↦ ?_, hv⟩
+    obtain ⟨w₁, w₂, hne, ha₁, ha₂⟩ := hU2 ⟨u, hu⟩
+    exact ⟨w₁.val, w₁.property, w₂.val, w₂.property, fun heq ↦ hne (Subtype.ext heq),
+      ⟨hu, w₁.property, ha₁⟩, ⟨hu, w₂.property, ha₂⟩⟩
 
 /-- Membership characterization for `SimpleGraph.twoCoreSet`. -/
 theorem mem_twoCoreSet_iff {G : SimpleGraph V} {v : V} :
     v ∈ G.twoCoreSet ↔ ∃ U : Set V, U.Finite ∧
       (∀ u : U, ∃ w₁ w₂ : U, w₁ ≠ w₂ ∧ (G.induce U).Adj u w₁ ∧ (G.induce U).Adj u w₂) ∧
-      v ∈ U := Iff.rfl
+      v ∈ U := by
+  rw [twoCoreSet_def]; rfl
+
+/-- Every vertex in `G.twoCoreSet` belongs to `G.twoCore.verts`. -/
+theorem twoCoreSet_subset_twoCore_verts (G : SimpleGraph V) :
+    G.twoCoreSet ⊆ G.twoCore.verts := by
+  rintro v ⟨H, _, hmin, hv⟩
+  exact (le_twoCore_of_hasMinDegreeTwo hmin).1 hv
+
+/-- On a finite simple graph `G`, `G.twoCoreSet` coincides with `G.twoCore.verts`. -/
+theorem twoCoreSet_eq_twoCore_verts (G : SimpleGraph V) [Finite V] :
+    G.twoCoreSet = G.twoCore.verts :=
+  Set.Subset.antisymm G.twoCoreSet_subset_twoCore_verts fun _ hv ↦
+    ⟨G.twoCore, Set.toFinite _, G.hasMinDegreeTwo_twoCore, hv⟩
 
 /-- Classical decidability of membership in `G.twoCoreSet`, scoped to `SimpleGraph`, enabling
 `Fintype` synthesis for `G.twoCoreSet` whenever `[Fintype V]` is available. -/
@@ -341,11 +361,11 @@ theorem baseGraph_def (G : SimpleGraph V) : G.baseGraph = G.induce G.twoCoreSet 
 
 /-- Decidable adjacency on `G.baseGraph` inherited from `[DecidableRel G.Adj]`. -/
 instance instDecidableRelBaseGraphAdj (G : SimpleGraph V) [DecidableRel G.Adj] :
-    DecidableRel G.baseGraph.Adj := fun u v ↦ inferInstanceAs (Decidable (G.Adj u.1 v.1))
+    DecidableRel G.baseGraph.Adj := fun u v ↦ inferInstanceAs (Decidable (G.Adj u.val v.val))
 
 /-- Adjacency in `G.baseGraph` is adjacency in `G` between the underlying vertices. -/
 @[simp, grind =] theorem baseGraph_adj {G : SimpleGraph V} {u v : G.twoCoreSet} :
-    G.baseGraph.Adj u v ↔ G.Adj u.1 v.1 := Iff.rfl
+    G.baseGraph.Adj u v ↔ G.Adj u.val v.val := Iff.rfl
 
 /-- Canonical induced-subgraph embedding `G.baseGraph ↪g G`. -/
 def baseGraphEmbedding (G : SimpleGraph V) : G.baseGraph ↪g G where
@@ -355,157 +375,146 @@ def baseGraphEmbedding (G : SimpleGraph V) : G.baseGraph ↪g G where
 
 /-- Underlying vertex action of `SimpleGraph.baseGraphEmbedding`. -/
 @[simp, grind =] theorem baseGraphEmbedding_apply (G : SimpleGraph V) (u : G.twoCoreSet) :
-    G.baseGraphEmbedding u = u.1 := by rfl
+    G.baseGraphEmbedding u = u.val := by rfl
+
+/-- On a finite simple graph `G`, `G.baseGraph` is canonically isomorphic to `G.twoCore.coe`,
+factoring through `G.twoCoreCoeIsoInduce`. -/
+def baseGraphIsoTwoCoreCoe (G : SimpleGraph V) [Finite V] :
+    G.baseGraph ≃g G.twoCore.coe :=
+  ({ toFun := fun u ↦ ⟨u.val, G.twoCoreSet_subset_twoCore_verts u.property⟩
+     invFun := fun u ↦ ⟨u.val, (Set.ext_iff.mp G.twoCoreSet_eq_twoCore_verts u.val).mpr u.property⟩
+     left_inv := fun _ ↦ Subtype.ext rfl
+     right_inv := fun _ ↦ Subtype.ext rfl
+     map_rel_iff' := Iff.rfl } : G.baseGraph ≃g G.induce G.twoCore.verts).trans
+    G.twoCoreCoeIsoInduce.symm
+
+/-- Underlying vertex action of `SimpleGraph.baseGraphIsoTwoCoreCoe`. -/
+@[simp, grind =] theorem baseGraphIsoTwoCoreCoe_apply_coe (G : SimpleGraph V) [Finite V]
+    (u : G.twoCoreSet) : (G.baseGraphIsoTwoCoreCoe u).val = u.val := by rfl
+
+/-- Underlying vertex action of `(SimpleGraph.baseGraphIsoTwoCoreCoe).symm`. -/
+@[simp, grind =] theorem baseGraphIsoTwoCoreCoe_symm_apply_coe (G : SimpleGraph V) [Finite V]
+    (u : G.twoCore.verts) : (G.baseGraphIsoTwoCoreCoe.symm u).val = u.val := by rfl
 
 /-- The empty simple graph has empty 2-core vertex set. -/
-@[simp, grind =] theorem twoCoreSet_bot : (⊥ : SimpleGraph V).twoCoreSet = ∅ := by
-  ext v; simp only [mem_twoCoreSet_iff, Set.mem_empty_iff_false, iff_false]
-  rintro ⟨U, _, hU2, hvU⟩; obtain ⟨_, _, _, hadj, _⟩ := hU2 ⟨v, hvU⟩; exact hadj
+@[simp, grind =] theorem twoCoreSet_bot : (⊥ : SimpleGraph V).twoCoreSet = ∅ :=
+  Set.eq_empty_of_subset_empty
+    ((twoCoreSet_subset_twoCore_verts (⊥ : SimpleGraph V)).trans (by simp))
 
 /-- Every vertex in `G.twoCoreSet` has at least two distinct neighbors inside `G.baseGraph`. -/
 theorem exists_ne_adj_baseGraph {G : SimpleGraph V} (u : G.twoCoreSet) :
     ∃ w₁ w₂ : G.twoCoreSet, w₁ ≠ w₂ ∧ G.baseGraph.Adj u w₁ ∧ G.baseGraph.Adj u w₂ := by
-  obtain ⟨U, hUfin, hU2, huU⟩ := u.2; obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := hU2 ⟨u.1, huU⟩
-  exact ⟨⟨w₁.1, U, hUfin, hU2, w₁.2⟩, ⟨w₂.1, U, hUfin, hU2, w₂.2⟩,
-    fun heq ↦ hne (Subtype.ext (Subtype.mk.inj heq)), hadj₁, hadj₂⟩
+  obtain ⟨H, hfin, hmin, hu⟩ := u.property
+  obtain ⟨w₁, hw₁, w₂, hw₂, hne, ha₁, ha₂⟩ := hmin u.val hu
+  exact ⟨⟨w₁, H, hfin, hmin, hw₁⟩, ⟨w₂, H, hfin, hmin, hw₂⟩,
+    fun heq ↦ hne (congrArg Subtype.val heq), ha₁.adj_sub, ha₂.adj_sub⟩
 
 /-- Every vertex of `G.baseGraph` has degree at least `2`. -/
 theorem two_le_degree_baseGraph {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     (u : G.twoCoreSet) : 2 ≤ G.baseGraph.degree u := by
-  obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := exists_ne_adj_baseGraph u
-  exact two_le_degree_of_adj_ne hadj₁ hadj₂ hne
-
-private lemma mem_twoCoreSet_map_iso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
-    {v : V} (hv : v ∈ G.twoCoreSet) : e v ∈ H.twoCoreSet := by
-  obtain ⟨U, hUfin, hU2, hvU⟩ := hv; refine ⟨e '' U, hUfin.image e, ?_, ⟨v, hvU, rfl⟩⟩
-  rintro ⟨_, y, hyU, rfl⟩; obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := hU2 ⟨y, hyU⟩
-  exact ⟨⟨e w₁.1, w₁.1, w₁.2, rfl⟩, ⟨e w₂.1, w₂.1, w₂.2, rfl⟩,
-    fun heq ↦ hne (Subtype.ext (e.injective (Subtype.mk.inj heq))),
-    e.map_rel_iff.mpr hadj₁, e.map_rel_iff.mpr hadj₂⟩
+  classical
+  let e := G.baseGraphIsoTwoCoreCoe
+  simpa [e.degree_eq u] using G.two_le_degree_twoCore_coe (e u)
 
 /-- Graph isomorphisms map `twoCoreSet` onto `twoCoreSet`. -/
 theorem Iso.mem_twoCoreSet_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) {v : V} :
-    e v ∈ H.twoCoreSet ↔ v ∈ G.twoCoreSet :=
-  ⟨fun h ↦ by simpa using mem_twoCoreSet_map_iso e.symm h, mem_twoCoreSet_map_iso e⟩
+    e v ∈ H.twoCoreSet ↔ v ∈ G.twoCoreSet := by
+  constructor
+  · rintro ⟨K, hfin, hmin, hv⟩
+    have hmem : e.symm (e v) ∈ G.twoCoreSet :=
+      ⟨K.map e.symm.toHom, hfin.image e.symm, hmin.map e.symm.injective, ⟨e v, hv, rfl⟩⟩
+    simpa using hmem
+  · rintro ⟨K, hfin, hmin, hv⟩
+    exact ⟨K.map e.toHom, hfin.image e, hmin.map e.injective, ⟨v, hv, rfl⟩⟩
 
 /-- A graph isomorphism `G ≃g H` induces a canonical isomorphism `G.baseGraph ≃g H.baseGraph`. -/
 def Iso.baseGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.baseGraph ≃g H.baseGraph where
-  toFun u := ⟨e u.1, e.mem_twoCoreSet_iff.mpr u.2⟩
-  invFun w := ⟨e.symm w.1, e.symm.mem_twoCoreSet_iff.mpr w.2⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1); map_rel_iff' := e.map_rel_iff
+  toFun u := ⟨e u.val, e.mem_twoCoreSet_iff.mpr u.property⟩
+  invFun w := ⟨e.symm w.val, e.symm.mem_twoCoreSet_iff.mpr w.property⟩
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val); map_rel_iff' := e.map_rel_iff
 
 /-- Underlying vertex action of `Iso.baseGraphIso`. -/
 @[simp, grind =] theorem Iso.baseGraphIso_apply_coe {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (u : G.twoCoreSet) : (e.baseGraphIso u).1 = e u.1 := by rfl
+    (e : G ≃g H) (u : G.twoCoreSet) : (e.baseGraphIso u).val = e u.val := by rfl
 
 /-- Underlying vertex action of `(Iso.baseGraphIso).symm`. -/
 @[simp, grind =] theorem Iso.baseGraphIso_symm_apply_coe {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (w : H.twoCoreSet) : (e.baseGraphIso.symm w).1 = e.symm w.1 := by rfl
+    (e : G ≃g H) (w : H.twoCoreSet) : (e.baseGraphIso.symm w).val = e.symm w.val := by rfl
 
 /-- Every vertex on a cycle of `G` belongs to `G.twoCoreSet`. -/
 theorem Walk.IsCycle.mem_twoCoreSet_of_mem_support {G : SimpleGraph V} {v : V} {c : G.Walk v v}
-    (hc : c.IsCycle) {z : V} (hz : z ∈ c.support) : z ∈ G.twoCoreSet := by
-  classical
-  refine ⟨{w : V | w ∈ c.support}, c.support.finite_toSet, fun u ↦ ?_, hz⟩
-  let c' := c.rotate u.1 u.2; have hc' : c'.IsCycle := hc.rotate u.2
-  have hmem_rot : ∀ {w : V}, w ∈ c'.support → w ∈ c.support := fun hw ↦ by
-    rw [walk_support_eq_cons] at hw; rcases List.mem_cons.mp hw with rfl | htail
-    · exact u.2
-    · exact List.mem_of_mem_tail ((c.support_rotate u.1 u.2).mem_iff.mp htail)
-  exact ⟨⟨c'.snd, hmem_rot (c'.getVert_mem_support 1)⟩,
-    ⟨c'.penultimate, hmem_rot (c'.getVert_mem_support (c'.length - 1))⟩,
-    fun heq ↦ hc'.snd_ne_penultimate (Subtype.mk.inj heq),
-    c'.adj_snd hc'.not_nil, (c'.adj_penultimate hc'.not_nil).symm⟩
-
-private lemma exists_two_adj_of_mem_isPath_support {G : SimpleGraph V} {u v z : V}
-    {p : G.Walk u v} (hp : p.IsPath) (hz : z ∈ p.support) (hzu : z ≠ u) (hzv : z ≠ v) :
-    ∃ w₁ w₂ : V, w₁ ≠ w₂ ∧ w₁ ∈ p.support ∧ w₂ ∈ p.support ∧ G.Adj z w₁ ∧ G.Adj z w₂ := by
-  induction p with
-  | nil => exact (hzu (List.mem_singleton.mp hz)).elim
-  | @cons a b c hab q ih =>
-    rcases List.mem_cons.mp hz with rfl | hzq
-    · exact (hzu rfl).elim
-    · by_cases hzb : z = b
-      · subst hzb
-        cases q with
-        | nil => exact (hzv rfl).elim
-        | @cons _ d _ hbd r =>
-          have had : a ≠ d := fun h ↦
-            ((Walk.cons_isPath_iff hab _).mp hp).2 (by subst h; simp [Walk.support_cons])
-          exact ⟨a, d, had, List.mem_cons_self ..,
-            List.mem_cons_of_mem _ (List.mem_cons_of_mem _ r.start_mem_support), hab.symm, hbd⟩
-      · obtain ⟨w₁, w₂, hne, hw₁, hw₂, hadj₁, hadj₂⟩ := ih hp.of_cons hzq hzb hzv
-        exact ⟨w₁, w₂, hne, List.mem_cons_of_mem _ hw₁, List.mem_cons_of_mem _ hw₂, hadj₁, hadj₂⟩
+    (hc : c.IsCycle) {z : V} (hz : z ∈ c.support) : z ∈ G.twoCoreSet :=
+  ⟨c.toSubgraph, by simp [Walk.verts_toSubgraph, c.support.finite_toSet],
+    hc.hasMinDegreeTwo_toSubgraph, c.mem_verts_toSubgraph.mpr hz⟩
 
 /-- **Path convexity of `twoCoreSet`**: every simple path in `G` with both endpoints in
 `G.twoCoreSet` lies entirely inside `G.twoCoreSet`. -/
 theorem Walk.IsPath.mem_twoCoreSet_of_mem_support {G : SimpleGraph V} {u v : V} {p : G.Walk u v}
     (hp : p.IsPath) (hu : u ∈ G.twoCoreSet) (hv : v ∈ G.twoCoreSet) {z : V}
     (hz : z ∈ p.support) : z ∈ G.twoCoreSet := by
-  obtain ⟨U₁, hfin₁, h2₁, hu₁⟩ := hu; obtain ⟨U₂, hfin₂, h2₂, hv₂⟩ := hv
-  let U : Set V := U₁ ∪ U₂ ∪ {w : V | w ∈ p.support}
-  refine ⟨U, (hfin₁.union hfin₂).union p.support.finite_toSet, fun x ↦ ?_, Or.inr hz⟩
-  by_cases hx₁ : x.1 ∈ U₁
-  · obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := h2₁ ⟨x.1, hx₁⟩
-    exact ⟨⟨w₁.1, Or.inl (Or.inl w₁.2)⟩, ⟨w₂.1, Or.inl (Or.inl w₂.2)⟩,
-      fun h ↦ hne (Subtype.ext (Subtype.mk.inj h)), hadj₁, hadj₂⟩
-  · by_cases hx₂ : x.1 ∈ U₂
-    · obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := h2₂ ⟨x.1, hx₂⟩
-      exact ⟨⟨w₁.1, Or.inl (Or.inr w₁.2)⟩, ⟨w₂.1, Or.inl (Or.inr w₂.2)⟩,
-        fun h ↦ hne (Subtype.ext (Subtype.mk.inj h)), hadj₁, hadj₂⟩
-    · have hxp : x.1 ∈ p.support :=
-        x.2.elim (fun h ↦ h.elim (fun h1 ↦ (hx₁ h1).elim) (fun h2 ↦ (hx₂ h2).elim)) id
-      obtain ⟨w₁, w₂, hne, hw₁, hw₂, hadj₁, hadj₂⟩ :=
-        exists_two_adj_of_mem_isPath_support hp hxp (fun h ↦ hx₁ (h ▸ hu₁))
-          (fun h ↦ hx₂ (h ▸ hv₂))
-      exact ⟨⟨w₁, Or.inr hw₁⟩, ⟨w₂, Or.inr hw₂⟩, fun h ↦ hne (Subtype.mk.inj h), hadj₁, hadj₂⟩
-
-private def walkToBaseGraph {G : SimpleGraph V} :
-    ∀ {u v : V} (p : G.Walk u v) (hp : ∀ z ∈ p.support, z ∈ G.twoCoreSet),
-      G.baseGraph.Walk ⟨u, hp u p.start_mem_support⟩ ⟨v, hp v p.end_mem_support⟩
-  | _, _, .nil, _ => .nil
-  | u, _, .cons (v := w) hadj q, hp =>
-    have hq : ∀ z ∈ q.support, z ∈ G.twoCoreSet := fun z hz ↦ hp z (List.mem_cons_of_mem _ hz)
-    Walk.cons (show G.baseGraph.Adj ⟨u, hp u (List.mem_cons_self ..)⟩
-      ⟨w, hq w q.start_mem_support⟩ from hadj) (walkToBaseGraph q hq)
-
-private lemma walkToBaseGraph_length {G : SimpleGraph V} :
-    ∀ {u v : V} (p : G.Walk u v) (hp : ∀ z ∈ p.support, z ∈ G.twoCoreSet),
-      (walkToBaseGraph p hp).length = p.length
-  | _, _, .nil, _ => rfl
-  | _, _, .cons _ q, _ => by simp [walkToBaseGraph, walkToBaseGraph_length q]
+  obtain ⟨H₁, hfin₁, hmin₁, hu₁⟩ := hu
+  obtain ⟨H₂, hfin₂, hmin₂, hv₂⟩ := hv
+  let U : Set V := H₁.verts ∪ H₂.verts ∪ {w : V | w ∈ p.support}
+  have hUfin : U.Finite := (hfin₁.union hfin₂).union p.support.finite_toSet
+  let emb : G.induce U ↪g G := Embedding.induce U
+  have hcomap : ∀ {K : G.Subgraph}, G.HasMinDegreeTwo K → K.verts ⊆ U →
+      (G.induce U).HasMinDegreeTwo (K.comap emb.toHom) := by
+    intro K hmin hsub x hx
+    obtain ⟨w₁, hw₁, w₂, hw₂, hne, ha₁, ha₂⟩ := hmin x.val hx
+    exact ⟨⟨w₁, hsub hw₁⟩, hw₁, ⟨w₂, hsub hw₂⟩, hw₂, fun heq ↦ hne (congrArg Subtype.val heq),
+      ⟨ha₁.adj_sub, ha₁⟩, ⟨ha₂.adj_sub, ha₂⟩⟩
+  have hu' : (⟨u, Or.inr p.start_mem_support⟩ : U) ∈ (G.induce U).twoCore.verts :=
+    (le_twoCore_of_hasMinDegreeTwo (hcomap hmin₁
+      (Set.subset_union_left.trans Set.subset_union_left))).1 hu₁
+  have hv' : (⟨v, Or.inr p.end_mem_support⟩ : U) ∈ (G.induce U).twoCore.verts :=
+    (le_twoCore_of_hasMinDegreeTwo (hcomap hmin₂
+      (Set.subset_union_right.trans Set.subset_union_left))).1 hv₂
+  let p' := p.induce U fun _ h ↦ Or.inr h
+  have hp' : p'.IsPath := Walk.isPath_induce.mpr hp
+  have hz' : (⟨z, Or.inr hz⟩ : U) ∈ p'.support := by
+    have hmap : p'.map emb.toHom = p := Walk.map_induce p _
+    have hz_map : z ∈ (p'.map emb.toHom).support := hmap.symm ▸ hz
+    rw [Walk.support_map] at hz_map
+    obtain ⟨w, hw, hweq⟩ := List.mem_map.mp hz_map
+    have hw_eq : w = (⟨z, Or.inr hz⟩ : U) := Subtype.ext hweq
+    exact hw_eq ▸ hw
+  have hz_core : (⟨z, Or.inr hz⟩ : U) ∈ (G.induce U).twoCore.verts :=
+    hp'.mem_twoCore_verts hu' hv' hz'
+  exact ⟨(G.induce U).twoCore.map emb.toHom, hUfin.subset
+      (by rintro _ ⟨y, _, rfl⟩; exact y.property),
+    (G.induce U).hasMinDegreeTwo_twoCore.map emb.injective, ⟨⟨z, Or.inr hz⟩, hz_core, rfl⟩⟩
 
 /-- Two vertices of `G.twoCoreSet` are reachable in `G.baseGraph` if and only if they are
 reachable in `G`. -/
 theorem baseGraph_reachable_iff {G : SimpleGraph V} {u v : G.twoCoreSet} :
-    G.baseGraph.Reachable u v ↔ G.Reachable u.1 v.1 :=
+    G.baseGraph.Reachable u v ↔ G.Reachable u.val v.val :=
   ⟨fun h ↦ h.map ⟨Subtype.val, fun hadj ↦ hadj⟩, fun h ↦
     let ⟨p, hp⟩ := h.exists_isPath
-    ⟨walkToBaseGraph p fun _ hz ↦ hp.mem_twoCoreSet_of_mem_support u.2 v.2 hz⟩⟩
+    ⟨p.induce G.twoCoreSet fun _ hz ↦ hp.mem_twoCoreSet_of_mem_support u.property v.property hz⟩⟩
 
 /-- If `G` is connected and `G.twoCoreSet` is nonempty, then `G.baseGraph` is connected. -/
 theorem Connected.baseGraph {G : SimpleGraph V} (hG : G.Connected) (hne : G.twoCoreSet.Nonempty) :
     G.baseGraph.Connected := have : Nonempty G.twoCoreSet := hne.to_subtype
-  ⟨fun u v ↦ baseGraph_reachable_iff.mpr (hG u.1 v.1)⟩
+  ⟨fun u v ↦ baseGraph_reachable_iff.mpr (hG u.val v.val)⟩
 
 /-- **Isometric embedding of `baseGraph`**: distances in `G.baseGraph` agree identically with
 distances in `G`. -/
 theorem baseGraph_dist_eq {G : SimpleGraph V} (u v : G.twoCoreSet) :
-    G.baseGraph.dist u v = G.dist u.1 v.1 := by
+    G.baseGraph.dist u v = G.dist u.val v.val := by
   classical
-  by_cases hr : G.Reachable u.1 v.1
+  by_cases hr : G.Reachable u.val v.val
   · apply le_antisymm
     · obtain ⟨p, hp_len⟩ := hr.exists_walk_length_eq_dist
-      let qB := walkToBaseGraph p.bypass fun _ hz ↦
-        p.bypass_isPath.mem_twoCoreSet_of_mem_support u.2 v.2 hz
+      let qB := p.bypass.induce G.twoCoreSet fun _ hz ↦
+        p.bypass_isPath.mem_twoCoreSet_of_mem_support u.property v.property hz
       calc G.baseGraph.dist u v ≤ qB.length := G.baseGraph.dist_le qB
-        _ = p.bypass.length := walkToBaseGraph_length p.bypass _
-        _ ≤ G.dist u.1 v.1 := hp_len ▸ p.length_bypass_le_length
+        _ = p.bypass.length := Walk.length_induce _
+        _ ≤ G.dist u.val v.val := hp_len ▸ p.length_bypass_le_length
     · obtain ⟨qB, hqB_len⟩ := (baseGraph_reachable_iff.mpr hr).exists_walk_length_eq_dist
-      let qG : G.Walk u.1 v.1 := qB.map ⟨Subtype.val, fun hadj ↦ hadj⟩
-      calc G.dist u.1 v.1 ≤ qG.length := G.dist_le qG
+      let qG : G.Walk u.val v.val := qB.map ⟨Subtype.val, fun hadj ↦ hadj⟩
+      calc G.dist u.val v.val ≤ qG.length := G.dist_le qG
         _ = qB.length := Walk.length_map _ _
         _ = G.baseGraph.dist u v := hqB_len
   · have hrB : ¬G.baseGraph.Reachable u v := fun h ↦ hr (baseGraph_reachable_iff.mp h)
@@ -518,34 +527,30 @@ theorem baseGraph_dist_eq {G : SimpleGraph V} (u v : G.twoCoreSet) :
   · have hmem : u ∈ G.twoCoreSet := hc.mem_twoCoreSet_of_mem_support c.start_mem_support
     rwa [hemp] at hmem
   · ext v; simp only [Set.mem_empty_iff_false, iff_false]
-    rintro ⟨U, hUfin, hU2, hvU⟩
-    classical
-    let _ : Fintype U := hUfin.fintype; let K := G.induce U
-    have hK0 : K.cyclomaticNumber = 0 :=
-      cyclomaticNumber_eq_zero_iff_isAcyclic.mpr (hAcyc.induce U)
-    have hKid := K.cyclomaticNumber_add_card_verts
-    have : Nonempty K.ConnectedComponent := ⟨K.connectedComponentMk ⟨v, hvU⟩⟩
-    have hcomp_pos : 1 ≤ Nat.card K.ConnectedComponent := Nat.card_pos
-    have hdeg2 : ∀ u : U, 2 ≤ K.degree u := fun u ↦
-      let ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := hU2 u; two_le_degree_of_adj_ne hadj₁ hadj₂ hne
-    have hhand := K.sum_degrees_eq_twice_card_edges
-    have hsum_ge : 2 * Fintype.card U ≤ ∑ u : U, K.degree u := by
-      calc 2 * Fintype.card U = ∑ _u : U, 2 := by simp [mul_comm]
-        _ ≤ ∑ u : U, K.degree u := Finset.sum_le_sum fun u _ ↦ hdeg2 u
-    omega
+    rintro ⟨H, hfin, hmin, hv⟩
+    have : Finite H.verts := hfin.to_subtype
+    have hAcycH : H.coe.IsAcyclic := hAcyc.subgraph H
+    have hBot : H.coe.twoCore = ⊥ := twoCore_eq_bot_iff_isAcyclic.mpr hAcycH
+    have hTop : H.coe.twoCore = ⊤ := twoCore_eq_top_iff.mpr fun x _ ↦ by
+      obtain ⟨w₁, hw₁, w₂, hw₂, hne, ha₁, ha₂⟩ := hmin x.val x.property
+      exact ⟨⟨w₁, hw₁⟩, Set.mem_univ _, ⟨w₂, hw₂⟩, Set.mem_univ _,
+        fun heq ↦ hne (congrArg Subtype.val heq), ha₁, ha₂⟩
+    have hmem : (⟨v, hv⟩ : H.verts) ∈ (⊥ : H.coe.Subgraph).verts := by
+      rw [← hBot, hTop]; exact Set.mem_univ _
+    exact hmem
 
 /-- On a finite simple graph, `G.twoCoreSet` is nonempty if and only if `1 ≤ G.fesNum`. -/
 theorem nonempty_twoCoreSet_iff_one_le_fesNum {G : SimpleGraph V} [Finite V] :
     G.twoCoreSet.Nonempty ↔ 1 ≤ G.fesNum := by
-  rw [Set.nonempty_iff_ne_empty, Ne, twoCoreSet_eq_empty_iff_isAcyclic,
+  rw [← Set.ne_empty_iff_nonempty, Ne, twoCoreSet_eq_empty_iff_isAcyclic,
     ← fesNum_eq_zero_iff_isAcyclic]; omega
 
 /-- No vertex of degree at most `1` belongs to `G.twoCoreSet`. -/
 theorem notMem_twoCoreSet_of_degree_le_one {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     {v : V} (hv : G.degree v ≤ 1) : v ∉ G.twoCoreSet := fun hv_mem ↦ by
-  obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := exists_ne_adj_baseGraph ⟨v, hv_mem⟩
-  have h2 := two_le_degree_of_adj_ne (G := G) (u := v) (baseGraph_adj.mp hadj₁)
-    (baseGraph_adj.mp hadj₂) (fun h ↦ hne (Subtype.ext h))
+  classical
+  have h2 := G.two_le_degree_twoCore (G.twoCoreSet_subset_twoCore_verts hv_mem)
+  have hle := G.twoCore.degree_le v
   omega
 
 /-- No leaf of `G` belongs to `G.twoCoreSet`. -/
@@ -557,28 +562,27 @@ theorem notMem_twoCoreSet_of_mem_leaves {G : SimpleGraph V} [Fintype V] [Decidab
 theorem twoCoreSet_induce_compl_singleton {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     {v : V} (hv : G.degree v ≤ 1) :
     (G.induce ({v}ᶜ : Set V)).twoCoreSet = Subtype.val ⁻¹' G.twoCoreSet := by
-  ext x; simp only [Set.mem_preimage, mem_twoCoreSet_iff]; constructor
-  · rintro ⟨U', hU'fin, hU'2, hxU'⟩
-    refine ⟨Subtype.val '' U', hU'fin.image Subtype.val, ?_, ⟨x, hxU', rfl⟩⟩
-    rintro ⟨_, y, hyU', rfl⟩; obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := hU'2 ⟨y, hyU'⟩
-    exact ⟨⟨w₁.1.1, w₁.1, w₁.2, rfl⟩, ⟨w₂.1.1, w₂.1, w₂.2, rfl⟩,
-      fun heq ↦ hne (Subtype.ext (Subtype.ext (Subtype.mk.inj heq))), hadj₁, hadj₂⟩
-  · rintro ⟨U, hUfin, hU2, hxU⟩
-    have hv_not : v ∉ U := fun hvU ↦ notMem_twoCoreSet_of_degree_le_one hv ⟨U, hUfin, hU2, hvU⟩
-    let U' : Set ({v}ᶜ : Set V) := Subtype.val ⁻¹' U
-    refine ⟨U', hUfin.preimage Subtype.val_injective.injOn, fun y ↦ ?_, hxU⟩
-    obtain ⟨w₁, w₂, hne, hadj₁, hadj₂⟩ := hU2 ⟨y.1.1, y.2⟩
-    exact ⟨⟨⟨w₁.1, fun h ↦ hv_not (h ▸ w₁.2)⟩, w₁.2⟩,
-      ⟨⟨w₂.1, fun h ↦ hv_not (h ▸ w₂.2)⟩, w₂.2⟩,
-      fun heq ↦ hne (Subtype.ext (congrArg (fun z : U' ↦ z.1.1) heq)), hadj₁, hadj₂⟩
+  ext x; simp only [Set.mem_preimage]; constructor
+  · rintro ⟨H', hfin', hmin', hx'⟩
+    exact ⟨H'.map (Embedding.induce ({v}ᶜ : Set V)).toHom, hfin'.image Subtype.val,
+      hmin'.map Subtype.val_injective, ⟨x, hx', rfl⟩⟩
+  · rintro ⟨H, hfin, hmin, hx⟩
+    have hv_not : v ∉ H.verts :=
+      fun hvH ↦ notMem_twoCoreSet_of_degree_le_one hv ⟨H, hfin, hmin, hvH⟩
+    let emb : G.induce ({v}ᶜ : Set V) ↪g G := Embedding.induce ({v}ᶜ : Set V)
+    refine ⟨H.comap emb.toHom, hfin.preimage Subtype.val_injective.injOn, fun y hy ↦ ?_, hx⟩
+    obtain ⟨w₁, hw₁, w₂, hw₂, hne, ha₁, ha₂⟩ := hmin y.val hy
+    exact ⟨⟨w₁, fun h ↦ hv_not (h ▸ hw₁)⟩, hw₁, ⟨w₂, fun h ↦ hv_not (h ▸ hw₂)⟩, hw₂,
+      fun heq ↦ hne (congrArg Subtype.val heq), ⟨ha₁.adj_sub, ha₁⟩, ⟨ha₂.adj_sub, ha₂⟩⟩
 
 /-- Canonical graph isomorphism between the base graph after deleting a vertex `v` of degree at
 most `1` and the original base graph `G.baseGraph`. -/
 def baseGraphInduceComplSingletonIso {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     {v : V} (hv : G.degree v ≤ 1) : (G.induce ({v}ᶜ : Set V)).baseGraph ≃g G.baseGraph where
-  toFun u := ⟨u.1.1, (Set.ext_iff.mp (twoCoreSet_induce_compl_singleton hv) u.1).mp u.2⟩
-  invFun w := ⟨⟨w.1, fun h ↦ notMem_twoCoreSet_of_degree_le_one hv (h ▸ w.2)⟩,
-    (Set.ext_iff.mp (twoCoreSet_induce_compl_singleton hv) _).mpr w.2⟩
+  toFun u := ⟨u.val.val, (Set.ext_iff.mp
+      (twoCoreSet_induce_compl_singleton hv) u.val).mp u.property⟩
+  invFun w := ⟨⟨w.val, fun h ↦ notMem_twoCoreSet_of_degree_le_one hv (h ▸ w.property)⟩,
+    (Set.ext_iff.mp (twoCoreSet_induce_compl_singleton hv) _).mpr w.property⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl); right_inv _ := Subtype.ext rfl
   map_rel_iff' := Iff.rfl
 
@@ -586,28 +590,28 @@ def baseGraphInduceComplSingletonIso {G : SimpleGraph V} [Fintype V] [DecidableR
 @[simp, grind =] theorem baseGraphInduceComplSingletonIso_apply_coe {G : SimpleGraph V}
     [Fintype V] [DecidableRel G.Adj] {v : V} (hv : G.degree v ≤ 1)
     (u : (G.induce ({v}ᶜ : Set V)).twoCoreSet) :
-    (baseGraphInduceComplSingletonIso hv u).1 = u.1.1 := by rfl
+    (baseGraphInduceComplSingletonIso hv u).val = u.val.val := by rfl
 
 /-- Underlying vertex action of `(baseGraphInduceComplSingletonIso).symm`. -/
 @[simp, grind =] theorem baseGraphInduceComplSingletonIso_symm_apply_coe {G : SimpleGraph V}
     [Fintype V] [DecidableRel G.Adj] {v : V} (hv : G.degree v ≤ 1) (w : G.twoCoreSet) :
-    ((baseGraphInduceComplSingletonIso hv).symm w).1.1 = w.1 := by rfl
+    ((baseGraphInduceComplSingletonIso hv).symm w).val.val = w.val := by rfl
 
 /-- Canonical isomorphism `G.baseGraph ≃g G` when `G.twoCoreSet = Set.univ`. -/
 def baseGraphOfTwoCoreSetEqUnivIso {G : SimpleGraph V} (h : G.twoCoreSet = Set.univ) :
     G.baseGraph ≃g G where
-  toFun u := u.1; invFun v := ⟨v, h.symm ▸ Set.mem_univ v⟩
+  toFun u := u.val; invFun v := ⟨v, h.symm ▸ Set.mem_univ v⟩
   left_inv _ := Subtype.ext rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 /-- Underlying vertex action of `baseGraphOfTwoCoreSetEqUnivIso`. -/
 @[simp, grind =] theorem baseGraphOfTwoCoreSetEqUnivIso_apply {G : SimpleGraph V}
     (h : G.twoCoreSet = Set.univ) (u : G.twoCoreSet) :
-    baseGraphOfTwoCoreSetEqUnivIso h u = u.1 := by rfl
+    baseGraphOfTwoCoreSetEqUnivIso h u = u.val := by rfl
 
 /-- Underlying vertex action of `(baseGraphOfTwoCoreSetEqUnivIso).symm`. -/
 @[simp, grind =] theorem baseGraphOfTwoCoreSetEqUnivIso_symm_apply_coe {G : SimpleGraph V}
     (h : G.twoCoreSet = Set.univ) (v : V) :
-    ((baseGraphOfTwoCoreSetEqUnivIso h).symm v).1 = v := by rfl
+    ((baseGraphOfTwoCoreSetEqUnivIso h).symm v).val = v := by rfl
 
 /-- On a finite simple graph `G`, `G.twoCoreSet = Set.univ` if and only if `G` has minimum degree
 at least `2`. -/
@@ -617,13 +621,11 @@ theorem twoCoreSet_eq_univ_iff {G : SimpleGraph V} [Fintype V] [DecidableRel G.A
   · let iso := baseGraphOfTwoCoreSetEqUnivIso h
     have hv : v ∈ G.twoCoreSet := h.symm ▸ Set.mem_univ v
     have h2 := two_le_degree_baseGraph ⟨v, hv⟩; rwa [← iso.degree_eq ⟨v, hv⟩] at h2
-  · ext v; simp only [Set.mem_univ, iff_true, mem_twoCoreSet_iff]
-    refine ⟨Set.univ, Set.finite_univ, fun u ↦ ?_, Set.mem_univ v⟩
-    have hcard : 1 < (G.neighborFinset u.1).card := by
-      rw [card_neighborFinset_eq_degree]; have := hMin u.1; omega
-    obtain ⟨w₁, hw₁, w₂, hw₂, hne⟩ := Finset.one_lt_card.mp hcard
-    exact ⟨⟨w₁, Set.mem_univ _⟩, ⟨w₂, Set.mem_univ _⟩, fun h ↦ hne (Subtype.mk.inj h),
-      (mem_neighborFinset G u.1 w₁).mp hw₁, (mem_neighborFinset G u.1 w₂).mp hw₂⟩
+  · rw [twoCoreSet_eq_twoCore_verts]
+    have htop : G.twoCore = ⊤ := twoCore_eq_top_iff.mpr
+      ((hasMinDegreeTwo_iff_two_le_degree (G := G) (H := ⊤)).mpr fun v ↦ by
+        convert hMin v.val using 1; exact ((Subgraph.topIso (G := G)).degree_eq v).symm)
+    rw [htop, Subgraph.verts_top]
 
 /-- If `G` is finite, connected, has nonempty 2-core, and `G.twoCoreSet ≠ Set.univ`, then `G`
 contains a degree-`1` leaf lying outside `G.twoCoreSet`. -/
@@ -670,13 +672,14 @@ private lemma card_edgeFinset_induce_compl_singleton_of_degree_eq_one {G : Simpl
       · rintro (heq | ⟨x, hx, hxeq⟩)
         · rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact hℓu; exact hℓu.symm]
         · induction x using Sym2.ind with | _ x₁ x₂ =>
-            change s(x₁.1, x₂.1) = s(a, b) at hxeq
+            change s(x₁.val, x₂.val) = s(a, b) at hxeq
             rcases Sym2.eq_iff.mp hxeq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact hx; exact hx.symm]
   have hnotmem : s(ℓ, u) ∉ H.edgeFinset.map emb := by
     simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk]; rintro ⟨x, _, hx⟩
     induction x using Sym2.ind with | _ x₁ x₂ =>
-      change s(x₁.1, x₂.1) = s(ℓ, u) at hx
-      rcases Sym2.eq_iff.mp hx with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact x₁.2 h1; exact x₂.2 h2]
+      change s(x₁.val, x₂.val) = s(ℓ, u) at hx
+      rcases Sym2.eq_iff.mp hx with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact x₁.property h1; exact x₂.property
+          h2]
   rw [hpart, Finset.card_insert_of_notMem hnotmem, Finset.card_map]
 
 /-- Deleting a degree-`1` leaf from a finite connected simple graph preserves `fesNum`. -/
@@ -830,7 +833,7 @@ private lemma exists_mem_chainWalk_edges_of_adj {B E : Type*} {src dst : E → B
     (hValid : IsSimpleSubdivision src dst len)
     {a b : B ⊕ Σ e : E, Fin (len e - 1)} (hab : (chainGraph src dst len).Adj a b) :
     ∃ e : E, s(a, b) ∈ (chainWalk hValid e).edges := by
-  have hget_inr : ∀ (e : E) (k : ℕ) (i : Fin (len e - 1)), 0 < k → k < len e → k - 1 = i.1 →
+  have hget_inr : ∀ (e : E) (k : ℕ) (i : Fin (len e - 1)), 0 < k → k < len e → k - 1 = i.val →
       (chainWalk hValid e).getVert k = Sum.inr ⟨e, i⟩ := fun e k i hk0 hklt hki ↦ by
     rw [chainWalk_getVert_of_pos_of_lt hValid e hk0 hklt]
     exact congrArg Sum.inr (Sigma.ext rfl (heq_of_eq (Fin.ext hki)))
@@ -838,7 +841,7 @@ private lemma exists_mem_chainWalk_edges_of_adj {B E : Type*} {src dst : E → B
       (chainGraph src dst len).Adj (Sum.inl u) (Sum.inr ⟨e, i⟩) →
         s(Sum.inl u, Sum.inr ⟨e, i⟩) ∈ (chainWalk hValid e).edges := by
     intro u e i h; rw [chainGraph_adj_inl_inr] at h; dsimp only at h
-    have hi_lt : i.1 < len e - 1 := i.2; rcases h with ⟨rfl, hi0⟩ | ⟨rfl, hi_last⟩
+    have hi_lt : i.val < len e - 1 := i.isLt; rcases h with ⟨rfl, hi0⟩ | ⟨rfl, hi_last⟩
     · refine (walk_mem_edges_iff_exists_getVert _ _).mpr ⟨0, by rw [chainWalk_length]; omega, ?_⟩
       rw [Walk.getVert_zero, hget_inr e 1 i Nat.zero_lt_one (by omega) hi0.symm]
     · refine (walk_mem_edges_iff_exists_getVert _ _).mpr
@@ -862,13 +865,13 @@ private lemma exists_mem_chainWalk_edges_of_adj {B E : Type*} {src dst : E → B
     rw [Walk.getVert_zero, hv1]; exact hmap.symm
   · exact ⟨e₂, h_inl_inr u e₂ i₂ hab⟩
   · rw [Sym2.eq_swap]; exact ⟨e₁, h_inl_inr v e₁ i₁ hab.symm⟩
-  · have h_inr_step : ∀ (e : E) (j₁ j₂ : Fin (len e - 1)), j₁.1 + 1 = j₂.1 →
+  · have h_inr_step : ∀ (e : E) (j₁ j₂ : Fin (len e - 1)), j₁.val + 1 = j₂.val →
         s((Sum.inr ⟨e, j₁⟩ : B ⊕ Σ e' : E, Fin (len e' - 1)), Sum.inr ⟨e, j₂⟩) ∈
           (chainWalk hValid e).edges := fun e j₁ j₂ hj ↦ by
-      have hj₂ := j₂.2; refine (walk_mem_edges_iff_exists_getVert _ _).mpr
-        ⟨j₁.1 + 1, by rw [chainWalk_length]; omega, ?_⟩
-      rw [hget_inr e (j₁.1 + 1) j₁ (by omega) (by omega) (by omega),
-        hget_inr e (j₁.1 + 2) j₂ (by omega) (by omega) (by omega)]
+      have hj₂ := j₂.isLt; refine (walk_mem_edges_iff_exists_getVert _ _).mpr
+        ⟨j₁.val + 1, by rw [chainWalk_length]; omega, ?_⟩
+      rw [hget_inr e (j₁.val + 1) j₁ (by omega) (by omega) (by omega),
+        hget_inr e (j₁.val + 2) j₂ (by omega) (by omega) (by omega)]
     obtain ⟨rfl, hij | hij⟩ := hab
     · exact ⟨e₁, h_inr_step e₁ i₁ i₂ hij⟩
     · rw [Sym2.eq_swap]; exact ⟨e₁, h_inr_step e₁ i₂ i₁ hij⟩
@@ -1007,8 +1010,8 @@ theorem Connected.exists_baseGraph_iso_chainGraph_fin {G : SimpleGraph V} [Finty
   have hChainConn : (chainGraph src dst len).Connected := reindexIso.connected_iff.mp hChainConn₀
   have hDegInl : ∀ b : Fin n, 3 ≤ (chainGraph src dst len).degree (Sum.inl b) := fun b ↦ by
     have hdeg_b₀ : (chainGraph src₀ dst₀ len).degree (Sum.inl (eB.symm b)) =
-        G.baseGraph.degree (eB.symm b).1 := by rw [degree_chainGraph_inl hValid₀, hDeg₀]
-    have h3 : 3 ≤ G.baseGraph.degree (eB.symm b).1 := (eB.symm b).2
+        G.baseGraph.degree (eB.symm b).val := by rw [degree_chainGraph_inl hValid₀, hDeg₀]
+    have h3 : 3 ≤ G.baseGraph.degree (eB.symm b).val := (eB.symm b).property
     have heq : reindexIso (Sum.inl (eB.symm b)) = Sum.inl b := by
       change Sum.inl (eB (eB.symm b)) = Sum.inl b; rw [eB.apply_symm_apply]
     have htr := reindexIso.degree_eq (Sum.inl (eB.symm b)); rw [heq] at htr; omega
@@ -1070,7 +1073,7 @@ theorem fesNum_and_twoCoreSet_pathGraph_three :
 /-- `completeGraph (Fin 4)` (`K₄`) is connected with `fesNum = 3 ≥ 2`, full 2-core `Set.univ`, and
 `4 = 2 * 3 - 2` core vertices, demonstrating joint inhabitation and upper-bound sharpness of
 `Connected.card_coreVerts_baseGraph_le`. -/
-theorem completeGraph_fin_four_core_witness :
+example :
     (completeGraph (Fin 4)).Connected ∧
       (completeGraph (Fin 4)).fesNum = 3 ∧ (completeGraph (Fin 4)).twoCoreSet = Set.univ ∧
       (completeGraph (Fin 4)).baseGraph.coreVerts.card = 4 := by
@@ -1083,7 +1086,7 @@ theorem completeGraph_fin_four_core_witness :
 /-- Attaching a leaf to `completeGraph (Fin 4)` yields a connected graph with `fesNum = 3 ≥ 2` and
 a proper nonempty 2-core (`twoCoreSet ≠ Set.univ`), inhabiting both the chain decomposition and
 nontrivial leaf peeling simultaneously. -/
-theorem attachLeaf_completeGraph_fin_four_witness :
+example :
     let G := (completeGraph (Fin 4)).adjoinLeaf 0
     G.Connected ∧ G.fesNum = 3 ∧ G.twoCoreSet.Nonempty ∧ G.twoCoreSet ≠ Set.univ := by
   intro G; have hConn : G.Connected := by
@@ -1095,7 +1098,7 @@ theorem attachLeaf_completeGraph_fin_four_witness :
   have hdeg_none : G.degree none = 1 := degree_attachLeaf_none (completeGraph (Fin 4)) 0
   have hIsoCompl : G.induce ({(none : Option (Fin 4))}ᶜ : Set (Option (Fin 4))) ≃g
       completeGraph (Fin 4) :=
-    { toFun := fun x ↦ Option.get x.1 (Option.isSome_iff_ne_none.mpr x.2)
+    { toFun := fun x ↦ Option.get x.val (Option.isSome_iff_ne_none.mpr x.property)
       invFun := fun v ↦ ⟨some v, Option.some_ne_none v⟩
       left_inv := fun ⟨x, hx⟩ ↦ by cases x with | none => exact (hx rfl).elim | some _ => rfl
       right_inv := fun _ ↦ rfl

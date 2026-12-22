@@ -25,6 +25,10 @@ normalization on an arbitrary (not necessarily commutative) Georgescu–Iorgules
   `PseudoMVAlgebra.pCarry_op_eq`: the three-variable braid equations for
   $(x, y) \mapsto (x \oplus y, \mathrm{pCarry}(x, y))$, good-pair preservation under carry
   insertion, and the opposite-algebra carry bridge on `Mᵃᵒᵖ`.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

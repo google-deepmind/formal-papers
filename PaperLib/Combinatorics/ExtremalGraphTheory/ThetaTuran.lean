@@ -67,6 +67,8 @@ sufficiently large $t$, proved entirely under standard Lean axioms.
   Combinatorica **3** (1983), 83–93.
 - B. Bukh and D. Conlon, *Rational exponents in extremal graph theory*, J. Eur. Math. Soc.
   (JEMS) **20** (2018), 1747–1757.
+* David Conlon, Oliver Janzer, *Rational exponents near two*, arXiv:2203.03375 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +130,7 @@ private lemma incidentEdgeFinset_pathGraph_univ_sdiff {ℓ : ℕ} (hℓ : 2 ≤ 
 
 private lemma card_edgeFinset_pathGraph (ℓ : ℕ) : #(pathGraph (ℓ + 1)).edgeFinset = ℓ := by
   refine (Finset.card_bij (fun (i : Fin ℓ) _ ↦
-      s((⟨i.1, by omega⟩ : Fin (ℓ + 1)), ⟨i.1 + 1, by omega⟩))
+      s((⟨i.val, by omega⟩ : Fin (ℓ + 1)), ⟨i.val + 1, by omega⟩))
     (fun i _ ↦ by rw [mem_edgeFinset, mem_edgeSet, pathGraph_adj]; exact Or.inl rfl)
     (fun i _ j _ hij ↦ ?_) (fun e he ↦ ?_)).symm.trans (Finset.card_fin ℓ)
   · rcases Sym2.eq_iff.mp hij with ⟨h1, _⟩ | ⟨h1, h2⟩
@@ -138,10 +140,10 @@ private lemma card_edgeFinset_pathGraph (ℓ : ℕ) : #(pathGraph (ℓ + 1)).edg
   · induction e using Sym2.ind with | _ a b =>
     rcases pathGraph_adj.mp (mem_edgeFinset.mp he) with hab | hba
     · dsimp only at hab
-      exact ⟨⟨a.1, by have := b.2; omega⟩, mem_univ _,
+      exact ⟨⟨a.val, by have := b.isLt; omega⟩, mem_univ _,
         Sym2.eq_iff.mpr (Or.inl ⟨Fin.ext rfl, Fin.ext hab⟩)⟩
     · dsimp only at hba
-      exact ⟨⟨b.1, by have := a.2; omega⟩, mem_univ _,
+      exact ⟨⟨b.val, by have := a.isLt; omega⟩, mem_univ _,
         Sym2.eq_iff.mpr (Or.inr ⟨Fin.ext rfl, Fin.ext hba⟩)⟩
 
 /-- For `2 ≤ ℓ`, the rooted density of `pathGraph (ℓ + 1)` at `pathGraphEndpoints ℓ` equals
@@ -163,18 +165,18 @@ theorem isBalancedRooted_pathGraphEndpoints {ℓ : ℕ} (hℓ : 2 ≤ ℓ) :
   by_cases hSne : S.Nonempty
   · have hS_le : #S ≤ ℓ - 1 :=
       (Finset.card_le_card hSU).trans_eq (card_univ_sdiff_pathGraphEndpoints (by omega))
-    have hmem_range : ∀ v ∈ S, 1 ≤ v.1 ∧ v.1 ≤ ℓ - 1 := fun v hv ↦ by
+    have hmem_range : ∀ v ∈ S, 1 ≤ v.val ∧ v.val ≤ ℓ - 1 := fun v hv ↦ by
       have hvU := Finset.mem_sdiff.mp (hSU hv)
       rw [mem_pathGraphEndpoints_iff, not_or] at hvU
-      have hv0 : v.1 ≠ 0 := fun h ↦ hvU.2.1 (Fin.ext h)
-      have hvℓ : v.1 ≠ ℓ := fun h ↦ hvU.2.2 (Fin.ext h)
-      have hvlt := v.2; omega
+      have hv0 : v.val ≠ 0 := fun h ↦ hvU.2.1 (Fin.ext h)
+      have hvℓ : v.val ≠ ℓ := fun h ↦ hvU.2.2 (Fin.ext h)
+      have hvlt := v.isLt; omega
     let m : Fin (ℓ + 1) := S.min' hSne
     have hm_mem : m ∈ S := Finset.min'_mem S hSne
     have hm_range := hmem_range m hm_mem
     let rightEdge : Fin (ℓ + 1) → Sym2 (Fin (ℓ + 1)) := fun v ↦
-      s(v, (⟨(v.1 + 1) % (ℓ + 1), Nat.mod_lt _ (Nat.succ_pos ℓ)⟩ : Fin (ℓ + 1)))
-    have hright_mod : ∀ v ∈ S, (v.1 + 1) % (ℓ + 1) = v.1 + 1 := fun v hv ↦
+      s(v, (⟨(v.val + 1) % (ℓ + 1), Nat.mod_lt _ (Nat.succ_pos ℓ)⟩ : Fin (ℓ + 1)))
+    have hright_mod : ∀ v ∈ S, (v.val + 1) % (ℓ + 1) = v.val + 1 := fun v hv ↦
       Nat.mod_eq_of_lt (by have := hmem_range v hv; omega)
     have hright_mem : ∀ v ∈ S, rightEdge v ∈ (pathGraph (ℓ + 1)).incidentEdgeFinset S :=
       fun v hv ↦ mem_incidentEdgeFinset.mpr
@@ -185,19 +187,19 @@ theorem isBalancedRooted_pathGraphEndpoints {ℓ : ℕ} (hℓ : 2 ≤ ℓ) :
       · exact h1
       · have hval1 := congrArg Fin.val h1; have hval2 := congrArg Fin.val h2
         simp only [hright_mod v₁ hv₁, hright_mod v₂ hv₂] at hval1 hval2; omega
-    let leftEdge : Sym2 (Fin (ℓ + 1)) := s((⟨m.1 - 1, by omega⟩ : Fin (ℓ + 1)), m)
+    let leftEdge : Sym2 (Fin (ℓ + 1)) := s((⟨m.val - 1, by omega⟩ : Fin (ℓ + 1)), m)
     have hleft_mem : leftEdge ∈ (pathGraph (ℓ + 1)).incidentEdgeFinset S :=
       mem_incidentEdgeFinset.mpr
-        ⟨mem_edgeFinset.mpr (pathGraph_adj.mpr (Or.inl (by change (m.1 - 1) + 1 = m.1; omega))),
+        ⟨mem_edgeFinset.mpr (pathGraph_adj.mpr (Or.inl (by change (m.val - 1) + 1 = m.val; omega))),
           m, hm_mem, Sym2.mem_mk_right _ _⟩
     have hleft_not : leftEdge ∉ S.image rightEdge := fun hmem ↦ by
       obtain ⟨v, hvS, heq⟩ := Finset.mem_image.mp hmem
-      have hmv : m.1 ≤ v.1 := Finset.min'_le S v hvS
+      have hmv : m.val ≤ v.val := Finset.min'_le S v hvS
       have hrm := hright_mod v hvS
       rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨_, h2⟩
       · have hv2 := congrArg Fin.val h2; simp only [hrm] at hv2; omega
       · have hv2 := congrArg Fin.val h2; simp only [hrm] at hv2
-        change v.1 + 1 = m.1 - 1 at hv2; omega
+        change v.val + 1 = m.val - 1 at hv2; omega
     have hcard_inc : #S + 1 ≤ #((pathGraph (ℓ + 1)).incidentEdgeFinset S) := by
       rw [← Finset.card_image_of_injOn hright_inj, ← Finset.card_insert_of_notMem hleft_not]
       exact Finset.card_le_card fun e he ↦ (Finset.mem_insert.mp he).elim
@@ -228,19 +230,19 @@ private def thetaToRooted (ℓ t : ℕ) :
     (Fin 2 ⊕ Σ _ : Fin t, Fin (ℓ - 1)) → RootedPowerVertex (pathGraphEndpoints ℓ) t
   | .inl 0 => .inl ⟨0, by simp⟩
   | .inl 1 => .inl ⟨⟨ℓ, Nat.lt_succ_self ℓ⟩, by simp⟩
-  | .inr ⟨e, i⟩ => .inr (e, ⟨⟨i.1 + 1, by have := i.2; omega⟩, by
-      rw [mem_pathGraphEndpoints_iff, not_or]; have hi := i.2
+  | .inr ⟨e, i⟩ => .inr (e, ⟨⟨i.val + 1, by have := i.isLt; omega⟩, by
+      rw [mem_pathGraphEndpoints_iff, not_or]; have hi := i.isLt
       exact ⟨fun h ↦ by have hv := congrArg Fin.val h; simp at hv,
         fun h ↦ by have hv := congrArg Fin.val h; simp only at hv; omega⟩⟩)
 
 private def rootedToTheta (ℓ t : ℕ) :
     RootedPowerVertex (pathGraphEndpoints ℓ) t → (Fin 2 ⊕ Σ _ : Fin t, Fin (ℓ - 1))
   | .inl ⟨v, _⟩ => if v = 0 then .inl 0 else .inl 1
-  | .inr (e, ⟨v, hv⟩) => .inr ⟨e, ⟨v.1 - 1, by
+  | .inr (e, ⟨v, hv⟩) => .inr ⟨e, ⟨v.val - 1, by
       rw [mem_pathGraphEndpoints_iff, not_or] at hv
-      have hv0 : v.1 ≠ 0 := fun h ↦ hv.1 (Fin.ext h)
-      have hvℓ : v.1 ≠ ℓ := fun h ↦ hv.2 (Fin.ext h)
-      have hvlt := v.2; omega⟩⟩
+      have hv0 : v.val ≠ 0 := fun h ↦ hv.1 (Fin.ext h)
+      have hvℓ : v.val ≠ ℓ := fun h ↦ hv.2 (Fin.ext h)
+      have hvlt := v.isLt; omega⟩⟩
 
 private def thetaGraphIsoRootedPowerPathGraphAux {ℓ t : ℕ} (hℓ : 1 ≤ ℓ)
     (hguard : 1 ≤ t ∨ 2 ≤ ℓ) :
@@ -261,7 +263,7 @@ private def thetaGraphIsoRootedPowerPathGraphAux {ℓ t : ℕ} (hℓ : 1 ≤ ℓ
     · rcases (mem_pathGraphEndpoints_iff ℓ v).mp hv with rfl | rfl <;>
         simp [thetaToRooted, rootedToTheta, h0]
     · have hv' := (mem_pathGraphEndpoints_iff ℓ v).not.mp hv; push Not at hv'
-      have hv0 : v.1 ≠ 0 := fun h ↦ hv'.1 (Fin.ext h)
+      have hv0 : v.val ≠ 0 := fun h ↦ hv'.1 (Fin.ext h)
       simp only [rootedToTheta, thetaToRooted, Sum.inr.injEq, Prod.mk.injEq, true_and]
       exact Subtype.ext (Fin.ext (by simp only; omega))
   map_rel_iff' {x y} := by
@@ -274,9 +276,9 @@ private def thetaGraphIsoRootedPowerPathGraphAux {ℓ t : ℕ} (hℓ : 1 ≤ ℓ
         ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ hguard.elim (fun ht ↦ ⟨⟨0, ht⟩, h⟩) (fun h2 ↦ by omega)⟩
       fin_cases a <;> fin_cases b <;>
         simp [thetaToRooted, rootedPower_adj_inl_inl, pathGraph_adj, hpos, eq_comm]
-    · rw [thetaGraph_adj_inl_inr]; have hi₂ := i₂.2
+    · rw [thetaGraph_adj_inl_inr]; have hi₂ := i₂.isLt
       fin_cases a <;> simp [thetaToRooted, rootedPower_adj_inl_inr, pathGraph_adj]; omega
-    · rw [thetaGraph_adj_inr_inl]; have hi₁ := i₁.2
+    · rw [thetaGraph_adj_inr_inl]; have hi₁ := i₁.isLt
       fin_cases b <;> simp [thetaToRooted, rootedPower_adj_inr_inl, pathGraph_adj]; omega
     · rw [thetaGraph_adj_inr_inr]
       simp [thetaToRooted, rootedPower_adj_inr_inr, pathGraph_adj]
@@ -327,7 +329,7 @@ private def thetaConstColorFn (ℓ t : ℕ) :
     (Fin 2 ⊕ Σ _ : Fin t, Fin (ℓ - 1)) → Fin 2
   | .inl 0 => 0
   | .inl 1 => ⟨ℓ % 2, Nat.mod_lt _ zero_lt_two⟩
-  | .inr ⟨_, i⟩ => ⟨(i.1 + 1) % 2, Nat.mod_lt _ zero_lt_two⟩
+  | .inr ⟨_, i⟩ => ⟨(i.val + 1) % 2, Nat.mod_lt _ zero_lt_two⟩
 
 /-- Explicit proper `2`-coloring of `thetaGraph (fun _ : Fin t ↦ ℓ)` for all `ℓ, t : ℕ`. -/
 def thetaGraphConstColoring (ℓ t : ℕ) :
@@ -341,13 +343,13 @@ def thetaGraphConstColoring (ℓ t : ℕ) :
       · have hv := congrArg Fin.val hcol; simp [thetaConstColorFn, hℓ1] at hv
       · have hv := congrArg Fin.val hcol; simp [thetaConstColorFn, hℓ1] at hv
       · exact absurd rfl hab
-    · rw [thetaGraph_adj_inl_inr] at hadj; have hi₂ := i₂.2
+    · rw [thetaGraph_adj_inl_inr] at hadj; have hi₂ := i₂.isLt
       rcases fin2_cases a with rfl | rfl <;> rcases hadj with ⟨h0, h1⟩ | ⟨h0, h1⟩
       · have hv := congrArg Fin.val hcol; simp [thetaConstColorFn] at hv; dsimp only at h1; omega
       · simp at h0
       · simp at h0
       · have hv := congrArg Fin.val hcol; simp [thetaConstColorFn] at hv; dsimp only at h1; omega
-    · rw [thetaGraph_adj_inr_inl] at hadj; have hi₁ := i₁.2
+    · rw [thetaGraph_adj_inr_inl] at hadj; have hi₁ := i₁.isLt
       rcases fin2_cases b with rfl | rfl <;> rcases hadj with ⟨h0, h1⟩ | ⟨h0, h1⟩
       · have hv := congrArg Fin.val hcol; simp [thetaConstColorFn] at hv; dsimp only at h1; omega
       · simp at h0
@@ -368,7 +370,7 @@ lemma thetaGraphConstColoring_apply_inl_one (ℓ t : ℕ) :
 @[simp]
 lemma thetaGraphConstColoring_apply_inr (ℓ t : ℕ) (e : Fin t) (i : Fin (ℓ - 1)) :
     thetaGraphConstColoring ℓ t (.inr ⟨e, i⟩) =
-      ⟨(i.1 + 1) % 2, Nat.mod_lt _ zero_lt_two⟩ := by rfl
+      ⟨(i.val + 1) % 2, Nat.mod_lt _ zero_lt_two⟩ := by rfl
 
 /-- For all `ℓ, t : ℕ`, `thetaGraph (fun _ : Fin t ↦ ℓ)` is bipartite. -/
 theorem isBipartite_thetaGraph_const (ℓ t : ℕ) :
@@ -431,8 +433,9 @@ private lemma degree_induce_eq_card_filter (G : SimpleGraph V) [DecidableRel G.A
     (G.induce (S : Set V)).degree ⟨v, hv⟩ = (S.filter (G.Adj v)).card := by
   classical
   rw [← card_neighborFinset_eq_degree]
-  exact card_bij (fun w _ ↦ w.1)
-    (fun w hw ↦ mem_filter.mpr ⟨w.2, (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ w).mp hw⟩)
+  exact card_bij (fun w _ ↦ w.val)
+    (fun w hw ↦ mem_filter.mpr ⟨w.property, (mem_neighborFinset (G.induce
+        (S : Set V)) ⟨v, hv⟩ w).mp hw⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, (mem_filter.mp hw).1⟩,
       (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ _).mpr (mem_filter.mp hw).2, rfl⟩)
@@ -444,19 +447,20 @@ private lemma card_edgeFinset_induce_union_eq_sum [DecidableEq V]
       ∑ v ∈ A, (B.filter (G.Adj v)).card := by
   classical
   let H : SimpleGraph (A ∪ B : Finset V) := G.induce ((A ∪ B : Finset V) : Set V)
-  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ A
-  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ B
+  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ A
+  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ B
   have hbip : H.IsBipartiteWith (A' : Set (A ∪ B : Finset V)) (B' : Set (A ∪ B : Finset V)) := by
     refine ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ ?_, fun x y hadj ↦ ?_⟩
     · simp only [A', B', mem_coe, mem_filter, mem_univ, true_and] at hxA hxB
       exact Finset.disjoint_left.mp hdisj hxA hxB
-    · rcases mem_union.mp x.2 with hxA | hxB <;> rcases mem_union.mp y.2 with hyA | hyB
-      · exact False.elim (hA x.1 hxA y.1 hyA hadj)
+    · rcases mem_union.mp x.property with hxA | hxB <;> rcases mem_union.mp y.property with hyA |
+        hyB
+      · exact False.elim (hA x.val hxA y.val hyA hadj)
       · exact Or.inl ⟨by simp [A', hxA], by simp [B', hyB]⟩
       · exact Or.inr ⟨by simp [B', hxB], by simp [A', hyA]⟩
-      · exact False.elim (hB x.1 hxB y.1 hyB hadj)
+      · exact False.elim (hB x.val hxB y.val hyB hadj)
   rw [← isBipartiteWith_sum_degrees_eq_card_edges hbip]
-  refine Finset.sum_bij (fun x _ ↦ x.1) (fun x hx ↦ by simpa [A'] using hx)
+  refine Finset.sum_bij (fun x _ ↦ x.val) (fun x hx ↦ by simpa [A'] using hx)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, mem_union_left B hv⟩, by simp [A', hv], rfl⟩) (fun ⟨v, hv⟩ hx ↦ ?_)
   have hvA : v ∈ A := by simpa [A'] using hx
@@ -701,14 +705,14 @@ private lemma exists_family_walks_in_pruned [DecidableEq V]
       omega
     obtain ⟨a_new, P_new, ha_newA, hP_new_path, hP_new_len, hP_new_AB, hP_new_av, hcol_new⟩ :=
       exists_one_walk_in_pruned K hm1 hcol_inj hdegA hdegB hBound hw₀
-    let a : Fin (k + 1) → V := fun r ↦ if hr : r.1 < k then a₀ ⟨r.1, hr⟩ else a_new
+    let a : Fin (k + 1) → V := fun r ↦ if hr : r.val < k then a₀ ⟨r.val, hr⟩ else a_new
     let P : ∀ r : Fin (k + 1), K.Walk w₀ (a r) := fun r ↦
-      if hr : r.1 < k then (P₀ ⟨r.1, hr⟩).copy rfl (by simp [a, hr])
+      if hr : r.val < k then (P₀ ⟨r.val, hr⟩).copy rfl (by simp [a, hr])
       else P_new.copy rfl (by simp [a, hr])
     refine ⟨a, P, fun r ↦ ?_, fun r ↦ ?_, fun r ↦ ?_, fun r z hz ↦ ?_,
       fun r₁ r₂ hne ↦ ?_, fun r₁ r₂ hne z hz₁ hz₂ ↦ ?_⟩
     · dsimp only [a]; split_ifs with hr
-      · exact ha₀A ⟨r.1, hr⟩
+      · exact ha₀A ⟨r.val, hr⟩
       · exact ha_newA
     · dsimp only [P]; split_ifs
       · exact (Walk.isPath_copy _ _ _).mpr (hP₀_path _)
@@ -719,32 +723,32 @@ private lemma exists_family_walks_in_pruned [DecidableEq V]
     · dsimp only [P] at hz; split_ifs at hz <;> rw [Walk.support_copy] at hz
       · exact hP₀_AB _ z hz
       · exact hP_new_AB z hz
-    · have := r₁.2; have := r₂.2
-      by_cases hr₁ : r₁.1 < k <;> by_cases hr₂ : r₂.1 < k
+    · have := r₁.isLt; have := r₂.isLt
+      by_cases hr₁ : r₁.val < k <;> by_cases hr₂ : r₂.val < k
       · simp only [a, hr₁, hr₂, ↓reduceDIte]
-        exact hP₀_col ⟨r₁.1, hr₁⟩ ⟨r₂.1, hr₂⟩ fun h ↦ hne (Fin.ext (by simpa using h))
-      · simp only [a, hr₁, hr₂, ↓reduceDIte]
-        exact fun heq ↦
-          hcol_new (heq ▸ Finset.mem_image.mpr ⟨⟨r₁.1, hr₁⟩, Finset.mem_univ _, rfl⟩)
+        exact hP₀_col ⟨r₁.val, hr₁⟩ ⟨r₂.val, hr₂⟩ fun h ↦ hne (Fin.ext (by simpa using h))
       · simp only [a, hr₁, hr₂, ↓reduceDIte]
         exact fun heq ↦
-          hcol_new (heq.symm ▸ Finset.mem_image.mpr ⟨⟨r₂.1, hr₂⟩, Finset.mem_univ _, rfl⟩)
+          hcol_new (heq ▸ Finset.mem_image.mpr ⟨⟨r₁.val, hr₁⟩, Finset.mem_univ _, rfl⟩)
+      · simp only [a, hr₁, hr₂, ↓reduceDIte]
+        exact fun heq ↦
+          hcol_new (heq.symm ▸ Finset.mem_image.mpr ⟨⟨r₂.val, hr₂⟩, Finset.mem_univ _, rfl⟩)
       · exact False.elim (hne (Fin.ext (by omega)))
-    · have := r₁.2; have := r₂.2
+    · have := r₁.isLt; have := r₂.isLt
       have hsupp : ∀ r : Fin (k + 1), (P r).support =
-          if hr : r.1 < k then (P₀ ⟨r.1, hr⟩).support else P_new.support := fun r ↦ by
+          if hr : r.val < k then (P₀ ⟨r.val, hr⟩).support else P_new.support := fun r ↦ by
         dsimp only [P]; split_ifs <;> exact Walk.support_copy _ _ _
       rw [hsupp r₁] at hz₁; rw [hsupp r₂] at hz₂
-      by_cases hr₁ : r₁.1 < k <;> by_cases hr₂ : r₂.1 < k
+      by_cases hr₁ : r₁.val < k <;> by_cases hr₂ : r₂.val < k
       · simp only [hr₁, hr₂, ↓reduceDIte] at hz₁ hz₂
-        exact hP₀_disj ⟨r₁.1, hr₁⟩ ⟨r₂.1, hr₂⟩
+        exact hP₀_disj ⟨r₁.val, hr₁⟩ ⟨r₂.val, hr₂⟩
           (fun h ↦ hne (Fin.ext (by simpa using h))) hz₁ hz₂
       · simp only [hr₁, hr₂, ↓reduceDIte] at hz₁ hz₂
         exact hP_new_av z hz₂ (mem_insert_of_mem (Finset.mem_biUnion.mpr
-          ⟨⟨r₁.1, hr₁⟩, Finset.mem_univ _, List.mem_toFinset.mpr (List.mem_of_mem_tail hz₁)⟩))
+          ⟨⟨r₁.val, hr₁⟩, Finset.mem_univ _, List.mem_toFinset.mpr (List.mem_of_mem_tail hz₁)⟩))
       · simp only [hr₁, hr₂, ↓reduceDIte] at hz₁ hz₂
         exact hP_new_av z hz₁ (mem_insert_of_mem (Finset.mem_biUnion.mpr
-          ⟨⟨r₂.1, hr₂⟩, Finset.mem_univ _, List.mem_toFinset.mpr (List.mem_of_mem_tail hz₂)⟩))
+          ⟨⟨r₂.val, hr₂⟩, Finset.mem_univ _, List.mem_toFinset.mpr (List.mem_of_mem_tail hz₂)⟩))
       · exact False.elim (hne (Fin.ext (by omega)))
 
 private lemma thetaGraph_isContained_of_paths {G : SimpleGraph V} {ℓ t : ℕ} (hℓ : 2 ≤ ℓ)
@@ -756,16 +760,16 @@ private lemma thetaGraph_isContained_of_paths {G : SimpleGraph V} {ℓ t : ℕ} 
   let f : (Fin 2 ⊕ Σ _ : Fin t, Fin (ℓ - 1)) → V
     | .inl 0 => u₀
     | .inl 1 => u₁
-    | .inr ⟨e, i⟩ => (W e).getVert (i.1 + 1)
+    | .inr ⟨e, i⟩ => (W e).getVert (i.val + 1)
   have fin2_cases : ∀ a : Fin 2, a = 0 ∨ a = 1 := by decide
   have hf_int_ne : ∀ (e : Fin t) (i : Fin (ℓ - 1)),
-      (W e).getVert (i.1 + 1) ≠ u₀ ∧ (W e).getVert (i.1 + 1) ≠ u₁ := fun e i ↦ by
-    have hi := i.2; have hinj := (hW_path e).getVert_injOn
+      (W e).getVert (i.val + 1) ≠ u₀ ∧ (W e).getVert (i.val + 1) ≠ u₁ := fun e i ↦ by
+    have hi := i.isLt; have hinj := (hW_path e).getVert_injOn
     refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩
-    · have := hinj (show i.1 + 1 ≤ (W e).length by rw [hW_len]; omega) (Nat.zero_le _)
+    · have := hinj (show i.val + 1 ≤ (W e).length by rw [hW_len]; omega) (Nat.zero_le _)
         (h0.trans (W e).getVert_zero.symm)
       omega
-    · have := hinj (show i.1 + 1 ≤ (W e).length by rw [hW_len]; omega)
+    · have := hinj (show i.val + 1 ≤ (W e).length by rw [hW_len]; omega)
         (show (W e).length ≤ (W e).length from le_rfl) (h1.trans (W e).getVert_length.symm)
       rw [hW_len] at this; omega
   have hf_adj : ∀ {x y}, (thetaGraph (fun _ : Fin t ↦ ℓ)).Adj x y → G.Adj (f x) (f y) := by
@@ -779,8 +783,8 @@ private lemma thetaGraph_isContained_of_paths {G : SimpleGraph V} {ℓ t : ℕ} 
       · simp at h0
       · simp at h0
       · dsimp only [f] at h1 ⊢
-        have hlen : i₂.1 + 1 + 1 = (W e₂).length := by rw [hW_len]; have := i₂.2; omega
-        have hadj' := (W e₂).adj_getVert_succ (by omega : i₂.1 + 1 < (W e₂).length)
+        have hlen : i₂.val + 1 + 1 = (W e₂).length := by rw [hW_len]; have := i₂.isLt; omega
+        have hadj' := (W e₂).adj_getVert_succ (by omega : i₂.val + 1 < (W e₂).length)
         rw [hlen, (W e₂).getVert_length] at hadj'; exact hadj'.symm
     · rw [thetaGraph_adj_inr_inl] at hadj
       rcases fin2_cases b with rfl | rfl <;> rcases hadj with ⟨h0, h1⟩ | ⟨h0, h1⟩
@@ -790,16 +794,16 @@ private lemma thetaGraph_isContained_of_paths {G : SimpleGraph V} {ℓ t : ℕ} 
       · simp at h0
       · simp at h0
       · dsimp only [f] at h1 ⊢
-        have hlen : i₁.1 + 1 + 1 = (W e₁).length := by rw [hW_len]; have := i₁.2; omega
-        have hadj' := (W e₁).adj_getVert_succ (by omega : i₁.1 + 1 < (W e₁).length)
+        have hlen : i₁.val + 1 + 1 = (W e₁).length := by rw [hW_len]; have := i₁.isLt; omega
+        have hadj' := (W e₁).adj_getVert_succ (by omega : i₁.val + 1 < (W e₁).length)
         rw [hlen, (W e₁).getVert_length] at hadj'; exact hadj'
     · rw [thetaGraph_adj_inr_inr] at hadj; obtain ⟨he, hstep⟩ := hadj
       dsimp only at he hstep; subst he; dsimp only [f]
       rcases hstep with h12 | h21
-      · rw [show i₂.1 + 1 = (i₁.1 + 1) + 1 by omega]
-        exact (W e₁).adj_getVert_succ (by rw [hW_len]; have := i₂.2; omega)
-      · rw [show i₁.1 + 1 = (i₂.1 + 1) + 1 by omega]
-        exact ((W e₁).adj_getVert_succ (by rw [hW_len]; have := i₁.2; omega)).symm
+      · rw [show i₂.val + 1 = (i₁.val + 1) + 1 by omega]
+        exact (W e₁).adj_getVert_succ (by rw [hW_len]; have := i₂.isLt; omega)
+      · rw [show i₁.val + 1 = (i₂.val + 1) + 1 by omega]
+        exact ((W e₁).adj_getVert_succ (by rw [hW_len]; have := i₁.isLt; omega)).symm
   have hf_inj : Function.Injective f := by
     intro x y hxy; rcases x with a | ⟨e₁, i₁⟩ <;> rcases y with b | ⟨e₂, i₂⟩
     · rcases fin2_cases a with rfl | rfl <;> rcases fin2_cases b with rfl | rfl
@@ -815,13 +819,13 @@ private lemma thetaGraph_isContained_of_paths {G : SimpleGraph V} {ℓ t : ℕ} 
       · exact False.elim ((hf_int_ne e₁ i₁).2 hxy)
     · by_cases he : e₁ = e₂
       · subst he
-        have hidx : i₁.1 + 1 = i₂.1 + 1 := (hW_path e₁).getVert_injOn
-          (show i₁.1 + 1 ≤ (W e₁).length by rw [hW_len]; have := i₁.2; omega)
-          (show i₂.1 + 1 ≤ (W e₁).length by rw [hW_len]; have := i₂.2; omega) hxy
+        have hidx : i₁.val + 1 = i₂.val + 1 := (hW_path e₁).getVert_injOn
+          (show i₁.val + 1 ≤ (W e₁).length by rw [hW_len]; have := i₁.isLt; omega)
+          (show i₂.val + 1 ≤ (W e₁).length by rw [hW_len]; have := i₂.isLt; omega) hxy
         rw [show i₁ = i₂ from Fin.ext (by omega)]
       · exfalso
-        have hz1 : (W e₁).getVert (i₁.1 + 1) ∈ (W e₁).support := (W e₁).getVert_mem_support _
-        have hz2 : (W e₁).getVert (i₁.1 + 1) ∈ (W e₂).support := by
+        have hz1 : (W e₁).getVert (i₁.val + 1) ∈ (W e₁).support := (W e₁).getVert_mem_support _
+        have hz2 : (W e₁).getVert (i₁.val + 1) ∈ (W e₂).support := by
           dsimp only [f] at hxy; rw [hxy]; exact (W e₂).getVert_mem_support _
         exact (hW_disj e₁ e₂ he _ hz1 hz2).elim (hf_int_ne e₁ i₁).1 (hf_int_ne e₁ i₁).2
   exact ⟨⟨⟨f, hf_adj⟩, hf_inj⟩⟩
@@ -1012,7 +1016,7 @@ private lemma card_edgeFinset_induce_subset_bfsLayers_le [Finite V]
       refine card_bij (fun e _ ↦ Sym2.map Subtype.val e)
         (fun e he ↦ by
           induction e using Sym2.ind with | _ x y =>
-          have hxy : K.Adj x.1 y.1 := mem_edgeFinset.mp he
+          have hxy : K.Adj x.val y.val := mem_edgeFinset.mp he
           exact mem_edgeFinset.mpr hxy)
         (fun e₁ _ e₂ _ h ↦ by
           induction e₁ using Sym2.ind with | _ x₁ y₁ =>

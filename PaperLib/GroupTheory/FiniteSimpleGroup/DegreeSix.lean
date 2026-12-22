@@ -4,6 +4,7 @@ public import PaperLib.GroupTheory.FiniteSimpleGroup.PermSupport
 
 import PaperLib.GroupTheory.FiniteSimpleGroup.PrimitiveSocle
 import Mathlib.GroupTheory.GroupAction.Jordan
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.GroupTheory.Sylow
 import Mathlib.Tactic.NormNum.Prime
@@ -28,7 +29,7 @@ Sylow counting helpers, and degree-6 $A_5$ recognition.
   `Equiv.Perm.cycleType_eq_three_or_three_three_of_orderOf_eq_three`: disjoint-factor conjugacy
   obstructions, odd centralizers for even-group conjugacy lifting, and prime-order cycle-type
   lemmas.
-- `Equiv.Perm.pow_factorization_eq_of_dvd_of_not_dvd`, `Equiv.Perm.card_sylow_dvd_index'`,
+- `Equiv.Perm.pow_factorization_eq_of_dvd_of_not_dvd`,
   `Equiv.Perm.card_sylow_mul_pred_le_card_orderOf_eq`: exact `Nat.factorization` evaluation and
   Sylow counting helpers.
 - `Equiv.Perm.mem_zpowers_of_commute_five_cycle_six`,
@@ -49,17 +50,17 @@ section ConjugacyObstructions
 
 /-- An even permutation with support of cardinality at most `2` is the identity. -/
 theorem eq_one_of_mem_alternatingGroup_of_card_support_le_two {α : Type*} [Fintype α]
-    [DecidableEq α] {σ : Perm α} (hσ : σ ∈ alternatingGroup α) (hc : σ.support.card ≤ 2) :
+    [DecidableEq α] {σ : Perm α} (hσ : σ ∈ alternatingGroup α) (hc : σ.supportFinset.card ≤ 2) :
     σ = 1 := by
-  have hne1 : σ.support.card ≠ 1 := card_support_ne_one σ
-  have hne2 : σ.support.card ≠ 2 := by
+  have hne1 : σ.supportFinset.card ≠ 1 := card_supportFinset_ne_one σ
+  have hne2 : σ.supportFinset.card ≠ 2 := by
     intro h2
-    have hsw : σ.IsSwap := card_support_eq_two.mp h2
+    have hsw : σ.IsSwap := card_supportFinset_eq_two.mp h2
     have hs1 : Perm.sign σ = 1 := mem_alternatingGroup.mp hσ
     rw [hsw.sign_eq] at hs1
     exact absurd hs1 (by decide)
-  have h0 : σ.support.card = 0 := by omega
-  exact support_eq_empty_iff.mp (Finset.card_eq_zero.mp h0)
+  have h0 : σ.supportFinset.card = 0 := by omega
+  exact supportFinset_eq_empty_iff.mp (Finset.card_eq_zero.mp h0)
 
 /-- In a factorization `H * K = ⊤` with `H ⊓ K = ⊥`, no non-identity element of `H` is conjugate
 to an element of `K`. -/
@@ -112,7 +113,7 @@ theorem exists_odd_comm_of_even_mem_cycleType {α : Type*} [Fintype α] [Decidab
   obtain ⟨c, hc_mem, hc_card⟩ := hk
   have hc_fin : c ∈ σ.cycleFactorsFinset := hc_mem
   have hc_cyc : c.IsCycle := (mem_cycleFactorsFinset_iff.mp hc_fin).1
-  have hccard : c.support.card = k := hc_card
+  have hccard : c.supportFinset.card = k := hc_card
   have hsign : Perm.sign c = -1 := by
     rw [hc_cyc.sign, hccard, heven.neg_one_pow]
   have hcomm : Commute c σ := by
@@ -153,29 +154,29 @@ theorem exists_odd_comm_of_cycleType_eq_three_three {α : Type*} [Fintype α] [D
           rw [Finset.noncommProd_insert_of_notMem _ _ _ _ (by simp [hne]),
             Finset.noncommProd_singleton]
           rfl
-  have hlen : ∀ c ∈ σ.cycleFactorsFinset, c.support.card = 3 := by
+  have hlen : ∀ c ∈ σ.cycleFactorsFinset, c.supportFinset.card = 3 := by
     intro c hc
-    have hmem : c.support.card ∈ σ.cycleType := by
+    have hmem : c.supportFinset.card ∈ σ.cycleType := by
       rw [Perm.cycleType_def, Multiset.mem_map]
       exact ⟨c, hc, rfl⟩
     rw [hct] at hmem
     rcases Multiset.mem_cons.mp hmem with h1 | h2
     · exact h1
     · exact Multiset.mem_singleton.mp h2
-  have hc₁_card : c₁.support.card = 3 := hlen c₁ hc₁_mem
-  have hc₂_card : c₂.support.card = 3 := hlen c₂ hc₂_mem
+  have hc₁_card : c₁.supportFinset.card = 3 := hlen c₁ hc₁_mem
+  have hc₂_card : c₂.supportFinset.card = 3 := hlen c₂ hc₂_mem
   have hc₁_ord : orderOf c₁ = 3 := by rw [hc₁.orderOf, hc₁_card]
   have hc₂_ord : orderOf c₂ = 3 := by rw [hc₂.orderOf, hc₂_card]
-  obtain ⟨a, ha⟩ := hc₁.nonempty_support
-  obtain ⟨b, hb⟩ := hc₂.nonempty_support
-  have ha1 : c₁ a ∈ c₁.support := mem_support.mpr fun h ↦
-    (mem_support.mp ha) (c₁.injective h)
-  have ha2 : c₁ (c₁ a) ∈ c₁.support := mem_support.mpr fun h ↦
-    (mem_support.mp ha1) (c₁.injective h)
-  have hb1 : c₂ b ∈ c₂.support := mem_support.mpr fun h ↦
-    (mem_support.mp hb) (c₂.injective h)
-  have hb2 : c₂ (c₂ b) ∈ c₂.support := mem_support.mpr fun h ↦
-    (mem_support.mp hb1) (c₂.injective h)
+  obtain ⟨a, ha⟩ := hc₁.nonempty_supportFinset
+  obtain ⟨b, hb⟩ := hc₂.nonempty_supportFinset
+  have ha1 : c₁ a ∈ c₁.supportFinset := mem_supportFinset_iff.mpr fun h ↦
+    (mem_supportFinset_iff.mp ha) (c₁.injective h)
+  have ha2 : c₁ (c₁ a) ∈ c₁.supportFinset := mem_supportFinset_iff.mpr fun h ↦
+    (mem_supportFinset_iff.mp ha1) (c₁.injective h)
+  have hb1 : c₂ b ∈ c₂.supportFinset := mem_supportFinset_iff.mpr fun h ↦
+    (mem_supportFinset_iff.mp hb) (c₂.injective h)
+  have hb2 : c₂ (c₂ b) ∈ c₂.supportFinset := mem_supportFinset_iff.mpr fun h ↦
+    (mem_supportFinset_iff.mp hb1) (c₂.injective h)
   have hc₁3 : c₁ (c₁ (c₁ a)) = a := by
     have h3 : c₁ ^ 3 = 1 := hc₁_ord ▸ pow_orderOf_eq_one c₁
     have := congrArg (fun f : Perm α ↦ f a) h3
@@ -184,20 +185,20 @@ theorem exists_odd_comm_of_cycleType_eq_three_three {α : Type*} [Fintype α] [D
     have h3 : c₂ ^ 3 = 1 := hc₂_ord ▸ pow_orderOf_eq_one c₂
     have := congrArg (fun f : Perm α ↦ f b) h3
     simpa [pow_succ, Perm.mul_apply] using this
-  have hne_a01 : a ≠ c₁ a := (mem_support.mp ha).symm
+  have hne_a01 : a ≠ c₁ a := (mem_supportFinset_iff.mp ha).symm
   have hne_a12 : c₁ a ≠ c₁ (c₁ a) := fun h ↦ hne_a01 (c₁.injective h)
   have hne_a02 : a ≠ c₁ (c₁ a) := fun h ↦
     hne_a01 (by have := congrArg c₁ h; rw [hc₁3] at this; exact this.symm)
-  have hne_b01 : b ≠ c₂ b := (mem_support.mp hb).symm
+  have hne_b01 : b ≠ c₂ b := (mem_supportFinset_iff.mp hb).symm
   have hne_b12 : c₂ b ≠ c₂ (c₂ b) := fun h ↦ hne_b01 (c₂.injective h)
   have hne_b02 : b ≠ c₂ (c₂ b) := fun h ↦
     hne_b01 (by have := congrArg c₂ h; rw [hc₂3] at this; exact this.symm)
-  have hds : _root_.Disjoint c₁.support c₂.support :=
-    Perm.disjoint_iff_disjoint_support.mp hdisj
-  have hne_ab : ∀ x ∈ c₁.support, ∀ y ∈ c₂.support, x ≠ y :=
+  have hds : _root_.Disjoint c₁.supportFinset c₂.supportFinset :=
+    disjoint_iff_disjoint_supportFinset.mp hdisj
+  have hne_ab : ∀ x ∈ c₁.supportFinset, ∀ y ∈ c₂.supportFinset, x ≠ y :=
     fun x hx y hy hxy ↦ Finset.disjoint_left.mp hds hx (hxy ▸ hy)
-  have hsupp1 : c₁.support = {a, c₁ a, c₁ (c₁ a)} := by
-    have hsub : ({a, c₁ a, c₁ (c₁ a)} : Finset α) ⊆ c₁.support := by
+  have hsupp1 : c₁.supportFinset = {a, c₁ a, c₁ (c₁ a)} := by
+    have hsub : ({a, c₁ a, c₁ (c₁ a)} : Finset α) ⊆ c₁.supportFinset := by
       intro y hy
       simp only [Finset.mem_insert, Finset.mem_singleton] at hy
       rcases hy with rfl | rfl | rfl <;> assumption
@@ -205,8 +206,8 @@ theorem exists_odd_comm_of_cycleType_eq_three_three {α : Type*} [Fintype α] [D
       rw [Finset.card_insert_of_notMem, Finset.card_pair hne_a12]
       simp [hne_a01, hne_a02]
     exact (Finset.eq_of_subset_of_card_le hsub (by rw [hc₁_card, hcard3])).symm
-  have hsupp2 : c₂.support = {b, c₂ b, c₂ (c₂ b)} := by
-    have hsub : ({b, c₂ b, c₂ (c₂ b)} : Finset α) ⊆ c₂.support := by
+  have hsupp2 : c₂.supportFinset = {b, c₂ b, c₂ (c₂ b)} := by
+    have hsub : ({b, c₂ b, c₂ (c₂ b)} : Finset α) ⊆ c₂.supportFinset := by
       intro y hy
       simp only [Finset.mem_insert, Finset.mem_singleton] at hy
       rcases hy with rfl | rfl | rfl <;> assumption
@@ -249,33 +250,33 @@ theorem exists_odd_comm_of_cycleType_eq_three_three {α : Type*} [Fintype α] [D
     rw [Equiv.swap_apply_right,
       Equiv.swap_apply_of_ne_of_ne hne_a12.symm (hne_ab _ ha2 _ hb1),
       Equiv.swap_apply_of_ne_of_ne hne_a02.symm (hne_ab _ ha2 b hb)]
-  have hfix_c2 : ∀ x ∈ c₁.support, c₂ x = x :=
-    fun x hx ↦ notMem_support.mp fun h ↦ hne_ab x hx x h rfl
-  have hfix_c1 : ∀ y ∈ c₂.support, c₁ y = y :=
-    fun y hy ↦ notMem_support.mp fun h ↦ hne_ab y h y hy rfl
+  have hfix_c2 : ∀ x ∈ c₁.supportFinset, c₂ x = x :=
+    fun x hx ↦ notMem_supportFinset_iff.mp fun h ↦ hne_ab x hx x h rfl
+  have hfix_c1 : ∀ y ∈ c₂.supportFinset, c₁ y = y :=
+    fun y hy ↦ notMem_supportFinset_iff.mp fun h ↦ hne_ab y h y hy rfl
   have hcomm : Commute ρ σ := by
     rw [Commute, SemiconjBy]
     ext x
     simp only [Perm.mul_apply, hσ_eq]
-    by_cases hx1 : x ∈ c₁.support
+    by_cases hx1 : x ∈ c₁.supportFinset
     · rw [hsupp1] at hx1
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx1
       rcases hx1 with hxeq | hxeq | hxeq <;> rw [hxeq]
       · rw [hfix_c2 a ha, hρa1, hρa0, hfix_c1 (c₂ b) hb1]
       · rw [hfix_c2 (c₁ a) ha1, hρa2, hρa1, hfix_c1 (c₂ (c₂ b)) hb2]
       · rw [hfix_c2 (c₁ (c₁ a)) ha2, hc₁3, hρa0, hρa2, hc₂3, hfix_c1 b hb]
-    · by_cases hx2 : x ∈ c₂.support
+    · by_cases hx2 : x ∈ c₂.supportFinset
       · rw [hsupp2] at hx2
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx2
         rcases hx2 with hxeq | hxeq | hxeq <;> rw [hxeq]
         · rw [hfix_c1 (c₂ b) hb1, hρb1, hρb0, hfix_c2 a ha]
         · rw [hfix_c1 (c₂ (c₂ b)) hb2, hρb2, hρb1, hfix_c2 (c₁ a) ha1]
         · rw [hc₂3, hfix_c1 b hb, hρb0, hρb2, hfix_c2 (c₁ (c₁ a)) ha2, hc₁3]
-      · have hc₁x : c₁ x = x := notMem_support.mp hx1
-        have hc₂x : c₂ x = x := notMem_support.mp hx2
+      · have hc₁x : c₁ x = x := notMem_supportFinset_iff.mp hx1
+        have hc₂x : c₂ x = x := notMem_supportFinset_iff.mp hx2
         have hρx : ρ x = x := by
-          have hne_s1 : ∀ y ∈ c₁.support, x ≠ y := fun y hy hxy ↦ hx1 (hxy ▸ hy)
-          have hne_s2 : ∀ y ∈ c₂.support, x ≠ y := fun y hy hxy ↦ hx2 (hxy ▸ hy)
+          have hne_s1 : ∀ y ∈ c₁.supportFinset, x ≠ y := fun y hy hxy ↦ hx1 (hxy ▸ hy)
+          have hne_s2 : ∀ y ∈ c₂.supportFinset, x ≠ y := fun y hy hxy ↦ hx2 (hxy ▸ hy)
           simp only [ρ, Perm.mul_apply]
           rw [Equiv.swap_apply_of_ne_of_ne (hne_s1 _ ha2) (hne_s2 _ hb2),
             Equiv.swap_apply_of_ne_of_ne (hne_s1 _ ha1) (hne_s2 _ hb1),
@@ -286,7 +287,7 @@ theorem exists_odd_comm_of_cycleType_eq_three_three {α : Type*} [Fintype α] [D
 /-- If `orderOf σ = p` for a prime `p`, every entry in `σ.cycleType` equals `p`. -/
 theorem cycleType_eq_replicate_of_orderOf_eq_prime {α : Type*} [Fintype α] [DecidableEq α]
     {σ : Perm α} {p : ℕ} (hp : p.Prime) (hord : orderOf σ = p) :
-    ∃ m : ℕ, 1 ≤ m ∧ m * p = σ.support.card ∧ σ.cycleType = Multiset.replicate m p := by
+    ∃ m : ℕ, 1 ≤ m ∧ m * p = σ.supportFinset.card ∧ σ.cycleType = Multiset.replicate m p := by
   have hall : ∀ k ∈ σ.cycleType, k = p := by
     intro k hk
     have hk2 : 2 ≤ k := Perm.two_le_of_mem_cycleType hk
@@ -331,12 +332,6 @@ theorem pow_factorization_eq_of_dvd_of_not_dvd {p n k : ℕ} (hp : p.Prime) (hn 
   have heq : n.factorization p = k := by omega
   rw [heq]
 
-/-- Number of Sylow `p`-subgroups divides the index of any Sylow `p`-subgroup. -/
-theorem card_sylow_dvd_index' {G : Type*} [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
-    (P : Sylow p G) : Nat.card (Sylow p G) ∣ P.toSubgroup.index := by
-  rw [P.card_eq_index_normalizer]
-  exact Subgroup.index_dvd_of_le Subgroup.le_normalizer
-
 /-- If every Sylow `p`-subgroup of a finite group `G` has prime order `p`, then `G` contains at
 least `Nat.card (Sylow p G) * (p - 1)` elements of order `p`. -/
 theorem card_sylow_mul_pred_le_card_orderOf_eq {G : Type*} [Group G] [Fintype G]
@@ -352,7 +347,7 @@ theorem card_sylow_mul_pred_le_card_orderOf_eq {G : Type*} [Group G] [Fintype G]
       have := Subgroup.orderOf_dvd_natCard (s := P.toSubgroup) (Finset.mem_filter.mp h1.2).2
       rwa [hP P] at this
     have hord : orderOf x = p :=
-      (hp.1.eq_one_or_self_of_dvd _ hdvd).resolve_left (by rw [orderOf_eq_one_iff]; exact h1.1)
+      (hp.out.eq_one_or_self_of_dvd _ hdvd).resolve_left (by rw [orderOf_eq_one_iff]; exact h1.1)
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hord⟩
   have hf_card : ∀ P : Sylow p G, (f P).card = p - 1 := fun P ↦ by
     have h1 : (1 : G) ∈ Finset.univ.filter (· ∈ P.toSubgroup) :=
@@ -369,7 +364,7 @@ theorem card_sylow_mul_pred_le_card_orderOf_eq {G : Type*} [Group G] [Fintype G]
       have := Subgroup.orderOf_dvd_natCard (s := P₁.toSubgroup) (Finset.mem_filter.mp h1.2).2
       rwa [hP P₁] at this
     have hord : orderOf x = p :=
-      (hp.1.eq_one_or_self_of_dvd _ hdvd).resolve_left (by rw [orderOf_eq_one_iff]; exact h1.1)
+      (hp.out.eq_one_or_self_of_dvd _ hdvd).resolve_left (by rw [orderOf_eq_one_iff]; exact h1.1)
     have hzp : Nat.card (Subgroup.zpowers x) = p := by rw [Nat.card_zpowers, hord]
     have heq1 := Subgroup.eq_of_le_of_card_ge
       (Subgroup.zpowers_le.mpr (Finset.mem_filter.mp h1.2).2) (by rw [hP P₁, hzp])
@@ -395,28 +390,28 @@ theorem mem_zpowers_of_commute_five_cycle_six {σ τ : Perm (Fin 6)}
   have hle : m * 5 ≤ 6 := hms.symm ▸ (Finset.card_le_univ _).trans (by simp)
   have hm1_eq : m = 1 := by omega
   subst hm1_eq
-  have hcard5 : σ.support.card = 5 := by omega
+  have hcard5 : σ.supportFinset.card = 5 := by omega
   have hcyc : σ.IsCycle := by
     rw [← Perm.card_cycleType_eq_one, hct]; rfl
-  have hcompl1 : σ.supportᶜ.card = 1 := by
+  have hcompl1 : σ.supportFinsetᶜ.card = 1 := by
     rw [Finset.card_compl, Fintype.card_fin, hcard5]
   obtain ⟨x₀, hx₀⟩ := Finset.card_eq_one.mp hcompl1
   have hfix : ∀ x : Fin 6, σ x = x ↔ x = x₀ := fun x ↦ by
-    rw [← Perm.notMem_support, ← Finset.mem_compl, hx₀, Finset.mem_singleton]
+    rw [← notMem_supportFinset_iff, ← Finset.mem_compl, hx₀, Finset.mem_singleton]
   have hτx₀ : τ x₀ = x₀ := by
     rw [← hfix]
     calc σ (τ x₀) = (σ * τ) x₀ := rfl
       _ = (τ * σ) x₀ := by rw [hcomm.eq]
       _ = τ (σ x₀) := rfl
       _ = τ x₀ := by rw [(hfix x₀).mpr rfl]
-  obtain ⟨a, ha⟩ := hcyc.nonempty_support
-  have hτa_mem : τ a ∈ σ.support := by
-    rw [Perm.mem_support]
+  obtain ⟨a, ha⟩ := hcyc.nonempty_supportFinset
+  have hτa_mem : τ a ∈ σ.supportFinset := by
+    rw [mem_supportFinset_iff]
     intro hfixτa
     have hτa_eq : τ a = x₀ := (hfix (τ a)).mp hfixτa
     have ha_eq : a = x₀ := τ.injective (hτa_eq.trans hτx₀.symm)
-    exact (Perm.mem_support.mp ha) ((hfix a).mpr ha_eq)
-  obtain ⟨k, hk⟩ := hcyc.sameCycle (Perm.mem_support.mp ha) (Perm.mem_support.mp hτa_mem)
+    exact (mem_supportFinset_iff.mp ha) ((hfix a).mpr ha_eq)
+  obtain ⟨k, hk⟩ := hcyc.sameCycle (mem_supportFinset_iff.mp ha) (mem_supportFinset_iff.mp hτa_mem)
   refine ⟨k, ?_⟩
   ext x
   change ((σ ^ k) x : ℕ) = (τ x : ℕ)
@@ -429,8 +424,8 @@ theorem mem_zpowers_of_commute_five_cycle_six {σ τ : Perm (Fin 6)}
       | succ i ih => rw [zpow_add_one, Perm.mul_apply, (hfix x₀).mpr rfl, ih]
       | pred i ih => rw [zpow_sub_one, Perm.mul_apply, hinv_x₀, ih]
     rw [hx, hpow_fix k, hτx₀]
-  · have hx_mem : x ∈ σ.support := Perm.mem_support.mpr fun h ↦ hx ((hfix x).mp h)
-    obtain ⟨j, hj⟩ := hcyc.sameCycle (Perm.mem_support.mp ha) (Perm.mem_support.mp hx_mem)
+  · have hx_mem : x ∈ σ.supportFinset := mem_supportFinset_iff.mpr fun h ↦ hx ((hfix x).mp h)
+    obtain ⟨j, hj⟩ := hcyc.sameCycle (mem_supportFinset_iff.mp ha) (mem_supportFinset_iff.mp hx_mem)
     have hcomm_j : Commute (σ ^ j) τ := hcomm.zpow_left j
     have hcomm_jk : Commute (σ ^ k) (σ ^ j) := (Commute.refl σ).zpow_zpow k j
     calc (σ ^ k) x = (σ ^ k) ((σ ^ j) a) := by rw [← hj]
@@ -474,11 +469,12 @@ private lemma not_card_mem_two_three_four_of_normalized_by_five_cycle {Q : Subgr
       exact Subgroup.orderOf_dvd_natCard (s := Q) hq
     omega
   -- The 5 conjugates `σ^k * q * σ^(-k)` (`k : Fin 5`) are pairwise distinct and lie in `Q`
-  let f : Fin 5 → Q := fun k ↦ ⟨σ ^ k.1 * q * (σ ^ k.1)⁻¹, hpow_mem k.1⟩
+  let f : Fin 5 → Q := fun k ↦ ⟨σ ^ k.val * q * (σ ^ k.val)⁻¹, hpow_mem k.val⟩
   have hf_inj : Function.Injective f := by
     intro i j hij
     by_contra hne
-    have hval : σ ^ i.1 * q * (σ ^ i.1)⁻¹ = σ ^ j.1 * q * (σ ^ j.1)⁻¹ := congrArg Subtype.val hij
+    have hval : σ ^ i.val * q * (σ ^ i.val)⁻¹ = σ ^ j.val * q * (σ ^ j.val)⁻¹ :=
+        congrArg Subtype.val hij
     have hcomm_diff : ∀ d : ℕ, 0 < d → d < 5 → Commute (σ ^ d) q → False := by
       intro d hd0 hd5 hcd
       have hσ5 : σ ^ (5 : ℕ) = 1 := hord ▸ pow_orderOf_eq_one σ
@@ -496,36 +492,38 @@ private lemma not_card_mem_two_three_four_of_normalized_by_five_cycle {Q : Subgr
         rw [hdiv, pow_add, pow_mul, hσ5, one_pow, one_mul, pow_one]
       exact hcomm_false (hσ_eq ▸ hcd.pow_left m)
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hcomm_d : Commute (σ ^ (j.1 - i.1)) q := by
+    · have hcomm_d : Commute (σ ^ (j.val - i.val)) q := by
         rw [Commute, SemiconjBy]
-        have hj : σ ^ j.1 = σ ^ i.1 * σ ^ (j.1 - i.1) := by
+        have hj : σ ^ j.val = σ ^ i.val * σ ^ (j.val - i.val) := by
           rw [← pow_add, Nat.add_sub_cancel' hlt.le]
         rw [hj, mul_inv_rev] at hval
-        have h1 : σ ^ (j.1 - i.1) * q * (σ ^ (j.1 - i.1))⁻¹ = q := by
-          calc σ ^ (j.1 - i.1) * q * (σ ^ (j.1 - i.1))⁻¹
-              = (σ ^ i.1)⁻¹ * (σ ^ i.1 * σ ^ (j.1 - i.1) * q *
-                  ((σ ^ (j.1 - i.1))⁻¹ * (σ ^ i.1)⁻¹)) * σ ^ i.1 := by group
-            _ = (σ ^ i.1)⁻¹ * (σ ^ i.1 * q * (σ ^ i.1)⁻¹) * σ ^ i.1 := by rw [← hval]
+        have h1 : σ ^ (j.val - i.val) * q * (σ ^ (j.val - i.val))⁻¹ = q := by
+          calc σ ^ (j.val - i.val) * q * (σ ^ (j.val - i.val))⁻¹
+              = (σ ^ i.val)⁻¹ * (σ ^ i.val * σ ^ (j.val - i.val) * q *
+                  ((σ ^ (j.val - i.val))⁻¹ * (σ ^ i.val)⁻¹)) * σ ^ i.val := by group
+            _ = (σ ^ i.val)⁻¹ * (σ ^ i.val * q * (σ ^ i.val)⁻¹) * σ ^ i.val := by rw [← hval]
             _ = q := by group
-        calc σ ^ (j.1 - i.1) * q = (σ ^ (j.1 - i.1) * q * (σ ^ (j.1 - i.1))⁻¹) * σ ^ (j.1 - i.1) :=
+        calc σ ^ (j.val - i.val) * q =
+            (σ ^ (j.val - i.val) * q * (σ ^ (j.val - i.val))⁻¹) * σ ^ (j.val - i.val) :=
               by group
-          _ = q * σ ^ (j.1 - i.1) := by rw [h1]
-      exact hcomm_diff (j.1 - i.1) (by omega) (by omega) hcomm_d
-    · have hcomm_d : Commute (σ ^ (i.1 - j.1)) q := by
+          _ = q * σ ^ (j.val - i.val) := by rw [h1]
+      exact hcomm_diff (j.val - i.val) (by omega) (by omega) hcomm_d
+    · have hcomm_d : Commute (σ ^ (i.val - j.val)) q := by
         rw [Commute, SemiconjBy]
-        have hi : σ ^ i.1 = σ ^ j.1 * σ ^ (i.1 - j.1) := by
+        have hi : σ ^ i.val = σ ^ j.val * σ ^ (i.val - j.val) := by
           rw [← pow_add, Nat.add_sub_cancel' hgt.le]
         rw [hi, mul_inv_rev] at hval
-        have h1 : σ ^ (i.1 - j.1) * q * (σ ^ (i.1 - j.1))⁻¹ = q := by
-          calc σ ^ (i.1 - j.1) * q * (σ ^ (i.1 - j.1))⁻¹
-              = (σ ^ j.1)⁻¹ * (σ ^ j.1 * σ ^ (i.1 - j.1) * q *
-                  ((σ ^ (i.1 - j.1))⁻¹ * (σ ^ j.1)⁻¹)) * σ ^ j.1 := by group
-            _ = (σ ^ j.1)⁻¹ * (σ ^ j.1 * q * (σ ^ j.1)⁻¹) * σ ^ j.1 := by rw [hval]
+        have h1 : σ ^ (i.val - j.val) * q * (σ ^ (i.val - j.val))⁻¹ = q := by
+          calc σ ^ (i.val - j.val) * q * (σ ^ (i.val - j.val))⁻¹
+              = (σ ^ j.val)⁻¹ * (σ ^ j.val * σ ^ (i.val - j.val) * q *
+                  ((σ ^ (i.val - j.val))⁻¹ * (σ ^ j.val)⁻¹)) * σ ^ j.val := by group
+            _ = (σ ^ j.val)⁻¹ * (σ ^ j.val * q * (σ ^ j.val)⁻¹) * σ ^ j.val := by rw [hval]
             _ = q := by group
-        calc σ ^ (i.1 - j.1) * q = (σ ^ (i.1 - j.1) * q * (σ ^ (i.1 - j.1))⁻¹) * σ ^ (i.1 - j.1) :=
+        calc σ ^ (i.val - j.val) * q =
+            (σ ^ (i.val - j.val) * q * (σ ^ (i.val - j.val))⁻¹) * σ ^ (i.val - j.val) :=
               by group
-          _ = q * σ ^ (i.1 - j.1) := by rw [h1]
-      exact hcomm_diff (i.1 - j.1) (by omega) (by omega) hcomm_d
+          _ = q * σ ^ (i.val - j.val) := by rw [h1]
+      exact hcomm_diff (i.val - j.val) (by omega) (by omega) hcomm_d
   have h5_le : 5 ≤ Nat.card Q := by
     have := Nat.card_le_card_of_injective f hf_inj
     simpa using this
@@ -595,16 +593,16 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
     have hQnorm : ∀ q ∈ Q, σ * q * σ⁻¹ ∈ Q := by
       rintro q ⟨y, ⟨z, hz, rfl⟩, rfl⟩
       let φ : MulAut N :=
-        { toFun := fun n ↦ ⟨⟨σ, hσK⟩ * n.1 * ⟨σ, hσK⟩⁻¹, hN.conj_mem n.1 n.2 ⟨σ, hσK⟩⟩
-          invFun := fun n ↦ ⟨⟨σ, hσK⟩⁻¹ * n.1 * ⟨σ, hσK⟩,
-            by simpa using hN.conj_mem n.1 n.2 ⟨σ, hσK⟩⁻¹⟩
+        { toFun := fun n ↦ ⟨⟨σ, hσK⟩ * n.val * ⟨σ, hσK⟩⁻¹, hN.conj_mem n.val n.property ⟨σ, hσK⟩⟩
+          invFun := fun n ↦ ⟨⟨σ, hσK⟩⁻¹ * n.val * ⟨σ, hσK⟩,
+            by simpa using hN.conj_mem n.val n.property ⟨σ, hσK⟩⁻¹⟩
           left_inv := fun n ↦ Subtype.ext (by group)
           right_inv := fun n ↦ Subtype.ext (by group)
           map_mul' := fun a b ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
       have hmemP : φ z ∈ P.toSubgroup := by
         have hfix := Subgroup.Characteristic.fixed hPchar φ
         exact Subgroup.mem_comap.mp (by rwa [hfix])
-      exact ⟨(φ z).1, ⟨φ z, hmemP, rfl⟩, rfl⟩
+      exact ⟨(φ z).val, ⟨φ z, hmemP, rfl⟩, rfl⟩
     exact not_card_mem_two_three_four_of_normalized_by_five_cycle hσord hQnorm
       (hQcard ▸ hPord P)
   rcases hN_cases with h6 | h12 | h30
@@ -617,7 +615,7 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
       obtain ⟨P⟩ := Sylow.nonempty (p := 3) (G := N)
       have hidx : P.toSubgroup.index = 2 := by
         have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP3 P, h6] at hmul; omega
-      have hdvd := card_sylow_dvd_index' P; rwa [hidx] at hdvd
+      have hdvd := Sylow.card_dvd_index P; rwa [hidx] at hdvd
     have hn3_mod : Nat.card (Sylow 3 N) ≡ 1 [MOD 3] := card_sylow_modEq_one 3 N
     have hn3_eq1 : Nat.card (Sylow 3 N) = 1 := by
       have hle := Nat.le_of_dvd (by omega) hn3_dvd
@@ -638,7 +636,7 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
       obtain ⟨P⟩ := Sylow.nonempty (p := 3) (G := N)
       have hidx : P.toSubgroup.index = 4 := by
         have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP3 P, h12] at hmul; omega
-      have hdvd := card_sylow_dvd_index' P; rwa [hidx] at hdvd
+      have hdvd := Sylow.card_dvd_index P; rwa [hidx] at hdvd
     have hn3_mod : Nat.card (Sylow 3 N) ≡ 1 [MOD 3] := card_sylow_modEq_one 3 N
     have hn3_cases : Nat.card (Sylow 3 N) = 1 ∨ Nat.card (Sylow 3 N) = 4 := by
       have hle := Nat.le_of_dvd (by omega) hn3_dvd
@@ -698,7 +696,7 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
       obtain ⟨P⟩ := Sylow.nonempty (p := 5) (G := N)
       have hidx : P.toSubgroup.index = 6 := by
         have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP5 P, h30] at hmul; omega
-      have hdvd := card_sylow_dvd_index' P; rwa [hidx] at hdvd
+      have hdvd := Sylow.card_dvd_index P; rwa [hidx] at hdvd
     have hn5_mod : Nat.card (Sylow 5 N) ≡ 1 [MOD 5] := card_sylow_modEq_one 5 N
     have hn5_cases : Nat.card (Sylow 5 N) = 1 ∨ Nat.card (Sylow 5 N) = 6 := by
       have hle := Nat.le_of_dvd (by omega) hn5_dvd
@@ -714,8 +712,8 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
         constructor
         rintro x ⟨z, hz, rfl⟩ g
         let φ : MulAut N :=
-          { toFun := fun n ↦ ⟨g * n.1 * g⁻¹, hN.conj_mem n.1 n.2 g⟩
-            invFun := fun n ↦ ⟨g⁻¹ * n.1 * g, by simpa using hN.conj_mem n.1 n.2 g⁻¹⟩
+          { toFun := fun n ↦ ⟨g * n.val * g⁻¹, hN.conj_mem n.val n.property g⟩
+            invFun := fun n ↦ ⟨g⁻¹ * n.val * g, by simpa using hN.conj_mem n.val n.property g⁻¹⟩
             left_inv := fun n ↦ Subtype.ext (by group)
             right_inv := fun n ↦ Subtype.ext (by group)
             map_mul' := fun a b ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
@@ -747,7 +745,7 @@ theorem isSimpleGroup_of_isPretransitive_card_60_six {K : Subgroup (Perm (Fin 6)
         obtain ⟨P⟩ := Sylow.nonempty (p := 3) (G := N)
         have hidx : P.toSubgroup.index = 10 := by
           have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP3 P, h30] at hmul; omega
-        have hdvd := card_sylow_dvd_index' P; rwa [hidx] at hdvd
+        have hdvd := Sylow.card_dvd_index P; rwa [hidx] at hdvd
       have hn3_mod : Nat.card (Sylow 3 N) ≡ 1 [MOD 3] := card_sylow_modEq_one 3 N
       have hn3_1 : Nat.card (Sylow 3 N) = 1 := by
         by_contra hne1
@@ -826,7 +824,7 @@ theorem mulEquiv_alternatingGroup_fin_five_of_simple_card_60 {G : Type*} [Group 
       obtain ⟨P⟩ := Sylow.nonempty (p := 2) (G := G)
       have hidx : P.toSubgroup.index = 15 := by
         have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP2 P, hcard] at hmul; omega
-      have hdvd := card_sylow_dvd_index' P; rwa [hidx] at hdvd
+      have hdvd := Sylow.card_dvd_index P; rwa [hidx] at hdvd
     have hn2_ge5 : 5 ≤ Nat.card (Sylow 2 G) := by
       obtain ⟨P⟩ := Sylow.nonempty (p := 2) (G := G)
       rw [P.card_eq_index_normalizer]
@@ -847,7 +845,7 @@ theorem mulEquiv_alternatingGroup_fin_five_of_simple_card_60 {G : Type*} [Group 
         have hidx : P.toSubgroup.index = 12 := by
           have hmul := Subgroup.card_mul_index P.toSubgroup; rw [hP5 P, hcard] at hmul; omega
         have hdvd : Nat.card (Sylow 5 G) ∣ 12 := by
-          have := card_sylow_dvd_index' P; rwa [hidx] at this
+          have := Sylow.card_dvd_index P; rwa [hidx] at this
         have hmod := card_sylow_modEq_one 5 G
         have hge5 : 5 ≤ Nat.card (Sylow 5 G) := by
           rw [P.card_eq_index_normalizer]

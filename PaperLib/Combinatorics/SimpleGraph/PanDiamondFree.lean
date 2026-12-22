@@ -40,6 +40,12 @@ of `panGraph n` (`n ≥ 3`) and `diamondGraph` iff it is a tree, `cycleGraph n` 
   `diamondGraph_not_classified`, `isPanDiamondFree_cycleGraph_three_sum_bot_unit`,
   `not_connected_cycleGraph_three_sum_bot_unit`, `cycleGraph_three_sum_bot_unit_not_classified`,
   `top_nat_not_classified`
+
+## References
+
+* Noam Benson-Tilsen, Samuel Brock, Brandon Faunce, Monish Kumar, Noah Dokko Stein, et al.,
+  *Total Difference Labeling of Regular Infinite Graphs*, arXiv:2107.11706 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +221,8 @@ theorem exists_proper_induce_iso_iff :
       ∃ f : H ↪g G, ¬ Function.Surjective f := by
   refine ⟨fun ⟨S, hS, ⟨e⟩⟩ ↦ ⟨(Embedding.induce S).comp e.symm.toEmbedding, fun hs ↦ hS ?_⟩,
     fun ⟨f, hns⟩ ↦ ⟨Set.range f, fun h ↦ hns (Set.range_eq_univ.mp h), ⟨f.isoInduceRange.symm⟩⟩⟩
-  ext v; refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩; obtain ⟨w, hw⟩ := hs v; exact hw ▸ (e.symm w).2
+  ext v; refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩; obtain ⟨w, hw⟩ :=
+      hs v; exact hw ▸ (e.symm w).property
 
 /-- Between finite graphs, `f : H ↪g G` is non-surjective iff `Fintype.card W < Fintype.card V`. -/
 theorem not_surjective_embedding_iff_card_lt [Fintype V] [Fintype W] (f : H ↪g G) :

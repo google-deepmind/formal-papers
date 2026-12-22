@@ -31,6 +31,11 @@ extensions over a differential field `(F, D_F)`.
   Picard--Vessiot rings and extensions up to differential `F`-algebra isomorphism.
 - `Derivation.isPicardVessiotExtension_ratFunc`,
   `Derivation.not_isPicardVessiotExtension_ratFunc_one`: `[Nontrivial]` witnesses on `RatFunc ℚ`.
+
+## References
+
+* Paolo Dolce, Francesco Tropeano, *Relative monodromy of ramified sections on abelian schemes*,
+  arXiv:2407.19476 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ theorem IsPicardVessiotRingFor.fractionRing {k F R E ι : Type*} [CommRing k] [F
       rintro y (⟨⟨i, j⟩, rfl⟩ | rfl); exacts [hZ_mem i j, hinv_mem]
     rw [eq_top_iff]; intro x _
     obtain ⟨⟨a, s⟩, hs⟩ := IsLocalization.surj (nonZeroDivisors R) x
-    have hs0 := IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors E (fun _ h ↦ h) s.2
+    have hs0 := IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors E (fun _ h ↦ h) s.property
     rw [((mul_inv_eq_iff_eq_mul₀ hs0).mpr hs.symm).symm]
     exact L.mul_mem (hR_mem a) (L.inv_mem (hR_mem s))
   have h_nncE : HasNoNewConstants D_F D_E := fun x hx ↦ by
@@ -222,13 +227,13 @@ theorem existsUnique_const_gl_of_mem_diffGal {D_F : Derivation k F F} {D_R : Der
     {A : Matrix ι ι F} {Z : Matrix.GeneralLinearGroup ι R}
     (hZ : D_R.IsFundamentalMatrix (A.map (algebraMap F R)) Z)
     (σ : diffGal F D_R) :
-    ∃! M : Matrix.GeneralLinearGroup ι D_F.constantSubfield, (Z : Matrix ι ι R).map σ.1 =
+    ∃! M : Matrix.GeneralLinearGroup ι D_F.constantSubfield, (Z : Matrix ι ι R).map σ.val =
       (Z : Matrix ι ι R) *
         (M : Matrix ι ι D_F.constantSubfield).map (algebraMap D_F.constantSubfield R) :=
   ((isFundamentalMatrix_toBaseConstantSubfield_iff h_ext).mpr hZ).existsUnique_const_gl_mul_eq
     (const_exhaust h_ext h_nnc)
     ((isFundamentalMatrix_toBaseConstantSubfield_iff h_ext).mpr
-      (IsDifferentialAlgHom.isFundamentalMatrix_map (φ := (σ.1 : R →ₐ[F] R)) σ.2 hZ))
+      (IsDifferentialAlgHom.isFundamentalMatrix_map (φ := (σ.val : R →ₐ[F] R)) σ.property hZ))
 
 /-- The matrix representation `diffGal F D_R →* GL ι D_F.constantSubfield` sending `σ` to the
 unique constant matrix `M` satisfying `σ(Z) = Z * ι(M)`. -/
@@ -251,8 +256,8 @@ noncomputable def diffGalToGL {D_F : Derivation k F F} {D_R : Derivation k R R}
     have hMτ := (existsUnique_const_gl_of_mem_diffGal h_ext h_nnc hZ τ).choose_spec.1
     refine (existsUnique_const_gl_of_mem_diffGal h_ext h_nnc hZ (σ * τ)).unique
       (existsUnique_const_gl_of_mem_diffGal h_ext h_nnc hZ (σ * τ)).choose_spec.1 ?_
-    have hcomp : (Z : Matrix ι ι R).map (σ * τ).1 =
-        ((Z : Matrix ι ι R).map τ.1).map σ.1 := Matrix.ext fun _ _ ↦ rfl
+    have hcomp : (Z : Matrix ι ι R).map (σ * τ).val =
+        ((Z : Matrix ι ι R).map τ.val).map σ.val := Matrix.ext fun _ _ ↦ rfl
     rw [hcomp, hMτ, map_mul_constMatrix, hMσ, Matrix.mul_assoc]
     congr 1
     exact (ιC.map_mul (Mσ : Matrix ι ι _) (Mτ : Matrix ι ι _)).symm
@@ -272,7 +277,7 @@ theorem map_fundamentalMatrix_eq_mul_diffGalToGL {D_F : Derivation k F F} {D_R :
     (h_nnc : HasNoNewConstants D_F D_R) {A : Matrix ι ι F} {Z : Matrix.GeneralLinearGroup ι R}
     (hZ : D_R.IsFundamentalMatrix (A.map (algebraMap F R)) Z)
     (σ : diffGal F D_R) :
-    (Z : Matrix ι ι R).map σ.1 =
+    (Z : Matrix ι ι R).map σ.val =
       (Z : Matrix ι ι R) * (diffGalToGL h_ext h_nnc hZ σ :
         Matrix ι ι D_F.constantSubfield).map (algebraMap D_F.constantSubfield R) :=
   (existsUnique_const_gl_of_mem_diffGal h_ext h_nnc hZ σ).choose_spec.1
@@ -295,7 +300,7 @@ theorem diffGalToGL_mul_const {D_F : Derivation k F F} {D_R : Derivation k R R}
     (algebraMap D_F.constantSubfield R).mapMatrix
   have hMσ := map_fundamentalMatrix_eq_mul_diffGalToGL h_ext h_nnc hZ σ
   change ((Z : Matrix ι ι R) *
-      (M : Matrix ι ι D_F.constantSubfield).map (algebraMap D_F.constantSubfield R)).map σ.1 =
+      (M : Matrix ι ι D_F.constantSubfield).map (algebraMap D_F.constantSubfield R)).map σ.val =
     ((Z : Matrix ι ι R) * ιC (M : Matrix ι ι D_F.constantSubfield)) *
       ιC ((M⁻¹ * diffGalToGL h_ext h_nnc hZ σ * M :
         Matrix.GeneralLinearGroup ι D_F.constantSubfield) : Matrix ι ι D_F.constantSubfield)
@@ -316,20 +321,20 @@ theorem diffGalToGL_injective {D_F : Derivation k F F} {D_R : Derivation k R R}
       {(↑Z⁻¹ : Matrix ι ι R).det}) = ⊤) :
     Function.Injective (diffGalToGL h_ext h_nnc hZ) := by
   refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ Subtype.ext <| AlgEquiv.ext fun x ↦ ?_
-  change σ.1 x = x
-  have hZfix : (Z : Matrix ι ι R).map σ.1 = (Z : Matrix ι ι R) :=
+  change σ.val x = x
+  have hZfix : (Z : Matrix ι ι R).map σ.val = (Z : Matrix ι ι R) :=
     (map_fundamentalMatrix_eq_mul_diffGalToGL h_ext h_nnc hZ σ).trans <|
       by rw [hσ]; ext i j; simp [Matrix.mul_apply, Matrix.one_apply]
-  have hinv_det : σ.1 (↑Z⁻¹ : Matrix ι ι R).det = (↑Z⁻¹ : Matrix ι ι R).det := by
-    have hmul : σ.1 (Z : Matrix ι ι R).det * σ.1 (↑Z⁻¹ : Matrix ι ι R).det =
+  have hinv_det : σ.val (↑Z⁻¹ : Matrix ι ι R).det = (↑Z⁻¹ : Matrix ι ι R).det := by
+    have hmul : σ.val (Z : Matrix ι ι R).det * σ.val (↑Z⁻¹ : Matrix ι ι R).det =
         (Z : Matrix ι ι R).det * (↑Z⁻¹ : Matrix ι ι R).det := by
       rw [← map_mul, ← Matrix.det_mul, Units.mul_inv, Matrix.det_one, map_one]
-    have h1 : σ.1 (Z : Matrix ι ι R).det = ((Z : Matrix ι ι R).map σ.1).det := by
+    have h1 : σ.val (Z : Matrix ι ι R).det = ((Z : Matrix ι ι R).map σ.val).det := by
       simpa [AlgHom.mapMatrix_apply] using
-        AlgHom.map_det (σ.1 : R →ₐ[F] R) (Z : Matrix ι ι R)
+        AlgHom.map_det (σ.val : R →ₐ[F] R) (Z : Matrix ι ι R)
     rw [h1.trans (congrArg Matrix.det hZfix)] at hmul
     exact ((Matrix.isUnit_iff_isUnit_det _).mp Z.isUnit).mul_left_cancel hmul
-  refine Algebra.adjoin_induction ?_ (fun f ↦ σ.1.commutes f)
+  refine Algebra.adjoin_induction ?_ (fun f ↦ σ.val.commutes f)
     (fun u v _ _ hu hv ↦ by rw [map_add, hu, hv])
     (fun u v _ _ hu hv ↦ by rw [map_mul, hu, hv]) (hgen ▸ Algebra.mem_top : x ∈ _)
   rintro y (⟨⟨i, j⟩, rfl⟩ | rfl); exacts [congrFun (congrFun hZfix i) j, hinv_det]
@@ -351,14 +356,14 @@ theorem diffGalToGL_injective_of_field {D_F : Derivation k F F} {D_E : Derivatio
       (Set.range fun ij : ι × ι ↦ (Z : Matrix ι ι E) ij.1 ij.2) = ⊤) :
     Function.Injective (diffGalToGL h_ext h_nnc hZ) := by
   refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ Subtype.ext <| AlgEquiv.ext fun x ↦ ?_
-  have hZfix : (Z : Matrix ι ι E).map σ.1 = (Z : Matrix ι ι E) :=
+  have hZfix : (Z : Matrix ι ι E).map σ.val = (Z : Matrix ι ι E) :=
     (map_fundamentalMatrix_eq_mul_diffGalToGL h_ext h_nnc hZ σ).trans <|
       by rw [hσ]; ext i j; simp [Matrix.mul_apply, Matrix.one_apply]
   have hle : (IntermediateField.adjoin F
       (Set.range fun ij : ι × ι ↦ (Z : Matrix ι ι E) ij.1 ij.2)).toSubfield ≤
-      (σ.1 : E →+* E).eqLocusField (RingHom.id E) :=
+      (σ.val : E →+* E).eqLocusField (RingHom.id E) :=
     IntermediateField.adjoin_le_subfield F _
-      (by rintro _ ⟨f, rfl⟩; exact σ.1.commutes f)
+      (by rintro _ ⟨f, rfl⟩; exact σ.val.commutes f)
       (by rintro _ ⟨⟨i, j⟩, rfl⟩; exact congrFun (congrFun hZfix i) j)
   exact hle (hgen ▸ (IntermediateField.mem_top : x ∈ (⊤ : IntermediateField F E)))
 
@@ -373,16 +378,17 @@ variable {k F R E : Type*} [CommRing k] [Field F] [CommRing R] [Field E]
 `F`-field automorphisms of a fraction field `E` (`[IsFractionRing R E]`). -/
 noncomputable def diffGalFractionLift (D_R : Derivation k R R) :
     diffGal F D_R →* diffGal F (D_R.localization (nonZeroDivisors R) E) where
-  toFun σ := ⟨IsFractionRing.fieldEquivOfAlgEquiv F E E σ.1, by
+  toFun σ := ⟨IsFractionRing.fieldEquivOfAlgEquiv F E E σ.val, by
     rw [mem_diffGal_iff]
-    let e : E ≃ₐ[F] E := IsFractionRing.fieldEquivOfAlgEquiv F E E σ.1
+    let e : E ≃ₐ[F] E := IsFractionRing.fieldEquivOfAlgEquiv F E E σ.val
     let D_E : Derivation k E E := D_R.localization (nonZeroDivisors R) E
     have h1 : PaperLib.DifferentialGalois.conjAlgEquiv e.toRingEquiv.symm.toIntAlgEquiv
         (D_E.restrictScalars ℤ) =
         (D_R.restrictScalars ℤ).localization (nonZeroDivisors R) E :=
       (D_R.restrictScalars ℤ).localization_unique (nonZeroDivisors R) E fun r ↦ by
         apply e.injective
-        simp [e, D_E, IsFractionRing.fieldEquivOfAlgEquiv_algebraMap, mem_diffGal_iff.mp σ.2 r]
+        simp [e, D_E, IsFractionRing.fieldEquivOfAlgEquiv_algebraMap, mem_diffGal_iff.mp
+            σ.property r]
     have h2 : D_E.restrictScalars ℤ =
         (D_R.restrictScalars ℤ).localization (nonZeroDivisors R) E :=
       (D_R.restrictScalars ℤ).localization_unique (nonZeroDivisors R) E fun r ↦
@@ -393,25 +399,25 @@ noncomputable def diffGalFractionLift (D_R : Derivation k R R) :
     simpa [PaperLib.DifferentialGalois.conjAlgEquiv_apply] using
       (congrArg (fun D : Derivation ℤ E E ↦ D x) (h1.trans h2.symm)).symm⟩
   map_one' := Subtype.ext (IsFractionRing.fieldEquivOfAlgEquiv_refl F R F E)
-  map_mul' σ τ := Subtype.ext (IsFractionRing.fieldEquivOfAlgEquiv_trans F E E E τ.1 σ.1)
+  map_mul' σ τ := Subtype.ext (IsFractionRing.fieldEquivOfAlgEquiv_trans F E E E τ.val σ.val)
 
 /-- Definitional formula for `diffGalFractionLift` as `IsFractionRing.fieldEquivOfAlgEquiv`. -/
 theorem diffGalFractionLift_def (D_R : Derivation k R R) (σ : diffGal F D_R) :
     (diffGalFractionLift (F := F) (E := E) D_R σ : E ≃ₐ[F] E) =
-      IsFractionRing.fieldEquivOfAlgEquiv F E E σ.1 := rfl
+      IsFractionRing.fieldEquivOfAlgEquiv F E E σ.val := rfl
 
 /-- `diffGalFractionLift D_R σ` intertwines `algebraMap R E` with `σ`. -/
 @[simp, grind =] theorem diffGalFractionLift_algebraMap (D_R : Derivation k R R)
     (σ : diffGal F D_R) (r : R) :
     (diffGalFractionLift (F := F) (E := E) D_R σ : E ≃ₐ[F] E) (algebraMap R E r) =
-      algebraMap R E (σ.1 r) :=
-  IsFractionRing.fieldEquivOfAlgEquiv_algebraMap F E E σ.1 r
+      algebraMap R E (σ.val r) :=
+  IsFractionRing.fieldEquivOfAlgEquiv_algebraMap F E E σ.val r
 
 /-- Uniqueness of the fraction-field extension: any `τ ∈ diffGal F D_E` agreeing with `σ` along
 `algebraMap R E` equals `diffGalFractionLift D_R σ`. -/
 theorem diffGalFractionLift_unique (D_R : Derivation k R R) (σ : diffGal F D_R)
     (τ : diffGal F (D_R.localization (nonZeroDivisors R) E))
-    (hτ : ∀ r : R, (τ : E ≃ₐ[F] E) (algebraMap R E r) = algebraMap R E (σ.1 r)) :
+    (hτ : ∀ r : R, (τ : E ≃ₐ[F] E) (algebraMap R E r) = algebraMap R E (σ.val r)) :
     τ = diffGalFractionLift (F := F) (E := E) D_R σ :=
   Subtype.ext <| AlgEquiv.coe_toAlgHom_injective <| AlgHom.toRingHom_injective <|
     IsLocalization.ringHom_ext (nonZeroDivisors R) <| RingHom.ext fun r ↦
@@ -467,11 +473,11 @@ private lemma diffHom_inj_of_simple {k S : Type*} [CommSemiring k] [CommRing S]
     {D_R : Derivation k R R} {D_S : Derivation k S S}
     (hsimp : D_R.IsSimpleDifferentialRing) {φ : R →ₐ[F] S}
     (hφ : IsDifferentialAlgHom D_R D_S φ) : Function.Injective φ := by
-  rw [RingHom.injective_iff_ker_eq_bot]
-  exact hsimp.eq_bot_of_ne_top (Ideal.isDifferential_ker hφ) fun htop ↦
-    zero_ne_one (α := S) <| by
-      have h1 : (1 : R) ∈ RingHom.ker φ.toRingHom := htop ▸ Submodule.mem_top
-      rw [RingHom.mem_ker, map_one] at h1; exact h1.symm
+  exact (RingHom.injective_iff_ker_eq_bot φ.toRingHom).mpr <|
+    hsimp.eq_bot_of_ne_top (Ideal.isDifferential_ker hφ) fun htop ↦
+      zero_ne_one (α := S) <| by
+        have h1 : (1 : R) ∈ RingHom.ker φ.toRingHom := htop ▸ Submodule.mem_top
+        rw [RingHom.mem_ker, map_one] at h1; exact h1.symm
 
 private lemma isAlgClosed_constantSubfield_of_hasNoNewConstants {k E : Type*} [CommSemiring k]
     [Field E] [Algebra k F] [Algebra k E] [Algebra F E]
@@ -483,11 +489,11 @@ private lemma isAlgClosed_constantSubfield_of_hasNoNewConstants {k E : Type*} [C
     (((algebraMap F E).comp D_F.constantSubfield.subtype).codRestrict D_E.constantSubfield
       fun c ↦ by
         rw [mem_constantSubfield_iff, RingHom.comp_apply, Subfield.coe_subtype, h_ext,
-          mem_constantSubfield_iff.mp c.2, map_zero])
+          mem_constantSubfield_iff.mp c.property, map_zero])
     ⟨fun _ _ hab ↦ Subtype.ext <| (algebraMap F E).injective (congrArg Subtype.val hab),
      fun y ↦ by
        obtain ⟨c₀, hc₀, hc₀_eq⟩ :=
-         h_nnc y.1 (mem_constantSubring_iff.mpr (mem_constantSubfield_iff.mp y.2))
+         h_nnc y.val (mem_constantSubring_iff.mpr (mem_constantSubfield_iff.mp y.property))
        exact ⟨⟨c₀, hc₀⟩, Subtype.ext hc₀_eq⟩⟩
   exact ⟨fun p ↦ by
     simpa [Polynomial.map_map] using
@@ -838,7 +844,7 @@ theorem not_isPicardVessiotExtension_ratFunc_one :
   have hzero (x : RatFunc ℚ) (hx : D x = x) : x = 0 := by
     obtain ⟨⟨p, s⟩, hs⟩ := IsLocalization.surj (nonZeroDivisors ℚ[X]) x
     change x * ιP (s : ℚ[X]) = ιP p at hs
-    have hs_ne : (s : ℚ[X]) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.2
+    have hs_ne : (s : ℚ[X]) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.property
     have hD := congrArg D hs
     rw [D.leibniz, hx, smul_eq_mul, smul_eq_mul,
       Polynomial.derivative'.localization_algebraMap (nonZeroDivisors ℚ[X]) (RatFunc ℚ),

@@ -87,6 +87,9 @@ Hilbert space (RKHS) maximum mean discrepancy (MMD) ambiguity balls on general m
   Statistics*, Springer, 2004. DOI: `10.1007/978-1-4419-9096-9`.
 * A. Shapiro, D. Dentcheva, and A. Ruszczyński, *Lectures on Stochastic Programming*, SIAM, 2009.
   DOI: `10.1137/1.9780898718751`.
+* Yassine Nemmour, Heiner Kremer, Bernhard Schölkopf, Jia-Jie Zhu, *Maximum Mean Discrepancy
+  Distributionally Robust Nonlinear Chance-Constrained Optimization with Finite-Sample
+  Guarantee*, arXiv:2204.11564 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,12 +105,6 @@ section PointwiseBounds
 
 variable {Ξ : Type*} {k : Ξ → Ξ → ℝ}
 
-/-- The norm of the canonical Kolmogorov feature vector at `ξ` equals `Real.sqrt (k ξ ξ)`. -/
-theorem norm_kolmogorovFeature_eq_sqrt (hk : Matrix.PosSemidef k) (ξ : Ξ) :
-    ‖hk.kolmogorovFeature ξ‖ = Real.sqrt (k ξ ξ) := by
-  have hsq : ‖hk.kolmogorovFeature ξ‖ ^ 2 = k ξ ξ := by simp
-  rw [← hsq, Real.sqrt_sq (norm_nonneg _)]
-
 /-- **Kernel Cauchy--Schwarz inequality**: `|k ξ ξ'| ≤ Real.sqrt (k ξ ξ) * Real.sqrt (k ξ' ξ')`. -/
 theorem abs_apply_le_sqrt_mul_sqrt (hk : Matrix.PosSemidef k) (ξ ξ' : Ξ) :
     |k ξ ξ'| ≤ Real.sqrt (k ξ ξ) * Real.sqrt (k ξ' ξ') := by
@@ -116,7 +113,7 @@ theorem abs_apply_le_sqrt_mul_sqrt (hk : Matrix.PosSemidef k) (ξ ξ' : Ξ) :
       rw [hk.inner_kolmogorovFeature]
     _ ≤ ‖hk.kolmogorovFeature ξ‖ * ‖hk.kolmogorovFeature ξ'‖ := abs_real_inner_le_norm _ _
     _ = Real.sqrt (k ξ ξ) * Real.sqrt (k ξ' ξ') := by
-      rw [norm_kolmogorovFeature_eq_sqrt, norm_kolmogorovFeature_eq_sqrt]
+      simp [hk.norm_kolmogorovFeature]
 
 /-- **Uniform entrywise kernel bound from diagonal bound**: if `k ξ ξ ≤ C` on `Ξ`, then
 `|k ξ ξ'| ≤ C` for all `ξ, ξ'`. -/
@@ -134,7 +131,7 @@ theorem abs_apply_le_of_diag_le (hk : Matrix.PosSemidef k) {C : ℝ} (hC : ∀ �
 /-- If `k ξ ξ ≤ C`, then `‖hk.kolmogorovFeature ξ‖ ≤ Real.sqrt C`. -/
 theorem norm_kolmogorovFeature_le_sqrt (hk : Matrix.PosSemidef k) {C : ℝ} {ξ : Ξ}
     (hξ : k ξ ξ ≤ C) : ‖hk.kolmogorovFeature ξ‖ ≤ Real.sqrt C :=
-  (norm_kolmogorovFeature_eq_sqrt hk ξ).trans_le (Real.sqrt_le_sqrt hξ)
+  (hk.norm_kolmogorovFeature ξ).trans_le (Real.sqrt_le_sqrt (by simpa using hξ))
 
 /-- **Pointwise RKHS evaluation bound**: `|g ξ| ≤ Real.sqrt (k ξ ξ) * ‖g‖`. -/
 theorem abs_rkhs_apply_le_sqrt_mul_norm (hk : Matrix.PosSemidef k) (g : hk.KolmogorovSpace)
@@ -143,7 +140,7 @@ theorem abs_rkhs_apply_le_sqrt_mul_norm (hk : Matrix.PosSemidef k) (g : hk.Kolmo
     |g ξ| ≤ Real.sqrt (k ξ ξ) * ‖g‖ := by
   intro
   rw [hk.rkhs_apply]
-  exact (abs_real_inner_le_norm _ _).trans_eq (by rw [norm_kolmogorovFeature_eq_sqrt])
+  exact (abs_real_inner_le_norm _ _).trans_eq (by simp [hk.norm_kolmogorovFeature])
 
 /-- **Bounded-diagonal RKHS evaluation bound**: if `k ξ ξ ≤ C`, then `|g ξ| ≤ Real.sqrt C * ‖g‖`. -/
 theorem abs_rkhs_apply_le_sqrt_mul_norm_of_le (hk : Matrix.PosSemidef k) {C : ℝ}
@@ -201,7 +198,7 @@ theorem integrable_rkhs_apply (hk : Matrix.PosSemidef k) {μ : Measure Ξ}
     Integrable (fun ξ ↦ g ξ) μ := by
   intro
   have heq : (fun ξ ↦ g ξ) = fun ξ ↦ innerSL ℝ g (hk.kolmogorovFeature ξ) := by
-    ext ξ; simp [hk.rkhs_apply, real_inner_comm]
+    ext ξ; rw [hk.rkhs_apply, real_inner_comm, innerSL_apply_apply]
   exact heq ▸ (innerSL ℝ g).integrable_comp hInt
 
 /-- **Reproducing expectation identity**: whenever `hk.kolmogorovFeature` is `μ`-integrable,
@@ -212,7 +209,7 @@ theorem integral_rkhs_apply_eq_inner (hk : Matrix.PosSemidef k) {μ : Measure Ξ
     ∫ ξ, g ξ ∂μ = ⟪g, hk.kernelMeanEmbedding μ⟫_ℝ := by
   intro
   have heq : (fun ξ ↦ g ξ) = fun ξ ↦ ⟪g, hk.kolmogorovFeature ξ⟫_ℝ := by
-    ext ξ; simp [hk.rkhs_apply, real_inner_comm]
+    ext ξ; rw [hk.rkhs_apply, real_inner_comm]
   rw [heq, hk.kernelMeanEmbedding_def, integral_inner hInt]
 
 /-- Under any probability measure `P`, if `k ξ ξ ≤ C` on `Ξ`, then
@@ -645,7 +642,8 @@ theorem integral_empiricalKMEDev_sq (hk : Matrix.PosSemidef k) (P₀ : Measure �
   have hkk_int := integrable_diag_of_stronglyMeasurable_of_le hk hsm hC P₀
   have hinner_int : Integrable (fun x ↦ ⟪hk.kolmogorovFeature x, m₀⟫_ℝ) P₀ := by
     have heq : (fun x ↦ ⟪hk.kolmogorovFeature x, m₀⟫_ℝ) =
-        fun x ↦ innerSL ℝ m₀ (hk.kolmogorovFeature x) := by ext x; simp [real_inner_comm]
+        fun x ↦ innerSL ℝ m₀ (hk.kolmogorovFeature x) := by
+      ext x; rw [innerSL_apply_apply, real_inner_comm]
     exact heq ▸ (innerSL ℝ m₀).integrable_comp hΦ_int
   have hY_sq_int_val : ∫ x, ‖Y x‖ ^ 2 ∂P₀ = (∫ x, k x x ∂P₀) - ‖m₀‖ ^ 2 := by
     have hexp : (fun x ↦ ‖Y x‖ ^ 2) =
@@ -684,7 +682,7 @@ theorem integral_empiricalKMEDev_sq (hk : Matrix.PosSemidef k) (P₀ : Measure �
         funext fun ξ ↦ real_inner_self_eq_norm_sq (Y (ξ i))
       rw [hdiag_eq, ← hY_sq_int_val, ← (measurePreserving_eval (fun _ : Fin N ↦ P₀) i).map_eq,
         integral_map (measurable_pi_apply i).aemeasurable (hY_sm.norm.pow 2).aestronglyMeasurable]
-    · rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin N ↦ P₀) hij (hf_int i j)]
+    · rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin N ↦ P₀) i j (hf_int i j)]
       have hupd : ∀ (z : Fin N → Ξ) (p : Ξ × Ξ),
           f i j (Function.update (Function.update z i p.1) j p.2) = ⟪Y p.1, Y p.2⟫_ℝ := fun _ _ ↦ by
         simp only [f, Function.update_of_ne hij, Function.update_self]

@@ -107,15 +107,15 @@ theorem emptyStrata_def : emptyStrata X = fun e ↦ e.elim := by rfl
 
 /-- Restriction of a stratum family $S : A \to \mathcal{P}(X)$ to an index subset $B_0 \subseteq
 A$. -/
-def restrictStrata (S : A → Set X) (B₀ : Set A) : B₀ → Set X := fun β ↦ S β.1
+def restrictStrata (S : A → Set X) (B₀ : Set A) : B₀ → Set X := fun β ↦ S β.val
 
 /-- Definitional unfolding of `Topology.restrictStrata`. -/
 theorem restrictStrata_def (S : A → Set X) (B₀ : Set A) :
-    restrictStrata S B₀ = fun β ↦ S β.1 := by rfl
+    restrictStrata S B₀ = fun β ↦ S β.val := by rfl
 
 /-- Evaluating `Topology.restrictStrata S B₀` at `β : B₀` returns `S β.1`. -/
 @[simp, grind =] theorem restrictStrata_apply (S : A → Set X) (B₀ : Set A) (β : B₀) :
-    restrictStrata S B₀ β = S β.1 := by rfl
+    restrictStrata S B₀ β = S β.val := by rfl
 
 /-- Extension of a stratum family $S : A \to \mathcal{P}(X)$ on $Y \subseteq X$ by adjoining $X
 \setminus Y$ at `none : Option A`. -/
@@ -136,43 +136,43 @@ theorem extendComplStrata_def (Y : Set X) (S : A → Set X) :
 /-- Product intersection stratum family $\bigcap_{i \in I} S_i(f(i))$ indexed by tuples with
 nonempty intersection. -/
 def piInterStrata {I : Type*} {Aᵢ : I → Type*} (S : ∀ i, Aᵢ i → Set X) :
-    {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty} → Set X := fun f ↦ ⋂ i, S i (f.1 i)
+    {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty} → Set X := fun f ↦ ⋂ i, S i (f.val i)
 
 /-- Definitional unfolding of `Topology.piInterStrata`. -/
 theorem piInterStrata_def {I : Type*} {Aᵢ : I → Type*} (S : ∀ i, Aᵢ i → Set X) :
-    piInterStrata S = fun f ↦ ⋂ i, S i (f.1 i) := by rfl
+    piInterStrata S = fun f ↦ ⋂ i, S i (f.val i) := by rfl
 
 /-- Evaluating `Topology.piInterStrata S` at `f` returns `⋂ i, S i (f.1 i)`. -/
 @[simp, grind =] theorem piInterStrata_apply {I : Type*} {Aᵢ : I → Type*} (S : ∀ i, Aᵢ i → Set X)
     (f : {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty}) :
-    piInterStrata S f = ⋂ i, S i (f.1 i) := by rfl
+    piInterStrata S f = ⋂ i, S i (f.val i) := by rfl
 
 /-- Pullback of a stratum family $S : A \to \mathcal{P}(X)$ along $g : X' \to X$, restricted to
 indices with nonempty preimage. -/
 def pullbackStrata {X' : Type*} (g : X' → X) (S : A → Set X) :
-    {α : A // (g ⁻¹' S α).Nonempty} → Set X' := fun α ↦ g ⁻¹' S α.1
+    {α : A // (g ⁻¹' S α).Nonempty} → Set X' := fun α ↦ g ⁻¹' S α.val
 
 /-- Definitional unfolding of `Topology.pullbackStrata`. -/
 theorem pullbackStrata_def {X' : Type*} (g : X' → X) (S : A → Set X) :
-    pullbackStrata g S = fun α ↦ g ⁻¹' S α.1 := by rfl
+    pullbackStrata g S = fun α ↦ g ⁻¹' S α.val := by rfl
 
 /-- Evaluating `Topology.pullbackStrata g S` at `α` returns `g ⁻¹' S α.1`. -/
 @[simp, grind =] theorem pullbackStrata_apply {X' : Type*} (g : X' → X) (S : A → Set X)
-    (α : {α : A // (g ⁻¹' S α).Nonempty}) : pullbackStrata g S α = g ⁻¹' S α.1 := by rfl
+    (α : {α : A // (g ⁻¹' S α).Nonempty}) : pullbackStrata g S α = g ⁻¹' S α.val := by rfl
 
 /-- Pairwise common refinement of two stratum families $S_1 : A_1 \to \mathcal{P}(X)$ and $S_2 :
 A_2 \to \mathcal{P}(X)$, indexed by pairs with nonempty intersection. -/
 def commonRefinementStrata {A₁ A₂ : Type*} (S₁ : A₁ → Set X) (S₂ : A₂ → Set X) :
-    {p : A₁ × A₂ // (S₁ p.1 ∩ S₂ p.2).Nonempty} → Set X := fun p ↦ S₁ p.1.1 ∩ S₂ p.1.2
+    {p : A₁ × A₂ // (S₁ p.1 ∩ S₂ p.2).Nonempty} → Set X := fun p ↦ S₁ p.val.1 ∩ S₂ p.val.2
 
 /-- Definitional unfolding of `Topology.commonRefinementStrata`. -/
 theorem commonRefinementStrata_def {A₁ A₂ : Type*} (S₁ : A₁ → Set X) (S₂ : A₂ → Set X) :
-    commonRefinementStrata S₁ S₂ = fun p ↦ S₁ p.1.1 ∩ S₂ p.1.2 := by rfl
+    commonRefinementStrata S₁ S₂ = fun p ↦ S₁ p.val.1 ∩ S₂ p.val.2 := by rfl
 
 /-- Evaluating `Topology.commonRefinementStrata S₁ S₂` at `p` returns `S₁ p.1.1 ∩ S₂ p.1.2`. -/
 @[simp, grind =] theorem commonRefinementStrata_apply {A₁ A₂ : Type*} (S₁ : A₁ → Set X)
     (S₂ : A₂ → Set X) (p : {p : A₁ × A₂ // (S₁ p.1 ∩ S₂ p.2).Nonempty}) :
-    commonRefinementStrata S₁ S₂ p = S₁ p.1.1 ∩ S₂ p.1.2 := by rfl
+    commonRefinementStrata S₁ S₂ p = S₁ p.val.1 ∩ S₂ p.val.2 := by rfl
 end StrataCombinators
 
 /-! ### Locally finite stratifications and frontier inclusion dichotomy -/
@@ -205,7 +205,8 @@ theorem isStratification_iff {Y : Set X} {S : A → Set X} :
       LocallyFinite S ∧ (∀ α : A, (S α).Nonempty) ∧ (∀ α : A, IsLocallyClosed (S α)) ∧
         Pairwise (Disjoint on S) ∧ (⋃ α, S α) = Y ∧
         (∀ α : A, ∃ B : Set A, closure (S α) ∩ Y = strataUnion S B) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.locallyFinite, h.nonempty_stratum, h.isLocallyClosed_stratum, h.pairwiseDisjoint,
+    h.iUnion_eq, h.frontier_cond⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 variable (X) in
@@ -367,16 +368,16 @@ $\mathrm{strataUnion}\,S\,B_0$ yields a stratification. -/
 theorem IsStratification.restrictUnion {Y : Set X} {S : A → Set X} (hS : IsStratification Y S)
     (B₀ : Set A) : IsStratification (strataUnion S B₀) (restrictStrata S B₀) := by
   refine ⟨hS.locallyFinite.comp_injective Subtype.val_injective,
-    fun β ↦ hS.nonempty_stratum β.1, fun β ↦ hS.isLocallyClosed_stratum β.1,
+    fun β ↦ hS.nonempty_stratum β.val, fun β ↦ hS.isLocallyClosed_stratum β.val,
     fun β₁ β₂ hne ↦ hS.pairwiseDisjoint (Subtype.coe_ne_coe.mpr hne),
     by simp [strataUnion_def], fun β ↦ ?_⟩
-  obtain ⟨B, hB⟩ := hS.frontier_cond β.1
+  obtain ⟨B, hB⟩ := hS.frontier_cond β.val
   have hsub : strataUnion S B₀ ⊆ Y := fun x hx ↦
     let ⟨α, _, hxα⟩ := mem_strataUnion.mp hx; hS.stratum_subset α hxα
   refine ⟨Subtype.val ⁻¹' B, ?_⟩
   calc
     closure (restrictStrata S B₀ β) ∩ strataUnion S B₀
-        = (closure (S β.1) ∩ Y) ∩ strataUnion S B₀ := by
+        = (closure (S β.val) ∩ Y) ∩ strataUnion S B₀ := by
           rw [restrictStrata_apply, inter_assoc, inter_eq_right.mpr hsub]
     _ = strataUnion S (B ∩ B₀) := by rw [hB, hS.strataUnion_inter]
     _ = strataUnion (restrictStrata S B₀) (Subtype.val ⁻¹' B) := by
@@ -484,20 +485,20 @@ theorem IsStratification.piInter {S : ∀ i, Aᵢ i → Set X} (hS : ∀ i, IsSt
     (hfront : ∀ f : {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty},
       ∃ B, closure (piInterStrata S f) ∩ (⋂ i, Y i) = strataUnion (piInterStrata S) B) :
     IsStratification (⋂ i, Y i) (piInterStrata S) := by
-  refine ⟨IsStratification.locallyFinite_piInter hS, fun f ↦ f.2, fun f ↦
+  refine ⟨IsStratification.locallyFinite_piInter hS, fun f ↦ f.property, fun f ↦
       isClosedDiff_iff_isLocallyClosed.mp
-        (isClosedDiff_iInter fun i ↦ (hS i).isClosedDiff_stratum (f.1 i)),
+        (isClosedDiff_iInter fun i ↦ (hS i).isClosedDiff_stratum (f.val i)),
     ?_, ?_, hfront⟩
   · intro f₁ f₂ hne
-    have hex : ∃ i, f₁.1 i ≠ f₂.1 i := by
+    have hex : ∃ i, f₁.val i ≠ f₂.val i := by
       by_contra hall
       exact hne (Subtype.ext (funext fun i ↦ not_ne_iff.mp fun hi ↦ hall ⟨i, hi⟩))
     rcases hex with ⟨i₀, hi₀⟩
     exact ((hS i₀).pairwiseDisjoint hi₀).mono
-      (iInter_subset (fun i ↦ S i (f₁.1 i)) i₀) (iInter_subset (fun i ↦ S i (f₂.1 i)) i₀)
+      (iInter_subset (fun i ↦ S i (f₁.val i)) i₀) (iInter_subset (fun i ↦ S i (f₂.val i)) i₀)
   · ext x
     simp only [mem_iUnion, piInterStrata_apply, mem_iInter]
-    refine ⟨fun ⟨f, hf⟩ i ↦ (hS i).stratum_subset (f.1 i) (hf i), fun hx ↦ ?_⟩
+    refine ⟨fun ⟨f, hf⟩ i ↦ (hS i).stratum_subset (f.val i) (hf i), fun hx ↦ ?_⟩
     choose f hf using fun i ↦ mem_iUnion.mp ((hS i).iUnion_eq ▸ hx i)
     exact ⟨⟨f, ⟨x, mem_iInter.mpr hf⟩⟩, hf⟩
 
@@ -527,7 +528,7 @@ theorem IsStratification.piInter_of_isPreconnected_of_local_closure {S : ∀ i, 
     (hconn : ∀ g : {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty},
       IsPreconnected (piInterStrata S g))
     (hloc : ∀ f g : {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty},
-      (∀ i, S i (g.1 i) ⊆ closure (S i (f.1 i))) →
+      (∀ i, S i (g.val i) ⊆ closure (S i (f.val i))) →
       ∀ x ∈ piInterStrata S g ∩ closure (piInterStrata S f),
         ∃ U ∈ 𝓝 x, piInterStrata S g ∩ U ⊆ closure (piInterStrata S f)) :
     IsStratification (⋂ i, Y i) (piInterStrata S) := by
@@ -540,10 +541,10 @@ theorem IsStratification.piInter_of_isPreconnected_of_local_closure {S : ∀ i, 
     choose g₀ hg₀ using fun i ↦ mem_iUnion.mp ((hS i).iUnion_eq ▸ mem_iInter.mp hx_t i)
     exact ⟨⟨g₀, ⟨x, mem_iInter.mpr hg₀⟩⟩, ⟨x, hx_cl, mem_iInter.mpr hg₀⟩, mem_iInter.mpr hg₀⟩
   · rintro ⟨g, ⟨x₀, hx₀_cl, hx₀_g⟩, hx_g⟩
-    refine ⟨?_, mem_iInter.mpr fun i ↦ (hS i).stratum_subset (g.1 i) (mem_iInter.mp hx_g i)⟩
-    have hsub_i : ∀ i, S i (g.1 i) ⊆ closure (S i (f.1 i)) := fun i ↦
+    refine ⟨?_, mem_iInter.mpr fun i ↦ (hS i).stratum_subset (g.val i) (mem_iInter.mp hx_g i)⟩
+    have hsub_i : ∀ i, S i (g.val i) ⊆ closure (S i (f.val i)) := fun i ↦
       (hS i).subset_closure_of_inter_nonempty
-        ⟨x₀, closure_mono (iInter_subset (fun j ↦ S j (f.1 j)) i) hx₀_cl, mem_iInter.mp hx₀_g i⟩
+        ⟨x₀, closure_mono (iInter_subset (fun j ↦ S j (f.val j)) i) hx₀_cl, mem_iInter.mp hx₀_g i⟩
     have h_open : IsOpen ((Subtype.val : P g → X) ⁻¹' closure (P f)) := by
       rw [isOpen_iff_mem_nhds]
       rintro ⟨z, hzg⟩ hz_cl
@@ -551,7 +552,7 @@ theorem IsStratification.piInter_of_isPreconnected_of_local_closure {S : ∀ i, 
       rw [nhds_induced, Filter.mem_comap]
       exact ⟨V, hV_nhds, fun ⟨y, hyg⟩ hyV ↦ hV_sub ⟨hyg, hyV⟩⟩
     have h_closed : IsClosed ((Subtype.val : P g → X) ⁻¹' closure (P f)) :=
-      isClosed_closure.preimage continuous_subtype_val
+      isClosed_closure.preimage continuous_subtypeVal
     have : PreconnectedSpace (P g) := isPreconnected_iff_preconnectedSpace.mp (hconn g)
     rcases isClopen_iff.mp ⟨h_closed, h_open⟩ with hemp | huniv
     · have hx₀_in : (⟨x₀, hx₀_g⟩ : P g) ∈ (Subtype.val : P g → X) ⁻¹' closure (P f) := hx₀_cl
@@ -566,7 +567,7 @@ variable (D : ∀ i, Stratification X (Y i) (Aᵢ i))
   (hconn : ∀ g : {f : ∀ i, Aᵢ i // (⋂ i, (D i).stratum (f i)).Nonempty},
     IsPreconnected (piInterStrata (fun i ↦ (D i).stratum) g))
   (hloc : ∀ f g : {f : ∀ i, Aᵢ i // (⋂ i, (D i).stratum (f i)).Nonempty},
-    (∀ i, (D i).stratum (g.1 i) ⊆ closure ((D i).stratum (f.1 i))) →
+    (∀ i, (D i).stratum (g.val i) ⊆ closure ((D i).stratum (f.val i))) →
     ∀ x ∈ piInterStrata (fun i ↦ (D i).stratum) g ∩
       closure (piInterStrata (fun i ↦ (D i).stratum) f),
       ∃ U ∈ 𝓝 x, piInterStrata (fun i ↦ (D i).stratum) g ∩ U ⊆
@@ -593,23 +594,23 @@ stratification. -/
 theorem IsStratification.piInter_of_closure_inter {S : ∀ i, Aᵢ i → Set X}
     (hS : ∀ i, IsStratification (Y i) (S i))
     (hcl : ∀ f : {f : ∀ i, Aᵢ i // (⋂ i, S i (f i)).Nonempty},
-      closure (⋂ i, S i (f.1 i)) ∩ (⋂ i, Y i) = (⋂ i, closure (S i (f.1 i))) ∩ (⋂ i, Y i)) :
+      closure (⋂ i, S i (f.val i)) ∩ (⋂ i, Y i) = (⋂ i, closure (S i (f.val i))) ∩ (⋂ i, Y i)) :
     IsStratification (⋂ i, Y i) (piInterStrata S) := by
   refine IsStratification.piInter hS fun f ↦ ?_
-  choose B hB using fun i ↦ (hS i).frontier_cond (f.1 i)
-  refine ⟨{g | ∀ i, g.1 i ∈ B i}, ?_⟩
+  choose B hB using fun i ↦ (hS i).frontier_cond (f.val i)
+  refine ⟨{g | ∀ i, g.val i ∈ B i}, ?_⟩
   rw [piInterStrata_apply, hcl f, ← iInter_inter_distrib]
   ext x
   simp only [mem_iInter, mem_strataUnion, mem_ofPred_eq, piInterStrata_apply]
-  refine ⟨fun hx ↦ ?_, fun ⟨g, hgB, hgx⟩ i ↦ hB i ▸ mem_strataUnion.mpr ⟨g.1 i, hgB i, hgx i⟩⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨g, hgB, hgx⟩ i ↦ hB i ▸ mem_strataUnion.mpr ⟨g.val i, hgB i, hgx i⟩⟩
   choose g hgB hgx using fun i ↦ mem_strataUnion.mp (hB i ▸ hx i)
   exact ⟨⟨g, ⟨x, mem_iInter.mpr hgx⟩⟩, hgB, hgx⟩
 
 section BundledPiInterClosure
 variable (D : ∀ i, Stratification X (Y i) (Aᵢ i))
   (hcl : ∀ f : {f : ∀ i, Aᵢ i // (⋂ i, (D i).stratum (f i)).Nonempty},
-    closure (⋂ i, (D i).stratum (f.1 i)) ∩ (⋂ i, Y i) =
-      (⋂ i, closure ((D i).stratum (f.1 i))) ∩ (⋂ i, Y i))
+    closure (⋂ i, (D i).stratum (f.val i)) ∩ (⋂ i, Y i) =
+      (⋂ i, closure ((D i).stratum (f.val i))) ∩ (⋂ i, Y i))
 
 /-- Bundled `Stratification.piInter` under the closure-distribution criterion. -/
 def Stratification.piInterOfClosureInter :
@@ -648,21 +649,21 @@ theorem IsStratification.pullback_of_isOpenMap {X' : Type*} [TopologicalSpace X'
     (hg_cont : Continuous g) (hg_open : IsOpenMap g) {Y : Set X} {S : A → Set X}
     (hS : IsStratification Y S) : IsStratification (g ⁻¹' Y) (pullbackStrata g S) := by
   refine ⟨(hS.locallyFinite.preimage_continuous hg_cont).comp_injective Subtype.val_injective,
-    fun α ↦ α.2, fun α ↦ (hS.isLocallyClosed_stratum α.1).preimage hg_cont,
+    fun α ↦ α.property, fun α ↦ (hS.isLocallyClosed_stratum α.val).preimage hg_cont,
     fun α₁ α₂ hne ↦ (hS.pairwiseDisjoint (Subtype.coe_ne_coe.mpr hne)).preimage g, ?_, ?_⟩
   · ext y
     simp only [mem_iUnion, pullbackStrata_apply, mem_preimage]
-    refine ⟨fun ⟨α, hy⟩ ↦ hS.stratum_subset α.1 hy, fun hy ↦ ?_⟩
+    refine ⟨fun ⟨α, hy⟩ ↦ hS.stratum_subset α.val hy, fun hy ↦ ?_⟩
     rw [← hS.iUnion_eq, mem_iUnion] at hy
     exact let ⟨α, hyα⟩ := hy; ⟨⟨α, ⟨y, hyα⟩⟩, hyα⟩
   · intro α
-    obtain ⟨B, hB⟩ := hS.frontier_cond α.1
-    refine ⟨{β | β.1 ∈ B}, ?_⟩
-    rw [pullbackStrata_apply, ← hg_open.preimage_closure_eq_closure_preimage hg_cont (S α.1),
+    obtain ⟨B, hB⟩ := hS.frontier_cond α.val
+    refine ⟨{β | β.val ∈ B}, ?_⟩
+    rw [pullbackStrata_apply, ← hg_open.preimage_closure_eq_closure_preimage hg_cont (S α.val),
       ← preimage_inter, hB]
     ext y
     simp only [mem_preimage, mem_strataUnion, mem_ofPred_eq, pullbackStrata_apply]
-    exact ⟨fun ⟨β, hβB, hyβ⟩ ↦ ⟨⟨β, ⟨y, hyβ⟩⟩, hβB, hyβ⟩, fun ⟨β, hβB, hyβ⟩ ↦ ⟨β.1, hβB, hyβ⟩⟩
+    exact ⟨fun ⟨β, hβB, hyβ⟩ ↦ ⟨⟨β, ⟨y, hyβ⟩⟩, hβB, hyβ⟩, fun ⟨β, hβB, hyβ⟩ ↦ ⟨β.val, hβB, hyβ⟩⟩
 
 /-- Bundled pullback of a `Stratification` along a continuous open map $g : X' \to X$. -/
 def Stratification.pullbackOfIsOpenMap {X' : Type*} [TopologicalSpace X'] {g : X' → X}
@@ -697,10 +698,10 @@ theorem IsStratification.commonRefinement.{u₁, u₂} {A₁ : Type u₁} {A₂ 
       (hS₁.of_equiv Equiv.ulift rfl fun _ ↦ rfl)
   let eqv : {p : A₁ × A₂ // (S₁ p.1 ∩ S₂ p.2).Nonempty} ≃
       {f : ∀ b : Bool, A_b b // (⋂ b, S_b b (f b)).Nonempty} :=
-    { toFun := fun p ↦ ⟨fun b ↦ Bool.recOn b (.up p.1.2) (.up p.1.1),
-        let ⟨x, hx₁, hx₂⟩ := p.2; ⟨x, mem_iInter.mpr fun b ↦ Bool.recOn b hx₂ hx₁⟩⟩
-      invFun := fun f ↦ ⟨((f.1 true).down, (f.1 false).down),
-        let ⟨x, hx⟩ := f.2; ⟨x, mem_iInter.mp hx true, mem_iInter.mp hx false⟩⟩
+    { toFun := fun p ↦ ⟨fun b ↦ Bool.recOn b (.up p.val.2) (.up p.val.1),
+        let ⟨x, hx₁, hx₂⟩ := p.property; ⟨x, mem_iInter.mpr fun b ↦ Bool.recOn b hx₂ hx₁⟩⟩
+      invFun := fun f ↦ ⟨((f.val true).down, (f.val false).down),
+        let ⟨x, hx⟩ := f.property; ⟨x, mem_iInter.mp hx true, mem_iInter.mp hx false⟩⟩
       left_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl)
       right_inv := fun _ ↦ Subtype.ext (funext fun b ↦ by cases b <;> rfl) }
   have ht_eq : Y₁ ∩ Y₂ = ⋂ b, Y_b b := by ext x; simp [Y_b, Bool.forall_bool, and_comm]
@@ -739,26 +740,26 @@ theorem IsStratification.commonRefinement_of_closure_inter {A₁ A₂ : Type*} {
     {S₁ : A₁ → Set X} {S₂ : A₂ → Set X} (hS₁ : IsStratification Y₁ S₁)
     (hS₂ : IsStratification Y₂ S₂)
     (hcl : ∀ p : {p : A₁ × A₂ // (S₁ p.1 ∩ S₂ p.2).Nonempty},
-      closure (S₁ p.1.1 ∩ S₂ p.1.2) ∩ (Y₁ ∩ Y₂) =
-        (closure (S₁ p.1.1) ∩ closure (S₂ p.1.2)) ∩ (Y₁ ∩ Y₂)) :
+      closure (S₁ p.val.1 ∩ S₂ p.val.2) ∩ (Y₁ ∩ Y₂) =
+        (closure (S₁ p.val.1) ∩ closure (S₂ p.val.2)) ∩ (Y₁ ∩ Y₂)) :
     IsStratification (Y₁ ∩ Y₂) (commonRefinementStrata S₁ S₂) := by
   refine hS₁.commonRefinement hS₂ fun p ↦ ?_
-  obtain ⟨B₁, hB₁⟩ := hS₁.frontier_cond p.1.1
-  obtain ⟨B₂, hB₂⟩ := hS₂.frontier_cond p.1.2
-  refine ⟨{q | q.1.1 ∈ B₁ ∧ q.1.2 ∈ B₂}, ?_⟩
+  obtain ⟨B₁, hB₁⟩ := hS₁.frontier_cond p.val.1
+  obtain ⟨B₂, hB₂⟩ := hS₂.frontier_cond p.val.2
+  refine ⟨{q | q.val.1 ∈ B₁ ∧ q.val.2 ∈ B₂}, ?_⟩
   rw [commonRefinementStrata_apply, hcl p, inter_inter_inter_comm, hB₁, hB₂]
   ext x
   simp only [mem_inter_iff, mem_strataUnion, mem_ofPred_eq, commonRefinementStrata_apply]
   exact ⟨fun ⟨⟨β₁, hβ₁, hx₁⟩, ⟨β₂, hβ₂, hx₂⟩⟩ ↦
       ⟨⟨(β₁, β₂), ⟨x, hx₁, hx₂⟩⟩, ⟨hβ₁, hβ₂⟩, hx₁, hx₂⟩,
-    fun ⟨q, ⟨hβ₁, hβ₂⟩, hx₁, hx₂⟩ ↦ ⟨⟨q.1.1, hβ₁, hx₁⟩, ⟨q.1.2, hβ₂, hx₂⟩⟩⟩
+    fun ⟨q, ⟨hβ₁, hβ₂⟩, hx₁, hx₂⟩ ↦ ⟨⟨q.val.1, hβ₁, hx₁⟩, ⟨q.val.2, hβ₂, hx₂⟩⟩⟩
 
 section BundledCommonRefinementClosure
 variable {A₁ A₂ : Type*} {Y₁ Y₂ : Set X} (D₁ : Stratification X Y₁ A₁)
   (D₂ : Stratification X Y₂ A₂)
   (hcl : ∀ p : {p : A₁ × A₂ // (D₁.stratum p.1 ∩ D₂.stratum p.2).Nonempty},
-    closure (D₁.stratum p.1.1 ∩ D₂.stratum p.1.2) ∩ (Y₁ ∩ Y₂) =
-      (closure (D₁.stratum p.1.1) ∩ closure (D₂.stratum p.1.2)) ∩ (Y₁ ∩ Y₂))
+    closure (D₁.stratum p.val.1 ∩ D₂.stratum p.val.2) ∩ (Y₁ ∩ Y₂) =
+      (closure (D₁.stratum p.val.1) ∩ closure (D₂.stratum p.val.2)) ∩ (Y₁ ∩ Y₂))
 
 /-- Bundled pairwise common refinement of two `Stratification`s under closure distribution. -/
 def Stratification.commonRefinementOfClosureInter :
@@ -809,8 +810,8 @@ theorem IsConstructibleUnion.exists_finite_locallyClosed_union [CompactSpace X] 
       D.isStratification.nonempty_stratum α
   have : Finite A := finite_univ_iff.mp hfin
   have : Finite B := Subtype.finite
-  refine ⟨B, inferInstance, fun b ↦ D.stratum b.1,
-    fun b ↦ D.isStratification.isLocallyClosed_stratum b.1, ?_⟩
+  refine ⟨B, inferInstance, fun b ↦ D.stratum b.val,
+    fun b ↦ D.isStratification.isLocallyClosed_stratum b.val, ?_⟩
   simp [Stratification.strataUnion_def, strataUnion_def]
 
 /-- On a compact space, every constructible union of strata is topologically constructible
@@ -884,10 +885,10 @@ theorem IsConstructibleUnion.preimage_of_isOpenMap {Y : Type u} [TopologicalSpac
       isStratification :=
         (preimage_univ : g ⁻¹' (univ : Set X) = univ) ▸
           D.isStratification.pullback_of_isOpenMap hg_cont hg_open }
-  refine ⟨{α : A // (g ⁻¹' D.stratum α).Nonempty}, D', {α | α.1 ∈ B}, ?_⟩
+  refine ⟨{α : A // (g ⁻¹' D.stratum α).Nonempty}, D', {α | α.val ∈ B}, ?_⟩
   ext y
   simp only [mem_preimage, Stratification.mem_strataUnion, mem_ofPred_eq, D', pullbackStrata_apply]
-  exact ⟨fun ⟨α, hαB, hyα⟩ ↦ ⟨⟨α, ⟨y, hyα⟩⟩, hαB, hyα⟩, fun ⟨α, hαB, hyα⟩ ↦ ⟨α.1, hαB, hyα⟩⟩
+  exact ⟨fun ⟨α, hαB, hyα⟩ ↦ ⟨⟨α, ⟨y, hyα⟩⟩, hαB, hyα⟩, fun ⟨α, hαB, hyα⟩ ↦ ⟨α.val, hαB, hyα⟩⟩
 
 /-- Binary intersection of constructible unions of strata is a constructible union of strata
 whenever the witnessing ambient stratifications admit a common refinement. -/
@@ -903,13 +904,13 @@ theorem IsConstructibleUnion.inter_of_commonRefinement {A₁ A₂ : Type u}
       by simpa only [univ_inter] using hfront p
   let D₁₂ : Stratification X univ {p : A₁ × A₂ // (D₁.stratum p.1 ∩ D₂.stratum p.2).Nonempty} :=
     { stratum := commonRefinementStrata D₁.stratum D₂.stratum, isStratification := hS }
-  refine ⟨_, D₁₂, {p | p.1.1 ∈ B₁ ∧ p.1.2 ∈ B₂}, ?_⟩
+  refine ⟨_, D₁₂, {p | p.val.1 ∈ B₁ ∧ p.val.2 ∈ B₂}, ?_⟩
   ext x
   simp only [mem_inter_iff, Stratification.mem_strataUnion, mem_ofPred_eq, D₁₂,
     commonRefinementStrata_apply]
   exact ⟨fun ⟨⟨α₁, hα₁B, hx₁⟩, ⟨α₂, hα₂B, hx₂⟩⟩ ↦
       ⟨⟨(α₁, α₂), ⟨x, hx₁, hx₂⟩⟩, ⟨hα₁B, hα₂B⟩, hx₁, hx₂⟩,
-    fun ⟨p, ⟨hB₁, hB₂⟩, hx₁, hx₂⟩ ↦ ⟨⟨p.1.1, hB₁, hx₁⟩, ⟨p.1.2, hB₂, hx₂⟩⟩⟩
+    fun ⟨p, ⟨hB₁, hB₂⟩, hx₁, hx₂⟩ ↦ ⟨⟨p.val.1, hB₁, hx₁⟩, ⟨p.val.2, hB₂, hx₂⟩⟩⟩
 
 /-- Pushforward stability along stratification-adapted maps: if $g : X_0 \to Y$ maps every
 selected source stratum $S_X(\alpha)$ ($\alpha \in B$) onto a union of strata of an ambient

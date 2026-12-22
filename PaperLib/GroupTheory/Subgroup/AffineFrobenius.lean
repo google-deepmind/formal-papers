@@ -57,6 +57,8 @@ subgroup realizing the third branch of Frobenius's subgroup trichotomy theorem.
 - Daniel Gorenstein, *Finite Groups*, 2nd ed., AMS Chelsea Publishing, 2007.
 - Alan R. Camina, "Some conditions which almost characterize Frobenius groups", *Israel Journal of
   Mathematics* **31** (1978), 153–160, `doi:10.1007/bf02760546`.
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -139,15 +141,16 @@ private lemma isComplement'_subgroupOf_signedTranslation (F : Type*) [Ring F] :
   · apply Set.eq_univ_iff_forall.mpr
     intro g
     rw [Set.mem_mul]
-    have hr : SemidirectProduct.inr g.1.right ∈ signedTranslationSubgroup F :=
-      (mem_signedTranslationSubgroup_iff g.1).mpr ((mem_signedTranslationSubgroup_iff g.1).mp g.2)
-    refine ⟨⟨SemidirectProduct.inl g.1.left, inl_mem_signedTranslationSubgroup F g.1.left⟩, ?_,
-      ⟨SemidirectProduct.inr g.1.right, hr⟩, ?_,
-      Subtype.ext (SemidirectProduct.inl_left_mul_inr_right g.1)⟩
-    · change SemidirectProduct.inl g.1.left ∈ affineTranslationSubgroup F
+    have hr : SemidirectProduct.inr g.val.right ∈ signedTranslationSubgroup F :=
+      (mem_signedTranslationSubgroup_iff g.val).mpr
+        ((mem_signedTranslationSubgroup_iff g.val).mp g.property)
+    refine ⟨⟨SemidirectProduct.inl g.val.left, inl_mem_signedTranslationSubgroup F g.val.left⟩, ?_,
+      ⟨SemidirectProduct.inr g.val.right, hr⟩, ?_,
+      Subtype.ext (SemidirectProduct.inl_left_mul_inr_right g.val)⟩
+    · change SemidirectProduct.inl g.val.left ∈ affineTranslationSubgroup F
       rw [mem_affineTranslationSubgroup_iff]
       exact SemidirectProduct.right_inl _
-    · change SemidirectProduct.inr g.1.right ∈ affineLinearSubgroup F
+    · change SemidirectProduct.inr g.val.right ∈ affineLinearSubgroup F
       rw [mem_affineLinearSubgroup_iff]
       simp
 
@@ -172,7 +175,7 @@ theorem card_signedTranslationSubgroup (F : Type*) [Ring F] (h2 : (2 : F) ≠ 0)
       (card_affineTranslationSubgroup F)
   let sneg : K := ⟨SemidirectProduct.inr (-1 : Fˣ), inr_neg_one_mem_signedTranslationSubgroup F⟩
   have hsneg_ne : (1 : K) ≠ sneg := fun h1 ↦ neg_one_ne_one_units h2 <| by
-    have hval := congrArg (fun x : K ↦ x.1.right) h1
+    have hval := congrArg (fun x : K ↦ x.val.right) h1
     simpa [sneg] using hval.symm
   have hHK_set : (HK : Set K) = {1, sneg} := by
     ext ⟨x, hxK⟩
@@ -206,7 +209,7 @@ private lemma isFrobeniusComplement_subgroupOf_signedTranslation (F : Type*) [Di
       rw [mem_affineLinearSubgroup_iff]
       simp
     have h1 := Subgroup.mem_bot.mp (h0 ▸ hmem)
-    simpa using congrArg (fun x : K ↦ x.1.right) h1
+    simpa using congrArg (fun x : K ↦ x.val.right) h1
   have htop : HK ≠ ⊤ := fun ht ↦ by
     have hmem : (⟨SemidirectProduct.inl (Multiplicative.ofAdd (1 : F)),
         inl_mem_signedTranslationSubgroup F (Multiplicative.ofAdd (1 : F))⟩ : K) ∈ HK :=
@@ -214,19 +217,21 @@ private lemma isFrobeniusComplement_subgroupOf_signedTranslation (F : Type*) [Di
     change SemidirectProduct.inl (Multiplicative.ofAdd (1 : F)) ∈ affineLinearSubgroup F at hmem
     rw [mem_affineLinearSubgroup_iff] at hmem
     simp at hmem
-  refine isFrobeniusComplement_of_isComplement'_of_fixedPointFree hcomp hbot htop ?_
+  refine isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree hcomp.sup_eq_top hbot htop ?_
   intro h hh1 n hn
-  have hh_ne : (⟨(h : K).1, h.2⟩ : affineLinearSubgroup F) ≠ 1 := fun h1 ↦
+  have hh_ne : (⟨(h : K).val, h.property⟩ : affineLinearSubgroup F) ≠ 1 := fun h1 ↦
     hh1 (Subtype.ext (Subtype.ext (congrArg
       (fun z : affineLinearSubgroup F ↦ (z : AffineGroup F)) h1)))
-  have hfix : MulAut.conjNormal ((⟨(h : K).1, h.2⟩ : affineLinearSubgroup F) : AffineGroup F)
-      (⟨(n : K).1, n.2⟩ : affineTranslationSubgroup F) = ⟨(n : K).1, n.2⟩ := by
+  have hfix :
+      MulAut.conjNormal ((⟨(h : K).val, h.property⟩ : affineLinearSubgroup F) : AffineGroup F)
+        (⟨(n : K).val, n.property⟩ : affineTranslationSubgroup F) =
+      ⟨(n : K).val, n.property⟩ := by
     apply Subtype.ext
     have hconj := (MulAut.conjNormal_apply (h : K) n).symm.trans
       (congrArg (fun z : NK ↦ (z : K)) hn)
     exact congrArg (fun z : K ↦ (z : AffineGroup F)) hconj
   have hn1 := fixedPointFree_conjNormal_affineTranslationSubgroup
-    ⟨(h : K).1, h.2⟩ hh_ne ⟨(n : K).1, n.2⟩ hfix
+    ⟨(h : K).val, h.property⟩ hh_ne ⟨(n : K).val, n.property⟩ hfix
   exact Subtype.ext (Subtype.ext (congrArg (fun z : affineTranslationSubgroup F ↦
     (z : AffineGroup F)) hn1))
 

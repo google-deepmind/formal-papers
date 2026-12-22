@@ -60,6 +60,9 @@ infinite-dimensional witnesses on `lp (fun _ : ℕ ↦ ℂ) 2`.
 * M. Fabian, P. Habala, P. Hájek, V. Montesinos, and V. Zizler,
   *Banach Space Theory*, Theorem 3.58 (Krein's theorem).
 * J. B. Conway, *A Course in Functional Analysis*, Chapter V.
+* M. G. Cabrera-Padilla, A. Jiménez-Vargas, D. Ruiz-Casternado, *On composition ideals and dual
+  ideals of bounded holomorphic mappings*, arXiv:2209.02956 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -131,7 +134,7 @@ theorem complexAbsConvexHull_eq_empty {s : Set F} :
 @[simp]
 theorem complexAbsConvexHull_nonempty {s : Set F} :
     (complexAbsConvexHull s).Nonempty ↔ s.Nonempty := by
-  simp only [nonempty_iff_ne_empty, ne_eq, complexAbsConvexHull_eq_empty]
+  simp only [← ne_empty_iff_nonempty, ne_eq, complexAbsConvexHull_eq_empty]
 
 /-- If `s` is nonempty, `0` lies in its complex balanced convex hull. -/
 theorem zero_mem_complexAbsConvexHull {s : Set F} (hs : s.Nonempty) :
@@ -311,11 +314,11 @@ private lemma isCompact_weakClosure_of_submodule {s : Set F} (hs : IsWeaklyCompa
   obtain ⟨z, σ, hσ, hlim⟩ :=
     TauCeti.isCompact_closure_toWeakSpace_iff.mp hs (fun n ↦ (v n : F)) fun n ↦ hs₁ _ (hv n)
   have hz : z ∈ F₀ := (F₀.restrictScalars ℝ).convex.mem_of_tendsto_weak hF₀
-    (fun k ↦ (v (σ k)).2) hlim
+    (fun k ↦ (v (σ k)).property) hlim
   refine ⟨⟨z, hz⟩, σ, hσ, TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun g ↦ ?_⟩
   obtain ⟨f, hf, -⟩ := exists_extension_norm_eq F₀ g
   have hfg (w : F₀) : g w = f w := (hf w).symm
-  have hlim_f := ((WeakBilin.eval_continuous (topDualPairing ℂ F).flip f).tendsto
+  have hlim_f := ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ F) f).tendsto
     (toWeakSpace ℂ F z)).comp hlim
   change Tendsto (fun k ↦ f (v (σ k) : F)) atTop (𝓝 (f z)) at hlim_f
   simpa only [hfg] using hlim_f
@@ -353,9 +356,9 @@ private noncomputable def convexSumFunctional {K : Type*} [TopologicalSpace K] [
     (hα1 : ∑ i, α i ≤ 1) : StrongDual ℝ C(K, ℝ) :=
   LinearMap.mkContinuous
     { toFun h := ∑ i, α i * h (p i)
-      map_add' h₁ h₂ := by simp only [ContinuousMap.add_apply, mul_add, Finset.sum_add_distrib]
+      map_add' h₁ h₂ := by simp only [add_apply, mul_add, Finset.sum_add_distrib]
       map_smul' r h := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring }
     1 fun h ↦ by
       rw [one_mul, Real.norm_eq_abs]
@@ -386,10 +389,10 @@ private lemma exists_finite_regular_measure_of_nonneg {K : Type*} [TopologicalSp
 
 private noncomputable def weakEvalPart {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀]
     {K₀ : Set (WeakSpace ℂ F₀)} (g : WeakDual ℂ F₀) (φ : ℂ →L[ℝ] ℝ) : C(K₀, ℝ) where
-  toFun x := φ (g ((toWeakSpace ℂ F₀).symm x.1))
+  toFun x := φ (g ((toWeakSpace ℂ F₀).symm x.val))
   continuous_toFun :=
-    φ.continuous.comp ((WeakBilin.eval_continuous (topDualPairing ℂ F₀).flip
-      (WeakDual.toStrongDual g)).comp continuous_subtype_val)
+    φ.continuous.comp ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ F₀)
+      (WeakDual.toStrongDual g)).comp continuous_subtypeVal)
 
 private lemma tendsto_integral_weakEvalPart {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀]
     {K₀ : Set (WeakSpace ℂ F₀)} (hK₀ : IsCompact K₀) [MeasurableSpace K₀] [BorelSpace K₀]
@@ -405,9 +408,9 @@ private lemma tendsto_integral_weakEvalPart {F₀ : Type*} [NormedAddCommGroup F
     (integrable_const (max M 0)) (fun m ↦ Eventually.of_forall fun x ↦ ?_)
     (Eventually.of_forall fun x ↦ ?_)
   · simp only [weakEvalPart, ContinuousMap.coe_mk, Real.norm_eq_abs]
-    have hxM : ‖(toWeakSpace ℂ F₀).symm x.1‖ ≤ M := hM _ (by simp)
-    calc |φ ((g m) ((toWeakSpace ℂ F₀).symm x.1))|
-        ≤ ‖φ‖ * (‖WeakDual.toStrongDual (g m)‖ * ‖(toWeakSpace ℂ F₀).symm x.1‖) :=
+    have hxM : ‖(toWeakSpace ℂ F₀).symm x.val‖ ≤ M := hM _ (by simp)
+    calc |φ ((g m) ((toWeakSpace ℂ F₀).symm x.val))|
+        ≤ ‖φ‖ * (‖WeakDual.toStrongDual (g m)‖ * ‖(toWeakSpace ℂ F₀).symm x.val‖) :=
           (φ.le_opNorm _).trans (mul_le_mul_of_nonneg_left
             ((WeakDual.toStrongDual (g m)).le_opNorm _) (norm_nonneg _))
       _ ≤ 1 * (1 * max M 0) := by
@@ -416,7 +419,8 @@ private lemma tendsto_integral_weakEvalPart {F₀ : Type*} [NormedAddCommGroup F
           · exact hxM.trans (le_max_left M 0)
       _ = max M 0 := by ring
   · exact (φ.continuous.tendsto _).comp
-      (((WeakDual.eval_continuous ((toWeakSpace ℂ F₀).symm x.1)).tendsto g₀).comp hg_lim)
+      (((WeakDual.continuous_eval continuous_id ((toWeakSpace ℂ F₀).symm x.val)).tendsto g₀).comp
+        hg_lim)
 
 private noncomputable def dualPairIntegral {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀]
     {K₀ : Set (WeakSpace ℂ F₀)} [MeasurableSpace K₀] (ν : Fin 4 → Measure K₀)
@@ -454,7 +458,7 @@ private lemma tendsto_dualPairIntegral {F₀ : Type*} [NormedAddCommGroup F₀] 
 
 private lemma complex_sum_apply_eq_dual {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀]
     {K₀ : Set (WeakSpace ℂ F₀)} {ι : Type} [Fintype ι] (w : ι → ℝ) (c : ι → ℂ) (y : ι → F₀)
-    (p : ι → K₀) (hp : ∀ i, (p i).1 = toWeakSpace ℂ F₀ (y i))
+    (p : ι → K₀) (hp : ∀ i, (p i).val = toWeakSpace ℂ F₀ (y i))
     (L : Fin 4 → StrongDual ℝ C(K₀, ℝ))
     (hL : ∀ j h, L j h = ∑ i, (w i * complexPartWeight j (c i)) * h (p i))
     (g : StrongDual ℂ F₀) :
@@ -473,11 +477,10 @@ private lemma complex_sum_apply_eq_dual {F₀ : Type*} [NormedAddCommGroup F₀]
   simp only [hL, Complex.ofReal_sum, Complex.ofReal_mul, ← Finset.sum_sub_distrib,
     ← Finset.sum_add_distrib, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hpy : (toWeakSpace ℂ F₀).symm (p i).1 = y i := by rw [hp i]; rfl
   have hre : weakEvalPart (StrongDual.toWeakDual g) Complex.reCLM (p i) = (g (y i)).re := by
-    simp [weakEvalPart, hpy]
+    simp [weakEvalPart, hp i]
   have him : weakEvalPart (StrongDual.toWeakDual g) Complex.imCLM (p i) = (g (y i)).im := by
-    simp [weakEvalPart, hpy]
+    simp [weakEvalPart, hp i]
   rw [hre, him]
   conv_lhs => rw [complexPartWeight_eq (c i), ← Complex.re_add_im (g (y i))]
   push_cast
@@ -516,7 +519,7 @@ private lemma exists_dualPairIntegral_subseq {F₀ : Type*} [NormedAddCommGroup 
     [NormedSpace ℂ F₀] [SeparableSpace F₀] {K₀ : Set (WeakSpace ℂ F₀)} (hK₀ : IsCompact K₀)
     [MeasurableSpace K₀] [BorelSpace K₀] {ι : ℕ → Type} [∀ n, Fintype (ι n)]
     (w : ∀ n, ι n → ℝ) (c : ∀ n, ι n → ℂ) (y₀ : ∀ n, ι n → F₀) (p : ∀ n, ι n → K₀)
-    (hp : ∀ n i, (p n i).1 = toWeakSpace ℂ F₀ (y₀ n i))
+    (hp : ∀ n i, (p n i).val = toWeakSpace ℂ F₀ (y₀ n i))
     (hw₀ : ∀ n i, 0 ≤ w n i) (hw₁ : ∀ n, ∑ i, w n i = 1) (hc : ∀ n i, ‖c n i‖ ≤ 1) :
     ∃ (σ : ℕ → ℕ) (ν : Fin 4 → Measure K₀),
       StrictMono σ ∧ (∀ j, IsFiniteMeasure (ν j)) ∧
@@ -549,12 +552,13 @@ private lemma exists_dualPairIntegral_subseq {F₀ : Type*} [NormedAddCommGroup 
   obtain ⟨Λ, σ, hσ, hlim_seq⟩ := SeqCompactSpace.tendsto_subseq seq
   have hlim (j : Fin 4) : Tendsto (fun k ↦ StrongDual.toWeakDual (L (σ k) j)) atTop
       (𝓝 (Λ j : WeakDual ℝ C(K₀, ℝ))) :=
-    (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp
       (continuous_apply j : Continuous fun f : Fin 4 → B_C ↦ f j)).tendsto Λ |>.comp hlim_seq
   have hnonneg (j : Fin 4) (h : C(K₀, ℝ)) (hh : 0 ≤ h) : 0 ≤ (Λ j : WeakDual ℝ C(K₀, ℝ)) h := by
     have hev : Tendsto (fun k ↦ (L (σ k) j) h) atTop (𝓝 ((Λ j : WeakDual ℝ C(K₀, ℝ)) h)) := by
-      simpa only [Function.comp_def, StrongDual.toWeakDual_apply] using
-        ((WeakDual.eval_continuous h).tendsto (Λ j : WeakDual ℝ C(K₀, ℝ))).comp (hlim j)
+      simpa only [Function.comp_def, id_eq, StrongDual.toWeakDual_apply] using
+        ((WeakDual.continuous_eval continuous_id h).tendsto
+          (Λ j : WeakDual ℝ C(K₀, ℝ))).comp (hlim j)
     refine ge_of_tendsto hev (Eventually.of_forall fun k ↦ ?_)
     exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hα0 j (σ k) i) (hh _)
   choose ν hν hint using fun j : Fin 4 ↦
@@ -566,9 +570,10 @@ private lemma exists_dualPairIntegral_subseq {F₀ : Type*} [NormedAddCommGroup 
       Tendsto (fun k ↦ L (σ k) j (weakEvalPart (StrongDual.toWeakDual g) φ)) atTop
         (𝓝 (∫ x : K₀, weakEvalPart (StrongDual.toWeakDual g) φ x ∂ν j)) := by
     rw [hint j]
-    have hev := (WeakDual.eval_continuous (weakEvalPart (StrongDual.toWeakDual g) φ)).tendsto
-      (Λ j : WeakDual ℝ C(K₀, ℝ)) |>.comp (hlim j)
-    simpa only [Function.comp_def, StrongDual.toWeakDual_apply] using hev
+    have hev := (WeakDual.continuous_eval continuous_id
+      (weakEvalPart (StrongDual.toWeakDual g) φ)).tendsto
+        (Λ j : WeakDual ℝ C(K₀, ℝ)) |>.comp (hlim j)
+    simpa only [Function.comp_def, id_eq, StrongDual.toWeakDual_apply] using hev
   have hre' := (Complex.continuous_ofReal.tendsto _).comp
     (((heval 0 Complex.reCLM).sub (heval 1 Complex.reCLM)).sub
       ((heval 2 Complex.imCLM).sub (heval 3 Complex.imCLM)))
@@ -605,8 +610,9 @@ private lemma exists_weak_limit_of_dualPairIntegral {F₀ : Type*} [NormedAddCom
     let S : Set B := Subtype.val ⁻¹' (LinearMap.ker Φ_weak : Set (WeakDual ℂ F₀))
     have hS_seq : IsSeqClosed S := by
       intro g g₀ hg hglim
-      have hΦlim := tendsto_dualPairIntegral hK₀ ν (fun m ↦ mem_closedBall_zero_iff.mp (g m).2)
-        (continuous_subtype_val.tendsto g₀ |>.comp hglim)
+      have hΦlim :=
+        tendsto_dualPairIntegral hK₀ ν (fun m ↦ mem_closedBall_zero_iff.mp (g m).property)
+        (continuous_subtypeVal.tendsto g₀ |>.comp hglim)
       have hΦ0 : Tendsto (fun m ↦ dualPairIntegral ν (g m : WeakDual ℂ F₀)) atTop (𝓝 0) := by
         simpa only [show ∀ m, dualPairIntegral ν (g m : WeakDual ℂ F₀) = 0 from hg] using
           tendsto_const_nhds (x := (0 : ℂ))
@@ -808,7 +814,7 @@ theorem id_lp_two_isWeaklyCompact_hull_witness :
         _ = 1 := add_halves 1
     have h1 : (1 : ℝ) ≤ dist (e m) (e n) := by
       rw [dist_eq_norm]
-      have hcoord : (e m - e n) m = 1 := by simp [e, lp.single_apply, hmn.symm]
+      have hcoord : (e m - e n) m = 1 := by simp [H, e, lp.single_apply, hmn.symm]
       calc (1 : ℝ) = ‖(e m - e n) m‖ := by rw [hcoord, norm_one]
         _ ≤ ‖e m - e n‖ := lp.norm_apply_le_norm (by norm_num) _ m
     linarith

@@ -42,6 +42,12 @@ Continuous anisotropic Sobolev embeddings `PlanarKPEnergy ↪ L^q(ℝ²)` for `2
   `TauCeti.PlanarKPEnergy.weighted_lp_embedding`
 * `TauCeti.PlanarKPEnergy.exists_nonzero_lpSixCLM`,
   `TauCeti.PlanarKPEnergy.exists_memLp_two_not_memLp_six`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,11 +154,14 @@ private lemma ofRealCLM_compLpL_schwartz_toLp (f : 𝓢(E₂, ℝ)) :
     Complex.ofRealCLM.compLpL (ENNReal.ofReal 2) (volume : Measure E₂)
         (f.toLp (ENNReal.ofReal 2) volume) =
       (f.postcompCLM Complex.ofRealCLM).toLp (ENNReal.ofReal 2) volume := Lp.ext <| by
+  have h2ne : ENNReal.ofReal 2 ≠ 0 := by norm_num
   filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
       (f.toLp (ENNReal.ofReal 2) volume),
-    f.coeFn_toLp (ENNReal.ofReal 2) volume,
-    (f.postcompCLM Complex.ofRealCLM).coeFn_toLp (ENNReal.ofReal 2) volume] with z h1 h2 h3
-  simp [h1, h2, h3, SchwartzMap.postcompCLM_apply]
+    f.coeFn_toLp (p := ENNReal.ofReal 2) h2ne volume,
+    (f.postcompCLM Complex.ofRealCLM).coeFn_toLp (p := ENNReal.ofReal 2) h2ne volume]
+    with z h1 h2 h3
+  rw [h1, h2, h3]
+  rfl
 
 private lemma coeFn_lpSixCLM_ofSchwartz (g : 𝓢(E₂, ℝ)) :
     (lpSixCLM (ofSchwartz g) : E₂ → ℝ) =ᵐ[volume] (ofSchwartz g).val := by
@@ -170,7 +179,7 @@ private lemma coeFn_lpSixCLM_ofSchwartz (g : 𝓢(E₂, ℝ)) :
       (lp2CastCLM (ofSchwartz g).val)) : E₂ → ℂ) =ᵐ[volume] _
     rw [PaperLib.Analysis.Fourier.ofRealCLM_compLpL_realEuclideanLpMultiplierCLM kpEmbed_hm0
       anisotropicEmbedSym0_neg, ofSchwartz_val, lp2CastCLM_toLp,
-      ofRealCLM_compLpL_schwartz_toLp, ← TauCeti.lineDerivOp_postcompCLM]
+      ofRealCLM_compLpL_schwartz_toLp, ← SchwartzMap.lineDerivOp_postcompCLM]
     exact PaperLib.Analysis.Fourier.coeFn_euclideanLpMultiplierCLM_toLp kpEmbed_hm0 (∂_{e₀} φ)
   have ht1 : (ofR6 t1 : E₂ → ℂ) =ᵐ[volume]
       TauCeti.PDE.euclideanFourierMultiplierOp anisotropicEmbedSym1 (∂_{e₀} (∂_{e₀} φ)) := by
@@ -178,8 +187,8 @@ private lemma coeFn_lpSixCLM_ofSchwartz (g : 𝓢(E₂, ℝ)) :
       (lp2CastCLM (ofSchwartz g).dx)) : E₂ → ℂ) =ᵐ[volume] _
     rw [PaperLib.Analysis.Fourier.ofRealCLM_compLpL_realEuclideanLpMultiplierCLM kpEmbed_hm1
       anisotropicEmbedSym1_neg, ofSchwartz_dx, lp2CastCLM_toLp,
-      ofRealCLM_compLpL_schwartz_toLp, ← TauCeti.lineDerivOp_postcompCLM,
-      ← TauCeti.lineDerivOp_postcompCLM]
+      ofRealCLM_compLpL_schwartz_toLp, ← SchwartzMap.lineDerivOp_postcompCLM,
+      ← SchwartzMap.lineDerivOp_postcompCLM]
     exact PaperLib.Analysis.Fourier.coeFn_euclideanLpMultiplierCLM_toLp kpEmbed_hm1
       (∂_{e₀} (∂_{e₀} φ))
   have ht2 : (ofR6 t2 : E₂ → ℂ) =ᵐ[volume]
@@ -188,7 +197,7 @@ private lemma coeFn_lpSixCLM_ofSchwartz (g : 𝓢(E₂, ℝ)) :
       (lp2CastCLM (ofSchwartz g).antiderivDy)) : E₂ → ℂ) =ᵐ[volume] _
     rw [PaperLib.Analysis.Fourier.ofRealCLM_compLpL_realEuclideanLpMultiplierCLM kpEmbed_hm2
       anisotropicEmbedSym2_neg, ofSchwartz_antiderivDy, lp2CastCLM_toLp,
-      ofRealCLM_compLpL_schwartz_toLp, ← TauCeti.lineDerivOp_postcompCLM]
+      ofRealCLM_compLpL_schwartz_toLp, ← SchwartzMap.lineDerivOp_postcompCLM]
     exact PaperLib.Analysis.Fourier.coeFn_euclideanLpMultiplierCLM_toLp kpEmbed_hm2 (∂_{e₁} φ)
   have hsum_pt : ∀ x : E₂,
       TauCeti.PDE.euclideanFourierMultiplierOp anisotropicEmbedSym0 (∂_{e₀} φ) x +
@@ -222,7 +231,7 @@ private lemma coeFn_lpSixCLM_ofSchwartz (g : 𝓢(E₂, ℝ)) :
     rw [integral_congr_ae hae_int, ← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe,
       FourierPair.fourierInv_fourier_eq (∂_{e₀} φ),
       show ∂_{e₀} φ = (∂_{e₀} g).postcompCLM Complex.ofRealCLM from
-        TauCeti.lineDerivOp_postcompCLM e₀ Complex.ofRealCLM g]
+        SchwartzMap.lineDerivOp_postcompCLM g Complex.ofRealCLM e₀]
     rfl
   have hofR6_eq : ofR6 (lpSixCLM (ofSchwartz g)) = ofR6 t0 + ofR6 t1 + ofR6 t2 := by
     have hsplit : lpSixCLM (ofSchwartz g) = t0 + t1 + t2 := by
@@ -377,7 +386,8 @@ theorem exists_eLpNorm_val_le_of_two_le_le_six {q : ℝ} (hq2 : 2 ≤ q) (hq6 : 
 theorem memLp_val_of_two_le_le_six {q : ℝ} (hq2 : 2 ≤ q) (hq6 : q ≤ 6) (u : PlanarKPEnergy) :
     MemLp (u.val : E₂ → ℝ) (ENNReal.ofReal q) (volume : Measure E₂) := by
   obtain ⟨C, _, hC⟩ := exists_eLpNorm_val_le_of_two_le_le_six hq2 hq6
-  exact (hC u).trans_lt ENNReal.ofReal_lt_top
+  exact (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (by linarith))).mpr
+    ((hC u).trans_lt ENNReal.ofReal_lt_top)
 
 private def toLpLM (q : ℝ) (hq2 : 2 ≤ q) (hq6 : q ≤ 6) :
     PlanarKPEnergy →ₗ[ℝ] Lp ℝ (ENNReal.ofReal q) (volume : Measure E₂) where

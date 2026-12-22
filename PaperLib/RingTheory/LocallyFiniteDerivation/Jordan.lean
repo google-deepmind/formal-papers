@@ -47,6 +47,11 @@ commutative algebra `A` over a perfect field `K`:
   `Derivation.isotropySubgroup_le_isotropySubgroup_lfSemisimplePart`,
   `Derivation.isotropySubgroup_le_isotropySubgroup_lfNilpotentPart`.
 - `MvPolynomial.lfSemisimplePart_and_lfNilpotentPart_witness`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,11 +75,11 @@ theorem isNilpotent_restrict_of_forall_pow_eq_zero {f : Module.End K A}
   classical
   obtain ⟨S, hS⟩ := Module.Finite.iff_fg.mp (inferInstance : Module.Finite K (⊤ : Submodule K V))
   have hmem : ∀ v ∈ S, ∃ n : ℕ, ((f.restrict hV) ^ n) v = 0 := fun v _ ↦ by
-    obtain ⟨n, hn⟩ := hnil v.1
+    obtain ⟨n, hn⟩ := hnil v.val
     refine ⟨n, Subtype.ext ?_⟩
     rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply, hn, Submodule.coe_zero]
   choose deg hdeg using hmem
-  let N := S.attach.sup fun v ↦ deg v.1 v.2
+  let N := S.attach.sup fun v ↦ deg v.val v.property
   refine ⟨N, ?_⟩
   apply LinearMap.ext
   rintro ⟨x, hx⟩
@@ -87,7 +92,7 @@ theorem isNilpotent_restrict_of_forall_pow_eq_zero {f : Module.End K A}
   intro v hv
   have hv' : v ∈ S := Finset.mem_coe.mp hv
   have hle : deg v hv' ≤ N :=
-    Finset.le_sup (f := fun t : S ↦ deg t.1 t.2) (Finset.mem_attach S ⟨v, hv'⟩)
+    Finset.le_sup (f := fun t : S ↦ deg t.val t.property) (Finset.mem_attach S ⟨v, hv'⟩)
   exact Module.End.pow_map_zero_of_le hle (hdeg v hv')
 
 /-- A locally finite endomorphism `f` and a commuting locally nilpotent endomorphism `g` admit a
@@ -330,7 +335,7 @@ noncomputable def lfSemisimplePart (D : Derivation K A A) (hD : D.IsLocallyFinit
     let m : V ⊗[K] W →ₗ[K] A :=
       TensorProduct.lift
         { toFun := fun v ↦
-            { toFun := fun w ↦ v.1 * w.1
+            { toFun := fun w ↦ v.val * w.val
               map_add' := fun _ _ ↦ by simp [mul_add]
               map_smul' := fun _ _ ↦ by simp }
           map_add' := fun _ _ ↦ by ext; simp [add_mul]
@@ -341,7 +346,7 @@ noncomputable def lfSemisimplePart (D : Derivation K A A) (hD : D.IsLocallyFinit
       rcases hx with ⟨z, rfl⟩
       induction z using TensorProduct.inductionOn with
       | tmul v w =>
-        refine ⟨⟨D v.1, hV v.1 v.2⟩ ⊗ₜ[K] w + v ⊗ₜ[K] ⟨D w.1, hW w.1 w.2⟩, ?_⟩
+        refine ⟨⟨D v.val, hV v.val v.property⟩ ⊗ₜ[K] w + v ⊗ₜ[K] ⟨D w.val, hW w.val w.property⟩, ?_⟩
         simp [m, D.leibniz, smul_eq_mul, add_comm, mul_comm]
       | add _ _ hz₁ hz₂ => rw [map_add, map_add]; exact Submodule.add_mem _ hz₁ hz₂
     let m' : V ⊗[K] W →ₗ[K] U := m.rangeRestrict
@@ -459,12 +464,12 @@ theorem isLocallySemisimple_lfSemisimplePart (D : Derivation K A A) (hD : D.IsLo
     exact hV x hxV
   have hrest := hW_ss.restrict hV_W
   let fMap : V →ₗ[K] (V.comap W.subtype : Submodule K W) :=
-    { toFun := fun v ↦ ⟨⟨v.1, hVW v.2⟩, v.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val, hVW v.property⟩, v.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let e : V ≃ₗ[K] (V.comap W.subtype : Submodule K W) :=
     LinearEquiv.ofBijective fMap
-      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h),
+      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.val) h),
        fun ⟨⟨y, _⟩, hy⟩ ↦ ⟨⟨y, hy⟩, rfl⟩⟩
   refine (e.isSemisimple_iff _ _ ?_).mpr hrest
   apply LinearMap.ext
@@ -592,7 +597,8 @@ theorem commutes_lfSemisimplePart_and_lfNilpotentPart {D : Derivation K A A}
       dsimp only
       have hcomm : f ((⇑D)^[n] a) = (⇑D)^[n] (f a) := Function.Semiconj.iterate_right hfa n a
       rw [hcomm]; exact D.iterate_mem_orbitSubmodule (f a) n
-    let fVW : V →ₗ[K] W := LinearMap.codRestrict W (f.comp V.subtype) fun c ↦ hf_mem c.1 c.2
+    let fVW : V →ₗ[K] W :=
+        LinearMap.codRestrict W (f.comp V.subtype) fun c ↦ hf_mem c.val c.property
     have hinter : fVW ∘ₗ (D.toLinearMap.restrict hV) = (D.toLinearMap.restrict hW) ∘ₗ fVW :=
       LinearMap.ext fun ⟨x, _⟩ ↦ Subtype.ext (hfa x)
     have hcomp := congrArg Subtype.val (LinearMap.congr_fun
@@ -641,22 +647,22 @@ theorem lfSemisimplePart_conjAlgEquiv (D : Derivation K A A) (hD : D.IsLocallyFi
       (LinearMap.codRestrict _
         (σ.toLinearEquiv.toLinearMap.comp (D.orbitSubmodule (σ.symm a)).subtype)
         fun x ↦ by
-          have hx := (D.orbitSubmoduleAlgEquiv σ (σ.symm a) x).2
-          change σ x.1 ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) at hx
+          have hx := (D.orbitSubmoduleAlgEquiv σ (σ.symm a) x).property
+          change σ x.val ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) at hx
           rwa [σ.apply_symm_apply] at hx)
       (LinearMap.codRestrict _
         (σ.symm.toLinearEquiv.toLinearMap.comp ((D.conjAlgEquiv σ).orbitSubmodule a).subtype)
         fun x ↦ by
-          have hx_mem : x.1 ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) := by
-            rw [σ.apply_symm_apply]; exact x.2
-          let y := (D.orbitSubmoduleAlgEquiv σ (σ.symm a)).symm ⟨x.1, hx_mem⟩
-          have hcoe : y.1 = σ.symm x.1 := σ.injective (by
+          have hx_mem : x.val ∈ (D.conjAlgEquiv σ).orbitSubmodule (σ (σ.symm a)) := by
+            rw [σ.apply_symm_apply]; exact x.property
+          let y := (D.orbitSubmoduleAlgEquiv σ (σ.symm a)).symm ⟨x.val, hx_mem⟩
+          have hcoe : y.val = σ.symm x.val := σ.injective (by
             have h1 := congrArg Subtype.val
-              ((D.orbitSubmoduleAlgEquiv σ (σ.symm a)).apply_symm_apply ⟨x.1, hx_mem⟩)
-            exact h1.trans (σ.apply_symm_apply x.1).symm)
-          change σ.symm x.1 ∈ D.orbitSubmodule (σ.symm a)
+              ((D.orbitSubmoduleAlgEquiv σ (σ.symm a)).apply_symm_apply ⟨x.val, hx_mem⟩)
+            exact h1.trans (σ.apply_symm_apply x.val).symm)
+          change σ.symm x.val ∈ D.orbitSubmodule (σ.symm a)
           rw [← hcoe]
-          exact y.2)
+          exact y.property)
       (LinearMap.ext fun ⟨x, _⟩ ↦ Subtype.ext (σ.apply_symm_apply x))
       (LinearMap.ext fun ⟨x, _⟩ ↦ Subtype.ext (σ.symm_apply_apply x))
   have hinter : e.toLinearMap ∘ₗ (D.toLinearMap.restrict hV) =
@@ -688,9 +694,8 @@ theorem lfNilpotentPart_conjAlgEquiv (D : Derivation K A A) (hD : D.IsLocallyFin
     (D.conjAlgEquiv σ).lfNilpotentPart (hD.conjAlgEquiv σ) =
       (D.lfNilpotentPart hD).conjAlgEquiv σ := by
   ext a
-  change (D.conjAlgEquiv σ) a - (D.conjAlgEquiv σ).lfSemisimplePart (hD.conjAlgEquiv σ) a =
-    σ (D (σ.symm a) - D.lfSemisimplePart hD (σ.symm a))
-  rw [lfSemisimplePart_conjAlgEquiv D hD σ, map_sub, conjAlgEquiv_apply, conjAlgEquiv_apply]
+  rw [lfNilpotentPart, lfNilpotentPart, conjAlgEquiv_apply, sub_apply, sub_apply,
+    lfSemisimplePart_conjAlgEquiv D hD σ, map_sub, conjAlgEquiv_apply, conjAlgEquiv_apply]
 
 theorem lfSemisimplePart_eq_zero_of_isLocallyNilpotent {D : Derivation K A A}
     (hD : D.IsLocallyNilpotent) :

@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
+
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 
@@ -9,28 +11,24 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 /-!
 # Polygamma Functions, Hurwitz Series, Gauss–Laplace Integrals, and Wendel's Inequality
 
-This module defines the complex and real polygamma functions `Complex.polygamma` and
-`Real.polygamma` as the iterated derivatives of `Complex.digamma` and `Real.digamma`, and develops
-their holomorphicity, Hurwitz partial-fraction series, functional equations, Gauss–Laplace integral
-representations, complete monotonicity, and Wendel's Gamma-ratio inequality.
+This module defines the real polygamma function `Real.polygamma` as the iterated derivative of
+`Real.digamma` and extends `TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma`'s `Complex.polygamma`
+with:
 
-## Main declarations
-
-- `Complex.polygamma`, `Real.polygamma`: complex and real polygamma functions $\psi^{(m)}$, with
-  `polygamma_def`, `polygamma_zero`, `polygamma_succ`, `polygamma_one`,
-  `Complex.analyticOnNhd_polygamma`, `Complex.analyticAt_polygamma`,
-  `Real.contDiffOn_polygamma_Ioi`,
-  `Real.ofReal_polygamma`, `Real.ofReal_polygamma_of_pos`, and `Complex.polygamma_ofReal`.
-- `Complex.summable_norm_polygamma_series`, `Complex.hasSum_polygamma`,
-  `Real.summable_abs_polygamma_series`, `Real.hasSum_polygamma`, `Real.hasSum_polygamma_of_pos`,
+- `Complex.exists_ball_linear_lower_bound`, `Complex.isOpen_forall_add_natCast_ne_zero`,
+  `Complex.analyticOnNhd_polygamma`, `Complex.polygamma_add_one`, `Complex.polygamma_add_nat`,
+  `Complex.two_pow_mul_polygamma_two_mul`, `Complex.polygamma_one_one_sub_add`,
+  `Complex.polygamma_one_one`, and `Complex.polygamma_one_one_half`.
+- `Real.polygamma`, `Real.polygamma_def`, `Real.polygamma_zero`, `Real.polygamma_succ`,
+  `Real.polygamma_one`, `Real.ofReal_polygamma`, `Real.ofReal_polygamma_of_pos`,
+  `Real.contDiffAt_polygamma`, `Real.contDiffOn_polygamma_Ioi`, `Real.differentiableAt_polygamma`.
+- `Real.summable_abs_polygamma_series`, `Real.hasSum_polygamma`, `Real.hasSum_polygamma_of_pos`,
   `Real.polygamma_one_one`, `Real.polygamma_one_one_half`: Hurwitz series ($m \ge 1$) and trigamma
   special values $\psi^{(1)}(1) = \pi^2/6$ and $\psi^{(1)}(1/2) = \pi^2/2$.
-- `Complex.polygamma_add_one`, `Complex.polygamma_add_nat`, `Real.polygamma_add_one`,
-  `Real.polygamma_add_one_of_pos`, `Real.polygamma_add_nat`, `Real.polygamma_add_nat_of_pos`,
-  `Complex.two_pow_mul_polygamma_two_mul`,
-  `Real.two_pow_mul_polygamma_two_mul`, `Real.two_pow_mul_polygamma_two_mul_of_pos`,
-  `Complex.polygamma_one_one_sub_add`, `Real.polygamma_one_one_sub_add`: shift recurrence, Legendre
-  duplication, and trigamma reflection.
+- `Real.polygamma_add_one`, `Real.polygamma_add_one_of_pos`, `Real.polygamma_add_nat`,
+  `Real.polygamma_add_nat_of_pos`, `Real.two_pow_mul_polygamma_two_mul`,
+  `Real.two_pow_mul_polygamma_two_mul_of_pos`, `Real.polygamma_one_one_sub_add`: shift recurrence,
+  Legendre duplication, and trigamma reflection.
 - `Real.integrableOn_pow_mul_exp_div_one_sub_exp_Ioi`, `Real.neg_one_pow_mul_polygamma_eq_integral`,
   `Real.integrableOn_exp_sub_exp_div_one_sub_exp_Ioi`, `Real.digamma_sub_digamma_eq_integral`,
   `Real.integrableOn_euler_kernel_Ioi`, `Real.eulerMascheroniConstant_eq_integral`,
@@ -50,24 +48,6 @@ open Filter MeasureTheory Set
 open scoped ContDiff ENNReal Nat Topology
 
 namespace Complex
-
-/-- The complex polygamma function `ψ^{(m)}(z)`, defined as `iteratedDeriv m digamma z`. -/
-def polygamma (m : ℕ) (z : ℂ) : ℂ := iteratedDeriv m digamma z
-
-/-- Definitional unfolding of `Complex.polygamma`. -/
-theorem polygamma_def (m : ℕ) (z : ℂ) : polygamma m z = iteratedDeriv m digamma z := (rfl)
-
-/-- Order-zero polygamma coincides with `Complex.digamma`. -/
-@[simp, grind =]
-theorem polygamma_zero (z : ℂ) : polygamma 0 z = digamma z := by simp [polygamma_def]
-
-/-- Successor derivative recurrence `ψ^{(m+1)}(z) = (d/dz) ψ^{(m)}(z)` on `ℂ`. -/
-theorem polygamma_succ (m : ℕ) (z : ℂ) : polygamma (m + 1) z = deriv (polygamma m) z := by
-  rw [polygamma_def, funext (polygamma_def m), iteratedDeriv_succ]
-
-/-- The trigamma function `ψ^{(1)}` is the first derivative of `Complex.digamma`. -/
-theorem polygamma_one (z : ℂ) : polygamma 1 z = deriv digamma z := by
-  rw [polygamma_succ, funext polygamma_zero]
 
 /-- Quantitative open-ball linear lower bound off `-ℕ`: for every `z₀ : ℂ` with
 `∀ k : ℕ, z₀ + k ≠ 0`, there exist `δ > 0` and `c > 0` such that `c * (k + 1) ≤ ‖w + k‖` for all
@@ -123,30 +103,8 @@ theorem isOpen_forall_add_natCast_ne_zero : IsOpen {z : ℂ | ∀ k : ℕ, z + k
 /-- For every `m : ℕ`, `Complex.polygamma m` is complex analytic on `{z : ℂ | ∀ k : ℕ, z + k ≠ 0}`.
 -/
 theorem analyticOnNhd_polygamma (m : ℕ) :
-    AnalyticOnNhd ℂ (polygamma m) {z : ℂ | ∀ k : ℕ, z + k ≠ 0} := by
-  induction m with
-  | zero =>
-    have hΓ : AnalyticOnNhd ℂ Gamma {z : ℂ | ∀ k : ℕ, z + k ≠ 0} := by
-      refine DifferentiableOn.analyticOnNhd (fun z hz ↦ ?_) isOpen_forall_add_natCast_ne_zero
-      exact (differentiableAt_Gamma z fun k hk ↦ hz k (by linear_combination hk))
-        |>.differentiableWithinAt
-    have h0 : AnalyticOnNhd ℂ digamma {z : ℂ | ∀ k : ℕ, z + k ≠ 0} := by
-      simpa only [digamma_def, logDeriv, Pi.div_def] using
-        hΓ.deriv.div hΓ fun z hz ↦ Gamma_ne_zero fun k hk ↦ hz k (by linear_combination hk)
-    simpa [funext polygamma_zero] using h0
-  | succ m ih => simpa [funext (polygamma_succ m)] using ih.deriv
-
-/-- `Complex.polygamma m` is complex analytic at every `z : ℂ` with `∀ k : ℕ, z + k ≠ 0`. -/
-@[fun_prop]
-theorem analyticAt_polygamma (m : ℕ) {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
-    AnalyticAt ℂ (polygamma m) z :=
-  analyticOnNhd_polygamma m z hz
-
-/-- `Complex.polygamma m` is complex differentiable at every `z : ℂ` with `∀ k : ℕ, z + k ≠ 0`. -/
-@[fun_prop]
-theorem differentiableAt_polygamma (m : ℕ) {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
-    DifferentiableAt ℂ (polygamma m) z :=
-  (analyticAt_polygamma m hz).differentiableAt
+    AnalyticOnNhd ℂ (polygamma m) {z : ℂ | ∀ k : ℕ, z + k ≠ 0} :=
+  fun _ hz ↦ analyticAt_polygamma m fun k hk ↦ hz k (by linear_combination hk)
 
 end Complex
 
@@ -184,44 +142,11 @@ private theorem isOpen_real_forall_add_natCast_ne_zero : IsOpen {x : ℝ | ∀ k
   rw [heq]
   exact Complex.isOpen_forall_add_natCast_ne_zero.preimage Complex.continuous_ofReal
 
-private theorem ofReal_polygamma_and_contDiffAt (m : ℕ) :
-    (∀ x : ℝ, (∀ k : ℕ, x + k ≠ 0) → (polygamma m x : ℂ) = Complex.polygamma m x) ∧
-      ∀ x : ℝ, (∀ k : ℕ, x + k ≠ 0) → ContDiffAt ℝ ∞ (polygamma m) x := by
-  induction m with
-  | zero =>
-    have hbridge (x : ℝ) : (polygamma 0 x : ℂ) = Complex.polygamma 0 x := by
-      simp [Complex.digamma_ofReal]
-    refine ⟨fun x _ ↦ hbridge x, fun x hx ↦ ?_⟩
-    have hc : ContDiffAt ℝ ∞ (fun y : ℝ ↦ (Complex.polygamma 0 (y : ℂ)).re) x :=
-      (Complex.analyticAt_polygamma 0 (ofReal_add_natCast_ne_zero hx)).contDiffAt.real_of_complex
-    refine hc.congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_real_forall_add_natCast_ne_zero.mem_nhds hx] with y _
-    rw [← hbridge y, Complex.ofReal_re]
-  | succ m ih =>
-    have hbridge (x : ℝ) (hx : ∀ k : ℕ, x + k ≠ 0) :
-        (polygamma (m + 1) x : ℂ) = Complex.polygamma (m + 1) x := by
-      have hc := (Complex.differentiableAt_polygamma m
-        (ofReal_add_natCast_ne_zero hx)).hasDerivAt.comp_ofReal
-      have hr := ((ih.2 x hx).differentiableAt (by simp)).hasDerivAt.ofReal_comp
-      have hev : (fun y : ℝ ↦ (polygamma m y : ℂ)) =ᶠ[𝓝 x]
-          fun y : ℝ ↦ Complex.polygamma m (y : ℂ) := by
-        filter_upwards [isOpen_real_forall_add_natCast_ne_zero.mem_nhds hx] with y hy
-        exact ih.1 y hy
-      rw [polygamma_succ, Complex.polygamma_succ]
-      exact (hr.congr_of_eventuallyEq hev.symm).unique hc
-    refine ⟨hbridge, fun x hx ↦ ?_⟩
-    have hc : ContDiffAt ℝ ∞ (fun y : ℝ ↦ (Complex.polygamma (m + 1) (y : ℂ)).re) x :=
-      (Complex.analyticAt_polygamma (m + 1)
-        (ofReal_add_natCast_ne_zero hx)).contDiffAt.real_of_complex
-    refine hc.congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_real_forall_add_natCast_ne_zero.mem_nhds hx] with y hy
-    rw [← hbridge y hy, Complex.ofReal_re]
-
 /-- At every regular real point `x` (`∀ k : ℕ, x + k ≠ 0`), `(Real.polygamma m x : ℂ)` equals
 `Complex.polygamma m x`. -/
 theorem ofReal_polygamma (m : ℕ) {x : ℝ} (hx : ∀ k : ℕ, x + k ≠ 0) :
     (polygamma m x : ℂ) = Complex.polygamma m x :=
-  (ofReal_polygamma_and_contDiffAt m).1 x hx
+  (Complex.polygamma_ofReal m fun k hk ↦ hx k (by linear_combination hk)).symm
 
 /-- For every `x > 0` and `m : ℕ`, `(Real.polygamma m x : ℂ) = Complex.polygamma m x`. -/
 theorem ofReal_polygamma_of_pos (m : ℕ) {x : ℝ} (hx : 0 < x) :
@@ -230,8 +155,13 @@ theorem ofReal_polygamma_of_pos (m : ℕ) {x : ℝ} (hx : 0 < x) :
 
 /-- `Real.polygamma m` is `C^∞` at every regular real point `x` (`∀ k : ℕ, x + k ≠ 0`). -/
 theorem contDiffAt_polygamma (m : ℕ) {x : ℝ} (hx : ∀ k : ℕ, x + k ≠ 0) :
-    ContDiffAt ℝ ∞ (polygamma m) x :=
-  (ofReal_polygamma_and_contDiffAt m).2 x hx
+    ContDiffAt ℝ ∞ (polygamma m) x := by
+  have hc : ContDiffAt ℝ ∞ (fun y : ℝ ↦ (Complex.polygamma m (y : ℂ)).re) x :=
+    (Complex.analyticAt_polygamma m fun k hk ↦
+      ofReal_add_natCast_ne_zero hx k (by linear_combination hk)).contDiffAt.real_of_complex
+  refine hc.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_real_forall_add_natCast_ne_zero.mem_nhds hx] with y hy
+  rw [← ofReal_polygamma m hy, Complex.ofReal_re]
 
 /-- `Real.polygamma m` is `C^∞` on the positive half-line `(0, ∞)`. -/
 theorem contDiffOn_polygamma_Ioi (m : ℕ) : ContDiffOn ℝ ∞ (polygamma m) (Set.Ioi 0) :=
@@ -246,158 +176,20 @@ end Real
 
 namespace Complex
 
-/-- At every real point `x` with `∀ k : ℕ, (x : ℂ) + k ≠ 0`, `Complex.polygamma m (x : ℂ)` equals
-`(Real.polygamma m x : ℂ)`. -/
-theorem polygamma_ofReal (m : ℕ) {x : ℝ} (hx : ∀ k : ℕ, (x : ℂ) + k ≠ 0) :
-    polygamma m (x : ℂ) = (Real.polygamma m x : ℂ) :=
-  (Real.ofReal_polygamma m fun k hk ↦ hx k (by exact_mod_cast hk)).symm
-
-/-- For `m ≥ 1` and every `z : ℂ`, the Hurwitz partial-fraction series for `ψ^{(m)}(z)` converges
-absolutely. -/
-theorem summable_norm_polygamma_series {m : ℕ} (hm : 1 ≤ m) (z : ℂ) :
-    Summable fun k : ℕ ↦ ‖(-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (z + k) ^ (m + 1)‖ := by
-  have hu : Summable fun k : ℕ ↦
-      ((m.factorial : ℝ) * (2 : ℝ) ^ (m + 1)) / (k : ℝ) ^ (m + 1) :=
-    ((Real.summable_one_div_nat_pow.mpr (by omega : 1 < m + 1)).mul_left
-      ((m.factorial : ℝ) * (2 : ℝ) ^ (m + 1))).congr fun k ↦ by ring
-  refine hu.of_norm_bounded_eventually_nat ?_
-  filter_upwards [eventually_ge_atTop (2 * ⌈‖z‖⌉₊ + 1)] with k hk
-  have hkR : (2 : ℝ) * ⌈‖z‖⌉₊ + 1 ≤ k := by exact_mod_cast hk
-  have hk_pos : (0 : ℝ) < k := by linarith [Nat.cast_nonneg (α := ℝ) ⌈‖z‖⌉₊]
-  have htri : (k : ℝ) - ‖z‖ ≤ ‖z + k‖ := by
-    simpa only [Complex.norm_natCast, add_comm] using norm_sub_le_norm_add (k : ℂ) z
-  have hlow : (k : ℝ) / 2 ≤ ‖z + k‖ := by linarith [Nat.le_ceil ‖z‖]
-  rw [Real.norm_of_nonneg (norm_nonneg _), norm_div, norm_mul, norm_pow, norm_neg, norm_one,
-    one_pow, one_mul, Complex.norm_natCast, norm_pow]
-  have hpow : ((k : ℝ) / 2) ^ (m + 1) ≤ ‖z + k‖ ^ (m + 1) := by gcongr
-  calc
-    (m.factorial : ℝ) / ‖z + k‖ ^ (m + 1)
-      ≤ (m.factorial : ℝ) / ((k : ℝ) / 2) ^ (m + 1) :=
-        div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity) hpow
-    _ = ((m.factorial : ℝ) * (2 : ℝ) ^ (m + 1)) / (k : ℝ) ^ (m + 1) := by
-        rw [div_pow, div_div_eq_mul_div]
-
-private theorem hasDerivAt_inv_add_pow (m k : ℕ) {w : ℂ} (hwk : w + k ≠ 0) :
-    HasDerivAt (fun u : ℂ ↦ (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (u + k) ^ (m + 1))
-      ((-1 : ℂ) ^ (m + 2) * ((m + 1).factorial : ℂ) / (w + k) ^ (m + 2)) w := by
-  have hpow : HasDerivAt (fun u : ℂ ↦ (u + k) ^ (m + 1))
-      (((m + 1 : ℕ) : ℂ) * (w + k) ^ m) w := by
-    simpa [Pi.pow_def] using ((hasDerivAt_id' w).add_const (k : ℂ)).pow (m + 1)
-  have hinv := (hpow.inv (pow_ne_zero (m + 1) hwk)).const_mul
-    ((-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ))
-  refine (hinv.congr_of_eventuallyEq (Eventually.of_forall fun u ↦ ?_)).congr_deriv ?_
-  · simp [div_eq_mul_inv]
-  · rw [Nat.factorial_succ]; push_cast
-    rw [show ((w + (k : ℂ)) ^ (m + 1)) ^ 2 = (w + k) ^ m * (w + k) ^ (m + 2) by ring]
-    have hzm : (w + (k : ℂ)) ^ m ≠ 0 := pow_ne_zero m hwk
-    have hz2 : (w + (k : ℂ)) ^ (m + 2) ≠ 0 := pow_ne_zero (m + 2) hwk
-    field_simp [hzm, hz2]; ring
-
-/-- **Hurwitz partial-fraction series for `Complex.polygamma`**: for every `m ≥ 1` and `z : ℂ`
-avoiding `-ℕ` (`∀ k : ℕ, z + k ≠ 0`),
-`ψ^{(m)}(z) = ∑_{k=0}^∞ (-1)^(m + 1) m! / (z + k)^(m + 1)`. -/
-theorem hasSum_polygamma {m : ℕ} (hm : 1 ≤ m) {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
-    HasSum (fun k : ℕ ↦ (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (z + k) ^ (m + 1))
-      (polygamma m z) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  clear hm
-  induction n generalizing z with
-  | zero =>
-    obtain ⟨δ, hδ, c, hc, hbound⟩ := exists_ball_linear_lower_bound hz
-    let U := Metric.ball z δ
-    have hzU : z ∈ U := Metric.mem_ball_self hδ
-    have hu : Summable fun k : ℕ ↦ (‖z - 1‖ + δ) / (c * (((k : ℝ) + 1) ^ 2)) := by
-      have hs := (summable_nat_add_iff 1).mpr
-        (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
-      exact (hs.mul_left ((‖z - 1‖ + δ) / c)).congr fun k ↦ by push_cast; field_simp
-    let F : ℕ → ℂ → ℂ := fun k w ↦ 1 / ((k : ℂ) + 1) - 1 / (w + k)
-    have hF_diff (k : ℕ) : DifferentiableOn ℂ (F k) U := by
-      refine DifferentiableOn.sub (by fun_prop) (DifferentiableOn.div (by fun_prop) (by fun_prop)
-        fun w hw hwk ↦ ?_)
-      have hpos : 0 < c * ((k : ℝ) + 1) := by positivity
-      have hle := hbound w hw k
-      rw [hwk, norm_zero] at hle; linarith
-    have hF_bound (k : ℕ) (w : ℂ) (hw : w ∈ U) :
-        ‖F k w‖ ≤ (‖z - 1‖ + δ) / (c * (((k : ℝ) + 1) ^ 2)) := by
-      have hwk_pos : 0 < c * ((k : ℝ) + 1) := by positivity
-      have hwk_le := hbound w hw k
-      have hwk_ne : w + k ≠ 0 := norm_pos_iff.mp (hwk_pos.trans_le hwk_le)
-      have hfeq : F k w = (w - 1) / (((k : ℂ) + 1) * (w + k)) := by
-        dsimp [F]; rw [div_sub_div _ _ k.cast_add_one_ne_zero hwk_ne]; ring
-      have hw1 : ‖w - 1‖ ≤ ‖z - 1‖ + δ := by
-        have hwz : ‖w - z‖ < δ := by simpa [U, Metric.mem_ball, dist_eq_norm] using hw
-        have htri := norm_add_le (w - z) (z - 1)
-        rw [sub_add_sub_cancel] at htri; linarith
-      have hk1_norm : ‖(k : ℂ) + 1‖ = (k : ℝ) + 1 := by
-        simpa [Nat.cast_add, Nat.cast_one] using Complex.norm_natCast (k + 1)
-      rw [hfeq, norm_div, norm_mul, hk1_norm]
-      have hden : c * (((k : ℝ) + 1) ^ 2) ≤ ((k : ℝ) + 1) * ‖w + k‖ := by
-        nlinarith [mul_le_mul_of_nonneg_left hwk_le (by positivity : 0 ≤ (k : ℝ) + 1)]
-      exact div_le_div₀ (by positivity) hw1 (by positivity) hden
-    have hd := hasSum_deriv_of_summable_norm hu hF_diff Metric.isOpen_ball hF_bound hzU
-    have hdig : deriv (fun w : ℂ ↦ ∑' k : ℕ, F k w) z = polygamma 1 z := by
-      have hev : (fun w : ℂ ↦ -Real.eulerMascheroniConstant + ∑' k : ℕ, F k w) =ᶠ[𝓝 z] digamma := by
-        filter_upwards [Metric.isOpen_ball.mem_nhds hzU] with w hw
-        refine (digamma_eq_gaussSeries fun k hwk ↦ ?_).symm
-        have hpos : 0 < c * ((k : ℝ) + 1) := by positivity
-        have hle := hbound w hw k
-        rw [show w + (k : ℂ) = 0 by linear_combination hwk, norm_zero] at hle; linarith
-      rw [polygamma_one, ← hev.deriv_eq, deriv_const_add]
-    rw [hdig] at hd
-    refine hd.congr_fun fun k ↦ ?_
-    have hdF : HasDerivAt (F k) (1 / (z + k) ^ 2) z := by
-      have h2 := (hasDerivAt_const z (1 / ((k : ℂ) + 1))).sub
-        (((hasDerivAt_id' z).add_const (k : ℂ)).inv (hz k))
-      refine (h2.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).congr_deriv ?_
-      · simp [F, one_div]
-      · ring
-    rw [hdF.deriv]; simp
-  | succ n ih =>
-    obtain ⟨δ, hδ, c, hc, hbound⟩ := exists_ball_linear_lower_bound hz
-    let U := Metric.ball z δ
-    have hzU : z ∈ U := Metric.mem_ball_self hδ
-    let m := n + 1
-    let F : ℕ → ℂ → ℂ := fun k w ↦ (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (w + k) ^ (m + 1)
-    have hu : Summable fun k : ℕ ↦
-        ((m.factorial : ℝ) / c ^ (m + 1)) / ((k : ℝ) + 1) ^ (m + 1) := by
-      have hs := (summable_nat_add_iff 1).mpr
-        (Real.summable_one_div_nat_pow.mpr (by omega : 1 < m + 1))
-      exact (hs.mul_left ((m.factorial : ℝ) / c ^ (m + 1))).congr fun k ↦ by push_cast; ring
-    have hU_nonpole (w : ℂ) (hw : w ∈ U) (k : ℕ) : w + k ≠ 0 := by
-      have hpos : 0 < c * ((k : ℝ) + 1) := by positivity
-      exact norm_pos_iff.mp (hpos.trans_le (hbound w hw k))
-    have hF_diff (k : ℕ) : DifferentiableOn ℂ (F k) U := fun w hw ↦
-      (hasDerivAt_inv_add_pow m k (hU_nonpole w hw k)).differentiableAt.differentiableWithinAt
-    have hF_bound (k : ℕ) (w : ℂ) (hw : w ∈ U) :
-        ‖F k w‖ ≤ ((m.factorial : ℝ) / c ^ (m + 1)) / ((k : ℝ) + 1) ^ (m + 1) := by
-      dsimp only [F]
-      rw [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-        Complex.norm_natCast, norm_pow]
-      have hpow : (c * ((k : ℝ) + 1)) ^ (m + 1) ≤ ‖w + k‖ ^ (m + 1) := by
-        gcongr; exact hbound w hw k
-      calc
-        (m.factorial : ℝ) / ‖w + k‖ ^ (m + 1)
-          ≤ (m.factorial : ℝ) / (c * ((k : ℝ) + 1)) ^ (m + 1) :=
-            div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity) hpow
-        _ = ((m.factorial : ℝ) / c ^ (m + 1)) / ((k : ℝ) + 1) ^ (m + 1) := by rw [mul_pow, div_div]
-    have hd := hasSum_deriv_of_summable_norm hu hF_diff Metric.isOpen_ball hF_bound hzU
-    have hev : (fun w : ℂ ↦ ∑' k : ℕ, F k w) =ᶠ[𝓝 z] polygamma m := by
-      filter_upwards [Metric.isOpen_ball.mem_nhds hzU] with w hw
-      exact (ih (hU_nonpole w hw)).tsum_eq
-    rw [hev.deriv_eq, ← polygamma_succ] at hd
-    exact hd.congr_fun fun k ↦ ((hasDerivAt_inv_add_pow m k (hz k)).deriv).symm
+/-! ### Functional equations and reflection for `Complex.polygamma` -/
 
 /-- **Polygamma shift recurrence** (`m ≥ 1`): for `∀ k : ℕ, z + k ≠ 0`,
 `ψ^{(m)}(z + 1) = ψ^{(m)}(z) + (-1)^m m! / z^(m + 1)`. -/
 theorem polygamma_add_one {m : ℕ} (hm : 1 ≤ m) {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
     polygamma m (z + 1) = polygamma m z + (-1 : ℂ) ^ m * (m.factorial : ℂ) / z ^ (m + 1) := by
-  have hz1 (k : ℕ) : z + 1 + k ≠ 0 := by
-    simpa [add_assoc, add_comm (1 : ℂ)] using hz (k + 1)
-  have hs0 := ((hasSum_nat_add_iff' 1).mpr (hasSum_polygamma hm hz)).congr_fun
-    (g := fun k : ℕ ↦ (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (z + 1 + k) ^ (m + 1)) fun k ↦ by
-      congr 2; push_cast; ring
-  have heq := (hasSum_polygamma hm hz1).unique hs0
-  simp only [Finset.sum_range_one, Nat.cast_zero, add_zero] at heq
+  have hz' (k : ℕ) : z ≠ -(k : ℂ) := fun h ↦ hz k (by rw [h, neg_add_cancel])
+  have hz1' (k : ℕ) : z + 1 ≠ -(k : ℂ) := fun h ↦
+    hz (k + 1) (by push_cast; linear_combination h)
+  have hs0 := ((hasSum_nat_add_iff' 1).mpr (hasSum_polygamma hm hz')).congr_fun
+    (g := fun k : ℕ ↦ (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / ((k : ℂ) + (z + 1)) ^ (m + 1))
+    fun k ↦ by congr 2; push_cast; ring
+  have heq := (hasSum_polygamma hm hz1').unique hs0
+  simp only [Finset.sum_range_one, Nat.cast_zero, zero_add] at heq
   rw [heq, pow_succ (-1 : ℂ)]; ring
 
 /-- **Iterated polygamma shift recurrence** (`m ≥ 1`). -/
@@ -417,23 +209,28 @@ theorem polygamma_add_nat {m : ℕ} (hm : 1 ≤ m) {z : ℂ} (hz : ∀ k : ℕ, 
 theorem two_pow_mul_polygamma_two_mul {m : ℕ} (hm : 1 ≤ m) {z : ℂ}
     (hz : ∀ k : ℕ, 2 * z + k ≠ 0) :
     (2 : ℂ) ^ (m + 1) * polygamma m (2 * z) = polygamma m z + polygamma m (z + 1 / 2) := by
-  have hz0 (k : ℕ) : z + k ≠ 0 := fun h ↦ hz (2 * k) (by push_cast; linear_combination 2 * h)
-  have hz1 (k : ℕ) : z + 1 / 2 + k ≠ 0 := fun h ↦
+  have hz' (k : ℕ) : 2 * z ≠ -(k : ℂ) := fun h ↦ hz k (by rw [h, neg_add_cancel])
+  have hz0 (k : ℕ) : z ≠ -(k : ℂ) := fun h ↦ hz (2 * k) (by push_cast; linear_combination 2 * h)
+  have hz1 (k : ℕ) : z + 1 / 2 ≠ -(k : ℂ) := fun h ↦
     hz (2 * k + 1) (by push_cast; linear_combination 2 * h)
   have h2 : (2 : ℂ) ^ (m + 1) ≠ 0 := pow_ne_zero (m + 1) two_ne_zero
-  have h2z := (hasSum_polygamma hm hz).mul_left ((2 : ℂ) ^ (m + 1))
+  have h2z := (hasSum_polygamma hm hz').mul_left ((2 : ℂ) ^ (m + 1))
   have heven := (hasSum_polygamma hm hz0).congr_fun
     (g := fun j : ℕ ↦ (2 : ℂ) ^ (m + 1) *
-      ((-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / (2 * z + ((2 * j : ℕ) : ℂ)) ^ (m + 1))) fun j ↦ by
-      have hzj : (z + (j : ℂ)) ^ (m + 1) ≠ 0 := pow_ne_zero (m + 1) (hz0 j)
-      rw [show 2 * z + ((2 * j : ℕ) : ℂ) = 2 * (z + j) by push_cast; ring, mul_pow]
+      ((-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) /
+        (((2 * j : ℕ) : ℂ) + 2 * z) ^ (m + 1))) fun j ↦ by
+      have hzj : ((j : ℂ) + z) ^ (m + 1) ≠ 0 :=
+        pow_ne_zero (m + 1) fun h ↦ hz0 j (by linear_combination h)
+      rw [show ((2 * j : ℕ) : ℂ) + 2 * z = 2 * ((j : ℂ) + z) by push_cast; ring, mul_pow]
       field_simp [hzj, h2]
   have hodd := (hasSum_polygamma hm hz1).congr_fun
     (g := fun j : ℕ ↦ (2 : ℂ) ^ (m + 1) *
       ((-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) /
-        (2 * z + ((2 * j + 1 : ℕ) : ℂ)) ^ (m + 1))) fun j ↦ by
-      have hzj : (z + 1 / 2 + (j : ℂ)) ^ (m + 1) ≠ 0 := pow_ne_zero (m + 1) (hz1 j)
-      rw [show 2 * z + ((2 * j + 1 : ℕ) : ℂ) = 2 * (z + 1 / 2 + j) by push_cast; ring, mul_pow]
+        (((2 * j + 1 : ℕ) : ℂ) + 2 * z) ^ (m + 1))) fun j ↦ by
+      have hzj : ((j : ℂ) + (z + 1 / 2)) ^ (m + 1) ≠ 0 :=
+        pow_ne_zero (m + 1) fun h ↦ hz1 j (by linear_combination h)
+      rw [show ((2 * j + 1 : ℕ) : ℂ) + 2 * z = 2 * ((j : ℂ) + (z + 1 / 2)) by push_cast; ring,
+        mul_pow]
       field_simp [hzj, h2]
   exact h2z.unique (heven.even_add_odd hodd)
 
@@ -453,11 +250,10 @@ theorem polygamma_one_one_sub_add {z : ℂ} (hz : ∀ k : ℤ, z ≠ k) :
       fun w : ℂ ↦ digamma w + Real.pi * Complex.cot (Real.pi * w) := by
     filter_upwards [hopen.mem_nhds hz_sin] with w hw
     exact digamma_one_sub fun k hwk ↦ hw ((hsin_zero w).mpr ⟨k, hwk⟩)
-  have hd_dig {w : ℂ} (hw : ∀ k : ℕ, w + k ≠ 0) : HasDerivAt digamma (polygamma 1 w) w := by
-    rw [← funext polygamma_zero, polygamma_one]
-    exact (differentiableAt_polygamma 0 hw).hasDerivAt
-  have hz_pos (k : ℕ) : z + k ≠ 0 := fun h ↦ hz (-k) (by push_cast; linear_combination h)
-  have hz_sub (k : ℕ) : 1 - z + k ≠ 0 := fun h ↦ hz (1 + k) (by push_cast; linear_combination -h)
+  have hd_dig {w : ℂ} (hw : ∀ k : ℕ, w ≠ -(k : ℂ)) : HasDerivAt digamma (polygamma 1 w) w := by
+    simpa [polygamma_zero] using hasDerivAt_polygamma 0 hw
+  have hz_pos (k : ℕ) : z ≠ -(k : ℂ) := fun h ↦ hz (-k) (by push_cast; linear_combination h)
+  have hz_sub (k : ℕ) : 1 - z ≠ -(k : ℂ) := fun h ↦ hz (1 + k) (by push_cast; linear_combination -h)
   have hd_lhs : HasDerivAt (fun w : ℂ ↦ digamma (1 - w)) (-polygamma 1 (1 - z)) z :=
     ((hd_dig hz_sub).comp z ((hasDerivAt_id' z).const_sub 1)).congr_deriv (by ring)
   have hd_cot : HasDerivAt (fun w : ℂ ↦ (Real.pi : ℂ) * Complex.cot (Real.pi * w))
@@ -497,9 +293,9 @@ converges absolutely. -/
 theorem summable_abs_polygamma_series {m : ℕ} (hm : 1 ≤ m) (x : ℝ) :
     Summable fun k : ℕ ↦ |(-1 : ℝ) ^ (m + 1) * (m.factorial : ℝ) / (x + k) ^ (m + 1)| := by
   refine (Complex.summable_norm_polygamma_series hm (x : ℂ)).congr fun k ↦ ?_
-  have hcast : (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / ((x : ℂ) + k) ^ (m + 1) =
+  have hcast : (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / ((k : ℂ) + (x : ℂ)) ^ (m + 1) =
       (((-1 : ℝ) ^ (m + 1) * (m.factorial : ℝ) / (x + k) ^ (m + 1) : ℝ) : ℂ) := by
-    push_cast; rfl
+    push_cast; rw [add_comm (x : ℂ) (k : ℂ)]
   rw [hcast, Complex.norm_real, Real.norm_eq_abs]
 
 /-- **Real Hurwitz partial-fraction series for `Real.polygamma`**: for `m ≥ 1` and `x : ℝ` with
@@ -507,12 +303,13 @@ theorem summable_abs_polygamma_series {m : ℕ} (hm : 1 ≤ m) (x : ℝ) :
 theorem hasSum_polygamma {m : ℕ} (hm : 1 ≤ m) {x : ℝ} (hx : ∀ k : ℕ, x + k ≠ 0) :
     HasSum (fun k : ℕ ↦ (-1 : ℝ) ^ (m + 1) * (m.factorial : ℝ) / (x + k) ^ (m + 1))
       (polygamma m x) := by
-  have hc := Complex.hasSum_re (Complex.hasSum_polygamma hm (ofReal_add_natCast_ne_zero hx))
+  have hc := Complex.hasSum_re (Complex.hasSum_polygamma hm (z := (x : ℂ))
+    fun k hk ↦ ofReal_add_natCast_ne_zero hx k (by linear_combination hk))
   rw [← ofReal_polygamma m hx, Complex.ofReal_re] at hc
   refine hc.congr_fun fun k ↦ ?_
-  have hcast : (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / ((x : ℂ) + k) ^ (m + 1) =
+  have hcast : (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) / ((k : ℂ) + (x : ℂ)) ^ (m + 1) =
       (((-1 : ℝ) ^ (m + 1) * (m.factorial : ℝ) / (x + k) ^ (m + 1) : ℝ) : ℂ) := by
-    push_cast; rfl
+    push_cast; rw [add_comm (x : ℂ) (k : ℂ)]
   rw [hcast, Complex.ofReal_re]
 
 /-- Specialization of `Real.hasSum_polygamma` to `x > 0`. -/
@@ -701,7 +498,7 @@ private theorem hasSum_geometric_exp_neg {t : ℝ} (ht : 0 < t) :
     HasSum (fun k : ℕ ↦ exp (-(k : ℝ) * t)) ((1 - exp (-t))⁻¹) := by
   have hlt : exp (-t) < 1 := exp_lt_one_iff.mpr (neg_lt_zero.mpr ht)
   refine (hasSum_geometric_of_lt_one (exp_pos (-t)).le hlt).congr_fun fun k ↦ ?_
-  rw [← exp_nat_mul]; ring_nf
+  rw [← exp_natCast_mul]; ring_nf
 
 private theorem integrableOn_exp_neg_mul_Ioi {r : ℝ} (hr : 0 < r) :
     IntegrableOn (fun t : ℝ ↦ exp (-(r * t))) (Ioi 0) :=
@@ -988,11 +785,11 @@ theorem eulerMascheroniConstant_eq_integral :
       have hden : 1 - exp (-t) ≠ 0 :=
         (sub_pos.mpr (exp_lt_one_iff.mpr (neg_lt_zero.mpr ht))).ne'
       have hgeom := geom_sum_mul_neg (exp (-t)) n
-      have hpow : exp (-t) ^ n = exp (-(n : ℝ) * t) := by rw [← exp_nat_mul]; ring_nf
+      have hpow : exp (-t) ^ n = exp (-(n : ℝ) * t) := by rw [← exp_natCast_mul]; ring_nf
       rw [div_mul_eq_mul_div, div_eq_iff hden, ← hpow, ← hgeom, mul_right_comm, Finset.sum_mul]
       congr 1
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← exp_nat_mul, ← exp_add]; congr 1; ring
+      rw [← exp_natCast_mul, ← exp_add]; congr 1; ring
     have hp1_int : IntegrableOn
         (fun t : ℝ ↦ (1 - exp (-(n : ℝ) * t)) / (1 - exp (-t)) * exp (-t)) (Ioi 0) :=
       (integrableOn_sum_exp_Ioi n).1.congr_fun (fun t ht ↦ (hp1_eq t ht).symm) measurableSet_Ioi

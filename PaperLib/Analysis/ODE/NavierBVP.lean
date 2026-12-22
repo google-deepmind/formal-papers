@@ -42,6 +42,12 @@ error bounds on `[0, 1]` for $u^{(4)} = \varphi$, $u(0) = u(1) = u''(0) = u''(1)
   `ODE.abs_integral_sub_compositeTrapezoidal_navierGreen0_le`,
   `ODE.abs_integral_sub_compositeTrapezoidal_navierGreen1_le`, `ODE.navierGreenOp_const_one`,
   `ODE.navierGreenOp_sin_pi`, `ODE.navierBVP_quad_boundary_necessity`.
+
+## References
+
+* Dang Quang A, Dang Quang Long, *Existence results and iterative method for solving a fourth
+  order nonlinear integro-differential equation*, arXiv:2012.11351 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,12 @@ axioms.
   `SimpleGraph.unrestrictedLocationDominationConjecture_iff`,
   `SimpleGraph.locatingDominationNumber_unit_sum_pathGraph_four`,
   `SimpleGraph.not_unrestrictedLocationDominationConjecture`.
+
+## References
+
+* Nicolas Bousquet, Quentin Chuet, Victor Falgas-Ravry, Amaury Jacques, Laure Morelle, *A note
+  on locating-dominating sets in twin-free graphs*, arXiv:2405.18162 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +221,7 @@ theorem IsLocatingSet.isLocatingDominatingSet_insert {X : Set V} (hX : G.IsLocat
   refine ⟨hX.mono (Set.subset_insert v₀ X),
     isDominatingSet_iff.mpr fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
   rw [Set.mem_insert_iff, not_or] at hu
-  obtain ⟨x, hadj, hxX⟩ := Set.nonempty_iff_ne_empty.mpr fun hu0 ↦
+  obtain ⟨x, hadj, hxX⟩ := Set.ne_empty_iff_nonempty.mp fun hu0 ↦
     hu.1 (hX.subsingleton_outside_disjoint ⟨hu.2, hu0⟩ ⟨hv₀, hempty⟩)
   exact ⟨x, Set.mem_insert_of_mem v₀ hxX, hadj⟩
 

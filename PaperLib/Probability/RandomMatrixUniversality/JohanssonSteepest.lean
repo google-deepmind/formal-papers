@@ -285,19 +285,19 @@ private lemma semicircleLogPotential_sub_eq_re_integral {t : ℝ} (ht0 : 0 < t) 
           le_abs_self (Real.log (4 / t + 6)),
           le_max_right (|Real.log (t ^ 2 / 32)|) (|Real.log (4 / t + 6)|)]⟩
     refine continuous_of_dominated (μ := volume.restrict S)
-      (F := fun (s : Set.Icc u₀ u₁) x ↦ Real.log ‖γ s.1 - (x : ℂ)‖ * scaledSemicircleDensity t x)
+      (F := fun (s : Set.Icc u₀ u₁) x ↦ Real.log ‖γ s.val - (x : ℂ)‖ * scaledSemicircleDensity t x)
       (bound := fun x ↦ M * scaledSemicircleDensity t x)
       (fun s ↦ ((ContinuousOn.log (ContinuousOn.norm (continuousOn_const.sub
         Complex.continuous_ofReal.continuousOn)) fun x hx ↦
-          norm_ne_zero_iff.mpr (hne_sub s.1 s.2 x hx)).mul hρ_cont).aestronglyMeasurable
+          norm_ne_zero_iff.mpr (hne_sub s.val s.property x hx)).mul hρ_cont).aestronglyMeasurable
         measurableSet_Icc)
       (fun s ↦ (ae_restrict_iff' measurableSet_Icc).mpr (ae_of_all _ fun x hx ↦ by
         rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hρ_nn x)]
-        exact mul_le_mul_of_nonneg_right (hbd s.1 s.2 x hx) (hρ_nn x)))
+        exact mul_le_mul_of_nonneg_right (hbd s.val s.property x hx) (hρ_nn x)))
       ((continuousOn_const.mul hρ_cont).integrableOn_compact isCompact_Icc)
       ((ae_restrict_iff' measurableSet_Icc).mpr (ae_of_all _ fun x hx ↦
         (Continuous.log ((continuousOn_iff_continuous_domRestrict.mp hγ_cont |>.sub
-          continuous_const).norm) fun s ↦ norm_ne_zero_iff.mpr (hne_sub s.1 s.2 x hx)).mul
+          continuous_const).norm) fun s ↦ norm_ne_zero_iff.mpr (hne_sub s.val s.property x hx)).mul
           continuous_const))
   have hgsc_cont : ContinuousOn (fun u ↦ scaledSemicircleCauchy t (γ u) * γ' u) (Set.Icc u₀ u₁) :=
     ((differentiableOn_scaledSemicircleCauchy ht1).continuousOn.comp hγ_cont fun u hu_m ↦

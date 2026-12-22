@@ -10,7 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.FieldTheory.FunctionField.Place.Approximation
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.AffineClassNumber
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldHecke
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldIdele
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldLocal
@@ -25,7 +25,7 @@ import TauCeti.RingTheory.DedekindDomain.Factorization
 
 Local components, congruence open subgroups, conductor exponents, full conductor divisors, finite
 conductors, weak approximation in completions, and the forward direction of the idelic-to-ideal
-correspondence (`\label{prop:idelic}`) for global function fields $K / \mathbb{F}_q$.
+correspondence for global function fields $K / \mathbb{F}_q$.
 
 The converse bijection, extensions from $P(\mathfrak{f})$ to $I(\mathfrak{f})$, place values,
 and norm-twist reduction live in `FunctionFieldIdelic.lean`.
@@ -200,10 +200,10 @@ theorem isOpen_ideleCongruenceSubgroup [Finite Fq] (hK : IsFunctionField Fq K)
         fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ P ↦
           ⟨by have h : ((a P : P.completionPlace.integers) : P.Completion) = y.val P :=
                 congrArg (fun x : FunctionFieldAdeleRing Fq K ↦ x P) ha
-              rw [← h]; exact (a P).2,
+              rw [← h]; exact (a P).property,
            by have h : ((b P : P.completionPlace.integers) : P.Completion) = y⁻¹.val P :=
                 congrArg (fun x : FunctionFieldAdeleRing Fq K ↦ x P) hb
-              rw [← h]; exact (b P).2⟩⟩
+              rw [← h]; exact (b P).property⟩⟩
     rw [heq]
     exact (hemb.isOpen_range.preimage Units.continuous_val).inter
       (hemb.isOpen_range.preimage Units.continuous_coe_inv)
@@ -231,7 +231,7 @@ theorem exists_finset_ker_basicOpen_of_continuous {ξ : FunctionFieldIdeleGroup 
       ξ y = 1 := by
   classical
   have hUcircle : {z : Circle | ‖(z : ℂ) - 1‖ < 1} ∈ 𝓝 (1 : Circle) :=
-    (isOpen_lt ((continuous_subtype_val.sub continuous_const).norm) continuous_const).mem_nhds
+    (isOpen_lt ((continuous_subtypeVal.sub continuous_const).norm) continuous_const).mem_nhds
       (show ‖((1 : Circle) : ℂ) - 1‖ < 1 by simp)
   let ιMap : (Π P : Place Fq K, P.completionPlace.integers) → FunctionFieldAdeleRing Fq K :=
     RestrictedProduct.structureMap _ _ cofinite
@@ -241,21 +241,21 @@ theorem exists_finset_ker_basicOpen_of_continuous {ξ : FunctionFieldIdeleGroup 
   let unitSubHom : (Π P : Place Fq K, (P.completionPlace.integers.toSubring)ˣ) →*
       FunctionFieldIdeleGroup Fq K :=
     { toFun := fun u ↦
-        { val := ιMap fun P ↦ ⟨((u P).1 : P.Completion), (u P).1.2⟩
-          inv := ιMap fun P ↦ ⟨((u P)⁻¹.1 : P.Completion), (u P)⁻¹.1.2⟩
+        { val := ιMap fun P ↦ ⟨((u P).val : P.Completion), (u P).val.property⟩
+          inv := ιMap fun P ↦ ⟨((u P)⁻¹.val : P.Completion), (u P)⁻¹.val.property⟩
           val_inv := Subtype.ext <| funext fun P ↦ by
-            change ((u P).1 : P.Completion) * ((u P)⁻¹.1 : P.Completion) = 1
+            change ((u P).val : P.Completion) * ((u P)⁻¹.val : P.Completion) = 1
             rw [← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one]
           inv_val := Subtype.ext <| funext fun P ↦ by
-            change ((u P)⁻¹.1 : P.Completion) * ((u P).1 : P.Completion) = 1
+            change ((u P)⁻¹.val : P.Completion) * ((u P).val : P.Completion) = 1
             rw [← Subring.coe_mul, Units.inv_mul, OneMemClass.coe_one] }
       map_one' := Units.ext (Subtype.ext (funext fun _ ↦ rfl))
       map_mul' := fun _ _ ↦ Units.ext (Subtype.ext (funext fun _ ↦ rfl)) }
   have hunitSub_cont : Continuous unitSubHom := Units.continuous_iff.mpr
     ⟨hemb.continuous.comp (continuous_pi fun P ↦ continuous_induced_rng.mpr
-        (continuous_subtype_val.comp (Units.continuous_val.comp (continuous_apply P)))),
+        (continuous_subtypeVal.comp (Units.continuous_val.comp (continuous_apply P)))),
      hemb.continuous.comp (continuous_pi fun P ↦ continuous_induced_rng.mpr
-        (continuous_subtype_val.comp (Units.continuous_coe_inv.comp (continuous_apply P))))⟩
+        (continuous_subtypeVal.comp (Units.continuous_coe_inv.comp (continuous_apply P))))⟩
   have h1mem : unitSubHom ⁻¹' (ξ ⁻¹' {z : Circle | ‖(z : ℂ) - 1‖ < 1}) ∈
       𝓝 (1 : Π P : Place Fq K, (P.completionPlace.integers.toSubring)ˣ) := by
     have h1 := (hξ.comp hunitSub_cont).continuousAt (x := 1)
@@ -368,7 +368,7 @@ lemma localConductorExp_eq_zero_of_not_mem [Finite Fq] (hK : IsFunctionField Fq 
   obtain ⟨S₀, hS₀⟩ := exists_finset_ker_basicOpen_of_continuous hξ
   refine ⟨S₀, fun P hPS ↦ (isUnramifiedAt_iff hK hξ P).mpr ?_⟩
   let _ := isNonarchimedeanLocalField_completion hK P
-  dsimp only; rw [IsConcreteLE.le_iff]; intro u hu
+  dsimp only; rw [le_iff_mem_imp_mem]; intro u hu
   rw [MonoidHom.mem_ker, localComponent_apply]
   refine hS₀ (ofPlaceCompletionUnits P u)
     (fun Q hQ ↦ ofPlaceCompletionUnits_val_of_ne (by rintro rfl; exact hPS hQ) u) (fun Q _ ↦ ?_)
@@ -450,7 +450,8 @@ theorem idelic_eq_prod_localComponent [Finite Fq] (hK : IsFunctionField Fq K)
   obtain ⟨S₁, hS₁⟩ := localConductorExp_eq_zero_of_not_mem hK hξ
   have hfin_int : {P : Place Fq K |
       ¬ (z.val P ∈ P.completionPlace.integers ∧ z⁻¹.val P ∈ P.completionPlace.integers)}.Finite :=
-    ((Filter.eventually_cofinite.mp z.val.2).union (Filter.eventually_cofinite.mp z⁻¹.val.2)).subset
+    ((Filter.eventually_cofinite.mp z.val.property).union
+        (Filter.eventually_cofinite.mp z⁻¹.val.property)).subset
       fun P hP ↦ by simp only [Set.mem_union, Set.mem_ofPred_eq]; tauto
   let S : Finset (Place Fq K) := S₀ ∪ S₁ ∪ hfin_int.toFinset
   let tail : FunctionFieldIdeleGroup Fq K :=
@@ -570,7 +571,7 @@ theorem exists_principal_mul_mem_unitFiltration [Finite Fq] (hK : IsFunctionFiel
 
 end IdelicBasics
 
-/-! ### Finite conductor, ideal character, and `\label{prop:idelic}` -/
+/-! ### Finite conductor, ideal character, and -/
 
 section AffineIdelic
 
@@ -641,8 +642,8 @@ lemma eventually_cofinite_ideleOrd_zero (f : Ideal O) (y : FunctionFieldIdeleGro
   rw [Filter.eventually_cofinite]
   have hfin : {P : Place Fq K |
       ¬ (y.val P ∈ P.completionPlace.integers ∧ y⁻¹.val P ∈ P.completionPlace.integers)}.Finite :=
-    ((Filter.eventually_cofinite.mp y.val.2).union
-      (Filter.eventually_cofinite.mp y⁻¹.val.2)).subset fun P hP ↦ by
+    ((Filter.eventually_cofinite.mp y.val.property).union
+      (Filter.eventually_cofinite.mp y⁻¹.val.property)).subset fun P hP ↦ by
       simp only [Set.mem_union, Set.mem_ofPred_eq]; tauto
   refine ((hfin.toFinset.preimage (Place.ofPrime Fq K)
     (fun _ _ _ _ h ↦ Place.ofPrime_injective Fq K h)).finite_toSet).subset fun p hp ↦ ?_
@@ -683,7 +684,7 @@ noncomputable def ideleToCoprimeFracIdeal (f : Ideal O) :
         apply Subtype.ext; apply Units.ext
         change ((toIdeal 1 : (FractionalIdeal O⁰ K)ˣ) : FractionalIdeal O⁰ K) = 1
         rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
-          (toIdeal 1).1.ne_zero]
+          (toIdeal 1).val.ne_zero]
         refine finprod_eq_one_of_forall_eq_one fun p ↦ ?_
         rw [hcount 1 p]; dsimp only [e]; split_ifs
         · simp
@@ -695,11 +696,11 @@ noncomputable def ideleToCoprimeFracIdeal (f : Ideal O) :
           ((toIdeal y₁ : (FractionalIdeal O⁰ K)ˣ) : FractionalIdeal O⁰ K) *
             ((toIdeal y₂ : (FractionalIdeal O⁰ K)ˣ) : FractionalIdeal O⁰ K)
         rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
-            (toIdeal (y₁ * y₂)).1.ne_zero,
+            (toIdeal (y₁ * y₂)).val.ne_zero,
           ← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
-            (mul_ne_zero (toIdeal y₁).1.ne_zero (toIdeal y₂).1.ne_zero)]
+            (mul_ne_zero (toIdeal y₁).val.ne_zero (toIdeal y₂).val.ne_zero)]
         refine finprod_congr fun p ↦ ?_
-        rw [FractionalIdeal.count_mul K p (toIdeal y₁).1.ne_zero (toIdeal y₂).1.ne_zero,
+        rw [FractionalIdeal.count_mul K p (toIdeal y₁).val.ne_zero (toIdeal y₂).val.ne_zero,
           hcount (y₁ * y₂) p, hcount y₁ p, hcount y₂ p]
         dsimp only [e]; split_ifs
         · simp
@@ -713,7 +714,7 @@ lemma count_ideleToCoprimeFracIdeal_of_le (f : Ideal O) (y : FunctionFieldIdeleG
     {p : HeightOneSpectrum O} (hfp : f ≤ p.asIdeal) :
     FractionalIdeal.count K p ((ideleToCoprimeFracIdeal O f y : (FractionalIdeal O⁰ K)ˣ) :
       FractionalIdeal O⁰ K) = 0 :=
-  (ideleToCoprimeFracIdeal O f y).2 p hfp
+  (ideleToCoprimeFracIdeal O f y).property p hfp
 
 omit [Finite Fq] hK in
 lemma count_ideleToCoprimeFracIdeal_of_not_le (f : Ideal O) (y : FunctionFieldIdeleGroup Fq K)
@@ -734,7 +735,7 @@ lemma ideleToCoprimeFracIdeal_principal_of_coprime {f : Ideal O} {δ : Kˣ}
       (FractionalIdeal O⁰ K)ˣ) : FractionalIdeal O⁰ K) =
     (toPrincipalIdeal O K δ : FractionalIdeal O⁰ K)
   rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
-      (ideleToCoprimeFracIdeal O f (functionFieldPrincipalIdeleHom hK δ)).1.ne_zero,
+      (ideleToCoprimeFracIdeal O f (functionFieldPrincipalIdeleHom hK δ)).val.ne_zero,
     ← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
       (toPrincipalIdeal O K δ).ne_zero]
   refine finprod_congr fun p ↦ ?_
@@ -757,7 +758,7 @@ lemma ideleToCoprimeFracIdeal_ofPlaceCompletionUnits_eq_one (f : Ideal O) {P : P
   change ((ideleToCoprimeFracIdeal O f (ofPlaceCompletionUnits P u) : (FractionalIdeal O⁰ K)ˣ) :
     FractionalIdeal O⁰ K) = 1
   rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' (K := K)
-    (ideleToCoprimeFracIdeal O f (ofPlaceCompletionUnits P u)).1.ne_zero]
+    (ideleToCoprimeFracIdeal O f (ofPlaceCompletionUnits P u)).val.ne_zero]
   refine finprod_eq_one_of_forall_eq_one fun p ↦ ?_
   by_cases hfp : f ≤ p.asIdeal
   · rw [count_ideleToCoprimeFracIdeal_of_le O f _ hfp, zpow_zero]
@@ -768,7 +769,7 @@ lemma ideleToCoprimeFracIdeal_ofPlaceCompletionUnits_eq_one (f : Ideal O) {P : P
         zpow_zero]
 
 /-- Ideal Hecke character on `coprimeFracIdeals O K (finiteConductor hK O ξ)` induced by an idelic
-character $\xi$ (`\label{prop:idelic}`). -/
+character $\xi$. -/
 noncomputable def heckeIdealCharOfIdelic (ξ : FunctionFieldIdeleGroup Fq K →* Circle) :
     coprimeFracIdeals O K (finiteConductor hK O ξ) →* Circle where
   toFun I := ∏ᶠ p : HeightOneSpectrum O,
@@ -789,9 +790,9 @@ noncomputable def heckeIdealCharOfIdelic (ξ : FunctionFieldIdeleGroup Fq K →*
       (Filter.eventually_cofinite.mp
           (FractionalIdeal.finite_factors (A : FractionalIdeal O⁰ K))).subset
         fun p hp h0 ↦ hp (by dsimp only; rw [h0, zpow_zero])
-    rw [← finprod_mul_distrib (hsupp I.1) (hsupp J.1)]
+    rw [← finprod_mul_distrib (hsupp I.val) (hsupp J.val)]
     refine finprod_congr fun p ↦ ?_
-    rw [Subgroup.coe_mul, Units.val_mul, FractionalIdeal.count_mul K p I.1.ne_zero J.1.ne_zero,
+    rw [Subgroup.coe_mul, Units.val_mul, FractionalIdeal.count_mul K p I.val.ne_zero J.val.ne_zero,
       zpow_add]
 
 lemma heckeIdealCharOfIdelic_apply (ξ : FunctionFieldIdeleGroup Fq K →* Circle)
@@ -840,8 +841,8 @@ lemma idelic_eval_split_finite_infinite [Algebra.FiniteType Fq O]
     (y : FunctionFieldIdeleGroup Fq K) :
     ξ y =
       heckeIdealCharOfIdelic hK O ξ
-          ⟨(ideleToCoprimeFracIdeal O f y).1, fun p hp ↦
-            (ideleToCoprimeFracIdeal O f y).2 p (hle.trans hp)⟩ *
+          ⟨(ideleToCoprimeFracIdeal O f y).val, fun p hp ↦
+            (ideleToCoprimeFracIdeal O f y).property p (hle.trans hp)⟩ *
         (∏ p ∈ (finite_primes_ge O hf).toFinset,
           localComponent ξ (Place.ofPrime Fq K p) (ideleCoordUnit (Place.ofPrime Fq K p) y)) *
         (∏ w ∈ infinitePlacesFinset Fq K O hK, localComponent ξ w (ideleCoordUnit w y)) := by
@@ -896,8 +897,8 @@ lemma idelic_eval_split_finite_infinite [Algebra.FiniteType Fq O]
     ← Finset.prod_sdiff hSdiv_sub]
   have hrest : (∏ p ∈ Tfin \ Sdiv, localComponent ξ (Place.ofPrime Fq K p)
       (ideleCoordUnit (Place.ofPrime Fq K p) y)) =
-      heckeIdealCharOfIdelic hK O ξ ⟨(ideleToCoprimeFracIdeal O f y).1, fun p hp ↦
-        (ideleToCoprimeFracIdeal O f y).2 p (hle.trans hp)⟩ := by
+      heckeIdealCharOfIdelic hK O ξ ⟨(ideleToCoprimeFracIdeal O f y).val, fun p hp ↦
+        (ideleToCoprimeFracIdeal O f y).property p (hle.trans hp)⟩ := by
     rw [heckeIdealCharOfIdelic_apply, finprod_eq_prod_of_mulSupport_subset _ (s := Tfin \ Sdiv)]
     · refine Finset.prod_congr rfl fun p hp ↦ ?_
       have hndiv : ¬ (f ≤ p.asIdeal) := fun hfp ↦
@@ -924,27 +925,29 @@ lemma idelic_eval_split_finite_infinite [Algebra.FiniteType Fq O]
             ((Set.Finite.mem_toFinset _).mp hdiv), zpow_zero])⟩
   rw [hrest]; ac_rfl
 
-/-- Formula `\label{eq:hecke-principal}` for an idelic Hecke character (`\label{prop:idelic}`). -/
+/-- Formula for an idelic Hecke character. -/
 theorem heckeIdealCharOfIdelic_principal [Algebra.FiniteType Fq O]
     {ξ : FunctionFieldIdeleGroup Fq K →* Circle} (hξ : IsIdelicHeckeChar hK ξ)
     (α : coprimeUnits O K (finiteConductor hK O ξ)) :
     heckeIdealCharOfIdelic hK O ξ
-        ⟨toPrincipalIdeal O K α.1, (toPrincipalIdeal_mem_coprimeFracIdeals_iff O K).mpr α.2⟩ =
+        ⟨toPrincipalIdeal O K α.val,
+            (toPrincipalIdeal_mem_coprimeFracIdeals_iff O K).mpr α.property⟩ =
       (∏ p ∈ (finite_primes_ge O (finiteConductor_ne_bot hK O hξ.continuous)).toFinset,
         (localComponent ξ (Place.ofPrime Fq K p)
-          (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.1))⁻¹) *
+          (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.val))⁻¹) *
       (∏ w ∈ infinitePlacesFinset Fq K O hK,
-        (localComponent ξ w (Units.map w.completionEmbedding.toMonoidHom α.1))⁻¹) := by
+        (localComponent ξ w (Units.map w.completionEmbedding.toMonoidHom α.val))⁻¹) := by
   have hsplit := idelic_eval_split_finite_infinite hK O hξ.continuous
-    (finiteConductor_ne_bot hK O hξ.continuous) le_rfl (functionFieldPrincipalIdeleHom hK α.1)
-  rw [hξ.map_principal α.1] at hsplit
+    (finiteConductor_ne_bot hK O hξ.continuous) le_rfl (functionFieldPrincipalIdeleHom hK α.val)
+  rw [hξ.map_principal α.val] at hsplit
   have hprinc : (⟨(ideleToCoprimeFracIdeal O (finiteConductor hK O ξ)
-      (functionFieldPrincipalIdeleHom hK α.1)).1,
+      (functionFieldPrincipalIdeleHom hK α.val)).val,
       fun p hp ↦ (ideleToCoprimeFracIdeal O (finiteConductor hK O ξ)
-        (functionFieldPrincipalIdeleHom hK α.1)).2 p (le_rfl.trans hp)⟩ :
+        (functionFieldPrincipalIdeleHom hK α.val)).property p (le_rfl.trans hp)⟩ :
       coprimeFracIdeals O K (finiteConductor hK O ξ)) =
-      ⟨toPrincipalIdeal O K α.1, (toPrincipalIdeal_mem_coprimeFracIdeals_iff O K).mpr α.2⟩ := by
-    have h := ideleToCoprimeFracIdeal_principal_of_coprime hK O α.2
+      ⟨toPrincipalIdeal O K α.val,
+          (toPrincipalIdeal_mem_coprimeFracIdeals_iff O K).mpr α.property⟩ := by
+    have h := ideleToCoprimeFracIdeal_principal_of_coprime hK O α.property
     exact Subtype.ext (congrArg Subtype.val h)
   rw [hprinc] at hsplit
   simp only [ideleCoordUnit_principal] at hsplit
@@ -952,7 +955,7 @@ theorem heckeIdealCharOfIdelic_principal [Algebra.FiniteType Fq O]
   exact eq_inv_of_mul_eq_one_left (by rw [← mul_assoc]; exact hsplit.symm)
 
 /-- The finite ramified factor $\alpha \mapsto \prod_{\mathfrak{p} \mid \mathfrak{f}(\xi)}
-\xi_{\mathfrak{p}}(\alpha)^{-1}$ in `\label{prop:idelic}` is a Dirichlet character modulo
+\xi_{\mathfrak{p}}(\alpha)^{-1}$ in is a Dirichlet character modulo
 $\mathfrak{f}(\xi)$. -/
 theorem exists_dirichletChar_of_idelic {ξ : FunctionFieldIdeleGroup Fq K →* Circle}
     (hξ : Continuous ξ) :
@@ -961,7 +964,7 @@ theorem exists_dirichletChar_of_idelic {ξ : FunctionFieldIdeleGroup Fq K →* C
         extendDirichletChar O K (finiteConductor_ne_bot hK O hξ) χ₀ α =
           ∏ p ∈ (finite_primes_ge O (finiteConductor_ne_bot hK O hξ)).toFinset,
             (localComponent ξ (Place.ofPrime Fq K p)
-              (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.1))⁻¹ := by
+              (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.val))⁻¹ := by
   classical
   let f := finiteConductor hK O ξ
   have hf := finiteConductor_ne_bot hK O hξ
@@ -969,18 +972,18 @@ theorem exists_dirichletChar_of_idelic {ξ : FunctionFieldIdeleGroup Fq K →* C
   let φ : coprimeUnits O K f →* Circle :=
     { toFun := fun α ↦ ∏ p ∈ Sdiv,
         (localComponent ξ (Place.ofPrime Fq K p)
-          (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.1))⁻¹
+          (Units.map (Place.ofPrime Fq K p).completionEmbedding.toMonoidHom α.val))⁻¹
       map_one' := Finset.prod_eq_one fun _ _ ↦ by simp
       map_mul' := fun α β ↦ by
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun p _ ↦ by
-          change (localComponent ξ _ (Units.map _ (α.1 * β.1)))⁻¹ = _
+          change (localComponent ξ _ (Units.map _ (α.val * β.val)))⁻¹ = _
           rw [map_mul, map_mul, mul_inv] }
   let q := coprimeUnitsToQuotUnits O K hf
   have hker : q.ker ≤ φ.ker := fun α hα ↦ by
     rw [MonoidHom.mem_ker] at hα ⊢
     have hu1 : IsUnit (Ideal.Quotient.mk f (1 : O)) := by simp
-    have hcongr : mulCongrMod O K f (α.1 : K) (algebraMap O K 1) :=
+    have hcongr : mulCongrMod O K f (α.val : K) (algebraMap O K 1) :=
       (coprimeUnitsToQuotUnits_eq_iff_mulCongrMod O K hf α hu1).mp
         (hα.trans (Units.ext (by simp) : (1 : (O ⧸ f)ˣ) = hu1.unit))
     refine Finset.prod_eq_one fun p hp ↦ ?_
@@ -991,14 +994,14 @@ theorem exists_dirichletChar_of_idelic {ξ : FunctionFieldIdeleGroup Fq K →* C
     let _ := isNonarchimedeanLocalField_completion hK P
     have hval := hcongr p hfp
     rw [map_one, count_finiteConductor_eq_localConductorExp hK O hξ p] at hval
-    have hmem_filt : ((Units.map P.completionEmbedding.toMonoidHom α.1 : P.Completionˣ) :
+    have hmem_filt : ((Units.map P.completionEmbedding.toMonoidHom α.val : P.Completionˣ) :
         P.Completion) - 1 ∈ P.completionPlace.filtration (localConductorExp hK ξ P) := by
-      have hsub : ((Units.map P.completionEmbedding.toMonoidHom α.1 : P.Completionˣ) :
-          P.Completion) - 1 = P.completionEmbedding ((α.1 : K) - 1) := by
+      have hsub : ((Units.map P.completionEmbedding.toMonoidHom α.val : P.Completionˣ) :
+          P.Completion) - 1 = P.completionEmbedding ((α.val : K) - 1) := by
         rw [map_sub, map_one]; rfl
       rw [hsub, P.completionEmbedding_mem_filtration_iff, P.mem_filtration_iff,
         Place.valuation_ofPrime Fq K p]; exact hval
-    have h1 : localComponent ξ P (Units.map P.completionEmbedding.toMonoidHom α.1) = 1 :=
+    have h1 : localComponent ξ P (Units.map P.completionEmbedding.toMonoidHom α.val) = 1 :=
       unitFiltration_localConductorExp_le_ker hK hξ P
         ((mem_unitFiltration_completion_iff_sub_one_mem_filtration_of_ne_zero P hcp_ne).mpr
           hmem_filt)

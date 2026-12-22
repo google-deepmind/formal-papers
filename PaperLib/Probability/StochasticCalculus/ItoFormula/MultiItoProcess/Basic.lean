@@ -346,7 +346,8 @@ theorem isMultiLocalItoProcess_iff
       (∀ k : κ, LocallyBrownianIntegrable (multiWienerFiltration κ) (multiWienerMeasure κ) (b k)) ∧
       X ≡ᵐ[multiWienerMeasure κ] fun t ω ↦
         X₀ ω + (∫ s in Ioc 0 t, a s ω ∂nnvolume) + multiWienerLocalItoIntegral b t ω :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.isStronglyPredictable_X, h.ae_continuous_X, h.isStronglyPredictable_drift,
+      h.ae_integrableOn_drift, h.locallyBrownianIntegrable_diff, h.eq_indist⟩,
    fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 /-- Every `IsBoundedMultiItoProcess` is an `IsMultiLocalItoProcess`. -/
@@ -530,8 +531,10 @@ theorem IsMultiLocalItoProcess.congr_ae
   have hb'_loc (k : κ) : LocallyBrownianIntegrable ℱ P (b' k) :=
     locallyBrownianIntegrable_iff_nat.mpr ⟨hb'_pred k, fun n ↦ by
       filter_upwards [(hX.locallyBrownianIntegrable_diff k).ae_memLp, hbb' k n] with ω hm heq
-      have hm' := hm n; rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm'
-      rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+      have hm' := hm n
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm'
+      rw [← NNReal.coe_zero, ← NNReal.coe_natCast n, Measure.comap_coe_nnreal_restrict_Ioc,
+        ← nnvolume_def]
       exact hm'.ae_eq heq⟩
   refine ⟨hX'_pred, hX'_cont, ha'_pred, ha'_int, hb'_loc, ?_⟩
   rw [indist_iff_forall_ae_eq hX'_cont (by

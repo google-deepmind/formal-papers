@@ -28,6 +28,12 @@ Evdokimov–Kitaev theorem showing that the extremal factor-avoidance length
   `List.maxFactorAvoidanceLength_eq`:
   upper bound, extremal attainment witness, and exact Evdokimov–Kitaev formula
   `maxFactorAvoidanceLength α n = Fintype.card α ^ (n - 1) + n - 2`.
+
+## References
+
+* El-Mehdi Mehiri, Mohammed L. Nadji, *The Power Contamination Problem on Grids Revisited:
+  Optimality, Combinatorics, and Links to Integer Sequences*, arXiv:2509.12756 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,8 +194,8 @@ theorem length_le_of_avoidsFactorSet_of_isFactorUnavoidableSet [Fintype α]
     let m := w.length - k
     have hw_len : w.length = k + m := by omega
     let W0 := deBruijnWalkEquiv α hk m ⟨w, hw_len⟩
-    have hW0_len : W0.1.length = m + 1 := W0.2.1
-    have hnot_nodup : ¬ W0.1.Nodup := fun hnd ↦ by
+    have hW0_len : W0.val.length = m + 1 := W0.property.1
+    have hnot_nodup : ¬ W0.val.Nodup := fun hnd ↦ by
       have hle := hnd.length_le_card
       rw [DeBruijnVertex.card, hW0_len] at hle
       omega
@@ -197,12 +203,12 @@ theorem length_le_of_avoidsFactorSet_of_isFactorUnavoidableSet [Fintype α]
     have hpump_chain : ∀ t : ℕ,
         (P ++ (replicate (t + 1) (u :: C)).flatten ++ u :: Q).IsChain DeBruijnAdj := by
       intro t
-      have hch0 := W0.2.2
+      have hch0 := W0.property.2
       rw [hsplit] at hch0
       exact isChain_pump hch0 (t + 1)
     have hpump_edges : ∀ t : ℕ,
         (P ++ (replicate (t + 1) (u :: C)).flatten ++ u :: Q).IsChain
-          (fun x y ↦ [x, y] <:+: W0.1) := by
+          (fun x y ↦ [x, y] <:+: W0.val) := by
       intro t; rw [hsplit]; exact isChain_pump (isChain_isInfix (P ++ u :: C ++ u :: Q)) (t + 1)
     let pumpWord (t : ℕ) : List α :=
       deBruijnVerticesToWord (P ++ (replicate (t + 1) (u :: C)).flatten ++ u :: Q)
@@ -238,26 +244,26 @@ theorem length_le_of_avoidsFactorSet_of_isFactorUnavoidableSet [Fintype α]
         (by rw [hLt_len]; omega)
       rcases isChain_iff_getElem.mp (hpump_edges t) l.length (by rw [hLt_len]; omega) with
         ⟨L₁, L₂, hL⟩
-      have hL₁_lt : L₁.length + 1 < W0.1.length := by
+      have hL₁_lt : L₁.length + 1 < W0.val.length := by
         have := congrArg length hL
         simp only [length_append, length_cons, length_nil] at this; omega
-      have hget0 : W0.1[L₁.length]'(by omega) = Lt[l.length]'(by omega) := by
-        have h? : W0.1[L₁.length]? = some (Lt[l.length]'(by omega)) := by
+      have hget0 : W0.val[L₁.length]'(by omega) = Lt[l.length]'(by omega) := by
+        have h? : W0.val[L₁.length]? = some (Lt[l.length]'(by omega)) := by
           rw [← hL, append_assoc, getElem?_append_right le_rfl, Nat.sub_self,
             cons_append, getElem?_cons_zero]
         rwa [getElem?_eq_getElem (by omega), Option.some.injEq] at h?
-      have hget1 : W0.1[L₁.length + 1]'(by omega) = Lt[l.length + 1]'(by omega) := by
-        have h? : W0.1[L₁.length + 1]? = some (Lt[l.length + 1]'(by omega)) := by
+      have hget1 : W0.val[L₁.length + 1]'(by omega) = Lt[l.length + 1]'(by omega) := by
+        have h? : W0.val[L₁.length + 1]? = some (Lt[l.length + 1]'(by omega)) := by
           rw [← hL, append_assoc, getElem?_append_right (by omega)]
           have hsub : L₁.length + 1 - L₁.length = 1 := by omega
           simp only [hsub, cons_append, getElem?_cons_succ, getElem?_cons_zero]
           rfl
         rwa [getElem?_eq_getElem (by omega), Option.some.injEq] at h?
-      have hw_reconstruct : deBruijnVerticesToWord W0.1 = w :=
+      have hw_reconstruct : deBruijnVerticesToWord W0.val = w :=
         congrArg Subtype.val ((deBruijnWalkEquiv α hk m).symm_apply_apply ⟨w, hw_len⟩)
       have hz_in_w : (w.drop L₁.length).take (k + 1) = z := by
-        rw [← hw_reconstruct, drop_take_succ_deBruijnVerticesToWord hk W0.1 W0.2.2 L₁.length hL₁_lt,
-          hget0, hget1, ← hedge_z, hz_drop]
+        rw [← hw_reconstruct, drop_take_succ_deBruijnVerticesToWord hk W0.val W0.property.2
+          L₁.length hL₁_lt, hget0, hget1, ← hedge_z, hz_drop]
       exact hw z hzS (hz_in_w ▸
         (take_prefix (k + 1) (w.drop L₁.length)).isInfix.trans (drop_suffix L₁.length w).isInfix)
     exact Set.infinite_range_of_injective hinj_pump (hunav.subset hrange)
@@ -521,7 +527,7 @@ private lemma out_degree_full_of_zero_ext_mem {q k : ℕ} (hq : 0 < q) (hk : 1 �
     (hX0 : X ++ [⟨0, hq⟩] ∈ kmersOf k s) (c : Fin q) :
     X ++ [c] ∈ kmersOf k s := by
   let zero : Fin q := ⟨0, hq⟩
-  rcases eq_or_lt_of_le (show zero ≤ c from Nat.zero_le c.1) with rfl | hc_pos
+  rcases eq_or_lt_of_le (show zero ≤ c from Nat.zero_le c.val) with rfl | hc_pos
   · exact hX0
   · obtain ⟨i, hi, htake_i, hget_i⟩ := exists_index_of_snoc_mem_kmersOf hk hX hX0
     have hi_s : i + (k - 1) < s.length := by rw [length_kmersOf] at hi; omega
@@ -728,7 +734,7 @@ visits every vertex of `DeBruijnVertex α k` exactly once (`Nodup` and every len
 `α` occurs as an infix of `w`). -/
 theorem exists_deBruijn_word (α : Type*) [Fintype α] [Nonempty α] {k : ℕ} (hk : 1 ≤ k) :
     ∃ (w : List α) (hw : w.length = k + (Fintype.card α ^ k - 1)),
-      (deBruijnWalkEquiv α hk (Fintype.card α ^ k - 1) ⟨w, hw⟩).1.Nodup ∧
+      (deBruijnWalkEquiv α hk (Fintype.card α ^ k - 1) ⟨w, hw⟩).val.Nodup ∧
       ∀ u : List α, u.length = k → u <:+: w := by
   let q := Fintype.card α
   have hq : 0 < q := Fintype.card_pos
@@ -744,7 +750,7 @@ theorem exists_deBruijn_word (α : Type*) [Fintype α] [Nonempty α] {k : ℕ} (
   have hlen_km_ge : q ^ k ≤ (kmersOf k s).length := by
     let univVerts := (Finset.univ : Finset (DeBruijnVertex (Fin q) k))
     have hsub : univVerts ⊆ (kmersOf k s).attach.toFinset.image
-        (fun x ↦ DeBruijnVertex.mk x.1 (length_of_mem_kmersOf x.2)) := by
+        (fun x ↦ DeBruijnVertex.mk x.val (length_of_mem_kmersOf x.property)) := by
       intro v _
       have hv_mem : v.val ∈ kmersOf k s := hmem_all v.val v.length_val
       exact Finset.mem_image.mpr ⟨⟨v.val, hv_mem⟩, mem_toFinset.mpr (mem_attach _ _),
@@ -815,7 +821,7 @@ theorem exists_isFactorUnavoidableSet_and_word_of_length (α : Type*) [Fintype �
     obtain ⟨w, hw_len, hnodup_W, _⟩ := exists_deBruijn_word α hk
     let m := Fintype.card α ^ k - 1
     let W := deBruijnWalkEquiv α hk m ⟨w, hw_len⟩
-    have hW_len : W.1.length = m + 1 := W.2.1
+    have hW_len : W.val.length = m + 1 := W.property.1
     let S : Set (List α) := { u : List α | u.length = k + 1 ∧ ¬ u <:+: w }
     refine ⟨S, w, fun _ hu ↦ hu.1, ?_, fun _ hu ↦ hu.2, ?_⟩
     · refine (finite_length_le α w.length).subset fun z hz ↦ ?_
@@ -824,10 +830,10 @@ theorem exists_isFactorUnavoidableSet_and_word_of_length (α : Type*) [Fintype �
       let mz := z.length - k
       have hz_len : z.length = k + mz := by omega
       let Wz := deBruijnWalkEquiv α hk mz ⟨z, hz_len⟩
-      have hWz_len : Wz.1.length = mz + 1 := Wz.2.1
-      have hedge_in_W : ∀ (i : ℕ) (hi : i + 1 < Wz.1.length),
-          ∃ (j : ℕ) (hj : j + 1 < W.1.length),
-            Wz.1[i] = W.1[j] ∧ Wz.1[i + 1] = W.1[j + 1] := by
+      have hWz_len : Wz.val.length = mz + 1 := Wz.property.1
+      have hedge_in_W : ∀ (i : ℕ) (hi : i + 1 < Wz.val.length),
+          ∃ (j : ℕ) (hj : j + 1 < W.val.length),
+            Wz.val[i] = W.val[j] ∧ Wz.val[i + 1] = W.val[j + 1] := by
         intro i hi
         let u := (z.drop i).take (k + 1)
         have hu_len : u.length = k + 1 := length_take_of_le (by
@@ -837,27 +843,27 @@ theorem exists_isFactorUnavoidableSet_and_word_of_length (α : Type*) [Fintype �
         have hu_inf_w : u <:+: w := by
           by_contra hnot; exact hz u ⟨hu_len, hnot⟩ hu_inf_z
         rcases hu_inf_w with ⟨l, r, hlr⟩
-        have hl_lt : l.length + 1 < W.1.length := by
+        have hl_lt : l.length + 1 < W.val.length := by
           rw [hW_len]
           have := congrArg length hlr
           simp only [length_append, hu_len, hw_len] at this; omega
-        have hz_rec : deBruijnVerticesToWord Wz.1 = z :=
+        have hz_rec : deBruijnVerticesToWord Wz.val = z :=
           congrArg Subtype.val ((deBruijnWalkEquiv α hk mz).symm_apply_apply ⟨z, hz_len⟩)
-        have hw_rec : deBruijnVerticesToWord W.1 = w :=
+        have hw_rec : deBruijnVerticesToWord W.val = w :=
           congrArg Subtype.val ((deBruijnWalkEquiv α hk m).symm_apply_apply ⟨w, hw_len⟩)
         have hw_eq : w = l ++ (u ++ r) := by simpa only [append_assoc] using hlr.symm
         refine ⟨l.length, hl_lt, ?_, ?_⟩
         · ext1
-          rw [← drop_take_deBruijnVerticesToWord hk Wz.1 Wz.2.2 i (by omega), hz_rec,
-            ← drop_take_deBruijnVerticesToWord hk W.1 W.2.2 l.length (by omega), hw_rec]
+          rw [← drop_take_deBruijnVerticesToWord hk Wz.val Wz.property.2 i (by omega), hz_rec,
+            ← drop_take_deBruijnVerticesToWord hk W.val W.property.2 l.length (by omega), hw_rec]
           have h1 : (z.drop i).take k = u.take k := by
             simp only [u, take_take]; rw [Nat.min_eq_left (by omega)]
           have h2 : (w.drop l.length).take k = u.take k := by
             rw [hw_eq, drop_left, take_append_of_le_length (by omega)]
           exact h1.trans h2.symm
         · ext1
-          rw [← drop_take_deBruijnVerticesToWord hk Wz.1 Wz.2.2 (i + 1) hi, hz_rec,
-            ← drop_take_deBruijnVerticesToWord hk W.1 W.2.2 (l.length + 1) hl_lt, hw_rec]
+          rw [← drop_take_deBruijnVerticesToWord hk Wz.val Wz.property.2 (i + 1) hi, hz_rec,
+            ← drop_take_deBruijnVerticesToWord hk W.val W.property.2 (l.length + 1) hl_lt, hw_rec]
           have h1 : (z.drop (i + 1)).take k = u.drop 1 := by
             have hdz : z.drop i = z[i]'(by rw [hWz_len] at hi; omega) :: z.drop (i + 1) :=
               drop_eq_getElem_cons (by rw [hWz_len] at hi; omega)
@@ -872,8 +878,8 @@ theorem exists_isFactorUnavoidableSet_and_word_of_length (α : Type*) [Fintype �
             rw [hw_eq', ← hlen_lu1, drop_left, take_left' hdu_len]
           exact h1.trans h2.symm
       obtain ⟨j₀, hj₀_lt, h0_eq, _⟩ := hedge_in_W 0 (by omega)
-      have htrack : ∀ (i : ℕ) (hi : i < Wz.1.length),
-          ∃ (hj : j₀ + i < W.1.length), Wz.1[i] = W.1[j₀ + i] := by
+      have htrack : ∀ (i : ℕ) (hi : i < Wz.val.length),
+          ∃ (hj : j₀ + i < W.val.length), Wz.val[i] = W.val[j₀ + i] := by
         intro i
         induction i with
         | zero => exact fun _ ↦ ⟨by omega, by simpa only [Nat.add_zero] using h0_eq⟩

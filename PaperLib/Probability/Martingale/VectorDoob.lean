@@ -41,6 +41,8 @@ Fefferman–Stein weighted duality method.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces, Vol. I:
   Martingales and Littlewood-Paley Theory*, Springer, 2016, Theorems 3.2.3 and 3.2.7,
   DOI: `10.1007/978-3-319-48520-1`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -156,7 +158,8 @@ private lemma memLp_sq_of_memLp_two_mul {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] {μ : Measure Ω} {r : ℝ} {f : Ω → E}
     (hf : MemLp f (ENNReal.ofReal (2 * r)) μ) :
     MemLp (fun ω ↦ ‖f ω‖ ^ 2) (ENNReal.ofReal r) μ := by
-  have hdiv := hf.norm.norm_rpow_div (ENNReal.ofReal 2)
+  have hdiv := hf.norm.norm_rpow_div (q := ENNReal.ofReal 2)
+    (Or.inr (ENNReal.ofReal_ne_zero_iff.mpr zero_lt_two)) ENNReal.ofReal_ne_top
   have hquot : ENNReal.ofReal (2 * r) / ENNReal.ofReal 2 = ENNReal.ofReal r := by
     rw [← ENNReal.ofReal_div_of_pos zero_lt_two]; congr 1; ring
   rw [ENNReal.toReal_ofReal zero_le_two, hquot] at hdiv
@@ -255,7 +258,7 @@ theorem integral_mul_sq_partialSups_condExp_le {Ω E : Type*} [mΩ : MeasurableS
   have hw_Lp : ∀ k, MemLp (w k) (ENNReal.ofReal r') μ := fun k ↦
     (MemLp.condExp (m := 𝒢 k) hr'_ge hh_Lp).ae_eq (hw_ae k).symm
   have hhStar_Lp : MemLp hStar (ENNReal.ofReal r') μ :=
-    (martingale_condExp h 𝒢 μ).submartingale.posPart.memLp_partialSups
+    (martingale_condExp h 𝒢 μ).submartingale.pos.memLp_partialSups
       (fun _ ↦ .of_forall fun _ ↦ le_max_right _ 0) hr'_ge (hw_Lp N)
   have hhStar_nn : ∀ ω, 0 ≤ hStar ω := fun ω ↦
     (le_max_right (μ[h | 𝒢 0] ω) 0).trans (le_partialSups_of_le w (Nat.zero_le N) ω)
@@ -415,13 +418,14 @@ theorem integral_rpow_sum_mul_sq_partialSups_condExp_le {Ω ι E : Type*} [mΩ :
   let h : Ω → ℝ := fun ω ↦ G ω ^ (r - 1)
   have hh_nn : ∀ ω, 0 ≤ h ω := fun ω ↦ Real.rpow_nonneg (hG_nn ω) (r - 1)
   have hh_Lp : MemLp h (ENNReal.ofReal r') μ := by
-    have hdiv := hG_Lp.norm_rpow_div (ENNReal.ofReal (r - 1))
+    have hdiv := hG_Lp.norm_rpow_div (q := ENNReal.ofReal (r - 1))
+      (Or.inr (ENNReal.ofReal_ne_zero_iff.mpr hr1)) ENNReal.ofReal_ne_top
     rw [ENNReal.toReal_ofReal hr1.le, ← ENNReal.ofReal_div_of_pos hr1] at hdiv
     exact hdiv.ae_eq (.of_forall fun ω ↦ by dsimp only [h]; rw [Real.norm_of_nonneg (hG_nn ω)])
   let wProc : ℕ → Ω → ℝ := fun k ω ↦ max (μ[h | 𝒢 k] ω) 0
   let hStar : Ω → ℝ := fun ω ↦ partialSups wProc N ω
   have hwProc_submg : Submartingale wProc 𝒢 μ :=
-    (martingale_condExp h 𝒢 μ).submartingale.posPart
+    (martingale_condExp h 𝒢 μ).submartingale.pos
   have hwProc_ae : wProc N =ᵐ[μ] μ[h | 𝒢 N] :=
     (condExp_nonneg (m := 𝒢 N) (.of_forall hh_nn)).mono fun _ hω ↦ max_eq_left hω
   have hwProc_Lp : MemLp (wProc N) (ENNReal.ofReal r') μ :=

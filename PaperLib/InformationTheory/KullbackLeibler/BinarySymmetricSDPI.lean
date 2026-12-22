@@ -44,6 +44,11 @@ All results are proved under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Chun Hei Michael Shiu, *Counterexample to a Proposed Capacity Characterization of the Relay
+  Channel*, arXiv:2609.18727 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

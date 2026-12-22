@@ -65,6 +65,11 @@ Structures*, 1998; and Ji and Telgarsky, *NeurIPS* 33, 2020) under standard Lean
   `VariationalAnalysis.isSmoothDesingularizingOn_two_mul_sqrt`,
   `VariationalAnalysis.homogeneousAngleSq_unbounded_kl`,
   `VariationalAnalysis.not_exists_unbounded_kl_invNormSq`.
+
+## References
+
+* Akshay Kumar, Jarvis Haupt, *Early Directional Convergence in Deep Homogeneous Neural Networks
+  for Small Initializations*, arXiv:2403.08121 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

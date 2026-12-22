@@ -158,7 +158,7 @@ theorem choose_le_card_of_isPolyUnisolventOn {d deg : ℕ} {ι : Type*} [Fintype
       map_smul' := fun _ _ ↦ rfl }
   have hinj : Function.Injective ev :=
     (injective_iff_map_eq_zero ev).mpr fun p hp ↦
-      Subtype.ext (huni p.1 p.2 fun i ↦ congrFun hp i)
+      Subtype.ext (huni p.val p.property fun i ↦ congrFun hp i)
   have hle := LinearMap.finrank_le_finrank_of_injective hinj
   rwa [finrank_euclideanPolySubspace, Module.finrank_pi] at hle
 
@@ -173,17 +173,17 @@ nodes `x : ι → EuclideanSpace ℝ (Fin d)` and multi-indices
 `α : MvPolynomial.PrincipalLattice d deg`. -/
 def polyEvalMatrix (d deg : ℕ) {ι : Type*} (x : ι → EuclideanSpace ℝ (Fin d)) :
     Matrix ι (MvPolynomial.PrincipalLattice d deg) ℝ :=
-  Matrix.of fun i α ↦ euclideanMonomial d α.1 (x i)
+  Matrix.of fun i α ↦ euclideanMonomial d α.val (x i)
 
 /-- Definitional formula for `RadialBasis.polyEvalMatrix`. -/
 theorem polyEvalMatrix_def (d deg : ℕ) {ι : Type*} (x : ι → EuclideanSpace ℝ (Fin d)) :
-    polyEvalMatrix d deg x = Matrix.of fun i α ↦ euclideanMonomial d α.1 (x i) := rfl
+    polyEvalMatrix d deg x = Matrix.of fun i α ↦ euclideanMonomial d α.val (x i) := rfl
 
 /-- Entry formula for `RadialBasis.polyEvalMatrix`. -/
 @[simp, grind =]
 theorem polyEvalMatrix_apply (d deg : ℕ) {ι : Type*} (x : ι → EuclideanSpace ℝ (Fin d))
     (i : ι) (α : MvPolynomial.PrincipalLattice d deg) :
-    polyEvalMatrix d deg x i α = euclideanMonomial d α.1 (x i) := rfl
+    polyEvalMatrix d deg x i α = euclideanMonomial d α.val (x i) := rfl
 
 /-- The polyharmonic spline kernel Gram matrix $A_{i,j} = \Phi_\ell(x_i, x_j)$. -/
 noncomputable def phsKernelMatrix (ℓ : ℕ) {d : ℕ} {ι : Type*}
@@ -237,8 +237,8 @@ theorem phsSaddleMatrix_mulVec_eq_iff {d ℓ deg : ℕ} {ι : Type*} [Fintype ι
     {c rhs₁ : ι → ℝ} {a rhs₂ : MvPolynomial.PrincipalLattice d deg → ℝ} :
     phsSaddleMatrix d ℓ deg x *ᵥ Sum.elim c a = Sum.elim rhs₁ rhs₂ ↔
       (∀ i, ∑ j, c j * polyharmonicKernel ℓ (x i) (x j) +
-          ∑ α, a α * euclideanMonomial d α.1 (x i) = rhs₁ i) ∧
-        (∀ α, ∑ j, c j * euclideanMonomial d α.1 (x j) = rhs₂ α) := by
+          ∑ α, a α * euclideanMonomial d α.val (x i) = rhs₁ i) ∧
+        (∀ α, ∑ j, c j * euclideanMonomial d α.val (x j) = rhs₂ α) := by
   rw [phsSaddleMatrix_def, Matrix.fromBlocks_mulVec, Matrix.zero_mulVec, add_zero]
   have hL : (Sum.elim c a) ∘ Sum.inl = c := funext fun _ ↦ rfl
   have hR : (Sum.elim c a) ∘ Sum.inr = a := funext fun _ ↦ rfl
@@ -273,9 +273,9 @@ theorem phsSaddleMatrix_mulVec_iff {d ℓ deg : ℕ} {ι : Type*} [Fintype ι]
     {c f : ι → ℝ} {a : MvPolynomial.PrincipalLattice d deg → ℝ} :
     phsSaddleMatrix d ℓ deg x *ᵥ Sum.elim c a = Sum.elim f 0 ↔
       (∀ i, ∑ j, c j * polyharmonicKernel ℓ (x i) (x j) +
-          ∑ α, a α * euclideanMonomial d α.1 (x i) = f i) ∧
+          ∑ α, a α * euclideanMonomial d α.val (x i) = f i) ∧
         (∀ α : MvPolynomial.PrincipalLattice d deg,
-          ∑ j, c j * euclideanMonomial d α.1 (x j) = 0) :=
+          ∑ j, c j * euclideanMonomial d α.val (x j) = 0) :=
   phsSaddleMatrix_mulVec_eq_iff
 
 /-- Expansion of a polynomial `p ∈ euclideanPolySubspace d deg` in the canonical monomial basis
@@ -283,9 +283,9 @@ theorem phsSaddleMatrix_mulVec_iff {d ℓ deg : ℕ} {ι : Type*} [Fintype ι]
 private lemma eq_sum_euclideanPolyBasis_repr {d deg : ℕ} {p : EuclideanSpace ℝ (Fin d) → ℝ}
     (hp : p ∈ euclideanPolySubspace d deg) (z : EuclideanSpace ℝ (Fin d)) :
     ∑ α : MvPolynomial.PrincipalLattice d deg,
-      (euclideanPolyBasis d deg).repr ⟨p, hp⟩ α * euclideanMonomial d α.1 z = p z := by
+      (euclideanPolyBasis d deg).repr ⟨p, hp⟩ α * euclideanMonomial d α.val z = p z := by
   have hfun : (∑ α : MvPolynomial.PrincipalLattice d deg,
-      (euclideanPolyBasis d deg).repr ⟨p, hp⟩ α • euclideanMonomial d α.1) = p := by
+      (euclideanPolyBasis d deg).repr ⟨p, hp⟩ α • euclideanMonomial d α.val) = p := by
     have h := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
       ((euclideanPolyBasis d deg).sum_repr ⟨p, hp⟩)
     simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis] using h
@@ -295,32 +295,33 @@ private lemma eq_sum_euclideanPolyBasis_repr {d deg : ℕ} {p : EuclideanSpace �
 `euclideanPolySubspace d deg`. -/
 private lemma sum_mul_euclideanMonomial_mem {d deg : ℕ}
     (a : MvPolynomial.PrincipalLattice d deg → ℝ) :
-    (fun u ↦ ∑ α, a α * euclideanMonomial d α.1 u) ∈ euclideanPolySubspace d deg := by
-  have hfun : (fun u ↦ ∑ α, a α * euclideanMonomial d α.1 u) =
-      ∑ α : MvPolynomial.PrincipalLattice d deg, a α • euclideanMonomial d α.1 := by
+    (fun u ↦ ∑ α, a α * euclideanMonomial d α.val u) ∈ euclideanPolySubspace d deg := by
+  have hfun : (fun u ↦ ∑ α, a α * euclideanMonomial d α.val u) =
+      ∑ α : MvPolynomial.PrincipalLattice d deg, a α • euclideanMonomial d α.val := by
     ext u; simp [Finset.sum_apply]
   rw [hfun]
   exact (euclideanPolySubspace d deg).sum_mem fun α _ ↦
-    (euclideanPolySubspace d deg).smul_mem (a α) (euclideanMonomial_mem_euclideanPolySubspace α.2)
+    (euclideanPolySubspace d deg).smul_mem (a α)
+        (euclideanMonomial_mem_euclideanPolySubspace α.property)
 
 /-- If weights `c : ι → ℝ` annihilate every monomial of degree at most `deg` at nodes `x`, then
 they annihilate the entire polynomial subspace `euclideanPolySubspace d deg`. -/
 private lemma sum_mul_eq_zero_of_monomials {d deg : ℕ} {ι : Type*} [Fintype ι]
     {x : ι → EuclideanSpace ℝ (Fin d)} {c : ι → ℝ}
     (hmon : ∀ α : MvPolynomial.PrincipalLattice d deg,
-      ∑ i, c i * euclideanMonomial d α.1 (x i) = 0)
+      ∑ i, c i * euclideanMonomial d α.val (x i) = 0)
     {q : EuclideanSpace ℝ (Fin d) → ℝ} (hq : q ∈ euclideanPolySubspace d deg) :
     ∑ i, c i * q (x i) = 0 := by
   have hq_exp : ∀ i, q (x i) = ∑ α,
-      (euclideanPolyBasis d deg).repr ⟨q, hq⟩ α * euclideanMonomial d α.1 (x i) :=
+      (euclideanPolyBasis d deg).repr ⟨q, hq⟩ α * euclideanMonomial d α.val (x i) :=
     fun i ↦ (eq_sum_euclideanPolyBasis_repr hq (x i)).symm
   calc
     ∑ i, c i * q (x i) =
         ∑ i, ∑ α, c i * ((euclideanPolyBasis d deg).repr ⟨q, hq⟩ α *
-          euclideanMonomial d α.1 (x i)) :=
+          euclideanMonomial d α.val (x i)) :=
       Finset.sum_congr rfl fun i _ ↦ by rw [hq_exp i, Finset.mul_sum]
     _ = ∑ α, (euclideanPolyBasis d deg).repr ⟨q, hq⟩ α *
-          ∑ i, c i * euclideanMonomial d α.1 (x i) := by
+          ∑ i, c i * euclideanMonomial d α.val (x i) := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [Finset.mul_sum]
@@ -352,7 +353,7 @@ theorem not_isUnit_phsSaddleMatrix_of_not_isPolyUnisolventOn {d ℓ deg : ℕ} {
     apply hpne
     ext z
     rw [← eq_sum_euclideanPolyBasis_repr hp z]
-    change ∑ α, a α * euclideanMonomial d α.1 z = 0
+    change ∑ α, a α * euclideanMonomial d α.val z = 0
     simp [ha0]
   intro hunit
   have hinj := Matrix.mulVec_injective_iff_isUnit.mpr hunit
@@ -423,17 +424,17 @@ theorem isUnit_phsSaddleMatrix_iff_isPolyUnisolventOn {d ℓ deg : ℕ} {ι : Ty
               = (s * s) * (c (eι j) * polyharmonicKernel ℓ (x (eι k)) (x (eι j))) := by ring
           _ = c (eι j) * polyharmonicKernel ℓ (x (eι k)) (x (eι j)) := by rw [hs_sq, one_mul]
       have hsum2 : ∑ l, a (eQ l) * (bFin l : EuclideanSpace ℝ (Fin d) → ℝ) (x (eι k)) =
-          ∑ α, a α * euclideanMonomial d α.1 (x (eι k)) := by
-        rw [Fintype.sum_equiv eQ _ (fun α ↦ a α * euclideanMonomial d α.1 (x (eι k)))]
+          ∑ α, a α * euclideanMonomial d α.val (x (eι k)) := by
+        rw [Fintype.sum_equiv eQ _ (fun α ↦ a α * euclideanMonomial d α.val (x (eι k)))]
         intro l
         simp [bFin, Module.Basis.reindex_apply, coe_euclideanPolyBasis]
       rw [hsum1, hsum2]
       exact h1 (eι k)
     · have hsum :
           ∑ j, (s * c (eι j)) * (bFin l : EuclideanSpace ℝ (Fin d) → ℝ) (x (eι j)) =
-            s * ∑ j : ι, c j * euclideanMonomial d (eQ l).1 (x j) := by
+            s * ∑ j : ι, c j * euclideanMonomial d (eQ l).val (x j) := by
         rw [Finset.mul_sum,
-          Fintype.sum_equiv eι _ (fun j ↦ s * (c j * euclideanMonomial d (eQ l).1 (x j)))]
+          Fintype.sum_equiv eι _ (fun j ↦ s * (c j * euclideanMonomial d (eQ l).val (x j)))]
         intro j
         simp only [bFin, Module.Basis.reindex_apply, Equiv.symm_symm, coe_euclideanPolyBasis]
         ring
@@ -483,7 +484,7 @@ noncomputable def polyharmonicInterpolant (d ℓ deg : ℕ) {ι : Type*} [Fintyp
     [DecidableEq ι] (x : ι → EuclideanSpace ℝ (Fin d))
     (f : EuclideanSpace ℝ (Fin d) → ℝ) (z : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∑ i, phsCoeffs d ℓ deg x f (Sum.inl i) * polyharmonicKernel ℓ z (x i) +
-    ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.1 z
+    ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.val z
 
 /-- Definitional formula for `RadialBasis.polyharmonicInterpolant`. -/
 theorem polyharmonicInterpolant_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -491,7 +492,7 @@ theorem polyharmonicInterpolant_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] 
     (z : EuclideanSpace ℝ (Fin d)) :
     polyharmonicInterpolant d ℓ deg x f z =
       ∑ i, phsCoeffs d ℓ deg x f (Sum.inl i) * polyharmonicKernel ℓ z (x i) +
-        ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.1 z := rfl
+        ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.val z := rfl
 
 /-- When `phsSaddleMatrix d ℓ deg x` is invertible, `phsCoeffs d ℓ deg x f` solves the
 saddle-point linear system with data `Sum.elim (f ∘ x) 0`. -/
@@ -531,7 +532,7 @@ theorem sum_phsCoeffs_mul_monomial_eq_zero {d ℓ deg : ℕ} {ι : Type*} [Finty
     [DecidableEq ι] {x : ι → EuclideanSpace ℝ (Fin d)}
     (hunit : IsUnit (phsSaddleMatrix d ℓ deg x)) (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (α : MvPolynomial.PrincipalLattice d deg) :
-    ∑ i, phsCoeffs d ℓ deg x f (Sum.inl i) * euclideanMonomial d α.1 (x i) = 0 := by
+    ∑ i, phsCoeffs d ℓ deg x f (Sum.inl i) * euclideanMonomial d α.val (x i) = 0 := by
   have h := phsSaddleMatrix_mulVec_phsCoeffs hunit f
   have helim : phsCoeffs d ℓ deg x f =
       Sum.elim (fun j ↦ phsCoeffs d ℓ deg x f (Sum.inl j))
@@ -648,7 +649,7 @@ theorem continuous_polyharmonicInterpolant {d ℓ deg : ℕ} {ι : Type*} [Finty
   · refine continuous_finsetSum Finset.univ fun i _ ↦ continuous_const.mul ?_
     exact (continuous_polyharmonicKernel hℓ).comp (continuous_id.prodMk continuous_const)
   · refine continuous_finsetSum Finset.univ fun α _ ↦ continuous_const.mul ?_
-    exact (contDiff_euclideanMonomial d α.1 0).continuous
+    exact (contDiff_euclideanMonomial d α.val 0).continuous
 
 /-- **Off-node $C^n$ regularity**: at any point `z ∉ Set.range x`, `polyharmonicInterpolant` is
 $C^n$-smooth for every regularity order `n` (in particular $C^\infty$). -/
@@ -662,7 +663,7 @@ theorem contDiffAt_polyharmonicInterpolant {d ℓ deg : ℕ} {ι : Type*} [Finty
   · refine ContDiffAt.sum fun i _ ↦ contDiffAt_const.mul ?_
     exact contDiffAt_polyharmonicKernel ℓ n (fun h ↦ hz ⟨i, h.symm⟩)
   · refine ContDiffAt.sum fun α _ ↦ contDiffAt_const.mul ?_
-    exact (contDiff_euclideanMonomial d α.1 n).contDiffAt
+    exact (contDiff_euclideanMonomial d α.val n).contDiffAt
 
 /-- Rigid-motion invariance of invertibility of `phsSaddleMatrix d ℓ deg x`. -/
 private lemma isUnit_phsSaddleMatrix_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*}
@@ -688,7 +689,7 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add {d ℓ deg : ℕ} {ι : T
       Sum.elim (0 : ι → ℝ) (0 : MvPolynomial.PrincipalLattice d deg → ℝ) from
     by ext k; cases k <;> rfl, phsSaddleMatrix_mulVec_iff] at hv0
   let qv : EuclideanSpace ℝ (Fin d) → ℝ :=
-    fun y ↦ ∑ α, av α * euclideanMonomial d α.1 y
+    fun y ↦ ∑ α, av α * euclideanMonomial d α.val y
   have hqv_back_mem : (fun u ↦ qv (Q u + b)) ∈ euclideanPolySubspace d deg :=
     comp_linearMap_add_mem_euclideanPolySubspace (sum_mul_euclideanMonomial_mem av)
       Q.toLinearEquiv.toLinearMap b
@@ -702,10 +703,10 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add {d ℓ deg : ℕ} {ι : T
     · have h1i := hv0.1 i
       simp only [x', hker_iso] at h1i
       rw [eq_sum_euclideanPolyBasis_repr hqv_back_mem (x i)]; exact h1i
-    · have hmem : (fun y ↦ euclideanMonomial d α.1 (Q.symm y + (-Q.symm b))) ∈
+    · have hmem : (fun y ↦ euclideanMonomial d α.val (Q.symm y + (-Q.symm b))) ∈
           euclideanPolySubspace d deg :=
         comp_linearMap_add_mem_euclideanPolySubspace
-          (euclideanMonomial_mem_euclideanPolySubspace α.2) Q.symm.toLinearEquiv.toLinearMap
+          (euclideanMonomial_mem_euclideanPolySubspace α.property) Q.symm.toLinearEquiv.toLinearMap
           (-Q.symm b)
       simpa [x'] using sum_mul_eq_zero_of_monomials hv0.2 hmem
   have hpull0 : Sum.elim cv av_back = 0 :=
@@ -716,12 +717,12 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add {d ℓ deg : ℕ} {ι : T
     ext y
     have hback_val : qv (Q (Q.symm (y - b)) + b) = 0 := by
       rw [← eq_sum_euclideanPolyBasis_repr hqv_back_mem (Q.symm (y - b))]
-      change ∑ α, av_back α * euclideanMonomial d α.1 (Q.symm (y - b)) = 0
+      change ∑ α, av_back α * euclideanMonomial d α.val (Q.symm (y - b)) = 0
       simp [hav_back0]
     simpa using hback_val
   have hav0 : av = 0 := by
     have hlin : ∑ α : MvPolynomial.PrincipalLattice d deg,
-        av α • euclideanMonomial d α.1 = 0 := by
+        av α • euclideanMonomial d α.val = 0 := by
       ext y; simpa [qv, Finset.sum_apply] using congrFun hqv0 y
     exact funext (Fintype.linearIndependent_iff.mp
       (linearIndependent_euclideanMonomial d deg) av hlin)
@@ -750,7 +751,7 @@ theorem polyharmonicInterpolant_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*}
   let c : ι → ℝ := fun i ↦ phsCoeffs d ℓ deg x f (Sum.inl i)
   let a : MvPolynomial.PrincipalLattice d deg → ℝ :=
     fun α ↦ phsCoeffs d ℓ deg x f (Sum.inr α)
-  let p : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ ∑ α, a α * euclideanMonomial d α.1 u
+  let p : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ ∑ α, a α * euclideanMonomial d α.val u
   let p' : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ p (Q.symm y + (-Q.symm b))
   have hp'_mem : p' ∈ euclideanPolySubspace d deg :=
     comp_linearMap_add_mem_euclideanPolySubspace (sum_mul_euclideanMonomial_mem a)
@@ -758,7 +759,7 @@ theorem polyharmonicInterpolant_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*}
   let a' : MvPolynomial.PrincipalLattice d deg → ℝ :=
     (euclideanPolyBasis d deg).repr ⟨p', hp'_mem⟩
   have hp'_eval : ∀ u : EuclideanSpace ℝ (Fin d),
-      ∑ α, a' α * euclideanMonomial d α.1 (Q u + b) = p u := fun u ↦ by
+      ∑ α, a' α * euclideanMonomial d α.val (Q u + b) = p u := fun u ↦ by
     rw [eq_sum_euclideanPolyBasis_repr hp'_mem (Q u + b)]; simp [p']
   have hsol_orig := phsSaddleMatrix_mulVec_phsCoeffs hunit f
   have helim_orig : phsCoeffs d ℓ deg x f = Sum.elim c a := by ext k; cases k <;> rfl
@@ -770,9 +771,9 @@ theorem polyharmonicInterpolant_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*}
     · simp only [x', f', hker_iso, hp'_eval (x i), add_sub_cancel_right,
         LinearIsometryEquiv.symm_apply_apply]
       exact hsol_orig.1 i
-    · have hmem : (fun u ↦ euclideanMonomial d α.1 (Q u + b)) ∈ euclideanPolySubspace d deg :=
+    · have hmem : (fun u ↦ euclideanMonomial d α.val (Q u + b)) ∈ euclideanPolySubspace d deg :=
         comp_linearMap_add_mem_euclideanPolySubspace
-          (euclideanMonomial_mem_euclideanPolySubspace α.2) Q.toLinearEquiv.toLinearMap b
+          (euclideanMonomial_mem_euclideanPolySubspace α.property) Q.toLinearEquiv.toLinearMap b
       exact sum_mul_eq_zero_of_monomials hsol_orig.2 hmem
   have hcoeffs' : Sum.elim c a' = phsCoeffs d ℓ deg x' f' :=
     phsCoeffs_eq_of_mulVec_eq (isUnit_phsSaddleMatrix_comp_isometry_add hunit Q b) hsol'
@@ -871,7 +872,7 @@ theorem sum_rbfFunctionalWeights_mul_monomial_eq {d ℓ deg : ℕ} {ι : Type*}
     [Fintype ι] [DecidableEq ι] {x : ι → EuclideanSpace ℝ (Fin d)}
     (hunit : IsUnit (phsSaddleMatrix d ℓ deg x)) (mΦ : ι → ℝ)
     (mP : MvPolynomial.PrincipalLattice d deg → ℝ) (α : MvPolynomial.PrincipalLattice d deg) :
-    ∑ i, rbfFunctionalWeights d ℓ deg x mΦ mP i * euclideanMonomial d α.1 (x i) = mP α :=
+    ∑ i, rbfFunctionalWeights d ℓ deg x mΦ mP i * euclideanMonomial d α.val (x i) = mP α :=
   (phsSaddleMatrix_mulVec_eq_iff.mp
     (phsSaddleMatrix_mulVec_rbfFunctionalWeights hunit mΦ mP)).2 α
 
@@ -886,12 +887,12 @@ theorem sum_rbfFunctionalWeights_mul_eq_apply_polyharmonicInterpolant {d ℓ deg
     (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     ∑ i, rbfFunctionalWeights d ℓ deg x
         (fun j ↦ L fun z ↦ polyharmonicKernel ℓ z (x j))
-        (fun α ↦ L (euclideanMonomial d α.1)) i * f (x i) =
+        (fun α ↦ L (euclideanMonomial d α.val)) i * f (x i) =
       L (polyharmonicInterpolant d ℓ deg x f) := by
   rw [sum_rbfFunctionalWeights_mul_eq hunit]
   have hfun : polyharmonicInterpolant d ℓ deg x f =
       (∑ i, phsCoeffs d ℓ deg x f (Sum.inl i) • (fun z ↦ polyharmonicKernel ℓ z (x i))) +
-        ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) • euclideanMonomial d α.1 := by
+        ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) • euclideanMonomial d α.val := by
     ext z
     simp [polyharmonicInterpolant_def, Finset.sum_apply]
   rw [hfun, map_add, map_sum, map_sum]
@@ -907,7 +908,7 @@ theorem sum_rbfFunctionalWeights_mul_eq_of_mem_euclideanPolySubspace {d ℓ deg 
     {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ euclideanPolySubspace d deg) :
     ∑ i, rbfFunctionalWeights d ℓ deg x
         (fun j ↦ L fun z ↦ polyharmonicKernel ℓ z (x j))
-        (fun α ↦ L (euclideanMonomial d α.1)) i * p (x i) = L p := by
+        (fun α ↦ L (euclideanMonomial d α.val)) i * p (x i) = L p := by
   rw [sum_rbfFunctionalWeights_mul_eq_apply_polyharmonicInterpolant hunit L p]
   congr 1
   exact funext (polyharmonicInterpolant_eq_of_mem_euclideanPolySubspace hunit hp)
@@ -919,7 +920,7 @@ noncomputable def rbfQuadratureWeights (d ℓ deg : ℕ) {ι : Type*} [Fintype �
     (E : Set (EuclideanSpace ℝ (Fin d))) : ι → ℝ :=
   rbfFunctionalWeights d ℓ deg x
     (fun j ↦ ∫ z in E, polyharmonicKernel ℓ z (x j) ∂μ)
-    (fun α ↦ ∫ z in E, euclideanMonomial d α.1 z ∂μ)
+    (fun α ↦ ∫ z in E, euclideanMonomial d α.val z ∂μ)
 
 /-- Definitional formula for `RadialBasis.rbfQuadratureWeights`. -/
 theorem rbfQuadratureWeights_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -928,7 +929,7 @@ theorem rbfQuadratureWeights_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [De
     rbfQuadratureWeights d ℓ deg x μ E =
       rbfFunctionalWeights d ℓ deg x
         (fun j ↦ ∫ z in E, polyharmonicKernel ℓ z (x j) ∂μ)
-        (fun α ↦ ∫ z in E, euclideanMonomial d α.1 z ∂μ) := rfl
+        (fun α ↦ ∫ z in E, euclideanMonomial d α.val z ∂μ) := rfl
 
 /-- **Exact integration of the polyharmonic spline interpolant**: when `phsSaddleMatrix d ℓ deg x`
 is invertible and the kernel sections and monomials are integrable on `E`, the quadrature rule
@@ -939,7 +940,7 @@ theorem sum_rbfQuadratureWeights_mul_eq_setIntegral_polyharmonicInterpolant {d �
     {μ : Measure (EuclideanSpace ℝ (Fin d))} {E : Set (EuclideanSpace ℝ (Fin d))}
     (hΦ_int : ∀ i, IntegrableOn (fun z ↦ polyharmonicKernel ℓ z (x i)) E μ)
     (hP_int : ∀ α : MvPolynomial.PrincipalLattice d deg,
-      IntegrableOn (euclideanMonomial d α.1) E μ)
+      IntegrableOn (euclideanMonomial d α.val) E μ)
     (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * f (x i) =
       ∫ z in E, polyharmonicInterpolant d ℓ deg x f z ∂μ := by
@@ -949,7 +950,7 @@ theorem sum_rbfQuadratureWeights_mul_eq_setIntegral_polyharmonicInterpolant {d �
       E μ :=
     integrable_finsetSum _ fun i _ ↦ (hΦ_int i).const_mul _
   have h2_int : IntegrableOn
-      (fun z ↦ ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.1 z) E μ :=
+      (fun z ↦ ∑ α, phsCoeffs d ℓ deg x f (Sum.inr α) * euclideanMonomial d α.val z) E μ :=
     integrable_finsetSum _ fun α _ ↦ (hP_int α).const_mul _
   symm
   simp only [polyharmonicInterpolant_def]
@@ -968,34 +969,34 @@ theorem sum_rbfQuadratureWeights_mul_eq_setIntegral_of_mem_euclideanPolySubspace
     (hunit : IsUnit (phsSaddleMatrix d ℓ deg x))
     {μ : Measure (EuclideanSpace ℝ (Fin d))} {E : Set (EuclideanSpace ℝ (Fin d))}
     (hP_int : ∀ α : MvPolynomial.PrincipalLattice d deg,
-      IntegrableOn (euclideanMonomial d α.1) E μ)
+      IntegrableOn (euclideanMonomial d α.val) E μ)
     {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ euclideanPolySubspace d deg) :
     ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * p (x i) = ∫ z in E, p z ∂μ := by
   let a : MvPolynomial.PrincipalLattice d deg → ℝ := (euclideanPolyBasis d deg).repr ⟨p, hp⟩
-  have hp_eq : ∀ z, p z = ∑ α, a α * euclideanMonomial d α.1 z :=
+  have hp_eq : ∀ z, p z = ∑ α, a α * euclideanMonomial d α.val z :=
     fun z ↦ (eq_sum_euclideanPolyBasis_repr hp z).symm
   have hsum : ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * p (x i) =
       ∑ α, a α *
-        (∑ i, rbfQuadratureWeights d ℓ deg x μ E i * euclideanMonomial d α.1 (x i)) := by
+        (∑ i, rbfQuadratureWeights d ℓ deg x μ E i * euclideanMonomial d α.val (x i)) := by
     calc
       ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * p (x i)
           = ∑ i, ∑ α, rbfQuadratureWeights d ℓ deg x μ E i *
-              (a α * euclideanMonomial d α.1 (x i)) :=
+              (a α * euclideanMonomial d α.val (x i)) :=
         Finset.sum_congr rfl fun i _ ↦ by rw [hp_eq (x i), Finset.mul_sum]
       _ = ∑ α, a α * ∑ i, rbfQuadratureWeights d ℓ deg x μ E i *
-              euclideanMonomial d α.1 (x i) := by
+              euclideanMonomial d α.val (x i) := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hsum]
   have hmom : ∀ α : MvPolynomial.PrincipalLattice d deg,
-      ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * euclideanMonomial d α.1 (x i) =
-        ∫ z in E, euclideanMonomial d α.1 z ∂μ :=
+      ∑ i, rbfQuadratureWeights d ℓ deg x μ E i * euclideanMonomial d α.val (x i) =
+        ∫ z in E, euclideanMonomial d α.val z ∂μ :=
     fun α ↦ sum_rbfFunctionalWeights_mul_monomial_eq hunit _ _ α
   simp_rw [hmom]
   symm
-  rw [show (fun z ↦ p z) = fun z ↦ ∑ α, a α * euclideanMonomial d α.1 z from funext hp_eq,
+  rw [show (fun z ↦ p z) = fun z ↦ ∑ α, a α * euclideanMonomial d α.val z from funext hp_eq,
     integral_finsetSum _ fun α _ ↦ (hP_int α).const_mul _]
   exact Finset.sum_congr rfl fun α _ ↦ integral_const_mul _ _
 
@@ -1010,7 +1011,7 @@ theorem sum_rbfQuadratureWeights_eq_measureReal {d ℓ deg : ℕ} {ι : Type*}
   let α₀ : MvPolynomial.PrincipalLattice d deg := ⟨0, by simp⟩
   have h0 := sum_rbfFunctionalWeights_mul_monomial_eq hunit
     (fun j ↦ ∫ z in E, polyharmonicKernel ℓ z (x j) ∂μ)
-    (fun α ↦ ∫ z in E, euclideanMonomial d α.1 z ∂μ) α₀
+    (fun α ↦ ∫ z in E, euclideanMonomial d α.val z ∂μ) α₀
   simpa [rbfQuadratureWeights_def, α₀, Measure.real] using h0
 
 end FunctionalWeights
@@ -1024,7 +1025,7 @@ the single node `0` is unisolvent for constant polynomials `euclideanPolySubspac
 theorem isPolyUnisolventOn_fin_one_zero :
     IsPolyUnisolventOn 1 0 (fun _ : Fin 1 ↦ (0 : EuclideanSpace ℝ (Fin 1))) := by
   intro p hp hvan
-  have hzero : ∀ α : MvPolynomial.PrincipalLattice 1 0, α.1 = 0 := fun α ↦ by
+  have hzero : ∀ α : MvPolynomial.PrincipalLattice 1 0, α.val = 0 := fun α ↦ by
     ext j
     have hle := α.apply_le j
     simp only [Pi.zero_apply]

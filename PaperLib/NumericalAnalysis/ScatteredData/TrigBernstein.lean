@@ -52,6 +52,12 @@ inequalities underlying explicit multivariate polynomial norming bounds on axis-
   `RadialBasis.IsTrigPolyDegLe.eq_zero_of_card_zeros_gt`,
   `RadialBasis.IsTrigPolyDegLe.cos_mul_le_of_eq_max`,
   `RadialBasis.IsTrigPolyDegLe.abs_deriv_le`, `RadialBasis.IsTrigPolyDegLe.abs_sub_le`.
+
+## References
+
+* Chris. J. Oates, Toni Karvonen, Aretha L. Teckentrup, Marina Strocchi, Steven A. Niederer,
+  *Probabilistic Richardson Extrapolation*, arXiv:2401.07562 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -189,18 +195,18 @@ theorem isTrigPolyDegLe_iff {N : ℕ} {f : ℝ → ℝ} :
 theorem IsTrigPolyDegLe.mono {M N : ℕ} (hMN : M ≤ N) {f : ℝ → ℝ}
     (hf : IsTrigPolyDegLe M f) : IsTrigPolyDegLe N f := by
   obtain ⟨a, b, hfab⟩ := hf
-  refine ⟨fun k ↦ if hk : k.1 < M + 1 then a ⟨k.1, hk⟩ else 0,
-    fun k ↦ if hk : k.1 < M + 1 then b ⟨k.1, hk⟩ else 0, fun φ ↦ ?_⟩
+  refine ⟨fun k ↦ if hk : k.val < M + 1 then a ⟨k.val, hk⟩ else 0,
+    fun k ↦ if hk : k.val < M + 1 then b ⟨k.val, hk⟩ else 0, fun φ ↦ ?_⟩
   rw [hfab φ]; symm
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin (N + 1) ↦ k.1 < M + 1)]
-  have hzero : ∑ k ∈ Finset.univ.filter (fun k : Fin (N + 1) ↦ ¬k.1 < M + 1),
-      ((if hk : k.1 < M + 1 then a ⟨k.1, hk⟩ else 0) * Real.cos ((k : ℝ) * φ) +
-       (if hk : k.1 < M + 1 then b ⟨k.1, hk⟩ else 0) * Real.sin ((k : ℝ) * φ)) = 0 :=
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin (N + 1) ↦ k.val < M + 1)]
+  have hzero : ∑ k ∈ Finset.univ.filter (fun k : Fin (N + 1) ↦ ¬k.val < M + 1),
+      ((if hk : k.val < M + 1 then a ⟨k.val, hk⟩ else 0) * Real.cos ((k : ℝ) * φ) +
+       (if hk : k.val < M + 1 then b ⟨k.val, hk⟩ else 0) * Real.sin ((k : ℝ) * φ)) = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by simp [(Finset.mem_filter.mp hk).2]
   rw [hzero, add_zero]
-  exact Finset.sum_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+  exact Finset.sum_bij (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun j _ ↦ ⟨⟨j.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+    (fun j _ ↦ ⟨⟨j.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
     (fun k hk ↦ by simp [(Finset.mem_filter.mp hk).2])
 
 /-- Constant functions are trigonometric polynomials of degree `0`. -/
@@ -298,27 +304,27 @@ theorem IsTrigPolyDegLe.mul {M N : ℕ} {f g : ℝ → ℝ}
     (hf : IsTrigPolyDegLe M f) (hg : IsTrigPolyDegLe N g) :
     IsTrigPolyDegLe (M + N) (fun φ ↦ f φ * g φ) := by
   obtain ⟨af, bf, hf'⟩ := hf; obtain ⟨ag, bg, hg'⟩ := hg
-  let d : Fin (M + 1) → Fin (N + 1) → ℤ := fun j k ↦ (j.1 : ℤ) - (k.1 : ℤ)
+  let d : Fin (M + 1) → Fin (N + 1) → ℤ := fun j k ↦ (j.val : ℤ) - (k.val : ℤ)
   have hexpand : (fun φ ↦ f φ * g φ) = fun φ ↦
       ∑ j : Fin (M + 1), ∑ k : Fin (N + 1),
         ((af j * ag k / 2) *
-            (Real.cos (((j.1 + k.1 : ℕ) : ℝ) * φ) + Real.cos ((d j k : ℝ) * φ)) +
+            (Real.cos (((j.val + k.val : ℕ) : ℝ) * φ) + Real.cos ((d j k : ℝ) * φ)) +
          (af j * bg k / 2) *
-            (Real.sin (((j.1 + k.1 : ℕ) : ℝ) * φ) - Real.sin ((d j k : ℝ) * φ)) +
+            (Real.sin (((j.val + k.val : ℕ) : ℝ) * φ) - Real.sin ((d j k : ℝ) * φ)) +
          (bf j * ag k / 2) *
-            (Real.sin (((j.1 + k.1 : ℕ) : ℝ) * φ) + Real.sin ((d j k : ℝ) * φ)) +
+            (Real.sin (((j.val + k.val : ℕ) : ℝ) * φ) + Real.sin ((d j k : ℝ) * φ)) +
          (bf j * bg k / 2) *
-            (Real.cos ((d j k : ℝ) * φ) - Real.cos (((j.1 + k.1 : ℕ) : ℝ) * φ))) := by
+            (Real.cos ((d j k : ℝ) * φ) - Real.cos (((j.val + k.val : ℕ) : ℝ) * φ))) := by
     ext φ; rw [hf' φ, hg' φ, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hp : ((j.1 + k.1 : ℕ) : ℝ) * φ = (j : ℝ) * φ + (k : ℝ) * φ := by push_cast; ring
+    have hp : ((j.val + k.val : ℕ) : ℝ) * φ = (j : ℝ) * φ + (k : ℝ) * φ := by push_cast; ring
     have hm : (d j k : ℝ) * φ = (j : ℝ) * φ - (k : ℝ) * φ := by dsimp [d]; push_cast; ring
     rw [hp, hm, Real.cos_add, Real.cos_sub, Real.sin_add, Real.sin_sub]; ring
   rw [hexpand]
   refine isTrigPolyDegLe_sum Finset.univ fun j _ ↦ isTrigPolyDegLe_sum Finset.univ fun k _ ↦ ?_
-  have hc_p := isTrigPolyDegLe_cos_nat (N := M + N) (k := j.1 + k.1) (by omega)
-  have hs_p := isTrigPolyDegLe_sin_nat (N := M + N) (k := j.1 + k.1) (by omega)
+  have hc_p := isTrigPolyDegLe_cos_nat (N := M + N) (k := j.val + k.val) (by omega)
+  have hs_p := isTrigPolyDegLe_sin_nat (N := M + N) (k := j.val + k.val) (by omega)
   obtain ⟨hc_m, hs_m⟩ := isTrigPolyDegLe_cos_sin_int (N := M + N) (d j k) (by dsimp [d]; omega)
   exact (((hc_p.add hc_m).const_mul _).add ((hs_p.sub hs_m).const_mul _)).add
     ((hs_p.add hs_m).const_mul _) |>.add ((hc_m.sub hc_p).const_mul _)
@@ -386,8 +392,8 @@ theorem IsTrigPolyDegLe.eq_zero_of_card_zeros_gt {N : ℕ} {f : ℝ → ℝ}
   let z : ℝ → ℂ := fun φ ↦ Complex.exp ((φ : ℂ) * Complex.I)
   let R : Polynomial ℂ :=
     ∑ k : Fin (N + 1),
-      (Polynomial.C ((a k : ℂ) / 2 + (b k : ℂ) / (2 * Complex.I)) * Polynomial.X ^ (N + k.1) +
-       Polynomial.C ((a k : ℂ) / 2 - (b k : ℂ) / (2 * Complex.I)) * Polynomial.X ^ (N - k.1))
+      (Polynomial.C ((a k : ℂ) / 2 + (b k : ℂ) / (2 * Complex.I)) * Polynomial.X ^ (N + k.val) +
+       Polynomial.C ((a k : ℂ) / 2 - (b k : ℂ) / (2 * Complex.I)) * Polynomial.X ^ (N - k.val))
   have hR_deg : R.natDegree ≤ 2 * N :=
     Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ ↦
       (Polynomial.natDegree_add_le _ _).trans (max_le
@@ -396,14 +402,14 @@ theorem IsTrigPolyDegLe.eq_zero_of_card_zeros_gt {N : ℕ} {f : ℝ → ℝ}
   have hR_eval : ∀ φ : ℝ, R.eval (z φ) = z φ ^ N * (f φ : ℂ) := fun φ ↦ by
     rw [hf' φ, Complex.ofReal_sum, Finset.mul_sum, Polynomial.eval_finsetSum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    set k₀ : ℕ := k.1; set w : ℂ := (((k₀ : ℝ) * φ : ℝ) : ℂ)
+    set k₀ : ℕ := k.val; set w : ℂ := (((k₀ : ℝ) * φ : ℝ) : ℂ)
     have hzk : z φ ^ k₀ = Complex.exp (w * Complex.I) := by
-      dsimp [z, w]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      dsimp [z, w]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hzk_inv : (z φ ^ k₀)⁻¹ = Complex.exp (-w * Complex.I) := by
       rw [hzk, ← Complex.exp_neg, neg_mul]
     have hN_sub : z φ ^ (N - k₀) = z φ ^ N * (z φ ^ k₀)⁻¹ := by
       rw [← mul_inv_cancel_right₀ (pow_ne_zero k₀ (Complex.exp_ne_zero _)) (z φ ^ (N - k₀)),
-        ← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp k.2)]
+        ← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp k.isLt)]
     have hcos : (Real.cos ((k₀ : ℝ) * φ) : ℂ) = (z φ ^ k₀ + (z φ ^ k₀)⁻¹) / 2 := by
       rw [Complex.ofReal_cos, Complex.cos, show (((k₀ : ℝ) * φ : ℝ) : ℂ) = w from rfl,
         ← hzk, ← hzk_inv]
@@ -446,22 +452,22 @@ private lemma false_of_three_zeros_and_alternating_grid {N : ℕ} (hN : 1 ≤ N)
     have hm := halt 1 le_rfl (by omega)
     rw [Nat.cast_one, one_mul, h0, zero_mul] at hm; exact lt_irrefl 0 hm
   have hex_w : ∀ j : Fin (2 * N - 1),
-      ∃ w ∈ Set.Ioo (c + ((j.1 + 1 : ℕ) : ℝ) * h) (c + ((j.1 + 2 : ℕ) : ℝ) * h), g w = 0 :=
+      ∃ w ∈ Set.Ioo (c + ((j.val + 1 : ℕ) : ℝ) * h) (c + ((j.val + 2 : ℕ) : ℝ) * h), g w = 0 :=
     fun j ↦ exists_zero_Ioo_of_mul_neg hg.continuous
-      (by have : ((j.1 + 1 : ℕ) : ℝ) < ((j.1 + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega)
-          nlinarith) (halt (j.1 + 1) (by omega) (by omega))
+      (by have : ((j.val + 1 : ℕ) : ℝ) < ((j.val + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega)
+          nlinarith) (halt (j.val + 1) (by omega) (by omega))
   choose w hw_mem hw_zero using hex_w
   have hw_mono : StrictMono w := fun i j hij ↦ by
-    have hle : ((i.1 + 2 : ℕ) : ℝ) ≤ ((j.1 + 1 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : i.1 + 2 ≤ j.1 + 1)
-    exact (hw_mem i).2.trans_le ((show c + ((i.1 + 2 : ℕ) : ℝ) * h ≤
-      c + ((j.1 + 1 : ℕ) : ℝ) * h by nlinarith).trans (hw_mem j).1.le)
+    have hle : ((i.val + 2 : ℕ) : ℝ) ≤ ((j.val + 1 : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : i.val + 2 ≤ j.val + 1)
+    exact (hw_mem i).2.trans_le ((show c + ((i.val + 2 : ℕ) : ℝ) * h ≤
+      c + ((j.val + 1 : ℕ) : ℝ) * h by nlinarith).trans (hw_mem j).1.le)
   have hw_gt : ∀ j : Fin (2 * N - 1), c + h < w j := fun j ↦ by
-    have h1 : (1 : ℝ) ≤ ((j.1 + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ j.1 + 1)
-    exact (show c + h ≤ c + ((j.1 + 1 : ℕ) : ℝ) * h by nlinarith).trans_lt (hw_mem j).1
+    have h1 : (1 : ℝ) ≤ ((j.val + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ j.val + 1)
+    exact (show c + h ≤ c + ((j.val + 1 : ℕ) : ℝ) * h by nlinarith).trans_lt (hw_mem j).1
   have hw_lt : ∀ j : Fin (2 * N - 1), w j < c + 2 * Real.pi := fun j ↦ by
-    have hcast : ((j.1 + 2 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
-      exact_mod_cast (by omega : j.1 + 2 ≤ 2 * N)
+    have hcast : ((j.val + 2 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+      exact_mod_cast (by omega : j.val + 2 ≤ 2 * N)
     have h2Nh : 2 * (N : ℝ) * h = 2 * Real.pi := by dsimp [h]; field_simp [hN_pos.ne']
     exact (hw_mem j).2.trans_le (by nlinarith)
   let W : Finset ℝ := Finset.univ.image w

@@ -54,6 +54,8 @@ instances on the type synonym `DisjGSet`.
   and set theory*, 1995, `doi:10.48550/arxiv.math/9309208`.
 - S. Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Math. 5,
   Springer-Verlag, 1971, `doi:10.1007/978-1-4612-9839-7`.
+* Andrea Censi, Emilio Frazzoli, Jonathan Lorand, Gioele Zardini, *Categorification of Negative
+  Information using Enrichment*, arXiv:2207.13589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

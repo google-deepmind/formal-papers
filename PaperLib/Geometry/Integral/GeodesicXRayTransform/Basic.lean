@@ -176,7 +176,8 @@ theorem hasDerivWithinAt_derivWithin_comp_geodesic {ψ : M → ℝ} {t : ℝ}
   rw [alongCurveWithin_pullback_curveVelocityWithin (leviCivitaConnection I M) γ (mgradient I ψ)
       (hγ.uniqueDiffOn t ht) (hγ.mdifferentiableOn t ht) hG',
     ← accelerationWithin_def, hγ.accelerationWithin_eq_zero t ht, inner_zero_right, add_zero,
-    hessian_def]
+    ← ModelWithCorners.hessianForm_apply, ModelWithCorners.hessianForm_def]
+  rfl
 
 /-- **Second within-set derivative of a $C^2$ scalar function along a geodesic.** -/
 theorem derivWithin_derivWithin_comp_geodesic {ψ : M → ℝ} {t : ℝ}
@@ -263,15 +264,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **unit sphere bundle over a subset** `K ⊆ M`, `{z ∈ TM | z.proj ∈ K ∧ ‖z.2‖ = 1}`. -/
 @[expose] def unitSphereBundleSet (K : Set M) : Set (TangentBundle I M) :=
-  {z | z.proj ∈ K ∧ ‖z.2‖ = 1}
+  {z | z.proj ∈ K ∧ ‖z.snd‖ = 1}
 
 /-- Definitional formula for `unitSphereBundleSet`. -/
 theorem unitSphereBundleSet_def (K : Set M) :
-    unitSphereBundleSet I K = {z | z.proj ∈ K ∧ ‖z.2‖ = 1} := rfl
+    unitSphereBundleSet I K = {z | z.proj ∈ K ∧ ‖z.snd‖ = 1} := rfl
 
 @[grind =]
 theorem mem_unitSphereBundleSet_iff {K : Set M} {z : TangentBundle I M} :
-    z ∈ unitSphereBundleSet I K ↔ z.proj ∈ K ∧ ‖z.2‖ = 1 := Iff.rfl
+    z ∈ unitSphereBundleSet I K ↔ z.proj ∈ K ∧ ‖z.snd‖ = 1 := Iff.rfl
 
 @[simp]
 theorem unitSphereBundleSet_empty :
@@ -332,13 +333,13 @@ theorem isCompact_unitSphereBundleSet {K : Set M} (hK : IsCompact K) :
     IsCompact (unitSphereBundleSet I K) := by
   let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I)
     (n := (1 : ℕ∞ω)) (F := E) (V := fun x : M ↦ TangentSpace I x)
-  have hle : IsCompact {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.2‖ ≤ 1} :=
+  have hle : IsCompact {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ 1} :=
     hK.norm_le_bundle (F := E) (E := fun x : M ↦ TangentSpace I x) 1
-  have hcl : IsClosed {z : TangentBundle I M | (1 : ℝ) ≤ ‖z.2‖} :=
+  have hcl : IsClosed {z : TangentBundle I M | (1 : ℝ) ≤ ‖z.snd‖} :=
     isClosed_le continuous_const (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x))
   have heq : unitSphereBundleSet I K =
-      {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.2‖ ≤ 1} ∩
-        {z : TangentBundle I M | (1 : ℝ) ≤ ‖z.2‖} := by
+      {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ 1} ∩
+        {z : TangentBundle I M | (1 : ℝ) ≤ ‖z.snd‖} := by
     ext z
     simp only [mem_unitSphereBundleSet_iff, mem_inter_iff, mem_ofPred_eq]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨h1, h2.le⟩, h2.ge⟩, fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h1, le_antisymm h2 h3⟩⟩
@@ -349,7 +350,7 @@ end
 
 private lemma continuous_hessian_self_of_contMDiff_two {ψ : M → ℝ}
     (hψ : ContMDiff I 𝓘(ℝ, ℝ) 2 ψ) :
-    Continuous (fun z : TangentBundle I M ↦ hessian I ψ z.proj z.2 z.2) := by
+    Continuous (fun z : TangentBundle I M ↦ hessian I ψ z.proj z.snd z.snd) := by
   let _ : IsManifold I ((0 : ℕ∞ω) + 1 + 1) M := by
     simpa only [zero_add, one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
   let _ : IsContMDiffRiemannianBundle I ((0 : ℕ∞ω) + 1) E (fun x : M ↦ TangentSpace I x) := by
@@ -364,14 +365,20 @@ private lemma continuous_hessian_self_of_contMDiff_two {ψ : M → ℝ}
   have hconn' := (contMDiffOn_univ.mp hconn).comp
     (Bundle.contMDiff_proj (n := 0) (IB := I) (F := E) (TangentSpace I))
   have hid : ContMDiff (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, E)) 0
-      (fun z : TangentBundle I M ↦ TotalSpace.mk' E (E := TangentSpace I) z.proj z.2) :=
+      (fun z : TangentBundle I M ↦ TotalSpace.mk' E (E := TangentSpace I) z.proj z.snd) :=
     contMDiff_id.congr fun z ↦ (TotalSpace.eta z).symm
   have hinner : ContMDiff (I.prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) 0
       (fun z : TangentBundle I M ↦
-        inner ℝ (leviCivitaConnection I M (mgradient I ψ) z.proj z.2) z.2) :=
+        inner ℝ (leviCivitaConnection I M (mgradient I ψ) z.proj z.snd) z.snd) :=
     ContMDiff.inner_bundle (E := fun x : M ↦ TangentSpace I x)
       (ContMDiff.clm_bundle_apply hconn' hid) hid
-  simpa only [hessian_def] using hinner.continuous
+  have heq : (fun z : TangentBundle I M ↦ hessian I ψ z.proj z.snd z.snd) =
+      fun z : TangentBundle I M ↦
+        inner ℝ (leviCivitaConnection I M (mgradient I ψ) z.proj z.snd) z.snd := by
+    funext z
+    rw [← ModelWithCorners.hessianForm_apply, ModelWithCorners.hessianForm_def]
+    rfl
+  exact heq ▸ hinner.continuous
 
 /-- **Uniform non-trapping from a $C^2$ strictly convex function on a compact subset.** -/
 theorem isNonTrappingSet_of_hessian_pos {K : Set M} (hK : IsCompact K)
@@ -399,8 +406,8 @@ theorem isNonTrappingSet_of_hessian_pos {K : Set M} (hK : IsCompact K)
   obtain ⟨z_min, hz_min, hmin⟩ :=
     (isCompact_unitSphereBundleSet I hK).exists_isMinOn ⟨⟨x₀, u₀⟩, hx₀, hu₀⟩
       (continuous_hessian_self_of_contMDiff_two hψ).continuousOn
-  set c := hessian I ψ z_min.proj z_min.2 z_min.2
-  have hc : 0 < c := hpos z_min.proj hz_min.1 z_min.2 fun h0 ↦ by
+  set c := hessian I ψ z_min.proj z_min.snd z_min.snd
+  have hc : 0 < c := hpos z_min.proj hz_min.1 z_min.snd fun h0 ↦ by
     have h1 := hz_min.2
     simp [h0] at h1
   have hGcont : Continuous (fun x : M ↦ ‖mgradient I ψ x‖) :=
@@ -507,11 +514,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Definitional formula for `unitSphereSet`. -/
 theorem unitSphereSet_def (D : RiemannianBoundaryDomain M) :
-    D.unitSphereSet I = {z | z.proj ∈ D.closureSet ∧ ‖z.2‖ = 1} := rfl
+    D.unitSphereSet I = {z | z.proj ∈ D.closureSet ∧ ‖z.snd‖ = 1} := rfl
 
 @[grind =]
 theorem mem_unitSphereSet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundle I M} :
-    z ∈ D.unitSphereSet I ↔ z.proj ∈ D.closureSet ∧ ‖z.2‖ = 1 := Iff.rfl
+    z ∈ D.unitSphereSet I ↔ z.proj ∈ D.closureSet ∧ ‖z.snd‖ = 1 := Iff.rfl
 
 /-- The **open unit sphere bundle** `SM = unitSphereBundleSet I D.interiorSet`. -/
 @[expose] def openUnitSphereSet (D : RiemannianBoundaryDomain M) : Set (TangentBundle I M) :=
@@ -519,53 +526,53 @@ theorem mem_unitSphereSet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundl
 
 /-- Definitional formula for `openUnitSphereSet`. -/
 theorem openUnitSphereSet_def (D : RiemannianBoundaryDomain M) :
-    D.openUnitSphereSet I = {z | z.proj ∈ D.interiorSet ∧ ‖z.2‖ = 1} := rfl
+    D.openUnitSphereSet I = {z | z.proj ∈ D.interiorSet ∧ ‖z.snd‖ = 1} := rfl
 
 @[grind =]
 theorem mem_openUnitSphereSet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundle I M} :
-    z ∈ D.openUnitSphereSet I ↔ z.proj ∈ D.interiorSet ∧ ‖z.2‖ = 1 := Iff.rfl
+    z ∈ D.openUnitSphereSet I ↔ z.proj ∈ D.interiorSet ∧ ‖z.snd‖ = 1 := Iff.rfl
 
 /-- The **incoming boundary sphere bundle** `∂_- SM` (`mvfderiv I D.definingFun z.proj z.2 < 0`). -/
 @[expose] def inwardBoundarySet (D : RiemannianBoundaryDomain M) : Set (TangentBundle I M) :=
-  {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 < 0}
+  {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd < 0}
 
 /-- Definitional formula for `inwardBoundarySet`. -/
 theorem inwardBoundarySet_def (D : RiemannianBoundaryDomain M) :
     D.inwardBoundarySet I =
-      {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 < 0} := rfl
+      {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd < 0} := rfl
 
 @[grind =]
 theorem mem_inwardBoundarySet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundle I M} :
     z ∈ D.inwardBoundarySet I ↔
-      z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 < 0 := Iff.rfl
+      z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd < 0 := Iff.rfl
 
 /-- The **outgoing boundary sphere bundle** `∂_+ SM` (`0 < mvfderiv I D.definingFun z.proj z.2`). -/
 @[expose] def outwardBoundarySet (D : RiemannianBoundaryDomain M) : Set (TangentBundle I M) :=
-  {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.2}
+  {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.snd}
 
 /-- Definitional formula for `outwardBoundarySet`. -/
 theorem outwardBoundarySet_def (D : RiemannianBoundaryDomain M) :
     D.outwardBoundarySet I =
-      {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.2} := rfl
+      {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.snd} := rfl
 
 @[grind =]
 theorem mem_outwardBoundarySet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundle I M} :
     z ∈ D.outwardBoundarySet I ↔
-      z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.2 := Iff.rfl
+      z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ 0 < mvfderiv I D.definingFun z.proj z.snd := Iff.rfl
 
 /-- The **glancing boundary sphere bundle** `∂_0 SM` (`mvfderiv I D.definingFun z.proj z.2 = 0`). -/
 @[expose] def glancingBoundarySet (D : RiemannianBoundaryDomain M) : Set (TangentBundle I M) :=
-  {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 = 0}
+  {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd = 0}
 
 /-- Definitional formula for `glancingBoundarySet`. -/
 theorem glancingBoundarySet_def (D : RiemannianBoundaryDomain M) :
     D.glancingBoundarySet I =
-      {z | z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 = 0} := rfl
+      {z | z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd = 0} := rfl
 
 @[grind =]
 theorem mem_glancingBoundarySet_iff {D : RiemannianBoundaryDomain M} {z : TangentBundle I M} :
     z ∈ D.glancingBoundarySet I ↔
-      z.proj ∈ D.boundarySet ∧ ‖z.2‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.2 = 0 := Iff.rfl
+      z.proj ∈ D.boundarySet ∧ ‖z.snd‖ = 1 ∧ mvfderiv I D.definingFun z.proj z.snd = 0 := Iff.rfl
 
 /-- `D.openUnitSphereSet I` lies inside `D.unitSphereSet I`. -/
 theorem openUnitSphereSet_subset_unitSphereSet (D : RiemannianBoundaryDomain M) :

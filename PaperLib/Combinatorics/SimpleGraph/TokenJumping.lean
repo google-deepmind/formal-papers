@@ -75,6 +75,8 @@ forests, and connected graphs of maximum degree at most `2`.
   problems*, Theoretical Computer Science 439 (2012), 9--15.
 - T. Ito, M. Kamiński, and H. Ono, *Fixed-parameter tractability of token jumping on planar
   graphs*, Algorithms and Computation (ISAAC 2014), LNCS 8889, Springer, 2014, 208--219.
+* Nicolas Bousquet, Daniel W. Cranston, *A Linear Kernel for Independent Set Reconfiguration in
+  Planar Graphs*, arXiv:2506.03319 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -275,7 +277,7 @@ theorem tokenJumpAdj_induce_iff {G : SimpleGraph V} {S : Set V} {I J : Finset S}
   simp only [tokenJumpAdj_iff, isIndepSet_map_subtype_iff]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨v, hv, w, hw, hmem⟩
-    refine ⟨v.1, Finset.mem_map_of_mem _ hv, w.1, by simpa using hw, fun x ↦ ⟨?_, ?_⟩⟩
+    refine ⟨v.val, Finset.mem_map_of_mem _ hv, w.val, by simpa using hw, fun x ↦ ⟨?_, ?_⟩⟩
     · intro hx
       obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hx
       rcases (hmem u).mp hu with rfl | ⟨huI, huv⟩
@@ -290,7 +292,7 @@ theorem tokenJumpAdj_induce_iff {G : SimpleGraph V} {S : Set V} {I J : Finset S}
     obtain ⟨v', hv', rfl⟩ := Finset.mem_map.mp hv
     obtain ⟨w', _, rfl⟩ := Finset.mem_map.mp ((hmem w).mpr (Or.inl rfl))
     refine ⟨v', hv', w', fun hw'I ↦ hw (Finset.mem_map_of_mem _ hw'I), fun x ↦ ?_⟩
-    simpa [Subtype.ext_iff] using hmem x.1
+    simpa [Subtype.ext_iff] using hmem x.val
 
 end TokenJumpAdj
 
@@ -303,7 +305,7 @@ variable {V W : Type*}
 /-- The *token jumping reconfiguration graph* of `G` on independent sets of cardinality `k`. -/
 def tokenJumpGraph (G : SimpleGraph V) (k : ℕ) :
     SimpleGraph {I : Finset V // G.IsIndepSet (I : Set V) ∧ I.card = k} where
-  Adj I J := TokenJumpAdj G I.1 J.1
+  Adj I J := TokenJumpAdj G I.val J.val
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.irrefl⟩
 
@@ -311,7 +313,7 @@ def tokenJumpGraph (G : SimpleGraph V) (k : ℕ) :
 @[simp, grind =]
 theorem tokenJumpGraph_adj {G : SimpleGraph V} {k : ℕ}
     {I J : {K : Finset V // G.IsIndepSet (K : Set V) ∧ K.card = k}} :
-    (tokenJumpGraph G k).Adj I J ↔ TokenJumpAdj G I.1 J.1 :=
+    (tokenJumpGraph G k).Adj I J ↔ TokenJumpAdj G I.val J.val :=
   Iff.rfl
 
 /-- A graph isomorphism `e : G ≃g H` induces an isomorphism of token jumping reconfiguration
@@ -319,26 +321,27 @@ graphs `tokenJumpGraph G k ≃g tokenJumpGraph H k`. -/
 def Iso.tokenJumpGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (k : ℕ) :
     tokenJumpGraph G k ≃g tokenJumpGraph H k where
   toFun I :=
-    ⟨I.1.map e.toEquiv.toEmbedding, (isIndepSet_map_iso_iff e I.1).mpr I.2.1, by simp [I.2.2]⟩
+    ⟨I.val.map e.toEquiv.toEmbedding, (isIndepSet_map_iso_iff e I.val).mpr I.property.1,
+      by simp [I.property.2]⟩
   invFun J :=
-    ⟨J.1.map e.symm.toEquiv.toEmbedding, (isIndepSet_map_iso_iff e.symm J.1).mpr J.2.1,
-      by simp [J.2.2]⟩
-  left_inv I := Subtype.ext (map_symm_map_iso e I.1)
-  right_inv J := Subtype.ext (map_symm_map_iso e.symm J.1)
+    ⟨J.val.map e.symm.toEquiv.toEmbedding, (isIndepSet_map_iso_iff e.symm J.val).mpr J.property.1,
+      by simp [J.property.2]⟩
+  left_inv I := Subtype.ext (map_symm_map_iso e I.val)
+  right_inv J := Subtype.ext (map_symm_map_iso e.symm J.val)
   map_rel_iff' := Iso.tokenJumpAdj_iff e
 
 /-- Underlying vertex set of the forward image under `Iso.tokenJumpGraphIso`. -/
 @[simp, grind =]
 theorem Iso.tokenJumpGraphIso_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (k : ℕ) (I : {K : Finset V // G.IsIndepSet (K : Set V) ∧ K.card = k}) :
-    (Iso.tokenJumpGraphIso e k I).1 = I.1.map e.toEquiv.toEmbedding := by
+    (Iso.tokenJumpGraphIso e k I).val = I.val.map e.toEquiv.toEmbedding := by
   rw [Iso.tokenJumpGraphIso]; rfl
 
 /-- Underlying vertex set of the inverse image under `Iso.tokenJumpGraphIso`. -/
 @[simp, grind =]
 theorem Iso.tokenJumpGraphIso_symm_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (k : ℕ) (J : {K : Finset W // H.IsIndepSet (K : Set W) ∧ K.card = k}) :
-    ((Iso.tokenJumpGraphIso e k).symm J).1 = J.1.map e.symm.toEquiv.toEmbedding := by
+    ((Iso.tokenJumpGraphIso e k).symm J).val = J.val.map e.symm.toEquiv.toEmbedding := by
   rw [Iso.tokenJumpGraphIso]; rfl
 
 /-- `Iso.tokenJumpGraphIso` preserves the identity graph isomorphism. -/
@@ -441,7 +444,7 @@ theorem Iso.tokenJumpReachable_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : 
 reachability in `tokenJumpGraph G k`. -/
 theorem tokenJumpReachable_iff_reachable_tokenJumpGraph {G : SimpleGraph V} {k : ℕ}
     {I J : {K : Finset V // G.IsIndepSet (K : Set V) ∧ K.card = k}} :
-    TokenJumpReachable G I.1 J.1 ↔ (tokenJumpGraph G k).Reachable I J := by
+    TokenJumpReachable G I.val J.val ↔ (tokenJumpGraph G k).Reachable I J := by
   constructor
   · intro h
     rcases I with ⟨I, hIind, hIcard⟩
@@ -528,7 +531,7 @@ private theorem coe_map_subtype_subset {S : Set V} (I : Finset S) :
     ((I.map (Function.Embedding.subtype (· ∈ S)) : Finset V) : Set V) ⊆ S := by
   intro x hx
   obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hx
-  exact u.2
+  exact u.property
 
 private theorem map_preimage_subtype {S : Set V} {I : Finset V} (hI : (I : Set V) ⊆ S) :
     (I.preimage Subtype.val Subtype.val_injective.injOn).map
@@ -897,7 +900,7 @@ theorem exists_isAcyclic_delete_of_connected_ncard_le_two [Finite V] {G : Simple
       mem_support_of_isCycle_of_connected_ncard_le_two hconn hdeg hd' v₀
     rw [Walk.support_map] at hmem
     obtain ⟨z, _, hz⟩ := List.mem_map.mp hmem
-    exact z.2 hz
+    exact z.property hz
 
 /-- Every finite connected simple graph in which every vertex has at most `2` neighbors contains an
 independent set `I` with `Fintype.card V ≤ 2 * I.card + 1`. -/

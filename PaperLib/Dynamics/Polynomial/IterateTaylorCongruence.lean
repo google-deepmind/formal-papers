@@ -38,17 +38,17 @@ divisibility criteria needed for $p$-adic polynomial dynamics.
   $p = 3$.
 
 ## Source correspondence
-- Section `\label{sec:padic_polynomial_taylor_and_iterates}`: `Polynomial.polyIterate`,
+- Section: `Polynomial.polyIterate`,
   `Polynomial.affineStep`, `Polynomial.quadPerturbSum`, `Polynomial.HasQuadraticPerturbation`
-- Definition `\label{def:poly_iterate_comp}`: `Polynomial.polyIterate`,
+- Definition: `Polynomial.polyIterate`,
   `Polynomial.polyIterate_def`
-- Lemma `\label{lem:poly_iterate_basic}`: `Polynomial.polyIterate_zero`,
+- Lemma: `Polynomial.polyIterate_zero`,
   `Polynomial.polyIterate_one`, `Polynomial.polyIterate_succ`, `Polynomial.polyIterate_two`,
   `Polynomial.polyIterate_three`, `Polynomial.polyIterate_eq_iterate_comp`,
   `Polynomial.natDegree_polyIterate`, `Polynomial.comp_polyIterate`,
   `Polynomial.polyIterate_succ_right`, `Polynomial.polyIterate_add`, `Polynomial.polyIterate_mul`,
   `Polynomial.eval_polyIterate`, `Polynomial.aeval_polyIterate`
-- Proposition `\label{prop:poly_taylor_congruences}`: `Polynomial.exists_eval_add_eq_taylor_one`,
+- Proposition: `Polynomial.exists_eval_add_eq_taylor_one`,
   `Polynomial.eval_add_mul_sub_mem_span_sq`, `Polynomial.two_mul_hasseDeriv_two`,
   `Polynomial.two_mul_eval_hasseDeriv_two`, `Polynomial.two_dvd_eval_derivative_derivative`,
   `Polynomial.exists_eval_add_eq_taylor_two`,
@@ -56,17 +56,17 @@ divisibility criteria needed for $p$-adic polynomial dynamics.
   `Polynomial.eval_add_mul_sub_mem_span_cube_of_eq_hasseDeriv_two`,
   `Polynomial.eval_add_mul_sub_mem_span_cube_of_mul_two_eq`,
   `Polynomial.two_mul_eval_add_mul_sub_mem_span_cube`
-- Proposition `\label{prop:poly_iterate_chain_rules}`: `Polynomial.eval_derivative_polyIterate`,
+- Proposition: `Polynomial.eval_derivative_polyIterate`,
   `Polynomial.derivative_derivative_comp`, `Polynomial.eval_derivative_derivative_comp`,
   `Polynomial.eval_derivative_derivative_polyIterate_two`,
   `Polynomial.eval_derivative_derivative_polyIterate_three`
-- Lemma `\label{lem:affine_step_iteration}`: `Polynomial.affineStep`, `Polynomial.affineStep_def`,
+- Lemma: `Polynomial.affineStep`, `Polynomial.affineStep_def`,
   `Polynomial.affineStep_apply`, `Polynomial.affineStep_iterate`,
   `Polynomial.affineStep_iterate_zero`, `Ideal.pow_sub_one_mem_span`,
   `Ideal.sum_pow_sub_natCast_mem_span`, `Ideal.one_add_mul_pow_sub_mem_span_sq`,
   `Ideal.sum_pow_sub_natCast_add_choose_two_mem_span_sq`,
   `Ideal.sum_pow_sub_natCast_mem_span_sq_of_odd`, `Ideal.sum_pow_two_sub_two_mem_span_sq`
-- Theorem `\label{thm:quadratic_perturbation_iteration}`: `Polynomial.quadPerturbSum`,
+- Theorem: `Polynomial.quadPerturbSum`,
   `Polynomial.quadPerturbSum_def`, `Polynomial.quadPerturbSum_zero`,
   `Polynomial.quadPerturbSum_one`, `Polynomial.quadPerturbSum_succ`,
   `Polynomial.HasQuadraticPerturbation`, `Polynomial.hasQuadraticPerturbation_def`,
@@ -79,7 +79,7 @@ divisibility criteria needed for $p$-adic polynomial dynamics.
   `Polynomial.HasQuadraticPerturbation.iterate_zero_sub_mem_span_cube`,
   `Polynomial.HasQuadraticPerturbation.iterate_zero_sub_mem_span_sq`,
   `Polynomial.HasQuadraticPerturbation.dvd_iterate_zero`
-- Proposition `\label{prop:sum_of_squares_divisibility}`: `Nat.six_mul_sum_range_add_one_sq_nat`,
+- Proposition: `Nat.six_mul_sum_range_add_one_sq_nat`,
   `Nat.six_mul_sum_range_add_one_sq`, `Nat.six_mul_sum_range_sub_one_add_one_sq`,
   `Polynomial.quadPerturbSum_sub_sum_sq_mem_span`, `Nat.six_dvd_pred_mul_mul_two_mul_sub_one`,
   `Nat.prime_dvd_sum_range_sub_one_sq_nat`, `Nat.natCast_dvd_sum_range_sub_one_sq_int`,

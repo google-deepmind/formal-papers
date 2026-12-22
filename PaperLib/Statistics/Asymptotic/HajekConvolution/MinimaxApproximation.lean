@@ -38,6 +38,12 @@ with Anderson-shift bounds, and measurable grid partitioning of `[-R, R]^{I₀}`
   `ProbabilityTheory.lamSubCubeCenter`, `ProbabilityTheory.lamSubCube_partition`,
   `ProbabilityTheory.tail_exp_integrableOn_and_tonelli`:
   cube exhaustion, finite subcube partitioning, and exponential tilt integrability.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -882,19 +888,6 @@ theorem lamSubCube_partition {I₀ : Type*} [Fintype I₀]
     have hsub_abs : |h i - lamSubCubeCenter R N j i| ≤ 2 * R / N :=
       abs_le.mpr ⟨by linarith, by linarith⟩
     exact (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) hsub_abs 2)
-
-/-- Mean-value Lipschitz bound `|exp a - exp b| ≤ exp B * |a - b|` for `a, b ≤ B`. -/
-theorem abs_exp_sub_exp_le {a b B : ℝ} (ha : a ≤ B) (hb : b ≤ B) :
-    |Real.exp a - Real.exp b| ≤ Real.exp B * |a - b| := by
-  wlog hab : a ≤ b generalizing a b
-  · simpa [abs_sub_comm] using this hb ha (le_of_not_ge hab)
-  rw [abs_of_nonpos (sub_nonpos.mpr (Real.exp_le_exp.mpr hab)), neg_sub,
-    abs_of_nonpos (sub_nonpos.mpr hab), neg_sub]
-  have h1 : 1 - Real.exp (a - b) ≤ b - a := by linarith [Real.add_one_le_exp (a - b)]
-  calc Real.exp b - Real.exp a = Real.exp b * (1 - Real.exp (a - b)) := by
-        rw [mul_sub, mul_one, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp b * (b - a) := mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
-    _ ≤ Real.exp B * (b - a) := mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hb) (by linarith)
 
 /-- Integrability of the LAN exponential tilt `exp(⟪h, z⟫ - ⟪h, I₀ h⟫ / 2)` under a centered
 Gaussian measure `N(0, S)`. -/

@@ -32,6 +32,12 @@ the exact Walsh character orthogonality of polynomial lattices and interlaced po
   polynomial lattice point sets, QMC quadrature functional, and dual lattice membership predicate.
 - `QMC.sum_walshMulti_polyLatticePoint`, `QMC.sum_walshMulti_interlacedPolyLatticePoint`: exact
   dual-lattice Walsh character orthogonality.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +79,7 @@ lemma card_polyLatticeGenSet (b m : ℕ) [NeZero b] :
 
 lemma polyLatticeGenSet_nonempty {b m : ℕ} [NeZero b] (hb : 1 < b) (hm : 1 ≤ m) :
     (polyLatticeGenSet b m).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro hemp
   have hcard := card_polyLatticeGenSet b m
   rw [hemp, Finset.card_empty] at hcard
@@ -111,16 +117,7 @@ lemma natToPoly_zero (b m : ℕ) : natToPoly b m 0 = 0 := by
 
 lemma coeff_natToPoly (b m n r : ℕ) :
     (natToPoly b m n).coeff r = if r < m then (digit b n r : ZMod b) else 0 := by
-  rw [natToPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply]
-  by_cases hr : r < m
-  · rw [Finset.sum_eq_single r
-      (fun i _ hir ↦ ite_eq_right_iff.2 fun h ↦ absurd h hir)
-      (fun hn ↦ absurd (Finset.mem_range.2 hr) hn)]
-    simp [hr]
-  · simp only [hr, ↓reduceIte]
-    exact Finset.sum_eq_zero fun i hi ↦
-      ite_eq_right_iff.2 fun h ↦ by have := Finset.mem_range.1 hi; omega
+  simp [natToPoly_def, Finsupp.single_apply]
 
 lemma natDegree_natToPoly_lt {b m n : ℕ} (hm : 1 ≤ m) : (natToPoly b m n).natDegree < m := by
   rw [Nat.lt_iff_le_pred hm, Polynomial.natDegree_le_iff_coeff_eq_zero]
@@ -446,11 +443,11 @@ lemma digitInterlace_zero_vec (b α : ℕ) : digitInterlace b α (0 : Fin α →
 /-- Block-wise digit interlacing `𝒟_α : [0, 1)^{α s} → [0, 1)^s` acting on consecutive blocks of
 length `α`. -/
 noncomputable def digitInterlaceMulti (b α : ℕ) {s : ℕ} (x : Fin (α * s) → ℝ) : Fin s → ℝ :=
-  fun j ↦ digitInterlace b α fun r : Fin α ↦ x ⟨α * j.1 + r.1, by nlinarith [j.2, r.2]⟩
+  fun j ↦ digitInterlace b α fun r : Fin α ↦ x ⟨α * j.val + r.val, by nlinarith [j.isLt, r.isLt]⟩
 
 lemma digitInterlaceMulti_def (b α : ℕ) {s : ℕ} (x : Fin (α * s) → ℝ) (j : Fin s) :
     digitInterlaceMulti b α x j =
-      digitInterlace b α fun r : Fin α ↦ x ⟨α * j.1 + r.1, by nlinarith [j.2, r.2]⟩ := rfl
+      digitInterlace b α fun r : Fin α ↦ x ⟨α * j.val + r.val, by nlinarith [j.isLt, r.isLt]⟩ := rfl
 
 @[simp, grind =]
 lemma digitInterlaceMulti_zero_vec (b α : ℕ) {s : ℕ} :
@@ -599,30 +596,30 @@ lemma realDigit_digitInterlace_of_digits_zero {b α M : ℕ} (hb : 1 < b) (hα :
 starting at offset `r : Fin α`, i.e.,
 `digit b (deinterlaceNat b α k r) a = digit b k (α * a + r)`. -/
 def deinterlaceNat (b α k : ℕ) (r : Fin α) : ℕ :=
-  ∑ a ∈ Finset.range (digitLen b k), digit b k (α * a + r.1) * b ^ a
+  ∑ a ∈ Finset.range (digitLen b k), digit b k (α * a + r.val) * b ^ a
 
 lemma deinterlaceNat_def (b α k : ℕ) (r : Fin α) :
     deinterlaceNat b α k r =
-      ∑ a ∈ Finset.range (digitLen b k), digit b k (α * a + r.1) * b ^ a := rfl
+      ∑ a ∈ Finset.range (digitLen b k), digit b k (α * a + r.val) * b ^ a := rfl
 
 @[simp, grind =]
 lemma deinterlaceNat_zero (b α : ℕ) (r : Fin α) : deinterlaceNat b α 0 r = 0 := by
   simp [deinterlaceNat]
 
 lemma digit_deinterlaceNat {b α k : ℕ} (hb : 1 < b) (r : Fin α) (a : ℕ) :
-    digit b (deinterlaceNat b α k r) a = digit b k (α * a + r.1) := by
+    digit b (deinterlaceNat b α k r) a = digit b k (α * a + r.val) := by
   rw [deinterlaceNat_def]
   by_cases ha : a < digitLen b k
   · exact digit_sum_mul_pow (by omega)
-      (g := fun j ↦ digit b k (α * j + r.1))
-      (fun j _ ↦ digit_lt (by omega) k (α * j + r.1)) ha
-  · have hlt : ∑ j ∈ Finset.range (digitLen b k), digit b k (α * j + r.1) * b ^ j <
+      (g := fun j ↦ digit b k (α * j + r.val))
+      (fun j _ ↦ digit_lt (by omega) k (α * j + r.val)) ha
+  · have hlt : ∑ j ∈ Finset.range (digitLen b k), digit b k (α * j + r.val) * b ^ j <
         b ^ digitLen b k :=
-      sum_lt_pow_of_digits_lt (by omega) fun j _ ↦ digit_lt (by omega) k (α * j + r.1)
+      sum_lt_pow_of_digits_lt (by omega) fun j _ ↦ digit_lt (by omega) k (α * j + r.val)
     have hle : digitLen b k ≤ a := not_lt.1 ha
     rw [digit_eq_zero_of_lt (hlt.trans_le (Nat.pow_le_pow_right (by omega) hle))]
     symm
-    exact digit_eq_zero_of_ge_digitLen hb (by nlinarith [r.2])
+    exact digit_eq_zero_of_ge_digitLen hb (by nlinarith [r.isLt])
 
 lemma deinterlaceNat_eq_zero_iff_forall_digit {b α k : ℕ} (hb : 1 < b) :
     (∀ r : Fin α, deinterlaceNat b α k r = 0) ↔ α = 0 ∨ k = 0 := by
@@ -670,7 +667,7 @@ lemma deinterlaceNat_dvd_pow_iff {b α m k : ℕ} (hb : 1 < b) (hα : 1 ≤ α) 
       by_cases ha : a < m
       · have hd1 : digit b (deinterlaceNat b α (b ^ (α * m) * q) r) a = 0 := by
           rw [digit_deinterlaceNat hb, mul_comm (b ^ (α * m)), digit_mul_pow (by omega),
-            ite_eq_left_iff.2 fun hn ↦ absurd (by nlinarith [r.2] : α * a + r.1 < α * m) hn]
+            ite_eq_left_iff.2 fun hn ↦ absurd (by nlinarith [r.isLt] : α * a + r.val < α * m) hn]
         have hdiv := Nat.div_add_mod (deinterlaceNat b α (b ^ (α * m) * q) r) (b ^ m)
         have hdm := digit_mul_pow_add (b := b)
           (q := deinterlaceNat b α (b ^ (α * m) * q) r / b ^ m)
@@ -698,7 +695,7 @@ lemma walsh_digitInterlace_of_digits_zero {b α M : ℕ} (hb : 1 < b) (hα : 1 �
     intro r
     have hlt_k : deinterlaceNat b α k r < b ^ digitLen b k := by
       rw [deinterlaceNat_def]
-      exact sum_lt_pow_of_digits_lt (by omega) fun j _ ↦ digit_lt (by omega) k (α * j + r.1)
+      exact sum_lt_pow_of_digits_lt (by omega) fun j _ ↦ digit_lt (by omega) k (α * j + r.val)
     exact digitLen_le_of_lt_pow
       (hlt_k.trans_le (Nat.pow_le_pow_right (by omega) (le_max_left _ _)))
   rw [walsh_eq_pow_sum hb hL_k]
@@ -711,29 +708,29 @@ lemma walsh_digitInterlace_of_digits_zero {b α M : ℕ} (hb : 1 < b) (hα : 1 �
   congr 1
   simp_rw [realDigit_digitInterlace_of_digits_zero hb hα hx0, digit_deinterlaceNat hb]
   rw [← Finset.sum_product']
-  refine (Finset.sum_nbij' (fun p : Fin α × ℕ ↦ α * p.2 + p.1.1)
+  refine (Finset.sum_nbij' (fun p : Fin α × ℕ ↦ α * p.2 + p.1.val)
     (fun t ↦ (⟨t % α, Nat.mod_lt t hα0⟩, t / α)) ?_ ?_ ?_ ?_ ?_).symm
   · intro p hp
     rcases Finset.mem_product.1 hp with ⟨_, hp2⟩
     rw [Finset.mem_range] at hp2 ⊢
-    nlinarith [p.1.2]
+    nlinarith [p.1.isLt]
   · intro t ht
     rw [Finset.mem_range] at ht
     exact Finset.mem_product.2 ⟨Finset.mem_univ _,
       Finset.mem_range.2 ((Nat.div_lt_iff_lt_mul hα0).2 (by linarith))⟩
   · intro p _
     ext
-    · change (α * p.2 + p.1.1) % α = p.1.1
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.1.2]
-    · change (α * p.2 + p.1.1) / α = p.2
-      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.1.2), add_zero]
+    · change (α * p.2 + p.1.val) % α = p.1.val
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.1.isLt]
+    · change (α * p.2 + p.1.val) / α = p.2
+      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.1.isLt), add_zero]
   · intro t _; exact Nat.div_add_mod t α
   · intro p _
-    have hmod : (α * p.2 + p.1.1) % α = p.1.1 := by
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.1.2]
-    have hdiv : (α * p.2 + p.1.1) / α = p.2 := by
-      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.1.2), add_zero]
-    have hfin : (⟨(α * p.2 + p.1.1) % α, Nat.mod_lt _ hα0⟩ : Fin α) = p.1 := by ext; exact hmod
+    have hmod : (α * p.2 + p.1.val) % α = p.1.val := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.1.isLt]
+    have hdiv : (α * p.2 + p.1.val) / α = p.2 := by
+      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.1.isLt), add_zero]
+    have hfin : (⟨(α * p.2 + p.1.val) % α, Nat.mod_lt _ hα0⟩ : Fin α) = p.1 := by ext; exact hmod
     rw [hfin, hdiv]
 
 /-! ### Interlaced polynomial lattice rules and dual-lattice orthogonality -/
@@ -787,15 +784,15 @@ lemma interlacedQMC_const {b : ℕ} [hp : Fact b.Prime] (α m : ℕ) (P : (ZMod 
 `deinterlaceNat b α (k j) r`. -/
 def deinterlaceMulti (b α : ℕ) {s : ℕ} (k : Fin s → ℕ) (idx : Fin (α * s)) : ℕ :=
   if hα : 0 < α then
-    deinterlaceNat b α (k ⟨idx.1 / α, (Nat.div_lt_iff_lt_mul hα).2 (by linarith [idx.2])⟩)
-      ⟨idx.1 % α, Nat.mod_lt idx.1 hα⟩
+    deinterlaceNat b α (k ⟨idx.val / α, (Nat.div_lt_iff_lt_mul hα).2 (by linarith [idx.isLt])⟩)
+      ⟨idx.val % α, Nat.mod_lt idx.val hα⟩
   else 0
 
 lemma deinterlaceMulti_def (b α : ℕ) {s : ℕ} (k : Fin s → ℕ) (idx : Fin (α * s)) :
     deinterlaceMulti b α k idx =
       if hα : 0 < α then
-        deinterlaceNat b α (k ⟨idx.1 / α, (Nat.div_lt_iff_lt_mul hα).2 (by linarith [idx.2])⟩)
-          ⟨idx.1 % α, Nat.mod_lt idx.1 hα⟩
+        deinterlaceNat b α (k ⟨idx.val / α, (Nat.div_lt_iff_lt_mul hα).2 (by linarith [idx.isLt])⟩)
+          ⟨idx.val % α, Nat.mod_lt idx.val hα⟩
       else 0 := rfl
 
 @[simp, grind =]
@@ -803,18 +800,19 @@ lemma deinterlaceMulti_zero (b α : ℕ) {s : ℕ} : deinterlaceMulti b α (0 : 
   ext idx; simp [deinterlaceMulti]
 
 lemma deinterlaceMulti_block {b α s : ℕ} (hα : 1 ≤ α) (k : Fin s → ℕ) (j : Fin s) (r : Fin α) :
-    deinterlaceMulti b α k ⟨α * j.1 + r.1, by nlinarith [j.2, r.2]⟩ =
+    deinterlaceMulti b α k ⟨α * j.val + r.val, by nlinarith [j.isLt, r.isLt]⟩ =
       deinterlaceNat b α (k j) r := by
   have hα0 : 0 < α := by omega
   rw [deinterlaceMulti_def]
   simp only [hα0, ↓reduceDIte]
-  have hdiv : (α * j.1 + r.1) / α = j.1 := by
-    rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr r.2), add_zero]
-  have hmod : (α * j.1 + r.1) % α = r.1 := by
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
-  have hj : (⟨(α * j.1 + r.1) / α, (Nat.div_lt_iff_lt_mul hα0).2 (by nlinarith [j.2, r.2])⟩ :
+  have hdiv : (α * j.val + r.val) / α = j.val := by
+    rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr r.isLt), add_zero]
+  have hmod : (α * j.val + r.val) % α = r.val := by
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+  have hj : (⟨(α * j.val +
+      r.val) / α, (Nat.div_lt_iff_lt_mul hα0).2 (by nlinarith [j.isLt, r.isLt])⟩ :
       Fin s) = j := by ext; exact hdiv
-  have hr : (⟨(α * j.1 + r.1) % α, Nat.mod_lt _ hα0⟩ : Fin α) = r := by ext; exact hmod
+  have hr : (⟨(α * j.val + r.val) % α, Nat.mod_lt _ hα0⟩ : Fin α) = r := by ext; exact hmod
   rw [hj, hr]
 
 /-- Membership predicate `k ∈ 𝒟_α^⊥(𝒮_{P, b, m, α s}(q))` for the dual of an interlaced polynomial
@@ -1059,29 +1057,29 @@ lemma walshMulti_interlacedPolyLatticePoint {b α m s : ℕ} [hp : Fact b.Prime]
       walsh b (k j) (interlacedPolyLatticePoint α m P q n j) =
         ∏ r : Fin α,
           walsh b (deinterlaceNat b α (k j) r)
-            (polyLatticePoint m P q n ⟨α * j.1 + r.1, by nlinarith [j.2, r.2]⟩) := by
+            (polyLatticePoint m P q n ⟨α * j.val + r.val, by nlinarith [j.isLt, r.isLt]⟩) := by
     intro j
     rw [interlacedPolyLatticePoint_def, digitInterlaceMulti_def]
     refine walsh_digitInterlace_of_digits_zero (M := m) hb hα (k j) fun r a ha ↦ ?_
     rw [polyLatticePoint_def, realDigit_laurentToReal,
       ite_eq_right_iff.2 fun hlt ↦ absurd hlt (not_lt.2 ha)]
   rw [Finset.prod_congr rfl fun j _ ↦ hcoord j, ← Finset.prod_product']
-  refine Finset.prod_nbij' (fun p : Fin s × Fin α ↦ ⟨α * p.1.1 + p.2.1,
-      by nlinarith [p.1.2, p.2.2]⟩)
+  refine Finset.prod_nbij' (fun p : Fin s × Fin α ↦ ⟨α * p.1.val + p.2.val,
+      by nlinarith [p.1.isLt, p.2.isLt]⟩)
     (fun idx : Fin (α * s) ↦
-      (⟨idx.1 / α, (Nat.div_lt_iff_lt_mul hα0).2 (by linarith [idx.2])⟩,
-       ⟨idx.1 % α, Nat.mod_lt idx.1 hα0⟩))
+      (⟨idx.val / α, (Nat.div_lt_iff_lt_mul hα0).2 (by linarith [idx.isLt])⟩,
+       ⟨idx.val % α, Nat.mod_lt idx.val hα0⟩))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ ↦ Finset.mem_product.2 ⟨Finset.mem_univ _, Finset.mem_univ _⟩)
     ?_ ?_ ?_
   · intro p _
     ext
-    · change (α * p.1.1 + p.2.1) / α = p.1.1
-      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.2.2), add_zero]
-    · change (α * p.1.1 + p.2.1) % α = p.2.1
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.2]
+    · change (α * p.1.val + p.2.val) / α = p.1.val
+      rw [Nat.mul_add_div hα0, Nat.div_eq_zero_iff.2 (Or.inr p.2.isLt), add_zero]
+    · change (α * p.1.val + p.2.val) % α = p.2.val
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.isLt]
   · intro idx _
-    ext; exact Nat.div_add_mod idx.1 α
+    ext; exact Nat.div_add_mod idx.val α
   · intro p _
     rw [deinterlaceMulti_block hα k p.1 p.2]
 

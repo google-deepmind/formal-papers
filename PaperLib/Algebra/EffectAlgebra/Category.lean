@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.EffectAlgebra.Refinement
+public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Basic.FunLike.Equiv
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
@@ -27,6 +28,11 @@ axioms.
   `Order.EffectCat.iso_oneObj_or_iso_twoObj_of_forall_eq_zero_or_one`,
   `Order.EffectCoprod`, and `Order.EffectCat.instHasCoproducts`: concrete categories, initial and
   strict terminal objects, dichotomy, and small categorical coproducts.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,11 +148,15 @@ private lemma oadd_interchange {u₁ u₂ v₁ v₂ : F}
   exact ⟨(ortho_assoc_iff hu1v1 hv1_u2v2).mpr h1_rest, eq1.trans (oadd_assoc hu1v1 hv1_u2v2).symm⟩
 
 /-- Pointwise sum of two pointwise-orthogonal morphisms `f, g : GEAHom E F`. -/
+@[expose]
 protected def pointwiseOadd (f g : GEAHom E F) (hfg : ∀ x : E, Ortho (f x) (g x)) : GEAHom E F :=
   ofOrthoOadd (fun x ↦ oadd (f x) (g x))
-    (fun {a b} hab ↦ (oadd_interchange (f.map_ortho hab) (g.map_ortho hab)
-      (f.map_oadd hab ▸ g.map_oadd hab ▸ hfg (oadd a b))).1)
-    (fun {a b} hab ↦ by
+    (by
+      intro a b hab
+      exact (oadd_interchange (f.map_ortho hab) (g.map_ortho hab)
+        (f.map_oadd hab ▸ g.map_oadd hab ▸ hfg (oadd a b))).1)
+    (by
+      intro a b hab
       have hsum : Ortho (oadd (f a) (f b)) (oadd (g a) (g b)) := by
         rw [← f.map_oadd hab, ← g.map_oadd hab]; exact hfg (oadd a b)
       rw [f.map_oadd hab, g.map_oadd hab]
@@ -396,6 +406,18 @@ instance instFunLike : FunLike (EffectAlgebraHom E F) E F where
   coe_injective f g h := by
     cases f with | mk f₀ _ => cases g with | mk g₀ _ => congr; exact GEAHom.ext (congrFun h)
 
+/-- Every `EffectAlgebraHom` is a `OneHomClass` morphism. -/
+instance instOneHomClass : OneHomClass (EffectAlgebraHom E F) E F where
+  map_one f := f.map_one'
+
+/-- Every `EffectAlgebraHom` preserves `0` (`ZeroHomClass`). -/
+instance instZeroHomClass : ZeroHomClass (EffectAlgebraHom E F) E F where
+  map_zero f := f.toGEAHom.map_zero
+
+/-- Every `EffectAlgebraHom` is monotone (`OrderHomClass`). -/
+instance instOrderHomClass : OrderHomClass (EffectAlgebraHom E F) E F where
+  map_rel f _ _ hab := f.toGEAHom.monotone hab
+
 @[ext] theorem ext {f g : EffectAlgebraHom E F} (h : ∀ x : E, f x = g x) : f = g :=
   DFunLike.ext f g h
 
@@ -437,6 +459,9 @@ theorem map_listOrthoSum (f : EffectAlgebraHom E F) {xs : List E} {s : E}
 
 /-- Identity morphism on an effect algebra `E`. -/
 def id : EffectAlgebraHom E E := ⟨GEAHom.id, rfl⟩
+
+/-- `EffectAlgebraHom E E` is inhabited by `EffectAlgebraHom.id`. -/
+instance instInhabited : Inhabited (EffectAlgebraHom E E) := ⟨EffectAlgebraHom.id⟩
 
 @[simp, grind =] theorem id_apply (x : E) : EffectAlgebraHom.id (E := E) x = x := by rfl
 
@@ -699,16 +724,18 @@ theorem ofHom_apply {E F : Type u} [GeneralizedEffectAlgebra E] [GeneralizedEffe
     (f : GEAHom E F) (x : E) : (ofHom f) x = f x := by rfl
 
 /-- Build an isomorphism in `GenEffectCat` from a `GEAIso`. -/
+@[expose]
 def isoMk {E F : GenEffectCat.{u}} (e : GEAIso E F) : E ≅ F :=
   { hom := ofHom e.toGEAHom, inv := ofHom e.symm.toGEAHom
     hom_inv_id := by ext x; exact e.symm_apply_apply x
     inv_hom_id := by ext y; exact e.apply_symm_apply y }
 
 /-- Extract a `GEAIso` from a categorical isomorphism in `GenEffectCat`. -/
+@[expose]
 def isoToGEAIso {E F : GenEffectCat.{u}} (i : E ≅ F) : GEAIso E F :=
   GEAIso.ofGEAHom i.hom.hom i.inv.hom
-    (fun x ↦ congrArg (fun m : E ⟶ E ↦ m x) i.hom_inv_id)
-    (fun y ↦ congrArg (fun m : F ⟶ F ↦ m y) i.inv_hom_id)
+    (by intro x; exact congrArg (fun m : E ⟶ E ↦ m x) i.hom_inv_id)
+    (by intro y; exact congrArg (fun m : F ⟶ F ↦ m y) i.inv_hom_id)
 end GenEffectCat
 
 /-- Bundled category of effect algebras and `EffectAlgebraHom` morphisms. -/
@@ -796,12 +823,14 @@ def isoMk {E F : EffectCat.{u}} (e : EffectAlgebraIso E F) : E ≅ F :=
     (isoMk e).inv y = e.symm y := by rfl
 
 /-- Extract an `EffectAlgebraIso` from a categorical isomorphism in `EffectCat`. -/
+@[expose]
 def isoToEffectAlgebraIso {E F : EffectCat.{u}} (i : E ≅ F) : EffectAlgebraIso E F :=
   EffectAlgebraIso.ofEffectAlgebraHom i.hom.hom i.inv.hom
-    (fun x ↦ congrArg (fun m : E ⟶ E ↦ m x) i.hom_inv_id)
-    (fun y ↦ congrArg (fun m : F ⟶ F ↦ m y) i.inv_hom_id)
+    (by intro x; exact congrArg (fun m : E ⟶ E ↦ m x) i.hom_inv_id)
+    (by intro y; exact congrArg (fun m : F ⟶ F ↦ m y) i.inv_hom_id)
 
 /-- Forgetful functor from `EffectCat` to `GenEffectCat`. -/
+@[expose]
 def forgetToGenEffectCat : EffectCat.{u} ⥤ GenEffectCat.{u} :=
   { obj E := GenEffectCat.of E, map f := GenEffectCat.ofHom f.hom.toGEAHom }
 
@@ -814,6 +843,7 @@ open scoped EffectAlgebra.Instances
 abbrev twoObj : EffectCat.{u} := EffectCat.of (ULift.{u} Bool)
 
 /-- `EffectCat.twoObj` is initial in `EffectCat.{u}`. -/
+@[expose]
 noncomputable def twoInitial : Limits.IsInitial twoObj.{u} :=
   Limits.IsInitial.ofUniqueHom (fun E ↦ ofHom (EffectAlgebraHom.uliftBoolHom.{u} E))
     (fun _ m ↦ hom_ext (EffectAlgebraHom.uliftBoolHom_unique m.hom))
@@ -822,6 +852,7 @@ instance instHasInitial : Limits.HasInitial EffectCat.{u} :=
   Limits.IsInitial.hasInitial twoInitial
 
 /-- Canonical isomorphism `EffectCat.of Bool ≅ EffectCat.twoObj.{0}`. -/
+@[expose]
 def boolIsoTwoObj : EffectCat.of Bool ≅ twoObj.{0} :=
   isoMk { toEquiv := Equiv.ulift.symm, map_oadd?' := fun a b ↦ by cases a <;> cases b <;> rfl }
 
@@ -829,6 +860,7 @@ def boolIsoTwoObj : EffectCat.of Bool ≅ twoObj.{0} :=
 abbrev oneObj : EffectCat.{u} := EffectCat.of PUnit.{u + 1}
 
 /-- `EffectCat.oneObj` is terminal in `EffectCat.{u}`. -/
+@[expose]
 noncomputable def oneTerminal : Limits.IsTerminal oneObj.{u} :=
   Limits.IsTerminal.ofUniqueHom (fun E ↦ ofHom (EffectAlgebraHom.punitHom.{u} E))
     (fun _ m ↦ hom_ext (EffectAlgebraHom.punitHom_unique m.hom))
@@ -849,6 +881,7 @@ theorem isIso_of_dom_oneObj {G : EffectCat.{u}} (f : oneObj.{u} ⟶ G) : IsIso f
   exact ⟨⟨ofHom (EffectAlgebraHom.punitHom.{u} G), by ext, by ext; exact Subsingleton.elim _ _⟩⟩
 
 /-- Canonical isomorphism `G ≅ oneObj` induced by any morphism `oneObj ⟶ G`. -/
+@[expose]
 def isoOneObjOfHom {G : EffectCat.{u}} (f : oneObj.{u} ⟶ G) : G ≅ oneObj.{u} :=
   have : Subsingleton G := subsingleton_of_hom_from_oneObj f
   { hom := ofHom (EffectAlgebraHom.punitHom.{u} G), inv := f
@@ -917,6 +950,7 @@ section Structure
 variable {ι : Type u} {E : ι → Type v} [∀ i, EffectAlgebra (E i)]
 
 /-- Embedding of `E i` into the nontrivial branch of `EffectCoprod ι E`. -/
+@[expose]
 protected noncomputable def ofPaste (hn : ∀ j : ι, Nontrivial (E j)) (i : ι) (x : E i) :
     EffectCoprod ι E :=
   @dite _ (x = 0) (Classical.propDecidable _) (fun _ ↦ zero hn) fun hx0 ↦
@@ -1348,11 +1382,13 @@ namespace EffectCat
 open CategoryTheory
 
 /-- Categorical coproduct cofan on a small family `E : ι → EffectCat.{u}`. -/
+@[expose]
 noncomputable def coprodCofan {ι : Type u} (E : ι → EffectCat.{u}) : Limits.Cofan E :=
   Limits.Cofan.mk (EffectCat.of (EffectCoprod ι fun i ↦ E i))
     fun i ↦ ofHom (EffectCoprod.inl (E := fun j ↦ E j) i)
 
 /-- The cofan `EffectCat.coprodCofan E` is a colimit cocone in `EffectCat.{u}`. -/
+@[expose]
 noncomputable def isColimitCoprodCofan {ι : Type u} (E : ι → EffectCat.{u}) :
     Limits.IsColimit (coprodCofan E) :=
   Limits.Cofan.IsColimit.mk (coprodCofan E)

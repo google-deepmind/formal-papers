@@ -28,6 +28,11 @@ Khintchine sharpness witnesses.
   `ProbabilityTheory.lipschitzRadConst2`, and Rademacher complexity rate bounds in $d \ge 3, 1, 2$
 - `ProbabilityTheory.exists_lipschitz_rademacher_dim_one_lower_bound`,
   `ProbabilityTheory.exists_lipschitz_euclidean_dim_three_witness`
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Trustworthy Actionable Perturbations*,
+  arXiv:2405.11195 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,55 +240,57 @@ theorem supCoveringNumber_le_of_isCoordLipschitzClass {α : Type*} {d : ℕ}
     have hhi_mul : (⌊(t + R) / w⌋₊ : ℝ) * w ≤ t + R := (le_div_iff₀ hw_pos).mp hhi
     exact ⟨by linarith [hhi_mul, hw_pos], by linarith [hlo_mul, hw_pos]⟩
   let cell : α → Fin d → Fin K := fun x j ↦ cellIdx (coord x j)
-  have hex_j : ∀ m : {m : Fin d → Fin K // m ≠ 0}, ∃ j : Fin d, (m.1 j : ℕ) ≠ 0 := fun m ↦ by
-    by_contra hall; push Not at hall; exact m.2 (funext fun j ↦ Fin.ext (by simpa using hall j))
+  have hex_j : ∀ m : {m : Fin d → Fin K // m ≠ 0}, ∃ j : Fin d, (m.val j : ℕ) ≠ 0 := fun m ↦ by
+    by_contra hall; push Not at hall; exact m.property (funext fun j ↦ Fin.ext
+        (by simpa using hall j))
   let j₀ : {m : Fin d → Fin K // m ≠ 0} → Fin d := fun m ↦ (hex_j m).choose
   let parent : {m : Fin d → Fin K // m ≠ 0} → (Fin d → Fin K) := fun m j ↦
-    if j = j₀ m then ⟨(m.1 (j₀ m) : ℕ) - 1, lt_of_lt_of_le
-      (Nat.sub_lt (Nat.pos_of_ne_zero (hex_j m).choose_spec) zero_lt_one) (m.1 (j₀ m)).isLt.le⟩
-    else m.1 j
+    if j = j₀ m then ⟨(m.val (j₀ m) : ℕ) - 1, lt_of_lt_of_le
+      (Nat.sub_lt (Nat.pos_of_ne_zero (hex_j m).choose_spec) zero_lt_one) (m.val (j₀ m)).isLt.le⟩
+    else m.val j
   have hparent_sum : ∀ m : {m : Fin d → Fin K // m ≠ 0},
-      ∑ j : Fin d, (parent m j : ℕ) + 1 = ∑ j : Fin d, (m.1 j : ℕ) := fun m ↦ by
-    have hj_pos : 0 < (m.1 (j₀ m) : ℕ) := Nat.pos_of_ne_zero (hex_j m).choose_spec
+      ∑ j : Fin d, (parent m j : ℕ) + 1 = ∑ j : Fin d, (m.val j : ℕ) := fun m ↦ by
+    have hj_pos : 0 < (m.val (j₀ m) : ℕ) := Nat.pos_of_ne_zero (hex_j m).choose_spec
     have hs1 :=
       (Finset.add_sum_erase Finset.univ (fun j ↦ (parent m j : ℕ)) (Finset.mem_univ (j₀ m))).symm
     have hs2 :=
-      (Finset.add_sum_erase Finset.univ (fun j ↦ (m.1 j : ℕ)) (Finset.mem_univ (j₀ m))).symm
+      (Finset.add_sum_erase Finset.univ (fun j ↦ (m.val j : ℕ)) (Finset.mem_univ (j₀ m))).symm
     have her : ∑ j ∈ Finset.univ.erase (j₀ m), (parent m j : ℕ) =
-        ∑ j ∈ Finset.univ.erase (j₀ m), (m.1 j : ℕ) :=
+        ∑ j ∈ Finset.univ.erase (j₀ m), (m.val j : ℕ) :=
       Finset.sum_congr rfl fun j hj ↦ by simp [parent, Finset.ne_of_mem_erase hj]
-    have hv : (parent m (j₀ m) : ℕ) = (m.1 (j₀ m) : ℕ) - 1 := by simp [parent]
+    have hv : (parent m (j₀ m) : ℕ) = (m.val (j₀ m) : ℕ) - 1 := by simp [parent]
     omega
   have hparent_dist : ∀ m : {m : Fin d → Fin K // m ≠ 0},
-      L * ∑ j : Fin d, |gridPt m.1 j - gridPt (parent m) j| ≤ ε / 2 := fun m ↦ by
+      L * ∑ j : Fin d, |gridPt m.val j - gridPt (parent m) j| ≤ ε / 2 := fun m ↦ by
     have hd1 : (1 : ℝ) ≤ (d : ℝ) := mod_cast (Fin.pos_iff_nonempty.mpr ⟨j₀ m⟩)
-    have hj_pos : 1 ≤ (m.1 (j₀ m) : ℕ) := Nat.pos_of_ne_zero (hex_j m).choose_spec
-    have hsum_eq : ∑ j : Fin d, |gridPt m.1 j - gridPt (parent m) j| = w := by
+    have hj_pos : 1 ≤ (m.val (j₀ m) : ℕ) := Nat.pos_of_ne_zero (hex_j m).choose_spec
+    have hsum_eq : ∑ j : Fin d, |gridPt m.val j - gridPt (parent m) j| = w := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (j₀ m))]
-      have hrest : ∑ j ∈ Finset.univ.erase (j₀ m), |gridPt m.1 j - gridPt (parent m) j| = 0 :=
+      have hrest : ∑ j ∈ Finset.univ.erase (j₀ m), |gridPt m.val j - gridPt (parent m) j| = 0 :=
         Finset.sum_eq_zero fun j hj ↦ by simp [gridPt, parent, Finset.ne_of_mem_erase hj]
-      have hp : ((parent m (j₀ m) : ℕ) : ℝ) = ((m.1 (j₀ m) : ℕ) : ℝ) - 1 := by
+      have hp : ((parent m (j₀ m) : ℕ) : ℝ) = ((m.val (j₀ m) : ℕ) : ℝ) - 1 := by
         simp [parent, Nat.cast_sub hj_pos]
-      have hhead : |gridPt m.1 (j₀ m) - gridPt (parent m) (j₀ m)| = w := by
-        dsimp [gridPt]; rw [hp, show -R + ((m.1 (j₀ m) : ℕ) : ℝ) * w -
-          (-R + (((m.1 (j₀ m) : ℕ) : ℝ) - 1) * w) = w by ring, abs_of_nonneg hw_pos.le]
+      have hhead : |gridPt m.val (j₀ m) - gridPt (parent m) (j₀ m)| = w := by
+        dsimp [gridPt]; rw [hp, show -R + ((m.val (j₀ m) : ℕ) : ℝ) * w -
+          (-R + (((m.val (j₀ m) : ℕ) : ℝ) - 1) * w) = w by ring, abs_of_nonneg hw_pos.le]
       rw [hhead, hrest, add_zero]
     rw [hsum_eq]; exact (mul_le_mul_of_nonneg_left (by nlinarith) hL).trans hLdw_le
   set B : ℕ := ⌈2 * M / ε⌉₊
   let RootSet : Finset ℤ := Finset.Icc (-(B : ℤ)) (B : ℤ)
   let ValidQ : ((Fin d → Fin K) → ℤ) → Prop := fun q ↦ q 0 ∈ RootSet ∧
-    ∀ m : {m : Fin d → Fin K // m ≠ 0}, -1 ≤ q m.1 - q (parent m) ∧ q m.1 - q (parent m) ≤ 1
+    ∀ m : {m : Fin d → Fin K // m ≠ 0}, -1 ≤ q m.val - q (parent m) ∧ q m.val - q (parent m) ≤ 1
   let Code := {z : ℤ // z ∈ RootSet} × ({m : Fin d → Fin K // m ≠ 0} → Fin 3)
   let enc : {q : (Fin d → Fin K) → ℤ // ValidQ q} → Code := fun q ↦
-    (⟨q.1 0, q.2.1⟩, fun m ↦ ⟨(q.1 m.1 - q.1 (parent m) + 1).toNat, by have := q.2.2 m; omega⟩)
+    (⟨q.val 0, q.property.1⟩, fun m ↦
+      ⟨(q.val m.val - q.val (parent m) + 1).toNat, by have := q.property.2 m; omega⟩)
   have henc_inj : Function.Injective enc := by
     intro q₁ q₂ heq
-    have h0 : q₁.1 0 = q₂.1 0 := congrArg (fun c : Code ↦ c.1.1) heq
+    have h0 : q₁.val 0 = q₂.val 0 := congrArg (fun c : Code ↦ c.1.val) heq
     have hstep : ∀ m : {m : Fin d → Fin K // m ≠ 0},
-        q₁.1 m.1 - q₁.1 (parent m) = q₂.1 m.1 - q₂.1 (parent m) := fun m ↦ by
+        q₁.val m.val - q₁.val (parent m) = q₂.val m.val - q₂.val (parent m) := fun m ↦ by
       have hm := congrArg (fun c : Code ↦ (c.2 m : ℕ)) heq
-      dsimp [enc] at hm; have := q₁.2.2 m; have := q₂.2.2 m; omega
-    have hind : ∀ s : ℕ, ∀ m : Fin d → Fin K, ∑ j : Fin d, (m j : ℕ) = s → q₁.1 m = q₂.1 m := by
+      dsimp [enc] at hm; have := q₁.property.2 m; have := q₂.property.2 m; omega
+    have hind : ∀ s : ℕ, ∀ m : Fin d → Fin K, ∑ j : Fin d, (m j : ℕ) = s → q₁.val m = q₂.val m := by
       intro s; induction s using Nat.strong_induction_on with
       | _ s ih =>
         intro m hs; by_cases hm0 : m = 0
@@ -292,7 +299,7 @@ theorem supCoveringNumber_le_of_isCoordLipschitzClass {α : Type*} {d : ℕ}
           linarith [ih _ (by omega) (parent ⟨m, hm0⟩) rfl, hstep ⟨m, hm0⟩]
     exact Subtype.ext (funext fun m ↦ hind _ m rfl)
   let instFT : Fintype {q : (Fin d → Fin K) → ℤ // ValidQ q} := Fintype.ofInjective enc henc_inj
-  let 𝒩 : Finset (α → ℝ) := (@Finset.univ _ instFT).image (fun q x ↦ (ε / 2) * (q.1 (cell x) : ℝ))
+  let 𝒩 : Finset (α → ℝ) := (@Finset.univ _ instFT).image (fun q x ↦ (ε / 2) * (q.val (cell x) : ℝ))
   have hε2_pos : 0 < ε / 2 := half_pos hε
   have hnet : IsSupNet Ω ε ℱ 𝒩 := by
     intro f hf; obtain ⟨hmc_bdd, hmc_eq, hmc_lip⟩ := mcshaneExt_props hΩ hM.le hL hℱ hf
@@ -300,7 +307,7 @@ theorem supCoveringNumber_le_of_isCoordLipschitzClass {α : Type*} {d : ℕ}
     let qf : (Fin d → Fin K) → ℤ := fun m ↦ ⌊fext (gridPt m) / (ε / 2)⌋
     have hqf : ValidQ qf := by
       refine ⟨Finset.mem_Icc.mpr ?_, fun m ↦ floor_div_sub_mem_Icc hε2_pos
-        ((hmc_lip (gridPt m.1) (gridPt (parent m))).trans (hparent_dist m))⟩
+        ((hmc_lip (gridPt m.val) (gridPt (parent m))).trans (hparent_dist m))⟩
       have hdiv_le : |fext (gridPt 0) / (ε / 2)| ≤ (B : ℝ) := by
         rw [abs_div, abs_of_pos hε2_pos]
         exact (div_le_div_of_nonneg_right (hmc_bdd (gridPt 0)) hε2_pos.le).trans
@@ -394,10 +401,10 @@ theorem isCoordLipschitzClass_of_lipschitz_euclideanSubtype {d : ℕ}
     (hbdd : ∀ f ∈ ℱ, ∀ x : X, |f x| ≤ M)
     (hlip : ∀ f ∈ ℱ, ∀ x y : X, |f x - f y| ≤ L * dist x y) :
     IsCoordLipschitzClass (fun x : X ↦ (x : EuclideanSpace ℝ (Fin d)).ofLp) Set.univ R M L ℱ := by
-  refine ⟨fun x _ j ↦ (euclidean_coord_abs_le x.1 j).trans (hX x),
+  refine ⟨fun x _ j ↦ (euclidean_coord_abs_le x.val j).trans (hX x),
     fun f hf x _ ↦ hbdd f hf x, fun f hf x _ y _ ↦ ?_⟩
   rcases eq_or_ne x y with rfl | hxy; · simp
-  exact (hlip f hf x y).trans (mul_le_mul_of_nonneg_left (euclidean_dist_le_sum_abs x.1 y.1)
+  exact (hlip f hf x y).trans (mul_le_mul_of_nonneg_left (euclidean_dist_le_sum_abs x.val y.val)
     (nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hlip f hf x y)) (dist_pos.mpr hxy)))
 
 /-- Kolmogorov–Tikhomirov $L^\infty$ covering-number bound for bounded `L`-Lipschitz function
@@ -866,7 +873,7 @@ theorem absEmpiricalRademacherComplexity_le_of_isCoordLipschitzClass_dim_two {α
     have h56 : (5 / 6 : ℝ) ≤ Real.exp (-1 / 6 : ℝ) := by
       linarith [Real.add_one_le_exp (-1 / 6 : ℝ)]
     have h13 : (1 / 3 : ℝ) ≤ Real.exp (-1 : ℝ) := (by norm_num : (1 / 3 : ℝ) ≤ (5 / 6) ^ 6).trans
-      ((pow_le_pow_left₀ (by norm_num) h56 6).trans_eq (by rw [← Real.exp_nat_mul]; norm_num))
+      ((pow_le_pow_left₀ (by norm_num) h56 6).trans_eq (by rw [← Real.exp_natCast_mul]; norm_num))
     have hmul := mul_le_mul_of_nonneg_right h13 (Real.exp_pos 1).le
     rw [← Real.exp_add (-1) 1, neg_add_cancel, Real.exp_zero] at hmul; linarith
   have hlog_ge1 : 1 ≤ Real.log ((n : ℝ) + 2) :=
@@ -1000,7 +1007,7 @@ private lemma empiricalRademacherComplexity_pair_neg_eq {α : Type*} {f : α →
       {(n : ℝ)⁻¹ * ∑ i : Fin n, ((ε i : ℤ) : ℝ),
         -((n : ℝ)⁻¹ * ∑ i : Fin n, ((ε i : ℤ) : ℝ))} := by
     ext r; simp [hz₀, Fintype.card_fin, mul_neg, Finset.sum_neg_distrib]
-  rw [himg, csSup_pair, ← abs_eq_max_neg]
+  rw [himg, sSup_pair, ← abs_eq_max_neg]
 
 private lemma expect_abs_fin_one :
     (𝔼 ε : Fin 1 → ℤˣ, |((1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin 1, ((ε i : ℤ) : ℝ)|) = 1 := by
@@ -1032,9 +1039,9 @@ theorem exists_lipschitz_rademacher_dim_one_lower_bound :
   let ℱ : Set (↥(Icc (-1 : ℝ) 1) → ℝ) := {f₁, -f₁}
   have hlip : IsCoordLipschitzClass
       (fun (y : ↥(Icc (-1 : ℝ) 1)) (_ : Fin 1) ↦ (y : ℝ)) Set.univ 1 1 1 ℱ := by
-    refine ⟨fun y _ _ ↦ abs_le.mpr ⟨y.2.1, y.2.2⟩,
+    refine ⟨fun y _ _ ↦ abs_le.mpr ⟨y.property.1, y.property.2⟩,
       fun f hf y _ ↦ ?_, fun f hf x _ y _ ↦ ?_⟩
-    · rcases hf with rfl | rfl <;> simpa [f₁] using abs_le.mpr ⟨y.2.1, y.2.2⟩
+    · rcases hf with rfl | rfl <;> simpa [f₁] using abs_le.mpr ⟨y.property.1, y.property.2⟩
     · rcases hf with rfl | rfl; · simp [f₁]
       simp only [f₁, Pi.neg_apply, Fin.sum_univ_one, one_mul]
       exact le_of_eq (by rw [← neg_sub, abs_neg]; congr 1; ring)
@@ -1052,37 +1059,37 @@ Euclidean Lipschitz covering and $O(n^{-1/3})$ Rademacher complexity bounds with
 complexity. -/
 theorem exists_lipschitz_euclidean_dim_three_witness :
     let ℱ : Set (↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) → ℝ) :=
-      {fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.1).ofLp 0,
-        -(fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.1).ofLp 0)}
+      {fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.val).ofLp 0,
+        -(fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.val).ofLp 0)}
     let x₀ : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2 (fun i : Fin 3 ↦ if i = 0 then 1 else 0)
     ∃ hx₀ : x₀ ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1,
       IsCoordLipschitzClass
-        (fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.1).ofLp)
+        (fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.val).ofLp)
         Set.univ 1 1 1 ℱ ∧
       0 < absEmpiricalRademacherComplexity ℱ (fun _ : Fin 1 ↦ ⟨x₀, hx₀⟩) ∧
       ∀ (n : ℕ), 0 < n →
         ∀ x : Fin n → ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1),
           absEmpiricalRademacherComplexity ℱ x ≤
             lipschitzRadConst 3 1 1 1 * (n : ℝ) ^ (-(1 : ℝ) / (3 : ℝ)) := by
-  let f₁ : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) → ℝ := fun x ↦ (x.1).ofLp 0
+  let f₁ : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) → ℝ := fun x ↦ (x.val).ofLp 0
   let ℱ : Set (↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) → ℝ) := {f₁, -f₁}
   let x₀ : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2 (fun i : Fin 3 ↦ if i = 0 then 1 else 0)
   have hx₀ : x₀ ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
     rw [Metric.mem_closedBall, dist_zero_right, EuclideanSpace.norm_eq, Fin.sum_univ_three]
     simp [x₀]
-  have hX : ∀ x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1), ‖x.1‖ ≤ 1 := fun x ↦ by
-    have hx := x.2; rwa [Metric.mem_closedBall, dist_zero_right] at hx
+  have hX : ∀ x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1), ‖x.val‖ ≤ 1 := fun x ↦ by
+    have hx := x.property; rwa [Metric.mem_closedBall, dist_zero_right] at hx
   have hlip : IsCoordLipschitzClass
-      (fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.1).ofLp)
+      (fun x : ↥(Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ (x.val).ofLp)
       Set.univ 1 1 1 ℱ := by
     refine isCoordLipschitzClass_of_lipschitz_euclideanSubtype hX ?_ ?_
-    · rintro f (rfl | rfl) x <;> simpa [f₁] using (euclidean_coord_abs_le x.1 0).trans (hX x)
+    · rintro f (rfl | rfl) x <;> simpa [f₁] using (euclidean_coord_abs_le x.val 0).trans (hX x)
     · rintro f (rfl | rfl) x y
-      · rw [one_mul, Subtype.dist_eq, dist_eq_norm]; exact euclidean_coord_abs_le (x.1 - y.1) 0
+      · rw [one_mul, Subtype.dist_eq, dist_eq_norm]; exact euclidean_coord_abs_le (x.val - y.val) 0
       · rw [one_mul, Subtype.dist_eq, dist_eq_norm]
-        have heq : |(-f₁) x - (-f₁) y| = |(x.1 - y.1).ofLp 0| := by
+        have heq : |(-f₁) x - (-f₁) y| = |(x.val - y.val).ofLp 0| := by
           simp only [f₁, Pi.neg_apply, PiLp.sub_apply]; rw [← neg_sub, abs_neg]; congr 1; ring
-        exact heq.trans_le (euclidean_coord_abs_le (x.1 - y.1) 0)
+        exact heq.trans_le (euclidean_coord_abs_le (x.val - y.val) 0)
   have hpos : 0 < absEmpiricalRademacherComplexity ℱ (fun _ : Fin 1 ↦ ⟨x₀, hx₀⟩) := by
     have h1 : empiricalRademacherComplexity ℱ (fun _ : Fin 1 ↦ ⟨x₀, hx₀⟩) = 1 :=
       (empiricalRademacherComplexity_pair_neg_eq (by simp [f₁, x₀]) 1).trans expect_abs_fin_one

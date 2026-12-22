@@ -67,6 +67,9 @@ under standard Lean axioms:
   no. 6, 2051–2073, `doi:10.1090/s0002-9947-1995-1290724-1`.
 * W. M. Schmidt, *On continued fractions and diophantine approximation in power series fields*,
   Acta Arith. **95** (2000), no. 2, 139–166, `doi:10.4064/aa-95-2-139-166`.
+* Alain Lasjaunias, *On A Family Of 2-Automatic Sequences Derived From Ultimately Periodic
+  Sequences And Generating Algebraic Continued Fractions In F2((1/T))*, arXiv:2212.00516 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 public section

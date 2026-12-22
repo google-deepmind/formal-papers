@@ -47,6 +47,11 @@ limit and Tonelli almost-sure continuity machinery underlying functional limit t
   `MeasureTheory.ae_continuousAt_posOccupation_of_eval_null`,
   `ProbabilityTheory.ae_continuousAt_posOccupation_of_map_eval_gaussianReal`,
   `ProbabilityTheory.tendsto_map_posOccupation_of_tendsto`.
+
+## References
+
+* B. Meerson, G. Oshanin, *Geometrical optics of large deviations of fractional Brownian
+  motion*, arXiv:2204.01112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,9 +174,9 @@ theorem supVal_neg (γ : C(T, ℝ)) : (-γ).supVal = -γ.infVal := by
   obtain ⟨t₁, ht₁⟩ := (-γ).exists_apply_eq_supVal
   obtain ⟨t₂, ht₂⟩ := γ.exists_apply_eq_infVal
   refine le_antisymm ?_ ?_
-  · rw [← ht₁, ContinuousMap.neg_apply, neg_le_neg_iff]
+  · rw [← ht₁, neg_apply, neg_le_neg_iff]
     exact γ.infVal_le_apply t₁
-  · rw [← ht₂, ← ContinuousMap.neg_apply]
+  · rw [← ht₂, ← neg_apply]
     exact (-γ).apply_le_supVal t₂
 
 /-- Negating a path swaps minimum and negated maximum: `(-γ).infVal = -γ.supVal`. -/
@@ -191,9 +196,9 @@ theorem supVal_smul_of_nonneg (γ : C(T, ℝ)) {c : ℝ} (hc : 0 ≤ c) :
   obtain ⟨t₁, ht₁⟩ := (c • γ).exists_apply_eq_supVal
   obtain ⟨t₂, ht₂⟩ := γ.exists_apply_eq_supVal
   refine le_antisymm ?_ ?_
-  · rw [← ht₁, ContinuousMap.smul_apply, smul_eq_mul]
+  · rw [← ht₁, smul_apply, smul_eq_mul]
     exact mul_le_mul_of_nonneg_left (γ.apply_le_supVal t₁) hc
-  · rw [← ht₂, ← smul_eq_mul, ← ContinuousMap.smul_apply]
+  · rw [← ht₂, ← smul_eq_mul, ← smul_apply]
     exact (c • γ).apply_le_supVal t₂
 
 /-- Positive homogeneity of `infVal` for nonnegative scalars `0 ≤ c`. -/
@@ -668,7 +673,7 @@ theorem ae_volume_zero_set_eq_zero_of_eval_null {W : Measure C(unitInterval, ℝ
     have hae_pos : ∀ᵐ t : unitInterval ∂volume, 0 < (t : ℝ) := by
       have hne0 : ∀ᵐ t : unitInterval ∂volume, t ≠ 0 := by
         rw [ae_iff]; simp
-      exact hne0.mono fun t ht ↦ lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.mpr ht).symm
+      exact hne0.mono fun t ht ↦ lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.mpr ht).symm
     exact lintegral_eq_zero_of_ae_eq_zero (hae_pos.mono fun t ht ↦ hnull t ht)
   have hlhs : ∫⁻ γ, (volume : Measure unitInterval) {t | γ t = 0} ∂W = 0 :=
     htonelli.trans hrhs
@@ -696,7 +701,7 @@ whose one-dimensional marginals at `t ∈ [0, 1]` are `gaussianReal 0 (v * t)` w
 theorem ae_continuousAt_posOccupation_of_map_eval_gaussianReal
     {W : Measure C(unitInterval, ℝ)} [SFinite W] {v : ℝ≥0} (hv : 0 < v)
     (hlaw : ∀ t : unitInterval, W.map (fun γ ↦ γ t) =
-      gaussianReal 0 (v * NNReal.mk t.1 t.2.1)) :
+      gaussianReal 0 (v * NNReal.mk t.val t.property.1)) :
     (∀ᵐ γ ∂W, (volume : Measure unitInterval) {t : unitInterval | γ t = 0} = 0) ∧
       (∀ᵐ γ ∂W, ContinuousAt ContinuousMap.posOccupation γ) := by
   have hnull (t : unitInterval) (ht : 0 < (t : ℝ)) :
@@ -704,9 +709,9 @@ theorem ae_continuousAt_posOccupation_of_map_eval_gaussianReal
     have hpre : {γ : C(unitInterval, ℝ) | γ t = 0} = (fun γ ↦ γ t) ⁻¹' {(0 : ℝ)} := rfl
     rw [hpre, ← Measure.map_apply (ContinuousMap.measurable_eval t) (measurableSet_singleton 0),
       hlaw t]
-    have ht_nn : NNReal.mk t.1 t.2.1 ≠ 0 := fun h ↦ ht.ne' (congrArg NNReal.toReal h)
-    have hvt : v * NNReal.mk t.1 t.2.1 ≠ 0 := mul_ne_zero hv.ne' ht_nn
-    have : NullSingletonClass (gaussianReal 0 (v * NNReal.mk t.1 t.2.1)) :=
+    have ht_nn : NNReal.mk t.val t.property.1 ≠ 0 := fun h ↦ ht.ne' (congrArg NNReal.toReal h)
+    have hvt : v * NNReal.mk t.val t.property.1 ≠ 0 := mul_ne_zero hv.ne' ht_nn
+    have : NullSingletonClass (gaussianReal 0 (v * NNReal.mk t.val t.property.1)) :=
       nullSingletonClass_gaussianReal hvt
     exact measure_singleton (0 : ℝ)
   exact ⟨ae_volume_zero_set_eq_zero_of_eval_null hnull,

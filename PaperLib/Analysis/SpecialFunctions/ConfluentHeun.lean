@@ -57,6 +57,11 @@ $$Y''(z) + \left(\frac{\alpha}{z} + \frac{\beta}{z - 1} + \frac{\gamma}{z^2}
   `SpecialFunctions.mem_ball_inter_one_sub_slitPlane_of_Ioo`: normal-form gauge and solutions.
 * `SpecialFunctions.confluentHeunC_zero_params`,
   `SpecialFunctions.not_isReducedConfluentHeunODESolOn_const_one`: base-case and sharpness.
+
+## References
+
+* Harpreet Singh, Malay K. Nandy, *Trapped string states in AdS$_5$ black hole geometry: A path
+  toward Hawking radiation*, arXiv:2507.07690 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

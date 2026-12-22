@@ -65,6 +65,9 @@ module are proved under standard Lean axioms (`propext`, `Classical.choice`, `Qu
 * A. Bemporad, M. Morari, V. Dua, and E. N. Pistikopoulos, "The explicit linear quadratic
   regulator for constrained systems," *Automatica*, 38(1):3–20, 2002,
   `doi:10.1016/s0005-1098(01)00174-1`.
+* Mohsen Amiri, Mehdi Hosseinzadeh, *Closed-Loop Model Identification and MPC-based Navigation
+  of Quadcopters: A Case Study of Parrot Bebop 2*, arXiv:2404.07267 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

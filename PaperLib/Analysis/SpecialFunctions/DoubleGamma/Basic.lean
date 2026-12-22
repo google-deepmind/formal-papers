@@ -151,9 +151,9 @@ private theorem le_sinhDouble {u : ℝ} (hu : 0 ≤ u) : u ≤ sinhDouble u := b
     · rw [(hderiv s).deriv]
       have hsq : 0 ≤ 1 / 2 * (Real.exp (s / 4) - Real.exp (-s / 4)) ^ 2 := by positivity
       have h1 : Real.exp (s / 2) = Real.exp (s / 4) ^ 2 := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       have h2 : Real.exp (-s / 2) = Real.exp (-s / 4) ^ 2 := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       have h3 : Real.exp (s / 4) * Real.exp (-s / 4) = 1 := by
         rw [← Real.exp_add, show s / 4 + -s / 4 = 0 by ring, Real.exp_zero]
       have heq : 1 / 2 * (Real.exp (s / 2) + Real.exp (-s / 2)) - 1 =

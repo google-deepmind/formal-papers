@@ -38,6 +38,12 @@ the metric divergence `divBilin` and divergence-freeness of the Einstein tensor.
 Standard references: B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*,
 Academic Press, 1983, Ch. 3; J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed.,
 Springer GTM 176 (2018), Ch. 4 and Ch. 7.
+
+## References
+
+* Soumendu Roy, Santu Dey, Arindam Bhattacharyya, *Geometrical structure in a perfect fluid
+  spacetime with conformal Ricci-Yamabe soliton*, arXiv:2105.11142 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -269,11 +275,7 @@ theorem mvfderiv_metricTrace_eq_metricTrace_derivBilinearTensor
       metricTrace_eq_sum_chartMetricDualFrame g x hy (B y).toBilinForm
   have hsum : mvfderiv I (fun y ↦ ∑ i, B y (F i y) (D i y)) x v =
       ∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x v := by
-    have hH : HasMFDerivAt I 𝓘(ℝ) (∑ i, fun y ↦ B y (F i y) (D i y)) x
-        (∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x) :=
-      HasMFDerivAt.sum fun i _ ↦ (hB (hF i) (hD i)).hasMFDerivAt
-    rw [show (fun y ↦ ∑ i, B y (F i y) (D i y)) = ∑ i, fun y ↦ B y (F i y) (D i y) from
-      funext fun y ↦ by simp, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+    rw [TauCeti.mvfderiv_fun_sum fun i _ ↦ hB (hF i) (hD i)]
     exact _root_.sum_apply ..
   have hcancel := sum_apply_chartMetricDualFrame_cancel hcov x (B x) v hx hU hF hD
   simp only [← hFdef, ← hDdef] at hcancel
@@ -465,7 +467,8 @@ theorem divBilin_smul_metric (hcov : g.IsMetricCompatible cov) {f : M → ℝ} {
     rw [g.divBilin_eq_sum_dualBasis cov g x (Module.finBasis ℝ (TangentSpace I x)) z,
       g.isMetricCompatible_iff_derivBilinearTensor_eq_zero.mp hcov x]
     simp
-  rw [divBilin_smul_fun g cov hf (fun _ _ hσ hτ ↦ g.mdifferentiableAt_apply hσ hτ) z,
+  rw [divBilin_smul_fun g cov hf
+      (fun _ _ hσ hτ ↦ g.mdifferentiableAt_apply (by simp) hσ hτ) z,
     g.apply_sharp_apply, hg0, mul_zero, add_zero]
   rfl
 
@@ -485,7 +488,8 @@ theorem divBilin_rankOne (hcov : g.IsMetricCompatible cov)
       MDiffAt (fun y ↦ P y (σ y) (τ y)) x := fun σ τ hσ hτ ↦ by
     rw [show (fun y ↦ P y (σ y) (τ y)) =
         (fun y ↦ g y (ξ y) (σ y)) * fun y ↦ g y (ξ y) (τ y) from funext fun y ↦ by simp [P]]
-    exact (g.mdifferentiableAt_apply hξ hσ).mul (g.mdifferentiableAt_apply hξ hτ)
+    exact (g.mdifferentiableAt_apply (by simp) hξ hσ).mul
+      (g.mdifferentiableAt_apply (by simp) hξ hτ)
   have hderivP (u w a : TangentSpace I x) :
       cov.derivBilinearTensor P x u w a =
         g x (cov ξ x a) u * g x (ξ x) w + g x (ξ x) u * g x (cov ξ x a) w := by
@@ -493,8 +497,8 @@ theorem divBilin_rankOne (hcov : g.IsMetricCompatible cov)
       show (fun y ↦ P y (extend E u y) (extend E w y)) =
         fun y ↦ g y (ξ y) (extend E u y) * g y (ξ y) (extend E w y) from
           funext fun y ↦ by simp [P],
-      mvfderiv_fun_mul (g.mdifferentiableAt_apply hξ (mdifferentiableAt_extend I E u))
-        (g.mdifferentiableAt_apply hξ (mdifferentiableAt_extend I E w)),
+      mvfderiv_fun_mul (g.mdifferentiableAt_apply (by simp) hξ (mdifferentiableAt_extend I E u))
+        (g.mdifferentiableAt_apply (by simp) hξ (mdifferentiableAt_extend I E w)),
       add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       hcov.mvfderiv_eq hξ (mdifferentiableAt_extend I E u) a,
       hcov.mvfderiv_eq hξ (mdifferentiableAt_extend I E w) a]
@@ -536,7 +540,8 @@ theorem divBilin_einstein_eq_zero [T2Space M] [ContMDiffCovariantDerivative cov 
     exact smul_eq_mul _ _
   have hbianchi := hcov.two_mul_divBilin_ricciTensor_eq_mvfderiv_scalarCurvature ht x v
   rw [divBilin_sub g cov (mdifferentiableAt_ricciTensor_clm cov)
-      (mdifferentiableAt_smul_bilin hScal fun _ _ hσ hτ ↦ g.mdifferentiableAt_apply hσ hτ) v,
+      (mdifferentiableAt_smul_bilin hScal fun _ _ hσ hτ ↦
+        g.mdifferentiableAt_apply (by simp) hσ hτ) v,
     divBilin_smul_metric hcov hScal v, hmul]
   linarith
 

@@ -64,6 +64,8 @@ exhibit concrete non-degenerate witnesses over `ℤ`.
 - D. D. Anderson and M. Winders, *Idealization of a Module*, J. Commut. Algebra **1** (2009),
   no. 1, 3–56, doi:10.1216/jca-2009-1-1-3.
 - N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN 3-540-64243-9.
+* Sarbari Mitra, Soumya Bhoumik, *Laplacian Spectrum of cozero-divisor graphs of commutative
+  polynomial rings*, arXiv:2512.13595 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

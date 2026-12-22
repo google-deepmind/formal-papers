@@ -52,6 +52,12 @@ standard Lean axioms.
 * `ProbabilityTheory.multivariateOUPathwise_add`,
   `ProbabilityTheory.stronglyAdapted_multivariateOUPathwise`: pathwise time-shift cocycle and
   strong filtration adaptedness.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +364,7 @@ theorem eq_multivariateOUPathwise_of_integral_eq (M : Matrix ι ι ℝ) (b : Euc
         (A * NormedSpace.exp (r • A)) r := by
       simpa only [one_mul, one_smul] using hasDerivAt_exp_smul_clm A 1 r
     refine (hexp_d.clm_apply (hd_I r)).congr_deriv ?_
-    rw [show r.toNNReal = ⟨r, hr⟩ from Subtype.ext (Real.coe_toNNReal r hr), hD_eq ⟨r, hr⟩]
+    rw [hD_eq r.toNNReal, Real.coe_toNNReal r hr]
     have hc : Commute A (r • A) := by
       change A * (r • A) = (r • A) * A; rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
     change (A * NormedSpace.exp (r • A)) (I r) +
@@ -435,7 +441,7 @@ theorem multivariateOUPathwise_add (M : Matrix ι ι ℝ) (b : EuclideanSpace �
     rw [← hc]
     refine intervalIntegral.integral_congr fun v hv ↦ ?_
     rw [uIcc_of_le u.coe_nonneg] at hv
-    refine congrArg (fun q ↦ -M.toEuclideanLin (X q) + b) (Subtype.ext ?_)
+    refine congrArg (fun q ↦ -M.toEuclideanLin (X q) + b) (NNReal.eq ?_)
     simp [Real.coe_toNNReal v hv.1, Real.coe_toNNReal (v + s) (add_nonneg hv.1 s.coe_nonneg),
       add_comm]
   have hvec : (WithLp.toLp 2 fun i ↦ W i (s + u) ω - W i 0 ω : EuclideanSpace ℝ ι) -
@@ -476,9 +482,9 @@ theorem stronglyAdapted_multivariateOUPathwise {mΩ : MeasurableSpace Ω}
       (fun s ω ↦ NormedSpace.exp ((s : ℝ) • A) (wVec s ω)) := fun t ↦ by
     let : MeasurableSpace Ω := ℱ t
     have hc : Continuous (fun p : Iic t × EuclideanSpace ℝ ι ↦
-        NormedSpace.exp ((p.1.1 : ℝ) • A) p.2) :=
+        NormedSpace.exp ((p.1.val : ℝ) • A) p.2) :=
       (hexp_pos.comp (NNReal.continuous_coe.comp
-        (continuous_subtype_val.comp continuous_fst))).clm_apply continuous_snd
+        (continuous_subtypeVal.comp continuous_fst))).clm_apply continuous_snd
     exact hc.comp_stronglyMeasurable (measurable_fst.stronglyMeasurable.prodMk (hw_prog t))
   have hint_adp := hexp_prog.stronglyAdapted_timeIntegral
   intro t

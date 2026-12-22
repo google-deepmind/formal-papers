@@ -31,6 +31,11 @@ together with rational density necessity $\alpha \beta \le 1$ and non-Wiener $L^
 - Concrete non-Wiener `L²` witnesses (`Gabor`): `sincBoxWindow`,
   `sincBoxWindow_memLp_two`, `not_memWienerShiftSpace_sincBoxWindow`,
   `isGaborFrame_sincBoxWindow_one_one`, `not_isGaborFrame_sincBoxWindow_two_one`.
+
+## References
+
+* Alexander Stangl, Christina Frederick, *The frameset of the second-order B-Spline along
+  $ab=1/q$*, arXiv:2609.00481 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

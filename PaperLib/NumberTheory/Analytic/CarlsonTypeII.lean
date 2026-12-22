@@ -21,6 +21,11 @@ critical-line integral
 `∫ v, ‖ζ(1/2 + i(ρ.im + v)) M_{X₀}(1/2 + i(ρ.im + v))‖ e^{-|v|}`
 is at least `1/4`, the cardinality `#S₂` is bounded by
 `C_II_card * T^((3 - 4*σ + 2*σ^2) / (2 - σ)) * (Real.log T)^6`.
+
+## References
+
+* Juan Manzur, Waleed Noor, *A Hardy-space operator acting on $ζ$-zeros*, arXiv:2610.03568
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +228,7 @@ private lemma sum_exp_neg_abs_sub_le_of_separated {S : Finset ℂ}
         exact mul_le_mul_of_nonneg_right hcard (Real.exp_pos _).le
     _ = 2 * ∑ k ∈ Finset.range K, (Real.exp (-1)) ^ k := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [← Real.exp_nat_mul]; congr 2; ring
+        rw [← Real.exp_natCast_mul]; congr 2; ring
     _ ≤ 2 * 2 := by
         have he1 : Real.exp (-1) ≤ 1 / 2 := by
           rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos 1) (by norm_num), one_div, inv_inv]
@@ -691,9 +696,9 @@ theorem exists_carlson_type_II_card_le (C_II : ℝ) (hC_II : 0 < C_II) :
         ext v; rw [mul_assoc, ← Real.exp_add]; congr 2; ring
       have hsq1 : (fun v : ℝ ↦ (g (ρ.im + v) * Real.exp (-|v| / 2)) ^ 2) =
           fun v ↦ g (ρ.im + v) ^ 2 * Real.exp (-|v|) := by
-        ext v; rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        ext v; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
       have hsq2 : (fun v : ℝ ↦ (Real.exp (-|v| / 2)) ^ 2) = fun v ↦ Real.exp (-1 * |v|) := by
-        ext v; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        ext v; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
       rw [hprod_eq, hsq1, hsq2] at hcs
       have hexp1_le : ∫ v in (-2 * T)..(2 * T), Real.exp (-1 * |v|) ≤ 2 * I_exp1 := by
         have h1 : ∫ v in (-2 * T)..(2 * T), Real.exp (-1 * |v|) ≤ I_exp1 := by

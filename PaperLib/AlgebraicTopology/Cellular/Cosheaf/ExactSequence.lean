@@ -49,6 +49,8 @@ cosheaf homology:
   Genus Graphic Statics* (2023), DOI:10.48550/arXiv.2311.12946.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press (1994),
   DOI:10.1017/CBO9781139644136, ISBN 0-521-43500-5.
+* Zoe Cooperband, Allan McRobie, Cameron Millar, Bernd Schulze, *Homology of Moment Frames*,
+  arXiv:2404.07184 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,12 +152,12 @@ variable [Fintype G.edgeSet]
 theorem exists_lift_boundary (hse : IsShortExact φ π) (orient : G.EdgeOrientation)
     (z : Q.H1 orient) :
     ∃ x : K.Chain0, ∃ y : L.Chain1,
-      π.chain1Map y = z.1 ∧ φ.chain0Map x = L.boundary orient y := by
-  obtain ⟨y, hy⟩ := hse.chain1Map_surjective z.1
+      π.chain1Map y = z.val ∧ φ.chain0Map x = L.boundary orient y := by
+  obtain ⟨y, hy⟩ := hse.chain1Map_surjective z.val
   have hbd_ker : L.boundary orient y ∈ LinearMap.ker π.chain0Map := by
     rw [LinearMap.mem_ker]
     have hcomm := LinearMap.congr_fun (π.boundary_comp_chain1Map orient) y
-    simp only [LinearMap.comp_apply, hy, (Q.mem_h1_iff orient z.1).mp z.2] at hcomm
+    simp only [LinearMap.comp_apply, hy, (Q.mem_h1_iff orient z.val).mp z.property] at hcomm
     exact hcomm.symm
   rw [← hse.range_chain0Map_eq_ker, LinearMap.mem_range] at hbd_ker
   obtain ⟨x, hx⟩ := hbd_ker
@@ -163,8 +165,8 @@ theorem exists_lift_boundary (hse : IsShortExact φ π) (orient : G.EdgeOrientat
 
 private lemma connectingHom_well_defined (hse : IsShortExact φ π) (orient : G.EdgeOrientation)
     {z : Q.H1 orient} {x₁ x₂ : K.Chain0} {y₁ y₂ : L.Chain1}
-    (hy₁ : π.chain1Map y₁ = z.1) (hx₁ : φ.chain0Map x₁ = L.boundary orient y₁)
-    (hy₂ : π.chain1Map y₂ = z.1) (hx₂ : φ.chain0Map x₂ = L.boundary orient y₂) :
+    (hy₁ : π.chain1Map y₁ = z.val) (hx₁ : φ.chain0Map x₁ = L.boundary orient y₁)
+    (hy₂ : π.chain1Map y₂ = z.val) (hx₂ : φ.chain0Map x₂ = L.boundary orient y₂) :
     (Submodule.Quotient.mk x₁ : K.H0 orient) = Submodule.Quotient.mk x₂ := by
   rw [Submodule.Quotient.eq]
   have hy_ker : y₁ - y₂ ∈ LinearMap.ker π.chain1Map := by
@@ -203,7 +205,7 @@ noncomputable def connectingHom (hse : IsShortExact φ π) (orient : G.EdgeOrien
 preimage `x` with `φ(x) = ∂_L(y)`. -/
 theorem connectingHom_apply_of_lift (hse : IsShortExact φ π) (orient : G.EdgeOrientation)
     {z : Q.H1 orient} {y : L.Chain1} {x : K.Chain0}
-    (hy : π.chain1Map y = z.1) (hx : φ.chain0Map x = L.boundary orient y) :
+    (hy : π.chain1Map y = z.val) (hx : φ.chain0Map x = L.boundary orient y) :
     hse.connectingHom orient z = Submodule.Quotient.mk x := by
   obtain ⟨y₀, hy₀, hx₀⟩ := (exists_lift_boundary hse orient z).choose_spec
   exact connectingHom_well_defined hse orient hy₀ hx₀ hy hx
@@ -213,7 +215,7 @@ theorem h1Map_injective (hse : IsShortExact φ π) (orient : G.EdgeOrientation) 
     Function.Injective (φ.h1Map orient) := by
   intro w₁ w₂ h
   ext e
-  have h1 : φ.chain1Map w₁.1 = φ.chain1Map w₂.1 := by
+  have h1 : φ.chain1Map w₁.val = φ.chain1Map w₂.val := by
     simpa only [Hom.coe_h1Map_apply] using congr_arg Subtype.val h
   exact congr_fun (hse.chain1Map_injective h1) e
 
@@ -225,18 +227,18 @@ theorem range_h1Map_eq_ker (hse : IsShortExact φ π) (orient : G.EdgeOrientatio
     ZeroMemClass.coe_zero]
   constructor
   · rintro ⟨w, hw⟩
-    have hmem : φ.chain1Map w.1 ∈ LinearMap.range φ.chain1Map := LinearMap.mem_range_self _ _
+    have hmem : φ.chain1Map w.val ∈ LinearMap.range φ.chain1Map := LinearMap.mem_range_self _ _
     rw [hse.range_chain1Map_eq_ker, LinearMap.mem_ker] at hmem
     rw [← hw, hmem]
   · intro hy
-    have hmem : y.1 ∈ LinearMap.ker π.chain1Map := LinearMap.mem_ker.mpr hy
+    have hmem : y.val ∈ LinearMap.ker π.chain1Map := LinearMap.mem_ker.mpr hy
     rw [← hse.range_chain1Map_eq_ker, LinearMap.mem_range] at hmem
     obtain ⟨w, hw⟩ := hmem
     refine ⟨⟨w, ?_⟩, hw⟩
     rw [K.mem_h1_iff]
     apply hse.chain0Map_injective
     have hcomm := LinearMap.congr_fun (φ.boundary_comp_chain1Map orient) w
-    simp only [LinearMap.comp_apply, hw, (L.mem_h1_iff orient y.1).mp y.2] at hcomm
+    simp only [LinearMap.comp_apply, hw, (L.mem_h1_iff orient y.val).mp y.property] at hcomm
     rw [map_zero]
     exact hcomm.symm
 
@@ -248,9 +250,9 @@ theorem range_h1Map_pi_eq_ker_connectingHom (hse : IsShortExact φ π)
   simp only [LinearMap.mem_range, LinearMap.mem_ker]
   constructor
   · rintro ⟨y, rfl⟩
-    rw [hse.connectingHom_apply_of_lift orient (y := y.1) (x := 0)
+    rw [hse.connectingHom_apply_of_lift orient (y := y.val) (x := 0)
       (Hom.coe_h1Map_apply π orient y).symm
-      (by simp [(L.mem_h1_iff orient y.1).mp y.2])]
+      (by simp [(L.mem_h1_iff orient y.val).mp y.property])]
     exact Submodule.Quotient.mk_zero _
   · intro hz
     obtain ⟨x, y, hy, hx⟩ := exists_lift_boundary hse orient z

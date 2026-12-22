@@ -32,6 +32,11 @@ probability mass functions (`ProbabilityTheory.prodPMF`), and coordinate margina
 - `ProbabilityTheory.prodPMF`, `ProbabilityTheory.map_eval_prodPMF`: independent product
   probability mass function on $\prod_{j \in I} \Theta_j$ and recovery of its $i$-th coordinate
   marginal $P_i$ under projection $\theta \mapsto \theta_i$.
+
+## References
+
+* Shaojie Tang, *Stochastic Submodular Probing with State-Dependent Costs*, arXiv:1909.01795
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ variable {I : Type*} (Θ : I → Type*)
 /-- Complementary product profile $\theta_{-i} = (\theta_j)_{j \ne i} \in \prod_{j \ne i} \Theta_j$
 assigning a coordinate $\theta_j \in \Theta_j$ to every index $j \ne i$. -/
 abbrev OtherTypes (i : I) : Type _ :=
-  ∀ j : {j : I // j ≠ i}, Θ j.1
+  ∀ j : {j : I // j ≠ i}, Θ j.val
 
 variable {Θ}
 
@@ -80,17 +85,17 @@ lemma extendProfile_ne [DecidableEq I] {i j : I} (h : j ≠ i) (θi : Θ i) (θo
 /-- Restrict a full product profile $\theta \in \prod_{j \in I} \Theta_j$ to the complementary
 profile $\theta_{-i} \in \prod_{j \ne i} \Theta_j$ indexed by $j \ne i$. -/
 def restrictOther (i : I) (θ : ∀ j : I, Θ j) : OtherTypes Θ i :=
-  fun j ↦ θ j.1
+  fun j ↦ θ j.val
 
 /-- Unfolding formula for `ProbabilityTheory.restrictOther`. -/
 lemma restrictOther_def (i : I) (θ : ∀ j : I, Θ j) :
-    restrictOther i θ = fun (j : {j : I // j ≠ i}) ↦ θ j.1 :=
+    restrictOther i θ = fun (j : {j : I // j ≠ i}) ↦ θ j.val :=
   rfl
 
 /-- Evaluating the restricted profile $\mathrm{res}_i(\theta)$ at $j \ne i$ returns $\theta_j$. -/
 @[simp, grind =]
 lemma restrictOther_apply (i : I) (θ : ∀ k : I, Θ k) (j : {j : I // j ≠ i}) :
-    restrictOther i θ j = θ j.1 :=
+    restrictOther i θ j = θ j.val :=
   rfl
 
 /-- Restricting the extended profile $\mathrm{ext}_i(\theta_i, \theta_{-i})$ to indices $j \ne i$
@@ -152,11 +157,11 @@ lemma prodTypeDist_apply [Fintype I] (F : ∀ i, Θ i → ℝ) (θ : ∀ j : I, 
 over complementary profiles $\theta_{-i} \in \prod_{j \ne i} \Theta_j$. -/
 def otherTypeDist [Fintype I] [DecidableEq I] (F : ∀ i, Θ i → ℝ) (i : I)
     (θo : OtherTypes Θ i) : ℝ :=
-  ∏ j : {j : I // j ≠ i}, F j.1 (θo j)
+  ∏ j : {j : I // j ≠ i}, F j.val (θo j)
 
 /-- Unfolding formula for `ProbabilityTheory.otherTypeDist`. -/
 lemma otherTypeDist_def [Fintype I] [DecidableEq I] (F : ∀ i, Θ i → ℝ) (i : I) :
-    otherTypeDist F i = fun θo ↦ ∏ j : {j : I // j ≠ i}, F j.1 (θo j) :=
+    otherTypeDist F i = fun θo ↦ ∏ j : {j : I // j ≠ i}, F j.val (θo j) :=
   rfl
 
 /-- At any complementary profile $\theta_{-i} \in \prod_{j \ne i} \Theta_j$,
@@ -164,7 +169,7 @@ lemma otherTypeDist_def [Fintype I] [DecidableEq I] (F : ∀ i, Θ i → ℝ) (i
 @[simp, grind =]
 lemma otherTypeDist_apply [Fintype I] [DecidableEq I] (F : ∀ i, Θ i → ℝ) (i : I)
     (θo : OtherTypes Θ i) :
-    otherTypeDist F i θo = ∏ j : {j : I // j ≠ i}, F j.1 (θo j) :=
+    otherTypeDist F i θo = ∏ j : {j : I // j ≠ i}, F j.val (θo j) :=
   rfl
 
 /-- At an extended profile $\mathrm{ext}_i(\theta_i, \theta_{-i})$, the independent product
@@ -178,7 +183,7 @@ lemma prodTypeDist_extendProfile [Fintype I] [DecidableEq I] (F : ∀ i, Θ i �
   congr 1
   rw [Finset.prod_subtype (Finset.univ.erase i) (p := fun j ↦ j ≠ i) (by simp)]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [extendProfile_ne j.2]
+  rw [extendProfile_ne j.property]
 
 /-- For any full profile $\theta \in \prod_{j \in I} \Theta_j$ and coordinate $i \in I$, the
 independent product distribution factors as
@@ -210,7 +215,7 @@ $F_{-i}(\theta_{-i}) = \prod_{j \ne i} F_j(\theta_{-i, j})$ is nonnegative. -/
 lemma otherTypeDist_nonneg [Fintype I] [DecidableEq I] {F : ∀ i, Θ i → ℝ}
     (hF : ∀ i θi, 0 ≤ F i θi) (i : I) (θo : OtherTypes Θ i) :
     0 ≤ otherTypeDist F i θo :=
-  Finset.prod_nonneg fun j _ ↦ hF j.1 (θo j)
+  Finset.prod_nonneg fun j _ ↦ hF j.val (θo j)
 
 /-- If each factor distribution $F_i$ on $\Theta_i$ is a probability distribution, then the
 independent product distribution $F$ over $\prod_{j \in I} \Theta_j$ sums to $1$. -/
@@ -228,7 +233,7 @@ lemma sum_otherTypeDist [Fintype I] [DecidableEq I] [∀ i, Fintype (Θ i)] {F :
     (∑ θo : OtherTypes Θ i, otherTypeDist F i θo) = 1 := by
   simp only [otherTypeDist_apply]
   rw [← Fintype.prod_sum]
-  exact Finset.prod_eq_one fun j _ ↦ (hF j.1).sum_eq_one
+  exact Finset.prod_eq_one fun j _ ↦ (hF j.val).sum_eq_one
 
 /-- If each factor distribution $F_i$ is a probability distribution on $\Theta_i$, then the
 independent product distribution $F$ is a probability distribution on

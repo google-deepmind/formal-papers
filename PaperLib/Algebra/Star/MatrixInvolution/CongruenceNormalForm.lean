@@ -58,6 +58,11 @@ Hermitian, and skew-Hermitian matrices over `ℝ`, `ℂ`, and Hamilton's real qu
   `Matrix.exists_skewSymm_unit_fin_two_congr_altBlockMatrix`,
   `Matrix.not_exists_skewSymm_unit_fin_three`,
   `Matrix.exists_skewSymm_unit_fin_one_zmod_two`.
+
+## References
+
+* Chase Bender, Debraj Chakrabarti, *Polarization identities*, arXiv:2204.12014 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,12 +140,12 @@ def signatureUnit (R : Type*) [Ring R] (p q : ℕ) :
 /-- Underlying matrix of `Matrix.signatureUnit R p q`. -/
 @[simp, grind =]
 theorem val_signatureUnit (R : Type*) [Ring R] (p q : ℕ) :
-    (signatureUnit R p q).1 = signatureDiag R p q := (rfl)
+    (signatureUnit R p q).val = signatureDiag R p q := (rfl)
 
 /-- Underlying matrix of `(Matrix.signatureUnit R p q)⁻¹`. -/
 @[simp, grind =]
 theorem val_inv_signatureUnit (R : Type*) [Ring R] (p q : ℕ) :
-    (signatureUnit R p q)⁻¹.1 = signatureDiag R p q := (rfl)
+    (signatureUnit R p q)⁻¹.val = signatureDiag R p q := (rfl)
 
 /-- Entrywise ring homomorphisms preserve `Matrix.signatureDiag`. -/
 @[simp, grind =]
@@ -227,12 +232,12 @@ def altBlockMatrixUnit (R : Type*) [Ring R] (m : ℕ) :
 /-- Underlying matrix of `Matrix.altBlockMatrixUnit R m`. -/
 @[simp, grind =]
 theorem val_altBlockMatrixUnit (R : Type*) [Ring R] (m : ℕ) :
-    (altBlockMatrixUnit R m).1 = altBlockMatrix R m := (rfl)
+    (altBlockMatrixUnit R m).val = altBlockMatrix R m := (rfl)
 
 /-- Underlying matrix of `(Matrix.altBlockMatrixUnit R m)⁻¹`. -/
 @[simp, grind =]
 theorem val_inv_altBlockMatrixUnit (R : Type*) [Ring R] (m : ℕ) :
-    (altBlockMatrixUnit R m)⁻¹.1 = -altBlockMatrix R m := (rfl)
+    (altBlockMatrixUnit R m)⁻¹.val = -altBlockMatrix R m := (rfl)
 
 /-- Entrywise ring homomorphisms preserve `Matrix.altBlockMatrix`. -/
 @[simp, grind =]
@@ -301,8 +306,8 @@ private lemma permCongrMatrix_mul_mul_transpose {α β : Type*} [Fintype α]
 
 private lemma permCongrUnit_mul_mul_conjTranspose {α : Type*} [Fintype α] [DecidableEq α]
     (R : Type*) [Ring R] [StarRing R] (e : α ≃ α) (M : Matrix α α R) :
-    (permCongrUnit R e).1 * M * (permCongrUnit R e).1ᴴ = Matrix.reindex e e M := by
-  have hct : (permCongrUnit R e).1ᴴ = (permCongrUnit R e).1ᵀ := by
+    (permCongrUnit R e).val * M * (permCongrUnit R e).valᴴ = Matrix.reindex e e M := by
+  have hct : (permCongrUnit R e).valᴴ = (permCongrUnit R e).valᵀ := by
     change (permCongrMatrix R e)ᴴ = (permCongrMatrix R e)ᵀ
     rw [permCongrMatrix_conjTranspose_eq_symm, permCongrMatrix_transpose_eq_symm]
   rw [hct]; exact permCongrMatrix_mul_mul_transpose R e M
@@ -333,16 +338,16 @@ private lemma blockSwapEquiv_symm_lt {p q : ℕ} (i : Fin (p + q)) :
 private lemma neg_signatureDiag_perm_congr {R : Type*} [Ring R] {n p q : ℕ}
     (e : Fin (p + q) ≃ Fin n) :
     ∃ Q : (Matrix (Fin n) (Fin n) R)ˣ,
-      (∀ (i j : Fin n), Q.1 i j = 0 ∨ Q.1 i j = 1) ∧
-      Q.1 * (-((signatureDiag R p q).reindex e e)) * Q.1ᵀ =
+      (∀ (i j : Fin n), Q.val i j = 0 ∨ Q.val i j = 1) ∧
+      Q.val * (-((signatureDiag R p q).reindex e e)) * Q.valᵀ =
         (signatureDiag R q p).reindex ((finCongr (Nat.add_comm q p)).trans e)
           ((finCongr (Nat.add_comm q p)).trans e) := by
   let P := permCongrUnit R (blockSwapEquiv p q)
   let Q : (Matrix (Fin n) (Fin n) R)ˣ :=
-    ⟨P.1.reindex e e, P⁻¹.1.reindex e e,
+    ⟨P.val.reindex e e, P⁻¹.val.reindex e e,
       by rw [reindex_apply, reindex_apply, submatrix_mul_equiv _ _ _ e.symm]; simp,
       by rw [reindex_apply, reindex_apply, submatrix_mul_equiv _ _ _ e.symm]; simp⟩
-  have hP : P.1 * (-signatureDiag R p q) * P.1ᵀ = (signatureDiag R q p).reindex
+  have hP : P.val * (-signatureDiag R p q) * P.valᵀ = (signatureDiag R q p).reindex
       (finCongr (Nat.add_comm q p)) (finCongr (Nat.add_comm q p)) := by
     change permCongrMatrix R (blockSwapEquiv p q) * (-signatureDiag R p q) *
         (permCongrMatrix R (blockSwapEquiv p q))ᵀ = _
@@ -364,10 +369,10 @@ private lemma neg_signatureDiag_perm_congr {R : Type*} [Ring R] {n p q : ℕ}
   refine ⟨Q, fun i j ↦ ?_, ?_⟩
   · simp only [Q, P, reindex_apply, submatrix_apply, permCongrUnit, permCongrMatrix, of_apply]
     split_ifs <;> [right; left] <;> rfl
-  · have h1 : Q.1 * (-((signatureDiag R p q).reindex e e)) * Q.1ᵀ =
-        (P.1 * (-signatureDiag R p q) * P.1ᵀ).reindex e e := by
-      change (P.1.reindex e e) * (-((signatureDiag R p q).reindex e e)) * (P.1.reindex e e)ᵀ =
-          (P.1 * (-signatureDiag R p q) * P.1ᵀ).reindex e e
+  · have h1 : Q.val * (-((signatureDiag R p q).reindex e e)) * Q.valᵀ =
+        (P.val * (-signatureDiag R p q) * P.valᵀ).reindex e e := by
+      change (P.val.reindex e e) * (-((signatureDiag R p q).reindex e e)) * (P.val.reindex e e)ᵀ =
+          (P.val * (-signatureDiag R p q) * P.valᵀ).reindex e e
       rw [reindex_apply, reindex_apply, reindex_apply, transpose_submatrix]
       have hneg_sub : -(signatureDiag R p q).submatrix e.symm e.symm =
           (-signatureDiag R p q).submatrix e.symm e.symm := rfl
@@ -379,11 +384,12 @@ end PermHelpers
 section SymplecticAltCongruence
 
 private def altInterleaveEquiv (m : ℕ) : Fin m ⊕ Fin m ≃ Fin (2 * m) where
-  toFun := Sum.elim (fun i ↦ ⟨2 * i.1, by omega⟩) (fun i ↦ ⟨2 * i.1 + 1, by omega⟩)
-  invFun j := if h : j.1 % 2 = 0 then Sum.inl ⟨j.1 / 2, by omega⟩ else Sum.inr ⟨j.1 / 2, by omega⟩
+  toFun := Sum.elim (fun i ↦ ⟨2 * i.val, by omega⟩) (fun i ↦ ⟨2 * i.val + 1, by omega⟩)
+  invFun j := if h : j.val % 2 =
+      0 then Sum.inl ⟨j.val / 2, by omega⟩ else Sum.inr ⟨j.val / 2, by omega⟩
   left_inv s := by rcases s with i | i <;> [simp; (simp [Fin.ext_iff]; omega)]
   right_inv j := by
-    by_cases h : j.1 % 2 = 0 <;>
+    by_cases h : j.val % 2 = 0 <;>
       [simp only [h, ↓reduceDIte, Sum.elim_inl]; simp only [h, ↓reduceDIte, Sum.elim_inr]] <;>
       exact Fin.ext (by dsimp; omega)
 
@@ -396,7 +402,7 @@ private def symplecticAltEquiv (m : ℕ) : Fin (2 * m) ≃ Fin (2 * m) :=
 theorem exists_perm_congr_symplecticMatrix_eq_altBlockMatrix (R : Type*) [Ring R] (m : ℕ) :
     ∃ P : Matrix (Fin (2 * m)) (Fin (2 * m)) R,
       IsUnit P ∧ P * PaperLib.Matrix.symplecticMatrix R m * Pᵀ = altBlockMatrix R m := by
-  refine ⟨(permCongrUnit R (symplecticAltEquiv m)).1,
+  refine ⟨(permCongrUnit R (symplecticAltEquiv m)).val,
     (permCongrUnit R (symplecticAltEquiv m)).isUnit, ?_⟩
   change permCongrMatrix R (symplecticAltEquiv m) * PaperLib.Matrix.symplecticMatrix R m *
       (permCongrMatrix R (symplecticAltEquiv m))ᵀ = altBlockMatrix R m
@@ -473,9 +479,9 @@ private lemma separatingLeft_toQuadraticForm'_of_isUnit {n : ℕ}
 is congruent to the identity matrix (`W * U * Wᵀ = 1`). Holds for all `n : ℕ`, including
 `n = 0`. -/
 theorem exists_unit_mul_mul_transpose_eq_one_complex {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) ℂ)ˣ} (hU : U.1ᵀ = U.1) :
-    ∃ W : (Matrix (Fin n) (Fin n) ℂ)ˣ, W.1 * U.1 * W.1ᵀ = 1 := by
-  let Q₁ := U.1.toQuadraticForm'
+    {U : (Matrix (Fin n) (Fin n) ℂ)ˣ} (hU : U.valᵀ = U.val) :
+    ∃ W : (Matrix (Fin n) (Fin n) ℂ)ˣ, W.val * U.val * W.valᵀ = 1 := by
+  let Q₁ := U.val.toQuadraticForm'
   let Q₂ := (1 : Matrix (Fin n) (Fin n) ℂ).toQuadraticForm'
   obtain ⟨e⟩ := QuadraticForm.equivalent_of_isAlgClosed Q₂ Q₁
     (separatingLeft_toQuadraticForm'_of_isUnit isUnit_one Matrix.transpose_one)
@@ -516,10 +522,10 @@ private lemma isAlt_toBilin'_of_transpose_eq_neg {𝕜 : Type*} [Field 𝕜] (h2
 
 /-- Any invertible skew-symmetric matrix over a field with `(2 : 𝕜) ≠ 0` has even size. -/
 theorem even_of_unit_transpose_eq_neg {𝕜 : Type*} [Field 𝕜] (h2 : (2 : 𝕜) ≠ 0) {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.1ᵀ = -U.1) : Even n := by
-  have hnd : (Matrix.toBilin' U.1).Nondegenerate :=
-    LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' U.1
-      ((Matrix.isUnit_iff_isUnit_det U.1).mp U.isUnit).ne_zero
+    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.valᵀ = -U.val) : Even n := by
+  have hnd : (Matrix.toBilin' U.val).Nondegenerate :=
+    LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' U.val
+      ((Matrix.isUnit_iff_isUnit_det U.val).mp U.isUnit).ne_zero
   simpa [Module.finrank_fin_fun] using (isAlt_toBilin'_of_transpose_eq_neg h2 hU).even_finrank hnd
 
 /-- **Alternating / skew-symmetric congruence**: given any equivalence `e : Fin n ≃ Fin (2 * m)`,
@@ -527,12 +533,12 @@ any invertible skew-symmetric matrix `U : (Matrix (Fin n) (Fin n) 𝕜)ˣ` over 
 `(2 : 𝕜) ≠ 0` is congruent to `Matrix.altBlockMatrix 𝕜 m`. -/
 theorem exists_unit_mul_reindex_mul_transpose_eq_altBlockMatrix {𝕜 : Type*} [Field 𝕜]
     (h2 : (2 : 𝕜) ≠ 0) {n m : ℕ} (e : Fin n ≃ Fin (2 * m))
-    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.1ᵀ = -U.1) :
+    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.valᵀ = -U.val) :
     ∃ W : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ,
-      W.1 * Matrix.reindex e e U.1 * W.1ᵀ = altBlockMatrix 𝕜 m := by
-  let B := Matrix.toBilin' U.1
-  have hnd : B.Nondegenerate := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' U.1
-      ((Matrix.isUnit_iff_isUnit_det U.1).mp U.isUnit).ne_zero
+      W.val * Matrix.reindex e e U.val * W.valᵀ = altBlockMatrix 𝕜 m := by
+  let B := Matrix.toBilin' U.val
+  have hnd : B.Nondegenerate := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' U.val
+      ((Matrix.isUnit_iff_isUnit_det U.val).mp U.isUnit).ne_zero
   obtain ⟨m', b, hb⟩ := (isAlt_toBilin'_of_transpose_eq_neg h2 hU).exists_basis_toMatrix_eq_J hnd
   have hm' : m' = m := by
     have hcard : Fintype.card (Fin m' ⊕ Fin m') = Fintype.card (Fin (2 * m)) := by
@@ -543,7 +549,7 @@ theorem exists_unit_mul_reindex_mul_transpose_eq_altBlockMatrix {𝕜 : Type*} [
   let τ := (Equiv.sumComm (Fin m) (Fin m)).trans (PaperLib.Matrix.symplecticBlockEquiv m)
   let b₀ := (Pi.basisFun 𝕜 (Fin n)).reindex e
   let b₁ := b.reindex τ
-  have hb₀ : B.toMatrix b₀ = Matrix.reindex e e U.1 := by
+  have hb₀ : B.toMatrix b₀ = Matrix.reindex e e U.val := by
     ext i j; simp [b₀, B, LinearMap.BilinForm.toMatrix_apply, Matrix.reindex_apply]
   have hb₁ : B.toMatrix b₁ = PaperLib.Matrix.symplecticMatrix 𝕜 m := by
     ext i j; have hij := congr_fun₂ hb (τ.symm i) (τ.symm j)
@@ -562,18 +568,18 @@ theorem exists_unit_mul_reindex_mul_transpose_eq_altBlockMatrix {𝕜 : Type*} [
     by rw [← transpose_mul, mul_invOf_self, transpose_one]⟩
   obtain ⟨P, hP_unit, hP_eq⟩ := exists_perm_congr_symplecticMatrix_eq_altBlockMatrix 𝕜 m
   refine ⟨hP_unit.unit * W₀, ?_⟩
-  calc (hP_unit.unit * W₀).1 * Matrix.reindex e e U.1 * (hP_unit.unit * W₀).1ᵀ
-    _ = P * (W₀.1 * Matrix.reindex e e U.1 * W₀.1ᵀ) * Pᵀ := by
+  calc (hP_unit.unit * W₀).val * Matrix.reindex e e U.val * (hP_unit.unit * W₀).valᵀ
+    _ = P * (W₀.val * Matrix.reindex e e U.val * W₀.valᵀ) * Pᵀ := by
           simp [transpose_mul, Matrix.mul_assoc]
     _ = P * PaperLib.Matrix.symplecticMatrix 𝕜 m * Pᵀ := by
-          rw [show W₀.1 * _ * W₀.1ᵀ = _ from hbase]
+          rw [show W₀.val * _ * W₀.valᵀ = _ from hbase]
     _ = altBlockMatrix 𝕜 m := hP_eq
 
 /-- Existential form of alternating / skew-symmetric congruence over `(2 : 𝕜) ≠ 0`. -/
 theorem exists_even_unit_mul_reindex_mul_transpose_eq_altBlockMatrix {𝕜 : Type*} [Field 𝕜]
-    (h2 : (2 : 𝕜) ≠ 0) {n : ℕ} {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.1ᵀ = -U.1) :
+    (h2 : (2 : 𝕜) ≠ 0) {n : ℕ} {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.valᵀ = -U.val) :
     ∃ (m : ℕ) (e : Fin n ≃ Fin (2 * m)) (W : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ),
-      W.1 * Matrix.reindex e e U.1 * W.1ᵀ = altBlockMatrix 𝕜 m := by
+      W.val * Matrix.reindex e e U.val * W.valᵀ = altBlockMatrix 𝕜 m := by
   obtain ⟨m, hm⟩ := even_of_unit_transpose_eq_neg h2 hU
   let e : Fin n ≃ Fin (2 * m) := finCongr (by omega)
   obtain ⟨W, hW⟩ := exists_unit_mul_reindex_mul_transpose_eq_altBlockMatrix h2 e hU
@@ -581,8 +587,8 @@ theorem exists_even_unit_mul_reindex_mul_transpose_eq_altBlockMatrix {𝕜 : Typ
 
 /-- Direct alternating congruence on `Fin (2 * m)` without reindexing. -/
 theorem exists_unit_mul_mul_transpose_eq_altBlockMatrix {𝕜 : Type*} [Field 𝕜] (h2 : (2 : 𝕜) ≠ 0)
-    {m : ℕ} {U : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ} (hU : U.1ᵀ = -U.1) :
-    ∃ W : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ, W.1 * U.1 * W.1ᵀ = altBlockMatrix 𝕜 m := by
+    {m : ℕ} {U : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ} (hU : U.valᵀ = -U.val) :
+    ∃ W : (Matrix (Fin (2 * m)) (Fin (2 * m)) 𝕜)ˣ, W.val * U.val * W.valᵀ = altBlockMatrix 𝕜 m := by
   simpa using
     exists_unit_mul_reindex_mul_transpose_eq_altBlockMatrix h2 (Equiv.refl (Fin (2 * m))) hU
 
@@ -597,12 +603,12 @@ private lemma diagonal_entry_ne_zero_of_isUnit {n : Type*} [Fintype n] [Decidabl
     d i ≠ 0 := by
   intro h0
   obtain ⟨u, hu⟩ := hd
-  have hcol : u.1 *ᵥ Pi.single i (1 : R) = 0 := by
+  have hcol : u.val *ᵥ Pi.single i (1 : R) = 0 := by
     ext j; rw [Matrix.mulVec_single_one, col_apply, hu]
     by_cases hji : j = i
     · subst hji; simp [h0]
     · simp [hji]
-  have h1 : (u⁻¹.1 * u.1) *ᵥ Pi.single i (1 : R) = 0 := by
+  have h1 : (u⁻¹.val * u.val) *ᵥ Pi.single i (1 : R) = 0 := by
     rw [← Matrix.mulVec_mulVec, hcol, Matrix.mulVec_zero]
   rw [u.inv_mul, Matrix.one_mulVec] at h1
   simpa using congrFun h1 i
@@ -620,7 +626,7 @@ private noncomputable def realDiagUnit {R : Type*} [Ring R] [Algebra ℝ R] {n :
 private lemma realDiagUnit_conjTranspose {R : Type*} [Ring R] [StarRing R] [Algebra ℝ R] {n : ℕ}
     (hcoe_star : ∀ t : ℝ, star (algebraMap ℝ R t) = algebraMap ℝ R t)
     (r : Fin n → ℝ) (hr : ∀ i, r i ≠ 0) :
-    (realDiagUnit (R := R) r hr).1ᴴ = (realDiagUnit (R := R) r hr).1 := by
+    (realDiagUnit (R := R) r hr).valᴴ = (realDiagUnit (R := R) r hr).val := by
   apply Matrix.ext; intro i j; by_cases h : i = j
   · subst h; simp [realDiagUnit, hcoe_star]
   · simp [realDiagUnit, h, Ne.symm h]
@@ -631,7 +637,7 @@ private lemma signature_from_diagonal_real {R : Type*} [Ring R] [StarRing R] [Al
     (hVV : Vᴴ * V = 1) (hVV' : V * Vᴴ = 1) {d : Fin n → ℝ}
     (hdiag : Vᴴ * A * V = diagonal (fun i ↦ algebraMap ℝ R (d i))) :
     ∃ (p q : ℕ) (h : p + q = n) (W : (Matrix (Fin n) (Fin n) R)ˣ),
-      W.1 * A * W.1ᴴ = (signatureDiag R p q).reindex (finCongr h) (finCongr h) := by
+      W.val * A * W.valᴴ = (signatureDiag R p q).reindex (finCongr h) (finCongr h) := by
   let D := diagonal (fun i ↦ algebraMap ℝ R (d i))
   have hDu' : IsUnit (Vᴴ * A * V) := (isUnit_iff_exists.mpr ⟨V, hVV, hVV'⟩).mul hA |>.mul
     (isUnit_iff_exists.mpr ⟨Vᴴ, hVV', hVV⟩)
@@ -662,7 +668,8 @@ private lemma signature_from_diagonal_real {R : Type*} [Ring R] [StarRing R] [Al
   let s : Fin n → ℝ := fun i ↦ (Real.sqrt |d i|)⁻¹
   have hs_ne (i : Fin n) : s i ≠ 0 := inv_ne_zero (Real.sqrt_pos.mpr (abs_pos.mpr (hd_ne i))).ne'
   let Ds_u := realDiagUnit (R := R) s hs_ne
-  have hDs_prod : Ds_u.1 * D * Ds_u.1ᴴ = diagonal (fun i ↦ if 0 < d i then (1 : R) else -1) := by
+  have hDs_prod : Ds_u.val * D * Ds_u.valᴴ =
+      diagonal (fun i ↦ if 0 < d i then (1 : R) else -1) := by
     rw [realDiagUnit_conjTranspose hcoe_star s hs_ne]; change diagonal _ * D * diagonal _ = _
     rw [diagonal_mul_diagonal, diagonal_mul_diagonal]; ext i j
     by_cases hij : i = j
@@ -681,8 +688,9 @@ private lemma signature_from_diagonal_real {R : Type*} [Ring R] [StarRing R] [Al
   let e : Fin n ≃ Fin n := σ.trans (finCongr hpq)
   let W : (Matrix (Fin n) (Fin n) R)ˣ := permCongrUnit R e * Ds_u * ⟨Vᴴ, V, hVV, hVV'⟩
   refine ⟨p, q, hpq, W, ?_⟩
-  have hW_mul : W.1 * A * W.1ᴴ =
-      (permCongrUnit R e).1 * (Ds_u.1 * (Vᴴ * A * V) * Ds_u.1ᴴ) * (permCongrUnit R e).1ᴴ := by
+  have hW_mul : W.val * A * W.valᴴ =
+      (permCongrUnit R e).val * (Ds_u.val * (Vᴴ * A * V) * Ds_u.valᴴ) *
+          (permCongrUnit R e).valᴴ := by
     simp only [W, Units.val_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
   rw [hW_mul, hdiag, show diagonal (fun i ↦ algebraMap ℝ R (d i)) = D from rfl, hDs_prod,
     permCongrUnit_mul_mul_conjTranspose]
@@ -699,22 +707,22 @@ private lemma signature_from_diagonal_real {R : Type*} [Ring R] [StarRing R] [Al
 private lemma exists_signatureDiag_mul_congr_le_of_exists {R : Type*} [Ring R] [StarRing R]
     [Algebra ℝ R] {n : ℕ} {A : Matrix (Fin n) (Fin n) R}
     (hex : ∃ (p q : ℕ) (h : p + q = n) (W : (Matrix (Fin n) (Fin n) R)ˣ),
-      W.1 * A * W.1ᴴ = (signatureDiag R p q).reindex (finCongr h) (finCongr h)) :
+      W.val * A * W.valᴴ = (signatureDiag R p q).reindex (finCongr h) (finCongr h)) :
     ∃ (p q : ℕ) (h : p + q = n) (c : ℝˣ) (W : (Matrix (Fin n) (Fin n) R)ˣ),
       q ≤ p ∧
-        W.1 * A * W.1ᴴ = (c : ℝ) • (signatureDiag R p q).reindex (finCongr h) (finCongr h) := by
+        W.val * A * W.valᴴ = (c : ℝ) • (signatureDiag R p q).reindex (finCongr h) (finCongr h) := by
   obtain ⟨p, q, h, W, hW⟩ := hex
   by_cases hle : q ≤ p
   · exact ⟨p, q, h, 1, W, hle, by simpa using hW⟩
   · obtain ⟨Q, hQ_01, hQ⟩ := neg_signatureDiag_perm_congr (R := R) (finCongr h)
-    have hQh : Q.1ᴴ = Q.1ᵀ := by
+    have hQh : Q.valᴴ = Q.valᵀ := by
       ext i j; rcases hQ_01 j i with h0 | h1 <;> [simp [conjTranspose_apply, h0];
         simp [conjTranspose_apply, h1]]
     have h' : q + p = n := (Nat.add_comm q p).trans h
     rw [show (finCongr (Nat.add_comm q p)).trans (finCongr h) = finCongr h' from rfl] at hQ
     refine ⟨q, p, h', -1, Q * W, le_of_not_ge hle, ?_⟩
-    have hmul : (Q * W).1 * A * (Q * W).1ᴴ =
-        Q.1 * ((signatureDiag R p q).reindex (finCongr h) (finCongr h)) * Q.1ᵀ := by
+    have hmul : (Q * W).val * A * (Q * W).valᴴ =
+        Q.val * ((signatureDiag R p q).reindex (finCongr h) (finCongr h)) * Q.valᵀ := by
       rw [← hW, ← hQh]; simp only [Units.val_mul, conjTranspose_mul, Matrix.mul_assoc]
     rw [hmul, ← hQ, Matrix.mul_neg, Matrix.neg_mul, Units.val_neg, Units.val_one, neg_smul,
       one_smul, neg_neg]
@@ -723,12 +731,12 @@ private lemma exists_signatureDiag_mul_congr_le_of_exists {R : Type*} [Ring R] [
 `U : (Matrix (Fin n) (Fin n) 𝕜)ˣ` (`Uᴴ = U`) is `*`-congruent to `signatureDiag 𝕜 p q` for
 some `p + q = n`. -/
 theorem exists_signatureDiag_congr_rclike {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.1ᴴ = U.1) :
+    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.valᴴ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (W : (Matrix (Fin n) (Fin n) 𝕜)ˣ),
-      W.1 * U.1 * W.1ᴴ = (signatureDiag 𝕜 p q).reindex (finCongr h) (finCongr h) := by
-  have hUh : U.1.IsHermitian := hU
+      W.val * U.val * W.valᴴ = (signatureDiag 𝕜 p q).reindex (finCongr h) (finCongr h) := by
+  have hUh : U.val.IsHermitian := hU
   let V : Matrix (Fin n) (Fin n) 𝕜 := (hUh.eigenvectorUnitary : Matrix (Fin n) (Fin n) 𝕜)
-  have hdiag : Vᴴ * U.1 * V = diagonal (fun i ↦ algebraMap ℝ 𝕜 (hUh.eigenvalues i)) := by
+  have hdiag : Vᴴ * U.val * V = diagonal (fun i ↦ algebraMap ℝ 𝕜 (hUh.eigenvalues i)) := by
     simpa only [V, Unitary.conjStarAlgAut_apply, Unitary.coe_star, star_star,
       star_eq_conjTranspose, conjTranspose_conjTranspose, Matrix.mul_assoc, Function.comp_def,
       ← RCLike.algebraMap_eq_ofReal] using hUh.conjStarAlgAut_star_eigenvectorUnitary
@@ -738,54 +746,56 @@ theorem exists_signatureDiag_congr_rclike {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
 /-- Multiplicative congruence normal form over `RCLike` with `q ≤ p`. -/
 theorem exists_signatureDiag_mul_congr_le_rclike {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.1ᴴ = U.1) :
+    {U : (Matrix (Fin n) (Fin n) 𝕜)ˣ} (hU : U.valᴴ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (c : ℝˣ) (W : (Matrix (Fin n) (Fin n) 𝕜)ˣ),
       q ≤ p ∧
-        W.1 * U.1 * W.1ᴴ = (c : ℝ) • (signatureDiag 𝕜 p q).reindex (finCongr h) (finCongr h) :=
+        W.val * U.val * W.valᴴ =
+            (c : ℝ) • (signatureDiag 𝕜 p q).reindex (finCongr h) (finCongr h) :=
   exists_signatureDiag_mul_congr_le_of_exists (exists_signatureDiag_congr_rclike hU)
 
 /-- **Sylvester's law of inertia over `ℝ`** (with transpose): every invertible real symmetric
 matrix `U : (Matrix (Fin n) (Fin n) ℝ)ˣ` (`Uᵀ = U`) is congruent to `signatureDiag ℝ p q` for
 some `p + q = n`. -/
 theorem exists_signatureDiag_congr_real {n : ℕ} {U : (Matrix (Fin n) (Fin n) ℝ)ˣ}
-    (hU : U.1ᵀ = U.1) :
+    (hU : U.valᵀ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (W : (Matrix (Fin n) (Fin n) ℝ)ˣ),
-      W.1 * U.1 * W.1ᵀ = (signatureDiag ℝ p q).reindex (finCongr h) (finCongr h) := by
-  have hUh : U.1ᴴ = U.1 := by simpa [conjTranspose_eq_transpose_of_trivial] using hU
+      W.val * U.val * W.valᵀ = (signatureDiag ℝ p q).reindex (finCongr h) (finCongr h) := by
+  have hUh : U.valᴴ = U.val := by simpa [conjTranspose_eq_transpose_of_trivial] using hU
   simpa [conjTranspose_eq_transpose_of_trivial] using exists_signatureDiag_congr_rclike hUh
 
 /-- Multiplicative congruence normal form over `ℝ` with `q ≤ p`. -/
 theorem exists_signatureDiag_mul_congr_le_real {n : ℕ} {U : (Matrix (Fin n) (Fin n) ℝ)ˣ}
-    (hU : U.1ᵀ = U.1) :
+    (hU : U.valᵀ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (c : ℝˣ) (W : (Matrix (Fin n) (Fin n) ℝ)ˣ),
       q ≤ p ∧
-        W.1 * U.1 * W.1ᵀ = (c : ℝ) • (signatureDiag ℝ p q).reindex (finCongr h) (finCongr h) := by
-  have hUh : U.1ᴴ = U.1 := by simpa [conjTranspose_eq_transpose_of_trivial] using hU
+        W.val * U.val * W.valᵀ =
+            (c : ℝ) • (signatureDiag ℝ p q).reindex (finCongr h) (finCongr h) := by
+  have hUh : U.valᴴ = U.val := by simpa [conjTranspose_eq_transpose_of_trivial] using hU
   simpa [conjTranspose_eq_transpose_of_trivial] using exists_signatureDiag_mul_congr_le_rclike hUh
 
 /-- **Sylvester's law of inertia over `ℍ[ℝ]`**: every invertible quaternionic Hermitian matrix
 `U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ` (`Uᴴ = U`) is `*`-congruent to `signatureDiag ℍ[ℝ] p q` for
 some `p + q = n`. -/
 theorem exists_signatureDiag_congr_quaternion {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.1ᴴ = U.1) :
+    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.valᴴ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (W : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ),
-      W.1 * U.1 * W.1ᴴ = (signatureDiag ℍ[ℝ] p q).reindex (finCongr h) (finCongr h) := by
+      W.val * U.val * W.valᴴ = (signatureDiag ℍ[ℝ] p q).reindex (finCongr h) (finCongr h) := by
   obtain ⟨Q, d, hQ, _, hQd⟩ :=
-    IsHermitian.exists_unitary_mul_diagonal_mul_conjTranspose_quaternion (hU : U.1.IsHermitian)
+    IsHermitian.exists_unitary_mul_diagonal_mul_conjTranspose_quaternion (hU : U.val.IsHermitian)
   have hQ_mul : Qᴴ * Q = 1 := by
     simpa [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem hQ
   have hQ_mul' : Q * Qᴴ = 1 := by
     simpa [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem hQ
-  have hdiag : Qᴴ * U.1 * Q = diagonal (fun i ↦ algebraMap ℝ ℍ[ℝ] (d i)) := by
+  have hdiag : Qᴴ * U.val * Q = diagonal (fun i ↦ algebraMap ℝ ℍ[ℝ] (d i)) := by
     rw [hQd]; simp only [Matrix.mul_assoc, ← Matrix.mul_assoc Qᴴ Q, hQ_mul, Matrix.one_mul,
       Matrix.mul_one]; rfl
   exact signature_from_diagonal_real (fun r ↦ by simp) U.isUnit hQ_mul hQ_mul' hdiag
 
 /-- Multiplicative congruence normal form over `ℍ[ℝ]` with `q ≤ p`. -/
 theorem exists_signatureDiag_mul_congr_le_quaternion {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.1ᴴ = U.1) :
+    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.valᴴ = U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (c : ℝˣ) (W : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ),
-      q ≤ p ∧ W.1 * U.1 * W.1ᴴ =
+      q ≤ p ∧ W.val * U.val * W.valᴴ =
         (c : ℝ) • (signatureDiag ℍ[ℝ] p q).reindex (finCongr h) (finCongr h) :=
   exists_signatureDiag_mul_congr_le_of_exists (exists_signatureDiag_congr_quaternion hU)
 
@@ -884,16 +894,16 @@ private lemma signatureDiag_pos_le_of_mul_conjTranspose_eq_smul {R : Type*} [Rin
     (hnorm : ∀ x : R, ∃ r : ℝ, 0 ≤ r ∧ (r = 0 ↔ x = 0) ∧ star x * x = algebraMap ℝ R r)
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (W : (Matrix (Fin n) (Fin n) R)ˣ) {c : ℝ} (hc : 0 < c)
-    (hW : W.1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       c • (signatureDiag R p₂ q₂).reindex e₂ e₂) :
     p₁ ≤ p₂ := by
   let L₁ : (Fin n → R) ≃ₗ[ℝ] (Fin (p₁ + q₁) → R) :=
-    { toFun := fun y i ↦ (W.1ᴴ *ᵥ y) (e₁ i), map_add' := fun _ _ ↦ by ext i; simp [mulVec_add],
+    { toFun := fun y i ↦ (W.valᴴ *ᵥ y) (e₁ i), map_add' := fun _ _ ↦ by ext i; simp [mulVec_add],
       map_smul' := fun _ _ ↦ by ext i; simp [mulVec_smul],
-      invFun := fun z ↦ W⁻¹.1ᴴ *ᵥ (z ∘ e₁.symm),
+      invFun := fun z ↦ W⁻¹.valᴴ *ᵥ (z ∘ e₁.symm),
       left_inv := fun y ↦ by
         dsimp only
-        rw [show (fun i ↦ (W.1ᴴ *ᵥ y) (e₁ i)) ∘ e₁.symm = W.1ᴴ *ᵥ y
+        rw [show (fun i ↦ (W.valᴴ *ᵥ y) (e₁ i)) ∘ e₁.symm = W.valᴴ *ᵥ y
             from funext fun _ ↦ by simp, Matrix.mulVec_mulVec, ← Matrix.conjTranspose_mul,
           W.mul_inv, conjTranspose_one, one_mulVec]
       right_inv := fun z ↦ by
@@ -912,9 +922,9 @@ private lemma signatureDiag_pos_le_of_mul_conjTranspose_eq_smul {R : Type*} [Rin
   let N₂ := S₂.comap (L₂ : (Fin n → R) →ₗ[ℝ] Fin (p₂ + q₂) → R)
   have hP₁_dim : Module.finrank ℝ P₁ = p₁ * Module.finrank ℝ R := by
     let eS₁ : S₁ ≃ₗ[ℝ] (Fin p₁ → R) :=
-      { toFun := fun z i ↦ z.1 ⟨i.1, by omega⟩, map_add' := fun _ _ ↦ rfl,
+      { toFun := fun z i ↦ z.val ⟨i.val, by omega⟩, map_add' := fun _ _ ↦ rfl,
         map_smul' := fun _ _ ↦ rfl,
-        invFun := fun u ↦ ⟨fun i ↦ if hi : (i : ℕ) < p₁ then u ⟨i.1, hi⟩ else 0,
+        invFun := fun u ↦ ⟨fun i ↦ if hi : (i : ℕ) < p₁ then u ⟨i.val, hi⟩ else 0,
           fun i hi ↦ by simp [not_lt.mpr hi]⟩,
         left_inv := fun ⟨z, hz⟩ ↦ Subtype.ext <| funext fun i ↦ by
           by_cases hi : (i : ℕ) < p₁ <;> [simp [hi]; simp [hi, hz i (not_lt.mp hi)]],
@@ -922,9 +932,9 @@ private lemma signatureDiag_pos_le_of_mul_conjTranspose_eq_smul {R : Type*} [Rin
     rw [finrank_comap_equiv L₁ S₁, eS₁.finrank_eq, finrank_fin_fun_real]
   have hN₂_dim : Module.finrank ℝ N₂ = q₂ * Module.finrank ℝ R := by
     let eS₂ : S₂ ≃ₗ[ℝ] (Fin q₂ → R) :=
-      { toFun := fun z i ↦ z.1 ⟨p₂ + i.1, by omega⟩, map_add' := fun _ _ ↦ rfl,
+      { toFun := fun z i ↦ z.val ⟨p₂ + i.val, by omega⟩, map_add' := fun _ _ ↦ rfl,
         map_smul' := fun _ _ ↦ rfl,
-        invFun := fun u ↦ ⟨fun i ↦ if hi : p₂ ≤ (i : ℕ) then u ⟨i.1 - p₂, by omega⟩ else 0,
+        invFun := fun u ↦ ⟨fun i ↦ if hi : p₂ ≤ (i : ℕ) then u ⟨i.val - p₂, by omega⟩ else 0,
           fun i hi ↦ by simp [not_le.mpr hi]⟩,
         left_inv := fun ⟨z, hz⟩ ↦ Subtype.ext <| funext fun i ↦ by
           by_cases hi : p₂ ≤ (i : ℕ)
@@ -937,11 +947,11 @@ private lemma signatureDiag_pos_le_of_mul_conjTranspose_eq_smul {R : Type*} [Rin
     have hz₁_ne : L₁ y ≠ 0 := fun h0 ↦ hy_ne (L₁.injective (by simpa using h0))
     obtain ⟨r₁, hr₁_pos, hr₁_eq⟩ := signatureDiag_quadForm_pos_of_support hnorm hz₁_ne hy₁
     obtain ⟨r₂, hr₂_le, hr₂_eq⟩ := signatureDiag_quadForm_nonpos_of_support hnorm hy₂
-    have hre_l : star y ⬝ᵥ ((W.1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.1ᴴ) *ᵥ y) =
+    have hre_l : star y ⬝ᵥ ((W.val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.valᴴ) *ᵥ y) =
         algebraMap ℝ R r₁ := by
       rw [← hr₁_eq, Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         Matrix.dotProduct_mulVec, ← star_mulVec_conjTranspose]
-      exact signatureDiag_quadForm_reindex e₁ (W.1ᴴ *ᵥ y)
+      exact signatureDiag_quadForm_reindex e₁ (W.valᴴ *ᵥ y)
     have hre_r : star y ⬝ᵥ ((c • (signatureDiag R p₂ q₂).reindex e₂ e₂) *ᵥ y) =
         algebraMap ℝ R (c * r₂) := by
       have hr₂_eq' : star (y ∘ e₂) ⬝ᵥ (signatureDiag R p₂ q₂ *ᵥ (y ∘ e₂)) = algebraMap ℝ R r₂ :=
@@ -966,16 +976,16 @@ private lemma signatureDiag_inertia_unique_pos_aux {R : Type*} [Ring R] [StarRin
     (hnorm : ∀ x : R, ∃ r : ℝ, 0 ≤ r ∧ (r = 0 ↔ x = 0) ∧ star x * x = algebraMap ℝ R r)
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (W : (Matrix (Fin n) (Fin n) R)ˣ) {c : ℝ} (hc : 0 < c)
-    (hW : W.1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       c • (signatureDiag R p₂ q₂).reindex e₂ e₂) :
     p₁ = p₂ ∧ q₁ = q₂ := by
   have hp₁_le := signatureDiag_pos_le_of_mul_conjTranspose_eq_smul hnorm e₁ e₂ W hc hW
-  have hWinv : W⁻¹.1 * (signatureDiag R p₂ q₂).reindex e₂ e₂ * W⁻¹.1ᴴ =
+  have hWinv : W⁻¹.val * (signatureDiag R p₂ q₂).reindex e₂ e₂ * W⁻¹.valᴴ =
       c⁻¹ • (signatureDiag R p₁ q₁).reindex e₁ e₁ := by
-    have h1 : W⁻¹.1 * (c • (signatureDiag R p₂ q₂).reindex e₂ e₂) * W⁻¹.1ᴴ =
+    have h1 : W⁻¹.val * (c • (signatureDiag R p₂ q₂).reindex e₂ e₂) * W⁻¹.valᴴ =
         (signatureDiag R p₁ q₁).reindex e₁ e₁ := by
       rw [← hW]
-      simp only [Matrix.mul_assoc, ← Matrix.mul_assoc W⁻¹.1 W.1, W.inv_mul, Matrix.one_mul]
+      simp only [Matrix.mul_assoc, ← Matrix.mul_assoc W⁻¹.val W.val, W.inv_mul, Matrix.one_mul]
       rw [← Matrix.conjTranspose_mul, W.inv_mul, conjTranspose_one, Matrix.mul_one]
     rw [Matrix.mul_smul, Matrix.smul_mul] at h1
     simpa [smul_smul, hc.ne'] using congrArg (c⁻¹ • ·) h1
@@ -991,22 +1001,22 @@ private lemma signatureDiag_mul_congr_unique_aux {R : Type*} [Ring R] [StarRing 
     (hnorm : ∀ x : R, ∃ r : ℝ, 0 ≤ r ∧ (r = 0 ↔ x = 0) ∧ star x * x = algebraMap ℝ R r)
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (hle₁ : q₁ ≤ p₁) (hle₂ : q₂ ≤ p₂) (W : (Matrix (Fin n) (Fin n) R)ˣ) (c : ℝˣ)
-    (hW : W.1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (c : ℝ) • (signatureDiag R p₂ q₂).reindex e₂ e₂) :
     p₁ = p₂ ∧ q₁ = q₂ := by
   rcases lt_or_gt_of_ne c.ne_zero with hc_neg | hc_pos
   · obtain ⟨Q, hQ_01, hQ⟩ := neg_signatureDiag_perm_congr (R := R) e₂
-    have hQh : Q.1ᴴ = Q.1ᵀ := by
+    have hQh : Q.valᴴ = Q.valᵀ := by
       ext i j; rcases hQ_01 j i with h0 | h1 <;> [simp [conjTranspose_apply, h0];
         simp [conjTranspose_apply, h1]]
     let e₂' : Fin (q₂ + p₂) ≃ Fin n := (finCongr (Nat.add_comm q₂ p₂)).trans e₂
-    have hW' : (Q * W).1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * (Q * W).1ᴴ =
+    have hW' : (Q * W).val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * (Q * W).valᴴ =
         (-(c : ℝ)) • (signatureDiag R q₂ p₂).reindex e₂' e₂' := by
-      calc (Q * W).1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * (Q * W).1ᴴ
-        _ = Q.1 * (W.1 * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.1ᴴ) * Q.1ᵀ := by
+      calc (Q * W).val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * (Q * W).valᴴ
+        _ = Q.val * (W.val * (signatureDiag R p₁ q₁).reindex e₁ e₁ * W.valᴴ) * Q.valᵀ := by
               rw [← hQh]; simp only [Units.val_mul, conjTranspose_mul, Matrix.mul_assoc]
-        _ = Q.1 * ((c : ℝ) • (signatureDiag R p₂ q₂).reindex e₂ e₂) * Q.1ᵀ := by rw [hW]
-        _ = (-(c : ℝ)) • (Q.1 * (-((signatureDiag R p₂ q₂).reindex e₂ e₂)) * Q.1ᵀ) := by
+        _ = Q.val * ((c : ℝ) • (signatureDiag R p₂ q₂).reindex e₂ e₂) * Q.valᵀ := by rw [hW]
+        _ = (-(c : ℝ)) • (Q.val * (-((signatureDiag R p₂ q₂).reindex e₂ e₂)) * Q.valᵀ) := by
               rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_neg, Matrix.neg_mul, smul_neg,
                 neg_smul, neg_neg]
         _ = (-(c : ℝ)) • (signatureDiag R q₂ p₂).reindex e₂' e₂' := by rw [hQ]
@@ -1048,7 +1058,7 @@ uniquely determines the signature `(p, q)`. -/
 theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_rclike {𝕜 : Type*} [RCLike 𝕜]
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (W : (Matrix (Fin n) (Fin n) 𝕜)ˣ)
-    (hW : W.1 * (signatureDiag 𝕜 p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag 𝕜 p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (signatureDiag 𝕜 p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ := by
   let _ : Module.Finite ℝ 𝕜 := rclike_finite_real
   exact signatureDiag_inertia_unique_pos_aux rclike_star_mul_self e₁ e₂ W one_pos
@@ -1060,7 +1070,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_rclike {𝕜 : Type*
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (hle₁ : q₁ ≤ p₁) (hle₂ : q₂ ≤ p₂)
     (W : (Matrix (Fin n) (Fin n) 𝕜)ˣ) (c : ℝˣ)
-    (hW : W.1 * (signatureDiag 𝕜 p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag 𝕜 p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (c : ℝ) • (signatureDiag 𝕜 p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ := by
   let _ : Module.Finite ℝ 𝕜 := rclike_finite_real
   exact signatureDiag_mul_congr_unique_aux rclike_star_mul_self e₁ e₂ hle₁ hle₂ W c hW
@@ -1069,7 +1079,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_rclike {𝕜 : Type*
 theorem eq_of_unit_mul_signatureDiag_mul_transpose_real
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (W : (Matrix (Fin n) (Fin n) ℝ)ˣ)
-    (hW : W.1 * (signatureDiag ℝ p₁ q₁).reindex e₁ e₁ * W.1ᵀ =
+    (hW : W.val * (signatureDiag ℝ p₁ q₁).reindex e₁ e₁ * W.valᵀ =
       (signatureDiag ℝ p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ :=
   eq_of_unit_mul_signatureDiag_mul_conjTranspose_rclike e₁ e₂ W
     (by simpa [conjTranspose_eq_transpose_of_trivial] using hW)
@@ -1079,7 +1089,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_transpose_smul_real
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (hle₁ : q₁ ≤ p₁) (hle₂ : q₂ ≤ p₂)
     (W : (Matrix (Fin n) (Fin n) ℝ)ˣ) (c : ℝˣ)
-    (hW : W.1 * (signatureDiag ℝ p₁ q₁).reindex e₁ e₁ * W.1ᵀ =
+    (hW : W.val * (signatureDiag ℝ p₁ q₁).reindex e₁ e₁ * W.valᵀ =
       (c : ℝ) • (signatureDiag ℝ p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ :=
   eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_rclike e₁ e₂ hle₁ hle₂ W c
     (by simpa [conjTranspose_eq_transpose_of_trivial] using hW)
@@ -1089,7 +1099,7 @@ determines `(p, q)`. -/
 theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_quaternion
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (W : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ)
-    (hW : W.1 * (signatureDiag ℍ[ℝ] p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag ℍ[ℝ] p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (signatureDiag ℍ[ℝ] p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ := by
   let _ : Module.Finite ℝ ℍ[ℝ] := quaternion_finite_real
   exact signatureDiag_inertia_unique_pos_aux quaternion_star_mul_self e₁ e₂ W one_pos
@@ -1101,7 +1111,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_quaternion
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (hle₁ : q₁ ≤ p₁) (hle₂ : q₂ ≤ p₂)
     (W : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ) (c : ℝˣ)
-    (hW : W.1 * (signatureDiag ℍ[ℝ] p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag ℍ[ℝ] p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (c : ℝ) • (signatureDiag ℍ[ℝ] p₂ q₂).reindex e₂ e₂) : p₁ = p₂ ∧ q₁ = q₂ := by
   let _ : Module.Finite ℝ ℍ[ℝ] := quaternion_finite_real
   exact signatureDiag_mul_congr_unique_aux quaternion_star_mul_self e₁ e₂ hle₁ hle₂ W c hW
@@ -1113,7 +1123,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_complex
     {n p₁ q₁ p₂ q₂ : ℕ} (e₁ : Fin (p₁ + q₁) ≃ Fin n) (e₂ : Fin (p₂ + q₂) ≃ Fin n)
     (hle₁ : q₁ ≤ p₁) (hle₂ : q₂ ≤ p₂)
     (W : (Matrix (Fin n) (Fin n) ℂ)ˣ) (lam : ℂˣ)
-    (hW : W.1 * (signatureDiag ℂ p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    (hW : W.val * (signatureDiag ℂ p₁ q₁).reindex e₁ e₁ * W.valᴴ =
       (lam : ℂ) • (signatureDiag ℂ p₂ q₂).reindex e₂ e₂) :
     p₁ = p₂ ∧ q₁ = q₂ := by
   rcases n with _ | n'
@@ -1139,7 +1149,7 @@ theorem eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_complex
     have him : (lam : ℂ).im = 0 := Complex.conj_eq_iff_im.mp h00
     have hreal : (lam : ℂ) = ((lam : ℂ).re : ℂ) := Complex.ext rfl (by simp [him])
     let c : ℝˣ := Units.mk0 (lam : ℂ).re (fun h0 ↦ lam.ne_zero (Complex.ext h0 him))
-    have hW' : W.1 * (signatureDiag ℂ p₁ q₁).reindex e₁ e₁ * W.1ᴴ =
+    have hW' : W.val * (signatureDiag ℂ p₁ q₁).reindex e₁ e₁ * W.valᴴ =
         (c : ℝ) • (signatureDiag ℂ p₂ q₂).reindex e₂ e₂ := by
       rw [hW, hreal]; ext i j; simp [c, Algebra.smul_def]
     exact eq_of_unit_mul_signatureDiag_mul_conjTranspose_smul_rclike e₁ e₂ hle₁ hle₂ W c hW'
@@ -1154,28 +1164,29 @@ section SkewHermitianCongruence
 matrix `U` (`Uᴴ = -U`) is multiplicatively congruent (`lam ∈ ℂˣ`) to a canonical signature matrix
 `signatureDiag ℂ p q` with `q ≤ p`. -/
 theorem exists_signatureDiag_mul_congr_le_skewHermitian_complex {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) ℂ)ˣ} (hU : U.1ᴴ = -U.1) :
+    {U : (Matrix (Fin n) (Fin n) ℂ)ˣ} (hU : U.valᴴ = -U.val) :
     ∃ (p q : ℕ) (h : p + q = n) (lam : ℂˣ) (W : (Matrix (Fin n) (Fin n) ℂ)ˣ),
       q ≤ p ∧
-        W.1 * U.1 * W.1ᴴ = (lam : ℂ) • (signatureDiag ℂ p q).reindex (finCongr h) (finCongr h) := by
-  let U' : (Matrix (Fin n) (Fin n) ℂ)ˣ := ⟨Complex.I • U.1, (-Complex.I) • U⁻¹.1,
+        W.val * U.val * W.valᴴ =
+            (lam : ℂ) • (signatureDiag ℂ p q).reindex (finCongr h) (finCongr h) := by
+  let U' : (Matrix (Fin n) (Fin n) ℂ)ˣ := ⟨Complex.I • U.val, (-Complex.I) • U⁻¹.val,
     by simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, U.mul_inv]; simp,
     by simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, U.inv_mul]; simp⟩
-  have hU' : U'.1ᴴ = U'.1 := by
-    change (Complex.I • U.1)ᴴ = Complex.I • U.1
+  have hU' : U'.valᴴ = U'.val := by
+    change (Complex.I • U.val)ᴴ = Complex.I • U.val
     rw [conjTranspose_smul, hU, Complex.star_def, Complex.conj_I, smul_neg, neg_smul, neg_neg]
   obtain ⟨p, q, h, c, W, hle, hW⟩ := exists_signatureDiag_mul_congr_le_rclike hU'
   let lam := Units.mk0 (-Complex.I * (c : ℂ))
     (mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) (Complex.ofReal_ne_zero.mpr c.ne_zero))
   refine ⟨p, q, h, lam, W, hle, ?_⟩
-  have h1 : W.1 * (Complex.I • U.1) * W.1ᴴ =
+  have h1 : W.val * (Complex.I • U.val) * W.valᴴ =
       (c : ℂ) • (signatureDiag ℂ p q).reindex (finCongr h) (finCongr h) := by
     simpa [U', Complex.real_smul] using hW
-  have hmove : (W.1 * (Complex.I • U.1)) * W.1ᴴ = Complex.I • (W.1 * U.1 * W.1ᴴ) := by
+  have hmove : (W.val * (Complex.I • U.val)) * W.valᴴ = Complex.I • (W.val * U.val * W.valᴴ) := by
     rw [Matrix.mul_smul, Matrix.smul_mul]
-  calc W.1 * U.1 * W.1ᴴ
-    _ = (-Complex.I) • (Complex.I • (W.1 * U.1 * W.1ᴴ)) := by simp [smul_smul]
-    _ = (-Complex.I) • ((W.1 * (Complex.I • U.1)) * W.1ᴴ) := by rw [hmove]
+  calc W.val * U.val * W.valᴴ
+    _ = (-Complex.I) • (Complex.I • (W.val * U.val * W.valᴴ)) := by simp [smul_smul]
+    _ = (-Complex.I) • ((W.val * (Complex.I • U.val)) * W.valᴴ) := by rw [hmove]
     _ = (lam : ℂ) • (signatureDiag ℂ p q).reindex (finCongr h) (finCongr h) := by
           rw [h1, smul_smul]; rfl
 
@@ -1183,31 +1194,31 @@ theorem exists_signatureDiag_mul_congr_le_skewHermitian_complex {n : ℕ}
 matrix `U` (`Uᴴ = -U`) is `*`-congruent to the scalar pure-imaginary matrix
 `Matrix.diagonal (fun _ ↦ (⟨0, 1, 0, 0⟩ : ℍ[ℝ]))` (i.e., `i • 1`). -/
 theorem exists_unit_mul_mul_conjTranspose_eq_diagImI_one_quaternion {n : ℕ}
-    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.1ᴴ = -U.1) :
+    {U : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ} (hU : U.valᴴ = -U.val) :
     ∃ W : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ,
-      W.1 * U.1 * W.1ᴴ = Matrix.diagonal (fun _ : Fin n ↦ (⟨0, 1, 0, 0⟩ : ℍ[ℝ])) := by
+      W.val * U.val * W.valᴴ = Matrix.diagonal (fun _ : Fin n ↦ (⟨0, 1, 0, 0⟩ : ℍ[ℝ])) := by
   obtain ⟨Q, s, hs_nn, hQ⟩ := exists_quatUnitary_conjTranspose_mul_mul_eq_diagImI hU
-  have hQQ : Q.1ᴴ * Q.1 = 1 := by
-    simpa [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem Q.2
-  have hQQ' : Q.1 * Q.1ᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem Q.2
-  let Qu : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ := ⟨Q.1ᴴ, Q.1, hQQ, hQQ'⟩
+  have hQQ : Q.valᴴ * Q.val = 1 := by
+    simpa [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem Q.property
+  have hQQ' : Q.val * Q.valᴴ = 1 := by
+    simpa [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem Q.property
+  let Qu : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ := ⟨Q.valᴴ, Q.val, hQQ, hQQ'⟩
   have hdiag_u : IsUnit (diagonal (fun i ↦ (⟨0, s i, 0, 0⟩ : ℍ[ℝ]))) := by
     rw [← diagImI_def, ← hQ]
     exact (Qu.isUnit.mul U.isUnit).mul
-      (⟨Q.1, Q.1ᴴ, hQQ', hQQ⟩ : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ).isUnit
+      (⟨Q.val, Q.valᴴ, hQQ', hQQ⟩ : (Matrix (Fin n) (Fin n) ℍ[ℝ])ˣ).isUnit
   have hs_pos : ∀ i : Fin n, 0 < s i := fun i ↦ lt_of_le_of_ne (hs_nn i)
     (Ne.symm fun h0 ↦ diagonal_entry_ne_zero_of_isUnit hdiag_u i (by ext <;> simp [h0]))
   let r : Fin n → ℝ := fun i ↦ (Real.sqrt (s i))⁻¹
   have hr_ne (i : Fin n) : r i ≠ 0 := inv_ne_zero (Real.sqrt_pos.mpr (hs_pos i)).ne'
   let Du := realDiagUnit (R := ℍ[ℝ]) r hr_ne
   refine ⟨Du * Qu, ?_⟩
-  have hmul : (Du * Qu).1 * U.1 * (Du * Qu).1ᴴ = Du.1 * diagImI s * Du.1ᴴ := by
-    have hQuh : Qu.1ᴴ = Q.1 := conjTranspose_conjTranspose Q.1
-    calc (Du * Qu).1 * U.1 * (Du * Qu).1ᴴ
-      _ = Du.1 * (Q.1ᴴ * U.1 * Q.1) * Du.1ᴴ := by
+  have hmul : (Du * Qu).val * U.val * (Du * Qu).valᴴ = Du.val * diagImI s * Du.valᴴ := by
+    have hQuh : Qu.valᴴ = Q.val := conjTranspose_conjTranspose Q.val
+    calc (Du * Qu).val * U.val * (Du * Qu).valᴴ
+      _ = Du.val * (Q.valᴴ * U.val * Q.val) * Du.valᴴ := by
             simp only [Du, Qu, Units.val_mul, conjTranspose_mul, hQuh, Matrix.mul_assoc]
-      _ = Du.1 * diagImI s * Du.1ᴴ := by rw [hQ]
+      _ = Du.val * diagImI s * Du.valᴴ := by rw [hQ]
   rw [hmul, realDiagUnit_conjTranspose (fun t ↦ by simp) r hr_ne]
   change diagonal _ * diagImI s * diagonal _ = _
   rw [diagImI_def, diagonal_mul_diagonal, diagonal_mul_diagonal]
@@ -1229,13 +1240,13 @@ section Witnesses
 
 private lemma congr_cancel_transpose {n : ℕ} {R : Type*} [CommRing R]
     {A B C : Matrix (Fin n) (Fin n) R} (V W : (Matrix (Fin n) (Fin n) R)ˣ)
-    (hW : W.1 * A * W.1ᵀ = B) (hV : V.1 * A * V.1ᵀ = C) :
-    (V * W⁻¹).1 * B * (V * W⁻¹).1ᵀ = C := by
-  calc (V * W⁻¹).1 * B * (V * W⁻¹).1ᵀ
-    _ = V.1 * (W⁻¹.1 * (W.1 * A * W.1ᵀ) * W⁻¹.1ᵀ) * V.1ᵀ := by
+    (hW : W.val * A * W.valᵀ = B) (hV : V.val * A * V.valᵀ = C) :
+    (V * W⁻¹).val * B * (V * W⁻¹).valᵀ = C := by
+  calc (V * W⁻¹).val * B * (V * W⁻¹).valᵀ
+    _ = V.val * (W⁻¹.val * (W.val * A * W.valᵀ) * W⁻¹.valᵀ) * V.valᵀ := by
           rw [← hW]; simp [transpose_mul, Matrix.mul_assoc]
-    _ = V.1 * A * V.1ᵀ := by
-          simp only [Matrix.mul_assoc, ← Matrix.mul_assoc W⁻¹.1 W.1, W.inv_mul, Matrix.one_mul,
+    _ = V.val * A * V.valᵀ := by
+          simp only [Matrix.mul_assoc, ← Matrix.mul_assoc W⁻¹.val W.val, W.inv_mul, Matrix.one_mul,
             ← transpose_mul, transpose_one, Matrix.mul_one]
     _ = C := hV
 
@@ -1243,16 +1254,16 @@ private lemma congr_cancel_transpose {n : ℕ} {R : Type*} [CommRing R]
 matrix `[[0, 1], [1, 0]]` is invertible, congruent to `signatureDiag ℝ 1 1`, and neither
 congruent nor multiplicatively congruent to `signatureDiag ℝ 2 0`. -/
 theorem exists_symm_unit_fin_two_congr_signatureDiag_one_one_real :
-    ∃ A : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, A.1ᵀ = A.1 ∧ A.1 0 1 ≠ 0 ∧
-      (∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.1 * A.1 * W.1ᵀ = signatureDiag ℝ 1 1) ∧
-      (¬ ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.1 * A.1 * W.1ᵀ = signatureDiag ℝ 2 0) ∧
+    ∃ A : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, A.valᵀ = A.val ∧ A.val 0 1 ≠ 0 ∧
+      (∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.val * A.val * W.valᵀ = signatureDiag ℝ 1 1) ∧
+      (¬ ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.val * A.val * W.valᵀ = signatureDiag ℝ 2 0) ∧
       (¬ ∃ (c : ℝˣ) (W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ),
-        W.1 * A.1 * W.1ᵀ = (c : ℝ) • signatureDiag ℝ 2 0) := by
+        W.val * A.val * W.valᵀ = (c : ℝ) • signatureDiag ℝ 2 0) := by
   let A₀ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 0 else 1
   have hA₀_sq : A₀ * A₀ = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [A₀, Matrix.mul_apply, Fin.sum_univ_two]
   let A : (Matrix (Fin 2) (Fin 2) ℝ)ˣ := ⟨A₀, A₀, hA₀_sq, hA₀_sq⟩
-  have hW_ex : ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.1 * A.1 * W.1ᵀ = signatureDiag ℝ 1 1 := by
+  have hW_ex : ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.val * A.val * W.valᵀ = signatureDiag ℝ 1 1 := by
     let H : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = 1 ∧ j = 1 then -1 else 1
     have hH_sq : H * H = (2 : ℝ) • 1 := by
       ext i j; fin_cases i <;> fin_cases j <;> simp [H, Matrix.mul_apply, Fin.sum_univ_two]
@@ -1268,19 +1279,19 @@ theorem exists_symm_unit_fin_two_congr_signatureDiag_one_one_real :
     refine ⟨⟨W₀, W₀, hW₀_sq, hW₀_sq⟩, ?_⟩
     have hs : (Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ = (2 : ℝ)⁻¹ := by
       rw [← mul_inv, Real.mul_self_sqrt (by norm_num)]
-    calc W₀ * A.1 * W₀ᵀ = ((Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹) • (H * A₀ * Hᵀ) := by
+    calc W₀ * A.val * W₀ᵀ = ((Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹) • (H * A₀ * Hᵀ) := by
           simp only [A, W₀, transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
       _ = (2 : ℝ)⁻¹ • (H * A₀ * Hᵀ) := by rw [hs]
       _ = signatureDiag ℝ 1 1 := by
           rw [hHAH]; ext i j; fin_cases i <;> fin_cases j <;> simp [signatureDiag_apply]
   obtain ⟨W, hW_eq⟩ := hW_ex
   have hnot_smul : ¬ ∃ (c : ℝˣ) (V : (Matrix (Fin 2) (Fin 2) ℝ)ˣ),
-      V.1 * A.1 * V.1ᵀ = (c : ℝ) • signatureDiag ℝ 2 0 := by
+      V.val * A.val * V.valᵀ = (c : ℝ) • signatureDiag ℝ 2 0 := by
     rintro ⟨c, V, hV⟩
-    have hV' : (V * W⁻¹).1 * (signatureDiag ℝ 1 1).reindex (Equiv.refl (Fin 2))
-          (Equiv.refl (Fin 2)) * (V * W⁻¹).1ᵀ =
+    have hV' : (V * W⁻¹).val * (signatureDiag ℝ 1 1).reindex (Equiv.refl (Fin 2))
+          (Equiv.refl (Fin 2)) * (V * W⁻¹).valᵀ =
         (c : ℝ) • (signatureDiag ℝ 2 0).reindex (Equiv.refl (Fin 2)) (Equiv.refl (Fin 2)) := by
-      change (V * W⁻¹).1 * signatureDiag ℝ 1 1 * (V * W⁻¹).1ᵀ = (c : ℝ) • signatureDiag ℝ 2 0
+      change (V * W⁻¹).val * signatureDiag ℝ 1 1 * (V * W⁻¹).valᵀ = (c : ℝ) • signatureDiag ℝ 2 0
       exact congr_cancel_transpose V W hW_eq hV
     have hneq := eq_of_unit_mul_signatureDiag_mul_transpose_smul_real (p₁ := 1) (q₁ := 1)
       (p₂ := 2) (q₂ := 0) (Equiv.refl (Fin 2)) (Equiv.refl (Fin 2)) le_rfl (Nat.zero_le 2)
@@ -1292,42 +1303,42 @@ theorem exists_symm_unit_fin_two_congr_signatureDiag_one_one_real :
 /-- Contrast witness on `Fin 2` over `ℂ`: the complexification of `[[0, 1], [1, 0]]` is
 `ᵀ`-congruent to the identity matrix `1` over `ℂ` (in contrast to `ℝ`). -/
 theorem exists_symm_unit_fin_two_complex_congr_one :
-    ∃ A : (Matrix (Fin 2) (Fin 2) ℂ)ˣ, A.1ᵀ = A.1 ∧ A.1 0 1 ≠ 0 ∧
-      ∃ W : (Matrix (Fin 2) (Fin 2) ℂ)ˣ, W.1 * A.1 * W.1ᵀ = 1 := by
+    ∃ A : (Matrix (Fin 2) (Fin 2) ℂ)ˣ, A.valᵀ = A.val ∧ A.val 0 1 ≠ 0 ∧
+      ∃ W : (Matrix (Fin 2) (Fin 2) ℂ)ˣ, W.val * A.val * W.valᵀ = 1 := by
   let A₀ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦ if i = j then 0 else 1
   have hA₀_sq : A₀ * A₀ = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [A₀, Matrix.mul_apply, Fin.sum_univ_two]
   let A : (Matrix (Fin 2) (Fin 2) ℂ)ˣ := ⟨A₀, A₀, hA₀_sq, hA₀_sq⟩
-  have hA_sym : A.1ᵀ = A.1 := by ext i j; fin_cases i <;> fin_cases j <;> simp [A, A₀]
+  have hA_sym : A.valᵀ = A.val := by ext i j; fin_cases i <;> fin_cases j <;> simp [A, A₀]
   exact ⟨A, hA_sym, by simp [A, A₀], exists_unit_mul_mul_transpose_eq_one_complex hA_sym⟩
 
 /-- Non-vacuity witness on `Fin 2` for alternating congruence: `2 • J_1` is an invertible
 skew-symmetric matrix explicitly congruent to `altBlockMatrix ℝ 1`. -/
 theorem exists_skewSymm_unit_fin_two_congr_altBlockMatrix :
-    ∃ U : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, U.1ᵀ = -U.1 ∧ U.1 ≠ 0 ∧
-      ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.1 * U.1 * W.1ᵀ = altBlockMatrix ℝ 1 := by
+    ∃ U : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, U.valᵀ = -U.val ∧ U.val ≠ 0 ∧
+      ∃ W : (Matrix (Fin 2) (Fin 2) ℝ)ˣ, W.val * U.val * W.valᵀ = altBlockMatrix ℝ 1 := by
   let U : (Matrix (Fin 2) (Fin 2) ℝ)ˣ :=
     ⟨(2 : ℝ) • altBlockMatrix ℝ 1, (2⁻¹ : ℝ) • (-altBlockMatrix ℝ 1),
       by rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_neg, altBlockMatrix_mul_self,
         neg_neg, mul_inv_cancel₀ two_ne_zero, one_smul],
       by rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, neg_mul, altBlockMatrix_mul_self,
         neg_neg, inv_mul_cancel₀ two_ne_zero, one_smul]⟩
-  have hU : U.1ᵀ = -U.1 := by
+  have hU : U.valᵀ = -U.val := by
     change ((2 : ℝ) • altBlockMatrix ℝ 1)ᵀ = -((2 : ℝ) • altBlockMatrix ℝ 1)
     rw [transpose_smul, altBlockMatrix_transpose, smul_neg]
-  have hne : U.1 ≠ 0 := by intro h0; have h01 := congr_fun₂ h0 0 1; simp [U] at h01
+  have hne : U.val ≠ 0 := by intro h0; have h01 := congr_fun₂ h0 0 1; simp [U] at h01
   exact ⟨U, hU, hne, exists_unit_mul_mul_transpose_eq_altBlockMatrix (m := 1) two_ne_zero hU⟩
 
 /-- Sharpness witness for even dimension: over any field with `(2 : 𝕜) ≠ 0`, no `3 × 3`
 invertible matrix is skew-symmetric (`Uᵀ = -U`). -/
 theorem not_exists_skewSymm_unit_fin_three {𝕜 : Type*} [Field 𝕜] (h2 : (2 : 𝕜) ≠ 0) :
-    ¬ ∃ U : (Matrix (Fin 3) (Fin 3) 𝕜)ˣ, U.1ᵀ = -U.1 := by
+    ¬ ∃ U : (Matrix (Fin 3) (Fin 3) 𝕜)ˣ, U.valᵀ = -U.val := by
   rintro ⟨U, hU⟩; obtain ⟨k, hk⟩ := even_of_unit_transpose_eq_neg h2 hU; omega
 
 /-- Characteristic-2 sharpness witness: over `ZMod 2` (where `2 = 0`), the `1 × 1` identity
 matrix is an invertible skew-symmetric matrix in odd dimension `1`. -/
 theorem exists_skewSymm_unit_fin_one_zmod_two :
-    ∃ U : (Matrix (Fin 1) (Fin 1) (ZMod 2))ˣ, U.1ᵀ = -U.1 := by
+    ∃ U : (Matrix (Fin 1) (Fin 1) (ZMod 2))ˣ, U.valᵀ = -U.val := by
   refine ⟨1, ?_⟩; ext i j; fin_cases i; fin_cases j; decide
 
 end Witnesses

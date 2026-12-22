@@ -30,6 +30,12 @@ Reusable foundations for scalar Liénard equations `y'' + f(y) y' + g(y) = 0`:
 local/global Liénard solution predicates, local phase and isochronous centers, Sabatini's tau
 functional, analyticity of primitives, and the real-analytic Cherkas coordinate transformation
 with its odd local inverse.
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

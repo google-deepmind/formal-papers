@@ -52,6 +52,11 @@ algebras, and a complete, characteristic-not-two proof of **Bruck–Kleinfeld Th
   `NonAssocRing.doubledSubalgebra`, `NonAssocRing.cayleyDicksonDoubleEquiv`
 - `NonAssocRing.bruck_kleinfeld_octonion_division`, `NonAssocRing.bruck_kleinfeld_centralQuotient`,
   `NonAssocRing.bruck_kleinfeld_centralQuotient_cayleyDickson_int`
+
+## References
+
+* Erwin Kleinfeld, Yoav Segev, *A short characterization of the Octonions*, arXiv:2102.09800
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -830,7 +835,7 @@ theorem exists_orthogonal_ne_zero_of_ne_top (B : NonUnitalSubalgebra F D) [Modul
     change (Submodule.span F (B.toSubmodule : Set D)).FG; rwa [Submodule.span_eq]
   let φ : V →ₗ[F] Module.Dual F B :=
     { toFun := fun x ↦
-        { toFun := fun b ↦ bkInner h2 hnotassoc hcenter x.1 b.1
+        { toFun := fun b ↦ bkInner h2 hnotassoc hcenter x.val b.val
           map_add' := fun _ _ ↦ by simp only [NonUnitalSubalgebra.coe_add, map_add]
           map_smul' := fun _ _ ↦ by simp only [SetLike.val_smul, map_smul, RingHom.id_apply] }
       map_add' := fun _ _ ↦ by ext; simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_add,
@@ -843,7 +848,7 @@ theorem exists_orthogonal_ne_zero_of_ne_top (B : NonUnitalSubalgebra F D) [Modul
   obtain ⟨uV, huV_mem, huV_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := LinearMap.ker φ)
     fun hbot ↦ not_le_of_gt hdim_lt
       (LinearMap.finrank_le_finrank_of_injective (LinearMap.ker_eq_bot.mp hbot))
-  exact ⟨uV.1, fun h0 ↦ huV_ne (Subtype.ext h0), fun b hb ↦
+  exact ⟨uV.val, fun h0 ↦ huV_ne (Subtype.ext h0), fun b hb ↦
     congrArg (fun f : Module.Dual F B ↦ f ⟨b, hb⟩) (LinearMap.mem_ker.mp huV_mem)⟩
 
 /-- Any subalgebra `B` containing `1` is closed under `bkConj`. -/
@@ -934,16 +939,20 @@ private lemma cd_orth_rules {B : NonUnitalSubalgebra F D} (h1B : (1 : D) ∈ B) 
 noncomputable def doubledSubalgebra (B : NonUnitalSubalgebra F D) (h1B : (1 : D) ∈ B) {u : D}
     (hu : u ≠ 0 ∧ ∀ b ∈ B, bkInner h2 hnotassoc hcenter u b = 0) :
     NonUnitalSubalgebra F D where
-  carrier := {x : D | ∃ b c : B, x = b.1 + c.1 * u}
+  carrier := {x : D | ∃ b c : B, x = b.val + c.val * u}
   mul_mem' := by
     rintro _ _ ⟨b, c, rfl⟩ ⟨d, e, rfl⟩
     obtain ⟨_, _, hconjB, _, _, h1_law, h2_law, h3_law⟩ := cd_orth_rules h2 hnotassoc hcenter h1B hu
-    refine ⟨⟨b.1 * d.1 + (-bkNorm h2 hnotassoc hcenter u) • (bkConj h2 hnotassoc hcenter e.1 * c.1),
-      add_mem (B.mul_mem b.2 d.2) (B.smul_mem _ (B.mul_mem (hconjB e.1 e.2) c.2))⟩,
-      ⟨e.1 * b.1 + c.1 * bkConj h2 hnotassoc hcenter d.1,
-      add_mem (B.mul_mem e.2 b.2) (B.mul_mem c.2 (hconjB d.1 d.2))⟩, ?_⟩
-    simp only [add_mul, mul_add, h1_law b.1 e.1 b.2 e.2, h2_law c.1 d.1 c.2 d.2,
-      h3_law c.1 e.1 c.2 e.2]; abel
+    refine ⟨⟨b.val * d.val +
+        (-bkNorm h2 hnotassoc hcenter u) • (bkConj h2 hnotassoc hcenter e.val * c.val),
+      add_mem (B.mul_mem b.property d.property) (B.smul_mem _ (B.mul_mem
+          (hconjB e.val e.property) c.property))⟩,
+      ⟨e.val * b.val + c.val * bkConj h2 hnotassoc hcenter d.val,
+      add_mem (B.mul_mem e.property b.property) (B.mul_mem c.property
+          (hconjB d.val d.property))⟩, ?_⟩
+    simp only [add_mul, mul_add, h1_law b.val e.val b.property e.property, h2_law c.val d.val
+        c.property d.property,
+      h3_law c.val e.val c.property e.property]; abel
   zero_mem' := ⟨0, 0, by simp⟩
   add_mem' := by
     rintro _ _ ⟨b₁, c₁, rfl⟩ ⟨b₂, c₂, rfl⟩
@@ -956,44 +965,47 @@ noncomputable def doubledSubalgebra (B : NonUnitalSubalgebra F D) (h1B : (1 : D)
 `PaperLib.CayleyDickson.Double F B (-bkNorm u) ≃ₙₐ[F] doubledSubalgebra B hu`. -/
 noncomputable def cayleyDicksonDoubleEquiv (B : NonUnitalSubalgebra F D) (h1B : (1 : D) ∈ B)
     {u : D} (hu : u ≠ 0 ∧ ∀ b ∈ B, bkInner h2 hnotassoc hcenter u b = 0) :
-    let _ : Star B := ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.1,
-      bkConj_mem h2 hnotassoc hcenter h1B b.2⟩⟩
+    let _ : Star B := ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.val,
+      bkConj_mem h2 hnotassoc hcenter h1B b.property⟩⟩
     PaperLib.CayleyDickson.Double F B (-bkNorm h2 hnotassoc hcenter u) ≃ₙₐ[F]
       doubledSubalgebra h2 hnotassoc hcenter B h1B hu := by
-  let _ : Star B := ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.1,
-    bkConj_mem h2 hnotassoc hcenter h1B b.2⟩⟩
-  have hdirect : ∀ b c : B, b.1 + c.1 * u = 0 → b = 0 ∧ c = 0 := fun b c hbc ↦ by
+  let _ : Star B := ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.val,
+    bkConj_mem h2 hnotassoc hcenter h1B b.property⟩⟩
+  have hdirect : ∀ b c : B, b.val + c.val * u = 0 → b = 0 ∧ c = 0 := fun b c hbc ↦ by
     obtain ⟨_, _, _, _, horth_cu, _, _, _⟩ := cd_orth_rules h2 hnotassoc hcenter h1B hu
     have hb0 : b = 0 := Subtype.ext <| (bkInner_self_eq_zero_iff h2 hnotassoc hcenter).mp <| by
-      have hi := congrArg (bkInner h2 hnotassoc hcenter · b.1) hbc
+      have hi := congrArg (bkInner h2 hnotassoc hcenter · b.val) hbc
       simpa only [map_add, map_zero, LinearMap.add_apply, LinearMap.zero_apply,
-        horth_cu b.1 c.1 b.2 c.2, add_zero] using hi
+        horth_cu b.val c.val b.property c.property, add_zero] using hi
     have hc0 : c = 0 := Subtype.ext <| by
       rw [hb0, ZeroMemClass.coe_zero, zero_add] at hbc
       exact (mul_eq_zero.mp hbc).resolve_right hu.1
     exact ⟨hb0, hc0⟩
-  have huniq : ∀ b₁ c₁ b₂ c₂ : B, b₁.1 + c₁.1 * u = b₂.1 + c₂.1 * u → b₁ = b₂ ∧ c₁ = c₂ :=
+  have huniq : ∀ b₁ c₁ b₂ c₂ : B, b₁.val + c₁.val * u = b₂.val + c₂.val * u → b₁ = b₂ ∧ c₁ = c₂ :=
     fun b₁ c₁ b₂ c₂ h ↦ by
       obtain ⟨hb, hc⟩ := hdirect (b₁ - b₂) (c₁ - c₂) <| by
-        calc (b₁ - b₂).1 + (c₁ - c₂).1 * u = (b₁.1 + c₁.1 * u) - (b₂.1 + c₂.1 * u) := by
+        calc (b₁ - b₂).val + (c₁ - c₂).val * u = (b₁.val + c₁.val * u) - (b₂.val + c₂.val * u) := by
               rw [AddSubgroupClass.coe_sub, AddSubgroupClass.coe_sub, sub_mul]; abel
           _ = 0 := sub_eq_zero.mpr h
       exact ⟨sub_eq_zero.mp hb, sub_eq_zero.mp hc⟩
   exact
-    { toFun := fun x ↦ ⟨x.fst.1 + x.snd.1 * u, ⟨x.fst, x.snd, rfl⟩⟩
-      invFun := fun y ↦ ⟨Classical.choose y.2, Classical.choose (Classical.choose_spec y.2)⟩
+    { toFun := fun x ↦ ⟨x.fst.val + x.snd.val * u, ⟨x.fst, x.snd, rfl⟩⟩
+      invFun := fun y ↦ ⟨Classical.choose y.property, Classical.choose
+          (Classical.choose_spec y.property)⟩
       left_inv := fun x ↦ by
         obtain ⟨hb, hc⟩ := huniq _ _ x.fst x.snd (Classical.choose_spec
           (Classical.choose_spec (⟨x.fst, x.snd, rfl⟩ :
-            ∃ b c : B, x.fst.1 + x.snd.1 * u = b.1 + c.1 * u))).symm
+            ∃ b c : B, x.fst.val + x.snd.val * u = b.val + c.val * u))).symm
         exact PaperLib.CayleyDickson.Double.ext hb hc
-      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (Classical.choose_spec y.2)).symm
+      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec
+          (Classical.choose_spec y.property)).symm
       map_mul' := fun x y ↦ Subtype.ext <| by
         obtain ⟨_, _, _, _, _, h1_law, h2_law, h3_law⟩ := cd_orth_rules h2 hnotassoc hcenter h1B hu
         simp only [PaperLib.CayleyDickson.Double.mul_fst, PaperLib.CayleyDickson.Double.mul_snd,
           NonUnitalSubalgebra.coe_mul, NonUnitalSubalgebra.coe_add, SetLike.val_smul,
-          add_mul, mul_add, h1_law x.fst.1 y.snd.1 x.fst.2 y.snd.2,
-          h2_law x.snd.1 y.fst.1 x.snd.2 y.fst.2, h3_law x.snd.1 y.snd.1 x.snd.2 y.snd.2]; abel
+          add_mul, mul_add, h1_law x.fst.val y.snd.val x.fst.property y.snd.property,
+          h2_law x.snd.val y.fst.val x.snd.property y.fst.property, h3_law x.snd.val y.snd.val
+              x.snd.property y.snd.property]; abel
       map_add' := fun _ _ ↦ Subtype.ext <| by
         simp only [PaperLib.CayleyDickson.Double.add_fst, PaperLib.CayleyDickson.Double.add_snd,
           NonUnitalSubalgebra.coe_add, add_mul]; abel
@@ -1055,7 +1067,7 @@ theorem bruck_kleinfeld_octonion_division {F D : Type*} [Field F] [NonAssocRing 
       ∃ α β γ : F, α ≠ 0 ∧ β ≠ 0 ∧ γ ≠ 0 ∧
         Nonempty (D ≃ₙₐ[F] CayleyDicksonOctonion F α β γ) := by
   let mkStar (B : NonUnitalSubalgebra F D) (h1B : (1 : D) ∈ B) : Star B :=
-    ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.1, bkConj_mem h2 hnotassoc hcenter h1B b.2⟩⟩
+    ⟨fun b ↦ ⟨bkConj h2 hnotassoc hcenter b.val, bkConj_mem h2 hnotassoc hcenter h1B b.property⟩⟩
   let B₀ : NonUnitalSubalgebra F D :=
     { carrier := {x : D | ∃ a : F, a • (1 : D) = x}
       mul_mem' := by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
@@ -1066,10 +1078,10 @@ theorem bruck_kleinfeld_octonion_division {F D : Type*} [Field F] [NonAssocRing 
   have h1B₀ : (1 : D) ∈ B₀ := ⟨1, one_smul _ _⟩
   let e₀ : PaperLib.TrivialStarWrapper F ≃ₙₐ[F] B₀ :=
     { toFun := fun a ↦ ⟨a.val • (1 : D), ⟨a.val, rfl⟩⟩
-      invFun := fun b ↦ ⟨Classical.choose b.2⟩
+      invFun := fun b ↦ ⟨Classical.choose b.property⟩
       left_inv := fun a ↦ PaperLib.TrivialStarWrapper.ext (smul_one_injective hnotassoc
         (Classical.choose_spec (⟨a.val, rfl⟩ : ∃ c : F, c • (1 : D) = a.val • (1 : D))))
-      right_inv := fun b ↦ Subtype.ext (Classical.choose_spec b.2)
+      right_inv := fun b ↦ Subtype.ext (Classical.choose_spec b.property)
       map_mul' := fun _ _ ↦ Subtype.ext (by
         simp only [NonUnitalSubalgebra.coe_mul, PaperLib.TrivialStarWrapper.val_mul, mul_smul_comm,
           mul_one, ← mul_smul, mul_comm])
@@ -1103,11 +1115,12 @@ theorem bruck_kleinfeld_octonion_division {F D : Type*} [Field F] [NonAssocRing 
       e' (star x) = star (e' x) := by
     intro A _ _ _ _ B h1B u hu e he ⟨a, b⟩ _ B' _ e'
     refine Subtype.ext <| by
-      change (e (star a)).1 + (e (-b)).1 * u = bkConj h2 hnotassoc hcenter ((e a).1 + (e b).1 * u)
+      change (e (star a)).val + (e (-b)).val * u =
+          bkConj h2 hnotassoc hcenter ((e a).val + (e b).val * u)
       rw [he, map_neg]
-      change bkConj h2 hnotassoc hcenter (e a).1 + (-(e b).1) * u = _
+      change bkConj h2 hnotassoc hcenter (e a).val + (-(e b).val) * u = _
       rw [neg_mul, ← sub_eq_add_neg]
-      exact (bkConj_doubled h2 hnotassoc hcenter h1B hu (e a).1 (e b).2).symm
+      exact (bkConj_doubled h2 hnotassoc hcenter h1B hu (e a).val (e b).property).symm
   let e₁ : PaperLib.CayleyDickson.Double F (PaperLib.TrivialStarWrapper F) γ₁ ≃ₙₐ[F] B₁ :=
     (doubleMapAlgEquiv γ₁ e₀ he₀_star).trans
       (cayleyDicksonDoubleEquiv h2 hnotassoc hcenter B₀ h1B₀ ⟨hu₁0, hu₁⟩)
@@ -1169,7 +1182,7 @@ theorem bruck_kleinfeld_octonion_division {F D : Type*} [Field F] [NonAssocRing 
         right_alt := fun x y ↦ e₄.injective
           (by simp only [map_mul]; exact Subtype.ext (IsRightAlternative.right_alt _ _)) }
   let eTop : B₃ ≃ₙₐ[F] D :=
-    { toFun := fun x ↦ x.1, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
+    { toFun := fun x ↦ x.val, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       invFun := fun x ↦ ⟨x, by change x ∈ B₃.toSubmodule; rw [hB₃_top]; exact Submodule.mem_top⟩
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let eD : D ≃ₙₐ[F] CayleyDicksonOctonion F γ₁ γ₂ γ₃ := eTop.symm.trans e₃.symm

@@ -25,7 +25,7 @@ theorem isPreconnected_of_isLineWithEnds {S : Type*} [TopologicalSpace S]
     {L : Set S} {a b : S} (hL : IsLineWithEnds L a b) : IsPreconnected L := by
   obtain ⟨e, _, _⟩ := hL
   have h := isPreconnected_univ.image (fun t : unitInterval => (e t).val)
-    (continuous_subtype_val.comp e.continuous).continuousOn
+    (continuous_subtypeVal.comp e.continuous).continuousOn
   have he : (fun t : unitInterval => (e t).val) '' univ = L := by
     ext x
     constructor

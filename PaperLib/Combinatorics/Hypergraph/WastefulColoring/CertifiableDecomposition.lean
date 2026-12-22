@@ -36,6 +36,11 @@ Establishes two-sided Gaussian concentration around expectations for surviving l
   `TauCeti.UniformHypergraph.measureReal_abs_card_puncturedSurvivingList_sub_integral_ge`,
   `TauCeti.UniformHypergraph.measureReal_abs_card_survivingList_sub_integral_ge`,
   `TauCeti.UniformHypergraph.measureReal_abs_puncturedSurvivingDegree_sub_integral_ge`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -471,8 +476,8 @@ private lemma isCertifiable_sum_propInd {ι β : Type*} {α : ι → Type*}
     have hval_ω : ∑ x ∈ A, propInd (P ω x) = (#S_true : ℝ) :=
       (card_filter_eq_sum_propInd A (P ω) _).symm
     have hcert_x : ∀ x : ↥S_true,
-        ∃ J : Finset ι, #J ≤ m ∧ ∀ y : ∀ i, α i, (∀ c ∈ J, y c = ω c) → P y x.1 :=
-      fun x ↦ hP ω x.1 (mem_filter.mp x.2).1 (mem_filter.mp x.2).2
+        ∃ J : Finset ι, #J ≤ m ∧ ∀ y : ∀ i, α i, (∀ c ∈ J, y c = ω c) → P y x.val :=
+      fun x ↦ hP ω x.val (mem_filter.mp x.property).1 (mem_filter.mp x.property).2
     choose J_fn hJ_c hJ_s using hcert_x
     let J_all : Finset ι := S_true.attach.biUnion J_fn
     have hJ_le : #J_all ≤ m * ℓ := by
@@ -659,7 +664,7 @@ noncomputable def listMonomial {H : UniformHypergraph k V} (L : Finset V → Fin
     {e : Finset V} (he : e ∈ H.edges) (τ : Fin k → Fin 3) (ω : NibbleConfig H L) : ℝ :=
   let φ : Fin k ≃ ↥e :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, H.edge_card e he])).symm
-  ∑ γ ∈ L e, propInd (∀ i : Fin k, puncAtom H L ω e (φ i).1 γ (τ i))
+  ∑ γ ∈ L e, propInd (∀ i : Fin k, puncAtom H L ω e (φ i).val γ (τ i))
 
 private lemma listMonomial_certifiable {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     {ℓ : ℕ} {e : Finset V} (he : e ∈ H.edges) (hLe : #(L e) = ℓ) (τ : Fin k → Fin 3) :
@@ -667,7 +672,7 @@ private lemma listMonomial_certifiable {H : UniformHypergraph k V} {L : Finset V
   let φ : Fin k ≃ ↥e :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, H.edge_card e he])).symm
   refine isCertifiable_sum_propInd (L e)
-    (fun ω γ ↦ ∀ i : Fin k, puncAtom H L ω e (φ i).1 γ (τ i)) hLe.le fun ω γ _ hall ↦ ?_
+    (fun ω γ ↦ ∀ i : Fin k, puncAtom H L ω e (φ i).val γ (τ i)) hLe.le fun ω γ _ hall ↦ ?_
   choose J_fn hJ_c hJ_s using fun i : Fin k ↦ exists_cert_puncAtom (hall i)
   refine ⟨univ.biUnion J_fn, ?_, fun y hy i ↦
     hJ_s i y fun c hc ↦ hy c (mem_biUnion.mpr ⟨i, mem_univ i, hc⟩)⟩
@@ -686,8 +691,8 @@ private lemma listMonomial_lip_two [Fintype V] {H : UniformHypergraph k V}
   dsimp only [listMonomial]
   refine (abs_sum_propInd_le_card_diff (L e) _ _).trans ?_
   let Bad := @Finset.filter ℕ
-    (fun γ ↦ ¬ ((∀ i : Fin k, puncAtom H L ω e (φ i).1 γ (τ i)) ↔
-      (∀ i : Fin k, puncAtom H L ω' e (φ i).1 γ (τ i))))
+    (fun γ ↦ ¬ ((∀ i : Fin k, puncAtom H L ω e (φ i).val γ (τ i)) ↔
+      (∀ i : Fin k, puncAtom H L ω' e (φ i).val γ (τ i))))
     (Classical.decPred _) (L e)
   suffices hcard : #Bad ≤ 2 by exact_mod_cast hcard
   rcases c₀ with ⟨h₀, hh₀⟩ | ⟨⟨⟨g₀, hg₀⟩, ⟨γ₀, hγ₀⟩⟩ | ⟨u₀, ⟨γ₀, hγ₀⟩⟩⟩
@@ -752,8 +757,8 @@ noncomputable def puncturedEdgeEquiv {H : UniformHypergraph k V} {L : Finset V �
 noncomputable def degMonomial (H : UniformHypergraph k V) (L : Finset V → Finset ℕ)
     (v : V) (γ : ℕ) (p : Fin 3 × (Fin (k - 1) → Fin 3)) (ω : NibbleConfig H L) : ℝ :=
   ∑ f ∈ (H.colorIncEdges L v γ).attach,
-    propInd (edgeAtom H L ω f.1 p.1 ∧
-      ∀ i : Fin (k - 1), puncAtom H L ω f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i))
+    propInd (edgeAtom H L ω f.val p.1 ∧
+      ∀ i : Fin (k - 1), puncAtom H L ω f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i))
 
 private lemma degMonomial_certifiable {H : UniformHypergraph k V} {L : Finset V → Finset ℕ}
     {ℓ D : ℕ} (hk : 1 ≤ k) (hD : ∀ u : V, ∀ η : ℕ, H.colorDegree L u η ≤ D) (hDℓ : D ≤ ℓ)
@@ -763,8 +768,8 @@ private lemma degMonomial_certifiable {H : UniformHypergraph k V} {L : Finset V 
     rw [card_attach]
     exact (hD v γ).trans hDℓ
   refine isCertifiable_sum_propInd (H.colorIncEdges L v γ).attach
-    (fun ω f ↦ edgeAtom H L ω f.1 p.1 ∧
-      ∀ i : Fin (k - 1), puncAtom H L ω f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i))
+    (fun ω f ↦ edgeAtom H L ω f.val p.1 ∧
+      ∀ i : Fin (k - 1), puncAtom H L ω f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i))
     hcard_le fun ω f _ ⟨he, hall⟩ ↦ ?_
   obtain ⟨J_e, hJe_c, hJe_s⟩ := exists_cert_edgeAtom he
   choose J_v hJv_c hJv_s using fun i : Fin (k - 1) ↦ exists_cert_puncAtom (hall i)
@@ -790,19 +795,19 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
   dsimp only [degMonomial]
   refine (abs_sum_propInd_le_card_diff F_v.attach _ _).trans ?_
   let Bad := @Finset.filter ↥F_v
-    (fun f ↦ ¬ ((edgeAtom H L ω f.1 p.1 ∧
-        ∀ i : Fin (k - 1), puncAtom H L ω f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i)) ↔
-      (edgeAtom H L ω' f.1 p.1 ∧
-        ∀ i : Fin (k - 1), puncAtom H L ω' f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i))))
+    (fun f ↦ ¬ ((edgeAtom H L ω f.val p.1 ∧
+        ∀ i : Fin (k - 1), puncAtom H L ω f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i)) ↔
+      (edgeAtom H L ω' f.val p.1 ∧
+        ∀ i : Fin (k - 1), puncAtom H L ω' f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i))))
     (Classical.decPred _) F_v.attach
   suffices hcard : #Bad ≤ 6 * k ^ 2 by exact_mod_cast hcard
   have hcard_hit_erase : ∀ S : Finset V,
-      #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) S) ≤ #S := by
+      #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) S) ≤ #S := by
     intro S
-    have h1 : #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) S) =
+    have h1 : #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) S) =
         #(F_v.filter fun f ↦ ¬ Disjoint (f.erase v) S) :=
-      card_bij (fun f _ ↦ f.1)
-        (fun f hf ↦ mem_filter.mpr ⟨f.2, (mem_filter.mp hf).2⟩)
+      card_bij (fun f _ ↦ f.val)
+        (fun f hf ↦ mem_filter.mpr ⟨f.property, (mem_filter.mp hf).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun f hf ↦ ⟨⟨f, (mem_filter.mp hf).1⟩,
           mem_filter.mpr ⟨mem_attach _ _, (mem_filter.mp hf).2⟩, rfl⟩)
@@ -811,28 +816,29 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
       (hlin.card_filter_incEdges_not_disjoint_erase_le v S)
   rcases c₀ with ⟨h₀, hh₀⟩ | ⟨⟨⟨g₀, hg₀⟩, ⟨δ₀, hδ₀⟩⟩ | ⟨u₀, ⟨δ₀, hδ₀⟩⟩⟩
   · let BadE := @Finset.filter ↥F_v
-      (fun f ↦ ¬ (edgeAtom H L ω f.1 p.1 ↔ edgeAtom H L ω' f.1 p.1))
+      (fun f ↦ ¬ (edgeAtom H L ω f.val p.1 ↔ edgeAtom H L ω' f.val p.1))
       (Classical.decPred _) F_v.attach
     let BadV := @Finset.filter ↥F_v
-      (fun f ↦ ∃ w ∈ f.1.erase v, ∃ s : Fin 3,
-        ¬ (puncAtom H L ω f.1 w γ s ↔ puncAtom H L ω' f.1 w γ s))
+      (fun f ↦ ∃ w ∈ f.val.erase v, ∃ s : Fin 3,
+        ¬ (puncAtom H L ω f.val w γ s ↔ puncAtom H L ω' f.val w γ s))
       (Classical.decPred _) F_v.attach
     have hBad_sub : Bad ⊆ BadE ∪ BadV := by
       intro f hfB
       have hne_iff := (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
       by_contra hnot
       rw [mem_union, not_or] at hnot
-      have he_eq : edgeAtom H L ω f.1 p.1 ↔ edgeAtom H L ω' f.1 p.1 := by
+      have he_eq : edgeAtom H L ω f.val p.1 ↔ edgeAtom H L ω' f.val p.1 := by
         by_contra hne_e
         exact hnot.1 ((@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mpr
           ⟨mem_attach _ f, hne_e⟩)
       have hv_eq : ∀ i : Fin (k - 1),
-          puncAtom H L ω f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i) ↔
-            puncAtom H L ω' f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i) := by
+          puncAtom H L ω f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i) ↔
+            puncAtom H L ω' f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i) := by
         intro i
         by_contra hne_v
         exact hnot.2 ((@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mpr
-          ⟨mem_attach _ f, (puncturedEdgeEquiv f.2 i).1, (puncturedEdgeEquiv f.2 i).2,
+          ⟨mem_attach _ f, (puncturedEdgeEquiv f.property i).val,
+              (puncturedEdgeEquiv f.property i).property,
             p.2 i, hne_v⟩)
       exact hne_iff (and_congr he_eq (forall_congr' hv_eq))
     have htent_ne : ∀ g : Finset V, g ≠ h₀ → tentativeChoice ω' g = tentativeChoice ω g :=
@@ -843,23 +849,23 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
     have hph_all : ∀ (u : V) (η : ℕ), phantomCoin ω' u η = phantomCoin ω u η :=
       fun u η ↦ phantomCoin_update_of_ne ω _ z u η fun _ ↦ by simp
     have hBadE_le : #BadE ≤ k + 3 := by
-      have hself_le : #(BadE.filter fun f ↦ f.1 = h₀) ≤ 1 :=
+      have hself_le : #(BadE.filter fun f ↦ f.val = h₀) ≤ 1 :=
         Finset.card_le_one.mpr fun f₁ hf₁ f₂ hf₂ ↦
           Subtype.ext ((mem_filter.mp hf₁).2.trans (mem_filter.mp hf₂).2.symm)
-      have hrest_le : #(BadE.filter fun f ↦ f.1 ≠ h₀) ≤ k + 2 := by
+      have hrest_le : #(BadE.filter fun f ↦ f.val ≠ h₀) ≤ k + 2 := by
         by_cases hvh₀ : v ∈ h₀
         · let S_col := (tentativeChoice ω h₀).toFinset ∪ (tentativeChoice ω' h₀).toFinset
           let Cand : ℕ → Finset ↥F_v := fun δ ↦
             @Finset.filter ↥F_v
-              (fun f ↦ f.1 ≠ h₀ ∧ δ ∈ L f.1 ∧ tentRet H L ω f.1 δ)
+              (fun f ↦ f.val ≠ h₀ ∧ δ ∈ L f.val ∧ tentRet H L ω f.val δ)
               (Classical.decPred _) F_v.attach
-          have hsub_col : (BadE.filter fun f ↦ f.1 ≠ h₀) ⊆
+          have hsub_col : (BadE.filter fun f ↦ f.val ≠ h₀) ⊆
               S_col.biUnion fun δ ↦ if #(Cand δ) ≤ 1 then Cand δ else ∅ := by
             intro f hf_f
             rcases mem_filter.mp hf_f with ⟨hfB, hf_neh⟩
             have hne_e := (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
-            rcases mem_colorIncEdges_iff.mp f.2 with ⟨_, hvf, _⟩
-            have hex_δ : ∃ δ ∈ S_col, δ ∈ L f.1 ∧ tentRet H L ω f.1 δ ∧ #(Cand δ) ≤ 1 := by
+            rcases mem_colorIncEdges_iff.mp f.property with ⟨_, hvf, _⟩
+            have hex_δ : ∃ δ ∈ S_col, δ ∈ L f.val ∧ tentRet H L ω f.val δ ∧ #(Cand δ) ≤ 1 := by
               by_contra hno
               push Not at hno
               apply hne_e
@@ -867,12 +873,12 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
               interval_cases r_idx
               · exact Iff.rfl
               · dsimp only [edgeAtom, tentRet]
-                simp only [htent_ne f.1 hf_neh, hret_all f.1]
+                simp only [htent_ne f.val hf_neh, hret_all f.val]
               · dsimp only [edgeAtom]
                 refine and_congr_right fun _ ↦ exists_congr fun δ ↦ and_congr_right fun hδL ↦ ?_
-                have htr_iff : tentRet H L ω f.1 δ ↔ tentRet H L ω' f.1 δ := by
+                have htr_iff : tentRet H L ω f.val δ ↔ tentRet H L ω' f.val δ := by
                   dsimp only [tentRet]
-                  rw [htent_ne f.1 hf_neh, hret_all f.1 δ]
+                  rw [htent_ne f.val hf_neh, hret_all f.val δ]
                 constructor
                 · rintro ⟨h, hhnbr, htr, hhtent⟩
                   have htr' := htr_iff.mp htr
@@ -882,14 +888,14 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
                     obtain ⟨f₂, hf₂C, hne_f₂⟩ := Finset.exists_mem_ne (hno δ hδS hδL htr) f
                     rcases (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f₂).mp hf₂C
                       with ⟨_, hf₂_neh, hδf₂, htr₂⟩
-                    rcases mem_colorIncEdges_iff.mp f₂.2 with ⟨hf₂H, hvf₂, _⟩
-                    have hf₂_nbr : f₂.1 ∈ H.colorConflictNeighbors L f.1 δ :=
+                    rcases mem_colorIncEdges_iff.mp f₂.property with ⟨hf₂H, hvf₂, _⟩
+                    have hf₂_nbr : f₂.val ∈ H.colorConflictNeighbors L f.val δ :=
                       mem_colorConflictNeighbors_iff.mpr ⟨hf₂H,
                         fun hEq ↦ hne_f₂ (Subtype.ext hEq),
                         not_disjoint_iff.mpr ⟨v, hvf, hvf₂⟩, hδf₂⟩
-                    have ht₂ : tentativeChoice ω' f₂.1 = some δ :=
-                      (htent_ne f₂.1 hf₂_neh).trans htr₂.1
-                    exact ⟨f₂.1, hf₂_nbr, htr', ht₂⟩
+                    have ht₂ : tentativeChoice ω' f₂.val = some δ :=
+                      (htent_ne f₂.val hf₂_neh).trans htr₂.1
+                    exact ⟨f₂.val, hf₂_nbr, htr', ht₂⟩
                   · exact ⟨h, hhnbr, htr', (htent_ne h hhh₀).trans hhtent⟩
                 · rintro ⟨h, hhnbr, htr', hhtent'⟩
                   have htr := htr_iff.mpr htr'
@@ -899,12 +905,12 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
                     obtain ⟨f₂, hf₂C, hne_f₂⟩ := Finset.exists_mem_ne (hno δ hδS hδL htr) f
                     rcases (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f₂).mp hf₂C
                       with ⟨_, _, hδf₂, htr₂⟩
-                    rcases mem_colorIncEdges_iff.mp f₂.2 with ⟨hf₂H, hvf₂, _⟩
-                    have hf₂_nbr : f₂.1 ∈ H.colorConflictNeighbors L f.1 δ :=
+                    rcases mem_colorIncEdges_iff.mp f₂.property with ⟨hf₂H, hvf₂, _⟩
+                    have hf₂_nbr : f₂.val ∈ H.colorConflictNeighbors L f.val δ :=
                       mem_colorConflictNeighbors_iff.mpr ⟨hf₂H,
                         fun hEq ↦ hne_f₂ (Subtype.ext hEq),
                         not_disjoint_iff.mpr ⟨v, hvf, hvf₂⟩, hδf₂⟩
-                    exact ⟨f₂.1, hf₂_nbr, htr, htr₂.1⟩
+                    exact ⟨f₂.val, hf₂_nbr, htr, htr₂.1⟩
                   · exact ⟨h, hhnbr, htr, (htent_ne h hhh₀).symm.trans hhtent'⟩
             rcases hex_δ with ⟨δ, hδS, hδL, htr, hle1⟩
             refine mem_biUnion.mpr ⟨δ, hδS, ?_⟩
@@ -914,7 +920,7 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
           have hS_col_le : #S_col ≤ 2 :=
             (card_union_le _ _).trans
               (add_le_add (card_option_toFinset_le _) (card_option_toFinset_le _))
-          calc #(BadE.filter fun f ↦ f.1 ≠ h₀)
+          calc #(BadE.filter fun f ↦ f.val ≠ h₀)
               ≤ #(S_col.biUnion fun δ ↦ if #(Cand δ) ≤ 1 then Cand δ else ∅) :=
                 card_le_card hsub_col
             _ ≤ ∑ δ ∈ S_col, #(if #(Cand δ) ≤ 1 then Cand δ else ∅) := card_biUnion_le
@@ -926,14 +932,14 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
                   exact zero_le_one
             _ = #S_col := by rw [sum_const, smul_eq_mul, mul_one]
             _ ≤ k + 2 := hS_col_le.trans (by omega)
-        · have hsub_hit : (BadE.filter fun f ↦ f.1 ≠ h₀) ⊆
-              F_v.attach.filter (fun f ↦ ¬ Disjoint (f.1.erase v) h₀) := by
+        · have hsub_hit : (BadE.filter fun f ↦ f.val ≠ h₀) ⊆
+              F_v.attach.filter (fun f ↦ ¬ Disjoint (f.val.erase v) h₀) := by
             intro f hf_f
             rcases mem_filter.mp hf_f with ⟨hfB, hf_neh⟩
             have hne_e := (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
             refine mem_filter.mpr ⟨mem_attach _ f, ?_⟩
             by_contra hdisj_er
-            have hdisj_fh : Disjoint f.1 h₀ := by
+            have hdisj_fh : Disjoint f.val h₀ := by
               rw [disjoint_left]
               intro x hxf hxh
               have hxv : x ≠ v := fun hEq ↦ hvh₀ (hEq ▸ hxh)
@@ -943,19 +949,19 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
             interval_cases r_idx
             · exact Iff.rfl
             · dsimp only [edgeAtom, tentRet]
-              simp only [htent_ne f.1 hf_neh, hret_all f.1]
+              simp only [htent_ne f.val hf_neh, hret_all f.val]
             · dsimp only [edgeAtom, tentRet]
               refine and_congr_right fun _ ↦ exists_congr fun δ ↦ and_congr_right fun _ ↦
                 exists_congr fun h ↦ and_congr_right fun hhnbr ↦ ?_
               have hhh₀ : h ≠ h₀ := fun hEq ↦
                 (mem_colorConflictNeighbors_iff.mp hhnbr).2.2.1 (hEq ▸ hdisj_fh)
-              rw [htent_ne f.1 hf_neh, hret_all f.1 δ, htent_ne h hhh₀]
-          calc #(BadE.filter fun f ↦ f.1 ≠ h₀)
-              ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) h₀) := card_le_card hsub_hit
+              rw [htent_ne f.val hf_neh, hret_all f.val δ, htent_ne h hhh₀]
+          calc #(BadE.filter fun f ↦ f.val ≠ h₀)
+              ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) h₀) := card_le_card hsub_hit
             _ ≤ #h₀ := hcard_hit_erase h₀
             _ = k := H.edge_card h₀ hh₀
             _ ≤ k + 2 := by omega
-      rw [← Finset.card_filter_add_card_filter_not (fun f : ↥F_v ↦ f.1 = h₀)]
+      rw [← Finset.card_filter_add_card_filter_not (fun f : ↥F_v ↦ f.val = h₀)]
       exact (Nat.add_le_add hself_le hrest_le).trans_eq (by omega)
     have hBadV_le : #BadV ≤ k + k ^ 2 := by
       let M_z : V → Finset (Finset V) := fun z ↦
@@ -983,7 +989,7 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
         calc #W_all ≤ #h₀ + #W_indirect := card_union_le _ _
           _ = k + #W_indirect := by rw [H.edge_card h₀ hh₀]
           _ ≤ k + k ^ 2 := Nat.add_le_add_left hWi_le k
-      have hBadV_sub : BadV ⊆ F_v.attach.filter (fun f ↦ ¬ Disjoint (f.1.erase v) W_all) := by
+      have hBadV_sub : BadV ⊆ F_v.attach.filter (fun f ↦ ¬ Disjoint (f.val.erase v) W_all) := by
         intro f hfB
         obtain ⟨w, hwf, s, hne_s⟩ :=
           (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
@@ -991,10 +997,10 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
         by_cases hwh₀ : w ∈ h₀
         · exact mem_union_left _ hwh₀
         · refine mem_union_right _ ?_
-          have hg_neh : ∀ g ∈ (H.colorIncEdges L w γ).erase f.1, g ≠ h₀ := fun g hg hEq ↦
+          have hg_neh : ∀ g ∈ (H.colorIncEdges L w γ).erase f.val, g ≠ h₀ := fun g hg hEq ↦
             hwh₀ (hEq ▸ (mem_colorIncEdges_iff.mp (mem_erase.mp hg).2).2.1)
           by_contra hw_notW
-          have hpartner : ∀ g ∈ (H.colorIncEdges L w γ).erase f.1,
+          have hpartner : ∀ g ∈ (H.colorIncEdges L w γ).erase f.val,
               tentRet H L ω g γ → ¬ Disjoint g h₀ →
                 ∃ g₂ ∈ H.colorConflictNeighbors L g γ, g₂ ≠ h₀ ∧ tentRet H L ω g₂ γ := by
             intro g hgF htr hnd_gh
@@ -1046,7 +1052,7 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
                   (mem_colorConflictNeighbors_iff.mp hhnbr).2.2.1
                 exact ⟨g, hgF, g₂, hg₂_nbr, htr, htr₂.1⟩
               · exact ⟨g, hgF, h, hhnbr, htr, (htent_ne h hhh₀).symm.trans hhtent'⟩
-      calc #BadV ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) W_all) :=
+      calc #BadV ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) W_all) :=
             card_le_card hBadV_sub
         _ ≤ #W_all := hcard_hit_erase W_all
         _ ≤ k + k ^ 2 := hW_card
@@ -1059,14 +1065,14 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
       _ ≤ (k + 3) + (k + k ^ 2) := add_le_add hBadE_le hBadV_le
       _ ≤ 6 * k ^ 2 := hk6
   · have hBad_sub : Bad ⊆
-        (F_v.attach.filter fun f ↦ f.1 = g₀) ∪
-          (F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) g₀) := by
+        (F_v.attach.filter fun f ↦ f.val = g₀) ∪
+          (F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) g₀) := by
       intro f hfB
       have hne_iff := (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
       by_contra hnot
       rw [mem_union, not_or] at hnot
-      have hne_fg : f.1 ≠ g₀ := fun hEq ↦ hnot.1 (mem_filter.mpr ⟨mem_attach _ f, hEq⟩)
-      have hdisj_er : Disjoint (f.1.erase v) g₀ := by
+      have hne_fg : f.val ≠ g₀ := fun hEq ↦ hnot.1 (mem_filter.mpr ⟨mem_attach _ f, hEq⟩)
+      have hdisj_er : Disjoint (f.val.erase v) g₀ := by
         by_contra hnd
         exact hnot.2 (mem_filter.mpr ⟨mem_attach _ f, hnd⟩)
       apply hne_iff
@@ -1077,19 +1083,19 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
       have hret_ne : ∀ (g : Finset V) (η : ℕ), g ≠ g₀ → retCoin ω' g η = retCoin ω g η :=
         fun g η hgg₀ ↦ retCoin_update_of_ne ω _ z g η fun _ _ hEq ↦
           hgg₀ (congrArg Subtype.val (Prod.mk.inj (Sum.inl.inj (Sum.inr.inj hEq))).1)
-      have he_eq : edgeAtom H L ω f.1 p.1 ↔ edgeAtom H L ω' f.1 p.1 := by
+      have he_eq : edgeAtom H L ω f.val p.1 ↔ edgeAtom H L ω' f.val p.1 := by
         rcases hp1 : p.1 with ⟨r_idx, hr_lt⟩
         interval_cases r_idx
         · exact Iff.rfl
         · dsimp only [edgeAtom, tentRet]
-          simp only [htent_eq f.1, hret_ne f.1 _ hne_fg]
+          simp only [htent_eq f.val, hret_ne f.val _ hne_fg]
         · dsimp only [edgeAtom, tentRet]
           refine and_congr_right fun _ ↦ exists_congr fun δ ↦ and_congr_right fun _ ↦
             exists_congr fun h ↦ and_congr_right fun _ ↦ ?_
-          rw [htent_eq f.1, hret_ne f.1 δ hne_fg, htent_eq h]
+          rw [htent_eq f.val, hret_ne f.val δ hne_fg, htent_eq h]
       refine and_congr he_eq (forall_congr' fun i ↦ ?_)
-      let w := (puncturedEdgeEquiv f.2 i).1
-      have hwg₀ : w ∉ g₀ := disjoint_left.mp hdisj_er (puncturedEdgeEquiv f.2 i).2
+      let w := (puncturedEdgeEquiv f.property i).val
+      have hwg₀ : w ∉ g₀ := disjoint_left.mp hdisj_er (puncturedEdgeEquiv f.property i).property
       rcases hp2 : p.2 i with ⟨s_idx, hs_lt⟩
       interval_cases s_idx
       · dsimp only [puncAtom]
@@ -1107,10 +1113,10 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
         have hgg₀ : g ≠ g₀ := fun hEq ↦
           hwg₀ (hEq ▸ (mem_colorIncEdges_iff.mp (mem_erase.mp hgF).2).2.1)
         rw [htent_eq g, hret_ne g γ hgg₀, htent_eq h]
-    have h1 : #(F_v.attach.filter fun f ↦ f.1 = g₀) ≤ 1 :=
+    have h1 : #(F_v.attach.filter fun f ↦ f.val = g₀) ≤ 1 :=
       Finset.card_le_one.mpr fun f₁ hf₁ f₂ hf₂ ↦
         Subtype.ext ((mem_filter.mp hf₁).2.trans (mem_filter.mp hf₂).2.symm)
-    have h2 : #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) g₀) ≤ k :=
+    have h2 : #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) g₀) ≤ k :=
       (hcard_hit_erase g₀).trans_eq (H.edge_card g₀ hg₀)
     have hk6 : 1 + k ≤ 6 * k ^ 2 := by
       have hk2 : k ≤ k ^ 2 := by nlinarith
@@ -1119,18 +1125,18 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
       _ ≤ _ := card_union_le _ _
       _ ≤ 1 + k := add_le_add h1 h2
       _ ≤ 6 * k ^ 2 := hk6
-  · have hBad_sub : Bad ⊆ F_v.attach.filter (fun f ↦ ¬ Disjoint (f.1.erase v) {u₀}) := by
+  · have hBad_sub : Bad ⊆ F_v.attach.filter (fun f ↦ ¬ Disjoint (f.val.erase v) {u₀}) := by
       intro f hfB
       have hne_iff := (@Finset.mem_filter _ _ (Classical.decPred _) F_v.attach f).mp hfB |>.2
       refine mem_filter.mpr ⟨mem_attach _ f, ?_⟩
       by_contra hdisj
-      have hu₀_not : u₀ ∉ f.1.erase v := disjoint_singleton_right.mp hdisj
+      have hu₀_not : u₀ ∉ f.val.erase v := disjoint_singleton_right.mp hdisj
       apply hne_iff
       have htent_eq : ∀ h : Finset V, tentativeChoice ω' h = tentativeChoice ω h :=
         fun h ↦ tentativeChoice_update_of_ne ω _ z h fun _ ↦ by simp
       have hret_eq : ∀ (g : Finset V) (η : ℕ), retCoin ω' g η = retCoin ω g η :=
         fun g η ↦ retCoin_update_of_ne ω _ z g η fun _ _ ↦ by simp
-      have he_eq : edgeAtom H L ω f.1 p.1 ↔ edgeAtom H L ω' f.1 p.1 := by
+      have he_eq : edgeAtom H L ω f.val p.1 ↔ edgeAtom H L ω' f.val p.1 := by
         rcases hp1 : p.1 with ⟨r_idx, hr_lt⟩
         interval_cases r_idx
         · exact Iff.rfl
@@ -1139,13 +1145,13 @@ private lemma degMonomial_lip [Fintype V] {H : UniformHypergraph k V} (hlin : H.
         · dsimp only [edgeAtom, tentRet]
           simp only [htent_eq, hret_eq]
       refine and_congr he_eq (forall_congr' fun i ↦ ?_)
-      let w := (puncturedEdgeEquiv f.2 i).1
-      have hwu₀ : w ≠ u₀ := fun hEq ↦ hu₀_not (hEq ▸ (puncturedEdgeEquiv f.2 i).2)
+      let w := (puncturedEdgeEquiv f.property i).val
+      have hwu₀ : w ≠ u₀ := fun hEq ↦ hu₀_not (hEq ▸ (puncturedEdgeEquiv f.property i).property)
       exact puncAtom_congr_of_color
         (phantomCoin_update_of_ne ω _ z w γ fun _ hEq ↦
           hwu₀ (Prod.mk.inj (Sum.inr.inj (Sum.inr.inj hEq))).1).symm
         (fun g _ ↦ (hret_eq g γ).symm) (fun g _ ↦ by rw [htent_eq g]) (p.2 i)
-    calc #Bad ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.1.erase v) {u₀}) :=
+    calc #Bad ≤ #(F_v.attach.filter fun f ↦ ¬ Disjoint (f.val.erase v) {u₀}) :=
           card_le_card hBad_sub
       _ ≤ #{u₀} := hcard_hit_erase {u₀}
       _ = 1 := card_singleton u₀
@@ -1216,11 +1222,11 @@ theorem measureReal_abs_card_puncturedSurvivingList_sub_integral_ge
     have heach_γ : ∀ γ ∈ L e,
         propInd (∀ u ∈ e, ¬ puncturedVertexForbid H L ω e u γ) =
           ∑ τ : Fin k → Fin 3,
-            sgn τ * propInd (∀ i : Fin k, puncAtom H L ω e (φ i).1 γ (τ i)) := by
+            sgn τ * propInd (∀ i : Fin k, puncAtom H L ω e (φ i).val γ (τ i)) := by
       intro γ _
       have hiff_ind : propInd (∀ u ∈ e, ¬ puncturedVertexForbid H L ω e u γ) =
-          propInd (∀ i ∈ Finset.univ, ¬ puncturedVertexForbid H L ω e (φ i).1 γ) :=
-        propInd_iff ⟨fun hall i _ ↦ hall (φ i).1 (φ i).2,
+          propInd (∀ i ∈ Finset.univ, ¬ puncturedVertexForbid H L ω e (φ i).val γ) :=
+        propInd_iff ⟨fun hall i _ ↦ hall (φ i).val (φ i).property,
           fun hall u hu ↦ by simpa using hall (φ.symm ⟨u, hu⟩) (mem_univ _)⟩
       rw [hiff_ind, ← prod_propInd]
       simp_rw [← sum_modeSign_puncAtom_eq H L ω e _ γ]
@@ -1357,35 +1363,35 @@ theorem measureReal_abs_puncturedSurvivingDegree_sub_integral_ge
       card_filter_eq_sum_propInd (H.colorIncEdges L v γ) _ (Classical.decPred _),
       ← Finset.sum_attach]
     have heach_f : ∀ f ∈ (H.colorIncEdges L v γ).attach,
-        propInd (¬ edgeOfficiallyColored H L ω f.1 ∧
-          ∀ w ∈ f.1.erase v, ¬ vertexForbid H L ω w γ) =
-        ∑ p : κ, sgn p * propInd (edgeAtom H L ω f.1 p.1 ∧
+        propInd (¬ edgeOfficiallyColored H L ω f.val ∧
+          ∀ w ∈ f.val.erase v, ¬ vertexForbid H L ω w γ) =
+        ∑ p : κ, sgn p * propInd (edgeAtom H L ω f.val p.1 ∧
           ∀ i : Fin (k - 1),
-            puncAtom H L ω f.1 (puncturedEdgeEquiv f.2 i).1 γ (p.2 i)) := by
+            puncAtom H L ω f.val (puncturedEdgeEquiv f.property i).val γ (p.2 i)) := by
       intro f _
-      let φ_f := puncturedEdgeEquiv f.2
-      have hγ_f : γ ∈ L f.1 := (mem_colorIncEdges_iff.mp f.2).2.2
-      have hind_eq1 : propInd (¬ edgeOfficiallyColored H L ω f.1 ∧
-          ∀ w ∈ f.1.erase v, ¬ vertexForbid H L ω w γ) =
-          propInd (¬ edgeOfficiallyColored H L ω f.1) *
+      let φ_f := puncturedEdgeEquiv f.property
+      have hγ_f : γ ∈ L f.val := (mem_colorIncEdges_iff.mp f.property).2.2
+      have hind_eq1 : propInd (¬ edgeOfficiallyColored H L ω f.val ∧
+          ∀ w ∈ f.val.erase v, ¬ vertexForbid H L ω w γ) =
+          propInd (¬ edgeOfficiallyColored H L ω f.val) *
             propInd (∀ i ∈ (univ : Finset (Fin (k - 1))),
-              ¬ puncturedVertexForbid H L ω f.1 (φ_f i).1 γ) := by
+              ¬ puncturedVertexForbid H L ω f.val (φ_f i).val γ) := by
         rw [← propInd_and]
         refine propInd_iff (and_congr_right fun hn_col ↦ ?_)
-        have hn_ret : ¬ edgeRetains H L ω f.1 γ := fun hr ↦ hn_col ⟨γ, hγ_f, hr⟩
-        exact ⟨fun hall i _ hp ↦ hall (φ_f i).1 (φ_f i).2
+        have hn_ret : ¬ edgeRetains H L ω f.val γ := fun hr ↦ hn_col ⟨γ, hγ_f, hr⟩
+        exact ⟨fun hall i _ hp ↦ hall (φ_f i).val (φ_f i).property
           ((vertexForbid_iff_punctured_of_not_edgeRetains hn_ret).mpr hp),
           fun hall w hw hv_f ↦ hall (φ_f.symm ⟨w, hw⟩) (mem_univ _)
             (by simpa using (vertexForbid_iff_punctured_of_not_edgeRetains hn_ret).mp hv_f)⟩
-      rw [hind_eq1, ← prod_propInd, ← sum_modeSign_edgeAtom_eq H L ω f.1]
-      simp_rw [← sum_modeSign_puncAtom_eq H L ω f.1 _ γ]
+      rw [hind_eq1, ← prod_propInd, ← sum_modeSign_edgeAtom_eq H L ω f.val]
+      simp_rw [← sum_modeSign_puncAtom_eq H L ω f.val _ γ]
       rw [Fintype.prod_sum, Fintype.sum_prod_type, Finset.sum_mul]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun τ _ ↦ ?_
       have hp_univ : propInd (∀ i ∈ (univ : Finset (Fin (k - 1))),
-            puncAtom H L ω f.1 (φ_f i).1 γ (τ i)) =
-          propInd (∀ i : Fin (k - 1), puncAtom H L ω f.1 (φ_f i).1 γ (τ i)) :=
+            puncAtom H L ω f.val (φ_f i).val γ (τ i)) =
+          propInd (∀ i : Fin (k - 1), puncAtom H L ω f.val (φ_f i).val γ (τ i)) :=
         propInd_iff ⟨fun h i ↦ h i (mem_univ i), fun h i _ ↦ h i⟩
       rw [Finset.prod_mul_distrib, prod_propInd, propInd_and, hp_univ]
       dsimp only [sgn]

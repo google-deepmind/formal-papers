@@ -39,6 +39,11 @@ concrete heat-kernel non-vacuity witnesses and a zero-diffusivity sharpness coun
 * `PDE.parabolic_strict_pos_1D_heatKernel_witness`: 1D non-vacuity witness on `(0, π)` via
   a damped drifted `TauCeti.heatKernel`.
 * `PDE.not_strict_pos_of_zero_diffusivity`: sharpness counterexample on `ℝ` when `ε = 0`.
+
+## References
+
+* Qian Huang, Christian Rohde, *Numerical approximations to statistical conservation laws for
+  scalar hyperbolic equations*, arXiv:2509.05039 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma laplacian_radial_shift {d : ℕ} {ρ : ℝ → ℝ} (hρ : ContDif
     have h1 := congrFun (TauCeti.laplacian_comp_add_right
       (fun y : EuclideanSpace ℝ (Fin d) ↦ ρ (‖y‖ ^ 2)) (-x₀)) x
     simpa [sub_eq_add_neg, add_comm] using h1
-  rw [hsh, hρ.laplacian_comp_norm_sq, finrank_euclideanSpace_fin]
+  rw [hsh, hρ.contDiffAt.laplacian_comp_norm_sq, finrank_euclideanSpace_fin]
 
 /-- Time-rescaled weak parabolic barrier principle on `[s₀, s₁] × K` with diffusivity `ε > 0`,
 drift `b`, and reaction bound `c ≤ Λ` (`Λ ≥ 0`). -/

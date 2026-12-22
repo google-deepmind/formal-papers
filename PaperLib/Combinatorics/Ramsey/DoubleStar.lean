@@ -46,6 +46,11 @@ Reusable Layer-3 theory for double-star containment and multicolor Ramsey number
     `SimpleGraph.not_doubleStar_one_one_isContained_top_fin_three`,
     `SimpleGraph.doubleStar_one_one_isContained_top_fin_four`,
     `SimpleGraph.not_doubleStar_two_one_isContained_top_fin_four`.
+
+## References
+
+* Deepak Bal, Louis DeBiasio, Ella Oren-Dahan, *On the multicolor Ramsey numbers of balanced
+  double stars*, arXiv:2403.05677 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,46 +167,47 @@ theorem doubleStar_isContained_iff_exists_adj_degree_card_union
     let eB : Fin m ≃ B := (Fintype.equivFinOfCardEq (by simp [hBcard])).symm
     let φ : Option (Fin n) ⊕ Option (Fin m) → V
       | .inl none => u
-      | .inl (some i) => (eA i).1
+      | .inl (some i) => (eA i).val
       | .inr none => v
-      | .inr (some j) => (eB j).1
+      | .inr (some j) => (eB j).val
     have hφ_inj : Function.Injective φ := by
       intro x y hxy
       rcases x with (_ | i) | (_ | j) <;> rcases y with (_ | i') | (_ | j') <;>
         simp only [φ] at hxy
       · rfl
-      · exact absurd (hxy ▸ hA_in_U (eA i').2) hu_not_U
+      · exact absurd (hxy ▸ hA_in_U (eA i').property) hu_not_U
       · exact absurd hxy huv.ne
-      · exact absurd (hxy ▸ hBsub (eB j').2) hu_not_W
-      · exact absurd (hxy ▸ hA_in_U (eA i).2) hu_not_U
+      · exact absurd (hxy ▸ hBsub (eB j').property) hu_not_W
+      · exact absurd (hxy ▸ hA_in_U (eA i).property) hu_not_U
       · exact congrArg (Sum.inl ∘ some) (eA.injective (Subtype.ext hxy))
-      · exact absurd (hxy ▸ hA_in_U (eA i).2) hv_not_U
-      · exact absurd (hxy ▸ (eA i).2) (Finset.disjoint_left.mp hAB_disj.symm (eB j').2)
+      · exact absurd (hxy ▸ hA_in_U (eA i).property) hv_not_U
+      · exact absurd (hxy ▸ (eA i).property) (Finset.disjoint_left.mp hAB_disj.symm
+          (eB j').property)
       · exact absurd hxy.symm huv.ne
-      · exact absurd (hxy ▸ hA_in_U (eA i').2) hv_not_U
+      · exact absurd (hxy ▸ hA_in_U (eA i').property) hv_not_U
       · rfl
-      · exact absurd (hxy ▸ hBsub (eB j').2) hv_not_W
-      · exact absurd (hxy ▸ hBsub (eB j).2) hu_not_W
-      · exact absurd (hxy ▸ (eB j).2) (Finset.disjoint_left.mp hAB_disj (eA i').2)
-      · exact absurd (hxy ▸ hBsub (eB j).2) hv_not_W
+      · exact absurd (hxy ▸ hBsub (eB j').property) hv_not_W
+      · exact absurd (hxy ▸ hBsub (eB j).property) hu_not_W
+      · exact absurd (hxy ▸ (eB j).property) (Finset.disjoint_left.mp hAB_disj (eA i').property)
+      · exact absurd (hxy ▸ hBsub (eB j).property) hv_not_W
       · exact congrArg (Sum.inr ∘ some) (eB.injective (Subtype.ext hxy))
     refine ⟨⟨⟨φ, fun {x y} hadj ↦ ?_⟩, hφ_inj⟩⟩
     rcases x with (_ | i) | (_ | j) <;> rcases y with (_ | i') | (_ | j')
     · simp at hadj
-    · exact (mem_neighborFinset G u _).mp (Finset.mem_of_mem_erase (hA_in_U (eA i').2))
+    · exact (mem_neighborFinset G u _).mp (Finset.mem_of_mem_erase (hA_in_U (eA i').property))
     · exact huv
     · simp at hadj
-    · exact ((mem_neighborFinset G u _).mp (Finset.mem_of_mem_erase (hA_in_U (eA i).2))).symm
+    · exact ((mem_neighborFinset G u _).mp (Finset.mem_of_mem_erase (hA_in_U (eA i).property))).symm
     · simp at hadj
     · simp at hadj
     · simp at hadj
     · exact huv.symm
     · simp at hadj
     · simp at hadj
-    · exact (mem_neighborFinset G v _).mp (Finset.mem_of_mem_erase (hBsub (eB j').2))
+    · exact (mem_neighborFinset G v _).mp (Finset.mem_of_mem_erase (hBsub (eB j').property))
     · simp at hadj
     · simp at hadj
-    · exact ((mem_neighborFinset G v _).mp (Finset.mem_of_mem_erase (hBsub (eB j).2))).symm
+    · exact ((mem_neighborFinset G v _).mp (Finset.mem_of_mem_erase (hBsub (eB j).property))).symm
     · simp at hadj
 
 /-- In a `doubleStar n m`-free finite graph `G`, every edge `u ~ v` with `n + 1 ≤ G.degree u` and
@@ -361,7 +367,7 @@ private lemma card_fin_half_iff {s : ℕ} (hs : Even s) (x : Fin s) :
     have hbij : (Finset.univ.filter fun y : Fin (t + t) ↦ y.val < t) =
         Finset.univ.image (Fin.castAdd t) := by
       ext y; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hy ↦ ⟨⟨y.val, hy⟩, Fin.ext rfl⟩, fun ⟨z, hz⟩ ↦ hz ▸ z.2⟩
+      exact ⟨fun hy ↦ ⟨⟨y.val, hy⟩, Fin.ext rfl⟩, fun ⟨z, hz⟩ ↦ hz ▸ z.isLt⟩
     rw [hbij, Finset.card_image_of_injective _ (Fin.castAdd_injective t t), Finset.card_fin]
   have hge : (Finset.univ.filter fun y : Fin (t + t) ↦ t ≤ y.val).card = t := by
     have hbij : (Finset.univ.filter fun y : Fin (t + t) ↦ t ≤ y.val) =
@@ -1030,7 +1036,7 @@ private lemma ruotoloSong_degree_bounds {k n m : ℕ} (hk : 2 ≤ k) (hkm_lt : (
     omega
   have hFall_empty : Fall = ∅ := by
     by_contra hne
-    have hpos : 0 < Fall.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+    have hpos : 0 < Fall.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne)
     have hlower : (n + m + 1) * Fall.card ≤ ∑ c : Fin k, ∑ u ∈ F c, (C.labelGraph c).degree u := by
       calc
         (n + m + 1) * Fall.card ≤ (n + m + 1) * ∑ c : Fin k, (F c).card :=

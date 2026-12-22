@@ -43,6 +43,11 @@ Building on `PaperLib.NumberTheory.Zsqrtd.GaussianValuation`,
   `QuadraticAlgebra.ImaginaryOrder.euclideanDomainOfGeNegTwo`,
   `QuadraticAlgebra.ImaginaryOrder.euclideanDomainOfModFourEqOne`,
   `QuadraticAlgebra.ImaginaryOrder.uniqueFactorizationMonoid_of_mem_normEuclidean`.
+
+## References
+
+* Diego Munuera-Merayo, *On Mignotte Secret Sharing Schemes over Gaussian Integers*,
+  arXiv:2104.06361 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,6 +43,11 @@ Mathlib's commutative `Derivation R B B` via `TauCeti.derivationEquivDerivationL
   `Derivation.locallyNilpotentSetSubalgebra`:
   commutative `Derivation R B B` specializations with `_def`, `@[simp, grind =] mem_*_iff`,
   `*_eq_top_iff`, and `*_of_adjoin_eq_top` APIs.
+
+## References
+
+* Michael Chitayat, Daniel Daigle, Andriy Regeta, *Locally finite sets of derivations*,
+  arXiv:2606.08677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,51 +498,51 @@ private theorem map_val_maskPrefixWord (D' : ℕ → derivationLieAlgebra R B)
 private theorem leftSubword_prefixWord_eq_maskPrefixWord {α : Type*} (D : ℕ → α)
     (b : ℕ → Bool) (n : ℕ) :
     leftSubword (Module.End.prefixWord D n)
-      (fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.1)) =
+      (fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.val)) =
       maskPrefixWord D b false n := by
   induction n with
   | zero => rfl
   | succ n ih =>
     have hsucc : (fun i : Fin (Module.End.prefixWord D n).length ↦
-        b (n + 1 - 1 - (i.succ : Fin (D n :: Module.End.prefixWord D n).length).1)) =
-        fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.1) := by
+        b (n + 1 - 1 - (i.succ : Fin (D n :: Module.End.prefixWord D n).length).val)) =
+        fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.val) := by
       funext j
       congr 1
-      change n + 1 - 1 - (j.1 + 1) = n - 1 - j.1
+      change n + 1 - 1 - (j.val + 1) = n - 1 - j.val
       omega
     cases hbn : b n
     · simp only [Module.End.prefixWord_succ, maskPrefixWord, hbn, ↓reduceIte]
       rw [leftSubword_cons_false (D n) (Module.End.prefixWord D n)
-        (fun j ↦ b (n + 1 - 1 - j.1)) (by simpa using hbn)]
+        (fun j ↦ b (n + 1 - 1 - j.val)) (by simpa using hbn)]
       rw [hsucc, ih]
     · simp only [Module.End.prefixWord_succ, maskPrefixWord, hbn, reduceCtorEq, ↓reduceIte]
       rw [leftSubword_cons_true (D n) (Module.End.prefixWord D n)
-        (fun j ↦ b (n + 1 - 1 - j.1)) (by simpa using hbn)]
+        (fun j ↦ b (n + 1 - 1 - j.val)) (by simpa using hbn)]
       rw [hsucc, ih]
 
 private theorem rightSubword_prefixWord_eq_maskPrefixWord {α : Type*} (D : ℕ → α)
     (b : ℕ → Bool) (n : ℕ) :
     rightSubword (Module.End.prefixWord D n)
-      (fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.1)) =
+      (fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.val)) =
       maskPrefixWord D b true n := by
   induction n with
   | zero => rfl
   | succ n ih =>
     have hsucc : (fun i : Fin (Module.End.prefixWord D n).length ↦
-        b (n + 1 - 1 - (i.succ : Fin (D n :: Module.End.prefixWord D n).length).1)) =
-        fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.1) := by
+        b (n + 1 - 1 - (i.succ : Fin (D n :: Module.End.prefixWord D n).length).val)) =
+        fun j : Fin (Module.End.prefixWord D n).length ↦ b (n - 1 - j.val) := by
       funext j
       congr 1
-      change n + 1 - 1 - (j.1 + 1) = n - 1 - j.1
+      change n + 1 - 1 - (j.val + 1) = n - 1 - j.val
       omega
     cases hbn : b n
     · simp only [Module.End.prefixWord_succ, maskPrefixWord, hbn, reduceCtorEq, ↓reduceIte]
       rw [rightSubword_cons_false (D n) (Module.End.prefixWord D n)
-        (fun j ↦ b (n + 1 - 1 - j.1)) (by simpa using hbn)]
+        (fun j ↦ b (n + 1 - 1 - j.val)) (by simpa using hbn)]
       rw [hsucc, ih]
     · simp only [Module.End.prefixWord_succ, maskPrefixWord, hbn, ↓reduceIte]
       rw [rightSubword_cons_true (D n) (Module.End.prefixWord D n)
-        (fun j ↦ b (n + 1 - 1 - j.1)) (by simpa using hbn)]
+        (fun j ↦ b (n + 1 - 1 - j.val)) (by simpa using hbn)]
       rw [hsucc, ih]
 
 private theorem maskPrefixWord_eq_of_eqOn {α : Type*} (D : ℕ → α) {b₁ b₂ : ℕ → Bool}
@@ -685,13 +690,13 @@ form a unital $R$-subalgebra `Subalgebra R B`. -/
         rw [← hmap_prefix n, word_prod_mul_eq_sum] at hne
         obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
         let p : List Bool := List.ofFn fun i : Fin n ↦
-          c ⟨n - 1 - i.1, by simp; omega⟩
+          c ⟨n - 1 - i.val, by simp; omega⟩
         have hplen : p.length = n := by simp [p]
         have hget : ∀ j : Fin (Module.End.prefixWord D' n).length,
-            p.getD (n - 1 - j.1) false = c j := by
+            p.getD (n - 1 - j.val) false = c j := by
           intro j
-          have hj : j.1 < n := by simpa using j.2
-          have hidx : n - 1 - j.1 < p.length := by rw [hplen]; omega
+          have hj : j.val < n := by simpa using j.isLt
+          have hidx : n - 1 - j.val < p.length := by rw [hplen]; omega
           rw [List.getD_eq_getElem _ _ hidx]
           simp only [p, List.getElem_ofFn]
           congr 1
@@ -699,7 +704,7 @@ form a unital $R$-subalgebra `Subalgebra R B`. -/
           dsimp only
           omega
         have hc_eq : c = fun j : Fin (Module.End.prefixWord D' n).length ↦
-            p.getD (n - 1 - j.1) false := funext fun j ↦ (hget j).symm
+            p.getD (n - 1 - j.val) false := funext fun j ↦ (hget j).symm
         have hleft_map : ((leftSubword (Module.End.prefixWord D' n) c).map Subtype.val) =
             maskPrefixWord D (fun i ↦ p.getD i false) false n := by
           rw [hc_eq, leftSubword_prefixWord_eq_maskPrefixWord D' (fun i ↦ p.getD i false) n]

@@ -28,6 +28,12 @@ submodular difference inequality for adaptive submodular objectives over finite 
   `AdaptiveSubmodular.IsAdaptiveSubmodular.condExpected_concat_sub_le`,
   `AdaptiveSubmodular.IsAdaptiveSubmodular.condExpected_concat_sub_le_policyRange`.
 * `AdaptiveSubmodular.IsAdaptiveSubmodular.expectedUtility_concat_three_sub_le`.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

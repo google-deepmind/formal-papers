@@ -46,6 +46,11 @@ and sharpness theorems proved under standard Lean axioms from
 - `PaperLib.SimpleGraph.cliqueRamsey_five_four_le`
 - `PaperLib.SimpleGraph.multicolorCliqueRamsey_three_four_three_le`
 - `PaperLib.SimpleGraph.multicolorCliqueRamsey_four_three_three_le`
+
+## References
+
+* Luis Boza, *New Upper Bounds for the Classical Ramsey Numbers $R(4,4,4)$, $R(3,4,5)$ and
+  $R(3,3,6)$*, arXiv:2603.10851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ theorem multicolorCliqueRamsey_two_three_four_eq : multicolorCliqueRamsey ![2, 3
     intro C
     by_cases h0 : ∃ e : (⊤ : SimpleGraph (Fin 9)).edgeSet, C e = 0
     · rcases h0 with ⟨⟨e, he⟩, hce⟩
-      induction e using Sym2.inductionOn with | hf x y =>
+      induction e using Sym2.inductionOn with | mk x y =>
       have hadj : (C.labelGraph 0).Adj x y :=
         (EdgeLabeling.labelGraph_adj x y).mpr ⟨he, hce⟩
       have hne : x ≠ y := (⊤ : SimpleGraph (Fin 9)).ne_of_adj he

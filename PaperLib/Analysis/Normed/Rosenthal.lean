@@ -9,7 +9,10 @@ import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Rosenthal's `ℓ¹` Theorem, Weakly Cauchy Sequences, and Combinatorial Independence
@@ -48,6 +51,11 @@ of weakly Cauchy sequences and `ℓ¹`-sequences:
   `Set.exists_subseq_isPairIndependent_or_isPairConvergent`
 - `NormedSpace.exists_subseq_isWeaklyCauchySeq_or_isEllOneSeq`
 - `lp.rosenthal_witness_lp_one_real`, `lp.rosenthal_witness_lp_two_complex`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -194,8 +202,9 @@ noncomputable def equivRangeOfBound (T : X →L[𝕜] Y) {c : ℝ} (hc : 0 < c)
       have hbd := hT (e₀.symm y)
       rw [show T (e₀.symm y) = (y : Y) from congrArg Subtype.val (e₀.apply_symm_apply y)] at hbd
       exact (le_inv_mul_iff₀ hc).2 hbd
-  ContinuousLinearEquiv.equivOfInverse f invCLM
-    (fun x ↦ e₀.symm_apply_apply x) (fun y ↦ e₀.apply_symm_apply y)
+  ContinuousLinearEquiv.ofContinuousLinearMap f invCLM
+    (ContinuousLinearMap.ext fun y ↦ e₀.apply_symm_apply y)
+    (ContinuousLinearMap.ext fun x ↦ e₀.symm_apply_apply x)
 
 /-- Forward evaluation of `ContinuousLinearMap.equivRangeOfBound`. -/
 @[simp, grind =]
@@ -232,7 +241,9 @@ private noncomputable def lpSubseqPull {φ : ℕ → ℕ}
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨Set.univ.indicator (f ∘ φ), (lp.memℓp f).indicator_comp hφ.injOn⟩
       map_add' := fun f g ↦ by
-        ext n; simp only [Set.indicator_univ, Function.comp_apply, lp.coeFn_add, Pi.add_apply]
+        ext n
+        simp only [lp.coe_mk, Set.indicator_univ, Function.comp_apply, FunLike.coe_add,
+          Pi.add_apply]
       map_smul' := fun c f ↦ by ext n; simp [Pi.smul_apply] }
     (1 : ℝ) fun f ↦ by
       rw [one_mul]; exact lp.norm_le_of_forall_eq_indicator_comp hφ.injOn fun _ ↦ rfl
@@ -248,7 +259,7 @@ private noncomputable def lpSubseqPush {φ : ℕ → ℕ}
     { toFun := fun g ↦ ⟨(Set.range φ).indicator (g ∘ Function.invFun φ),
         (lp.memℓp g).indicator_comp hginj⟩
       map_add' := fun f g ↦ by
-        ext i; simp only [lp.coeFn_add, Pi.add_apply]
+        ext i; simp only [FunLike.coe_add, Pi.add_apply]
         by_cases hi : i ∈ Set.range φ <;> simp [hi, Function.comp_apply, Pi.add_apply]
       map_smul' := fun c g ↦ by ext i; by_cases hi : i ∈ Set.range φ <;> simp [hi, Pi.smul_apply] }
     (1 : ℝ) fun g ↦ by
@@ -318,7 +329,7 @@ theorem IsEllOneSeq.comp_strictMono {x : ℕ → E} (hx : IsEllOneSeq 𝕜 x)
   have hZφ_le : Zφ ≤ Z := Submodule.topologicalClosure_mono
     (Submodule.span_mono fun _ ⟨n, hn⟩ ↦ hn ▸ ⟨φ n, rfl⟩)
   let incl : Zφ →L[𝕜] Z :=
-    { toLinearMap := Submodule.inclusion hZφ_le, cont := continuous_subtype_val.subtype_mk _ }
+    { toLinearMap := Submodule.inclusion hZφ_le, cont := continuous_subtypeVal.subtype_mk _ }
   let pull := lpSubseqPull 𝕜 hφ.injective; let push := lpSubseqPush 𝕜 hφ.injective
   have hpush_pull_z (z : Zφ) : push (pull (e (incl z) : lp (fun _ : ℕ ↦ 𝕜) 1)) =
       (e (incl z) : lp (fun _ : ℕ ↦ 𝕜) 1) := by
@@ -361,38 +372,40 @@ theorem IsEllOneSeq.comp_strictMono {x : ℕ → E} (hx : IsEllOneSeq 𝕜 x)
   let S' : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) := LinearMap.range T.toLinearMap
   let f : Zφ →L[𝕜] S' := T.codRestrict S' fun z ↦ ⟨z, rfl⟩
   have hpush_mem_S (y : S') : push (y : lp (fun _ : ℕ ↦ 𝕜) 1) ∈ S := by
-    obtain ⟨z, hz⟩ := y.2; rw [← hz]; change push (pull (e (incl z) : _)) ∈ S
-    rw [hpush_pull_z z]; exact (e (incl z)).2
+    obtain ⟨z, hz⟩ := y.property; rw [← hz]; change push (pull (e (incl z) : _)) ∈ S
+    rw [hpush_pull_z z]; exact (e (incl z)).property
   have he_mem_Zφ (y : S') : (e.symm ⟨push (y : lp (fun _ : ℕ ↦ 𝕜) 1), hpush_mem_S y⟩ : E) ∈ Zφ := by
-    obtain ⟨z, hz⟩ := y.2
+    obtain ⟨z, hz⟩ := y.property
     rw [show (⟨push (y : lp (fun _ : ℕ ↦ 𝕜) 1), hpush_mem_S y⟩ : S) = e (incl z) from
       Subtype.ext (by change push (y : _) = _; rw [← hz]; exact hpush_pull_z z),
-      e.symm_apply_apply]; exact z.2
+      e.symm_apply_apply]; exact z.property
   let pushS : S' →L[𝕜] S :=
     { toLinearMap :=
       { toFun := fun y ↦ ⟨push (y : lp (fun _ : ℕ ↦ 𝕜) 1), hpush_mem_S y⟩
         map_add' := fun y₁ y₂ ↦ Subtype.ext (by simp [Submodule.coe_add, map_add])
         map_smul' := fun c y ↦ Subtype.ext (by simp [SetLike.val_smul, map_smul]) }
-      cont := Continuous.subtype_mk (push.continuous.comp continuous_subtype_val) hpush_mem_S }
+      cont := Continuous.subtype_mk (push.continuous.comp continuous_subtypeVal) hpush_mem_S }
   let inv : S' →L[𝕜] Zφ :=
     { toLinearMap :=
       { toFun := fun y ↦ ⟨(e.symm (pushS y) : E), he_mem_Zφ y⟩
         map_add' := fun y₁ y₂ ↦ Subtype.ext (by simp [map_add])
         map_smul' := fun c y ↦ Subtype.ext (by simp [map_smul]) }
       cont := Continuous.subtype_mk
-        (continuous_subtype_val.comp (e.symm.continuous.comp pushS.continuous)) _ }
-  refine ⟨S', ContinuousLinearEquiv.equivOfInverse f inv
-    (fun z ↦ Subtype.ext <| by
-      change (e.symm (pushS (f z)) : E) = z.1
-      rw [show pushS (f z) = e (incl z) from Subtype.ext (hpush_pull_z z), e.symm_apply_apply]; rfl)
-    (fun y ↦ Subtype.ext <| by
-      obtain ⟨z, hz⟩ := y.2
+        (continuous_subtypeVal.comp (e.symm.continuous.comp pushS.continuous)) _ }
+  refine ⟨S', ContinuousLinearEquiv.ofContinuousLinearMap f inv
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext <| by
+      obtain ⟨z, hz⟩ := y.property
       have hinv : inv y = z := Subtype.ext <| by
-        change (e.symm (pushS y) : E) = z.1
+        change (e.symm (pushS y) : E) = z.val
         rw [show pushS y = e (incl z) from
           Subtype.ext (by change push (y : _) = _; rw [← hz]; exact hpush_pull_z z),
           e.symm_apply_apply]; rfl
-      change (T (inv y) : _) = (y : _); rw [hinv]; exact hz), fun n ↦ ?_⟩
+      change (T (inv y) : _) = (y : _); rw [hinv]; exact hz)
+    (ContinuousLinearMap.ext fun z ↦ Subtype.ext <| by
+      change (e.symm (pushS (f z)) : E) = z.val
+      rw [show pushS (f z) = e (incl z) from Subtype.ext (hpush_pull_z z),
+        e.symm_apply_apply]; rfl),
+    fun n ↦ ?_⟩
   change pull (e ⟨x (φ n), _⟩ : _) = lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1
   rw [he (φ n)]; exact lpSubseqPull_single hφ.injective n
 
@@ -424,7 +437,7 @@ theorem IsEllOneSeq.submodule_eq_top_of_completeSpace {x : ℕ → E}
   have hspan_le : Submodule.span 𝕜 (Set.range fun n : ℕ ↦
       lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1) ≤ S := by
     rw [Submodule.span_le]; rintro _ ⟨n, rfl⟩
-    change lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1 ∈ S; rw [← he n]; exact (e _).2
+    change lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1 ∈ S; rw [← he n]; exact (e _).property
   rw [← SetLike.coe_set_eq, Submodule.top_coe]
   exact hS_closed.closure_eq.symm.trans (dense_span_single_one.mono hspan_le).closure_eq
 
@@ -440,7 +453,7 @@ theorem IsEllOneSeq.onto_of_completeSpace {x : ℕ → E} (hx : IsEllOneSeq 𝕜
   have hS : S = ⊤ := IsEllOneSeq.submodule_eq_top_of_completeSpace S e he; subst hS
   let topEquivL : (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
     { toLinearEquiv := Submodule.topEquiv
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   exact ⟨e.trans topEquivL, fun n ↦ he n⟩
 
@@ -521,15 +534,16 @@ theorem isEllOneSeq_iff_exists_lower_bound {x : ℕ → E}
   let V : Submodule 𝕜 Z := (Submodule.span 𝕜 (Set.range x)).comap Z.subtype
   let inclV : V →L[𝕜] Z := V.subtypeL
   have hV_dense : DenseRange inclV := Metric.denseRange_iff.2 fun z ε hε ↦ by
-    obtain ⟨y, hy, hyz⟩ := Metric.mem_closure_iff.1 z.2 ε hε
+    obtain ⟨y, hy, hyz⟩ := Metric.mem_closure_iff.1 z.property ε hε
     exact ⟨⟨⟨y, Submodule.le_topologicalClosure _ hy⟩, hy⟩, by
       simpa [inclV, Subtype.dist_eq, dist_comm] using hyz⟩
   let toSpan : V →ₗ[𝕜] Submodule.span 𝕜 (Set.range x) :=
-    { toFun := fun v ↦ ⟨v.1.1, v.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun v ↦ ⟨v.val.val, v.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+      fun _ _ ↦ rfl }
   let Φ₀L : V →ₗ[𝕜] L1 := toL1.comp (eL.symm.toLinearMap.comp toSpan)
   have hΦ₀_norm (v : V) : ‖Φ₀L v‖ ≤ δ⁻¹ * ‖v‖ ∧ M⁻¹ * ‖v‖ ≤ ‖Φ₀L v‖ := by
     set c : ℕ →₀ 𝕜 := eL.symm (toSpan v)
-    have hLv : (L c : E) = v.1.1 := congrArg Subtype.val (eL.apply_symm_apply (toSpan v))
+    have hLv : (L c : E) = v.val.val := congrArg Subtype.val (eL.apply_symm_apply (toSpan v))
     have hnorm_v : ‖v‖ = ‖∑ n ∈ c.support, c n • x n‖ := by
       rw [← Submodule.norm_coe, ← Submodule.norm_coe, ← hLv]; rfl
     have hΦ_eq : ‖Φ₀L v‖ = ∑ n ∈ c.support, ‖c n‖ := htoL1_norm c
@@ -548,13 +562,13 @@ theorem isEllOneSeq_iff_exists_lower_bound {x : ℕ → E}
       (isClosed_le (continuous_const.mul continuous_norm) Φ.continuous.norm).closure_subset_iff.2
         (fun y hy ↦ ?_) (hV_dense.closure_range ▸ mem_univ z)
     obtain ⟨v, rfl⟩ := hy; change M⁻¹ * ‖inclV v‖ ≤ ‖Φ (inclV v)‖
-    rw [Φ₀.extend_eq hV_dense isUniformEmbedding_subtype_val.isUniformInducing]
+    rw [Φ₀.extend_eq hV_dense isUniformEmbedding_subtypeVal.isUniformInducing]
     exact (hΦ₀_norm v).2
   refine ⟨LinearMap.range Φ.toLinearMap, Φ.equivRangeOfBound (inv_pos.2 hM) hΦ_lower, fun n ↦ ?_⟩
   let vn : V := ⟨⟨x n, Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨n, rfl⟩)⟩,
     Submodule.subset_span ⟨n, rfl⟩⟩
   change Φ (inclV vn) = lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1
-  rw [Φ₀.extend_eq hV_dense isUniformEmbedding_subtype_val.isUniformInducing]
+  rw [Φ₀.extend_eq hV_dense isUniformEmbedding_subtypeVal.isUniformInducing]
   have hLfn : eL (Finsupp.single n 1) = toSpan vn := Subtype.ext <| by
     change Finsupp.linearCombination 𝕜 x (Finsupp.single n 1) = x n
     simp [Finsupp.linearCombination_single]
@@ -655,7 +669,7 @@ private noncomputable def nonConvRec {ι : Type*} (M : Set ℕ)
       { _p : ℕ × ι × Bool × {N' : Set ℕ // N' ⊆ M ∧ N'.Infinite} // True }) :
     ℕ → {N : Set ℕ // N ⊆ M ∧ N.Infinite} → {N : Set ℕ // N ⊆ M ∧ N.Infinite}
   | 0, T => T
-  | k + 1, T => (next (nonConvRec M next k T)).1.2.2.2
+  | k + 1, T => (next (nonConvRec M next k T)).val.2.2.2
 
 private lemma exists_pair_nonConvergent_step {α : Type*} (A B : ℕ → Set α)
     {ι : Type*} [Finite ι] (X : ι → Set α) {M : Set ℕ} (hM : M.Infinite)
@@ -666,9 +680,9 @@ private lemma exists_pair_nonConvergent_step {α : Type*} (A B : ℕ → Set α)
   by_contra hnot; push Not at hnot
   let State := {N : Set ℕ // N ⊆ M ∧ N.Infinite}
   have hex : ∀ T : State, ∃ p : ℕ × ι × Bool × State,
-      p.1 ∈ T.1 ∧ p.2.2.2.1 ⊆ T.1 ∩ Set.Ioi p.1 ∧
+      p.1 ∈ T.val ∧ p.2.2.2.val ⊆ T.val ∩ Set.Ioi p.1 ∧
       ∀ x ∈ X p.2.1 ∩ (if p.2.2.1 then A p.1 else B p.1),
-        {m ∈ p.2.2.2.1 | x ∈ A m}.Infinite → ¬ {m ∈ p.2.2.2.1 | x ∈ B m}.Infinite := by
+        {m ∈ p.2.2.2.val | x ∈ A m}.Infinite → ¬ {m ∈ p.2.2.2.val | x ∈ B m}.Infinite := by
     intro ⟨N, hNM, hN⟩; obtain ⟨n, hnN⟩ := hN.nonempty; let M' := N ∩ Set.Ioi n
     have hM'_inf : M'.Infinite := by
       refine (hN.sdiff (Set.finite_le_nat n)).mono fun m hm ↦ ?_
@@ -685,14 +699,14 @@ private lemma exists_pair_nonConvergent_step {α : Type*} (A B : ℕ → Set α)
   let n_seq (k : ℕ) : ℕ := (hex (recState k)).choose.1
   let i_seq (k : ℕ) : ι := (hex (recState k)).choose.2.1
   let c_seq (k : ℕ) : Bool := (hex (recState k)).choose.2.2.1
-  let N_seq (k : ℕ) : Set ℕ := (hex (recState k)).choose.2.2.2.1
-  have hn_mem (k : ℕ) : n_seq k ∈ (recState k).1 := (hex (recState k)).choose_spec.1
-  have hN_sub (k : ℕ) : N_seq k ⊆ (recState k).1 ∩ Set.Ioi (n_seq k) :=
+  let N_seq (k : ℕ) : Set ℕ := (hex (recState k)).choose.2.2.2.val
+  have hn_mem (k : ℕ) : n_seq k ∈ (recState k).val := (hex (recState k)).choose_spec.1
+  have hN_sub (k : ℕ) : N_seq k ⊆ (recState k).val ∩ Set.Ioi (n_seq k) :=
     (hex (recState k)).choose_spec.2.1
   have hn_mono : StrictMono n_seq := strictMono_nat_of_lt_succ fun k ↦ (hN_sub k (hn_mem (k + 1))).2
   have hn_in_N (k t : ℕ) (hkt : k < t) : n_seq t ∈ N_seq k := by
     obtain ⟨d, rfl⟩ : ∃ d, t = k + d + 1 := ⟨t - k - 1, by omega⟩; clear hkt
-    have htail : (recState (k + d + 1)).1 ⊆ N_seq k := by
+    have htail : (recState (k + d + 1)).val ⊆ N_seq k := by
       induction d with
       | zero => exact Subset.rfl
       | succ d ih => exact fun m hm ↦ ih (hN_sub (k + d + 1) hm).1
@@ -700,12 +714,12 @@ private lemma exists_pair_nonConvergent_step {α : Type*} (A B : ℕ → Set α)
   obtain ⟨⟨i₀, c₀⟩, hfib⟩ := Finite.exists_infinite_fiber (fun k ↦ (i_seq k, c_seq k))
   let S_fib : Set ℕ := (fun k ↦ (i_seq k, c_seq k)) ⁻¹' {(i₀, c₀)}
   have : Infinite S_fib := hfib
-  let k_sub (t : ℕ) : ℕ := (Nat.Subtype.orderIsoOfNat S_fib t).1
+  let k_sub (t : ℕ) : ℕ := (Nat.Subtype.orderIsoOfNat S_fib t).val
   have hk_mono : StrictMono k_sub := fun _ _ hab ↦ (Nat.Subtype.orderIsoOfNat S_fib).strictMono hab
   have hk_mem (t : ℕ) : i_seq (k_sub t) = i₀ ∧ c_seq (k_sub t) = c₀ :=
-    Prod.ext_iff.1 (Nat.Subtype.orderIsoOfNat S_fib t).2
+    Prod.ext_iff.1 (Nat.Subtype.orderIsoOfNat S_fib t).property
   obtain ⟨x, hxX, hxA, hxB⟩ := hX i₀ (Set.range fun t ↦ n_seq (k_sub t))
-    (fun _ ⟨t, ht⟩ ↦ ht ▸ (recState (k_sub t)).2.1 (hn_mem (k_sub t)))
+    (fun _ ⟨t, ht⟩ ↦ ht ▸ (recState (k_sub t)).property.1 (hn_mem (k_sub t)))
     (Set.infinite_range_of_injective (hn_mono.comp hk_mono).injective)
   have hpull_inf {C : ℕ → Set α}
       (hC : {n ∈ Set.range (fun t ↦ n_seq (k_sub t)) | x ∈ C n}.Infinite) :
@@ -735,31 +749,31 @@ private noncomputable def pairStepNext {α : Type*} (A B : ℕ → Set α) (k : 
     { p : (Fin (k + 1) → ℕ) × Set ℕ // p.2.Infinite ∧ StrictMono p.1 ∧
       (∀ i, ∀ m ∈ p.2, p.1 i < m) ∧ ∀ ε : Fin (k + 1) → Bool,
         PairNonConvergentOn A B (⋂ i, if ε i then A (p.1 i) else B (p.1 i)) p.2 } :=
-  let X : (Fin k → Bool) → Set α := fun ε ↦ ⋂ i, if ε i then A (s.1.1 i) else B (s.1.1 i)
-  let h := exists_pair_nonConvergent_step A B X s.2.1 s.2.2.2.2
+  let X : (Fin k → Bool) → Set α := fun ε ↦ ⋂ i, if ε i then A (s.val.1 i) else B (s.val.1 i)
+  let h := exists_pair_nonConvergent_step A B X s.property.1 s.property.2.2.2
   let n := h.choose; let M' := h.choose_spec.2.choose
-  let v' : Fin (k + 1) → ℕ := fun i ↦ if hi : i.1 < k then s.1.1 ⟨i.1, hi⟩ else n
+  let v' : Fin (k + 1) → ℕ := fun i ↦ if hi : i.val < k then s.val.1 ⟨i.val, hi⟩ else n
   ⟨(v', M'), h.choose_spec.2.choose_spec.2.1,
     fun i j hij ↦ by
-      dsimp only [v']; have hj_lt : i.1 < j.1 := hij; split_ifs with hi hj
-      · exact s.2.2.1 (Fin.mk_lt_mk.2 hj_lt)
-      · exact s.2.2.2.1 ⟨i.1, hi⟩ n h.choose_spec.1
+      dsimp only [v']; have hj_lt : i.val < j.val := hij; split_ifs with hi hj
+      · exact s.property.2.1 (Fin.mk_lt_mk.2 hj_lt)
+      · exact s.property.2.2.1 ⟨i.val, hi⟩ n h.choose_spec.1
       · omega
       · omega,
     fun i m hm ↦ by
       dsimp only [v']; split_ifs with hi
-      · exact s.2.2.2.1 ⟨i.1, hi⟩ m (h.choose_spec.2.choose_spec.1 hm).1
+      · exact s.property.2.2.1 ⟨i.val, hi⟩ m (h.choose_spec.2.choose_spec.1 hm).1
       · exact (h.choose_spec.2.choose_spec.1 hm).2,
     fun ε ↦ by
-      let ε₀ : Fin k → Bool := fun i ↦ ε ⟨i.1, Nat.lt_succ_of_lt i.2⟩
+      let ε₀ : Fin k → Bool := fun i ↦ ε ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
       have heq : (⋂ i : Fin (k + 1), if ε i then A (v' i) else B (v' i)) =
           X ε₀ ∩ (if ε ⟨k, Nat.lt_succ_self k⟩ then A n else B n) := by
         ext x; simp only [Set.mem_iInter, Set.mem_inter_iff, X, ε₀]
         refine ⟨fun hx ↦ ⟨fun i ↦ ?_, ?_⟩, fun ⟨hx0, hxn⟩ i ↦ ?_⟩
-        · simpa only [v', i.2, ↓reduceDIte] using hx ⟨i.1, Nat.lt_succ_of_lt i.2⟩
+        · simpa only [v', i.isLt, ↓reduceDIte] using hx ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
         · simpa only [v', lt_irrefl k, ↓reduceDIte] using hx ⟨k, Nat.lt_succ_self k⟩
-        · by_cases hi : i.1 < k
-          · simpa only [v', hi, ↓reduceDIte] using hx0 ⟨i.1, hi⟩
+        · by_cases hi : i.val < k
+          · simpa only [v', hi, ↓reduceDIte] using hx0 ⟨i.val, hi⟩
           · have hik : i = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (le_antisymm
               (Nat.le_of_lt_succ i.isLt) (Nat.le_of_not_lt hi))
             subst hik; simpa only [v', lt_irrefl k, ↓reduceDIte] using hxn
@@ -785,11 +799,11 @@ theorem exists_subseq_isPairIndependent_or_isPairConvergent {α : Type*} (A B : 
   classical
   by_cases h0 : PairNonConvergentOn A B Set.univ Set.univ
   · let seq := pairTreeSeq A B h0
-    let φ : ℕ → ℕ := fun k ↦ (seq (k + 1)).1.1 ⟨k, Nat.lt_succ_self k⟩
+    let φ : ℕ → ℕ := fun k ↦ (seq (k + 1)).val.1 ⟨k, Nat.lt_succ_self k⟩
     have hseq_cast (k j : ℕ) (hjk : j < k) :
-        (seq (k + 1)).1.1 ⟨j, Nat.lt_succ_of_lt hjk⟩ = (seq k).1.1 ⟨j, hjk⟩ := by
-      change (if hi : j < k then (seq k).1.1 ⟨j, hi⟩ else _) = _; simp [hjk]
-    have hseq_eq (k j : ℕ) (hjk : j < k) : (seq k).1.1 ⟨j, hjk⟩ = φ j := by
+        (seq (k + 1)).val.1 ⟨j, Nat.lt_succ_of_lt hjk⟩ = (seq k).val.1 ⟨j, hjk⟩ := by
+      change (if hi : j < k then (seq k).val.1 ⟨j, hi⟩ else _) = _; simp [hjk]
+    have hseq_eq (k j : ℕ) (hjk : j < k) : (seq k).val.1 ⟨j, hjk⟩ = φ j := by
       induction k with
       | zero => omega
       | succ k ih =>
@@ -798,13 +812,13 @@ theorem exists_subseq_isPairIndependent_or_isPairConvergent {α : Type*} (A B : 
         · exact (hseq_cast k j (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.1 hjk) hj)).trans
             (ih (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.1 hjk) hj))
     have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ by
-      have hlt : (seq (k + 2)).1.1 ⟨k, by omega⟩ < (seq (k + 2)).1.1 ⟨k + 1, by omega⟩ :=
-        (seq (k + 2)).2.2.1 (Fin.mk_lt_mk.2 (Nat.lt_succ_self k))
+      have hlt : (seq (k + 2)).val.1 ⟨k, by omega⟩ < (seq (k + 2)).val.1 ⟨k + 1, by omega⟩ :=
+        (seq (k + 2)).property.2.1 (Fin.mk_lt_mk.2 (Nat.lt_succ_self k))
       rwa [hseq_cast (k + 1) k (Nat.lt_succ_self k)] at hlt
     refine ⟨φ, hφ_mono, Or.inl fun I J hIJ ↦ ?_⟩
     let K : ℕ := (I ∪ J).sup id + 1
-    let ε : Fin K → Bool := fun i ↦ if i.1 ∈ I then true else false
-    obtain ⟨x, hx, _⟩ := (seq K).2.2.2.2 ε (seq K).1.2 Subset.rfl (seq K).2.1
+    let ε : Fin K → Bool := fun i ↦ if i.val ∈ I then true else false
+    obtain ⟨x, hx, _⟩ := (seq K).property.2.2.2 ε (seq K).val.2 Subset.rfl (seq K).property.1
     refine ⟨x, ?_, ?_⟩
     · simp only [Set.mem_iInter, Function.comp_apply]; intro i hiI
       have hiK : i < K := Nat.lt_succ_of_le (Finset.le_sup (f := id) (Finset.mem_union_left J hiI))
@@ -818,9 +832,9 @@ theorem exists_subseq_isPairIndependent_or_isPairConvergent {α : Type*} (A B : 
   · simp only [PairNonConvergentOn, not_forall, not_exists, not_and] at h0
     obtain ⟨N, -, hN_inf, hconv⟩ := h0
     have : Infinite N := hN_inf.to_subtype
-    let φ : ℕ → ℕ := fun k ↦ (Nat.Subtype.orderIsoOfNat N k).1
+    let φ : ℕ → ℕ := fun k ↦ (Nat.Subtype.orderIsoOfNat N k).val
     have hφ_mono : StrictMono φ := fun _ _ hab ↦ (Nat.Subtype.orderIsoOfNat N).strictMono hab
-    have hφ_mem (k : ℕ) : φ k ∈ N := (Nat.Subtype.orderIsoOfNat N k).2
+    have hφ_mem (k : ℕ) : φ k ∈ N := (Nat.Subtype.orderIsoOfNat N k).property
     refine ⟨φ, hφ_mono, Or.inr fun x ↦ ?_⟩
     by_cases hA : {n ∈ N | x ∈ A n}.Infinite
     · exact Or.inr (eventually_not_mem_comp hφ_mono hφ_mem (hconv x trivial hA))
@@ -869,7 +883,7 @@ private noncomputable def diagPairRec (hstep : ∀ _ : ℕ, ∀ φ : ℕ → ℕ
   | 0 => ⟨id, strictMono_id⟩
   | k + 1 =>
     let p := diagPairRec hstep k
-    ⟨p.1 ∘ (hstep k p.1 p.2).1, p.2.comp (hstep k p.1 p.2).2⟩
+    ⟨p.val ∘ (hstep k p.val p.property).val, p.property.comp (hstep k p.val p.property).property⟩
 
 private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     (hP_sub : ∀ k {φ ψ : ℕ → ℕ}, P k φ → StrictMono ψ → P k (φ ∘ ψ))
@@ -879,34 +893,35 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
   let stepFn (k : ℕ) (φ : ℕ → ℕ) (hφ : StrictMono φ) : { ψ : ℕ → ℕ // StrictMono ψ } :=
     ⟨(hstep k φ hφ).choose, (hstep k φ hφ).choose_spec.1⟩
   let recPair := diagPairRec stepFn
-  have hrec (k : ℕ) : (recPair (k + 1)).1 =
-      (recPair k).1 ∘ (stepFn k (recPair k).1 (recPair k).2).1 := rfl
-  have hP_rec (k : ℕ) : P k (recPair (k + 1)).1 :=
-    (hstep k (recPair k).1 (recPair k).2).choose_spec.2
-  have hcomp (k d : ℕ) : ∃ g : ℕ → ℕ, StrictMono g ∧ (recPair (k + d)).1 = (recPair k).1 ∘ g := by
+  have hrec (k : ℕ) : (recPair (k + 1)).val =
+      (recPair k).val ∘ (stepFn k (recPair k).val (recPair k).property).val := rfl
+  have hP_rec (k : ℕ) : P k (recPair (k + 1)).val :=
+    (hstep k (recPair k).val (recPair k).property).choose_spec.2
+  have hcomp (k d : ℕ) : ∃ g : ℕ →
+    ℕ, StrictMono g ∧ (recPair (k + d)).val = (recPair k).val ∘ g := by
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨g, hg, hgd⟩ := ih
-      let ψ := (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).1
-      let hψ := (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).2
+      let ψ := (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).val
+      let hψ := (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).property
       exact ⟨g ∘ ψ, hg.comp hψ, (hrec (k + d)).trans (congrArg (· ∘ ψ) hgd)⟩
-  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).1 k
+  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).val k
   have hσ_mono : StrictMono σ := strictMono_nat_of_lt_succ fun k ↦ by
-    change (recPair (k + 1)).1 k < (recPair (k + 2)).1 (k + 1)
+    change (recPair (k + 1)).val k < (recPair (k + 2)).val (k + 1)
     rw [hrec (k + 1), Function.comp_apply]
-    exact (recPair (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k)
-      ((stepFn (k + 1) (recPair (k + 1)).1 (recPair (k + 1)).2).2.id_le (k + 1)))
+    exact (recPair (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k)
+      ((stepFn (k + 1) (recPair (k + 1)).val (recPair (k + 1)).property).property.id_le (k + 1)))
   refine ⟨σ, hσ_mono, fun k ↦ ?_⟩
-  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).1 m := by
+  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).val m := by
     obtain ⟨g, -, hgd⟩ := hcomp (k + 1) n; refine ⟨g (n + k), ?_⟩
-    change (recPair (n + k + 1)).1 (n + k) = _
+    change (recPair (n + k + 1)).val (n + k) = _
     rw [show n + k + 1 = k + 1 + n by omega, hgd]; rfl
   choose g hg using hmem
   have hg_mono : StrictMono g := strictMono_nat_of_lt_succ fun n ↦ by
     have hlt : σ (n + k) < σ (n + 1 + k) := hσ_mono (by omega)
-    rw [hg n, hg (n + 1)] at hlt; exact (recPair (k + 1)).2.lt_iff_lt.1 hlt
-  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).1 ∘ g) ▸
+    rw [hg n, hg (n + 1)] at hlt; exact (recPair (k + 1)).property.lt_iff_lt.1 hlt
+  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).val ∘ g) ▸
     hP_sub k (hP_rec k) hg_mono)
 
 end QDense
@@ -918,8 +933,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 private lemma ball_pair_lower_bound_of_isPairIndependent {x : ℕ → E}
     {c₁ c₂ : 𝕜} {ρ : ℝ} (hρ : 4 * ρ < ‖c₁ - c₂‖)
     (hind : Set.IsPairIndependent
-      (fun n ↦ {φ : {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1} | φ.1 (x n) ∈ Metric.closedBall c₁ ρ})
-      (fun n ↦ {φ : {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1} | φ.1 (x n) ∈ Metric.closedBall c₂ ρ})) :
+      (fun n ↦ {φ : {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1} | φ.val (x n) ∈ Metric.closedBall c₁ ρ})
+      (fun n ↦ {φ : {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1} | φ.val (x n) ∈ Metric.closedBall c₂ ρ})) :
     ∃ δ > 0, ∀ (s : Finset ℕ) (a : ℕ → 𝕜), δ * ∑ n ∈ s, ‖a n‖ ≤ ‖∑ n ∈ s, a n • x n‖ := by
   let w : 𝕜 := c₁ - c₂; let δ₀ : ℝ := ‖w‖
   have hρ_nonneg : 0 ≤ ρ := by
@@ -957,14 +972,15 @@ private lemma ball_pair_lower_bound_of_isPairIndependent {x : ℕ → E}
       exact ⟨fun h ↦ h.elim And.left And.left, fun hn ↦ (le_or_gt 0 (L (a n * w))).imp
         (fun h ↦ ⟨hn, h⟩) (fun h ↦ ⟨hn, h⟩)⟩
     obtain ⟨φ₁, hφ₁I, hφ₁J⟩ := hind I J hdisj; obtain ⟨φ₂, hφ₂J, hφ₂I⟩ := hind J I hdisj.symm
-    let ψ : StrongDual 𝕜 E := φ₁.1 - φ₂.1
-    have hψ_norm : ‖ψ‖ ≤ 2 := (norm_sub_le φ₁.1 φ₂.1).trans (by linarith [φ₁.2, φ₂.2])
-    have hψ_diff {d₁ d₂ : 𝕜} {n : ℕ} (h1 : φ₁.1 (x n) ∈ Metric.closedBall d₁ ρ)
-        (h2 : φ₂.1 (x n) ∈ Metric.closedBall d₂ ρ) : ‖ψ (x n) - (d₁ - d₂)‖ ≤ 2 * ρ := by
-      have hd1 := dist_eq_norm (φ₁.1 (x n)) d₁ ▸ Metric.mem_closedBall.1 h1
-      have hd2 := dist_eq_norm (φ₂.1 (x n)) d₂ ▸ Metric.mem_closedBall.1 h2
-      rw [show ψ (x n) - (d₁ - d₂) = (φ₁.1 (x n) - d₁) - (φ₂.1 (x n) - d₂) by
-        change φ₁.1 (x n) - φ₂.1 (x n) - (d₁ - d₂) = _; ring]
+    let ψ : StrongDual 𝕜 E := φ₁.val - φ₂.val
+    have hψ_norm : ‖ψ‖ ≤ 2 :=
+      (norm_sub_le φ₁.val φ₂.val).trans (by linarith [φ₁.property, φ₂.property])
+    have hψ_diff {d₁ d₂ : 𝕜} {n : ℕ} (h1 : φ₁.val (x n) ∈ Metric.closedBall d₁ ρ)
+        (h2 : φ₂.val (x n) ∈ Metric.closedBall d₂ ρ) : ‖ψ (x n) - (d₁ - d₂)‖ ≤ 2 * ρ := by
+      have hd1 := dist_eq_norm (φ₁.val (x n)) d₁ ▸ Metric.mem_closedBall.1 h1
+      have hd2 := dist_eq_norm (φ₂.val (x n)) d₂ ▸ Metric.mem_closedBall.1 h2
+      rw [show ψ (x n) - (d₁ - d₂) = (φ₁.val (x n) - d₁) - (φ₂.val (x n) - d₂) by
+        change φ₁.val (x n) - φ₂.val (x n) - (d₁ - d₂) = _; ring]
       exact (norm_sub_le _ _).trans (by linarith)
     have hψI (n : ℕ) (hn : n ∈ I) : ‖ψ (x n) - w‖ ≤ 2 * ρ :=
       hψ_diff (Set.mem_iInter₂.1 hφ₁I n hn) (Set.mem_iInter₂.1 hφ₂I n hn)
@@ -1024,14 +1040,14 @@ theorem exists_subseq_isWeaklyCauchySeq_or_isEllOneSeq {x : ℕ → E}
   obtain ⟨enum, henum⟩ := exists_surjective_nat BallParam
   let BUnit := {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1}
   let A_of (q : BallParam) (n : ℕ) : Set BUnit :=
-    {φ : BUnit | φ.1 (x n) ∈ Metric.closedBall (qDense 𝕜 q.1.1) (q.1.2.2 : ℝ)}
+    {φ : BUnit | φ.val (x n) ∈ Metric.closedBall (qDense 𝕜 q.val.1) (q.val.2.2 : ℝ)}
   let B_of (q : BallParam) (n : ℕ) : Set BUnit :=
-    {φ : BUnit | φ.1 (x n) ∈ Metric.closedBall (qDense 𝕜 q.1.2.1) (q.1.2.2 : ℝ)}
+    {φ : BUnit | φ.val (x n) ∈ Metric.closedBall (qDense 𝕜 q.val.2.1) (q.val.2.2 : ℝ)}
   by_cases hind : ∃ (q : BallParam) (φ : ℕ → ℕ),
       StrictMono φ ∧ Set.IsPairIndependent (A_of q ∘ φ) (B_of q ∘ φ)
   · obtain ⟨q, φ, hφ, hind_q⟩ := hind; refine ⟨φ, hφ, Or.inr ?_⟩
     rw [lp.isEllOneSeq_iff_exists_lower_bound (hx.subset (Set.range_comp_subset_range φ x))]
-    exact ball_pair_lower_bound_of_isPairIndependent q.2.2 hind_q
+    exact ball_pair_lower_bound_of_isPairIndependent q.property.2 hind_q
   · push Not at hind
     let P (k : ℕ) (φ : ℕ → ℕ) : Prop :=
       Set.IsPairConvergent (A_of (enum k) ∘ φ) (B_of (enum k) ∘ φ)
@@ -1118,8 +1134,8 @@ theorem isEllOneSeq_single_one (𝕜 : Type*) [RCLike 𝕜] :
   have hZ : Z = ⊤ := Submodule.dense_iff_topologicalClosure_eq_top.1 dense_span_single_one
   let e : Z ≃L[𝕜] (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) :=
     { toLinearEquiv := LinearEquiv.ofEq Z ⊤ hZ
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   exact ⟨⊤, e, fun _ ↦ rfl⟩
 
 /-- Over any `𝕜 ∈ {ℝ, ℂ}`, the standard coordinate basis of `ℓ¹(ℕ, 𝕜)` is not weakly Cauchy. -/

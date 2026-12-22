@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.RingTheory.Homological.HochschildCohomology.BimoduleCohomology
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 import Mathlib.Algebra.DualNumber
@@ -12,11 +13,11 @@ import Mathlib.Algebra.DualNumber
 /-!
 # Hochschild bimodule cohomology, character bimodules, and 2-cocycle extensions
 
-This module packages `TauCeti.hochschildBimoduleCoboundary R A M n` into a cochain complex
-`HochschildCohomology.hochschildBimoduleCochainComplex` and its cohomology
-`HochschildCohomology.hochschildBimoduleCohomology` in `ModuleCat R`, together with low-degree
-identifications in degrees `0` and `1`, non-overlapping bimodule wrappers
-`HochschildCohomology.CharacterBimodule` and `HochschildCohomology.RepCharacterBimodule`,
+This module aliases `PaperLib.HochschildCohomology.BimoduleComplex` and
+`PaperLib.HochschildCohomology.BimoduleCohomology` as
+`HochschildCohomology.hochschildBimoduleCochainComplex` and
+`HochschildCohomology.hochschildBimoduleCohomology`, and develops non-overlapping bimodule
+wrappers `HochschildCohomology.CharacterBimodule` and `HochschildCohomology.RepCharacterBimodule`,
 functorial pullback along character-preserving algebra homomorphisms, normalization of `2`-cocycles
 with coefficients in `CharacterBimodule ε R`, and the Bichon--Franz--Gerhold 2-cocycle splitting
 criterion (Lemma 5.4).
@@ -24,11 +25,13 @@ criterion (Lemma 5.4).
 ## Main definitions
 
 * `HochschildCohomology.hochschildBimoduleCocycles`,
-  `HochschildCohomology.hochschildBimoduleCoboundaries`: submodules of Hochschild bimodule cocycles
-  and coboundaries.
+  `HochschildCohomology.hochschildBimoduleCoboundaries`: aliases for
+  `PaperLib.HochschildCohomology.BimoduleCocycles` and
+  `PaperLib.HochschildCohomology.BimoduleCoboundaries`.
 * `HochschildCohomology.hochschildBimoduleCochainComplex`,
-  `HochschildCohomology.hochschildBimoduleCohomology`: the cochain complex of `M`-valued
-  multilinear cochains and its cohomology `Hⁿ(A, M)`.
+  `HochschildCohomology.hochschildBimoduleCohomology`: aliases for
+  `PaperLib.HochschildCohomology.BimoduleComplex` and
+  `PaperLib.HochschildCohomology.BimoduleCohomology`.
 * `HochschildCohomology.hochschildBimoduleCohomology.mk`,
   `HochschildCohomology.hochschildBimoduleCohomology.desc`,
   `HochschildCohomology.hochschildBimoduleCohomology.descSemilinear`: cohomology classes and
@@ -60,9 +63,15 @@ criterion (Lemma 5.4).
   vanishing at `(1, 1)` vanishes on `(1, a)` and `(a, 1)`.
 * `HochschildCohomology.isAlgHom_characterExtension_neg_iff`: Bichon--Franz--Gerhold Lemma 5.4
   characterizing when `characterExtensionLinearMap` is a unital algebra homomorphism.
+
+## References
+
+* Biswarup Das, Uwe Franz, Anna Kula, Adam Skalski, *Second cohomology groups of the
+  Hopf$^*$-algebras associated to universal unitary quantum groups*, arXiv:2104.07933 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -79,36 +88,33 @@ variable (R A M : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
   [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
 
 /-- The `n`-cocycles of `A` with coefficients in the `A`-bimodule `M`. -/
-def hochschildBimoduleCocycles (n : ℕ) :
+abbrev hochschildBimoduleCocycles (n : ℕ) :
     Submodule R (MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) :=
-  LinearMap.ker (hochschildBimoduleCoboundary R A M n)
+  PaperLib.HochschildCohomology.BimoduleCocycles R A M n
 
 /-- A multilinear `n`-cochain is a Hochschild cocycle iff its coboundary vanishes. -/
-@[simp]
 theorem mem_hochschildBimoduleCocycles_iff {n : ℕ}
     {φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M} :
     φ ∈ hochschildBimoduleCocycles R A M n ↔
       hochschildBimoduleCoboundary R A M n φ = 0 :=
-  LinearMap.mem_ker
+  PaperLib.HochschildCohomology.mem_bimoduleCocycles_iff
 
 /-- The `n`-coboundaries of `A` with coefficients in `M`: zero in degree `0` and the range of
 `δⁿ` in degree `n + 1`. -/
-def hochschildBimoduleCoboundaries :
-    (n : ℕ) → Submodule R (MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-  | 0 => ⊥
-  | n + 1 => LinearMap.range (hochschildBimoduleCoboundary R A M n)
+abbrev hochschildBimoduleCoboundaries (n : ℕ) :
+    Submodule R (MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) :=
+  PaperLib.HochschildCohomology.BimoduleCoboundaries R A M n
 
 /-- There are no nonzero Hochschild coboundaries in degree `0`. -/
-@[simp]
 theorem hochschildBimoduleCoboundaries_zero :
     hochschildBimoduleCoboundaries R A M 0 = ⊥ :=
-  rfl
+  PaperLib.HochschildCohomology.bimoduleCoboundaries_zero R A M
 
 /-- In positive degree `n + 1`, the coboundaries are the range of `δⁿ`. -/
 theorem hochschildBimoduleCoboundaries_succ (n : ℕ) :
     hochschildBimoduleCoboundaries R A M (n + 1) =
       LinearMap.range (hochschildBimoduleCoboundary R A M n) :=
-  rfl
+  PaperLib.HochschildCohomology.bimoduleCoboundaries_succ R A M n
 
 /-- An `(n + 1)`-cochain is a Hochschild coboundary iff it lies in the image of `δⁿ`. -/
 @[simp]
@@ -116,79 +122,40 @@ theorem mem_hochschildBimoduleCoboundaries_succ_iff {n : ℕ}
     {φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M} :
     φ ∈ hochschildBimoduleCoboundaries R A M (n + 1) ↔
       ∃ ψ, hochschildBimoduleCoboundary R A M n ψ = φ :=
-  LinearMap.mem_range
+  PaperLib.HochschildCohomology.mem_bimoduleCoboundaries_succ_iff
 
 /-- Every Hochschild coboundary is a Hochschild cocycle when the left and right actions commute. -/
 theorem hochschildBimoduleCoboundaries_le_cocycles [SMulCommClass A Aᵐᵒᵖ M] (n : ℕ) :
-    hochschildBimoduleCoboundaries R A M n ≤ hochschildBimoduleCocycles R A M n := by
-  cases n with
-  | zero => simp
-  | succ n =>
-    exact LinearMap.range_le_ker_iff.2
-      (hochschildBimoduleCoboundary_comp_hochschildBimoduleCoboundary (R := R) (A := A) (M := M))
+    hochschildBimoduleCoboundaries R A M n ≤ hochschildBimoduleCocycles R A M n :=
+  PaperLib.HochschildCohomology.bimoduleCoboundaries_le_cocycles R A M n
 
 /-- A degree-`0` cochain is a `0`-cocycle iff its value at the empty tuple commutes with the left
 and right `A`-actions. -/
 theorem mem_hochschildBimoduleCocycles_zero_iff
     {φ : MultilinearMap (RingHom.id R) (fun _ : Fin 0 ↦ A) M} :
-    φ ∈ hochschildBimoduleCocycles R A M 0 ↔ ∀ a : A, a • φ 0 = op a • φ 0 := by
-  have hconst : φ = MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) (φ 0) := by
-    ext a
-    rw [MultilinearMap.constOfIsEmpty_apply]
-    exact MultilinearMap.congr_arg φ (Subsingleton.elim a 0)
-  rw [mem_hochschildBimoduleCocycles_iff]
-  conv_lhs => rw [hconst]
-  exact hochschildBimoduleCoboundary_constOfIsEmpty_eq_zero_iff (R := R) (A := A) (M := M) (φ 0)
+    φ ∈ hochschildBimoduleCocycles R A M 0 ↔ ∀ a : A, a • φ 0 = op a • φ 0 :=
+  PaperLib.HochschildCohomology.mem_bimoduleCocycles_zero_iff
 
 /-- A degree-`1` cochain is a `1`-cocycle iff it satisfies the bimodule derivation Leibniz rule. -/
 theorem mem_hochschildBimoduleCocycles_one_iff
     {φ : MultilinearMap (RingHom.id R) (fun _ : Fin 1 ↦ A) M} :
     φ ∈ hochschildBimoduleCocycles R A M 1 ↔
-      ∀ x y : A, φ (fun _ ↦ x * y) = x • φ (fun _ ↦ y) + op y • φ (fun _ ↦ x) := by
-  have hsub : φ = MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)
-      ((MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).symm φ) :=
-    ((MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).apply_symm_apply φ).symm
-  rw [mem_hochschildBimoduleCocycles_iff]
-  conv_lhs => rw [hsub]
-  simpa [MultilinearMap.ofSubsingleton] using
-    (hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff (R := R) (A := A) (M := M)
-      ((MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).symm φ))
+      ∀ x y : A, φ (fun _ ↦ x * y) = x • φ (fun _ ↦ y) + op y • φ (fun _ ↦ x) :=
+  PaperLib.HochschildCohomology.mem_bimoduleCocycles_one_iff
 
 /-- A degree-`1` cochain is a `1`-coboundary iff it is an inner derivation
 `a ↦ a • m - op a • m`. -/
 theorem mem_hochschildBimoduleCoboundaries_one_iff
     {φ : MultilinearMap (RingHom.id R) (fun _ : Fin 1 ↦ A) M} :
     φ ∈ hochschildBimoduleCoboundaries R A M 1 ↔
-      ∃ m : M, ∀ a : A, φ (fun _ ↦ a) = a • m - op a • m := by
-  rw [mem_hochschildBimoduleCoboundaries_succ_iff]
-  constructor
-  · rintro ⟨ψ, rfl⟩
-    refine ⟨ψ 0, fun a ↦ ?_⟩
-    have hψ : ψ = MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) (ψ 0) := by
-      ext b
-      rw [MultilinearMap.constOfIsEmpty_apply]
-      exact MultilinearMap.congr_arg ψ (Subsingleton.elim b 0)
-    conv_lhs => rw [hψ]
-    exact hochschildBimoduleCoboundary_constOfIsEmpty (R := R) (A := A) (M := M) (ψ 0)
-      (fun _ ↦ a)
-  · rintro ⟨m, hm⟩
-    refine ⟨MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) m, ?_⟩
-    ext a
-    have ha : a = fun _ ↦ a (0 : Fin 1) := funext fun i ↦ congrArg a (Fin.eq_zero i)
-    rw [hochschildBimoduleCoboundary_constOfIsEmpty]
-    conv_rhs => rw [ha]
-    exact (hm (a (0 : Fin 1))).symm
+      ∃ m : M, ∀ a : A, φ (fun _ ↦ a) = a • m - op a • m :=
+  PaperLib.HochschildCohomology.mem_bimoduleCoboundaries_one_iff R A M φ
 
 /-- For a symmetric bimodule (`∀ a m, a • m = op a • m`), there are no nonzero `1`-coboundaries. -/
 theorem hochschildBimoduleCoboundaries_one_eq_bot_of_comm
     (hcomm : ∀ (a : A) (m : M), a • m = op a • m) :
-    hochschildBimoduleCoboundaries R A M 1 = ⊥ := by
-  rw [Submodule.eq_bot_iff]
-  intro φ hφ
-  obtain ⟨m, hm⟩ := (mem_hochschildBimoduleCoboundaries_one_iff R A M).1 hφ
-  ext a
-  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Subsingleton.elim i 0)
-  rw [ha, hm (a 0), hcomm, sub_self, zero_apply]
+    hochschildBimoduleCoboundaries R A M 1 = ⊥ :=
+  PaperLib.HochschildCohomology.bimoduleCoboundaries_one_eq_bot_of_comm R A M hcomm
 
 end Cocycles
 
@@ -202,18 +169,14 @@ variable (R A M : Type*) [CommRing R] [Semiring A] [Algebra R A]
 
 /-- The Hochschild bimodule cochain complex `C⁰(A, M) → C¹(A, M) → ⋯` of `A` with coefficients
 in the `A`-bimodule `M`. -/
-def hochschildBimoduleCochainComplex : CochainComplex (ModuleCat R) ℕ :=
-  CochainComplex.of
-    (fun n ↦ ModuleCat.of R (MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M))
-    (fun n ↦ ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n))
-    fun _ ↦ ModuleCat.hom_ext
-      (hochschildBimoduleCoboundary_comp_hochschildBimoduleCoboundary (R := R) (A := A) (M := M))
+abbrev hochschildBimoduleCochainComplex : CochainComplex (ModuleCat R) ℕ :=
+  PaperLib.HochschildCohomology.BimoduleComplex R A M
 
 /-- The degree-`n` term of `hochschildBimoduleCochainComplex` is the module of `n`-cochains. -/
-def hochschildBimoduleCochainComplexXIso (n : ℕ) :
+abbrev hochschildBimoduleCochainComplexXIso (n : ℕ) :
     (hochschildBimoduleCochainComplex R A M).X n ≅
       ModuleCat.of R (MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) :=
-  Iso.refl _
+  PaperLib.HochschildCohomology.bimoduleComplexXIso R A M n
 
 /-- Under `hochschildBimoduleCochainComplexXIso`, the differential of the complex is
 `hochschildBimoduleCoboundary`. -/
@@ -222,44 +185,36 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
     (hochschildBimoduleCochainComplex R A M).d n (n + 1) ≫
         (hochschildBimoduleCochainComplexXIso R A M (n + 1)).hom =
       (hochschildBimoduleCochainComplexXIso R A M n).hom ≫
-        ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
-  simp [hochschildBimoduleCochainComplex, hochschildBimoduleCochainComplexXIso]
+        ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) :=
+  PaperLib.HochschildCohomology.bimoduleComplex_d R A M n
 
 /-- The `n`-th Hochschild cohomology `Hⁿ(A, M)` of `A` with coefficients in the bimodule `M`. -/
 abbrev hochschildBimoduleCohomology (n : ℕ) : ModuleCat R :=
-  (hochschildBimoduleCochainComplex R A M).homology n
+  PaperLib.HochschildCohomology.BimoduleCohomology R A M n
 
+/-- Membership in `hochschildBimoduleCocycles` corresponds to complex cycles. -/
 theorem mem_hochschildBimoduleCocycles_iff_complex (n : ℕ)
     (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) :
     φ ∈ hochschildBimoduleCocycles R A M n ↔
       (hochschildBimoduleCochainComplex R A M).d n (n + 1)
-        ((hochschildBimoduleCochainComplexXIso R A M n).inv φ) = 0 := by
-  rw [mem_hochschildBimoduleCocycles_iff,
-    (hochschildBimoduleCochainComplex R A M).moduleCat_d_inv_eq_zero_iff
-      (hochschildBimoduleCoboundary R A M) (hochschildBimoduleCochainComplex_d R A M)]
+        ((hochschildBimoduleCochainComplexXIso R A M n).inv φ) = 0 :=
+  PaperLib.HochschildCohomology.mem_bimoduleCocycles_iff_complex R A M n φ
 
+/-- Membership in `hochschildBimoduleCoboundaries` corresponds to complex boundaries. -/
 theorem mem_hochschildBimoduleCoboundaries_iff_complex (n : ℕ)
     (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) :
     φ ∈ hochschildBimoduleCoboundaries R A M n ↔
       ∃ y : (hochschildBimoduleCochainComplex R A M).X ((ComplexShape.up ℕ).prev n),
         (hochschildBimoduleCochainComplex R A M).d ((ComplexShape.up ℕ).prev n) n y =
           (hochschildBimoduleCochainComplexXIso R A M n).inv φ :=
-  (hochschildBimoduleCochainComplex R A M).moduleCat_mem_iff_exists_d_eq_inv
-    (hochschildBimoduleCoboundaries R A M) (hochschildBimoduleCoboundary R A M)
-    (hochschildBimoduleCochainComplex_d R A M)
-    (hochschildBimoduleCoboundaries_zero R A M)
-    (hochschildBimoduleCoboundaries_succ R A M) n φ
+  PaperLib.HochschildCohomology.mem_bimoduleCoboundaries_iff_complex R A M n φ
 
 namespace hochschildBimoduleCohomology
 
 /-- The cohomology class in `Hⁿ(A, M)` represented by a Hochschild `n`-cocycle. -/
-def mk (n : ℕ) :
+abbrev mk (n : ℕ) :
     hochschildBimoduleCocycles R A M n →ₗ[R] hochschildBimoduleCohomology R A M n :=
-  (hochschildBimoduleCochainComplex R A M).moduleCatCohomologyClassOfIso
-    (fun n ↦ MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-    (hochschildBimoduleCocycles R A M)
-    (hochschildBimoduleCochainComplexXIso R A M)
-    (mem_hochschildBimoduleCocycles_iff_complex R A M) n
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk R A M n
 
 /-- The cohomology class of a cocycle is the homology class of any cycle whose underlying
 cochain coincides with it. -/
@@ -268,33 +223,18 @@ theorem mk_eq_homologyπ {n : ℕ} (φ : hochschildBimoduleCocycles R A M n)
     (hz : (hochschildBimoduleCochainComplexXIso R A M n).hom
       ((hochschildBimoduleCochainComplex R A M).iCycles n z) = φ) :
     mk R A M n φ = (hochschildBimoduleCochainComplex R A M).homologyπ n z :=
-  (hochschildBimoduleCochainComplex R A M).moduleCatCohomologyClassOfIso_eq_homologyπ
-    (fun n ↦ MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-    (hochschildBimoduleCocycles R A M)
-    (hochschildBimoduleCochainComplexXIso R A M)
-    (mem_hochschildBimoduleCocycles_iff_complex R A M) φ z hz
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk_eq_homologyπ R A M φ z hz
 
 /-- Every Hochschild cohomology class is represented by a cocycle. -/
 theorem mk_surjective (n : ℕ) : Function.Surjective (mk R A M n) :=
-  (hochschildBimoduleCochainComplex R A M).moduleCatCohomologyClassOfIso_surjective
-    (fun n ↦ MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-    (hochschildBimoduleCocycles R A M)
-    (hochschildBimoduleCochainComplexXIso R A M)
-    (mem_hochschildBimoduleCocycles_iff_complex R A M) n
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk_surjective R A M n
 
 /-- A Hochschild cocycle represents zero in cohomology iff it is a coboundary. -/
-@[simp]
 theorem mk_eq_zero_iff (n : ℕ) (φ : hochschildBimoduleCocycles R A M n) :
     mk R A M n φ = 0 ↔
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
         hochschildBimoduleCoboundaries R A M n :=
-  (hochschildBimoduleCochainComplex R A M).moduleCatCohomologyClassOfIso_eq_zero_iff
-    (fun n ↦ MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-    (hochschildBimoduleCocycles R A M)
-    (hochschildBimoduleCoboundaries R A M)
-    (hochschildBimoduleCochainComplexXIso R A M)
-    (mem_hochschildBimoduleCocycles_iff_complex R A M)
-    (mem_hochschildBimoduleCoboundaries_iff_complex R A M) n φ
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk_eq_zero_iff R A M n φ
 
 /-- Two Hochschild cocycles represent the same cohomology class iff their difference is a
 coboundary. -/
@@ -302,37 +242,26 @@ theorem mk_eq_mk_iff (n : ℕ) (φ ψ : hochschildBimoduleCocycles R A M n) :
     mk R A M n φ = mk R A M n ψ ↔
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) - ψ ∈
         hochschildBimoduleCoboundaries R A M n :=
-  (hochschildBimoduleCochainComplex R A M).moduleCatCohomologyClassOfIso_eq_iff
-    (fun n ↦ MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M)
-    (hochschildBimoduleCocycles R A M)
-    (hochschildBimoduleCoboundaries R A M)
-    (hochschildBimoduleCochainComplexXIso R A M)
-    (mem_hochschildBimoduleCocycles_iff_complex R A M)
-    (mem_hochschildBimoduleCoboundaries_iff_complex R A M) n φ ψ
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk_eq_mk_iff R A M n φ ψ
 
 /-- In degree `0`, `mk` is injective because there are no nonzero `0`-coboundaries. -/
-theorem mk_zero_injective : Function.Injective (mk R A M 0) := by
-  refine (injective_iff_map_eq_zero _).2 fun φ hφ ↦ ?_
-  rw [mk_eq_zero_iff, hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hφ
-  exact Subtype.ext hφ
+theorem mk_zero_injective : Function.Injective (mk R A M 0) :=
+  PaperLib.HochschildCohomology.BimoduleCohomology.mk_zero_injective R A M
 
 /-- `H⁰(A, M)` is linearly equivalent to the module of `0`-cocycles (centralizer elements). -/
-def zeroEquiv :
+abbrev zeroEquiv :
     hochschildBimoduleCohomology R A M 0 ≃ₗ[R] hochschildBimoduleCocycles R A M 0 :=
-  (LinearEquiv.ofBijective (mk R A M 0)
-    ⟨mk_zero_injective R A M, mk_surjective R A M 0⟩).symm
+  PaperLib.HochschildCohomology.BimoduleCohomology.zeroCocyclesEquiv R A M
 
 /-- Applying `zeroEquiv` to the class of a `0`-cocycle returns the cocycle. -/
-@[simp]
 theorem zeroEquiv_mk (φ : hochschildBimoduleCocycles R A M 0) :
     zeroEquiv R A M (mk R A M 0 φ) = φ :=
-  (zeroEquiv R A M).apply_symm_apply φ
+  PaperLib.HochschildCohomology.BimoduleCohomology.zeroCocyclesEquiv_mk R A M φ
 
 /-- The inverse of `zeroEquiv` sends a `0`-cocycle to its cohomology class. -/
-@[simp]
 theorem zeroEquiv_symm_apply (φ : hochschildBimoduleCocycles R A M 0) :
     (zeroEquiv R A M).symm φ = mk R A M 0 φ :=
-  rfl
+  PaperLib.HochschildCohomology.BimoduleCohomology.zeroCocyclesEquiv_symm_apply R A M φ
 
 section Desc
 
@@ -344,43 +273,18 @@ cocycles. -/
 theorem linearMap_ext {n : ℕ} {σ : R →+* S}
     {f g : hochschildBimoduleCohomology R A M n →ₛₗ[σ] N}
     (h : f ∘ₛₗ mk R A M n = g ∘ₛₗ mk R A M n) : f = g :=
-  LinearMap.ext fun z ↦ by
-    obtain ⟨φ, rfl⟩ := mk_surjective R A M n z
-    exact LinearMap.congr_fun h φ
+  PaperLib.HochschildCohomology.BimoduleCohomology.semilinearMap_ext h
 
 /-- A semilinear map on Hochschild cocycles that vanishes on coboundaries descends to a
 semilinear map on cohomology. -/
+@[expose]
 def descSemilinear (n : ℕ) {σ : R →+* S}
     (f : hochschildBimoduleCocycles R A M n →ₛₗ[σ] N)
     (hf : ∀ φ : hochschildBimoduleCocycles R A M n,
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
         hochschildBimoduleCoboundaries R A M n → f φ = 0) :
-    hochschildBimoduleCohomology R A M n →ₛₗ[σ] N where
-  toFun z := f (Function.surjInv (mk_surjective R A M n) z)
-  map_add' z₁ z₂ := by
-    let s := Function.surjInv (mk_surjective R A M n)
-    have hsub : ((s (z₁ + z₂) - (s z₁ + s z₂) :
-        hochschildBimoduleCocycles R A M n) :
-          MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
-        hochschildBimoduleCoboundaries R A M n := by
-      rw [← mk_eq_zero_iff, map_sub, map_add,
-        Function.surjInv_eq (mk_surjective R A M n),
-        Function.surjInv_eq (mk_surjective R A M n),
-        Function.surjInv_eq (mk_surjective R A M n), sub_self]
-    have h0 := hf _ hsub
-    rw [map_sub, map_add, sub_eq_zero] at h0
-    exact h0
-  map_smul' r z := by
-    let s := Function.surjInv (mk_surjective R A M n)
-    have hsub : ((s (r • z) - r • s z : hochschildBimoduleCocycles R A M n) :
-        MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
-        hochschildBimoduleCoboundaries R A M n := by
-      rw [← mk_eq_zero_iff, map_sub, map_smul,
-        Function.surjInv_eq (mk_surjective R A M n),
-        Function.surjInv_eq (mk_surjective R A M n), sub_self]
-    have h0 := hf _ hsub
-    rw [map_sub, map_smulₛₗ, sub_eq_zero] at h0
-    exact h0
+    hochschildBimoduleCohomology R A M n →ₛₗ[σ] N :=
+  PaperLib.HochschildCohomology.BimoduleCohomology.descSemilinear n f hf
 
 /-- A descended semilinear map evaluates on the class of a cocycle as the original map. -/
 @[simp]
@@ -390,25 +294,18 @@ theorem descSemilinear_mk (n : ℕ) {σ : R →+* S}
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
         hochschildBimoduleCoboundaries R A M n → f φ = 0)
     (φ : hochschildBimoduleCocycles R A M n) :
-    descSemilinear n f hf (mk R A M n φ) = f φ := by
-  let s := Function.surjInv (mk_surjective R A M n)
-  have hsub : ((s (mk R A M n φ) - φ : hochschildBimoduleCocycles R A M n) :
-      MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
-      hochschildBimoduleCoboundaries R A M n := by
-    rw [← mk_eq_zero_iff, map_sub,
-      Function.surjInv_eq (mk_surjective R A M n), sub_self]
-  have h0 := hf _ hsub
-  rw [map_sub, sub_eq_zero] at h0
-  exact h0
+    descSemilinear n f hf (mk R A M n φ) = f φ :=
+  PaperLib.HochschildCohomology.BimoduleCohomology.descSemilinear_mk n f hf φ
 
 /-- A linear map on Hochschild cocycles vanishing on coboundaries descends to cohomology. -/
+@[expose]
 def desc (n : ℕ) {N' : Type*} [AddCommGroup N'] [Module R N']
     (f : hochschildBimoduleCocycles R A M n →ₗ[R] N')
     (hf : ∀ φ : hochschildBimoduleCocycles R A M n,
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
         hochschildBimoduleCoboundaries R A M n → f φ = 0) :
     hochschildBimoduleCohomology R A M n →ₗ[R] N' :=
-  descSemilinear n f hf
+  PaperLib.HochschildCohomology.BimoduleCohomology.desc n f hf
 
 /-- A descended linear map evaluates on the class of a cocycle as the original map. -/
 @[simp]
@@ -419,7 +316,7 @@ theorem desc_mk (n : ℕ) {N' : Type*} [AddCommGroup N'] [Module R N']
         hochschildBimoduleCoboundaries R A M n → f φ = 0)
     (φ : hochschildBimoduleCocycles R A M n) :
     desc n f hf (mk R A M n φ) = f φ :=
-  descSemilinear_mk n f hf φ
+  PaperLib.HochschildCohomology.BimoduleCohomology.desc_mk n f hf φ
 
 /-- Composing `desc` with `mk` recovers the original map on cocycles. -/
 @[simp]
@@ -429,7 +326,7 @@ theorem desc_comp_mk (n : ℕ) {N' : Type*} [AddCommGroup N'] [Module R N']
       (φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M) ∈
         hochschildBimoduleCoboundaries R A M n → f φ = 0) :
     desc n f hf ∘ₗ mk R A M n = f :=
-  LinearMap.ext (desc_mk n f hf)
+  PaperLib.HochschildCohomology.BimoduleCohomology.desc_comp_mk n f hf
 
 end Desc
 
@@ -437,36 +334,28 @@ end hochschildBimoduleCohomology
 
 /-- For a symmetric bimodule (`∀ a m, a • m = op a • m`), `H¹(A, M)` is linearly equivalent to
 the module of `1`-cocycles `Z¹(A, M)`. -/
-def hochschildBimoduleCohomologyOneEquivCocycles
+abbrev hochschildBimoduleCohomologyOneEquivCocycles
     (hcomm : ∀ (a : A) (m : M), a • m = op a • m) :
     hochschildBimoduleCohomology R A M 1 ≃ₗ[R] hochschildBimoduleCocycles R A M 1 :=
-  (LinearEquiv.ofBijective (hochschildBimoduleCohomology.mk R A M 1)
-    ⟨(injective_iff_map_eq_zero _).2 fun φ hφ ↦ by
-        rw [hochschildBimoduleCohomology.mk_eq_zero_iff,
-          hochschildBimoduleCoboundaries_one_eq_bot_of_comm R A M hcomm,
-          Submodule.mem_bot] at hφ
-        exact Subtype.ext hφ,
-      hochschildBimoduleCohomology.mk_surjective R A M 1⟩).symm
+  PaperLib.HochschildCohomology.BimoduleCohomology.oneEquivCocyclesOfComm R A M hcomm
 
 /-- Applying `hochschildBimoduleCohomologyOneEquivCocycles` to the class of a `1`-cocycle
 recovers the cocycle. -/
-@[simp]
 theorem hochschildBimoduleCohomologyOneEquivCocycles_mk
     (hcomm : ∀ (a : A) (m : M), a • m = op a • m)
     (φ : hochschildBimoduleCocycles R A M 1) :
     hochschildBimoduleCohomologyOneEquivCocycles R A M hcomm
         (hochschildBimoduleCohomology.mk R A M 1 φ) = φ :=
-  (hochschildBimoduleCohomologyOneEquivCocycles R A M hcomm).apply_symm_apply φ
+  PaperLib.HochschildCohomology.BimoduleCohomology.oneEquivCocyclesOfComm_mk R A M hcomm φ
 
 /-- The inverse of `hochschildBimoduleCohomologyOneEquivCocycles` maps a `1`-cocycle to its
 class in `H¹(A, M)`. -/
-@[simp]
 theorem hochschildBimoduleCohomologyOneEquivCocycles_symm_apply
     (hcomm : ∀ (a : A) (m : M), a • m = op a • m)
     (φ : hochschildBimoduleCocycles R A M 1) :
     (hochschildBimoduleCohomologyOneEquivCocycles R A M hcomm).symm φ =
       hochschildBimoduleCohomology.mk R A M 1 φ :=
-  rfl
+  PaperLib.HochschildCohomology.BimoduleCohomology.oneEquivCocyclesOfComm_symm_apply R A M hcomm φ
 
 end Complex
 
@@ -479,7 +368,7 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- An `R`-module `M` equipped with the symmetric `A`-bimodule structure induced by a character
 `ε : A →ₐ[R] R`: both `a • m` and `op a • m` act by `ε a • m`. Wrapped as a `def` type synonym
 so bimodule instances for distinct characters never overlap with each other or with `M`. -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 def CharacterBimodule (_ε : A →ₐ[R] R) (M : Type*) : Type _ := M
 
 namespace CharacterBimodule
@@ -487,9 +376,11 @@ namespace CharacterBimodule
 variable (ε : A →ₐ[R] R) (M : Type*)
 
 /-- Embed an element of `M` into `CharacterBimodule ε M`. -/
+@[expose]
 def of (m : M) : CharacterBimodule ε M := m
 
 /-- Extract the underlying element of `M` from `CharacterBimodule ε M`. -/
+@[expose]
 def val (m : CharacterBimodule ε M) : M := m
 
 variable {ε M}
@@ -566,6 +457,7 @@ instance : SMulCommClass A Aᵐᵒᵖ (CharacterBimodule ε M) where
 
 /-- Canonical `R`-linear equivalence between `CharacterBimodule ε M` and the underlying
 `R`-module `M`. -/
+@[expose]
 def equiv : CharacterBimodule ε M ≃ₗ[R] M where
   toFun := val ε M
   invFun := of ε M
@@ -612,7 +504,7 @@ variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- An `R`-module `M` equipped with the `(α, ε)`-bimodule structure induced by a representation
 `α : A →ₐ[R] Module.End R M` on the left and a character `ε : A →ₐ[R] R` on the right:
 `a • m = α a m` and `op a • m = ε a • m`. -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 def RepCharacterBimodule (_α : A →ₐ[R] Module.End R M) (_ε : A →ₐ[R] R) : Type _ := M
 
 namespace RepCharacterBimodule
@@ -620,9 +512,11 @@ namespace RepCharacterBimodule
 variable (α : A →ₐ[R] Module.End R M) (ε : A →ₐ[R] R)
 
 /-- Embed an element of `M` into `RepCharacterBimodule α ε`. -/
+@[expose]
 def of (m : M) : RepCharacterBimodule α ε := m
 
 /-- Extract the underlying element of `M` from `RepCharacterBimodule α ε`. -/
+@[expose]
 def val (m : RepCharacterBimodule α ε) : M := m
 
 variable {α ε}
@@ -683,6 +577,7 @@ instance : SMulCommClass A Aᵐᵒᵖ (RepCharacterBimodule α ε) where
 
 /-- Canonical `R`-linear equivalence between `RepCharacterBimodule α ε` and the underlying
 `R`-module `M`. -/
+@[expose]
 def equiv : RepCharacterBimodule α ε ≃ₗ[R] M where
   toFun := val α ε
   invFun := of α ε
@@ -742,6 +637,7 @@ variable {R A B C : Type*} [CommRing R] [Semiring A] [Algebra R A]
 
 /-- Pullback of `CharacterBimodule`-valued cochains along a character-preserving algebra
 homomorphism `φ : A →ₐ[R] B`. -/
+@[expose]
 def hochschildBimoduleCochainsComap {εA : A →ₐ[R] R} {εB : B →ₐ[R] R}
     (φ : A →ₐ[R] B) (_hε : εB.comp φ = εA) (M : Type*) [AddCommGroup M] [Module R M]
     (n : ℕ) :
@@ -806,15 +702,16 @@ theorem hochschildBimoduleCoboundary_comap {εA : A →ₐ[R] R} {εB : B →ₐ
       split_ifs <;> simp [map_mul]
 
 /-- Pullback sends `n`-cocycles to `n`-cocycles. -/
+@[expose]
 def hochschildBimoduleCocyclesComap {εA : A →ₐ[R] R} {εB : B →ₐ[R] R}
     (φ : A →ₐ[R] B) (hε : εB.comp φ = εA) (M : Type*) [AddCommGroup M] [Module R M]
     (n : ℕ) :
     hochschildBimoduleCocycles R B (CharacterBimodule εB M) n →ₗ[R]
       hochschildBimoduleCocycles R A (CharacterBimodule εA M) n where
   toFun c :=
-    ⟨hochschildBimoduleCochainsComap φ hε M n c.1, by
+    ⟨hochschildBimoduleCochainsComap φ hε M n c.val, by
       rw [mem_hochschildBimoduleCocycles_iff, hochschildBimoduleCoboundary_comap,
-        (mem_hochschildBimoduleCocycles_iff _ _ _).1 c.2, map_zero]⟩
+        (mem_hochschildBimoduleCocycles_iff _ _ _).1 c.property, map_zero]⟩
   map_add' c₁ c₂ := by ext a; simp
   map_smul' r c := by ext a; simp
 
@@ -826,7 +723,7 @@ theorem coe_hochschildBimoduleCocyclesComap {εA : A →ₐ[R] R} {εB : B →�
     ((hochschildBimoduleCocyclesComap φ hε M n c :
       hochschildBimoduleCocycles R A (CharacterBimodule εA M) n) :
         MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (CharacterBimodule εA M)) =
-      hochschildBimoduleCochainsComap φ hε M n c.1 :=
+      hochschildBimoduleCochainsComap φ hε M n c.val :=
   rfl
 
 /-- Pullback sends `n`-coboundaries to `n`-coboundaries. -/
@@ -1041,12 +938,12 @@ theorem normalizedTwoCocycleSub_map_one_right
 theorem mk_normalizedTwoCocycleSub
     (c : hochschildBimoduleCocycles R A (CharacterBimodule ε R) 2) :
     hochschildBimoduleCohomology.mk R A (CharacterBimodule ε R) 2
-        ⟨normalizedTwoCocycleSub ε c.1, normalizedTwoCocycleSub_mem_cocycles ε c.2⟩ =
+        ⟨normalizedTwoCocycleSub ε c.val, normalizedTwoCocycleSub_mem_cocycles ε c.property⟩ =
       hochschildBimoduleCohomology.mk R A (CharacterBimodule ε R) 2 c := by
   rw [hochschildBimoduleCohomology.mk_eq_mk_iff]
   refine (mem_hochschildBimoduleCoboundaries_succ_iff R A (CharacterBimodule ε R)).2 ?_
   refine ⟨-(MultilinearMap.ofSubsingleton (RingHom.id R) A (CharacterBimodule ε R) (0 : Fin 1)
-    (CharacterBimodule.equiv ε R (c.1 ![1, 1]) •
+    (CharacterBimodule.equiv ε R (c.val ![1, 1]) •
       ((CharacterBimodule.equiv ε R).symm.toLinearMap ∘ₗ ε.toLinearMap))), ?_⟩
   rw [map_neg]
   dsimp only [normalizedTwoCocycleSub]
@@ -1101,6 +998,7 @@ private theorem multilinear_two_zero_right
 /-- The `3 × 3` block-upper-triangular linear representation on `R × ker ε × R` attached to a
 `2`-cochain `c : A × A → R_ε` and an `R`-linear map `s : A →ₗ[R] R` (Bichon--Franz--Gerhold,
 Lemma 5.4). -/
+@[expose]
 def characterExtensionLinearMap
     (c : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ A) (CharacterBimodule ε R))
     (s : A →ₗ[R] R) :
@@ -1109,7 +1007,7 @@ def characterExtensionLinearMap
     { toFun v :=
         (ε a * v.1 + (c ![a, (v.2.1 : A)]).val + s a * v.2.2,
           ⟨a * (v.2.1 : A) + v.2.2 • (a - algebraMap R A (ε a)), by
-            have hy : ε (v.2.1 : A) = 0 := LinearMap.mem_ker.1 v.2.1.2
+            have hy : ε (v.2.1 : A) = 0 := LinearMap.mem_ker.1 v.2.1.property
             simp [LinearMap.mem_ker, hy]⟩,
           ε a * v.2.2)
       map_add' v w := by
@@ -1171,7 +1069,7 @@ theorem characterExtensionLinearMap_apply
     characterExtensionLinearMap ε c s a (x, y, z) =
       (ε a * x + (c ![a, (y : A)]).val + s a * z,
         ⟨a * (y : A) + z • (a - algebraMap R A (ε a)), by
-          have hy : ε (y : A) = 0 := LinearMap.mem_ker.1 y.2
+          have hy : ε (y : A) = 0 := LinearMap.mem_ker.1 y.property
           simp [LinearMap.mem_ker, hy]⟩,
         ε a * z) :=
   rfl
@@ -1239,7 +1137,7 @@ theorem isAlgHom_characterExtension_neg_iff
           multilinear_two_add_right, multilinear_two_sub_right, multilinear_two_smul_right,
           Algebra.algebraMap_eq_smul_one, h1r a, CharacterBimodule.val_add,
           CharacterBimodule.val_rsmul, smul_zero, sub_zero, smul_eq_mul, hs a b, map_mul]
-        have hy : ε (y : A) = 0 := LinearMap.mem_ker.1 y.2
+        have hy : ε (y : A) = 0 := LinearMap.mem_ker.1 y.property
         have hc2 := (mem_cocycles_two_iff ε c).1 hc a b (y : A)
         rw [hy, zero_mul, sub_zero] at hc2
         have hc2' : (c ![a * b, (y : A)]).val =
@@ -1259,6 +1157,7 @@ theorem isAlgHom_characterExtension_neg_iff
 
 /-- The unital `R`-algebra homomorphism `A →ₐ[R] Module.End R (R × ker ε × R)` associated to a
 normalized `2`-cocycle `c` and a splitting `s` satisfying `c = -δ¹ s`. -/
+@[expose]
 def characterExtension
     {c : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ A) (CharacterBimodule ε R)}
     (hc : c ∈ hochschildBimoduleCocycles R A (CharacterBimodule ε R) 2)
@@ -1289,18 +1188,18 @@ theorem characterExtension_apply
 `characterExtensionLinearMap ε c s` a unital `R`-algebra homomorphism. -/
 theorem mk_two_eq_zero_iff_exists_characterExtension
     {c : hochschildBimoduleCocycles R A (CharacterBimodule ε R) 2}
-    (h11 : c.1 ![1, 1] = 0) :
+    (h11 : c.val ![1, 1] = 0) :
     hochschildBimoduleCohomology.mk R A (CharacterBimodule ε R) 2 c = 0 ↔
-      ∃ s : A →ₗ[R] R, characterExtensionLinearMap ε c.1 s 1 = 1 ∧
-        ∀ a b : A, characterExtensionLinearMap ε c.1 s (a * b) =
-          characterExtensionLinearMap ε c.1 s a * characterExtensionLinearMap ε c.1 s b := by
+      ∃ s : A →ₗ[R] R, characterExtensionLinearMap ε c.val s 1 = 1 ∧
+        ∀ a b : A, characterExtensionLinearMap ε c.val s (a * b) =
+          characterExtensionLinearMap ε c.val s a * characterExtensionLinearMap ε c.val s b := by
   rw [hochschildBimoduleCohomology.mk_eq_zero_iff, mem_hochschildBimoduleCoboundaries_succ_iff]
   constructor
   · rintro ⟨ψ, hψ⟩
     let s : A →ₗ[R] R := -((CharacterBimodule.equiv ε R).toLinearMap ∘ₗ
       (MultilinearMap.ofSubsingleton (RingHom.id R) A
         (CharacterBimodule ε R) (0 : Fin 1)).symm ψ)
-    refine ⟨s, (isAlgHom_characterExtension_neg_iff ε c.2 h11 s).2 ?_⟩
+    refine ⟨s, (isAlgHom_characterExtension_neg_iff ε c.property h11 s).2 ?_⟩
     have hof : MultilinearMap.ofSubsingleton (RingHom.id R) A (CharacterBimodule ε R) (0 : Fin 1)
         ((CharacterBimodule.equiv ε R).symm.toLinearMap ∘ₗ s) = -ψ := by
       ext a
@@ -1309,7 +1208,7 @@ theorem mk_two_eq_zero_iff_exists_characterExtension
       simp [s, MultilinearMap.ofSubsingleton]
     rw [hof, map_neg, neg_neg, hψ]
   · rintro ⟨s, hs⟩
-    have hceq := (isAlgHom_characterExtension_neg_iff ε c.2 h11 s).1 hs
+    have hceq := (isAlgHom_characterExtension_neg_iff ε c.property h11 s).1 hs
     refine ⟨-(MultilinearMap.ofSubsingleton (RingHom.id R) A (CharacterBimodule ε R) (0 : Fin 1)
       ((CharacterBimodule.equiv ε R).symm.toLinearMap ∘ₗ s)), ?_⟩
     rw [map_neg, ← hceq]

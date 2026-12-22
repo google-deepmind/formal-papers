@@ -12,7 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 
 /-!
@@ -24,8 +24,7 @@ unital $C^*$-algebras under standard Lean axioms:
 1. **Block-operator $C^*$-matrix isomorphism and positivity**: the canonical $*$-algebra
    isomorphism `PaperLib.CStarMatrix.blockCLMStarAlgEquiv` identifying
    `CStarMatrix ι ι (H →L[ℂ] H)` with bounded operators on `PiLp 2 (fun _ : ι ↦ H)`, together with
-   quadratic-form positivity criteria `PaperLib.CStarMatrix.clm_nonneg_iff_blockCLM` and
-   `PaperLib.CStarMatrix.clm_nonneg_iff`.
+   the quadratic-form positivity criterion `PaperLib.CStarMatrix.clm_nonneg_iff_blockCLM`.
 2. **Operator systems and Krein's positive extension theorem**:
    `PaperLib.Submodule.IsOperatorSystem`, `PaperLib.Submodule.IsCompletelyPositiveOn`, Krein's
    positive linear functional extension theorem on operator systems
@@ -50,8 +49,9 @@ unital $C^*$-algebras under standard Lean axioms:
 
 ## Main results
 
-- `PaperLib.CStarMatrix.clm_nonneg_iff_blockCLM`, `PaperLib.CStarMatrix.clm_nonneg_iff`:
-  quadratic-form positivity characterizations for finite matrices of Hilbert-space operators.
+- `PaperLib.CStarMatrix.clm_nonneg_iff_blockCLM`:
+  quadratic-form positivity characterization for finite matrices of Hilbert-space operators on
+  `PiLp 2 (fun _ : ι ↦ H)`.
 - `PaperLib.Submodule.exists_positive_extension_of_isOperatorSystem`,
   `PaperLib.CStarAlgebra.exists_positiveLinearMap_extension`: Krein's positive functional extension
   theorem on operator systems and along injective unital $*$-homomorphisms.
@@ -73,6 +73,8 @@ unital $C^*$-algebras under standard Lean axioms:
   DOI `10.1090/gsm/088`.
 - K. R. Davidson, *$C^*$-Algebras by Example*, Fields Institute Monographs **6**, Amer. Math. Soc.,
   1996, DOI `10.1090/fim/006`.
+* Thomas Sinclair, *A short proof of the existence of the injective envelope of an operator
+  space*, arXiv:2507.10931 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -176,14 +178,6 @@ theorem clm_nonneg_iff_blockCLM {H : Type*} [NormedAddCommGroup H]
       exact ⟨by simpa only [Complex.conj_re, Complex.zero_re] using h1,
         by simp only [Complex.conj_im, Complex.zero_im, ← h2, neg_zero]⟩
     exact Complex.le_def.mp hpos |> fun ⟨h1, h2⟩ ↦ ⟨Complex.ext rfl h2, h1⟩
-
-/-- Positivity of a finite block operator matrix in `CStarMatrix ι ι (H →L[ℂ] H)` characterized via
-all vector quadratic forms `∑ i, ∑ j, ⟪v i, M i j (v j)⟫_ℂ` on `v : ι → H`. -/
-theorem clm_nonneg_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] {ι : Type*} [Fintype ι] {M : _root_.CStarMatrix ι ι (H →L[ℂ] H)} :
-    0 ≤ M ↔ ∀ v : ι → H, 0 ≤ ∑ i : ι, ∑ j : ι, ⟪v i, M i j (v j)⟫_ℂ :=
-  (clm_nonneg_iff_blockCLM M).trans
-    ⟨fun h v ↦ h (WithLp.toLp 2 v), fun h ξ ↦ h ξ.ofLp⟩
 
 end BlockCLM
 
@@ -324,8 +318,8 @@ theorem exists_positive_extension_of_isOperatorSystem {A : Type*} [CStarAlgebra 
     rw [map_sub, map_smul, smul_eq_mul, hone_eq, ← Complex.ofReal_mul, mul_comm] at hf1
     rw [map_add, map_smul, smul_eq_mul, hone_eq, ← Complex.ofReal_mul, mul_comm] at hf2
     simpa [_root_.Submodule.norm_coe] using complex_nonneg_of_selfAdjoint_sub_norm_le hf1 hf2
-  have hmap_star : ∀ x : S, f ⟨star (x : A), hS.star_mem x.2⟩ = star (f x) := fun x ↦ by
-    let xs : S := ⟨star (x : A), hS.star_mem x.2⟩
+  have hmap_star : ∀ x : S, f ⟨star (x : A), hS.star_mem x.property⟩ = star (f x) := fun x ↦ by
+    let xs : S := ⟨star (x : A), hS.star_mem x.property⟩
     let h₁ : S := (2⁻¹ : ℂ) • (x + xs)
     let h₂ : S := (-(2⁻¹ : ℂ) * Complex.I) • (x - xs)
     have hh₁ : IsSelfAdjoint (h₁ : A) := by
@@ -376,7 +370,7 @@ theorem exists_positive_extension_of_isOperatorSystem {A : Type*} [CStarAlgebra 
         rw [show c * f x = (star (f x) * f x) / (‖f x‖ : ℂ) by simp [c, div_mul_eq_mul_div], hcm]
         field_simp [hpos]
       let b : S := c • x
-      let h : S := (2⁻¹ : ℂ) • (b + ⟨star (b : A), hS.star_mem b.2⟩)
+      let h : S := (2⁻¹ : ℂ) • (b + ⟨star (b : A), hS.star_mem b.property⟩)
       have hh : IsSelfAdjoint (h : A) := by
         rw [IsSelfAdjoint, _root_.Submodule.coe_smul, _root_.Submodule.coe_add, star_smul, star_add,
           star_star]
@@ -447,8 +441,8 @@ theorem exists_cp_extension_cstarMatrix {A : Type*} [CStarAlgebra A] [PartialOrd
   classical
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · refine ⟨⟨0, fun k M _ ↦ ?_⟩, fun x ↦ by ext i; exact i.elim0⟩
-    rw [show M.map (0 : A →ₗ[ℂ] _root_.CStarMatrix (Fin 0) (Fin 0) ℂ) = 0 from by
-      ext _ _ i; exact i.elim0]
+    exact (show M.map (0 : A →ₗ[ℂ] _root_.CStarMatrix (Fin 0) (Fin 0) ℂ).toFun = 0 from by
+      ext _ _ i; exact i.elim0) ▸ le_rfl
   let MS : _root_.Submodule ℂ (_root_.CStarMatrix (Fin n) (Fin n) A) :=
     { carrier := {M | ∀ i j, M i j ∈ S}, zero_mem' := fun _ _ ↦ S.zero_mem,
       add_mem' := fun hM hN i j ↦ S.add_mem (hM i j) (hN i j),
@@ -457,19 +451,19 @@ theorem exists_cp_extension_cstarMatrix {A : Type*} [CStarAlgebra A] [PartialOrd
     by_cases hij : i = j <;> simp [hij, _root_.CStarMatrix.one_apply, hS.one_mem, S.zero_mem],
     fun M hM i j ↦ hS.star_mem (hM j i)⟩
   let sφ : MS →ₗ[ℂ] ℂ :=
-    { toFun := fun M ↦ ∑ i : Fin n, ∑ j : Fin n, φ ⟨M.1 i j, M.2 i j⟩ i j
+    { toFun := fun M ↦ ∑ i : Fin n, ∑ j : Fin n, φ ⟨M.val i j, M.property i j⟩ i j
       map_add' := fun M N ↦ by
-        simp_rw [show ∀ i j, (⟨(M + N).1 i j, (M + N).2 i j⟩ : S) =
-          ⟨M.1 i j, M.2 i j⟩ + ⟨N.1 i j, N.2 i j⟩ from fun _ _ ↦ rfl, map_add,
+        simp_rw [show ∀ i j, (⟨(M + N).val i j, (M + N).property i j⟩ : S) =
+          ⟨M.val i j, M.property i j⟩ + ⟨N.val i j, N.property i j⟩ from fun _ _ ↦ rfl, map_add,
           _root_.CStarMatrix.add_apply, Finset.sum_add_distrib]
       map_smul' := fun c M ↦ by
-        simp_rw [show ∀ i j, (⟨(c • M).1 i j, (c • M).2 i j⟩ : S) =
-          c • ⟨M.1 i j, M.2 i j⟩ from fun _ _ ↦ rfl, map_smul,
+        simp_rw [show ∀ i j, (⟨(c • M).val i j, (c • M).property i j⟩ : S) =
+          c • ⟨M.val i j, M.property i j⟩ from fun _ _ ↦ rfl, map_smul,
           _root_.CStarMatrix.smul_apply, smul_eq_mul, Finset.mul_sum, RingHom.id_apply] }
   have hsφ_pos : ∀ M : MS, 0 ≤ (M : _root_.CStarMatrix (Fin n) (Fin n) A) → 0 ≤ sφ M := by
     intro M hM
     let N : _root_.CStarMatrix (Fin n) (Fin n) S :=
-      _root_.CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨M.1 i j, M.2 i j⟩)
+      _root_.CStarMatrix.ofMatrix (Matrix.of fun i j ↦ ⟨M.val i j, M.property i j⟩)
     have hflat : 0 ≤ _root_.CStarMatrix.blockNonUnitalStarAlgEquiv (N.map φ) :=
       (_root_.CStarMatrix.blockNonUnitalStarAlgEquiv_nonneg_iff _).mpr
         (hφ n N (by rwa [show N.map S.subtype = M from by ext; rfl]))
@@ -564,20 +558,20 @@ theorem exists_cp_extension_cstarMatrix {A : Type*} [CStarAlgebra A] [PartialOrd
   refine ⟨⟨ψL, hψ_cp⟩, fun x ↦ ?_⟩
   ext i j
   let M : MS := ⟨_root_.CStarMatrix.ofMatrix (Matrix.single i j (x : A)), fun a b ↦ by
-    by_cases ha : i = a <;> by_cases hb : j = b <;> simp [ha, hb, x.2, S.zero_mem]⟩
+    by_cases ha : i = a <;> by_cases hb : j = b <;> simp [ha, hb, x.property, S.zero_mem]⟩
   change s M = φ x i j
   rw [hs_ext M]
-  change (∑ a : Fin n, ∑ b : Fin n, φ ⟨M.1 a b, M.2 a b⟩ a b) = φ x i j
+  change (∑ a : Fin n, ∑ b : Fin n, φ ⟨M.val a b, M.property a b⟩ a b) = φ x i j
   rw [Finset.sum_eq_single i]
   · rw [Finset.sum_eq_single j]
-    · rw [show (⟨M.1 i j, M.2 i j⟩ : S) = x from by ext; simp [M]]
+    · rw [show (⟨M.val i j, M.property i j⟩ : S) = x from by ext; simp [M]]
     · intro b _ hb
-      rw [show (⟨M.1 i b, M.2 i b⟩ : S) = 0 from by ext; simp [M, hb.symm], map_zero]
+      rw [show (⟨M.val i b, M.property i b⟩ : S) = 0 from by ext; simp [M, hb.symm], map_zero]
       rfl
     · exact fun hj ↦ absurd (Finset.mem_univ j) hj
   · intro a _ ha
     refine Finset.sum_eq_zero fun b _ ↦ ?_
-    rw [show (⟨M.1 a b, M.2 a b⟩ : S) = 0 from by ext; simp [M, ha.symm], map_zero]
+    rw [show (⟨M.val a b, M.property a b⟩ : S) = 0 from by ext; simp [M, ha.symm], map_zero]
     rfl
   · exact fun hi ↦ absurd (Finset.mem_univ i) hi
 
@@ -695,6 +689,7 @@ private lemma exists_cp_extension_finiteDim_compression {A H : Type*} [CStarAlge
   let Φ : A →CP (H →L[ℂ] H) :=
     { toLinearMap := liftOp.comp Ψ.toLinearMap
       map_cstarMatrix_nonneg' := fun k M hM ↦ by
+        change 0 ≤ M.map (liftOp.comp Ψ.toLinearMap)
         rw [show M.map (liftOp.comp Ψ.toLinearMap) = (M.map Ψ).map liftOp from by ext p q; rfl]
         exact hlift_cp k (M.map Ψ) (Ψ.map_cstarMatrix_nonneg M hM) }
   have hlift_compress (T : H →L[ℂ] H) :
@@ -760,14 +755,16 @@ theorem exists_cp_extension_hilbert {A H : Type*} [CStarAlgebra A] [PartialOrder
   have : Nonempty Idx := ⟨⟨⊥, inferInstance⟩⟩
   let _ : Preorder Idx := Preorder.lift Subtype.val
   have : IsDirected Idx (· ≤ ·) := ⟨fun F₁ F₂ ↦ by
-    have := F₁.2; have := F₂.2
-    exact ⟨⟨F₁.1 ⊔ F₂.1, inferInstance⟩,
-      show F₁.1 ≤ F₁.1 ⊔ F₂.1 from le_sup_left, show F₂.1 ≤ F₁.1 ⊔ F₂.1 from le_sup_right⟩⟩
+    have := F₁.property; have := F₂.property
+    exact ⟨⟨F₁.val ⊔ F₂.val, inferInstance⟩,
+      show F₁.val ≤ F₁.val ⊔ F₂.val from le_sup_left, show F₂.val ≤
+          F₁.val ⊔ F₂.val from le_sup_right⟩⟩
   have hex (F : Idx) : ∃ Φ : A →CP (H →L[ℂ] H), (∀ a : A, ‖Φ a‖ ≤ ‖φ ⟨1, hS.one_mem⟩‖ * ‖a‖) ∧
-      ∀ s : S, have := F.2; have : CompleteSpace F.1 := FiniteDimensional.completeSpace ℂ F.1
-        Φ s = F.1.starProjection.comp ((φ s).comp F.1.starProjection) := by
-    have := F.2; have : CompleteSpace F.1 := FiniteDimensional.completeSpace ℂ F.1
-    exact exists_cp_extension_finiteDim_compression S hS φ hφ F.1
+      ∀ s : S, have := F.property; have : CompleteSpace F.val :=
+          FiniteDimensional.completeSpace ℂ F.val
+        Φ s = F.val.starProjection.comp ((φ s).comp F.val.starProjection) := by
+    have := F.property; have : CompleteSpace F.val := FiniteDimensional.completeSpace ℂ F.val
+    exact exists_cp_extension_finiteDim_compression S hS φ hφ F.val
   choose ΦF hΦF_bound hΦF_ext using hex
   let Kset (a : A) : Set (H →WOT[ℂ] H) :=
     ContinuousLinearMapWOT.ofCLM '' Metric.closedBall 0 (‖φ ⟨1, hS.one_mem⟩‖ * ‖a‖)
@@ -838,13 +835,13 @@ theorem exists_cp_extension_hilbert {A H : Type*} [CStarAlgebra A] [PartialOrder
   filter_upwards [Filter.eventually_ge_atTop F₀] with F hF
   rw [show ContinuousLinearMapWOT.toCLM (net F (s : A)) = ΦF F s from
     ContinuousLinearMapWOT.toCLM_ofCLM _]
-  have := F.2; have : CompleteSpace F.1 := FiniteDimensional.completeSpace ℂ F.1
-  have huP : F.1.starProjection u = u :=
+  have := F.property; have : CompleteSpace F.val := FiniteDimensional.completeSpace ℂ F.val
+  have huP : F.val.starProjection u = u :=
     _root_.Submodule.starProjection_eq_self_iff.mpr (hF (_root_.Submodule.subset_span (by simp)))
-  have hvP : F.1.starProjection v = v :=
+  have hvP : F.val.starProjection v = v :=
     _root_.Submodule.starProjection_eq_self_iff.mpr (hF (_root_.Submodule.subset_span (by simp)))
   rw [hΦF_ext F s, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hvP,
-    ← F.1.inner_starProjection_left_eq_right u (φ s v), huP]
+    ← F.val.inner_starProjection_left_eq_right u (φ s v), huP]
 
 end ArvesonHilbert
 
@@ -875,7 +872,7 @@ theorem exists_positiveLinearMap_extension {ι : B →⋆ₐ[ℂ] A} (hι : Func
   let e : S ≃ₗ[ℂ] B := (LinearEquiv.ofInjective ι.toLinearMap hι).symm
   have he_ι (b : B) : e ⟨ι b, ⟨b, rfl⟩⟩ = b :=
     (LinearEquiv.ofInjective ι.toLinearMap hι).symm_apply_apply b
-  have hι_e (x : S) : ι (e x) = x.1 :=
+  have hι_e (x : S) : ι (e x) = x.val :=
     congrArg Subtype.val ((LinearEquiv.ofInjective ι.toLinearMap hι).apply_symm_apply x)
   have hf_pos : ∀ x : S, 0 ≤ (x : A) → 0 ≤ (f.toLinearMap.comp e.toLinearMap) x := by
     intro x hx
@@ -892,7 +889,7 @@ theorem exists_positiveLinearMap_extension {ι : B →⋆ₐ[ℂ] A} (hι : Func
   refine ⟨g, (monotone_iff_map_nonneg g).mpr hg_pos, fun b ↦ ?_⟩
   have h := hg_ext ⟨ι b, ⟨b, rfl⟩⟩
   change g (ι b) = f.toLinearMap b
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, he_ι b] using h
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_ι b] using h
 
 /-- **Arveson's Extension Theorem along an injective unital `⋆`-homomorphism**: any completely
 positive map `Φ : B →CP (H →L[ℂ] H)` on a unital C⋆-algebra `B` embedded via an injective unital
@@ -904,7 +901,7 @@ theorem arveson_extension {ι : B →⋆ₐ[ℂ] A} (hι : Function.Injective ι
   let e : S ≃ₗ[ℂ] B := (LinearEquiv.ofInjective ι.toLinearMap hι).symm
   have he_ι (b : B) : e ⟨ι b, ⟨b, rfl⟩⟩ = b :=
     (LinearEquiv.ofInjective ι.toLinearMap hι).symm_apply_apply b
-  have hι_e (x : S) : ι (e x) = x.1 :=
+  have hι_e (x : S) : ι (e x) = x.val :=
     congrArg Subtype.val ((LinearEquiv.ofInjective ι.toLinearMap hι).apply_symm_apply x)
   let φ : S →ₗ[ℂ] (H →L[ℂ] H) := Φ.toLinearMap.comp e.toLinearMap
   have hφ_cp : PaperLib.Submodule.IsCompletelyPositiveOn S φ := by
@@ -926,7 +923,7 @@ theorem arveson_extension {ι : B →⋆ₐ[ℂ] A} (hι : Function.Injective ι
   refine ⟨Ψ, fun b ↦ ?_⟩
   have h := hΨ_ext ⟨ι b, ⟨b, rfl⟩⟩
   change Ψ (ι b) = Φ.toLinearMap b
-  simpa only [φ, LinearMap.comp_apply, LinearEquiv.coe_coe, he_ι b] using h
+  simpa only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_ι b] using h
 
 /-- **Finite-dimensional Arveson extension theorem along an injective unital `⋆`-homomorphism**:
 any completely positive map from `B` into bounded operators on `EuclideanSpace ℂ (Fin n)` extends

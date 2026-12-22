@@ -65,6 +65,11 @@ theorems:
   `not_continuous_indicator_singleton_zero`, `exists_isBaireClassOne_not_continuous_real`,
   `measurable_indicator_rat_range`, `not_isBaireClassOne_indicator_rat_range`,
   `exists_not_isBaireClassOne_real`, `exists_isBaireClassOne_rat_real_continuousAt_empty`.
+
+## References
+
+* Wanshan Lin, Xueting Tian, *Uniqueness Of Ergodic Optimization Of Top Lyapunov Exponent For
+  Typical Matrix Cocycles*, arXiv:2112.12451 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -55,6 +55,12 @@ lag-ordered higher-order difference equations $x_{n+1} = f(x_n, x_{n-1}, \dots, 
   `Dynamics.isLocallyAsymptoticallyStable_isLagSolution_clarkSinStep`,
   `Dynamics.not_isSchurStable_clarkCompanion_zero_neg_one`,
   `Dynamics.not_isDiscreteLocallyAsymptoticallyStable_lagShiftMap_neg_snd`.
+
+## References
+
+* Erkan Taşdemir, Melih Göcen, Yüksel Soykan, *Global Dynamical Behaviours and Periodicity of a
+  Certain Quadratic-Rational Difference Equation with Delay*, arXiv:2112.09983 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

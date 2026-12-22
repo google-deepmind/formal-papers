@@ -55,6 +55,12 @@ standard Lean axioms.
   `(A4)` via two distinct global solutions starting from `0` for `f(u) = 2 √|u|`.
 * `QuasilinearEvolution.not_exists_isQuasilinearSolutionOn_sq_of_one_lt`: sharpness of finite local
   lifespan `T < ⊤` via Riccati blow-up `f(u) = u^2` satisfying all of `(A1)`–`(A4)`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -316,13 +322,13 @@ theorem isIntertwinedCommutator_iff_conjByEquiv {ι : Y →L[ℝ] X} (hι : Func
       simpa only [mem_conjByEquiv_domain_iff, mem_partInSubspace_domain_iff,
         LinearPMap.vadd_domain] using hmem
     · have hx_conj : (x : X) ∈ (conjByEquiv S (partInSubspace (A u) ι hι)).domain := by
-        rw [hconj u, LinearPMap.vadd_domain]; exact x.2
-      have hval := LinearPMap.congr_fun (hconj u) hx_conj x.2
+        rw [hconj u, LinearPMap.vadd_domain]; exact x.property
+      have hval := LinearPMap.congr_fun (hconj u) hx_conj x.property
       rw [conjByEquiv_apply, LinearPMap.vadd_apply] at hval
       have hz_part : partInSubspace (A u) ι hι ⟨S.symm (x : X), hx_conj⟩ = z :=
         (partInSubspace_apply_eq_iff (A u) ι hι ⟨S.symm (x : X), hx_conj⟩ z).mpr hz
       rw [hz_part] at hval
-      have hx_eq : (⟨(x : X), x.2⟩ : (A u).domain) = x := Subtype.ext rfl
+      have hx_eq : (⟨(x : X), x.property⟩ : (A u).domain) = x := Subtype.ext rfl
       rw [hx_eq] at hval
       simpa only [ContinuousLinearMap.coe_coe, add_comm] using hval
 
@@ -475,7 +481,7 @@ private lemma isDissipative_subScalar_neg_of_inner_ge {G : X →ₗ.[ℝ] X} {ω
   rw [isDissipative_iff_real_inner_nonpos]
   intro w
   have hwG : (w : X) ∈ G.domain := by
-    simpa only [LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.2
+    simpa only [LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.property
   have hLw : LinearPMap.subScalar (-G) ω w = -G ⟨(w : X), hwG⟩ - ω • (w : X) := by
     rw [LinearPMap.subScalar_apply, LinearPMap.neg_apply]
   rw [hLw, inner_sub_left, inner_neg_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
@@ -500,10 +506,10 @@ theorem surjective_add_smul_of_isClosed_of_denseRange {G : X →ₗ.[ℝ] X} {ω
   have hmu : 0 < lam - ω := sub_pos.mpr hlam
   have hcoercive : ∀ w : G.domain, (lam - ω) * ‖(w : X)‖ ≤ ‖G w + lam • (w : X)‖ := fun w ↦ by
     have hwL : (w : X) ∈ L.domain := by
-      simpa only [L, LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.2
+      simpa only [L, LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.property
     have hval : (lam - ω) • (w : X) - L ⟨(w : X), hwL⟩ = G w + lam • (w : X) := by
       rw [LinearPMap.subScalar_apply, LinearPMap.neg_apply]
-      have hsub : (⟨(w : X), _⟩ : (-G).domain) = ⟨(w : X), w.2⟩ := rfl
+      have hsub : (⟨(w : X), _⟩ : (-G).domain) = ⟨(w : X), w.property⟩ := rfl
       rw [hsub]; module
     have h := hL_diss (lam - ω) hmu ⟨(w : X), hwL⟩
     rwa [hval] at h
@@ -555,7 +561,7 @@ theorem exists_semigroup_neg_of_quasiMAccretive {G : X →ₗ.[ℝ] X} {ω : ℝ
       fun y ↦ ?_
     obtain ⟨w, hw⟩ := hsurj y
     have hwL : (w : X) ∈ L.domain := by
-      simpa only [L, LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.2
+      simpa only [L, LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.property
     refine ⟨⟨(w : X), hwL⟩, ?_⟩
     change (lam - ω) • (w : X) - L ⟨(w : X), hwL⟩ = y
     rw [LinearPMap.subScalar_apply, LinearPMap.neg_apply, ← hw]; module
@@ -597,7 +603,7 @@ theorem neg_inner_le_of_generator_eq_neg {T : StronglyContinuousSemigroup X} {G 
     rw [StronglyContinuousSemigroup.expShiftContraction_toStronglyContinuousSemigroup,
       StronglyContinuousSemigroup.generator_expShift, hgen, LinearPMap.subScalar_domain,
       LinearPMap.neg_domain]
-    exact w.2
+    exact w.property
   have hinner := C.real_inner_generator_nonpos ⟨(w : X), hwC⟩
   have hval : C.toStronglyContinuousSemigroup.generator ⟨(w : X), hwC⟩ =
       -G w - ω • (w : X) := by
@@ -605,7 +611,7 @@ theorem neg_inner_le_of_generator_eq_neg {T : StronglyContinuousSemigroup X} {G 
       rw [StronglyContinuousSemigroup.expShiftContraction_toStronglyContinuousSemigroup,
         StronglyContinuousSemigroup.generator_expShift, hgen]
     have hwL : (w : X) ∈ (LinearPMap.subScalar (-G) ω).domain := by
-      simpa only [LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.2
+      simpa only [LinearPMap.subScalar_domain, LinearPMap.neg_domain] using w.property
     rw [LinearPMap.congr_fun hgenC hwC hwL, LinearPMap.subScalar_apply, LinearPMap.neg_apply]; rfl
   rw [hval, inner_sub_left, inner_neg_left, real_inner_smul_left,
     real_inner_self_eq_norm_sq] at hinner

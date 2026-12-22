@@ -50,6 +50,10 @@ probability measures on an arbitrary type $X$:
   `OptimalTransport.FiniteProbMeasure.tvDist_eq_sum_pos_diff`,
   `OptimalTransport.FiniteProbMeasure.tvDist_eq_one_sub_sum_min`,
   `OptimalTransport.FiniteProbMeasure.tvDist_eq_measure_tvDist`.
+
+## References
+
+* Bart Jacobs, *Drawing with Distance*, arXiv:2405.18182 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +106,7 @@ theorem nonempty (μ : FiniteProbMeasure X) : Nonempty X := ⟨μ.support_nonemp
 /-- Canonical equivalence between `FiniteProbMeasure X` and `{η : X →₀ ℝ // η.IsProbMeasure}`. -/
 def equivFinsuppProbMeasure : FiniteProbMeasure X ≃ {η : X →₀ ℝ // η.IsProbMeasure} where
   toFun μ := ⟨μ.toFun, μ.isProbMeasure_toFun⟩
-  invFun η := ⟨η.1, η.2.nonneg, η.2.mass_eq_one⟩
+  invFun η := ⟨η.val, η.property.nonneg, η.property.mass_eq_one⟩
   left_inv _ := rfl
   right_inv _ := Subtype.ext rfl
 
@@ -110,7 +114,7 @@ def equivFinsuppProbMeasure : FiniteProbMeasure X ≃ {η : X →₀ ℝ // η.I
 lemma equivFinsuppProbMeasure_def :
     (equivFinsuppProbMeasure : FiniteProbMeasure X ≃ {η : X →₀ ℝ // η.IsProbMeasure}) =
       { toFun := fun μ ↦ ⟨μ.toFun, μ.isProbMeasure_toFun⟩
-        invFun := fun η ↦ ⟨η.1, η.2.nonneg, η.2.mass_eq_one⟩
+        invFun := fun η ↦ ⟨η.val, η.property.nonneg, η.property.mass_eq_one⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ Subtype.ext rfl } := by
   rfl
@@ -118,13 +122,13 @@ lemma equivFinsuppProbMeasure_def :
 /-- Forward evaluation of `FiniteProbMeasure.equivFinsuppProbMeasure`. -/
 @[simp, grind =]
 lemma equivFinsuppProbMeasure_apply (μ : FiniteProbMeasure X) :
-    (equivFinsuppProbMeasure μ).1 = μ.toFun := by
+    (equivFinsuppProbMeasure μ).val = μ.toFun := by
   rfl
 
 /-- Inverse evaluation of `FiniteProbMeasure.equivFinsuppProbMeasure`. -/
 @[simp, grind =]
 lemma equivFinsuppProbMeasure_symm_apply (η : {η : X →₀ ℝ // η.IsProbMeasure}) (x : X) :
-    (equivFinsuppProbMeasure.symm η).toFun x = η.1 x := by
+    (equivFinsuppProbMeasure.symm η).toFun x = η.val x := by
   rfl
 
 /-- Canonical equivalence between `FiniteProbMeasure X` and `Convexity.StdSimplex ℝ X`. -/
@@ -181,13 +185,13 @@ lemma equivPMFFiniteSupport_def :
 /-- Forward evaluation of `FiniteProbMeasure.equivPMFFiniteSupport`. -/
 @[simp, grind =]
 lemma equivPMFFiniteSupport_apply (μ : FiniteProbMeasure X) :
-    (equivPMFFiniteSupport μ).1 = μ.toPMF := by
+    (equivPMFFiniteSupport μ).val = μ.toPMF := by
   rfl
 
 /-- Inverse evaluation of `FiniteProbMeasure.equivPMFFiniteSupport`. -/
 @[simp, grind =]
 lemma equivPMFFiniteSupport_symm_apply (p : {p : PMF X // p.support.Finite}) (x : X) :
-    (equivPMFFiniteSupport.symm p).toFun x = (p.1 x).toReal := by
+    (equivPMFFiniteSupport.symm p).toFun x = (p.val x).toReal := by
   rfl
 
 end Core
@@ -201,7 +205,7 @@ variable {X Y Z W X' Y' : Type*}
 /-- Pointwise evaluation of the Dirac measure `dirac x` under `[DecidableEq X]`. -/
 theorem dirac_apply [DecidableEq X] (x y : X) :
     (dirac x).toFun y = if x = y then 1 else 0 :=
-  Finsupp.single_apply
+  Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 /-- Evaluation of `(dirac x).toFun` at `x` without requiring `[DecidableEq X]`. -/
 theorem dirac_apply_same (x : X) : (dirac x).toFun x = 1 :=
@@ -318,9 +322,9 @@ lemma flatten_def (M : FiniteProbMeasure (FiniteProbMeasure X)) :
 lemma flatten_apply (M : FiniteProbMeasure (FiniteProbMeasure X)) (x : X) :
     M.flatten.toFun x = ∑ μ ∈ M.support, M.toFun μ * μ.toFun x := by
   change (Finsupp.linearCombination ℝ FiniteProbMeasure.toFun M.toFun) x = _
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
-  rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 /-- Left monad unit law `(dirac μ).flatten = μ` for `FiniteProbMeasure.flatten`. -/
 @[simp]
@@ -347,9 +351,9 @@ lemma bind_def (μ : FiniteProbMeasure X) (K : X → FiniteProbMeasure Y) :
 lemma bind_apply (μ : FiniteProbMeasure X) (K : X → FiniteProbMeasure Y) (y : Y) :
     (μ.bind K).toFun y = ∑ x ∈ μ.support, μ.toFun x * (K x).toFun y := by
   change (Finsupp.linearCombination ℝ (fun x ↦ (K x).toFun) μ.toFun) y = _
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 /-- Relationship `μ.bind K = (μ.map K).flatten` between bind, map, and flatten. -/
 theorem bind_eq_flatten_map (μ : FiniteProbMeasure X) (K : X → FiniteProbMeasure Y) :
@@ -600,7 +604,7 @@ lemma piFin_apply {n : ℕ} {X : Fin n → Type*} (μ : ∀ i, FiniteProbMeasure
 def uniformOfFinset (s : Finset X) (hs : s.Nonempty) : FiniteProbMeasure X where
   toFun := s.sum fun x ↦ Finsupp.single x (s.card : ℝ)⁻¹
   nonneg y := by
-    rw [Finsupp.finsetSum_apply]
+    rw [sum_apply]
     refine Finset.sum_nonneg fun x _ ↦ ?_
     classical
     rw [Finsupp.single_apply]
@@ -623,7 +627,7 @@ lemma uniformOfFinset_def (s : Finset X) (hs : s.Nonempty) :
 lemma uniformOfFinset_apply [DecidableEq X] (s : Finset X) (hs : s.Nonempty) (y : X) :
     (uniformOfFinset s hs).toFun y = if y ∈ s then (s.card : ℝ)⁻¹ else 0 := by
   change (s.sum fun x ↦ Finsupp.single x (s.card : ℝ)⁻¹) y = _
-  rw [Finsupp.finsetSum_apply]
+  rw [sum_apply]
   by_cases hy : y ∈ s
   · rw [ite_eq_left_iff.2 (fun h ↦ absurd hy h), Finset.sum_eq_single_of_mem y hy,
       Finsupp.single_eq_same]
@@ -911,7 +915,7 @@ theorem tvDist_eq_sum_of_support_subset {μ ν : FiniteProbMeasure X} {s : Finse
   rw [tvDist_def, Finsupp.l1Norm_apply]
   have hsub : (μ.toFun - ν.toFun).support ⊆ s := by
     intro x hx
-    rw [Finsupp.mem_support_iff, Finsupp.coe_sub, Pi.sub_apply] at hx
+    rw [Finsupp.mem_support_iff, FunLike.coe_sub, Pi.sub_apply] at hx
     by_contra hxs
     have h1 : μ.toFun x = 0 := (μ.notMem_support_iff x).1 (fun h ↦ hxs (hμ h))
     have h2 : ν.toFun x = 0 := (ν.notMem_support_iff x).1 (fun h ↦ hxs (hν h))
@@ -1065,27 +1069,27 @@ theorem tvDist_eq_measure_tvDist [MeasurableSpace X] [MeasurableSingletonClass X
   have hs2 : ν.support ⊆ s := Finset.subset_union_right
   have hupper : ∀ P : Finpartition (⟨Set.univ, MeasurableSet.univ⟩ :
       Subtype (MeasurableSet (α := X))),
-      ∑ p ∈ P.parts, |μ.toPMF.toMeasure.real p.1 - ν.toPMF.toMeasure.real p.1| ≤
+      ∑ p ∈ P.parts, |μ.toPMF.toMeasure.real p.val - ν.toPMF.toMeasure.real p.val| ≤
         ∑ x ∈ s, |μ.toFun x - ν.toFun x| := by
     intro P
-    calc ∑ p ∈ P.parts, |μ.toPMF.toMeasure.real p.1 - ν.toPMF.toMeasure.real p.1|
-        = ∑ p ∈ P.parts, |∑ x ∈ s, (p.1.indicator μ.toFun x - p.1.indicator ν.toFun x)| := by
+    calc ∑ p ∈ P.parts, |μ.toPMF.toMeasure.real p.val - ν.toPMF.toMeasure.real p.val|
+        = ∑ p ∈ P.parts, |∑ x ∈ s, (p.val.indicator μ.toFun x - p.val.indicator ν.toFun x)| := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
-          rw [measureReal_toPMF_eq_sum μ hs1 p.2, measureReal_toPMF_eq_sum ν hs2 p.2,
+          rw [measureReal_toPMF_eq_sum μ hs1 p.property, measureReal_toPMF_eq_sum ν hs2 p.property,
             Finset.sum_sub_distrib]
-      _ ≤ ∑ p ∈ P.parts, ∑ x ∈ s, |p.1.indicator μ.toFun x - p.1.indicator ν.toFun x| :=
+      _ ≤ ∑ p ∈ P.parts, ∑ x ∈ s, |p.val.indicator μ.toFun x - p.val.indicator ν.toFun x| :=
           Finset.sum_le_sum fun p _ ↦ Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ x ∈ s, ∑ p ∈ P.parts, if x ∈ p.1 then |μ.toFun x - ν.toFun x| else 0 := by
+      _ = ∑ x ∈ s, ∑ p ∈ P.parts, if x ∈ p.val then |μ.toFun x - ν.toFun x| else 0 := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun p _ ↦ ?_
-          by_cases hx : x ∈ p.1 <;> simp [hx]
+          by_cases hx : x ∈ p.val <;> simp [hx]
       _ ≤ ∑ x ∈ s, |μ.toFun x - ν.toFun x| := by
           refine Finset.sum_le_sum fun x _ ↦ ?_
           rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-          have hcard : (P.parts.filter fun p ↦ x ∈ p.1).card ≤ 1 := by
+          have hcard : (P.parts.filter fun p ↦ x ∈ p.val).card ≤ 1 := by
             refine Finset.card_le_one.2 fun p hp q hq ↦ ?_
             by_contra hpq
-            have hdisj : Disjoint p.1 q.1 :=
+            have hdisj : Disjoint p.val q.val :=
               disjoint_iff.2 (congr_arg Subtype.val (disjoint_iff.1
                 (P.disjoint (Finset.mem_filter.1 hp).1 (Finset.mem_filter.1 hq).1 hpq)))
             exact Set.disjoint_left.1 hdisj
@@ -1124,7 +1128,7 @@ theorem tvDist_eq_measure_tvDist [MeasurableSpace X] [MeasurableSingletonClass X
       simp [parts, pA, pAc]
     let P := Finpartition.ofErase parts (Finset.supIndep_iff_pairwiseDisjoint.2 hdisj) hsup
     let f : Subtype (MeasurableSet (α := X)) → ℝ :=
-      fun p ↦ |μ.toPMF.toMeasure.real p.1 - ν.toPMF.toMeasure.real p.1|
+      fun p ↦ |μ.toPMF.toMeasure.real p.val - ν.toPMF.toMeasure.real p.val|
     have hf_bot : f ⊥ = 0 := by simp [f]
     have hsumP : ∑ p ∈ P.parts, f p = ∑ x ∈ s, |μ.toFun x - ν.toFun x| := by
       have hparts_eq : ∑ p ∈ P.parts, f p = ∑ p ∈ parts, f p := by
@@ -1143,39 +1147,41 @@ theorem tvDist_eq_measure_tvDist [MeasurableSpace X] [MeasurableSingletonClass X
         · exact hx₀ (hset.symm ▸ hx₀)
       rw [Finset.sum_pair hne]
       have hA_eq : f pA = ∑ x ∈ s, max (μ.toFun x - ν.toFun x) 0 := by
-        simp only [f, measureReal_toPMF_eq_sum μ hs1 pA.2, measureReal_toPMF_eq_sum ν hs2 pA.2,
+        simp only [f, measureReal_toPMF_eq_sum μ hs1 pA.property, measureReal_toPMF_eq_sum ν hs2
+            pA.property,
           ← Finset.sum_sub_distrib]
-        have hpos : 0 ≤ ∑ x ∈ s, (pA.1.indicator μ.toFun x - pA.1.indicator ν.toFun x) :=
+        have hpos : 0 ≤ ∑ x ∈ s, (pA.val.indicator μ.toFun x - pA.val.indicator ν.toFun x) :=
           Finset.sum_nonneg fun x _ ↦ by
-            by_cases hx : x ∈ pA.1
+            by_cases hx : x ∈ pA.val
             · simp only [hx, Set.indicator_of_mem]
               linarith [(Finset.mem_filter.1 hx).2]
             · simp [hx]
         rw [abs_of_nonneg hpos]
         refine Finset.sum_congr rfl fun x hx ↦ ?_
         by_cases hlt : ν.toFun x < μ.toFun x
-        · have hxA : x ∈ pA.1 := Finset.mem_filter.2 ⟨hx, hlt⟩
+        · have hxA : x ∈ pA.val := Finset.mem_filter.2 ⟨hx, hlt⟩
           rw [Set.indicator_of_mem hxA, Set.indicator_of_mem hxA,
             max_eq_left (sub_nonneg.2 hlt.le)]
-        · have hxA : x ∉ pA.1 := fun h ↦ hlt (Finset.mem_filter.1 h).2
+        · have hxA : x ∉ pA.val := fun h ↦ hlt (Finset.mem_filter.1 h).2
           rw [Set.indicator_of_notMem hxA, Set.indicator_of_notMem hxA, sub_zero,
             max_eq_right (sub_nonpos.2 (not_lt.1 hlt))]
       have hAc_eq : f pAc = ∑ x ∈ s, max (ν.toFun x - μ.toFun x) 0 := by
-        simp only [f, measureReal_toPMF_eq_sum μ hs1 pAc.2, measureReal_toPMF_eq_sum ν hs2 pAc.2,
+        simp only [f, measureReal_toPMF_eq_sum μ hs1 pAc.property, measureReal_toPMF_eq_sum ν hs2
+            pAc.property,
           ← Finset.sum_sub_distrib]
-        have hnonpos : ∑ x ∈ s, (pAc.1.indicator μ.toFun x - pAc.1.indicator ν.toFun x) ≤ 0 :=
+        have hnonpos : ∑ x ∈ s, (pAc.val.indicator μ.toFun x - pAc.val.indicator ν.toFun x) ≤ 0 :=
           Finset.sum_nonpos fun x hx_s ↦ by
-            by_cases hx : x ∈ pAc.1
+            by_cases hx : x ∈ pAc.val
             · simp only [hx, Set.indicator_of_mem]
               linarith [not_lt.1 (fun hlt ↦ hx (Finset.mem_filter.2 ⟨hx_s, hlt⟩))]
             · simp [hx]
         rw [abs_of_nonpos hnonpos, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun x hx ↦ ?_
         by_cases hlt : ν.toFun x < μ.toFun x
-        · have hxAc : x ∉ pAc.1 := fun h ↦ h (Finset.mem_filter.2 ⟨hx, hlt⟩)
+        · have hxAc : x ∉ pAc.val := fun h ↦ h (Finset.mem_filter.2 ⟨hx, hlt⟩)
           rw [Set.indicator_of_notMem hxAc, Set.indicator_of_notMem hxAc, sub_zero, neg_zero,
             max_eq_right (sub_nonpos.2 hlt.le)]
-        · have hxAc : x ∈ pAc.1 := fun h ↦ hlt (Finset.mem_filter.1 h).2
+        · have hxAc : x ∈ pAc.val := fun h ↦ hlt (Finset.mem_filter.1 h).2
           rw [Set.indicator_of_mem hxAc, Set.indicator_of_mem hxAc, neg_sub,
             max_eq_left (sub_nonneg.2 (not_lt.1 hlt))]
       rw [hA_eq, hAc_eq, ← Finset.sum_add_distrib]

@@ -45,6 +45,11 @@ for standard real nonsingular Wishart matrices
   universal upper bound $\mathbb{E}[\lambda_{\min}(W)^{-1}] \le (17 / 20) e^2 (k + p) / p^2$
   for all $k \ge 1$, $p \ge 2$.
 * `TauCeti.Probability.wishartSpectralTail_witness_finOne`: non-vacuity witness at $k = 1$.
+
+## References
+
+* Maya Ramchandran, Rajarshi Mukherjee, *On Ensembling vs Merging: Least Squares and Random
+  Forests under Covariate Shift*, arXiv:2106.02589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,7 @@ private lemma det_sub_smul_div_det_le_exp_neg_trace_inv {m : ℕ} {lam : ℝ}
   let hH := selfAdjoint.isHermitian_coe B
   let U : Mat m := (hH.eigenvectorUnitary : Mat m)
   let β : Fin m → ℝ := hH.eigenvalues
-  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.2
+  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.property
   have hUU : U * Uᴴ = 1 := by simpa [U, star_eq_conjTranspose] using hU_mem.2
   have hUU' : Uᴴ * U = 1 := by simpa [U, star_eq_conjTranspose] using hU_mem.1
   have hspec : (B : Mat m) = U * Matrix.diagonal β * Uᴴ := by
@@ -1244,7 +1249,7 @@ theorem integral_inv_minEigenvalue_nonsingularWishartMeasure_le_universal {k p :
         field_simp [hp2m1.ne']; ring
       rw [this]; exact Real.add_one_le_exp _
     calc _ ≤ (Real.exp (1 / ((p : ℝ) ^ 2 - 1))) ^ (p + 1) := pow_le_pow_left₀ (by positivity) h1 _
-      _ = Real.exp (((p + 1 : ℕ) : ℝ) * (1 / ((p : ℝ) ^ 2 - 1))) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((p + 1 : ℕ) : ℝ) * (1 / ((p : ℝ) ^ 2 - 1))) := (exp_natCast_mul _ _).symm
       _ = Real.exp (1 / ((p : ℝ) - 1)) := by
           congr 1; push_cast; field_simp [hp2m1.ne', show (p : ℝ) - 1 ≠ 0 by linarith]; ring
   have hbase_le_one : (p : ℝ) ^ 2 / ((p : ℝ) ^ 2 - 1) *
@@ -1283,7 +1288,7 @@ theorem integral_inv_minEigenvalue_nonsingularWishartMeasure_le_universal {k p :
         · have hpi : (314 / 100 : ℝ) < Real.pi := by linarith [Real.pi_gt_d2]
           have hexp13 : Real.exp (1 / 3 : ℝ) ≤ 7 / 5 := by
             have h3 : (Real.exp (1 / 3 : ℝ)) ^ 3 ≤ (7 / 5 : ℝ) ^ 3 := by
-              rw [← Real.exp_nat_mul]; norm_num
+              rw [← exp_natCast_mul]; norm_num
               exact Real.exp_one_lt_d9.le.trans (by norm_num)
             by_contra hlt; push Not at hlt
             have : (7 / 5 : ℝ) ^ 3 < (Real.exp (1 / 3 : ℝ)) ^ 3 :=

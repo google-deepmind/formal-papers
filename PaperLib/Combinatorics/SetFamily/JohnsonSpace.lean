@@ -69,6 +69,11 @@ Johnson scheme on the $k$-element subsets of a finite ground set $\alpha$:
 - `Johnson.exists_ne_zero_mem_harmonicSubspace_fin_four`,
   `Johnson.exists_not_mem_harmonicSubspace_fin_four`, `Johnson.disjPairOp_witness_fin_four`:
   concrete non-vacuity and eigenvalue witnesses on `Fin 4`.
+
+## References
+
+* Himadri Shekhar Chakraborty, Tsuyoshi Miezaki, Chong Zheng, *Weighted Tutte-Grothendieck
+  polynomials of graphs*, arXiv:2203.14366 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -385,12 +390,12 @@ theorem inner_space_eq {α : Type*} [Fintype α] {j : ℕ} (x y : Space α j) :
 /-- Count of `k`-slices sandwiched between `S` and `U` (`S ⊆ A ⊆ U`). -/
 theorem card_slice_filter_subset {α : Type*} [Fintype α] [DecidableEq α]
     {U S : Finset α} (hSU : S ⊆ U) (k : ℕ) :
-    #(univ.filter fun A : Slice α k ↦ S ⊆ A.1 ∧ A.1 ⊆ U) =
+    #(univ.filter fun A : Slice α k ↦ S ⊆ A.val ∧ A.val ⊆ U) =
       if #S ≤ k then (#U - #S).choose (k - #S) else 0 := by
   rw [← card_powersetCard_filter_subset hSU k]
-  refine Finset.card_bij (fun A _ ↦ A.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  refine Finset.card_bij (fun A _ ↦ A.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · intro A hA; simp only [mem_filter, mem_univ, true_and, mem_powersetCard] at hA ⊢
-    exact ⟨⟨hA.2, A.2⟩, hA.1⟩
+    exact ⟨⟨hA.2, A.property⟩, hA.1⟩
   · intro A hA; simp only [mem_filter, mem_powersetCard] at hA
     exact ⟨⟨A, hA.1.2⟩, by simp [hA.1.1, hA.2], rfl⟩
 
@@ -429,78 +434,78 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 /-- Downward inclusion operator `W_{j, k} : Space α k →ₗ[ℝ] Space α j` summing over `k`-sets
 containing a given `j`-set `S`. -/
 noncomputable def inclOp (j k : ℕ) : Space α k →ₗ[ℝ] Space α j :=
-  kernelOp fun S A ↦ if S.1 ⊆ A.1 then 1 else 0
+  kernelOp fun S A ↦ if S.val ⊆ A.val then 1 else 0
 
 /-- Upward inclusion operator `W_{j, k}ᵀ : Space α j →ₗ[ℝ] Space α k` summing over
 `j`-sets contained in a given `k`-set `A`. -/
 noncomputable def inclOpAdj (j k : ℕ) : Space α j →ₗ[ℝ] Space α k :=
-  kernelOp fun A S ↦ if S.1 ⊆ A.1 then 1 else 0
+  kernelOp fun A S ↦ if S.val ⊆ A.val then 1 else 0
 
 /-- Disjointness incidence operator `W̄_{s, k} : Space α k →ₗ[ℝ] Space α s` summing over
 `k`-sets disjoint from a given `s`-set `S`. -/
 noncomputable def disjOp (s k : ℕ) : Space α k →ₗ[ℝ] Space α s :=
-  kernelOp fun S B ↦ if Disjoint S.1 B.1 then 1 else 0
+  kernelOp fun S B ↦ if Disjoint S.val B.val then 1 else 0
 
 /-- Wilson's intersection-counting operator `Q_{k, r} : Space α k →ₗ[ℝ] Space α k` with
 kernel `((k - #(A ∩ B)).choose (k - r) : ℝ)`. -/
 noncomputable def disjPairOp (k r : ℕ) : Space α k →ₗ[ℝ] Space α k :=
-  kernelOp fun A B ↦ ((k - #(A.1 ∩ B.1)).choose (k - r) : ℝ)
+  kernelOp fun A B ↦ ((k - #(A.val ∩ B.val)).choose (k - r) : ℝ)
 
 theorem inclOp_def (j k : ℕ) :
-    inclOp (α := α) j k = kernelOp fun S A ↦ if S.1 ⊆ A.1 then 1 else 0 := rfl
+    inclOp (α := α) j k = kernelOp fun S A ↦ if S.val ⊆ A.val then 1 else 0 := rfl
 
 theorem inclOpAdj_def (j k : ℕ) :
-    inclOpAdj (α := α) j k = kernelOp fun A S ↦ if S.1 ⊆ A.1 then 1 else 0 := rfl
+    inclOpAdj (α := α) j k = kernelOp fun A S ↦ if S.val ⊆ A.val then 1 else 0 := rfl
 
 theorem disjOp_def (s k : ℕ) :
-    disjOp (α := α) s k = kernelOp fun S B ↦ if Disjoint S.1 B.1 then 1 else 0 := rfl
+    disjOp (α := α) s k = kernelOp fun S B ↦ if Disjoint S.val B.val then 1 else 0 := rfl
 
 theorem disjPairOp_def (k r : ℕ) :
     disjPairOp (α := α) k r =
-      kernelOp fun A B ↦ ((k - #(A.1 ∩ B.1)).choose (k - r) : ℝ) := rfl
+      kernelOp fun A B ↦ ((k - #(A.val ∩ B.val)).choose (k - r) : ℝ) := rfl
 
 @[simp]
 theorem inclOp_apply (j k : ℕ) (f : Space α k) (S : Slice α j) :
-    inclOp j k f S = ∑ A : Slice α k, if S.1 ⊆ A.1 then f A else 0 := by
+    inclOp j k f S = ∑ A : Slice α k, if S.val ⊆ A.val then f A else 0 := by
   rw [inclOp_def, kernelOp_apply]
   exact sum_congr rfl fun _ _ ↦ by split_ifs <;> simp
 
 @[simp]
 theorem inclOpAdj_apply (j k : ℕ) (g : Space α j) (A : Slice α k) :
-    inclOpAdj j k g A = ∑ S : Slice α j, if S.1 ⊆ A.1 then g S else 0 := by
+    inclOpAdj j k g A = ∑ S : Slice α j, if S.val ⊆ A.val then g S else 0 := by
   rw [inclOpAdj_def, kernelOp_apply]
   exact sum_congr rfl fun _ _ ↦ by split_ifs <;> simp
 
 @[simp]
 theorem disjOp_apply (s k : ℕ) (f : Space α k) (S : Slice α s) :
-    disjOp s k f S = ∑ B : Slice α k, if Disjoint S.1 B.1 then f B else 0 := by
+    disjOp s k f S = ∑ B : Slice α k, if Disjoint S.val B.val then f B else 0 := by
   rw [disjOp_def, kernelOp_apply]
   exact sum_congr rfl fun _ _ ↦ by split_ifs <;> simp
 
 @[simp]
 theorem disjPairOp_apply (k r : ℕ) (f : Space α k) (A : Slice α k) :
     disjPairOp k r f A =
-      ∑ B : Slice α k, ((k - #(A.1 ∩ B.1)).choose (k - r) : ℝ) * f B := rfl
+      ∑ B : Slice α k, ((k - #(A.val ∩ B.val)).choose (k - r) : ℝ) * f B := rfl
 
 /-- Evaluation of `inclOpAdj 0 k`: `inclOpAdj 0 k g` is constant with value `g ⟨∅, rfl⟩`. -/
 theorem inclOpAdj_zero_apply (k : ℕ) (g : Space α 0) (A : Slice α k) :
     inclOpAdj 0 k g A = g ⟨∅, rfl⟩ := by
   have huniq : ∀ S : Slice α 0, S = ⟨∅, card_empty⟩ :=
-    fun S ↦ Subtype.ext (card_eq_zero.mp S.2)
+    fun S ↦ Subtype.ext (card_eq_zero.mp S.property)
   rw [inclOpAdj_apply, sum_eq_single (⟨∅, card_empty⟩ : Slice α 0)
     (fun S _ hS ↦ absurd (huniq S) hS) (fun h ↦ absurd (mem_univ _) h)]
   simp
 
 /-- Evaluation of `inclOpAdj 1 k`: sums `g` over singleton subsets `{x} ⊆ A`. -/
 theorem inclOpAdj_one_apply (k : ℕ) (g : Space α 1) (A : Slice α k) :
-    inclOpAdj 1 k g A = ∑ x ∈ A.1, g ⟨{x}, card_singleton x⟩ := by
+    inclOpAdj 1 k g A = ∑ x ∈ A.val, g ⟨{x}, card_singleton x⟩ := by
   rw [inclOpAdj_apply, ← sum_filter]
   refine (Finset.sum_bij (fun x _ ↦ ⟨{x}, card_singleton x⟩) ?_ ?_ ?_ ?_).symm
   · intro x hx; simp [hx]
   · intro x₁ _ x₂ _ h; exact singleton_injective (congrArg Subtype.val h)
   · intro S hS
     simp only [mem_filter, mem_univ, true_and] at hS
-    rcases card_eq_one.mp S.2 with ⟨x, hx⟩
+    rcases card_eq_one.mp S.property with ⟨x, hx⟩
     exact ⟨x, hS (hx.symm ▸ mem_singleton_self x), Subtype.ext hx.symm⟩
   · intro x _; rfl
 
@@ -518,18 +523,18 @@ theorem inclOp_comp_inclOp {j i k : ℕ} (hji : j ≤ i) (f : Space α k) :
   ext S
   simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, inclOp_apply, mul_sum]
   have h1 : ∀ B : Slice α i,
-      (if S.1 ⊆ B.1 then ∑ A : Slice α k, if B.1 ⊆ A.1 then f A else 0 else 0) =
-      ∑ A : Slice α k, if S.1 ⊆ B.1 ∧ B.1 ⊆ A.1 then f A else 0 := fun B ↦ by
-    by_cases hSB : S.1 ⊆ B.1 <;> simp [hSB]
+      (if S.val ⊆ B.val then ∑ A : Slice α k, if B.val ⊆ A.val then f A else 0 else 0) =
+      ∑ A : Slice α k, if S.val ⊆ B.val ∧ B.val ⊆ A.val then f A else 0 := fun B ↦ by
+    by_cases hSB : S.val ⊆ B.val <;> simp [hSB]
   simp_rw [h1]; rw [sum_comm]
   refine sum_congr rfl fun A _ ↦ ?_
-  by_cases hSA : S.1 ⊆ A.1
+  by_cases hSA : S.val ⊆ A.val
   · simp only [hSA, ↓reduceIte, ← sum_filter, sum_const, nsmul_eq_mul]
     have hcard := card_slice_filter_subset hSA i
-    simp only [S.2, A.2, hji, ↓reduceIte] at hcard; rw [hcard]
+    simp only [S.property, A.property, hji, ↓reduceIte] at hcard; rw [hcard]
   · simp only [hSA, ↓reduceIte, mul_zero]
     exact sum_eq_zero fun B _ ↦ by
-      simp [show ¬(S.1 ⊆ B.1 ∧ B.1 ⊆ A.1) from fun h ↦ hSA (h.1.trans h.2)]
+      simp [show ¬(S.val ⊆ B.val ∧ B.val ⊆ A.val) from fun h ↦ hSA (h.1.trans h.2)]
 
 /-- Composition law for upward inclusion operators:
 `W_{i, k}ᵀ ∘ W_{j, i}ᵀ = C(k - j, i - j) W_{j, k}ᵀ`. -/
@@ -550,15 +555,15 @@ theorem inclOpAdj_comp_inclOpAdj {j i k : ℕ} (hji : j ≤ i) (g : Space α j) 
 /-- On the diagonal `j = k`, `inclOpAdj k k` is the identity operator. -/
 theorem inclOpAdj_self_eq_id (k : ℕ) (g : Space α k) : inclOpAdj k k g = g := by
   ext A; rw [inclOpAdj_apply, sum_eq_single A (fun S _ hSA ↦ by
-    simp [show ¬ S.1 ⊆ A.1 from fun h ↦
-      hSA (Subtype.ext (eq_of_subset_of_card_le h (by rw [S.2, A.2])))])
+    simp [show ¬ S.val ⊆ A.val from fun h ↦
+      hSA (Subtype.ext (eq_of_subset_of_card_le h (by rw [S.property, A.property])))])
     (fun h ↦ absurd (mem_univ A) h)]; simp
 
 /-- On the diagonal `j = k`, `inclOp k k` is the identity operator. -/
 theorem inclOp_self_eq_id (k : ℕ) (f : Space α k) : inclOp k k f = f := by
   ext S; rw [inclOp_apply, sum_eq_single S (fun A _ hAS ↦ by
-    simp [show ¬ S.1 ⊆ A.1 from fun h ↦
-      hAS (Subtype.ext (eq_of_subset_of_card_le h (by rw [A.2, S.2])).symm)])
+    simp [show ¬ S.val ⊆ A.val from fun h ↦
+      hAS (Subtype.ext (eq_of_subset_of_card_le h (by rw [A.property, S.property])).symm)])
     (fun h ↦ absurd (mem_univ S) h)]; simp
 
 end Operators
@@ -633,12 +638,12 @@ theorem mem_inclSubspace_zero_iff {k : ℕ} {v : Space α k} :
 /-- Level-1 inclusion subspace consists exactly of additive functions `A ↦ ∑ x ∈ A, c x`. -/
 theorem mem_inclSubspace_one_iff {k : ℕ} {v : Space α k} :
     v ∈ inclSubspace α k 1 ↔
-      ∃ c : α → ℝ, ∀ A : Slice α k, v A = ∑ x ∈ A.1, c x := by
+      ∃ c : α → ℝ, ∀ A : Slice α k, v A = ∑ x ∈ A.val, c x := by
   constructor
   · rintro ⟨g, rfl⟩
     exact ⟨fun x ↦ g ⟨{x}, card_singleton x⟩, fun A ↦ inclOpAdj_one_apply k g A⟩
   · rintro ⟨c, hc⟩
-    refine ⟨WithLp.toLp 2 fun S : Slice α 1 ↦ ∑ x ∈ S.1, c x, ?_⟩
+    refine ⟨WithLp.toLp 2 fun S : Slice α 1 ↦ ∑ x ∈ S.val, c x, ?_⟩
     ext A; rw [inclOpAdj_one_apply, hc A]
     exact sum_congr rfl fun x _ ↦ by simp
 
@@ -756,45 +761,45 @@ theorem inclOpAdj_mem_harmonicSubspace_of_ker {k i : ℕ} (hi : 1 ≤ i) {y : Sp
     simp only [WithLp.ofLp_zero, Pi.zero_apply]
     let f : ℕ → ℝ := fun u ↦ if 2 * i - 1 - u ≤ k then
       ((Fintype.card α - (2 * i - 1 - u)).choose (k - (2 * i - 1 - u)) : ℝ) else 0
-    have hstep1 : ∑ A : Slice α k, (if R.1 ⊆ A.1 then inclOpAdj i k y A else 0) =
-        ∑ T : Slice α i, f #(R.1 ∩ T.1) * y T := by
-      have hswap : ∀ A : Slice α k, (if R.1 ⊆ A.1 then inclOpAdj i k y A else 0) =
-          ∑ T : Slice α i, if R.1 ∪ T.1 ⊆ A.1 then y T else 0 := fun A ↦ by
-        rw [inclOpAdj_apply]; by_cases hRA : R.1 ⊆ A.1 <;> simp [hRA, union_subset_iff]
+    have hstep1 : ∑ A : Slice α k, (if R.val ⊆ A.val then inclOpAdj i k y A else 0) =
+        ∑ T : Slice α i, f #(R.val ∩ T.val) * y T := by
+      have hswap : ∀ A : Slice α k, (if R.val ⊆ A.val then inclOpAdj i k y A else 0) =
+          ∑ T : Slice α i, if R.val ∪ T.val ⊆ A.val then y T else 0 := fun A ↦ by
+        rw [inclOpAdj_apply]; by_cases hRA : R.val ⊆ A.val <;> simp [hRA, union_subset_iff]
       simp_rw [hswap]; rw [sum_comm]
       refine sum_congr rfl fun T _ ↦ ?_
       rw [← sum_filter, sum_const, nsmul_eq_mul,
-        show (univ.filter fun A : Slice α k ↦ R.1 ∪ T.1 ⊆ A.1) =
-          univ.filter fun A : Slice α k ↦ R.1 ∪ T.1 ⊆ A.1 ∧ A.1 ⊆ univ by
+        show (univ.filter fun A : Slice α k ↦ R.val ∪ T.val ⊆ A.val) =
+          univ.filter fun A : Slice α k ↦ R.val ∪ T.val ⊆ A.val ∧ A.val ⊆ univ by
           ext A; simp [subset_univ],
-        card_slice_filter_subset (subset_univ (R.1 ∪ T.1)) k]
-      have hu : #(R.1 ∪ T.1) = 2 * i - 1 - #(R.1 ∩ T.1) := by
-        have h := card_union_add_card_inter R.1 T.1; rw [R.2, T.2] at h; omega
+        card_slice_filter_subset (subset_univ (R.val ∪ T.val)) k]
+      have hu : #(R.val ∪ T.val) = 2 * i - 1 - #(R.val ∩ T.val) := by
+        have h := card_union_add_card_inter R.val T.val; rw [R.property, T.property] at h; omega
       rw [hu, card_univ]; simp only [f]; split_ifs <;> simp
     rw [hstep1]
     rcases newton_choose_interp i f with ⟨c, hc⟩
-    have hrepl : ∀ T : Slice α i, f #(R.1 ∩ T.1) * y T =
-        ∑ m ∈ range i, c m * ((#(R.1 ∩ T.1)).choose m : ℝ) * y T := fun T ↦ by
-      have hlt : #(R.1 ∩ T.1) < i := by
-        have := card_le_card (inter_subset_left (s₁ := R.1) (s₂ := T.1))
-        rw [R.2] at this; omega
+    have hrepl : ∀ T : Slice α i, f #(R.val ∩ T.val) * y T =
+        ∑ m ∈ range i, c m * ((#(R.val ∩ T.val)).choose m : ℝ) * y T := fun T ↦ by
+      have hlt : #(R.val ∩ T.val) < i := by
+        have := card_le_card (inter_subset_left (s₁ := R.val) (s₂ := T.val))
+        rw [R.property] at this; omega
       rw [hc _ hlt, sum_mul]
     simp_rw [hrepl]; rw [sum_comm]
     refine sum_eq_zero fun m hm ↦ ?_
     rw [mem_range] at hm
-    have hch : ∀ T : Slice α i, c m * ((#(R.1 ∩ T.1)).choose m : ℝ) * y T =
-        c m * ∑ Q : Slice α m, if Q.1 ⊆ R.1 ∧ Q.1 ⊆ T.1 then y T else 0 := fun T ↦ by
+    have hch : ∀ T : Slice α i, c m * ((#(R.val ∩ T.val)).choose m : ℝ) * y T =
+        c m * ∑ Q : Slice α m, if Q.val ⊆ R.val ∧ Q.val ⊆ T.val then y T else 0 := fun T ↦ by
       rw [← sum_filter, sum_const, nsmul_eq_mul]
-      have hcard := card_slice_filter_subset (empty_subset (R.1 ∩ T.1)) m
+      have hcard := card_slice_filter_subset (empty_subset (R.val ∩ T.val)) m
       simp only [card_empty, Nat.zero_le, ↓reduceIte, Nat.sub_zero, empty_subset,
         true_and] at hcard
-      rw [show (univ.filter fun Q : Slice α m ↦ Q.1 ⊆ R.1 ∧ Q.1 ⊆ T.1) =
-        univ.filter fun Q : Slice α m ↦ Q.1 ⊆ R.1 ∩ T.1 by ext Q; simp [subset_inter_iff],
+      rw [show (univ.filter fun Q : Slice α m ↦ Q.val ⊆ R.val ∧ Q.val ⊆ T.val) =
+        univ.filter fun Q : Slice α m ↦ Q.val ⊆ R.val ∩ T.val by ext Q; simp [subset_inter_iff],
         hcard]; ring
     simp_rw [hch, ← mul_sum]; rw [sum_comm]
     have hzero : ∀ Q : Slice α m,
-        ∑ T : Slice α i, (if Q.1 ⊆ R.1 ∧ Q.1 ⊆ T.1 then y T else 0) = 0 := fun Q ↦ by
-      by_cases hQR : Q.1 ⊆ R.1
+        ∑ T : Slice α i, (if Q.val ⊆ R.val ∧ Q.val ⊆ T.val then y T else 0) = 0 := fun Q ↦ by
+      by_cases hQR : Q.val ⊆ R.val
       · simp_rw [hQR, true_and]
         simpa [inclOp_apply] using congrArg (fun x : Space α m ↦ x Q)
           (ker_inclOp_mono (by omega) (by omega) hy)
@@ -849,63 +854,65 @@ theorem mem_harmonicSubspace_succ_iff {k i : ℕ} (hi : 1 ≤ i) {v : Space α k
 theorem disjPairOp_eq_inclOpAdj_comp_disjOp (k r : ℕ) (v : Space α k) :
     disjPairOp k r v = inclOpAdj (k - r) k (disjOp (k - r) k v) := by
   ext A; rw [inclOpAdj_apply]; simp_rw [disjOp_apply, disjPairOp_apply]
-  calc ∑ B : Slice α k, ((k - #(A.1 ∩ B.1)).choose (k - r) : ℝ) * v B
+  calc ∑ B : Slice α k, ((k - #(A.val ∩ B.val)).choose (k - r) : ℝ) * v B
       = ∑ B : Slice α k, ∑ S : Slice α (k - r),
-          if S.1 ⊆ A.1 ∧ Disjoint S.1 B.1 then v B else 0 := by
+          if S.val ⊆ A.val ∧ Disjoint S.val B.val then v B else 0 := by
         refine sum_congr rfl fun B _ ↦ ?_
         rw [← sum_filter, sum_const, nsmul_eq_mul,
-          show (univ.filter fun S : Slice α (k - r) ↦ S.1 ⊆ A.1 ∧ Disjoint S.1 B.1) =
-            univ.filter fun S : Slice α (k - r) ↦ ∅ ⊆ S.1 ∧ S.1 ⊆ A.1 \ B.1 by
+          show (univ.filter fun S : Slice α (k - r) ↦ S.val ⊆ A.val ∧ Disjoint S.val B.val) =
+            univ.filter fun S : Slice α (k - r) ↦ ∅ ⊆ S.val ∧ S.val ⊆ A.val \ B.val by
             ext S; simp only [mem_filter, mem_univ, true_and, empty_subset, subset_sdiff],
-          card_slice_filter_subset (empty_subset (A.1 \ B.1)) (k - r)]
-        simp only [card_empty, Nat.zero_le, ↓reduceIte, Nat.sub_zero, card_sdiff, inter_comm, A.2]
+          card_slice_filter_subset (empty_subset (A.val \ B.val)) (k - r)]
+        simp only [card_empty, Nat.zero_le, ↓reduceIte, Nat.sub_zero, card_sdiff, inter_comm,
+          A.property]
     _ = ∑ S : Slice α (k - r),
-          if S.1 ⊆ A.1 then ∑ B : Slice α k, if Disjoint S.1 B.1 then v B else 0 else 0 := by
-        rw [sum_comm]; exact sum_congr rfl fun S _ ↦ by by_cases hSA : S.1 ⊆ A.1 <;> simp [hSA]
+          if S.val ⊆ A.val then ∑ B : Slice α k,
+            if Disjoint S.val B.val then v B else 0 else 0 := by
+        rw [sum_comm]; exact sum_congr rfl fun S _ ↦ by by_cases hSA : S.val ⊆ A.val <;> simp [hSA]
 
 /-- Intertwining formula expressing `disjOp s k (inclOpAdj i k y)` in terms of disjoint
 `i`-slices. -/
 theorem disjOp_comp_inclOpAdj_eq {s i k : ℕ} (hik : i ≤ k) (y : Space α i) (S : Slice α s) :
     disjOp s k (inclOpAdj i k y) S = ((Fintype.card α - s - i).choose (k - i) : ℝ) *
-      ∑ T : Slice α i, if Disjoint S.1 T.1 then y T else 0 := by
+      ∑ T : Slice α i, if Disjoint S.val T.val then y T else 0 := by
   rw [disjOp_apply]
-  have h1 : ∀ B : Slice α k, (if Disjoint S.1 B.1 then inclOpAdj i k y B else 0) =
-      ∑ T : Slice α i, if T.1 ⊆ B.1 ∧ Disjoint S.1 B.1 then y T else 0 := fun B ↦ by
-    rw [inclOpAdj_apply]; by_cases hSB : Disjoint S.1 B.1 <;> simp [hSB]
+  have h1 : ∀ B : Slice α k, (if Disjoint S.val B.val then inclOpAdj i k y B else 0) =
+      ∑ T : Slice α i, if T.val ⊆ B.val ∧ Disjoint S.val B.val then y T else 0 := fun B ↦ by
+    rw [inclOpAdj_apply]; by_cases hSB : Disjoint S.val B.val <;> simp [hSB]
   simp_rw [h1]; rw [sum_comm, mul_sum]
   refine sum_congr rfl fun T _ ↦ ?_
-  by_cases hST : Disjoint S.1 T.1
+  by_cases hST : Disjoint S.val T.val
   · simp only [hST, ↓reduceIte, ← sum_filter, sum_const, nsmul_eq_mul]
-    rw [show (univ.filter fun B : Slice α k ↦ T.1 ⊆ B.1 ∧ Disjoint S.1 B.1) =
-        univ.filter fun B : Slice α k ↦ T.1 ⊆ B.1 ∧ B.1 ⊆ univ \ S.1 by
+    rw [show (univ.filter fun B : Slice α k ↦ T.val ⊆ B.val ∧ Disjoint S.val B.val) =
+        univ.filter fun B : Slice α k ↦ T.val ⊆ B.val ∧ B.val ⊆ univ \ S.val by
         ext B; simp only [mem_filter, mem_univ, true_and, subset_sdiff, subset_univ, disjoint_comm],
-      card_slice_filter_subset (subset_sdiff.mpr ⟨subset_univ _, hST.symm⟩) k, T.2,
-      card_sdiff_of_subset (subset_univ S.1), card_univ, S.2]
+      card_slice_filter_subset (subset_sdiff.mpr ⟨subset_univ _, hST.symm⟩) k, T.property,
+      card_sdiff_of_subset (subset_univ S.val), card_univ, S.property]
     simp [hik]
   · simp only [hST, ↓reduceIte, mul_zero]
     exact sum_eq_zero fun B _ ↦ by
-      simp [show ¬(T.1 ⊆ B.1 ∧ Disjoint S.1 B.1) from fun h ↦ hST (h.2.mono_right h.1)]
+      simp [show ¬(T.val ⊆ B.val ∧ Disjoint S.val B.val) from fun h ↦ hST (h.2.mono_right h.1)]
 
 private lemma disj_sum_of_ker_inclOp {s i : ℕ} {y : Space α i} (hyker : inclOp (i - 1) i y = 0)
     (hi : 1 ≤ i) (S : Slice α s) :
-    ∑ T : Slice α i, (if Disjoint S.1 T.1 then y T else 0) =
+    ∑ T : Slice α i, (if Disjoint S.val T.val then y T else 0) =
       (-1 : ℝ) ^ i * inclOpAdj i s y S := by
-  have hIE : ∀ T : Slice α i, (if Disjoint S.1 T.1 then y T else 0) =
-      ∑ R ∈ S.1.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) := fun T ↦ by
-    have hsub : ∑ R ∈ S.1.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) =
-        (∑ R ∈ (S.1 ∩ T.1).powerset, (-1 : ℝ) ^ #R) * y T := by
+  have hIE : ∀ T : Slice α i, (if Disjoint S.val T.val then y T else 0) =
+      ∑ R ∈ S.val.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) := fun T ↦ by
+    have hsub : ∑ R ∈ S.val.powerset, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) =
+        (∑ R ∈ (S.val ∩ T.val).powerset, (-1 : ℝ) ^ #R) * y T := by
       rw [sum_mul, ← sum_subset (powerset_mono.mpr inter_subset_left)]
       · exact sum_congr rfl fun R hR ↦ by simp [(mem_powerset.mp hR).trans inter_subset_right]
       · intro R hRS hRint; rw [mem_powerset] at hRS hRint
-        simp [show ¬ R ⊆ T.1 from fun h ↦ hRint (subset_inter hRS h)]
+        simp [show ¬ R ⊆ T.val from fun h ↦ hRint (subset_inter hRS h)]
     rw [hsub, sum_powerset_neg_one_pow]
-    by_cases hST : Disjoint S.1 T.1
+    by_cases hST : Disjoint S.val T.val
     · simp [hST, disjoint_iff_inter_eq_empty.mp hST]
-    · simp [hST, show S.1 ∩ T.1 ≠ ∅ from fun h ↦ hST (disjoint_iff_inter_eq_empty.mpr h)]
+    · simp [hST, show S.val ∩ T.val ≠ ∅ from fun h ↦ hST (disjoint_iff_inter_eq_empty.mpr h)]
   simp_rw [hIE]; rw [sum_comm]
-  have hterm : ∀ R ∈ S.1.powerset,
-      ∑ T : Slice α i, (-1 : ℝ) ^ #R * (if R ⊆ T.1 then y T else 0) =
-      if #R = i then (-1 : ℝ) ^ i * ∑ T : Slice α i, if R ⊆ T.1 then y T else 0
+  have hterm : ∀ R ∈ S.val.powerset,
+      ∑ T : Slice α i, (-1 : ℝ) ^ #R * (if R ⊆ T.val then y T else 0) =
+      if #R = i then (-1 : ℝ) ^ i * ∑ T : Slice α i, if R ⊆ T.val then y T else 0
       else 0 := fun R _ ↦ by
     rw [← mul_sum]
     by_cases hRi : #R = i
@@ -916,30 +923,30 @@ private lemma disj_sum_of_ker_inclOp {s i : ℕ} {y : Space α i} (hyker : inclO
           (ker_inclOp_mono (by omega) (by omega) hyker)
         simp only [inclOp_apply, WithLp.ofLp_zero, Pi.zero_apply] at h0; rw [h0, mul_zero]
       · rw [sum_eq_zero fun T _ ↦ by
-          simp [show ¬ R ⊆ T.1 from fun h ↦ by
-            have := card_le_card h; rw [T.2] at this; omega],
+          simp [show ¬ R ⊆ T.val from fun h ↦ by
+            have := card_le_card h; rw [T.property] at this; omega],
           mul_zero]
   rw [sum_congr rfl hterm, ← sum_filter, ← mul_sum]; congr 1
-  rw [show S.1.powerset.filter (fun R ↦ #R = i) = S.1.powersetCard i by
+  rw [show S.val.powerset.filter (fun R ↦ #R = i) = S.val.powersetCard i by
     ext R; simp [mem_powersetCard], inclOpAdj_apply]
-  have hinner : ∀ R ∈ S.1.powersetCard i,
-      ∑ T : Slice α i, (if R ⊆ T.1 then y T else 0) =
-      ∑ T : Slice α i, if T.1 = R then y T else 0 := fun R hR ↦ by
+  have hinner : ∀ R ∈ S.val.powersetCard i,
+      ∑ T : Slice α i, (if R ⊆ T.val then y T else 0) =
+      ∑ T : Slice α i, if T.val = R then y T else 0 := fun R hR ↦ by
     rw [mem_powersetCard] at hR
     refine sum_congr rfl fun T _ ↦ ?_
-    by_cases hTR : T.1 = R
+    by_cases hTR : T.val = R
     · simp [hTR]
-    · simp [hTR, show ¬ R ⊆ T.1 from fun h ↦
-        hTR (eq_of_subset_of_card_le h (by rw [T.2, hR.2])).symm]
+    · simp [hTR, show ¬ R ⊆ T.val from fun h ↦
+        hTR (eq_of_subset_of_card_le h (by rw [T.property, hR.2])).symm]
   rw [sum_congr rfl hinner, sum_comm]
   refine sum_congr rfl fun T _ ↦ ?_
-  by_cases hTS : T.1 ⊆ S.1
+  by_cases hTS : T.val ⊆ S.val
   · simp only [hTS, ↓reduceIte]
-    rw [sum_eq_single T.1 (fun R _ hRT ↦ by simp [Ne.symm hRT])
-      (fun hT ↦ absurd (mem_powersetCard.mpr ⟨hTS, T.2⟩) hT)]; simp
+    rw [sum_eq_single T.val (fun R _ hRT ↦ by simp [Ne.symm hRT])
+      (fun hT ↦ absurd (mem_powersetCard.mpr ⟨hTS, T.property⟩) hT)]; simp
   · simp only [hTS, ↓reduceIte]
     exact sum_eq_zero fun R hR ↦ by
-      simp [show T.1 ≠ R from fun h ↦ hTS (h ▸ (mem_powersetCard.mp hR).1)]
+      simp [show T.val ≠ R from fun h ↦ hTS (h ▸ (mem_powersetCard.mp hR).1)]
 
 /-- Eigenvalue theorem for Wilson's operator `disjPairOp k r` on each harmonic subspace
 `harmonicSubspace α k i`: for `2 * k ≤ Fintype.card α`, `r ≤ k`, and `i ≤ k`, every
@@ -957,7 +964,7 @@ theorem disjPairOp_apply_of_mem_harmonicSubspace {k r i : ℕ} (h2k : 2 * k ≤ 
         ((Fintype.card α - (k - r) - 0).choose k : ℝ) • inclOpAdj 0 (k - r) y := by
       ext S; rw [disjOp_comp_inclOpAdj_eq (Nat.zero_le k) y S]
       simp only [Nat.sub_zero, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, inclOpAdj_apply]
-      congr 1; exact sum_congr rfl fun T _ ↦ by simp [card_eq_zero.mp T.2]
+      congr 1; exact sum_congr rfl fun T _ ↦ by simp [card_eq_zero.mp T.property]
     rw [hWbar, map_smul, inclOpAdj_comp_inclOpAdj (Nat.zero_le _), smul_smul]
     simp only [pow_zero, one_mul, Nat.sub_zero, hsn]
     rw [← Nat.choose_symm (Nat.sub_le k r), Nat.sub_sub_self hrk, mul_comm]
@@ -979,8 +986,8 @@ theorem disjPairOp_apply_of_mem_harmonicSubspace {k r i : ℕ} (h2k : 2 * k ≤ 
     · have hzero : inclOpAdj (i' + 1) (k - r) y = 0 := by
         ext S; rw [inclOpAdj_apply]; simp only [WithLp.ofLp_zero, Pi.zero_apply]
         exact sum_eq_zero fun T _ ↦ by
-          simp [show ¬ T.1 ⊆ S.1 from fun h ↦ by
-            have := card_le_card h; rw [T.2, S.2] at this; omega]
+          simp [show ¬ T.val ⊆ S.val from fun h ↦ by
+            have := card_le_card h; rw [T.property, S.property] at this; omega]
       rw [hzero, map_zero, smul_zero, Nat.choose_eq_zero_of_lt (by omega : k - (i' + 1) < r),
         Nat.cast_zero, mul_zero, zero_mul, zero_smul]
 
@@ -992,19 +999,19 @@ private def finFourWeight (x : Fin 4) : ℝ :=
   if x = 0 then 1 else if x = 1 then -1 else 0
 
 private noncomputable def finFourKerVec : Space (Fin 4) 1 :=
-  WithLp.toLp 2 fun S ↦ ∑ x ∈ S.1, finFourWeight x
+  WithLp.toLp 2 fun S ↦ ∑ x ∈ S.val, finFourWeight x
 
 private lemma finFourKerVec_mem_ker : inclOp 0 1 finFourKerVec = 0 := by
   ext R
   rw [inclOp_apply]
-  have hR : R.1 = ∅ := card_eq_zero.mp R.2
+  have hR : R.val = ∅ := card_eq_zero.mp R.property
   simp only [hR, empty_subset, ↓reduceIte, WithLp.ofLp_zero, Pi.zero_apply]
   have hsum : ∑ A : Slice (Fin 4) 1, finFourKerVec A = ∑ x : Fin 4, finFourWeight x := by
     refine (Finset.sum_bij (fun x _ ↦ ⟨{x}, card_singleton x⟩) ?_ ?_ ?_ ?_).symm
     · intro x _; exact mem_univ _
     · intro x₁ _ x₂ _ h; exact singleton_injective (congrArg Subtype.val h)
     · intro S _
-      rcases card_eq_one.mp S.2 with ⟨x, hx⟩
+      rcases card_eq_one.mp S.property with ⟨x, hx⟩
       exact ⟨x, mem_univ x, Subtype.ext hx.symm⟩
     · intro x _; simp [finFourKerVec]
   rw [hsum, Fin.sum_univ_four]

@@ -449,7 +449,7 @@ private lemma not_exists_polynomial_eval_eq_cos {a : ℝ} (ha : a ≠ 0) :
 /-- The heat polynomials `{h_n}_{n ∈ ℕ}` are linearly independent over `ℝ` as functions on the
 open upper half-plane `ℝ × (0, ∞)`. -/
 theorem linearIndependent_heatPoly_on_upperHalfPlane :
-    LinearIndependent ℝ (fun n : ℕ ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly n x.1 x.2.1) := by
+    LinearIndependent ℝ (fun n : ℕ ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly n x.1 x.2.val) := by
   rw [linearIndependent_iff']
   intro s g hsum i hi
   have hpoly_zero : ∀ m : ℝ, ∑ j ∈ s, g j * m ^ j = 0 := fun m ↦ by
@@ -480,7 +480,7 @@ theorem linearIndependent_heatPoly_on_upperHalfPlane :
 theorem linearIndependent_heatPoly :
     LinearIndependent ℝ (fun n : ℕ ↦ fun p : ℝ × ℝ ↦ heatPoly n p.1 p.2) := by
   let restrict : ((ℝ × ℝ) → ℝ) →ₗ[ℝ] ((ℝ × Set.Ioi (0 : ℝ)) → ℝ) :=
-    { toFun := fun f x ↦ f (x.1, x.2.1)
+    { toFun := fun f x ↦ f (x.1, x.2.val)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   exact linearIndependent_heatPoly_on_upperHalfPlane.of_comp restrict
@@ -488,10 +488,11 @@ theorem linearIndependent_heatPoly :
 /-- Strict degree hierarchy: `h_{n+1}` does not lie in the linear span of `{h_0, ..., h_n}` on
 the open upper half-plane `ℝ × (0, ∞)`. -/
 theorem heatPoly_not_mem_span_lt (n : ℕ) :
-    (fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly (n + 1) x.1 x.2.1) ∉
+    (fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly (n + 1) x.1 x.2.val) ∉
       Submodule.span ℝ
-        (Set.range (fun i : Fin (n + 1) ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly i x.1 x.2.1)) := by
-  let v : ℕ → (ℝ × Set.Ioi (0 : ℝ) → ℝ) := fun k x ↦ heatPoly k x.1 x.2.1
+        (Set.range (fun i : Fin (n +
+          1) ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly i x.1 x.2.val)) := by
+  let v : ℕ → (ℝ × Set.Ioi (0 : ℝ) → ℝ) := fun k x ↦ heatPoly k x.1 x.2.val
   have hsub : Set.range (fun i : Fin (n + 1) ↦ v i) ⊆ v '' {k : ℕ | k < n + 1} := by
     rintro _ ⟨i, rfl⟩
     exact ⟨i, i.isLt, rfl⟩
@@ -503,9 +504,9 @@ theorem heatPoly_not_mem_span_lt (n : ℕ) :
 /-- Non-polynomial Gaussian convolution witness: for any `a ≠ 0`, `G(y ↦ cos(a * y))` does not lie
 in the linear span of all heat polynomials `{h_n}_{n ∈ ℕ}` on `ℝ × (0, ∞)`. -/
 theorem cos_gaussianConv_not_mem_span_heatPoly {a : ℝ} (ha : a ≠ 0) :
-    (fun x : ℝ × Set.Ioi (0 : ℝ) ↦ gaussianConv (fun y ↦ Real.cos (a * y)) x.1 x.2.1) ∉
+    (fun x : ℝ × Set.Ioi (0 : ℝ) ↦ gaussianConv (fun y ↦ Real.cos (a * y)) x.1 x.2.val) ∉
       Submodule.span ℝ
-        (Set.range (fun n : ℕ ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly n x.1 x.2.1)) := by
+        (Set.range (fun n : ℕ ↦ fun x : ℝ × Set.Ioi (0 : ℝ) ↦ heatPoly n x.1 x.2.val)) := by
   intro hmem
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
   refine not_exists_polynomial_eval_eq_cos ha

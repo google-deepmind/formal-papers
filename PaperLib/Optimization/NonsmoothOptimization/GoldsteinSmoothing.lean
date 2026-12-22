@@ -11,6 +11,7 @@ public import PaperLib.Optimization.VariationalAnalysis.HilbertClarke
 
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.LocallyConvex.Separation
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Centered One-Point Ball Smoothing and Goldstein's Theorem
@@ -25,7 +26,7 @@ product spaces.
   `onePointEstimator_zero_radius`, `onePointEstimator_zero_dir`, `onePointEstimator_const`,
   `onePointEstimator_neg_dir`, `onePointEstimator_neg_fun`, `onePointEstimator_smul_fun`,
   `onePointEstimator_add_fun`, `continuous_onePointEstimator`, `integrable_onePointEstimator`,
-  `integral_sphere_coe_eq_zero`, `integral_onePointEstimator_eq_twoPointEstimator`,
+  `integral_onePointEstimator_eq_twoPointEstimator`,
   `integral_onePointEstimator_eq_grad_ballSmoothedFun` (named distinctly from
   `VectorBallSmoothing.integral_onePointEstimator_eq_integral_twoPointEstimator` and
   `DualNormMoments.integral_onePointEstimator_eq_gradient_ballSmoothedFun` on the uncentered
@@ -44,6 +45,12 @@ product spaces.
   `gradient_mem_clarkeGradSet_of_hasGradientAt`, `gradient_mem_clarkeGradSet_of_differentiableAt`,
   `clarkeGradSet_congr_of_eventuallyEq`, `gradient_ballSmoothedFun_mem_goldsteinSubdiff`,
   `gradient_ballSmoothedFun_mem_goldsteinSubdiff_of_lipschitzWith`.
+
+## References
+
+* Riccardo Zuliani, Efe C. Balta, John Lygeros, *Policy Optimization for Unknown Systems using
+  Differentiable Model Predictive Control*, arXiv:2511.11308 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -124,8 +131,8 @@ theorem continuous_onePointEstimator {g : E → ℝ} (hg : Continuous g) (δ : �
     Continuous (fun v : Metric.sphere (0 : E) 1 ↦ onePointEstimator g δ x (v : E)) := by
   simp only [onePointEstimator_def]
   exact (continuous_const.mul ((hg.comp (continuous_const.add
-    (continuous_const.smul continuous_subtype_val))).sub continuous_const)).smul
-    continuous_subtype_val
+    (continuous_const.smul continuous_subtypeVal))).sub continuous_const)).smul
+    continuous_subtypeVal
 
 /-- Integrability of `v ↦ onePointEstimator g δ x (v : E)` against `uniformSphereMeasure E` for
 continuous `g`. -/
@@ -138,25 +145,6 @@ theorem integrable_onePointEstimator {g : E → ℝ} (hg : Continuous g) (δ : �
   exact Integrable.of_bound (continuous_onePointEstimator hg δ x).aestronglyMeasurable C
     (Eventually.of_forall fun v ↦ hC v trivial)
 
-/-- Vanishing mean of the canonical unit-sphere embedding under `uniformSphereMeasure E`. -/
-theorem integral_sphere_coe_eq_zero :
-    ∫ v : Metric.sphere (0 : E) 1, (v : E) ∂uniformSphereMeasure E = 0 := by
-  let negE : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
-  have hmem : ∀ x ∈ Metric.sphere (0 : E) 1, negE x ∈ Metric.sphere (0 : E) 1 :=
-    fun x hx ↦ by simpa using hx
-  have hmap := integral_map (μ := uniformSphereMeasure E)
-    (negE.continuous.measurable.subtype_map hmem).aemeasurable
-    continuous_subtype_val.aestronglyMeasurable
-  rw [negE.map_uniformSphereMeasure,
-    show (fun u : Metric.sphere (0 : E) 1 ↦
-      ((Subtype.map negE hmem u : Metric.sphere (0 : E) 1) : E)) =
-      (fun u : Metric.sphere (0 : E) 1 ↦ -(u : E)) from funext fun _ ↦ rfl,
-    integral_neg] at hmap
-  have h2 : (2 : ℝ) • ∫ v : Metric.sphere (0 : E) 1, (v : E) ∂uniformSphereMeasure E = 0 := by
-    rw [two_smul]
-    exact add_eq_zero_iff_eq_neg.2 hmap
-  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
-
 /-- Equality of expectations of the centered one-point and symmetric two-point spherical gradient
 estimators for any continuous `g : E → ℝ` and radius `δ : ℝ`. -/
 theorem integral_onePointEstimator_eq_twoPointEstimator {g : E → ℝ} (hg : Continuous g)
@@ -166,8 +154,8 @@ theorem integral_onePointEstimator_eq_twoPointEstimator {g : E → ℝ} (hg : Co
   let f₁ : Metric.sphere (0 : E) 1 → E := fun v ↦ g (x + δ • (v : E)) • (v : E)
   let f₂ : Metric.sphere (0 : E) 1 → E := fun v ↦ (v : E)
   have hf₁_cont : Continuous f₁ :=
-    (hg.comp (continuous_const.add (continuous_const.smul continuous_subtype_val))).smul
-      continuous_subtype_val
+    (hg.comp (continuous_const.add (continuous_const.smul continuous_subtypeVal))).smul
+      continuous_subtypeVal
   have hf₁_smul_int : Integrable (fun v ↦ ((Module.finrank ℝ E : ℝ) / δ) • f₁ v)
       (uniformSphereMeasure E) := by
     have hcont : Continuous (fun v ↦ ((Module.finrank ℝ E : ℝ) / δ) • f₁ v) :=
@@ -179,7 +167,7 @@ theorem integral_onePointEstimator_eq_twoPointEstimator {g : E → ℝ} (hg : Co
   have hf₂_smul_int : Integrable (fun v ↦ ((Module.finrank ℝ E : ℝ) / δ * g x) • f₂ v)
       (uniformSphereMeasure E) := by
     have hcont : Continuous (fun v ↦ ((Module.finrank ℝ E : ℝ) / δ * g x) • f₂ v) :=
-      (continuous_const (Y := ℝ)).smul continuous_subtype_val
+      (continuous_const (Y := ℝ)).smul continuous_subtypeVal
     obtain ⟨C, hC⟩ := (isCompact_iff_isCompact_univ.1
       (isCompact_sphere (0 : E) 1)).exists_bound_of_continuousOn hcont.continuousOn
     exact Integrable.of_bound hcont.aestronglyMeasurable C
@@ -190,7 +178,7 @@ theorem integral_onePointEstimator_eq_twoPointEstimator {g : E → ℝ} (hg : Co
     ext v
     simp only [onePointEstimator_def, f₁, f₂, mul_sub, sub_smul, smul_smul]
   rw [hsplit, integral_sub hf₁_smul_int hf₂_smul_int,
-    integral_smul, integral_smul, integral_sphere_coe_eq_zero, smul_zero, sub_zero]
+    integral_smul, integral_smul, integral_coe_uniformSphereMeasure, smul_zero, sub_zero]
   exact integral_onePointEstimator_eq_integral_twoPointEstimator hg δ x
 
 /-- Unbiasedness of `onePointEstimator` for `gradient (ballSmoothedFun δ g) x` for any continuous
@@ -357,7 +345,7 @@ theorem memLp_two_onePointEstimator {g : E → ℝ} {M : ℝ≥0} {x : E} {δ : 
     rw [heq]
     exact (continuous_onePointEstimator hgExt.continuous δ x).aestronglyMeasurable
   exact MemLp.of_bound hmeas ((Module.finrank ℝ E : ℝ) * (M : ℝ))
-    (Eventually.of_forall fun v ↦ norm_onePointEstimator_le_of_lipschitzOnWith hδ hg v.2)
+    (Eventually.of_forall fun v ↦ norm_onePointEstimator_le_of_lipschitzOnWith hδ hg v.property)
 
 /-- Second-moment bound `𝔼[‖onePointEstimator g δ x v‖^2] ≤ (Module.finrank ℝ E : ℝ)^2 * M^2`
 under `LipschitzOnWith M g (Metric.closedBall x δ)` (`0 < δ`). -/
@@ -380,7 +368,7 @@ theorem integral_norm_onePointEstimator_sq_le {g : E → ℝ} {M : ℝ≥0} {x :
             ((Module.finrank ℝ E : ℝ) ^ 2 * (M : ℝ) ^ 2) ∂uniformSphereMeasure E := by
           refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
             (integrable_const _) (Eventually.of_forall fun v ↦ ?_)
-          have hbd := norm_onePointEstimator_le_of_lipschitzOnWith hδ hg v.2
+          have hbd := norm_onePointEstimator_le_of_lipschitzOnWith hδ hg v.property
           have hsq : ‖onePointEstimator g δ x (v : E)‖ ^ 2 ≤
               ((Module.finrank ℝ E : ℝ) * (M : ℝ)) ^ 2 := by
             nlinarith [norm_nonneg (onePointEstimator g δ x (v : E))]
@@ -401,14 +389,14 @@ theorem integral_norm_onePointEstimator_sub_grad_sq_eq {g : E → ℝ} {M : ℝ�
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
     have hgrad : gradient (ballSmoothedFun δ g) x = 0 := Subsingleton.elim _ 0
-    simp [hzero, hgrad]
+    simp [hgrad]
   · have hg_ball : LipschitzOnWith M g (Metric.closedBall x δ) :=
       hg.mono (Metric.closedBall_subset_closedBall (by linarith))
     have hgrad : gradient (ballSmoothedFun δ g) x =
         ∫ v : Metric.sphere (0 : E) 1, onePointEstimator g δ x (v : E) ∂uniformSphereMeasure E :=
       gradient_ballSmoothedFun_of_lipschitzOnWith hδ hr hg
     rw [hgrad]
-    exact integral_norm_sub_mean_sq_eq (memLp_two_onePointEstimator hδ hg_ball)
+    exact (memLp_two_onePointEstimator hδ hg_ball).integral_norm_sub_integral_sq
 
 /-- Variance bound `𝔼[‖onePointEstimator g δ x v - ∇g_δ(x)‖^2] ≤ (Module.finrank ℝ E : ℝ)^2 * M^2`
 under local Lipschitz continuity on `Metric.closedBall x (δ + r)` (`0 < δ`, `0 < r`). -/

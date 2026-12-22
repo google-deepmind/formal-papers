@@ -58,6 +58,11 @@ bound:
   `TauCeti.exists_systematic_binary_code_redundancy_lt`.
 * `TauCeti.hammingNorm_systematic_code_ne_zero`, `TauCeti.exists_binaryBCHCode_three_one`,
   `TauCeti.exists_systematic_binary_code_two_one`.
+
+## References
+
+* Hoang Ly, Emina Soljanin, *On the Redundancy of Function-Correcting Codes over Finite Fields*,
+  arXiv:2504.14410 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ def binaryBCHSyndromeMap (m t : ℕ) (α : (GaloisField 2 m)ˣ) :
     (Fin (2 ^ m - 1) → ZMod 2) →ₗ[ZMod 2] (Fin t → GaloisField 2 m) where
   toFun c s := ∑ i : Fin (2 ^ m - 1),
     ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-      (α : GaloisField 2 m) ^ ((2 * s.1 + 1) * i.1)
+      (α : GaloisField 2 m) ^ ((2 * s.val + 1) * i.val)
   map_add' c₁ c₂ := by
     ext s
     simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
@@ -113,7 +118,7 @@ theorem binaryBCHSyndromeMap_def (m t : ℕ) (α : (GaloisField 2 m)ˣ) :
     binaryBCHSyndromeMap m t α =
       { toFun := fun c s ↦ ∑ i : Fin (2 ^ m - 1),
           ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-            (α : GaloisField 2 m) ^ ((2 * s.1 + 1) * i.1)
+            (α : GaloisField 2 m) ^ ((2 * s.val + 1) * i.val)
         map_add' := fun c₁ c₂ ↦ by
           ext s
           simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
@@ -130,7 +135,7 @@ theorem binaryBCHSyndromeMap_apply (m t : ℕ) (α : (GaloisField 2 m)ˣ)
     (c : Fin (2 ^ m - 1) → ZMod 2) (s : Fin t) :
     binaryBCHSyndromeMap m t α c s = ∑ i : Fin (2 ^ m - 1),
       ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-        (α : GaloisField 2 m) ^ ((2 * s.1 + 1) * i.1) := (rfl)
+        (α : GaloisField 2 m) ^ ((2 * s.val + 1) * i.val) := (rfl)
 
 /-- The narrow-sense binary BCH code of length $2^m - 1$ and designed distance $2t + 1$ with
 respect to $\alpha \in \mathbb{F}_{2^m}^\times$, defined as the kernel of
@@ -150,7 +155,7 @@ theorem mem_binaryBCHCode_iff {m : ℕ} {α : (GaloisField 2 m)ˣ} {t : ℕ}
     {c : Fin (2 ^ m - 1) → ZMod 2} :
     c ∈ binaryBCHCode α t ↔ ∀ s : Fin t, ∑ i : Fin (2 ^ m - 1),
       ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-        (α : GaloisField 2 m) ^ ((2 * s.1 + 1) * i.1) = 0 := by
+        (α : GaloisField 2 m) ^ ((2 * s.val + 1) * i.val) = 0 := by
   rw [binaryBCHCode_def, LinearMap.mem_ker, funext_iff]
   simp only [binaryBCHSyndromeMap_apply, Pi.zero_apply]
 
@@ -169,7 +174,7 @@ theorem binaryBCHCode_antitone {m : ℕ} (α : (GaloisField 2 m)ˣ) {t₁ t₂ :
   intro c hc
   rw [mem_binaryBCHCode_iff] at hc ⊢
   intro s
-  exact hc ⟨s.1, lt_of_lt_of_le s.2 ht⟩
+  exact hc ⟨s.val, lt_of_lt_of_le s.isLt ht⟩
 
 end Definitions
 
@@ -184,7 +189,7 @@ theorem sum_cast_mul_pow_eq_zero_of_mem_binaryBCHCode {m : ℕ} (hm : m ≠ 0)
     (hc : c ∈ binaryBCHCode α t) {j : ℕ} (hj1 : 1 ≤ j) (hj2 : j ≤ 2 * t) :
     ∑ i : Fin (2 ^ m - 1),
       ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-        (α : GaloisField 2 m) ^ (j * i.1) = 0 := by
+        (α : GaloisField 2 m) ^ (j * i.val) = 0 := by
   rcases m with _ | m
   · exact absurd rfl hm
   · induction j using Nat.strong_induction_on with
@@ -197,10 +202,10 @@ theorem sum_cast_mul_pow_eq_zero_of_mem_binaryBCHCode {m : ℕ} (hm : m ≠ 0)
         have hj_eq : j = 2 * (j / 2) := by omega
         have h_frob : (∑ i : Fin (2 ^ (m + 1) - 1),
             ZMod.castHom (by norm_num) (GaloisField 2 (m + 1)) (c i) *
-              (α : GaloisField 2 (m + 1)) ^ ((j / 2) * i.1)) ^ 2 =
+              (α : GaloisField 2 (m + 1)) ^ ((j / 2) * i.val)) ^ 2 =
             ∑ i : Fin (2 ^ (m + 1) - 1),
               ZMod.castHom (by norm_num) (GaloisField 2 (m + 1)) (c i) *
-                (α : GaloisField 2 (m + 1)) ^ (j * i.1) := by
+                (α : GaloisField 2 (m + 1)) ^ (j * i.val) := by
           rw [sum_pow_char]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [mul_pow, castHom_zmod_two_sq, ← pow_mul, mul_comm _ 2, ← mul_assoc, ← hj_eq]
@@ -229,31 +234,31 @@ theorem two_mul_add_one_le_hammingNorm_of_mem_binaryBCHCode {m : ℕ} (hm : m �
     obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hc0
     exact Finset.card_pos.mpr ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, hi₀⟩⟩
   let e : Fin S.card ≃ S := S.equivFin.symm
-  let idx : Fin S.card → Fin (2 ^ m - 1) := fun l ↦ (e l).1
-  let x : Fin S.card → GaloisField 2 m := fun l ↦ (α : GaloisField 2 m) ^ (idx l).1
+  let idx : Fin S.card → Fin (2 ^ m - 1) := fun l ↦ (e l).val
+  let x : Fin S.card → GaloisField 2 m := fun l ↦ (α : GaloisField 2 m) ^ (idx l).val
   have hx_inj : Function.Injective x := by
     intro l₁ l₂ hl
-    have hu : α ^ (idx l₁).1 = α ^ (idx l₂).1 := Units.ext hl
-    have h1 : (idx l₁).1 ∈ Set.Iio (orderOf α) := by
+    have hu : α ^ (idx l₁).val = α ^ (idx l₂).val := Units.ext hl
+    have h1 : (idx l₁).val ∈ Set.Iio (orderOf α) := by
       rw [Set.mem_Iio, hα]
-      exact (idx l₁).2
-    have h2 : (idx l₂).1 ∈ Set.Iio (orderOf α) := by
+      exact (idx l₁).isLt
+    have h2 : (idx l₂).val ∈ Set.Iio (orderOf α) := by
       rw [Set.mem_Iio, hα]
-      exact (idx l₂).2
-    have hval : (idx l₁).1 = (idx l₂).1 := pow_injOn_Iio_orderOf h1 h2 hu
+      exact (idx l₂).isLt
+    have hval : (idx l₁).val = (idx l₂).val := pow_injOn_Iio_orderOf h1 h2 hu
     exact e.injective (Subtype.ext (Fin.ext hval))
-  have hsum : ∀ r : Fin S.card, (∑ l : Fin S.card, x l * x l ^ r.1) = 0 := by
+  have hsum : ∀ r : Fin S.card, (∑ l : Fin S.card, x l * x l ^ r.val) = 0 := by
     intro r
-    have hr1 : 1 ≤ r.1 + 1 := Nat.succ_pos r.1
-    have hr2 : r.1 + 1 ≤ 2 * t := by
-      have hrl : r.1 + 1 ≤ S.card := r.2
+    have hr1 : 1 ≤ r.val + 1 := Nat.succ_pos r.val
+    have hr2 : r.val + 1 ≤ 2 * t := by
+      have hrl : r.val + 1 ≤ S.card := r.isLt
       omega
     have hvan := sum_cast_mul_pow_eq_zero_of_mem_binaryBCHCode hm hc hr1 hr2
     have hsub : ∑ i : Fin (2 ^ m - 1),
         ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-          (α : GaloisField 2 m) ^ ((r.1 + 1) * i.1) =
+          (α : GaloisField 2 m) ^ ((r.val + 1) * i.val) =
         ∑ i ∈ S, ZMod.castHom (by norm_num) (GaloisField 2 m) (c i) *
-          (α : GaloisField 2 m) ^ ((r.1 + 1) * i.1) := by
+          (α : GaloisField 2 m) ^ ((r.val + 1) * i.val) := by
       rw [← Finset.sum_subset (Finset.subset_univ S)]
       intro i _ hiS
       have hci : c i = 0 := by
@@ -263,13 +268,13 @@ theorem two_mul_add_one_le_hammingNorm_of_mem_binaryBCHCode {m : ℕ} (hm : m �
     have heqv := Fintype.sum_equiv e
       (fun l : Fin S.card ↦
         ZMod.castHom (by norm_num) (GaloisField 2 m) (c (idx l)) *
-          (α : GaloisField 2 m) ^ ((r.1 + 1) * (idx l).1))
-      (fun i : S ↦ ZMod.castHom (by norm_num) (GaloisField 2 m) (c i.1) *
-        (α : GaloisField 2 m) ^ ((r.1 + 1) * i.1.1))
+          (α : GaloisField 2 m) ^ ((r.val + 1) * (idx l).val))
+      (fun i : S ↦ ZMod.castHom (by norm_num) (GaloisField 2 m) (c i.val) *
+        (α : GaloisField 2 m) ^ ((r.val + 1) * i.val.val))
       (fun l ↦ rfl)
     rw [← heqv] at hvan
     refine Eq.trans (Finset.sum_congr rfl fun l _ ↦ ?_) hvan
-    have hcl_ne : c (idx l) ≠ 0 := (Finset.mem_filter.mp (e l).2).2
+    have hcl_ne : c (idx l) ≠ 0 := (Finset.mem_filter.mp (e l).property).2
     have hcl_one : c (idx l) = 1 := zmod_two_eq_one_of_ne_zero hcl_ne
     rw [hcl_one, map_one, one_mul]
     simp only [x, ← pow_mul, ← pow_add]
@@ -363,15 +368,15 @@ theorem exists_systematic_binary_code_of_bch (k t m : ℕ) (hm : 2 ≤ m) (ht : 
   let S : Set (Fin (2 ^ m - 1)) := {x | x ∈ I ∧ x ∉ I₀}
   let eSc : Fin k ⊕ Fin r ≃ ↥(Sᶜ) :=
     { toFun := Sum.elim
-        (fun i ↦ ⟨(e₀ i).1, fun hS ↦ hS.2 (e₀ i).2⟩)
-        (fun j ↦ ⟨(e₁ j).1, fun hS ↦ (e₁ j).2 hS.1⟩)
+        (fun i ↦ ⟨(e₀ i).val, fun hS ↦ hS.2 (e₀ i).property⟩)
+        (fun j ↦ ⟨(e₁ j).val, fun hS ↦ (e₁ j).property hS.1⟩)
       invFun := fun x ↦
-        if hx : x.1 ∈ I₀ then Sum.inl (e₀.symm ⟨x.1, hx⟩)
-        else Sum.inr (e₁.symm ⟨x.1, fun hIm ↦ x.2 ⟨hIm, hx⟩⟩)
+        if hx : x.val ∈ I₀ then Sum.inl (e₀.symm ⟨x.val, hx⟩)
+        else Sum.inr (e₁.symm ⟨x.val, fun hIm ↦ x.property ⟨hIm, hx⟩⟩)
       left_inv := by
         rintro (i | j)
         · simp
-        · have hj : (e₁ j).1 ∉ I₀ := fun h ↦ (e₁ j).2 (hI₀_sub h)
+        · have hj : (e₁ j).val ∉ I₀ := fun h ↦ (e₁ j).property (hI₀_sub h)
           simp [hj]
       right_inv := by
         rintro ⟨x, hx⟩
@@ -380,28 +385,28 @@ theorem exists_systematic_binary_code_of_bch (k t m : ℕ) (hm : 2 ≤ m) (ht : 
         · simp [hx₀] }
   let eFinal : Fin (k + r) ≃ ↥(Sᶜ) := finSumFinEquiv.symm.trans eSc
   let extendToI : (Fin k → ZMod 2) →ₗ[ZMod 2] (I → ZMod 2) :=
-    { toFun := fun u x ↦ if hx : x.1 ∈ I₀ then u (e₀.symm ⟨x.1, hx⟩) else 0
+    { toFun := fun u x ↦ if hx : x.val ∈ I₀ then u (e₀.symm ⟨x.val, hx⟩) else 0
       map_add' := fun u₁ u₂ ↦ by
         ext x
-        by_cases hx : x.1 ∈ I₀ <;> simp [hx]
+        by_cases hx : x.val ∈ I₀ <;> simp [hx]
       map_smul' := fun a u ↦ by
         ext x
-        by_cases hx : x.1 ∈ I₀ <;> simp [hx] }
+        by_cases hx : x.val ∈ I₀ <;> simp [hx] }
   let enc : (Fin k → ZMod 2) →ₗ[ZMod 2] (Fin (k + r) → ZMod 2) :=
-    (LinearMap.funLeft (ZMod 2) (ZMod 2) (fun idx : Fin (k + r) ↦ (eFinal idx).1)).comp
+    (LinearMap.funLeft (ZMod 2) (ZMod 2) (fun idx : Fin (k + r) ↦ (eFinal idx).val)).comp
       (C.subtype.comp (hI.equiv.symm.toLinearMap.comp extendToI))
   have henc_castAdd : ∀ (u : Fin k → ZMod 2) (i : Fin k),
       enc u (Fin.castAdd r i) = u i := by
     intro u i
-    have heF : eFinal (Fin.castAdd r i) = ⟨(e₀ i).1, fun hS ↦ hS.2 (e₀ i).2⟩ := by
+    have heF : eFinal (Fin.castAdd r i) = ⟨(e₀ i).val, fun hS ↦ hS.2 (e₀ i).property⟩ := by
       simp [eFinal, eSc]
-    have hiI : (e₀ i).1 ∈ I := hI₀_sub (e₀ i).2
-    have hval : (eFinal (Fin.castAdd r i)).1 = (⟨(e₀ i).1, hiI⟩ : I).1 :=
+    have hiI : (e₀ i).val ∈ I := hI₀_sub (e₀ i).property
+    have hval : (eFinal (Fin.castAdd r i)).val = (⟨(e₀ i).val, hiI⟩ : I).val :=
       congrArg Subtype.val heF
     simp only [enc, LinearMap.comp_apply, LinearMap.funLeft_apply, LinearEquiv.coe_toLinearMap,
       Submodule.subtype_apply, hval]
-    rw [hI.equiv_symm_apply (extendToI u) ⟨(e₀ i).1, hiI⟩]
-    simp [extendToI, (e₀ i).2]
+    rw [hI.equiv_symm_apply (extendToI u) ⟨(e₀ i).val, hiI⟩]
+    simp [extendToI, (e₀ i).property]
   refine ⟨r, hr_le, enc, henc_castAdd, ?_⟩
   intro u₁ u₂ hu
   have hk_pos : 1 ≤ k := by
@@ -416,14 +421,14 @@ theorem exists_systematic_binary_code_of_bch (k t m : ℕ) (hm : 2 ≤ m) (ht : 
   let w₁ := hI.equiv.symm (extendToI u₁)
   let w₂ := hI.equiv.symm (extendToI u₂)
   let d : Fin (2 ^ m - 1) → ZMod 2 := (w₁ : Fin (2 ^ m - 1) → ZMod 2) - w₂
-  have hd_mem : d ∈ C := C.sub_mem w₁.2 w₂.2
+  have hd_mem : d ∈ C := C.sub_mem w₁.property w₂.property
   have hd_ne : d ≠ 0 := by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hu
     intro hd0
-    have hdi : d (e₀ i).1 = 0 := congrFun hd0 (e₀ i).1
-    have h1 : (w₁ : Fin (2 ^ m - 1) → ZMod 2) (e₀ i).1 = u₁ i := by
+    have hdi : d (e₀ i).val = 0 := congrFun hd0 (e₀ i).val
+    have h1 : (w₁ : Fin (2 ^ m - 1) → ZMod 2) (e₀ i).val = u₁ i := by
       simpa [enc, eFinal, eSc] using henc_castAdd u₁ i
-    have h2 : (w₂ : Fin (2 ^ m - 1) → ZMod 2) (e₀ i).1 = u₂ i := by
+    have h2 : (w₂ : Fin (2 ^ m - 1) → ZMod 2) (e₀ i).val = u₂ i := by
       simpa [enc, eFinal, eSc] using henc_castAdd u₂ i
     have hsub : u₁ i - u₂ i = 0 := by
       simpa [d, h1, h2] using hdi
@@ -431,11 +436,11 @@ theorem exists_systematic_binary_code_of_bch (k t m : ℕ) (hm : 2 ≤ m) (ht : 
   have hd_not_S : ∀ i : Fin (2 ^ m - 1), d i ≠ 0 → i ∈ Sᶜ := by
     intro i hdi ⟨hiI, hiI₀⟩
     have h1 : (w₁ : Fin (2 ^ m - 1) → ZMod 2) i = 0 := by
-      change (hI.equiv.symm (extendToI u₁) : Fin (2 ^ m - 1) → ZMod 2) (⟨i, hiI⟩ : I).1 = 0
+      change (hI.equiv.symm (extendToI u₁) : Fin (2 ^ m - 1) → ZMod 2) (⟨i, hiI⟩ : I).val = 0
       rw [hI.equiv_symm_apply]
       simp [extendToI, hiI₀]
     have h2 : (w₂ : Fin (2 ^ m - 1) → ZMod 2) i = 0 := by
-      change (hI.equiv.symm (extendToI u₂) : Fin (2 ^ m - 1) → ZMod 2) (⟨i, hiI⟩ : I).1 = 0
+      change (hI.equiv.symm (extendToI u₂) : Fin (2 ^ m - 1) → ZMod 2) (⟨i, hiI⟩ : I).val = 0
       rw [hI.equiv_symm_apply]
       simp [extendToI, hiI₀]
     exact hdi (by simp [d, h1, h2])
@@ -445,21 +450,21 @@ theorem exists_systematic_binary_code_of_bch (k t m : ℕ) (hm : 2 ≤ m) (ht : 
     · intro i hi
       have hdi : d i ≠ 0 := (Finset.mem_filter.mp hi).2
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      have hval : (eFinal (eFinal.symm ⟨i, hd_not_S i hdi⟩)).1 = i :=
+      have hval : (eFinal (eFinal.symm ⟨i, hd_not_S i hdi⟩)).val = i :=
         congrArg Subtype.val (eFinal.apply_symm_apply ⟨i, hd_not_S i hdi⟩)
       have hsub : (w₁ : Fin (2 ^ m - 1) → ZMod 2) i -
           (w₂ : Fin (2 ^ m - 1) → ZMod 2) i ≠ 0 := hdi
       simpa [enc, hval, sub_ne_zero] using hsub
     · intro i₁ hi₁ i₂ hi₂ heq
-      have h1 : (eFinal (eFinal.symm ⟨i₁, hd_not_S i₁ (Finset.mem_filter.mp hi₁).2⟩)).1 =
-          (eFinal (eFinal.symm ⟨i₂, hd_not_S i₂ (Finset.mem_filter.mp hi₂).2⟩)).1 :=
-        congrArg (fun idx ↦ (eFinal idx).1) heq
+      have h1 : (eFinal (eFinal.symm ⟨i₁, hd_not_S i₁ (Finset.mem_filter.mp hi₁).2⟩)).val =
+          (eFinal (eFinal.symm ⟨i₂, hd_not_S i₂ (Finset.mem_filter.mp hi₂).2⟩)).val :=
+        congrArg (fun idx ↦ (eFinal idx).val) heq
       simpa using h1
     · intro idx hidx
       have henc_ne : enc u₁ idx ≠ enc u₂ idx := (Finset.mem_filter.mp hidx).2
-      have hdi : d (eFinal idx).1 ≠ 0 := by
+      have hdi : d (eFinal idx).val ≠ 0 := by
         simpa [d, enc, sub_ne_zero] using henc_ne
-      refine ⟨(eFinal idx).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdi⟩, ?_⟩
+      refine ⟨(eFinal idx).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdi⟩, ?_⟩
       exact eFinal.symm_apply_apply idx
   rw [← hnorm_eq]
   exact two_mul_add_one_le_hammingNorm_of_mem_binaryBCHCode hm_ne hα hnt hd_mem hd_ne
@@ -609,7 +614,7 @@ theorem exists_binaryBCHCode_three_one :
     have h := orderOf_eq_card_of_forall_mem_zpowers hα_gen
     rw [Nat.card_units, GaloisField.card 2 3 (by norm_num)] at h
     exact h
-  have hunit_pow : ∀ y : (GaloisField 2 3)ˣ, ∃ j : Fin 7, α ^ j.1 = y := by
+  have hunit_pow : ∀ y : (GaloisField 2 3)ˣ, ∃ j : Fin 7, α ^ j.val = y := by
     intro y
     have hy_mem : y ∈ Submonoid.powers α := mem_powers_iff_mem_zpowers.mpr (hα_gen y)
     obtain ⟨n, hn⟩ := hy_mem
@@ -628,7 +633,7 @@ theorem exists_binaryBCHCode_three_one :
       fin_cases s
       simp [hy0]
     · obtain ⟨j, hj⟩ := hunit_pow (Units.mk0 (y 0) hy0)
-      let j' : Fin (2 ^ 3 - 1) := ⟨j.1, j.2⟩
+      let j' : Fin (2 ^ 3 - 1) := ⟨j.val, j.isLt⟩
       refine ⟨Pi.single j' 1, ?_⟩
       ext s
       fin_cases s
@@ -672,7 +677,7 @@ theorem exists_binaryBCHCode_three_one :
     rw [hα1, orderOf_one] at hα_ord
     omega
   obtain ⟨k, hk⟩ := hunit_pow (Units.mk0 ((1 : GaloisField 2 3) + α) h1α_ne)
-  have hk0 : k.1 ≠ 0 := by
+  have hk0 : k.val ≠ 0 := by
     intro hk_eq
     have h1 : (1 : GaloisField 2 3) = 1 + α := by
       simpa [hk_eq] using congrArg Units.val hk
@@ -681,7 +686,7 @@ theorem exists_binaryBCHCode_three_one :
         _ = 1 - 1 := by rw [← h1]
         _ = 0 := sub_self 1
     exact α.ne_zero hα0
-  have hk1 : k.1 ≠ 1 := by
+  have hk1 : k.val ≠ 1 := by
     intro hk_eq
     have h1 : (α : GaloisField 2 3) = 1 + α := by
       simpa [hk_eq] using congrArg Units.val hk
@@ -692,7 +697,7 @@ theorem exists_binaryBCHCode_three_one :
     exact one_ne_zero h10
   let i0 : Fin (2 ^ 3 - 1) := ⟨0, by norm_num⟩
   let i1 : Fin (2 ^ 3 - 1) := ⟨1, by norm_num⟩
-  let ik : Fin (2 ^ 3 - 1) := ⟨k.1, k.2⟩
+  let ik : Fin (2 ^ 3 - 1) := ⟨k.val, k.isLt⟩
   have h01 : i0 ≠ i1 := by decide
   have h0k : i0 ≠ ik := fun h ↦ hk0 (congrArg Fin.val h).symm
   have h1k : i1 ≠ ik := fun h ↦ hk1 (congrArg Fin.val h).symm
@@ -703,10 +708,10 @@ theorem exists_binaryBCHCode_three_one :
     fin_cases s
     have hsplit : ∑ i : Fin (2 ^ 3 - 1),
         ZMod.castHom (by norm_num) (GaloisField 2 3) (w i) *
-          (α : GaloisField 2 3) ^ ((2 * 0 + 1) * i.1) =
+          (α : GaloisField 2 3) ^ ((2 * 0 + 1) * i.val) =
         ∑ i ∈ ({i0, i1, ik} : Finset (Fin (2 ^ 3 - 1))),
           ZMod.castHom (by norm_num) (GaloisField 2 3) (w i) *
-            (α : GaloisField 2 3) ^ i.1 := by
+            (α : GaloisField 2 3) ^ i.val := by
       rw [← Finset.sum_subset (Finset.subset_univ _)]
       · refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp
@@ -721,9 +726,9 @@ theorem exists_binaryBCHCode_three_one :
     have hwi1 : w i1 = 1 := by simp [w]
     have hwik : w ik = 1 := by simp [w]
     rw [hwi0, hwi1, hwik, map_one, one_mul, one_mul, one_mul]
-    have hi0_pow : (α : GaloisField 2 3) ^ i0.1 = 1 := by simp [i0]
-    have hi1_pow : (α : GaloisField 2 3) ^ i1.1 = α := by simp [i1]
-    have hik_pow : (α : GaloisField 2 3) ^ ik.1 = 1 + α := congrArg Units.val hk
+    have hi0_pow : (α : GaloisField 2 3) ^ i0.val = 1 := by simp [i0]
+    have hi1_pow : (α : GaloisField 2 3) ^ i1.val = α := by simp [i1]
+    have hik_pow : (α : GaloisField 2 3) ^ ik.val = 1 + α := congrArg Units.val hk
     rw [hi0_pow, hi1_pow, hik_pow, ← add_assoc]
     exact CharTwo.add_self_eq_zero ((1 : GaloisField 2 3) + α)
   have hw_ne : w ≠ 0 := by

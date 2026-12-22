@@ -73,7 +73,7 @@ theorem simplicialVolume_eq_zero_iff (K : AbstractSimplicialComplex V) :
     K.simplicialVolume = 0 ↔ IsEmpty V := by
   rw [simplicialVolume_def, ENat.card_eq_zero_iff_empty]
   refine ⟨fun h ↦ ⟨fun v ↦ (h.false ⟨{v}, K.singleton_mem v⟩).elim⟩, fun h ↦ ⟨fun σ ↦ ?_⟩⟩
-  obtain ⟨v, _⟩ := (K.isRelLowerSet_faces σ.2).1; exact h.false v
+  obtain ⟨v, _⟩ := (K.isRelLowerSet_faces σ.property).1; exact h.false v
 
 /-- Number of simplices in the `i`-skeleton of `K`, valued in `ℕ∞`. -/
 noncomputable def skeletonVolume (K : AbstractSimplicialComplex V) (i : ℕ) : ℕ∞ :=
@@ -164,9 +164,9 @@ theorem finite_faces_barycentricSubdivision {K : AbstractSimplicialComplex V}
 /-- Every nonempty finite chain of faces of `K` has a unique maximum face under inclusion. -/
 private lemma exists_max_of_mem_barycentricSubdivision {K : AbstractSimplicialComplex V}
     {ρ : Finset (Face K)} (hρ : ρ ∈ K.barycentricSubdivision) :
-    ∃ σ ∈ ρ, ∀ τ ∈ ρ, τ.1 ⊆ σ.1 := by
+    ∃ σ ∈ ρ, ∀ τ ∈ ρ, τ.val ⊆ σ.val := by
   classical
-  obtain ⟨σ, hσ, hmax⟩ := Finset.exists_max_image ρ (fun τ ↦ τ.1.card)
+  obtain ⟨σ, hσ, hmax⟩ := Finset.exists_max_image ρ (fun τ ↦ τ.val.card)
     (TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp hρ).1
   refine ⟨σ, hσ, fun τ hτ ↦ ?_⟩
   rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
@@ -187,21 +187,21 @@ theorem simplicialVolume_barycentricSubdivision_le {K : AbstractSimplicialComple
       ((2 ^ 2 ^ (m + 1) : ℕ) : ℕ∞) * K.simplicialVolume := by
   classical
   let inj : K.barycentricSubdivision.faces → Σ _ : K.faces, Finset (Finset V) := fun ρ ↦
-    ⟨(exists_max_of_mem_barycentricSubdivision ρ.2).choose, ρ.1.image Subtype.val⟩
+    ⟨(exists_max_of_mem_barycentricSubdivision ρ.property).choose, ρ.val.image Subtype.val⟩
   have hinj : Function.Injective inj := fun _ _ h ↦ Subtype.ext <|
     Finset.image_injective Subtype.val_injective (congrArg Sigma.snd h)
-  let bound (σ : K.faces) := (σ.1.powerset.powerset : Finset (Finset (Finset V)))
+  let bound (σ : K.faces) := (σ.val.powerset.powerset : Finset (Finset (Finset V)))
   have hmem : ∀ ρ : K.barycentricSubdivision.faces, (inj ρ).2 ∈ bound (inj ρ).1 := fun ρ ↦ by
     simp only [bound, inj, Finset.mem_powerset, Finset.subset_iff, Finset.mem_image]
     rintro τ ⟨τ', hτ', rfl⟩
-    exact (exists_max_of_mem_barycentricSubdivision ρ.2).choose_spec.2 τ' hτ'
+    exact (exists_max_of_mem_barycentricSubdivision ρ.property).choose_spec.2 τ' hτ'
   let inj' : K.barycentricSubdivision.faces → Σ σ : K.faces, bound σ :=
     fun ρ ↦ ⟨(inj ρ).1, ⟨(inj ρ).2, hmem ρ⟩⟩
   have hinj' : Function.Injective inj' := fun _ _ h ↦ hinj <| Sigma.ext
     (congrArg (fun p : Σ σ : K.faces, bound σ ↦ p.1) h) (heq_of_eq <|
       congrArg (fun p : Σ σ : K.faces, bound σ ↦ (p.2 : Finset (Finset V))) h)
   have hcard : ∀ σ : K.faces, (bound σ).card ≤ 2 ^ 2 ^ (m + 1) := fun σ ↦
-    card_powerset_powerset_le (by exact_mod_cast (dimension_le_iff.mp hdim) σ.1 σ.2)
+    card_powerset_powerset_le (by exact_mod_cast (dimension_le_iff.mp hdim) σ.val σ.property)
   let f : (Σ σ : K.faces, bound σ) → K.faces × Fin (2 ^ 2 ^ (m + 1)) := fun p ↦
     ⟨p.1, Fin.castLE ((Fintype.card_coe _).trans_le (hcard p.1))
       (Fintype.equivFin (bound p.1) p.2)⟩
@@ -299,12 +299,12 @@ theorem smulSimplicialMap_apply [DecidableEq V] (K : AbstractSimplicialComplex V
 @[instance_reducible]
 noncomputable def faceMulAction (K : AbstractSimplicialComplex V) (G : Type*)
     [Group G] [MulAction G V] [K.IsSimplicialAction G] : MulAction G (Face K) where
-  smul g σ := ⟨σ.1.map ⟨(g • ·), MulAction.injective g⟩, IsSimplicialAction.smul_mem g σ.2⟩
+  smul g σ := ⟨σ.val.map ⟨(g • ·), MulAction.injective g⟩, IsSimplicialAction.smul_mem g σ.property⟩
   one_smul σ := Subtype.ext <| by
-    change σ.1.map ⟨((1 : G) • ·), MulAction.injective 1⟩ = σ.1; ext v; simp
+    change σ.val.map ⟨((1 : G) • ·), MulAction.injective 1⟩ = σ.val; ext v; simp
   mul_smul g h σ := Subtype.ext <| by
-    change σ.1.map ⟨((g * h) • ·), MulAction.injective _⟩ =
-      (σ.1.map ⟨(h • ·), MulAction.injective h⟩).map ⟨(g • ·), MulAction.injective g⟩
+    change σ.val.map ⟨((g * h) • ·), MulAction.injective _⟩ =
+      (σ.val.map ⟨(h • ·), MulAction.injective h⟩).map ⟨(g • ·), MulAction.injective g⟩
     ext v; simp [Finset.mem_map, mul_smul]
 
 /-- Left `G`-action on `K.Realization` extending `g • (K.vertex v) = K.vertex (g • v)`. -/
@@ -347,9 +347,9 @@ theorem IsSimplicialAction.barycentricSubdivision {K : AbstractSimplicialComplex
   refine ⟨Finset.Nonempty.map hρ.1, fun σ₁ hσ₁ σ₂ hσ₂ ↦ ?_⟩
   obtain ⟨τ₁, hτ₁, rfl⟩ := Finset.mem_map.mp hσ₁
   obtain ⟨τ₂, hτ₂, rfl⟩ := Finset.mem_map.mp hσ₂
-  have lift : ∀ {a b : Face K}, a.1 ⊆ b.1 →
-      (⟨a.1.map ⟨(g • ·), MulAction.injective g⟩, IsSimplicialAction.smul_mem g a.2⟩ :
-        Face K).1 ⊆ (g • b).1 := fun h x hx ↦ by
+  have lift : ∀ {a b : Face K}, a.val ⊆ b.val →
+      (⟨a.val.map ⟨(g • ·), MulAction.injective g⟩, IsSimplicialAction.smul_mem g a.property⟩ :
+        Face K).val ⊆ (g • b).val := fun h x hx ↦ by
     obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx; exact Finset.mem_map.mpr ⟨y, h hy, rfl⟩
   exact (hρ.2 τ₁ hτ₁ τ₂ hτ₂).imp lift lift
 
@@ -453,7 +453,7 @@ instance IsFreeSimplicialAction.subgroup (H : Subgroup G) : K.IsFreeSimplicialAc
     have heq : (h' : G) * g = 1 :=
       IsFreeSimplicialAction.eq_one_of_smul_mem ((h' : G) * g) hσ u hu (by
         rw [mul_smul]; exact hh' ▸ hv)
-    exact ⟨⟨g, (eq_inv_of_mul_eq_one_right heq) ▸ H.inv_mem h'.2⟩, hg⟩
+    exact ⟨⟨g, (eq_inv_of_mul_eq_one_right heq) ▸ H.inv_mem h'.property⟩, hg⟩
 
 end WithFreeSimplicialAction
 
@@ -562,7 +562,7 @@ noncomputable def quotientFacesEquiv (K : AbstractSimplicialComplex V) (G : Type
   let _ : MulAction G K.faces := faceMulAction K G
   let _ := Classical.decEq (MulAction.orbitRel.Quotient G V)
   let f : K.faces → (K.quotient G).faces := fun σ ↦
-    ⟨σ.1.image (orbitQuotMk G), mem_quotient_iff_image.mpr ⟨σ.1, σ.2, rfl⟩⟩
+    ⟨σ.val.image (orbitQuotMk G), mem_quotient_iff_image.mpr ⟨σ.val, σ.property, rfl⟩⟩
   have hf_inv : ∀ (g : G) (σ : K.faces), f (g • σ) = f σ := fun g σ ↦ Subtype.ext <| by
     ext q; simp only [f, Finset.mem_image, orbitQuotMk]
     refine ⟨?_, fun ⟨u, hu, h⟩ ↦ ⟨g • u, Finset.mem_map.mpr ⟨u, hu, rfl⟩,
@@ -575,15 +575,16 @@ noncomputable def quotientFacesEquiv (K : AbstractSimplicialComplex V) (G : Type
     refine ⟨fun x y hxy ↦ ?_, fun s ↦ ?_⟩
     · induction x using Quotient.inductionOn with | h σ =>
       induction y using Quotient.inductionOn with | h τ =>
-      have himg : (Quotient.mk (MulAction.orbitRel G V) '' (σ.1 : Set V)) =
-          (Quotient.mk (MulAction.orbitRel G V) '' (τ.1 : Set V)) := by
+      have himg : (Quotient.mk (MulAction.orbitRel G V) '' (σ.val : Set V)) =
+          (Quotient.mk (MulAction.orbitRel G V) '' (τ.val : Set V)) := by
         simpa only [qf, Quotient.lift_mk, f, ← Finset.coe_inj, Finset.coe_image] using
           congrArg Subtype.val hxy
-      obtain ⟨g, hg⟩ := IsFreeSimplicialAction.exists_smul_eq_of_image_mk_eq σ.2 τ.2 himg
+      obtain ⟨g, hg⟩ :=
+          IsFreeSimplicialAction.exists_smul_eq_of_image_mk_eq σ.property τ.property himg
       exact Quotient.sound ⟨g⁻¹, Subtype.ext <| by
-        change τ.1.map ⟨(g⁻¹ • ·), MulAction.injective g⁻¹⟩ = σ.1
+        change τ.val.map ⟨(g⁻¹ • ·), MulAction.injective g⁻¹⟩ = σ.val
         rw [hg, Finset.map_map]; ext v; simp⟩
-    · obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.2
+    · obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.property
       exact ⟨Quotient.mk (MulAction.orbitRel G K.faces) ⟨σ, hσ⟩, Subtype.ext hs⟩
   (Equiv.ofBijective qf hbij).symm
 
@@ -591,22 +592,24 @@ noncomputable def quotientFacesEquiv (K : AbstractSimplicialComplex V) (G : Type
 theorem card_quotientFacesEquiv_eq {K : AbstractSimplicialComplex V} {G : Type*}
     [Group G] [MulAction G V] [K.IsFreeSimplicialAction G] (s : (K.quotient G).faces) :
     let _ : MulAction G K.faces := faceMulAction K G
-    s.1.card = Quotient.liftOn (K.quotientFacesEquiv G s) (fun σ ↦ σ.1.card)
+    s.val.card = Quotient.liftOn (K.quotientFacesEquiv G s) (fun σ ↦ σ.val.card)
       (fun _ τ h ↦ by
         obtain ⟨g, rfl⟩ := h
-        change (τ.1.map ⟨(g • ·), MulAction.injective g⟩).card = τ.1.card
+        change (τ.val.map ⟨(g • ·), MulAction.injective g⟩).card = τ.val.card
         exact Finset.card_map _) := by
   let _ : MulAction G K.faces := faceMulAction K G; classical
   rcases Quotient.exists_rep (K.quotientFacesEquiv G s) with ⟨σ, hσ⟩
   have hsymm := (K.quotientFacesEquiv G).symm_apply_apply s
   rw [← hσ] at hsymm
-  have hcoe : (s.1 : Set (MulAction.orbitRel.Quotient G V)) =
-      Quotient.mk (MulAction.orbitRel G V) '' (σ.1 : Set V) := by
+  have hcoe : (s.val : Set (MulAction.orbitRel.Quotient G V)) =
+      Quotient.mk (MulAction.orbitRel G V) '' (σ.val : Set V) := by
     rw [← congrArg Subtype.val hsymm]
     simp only [quotientFacesEquiv, Equiv.symm_symm, Equiv.ofBijective_apply, Quotient.lift_mk]
     convert Finset.coe_image
-  have hs : s.1 = σ.1.image (orbitQuotMk G) := Finset.coe_inj.mp (hcoe.trans Finset.coe_image.symm)
-  rw [hs, ← hσ, Finset.card_image_of_injOn (IsFreeSimplicialAction.injOn_quotient_mk (G := G) σ.2),
+  have hs : s.val = σ.val.image (orbitQuotMk G) :=
+      Finset.coe_inj.mp (hcoe.trans Finset.coe_image.symm)
+  rw [hs, ← hσ, Finset.card_image_of_injOn (IsFreeSimplicialAction.injOn_quotient_mk (G :=
+      G) σ.property),
     Quotient.liftOn_mk]
 
 private noncomputable def subgroup_quotient_equiv {K : AbstractSimplicialComplex V}
@@ -661,7 +664,8 @@ private noncomputable def subgroup_quotient_equiv {K : AbstractSimplicialComplex
     have hfree : (g⁻¹ * (h₁ : G) * x⁻¹) • σ₀ = σ₀ := by
       rw [mul_smul, mul_smul, (Subtype.ext (congrArg Subtype.val hh₁) : (h₁ : G) • _ = _),
         ← hg, inv_smul_smul]
-    have heq1 := IsFreeSimplicialAction.eq_one_of_smul_face_eq σ₀.2 (congrArg Subtype.val hfree)
+    have heq1 := IsFreeSimplicialAction.eq_one_of_smul_face_eq σ₀.property
+        (congrArg Subtype.val hfree)
     have hginv : g⁻¹ = x * (h₁ : G)⁻¹ := by
       calc g⁻¹ = (g⁻¹ * (h₁ : G) * x⁻¹) * x * (h₁ : G)⁻¹ := by group
         _ = x * (h₁ : G)⁻¹ := by rw [heq1, one_mul]
@@ -718,28 +722,29 @@ theorem enatCard_orbitRel_barycentricSubdivision_le {K : AbstractSimplicialCompl
   let _ : MulAction G K.barycentricSubdivision.faces :=
     faceMulAction K.barycentricSubdivision G
   classical
-  have hcard : ∀ σ : K.faces, (σ.1.powerset.powerset : Finset (Finset (Finset V))).card ≤
+  have hcard : ∀ σ : K.faces, (σ.val.powerset.powerset : Finset (Finset (Finset V))).card ≤
       2 ^ 2 ^ (m + 1) := fun σ ↦
-    card_powerset_powerset_le (by exact_mod_cast (dimension_le_iff.mp hdim) σ.1 σ.2)
+    card_powerset_powerset_le (by exact_mod_cast (dimension_le_iff.mp hdim) σ.val σ.property)
   let qσOf (q : MulAction.orbitRel.Quotient G K.barycentricSubdivision.faces) :
       MulAction.orbitRel.Quotient G K.faces :=
-    Quotient.mk _ (exists_max_of_mem_barycentricSubdivision q.out.2).choose
+    Quotient.mk _ (exists_max_of_mem_barycentricSubdivision q.out.property).choose
   let gOf (q : MulAction.orbitRel.Quotient G K.barycentricSubdivision.faces) : G :=
     (Quotient.exact (Quotient.out_eq (qσOf q))).choose
   let sOf (q : MulAction.orbitRel.Quotient G K.barycentricSubdivision.faces) : Finset (Finset V) :=
-    (q.out.1.map ⟨(gOf q • ·), MulAction.injective _⟩).image Subtype.val
+    (q.out.val.map ⟨(gOf q • ·), MulAction.injective _⟩).image Subtype.val
   have hsOf : ∀ q,
-      sOf q ∈ ((qσOf q).out.1.powerset.powerset : Finset (Finset (Finset V))) := by
+      sOf q ∈ ((qσOf q).out.val.powerset.powerset : Finset (Finset (Finset V))) := by
     intro q
     simp only [sOf, Finset.mem_powerset, Finset.subset_iff, Finset.mem_image, Finset.mem_map]
     rintro _ ⟨τ, ⟨τ₀, hτ₀, rfl⟩, rfl⟩
-    have hsub := (exists_max_of_mem_barycentricSubdivision q.out.2).choose_spec.2 τ₀ hτ₀
-    have hg : gOf q • (exists_max_of_mem_barycentricSubdivision q.out.2).choose = (qσOf q).out :=
+    have hsub := (exists_max_of_mem_barycentricSubdivision q.out.property).choose_spec.2 τ₀ hτ₀
+    have hg : gOf q • (exists_max_of_mem_barycentricSubdivision q.out.property).choose =
+        (qσOf q).out :=
       (Quotient.exact (Quotient.out_eq (qσOf q))).choose_spec
     intro v hv; obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hv
     rw [← hg]; exact Finset.mem_map.mpr ⟨u, hsub hu, rfl⟩
   let idx (σ : K.faces) (s : Finset (Finset V)) : Fin (2 ^ 2 ^ (m + 1)) :=
-    if hs : s ∈ (σ.1.powerset.powerset : Finset (Finset (Finset V))) then
+    if hs : s ∈ (σ.val.powerset.powerset : Finset (Finset (Finset V))) then
       Fin.castLE ((Fintype.card_coe _).trans_le (hcard σ)) (Fintype.equivFin _ ⟨s, hs⟩)
     else ⟨0, by positivity⟩
   let inj : MulAction.orbitRel.Quotient G K.barycentricSubdivision.faces →
@@ -754,14 +759,14 @@ theorem enatCard_orbitRel_barycentricSubdivision_le {K : AbstractSimplicialCompl
     · have heq_set : sOf q₁ = sOf q₂ := congrArg Subtype.val ((Fintype.equivFin _).injective
         (Fin.castLE_injective ((Fintype.card_coe _).trans_le (hcard (qσOf q₁).out)) hidx))
       have heq_map := Finset.image_injective Subtype.val_injective heq_set
-      have hmem : ∀ τ₀ : Face K, (∃ x ∈ q₂.out.1, gOf q₂ • x = τ₀) ↔
-          (∃ y ∈ q₁.out.1, gOf q₁ • y = τ₀) := fun τ₀ ↦ by
+      have hmem : ∀ τ₀ : Face K, (∃ x ∈ q₂.out.val, gOf q₂ • x = τ₀) ↔
+          (∃ y ∈ q₁.out.val, gOf q₁ • y = τ₀) := fun τ₀ ↦ by
         simpa only [Finset.mem_map, Function.Embedding.coeFn_mk] using
           Finset.ext_iff.mp heq_map.symm τ₀
       have hrel : Quotient.mk (MulAction.orbitRel G K.barycentricSubdivision.faces) q₁.out =
           Quotient.mk (MulAction.orbitRel G K.barycentricSubdivision.faces) q₂.out := by
         refine Quotient.sound ⟨(gOf q₁)⁻¹ * gOf q₂, Subtype.ext ?_⟩
-        change q₂.out.1.map ⟨(((gOf q₁)⁻¹ * gOf q₂) • ·), MulAction.injective _⟩ = q₁.out.1
+        change q₂.out.val.map ⟨(((gOf q₁)⁻¹ * gOf q₂) • ·), MulAction.injective _⟩ = q₁.out.val
         ext τ; simp only [Finset.mem_map, Function.Embedding.coeFn_mk, mul_smul]
         refine ⟨fun ⟨x, hx, hxq⟩ ↦ ?_, fun hτ ↦ ?_⟩
         · obtain ⟨y, hy, hyx⟩ := (hmem (gOf q₂ • x)).mp ⟨x, hx, rfl⟩
@@ -790,13 +795,13 @@ theorem IsSimplicialAction.eq_one_of_smul_mem_barycentricSubdivision
       ∀ σ ∈ ρ, g • σ ∈ ρ → g = 1 := by
   let _ : MulAction G (Face K) := faceMulAction K G
   intro _ g ρ hρ σ hσ hgσ
-  have hcard : (g • σ).1.card = σ.1.card := Finset.card_map _
+  have hcard : (g • σ).val.card = σ.val.card := Finset.card_map _
   have heq : g • σ = σ := Subtype.ext <| by
     rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
         hρ hgσ hσ with h | h
     · exact Finset.eq_of_subset_of_card_le h hcard.ge
     · exact (Finset.eq_of_subset_of_card_le h hcard.le).symm
-  exact htriv g σ.2 (congrArg Subtype.val heq)
+  exact htriv g σ.property (congrArg Subtype.val heq)
 
 /-- **Double Barycentric Subdivision Theorem**: any simplicial action with trivial simplex
 stabilizers induces a free simplicial action (with simplicial quotient) on the second
@@ -832,32 +837,32 @@ theorem IsSimplicialAction.isFreeSimplicialAction_sd2
   obtain ⟨τmax, hτmax_mem, hτmax_eq⟩ :=
     Finset.mem_image.mp (himg' ▸ Finset.mem_image_of_mem _ hρmax_mem)
   obtain ⟨g, hg⟩ := Quotient.exact hτmax_eq; change g • ρmax = τmax at hg
-  have hτ_le : ∀ τ ∈ Ψ, τ.1.card ≤ τmax.1.card := fun τ hτ ↦ by
+  have hτ_le : ∀ τ ∈ Ψ, τ.val.card ≤ τmax.val.card := fun τ hτ ↦ by
     obtain ⟨ρ, hρ_mem, hρ_eq⟩ := Finset.mem_image.mp (himg'.symm ▸ Finset.mem_image_of_mem _ hτ)
     obtain ⟨h, hh⟩ := Quotient.exact hρ_eq; change h • τ = ρ at hh
     have hle := Finset.card_le_card (hρmax_top ρ hρ_mem)
-    have hc1 : (h • τ).1.card = τ.1.card := Finset.card_map _
-    have hc2 : (g • ρmax).1.card = ρmax.1.card := Finset.card_map _
+    have hc1 : (h • τ).val.card = τ.val.card := Finset.card_map _
+    have hc2 : (g • ρmax).val.card = ρmax.val.card := Finset.card_map _
     rw [hh] at hc1; rw [hg] at hc2; omega
-  have hτmax_top : ∀ τ ∈ Ψ, τ.1 ⊆ τmax.1 := fun τ hτ ↦ by
+  have hτmax_top : ∀ τ ∈ Ψ, τ.val ⊆ τmax.val := fun τ hτ ↦ by
     rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
         hΨ hτ hτmax_mem with h | h
     · exact h
     · exact (Finset.eq_of_subset_of_card_le h (hτ_le τ hτ)).symm.subset
   have step : ∀ {A B : Finset (Face K.barycentricSubdivision)}
       (topA : Face K.barycentricSubdivision) (topB : Face K.barycentricSubdivision),
-      topA ∈ A → (∀ x ∈ A, x.1 ⊆ topA.1) → topB ∈ B → (∀ y ∈ B, y.1 ⊆ topB.1) →
+      topA ∈ A → (∀ x ∈ A, x.val ⊆ topA.val) → topB ∈ B → (∀ y ∈ B, y.val ⊆ topB.val) →
       A.image (orbitQuotMk G) = B.image (orbitQuotMk G) →
       ∀ (m : G), m • topA = topB → ∀ x ∈ A, m • x ∈ B := by
     intro A B topA topB _ htopA _ htopB hAB m hm x hx
     obtain ⟨y, hyB, hyx⟩ := Finset.mem_image.mp (hAB ▸ Finset.mem_image_of_mem _ hx)
     obtain ⟨k, hk⟩ := Quotient.exact hyx; change k • x = y at hk
-    have hsub2 : ((m⁻¹ * k) • x).1 ⊆ topA.1 := by
+    have hsub2 : ((m⁻¹ * k) • x).val ⊆ topA.val := by
       rw [mul_smul, hk]; intro σ hσ; obtain ⟨σ', hσ', rfl⟩ := Finset.mem_map.mp hσ
       rw [← show m⁻¹ • topB = topA by rw [← hm, inv_smul_smul]]
       exact Finset.mem_map.mpr ⟨σ', htopB y hyB hσ', rfl⟩
-    obtain ⟨u, hu⟩ := (K.barycentricSubdivision.isRelLowerSet_faces x.2).1
-    have hmk := hsd1_mem (m⁻¹ * k) topA.2 u (htopA x hx hu)
+    obtain ⟨u, hu⟩ := (K.barycentricSubdivision.isRelLowerSet_faces x.property).1
+    have hmk := hsd1_mem (m⁻¹ * k) topA.property u (htopA x hx hu)
       (hsub2 (Finset.mem_map.mpr ⟨u, hu, rfl⟩))
     have hkeq : k = m := by calc k = m * (m⁻¹ * k) := by simp
       _ = m := by rw [hmk, mul_one]

@@ -84,6 +84,11 @@ concrete realizations and infinite separation witnesses on universe-polymorphic 
   `PaperLib.Quiver.exists_infinite_isAcyclic_not_exists_isStepDecreasing`,
   `PaperLib.Quiver.exists_infinite_wellFounded_isAcyclic_not_exists_isStepDecreasing`: realization
   on `TauCeti.LineQuiver n` and sharpness counterexamples.
+
+## References
+
+* Hao Wu, *A Stochastic Gradient Descent Theorem and the Back-Propagation Algorithm*,
+  arXiv:2104.00539 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,11 +227,11 @@ private theorem sink_and_tight_of_coe_eq_maxPathLengthFrom {Φ : V → ℕ}
   have hbound : maxPathLengthFrom a ≤ ((Φ a - 1 : ℕ) : ℕ∞) := by
     rw [maxPathLengthFrom_eq_iSup_succ]
     refine iSup_le fun b ↦ ?_
-    obtain ⟨e⟩ := b.2
-    have hle : Φ b.1 + 1 ≤ Φ a := hdec.step_le e
-    have hne : Φ b.1 + 1 ≠ Φ a := fun heq ↦ hno ⟨b.1, hasTightStep_iff.mpr ⟨⟨e⟩, heq⟩⟩
-    have hlt : Φ b.1 + 1 ≤ Φ a - 1 := by omega
-    rw [← h b.1, ← Nat.cast_one, ← Nat.cast_add]
+    obtain ⟨e⟩ := b.property
+    have hle : Φ b.val + 1 ≤ Φ a := hdec.step_le e
+    have hne : Φ b.val + 1 ≠ Φ a := fun heq ↦ hno ⟨b.val, hasTightStep_iff.mpr ⟨⟨e⟩, heq⟩⟩
+    have hlt : Φ b.val + 1 ≤ Φ a - 1 := by omega
+    rw [← h b.val, ← Nat.cast_one, ← Nat.cast_add]
     exact Nat.cast_le.mpr hlt
   rw [← h a, Nat.cast_le] at hbound
   omega
@@ -435,11 +440,11 @@ theorem wellFounded_hom_iff_forall_maxPathLengthFrom_ne_top
   | h a ih =>
     have hfin : Finite {b : V // Nonempty (a ⟶ b)} :=
       Finite.of_surjective (fun x : Σ b : V, a ⟶ b ↦ ⟨x.1, ⟨x.2⟩⟩) fun ⟨b, ⟨e⟩⟩ ↦ ⟨⟨b, e⟩, rfl⟩
-    let g : {b : V // Nonempty (a ⟶ b)} → ℕ := fun b ↦ maxPathLengthNat b.1 + 1
+    let g : {b : V // Nonempty (a ⟶ b)} → ℕ := fun b ↦ maxPathLengthNat b.val + 1
     have hsup : maxPathLengthFrom a = ⨆ b : {b : V // Nonempty (a ⟶ b)}, (g b : ℕ∞) := by
       rw [maxPathLengthFrom_eq_iSup_succ]
       refine iSup_congr fun b ↦ ?_
-      rw [Nat.cast_add, Nat.cast_one, coe_maxPathLengthNat_of_ne_top (ih b.1 b.2)]
+      rw [Nat.cast_add, Nat.cast_one, coe_maxPathLengthNat_of_ne_top (ih b.val b.property)]
     rw [hsup]
     exact ENat.iSup_natCast_ne_top.mpr (Set.finite_range g).bddAbove
 

@@ -50,6 +50,11 @@ and lexicographic stability under standard Lean axioms (`propext`, `Classical.ch
 - `Multiobjective.lexPrefixConstraintSet`, `Multiobjective.iterativeLexMaxSet`,
   `Multiobjective.iterativeLexMaxSet_zero_eq_lexmaxSet`,
   `Multiobjective.mem_iterativeLexMaxSet_iff_forall_le`, `Multiobjective.IsLexStable`.
+
+## References
+
+* Jacob Abernethy, Robert E. Schapire, Umar Syed, *Lexicographic Optimization: Algorithms and
+  Stability*, arXiv:2405.01387 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

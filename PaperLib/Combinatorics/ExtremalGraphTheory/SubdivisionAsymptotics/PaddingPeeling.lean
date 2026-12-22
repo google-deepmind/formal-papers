@@ -31,6 +31,11 @@ Reusable building blocks under standard Lean axioms for the Conlon–Janzer–Le
 * `SimpleGraph.exists_bipartite_peel_edges`, `SimpleGraph.embed_H_of_peel_and_b2`,
   `SimpleGraph.card_edgeFinset_le_of_highDegPart_empty`, `SimpleGraph.embed_H_of_heavy_clique`
 * `SimpleGraph.light_density_and_xPrime`
+
+## References
+
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +66,7 @@ lemma highDegPart_def {W : Type*} [Fintype W] (H : SimpleGraph W) [DecidableRel 
 /-- Padded vertex type `A ⊔ ⨆_{b ∈ highDegPart H B} Fin (r - H.degree b)` for `H`. -/
 abbrev PadVert {W : Type*} [Fintype W] (H : SimpleGraph W) [DecidableRel H.Adj]
     (A B : Finset W) (r : ℕ) : Type _ :=
-  {a : W // a ∈ A} ⊕ Σ b : {b : W // b ∈ highDegPart H B}, Fin (r - H.degree b.1)
+  {a : W // a ∈ A} ⊕ Σ b : {b : W // b ∈ highDegPart H B}, Fin (r - H.degree b.val)
 
 /-- Left-side vertices of `PadVert` corresponding to `H`-neighbors in `A` of
 `b ∈ highDegPart H B`. -/
@@ -69,11 +74,11 @@ def padNbrs {W : Type*} [Fintype W] (H : SimpleGraph W) [DecidableRel H.Adj]
     {A B : Finset W} (hbip : ∀ u v, H.Adj u v → (u ∈ A ∧ v ∈ B) ∨ (u ∈ B ∧ v ∈ A))
     (hdisj : Disjoint A B) (r : ℕ) (b : {b : W // b ∈ highDegPart H B}) :
     Finset (PadVert H A B r) :=
-  (H.neighborFinset b.1).attach.map
-    ⟨fun a ↦ Sum.inl ⟨a.1, by
-      have hadj := (H.mem_neighborFinset b.1 a.1).mp a.2
-      have hbB := (mem_highDegPart H).mp b.2 |>.1
-      rcases hbip b.1 a.1 hadj with ⟨hbA, _⟩ | ⟨_, haA⟩
+  (H.neighborFinset b.val).attach.map
+    ⟨fun a ↦ Sum.inl ⟨a.val, by
+      have hadj := (H.mem_neighborFinset b.val a.val).mp a.property
+      have hbB := (mem_highDegPart H).mp b.property |>.1
+      rcases hbip b.val a.val hadj with ⟨hbA, _⟩ | ⟨_, haA⟩
       · exact absurd hbA (Finset.disjoint_right.mp hdisj hbB)
       · exact haA⟩, fun _ _ h ↦ by
         have h' := Sum.inl.inj h
@@ -110,11 +115,11 @@ lemma symm_inl_mem_padEdge {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGr
     (hbip : ∀ u v, H.Adj u v → (u ∈ A ∧ v ∈ B) ∨ (u ∈ B ∧ v ∈ A))
     (hdisj : Disjoint A B) (r : ℕ)
     (eV : Fin (Fintype.card (PadVert H A B r)) ≃ PadVert H A B r)
-    {a : {a : W // a ∈ A}} {b : {b : W // b ∈ highDegPart H B}} (hadj : H.Adj a.1 b.1) :
+    {a : {a : W // a ∈ A}} {b : {b : W // b ∈ highDegPart H B}} (hadj : H.Adj a.val b.val) :
     eV.symm (Sum.inl a) ∈ padEdge H hbip hdisj r eV b := by
   rw [padEdge_def, Finset.mem_map]
   refine ⟨Sum.inl a, Finset.mem_union_left _ (Finset.mem_map.mpr
-    ⟨⟨a.1, (H.mem_neighborFinset b.1 a.1).mpr hadj.symm⟩, Finset.mem_attach _ _, rfl⟩), rfl⟩
+    ⟨⟨a.val, (H.mem_neighborFinset b.val a.val).mpr hadj.symm⟩, Finset.mem_attach _ _, rfl⟩), rfl⟩
 
 /-- Every padded hyperedge `padEdge` has cardinality `r`. -/
 lemma card_padEdge {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
@@ -130,7 +135,7 @@ lemma card_padEdge {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [
   rw [padEdge, Finset.card_map, Finset.card_union_of_disjoint hd, padNbrs, padDummies,
     Finset.card_map, Finset.card_map, Finset.card_attach, H.card_neighborFinset_eq_degree,
     Finset.card_univ, Fintype.card_fin]
-  have hle := hdeg b.1 ((mem_highDegPart H).mp b.2).1; omega
+  have hle := hdeg b.val ((mem_highDegPart H).mp b.property).1; omega
 
 /-- Linear `r`-uniform hypergraph obtained by padding `H` on `highDegPart H B`. -/
 def padHypergraph {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
@@ -162,8 +167,8 @@ private lemma padEdge_inter_card_le_one {W : Type*} [Fintype W] [DecidableEq W] 
     #(padEdge H hbip hdisj r eV b₁ ∩ padEdge H hbip hdisj r eV b₂) ≤ 1 := by
   classical
   have getInl : ∀ {x}, x ∈ padEdge H hbip hdisj r eV b₁ ∩ padEdge H hbip hdisj r eV b₂ →
-      ∃ a : {a : W // a ∈ A}, eV x = Sum.inl a ∧ a.1 ∈ H.neighborFinset b₁.1 ∩
-        H.neighborFinset b₂.1 := fun {x} hx ↦ by
+      ∃ a : {a : W // a ∈ A}, eV x = Sum.inl a ∧ a.val ∈ H.neighborFinset b₁.val ∩
+        H.neighborFinset b₂.val := fun {x} hx ↦ by
     rcases Finset.mem_inter.mp hx with ⟨h1, h2⟩
     rw [padEdge_def] at h1 h2
     rcases Finset.mem_map.mp h1 with ⟨y₁, hy₁, hy₁_eq⟩
@@ -174,9 +179,9 @@ private lemma padEdge_inter_card_le_one {W : Type*} [Fintype W] [DecidableEq W] 
       rcases Finset.mem_union.mp hy₂ with h2a | h2d
     · rcases Finset.mem_map.mp h1a with ⟨a₁, _, ha₁⟩
       rcases Finset.mem_map.mp h2a with ⟨a₂, _, ha₂⟩
-      have hEq12 : a₁.1 = a₂.1 :=
+      have hEq12 : a₁.val = a₂.val :=
         congrArg Subtype.val (Sum.inl.inj ((ha₁.trans hy₁').trans (ha₂.trans hy₂').symm))
-      exact ⟨_, (ha₁.trans hy₁').symm, Finset.mem_inter.mpr ⟨a₁.2, hEq12 ▸ a₂.2⟩⟩
+      exact ⟨_, (ha₁.trans hy₁').symm, Finset.mem_inter.mpr ⟨a₁.property, hEq12 ▸ a₂.property⟩⟩
     · rcases Finset.mem_map.mp h1a with ⟨_, _, ha₁⟩
       rcases Finset.mem_map.mp h2d with ⟨_, _, hd₂⟩
       exact absurd ((ha₁.trans hy₁').trans (hd₂.trans hy₂').symm) (by simp)
@@ -188,8 +193,8 @@ private lemma padEdge_inter_card_le_one {W : Type*} [Fintype W] [DecidableEq W] 
       exact absurd (Sigma.ext_iff.mp
         (Sum.inr.inj ((hd₁.trans hy₁').trans (hd₂.trans hy₂').symm))).1 hbne
   have hle : #(padEdge H hbip hdisj r eV b₁ ∩ padEdge H hbip hdisj r eV b₂) ≤
-      #(H.neighborFinset b₁.1 ∩ H.neighborFinset b₂.1) :=
-    Finset.card_le_card_of_injOn (fun x ↦ match eV x with | .inl a => a.1 | .inr _ => b₁.1)
+      #(H.neighborFinset b₁.val ∩ H.neighborFinset b₂.val) :=
+    Finset.card_le_card_of_injOn (fun x ↦ match eV x with | .inl a => a.val | .inr _ => b₁.val)
       (fun x hx ↦ by obtain ⟨a, ha, hm⟩ := getInl hx; simpa [ha] using hm)
       (fun x₁ hx₁ x₂ hx₂ hEq ↦ by
         obtain ⟨a₁, ha₁, _⟩ := getInl hx₁; obtain ⟨a₂, ha₂, _⟩ := getInl hx₂
@@ -371,7 +376,7 @@ theorem exists_bipartite_peel_edges {V : Type*} [Fintype V] [DecidableEq V]
       · induction e using Sym2.inductionOn with
         | _ u v =>
           refine Finset.mem_filter.mpr ⟨?_, fun z hz ↦ ?_⟩
-          · change s(u.1, v.1) ∈ G.edgeFinset
+          · change s(u.val, v.val) ∈ G.edgeFinset
             exact (mem_edgeFinset (G := G)).mpr ((mem_edgeFinset (G := G₀)).mp he)
           · rcases Sym2.mem_iff.mp hz with rfl | rfl <;> exact Subtype.prop _
       · rcases Finset.mem_filter.mp he with ⟨heG, heT⟩
@@ -392,7 +397,7 @@ theorem exists_bipartite_peel_edges {V : Type*} [Fintype V] [DecidableEq V]
       refine (Finset.card_bij (fun e _ ↦ Sym2.map Subtype.val e) (fun e he ↦ ?_)
         (fun _ _ _ _ h ↦ Sym2.map.injective Subtype.val_injective h) (fun e he ↦ ?_)).symm
       · induction e using Sym2.inductionOn with
-        | _ u v => exact mem_edgeFinset.mpr ⟨u.2, v.2, mem_edgeFinset.mp he⟩
+        | _ u v => exact mem_edgeFinset.mpr ⟨u.property, v.property, mem_edgeFinset.mp he⟩
       · have he' : e ∈ G₁.edgeSet := mem_edgeFinset.mp he
         induction e using Sym2.inductionOn with
         | _ u v =>
@@ -523,7 +528,7 @@ theorem embed_H_of_peel_and_b2 {W V : Type*} [Fintype W] [DecidableEq W]
     (fB₂ : {b : W // b ∈ highDegPart H B} → V) (hfBMem : ∀ b, fB₂ b ∈ Y)
     (hfBInj : Function.Injective fB₂)
     (hadj₂ : ∀ (a : {a : W // a ∈ A}) (b : {b : W // b ∈ highDegPart H B}),
-      H.Adj a.1 b.1 → G₁.Adj (fA a) (fB₂ b)) :
+      H.Adj a.val b.val → G₁.Adj (fA a) (fB₂ b)) :
     H ⊑ G := by
   classical
   let B₂ := highDegPart H B
@@ -598,7 +603,7 @@ theorem card_edgeFinset_le_of_highDegPart_empty {W V : Type*} [Fintype W] [Decid
     have hB₂_isEmpty : IsEmpty {b : W // b ∈ highDegPart H B} :=
       ⟨fun ⟨b, hb⟩ ↦ by rw [hB₂] at hb; exact Finset.notMem_empty b hb⟩
     exact hfree <| embed_H_of_peel_and_b2 hdisjW hunivW hbipW hTne (Finset.disjoint_empty_right T)
-      (Finset.union_empty T) bot_le hTdeg (fun a ↦ (eA a).1) (fun a ↦ hST (eA a).2)
+      (Finset.union_empty T) bot_le hTdeg (fun a ↦ (eA a).val) (fun a ↦ hST (eA a).property)
       (fun _ _ h ↦ eA.injective (Subtype.ext h)) (fun b ↦ isEmptyElim b) (fun b ↦ isEmptyElim b)
       (fun b ↦ isEmptyElim b) (fun _ b ↦ isEmptyElim b)
 
@@ -655,7 +660,7 @@ theorem embed_H_of_heavy_clique {W V : Type*} [Fintype W] [DecidableEq W]
   classical
   let v := Fintype.card (PadVert H A B r)
   let eS : Fin v ≃ S := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hScard])).symm
-  let φ : Fin v → V := fun i ↦ (eS i).1
+  let φ : Fin v → V := fun i ↦ (eS i).val
   have hφ_inj : Function.Injective φ := fun _ _ h ↦ eS.injective (Subtype.ext h)
   have hex_B₂ : ∀ Q : Finset {b : W // b ∈ highDegPart H B},
       ∃ f : {b : W // b ∈ highDegPart H B} → V,
@@ -667,7 +672,7 @@ theorem embed_H_of_heavy_clique {W V : Type*} [Fintype W] [DecidableEq W]
       obtain ⟨f, hfCN, hfInj⟩ := ih
       let eb := (padEdge H hbipW hdisjW r eV b).image φ
       have heb_mem : eb ∈ S.powersetCard r := Finset.mem_powersetCard.mpr
-        ⟨Finset.image_subset_iff.mpr fun i _ ↦ (eS i).2,
+        ⟨Finset.image_subset_iff.mpr fun i _ ↦ (eS i).property,
          by rw [Finset.card_image_of_injective _ hφ_inj, card_padEdge H hbipW hdisjW hdeg eV b]⟩
       have hCN_ge : L ≤ #(commonNeighborsY G₁ Y eb) :=
         ((mem_heavyEdges G₁).mp (hheavy eb heb_mem)).2
@@ -678,7 +683,7 @@ theorem embed_H_of_heavy_clique {W V : Type*} [Fintype W] [DecidableEq W]
             ⟨Finset.subset_univ Q, fun h ↦ hbQ h⟩)
           rw [Finset.card_erase_of_mem (Finset.mem_univ b), Finset.card_univ,
             Fintype.card_coe] at h1
-          have hposB := Finset.card_pos.mpr ⟨b.1, b.2⟩; omega
+          have hposB := Finset.card_pos.mpr ⟨b.val, b.property⟩; omega
         exact (Finset.card_image_le.trans_lt hQb).trans_le
           ((Finset.card_le_card (Finset.filter_subset _ B)).trans hBL)
       obtain ⟨y, hy⟩ := Finset.nonempty_of_ne_empty (s := commonNeighborsY G₁ Y eb \ used)
@@ -707,7 +712,7 @@ theorem embed_H_of_heavy_clique {W V : Type*} [Fintype W] [DecidableEq W]
   obtain ⟨fB₂, hfB₂_CN, hfB₂_inj⟩ := hex_B₂ Finset.univ
   rw [Finset.coe_univ, Set.injOn_univ] at hfB₂_inj
   refine embed_H_of_peel_and_b2 hdisjW hunivW hbipW hTne hdisj hXY hG₁G hdegT
-    (fun a ↦ φ (eV.symm (Sum.inl a))) (fun a ↦ hSX (eS _).2)
+    (fun a ↦ φ (eV.symm (Sum.inl a))) (fun a ↦ hSX (eS _).property)
     (fun a₁ a₂ h ↦ Sum.inl.inj (eV.symm.injective (hφ_inj h)))
     fB₂ (fun b ↦ ((mem_commonNeighborsY G₁).mp (hfB₂_CN b (Finset.mem_univ b))).1) hfB₂_inj
     fun a b hadj ↦ ?_

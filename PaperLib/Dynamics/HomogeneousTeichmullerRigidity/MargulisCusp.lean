@@ -76,16 +76,16 @@ theorem lorentzSimilarity_one_eq_iff {A₁ A₂ : E ≃ₗᵢ[ℝ] E} {b₁ b₂
 
 /-- Rotation component `A : E ≃ₗᵢ[ℝ] E` of an element of `lorentzEuclideanSubgroup`. -/
 def eucRot (g : lorentzEuclideanSubgroup (E := E)) : E ≃ₗᵢ[ℝ] E :=
-  Classical.choose g.2
+  Classical.choose g.property
 
 /-- Translation component `b : E` of an element of `lorentzEuclideanSubgroup`. -/
 def eucTrans (g : lorentzEuclideanSubgroup (E := E)) : E :=
-  Classical.choose (Classical.choose_spec g.2)
+  Classical.choose (Classical.choose_spec g.property)
 
 theorem coe_eq_lorentzSimilarity_euc (g : lorentzEuclideanSubgroup (E := E)) :
     (g : OrthochronousLorentz (WithLp 2 (E × ℝ))) =
       lorentzSimilarity 1 one_pos (eucRot g) (eucTrans g) :=
-  Classical.choose_spec (Classical.choose_spec g.2)
+  Classical.choose_spec (Classical.choose_spec g.property)
 
 theorem eucRot_lorentzSimilarity (A : E ≃ₗᵢ[ℝ] E) (b : E) :
     eucRot ⟨lorentzSimilarity 1 one_pos A b, ⟨A, b, rfl⟩⟩ = A :=
@@ -784,7 +784,7 @@ private lemma bieberbach_generators_commute
     rw [hrot1, htr] at h1
     exact h1
   have hiter_trans : ∀ (y : lorentzEuclideanSubgroup (E := E)) (u : E) (n : ℕ),
-      iterComm (lorentzSimilarity 1 one_pos (LinearIsometryEquiv.refl ℝ E) u) y.1 n =
+      iterComm (lorentzSimilarity 1 one_pos (LinearIsometryEquiv.refl ℝ E) u) y.val n =
       lorentzSimilarity 1 one_pos (LinearIsometryEquiv.refl ℝ E)
         (((LinearMap.id (R := ℝ) (M := E) - (eucRot y).toLinearMap) ^ n) u) := by
     intro y u n
@@ -934,10 +934,10 @@ theorem bieberbach_virtual_abelian
       (fun T _ ↦ Set.mem_iUnion.mpr ⟨T, Metric.mem_ball_self (by norm_num)⟩)
     let P₀_sub := (bieberbachAbelianSubgroup P hP).subgroupOf P
     let rotCLM : P ⧸ P₀_sub → (E →L[ℝ] E) := fun q ↦
-      let A := eucRot ⟨(Quotient.out q).1, hP (Quotient.out q).2⟩
+      let A := eucRot ⟨(Quotient.out q).val, hP (Quotient.out q).property⟩
       A.toContinuousLinearEquiv.toContinuousLinearMap
     have hball_of : ∀ q : P ⧸ P₀_sub, ∃ c ∈ F, rotCLM q ∈ Metric.ball c (1 / 64) := fun q ↦ by
-      have hmem := hO_sub ⟨eucRot ⟨(Quotient.out q).1, hP (Quotient.out q).2⟩, rfl⟩
+      have hmem := hO_sub ⟨eucRot ⟨(Quotient.out q).val, hP (Quotient.out q).property⟩, rfl⟩
       simpa only [Set.mem_iUnion, exists_prop] using hF_cov hmem
     choose f hf_mem hf_ball using hball_of
     have hfin_quot : Finite (P ⧸ P₀_sub) := by
@@ -956,15 +956,17 @@ theorem bieberbach_virtual_abelian
           _ = dist (rotCLM q₁) (f q₁) + dist (rotCLM q₂) (f q₂) := by rw [dist_comm (f q₂)]
           _ < 1 / 64 + 1 / 64 := add_lt_add h1 h2
           _ = 1 / 32 := by norm_num
-      have hmem_S : p₂.1⁻¹ * p₁.1 ∈ bieberbachAbelianSubgroup P hP := by
-        refine Subgroup.subset_closure ⟨P.mul_mem (P.inv_mem p₂.2) p₁.2, ?_⟩
-        let A₁ := eucRot ⟨p₁.1, hP p₁.2⟩
-        let A₂ := eucRot ⟨p₂.1, hP p₂.2⟩
-        have hrot_eq : eucRot ⟨p₂.1⁻¹ * p₁.1, hP (P.mul_mem (P.inv_mem p₂.2) p₁.2)⟩ =
+      have hmem_S : p₂.val⁻¹ * p₁.val ∈ bieberbachAbelianSubgroup P hP := by
+        refine Subgroup.subset_closure ⟨P.mul_mem (P.inv_mem p₂.property) p₁.property, ?_⟩
+        let A₁ := eucRot ⟨p₁.val, hP p₁.property⟩
+        let A₂ := eucRot ⟨p₂.val, hP p₂.property⟩
+        have hrot_eq : eucRot ⟨p₂.val⁻¹ * p₁.val, hP (P.mul_mem
+            (P.inv_mem p₂.property) p₁.property)⟩ =
             A₂⁻¹ * A₁ := by
-          have heq : (⟨p₂.1⁻¹ * p₁.1, hP (P.mul_mem (P.inv_mem p₂.2) p₁.2)⟩ :
+          have heq : (⟨p₂.val⁻¹ * p₁.val, hP (P.mul_mem (P.inv_mem p₂.property) p₁.property)⟩ :
               lorentzEuclideanSubgroup (E := E)) =
-              (⟨p₂.1, hP p₂.2⟩ : lorentzEuclideanSubgroup (E := E))⁻¹ * ⟨p₁.1, hP p₁.2⟩ :=
+              (⟨p₂.val, hP p₂.property⟩ : lorentzEuclideanSubgroup (E :=
+                  E))⁻¹ * ⟨p₁.val, hP p₁.property⟩ :=
             Subtype.ext rfl
           rw [heq, eucRot_mul, eucRot_inv]
         rw [hrot_eq]
@@ -1043,8 +1045,8 @@ theorem exists_bieberbach_block_form
   have hP₀_le : P₀ ≤ lorentzEuclideanSubgroup :=
     (bieberbachAbelianSubgroup_le P hP).trans hP
   obtain ⟨_, hP₀_comm, _⟩ := bieberbach_virtual_abelian hP
-  let rotOf : P₀ → (E ≃ₗᵢ[ℝ] E) := fun γ ↦ eucRot ⟨γ.1, hP₀_le γ.2⟩
-  let transOf : P₀ → E := fun γ ↦ eucTrans ⟨γ.1, hP₀_le γ.2⟩
+  let rotOf : P₀ → (E ≃ₗᵢ[ℝ] E) := fun γ ↦ eucRot ⟨γ.val, hP₀_le γ.property⟩
+  let transOf : P₀ → E := fun γ ↦ eucTrans ⟨γ.val, hP₀_le γ.property⟩
   let V₀ : Submodule ℝ E := ⨅ γ : P₀, LinearMap.ker ((rotOf γ).toLinearMap - LinearMap.id)
   have hV₀_fix : ∀ (γ : P₀) (v : E), v ∈ V₀ → rotOf γ v = v := fun γ v hv ↦ by
     have h1 : v ∈ LinearMap.ker ((rotOf γ).toLinearMap - LinearMap.id) :=
@@ -1108,28 +1110,32 @@ theorem exists_bieberbach_block_form
     rw [inner_sub_right, ← (rotOf (γOf i)).inner_map_map u ((rotOf (γOf i)).symm _),
       LinearIsometryEquiv.apply_symm_apply, hV₀_fix (γOf i) u hu, sub_self]
   let T_orth : V₀ᗮ →ₗ[ℝ] V₀ᗮ :=
-    LinearMap.codRestrict V₀ᗮ (T.comp V₀ᗮ.subtype) fun v ↦ hT_range ⟨v.1, rfl⟩
+    LinearMap.codRestrict V₀ᗮ (T.comp V₀ᗮ.subtype) fun v ↦ hT_range ⟨v.val, rfl⟩
   have hT_orth_inj : Function.Injective T_orth := by
     rw [injective_iff_map_eq_zero]
     intro v hv
-    have hTv : T v.1 = 0 := congrArg Subtype.val hv
-    have hv0 : v.1 ∈ V₀ := hT_ker.le (LinearMap.mem_ker.mpr hTv)
-    have h0 : ⟪v.1, v.1⟫_ℝ = 0 := v.2 v.1 hv0
+    have hTv : T v.val = 0 := congrArg Subtype.val hv
+    have hv0 : v.val ∈ V₀ := hT_ker.le (LinearMap.mem_ker.mpr hTv)
+    have h0 : ⟪v.val, v.val⟫_ℝ = 0 := v.property v.val hv0
     rw [real_inner_self_eq_norm_sq] at h0
     exact Subtype.ext (norm_eq_zero.mp (sq_eq_zero_iff.mp h0))
   obtain ⟨w₁_sub, hw₁_eq⟩ := (LinearMap.injective_iff_surjective.mp hT_orth_inj) ⟨rhs, hrhs_mem⟩
-  let w₁ : E := w₁_sub.1
+  let w₁ : E := w₁_sub.val
   have hTw₁ : T w₁ = rhs := congrArg Subtype.val hw₁_eq
   have htrans_mem_V₀ : ∀ δ : P₀, rotOf δ w₁ + transOf δ - w₁ ∈ V₀ := fun δ ↦ by
     rw [← hT_ker, LinearMap.mem_ker]
     have hcomm_rot : ∀ γ : P₀, rotOf γ * rotOf δ = rotOf δ * rotOf γ := fun γ ↦ by
-      have h1 : (⟨γ.1, hP₀_le γ.2⟩ : lorentzEuclideanSubgroup (E := E)) * ⟨δ.1, hP₀_le δ.2⟩ =
-          ⟨δ.1, hP₀_le δ.2⟩ * ⟨γ.1, hP₀_le γ.2⟩ := Subtype.ext (hP₀_comm γ.1 γ.2 δ.1 δ.2)
+      have h1 : (⟨γ.val, hP₀_le γ.property⟩ : lorentzEuclideanSubgroup (E :=
+          E)) * ⟨δ.val, hP₀_le δ.property⟩ =
+          ⟨δ.val, hP₀_le δ.property⟩ * ⟨γ.val, hP₀_le γ.property⟩ :=
+              Subtype.ext (hP₀_comm γ.val γ.property δ.val δ.property)
       simpa only [eucRot_mul, rotOf] using congrArg eucRot h1
     have hcomm_tr : ∀ γ : P₀,
         rotOf γ (transOf δ) - transOf δ = rotOf δ (transOf γ) - transOf γ := fun γ ↦ by
-      have h1 : (⟨γ.1, hP₀_le γ.2⟩ : lorentzEuclideanSubgroup (E := E)) * ⟨δ.1, hP₀_le δ.2⟩ =
-          ⟨δ.1, hP₀_le δ.2⟩ * ⟨γ.1, hP₀_le γ.2⟩ := Subtype.ext (hP₀_comm γ.1 γ.2 δ.1 δ.2)
+      have h1 : (⟨γ.val, hP₀_le γ.property⟩ : lorentzEuclideanSubgroup (E :=
+          E)) * ⟨δ.val, hP₀_le δ.property⟩ =
+          ⟨δ.val, hP₀_le δ.property⟩ * ⟨γ.val, hP₀_le γ.property⟩ :=
+              Subtype.ext (hP₀_comm γ.val γ.property δ.val δ.property)
       have h2 := congrArg eucTrans h1
       simp only [eucTrans_mul] at h2
       rw [sub_eq_sub_iff_add_eq_add]; exact h2
@@ -1176,19 +1182,20 @@ theorem exists_bieberbach_block_form
     have heq : h * (h⁻¹ * γ * h) * h⁻¹ = γ := by group
     rwa [heq] at h2
   have hP₀'_rot_trans : ∀ γ : P₀',
-      eucRot ⟨γ.1, hP₀'_le γ.2⟩ = rotOf ⟨h⁻¹ * γ.1 * h, mem_conjSubgroup_iff.mp γ.2⟩ ∧
-      eucTrans ⟨γ.1, hP₀'_le γ.2⟩ =
-        rotOf ⟨h⁻¹ * γ.1 * h, mem_conjSubgroup_iff.mp γ.2⟩ w₁ +
-          transOf ⟨h⁻¹ * γ.1 * h, mem_conjSubgroup_iff.mp γ.2⟩ - w₁ := by
+      eucRot ⟨γ.val, hP₀'_le γ.property⟩ =
+          rotOf ⟨h⁻¹ * γ.val * h, mem_conjSubgroup_iff.mp γ.property⟩ ∧
+      eucTrans ⟨γ.val, hP₀'_le γ.property⟩ =
+        rotOf ⟨h⁻¹ * γ.val * h, mem_conjSubgroup_iff.mp γ.property⟩ w₁ +
+          transOf ⟨h⁻¹ * γ.val * h, mem_conjSubgroup_iff.mp γ.property⟩ - w₁ := by
     intro γ
-    let δ : P₀ := ⟨h⁻¹ * γ.1 * h, mem_conjSubgroup_iff.mp γ.2⟩
-    have hγ_eq : γ.1 = h * δ.1 * h⁻¹ := by dsimp only [δ]; group
-    have h1 : lorentzSimilarity 1 one_pos (eucRot ⟨γ.1, hP₀'_le γ.2⟩)
-          (eucTrans ⟨γ.1, hP₀'_le γ.2⟩) =
+    let δ : P₀ := ⟨h⁻¹ * γ.val * h, mem_conjSubgroup_iff.mp γ.property⟩
+    have hγ_eq : γ.val = h * δ.val * h⁻¹ := by dsimp only [δ]; group
+    have h1 : lorentzSimilarity 1 one_pos (eucRot ⟨γ.val, hP₀'_le γ.property⟩)
+          (eucTrans ⟨γ.val, hP₀'_le γ.property⟩) =
         lorentzSimilarity 1 one_pos (rotOf δ) (rotOf δ w₁ + transOf δ - w₁) := by
-      rw [← coe_eq_lorentzSimilarity_euc ⟨γ.1, hP₀'_le γ.2⟩, hγ_eq,
-        show δ.1 = lorentzSimilarity 1 one_pos (rotOf δ) (transOf δ) from
-          coe_eq_lorentzSimilarity_euc ⟨δ.1, hP₀_le δ.2⟩]
+      rw [← coe_eq_lorentzSimilarity_euc ⟨γ.val, hP₀'_le γ.property⟩, hγ_eq,
+        show δ.val = lorentzSimilarity 1 one_pos (rotOf δ) (transOf δ) from
+          coe_eq_lorentzSimilarity_euc ⟨δ.val, hP₀_le δ.property⟩]
       change lorentzUpperHorocycle (-w₁) * lorentzSimilarity 1 one_pos (rotOf δ) (transOf δ) *
           (lorentzUpperHorocycle (-w₁))⁻¹ = _
       rw [lorentzUpperHorocycle_inv, neg_neg, lorentzUpperHorocycle_eq_similarity,
@@ -1197,20 +1204,21 @@ theorem exists_bieberbach_block_form
         LinearIsometryEquiv.coe_refl, id_eq, one_smul, sub_eq_add_neg]
       congr 1; abel
     exact lorentzSimilarity_one_eq_iff.mp h1
-  have hP₀'_V₀_fix : ∀ (γ : P₀') (v : E), v ∈ V₀ → eucRot ⟨γ.1, hP₀'_le γ.2⟩ v = v :=
+  have hP₀'_V₀_fix : ∀ (γ : P₀') (v : E), v ∈ V₀ → eucRot ⟨γ.val, hP₀'_le γ.property⟩ v = v :=
     fun γ v hv ↦ (hP₀'_rot_trans γ).1 ▸ hV₀_fix _ v hv
-  have hP₀'_trans_V₀ : ∀ (γ : P₀'), eucTrans ⟨γ.1, hP₀'_le γ.2⟩ ∈ V₀ :=
+  have hP₀'_trans_V₀ : ∀ (γ : P₀'), eucTrans ⟨γ.val, hP₀'_le γ.property⟩ ∈ V₀ :=
     fun γ ↦ (hP₀'_rot_trans γ).2 ▸ htrans_mem_V₀ _
-  let τ : P₀' → E := fun γ ↦ eucTrans ⟨γ.1, hP₀'_le γ.2⟩
+  let τ : P₀' → E := fun γ ↦ eucTrans ⟨γ.val, hP₀'_le γ.property⟩
   have hτ_mul : ∀ γ₁ γ₂ : P₀', τ (γ₁ * γ₂) = τ γ₁ + τ γ₂ := fun γ₁ γ₂ ↦ by
-    have heq : (⟨(γ₁ * γ₂).1, hP₀'_le (γ₁ * γ₂).2⟩ : lorentzEuclideanSubgroup (E := E)) =
-        ⟨γ₁.1, hP₀'_le γ₁.2⟩ * ⟨γ₂.1, hP₀'_le γ₂.2⟩ := Subtype.ext rfl
-    change eucTrans ⟨(γ₁ * γ₂).1, hP₀'_le (γ₁ * γ₂).2⟩ = _
+    have heq : (⟨(γ₁ * γ₂).val, hP₀'_le (γ₁ * γ₂).property⟩ : lorentzEuclideanSubgroup (E := E)) =
+        ⟨γ₁.val, hP₀'_le γ₁.property⟩ * ⟨γ₂.val, hP₀'_le γ₂.property⟩ := Subtype.ext rfl
+    change eucTrans ⟨(γ₁ * γ₂).val, hP₀'_le (γ₁ * γ₂).property⟩ = _
     rw [heq, eucTrans_mul, hP₀'_V₀_fix γ₁ _ (hP₀'_trans_V₀ γ₂), add_comm]
   have hτ_one : τ 1 = 0 := by
-    have heq : (⟨(1 : P₀').1, hP₀'_le (1 : P₀').2⟩ : lorentzEuclideanSubgroup (E := E)) = 1 :=
+    have heq : (⟨(1 : P₀').val, hP₀'_le (1 : P₀').property⟩ : lorentzEuclideanSubgroup (E :=
+        E)) = 1 :=
       Subtype.ext rfl
-    change eucTrans ⟨(1 : P₀').1, hP₀'_le (1 : P₀').2⟩ = 0
+    change eucTrans ⟨(1 : P₀').val, hP₀'_le (1 : P₀').property⟩ = 0
     rw [heq, eucTrans_one]
   have hτ_inv : ∀ γ : P₀', τ γ⁻¹ = -τ γ := fun γ ↦ by
     have h1 := hτ_mul γ γ⁻¹; rw [mul_inv_cancel, hτ_one] at h1
@@ -1220,7 +1228,7 @@ theorem exists_bieberbach_block_form
     · rw [zpow_add, zpow_one, hτ_mul, ih, add_zsmul, one_zsmul]
     · rw [zpow_sub, zpow_one, hτ_mul, hτ_inv, ih, sub_zsmul, one_zsmul]
   let _ : DiscreteTopology P₀ := by
-    let incl : P₀ → P := fun x ↦ ⟨x.1, bieberbachAbelianSubgroup_le P hP x.2⟩
+    let incl : P₀ → P := fun x ↦ ⟨x.val, bieberbachAbelianSubgroup_le P hP x.property⟩
     exact (Topology.IsEmbedding.subtypeVal.of_comp_iff.mp
       Topology.IsEmbedding.subtypeVal : Topology.IsEmbedding incl).discreteTopology
   let _ : DiscreteTopology P₀' := discreteTopology_conj h P₀
@@ -1231,18 +1239,18 @@ theorem exists_bieberbach_block_form
     intro γ₁ γ₂ hτeq
     have h0 : τ (γ₁ * γ₂⁻¹) = 0 := by rw [hτ_mul, hτ_inv, hτeq, add_neg_cancel]
     by_contra hne
-    have hne' : (γ₁ * γ₂⁻¹ : P₀').1 ≠ 1 := fun h1 ↦ hne (mul_inv_eq_one.mp (Subtype.ext h1))
+    have hne' : (γ₁ * γ₂⁻¹ : P₀').val ≠ 1 := fun h1 ↦ hne (mul_inv_eq_one.mp (Subtype.ext h1))
     let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
-    refine hP₀'_tf.smul_hyperboloid_ne (γ₁ * γ₂⁻¹).2 hne' o ?_
-    rw [coe_eq_lorentzSimilarity_euc ⟨(γ₁ * γ₂⁻¹).1, hP₀'_le (γ₁ * γ₂⁻¹).2⟩,
-      show eucTrans ⟨(γ₁ * γ₂⁻¹).1, hP₀'_le (γ₁ * γ₂⁻¹).2⟩ = 0 from h0,
+    refine hP₀'_tf.smul_hyperboloid_ne (γ₁ * γ₂⁻¹).property hne' o ?_
+    rw [coe_eq_lorentzSimilarity_euc ⟨(γ₁ * γ₂⁻¹).val, hP₀'_le (γ₁ * γ₂⁻¹).property⟩,
+      show eucTrans ⟨(γ₁ * γ₂⁻¹).val, hP₀'_le (γ₁ * γ₂⁻¹).property⟩ = 0 from h0,
       ← cayleyToHyperboloid_similarity]
     congr 1; apply UpperHalfSpace.ext; apply (WithLp.ext_iff 2).mpr
     simp [UpperHalfSpace.coe_similarity_apply]
   let W : Submodule ℝ E := Submodule.span ℝ (Set.range τ)
   have hW_le : W ≤ V₀ := Submodule.span_le.mpr (by rintro _ ⟨γ, rfl⟩; exact hP₀'_trans_V₀ γ)
   let L_add : AddSubgroup W :=
-    { carrier := {w : W | ∃ γ : P₀', τ γ = w.1}
+    { carrier := {w : W | ∃ γ : P₀', τ γ = w.val}
       zero_mem' := ⟨1, hτ_one⟩
       add_mem' := by rintro _ _ ⟨γ₁, h1⟩ ⟨γ₂, h2⟩; exact ⟨γ₁ * γ₂, by rw [hτ_mul, h1, h2]; rfl⟩
       neg_mem' := by rintro _ ⟨γ, h1⟩; exact ⟨γ⁻¹, by rw [hτ_inv, h1]; rfl⟩ }
@@ -1262,15 +1270,15 @@ theorem exists_bieberbach_block_form
           (fun hγ ↦ eucTrans ⟨γ, hγ⟩) (fun _ ↦ 0)
       have hsub : (Metric.closedBall (0 : E) 1 ∩ Set.range τ) ⊆ proj '' (K ∩ (P₀' : Set _)) := by
         rintro _ ⟨hball, ⟨γ, rfl⟩⟩
-        refine ⟨γ.1, ⟨?_, γ.2⟩, by simp only [proj, dite_eq_left, τ, hP₀'_le γ.2]⟩
-        have hdecomp : γ.1 = lorentzUpperHorocycle (τ γ) *
+        refine ⟨γ.val, ⟨?_, γ.property⟩, by simp only [proj, dite_eq_left, τ, hP₀'_le γ.property]⟩
+        have hdecomp : γ.val = lorentzUpperHorocycle (τ γ) *
             lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId
-              (eucRot ⟨γ.1, hP₀'_le γ.2⟩)) := by
-          calc γ.1 = lorentzSimilarity 1 one_pos (eucRot ⟨γ.1, hP₀'_le γ.2⟩) (τ γ) :=
-                coe_eq_lorentzSimilarity_euc ⟨γ.1, hP₀'_le γ.2⟩
+              (eucRot ⟨γ.val, hP₀'_le γ.property⟩)) := by
+          calc γ.val = lorentzSimilarity 1 one_pos (eucRot ⟨γ.val, hP₀'_le γ.property⟩) (τ γ) :=
+                coe_eq_lorentzSimilarity_euc ⟨γ.val, hP₀'_le γ.property⟩
             _ = lorentzUpperHorocycle (τ γ) *
                 lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId
-                  (eucRot ⟨γ.1, hP₀'_le γ.2⟩)) := by
+                  (eucRot ⟨γ.val, hP₀'_le γ.property⟩)) := by
                 rw [← lorentzSimilarity_one_zero, lorentzUpperHorocycle_eq_similarity,
                   lorentzSimilarity_mul]
                 simp
@@ -1297,7 +1305,7 @@ theorem exists_bieberbach_block_form
       simp only [Set.mem_singleton_iff, Set.mem_preimage, Metric.mem_ball, dist_zero_right]
       change (⟨⟨w, hwW⟩, hwL⟩ : L) = 0 ↔ ‖w‖ < min r 1
       refine ⟨fun h0 ↦ ?_, fun hlt ↦ ?_⟩
-      · have hw0 : w = 0 := congrArg (fun u : L ↦ (u.1 : E)) h0
+      · have hw0 : w = 0 := congrArg (fun u : L ↦ (u.val : E)) h0
         simp [hw0, hr_pos]
       · by_contra hne0
         have hw_ne : w ≠ 0 := fun h0 ↦ hne0 (Subtype.ext (Subtype.ext h0))
@@ -1313,7 +1321,7 @@ theorem exists_bieberbach_block_form
           exact Finset.inf'_le norm (hne_fin.mem_toFinset.mpr hmem)
         linarith [hlt.trans_le (min_le_left _ _)]
     rw [hball_eq]
-    exact Metric.isOpen_ball.preimage continuous_subtype_val
+    exact Metric.isOpen_ball.preimage continuous_subtypeVal
   let _ : IsZLattice ℝ L := by
     refine ⟨Submodule.eq_top_iff'.mpr fun ⟨w, hwW⟩ ↦ ?_⟩
     have hmap : Submodule.span ℝ (Set.range τ) ≤
@@ -1332,18 +1340,19 @@ theorem exists_bieberbach_block_form
   let bW : Module.Basis (Fin k) ℝ W := bL.ofZLatticeBasis ℝ L
   have hchoose_g : ∀ i : Fin k, ∃ γ : P₀', τ γ = (bW i : E) := fun i ↦ by
     have h1 : (bW i : W) = (bL i : W) := Module.Basis.ofZLatticeBasis_apply ℝ L bL i
-    rw [h1]; exact (bL i).2
+    rw [h1]; exact (bL i).property
   choose gSub hgSub using hchoose_g
   have hP₀'_comm : ∀ a b : P₀', a * b = b * a := fun a b ↦ by
     apply Subtype.ext
-    have h1 := hP₀_comm _ (mem_conjSubgroup_iff.mp a.2) _ (mem_conjSubgroup_iff.mp b.2)
+    have h1 := hP₀_comm _ (mem_conjSubgroup_iff.mp a.property) _
+        (mem_conjSubgroup_iff.mp b.property)
     have h2 := congrArg (fun u ↦ h * u * h⁻¹) h1
     simpa [mul_assoc] using h2
   let _ : CommMonoid P₀' := { (inferInstance : Monoid P₀') with mul_comm := hP₀'_comm }
   have hlist_coe : ∀ (c : Fin k → ℤ),
-      (List.ofFn fun i : Fin k ↦ (gSub i).1 ^ c i).prod =
-        (∏ i : Fin k, gSub i ^ c i : P₀').1 := fun c ↦ by
-    have hmap : (List.ofFn fun i : Fin k ↦ (gSub i).1 ^ c i) =
+      (List.ofFn fun i : Fin k ↦ (gSub i).val ^ c i).prod =
+        (∏ i : Fin k, gSub i ^ c i : P₀').val := fun c ↦ by
+    have hmap : (List.ofFn fun i : Fin k ↦ (gSub i).val ^ c i) =
         (List.ofFn fun i : Fin k ↦ (gSub i ^ c i : P₀')).map P₀'.subtype := by
       rw [List.map_ofFn]; rfl
     rw [hmap, ← map_list_prod P₀'.subtype, Fin.prod_univ_def, List.ofFn_eq_map]; rfl
@@ -1353,16 +1362,16 @@ theorem exists_bieberbach_block_form
     | empty => simp [hτ_one]
     | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, hτ_mul, hτ_zpow, ih]
   let coeLE : L →+ E := (W.subtype.toAddMonoidHom).comp L.subtype.toAddMonoidHom
-  refine ⟨w₁, V₀, W, k, fun i ↦ (gSub i).1, bW, hP₀'_le, hW_le, rfl,
+  refine ⟨w₁, V₀, W, k, fun i ↦ (gSub i).val, bW, hP₀'_le, hW_le, rfl,
     fun γ hγ v hv ↦ hP₀'_V₀_fix ⟨γ, hγ⟩ v hv,
     fun γ hγ ↦ Submodule.subset_span ⟨⟨γ, hγ⟩, rfl⟩,
-    fun i ↦ ⟨(gSub i).2, hgSub i⟩,
+    fun i ↦ ⟨(gSub i).property, hgSub i⟩,
     fun i j ↦ congrArg Subtype.val (hP₀'_comm (gSub i) (gSub j)), ?_, ?_⟩
   · intro γ hγ
     let wL : L := ⟨⟨τ ⟨γ, hγ⟩, Submodule.subset_span ⟨⟨γ, hγ⟩, rfl⟩⟩, ⟨⟨γ, hγ⟩, rfl⟩⟩
     refine ⟨fun i ↦ bL.repr wL i, ?_⟩
     rw [hlist_coe]
-    change (⟨γ, hγ⟩ : P₀').1 = (∏ i : Fin k, gSub i ^ bL.repr wL i : P₀').1
+    change (⟨γ, hγ⟩ : P₀').val = (∏ i : Fin k, gSub i ^ bL.repr wL i : P₀').val
     refine congrArg Subtype.val (hτ_inj ?_)
     rw [hτ_prod]
     have hval := congrArg coeLE (bL.sum_repr wL)

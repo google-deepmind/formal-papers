@@ -30,6 +30,11 @@ and the semantic $\Sigma_n$ and $\Pi_n$ fragments relative to an $L$-structure $
   `FirstOrder.Language.BoundedFormula.imp_mem_sigmaFragment`: semantic equivalence in $M$ and
   closure of semantic $\Sigma_n$ and $\Pi_n$ fragments under inclusions, quantifiers, positive
   Boolean connectives, and implication.
+
+## References
+
+* Stefan Hetzl, Jannik Vierling, *Induction and Skolemization in saturation theorem proving*,
+  arXiv:2105.07734 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

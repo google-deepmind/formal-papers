@@ -36,6 +36,11 @@ alternating inclusion–exclusion cardinality formula.
   membership, union containment, pairwise-disjoint collapse, and intersection distributivity.
 - `Finset.card_symmDiffFold_eq`, `Finset.card_symmDiffFold_eq_inf'`,
   `Finset.card_symmDiffFold_fin_eq`: alternating inclusion–exclusion cardinality formulas.
+
+## References
+
+* Mohit Daga, *Edge-Cuts and Rooted Spanning Trees*, arXiv:2210.13320 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -354,14 +359,14 @@ theorem card_symmDiffFold_eq_inf' {ι α : Type*} [DecidableEq α]
     (I : Finset ι) (A : ι → Finset α) :
     ((symmDiffFold I A).card : ℤ) =
       ∑ l ∈ (Finset.Icc 1 I.card).attach,
-        (-1 : ℤ) ^ (l.1 - 1) * (2 : ℤ) ^ (l.1 - 1) *
-          ∑ S ∈ (I.powersetCard l.1).attach,
-            ((S.1.inf' (Finset.card_pos.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one
-              ((Finset.mem_Icc.mp l.2).1.trans_eq
-                (Finset.mem_powersetCard.mp S.2).2.symm))) A).card : ℤ) := by
+        (-1 : ℤ) ^ (l.val - 1) * (2 : ℤ) ^ (l.val - 1) *
+          ∑ S ∈ (I.powersetCard l.val).attach,
+            ((S.val.inf' (Finset.card_pos.mp (Nat.lt_of_lt_of_le Nat.zero_lt_one
+              ((Finset.mem_Icc.mp l.property).1.trans_eq
+                (Finset.mem_powersetCard.mp S.property).2.symm))) A).card : ℤ) := by
   rw [card_symmDiffFold_eq I A, ← Finset.sum_attach (Finset.Icc 1 I.card)]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← Finset.sum_attach (I.powersetCard l.1)]
+  rw [← Finset.sum_attach (I.powersetCard l.val)]
   congr 1
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [filter_biUnion_eq_inf']

@@ -442,38 +442,39 @@ private theorem eq_of_refines_of_card_le_zmod {α : Type*} [Finite α]
   let _ : Fintype P₁ := Fintype.ofFinite P₁
   let _ : Fintype P₂ := Fintype.ofFinite P₂
   let f : P₁ → P₂ := fun C ↦
-    let x := (Setoid.nonempty_of_mem_partition hP₁ C.2).some
+    let x := (Setoid.nonempty_of_mem_partition hP₁ C.property).some
     ⟨(hP₂.2 x).choose, (hP₂.2 x).choose_spec.1.1⟩
-  have hf_sub : ∀ C : P₁, C.1 ⊆ (f C).1 := fun C ↦ by
-    obtain ⟨K, hK, hCK⟩ := href C.1 C.2
-    have hxC := (Setoid.nonempty_of_mem_partition hP₁ C.2).some_mem
-    have hEq : (f C).1 = K :=
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f C).2
-        (hP₂.2 (Setoid.nonempty_of_mem_partition hP₁ C.2).some).choose_spec.1.2 hK (hCK hxC)
+  have hf_sub : ∀ C : P₁, C.val ⊆ (f C).val := fun C ↦ by
+    obtain ⟨K, hK, hCK⟩ := href C.val C.property
+    have hxC := (Setoid.nonempty_of_mem_partition hP₁ C.property).some_mem
+    have hEq : (f C).val = K :=
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f C).property
+        (hP₂.2 (Setoid.nonempty_of_mem_partition hP₁ C.property).some).choose_spec.1.2 hK (hCK hxC)
     exact hEq ▸ hCK
   have hf_surj : Function.Surjective f := fun K ↦ by
-    obtain ⟨y, hyK⟩ := Setoid.nonempty_of_mem_partition hP₂ K.2
+    obtain ⟨y, hyK⟩ := Setoid.nonempty_of_mem_partition hP₂ K.property
     obtain ⟨C, ⟨hC, hyC⟩, -⟩ := hP₁.2 y
     exact ⟨⟨C, hC⟩, Subtype.ext <|
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C, hC⟩).2 (hf_sub ⟨C, hC⟩ hyC) K.2 hyK⟩
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C, hC⟩).property (hf_sub ⟨C, hC⟩ hyC) K.property hyK⟩
   have hcard_eq : Fintype.card P₁ = Fintype.card P₂ :=
     le_antisymm (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard)
       (Fintype.card_le_of_surjective f hf_surj)
   have hf_inj : Function.Injective f :=
     ((Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf_surj, hcard_eq⟩).1
-  have hf_eq : ∀ C : P₁, C.1 = (f C).1 := fun C ↦ by
+  have hf_eq : ∀ C : P₁, C.val = (f C).val := fun C ↦ by
     refine Set.Subset.antisymm (hf_sub C) fun y hy ↦ ?_
     obtain ⟨C', ⟨hC', hyC'⟩, -⟩ := hP₁.2 y
     have hfEq : f ⟨C', hC'⟩ = f C := Subtype.ext <|
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C', hC'⟩).2 (hf_sub ⟨C', hC'⟩ hyC') (f C).2 hy
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C', hC'⟩).property (hf_sub ⟨C', hC'⟩ hyC')
+          (f C).property hy
     exact congrArg Subtype.val (hf_inj hfEq) ▸ hyC'
   ext S
   refine ⟨fun hS ↦ ?_, fun hS ↦ ?_⟩
-  · have hSEq : S = (f ⟨S, hS⟩).1 := hf_eq ⟨S, hS⟩
-    rw [hSEq]; exact (f ⟨S, hS⟩).2
+  · have hSEq : S = (f ⟨S, hS⟩).val := hf_eq ⟨S, hS⟩
+    rw [hSEq]; exact (f ⟨S, hS⟩).property
   · obtain ⟨C, hC⟩ := hf_surj ⟨S, hS⟩
-    have hSEq : S = C.1 := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
-    rw [hSEq]; exact C.2
+    have hSEq : S = C.val := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
+    rw [hSEq]; exact C.property
 
 /-- **Deflation--restriction Fourier duality**: for `d ∣ n` and `C_d` `𝒯`-supernormal, deflating
 `dualTheory 𝒯` by `C_{n / d} = C_d^\perp` transports via `zmodQuotientMulEquiv hd` to
@@ -505,7 +506,7 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
     let _ : Fintype K₀ := Fintype.ofFinite K₀
     let _ : Fintype ((Subtype.val : H_d → C_n) '' (e_sub '' K₀)) := Fintype.ofFinite _
     rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum]
-    refine (Finset.sum_bij (fun y _ ↦ (e_sub y).1)
+    refine (Finset.sum_bij (fun y _ ↦ (e_sub y).val)
       (fun y hy ↦ (Set.mem_toFinset (s := (Subtype.val : H_d → C_n) '' (e_sub '' K₀))).mpr
         ⟨e_sub y, ⟨y, (Set.mem_toFinset (s := K₀)).mp hy, rfl⟩, rfl⟩)
       (fun _ _ _ _ h ↦ e_sub.injective (Subtype.ext h))
@@ -586,12 +587,12 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
     let _ : Fintype S_Hd := Fintype.ofFinite S_Hd
     have hpre_mem : ∀ C : 𝒬.superclasses,
         Φ_n.symm (fun a ↦
-          (setSum ℂ ((QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.1))).coeff
+          (setSum ℂ ((QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.val))).coeff
             (Multiplicative.ofAdd a)) ∈ W_sub := fun C ↦ by
-      let C_set : Set C_d := C.1
+      let C_set : Set C_d := C.val
       let U : Set C_n := (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C_set)
       have hC_def : e_quot.symm '' C_set ∈ ((dualTheory 𝒯).deflate H_q hCq).superclasses := by
-        have h : C_set ∈ (((dualTheory 𝒯).deflate H_q hCq).map e_quot).superclasses := C.2
+        have h : C_set ∈ (((dualTheory 𝒯).deflate H_q hCq).map e_quot).superclasses := C.property
         rw [SupercharacterTheory.map_superclasses] at h
         obtain ⟨L_bar, hL_bar, hEq⟩ := h
         have hEq' : e_quot.symm '' C_set = L_bar := by rw [← hEq, Set.image_image]; simp
@@ -602,7 +603,7 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
       obtain ⟨S₀, hS₀, hU_sUnion⟩ :=
         (dualTheory 𝒯).exists_sUnion_preimage_image_mk'_of_isSupernormal H_q hCq hL₀
       have hU_eq : U = ⋃₀ S₀ := by
-        change (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.1) = ⋃₀ S₀
+        change (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.val) = ⋃₀ S₀
         rw [← hL₀_eq, hU_sUnion]
       have hU_union : IsSuperclassUnion (dualTheory 𝒯) U := by
         rw [isSuperclassUnion_iff_subset_or_disjoint]
@@ -688,12 +689,12 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
       let _ : Fintype 𝒯.superclasses := Fintype.ofFinite 𝒯.superclasses
       have hw₀_const := (mem_span_setSum_iff 𝒯.isPartition_superclasses).mp hw₀
       have hw₀_eq_sum : w₀ = ∑ K : S_Hd,
-          w₀.coeff (𝒯.nonempty_of_mem_superclasses K.2.1).some • setSum ℂ K.1 := by
+          w₀.coeff (𝒯.nonempty_of_mem_superclasses K.property.1).some • setSum ℂ K.val := by
         ext x
-        rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        rw [MonoidAlgebra.coeff_sum, sum_apply]
         simp_rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
         change w₀.coeff x = ∑ K : S_Hd,
-          w₀.coeff (𝒯.nonempty_of_mem_superclasses K.2.1).some * (setSum ℂ K.1).coeff x
+          w₀.coeff (𝒯.nonempty_of_mem_superclasses K.property.1).some * (setSum ℂ K.val).coeff x
         by_cases hxHd : x ∈ H_d
         · obtain ⟨K₀, ⟨hK₀, hxK₀⟩, -⟩ := 𝒯.isPartition_superclasses.2 x
           have hK₀_sub : K₀ ⊆ (H_d : Set C_n) :=
@@ -703,21 +704,21 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
           · rw [coeff_setSum, ite_eq_left hxK₀, mul_one]
             exact hw₀_const K₀ hK₀ x hxK₀ _ (𝒯.nonempty_of_mem_superclasses hK₀).some_mem
           · intro K _ hne
-            have hxK : x ∉ K.1 := fun hm ↦ hne (Subtype.ext
-              (Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2 K.2.1 hm hK₀ hxK₀))
+            have hxK : x ∉ K.val := fun hm ↦ hne (Subtype.ext
+              (Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2 K.property.1 hm hK₀ hxK₀))
             rw [coeff_setSum, ite_eq_right hxK, mul_zero]
           · exact fun h ↦ absurd (Finset.mem_univ _) h
         · rw [hw₀_out x hxHd]
           symm
           refine Finset.sum_eq_zero fun K _ ↦ ?_
-          have hxK : x ∉ K.1 := fun hm ↦ hxHd (K.2.2 hm)
+          have hxK : x ∉ K.val := fun hm ↦ hxHd (K.property.2 hm)
           rw [coeff_setSum, ite_eq_right hxK, mul_zero]
       rw [hw₀_eq_sum]
       exact Submodule.sum_mem _ fun K _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨K.1, K.2, rfl⟩)
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨K.val, K.property, rfl⟩)
     let ψ : 𝒬.superclasses → W_sub := fun C ↦
       ⟨Φ_n.symm (fun a ↦
-        (setSum ℂ ((QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.1))).coeff
+        (setSum ℂ ((QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.val))).coeff
           (Multiplicative.ofAdd a)), hpre_mem C⟩
     have hli : LinearIndependent ℂ ψ := by
       rw [Fintype.linearIndependent_iff]
@@ -725,23 +726,23 @@ theorem deflate_dualTheory_eq {n d : ℕ} [NeZero n] [NeZero d] (hd : d ∣ n)
       have hfn := congrArg (fun z : MonoidAlgebra ℂ C_n ↦ Φ_n z) (congrArg Subtype.val hc)
       simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, map_sum, map_smul,
         ZeroMemClass.coe_zero, map_zero, ψ, Φ_n.apply_symm_apply] at hfn
-      obtain ⟨y₀, hy₀⟩ := 𝒬.nonempty_of_mem_superclasses C₀.2
+      obtain ⟨y₀, hy₀⟩ := 𝒬.nonempty_of_mem_superclasses C₀.property
       obtain ⟨x₀, hx₀⟩ := QuotientGroup.mk'_surjective H_q (e_quot.symm y₀)
       have hval := congrFun hfn (Multiplicative.toAdd x₀)
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, ofAdd_toAdd] at hval
       rw [Finset.sum_eq_single C₀] at hval
-      · have hx₀_mem : x₀ ∈ (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C₀.1) := by
+      · have hx₀_mem : x₀ ∈ (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C₀.val) := by
           rw [Set.mem_preimage, hx₀]
           exact ⟨y₀, hy₀, rfl⟩
         rw [coeff_setSum, ite_eq_left hx₀_mem, mul_one] at hval
         exact hval
       · intro C _ hCC₀
-        have hx₀_not : x₀ ∉ (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.1) := by
+        have hx₀_not : x₀ ∉ (QuotientGroup.mk' H_q) ⁻¹' (e_quot.symm '' C.val) := by
           simp only [Set.mem_preimage, hx₀]
           rintro ⟨y, hyC, hyeq⟩
           have hyy₀ : y = y₀ := e_quot.symm.injective hyeq
           exact hCC₀ (Subtype.ext (Setoid.eq_of_mem_eqv_class 𝒬.isPartition_superclasses.2
-            C.2 (hyy₀ ▸ hyC) C₀.2 hy₀))
+            C.property (hyy₀ ▸ hyC) C₀.property hy₀))
         rw [coeff_setSum, ite_eq_right hx₀_not, mul_zero]
       · exact fun h ↦ absurd (Finset.mem_univ C₀) h
     have hfin_W : Module.finrank ℂ W_sub ≤ Nat.card S_Hd := by
@@ -864,25 +865,26 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
       rw [← hx₁, hx₁1]; exact map_one e
     let μ : M₁ × M₂ ≃* C_n :=
       MulEquiv.ofBijective
-        ({ toFun := fun p ↦ p.1.1 * p.2.1
+        ({ toFun := fun p ↦ p.1.val * p.2.val
            map_one' := mul_one 1
            map_mul' := fun p q ↦ by simp [mul_left_comm, mul_comm] } :
           M₁ × M₂ →* C_n)
         (by
-          have hinj : Function.Injective (fun p : M₁ × M₂ ↦ p.1.1 * p.2.1) := by
+          have hinj : Function.Injective (fun p : M₁ × M₂ ↦ p.1.val * p.2.val) := by
             rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ h
             dsimp only at h
-            have heq : (b₁.1⁻¹ * a₁.1) = (a₂.1 * b₂.1⁻¹)⁻¹ := by
-              have h' : b₁.1⁻¹ * (a₁.1 * a₂.1) * b₂.1⁻¹ = 1 := by
+            have heq : (b₁.val⁻¹ * a₁.val) = (a₂.val * b₂.val⁻¹)⁻¹ := by
+              have h' : b₁.val⁻¹ * (a₁.val * a₂.val) * b₂.val⁻¹ = 1 := by
                 rw [h, mul_assoc, mul_assoc, mul_inv_cancel, mul_one, inv_mul_cancel]
               calc
-                b₁.1⁻¹ * a₁.1 = (b₁.1⁻¹ * (a₁.1 * a₂.1) * b₂.1⁻¹) * (a₂.1 * b₂.1⁻¹)⁻¹ := by
+                b₁.val⁻¹ * a₁.val =
+                    (b₁.val⁻¹ * (a₁.val * a₂.val) * b₂.val⁻¹) * (a₂.val * b₂.val⁻¹)⁻¹ := by
                   simp [mul_assoc]
-                _ = (a₂.1 * b₂.1⁻¹)⁻¹ := by rw [h', one_mul]
-            have hmem1 : b₁.1⁻¹ * a₁.1 ∈ M₁ := M₁.mul_mem (M₁.inv_mem b₁.2) a₁.2
-            have hmem2 : b₁.1⁻¹ * a₁.1 ∈ M₂ :=
-              heq ▸ M₂.inv_mem (M₂.mul_mem a₂.2 (M₂.inv_mem b₂.2))
-            have h1 : b₁.1⁻¹ * a₁.1 = 1 := Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hmem1, hmem2⟩)
+                _ = (a₂.val * b₂.val⁻¹)⁻¹ := by rw [h', one_mul]
+            have hmem1 : b₁.val⁻¹ * a₁.val ∈ M₁ := M₁.mul_mem (M₁.inv_mem b₁.property) a₁.property
+            have hmem2 : b₁.val⁻¹ * a₁.val ∈ M₂ :=
+              heq ▸ M₂.inv_mem (M₂.mul_mem a₂.property (M₂.inv_mem b₂.property))
+            have h1 : b₁.val⁻¹ * a₁.val = 1 := Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hmem1, hmem2⟩)
             have ha₁b₁ : a₁ = b₁ := Subtype.ext (eq_of_inv_mul_eq_one h1).symm
             subst ha₁b₁
             exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))
@@ -892,7 +894,7 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
               show Nat.card C_n = n by rw [Nat.card_eq_fintype_card]; simp [C_n, ZMod.card]]
             exact hn_eq
           exact (Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcard_eq⟩)
-    have he_eq_μ : ∀ x : H₁, ∀ y : H₂, e (x, y) = (e₁ x).1 * (e₂ y).1 := fun x y ↦ by
+    have he_eq_μ : ∀ x : H₁, ∀ y : H₂, e (x, y) = (e₁ x).val * (e₂ y).val := fun x y ↦ by
       have hxy : ((x, y) : H₁ × H₂) = (x, 1) * (1, y) := by simp
       rw [hxy, map_mul]; rfl
     have h𝒮_μ : 𝒮 = (((𝒯₁.map e₁).prod (𝒯₂.map e₂)).map μ) := by
@@ -918,13 +920,13 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
       obtain ⟨_, ⟨⟨m₁, m₂⟩, ⟨hm₁, hm₂⟩, rfl⟩, hprod_mem⟩ := hne
       obtain ⟨⟨m₁', m₂'⟩, ⟨_, hm₂'⟩, rfl⟩ := hg
       have hm₂_mem1 : (m₂ : C_n) ∈ M₁ := by
-        simpa [μ] using M₁.mul_mem (M₁.inv_mem m₁.2) hprod_mem
-      have hm₂_1 : m₂ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hm₂_mem1, m₂.2⟩))
+        simpa [μ] using M₁.mul_mem (M₁.inv_mem m₁.property) hprod_mem
+      have hm₂_1 : m₂ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hm₂_mem1, m₂.property⟩))
       have hC₂_1 : C₂ = {1} := Setoid.eq_of_mem_eqv_class (𝒯₂.map e₂).isPartition_superclasses.2
         hC₂ (hm₂_1 ▸ hm₂) (𝒯₂.map e₂).singleton_one_mem_superclasses (Set.mem_singleton 1)
       have hm₂'_1 : m₂' = 1 := Set.mem_singleton_iff.mp (hC₂_1 ▸ hm₂')
-      change m₁'.1 * m₂'.1 ∈ M₁
-      rw [hm₂'_1]; simp [m₁'.2]
+      change m₁'.val * m₂'.val ∈ M₁
+      rw [hm₂'_1]; simp [m₁'.property]
     have hM₂_sup : 𝒮.IsSupernormal M₂ := by
       rw [h𝒮_μ, SupercharacterTheory.isSupernormal_iff_forall_inter_nonempty_subset]
       intro K hK hne g hg
@@ -935,13 +937,13 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
       obtain ⟨_, ⟨⟨m₁, m₂⟩, ⟨hm₁, hm₂⟩, rfl⟩, hprod_mem⟩ := hne
       obtain ⟨⟨m₁', m₂'⟩, ⟨hm₁', _⟩, rfl⟩ := hg
       have hm₁_mem2 : (m₁ : C_n) ∈ M₂ := by
-        simpa [μ] using M₂.mul_mem hprod_mem (M₂.inv_mem m₂.2)
-      have hm₁_1 : m₁ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨m₁.2, hm₁_mem2⟩))
+        simpa [μ] using M₂.mul_mem hprod_mem (M₂.inv_mem m₂.property)
+      have hm₁_1 : m₁ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨m₁.property, hm₁_mem2⟩))
       have hC₁_1 : C₁ = {1} := Setoid.eq_of_mem_eqv_class (𝒯₁.map e₁).isPartition_superclasses.2
         hC₁ (hm₁_1 ▸ hm₁) (𝒯₁.map e₁).singleton_one_mem_superclasses (Set.mem_singleton 1)
       have hm₁'_1 : m₁' = 1 := Set.mem_singleton_iff.mp (hC₁_1 ▸ hm₁')
-      change m₁'.1 * m₂'.1 ∈ M₂
-      rw [hm₁'_1]; simp [m₂'.2]
+      change m₁'.val * m₂'.val ∈ M₂
+      rw [hm₁'_1]; simp [m₂'.property]
     have hM₁_D : (dualTheory 𝒮).IsSupernormal M₁ :=
       isSupernormal_dualTheory_iff.mpr (hAnn₁ ▸ hM₂_sup)
     have hM₂_D : (dualTheory 𝒮).IsSupernormal M₂ :=
@@ -964,28 +966,28 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
       let _ : Fintype ((Subtype.val : M₁ → C_n) '' C₁) := Fintype.ofFinite _
       let _ : Fintype ((Subtype.val : M₂ → C_n) '' C₂) := Fintype.ofFinite _
       rw [setSum_def, setSum_def, Finset.sum_mul]; simp_rw [Finset.mul_sum]
-      simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.of_apply,
+      simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.of_apply,
         MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
       have hiff_mem : μ (g₁, g₂) ∈ μ '' (C₁ ×ˢ C₂) ↔ g₁ ∈ C₁ ∧ g₂ ∈ C₂ :=
         ⟨fun ⟨p, hp, hpeq⟩ ↦ show (g₁, g₂) ∈ C₁ ×ˢ C₂ by rwa [← μ.injective hpeq],
          fun hp ↦ ⟨(g₁, g₂), hp, rfl⟩⟩
       by_cases hmem : g₁ ∈ C₁ ∧ g₂ ∈ C₂
-      · rw [ite_eq_left (hiff_mem.mpr hmem), Finset.sum_eq_single g₁.1]
-        · rw [Finset.sum_eq_single g₂.1]
+      · rw [ite_eq_left (hiff_mem.mpr hmem), Finset.sum_eq_single g₁.val]
+        · rw [Finset.sum_eq_single g₂.val]
           · simp [μ]
           · intro y₂ hy₂ hne₂
             obtain ⟨m₂, _, rfl⟩ := Set.mem_toFinset.mp hy₂
             refine ite_eq_right fun hmul ↦ ?_
-            change μ (g₁, m₂) = μ (g₁, g₂) at hmul
-            exact hne₂ (congrArg Subtype.val (Prod.ext_iff.mp (μ.injective hmul)).2)
+            change μ (g₁, g₂) = μ (g₁, m₂) at hmul
+            exact hne₂ (congrArg Subtype.val (Prod.ext_iff.mp (μ.injective hmul.symm)).2)
           · exact fun h ↦ absurd
               ((Set.mem_toFinset (s := (Subtype.val : M₂ → C_n) '' C₂)).mpr ⟨g₂, hmem.2, rfl⟩) h
         · intro y₁ hy₁ hne₁
           obtain ⟨m₁, _, rfl⟩ := Set.mem_toFinset.mp hy₁
           refine Finset.sum_eq_zero fun y₂ hy₂ ↦ ite_eq_right fun hmul ↦ ?_
           obtain ⟨m₂, _, rfl⟩ := Set.mem_toFinset.mp hy₂
-          change μ (m₁, m₂) = μ (g₁, g₂) at hmul
-          exact hne₁ (congrArg Subtype.val (Prod.ext_iff.mp (μ.injective hmul)).1)
+          change μ (g₁, g₂) = μ (m₁, m₂) at hmul
+          exact hne₁ (congrArg Subtype.val (Prod.ext_iff.mp (μ.injective hmul.symm)).1)
         · exact fun h ↦ absurd
             ((Set.mem_toFinset (s := (Subtype.val : M₁ → C_n) '' C₁)).mpr ⟨g₁, hmem.1, rfl⟩) h
       · rw [ite_eq_right (mt hiff_mem.mp hmem), eq_comm]
@@ -993,7 +995,7 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
           ite_eq_right fun hmul ↦ hmem ?_
         obtain ⟨m₁, hm₁, rfl⟩ := Set.mem_toFinset.mp hy₁
         obtain ⟨m₂, hm₂, rfl⟩ := Set.mem_toFinset.mp hy₂
-        change μ (m₁, m₂) = μ (g₁, g₂) at hmul
+        change μ (g₁, g₂) = μ (m₁, m₂) at hmul
         cases μ.injective hmul
         exact ⟨hm₁, hm₂⟩
     have href : ∀ P ∈ ((𝒟₁.prod 𝒟₂).map μ).superclasses,
@@ -1027,27 +1029,27 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
         rw [hmul_setSum C₁ C₂, map_mul, Pi.mul_apply, Pi.mul_apply]
         have hsplit : ∀ (u₁ : M₁) (u₂ : M₂),
             Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) (Multiplicative.toAdd (μ (u₁, u₂))) =
-              Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) (Multiplicative.toAdd u₁.1) ∧
+              Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) (Multiplicative.toAdd u₁.val) ∧
             Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) (Multiplicative.toAdd (μ (u₁, u₂))) =
-              Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) (Multiplicative.toAdd u₂.1) :=
+              Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) (Multiplicative.toAdd u₂.val) :=
           fun u₁ u₂ ↦ by
             classical
             let _ : Fintype ((Subtype.val : M₁ → C_n) '' C₁) := Fintype.ofFinite _
             let _ : Fintype ((Subtype.val : M₂ → C_n) '' C₂) := Fintype.ofFinite _
             have hadd : Multiplicative.toAdd (μ (u₁, u₂)) =
-                Multiplicative.toAdd u₁.1 + Multiplicative.toAdd u₂.1 := toAdd_mul _ _
+                Multiplicative.toAdd u₁.val + Multiplicative.toAdd u₂.val := toAdd_mul _ _
             constructor
             · rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum, hadd]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₁, _, rfl⟩ := Set.mem_toFinset.mp hx
-              have h0 : Multiplicative.toAdd u₂.1 * Multiplicative.toAdd v₁.1 = 0 :=
-                mem_zmodAnnihilator_iff.mp (hAnn₁.symm ▸ u₂.2) v₁.1 v₁.2
+              have h0 : Multiplicative.toAdd u₂.val * Multiplicative.toAdd v₁.val = 0 :=
+                mem_zmodAnnihilator_iff.mp (hAnn₁.symm ▸ u₂.property) v₁.val v₁.property
               rw [add_mul, h0, add_zero]
             · rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum, hadd]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₂, _, rfl⟩ := Set.mem_toFinset.mp hx
-              have h0 : Multiplicative.toAdd u₁.1 * Multiplicative.toAdd v₂.1 = 0 :=
-                mem_zmodAnnihilator_iff.mp (hAnn₂.symm ▸ u₁.2) v₂.1 v₂.2
+              have h0 : Multiplicative.toAdd u₁.val * Multiplicative.toAdd v₂.val = 0 :=
+                mem_zmodAnnihilator_iff.mp (hAnn₂.symm ▸ u₁.property) v₂.val v₂.property
               rw [add_mul, h0, zero_add]
         rw [(hsplit m₁₀ m₂₀).1, (hsplit m₁₀ m₂₀).2, (hsplit m₁ m₂).1, (hsplit m₁ m₂).2]
         have hC₁_T : (Subtype.val : M₁ → C_n) '' C₁ ∈ 𝒮.superclasses := by
@@ -1060,10 +1062,10 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
           refine ⟨{1} ×ˢ C₂, (SupercharacterTheory.mem_prod_superclasses_iff _ _).mpr
             ⟨{1}, (𝒯₁.map e₁).singleton_one_mem_superclasses, C₂, hC₂, rfl⟩, ?_⟩
           ext g; simp [μ]
-        have h1_eq := (same_dualTheory_superclass_iff 𝒮 (Multiplicative.toAdd m₁₀.1)
-          (Multiplicative.toAdd m₁.1)).mp (by simpa using hsame₁) _ hC₁_T
-        have h2_eq := (same_dualTheory_superclass_iff 𝒮 (Multiplicative.toAdd m₂₀.1)
-          (Multiplicative.toAdd m₂.1)).mp (by simpa using hsame₂) _ hC₂_T
+        have h1_eq := (same_dualTheory_superclass_iff 𝒮 (Multiplicative.toAdd m₁₀.val)
+          (Multiplicative.toAdd m₁.val)).mp (by simpa using hsame₁) _ hC₁_T
+        have h2_eq := (same_dualTheory_superclass_iff 𝒮 (Multiplicative.toAdd m₂₀.val)
+          (Multiplicative.toAdd m₂.val)).mp (by simpa using hsame₂) _ hC₂_T
         rw [h1_eq, h2_eq]
       obtain ⟨L', hL', h₀', hm'⟩ := hsame_prod
       rw [ofAdd_toAdd] at h₀' hm'
@@ -1091,11 +1093,11 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
       rw [same_dualTheory_superclass_iff] at hsame_g
       have hm₁_same : m₁ ∈ L₁ := by
         rw [SupercharacterTheory.restrict_superclasses, Set.mem_ofPred_eq] at hL₁
-        obtain ⟨M₁', ⟨hM₁', hm₁M₁'⟩, -⟩ := (dualTheory 𝒮).isPartition_superclasses.2 m₁.1
+        obtain ⟨M₁', ⟨hM₁', hm₁M₁'⟩, -⟩ := (dualTheory 𝒮).isPartition_superclasses.2 m₁.val
         have heq_M : M₁' = (Subtype.val : M₁ → C_n) '' L₁ := by
           have hsame1 : ∃ M ∈ (dualTheory 𝒮).superclasses,
-              Multiplicative.ofAdd (Multiplicative.toAdd m₁₀.1) ∈ M ∧
-              Multiplicative.ofAdd (Multiplicative.toAdd m₁.1) ∈ M := by
+              Multiplicative.ofAdd (Multiplicative.toAdd m₁₀.val) ∈ M ∧
+              Multiplicative.ofAdd (Multiplicative.toAdd m₁.val) ∈ M := by
             rw [same_dualTheory_superclass_iff]
             intro K hK
             rw [h𝒮_μ, SupercharacterTheory.map_superclasses] at hK
@@ -1106,12 +1108,13 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
             classical
             let _ : Fintype ((Subtype.val : M₂ → C_n) '' C₂) := Fintype.ofFinite _
             have hC₂_const : ∀ u₁ : M₁,
-                Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) (Multiplicative.toAdd u₁.1) =
+                Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) (Multiplicative.toAdd u₁.val) =
                   Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂)) 0 := fun u₁ ↦ by
               rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₂, _, rfl⟩ := Set.mem_toFinset.mp hx
-              rw [mem_zmodAnnihilator_iff.mp (hAnn₂.symm ▸ u₁.2) v₂.1 v₂.2, zero_mul]
+              rw [mem_zmodAnnihilator_iff.mp
+                  (hAnn₂.symm ▸ u₁.property) v₂.val v₂.property, zero_mul]
             rw [hC₂_const m₁₀, hC₂_const m₁]
             congr 1
             have hC₁1 : μ '' (C₁ ×ˢ {1}) ∈ 𝒮.superclasses := by
@@ -1123,17 +1126,18 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
                 Φ (setSum ℂ (μ '' (C₁ ×ˢ ({1} : Set M₂))))
                     (Multiplicative.toAdd (μ (u₁, u₂))) =
                   Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁))
-                    (Multiplicative.toAdd u₁.1) := fun u₁ u₂ ↦ by
+                    (Multiplicative.toAdd u₁.val) := fun u₁ u₂ ↦ by
               rw [hmul_setSum C₁ {1}, Set.image_singleton, OneMemClass.coe_one,
                 setSum_singleton, map_one, mul_one]
               let _ : Fintype ((Subtype.val : M₁ → C_n) '' C₁) := Fintype.ofFinite _
               have hadd : Multiplicative.toAdd (μ (u₁, u₂)) =
-                  Multiplicative.toAdd u₁.1 + Multiplicative.toAdd u₂.1 := toAdd_mul u₁.1 u₂.1
+                  Multiplicative.toAdd u₁.val + Multiplicative.toAdd u₂.val :=
+                      toAdd_mul u₁.val u₂.val
               rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum, hadd]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₁, _, rfl⟩ := Set.mem_toFinset.mp hx
-              have h0 : Multiplicative.toAdd u₂.1 * Multiplicative.toAdd v₁.1 = 0 :=
-                mem_zmodAnnihilator_iff.mp (by rw [hAnn₁]; exact u₂.2) v₁.1 v₁.2
+              have h0 : Multiplicative.toAdd u₂.val * Multiplicative.toAdd v₁.val = 0 :=
+                mem_zmodAnnihilator_iff.mp (by rw [hAnn₁]; exact u₂.property) v₁.val v₁.property
               rw [add_mul, h0, add_zero]
             rwa [h1_eval m₁₀ m₂₀, h1_eval m₁ m₂] at hg1
           obtain ⟨M, hM, hm₁₀M, hm₁M⟩ := hsame1
@@ -1147,11 +1151,11 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
         exact Subtype.ext hu₁_eq ▸ hu₁
       have hm₂_same : m₂ ∈ L₂ := by
         rw [SupercharacterTheory.restrict_superclasses, Set.mem_ofPred_eq] at hL₂
-        obtain ⟨M₂', ⟨hM₂', hm₂M₂'⟩, -⟩ := (dualTheory 𝒮).isPartition_superclasses.2 m₂.1
+        obtain ⟨M₂', ⟨hM₂', hm₂M₂'⟩, -⟩ := (dualTheory 𝒮).isPartition_superclasses.2 m₂.val
         have heq_M : M₂' = (Subtype.val : M₂ → C_n) '' L₂ := by
           have hsame2 : ∃ M ∈ (dualTheory 𝒮).superclasses,
-              Multiplicative.ofAdd (Multiplicative.toAdd m₂₀.1) ∈ M ∧
-              Multiplicative.ofAdd (Multiplicative.toAdd m₂.1) ∈ M := by
+              Multiplicative.ofAdd (Multiplicative.toAdd m₂₀.val) ∈ M ∧
+              Multiplicative.ofAdd (Multiplicative.toAdd m₂.val) ∈ M := by
             rw [same_dualTheory_superclass_iff]
             intro K hK
             rw [h𝒮_μ, SupercharacterTheory.map_superclasses] at hK
@@ -1162,12 +1166,13 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
             classical
             let _ : Fintype ((Subtype.val : M₁ → C_n) '' C₁) := Fintype.ofFinite _
             have hC₁_const : ∀ u₂ : M₂,
-                Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) (Multiplicative.toAdd u₂.1) =
+                Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) (Multiplicative.toAdd u₂.val) =
                   Φ (setSum ℂ ((Subtype.val : M₁ → C_n) '' C₁)) 0 := fun u₂ ↦ by
               rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₁, _, rfl⟩ := Set.mem_toFinset.mp hx
-              rw [mem_zmodAnnihilator_iff.mp (hAnn₁.symm ▸ u₂.2) v₁.1 v₁.2, zero_mul]
+              rw [mem_zmodAnnihilator_iff.mp
+                  (hAnn₁.symm ▸ u₂.property) v₁.val v₁.property, zero_mul]
             rw [hC₁_const m₂₀, hC₁_const m₂]
             congr 1
             have h1C₂ : μ '' ({1} ×ˢ C₂) ∈ 𝒮.superclasses := by
@@ -1179,17 +1184,18 @@ theorem isNontrivialDirectProduct_dualTheory_iff {n : ℕ} [NeZero n]
                 Φ (setSum ℂ (μ '' (({1} : Set M₁) ×ˢ C₂)))
                     (Multiplicative.toAdd (μ (u₁, u₂))) =
                   Φ (setSum ℂ ((Subtype.val : M₂ → C_n) '' C₂))
-                    (Multiplicative.toAdd u₂.1) := fun u₁ u₂ ↦ by
+                    (Multiplicative.toAdd u₂.val) := fun u₁ u₂ ↦ by
               rw [hmul_setSum {1} C₂, Set.image_singleton, OneMemClass.coe_one,
                 setSum_singleton, map_one, one_mul]
               let _ : Fintype ((Subtype.val : M₂ → C_n) '' C₂) := Fintype.ofFinite _
               have hadd : Multiplicative.toAdd (μ (u₁, u₂)) =
-                  Multiplicative.toAdd u₁.1 + Multiplicative.toAdd u₂.1 := toAdd_mul u₁.1 u₂.1
+                  Multiplicative.toAdd u₁.val + Multiplicative.toAdd u₂.val :=
+                      toAdd_mul u₁.val u₂.val
               rw [zmodFourierAlgEquiv_setSum, zmodFourierAlgEquiv_setSum, hadd]
               refine Finset.sum_congr rfl fun x hx ↦ ?_
               obtain ⟨v₂, _, rfl⟩ := Set.mem_toFinset.mp hx
-              have h0 : Multiplicative.toAdd u₁.1 * Multiplicative.toAdd v₂.1 = 0 :=
-                mem_zmodAnnihilator_iff.mp (by rw [hAnn₂]; exact u₁.2) v₂.1 v₂.2
+              have h0 : Multiplicative.toAdd u₁.val * Multiplicative.toAdd v₂.val = 0 :=
+                mem_zmodAnnihilator_iff.mp (by rw [hAnn₂]; exact u₁.property) v₂.val v₂.property
               rw [add_mul, h0, zero_add]
             rwa [h2_eval m₁₀ m₂₀, h2_eval m₁ m₂] at hg2
           obtain ⟨M, hM, hm₂₀M, hm₂M⟩ := hsame2

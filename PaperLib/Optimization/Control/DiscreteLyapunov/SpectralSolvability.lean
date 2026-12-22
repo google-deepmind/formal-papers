@@ -66,6 +66,9 @@ square `Matrix` carriers under standard Lean axioms:
   criterion).
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   doi:10.1017/cbo9781139020411, ISBN `978-0-521-54823-6`.
+* Baoquan Zhou, Hao Wang, Tianxu Wang, Daqing Jiang, *Stochastic generalized Kolmogorov systems
+  with small diffusion: II. Explicit approximations for periodic solutions in distribution*,
+  arXiv:2407.09901 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,9 +135,9 @@ private lemma injective_steinLinearMap_of_spectrum_mul_ne_one
   have : Nontrivial V := ⟨⟨⟨Bℂ, hBℂ_eq⟩, 0, fun h ↦ hBℂ_ne (congrArg Subtype.val h)⟩⟩
   -- Step 2: Find an eigenvector `X ∈ V` of left multiplication by `Aℂᵀ` with eigenvalue `μ₁`.
   let L : Module.End ℂ V :=
-    { toFun := fun X ↦ ⟨Aℂᵀ * X.1, by
-        change Aℂᵀ * (Aℂᵀ * X.1) * Aℂ = Aℂᵀ * X.1
-        simpa only [Matrix.mul_assoc] using congrArg (fun M ↦ Aℂᵀ * M) X.2⟩
+    { toFun := fun X ↦ ⟨Aℂᵀ * X.val, by
+        change Aℂᵀ * (Aℂᵀ * X.val) * Aℂ = Aℂᵀ * X.val
+        simpa only [Matrix.mul_assoc] using congrArg (fun M ↦ Aℂᵀ * M) X.property⟩
       map_add' := fun X Y ↦ by ext i j; simp [Matrix.mul_add]
       map_smul' := fun c X ↦ by ext i j; simp }
   obtain ⟨μ₁, hμ₁⟩ := Module.End.exists_eigenvalue L

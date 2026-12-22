@@ -34,6 +34,11 @@ inner product space satisfies `MeasureTheory.Measure.SubspaceLogSobolevInequalit
   `(multivariateGaussian m S).SubspaceLogSobolevInequality ‖S‖` for `S.PosSemidef`.
 * `ProbabilityTheory.subspaceLogSobolevInequality_stdGaussian`:
   `(stdGaussian E).SubspaceLogSobolevInequality 1` for finite-dimensional `E`.
+
+## References
+
+* Arne Bouillon, Oliver R. A. Dunbar, *Likelihood-informed dimension reduction across tempered
+  Bayesian posteriors*, arXiv:2605.21717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

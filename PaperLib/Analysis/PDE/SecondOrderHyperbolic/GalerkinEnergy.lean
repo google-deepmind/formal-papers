@@ -2,10 +2,11 @@ module
 
 public import PaperLib.Analysis.PDE.SecondOrderHyperbolic.WeakSolution
 
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.Inhomogeneous
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -38,6 +39,9 @@ $\alpha \|x\|_V^2 \le a(x, x) + \lambda \|\iota(x)\|_H^2$.
 * J.-L. Lions and E. Magenes, *Non-Homogeneous Boundary Value Problems and Applications*, Vol. I,
   Springer, 1972, Ch. 3, §8.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., AMS, 2010, §7.2.
+* Benedikt Klein, Mario Ohlberger, Thomas Schuster, *Adaptive Reduced-Basis Trust-Region Methods
+  for Defect Identification in Elastic Materials*, arXiv:2605.19896 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +169,8 @@ theorem exists_galerkin_secondOrderHyperbolic
   let w'' : ℝ → V := fun t ↦ (A_a (Y t).1 + Qinv (j.gelfandDual (g t) + eDual (h t)) : W)
   have hY_cont : Continuous Y := continuous_iff_continuousAt.mpr fun t ↦ (hYd t).continuousAt
   refine ⟨w, w', w'', by simp [w, hY0], by simp [w', hY0],
-    fun t ↦ ⟨(Y t).1.2, (Y t).2.2, (A_a (Y t).1 + Qinv (j.gelfandDual (g t) + eDual (h t))).2⟩,
+    fun t ↦ ⟨(Y t).1.property, (Y t).2.property,
+      (A_a (Y t).1 + Qinv (j.gelfandDual (g t) + eDual (h t))).property⟩,
     fun t ↦ ?_, fun t ↦ ?_,
     e.continuous.comp ((A_a.continuous.comp (continuous_fst.comp hY_cont)).add
       (Qinv.continuous.comp ((j.gelfandDual.continuous.comp hg).add
@@ -357,7 +362,9 @@ theorem secondOrderHyperbolic_energy_estimate
         (ρ⁻¹ * ∫ t in (0 : ℝ)..T, ‖g t‖ ^ 2) + (((4 * T / α) * ∫ t in (0 : ℝ)..T, ‖h' t‖ ^ 2) +
           ((2 / α) * ∫ t in (0 : ℝ)..T, ‖h' t‖ ^ 2)) := by dsimp only [c₀]; ring
     dsimp only [φ] at hK_eq hint_forcing h_ιws_norm ⊢; linarith
-  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hK_nn hgronwall
+  have hle : ∀ s ∈ Icc (0 : ℝ) T, φ s ≤ c₀ * Real.exp (K * (s - 0)) := fun s hs ↦
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hK_nn
+      ((ae_restrict_mem measurableSet_Icc).mono hgronwall) hs (hgronwall s hs)
   intro s hs
   set M := max 1 (max (‖aForm‖ + 1 + 2 * lam * ‖ι‖ ^ 2)
     (max (1 + 4 / α) (max ρ⁻¹ ((4 * T + 2) / α))))

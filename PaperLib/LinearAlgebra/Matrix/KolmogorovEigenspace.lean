@@ -22,6 +22,11 @@ exact algebraic multiplicity of `0` via the block upper-triangular Frobenius nor
 * `Matrix.IsKolmogorov.exists_eq_zero_of_mulVec_eq_zero_of_not_isBlockDiagonal`
 * `Matrix.KolmogorovNormalForm.rootMultiplicity_zero_charpoly`
 * `Matrix.KolmogorovNormalForm.re_lt_zero_of_mem_spectrum_ne_zero`
+
+## References
+
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,53 +48,54 @@ theorem KolmogorovNormalForm.apply_eq_zero_of_mulVec_eq_zero_transient (hC : C.I
       (∀ j : ι, IsTransientState C j → k j = 0) := by
   classical
   let _ : DecidableEq ι := Classical.decEq ι
-  have hblock : ∀ (d : ℕ) (b : Fin nf.numTransient), nf.numTransient - 1 - b.1 = d →
+  have hblock : ∀ (d : ℕ) (b : Fin nf.numTransient), nf.numTransient - 1 - b.val = d →
       ∀ j ∈ nf.transientSet b, k j = 0 := by
     intro d
     induction d using Nat.strong_induction_on with
     | ind d ih =>
       intro b hdb
-      have hTb : nf.transientBlock b *ᵥ (fun j : ↥(nf.transientSet b) ↦ k j.1) = 0 := by
+      have hTb : nf.transientBlock b *ᵥ (fun j : ↥(nf.transientSet b) ↦ k j.val) = 0 := by
         ext i
-        have hi0 : (C *ᵥ k) i.1 = 0 := congrFun hCk i.1
+        have hi0 : (C *ᵥ k) i.val = 0 := congrFun hCk i.val
         rw [Matrix.mulVec, dotProduct] at hi0 ⊢
         simp only [Pi.zero_apply] at hi0 ⊢
         rw [← Finset.sum_sdiff (Finset.subset_univ (nf.transientSet b))] at hi0
-        have hcompl : ∑ j ∈ Finset.univ \ nf.transientSet b, C i.1 j * k j = 0 := by
+        have hcompl : ∑ j ∈ Finset.univ \ nf.transientSet b, C i.val j * k j = 0 := by
           refine Finset.sum_eq_zero fun j hj ↦ ?_
           have hj_not : j ∉ nf.transientSet b := (Finset.mem_sdiff.mp hj).2
           rcases isClosedState_or_isTransientState C j with hj_cl | hj_tr
           · obtain ⟨a, ha⟩ := (nf.mem_closedSet_iff j).mpr hj_cl
-            have hi_not_cl : i.1 ∉ nf.closedSet a := fun hicl ↦ by
-              have hcl_i : IsClosedState C i.1 := (nf.mem_closedSet_iff i.1).mp ⟨a, hicl⟩
-              have htr_i : IsTransientState C i.1 := (nf.mem_transientSet_iff i.1).mp ⟨b, i.2⟩
+            have hi_not_cl : i.val ∉ nf.closedSet a := fun hicl ↦ by
+              have hcl_i : IsClosedState C i.val := (nf.mem_closedSet_iff i.val).mp ⟨a, hicl⟩
+              have htr_i : IsTransientState C i.val :=
+                  (nf.mem_transientSet_iff i.val).mp ⟨b, i.property⟩
               exact htr_i hcl_i
             rw [nf.apply_eq_zero_of_notMem_closedSet a hi_not_cl ha, zero_mul]
           · obtain ⟨b', hb'⟩ := (nf.mem_transientSet_iff j).mpr hj_tr
             have hne : b' ≠ b := fun heq ↦ hj_not (heq ▸ hb')
             rcases lt_or_gt_of_ne hne with hlt | hgt
-            · rw [nf.transient_upperTriangular hlt i.1 i.2 j hb', zero_mul]
-            · have hb'_lt : nf.numTransient - 1 - b'.1 < d := by
-                have := b'.2; have := b.2; change b.1 < b'.1 at hgt; omega
+            · rw [nf.transient_upperTriangular hlt i.val i.property j hb', zero_mul]
+            · have hb'_lt : nf.numTransient - 1 - b'.val < d := by
+                have := b'.isLt; have := b.isLt; change b.val < b'.val at hgt; omega
               rw [ih _ hb'_lt b' rfl j hb', mul_zero]
-        rw [hcompl, zero_add, ← Finset.sum_coe_sort (nf.transientSet b) (fun j ↦ C i.1 j * k j)]
+        rw [hcompl, zero_add, ← Finset.sum_coe_sort (nf.transientSet b) (fun j ↦ C i.val j * k j)]
           at hi0
         exact hi0
       have hdet : IsUnit (nf.transientBlock b).det :=
         (Matrix.isUnit_iff_isUnit_det _).mp (nf.isUnit_transientBlock hC b)
-      have hvec0 : (fun j : ↥(nf.transientSet b) ↦ k j.1) = 0 := by
-        calc (fun j : ↥(nf.transientSet b) ↦ k j.1)
+      have hvec0 : (fun j : ↥(nf.transientSet b) ↦ k j.val) = 0 := by
+        calc (fun j : ↥(nf.transientSet b) ↦ k j.val)
             = ((nf.transientBlock b)⁻¹ * nf.transientBlock b) *ᵥ
-                (fun j : ↥(nf.transientSet b) ↦ k j.1) := by
+                (fun j : ↥(nf.transientSet b) ↦ k j.val) := by
               rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
           _ = (nf.transientBlock b)⁻¹ *ᵥ
-                (nf.transientBlock b *ᵥ (fun j : ↥(nf.transientSet b) ↦ k j.1)) := by
+                (nf.transientBlock b *ᵥ (fun j : ↥(nf.transientSet b) ↦ k j.val)) := by
               rw [Matrix.mulVec_mulVec]
           _ = 0 := by rw [hTb, Matrix.mulVec_zero]
       intro j hj
       exact congrFun hvec0 ⟨j, hj⟩
   have hfirst : ∀ (b : Fin nf.numTransient) (j : ι), j ∈ nf.transientSet b → k j = 0 :=
-    fun b j hj ↦ hblock (nf.numTransient - 1 - b.1) b rfl j hj
+    fun b j hj ↦ hblock (nf.numTransient - 1 - b.val) b rfl j hj
   refine ⟨hfirst, fun j hj ↦ ?_⟩
   obtain ⟨b, hb⟩ := (nf.mem_transientSet_iff j).mpr hj
   exact hfirst b j hb
@@ -104,7 +110,7 @@ theorem KolmogorovNormalForm.exists_smul_closedBlock_of_mulVec_eq_zero (hC : C.I
     (nf : KolmogorovNormalForm C) (a : Fin nf.numClosed) :
     ∃ v : ↥(nf.closedSet a) → ℝ, (∀ i, 0 < v i) ∧ nf.closedBlock a *ᵥ v = 0 ∧ ∑ i, v i = 1 ∧
       ∀ {k : ι → ℝ}, C *ᵥ k = 0 →
-        (fun i : ↥(nf.closedSet a) ↦ k i.1) = (∑ i : ↥(nf.closedSet a), k i.1) • v := by
+        (fun i : ↥(nf.closedSet a) ↦ k i.val) = (∑ i : ↥(nf.closedSet a), k i.val) • v := by
   classical
   have hKol := nf.isKolmogorov_closedBlock hC a
   have hIrr := nf.isBlockIrreducible_closedBlock hC a
@@ -113,21 +119,21 @@ theorem KolmogorovNormalForm.exists_smul_closedBlock_of_mulVec_eq_zero (hC : C.I
   refine ⟨v, hvpos, hCv, hvsum, fun {k} hCk ↦ hspan _ ?_⟩
   have htr0 := (nf.apply_eq_zero_of_mulVec_eq_zero_transient hC hCk).2
   ext i
-  have hi0 : (C *ᵥ k) i.1 = 0 := congrFun hCk i.1
+  have hi0 : (C *ᵥ k) i.val = 0 := congrFun hCk i.val
   rw [Matrix.mulVec, dotProduct] at hi0 ⊢
   simp only [Pi.zero_apply] at hi0 ⊢
   rw [← Finset.sum_sdiff (Finset.subset_univ (nf.closedSet a))] at hi0
-  have hcompl : ∑ j ∈ Finset.univ \ nf.closedSet a, C i.1 j * k j = 0 := by
+  have hcompl : ∑ j ∈ Finset.univ \ nf.closedSet a, C i.val j * k j = 0 := by
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hj_not : j ∉ nf.closedSet a := (Finset.mem_sdiff.mp hj).2
     rcases isClosedState_or_isTransientState C j with hj_cl | hj_tr
     · obtain ⟨a', ha'⟩ := (nf.mem_closedSet_iff j).mpr hj_cl
       have hne : a' ≠ a := fun heq ↦ hj_not (heq ▸ ha')
-      have hi_not : i.1 ∉ nf.closedSet a' :=
-        Finset.disjoint_left.mp (nf.pairwise_disjoint_closedSet hne.symm) i.2
+      have hi_not : i.val ∉ nf.closedSet a' :=
+        Finset.disjoint_left.mp (nf.pairwise_disjoint_closedSet hne.symm) i.property
       rw [nf.apply_eq_zero_of_notMem_closedSet a' hi_not ha', zero_mul]
     · rw [htr0 j hj_tr, mul_zero]
-  rw [hcompl, zero_add, ← Finset.sum_coe_sort (nf.closedSet a) (fun j ↦ C i.1 j * k j)] at hi0
+  rw [hcompl, zero_add, ← Finset.sum_coe_sort (nf.closedSet a) (fun j ↦ C i.val j * k j)] at hi0
   exact hi0
 
 /-- **Existence of a maximal-support nonnegative Perron vector**: every Kolmogorov matrix `C` with
@@ -159,7 +165,7 @@ theorem KolmogorovNormalForm.exists_nonneg_perronVec_support_eq_closed (hC : C.I
     · have hcoe : ∑ j ∈ nf.closedSet a, C i j * extVec a j =
           ∑ j : ↥(nf.closedSet a), nf.closedBlock a ⟨i, hi⟩ j * v a j := by
         rw [← Finset.sum_coe_sort (nf.closedSet a)]
-        exact Finset.sum_congr rfl fun j _ ↦ by simp [extVec, j.2]
+        exact Finset.sum_congr rfl fun j _ ↦ by simp [extVec, j.property]
       rw [hcoe]
       simpa [Matrix.mulVec, dotProduct] using congrFun (hv0 a) ⟨i, hi⟩
     · exact Finset.sum_eq_zero fun j hj ↦ by
@@ -218,17 +224,18 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
       ∀ μ ∈ spectrum ℂ (C.map Complex.ofReal), μ ≠ 0 → μ.re < 0 := by
   -- Map each state `x : ι` to its block index `bIdx x : Fin (nf.numClosed + nf.numTransient)`.
   have hexists_idx : ∀ x : ι, ∃ idx : Fin (nf.numClosed + nf.numTransient),
-      (∃ a : Fin nf.numClosed, idx.1 = a.1 ∧ x ∈ nf.closedSet a) ∨
-      (∃ b : Fin nf.numTransient, idx.1 = nf.numClosed + b.1 ∧ x ∈ nf.transientSet b) := fun x ↦ by
+      (∃ a : Fin nf.numClosed, idx.val = a.val ∧ x ∈ nf.closedSet a) ∨
+      (∃ b : Fin nf.numTransient, idx.val = nf.numClosed + b.val ∧ x ∈ nf.transientSet b) :=
+          fun x ↦ by
     rcases isClosedState_or_isTransientState C x with hcl | htr
     · obtain ⟨a, ha⟩ := (nf.mem_closedSet_iff x).mpr hcl
-      exact ⟨⟨a.1, by omega⟩, Or.inl ⟨a, rfl, ha⟩⟩
+      exact ⟨⟨a.val, by omega⟩, Or.inl ⟨a, rfl, ha⟩⟩
     · obtain ⟨b, hb⟩ := (nf.mem_transientSet_iff x).mpr htr
-      exact ⟨⟨nf.numClosed + b.1, by omega⟩, Or.inr ⟨b, rfl, hb⟩⟩
+      exact ⟨⟨nf.numClosed + b.val, by omega⟩, Or.inr ⟨b, rfl, hb⟩⟩
   choose bIdx hbIdx using hexists_idx
   -- Verify `bIdx x` is uniquely characterized by membership!
   have hbIdx_closed : ∀ (a : Fin nf.numClosed) (x : ι),
-      bIdx x = ⟨a.1, by omega⟩ ↔ x ∈ nf.closedSet a := fun a x ↦ by
+      bIdx x = ⟨a.val, by omega⟩ ↔ x ∈ nf.closedSet a := fun a x ↦ by
     constructor
     · intro heq
       rcases hbIdx x with ⟨a', ha', hx'⟩ | ⟨b', hb', hx'⟩
@@ -243,7 +250,7 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
       · exfalso
         exact ((nf.mem_transientSet_iff x).mp ⟨b', hx'⟩) ((nf.mem_closedSet_iff x).mp ⟨a, hx⟩)
   have hbIdx_transient : ∀ (b : Fin nf.numTransient) (x : ι),
-      bIdx x = ⟨nf.numClosed + b.1, by omega⟩ ↔ x ∈ nf.transientSet b := fun b x ↦ by
+      bIdx x = ⟨nf.numClosed + b.val, by omega⟩ ↔ x ∈ nf.transientSet b := fun b x ↦ by
     constructor
     · intro heq
       rcases hbIdx x with ⟨a', ha', _⟩ | ⟨b', hb', hx'⟩
@@ -264,53 +271,53 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
     · -- `j ∈ nf.closedSet a`, `bIdx j < bIdx i` means `bIdx i ≠ ⟨a.1, _⟩`, so `i ∉ closedSet a`.
       have hi_not : i ∉ nf.closedSet a := fun hi_cl ↦ by
         have hi_eq := (hbIdx_closed a i).mpr hi_cl
-        have hj_eq : bIdx j = ⟨a.1, by omega⟩ := Fin.ext ha_idx
+        have hj_eq : bIdx j = ⟨a.val, by omega⟩ := Fin.ext ha_idx
         rw [hi_eq, hj_eq] at hlt
         exact lt_irrefl _ hlt
       exact nf.apply_eq_zero_of_notMem_closedSet a hi_not hj_cl
     · -- `j ∈ nf.transientSet b` and `bIdx j < bIdx i` means `bIdx i = closed + b'` with `b < b'`.
       rcases hbIdx i with ⟨a', ha'_idx, _⟩ | ⟨b', hb'_idx, hi_tr⟩
-      · change (bIdx j).1 < (bIdx i).1 at hlt
+      · change (bIdx j).val < (bIdx i).val at hlt
         omega
       · have hbb' : b < b' := by
-          change (bIdx j).1 < (bIdx i).1 at hlt
+          change (bIdx j).val < (bIdx i).val at hlt
           exact Fin.lt_def.mpr (by omega)
         exact nf.transient_upperTriangular hbb' i hi_tr j hj_tr
   -- Every index in `Fin (nf.numClosed + nf.numTransient)` lies in `Finset.image bIdx Finset.univ`!
   have himg : Finset.image bIdx Finset.univ = Finset.univ := by
     ext idx
     simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
-    by_cases hlt : idx.1 < nf.numClosed
-    · let a : Fin nf.numClosed := ⟨idx.1, hlt⟩
+    by_cases hlt : idx.val < nf.numClosed
+    · let a : Fin nf.numClosed := ⟨idx.val, hlt⟩
       obtain ⟨x, _, heq⟩ := nf.isClosed_closedSet a
       refine ⟨x, ?_⟩
       have hx : x ∈ nf.closedSet a := heq ▸ self_mem_transitionClass C x
       exact (hbIdx_closed a x).mpr hx
-    · let b : Fin nf.numTransient := ⟨idx.1 - nf.numClosed, by omega⟩
+    · let b : Fin nf.numTransient := ⟨idx.val - nf.numClosed, by omega⟩
       obtain ⟨y, _, heq⟩ := nf.isTransient_transientSet b
       refine ⟨y, ?_⟩
       have hy : y ∈ nf.transientSet b := heq ▸ self_mem_transitionClass C y
       have hidx_eq :
-          (⟨nf.numClosed + b.1, by omega⟩ : Fin (nf.numClosed + nf.numTransient)) = idx :=
+          (⟨nf.numClosed + b.val, by omega⟩ : Fin (nf.numClosed + nf.numTransient)) = idx :=
         Fin.ext (by dsimp [b]; omega)
       exact ((hbIdx_transient b y).mpr hy).trans hidx_eq
   have hchar : C.charpoly =
       ∏ idx : Fin (nf.numClosed + nf.numTransient), (C.toSquareBlock bIdx idx).charpoly := by
-    rw [hBT.charpoly, himg]
+    rw [hBT.charpoly_eq, himg]
   -- Relate each `C.toSquareBlock bIdx idx` to `nf.closedBlock a` or `nf.transientBlock b`.
   have hchar_closed : ∀ a : Fin nf.numClosed,
-      (C.toSquareBlock bIdx ⟨a.1, by omega⟩).charpoly = (nf.closedBlock a).charpoly := fun a ↦ by
-    let e : {x : ι // bIdx x = ⟨a.1, by omega⟩} ≃ ↥(nf.closedSet a) :=
+      (C.toSquareBlock bIdx ⟨a.val, by omega⟩).charpoly = (nf.closedBlock a).charpoly := fun a ↦ by
+    let e : {x : ι // bIdx x = ⟨a.val, by omega⟩} ≃ ↥(nf.closedSet a) :=
       Equiv.subtypeEquivRight fun x ↦ hbIdx_closed a x
-    have hre : Matrix.reindex e e (C.toSquareBlock bIdx ⟨a.1, by omega⟩) = nf.closedBlock a := by
+    have hre : Matrix.reindex e e (C.toSquareBlock bIdx ⟨a.val, by omega⟩) = nf.closedBlock a := by
       ext i j; rfl
     rw [← hre, Matrix.charpoly_reindex]
   have hchar_transient : ∀ b : Fin nf.numTransient,
-      (C.toSquareBlock bIdx ⟨nf.numClosed + b.1, by omega⟩).charpoly =
+      (C.toSquareBlock bIdx ⟨nf.numClosed + b.val, by omega⟩).charpoly =
         (nf.transientBlock b).charpoly := fun b ↦ by
-    let e : {x : ι // bIdx x = ⟨nf.numClosed + b.1, by omega⟩} ≃ ↥(nf.transientSet b) :=
+    let e : {x : ι // bIdx x = ⟨nf.numClosed + b.val, by omega⟩} ≃ ↥(nf.transientSet b) :=
       Equiv.subtypeEquivRight fun x ↦ hbIdx_transient b x
-    have hre : Matrix.reindex e e (C.toSquareBlock bIdx ⟨nf.numClosed + b.1, by omega⟩) =
+    have hre : Matrix.reindex e e (C.toSquareBlock bIdx ⟨nf.numClosed + b.val, by omega⟩) =
         nf.transientBlock b := by
       ext i j; rfl
     rw [← hre, Matrix.charpoly_reindex]
@@ -340,7 +347,7 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
       have hterm : ∀ a : Fin nf.numClosed,
           (C.toSquareBlock bIdx (Fin.castAdd nf.numTransient a)).charpoly.rootMultiplicity 0 = 1 :=
         fun a ↦ by
-          change (C.toSquareBlock bIdx ⟨a.1, by omega⟩).charpoly.rootMultiplicity 0 = 1
+          change (C.toSquareBlock bIdx ⟨a.val, by omega⟩).charpoly.rootMultiplicity 0 = 1
           rw [hchar_closed a]
           have hsimp :=
             (nf.isKolmogorov_closedBlock hC a).isSimpleEigenvalue_zero_of_isBlockIrreducible
@@ -352,7 +359,7 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
     have hsum2 : (∑ b : Fin nf.numTransient,
         (C.toSquareBlock bIdx (Fin.natAdd nf.numClosed b)).charpoly.rootMultiplicity 0) = 0 := by
       refine Finset.sum_eq_zero fun b _ ↦ ?_
-      change (C.toSquareBlock bIdx ⟨nf.numClosed + b.1, by omega⟩).charpoly.rootMultiplicity 0 = 0
+      change (C.toSquareBlock bIdx ⟨nf.numClosed + b.val, by omega⟩).charpoly.rootMultiplicity 0 = 0
       rw [hchar_transient b, Polynomial.rootMultiplicity_eq_zero_iff]
       intro hroot
       exfalso
@@ -367,9 +374,9 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
     rw [Matrix.mem_spectrum_iff_isRoot_charpoly, charpoly_map_ofReal, hchar, Polynomial.map_prod,
       Polynomial.IsRoot.def, Polynomial.eval_prod, Finset.prod_eq_zero_iff] at hμ
     rcases hμ with ⟨idx, _, hroot_idx⟩
-    by_cases hlt : idx.1 < nf.numClosed
-    · let a : Fin nf.numClosed := ⟨idx.1, hlt⟩
-      have hidx_eq : idx = ⟨a.1, by omega⟩ := Fin.ext rfl
+    by_cases hlt : idx.val < nf.numClosed
+    · let a : Fin nf.numClosed := ⟨idx.val, hlt⟩
+      have hidx_eq : idx = ⟨a.val, by omega⟩ := Fin.ext rfl
       rw [hidx_eq, hchar_closed a, ← charpoly_map_ofReal] at hroot_idx
       have hmem_a : μ ∈ spectrum ℂ ((nf.closedBlock a).map Complex.ofReal) :=
         Matrix.mem_spectrum_iff_isRoot_charpoly.mpr hroot_idx
@@ -377,8 +384,8 @@ theorem KolmogorovNormalForm.rootMultiplicity_zero_charpoly [DecidableEq ι]
         (nf.isKolmogorov_closedBlock hC a).isDominantEigenvalue_zero_of_isBlockIrreducible
           (nf.isBlockIrreducible_closedBlock hC a)
       exact hdom.2 μ hmem_a (by simpa using hμ0)
-    · let b : Fin nf.numTransient := ⟨idx.1 - nf.numClosed, by omega⟩
-      have hidx_eq : idx = ⟨nf.numClosed + b.1, by omega⟩ := Fin.ext (by dsimp [b]; omega)
+    · let b : Fin nf.numTransient := ⟨idx.val - nf.numClosed, by omega⟩
+      have hidx_eq : idx = ⟨nf.numClosed + b.val, by omega⟩ := Fin.ext (by dsimp [b]; omega)
       rw [hidx_eq, hchar_transient b, ← charpoly_map_ofReal] at hroot_idx
       have hmem_b : μ ∈ spectrum ℂ ((nf.transientBlock b).map Complex.ofReal) :=
         Matrix.mem_spectrum_iff_isRoot_charpoly.mpr hroot_idx

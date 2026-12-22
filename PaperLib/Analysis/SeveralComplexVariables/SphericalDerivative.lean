@@ -6,7 +6,11 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -37,6 +41,11 @@ of the Levi form `TauCeti.leviForm (fun w ↦ Real.log (1 + ‖f w‖ ^ 2)) z` o
   specializations for `DifferentiableOn ℂ f U`.
 * `Complex.sphericalDeriv_finTwo_proj_zero`: nontriviality witness on `ℂ² =
   EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* P. V. Dovbush, *Generalization of Lohwater-Pommerenke's Theorem*, arXiv:2303.10246 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

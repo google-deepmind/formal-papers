@@ -36,6 +36,11 @@ lattices for lattice and bounded-lattice identities.
   `LatticeTerm.eval_eq_of_forall_partitions`, `LatticeTerm.evalBounded_eq_of_forall_setoid`,
   `LatticeTerm.evalBounded_eq_of_forall_partitions`: equational completeness of equivalence-relation
   and partition lattices across arbitrary universes.
+
+## References
+
+* David Ellerman, *Negation and Implication in Partition Logic*, arXiv:2007.05192 (2020) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ private lemma StepState.mono {L : Type u} [Lattice L] [BoundedOrder L] (S : Step
 
 private def initSupport {L : Type u} [Lattice L] [BoundedOrder L] (x : L) :
     Set (Option {d : L // d ≠ ⊥}) :=
-  {v | ∀ d : {d : L // d ≠ ⊥}, v = some d → d.1 ≤ x}
+  {v | ∀ d : {d : L // d ≠ ⊥}, v = some d → d.val ≤ x}
 
 private lemma mem_initSupport_none {L : Type u} [Lattice L] [BoundedOrder L] (x : L) :
     (none : Option {d : L // d ≠ ⊥}) ∈ initSupport x :=
@@ -68,7 +73,7 @@ private lemma mem_initSupport_none {L : Type u} [Lattice L] [BoundedOrder L] (x 
 
 private lemma mem_initSupport_some_iff {L : Type u} [Lattice L] [BoundedOrder L] (x : L)
     (d : {d : L // d ≠ ⊥}) :
-    (some d : Option {d : L // d ≠ ⊥}) ∈ initSupport x ↔ d.1 ≤ x :=
+    (some d : Option {d : L // d ≠ ⊥}) ∈ initSupport x ↔ d.val ≤ x :=
   ⟨fun h ↦ h d rfl, fun h _ hd ↦ Option.some.inj hd ▸ h⟩
 
 private def initSetoid {L : Type u} [Lattice L] [BoundedOrder L] (x : L) :
@@ -94,11 +99,13 @@ private def initState (L : Type u) [Lattice L] [BoundedOrder L] : StepState L wh
     have hun : u = none := by
       cases u with
       | none => rfl
-      | some d => exact False.elim (d.2 (le_bot_iff.mp ((mem_initSupport_some_iff ⊥ d).mp hu)))
+      | some d => exact False.elim (d.property (le_bot_iff.mp
+          ((mem_initSupport_some_iff ⊥ d).mp hu)))
     have hvn : v = none := by
       cases v with
       | none => rfl
-      | some d => exact False.elim (d.2 (le_bot_iff.mp ((mem_initSupport_some_iff ⊥ d).mp hv)))
+      | some d => exact False.elim (d.property (le_bot_iff.mp
+          ((mem_initSupport_some_iff ⊥ d).mp hv)))
     exact hun.trans hvn.symm
   htop := by
     ext u v

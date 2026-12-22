@@ -27,9 +27,14 @@ canonical order-separation witnesses.
   `implicitMidpointTableau_isOrder_two`, `not_implicitMidpointTableau_isOrder_three`,
   `shuOsherRK3Tableau_isOrder_three`, `not_shuOsherRK3Tableau_isOrder_four`,
   `classicRK4Tableau_isOrder_four`, `not_classicRK4Tableau_isOrder_five`.
+
+## References
+
+* Manuel Calvo, Juan I. Montijano, Luis Rández, *On the order of Runge Kutta methods reusing
+  last stage*, arXiv:2607.06788 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -44,7 +49,7 @@ namespace ButcherTree
 
 mutual
 /-- Structural equality decision procedure for child lists of `ButcherTree`. -/
-def decEqList : (l₁ l₂ : List ButcherTree) → Decidable (l₁ = l₂)
+@[expose] def decEqList : (l₁ l₂ : List ButcherTree) → Decidable (l₁ = l₂)
   | [], [] => isTrue rfl
   | [], _ :: _ => isFalse (by intro h; cases h)
   | _ :: _, [] => isFalse (by intro h; cases h)
@@ -56,7 +61,7 @@ def decEqList : (l₁ l₂ : List ButcherTree) → Decidable (l₁ = l₂)
 termination_by l₁ => sizeOf l₁
 
 /-- Structural equality decision procedure for `ButcherTree`. -/
-def decEq : (a b : ButcherTree) → Decidable (a = b)
+@[expose] def decEq : (a b : ButcherTree) → Decidable (a = b)
   | .node cs₁, .node cs₂ =>
     match decEqList cs₁ cs₂ with
     | isTrue h => isTrue (by rw [h])
@@ -71,14 +76,14 @@ instance : DecidableEq ButcherTree := decEq
 instance : Inhabited ButcherTree := ⟨.node []⟩
 
 /-- The unique 1-vertex rooted Butcher tree (leaf) `.node []`. -/
-def leaf : ButcherTree := .node []
+@[expose] def leaf : ButcherTree := .node []
 
 /-- Definitional unfolding of `ButcherTree.leaf`. -/
 lemma leaf_def : leaf = .node [] := rfl
 
 /-- The order (vertex count) `|τ|` of a rooted Butcher tree, given by
 `|(node cs)| = 1 + ∑ c ∈ cs, |c|`. -/
-def order : ButcherTree → ℕ
+@[expose] def order : ButcherTree → ℕ
   | .node cs => 1 + (cs.map order).sum
 
 /-- Recursive formula for `ButcherTree.order` at a node. -/
@@ -116,7 +121,7 @@ theorem order_le_one_iff {τ : ButcherTree} : τ.order ≤ 1 ↔ τ = leaf :=
 
 /-- The Butcher density `γ(τ)` of a rooted tree `τ`, given recursively by
 `γ(node cs) = |(node cs)| * ∏ c ∈ cs, γ(c)`. -/
-def density : ButcherTree → ℕ
+@[expose] def density : ButcherTree → ℕ
   | .node cs => (node cs).order * (cs.map density).prod
 
 /-- Recursive formula for `ButcherTree.density` at a node. -/
@@ -160,15 +165,15 @@ theorem ordCoeff_pos (τ : ButcherTree) : 0 < τ.ordCoeff := by
 
 mutual
 /-- Computable list of all ordered forests of Butcher trees whose orders sum to `k`. -/
-def forestsOfOrder : ℕ → List (List ButcherTree)
+@[expose] def forestsOfOrder : ℕ → List (List ButcherTree)
   | 0 => [[]]
   | k + 1 =>
     (List.finRange (k + 1)).flatMap fun i ↦
-      (treesOfOrder (i.1 + 1)).flatMap fun c ↦ (forestsOfOrder (k - i.1)).map (c :: ·)
+      (treesOfOrder (i.val + 1)).flatMap fun c ↦ (forestsOfOrder (k - i.val)).map (c :: ·)
 termination_by k => 2 * k + 1
 
 /-- Computable list of all ordered Butcher trees of exact order `n`. -/
-def treesOfOrder : ℕ → List ButcherTree
+@[expose] def treesOfOrder : ℕ → List ButcherTree
   | 0 => []
   | m + 1 => (forestsOfOrder m).map node
 termination_by n => 2 * n
@@ -184,7 +189,7 @@ private lemma forestsOfOrder_zero : forestsOfOrder 0 = [[]] := by rw [forestsOfO
 private lemma forestsOfOrder_succ (k : ℕ) :
     forestsOfOrder (k + 1) =
       (List.finRange (k + 1)).flatMap fun i ↦
-        (treesOfOrder (i.1 + 1)).flatMap fun c ↦ (forestsOfOrder (k - i.1)).map (c :: ·) := by
+        (treesOfOrder (i.val + 1)).flatMap fun c ↦ (forestsOfOrder (k - i.val)).map (c :: ·) := by
   rw [forestsOfOrder]
 
 private lemma treesOfOrder_and_forestsOfOrder_spec :
@@ -222,13 +227,13 @@ private lemma treesOfOrder_and_forestsOfOrder_spec :
         | cons c _ => simp only [List.map_cons, List.sum_cons] at hsum; have := order_pos c; omega
       | succ k =>
         have htree : ∀ i : Fin (k + 1),
-            (∀ τ, τ ∈ treesOfOrder (i.1 + 1) ↔ τ.order = i.1 + 1) ∧
-              (treesOfOrder (i.1 + 1)).Nodup :=
-          fun i ↦ (ih (2 * (i.1 + 1)) (by have := i.isLt; omega)).1 (i.1 + 1) le_rfl
+            (∀ τ, τ ∈ treesOfOrder (i.val + 1) ↔ τ.order = i.val + 1) ∧
+              (treesOfOrder (i.val + 1)).Nodup :=
+          fun i ↦ (ih (2 * (i.val + 1)) (by have := i.isLt; omega)).1 (i.val + 1) le_rfl
         have hrem : ∀ i : Fin (k + 1),
-            (∀ cs, cs ∈ forestsOfOrder (k - i.1) ↔ (cs.map order).sum = k - i.1) ∧
-              (forestsOfOrder (k - i.1)).Nodup :=
-          fun i ↦ (ih (2 * (k - i.1) + 1) (by omega)).2 (k - i.1) le_rfl
+            (∀ cs, cs ∈ forestsOfOrder (k - i.val) ↔ (cs.map order).sum = k - i.val) ∧
+              (forestsOfOrder (k - i.val)).Nodup :=
+          fun i ↦ (ih (2 * (k - i.val) + 1) (by omega)).2 (k - i.val) le_rfl
         rw [forestsOfOrder_succ]
         refine ⟨fun cs ↦ ?_, ?_⟩
         · simp only [List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
@@ -472,7 +477,7 @@ variable {s : ℕ}
 
 /-- Elementary weight `Φ_i(τ)` of a Butcher tableau `T` at stage `i : Fin s` for a tree `τ`,
 defined recursively by `Φ_i(node cs) = ∏ c ∈ cs, ∑ j, a_{ij} Φ_j(c)`. -/
-def elemWeight (T : ButcherTableau s) : ButcherTree → Fin s → ℝ
+@[expose] def elemWeight (T : ButcherTableau s) : ButcherTree → Fin s → ℝ
   | .node cs, i => (cs.map fun c ↦ ∑ j : Fin s, T.matrix i j * T.elemWeight c j).prod
 
 /-- Definitional unfolding of `ButcherTableau.elemWeight`. -/
@@ -493,7 +498,7 @@ lemma elemWeight_def (T : ButcherTableau s) (τ : ButcherTree) (i : Fin s) :
   simpa using T.elemWeight_def (.node cs) i
 
 /-- Total Runge–Kutta tree weight `Φ(τ) = ∑ i, b_i Φ_i(τ)` associated with a Butcher tree `τ`. -/
-def treeWeight (T : ButcherTableau s) (τ : ButcherTree) : ℝ :=
+@[expose] def treeWeight (T : ButcherTableau s) (τ : ButcherTree) : ℝ :=
   ∑ i : Fin s, T.weights i * T.elemWeight τ i
 
 /-- Definitional unfolding of `ButcherTableau.treeWeight`. -/
@@ -642,7 +647,7 @@ variable {s : ℕ}
 
 /-- A Butcher tableau `T` has Butcher-tree order `p` if `T.treeWeight τ = 1 / τ.density` for every
 Butcher tree `τ` of order at most `p`. -/
-def IsOrder (T : ButcherTableau s) (p : ℕ) : Prop :=
+@[expose] def IsOrder (T : ButcherTableau s) (p : ℕ) : Prop :=
   ∀ τ : ButcherTree, τ.order ≤ p → T.treeWeight τ = 1 / (τ.density : ℝ)
 
 /-- Definitional unfolding of `ButcherTableau.IsOrder`. -/
@@ -801,7 +806,7 @@ variable {s : ℕ}
 
 /-- Butcher's adjoint simplifying assumption `D(1)`: `∑_i b_i a_{ij} = b_j (1 - c_j)` for every
 stage `j : Fin s`. -/
-def HasAdjointOrderOne (T : ButcherTableau s) : Prop :=
+@[expose] def HasAdjointOrderOne (T : ButcherTableau s) : Prop :=
   ∀ j : Fin s, (∑ i : Fin s, T.weights i * T.matrix i j) = T.weights j * (1 - T.nodes j)
 
 /-- Definitional unfolding of `ButcherTableau.HasAdjointOrderOne`. -/
@@ -955,29 +960,29 @@ theorem not_shuOsherRK3Tableau_hasAdjointOrderOne : ¬ shuOsherRK3Tableau.HasAdj
   norm_num at h0
 
 /-- The classical 4-stage explicit 4th-order Runge–Kutta tableau. -/
-noncomputable def classicRK4Tableau : ButcherTableau 4 where
+@[expose] noncomputable def classicRK4Tableau : ButcherTableau 4 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1
+    match i.val, j.val with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1
 
 lemma classicRK4Tableau_def : classicRK4Tableau =
     ⟨Matrix.of fun i j ↦
-      match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
-      fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
-      fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := rfl
+      match i.val, j.val with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
+      fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
+      fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma classicRK4Tableau_matrix_apply (i j : Fin 4) :
     classicRK4Tableau.matrix i j =
-      match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0 := rfl
+      match i.val, j.val with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0 := rfl
 
 @[simp, grind =] lemma classicRK4Tableau_weights_apply (i : Fin 4) :
     classicRK4Tableau.weights i =
-      match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6 := rfl
+      match i.val with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6 := rfl
 
 @[simp, grind =] lemma classicRK4Tableau_nodes_apply (i : Fin 4) :
     classicRK4Tableau.nodes i =
-      match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1 := rfl
+      match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1 := rfl
 
 /-- The classical RK4 tableau is node-consistent. -/
 theorem classicRK4Tableau_isNodeConsistent : classicRK4Tableau.IsNodeConsistent := by

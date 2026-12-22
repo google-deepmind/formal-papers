@@ -230,7 +230,7 @@ theorem exists_nonzero_linearMap_of_baseChange
     exact Nat.find_min hP hlt_fr ⟨insert a F, rfl⟩
   obtain ⟨F, hF⟩ := hfin
   let Δ : (M →ₗ[k] N) →ₗ[k] (F → (M →ₗ[k] N)) :=
-    LinearMap.pi fun a ↦ commDefect k (M := M) (N := N) a.1
+    LinearMap.pi fun a ↦ commDefect k (M := M) (N := N) a.val
   have hΔinj : Function.Injective Δ := by
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro ψ hψ
@@ -444,7 +444,7 @@ private theorem jordanHolderMultiplicity_eq_zero_of_isSimple_of_isEmpty {B S T :
   by_contra h0
   let s : CompositionSeries (Submodule B S) :=
     { length := 1
-      toFun := fun i ↦ if i.1 = 0 then ⊥ else ⊤
+      toFun := fun i ↦ if i.val = 0 then ⊥ else ⊤
       step := fun i ↦ by
         fin_cases i
         change JordanHolderLattice.IsMaximal (⊥ : Submodule B S) ⊤
@@ -495,9 +495,9 @@ private theorem upperTriangular_invariants_of_submodule_finrank_one {k K A M : T
   have hdimK : Module.finrank K (K ⊗[k] M) = 2 := by
     rw [Module.finrank_tensorProduct, Module.finrank_self, one_mul, hM]
   obtain ⟨v₁, hv₁ne, hv₁span⟩ := finrank_eq_one_iff'.mp hS₁
-  let x₁ : K ⊗[k] M := v₁.1
+  let x₁ : K ⊗[k] M := v₁.val
   have hx₁ne : x₁ ≠ 0 := fun h ↦ hv₁ne (Subtype.ext h)
-  have hx₁mem : x₁ ∈ S₁ := v₁.2
+  have hx₁mem : x₁ ∈ S₁ := v₁.property
   have hS₁span : S₁.restrictScalars K = Submodule.span K {x₁} := by
     apply le_antisymm
     · intro z hz
@@ -625,7 +625,7 @@ private theorem not_forall_oneDimCharacter_mem_range {k K A M : Type*}
   have hM₀_simple : IsSimpleModule A M₀ := isSimpleModule_of_finrank_eq_one hM₀_dim
   let fBil : K →ₗ[k] M₀ →ₗ[k] (K ⊗[k] M) :=
     { toFun := fun d ↦
-        { toFun := fun r ↦ (d * algebraMap k K (e₀.symm r)) • v₀.1
+        { toFun := fun r ↦ (d * algebraMap k K (e₀.symm r)) • v₀.val
           map_add' := fun x y ↦ by rw [map_add, map_add, mul_add, add_smul]
           map_smul' := fun c x ↦ by
             rw [RingHom.id_apply, map_smul, smul_eq_mul, map_mul, ← mul_assoc,
@@ -639,7 +639,7 @@ private theorem not_forall_oneDimCharacter_mem_range {k K A M : Type*}
           LinearMap.coe_mk, AddHom.coe_mk, Algebra.smul_def, mul_assoc, ← smul_smul,
           ← algebraMap_smul (R := k) (A := K)] }
   let ΦK : (K ⊗[k] M₀) →ₗ[k] (K ⊗[k] M) := TensorProduct.lift fBil
-  have hΦK_tmul : ∀ (d : K) (r : M₀), ΦK (d ⊗ₜ[k] r) = (d * algebraMap k K (e₀.symm r)) • v₀.1 :=
+  have hΦK_tmul : ∀ (d : K) (r : M₀), ΦK (d ⊗ₜ[k] r) = (d * algebraMap k K (e₀.symm r)) • v₀.val :=
     fun _ _ ↦ rfl
   let Φ : (K ⊗[k] M₀) →ₗ[K ⊗[k] A] (K ⊗[k] M) :=
     { toFun := ΦK
@@ -657,13 +657,13 @@ private theorem not_forall_oneDimCharacter_mem_range {k K A M : Type*}
             rw [ha_r, map_mul]
             have hχ₀a : algebraMap k K (χ₀ a) = oneDimCharacter hS₁ ((1 : K) ⊗ₜ[k] a) := hχ₀ a
             rw [hχ₀a, RingHom.id_apply]
-            have hact : (c ⊗ₜ[k] a) • v₀.1 =
-                (c * oneDimCharacter hS₁ ((1 : K) ⊗ₜ[k] a)) • v₀.1 := by
+            have hact : (c ⊗ₜ[k] a) • v₀.val =
+                (c * oneDimCharacter hS₁ ((1 : K) ⊗ₜ[k] a)) • v₀.val := by
               have hca : c ⊗ₜ[k] a = c • ((1 : K) ⊗ₜ[k] a) := by
                 rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
               have h1 := congrArg Subtype.val (oneDimCharacter_smul hS₁ ((1 : K) ⊗ₜ[k] a) v₀)
-              change ((1 : K) ⊗ₜ[k] a) • v₀.1 =
-                oneDimCharacter hS₁ ((1 : K) ⊗ₜ[k] a) • v₀.1 at h1
+              change ((1 : K) ⊗ₜ[k] a) • v₀.val =
+                oneDimCharacter hS₁ ((1 : K) ⊗ₜ[k] a) • v₀.val at h1
               rw [hca, smul_assoc, h1, smul_smul]
             symm
             rw [← algebraMap_smul (R := K) (A := K ⊗[k] A), ← mul_smul, ← Algebra.commutes,
@@ -795,29 +795,29 @@ private theorem frobenius_twist_split_of_finrank_two {p : ℕ} [Fact p.Prime] {A
           exact T₁.smul_mem _ hz
         | add x₁ x₂ hx₁ hx₂ => rw [add_smul, map_add]; exact T₁.add_mem hx₁ hx₂ }
   obtain ⟨v₁, hv₁ne, hv₁span⟩ := finrank_eq_one_iff'.mp hT₁
-  let w₁ : T₁' := ⟨Φγ v₁.1, by change Φγ.symm (Φγ v₁.1) ∈ T₁; simp⟩
+  let w₁ : T₁' := ⟨Φγ v₁.val, by change Φγ.symm (Φγ v₁.val) ∈ T₁; simp⟩
   have hw₁ne : w₁ ≠ 0 := fun h ↦
     hv₁ne (Subtype.ext (Φγ.injective (by simpa [w₁] using congrArg Subtype.val h)))
   have hT₁' : Module.finrank Kbar T₁' = 1 := by
     refine finrank_eq_one_iff'.mpr ⟨w₁, hw₁ne, fun z ↦ ?_⟩
-    obtain ⟨c, hc⟩ := hv₁span ⟨Φγ.symm z.1, z.2⟩
+    obtain ⟨c, hc⟩ := hv₁span ⟨Φγ.symm z.val, z.property⟩
     refine ⟨γ c, Subtype.ext ?_⟩
-    have hc1 : c • v₁.1 = Φγ.symm z.1 := congrArg Subtype.val hc
+    have hc1 : c • v₁.val = Φγ.symm z.val := congrArg Subtype.val hc
     have hc2 := congrArg Φγ hc1
     rw [hΦγ_smul, LinearEquiv.apply_symm_apply] at hc2
     exact hc2
   let β := oneDimCharacter hT₁ ((1 : Kbar) ⊗ₜ[k] a₀)
   have hβ_ne : β ^ p ≠ β := pow_prime_ne_self_of_not_mem_range ha₀
-  have hact_w₁ : ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.1 = (β ^ p) • w₁.1 := by
+  have hact_w₁ : ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.val = (β ^ p) • w₁.val := by
     have h1 := congrArg Subtype.val (oneDimCharacter_smul hT₁ ((1 : Kbar) ⊗ₜ[k] a₀) v₁)
-    change ((1 : Kbar) ⊗ₜ[k] a₀) • v₁.1 = β • v₁.1 at h1
-    change ((1 : Kbar) ⊗ₜ[k] a₀) • Φγ v₁.1 = (β ^ p) • Φγ v₁.1
+    change ((1 : Kbar) ⊗ₜ[k] a₀) • v₁.val = β • v₁.val at h1
+    change ((1 : Kbar) ⊗ₜ[k] a₀) • Φγ v₁.val = (β ^ p) • Φγ v₁.val
     rw [← hΦγ_act, h1, hΦγ_smul]
     rfl
   have hT₁'_char : oneDimCharacter hT₁' ((1 : Kbar) ⊗ₜ[k] a₀) = β ^ p := by
     have h1 := congrArg Subtype.val (oneDimCharacter_smul hT₁' ((1 : Kbar) ⊗ₜ[k] a₀) w₁)
-    change ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.1 =
-        oneDimCharacter hT₁' ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.1 at h1
+    change ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.val =
+        oneDimCharacter hT₁' ((1 : Kbar) ⊗ₜ[k] a₀) • w₁.val at h1
     rw [hact_w₁] at h1
     exact (smul_left_injective Kbar (fun h ↦ hw₁ne (Subtype.ext h)) h1).symm
   have hnoniso : IsEmpty (T₁ ≃ₗ[AK] T₁') := by
@@ -1285,26 +1285,26 @@ private theorem nonempty_linearEquiv_of_repTrace_eq_of_isSimple_finrank_two_core
       let μ := (oneDimCharacter hL_dim) a₀
       have hL_nt : Nontrivial L := Module.nontrivial_of_finrank_pos (hL_dim ▸ one_pos)
       obtain ⟨n₀, hn₀⟩ := exists_ne (0 : L)
-      have heig_N : Algebra.lsmul k k N a₀ n₀.1 = μ • n₀.1 :=
+      have heig_N : Algebra.lsmul k k N a₀ n₀.val = μ • n₀.val :=
         congrArg Subtype.val (oneDimCharacter_smul hL_dim a₀ n₀)
       have hroot_N : ((Algebra.lsmul k k N a₀).charpoly.map (algebraMap k Kbar)).eval
           (algebraMap k Kbar μ) = 0 := by
         have haeval := LinearMap.aeval_self_charpoly (Algebra.lsmul k k N a₀)
         have h0 : Polynomial.aeval (Algebra.lsmul k k N a₀) (Algebra.lsmul k k N a₀).charpoly
-            n₀.1 = 0 := by rw [haeval, LinearMap.zero_apply]
-        have hpow_act : ∀ j : ℕ, ((Algebra.lsmul k k N a₀) ^ j) n₀.1 = (μ ^ j) • n₀.1 := by
+            n₀.val = 0 := by rw [haeval, LinearMap.zero_apply]
+        have hpow_act : ∀ j : ℕ, ((Algebra.lsmul k k N a₀) ^ j) n₀.val = (μ ^ j) • n₀.val := by
           intro j; induction j with
           | zero => simp
           | succ j ih =>
             rw [pow_succ', mul_apply_eq_comp, ih, map_smul, heig_N, smul_smul, pow_succ',
               mul_comm]
         have hpoly_act : ∀ P : Polynomial k,
-            Polynomial.aeval (Algebra.lsmul k k N a₀) P n₀.1 = (P.eval μ) • n₀.1 := by
+            Polynomial.aeval (Algebra.lsmul k k N a₀) P n₀.val = (P.eval μ) • n₀.val := by
           intro P; induction P using Polynomial.induction_on' with
           | add P Q hP hQ => simp [map_add, hP, hQ, add_smul]
           | monomial j c =>
             simp only [aeval_monomial, eval_monomial]
-            change c • ((Algebra.lsmul k k N a₀) ^ j) n₀.1 = (c * μ ^ j) • n₀.1
+            change c • ((Algebra.lsmul k k N a₀) ^ j) n₀.val = (c * μ ^ j) • n₀.val
             rw [hpow_act j, smul_smul]
         rw [hpoly_act] at h0
         have heval0 : (Algebra.lsmul k k N a₀).charpoly.eval μ = 0 :=
@@ -1451,7 +1451,7 @@ theorem nonempty_linearEquiv_of_trace_eq_of_isSimple_finrank_two
         rw [Algebra.repTrace_apply, ← LinearMap.trace_conj' _ eM]
         have hconj : eM.conj (Algebra.lsmul k k M' (MonoidAlgebra.single g c)) = c • ρM g := by
           ext m
-          simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             Algebra.lsmul_apply, LinearMap.smul_apply]
           have hs : eM ((MonoidAlgebra.single g c) • eM.symm m) =
               rM.asAlgebraHom (MonoidAlgebra.single g c) (eM (eM.symm m)) := rfl
@@ -1463,7 +1463,7 @@ theorem nonempty_linearEquiv_of_trace_eq_of_isSimple_finrank_two
         rw [Algebra.repTrace_apply, ← LinearMap.trace_conj' _ eN]
         have hconj : eN.conj (Algebra.lsmul k k N' (MonoidAlgebra.single g c)) = c • ρN g := by
           ext n
-          simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             Algebra.lsmul_apply, LinearMap.smul_apply]
           have hs : eN ((MonoidAlgebra.single g c) • eN.symm n) =
               rN.asAlgebraHom (MonoidAlgebra.single g c) (eN (eN.symm n)) := rfl

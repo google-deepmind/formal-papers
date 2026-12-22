@@ -53,6 +53,11 @@ space $E$:
 - `Dynamics.exists_isOnCollisionManifold_and_eq_zero_fin_two`,
   `Dynamics.exists_not_isOnCollisionManifold_fin_two`: two-body existence examples of states on
   and off the total-collision manifold in nontrivial real inner-product spaces.
+
+## References
+
+* Alexei Tsygvintsev, *On some collinear configurations in the planar three-body problem*,
+  arXiv:2211.02512 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

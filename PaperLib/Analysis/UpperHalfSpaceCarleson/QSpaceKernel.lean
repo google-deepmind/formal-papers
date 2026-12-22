@@ -11,12 +11,12 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 # `Q_β` Spaces: Basic Properties and Poisson-Kernel Exterior Estimates
 
 This module establishes the elementary structural properties of the `Q_β` spaces
-(`\label{prop:uhc-qspace-carleson}`(ii)–(iii)) together with reusable Poisson-kernel tail and
+( (ii)–(iii)) together with reusable Poisson-kernel tail and
 annular estimates used for the Gagliardo–Poisson Carleson equivalence in `QSpaceUpper` and
 `QSpaceCarleson`:
 
 1. **Scale invariance of `Q_β`** (`qSpaceSeminorm_comp_smul`): `‖f(c ·)‖_{Q_β} = ‖f‖_{Q_β}` for
-   every `c > 0` and every `β : ℝ`.
+   every `c > 0` and every `β: ℝ`.
 2. **Continuous embedding `Q_β ⊆ BMO` (`ℒ_{2, n}`)**
    (`squareCampanatoSeminorm_zero_le_qSpaceSeminorm`, `MemQSpace.memSquareCampanato_zero`): for
    `β ≥ 0`, `‖f‖_{ℒ_{2, n}} ≤ C(E, β) ‖f‖_{Q_β}`.

@@ -59,6 +59,11 @@ two-step iterated proper generic extraction on $P * Q$.
 - `Forcing.exists_properForcingAxiomAt_and_not_properForcingAxiomAt`,
   `Forcing.properForcingAxiomAt_aleph0_and_not_aleph_two_and_not_continuum`: concrete ZFC positive
   and negative witnesses for `Forcing.ProperForcingAxiomAt`.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,34 +127,34 @@ theorem isProper_subtype_le {P : Type u} [Preorder P] (p₀ : P) [IsProper P] :
     IsProper {q : P // q ≤ p₀} := by
   rw [isProper_iff_forall_hasWinningProperStrategy]
   intro q₀
-  obtain ⟨σ, hσ⟩ := (isProper_iff_forall_hasWinningProperStrategy.mp ‹IsProper P›) q₀.1
+  obtain ⟨σ, hσ⟩ := (isProper_iff_forall_hasWinningProperStrategy.mp ‹IsProper P›) q₀.val
   let extD : DenseOpenSet {q : P // q ≤ p₀} → DenseOpenSet P := fun E ↦
-    ⟨{r : P | (∃ h : r ≤ p₀, ⟨r, h⟩ ∈ E.1) ∨ ¬ Compat r p₀},
+    ⟨{r : P | (∃ h : r ≤ p₀, ⟨r, h⟩ ∈ E.val) ∨ ¬ Compat r p₀},
       isDense_iff.mpr fun p ↦ by
         by_cases hc : Compat p p₀
         · obtain ⟨r₀, hr₀p, hr₀p₀⟩ := compat_iff.mp hc
-          obtain ⟨s, hsr₀, hsE⟩ := isDense_iff.mp E.2.1 ⟨r₀, hr₀p₀⟩
-          exact ⟨s.1, (Subtype.coe_le_coe.mpr hsr₀).trans hr₀p, Or.inl ⟨s.2, hsE⟩⟩
+          obtain ⟨s, hsr₀, hsE⟩ := isDense_iff.mp E.property.1 ⟨r₀, hr₀p₀⟩
+          exact ⟨s.val, (Subtype.coe_le_coe.mpr hsr₀).trans hr₀p, Or.inl ⟨s.property, hsE⟩⟩
         · exact ⟨p, le_rfl, Or.inr hc⟩,
       fun a b hba ha ↦ ha.imp
-        (fun ⟨ha₀, haE⟩ ↦ ⟨hba.trans ha₀, E.2.2 (Subtype.mk_le_mk.mpr hba) haE⟩)
+        (fun ⟨ha₀, haE⟩ ↦ ⟨hba.trans ha₀, E.property.2 (Subtype.mk_le_mk.mpr hba) haE⟩)
         (fun hnc hc ↦ hnc (hc.of_le_left hba))⟩
   let τ : ProperStrategy {q : P // q ≤ p₀} :=
-    { move := fun n hist k ↦ {q : {q : P // q ≤ p₀} | q.1 ∈ σ.move n (fun j ↦ extD (hist j)) k}
+    { move := fun n hist k ↦ {q : {q : P // q ≤ p₀} | q.val ∈ σ.move n (fun j ↦ extD (hist j)) k}
       countable_move := fun n hist k ↦
         (σ.countable_move n (fun j ↦ extD (hist j)) k).preimage Subtype.val_injective
       move_subset := fun n hist k q hq ↦ by
         rcases σ.move_subset n (fun j ↦ extD (hist j)) k hq with ⟨_, hqE⟩ | hnc
         · exact hqE
-        · exact False.elim (hnc (compat_of_le_right q.2)) }
+        · exact False.elim (hnc (compat_of_le_right q.property)) }
   refine hasWinningProperStrategy_iff.mpr ⟨τ, ProperStrategy.isWinningFrom_iff.mpr fun D ↦ ?_⟩
   obtain ⟨q, hqq₀, hq_win⟩ := ProperStrategy.isWinningFrom_iff.mp hσ (fun m ↦ extD (D m))
-  have hqp₀ : q ≤ p₀ := hqq₀.trans q₀.2
+  have hqp₀ : q ≤ p₀ := hqq₀.trans q₀.property
   refine ⟨⟨q, hqp₀⟩, Subtype.mk_le_mk.mpr hqq₀, fun k ↦ isPredenseBelow_iff.mpr fun r hrq ↦ ?_⟩
-  obtain ⟨s, hsU, hrs⟩ := isPredenseBelow_iff.mp (hq_win k) r.1 (Subtype.coe_le_coe.mpr hrq)
+  obtain ⟨s, hsU, hrs⟩ := isPredenseBelow_iff.mp (hq_win k) r.val (Subtype.coe_le_coe.mpr hrq)
   obtain ⟨n, hkn, hs_move⟩ := Set.mem_iUnion₂.mp hsU
   obtain ⟨z, hzr, hzs⟩ := compat_iff.mp hrs
-  have hzp₀ : z ≤ p₀ := hzr.trans r.2
+  have hzp₀ : z ≤ p₀ := hzr.trans r.property
   rcases σ.move_subset n _ ⟨k, Nat.lt_succ_of_le hkn⟩ hs_move with ⟨hsp₀, _⟩ | hnc
   · exact ⟨⟨s, hsp₀⟩, Set.mem_iUnion₂.mpr ⟨n, hkn, hs_move⟩,
       compat_iff.mpr ⟨⟨z, hzp₀⟩, Subtype.mk_le_mk.mpr hzr, Subtype.mk_le_mk.mpr hzs⟩⟩
@@ -164,22 +169,22 @@ instance instIsProperSubtypeLe {P : Type u} [Preorder P] [IsProper P] (p₀ : P)
 cone to an order filter on `P` containing `p₀`. -/
 private def mapSubtypeLePFilter {P : Type*} [Preorder P] {p₀ : P}
     (G₀ : Order.PFilter {q : P // q ≤ p₀}) : Order.PFilter P :=
-  (Order.IsPFilter.of_def (F := {r : P | ∃ q ∈ G₀, q.1 ≤ r})
-    (let ⟨q, hq⟩ := G₀.nonempty; ⟨q.1, q, hq, le_rfl⟩)
+  (Order.IsPFilter.of_def (F := {r : P | ∃ q ∈ G₀, q.val ≤ r})
+    (let ⟨q, hq⟩ := G₀.nonempty; ⟨q.val, q, hq, le_rfl⟩)
     (fun _ ⟨q₁, hq₁, hle₁⟩ _ ⟨q₂, hq₂, hle₂⟩ ↦
       let ⟨q, hqG, hqq₁, hqq₂⟩ := G₀.directed q₁ hq₁ q₂ hq₂
-      ⟨q.1, ⟨q, hqG, le_rfl⟩, (Subtype.coe_le_coe.mpr hqq₁).trans hle₁,
+      ⟨q.val, ⟨q, hqG, le_rfl⟩, (Subtype.coe_le_coe.mpr hqq₁).trans hle₁,
         (Subtype.coe_le_coe.mpr hqq₂).trans hle₂⟩)
     (fun hxy ⟨q, hq, hqx⟩ ↦ ⟨q, hq, hqx.trans hxy⟩)).toPFilter
 
 private lemma self_mem_mapSubtypeLePFilter {P : Type*} [Preorder P] {p₀ : P}
     (G₀ : Order.PFilter {q : P // q ≤ p₀}) : p₀ ∈ mapSubtypeLePFilter G₀ :=
   let ⟨q, hq⟩ := G₀.nonempty
-  ⟨q, hq, q.2⟩
+  ⟨q, hq, q.property⟩
 
 private lemma coe_mem_mapSubtypeLePFilter {P : Type*} [Preorder P] {p₀ : P}
     {G₀ : Order.PFilter {q : P // q ≤ p₀}} {q : {q : P // q ≤ p₀}} (hq : q ∈ G₀) :
-    q.1 ∈ mapSubtypeLePFilter G₀ :=
+    q.val ∈ mapSubtypeLePFilter G₀ :=
   ⟨q, hq, le_rfl⟩
 
 /-- **Pointed Generic Extraction under `PFA(κ)`**: for every proper forcing preorder `P : Type u`,
@@ -196,15 +201,15 @@ theorem ProperForcingAxiomAt.exists_generic_mem {κ : Cardinal.{u}} (hpfa : Prop
   have hdense₀ : ∀ E ∈ 𝒟₀, IsDense E := by
     rintro _ ⟨D, hD, rfl⟩
     refine isDense_iff.mpr fun q ↦ ?_
-    obtain ⟨r, hrq, hrD⟩ := isDenseBelow_iff.mp (hdense D hD) q.1 q.2
-    exact ⟨⟨r, hrq.trans q.2⟩, Subtype.mk_le_mk.mpr hrq, hrD⟩
+    obtain ⟨r, hrq, hrD⟩ := isDenseBelow_iff.mp (hdense D hD) q.val q.property
+    exact ⟨⟨r, hrq.trans q.property⟩, Subtype.mk_le_mk.mpr hrq, hrD⟩
   have hcard₀ : #𝒟₀ ≤ κ := Cardinal.mk_image_le.trans hcard
   obtain ⟨G₀, hG₀⟩ := hpfa P₀ 𝒟₀ hdense₀ hcard₀
   refine ⟨mapSubtypeLePFilter G₀, self_mem_mapSubtypeLePFilter G₀,
     Order.PFilter.isGeneric_iff.mpr fun D hD ↦ ?_⟩
   obtain ⟨q, hqD, hqG₀⟩ :=
     (Order.PFilter.isGeneric_iff.mp hG₀) (pull D) (Set.mem_image_of_mem pull hD)
-  exact ⟨q.1, hqD, coe_mem_mapSubtypeLePFilter hqG₀⟩
+  exact ⟨q.val, hqD, coe_mem_mapSubtypeLePFilter hqG₀⟩
 
 /-- Downward monotonicity of `ProperForcingAxiomAt` in the cardinal bound: if `κ₁ ≤ κ₂` and
 `PFA(κ₂)` holds, then `PFA(κ₁)` holds. -/
@@ -243,18 +248,18 @@ theorem ProperForcingAxiomAt.exists_isSupCompleteUltrafilter_mem {κ : Cardinal.
     exact (isDense_supDecisionSet S).isDenseBelow ⟨b₀, hb₀⟩
   have hcard : #𝒟 ≤ κ := Cardinal.mk_image_le.trans h𝒮
   obtain ⟨Gpos, hb₀_pos, hGgen⟩ := hpfa.exists_generic_mem ⟨b₀, hb₀⟩ 𝒟 hdense hcard
-  have hF₀ : Order.IsPFilter {a : B | ∃ p ∈ Gpos, p.1 ≤ a} := by
+  have hF₀ : Order.IsPFilter {a : B | ∃ p ∈ Gpos, p.val ≤ a} := by
     refine Order.IsPFilter.of_def ⟨b₀, ⟨b₀, hb₀⟩, hb₀_pos, le_rfl⟩
       (fun a₁ ⟨p₁, hp₁, hle₁⟩ a₂ ⟨p₂, hp₂, hle₂⟩ ↦ ?_)
       (fun hxy ⟨p, hp, hpx⟩ ↦ ⟨p, hp, hpx.trans hxy⟩)
     obtain ⟨r, hrG, hr₁, hr₂⟩ := Gpos.directed p₁ hp₁ p₂ hp₂
-    exact ⟨r.1, ⟨r, hrG, le_rfl⟩,
+    exact ⟨r.val, ⟨r, hrG, le_rfl⟩,
       (Subtype.coe_le_coe.mpr hr₁).trans hle₁,
       (Subtype.coe_le_coe.mpr hr₂).trans hle₂⟩
   let G₀ : Order.PFilter B := hF₀.toPFilter
   have hb₀_mem : b₀ ∈ G₀ := ⟨⟨b₀, hb₀⟩, hb₀_pos, le_rfl⟩
   have hG₀_prop : G₀.IsProper :=
-    Order.PFilter.isProper_iff_bot_notMem.mpr fun ⟨p, _, hpbot⟩ ↦ p.2 (le_bot_iff.mp hpbot)
+    Order.PFilter.isProper_iff_bot_notMem.mpr fun ⟨p, _, hpbot⟩ ↦ p.property (le_bot_iff.mp hpbot)
   obtain ⟨U, hG₀U, hUprop, hUprime⟩ := hG₀_prop.exists_le_isPrime
   refine ⟨U, Order.PFilter.isSupCompleteUltrafilter_iff.mpr ⟨hUprop, hUprime, fun S hS ↦ ?_⟩,
     hG₀U hb₀_mem⟩
@@ -262,7 +267,7 @@ theorem ProperForcingAxiomAt.exists_isSupCompleteUltrafilter_mem {κ : Cardinal.
   obtain ⟨p, hpD, hpGpos⟩ :=
     (Order.PFilter.isGeneric_iff.mp hGgen) (supDecisionSet S)
       (Set.mem_image_of_mem supDecisionSet hS)
-  have hpU : p.1 ∈ U := hG₀U ⟨p, hpGpos, le_rfl⟩
+  have hpU : p.val ∈ U := hG₀U ⟨p, hpGpos, le_rfl⟩
   rcases mem_supDecisionSet_iff.mp hpD with hpc | ⟨s, hsS, hps⟩
   · exact False.elim
       (hUprop.bot_notMem (inf_compl_eq_bot' (x := sSup S) ▸ U.inf_mem hsup (U.mem_of_le hpc hpU)))

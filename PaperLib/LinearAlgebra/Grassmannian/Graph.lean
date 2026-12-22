@@ -60,6 +60,8 @@ standard Lean axioms.
   `doi:10.1007/978-3-642-74341-2`.
 - M. Pankov, *Grassmannians of Classical Buildings*, World Scientific, 2010, Chapter 3,
   `doi:10.1142/7844`.
+* Edyta Bartnicka, *Tops of graphs of projective codes*, arXiv:2509.17958 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +112,7 @@ private lemma exists_intermediate_finrank_eq_add {S U : Submodule K V} [FiniteDi
     have hnotle : ¬ U ≤ M := fun hUM ↦ by
       rw [le_antisymm hMU hUM] at hdimM
       omega
-    obtain ⟨v, hvU, hvM⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨v, hvU, hvM⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hM'U : M ⊔ K ∙ v ≤ U :=
       sup_le hMU (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hvU))
     refine ⟨M ⊔ K ∙ v, hSM.trans le_sup_left, hM'U, Submodule.finiteDimensional_of_le hM'U, ?_⟩
@@ -275,7 +277,7 @@ theorem preconnected_grassmannGraph {k : ℕ} :
       have hnotle : ¬ W₂.submodule ≤ U.submodule := fun hW₂U ↦ by
         rw [inf_eq_right.mpr hW₂U, W₂.finrank_submodule] at hd
         omega
-      obtain ⟨v, hvW₂, hvU⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+      obtain ⟨v, hvW₂, hvU⟩ := not_le_iff_exists_mem_notMem.mp hnotle
       have hvH : v ∉ H.submodule := fun hv ↦ hvU (hHU hv)
       have hfdv : FiniteDimensional K ↥(K ∙ v) :=
         Module.Finite.span_of_finite K (Set.finite_singleton v)
@@ -416,7 +418,7 @@ theorem exists_ne_mem_of_isLine {k : ℕ} {L : Set (Grassmannian K k V)} (hL : I
   obtain ⟨W₁, hSW₁, hW₁U⟩ := exists_intermediate_grassmannian (r := k) hSU (by omega) (by omega)
   have hnotle : ¬ U ≤ W₁.submodule := fun hUW₁ ↦ by
     have hdim := W₁.finrank_submodule; rw [le_antisymm hW₁U hUW₁, hU] at hdim; omega
-  obtain ⟨v, hvU, hvW₁⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+  obtain ⟨v, hvU, hvW₁⟩ := not_le_iff_exists_mem_notMem.mp hnotle
   have hvS : v ∉ S := fun hv ↦ hvW₁ (hSW₁ hv)
   have hSUv : S ⊔ K ∙ v ≤ U :=
     sup_le hSU (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hvU))
@@ -508,7 +510,7 @@ theorem natCard_grassmannian [Finite K] [FiniteDimensional K V] {k : ℕ} :
     Nat.card (Grassmannian K k V) = qBinom (Nat.card K) (Module.finrank K V) k := by
   let e : Grassmannian K k V ≃ {b : Submodule K V // Module.finrank K b = k} :=
     { toFun := fun W ↦ ⟨W.submodule, W.finrank_submodule⟩
-      invFun := fun b ↦ ⟨b.1, inferInstance, b.2⟩
+      invFun := fun b ↦ ⟨b.val, inferInstance, b.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact (Nat.card_congr e).trans (Submodule.natCard_finrank_eq k)
@@ -528,20 +530,22 @@ theorem natCard_interval [Finite K] {S U : Submodule K V} [FiniteDimensional K U
           S.comap U.subtype ≤ u ∧ u ≤ (⊤ : Submodule K U) ∧
             Module.finrank K u = Module.finrank K ↥(S.comap U.subtype) + d} :=
     { toFun := fun W ↦
-        ⟨W.1.submodule.comap U.subtype, Submodule.comap_mono W.2.1, le_top, by
-          rw [(Submodule.comapSubtypeEquivOfLe W.2.2).finrank_eq, W.1.finrank_submodule, hdimS]⟩
+        ⟨W.val.submodule.comap U.subtype, Submodule.comap_mono W.property.1, le_top, by
+          rw [(Submodule.comapSubtypeEquivOfLe W.property.2).finrank_eq, W.val.finrank_submodule,
+              hdimS]⟩
       invFun := fun u ↦
-        ⟨⟨u.1.map U.subtype,
-          Module.Finite.equiv (u.1.equivMapOfInjective U.subtype U.injective_subtype), by
-          rw [← (u.1.equivMapOfInjective U.subtype U.injective_subtype).finrank_eq, u.2.2.2,
+        ⟨⟨u.val.map U.subtype,
+          Module.Finite.equiv (u.val.equivMapOfInjective U.subtype U.injective_subtype), by
+          rw [← (u.val.equivMapOfInjective U.subtype U.injective_subtype).finrank_eq,
+              u.property.2.2,
             hdimS]⟩,
           (inf_eq_right.mpr hSU).symm.trans_le
-            (Submodule.map_comap_subtype U S ▸ Submodule.map_mono u.2.1),
-          Submodule.map_subtype_le U u.1⟩
+            (Submodule.map_comap_subtype U S ▸ Submodule.map_mono u.property.1),
+          Submodule.map_subtype_le U u.val⟩
       left_inv := fun W ↦ Subtype.ext (Grassmannian.ext
-        ((Submodule.map_comap_subtype U W.1.submodule).trans (inf_eq_right.mpr W.2.2)))
+        ((Submodule.map_comap_subtype U W.val.submodule).trans (inf_eq_right.mpr W.property.2)))
       right_inv := fun u ↦ Subtype.ext
-        (Submodule.comap_map_eq_of_injective U.injective_subtype u.1) }
+        (Submodule.comap_map_eq_of_injective U.injective_subtype u.val) }
   rw [Nat.card_congr e, Submodule.natCard_le_and_le_and_finrank_eq (le_top : S.comap U.subtype ≤ ⊤),
     finrank_top, hdimS]
 
@@ -805,7 +809,7 @@ theorem maximal_isClique_starSet [FiniteDimensional K V] {k : ℕ} (hk : 1 ≤ k
     have hSU : S.submodule ≤ U.submodule := hSW₀.trans (hCU (hsub hSW₀))
     have hnotle : ¬ (⊤ : Submodule K V) ≤ U.submodule := fun htop ↦ by
       have hdim := U.finrank_submodule; rw [top_unique htop, finrank_top] at hdim; omega
-    obtain ⟨v, -, hvU⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨v, -, hvU⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hvS : v ∉ S.submodule := fun hv ↦ hvU (hSU hv)
     let W : Grassmannian K k V :=
       ⟨S.submodule ⊔ K ∙ v, inferInstance, by

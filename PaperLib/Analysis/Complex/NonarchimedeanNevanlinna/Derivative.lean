@@ -32,6 +32,11 @@ its quotient-rule extension `deriv` to `MeromorphicFun K`. It establishes:
   `PaperLib.NonarchimedeanNevanlinna.poleOrder_deriv_le`,
   `PaperLib.NonarchimedeanNevanlinna.poleOrder_deriv_div_self`: divisor and pole order bounds for
   derivatives and logarithmic derivatives.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ theorem deriv_lift_wd {h₁ h₂ : PowerSeries.IsEntire.subring K}
       ofEntire K ((g₂ : PowerSeries.IsEntire.subring K) ^ 2) := by
   obtain ⟨c, hmul⟩ := Localization.r_iff_exists.mp heq
   have hc0 : (c : PowerSeries.IsEntire.subring K) ≠ 0 :=
-    mem_nonZeroDivisors_iff_ne_zero.mp c.2
+    mem_nonZeroDivisors_iff_ne_zero.mp c.property
   have hmul' : h₁ * (g₂ : PowerSeries.IsEntire.subring K) =
       h₂ * (g₁ : PowerSeries.IsEntire.subring K) := by
     simpa [mul_comm] using mul_left_cancel₀ hc0 hmul

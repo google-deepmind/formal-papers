@@ -63,6 +63,11 @@ single variables, independent sums, and weighted linear combinations:
 * `ProbabilityTheory.hasSubexponentialParamMGF_laplaceMeasure`,
   `ProbabilityTheory.exists_nontrivial_hasSubexponentialParamMGF_and_not_hasSubgaussianMGF`,
   `ProbabilityTheory.exists_nontrivial_not_hasSubexponentialParamMGF`
+
+## References
+
+* Takeru Matsuda, Yuji Nakatsukasa, *Polynomial approximation of noisy functions*,
+  arXiv:2410.02317 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -436,6 +441,7 @@ end SingleVariableTail
 section IndependentLinearCombinations
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
 
+omit [IsProbabilityMeasure μ] in
 /-- **Independent sum stability**: if `(X i)` is mutually independent under `μ`, each `X i`
 (`i ∈ s`) satisfies `HasSubexponentialParamMGF (X i) (ν i) (α i) μ`, and `α i ≤ B` (`0 < B`) for
 all `i ∈ s`, then `∑ i ∈ s, X i` satisfies `HasSubexponentialParamMGF` with variance proxy
@@ -459,7 +465,7 @@ theorem HasSubexponentialParamMGF.sum_of_iIndepFun {X : ι → Ω → ℝ}
   refine ⟨Real.sqrt_nonneg _, hB, integrable_finsetSum s fun i hi ↦ (hX i hi).integrable,
     fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · rw [congrArg (fun f : Ω → ℝ ↦ fun ω ↦ Real.exp (t * f ω)) hcenter]
-    exact hY_indep.integrable_exp_mul_sum_of_aemeasurable hY_meas
+    exact hY_indep.integrable_exp_mul_fun_sum
       fun i hi ↦ (hX_mono i hi).integrable_exp_mul_centered ht
   · rw [hcenter, hY_indep.mgf_sum_of_aemeasurable hY_meas]
     calc ∏ i ∈ s, mgf (Y i) μ t

@@ -36,6 +36,11 @@ Soc.* 75 (1969), 179–239, H. Goldschmidt, *Ann. of Math.* 86 (1967), 246–270
   `MultilinearMap.finrank_algCurvatureSubmodule`: degree-3 Spencer complex and algebraic curvature.
 - `MultilinearMap.ricciTraceSwap`, `MultilinearMap.skewTwoCovOneEquivBilinForm`,
   `MultilinearMap.skewTwoCovOneSpencerDecompEquiv`: planar ($n = 2$) Ricci trace contraction.
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 section PrivateHelpers
@@ -489,32 +494,32 @@ variable (K V W) in
 /-- The degree-3 Spencer inclusion
 $\delta_{3,1} : S_3 V^* \otimes W \to V^* \otimes S_2 V^* \otimes W$. -/
 def spencerDelta31 : symmetricSubmodule K (Fin 3) V W →ₗ[K] covSymTwoSubmodule K V W where
-  toFun C := ⟨C.1, fun u v w ↦ ((mem_symmetricSubmodule_finThree_iff.mp C.2) u v w).2⟩
+  toFun C := ⟨C.val, fun u v w ↦ ((mem_symmetricSubmodule_finThree_iff.mp C.property) u v w).2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- Definitional unfolding of `MultilinearMap.spencerDelta31`. -/
 theorem spencerDelta31_def (C : symmetricSubmodule K (Fin 3) V W) :
     spencerDelta31 K V W C =
-      ⟨C.1, fun u v w ↦ ((mem_symmetricSubmodule_finThree_iff.mp C.2) u v w).2⟩ := by rfl
+      ⟨C.val, fun u v w ↦ ((mem_symmetricSubmodule_finThree_iff.mp C.property) u v w).2⟩ := by rfl
 
 /-- Underlying multilinear map of `MultilinearMap.spencerDelta31 K V W C`. -/
 @[simp, grind =] theorem coe_spencerDelta31_apply (C : symmetricSubmodule K (Fin 3) V W) :
-    (spencerDelta31 K V W C : MultilinearMap (RingHom.id K) (fun _ : Fin 3 ↦ V) W) = C.1 := by rfl
+    (spencerDelta31 K V W C : MultilinearMap (RingHom.id K) (fun _ : Fin 3 ↦ V) W) = C.val := by rfl
 
 variable (K V W) in
 /-- The degree-3 Spencer map `spencerDelta31 K V W` is injective. -/
 theorem spencerDelta31_injective : Function.Injective (spencerDelta31 K V W) := by
   intro C₁ C₂ h; apply Subtype.ext
-  exact congrArg (fun x : covSymTwoSubmodule K V W ↦ x.1) h
+  exact congrArg (fun x : covSymTwoSubmodule K V W ↦ x.val) h
 
 /-- Every element of `skewTwoCovOneSubmodule K V W` is skew-symmetric in its first two arguments. -/
 theorem skewTwoCovOneSubmodule_swap_apply (R : skewTwoCovOneSubmodule K V W) (u v w : V) :
-    R.1 ![v, u, w] = -R.1 ![u, v, w] := by
-  let B := R.1.curryRight.toBilinMap
-  have hB : ∀ x y : V, B x y w = R.1 ![x, y, w] := fun x y ↦ by
+    R.val ![v, u, w] = -R.val ![u, v, w] := by
+  let B := R.val.curryRight.toBilinMap
+  have hB : ∀ x y : V, B x y w = R.val ![x, y, w] := fun x y ↦ by
     rw [MultilinearMap.toBilinMap_apply, MultilinearMap.curryRight_apply, snoc_pair_eq_vec3]
-  have hdiag : ∀ x : V, B x x w = 0 := fun x ↦ (hB x x).trans (R.2 x w)
+  have hdiag : ∀ x : V, B x x w = 0 := fun x ↦ (hB x x).trans (R.property x w)
   have hsum : B (u + v) (u + v) w = 0 := hdiag (u + v)
   simp only [map_add, LinearMap.add_apply, hdiag u, hdiag v, zero_add, add_zero, hB] at hsum
   exact eq_neg_of_add_eq_zero_left hsum
@@ -525,7 +530,7 @@ variable (K V W)
 \Lambda^2 V^* \otimes V^* \otimes W$ sending `A` to `![u, v, w] ↦ A ![u, v, w] - A ![v, u, w]`. -/
 def spencerDelta32 : covSymTwoSubmodule K V W →ₗ[K] skewTwoCovOneSubmodule K V W where
   toFun A :=
-    ⟨A.1 - A.1.domDomCongr (Equiv.swap (0 : Fin 3) 1), fun u w ↦ by
+    ⟨A.val - A.val.domDomCongr (Equiv.swap (0 : Fin 3) 1), fun u w ↦ by
       have hswap : (fun i : Fin 3 ↦ ![u, u, w] (Equiv.swap (0 : Fin 3) 1 i)) = ![u, u, w] := by
         funext i; fin_cases i <;> rfl
       simp [MultilinearMap.domDomCongr_apply, hswap]⟩
@@ -535,13 +540,13 @@ def spencerDelta32 : covSymTwoSubmodule K V W →ₗ[K] skewTwoCovOneSubmodule K
 
 /-- Definitional unfolding of `MultilinearMap.spencerDelta32`. -/
 theorem spencerDelta32_def (A : covSymTwoSubmodule K V W) (u : Fin 3 → V) :
-    (spencerDelta32 K V W A).1 u =
-      A.1 u - A.1 (fun i ↦ u (Equiv.swap (0 : Fin 3) 1 i)) := by rfl
+    (spencerDelta32 K V W A).val u =
+      A.val u - A.val (fun i ↦ u (Equiv.swap (0 : Fin 3) 1 i)) := by rfl
 
 variable {K V W} in
 /-- Pointwise evaluation of `MultilinearMap.spencerDelta32` on `![u, v, w]`. -/
 @[simp, grind =] theorem spencerDelta32_apply_vec (A : covSymTwoSubmodule K V W) (u v w : V) :
-    (spencerDelta32 K V W A).1 ![u, v, w] = A.1 ![u, v, w] - A.1 ![v, u, w] := by
+    (spencerDelta32 K V W A).val ![u, v, w] = A.val ![u, v, w] - A.val ![v, u, w] := by
   rw [spencerDelta32_def]; congr 2; funext i; fin_cases i <;> rfl
 
 /-- Exactness of the degree-3 Spencer complex at `covSymTwoSubmodule K V W`:
@@ -551,36 +556,42 @@ theorem range_spencerDelta31_eq_ker_spencerDelta32 :
   ext A; rw [LinearMap.mem_range, LinearMap.mem_ker, Subtype.ext_iff, MultilinearMap.ext_iff]
   constructor
   · rintro ⟨C, hC⟩ m
-    have hAC : A.1 = C.1 := congrArg Subtype.val hC.symm
+    have hAC : A.val = C.val := congrArg Subtype.val hC.symm
     rw [ZeroMemClass.coe_zero, zero_apply, ← alternating_fin3_eta m, spencerDelta32_apply_vec,
-      hAC, ((mem_symmetricSubmodule_finThree_iff.mp C.2) (m 0) (m 1) (m 2)).1, sub_self]
+      hAC, ((mem_symmetricSubmodule_finThree_iff.mp C.property) (m 0) (m 1) (m 2)).1, sub_self]
   · intro h
-    refine ⟨⟨A.1, mem_symmetricSubmodule_finThree_iff.mpr fun u v w ↦
-      ⟨sub_eq_zero.mp ?_, A.2 u v w⟩⟩, rfl⟩
+    refine ⟨⟨A.val, mem_symmetricSubmodule_finThree_iff.mpr fun u v w ↦
+      ⟨sub_eq_zero.mp ?_, A.property u v w⟩⟩, rfl⟩
     simpa [spencerDelta32_apply_vec] using h ![u, v, w]
 
 variable {K V W} in
 /-- Alternating property of the first Bianchi cyclic sum on `skewTwoCovOneSubmodule K V W`. -/
 theorem spencerDelta33_map_eq_zero_of_eq (R : skewTwoCovOneSubmodule K V W) (m : Fin 3 → V)
     (i j : Fin 3) (hm : m i = m j) (hij : i ≠ j) :
-    (R.1 + R.1.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2) +
-      R.1.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2).symm) m = 0 := by
+    (R.val + R.val.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2) +
+      R.val.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2).symm) m = 0 := by
   let cyc : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2
   set u := m 0; set v := m 1; set w := m 2
   have h0 : m = ![u, v, w] := (alternating_fin3_eta m).symm
   have h1 : (fun k : Fin 3 ↦ m (cyc k)) = ![v, w, u] := by funext k; fin_cases k <;> rfl
   have h2 : (fun k : Fin 3 ↦ m (cyc.symm k)) = ![w, u, v] := by funext k; fin_cases k <;> rfl
-  change R.1 m + R.1 (fun k ↦ m (cyc k)) + R.1 (fun k ↦ m (cyc.symm k)) = 0
+  change R.val m + R.val (fun k ↦ m (cyc k)) + R.val (fun k ↦ m (cyc.symm k)) = 0
   rw [h1, h2, h0]
   fin_cases i <;> fin_cases j
   · exact absurd rfl hij
-  · have hEq : u = v := hm; rw [hEq, R.2 v w, skewTwoCovOneSubmodule_swap_apply R v w v]; abel
-  · have hEq : u = w := hm; rw [hEq, R.2 w v, skewTwoCovOneSubmodule_swap_apply R w v w]; abel
-  · have hEq : v = u := hm; rw [hEq, R.2 u w, skewTwoCovOneSubmodule_swap_apply R u w u]; abel
+  · have hEq : u = v :=
+      hm; rw [hEq, R.property v w, skewTwoCovOneSubmodule_swap_apply R v w v]; abel
+  · have hEq : u = w :=
+      hm; rw [hEq, R.property w v, skewTwoCovOneSubmodule_swap_apply R w v w]; abel
+  · have hEq : v = u :=
+      hm; rw [hEq, R.property u w, skewTwoCovOneSubmodule_swap_apply R u w u]; abel
   · exact absurd rfl hij
-  · have hEq : v = w := hm; rw [hEq, R.2 w u, skewTwoCovOneSubmodule_swap_apply R u w w]; abel
-  · have hEq : w = u := hm; rw [hEq, R.2 u v, skewTwoCovOneSubmodule_swap_apply R u v u]; abel
-  · have hEq : w = v := hm; rw [hEq, R.2 v u, skewTwoCovOneSubmodule_swap_apply R u v v]; abel
+  · have hEq : v = w :=
+      hm; rw [hEq, R.property w u, skewTwoCovOneSubmodule_swap_apply R u w w]; abel
+  · have hEq : w = u :=
+      hm; rw [hEq, R.property u v, skewTwoCovOneSubmodule_swap_apply R u v u]; abel
+  · have hEq : w = v :=
+      hm; rw [hEq, R.property v u, skewTwoCovOneSubmodule_swap_apply R u v v]; abel
   · exact absurd rfl hij
 
 /-- The degree-3 Spencer $\delta$-map $\delta_{3,3} : \Lambda^2 V^* \otimes V^* \otimes W \to
@@ -589,8 +600,8 @@ theorem spencerDelta33_map_eq_zero_of_eq (R : skewTwoCovOneSubmodule K V W) (m :
 def spencerDelta33 : skewTwoCovOneSubmodule K V W →ₗ[K] AlternatingMap K V W (Fin 3) where
   toFun R :=
     { toMultilinearMap :=
-        R.1 + R.1.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2) +
-          R.1.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2).symm
+        R.val + R.val.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2) +
+          R.val.domDomCongr (Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2).symm
       map_eq_zero_of_eq' := spencerDelta33_map_eq_zero_of_eq R }
   map_add' R₁ R₂ := by
     ext m; simp only [AlternatingMap.coe_mk, add_apply, Submodule.coe_add, domDomCongr_apply]; abel
@@ -598,19 +609,19 @@ def spencerDelta33 : skewTwoCovOneSubmodule K V W →ₗ[K] AlternatingMap K V W
 
 /-- Definitional unfolding of `MultilinearMap.spencerDelta33` on `![u, v, w]`. -/
 theorem spencerDelta33_def (R : skewTwoCovOneSubmodule K V W) (u v w : V) :
-    spencerDelta33 K V W R ![u, v, w] = R.1 ![u, v, w] + R.1 ![v, w, u] + R.1 ![w, u, v] := by
+    spencerDelta33 K V W R ![u, v, w] = R.val ![u, v, w] + R.val ![v, w, u] + R.val ![w, u, v] := by
   let cyc : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2
   have h1 : (fun k : Fin 3 ↦ ![u, v, w] (cyc k)) = ![v, w, u] := by funext k; fin_cases k <;> rfl
   have h2 : (fun k : Fin 3 ↦ ![u, v, w] (cyc.symm k)) = ![w, u, v] := by
     funext k; fin_cases k <;> rfl
-  change R.1 ![u, v, w] + R.1 (fun k ↦ ![u, v, w] (cyc k)) +
-    R.1 (fun k ↦ ![u, v, w] (cyc.symm k)) = _
+  change R.val ![u, v, w] + R.val (fun k ↦ ![u, v, w] (cyc k)) +
+    R.val (fun k ↦ ![u, v, w] (cyc.symm k)) = _
   rw [h1, h2]
 
 variable {K V W} in
 /-- Pointwise evaluation of `MultilinearMap.spencerDelta33` on `![u, v, w]`. -/
 @[simp, grind =] theorem spencerDelta33_apply_vec (R : skewTwoCovOneSubmodule K V W) (u v w : V) :
-    spencerDelta33 K V W R ![u, v, w] = R.1 ![u, v, w] + R.1 ![v, w, u] + R.1 ![w, u, v] :=
+    spencerDelta33 K V W R ![u, v, w] = R.val ![u, v, w] + R.val ![v, w, u] + R.val ![w, u, v] :=
   spencerDelta33_def K V W R u v w
 
 /-- The space of `W`-valued algebraic curvature tensors on `V`, `ker (spencerDelta33 K V W)`. -/
@@ -630,7 +641,7 @@ variable {K V W} in
 /-- Pointwise Bianchi identity characterization of `MultilinearMap.algCurvatureSubmodule`. -/
 theorem mem_algCurvatureSubmodule_iff_forall {R : skewTwoCovOneSubmodule K V W} :
     R ∈ algCurvatureSubmodule K V W ↔
-      ∀ u v w : V, R.1 ![u, v, w] + R.1 ![v, w, u] + R.1 ![w, u, v] = 0 := by
+      ∀ u v w : V, R.val ![u, v, w] + R.val ![v, w, u] + R.val ![w, u, v] = 0 := by
   rw [mem_algCurvatureSubmodule_iff, AlternatingMap.ext_iff]
   refine ⟨fun h u v w ↦ by simpa using h ![u, v, w], fun h m ↦ ?_⟩
   rw [← alternating_fin3_eta m, spencerDelta33_apply_vec, zero_apply]; exact h (m 0) (m 1) (m 2)
@@ -640,15 +651,15 @@ theorem mem_algCurvatureSubmodule_iff_forall {R : skewTwoCovOneSubmodule K V W} 
 def covSymTwoEquivLinearSymTwo :
     covSymTwoSubmodule K V W ≃ₗ[K] (V →ₗ[K] symmetricSubmodule K (Fin 2) V W) where
   toFun A :=
-    { toFun := fun u ↦ ⟨A.1.curryLeft u, mem_symmetricSubmodule_finTwo_iff.mpr
-        fun v w ↦ by simpa using A.2 u v w⟩
-      map_add' := fun u₁ u₂ ↦ Subtype.ext (A.1.curryLeft.map_add u₁ u₂)
-      map_smul' := fun c u ↦ Subtype.ext (A.1.curryLeft.map_smul c u) }
+    { toFun := fun u ↦ ⟨A.val.curryLeft u, mem_symmetricSubmodule_finTwo_iff.mpr
+        fun v w ↦ by simpa using A.property u v w⟩
+      map_add' := fun u₁ u₂ ↦ Subtype.ext (A.val.curryLeft.map_add u₁ u₂)
+      map_smul' := fun c u ↦ Subtype.ext (A.val.curryLeft.map_smul c u) }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f := ⟨LinearMap.uncurryLeft ((symmetricSubmodule K (Fin 2) V W).subtype.comp f),
-    fun u v w ↦ by simpa using (mem_symmetricSubmodule_finTwo_iff.mp (f u).2) v w⟩
-  left_inv A := Subtype.ext (MultilinearMap.uncurry_curryLeft A.1)
+    fun u v w ↦ by simpa using (mem_symmetricSubmodule_finTwo_iff.mp (f u).property) v w⟩
+  left_inv A := Subtype.ext (MultilinearMap.uncurry_curryLeft A.val)
   right_inv f := by ext u m; rfl
 
 variable {K V W} in
@@ -656,22 +667,22 @@ variable {K V W} in
 @[simp, grind =] theorem coe_covSymTwoEquivLinearSymTwo_apply
     (A : covSymTwoSubmodule K V W) (u : V) :
     ((covSymTwoEquivLinearSymTwo K V W A u : symmetricSubmodule K (Fin 2) V W) :
-      MultilinearMap (RingHom.id K) (fun _ : Fin 2 ↦ V) W) = A.1.curryLeft u := by rfl
+      MultilinearMap (RingHom.id K) (fun _ : Fin 2 ↦ V) W) = A.val.curryLeft u := by rfl
 
 /-- Canonical `K`-linear equivalence identifying `skewTwoCovOneSubmodule K V W` with
 `AlternatingMap K V (V →ₗ[K] W) (Fin 2)` by currying the last slot. -/
 def skewTwoCovOneEquivAltLinear :
     skewTwoCovOneSubmodule K V W ≃ₗ[K] AlternatingMap K V (V →ₗ[K] W) (Fin 2) where
   toFun R :=
-    { toMultilinearMap := R.1.curryRight
+    { toMultilinearMap := R.val.curryRight
       map_eq_zero_of_eq' := fun m i j hm hij ↦ by
         ext w
         have h01 : m 0 = m 1 := by fin_cases i <;> fin_cases j <;> simp_all
         have hm' : m = ![m 0, m 0] := by funext k; fin_cases k <;> simp [h01]
         have hs : Fin.snoc (α := fun _ : Fin 3 ↦ V) ![m 0, m 0] w = ![m 0, m 0, w] := by
           funext k; fin_cases k <;> rfl
-        change (R.1.curryRight m) w = 0
-        rw [MultilinearMap.curryRight_apply, hm', hs]; exact R.2 (m 0) w }
+        change (R.val.curryRight m) w = 0
+        rw [MultilinearMap.curryRight_apply, hm', hs]; exact R.property (m 0) w }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun Ω :=
@@ -679,7 +690,7 @@ def skewTwoCovOneEquivAltLinear :
       have hinit : Fin.init ![u, u, w] = ![u, u] := by funext k; fin_cases k <;> rfl
       have h0 : Ω ![u, u] = 0 := Ω.map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl (by decide)
       simp [MultilinearMap.uncurryRight_apply, hinit, h0]⟩
-  left_inv R := Subtype.ext (MultilinearMap.uncurry_curryRight R.1)
+  left_inv R := Subtype.ext (MultilinearMap.uncurry_curryRight R.val)
   right_inv Ω := by
     ext m w
     change Ω.toMultilinearMap.uncurryRight (Fin.snoc (α := fun _ : Fin 3 ↦ V) m w) = Ω m w
@@ -689,7 +700,7 @@ variable {K V W} in
 /-- Pointwise evaluation of `skewTwoCovOneEquivAltLinear K V W`. -/
 @[simp, grind =] theorem skewTwoCovOneEquivAltLinear_apply
     (R : skewTwoCovOneSubmodule K V W) (m : Fin 2 → V) :
-    skewTwoCovOneEquivAltLinear K V W R m = R.1.curryRight m := by rfl
+    skewTwoCovOneEquivAltLinear K V W R m = R.val.curryRight m := by rfl
 
 end Degree3CommRing
 
@@ -705,10 +716,11 @@ theorem range_spencerDelta32_eq_ker_spencerDelta33 :
   ext R; rw [LinearMap.mem_range, ← algCurvatureSubmodule_def, mem_algCurvatureSubmodule_iff_forall]
   constructor
   · rintro ⟨A, rfl⟩ u v w
-    simp only [spencerDelta32_apply_vec]; rw [A.2 u v w, A.2 v w u, A.2 w u v]; abel
+    simp only [spencerDelta32_apply_vec]; rw [A.property u v w, A.property v w u, A.property w u
+        v]; abel
   · intro hBianchi
     let H : covSymTwoSubmodule K V W :=
-      ⟨(1 / 3 : K) • (R.1 + R.1.domDomCongr (Equiv.swap (1 : Fin 3) 2)), fun u v w ↦ by
+      ⟨(1 / 3 : K) • (R.val + R.val.domDomCongr (Equiv.swap (1 : Fin 3) 2)), fun u v w ↦ by
         have h1 : (fun i : Fin 3 ↦ ![u, v, w] (Equiv.swap (1 : Fin 3) 2 i)) = ![u, w, v] := by
           funext i; fin_cases i <;> rfl
         have h2 : (fun i : Fin 3 ↦ ![u, w, v] (Equiv.swap (1 : Fin 3) 2 i)) = ![u, v, w] := by
@@ -721,12 +733,13 @@ theorem range_spencerDelta32_eq_ker_spencerDelta33 :
       funext i; fin_cases i <;> rfl
     have h2 : (fun i : Fin 3 ↦ ![v, u, w] (Equiv.swap (1 : Fin 3) 2 i)) = ![v, w, u] := by
       funext i; fin_cases i <;> rfl
-    change (1 / 3 : K) • (R.1 ![u, v, w] + R.1 (fun i ↦ ![u, v, w] (Equiv.swap 1 2 i))) -
-      (1 / 3 : K) • (R.1 ![v, u, w] + R.1 (fun i ↦ ![v, u, w] (Equiv.swap 1 2 i))) = R.1 ![u, v, w]
+    change (1 / 3 : K) • (R.val ![u, v, w] + R.val (fun i ↦ ![u, v, w] (Equiv.swap 1 2 i))) -
+      (1 / 3 : K) • (R.val ![v, u, w] + R.val (fun i ↦ ![v, u, w] (Equiv.swap 1 2 i))) =
+          R.val ![u, v, w]
     rw [h1, h2, ← smul_sub, skewTwoCovOneSubmodule_swap_apply R w u v,
       skewTwoCovOneSubmodule_swap_apply R u v w]
-    have hsum : (R.1 ![u, v, w] + -R.1 ![w, u, v]) - (-R.1 ![u, v, w] + R.1 ![v, w, u]) =
-        (3 : K) • R.1 ![u, v, w] - (R.1 ![u, v, w] + R.1 ![v, w, u] + R.1 ![w, u, v]) := by
+    have hsum : (R.val ![u, v, w] + -R.val ![w, u, v]) - (-R.val ![u, v, w] + R.val ![v, w, u]) =
+        (3 : K) • R.val ![u, v, w] - (R.val ![u, v, w] + R.val ![v, w, u] + R.val ![w, u, v]) := by
       rw [show (3 : K) = 1 + 1 + 1 by ring, add_smul, add_smul, one_smul]; abel
     have h3 : (3 : K) ≠ 0 := Nat.cast_ne_zero.mpr (by decide)
     rw [hsum, hBianchi u v w, sub_zero, smul_smul, one_div, inv_mul_cancel₀ h3, one_smul]
@@ -775,13 +788,13 @@ variable {K V W} in
 /-- Underlying curvature tensor of `algCurvatureEquivRangeDelta K V W x`. -/
 @[simp, grind =] theorem coe_algCurvatureEquivRangeDelta_apply
     (x : LinearMap.range (spencerDelta32 K V W)) :
-    (algCurvatureEquivRangeDelta K V W x : skewTwoCovOneSubmodule K V W) = x.1 := by rfl
+    (algCurvatureEquivRangeDelta K V W x : skewTwoCovOneSubmodule K V W) = x.val := by rfl
 
 variable {K V W} in
 /-- Underlying curvature tensor of `(algCurvatureEquivRangeDelta K V W).symm y`. -/
 @[simp, grind =] theorem coe_algCurvatureEquivRangeDelta_symm_apply
     (y : algCurvatureSubmodule K V W) :
-    ((algCurvatureEquivRangeDelta K V W).symm y : skewTwoCovOneSubmodule K V W) = y.1 := by rfl
+    ((algCurvatureEquivRangeDelta K V W).symm y : skewTwoCovOneSubmodule K V W) = y.val := by rfl
 
 end Degree3Field
 
@@ -909,76 +922,76 @@ sending `R` to `(u, v) ↦ trace (w ↦ R.1 ![w, v, u])`. -/
 noncomputable def ricciTraceSwap :
     skewTwoCovOneSubmodule K V V →ₗ[K] LinearMap.BilinForm K V where
   toFun R :=
-    LinearMap.mk₂ K (fun u v ↦ LinearMap.trace K V (ricciSlotEndo R.1 u v))
+    LinearMap.mk₂ K (fun u v ↦ LinearMap.trace K V (ricciSlotEndo R.val u v))
       (fun u₁ u₂ v ↦ by
-        have h : ricciSlotEndo R.1 (u₁ + u₂) v =
-            ricciSlotEndo R.1 u₁ v + ricciSlotEndo R.1 u₂ v := by
-          ext w; simpa [snoc_pair_eq_vec3] using R.1.snoc_add ![w, v] u₁ u₂
+        have h : ricciSlotEndo R.val (u₁ + u₂) v =
+            ricciSlotEndo R.val u₁ v + ricciSlotEndo R.val u₂ v := by
+          ext w; simpa [snoc_pair_eq_vec3] using R.val.snoc_add ![w, v] u₁ u₂
         rw [h, map_add])
       (fun c u v ↦ by
-        have h : ricciSlotEndo R.1 (c • u) v = c • ricciSlotEndo R.1 u v := by
-          ext w; simpa [snoc_pair_eq_vec3] using R.1.snoc_smul ![w, v] c u
+        have h : ricciSlotEndo R.val (c • u) v = c • ricciSlotEndo R.val u v := by
+          ext w; simpa [snoc_pair_eq_vec3] using R.val.snoc_smul ![w, v] c u
         rw [h, map_smul, smul_eq_mul])
       (fun u v₁ v₂ ↦ by
-        have h : ricciSlotEndo R.1 u (v₁ + v₂) =
-            ricciSlotEndo R.1 u v₁ + ricciSlotEndo R.1 u v₂ := by
-          ext w; have hu := R.1.map_update_add ![w, v₁, u] 1 v₁ v₂
+        have h : ricciSlotEndo R.val u (v₁ + v₂) =
+            ricciSlotEndo R.val u v₁ + ricciSlotEndo R.val u v₂ := by
+          ext w; have hu := R.val.map_update_add ![w, v₁, u] 1 v₁ v₂
           rwa [update_vec3_one, update_vec3_one, update_vec3_one] at hu
         rw [h, map_add])
       (fun c u v ↦ by
-        have h : ricciSlotEndo R.1 u (c • v) = c • ricciSlotEndo R.1 u v := by
-          ext w; have hu := R.1.map_update_smul ![w, v, u] 1 c v
+        have h : ricciSlotEndo R.val u (c • v) = c • ricciSlotEndo R.val u v := by
+          ext w; have hu := R.val.map_update_smul ![w, v, u] 1 c v
           rwa [update_vec3_one, update_vec3_one] at hu
         rw [h, map_smul, smul_eq_mul])
   map_add' R₁ R₂ := by
     ext u v
-    have h : ricciSlotEndo (R₁.1 + R₂.1) u v =
-        ricciSlotEndo R₁.1 u v + ricciSlotEndo R₂.1 u v := by ext w; rfl
+    have h : ricciSlotEndo (R₁.val + R₂.val) u v =
+        ricciSlotEndo R₁.val u v + ricciSlotEndo R₂.val u v := by ext w; rfl
     simp only [LinearMap.add_apply, LinearMap.mk₂_apply]
-    change LinearMap.trace K V (ricciSlotEndo (R₁.1 + R₂.1) u v) = _; rw [h, map_add]
+    change LinearMap.trace K V (ricciSlotEndo (R₁.val + R₂.val) u v) = _; rw [h, map_add]
   map_smul' c R := by
     ext u v
-    have h : ricciSlotEndo (c • R.1) u v = c • ricciSlotEndo R.1 u v := by ext w; rfl
+    have h : ricciSlotEndo (c • R.val) u v = c • ricciSlotEndo R.val u v := by ext w; rfl
     simp only [LinearMap.smul_apply, LinearMap.mk₂_apply, RingHom.id_apply]
-    change LinearMap.trace K V (ricciSlotEndo (c • R.1) u v) = _; rw [h, map_smul]
+    change LinearMap.trace K V (ricciSlotEndo (c • R.val) u v) = _; rw [h, map_smul]
 
 /-- Definitional unfolding of `MultilinearMap.ricciTraceSwap`. -/
 theorem ricciTraceSwap_def (R : skewTwoCovOneSubmodule K V V) (u v : V) :
-    ricciTraceSwap R u v = LinearMap.trace K V (ricciSlotEndo R.1 u v) := by rfl
+    ricciTraceSwap R u v = LinearMap.trace K V (ricciSlotEndo R.val u v) := by rfl
 
 /-- Pointwise evaluation of `MultilinearMap.ricciTraceSwap`. -/
 @[simp, grind =] theorem ricciTraceSwap_apply (R : skewTwoCovOneSubmodule K V V) (u v : V) :
-    ricciTraceSwap R u v = LinearMap.trace K V (ricciSlotEndo R.1 u v) := by rfl
+    ricciTraceSwap R u v = LinearMap.trace K V (ricciSlotEndo R.val u v) := by rfl
 
 private lemma ricciTraceSwap_basis_expand (b : Module.Basis (Fin 2) K V)
     (R : skewTwoCovOneSubmodule K V V) (u v : V) :
-    ricciTraceSwap R u v = b.repr (R.1 ![b 0, v, u]) 0 + b.repr (R.1 ![b 1, v, u]) 1 := by
+    ricciTraceSwap R u v = b.repr (R.val ![b 0, v, u]) 0 + b.repr (R.val ![b 1, v, u]) 1 := by
   rw [ricciTraceSwap_apply, LinearMap.trace_eq_matrix_trace K b, Matrix.trace, Fin.sum_univ_two]
   simp [LinearMap.toMatrix_apply]
 
 /-- Evaluation of `ricciTraceSwap R` at `(b 0, b 0)` for `b : Module.Basis (Fin 2) K V`. -/
 theorem ricciTraceSwap_basis_zero_zero (b : Module.Basis (Fin 2) K V)
     (R : skewTwoCovOneSubmodule K V V) :
-    ricciTraceSwap R (b 0) (b 0) = b.repr (R.1 ![b 1, b 0, b 0]) 1 := by
-  simp [ricciTraceSwap_basis_expand b, R.2 (b 0) (b 0)]
+    ricciTraceSwap R (b 0) (b 0) = b.repr (R.val ![b 1, b 0, b 0]) 1 := by
+  simp [ricciTraceSwap_basis_expand b, R.property (b 0) (b 0)]
 
 /-- Evaluation of `ricciTraceSwap R` at `(b 0, b 1)` for `b : Module.Basis (Fin 2) K V`. -/
 theorem ricciTraceSwap_basis_zero_one (b : Module.Basis (Fin 2) K V)
     (R : skewTwoCovOneSubmodule K V V) :
-    ricciTraceSwap R (b 0) (b 1) = b.repr (R.1 ![b 0, b 1, b 0]) 0 := by
-  simp [ricciTraceSwap_basis_expand b, R.2 (b 1) (b 0)]
+    ricciTraceSwap R (b 0) (b 1) = b.repr (R.val ![b 0, b 1, b 0]) 0 := by
+  simp [ricciTraceSwap_basis_expand b, R.property (b 1) (b 0)]
 
 /-- Evaluation of `ricciTraceSwap R` at `(b 1, b 0)` for `b : Module.Basis (Fin 2) K V`. -/
 theorem ricciTraceSwap_basis_one_zero (b : Module.Basis (Fin 2) K V)
     (R : skewTwoCovOneSubmodule K V V) :
-    ricciTraceSwap R (b 1) (b 0) = b.repr (R.1 ![b 1, b 0, b 1]) 1 := by
-  simp [ricciTraceSwap_basis_expand b, R.2 (b 0) (b 1)]
+    ricciTraceSwap R (b 1) (b 0) = b.repr (R.val ![b 1, b 0, b 1]) 1 := by
+  simp [ricciTraceSwap_basis_expand b, R.property (b 0) (b 1)]
 
 /-- Evaluation of `ricciTraceSwap R` at `(b 1, b 1)` for `b : Module.Basis (Fin 2) K V`. -/
 theorem ricciTraceSwap_basis_one_one (b : Module.Basis (Fin 2) K V)
     (R : skewTwoCovOneSubmodule K V V) :
-    ricciTraceSwap R (b 1) (b 1) = b.repr (R.1 ![b 0, b 1, b 1]) 0 := by
-  simp [ricciTraceSwap_basis_expand b, R.2 (b 1) (b 1)]
+    ricciTraceSwap R (b 1) (b 1) = b.repr (R.val ![b 0, b 1, b 1]) 0 := by
+  simp [ricciTraceSwap_basis_expand b, R.property (b 1) (b 1)]
 
 end CommRing
 
@@ -992,26 +1005,26 @@ theorem ricciTraceSwap_injective (hV : Module.finrank K V = 2) :
   apply (LinearMap.ker_eq_bot (f := ricciTraceSwap (K := K) (V := V))).mp
   rw [Submodule.eq_bot_iff]; intro R hR; rw [LinearMap.mem_ker] at hR
   let b : Module.Basis (Fin 2) K V := Module.finBasisOfFinrankEq K V hV
-  have h00 : b.repr (R.1 ![b 1, b 0, b 0]) 1 = 0 := by
+  have h00 : b.repr (R.val ![b 1, b 0, b 0]) 1 = 0 := by
     rw [← ricciTraceSwap_basis_zero_zero b R, hR]; rfl
-  have h01 : b.repr (R.1 ![b 0, b 1, b 0]) 0 = 0 := by
+  have h01 : b.repr (R.val ![b 0, b 1, b 0]) 0 = 0 := by
     rw [← ricciTraceSwap_basis_zero_one b R, hR]; rfl
-  have h10 : b.repr (R.1 ![b 1, b 0, b 1]) 1 = 0 := by
+  have h10 : b.repr (R.val ![b 1, b 0, b 1]) 1 = 0 := by
     rw [← ricciTraceSwap_basis_one_zero b R, hR]; rfl
-  have h11 : b.repr (R.1 ![b 0, b 1, b 1]) 0 = 0 := by
+  have h11 : b.repr (R.val ![b 0, b 1, b 1]) 0 = 0 := by
     rw [← ricciTraceSwap_basis_one_one b R, hR]; rfl
-  have hv0 : R.1 ![b 0, b 1, b 0] = 0 := by
-    apply b.repr.injective; ext k; rw [b.repr.map_zero, Finsupp.zero_apply]
+  have hv0 : R.val ![b 0, b 1, b 0] = 0 := by
+    apply b.repr.injective; ext k; rw [b.repr.map_zero, zero_apply]
     fin_cases k
     · exact h01
     · rw [skewTwoCovOneSubmodule_swap_apply R (b 0) (b 1) (b 0)] at h00
-      simp only [map_neg, Finsupp.neg_apply, neg_eq_zero] at h00; exact h00
-  have hv1 : R.1 ![b 0, b 1, b 1] = 0 := by
-    apply b.repr.injective; ext k; rw [b.repr.map_zero, Finsupp.zero_apply]
+      simp only [map_neg, neg_apply, neg_eq_zero] at h00; exact h00
+  have hv1 : R.val ![b 0, b 1, b 1] = 0 := by
+    apply b.repr.injective; ext k; rw [b.repr.map_zero, zero_apply]
     fin_cases k
     · exact h11
     · rw [skewTwoCovOneSubmodule_swap_apply R (b 0) (b 1) (b 1)] at h10
-      simp only [map_neg, Finsupp.neg_apply, neg_eq_zero] at h10; exact h10
+      simp only [map_neg, neg_apply, neg_eq_zero] at h10; exact h10
   apply Subtype.ext
   refine Module.Basis.ext_multilinear (fun _ : Fin 3 ↦ b) fun idx ↦ ?_
   have hidx : (fun s : Fin 3 ↦ b (idx s)) = ![b (idx 0), b (idx 1), b (idx 2)] := by
@@ -1019,14 +1032,14 @@ theorem ricciTraceSwap_injective (hV : Module.finrank K V = 2) :
   rw [hidx, ZeroMemClass.coe_zero, zero_apply]
   generalize idx 0 = i0, idx 1 = i1, idx 2 = i2
   fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> dsimp
-  · exact R.2 (b 0) (b 0)
-  · exact R.2 (b 0) (b 1)
+  · exact R.property (b 0) (b 0)
+  · exact R.property (b 0) (b 1)
   · exact hv0
   · exact hv1
   · rw [skewTwoCovOneSubmodule_swap_apply R (b 0) (b 1) (b 0), hv0, neg_zero]
   · rw [skewTwoCovOneSubmodule_swap_apply R (b 0) (b 1) (b 1), hv1, neg_zero]
-  · exact R.2 (b 1) (b 0)
-  · exact R.2 (b 1) (b 1)
+  · exact R.property (b 1) (b 0)
+  · exact R.property (b 1) (b 1)
 
 /-- Equality of dimensions `finrank (skewTwoCovOneSubmodule K V V) = finrank (BilinForm K V)`
 when `finrank K V = 2`. -/
@@ -1105,29 +1118,29 @@ theorem skewTwoCovOneSpencerDecompEquiv_def [CharZero K] (hV : Module.finrank K 
     (hV : Module.finrank K V = 2)
     (p : AlternatingMap K V K (Fin 2) × LinearMap.BilinMap.symmSubmodule K V K) :
     ricciTraceSwap ((skewTwoCovOneSpencerDecompEquiv hV).symm p) =
-      p.1.toMultilinearMap.toBilinMap + p.2.1 := by
+      p.1.toMultilinearMap.toBilinMap + p.2.val := by
   have hmem : (1 / 2 : K) • LinearMap.spencerDelta2 K V
-      (p.1.toMultilinearMap.toBilinMap + p.2.1) = p.1 := by
+      (p.1.toMultilinearMap.toBilinMap + p.2.val) = p.1 := by
     ext m
     simp only [smul_apply, LinearMap.spencerDelta2_apply, LinearMap.add_apply,
       MultilinearMap.toBilinMap_apply, AlternatingMap.coe_multilinearMap, smul_eq_mul]
-    rw [LinearMap.BilinMap.mem_symmSubmodule_iff.mp p.2.2 (m 0) (m 1),
+    rw [LinearMap.BilinMap.mem_symmSubmodule_iff.mp p.2.property (m 0) (m 1),
       alternating_swap_fin2 p.1 (m 0) (m 1), alternating_fin2_eta m]
     field_simp [two_ne_zero]
     ring
-  let R₀ := (skewTwoCovOneEquivBilinForm hV).symm (p.1.toMultilinearMap.toBilinMap + p.2.1)
-  have hR₀ : ricciTraceSwap R₀ = p.1.toMultilinearMap.toBilinMap + p.2.1 :=
+  let R₀ := (skewTwoCovOneEquivBilinForm hV).symm (p.1.toMultilinearMap.toBilinMap + p.2.val)
+  have hR₀ : ricciTraceSwap R₀ = p.1.toMultilinearMap.toBilinMap + p.2.val :=
     (skewTwoCovOneEquivBilinForm hV).apply_symm_apply _
   have hdec : skewTwoCovOneSpencerDecompEquiv hV R₀ = p := by
     rw [skewTwoCovOneSpencerDecompEquiv_def]
     apply Prod.ext
     · dsimp only; rw [hR₀, hmem]
     · apply Subtype.ext; ext x y
-      change (((1 / 2 : K) • (ricciTraceSwap R₀ + (ricciTraceSwap R₀).flip)) x) y = p.2.1 x y
+      change (((1 / 2 : K) • (ricciTraceSwap R₀ + (ricciTraceSwap R₀).flip)) x) y = p.2.val x y
       rw [hR₀]
       simp only [LinearMap.smul_apply, LinearMap.BilinForm.flip_apply, LinearMap.add_apply,
         MultilinearMap.toBilinMap_apply, AlternatingMap.coe_multilinearMap, smul_eq_mul]
-      rw [LinearMap.BilinMap.mem_symmSubmodule_iff.mp p.2.2 y x,
+      rw [LinearMap.BilinMap.mem_symmSubmodule_iff.mp p.2.property y x,
         alternating_swap_fin2 p.1 x y]
       field_simp [two_ne_zero]; ring
   have heq : (skewTwoCovOneSpencerDecompEquiv hV).symm p = R₀ :=
@@ -1139,7 +1152,7 @@ theorem skewTwoCovOneSpencerDecompEquiv_symm_apply [CharZero K]
     (hV : Module.finrank K V = 2)
     (p : AlternatingMap K V K (Fin 2) × LinearMap.BilinMap.symmSubmodule K V K) (u v : V) :
     ricciTraceSwap ((skewTwoCovOneSpencerDecompEquiv hV).symm p) u v =
-      p.1 ![u, v] + p.2.1 u v := by
+      p.1 ![u, v] + p.2.val u v := by
   simp [ricciTraceSwap_skewTwoCovOneSpencerDecompEquiv_symm]
 
 end FieldDimTwo

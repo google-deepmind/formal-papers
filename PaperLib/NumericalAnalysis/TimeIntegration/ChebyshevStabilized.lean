@@ -49,6 +49,12 @@ Verwer–Hundsdorfer–Sommeijer 1990).
 * `NumericalAnalysis.rkcStabilityLimit_two_zero_damping`,
   `NumericalAnalysis.abs_rkcStabilityPoly_two_zero_damping_eq_one`:
   concrete `s = 2`, `ε = 0` sharpness witness showing `ℓ_2^0 = 8` and `|R_2^0(-4)| = 1`.
+
+## References
+
+* Assyr Abdulle, Lia Gander, Giacomo Rosilho de Souza, *Optimal explicit stabilized
+  postprocessed $\tau$-leap method for the simulation of chemical kinetics*, arXiv:2106.09339
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

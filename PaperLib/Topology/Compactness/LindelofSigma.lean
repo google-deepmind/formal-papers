@@ -223,7 +223,7 @@ theorem IsLindelofSigma.lindelofSpace (hX : IsLindelofSigma X) : LindelofSpace X
   let 𝒩' : Set (Set X) := {N ∈ 𝒩 | ∃ F : Finset ι, N ⊆ ⋃ i ∈ F, U i}
   have h𝒩'cnt : 𝒩'.Countable := h𝒩cnt.mono fun _ hN ↦ hN.1
   have : Countable 𝒩' := h𝒩'cnt.to_subtype
-  choose F hF using fun N : 𝒩' ↦ N.2.2
+  choose F hF using fun N : 𝒩' ↦ N.property.2
   refine ⟨⋃ N : 𝒩', (F N : Set ι), Set.countable_iUnion fun N ↦ (F N).countable_toSet, ?_⟩
   intro x _
   have hx𝒞 : x ∈ ⋃₀ 𝒞 := h𝒞cov.symm ▸ Set.mem_univ x
@@ -244,15 +244,15 @@ theorem lindelofSpace_iff_lindelofDegree_le_aleph0 :
   constructor
   · intro hL 𝒰 h𝒰
     obtain ⟨r, hrcnt, hrcov⟩ :=
-      isLindelof_univ.elim_countable_subcover (fun U : 𝒰 ↦ U.1) (fun U ↦ h𝒰.isOpen U.2)
+      isLindelof_univ.elim_countable_subcover (fun U : 𝒰 ↦ U.val) (fun U ↦ h𝒰.isOpen U.property)
         (fun x _ ↦ let ⟨U, hU, hxU⟩ := h𝒰.exists_mem x; Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩)
     refine ⟨Subtype.val '' r, ?_, mk_le_aleph0_iff.mpr (hrcnt.image Subtype.val), ?_⟩
     · rintro _ ⟨U, -, rfl⟩
-      exact U.2
+      exact U.property
     · ext x
       simp only [Set.mem_sUnion, Set.mem_image, Set.mem_univ, iff_true]
       obtain ⟨U, hUr, hxU⟩ := Set.mem_iUnion₂.mp (hrcov (Set.mem_univ x))
-      exact ⟨U.1, ⟨U, hUr, rfl⟩, hxU⟩
+      exact ⟨U.val, ⟨U, hUr, rfl⟩, hxU⟩
   · intro hdeg
     refine isLindelof_univ_iff.mp <| isLindelof_of_countable_subcover fun {ι} U hUo hUcov ↦ ?_
     have hcov : (Set.range U).IsOpenCover := by
@@ -264,7 +264,7 @@ theorem lindelofSpace_iff_lindelofDegree_le_aleph0 :
     obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱cov⟩ := hdeg (Set.range U) hcov
     have h𝒱cnt : 𝒱.Countable := mk_le_aleph0_iff.mp h𝒱card
     have : Countable 𝒱 := h𝒱cnt.to_subtype
-    choose idx hidx using fun V : 𝒱 ↦ h𝒱sub V.2
+    choose idx hidx using fun V : 𝒱 ↦ h𝒱sub V.property
     refine ⟨Set.range idx, Set.countable_range idx, fun x _ ↦ ?_⟩
     obtain ⟨V, hV𝒱, hxV⟩ := Set.mem_sUnion.mp (h𝒱cov.symm ▸ Set.mem_univ x)
     exact Set.mem_iUnion₂.mpr ⟨idx ⟨V, hV𝒱⟩, ⟨⟨V, hV𝒱⟩, rfl⟩, (hidx ⟨V, hV𝒱⟩).symm ▸ hxV⟩
@@ -394,7 +394,7 @@ private lemma generalized_tube_lemma_pi_fintype :
     obtain ⟨i₀⟩ := hne
     let e := Homeomorph.piSplitAt i₀ X
     have hKprod :
-        K i₀ ×ˢ Set.pi Set.univ (fun j : {j : α // j ≠ i₀} ↦ K j.1) ⊆ e.symm ⁻¹' W := by
+        K i₀ ×ˢ Set.pi Set.univ (fun j : {j : α // j ≠ i₀} ↦ K j.val) ⊆ e.symm ⁻¹' W := by
       rintro ⟨x₀, x'⟩ ⟨hx₀, hx'⟩
       refine hsub fun j _ ↦ ?_
       change e.symm (x₀, x') j ∈ K j
@@ -404,7 +404,7 @@ private lemma generalized_tube_lemma_pi_fintype :
         exact hx₀
       · exact hx' ⟨j, h⟩ trivial
     obtain ⟨U₀, W', hU₀o, hW'o, hKU₀, hKW', hU₀W'⟩ :=
-      generalized_tube_lemma (hK i₀) (isCompact_univ_pi fun j ↦ hK j.1)
+      generalized_tube_lemma (hK i₀) (isCompact_univ_pi fun j ↦ hK j.val)
         (hW.preimage e.symm.continuous) hKprod
     have hcard' : Fintype.card {j : α // j ≠ i₀} = n := by
       have hsubcard : Fintype.card {j : α // j = i₀} = 1 := Fintype.card_unique
@@ -413,7 +413,7 @@ private lemma generalized_tube_lemma_pi_fintype :
         simpa only [ne_eq] using Fintype.card_subtype_compl (fun j : α ↦ j = i₀)
       omega
     obtain ⟨U', hU'o, hKU', hU'W'⟩ :=
-      generalized_tube_lemma_pi_fintype n hcard' (fun j ↦ hK j.1) hW'o hKW'
+      generalized_tube_lemma_pi_fintype n hcard' (fun j ↦ hK j.val) hW'o hKW'
     let U : ∀ i : α, Set (X i) := fun i ↦ if h : i = i₀ then h ▸ U₀ else U' ⟨i, h⟩
     refine ⟨U, fun i ↦ ?_, fun i ↦ ?_, fun x hx ↦ ?_⟩
     · dsimp only [U]
@@ -429,9 +429,9 @@ private lemma generalized_tube_lemma_pi_fintype :
     · have hx₀ : x i₀ ∈ U₀ := by
         have hxi := hx i₀ trivial
         simpa [U] using hxi
-      have hx' : (fun j : {j : α // j ≠ i₀} ↦ x j.1) ∈ Set.pi Set.univ U' := fun j _ ↦ by
-        have hxj := hx j.1 trivial
-        simpa [U, j.2] using hxj
+      have hx' : (fun j : {j : α // j ≠ i₀} ↦ x j.val) ∈ Set.pi Set.univ U' := fun j _ ↦ by
+        have hxj := hx j.val trivial
+        simpa [U, j.property] using hxj
       have hmem : e.symm (e x) ∈ W := hU₀W' ⟨hx₀, hU'W' hx'⟩
       simpa only [Homeomorph.symm_apply_apply] using hmem
 
@@ -462,8 +462,8 @@ theorem IsLindelofSigma.pi_countable {ι : Type v} [Countable ι] {X : ι → Ty
       exact ⟨∅, Set.mem_insert ∅ _, Set.Subset.rfl, Set.empty_subset W⟩
     · have hbox : ∀ x : Set.pi Set.univ K,
           ∃ (Fx : Finset ι) (Ux : ∀ i, Set (X i)),
-            (∀ i ∈ Fx, IsOpen (Ux i) ∧ x.1 i ∈ Ux i) ∧ Set.pi (Fx : Set ι) Ux ⊆ W :=
-        fun x ↦ isOpen_pi_iff.mp hWo x.1 (hKW x.2)
+            (∀ i ∈ Fx, IsOpen (Ux i) ∧ x.val i ∈ Ux i) ∧ Set.pi (Fx : Set ι) Ux ⊆ W :=
+        fun x ↦ isOpen_pi_iff.mp hWo x.val (hKW x.property)
       choose Fx Ux hUx hUxW using hbox
       have hcov : Set.pi Set.univ K ⊆ ⋃ x : Set.pi Set.univ K, Set.pi (Fx x : Set ι) (Ux x) :=
         fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, fun i hi ↦ (hUx ⟨x, hx⟩ i hi).2⟩
@@ -472,11 +472,11 @@ theorem IsLindelofSigma.pi_countable {ι : Type v} [Countable ι] {X : ι → Ty
           (fun x : Set.pi Set.univ K ↦ Set.pi (Fx x : Set ι) (Ux x))
           (fun x ↦ isOpen_set_pi (Fx x).finite_toSet fun i hi ↦ (hUx x i hi).1) hcov
       let F : Finset ι := G.biUnion Fx
-      let W' : Set (∀ i : F, X i.1) :=
-        ⋃ x ∈ G, Set.pi {i : F | i.1 ∈ Fx x} (fun i : F ↦ Ux x i.1)
+      let W' : Set (∀ i : F, X i.val) :=
+        ⋃ x ∈ G, Set.pi {i : F | i.val ∈ Fx x} (fun i : F ↦ Ux x i.val)
       have hW'o : IsOpen W' := isOpen_biUnion fun x _ ↦
-        isOpen_set_pi (Set.toFinite _) fun i hi ↦ (hUx x i.1 hi).1
-      have hKW' : Set.pi Set.univ (fun i : F ↦ K i.1) ⊆ W' := fun y hy ↦ by
+        isOpen_set_pi (Set.toFinite _) fun i hi ↦ (hUx x i.val hi).1
+      have hKW' : Set.pi Set.univ (fun i : F ↦ K i.val) ⊆ W' := fun y hy ↦ by
         let z : ∀ i, X i := fun i ↦ if hi : i ∈ F then y ⟨i, hi⟩ else x₀ i
         have hzK : z ∈ Set.pi Set.univ K := fun i _ ↦ by
           dsimp only [z]
@@ -485,23 +485,23 @@ theorem IsLindelofSigma.pi_countable {ι : Type v} [Countable ι] {X : ι → Ty
           · exact hx₀ i trivial
         obtain ⟨x, hxG, hzx⟩ := Set.mem_iUnion₂.mp (hGcov hzK)
         refine Set.mem_iUnion₂.mpr ⟨x, hxG, fun i hi ↦ ?_⟩
-        have hzi := hzx i.1 hi
-        simpa [z, i.2] using hzi
+        have hzi := hzx i.val hi
+        simpa [z, i.property] using hzi
       obtain ⟨V, hVo, hKV, hVW'⟩ :=
         generalized_tube_lemma_pi_fintype (Fintype.card F) rfl
-          (fun i : F ↦ h𝒞c i.1 (K i.1) (hK i.1)) hW'o hKW'
-      choose M hM hKM hMV using fun i : F ↦ hmod i.1 (hK i.1) (hVo i) (hKV i)
+          (fun i : F ↦ h𝒞c i.val (K i.val) (hK i.val)) hW'o hKW'
+      choose M hM hKM hMV using fun i : F ↦ hmod i.val (hK i.val) (hVo i) (hKV i)
       let cyl : F → 𝒮 := fun i ↦
-        ⟨(fun z : ∀ j, X j ↦ z i.1) ⁻¹' M i,
-          Set.mem_iUnion.mpr ⟨i.1, ⟨M i, hM i, rfl⟩⟩⟩
+        ⟨(fun z : ∀ j, X j ↦ z i.val) ⁻¹' M i,
+          Set.mem_iUnion.mpr ⟨i.val, ⟨M i, hM i, rfl⟩⟩⟩
       let T : Finset 𝒮 := Finset.univ.image cyl
       refine ⟨⋂ S ∈ T, (S : Set (∀ i, X i)), Set.mem_insert_of_mem _ ⟨T, rfl⟩, ?_, ?_⟩
       · intro z hz
         refine Set.mem_iInter₂.mpr fun S hST ↦ ?_
         obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hST
-        exact hKM i (hz i.1 trivial)
+        exact hKM i (hz i.val trivial)
       · intro z hz
-        have hzV : (fun i : F ↦ z i.1) ∈ Set.pi Set.univ V := fun i _ ↦
+        have hzV : (fun i : F ↦ z i.val) ∈ Set.pi Set.univ V := fun i _ ↦
           hMV i (Set.mem_iInter₂.mp hz (cyl i) (Finset.mem_image_of_mem cyl (Finset.mem_univ i)))
         obtain ⟨x, hxG, hzx⟩ := Set.mem_iUnion₂.mp (hVW' hzV)
         refine hUxW x fun i hi ↦ ?_
@@ -523,7 +523,7 @@ theorem IsLindelofSigma.of_countable_iUnion {X : Type u} [TopologicalSpace X] {�
     ⋃ i : ι, (fun N : Set (S i) ↦ (Subtype.val '' N : Set X)) '' 𝒩 i,
     ?_, ?_, Set.countable_iUnion fun i ↦ (h𝒩cnt i).image _, ?_⟩
   · rintro _ ⟨_, ⟨i, rfl⟩, K, hK, rfl⟩
-    exact (h𝒞c i K hK).image continuous_subtype_val
+    exact (h𝒞c i K hK).image continuous_subtypeVal
   · ext x
     simp only [Set.mem_sUnion, Set.mem_iUnion, Set.mem_image, Set.mem_univ, iff_true]
     obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp (hcov.symm ▸ Set.mem_univ x)
@@ -531,7 +531,7 @@ theorem IsLindelofSigma.of_countable_iUnion {X : Type u} [TopologicalSpace X] {�
     exact ⟨Subtype.val '' K, ⟨i, K, hK, rfl⟩, ⟨⟨x, hxi⟩, hxK, rfl⟩⟩
   · rintro _ ⟨_, ⟨i, rfl⟩, K, hK, rfl⟩ U hUo hKU
     obtain ⟨N, hN, hKN, hNU⟩ :=
-      hmod i hK (hUo.preimage continuous_subtype_val) (Set.image_subset_iff.mp hKU)
+      hmod i hK (hUo.preimage continuous_subtypeVal) (Set.image_subset_iff.mp hKU)
     exact ⟨Subtype.val '' N, Set.mem_iUnion.mpr ⟨i, ⟨N, hN, rfl⟩⟩, Set.image_mono hKN,
       Set.image_subset_iff.mpr hNU⟩
 
@@ -541,7 +541,7 @@ theorem IsLindelofSigma.of_countable_sUnion {X : Type u} [TopologicalSpace X] {�
     (h𝒮cnt : 𝒮.Countable) (h𝒮 : ∀ S ∈ 𝒮, IsLindelofSigma S) (hcov : ⋃₀ 𝒮 = Set.univ) :
     IsLindelofSigma X := by
   have : Countable 𝒮 := h𝒮cnt.to_subtype
-  exact IsLindelofSigma.of_countable_iUnion (S := fun S : 𝒮 ↦ S.1) (fun S ↦ h𝒮 S.1 S.2)
+  exact IsLindelofSigma.of_countable_iUnion (S := fun S : 𝒮 ↦ S.val) (fun S ↦ h𝒮 S.val S.property)
     (by rw [← Set.sUnion_eq_iUnion, hcov])
 
 /-- Every continuous surjective image of a closed subspace of $K \times M$, where $K$ is compact

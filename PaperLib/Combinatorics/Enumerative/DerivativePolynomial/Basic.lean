@@ -64,6 +64,8 @@ $\lvert z \rvert < \pi / 2 - \lvert \arctan x \rvert$ under standard Lean axioms
   doi:10.1007/bf01237393.
 * Richard P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press (1999),
   doi:10.1017/cbo9780511609589.
+* Qiongqiong Pan, *A new combinatorial formula for alternating descent polynomials*,
+  arXiv:2207.06212 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

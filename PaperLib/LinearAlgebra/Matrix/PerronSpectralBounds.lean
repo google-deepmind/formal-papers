@@ -39,6 +39,12 @@ asymmetric irreducible counterexample where the inequality is strict.
   `Matrix.perronRoot_le_l2OpNorm`, `Matrix.IsSymm.perronRoot_eq_l2OpNorm`,
   `Matrix.perronRoot_eq_l2OpNorm_of_isSymm`,
   `Matrix.exists_isIrreducible_perronRoot_lt_l2OpNorm`.
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Camillo Schenone, *Gelation and localization in multicomponent
+  coagulation with multiplicative kernel through branching processes*, arXiv:2401.12844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,8 +177,10 @@ theorem isIrreducible_mul_diagonal_of_pos {ι : Type*} [Fintype ι] [DecidableEq
     rw [Matrix.mul_diagonal]
     exact mul_nonneg (hA.nonneg i j) (hp j).le
   refine (isIrreducible_iff_forall_transGen hnn).mpr fun i j ↦ ?_
-  exact ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA i j).lift id
-    fun a b hab ↦ by simpa [Matrix.mul_diagonal] using mul_pos hab (hp b)
+  refine Relation.TransGen.mono ?_ i j ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA i j)
+  intro a b hab
+  rw [Matrix.mul_diagonal]
+  exact mul_pos hab (hp b)
 
 /-- Left multiplication by a strictly positive diagonal matrix preserves irreducibility. -/
 theorem isIrreducible_diagonal_mul_of_pos {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -182,8 +190,10 @@ theorem isIrreducible_diagonal_mul_of_pos {ι : Type*} [Fintype ι] [DecidableEq
     rw [Matrix.diagonal_mul]
     exact mul_nonneg (hp i).le (hA.nonneg i j)
   refine (isIrreducible_iff_forall_transGen hnn).mpr fun i j ↦ ?_
-  exact ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA i j).lift id
-    fun a b hab ↦ by simpa [Matrix.diagonal_mul] using mul_pos (hp a) hab
+  refine Relation.TransGen.mono ?_ i j ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA i j)
+  intro a b hab
+  rw [Matrix.diagonal_mul]
+  exact mul_pos (hp a) hab
 
 /-- For any irreducible matrix `A` on a nonempty finite index type,
 `(1 - (perronRoot A)⁻¹ • A).det = 0`. -/
@@ -236,8 +246,8 @@ theorem det_one_sub_submatrix_pos_of_isIrreducible {ι : Type*} [Fintype ι] [De
     refine perronRoot_submatrixClass_lt_one_of_forall_reaches_compl hS_sub T fun j _ ↦ ?_
     exact ⟨i, not_not.mpr rfl,
       ((isIrreducible_iff_forall_transGen hS_irr.nonneg).mp hS_irr j i).to_reflTransGen⟩
-  let d : T → ℝ := fun j ↦ (ρ j.1)⁻¹
-  have hd : ∀ j : T, d j ≠ 0 := fun j ↦ inv_ne_zero (hρ j.1).ne'
+  let d : T → ℝ := fun j ↦ (ρ j.val)⁻¹
+  have hd : ∀ j : T, d j ≠ 0 := fun j ↦ inv_ne_zero (hρ j.val).ne'
   have hconj : submatrixClass S T =
       diagonal d * submatrixClass Q T * diagonal (fun j ↦ (d j)⁻¹) := by
     ext a b
@@ -261,8 +271,9 @@ theorem det_perronRoot_smul_one_sub_submatrix_pos_of_isIrreducible {ι : Type*} 
   have hQ_nn : ∀ a b, 0 ≤ Q a b := fun a b ↦ mul_nonneg (inv_nonneg.mpr hr.le) (hA.nonneg a b)
   have hQ_irr : Q.IsIrreducible := by
     refine (isIrreducible_iff_forall_transGen hQ_nn).mpr fun a b ↦ ?_
-    exact ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA a b).lift id
-      fun x y hxy ↦ by simpa [Q] using mul_pos (inv_pos.mpr hr) hxy
+    refine Relation.TransGen.mono ?_ a b ((isIrreducible_iff_forall_transGen hA.nonneg).mp hA a b)
+    intro x y hxy
+    simpa [Q] using mul_pos (inv_pos.mpr hr) hxy
   have hQu : Q *ᵥ u = u := by
     rw [smul_mulVec, hAu, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
   have hminor : 0 < ((1 : Matrix {j : ι // j ≠ i} {j : ι // j ≠ i} ℝ) -
@@ -347,7 +358,7 @@ theorem perronRoot_le_l2OpNorm {ι : Type*} [Fintype ι] [DecidableEq ι] (A : M
     perronRoot A ≤ (open scoped Matrix.Norms.L2Operator in ‖A‖) := by
   rw [perronRoot_def, ← l2_opNorm_map_ofReal A]
   exact (ENNReal.toReal_mono ENNReal.coe_ne_top
-    (spectralRadius_le_nnNorm (A.map Complex.ofReal))).trans_eq (ENNReal.coe_toReal _)
+    (spectralRadius_le_eNorm ℂ (A.map Complex.ofReal))).trans_eq (ENNReal.coe_toReal _)
 
 /-- For any real symmetric matrix `A`, `perronRoot A` equals its $\ell^2$ operator norm. -/
 theorem IsSymm.perronRoot_eq_l2OpNorm {ι : Type*} [Fintype ι] [DecidableEq ι]

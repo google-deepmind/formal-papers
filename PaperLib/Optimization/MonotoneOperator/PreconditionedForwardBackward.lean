@@ -7,7 +7,10 @@ public import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weighted Opial Principle and Preconditioned Forward–Backward Splitting
@@ -60,6 +63,11 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `existsUnique_mem_zeroSet_and_tendsto_iterate_precondFB_of_finiteDimensional`.
 - Witnesses: `exists_nontrivial_precondFB_convergent_witness`,
   `exists_nonneg_cone_precondFB_witness`, `exists_precondFBStep_critical_and_divergent_witness`.
+
+## References
+
+* Hamed Sadeghi, Sebastian Banert, Pontus Giselsson, *Incorporating History and Deviations in
+  Forward--Backward Splitting*, arXiv:2208.05498 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

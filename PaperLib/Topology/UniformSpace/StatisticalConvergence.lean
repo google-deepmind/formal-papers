@@ -67,6 +67,8 @@ convergence when principal upsets have density `0`.
   DOI: 10.1524/anly.1985.5.4.301.
 - G. Di Maio and L. D. R. Kočinac, *Statistical convergence in topology*,
   Topology and its Applications (2008). DOI: 10.1016/j.topol.2008.01.015.
+* AR. Murugan, J. Dianavinnarasi, C. Ganesa Moorthy, *Statistical convergence of nets through
+  directed sets*, arXiv:1907.00777 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

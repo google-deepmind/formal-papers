@@ -42,6 +42,11 @@ This module develops the foundational theory of $k$-linked simple graphs:
   `PaperLib.SimpleGraph.mul_minDegree_add_one_le_card_of_min_length`,
   `PaperLib.SimpleGraph.isLinked_of_isVertexConnected_of_minDegree`.
 * `PaperLib.SimpleGraph.isLinked_of_isVertexConnected_of_induce`.
+
+## References
+
+* Wanting Sun, Guanghui Wang, Pingchuan Yang, *Subdivision-free graphs with the maximum spectral
+  radius*, arXiv:2507.04257 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem IsLinked.anti {k l : ℕ} (hlk : l ≤ k) {G : SimpleGraph V} (h : IsLin
           hcard_range]
         omega
       let finEmb : Fin (k - l) ⊕ Fin (k - l) ↪ Fin (2 * (k - l)) :=
-        ⟨Sum.elim (fun i ↦ ⟨i.1, by omega⟩) (fun i ↦ ⟨(k - l) + i.1, by omega⟩), by
+        ⟨Sum.elim (fun i ↦ ⟨i.val, by omega⟩) (fun i ↦ ⟨(k - l) + i.val, by omega⟩), by
           rintro (a | a) (b | b) h <;> simp only [Sum.elim_inl, Sum.elim_inr, Fin.ext_iff] at h
           · exact congrArg Sum.inl (Fin.ext h)
           · omega
@@ -138,7 +143,7 @@ theorem IsLinked.anti {k l : ℕ} (hlk : l ≤ k) {G : SimpleGraph V} (h : IsLin
         (Set.finite_range f).infinite_compl.to_subtype
       let natEmb := Infinite.natEmbedding ↑(Set.range f)ᶜ
       let finEmb : Fin (k - l) ⊕ Fin (k - l) ↪ ℕ :=
-        ⟨Sum.elim (fun i ↦ i.1) (fun i ↦ (k - l) + i.1), by
+        ⟨Sum.elim (fun i ↦ i.val) (fun i ↦ (k - l) + i.val), by
           rintro (a | a) (b | b) h <;> simp only [Sum.elim_inl, Sum.elim_inr] at h
           · exact congrArg Sum.inl (Fin.ext h)
           · exact False.elim (by omega)
@@ -149,40 +154,40 @@ theorem IsLinked.anti {k l : ℕ} (hlk : l ≤ k) {G : SimpleGraph V} (h : IsLin
   let F : Fin k ⊕ Fin k → V := fun x ↦
     match x with
     | .inl j =>
-      if hj : j.1 < l then f (.inl ⟨j.1, hj⟩)
-      else (g (.inl ⟨j.1 - l, by omega⟩)).1
+      if hj : j.val < l then f (.inl ⟨j.val, hj⟩)
+      else (g (.inl ⟨j.val - l, by omega⟩)).val
     | .inr j =>
-      if hj : j.1 < l then f (.inr ⟨j.1, hj⟩)
-      else (g (.inr ⟨j.1 - l, by omega⟩)).1
+      if hj : j.val < l then f (.inr ⟨j.val, hj⟩)
+      else (g (.inr ⟨j.val - l, by omega⟩)).val
   have hF_inj : Function.Injective F := by
     rintro (a | a) (b | b) hab
     · simp only [F] at hab
       split_ifs at hab with ha hb hb
       · exact congrArg Sum.inl (Fin.ext (by
           have := f.injective hab; simp only [Sum.inl.injEq, Fin.ext_iff] at this; exact this))
-      · exfalso; exact (g (.inl ⟨b.1 - l, by omega⟩)).2 ⟨.inl ⟨a.1, ha⟩, hab⟩
-      · exfalso; exact (g (.inl ⟨a.1 - l, by omega⟩)).2 ⟨.inl ⟨b.1, hb⟩, hab.symm⟩
+      · exfalso; exact (g (.inl ⟨b.val - l, by omega⟩)).property ⟨.inl ⟨a.val, ha⟩, hab⟩
+      · exfalso; exact (g (.inl ⟨a.val - l, by omega⟩)).property ⟨.inl ⟨b.val, hb⟩, hab.symm⟩
       · have heq := g.injective (Subtype.ext hab)
         simp only [Sum.inl.injEq, Fin.ext_iff] at heq
         exact congrArg Sum.inl (Fin.ext (by omega))
     · simp only [F] at hab
       split_ifs at hab with ha hb hb
       · cases f.injective hab
-      · exfalso; exact (g (.inr ⟨b.1 - l, by omega⟩)).2 ⟨.inl ⟨a.1, ha⟩, hab⟩
-      · exfalso; exact (g (.inl ⟨a.1 - l, by omega⟩)).2 ⟨.inr ⟨b.1, hb⟩, hab.symm⟩
+      · exfalso; exact (g (.inr ⟨b.val - l, by omega⟩)).property ⟨.inl ⟨a.val, ha⟩, hab⟩
+      · exfalso; exact (g (.inl ⟨a.val - l, by omega⟩)).property ⟨.inr ⟨b.val, hb⟩, hab.symm⟩
       · cases g.injective (Subtype.ext hab)
     · simp only [F] at hab
       split_ifs at hab with ha hb hb
       · cases f.injective hab
-      · exfalso; exact (g (.inl ⟨b.1 - l, by omega⟩)).2 ⟨.inr ⟨a.1, ha⟩, hab⟩
-      · exfalso; exact (g (.inr ⟨a.1 - l, by omega⟩)).2 ⟨.inl ⟨b.1, hb⟩, hab.symm⟩
+      · exfalso; exact (g (.inl ⟨b.val - l, by omega⟩)).property ⟨.inr ⟨a.val, ha⟩, hab⟩
+      · exfalso; exact (g (.inr ⟨a.val - l, by omega⟩)).property ⟨.inl ⟨b.val, hb⟩, hab.symm⟩
       · cases g.injective (Subtype.ext hab)
     · simp only [F] at hab
       split_ifs at hab with ha hb hb
       · exact congrArg Sum.inr (Fin.ext (by
           have := f.injective hab; simp only [Sum.inr.injEq, Fin.ext_iff] at this; exact this))
-      · exfalso; exact (g (.inr ⟨b.1 - l, by omega⟩)).2 ⟨.inr ⟨a.1, ha⟩, hab⟩
-      · exfalso; exact (g (.inr ⟨a.1 - l, by omega⟩)).2 ⟨.inr ⟨b.1, hb⟩, hab.symm⟩
+      · exfalso; exact (g (.inr ⟨b.val - l, by omega⟩)).property ⟨.inr ⟨a.val, ha⟩, hab⟩
+      · exfalso; exact (g (.inr ⟨a.val - l, by omega⟩)).property ⟨.inr ⟨b.val, hb⟩, hab.symm⟩
       · have heq := g.injective (Subtype.ext hab)
         simp only [Sum.inr.injEq, Fin.ext_iff] at heq
         exact congrArg Sum.inr (Fin.ext (by omega))
@@ -519,14 +524,14 @@ theorem mul_minDegree_add_one_le_card_of_min_length [Fintype V] {H : SimpleGraph
     rw [Walk.length_append, Walk.length_append, hp1_len, hp3_len] at hlt
     omega
   let B : Fin b → Finset V := fun a ↦
-    insert (p.getVert (3 * a.1)) (H.neighborFinset (p.getVert (3 * a.1)))
+    insert (p.getVert (3 * a.val)) (H.neighborFinset (p.getVert (3 * a.val)))
   have hB_disj : Pairwise fun a c : Fin b ↦ Disjoint (B a) (B c) := by
     intro a c hac
     rcases lt_or_gt_of_ne hac with hlt | hgt
-    · exact hball_disj (3 * a.1) (3 * c.1) (by omega) (by have := c.isLt; omega)
-    · exact (hball_disj (3 * c.1) (3 * a.1) (by omega) (by have := a.isLt; omega)).symm
+    · exact hball_disj (3 * a.val) (3 * c.val) (by omega) (by have := c.isLt; omega)
+    · exact (hball_disj (3 * c.val) (3 * a.val) (by omega) (by have := a.isLt; omega)).symm
   have hB_card : ∀ a : Fin b, H.minDegree + 1 ≤ #(B a) := fun a ↦ by
-    have hnot : p.getVert (3 * a.1) ∉ H.neighborFinset (p.getVert (3 * a.1)) := by simp
+    have hnot : p.getVert (3 * a.val) ∉ H.neighborFinset (p.getVert (3 * a.val)) := by simp
     rw [Finset.card_insert_of_notMem hnot, card_neighborFinset_eq_degree]
     exact Nat.add_le_add_right (H.minDegree_le_degree _) 1
   calc b * (H.minDegree + 1) = ∑ _a : Fin b, (H.minDegree + 1) := by simp

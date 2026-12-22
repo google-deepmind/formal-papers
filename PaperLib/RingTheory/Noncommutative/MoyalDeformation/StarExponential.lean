@@ -40,6 +40,12 @@ This module develops:
   `FormalStarSeries.starExp_mul_neg`, `FormalStarSeries.isUnit_starExp`: star exponential in
   `FormalStarSeries c`.
 * `FormalStarSeries.starExp_mvPolynomial_nonComm`: noncommutative BCH separation witness.
+
+## References
+
+* S. Hasibul Hassan Chowdhury, Talal Ahmed Chowdhury, *On a charged spinless point particle
+  minimally coupled to a constant magnetic field in a noncommutative plane*, arXiv:2211.07192
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
+
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 
@@ -45,18 +47,18 @@ operators on Hilbert spaces, building directly on `TauCeti`'s Hilbert–Schmidt 
 
 ## Source correspondence
 
-- `\label{sec:lcglie-plancherel}`: `ContinuousLinearMap.IsHilbertSchmidt`,
+- `ContinuousLinearMap.IsHilbertSchmidt`,
   `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`,
   `ContinuousLinearMap.HasSummableDiagonalTrace`,
   `ContinuousLinearMap.operatorTrace`, `ContinuousLinearMap.nuclearENorm_adjoint_comp_le`
-- `\label{def:lcglie-hs-and-plancherel}`: `ContinuousLinearMap.IsHilbertSchmidt`,
+- `ContinuousLinearMap.IsHilbertSchmidt`,
   `ContinuousLinearMap.isHilbertSchmidt_iff_hilbertSchmidtEnergy_ne_top`,
   `PaperLib.ContinuousLinearMap.hilbertSchmidtInner`,
   `ContinuousLinearMap.HasSummableDiagonalTrace`,
   `ContinuousLinearMap.operatorTrace` (parts (a) and (b), reusing
   `ContinuousLinearMap.hilbertSchmidtEnergy`, `ContinuousLinearMap.hilbertSchmidtNorm`,
   `ContinuousLinearMap.singularValue`, and `ContinuousLinearMap.nuclearENorm` from `TauCeti`)
-- `\label{thm:lcglie-hs-nuclear-polarization}`:
+-
   `ContinuousLinearMap.nuclearENorm_adjoint_comp_le`,
   `ContinuousLinearMap.IsHilbertSchmidt.nuclearENorm_adjoint_comp_le_ofReal`,
   `ContinuousLinearMap.IsHilbertSchmidt.nuclearENorm_adjoint_comp_lt_top`,
@@ -69,6 +71,11 @@ operators on Hilbert spaces, building directly on `TauCeti`'s Hilbert–Schmidt 
   `ContinuousLinearMap.tsum_inner_adjoint_comp_eq_hilbertSchmidtInner`,
   `ContinuousLinearMap.operatorTrace_adjoint_comp`,
   `ContinuousLinearMap.operatorTrace_sum_adjoint_comp` (part (i))
+
+## References
+
+* A. I. Komech, E. A. Kopylova, *On dynamical semigroup for damped driven Jaynes-Cummings
+  equations*, arXiv:2603.17553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,26 +438,6 @@ theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (S : E →L[𝕜] F) :
     simp
   · exact (hasSum_ofReal_norm_sq_of_energy_ne_top hS).tsum_eq
 
-end HilbertSchmidtInner
-
-end PaperLib.ContinuousLinearMap
-
-namespace ContinuousLinearMap
-
-open PaperLib.ContinuousLinearMap
-
-section HilbertSchmidtInner
-
-variable {𝕜 E F ι : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- Conjugate symmetry of the Hilbert–Schmidt inner product. -/
-theorem hilbertSchmidtInner_conj_symm (S T : E →L[𝕜] F) :
-    starRingEnd 𝕜 (hilbertSchmidtInner T S) = hilbertSchmidtInner S T := by
-  rw [hilbertSchmidtInner_def, hilbertSchmidtInner_def, ← RCLike.star_def, tsum_star]
-  simp_rw [RCLike.star_def, inner_conj_symm]
-
 @[simp]
 theorem hilbertSchmidtInner_neg_left (S T : E →L[𝕜] F) :
     hilbertSchmidtInner (-S) T = -hilbertSchmidtInner S T := by
@@ -476,6 +463,28 @@ theorem hilbertSchmidtInner_sub_right {S T₁ T₂ : E →L[𝕜] F}
       hilbertSchmidtInner S T₁ - hilbertSchmidtInner S T₂ := by
   rw [sub_eq_add_neg, hilbertSchmidtInner_add_right hS hT₁ hT₂.neg,
     hilbertSchmidtInner_neg_right, sub_eq_add_neg]
+
+end HilbertSchmidtInner
+
+end PaperLib.ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+open PaperLib.ContinuousLinearMap
+
+section HilbertSchmidtInner
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- Conjugate symmetry of the Hilbert–Schmidt inner product. -/
+theorem hilbertSchmidtInner_conj_symm (S T : E →L[𝕜] F) :
+    starRingEnd 𝕜 (PaperLib.ContinuousLinearMap.hilbertSchmidtInner T S) =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T := by
+  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def,
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def, ← RCLike.star_def, tsum_star]
+  simp_rw [RCLike.star_def, inner_conj_symm]
 
 /-- Absolute summability of the column inner products $i \mapsto \|\langle S b_i, T b_i \rangle\|$
 in every Hilbert basis $b$ of $E$ when $S$ and $T$ are Hilbert–Schmidt. -/
@@ -503,9 +512,10 @@ operators $S, T : E \to_L F$, $|\langle S, T \rangle_{\mathrm{HS}}| \le
 \|S\|_{\mathrm{HS}}\,\|T\|_{\mathrm{HS}}$. -/
 theorem norm_hilbertSchmidtInner_le {S T : E →L[𝕜] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    ‖hilbertSchmidtInner S T‖ ≤ S.hilbertSchmidtNorm * T.hilbertSchmidtNorm := by
+    ‖PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T‖ ≤
+      S.hilbertSchmidtNorm * T.hilbertSchmidtNorm := by
   let b₀ := (exists_hilbertBasis 𝕜 E).choose_spec.choose
-  rw [hilbertSchmidtInner_def]
+  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
   exact (norm_tsum_le_tsum_norm (hS.summable_norm_inner_apply hT b₀)).trans
     (hS.tsum_norm_inner_apply_le hT b₀)
 
@@ -543,8 +553,8 @@ $S, T : E \to_L F$, $\langle S, T \rangle_{\mathrm{HS}}$ agrees with
 $\sum_i \langle S b_i, T b_i \rangle$ in every Hilbert basis $b$ of $E$. -/
 theorem hilbertSchmidtInner_eq_tsum {S T : E →L[𝕜] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) (b : HilbertBasis ι 𝕜 E) :
-    hilbertSchmidtInner S T = ∑' i, ⟪S (b i), T (b i)⟫_𝕜 := by
-  rw [hilbertSchmidtInner_def,
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T = ∑' i, ⟪S (b i), T (b i)⟫_𝕜 := by
+  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def,
     tsum_inner_apply_eq_polarized hS hT (exists_hilbertBasis 𝕜 E).choose_spec.choose,
     tsum_inner_apply_eq_polarized hS hT b]
 
@@ -609,18 +619,18 @@ $4 \langle S, T \rangle_{\mathrm{HS}}$ equals the complex polarization combinati
 $\|T \pm S\|_{\mathrm{HS}}^2$ and $\|T \pm i S\|_{\mathrm{HS}}^2$. -/
 theorem four_mul_hilbertSchmidtInner {S T : E →L[ℂ] F}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) :
-    4 * hilbertSchmidtInner S T =
+    4 * PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T =
       ((T + S).hilbertSchmidtNorm : ℂ) ^ 2 - ((T - S).hilbertSchmidtNorm : ℂ) ^ 2 -
         Complex.I * ((T - Complex.I • S).hilbertSchmidtNorm : ℂ) ^ 2 +
         Complex.I * ((T + Complex.I • S).hilbertSchmidtNorm : ℂ) ^ 2 := by
-  rw [hilbertSchmidtInner_def]
+  rw [PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
   exact four_mul_tsum_inner_apply hS hT (exists_hilbertBasis ℂ E).choose_spec.choose
 
 omit [CompleteSpace E] in
 /-- On $\mathbb{C}$, the Hilbert–Schmidt inner product of $S, T : \mathbb{C} \to_L \mathbb{C}$
 equals $\langle S(1), T(1) \rangle$. -/
 theorem hilbertSchmidtInner_complex_eq (S T : ℂ →L[ℂ] ℂ) :
-    hilbertSchmidtInner S T = ⟪S 1, T 1⟫_ℂ := by
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T = ⟪S 1, T 1⟫_ℂ := by
   rw [hilbertSchmidtInner_eq_tsum (isHilbertSchmidt_complex S) (isHilbertSchmidt_complex T)
     unitHilbertBasisComplex, tsum_fintype]
   simp [unitHilbertBasisComplex_apply]
@@ -931,15 +941,17 @@ $\sum_i \langle b_i, S^\dagger T b_i \rangle$ equals $\langle S, T \rangle_{\mat
 theorem tsum_inner_adjoint_comp_eq_hilbertSchmidtInner {S T : H →L[𝕜] H}
     (hS : S.IsHilbertSchmidt) (hT : T.IsHilbertSchmidt) (b : HilbertBasis ι 𝕜 H) :
     (∑' i, ⟪b i, (ContinuousLinearMap.adjoint S ∘L T) (b i)⟫_𝕜) =
-      hilbertSchmidtInner S T := by
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T := by
   simp_rw [comp_apply, adjoint_inner_right]
   exact (hilbertSchmidtInner_eq_tsum hS hT b).symm
 
 /-- **Canonical trace of $S^\dagger T$.** The canonical operator trace of $S^\dagger T$ equals
 $\langle S, T \rangle_{\mathrm{HS}}$. -/
 theorem operatorTrace_adjoint_comp (S T : H →L[𝕜] H) :
-    (ContinuousLinearMap.adjoint S ∘L T).operatorTrace = hilbertSchmidtInner S T := by
-  simp only [operatorTrace_def, comp_apply, adjoint_inner_right, hilbertSchmidtInner_def]
+    (ContinuousLinearMap.adjoint S ∘L T).operatorTrace =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner S T := by
+  simp only [operatorTrace_def, comp_apply, adjoint_inner_right,
+    PaperLib.ContinuousLinearMap.hilbertSchmidtInner_def]
 
 /-- A finite sum of trace-class products $\sum_{r \in s} S_r^\dagger T_r$ of Hilbert–Schmidt
 operators has finite nuclear gauge. -/
@@ -966,7 +978,7 @@ theorem tsum_inner_sum_adjoint_comp {s : Finset α} {S T : α → H →L[𝕜] H
     (hS : ∀ r ∈ s, (S r).IsHilbertSchmidt) (hT : ∀ r ∈ s, (T r).IsHilbertSchmidt)
     (b : HilbertBasis ι 𝕜 H) :
     (∑' i, ⟪b i, (∑ r ∈ s, ContinuousLinearMap.adjoint (S r) ∘L T r) (b i)⟫_𝕜) =
-      ∑ r ∈ s, hilbertSchmidtInner (S r) (T r) := by
+      ∑ r ∈ s, PaperLib.ContinuousLinearMap.hilbertSchmidtInner (S r) (T r) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -989,14 +1001,15 @@ Hilbert–Schmidt products equals $\sum_{r \in s} \langle S_r, T_r \rangle_{\mat
 theorem operatorTrace_sum_adjoint_comp {s : Finset α} {S T : α → H →L[𝕜] H}
     (hS : ∀ r ∈ s, (S r).IsHilbertSchmidt) (hT : ∀ r ∈ s, (T r).IsHilbertSchmidt) :
     (∑ r ∈ s, ContinuousLinearMap.adjoint (S r) ∘L T r).operatorTrace =
-      ∑ r ∈ s, hilbertSchmidtInner (S r) (T r) :=
+      ∑ r ∈ s, PaperLib.ContinuousLinearMap.hilbertSchmidtInner (S r) (T r) :=
   tsum_inner_sum_adjoint_comp hS hT (exists_hilbertBasis 𝕜 H).choose_spec.choose
 
 /-- On $\mathbb{C}$, the canonical operator trace of $A : \mathbb{C} \to_L \mathbb{C}$ equals
 $A(1)$. -/
 theorem operatorTrace_complex_eq_apply_one (A : ℂ →L[ℂ] ℂ) :
     A.operatorTrace = A 1 := by
-  have hid : A.operatorTrace = hilbertSchmidtInner (ContinuousLinearMap.id ℂ ℂ) A := rfl
+  have hid : A.operatorTrace =
+      PaperLib.ContinuousLinearMap.hilbertSchmidtInner (ContinuousLinearMap.id ℂ ℂ) A := rfl
   rw [hid, hilbertSchmidtInner_complex_eq]
   simp
 

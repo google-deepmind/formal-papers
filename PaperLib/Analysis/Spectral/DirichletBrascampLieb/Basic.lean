@@ -37,6 +37,11 @@ bodies and 1D intervals, failure of Minkowski concavity for `λ_2`, and sharpnes
 * `Spectral.not_brascampLieb_secondDirichletEigenvalue`,
   `Spectral.not_concave_firstDirichletEigenvalue_rpow`: counterexamples showing failure for
   `λ_2` on 2D rectangles and failure of `λ_1^α` concavity for `α < -1/2` or `α > 0`.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -283,24 +283,24 @@ lemma sum_Ico_sub_succ (g : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ring
 
 lemma sum_filter_ge_weight {n : ℕ} (lam : Fin n → ℝ) (r : Fin n) :
-    let w : Fin n → ℝ := fun k ↦ lam k - if h : k.1 + 1 < n then lam ⟨k.1 + 1, h⟩ else 0
+    let w : Fin n → ℝ := fun k ↦ lam k - if h : k.val + 1 < n then lam ⟨k.val + 1, h⟩ else 0
     ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ r ≤ k), w k = lam r := by
   intro w
   let g : ℕ → ℝ := fun i ↦ if h : i < n then lam ⟨i, h⟩ else 0
   have hbij : ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ r ≤ k), w k =
-      ∑ i ∈ Finset.Ico r.1 n, (g i - g (i + 1)) := by
-    refine Finset.sum_bij (fun k _ ↦ k.1) ?_ ?_ ?_ ?_
+      ∑ i ∈ Finset.Ico r.val n, (g i - g (i + 1)) := by
+    refine Finset.sum_bij (fun k _ ↦ k.val) ?_ ?_ ?_ ?_
     · intro k hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-      exact Finset.mem_Ico.mpr ⟨hk, k.2⟩
+      exact Finset.mem_Ico.mpr ⟨hk, k.isLt⟩
     · intro k₁ _ k₂ _ h; exact Fin.ext h
     · intro i hi
       obtain ⟨hri, hin⟩ := Finset.mem_Ico.mp hi
       exact ⟨⟨i, hin⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hri⟩, rfl⟩
     · intro k _
-      simp [w, g, k.2]
-  rw [hbij, sum_Ico_sub_succ g (Nat.le_of_lt r.2)]
-  simp [g, r.2]
+      simp [w, g, k.isLt]
+  rw [hbij, sum_Ico_sub_succ g (Nat.le_of_lt r.isLt)]
+  simp [g, r.isLt]
 
 /-- Finite-sum Connes–Namioka inequality: for a positive finite-rank density operator `F` with
 `Tr(F) = 1` and antitone spectral weights `w_k = λ_k - λ_{k+1}`, the weighted Hilbert–Schmidt
@@ -311,7 +311,7 @@ lemma connes_namioka_sum_le (F : FinRankSA K) (hFpos : 0 ≤ F.op) (hFtr : (trOp
     let n := Module.finrank ℂ (LinearMap.range F.op.toLinearMap)
     let e : Fin n → K := fun i ↦ (h.eigenvectorBasis rfl i : K)
     let lam : Fin n → ℝ := fun i ↦ h.eigenvalues rfl i
-    let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.1 + 1 < n then lam ⟨k.1 + 1, h'⟩ else 0
+    let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.val + 1 < n then lam ⟨k.val + 1, h'⟩ else 0
     ∑ k : Fin n, w k *
       (∑ s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k),
         ‖U (e s) - ∑ r ∈ Finset.univ.filter (fun r : Fin n ↦ r ≤ k),
@@ -322,7 +322,7 @@ lemma connes_namioka_sum_le (F : FinRankSA K) (hFpos : 0 ≤ F.op) (hFtr : (trOp
   let n := Module.finrank ℂ V
   let e : Fin n → K := fun i ↦ (h.eigenvectorBasis rfl i : K)
   let lam : Fin n → ℝ := fun i ↦ h.eigenvalues rfl i
-  let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.1 + 1 < n then lam ⟨k.1 + 1, h'⟩ else 0
+  let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.val + 1 < n then lam ⟨k.val + 1, h'⟩ else 0
   have he : ∀ r s : Fin n, ⟪e r, e s⟫_ℂ = if r = s then 1 else 0 := fun r s ↦ by
     change ⟪h.eigenvectorBasis rfl r, h.eigenvectorBasis rfl s⟫_ℂ = _
     exact orthonormal_iff_ite.mp (h.eigenvectorBasis rfl).orthonormal r s
@@ -352,7 +352,7 @@ lemma connes_namioka_sum_le (F : FinRankSA K) (hFpos : 0 ≤ F.op) (hFtr : (trOp
   have hw_nonneg : ∀ k : Fin n, 0 ≤ w k := fun k ↦ by
     dsimp only [w]
     split_ifs with hk
-    · have : lam ⟨k.1 + 1, hk⟩ ≤ lam k := hlam_anti (Nat.le_succ k.1)
+    · have : lam ⟨k.val + 1, hk⟩ ≤ lam k := hlam_anti (Nat.le_succ k.val)
       linarith
     · linarith [hlam_nonneg k]
   have hsum_lam : ∑ r : Fin n, lam r = 1 := by
@@ -794,8 +794,8 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
   let n := Module.finrank ℂ V
   let e : Fin n → K := fun i ↦ (h.eigenvectorBasis rfl i : K)
   let lam : Fin n → ℝ := fun i ↦ h.eigenvalues rfl i
-  let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.1 + 1 < n then lam ⟨k.1 + 1, h'⟩ else 0
-  let p : Fin n → ℝ := fun k ↦ w k * ((k.1 : ℝ) + 1)
+  let w : Fin n → ℝ := fun k ↦ lam k - if h' : k.val + 1 < n then lam ⟨k.val + 1, h'⟩ else 0
+  let p : Fin n → ℝ := fun k ↦ w k * ((k.val : ℝ) + 1)
   have he : ∀ r s : Fin n, ⟪e r, e s⟫_ℂ = if r = s then 1 else 0 := fun r s ↦ by
     change ⟪h.eigenvectorBasis rfl r, h.eigenvectorBasis rfl s⟫_ℂ = _
     exact orthonormal_iff_ite.mp (h.eigenvectorBasis rfl).orthonormal r s
@@ -808,7 +808,7 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
   have hw_nonneg : ∀ k : Fin n, 0 ≤ w k := fun k ↦ by
     dsimp only [w]
     split_ifs with hk
-    · have : lam ⟨k.1 + 1, hk⟩ ≤ lam k := h.eigenvalues_antitone rfl (Nat.le_succ k.1)
+    · have : lam ⟨k.val + 1, hk⟩ ≤ lam k := h.eigenvalues_antitone rfl (Nat.le_succ k.val)
       linarith
     · linarith [hlam_nonneg k]
   have hp_nonneg : ∀ k : Fin n, 0 ≤ p k := fun k ↦ mul_nonneg (hw_nonneg k) (by positivity)
@@ -822,20 +822,20 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
     simp_rw [h3] at h2
     exact h2.symm
   have hcard : ∀ k : Fin n,
-      (∑ _s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k), (1 : ℝ)) = (k.1 : ℝ) + 1 := by
+      (∑ _s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k), (1 : ℝ)) = (k.val : ℝ) + 1 := by
     intro k
-    have hbij : (Finset.univ.filter (fun s : Fin n ↦ s ≤ k)).card = k.1 + 1 := by
+    have hbij : (Finset.univ.filter (fun s : Fin n ↦ s ≤ k)).card = k.val + 1 := by
       have hset : Finset.univ.filter (fun s : Fin n ↦ s ≤ k) =
-          Finset.map ⟨fun i : Fin (k.1 + 1) ↦ ⟨i.1, lt_of_lt_of_le i.2 k.2⟩,
+          Finset.map ⟨fun i : Fin (k.val + 1) ↦ ⟨i.val, lt_of_lt_of_le i.isLt k.isLt⟩,
             fun i j hij ↦ Fin.ext (Fin.mk.inj hij)⟩ Finset.univ := by
         ext s
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
         constructor
         · intro hs
-          exact ⟨⟨s.1, Nat.lt_succ_of_le hs⟩, rfl⟩
+          exact ⟨⟨s.val, Nat.lt_succ_of_le hs⟩, rfl⟩
         · rintro ⟨i, hi⟩
-          have : s.1 = i.1 := congrArg Fin.val hi.symm
-          exact Nat.le_of_lt_succ (this ▸ i.2)
+          have : s.val = i.val := congrArg Fin.val hi.symm
+          exact Nat.le_of_lt_succ (this ▸ i.isLt)
       rw [hset, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     simp [hbij]
   have hsum_p : ∑ k : Fin n, p k = 1 := by
@@ -853,11 +853,11 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
       _ = 1 := hsum_lam
   let a : Fin n → ℝ := fun k ↦
     (∑ s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k), (⟪e s, H₀ (e s)⟫_ℂ).re) /
-      ((k.1 : ℝ) + 1)
+      ((k.val : ℝ) + 1)
   let b : Fin n → ℝ := fun k ↦
     (∑ j : Fin m, ∑ s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k),
       ‖U j (e s) - ∑ r ∈ Finset.univ.filter (fun r : Fin n ↦ r ≤ k),
-        ⟪e r, U j (e s)⟫_ℂ • e r‖ ^ 2) / ((k.1 : ℝ) + 1)
+        ⟪e r, U j (e s)⟫_ℂ • e r‖ ^ 2) / ((k.val : ℝ) + 1)
   have ha_nonneg : ∀ k : Fin n, 0 ≤ a k := fun k ↦
     div_nonneg (Finset.sum_nonneg fun s _ ↦
       (Complex.nonneg_iff.mp
@@ -872,7 +872,7 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
           = ∑ k : Fin n, w k *
               (∑ s ∈ Finset.univ.filter (· ≤ k), (⟪e s, H₀ (e s)⟫_ℂ).re) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hkpos : ((k.1 : ℝ) + 1) ≠ 0 := by positivity
+            have hkpos : ((k.val : ℝ) + 1) ≠ 0 := by positivity
             dsimp only [p, a]; field_simp [hkpos]
         _ = ∑ k : Fin n, ∑ s : Fin n,
               (if s ≤ k then w k * (⟪e s, H₀ (e s)⟫_ℂ).re else 0) := by
@@ -898,7 +898,7 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
               ‖U j (e s) - ∑ r ∈ Finset.univ.filter (· ≤ k),
                 ⟪e r, U j (e s)⟫_ℂ • e r‖ ^ 2) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hkpos : ((k.1 : ℝ) + 1) ≠ 0 := by positivity
+            have hkpos : ((k.val : ℝ) + 1) ≠ 0 := by positivity
             dsimp only [p, b]; field_simp [hkpos]
         _ = ∑ k : Fin n, ∑ j : Fin m, w k * (∑ s ∈ Finset.univ.filter (· ≤ k),
               ‖U j (e s) - ∑ r ∈ Finset.univ.filter (· ≤ k),
@@ -953,33 +953,33 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
   have hb_le : b k ≤ η := by
     have : b k / η ≤ 1 := by linarith [div_nonneg (ha_nonneg k) hMδ.le]
     exact (div_le_one hη).mp this
-  let emb : Fin (k.1 + 1) ↪ Fin n :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 k.2⟩, fun i j hij ↦ Fin.ext (Fin.mk.inj hij)⟩
+  let emb : Fin (k.val + 1) ↪ Fin n :=
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt k.isLt⟩, fun i j hij ↦ Fin.ext (Fin.mk.inj hij)⟩
   have hfilter_eq :
       Finset.univ.filter (fun s : Fin n ↦ s ≤ k) = Finset.map emb Finset.univ := by
     ext s
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
-    · intro hs; exact ⟨⟨s.1, Nat.lt_succ_of_le hs⟩, rfl⟩
+    · intro hs; exact ⟨⟨s.val, Nat.lt_succ_of_le hs⟩, rfl⟩
     · rintro ⟨i, hi⟩
-      have : s.1 = i.1 := congrArg Fin.val hi.symm
-      exact Nat.le_of_lt_succ (this ▸ i.2)
-  refine ⟨k.1 + 1, fun s ↦ e (emb s), Nat.succ_pos _, ?_, ?_, ?_⟩
+      have : s.val = i.val := congrArg Fin.val hi.symm
+      exact Nat.le_of_lt_succ (this ▸ i.isLt)
+  refine ⟨k.val + 1, fun s ↦ e (emb s), Nat.succ_pos _, ?_, ?_, ?_⟩
   · intro r s
     rw [he (emb r) (emb s)]
     by_cases hrs : r = s
     · subst hrs; simp
     · simp [hrs, emb.injective.ne hrs]
-  · have hsum_eq : ∑ s : Fin (k.1 + 1), (⟪e (emb s), H₀ (e (emb s))⟫_ℂ).re =
+  · have hsum_eq : ∑ s : Fin (k.val + 1), (⟪e (emb s), H₀ (e (emb s))⟫_ℂ).re =
         ∑ s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k),
           (⟪e s, H₀ (e s)⟫_ℂ).re := by
       rw [hfilter_eq, Finset.sum_map]
     rw [hsum_eq, Nat.cast_add, Nat.cast_one]
-    have hkpos : 0 < (k.1 : ℝ) + 1 := by positivity
+    have hkpos : 0 < (k.val : ℝ) + 1 := by positivity
     exact (div_le_iff₀ hkpos).mp ha_le
-  · have hsum_eq : ∑ j : Fin m, ∑ s : Fin (k.1 + 1),
+  · have hsum_eq : ∑ j : Fin m, ∑ s : Fin (k.val + 1),
         ‖U j (e (emb s)) -
-          ∑ r : Fin (k.1 + 1), ⟪e (emb r), U j (e (emb s))⟫_ℂ • e (emb r)‖ ^ 2 =
+          ∑ r : Fin (k.val + 1), ⟪e (emb r), U j (e (emb s))⟫_ℂ • e (emb r)‖ ^ 2 =
         ∑ j : Fin m, ∑ s ∈ Finset.univ.filter (fun s : Fin n ↦ s ≤ k),
           ‖U j (e s) - ∑ r ∈ Finset.univ.filter (fun r : Fin n ↦ r ≤ k),
             ⟪e r, U j (e s)⟫_ℂ • e r‖ ^ 2 := by
@@ -988,7 +988,7 @@ theorem exists_folner_orthonormal_family {K : Type*} [NormedAddCommGroup K]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
       rw [Finset.sum_map]
     rw [hsum_eq, Nat.cast_add, Nat.cast_one]
-    have hkpos : 0 < (k.1 : ℝ) + 1 := by positivity
+    have hkpos : 0 < (k.val : ℝ) + 1 := by positivity
     exact (div_le_iff₀ hkpos).mp hb_le
 
 end

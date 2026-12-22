@@ -66,6 +66,9 @@ Leibniz, chain-rule, local-maximum, and benchmark properties.
   J. Differential Equations 193 (2003), DOI: `10.1016/s0022-0396(03)00138-4`.
 * M. Bramanti, *An Invitation to Hypoelliptic Operators and Hörmander's Vector Fields*,
   SpringerBriefs in Mathematics, Springer, Cham, 2014, DOI: `10.1007/978-3-319-02087-7`.
+* Mtiri Foued, *Liouville type theorems for stable solutions of the weighted system involving
+  the Grushin operator with negative exponents*, arXiv:2505.05637 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

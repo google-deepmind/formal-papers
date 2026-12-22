@@ -52,6 +52,12 @@ with the odd reflection `y ↦ -f (2 * L - y)` on `[L, 2 * L]`.
   `PaperLib.PeriodicExtension.contDiff_one_oddPeriodicExtend_quadratic`,
   `PaperLib.PeriodicExtension.not_contDiff_two_oddPeriodicExtend_quadratic`: sharpness and
   regularity witnesses.
+
+## References
+
+* Hang Zhou, Yuezhou Ma, Haixu Wu, Haowen Wang, Mingsheng Long, *Unisolver: PDE-Conditional
+  Transformers Towards Universal Neural PDE Solvers*, arXiv:2405.17527 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

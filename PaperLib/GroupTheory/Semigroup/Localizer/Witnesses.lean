@@ -25,6 +25,11 @@ inclusion, and `BrandtSemigroup (Multiplicative ℤ) (Fin 2)`.
   `PowerSemigroup.exists_not_isHereditary_lLoc_nonmonotone`,
   `InverseSemigroup.exists_commInverseSemigroup_Loc_strict_subset`,
   `InverseSemigroup.exists_nontrivial_brandt_localizer`.
+
+## References
+
+* Shuolin Liu, Salvatore Tringali, *Kobayashi's problem for power semigroups of inverse
+  semigroups*, arXiv:2610.29525 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Pointwise
@@ -124,11 +129,11 @@ public theorem exists_idempotent_mem_Loc_powerSemigroup {S : Type*} [InverseSemi
   let A_top : TTop := ⟨idemStab he, trivial⟩; let X_top : TTop := ⟨X, trivial⟩
   have hX_lLoc : X_top ∈ Semigroup.lLoc A_top (fun _ ↦ Set.univ) :=
     Semigroup.mem_lLoc_univ_iff.mpr ⟨Subtype.ext (Semigroup.mem_lLoc_univ_iff.mp hX.1).1,
-      fun Z hAZ ↦ Subtype.ext ((Semigroup.mem_lLoc_univ_iff.mp hX.1).2 Z.1
+      fun Z hAZ ↦ Subtype.ext ((Semigroup.mem_lLoc_univ_iff.mp hX.1).2 Z.val
         (congrArg Subtype.val hAZ))⟩
   have hX_rLoc : X_top ∈ Semigroup.rLoc A_top (fun _ ↦ Set.univ) :=
     Semigroup.mem_rLoc_univ_iff.mpr ⟨Subtype.ext (Semigroup.mem_rLoc_univ_iff.mp hX.2).1,
-      fun Z hZA ↦ Subtype.ext ((Semigroup.mem_rLoc_univ_iff.mp hX.2).2 Z.1
+      fun Z hZA ↦ Subtype.ext ((Semigroup.mem_rLoc_univ_iff.mp hX.2).2 Z.val
         (congrArg Subtype.val hZA))⟩
   have hher_top : ∀ Z : TTop,
       PowerSemigroup.IsHereditary (Subtype.val '' (fun _ : TTop ↦ (Set.univ : Set TTop)) Z) :=

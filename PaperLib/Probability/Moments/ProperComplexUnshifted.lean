@@ -5,8 +5,6 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
-
 /-!
 # Unshifted Mixed and Modulus Moments of Proper Complex Gaussians
 
@@ -43,6 +41,12 @@ sharpness witnesses.
 - `ProbabilityTheory.exists_posDef_finTwo_properComplexGaussian_moments_witness`,
   `ProbabilityTheory.not_posSemidef_neg_one_finOne`,
   `ProbabilityTheory.exists_not_posSemidef_properComplex_moments_counterexample`
+
+## References
+
+* Jianxin Dai, Yuanyuan Wang, Cunhua Pan, Kangda Zhi, Hong Ren, et al., *Reconfigurable
+  Intelligent Surface aided Massive MIMO Systems with Low-Resolution DACs*, arXiv:2103.08871
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -766,7 +770,8 @@ theorem exists_posDef_finTwo_properComplexGaussian_moments_witness :
     (1 : Matrix (Fin 2) (Fin 2) ℂ) + Matrix.of fun i j : Fin 2 ↦ star (g i) * g j
   have hm_ne : m ≠ 0 := by intro h; have h0 := congrFun h 0; simp [m] at h0
   have hC01 : C 0 1 ≠ 0 := by simp [C, g]
-  have hC_posDef : C.PosDef := Matrix.PosDef.one.add_posSemidef (TauCeti.posSemidef_rankOne g)
+  have hC_posDef : C.PosDef :=
+    Matrix.PosDef.one.add_posSemidef (Matrix.posSemidef_vecMulVec_star_self g)
   have hC : C.PosSemidef := hC_posDef.posSemidef
   have hC00 : (C 0 0).re = 2 := by simp [C, g]; norm_num
   have hC11 : (C 1 1).re = 2 := by simp [C, g]; norm_num

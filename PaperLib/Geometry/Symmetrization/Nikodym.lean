@@ -80,17 +80,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The restriction of `K.innerSupportFun` to the unit sphere `Metric.sphere (0 : E) 1`, bundled
 as a continuous function `C(Metric.sphere (0 : E) 1, ℝ)`. -/
 noncomputable def innerSupportFunSphere (K : ConvexBody E) : C(sphere (0 : E) 1, ℝ) :=
-  ⟨fun θ ↦ K.innerSupportFun θ.1, K.continuous_innerSupportFun_on_sphere⟩
+  ⟨fun θ ↦ K.innerSupportFun θ.val, K.continuous_innerSupportFun_on_sphere⟩
 
 /-- Definitional unfolding of `ConvexBody.innerSupportFunSphere`. -/
 theorem innerSupportFunSphere_def (K : ConvexBody E) :
     K.innerSupportFunSphere =
-      ⟨fun θ ↦ K.innerSupportFun θ.1, K.continuous_innerSupportFun_on_sphere⟩ := rfl
+      ⟨fun θ ↦ K.innerSupportFun θ.val, K.continuous_innerSupportFun_on_sphere⟩ := rfl
 
 /-- Evaluation of `ConvexBody.innerSupportFunSphere` at a unit vector `θ`. -/
 @[simp, grind =]
 theorem innerSupportFunSphere_apply (K : ConvexBody E) (θ : sphere (0 : E) 1) :
-    K.innerSupportFunSphere θ = K.innerSupportFun θ.1 := rfl
+    K.innerSupportFunSphere θ = K.innerSupportFun θ.val := rfl
 
 /-- Additivity of `ConvexBody.innerSupportFunSphere` under Minkowski addition. -/
 @[simp, grind =]
@@ -490,22 +490,23 @@ theorem nikodymDist_le_mul_dist {R : ℝ} (hR : 0 ≤ R) :
             exact (abs_real_inner_le_norm _ _).trans
               (by rw [hbi_norm, one_mul, ← dist_eq_norm]; exact hxy.le)
           have hsum_mem : ∀ k ≤ d,
-              y + ∑ j : Fin d with j.1 < k, ⟪b j, x - y⟫_ℝ • b j ∈ Bseq k := by
+              y + ∑ j : Fin d with j.val < k, ⟪b j, x - y⟫_ℝ • b j ∈ Bseq k := by
             intro k hk
             induction k with
             | zero => simp [Bseq, hyB]
             | succ m ih =>
               have hm_lt : m < d := Nat.lt_of_succ_le hk
               rw [show Bseq (m + 1) = Bseq m + seg ⟨m, hm_lt⟩ by simp [Bseq, hm_lt]]
-              have hsplit : (Finset.univ.filter fun j : Fin d ↦ j.1 < m + 1) =
-                  insert (⟨m, hm_lt⟩ : Fin d) (Finset.univ.filter fun j : Fin d ↦ j.1 < m) := by
+              have hsplit : (Finset.univ.filter fun j : Fin d ↦ j.val < m + 1) =
+                  insert (⟨m, hm_lt⟩ : Fin d) (Finset.univ.filter fun j : Fin d ↦ j.val < m) := by
                 ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
                   Fin.ext_iff]; omega
               rw [hsplit, Finset.sum_insert (by simp),
                 add_comm (⟪b ⟨m, hm_lt⟩, x - y⟫_ℝ • b ⟨m, hm_lt⟩), ← add_assoc]
               exact ⟨_, ih (Nat.le_of_succ_le hk), _, ⟨_, hcoord ⟨m, hm_lt⟩, rfl⟩, rfl⟩
           have hall := hsum_mem d le_rfl
-          have huniv : (Finset.univ.filter fun j : Fin d ↦ j.1 < d) = Finset.univ := by ext j; simp
+          have huniv : (Finset.univ.filter fun j : Fin d ↦ j.val < d) = Finset.univ := by
+              ext j; simp
           rwa [huniv, b.sum_repr' (x - y), add_sub_cancel] at hall
         have htele : ∀ k ≤ d, volume.real (Bseq k \ (B : Set E)) ≤
             (k : ℝ) * (2 * ε * volume.real (Metric.closedBall (0 : (ℝ ∙ b i₀)ᗮ)
@@ -805,7 +806,7 @@ theorem dist_closedBall_one_le_mul_nikodymDist_rpow [Nontrivial E] :
   · rw [show r = 0 from hr0.symm]
     exact mul_nonneg hC_pos.le (Real.rpow_nonneg (nikodymDist_nonneg K D) p)
   · have hvol_lower : c * r ^ (((d : ℝ) + 1) / 2) ≤ nikodymDist K D := by
-      let φ : sphere (0 : E) 1 → ℝ := fun θ ↦ |K.innerSupportFun θ.1 - D.innerSupportFun θ.1|
+      let φ : sphere (0 : E) 1 → ℝ := fun θ ↦ |K.innerSupportFun θ.val - D.innerSupportFun θ.val|
       have hφ_cont : Continuous φ :=
         (K.continuous_innerSupportFun_on_sphere.sub D.continuous_innerSupportFun_on_sphere).abs
       obtain ⟨θ₀, -, hθ₀_max⟩ := isCompact_univ.exists_isMaxOn
@@ -817,10 +818,10 @@ theorem dist_closedBall_one_le_mul_nikodymDist_rpow [Nontrivial E] :
             (by rintro _ ⟨θ, hθ, rfl⟩; exact hθ₀_max (mem_univ (⟨θ, hθ⟩ : sphere (0 : E) 1))))
           (le_csSup ⟨φ θ₀, by
             rintro _ ⟨θ, hθ, rfl⟩; exact hθ₀_max (mem_univ (⟨θ, hθ⟩ : sphere (0 : E) 1))⟩
-            ⟨θ₀.1, θ₀.2, rfl⟩)
-      have hθ₀_norm : ‖θ₀.1‖ = 1 := mem_sphere_zero_iff_norm.mp θ₀.2
+            ⟨θ₀.val, θ₀.property, rfl⟩)
+      have hθ₀_norm : ‖θ₀.val‖ = 1 := mem_sphere_zero_iff_norm.mp θ₀.property
       have hD_sup : ∀ u : E, D.innerSupportFun u = ‖u‖ := fun u ↦ by simp [D]
-      have hθ₀_val : |K.innerSupportFun θ₀.1 - 1| = r := by
+      have hθ₀_val : |K.innerSupportFun θ₀.val - 1| = r := by
         simpa [φ, hD_sup, hθ₀_norm] using hr_eq_φ.symm
       have hin : Metric.closedBall (0 : E) (1 - r) ⊆ (K : Set E) := by
         have hle_cb : closedBall (0 : E) _ (by linarith : 0 ≤ 1 - r) ≤ K := by
@@ -836,13 +837,14 @@ theorem dist_closedBall_one_le_mul_nikodymDist_rpow [Nontrivial E] :
             let θ : sphere (0 : E) 1 := ⟨‖u‖⁻¹ • u, by
               rw [mem_sphere_zero_iff_norm, norm_smul,
                 Real.norm_of_nonneg (inv_nonneg.mpr hu_pos.le), inv_mul_cancel₀ hu_pos.ne']⟩
-            have hθ_le : |K.innerSupportFun θ.1 - 1| ≤ r := by
+            have hθ_le : |K.innerSupportFun θ.val - 1| ≤ r := by
               rw [hr_eq_φ]
-              simpa [φ, hD_sup, mem_sphere_zero_iff_norm.mp θ.2] using hθ₀_max (mem_univ θ)
-            have h1 : 1 - r ≤ K.innerSupportFun θ.1 := by linarith [(abs_le.mp hθ_le).1]
-            have hK_smul : K.innerSupportFun u = ‖u‖ * K.innerSupportFun θ.1 := by
-              conv_lhs => rw [show u = ‖u‖ • θ.1 by simp [θ, smul_smul, mul_inv_cancel₀ hu_pos.ne']]
-              exact K.innerSupportFun_smul_of_nonneg θ.1 hu_pos.le
+              simpa [φ, hD_sup, mem_sphere_zero_iff_norm.mp θ.property] using hθ₀_max (mem_univ θ)
+            have h1 : 1 - r ≤ K.innerSupportFun θ.val := by linarith [(abs_le.mp hθ_le).1]
+            have hK_smul : K.innerSupportFun u = ‖u‖ * K.innerSupportFun θ.val := by
+              conv_lhs => rw [show u =
+                  ‖u‖ • θ.val by simp [θ, smul_smul, mul_inv_cancel₀ hu_pos.ne']]
+              exact K.innerSupportFun_smul_of_nonneg θ.val hu_pos.le
             rw [hK_smul]; nlinarith [hu_pos]
         exact fun x hx ↦ hle_cb (show x ∈ (closedBall (0 : E) _ (by linarith : 0 ≤
           1 - r) : Set E) by
@@ -867,11 +869,11 @@ theorem dist_closedBall_one_le_mul_nikodymDist_rpow [Nontrivial E] :
         rw [hdim_v, volume_real_orth_closedBall_eq hv he₀ 1, div_pow, ← hpow_eq]
         dsimp only [c, ω]; rw [div_pow, one_pow]; ring
       rcases eq_or_eq_neg_of_abs_eq hθ₀_val with houter | hinner
-      · obtain ⟨a, haK, ha_inner⟩ := K.exists_mem_inner_eq_innerSupportFun θ₀.1
+      · obtain ⟨a, haK, ha_inner⟩ := K.exists_mem_inner_eq_innerSupportFun θ₀.val
         have ha_norm : 1 + r ≤ ‖a‖ := by
-          have hcs := abs_real_inner_le_norm a θ₀.1
+          have hcs := abs_real_inner_le_norm a θ₀.val
           rw [hθ₀_norm, mul_one, ha_inner] at hcs
-          linarith [le_abs_self (K.innerSupportFun θ₀.1)]
+          linarith [le_abs_self (K.innerSupportFun θ₀.val)]
         have ha_pos : 0 < ‖a‖ := by linarith
         set e : E := ‖a‖⁻¹ • a
         have he : ‖e‖ = 1 := by
@@ -888,8 +890,8 @@ theorem dist_closedBall_one_le_mul_nikodymDist_rpow [Nontrivial E] :
         linarith [measureReal_nonneg (μ := (volume : Measure E))
           (s := Metric.closedBall (0 : E) 1 \ (K : Set E))]
       · have hcap := cap_volume_inner_lower_bound hr_pos hdist_le hθ₀_norm (by linarith)
-        have hrad_le : (Real.sqrt r / 9) ^ Module.finrank ℝ (ℝ ∙ θ₀.1)ᗮ ≤
-            (Real.sqrt r / 2) ^ Module.finrank ℝ (ℝ ∙ θ₀.1)ᗮ :=
+        have hrad_le : (Real.sqrt r / 9) ^ Module.finrank ℝ (ℝ ∙ θ₀.val)ᗮ ≤
+            (Real.sqrt r / 2) ^ Module.finrank ℝ (ℝ ∙ θ₀.val)ᗮ :=
           pow_le_pow_left₀ (by positivity)
             (div_le_div_of_nonneg_left (Real.sqrt_nonneg r) (by positivity) (by norm_num)) _
         have hmono := (mul_le_mul_of_nonneg_left
@@ -1178,7 +1180,7 @@ theorem tendsto_iff_tendsto_nikodymDist_of_nonempty_interior {ι : Type*} {l : F
     · have hcont_N : Continuous fun A : ConvexBody E ↦ nikodymDist A L :=
         continuous_nikodymDist.comp (continuous_id.prodMk continuous_const)
       obtain ⟨A₀, hA₀T, hA₀_min⟩ :=
-        hT_cpt.exists_isMinOn (Set.nonempty_iff_ne_empty.mpr hT_empty) hcont_N.continuousOn
+        hT_cpt.exists_isMinOn (Set.ne_empty_iff_nonempty.mp hT_empty) hcont_N.continuousOn
       have hA₀_int : (interior (A₀ : Set E)).Nonempty :=
         ⟨x₀, interior_mono hA₀T.1.1 (mem_interior_iff_mem_nhds.mpr (closedBall_mem_nhds x₀ hr_pos))⟩
       have hA₀_ne : A₀ ≠ L := fun hEq ↦ hA₀T.2 (hEq ▸ Metric.mem_ball_self hε)
@@ -1195,8 +1197,8 @@ Hausdorff topology if and only if the Nikodým distance to the limit tends to `0
 theorem tendsto_subtype_nonempty_interior_iff {ι : Type*} {l : Filter ι}
     {K : ι → {A : ConvexBody E // (interior (A : Set E)).Nonempty}}
     {L : {A : ConvexBody E // (interior (A : Set E)).Nonempty}} :
-    Tendsto K l (𝓝 L) ↔ Tendsto (fun i ↦ nikodymDist (K i).1 L.1) l (𝓝 0) := by
-  rw [tendsto_subtype_rng, tendsto_iff_tendsto_nikodymDist_of_nonempty_interior L.2]
+    Tendsto K l (𝓝 L) ↔ Tendsto (fun i ↦ nikodymDist (K i).val L.val) l (𝓝 0) := by
+  rw [tendsto_subtype_rng, tendsto_iff_tendsto_nikodymDist_of_nonempty_interior L.property]
 
 end FullDimensionalEquivalence
 

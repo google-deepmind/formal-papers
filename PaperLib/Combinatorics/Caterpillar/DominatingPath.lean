@@ -34,6 +34,12 @@ standard Lean axioms:
   a spanning caterpillar `T ≤ G` on arbitrary (not necessarily finite) vertex types.
 - `SimpleGraph.Walk.IsPath.exists_isSpanning_isCaterpillar`: `SimpleGraph.Subgraph` formulation
   producing `H : G.Subgraph` with `H.IsSpanning` and `H.coe.IsCaterpillar`.
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -191,7 +197,7 @@ theorem Walk.IsPath.exists_isCaterpillar_le {V : Type*} {G : SimpleGraph V} {u v
     exact hab (((hadj_notS hnw).mp ha).trans ((hadj_notS hnw).mp hb).symm)
   let eSub : T.induce S ≃g p.toSubgraph.coe :=
     { toEquiv := Equiv.refl S
-      map_rel_iff' := fun {a b} ↦ (hadj_S a.2 b.2).symm }
+      map_rel_iff' := fun {a b} ↦ (hadj_S a.property b.property).symm }
   let ePath : T.induce S ≃g pathGraph (p.length + 1) :=
     eSub.trans hp.pathGraphIsoToSubgraph.symm
   have hTreeS : (T.induce S).IsTree :=
@@ -280,7 +286,7 @@ theorem Walk.IsPath.exists_isCaterpillar_le {V : Type*} {G : SimpleGraph V} {u v
       have hp3 : (pathGraph (p.length + 1)).Adj (ePath ⟨w, hw⟩) (ePath ⟨u₃, hu3⟩) :=
         ePath.map_adj_iff.mpr h3
       rw [pathGraph_adj] at hp1 hp2 hp3
-      have ne_val : ∀ {a b : S}, a.1 ≠ b.1 → (ePath a).1 ≠ (ePath b).1 :=
+      have ne_val : ∀ {a b : S}, a.val ≠ b.val → (ePath a).val ≠ (ePath b).val :=
         fun hab heq ↦ hab (congrArg Subtype.val (ePath.injective (Fin.ext heq)))
       have := ne_val (a := ⟨u₁, hu1⟩) (b := ⟨u₂, hu2⟩) h12
       have := ne_val (a := ⟨u₁, hu1⟩) (b := ⟨u₃, hu3⟩) h13

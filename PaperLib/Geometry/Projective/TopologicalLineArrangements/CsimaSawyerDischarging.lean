@@ -40,6 +40,8 @@ arrangement $\mathcal{A}$ not combinatorially isomorphic to the $7$-line Kelly�
   (1993), 187–202, DOI `10.1007/BF02189318`.
 - L. M. Kelly and W. O. J. Moser, *On the number of ordinary lines determined by $n$ points*,
   Canad. J. Math. **10** (1958), 210–219, DOI `10.4153/CJM-1958-024-6`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,20 +206,20 @@ private lemma isCombIso_image_homeomorph
       exact ⟨L₁, hL₁, L₂, hL₂, fun h ↦ hne (by rw [h]), h1 ▸ hp1, h2 ▸ hp2⟩
   rw [isCombIso_def]
   exact ⟨
-    { toFun := fun L ↦ ⟨e '' L.1, ⟨L.1, L.2, rfl⟩⟩
-      invFun := fun M ↦ ⟨e.symm '' M.1, by
-        obtain ⟨L, hL, hML⟩ := M.2
-        have heq : e.symm '' M.1 = L := by
+    { toFun := fun L ↦ ⟨e '' L.val, ⟨L.val, L.property, rfl⟩⟩
+      invFun := fun M ↦ ⟨e.symm '' M.val, by
+        obtain ⟨L, hL, hML⟩ := M.property
+        have heq : e.symm '' M.val = L := by
           rw [← hML, ← Set.image_comp]; ext x; simp
         rwa [heq]⟩
-      left_inv := fun L ↦ Subtype.ext (by change e.symm '' (e '' L.1) = L.1; ext x; simp)
-      right_inv := fun M ↦ Subtype.ext (by change e '' (e.symm '' M.1) = M.1; ext y; simp) },
-    { toFun := fun v ↦ ⟨e v.1, (hV_iff v.1).mp v.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, (hV_iff (e.symm w.1)).mpr (by simp)⟩
-      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) },
+      left_inv := fun L ↦ Subtype.ext (by change e.symm '' (e '' L.val) = L.val; ext x; simp)
+      right_inv := fun M ↦ Subtype.ext (by change e '' (e.symm '' M.val) = M.val; ext y; simp) },
+    { toFun := fun v ↦ ⟨e v.val, (hV_iff v.val).mp v.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, (hV_iff (e.symm w.val)).mpr (by simp)⟩
+      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) },
     fun v L ↦ by
-      change v.1 ∈ L.1 ↔ e v.1 ∈ e '' L.1
+      change v.val ∈ L.val ↔ e v.val ∈ e '' L.val
       exact (e.injective.mem_set_image).symm⟩
 
 /-- **Csima–Sawyer bound for crossing pseudoline arrangements** on any topological space `X`. -/

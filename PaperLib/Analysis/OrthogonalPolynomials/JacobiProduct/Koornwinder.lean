@@ -19,6 +19,11 @@ Jacobi ODE on `(-1, 1)` followed by closure to `[-1, 1]`.
 ## Main declarations
 
 * `Polynomial.jacobiPoly_div_eval_one_mul_eq_integral`.
+
+## References
+
+* K. Castillo, P.-C. Hang, *Equal-Phase Monotonicity for Weighted Jacobi-Radau Functions and
+  Jacobi Lebesgue Constants*, arXiv:2609.13030 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -47,6 +47,12 @@ Karniadakis 2022), under standard Lean axioms (`propext`, `Classical.choice`, `Q
 - `NeuralNetwork.exists_singleHiddenLayerZeroBias_c1_poly_approx_compact`
 - `NeuralNetwork.exists_singleHiddenLayer_c1_poly_approx_compact`
 - `NeuralNetwork.exists_tanh_c1_approx_witness`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Yuanyuan Shi, Miroslav Krstic, *Adaptive Neural-Operator
+  Backstepping Control of a Benchmark Hyperbolic PDE*, arXiv:2401.07862 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

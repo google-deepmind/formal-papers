@@ -48,6 +48,12 @@ with explicit supergradient components `MeasureTheory.burkholderGradX` and
   `MeasureTheory.abs_burkholderGradY_le`, `MeasureTheory.measurable_burkholderLpBellman`,
   `MeasureTheory.measurable_burkholderGradX`, `MeasureTheory.measurable_burkholderGradY`.
 * `MeasureTheory.abs_rpow_sub_le_burkholderLpBellman`, `MeasureTheory.burkholderLpBellman_add_le`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

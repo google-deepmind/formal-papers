@@ -93,6 +93,11 @@ arbitrary, possibly infinite-dimensional vector spaces `U` and `V`):
   `LinearMap.not_exists_finrank_range_le_hankelShiftFamily`,
   `LinearMap.nonLldPairWitness`, `LinearMap.not_isLocallyLinearlyDependent_nonLldPairWitness`,
   `LinearMap.finrank_range_nonLldPairWitness_zero`.
+
+## References
+
+* Benjamin Bachner, *Linear sofic representations of amenable algebras*, arXiv:2602.05039 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,7 +398,7 @@ theorem exists_finrank_range_le_of_finite [Finite K] {d : ℕ}
     rw [Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ, Fintype.card_fun,
       Fintype.card_fin]
   have hex_u : ∀ α : A, ∃ u : Fin d → U,
-      LinearIndependent K (fun j ↦ (∑ i, α.1 i • T i) (u j)) := by
+      LinearIndependent K (fun j ↦ (∑ i, α.val i • T i) (u j)) := by
     intro ⟨α, hα⟩
     have hαne : α ≠ 0 := Finset.ne_of_mem_erase hα
     have hnot : ¬ (Module.Finite K (LinearMap.range (∑ i, α i • T i)) ∧
@@ -401,7 +406,7 @@ theorem exists_finrank_range_le_of_finite [Finite K] {d : ℕ}
       fun ⟨hf, hl⟩ ↦ absurd hl (not_le_of_gt (hcontra α hαne hf))
     obtain ⟨f, hf⟩ :=
       exists_linearIndependent_of_not_finite_or_le hd (LinearMap.range (∑ i, α i • T i)) hnot
-    have hmem : ∀ j, ∃ x : U, (∑ i, α i • T i) x = (f j : V) := fun j ↦ (f j).2
+    have hmem : ∀ j, ∃ x : U, (∑ i, α i • T i) x = (f j : V) := fun j ↦ (f j).property
     choose u hu using hmem
     refine ⟨u, ?_⟩
     have hsub : (fun j ↦ (∑ i, α i • T i) (u j)) = (↑) ∘ f := funext hu
@@ -527,17 +532,17 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
     (hmax : ∀ u : U,
       Module.finrank K (Submodule.span K (Set.range fun i ↦ T i u)) ≤
         Module.finrank K (Submodule.span K (Set.range fun i ↦ T i u₀)))
-    {I : Finset (Fin d)} (hI_ind : LinearIndependent K (fun i : I ↦ T i.1 u₀))
-    (hI_span : Submodule.span K (Set.range fun i : I ↦ T i.1 u₀) =
+    {I : Finset (Fin d)} (hI_ind : LinearIndependent K (fun i : I ↦ T i.val u₀))
+    (hI_span : Submodule.span K (Set.range fun i : I ↦ T i.val u₀) =
       Submodule.span K (Set.range fun i ↦ T i u₀))
     (S : U →ₗ[K] V) (hS_range : ∀ u : U, S u ∈ Submodule.span K (Set.range fun i ↦ T i u))
     (hSu₀ : S u₀ = 0) (v : U) :
     S v ∈ Submodule.span K (Set.range fun i ↦ T i u₀) := by
   classical
   let E : Submodule K V := Submodule.span K (Set.range fun i ↦ T i u₀)
-  let b0 : Basis I K (Submodule.span K (Set.range fun i : I ↦ T i.1 u₀)) := Basis.span hI_ind
+  let b0 : Basis I K (Submodule.span K (Set.range fun i : I ↦ T i.val u₀)) := Basis.span hI_ind
   let b : Basis I K E := b0.map (LinearEquiv.ofEq _ _ hI_span)
-  have hb_apply : ∀ i : I, (b i : V) = T i.1 u₀ := fun i ↦ by
+  have hb_apply : ∀ i : I, (b i : V) = T i.val u₀ := fun i ↦ by
     simp [b, b0]
   have hE_fin : Module.Finite K E := Module.Finite.of_basis b
   have hI_card : Fintype.card I = Module.finrank K E := (Module.finrank_eq_card_basis b).symm
@@ -547,7 +552,7 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
   rw [← Submodule.projectionOnto_apply_eq_zero_iff (p := F) (q := E) hEF.symm]
   rw [← Module.forall_dual_apply_eq_zero_iff K (πF (S v))]
   intro φ
-  let B : Matrix I I K := Matrix.of fun j i ↦ b.repr (πE (T i.1 v)) j
+  let B : Matrix I I K := Matrix.of fun j i ↦ b.repr (πE (T i.val v)) j
   let P : Matrix I I (Polynomial K) :=
     (1 : Matrix I I (Polynomial K)) + (Polynomial.X : Polynomial K) • B.map Polynomial.C
   let p : Polynomial K := P.det
@@ -565,7 +570,7 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
   let qLhs : Polynomial K := p * Polynomial.C (φ (πF (S v)))
   let qRhs : Polynomial K :=
     Polynomial.X * ∑ i : I,
-      (P.adjugate *ᵥ (fun j ↦ Polynomial.C (yE j))) i * Polynomial.C (φ (πF (T i.1 v)))
+      (P.adjugate *ᵥ (fun j ↦ Polynomial.C (yE j))) i * Polynomial.C (φ (πF (T i.val v)))
   have hgood : Set.Infinite {lam : K | lam ≠ 0 ∧ p.eval lam ≠ 0} := by
     have hsub :
         ({lam : K | lam ≠ 0 ∧ p.eval lam ≠ 0})ᶜ ⊆ ({0} ∪ (p.roots.toFinset : Set K)) := by
@@ -585,35 +590,32 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
     have hM_det : M.det = p.eval lam := (hp_eval lam).symm
     have hM_ne : M.det ≠ 0 := hM_det ▸ hp_lam
     have hπE_Tu : ∀ i : I,
-        b.repr (πE (T i.1 (u₀ + lam • v))) = fun j ↦ M j i := by
+        b.repr (πE (T i.val (u₀ + lam • v))) = fun j ↦ M j i := by
       intro i
       ext j
-      have hTi_mem : T i.1 u₀ ∈ E := Submodule.subset_span ⟨i.1, rfl⟩
-      have hπE_u₀ : πE (T i.1 u₀) = b i := by
+      have hTi_mem : T i.val u₀ ∈ E := Submodule.subset_span ⟨i.val, rfl⟩
+      have hπE_u₀ : πE (T i.val u₀) = b i := by
         rw [Submodule.projectionOnto_apply_of_mem_left hEF hTi_mem]
         ext
         exact (hb_apply i).symm
-      simp only [map_add, map_smul, hπE_u₀, Basis.repr_self, Finsupp.add_apply,
-        Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, M, Matrix.add_apply,
+      simp only [map_add, map_smul, hπE_u₀, Basis.repr_self, add_apply,
+        smul_apply, Finsupp.single_apply, smul_eq_mul, M, Matrix.add_apply,
         Matrix.one_apply, Matrix.smul_apply, B, Matrix.of_apply]
-      by_cases hji : j = i
-      · subst hji; simp
-      · simp [hji, Ne.symm hji]
-    have hInd_lam : LinearIndependent K (fun i : I ↦ T i.1 (u₀ + lam • v)) := by
+    have hInd_lam : LinearIndependent K (fun i : I ↦ T i.val (u₀ + lam • v)) := by
       rw [Fintype.linearIndependent_iff]
       intro c hc
-      have hπE_sum : ∑ i : I, c i • πE (T i.1 (u₀ + lam • v)) = 0 := by
+      have hπE_sum : ∑ i : I, c i • πE (T i.val (u₀ + lam • v)) = 0 := by
         calc
-          ∑ i : I, c i • πE (T i.1 (u₀ + lam • v))
-              = πE (∑ i : I, c i • T i.1 (u₀ + lam • v)) := by
+          ∑ i : I, c i • πE (T i.val (u₀ + lam • v))
+              = πE (∑ i : I, c i • T i.val (u₀ + lam • v)) := by
                   rw [map_sum]
                   refine Finset.sum_congr rfl fun i _ ↦ (map_smul πE (c i) _).symm
           _ = 0 := by rw [hc, map_zero]
       have hM_c : M *ᵥ c = 0 := by
         ext j
         have h0 := congr_arg (fun z ↦ b.repr z j) hπE_sum
-        rw [map_sum, map_zero, Finsupp.coe_zero, Pi.zero_apply, Finset.sum_apply'] at h0
-        simp_rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hπE_Tu] at h0
+        rw [map_sum, map_zero, FunLike.coe_zero, Pi.zero_apply, sum_apply] at h0
+        simp_rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hπE_Tu] at h0
         simpa [Matrix.mulVec, dotProduct, mul_comm] using h0
       have hadj : M.det • c = 0 := by
         calc
@@ -626,9 +628,9 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
       simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mul_eq_zero, hM_ne, false_or] at hi
       exact hi
     let E_lam : Submodule K V := Submodule.span K (Set.range fun i ↦ T i (u₀ + lam • v))
-    let E_I : Submodule K V := Submodule.span K (Set.range fun i : I ↦ T i.1 (u₀ + lam • v))
+    let E_I : Submodule K V := Submodule.span K (Set.range fun i : I ↦ T i.val (u₀ + lam • v))
     have hEI_le : E_I ≤ E_lam :=
-      Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩)
+      Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩)
     have hE_lam_fin : Module.Finite K E_lam := Module.Finite.span_of_finite K (Set.finite_range _)
     have hEI_dim : Module.finrank K E_I = Fintype.card I := by
       simpa [E_I] using finrank_span_eq_card hInd_lam
@@ -644,9 +646,9 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
     have hMc : M *ᵥ c = lam • yE := by
       ext j
       have h0 := congr_arg (fun z ↦ b.repr (πE z) j) hc
-      rw [map_sum, map_sum, Finset.sum_apply', map_smul, map_smul,
-        Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at h0
-      simp_rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hπE_Tu] at h0
+      rw [map_sum, map_sum, sum_apply, map_smul, map_smul,
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at h0
+      simp_rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hπE_Tu] at h0
       simpa [Matrix.mulVec, dotProduct, yE, mul_comm] using h0
     have hdet_c : p.eval lam • c = lam • (M.adjugate *ᵥ yE) := by
       calc
@@ -656,33 +658,33 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
         _ = M.adjugate *ᵥ (M *ᵥ c) := by rw [Matrix.mulVec_mulVec]
         _ = M.adjugate *ᵥ (lam • yE) := by rw [hMc]
         _ = lam • (M.adjugate *ᵥ yE) := by rw [Matrix.mulVec_smul]
-    have hπF_eq : πF (S v) = ∑ i : I, c i • πF (T i.1 v) := by
+    have hπF_eq : πF (S v) = ∑ i : I, c i • πF (T i.val v) := by
       have h0 := congr_arg πF hc
-      have hπF_Tu : ∀ i : I, πF (T i.1 (u₀ + lam • v)) = lam • πF (T i.1 v) := by
+      have hπF_Tu : ∀ i : I, πF (T i.val (u₀ + lam • v)) = lam • πF (T i.val v) := by
         intro i
-        have hmem : T i.1 u₀ ∈ E := Submodule.subset_span ⟨i.1, rfl⟩
-        have hzero : πF (T i.1 u₀) = 0 :=
+        have hmem : T i.val u₀ ∈ E := Submodule.subset_span ⟨i.val, rfl⟩
+        have hzero : πF (T i.val u₀) = 0 :=
           Submodule.projectionOnto_apply_of_mem_right hEF.symm hmem
         simp [map_add, map_smul, hzero]
       rw [map_sum, map_smul] at h0
-      have h1 : (∑ i : I, πF (c i • T i.1 (u₀ + lam • v))) =
-          lam • ∑ i : I, c i • πF (T i.1 v) := by
+      have h1 : (∑ i : I, πF (c i • T i.val (u₀ + lam • v))) =
+          lam • ∑ i : I, c i • πF (T i.val v) := by
         rw [Finset.smul_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_smul, hπF_Tu i, smul_comm]
       exact smul_right_injective F hlam_ne (h1.symm.trans h0).symm
     have hp_πF : p.eval lam • πF (S v) =
-        lam • ∑ i : I, (M.adjugate *ᵥ yE) i • πF (T i.1 v) := by
+        lam • ∑ i : I, (M.adjugate *ᵥ yE) i • πF (T i.val v) := by
       calc
-        p.eval lam • πF (S v) = ∑ i : I, (p.eval lam * c i) • πF (T i.1 v) := by
+        p.eval lam • πF (S v) = ∑ i : I, (p.eval lam * c i) • πF (T i.val v) := by
           rw [hπF_eq, Finset.smul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul]
-        _ = ∑ i : I, (lam * (M.adjugate *ᵥ yE) i) • πF (T i.1 v) := by
+        _ = ∑ i : I, (lam * (M.adjugate *ᵥ yE) i) • πF (T i.val v) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           have hi := congrFun hdet_c i
           simp only [Pi.smul_apply, smul_eq_mul] at hi
           rw [hi]
-        _ = lam • ∑ i : I, (M.adjugate *ᵥ yE) i • πF (T i.1 v) := by
+        _ = lam • ∑ i : I, (M.adjugate *ᵥ yE) i • πF (T i.val v) := by
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul]
     have hφ := congr_arg φ hp_πF
@@ -694,7 +696,7 @@ private theorem exists_mem_span_of_infinite_aux {d : ℕ} {T : Fin d → (U →�
         split_ifs <;> simp [mul_comm]
       rw [← hPM, ← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply]
     have heval_rhs : qRhs.eval lam =
-        lam * ∑ i : I, (M.adjugate *ᵥ yE) i * φ (πF (T i.1 v)) := by
+        lam * ∑ i : I, (M.adjugate *ᵥ yE) i * φ (πF (T i.val v)) := by
       rw [← Polynomial.coe_evalRingHom]
       simp only [qRhs, map_mul, map_sum, Polynomial.coe_evalRingHom, Polynomial.eval_X,
         Polynomial.eval_C]
@@ -730,7 +732,7 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
     change Module.finrank K (E_at u) ≤ d - 1 at hle
     omega
   let Kset : Finset (Fin d) :=
-    Finset.univ.filter fun k ↦ ∃ u : U, Module.finrank K (E_at u) = k.1
+    Finset.univ.filter fun k ↦ ∃ u : U, Module.finrank K (E_at u) = k.val
   have hKset : Kset.Nonempty :=
     ⟨⟨Module.finrank K (E_at 0), hlt 0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, 0, rfl⟩⟩
   let kmax := Kset.max' hKset
@@ -741,7 +743,7 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
     have hu_mem : (⟨Module.finrank K (E_at u), hlt u⟩ : Fin d) ∈ Kset :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, u, rfl⟩
     have hle := Finset.le_max' Kset _ hu_mem
-    change Module.finrank K (E_at u) ≤ kmax.1 at hle
+    change Module.finrank K (E_at u) ≤ kmax.val at hle
     omega
   let E : Submodule K V := E_at u₀
   have hE_fin : Module.Finite K E := Module.Finite.span_of_finite K (Set.finite_range _)
@@ -750,20 +752,20 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
     exists_linearIndepOn_extension (K := K) (v := fun i ↦ T i u₀) (s := ∅) (t := Set.univ)
       (linearIndepOn_empty K _) (Set.empty_subset _)
   let I : Finset (Fin d) := s.toFinset
-  have hI_ind : LinearIndependent K (fun i : I ↦ T i.1 u₀) := by
+  have hI_ind : LinearIndependent K (fun i : I ↦ T i.val u₀) := by
     have hsub : LinearIndepOn K (fun i ↦ T i u₀) (I : Set (Fin d)) := by
       simpa [I] using hs_ind
     exact hsub.linearIndependent
-  have hI_span : Submodule.span K (Set.range fun i : I ↦ T i.1 u₀) = E := by
+  have hI_span : Submodule.span K (Set.range fun i : I ↦ T i.val u₀) = E := by
     refine le_antisymm ?_ ?_
     · rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
-      exact Submodule.subset_span ⟨i.1, rfl⟩
+      exact Submodule.subset_span ⟨i.val, rfl⟩
     · rw [Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       have hi : T i u₀ ∈ Submodule.span K ((fun j ↦ T j u₀) '' s) :=
         hs_span ⟨i, Set.mem_univ i, rfl⟩
-      have himg : (fun j ↦ T j u₀) '' s = Set.range fun j : I ↦ T j.1 u₀ := by
+      have himg : (fun j ↦ T j u₀) '' s = Set.range fun j : I ↦ T j.val u₀ := by
         ext x
         simp [I]
       rwa [himg] at hi
@@ -775,7 +777,7 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
     rw [Finset.card_univ, Fintype.card_fin, hI_card]
     exact hlt u₀
   obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_notMem_of_card_lt_card hI_lt
-  have hi₀_mem : T i₀ u₀ ∈ Submodule.span K (Set.range fun i : I ↦ T i.1 u₀) := by
+  have hi₀_mem : T i₀ u₀ ∈ Submodule.span K (Set.range fun i : I ↦ T i.val u₀) := by
     rw [hI_span]
     exact Submodule.subset_span ⟨i₀, rfl⟩
   obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hi₀_mem
@@ -785,7 +787,7 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
     have := congrFun h0 i₀
     simp [α, hi₀] at this
   let S : U →ₗ[K] V := ∑ i, α i • T i
-  have hS_eq : S = T i₀ - ∑ i : I, a i • T i.1 := by
+  have hS_eq : S = T i₀ - ∑ i : I, a i • T i.val := by
     ext u
     simp only [S, LinearMap.sum_apply, LinearMap.sub_apply, LinearMap.smul_apply, α, sub_smul,
       Finset.sum_sub_distrib, ite_smul, one_smul, zero_smul]
@@ -801,14 +803,14 @@ theorem exists_finrank_range_le_of_infinite [Infinite K] {d : ℕ}
             ∑ i : Fin d, (if hi : i ∈ I then a ⟨i, hi⟩ else 0) • T i u :=
         Finset.sum_subset (Finset.subset_univ I) fun i _ hi ↦ by simp [hi]
       rw [← hsub_sum, ← Finset.sum_attach I fun i ↦ (if hi : i ∈ I then a ⟨i, hi⟩ else 0) • T i u]
-      change (∑ i : I, (if hi : i.1 ∈ I then a ⟨i.1, hi⟩ else 0) • T i.1 u) =
-        ∑ i : I, a i • T i.1 u
+      change (∑ i : I, (if hi : i.val ∈ I then a ⟨i.val, hi⟩ else 0) • T i.val u) =
+        ∑ i : I, a i • T i.val u
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [i.2]
+      simp [i.property]
   have hSu₀ : S u₀ = 0 := by
     rw [hS_eq, LinearMap.sub_apply, LinearMap.sum_apply]
     simp_rw [LinearMap.smul_apply]
-    change T i₀ u₀ - ∑ i : I, a i • T i.1 u₀ = 0
+    change T i₀ u₀ - ∑ i : I, a i • T i.val u₀ = 0
     rw [ha, sub_self]
   have hS_range : ∀ u : U, S u ∈ E_at u := fun u ↦ by
     simp only [S, LinearMap.sum_apply, LinearMap.smul_apply]
@@ -1151,7 +1153,7 @@ defined by `(T i u) j = u (i + j)`. -/
 noncomputable def hankelShiftFamily (K : Type*) [Field K] (d : ℕ) :
     Fin d → ((Fin (2 * d - 2) → K) →ₗ[K] (Fin (d - 1) → K)) :=
   fun i ↦
-    { toFun := fun u j ↦ u ⟨i.1 + j.1, by omega⟩
+    { toFun := fun u j ↦ u ⟨i.val + j.val, by omega⟩
       map_add' := fun u v ↦ rfl
       map_smul' := fun c u ↦ rfl }
 
@@ -1162,19 +1164,19 @@ theorem linearIndependent_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd 
   rw [Fintype.linearIndependent_iff]
   intro c hc i
   let j0 : Fin (d - 1) := ⟨0, by omega⟩
-  let u : Fin (2 * d - 2) → K := Pi.single (⟨i.1, by omega⟩ : Fin (2 * d - 2)) (1 : K)
+  let u : Fin (2 * d - 2) → K := Pi.single (⟨i.val, by omega⟩ : Fin (2 * d - 2)) (1 : K)
   have h := congrFun (DFunLike.congr_fun hc u) j0
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.zero_apply, Finset.sum_apply,
     Pi.smul_apply, Pi.zero_apply, smul_eq_mul, hankelShiftFamily, LinearMap.coe_mk,
     AddHom.coe_mk, j0, Nat.add_zero] at h
-  have h' : ∑ k : Fin d, c k * u ⟨k.1, by omega⟩ = c i := by
+  have h' : ∑ k : Fin d, c k * u ⟨k.val, by omega⟩ = c i := by
     rw [Finset.sum_eq_single i]
     · simp [u]
     · intro k _ hk
-      have hne : (⟨k.1, by omega⟩ : Fin (2 * d - 2)) ≠ ⟨i.1, by omega⟩ := by
+      have hne : (⟨k.val, by omega⟩ : Fin (2 * d - 2)) ≠ ⟨i.val, by omega⟩ := by
         intro heq
         apply hk
-        have hval : k.1 = i.1 := by simpa using congrArg Fin.val heq
+        have hval : k.val = i.val := by simpa using congrArg Fin.val heq
         exact Fin.ext hval
       simp [u, hne]
     · intro hi
@@ -1244,21 +1246,21 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
           simp [map_sum, map_smul, smul_eq_mul]
         _ = φ (S u) := by rw [← hSu]
         _ = 0 := h0
-    let p : Polynomial K := ∑ i : Fin d, Polynomial.C (α i) * Polynomial.X ^ i.1
-    let q : Polynomial K := ∑ j : Fin (d - 1), Polynomial.C (c j) * Polynomial.X ^ j.1
+    let p : Polynomial K := ∑ i : Fin d, Polynomial.C (α i) * Polynomial.X ^ i.val
+    let q : Polynomial K := ∑ j : Fin (d - 1), Polynomial.C (c j) * Polynomial.X ^ j.val
     have hp_ne : p ≠ 0 := by
       have hex : ∃ i : Fin d, α i ≠ 0 := Function.ne_iff.mp hα
       obtain ⟨i₀, hi₀⟩ := hex
       intro hp0
-      have hcoeff := congr_arg (fun f : Polynomial K ↦ f.coeff i₀.1) hp0
+      have hcoeff := congr_arg (fun f : Polynomial K ↦ f.coeff i₀.val) hp0
       rw [Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hcoeff
       simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
         at hcoeff
-      have hsum_eq : (∑ i : Fin d, if i₀.1 = i.1 then α i else 0) = α i₀ := by
+      have hsum_eq : (∑ i : Fin d, if i₀.val = i.val then α i else 0) = α i₀ := by
         rw [Finset.sum_eq_single i₀]
         · simp
         · intro i _ hi
-          have hne' : i₀.1 ≠ i.1 := fun h ↦ hi (Fin.ext h.symm)
+          have hne' : i₀.val ≠ i.val := fun h ↦ hi (Fin.ext h.symm)
           simp [hne']
         · intro hi
           exact absurd (Finset.mem_univ i₀) hi
@@ -1268,15 +1270,15 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
       have hex : ∃ j : Fin (d - 1), c j ≠ 0 := Function.ne_iff.mp hc_ne
       obtain ⟨j₀, hj₀⟩ := hex
       intro hq0
-      have hcoeff := congr_arg (fun f : Polynomial K ↦ f.coeff j₀.1) hq0
+      have hcoeff := congr_arg (fun f : Polynomial K ↦ f.coeff j₀.val) hq0
       rw [Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hcoeff
       simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
         at hcoeff
-      have hsum_eq : (∑ j : Fin (d - 1), if j₀.1 = j.1 then c j else 0) = c j₀ := by
+      have hsum_eq : (∑ j : Fin (d - 1), if j₀.val = j.val then c j else 0) = c j₀ := by
         rw [Finset.sum_eq_single j₀]
         · simp
         · intro j _ hj
-          have hne' : j₀.1 ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+          have hne' : j₀.val ≠ j.val := fun h ↦ hj (Fin.ext h.symm)
           simp [hne']
         · intro hi
           exact absurd (Finset.mem_univ j₀) hi
@@ -1287,9 +1289,9 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
       rw [Polynomial.coeff_zero]
       have hprod : p * q =
           ∑ i : Fin d, ∑ j : Fin (d - 1),
-            Polynomial.C (α i * c j) * Polynomial.X ^ (i.1 + j.1) := by
-        change (∑ i : Fin d, Polynomial.C (α i) * Polynomial.X ^ i.1) *
-            (∑ j : Fin (d - 1), Polynomial.C (c j) * Polynomial.X ^ j.1) = _
+            Polynomial.C (α i * c j) * Polynomial.X ^ (i.val + j.val) := by
+        change (∑ i : Fin d, Polynomial.C (α i) * Polynomial.X ^ i.val) *
+            (∑ j : Fin (d - 1), Polynomial.C (c j) * Polynomial.X ^ j.val) = _
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]
@@ -1303,7 +1305,7 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
       · let em : Fin (2 * d - 2) → K := Pi.single (⟨m, hm⟩ : Fin (2 * d - 2)) (1 : K)
         have hm0 := hφ_S em
         have hm_eq :
-            (∑ i : Fin d, ∑ j : Fin (d - 1), if m = i.1 + j.1 then α i * c j else 0) =
+            (∑ i : Fin d, ∑ j : Fin (d - 1), if m = i.val + j.val then α i * c j else 0) =
               ∑ j : Fin (d - 1), c j * S em j := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1311,7 +1313,7 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
             Pi.smul_apply, smul_eq_mul, hankelShiftFamily, LinearMap.coe_mk, AddHom.coe_mk,
             Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hsin : em ⟨i.1 + j.1, by omega⟩ = if m = i.1 + j.1 then 1 else 0 := by
+          have hsin : em ⟨i.val + j.val, by omega⟩ = if m = i.val + j.val then 1 else 0 := by
             simp only [em, Pi.single_apply]
             split_ifs with h1 h2 h2
             · rfl
@@ -1324,8 +1326,8 @@ theorem range_sum_hankelShiftFamily (K : Type*) [Field K] {d : ℕ} (hd : 1 ≤ 
           · simp
         rw [hm_eq, hm0]
       · refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-        have hlt : i.1 + j.1 < 2 * d - 2 := by omega
-        have hne_m : m ≠ i.1 + j.1 := by omega
+        have hlt : i.val + j.val < 2 * d - 2 := by omega
+        have hne_m : m ≠ i.val + j.val := by omega
         simp [hne_m]
     exact mul_ne_zero hp_ne hq_ne hpq
 

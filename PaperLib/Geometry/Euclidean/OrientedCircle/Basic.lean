@@ -33,6 +33,11 @@ affine lines in the Euclidean plane `EuclideanSpace ℝ (Fin 2)`:
   `EuclideanGeometry.OrientedCircle.signedDist_of_eq_zero`,
   `EuclideanGeometry.OrientedCircle.coe_eq_coe_iff`.
 * `EuclideanGeometry.OrientedCircle.unitCircle`, `EuclideanGeometry.OrientedCircle.xAxis`.
+
+## References
+
+* Alexey Kurnosenko, *Apollonius problem in terms of oriented circles*, arXiv:2601.05795 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,42 +81,42 @@ structure OrientedCircle where
 namespace OrientedCircle
 
 /-- Signed curvature coefficient `a` in `a(x² + y²) + 2bx + 2cy + d = 0`. -/
-def a (C : OrientedCircle) : ℝ := (C.toLorentz.1).1 + (C.toLorentz.1).2 2
+def a (C : OrientedCircle) : ℝ := (C.toLorentz.val).1 + (C.toLorentz.val).2 2
 
 /-- Linear `x`-half-coefficient `b` in `a(x² + y²) + 2bx + 2cy + d = 0`. -/
-def b (C : OrientedCircle) : ℝ := (C.toLorentz.1).2 0
+def b (C : OrientedCircle) : ℝ := (C.toLorentz.val).2 0
 
 /-- Linear `y`-half-coefficient `c` in `a(x² + y²) + 2bx + 2cy + d = 0`. -/
-def c (C : OrientedCircle) : ℝ := (C.toLorentz.1).2 1
+def c (C : OrientedCircle) : ℝ := (C.toLorentz.val).2 1
 
 /-- Constant coefficient `d` in `a(x² + y²) + 2bx + 2cy + d = 0`. -/
-def d (C : OrientedCircle) : ℝ := (C.toLorentz.1).1 - (C.toLorentz.1).2 2
+def d (C : OrientedCircle) : ℝ := (C.toLorentz.val).1 - (C.toLorentz.val).2 2
 
-theorem a_def (C : OrientedCircle) : C.a = (C.toLorentz.1).1 + (C.toLorentz.1).2 2 := by rfl
+theorem a_def (C : OrientedCircle) : C.a = (C.toLorentz.val).1 + (C.toLorentz.val).2 2 := by rfl
 
-theorem b_def (C : OrientedCircle) : C.b = (C.toLorentz.1).2 0 := by rfl
+theorem b_def (C : OrientedCircle) : C.b = (C.toLorentz.val).2 0 := by rfl
 
-theorem c_def (C : OrientedCircle) : C.c = (C.toLorentz.1).2 1 := by rfl
+theorem c_def (C : OrientedCircle) : C.c = (C.toLorentz.val).2 1 := by rfl
 
-theorem d_def (C : OrientedCircle) : C.d = (C.toLorentz.1).1 - (C.toLorentz.1).2 2 := by rfl
+theorem d_def (C : OrientedCircle) : C.d = (C.toLorentz.val).1 - (C.toLorentz.val).2 2 := by rfl
 
 @[simp, grind =]
-theorem toLorentz_fst (C : OrientedCircle) : (C.toLorentz.1).1 = (C.a + C.d) / 2 := by
+theorem toLorentz_fst (C : OrientedCircle) : (C.toLorentz.val).1 = (C.a + C.d) / 2 := by
   rw [a_def, d_def]; ring
 
 @[simp, grind =]
-theorem toLorentz_snd_zero (C : OrientedCircle) : (C.toLorentz.1).2 0 = C.b := by rfl
+theorem toLorentz_snd_zero (C : OrientedCircle) : (C.toLorentz.val).2 0 = C.b := by rfl
 
 @[simp, grind =]
-theorem toLorentz_snd_one (C : OrientedCircle) : (C.toLorentz.1).2 1 = C.c := by rfl
+theorem toLorentz_snd_one (C : OrientedCircle) : (C.toLorentz.val).2 1 = C.c := by rfl
 
 @[simp, grind =]
-theorem toLorentz_snd_two (C : OrientedCircle) : (C.toLorentz.1).2 2 = (C.a - C.d) / 2 := by
+theorem toLorentz_snd_two (C : OrientedCircle) : (C.toLorentz.val).2 2 = (C.a - C.d) / 2 := by
   rw [a_def, d_def]; ring
 
 @[grind =]
 theorem lorentzForm_toLorentz (C : OrientedCircle) :
-    TauCeti.lorentzForm C.toLorentz.1 C.toLorentz.1 = 1 := C.toLorentz.2
+    TauCeti.lorentzForm C.toLorentz.val C.toLorentz.val = 1 := C.toLorentz.property
 
 /-- Normalization identity `b² + c² - a d = 1` for every `OrientedCircle`. -/
 theorem norm_eq (C : OrientedCircle) : C.b ^ 2 + C.c ^ 2 - C.a * C.d = 1 := by
@@ -167,15 +172,15 @@ theorem mkCoeffs_coeffs (C : OrientedCircle) :
 
 /-- Orientation reversal on `OrientedCircle`, negating `(a, b, c, d)` and the Minkowski vector. -/
 instance instInvolutiveNeg : InvolutiveNeg OrientedCircle where
-  neg C := ⟨⟨-C.toLorentz.1, by
+  neg C := ⟨⟨-C.toLorentz.val, by
     rw [mem_deSitterQuadric_iff]
     simp only [map_neg, neg_apply, neg_neg]
     exact C.lorentzForm_toLorentz⟩⟩
-  neg_neg C := OrientedCircle.ext (Subtype.ext (neg_neg C.toLorentz.1))
+  neg_neg C := OrientedCircle.ext (Subtype.ext (neg_neg C.toLorentz.val))
 
 @[simp, grind =]
 theorem neg_toLorentz_val (C : OrientedCircle) :
-    ((-C).toLorentz : ℝ × EuclideanSpace ℝ (Fin 3)) = -C.toLorentz.1 := by rfl
+    ((-C).toLorentz : ℝ × EuclideanSpace ℝ (Fin 3)) = -C.toLorentz.val := by rfl
 
 @[simp, grind =] theorem neg_a (C : OrientedCircle) : (-C).a = -C.a := by
   rw [a_def, a_def, neg_toLorentz_val]; dsimp; ring
@@ -470,7 +475,7 @@ theorem coe_eq_coe_iff (C₁ C₂ : OrientedCircle) :
         by_contra hne2
         obtain ⟨⟨p₀, hp₀⟩, hfin⟩ := toLine_nonempty_and_finrank_one ha₁
         have hbdd : Bornology.IsBounded (C₂.toSphere : Set (EuclideanSpace ℝ (Fin 2))) := by
-          rw [Sphere.coe_mk]; exact Metric.isBounded_sphere
+          exact Metric.isBounded_sphere
         rw [← coe_eq_toSphere_of_ne_zero hne2, ← hset, coe_eq_toLine_of_eq_zero ha₁] at hbdd
         have hne_bot : C₁.toLine.direction ≠ ⊥ := fun hbot ↦ by
           rw [hbot, finrank_bot] at hfin; omega
@@ -531,7 +536,7 @@ theorem coe_eq_coe_iff (C₁ C₂ : OrientedCircle) :
     · have ha₂ : C₂.a ≠ 0 := by
         intro h0
         have hbdd : Bornology.IsBounded (C₁.toSphere : Set (EuclideanSpace ℝ (Fin 2))) := by
-          rw [Sphere.coe_mk]; exact Metric.isBounded_sphere
+          exact Metric.isBounded_sphere
         rw [← coe_eq_toSphere_of_ne_zero ha₁, hset, coe_eq_toLine_of_eq_zero h0] at hbdd
         obtain ⟨⟨p₀, hp₀⟩, hfin⟩ := toLine_nonempty_and_finrank_one h0
         have hne_bot : C₂.toLine.direction ≠ ⊥ := fun hbot ↦ by

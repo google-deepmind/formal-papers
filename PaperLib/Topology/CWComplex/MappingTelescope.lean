@@ -47,6 +47,11 @@ this module develops the point-set, homotopy, and CW geometry of `TauCeti.Double
   `cellDim_doubleMappingTelescope_le_iSup_add_one`, `cellDim_doubleMappingTelescope_le`,
   `finiteDimensional_doubleMappingTelescope`, `cwComplexCircle`, `cellDim_circle`,
   `doubleMappingTelescope_circle_id_witness`.
+
+## References
+
+* Jerzy Dydak, *Splitting of homotopy idempotents revisited*, arXiv:2408.02785 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ private def doubleTelescopePreHeight : DoubleTelescopePre X → ℝ := fun p ↦
 private lemma continuous_doubleTelescopePreHeight :
     Continuous (doubleTelescopePreHeight (X := X)) :=
   continuous_sigma fun k ↦
-    (continuous_const (y := (k : ℝ))).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_const (y := (k : ℝ))).add (continuous_subtypeVal.comp continuous_snd)
 
 private lemma doubleTelescopePreHeight_respects_rel (f : ∀ k : ℤ, C(X k, X (k + 1)))
     (a b : DoubleTelescopePre X) (hab : (DoubleTelescopeSetoid f).r a b) :
@@ -138,15 +143,16 @@ private lemma eq_or_succ_eq_of_mem_preimage_band (f : ∀ k : ℤ, C(X k, X (k +
     p.1 = k ∨ p.1 + 1 = k := by
   have hgt : (k : ℝ) - 1 < (p.1 : ℝ) + (p.2.2 : ℝ) := hp.1
   have hlt : (p.1 : ℝ) + (p.2.2 : ℝ) < (k : ℝ) + 1 := hp.2
-  have hk1 : k - 1 < p.1 + 1 := by exact_mod_cast (by linarith [p.2.2.2.2] : (k : ℝ) - 1 < p.1 + 1)
-  have hk2 : p.1 < k + 1 := by exact_mod_cast (by linarith [p.2.2.2.1] : (p.1 : ℝ) < k + 1)
+  have hk1 : k - 1 < p.1 + 1 := by
+      exact_mod_cast (by linarith [p.2.2.property.2] : (k : ℝ) - 1 < p.1 + 1)
+  have hk2 : p.1 < k + 1 := by exact_mod_cast (by linarith [p.2.2.property.1] : (p.1 : ℝ) < k + 1)
   omega
 
 private def preBandProj (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ)
     (p : DoubleMappingTelescope.mk f ⁻¹' telescopeBand f k) : X k :=
-  if hm : p.1.1 = k then hm ▸ p.1.2.1
-  else if hm' : p.1.1 + 1 = k then hm' ▸ f p.1.1 p.1.2.1
-  else False.elim ((eq_or_succ_eq_of_mem_preimage_band f k p.2).elim hm hm')
+  if hm : p.val.1 = k then hm ▸ p.val.2.1
+  else if hm' : p.val.1 + 1 = k then hm' ▸ f p.val.1 p.val.2.1
+  else False.elim ((eq_or_succ_eq_of_mem_preimage_band f k p.property).elim hm hm')
 
 private lemma preBandProj_mk_self (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ) (q : X k × I)
     (hq : ⟨k, q⟩ ∈ DoubleMappingTelescope.mk f ⁻¹' telescopeBand f k) :
@@ -164,7 +170,7 @@ private lemma continuous_preBandProj (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : �
     (isOpen_telescopeBand f k).preimage (DoubleMappingTelescope.mk f).continuous
   refine continuous_def.mpr fun V hV ↦ ?_
   rw [← Subtype.coe_injective.preimage_image (preBandProj f k ⁻¹' V)]
-  refine (isOpen_sigma_iff.mpr fun m ↦ ?_).preimage continuous_subtype_val
+  refine (isOpen_sigma_iff.mpr fun m ↦ ?_).preimage continuous_subtypeVal
   by_cases hm : m = k
   · subst hm
     have heq : Sigma.mk m ⁻¹' (Subtype.val '' (preBandProj f m ⁻¹' V)) =
@@ -213,18 +219,18 @@ private lemma preBandProj_respects_rel (f : ∀ k : ℤ, C(X k, X (k + 1))) (k :
 
 private lemma out_mem_preimage_band (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ)
     (z : telescopeBand f k) :
-    Quotient.out z.1 ∈ DoubleMappingTelescope.mk f ⁻¹' telescopeBand f k := by
-  change DoubleMappingTelescope.mk f (Quotient.out z.1) ∈ telescopeBand f k
-  have hout : DoubleMappingTelescope.mk f (Quotient.out z.1) = z.1 := Quotient.out_eq z.1
-  exact hout.symm ▸ z.2
+    Quotient.out z.val ∈ DoubleMappingTelescope.mk f ⁻¹' telescopeBand f k := by
+  change DoubleMappingTelescope.mk f (Quotient.out z.val) ∈ telescopeBand f k
+  have hout : DoubleMappingTelescope.mk f (Quotient.out z.val) = z.val := Quotient.out_eq z.val
+  exact hout.symm ▸ z.property
 
 private def bandProj (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ) : C(telescopeBand f k, X k) where
-  toFun z := preBandProj f k ⟨Quotient.out z.1, out_mem_preimage_band f k z⟩
+  toFun z := preBandProj f k ⟨Quotient.out z.val, out_mem_preimage_band f k z⟩
   continuous_toFun :=
     ((DoubleMappingTelescope.isQuotientMap_mk f).restrictPreimage_isOpen
       (isOpen_telescopeBand f k)).continuous_iff.mpr ((continuous_preBandProj f k).congr fun p ↦
         (preBandProj_respects_rel f k
-          (Quotient.exact (Quotient.out_eq (DoubleMappingTelescope.mk f p.1))) _ p.2).symm)
+          (Quotient.exact (Quotient.out_eq (DoubleMappingTelescope.mk f p.val))) _ p.property).symm)
 
 private lemma bandProj_mk_self (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ) (x : X k) (t : I)
     (hz : DoubleMappingTelescope.mk f ⟨k, (x, t)⟩ ∈ telescopeBand f k) :
@@ -251,9 +257,9 @@ private lemma mk_bandProj_eq (f : ∀ k : ℤ, C(X k, X (k + 1))) (k : ℤ)
   obtain ⟨⟨m, y, t⟩, rfl⟩ := DoubleMappingTelescope.mk_surjective f z
   have hlo' : (k : ℝ) ≤ (m : ℝ) + (t : ℝ) := hlo
   have hhi' : (m : ℝ) + (t : ℝ) < (k : ℝ) + 1 := hhi
-  rcases lt_or_eq_of_le t.2.2 with ht1 | ht1
+  rcases lt_or_eq_of_le t.property.2 with ht1 | ht1
   · have hmk : m = k := by
-      have : m < k + 1 := by exact_mod_cast (by linarith [t.2.1] : (m : ℝ) < k + 1)
+      have : m < k + 1 := by exact_mod_cast (by linarith [t.property.1] : (m : ℝ) < k + 1)
       have : k < m + 1 := by exact_mod_cast (by linarith : (k : ℝ) < m + 1)
       omega
     subst hmk; rw [bandProj_mk_self f m y t _]
@@ -314,8 +320,8 @@ scoped instance instT2SpaceDoubleMappingTelescope [∀ k, T2Space (X k)]
           (Prod.ext hxeq (Subtype.ext (by simp [hh]))))
       obtain ⟨U₁, U₂, hU₁, hU₂, hx₁, hx₂, hdisj⟩ := t2_separation hxne
       exact ⟨Subtype.val '' (bandProj f k ⁻¹' U₁), Subtype.val '' (bandProj f k ⁻¹' U₂),
-        (isOpen_telescopeBand f k).isOpenMap_subtype_val _ (hU₁.preimage (bandProj f k).continuous),
-        (isOpen_telescopeBand f k).isOpenMap_subtype_val _ (hU₂.preimage (bandProj f k).continuous),
+        (isOpen_telescopeBand f k).isOpenMap_subtypeVal _ (hU₁.preimage (bandProj f k).continuous),
+        (isOpen_telescopeBand f k).isOpenMap_subtypeVal _ (hU₂.preimage (bandProj f k).continuous),
         ⟨⟨z₁, hz₁⟩, hx₁, rfl⟩, ⟨⟨z₂, hz₂⟩, hx₂, rfl⟩,
         (disjoint_image_iff Subtype.coe_injective).mpr (hdisj.preimage (bandProj f k))⟩
     · obtain ⟨U₁, U₂, hU₁, hU₂, hz₁, hz₂, hdisj⟩ := t2_separation hh
@@ -331,9 +337,10 @@ private lemma joined_same_cylinder [∀ k, PathConnectedSpace (X k)]
       Joined (DoubleMappingTelescope.mk f ⟨k, (p.1, 0)⟩) (DoubleMappingTelescope.mk f ⟨k, p⟩) :=
     fun p ↦ ⟨{
       toFun u := DoubleMappingTelescope.mk f ⟨k, (p.1, ⟨(u : ℝ) * (p.2 : ℝ),
-        mul_nonneg u.2.1 p.2.2.1, by nlinarith [u.2.1, u.2.2, p.2.2.1, p.2.2.2]⟩)⟩
+        mul_nonneg u.property.1 p.2.property.1, by nlinarith [u.property.1, u.property.2,
+            p.2.property.1, p.2.property.2]⟩)⟩
       continuous_toFun := (DoubleMappingTelescope.mk f).continuous.comp (continuous_sigmaMk.comp
-        (continuous_const.prodMk ((continuous_subtype_val.mul continuous_const).subtype_mk _)))
+        (continuous_const.prodMk ((continuous_subtypeVal.mul continuous_const).subtype_mk _)))
       source' := by simp
       target' := congrArg (fun t : I ↦ DoubleMappingTelescope.mk f ⟨k, (p.1, t)⟩)
         (Subtype.ext (by simp)) }⟩
@@ -379,21 +386,21 @@ variable {X : ℤ → Type u} [∀ k, TopologicalSpace (X k)]
 private def stepPredParam (t s : I) : ℝ := (t : ℝ) + (s : ℝ) * max 0 (2 * (t : ℝ) - 1)
 
 private lemma continuous_stepPredParam : Continuous (fun ts : I × I ↦ stepPredParam ts.1 ts.2) :=
-  (continuous_subtype_val.comp continuous_fst).add
-    ((continuous_subtype_val.comp continuous_snd).mul
+  (continuous_subtypeVal.comp continuous_fst).add
+    ((continuous_subtypeVal.comp continuous_snd).mul
       (continuous_const.max
-        ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub continuous_const)))
+        ((continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).sub continuous_const)))
 
 private def stepCurrInterval (t s : I) : I :=
   ⟨(t : ℝ) + (s : ℝ) * (1 - (t : ℝ)),
-   add_nonneg t.2.1 (mul_nonneg s.2.1 (sub_nonneg.mpr t.2.2)),
-   by nlinarith [t.2.1, t.2.2, s.2.1, s.2.2]⟩
+   add_nonneg t.property.1 (mul_nonneg s.property.1 (sub_nonneg.mpr t.property.2)),
+   by nlinarith [t.property.1, t.property.2, s.property.1, s.property.2]⟩
 
 private lemma continuous_stepCurrInterval :
     Continuous (fun ts : I × I ↦ stepCurrInterval ts.1 ts.2) :=
-  ((continuous_subtype_val.comp continuous_fst).add
-    ((continuous_subtype_val.comp continuous_snd).mul
-      (continuous_const.sub (continuous_subtype_val.comp continuous_fst)))).subtype_mk _
+  ((continuous_subtypeVal.comp continuous_fst).add
+    ((continuous_subtypeVal.comp continuous_snd).mul
+      (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)))).subtype_mk _
 
 private def stepPredCylinder (f : ∀ k : ℤ, C(X k, X (k + 1))) (m : ℤ) :
     C(I × (X m × I), DoubleMappingTelescope f) where
@@ -454,7 +461,7 @@ private lemma preStepCylinder_respects_rel (f : ∀ k : ℤ, C(X k, X (k + 1))) 
         have hcurr0 : stepCurrInterval 0 s = s := by ext; simp [stepCurrInterval]
         rw [hr, hcurr0]
         split_ifs with hle
-        · obtain rfl : s = 0 := Subtype.ext (by linarith [s.2.1] : (s : ℝ) = 0)
+        · obtain rfl : s = 0 := Subtype.ext (by linarith [s.property.1] : (s : ℝ) = 0)
           simp only [Icc.coe_zero, add_zero, h1]; exact DoubleMappingTelescope.mk_glue f i x
         · rw [show 1 + (s : ℝ) - 1 = (s : ℝ) by ring, projIcc_val]
       · by_cases hi3 : i + 1 + 1 = a
@@ -489,7 +496,7 @@ private lemma stepHomotopy_zero (f : ∀ k : ℤ, C(X k, X (k + 1))) (a : ℤ)
   · subst hm; simp [preStepCylinder, show stepCurrInterval t 0 = t by ext; simp [stepCurrInterval]]
   · by_cases hm' : m + 1 = a
     · simp [preStepCylinder, stepPredCylinder, hm, hm',
-        show stepPredParam t 0 = (t : ℝ) by simp [stepPredParam], t.2.2]
+        show stepPredParam t 0 = (t : ℝ) by simp [stepPredParam], t.property.2]
     · simp [preStepCylinder, hm, hm']
 
 private lemma stepHomotopy_one_height_bounds (f : ∀ k : ℤ, C(X k, X (k + 1))) (a : ℤ) {B : ℝ}
@@ -509,7 +516,7 @@ private lemma stepHomotopy_one_height_bounds (f : ∀ k : ℤ, C(X k, X (k + 1))
       doubleTelescopeHeight_mk, Icc.coe_one]
     exact ⟨le_rfl, hB⟩
   · by_cases hm' : m + 1 = a
-    · obtain rfl : t = 1 := Subtype.ext (show (t : ℝ) = 1 from le_antisymm t.2.2 (by
+    · obtain rfl : t = 1 := Subtype.ext (show (t : ℝ) = 1 from le_antisymm t.property.2 (by
         have : (m : ℝ) + 1 = (a : ℝ) := by exact_mod_cast hm'
         linarith))
       have hr : stepPredParam 1 1 = 2 := by norm_num [stepPredParam]
@@ -519,11 +526,11 @@ private lemma stepHomotopy_one_height_bounds (f : ∀ k : ℤ, C(X k, X (k + 1))
         h1, doubleTelescopeHeight_mk, hm', Icc.coe_one]
       exact ⟨le_rfl, hB⟩
     · have hma : a + 1 ≤ m := by
-        have : a ≤ m + 1 := by exact_mod_cast (by linarith [t.2.2] : (a : ℝ) ≤ (m : ℝ) + 1)
+        have : a ≤ m + 1 := by exact_mod_cast (by linarith [t.property.2] : (a : ℝ) ≤ (m : ℝ) + 1)
         omega
       simp only [preStepCylinder, hm, hm', ↓reduceDIte, ContinuousMap.coe_mk,
         doubleTelescopeHeight_mk]
-      exact ⟨by linarith [t.2.1, (show (a : ℝ) + 1 ≤ (m : ℝ) by exact_mod_cast hma)], hhi⟩
+      exact ⟨by linarith [t.property.1, (show (a : ℝ) + 1 ≤ (m : ℝ) by exact_mod_cast hma)], hhi⟩
 
 private lemma exists_homotopic_incl_of_height_interval {L : Type v} [TopologicalSpace L]
     (f : ∀ k : ℤ, C(X k, X (k + 1))) (d : ℕ) :
@@ -705,12 +712,12 @@ def doubleTelescopeRayHomeomorph (f : ∀ k : ℤ, C(X k, X (k + 1))) (x₀ : �
     (hx₀ : ∀ k : ℤ, f k (x₀ k) = x₀ (k + 1)) :
     ℝ ≃ₜ range (doubleTelescopeRay f x₀ hx₀) where
   toFun r := ⟨doubleTelescopeRay f x₀ hx₀ r, mem_range_self r⟩
-  invFun z := doubleTelescopeHeight f z.1
+  invFun z := doubleTelescopeHeight f z.val
   left_inv r := doubleTelescopeHeight_ray f x₀ hx₀ r
   right_inv := fun ⟨_, ⟨r, rfl⟩⟩ ↦ Subtype.ext (congrArg (doubleTelescopeRay f x₀ hx₀)
     (doubleTelescopeHeight_ray f x₀ hx₀ r))
   continuous_toFun := (doubleTelescopeRay f x₀ hx₀).continuous.subtype_mk _
-  continuous_invFun := (doubleTelescopeHeight f).continuous.comp continuous_subtype_val
+  continuous_invFun := (doubleTelescopeHeight f).continuous.comp continuous_subtypeVal
 
 @[simp]
 theorem doubleTelescopeRayHomeomorph_apply_coe (f : ∀ k : ℤ, C(X k, X (k + 1))) (x₀ : ∀ k, X k)
@@ -721,7 +728,7 @@ theorem doubleTelescopeRayHomeomorph_apply_coe (f : ∀ k : ℤ, C(X k, X (k + 1
 @[simp]
 theorem doubleTelescopeRayHomeomorph_symm_apply (f : ∀ k : ℤ, C(X k, X (k + 1))) (x₀ : ∀ k, X k)
     (hx₀ : ∀ k : ℤ, f k (x₀ k) = x₀ (k + 1)) (z : range (doubleTelescopeRay f x₀ hx₀)) :
-    (doubleTelescopeRayHomeomorph f x₀ hx₀).symm z = doubleTelescopeHeight f z.1 := (rfl)
+    (doubleTelescopeRayHomeomorph f x₀ hx₀).symm z = doubleTelescopeHeight f z.val := (rfl)
 
 /-- When every `X k` is Hausdorff, `range (doubleTelescopeRay f x₀ hx₀)` is closed. -/
 theorem isClosed_range_doubleTelescopeRay [∀ k, T2Space (X k)]
@@ -809,7 +816,7 @@ private lemma realToFinOne_mem_closedBall (t : I) :
     realToFinOne (t : ℝ) ∈ closedBall (0 : Fin 1 → ℝ) 1 := by
   simp only [mem_closedBall, dist_zero_right, Pi.norm_def, Finset.univ_unique, Fin.default_eq_zero,
     Finset.sup_singleton, coe_nnNorm, Real.norm_eq_abs, realToFinOne]
-  rw [abs_le]; exact ⟨by linarith [t.2.1], by linarith [t.2.2]⟩
+  rw [abs_le]; exact ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
 
 private lemma finOneToUnitInterval_realToFinOne (t : I) :
     finOneToUnitInterval (realToFinOne (t : ℝ)) = t := by
@@ -938,11 +945,11 @@ private lemma continuousOn_prismCellMap_symm (f : ∀ k : ℤ, C(X k, X (k + 1))
     ContinuousOn (prismCellMap f d k i).symm (prismCellMap f d k i).target := by
   rw [continuousOn_iff_continuous_domRestrict]
   let toBand : (prismCellMap f d k i).target → telescopeBand f k :=
-    fun z ↦ ⟨z.1, mem_band_of_mem_prismTarget f z.2⟩
-  have htoBand : Continuous toBand := continuous_subtype_val.subtype_mk _
+    fun z ↦ ⟨z.val, mem_band_of_mem_prismTarget f z.property⟩
+  have htoBand : Continuous toBand := continuous_subtypeVal.subtype_mk _
   let projMap : (prismCellMap f d k i).target →
       (RelCWComplex.map (C := (univ : Set (X k))) d i).target :=
-    fun z ↦ ⟨bandProj f k (toBand z), z.2.2 (mem_band_of_mem_prismTarget f z.2)⟩
+    fun z ↦ ⟨bandProj f k (toBand z), z.property.2 (mem_band_of_mem_prismTarget f z.property)⟩
   have hprojMap : Continuous projMap := ((bandProj f k).continuous.comp htoBand).subtype_mk _
   have hsymm_d := continuousOn_iff_continuous_domRestrict.mp
     (RelCWComplex.continuousOn_symm (C := (univ : Set (X k))) d i)
@@ -950,16 +957,16 @@ private lemma continuousOn_prismCellMap_symm (f : ∀ k : ℤ, C(X k, X (k + 1))
       (RelCWComplex.map (C := (univ : Set (X k))) d i).symm (bandProj f k (toBand z))) :=
     hsymm_d.comp hprojMap
   have h2 : Continuous (fun z : (prismCellMap f d k i).target ↦
-      realToFinOne (doubleTelescopeHeight f z.1 - (k : ℝ))) :=
+      realToFinOne (doubleTelescopeHeight f z.val - (k : ℝ))) :=
     continuous_realToFinOne.comp
-      (((doubleTelescopeHeight f).continuous.comp continuous_subtype_val).sub continuous_const)
+      (((doubleTelescopeHeight f).continuous.comp continuous_subtypeVal).sub continuous_const)
   refine ((prismSplitIsometry d).symm.continuous.comp (h1.prodMk h2)).congr fun z ↦ ?_
-  have hzW : z.1 ∈ telescopeBand f k := mem_band_of_mem_prismTarget f z.2
-  change (prismSplitIsometry d).symm ((RelCWComplex.map d i).symm (bandProj f k ⟨z.1, hzW⟩),
-      realToFinOne (doubleTelescopeHeight f z.1 - (k : ℝ))) =
-    @dite _ (z.1 ∈ telescopeBand f k) (Classical.propDecidable _) (fun hz ↦
-      (prismSplitIsometry d).symm ((RelCWComplex.map d i).symm (bandProj f k ⟨z.1, hz⟩),
-        realToFinOne (doubleTelescopeHeight f z.1 - (k : ℝ)))) (fun _ ↦ 0)
+  have hzW : z.val ∈ telescopeBand f k := mem_band_of_mem_prismTarget f z.property
+  change (prismSplitIsometry d).symm ((RelCWComplex.map d i).symm (bandProj f k ⟨z.val, hzW⟩),
+      realToFinOne (doubleTelescopeHeight f z.val - (k : ℝ))) =
+    @dite _ (z.val ∈ telescopeBand f k) (Classical.propDecidable _) (fun hz ↦
+      (prismSplitIsometry d).symm ((RelCWComplex.map d i).symm (bandProj f k ⟨z.val, hz⟩),
+        realToFinOne (doubleTelescopeHeight f z.val - (k : ℝ)))) (fun _ ↦ 0)
   simp only [hzW, ↓reduceDIte]
 
 private lemma image_ball_prismCellMap (f : ∀ k : ℤ, C(X k, X (k + 1))) (d : ℕ) (k : ℤ)
@@ -1206,9 +1213,9 @@ private lemma isQuotientMap_cellBallSigma (Y : Type u) [TopologicalSpace Y] [T2S
     [CWComplex (univ : Set Y)] :
     IsQuotientMap (fun (p : Σ c : (Σ m : ℕ, cell (univ : Set Y) m),
         closedBall (0 : Fin c.1 → ℝ) 1) ↦
-      RelCWComplex.map (C := (univ : Set Y)) p.1.1 p.1.2 p.2.1) := by
+      RelCWComplex.map (C := (univ : Set Y)) p.1.1 p.1.2 p.2.val) := by
   let q := fun (p : Σ c : (Σ m : ℕ, cell (univ : Set Y) m), closedBall (0 : Fin c.1 → ℝ) 1) ↦
-    RelCWComplex.map (C := (univ : Set Y)) p.1.1 p.1.2 p.2.1
+    RelCWComplex.map (C := (univ : Set Y)) p.1.1 p.1.2 p.2.val
   have hq_cont : Continuous q := continuous_sigma fun c ↦
     continuousOn_iff_continuous_domRestrict.mp (RelCWComplex.continuousOn c.1 c.2)
   have hq_surj : Surjective q := fun y ↦ by
@@ -1221,15 +1228,15 @@ private lemma isQuotientMap_cellBallSigma (Y : Type u) [TopologicalSpace Y] [T2S
   refine ⟨fun hcl ↦ hcl.preimage hq_cont, fun hpre ↦ ?_⟩
   refine (CWComplex.closed (univ : Set Y) Uᶜ (subset_univ _)).mpr fun m j ↦ ?_
   have hmj : IsClosed {u : closedBall (0 : Fin m → ℝ) 1 |
-      RelCWComplex.map (C := (univ : Set Y)) m j u.1 ∈ Uᶜ} := (isClosed_sigma_iff.mp hpre) ⟨m, j⟩
+      RelCWComplex.map (C := (univ : Set Y)) m j u.val ∈ Uᶜ} := (isClosed_sigma_iff.mp hpre) ⟨m, j⟩
   have hcomp_ball : CompactSpace (closedBall (0 : Fin m → ℝ) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   have hmap_cont :=
     continuousOn_iff_continuous_domRestrict.mp (RelCWComplex.continuousOn (C := (univ : Set Y)) m j)
   have heq : ((fun u : closedBall (0 : Fin m → ℝ) 1 ↦
-        RelCWComplex.map (C := (univ : Set Y)) m j u.1) ''
+        RelCWComplex.map (C := (univ : Set Y)) m j u.val) ''
         {u : closedBall (0 : Fin m → ℝ) 1 |
-          RelCWComplex.map (C := (univ : Set Y)) m j u.1 ∈ Uᶜ}) =
+          RelCWComplex.map (C := (univ : Set Y)) m j u.val ∈ Uᶜ}) =
       Uᶜ ∩ closedCell (C := (univ : Set Y)) m j := by
     ext y; exact ⟨by rintro ⟨⟨u, hu⟩, hyU, rfl⟩; exact ⟨hyU, u, hu, rfl⟩,
       by rintro ⟨hyU, u, hu, rfl⟩; exact ⟨⟨u, hu⟩, hyU, rfl⟩⟩
@@ -1246,14 +1253,14 @@ private lemma closed_telescopeCellMap (f : ∀ k : ℤ, C(X k, X (k + 1)))
   change IsClosed B
   let Q := Prod.map (fun (p : Σ c : (Σ m : ℕ, cell (univ : Set (X k)) m),
       closedBall (0 : Fin c.1 → ℝ) 1) ↦
-    RelCWComplex.map (C := (univ : Set (X k))) p.1.1 p.1.2 p.2.1) (id : I → I)
+    RelCWComplex.map (C := (univ : Set (X k))) p.1.1 p.1.2 p.2.val) (id : I → I)
   rw [← isOpen_compl_iff,
     (isQuotientMap_prodMap_id (isQuotientMap_cellBallSigma (X k))).eq_coinduced,
     isOpen_coinduced, preimage_compl, isOpen_compl_iff,
     ← Homeomorph.sigmaProdDistrib.symm.isClosed_preimage, isClosed_sigma_iff]
   rintro ⟨m, j⟩
   let φ : closedBall (0 : Fin m → ℝ) 1 × I → DoubleMappingTelescope f := fun ut ↦
-    DoubleMappingTelescope.mk f ⟨k, (RelCWComplex.map (C := (univ : Set (X k))) m j ut.1.1, ut.2)⟩
+    DoubleMappingTelescope.mk f ⟨k, (RelCWComplex.map (C := (univ : Set (X k))) m j ut.1.val, ut.2)⟩
   have hφ : Continuous φ := (DoubleMappingTelescope.mk f).continuous.comp (continuous_sigmaMk.comp
     (((continuousOn_iff_continuous_domRestrict.mp (RelCWComplex.continuousOn m j)).comp
       continuous_fst).prodMk continuous_snd))
@@ -1261,7 +1268,7 @@ private lemma closed_telescopeCellMap (f : ∀ k : ℤ, C(X k, X (k + 1)))
       φ ⁻¹' (A ∩ telescopeCellMap f (m + 1) (Sum.inr ⟨k, j⟩) '' closedBall 0 1) := by
     ext ⟨u, t⟩
     change φ (u, t) ∈ A ↔ φ (u, t) ∈ A ∧ φ (u, t) ∈ prismCellMap f m k j '' closedBall 0 1
-    exact (and_iff_left (mem_image_closedBall_prismCellMap f m k j ⟨u.1, u.2, rfl⟩ t)).symm
+    exact (and_iff_left (mem_image_closedBall_prismCellMap f m k j ⟨u.val, u.property, rfl⟩ t)).symm
   rw [heq]; exact (hA (m + 1) (Sum.inr ⟨k, j⟩)).preimage hφ
 
 /-- **Classical CW complex structure on `DoubleMappingTelescope f`** for Hausdorff CW stages `X k`

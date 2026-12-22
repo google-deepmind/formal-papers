@@ -2,14 +2,18 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 
-import PaperLib.Analysis.Matrix.Fischer
 import PaperLib.Analysis.Matrix.HermitianInverse
 import PaperLib.Analysis.Matrix.Interlacing
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Topology.Algebra.Monoid
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Fiedler's Upper Determinant Inequality for Sums of Hermitian Matrices
@@ -49,14 +53,19 @@ on $B^{-1}$.
 
 ## Source correspondence
 
-- `\label{thm:mat-fiedler-upper-det}`:
+-
   `Matrix.IsHermitian.det_add_le_prod_eigenvalues₀_add_rev`,
   `Matrix.IsHermitian.det_add_le_prod_eigenvalues₀_add_rev_real`,
   `Matrix.PosSemidef.det_add_le_prod_eigenvalues₀_add_rev`,
   `Matrix.PosSemidef.det_add_le_prod_eigenvalues₀_add_rev_real`.
-- `\label{prop:mat-fiedler-witnesses}`:
+-
   `Matrix.fiedler_strict_witness_fin_two`,
   `Matrix.not_fiedler_indefinite_fin_three`.
+
+## References
+
+* Antony V. Mampilly, Srikrishna Bhashyam, *On the Capacity of the Half-Duplex MIMO Gaussian
+  Diamond Channel*, arXiv:1602.01982 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,11 +81,6 @@ section Helpers
 private lemma isHermitian_diagonal_ofReal {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι]
     (d : ι → ℝ) : (diagonal fun i : ι ↦ (d i : 𝕜)).IsHermitian := by
   ext a b; by_cases hab : a = b <;> simp [hab, eq_comm]
-
-private lemma eigenvalues₀_congr {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-    {A B : Matrix ι ι 𝕜} (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  subst h; rfl
 
 private lemma eigenvalues₀_reindex {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) (e : ι ≃ κ)
@@ -109,7 +113,7 @@ private lemma eigenvalues₀_diagonal_antitone {𝕜 : Type*} [RCLike 𝕜] {n :
   have hD_rev : (diagonal fun j : Fin n ↦ (d j.rev : 𝕜)).IsHermitian :=
     isHermitian_diagonal_ofReal _
   have h1 := eigenvalues₀_reindex hD Fin.revPerm i
-  rw [eigenvalues₀_congr hrev (hD.reindex Fin.revPerm) hD_rev] at h1
+  rw [IsHermitian.eigenvalues₀_congr hrev (hD.reindex Fin.revPerm) hD_rev] at h1
   have h2 := IsHermitian.eigenvaluesInc_diagonal (𝕜 := 𝕜) hd_inc hD_rev i.rev
   rw [IsHermitian.eigenvaluesInc_rev_eq_eigenvalues₀] at h2
   rw [h2] at h1
@@ -266,7 +270,7 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
     exact hre
   -- Schur complement inverse interlacing: β ⟨r + 1, _⟩ ≤ μ r
   have h_interlace : ∀ r : Fin (Fintype.card (Fin n)),
-      β ⟨r.1 + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ ≤ μ r := by
+      β ⟨r.val + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ ≤ μ r := by
     intro r
     let instInvS : Invertible S := hS.isUnit.invertible
     let instInvB_blk : Invertible B_blk := hB_blk.isUnit.invertible
@@ -285,13 +289,13 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
     have hcauchy := hB_blk.inv.isHermitian.eigenvalues₀_submatrix_le embInl r.rev
     have hsub_eq : (hB_blk.inv.isHermitian.submatrix embInl).eigenvalues₀ r.rev =
         hS.inv.isHermitian.eigenvalues₀ r.rev :=
-      congrFun (eigenvalues₀_congr hB_blk_inv _ _) r.rev
+      congrFun (IsHermitian.eigenvalues₀_congr hB_blk_inv _ _) r.rev
     rw [hsub_eq, hS.eigenvalues₀_inv, hB_blk.eigenvalues₀_inv] at hcauchy
     have hS_inc : hS.isHermitian.eigenvaluesInc r.rev = μ r :=
       hS.isHermitian.eigenvaluesInc_rev_eq_eigenvalues₀ r
     have hB_blk_inc : hB_blk.isHermitian.eigenvaluesInc
         (Fin.castLE (Fintype.card_le_of_embedding embInl) r.rev) =
-        β ⟨r.1 + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ := by
+        β ⟨r.val + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ := by
       rw [IsHermitian.eigenvaluesInc_def, eigenvalues₀_reindex hB.isHermitian e]
       refine congrArg β (Fin.ext ?_)
       simp only [Fin.val_cast, Fin.val_rev, Fin.val_castLE, Fintype.card_sum, Fintype.card_unit,
@@ -318,7 +322,7 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
   let revN : Fin (n + 1) ≃ Fin (Fintype.card (Fin (n + 1))) :=
     Fin.revPerm.trans eN.symm
   have hih_fin : RCLike.re (D₁ + S).det ≤
-      ∏ j : Fin n, (d j.castSucc + μ ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩) := by
+      ∏ j : Fin n, (d j.castSucc + μ ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩) := by
     refine hih.trans_eq ?_
     rw [← en.symm.prod_comp]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -326,7 +330,7 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
     congr 1
     exact congrArg μ (Fin.ext (by simp [en]; omega))
   have hprod_eig_fin : ∏ k : Fin (n + 1), β (revN k) =
-      b_last * ∏ j : Fin n, μ ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩ := by
+      b_last * ∏ j : Fin n, μ ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩ := by
     rw [revN.prod_comp, hprod_eig]
     congr 1
     let revn : Fin n ≃ Fin (Fintype.card (Fin n)) := Fin.revPerm.trans en.symm
@@ -337,14 +341,14 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
   have hlast_eq : revN (Fin.last n) = ⟨0, Fintype.card_pos⟩ :=
     Fin.ext (by simp [revN, eN])
   rw [hlast_eq, mul_comm (∏ j : Fin n, _)] at hprod_eig_fin
-  have hμ_prod_ne : (∏ j : Fin n, μ ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩) ≠ 0 :=
+  have hμ_prod_ne : (∏ j : Fin n, μ ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun j _ ↦ (hμ_pos _).ne'
   have hb_last_eq : b_last = β ⟨0, Fintype.card_pos⟩ *
       ∏ j : Fin n, (β (revN j.castSucc) /
-        μ ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩) := by
+        μ ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩) := by
     rw [Finset.prod_div_distrib, mul_div_assoc', eq_div_iff hμ_prod_ne, hprod_eig_fin]
   have h_step_prod : b_last *
-      ∏ j : Fin n, (d j.castSucc + μ ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩) ≤
+      ∏ j : Fin n, (d j.castSucc + μ ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩) ≤
       β ⟨0, Fintype.card_pos⟩ *
       ∏ j : Fin n, (d j.castSucc + β (revN j.castSucc)) := by
     rw [hb_last_eq, mul_assoc, ← Finset.prod_mul_distrib]
@@ -353,9 +357,9 @@ private theorem fiedler_diag_zero_last_posDef {𝕜 : Type*} [RCLike 𝕜] {n : 
     · exact mul_nonneg (div_nonneg (hβ_pos _).le (hμ_pos _).le)
         (add_nonneg (hd_nn _) (hμ_pos _).le)
     · set r : Fin (Fintype.card (Fin n)) :=
-        ⟨n - 1 - j.1, by simp only [Fintype.card_fin]; omega⟩
+        ⟨n - 1 - j.val, by simp only [Fintype.card_fin]; omega⟩
       have hidx_r : revN j.castSucc =
-          ⟨r.1 + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ :=
+          ⟨r.val + 1, by have := r.isLt; simp only [Fintype.card_fin] at *; omega⟩ :=
         Fin.ext (by simp [revN, eN, r]; omega)
       have hβ_le_μ : β (revN j.castSucc) ≤ μ r := hidx_r ▸ h_interlace r
       have hratio_le : β (revN j.castSucc) / μ r ≤ 1 :=
@@ -458,7 +462,7 @@ private theorem fiedler_diag_zero_last_posSemidef {𝕜 : Type*} [RCLike 𝕜] {
     have h0 : Bε 0 = B := by simp [Bε]
     have heig0 : ∀ i : Fin (Fintype.card (Fin (n + 1))),
         (hBε_herm 0).eigenvalues₀ i = hB.isHermitian.eigenvalues₀ i := fun i ↦
-      congrFun (eigenvalues₀_congr h0 (hBε_herm 0) hB.isHermitian) i
+      congrFun (IsHermitian.eigenvalues₀_congr h0 (hBε_herm 0) hB.isHermitian) i
     have ht0 : Filter.Tendsto (fun ε : ℝ ↦ ∏ i : Fin (Fintype.card (Fin (n + 1))),
         (d (Fin.cast (Fintype.card_fin (n + 1)) i) + (hBε_herm ε).eigenvalues₀ i.rev))
         (nhdsWithin 0 (Set.Ioi 0))
@@ -571,7 +575,7 @@ private theorem fiedler_fin {𝕜 : Type*} [RCLike 𝕜] : ∀ (n : ℕ) {A B : 
           eigenvalues₀_diagonal_antitone (fun _ _ _ ↦ le_rfl) _ _
         have hcongr : (hB₀_herm.add (isHermitian_diagonal_ofReal (𝕜 := 𝕜)
             fun _ ↦ c)).eigenvalues₀ k = hB1_herm.eigenvalues₀ k :=
-          congrFun (eigenvalues₀_congr (by simp [B1, hdiag_c]) _ _) k
+          congrFun (IsHermitian.eigenvalues₀_congr (by simp [B1, hdiag_c]) _ _) k
         rw [hcongr, hB₀_eig k, hc0] at h1
         rw [hcongr, hB₀_eig k, hclast] at h2
         linarith
@@ -730,7 +734,7 @@ theorem fiedler_strict_witness_fin_two (𝕜 : Type*) [RCLike 𝕜] :
     intro i
     have hcongr : A = diagonal fun j : Fin 2 ↦ ((![(4 : ℝ), 1] j : ℝ) : 𝕜) := by
       ext a b; fin_cases a <;> fin_cases b <;> simp [A, RCLike.ofReal_ofNat]
-    rw [eigenvalues₀_congr hcongr hA.isHermitian (isHermitian_diagonal_ofReal _)]
+    rw [IsHermitian.eigenvalues₀_congr hcongr hA.isHermitian (isHermitian_diagonal_ofReal _)]
     exact eigenvalues₀_diagonal_antitone (fun a b hab ↦ by
       fin_cases a <;> fin_cases b <;> simp at hab ⊢) _ i
   have hcomm : A * B ≠ B * A := by
@@ -774,7 +778,7 @@ theorem not_fiedler_indefinite_fin_three (𝕜 : Type*) [RCLike 𝕜] :
     intro i
     have hcongr : A = diagonal fun j : Fin 3 ↦ ((![(1 : ℝ), -2, -2] j : ℝ) : 𝕜) := by
       ext a b; fin_cases a <;> fin_cases b <;> simp [A, RCLike.ofReal_ofNat, RCLike.ofReal_neg]
-    rw [eigenvalues₀_congr hcongr hA (isHermitian_diagonal_ofReal _)]
+    rw [IsHermitian.eigenvalues₀_congr hcongr hA (isHermitian_diagonal_ofReal _)]
     exact eigenvalues₀_diagonal_antitone (fun a b hab ↦ by
       fin_cases a <;> fin_cases b <;> simp at hab ⊢ <;> norm_num) _ i
   have hdet_sum : RCLike.re (A + A).det = 32 := by

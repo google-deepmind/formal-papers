@@ -114,17 +114,18 @@ variable {A : Type u} {B : Type v} {M : Type t} {N : Type t'} [CommRing A] [Comm
 
 private noncomputable def fiberProductToBaerSumPushout
     (E₁ E₂ : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) :
-    fiberProduct E₁ E₂ →ₐ[A] (baerSum (E₁.pushout f) (E₂.pushout f)).Ring :=
-  (baerSumMk (E₁.pushout f) (E₂.pushout f)).comp <| fiberProductLift
-    ((E₁.toPushout f).comp ((AlgHom.fst A E₁.Ring E₂.Ring).comp (fiberProduct E₁ E₂).val))
-    ((E₂.toPushout f).comp ((AlgHom.snd A E₁.Ring E₂.Ring).comp (fiberProduct E₁ E₂).val))
-    fun p ↦ by simpa using mem_fiberProduct.1 p.2
+    AlgHom.pullback E₁.π E₂.π →ₐ[A] (baerSum (E₁.pushout f) (E₂.pushout f)).Ring :=
+  (baerSumMk (E₁.pushout f) (E₂.pushout f)).comp <|
+    AlgHom.pullbackLift (E₁.pushout f).π (E₂.pushout f).π
+      ((E₁.toPushout f).comp (AlgHom.pullbackFst E₁.π E₂.π))
+      ((E₂.toPushout f).comp (AlgHom.pullbackSnd E₁.π E₂.π))
+      (by ext p; simpa using AlgHom.mem_pullback_iff.1 p.property)
 
 private theorem fiberProductToBaerSumPushout_apply
-    (E₁ E₂ : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) (p : fiberProduct E₁ E₂) :
+    (E₁ E₂ : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) (p : AlgHom.pullback E₁.π E₂.π) :
     fiberProductToBaerSumPushout E₁ E₂ f p = baerSumMk (E₁.pushout f) (E₂.pushout f)
-      ⟨(E₁.toPushout f p.1.1, E₂.toPushout f p.1.2),
-        mem_fiberProduct.2 (by simpa using mem_fiberProduct.1 p.2)⟩ := by
+      ⟨(E₁.toPushout f p.val.1, E₂.toPushout f p.val.2),
+        AlgHom.mem_pullback_iff.2 (by simpa using AlgHom.mem_pullback_iff.1 p.property)⟩ := by
   rw [fiberProductToBaerSumPushout, AlgHom.comp_apply]; exact congrArg _ (Subtype.ext (by simp))
 
 private noncomputable def baerSumToBaerSumPushout
@@ -154,13 +155,13 @@ noncomputable def pushoutBaerSumHom
         fiberProductToBaerSumPushout_apply, ← add_zero (f m), ← map_zero f, ← baerSumMk_ι_ι]
       exact congrArg _ (Subtype.ext (by simp)))
 
-/-- Action of `pushoutBaerSumHom E₁ E₂ f` on elements coming from `fiberProduct E₁ E₂`. -/
+/-- Action of `pushoutBaerSumHom E₁ E₂ f` on elements coming from `AlgHom.pullback E₁.π E₂.π`. -/
 @[simp, grind =] theorem pushoutBaerSumHom_toPushout_baerSumMk
-    (E₁ E₂ : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) (p : fiberProduct E₁ E₂) :
+    (E₁ E₂ : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) (p : AlgHom.pullback E₁.π E₂.π) :
     (pushoutBaerSumHom E₁ E₂ f).toAlgHom ((baerSum E₁ E₂).toPushout f (baerSumMk E₁ E₂ p)) =
       baerSumMk (E₁.pushout f) (E₂.pushout f)
-        ⟨(E₁.toPushout f p.1.1, E₂.toPushout f p.1.2),
-          mem_fiberProduct.2 (by simpa using mem_fiberProduct.1 p.2)⟩ := by
+        ⟨(E₁.toPushout f p.val.1, E₂.toPushout f p.val.2),
+          AlgHom.mem_pullback_iff.2 (by simpa using AlgHom.mem_pullback_iff.1 p.property)⟩ := by
   simp [pushoutBaerSumHom, baerSumToBaerSumPushout, fiberProductToBaerSumPushout_apply]
 
 /-- Pushout along `f : M →ₗ[B] N` commutes with negation: `f_* (-E) ⟶ -(f_* E)`. -/
@@ -194,7 +195,8 @@ noncomputable def pushoutAddHom (E : SquareZeroExtension.{w} A B M) (f g : M →
     E.pushout (f + g) ⟶ baerSum (E.pushout f) (E.pushout g) :=
   pushoutDesc (baerSum (E.pushout f) (E.pushout g))
     ((baerSumMk (E.pushout f) (E.pushout g)).comp
-      (fiberProductLift (E.toPushout f) (E.toPushout g) fun x ↦ by simp))
+      (AlgHom.pullbackLift (E.pushout f).π (E.pushout g).π (E.toPushout f) (E.toPushout g)
+        (by ext x; simp)))
     (fun x ↦ by simp)
     (fun m ↦ by
       rw [AlgHom.comp_apply, LinearMap.add_apply, ← baerSumMk_ι_ι]
@@ -205,7 +207,7 @@ noncomputable def pushoutAddHom (E : SquareZeroExtension.{w} A B M) (f g : M →
     (E : SquareZeroExtension.{w} A B M) (f g : M →ₗ[B] N) (x : E.Ring) :
     (pushoutAddHom E f g).toAlgHom (E.toPushout (f + g) x) =
       baerSumMk (E.pushout f) (E.pushout g)
-        ⟨(E.toPushout f x, E.toPushout g x), mem_fiberProduct.2 (by simp)⟩ := by
+        ⟨(E.toPushout f x, E.toPushout g x), AlgHom.mem_pullback_iff.2 (by simp)⟩ := by
   rw [pushoutAddHom, pushoutDesc_toPushout, AlgHom.comp_apply]
   exact congrArg _ (Subtype.ext (by simp))
 
@@ -450,19 +452,19 @@ variable {A : Type u} {B : Type v} (T : Type v') {M : Type t} {N : Type t'}
 
 private noncomputable def fiberProductPullbackToPullbackBaerSum
     (E₁ E₂ : SquareZeroExtension.{w} A B M) :
-    fiberProduct (E₁.pullback T) (E₂.pullback T) →ₐ[A] ((baerSum E₁ E₂).pullback T).Ring :=
-  (baerSum E₁ E₂).pullbackLift T
-    ((baerSumMk E₁ E₂).comp <| fiberProductLift
-      ((E₁.pullbackFst T).comp ((AlgHom.fst A (E₁.pullback T).Ring (E₂.pullback T).Ring).comp
-        (fiberProduct (E₁.pullback T) (E₂.pullback T)).val))
-      ((E₂.pullbackFst T).comp ((AlgHom.snd A (E₁.pullback T).Ring (E₂.pullback T).Ring).comp
-        (fiberProduct (E₁.pullback T) (E₂.pullback T)).val))
-      fun p ↦ by
-        simp only [AlgHom.comp_apply, AlgHom.fst_apply, Subalgebra.val_apply, AlgHom.snd_apply,
-          π_pullbackFst]
-        exact congrArg (algebraMap T B) (mem_fiberProduct.1 p.2))
-    (((E₁.pullback T).π.comp (AlgHom.fst A (E₁.pullback T).Ring (E₂.pullback T).Ring)).comp
-      (fiberProduct (E₁.pullback T) (E₂.pullback T)).val)
+    AlgHom.pullback (E₁.pullback T).π (E₂.pullback T).π →ₐ[A]
+      ((baerSum E₁ E₂).pullback T).Ring :=
+  AlgHom.pullbackLift (baerSum E₁ E₂).π (IsScalarTower.toAlgHom A T B)
+    ((baerSumMk E₁ E₂).comp <| AlgHom.pullbackLift E₁.π E₂.π
+      ((AlgHom.pullbackFst E₁.π (IsScalarTower.toAlgHom A T B)).comp
+        (AlgHom.pullbackFst (E₁.pullback T).π (E₂.pullback T).π))
+      ((AlgHom.pullbackFst E₂.π (IsScalarTower.toAlgHom A T B)).comp
+        (AlgHom.pullbackSnd (E₁.pullback T).π (E₂.pullback T).π))
+      (by
+        ext p
+        simpa [π_pullbackFst] using
+          congrArg (algebraMap T B) (AlgHom.mem_pullback_iff.1 p.property)))
+    ((E₁.pullback T).π.comp (AlgHom.pullbackFst (E₁.pullback T).π (E₂.pullback T).π))
     (by ext p; simp)
 
 /-- Pullback along `T → B` commutes with the Baer sum:
@@ -472,37 +474,46 @@ noncomputable def baerSumPullbackHom (E₁ E₂ : SquareZeroExtension.{w} A B M)
   baerSumLift (fiberProductPullbackToPullbackBaerSum T E₁ E₂)
     (fun p ↦ by simp [fiberProductPullbackToPullbackBaerSum])
     (fun m n ↦ by
-      apply (baerSum E₁ E₂).pullback_ext T
-      · simp only [fiberProductPullbackToPullbackBaerSum, pullbackFst_pullbackLift_apply,
-          AlgHom.comp_apply, pullbackFst_ι]
+      apply AlgHom.pullback_ext
+      · simp only [fiberProductPullbackToPullbackBaerSum, AlgHom.pullbackLift_apply,
+          AlgHom.comp_apply]
         refine (congrArg (baerSumMk E₁ E₂) ?_).trans (baerSumMk_ι_ι E₁ E₂ m n)
         exact Subtype.ext (Prod.ext (by simp) (by simp))
       · simp [fiberProductPullbackToPullbackBaerSum])
 
 /-- First-projection formula for `baerSumPullbackHom T E₁ E₂` on fiber-product elements. -/
 @[simp, grind =] theorem pullbackFst_baerSumPullbackHom_baerSumMk
-    (E₁ E₂ : SquareZeroExtension.{w} A B M) (p : fiberProduct (E₁.pullback T) (E₂.pullback T)) :
-    (baerSum E₁ E₂).pullbackFst T
+    (E₁ E₂ : SquareZeroExtension.{w} A B M)
+    (p : AlgHom.pullback (E₁.pullback T).π (E₂.pullback T).π) :
+    AlgHom.pullbackFst (baerSum E₁ E₂).π (IsScalarTower.toAlgHom A T B)
         ((baerSumPullbackHom T E₁ E₂).toAlgHom (baerSumMk (E₁.pullback T) (E₂.pullback T) p)) =
-      baerSumMk E₁ E₂ ⟨(E₁.pullbackFst T p.1.1, E₂.pullbackFst T p.1.2),
-        mem_fiberProduct.2 (by
-          rw [π_pullbackFst, π_pullbackFst]
-          exact congrArg (algebraMap T B) (mem_fiberProduct.1 p.2))⟩ := by
-  simp only [baerSumPullbackHom, baerSumLift_toAlgHom_baerSumMk,
-    fiberProductPullbackToPullbackBaerSum, pullbackFst_pullbackLift_apply, AlgHom.comp_apply]
+      baerSumMk E₁ E₂
+        ⟨(AlgHom.pullbackFst E₁.π (IsScalarTower.toAlgHom A T B) p.val.1,
+          AlgHom.pullbackFst E₂.π (IsScalarTower.toAlgHom A T B) p.val.2),
+        AlgHom.mem_pullback_iff.2 (by
+          rw [AlgHom.pullbackFst_apply, AlgHom.pullbackFst_apply, π_pullbackFst, π_pullbackFst]
+          exact congrArg (algebraMap T B) (AlgHom.mem_pullback_iff.1 p.property))⟩ := by
+  have h1 : (baerSumPullbackHom T E₁ E₂).toAlgHom (baerSumMk (E₁.pullback T) (E₂.pullback T) p) =
+      fiberProductPullbackToPullbackBaerSum T E₁ E₂ p :=
+    baerSumLift_toAlgHom_baerSumMk _ _ _ p
+  rw [h1, fiberProductPullbackToPullbackBaerSum,
+    AlgHom.pullbackFst_pullbackLift_apply, AlgHom.comp_apply]
   exact congrArg (baerSumMk E₁ E₂) (Subtype.ext (by simp))
 
 /-- Pullback along `T → B` commutes with negation: `-(E.pullback T) ⟶ (-E).pullback T`. -/
 noncomputable def negPullbackHom (E : SquareZeroExtension.{w} A B M) :
     neg (E.pullback T) ⟶ (neg E).pullback T where
-  toAlgHom := (neg E).pullbackLift T (E.pullbackFst T) (E.pullback T).π (by ext x; simp)
+  toAlgHom := AlgHom.pullbackLift (neg E).π (IsScalarTower.toAlgHom A T B)
+    (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)) (E.pullback T).π (by ext x; simp)
   π_toAlgHom x := by simp
-  toAlgHom_ι m := by apply (neg E).pullback_ext T <;> simp
+  toAlgHom_ι m := by apply AlgHom.pullback_ext <;> simp
 
 /-- First-projection formula for `negPullbackHom T E`. -/
 @[simp, grind =] theorem pullbackFst_negPullbackHom_apply
     (E : SquareZeroExtension.{w} A B M) (x : (E.pullback T).Ring) :
-    (neg E).pullbackFst T ((negPullbackHom T E).toAlgHom x) = E.pullbackFst T x := by
+    AlgHom.pullbackFst (neg E).π (IsScalarTower.toAlgHom A T B)
+        ((negPullbackHom T E).toAlgHom x) =
+      AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) x := by
   simp [negPullbackHom]
 
 /-- Pushout along `f : M →ₗ[B] N` commutes with pullback along `T → B`:
@@ -512,17 +523,24 @@ noncomputable def pushoutPullbackHom
     (E : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) :
     (E.pullback T).pushout (f.restrictScalars T) ⟶ (E.pushout f).pullback T :=
   pushoutDesc ((E.pushout f).pullback T)
-    ((E.pushout f).pullbackLift T ((E.toPushout f).comp (E.pullbackFst T)) (E.pullback T).π
-      (by ext x; simp))
-    (fun x ↦ by simp) (fun m ↦ by apply (E.pushout f).pullback_ext T <;> simp)
+    (AlgHom.pullbackLift (E.pushout f).π (IsScalarTower.toAlgHom A T B)
+      ((E.toPushout f).comp (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)))
+      (E.pullback T).π (by ext x; simp))
+    (fun x ↦ by simp) (fun m ↦ by apply AlgHom.pullback_ext <;> simp)
 
 /-- First-projection formula for `pushoutPullbackHom T E f` on pushed-out elements. -/
 @[simp, grind =] theorem pullbackFst_pushoutPullbackHom_toPushout
     [AddCommGroup N] [Module B N] [Module T N] [IsScalarTower T B N]
     (E : SquareZeroExtension.{w} A B M) (f : M →ₗ[B] N) (x : (E.pullback T).Ring) :
-    (E.pushout f).pullbackFst T
+    AlgHom.pullbackFst (E.pushout f).π (IsScalarTower.toAlgHom A T B)
         ((pushoutPullbackHom T E f).toAlgHom ((E.pullback T).toPushout (f.restrictScalars T) x)) =
-      E.toPushout f (E.pullbackFst T x) := by simp [pushoutPullbackHom]
+      E.toPushout f (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) x) := by
+  have h1 : (pushoutPullbackHom T E f).toAlgHom ((E.pullback T).toPushout (f.restrictScalars T) x) =
+      AlgHom.pullbackLift (E.pushout f).π (IsScalarTower.toAlgHom A T B)
+        ((E.toPushout f).comp (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)))
+        (E.pullback T).π (by ext y; simp) x :=
+    pushoutDesc_toPushout _ _ _ _ x
+  rw [h1, AlgHom.pullbackFst_pullbackLift_apply, AlgHom.comp_apply]
 
 end PullbackCompatibility
 end SquareZeroExtension
@@ -674,11 +692,11 @@ def ofModuleExact (d : Derivation A B M₃) : SquareZeroExtension.{max v t} A B 
   ι_injective m₁ n₁ h := hi (inr_injective (congrArg Subtype.val h))
   exact z := by
     refine ⟨fun hz ↦ ?_, by rintro ⟨m₁, rfl⟩; simp⟩
-    have hfst : z.1.fst = 0 := hz
-    obtain ⟨m₁, hm₁⟩ := (hip z.1.snd).1 <| by
-      rw [(mem_ofModuleExactSubalgebra p d).1 z.2, hfst, map_zero]
+    have hfst : z.val.fst = 0 := hz
+    obtain ⟨m₁, hm₁⟩ := (hip z.val.snd).1 <| by
+      rw [(mem_ofModuleExactSubalgebra p d).1 z.property, hfst, map_zero]
     exact ⟨m₁, Subtype.ext (TrivSqZeroExt.ext (by simp [hfst]) (by simp [hm₁]))⟩
-  mul_ι z m₁ := Subtype.ext <| by change z.1 * inr (i m₁) = inr (i (z.1.fst • m₁)); ext <;> simp
+  mul_ι z m₁ := Subtype.ext <| by change z.val * inr (i m₁) = inr (i (z.val.fst • m₁)); ext <;> simp
 
 /-- The underlying ring of `ofModuleExact hi hp hip d` is `ofModuleExactSubalgebra p d`. -/
 theorem ofModuleExact_def (d : Derivation A B M₃) :
@@ -709,7 +727,7 @@ theorem ofModuleExact_π (d : Derivation A B M₃) (z : (ofModuleExact hi hp hip
 /-- Defining relation `p (toTrivSqZeroExt ... z).snd = d (π z)` on `ofModuleExact`. -/
 @[simp, grind =] theorem snd_toTrivSqZeroExt_eq
     (d : Derivation A B M₃) (z : (ofModuleExact hi hp hip d).Ring) :
-    p (toTrivSqZeroExt hi hp hip d z).snd = d ((ofModuleExact hi hp hip d).π z) := z.2
+    p (toTrivSqZeroExt hi hp hip d z).snd = d ((ofModuleExact hi hp hip d).π z) := z.property
 
 /-- Universal lift of `φ : C →ₐ[A] TrivSqZeroExt B M₂` satisfying `p (φ c).snd = d (φ c).fst`
 into `(ofModuleExact hi hp hip d).Ring`. -/
@@ -737,23 +755,25 @@ theorem ofModuleExactLift_def {C : Type*} [CommRing C] [Algebra A C]
     (ofModuleExact hi hp hip d).π (ofModuleExactLift hi hp hip d φ hφ c) = (φ c).fst := (rfl)
 
 private def ofModuleExactFiberSum (d₁ d₂ : Derivation A B M₃) :
-    fiberProduct (ofModuleExact hi hp hip d₁) (ofModuleExact hi hp hip d₂) →ₐ[A]
+    AlgHom.pullback (ofModuleExact hi hp hip d₁).π (ofModuleExact hi hp hip d₂).π →ₐ[A]
       (ofModuleExact hi hp hip (d₁ + d₂)).Ring :=
   ofModuleExactLift hi hp hip (d₁ + d₂)
-    { toFun q := inl ((ofModuleExact hi hp hip d₁).π q.1.1) +
-        inr ((toTrivSqZeroExt hi hp hip d₁ q.1.1).snd + (toTrivSqZeroExt hi hp hip d₂ q.1.2).snd)
-      map_one' := by ext <;> simp [map_one]
-      map_mul' q r := TrivSqZeroExt.ext (by simp [map_mul]) (by
-        have hq := (mem_fiberProduct.1 q.2).symm; have hr := (mem_fiberProduct.1 r.2).symm
+    { toFun q := inl ((ofModuleExact hi hp hip d₁).π q.val.1) +
+        inr ((toTrivSqZeroExt hi hp hip d₁ q.val.1).snd +
+          (toTrivSqZeroExt hi hp hip d₂ q.val.2).snd)
+      map_one' := by ext <;> simp
+      map_mul' q r := TrivSqZeroExt.ext (by simp) (by
+        have hq := (AlgHom.mem_pullback_iff.1 q.property).symm
+        have hr := (AlgHom.mem_pullback_iff.1 r.property).symm
         simp only [Subalgebra.coe_mul, Prod.fst_mul, Prod.snd_mul, map_mul, snd_add, snd_inl,
           snd_inr, zero_add, snd_mul, op_smul_eq_smul, fst_toTrivSqZeroExt, hq, hr, fst_add,
           fst_inl, fst_inr, add_zero, smul_add]; abel)
-      map_zero' := by ext <;> simp [map_zero]
-      map_add' q r := TrivSqZeroExt.ext (by simp [map_add]) (by
+      map_zero' := by ext <;> simp
+      map_add' q r := TrivSqZeroExt.ext (by simp) (by
         simp only [Subalgebra.coe_add, Prod.fst_add, Prod.snd_add, map_add, snd_add, snd_inl,
           snd_inr, zero_add]; abel)
       commutes' a := by ext <;> simp [algebraMap_eq_inl'] }
-    fun q ↦ by simp [map_add, snd_toTrivSqZeroExt_eq, mem_fiberProduct.1 q.2]
+    fun q ↦ by simp [map_add, snd_toTrivSqZeroExt_eq, AlgHom.mem_pullback_iff.1 q.property]
 
 private def ofModuleExactBaerSumHom (d₁ d₂ : Derivation A B M₃) :
     baerSum (ofModuleExact hi hp hip d₁) (ofModuleExact hi hp hip d₂) ⟶
@@ -952,11 +972,11 @@ theorem exact_lmap_lmap : Function.Exact (lmap (A := A) i) (lmap (A := A) p) := 
         ι_injective m₁ n₁ h := hi (E.ι_injective (congrArg Subtype.val h))
         exact z := by
           refine ⟨fun hz ↦ ?_, by rintro ⟨m₁, rfl⟩; exact E.π_ι (i m₁)⟩
-          obtain ⟨m₂, hm₂⟩ := (E.exact z.1).1 hz
-          have hs : (ψ z.1).snd = 0 := mem_R₁.1 z.2; rw [← hm₂, hψ_ι, snd_inr] at hs
+          obtain ⟨m₂, hm₂⟩ := (E.exact z.val).1 hz
+          have hs : (ψ z.val).snd = 0 := mem_R₁.1 z.property; rw [← hm₂, hψ_ι, snd_inr] at hs
           obtain ⟨m₁, rfl⟩ := (hip m₂).1 hs; exact ⟨m₁, Subtype.ext hm₂⟩
         mul_ι z m₁ := Subtype.ext <| by
-          change z.1 * E.ι (i m₁) = E.ι (i (E.π z.1 • m₁)); rw [E.mul_ι, i.map_smul] }
+          change z.val * E.ι (i m₁) = E.ι (i (E.π z.val • m₁)); rw [E.mul_ι, i.map_smul] }
     refine ⟨E₁.extensionClass, ?_⟩
     rw [lmap_apply, map_extensionClass, extensionClass_eq_extensionClass_iff]
     exact ⟨pushoutDesc E R₁.val (fun _ ↦ rfl) (fun _ ↦ rfl)⟩

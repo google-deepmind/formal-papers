@@ -243,19 +243,18 @@ private theorem generalExtensionClass_ulift (F : SquareZeroExtension.{w} A B M) 
     (fun _ ↦ rfl) fun _ ↦ rfl
 
 private noncomputable def fiberProductShrinkToBaerSum (F₁ F₂ : SquareZeroExtension.{w} A B M) :
-    fiberProduct (shrink F₁) (shrink F₂) →ₐ[A] (shrink (baerSum F₁ F₂)).Ring :=
-  (shrinkAlgEquiv (baerSum F₁ F₂)).symm.toAlgHom.comp <| (baerSumMk F₁ F₂).comp <| fiberProductLift
-    ((shrinkAlgEquiv F₁).toAlgHom.comp
-      ((AlgHom.fst A _ _).comp (fiberProduct (shrink F₁) (shrink F₂)).val))
-    ((shrinkAlgEquiv F₂).toAlgHom.comp
-      ((AlgHom.snd A _ _).comp (fiberProduct (shrink F₁) (shrink F₂)).val))
-    fun p ↦ by simpa using mem_fiberProduct.1 p.2
+    AlgHom.pullback (shrink F₁).π (shrink F₂).π →ₐ[A] (shrink (baerSum F₁ F₂)).Ring :=
+  (shrinkAlgEquiv (baerSum F₁ F₂)).symm.toAlgHom.comp <| (baerSumMk F₁ F₂).comp <|
+    AlgHom.pullbackLift F₁.π F₂.π
+      ((shrinkAlgEquiv F₁).toAlgHom.comp (AlgHom.pullbackFst (shrink F₁).π (shrink F₂).π))
+      ((shrinkAlgEquiv F₂).toAlgHom.comp (AlgHom.pullbackSnd (shrink F₁).π (shrink F₂).π))
+      (by ext p; simpa using AlgHom.mem_pullback_iff.1 p.property)
 
 private theorem fiberProductShrinkToBaerSum_apply (F₁ F₂ : SquareZeroExtension.{w} A B M)
-    (p : fiberProduct (shrink F₁) (shrink F₂)) :
+    (p : AlgHom.pullback (shrink F₁).π (shrink F₂).π) :
     fiberProductShrinkToBaerSum F₁ F₂ p = (shrinkAlgEquiv (baerSum F₁ F₂)).symm (baerSumMk F₁ F₂
-      ⟨(shrinkAlgEquiv F₁ p.1.1, shrinkAlgEquiv F₂ p.1.2),
-        mem_fiberProduct.2 (by simpa using mem_fiberProduct.1 p.2)⟩) := by
+      ⟨(shrinkAlgEquiv F₁ p.val.1, shrinkAlgEquiv F₂ p.val.2),
+        AlgHom.mem_pullback_iff.2 (by simpa using AlgHom.mem_pullback_iff.1 p.property)⟩) := by
   rw [fiberProductShrinkToBaerSum, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
   exact congrArg _ (congrArg _ (Subtype.ext (by simp)))
 
@@ -417,15 +416,15 @@ surjective `A`-algebra presentation `P : _root_.Algebra.Extension.{w} A B` with 
       ∃ c : P.Cotangent, P.ker.cotangentToQuotientSquare c.val = Ideal.Quotient.mk (P.ker ^ 2) p
     refine ⟨fun hp ↦ ⟨Cotangent.mk ⟨p, hp⟩, rfl⟩, fun ⟨c, hc⟩ ↦ ?_⟩
     obtain ⟨x, rfl⟩ := Cotangent.mk_surjective c
-    simpa using P.ker.sub_mem x.2
-      (Ideal.pow_le_self two_ne_zero (Ideal.Quotient.eq.1 (hc : Ideal.Quotient.mk _ x.1 = _)))
+    simpa using P.ker.sub_mem x.property
+      (Ideal.pow_le_self two_ne_zero (Ideal.Quotient.eq.1 (hc : Ideal.Quotient.mk _ x.val = _)))
   mul_ι z c := by
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
     obtain ⟨x, rfl⟩ := Cotangent.mk_surjective c
-    change Ideal.Quotient.mk (P.ker ^ 2) p * Ideal.Quotient.mk (P.ker ^ 2) x.1 =
+    change Ideal.Quotient.mk (P.ker ^ 2) p * Ideal.Quotient.mk (P.ker ^ 2) x.val =
       P.ker.cotangentToQuotientSquare ((algebraMap P.Ring B p • Cotangent.mk x).val)
     rw [algebraMap_smul, ← map_smul Cotangent.mk p x]
-    exact (map_mul (Ideal.Quotient.mk (P.ker ^ 2)) p x.1).symm
+    exact (map_mul (Ideal.Quotient.mk (P.ker ^ 2)) p x.val).symm
 
 /-- Definitional unfolding of `(infinitesimalSquareZero P).π`. -/
 theorem infinitesimalSquareZero_π_def (P : _root_.Algebra.Extension.{w} A B) :
@@ -450,7 +449,7 @@ private noncomputable def infinitesimalMapAlgHom {P : _root_.Algebra.Extension.{
     {P' : _root_.Algebra.Extension.{w₂} A B} (f : P.Hom P') :
     (infinitesimalSquareZero P).Ring →ₐ[A] (infinitesimalSquareZero P').Ring :=
   Ideal.Quotient.liftₐ (P.ker ^ 2) ((Ideal.Quotient.mkₐ A (P'.ker ^ 2)).comp f.toAlgHom) <| by
-    change P.ker ^ 2 ≤ RingHom.ker ((Ideal.Quotient.mkₐ A (P'.ker ^ 2)).comp f.toAlgHom)
+    change P.ker ^ 2 ≤ RingHom.ker ((Ideal.Quotient.mkₐ A (P'.ker ^ 2)).comp f.toAlgHom).toRingHom
     rw [pow_two, Ideal.mul_le]; intro x hx y hy
     change Ideal.Quotient.mk (P'.ker ^ 2) (f.toAlgHom (x * y)) = 0
     rw [Ideal.Quotient.eq_zero_iff_mem, map_mul, pow_two]
@@ -538,11 +537,14 @@ theorem exists_pushout_infinitesimalSquareZero_eq (P : _root_.Algebra.Extension.
     _root_.Algebra.FormallySmooth.liftOfSurjective q F.π F.π_surjective ⟨2, F.sq_ker_π⟩
   have hπ_lift (p : P.Ring) : F.π (qLift p) = algebraMap P.Ring B p :=
     _root_.Algebra.FormallySmooth.liftOfSurjective_apply q F.π F.π_surjective ⟨2, F.sq_ker_π⟩ p
-  have hker_sq : P.ker ^ 2 ≤ RingHom.ker qLift := by
+  have hker_sq : P.ker ^ 2 ≤ RingHom.ker qLift.toRingHom := by
     rw [pow_two, Ideal.mul_le]; intro x hx y hy
-    have hx' : qLift x ∈ RingHom.ker F.π := by rw [RingHom.mem_ker, hπ_lift]; exact hx
-    have hy' : qLift y ∈ RingHom.ker F.π := by rw [RingHom.mem_ker, hπ_lift]; exact hy
-    rw [RingHom.mem_ker, map_mul, ← Ideal.mem_bot, ← F.sq_ker_π, pow_two]
+    have hx' : qLift x ∈ RingHom.ker (F.π : F.Ring →+* B) := by
+      rw [RingHom.mem_ker, RingHom.coe_coe, hπ_lift]; exact hx
+    have hy' : qLift y ∈ RingHom.ker (F.π : F.Ring →+* B) := by
+      rw [RingHom.mem_ker, RingHom.coe_coe, hπ_lift]; exact hy
+    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_mul, ← Ideal.mem_bot,
+      ← F.sq_ker_π, pow_two]
     exact Ideal.mul_mem_mul hx' hy'
   let ψ : (infinitesimalSquareZero P).Ring →ₐ[A] F.Ring :=
     Ideal.Quotient.liftₐ (P.ker ^ 2) qLift hker_sq
@@ -621,7 +623,7 @@ theorem exalClassifyingMap_eq_zero_iff (P : _root_.Algebra.Extension.{w} A B)
         IsCentralScalar.op_smul_eq_smul, hsmul]
     refine ⟨(cotangentSpaceDualEquivDerivation P).symm D, LinearMap.ext fun c ↦ ?_⟩
     obtain ⟨x, rfl⟩ := Cotangent.mk_surjective c
-    have hx : ψHat x.1 = inr (α (Cotangent.mk x)) := hι (Cotangent.mk x)
+    have hx : ψHat x.val = inr (α (Cotangent.mk x)) := hι (Cotangent.mk x)
     simp [D, ψHat, hx]
   · rintro ⟨β, rfl⟩
     let D : Derivation A P.Ring M := cotangentSpaceDualEquivDerivation P β
@@ -635,15 +637,17 @@ theorem exalClassifyingMap_eq_zero_iff (P : _root_.Algebra.Extension.{w} A B)
         commutes' := fun a ↦ by
           rw [← IsScalarTower.algebraMap_apply A P.Ring B, Derivation.map_algebraMap, inr_zero,
             add_zero]; rfl }
-    have hker : P.ker ^ 2 ≤ RingHom.ker ψHat := by
+    have hker : P.ker ^ 2 ≤ RingHom.ker ψHat.toRingHom := by
       rw [pow_two, Ideal.mul_le]; intro x hx y hy
       have hx' : algebraMap P.Ring B x = 0 := hx; have hy' : algebraMap P.Ring B y = 0 := hy
-      rw [RingHom.mem_ker, map_mul]; simp [ψHat, hx', hy']
+      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_mul]
+      simp [ψHat, hx', hy']
     refine ⟨Ideal.Quotient.liftₐ (P.ker ^ 2) ψHat hker, fun z ↦ ?_, fun c ↦ ?_⟩
     · obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
       change (ψHat p).fst = algebraMap P.Ring B p; simp [ψHat]
-    · obtain ⟨x, rfl⟩ := Cotangent.mk_surjective c; have hx' : algebraMap P.Ring B x.1 = 0 := x.2
-      change ψHat x.1 = inr (β (P.cotangentComplex (Cotangent.mk x))); simp [ψHat, D, hx']
+    · obtain ⟨x, rfl⟩ := Cotangent.mk_surjective c
+      have hx' : algebraMap P.Ring B x.val = 0 := x.property
+      change ψHat x.val = inr (β (P.cotangentComplex (Cotangent.mk x))); simp [ψHat, D, hx']
 
 /-- Without any smoothness assumption on `P.Ring`, `ker(Φ_P) = im(d_{P/A}^*)`. -/
 theorem ker_exalClassifyingMap (P : _root_.Algebra.Extension.{w} A B) :
@@ -770,8 +774,8 @@ noncomputable def toHomH1Cotangent : Exal A B M →ₗ[B] (_root_.Algebra.H1Cota
   Submodule.liftQ _ (LinearMap.lcomp B M (Generators.self A B).toExtension.h1Cotangentι)
     (by
       rintro _ ⟨β, rfl⟩; ext x
-      change β ((Generators.self A B).toExtension.cotangentComplex x.1) = 0
-      rw [x.2]; exact β.map_zero) ∘ₗ
+      change β ((Generators.self A B).toExtension.cotangentComplex x.val) = 0
+      rw [x.property]; exact β.map_zero) ∘ₗ
     (cokerCotangentComplexDualEquivExal (M := M) (Generators.self A B).toExtension).symm.toLinearMap
 
 /-- Evaluating `toHomH1Cotangent` on `exalClassifyingMap (Generators.self A B).toExtension α`
@@ -785,7 +789,7 @@ restricts `α` to `_root_.Algebra.H1Cotangent A B`. -/
   have hsymm : (cokerCotangentComplexDualEquivExal (Generators.self A B).toExtension).symm
       (exalClassifyingMap (Generators.self A B).toExtension α) = Submodule.Quotient.mk α :=
     (cokerCotangentComplexDualEquivExal (Generators.self A B).toExtension).symm_apply_eq.2 rfl
-  simp only [toHomH1Cotangent, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm,
+  simp only [toHomH1Cotangent, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm,
     Submodule.liftQ_apply]; rfl
 
 /-- Presentation-independence of `toHomH1Cotangent`: on any formally smooth presentation
@@ -869,7 +873,8 @@ theorem bijective_toHomH1Cotangent_of_projective [Module.Projective B Ω[B⁄A]]
           congrArg Subtype.val (LinearMap.congr_fun hσK (G.cotangentComplex.rangeRestrict c))
         rw [LinearMap.mem_ker]; simpa using sub_eq_zero.2 hc.symm
   have hρ₂ : ρ₂ ∘ₗ G.h1Cotangentι = LinearMap.id := by
-    ext z; have hz : G.cotangentComplex.rangeRestrict (G.h1Cotangentι z) = 0 := Subtype.ext z.2
+    ext z
+    have hz : G.cotangentComplex.rangeRestrict (G.h1Cotangentι z) = 0 := Subtype.ext z.property
     change (G.h1Cotangentι z - σK (G.cotangentComplex.rangeRestrict (G.h1Cotangentι z))).val =
       (G.h1Cotangentι z).val
     rw [hz, σK.map_zero, sub_zero]

@@ -211,18 +211,18 @@ theorem not_isScatteredSpace_unitInterval : ¬ IsScatteredSpace (Set.Icc (0 : �
   have hδ_pos : 0 < δ := lt_min (half_pos hε) (by norm_num)
   have hδ_lt : δ < ε := (min_le_left _ _).trans_lt (half_lt_self hε)
   have hδ_half : δ ≤ 1 / 2 := min_le_right _ _
-  have hstep : ∀ y : Set.Icc (0 : ℝ) 1, |y.1 - x.1| = δ → False := fun y hy ↦ by
+  have hstep : ∀ y : Set.Icc (0 : ℝ) 1, |y.val - x.val| = δ → False := fun y hy ↦ by
     have hy_ball : y ∈ Metric.ball x ε := by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, hy]; exact hδ_lt
     have hy_eq : y = x := Set.mem_singleton_iff.mp (hball hy_ball)
     subst hy_eq
     simp at hy
     linarith
-  by_cases hx : x.1 ≤ 1 / 2
-  · exact hstep ⟨x.1 + δ, by linarith [x.2.1], by linarith⟩
+  by_cases hx : x.val ≤ 1 / 2
+  · exact hstep ⟨x.val + δ, by linarith [x.property.1], by linarith⟩
       (by rw [add_sub_cancel_left, abs_of_pos hδ_pos])
   · push Not at hx
-    exact hstep ⟨x.1 - δ, by linarith, by linarith [x.2.2]⟩
+    exact hstep ⟨x.val - δ, by linarith, by linarith [x.property.2]⟩
       (by rw [sub_sub_cancel_left, abs_neg, abs_of_pos hδ_pos])
 
 end TopologicalSpace
@@ -248,22 +248,22 @@ private lemma countable_of_norm_layered_sep {𝕜 E ι : Type*} [NontriviallyNor
     have hpos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
     let δ : ℝ := c / (n + 1 : ℝ)
     have hδ : 0 < δ := div_pos hc hpos
-    have hpick : ∀ i : B n, ∃ d : D, dist d.1 (x i.1) < δ / 2 := fun i ↦ by
+    have hpick : ∀ i : B n, ∃ d : D, dist d.val (x i.val) < δ / 2 := fun i ↦ by
       obtain ⟨d, hd_ball, hdD⟩ :=
-        hD_dense.inter_open_nonempty (Metric.ball (x i.1) (δ / 2)) Metric.isOpen_ball
-          ⟨x i.1, Metric.mem_ball_self (half_pos hδ)⟩
+        hD_dense.inter_open_nonempty (Metric.ball (x i.val) (δ / 2)) Metric.isOpen_ball
+          ⟨x i.val, Metric.mem_ball_self (half_pos hδ)⟩
       exact ⟨⟨d, hdD⟩, Metric.mem_ball.mp hd_ball⟩
     choose φ hφ using hpick
     have hinj : Function.Injective φ := fun i j hij ↦ by
       by_contra hne
-      have hdist : δ ≤ dist (x i.1) (x j.1) := by
+      have hdist : δ ≤ dist (x i.val) (x j.val) := by
         rw [dist_eq_norm, div_le_iff₀' hpos]
-        rcases hsep i.1 j.1 (Subtype.coe_ne_coe.mpr hne) with h1 | h2
-        · exact h1.trans (mul_le_mul_of_nonneg_right i.2 (norm_nonneg _))
-        · exact h2.trans (mul_le_mul_of_nonneg_right j.2 (norm_nonneg _))
-      have htri := dist_triangle (x i.1) (φ i).1 (x j.1)
-      have h1 : dist (x i.1) (φ i).1 < δ / 2 := dist_comm (φ i).1 (x i.1) ▸ hφ i
-      have h2 : dist (φ i).1 (x j.1) < δ / 2 := hij ▸ hφ j
+        rcases hsep i.val j.val (Subtype.coe_ne_coe.mpr hne) with h1 | h2
+        · exact h1.trans (mul_le_mul_of_nonneg_right i.property (norm_nonneg _))
+        · exact h2.trans (mul_le_mul_of_nonneg_right j.property (norm_nonneg _))
+      have htri := dist_triangle (x i.val) (φ i).val (x j.val)
+      have h1 : dist (x i.val) (φ i).val < δ / 2 := dist_comm (φ i).val (x i.val) ▸ hφ i
+      have h2 : dist (φ i).val (x j.val) < δ / 2 := hij ▸ hφ j
       linarith
     have : Countable (B n) := hinj.countable
     exact Set.countable_coe_iff.mp inferInstance
@@ -532,7 +532,7 @@ theorem topologicalDensity_strongDual_eq_mk_of_diracSpan_dense {K : Type u} [Top
       obtain ⟨g, hg_span, hg_dist⟩ := Metric.mem_closure_iff.mp hmem_cl (ε / 2) (half_pos hε)
       rw [dist_eq_norm] at hg_dist
       obtain ⟨n, c, w, hw_sum⟩ := Submodule.mem_span_set'.mp hg_span
-      choose k hk using fun m : Fin n ↦ (w m).2
+      choose k hk using fun m : Fin n ↦ (w m).property
       have hη_pos : 0 < ε / (2 * (n + 1 : ℝ)) := by positivity
       have hrat : ∀ m : Fin n, ∃ qm : ℚ, |c m - (qm : ℝ)| < ε / (2 * (n + 1 : ℝ)) := fun m ↦ by
         obtain ⟨qm, hqm₁, hqm₂⟩ :=
@@ -593,7 +593,7 @@ theorem topologicalDensity_strongDual_eq_mk_of_diracSpan_dense {K : Type u} [Top
         _ ≤ ‖δ x - δ y‖ * ‖f‖ := (δ x - δ y).le_opNorm f
         _ ≤ ‖δ x - δ y‖ * 1 := mul_le_mul_of_nonneg_left hfnorm (norm_nonneg _)
         _ = ‖δ x - δ y‖ := mul_one _
-    have hpick : ∀ x : K, ∃ d : D, dist d.1 (δ x) < 1 / 2 := fun x ↦ by
+    have hpick : ∀ x : K, ∃ d : D, dist d.val (δ x) < 1 / 2 := fun x ↦ by
       obtain ⟨d, hd_ball, hdD⟩ :=
         hD_dense.inter_open_nonempty (Metric.ball (δ x) (1 / 2)) Metric.isOpen_ball
           ⟨δ x, Metric.mem_ball_self (by norm_num)⟩
@@ -602,9 +602,9 @@ theorem topologicalDensity_strongDual_eq_mk_of_diracSpan_dense {K : Type u} [Top
     refine Cardinal.mk_le_of_injective (f := φ) fun x y hxy ↦ ?_
     by_contra hne
     have h1 := hsep x y hne
-    have h2 := dist_triangle (δ x) (φ x).1 (δ y)
-    have h3 : dist (δ x) (φ x).1 < 1 / 2 := dist_comm (φ x).1 (δ x) ▸ hφ x
-    have h4 : dist (φ x).1 (δ y) < 1 / 2 := hxy ▸ hφ y
+    have h2 := dist_triangle (δ x) (φ x).val (δ y)
+    have h3 : dist (δ x) (φ x).val < 1 / 2 := dist_comm (φ x).val (δ x) ▸ hφ x
+    have h4 : dist (φ x).val (δ y) < 1 / 2 := hxy ▸ hφ y
     linarith
 
 end DensityBridges
@@ -852,8 +852,8 @@ private lemma exists_pairwise_disjoint_open_nhds (F : Finset K) :
   classical
   have hsep : ∀ p : { q : K × K // q.1 ≠ q.2 },
       ∃ UV : Set K × Set K, IsOpen UV.1 ∧ IsOpen UV.2 ∧
-        p.1.1 ∈ UV.1 ∧ p.1.2 ∈ UV.2 ∧ Disjoint UV.1 UV.2 := fun p ↦ by
-    obtain ⟨U, V, hU, hV, hxU, hyV, hdisj⟩ := t2_separation p.2
+        p.val.1 ∈ UV.1 ∧ p.val.2 ∈ UV.2 ∧ Disjoint UV.1 UV.2 := fun p ↦ by
+    obtain ⟨U, V, hU, hV, hxU, hyV, hdisj⟩ := t2_separation p.property
     exact ⟨(U, V), hU, hV, hxU, hyV, hdisj⟩
   choose sep hsep_spec using hsep
   let V : K → Set K := fun x ↦
@@ -903,38 +903,39 @@ private lemma sum_atomicMass_mul_le {ψ : StrongDual ℝ C(K, ℝ)}
         hW_open.isClosed_compl isClosed_singleton
         (Set.disjoint_singleton_right.mpr (Set.notMem_compl_iff.mpr hxW))
       exact ⟨u, huIcc, hu1 (Set.mem_singleton x), fun y hy ↦ hu0 hy⟩
-    choose u hu_spec using fun x : F' ↦ hu_ex x.1 x.2
-    let Sfun : C(K, ℝ) := ∑ x ∈ F'.attach, (θ * h x.1) • u x
+    choose u hu_spec using fun x : F' ↦ hu_ex x.val x.property
+    let Sfun : C(K, ℝ) := ∑ x ∈ F'.attach, (θ * h x.val) • u x
     have hSfun_le : ∀ y : K, Sfun y ≤ h y := fun y ↦ by
-      have hSval : Sfun y = ∑ x ∈ F'.attach, (θ * h x.1) * u x y := by
-        simp [Sfun, ContinuousMap.coe_sum, Finset.sum_apply]
+      have hSval : Sfun y = ∑ x ∈ F'.attach, (θ * h x.val) * u x y := by
+        simp [Sfun]
       rw [hSval]
-      by_cases hex : ∃ x ∈ F'.attach, y ∈ V x.1 ∩ { z : K | θ * h x.1 < h z }
+      by_cases hex : ∃ x ∈ F'.attach, y ∈ V x.val ∩ { z : K | θ * h x.val < h z }
       · obtain ⟨x₀, hx₀, hyW₀⟩ := hex
-        have hsingle : ∑ x ∈ F'.attach, (θ * h x.1) * u x y = (θ * h x₀.1) * u x₀ y := by
+        have hsingle : ∑ x ∈ F'.attach, (θ * h x.val) * u x y = (θ * h x₀.val) * u x₀ y := by
           refine Finset.sum_eq_single x₀ (fun x _ hne ↦ ?_) (fun h ↦ absurd hx₀ h)
-          have hnotV : y ∉ V x.1 := fun hyVx ↦
-            Set.disjoint_left.mp (hV_disj x.2 x₀.2 (Subtype.coe_ne_coe.mpr hne)) hyVx hyW₀.1
+          have hnotV : y ∉ V x.val := fun hyVx ↦
+            Set.disjoint_left.mp (hV_disj x.property x₀.property
+                (Subtype.coe_ne_coe.mpr hne)) hyVx hyW₀.1
           rw [(hu_spec x).2.2 y fun hyW ↦ hnotV hyW.1, mul_zero]
         rw [hsingle]
-        have hx₀_pos : 0 < h x₀.1 := (Finset.mem_filter.mp x₀.2).2
-        calc θ * h x₀.1 * u x₀ y ≤ θ * h x₀.1 * 1 :=
+        have hx₀_pos : 0 < h x₀.val := (Finset.mem_filter.mp x₀.property).2
+        calc θ * h x₀.val * u x₀ y ≤ θ * h x₀.val * 1 :=
               mul_le_mul_of_nonneg_left ((hu_spec x₀).1 y).2 (mul_nonneg hθ0.le hx₀_pos.le)
-          _ = θ * h x₀.1 := mul_one _
+          _ = θ * h x₀.val := mul_one _
           _ ≤ h y := hyW₀.2.le
       · push Not at hex
         rw [Finset.sum_eq_zero fun x hx ↦ by rw [(hu_spec x).2.2 y (hex x hx), mul_zero]]
         exact hh y
     refine le_trans ?_ (isPositiveFunctional_mono hψ hSfun_le)
-    have h1 : ψ Sfun = ∑ x ∈ F'.attach, (θ * h x.1) * ψ (u x) := by
+    have h1 : ψ Sfun = ∑ x ∈ F'.attach, (θ * h x.val) * ψ (u x) := by
       simp [Sfun, map_sum, map_smul, smul_eq_mul]
     rw [h1, Finset.mul_sum, ← Finset.sum_attach F']
     refine Finset.sum_le_sum fun x _ ↦ ?_
-    have hx_pos : 0 < h x.1 := (Finset.mem_filter.mp x.2).2
-    have hmass : atomicMass ψ x.1 ≤ ψ (u x) :=
+    have hx_pos : 0 < h x.val := (Finset.mem_filter.mp x.property).2
+    have hmass : atomicMass ψ x.val ≤ ψ (u x) :=
       atomicMass_le_apply hψ (fun y ↦ ((hu_spec x).1 y).1) (hu_spec x).2.1
-    calc θ * (atomicMass ψ x.1 * h x.1) = (θ * h x.1) * atomicMass ψ x.1 := by ring
-      _ ≤ (θ * h x.1) * ψ (u x) := mul_le_mul_of_nonneg_left hmass (mul_nonneg hθ0.le hx_pos.le)
+    calc θ * (atomicMass ψ x.val * h x.val) = (θ * h x.val) * atomicMass ψ x.val := by ring
+      _ ≤ (θ * h x.val) * ψ (u x) := mul_le_mul_of_nonneg_left hmass (mul_nonneg hθ0.le hx_pos.le)
   by_contra hgt; push Not at hgt
   let S : ℝ := ∑ x ∈ F', atomicMass ψ x * h x
   have hS_pos : 0 < S := lt_of_le_of_lt (hψ h hh) hgt
@@ -1001,15 +1002,15 @@ private lemma eq_zero_of_atomless_of_isScatteredSpace
   let Z : Set K := U₀ᶜ
   have hcompact_dom : ∀ E : Set K, IsCompact E → E ⊆ U₀ →
       ∃ g : C(K, ℝ), (∀ y, 0 ≤ g y) ∧ ν g = 0 ∧ ∀ y ∈ E, 1 ≤ g y := fun E hE_cpt hEU₀ ↦ by
-    have hloc : ∀ y : E, ∃ g : C(K, ℝ), (∀ z, 0 ≤ g z) ∧ ν g = 0 ∧ 1 / 2 < g y.1 := fun y ↦ by
-      have hyU₀ : y.1 ∈ U₀ := hEU₀ y.2
+    have hloc : ∀ y : E, ∃ g : C(K, ℝ), (∀ z, 0 ≤ g z) ∧ ν g = 0 ∧ 1 / 2 < g y.val := fun y ↦ by
+      have hyU₀ : y.val ∈ U₀ := hEU₀ y.property
       simp only [U₀, Set.mem_iUnion, exists_prop] at hyU₀
       obtain ⟨U, hU_null, hyU⟩ := hyU₀
       obtain ⟨u, hu0, hu1, huIcc⟩ := exists_continuous_zero_one_of_isClosed
         hU_null.1.isClosed_compl isClosed_singleton
         (Set.disjoint_singleton_right.mpr (Set.notMem_compl_iff.mpr hyU))
       refine ⟨u, fun z ↦ (huIcc z).1, hU_null.2 u (fun z ↦ (huIcc z).1) (fun z hz ↦ hu0 hz), ?_⟩
-      rw [hu1 (Set.mem_singleton y.1)]; norm_num
+      rw [hu1 (Set.mem_singleton y.val)]; norm_num
     choose gy hgy_nonneg hgy_zero hgy_gt using hloc
     let V : E → Set K := fun y ↦ { z : K | 1 / 2 < gy y z }
     obtain ⟨s, hs⟩ := hE_cpt.elim_finite_subcover V
@@ -1017,7 +1018,7 @@ private lemma eq_zero_of_atomless_of_isScatteredSpace
       (fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, hgy_gt ⟨z, hz⟩⟩)
     let g : C(K, ℝ) := (2 : ℝ) • ∑ y ∈ s, gy y
     refine ⟨g, fun z ↦ ?_, ?_, fun z hzE ↦ ?_⟩
-    · simp only [g, coe_smul, Pi.smul_apply, smul_eq_mul, coe_sum, Finset.sum_apply]
+    · simp only [g, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply]
       exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun y _ ↦ hgy_nonneg y z)
     · simp only [g, map_smul, map_sum, smul_eq_mul]
       rw [Finset.sum_eq_zero fun y _ ↦ hgy_zero y, mul_zero]
@@ -1025,11 +1026,11 @@ private lemma eq_zero_of_atomless_of_isScatteredSpace
       obtain ⟨y₀, hy₀s, hy₀V⟩ := hzU
       have hle_sum : gy y₀ z ≤ ∑ y ∈ s, gy y z :=
         Finset.single_le_sum (f := fun y ↦ gy y z) (fun y _ ↦ hgy_nonneg y z) hy₀s
-      simp only [g, coe_smul, Pi.smul_apply, smul_eq_mul, coe_sum, Finset.sum_apply]
+      simp only [g, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply]
       linarith [show (1 / 2 : ℝ) < gy y₀ z from hy₀V]
   have hZ_empty : Z = ∅ := by
     by_contra hne
-    obtain ⟨x₀, hx₀Z, W, hW_open, hWZ⟩ := hK Z (Set.nonempty_iff_ne_empty.mpr hne)
+    obtain ⟨x₀, hx₀Z, W, hW_open, hWZ⟩ := hK Z (Set.ne_empty_iff_nonempty.mp hne)
     have hW_null : IsNullOpen W := by
       refine ⟨hW_open, fun f hf_nonneg hf_supp ↦ le_antisymm ?_ (hν_pos f hf_nonneg)⟩
       refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -1126,19 +1127,19 @@ theorem exists_omega_one_isSemibiorthogonal_of_isScatteredSpace [Uncountable K]
   classical
   let Ω := Set.Iio (Ordinal.omega 1 : Ordinal.{u})
   have hprev_cnt : ∀ α : Ω, Countable { β : Ω // β < α } := fun α ↦ by
-    have hlt : α.1.card < Cardinal.aleph 1 := by
+    have hlt : α.val.card < Cardinal.aleph 1 := by
       rw [← Cardinal.lt_ord, Cardinal.ord_aleph]
-      exact α.2
-    have hle : #(Set.Iio α.1) ≤ Cardinal.aleph0 := by
+      exact α.property
+    have hle : #(Set.Iio α.val) ≤ Cardinal.aleph0 := by
       rw [Ordinal.cardinalMk_Iio]
       exact Cardinal.lift_le_aleph0.mpr
         (Order.le_of_lt_succ (by simpa [Cardinal.succ_aleph0] using hlt))
-    have : Countable (Set.Iio α.1) := Cardinal.mk_le_aleph0_iff.mp hle
+    have : Countable (Set.Iio α.val) := Cardinal.mk_le_aleph0_iff.mp hle
     exact Function.Injective.countable
-      (f := fun p : { β : Ω // β < α } ↦ (⟨p.1.1, p.2⟩ : Set.Iio α.1))
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : Set.Iio α.1 → Ordinal.{u}) h))
+      (f := fun p : { β : Ω // β < α } ↦ (⟨p.val.val, p.property⟩ : Set.Iio α.val))
+      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : Set.Iio α.val → Ordinal.{u}) h))
   let step : ∀ α : Ω, (∀ β : Ω, β < α → K × Set K) → K × Set K := fun α rec ↦
-    let P : Set K := Set.range fun p : { β : Ω // β < α } ↦ (rec p.1 p.2).1
+    let P : Set K := Set.range fun p : { β : Ω // β < α } ↦ (rec p.val p.property).1
     have hP_cnt : P.Countable := have := hprev_cnt α; Set.countable_range _
     have hne : (Pᶜ : Set K).Nonempty := Set.nonempty_compl.mpr fun huniv ↦
       not_countable (Set.countable_univ_iff.mp (huniv ▸ hP_cnt))
@@ -1147,7 +1148,7 @@ theorem exists_omega_one_isSemibiorthogonal_of_isScatteredSpace [Uncountable K]
   let seq : Ω → K × Set K := wellFounded_lt.fix step
   let t : Ω → K := fun α ↦ (seq α).1
   let U : Ω → Set K := fun α ↦ (seq α).2
-  let prev : Ω → Set K := fun α ↦ Set.range fun p : { β : Ω // β < α } ↦ t p.1
+  let prev : Ω → Set K := fun α ↦ Set.range fun p : { β : Ω // β < α } ↦ t p.val
   have hseq_eq : ∀ α : Ω, seq α = step α (fun β _ ↦ seq β) :=
     fun α ↦ WellFounded.fix_eq wellFounded_lt step α
   have hprop : ∀ α : Ω, t α ∈ (prev α)ᶜ ∧ IsOpen (U α) ∧ U α ∩ (prev α)ᶜ = {t α} := fun α ↦ by
@@ -1176,7 +1177,7 @@ theorem exists_omega_one_isSemibiorthogonal_of_isScatteredSpace [Uncountable K]
   have hpα := hprop α
   have hpβ := hprop β
   have hsub : (prev α)ᶜ ⊆ (prev β)ᶜ := fun _ hz ⟨p, hp⟩ ↦
-    hz ⟨⟨p.1, p.2.trans hβα⟩, hp⟩
+    hz ⟨⟨p.val, p.property.trans hβα⟩, hp⟩
   have ht_in : t α ∈ U β ∩ (prev β)ᶜ := ⟨hmem, hsub hpα.1⟩
   rw [hpβ.2.2, Set.mem_singleton_iff] at ht_in
   exact hpα.1 ⟨⟨β, hβα⟩, ht_in.symm⟩
@@ -1393,9 +1394,9 @@ theorem exists_omega_one_isSemibiorthogonal_onePoint_omega_two
   have hω12 : (Ordinal.omega 1 : Ordinal.{u}) < Ordinal.omega 2 :=
     Ordinal.omega_lt_omega.mpr (by norm_num)
   let t : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → K := fun γ ↦
-    ((⟨γ.1, γ.2.trans hω12⟩ : α₂) : K)
+    ((⟨γ.val, γ.property.trans hω12⟩ : α₂) : K)
   have ht_inj : Function.Injective t := fun γ₁ γ₂ h ↦ by
-    have h1 : (⟨γ₁.1, γ₁.2.trans hω12⟩ : α₂) = ⟨γ₂.1, γ₂.2.trans hω12⟩ :=
+    have h1 : (⟨γ₁.val, γ₁.property.trans hω12⟩ : α₂) = ⟨γ₂.val, γ₂.property.trans hω12⟩ :=
       OnePoint.coe_injective h
     exact Subtype.ext (congrArg (Subtype.val : α₂ → Ordinal.{u}) h1)
   have hclopen : ∀ γ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}), IsClopen ({t γ} : Set K) := by

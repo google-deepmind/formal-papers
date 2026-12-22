@@ -36,6 +36,11 @@ Thompson's group $V$ (`ThompsonGroupV`) acting on Cantor space `ℕ → Bool`:
   `ThompsonGroupV.movedSet_eq_clopenSupport_of_isOfFinOrder`,
   `ThompsonGroupV.isClopen_movedSet_of_isOfFinOrder`,
   `ThompsonGroupV.eq_one_of_mem_thompsonF_of_isOfFinOrder`.
+
+## References
+
+* James Belk, Collin Bleak, Martyn Quick, Rachel Skipper, *The Maximality of $T$ in Thompson's
+  group $V$*, arXiv:2409.12621 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,11 +165,12 @@ private lemma closure_wordCylinder_diff_singleton (u : List Bool) (x₀ : ℕ �
     · rw [tendsto_pi_nhds]; intro k
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [Filter.eventually_gt_atTop k] with N hN
-      exact (PiNat.flipAt_apply_of_ne (by omega) y).symm
+      rw [PiNat.coe_flipAt]
+      exact (TauCeti.bitFlip_apply_of_ne (by omega) y).symm
     · refine Filter.Eventually.of_forall fun N ↦ ⟨?_, ?_⟩
       · rw [PiNat.mem_wordCylinder_iff] at hy ⊢
-        intro j hj; rw [PiNat.flipAt_apply_of_ne (by omega), hy j hj]
-      · intro heq; have := congrFun heq (u.length + N); simp at this
+        intro j hj; rw [PiNat.coe_flipAt, TauCeti.bitFlip_apply_of_ne (by omega), hy j hj]
+      · intro heq; have := congrFun heq (u.length + N); simp [PiNat.coe_flipAt] at this
 
 private lemma closure_movedSet_inter_wordCylinder_leafAddr (D R : BinaryTree Unit)
     (σ : Fin D.numLeaves ≃ Fin R.numLeaves) (i : Fin D.numLeaves) :
@@ -682,12 +688,12 @@ private lemma mem_treeCones_supTreeList_fin {m : ℕ} (R : Fin m → BinaryTree 
   suffices h : ∀ (l : List (Fin m)) (_hl : l.Nodup),
       U ∈ treeCones (supTreeList (l.map R)) ↔
         U.Nonempty ∧ ∃ W : {k // k ∈ l} → Set (ℕ → Bool),
-          (∀ k, W k ∈ treeCones (R k.1)) ∧ U = ⋂ k : {k // k ∈ l}, W k by
+          (∀ k, W k ∈ treeCones (R k.val)) ∧ U = ⋂ k : {k // k ∈ l}, W k by
     rw [h (List.finRange m) (List.nodup_finRange m)]
     refine and_congr_right fun _ ↦ ⟨fun ⟨W, hW, hU⟩ ↦
       ⟨fun k ↦ W ⟨k, List.mem_finRange k⟩, fun k ↦ hW ⟨k, List.mem_finRange k⟩,
         by rw [hU]; ext x; simp⟩,
-      fun ⟨W, hW, hU⟩ ↦ ⟨fun k ↦ W k.1, fun k ↦ hW k.1, by rw [hU]; ext x; simp⟩⟩
+      fun ⟨W, hW, hU⟩ ↦ ⟨fun k ↦ W k.val, fun k ↦ hW k.val, by rw [hU]; ext x; simp⟩⟩
   intro l hl
   induction l generalizing U with
   | nil =>
@@ -704,8 +710,8 @@ private lemma mem_treeCones_supTreeList_fin {m : ℕ} (R : Fin m → BinaryTree 
     · rintro ⟨hne, U₁, hU₁, U₂, hU₂, rfl⟩
       obtain ⟨_, W', hW', rfl⟩ := (ih U₂ hnodup).mp hU₂
       classical
-      refine ⟨hne, fun k ↦ if hk : k.1 = a then U₁ else
-          W' ⟨k.1, (List.mem_cons.mp k.2).resolve_left hk⟩, fun ⟨b, hb⟩ ↦ ?_, ?_⟩
+      refine ⟨hne, fun k ↦ if hk : k.val = a then U₁ else
+          W' ⟨k.val, (List.mem_cons.mp k.property).resolve_left hk⟩, fun ⟨b, hb⟩ ↦ ?_, ?_⟩
       · by_cases hk : b = a
         · subst hk; simpa using hU₁
         · simpa [hk] using hW' ⟨b, (List.mem_cons.mp hb).resolve_left hk⟩
@@ -716,25 +722,25 @@ private lemma mem_treeCones_supTreeList_fin {m : ℕ} (R : Fin m → BinaryTree 
             have hba : b ≠ a := fun e ↦ hal (e ▸ hb); simpa [hba] using hall b (.inr hb)⟩⟩
     · rintro ⟨hne, W, hW, rfl⟩
       refine ⟨hne, W ⟨a, List.mem_cons_self⟩, hW ⟨a, List.mem_cons_self⟩,
-        ⋂ k : {k // k ∈ l}, W ⟨k.1, List.mem_cons_of_mem a k.2⟩,
-        (ih _ hnodup).mpr ⟨?_, fun k ↦ W ⟨k.1, List.mem_cons_of_mem a k.2⟩,
-          fun k ↦ hW ⟨k.1, List.mem_cons_of_mem a k.2⟩, rfl⟩, ?_⟩
+        ⋂ k : {k // k ∈ l}, W ⟨k.val, List.mem_cons_of_mem a k.property⟩,
+        (ih _ hnodup).mpr ⟨?_, fun k ↦ W ⟨k.val, List.mem_cons_of_mem a k.property⟩,
+          fun k ↦ hW ⟨k.val, List.mem_cons_of_mem a k.property⟩, rfl⟩, ?_⟩
       · obtain ⟨x, hx⟩ := hne
         exact ⟨x, Set.mem_iInter.mpr fun k ↦
-          Set.mem_iInter.mp hx ⟨k.1, List.mem_cons_of_mem a k.2⟩⟩
+          Set.mem_iInter.mp hx ⟨k.val, List.mem_cons_of_mem a k.property⟩⟩
       · ext x; simp only [Set.mem_inter_iff, Set.mem_iInter, Subtype.forall, List.mem_cons]
         exact ⟨fun hx ↦ ⟨hx a (.inl rfl), fun b hb ↦ hx b (.inr hb)⟩,
           fun ⟨hxa, hxl⟩ b hb ↦ hb.elim (fun h ↦ h ▸ hxa) (hxl b)⟩
 
 private def finSuccMod {m : ℕ} (hm : 0 < m) : Fin m ≃ Fin m where
-  toFun k := ⟨(k.1 + 1) % m, Nat.mod_lt _ hm⟩
-  invFun r := ⟨(r.1 + (m - 1)) % m, Nat.mod_lt _ hm⟩
+  toFun k := ⟨(k.val + 1) % m, Nat.mod_lt _ hm⟩
+  invFun r := ⟨(r.val + (m - 1)) % m, Nat.mod_lt _ hm⟩
   left_inv k := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, show k.1 + 1 + (m - 1) = k.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
+    dsimp only; rw [Nat.mod_add_mod, show k.val + 1 + (m - 1) = k.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt])
   right_inv r := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, show r.1 + (m - 1) + 1 = r.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt r.2])
+    dsimp only; rw [Nat.mod_add_mod, show r.val + (m - 1) + 1 = r.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt r.isLt])
 
 private lemma pow_eq_pow_mod {M : Type*} [Monoid M] {x : M} {m : ℕ} (hx : x ^ m = 1) (n : ℕ) :
     x ^ n = x ^ (n % m) := by
@@ -752,11 +758,11 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupV} :
   obtain ⟨D₁, R₁, σ₁, rfl⟩ := exists_mkTreePair g
   let g₀ : ThompsonGroupV := mkTreePair D₁ R₁ σ₁
   have hg₀m : g₀ ^ m = 1 := hgm
-  let hpow (k : Fin m) := exists_mkTreePair (g₀ ^ k.1)
+  let hpow (k : Fin m) := exists_mkTreePair (g₀ ^ k.val)
   let Dpow (k : Fin m) : BinaryTree Unit := (hpow k).choose
   let Rpow (k : Fin m) : BinaryTree Unit := (hpow k).choose_spec.choose
   let σpow (k : Fin m) := (hpow k).choose_spec.choose_spec.choose
-  have hpow_eq (k : Fin m) : mkTreePair (Dpow k) (Rpow k) (σpow k) = g₀ ^ k.1 :=
+  have hpow_eq (k : Fin m) : mkTreePair (Dpow k) (Rpow k) (σpow k) = g₀ ^ k.val :=
     (hpow k).choose_spec.choose_spec.choose_spec
   let T₀ : BinaryTree Unit := D₁.supTree (supTreeList ((List.finRange m).map Dpow))
   have hD₁_T₀ : BinaryTree.IsRefinement D₁ T₀ := BinaryTree.isRefinement_supTree_left D₁ _
@@ -768,7 +774,7 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupV} :
   let σimg (k : Fin m) : Fin T₀.numLeaves ≃ Fin (Rimg k).numLeaves :=
     (href k).choose_spec.choose_spec.choose
   have hRimg_hom (k : Fin m) :
-      treePairHomeomorph T₀ (Rimg k) (σimg k) = ((g₀ ^ k.1 : ThompsonGroupV) : _ ≃ₜ _) := by
+      treePairHomeomorph T₀ (Rimg k) (σimg k) = ((g₀ ^ k.val : ThompsonGroupV) : _ ≃ₜ _) := by
     rw [(href k).choose_spec.choose_spec.choose_spec.1, ← coe_mkTreePair, hpow_eq]
   have hRimg_zero : Rimg ⟨0, hm⟩ = T₀ := by
     apply range_eq_of_treePairHomeomorph_eq (D := T₀) (σ₁ := σimg ⟨0, hm⟩) (σ₂ := Equiv.refl _)
@@ -779,9 +785,10 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupV} :
     change ((g₀ : (ℕ → Bool) ≃ₜ (ℕ → Bool)) ^ m) = 1
     rw [← Subgroup.coe_pow, hg₀m, Subgroup.coe_one]
   have hcones_Rimg (k : Fin m) (U : Set (ℕ → Bool)) :
-      U ∈ treeCones (Rimg k) ↔ ∃ V ∈ treeCones T₀, U = (φ ^ k.1) '' V := by
-    have hcoe : (φ ^ k.1 : (ℕ → Bool) ≃ₜ (ℕ → Bool)) = treePairHomeomorph T₀ (Rimg k) (σimg k) := by
-      rw [hRimg_hom]; exact (Subgroup.coe_pow thompsonVSubgroup g₀ k.1).symm
+      U ∈ treeCones (Rimg k) ↔ ∃ V ∈ treeCones T₀, U = (φ ^ k.val) '' V := by
+    have hcoe : (φ ^ k.val : (ℕ → Bool) ≃ₜ (ℕ → Bool)) =
+        treePairHomeomorph T₀ (Rimg k) (σimg k) := by
+      rw [hRimg_hom]; exact (Subgroup.coe_pow thompsonVSubgroup g₀ k.val).symm
     constructor
     · rintro ⟨v, hv, rfl⟩
       obtain ⟨j, rfl⟩ := BinaryTree.mem_leaves_iff_exists_leafAddr.mp hv
@@ -814,14 +821,14 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupV} :
     have himg_D : PiNat.wordCylinder (Rstar.leafAddr j) ∈ treeCones D := by
       rw [mem_treeCones_supTreeList_fin]
       refine ⟨PiNat.wordCylinder_nonempty _,
-        fun r ↦ (φ ^ r.1) '' V ((finSuccMod hm).symm r), fun r ↦ (hcones_Rimg r _).mpr
+        fun r ↦ (φ ^ r.val) '' V ((finSuccMod hm).symm r), fun r ↦ (hcones_Rimg r _).mpr
           ⟨_, hV_mem _, rfl⟩, ?_⟩
       rw [himg_eq, hW_eq, Set.image_iInter φ.bijective]
-      have hstep (k : Fin m) : φ '' W k = (φ ^ (finSuccMod hm k).1) '' V k := by
+      have hstep (k : Fin m) : φ '' W k = (φ ^ (finSuccMod hm k).val) '' V k := by
         rw [hW_V k, ← Set.image_comp]
-        have hcomp : (φ : (ℕ → Bool) → (ℕ → Bool)) ∘ (φ ^ k.1 : _ ≃ₜ _) =
-            ((φ * φ ^ k.1 : _ ≃ₜ _) : (ℕ → Bool) → (ℕ → Bool)) := rfl
-        rw [hcomp, ← pow_succ', pow_eq_pow_mod hφm (k.1 + 1)]; rfl
+        have hcomp : (φ : (ℕ → Bool) → (ℕ → Bool)) ∘ (φ ^ k.val : _ ≃ₜ _) =
+            ((φ * φ ^ k.val : _ ≃ₜ _) : (ℕ → Bool) → (ℕ → Bool)) := rfl
+        rw [hcomp, ← pow_succ', pow_eq_pow_mod hφm (k.val + 1)]; rfl
       simp_rw [hstep]; ext x; simp only [Set.mem_iInter]
       exact ⟨fun hx r ↦ by simpa using hx ((finSuccMod hm).symm r),
         fun hx k ↦ by simpa using hx (finSuccMod hm k)⟩

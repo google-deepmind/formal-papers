@@ -34,6 +34,11 @@ Volterra operators and iterated Volterra kernels on `[a, b]`:
   `MeasureTheory.norm_volterraResolventKernel_le`.
 * `MeasureTheory.integral_iteratedVolterraKernel_comp`,
   `MeasureTheory.iteratedVolterraOp_succ_eq_integral_iteratedVolterraKernel`.
+
+## References
+
+* Mihail Nedjalkov, Mauro Ballicchia, Robert Kosik, Josef Weinbub, *Gauge-Invariant
+  Semi-Discrete Wigner Theory*, arXiv:2208.09208 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,8 @@ private lemma continuousOn_intervalIntegral_Icc {F : Type*} [NormedAddCommGroup 
   have hmap : Continuous (fun p : (ℝ × ℝ) × ℝ ↦
       (((proj p.1.1 : ℝ), (proj p.1.2 : ℝ)), (proj p.2 : ℝ))) := by fun_prop
   have hG : Continuous G.uncurry :=
-    hg.comp_continuous hmap fun p ↦ ⟨⟨(proj p.1.1).2, (proj p.1.2).2⟩, (proj p.2).2⟩
+    hg.comp_continuous hmap fun p ↦ ⟨⟨(proj p.1.1).property, (proj p.1.2).property⟩,
+      (proj p.2).property⟩
   have hprim : Continuous fun p : ℝ × ℝ ↦ ∫ τ in p.2..p.1, G p τ := by
     have h1 : Continuous fun p : ℝ × ℝ ↦ ∫ τ in a..p.1, G p τ :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hG continuous_fst

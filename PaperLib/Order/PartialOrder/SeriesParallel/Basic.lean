@@ -235,7 +235,7 @@ theorem isLowerSet_of_forall_le_compl {P : Type*} [PartialOrder P] {s : Set P}
   toFun x :=
     have := Classical.propDecidable (x ∈ s)
     if hx : x ∈ s then toLex (Sum.inl ⟨x, hx⟩) else toLex (Sum.inr ⟨x, hx⟩)
-  invFun z := match ofLex z with | Sum.inl a => a.1 | Sum.inr b => b.1
+  invFun z := match ofLex z with | Sum.inl a => a.val | Sum.inr b => b.val
   left_inv x := by classical dsimp only; split_ifs <;> rfl
   right_inv z := by
     classical rcases hz : ofLex z with ⟨a, ha⟩ | ⟨b, hb⟩ <;>
@@ -269,11 +269,11 @@ lemma orderIsoSumLexOfCut_def {P : Type*} [PartialOrder P] (s : Set P)
 
 @[simp, grind =] lemma orderIsoSumLexOfCut_symm_inl {P : Type*} [PartialOrder P] {s : Set P}
     (hcut : ∀ a ∈ s, ∀ b ∉ s, a ≤ b) (a : s) :
-    (orderIsoSumLexOfCut s hcut).symm (toLex (Sum.inl a)) = a.1 := rfl
+    (orderIsoSumLexOfCut s hcut).symm (toLex (Sum.inl a)) = a.val := rfl
 
 @[simp, grind =] lemma orderIsoSumLexOfCut_symm_inr {P : Type*} [PartialOrder P] {s : Set P}
     (hcut : ∀ a ∈ s, ∀ b ∉ s, a ≤ b) (b : (sᶜ : Set P)) :
-    (orderIsoSumLexOfCut s hcut).symm (toLex (Sum.inr b)) = b.1 := rfl
+    (orderIsoSumLexOfCut s hcut).symm (toLex (Sum.inr b)) = b.val := rfl
 
 /-- Any poset isomorphic to `A ⊕ₗ B` with `A, B` nonempty is ordinal-sum decomposable. -/
 theorem isOrdinalSumDecomposable_of_orderIso_sumLex {P A B : Type*} [PartialOrder P]
@@ -355,7 +355,7 @@ theorem isUpperSet_of_clopen {P : Type*} [LE P] {s : Set P}
   toFun x :=
     have := Classical.propDecidable (x ∈ s)
     if hx : x ∈ s then Sum.inl ⟨x, hx⟩ else Sum.inr ⟨x, hx⟩
-  invFun z := match z with | Sum.inl a => a.1 | Sum.inr b => b.1
+  invFun z := match z with | Sum.inl a => a.val | Sum.inr b => b.val
   left_inv x := by classical dsimp only; split_ifs <;> rfl
   right_inv z := by
     classical rcases z with ⟨a, ha⟩ | ⟨b, hb⟩ <;> [simp [ha]; (have hnb : b ∉ s := hb; simp [hnb])]
@@ -385,11 +385,11 @@ lemma orderIsoSumOfClopen_def {P : Type*} [LE P] (s : Set P)
 
 @[simp, grind =] lemma orderIsoSumOfClopen_symm_inl {P : Type*} [LE P] {s : Set P}
     (hcl : ∀ a ∈ s, ∀ b ∉ s, ¬ (a ≤ b) ∧ ¬ (b ≤ a)) (a : s) :
-    (orderIsoSumOfClopen s hcl).symm (Sum.inl a) = a.1 := rfl
+    (orderIsoSumOfClopen s hcl).symm (Sum.inl a) = a.val := rfl
 
 @[simp, grind =] lemma orderIsoSumOfClopen_symm_inr {P : Type*} [LE P] {s : Set P}
     (hcl : ∀ a ∈ s, ∀ b ∉ s, ¬ (a ≤ b) ∧ ¬ (b ≤ a)) (b : (sᶜ : Set P)) :
-    (orderIsoSumOfClopen s hcl).symm (Sum.inr b) = b.1 := rfl
+    (orderIsoSumOfClopen s hcl).symm (Sum.inr b) = b.val := rfl
 
 /-- Any poset isomorphic to `A ⊕ B` with `A, B` nonempty is disjoint-union decomposable. -/
 theorem isSumDecomposable_of_orderIso_sum {P A B : Type*} [PartialOrder P] [PartialOrder A]
@@ -699,10 +699,10 @@ theorem IsSeriesParallel.sumLex {P Q : Type u} [PartialOrder P] [PartialOrder Q]
 private noncomputable def orderIsoSubtypeInl {P Q R : Type*} [PartialOrder P] [PartialOrder Q]
     [PartialOrder R] (e : P ⊕ Q ≃o R) : P ≃o {r : R // ∃ p : P, e (Sum.inl p) = r} where
   toFun p := ⟨e (Sum.inl p), p, rfl⟩
-  invFun r := Classical.choose r.2
+  invFun r := Classical.choose r.property
   left_inv p := Sum.inl.inj <| e.injective <|
     Classical.choose_spec (⟨p, rfl⟩ : ∃ p' : P, e (Sum.inl p') = e (Sum.inl p))
-  right_inv r := Subtype.ext (Classical.choose_spec r.2)
+  right_inv r := Subtype.ext (Classical.choose_spec r.property)
   map_rel_iff' {x y} := by
     change e (Sum.inl x) ≤ e (Sum.inl y) ↔ x ≤ y; rw [e.map_rel_iff, Sum.inl_le_inl_iff]
 
@@ -710,10 +710,10 @@ private noncomputable def orderIsoSubtypeLexInl {P Q R : Type*} [PartialOrder P]
     [PartialOrder R] (e : P ⊕ₗ Q ≃o R) :
     P ≃o {r : R // ∃ p : P, e (toLex (Sum.inl p)) = r} where
   toFun p := ⟨e (toLex (Sum.inl p)), p, rfl⟩
-  invFun r := Classical.choose r.2
+  invFun r := Classical.choose r.property
   left_inv p := Sum.inl.inj <| toLex.injective <| e.injective <|
     Classical.choose_spec (⟨p, rfl⟩ : ∃ p' : P, e (toLex (Sum.inl p')) = e (toLex (Sum.inl p)))
-  right_inv r := Subtype.ext (Classical.choose_spec r.2)
+  right_inv r := Subtype.ext (Classical.choose_spec r.property)
   map_rel_iff' {x y} := by
     change e (toLex (Sum.inl x)) ≤ e (toLex (Sum.inl y)) ↔ x ≤ y
     rw [e.map_rel_iff, Sum.Lex.inl_le_inl_iff]
@@ -722,10 +722,10 @@ private noncomputable def orderIsoSubtypeLexInr {P Q R : Type*} [PartialOrder P]
     [PartialOrder R] (e : P ⊕ₗ Q ≃o R) :
     Q ≃o {r : R // ∃ q : Q, e (toLex (Sum.inr q)) = r} where
   toFun q := ⟨e (toLex (Sum.inr q)), q, rfl⟩
-  invFun r := Classical.choose r.2
+  invFun r := Classical.choose r.property
   left_inv q := Sum.inr.inj <| toLex.injective <| e.injective <|
     Classical.choose_spec (⟨q, rfl⟩ : ∃ q' : Q, e (toLex (Sum.inr q')) = e (toLex (Sum.inr q)))
-  right_inv r := Subtype.ext (Classical.choose_spec r.2)
+  right_inv r := Subtype.ext (Classical.choose_spec r.property)
   map_rel_iff' {x y} := by
     change e (toLex (Sum.inr x)) ≤ e (toLex (Sum.inr y)) ↔ x ≤ y
     rw [e.map_rel_iff, Sum.Lex.inr_le_inr_iff]
@@ -767,7 +767,7 @@ private def antichainPosetSubtypeComplEquiv {α : Type u} [DecidableEq α] (a : 
   toFun x := if h : x.toDiscrete = a then Sum.inr PUnit.unit
     else Sum.inl (AntichainPoset.ofDiscrete ⟨x.toDiscrete, h⟩)
   invFun z := match z with
-    | Sum.inl y => AntichainPoset.ofDiscrete y.toDiscrete.1
+    | Sum.inl y => AntichainPoset.ofDiscrete y.toDiscrete.val
     | Sum.inr _ => AntichainPoset.ofDiscrete a
   left_inv x := by dsimp only; split_ifs with h <;> [exact AntichainPoset.ext h.symm; rfl]
   right_inv z := by rcases z with ⟨⟨y, hy⟩⟩ | ⟨⟨⟩⟩ <;> [simp [hy]; simp]

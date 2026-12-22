@@ -42,6 +42,11 @@ graph `K_n` (`(Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin n))).cycleMatroid`).
 * `Matroid.derivedMatroid_unif_one_three_zmod_two`, `Matroid.derivedMatroid_unif_one_three_rat`,
   `Matroid.derivedMatroid_unif_one_four_rat`: concrete witnesses on `unif 1 3` and `unif 1 4` over
   `ZMod 2` and `ℚ`.
+
+## References
+
+* Zach Walsh, *A new matroid lift construction and an application to group-labeled graphs*,
+  arXiv:2104.08257 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,18 +207,18 @@ theorem circuitVector_unique_smul {v : α → V} {E C : Set α}
     let _ : Fintype ↑(C \ {e₀}) := (hC.finite.sdiff).fintype
     have hd_sub_map : d.support ⊆ Finset.univ.map ⟨Subtype.val, Subtype.val_injective⟩ :=
       fun a ha ↦ Finset.mem_map.mpr ⟨⟨a, hd_supp ha⟩, Finset.mem_univ _, rfl⟩
-    have hsum0 : ∑ z : ↑(C \ {e₀}), d z.1 • v z.1 = 0 := by
+    have hsum0 : ∑ z : ↑(C \ {e₀}), d z.val • v z.val = 0 := by
       have h1 : d.sum (fun i a ↦ a • v i) = 0 := by
         rwa [Finsupp.linearCombination_apply] at hd_comb
       rw [Finsupp.sum_of_support_subset d hd_sub_map (fun i a ↦ a • v i)
         (fun _ _ ↦ zero_smul F _)] at h1
       simpa using h1
-    have hx₁_zero := linearIndependent_iff'.mp hli Finset.univ (fun z ↦ d z.1) hsum0
+    have hx₁_zero := linearIndependent_iff'.mp hli Finset.univ (fun z ↦ d z.val) hsum0
       ⟨x₁, hd_supp hx₁_supp⟩ (Finset.mem_univ _)
     exact (Finsupp.mem_support_iff.mp hx₁_supp) hx₁_zero
   · apply Units.ext
     have heval := congr_arg (fun f : α →₀ F ↦ f e₀) hu
-    simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at heval
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at heval
     exact mul_right_cancel₀ hcv₀_ne (heval.symm.trans hu₀_val.symm)
 
 end CircuitVector
@@ -243,8 +248,8 @@ private lemma vectorMatroid_eq_of_exists_unit_smul_field {β W : Type*} [AddComm
   rw [vectorMatroid_ground] at hIE
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
   refine ⟨fun h₂ ↦ linearIndependent_of_exists_unit_smul F (fun x ↦ ?_) h₂,
-    fun h₁ ↦ linearIndependent_of_exists_unit_smul F (fun x ↦ h x.1 (hIE x.2)) h₁⟩
-  obtain ⟨u, hu⟩ := h x.1 (hIE x.2)
+    fun h₁ ↦ linearIndependent_of_exists_unit_smul F (fun x ↦ h x.val (hIE x.property)) h₁⟩
+  obtain ⟨u, hu⟩ := h x.val (hIE x.property)
   exact ⟨u⁻¹, by rw [hu, smul_smul, Units.inv_mul, one_smul]⟩
 
 /-- The Longyear / Oxley–Wang *derived matroid* of a linear representation `v : α → V` of
@@ -283,7 +288,7 @@ circuit vectors is `F`-linearly independent. -/
 theorem derivedMatroid_indep_iff {v : α → V} {E : Set α} {𝒞 : Set (Set α)} :
     (derivedMatroid F v E).Indep 𝒞 ↔
       𝒞 ⊆ {C | (vectorMatroid F v E).IsCircuit C} ∧
-        LinearIndependent F (fun C : 𝒞 ↦ circuitVector F v E C.1) :=
+        LinearIndependent F (fun C : 𝒞 ↦ circuitVector F v E C.val) :=
   Iff.rfl
 
 /-- **Invariance of the Derived Matroid under Choice of Circuit Dependency Vectors**: for any
@@ -311,16 +316,16 @@ theorem derivedMatroid_indep_of_forall_exists_unique_mem {v : α → V} {E : Set
   classical
   rw [derivedMatroid_indep_iff]
   refine ⟨h𝒞', linearIndependent_iff'.mpr fun s g hsum C₀ hC₀s ↦ ?_⟩
-  obtain ⟨e, heC₀, he_notMem⟩ := huniq C₀.1 C₀.2
-  have heval : ∑ C ∈ s, g C * circuitVector F v E C.1 e = 0 := by
-    have h0 := congr_arg (Finsupp.lapply (R := F) (M := F) e) hsum
+  obtain ⟨e, heC₀, he_notMem⟩ := huniq C₀.val C₀.property
+  have heval : ∑ C ∈ s, g C * circuitVector F v E C.val e = 0 := by
+    have h0 := congr_arg (FunLike.evalLinearMap F (α →₀ F) e) hsum
     simpa [map_sum] using h0
   rw [Finset.sum_eq_single C₀] at heval
   · exact (mul_eq_zero.mp heval).resolve_right
-      ((circuitVector_apply_ne_zero_iff (h𝒞' C₀.2)).mpr heC₀)
+      ((circuitVector_apply_ne_zero_iff (h𝒞' C₀.property)).mpr heC₀)
   · intro C _ hCC₀
-    have he_not : e ∉ C.1 := he_notMem C.1 C.2 (Subtype.coe_ne_coe.mpr hCC₀)
-    simp [(circuitVector_apply_eq_zero_iff (h𝒞' C.2)).mpr he_not]
+    have he_not : e ∉ C.val := he_notMem C.val C.property (Subtype.coe_ne_coe.mpr hCC₀)
+    simp [(circuitVector_apply_eq_zero_iff (h𝒞' C.property)).mpr he_not]
   · intro hnot; exact (hnot hC₀s).elim
 
 /-! ### 3. Dual-Rank Formula and Restriction Compatibility -/
@@ -343,7 +348,7 @@ theorem derivedMatroid_rank_eq_dual_rank {v : α → V} {E : Set α} (hE : E.Fin
     let _ : Fintype E := hE.fintype
     let res : (α →₀ F) →ₗ[F] (E →₀ F) :=
       Finsupp.lsubtypeDomain (R := F) (M := F) E
-    let L : (E →₀ F) →ₗ[F] V := Finsupp.linearCombination F (fun x : E ↦ v x.1)
+    let L : (E →₀ F) →ₗ[F] V := Finsupp.linearCombination F (fun x : E ↦ v x.val)
     let K := LinearMap.ker L
     let Circuits := {C : Set α | M.IsCircuit C}
     have hmemK : ∀ C ∈ Circuits, res (circuitVector F v E C) ∈ K := by
@@ -379,17 +384,17 @@ theorem derivedMatroid_rank_eq_dual_rank {v : α → V} {E : Set α} (hE : E.Fin
       · exact Finsupp.notMem_support_iff.mp fun has ↦ ha (hsupp_W u hu has)
     let φ : W →ₗ[F] K :=
       LinearMap.codRestrict K (res.comp W.subtype) fun w ↦ by
-        change res w.1 ∈ K
+        change res w.val ∈ K
         exact Submodule.span_induction (p := fun u _ ↦ res u ∈ K)
           (fun _ hx ↦ by obtain ⟨C, hC, rfl⟩ := hx; exact hmemK C hC)
           (by simp)
           (fun x y _ _ hx hy ↦ by rw [map_add]; exact K.add_mem hx hy)
-          (fun c x _ hx ↦ by rw [map_smul]; exact K.smul_mem c hx) w.2
+          (fun c x _ hx ↦ by rw [map_smul]; exact K.smul_mem c hx) w.property
     have hφ_inj : Injective φ := fun w₁ w₂ hw ↦ by
       apply Subtype.ext
       rw [← sub_eq_zero]
-      refine hres_inj_on_W (w₁.1 - w₂.1) (W.sub_mem w₁.2 w₂.2) ?_
-      have hw' : res w₁.1 = res w₂.1 := congr_arg Subtype.val hw
+      refine hres_inj_on_W (w₁.val - w₂.val) (W.sub_mem w₁.property w₂.property) ?_
+      have hw' : res w₁.val = res w₂.val := congr_arg Subtype.val hw
       simp [hw']
     have hW_fin : Module.Finite F W :=
       Module.Finite.span_of_finite F ((hNfin.ground_finite).image (circuitVector F v E))
@@ -490,8 +495,8 @@ section UniformOneCompleteGraph
 private lemma sym2_setOf_mem_injective {β : Type*} :
     Injective (fun e : Sym2 β ↦ {x : β | x ∈ e}) := by
   intro e₁ e₂ h
-  induction e₁ with | h a b => ?_
-  induction e₂ with | h c d => ?_
+  induction e₁ with | mk a b => ?_
+  induction e₂ with | mk c d => ?_
   have hab : ∀ z, z = a ∨ z = b ↔ z = c ∨ z = d := fun z ↦ by
     simpa [Sym2.mem_iff] using Set.ext_iff.mp h z
   have ha : a = c ∨ a = d := (hab a).mp (Or.inl rfl)
@@ -507,7 +512,7 @@ private lemma sym2_setOf_mem_injective {β : Type*} :
 
 private lemma sym2_mem_top_edgeSet_iff_encard_eq_two {β : Type*} {e : Sym2 β} :
     e ∈ (⊤ : SimpleGraph β).edgeSet ↔ {x : β | x ∈ e}.encard = 2 := by
-  induction e with | h a b => ?_
+  induction e with | mk a b => ?_
   have hset : {x : β | x ∈ s(a, b)} = ({a, b} : Set β) := by
     ext z; simp [Sym2.mem_iff]
   rw [SimpleGraph.mem_edgeSet, SimpleGraph.top_adj, hset]
@@ -528,7 +533,7 @@ theorem isCircuit_unif_one_of_mem_completeGraph_edgeSet {n : ℕ} {e : Sym2 (Fin
 `unif 1 n`. -/
 theorem bijective_completeGraph_edge_to_unif_one_circuit (n : ℕ) :
     Bijective (fun e : E(Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin n))) ↦
-      (⟨{x : Fin n | x ∈ e.1}, isCircuit_unif_one_of_mem_completeGraph_edgeSet e.2⟩ :
+      (⟨{x : Fin n | x ∈ e.val}, isCircuit_unif_one_of_mem_completeGraph_edgeSet e.property⟩ :
         {C : Set (Fin n) | (unif 1 n).IsCircuit C})) :=
   ⟨fun _ _ h ↦ Subtype.ext (sym2_setOf_mem_injective (Subtype.mk.inj h)),
     fun ⟨C, hC⟩ ↦ by
@@ -550,7 +555,7 @@ noncomputable def unifOneCircuitEquivCompleteGraphEdge (n : ℕ) :
 @[simp]
 theorem coe_unifOneCircuitEquivCompleteGraphEdge_symm_apply {n : ℕ}
     (e : E(Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin n)))) :
-    ((unifOneCircuitEquivCompleteGraphEdge n).symm e : Set (Fin n)) = {x : Fin n | x ∈ e.1} :=
+    ((unifOneCircuitEquivCompleteGraphEdge n).symm e : Set (Fin n)) = {x : Fin n | x ∈ e.val} :=
   rfl
 
 private lemma ofSimpleGraph_top_restrict_eq {β : Type*} {J : Set (Sym2 β)}
@@ -597,8 +602,9 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
   have hJE : J ⊆ E(G) := by
     rintro _ ⟨⟨e, he⟩, _, rfl⟩; exact G.cycleMatroid_ground ▸ he
   let pairSet : Sym2 (Fin n) → Set (Fin n) := fun e ↦ {x : Fin n | x ∈ e}
-  have hpair_eq : ∀ x : (derivedMatroid F v Set.univ).E, pairSet (eqvCirc x).1 = x.1 := fun x ↦ by
-    let x' : {C : Set (Fin n) | (unif 1 n).IsCircuit C} := ⟨x.1, (hE₁ x.1).mp x.2⟩
+  have hpair_eq : ∀ x : (derivedMatroid F v Set.univ).E, pairSet (eqvCirc x).val = x.val :=
+      fun x ↦ by
+    let x' : {C : Set (Fin n) | (unif 1 n).IsCircuit C} := ⟨x.val, (hE₁ x.val).mp x.property⟩
     have hsymm := congr_arg Subtype.val
       ((unifOneCircuitEquivCompleteGraphEdge n).symm_apply_apply x')
     exact hsymm
@@ -606,12 +612,12 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
     ext C
     constructor
     · rintro ⟨x, hxI, rfl⟩
-      exact ⟨(eqvCirc x).1, ⟨eqvCirc x, ⟨x, hxI, rfl⟩, rfl⟩, hpair_eq x⟩
+      exact ⟨(eqvCirc x).val, ⟨eqvCirc x, ⟨x, hxI, rfl⟩, rfl⟩, hpair_eq x⟩
     · rintro ⟨_, ⟨_, ⟨x, hxI, rfl⟩, rfl⟩, rfl⟩
       exact ⟨x, hxI, (hpair_eq x).symm⟩
   have hI_sub : ((↑) '' I : Set (Set (Fin n))) ⊆
       {C | (vectorMatroid F v Set.univ).IsCircuit C} := by
-    rintro _ ⟨x, _, rfl⟩; exact x.2
+    rintro _ ⟨x, _, rfl⟩; exact x.property
   rw [derivedMatroid_indep_iff, G.cycleMatroid_indep_iff, and_iff_right hI_sub,
     and_iff_right (show (↑) '' (eqvCirc '' I) ⊆ E(G) from hJE),
     show G.restrict ((↑) '' (eqvCirc '' I)) = G.restrict J from rfl,
@@ -619,7 +625,7 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
   rcases Nat.eq_zero_or_pos n with rfl | hn_pos
   · have hJ_emp : J = ∅ := eq_empty_of_forall_notMem fun e heJ ↦ by
       have _ : e ∈ (⊤ : SimpleGraph (Fin 0)).edgeSet := hJE heJ
-      induction e with | h a _ => exact Fin.elim0 a
+      induction e with | mk a _ => exact Fin.elim0 a
     have hI_emp : IsEmpty ↑((↑) '' I : Set (Set (Fin 0))) := by
       rw [hpair_img, hJ_emp, image_empty]; infer_instance
     exact iff_of_true linearIndependent_empty_type (fun u _ _ ↦ Fin.elim0 u)
@@ -725,26 +731,26 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
         have hm := p.edges_subset_edgeSet (List.mem_toFinset.mp he)
         rw [SimpleGraph.edgeSet_fromEdgeSet] at hm; exact hm.1
       let emb : J → ↑((↑) '' I : Set (Set (Fin n))) := fun e ↦
-        ⟨pairSet e.1, by rw [hpair_img]; exact ⟨e.1, e.2, rfl⟩⟩
+        ⟨pairSet e.val, by rw [hpair_img]; exact ⟨e.val, e.property, rfl⟩⟩
       have hemb_inj : Injective emb := fun e₁ e₂ h ↦
         Subtype.ext (sym2_setOf_mem_injective (Subtype.mk.inj h))
-      have hli_J : LinearIndependent F (fun e : J ↦ circuitVector F v Set.univ (pairSet e.1)) :=
+      have hli_J : LinearIndependent F (fun e : J ↦ circuitVector F v Set.univ (pairSet e.val)) :=
         hli.comp emb hemb_inj
       classical
       let sJ : Finset J := p.edges.toFinset.attach.map
-        ⟨fun e ↦ ⟨e.1, heJ e.1 e.2⟩, fun a b h ↦ Subtype.ext (Subtype.mk.inj h)⟩
-      have hsum_sJ : ∑ x ∈ sJ, coeff x.1 • circuitVector F v Set.univ (pairSet x.1) = 0 := by
+        ⟨fun e ↦ ⟨e.val, heJ e.val e.property⟩, fun a b h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      have hsum_sJ : ∑ x ∈ sJ, coeff x.val • circuitVector F v Set.univ (pairSet x.val) = 0 := by
         rw [Finset.sum_map]
         exact (Finset.sum_attach p.edges.toFinset
           (fun d ↦ coeff d • circuitVector F v Set.univ (pairSet d))).trans hsum_u.symm
       have he₀_sJ : (⟨e₀, heJ e₀ (List.mem_toFinset.mpr he₀_mem)⟩ : J) ∈ sJ :=
         Finset.mem_map.mpr ⟨⟨e₀, List.mem_toFinset.mpr he₀_mem⟩, Finset.mem_attach _ _, rfl⟩
       exact hcoeff_ne e₀ he₀_mem
-        (linearIndependent_iff'.mp hli_J sJ (fun x ↦ coeff x.1) hsum_sJ _ he₀_sJ)
+        (linearIndependent_iff'.mp hli_J sJ (fun x ↦ coeff x.val) hsum_sJ _ he₀_sJ)
     · intro hacyc
       let eqvJI : J ≃ ↑((↑) '' I : Set (Set (Fin n))) :=
         Equiv.ofBijective
-          (fun e ↦ ⟨pairSet e.1, by rw [hpair_img]; exact ⟨e.1, e.2, rfl⟩⟩)
+          (fun e ↦ ⟨pairSet e.val, by rw [hpair_img]; exact ⟨e.val, e.property, rfl⟩⟩)
           ⟨fun e₁ e₂ h ↦ Subtype.ext (sym2_setOf_mem_injective (Subtype.mk.inj h)),
             fun ⟨C, hC⟩ ↦ by
               rw [hpair_img] at hC
@@ -755,41 +761,42 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
       rw [linearIndependent_iff']
       intro s g hsum e₀ he₀s
       by_contra hg0
-      let K_edges : Set (Sym2 (Fin n)) := {e.1 | e ∈ s.filter fun e : J ↦ g e ≠ 0}
-      have hK_sub_J : K_edges ⊆ J := by rintro _ ⟨e, _, rfl⟩; exact e.2
+      let K_edges : Set (Sym2 (Fin n)) :=
+        {x | ∃ e ∈ s.filter (fun e : J ↦ g e ≠ 0), e.val = x}
+      have hK_sub_J : K_edges ⊆ J := by rintro _ ⟨e, _, rfl⟩; exact e.property
       have hK_acyc : (SimpleGraph.fromEdgeSet K_edges).IsAcyclic :=
         hacyc.anti (SimpleGraph.fromEdgeSet_mono hK_sub_J)
-      have he₀K : e₀.1 ∈ K_edges := ⟨e₀, Finset.mem_filter.mpr ⟨he₀s, hg0⟩, rfl⟩
+      have he₀K : e₀.val ∈ K_edges := ⟨e₀, Finset.mem_filter.mpr ⟨he₀s, hg0⟩, rfl⟩
       let HK : SimpleGraph (Fin n) := SimpleGraph.fromEdgeSet K_edges
       let VK : Set (Fin n) := {x : Fin n | ∃ e ∈ K_edges, x ∈ e}
       have hVK_ne : Nonempty VK := by
-        induction hx : e₀.1 with | h a b => ?_
-        exact ⟨⟨a, e₀.1, he₀K, hx ▸ Sym2.mem_mk_left a b⟩⟩
+        induction hx : e₀.val with | mk a b => ?_
+        exact ⟨⟨a, e₀.val, he₀K, hx ▸ Sym2.mem_mk_left a b⟩⟩
       have hHK_ind_acyc : (HK.induce VK).IsAcyclic := hK_acyc.induce VK
       obtain ⟨w, hw_deg⟩ := hHK_ind_acyc.exists_degree_le_one
-      obtain ⟨_, he₁K, hw_e₁⟩ := w.2
+      obtain ⟨_, he₁K, hw_e₁⟩ := w.property
       obtain ⟨e₁, he₁_filt, rfl⟩ := he₁K
       have he₁_s : e₁ ∈ s := (Finset.mem_filter.mp he₁_filt).1
       have hge₁_ne : g e₁ ≠ 0 := (Finset.mem_filter.mp he₁_filt).2
-      have huniq_e₁ : ∀ e' ∈ s.filter (fun e : J ↦ g e ≠ 0), w.1 ∈ e'.1 → e' = e₁ := by
+      have huniq_e₁ : ∀ e' ∈ s.filter (fun e : J ↦ g e ≠ 0), w.val ∈ e'.val → e' = e₁ := by
         intro e' he'_filt hw_e'
-        have he'K : e'.1 ∈ K_edges := ⟨e', he'_filt, rfl⟩
-        have find_other : ∀ (ed : Sym2 (Fin n)), ed ∈ K_edges → w.1 ∈ ed →
-            ∃ u : VK, ed = s(w.1, u.1) ∧ (HK.induce VK).Adj w u := by
+        have he'K : e'.val ∈ K_edges := ⟨e', he'_filt, rfl⟩
+        have find_other : ∀ (ed : Sym2 (Fin n)), ed ∈ K_edges → w.val ∈ ed →
+            ∃ u : VK, ed = s(w.val, u.val) ∧ (HK.induce VK).Adj w u := by
           intro ed hedK hwed
           have hed_top : ed ∈ (⊤ : SimpleGraph (Fin n)).edgeSet := hJE (hK_sub_J hedK)
-          induction ed with | h a b => ?_
+          induction ed with | mk a b => ?_
           rcases Sym2.mem_iff.mp hwed with rfl | rfl
-          · refine ⟨⟨b, s(w.1, b), hedK, Sym2.mem_mk_right w.1 b⟩, rfl, ?_⟩
-            change HK.Adj w.1 b
+          · refine ⟨⟨b, s(w.val, b), hedK, Sym2.mem_mk_right w.val b⟩, rfl, ?_⟩
+            change HK.Adj w.val b
             rw [← SimpleGraph.mem_edgeSet, SimpleGraph.edgeSet_fromEdgeSet]
             exact ⟨hedK, SimpleGraph.not_isDiag_of_mem_edgeSet _ hed_top⟩
-          · refine ⟨⟨a, s(a, w.1), hedK, Sym2.mem_mk_left a w.1⟩, Sym2.eq_swap, ?_⟩
-            change HK.Adj w.1 a
+          · refine ⟨⟨a, s(a, w.val), hedK, Sym2.mem_mk_left a w.val⟩, Sym2.eq_swap, ?_⟩
+            change HK.Adj w.val a
             rw [← SimpleGraph.mem_edgeSet, Sym2.eq_swap, SimpleGraph.edgeSet_fromEdgeSet]
             exact ⟨hedK, SimpleGraph.not_isDiag_of_mem_edgeSet _ hed_top⟩
-        obtain ⟨u₁, hu₁_eq, hu₁_adj⟩ := find_other e₁.1 ⟨e₁, he₁_filt, rfl⟩ hw_e₁
-        obtain ⟨u', hu'_eq, hu'_adj⟩ := find_other e'.1 he'K hw_e'
+        obtain ⟨u₁, hu₁_eq, hu₁_adj⟩ := find_other e₁.val ⟨e₁, he₁_filt, rfl⟩ hw_e₁
+        obtain ⟨u', hu'_eq, hu'_adj⟩ := find_other e'.val he'K hw_e'
         have hu₁_mem : u₁ ∈ (HK.induce VK).neighborFinset w :=
           (SimpleGraph.mem_neighborFinset _ _ _).mpr hu₁_adj
         have hu'_mem : u' ∈ (HK.induce VK).neighborFinset w :=
@@ -798,26 +805,26 @@ theorem derivedMatroid_unif_one_indep_iff_cycleMatroid
         have hu_eq : u' = u₁ := Finset.card_le_one.mp hcard_le u' hu'_mem u₁ hu₁_mem
         apply Subtype.ext
         rw [hu'_eq, hu₁_eq, hu_eq]
-      have heval : ∑ e ∈ s, g e * circuitVector F v Set.univ (pairSet e.1) w.1 = 0 := by
-        have h0 : ∑ e ∈ s, g e * circuitVector F v Set.univ (eqvJI e).1 w.1 = 0 := by
-          simpa [map_sum] using congr_arg (Finsupp.lapply (R := F) (M := F) w.1) hsum
+      have heval : ∑ e ∈ s, g e * circuitVector F v Set.univ (pairSet e.val) w.val = 0 := by
+        have h0 : ∑ e ∈ s, g e * circuitVector F v Set.univ (eqvJI e).val w.val = 0 := by
+          simpa [map_sum] using congr_arg (FunLike.evalLinearMap F (Fin n →₀ F) w.val) hsum
         exact h0
       rw [Finset.sum_eq_single e₁] at heval
-      · have hcirc₁ : (vectorMatroid F v Set.univ).IsCircuit (pairSet e₁.1) := by
+      · have hcirc₁ : (vectorMatroid F v Set.univ).IsCircuit (pairSet e₁.val) := by
           rw [← hv, unif_isCircuit_iff]
-          have he₁_top : e₁.1 ∈ (⊤ : SimpleGraph (Fin n)).edgeSet := hJE e₁.2
+          have he₁_top : e₁.val ∈ (⊤ : SimpleGraph (Fin n)).edgeSet := hJE e₁.property
           rw [sym2_mem_top_edgeSet_iff_encard_eq_two.mp he₁_top]; norm_num
-        have hcv_ne : circuitVector F v Set.univ (pairSet e₁.1) w.1 ≠ 0 :=
+        have hcv_ne : circuitVector F v Set.univ (pairSet e₁.val) w.val ≠ 0 :=
           (circuitVector_apply_ne_zero_iff hcirc₁).mpr hw_e₁
         exact mul_ne_zero hge₁_ne hcv_ne heval
       · intro e hes he_ne
         by_cases hge : g e = 0
         · simp [hge]
-        · have hw_not : w.1 ∉ pairSet e.1 := fun hwe ↦
+        · have hw_not : w.val ∉ pairSet e.val := fun hwe ↦
             he_ne (huniq_e₁ e (Finset.mem_filter.mpr ⟨hes, hge⟩) hwe)
-          have hcirc_e : (vectorMatroid F v Set.univ).IsCircuit (pairSet e.1) := by
+          have hcirc_e : (vectorMatroid F v Set.univ).IsCircuit (pairSet e.val) := by
             rw [← hv, unif_isCircuit_iff]
-            have he_top : e.1 ∈ (⊤ : SimpleGraph (Fin n)).edgeSet := hJE e.2
+            have he_top : e.val ∈ (⊤ : SimpleGraph (Fin n)).edgeSet := hJE e.property
             rw [sym2_mem_top_edgeSet_iff_encard_eq_two.mp he_top]; norm_num
           simp [(circuitVector_apply_eq_zero_iff hcirc_e).mpr hw_not]
       · intro hnot; exact (hnot he₁_s).elim

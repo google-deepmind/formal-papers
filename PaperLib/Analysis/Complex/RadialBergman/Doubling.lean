@@ -40,6 +40,11 @@ $\omega_n \le C \omega_{2n}$, and records canonical positive and negative witnes
   `Complex.not_isDhatWeight_dirac_half`, `Complex.not_isDhatWeight_top_smul_dirac_zero`,
   `Complex.not_isDhatWeight_top_smul_volume`: canonical Lebesgue, Dirac, and infinite-measure
   witnesses.
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -261,7 +266,7 @@ theorem isDhatWeight_of_moment_le_mul_two {ω : Measure ℝ}
         linarith [Real.add_one_le_exp (-x / 2)]
       have hpow_le : s ^ k ≤ (Real.exp (-x / 2)) ^ k :=
         pow_le_pow_left₀ hs0 h1 k
-      rw [← Real.exp_nat_mul] at hpow_le
+      rw [← Real.exp_natCast_mul] at hpow_le
       have hexp_le : Real.exp ((k : ℝ) * (-x / 2)) ≤ (2 * C')⁻¹ := by
         rw [← Real.exp_log (by linarith : 0 < 2 * C'), ← Real.exp_neg, Real.exp_le_exp]
         have hkx : 2 * Real.log (2 * C') ≤ (k : ℝ) * x := (div_le_iff₀ hx0).mp hk_ge
@@ -349,7 +354,7 @@ theorem isDhatWeight_of_moment_le_mul_two {ω : Measure ℝ}
         rw [mul_inv, ← Real.exp_neg (2 : ℝ), neg_add, Real.exp_add]
         congr 1
         rw [show -((4 : ℝ) * Real.log (2 * C')) = ((4 : ℕ) : ℝ) * (-Real.log (2 * C')) by
-          push_cast; ring, Real.exp_nat_mul, Real.exp_neg, Real.exp_log (by linarith), inv_pow]
+          push_cast; ring, Real.exp_natCast_mul, Real.exp_neg, Real.exp_log (by linarith), inv_pow]
       rw [hexp_eq, ← Real.exp_log hrk_pos, Real.exp_le_exp]
       exact hlog_lb
     have hD₂ : ν.real (Ico r 1) ≤ D₂ * ν.real (Ico s 1) := by

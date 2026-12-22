@@ -35,9 +35,16 @@ axioms:
   `Matrix.is_root_of_unity_of_nonneg_perronRoot_one`, and
   `Matrix.is_root_of_unity_div_perronRoot_of_nonneg` show that every eigenvalue `μ` with
   `‖μ‖ = perronRoot A > 0` satisfies `(μ / perronRoot A) ^ N = 1` for some `N ≥ 1`.
-* **Sharpness counterexample**: `Matrix.exists_nonneg_perronRoot_one_interior_eigenvalue` exhibits
-  a `2 × 2` nonnegative diagonal matrix with Perron root `1` and interior eigenvalue `1 / 2` that
-  is not a root of unity.
+* **Cyclic Perron–Frobenius peripheral eigenvalue theorem (Minc 1988, Theorem 4.3.2)**:
+  `PaperLib.Matrix.pow_matrixPeriod_eq_one_of_isIrreducible_perronRoot_one`,
+  `PaperLib.Matrix.div_perronRoot_pow_matrixPeriod_eq_one_of_isIrreducible`,
+  `PaperLib.Matrix.pow_matrixPeriod_eq_perronRoot_pow_of_isIrreducible`,
+  `PaperLib.Matrix.exists_root_of_unity_mul_perronRoot_of_isIrreducible`,
+  `PaperLib.Matrix.cyclic_perron_frobenius_peripheral_eigenvalue`, and
+  `PaperLib.Matrix.cyclic_perron_frobenius_peripheral_eigenvalue_mulVec` sharpen the root-of-unity
+  exponent to the exact matrix period (index of imprimitivity) `Matrix.matrixPeriod A`.
+* **Sharpness counterexamples**: `Matrix.exists_nonneg_perronRoot_one_interior_eigenvalue`,
+  plus private `Fin 2` cyclic and `Fin 3` reducible-eigenvector sharpness witnesses.
 
 ## Main results
 
@@ -48,14 +55,26 @@ axioms:
   `Matrix.is_root_of_unity_of_nonneg_perronRoot_one`,
   `Matrix.is_root_of_unity_div_perronRoot_of_nonneg`.
 * `Matrix.exists_nonneg_perronRoot_one_interior_eigenvalue`.
+* `PaperLib.Matrix.isIrreducible_smul_of_pos`, `PaperLib.Matrix.statePeriod_smul_of_pos`,
+  `PaperLib.Matrix.matrixPeriod_smul_of_pos`.
+* `PaperLib.Matrix.pow_matrixPeriod_eq_one_of_isIrreducible_perronRoot_one`,
+  `PaperLib.Matrix.div_perronRoot_pow_matrixPeriod_eq_one_of_isIrreducible`,
+  `PaperLib.Matrix.pow_matrixPeriod_eq_perronRoot_pow_of_isIrreducible`,
+  `PaperLib.Matrix.exists_root_of_unity_mul_perronRoot_of_isIrreducible`,
+  `PaperLib.Matrix.cyclic_perron_frobenius_peripheral_eigenvalue`,
+  `PaperLib.Matrix.cyclic_perron_frobenius_peripheral_eigenvalue_mulVec`.
 
 ## References
 
+* Henryk Minc, *Nonnegative Matrices*, Wiley-Interscience, New York, 1988, Section 4.3,
+  Theorem 4.3.2, ISBN `978-0-471-83966-8`.
 * Roger A. Horn and Charles R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press,
   2013, Chapter 8, DOI `10.1017/cbo9781139020411`, ISBN `978-0-521-83940-2`.
 * Eugene Seneta, *Non-negative Matrices and Markov Chains*, rev. ed., Springer, 2006.
 * Abraham Berman and Robert J. Plemmons, *Nonnegative Matrices in the Mathematical Sciences*,
   SIAM, 1994, DOI `10.1137/1.9781611971262`, ISBN `978-0-89871-321-3`.
+* Oscar Peralta, *Rational arrival processes with strictly positive densities need not be
+  Markovian*, arXiv:2603.28047 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +122,7 @@ theorem charpoly_map_ofReal_eq_mul_of_closed {ι : Type*} [Fintype ι] [Decidabl
     · simp only [reindex_apply, submatrix_apply, Equiv.symm_symm,
         fromBlocks_apply₁₂, map_apply, e, Equiv.Set.sumCompl_apply_inl,
         Equiv.Set.sumCompl_apply_inr]
-      rw [hclosed a.1 a.2 b.1 b.2, Complex.ofReal_zero]
+      rw [hclosed a.val a.property b.val b.property, Complex.ofReal_zero]
       rfl
     · simp [e, Equiv.Set.sumCompl_apply_inl, Equiv.Set.sumCompl_apply_inr]
     · simp [e, Equiv.Set.sumCompl_apply_inr]
@@ -139,42 +158,42 @@ private theorem pow_apply_eq_zero_of_closed {ι : Type*} [Fintype ι] [Decidable
 private theorem pow_submatrixClass_eq_of_closed_left {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℝ) (S : Set ι) [Fintype S] [DecidableEq S]
     (hclosed : ∀ a ∈ S, ∀ b, b ∉ S → A a b = 0) (m : ℕ) (x y : S) :
-    ((submatrixClass A S) ^ m) x y = (A ^ m) x.1 y.1 := by
+    ((submatrixClass A S) ^ m) x y = (A ^ m) x.val y.val := by
   induction m generalizing x y with
   | zero =>
     by_cases h : x = y
     · subst h; simp
-    · have hne : x.1 ≠ y.1 := fun h1 ↦ h (Subtype.ext h1)
+    · have hne : x.val ≠ y.val := fun h1 ↦ h (Subtype.ext h1)
       simp [h, hne]
   | succ m ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
     have hmap :
         ∑ z : S, ((submatrixClass A S) ^ m) x z * submatrixClass A S z y =
           ∑ z ∈ (Finset.univ : Finset S).map ⟨Subtype.val, Subtype.coe_injective⟩,
-            (A ^ m) x.1 z * A z y.1 := by
+            (A ^ m) x.val z * A z y.val := by
       rw [Finset.sum_map]
       exact Finset.sum_congr rfl fun z _ ↦ by rw [ih x z, submatrixClass_apply]; rfl
     rw [hmap]
     refine Finset.sum_subset (Finset.subset_univ _) fun z _ hz ↦ ?_
     have hzS : z ∉ S := fun hzS ↦ hz (Finset.mem_map.mpr ⟨⟨z, hzS⟩, Finset.mem_univ _, rfl⟩)
-    rw [pow_apply_eq_zero_of_closed A S hclosed m x.2 hzS, zero_mul]
+    rw [pow_apply_eq_zero_of_closed A S hclosed m x.property hzS, zero_mul]
 
 private theorem pow_submatrixClass_eq_of_closed_right {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℝ) (S : Set ι) [Fintype (↥Sᶜ)] [DecidableEq (↥Sᶜ)]
     (hclosed : ∀ a ∈ S, ∀ b, b ∉ S → A a b = 0) (m : ℕ) (x y : ↥Sᶜ) :
-    ((submatrixClass A Sᶜ) ^ m) x y = (A ^ m) x.1 y.1 := by
+    ((submatrixClass A Sᶜ) ^ m) x y = (A ^ m) x.val y.val := by
   induction m generalizing x y with
   | zero =>
     by_cases h : x = y
     · subst h; simp
-    · have hne : x.1 ≠ y.1 := fun h1 ↦ h (Subtype.ext h1)
+    · have hne : x.val ≠ y.val := fun h1 ↦ h (Subtype.ext h1)
       simp [h, hne]
   | succ m ih =>
     rw [pow_succ', pow_succ', Matrix.mul_apply, Matrix.mul_apply]
     have hmap :
         ∑ z : ↥Sᶜ, submatrixClass A Sᶜ x z * ((submatrixClass A Sᶜ) ^ m) z y =
           ∑ z ∈ (Finset.univ : Finset (↥Sᶜ)).map ⟨Subtype.val, Subtype.coe_injective⟩,
-            A x.1 z * (A ^ m) z y.1 := by
+            A x.val z * (A ^ m) z y.val := by
       rw [Finset.sum_map]
       exact Finset.sum_congr rfl fun z _ ↦ by rw [ih z y, submatrixClass_apply]; rfl
     rw [hmap]
@@ -182,17 +201,18 @@ private theorem pow_submatrixClass_eq_of_closed_right {ι : Type*} [Fintype ι] 
     have hzS : z ∈ S := by
       by_contra hzc
       exact hz (Finset.mem_map.mpr ⟨⟨z, hzc⟩, Finset.mem_univ _, rfl⟩)
-    rw [pow_apply_eq_zero_of_closed A S hclosed m hzS y.2, mul_zero]
+    rw [pow_apply_eq_zero_of_closed A S hclosed m hzS y.property, mul_zero]
 
 private theorem isCommunicatingClass_image_of_closed_left {ι : Type*} [Fintype ι]
     [DecidableEq ι] (A : Matrix ι ι ℝ) (S : Set ι) [Fintype S] [DecidableEq S]
     (hclosed : ∀ a ∈ S, ∀ b, b ∉ S → A a b = 0)
     {J' : Set S} (hJ' : IsCommunicatingClass (submatrixClass A S) J') :
     IsCommunicatingClass A (Subtype.val '' J') := by
-  have hacc : ∀ x y : S, HasAccess (submatrixClass A S) x y ↔ HasAccess A x.1 y.1 := fun x y ↦ by
+  have hacc : ∀ x y : S, HasAccess (submatrixClass A S) x y ↔ HasAccess A x.val y.val :=
+      fun x y ↦ by
     simp only [hasAccess_def, pow_submatrixClass_eq_of_closed_left A S hclosed]
   have hcomm : ∀ x y : S, Communicates (submatrixClass A S) x y ↔
-      Communicates A x.1 y.1 := fun x y ↦ by
+      Communicates A x.val y.val := fun x y ↦ by
     simp only [communicates_def, hacc]
   refine ⟨hJ'.1.image Subtype.val, ?_, ?_⟩
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
@@ -202,7 +222,7 @@ private theorem isCommunicatingClass_image_of_closed_left {ι : Type*} [Fintype 
     · have hkJ' : (⟨k, hkS⟩ : S) ∉ J' := fun hmem ↦ hk ⟨⟨k, hkS⟩, hmem, rfl⟩
       exact hJ'.2.2 x hx ⟨k, hkS⟩ hkJ' ((hcomm x ⟨k, hkS⟩).mpr hxk)
     · obtain ⟨m, _, hm⟩ := hxk.1
-      have h0 : (A ^ m) x.1 k = 0 := pow_apply_eq_zero_of_closed A S hclosed m x.2 hkS
+      have h0 : (A ^ m) x.val k = 0 := pow_apply_eq_zero_of_closed A S hclosed m x.property hkS
       linarith
 
 private theorem isCommunicatingClass_image_of_closed_right {ι : Type*} [Fintype ι]
@@ -211,10 +231,10 @@ private theorem isCommunicatingClass_image_of_closed_right {ι : Type*} [Fintype
     {J' : Set (↥Sᶜ)} (hJ' : IsCommunicatingClass (submatrixClass A Sᶜ) J') :
     IsCommunicatingClass A (Subtype.val '' J') := by
   have hacc : ∀ x y : ↥Sᶜ, HasAccess (submatrixClass A Sᶜ) x y ↔
-      HasAccess A x.1 y.1 := fun x y ↦ by
+      HasAccess A x.val y.val := fun x y ↦ by
     simp only [hasAccess_def, pow_submatrixClass_eq_of_closed_right A S hclosed]
   have hcomm : ∀ x y : ↥Sᶜ, Communicates (submatrixClass A Sᶜ) x y ↔
-      Communicates A x.1 y.1 := fun x y ↦ by
+      Communicates A x.val y.val := fun x y ↦ by
     simp only [communicates_def, hacc]
   refine ⟨hJ'.1.image Subtype.val, ?_, ?_⟩
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
@@ -222,7 +242,7 @@ private theorem isCommunicatingClass_image_of_closed_right {ι : Type*} [Fintype
   · rintro _ ⟨x, hx, rfl⟩ k hk hxk
     by_cases hkS : k ∈ S
     · obtain ⟨m, _, hm⟩ := hxk.2
-      have h0 : (A ^ m) k x.1 = 0 := pow_apply_eq_zero_of_closed A S hclosed m hkS x.2
+      have h0 : (A ^ m) k x.val = 0 := pow_apply_eq_zero_of_closed A S hclosed m hkS x.property
       linarith
     · have hkJ' : (⟨k, hkS⟩ : ↥Sᶜ) ∉ J' := fun hmem ↦ hk ⟨⟨k, hkS⟩, hmem, rfl⟩
       exact hJ'.2.2 x hx ⟨k, hkS⟩ hkJ' ((hcomm x ⟨k, hkS⟩).mpr hxk)
@@ -233,11 +253,11 @@ private theorem spectrum_submatrixClass_image_eq {ι κ : Type*}
     spectrum ℂ ((submatrixClass A (f '' J')).map Complex.ofReal) =
       spectrum ℂ ((submatrixClass (A.submatrix f f) J').map Complex.ofReal) := by
   let e : J' ≃ ↥(f '' J') :=
-    { toFun := fun x ↦ ⟨f x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨Classical.choose y.2, (Classical.choose_spec y.2).1⟩
+    { toFun := fun x ↦ ⟨f x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨Classical.choose y.property, (Classical.choose_spec y.property).1⟩
       left_inv := fun x ↦ Subtype.ext <| hf <| by
-        simpa using (Classical.choose_spec (⟨x.1, x.2, rfl⟩ : f x.1 ∈ f '' J')).2
-      right_inv := fun y ↦ Subtype.ext <| (Classical.choose_spec y.2).2 }
+        simpa using (Classical.choose_spec (⟨x.val, x.property, rfl⟩ : f x.val ∈ f '' J')).2
+      right_inv := fun y ↦ Subtype.ext <| (Classical.choose_spec y.property).2 }
   have hmat :
       reindex e.symm e.symm ((submatrixClass A (f '' J')).map Complex.ofReal) =
         (submatrixClass (A.submatrix f f) J').map Complex.ofReal := by
@@ -347,7 +367,7 @@ private theorem exists_communicatingClass_mem_spectrum_of_ne_zero_aux :
       · have hμS : μ ∈ spectrum ℂ ((submatrixClass A S).map Complex.ofReal) := by
           rwa [mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot]
         obtain ⟨J', hJ', hmemJ'⟩ := ih (Fintype.card S) hcardS rfl
-          (fun a b ↦ hA a.1 b.1) hμS hμ0
+          (fun a b ↦ hA a.val b.val) hμS hμ0
         refine ⟨Subtype.val '' J', isCommunicatingClass_image_of_closed_left A S hclosed hJ', ?_⟩
         intro _
         rw [spectrum_submatrixClass_image_eq A Subtype.val Subtype.coe_injective J']
@@ -355,7 +375,7 @@ private theorem exists_communicatingClass_mem_spectrum_of_ne_zero_aux :
       · have hμSc : μ ∈ spectrum ℂ ((submatrixClass A Sᶜ).map Complex.ofReal) := by
           rwa [mem_spectrum_iff_isRoot_charpoly, Polynomial.IsRoot]
         obtain ⟨J', hJ', hmemJ'⟩ := ih (Fintype.card (↥Sᶜ)) hcardSc rfl
-          (fun a b ↦ hA a.1 b.1) hμSc hμ0
+          (fun a b ↦ hA a.val b.val) hμSc hμ0
         refine ⟨Subtype.val '' J', isCommunicatingClass_image_of_closed_right A S hclosed hJ', ?_⟩
         intro _
         rw [spectrum_submatrixClass_image_eq A Subtype.val Subtype.coe_injective J']
@@ -453,13 +473,10 @@ private theorem tendsto_finset_sum_seq {α : Type*} (s : Finset α) {f : α → 
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb))
 
-/-- By cyclic Perron–Frobenius theory (`Matrix.tendsto_pow_cyclic_of_isIrreducible`), every
-unit-modulus eigenvalue of an irreducible nonnegative matrix with Perron root `1` is a root of
-unity (with exponent `Matrix.matrixPeriod D`). -/
-theorem is_root_of_unity_of_isIrreducible_perronRoot_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {D : Matrix ι ι ℝ} (hD : D.IsIrreducible) (hρ : perronRoot D = 1)
+private theorem pow_matrixPeriod_eq_one_aux {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {D : Matrix ι ι ℝ} (hD : D.IsIrreducible) (hρ : perronRoot D = 1)
     {μ : ℂ} (hμ : μ ∈ spectrum ℂ (D.map Complex.ofReal)) (hnorm : ‖μ‖ = 1) :
-    ∃ N : ℕ, 1 ≤ N ∧ μ ^ N = 1 := by
+    1 ≤ matrixPeriod D ∧ μ ^ matrixPeriod D = 1 := by
   -- Step 1: Extract a complex eigenvector `w` for `μ` and positive left/right Perron vectors.
   obtain ⟨w, hw0, hDw⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
   have hne : Nonempty ι := by
@@ -534,7 +551,16 @@ theorem is_root_of_unity_of_isIrreducible_perronRoot_one {ι : Type*} [Fintype �
   have hshift2 : Tendsto (fun q : ℕ ↦ ζ ^ (q + 1)) atTop (𝓝 (ζ * l)) := by
     simpa [pow_succ'] using hpow_lim.const_mul ζ
   have hmul_eq : ζ * l = l := tendsto_nhds_unique hshift2 hshift1
-  exact ⟨ϱ, hϱ_pos, (mul_eq_right₀ hl_ne).mp hmul_eq⟩
+  exact ⟨hϱ_pos, (mul_eq_right₀ hl_ne).mp hmul_eq⟩
+
+/-- By cyclic Perron–Frobenius theory (`Matrix.tendsto_pow_cyclic_of_isIrreducible`), every
+unit-modulus eigenvalue of an irreducible nonnegative matrix with Perron root `1` is a root of
+unity (with exponent `Matrix.matrixPeriod D`). -/
+theorem is_root_of_unity_of_isIrreducible_perronRoot_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {D : Matrix ι ι ℝ} (hD : D.IsIrreducible) (hρ : perronRoot D = 1)
+    {μ : ℂ} (hμ : μ ∈ spectrum ℂ (D.map Complex.ofReal)) (hnorm : ‖μ‖ = 1) :
+    ∃ N : ℕ, 1 ≤ N ∧ μ ^ N = 1 :=
+  ⟨matrixPeriod D, pow_matrixPeriod_eq_one_aux hD hρ hμ hnorm⟩
 
 /-- Every unit-modulus eigenvalue of an arbitrary finite nonnegative real matrix with Perron root
 `1` is a root of unity. -/
@@ -664,3 +690,315 @@ theorem exists_nonneg_perronRoot_one_interior_eigenvalue :
   exact ⟨A, hnn, hρ, hspec_half, hnot_root⟩
 
 end Matrix
+
+/-! ### 5. Cyclic Perron–Frobenius peripheral eigenvalue theorem (Minc 1988, Theorem 4.3.2) -/
+
+namespace PaperLib.Matrix
+
+open _root_.Matrix
+
+section CyclicPeripheral
+
+private theorem nonempty_of_mem_spectrum_map_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℝ} {δ : ℂ} (hδ : δ ∈ spectrum ℂ (A.map Complex.ofReal)) :
+    Nonempty ι := by
+  obtain ⟨w, hw0, _⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hδ
+  by_contra hemp
+  rw [not_nonempty_iff] at hemp
+  exact hw0 (funext fun x ↦ IsEmpty.elim hemp x)
+
+private theorem smul_pow_apply {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
+    (c : R) (A : Matrix ι ι R) (k : ℕ) (i j : ι) :
+    ((c • A) ^ k) i j = c ^ k * (A ^ k) i j := by
+  have hpow : (c • A) ^ k = c ^ k • A ^ k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, ih, smul_mul_smul_comm, ← pow_succ, ← pow_succ]
+  rw [hpow]
+  rfl
+
+/-- Positive scalar multiplication preserves matrix irreducibility. -/
+theorem isIrreducible_smul_of_pos {ι : Type*}
+    {c : ℝ} (hc : 0 < c) {A : Matrix ι ι ℝ} (hA : A.IsIrreducible) :
+    (c • A).IsIrreducible := by
+  refine ⟨fun i j ↦ mul_nonneg hc.le (hA.nonneg i j), ?_⟩
+  let _ : Quiver ι := toQuiver A
+  intro i j
+  obtain ⟨p, hp⟩ := hA.connected i j
+  have hmap : ∀ {k : ι} (q : @Quiver.Path ι (toQuiver A) i k),
+      0 < @Quiver.Path.length ι (toQuiver A) i k q →
+      ∃ q' : @Quiver.Path ι (toQuiver (c • A)) i k,
+        0 < @Quiver.Path.length ι (toQuiver (c • A)) i k q' := by
+    intro k q hq
+    induction q with
+    | nil => cases hq
+    | @cons k l q e ih =>
+      have he : 0 < (c • A) k l := mul_pos hc e.down
+      cases q with
+      | nil =>
+        exact ⟨@Quiver.Path.cons ι (toQuiver (c • A)) i i l
+          (@Quiver.Path.nil ι (toQuiver (c • A)) i) ⟨he⟩, Nat.succ_pos _⟩
+      | @cons k₀ k₁ q₀ e₀ =>
+        obtain ⟨q', _⟩ := ih (Nat.succ_pos _)
+        exact ⟨@Quiver.Path.cons ι (toQuiver (c • A)) i k l q' ⟨he⟩, Nat.succ_pos _⟩
+  exact hmap p hp
+
+/-- Positive scalar multiplication preserves every state period of a nonnegative real matrix. -/
+theorem statePeriod_smul_of_pos {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {c : ℝ} (hc : 0 < c) {A : Matrix ι ι ℝ} (i : ι) :
+    statePeriod (c • A) i = statePeriod A i := by
+  apply Nat.dvd_antisymm
+  · rw [dvd_statePeriod_iff]
+    intro k hk1 hk
+    refine statePeriod_dvd_of_pow_pos hk1 ?_
+    rw [smul_pow_apply]
+    exact mul_pos (pow_pos hc k) hk
+  · rw [dvd_statePeriod_iff]
+    intro k hk1 hk
+    refine statePeriod_dvd_of_pow_pos hk1 ?_
+    rw [smul_pow_apply] at hk
+    exact (mul_pos_iff_of_pos_left (pow_pos hc k)).mp hk
+
+/-- Positive scalar multiplication preserves the matrix period of a nonnegative real matrix. -/
+theorem matrixPeriod_smul_of_pos {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {c : ℝ} (hc : 0 < c) {A : Matrix ι ι ℝ} :
+    matrixPeriod (c • A) = matrixPeriod A := by
+  simp only [matrixPeriod_def]
+  congr 1
+  ext i
+  exact statePeriod_smul_of_pos hc i
+
+/-- Every unit-modulus complex eigenvalue `μ` of an irreducible nonnegative real matrix `D` with
+Perron root `1` satisfies `μ ^ matrixPeriod D = 1`. -/
+theorem pow_matrixPeriod_eq_one_of_isIrreducible_perronRoot_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {D : Matrix ι ι ℝ} (hD : D.IsIrreducible) (hρ : perronRoot D = 1)
+    {μ : ℂ} (hμ : μ ∈ spectrum ℂ (D.map Complex.ofReal)) (hnorm : ‖μ‖ = 1) :
+    μ ^ matrixPeriod D = 1 :=
+  (pow_matrixPeriod_eq_one_aux hD hρ hμ hnorm).2
+
+/-- Every peripheral complex eigenvalue `δ` (`‖δ‖ = perronRoot A`) of an irreducible nonnegative
+real matrix `A` satisfies `(δ / perronRoot A) ^ matrixPeriod A = 1`. -/
+theorem div_perronRoot_pow_matrixPeriod_eq_one_of_isIrreducible {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.IsIrreducible)
+    {δ : ℂ} (hδ : δ ∈ spectrum ℂ (A.map Complex.ofReal)) (hnorm : ‖δ‖ = perronRoot A) :
+    (δ / (perronRoot A : ℂ)) ^ matrixPeriod A = 1 := by
+  have hne : Nonempty ι := nonempty_of_mem_spectrum_map_ofReal hδ
+  have hρ : 0 < perronRoot A := perronRoot_pos_of_isIrreducible hA
+  set ρ : ℝ := perronRoot A
+  set B : Matrix ι ι ℝ := ρ⁻¹ • A
+  have hB : B.IsIrreducible := isIrreducible_smul_of_pos (inv_pos.mpr hρ) hA
+  have hperB : matrixPeriod B = matrixPeriod A := matrixPeriod_smul_of_pos (inv_pos.mpr hρ)
+  have hρB : perronRoot B = 1 := by
+    rw [perronRoot_smul_of_pos (inv_pos.mpr hρ) A hρ, inv_mul_cancel₀ hρ.ne']
+  have hδB : δ / (ρ : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) := by
+    rw [div_eq_inv_mul]
+    simpa [B] using smul_mem_spectrum_map_ofReal ρ⁻¹ A hδ
+  have hnormB : ‖δ / (ρ : ℂ)‖ = 1 := by
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hρ.le, hnorm, div_self hρ.ne']
+  have hpow := pow_matrixPeriod_eq_one_of_isIrreducible_perronRoot_one hB hρB hδB hnormB
+  rwa [hperB] at hpow
+
+/-- Every peripheral complex eigenvalue `δ` (`‖δ‖ = perronRoot A`) of an irreducible nonnegative
+real matrix `A` satisfies `δ ^ matrixPeriod A = (perronRoot A : ℂ) ^ matrixPeriod A`. -/
+theorem pow_matrixPeriod_eq_perronRoot_pow_of_isIrreducible {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.IsIrreducible)
+    {δ : ℂ} (hδ : δ ∈ spectrum ℂ (A.map Complex.ofReal)) (hnorm : ‖δ‖ = perronRoot A) :
+    δ ^ matrixPeriod A = (perronRoot A : ℂ) ^ matrixPeriod A := by
+  have hne : Nonempty ι := nonempty_of_mem_spectrum_map_ofReal hδ
+  have hρ : 0 < perronRoot A := perronRoot_pos_of_isIrreducible hA
+  have hρC : (perronRoot A : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hρ.ne'
+  have hdiv := div_perronRoot_pow_matrixPeriod_eq_one_of_isIrreducible hA hδ hnorm
+  rw [div_pow, div_eq_one_iff_eq (pow_ne_zero _ hρC)] at hdiv
+  exact hdiv
+
+/-- Every peripheral complex eigenvalue `δ` (`‖δ‖ = perronRoot A`) of an irreducible nonnegative
+real matrix `A` satisfies `1 ≤ matrixPeriod A` and `δ = perronRoot A * γ` for a
+`(matrixPeriod A)`-th root of unity `γ` (`γ ^ matrixPeriod A = 1`). -/
+theorem exists_root_of_unity_mul_perronRoot_of_isIrreducible {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.IsIrreducible)
+    {δ : ℂ} (hδ : δ ∈ spectrum ℂ (A.map Complex.ofReal)) (hnorm : ‖δ‖ = perronRoot A) :
+    1 ≤ matrixPeriod A ∧ ∃ γ : ℂ, δ = (perronRoot A : ℂ) * γ ∧ γ ^ matrixPeriod A = 1 := by
+  have hne : Nonempty ι := nonempty_of_mem_spectrum_map_ofReal hδ
+  have hρ : 0 < perronRoot A := perronRoot_pos_of_isIrreducible hA
+  have hρC : (perronRoot A : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hρ.ne'
+  refine ⟨one_le_matrixPeriod_of_isIrreducible hA, δ / (perronRoot A : ℂ), ?_, ?_⟩
+  · exact (mul_div_cancel₀ δ hρC).symm
+  · exact div_perronRoot_pow_matrixPeriod_eq_one_of_isIrreducible hA hδ hnorm
+
+/-- **Cyclic Perron–Frobenius peripheral eigenvalue theorem** (Minc, *Nonnegative Matrices*, 1988,
+Section 4.3, Theorem 4.3.2): let `A` be an irreducible (entrywise nonnegative) real square matrix
+with Perron–Frobenius spectral radius `ρ > 0`, strictly positive right eigenvector `A *ᵥ v = ρ • v`,
+and matrix period (index of imprimitivity) `d = matrixPeriod A`. Then `1 ≤ d`, and every complex
+eigenvalue `δ` of `A` satisfying `‖δ‖ = ρ` has the form `δ = ρ * γ` with `γ ^ d = 1`
+(equivalently `δ ^ d = ρ ^ d`). -/
+theorem cyclic_perron_frobenius_peripheral_eigenvalue {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℝ} (hA : A.IsIrreducible) {ρ : ℝ} (hρ : 0 < ρ)
+    {v : ι → ℝ} (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = ρ • v)
+    {δ : ℂ} (hδ : δ ∈ spectrum ℂ (A.map Complex.ofReal)) (hnorm : ‖δ‖ = ρ) :
+    1 ≤ matrixPeriod A ∧
+      (∃ γ : ℂ, δ = (ρ : ℂ) * γ ∧ γ ^ matrixPeriod A = 1) ∧
+      δ ^ matrixPeriod A = (ρ : ℂ) ^ matrixPeriod A := by
+  have hne : Nonempty ι := nonempty_of_mem_spectrum_map_ofReal hδ
+  have hρeq : perronRoot A = ρ := perronRoot_eq_of_isIrreducible_mulVec hA hρ.le hv hAv
+  have hnorm' : ‖δ‖ = perronRoot A := hnorm.trans hρeq.symm
+  obtain ⟨hd, hγ⟩ := exists_root_of_unity_mul_perronRoot_of_isIrreducible hA hδ hnorm'
+  have hpow := pow_matrixPeriod_eq_perronRoot_pow_of_isIrreducible hA hδ hnorm'
+  rw [hρeq] at hγ hpow
+  exact ⟨hd, hγ, hpow⟩
+
+/-- Complex-eigenvector variant of `cyclic_perron_frobenius_peripheral_eigenvalue`: for an
+irreducible real matrix `A` with strictly positive right eigenpair `A *ᵥ v = ρ • v` (`ρ > 0`), any
+complex eigenpair `(A.map Complex.ofReal) *ᵥ w = δ • w` with `w ≠ 0` and `‖δ‖ = ρ` satisfies
+`1 ≤ matrixPeriod A`, `∃ γ, δ = ρ * γ ∧ γ ^ matrixPeriod A = 1`, and
+`δ ^ matrixPeriod A = ρ ^ matrixPeriod A`. -/
+theorem cyclic_perron_frobenius_peripheral_eigenvalue_mulVec {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.IsIrreducible) {ρ : ℝ} (hρ : 0 < ρ)
+    {v : ι → ℝ} (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = ρ • v)
+    {δ : ℂ} {w : ι → ℂ} (hw : w ≠ 0) (hAw : (A.map Complex.ofReal) *ᵥ w = δ • w)
+    (hnorm : ‖δ‖ = ρ) :
+    1 ≤ matrixPeriod A ∧
+      (∃ γ : ℂ, δ = (ρ : ℂ) * γ ∧ γ ^ matrixPeriod A = 1) ∧
+      δ ^ matrixPeriod A = (ρ : ℂ) ^ matrixPeriod A :=
+  cyclic_perron_frobenius_peripheral_eigenvalue hA hρ hv hAv
+    (mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨w, hw, hAw⟩) hnorm
+
+end CyclicPeripheral
+
+/-! ### 6. Concrete cyclic and reducible sharpness witnesses -/
+
+section CyclicWitnesses
+
+/-- Concrete non-vacuity witness for `cyclic_perron_frobenius_peripheral_eigenvalue`: the
+`2 × 2` irreducible matrix `![![0, 4], ![1, 0]]` has Perron root `2` with strictly positive right
+eigenvector `![2, 1]`, matrix period `2`, and peripheral eigenvalue `-2 = 2 * (-1)` with
+`(-1) ^ 2 = 1`, `(-2) ^ 2 = 2 ^ 2`, and `-2 ≠ 2`. -/
+private theorem exists_isIrreducible_cyclic_peripheral_eigenvalue_witness :
+    ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (v : Fin 2 → ℝ),
+      A.IsIrreducible ∧ (∀ i, 0 < v i) ∧ A *ᵥ v = (2 : ℝ) • v ∧
+        matrixPeriod A = 2 ∧
+        (-2 : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
+        ‖(-2 : ℂ)‖ = (2 : ℝ) ∧
+        ((-2 : ℂ) = (2 : ℂ) * (-1 : ℂ) ∧ ((-1 : ℂ)) ^ 2 = 1) ∧
+        (-2 : ℂ) ^ 2 = (2 : ℂ) ^ 2 ∧
+        (-2 : ℂ) ≠ (2 : ℂ) := by
+  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![![(0 : ℝ), 4], ![1, 0]]
+  let v : Fin 2 → ℝ := ![2, 1]
+  have hnn : ∀ i j, 0 ≤ A i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [A]
+  have hA_irr : A.IsIrreducible := by
+    rw [isIrreducible_iff_forall_hasAccess hnn]
+    intro i j
+    fin_cases i <;> fin_cases j
+    · refine ⟨2, by norm_num, ?_⟩
+      simp [A, pow_two]
+    · refine ⟨1, le_rfl, ?_⟩
+      simp [A]
+    · refine ⟨1, le_rfl, ?_⟩
+      simp [A]
+    · refine ⟨2, by norm_num, ?_⟩
+      simp [A, pow_two]
+  have hv : ∀ i, 0 < v i := by
+    intro i
+    fin_cases i <;> simp [v]
+  have hAv : A *ᵥ v = (2 : ℝ) • v := by
+    ext i
+    fin_cases i <;> simp [A, v, mulVec, dotProduct, Fin.sum_univ_two]; norm_num
+  have hA_sq : A ^ 2 = (4 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [A, pow_two]
+  have hper0 : statePeriod A 0 = 2 := by
+    apply Nat.dvd_antisymm
+    · refine statePeriod_dvd_of_pow_pos (k := 2) (by norm_num) ?_
+      simp [hA_sq]
+    · rw [dvd_statePeriod_iff]
+      intro k hk1 hk
+      by_contra hnot
+      have hodd : k % 2 = 1 := by omega
+      have hpow_even : ∀ m : ℕ, A ^ (2 * m) = (4 ^ m : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+        intro m
+        rw [pow_mul, hA_sq, smul_pow, one_pow]
+      have hk0 : (A ^ k) 0 0 = 0 := by
+        rw [← Nat.div_add_mod k 2, hodd, pow_add, pow_one, hpow_even (k / 2)]
+        simp [A]
+      linarith
+  have hper : matrixPeriod A = 2 := by
+    rw [matrixPeriod_eq_statePeriod hA_irr 0, hper0]
+  have hspec : (-2 : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) := by
+    refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨![2, -1], ?_, ?_⟩
+    · intro h0
+      have h := congrFun h0 1
+      simp at h
+    · ext i
+      fin_cases i <;> simp [A, mulVec, dotProduct, Fin.sum_univ_two]; norm_num
+  refine ⟨A, v, hA_irr, hv, hAv, hper, hspec, by norm_num, ⟨by norm_num, by norm_num⟩,
+    by norm_num, by norm_num⟩
+
+/-- Sharpness witness for irreducibility in `cyclic_perron_frobenius_peripheral_eigenvalue`:
+the `3 × 3` reducible nonnegative matrix `diag(1, ![![0, 1], ![1, 0]])` admits a strictly positive
+right eigenvector `![1, 1, 1]` with `B *ᵥ v = 1 • v` and has `matrixPeriod B = 1`, yet admits
+`-1` as a complex eigenvalue of modulus `1` with `(-1) ^ matrixPeriod B = -1 ≠ 1`. -/
+private theorem exists_reducible_nonneg_pos_eigenvector_peripheral_sharpness :
+    ∃ (B : Matrix (Fin 3) (Fin 3) ℝ) (v : Fin 3 → ℝ),
+      (∀ i j, 0 ≤ B i j) ∧ ¬ B.IsIrreducible ∧
+        (∀ i, 0 < v i) ∧ B *ᵥ v = (1 : ℝ) • v ∧
+        matrixPeriod B = 1 ∧
+        (-1 : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) ∧
+        ‖(-1 : ℂ)‖ = (1 : ℝ) ∧
+        (-1 : ℂ) ^ matrixPeriod B ≠ (1 : ℂ) ^ matrixPeriod B := by
+  let B : Matrix (Fin 3) (Fin 3) ℝ :=
+    Matrix.of ![![1, 0, 0], ![0, 0, 1], ![0, 1, 0]]
+  let v : Fin 3 → ℝ := ![1, 1, 1]
+  have hnn : ∀ i j, 0 ≤ B i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [B]
+  have hnot_irr : ¬ B.IsIrreducible := by
+    rw [isIrreducible_iff_forall_hasAccess hnn]
+    push Not
+    refine ⟨0, 1, ?_⟩
+    rintro ⟨m, -, hm⟩
+    have h0 : ∀ k : ℕ, (B ^ k) 0 1 = 0 ∧ (B ^ k) 0 2 = 0 := by
+      intro k
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [pow_succ]
+        refine ⟨?_, ?_⟩
+        · rw [Matrix.mul_apply, Fin.sum_univ_three, ih.1, ih.2]
+          simp [B]
+        · rw [Matrix.mul_apply, Fin.sum_univ_three, ih.1, ih.2]
+          simp [B]
+    linarith [(h0 m).1]
+  have hv : ∀ i, 0 < v i := by
+    intro i
+    fin_cases i <;> simp [v]
+  have hBv : B *ᵥ v = (1 : ℝ) • v := by
+    ext i
+    fin_cases i <;> simp [B, v, mulVec, dotProduct, Fin.sum_univ_three]
+  have hper : matrixPeriod B = 1 := by
+    have hsp0 : statePeriod B 0 = 1 := by
+      apply Nat.dvd_one.mp
+      refine statePeriod_dvd_of_pow_pos le_rfl ?_
+      simp [B]
+    have hdvd : matrixPeriod B ∣ statePeriod B 0 := by
+      rw [matrixPeriod_def]
+      exact Finset.gcd_dvd (Finset.mem_univ 0)
+    rw [hsp0] at hdvd
+    exact Nat.dvd_one.mp hdvd
+  have hspec : (-1 : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) := by
+    refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨![0, 1, -1], ?_, ?_⟩
+    · intro h0
+      have h := congrFun h0 1
+      simp at h
+    · ext i
+      fin_cases i <;> simp [B, mulVec, dotProduct, Fin.sum_univ_three]
+  have hne_pow : (-1 : ℂ) ^ matrixPeriod B ≠ (1 : ℂ) ^ matrixPeriod B := by
+    rw [hper]
+    norm_num
+  exact ⟨B, v, hnn, hnot_irr, hv, hBv, hper, hspec, by norm_num, hne_pow⟩
+
+end CyclicWitnesses
+
+end PaperLib.Matrix
+

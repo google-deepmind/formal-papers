@@ -70,6 +70,12 @@ functions combining real-analytic radial powers with logarithmic terms:
 * `AnalyticOnNhd.volume_Ioo_preimage_eq_zero_of_component_ne_zero`
 * `MeasureTheory.Measure.prod_null_of_ae_slice_null`
 * `MeasureTheory.Measure.absolutelyContinuous_pi_fin`
+
+## References
+
+* Francesco Dell'Accio, Alvise Sommariva, Marco Vianello, *Unisolvence of random Kansa
+  collocation by Thin-Plate Splines for the Poisson equation*, arXiv:2403.06646 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -696,7 +702,7 @@ theorem AnalyticOnNhd.volume_Ioo_preimage_eq_zero_of_component_ne_zero
     exact (hF (γ t) hgt_T).comp (hγ t ht_Icc)
   let QInt : ℚ × ℚ → Set ℝ := fun pq ↦ Set.Ioo (pq.1 : ℝ) (pq.2 : ℝ)
   let I := {pq : ℚ × ℚ // QInt pq ⊆ W ∧ ∃ s ∈ QInt pq, F (γ s) ≠ 0}
-  have hW_zero_sub : {t ∈ W | F (γ t) = 0} ⊆ ⋃ pq : I, {s ∈ QInt pq.1 | F (γ s) = 0} := by
+  have hW_zero_sub : {t ∈ W | F (γ t) = 0} ⊆ ⋃ pq : I, {s ∈ QInt pq.val | F (γ s) = 0} := by
     rintro t ⟨htW, hft⟩
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hW_open t htW
     obtain ⟨p, hp_lo, hp_hi⟩ := exists_rat_btwn (sub_lt_self t hε)
@@ -722,7 +728,7 @@ theorem AnalyticOnNhd.volume_Ioo_preimage_eq_zero_of_component_ne_zero
     exact mem_iUnion.mpr ⟨⟨(p, q), hpq_sub, hpq_ne⟩, ht_pq, hft⟩
   have hW_ctbl : {t ∈ W | F (γ t) = 0}.Countable := by
     refine Set.Countable.mono hW_zero_sub (Set.countable_iUnion fun pq : I ↦ ?_)
-    exact (hFg_an.mono pq.2.1).countable_setOf_eq_zero isPreconnected_Ioo pq.2.2
+    exact (hFg_an.mono pq.property.1).countable_setOf_eq_zero isPreconnected_Ioo pq.property.2
   have hsub_all : {t ∈ Set.Ioo a b | F (γ t) = 0} ⊆ St ∪ {t ∈ W | F (γ t) = 0} := by
     rintro t ⟨ht_Ioo, hft⟩
     by_cases ht_St : t ∈ St

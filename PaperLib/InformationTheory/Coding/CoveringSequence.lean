@@ -70,6 +70,11 @@ column-interleaved parity-check codes on canonical `Mathlib` and `TauCeti` carri
   `InformationTheory.isFullPeriod_witness_zmod_two`,
   `InformationTheory.isDegenerated_witness_zmod_two`,
   `InformationTheory.not_isCoveringSequence_witness_zmod_two`.
+
+## References
+
+* Tuvi Etzion, *Covering Sequences and Covering-Sequences Codes*, arXiv:2607.14840 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,18 +92,18 @@ variable {α : Type*}
 /-- The consecutive cyclic `n`-tuple of a finite sequence `S : List α` starting at position
 `i : Fin S.length`, wrapping modulo `S.length`. -/
 def cyclicTuple (S : List α) (n : ℕ) (i : Fin S.length) : Fin n → α :=
-  fun j ↦ S[(i.1 + j.1) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))
+  fun j ↦ S[(i.val + j.val) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))
 
 /-- Definitional expansion of `InformationTheory.cyclicTuple`. -/
 theorem cyclicTuple_def (S : List α) (n : ℕ) (i : Fin S.length) :
     cyclicTuple S n i =
-      fun j ↦ S[(i.1 + j.1) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)) :=
+      fun j ↦ S[(i.val + j.val) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)) :=
   rfl
 
 /-- Pointwise evaluation of `InformationTheory.cyclicTuple`. -/
 @[simp, grind =]
 theorem cyclicTuple_apply (S : List α) (n : ℕ) (i : Fin S.length) (j : Fin n) :
-    cyclicTuple S n i j = S[(i.1 + j.1) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)) :=
+    cyclicTuple S n i j = S[(i.val + j.val) % S.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)) :=
   rfl
 
 /-- The set of all consecutive cyclic `n`-tuples of `S : List α` (empty when `S = []`). -/
@@ -127,12 +132,13 @@ theorem cyclicTuples_nonempty_iff {S : List α} {n : ℕ} :
 /-- The contiguous (non-wrapping) `n`-tuple of `S : List α` starting at `i` when `i + n ≤ S.length`.
 -/
 def contiguousTuple (S : List α) (n i : ℕ) (hi : i + n ≤ S.length) : Fin n → α :=
-  fun j ↦ S[i + j.1]'(Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.2 i) hi)
+  fun j ↦ S[i + j.val]'(Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.isLt i) hi)
 
 /-- Pointwise evaluation of `InformationTheory.contiguousTuple`. -/
 @[simp, grind =]
 theorem contiguousTuple_apply (S : List α) (n i : ℕ) (hi : i + n ≤ S.length) (j : Fin n) :
-    contiguousTuple S n i hi j = S[i + j.1]'(Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.2 i) hi) :=
+    contiguousTuple S n i hi j =
+        S[i + j.val]'(Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.isLt i) hi) :=
   rfl
 
 /-- The set of all contiguous (non-wrapping) length-`n` subwords of `S : List α`. -/
@@ -218,7 +224,7 @@ def HasPeriod (S : List α) (ℓ : ℕ) : Prop :=
 
 private lemma length_flatten_replicate (p : List α) (k : ℕ) :
     (List.replicate k p).flatten.length = k * p.length := by
-  simp [List.length_flatten, List.map_replicate, List.sum_replicate, smul_eq_mul]
+  simp [List.length_flatten, List.map_replicate, List.sum_replicate]
 
 private lemma getElem_flatten_replicate {p : List α} (hp : 0 < p.length) (k i : ℕ)
     (hi : i < (List.replicate k p).flatten.length) :
@@ -371,20 +377,20 @@ theorem cyclicTuples_eq_of_isRotated {S₁ S₂ : List α} (hrot : List.IsRotate
   have hsub : ∀ a b : List α, cyclicTuples (a ++ b) n ⊆ cyclicTuples (b ++ a) n := by
     intro a b w ⟨i, hi⟩
     have hlen : (a ++ b).length = (b ++ a).length := by simp [Nat.add_comm]
-    have hpos : 0 < (b ++ a).length := hlen ▸ Nat.zero_lt_of_lt i.2
-    refine ⟨⟨(i.1 + b.length) % (b ++ a).length, Nat.mod_lt _ hpos⟩, funext fun j ↦ ?_⟩
+    have hpos : 0 < (b ++ a).length := hlen ▸ Nat.zero_lt_of_lt i.isLt
+    refine ⟨⟨(i.val + b.length) % (b ++ a).length, Nat.mod_lt _ hpos⟩, funext fun j ↦ ?_⟩
     rw [hi, cyclicTuple_apply, cyclicTuple_apply]
-    have hidx : (((i.1 + b.length) % (b ++ a).length) + j.1) % (b ++ a).length =
-        ((i.1 + j.1) % (a ++ b).length + b.length) % (b ++ a).length := by
-      simpa [List.length_append] using mod_add_mod_add_len i.1 j.1 a.length b.length
-    set k : ℕ := (i.1 + j.1) % (a ++ b).length
-    have hk : k < (a ++ b).length := Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)
+    have hidx : (((i.val + b.length) % (b ++ a).length) + j.val) % (b ++ a).length =
+        ((i.val + j.val) % (a ++ b).length + b.length) % (b ++ a).length := by
+      simpa [List.length_append] using mod_add_mod_add_len i.val j.val a.length b.length
+    set k : ℕ := (i.val + j.val) % (a ++ b).length
+    have hk : k < (a ++ b).length := Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)
     rw [List.length_append] at hk
     by_cases hka : k < a.length
     · have hkb : k + b.length < (b ++ a).length := by rw [List.length_append]; omega
-      have hidx' : (((i.1 + b.length) % (b ++ a).length) + j.1) % (b ++ a).length =
+      have hidx' : (((i.val + b.length) % (b ++ a).length) + j.val) % (b ++ a).length =
           k + b.length := hidx.trans (Nat.mod_eq_of_lt hkb)
-      have hget : (b ++ a)[(((i.1 + b.length) % (b ++ a).length) + j.1) % (b ++ a).length]'(
+      have hget : (b ++ a)[(((i.val + b.length) % (b ++ a).length) + j.val) % (b ++ a).length]'(
           Nat.mod_lt _ hpos) = (b ++ a)[k + b.length]'hkb := by congr 1
       rw [List.getElem_append_left hka, hget,
         List.getElem_append_right (Nat.le_add_left b.length k)]
@@ -393,9 +399,9 @@ theorem cyclicTuples_eq_of_isRotated {S₁ S₂ : List α} (hrot : List.IsRotate
       have hkb : k + b.length = (k - a.length) + (b ++ a).length := by
         rw [List.length_append]; omega
       have hltb : k - a.length < (b ++ a).length := by rw [List.length_append]; omega
-      have hidx' : (((i.1 + b.length) % (b ++ a).length) + j.1) % (b ++ a).length =
+      have hidx' : (((i.val + b.length) % (b ++ a).length) + j.val) % (b ++ a).length =
           k - a.length := by rw [hidx, hkb, Nat.add_mod_right, Nat.mod_eq_of_lt hltb]
-      have hget : (b ++ a)[(((i.1 + b.length) % (b ++ a).length) + j.1) % (b ++ a).length]'(
+      have hget : (b ++ a)[(((i.val + b.length) % (b ++ a).length) + j.val) % (b ++ a).length]'(
           Nat.mod_lt _ hpos) = (b ++ a)[k - a.length]'hltb := by congr 1
       rw [List.getElem_append_right hak, hget,
         List.getElem_append_left (by omega : k - a.length < b.length)]
@@ -429,12 +435,12 @@ theorem cyclicTuples_subset_contiguousTuples_extendedWord
   have hℓ : 0 < ℓ := hper.1
   have hcne : c ≠ [] := List.ne_nil_of_length_pos (lt_of_lt_of_le hℓ hℓc)
   obtain ⟨_, _, hget⟩ := (hasPeriod_iff_forall_getElem hcne).mp hper
-  have hmod : i.1 % ℓ < ℓ := Nat.mod_lt i.1 hℓ
-  refine ⟨i.1 % ℓ, by rw [length_extendedWord]; omega, funext fun j ↦ ?_⟩
+  have hmod : i.val % ℓ < ℓ := Nat.mod_lt i.val hℓ
+  refine ⟨i.val % ℓ, by rw [length_extendedWord]; omega, funext fun j ↦ ?_⟩
   rw [hi, cyclicTuple_apply, contiguousTuple_apply]
   simp only [extendedWord, List.getElem_map, List.getElem_range]
-  rw [hget ((i.1 + j.1) % c.length) (Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))]
-  congr 1; rw [Nat.mod_add_mod, Nat.mod_mod_of_dvd (i.1 + j.1) hper.2.1]
+  rw [hget ((i.val + j.val) % c.length) (Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))]
+  congr 1; rw [Nat.mod_add_mod, Nat.mod_mod_of_dvd (i.val + j.val) hper.2.1]
 
 /-- Every contiguous length-`n` subword of any prefix of `(List.replicate k S).flatten` (for
 nonempty `S`) belongs to `cyclicTuples S n`. -/
@@ -446,13 +452,13 @@ theorem contiguousTuples_subset_cyclicTuples_of_isPrefix_replicate
   rintro u ⟨i, hi, rfl⟩
   refine ⟨⟨i % S.length, Nat.mod_lt i hSpos⟩, funext fun j ↦ ?_⟩
   rw [contiguousTuple_apply, cyclicTuple_apply]
-  have hij_w : i + j.1 < w.length := Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.2 i) hi
-  have hij_rep : i + j.1 < (List.replicate k S).flatten.length :=
+  have hij_w : i + j.val < w.length := Nat.lt_of_lt_of_le (Nat.add_lt_add_left j.isLt i) hi
+  have hij_rep : i + j.val < (List.replicate k S).flatten.length :=
     lt_of_lt_of_le hij_w hpref.length_le
-  have hget_pref : w[i + j.1]'hij_w = ((List.replicate k S).flatten)[i + j.1]'hij_rep :=
+  have hget_pref : w[i + j.val]'hij_w = ((List.replicate k S).flatten)[i + j.val]'hij_rep :=
     hpref.getElem hij_w
-  rw [hget_pref, getElem_flatten_replicate hSpos k (i + j.1) hij_rep]
-  congr 1; exact (Nat.mod_add_mod i S.length j.1).symm
+  rw [hget_pref, getElem_flatten_replicate hSpos k (i + j.val) hij_rep]
+  congr 1; exact (Nat.mod_add_mod i S.length j.val).symm
 
 end PeriodicityAndRotation
 
@@ -479,7 +485,7 @@ theorem cyclicTuples_ofFn_cyclicShift {n : ℕ} (v : Fin n → F) :
 private lemma cyclicShiftPerm_pow_val_local {n : ℕ} [NeZero n] (k : ℕ) (j : Fin n) :
     (((cyclicShiftPerm n) ^ k) j : ℕ) = ((j : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt j.2]
+  | zero => simp [Nat.mod_eq_of_lt j.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -493,7 +499,7 @@ private lemma cyclicShiftPerm_pow_symm_val_local {n : ℕ} [NeZero n] (t : ℕ) 
     have hdiv := Nat.div_add_mod t n
     have hrem := Nat.mod_lt t hpos
     have hadd : (j : ℕ) + (n - t % n) + t = ((j : ℕ) + n * (t / n)) + n := by omega
-    rw [hadd, Nat.add_mod_right, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.2]
+    rw [hadd, Nat.add_mod_right, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.isLt]
   have heq := congrArg ((cyclicShiftPerm n) ^ t).symm
     (Fin.ext hsum : ((cyclicShiftPerm n) ^ t)
       ⟨((j : ℕ) + (n - t % n)) % n, Nat.mod_lt _ hpos⟩ = j)
@@ -523,11 +529,11 @@ theorem cyclicTuples_ofFn {n : ℕ} [NeZero n] (v : Fin n → F) :
   simp only [mem_cyclicTuples, mem_ofPred_eq]
   constructor
   · rintro ⟨i, rfl⟩
-    have hil : (i : ℕ) < n := by simpa using i.2
+    have hil : (i : ℕ) < n := by simpa using i.isLt
     refine ⟨n - (i : ℕ), funext fun j ↦ ?_⟩
     rw [cyclicTuple_apply, List.getElem_ofFn, cyclicShiftEquiv_pow_apply_local]
     congr 1; ext; dsimp only
-    rw [cyclicShiftPerm_pow_symm_val_local, add_sub_mod_cancel_local n i.1 j.1 hil j.2]
+    rw [cyclicShiftPerm_pow_symm_val_local, add_sub_mod_cancel_local n i.val j.val hil j.isLt]
     congr 1; exact List.length_ofFn
   · rintro ⟨k, rfl⟩
     have hidx : (n - k % n) % n < (List.ofFn v).length := by
@@ -612,7 +618,7 @@ private lemma constacyclicShiftEquiv_inv_pow_zero_apply_aux {n : ℕ} [NeZero n]
 private lemma constacyclicShiftEquiv_inv_pow_zero_apply {n : ℕ} [NeZero n] (γ : Fˣ)
     (j : Fin n) (w : Fin n → F) :
     (((constacyclicShiftEquiv F n γ)⁻¹ ^ (j : ℕ)) w) ⟨0, NeZero.pos n⟩ = w j :=
-  constacyclicShiftEquiv_inv_pow_zero_apply_aux γ j.1 j.2 w
+  constacyclicShiftEquiv_inv_pow_zero_apply_aux γ j.val j.isLt w
 
 /-- Pointwise evaluation of `constacyclicCycle γ c` at any natural index `k` (for finite `F`):
 `(constacyclicCycle γ c)[k % (orderOf γ * n)] = (((constacyclicShiftEquiv F n γ)⁻¹ ^ k) c) 0`. -/
@@ -652,15 +658,15 @@ theorem cyclicTuples_constacyclicCycle [Finite F] {n : ℕ} [NeZero n] (γ : Fˣ
   simp only [mem_cyclicTuples, mem_ofPred_eq]
   constructor
   · rintro ⟨i, rfl⟩
-    refine ⟨i.1, funext fun j ↦ ?_⟩
+    refine ⟨i.val, funext fun j ↦ ?_⟩
     rw [cyclicTuple_apply]
-    have hget : (constacyclicCycle γ c)[(i.1 + j.1) % (constacyclicCycle γ c).length]'(
-        Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)) =
-        (((constacyclicShiftEquiv F n γ)⁻¹ ^ (i.1 + j.1)) c) ⟨0, NeZero.pos n⟩ := by
-      simpa [length_constacyclicCycle] using getElem_constacyclicCycle γ c (i.1 + j.1)
+    have hget : (constacyclicCycle γ c)[(i.val + j.val) % (constacyclicCycle γ c).length]'(
+        Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)) =
+        (((constacyclicShiftEquiv F n γ)⁻¹ ^ (i.val + j.val)) c) ⟨0, NeZero.pos n⟩ := by
+      simpa [length_constacyclicCycle] using getElem_constacyclicCycle γ c (i.val + j.val)
     rw [hget]
     have hzero := constacyclicShiftEquiv_inv_pow_zero_apply γ j
-      (((constacyclicShiftEquiv F n γ)⁻¹ ^ i.1) c)
+      (((constacyclicShiftEquiv F n γ)⁻¹ ^ i.val) c)
     rw [← mul_apply_eq_comp, ← pow_add, add_comm] at hzero
     exact hzero
   · rintro ⟨t, rfl⟩
@@ -668,11 +674,11 @@ theorem cyclicTuples_constacyclicCycle [Finite F] {n : ℕ} [NeZero n] (γ : Fˣ
       rw [length_constacyclicCycle]; exact Nat.mod_lt t hpos
     refine ⟨⟨t % (orderOf γ * n), hlt⟩, funext fun j ↦ ?_⟩
     rw [cyclicTuple_apply]
-    have hget : (constacyclicCycle γ c)[((t % (orderOf γ * n)) + j.1) %
+    have hget : (constacyclicCycle γ c)[((t % (orderOf γ * n)) + j.val) %
         (constacyclicCycle γ c).length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt hlt)) =
-        (((constacyclicShiftEquiv F n γ)⁻¹ ^ (t + j.1)) c) ⟨0, NeZero.pos n⟩ := by
+        (((constacyclicShiftEquiv F n γ)⁻¹ ^ (t + j.val)) c) ⟨0, NeZero.pos n⟩ := by
       simpa [length_constacyclicCycle, Nat.mod_add_mod] using
-        getElem_constacyclicCycle γ c (t + j.1)
+        getElem_constacyclicCycle γ c (t + j.val)
     rw [hget]
     have hzero := constacyclicShiftEquiv_inv_pow_zero_apply γ j
       (((constacyclicShiftEquiv F n γ)⁻¹ ^ t) c)
@@ -763,7 +769,7 @@ variable {F ρ : Type*} [Field F]
   congrArg Prod.snd (finProdFinEquiv.symm_apply_apply (j, t))
 
 private lemma finProdFinEquiv_val {m p : ℕ} (j : Fin m) (t : Fin p) :
-    (finProdFinEquiv (j, t) : ℕ) = t.1 + p * j.1 :=
+    (finProdFinEquiv (j, t) : ℕ) = t.val + p * j.val :=
   rfl
 
 /-- The `p`-fold column-interleaved parity-check matrix `H^{(p)}` of `H : Matrix ρ (Fin n) F`,
@@ -833,12 +839,12 @@ theorem isParityCheckMatrix_interleaveParityCheck (p : ℕ) {n : ℕ}
 def interleaveCodeEquiv (p : ℕ) {n : ℕ} (C : LinearCode F (Fin n)) :
     (Fin p → C) ≃ₗ[F] interleaveCode p C where
   toFun f :=
-    ⟨fun col ↦ let js := finProdFinEquiv.symm col; (f js.2).1 js.1, fun t ↦ by
+    ⟨fun col ↦ let js := finProdFinEquiv.symm col; (f js.2).val js.1, fun t ↦ by
       have heq : deinterleaveSlice p
-          (fun col ↦ let js := finProdFinEquiv.symm col; (f js.2).1 js.1) t = (f t).1 := by
+          (fun col ↦ let js := finProdFinEquiv.symm col; (f js.2).val js.1) t = (f t).val := by
         ext j; simp
-      rw [heq]; exact (f t).2⟩
-  invFun x t := ⟨deinterleaveSlice p x.1 t, x.2 t⟩
+      rw [heq]; exact (f t).property⟩
+  invFun x t := ⟨deinterleaveSlice p x.val t, x.property t⟩
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
   left_inv f := by ext t j; simp
@@ -943,14 +949,14 @@ private lemma deinterleaveSlice_constacyclicShift_zero {p n : ℕ} [NeZero p] [N
   have hne_prod : NeZero (n * p) := ⟨Nat.mul_ne_zero (NeZero.ne n) (NeZero.ne p)⟩
   ext j
   rw [deinterleaveSlice_apply, constacyclicShift_apply, constacyclicShift_apply]
-  have hfin : (finProdFinEquiv (j, (0 : Fin p)) : ℕ) = p * j.1 := by
+  have hfin : (finProdFinEquiv (j, (0 : Fin p)) : ℕ) = p * j.val := by
     rw [finProdFinEquiv_val, Fin.val_zero, zero_add]
   have hidx : ((cyclicShiftPerm (n * p)).symm (finProdFinEquiv (j, (0 : Fin p))) : ℕ) =
       (finProdFinEquiv ((cyclicShiftPerm n).symm j,
         ⟨p - 1, Nat.sub_lt hp Nat.one_pos⟩) : ℕ) := by
     simp only [@cyclicShiftPerm_symm_apply_val (n * p) hne_prod, cyclicShiftPerm_symm_apply_val,
       finProdFinEquiv_val, Fin.val_zero, zero_add]
-    exact deinterleave_zero_idx hp hn j.2
+    exact deinterleave_zero_idx hp hn j.isLt
   have hperm_eq : (cyclicShiftPerm (n * p)).symm (finProdFinEquiv (j, (0 : Fin p))) =
       finProdFinEquiv ((cyclicShiftPerm n).symm j, ⟨p - 1, Nat.sub_lt hp Nat.one_pos⟩) :=
     Fin.ext hidx
@@ -974,7 +980,7 @@ private lemma deinterleaveSlice_constacyclicShift_succ {p n : ℕ} [NeZero p] [N
   have hne_prod : NeZero (n * p) := ⟨Nat.mul_ne_zero (NeZero.ne n) (NeZero.ne p)⟩
   ext j
   rw [deinterleaveSlice_apply, constacyclicShift_apply, deinterleaveSlice_apply]
-  have hfin : (finProdFinEquiv (j, ⟨t + 1, ht⟩) : ℕ) = (t + 1) + p * j.1 := rfl
+  have hfin : (finProdFinEquiv (j, ⟨t + 1, ht⟩) : ℕ) = (t + 1) + p * j.val := rfl
   rw [ite_eq_right (by omega)]
   congr 1; ext
   rw [@cyclicShiftPerm_symm_apply_val (n * p) hne_prod, hfin, finProdFinEquiv_val]

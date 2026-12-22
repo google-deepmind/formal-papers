@@ -28,6 +28,11 @@ $\|\cdot\|_2$-Cauchy dyadic conditional-expectation approximants:
 * `VonNeumannAlgebra.exists_starAlgHom_of_isTypeII1Factor_of_isTypeII1`: unital $*$-homomorphism
   embedding of any separable injective Type $\mathrm{II}_1$ factor `(T, D)` into any concrete
   Type $\mathrm{II}_1$ von Neumann algebra `M`.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,22 +62,22 @@ private lemma norm_toEuclideanCLM_le_matrixUnitsMap {M : VonNeumannAlgebra H}
         rw [hE_mul i z0 z0 z0]
         simp [hE_mul i z0 z0 i]
       rw [hi, h0, mul_zero, zero_mul]
-  obtain ⟨ξ, hξ⟩ : ∃ ξ : H, (E z0 z0).1 ξ ≠ 0 := by
+  obtain ⟨ξ, hξ⟩ : ∃ ξ : H, (E z0 z0).val ξ ≠ 0 := by
     by_contra hall; push Not at hall
     exact he0_ne (Subtype.ext (ContinuousLinearMap.ext hall))
-  let v0 : H := (E z0 z0).1 ξ
+  let v0 : H := (E z0 z0).val ξ
   let η0 : H := (‖v0‖⁻¹ : ℂ) • v0
   have hη0_norm : ‖η0‖ = 1 := by
     rw [show η0 = (‖v0‖⁻¹ : ℂ) • v0 from rfl, norm_smul, norm_inv, Complex.norm_real,
       Real.norm_of_nonneg (norm_nonneg v0), inv_mul_cancel₀ (norm_ne_zero_iff.mpr hξ)]
-  have hη0_proj : (E z0 z0).1 η0 = η0 := by
-    have hv0_proj : (E z0 z0).1 v0 = v0 := by
+  have hη0_proj : (E z0 z0).val η0 = η0 := by
+    have hv0_proj : (E z0 z0).val v0 = v0 := by
       change ((E z0 z0 * E z0 z0 : M) : H →L[ℂ] H) ξ = v0
       rw [hE_mul z0 z0 z0 z0]; simp [v0]
     rw [map_smul, hv0_proj]
-  let w : EuclideanSpace ℂ (Fin (2 ^ k)) → H := fun c ↦ ∑ i, c.ofLp i • (E i z0).1 η0
+  let w : EuclideanSpace ℂ (Fin (2 ^ k)) → H := fun c ↦ ∑ i, c.ofLp i • (E i z0).val η0
   have hw_inner (i j : Fin (2 ^ k)) :
-      ⟪(E i z0).1 η0, (E j z0).1 η0⟫_ℂ = if i = j then 1 else 0 := by
+      ⟪(E i z0).val η0, (E j z0).val η0⟫_ℂ = if i = j then 1 else 0 := by
     have hmul : star (E i z0) * E j z0 = if i = j then E z0 z0 else 0 := by
       rw [hE_star, hE_mul]
     rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
@@ -111,8 +116,8 @@ private lemma norm_toEuclideanCLM_le_matrixUnitsMap {M : VonNeumannAlgebra H}
         map_sum M.toStarSubalgebra.subtype f Finset.univ, FunLike.coe_sum, Finset.sum_apply]
     simp_rw [hsum_apply]
     calc ∑ r : Fin (2 ^ k), c.ofLp r • ∑ i, ∑ j,
-            ((X i j • E i j : M) : H →L[ℂ] H) ((E r z0).1 η0)
-        = ∑ r : Fin (2 ^ k), c.ofLp r • ∑ i, X i r • (E i z0).1 η0 := by
+            ((X i j • E i j : M) : H →L[ℂ] H) ((E r z0).val η0)
+        = ∑ r : Fin (2 ^ k), c.ofLp r • ∑ i, X i r • (E i z0).val η0 := by
           refine Finset.sum_congr rfl fun r _ ↦ congrArg (c.ofLp r • ·) ?_
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Finset.sum_eq_single r]
@@ -124,12 +129,12 @@ private lemma norm_toEuclideanCLM_le_matrixUnitsMap {M : VonNeumannAlgebra H}
               hE_mul i j r z0]
             simp [hjr]
           · intro hr; exact absurd (Finset.mem_univ r) hr
-      _ = ∑ r : Fin (2 ^ k), ∑ i, (X i r * c.ofLp r) • (E i z0).1 η0 := by
+      _ = ∑ r : Fin (2 ^ k), ∑ i, (X i r * c.ofLp r) • (E i z0).val η0 := by
           refine Finset.sum_congr rfl fun r _ ↦ ?_
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [smul_smul, mul_comm]
-      _ = ∑ i, (∑ r : Fin (2 ^ k), X i r * c.ofLp r) • (E i z0).1 η0 := by
+      _ = ∑ i, (∑ r : Fin (2 ^ k), X i r * c.ofLp r) • (E i z0).val η0 := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_smul.symm
       _ = w (Matrix.toEuclideanCLM (n := Fin (2 ^ k)) (𝕜 := ℂ) X c) := by
@@ -204,40 +209,40 @@ private lemma eq_of_sot_diff_l2_fast
     (hL2 : ∀ j : ℕ, ‖τ.toGNS (matrixUnitsMap (E_N (m j)) (A j - B j))‖ < (2 : ℝ)⁻¹ ^ (2 * j + 2))
     {L₁ L₂ : M}
     (hlim1 : ∀ ξ : H₂,
-      Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j)).1 ξ) atTop (𝓝 (L₁.1 ξ)))
+      Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j)).val ξ) atTop (𝓝 (L₁.val ξ)))
     (hlim2 : ∀ ξ : H₂,
-      Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (B j)).1 ξ) atTop (𝓝 (L₂.1 ξ))) :
+      Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (B j)).val ξ) atTop (𝓝 (L₂.val ξ))) :
     L₁ = L₂ := by
   choose P hP_proj hP_sub hP_norm using fun j : ℕ ↦
     exists_trunc_proj_of_norm_toGNS_lt hτ hEN_star hEN_mul hEN_sum hEM_star hEM_mul hEM_sum
       hEM_compat (A j - B j) (hL2 j)
-  let Q : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.1)
+  let Q : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.val)
   have hQ_proj : ∀ N, IsStarProjection (Q N) := fun N ↦ isStarProjection_projSupFamily _
   have hQ_inf : projInfFamily Q = 0 :=
     inf_sup_vanish_of_dyadic_subequiv hfin hEM_star hEM_mul hEM_compat P hP_proj hP_sub
   have hsup_one : projSupFamily (fun N ↦ 1 - Q N) = 1 := by
     rw [← one_sub_projInfFamily Q hQ_proj, hQ_inf, sub_zero]
   have hker_range : ∀ N : ℕ,
-      ((1 - Q N).1.range : Set H₂) ⊆ (LinearMap.ker ((L₁ - L₂).1 : H₂ →ₗ[ℂ] H₂) : Set H₂) := by
+      ((1 - Q N).val.range : Set H₂) ⊆ (LinearMap.ker ((L₁ - L₂).val : H₂ →ₗ[ℂ] H₂) : Set H₂) := by
     rintro N _ ⟨η, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-    change (L₁.1 - L₂.1) ((1 - Q N).1 η) = 0
-    let v : H₂ := (1 - Q N).1 η
-    have hv_fix : ∀ j : ℕ, N ≤ j → (1 - P j).1 v = v := fun j hj ↦ by
+    change (L₁.val - L₂.val) ((1 - Q N).val η) = 0
+    let v : H₂ := (1 - Q N).val η
+    have hv_fix : ∀ j : ℕ, N ≤ j → (1 - P j).val v = v := fun j hj ↦ by
       have hPj_le : StarProjection.ProjLe (P j) (Q N) :=
-        projLe_projSupFamily (fun i : {i : ℕ // N ≤ i} ↦ P i.1) (fun i ↦ hP_proj i.1) ⟨j, hj⟩
+        projLe_projSupFamily (fun i : {i : ℕ // N ≤ i} ↦ P i.val) (fun i ↦ hP_proj i.val) ⟨j, hj⟩
       have hmul : (1 - P j) * (1 - Q N) = 1 - Q N := by
         rw [sub_mul, one_mul, mul_sub, mul_one, hPj_le.mul_eq, sub_self, sub_zero]
       exact DFunLike.congr_fun (congrArg Subtype.val hmul) η
-    have hdiff_lim : Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).1 v)
-        atTop (𝓝 ((L₁.1 - L₂.1) v)) := by
-      have hsub : (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).1 v) =
-          (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j)).1 v -
-            (matrixUnitsMap (E_M (m j)) (B j)).1 v) := by
+    have hdiff_lim : Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).val v)
+        atTop (𝓝 ((L₁.val - L₂.val) v)) := by
+      have hsub : (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).val v) =
+          (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j)).val v -
+            (matrixUnitsMap (E_M (m j)) (B j)).val v) := by
         ext j; rw [matrixUnitsMap_sub]; rfl
       rw [hsub, sub_apply]
       exact (hlim1 v).sub (hlim2 v)
-    have hdiff_zero : Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).1 v)
+    have hdiff_zero : Tendsto (fun j ↦ (matrixUnitsMap (E_M (m j)) (A j - B j)).val v)
         atTop (𝓝 0) := by
       refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
       obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one (by positivity : 0 < ε / (‖v‖ + 1))
@@ -246,14 +251,14 @@ private lemma eq_of_sot_diff_l2_fast
       rw [dist_zero_right]
       have hjN : N ≤ j := (le_max_left N J).trans hj
       have hjJ : J ≤ j := (le_max_right N J).trans hj
-      have hact : (matrixUnitsMap (E_M (m j)) (A j - B j)).1 v =
-          ((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).1) v := by
+      have hact : (matrixUnitsMap (E_M (m j)) (A j - B j)).val v =
+          ((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).val) v := by
         conv_lhs => rw [← hv_fix j hjN]
         rfl
       rw [hact]
-      have h1 : ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).1) v‖ ≤
+      have h1 : ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).val) v‖ ≤
           (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := by
-        calc ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).1) v‖
+        calc ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).val) v‖
             ≤ ‖matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)‖ * ‖v‖ :=
               ContinuousLinearMap.le_opNorm _ _
           _ ≤ (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := mul_le_mul_of_nonneg_right (hP_norm j) (norm_nonneg v)
@@ -263,14 +268,14 @@ private lemma eq_of_sot_diff_l2_fast
         have hv1 : 0 < ‖v‖ + 1 := by positivity
         have hlt1 : (2 : ℝ)⁻¹ ^ J * (‖v‖ + 1) < ε := by rwa [lt_div_iff₀ hv1] at hJ
         nlinarith [pow_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹) J]
-      calc ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).1) v‖
+      calc ‖((matrixUnitsMap (E_M (m j)) (A j - B j) * (1 - P j)).val) v‖
           ≤ (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := h1
         _ ≤ (2 : ℝ)⁻¹ ^ J * ‖v‖ := mul_le_mul_of_nonneg_right h2 (norm_nonneg v)
         _ < ε := h3
     exact tendsto_nhds_unique hdiff_lim hdiff_zero
-  have hker_eq_top : LinearMap.ker ((L₁ - L₂).1 : H₂ →ₗ[ℂ] H₂) = ⊤ := by
+  have hker_eq_top : LinearMap.ker ((L₁ - L₂).val : H₂ →ₗ[ℂ] H₂) = ⊤ := by
     rw [eq_top_iff]
-    let U := (⨆ N : ℕ, ((1 - Q N).1.range : Submodule ℂ H₂).topologicalClosure).topologicalClosure
+    let U := (⨆ N : ℕ, ((1 - Q N).val.range : Submodule ℂ H₂).topologicalClosure).topologicalClosure
     have hU_eq_top : U = ⊤ := by
       have h1 : U.starProjection = (1 : H₂ →L[ℂ] H₂) := by
         change ((projSupFamily (fun N ↦ 1 - Q N) : M) : H₂ →L[ℂ] H₂) = 1
@@ -278,13 +283,13 @@ private lemma eq_of_sot_diff_l2_fast
       have h2 : U = U.starProjection.range := U.range_starProjection.symm
       rw [h2, h1]
       exact LinearMap.range_eq_top.mpr Function.surjective_id
-    have hU_le : U ≤ LinearMap.ker ((L₁ - L₂).1 : H₂ →ₗ[ℂ] H₂) :=
+    have hU_le : U ≤ LinearMap.ker ((L₁ - L₂).val : H₂ →ₗ[ℂ] H₂) :=
       Submodule.topologicalClosure_minimal _ (iSup_le fun N ↦
         Submodule.topologicalClosure_minimal _ (fun x hx ↦ hker_range N hx)
-          ((L₁ - L₂).1.isClosed_ker)) ((L₁ - L₂).1.isClosed_ker)
+          ((L₁ - L₂).val.isClosed_ker)) ((L₁ - L₂).val.isClosed_ker)
     rwa [hU_eq_top] at hU_le
   apply Subtype.ext; rw [← sub_eq_zero]; ext ξ
-  have h0 : ((L₁ - L₂).1 : H₂ →ₗ[ℂ] H₂) ξ = 0 := by
+  have h0 : ((L₁ - L₂).val : H₂ →ₗ[ℂ] H₂) ξ = 0 := by
     rw [← LinearMap.mem_ker, hker_eq_top]; trivial
   exact h0
 
@@ -332,8 +337,8 @@ private lemma exists_sotLimit_condExp
     (x : T) (k : ℕ → ℕ)
     (hk : ∀ j : ℕ, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) :
     ∃ L : M, ∀ ξ : H₂,
-      Tendsto (fun j ↦ (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 (L.1 ξ)) := by
+      Tendsto (fun j ↦ (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 (L.val ξ)) := by
   let a : ℕ → M := fun m ↦ matrixUnitsMap (E_M m) (condExpMatrixCoeff (E_N m) τ x)
   have ha_norm : ∀ m : ℕ, ‖a m‖ ≤ ‖x‖ := fun m ↦
     (norm_matrixUnitsMap_le_of_tower_pair h1T (hEN_star m) (hEN_mul m) (hEN_sum m)
@@ -371,32 +376,32 @@ private lemma exists_sotLimit_condExp
   choose P hP_proj hP_sub hP_norm using fun j : ℕ ↦
     exists_trunc_proj_of_norm_toGNS_lt hτ hEN_star hEN_mul hEN_sum hEM_star hEM_mul hEM_sum
       hEM_compat (D j) (hD_L2 j)
-  let Q : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.1)
+  let Q : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.val)
   have hQ_proj : ∀ N, IsStarProjection (Q N) := fun N ↦ isStarProjection_projSupFamily _
   have hQ_inf : projInfFamily Q = 0 :=
     inf_sup_vanish_of_dyadic_subequiv hfin hEM_star hEM_mul hEM_compat P hP_proj hP_sub
   have hsup_one : projSupFamily (fun N ↦ 1 - Q N) = 1 := by
     rw [← one_sub_projInfFamily Q hQ_proj, hQ_inf, sub_zero]
-  have hcauchy_range : ∀ N : ℕ, ∀ v ∈ ((1 - Q N).1.range : Set H₂),
-      CauchySeq (fun j ↦ (a (k j)).1 v) := by
+  have hcauchy_range : ∀ N : ℕ, ∀ v ∈ ((1 - Q N).val.range : Set H₂),
+      CauchySeq (fun j ↦ (a (k j)).val v) := by
     rintro N _ ⟨η, rfl⟩
-    let v : H₂ := (1 - Q N).1 η
+    let v : H₂ := (1 - Q N).val η
     have hstep_bound : ∀ j : ℕ, N ≤ j →
-        ‖(a (k j)).1 v - (a (k (j + 1))).1 v‖ ≤ (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := by
+        ‖(a (k j)).val v - (a (k (j + 1))).val v‖ ≤ (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := by
       intro j hj
       have hPj_le : StarProjection.ProjLe (P j) (Q N) :=
-        projLe_projSupFamily (fun i : {i : ℕ // N ≤ i} ↦ P i.1) (fun i ↦ hP_proj i.1) ⟨j, hj⟩
+        projLe_projSupFamily (fun i : {i : ℕ // N ≤ i} ↦ P i.val) (fun i ↦ hP_proj i.val) ⟨j, hj⟩
       have hmul : (1 - P j) * (1 - Q N) = 1 - Q N := by
         rw [sub_mul, one_mul, mul_sub, mul_one, hPj_le.mul_eq, sub_self, sub_zero]
-      have hv_fix : (1 - P j).1 v = v :=
+      have hv_fix : (1 - P j).val v = v :=
         DFunLike.congr_fun (congrArg Subtype.val hmul) η
-      have hact : (a (k j)).1 v - (a (k (j + 1))).1 v =
-          ((matrixUnitsMap (E_M (m_lvl j)) (D j) * (1 - P j)).1) v := by
+      have hact : (a (k j)).val v - (a (k (j + 1))).val v =
+          ((matrixUnitsMap (E_M (m_lvl j)) (D j) * (1 - P j)).val) v := by
         conv_lhs => rw [← hv_fix]
         rw [← sub_apply, ← AddSubgroupClass.coe_sub, ← hD_M j]
         rfl
       rw [hact]
-      calc ‖((matrixUnitsMap (E_M (m_lvl j)) (D j) * (1 - P j)).1) v‖
+      calc ‖((matrixUnitsMap (E_M (m_lvl j)) (D j) * (1 - P j)).val) v‖
           ≤ ‖matrixUnitsMap (E_M (m_lvl j)) (D j) * (1 - P j)‖ * ‖v‖ :=
             ContinuousLinearMap.le_opNorm _ _
         _ ≤ (2 : ℝ)⁻¹ ^ (j + 1) * ‖v‖ := mul_le_mul_of_nonneg_right (hP_norm j) (norm_nonneg v)
@@ -411,11 +416,11 @@ private lemma exists_sotLimit_condExp
     rw [dist_eq_norm]
     exact (hstep_bound (j + N) (Nat.le_add_left N j)).trans_eq (by rw [add_comm j N])
   have hspan_dense :
-      Dense (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).1.range : Set H₂)) : Set H₂) := by
+      Dense (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).val.range : Set H₂)) : Set H₂) := by
     rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
     intro ξ
     let U : Submodule ℂ H₂ :=
-      (⨆ N : ℕ, ((1 - Q N).1.range : Submodule ℂ H₂).topologicalClosure).topologicalClosure
+      (⨆ N : ℕ, ((1 - Q N).val.range : Submodule ℂ H₂).topologicalClosure).topologicalClosure
     have hU_eq : U = ⊤ := by
       have hproj : U.starProjection = (1 : H₂ →L[ℂ] H₂) := by
         change ((projSupFamily (fun N ↦ 1 - Q N) : M) : H₂ →L[ℂ] H₂) = 1
@@ -423,20 +428,20 @@ private lemma exists_sotLimit_condExp
       rw [← Submodule.range_starProjection U, hproj]
       exact LinearMap.range_eq_top.mpr Function.surjective_id
     have hU_le : U ≤
-        (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).1.range : Set H₂))).topologicalClosure :=
+        (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).val.range : Set H₂))).topologicalClosure :=
       Submodule.topologicalClosure_minimal _ (iSup_le fun N ↦
         Submodule.topologicalClosure_minimal _ (fun y hy ↦
           Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_iUnion.mpr ⟨N, hy⟩)))
           (Submodule.isClosed_topologicalClosure _)) (Submodule.isClosed_topologicalClosure _)
     have hcl :
-        (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).1.range : Set H₂))).topologicalClosure = ⊤ :=
+        (Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).val.range : Set H₂))).topologicalClosure = ⊤ :=
       eq_top_iff.mpr (hU_eq ▸ hU_le)
     have hmem : ξ ∈ ((Submodule.span ℂ
-        (⋃ N : ℕ, ((1 - Q N).1.range : Set H₂))).topologicalClosure : Set H₂) := by
+        (⋃ N : ℕ, ((1 - Q N).val.range : Set H₂))).topologicalClosure : Set H₂) := by
       rw [hcl]; trivial
     rwa [Submodule.topologicalClosure_coe] at hmem
-  have hcauchy_span : ∀ v ∈ Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).1.range : Set H₂)),
-      CauchySeq (fun j ↦ (a (k j)).1 v) := by
+  have hcauchy_span : ∀ v ∈ Submodule.span ℂ (⋃ N : ℕ, ((1 - Q N).val.range : Set H₂)),
+      CauchySeq (fun j ↦ (a (k j)).val v) := by
     intro v hv
     refine Submodule.span_induction ?_ ?_ (fun u₁ u₂ _ _ hu₁ hu₂ ↦ ?_)
       (fun c u _ hu ↦ ?_) hv
@@ -452,12 +457,12 @@ private lemma exists_sotLimit_condExp
         · obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu (ε / ‖c‖) (div_pos hε (norm_pos_iff.mpr hc))
           refine ⟨N, fun m hm n hn ↦ ?_⟩
           rw [dist_eq_norm]
-          calc ‖c • (a (k m)).1 u - c • (a (k n)).1 u‖
-              = ‖c‖ * dist ((a (k m)).1 u) ((a (k n)).1 u) := by
+          calc ‖c • (a (k m)).val u - c • (a (k n)).val u‖
+              = ‖c‖ * dist ((a (k m)).val u) ((a (k n)).val u) := by
                 rw [← smul_sub, norm_smul, dist_eq_norm]
             _ < ‖c‖ * (ε / ‖c‖) := mul_lt_mul_of_pos_left (hN m hm n hn) (norm_pos_iff.mpr hc)
             _ = ε := mul_div_cancel₀ ε (norm_ne_zero_iff.mpr hc)
-  have hcauchy_all : ∀ ξ : H₂, CauchySeq (fun j ↦ (a (k j)).1 ξ) := fun ξ ↦ by
+  have hcauchy_all : ∀ ξ : H₂, CauchySeq (fun j ↦ (a (k j)).val ξ) := fun ξ ↦ by
     rw [Metric.cauchySeq_iff]
     intro ε hε
     let δ : ℝ := ε / (3 * (‖x‖ + 1))
@@ -466,32 +471,33 @@ private lemma exists_sotLimit_condExp
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp (hcauchy_span v hv_mem) (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     have hnorm_vξ : ‖v - ξ‖ < δ := by rwa [Metric.mem_ball, dist_eq_norm] at hv_dist
-    have h1 : ‖(a (k m)).1 ξ - (a (k m)).1 v‖ ≤ ‖x‖ * ‖ξ - v‖ := by
+    have h1 : ‖(a (k m)).val ξ - (a (k m)).val v‖ ≤ ‖x‖ * ‖ξ - v‖ := by
       rw [← map_sub]
-      exact ((a (k m)).1.le_opNorm _).trans
+      exact ((a (k m)).val.le_opNorm _).trans
         (mul_le_mul_of_nonneg_right (ha_norm (k m)) (norm_nonneg _))
-    have h2 : ‖(a (k n)).1 v - (a (k n)).1 ξ‖ ≤ ‖x‖ * ‖v - ξ‖ := by
+    have h2 : ‖(a (k n)).val v - (a (k n)).val ξ‖ ≤ ‖x‖ * ‖v - ξ‖ := by
       rw [← map_sub]
-      exact ((a (k n)).1.le_opNorm _).trans
+      exact ((a (k n)).val.le_opNorm _).trans
         (mul_le_mul_of_nonneg_right (ha_norm (k n)) (norm_nonneg _))
     have hprod : ‖x‖ * ‖v - ξ‖ < ε / 3 := by
       have hx1 : 0 < ‖x‖ + 1 := by positivity
       calc ‖x‖ * ‖v - ξ‖ ≤ ‖x‖ * δ := mul_le_mul_of_nonneg_left hnorm_vξ.le (norm_nonneg x)
         _ < (‖x‖ + 1) * δ := mul_lt_mul_of_pos_right (by linarith) hδ
         _ = ε / 3 := by dsimp only [δ]; field_simp
-    have hmid : dist ((a (k m)).1 v) ((a (k n)).1 v) < ε / 3 := hN m hm n hn
+    have hmid : dist ((a (k m)).val v) ((a (k n)).val v) < ε / 3 := hN m hm n hn
     rw [dist_eq_norm] at hmid ⊢
-    have h1' : ‖(a (k m)).1 ξ - (a (k m)).1 v‖ < ε / 3 := by
+    have h1' : ‖(a (k m)).val ξ - (a (k m)).val v‖ < ε / 3 := by
       rw [norm_sub_rev] at hprod
       exact h1.trans_lt hprod
-    have h2' : ‖(a (k n)).1 v - (a (k n)).1 ξ‖ < ε / 3 := h2.trans_lt hprod
+    have h2' : ‖(a (k n)).val v - (a (k n)).val ξ‖ < ε / 3 := h2.trans_lt hprod
     have htri1 := norm_add_le
-      (((a (k m)).1 ξ - (a (k m)).1 v) + ((a (k m)).1 v - (a (k n)).1 v))
-      ((a (k n)).1 v - (a (k n)).1 ξ)
-    have htri2 := norm_add_le ((a (k m)).1 ξ - (a (k m)).1 v) ((a (k m)).1 v - (a (k n)).1 v)
-    have hsum_eq : (a (k m)).1 ξ - (a (k n)).1 ξ =
-        ((a (k m)).1 ξ - (a (k m)).1 v) + ((a (k m)).1 v - (a (k n)).1 v) +
-          ((a (k n)).1 v - (a (k n)).1 ξ) := by abel
+      (((a (k m)).val ξ - (a (k m)).val v) + ((a (k m)).val v - (a (k n)).val v))
+      ((a (k n)).val v - (a (k n)).val ξ)
+    have htri2 := norm_add_le ((a (k m)).val ξ - (a (k m)).val v) ((a (k m)).val v -
+        (a (k n)).val v)
+    have hsum_eq : (a (k m)).val ξ - (a (k n)).val ξ =
+        ((a (k m)).val ξ - (a (k m)).val v) + ((a (k m)).val v - (a (k n)).val v) +
+          ((a (k n)).val v - (a (k n)).val ξ) := by abel
     rw [hsum_eq]
     linarith
   choose Lfun hLfun using fun ξ : H₂ ↦ cauchySeq_tendsto_of_complete (hcauchy_all ξ)
@@ -502,17 +508,18 @@ private lemma exists_sotLimit_condExp
       map_smul' := fun c ξ ↦ tendsto_nhds_unique (hLfun (c • ξ)) (by
         simp_rw [map_smul, RingHom.id_apply]; exact (hLfun ξ).const_smul c) }
     ‖x‖ fun ξ ↦ le_of_tendsto (hLfun ξ).norm (Eventually.of_forall fun j ↦
-      ((a (k j)).1.le_opNorm ξ).trans (mul_le_mul_of_nonneg_right (ha_norm (k j)) (norm_nonneg ξ)))
+      ((a (k j)).val.le_opNorm ξ).trans (mul_le_mul_of_nonneg_right (ha_norm (k j))
+          (norm_nonneg ξ)))
   have hL_mem : Lclm ∈ M := by
     rw [← M.commutant_commutant, mem_commutant_iff]
     intro b' hb'
     ext ξ
     change b' (Lfun ξ) = Lfun (b' ξ)
     refine tendsto_nhds_unique (b'.continuous.continuousAt.tendsto.comp (hLfun ξ)) ?_
-    have hcomm : (fun j ↦ b' ((a (k j)).1 ξ)) = (fun j ↦ (a (k j)).1 (b' ξ)) := by
+    have hcomm : (fun j ↦ b' ((a (k j)).val ξ)) = (fun j ↦ (a (k j)).val (b' ξ)) := by
       ext j
-      exact (DFunLike.congr_fun (mem_commutant_iff.mp hb' (a (k j)).1 (a (k j)).2) ξ).symm
-    change Tendsto (fun j ↦ b' ((a (k j)).1 ξ)) atTop (𝓝 (Lfun (b' ξ)))
+      exact (DFunLike.congr_fun (mem_commutant_iff.mp hb' (a (k j)).val (a (k j)).property) ξ).symm
+    change Tendsto (fun j ↦ b' ((a (k j)).val ξ)) atTop (𝓝 (Lfun (b' ξ)))
     rw [hcomm]
     exact hLfun (b' ξ)
   exact ⟨⟨Lclm, hL_mem⟩, hLfun⟩
@@ -630,14 +637,14 @@ private lemma exists_condExp_sotLimit_fun
     ∃ Φ : T → M, ∀ (x : T) (k : ℕ → ℕ),
       (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
       ∀ ξ : H₂, Tendsto (fun j ↦
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 ((Φ x).1 ξ)) := by
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 ((Φ x).val ξ)) := by
   have hlim_ex : ∀ x : T, ∃ L : M,
       ∀ (k : ℕ → ℕ),
         (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
         ∀ ξ : H₂, Tendsto (fun j ↦
-          (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-          atTop (𝓝 (L.1 ξ)) := by
+          (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+          atTop (𝓝 (L.val ξ)) := by
     intro x
     have htend := tendsto_norm_toGNS_sub_condExpMatrix hτ hEN_star hEN_mul hEN_sum hEN_compat
       hEN_dense x
@@ -707,8 +714,8 @@ private lemma condExp_sotLimit_mul
     (hΦ_lim : ∀ (x : T) (k : ℕ → ℕ),
       (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
       ∀ ξ : H₂, Tendsto (fun j ↦
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 ((Φ x).1 ξ))) (x y : T) :
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 ((Φ x).val ξ))) (x y : T) :
     Φ (x * y) = Φ x * Φ y := by
   have htx := tendsto_norm_toGNS_sub_condExpMatrix hτ hEN_star hEN_mul hEN_sum hEN_compat
     hEN_dense x
@@ -767,7 +774,7 @@ private lemma condExp_sotLimit_mul
         (norm_condExpMatrix_le (by positivity) hτ (hEN_star (k j)) (hEN_mul (k j))
           (hEN_sum (k j)) x)
     obtain ⟨N1, hN1⟩ := Metric.tendsto_atTop.mp (ly ξ) (ε / (2 * (‖x‖ + 1))) (by positivity)
-    obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.mp (lx ((Φ y).1 ξ)) (ε / 2) (by positivity)
+    obtain ⟨N2, hN2⟩ := Metric.tendsto_atTop.mp (lx ((Φ y).val ξ)) (ε / 2) (by positivity)
     refine ⟨max N1 N2, fun j hj ↦ ?_⟩
     have hj1 : N1 ≤ j := (le_max_left N1 N2).trans hj
     have hj2 : N2 ≤ j := (le_max_right N1 N2).trans hj
@@ -775,27 +782,27 @@ private lemma condExp_sotLimit_mul
     rw [matrixUnitsMap_mul (hEM_mul (k j)), dist_eq_norm]
     let axj := matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)
     let ayj := matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ y)
-    change ‖axj.1 (ayj.1 ξ) - (Φ x).1 ((Φ y).1 ξ)‖ < ε
-    have hsplit : axj.1 (ayj.1 ξ) - (Φ x).1 ((Φ y).1 ξ) =
-        axj.1 (ayj.1 ξ - (Φ y).1 ξ) + (axj.1 ((Φ y).1 ξ) - (Φ x).1 ((Φ y).1 ξ)) := by
+    change ‖axj.val (ayj.val ξ) - (Φ x).val ((Φ y).val ξ)‖ < ε
+    have hsplit : axj.val (ayj.val ξ) - (Φ x).val ((Φ y).val ξ) =
+        axj.val (ayj.val ξ - (Φ y).val ξ) + (axj.val ((Φ y).val ξ) - (Φ x).val ((Φ y).val ξ)) := by
       rw [map_sub]; abel
     rw [hsplit]
-    have h1 : ‖axj.1 (ayj.1 ξ - (Φ y).1 ξ)‖ < ε / 2 := by
-      have hle : ‖axj.1 (ayj.1 ξ - (Φ y).1 ξ)‖ ≤ ‖x‖ * ‖ayj.1 ξ - (Φ y).1 ξ‖ :=
-        (axj.1.le_opNorm (ayj.1 ξ - (Φ y).1 ξ)).trans
-          (mul_le_mul_of_nonneg_right (hax_norm j) (norm_nonneg (ayj.1 ξ - (Φ y).1 ξ)))
-      have hd : ‖ayj.1 ξ - (Φ y).1 ξ‖ < ε / (2 * (‖x‖ + 1)) := by
+    have h1 : ‖axj.val (ayj.val ξ - (Φ y).val ξ)‖ < ε / 2 := by
+      have hle : ‖axj.val (ayj.val ξ - (Φ y).val ξ)‖ ≤ ‖x‖ * ‖ayj.val ξ - (Φ y).val ξ‖ :=
+        (axj.val.le_opNorm (ayj.val ξ - (Φ y).val ξ)).trans
+          (mul_le_mul_of_nonneg_right (hax_norm j) (norm_nonneg (ayj.val ξ - (Φ y).val ξ)))
+      have hd : ‖ayj.val ξ - (Φ y).val ξ‖ < ε / (2 * (‖x‖ + 1)) := by
         simpa [dist_eq_norm, ayj] using hN1 j hj1
       have hx1 : 0 < ‖x‖ + 1 := by positivity
-      have hlt1 : (‖x‖ + 1) * ‖ayj.1 ξ - (Φ y).1 ξ‖ < ε / 2 := by
+      have hlt1 : (‖x‖ + 1) * ‖ayj.val ξ - (Φ y).val ξ‖ < ε / 2 := by
         rw [mul_comm]
         exact (lt_div_iff₀ hx1).mp (by rwa [← div_div] at hd)
-      calc ‖axj.1 (ayj.1 ξ - (Φ y).1 ξ)‖
-          ≤ ‖x‖ * ‖ayj.1 ξ - (Φ y).1 ξ‖ := hle
-        _ ≤ (‖x‖ + 1) * ‖ayj.1 ξ - (Φ y).1 ξ‖ :=
+      calc ‖axj.val (ayj.val ξ - (Φ y).val ξ)‖
+          ≤ ‖x‖ * ‖ayj.val ξ - (Φ y).val ξ‖ := hle
+        _ ≤ (‖x‖ + 1) * ‖ayj.val ξ - (Φ y).val ξ‖ :=
             mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
         _ < ε / 2 := hlt1
-    have h2 : ‖axj.1 ((Φ y).1 ξ) - (Φ x).1 ((Φ y).1 ξ)‖ < ε / 2 := by
+    have h2 : ‖axj.val ((Φ y).val ξ) - (Φ x).val ((Φ y).val ξ)‖ < ε / 2 := by
       simpa [dist_eq_norm, axj] using hN2 j hj2
     exact (norm_add_le _ _).trans_lt (by linarith)
 
@@ -818,8 +825,8 @@ private lemma condExp_sotLimit_star
     (hΦ_lim : ∀ (x : T) (k : ℕ → ℕ),
       (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
       ∀ ξ : H₂, Tendsto (fun j ↦
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 ((Φ x).1 ξ))) (x : T) :
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 ((Φ x).val ξ))) (x : T) :
     Φ (star x) = star (Φ x) := by
   have htx := tendsto_norm_toGNS_sub_condExpMatrix hτ hEN_star hEN_mul hEN_sum hEN_compat
     hEN_dense x
@@ -841,15 +848,15 @@ private lemma condExp_sotLimit_star
   apply Subtype.ext; ext ξ
   refine ext_inner_left ℂ fun η ↦ ?_
   have h1 : Tendsto (fun j ↦ ⟪η, (matrixUnitsMap (E_M (k j))
-      (condExpMatrixCoeff (E_N (k j)) τ (star x))).1 ξ⟫_ℂ)
-      atTop (𝓝 ⟪η, (Φ (star x)).1 ξ⟫_ℂ) :=
+      (condExpMatrixCoeff (E_N (k j)) τ (star x))).val ξ⟫_ℂ)
+      atTop (𝓝 ⟪η, (Φ (star x)).val ξ⟫_ℂ) :=
     tendsto_const_nhds.inner (lsx ξ)
   have h2 : Tendsto (fun j ↦ ⟪η, (matrixUnitsMap (E_M (k j))
-      (condExpMatrixCoeff (E_N (k j)) τ (star x))).1 ξ⟫_ℂ)
-      atTop (𝓝 ⟪η, (star (Φ x)).1 ξ⟫_ℂ) := by
+      (condExpMatrixCoeff (E_N (k j)) τ (star x))).val ξ⟫_ℂ)
+      atTop (𝓝 ⟪η, (star (Φ x)).val ξ⟫_ℂ) := by
     have heq : (fun j ↦ ⟪η, (matrixUnitsMap (E_M (k j))
-        (condExpMatrixCoeff (E_N (k j)) τ (star x))).1 ξ⟫_ℂ) =
-        fun j ↦ ⟪(matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 η,
+        (condExpMatrixCoeff (E_N (k j)) τ (star x))).val ξ⟫_ℂ) =
+        fun j ↦ ⟪(matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val η,
           ξ⟫_ℂ := by
       ext j
       rw [condExpMatrixCoeff_star (hEN_star (k j)) hτ.map_mul_comm,
@@ -857,7 +864,7 @@ private lemma condExp_sotLimit_star
         ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
     rw [heq]
     have hlim2 := Tendsto.inner (𝕜 := ℂ) (lx η) (tendsto_const_nhds (x := ξ))
-    have hrhs : ⟪(Φ x).1 η, ξ⟫_ℂ = ⟪η, (star (Φ x)).1 ξ⟫_ℂ := by
+    have hrhs : ⟪(Φ x).val η, ξ⟫_ℂ = ⟪η, (star (Φ x)).val ξ⟫_ℂ := by
       rw [StarMemClass.coe_star, ContinuousLinearMap.star_eq_adjoint,
         ContinuousLinearMap.adjoint_inner_right]
     rwa [hrhs] at hlim2
@@ -881,8 +888,8 @@ private lemma condExp_sotLimit_add
     (hΦ_lim : ∀ (x : T) (k : ℕ → ℕ),
       (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
       ∀ ξ : H₂, Tendsto (fun j ↦
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 ((Φ x).1 ξ))) (x y : T) :
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 ((Φ x).val ξ))) (x y : T) :
     Φ (x + y) = Φ x + Φ y := by
   have htx := tendsto_norm_toGNS_sub_condExpMatrix hτ hEN_star hEN_mul hEN_sum hEN_compat
     hEN_dense x
@@ -910,9 +917,9 @@ private lemma condExp_sotLimit_add
   have lxy := hΦ_lim (x + y) k (fun j ↦ (hk j).2.2)
   apply Subtype.ext; ext ξ
   have heq : (fun j ↦ (matrixUnitsMap (E_M (k j))
-      (condExpMatrixCoeff (E_N (k j)) τ (x + y))).1 ξ) =
-      fun j ↦ (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ +
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ y)).1 ξ := by
+      (condExpMatrixCoeff (E_N (k j)) τ (x + y))).val ξ) =
+      fun j ↦ (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ +
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ y)).val ξ := by
     ext j; rw [condExpMatrixCoeff_add, matrixUnitsMap_add]; rfl
   have lsum := (lx ξ).add (ly ξ)
   rw [← heq] at lsum
@@ -936,8 +943,8 @@ private lemma condExp_sotLimit_smul
     (hΦ_lim : ∀ (x : T) (k : ℕ → ℕ),
       (∀ j, ‖τ.toGNS (x - condExpMatrix (E_N (k j)) τ x)‖ < (2 : ℝ)⁻¹ ^ (2 * j + 3)) →
       ∀ ξ : H₂, Tendsto (fun j ↦
-        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ)
-        atTop (𝓝 ((Φ x).1 ξ))) (c : ℂ) (x : T) :
+        (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ)
+        atTop (𝓝 ((Φ x).val ξ))) (c : ℂ) (x : T) :
     Φ (c • x) = c • Φ x := by
   have htx := tendsto_norm_toGNS_sub_condExpMatrix hτ hEN_star hEN_mul hEN_sum hEN_compat
     hEN_dense x
@@ -959,8 +966,8 @@ private lemma condExp_sotLimit_smul
   have lcx := hΦ_lim (c • x) k (fun j ↦ (hk j).2)
   apply Subtype.ext; ext ξ
   have heq : (fun j ↦ (matrixUnitsMap (E_M (k j))
-      (condExpMatrixCoeff (E_N (k j)) τ (c • x))).1 ξ) =
-      fun j ↦ c • (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).1 ξ := by
+      (condExpMatrixCoeff (E_N (k j)) τ (c • x))).val ξ) =
+      fun j ↦ c • (matrixUnitsMap (E_M (k j)) (condExpMatrixCoeff (E_N (k j)) τ x)).val ξ := by
     ext j; rw [condExpMatrixCoeff_smul, matrixUnitsMap_smul]; rfl
   have lsmul := (lx ξ).const_smul c
   rw [← heq] at lsmul
@@ -1000,7 +1007,7 @@ theorem exists_starAlgHom_of_isTypeII1Factor_of_isTypeII1
       positivity
     have hlim := hΦ_lim 1 (fun _ ↦ 0) hk_triv
     have hconst : ∀ ξ : H₂, (fun _ : ℕ ↦ (matrixUnitsMap (E_M 0)
-        (condExpMatrixCoeff (E_N 0) τ 1)).1 ξ) = fun _ ↦ ξ := fun ξ ↦ by
+        (condExpMatrixCoeff (E_N 0) τ 1)).val ξ) = fun _ ↦ ξ := fun ξ ↦ by
       ext j
       rw [hce1, matrixUnitsMap_one (E_M 0) (hEM_sum 0)]
       rfl

@@ -50,6 +50,12 @@ theorem on intersections with PMI loci:
   `exists_isMvMomentMeasure_inter_pmiSet_of_posSemidef_pmiLocalizingMatrix`.
 - `exists_isMvMomentMeasure_inter_pmiSet_fin2_witness`,
   `exists_not_isMvMomentMeasure_asymmetric_pmi_fin2`.
+
+## References
+
+* Mohamed Abdalmoaty, Jared Miller, Mingzhou Yin, Roy S. Smith, *Frequency-Domain Identification
+  of Discrete-Time Systems using Sum-of-Rational Optimization*, arXiv:2312.15722 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,18 +163,18 @@ theorem pmiScalarPoly_halfDegree_le [Fintype τ]
 noncomputable def pmiLocalizingMatrix (d : ℕ) (Q : Matrix τ τ (MvPolynomial σ ℝ))
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     Matrix (τ × BoundedDegreeIndex σ d) (τ × BoundedDegreeIndex σ d) ℝ :=
-  Matrix.of fun p q ↦ L (Q p.1 q.1 * monomial (p.2.1 + q.2.1) 1)
+  Matrix.of fun p q ↦ L (Q p.1 q.1 * monomial (p.2.val + q.2.val) 1)
 
 /-- Definitional formula for `Optimization.SumOfSquares.pmiLocalizingMatrix`. -/
 theorem pmiLocalizingMatrix_def (d : ℕ) (Q : Matrix τ τ (MvPolynomial σ ℝ))
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     pmiLocalizingMatrix d Q L =
-      Matrix.of fun p q ↦ L (Q p.1 q.1 * monomial (p.2.1 + q.2.1) 1) := by rfl
+      Matrix.of fun p q ↦ L (Q p.1 q.1 * monomial (p.2.val + q.2.val) 1) := by rfl
 
 /-- Entry formula for `Optimization.SumOfSquares.pmiLocalizingMatrix`. -/
 @[simp, grind =] lemma pmiLocalizingMatrix_apply (d : ℕ) (Q : Matrix τ τ (MvPolynomial σ ℝ))
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) (p q : τ × BoundedDegreeIndex σ d) :
-    pmiLocalizingMatrix d Q L p q = L (Q p.1 q.1 * monomial (p.2.1 + q.2.1) 1) := by rfl
+    pmiLocalizingMatrix d Q L p q = L (Q p.1 q.1 * monomial (p.2.val + q.2.val) 1) := by rfl
 
 /-- The PMI localizing matrix of the zero functional is `0`. -/
 @[simp] theorem pmiLocalizingMatrix_zero_map (d : ℕ) (Q : Matrix τ τ (MvPolynomial σ ℝ)) :
@@ -195,7 +201,7 @@ theorem pmiLocalizingMatrix_isSymm (d : ℕ) {Q : Matrix τ τ (MvPolynomial σ 
   ext p q
   have hQij : Q q.1 p.1 = Q p.1 q.1 := by
     simpa [Matrix.transpose_apply] using congrFun (congrFun hQ p.1) q.1
-  simp only [Matrix.transpose_apply, pmiLocalizingMatrix_apply, hQij, add_comm q.2.1 p.2.1]
+  simp only [Matrix.transpose_apply, pmiLocalizingMatrix_apply, hQij, add_comm q.2.val p.2.val]
 
 /-- When `Q` is symmetric (`Qᵀ = Q`), `pmiLocalizingMatrix d Q L` is Hermitian. -/
 theorem pmiLocalizingMatrix_isHermitian (d : ℕ) {Q : Matrix τ τ (MvPolynomial σ ℝ)}
@@ -255,14 +261,14 @@ theorem dotProduct_pmiLocalizingMatrix_mulVec {σ τ : Type*} [Fintype σ] [Fint
   calc ∑ i : τ, ∑ j : τ, ∑ β : BoundedDegreeIndex σ d,
         w i * c α * (pmiLocalizingMatrix d Q L (i, α) (j, β) * (w j * c β))
       = ∑ i : τ, ∑ j : τ, ∑ β : BoundedDegreeIndex σ d,
-          c α * ((w i * w j) * L (Q i j * monomial (α.1 + β.1) 1) * c β) :=
+          c α * ((w i * w j) * L (Q i j * monomial (α.val + β.val) 1) * c β) :=
         Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
           Finset.sum_congr rfl fun β _ ↦ by rw [pmiLocalizingMatrix_apply]; ring
     _ = ∑ i : τ, ∑ β : BoundedDegreeIndex σ d, ∑ j : τ,
-          c α * ((w i * w j) * L (Q i j * monomial (α.1 + β.1) 1) * c β) :=
+          c α * ((w i * w j) * L (Q i j * monomial (α.val + β.val) 1) * c β) :=
         Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
     _ = ∑ β : BoundedDegreeIndex σ d, ∑ i : τ, ∑ j : τ,
-          c α * ((w i * w j) * L (Q i j * monomial (α.1 + β.1) 1) * c β) := Finset.sum_comm
+          c α * ((w i * w j) * L (Q i j * monomial (α.val + β.val) 1) * c β) := Finset.sum_comm
     _ = ∑ β : BoundedDegreeIndex σ d,
           c α * (localizingMatrix d (pmiScalarPoly Q w) L α β * c β) := by
         refine Finset.sum_congr rfl fun β _ ↦ ?_
@@ -298,7 +304,7 @@ theorem posSemidef_pmiLocalizingMatrix_eval {σ τ : Type*} [Finite σ] [Finite 
       simpa [Matrix.conjTranspose_apply, star_trivial, Matrix.map_apply] using
         congrFun (congrFun hx.isHermitian p.1) q.1
     simp only [Matrix.transpose_apply, pmiLocalizingMatrix_apply, AlgHom.toLinearMap_apply,
-      aeval_eq_eval, map_mul, hji, add_comm q.2.1 p.2.1]
+      aeval_eq_eval, map_mul, hji, add_comm q.2.val p.2.val]
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hsymm fun v ↦ ?_
   let u : τ → ℝ := fun i ↦ ∑ α : BoundedDegreeIndex σ d, v (i, α) * monomialVec d x α
   have hid :

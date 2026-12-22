@@ -47,6 +47,11 @@ and bimeasurable set-function isomorphisms. All declarations and proofs use stan
   `IsMultiCoupling`, and `IsIsoSetFn`.
 * **Section 6 (Non-Vacuity Witnesses)**: `exists_measurablePartition_quotient_fin_two`,
   `exists_polymatroidSetFn_tensorProduct`, and `exists_matroidTensorProduct_freeOn`.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Balázs Maga, et al., *Matroid
+  products via submodular coupling*, arXiv:2411.02197 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

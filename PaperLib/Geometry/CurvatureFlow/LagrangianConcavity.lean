@@ -43,6 +43,11 @@ axioms for `CurvatureFlow.lagrangianHessianAngle`:
   `CurvatureFlow.lagrangianHessianAngle_fin2_posSemidef_witness`,
   `CurvatureFlow.exists_isSymm_not_concave_lagrangianHessianAngle_fin2`,
   `CurvatureFlow.not_concaveOn_lagrangianHessianAngle_isSymm_fin2`.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

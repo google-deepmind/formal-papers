@@ -9,10 +9,10 @@ public import PaperLib.Analysis.Normed.KreinRutman.Theorem
 public import PaperLib.Analysis.Spectral.RieszProjection.SimplePole
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
-import PaperLib.Analysis.Spectral.CompactInvariance
 import Mathlib.Analysis.Analytic.IteratedFDeriv
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 
 /-!
@@ -70,6 +70,12 @@ spaces:
 * `ContinuousLinearMap.gelfandRadius_pos_of_isSemiNonSupportingOp_of_meromorphicAt`
 * `ContinuousLinearMap.marekStrictInequalityFinTwo_witness`,
   `ContinuousLinearMap.nonSupport_emptyInterior_l2_witness`
+
+## References
+
+* Alberto Cabada, Paula Cambeses-Franco, *Second order periodic boundary value problems with
+  reflection and piecewise constant arguments*, arXiv:2601.13291 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -512,7 +518,7 @@ private lemma isBounded_of_resolvent_mul_pow {F : Type*} [NormedAddCommGroup F]
     (hF_eq : ∀ z : ℂ, z ≠ 0 → F_ent z = z ^ p • _root_.resolvent S z) :
     S ^ p = 0 := by
   have hF_O : F_ent =O[Bornology.cobounded ℂ] (fun z : ℂ ↦ z ^ (p - 1)) := by
-    have hO_inv := spectrum.resolvent_isBigO_inv S (𝕜 := ℂ)
+    have hO_inv := resolvent_isBigO_cobounded_inv S (𝕜 := ℂ)
     have hpow_O : (fun z : ℂ ↦ z ^ p • _root_.resolvent S z) =O[Bornology.cobounded ℂ]
         (fun z : ℂ ↦ z ^ (p - 1)) := by
       have hz_ne : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, z ≠ 0 :=
@@ -573,7 +579,7 @@ private lemma isBounded_of_resolvent_mul_pow {F : Type*} [NormedAddCommGroup F]
     let h_inv : ℂ → ℂ := fun w ↦ φL (Ring.inverse (1 - w • S))
     have h_series : HasFPowerSeriesOnBall (fun w : ℂ ↦ Ring.inverse (1 - w • S))
         (fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n) (S ^ n)) 0 (‖S‖₊ : ℝ≥0∞)⁻¹ :=
-      spectrum.hasFPowerSeriesOnBall_inverse_one_sub_smul ℂ S
+      hasFPowerSeriesOnBall_inverse_one_sub_smul ℂ S
     have hh_series : HasFPowerSeriesOnBall h_inv
         (fun n ↦ φL.compContinuousMultilinearMap
           (ContinuousMultilinearMap.mkPiRing ℂ (Fin n) (S ^ n))) 0 (‖S‖₊ : ℝ≥0∞)⁻¹ :=
@@ -918,7 +924,7 @@ theorem nonSupport_emptyInterior_l2_witness :
     exact summable_geometric_of_lt_one (by positivity) (by norm_num)
   let u : E := ⟨fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n, hu_mem⟩
   have hu_ns : IsNonSupportPoint K u := by
-    refine ⟨fun n ↦ by positivity, fun φ hφ hφ0 ↦ ?_⟩
+    refine ⟨fun n ↦ show 0 ≤ (2 : ℝ)⁻¹ ^ n by positivity, fun φ hφ hφ0 ↦ ?_⟩
     obtain ⟨x, hx⟩ : ∃ x : E, φ x ≠ 0 := by
       by_contra h
       push Not at h
@@ -935,26 +941,27 @@ theorem nonSupport_emptyInterior_l2_witness :
       rw [h0] at hsum
       exact hx (hasSum_zero.unique hsum).symm
     let eN : E := lp.single (E := fun _ : ℕ ↦ ℝ) (2 : ℝ≥0∞) N (1 : ℝ)
+    have heN_apply : ∀ n : ℕ, eN n = if n = N then 1 else 0 := fun n ↦ by
+      change (lp.single (E := fun _ : ℕ ↦ ℝ) (2 : ℝ≥0∞) N (1 : ℝ)) n = _
+      rw [lp.single_apply, Pi.single_apply]
     have heN_K : eN ∈ K := fun n ↦ by
-      by_cases hn : n = N
-      · subst hn; simp [eN, lp.single_apply]
-      · simp [eN, lp.single_apply, hn]
+      rw [heN_apply]
+      split_ifs <;> norm_num
     have heN_pos : 0 < φ eN := by
       have hne : φ eN ≠ 0 := fun h0 ↦ hN <| by
         have hs : lp.single (E := fun _ : ℕ ↦ ℝ) (2 : ℝ≥0∞) N (x N) = x N • eN := by
           ext n
-          change (lp.single (E := fun _ : ℕ ↦ ℝ) (2 : ℝ≥0∞) N (x N) : ℕ → ℝ) n =
-            (x N • eN : ℕ → ℝ) n
-          by_cases hn' : n = N
-          · subst hn'; simp [eN, lp.single_apply]
-          · simp [eN, lp.single_apply, hn']
+          change (lp.single (E := fun _ : ℕ ↦ ℝ) (2 : ℝ≥0∞) N (x N) : ℕ → ℝ) n = x N * eN n
+          rw [lp.single_apply, Pi.single_apply, heN_apply]
+          split_ifs <;> ring
         rw [hs, map_smul, smul_eq_mul, h0, mul_zero]
       exact lt_of_le_of_ne (hφ eN heN_K) hne.symm
     have hdiff_K : u - ((2 : ℝ)⁻¹ ^ N) • eN ∈ K := fun n ↦ by
       change 0 ≤ (2 : ℝ)⁻¹ ^ n - ((2 : ℝ)⁻¹ ^ N) * eN n
-      by_cases hn : n = N
-      · subst hn; simp [eN, lp.single_apply]
-      · simp [eN, lp.single_apply, hn]
+      rw [heN_apply]
+      split_ifs with hn
+      · subst hn; simp
+      · rw [mul_zero, sub_zero]; positivity
     have hdiff_nn : 0 ≤ φ (u - ((2 : ℝ)⁻¹ ^ N) • eN) := hφ _ hdiff_K
     rw [map_sub, map_smul, smul_eq_mul, sub_nonneg] at hdiff_nn
     have hcoeff_pos : 0 < (2 : ℝ)⁻¹ ^ N * φ eN := mul_pos (by positivity) heN_pos

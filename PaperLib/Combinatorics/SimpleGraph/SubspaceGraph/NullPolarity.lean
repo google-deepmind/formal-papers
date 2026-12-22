@@ -25,6 +25,8 @@ subspaces and applying `LinearMap.BilinForm.exists_isAlt_nondegenerate_of_isNull
   DOI: `10.1017/9781009057226`.
 - Z. Tang and Z.-X. Wan, *Symplectic graphs and their automorphisms*, European J. Combin. 27 (2006),
   no. 1, 38–50. DOI: `10.1016/j.ejc.2004.08.002`.
+* Dean Crnković, Maarten De Boeck, Francesco Pavese, Andrea Švob, *q-Analogs of divisible design
+  graphs and Deza graphs*, arXiv:2405.13230 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,23 +57,23 @@ private lemma hline_smul {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
     exact Submodule.span_singleton_smul_eq (IsUnit.mk0 c hc) x
 
 private lemma self_mem_hline {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
-    {H : Vertex K W → Submodule K W} (hself : ∀ X, X.1 ≤ H X) (x : W) : x ∈ hline H x := by
+    {H : Vertex K W → Submodule K W} (hself : ∀ X, X.val ≤ H X) (x : W) : x ∈ hline H x := by
   by_cases hx : x = 0
   · subst hx; simp [hline_zero]
   · rw [hline_of_ne_zero H hx]
     exact hself _ (by rw [coe_lineVertex]; exact Submodule.mem_span_singleton_self x)
 
 private lemma mem_hline_comm {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
-    {H : Vertex K W → Submodule K W} (hsymm : ∀ X Y, X.1 ≤ H Y ↔ Y.1 ≤ H X) (x y : W) :
+    {H : Vertex K W → Submodule K W} (hsymm : ∀ X Y, X.val ≤ H Y ↔ Y.val ≤ H X) (x y : W) :
     y ∈ hline H x ↔ x ∈ hline H y := by
   by_cases hx : x = 0
   · subst hx; simp [hline_zero]
   · by_cases hy : y = 0
     · subst hy; simp [hline_zero]
     · rw [hline_of_ne_zero H hx, hline_of_ne_zero H hy]
-      have h1 : y ∈ H (lineVertex K hx) ↔ (lineVertex K hy).1 ≤ H (lineVertex K hx) := by
+      have h1 : y ∈ H (lineVertex K hx) ↔ (lineVertex K hy).val ≤ H (lineVertex K hx) := by
         rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe]
-      have h2 : x ∈ H (lineVertex K hy) ↔ (lineVertex K hx).1 ≤ H (lineVertex K hy) := by
+      have h2 : x ∈ H (lineVertex K hy) ↔ (lineVertex K hx).val ≤ H (lineVertex K hy) := by
         rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe]
       rw [h1, h2, hsymm]
 
@@ -83,7 +85,7 @@ private lemma finrank_hline {K W : Type*} [Field K] [AddCommGroup W] [Module K W
 private lemma hline_add_eq {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
     [FiniteDimensional K W] (hv : 2 ≤ Module.finrank K W) {H : Vertex K W → Submodule K W}
     (hdim : ∀ X, Module.finrank K (H X) = Module.finrank K W - 1)
-    (hself : ∀ X, X.1 ≤ H X) (hsymm : ∀ X Y, X.1 ≤ H Y ↔ Y.1 ≤ H X)
+    (hself : ∀ X, X.val ≤ H X) (hsymm : ∀ X Y, X.val ≤ H Y ↔ Y.val ≤ H X)
     {e f : W} (he : e ≠ 0) (hf_not : f ∉ hline H e) :
     (K ∙ (e + f)) ⊔ (hline H e ⊓ hline H f) = hline H (e + f) := by
   have hef : e + f ≠ 0 := fun h0 ↦ hf_not ((show f = -e by rw [← eq_neg_of_add_eq_zero_right h0]) ▸
@@ -134,7 +136,7 @@ private lemma liftNullPolarity_apply_of_finrank_eq_one {K W : Type*} [Field K] [
 private lemma isNullPolarity_liftNullPolarity {K W : Type*} [Field K] [AddCommGroup W] [Module K W]
     [FiniteDimensional K W] (hv : 2 ≤ Module.finrank K W) (H : Vertex K W → Submodule K W)
     (hdim : ∀ X, Module.finrank K (H X) = Module.finrank K W - 1)
-    (hself : ∀ X, X.1 ≤ H X) (hsymm : ∀ X Y, X.1 ≤ H Y ↔ Y.1 ≤ H X) :
+    (hself : ∀ X, X.val ≤ H X) (hsymm : ∀ X Y, X.val ≤ H Y ↔ Y.val ≤ H X) :
     LinearMap.BilinForm.IsNullPolarity (liftNullPolarity H) := by
   rw [LinearMap.BilinForm.isNullPolarity_iff]
   refine ⟨fun X hX ↦ ?_, fun X hX ↦ ?_, fun X Y hX hY ↦ ?_, fun X Y hX hY hXY ↦ ?_⟩
@@ -159,7 +161,7 @@ private lemma isNullPolarity_liftNullPolarity {K W : Type*} [Field K] [AddCommGr
     have hHeq₀ : hline H e₁ = hline H e₂₀ := hHe₁.trans (hXY.trans hHe₂₀.symm)
     have hHe₁_ne_top : hline H e₁ ≠ ⊤ := fun htop ↦ by
       have hd := finrank_hline hdim he₁; rw [htop, finrank_top] at hd; omega
-    obtain ⟨f₁, -, hf₁_not⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨f₁, -, hf₁_not⟩ := not_le_iff_exists_mem_notMem.mp
       (show ¬ (⊤ : Submodule K W) ≤ hline H e₁ from fun h ↦ hHe₁_ne_top (top_le_iff.mp h))
     have hf₁ : f₁ ≠ 0 := fun h ↦ hf₁_not (h ▸ Submodule.zero_mem _)
     have he₁_not_f : e₁ ∉ hline H f₁ := fun h ↦ hf₁_not ((mem_hline_comm hsymm f₁ e₁).mp h)
@@ -177,7 +179,7 @@ private lemma isNullPolarity_liftNullPolarity {K W : Type*} [Field K] [AddCommGr
     have hc : c ≠ 0 := fun h0 ↦ he₁_not_f (by simpa [h0, ← hpe₁] using hf_mem)
     let e₂ := c • e₂₀
     have he₂ : e₂ ≠ 0 := smul_ne_zero hc he₂₀
-    have hspan₂ : K ∙ e₂ = Y₀.1 :=
+    have hspan₂ : K ∙ e₂ = Y₀.val :=
       (Submodule.span_singleton_smul_eq (IsUnit.mk0 c hc) e₂₀).trans hspan₂₀
     have hHeq : hline H e₁ = hline H e₂ := by
       rw [hline_smul H hc e₂₀]; exact hHeq₀
@@ -241,7 +243,7 @@ private lemma isNullPolarity_liftNullPolarity {K W : Type*} [Field K] [AddCommGr
             ((mem_hline_comm hsymm f₁ u₀).mp hu₀_mem_U.2)))) hU_sub
       have hd := finrank_hline hdim hu₀
       rw [top_le_iff.mp htop_le, finrank_top] at hd; omega
-    obtain ⟨u, hu_mem_U, hu₀_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_sub_U
+    obtain ⟨u, hu_mem_U, hu₀_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_sub_U
     have hline_e1f1 := hline_add_eq hv hdim hself hsymm he₁ hf₁_not
     have hline_e2f1 := hline_add_eq hv hdim hself hsymm he₂ (hHeq ▸ hf₁_not)
     let f'₁ := f₁ + u
@@ -303,17 +305,17 @@ theorem exists_alternating_nondegenerate_of_nullPolarity {K W : Type*} [Field K]
     [AddCommGroup W] [Module K W] [FiniteDimensional K W] (hv : 2 ≤ Module.finrank K W)
     (H : Vertex K W → Submodule K W)
     (hdim : ∀ X, Module.finrank K (H X) = Module.finrank K W - 1)
-    (hself : ∀ X, X.1 ≤ H X) (hsymm : ∀ X Y, X.1 ≤ H Y ↔ Y.1 ≤ H X) :
+    (hself : ∀ X, X.val ≤ H X) (hsymm : ∀ X Y, X.val ≤ H Y ↔ Y.val ≤ H X) :
     Even (Module.finrank K W) ∧
       ∃ B : LinearMap.BilinForm K W,
-        B.IsAlt ∧ B.Nondegenerate ∧ ∀ X : Vertex K W, H X = B.orthogonal X.1 := by
+        B.IsAlt ∧ B.Nondegenerate ∧ ∀ X : Vertex K W, H X = B.orthogonal X.val := by
   have hNP : LinearMap.BilinForm.IsNullPolarity (liftNullPolarity H) :=
     isNullPolarity_liftNullPolarity hv H hdim hself hsymm
   obtain ⟨B, hAlt, hNd, hEq⟩ :=
     LinearMap.BilinForm.exists_isAlt_nondegenerate_of_isNullPolarity hNP
   refine ⟨hNP.even_finrank, B, hAlt, hNd, fun X ↦ ?_⟩
-  have hX1 : Module.finrank K X.1 = 1 := X.2
-  have hEq' := hEq X.1 hX1
+  have hX1 : Module.finrank K X.val = 1 := X.property
+  have hEq' := hEq X.val hX1
   rwa [liftNullPolarity_apply_of_finrank_eq_one H hX1] at hEq'
 
 end NullPolarity

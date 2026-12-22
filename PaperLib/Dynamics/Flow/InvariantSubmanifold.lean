@@ -87,6 +87,11 @@ slice unfoldings, and concrete domain-authentic witnesses:
   `Dynamics.not_isTypeTwoQuasiTransversalAtZero_sq`,
   `Dynamics.isTypeTwoQuasiTransversalAtZero_cube`,
   `Dynamics.not_isTypeOneQuasiTransversalAtZero_cube`: domain-authentic `[Nontrivial]` witnesses.
+
+## References
+
+* Kansei Ushiyama, Shun Sato, Takayasu Matsuo, *Essential Convergence Rates of Continuous-Time
+  Models for Optimization Methods*, arXiv:2512.23317 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,8 +232,8 @@ theorem complexifiedSpectrum_eq_union_of_isCompl (L : V →ₗ[ℝ] V) {W₁ W�
 private def comapSubtypeLinearEquiv {W : Type*} [AddCommGroup W] [Module ℝ W]
     {A B : Submodule ℝ W} (hAB : A ≤ B) :
     ↥(A.comap B.subtype) ≃ₗ[ℝ] ↥A where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun a := ⟨⟨a.1, hAB a.2⟩, a.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun a := ⟨⟨a.val, hAB a.property⟩, a.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

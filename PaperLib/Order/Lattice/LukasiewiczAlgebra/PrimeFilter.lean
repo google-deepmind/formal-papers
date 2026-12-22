@@ -73,6 +73,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * [H. A. Priestley, *Representation of Distributive Lattices by means of ordered Stone
   Spaces*][priestley1970] (1970), Bull. London Math. Soc. 2(2), 186–190,
   doi:10.1112/blms/2.2.186.
+* Luisa Iturrioz, *Rough sets and three-valued structures*, arXiv:1905.09926 (2019) (source
+  licensed under CC0 1.0).
 
 ## Tags
 
@@ -97,10 +99,10 @@ namespace PrimeFilter
 variable {L : Type*} [InvolutionLattice.DeMorganAlgebra L]
 
 /-- Underlying `Order.PFilter` of a `PrimeFilter`. -/
-@[expose, coe] def toPFilter (P : PrimeFilter L) : Order.PFilter L := P.1
+@[expose, coe] def toPFilter (P : PrimeFilter L) : Order.PFilter L := P.val
 
 /-- Definitional unfolding of `PrimeFilter.toPFilter`. -/
-theorem toPFilter_def (P : PrimeFilter L) : P.toPFilter = P.1 := rfl
+theorem toPFilter_def (P : PrimeFilter L) : P.toPFilter = P.val := rfl
 
 /-- The coercion `PrimeFilter.toPFilter` is injective. -/
 theorem toPFilter_injective : Function.Injective (toPFilter (L := L)) := Subtype.coe_injective
@@ -121,7 +123,7 @@ instance instPartialOrder : PartialOrder (PrimeFilter L) := .ofSetLike (PrimeFil
   SetLike.ext h
 
 /-- The underlying `Order.PFilter` of any `P : PrimeFilter L` is prime. -/
-instance instIsPrime (P : PrimeFilter L) : (P : Order.PFilter L).IsPrime := P.2
+instance instIsPrime (P : PrimeFilter L) : (P : Order.PFilter L).IsPrime := P.property
 
 @[simp] theorem coe_toPFilter (P : PrimeFilter L) :
     ((P : Order.PFilter L) : Set L) = (P : Set L) := rfl

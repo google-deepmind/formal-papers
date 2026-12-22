@@ -34,6 +34,11 @@ Kolmogorov–Loveland randomness on binary Cantor space `ℕ → Bool`:
 - `Computability.isMartinLofRandom_or_of_isKolmogorovLovelandRandom_seqJoin`,
   `Computability.isMartinLofRandom_seqEven_or_seqOdd_of_isKolmogorovLovelandRandom`: the 2006
   Merkle–Miller–Nies–Reimann–Stephan splitting theorem.
+
+## References
+
+* Bjørn Kjos-Hanssen, David J. Webb, *KL-randomness and effective dimension under strong
+  reducibility*, arXiv:2104.13511 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

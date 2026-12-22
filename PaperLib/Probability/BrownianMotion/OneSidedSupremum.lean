@@ -82,6 +82,8 @@ driven by any continuous real Brownian motion `W`:
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
 * [V. I. Bogachev, *Measure Theory. Vol. I, II*][bogachev2007] (2007), Springer-Verlag, Berlin,
   Vol. I, Ch. 2 & Ch. 5, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* Moses Charikar, Prasanna Ramakrishnan, Kangning Wang, *Pessimal Elections for Approximately
+  Dominating Sets*, arXiv:2608.06872 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -225,8 +227,8 @@ end OneSidedSupDefs
 section PathLaw
 
 private lemma unitInterval_one_mk_nnreal :
-    (⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 :=
-  Subtype.ext rfl
+    (⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 :=
+  Nonneg.ext rfl
 
 /-- **Law of `sup_{t ∈ [0, 1]} brownianBridge 1 W t` under any `IsBrownianReal W P`**:
 the pathwise one-sided supremum over `[0, 1]` has the pushforward law of `bridgePathSup` under
@@ -235,7 +237,8 @@ theorem IsBrownianReal.hasLaw_sSup_brownianBridge
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) :
     HasLaw
-      (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦ brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ))
+      (fun ω ↦ sSup ((fun t : Set.Icc
+          (0 : ℝ) 1 ↦ brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ))
       ((stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).map bridgePathSup) P := by
   classical
   -- Step 1: regularize `W` off its null set of discontinuous paths without changing its law.
@@ -266,7 +269,8 @@ theorem IsBrownianReal.hasLaw_sSup_brownianBridge
   filter_upwards [hW.cont] with ω hcont
   simp only [Function.comp_apply, bridgePathSup_def]
   refine congrArg sSup (Set.image_congr fun t _ ↦ ?_)
-  have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+  have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+      NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
   simp only [bridgeProjCLM_apply, R', unitIntervalRestrict_apply, W', hcont, ↓reduceIte]
   rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le, unitInterval_one_mk_nnreal]
   simp [NNReal.coe_one]
@@ -278,7 +282,7 @@ theorem IsBrownianReal.identDistrib_sSup_brownianBridge
     (hW : IsBrownianReal W P) :
     IdentDistrib
       (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ))
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ))
       bridgePathSup P stdBrownianBridgeMeasure :=
   ⟨hW.hasLaw_sSup_brownianBridge.aemeasurable, continuous_bridgePathSup.measurable.aemeasurable,
     hW.hasLaw_sSup_brownianBridge.map_eq⟩
@@ -310,7 +314,7 @@ private lemma projectiveTime_lt_one (u : ℝ≥0) : projectiveTime u < 1 := by
   linarith [u.coe_nonneg]
 
 private lemma continuous_projectiveTime : Continuous projectiveTime :=
-  Continuous.subtype_mk
+  Continuous.nonnegMk
     (NNReal.continuous_coe.div (continuous_const.add NNReal.continuous_coe)
       fun u ↦ (add_pos_of_pos_of_nonneg one_pos u.coe_nonneg).ne') _
 
@@ -366,16 +370,16 @@ private lemma measurable_projectiveBrownian_glued (u : ℝ≥0) :
 private lemma le_sSup_brownianBridge_glued_iff_levelPassageTime_lt_top
     {y : ℝ} (hy : 0 < y) (ω : ℕ → C(unitInterval, ℝ)) :
     y ≤ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω) '' Set.univ) ↔
+        brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω) '' Set.univ) ↔
       levelPassageTime
         (driftedBrownian (-y) 1 (projectiveBrownian 1 gluedWienerProcess)) y ω < ⊤ := by
   let g : C(unitInterval, ℝ) :=
-    ⟨fun t ↦ brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω,
+    ⟨fun t ↦ brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω,
       (continuous_brownianBridge_glued ω).comp
-        (Continuous.subtype_mk continuous_subtype_val _)⟩
+        (Continuous.nonnegMk continuous_subtypeVal _)⟩
   have hsup_eq :
       sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-          brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω) '' Set.univ) =
+          brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω) '' Set.univ) =
         bridgePathSup g := rfl
   rw [hsup_eq, le_bridgePathSup_iff]
   -- Step 1: exclude `t = 1` where the bridge vanishes (`0 < y`).
@@ -389,10 +393,10 @@ private lemma le_sSup_brownianBridge_glued_iff_levelPassageTime_lt_top
           (congrArg (fun s : ℝ≥0 ↦ brownianBridge 1 gluedWienerProcess s ω)
             unitInterval_one_mk_nnreal).trans (brownianBridge_self 1 gluedWienerProcess ω)
         linarith
-      have hlt1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 (fun h ↦ hne1 (Subtype.ext h))
-      exact ⟨⟨t.1, t.2.1⟩, NNReal.coe_lt_coe.mp hlt1, ht⟩
+      have hlt1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 (fun h ↦ hne1 (Subtype.ext h))
+      exact ⟨⟨t.val, t.property.1⟩, NNReal.coe_lt_coe.mp hlt1, ht⟩
     · rintro ⟨t, hlt1, ht⟩
-      exact ⟨⟨t.1, t.2, (NNReal.coe_lt_coe.mpr hlt1).le⟩, ht⟩
+      exact ⟨⟨t.val, t.val_nonneg, (NNReal.coe_lt_coe.mpr hlt1).le⟩, ht⟩
   -- Step 2: apply the Möbius time change `u = t / (1 - t)` to the drifted projective Brownian.
   have step2 : (∃ t : ℝ≥0, t < 1 ∧ y ≤ brownianBridge 1 gluedWienerProcess t ω) ↔
       ∃ u : ℝ≥0, y ≤ driftedBrownian (-y) 1 (projectiveBrownian 1 gluedWienerProcess) u ω := by
@@ -455,7 +459,7 @@ private lemma stdBrownianBridgeMeasure_bridgePathSup_ge_of_pos {y : ℝ} (hy : 0
     Measure.map_apply_of_aemeasurable hlaw.aemeasurable hmeas_set, ← measureReal_def]
   have hset_eq :
       (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-          brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω) '' Set.univ)) ⁻¹' Set.Ici y =
+          brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω) '' Set.univ)) ⁻¹' Set.Ici y =
         {ω | levelPassageTime
           (driftedBrownian (-y) 1 (projectiveBrownian 1 gluedWienerProcess)) y ω < ⊤} := by
     ext ω
@@ -572,15 +576,15 @@ private lemma IsBrownianReal.measureReal_sSup_brownianBridge_mem
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) {s : Set ℝ} (hs : MeasurableSet s) :
     P.real {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) ∈ s} =
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) ∈ s} =
       (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).real
         {γ | bridgePathSup γ ∈ s} := by
   have hlaw := hW.hasLaw_sSup_brownianBridge
   rw [measureReal_def,
     show {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) ∈ s} =
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) ∈ s} =
       (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ)) ⁻¹' s from rfl,
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ)) ⁻¹' s from rfl,
     ← Measure.map_apply_of_aemeasurable hlaw.aemeasurable hs, hlaw.map_eq,
     Measure.map_apply continuous_bridgePathSup.measurable hs, ← measureReal_def]
   rfl
@@ -593,7 +597,7 @@ theorem IsBrownianReal.measureReal_sSup_brownianBridge_le
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) (x : ℝ) :
     P.real {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) ≤ x} =
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) ≤ x} =
       bridgeOneSidedCdf x :=
   (hW.measureReal_sSup_brownianBridge_mem measurableSet_Iic).trans
     (stdBrownianBridgeMeasure_bridgePathSup_le x)
@@ -606,7 +610,7 @@ theorem IsBrownianReal.measureReal_sSup_brownianBridge_gt
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) {x : ℝ} (hx : 0 ≤ x) :
     P.real {ω | x < sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ)} =
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ)} =
       Real.exp (-2 * x ^ 2) :=
   (hW.measureReal_sSup_brownianBridge_mem measurableSet_Ioi).trans
     (stdBrownianBridgeMeasure_bridgePathSup_gt hx)
@@ -621,29 +625,31 @@ private lemma IsBrownianReal.ae_nonneg_sSup_brownianBridge
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) :
     ∀ᵐ ω ∂P, 0 ≤ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-      brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) := by
+      brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) := by
   filter_upwards [hW.cont, ae_brownianBridge_zero hW.toIsPreBrownianReal 1] with ω hcont h0
   have hbdd : BddAbove ((fun t : Set.Icc (0 : ℝ) 1 ↦
-      brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) := by
+      brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) := by
     have hbb_cont : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) := by
-      have heq : (fun t : Set.Icc (0 : ℝ) 1 ↦ brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) =
-          fun t ↦ W ⟨t.1, t.2.1⟩ ω - t.1 * W 1 ω := funext fun t ↦ by
-        have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) := by
+      have heq : (fun t : Set.Icc (0 : ℝ) 1 ↦ brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) =
+          fun t ↦ W ⟨t.val, t.property.1⟩ ω - t.val * W 1 ω := funext fun t ↦ by
+        have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+            NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
         rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le, NNReal.coe_one, div_one]
         rfl
       rw [heq]
-      exact (hcont.comp (Continuous.subtype_mk continuous_subtype_val _)).sub
-        (continuous_subtype_val.mul continuous_const)
+      exact (hcont.comp (Continuous.nonnegMk continuous_subtypeVal _)).sub
+        (continuous_subtypeVal.mul continuous_const)
     exact (isCompact_univ.image hbb_cont).bddAbove
   have hzero_val :
-      brownianBridge 1 W ⟨(0 : unitInterval).1, (0 : unitInterval).2.1⟩ ω = 0 := by
-    have hz : (⟨(0 : unitInterval).1, (0 : unitInterval).2.1⟩ : ℝ≥0) = 0 := Subtype.ext rfl
+      brownianBridge 1 W ⟨(0 : unitInterval).val, (0 : unitInterval).property.1⟩ ω = 0 := by
+    have hz : (⟨(0 : unitInterval).val, (0 : unitInterval).property.1⟩ : ℝ≥0) = 0 := Nonneg.ext rfl
     exact (congrArg (fun s : ℝ≥0 ↦ brownianBridge 1 W s ω) hz).trans h0
   calc (0 : ℝ)
-    _ = brownianBridge 1 W ⟨(0 : unitInterval).1, (0 : unitInterval).2.1⟩ ω := hzero_val.symm
+    _ = brownianBridge 1 W ⟨(0 : unitInterval).val, (0 : unitInterval).property.1⟩ ω :=
+        hzero_val.symm
     _ ≤ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-          brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) :=
+          brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) :=
         le_csSup hbdd ⟨(0 : unitInterval), Set.mem_univ _, rfl⟩
 
 /-- **Integrability of the one-sided Brownian bridge supremum** under any `IsBrownianReal W P`. -/
@@ -651,14 +657,14 @@ theorem IsBrownianReal.integrable_sSup_brownianBridge
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) :
     Integrable (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-      brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ)) P := by
+      brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ)) P := by
   have : IsProbabilityMeasure P := ⟨by
     have hl := hW.toIsPreBrownianReal.hasLaw_eval 0
     rw [← Set.preimage_univ (f := W 0),
       ← Measure.map_apply_of_aemeasurable hl.aemeasurable MeasurableSet.univ,
       hl.map_eq, measure_univ]⟩
   let S : Ω → ℝ := fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-    brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ)
+    brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ)
   let Spos : Ω → ℝ := fun ω ↦ max (S ω) 0
   have hS_aem : AEMeasurable S P := hW.hasLaw_sSup_brownianBridge.aemeasurable
   have hS_nn : 0 ≤ᵐ[P] S := hW.ae_nonneg_sSup_brownianBridge
@@ -696,12 +702,13 @@ theorem IsBrownianReal.integral_sSup_brownianBridge
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) :
     ∫ ω, sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨t.1, t.2.1⟩ ω) '' Set.univ) ∂P =
+        brownianBridge 1 W ⟨t.val, t.property.1⟩ ω) '' Set.univ) ∂P =
       Real.sqrt (Real.pi / 8) := by
   have hint := hW.integrable_sSup_brownianBridge
   rw [hint.integral_eq_integral_meas_lt hW.ae_nonneg_sSup_brownianBridge]
   have hcongr : (fun t : ℝ ↦ P.real {ω | t < sSup ((fun s : Set.Icc (0 : ℝ) 1 ↦
-        brownianBridge 1 W ⟨s.1, s.2.1⟩ ω) '' Set.univ)}) =ᶠ[ae (volume.restrict (Set.Ioi 0))]
+        brownianBridge 1 W ⟨s.val, s.property.1⟩ ω) '' Set.univ)}) =ᶠ[ae (volume.restrict
+            (Set.Ioi 0))]
       fun t : ℝ ↦ Real.exp (-2 * t ^ 2) :=
     (ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦
       hW.measureReal_sSup_brownianBridge_gt (le_of_lt ht)

@@ -59,9 +59,15 @@ $e^X \frac{d}{dX}$ and $e^{-X} \frac{d}{dX}$, and complex-to-formal Taylor serie
   `hasFPowerSeriesOnBall_hurwitzLerchZeta_one_sub_exp_neg`, `hurwitzLerchZeta_half_zero_one`,
   `one_half_mul_hurwitzLerchZeta_half_one_one`, `hurwitzLerchZeta_half_one_one`,
   `not_summable_hurwitzLerchTerm_one_one_one`
+
+## References
+
+* Mohamed Amine Boutiche, Mohamed Mechacha, Mourad Rahmani, *Recurrences for values of the
+  Hurwitz type poly-Bernoulli numbers and polynomials*, arXiv:2310.02762 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Complex Real Set Filter PaperLib.DirichletEta
 open scoped Topology ENNReal NNReal PowerSeries
@@ -77,7 +83,8 @@ noncomputable def hurwitzLerchZeta (z s a : ℂ) : ℂ :=
 theorem hurwitzLerchZeta_def (z s a : ℂ) :
     hurwitzLerchZeta z s a =
       let _ := Classical.propDecidable
-      if ∀ n : ℕ, (n : ℂ) + a ≠ 0 then ∑' n : ℕ, z ^ n / ((n : ℂ) + a) ^ s else 0 := rfl
+      if ∀ n : ℕ, (n : ℂ) + a ≠ 0 then ∑' n : ℕ, z ^ n / ((n : ℂ) + a) ^ s else 0 := by
+  rw [hurwitzLerchZeta]
 
 /-- Series evaluation of `hurwitzLerchZeta` away from the nonpositive-integer poles in $a$. -/
 theorem hurwitzLerchZeta_of_forall_add_ne_zero (z s : ℂ) {a : ℂ} (ha : ∀ n : ℕ, (n : ℂ) + a ≠ 0) :
@@ -244,7 +251,7 @@ theorem hurwitzLerchZeta_exp_two_pi_I_eq_lerchZeta (α : ℝ) {β : ℝ} (hβ : 
     hurwitzLerchZeta (Complex.exp (2 * (π : ℂ) * I * (α : ℂ))) s (β : ℂ) = lerchZeta α β s := by
   rw [hurwitzLerchZeta_of_forall_add_ne_zero _ s (forall_natCast_add_ofReal_ne_zero hβ),
     lerchZeta_eq_tsum_of_one_lt_re α hβ hs]
-  refine tsum_congr fun n ↦ ?_; rw [← Complex.exp_nat_mul]; congr 1
+  refine tsum_congr fun n ↦ ?_; rw [← Complex.exp_natCast_mul]; congr 1
   · congr 1; ring
   · push_cast; rfl
 
@@ -411,10 +418,12 @@ noncomputable def hurwitzLerchSeries (K : Type*) [Field K] (k : ℤ) (a : K) : K
 
 /-- Definitional unfolding of `PowerSeries.hurwitzLerchSeries`. -/
 theorem hurwitzLerchSeries_def (K : Type*) [Field K] (k : ℤ) (a : K) :
-    hurwitzLerchSeries K k a = PowerSeries.mk fun n ↦ 1 / ((n : K) + a) ^ k := rfl
+    hurwitzLerchSeries K k a = PowerSeries.mk fun n ↦ 1 / ((n : K) + a) ^ k := by
+  rw [hurwitzLerchSeries]
 
 @[simp, grind =] theorem coeff_hurwitzLerchSeries {K : Type*} [Field K] (k : ℤ) (a : K) (n : ℕ) :
-    coeff n (hurwitzLerchSeries K k a) = 1 / ((n : K) + a) ^ k := coeff_mk n _
+    coeff n (hurwitzLerchSeries K k a) = 1 / ((n : K) + a) ^ k := by
+  rw [hurwitzLerchSeries_def, coeff_mk]
 
 @[simp, grind =] theorem constantCoeff_hurwitzLerchSeries {K : Type*} [Field K] (k : ℤ) (a : K) :
     constantCoeff (hurwitzLerchSeries K k a) = 1 / a ^ k := by
@@ -433,10 +442,11 @@ noncomputable def expMulDerivOp (K : Type*) [CommRing K] [Algebra ℚ K] : K⟦X
 
 /-- Definitional formula for `PowerSeries.expMulDerivOp`. -/
 theorem expMulDerivOp_def (K : Type*) [CommRing K] [Algebra ℚ K] (f : K⟦X⟧) :
-    expMulDerivOp K f = PowerSeries.exp K * d⁄dX f := rfl
+    expMulDerivOp K f = PowerSeries.exp K * d⁄dX f := by
+  rw [expMulDerivOp]; rfl
 
 @[simp, grind =] theorem expMulDerivOp_apply {K : Type*} [CommRing K] [Algebra ℚ K] (f : K⟦X⟧) :
-    expMulDerivOp K f = PowerSeries.exp K * d⁄dX f := rfl
+    expMulDerivOp K f = PowerSeries.exp K * d⁄dX f := expMulDerivOp_def K f
 
 /-- The $K$-linear formal differential operator
 $e^{-X} \frac{d}{dX} : K\llbracket X \rrbracket \to_K K\llbracket X \rrbracket$ over a commutative
@@ -448,10 +458,12 @@ noncomputable def expNegMulDerivOp (K : Type*) [CommRing K] [Algebra ℚ K] : K�
 
 /-- Definitional formula for `PowerSeries.expNegMulDerivOp`. -/
 theorem expNegMulDerivOp_def (K : Type*) [CommRing K] [Algebra ℚ K] (f : K⟦X⟧) :
-    expNegMulDerivOp K f = PowerSeries.rescale (-1 : K) (PowerSeries.exp K) * d⁄dX f := rfl
+    expNegMulDerivOp K f = PowerSeries.rescale (-1 : K) (PowerSeries.exp K) * d⁄dX f := by
+  rw [expNegMulDerivOp]; rfl
 
 @[simp, grind =] theorem expNegMulDerivOp_apply {K : Type*} [CommRing K] [Algebra ℚ K] (f : K⟦X⟧) :
-    expNegMulDerivOp K f = PowerSeries.rescale (-1 : K) (PowerSeries.exp K) * d⁄dX f := rfl
+    expNegMulDerivOp K f = PowerSeries.rescale (-1 : K) (PowerSeries.exp K) * d⁄dX f :=
+  expNegMulDerivOp_def K f
 
 variable {K : Type*} [CommRing K] [Algebra ℚ K]
 
@@ -784,8 +796,7 @@ private lemma taylorSeries_comp_zero {g φ : ℂ → ℂ} (hg : AnalyticAt ℂ g
     Finset.analyticAt_sum (Finset.range (n + 1)) hF_an
   have hid_an : AnalyticAt ℂ (fun w : ℂ ↦ w) 0 := analyticAt_id
   have hid_ts : TauCeti.taylorSeries (fun w : ℂ ↦ w) 0 = (PowerSeries.X : ℂ⟦X⟧) := by
-    simpa using (TauCeti.taylorSeries_sub_const (a := (0 : ℂ)) :
-      TauCeti.taylorSeries (fun z : ℂ ↦ z - 0) 0 = (PowerSeries.X : ℂ⟦X⟧))
+    simp
   rw [hdecomp, TauCeti.taylorSeries_add hsum_an ((hid_an.pow (n + 1)).mul hQ_an),
     TauCeti.taylorSeries_mul (hid_an.pow (n + 1)) hQ_an, TauCeti.taylorSeries_pow hid_an (n + 1),
     hid_ts, map_add, PowerSeries.coeff_X_pow_mul', ite_eq_right (by omega : ¬n + 1 ≤ n), add_zero,
@@ -892,7 +903,12 @@ theorem hurwitzLerchZeta_half_one_one : hurwitzLerchZeta (1 / 2) 1 1 = 2 * (Real
 /-- Concrete negative-weight evaluation at $z = 1/2, s = -1, a = 1$: $\Phi(1/2, -1, 1) = 4$. -/
 theorem hurwitzLerchZeta_half_neg_one_one : hurwitzLerchZeta (1 / 2) (-1) 1 = 4 := by
   have h := mul_hurwitzLerchZeta_neg_nat_one_eq_polylog 1 (z := (1 / 2 : ℂ)) (by norm_num)
-  norm_num at h; rw [TauCeti.Polylog.polylog_neg_one_half] at h; linear_combination 2 * h
+  have hli : TauCeti.Polylog.polylog (-1) (1 / 2) = 2 := by
+    have h0 := TauCeti.Polylog.polylog_neg_nat_succ 0 (1 / 2 : ℂ)
+    have hd :=
+      (TauCeti.Polylog.hasDerivAt_polylog_zero_weight (z := (1 / 2 : ℂ)) (by norm_num)).deriv
+    norm_num [hd] at h0; exact h0
+  norm_num [hli] at h; linear_combination 2 * h
 
 /-- Sharpness witness for `summable_hurwitzLerchTerm_of_norm_le_one_of_one_lt_re`: at the boundary
 point $z = 1, s = 1, a = 1$, the harmonic series $\sum_{n=0}^{\infty} 1 / (n + 1)$ is not summable.

@@ -52,6 +52,8 @@ nil two-sided ideals.
   1999, DOI: `10.1007/978-1-4612-0525-8`.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics
   **131**, Springer, 2001, DOI: `10.1007/978-1-4419-8616-0`.
+* O. Bezushchak, *Derivations of rings of infinite matrices*, arXiv:2310.11509 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

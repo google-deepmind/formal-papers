@@ -87,6 +87,12 @@ finite field $F$ of cardinality $q = \lvert F\rvert$:
   `ReedMuller.finrank_reedMullerCode_zmod_three_one_two`,
   `ReedMuller.hammingMinDist_reedMullerCode_zmod_three_one_two`,
   `ReedMuller.hammingMinDist_reedMullerCode_zmod_three_three_two`.
+
+## References
+
+* Sudhir R. Ghorpade, Rati Ludhani, *On the Minimum Distance, Minimum Weight Codewords, and the
+  Dimension of Projective Reed-Muller Codes*, arXiv:2309.10196 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -150,9 +156,9 @@ theorem injective_evalFuncLinearMap_restrictTotalDegree (F : Type*) [Field F] [F
       ((evalFuncLinearMap F m).domRestrict (MvPolynomial.restrictTotalDegree (Fin m) F r)) := by
   intro f g hfg
   let f' : reducedMvPolySubmodule F m :=
-    ⟨f.1, restrictTotalDegree_le_reducedMvPolySubmodule F m hr f.2⟩
+    ⟨f.val, restrictTotalDegree_le_reducedMvPolySubmodule F m hr f.property⟩
   let g' : reducedMvPolySubmodule F m :=
-    ⟨g.1, restrictTotalDegree_le_reducedMvPolySubmodule F m hr g.2⟩
+    ⟨g.val, restrictTotalDegree_le_reducedMvPolySubmodule F m hr g.property⟩
   have heq : reducedMvPolyEvalEquiv F m f' = reducedMvPolyEvalEquiv F m g' := by
     ext x
     rw [reducedMvPolyEvalEquiv_apply, reducedMvPolyEvalEquiv_apply]
@@ -190,7 +196,7 @@ def restrictTotalDegreeEvalEquiv (F : Type*) [Field F] [Fintype F] (m : ℕ) {r 
 @[simp]
 theorem coe_restrictTotalDegreeEvalEquiv_apply (F : Type*) [Field F] [Fintype F] (m : ℕ)
     {r : ℕ} (hr : r < Fintype.card F) (f : MvPolynomial.restrictTotalDegree (Fin m) F r) :
-    (restrictTotalDegreeEvalEquiv F m hr f : (Fin m → F) → F) = evalFuncLinearMap F m f.1 :=
+    (restrictTotalDegreeEvalEquiv F m hr f : (Fin m → F) → F) = evalFuncLinearMap F m f.val :=
   (rfl)
 
 /-- In the low-degree regime `r < Fintype.card F`, the dimension of the generalized Reed–Muller
@@ -209,18 +215,19 @@ theorem card_reducedExponentsLE_of_lt {q m r : ℕ} (hr : r < q) :
   have hdeg_eq : ∀ s : Fin m →₀ ℕ, s.degree = ∑ j : Fin m, s j := fun s ↦
     Finsupp.sum_fintype s (fun _ e ↦ e) (fun _ ↦ rfl)
   let e : {s : Fin m →₀ ℕ // s.degree ≤ r} ≃ {i // i ∈ reducedExponentsLE q (r : ℤ) m} :=
-    { toFun := fun s ↦ ⟨s.1, mem_reducedExponentsLE_iff.mpr ⟨fun j ↦ by
-          have hj : s.1 j ≤ ∑ k : Fin m, s.1 k :=
+    { toFun := fun s ↦ ⟨s.val, mem_reducedExponentsLE_iff.mpr ⟨fun j ↦ by
+          have hj : s.val j ≤ ∑ k : Fin m, s.val k :=
             Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-          have hs := s.2; rw [hdeg_eq] at hs; omega,
-        by have hs := s.2; rw [hdeg_eq] at hs; rw [← Nat.cast_sum]; exact Int.ofNat_le.mpr hs⟩⟩
-      invFun := fun i ↦ ⟨Finsupp.equivFunOnFinite.symm i.1, by
+          have hs := s.property; rw [hdeg_eq] at hs; omega,
+        by have hs := s.property; rw [hdeg_eq] at hs; rw [← Nat.cast_sum]; exact Int.ofNat_le.mpr
+            hs⟩⟩
+      invFun := fun i ↦ ⟨Finsupp.equivFunOnFinite.symm i.val, by
         rw [hdeg_eq]
-        have hi := (mem_reducedExponentsLE_iff.mp i.2).2
+        have hi := (mem_reducedExponentsLE_iff.mp i.property).2
         rw [← Nat.cast_sum, Int.ofNat_le] at hi
         exact hi⟩
-      left_inv := fun s ↦ Subtype.ext (Finsupp.equivFunOnFinite.symm_apply_apply s.1)
-      right_inv := fun i ↦ Subtype.ext (Finsupp.equivFunOnFinite.apply_symm_apply i.1) }
+      left_inv := fun s ↦ Subtype.ext (Finsupp.equivFunOnFinite.symm_apply_apply s.val)
+      right_inv := fun i ↦ Subtype.ext (Finsupp.equivFunOnFinite.apply_symm_apply i.val) }
   have hcard : #(reducedExponentsLE q (r : ℤ) m) =
       Nat.card {s : Fin m →₀ ℕ // s.degree ≤ r} := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, Nat.card_congr e.symm]
@@ -239,7 +246,7 @@ section CanonicalRepresentative
 via `TauCeti.evalFuncLinearMap F m` recovers `c`. -/
 theorem evalFuncLinearMap_reducedMvPolyEvalEquiv_symm (F : Type*) [Field F] [Fintype F] (m : ℕ)
     (c : (Fin m → F) → F) :
-    evalFuncLinearMap F m ((reducedMvPolyEvalEquiv F m).symm c).1 = c := by
+    evalFuncLinearMap F m ((reducedMvPolyEvalEquiv F m).symm c).val = c := by
   ext x
   rw [evalFuncLinearMap_apply]
   exact eval_reducedMvPolyEvalEquiv_symm F m c x
@@ -249,7 +256,7 @@ whose evaluation equals `c` must coincide with `((reducedMvPolyEvalEquiv F m).sy
 theorem eq_reducedMvPolyEvalEquiv_symm_of_eval_eq {F : Type*} [Field F] [Fintype F] {m : ℕ}
     {f : MvPolynomial (Fin m) F} (hf : f ∈ reducedMvPolySubmodule F m) {c : (Fin m → F) → F}
     (heval : evalFuncLinearMap F m f = c) :
-    f = ((reducedMvPolyEvalEquiv F m).symm c).1 := by
+    f = ((reducedMvPolyEvalEquiv F m).symm c).val := by
   have heq : reducedMvPolyEvalEquiv F m ⟨f, hf⟩ = c := by
     ext x
     rw [reducedMvPolyEvalEquiv_apply, ← evalFuncLinearMap_apply]
@@ -262,7 +269,7 @@ representative has total degree at most `r`. -/
 theorem mem_reedMullerCode_iff_totalDegree_le {F : Type*} [Field F] [Fintype F] {m r : ℕ}
     {c : (Fin m → F) → F} :
     c ∈ reedMullerCode F (r : ℤ) m ↔
-      ((reducedMvPolyEvalEquiv F m).symm c).1.totalDegree ≤ r := by
+      ((reducedMvPolyEvalEquiv F m).symm c).val.totalDegree ≤ r := by
   constructor
   · intro hc
     rw [reedMullerCode_def] at hc
@@ -302,8 +309,8 @@ theorem mem_reedMullerCode_iff_exists_reducedMvPoly {F : Type*} [Field F] [Finty
     c ∈ reedMullerCode F (r : ℤ) m ↔
       ∃ f ∈ reducedMvPolySubmodule F m, f.totalDegree ≤ r ∧ evalFuncLinearMap F m f = c := by
   rw [mem_reedMullerCode_iff_totalDegree_le]
-  exact ⟨fun hdeg ↦ ⟨((reducedMvPolyEvalEquiv F m).symm c).1,
-      ((reducedMvPolyEvalEquiv F m).symm c).2, hdeg,
+  exact ⟨fun hdeg ↦ ⟨((reducedMvPolyEvalEquiv F m).symm c).val,
+      ((reducedMvPolyEvalEquiv F m).symm c).property, hdeg,
       evalFuncLinearMap_reducedMvPolyEvalEquiv_symm F m c⟩,
     fun ⟨f, hf_red, hf_deg, hf_eval⟩ ↦
       eq_reducedMvPolyEvalEquiv_symm_of_eval_eq hf_red hf_eval ▸ hf_deg⟩
@@ -312,7 +319,7 @@ theorem mem_reedMullerCode_iff_exists_reducedMvPoly {F : Type*} [Field F] [Finty
 theorem mem_reedMullerCode_int_iff_totalDegree_le {F : Type*} [Field F] [Fintype F] {m : ℕ}
     {r : ℤ} (hr : 0 ≤ r) {c : (Fin m → F) → F} :
     c ∈ reedMullerCode F r m ↔
-      (((reducedMvPolyEvalEquiv F m).symm c).1.totalDegree : ℤ) ≤ r := by
+      (((reducedMvPolyEvalEquiv F m).symm c).val.totalDegree : ℤ) ≤ r := by
   lift r to ℕ using hr
   rw [mem_reedMullerCode_iff_totalDegree_le, Int.ofNat_le]
 
@@ -321,11 +328,11 @@ theorem mem_reedMullerCode_int_iff_totalDegree_le {F : Type*} [Field F] [Fintype
 theorem mem_reedMullerCode_iff_totalDegree_le_of_ne_zero {F : Type*} [Field F] [Fintype F]
     {m : ℕ} {r : ℤ} {c : (Fin m → F) → F} (hc : c ≠ 0) :
     c ∈ reedMullerCode F r m ↔
-      (((reducedMvPolyEvalEquiv F m).symm c).1.totalDegree : ℤ) ≤ r := by
+      (((reducedMvPolyEvalEquiv F m).symm c).val.totalDegree : ℤ) ≤ r := by
   rcases lt_or_ge r 0 with hr_neg | hr_nonneg
   · rw [reedMullerCode_of_neg F hr_neg m, Submodule.mem_bot]
     refine ⟨fun h0 ↦ absurd h0 hc, fun hle ↦ ?_⟩
-    have hnonneg : (0 : ℤ) ≤ (((reducedMvPolyEvalEquiv F m).symm c).1.totalDegree : ℤ) :=
+    have hnonneg : (0 : ℤ) ≤ (((reducedMvPolyEvalEquiv F m).symm c).val.totalDegree : ℤ) :=
       Nat.cast_nonneg _
     omega
   · exact mem_reedMullerCode_int_iff_totalDegree_le hr_nonneg
@@ -602,11 +609,11 @@ theorem le_hammingNorm_of_mem_reedMullerCode {F : Type*} [Field F] [Fintype F] [
     {c : (Fin m → F) → F} (hc : c ∈ reedMullerCode F (ν : ℤ) m) (hc0 : c ≠ 0) :
     minDistFormula (Fintype.card F) m t s ≤ hammingNorm c := by
   let f := (reducedMvPolyEvalEquiv F m).symm c
-  have hf_deg : f.1.totalDegree ≤ ν := mem_reedMullerCode_iff_totalDegree_le.mp hc
-  have hf0 : f.1 ≠ 0 := fun h0 ↦ hc0 <| by
+  have hf_deg : f.val.totalDegree ≤ ν := mem_reedMullerCode_iff_totalDegree_le.mp hc
+  have hf0 : f.val ≠ 0 := fun h0 ↦ hc0 <| by
     rw [← evalFuncLinearMap_reducedMvPolyEvalEquiv_symm F m c]
     exact (congrArg (evalFuncLinearMap F m) h0).trans (map_zero _)
-  have hbound := le_hammingNorm_evalFuncLinearMap hν_le hν_eq hs f.2 hf0 hf_deg
+  have hbound := le_hammingNorm_evalFuncLinearMap hν_le hν_eq hs f.property hf0 hf_deg
   rwa [evalFuncLinearMap_reducedMvPolyEvalEquiv_symm] at hbound
 
 /-! ### 4. Explicit minimum-weight polynomial and exact `Set.hammingMinDist` -/
@@ -618,7 +625,7 @@ def modelMinWeightPoly (F : Type*) [Field F] [Fintype F] (m t : ℕ) (A : Finset
     MvPolynomial (Fin m) F :=
   if htm : t < m then
     (∏ i : Fin t,
-        (1 - (MvPolynomial.X ⟨i.1, i.2.trans htm⟩ : MvPolynomial (Fin m) F) ^
+        (1 - (MvPolynomial.X ⟨i.val, i.isLt.trans htm⟩ : MvPolynomial (Fin m) F) ^
           (Fintype.card F - 1))) *
       ∏ a ∈ A, (MvPolynomial.X ⟨t, htm⟩ - MvPolynomial.C a)
   else
@@ -630,7 +637,7 @@ theorem modelMinWeightPoly_def (F : Type*) [Field F] [Fintype F] (m t : ℕ) (A 
     modelMinWeightPoly F m t A =
       if htm : t < m then
         (∏ i : Fin t,
-            (1 - (MvPolynomial.X ⟨i.1, i.2.trans htm⟩ : MvPolynomial (Fin m) F) ^
+            (1 - (MvPolynomial.X ⟨i.val, i.isLt.trans htm⟩ : MvPolynomial (Fin m) F) ^
               (Fintype.card F - 1))) *
           ∏ a ∈ A, (MvPolynomial.X ⟨t, htm⟩ - MvPolynomial.C a)
       else
@@ -643,7 +650,7 @@ theorem modelMinWeightPoly_of_lt (F : Type*) [Field F] [Fintype F] {m t : ℕ} (
     (A : Finset F) :
     modelMinWeightPoly F m t A =
       (∏ i : Fin t,
-          (1 - (MvPolynomial.X ⟨i.1, i.2.trans htm⟩ : MvPolynomial (Fin m) F) ^
+          (1 - (MvPolynomial.X ⟨i.val, i.isLt.trans htm⟩ : MvPolynomial (Fin m) F) ^
             (Fintype.card F - 1))) *
         ∏ a ∈ A, (MvPolynomial.X ⟨t, htm⟩ - MvPolynomial.C a) := by
   rw [modelMinWeightPoly_def, dite_eq_left_of_eq_true (eq_true htm)]
@@ -735,7 +742,7 @@ theorem hammingNorm_evalFuncLinearMap_modelMinWeightPoly (F : Type*) [Field F] [
   · rw [minDistFormula_of_lt htm]
     have hmem_iff : ∀ x : Fin m → F,
         MvPolynomial.eval x (modelMinWeightPoly F m t A) ≠ 0 ↔
-          (∀ i : Fin t, x ⟨i.1, i.2.trans htm⟩ = 0) ∧ x ⟨t, htm⟩ ∈ Aᶜ := by
+          (∀ i : Fin t, x ⟨i.val, i.isLt.trans htm⟩ = 0) ∧ x ⟨t, htm⟩ ∈ Aᶜ := by
       intro x
       rw [modelMinWeightPoly_of_lt F htm A, map_mul, mul_ne_zero_iff, MvPolynomial.eval_prod,
         MvPolynomial.eval_prod, Finset.prod_ne_zero_iff, Finset.prod_ne_zero_iff,
@@ -757,29 +764,29 @@ theorem hammingNorm_evalFuncLinearMap_modelMinWeightPoly (F : Type*) [Field F] [
     let e : ↥(Aᶜ) × (Fin (m - t - 1) → F) ≃ ↥S :=
       { toFun := fun ⟨u, z⟩ ↦
           ⟨fun j : Fin m ↦
-            if hj_lt : j.1 < t then 0
-            else if hj_eq : j.1 = t then u.1
-            else z ⟨j.1 - (t + 1), by omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hmem_iff _).mpr ⟨fun i ↦ by simp [i.2],
-            by simp [u.2]⟩⟩⟩
+            if hj_lt : j.val < t then 0
+            else if hj_eq : j.val = t then u.val
+            else z ⟨j.val - (t + 1), by omega⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hmem_iff _).mpr ⟨fun i ↦ by simp [i.isLt],
+            by simp [u.property]⟩⟩⟩
         invFun := fun ⟨x, hx⟩ ↦
           let hx' := (hmem_iff x).mp (Finset.mem_filter.mp hx).2
-          (⟨x ⟨t, htm⟩, hx'.2⟩, fun k : Fin (m - t - 1) ↦ x ⟨t + 1 + k.1, by omega⟩)
+          (⟨x ⟨t, htm⟩, hx'.2⟩, fun k : Fin (m - t - 1) ↦ x ⟨t + 1 + k.val, by omega⟩)
         left_inv := fun ⟨u, z⟩ ↦ by
           ext : 1
           · ext; simp
           · ext k
-            have hnot_lt : ¬ t + 1 + k.1 < t := by omega
-            have hnot_eq : ¬ t + 1 + k.1 = t := by omega
-            have hsub : t + 1 + k.1 - (t + 1) = k.1 := by omega
+            have hnot_lt : ¬ t + 1 + k.val < t := by omega
+            have hnot_eq : ¬ t + 1 + k.val = t := by omega
+            have hsub : t + 1 + k.val - (t + 1) = k.val := by omega
             simp [hnot_lt, hnot_eq, hsub]
         right_inv := fun ⟨x, hx⟩ ↦ by
           have hx' := (hmem_iff x).mp (Finset.mem_filter.mp hx).2
           ext j
-          change (if hj_lt : j.1 < t then 0 else if hj_eq : j.1 = t then x ⟨t, htm⟩
-            else x ⟨t + 1 + (j.1 - (t + 1)), _⟩) = x j
+          change (if hj_lt : j.val < t then 0 else if hj_eq : j.val = t then x ⟨t, htm⟩
+            else x ⟨t + 1 + (j.val - (t + 1)), _⟩) = x j
           split_ifs with hj_lt hj_eq
-          · exact (hx'.1 ⟨j.1, hj_lt⟩).symm
+          · exact (hx'.1 ⟨j.val, hj_lt⟩).symm
           · congr 1; exact Fin.ext hj_eq.symm
           · congr 1; exact Fin.ext (by dsimp only; omega) }
     rw [← Fintype.card_coe, Fintype.card_congr e.symm, Fintype.card_prod, Fintype.card_coe,

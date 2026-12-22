@@ -35,6 +35,11 @@ chi-squared Cramér--Chernoff tail bound from `ChiSquaredLimit`.
 * `ProbabilityTheory.tendsto_rpow_neg_three_halves_mul_log_twBetaLaw_Ioi`,
   `ProbabilityTheory.tendsto_rpow_neg_three_halves_mul_log_twBetaLaw_Ici`: exact
   `-(2 / 3 : ℝ) * β` right-tail convergence theorems.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1106,7 +1111,7 @@ private lemma measureReal_bad_chiSq_le {A B : ℝ} (hA : 0 ≤ A) (hAB : A < B)
       rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable hm_inv.aemeasurable hsub.aemeasurable]
     rw [hmap_eq, hsub.map_eq, gaussianReal_map_const_mul, mul_zero]
     congr 1; ext
-    simp [NNReal.coe_mul, coe_nndist, Real.dist_eq, hcoe_diff, abs_of_pos hh_pos, inv_pow,
+    simp [NNReal.coe_mul, Real.dist_eq, hcoe_diff, abs_of_pos hh_pos, inv_pow,
       Real.sq_sqrt hh_pos.le, inv_mul_cancel₀ hh_pos.ne']
   have hlaw_chi := TauCeti.Probability.iIndepFun.hasLaw_sum_sq_gaussian hind_fin hlaw_Z
   rw [Fintype.card_fin] at hlaw_chi
@@ -1417,7 +1422,7 @@ theorem eventually_rpow_neg_three_halves_mul_log_twBetaLaw_Ioi_le {β : ℝ} (h�
     · simp [A_blk]
     · have hexp_le : Real.exp (-R_rate * (a + A_blk j) ^ (3 / 2 : ℝ)) ≤
           Real.exp (-R_rate * a ^ (3 / 2 : ℝ)) * (Real.exp (-R_rate)) ^ (j - 1) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
         exact Real.exp_le_exp.mpr (by
           linarith [mul_le_mul_of_nonneg_left (rpow_three_halves_add_nat_le ha1 j) hR_pos.le])
       simp only [hj, ↓reduceIte]

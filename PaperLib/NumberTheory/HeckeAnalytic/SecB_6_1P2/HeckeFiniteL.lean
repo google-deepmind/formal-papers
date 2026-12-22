@@ -279,18 +279,18 @@ theorem tsum_absNorm_rpow_neg_le_finrank_mul {σ : ℝ} (hσ : 1 < σ) :
 For any unitary ideal weight `w` and any `s : ℂ` with `1 < s.re`,
 `‖w.1.primePowSum s‖ ≤ [K : ℚ] * (3 + 1 / (s.re - 1))`. -/
 theorem norm_primePowSum_unitary_le (w : TauCeti.UnitaryIdealWeight K) {s : ℂ} (hs : 1 < s.re) :
-    ‖w.1.primePowSum s‖ ≤ (Module.finrank ℚ K : ℝ) * (3 + 1 / (s.re - 1)) := by
+    ‖w.val.primePowSum s‖ ≤ (Module.finrank ℚ K : ℝ) * (3 + 1 / (s.re - 1)) := by
   have hsum_id := TauCeti.summable_idealTerm_of_unitary_of_one_lt_re w hs
   rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum_id
   rw [TauCeti.MultiplicativeIdealWeight.primePowSum_def,
-    w.1.tsum_prime_pow_eq_tsum_neg_log_one_sub hsum_id]
+    w.val.tsum_prime_pow_eq_tsum_neg_log_one_sub hsum_id]
   have hsum_p := TauCeti.summable_absNorm_rpow_primes_of_one_lt (K := K) hs
   have hsum_p2 := TauCeti.summable_absNorm_rpow_primes_of_one_lt (K := K) one_lt_two
   have hterm : ∀ P : HeightOneSpectrum (𝓞 K),
-      ‖-Complex.log (1 - w.1 P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s)‖ ≤
+      ‖-Complex.log (1 - w.val P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s)‖ ≤
         (Ideal.absNorm P.asIdeal : ℝ) ^ (-s.re) + (Ideal.absNorm P.asIdeal : ℝ) ^ (-(2 : ℝ)) := by
     intro P
-    set x : ℂ := w.1 P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s
+    set x : ℂ := w.val P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s
     have hN2 : (2 : ℝ) ≤ (Ideal.absNorm P.asIdeal : ℝ) := TauCeti.two_le_absNorm_asIdeal_real P
     have hNpos : 0 < Ideal.absNorm P.asIdeal := by
       have : (0 : ℝ) < (Ideal.absNorm P.asIdeal : ℝ) := by linarith
@@ -321,7 +321,7 @@ theorem norm_primePowSum_unitary_le (w : TauCeti.UnitaryIdealWeight K) {s : ℂ}
 /-- For `1 < s.re ≤ 2`, `‖w.1.primePowSum s‖ ≤ 4 * [K : ℚ] / (s.re - 1)`. -/
 theorem norm_primePowSum_unitary_le_div (w : TauCeti.UnitaryIdealWeight K) {s : ℂ}
     (hs1 : 1 < s.re) (hs2 : s.re ≤ 2) :
-    ‖w.1.primePowSum s‖ ≤ 4 * (Module.finrank ℚ K : ℝ) / (s.re - 1) := by
+    ‖w.val.primePowSum s‖ ≤ 4 * (Module.finrank ℚ K : ℝ) / (s.re - 1) := by
   have h := norm_primePowSum_unitary_le w hs1
   have hpos : 0 < s.re - 1 := sub_pos.mpr hs1
   have h1 : 3 ≤ 3 / (s.re - 1) := by
@@ -329,7 +329,7 @@ theorem norm_primePowSum_unitary_le_div (w : TauCeti.UnitaryIdealWeight K) {s : 
   have h2 : 3 + 1 / (s.re - 1) ≤ 4 / (s.re - 1) := by
     have : 3 / (s.re - 1) + 1 / (s.re - 1) = 4 / (s.re - 1) := by ring
     linarith
-  calc ‖w.1.primePowSum s‖
+  calc ‖w.val.primePowSum s‖
       ≤ (Module.finrank ℚ K : ℝ) * (3 + 1 / (s.re - 1)) := h
     _ ≤ (Module.finrank ℚ K : ℝ) * (4 / (s.re - 1)) :=
         mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _)
@@ -357,27 +357,27 @@ theorem norm_logDeriv_LSeries_unitary_le_of_one_lt_re (w : TauCeti.UnitaryIdealW
     have hre : |z.re - s.re| ≤ ρ := (Complex.abs_re_le_norm (z - s)).trans h1
     dsimp only [ρ] at hre ⊢
     linarith [(abs_le.mp hre).1]
-  have hdiff_on : DifferentiableOn ℂ w.1.primePowSum (closedBall s ρ) := by
+  have hdiff_on : DifferentiableOn ℂ w.val.primePowSum (closedBall s ρ) := by
     intro z hz
     have hz1 := hsub_gt1 z hz
     have hd := TauCeti.MultiplicativeIdealWeight.hasDerivAt_primePowSum
-      (w := w.1) (fun I ↦ w.norm_le_one I)
-      (C := LSeries (TauCeti.normCoeff K w.1.toIdealArithmeticFunction))
+      (w := w.val) (fun I ↦ w.norm_le_one I)
+      (C := LSeries (TauCeti.normCoeff K w.val.toIdealArithmeticFunction))
       (fun _ _ ↦ rfl) hz1
     exact hd.differentiableAt.differentiableWithinAt
-  have hdiffcl : DiffContOnCl ℂ w.1.primePowSum (ball s ρ) :=
+  have hdiffcl : DiffContOnCl ℂ w.val.primePowSum (ball s ρ) :=
     ⟨hdiff_on.mono ball_subset_closedBall,
       hdiff_on.continuousOn.mono (by rw [closure_ball s hρ.ne'])⟩
-  have hderiv_s : deriv w.1.primePowSum s =
+  have hderiv_s : deriv w.val.primePowSum s =
       logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) s := by
     have hd := TauCeti.MultiplicativeIdealWeight.hasDerivAt_primePowSum
-      (w := w.1) (fun I ↦ w.norm_le_one I)
+      (w := w.val) (fun I ↦ w.norm_le_one I)
       (C := LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction))
       (fun z _ ↦ by rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]) hs
     exact hd.deriv
   rw [← hderiv_s]
   have hbd : ∀ z ∈ sphere s ρ,
-      ‖w.1.primePowSum z‖ ≤ (Module.finrank ℚ K : ℝ) * (3 + 2 / (s.re - 1)) := by
+      ‖w.val.primePowSum z‖ ≤ (Module.finrank ℚ K : ℝ) * (3 + 2 / (s.re - 1)) := by
     intro z hz
     have hz_cl : z ∈ closedBall s ρ := sphere_subset_closedBall hz
     have hz1 := hsub_gt1 z hz_cl
@@ -727,11 +727,11 @@ theorem norm_logDeriv_le_log_sq_of_zeroFreeProfile
     have hV : -(C_V * Real.log T) ≤ Real.log ‖f s₀‖ := by
       have hsum_id := TauCeti.summable_idealTerm_of_unitary_of_one_lt_re w hs₀_gt1
       rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum_id
-      have hexp : Complex.exp (w.1.primePowSum s₀) = f s₀ := by
+      have hexp : Complex.exp (w.val.primePowSum s₀) = f s₀ := by
         rw [hf_eq hs₀_gt1, TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
           TauCeti.MultiplicativeIdealWeight.primePowSum_def]
-        exact w.1.exp_tsum_prime_pow_eq_LSeries hsum_id
-      have hlog_eq : Real.log ‖f s₀‖ = (w.1.primePowSum s₀).re := by
+        exact w.val.exp_tsum_prime_pow_eq_LSeries hsum_id
+      have hlog_eq : Real.log ‖f s₀‖ = (w.val.primePowSum s₀).re := by
         rw [← hexp, Complex.norm_exp, Real.log_exp]
       rw [hlog_eq]
       have hnorm_p := norm_primePowSum_unitary_le_div w hs₀_gt1 hs₀_le2
@@ -748,7 +748,7 @@ theorem norm_logDeriv_le_log_sq_of_zeroFreeProfile
                 have h1 : 4 * (Module.finrank ℚ K : ℝ) * Mη / α ≤ C_V := by
                   dsimp only [C_V]; linarith
                 exact mul_le_mul_of_nonneg_right h1 hlogT_pos.le
-      have hre_ge : -‖w.1.primePowSum s₀‖ ≤ (w.1.primePowSum s₀).re :=
+      have hre_ge : -‖w.val.primePowSum s₀‖ ≤ (w.val.primePowSum s₀).re :=
         neg_le_of_abs_le (Complex.abs_re_le_norm _)
       linarith
     have hbc := norm_logDeriv_le_of_zeroFree_ball hr₁_nn hr₁_lt_r₂ hg_diff hg_ne hU hV hs_in_D1

@@ -129,7 +129,7 @@ theorem IsZFCModel.add_lt_of_isInnerModelCardinal {M : ZFClass.{u}} (hM : M.IsZF
         htr hzf.satisfiesComprehension hθ.1
     let R := ZFSet.epsRel S
     have hRM : R ∈ M := hzf.epsRel_mem hSM
-    have hRwf : WellFounded (fun u v : S ↦ ZFSet.pair u.1 v.1 ∈ R) := ZFSet.wellFounded_epsRel S
+    have hRwf : WellFounded (fun u v : S ↦ ZFSet.pair u.val v.val ∈ R) := ZFSet.wellFounded_epsRel S
     have hRtri : ∀ x ∈ S, ∀ y ∈ S, ZFSet.pair x y ∈ R ∨ x = y ∨ ZFSet.pair y x ∈ R := by
       intro x hx y hy
       obtain ⟨ξ, _, rfl⟩ := Ordinal.mem_toZFSet_iff.mp (ZFSet.sep_subset hx)
@@ -311,10 +311,10 @@ section TransitiveAtomicForcing
 
 private theorem uDef_pairPairMem :
     UniformDef IsTransitiveClass.{u} 4
-      (fun _ xs ↦ ZFSet.pair (ZFSet.pair (xs 0).1 (xs 1).1) (xs 2).1 ∈ (xs 3).1) :=
+      (fun _ xs ↦ ZFSet.pair (ZFSet.pair (xs 0).val (xs 1).val) (xs 2).val ∈ (xs 3).val) :=
   UniformDef.congr (fun _ htr xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    exact ⟨fun h ↦ ⟨⟨_, pfa_pairL_mem htr (htr.mem_of_mem (xs 3).2 h)⟩, rfl, h⟩,
+    exact ⟨fun h ↦ ⟨⟨_, pfa_pairL_mem htr (htr.mem_of_mem (xs 3).property h)⟩, rfl, h⟩,
       fun ⟨_, hu, h⟩ ↦ hu ▸ h⟩)
     (UniformDef.ex ((uDef_isPair.relabel ![1, 2, 0]).and (uDef_pairMem.relabel ![0, 3, 4])))
 
@@ -331,24 +331,25 @@ private def FSubStep (pSet leSet c d F S : ZFSet.{u}) : Prop :=
 
 private theorem uDef_fSubBody :
     UniformDef IsTransitiveClass.{u} 6
-      (fun _ xs ↦ FSubBody (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1 (xs 5).1) :=
+      (fun _ xs ↦ FSubBody (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val (xs 5).val) :=
   UniformDef.congr (fun M htr xs ↦ by
     simp only [FSubBody, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦
       ⟨fun h π s hπs hs r hr hrq hrs ↦ ?_, fun h π s hπs hs r hr hrq hrs ↦ ?_⟩
     · obtain ⟨u, hu, hur, π', s', hπ's', hs', hus', ⟨S₁, h1, hu1⟩, ⟨S₂, h2, hu2⟩⟩ :=
-        h π.1 s.1 hπs hs r.1 hr hrq hrs
-      exact ⟨⟨u, htr.mem_of_mem (xs 0).2 hu⟩, hu, hur,
-        ⟨π', pfa_pairL_mem htr (htr.mem_of_mem (xs 3).2 hπ's')⟩,
-        ⟨s', htr.mem_of_mem (xs 0).2 hs'⟩, hπ's', hs', hus',
-        ⟨⟨S₁, pfa_pairR_mem htr (htr.mem_of_mem (xs 4).2 h1)⟩, h1, hu1⟩,
-        ⟨⟨S₂, pfa_pairR_mem htr (htr.mem_of_mem (xs 4).2 h2)⟩, h2, hu2⟩⟩
+        h π.val s.val hπs hs r.val hr hrq hrs
+      exact ⟨⟨u, htr.mem_of_mem (xs 0).property hu⟩, hu, hur,
+        ⟨π', pfa_pairL_mem htr (htr.mem_of_mem (xs 3).property hπ's')⟩,
+        ⟨s', htr.mem_of_mem (xs 0).property hs'⟩, hπ's', hs', hus',
+        ⟨⟨S₁, pfa_pairR_mem htr (htr.mem_of_mem (xs 4).property h1)⟩, h1, hu1⟩,
+        ⟨⟨S₂, pfa_pairR_mem htr (htr.mem_of_mem (xs 4).property h2)⟩, h2, hu2⟩⟩
     · obtain ⟨u, hu, hur, π', s', hπ's', hs', hus', ⟨S₁, h1, hu1⟩, ⟨S₂, h2, hu2⟩⟩ :=
-        h ⟨π, pfa_pairL_mem htr (htr.mem_of_mem (xs 2).2 hπs)⟩
-          ⟨s, htr.mem_of_mem (xs 0).2 hs⟩ hπs hs
-          ⟨r, htr.mem_of_mem (xs 0).2 hr⟩ hr hrq hrs
-      exact ⟨u.1, hu, hur, π'.1, s'.1, hπ's', hs', hus', ⟨S₁.1, h1, hu1⟩, ⟨S₂.1, h2, hu2⟩⟩) <|
+        h ⟨π, pfa_pairL_mem htr (htr.mem_of_mem (xs 2).property hπs)⟩
+          ⟨s, htr.mem_of_mem (xs 0).property hs⟩ hπs hs
+          ⟨r, htr.mem_of_mem (xs 0).property hr⟩ hr hrq hrs
+      exact ⟨u.val, hu, hur, π'.val, s'.val, hπ's', hs', hus', ⟨S₁.val, h1, hu1⟩, ⟨S₂.val, h2,
+          hu2⟩⟩) <|
     (UniformDef.of_mem 5 0).and <|
     UniformDef.all <| UniformDef.all <|
       (uDef_pairMem.relabel ![1, 0, 4]).imp <|
@@ -371,16 +372,16 @@ private theorem uDef_fSubBody :
 
 private theorem uDef_fSubStep :
     UniformDef IsTransitiveClass.{u} 6
-      (fun _ xs ↦ FSubStep (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1 (xs 5).1) :=
+      (fun _ xs ↦ FSubStep (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val (xs 5).val) :=
   UniformDef.congr (fun M htr xs ↦ by
     simp only [FSubStep, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     constructor
-    · intro h q; exact h q.1
+    · intro h q; exact h q.val
     · intro h q
       constructor
-      · intro hq; exact (h ⟨q, htr.mem_of_mem (xs 5).2 hq⟩).mp hq
-      · intro hb; exact (h ⟨q, htr.mem_of_mem (xs 0).2 hb.1⟩).mpr hb) <|
+      · intro hq; exact (h ⟨q, htr.mem_of_mem (xs 5).property hq⟩).mp hq
+      · intro hb; exact (h ⟨q, htr.mem_of_mem (xs 0).property hb.1⟩).mpr hb) <|
     UniformDef.all ((UniformDef.of_mem 0 6).iff (uDef_fSubBody.relabel ![1, 2, 3, 4, 5, 0]))
 
 private noncomputable def fPairRank (z : ZFSet.{u} × ZFSet.{u}) : Ordinal.{u} :=
@@ -495,7 +496,7 @@ theorem hasForcesMem_iff {C : ZFClass.{u}} {pSet leSet p σ τ : ZFSet.{u}} :
 /-- `HasForcesSub` is uniformly definable across all transitive classes. -/
 theorem uDef_hasForcesSub :
     UniformDef IsTransitiveClass.{u} 5
-      (fun C xs ↦ HasForcesSub C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+      (fun C xs ↦ HasForcesSub C (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [hasForcesSub_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
@@ -503,18 +504,19 @@ theorem uDef_hasForcesSub :
     · rintro ⟨T, hTC, F, hFC, P₀, hP₀C, T₂, hT₂C, hTtr, hσT, hτT, hP₀spec, hT₂eq, hFfunc,
         hFstep, S, hS, hpS⟩
       refine ⟨⟨T, hTC⟩, ⟨F, hFC⟩, ⟨P₀, hP₀C⟩, ⟨T₂, hT₂C⟩, hTtr, hσT, hτT, ?_, hT₂eq, hFfunc,
-        fun c d S' hc hd hS' ↦ hFstep c.1 hc d.1 hd S'.1 hS',
+        fun c d S' hc hd hS' ↦ hFstep c.val hc d.val hd S'.val hS',
         ⟨S, pfa_pairR_mem htr (htr.mem_of_mem hFC hS)⟩, hS, hpS⟩
       exact ZFSet.ext fun z ↦ by
         rw [mem_powersetM_iff]
         exact ⟨fun hz ↦ ⟨(hP₀spec z (htr.mem_of_mem hP₀C hz)).mp hz, htr.mem_of_mem hP₀C hz⟩,
           fun ⟨hsub, hzC⟩ ↦ (hP₀spec z hzC).mpr hsub⟩
     · rintro ⟨T, F, P₀, T₂, hTtr, hσT, hτT, hP₀eq, hT₂eq, hFfunc, hFstep, S, hS, hpS⟩
-      refine ⟨T.1, T.2, F.1, F.2, P₀.1, P₀.2, T₂.1, T₂.2, hTtr, hσT, hτT,
+      refine ⟨T.val, T.property, F.val, F.property, P₀.val, P₀.property, T₂.val, T₂.property,
+          hTtr, hσT, hτT,
         fun z hzC ↦ by rw [hP₀eq, mem_powersetM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hzC⟩⟩,
         hT₂eq, hFfunc, fun c hc d hd S' hS' ↦
-          hFstep ⟨c, htr.mem_of_mem T.2 hc⟩ ⟨d, htr.mem_of_mem T.2 hd⟩
-            ⟨S', pfa_pairR_mem htr (htr.mem_of_mem F.2 hS')⟩ hc hd hS', S.1, hS, hpS⟩) <|
+          hFstep ⟨c, htr.mem_of_mem T.property hc⟩ ⟨d, htr.mem_of_mem T.property hd⟩
+            ⟨S', pfa_pairR_mem htr (htr.mem_of_mem F.property hS')⟩ hc hd hS', S.val, hS, hpS⟩) <|
     UniformDef.ex <| UniformDef.ex <| UniformDef.ex <| UniformDef.ex <|
       (uDef_isTransitive.relabel ![3]).and <|
       (UniformDef.of_mem 7 3).and <|
@@ -532,25 +534,25 @@ theorem uDef_hasForcesSub :
 /-- `HasForcesEq` is uniformly definable across all transitive classes. -/
 theorem uDef_hasForcesEq :
     UniformDef IsTransitiveClass.{u} 5
-      (fun C xs ↦ HasForcesEq C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+      (fun C xs ↦ HasForcesEq C (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val) :=
   UniformDef.congr (fun _ _ _ ↦ Iff.rfl)
     (uDef_hasForcesSub.and (uDef_hasForcesSub.relabel ![0, 1, 2, 4, 3]))
 
 /-- `HasForcesMem` is uniformly definable across all transitive classes. -/
 theorem uDef_hasForcesMem :
     UniformDef IsTransitiveClass.{u} 5
-      (fun C xs ↦ HasForcesMem C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+      (fun C xs ↦ HasForcesMem C (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [hasForcesMem_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦ ⟨fun h q hq hqp ↦ ?_, fun h q hq hqp ↦ ?_⟩
-    · obtain ⟨r, hr, hrq, π', s', hπ's', hs', hrs', hEq⟩ := h q.1 hq hqp
-      exact ⟨⟨r, htr.mem_of_mem (xs 0).2 hr⟩, hr, hrq,
-        ⟨π', pfa_pairL_mem htr (htr.mem_of_mem (xs 4).2 hπ's')⟩,
-        ⟨s', htr.mem_of_mem (xs 0).2 hs'⟩, hπ's', hs', hrs', hEq⟩
+    · obtain ⟨r, hr, hrq, π', s', hπ's', hs', hrs', hEq⟩ := h q.val hq hqp
+      exact ⟨⟨r, htr.mem_of_mem (xs 0).property hr⟩, hr, hrq,
+        ⟨π', pfa_pairL_mem htr (htr.mem_of_mem (xs 4).property hπ's')⟩,
+        ⟨s', htr.mem_of_mem (xs 0).property hs'⟩, hπ's', hs', hrs', hEq⟩
     · obtain ⟨r, hr, hrq, π', s', hπ's', hs', hrs', hEq⟩ :=
-        h ⟨q, htr.mem_of_mem (xs 0).2 hq⟩ hq hqp
-      exact ⟨r.1, hr, hrq, π'.1, s'.1, hπ's', hs', hrs', hEq⟩) <|
+        h ⟨q, htr.mem_of_mem (xs 0).property hq⟩ hq hqp
+      exact ⟨r.val, hr, hrq, π'.val, s'.val, hπ's', hs', hrs', hEq⟩) <|
     (UniformDef.of_mem 2 0).and <|
     UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
       (uDef_pairMem.relabel ![0, 3, 2]).imp <|
@@ -804,11 +806,12 @@ theorem UltCollapse.hasForcesSub_N_iff {M : ZFClass.{u}} (hM : M.IsZFCModel)
   refine ⟨HasForcesSub.forcesSub, fun hfor ↦ ?_⟩
   have hTblDef : UniformDef IsTransitiveClass.{u} 0 fun C _ ↦
       ∀ pSet leSet σ τ : C, ∃ T F P₀ T₂ : C,
-        T.1.IsTransitive ∧ σ.1 ∈ T.1 ∧ τ.1 ∈ T.1 ∧
-        P₀.1 = powersetM C pSet.1 ∧ T₂.1 = T.1.prod T.1 ∧
-        ZFSet.IsFunc T₂.1 P₀.1 F.1 ∧
-        ∀ c d S : C, c.1 ∈ T.1 → d.1 ∈ T.1 → ZFSet.pair (ZFSet.pair c.1 d.1) S.1 ∈ F.1 →
-          FSubStep pSet.1 leSet.1 c.1 d.1 F.1 S.1 :=
+        T.val.IsTransitive ∧ σ.val ∈ T.val ∧ τ.val ∈ T.val ∧
+        P₀.val = powersetM C pSet.val ∧ T₂.val = T.val.prod T.val ∧
+        ZFSet.IsFunc T₂.val P₀.val F.val ∧
+        ∀ c d S : C, c.val ∈ T.val → d.val ∈ T.val →
+            ZFSet.pair (ZFSet.pair c.val d.val) S.val ∈ F.val →
+          FSubStep pSet.val leSet.val c.val d.val F.val S.val :=
     UniformDef.all <| UniformDef.all <| UniformDef.all <| UniformDef.all <|
       UniformDef.ex <| UniformDef.ex <| UniformDef.ex <| UniformDef.ex <|
         (uDef_isTransitive.relabel ![3]).and <|
@@ -824,29 +827,31 @@ theorem UltCollapse.hasForcesSub_N_iff {M : ZFClass.{u}} (hM : M.IsZFCModel)
           (uDef_fSubStep.relabel ![10, 9, 2, 1, 5, 0]))
   have hTblV : ∀ pSet leSet σ τ : setClass (rankSlice M θ),
       ∃ T F P₀ T₂ : setClass (rankSlice M θ),
-        T.1.IsTransitive ∧ σ.1 ∈ T.1 ∧ τ.1 ∈ T.1 ∧
-        P₀.1 = powersetM (setClass (rankSlice M θ)) pSet.1 ∧ T₂.1 = T.1.prod T.1 ∧
-        ZFSet.IsFunc T₂.1 P₀.1 F.1 ∧
-        ∀ c d S : setClass (rankSlice M θ), c.1 ∈ T.1 → d.1 ∈ T.1 →
-          ZFSet.pair (ZFSet.pair c.1 d.1) S.1 ∈ F.1 →
-          FSubStep pSet.1 leSet.1 c.1 d.1 F.1 S.1 := by
+        T.val.IsTransitive ∧ σ.val ∈ T.val ∧ τ.val ∈ T.val ∧
+        P₀.val = powersetM (setClass (rankSlice M θ)) pSet.val ∧ T₂.val = T.val.prod T.val ∧
+        ZFSet.IsFunc T₂.val P₀.val F.val ∧
+        ∀ c d S : setClass (rankSlice M θ), c.val ∈ T.val → d.val ∈ T.val →
+          ZFSet.pair (ZFSet.pair c.val d.val) S.val ∈ F.val →
+          FSubStep pSet.val leSet.val c.val d.val F.val S.val := by
     intro p0 le0 σ0 τ0
     obtain ⟨T, hTθ, F, hFθ, P₀, hP₀θ, T₂, hT₂θ, hTtr, hσT, hτT, hP₀spec, hT₂eq, hFfunc,
-      hFstep, _⟩ := exists_fSub_table_in_rankSlice hM hωθ hθ p0.2 le0.2 σ0.2 τ0.2
+      hFstep, _⟩ := exists_fSub_table_in_rankSlice hM hωθ hθ p0.property le0.property σ0.property
+          τ0.property
     refine ⟨⟨T, hTθ⟩, ⟨F, hFθ⟩, ⟨P₀, hP₀θ⟩, ⟨T₂, hT₂θ⟩, hTtr, hσT, hτT, ?_, hT₂eq, hFfunc,
-      fun c d S hc hd hS ↦ hFstep c.1 hc d.1 hd S.1 hS⟩
+      fun c d S hc hd hS ↦ hFstep c.val hc d.val hd S.val hS⟩
     ext z; rw [mem_powersetM_iff]
     exact ⟨fun hz ↦ ⟨(hP₀spec z (hVθtr P₀ hP₀θ hz)).mp hz, hVθtr P₀ hP₀θ hz⟩,
       fun ⟨hsub, hzθ⟩ ↦ (hP₀spec z hzθ).mpr hsub⟩
   have hTblN := (uc.elementary_uniformDef hM hU hVθM hVθtr hempθ hTblDef Fin.elim0).mp hTblV
   obtain ⟨T, F, P₀, T₂, hTtr, hσT, hτT, hP₀eq, hT₂eq, hFfunc, hFstep⟩ :=
     hTblN ⟨pSet, hpN⟩ ⟨leSet, hleN⟩ ⟨σ, hσN⟩ ⟨τ, hτN⟩
-  have hStepAll : ∀ c ∈ T.1, ∀ d ∈ T.1, ∀ S, ZFSet.pair (ZFSet.pair c d) S ∈ F.1 →
-      FSubStep pSet leSet c d F.1 S := fun c hc d hd S hS ↦
-    hFstep ⟨c, uc.hNtr T.1 T.2 hc⟩ ⟨d, uc.hNtr T.1 T.2 hd⟩
-      ⟨S, pfa_pairR_mem uc.hNtr (uc.hNtr F.1 F.2 hS)⟩ hc hd hS
+  have hStepAll : ∀ c ∈ T.val, ∀ d ∈ T.val, ∀ S, ZFSet.pair (ZFSet.pair c d) S ∈ F.val →
+      FSubStep pSet leSet c d F.val S := fun c hc d hd S hS ↦
+    hFstep ⟨c, uc.hNtr T.val T.property hc⟩ ⟨d, uc.hNtr T.val T.property hd⟩
+      ⟨S, pfa_pairR_mem uc.hNtr (uc.hNtr F.val F.property hS)⟩ hc hd hS
   obtain ⟨S, hS, _⟩ := hFfunc.2 _ (hT₂eq ▸ ZFSet.pair_mem_prod.mpr ⟨hσT, hτT⟩)
-  refine ⟨T.1, T.2, F.1, F.2, P₀.1, P₀.2, T₂.1, T₂.2, hTtr, hσT, hτT,
+  refine ⟨T.val, T.property, F.val, F.property, P₀.val, P₀.property, T₂.val, T₂.property, hTtr,
+      hσT, hτT,
     fun z hzN ↦ by rw [hP₀eq, mem_powersetM_iff]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hzN⟩⟩,
     hT₂eq, hFfunc, hStepAll, S, hS, ?_⟩
   exact (fSub_table_match hTtr (hT₂eq ▸ hFfunc.2) hStepAll (σ, τ) hσT hτT S hS p).mpr hfor
@@ -888,7 +893,7 @@ theorem UltCollapse.elementary_rankSlice {M : ZFClass.{u}} (hM : M.IsZFCModel)
     (hR : UniformDef IsTransitiveClass.{u} k R)
     (xs : Fin k → setClass (rankSlice M θ)) :
     R (setClass (rankSlice M θ)) xs ↔
-      R (setClass uc.N) (fun i ↦ ⟨uc.jApp (xs i).1, uc.jApp_mem_N (xs i).2⟩) :=
+      R (setClass uc.N) (fun i ↦ ⟨uc.jApp (xs i).val, uc.jApp_mem_N (xs i).property⟩) :=
   uc.elementary_uniformDef hM hU (hM.isZFModel.pfa_rSlice_mem hθ.1)
     (rankSlice_isTransitive hM.isZFModel.isTransitiveClass θ)
     (empty_mem_rankSlice hM.isZFModel (Ordinal.omega0_pos.trans hωθ)) hR xs
@@ -958,7 +963,7 @@ theorem hasCheckName_iff {C : ZFClass.{u}} {x c : ZFSet.{u}} :
 
 /-- `HasCheckName` is uniformly definable across all transitive classes. -/
 theorem uDef_hasCheckName :
-    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ HasCheckName C (xs 0).1 (xs 1).1) :=
+    UniformDef IsTransitiveClass.{u} 2 (fun C xs ↦ HasCheckName C (xs 0).val (xs 1).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [hasCheckName_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
@@ -966,30 +971,31 @@ theorem uDef_hasCheckName :
     · rintro ⟨T, hTC, F, hFC, hTtr, hxT, hFPF, hFdom, hStep, hxc⟩
       have hempT : (∅ : ZFSet.{u}) ∈ T := by
         obtain ⟨m, _, hmMin⟩ :=
-          (ZFSet.wellFounded_epsRel T).has_min {u : T | True} ⟨⟨(xs 0).1, hxT⟩, trivial⟩
-        have hm0 : m.1 = ∅ := ZFSet.ext fun z ↦
-          ⟨fun hz ↦ (hmMin ⟨z, hTtr m.1 m.2 hz⟩ trivial
-            (ZFSet.pair_mem_epsRel_iff.mpr ⟨hTtr m.1 m.2 hz, m.2, hz⟩)).elim,
+          (ZFSet.wellFounded_epsRel T).has_min {u : T | True} ⟨⟨(xs 0).val, hxT⟩, trivial⟩
+        have hm0 : m.val = ∅ := ZFSet.ext fun z ↦
+          ⟨fun hz ↦ (hmMin ⟨z, hTtr m.val m.property hz⟩ trivial
+            (ZFSet.pair_mem_epsRel_iff.mpr ⟨hTtr m.val m.property hz, m.property, hz⟩)).elim,
            fun h ↦ (ZFSet.notMem_empty _ h).elim⟩
-        exact hm0 ▸ m.2
+        exact hm0 ▸ m.property
       refine ⟨⟨T, hTC⟩, ⟨F, hFC⟩, ⟨∅, htr.mem_of_mem hTC hempT⟩, hTtr, hxT, hFPF, hFdom.symm, rfl,
         fun a y ha hay ↦ ⟨fun z hz ↦ ?_, fun b hb w hbw ↦ ?_⟩, hxc⟩
-      · obtain ⟨b, hba, w, hbw, hzeq⟩ := (hStep a.1 ha y.1 hay).1 z.1 hz
-        exact ⟨⟨b, htr.mem_of_mem a.2 hba⟩, hba,
+      · obtain ⟨b, hba, w, hbw, hzeq⟩ := (hStep a.val ha y.val hay).1 z.val hz
+        exact ⟨⟨b, htr.mem_of_mem a.property hba⟩, hba,
           ⟨w, pfa_pairR_mem htr (htr.mem_of_mem hFC hbw)⟩, hbw, hzeq⟩
-      · obtain ⟨z, hzy, hzeq⟩ := (hStep a.1 ha y.1 hay).2 b.1 hb w.1 hbw
-        exact ⟨⟨z, htr.mem_of_mem y.2 hzy⟩, hzy, hzeq⟩
+      · obtain ⟨z, hzy, hzeq⟩ := (hStep a.val ha y.val hay).2 b.val hb w.val hbw
+        exact ⟨⟨z, htr.mem_of_mem y.property hzy⟩, hzy, hzeq⟩
     · rintro ⟨T, F, e, hTtr, hxT, hFPF, hFdom, he0, hStep, hxc⟩
-      refine ⟨T.1, T.2, F.1, F.2, hTtr, hxT, hFPF, hFdom.symm, fun a ha y hay ↦ ?_, hxc⟩
-      have haC : a ∈ C := htr.mem_of_mem T.2 ha
-      have hyC : y ∈ C := pfa_pairR_mem htr (htr.mem_of_mem F.2 hay)
+      refine ⟨T.val, T.property, F.val, F.property, hTtr, hxT, hFPF, hFdom.symm, fun a ha y hay ↦
+          ?_, hxc⟩
+      have haC : a ∈ C := htr.mem_of_mem T.property ha
+      have hyC : y ∈ C := pfa_pairR_mem htr (htr.mem_of_mem F.property hay)
       refine ⟨fun z hzy ↦ ?_, fun b hba w hbw ↦ ?_⟩
       · obtain ⟨b, hba, w, hbw, hzeq⟩ :=
           (hStep ⟨a, haC⟩ ⟨y, hyC⟩ ha hay).1 ⟨z, htr.mem_of_mem hyC hzy⟩ hzy
-        exact ⟨b.1, hba, w.1, hbw, he0 ▸ hzeq⟩
+        exact ⟨b.val, hba, w.val, hbw, he0 ▸ hzeq⟩
       · obtain ⟨z, hzy, hzeq⟩ := (hStep ⟨a, haC⟩ ⟨y, hyC⟩ ha hay).2
-          ⟨b, htr.mem_of_mem haC hba⟩ hba ⟨w, pfa_pairR_mem htr (htr.mem_of_mem F.2 hbw)⟩ hbw
-        exact ⟨z.1, hzy, he0 ▸ hzeq⟩) <|
+          ⟨b, htr.mem_of_mem haC hba⟩ hba ⟨w, pfa_pairR_mem htr (htr.mem_of_mem F.property hbw)⟩ hbw
+        exact ⟨z.val, hzy, he0 ▸ hzeq⟩) <|
     UniformDef.ex <| UniformDef.ex <| UniformDef.ex <|
       (uDef_isTransitive.relabel ![2]).and <|
       (UniformDef.of_mem 3 2).and <|
@@ -1158,29 +1164,29 @@ theorem UltCollapse.pair_mem_N {M : ZFClass.{u}} (hM : M.IsZFCModel)
     ZFSet.pair a b ∈ uc.N := by
   let hzf := hM.isZFModel
   have hDef : UniformDef IsTransitiveClass.{u} 0
-      (fun C _ ↦ ∀ a b : C, ∃ p : C, p.1 = ZFSet.pair a.1 b.1) :=
+      (fun C _ ↦ ∀ a b : C, ∃ p : C, p.val = ZFSet.pair a.val b.val) :=
     UniformDef.all <| UniformDef.all <| UniformDef.ex (uDef_isPair.relabel ![2, 1, 0])
   have hV : ∀ a b : setClass (rankSlice M θ),
-      ∃ p : setClass (rankSlice M θ), p.1 = ZFSet.pair a.1 b.1 := fun a b ↦ by
+      ∃ p : setClass (rankSlice M θ), p.val = ZFSet.pair a.val b.val := fun a b ↦ by
     have hlt2 : ∀ {γ : Ordinal.{u}}, γ < θ → γ + 2 < θ := fun hγ ↦ by
       have h := hM.add_one_lt_of_isInnerModelCardinal hωθ.le hθ
         (hM.add_one_lt_of_isInnerModelCardinal hωθ.le hθ hγ)
       simpa [add_assoc, one_add_one_eq_two] using h
-    let α := max a.1.rank b.1.rank
-    have hαθ : α < θ := max_lt (ZFSet.mem_vonNeumann.mp (mem_rankSlice_iff.mp a.2).1)
-      (ZFSet.mem_vonNeumann.mp (mem_rankSlice_iff.mp b.2).1)
-    have ha' : a.1 ∈ rankSlice M (α + 1) := mem_rankSlice_iff.mpr
+    let α := max a.val.rank b.val.rank
+    have hαθ : α < θ := max_lt (ZFSet.mem_vonNeumann.mp (mem_rankSlice_iff.mp a.property).1)
+      (ZFSet.mem_vonNeumann.mp (mem_rankSlice_iff.mp b.property).1)
+    have ha' : a.val ∈ rankSlice M (α + 1) := mem_rankSlice_iff.mpr
       ⟨ZFSet.mem_vonNeumann.mpr (Order.lt_succ_of_le (le_max_left _ _)),
-        (mem_rankSlice_iff.mp a.2).2⟩
-    have hb' : b.1 ∈ rankSlice M (α + 1) := mem_rankSlice_iff.mpr
+        (mem_rankSlice_iff.mp a.property).2⟩
+    have hb' : b.val ∈ rankSlice M (α + 1) := mem_rankSlice_iff.mpr
       ⟨ZFSet.mem_vonNeumann.mpr (Order.lt_succ_of_le (le_max_right _ _)),
-        (mem_rankSlice_iff.mp b.2).2⟩
+        (mem_rankSlice_iff.mp b.property).2⟩
     have hp := pair_mem_rankSlice hzf ha' hb'
     have hlt3 : (α + 1) + 2 < θ := hlt2 (hM.add_one_lt_of_isInnerModelCardinal hωθ.le hθ hαθ)
-    exact ⟨⟨ZFSet.pair a.1 b.1, rankSlice_subset_of_le hlt3.le hp⟩, rfl⟩
+    exact ⟨⟨ZFSet.pair a.val b.val, rankSlice_subset_of_le hlt3.le hp⟩, rfl⟩
   obtain ⟨p, hpEq⟩ :=
     (uc.elementary_rankSlice hM hU hωθ hθ hDef Fin.elim0).mp hV ⟨a, haN⟩ ⟨b, hbN⟩
-  exact hpEq ▸ p.2
+  exact hpEq ▸ p.property
 
 /-- On `uc.N`, `checkName ∅ x ∈ uc.N` and `HasCheckName (setClass uc.N) x c ↔ c = checkName ∅ x`. -/
 theorem UltCollapse.checkName_mem_N_and_hasCheckName_iff {M : ZFClass.{u}} (hM : M.IsZFCModel)
@@ -1193,16 +1199,16 @@ theorem UltCollapse.checkName_mem_N_and_hasCheckName_iff {M : ZFClass.{u}} (hM :
       ∀ c : ZFSet.{u},
         HasCheckName (setClass uc.N) x c ↔ c = ZFSet.checkName (∅ : ZFSet.{u}) x := by
   have hTotDef : UniformDef IsTransitiveClass.{u} 0
-      (fun C _ ↦ ∀ x : C, ∃ c : C, HasCheckName C x.1 c.1) :=
+      (fun C _ ↦ ∀ x : C, ∃ c : C, HasCheckName C x.val c.val) :=
     UniformDef.all <| UniformDef.ex (uDef_hasCheckName.relabel ![1, 0])
   have hTotV : ∀ x : setClass (rankSlice M θ),
-      ∃ c : setClass (rankSlice M θ), HasCheckName (setClass (rankSlice M θ)) x.1 c.1 := fun x ↦
-    ⟨⟨ZFSet.checkName (∅ : ZFSet.{u}) x.1, checkName_mem_rankSlice hM hωθ hθ x.2⟩,
-      (hasCheckName_rankSlice_iff hM hωθ hθ x.2).mpr rfl⟩
+      ∃ c : setClass (rankSlice M θ), HasCheckName (setClass (rankSlice M θ)) x.val c.val := fun x ↦
+    ⟨⟨ZFSet.checkName (∅ : ZFSet.{u}) x.val, checkName_mem_rankSlice hM hωθ hθ x.property⟩,
+      (hasCheckName_rankSlice_iff hM hωθ hθ x.property).mpr rfl⟩
   obtain ⟨c, hcHas⟩ :=
     (uc.elementary_rankSlice hM hU hωθ hθ hTotDef Fin.elim0).mp hTotV ⟨x, hxN⟩
-  have hcEq : c.1 = ZFSet.checkName (∅ : ZFSet.{u}) x := hcHas.eq
-  exact ⟨hcEq ▸ c.2, fun d ↦ ⟨HasCheckName.eq, fun hd ↦ hd ▸ hcEq ▸ hcHas⟩⟩
+  have hcEq : c.val = ZFSet.checkName (∅ : ZFSet.{u}) x := hcHas.eq
+  exact ⟨hcEq ▸ c.property, fun d ↦ ⟨HasCheckName.eq, fun hd ↦ hd ▸ hcEq ▸ hcHas⟩⟩
 
 /-- `uc.jApp (checkName ∅ x) = checkName ∅ (uc.jApp x)` for all `x ∈ rankSlice M θ`. -/
 theorem UltCollapse.checkName_jApp {M : ZFClass.{u}} (hM : M.IsZFCModel)

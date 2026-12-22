@@ -132,7 +132,7 @@ private theorem sharp_slab_poincare_slice {m : ℕ}
             rw [← inner_gradient_left, EuclideanSpace.inner_single_right]; simp
         _ = ∇ (φ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) (sliceMap s) i := by
             change fderiv ℝ ((φ : _ → ℝ) ∘ sliceMap) s (EuclideanSpace.single (0 : Fin 1) 1) = _
-            rw [hfd_g.fderiv]; simp [p₀, ← inner_gradient_left, EuclideanSpace.inner_single_right]
+            rw [hfd_g.fderiv]; simp [p₀, ← inner_gradient_left]
     rw [hcomp, Real.norm_eq_abs, sq_abs]
   have hw_grad : ∫ s in (intervalDomain a b : Set _),
       ‖W1p.gradient (w : W1p volume (intervalDomain a b) 2) s‖ ^ 2 =
@@ -193,20 +193,20 @@ theorem sharp_slab_poincare_w1p0 {d : ℕ} {Omega : Opens (EuclideanSpace ℝ (F
     let proj_i : EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ := EuclideanSpace.proj i
     let μΩ : Measure (EuclideanSpace ℝ (Fin (m + 1))) := volume.restrict Omega
     let gradCoordL : W1p volume Omega 2 →L[ℝ] Lp ℝ 2 μΩ :=
-      (proj_i.compLpL (2 : ℝ≥0∞) μΩ).comp (W1p.gradientL (mu := volume) (Omega := Omega) (p := 2))
+      (proj_i.compLpL (2 : ℝ≥0∞) μΩ).comp (W1p.gradient (mu := volume) (Omega := Omega) (p := 2))
     have hgradCoord_sq (v : W1p volume Omega 2) :
         ‖gradCoordL v‖ ^ 2 = ∫ x in (Omega : Set _), (W1p.gradient v x i) ^ 2 := by
       rw [← real_inner_self_eq_norm_sq, L2.inner_def]
       refine integral_congr_ae <|
         (proj_i.coeFn_compLpL (p := 2) (μ := μΩ) (W1p.gradient v)).mono fun _ hx ↦ by
           dsimp only [gradCoordL, ContinuousLinearMap.comp_apply]
-          rw [W1p.gradientL_apply, hx]; simp [proj_i, sq]
+          rw [hx]; simp [proj_i, sq]
     have hclosed : IsClosed {v : W1p volume Omega 2 |
-        (Real.pi / (b - a)) ^ 2 * ‖W1p.valueL v‖ ^ 2 ≤ ‖gradCoordL v‖ ^ 2} :=
-      isClosed_le (continuous_const.mul (W1p.valueL.continuous.norm.pow 2))
+        (Real.pi / (b - a)) ^ 2 * ‖W1p.value v‖ ^ 2 ≤ ‖gradCoordL v‖ ^ 2} :=
+      isClosed_le (continuous_const.mul (W1p.value.continuous.norm.pow 2))
         (gradCoordL.continuous.norm.pow 2)
-    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.2
-    · rw [mem_ofPred_eq, W1p.valueL_apply, hgradCoord_sq, ← dirichletL2NormSq_def] at hmem
+    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
+    · rw [mem_ofPred_eq, hgradCoord_sq, ← dirichletL2NormSq_def] at hmem
       exact hmem
     have hval_eq : ∫ x in (Omega : Set _),
         (W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x) ^ 2 = ∫ x, (φ x) ^ 2 :=
@@ -222,7 +222,7 @@ theorem sharp_slab_poincare_w1p0 {d : ℕ} {Omega : Opens (EuclideanSpace ℝ (F
         (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
           rw [gradient_eq_zero_of_eventuallyEq_const (notMem_tsupport_iff_eventuallyEq.1
             (fun h ↦ hx (φ.tsupport_subset h)))]; simp)
-    rw [mem_ofPred_eq, W1p.valueL_apply, hgradCoord_sq, ← W1p.integral_value_sq_eq_norm_value_sq,
+    rw [mem_ofPred_eq, hgradCoord_sq, ← W1p.integral_value_sq_eq_norm_value_sq,
       hval_eq, hgrad_eq]
     exact sharp_slab_poincare_testFunction hab hslab φ
 
@@ -497,7 +497,7 @@ theorem restrictUpperHalf_mem_w1p0 {i : Fin d}
         w1p0Submodule volume (upperHalfOpen i Omega) 2} :=
     (w1p0Submodule volume (upperHalfOpen i Omega) 2).isClosed.preimage
       ((W1p.restrictL (upperHalfOpen_le i Omega)).comp A).continuous
-  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.2
+  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
   · rw [mem_ofPred_eq, hAu] at hmem; exact hmem
   let ψ : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ (1 / 2 : ℝ) * (φ x - φ (coordReflect i x))
   have hψ_smooth : ContDiff ℝ (⊤ : ℕ∞) ψ :=
@@ -579,7 +579,7 @@ theorem restrictUpperHalf_mem_w1p0 {i : Fin d}
     · rw [Set.indicator_of_notMem hmemx]
       exact image_eq_zero_of_notMem_tsupport fun hts ↦
         hmemx ⟨hxup, Metric.ball_subset_ball (by linarith) (hM hts)⟩
-  rw [mem_ofPred_eq, heq_ext]; exact (W1p0.extendByZeroL hU_le_upper ⟨_, hmemU⟩).2
+  rw [mem_ofPred_eq, heq_ext]; exact (W1p0.extendByZeroL hU_le_upper ⟨_, hmemU⟩).property
 
 /-- The scaled restriction `√2 • u|_{Ω⁺}` of an odd `u ∈ W^{1,2}_0(Ω)` on a reflection-symmetric
 open set `Ω` to `upperHalfOpen i Ω`. -/
@@ -696,10 +696,8 @@ theorem dirichletBilin_restrictUpperHalfOdd {i : Fin d}
         (W1p.gradient (w : W1p volume Omega 2) (coordReflect i x)) =
           -W1p.gradient (w : W1p volume Omega 2) x := by
     have hneg : W1p.gradient (-(w : W1p volume Omega 2)) =ᵐ[volume.restrict Omega]
-        fun x ↦ -W1p.gradient (w : W1p volume Omega 2) x := by
-      have hcoe := Lp.coeFn_neg (W1p.gradient (w : W1p volume Omega 2))
-      rw [← W1p.gradientL_apply, ← map_neg, W1p.gradientL_apply] at hcoe
-      exact hcoe.mono fun _ hx ↦ by simpa [Pi.neg_apply] using hx
+        fun x ↦ -W1p.gradient (w : W1p volume Omega 2) x :=
+      W1p.gradient_neg_ae (w : W1p volume Omega 2)
     filter_upwards [W1p.gradient_compAffineIsometryEquivL_ae R hsym (w : W1p volume Omega 2),
       hneg] with x h1 h2
     exact (by simpa [compReflect_eq_neg_of_odd hsym hw, R] using h1 :
@@ -954,13 +952,8 @@ private theorem exists_testFunction_close_radCutoffSeq {v₀ : W1p volume Omega 
   have hdist : ‖W1p.ofTestFunctionₗ volume Omega 2 ψ - v‖ < δ := by
     rw [hψ_emb, ← dist_eq_norm]; exact Metric.mem_ball.1 hw_mem
   have hsubg_ae : W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ - v) =ᵐ[volume.restrict Omega]
-      fun x ↦ W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ) x - W1p.gradient v x := by
-    have hgrad_sub : W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ - v) =
-        W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ) - W1p.gradient v := by
-      simpa only [W1p.gradientL_apply] using
-        map_sub (W1p.gradientL (mu := volume) (Omega := Omega) (p := 2))
-          (W1p.ofTestFunctionₗ volume Omega 2 ψ) v
-    rw [hgrad_sub]; exact (Lp.coeFn_sub _ _).mono fun _ hx ↦ by simpa [Pi.sub_apply] using hx
+      fun x ↦ W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ) x - W1p.gradient v x :=
+    W1p.gradient_sub_ae (W1p.ofTestFunctionₗ volume Omega 2 ψ) v
   have hpw : ∀ᵐ x ∂volume.restrict Omega,
       (⟪x, ∇ (ψ : EuclideanSpace ℝ (Fin d) → ℝ) x⟫_ℝ - ⟪x, W1p.gradient v x⟫_ℝ) ^ 2 ≤
         (6 * R) ^ 2 * ‖W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 ψ - v) x‖ ^ 2 := by
@@ -1038,7 +1031,7 @@ theorem exists_testFunction_tendsto_w1p0_and_radialGrad (u : W1p0 volume Omega 2
       (((tendsto_iff_norm_sub_tendsto_zero.1 hvn_tendsto).eventually
           (gt_mem_nhds (half_pos hε))).and
         (hrad_tendsto.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < ε / 4)))).exists
-    obtain ⟨ψ, hψ1, hInt_diff, hstep1⟩ := exists_testFunction_close_radCutoffSeq u.2 n hε
+    obtain ⟨ψ, hψ1, hInt_diff, hstep1⟩ := exists_testFunction_close_radCutoffSeq u.property n hε
     refine ⟨ψ, lt_of_le_of_lt (norm_sub_le_norm_sub_add_norm_sub _ (radCutoffSeq v₀ n) _)
       (by linarith), ?_⟩
     have hInt_sum : Integrable (fun x ↦

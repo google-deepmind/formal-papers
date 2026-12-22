@@ -42,6 +42,11 @@ against twisted Dirichlet characters $\chi(n) n^{it}$:
 * `Pretentious.exists_primitive_isPretentious_of_bounded_distance_rpow`
 * `Pretentious.exists_primitive_isPretentious_of_bounded_distance`
 * `Pretentious.exists_bounded_seq_distance_zero_not_isPretentious`
+
+## References
+
+* Pierre-Alexandre Bazin, Ihor Pylaiev, Fred Tyrrell, *Bounded Exponential Sums with
+  Multiplicative Coefficients*, arXiv:2506.12845 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -534,7 +539,7 @@ theorem exists_eq_and_abs_sub_le_div_log_of_distance_dirichletTwist_le
     simp only [Int.cast_natCast] at h1 h2; rw [← h1, ← h2, hcl_eq]
   have hqeq : q₁ = q₂ := hprim₁.level_eq_of_eventually_apply_prime_eq hprim₂ hev
   refine ⟨hqeq, ?_, htle⟩
-  subst hqeq; exact heq_of_eq (DirichletCharacter.eq_of_eventually_apply_prime_eq hev)
+  subst hqeq; exact heq_of_eq (DirichletCharacter.eq_iff_eventually_apply_prime_eq.mpr hev)
 
 end Repulsion
 
@@ -845,11 +850,11 @@ theorem exists_bounded_seq_distance_zero_not_isPretentious :
     refine (Set.finite_singleton (⟨2, Nat.prime_two⟩ : Nat.Primes)).subset fun p hp ↦ ?_
     simp only [Set.mem_singleton_iff]
     by_contra hp2
-    have hfp0 : f p.1 = 0 := by
+    have hfp0 : f p.val = 0 := by
       simp only [f, ArithmeticFunction.coe_mk, ite_eq_right_iff, one_ne_zero, imp_false, not_and]
       intro _ hall
       exact (fun h ↦ hp2 (Subtype.ext h))
-        (hall p.1 (Nat.mem_primeFactors.mpr ⟨p.2, dvd_rfl, p.2.ne_zero⟩))
+        (hall p.val (Nat.mem_primeFactors.mpr ⟨p.property, dvd_rfl, p.property.ne_zero⟩))
     exact hp (by simp [hfp0])
 
 end KlurmanConvergence

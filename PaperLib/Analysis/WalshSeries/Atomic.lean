@@ -30,6 +30,11 @@ Atomic synthesis and Weisz's atomic decomposition for dyadic Hardy spaces $H_p(G
   `MeasureTheory.DyadicMartingale.memHardy_iff_exists_atomic_decomp`,
   `MeasureTheory.DyadicMartingale.atomicENNorm`,
   `MeasureTheory.DyadicMartingale.exists_atomic_sInf_bounds`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -542,9 +547,9 @@ private lemma pairwiseDisjoint_active_cylSet (k : ℤ) (G : DyadicMartingale) :
   rcases idx₁ with ⟨m₁, q₁⟩; rcases idx₂ with ⟨m₂, q₂⟩
   dsimp only at hm; subst hm
   refine hne (Sigma.ext rfl (heq_of_eq (funext fun i ↦ ?_)))
-  have heq₁ := mem_dyadicCylinder.mp hx₁ i i.2
-  have heq₂ := mem_dyadicCylinder.mp hx₂ i i.2
-  simp only [cylCenter, i.2, ↓reduceDIte] at heq₁ heq₂
+  have heq₁ := mem_dyadicCylinder.mp hx₁ i i.isLt
+  have heq₂ := mem_dyadicCylinder.mp hx₂ i i.isLt
+  simp only [cylCenter, i.isLt, ↓reduceDIte] at heq₁ heq₂
   exact heq₁.symm.trans heq₂
 
 private lemma biUnion_active_cylSet (k : ℤ) (G : DyadicMartingale) :
@@ -607,20 +612,21 @@ private lemma cantorMeasure_lt_top_predictableStoppingTime_le (k : ℤ) (G : Dya
         _ ≤ 2 * cantorMeasure (cylSet idx ∩ E) :=
             mul_le_mul_of_nonneg_left (measure_mono hsub) zero_le
     · exact (ENat.top_ne_natCast idx.1 hact').elim
-  have hdisj_inter : Pairwise fun i j : A ↦ Disjoint (cylSet i.1 ∩ E) (cylSet j.1 ∩ E) :=
-    fun i j hij ↦ (pairwiseDisjoint_active_cylSet k G i.2 j.2 (Subtype.coe_ne_coe.mpr hij)).mono
+  have hdisj_inter : Pairwise fun i j : A ↦ Disjoint (cylSet i.val ∩ E) (cylSet j.val ∩ E) :=
+    fun i j hij ↦
+      (pairwiseDisjoint_active_cylSet k G i.property j.property (Subtype.coe_ne_coe.mpr hij)).mono
       Set.inter_subset_left Set.inter_subset_left
   have htsum_sub : (∑' idx : CylIdx, if idx ∈ A then cantorMeasure (cylSet idx) else 0) =
-      ∑' idx : A, cantorMeasure (cylSet idx.1) := by
+      ∑' idx : A, cantorMeasure (cylSet idx.val) := by
     rw [tsum_subtype A (fun idx ↦ cantorMeasure (cylSet idx))]
     refine tsum_congr fun idx ↦ ?_
     by_cases h : idx ∈ A <;> simp [h]
   calc (∑' idx : CylIdx, if idx ∈ A then cantorMeasure (cylSet idx) else 0)
-      = ∑' idx : A, cantorMeasure (cylSet idx.1) := htsum_sub
-    _ ≤ ∑' idx : A, 2 * cantorMeasure (cylSet idx.1 ∩ E) :=
-        tsum_le_tsum fun idx ↦ hcell idx.1 idx.2
-    _ = 2 * ∑' idx : A, cantorMeasure (cylSet idx.1 ∩ E) := ENNReal.tsum_mul_left
-    _ = 2 * cantorMeasure (⋃ idx : A, cylSet idx.1 ∩ E) := by
+      = ∑' idx : A, cantorMeasure (cylSet idx.val) := htsum_sub
+    _ ≤ ∑' idx : A, 2 * cantorMeasure (cylSet idx.val ∩ E) :=
+        tsum_le_tsum fun idx ↦ hcell idx.val idx.property
+    _ = 2 * ∑' idx : A, cantorMeasure (cylSet idx.val ∩ E) := ENNReal.tsum_mul_left
+    _ = 2 * cantorMeasure (⋃ idx : A, cylSet idx.val ∩ E) := by
         rw [measure_iUnion hdisj_inter fun idx ↦ (measurableSet_dyadicCylinder _ _).inter hE_meas]
     _ ≤ 2 * cantorMeasure E :=
         mul_le_mul_of_nonneg_left
@@ -755,7 +761,7 @@ private noncomputable def natEquivOptionIntProdCyl : ℕ ≃ Option (ℤ × CylI
   let eProd : ℤ × CylIdx ≃ ℕ := (Equiv.intEquivNat.prodCongr eCyl).trans Nat.pairEquiv
   let eOpt : Option (ℤ × CylIdx) ≃ ℕ :=
     (Equiv.optionEquivSumPUnit.{0} _).trans
-      ((eProd.sumCongr (Equiv.equivPUnit.{1, 1} Unit)).trans Equiv.natSumPUnitEquivNat.{0})
+      ((eProd.sumCongr (Equiv.equivPUnit.{1, 1} Unit)).trans Equiv.natEquivNatSumPUnit.{0}.symm)
   eOpt.symm
 
 private lemma tsum_option_eq {α : Type*} {f : Option α → ℝ}

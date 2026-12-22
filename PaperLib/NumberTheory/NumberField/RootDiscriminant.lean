@@ -150,7 +150,7 @@ section IsomorphismInvariance
 and therefore preserves $\mathbb{Q}$-dimension. -/
 theorem finrank_eq_of_ringEquiv {K K' : Type*} [Field K] [CharZero K]
     [Field K'] [CharZero K'] (σ : K ≃+* K') : finrank ℚ K = finrank ℚ K' :=
-  (AlgEquiv.ofRingEquiv (f := σ) fun _ ↦ by simp).toLinearEquiv.finrank_eq
+  (AlgEquiv.ofCommutes (R := ℚ) σ fun _ ↦ by simp).toLinearEquiv.finrank_eq
 
 /-- Every $\mathbb{Q}$-algebra equivalence between number fields preserves the root discriminant. -/
 theorem rootDiscr_eq_of_algEquiv {K K' : Type*} [Field K] [NumberField K]
@@ -253,9 +253,9 @@ theorem ramifiedSupport_eq_empty_iff_forall_isUnramifiedAt :
     exact h v ⟨w.asIdeal, w.isPrime, inferInstance⟩
   · intro h v P
     have hPne : (P : Ideal (𝓞 L)) ≠ ⊥ := by
-      have := P.2.2
+      have := P.property.2
       exact Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot (P : Ideal (𝓞 L))
-    exact h ⟨(P : Ideal (𝓞 L)), P.2.1, hPne⟩
+    exact h ⟨(P : Ideal (𝓞 L)), P.property.1, hPne⟩
 
 /-- The relative discriminant ideal $\mathfrak{d}_{L/K}$ equals $\mathcal{O}_K$ if and only if
 every height-one prime ideal of $\mathcal{O}_L$ is unramified over $\mathcal{O}_K$. -/

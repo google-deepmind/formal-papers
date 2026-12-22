@@ -65,6 +65,8 @@ ball around `0`, yielding `PaperLib.MeasureTheory.isStrongRaimiPartition_circleR
   `doi:10.1007/978-3-540-34514-5`, `ISBN 978-3-540-34513-8`.
 * Pertti Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Cambridge University Press,
   Cambridge, 1995, `doi:10.1017/cbo9780511623813`, `ISBN 0-521-46576-1`.
+* Dung The Tran, *Raimi's theorem for manifolds with circle symmetry*, arXiv:2512.08676 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -276,7 +278,7 @@ private lemma measurableSet_coe_image_of_subset_Ico {S : Set ℝ} (hS : Measurab
     refine ⟨fun ⟨x, hx, hxz⟩ ↦ ⟨x, by simpa using hsub hx, hx, hxz⟩,
       fun ⟨x, _, hx, hxz⟩ ↦ ⟨x, hx, hxz⟩⟩
   rw [himg]
-  exact hemb.measurableSet_image.mpr (measurable_subtype_coe hS)
+  exact hemb.measurableSet_image.mpr (measurable_subtypeVal hS)
 
 private lemma volume_coe_image_of_subset_Ioo {S : Set ℝ} (hS : MeasurableSet S)
     (hsub : S ⊆ Set.Ioo 0 (T / 2)) :

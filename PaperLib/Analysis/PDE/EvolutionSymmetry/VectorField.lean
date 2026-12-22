@@ -54,6 +54,11 @@ Coordinate-level Lie point symmetry infrastructure on the `(1+1)`-dimensional ba
   `EvolutionSymmetry.PointVectorField2D.IsInvariantFuncOn`,
   `EvolutionSymmetry.PointVectorField2D.IsInvariantSurfaceOn`,
   `EvolutionSymmetry.PointVectorField2D.isInvariantSurfaceOn_of_invariant_ansatz`.
+
+## References
+
+* Mehdi Nadjafikhah, Saeed Dodangeh, *Group analysis for generalized reaction-diffusion
+  convection equation*, arXiv:1007.1113 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

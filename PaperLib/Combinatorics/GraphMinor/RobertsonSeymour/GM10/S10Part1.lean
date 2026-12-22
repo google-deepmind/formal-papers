@@ -273,12 +273,12 @@ theorem edge_mem_path_iff_not_reachable_deleteEdges {T : SimpleGraph ι} (hT : T
   · intro he ⟨q⟩
     let q_path := q.toPath
     have hemb : T.deleteEdges {e} ≤ T := SimpleGraph.deleteEdges_le {e}
-    let q' : T.Walk x y := q_path.1.map (Hom.ofLE hemb)
-    have hq'_path : q'.IsPath := q_path.2.map (fun _ _ h ↦ h)
+    let q' : T.Walk x y := q_path.val.map (Hom.ofLE hemb)
+    have hq'_path : q'.IsPath := q_path.property.map (fun _ _ h ↦ h)
     obtain ⟨_, _, huniq⟩ := hT.existsUnique_path x y
     have hpq : p = q' := (huniq p hp).trans (huniq q' hq'_path).symm
     rw [hpq] at he
-    have he_sub : e ∈ q_path.1.edges := by
+    have he_sub : e ∈ q_path.val.edges := by
       simpa [q', Walk.edges_map] using he
     have he_q : e ∈ q.edges := Walk.edges_toPath_subset_edges q he_sub
     have hnot : ∀ {u v : ι} (r : (T.deleteEdges {e}).Walk u v), e ∉ r.edges := by

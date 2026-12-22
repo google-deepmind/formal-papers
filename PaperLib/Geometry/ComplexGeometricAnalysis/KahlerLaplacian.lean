@@ -8,6 +8,9 @@ module
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerRicciFormula
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+
 /-!
 # Kähler Laplacian, `i∂∂̄` Maximum Principle, and Kähler–Einstein Uniqueness
 
@@ -44,91 +47,44 @@ open scoped ContDiff Manifold RealInnerProductSpace Topology TauCeti.ComplexMani
 namespace TauCeti
 namespace SmoothTwoForm.IsKahler
 
-/-! ### Part 1: Sesquilinear Levi form and Kähler Laplacian -/
+/-! ### Part 1: Kähler Laplacian and coordinate formulas -/
 
-section LeviForm
+section LeviHelpers
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The sesquilinear Levi form associated to a real bilinear form `B : E →L[ℝ] E →L[ℝ] ℝ`:
-`leviForm B u v = (1/2)(B(u, v) + B(iu, iv)) + (i/2)(B(u, iv) - B(iu, v))`. -/
-def leviForm (B : E →L[ℝ] E →L[ℝ] ℝ) (u v : E) : ℂ :=
-  ((2⁻¹ * (B u v + B (Complex.I • u) (Complex.I • v)) : ℝ) : ℂ) +
-    Complex.I * ((2⁻¹ * (B u (Complex.I • v) - B (Complex.I • u) v) : ℝ) : ℂ)
-
-private lemma leviForm_add_left (B : E →L[ℝ] E →L[ℝ] ℝ) (u₁ u₂ v : E) :
-    leviForm B (u₁ + u₂) v = leviForm B u₁ v + leviForm B u₂ v := by
-  simp only [leviForm, smul_add, map_add, add_apply]; push_cast; ring
-
-private lemma leviForm_add_right (B : E →L[ℝ] E →L[ℝ] ℝ) (u v₁ v₂ : E) :
-    leviForm B u (v₁ + v₂) = leviForm B u v₁ + leviForm B u v₂ := by
-  simp only [leviForm, smul_add, map_add]; push_cast; ring
-
-private lemma leviForm_smul_left (B : E →L[ℝ] E →L[ℝ] ℝ) (c : ℂ) (u v : E) :
-    leviForm B (c • u) v = c * leviForm B u v := by
-  have hI (w : E) : leviForm B (Complex.I • w) v = Complex.I * leviForm B w v := by
-    have hII : Complex.I • (Complex.I • w) = -w := by
-      rw [smul_smul, Complex.I_mul_I, neg_one_smul]
-    simp only [leviForm, hII, map_neg, neg_apply]
-    push_cast; ring_nf; simp only [Complex.I_sq]; ring
-  have hreal (r : ℝ) (w : E) : leviForm B (r • w) v = (r : ℂ) * leviForm B w v := by
-    have hcomm : Complex.I • (r • w) = r • (Complex.I • w) := smul_comm _ _ _
-    simp only [leviForm, hcomm, map_smul, smul_apply, smul_eq_mul]
-    push_cast; ring
-  have hc : c = (c.re : ℂ) + (c.im : ℂ) * Complex.I := (Complex.re_add_im c).symm
-  have hsm : c • u = c.re • u + c.im • (Complex.I • u) := by
-    conv_lhs => rw [hc]
-    rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-  rw [hsm, leviForm_add_left, hreal, hreal, hI]
-  conv_rhs => rw [hc]
-  ring
-
-private lemma leviForm_smul_right (B : E →L[ℝ] E →L[ℝ] ℝ) (c : ℂ) (u v : E) :
-    leviForm B u (c • v) = star c * leviForm B u v := by
-  have hI (w : E) : leviForm B u (Complex.I • w) = -Complex.I * leviForm B u w := by
-    have hII : Complex.I • (Complex.I • w) = -w := by
-      rw [smul_smul, Complex.I_mul_I, neg_one_smul]
-    simp only [leviForm, hII, map_neg]
-    push_cast; ring_nf; simp only [Complex.I_sq]; ring
-  have hreal (r : ℝ) (w : E) : leviForm B u (r • w) = (r : ℂ) * leviForm B u w := by
-    have hcomm : Complex.I • (r • w) = r • (Complex.I • w) := smul_comm _ _ _
-    simp only [leviForm, hcomm, map_smul, smul_eq_mul]
-    push_cast; ring
-  have hc : c = (c.re : ℂ) + (c.im : ℂ) * Complex.I := (Complex.re_add_im c).symm
-  have hsm : c • v = c.re • v + c.im • (Complex.I • v) := by
-    conv_lhs => rw [hc]
-    rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-  rw [hsm, leviForm_add_right, hreal, hreal, hI]
-  conv_rhs => rw [hc]
-  simp only [star_add, star_mul', Complex.star_def, Complex.conj_ofReal, Complex.conj_I]; ring
-
-theorem leviForm_eq_sum {ι : Type*} [Fintype ι] (b : Basis ι ℂ E)
-    (B : E →L[ℝ] E →L[ℝ] ℝ) (u v : E) :
-    leviForm B u v = ∑ α : ι, ∑ β : ι, b.repr u α * star (b.repr v β) * leviForm B (b α) (b β) := by
-  let Ll (w' : E) : E →ₗ[ℂ] ℂ :=
-    { toFun := fun w ↦ leviForm B w w'
-      map_add' := fun w₁ w₂ ↦ leviForm_add_left B w₁ w₂ w'
-      map_smul' := fun c w ↦ leviForm_smul_left B c w w' }
-  let Lr (w' : E) : E →ₛₗ[starRingEnd ℂ] ℂ :=
-    { toFun := fun w ↦ leviForm B w' w
-      map_add' := fun w₁ w₂ ↦ leviForm_add_right B w' w₁ w₂
-      map_smul' := fun c w ↦ leviForm_smul_right B c w' w }
-  have hl : leviForm B u v = ∑ α : ι, b.repr u α * leviForm B (b α) v := by
-    change Ll v u = _
+private lemma sesq_eq_sum {ι : Type*} [Fintype ι] (b : Basis ι ℂ E)
+    (S : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) (u v : E) :
+    S u v = ∑ α : ι, ∑ β : ι, star (b.repr u α) * b.repr v β * S (b α) (b β) := by
+  have hl : S u v = ∑ α : ι, star (b.repr u α) * S (b α) v := by
     conv_lhs => rw [← b.sum_repr u]
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [map_smul, smul_eq_mul]; rfl
+    rw [map_sum, LinearMap.sum_apply]
+    exact Finset.sum_congr rfl fun α _ ↦ by
+      rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, starRingEnd_apply]
   rw [hl]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  have hr : leviForm B (b α) v = ∑ β : ι, star (b.repr v β) * leviForm B (b α) (b β) := by
-    change Lr (b α) v = _
+  have hr : S (b α) v = ∑ β : ι, b.repr v β * S (b α) (b β) := by
     conv_lhs => rw [← b.sum_repr v]
     rw [map_sum]
-    exact Finset.sum_congr rfl fun β _ ↦ by rw [map_smulₛₗ, smul_eq_mul]; rfl
+    exact Finset.sum_congr rfl fun β _ ↦ by rw [map_smul, smul_eq_mul]
   rw [hr, Finset.mul_sum]
   exact Finset.sum_congr rfl fun β _ ↦ by ring
 
-end LeviForm
+private lemma wirtingerDel_wirtingerDelBar_eq_leviForm {ι : Type*} (b : Basis ι ℂ E) (α β : ι)
+    {f : E → ℝ} {z : E} (hf : ContDiffAt ℝ 2 f z) :
+    wirtingerDel b α (wirtingerDelBar b β (fun y ↦ (f y : ℂ))) z =
+      TauCeti.leviForm f z (b β) (b α) := by
+  have h2 := two_mul_wirtingerDel_wirtingerDelBar_ofReal b α β hf
+  have hsym := hf.isSymmSndFDerivAt (by simp)
+  apply mul_left_cancel₀ (by norm_num : (2 : ℂ) ≠ 0)
+  rw [h2, TauCeti.leviForm_def, LinearMap.BilinForm.leviForm_apply]
+  simp only [ContinuousLinearMap.toBilinForm_apply, hsym (b β) (b α),
+    hsym (Complex.I • b β) (Complex.I • b α), hsym (Complex.I • b β) (b α),
+    hsym (b β) (Complex.I • b α)]
+  push_cast
+  ring
+
+end LeviHelpers
 
 section LeviAndLaplacian
 
@@ -301,8 +257,8 @@ theorem kahlerLaplacian_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b : 
   have hb'_herm : chartHerm b' σ x₀ z = 1 := by
     have h := hermMatrixOfForm_compCLM b (inChartAt_invariant hσ.invariant x₀ hz)
       A.toLinearMap.toContinuousLinearMap
-    have hcomp : hermMatrixOfForm b' (RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀ z) =
-        hermMatrixOfForm b ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 x₀ z).compContinuousLinearMap
+    have hcomp : hermMatrixOfForm b' (RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀ z) =
+        hermMatrixOfForm b ((RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val x₀ z).compContinuousLinearMap
           (A.toLinearMap.toContinuousLinearMap.restrictScalars ℝ)) := by
       have hv (u w : E) : (⇑A.toLinearMap ∘ ![u, w]) = ![A u, A w] := by ext k; fin_cases k <;> rfl
       ext i j
@@ -409,39 +365,30 @@ theorem kahlerLaplacian_inChart {ι : Type*} [Fintype ι] [DecidableEq ι] (b : 
       ∑ k : ι, wirtingerDel b' k (wirtingerDelBar b' k (fun w ↦ (fc w : ℂ))) z =
         ∑ α : ι, ∑ β : ι, (chartHerm b σ x₀ z)⁻¹ β α *
           wirtingerDel b α (wirtingerDelBar b β (fun w ↦ (fc w : ℂ))) z := by
-    have h2eq :
-        2 * ∑ k : ι, wirtingerDel b' k (wirtingerDelBar b' k (fun w ↦ (fc w : ℂ))) z =
-          2 * ∑ α : ι, ∑ β : ι, (chartHerm b σ x₀ z)⁻¹ β α *
-            wirtingerDel b α (wirtingerDelBar b β (fun w ↦ (fc w : ℂ))) z := by
-      rw [Finset.mul_sum, Finset.mul_sum]
-      calc ∑ k : ι, 2 * wirtingerDel b' k (wirtingerDelBar b' k (fun w ↦ (fc w : ℂ))) z
-          = ∑ k : ι, leviForm (fderiv ℝ (fderiv ℝ fc) z) (b' k) (b' k) :=
-            Finset.sum_congr rfl fun k _ ↦ two_mul_wirtingerDel_wirtingerDelBar_ofReal b' k k hfc
-        _ = ∑ k : ι, ∑ α : ι, ∑ β : ι,
-              P α k * star (P β k) * leviForm (fderiv ℝ (fderiv ℝ fc) z) (b α) (b β) := by
-            refine Finset.sum_congr rfl fun k _ ↦ ?_
-            rw [leviForm_eq_sum b]
-            refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-            rw [hb'_repr, hb'_repr]
-        _ = ∑ α : ι, ∑ β : ι, (∑ k : ι, star (P β k) * P α k) *
-              leviForm (fderiv ℝ (fderiv ℝ fc) z) (b α) (b β) := by
+    calc ∑ k : ι, wirtingerDel b' k (wirtingerDelBar b' k (fun w ↦ (fc w : ℂ))) z
+        = ∑ k : ι, TauCeti.leviForm fc z (b' k) (b' k) :=
+          Finset.sum_congr rfl fun k _ ↦ wirtingerDel_wirtingerDelBar_eq_leviForm b' k k hfc
+      _ = ∑ k : ι, ∑ β : ι, ∑ α : ι,
+            star (P β k) * P α k * TauCeti.leviForm fc z (b β) (b α) := by
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [sesq_eq_sum b]
+          refine Finset.sum_congr rfl fun β _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
+          rw [hb'_repr, hb'_repr]
+      _ = ∑ α : ι, ∑ β : ι, (∑ k : ι, star (P β k) * P α k) *
+            TauCeti.leviForm fc z (b β) (b α) := by
+          rw [Finset.sum_comm]
+          trans ∑ β : ι, ∑ α : ι, (∑ k : ι, star (P β k) * P α k) *
+              TauCeti.leviForm fc z (b β) (b α)
+          · refine Finset.sum_congr rfl fun β _ ↦ ?_
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun α _ ↦ ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun β _ ↦ ?_
             rw [Finset.sum_mul]
-            exact Finset.sum_congr rfl fun k _ ↦ by ring
-        _ = ∑ α : ι, 2 * ∑ β : ι, (chartHerm b σ x₀ z)⁻¹ β α *
-              wirtingerDel b α (wirtingerDelBar b β (fun w ↦ (fc w : ℂ))) z := by
-            refine Finset.sum_congr rfl fun α _ ↦ ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun β _ ↦ ?_
-            have hlev : leviForm (fderiv ℝ (fderiv ℝ fc) z) (b α) (b β) =
-                2 * wirtingerDel b α (wirtingerDelBar b β (fun w ↦ (fc w : ℂ))) z :=
-              (two_mul_wirtingerDel_wirtingerDelBar_ofReal b α β hfc).symm
-            rw [hlev, hH_inv, Matrix.mul_apply]
-            simp only [Matrix.map_apply, Matrix.transpose_apply]; ring
-    exact mul_left_cancel₀ (by norm_num : (2 : ℂ) ≠ 0) h2eq
+          · exact Finset.sum_comm
+      _ = ∑ α : ι, ∑ β : ι, (chartHerm b σ x₀ z)⁻¹ β α *
+            wirtingerDel b α (wirtingerDelBar b β (fun w ↦ (fc w : ℂ))) z := by
+          refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
+          rw [wirtingerDel_wirtingerDelBar_eq_leviForm b α β hfc, hH_inv, Matrix.mul_apply]
+          simp only [Matrix.map_apply, Matrix.transpose_apply]
   have hre := congrArg Complex.re hsum_complex
   simp only [Complex.re_sum] at hre
   rw [hre]
@@ -484,58 +431,50 @@ omit [T2Space M] in
 `σ^k ∧ (i∂∂̄ f) = ((2 * (k + 1))⁻¹ * Δ_{g_σ} f) • σ^{k + 1}`. -/
 theorem pairedWedge_realIDelDelBar_wedgePow {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {k : ℕ} (hn : finrank ℂ E = k + 1) (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
-    ((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x =
-      (((2 * (k + 1 : ℝ))⁻¹ * hσ.kahlerLaplacian f x)) • ((σ.wedgePow (k + 1)).1 x) := by
+    ((σ.wedgePow k).wedge (realIDelDelBar E f)).val x =
+      (((2 * (k + 1 : ℝ))⁻¹ * hσ.kahlerLaplacian f x)) • ((σ.wedgePow (k + 1)).val x) := by
   let b := (Module.finBasis ℂ E).reindex (finCongr hn)
-  have h1_tame (v : E) (hv : v ≠ 0) : 0 < (σ.1 x) ![v, Complex.I • v] := by
+  have h1_tame (v : E) (hv : v ≠ 0) : 0 < (σ.val x) ![v, Complex.I • v] := by
     let v' : TangentSpace 𝓘(ℝ, E) x := v
     have h := SmoothTwoForm.tames_iff.mp hσ.tames x v' hv
     have hL : σ.eval₂ x v' (SmoothAlmostComplexStructure.ofComplexManifold E M x v') =
-        (σ.1 x) ![v, Complex.I • v] := by
+        (σ.val x) ![v, Complex.I • v] := by
       rw [SmoothBundleForm.eval₂_apply σ x]
       congr 1; ext i; fin_cases i
       · rfl
       · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x v
     exact hL ▸ h
-  let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.1 x
-  let ηx : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E f).1 x
+  let σx : E [⋀^Fin 2]→L[ℝ] ℝ := σ.val x
+  let ηx : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E f).val x
   have hpw := pairedWedge_wedgePow_eq_trace_smul b (eval_I_smul_eq_of_invariant hσ.invariant x)
     h1_tame (eval_I_smul_eq_of_invariant (invariant_realIDelDelBar f) x)
-  have hw : (((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ) =
-      realWedge (E := E) (σx.wedgePow k) ηx := by
-    refine ContinuousAlternatingMap.ext fun (v : Fin (2 * k + 2) → E) ↦ ?_
-    let v' : Fin (2 * k + 2) → TangentSpace 𝓘(ℝ, E) x := v
-    have hL : (((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x) v' =
-        (↑(2 * k).factorial * ↑(Nat.factorial 2) : ℝ)⁻¹ •
-          ∑ p : Equiv.Perm (Fin (2 * k + 2)), Equiv.Perm.sign p •
-            ((ContinuousLinearMap.mul ℝ ℝ) (((σ.wedgePow k).1 x) fun i ↦ v' (p (Fin.castAdd 2 i))))
-              (((realIDelDelBar E f).1 x) fun j ↦ v' (p (Fin.natAdd (2 * k) j))) := by
-      rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply]
-    have hpowk : ((σ.wedgePow k).1 x : E [⋀^Fin (2 * k)]→L[ℝ] ℝ) = σx.wedgePow k :=
+  have hw : (((σ.wedgePow k).wedge (realIDelDelBar E f)).val x : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ) =
+      (σx.wedgePow k).wedge ηx := by
+    have hpowk : ((σ.wedgePow k).val x : E [⋀^Fin (2 * k)]→L[ℝ] ℝ) = σx.wedgePow k :=
       SmoothForm.wedgePow_apply σ k x
-    change (((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x) v' =
-      (realWedge (E := E) (σx.wedgePow k) ηx) v
-    rw [hL, realWedge_apply]
-    congr 1; congr 1; ext p; congr 1; congr 1; congr 1
-    exact congrArg
-      (fun ωx : E [⋀^Fin (2 * k)]→L[ℝ] ℝ ↦ ωx (fun i ↦ v (p (Fin.castAdd 2 i)))) hpowk
+    rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
+      ContinuousAlternatingMap.wedge_def]
+    exact congrArg (fun ωx : E [⋀^Fin (2 * k)]→L[ℝ] ℝ ↦
+      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ωx ηx) hpowk
   have hpos : (k + 1 : ℝ) ≠ 0 := by positivity
-  have hdiv : realWedge (E := E) (σx.wedgePow k) ηx =
+  have hdiv : (σx.wedgePow k).wedge ηx =
       (((k + 1 : ℝ))⁻¹ *
         (((hermMatrixOfForm b σx)⁻¹ * hermMatrixOfForm b ηx).trace).re) •
         σx.wedgePow (k + 1) := by
     have hmul := congrArg (fun ωx : E [⋀^Fin (2 * k + 2)]→L[ℝ] ℝ ↦ ((k + 1 : ℝ))⁻¹ • ωx) hpw
     simpa only [Nat.cast_add, Nat.cast_one, smul_smul, inv_mul_cancel₀ hpos, one_smul] using hmul
-  change ((σ.wedgePow k).wedge (realIDelDelBar E f)).1 x =
-    (((2 * (k + 1 : ℝ))⁻¹ * hσ.kahlerLaplacian f x)) • ((σ.wedgePow (k + 1)).1 x)
+  change ((σ.wedgePow k).wedge (realIDelDelBar E f)).val x =
+    (((2 * (k + 1 : ℝ))⁻¹ * hσ.kahlerLaplacian f x)) • ((σ.wedgePow (k + 1)).val x)
   rw [hw, hdiv]
-  have hpow : ((σ.wedgePow (k + 1)).1 x : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) = σx.wedgePow (k + 1) :=
+  have hpow : ((σ.wedgePow (k + 1)).val x : E [⋀^Fin (2 * (k + 1))]→L[ℝ] ℝ) =
+      σx.wedgePow (k + 1) :=
     SmoothForm.wedgePow_apply σ (k + 1) x
   rw [hpow]
   have hlap := kahlerLaplacian_eq_two_mul_trace b hσ f x (mem_extChartAt_source x)
   dsimp only at hlap
   have hch (η : SmoothTwoForm 𝓘(ℝ, E) M) :
-      chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.1 x) :=
+      chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) = hermMatrixOfForm b (η.val x) :=
     chartHerm_self b η x
   rw [hch σ, hch (realIDelDelBar E f)] at hlap
   congr 1
@@ -553,97 +492,14 @@ section MaximumPrincipleAndUniqueness
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
 
-/-- Second derivative test at a local maximum of a `C²` real function `g : ℝ → ℝ`. -/
-private lemma deriv_deriv_nonpos_of_isLocalMax {g : ℝ → ℝ} (hmax : IsLocalMax g 0)
-    (hg : ContDiffAt ℝ 2 g 0) :
-    deriv (deriv g) 0 ≤ 0 := by
-  by_contra hnot
-  have hpos : 0 < deriv (deriv g) 0 := lt_of_not_ge hnot
-  have hd0 : deriv g 0 = 0 := hmax.deriv_eq_zero
-  have hg1 : ContDiffAt ℝ 1 (deriv g) 0 := by
-    have hfun : deriv g = fun t ↦ fderiv ℝ g t 1 := funext fun t ↦ rfl
-    rw [hfun]
-    exact (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).contDiff.contDiffAt.comp 0
-      (hg.fderiv_right (m := 1) (by norm_num))
-  have hdg : HasDerivAt (deriv g) (deriv (deriv g) 0) 0 :=
-    (hg1.differentiableAt (by simp)).hasDerivAt
-  have hev_pos : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < deriv g t := by
-    filter_upwards [hdg.tendsto_slope_zero_right.eventually (Ioi_mem_nhds hpos),
-      self_mem_nhdsWithin] with t ht ht0
-    simp only [Set.mem_Ioi, zero_add] at ht ht0
-    have hmul : 0 < t * (t⁻¹ • (deriv g t - deriv g 0)) := mul_pos ht0 ht
-    rw [smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ ht0.ne', one_mul, hd0, sub_zero] at hmul
-    exact hmul
-  have hg_diff : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℝ g t :=
-    (hg.eventually (by simp : (2 : ℕ∞) ≠ ∞)).mono fun t ht ↦ ht.differentiableAt (by simp)
-  obtain ⟨δ₁, hδ₁, hpos_ball⟩ := Metric.mem_nhdsWithin_iff.mp hev_pos
-  obtain ⟨δ₂, hδ₂, hmax_ball⟩ := Metric.eventually_nhds_iff.mp hmax
-  obtain ⟨δ₃, hδ₃, hdiff_ball⟩ := Metric.eventually_nhds_iff.mp hg_diff
-  set δ := min (min δ₁ δ₂) δ₃ / 2
-  have hδ_pos : 0 < δ := by positivity
-  have hδ_lt1 : δ < δ₁ :=
-    lt_of_lt_of_le (half_lt_self (by positivity)) ((min_le_left _ _).trans (min_le_left _ _))
-  have hδ_lt2 : δ < δ₂ :=
-    lt_of_lt_of_le (half_lt_self (by positivity)) ((min_le_left _ _).trans (min_le_right _ _))
-  have hδ_lt3 : δ < δ₃ := lt_of_lt_of_le (half_lt_self (by positivity)) (min_le_right _ _)
-  have hcont : ContinuousOn g (Set.Icc 0 δ) := fun t ht ↦
-    (hdiff_ball (by
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg ht.1]; exact lt_of_le_of_lt ht.2 hδ_lt3)
-      ).continuousAt.continuousWithinAt
-  have hdiff_on : DifferentiableOn ℝ g (Set.Ioo 0 δ) := fun t ht ↦
-    (hdiff_ball (by
-      rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]; exact lt_trans ht.2 hδ_lt3)
-      ).differentiableWithinAt
-  obtain ⟨c, hc, hmv⟩ := exists_deriv_eq_slope g hδ_pos hcont hdiff_on
-  have hcd_pos : 0 < deriv g c :=
-    hpos_ball ⟨by
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hc.1]; exact lt_trans hc.2 hδ_lt1,
-      hc.1⟩
-  have hle : g δ ≤ g 0 :=
-    hmax_ball (by rw [Real.dist_eq, sub_zero, abs_of_pos hδ_pos]; exact hδ_lt2)
-  have hslope_nonpos : (g δ - g 0) / (δ - 0) ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hle) (by linarith)
-  linarith
-
-omit [FiniteDimensional ℂ E] in
-/-- Directional second derivative at a local maximum of a `C²` function `fc : E → ℝ` is `≤ 0`. -/
-private lemma sndFDeriv_nonpos_of_isLocalMax {fc : E → ℝ} {z : E}
-    (hmax : IsLocalMax fc z) (hfc : ContDiffAt ℝ 2 fc z) (v : E) :
-    fderiv ℝ (fderiv ℝ fc) z v v ≤ 0 := by
-  let γ : ℝ → E := fun t ↦ z + t • v
-  let g : ℝ → ℝ := fc ∘ γ
-  have hγ_c2 : ContDiff ℝ 2 γ := contDiff_const.add (contDiff_id.smul contDiff_const)
-  have hz0 : γ 0 = z := by simp [γ]
-  have hg_c2 : ContDiffAt ℝ 2 g 0 := (hz0 ▸ hfc).comp 0 hγ_c2.contDiffAt
-  have hmax_g : IsLocalMax g 0 :=
-    (hγ_c2.continuous.continuousAt.eventually (hz0 ▸ hmax)).mono fun t ht ↦ by
-      simpa [g, hz0] using ht
-  have hγ_deriv (t : ℝ) : HasDerivAt γ v t := by
-    simpa [γ] using ((hasDerivAt_id t).smul_const v).const_add z
-  have hdg_eq : deriv g =ᶠ[𝓝 (0 : ℝ)] fun t ↦ fderiv ℝ fc (γ t) v := by
-    have hdiff : ∀ᶠ w in 𝓝 z, DifferentiableAt ℝ fc w :=
-      (hfc.eventually (by simp : (2 : ℕ∞) ≠ ∞)).mono fun w hw ↦ hw.differentiableAt (by simp)
-    filter_upwards [hγ_c2.continuous.continuousAt.eventually (hz0 ▸ hdiff)] with t ht
-    exact (ht.hasFDerivAt.comp_hasDerivAt t (hγ_deriv t)).deriv
-  have hd2_eq : deriv (deriv g) 0 = fderiv ℝ (fderiv ℝ fc) z v v := by
-    rw [hdg_eq.deriv_eq]
-    have hfd_diff : DifferentiableAt ℝ (fderiv ℝ fc) z :=
-      (hfc.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-    have h := ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp (γ 0)
-      (hz0 ▸ hfd_diff).hasFDerivAt).comp_hasDerivAt 0 (hγ_deriv 0)
-    have h' := h.deriv
-    simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.apply_apply, hz0] using h'
-  rw [← hd2_eq]
-  exact deriv_deriv_nonpos_of_isLocalMax hmax_g hg_c2
-
 omit [T2Space M] in
-/-- Explicit second-order formula for `(realIDelDelBar E u).1 x ![v, I • v]` in the chart at `x`. -/
+/-- Explicit second-order formula for `(realIDelDelBar E u).val x ![v, I • v]` in the chart
+at `x`. -/
 theorem realIDelDelBar_eval_I_eq_half_sndFDeriv (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (x : M) (v : E) :
     let fc := u ∘ (extChartAt 𝓘(ℝ, E) x).symm
     let z := extChartAt 𝓘(ℝ, E) x x
-    ((realIDelDelBar E u).1 x) ![v, Complex.I • v] =
+    ((realIDelDelBar E u).val x) ![v, Complex.I • v] =
       2⁻¹ * (fderiv ℝ (fderiv ℝ fc) z v v +
         fderiv ℝ (fderiv ℝ fc) z (Complex.I • v) (Complex.I • v)) := by
   dsimp only
@@ -659,7 +515,7 @@ theorem realIDelDelBar_eval_I_eq_half_sndFDeriv (u : C^∞⟮𝓘(ℝ, E), M; �
       rw [(extChartAt 𝓘(ℝ, E) x).left_inv (mem_extChartAt_source x)]
       exact u.contMDiff.contMDiffAt.of_le (by simp)
     exact contMDiffAt_iff_contDiffAt.mp (hux.comp z hsymm)
-  let η : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E u).1 x
+  let η : E [⋀^Fin 2]→L[ℝ] ℝ := (realIDelDelBar E u).val x
   have heval := hermForm_eval_eq_sum b
     (eval_I_smul_eq_of_invariant (invariant_realIDelDelBar u) x) v v
   have hre := congrArg Complex.re heval
@@ -671,24 +527,29 @@ theorem realIDelDelBar_eval_I_eq_half_sndFDeriv (u : C^∞⟮𝓘(ℝ, E), M; �
   rw [show η ![v, Complex.I • v] = _ from hre]
   have hsum : ∑ α, ∑ β, b.repr v α * star (b.repr v β) *
         hermMatrixOfForm b η α β =
-      leviForm (fderiv ℝ (fderiv ℝ fc) z) v v := by
-    rw [leviForm_eq_sum b]
-    refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
+      2 * TauCeti.leviForm fc z v v := by
+    rw [sesq_eq_sum b, Finset.mul_sum, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun β _ ↦ ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun α _ ↦ ?_
     have hch : hermMatrixOfForm b η α β =
         chartHerm b (realIDelDelBar E u) x z α β := by
       rw [chartHerm_self]
-    rw [hch, chartHerm_realIDelDelBar b u x hz]
-    exact congrArg (fun c : ℂ ↦ b.repr v α * star (b.repr v β) * c)
-      (two_mul_wirtingerDel_wirtingerDelBar_ofReal b α β hfc)
+    have hw := wirtingerDel_wirtingerDelBar_eq_leviForm b α β hfc
+    dsimp only [fc, Function.comp_apply] at hw
+    rw [hch, chartHerm_realIDelDelBar b u x hz, hw]
+    ring
   rw [hsum]
-  simp [leviForm]
+  simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero,
+    TauCeti.re_leviForm_apply]
+  ring
 
 omit [T2Space M] in
 /-- **Maximum principle for `i∂∂̄`**: at a local maximum `x` of a smooth function `u`,
 `(realIDelDelBar E u).1 x ![v, I • v] ≤ 0` for every `v : E`. -/
 theorem realIDelDelBar_eval_I_nonpos_of_isLocalMax (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     {x : M} (hmax : IsLocalMax u x) (v : E) :
-    ((realIDelDelBar E u).1 x) ![v, Complex.I • v] ≤ 0 := by
+    ((realIDelDelBar E u).val x) ![v, Complex.I • v] ≤ 0 := by
   let z := extChartAt 𝓘(ℝ, E) x x
   have hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target := mem_extChartAt_target x
   have hz_nhds : (extChartAt 𝓘(ℝ, E) x).target ∈ 𝓝 z := (isOpen_extChartAt_target x).mem_nhds hz
@@ -708,8 +569,8 @@ theorem realIDelDelBar_eval_I_nonpos_of_isLocalMax (u : C^∞⟮𝓘(ℝ, E), M;
     exact (hcont.eventually (hsymm_z ▸ hmax)).mono fun w hw ↦ by
       simpa [fc, hsymm_z] using hw
   rw [realIDelDelBar_eval_I_eq_half_sndFDeriv]
-  have h1 := sndFDeriv_nonpos_of_isLocalMax hmax_fc hfc v
-  have h2 := sndFDeriv_nonpos_of_isLocalMax hmax_fc hfc (Complex.I • v)
+  have h := TauCeti.re_leviForm_nonpos_of_isLocalMax hfc hmax_fc v
+  rw [TauCeti.re_leviForm_apply] at h
   linarith
 
 omit [T2Space M] in
@@ -717,11 +578,11 @@ omit [T2Space M] in
 `0 ≤ (realIDelDelBar E u).1 x ![v, I • v]` for every `v : E`. -/
 theorem realIDelDelBar_eval_I_nonneg_of_isLocalMin (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     {x : M} (hmin : IsLocalMin u x) (v : E) :
-    0 ≤ ((realIDelDelBar E u).1 x) ![v, Complex.I • v] := by
+    0 ≤ ((realIDelDelBar E u).val x) ![v, Complex.I • v] := by
   have hmax : IsLocalMax (-u) x := hmin.neg
   have h := realIDelDelBar_eval_I_nonpos_of_isLocalMax (-u) hmax v
   rw [map_neg (realIDelDelBar E) u, SmoothForm.neg_toRoughForm] at h
-  change -((realIDelDelBar E u).1 x ![v, Complex.I • v]) ≤ 0 at h
+  change -((realIDelDelBar E u).val x ![v, Complex.I • v]) ≤ 0 at h
   linarith
 
 omit [T2Space M] in
@@ -747,7 +608,7 @@ theorem mongeAmpereRatio_le_one_of_isLocalMax {σ τ : SmoothTwoForm 𝓘(ℝ, E
       (hinv : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :
       chartHerm b' η x (extChartAt 𝓘(ℝ, E) x x) =
         Pᵀ * chartHerm b η x (extChartAt 𝓘(ℝ, E) x x) * P.map star := by
-    let α : E [⋀^Fin 2]→L[ℝ] ℝ := η.1 x
+    let α : E [⋀^Fin 2]→L[ℝ] ℝ := η.val x
     have hcomp : hermMatrixOfForm b' α =
         hermMatrixOfForm b (α.compContinuousLinearMap
           (A.toLinearMap.toContinuousLinearMap.restrictScalars ℝ)) := by
@@ -783,7 +644,7 @@ theorem mongeAmpereRatio_le_one_of_isLocalMax {σ τ : SmoothTwoForm 𝓘(ℝ, E
     (fun a b ha hb ↦ ⟨mul_nonneg ha.1 hb.1,
       (mul_le_mul_of_nonneg_right ha.2 hb.1).trans (by linarith)⟩)
     ⟨zero_le_one, le_rfl⟩ fun i _ ↦ ⟨?_, ?_⟩
-  · have hμi : μ i = (τ.1 x) ![b' i, Complex.I • b' i] := by
+  · have hμi : μ i = (τ.val x) ![b' i, Complex.I • b' i] := by
       have hii := congrArg (fun M : Matrix _ _ ℂ ↦ (M i i).re) hb'_τ
       simp only [chartHerm_apply, RoughForm.inChartAt_extChartAt_self, Complex.sub_re,
         Complex.ofReal_re, Complex.I_mul_re, Complex.ofReal_im, neg_zero, sub_zero,
@@ -794,27 +655,27 @@ theorem mongeAmpereRatio_le_one_of_isLocalMax {σ τ : SmoothTwoForm 𝓘(ℝ, E
     let v' : TangentSpace 𝓘(ℝ, E) x := b' i
     have h := SmoothTwoForm.tames_iff.mp hτ.tames x v' hne
     have hL : τ.eval₂ x v' (SmoothAlmostComplexStructure.ofComplexManifold E M x v') =
-        (τ.1 x) ![b' i, Complex.I • b' i] := by
+        (τ.val x) ![b' i, Complex.I • b' i] := by
       rw [SmoothBundleForm.eval₂_apply τ x]
       congr 1; ext j; fin_cases j
       · rfl
       · exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x (b' i)
     exact (hL ▸ h).le
-  · have hμi : μ i = (τ.1 x) ![b' i, Complex.I • b' i] := by
+  · have hμi : μ i = (τ.val x) ![b' i, Complex.I • b' i] := by
       have hii := congrArg (fun M : Matrix _ _ ℂ ↦ (M i i).re) hb'_τ
       simp only [chartHerm_apply, RoughForm.inChartAt_extChartAt_self, Complex.sub_re,
         Complex.ofReal_re, Complex.I_mul_re, Complex.ofReal_im, neg_zero, sub_zero,
         Matrix.diagonal_apply_eq] at hii
       exact hii.symm
-    have h1i : (σ.1 x) ![b' i, Complex.I • b' i] = 1 := by
+    have h1i : (σ.val x) ![b' i, Complex.I • b' i] = 1 := by
       have hii := congrArg (fun M : Matrix _ _ ℂ ↦ (M i i).re) hb'_σ
       simp only [chartHerm_apply, RoughForm.inChartAt_extChartAt_self, Complex.sub_re,
         Complex.ofReal_re, Complex.I_mul_re, Complex.ofReal_im, neg_zero, sub_zero,
         Matrix.one_apply_eq, Complex.one_re] at hii
       exact hii
     rw [hμi, hτ_eq, SmoothForm.add_toRoughForm]
-    change (σ.1 x) ![b' i, Complex.I • b' i] +
-      ((realIDelDelBar E u).1 x) ![b' i, Complex.I • b' i] ≤ 1
+    change (σ.val x) ![b' i, Complex.I • b' i] +
+      ((realIDelDelBar E u).val x) ![b' i, Complex.I • b' i] ≤ 1
     rw [h1i]
     linarith [realIDelDelBar_eval_I_nonpos_of_isLocalMax u hmax (b' i)]
 

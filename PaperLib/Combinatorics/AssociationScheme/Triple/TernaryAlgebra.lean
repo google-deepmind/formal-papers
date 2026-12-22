@@ -62,6 +62,11 @@ All results are proved under standard Lean axioms.
   `AssociationScheme.Triple.ternaryMul_adjHypermatrix_zero_notMem_nontrivialTernarySpan`:
   concrete witnesses on `trivialSchemeRel (Fin 3)` and `trivialSchemeRel (Fin 4)` and sharpness
   of the nontrivial span closure.
+
+## References
+
+* Jose Maria P. Balmaceda, Dom Vito A. Briones, Joris N. Buloron, *Association Scheme on Triples
+  from the Unitary Group*, arXiv:2511.01604 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -449,11 +454,11 @@ private lemma mem_span_image_iff {Ω : Type*} {m : ℕ}
         (if h : i ∈ s then d ⟨i, h⟩ else 0) • adjHypermatrix R ℂ i = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by simp [(Finset.mem_filter.mp hi).2]
     rw [hz, add_zero]
-    refine Finset.sum_bij (fun (i : s) _ ↦ i.1)
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    refine Finset.sum_bij (fun (i : s) _ ↦ i.val)
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun j hj ↦ ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
-      (fun i _ ↦ by simp [i.2])
+      (fun i _ ↦ by simp [i.property])
   · rintro ⟨c, hc, rfl⟩
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     by_cases hi : i ∈ s
@@ -503,9 +508,12 @@ theorem finrank_ternarySpan {Ω : Type*} {m : ℕ}
 private def nontrivialIdxEquiv (m : ℕ) :
     Fin (m - 3) ≃ {i : Fin (m + 1) | 4 ≤ i.val} where
   toFun k := ⟨⟨k.val + 4, by omega⟩, by simp⟩
-  invFun i := ⟨i.1.val - 4, by have h4 : 4 ≤ i.1.val := i.2; have hlt := i.1.isLt; omega⟩
+  invFun i := ⟨i.val.val - 4, by
+    have h4 : 4 ≤ i.val.val := i.property
+    have hlt := i.val.isLt
+    omega⟩
   left_inv k := Fin.ext (by simp)
-  right_inv i := Subtype.ext (Fin.ext (by have h4 : 4 ≤ i.1.val := i.2; dsimp; omega))
+  right_inv i := Subtype.ext (Fin.ext (by have h4 : 4 ≤ i.val.val := i.property; dsimp; omega))
 
 /-- The nontrivial ternary adjacency span of an AST with $m + 1$ classes has complex dimension
 $m - 3$. -/
@@ -513,7 +521,7 @@ theorem finrank_nontrivialTernarySpan {Ω : Type*} {m : ℕ}
     {R : Fin (m + 1) → Set (Ω × Ω × Ω)} (hR : IsTripleAssociationScheme R) :
     Module.finrank ℂ (nontrivialTernarySpan R) = m - 3 := by
   have hlin : LinearIndependent ℂ
-      (fun i : {i : Fin (m + 1) | 4 ≤ i.val} ↦ adjHypermatrix R ℂ i.1) :=
+      (fun i : {i : Fin (m + 1) | 4 ≤ i.val} ↦ adjHypermatrix R ℂ i.val) :=
     (hR.linearIndependent_adjHypermatrix ℂ).comp Subtype.val Subtype.val_injective
   have hcard := finrank_span_eq_card hlin
   rw [nontrivialTernarySpan_def, Set.image_eq_range]

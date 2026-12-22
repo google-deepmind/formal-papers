@@ -76,6 +76,11 @@ and de la Peña–Lai–Shao time-uniform self-normalized concentration inequali
   `ProbabilityTheory.HasCanonicalSelfNormalizedMGF.measureReal_selfNormBoundary_lt_abs_le`,
   `ProbabilityTheory.HasCanonicalSelfNormalizedMGF.one_sub_le_measureReal_abs_le_selfNormBoundary`,
   `ProbabilityTheory.exists_time_varying_L_violates_anytime_selfNorm`
+
+## References
+
+* Yingru Li, *Probability Tools for Sequential Random Projection*, arXiv:2402.14026 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1188,8 +1193,8 @@ private lemma gaussianWalk_time_varying_L_zero {Ω : Type*} [MeasurableSpace Ω]
   have hσ_pos : ∀ k, 0 < σ k := fun k ↦ Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by positivity))
   have hD_law : ∀ k, HasLaw (D k) (gaussianReal 0 1) P := fun k ↦ by
     have hsum_law := (hindep.precomp Subtype.val_injective).hasLaw_sum_gaussianReal
-      (ι := blockSet k) (fun i ↦ hlaw i.1)
-    have hsum_eq : (fun ω ↦ ∑ i : blockSet k, Z i.1 ω) = fun ω ↦ ∑ i ∈ blockSet k, Z i ω := by
+      (ι := blockSet k) (fun i ↦ hlaw i.val)
+    have hsum_eq : (fun ω ↦ ∑ i : blockSet k, Z i.val ω) = fun ω ↦ ∑ i ∈ blockSet k, Z i ω := by
       ext ω; exact Finset.sum_coe_sort (blockSet k) (fun i ↦ Z i ω)
     have hvar_eq : (∑ _i : blockSet k, (1 : ℝ≥0)) = (3 * 4 ^ k : ℕ) := by
       simp [Finset.sum_const, hcard_block k]
@@ -1223,24 +1228,24 @@ private lemma gaussianWalk_time_varying_L_zero {Ω : Type*} [MeasurableSpace Ω]
         simp only [S, T, blockSet, Finset.mem_range, Finset.mem_Ico] at hiS hiT; omega
       have hind_ST := hindep.indepFun_finset S T hdisj hZ
       let H_K : Set (S → ℝ) := {x | ∀ k (hk : k < K),
-        (∑ i : blockSet k, x ⟨i.1, Finset.mem_range.mpr
-          ((Finset.mem_Ico.mp i.2).2.trans_le
+        (∑ i : blockSet k, x ⟨i.val, Finset.mem_range.mpr
+          ((Finset.mem_Ico.mp i.property).2.trans_le
             (Nat.pow_le_pow_right (by norm_num) hk))⟩) * (σ k)⁻¹ ∈ Set.Icc (-M) M}
       have hHK_meas : MeasurableSet H_K := by
         rw [show H_K = ⋂ (k : ℕ) (hk : k < K),
             (fun x : S → ℝ ↦ (∑ i : blockSet k,
-              x ⟨i.1, Finset.mem_range.mpr ((Finset.mem_Ico.mp i.2).2.trans_le
+              x ⟨i.val, Finset.mem_range.mpr ((Finset.mem_Ico.mp i.property).2.trans_le
                 (Nat.pow_le_pow_right (by norm_num) hk))⟩) * (σ k)⁻¹) ⁻¹' Set.Icc (-M) M by
           ext x; simp [H_K]]
         exact MeasurableSet.iInter fun _ ↦ MeasurableSet.iInter fun _ ↦
           measurableSet_Icc.preimage (by fun_prop)
       let J_K : Set (T → ℝ) := (fun y : T → ℝ ↦ (∑ i : T, y i) * (σ K)⁻¹) ⁻¹' Set.Icc (-M) M
       have hJK_meas : MeasurableSet J_K := measurableSet_Icc.preimage (by fun_prop)
-      have hGK_pre : G K = (fun ω (i : S) ↦ Z i.1 ω) ⁻¹' H_K := by
+      have hGK_pre : G K = (fun ω (i : S) ↦ Z i.val ω) ⁻¹' H_K := by
         ext ω; simp only [G, H_K, Finset.mem_range, Set.mem_iInter, Set.mem_preimage]
         exact forall₂_congr fun k _ ↦ by
           simp only [D, Finset.sum_coe_sort (blockSet k) (fun i ↦ Z i ω)]
-      have hDK_pre : D K ⁻¹' Set.Icc (-M) M = (fun ω (i : T) ↦ Z i.1 ω) ⁻¹' J_K := by
+      have hDK_pre : D K ⁻¹' Set.Icc (-M) M = (fun ω (i : T) ↦ Z i.val ω) ⁻¹' J_K := by
         ext ω; simp only [J_K, Set.mem_preimage, D, T, Finset.sum_coe_sort T (fun i ↦ Z i ω)]
       rw [hsplit, hGK_pre, hDK_pre,
         hind_ST.measure_inter_preimage_eq_mul H_K J_K hHK_meas hJK_meas,

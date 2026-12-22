@@ -56,6 +56,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * J. C. Lagarias, C. L. Mallows, and A. R. Wilks, *Beyond the Descartes circle theorem*,
   Amer. Math. Monthly **109** (2002), no. 4, 338--361, doi:10.1080/00029890.2002.11919860.
 * G. M. Mathews and N. Zymaris, *Generalizations of Descartes' circle theorem to $n$-flowers*.
+* Daniel Parrochia, *Descartes' Circle Theorem, Princess Elizabeth, and Spinors*,
+  arXiv:2609.22388 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -355,7 +357,7 @@ private lemma ccwAngle_eq_of_exp_mul_I {u v : ℂ} (hu : u ≠ 0) {θ : ℝ}
       _ = ((‖v‖ / ‖u‖ : ℝ) : ℂ) * Complex.exp (θ * Complex.I) := by
         rw [hv]; push_cast; field_simp [hnu]
   rw [PlanarPacking.ccwAngle_def, hdiv,
-    Complex.arg_real_mul _ (div_pos (norm_pos_iff.mpr hv0) (norm_pos_iff.mpr hu))]
+    Complex.arg_ofReal_mul (div_pos (norm_pos_iff.mpr hv0) (norm_pos_iff.mpr hu))]
   rcases le_or_gt θ Real.pi with hpi | hpi
   · rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       show Complex.arg (((Real.cos θ : ℝ) : ℂ) + ((Real.sin θ : ℝ) : ℂ) * Complex.I) = θ from by

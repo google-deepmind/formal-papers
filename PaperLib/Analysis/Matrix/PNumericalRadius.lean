@@ -59,6 +59,11 @@ both the quasinorm regime `p > 0` and the norm regime `1 ≤ p`.
   `Matrix.schattenNorm_two_diagonal_one_I_fin_two`,
   `Matrix.pNumericalRadius_two_diagonal_one_I_fin_two`,
   `Matrix.exists_seminorm_apply_lt_seminormNumericalRadius_fin_two`.
+
+## References
+
+* Jana Hamza, Hassan Issa, *Generalized Numerical Radius Inequalities for Schatten p-Norms*,
+  arXiv:2204.02469 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

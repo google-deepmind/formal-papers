@@ -28,6 +28,11 @@ $G(\\alpha, 1, 1)$, constructs the explicit $4$-slot quadrilateral rotation syst
   `Combinatorics.Grid.admitsQuadrilateralEmbedding_gridGraph_one_one`,
   `Combinatorics.Grid.graphGenus_gridGraph_one_one_eq_zero`: explicit planar quadrilateral
   rotation system and genus `0` for rectangular prisms.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -567,7 +567,7 @@ private lemma exists_unit_orthogonal_complement {n : Type*} [Fintype n]
   have : Nontrivial Kᗮ := Module.nontrivial_of_finrank_pos hpos
   obtain ⟨w, hw⟩ := exists_ne (0 : Kᗮ)
   refine ⟨‖(w : EuclideanSpace ℝ n)‖⁻¹ • (w : EuclideanSpace ℝ n),
-    Kᗮ.smul_mem _ w.2, norm_smul_inv_norm (fun h0 ↦ hw (Subtype.ext h0))⟩
+    Kᗮ.smul_mem _ w.property, norm_smul_inv_norm (fun h0 ↦ hw (Subtype.ext h0))⟩
 
 /-- **Brickman's Theorem (1961)**: for symmetric real matrices `A` and `B` in dimension at least
 `3` (`3 ≤ Fintype.card n`), the image of the Euclidean unit sphere `Metric.sphere 0 1` under the

@@ -58,6 +58,9 @@ parameter-free positive-existential formula.
   J. London Math. Soc. (2) **18** (1978), 385–391.
 - A. Shlapentokh, *Hilbert's Tenth Problem: Diophantine Classes and Extensions to Global Fields*,
   New Mathematical Monographs, vol. 7, Cambridge University Press, 2007.
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,23 +251,23 @@ private lemma exists_pos_pellY_two_dvd {e : ℕ} (_he : 1 ≤ e) {M₀ : ℕ} (h
     ∃ n : ℕ, 1 ≤ n ∧ (M₀ : ℤ) ∣ pellY (2 : ℤ) (e * n) := by
   have : NeZero M₀ := ⟨by omega⟩
   let g : Fin (M₀ ^ 2 + 1) → ZMod M₀ × ZMod M₀ :=
-    fun i => (Int.cast (pellX (2 : ℤ) (e * i.1)), Int.cast (pellY (2 : ℤ) (e * i.1)))
+    fun i => (Int.cast (pellX (2 : ℤ) (e * i.val)), Int.cast (pellY (2 : ℤ) (e * i.val)))
   have hcard : Fintype.card (ZMod M₀ × ZMod M₀) < Fintype.card (Fin (M₀ ^ 2 + 1)) := by
     simp only [Fintype.card_prod, ZMod.card, Fintype.card_fin]
     nlinarith
   obtain ⟨i, j, hij, hge⟩ := Fintype.exists_ne_map_eq_of_card_lt g hcard
-  have hpair : ∀ a b : Fin (M₀ ^ 2 + 1), a.1 < b.1 → g a = g b →
+  have hpair : ∀ a b : Fin (M₀ ^ 2 + 1), a.val < b.val → g a = g b →
       ∃ n : ℕ, 1 ≤ n ∧ (M₀ : ℤ) ∣ pellY (2 : ℤ) (e * n) := fun a b hab hgab => by
-    refine ⟨b.1 - a.1, by omega, ?_⟩
-    have hadd : e * (b.1 - a.1) + e * a.1 = e * b.1 := by
+    refine ⟨b.val - a.val, by omega, ?_⟩
+    have hadd : e * (b.val - a.val) + e * a.val = e * b.val := by
       rw [← Nat.mul_add, Nat.sub_add_cancel (le_of_lt hab)]
-    rw [pellY_sub (2 : ℤ) (e * (b.1 - a.1)) (e * a.1), hadd]
+    rw [pellY_sub (2 : ℤ) (e * (b.val - a.val)) (e * a.val), hadd]
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     push_cast
-    have hx : (Int.cast (pellX (2 : ℤ) (e * a.1)) : ZMod M₀) =
-        Int.cast (pellX (2 : ℤ) (e * b.1)) := congrArg Prod.fst hgab
-    have hy : (Int.cast (pellY (2 : ℤ) (e * a.1)) : ZMod M₀) =
-        Int.cast (pellY (2 : ℤ) (e * b.1)) := congrArg Prod.snd hgab
+    have hx : (Int.cast (pellX (2 : ℤ) (e * a.val)) : ZMod M₀) =
+        Int.cast (pellX (2 : ℤ) (e * b.val)) := congrArg Prod.fst hgab
+    have hy : (Int.cast (pellY (2 : ℤ) (e * a.val)) : ZMod M₀) =
+        Int.cast (pellY (2 : ℤ) (e * b.val)) := congrArg Prod.snd hgab
     rw [← hx, ← hy]
     ring
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
@@ -550,8 +553,8 @@ private lemma exists_pow3Y_mem_int_of_nrReal_zero
   let i₀ : Fin (Units.rank L) := ⟨0, by rw [hrankL]; omega⟩
   have hfin_eq : ∀ i : Fin (Units.rank L), i = i₀ := fun i => by
     ext
-    have hi : i.1 < 1 := hrankL ▸ i.isLt
-    change i.1 = 0
+    have hi : i.val < 1 := hrankL ▸ i.isLt
+    change i.val = 0
     omega
   let ε : (𝓞 L)ˣ := Units.fundSystem L i₀
   have hunit_decomp : ∀ u : (𝓞 L)ˣ,
@@ -568,15 +571,15 @@ private lemma exists_pow3Y_mem_int_of_nrReal_zero
   have hd_ne : d ≠ 0 := by
     intro hd0
     rw [hd0, zpow_zero, mul_one] at hη₀_eq
-    exact hη₀_not_torsion (hη₀_eq ▸ ζ₀.2)
+    exact hη₀_not_torsion (hη₀_eq ▸ ζ₀.property)
   let T : ℕ := Units.torsionOrder L
   have hT_pos : 0 < T := Units.torsionOrder_pos L
   let e : ℕ := T * d.natAbs
   have he_pos : 1 ≤ e := Nat.mul_pos hT_pos (Int.natAbs_pos.mpr hd_ne)
   have hpow_mem : ∀ u : (𝓞 L)ˣ, ∃ k : ℤ, u ^ e = η₀ ^ k := fun u => by
     obtain ⟨ζ, m, hu_eq⟩ := hunit_decomp u
-    have hζ_T : (ζ : (𝓞 L)ˣ) ^ T = 1 := Units.pow_torsionOrder_eq_one L ζ.2
-    have hζ₀_T : (ζ₀ : (𝓞 L)ˣ) ^ T = 1 := Units.pow_torsionOrder_eq_one L ζ₀.2
+    have hζ_T : (ζ : (𝓞 L)ˣ) ^ T = 1 := Units.pow_torsionOrder_eq_one L ζ.property
+    have hζ₀_T : (ζ₀ : (𝓞 L)ˣ) ^ T = 1 := Units.pow_torsionOrder_eq_one L ζ₀.property
     have hη₀_T : η₀ ^ (T : ℤ) = ε ^ (d * (T : ℤ)) := by
       rw [hη₀_eq, mul_zpow, zpow_natCast, hζ₀_T, one_mul, ← zpow_mul]
     let s : ℤ := d.sign
@@ -607,7 +610,7 @@ private lemma exists_pow3Y_mem_int_of_nrReal_zero
       _ = η₀ ^ ((T : ℤ) * (s * m)) := by rw [← zpow_mul]
   refine ⟨e, he_pos, fun x y hxy => ?_⟩
   let ι : 𝓞 K →+* 𝓞 L :=
-    { toFun := fun r => ⟨algebraMap K L (r : K), r.2.map (IsScalarTower.toAlgHom ℤ K L)⟩
+    { toFun := fun r => ⟨algebraMap K L (r : K), r.property.map (IsScalarTower.toAlgHom ℤ K L)⟩
       map_one' := Subtype.ext (map_one (algebraMap K L))
       map_mul' := fun a b => Subtype.ext (map_mul (algebraMap K L) (a : K) (b : K))
       map_zero' := Subtype.ext (map_zero (algebraMap K L))
@@ -745,7 +748,7 @@ private lemma imagQuad_trace_norm
         Fintype.card_congr eAlg
       rw [heq, Embeddings.card K ℂ, hdimK]
     rw [Finset.card_pair hφ_ne, hcard_all]
-  have hz2 : IsIntegral ℤ (z : K) := z.2
+  have hz2 : IsIntegral ℤ (z : K) := z.property
   obtain ⟨T, hT⟩ := IsIntegrallyClosed.isIntegral_iff.mp
     (Algebra.isIntegral_trace (R := ℤ) (L := ℚ) hz2)
   obtain ⟨N, hN⟩ := IsIntegrallyClosed.isIntegral_iff.mp
@@ -808,7 +811,7 @@ private lemma imagQuad_mem_int_of_im_eq_zero
     push_cast
     linear_combination hmul / 2
   have hq_int : IsIntegral ℤ ((T : ℚ) / 2) := by
-    have hK_int : IsIntegral ℤ (algebraMap ℚ K ((T : ℚ) / 2)) := hz_rat ▸ z.2
+    have hK_int : IsIntegral ℤ (algebraMap ℚ K ((T : ℚ) / 2)) := hz_rat ▸ z.property
     exact isIntegral_algebraMap_iff.mp hK_int
   obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp hq_int
   refine ⟨n, ?_⟩

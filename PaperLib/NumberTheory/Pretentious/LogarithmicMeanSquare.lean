@@ -45,6 +45,11 @@ and establishes:
 * `Pretentious.integrableOn_norm_logDivSum_div`
 * `Pretentious.exists_dyadic_L2_logDivSum_bound`
 * `Pretentious.exists_dyadic_L1_logDivSum_bound`
+
+## References
+
+* Kübra Benli, Cécile Dartyge, Charlotte Dombrowsky, Paul Pollack, Lola Thompson, *On the digits
+  of the sum of proper divisors*, arXiv:2607.18981 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -420,7 +425,7 @@ private lemma integral_norm_LSeries_vonMangoldt_div_sq_le {f : ℕ → ℂ} (hf 
           ≤ ((Real.log 4 + 4) * Real.exp u) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) hsum_le 2
         _ = (Real.log 4 + 4) ^ 2 * Real.exp (2 * u) := by
-            rw [mul_pow, ← Real.exp_nat_mul]; push_cast; ring
+            rw [mul_pow, ← Real.exp_natCast_mul]; push_cast; ring
     calc ‖∑ n ∈ Finset.Icc 1 ⌊Real.exp u⌋₊, b n‖ ^ 2 * Real.exp (-2 * σ * u)
         ≤ (Real.log 4 + 4) ^ 2 * Real.exp (2 * u) * Real.exp (-2 * σ * u) := by gcongr
       _ = (Real.log 4 + 4) ^ 2 * Real.exp (-(2 / V) * u) := by
@@ -658,7 +663,8 @@ private lemma region_one_bound {f : ArithmeticFunction ℂ}
               pow_le_pow_left₀ (by positivity) hLf_div 2
           _ = M₁ := by
               dsimp only [M₁]
-              rw [mul_pow, mul_pow, mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+              rw [mul_pow, mul_pow, mul_pow, mul_pow, ← Real.exp_natCast_mul, ←
+                  Real.exp_natCast_mul]
               push_cast
               rw [show (2 : ℝ) * (-(1 / 2) * distanceSq f (fun _ ↦ 1) y -
                   (1 / 16) * quadDefect f y) =
@@ -800,7 +806,7 @@ private lemma region_two_bound {f : ArithmeticFunction ℂ}
             ≤ (C₀ * V * Real.exp (-distanceSq f (archTwist t) y)) ^ 2 :=
               pow_le_pow_left₀ (norm_nonneg _) hLf' 2
           _ = C₀ ^ 2 * V ^ 2 * Real.exp (-2 * distanceSq f (archTwist t) y) := by
-              rw [mul_pow, mul_pow, ← Real.exp_nat_mul]; push_cast
+              rw [mul_pow, mul_pow, ← Real.exp_natCast_mul]; push_cast
               rw [show (2 : ℝ) * -distanceSq f (archTwist t) y =
                 -2 * distanceSq f (archTwist t) y by ring]
           _ ≤ C₀ ^ 2 * V ^ 2 *

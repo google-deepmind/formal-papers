@@ -235,8 +235,9 @@ private lemma lpath_primitive_hasFDerivAt {P Q : ℂ → ℂ} {z₁ : ℂ} {δ :
           · exact abs_sub_lt_iff.mpr ⟨by linarith, by linarith [(abs_sub_lt_iff.mp hy).2]⟩
         exact hrect_sub z.re s hx hsy
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hP_der hP'_cont.intervalIntegrable
-      have hcomm := (ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.reCLM).intervalIntegral_comp_comm
-        (μ := MeasureTheory.volume) hP'_cont.intervalIntegrable
+      have hcomm :=
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ Complex.reCLM).intervalIntegral_comp_comm
+          (μ := MeasureTheory.volume) hP'_cont.intervalIntegrable
       simpa [hftc, Complex.re_add_im] using hcomm
     rwa [h_int_eq] at hfdA
   -- Derivative of `B` at `z` directly from continuity of `Q` at `z`.

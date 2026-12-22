@@ -41,6 +41,12 @@ multi-Brownian Itô stochastic differential equation solutions
 * `ProbabilityTheory.eq_ae_of_isMultiBrownianSDESolution_of_oneSidedLipschitz`
 * `ProbabilityTheory.exists_const_integral_sSup_norm_rpow_le_of_oneSidedGrowth`
 * `ProbabilityTheory.integral_sSup_norm_sub_rpow_le_of_oneSidedLipschitz`
+
+## References
+
+* Minh-Thang Do, Hoang-Long Ngo, Dai Taguchi, *Strong solution and approximation of
+  time-dependent radial Dunkl processes with multiplicative noise*, arXiv:2410.10457 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +294,8 @@ private lemma exists_everywhere_continuous_aug {Ω E : Type*} {mΩ : MeasurableS
   classical
   obtain ⟨N, hN_sub, hN_meas, hN_null⟩ := exists_measurable_superset_of_null hZ_cont
   refine ⟨fun t ↦ Nᶜ.indicator (Z t), fun t ↦
-      ((hZ_pred.stronglyAdapted t).mono (ℱ.le_ambientNullAugmentation P t)).indicator
+      ((hZ_pred.stronglyAdapted t).mono
+        ((Filtration.ambientNullAugmentation P).le_closure ℱ t)).indicator
         (ℱ.measurableSet_ambientNullAugmentation_of_null P t hN_meas hN_null).compl,
     fun ω ↦ by
       by_cases hω : ω ∈ Nᶜ
@@ -301,14 +308,15 @@ private lemma exists_everywhere_continuous_aug {Ω E : Type*} {mΩ : MeasurableS
 private lemma hitting_norm_ge_props {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     {𝒢 : Filtration ℝ≥0 mΩ} [NormedAddCommGroup E] {Zc : ℝ≥0 → Ω → E}
     (hZc_sa : StronglyAdapted 𝒢 Zc) (hZc_cont : ∀ ω, Continuous (fun t ↦ Zc t ω)) (R : ℝ) :
-    let ρ := hittingAfter (fun t ω ↦ ‖Zc t ω‖) (Set.Ici R) 0
+    let ρ := fun ω ↦ Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici R) 0
     IsStoppingTime 𝒢 ρ ∧
     (∀ ω (s : ℝ≥0), (s : WithTop ℝ≥0) < ρ ω → ‖Zc s ω‖ < R) ∧
     (∀ ω (u : ℝ≥0), 0 < ρ ω → (u : WithTop ℝ≥0) ≤ ρ ω → ‖Zc u ω‖ ≤ R) := by
   intro ρ
   have hlt : ∀ ω (s : ℝ≥0), (s : WithTop ℝ≥0) < ρ ω → ‖Zc s ω‖ < R := fun ω s hs ↦ by
     by_contra hge
-    exact hs.not_ge ((isClosed_Ici.hittingAfter_le_iff (hZc_cont ω).norm).mpr
+    exact hs.not_ge ((isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (X := fun t ω' ↦ ‖Zc t ω'‖) (hZc_cont ω).norm.isRightContinuous).mpr
       ⟨s, ⟨zero_le, le_rfl⟩, not_lt.mp hge⟩)
   refine ⟨(show Adapted 𝒢 (fun t ω ↦ ‖Zc t ω‖) from
       fun t ↦ (hZc_sa t).norm.measurable).isStoppingTime_hittingAfter_of_isClosed
@@ -332,12 +340,13 @@ private lemma hitting_norm_ge_props {Ω E : Type*} {mΩ : MeasurableSpace Ω}
 private lemma exists_nat_lt_hitting_norm {Ω E : Type*} [NormedAddCommGroup E]
     {Zc : ℝ≥0 → Ω → E} (hZc_cont : ∀ ω, Continuous (fun t ↦ Zc t ω)) (T : ℝ≥0) (ω : Ω) :
     ∃ R₀ : ℕ, ∀ R : ℕ, R₀ ≤ R →
-      (T : WithTop ℝ≥0) < hittingAfter (fun t ω' ↦ ‖Zc t ω'‖) (Set.Ici (R : ℝ)) 0 ω := by
+      (T : WithTop ℝ≥0) < Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici (R : ℝ)) 0 := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hZc_cont ω).continuousOn
   obtain ⟨R₀, hR₀⟩ := exists_nat_gt M
   refine ⟨R₀, fun R hR ↦ by_contra fun hle ↦ ?_⟩
-  obtain ⟨u, hu, hRu⟩ := (isClosed_Ici.hittingAfter_le_iff (hZc_cont ω).norm).mp (not_lt.mp hle)
+  obtain ⟨u, hu, hRu⟩ := (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+    (X := fun t ω' ↦ ‖Zc t ω'‖) (hZc_cont ω).norm.isRightContinuous).mp (not_lt.mp hle)
   linarith [hM u hu, Set.mem_Ici.mp hRu, (Nat.cast_le (α := ℝ)).mpr hR]
 
 private lemma stoppedProcess_norm_le_of_hitting {Ω E : Type*} {mΩ : MeasurableSpace Ω}
@@ -411,9 +420,10 @@ private lemma measurable_sSup_norm_Icc {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     Measurable (fun ω ↦ sSup ((fun u ↦ ‖Zc u ω‖) '' Set.Icc 0 t)) := by
   refine (measurable_of_Ici fun c ↦ ?_).mono (𝒢.le t) le_rfl
   have heq : (fun ω ↦ sSup ((fun u ↦ ‖Zc u ω‖) '' Set.Icc 0 t)) ⁻¹' Set.Ici c =
-      {ω | hittingAfter (fun u ω' ↦ ‖Zc u ω'‖) (Set.Ici c) 0 ω ≤ (t : WithTop ℝ≥0)} := by
+      {ω | Function.hittingAfter (fun u ↦ ‖Zc u ω‖) (Set.Ici c) 0 ≤ (t : WithTop ℝ≥0)} := by
     ext ω; rw [Set.mem_preimage, Set.mem_Ici, Set.mem_ofPred_eq,
-      isClosed_Ici.hittingAfter_le_iff (hZc_cont ω).norm]
+      isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+        (X := fun u ω' ↦ ‖Zc u ω'‖) (hZc_cont ω).norm.isRightContinuous]
     obtain ⟨t₀, ht₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := t)).exists_isMaxOn
       (Set.nonempty_Icc.mpr zero_le) (hZc_cont ω).norm.continuousOn
     rw [le_antisymm (csSup_le ((Set.nonempty_Icc.mpr zero_le).image _)
@@ -537,7 +547,8 @@ private lemma stopped_multiLocalItoIntegral_eq_indepMultiIto {κ Ω : Type*} [Fi
         (fun j (s : ℝ≥0) ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then H j s ω else 0) := by
   have := hB.isProbabilityMeasure
   let hB' := hB.ambientNullAugmentation
-  have hH' (j : κ) := locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hH j)
+  have hH' (j : κ) :=
+    locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) (hH j)
   filter_upwards [ae_all_iff.mpr fun j ↦ (hB.coord_isFilteredPreBrownianReal j)
       |>.localItoIntegral_ambientNullAugmentation_indist (hc j) (hH j),
     ae_all_iff.mpr fun j ↦ (hB'.coord_isFilteredPreBrownianReal j)
@@ -556,7 +567,7 @@ private lemma brownianIntegrable_ite_le_of_ae_bdd {Ω : Type*} {mΩ : Measurable
     BrownianIntegrable 𝒢 P (fun (s : ℝ≥0) ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0) := by
   have hpred := hH.ite_le hσ
   refine ⟨hpred, fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   refine MemLp.of_bound ((hpred.mono 𝒢.predictable_le_prod).aestronglyMeasurable) (max C 0) ?_
   filter_upwards [hbd S, ae_ne_stoppingTime_prod hσ S] with z hz hne
   change |if (z.1 : WithTop ℝ≥0) ≤ σ z.2 then H z.1 z.2 else 0| ≤ max C 0
@@ -654,14 +665,14 @@ private lemma fatou_stopped_sSup_norm_rpow {Ω E : Type*} {mΩ : MeasurableSpace
     {T : ℝ≥0} {p B : ℝ} (hB : 0 ≤ B)
     (hbd : ∀ R : ℕ,
       let σR (ω : Ω) := min (T : WithTop ℝ≥0)
-        (hittingAfter (fun t ω' ↦ ‖Zc t ω'‖) (Set.Ici (R : ℝ)) 0 ω)
+        (Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici (R : ℝ)) 0)
       Integrable (fun ω ↦ sSup ((fun u ↦ ‖stoppedProcess Zc σR u ω‖) '' Set.Icc 0 T) ^ p) P ∧
       ∫ ω, sSup ((fun u ↦ ‖stoppedProcess Zc σR u ω‖) '' Set.Icc 0 T) ^ p ∂P ≤ B) :
     Integrable (fun ω ↦ sSup ((fun t ↦ ‖Z t ω‖) '' Set.Icc 0 T) ^ p) P ∧
       ∫ ω, sSup ((fun t ↦ ‖Z t ω‖) '' Set.Icc 0 T) ^ p ∂P ≤ B := by
   let S (ω : Ω) : ℝ := sSup ((fun t ↦ ‖Z t ω‖) '' Set.Icc 0 T)
   let σR (R : ℕ) (ω : Ω) : WithTop ℝ≥0 :=
-    min (T : WithTop ℝ≥0) (hittingAfter (fun t ω' ↦ ‖Zc t ω'‖) (Set.Ici (R : ℝ)) 0 ω)
+    min (T : WithTop ℝ≥0) (Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici (R : ℝ)) 0)
   let SR (R : ℕ) (ω : Ω) : ℝ := sSup ((fun u ↦ ‖stoppedProcess Zc (σR R) u ω‖) '' Set.Icc 0 T)
   have hS_asm : AEStronglyMeasurable (fun ω ↦ S ω ^ p) P :=
     ((measurable_sSup_norm_Icc hZc_sa hZc_cont T).pow_const p).aestronglyMeasurable.congr
@@ -729,7 +740,8 @@ theorem eq_ae_of_isMultiBrownianSDESolution_of_eq_on_stopped
   obtain ⟨L, hL, hLip⟩ := hlip
   let 𝒢 := ℱ.ambientNullAugmentation P
   let hB' := hB.ambientNullAugmentation
-  have hτ' : IsStoppingTime 𝒢 τ := fun t ↦ ℱ.le_ambientNullAugmentation P t _ (hτ t)
+  have hτ' : IsStoppingTime 𝒢 τ :=
+    fun t ↦ (Filtration.ambientNullAugmentation P).le_closure ℱ t _ (hτ t)
   let XY (t : ℝ≥0) (ω : Ω) := (X t ω, Y t ω)
   obtain ⟨XYc, hXYc_sa, hXYc_cont, hXYc_ind⟩ := exists_everywhere_continuous_aug (Z := XY)
     (hX.isStronglyPredictable.prodMk hY.isStronglyPredictable)
@@ -743,7 +755,8 @@ theorem eq_ae_of_isMultiBrownianSDESolution_of_eq_on_stopped
       ((hX.ae_continuous.and hY.ae_continuous).mono fun _ ⟨h1, h2⟩ ↦ h1.sub h2)
       (fun i k ↦ (hX.locallyBrownianIntegrable_diff i k).sub
         (hY.locallyBrownianIntegrable_diff i k)) j
-  let ρ (R : ℕ) : Ω → WithTop ℝ≥0 := hittingAfter (fun t ω ↦ ‖XYc t ω‖) (Set.Ici (R : ℝ)) 0
+  let ρ (R : ℕ) : Ω → WithTop ℝ≥0 :=
+    fun ω ↦ Function.hittingAfter (fun t ↦ ‖XYc t ω‖) (Set.Ici (R : ℝ)) 0
   let σR (R : ℕ) (ω : Ω) : WithTop ℝ≥0 := min (min (T : WithTop ℝ≥0) (τ ω)) (ρ R ω)
   have hzero_R (R : ℕ) : ∀ᵐ ω ∂P, ∀ t ≤ T, stoppedProcess Z (σR R) t ω = 0 := by
     obtain ⟨hρ_stop, hρ_lt, hρ_le⟩ := hitting_norm_ge_props hXYc_sa hXYc_cont (R : ℝ)
@@ -751,7 +764,7 @@ theorem eq_ae_of_isMultiBrownianSDESolution_of_eq_on_stopped
     let HR (j : κ) (s : ℝ≥0) (ω : Ω) : ℝ := if (s : WithTop ℝ≥0) ≤ σR R ω then H j s ω else 0
     have hHR_bi (j : κ) : BrownianIntegrable 𝒢 P (HR j) := by
       refine brownianIntegrable_ite_le_of_ae_bdd
-        (locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P)
+        (locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
           (hH_loc j)).isStronglyPredictable hσR_stop (C := 8 * L * (R : ℝ) ^ 2) fun S ↦ ?_
       filter_upwards [Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
         (hXYc_ind.and hloc)] with z ⟨hXYz, hlocz⟩ hlt
@@ -956,7 +969,8 @@ theorem exists_const_integral_sSup_norm_rpow_le_of_oneSidedGrowth
   have hbd' : Integrable (fun ω ↦ sSup ((fun t ↦ ‖X t ω‖) '' Set.Icc 0 T) ^ p') P ∧
       ∫ ω, sSup ((fun t ↦ ‖X t ω‖) '' Set.Icc 0 T) ^ p' ∂P ≤ C' := by
     refine fatou_stopped_sSup_norm_rpow hXc_sa hXc_cont hXc_ind (by positivity) fun R ↦ ?_
-    let ρ : Ω → WithTop ℝ≥0 := hittingAfter (fun t ω ↦ ‖Xc t ω‖) (Set.Ici (R : ℝ)) 0
+    let ρ : Ω → WithTop ℝ≥0 :=
+      fun ω ↦ Function.hittingAfter (fun t ↦ ‖Xc t ω‖) (Set.Ici (R : ℝ)) 0
     let σR (ω : Ω) : WithTop ℝ≥0 := min (T : WithTop ℝ≥0) (ρ ω)
     let XR (t : ℝ≥0) (ω : Ω) : EuclideanSpace ℝ ι := stoppedProcess Xc σR t ω
     let SR (t : ℝ≥0) (ω : Ω) : ℝ := sSup ((fun u ↦ ‖XR u ω‖) '' Set.Icc 0 t)
@@ -965,7 +979,7 @@ theorem exists_const_integral_sSup_norm_rpow_le_of_oneSidedGrowth
     let HR (j : κ) (s : ℝ≥0) (ω : Ω) : ℝ := if (s : WithTop ℝ≥0) ≤ σR ω then H j s ω else 0
     have hHR_bi (j : κ) : BrownianIntegrable 𝒢 P (HR j) := by
       refine brownianIntegrable_ite_le_of_ae_bdd
-        (locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P)
+        (locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
           (hH_loc j)).isStronglyPredictable hσR_stop (C := 2 * (R : ℝ) * Mσ) fun S ↦ ?_
       filter_upwards [Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hXc_ind]
         with z hz hlt
@@ -1202,7 +1216,8 @@ theorem integral_sSup_norm_sub_rpow_le_of_oneSidedLipschitz
   have hID_nn : 0 ≤ ID := integral_nonneg fun ω ↦
     setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) p
   refine fatou_stopped_sSup_norm_rpow hZc_sa hZc_cont hZc_ind (by positivity) fun R ↦ ?_
-  let ρ : Ω → WithTop ℝ≥0 := hittingAfter (fun t ω ↦ ‖Zc t ω‖) (Set.Ici (R : ℝ)) 0
+  let ρ : Ω → WithTop ℝ≥0 :=
+    fun ω ↦ Function.hittingAfter (fun t ↦ ‖Zc t ω‖) (Set.Ici (R : ℝ)) 0
   let σR (ω : Ω) : WithTop ℝ≥0 := min (T : WithTop ℝ≥0) (ρ ω)
   let ZR (t : ℝ≥0) (ω : Ω) : EuclideanSpace ℝ ι := stoppedProcess Zc σR t ω
   let SR (t : ℝ≥0) (ω : Ω) : ℝ := sSup ((fun u ↦ ‖ZR u ω‖) '' Set.Icc 0 t)
@@ -1211,7 +1226,7 @@ theorem integral_sSup_norm_sub_rpow_le_of_oneSidedLipschitz
   let HR (j : κ) (s : ℝ≥0) (ω : Ω) : ℝ := if (s : WithTop ℝ≥0) ≤ σR ω then H j s ω else 0
   have hHR_bi (j : κ) : BrownianIntegrable 𝒢 P (HR j) := by
     refine brownianIntegrable_ite_le_of_ae_bdd
-      (locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P)
+      (locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ)
         (hH_loc j)).isStronglyPredictable hσR_stop (C := 2 * L * (R : ℝ) ^ 2) fun S ↦ ?_
     filter_upwards [Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hZc_ind] with z hz hlt
     have hsT : z.1 ≤ T := WithTop.coe_le_coe.mp (hlt.le.trans (min_le_left _ _))

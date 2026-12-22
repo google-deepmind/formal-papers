@@ -57,6 +57,8 @@ separation `Δ₁ ⊂neq Σ₁, Π₁`, and the Ambos-Spies–Weihrauch–Zheng 
   *Theoret. Comput. Sci.* **206** (1998), 141–150, doi:10.1007/BFb0055831.
 * K. Ambos-Spies, K. Weihrauch, and X. Zheng, "Weakly computable real numbers", *J. Complexity*
   **16** (2000), 676–690, doi:10.1006/jcom.2000.0554.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,14 +483,14 @@ theorem exists_pos_mem_sigma1_not_mem_delta1 :
           have hn : haltsBy 0 e 0 ≠ true := fun h ↦ hd ((exists_haltsBy_iff e 0).mp ⟨0, h⟩)
           simp [bit, hn, hd]⟩
     choose st hst using hstage
-    let S := max N ((Finset.range N).attach.sup fun e ↦ st e.1 e.2)
+    let S := max N ((Finset.range N).attach.sup fun e ↦ st e.val e.property)
     refine ⟨S, fun s hs ↦ ?_⟩
     have hsum_le : ∑ e ∈ Finset.range N, term e ≤ (r s : ℝ) := by
       dsimp [r]; rw [Rat.cast_sum]
       calc ∑ e ∈ Finset.range N, term e
           ≤ ∑ e ∈ Finset.range N, (bit s e : ℝ) := Finset.sum_le_sum fun e he ↦ by
             have hle_st : st e he ≤ s :=
-              (Finset.le_sup (f := fun x : {x // x ∈ Finset.range N} ↦ st x.1 x.2)
+              (Finset.le_sup (f := fun x : {x // x ∈ Finset.range N} ↦ st x.val x.property)
                 (Finset.mem_attach _ ⟨e, he⟩)).trans ((le_max_right _ _).trans hs)
             rw [← hst e he]; dsimp [bit]
             cases h : haltsBy (st e he) e 0

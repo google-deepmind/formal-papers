@@ -13,7 +13,8 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Algebra.AddCircle
-import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Monodromy
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.Quotient.Covering
 import TauCeti.SetTheory.Cardinal.Finite
@@ -105,6 +106,11 @@ connectedness or universal-cover hypotheses on the base space.
   `isFiniteCover_prodFst_bool`, `degree_comp_addCircleInfFiberProj_eq_zero`,
   `finsum_degree_addCircleInfFiberProj_eq_one`, `exists_nontrivial_degree_comp_ne_finsum`:
   nontrivial tower witnesses and infinite-fibre sharpness witness.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +166,7 @@ theorem IsCoveringMap.isHomeomorph_iff_degree_eq_one (hp : IsCoveringMap p) :
   rw [hp.degree_apply, Nat.card_eq_one_iff_exists]
   constructor
   · rintro ⟨e, he, huniq⟩
-    exact ⟨⟨e, he⟩, fun y ↦ Subtype.ext (huniq y.1 y.2)⟩
+    exact ⟨⟨e, he⟩, fun y ↦ Subtype.ext (huniq y.val y.property)⟩
   · rintro ⟨⟨e, he⟩, huniq⟩
     exact ⟨e, he, fun e' he' ↦ congrArg Subtype.val (huniq ⟨e', he'⟩)⟩
 
@@ -185,38 +191,39 @@ of the fibres of `p` over the points of the fibre of `q` over `x`. -/
 @[expose] def compFiberEquiv {E : Type u} {Y : Type v} {X : Type w} (q : Y → X) (p : E → Y)
     (x : X) :
     (q ∘ p) ⁻¹' {x} ≃ Σ y : q ⁻¹' {x}, p ⁻¹' {(y : Y)} where
-  toFun e := ⟨⟨p e.1, e.2⟩, ⟨e.1, rfl⟩⟩
-  invFun ye := ⟨ye.2.1, by
+  toFun e := ⟨⟨p e.val, e.property⟩, ⟨e.val, rfl⟩⟩
+  invFun ye := ⟨ye.2.val, by
     simpa only [Set.mem_preimage, Set.mem_singleton_iff, Function.comp_apply] using
-      (congrArg q (Set.mem_singleton_iff.mp ye.2.2)).trans (Set.mem_singleton_iff.mp ye.1.2)⟩
+      (congrArg q (Set.mem_singleton_iff.mp ye.2.property)).trans
+          (Set.mem_singleton_iff.mp ye.1.property)⟩
   left_inv _ := Subtype.ext rfl
-  right_inv ye := Sigma.subtype_ext (Subtype.ext (Set.mem_singleton_iff.mp ye.2.2)) rfl
+  right_inv ye := Sigma.subtype_ext (Subtype.ext (Set.mem_singleton_iff.mp ye.2.property)) rfl
 
 /-- Unfolded definition of `compFiberEquiv`. -/
 theorem compFiberEquiv_def {E : Type u} {Y : Type v} {X : Type w} (q : Y → X) (p : E → Y) (x : X) :
     compFiberEquiv q p x =
-      { toFun := fun e ↦ ⟨⟨p e.1, e.2⟩, ⟨e.1, rfl⟩⟩
-        invFun := fun ye ↦ ⟨ye.2.1, by
+      { toFun := fun e ↦ ⟨⟨p e.val, e.property⟩, ⟨e.val, rfl⟩⟩
+        invFun := fun ye ↦ ⟨ye.2.val, by
           simpa only [Set.mem_preimage, Set.mem_singleton_iff, Function.comp_apply] using
-            (congrArg q (Set.mem_singleton_iff.mp ye.2.2)).trans
-              (Set.mem_singleton_iff.mp ye.1.2)⟩
+            (congrArg q (Set.mem_singleton_iff.mp ye.2.property)).trans
+              (Set.mem_singleton_iff.mp ye.1.property)⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun ye ↦
-          Sigma.subtype_ext (Subtype.ext (Set.mem_singleton_iff.mp ye.2.2)) rfl } :=
+          Sigma.subtype_ext (Subtype.ext (Set.mem_singleton_iff.mp ye.2.property)) rfl } :=
   rfl
 
 /-- Forward evaluation of `compFiberEquiv`. -/
 @[simp, grind =]
 theorem compFiberEquiv_apply {E : Type u} {Y : Type v} {X : Type w} (q : Y → X) (p : E → Y)
     (x : X) (e : (q ∘ p) ⁻¹' {x}) :
-    compFiberEquiv q p x e = ⟨⟨p e.1, e.2⟩, ⟨e.1, rfl⟩⟩ :=
+    compFiberEquiv q p x e = ⟨⟨p e.val, e.property⟩, ⟨e.val, rfl⟩⟩ :=
   rfl
 
 /-- Underlying total-space point of `(compFiberEquiv q p x).symm`. -/
 @[simp, grind =]
 theorem compFiberEquiv_symm_apply {E : Type u} {Y : Type v} {X : Type w} (q : Y → X) (p : E → Y)
     (x : X) (ye : Σ y : q ⁻¹' {x}, p ⁻¹' {(y : Y)}) :
-    ((compFiberEquiv q p x).symm ye : E) = ye.2.1 :=
+    ((compFiberEquiv q p x).symm ye : E) = ye.2.val :=
   rfl
 
 /-- Universe-polymorphic cardinal sum decomposition of the fibre of `q ∘ p` over `x`. -/
@@ -259,7 +266,7 @@ theorem IsCoveringMap.degree_comp_eq_finsum (hq : IsCoveringMap q) (hp : IsCover
     (hq.comp hp hfin).degree x = ∑ᶠ y : q ⁻¹' {x}, hp.degree y := by
   have : Finite (q ⁻¹' {x}) := (hfin x).to_subtype
   have : Fintype (q ⁻¹' {x}) := Fintype.ofFinite (q ⁻¹' {x})
-  have (y : q ⁻¹' {x}) : Finite (p ⁻¹' {(y : Y)}) := (hp_fin y.1 y.2).to_subtype
+  have (y : q ⁻¹' {x}) : Finite (p ⁻¹' {(y : Y)}) := (hp_fin y.val y.property).to_subtype
   rw [IsCoveringMap.degree_apply, Nat.card_congr (compFiberEquiv q p x), Nat.card_sigma,
     finsum_eq_sum_of_fintype]
   simp only [IsCoveringMap.degree_apply]
@@ -284,7 +291,7 @@ theorem IsCoveringMap.degree_comp [PreconnectedSpace Y] (hq : IsCoveringMap q)
   rw [IsCoveringMap.degree_apply, hq.degree_apply, hp.degree_apply,
     Nat.card_congr (compFiberEquiv q p x), mul_comm]
   exact Nat.card_sigma_of_forall_card_eq fun y ↦
-    Nat.card_congr (hp.nonempty_fiber_equiv y.1 y₀).some
+    Nat.card_congr (hp.nonempty_fiber_equiv y.val y₀).some
 
 /-- Over a preconnected intermediate space `Y`, the degree of a composite of two finite covers is
 the product of their degrees. -/
@@ -478,9 +485,10 @@ variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] {p : E → X} {
 private theorem range_eq_of_mem_normalizer (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀})
     {γ : FundamentalGroup X x₀}
     (hγ : γ ∈ Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
-    (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range =
-      (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ (hp.monodromy γ.toPath e₀).2).range := by
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
+    (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range =
+      (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ (hp.monodromy γ.toPath e₀).property).range := by
   have heq := Subgroup.mem_normalizer_iff_map_conj_eq.mp hγ
   rw [← MulEquiv.toMonoidHom_eq_coe] at heq
   exact heq.symm.trans (hp.range_mapOfEq_monodromy e₀ γ).symm
@@ -494,25 +502,30 @@ variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] {p : E → X} {
 
 private noncomputable def normalizerDeckElem (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀})
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
     deck p :=
-  ⟨IsCoveringMap.totalSpaceHomeomorphOfRangeEq hp hp e₀.2 (hp.monodromy γ.1.toPath e₀).2
-      (range_eq_of_mem_normalizer hp e₀ γ.2),
-    IsCoveringMap.comp_totalSpaceHomeomorphOfRangeEq hp hp e₀.2 (hp.monodromy γ.1.toPath e₀).2
-      (range_eq_of_mem_normalizer hp e₀ γ.2)⟩
+  ⟨IsCoveringMap.totalSpaceHomeomorphOfRangeEq hp hp e₀.property
+      (hp.monodromy γ.val.toPath e₀).property
+      (range_eq_of_mem_normalizer hp e₀ γ.property),
+    IsCoveringMap.comp_totalSpaceHomeomorphOfRangeEq hp hp e₀.property
+        (hp.monodromy γ.val.toPath e₀).property
+      (range_eq_of_mem_normalizer hp e₀ γ.property)⟩
 
 private theorem normalizerDeckElem_smul (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀})
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
-    normalizerDeckElem hp e₀ γ • e₀ = hp.monodromy γ.1.toPath e₀ := by
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
+    normalizerDeckElem hp e₀ γ • e₀ = hp.monodromy γ.val.toPath e₀ := by
   apply Subtype.ext
   rw [deck.fiber_smul_coe]
-  exact IsCoveringMap.totalSpaceHomeomorphOfRangeEq_apply_basepoint hp hp e₀.2
-    (hp.monodromy γ.1.toPath e₀).2 (range_eq_of_mem_normalizer hp e₀ γ.2)
+  exact IsCoveringMap.totalSpaceHomeomorphOfRangeEq_apply_basepoint hp hp e₀.property
+    (hp.monodromy γ.val.toPath e₀).property (range_eq_of_mem_normalizer hp e₀ γ.property)
 
 private noncomputable def normalizerToDeckOpHom (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) :
     Subgroup.normalizer
-        ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀)) →*
+        ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+            (FundamentalGroup X x₀)) →*
       (deck p)ᵐᵒᵖ where
   toFun γ := MulOpposite.op (normalizerDeckElem hp e₀ γ)
   map_one' := by
@@ -525,14 +538,14 @@ private noncomputable def normalizerToDeckOpHom (hp : IsCoveringMap p) (e₀ : p
     apply congrArg MulOpposite.op
     apply TauCeti.Deck.eq_of_fiber_smul_eq_fiber_smul hp _ _ (e := e₀)
     calc
-      normalizerDeckElem hp e₀ (γ₁ * γ₂) • e₀ = hp.monodromy (γ₁ * γ₂).1.toPath e₀ :=
+      normalizerDeckElem hp e₀ (γ₁ * γ₂) • e₀ = hp.monodromy (γ₁ * γ₂).val.toPath e₀ :=
         normalizerDeckElem_smul hp e₀ (γ₁ * γ₂)
-      _ = hp.monodromy γ₁.1.toPath (hp.monodromy γ₂.1.toPath e₀) :=
-        hp.monodromy_trans_apply γ₂.1.toPath γ₁.1.toPath e₀
-      _ = hp.monodromy γ₁.1.toPath (normalizerDeckElem hp e₀ γ₂ • e₀) :=
-        congrArg (hp.monodromy γ₁.1.toPath) (normalizerDeckElem_smul hp e₀ γ₂).symm
-      _ = normalizerDeckElem hp e₀ γ₂ • hp.monodromy γ₁.1.toPath e₀ :=
-        TauCeti.Deck.monodromy_smul hp γ₁.1.toPath (normalizerDeckElem hp e₀ γ₂) e₀
+      _ = hp.monodromy γ₁.val.toPath (hp.monodromy γ₂.val.toPath e₀) :=
+        hp.monodromy_trans_apply γ₂.val.toPath γ₁.val.toPath e₀
+      _ = hp.monodromy γ₁.val.toPath (normalizerDeckElem hp e₀ γ₂ • e₀) :=
+        congrArg (hp.monodromy γ₁.val.toPath) (normalizerDeckElem_smul hp e₀ γ₂).symm
+      _ = normalizerDeckElem hp e₀ γ₂ • hp.monodromy γ₁.val.toPath e₀ :=
+        TauCeti.Deck.monodromy_smul hp γ₁.val.toPath (normalizerDeckElem hp e₀ γ₂) e₀
       _ = normalizerDeckElem hp e₀ γ₂ • (normalizerDeckElem hp e₀ γ₁ • e₀) :=
         congrArg (normalizerDeckElem hp e₀ γ₂ • ·) (normalizerDeckElem_smul hp e₀ γ₁).symm
       _ = (normalizerDeckElem hp e₀ γ₂ * normalizerDeckElem hp e₀ γ₁) • e₀ :=
@@ -540,12 +553,12 @@ private noncomputable def normalizerToDeckOpHom (hp : IsCoveringMap p) (e₀ : p
 
 private theorem ker_normalizerToDeckOpHom (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) :
     (normalizerToDeckOpHom hp e₀).ker =
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range).subgroupOf
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range).subgroupOf
         (Subgroup.normalizer
-          ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range :
+          ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range :
             Set (FundamentalGroup X x₀))) := by
   ext γ
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, ← hp.monodromy_eq_self_iff_mem_range e₀ γ.1]
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, ← hp.monodromy_eq_self_iff_mem_range e₀ γ.val]
   constructor
   · intro h
     have hφ : normalizerDeckElem hp e₀ γ = 1 := MulOpposite.op_injective h
@@ -560,12 +573,14 @@ private theorem normalizerToDeckOpHom_surjective (hp : IsCoveringMap p) (e₀ : 
   rintro ⟨φ⟩
   obtain ⟨γ, hγ⟩ := hp.exists_monodromy_eq e₀ (φ • e₀)
   have hhomeo : ∃ h : E ≃ₜ E, h e₀ = (φ • e₀ : E) ∧ p ∘ h = p :=
-    ⟨φ.1, (deck.fiber_smul_coe φ e₀).symm, deck.comp_eq φ⟩
-  have hrange : (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range =
-      (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ (φ • e₀).2).range :=
-    (IsCoveringMap.exists_homeomorph_comp_eq_iff_range_eq hp hp e₀.2 (φ • e₀).2).mp hhomeo
+    ⟨φ.val, (deck.fiber_smul_coe φ e₀).symm, deck.comp_eq φ⟩
+  have hrange : (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range =
+      (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ (φ • e₀).property).range :=
+    (IsCoveringMap.exists_homeomorph_comp_eq_iff_range_eq hp hp e₀.property
+        (φ • e₀).property).mp hhomeo
   have hmem : γ ∈ Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀)) := by
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀)) := by
     have h1 := (hp.range_mapOfEq_monodromy e₀ γ).symm.trans (hγ ▸ hrange.symm)
     rw [Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe]
     exact h1
@@ -583,7 +598,7 @@ path-concatenation monodromy acts on the right. -/
 noncomputable def IsCoveringMap.deckMulEquivNormalizerQuotientOp
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) :
     deck p ≃*
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range.normalizerQuotient)ᵐᵒᵖ :=
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range.normalizerQuotient)ᵐᵒᵖ :=
   (MulEquiv.opOp (deck p)).trans
     (MulEquiv.op
       ((QuotientGroup.quotientMulEquivOfEq (ker_normalizerToDeckOpHom hp e₀).symm).trans
@@ -596,9 +611,10 @@ normalizing loop class `γ` to the unique deck transformation moving `e₀` to
 theorem IsCoveringMap.deckMulEquivNormalizerQuotientOp_symm_op_mk_smul
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀})
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
     (hp.deckMulEquivNormalizerQuotientOp e₀).symm (MulOpposite.op (QuotientGroup.mk γ)) • e₀ =
-      hp.monodromy γ.1.toPath e₀ := by
+      hp.monodromy γ.val.toPath e₀ := by
   let ψ :=
     (QuotientGroup.quotientMulEquivOfEq (ker_normalizerToDeckOpHom hp e₀).symm).trans
       (QuotientGroup.quotientKerEquivOfSurjective (normalizerToDeckOpHom hp e₀)
@@ -619,9 +635,10 @@ theorem IsCoveringMap.deckMulEquivNormalizerQuotientOp_symm_op_mk_smul
 theorem IsCoveringMap.deckMulEquivNormalizerQuotientOp_apply_eq_op_mk_iff
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) (φ : deck p)
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
     hp.deckMulEquivNormalizerQuotientOp e₀ φ = MulOpposite.op (QuotientGroup.mk γ) ↔
-      φ • e₀ = hp.monodromy γ.1.toPath e₀ := by
+      φ • e₀ = hp.monodromy γ.val.toPath e₀ := by
   rw [← MulEquiv.eq_symm_apply]
   constructor
   · rintro rfl
@@ -635,18 +652,20 @@ theorem IsCoveringMap.deckMulEquivNormalizerQuotientOp_apply_eq_op_mk_iff
 direct group isomorphism `deck p ≃* N(H) ⧸ H` without any hypotheses on the base space `X`. -/
 @[expose] noncomputable def IsCoveringMap.deckMulEquivNormalizerQuotient
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) :
-    deck p ≃* (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range.normalizerQuotient :=
+    deck p ≃* (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range.normalizerQuotient :=
   (hp.deckMulEquivNormalizerQuotientOp e₀).trans
-    (MulEquiv.inv' (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range.normalizerQuotient).symm
+    (MulEquiv.inv' (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩
+        e₀.property).range.normalizerQuotient).symm
 
 /-- Under `IsCoveringMap.deckMulEquivNormalizerQuotient`, the coset of `γ ∈ N(H)` corresponds to the
 unique deck transformation sending `e₀` to `hp.monodromy γ⁻¹.1.toPath e₀`. -/
 theorem IsCoveringMap.deckMulEquivNormalizerQuotient_symm_mk_smul
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀})
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
     (hp.deckMulEquivNormalizerQuotient e₀).symm (QuotientGroup.mk γ) • e₀ =
-      hp.monodromy γ⁻¹.1.toPath e₀ := by
+      hp.monodromy γ⁻¹.val.toPath e₀ := by
   have hq :
       (hp.deckMulEquivNormalizerQuotient e₀).symm (QuotientGroup.mk γ) =
         (hp.deckMulEquivNormalizerQuotientOp e₀).symm (MulOpposite.op (QuotientGroup.mk γ⁻¹)) :=
@@ -658,9 +677,10 @@ theorem IsCoveringMap.deckMulEquivNormalizerQuotient_symm_mk_smul
 theorem IsCoveringMap.deckMulEquivNormalizerQuotient_apply_eq_mk_iff
     (hp : IsCoveringMap p) (e₀ : p ⁻¹' {x₀}) (φ : deck p)
     (γ : Subgroup.normalizer
-      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.2).range : Set (FundamentalGroup X x₀))) :
+      ((FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ e₀.property).range : Set
+          (FundamentalGroup X x₀))) :
     hp.deckMulEquivNormalizerQuotient e₀ φ = QuotientGroup.mk γ ↔
-      φ • e₀ = hp.monodromy γ⁻¹.1.toPath e₀ := by
+      φ • e₀ = hp.monodromy γ⁻¹.val.toPath e₀ := by
   rw [← MulEquiv.eq_symm_apply]
   constructor
   · rintro rfl

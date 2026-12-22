@@ -50,6 +50,15 @@ over an arbitrary universe-polymorphic carrier `At : Type u` of basic sentences.
 - Anne S. Troelstra and Dirk van Dalen, *Constructivism in Mathematics - An Introduction*,
   Studies in Logic and the Foundations of Mathematics, North-Holland (1988),
   DOI `10.1016/s0049-237x(09)x7019-9`.
+* Victor Barroso-Nascimento, Joaquim T. Waddington, and Elaine Pimentel (2026), Connecting
+  Base-Extension Semantics, Beth Semantics, and Ecumenical Logic, arXiv:2610.38871 (CC-BY-4.0) —
+  originating paper introducing the consistent-BeS + Flag/Beth-bar synthesis and bridge
+  theorems.
+* Tor Sandqvist (2015), Base-extension semantics for intuitionistic logic (cited as
+  Sandqvist2015-SANBSF in Ecumenical_Pts.tex) — foundational base-extension semantics reference
+  omitted from Defs.lean.
+* Pimentel et al. (2025) (cited as Pimentel2025-PIMAEV in Ecumenical_Pts.tex) — prior
+  formulation of consistent BeS with bot as a basic sentence in bases.
 -/
 
 public section
@@ -266,7 +275,7 @@ theorem exists_finset_rules_subset {S : Set (AtomicRule At)} {Γ : Set At} {p : 
   | @rule _ r hr _ ih =>
     choose f hfsub hfder using ih
     let S₀ : Finset (AtomicRule At) :=
-      insert r (r.premises.attach.toFinset.biUnion (fun x ↦ f x.1 x.2))
+      insert r (r.premises.attach.toFinset.biUnion (fun x ↦ f x.val x.property))
     refine ⟨S₀, ?_, rule (Finset.mem_insert_self r _) (fun prem hp ↦ ?_)⟩
     · intro r' hr'
       rcases Finset.mem_insert.mp hr' with rfl | hr'
@@ -288,7 +297,7 @@ theorem exists_finset_ctx_subset {S : Set (AtomicRule At)} {Γ : Set At} {p : At
   | @rule Γ r hr _ ih =>
     choose f hfsub hfder using ih
     let Γ₀ : Finset At :=
-      (r.premises.attach.toFinset.biUnion (fun x ↦ f x.1 x.2)).filter (· ∈ Γ)
+      (r.premises.attach.toFinset.biUnion (fun x ↦ f x.val x.property)).filter (· ∈ Γ)
     refine ⟨Γ₀, ?_, rule hr (fun prem hp ↦ (hfder prem hp).mono_ctx ?_)⟩
     · intro x hx
       exact (Finset.mem_filter.mp hx).2

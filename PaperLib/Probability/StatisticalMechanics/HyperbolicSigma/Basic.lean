@@ -593,7 +593,7 @@ theorem lintegral_exp_neg_half_quadForm_posDef [DecidableEq V] {M : Matrix V V �
       rw [Matrix.nonsing_inv_nonsing_inv M hdetM.ne'.isUnit, hpi, hdet,
         ← ENNReal.ofReal_mul hc_pos.le]; congr 1
       have hlin : (M.toEuclideanLin (WithLp.toLp 2 s)).ofLp = M *ᵥ s := by
-        simpa only [Matrix.toLin'_apply] using
+        simpa only [Matrix.mulVecLin_apply] using
           Matrix.ofLp_toLpLin (p := 2) (q := 2) M (WithLp.toLp 2 s)
       have hinner : ⟪WithLp.toLp 2 s, M.toEuclideanLin (WithLp.toLp 2 s)⟫ =
           dotProduct s (M *ᵥ s) := by

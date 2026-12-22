@@ -32,6 +32,11 @@ matrix operators, and concrete benchmark witnesses.
 * `Complex.AnnulusDualHardySpace.matrixToDualHardyOp`: finite-rank operator built from an
   `(Ioo (-n) n) × (Ioo (-n) n)` complex matrix, with algebraic homomorphisms, compactness, and
   Frobenius error identities.
+
+## References
+
+* Oscar F. Bandtlow, Wolfram Just, Julia Slipantschuk, *EDMD for expanding circle maps and their
+  complex perturbations*, arXiv:2308.01467 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ def lpRadialWeightOp {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
         simp only [ENNReal.toReal_ofNat, Real.rpow_two] at h1 h2
         rw [h1, h2]
         refine hs1.tsum_le_tsum (fun k ↦ ?_) hs2
-        rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le, mul_pow]
+        rw [lp.coe_mk, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le, mul_pow]
         exact mul_le_of_le_one_left (sq_nonneg _)
           (pow_le_one₀ (pow_nonneg hr0.le _) (pow_le_one₀ hr0.le hr1))
       exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq)
@@ -103,14 +108,14 @@ theorem lpRadialWeightOp_apply {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1)
 def ofCircleLp {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * Real.pi)) →L[ℂ] AnnulusDualHardySpace r :=
   (toWeightedL2 hr0).symm.toLinearIsometry.toContinuousLinearMap ∘L lpRadialWeightOp hr0 hr1 ∘L
-    fourierBasis.repr.toLinearIsometry.toContinuousLinearMap
+    AddCircle.fourierBasis.repr.toLinearIsometry.toContinuousLinearMap
 
 /-- Definitional unfolding of `ofCircleLp`. -/
 theorem ofCircleLp_def {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     ofCircleLp hr0 hr1 =
       (toWeightedL2 hr0).symm.toLinearIsometry.toContinuousLinearMap ∘L
         lpRadialWeightOp hr0 hr1 ∘L
-        fourierBasis.repr.toLinearIsometry.toContinuousLinearMap := rfl
+        AddCircle.fourierBasis.repr.toLinearIsometry.toContinuousLinearMap := rfl
 
 /-- The embedding `ofCircleLp hr0 hr1` is a contraction (`‖ofCircleLp hr0 hr1‖ ≤ 1`). -/
 theorem ofCircleLp_norm_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
@@ -120,8 +125,8 @@ theorem ofCircleLp_norm_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     LinearIsometryEquiv.norm_map]
   calc
-    ‖lpRadialWeightOp hr0 hr1 (fourierBasis.repr f)‖
-        ≤ ‖lpRadialWeightOp hr0 hr1‖ * ‖fourierBasis.repr f‖ :=
+    ‖lpRadialWeightOp hr0 hr1 (AddCircle.fourierBasis.repr f)‖
+        ≤ ‖lpRadialWeightOp hr0 hr1‖ * ‖AddCircle.fourierBasis.repr f‖ :=
       (lpRadialWeightOp hr0 hr1).le_opNorm _
     _ ≤ 1 * ‖f‖ := by
       rw [LinearIsometryEquiv.norm_map]
@@ -132,38 +137,38 @@ theorem ofCircleLp_norm_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
 @[simp]
 theorem coeffCLM_ofCircleLp {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1)
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * Real.pi))) (k : ℤ) :
-    coeffCLM r k (ofCircleLp hr0 hr1 f) = fourierCoeff f k := by
+    coeffCLM r k (ofCircleLp hr0 hr1 f) = AddCircle.fourierCoeff f k := by
   rw [ofCircleLp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     coeffCLM_toWeightedL2_symm, lpRadialWeightOp_apply, ← mul_assoc,
     inv_mul_cancel₀ (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hr0.ne')), one_mul,
-    fourierBasis_repr]
+    AddCircle.fourierBasis_repr]
 
 /-- Inner product of `onb hr0 k` with `ofCircleLp hr0 hr1 f` equals `r ^ |k| * fourierCoeff f k`. -/
 theorem inner_onb_ofCircleLp {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1)
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * Real.pi))) (k : ℤ) :
-    ⟪onb hr0 k, ofCircleLp hr0 hr1 f⟫_ℂ = (r : ℂ) ^ k.natAbs * fourierCoeff f k := by
+    ⟪onb hr0 k, ofCircleLp hr0 hr1 f⟫_ℂ = (r : ℂ) ^ k.natAbs * AddCircle.fourierCoeff f k := by
   rw [inner_onb_left hr0, coeffCLM_ofCircleLp]
 
 @[simp]
 theorem ofCircleLp_fourierLp {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) (k : ℤ) :
-    ofCircleLp hr0 hr1 (fourierLp (T := 2 * Real.pi) 2 k) =
+    ofCircleLp hr0 hr1 (AddCircle.fourierLp (T := 2 * Real.pi) 2 k) =
       ofLaurentPolynomial r (LaurentPolynomial.T k) := by
   apply ext_coeffCLM hr0
   intro l
   rw [coeffCLM_ofCircleLp, coeffCLM_ofLaurentPolynomial_T,
-    ← fourierBasis_repr, ← coe_fourierBasis, fourierBasis.repr_self k]
+    ← AddCircle.fourierBasis_repr, ← AddCircle.coe_fourierBasis, AddCircle.fourierBasis.repr_self k]
   simp [lp.single_apply, Pi.single_apply, eq_comm]
 
 /-- The operator norm of `ofCircleLp hr0 hr1` is exactly `1`. -/
 theorem ofCircleLp_norm {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     ‖ofCircleLp hr0 hr1‖ = 1 := by
   refine le_antisymm (ofCircleLp_norm_le hr0 hr1) ?_
-  have h0 : ‖fourierLp (T := 2 * Real.pi) 2 0‖ = 1 := by
-    rw [← coe_fourierBasis]
-    exact (fourierBasis (T := 2 * Real.pi)).orthonormal.norm_eq_one 0
-  have hle := (ofCircleLp hr0 hr1).le_opNorm (fourierLp (T := 2 * Real.pi) 2 0)
+  have h0 : ‖AddCircle.fourierLp (T := 2 * Real.pi) 2 0‖ = 1 := by
+    rw [← AddCircle.coe_fourierBasis]
+    exact (AddCircle.fourierBasis (T := 2 * Real.pi)).orthonormal.norm_eq_one 0
+  have hle := (ofCircleLp hr0 hr1).le_opNorm (AddCircle.fourierLp (T := 2 * Real.pi) 2 0)
   rw [ofCircleLp_fourierLp, norm_ofLaurentPolynomial_T, dualHardyWeight_zero, h0, mul_one] at hle
   exact hle
 
@@ -171,9 +176,9 @@ theorem ofCircleLp_norm {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
 theorem ofCircleLp_injective {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     Function.Injective (ofCircleLp hr0 hr1) := by
   intro f g hfg
-  apply fourierBasis.repr.injective
+  apply AddCircle.fourierBasis.repr.injective
   ext k
-  rw [fourierBasis_repr, fourierBasis_repr, ← coeffCLM_ofCircleLp hr0 hr1 f,
+  rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr, ← coeffCLM_ofCircleLp hr0 hr1 f,
     ← coeffCLM_ofCircleLp hr0 hr1 g, hfg]
 
 /-- Canonical continuous linear embedding of `C(AddCircle (2 * π), ℂ)` into
@@ -211,15 +216,16 @@ theorem ofCircleContinuous_norm_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
 @[simp]
 theorem coeffCLM_ofCircleContinuous {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1)
     (f : C(AddCircle (2 * Real.pi), ℂ)) (k : ℤ) :
-    coeffCLM r k (ofCircleContinuous hr0 hr1 f) = fourierCoeff f k := by
+    coeffCLM r k (ofCircleContinuous hr0 hr1 f) = AddCircle.fourierCoeff f k := by
   rw [ofCircleContinuous_def, ContinuousLinearMap.comp_apply, coeffCLM_ofCircleLp,
-    fourierCoeff_toLp]
+    AddCircle.fourierCoeff_toLp]
 
 /-- Inner product of `onb hr0 k` with `ofCircleContinuous hr0 hr1 f` equals
 `r ^ |k| * fourierCoeff f k`. -/
 theorem inner_onb_ofCircleContinuous {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1)
     (f : C(AddCircle (2 * Real.pi), ℂ)) (k : ℤ) :
-    ⟪onb hr0 k, ofCircleContinuous hr0 hr1 f⟫_ℂ = (r : ℂ) ^ k.natAbs * fourierCoeff f k := by
+    ⟪onb hr0 k, ofCircleContinuous hr0 hr1 f⟫_ℂ =
+      (r : ℂ) ^ k.natAbs * AddCircle.fourierCoeff f k := by
   rw [inner_onb_left hr0, coeffCLM_ofCircleContinuous]
 
 /-- Continuous map on `AddCircle (2 * π)` obtained by pulling back a function continuous on
@@ -228,7 +234,7 @@ def circleContinuousOfContinuousOn (f : ℂ → ℂ)
     (hf : ContinuousOn f (Metric.sphere 0 1)) : C(AddCircle (2 * Real.pi), ℂ) where
   toFun t := f (AddCircle.homeomorphCircle' t : ℂ)
   continuous_toFun :=
-    hf.comp_continuous (continuous_subtype_val.comp AddCircle.homeomorphCircle'.continuous)
+    hf.comp_continuous (continuous_subtypeVal.comp AddCircle.homeomorphCircle'.continuous)
       fun t ↦ by simp
 
 @[simp]
@@ -240,19 +246,19 @@ theorem circleContinuousOfContinuousOn_apply (f : ℂ → ℂ)
 `TauCeti.circleLaurentCoeff f 0 1 l`. -/
 theorem fourierCoeff_circleContinuousOfContinuousOn (f : ℂ → ℂ)
     (hf : ContinuousOn f (Metric.sphere 0 1)) (l : ℤ) :
-    fourierCoeff (circleContinuousOfContinuousOn f hf) l =
+    AddCircle.fourierCoeff (circleContinuousOfContinuousOn f hf) l =
       TauCeti.circleLaurentCoeff f 0 1 l := by
-  rw [fourierCoeff_eq_intervalIntegral _ l 0, zero_add,
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ l 0, zero_add,
     TauCeti.circleLaurentCoeff_def, circleIntegral]
   simp only [one_div, smul_eq_mul, sub_zero, deriv_circleMap, circleMap, zero_add, ofReal_one,
     one_mul]
   have hcongr : ∀ θ : ℝ,
-      fourier (-l) (θ : AddCircle (2 * Real.pi)) *
+      AddCircle.fourier (-l) (θ : AddCircle (2 * Real.pi)) *
         circleContinuousOfContinuousOn f hf (θ : AddCircle (2 * Real.pi)) =
         (Complex.exp (θ * I) * I) *
           (Complex.exp (θ * I) ^ (-l - 1) * f (Complex.exp (θ * I))) * I⁻¹ := by
     intro θ
-    rw [fourier_coe_apply, circleContinuousOfContinuousOn_apply]
+    rw [AddCircle.fourier_coe_apply, circleContinuousOfContinuousOn_apply]
     have hhc : (AddCircle.homeomorphCircle' (θ : AddCircle (2 * Real.pi)) : ℂ) =
         Complex.exp (θ * I) := by
       change (Circle.exp θ : ℂ) = Complex.exp (θ * I); rw [Circle.coe_exp]
@@ -260,7 +266,7 @@ theorem fourierCoeff_circleContinuousOfContinuousOn (f : ℂ → ℂ)
     have hexp : Complex.exp ((θ : ℂ) * I) ≠ 0 := Complex.exp_ne_zero _
     have hf1 : Complex.exp (2 * Real.pi * I * ((-l : ℤ) : ℂ) * θ / (2 * Real.pi)) =
         Complex.exp ((θ : ℂ) * I) ^ (-l : ℤ) := by
-      rw [← Complex.exp_int_mul]; congr 1
+      rw [← exp_intCast_mul]; congr 1
       have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       field_simp [hpi]
     push_cast at hf1 ⊢
@@ -279,7 +285,7 @@ theorem fourierCoeff_circleContinuousOfContinuousOn (f : ℂ → ℂ)
       (Complex.exp ((θ : ℂ) * I) ^ (-l - 1) * f (Complex.exp ((θ : ℂ) * I)))
   have hint :
       (∫ x in (0 : ℝ)..2 * Real.pi,
-          fourier (-l) (x : AddCircle (2 * Real.pi)) *
+          AddCircle.fourier (-l) (x : AddCircle (2 * Real.pi)) *
             circleContinuousOfContinuousOn f hf (x : AddCircle (2 * Real.pi))) = J * I⁻¹ := by
     simp_rw [hcongr, intervalIntegral.integral_mul_const]; rfl
   rw [Complex.real_smul, hint]
@@ -532,16 +538,16 @@ theorem finrank_finiteModeSubmodule {r : ℝ} (hr0 : 0 < r) (n : ℕ) :
     rw [Fintype.card_coe, Int.card_Ioo]
     rcases n with _ | m <;> [simp; (simp only [Nat.succ_ne_zero, ↓reduceIte]; omega)]
   rw [← hcard]
-  let bvec : s → finiteModeSubmodule r n := fun k ↦ ⟨onb hr0 k.1, by
+  let bvec : s → finiteModeSubmodule r n := fun k ↦ ⟨onb hr0 k.val, by
     rw [finiteModeSubmodule_eq_span_onb hr0]
-    exact Submodule.subset_span ⟨k.1, k.2, rfl⟩⟩
+    exact Submodule.subset_span ⟨k.val, k.property, rfl⟩⟩
   have hli : LinearIndependent ℂ bvec :=
     ((onb hr0).orthonormal.linearIndependent.comp _ Subtype.coe_injective).of_comp
       (finiteModeSubmodule r n).subtype
   have hspan : ⊤ ≤ Submodule.span ℂ (Set.range bvec) := by
     rintro ⟨x, hx⟩ _
     rw [finiteModeSubmodule_eq_span_onb hr0] at hx
-    have hset : (onb hr0 '' (s : Set ℤ)) = Set.range (fun k : s ↦ onb hr0 k.1) := by
+    have hset : (onb hr0 '' (s : Set ℤ)) = Set.range (fun k : s ↦ onb hr0 k.val) := by
       ext y; simp [s]
     rw [hset, Finsupp.mem_span_range_iff_exists_finsupp] at hx
     rcases hx with ⟨c, hc⟩
@@ -670,7 +676,7 @@ def matrixToDualHardyOp {r : ℝ} (hr0 : 0 < r) (n : ℕ)
     (A : Matrix (Finset.Ioo (-(n : ℤ)) (n : ℤ)) (Finset.Ioo (-(n : ℤ)) (n : ℤ)) ℂ) :
     AnnulusDualHardySpace r →L[ℂ] AnnulusDualHardySpace r :=
   ∑ k : Finset.Ioo (-(n : ℤ)) (n : ℤ), ∑ l : Finset.Ioo (-(n : ℤ)) (n : ℤ),
-    A l k • ((innerSL ℂ (onb hr0 k.1)).smulRight (onb hr0 l.1))
+    A l k • ((innerSL ℂ (onb hr0 k.val)).smulRight (onb hr0 l.val))
 
 /-- Pointwise evaluation formula for `matrixToDualHardyOp hr0 n A`. -/
 theorem matrixToDualHardyOp_apply {r : ℝ} (hr0 : 0 < r) (n : ℕ)
@@ -678,7 +684,7 @@ theorem matrixToDualHardyOp_apply {r : ℝ} (hr0 : 0 < r) (n : ℕ)
     (f : AnnulusDualHardySpace r) :
     matrixToDualHardyOp hr0 n A f =
       ∑ k : Finset.Ioo (-(n : ℤ)) (n : ℤ), ∑ l : Finset.Ioo (-(n : ℤ)) (n : ℤ),
-        (A l k * ⟪onb hr0 k.1, f⟫_ℂ) • onb hr0 l.1 := by
+        (A l k * ⟪onb hr0 k.val, f⟫_ℂ) • onb hr0 l.val := by
   simp only [matrixToDualHardyOp, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
     Pi.smul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, mul_smul]
 
@@ -687,19 +693,19 @@ theorem matrixToDualHardyOp_onb {r : ℝ} (hr0 : 0 < r) (n : ℕ)
     (A : Matrix (Finset.Ioo (-(n : ℤ)) (n : ℤ)) (Finset.Ioo (-(n : ℤ)) (n : ℤ)) ℂ) (k : ℤ) :
     matrixToDualHardyOp hr0 n A (onb hr0 k) =
       if hk : k ∈ Finset.Ioo (-(n : ℤ)) (n : ℤ) then
-        ∑ l : Finset.Ioo (-(n : ℤ)) (n : ℤ), A l ⟨k, hk⟩ • onb hr0 l.1
+        ∑ l : Finset.Ioo (-(n : ℤ)) (n : ℤ), A l ⟨k, hk⟩ • onb hr0 l.val
       else 0 := by
   rw [matrixToDualHardyOp_apply]
   split_ifs with hk
   · rw [Finset.sum_eq_single (⟨k, hk⟩ : Finset.Ioo (-(n : ℤ)) (n : ℤ))]
     · exact Finset.sum_congr rfl fun l _ ↦ by simp only [inner_onb_onb, ↓reduceIte, mul_one]
     · intro j _ hjk
-      have hjne : j.1 ≠ k := fun h ↦ hjk (Subtype.ext h)
+      have hjne : j.val ≠ k := fun h ↦ hjk (Subtype.ext h)
       exact Finset.sum_eq_zero fun l _ ↦ by
         simp only [inner_onb_onb, hjne, ↓reduceIte, mul_zero, zero_smul]
     · intro hk'; exact (hk' (Finset.mem_univ _)).elim
   · exact Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun l _ ↦ by
-      have hjne : j.1 ≠ k := fun h ↦ hk (h ▸ j.2)
+      have hjne : j.val ≠ k := fun h ↦ hk (h ▸ j.property)
       simp only [inner_onb_onb, hjne, ↓reduceIte, mul_zero, zero_smul]
 
 @[simp]
@@ -714,12 +720,12 @@ theorem inner_onb_matrixToDualHardyOp_onb {r : ℝ} (hr0 : 0 < r) (n : ℕ)
   · rw [inner_sum, Finset.sum_eq_single (⟨l, hl⟩ : Finset.Ioo (-(n : ℤ)) (n : ℤ))]
     · simp only [inner_smul_right, inner_onb_onb, ↓reduceIte, mul_one]
     · intro j _ hjl
-      have hjne : l ≠ j.1 := fun h ↦ hjl (Subtype.ext h.symm)
+      have hjne : l ≠ j.val := fun h ↦ hjl (Subtype.ext h.symm)
       simp only [inner_smul_right, inner_onb_onb, hjne, ↓reduceIte, mul_zero]
     · intro hl''; exact (hl'' (Finset.mem_univ _)).elim
   · rw [inner_sum]
     exact Finset.sum_eq_zero fun j _ ↦ by
-      have hjne : l ≠ j.1 := fun h ↦ hl (h ▸ j.2)
+      have hjne : l ≠ j.val := fun h ↦ hl (h ▸ j.property)
       simp only [inner_smul_right, inner_onb_onb, hjne, ↓reduceIte, mul_zero]
   · simp
   · simp
@@ -782,7 +788,7 @@ theorem matrixToDualHardyOp_mul {r : ℝ} (hr0 : 0 < r) (n : ℕ)
     simp_rw [map_smul, inner_smul_right, inner_onb_matrixToDualHardyOp_onb]
     by_cases hl : l ∈ Finset.Ioo (-(n : ℤ)) (n : ℤ)
     · simp only [hl, ↓reduceDIte, Matrix.mul_apply]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2, mul_comm]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property, mul_comm]
     · simp [hl]
   · rw [matrixToDualHardyOp_onb]; simp [hk]
 
@@ -792,7 +798,8 @@ theorem projFinite_comp_comp_projFinite_eq_matrixToDualHardyOp {r : ℝ} (hr0 : 
     (T : AnnulusDualHardySpace r →L[ℂ] AnnulusDualHardySpace r) :
     projFinite hr0 n ∘L T ∘L projFinite hr0 n =
       matrixToDualHardyOp hr0 n
-        (Matrix.of fun l k : Finset.Ioo (-(n : ℤ)) (n : ℤ) ↦ ⟪onb hr0 l.1, T (onb hr0 k.1)⟫_ℂ) := by
+        (Matrix.of fun l k : Finset.Ioo (-(n : ℤ)) (n : ℤ) ↦ ⟪onb hr0 l.val,
+          T (onb hr0 k.val)⟫_ℂ) := by
   apply clm_ext_onb hr0
   intro k
   apply (onb hr0).repr.injective
@@ -825,12 +832,12 @@ theorem hilbertSchmidtEnergy_matrixToDualHardyOp {r : ℝ} (hr0 : 0 < r) (n : �
             ‖⟪onb hr0 l, matrixToDualHardyOp hr0 n A (onb hr0 k)⟫_ℂ‖ₑ ^ 2 :=
         tsum_eq_sum fun l hl ↦ by simp [hl]
       rw [hsub, ← Finset.sum_coe_sort (Finset.Ioo (-(n : ℤ)) (n : ℤ))]
-      exact Finset.sum_congr rfl fun l _ ↦ by simp [l.2, hk]
+      exact Finset.sum_congr rfl fun l _ ↦ by simp [l.property, hk]
     · simp [hk]
   simp_rw [houter]
   rw [tsum_eq_sum (s := Finset.Ioo (-(n : ℤ)) (n : ℤ)) fun k hk ↦ by simp [hk],
     ← Finset.sum_coe_sort (Finset.Ioo (-(n : ℤ)) (n : ℤ))]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [k.2]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [k.property]
 
 /-- Squared Hilbert–Schmidt norm of `matrixToDualHardyOp hr0 n A` equals `∑ k l, ‖A l k‖ ^ 2`. -/
 theorem sq_hilbertSchmidtNorm_matrixToDualHardyOp {r : ℝ} (hr0 : 0 < r) (n : ℕ)
@@ -853,7 +860,7 @@ theorem sq_hilbertSchmidtNorm_projFinite_comp_sub_matrixToDualHardyOp {r : ℝ} 
     (projFinite hr0 n ∘L T ∘L projFinite hr0 n -
         matrixToDualHardyOp hr0 n A).hilbertSchmidtNorm ^ 2 =
       ∑ k : Finset.Ioo (-(n : ℤ)) (n : ℤ), ∑ l : Finset.Ioo (-(n : ℤ)) (n : ℤ),
-        ‖⟪onb hr0 l.1, T (onb hr0 k.1)⟫_ℂ - A l k‖ ^ 2 := by
+        ‖⟪onb hr0 l.val, T (onb hr0 k.val)⟫_ℂ - A l k‖ ^ 2 := by
   rw [projFinite_comp_comp_projFinite_eq_matrixToDualHardyOp hr0 n T,
     ← matrixToDualHardyOp_sub hr0 n, sq_hilbertSchmidtNorm_matrixToDualHardyOp hr0 n]
   rfl
@@ -869,8 +876,8 @@ theorem isCompactOperator_matrixToDualHardyOp {r : ℝ} (hr0 : 0 < r) (n : ℕ)
   refine Finset.sum_induction _ (fun (f : AnnulusDualHardySpace r → AnnulusDualHardySpace r) ↦
       IsCompactOperator f) (fun _ _ ha hb ↦ ha.add hb) isCompactOperator_zero fun l _ ↦ ?_
   rw [FunLike.coe_smul]
-  exact ((isCompactOperator_of_locallyCompactSpace_dom (innerSL ℂ (onb hr0 k.1))).clm_comp
-    ((ContinuousLinearMap.id ℂ ℂ).smulRight (onb hr0 l.1))).smul (A l k)
+  exact ((isCompactOperator_of_locallyCompactSpace_dom (innerSL ℂ (onb hr0 k.val))).clm_comp
+    ((ContinuousLinearMap.id ℂ ℂ).smulRight (onb hr0 l.val))).smul (A l k)
 
 /-! ### 3. Concrete Non-Vacuity and Benchmark Witnesses -/
 

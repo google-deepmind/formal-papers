@@ -5,6 +5,7 @@ public import PaperLib.Probability.ConfigurationModel.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import TauCeti.Probability.GeneratingFunction
 
 import PaperLib.Probability.Combinatorics.ConfigurationModel.GiantSubcritical
 import PaperLib.Probability.Combinatorics.ConfigurationModel.GiantSupercritical
@@ -33,7 +34,7 @@ axioms.
   `Configuration.largestComponentVertices`, `Configuration.secondComponentVertices`,
   `Configuration.largestComponentOpt`, `Configuration.largestComponentDegVertices`,
   `Configuration.largestComponentEdges`, `Configuration.reindexVerts`.
-- `degreeCount`, `IsRegularDegreeSeq`, `pmfMean`, `pmfPGF`, `pmfPGFDeriv`, `hasDerivAt_pmfPGF`,
+- `degreeCount`, `IsRegularDegreeSeq`, `pmfMean`, `pmfPGFDeriv`, `hasDerivAt_pgf_toMeasure`,
   `continuousOn_pmfPGFDeriv`, `IsSupercriticalPMF`, `halfEdgeExtinction`,
   `TendstoInConfigProb`, `janson_luczak_giant_component`, `oneReg_giantComponent_baseCase`,
   `hubLeaves_not_tendstoInConfigProb_zero`.
@@ -42,6 +43,8 @@ axioms.
 
 - S. Janson and M. J. Łuczak (2009), *A new approach to the giant component problem*,
   Random Structures & Algorithms **34**(2), 197–216, doi:10.1002/rsa.20231.
+* Remco van der Hofstad, Manish Pandey, *Connectivity of random graphs after centrality-based
+  vertex removal*, arXiv:2303.16596 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +108,7 @@ private theorem toGraph_isLink_iff_stub (C : Configuration d) (e : Sym2 (Stub d)
 def toGraphSimpleIso (C : Configuration d) : (C.toGraph).toSimpleGraph ≃g C.toSimpleGraph where
   toEquiv := Equiv.Set.univ V
   map_rel_iff' {u v} := by
-    change C.toSimpleGraph.Adj u.1 v.1 ↔ (C.toGraph).toSimpleGraph.Adj u v
+    change C.toSimpleGraph.Adj u.val v.val ↔ (C.toGraph).toSimpleGraph.Adj u v
     simp [toSimpleGraph_adj, Graph.toSimpleGraph_adj, Subtype.ext_iff, toGraph_adj]
 
 theorem toGraph_reachable_iff (C : Configuration d) (u v : V) :
@@ -196,10 +199,10 @@ theorem even_componentStubSum (C : Configuration d)
     · exact K.mem_supp_of_adj_mem_supp hx
         ((Configuration.toSimpleGraph_adj C x.1 (C x).1).mpr ⟨Ne.symm hne, x.2, rfl⟩)
   have hev := (FixedPointFreeInvolution.ofFun (α := {x : Stub d // x.1 ∈ componentVertFinset C K})
-    (fun x ↦ ⟨C x.1, (mem_componentVertFinset C K _).mpr
-      (hp ((mem_componentVertFinset C K _).mp x.2))⟩)
-    (fun x ↦ Subtype.ext (C.apply_apply x.1))
-    (fun x h ↦ C.apply_ne_self x.1 (congrArg Subtype.val h))).even_card
+    (fun x ↦ ⟨C x.val, (mem_componentVertFinset C K _).mpr
+      (hp ((mem_componentVertFinset C K _).mp x.property))⟩)
+    (fun x ↦ Subtype.ext (C.apply_apply x.val))
+    (fun x h ↦ C.apply_ne_self x.val (congrArg Subtype.val h))).even_card
   rwa [Fintype.card_subtype, card_filter_stub_fst_mem] at hev
 
 theorem two_mul_componentEdgeCount (C : Configuration d) (K : C.toSimpleGraph.ConnectedComponent) :
@@ -463,9 +466,8 @@ structure IsRegularDegreeSeq {V : ℕ → Type u} [∀ n, Fintype (V n)]
 
 /-- Mean $\mu_p = \sum_{j = 0}^\infty j p(j)$ of a degree distribution $p$ on $\mathbb{N}$. -/
 noncomputable def pmfMean (p : PMF ℕ) : ℝ := ∑' j : ℕ, (j : ℝ) * (p j).toReal
-/-- Probability generating function $g_p(s) = \sum_{j = 0}^\infty p(j) s^j$. -/
-noncomputable def pmfPGF (p : PMF ℕ) (s : ℝ) : ℝ := ∑' j : ℕ, (p j).toReal * s ^ j
-/-- Formal derivative $g_p'(s) = \sum_{j = 0}^\infty (j + 1) p(j + 1) s^j$ of `pmfPGF`. -/
+/-- Formal derivative $g_p'(s) = \sum_{j = 0}^\infty (j + 1) p(j + 1) s^j$ of
+`TauCeti.Probability.pgf id p.toMeasure`, extending continuously to `[0, 1]`. -/
 noncomputable def pmfPGFDeriv (p : PMF ℕ) (s : ℝ) : ℝ :=
   ∑' j : ℕ, ((j + 1 : ℕ) : ℝ) * (p (j + 1)).toReal * s ^ j
 theorem pmfPGFDeriv_eq_tsum_sub_one (p : PMF ℕ) (s : ℝ) :
@@ -476,42 +478,20 @@ private theorem summable_pmf_toReal (p : PMF ℕ) : Summable (fun j : ℕ ↦ (p
   ENNReal.summable_toReal p.tsum_coe_ne_top
 private theorem tsum_pmf_toReal (p : PMF ℕ) : (∑' j : ℕ, (p j).toReal) = 1 := by
   rw [← ENNReal.tsum_toReal_eq p.apply_ne_top, p.tsum_coe, ENNReal.toReal_one]
-@[simp] theorem pmfPGF_one (p : PMF ℕ) : pmfPGF p 1 = 1 := by simp [pmfPGF, tsum_pmf_toReal]
 @[simp] theorem pmfPGFDeriv_zero (p : PMF ℕ) : pmfPGFDeriv p 0 = (p 1).toReal := by
   rw [pmfPGFDeriv, tsum_eq_single 0 (fun j hj ↦ by simp [zero_pow hj])]; simp
 @[simp] theorem pmfPGFDeriv_one (p : PMF ℕ) : pmfPGFDeriv p 1 = pmfMean p := by
   simp [pmfPGFDeriv_eq_tsum_sub_one, pmfMean]
 
-theorem hasDerivAt_pmfPGF (p : PMF ℕ) {s : ℝ} (hs : s ∈ Set.Ioo (-1 : ℝ) 1) :
-    HasDerivAt (pmfPGF p) (pmfPGFDeriv p s) s := by
-  have habs : |s| < 1 := abs_lt.mpr hs
-  let r : ℝ := (|s| + 1) / 2
-  have hr0 : 0 < r := by positivity
-  have hr1 : r < 1 := by dsimp [r]; linarith
-  have hsr : s ∈ Set.Ioo (-r) r := abs_lt.mp (by dsimp [r]; linarith [abs_nonneg s])
-  let g (j : ℕ) (y : ℝ) := (p j).toReal * y ^ j
-  let g' (j : ℕ) (y : ℝ) := (j : ℝ) * (p j).toReal * y ^ (j - 1)
-  have hu : Summable (fun j : ℕ ↦ (j : ℝ) * r ^ (j - 1)) := by
-    rw [← summable_nat_add_iff 1]
-    have hg1 := summable_pow_mul_geometric_of_norm_lt_one 1 (by rwa [Real.norm_of_nonneg hr0.le])
-    simpa [add_mul] using hg1.add (summable_geometric_of_lt_one hr0.le hr1)
-  have hderiv : ∀ j y, y ∈ Set.Ioo (-r) r → HasDerivAt (g j) (g' j y) y := fun j y _ ↦ by
-    rcases j with _ | j; · simp [g, g', hasDerivAt_const]
-    · simpa [g, g', mul_assoc, mul_left_comm] using
-        (hasDerivAt_pow (j + 1) y).const_mul (p (j + 1)).toReal
-  have hbound : ∀ j y, y ∈ Set.Ioo (-r) r → ‖g' j y‖ ≤ (j : ℝ) * r ^ (j - 1) := fun j y hy ↦ by
-    have hyr : |y| ≤ r := (abs_lt.mpr hy).le
-    have hp1 : (p j).toReal ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top (p.coe_le_one j)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg j),
-      abs_of_nonneg ENNReal.toReal_nonneg, abs_pow]
-    exact (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (Nat.cast_nonneg j) hp1)
-      (pow_nonneg (abs_nonneg y) _)).trans
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg y) hyr _) (Nat.cast_nonneg j))
-  have hg0 : Summable (fun j : ℕ ↦ g j 0) := summable_of_ne_finset_zero (s := {0}) fun j hj ↦ by
-    simp [g, notMem_singleton.mp hj]
-  rw [pmfPGFDeriv_eq_tsum_sub_one]
-  exact hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo hderiv hbound
-    (Set.mem_Ioo.mpr ⟨by linarith, hr0⟩) hg0 hsr
+theorem hasDerivAt_pgf_toMeasure (p : PMF ℕ) {s : ℝ} (hs : s ∈ Set.Ioo (-1 : ℝ) 1) :
+    HasDerivAt (TauCeti.Probability.pgf id p.toMeasure) (pmfPGFDeriv p s) s := by
+  have hd := (TauCeti.Probability.analyticOnNhd_pgf p.toMeasure s hs).differentiableAt.hasDerivAt
+  have hsum := (TauCeti.Probability.hasSum_deriv_pgf p.toMeasure (abs_lt.mpr hs)).tsum_eq
+  have heq : deriv (TauCeti.Probability.pgf id p.toMeasure) s = pmfPGFDeriv p s := by
+    rw [← hsum, pmfPGFDeriv]
+    congr 1; ext j
+    simp [MeasureTheory.measureReal_def, PMF.toMeasure_apply_singleton]
+  rwa [heq] at hd
 
 /-- Supercriticality condition $p(1) < \sum_{j \ge 3} j(j - 2) p(j)$ in $[0, \infty]$. -/
 def IsSupercriticalPMF (p : PMF ℕ) : Prop :=
@@ -753,7 +733,7 @@ private theorem extinction_sup_aux (hmean : Summable (fun j : ℕ ↦ (j : ℝ) 
     · exact h.elim (fun hr ↦ by subst hr; exact ⟨⟨hξ.1, hξ.2.le⟩, sub_eq_zero.mp hξe⟩)
         (fun hr ↦ by subst hr; exact ⟨⟨zero_lt_one, le_rfl⟩, by simp⟩)
   have hext : halfEdgeExtinction p = ξ := by
-    rw [halfEdgeExtinction_of_pos hp1, hset, csInf_pair, min_eq_left hξ.2.le]
+    rw [halfEdgeExtinction_of_pos hp1, hset, sInf_pair, min_eq_left hξ.2.le]
   exact ⟨hext ▸ hξ, hext ▸ sub_eq_zero.mp hξe, fun s hs hfp ↦ (huniq s hs hfp).trans hext.symm⟩
 
 theorem halfEdgeExtinction_mem_Ioo_of_supercritical
@@ -978,8 +958,6 @@ theorem degreeCount_def {V : Type*} [Fintype V] (d : V → ℕ) (j : ℕ) :
     degreeCount d j = #(univ.filter (d · = j)) := by rfl
 /-- Unfolding characterization of `pmfMean`. -/
 theorem pmfMean_def (p : PMF ℕ) : pmfMean p = ∑' j : ℕ, (j : ℝ) * (p j).toReal := by rfl
-/-- Unfolding characterization of `pmfPGF`. -/
-theorem pmfPGF_def (p : PMF ℕ) (s : ℝ) : pmfPGF p s = ∑' j : ℕ, (p j).toReal * s ^ j := by rfl
 /-- Unfolding characterization of `pmfPGFDeriv`. -/
 theorem pmfPGFDeriv_def (p : PMF ℕ) (s : ℝ) :
     pmfPGFDeriv p s = ∑' j : ℕ, ((j + 1 : ℕ) : ℝ) * (p (j + 1)).toReal * s ^ j := by rfl
@@ -1142,7 +1120,7 @@ theorem tendsto_largestComponentVertices_of_supercritical
     (hreg : IsRegularDegreeSeq d p) (hp1 : 0 < p 1) (hsup : IsSupercriticalPMF p) :
     TendstoInConfigProb d
       (fun n C ↦ (C.largestComponentVertices : ℝ) / (Fintype.card (V n) : ℝ))
-      (1 - pmfPGF p (halfEdgeExtinction p)) := by
+      (1 - TauCeti.Probability.pgf id p.toMeasure (halfEdgeExtinction p)) := by
   have hξ := halfEdgeExtinction_mem_Ioo_of_supercritical hreg.summable_mean hp1 hsup
   have hw := tendsto_weighted_sup hreg hp1 hsup (fun _ ↦ 1) (by simpa using summable_pmf_toReal p)
     (by simp only [one_mul, sum_degreeCount, Nat.cast_one, tsum_pmf_toReal]
@@ -1153,10 +1131,15 @@ theorem tendsto_largestComponentVertices_of_supercritical
     Summable.of_nonneg_of_le (fun j ↦ mul_nonneg ENNReal.toReal_nonneg (pow_nonneg hξ.1.le j))
       (fun j ↦ mul_le_of_le_one_right ENNReal.toReal_nonneg (pow_le_one₀ hξ.1.le hξ.2.le))
       (summable_pmf_toReal p)
+  have hpgf_eq : TauCeti.Probability.pgf id p.toMeasure (halfEdgeExtinction p) =
+      ∑' j : ℕ, (p j).toReal * halfEdgeExtinction p ^ j := by
+    rw [TauCeti.Probability.pgf_eq_tsum p.toMeasure (abs_le.mpr ⟨by linarith [hξ.1], hξ.2.le⟩)]
+    congr 1; ext j
+    simp [MeasureTheory.measureReal_def, PMF.toMeasure_apply_singleton]
   have hlim : (∑' j : ℕ, ((1 : ℕ) : ℝ) * ((p j).toReal * (1 - halfEdgeExtinction p ^ j))) =
-      1 - pmfPGF p (halfEdgeExtinction p) := by
+      1 - TauCeti.Probability.pgf id p.toMeasure (halfEdgeExtinction p) := by
     simp_rw [Nat.cast_one, one_mul, mul_sub, mul_one]
-    rw [(summable_pmf_toReal p).tsum_sub hpgf, tsum_pmf_toReal, pmfPGF]
+    rw [(summable_pmf_toReal p).tsum_sub hpgf, tsum_pmf_toReal, hpgf_eq]
   simpa only [one_mul, Configuration.sum_largestComponentDegVertices, hlim] using hw
 
 theorem tendsto_largestComponentEdges_of_supercritical

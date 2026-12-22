@@ -3,7 +3,11 @@ module
 public import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 public import PaperLib.GroupTheory.FiniteSimpleGroup.JordanHolder
 
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Feit–Thompson Property, Small Odd Solvability, Minimal Simple Groups, and $N$-Groups
@@ -35,6 +39,22 @@ Under standard Lean axioms, structural foundations for
   `Group.isNGroup_iff_forall_prime_isPGroup`, `Group.IsMinimalSimple.instIsNGroup`,
   `Group.instIsMinimalSimpleAlternatingGroupFinFive`: minimal simple subquotient reduction, local
   $N$-group criterion, and minimal simplicity of $A_5$.
+
+## References
+
+* Gonthier et al. (2013), A Machine-Checked Proof of the Odd Order Theorem, ITP 2013
+  (Coq/MathComp) — landmark prior mechanization of the Feit-Thompson theorem and its finite
+  group theory foundations.
+* Feit, W. & Thompson, J. G. (1963), Solvability of groups of odd order, Pacific J. Math. 13(3),
+  775-1029 — classical theorem formalized as Group.FeitThompsonOddOrderStatement (annotation
+  metadata currently blank)
+* Thompson, J. G. (1968), Nonsolvable finite groups all of whose local subgroups are solvable,
+  Bull. Amer. Math. Soc. 74, 383-437 — classical definition of N-groups (Group.IsNGroup) and
+  minimal simple groups.
+* Prior mechanization — Coq/MathComp: Gonthier et al. (2013), A Machine-Checked Proof of the Odd
+  Order Theorem (ITP 2013 / math-comp/odd-order)
+* Misha Gavrilovich, *Formulating basic notions of finite group theory via the lifting
+  property*, arXiv:1906.01636 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,7 +229,7 @@ private lemma sylow_index_of_natCard_eq_pow_mul_pow {r s a b : ℕ} (hr : r.Prim
     (P : Subgroup G).index = s ^ b := by
   have hfact : (Nat.card G).factorization r = a := by
     rw [hcard, Nat.factorization_mul (pow_ne_zero a hr.ne_zero) (pow_ne_zero b hs.ne_zero),
-      Finsupp.add_apply, hr.factorization_pow, Finsupp.single_eq_same,
+      add_apply, hr.factorization_pow, Finsupp.single_eq_same,
       hs.factorization_pow, Finsupp.single_eq_of_ne hrs, add_zero]
   have hPcard : Nat.card ↥(P : Subgroup G) = r ^ a := by
     simpa [hfact] using P.card_eq_multiplicity
@@ -393,7 +413,7 @@ group. -/
 theorem Group.exists_isMinimalSimple_subquotient_of_not_isSolvable {G : Type*} [Group G] [Finite G]
     (hnsolv : ¬ Group.IsSolvable G) :
     ∃ (K H : Subgroup G) (hKH : K.IsCompositionStep H),
-      have := hKH.normal_subgroupOf
+      have := hKH.normal
       Group.IsMinimalSimple (↥H ⧸ K.subgroupOf H) := by
   have htop_mem : (⊤ : Subgroup G) ∈ {M : Subgroup G | ¬ Group.IsSolvable ↥M} :=
     fun hsolv ↦ hnsolv (Subgroup.topEquiv.isSolvable_congr.mp hsolv)
@@ -404,7 +424,7 @@ theorem Group.exists_isMinimalSimple_subquotient_of_not_isSolvable {G : Type*} [
     intro L hL
     have hmap_lt : L.map H.subtype < H := lt_of_le_of_ne (Subgroup.map_subtype_le L) fun heq ↦
       hL.ne <| Subgroup.ext fun x ↦ ⟨fun _ ↦ Subgroup.mem_top x, fun _ ↦ by
-        have hx_mem : (x : G) ∈ L.map H.subtype := by rw [heq]; exact x.2
+        have hx_mem : (x : G) ∈ L.map H.subtype := by rw [heq]; exact x.property
         obtain ⟨y, hyL, hyx⟩ := Subgroup.mem_map.mp hx_mem
         have hy_eq : y = x := H.subtype_injective hyx
         exact hy_eq ▸ hyL⟩
@@ -437,8 +457,8 @@ theorem Group.exists_isMinimalSimple_subquotient_of_not_isSolvable {G : Type*} [
         Subgroup.mem_subgroupOf.mp (htop ▸ Subgroup.mem_top (⟨x, hxH⟩ : ↥H))
       exact hN_max (L.subgroupOf H) ⟨hLH.normal_subgroupOf, lt_of_le_of_ne le_top hLtop_ne⟩ hNL⟩
   refine ⟨K, H, hKH, ?_⟩
-  have := hKH.normal_subgroupOf
-  have := hKH.isSimpleGroup
+  have := hKH.normal
+  have := hKH.isSimpleGroup_quotient
   have hQ_ncomm : ¬ IsMulCommutative (↥H ⧸ K.subgroupOf H) := fun hcomm ↦ by
     have hK_solv : Group.IsSolvable ↥(K.subgroupOf H) := hproper_solv (hK_sub ▸ hN_lt)
     have hQ_solv : Group.IsSolvable (↥H ⧸ K.subgroupOf H) := inferInstance
@@ -455,7 +475,7 @@ theorem Group.exists_isMinimalSimple_subquotient_of_not_isSolvable {G : Type*} [
     rw [hM_top]
     exact Subgroup.map_top_of_surjective π hπ
   have : Group.IsSolvable ↥M := hproper_solv hM_lt
-  let f : ↥M →* ↥Q := (π.comp M.subtype).codRestrict Q fun x ↦ x.2
+  let f : ↥M →* ↥Q := (π.comp M.subtype).codRestrict Q fun x ↦ x.property
   have hf_surj : Function.Surjective f := by
     rintro ⟨q, hq⟩
     obtain ⟨y, rfl⟩ := hπ q
@@ -467,9 +487,9 @@ private lemma characteristic_map_subtype {G : Type*} [Group G] {A : Subgroup G}
     (E.map A.subtype).Characteristic := by
   refine Subgroup.characteristic_iff_comap_le.mpr fun φ x hx ↦ ?_
   obtain ⟨y, hyE, hyx⟩ := Subgroup.mem_map.mp hx
-  have hφy : φ.symm y.1 ∈ A := by
-    have hmem : φ.symm y.1 ∈ A.map φ.symm.toMonoidHom :=
-      Subgroup.mem_map_of_mem φ.symm.toMonoidHom y.2
+  have hφy : φ.symm y.val ∈ A := by
+    have hmem : φ.symm y.val ∈ A.map φ.symm.toMonoidHom :=
+      Subgroup.mem_map_of_mem φ.symm.toMonoidHom y.property
     rwa [Subgroup.characteristic_iff_map_eq.mp hA φ.symm] at hmem
   let ψ : ↥A ≃* ↥A :=
     (φ.symm.subgroupMap A).trans
@@ -477,10 +497,10 @@ private lemma characteristic_map_subtype {G : Type*} [Group G] {A : Subgroup G}
   have hψy : ψ y ∈ E := by
     rw [← Subgroup.characteristic_iff_map_eq.mp hE ψ]
     exact Subgroup.mem_map_of_mem ψ.toMonoidHom hyE
-  have hx_eq : φ.symm y.1 = x := by
+  have hx_eq : φ.symm y.val = x := by
     apply φ.injective
     simpa using hyx
-  exact Subgroup.mem_map.mpr ⟨⟨φ.symm y.1, hφy⟩, hψy, hx_eq⟩
+  exact Subgroup.mem_map.mpr ⟨⟨φ.symm y.val, hφy⟩, hψy, hx_eq⟩
 
 private lemma normalizer_le_normalizer_map_subtype_of_characteristic {G : Type*} [Group G]
     {S : Subgroup G} {E : Subgroup ↥S} [hE : E.Characteristic] :
@@ -525,7 +545,8 @@ theorem Group.isNGroup_iff_forall_prime_isPGroup {G : Type*} [Group G] [Finite G
       change Subgroup.derivedSeries ↥S (m + 1) = ⊥
       rw [hm_succ, hd_spec]
     have hA_comm : IsMulCommutative ↥A := .of_comm fun a b ↦ Subtype.ext <| by
-      have hmem : ⁅(a : ↥S), (b : ↥S)⁆ ∈ ⁅A, A⁆ := Subgroup.commutator_mem_commutator a.2 b.2
+      have hmem : ⁅(a : ↥S), (b : ↥S)⁆ ∈ ⁅A, A⁆ :=
+          Subgroup.commutator_mem_commutator a.property b.property
       rw [hA_comm_bot, Subgroup.mem_bot] at hmem
       exact commutatorElement_eq_one_iff_mul_comm.mp hmem
     have hA_card : 1 < Nat.card ↥A := A.one_lt_card_iff_ne_bot.mpr hA_ne
@@ -553,7 +574,7 @@ theorem Group.isNGroup_iff_forall_prime_isPGroup {G : Type*} [Group G] [Finite G
       have hx1 : x = 1 := Subtype.ext (Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ hxP)))
       exact hp.ne_one (hx.symm.trans (hx1 ▸ orderOf_one))
     have hEP : IsPGroup p ↥E := fun x ↦
-      ⟨1, Subtype.ext (by rw [pow_one]; exact MonoidHom.mem_ker.mp x.2)⟩
+      ⟨1, Subtype.ext (by rw [pow_one]; exact MonoidHom.mem_ker.mp x.property)⟩
     have hPP : IsPGroup p ↥P := (hEP.map A.subtype).map S.subtype
     have hP_norm_solv : Group.IsSolvable ↥(Subgroup.normalizer (P : Set G)) :=
       hloc p hp P hP_ne hPP
@@ -652,7 +673,7 @@ theorem Group.not_isNGroup_alternatingGroup_fin_five_prod_zmod_two :
     have hz : Multiplicative.ofAdd (1 : ZMod 2) = 1 := congrArg Prod.snd h1
     revert hz; decide
   have hS_inj : Function.Injective ((MonoidHom.snd _ _).comp S.subtype) := fun x y hxy ↦
-    Subtype.ext (Prod.ext (x.2.trans y.2.symm) hxy)
+    Subtype.ext (Prod.ext (x.property.trans y.property.symm) hxy)
   have hS_solv : Group.IsSolvable ↥S := Group.isSolvable_of_isSolvable_injective hS_inj
   have hnorm_top : Subgroup.normalizer (S : Set G) = ⊤ :=
     Subgroup.normalizer_eq_top_iff.mpr inferInstance

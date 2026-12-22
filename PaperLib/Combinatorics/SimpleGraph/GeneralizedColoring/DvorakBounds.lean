@@ -46,6 +46,8 @@ prefix and linear orders, using standard Lean axioms.
 - M. Grohe, S. Kreutzer, R. Rabinovich, S. Siebertz, and K. Stavropoulos, *Coloring and covering
   nowhere dense graphs*, SIAM Journal on Discrete Mathematics 32 (2018), 2467–2481,
   `doi:10.1137/18M1168753`.
+* Michael Breen-McKay, Brian Lavallee, Blair D. Sullivan, *Hardness of the Generalized Coloring
+  Numbers*, arXiv:2112.10562 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,8 +324,8 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
     refine List.nodup_iff_injective_getElem.mpr fun i j hij ↦ ?_
     have hlen_sup : (upWalk x hx).support.length = dep x + 1 := by
       rw [Walk.length_support, hup_len hx]
-    have hi : (i : ℕ) ≤ dep x := Nat.lt_succ_iff.mp (i.2.trans_eq hlen_sup)
-    have hj : (j : ℕ) ≤ dep x := Nat.lt_succ_iff.mp (j.2.trans_eq hlen_sup)
+    have hi : (i : ℕ) ≤ dep x := Nat.lt_succ_iff.mp (i.isLt.trans_eq hlen_sup)
+    have hj : (j : ℕ) ≤ dep x := Nat.lt_succ_iff.mp (j.isLt.trans_eq hlen_sup)
     have hgi : (upWalk x hx).getVert i = (upWalk x hx).support[i] :=
       Walk.getVert_eq_support_getElem (upWalk x hx) (by rwa [hup_len hx])
     have hgj : (upWalk x hx).getVert j = (upWalk x hx).support[j] :=
@@ -370,18 +372,19 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
       ((getVert_takeUntil_length (upWalk y hy) hxy).trans hgvx.symm)
   -- Active tree `T`, children, and leaf partitions
   let T : Finset V := insert u (R.attach.biUnion fun w ↦
-    (upWalk w.1 (Or.inl w.2)).support.toFinset)
+    (upWalk w.val (Or.inl w.property)).support.toFinset)
   have hdep_u : dep u = 0 := (hdep_eq_zero_iff (Or.inr ⟨0, hu_int⟩)).mpr rfl
   have hT_dom {x : V} (hx : x ∈ T) : InDom x ∧ dep x ≤ r := by
     rcases Finset.mem_insert.mp hx with rfl | hx'
     · exact ⟨Or.inr ⟨0, hu_int⟩, by omega⟩
     · obtain ⟨w, -, hxw⟩ := Finset.mem_biUnion.mp hx'
       rw [List.mem_toFinset] at hxw
-      have hdw : dep w.1 ≤ r := by
-        simpa [dep, w.2] using (reachDist_spec ((hmemR w.1).mp w.2)).2.2
-      exact ⟨hup_dom (Or.inl w.2) hxw, (((hup_mem_iff (Or.inl w.2) x).mp hxw).1).trans hdw⟩
+      have hdw : dep w.val ≤ r := by
+        simpa [dep, w.property] using (reachDist_spec ((hmemR w.val).mp w.property)).2.2
+      exact ⟨hup_dom (Or.inl w.property) hxw, (((hup_mem_iff
+          (Or.inl w.property) x).mp hxw).1).trans hdw⟩
   let leaves (x : V) : Finset V :=
-    (R.attach.filter fun w ↦ x ∈ (upWalk w.1 (Or.inl w.2)).support).map
+    (R.attach.filter fun w ↦ x ∈ (upWalk w.val (Or.inl w.property)).support).map
       ⟨Subtype.val, Subtype.val_injective⟩
   have hmem_leaves {x v : V} :
       v ∈ leaves x ↔ ∃ hv : v ∈ R, x ∈ (upWalk v (Or.inl hv)).support := by
@@ -413,7 +416,7 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
   have hchild_nonempty {x c : V} (hc : c ∈ children x) : (leaves c).Nonempty := by
     obtain ⟨hcu, hcT, _⟩ := hchild_mem hc
     obtain ⟨w, -, hcw⟩ := Finset.mem_biUnion.mp ((Finset.mem_insert.mp hcT).resolve_left hcu)
-    exact ⟨w.1, hmem_leaves.mpr ⟨w.2, List.mem_toFinset.mp hcw⟩⟩
+    exact ⟨w.val, hmem_leaves.mpr ⟨w.property, List.mem_toFinset.mp hcw⟩⟩
   have hleaves_u : leaves u = R := by
     ext v
     rw [hmem_leaves]
@@ -473,39 +476,40 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
   -- Root branching bound: `#(children u) ≤ k`
   have hroot_card : #(children u) ≤ k := by
     let pick (c : {c // c ∈ children u}) : {w // w ∈ R} :=
-      ⟨(hchild_nonempty c.2).choose, (hmem_leaves.mp (hchild_nonempty c.2).choose_spec).1⟩
+      ⟨(hchild_nonempty c.property).choose, (hmem_leaves.mp
+          (hchild_nonempty c.property).choose_spec).1⟩
     have hpick_mem (c : {c // c ∈ children u}) :
-        c.1 ∈ (upWalk (pick c).1 (Or.inl (pick c).2)).support :=
-      (hmem_leaves.mp (hchild_nonempty c.2).choose_spec).2
+        c.val ∈ (upWalk (pick c).val (Or.inl (pick c).property)).support :=
+      (hmem_leaves.mp (hchild_nonempty c.property).choose_spec).2
     let rw (c : {c // c ∈ children u}) : G.RootedWalk u :=
-      ⟨(pick c).1, upWalk (pick c).1 (Or.inl (pick c).2)⟩
+      ⟨(pick c).val, upWalk (pick c).val (Or.inl (pick c).property)⟩
     have hdisj (c₁ c₂ : {c // c ∈ children u}) (hne : c₁ ≠ c₂) (z : V)
         (hz₁ : z ∈ (rw c₁).walk.support) (hz₂ : z ∈ (rw c₂).walk.support) : z = u := by
       by_contra hzu
       have hdz : dep u + 1 ≤ dep z := by
         have hpos := Nat.pos_of_ne_zero fun h0 ↦
-          hzu ((hdep_eq_zero_iff (hup_dom (Or.inl (pick c₁).2) hz₁)).mp h0)
+          hzu ((hdep_eq_zero_iff (hup_dom (Or.inl (pick c₁).property) hz₁)).mp h0)
         omega
-      have b1 := hbranch_gv c₁.2 (pick c₁).2 (hpick_mem c₁) hz₁ hdz
-      have b2 := hbranch_gv c₂.2 (pick c₂).2 (hpick_mem c₂) hz₂ hdz
+      have b1 := hbranch_gv c₁.property (pick c₁).property (hpick_mem c₁) hz₁ hdz
+      have b2 := hbranch_gv c₂.property (pick c₂).property (hpick_mem c₂) hz₂ hdz
       exact hne (Subtype.ext (b1.symm.trans b2))
     have hrw_short (c : {c // c ∈ children u}) : IsShortestQualifyingPath G lt r (rw c).walk := by
-      have hwR := (pick c).2
-      obtain ⟨_, hne, _, _, hnv, _⟩ := (hmemR (pick c).1).mp hwR
-      have hlen : (rw c).walk.length = reachDist G lt u (pick c).1 := by
+      have hwR := (pick c).property
+      obtain ⟨_, hne, _, _, hnv, _⟩ := (hmemR (pick c).val).mp hwR
+      have hlen : (rw c).walk.length = reachDist G lt u (pick c).val := by
         simp [rw, hup_len (Or.inl hwR), dep, hwR]
       exact isShortestQualifyingPath_iff_length_eq_reachDist.mpr
         ⟨⟨hne, hup_isPath (Or.inl hwR),
-          hlen.trans_le (reachDist_spec ((hmemR (pick c).1).mp hwR)).2.2, hnv,
+          hlen.trans_le (reachDist_spec ((hmemR (pick c).val).mp hwR)).2.2, hnv,
           fun z hz hzu hzw ↦ hup_lt_u (Or.inl hwR) hz hzu hzw⟩, hlen⟩
     have hrw_inj : Function.Injective rw := by
       intro c₁ c₂ heq
       by_contra hne
-      have hw1 : (pick c₁).1 ∈ (rw c₁).walk.support := (rw c₁).walk.end_mem_support
-      have hw2 : (pick c₁).1 ∈ (rw c₂).walk.support := by
+      have hw1 : (pick c₁).val ∈ (rw c₁).walk.support := (rw c₁).walk.end_mem_support
+      have hw2 : (pick c₁).val ∈ (rw c₂).walk.support := by
         rw [← heq]; exact hw1
-      have hequ := hdisj c₁ c₂ hne (pick c₁).1 hw1 hw2
-      exact notMem_prefixReachSet_self G lt r u (hequ ▸ (hmemR _).mp (pick c₁).2)
+      have hequ := hdisj c₁ c₂ hne (pick c₁).val hw1 hw2
+      exact notMem_prefixReachSet_self G lt r u (hequ ▸ (hmemR _).mp (pick c₁).property)
     let P : Finset (G.RootedWalk u) := (children u).attach.image rw
     have hP : IsEstPacking G lt r u P := by
       refine ⟨fun q hq ↦ ?_, fun q₁ hq₁ q₂ hq₂ hne z hz₁ hz₂ ↦ ?_⟩
@@ -591,18 +595,19 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
       omega
     -- (2) Downward shortest qualifying path for each child `c ∈ children x`
     let pick (c : {c // c ∈ children x}) : {w // w ∈ R} :=
-      ⟨(hchild_nonempty c.2).choose, (hmem_leaves.mp (hchild_nonempty c.2).choose_spec).1⟩
+      ⟨(hchild_nonempty c.property).choose, (hmem_leaves.mp
+          (hchild_nonempty c.property).choose_spec).1⟩
     have hpick_c (c : {c // c ∈ children x}) :
-        c.1 ∈ (upWalk (pick c).1 (Or.inl (pick c).2)).support :=
-      (hmem_leaves.mp (hchild_nonempty c.2).choose_spec).2
+        c.val ∈ (upWalk (pick c).val (Or.inl (pick c).property)).support :=
+      (hmem_leaves.mp (hchild_nonempty c.property).choose_spec).2
     have hpick_x (c : {c // c ∈ children x}) :
-        x ∈ (upWalk (pick c).1 (Or.inl (pick c).2)).support :=
-      hchild_parent_supp c.2 (pick c).2 (hpick_c c)
-    let qDown (c : {c // c ∈ children x}) : G.Walk x (pick c).1 :=
-      (upWalk (pick c).1 (Or.inl (pick c).2)).dropUntil x (hpick_x c)
-    have hpick_end (c : {c // c ∈ children x}) : (pick c).1 ≠ x ∧ ¬ lt (pick c).1 x := by
-      refine ⟨fun h ↦ hxR (h ▸ (pick c).2), fun hlt ↦ ?_⟩
-      obtain ⟨_, _, _, _, hnv, _⟩ := (hmemR (pick c).1).mp (pick c).2
+        x ∈ (upWalk (pick c).val (Or.inl (pick c).property)).support :=
+      hchild_parent_supp c.property (pick c).property (hpick_c c)
+    let qDown (c : {c // c ∈ children x}) : G.Walk x (pick c).val :=
+      (upWalk (pick c).val (Or.inl (pick c).property)).dropUntil x (hpick_x c)
+    have hpick_end (c : {c // c ∈ children x}) : (pick c).val ≠ x ∧ ¬ lt (pick c).val x := by
+      refine ⟨fun h ↦ hxR (h ▸ (pick c).property), fun hlt ↦ ?_⟩
+      obtain ⟨_, _, _, _, hnv, _⟩ := (hmemR (pick c).val).mp (pick c).property
       exact hnv (IsPrefixOrder.trans hlt hx_lt_u)
     have hex_down (c : {c // c ∈ children x}) :=
       exists_first_support (qDown c) (fun z ↦ z ≠ x ∧ ¬ lt z x)
@@ -612,9 +617,9 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
       (hex_down c).choose_spec.choose
     let pDown (c : {c // c ∈ children x}) : G.Walk x (zc c) := (qDown c).takeUntil (zc c) (hzc c)
     have hqDown_props (c : {c // c ∈ children x}) {z : V} (hz : z ∈ (qDown c).support) :
-        z ∈ (upWalk (pick c).1 (Or.inl (pick c).2)).support ∧
+        z ∈ (upWalk (pick c).val (Or.inl (pick c).property)).support ∧
           (z ≠ x → dep x + 1 ≤ dep z) := by
-      set uw := upWalk (pick c).1 (Or.inl (pick c).2)
+      set uw := upWalk (pick c).val (Or.inl (pick c).property)
       have hsup : z ∈ uw.support := uw.support_dropUntil_subset_support (hpick_x c) hz
       refine ⟨hsup, fun hzx ↦ ?_⟩
       obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hz
@@ -627,28 +632,28 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
         have hz0 : j = 0 := by omega
         exact hzx (by simp [hz0])
       have htl : (uw.takeUntil x (hpick_x c)).length = dep x :=
-        hup_takeUntil_len (Or.inl (pick c).2) (hpick_x c)
+        hup_takeUntil_len (Or.inl (pick c).property) (hpick_x c)
       have htot : (uw.takeUntil x (hpick_x c)).length + (qDown c).length = uw.length :=
         length_takeUntil_add_dropUntil uw (hpick_x c)
-      have huw_len : uw.length = dep (pick c).1 := hup_len (Or.inl (pick c).2)
+      have huw_len : uw.length = dep (pick c).val := hup_len (Or.inl (pick c).property)
       have hgv_uw : uw.getVert (dep x + j) = (qDown c).getVert j := by
         have hspec := congrArg (fun r' ↦ r'.getVert (dep x + j)) (uw.take_spec (hpick_x c)).symm
         simp only [Walk.getVert_append, htl, show ¬ dep x + j < dep x by omega, ↓reduceIte,
           Nat.add_sub_cancel_left] at hspec
         exact hspec
-      rw [← hgv_uw, hup_dep (Or.inl (pick c).2) (by omega)]
+      rw [← hgv_uw, hup_dep (Or.inl (pick c).property) (by omega)]
       omega
     have hpDown_dep (c : {c // c ∈ children x}) {z : V} (hz : z ∈ (pDown c).support) (hzx : z ≠ x) :
-        z ∈ (upWalk (pick c).1 (Or.inl (pick c).2)).support ∧ dep x + 1 ≤ dep z := by
+        z ∈ (upWalk (pick c).val (Or.inl (pick c).property)).support ∧ dep x + 1 ≤ dep z := by
       have hq := hqDown_props c ((qDown c).support_takeUntil_subset_support (hzc c) hz)
       exact ⟨hq.1, hq.2 hzx⟩
     have hpDown_len (c : {c // c ∈ children x}) : (pDown c).length = dep (zc c) - dep x := by
-      set uw := upWalk (pick c).1 (Or.inl (pick c).2)
+      set uw := upWalk (pick c).val (Or.inl (pick c).property)
       have htl : (uw.takeUntil x (hpick_x c)).length = dep x :=
-        hup_takeUntil_len (Or.inl (pick c).2) (hpick_x c)
+        hup_takeUntil_len (Or.inl (pick c).property) (hpick_x c)
       have htot : (uw.takeUntil x (hpick_x c)).length + (qDown c).length = uw.length :=
         length_takeUntil_add_dropUntil uw (hpick_x c)
-      have huw_len : uw.length = dep (pick c).1 := hup_len (Or.inl (pick c).2)
+      have huw_len : uw.length = dep (pick c).val := hup_len (Or.inl (pick c).property)
       have hple : (pDown c).length ≤ (qDown c).length := length_takeUntil_le' (qDown c) (hzc c)
       have hgv : uw.getVert (dep x + (pDown c).length) = zc c := by
         have hspec := congrArg (fun r' ↦ r'.getVert (dep x + (pDown c).length))
@@ -656,7 +661,7 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
         simp only [Walk.getVert_append, htl, show ¬ dep x + (pDown c).length < dep x by omega,
           ↓reduceIte, Nat.add_sub_cancel_left] at hspec
         exact hspec.trans (getVert_takeUntil_length (qDown c) (hzc c))
-      have hdep_eq := hup_dep (Or.inl (pick c).2)
+      have hdep_eq := hup_dep (Or.inl (pick c).property)
         (i := dep x + (pDown c).length) (by omega)
       rw [hgv] at hdep_eq
       omega
@@ -664,13 +669,14 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
         IsShortestQualifyingPath G lt r (pDown c) := by
       obtain ⟨⟨hzcx, hnzcx⟩, hfirstc⟩ := (hex_down c).choose_spec.choose_spec
       obtain ⟨hzc_up, hdzc_ge⟩ := hpDown_dep c (pDown c).end_mem_support hzcx
-      have hdw_le : dep (pick c).1 ≤ r := by
-        simpa [dep, (pick c).2] using (reachDist_spec ((hmemR (pick c).1).mp (pick c).2)).2.2
+      have hdw_le : dep (pick c).val ≤ r := by
+        simpa [dep, (pick c).property] using (reachDist_spec ((hmemR (pick c).val).mp
+            (pick c).property)).2.2
       have hdzc_le : dep (zc c) ≤ r :=
-        (((hup_mem_iff (Or.inl (pick c).2) (zc c)).mp hzc_up).1).trans hdw_le
+        (((hup_mem_iff (Or.inl (pick c).property) (zc c)).mp hzc_up).1).trans hdw_le
       have hlen := hpDown_len c
       have hqpath : (qDown c).IsPath :=
-        (hup_isPath (Or.inl (pick c).2)).dropUntil (hpick_x c)
+        (hup_isPath (Or.inl (pick c).property)).dropUntil (hpick_x c)
       have hqual : IsQualifyingPath G lt r (pDown c) :=
         ⟨hzcx.symm, hqpath.takeUntil (hzc c), by omega, hnzcx,
           fun z hz hzx hzzc ↦ Classical.byContradiction fun hnl ↦ hfirstc z hz hzzc ⟨hzx, hnl⟩⟩
@@ -686,14 +692,14 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
         · have hzq := List.mem_of_mem_tail hz2
           exact if hzx : z = x then hzx ▸ hx_lt_u
             else IsPrefixOrder.trans (hq.2.2.2.2 z hzq hzx hzzc) hx_lt_u
-      by_cases hzw : zc c = (pick c).1
-      · have hwR : zc c ∈ R := hzw ▸ (pick c).2
+      by_cases hzw : zc c = (pick c).val
+      · have hwR : zc c ∈ R := hzw ▸ (pick c).property
         obtain ⟨_, hne, _, _, hnv, _⟩ := (hmemR (zc c)).mp hwR
         have hmem := mem_prefixReachSet_of_walk hne hnv w le_rfl hw_int
         have hrd : reachDist G lt u (zc c) ≤ w.length := Nat.sInf_le hmem
         have hd_eq : dep (zc c) = reachDist G lt u (zc c) := by simp [dep, hwR]
         omega
-      · have hzc_ri : ReachInt (zc c) := hup_int (Or.inl (pick c).2) hzc_up hzw
+      · have hzc_ri : ReachInt (zc c) := hup_int (Or.inl (pick c).property) hzc_up hzw
         have hzc_nR : zc c ∉ R := fun h ↦ hR_not_int h hzc_ri
         have hd_eq : dep (zc c) = δ (zc c) := by simp [dep, hzc_nR]
         have hδle := (hδ_of_walk (if h : zc c = u then Or.inl h else Or.inr (hri_lt_u hzc_ri h))
@@ -714,8 +720,8 @@ theorem sum_pow_prefixReachSet_le {V : Type*} [Finite V] (G : SimpleGraph V) (lt
       by_contra hzx
       obtain ⟨hs₁, hd₁⟩ := hpDown_dep c₁ hz₁ hzx
       obtain ⟨hs₂, hd₂⟩ := hpDown_dep c₂ hz₂ hzx
-      have b1 := hbranch_gv c₁.2 (pick c₁).2 (hpick_c c₁) hs₁ hd₁
-      have b2 := hbranch_gv c₂.2 (pick c₂).2 (hpick_c c₂) hs₂ hd₂
+      have b1 := hbranch_gv c₁.property (pick c₁).property (hpick_c c₁) hs₁ hd₁
+      have b2 := hbranch_gv c₂.property (pick c₂).property (hpick_c c₂) hs₂ hd₂
       exact hne (Subtype.ext (b1.symm.trans b2))
     have hrwDown_inj : Function.Injective rwDown := by
       intro c₁ c₂ heq

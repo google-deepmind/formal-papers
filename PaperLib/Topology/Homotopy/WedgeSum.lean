@@ -9,7 +9,7 @@ public import TauCeti.Topology.Homotopy.Extension.Basic
 
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
-import TauCeti.Topology.CWComplex.Classical.WedgeCircles
+import TauCeti.Topology.CWComplex.Classical.WedgeSum.Circles
 import TauCeti.Topology.CWComplex.Comparison
 import TauCeti.Topology.Homotopy.Extension.CWComplex
 import TauCeti.Topology.Homotopy.Extension.HomotopyEquivRel
@@ -41,6 +41,11 @@ wedge sum `TauCeti.WedgeSum x`.
   `homotopyEquivSubfamily_of_contractible`, `nontrivial_constBool_fin_two`,
   `nontrivial_wedgeSum_sphereOne_fin_two`, `nontrivial_wedgeSum_circle_fin_two_cw`,
   `homotopyEquiv_circle_real_circle`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,52 +91,9 @@ private theorem nat_card_sigma {α : Type*} [Fintype α] (β : α → Type*) [�
 
 private theorem neg_ne_self_sphere {ι : Type*} [Fintype ι]
     (p : sphere (0 : EuclideanSpace ℝ ι) 1) : -p ≠ p := fun h ↦ by
-  have h2 : (2 : ℝ) • p.1 = 0 := by rw [two_smul]; nth_rw 2 [← h]; exact add_neg_cancel _
-  have hp0 : p.1 = 0 := (smul_eq_zero.1 h2).resolve_left two_ne_zero
-  have hn := mem_sphere_zero_iff_norm.1 p.2; simp [hp0] at hn
-
-private theorem hasHomotopyExtensionProperty_of_isClosed_subset {X : Type u} [TopologicalSpace X]
-    {A S : Set X} (hAS : A ⊆ S) (hS : TauCeti.HasHomotopyExtensionProperty S)
-    (hA : IsClosed A) (hSA : IsClosed (S \ A)) : TauCeti.HasHomotopyExtensionProperty A := by
-  classical
-  rw [TauCeti.hasHomotopyExtensionProperty_iff]; intro Y _ f H hH
-  let g : I × S → Y := fun p ↦ if hp : p.2.1 ∈ A then H (p.1, ⟨p.2.1, hp⟩) else f p.2.1
-  have hcover : {p : I × S | p.2.1 ∈ A} ∪ {p : I × S | p.2.1 ∈ S \ A} = univ := by
-    ext p; by_cases hp : p.2.1 ∈ A <;> simp [hp]
-  have hg : Continuous g := by
-    rw [← continuousOn_univ, ← hcover]
-    refine ContinuousOn.union_of_isClosed ?_ ?_ (hA.preimage (by fun_prop))
-      (hSA.preimage (by fun_prop))
-    · refine continuousOn_iff_continuous_domRestrict.2 <| (H.continuous.comp
-        (f := fun p : {p : I × S | p.2.1 ∈ A} ↦ (p.1.1, (⟨p.1.2.1, p.2⟩ : A)))
-        (by fun_prop)).congr fun p ↦ by have hp : p.1.2.1 ∈ A := p.2; simp [g, hp]
-    · exact (f.continuous.comp (continuous_subtype_val.comp continuous_snd)).continuousOn.congr
-        fun p hp ↦ by have hp' : p.2.1 ∉ A := hp.2; simp [g, hp']
-  obtain ⟨G, hG₀, hG₁⟩ := hS.exists_extension f ⟨g, hg⟩ fun s ↦ by
-    by_cases hs : s.1 ∈ A <;> simp [g, hs, hH]
-  exact ⟨G, hG₀, fun t a ↦ by simpa [g, a.2] using hG₁ t ⟨a.1, hAS a.2⟩⟩
-
-private theorem hasHomotopyExtensionProperty_of_mem_skeletonLT_one {X : Type u}
-    [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C] {x : X} (hxC : x ∈ C)
-    (hx : x ∈ skeletonLT C 1) :
-    TauCeti.HasHomotopyExtensionProperty ({(⟨x, hxC⟩ : C)} : Set C) := by
-  let S : Set C := Subtype.val ⁻¹' (skeletonLT C 1 : Set X)
-  have hSA_X : IsClosed ((skeletonLT C 1 : Set X) \ {x}) :=
-    TauCeti.isClosed_of_subset_skeletonLT_one sdiff_subset (by simp)
-  have hSA : IsClosed (S \ {(⟨x, hxC⟩ : C)}) := by
-    rw [show S \ {(⟨x, hxC⟩ : C)} = Subtype.val ⁻¹' ((skeletonLT C 1 : Set X) \ {x}) by
-      ext ⟨y, hyC⟩; simp [S, Subtype.ext_iff]]
-    exact hSA_X.preimage continuous_subtype_val
-  exact hasHomotopyExtensionProperty_of_isClosed_subset (singleton_subset_iff.2 hx)
-    (TauCeti.hasHomotopyExtensionProperty_skeletonLT (C := C) 1) isClosed_singleton hSA
-
-private theorem hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT_one {X : Type u}
-    [TopologicalSpace X] [T2Space X] [CWComplex (@univ X)] {x : X}
-    (hx : x ∈ skeletonLT (@univ X) 1) : TauCeti.HasHomotopyExtensionProperty ({x} : Set X) := by
-  have hsub := hasHomotopyExtensionProperty_of_mem_skeletonLT_one (univ : Set X) (mem_univ x) hx
-  let eU := Homeomorph.Set.univ X
-  have himg : eU '' {(⟨x, mem_univ x⟩ : (univ : Set X))} = {x} := by ext y; simp [eU]
-  simpa [himg] using hsub.image eU
+  have h2 : (2 : ℝ) • p.val = 0 := by rw [two_smul]; nth_rw 2 [← h]; exact add_neg_cancel _
+  have hp0 : p.val = 0 := (smul_eq_zero.1 h2).resolve_left two_ne_zero
+  have hn := mem_sphere_zero_iff_norm.1 p.property; simp [hp0] at hn
 
 private theorem pointedHomotopyEquivOfHomotopyEquivSameUniv {X Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] {x₀ : X} {y₀ : Y}
@@ -141,7 +103,8 @@ private theorem pointedHomotopyEquivOfHomotopyEquivSameUniv {X Y : Type v}
     Nonempty (TauCeti.PointedHomotopyEquiv X x₀ Y y₀) := by
   obtain ⟨γ⟩ := hjoin
   obtain ⟨H, hH₀, hH₁⟩ := hx.exists_extension e.toFun
-    ⟨fun p ↦ γ p.1, γ.continuous.comp continuous_fst⟩ fun a ↦ by simp [mem_singleton_iff.1 a.2]
+    ⟨fun p ↦ γ p.1, γ.continuous.comp continuous_fst⟩ fun a ↦ by simp [mem_singleton_iff.1
+        a.property]
   let f : C(X, Y) := ⟨fun x ↦ H (1, x), H.continuous.comp (continuous_const.prodMk continuous_id)⟩
   have hf_pt : f x₀ = y₀ := by simpa [f] using hH₁ 1 ⟨x₀, rfl⟩
   have hef : e.toFun.Homotopic f := ⟨⟨H, hH₀, fun _ ↦ rfl⟩⟩
@@ -196,38 +159,18 @@ variable {ι : Type u} {X : ι → Type v} [∀ i, TopologicalSpace (X i)] (x : 
 /-- If every `{x i}` is closed in `X i`, then `{base x}` is closed in `WedgeSum x`. -/
 theorem isClosed_base (hclosed : ∀ i, IsClosed ({x i} : Set (X i))) :
     IsClosed ({base x} : Set (WedgeSum x)) := by
-  rw [isClosed_iff]; intro i
-  rw [show incl x i ⁻¹' ({base x} : Set (WedgeSum x)) = {x i} by ext a; exact incl_eq_base_iff]
-  exact hclosed i
-
-/-- **Closed summand embedding.** When the basepoints are closed singletons, each summand
-inclusion `incl x i : X i → WedgeSum x` is a closed embedding. -/
-theorem isClosedEmbedding_incl_of_isClosed (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) (i : ι) :
-    IsClosedEmbedding (incl x i) := by
-  classical
-  refine IsClosedEmbedding.of_continuous_injective_isClosedMap (incl x i).continuous
-    (incl_injective i) fun S hS ↦ isClosed_iff.2 fun j ↦ ?_
-  by_cases hji : j = i
-  · subst hji; rwa [preimage_image_eq _ (incl_injective j)]
-  · have hpre : incl x j ⁻¹' (incl x i '' S) = if x i ∈ S then {x j} else ∅ := by
-      ext a; split_ifs with hmem <;> simp only [mem_preimage, mem_image, mem_singleton_iff,
-        mem_empty_iff_false, iff_false, not_exists, not_and]
-      · refine ⟨?_, fun ha ↦ ⟨x i, hmem, by rw [ha, incl_apply_self, incl_apply_self]⟩⟩
-        rintro ⟨b, _, hEq⟩; rcases incl_eq_incl_iff.1 hEq with ⟨_, ha⟩ | hSig
-        exacts [ha, absurd (congrArg Sigma.fst hSig).symm hji]
-      · rintro b hbS hEq; rcases incl_eq_incl_iff.1 hEq with ⟨hb, _⟩ | hSig
-        exacts [hmem (hb ▸ hbS), hji (congrArg Sigma.fst hSig).symm]
-    rw [hpre]; split_ifs <;> [exact hclosed j; exact isClosed_empty]
+  rw [isClosed_iff]; intro i; rw [preimage_incl_singleton_base]; exact hclosed i
 
 /-- In a family of Hausdorff spaces, every summand inclusion `incl x i : X i → WedgeSum x`
 is a closed embedding. -/
 theorem isClosedEmbedding_incl [∀ i, T2Space (X i)] (i : ι) : IsClosedEmbedding (incl x i) :=
-  isClosedEmbedding_incl_of_isClosed x (fun _ ↦ isClosed_singleton) i
+  (isClosedEmbedding_incl_iff i).2 fun _ _ ↦ isClosed_singleton
 
 /-- When the basepoints are closed singletons, each summand image `range (incl x i)` is closed
 in `WedgeSum x`. -/
 theorem isClosed_range_incl_of_isClosed (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) (i : ι) :
-    IsClosed (range (incl x i)) := (isClosedEmbedding_incl_of_isClosed x hclosed i).isClosed_range
+    IsClosed (range (incl x i)) :=
+  ((isClosedEmbedding_incl_iff i).2 fun j _ ↦ hclosed j).isClosed_range
 
 /-- In a family of Hausdorff spaces, each `range (incl x i)` is closed in `WedgeSum x`. -/
 theorem isClosed_range_incl [∀ i, T2Space (X i)] (i : ι) : IsClosed (range (incl x i)) :=
@@ -343,13 +286,13 @@ def uniqueHomeomorph [Unique ι] : WedgeSum x ≃ₜ X default :=
 
 /-- Dropping summands indexed outside `s : Set ι` whose fibers are subsingletons (`PUnit`). -/
 def elimPUnitHomeomorph (s : Set ι) (hs : ∀ i, i ∉ s → Subsingleton (X i)) :
-    WedgeSum x ≃ₜ WedgeSum (fun i : s ↦ x i.1) := by
+    WedgeSum x ≃ₜ WedgeSum (fun i : s ↦ x i.val) := by
   classical
   exact homeoOfMaps
-    (lift (fun i ↦ if hi : i ∈ s then incl (fun j : s ↦ x j.1) ⟨i, hi⟩
-        else ContinuousMap.const (X i) (base (fun j : s ↦ x j.1)))
-      (base (fun j : s ↦ x j.1)) fun i ↦ by split_ifs with hi; exacts [incl_apply_self _, rfl])
-    (lift (fun i : s ↦ incl x i.1) (base x) (fun i ↦ incl_apply_self i.1))
+    (lift (fun i ↦ if hi : i ∈ s then incl (fun j : s ↦ x j.val) ⟨i, hi⟩
+        else ContinuousMap.const (X i) (base (fun j : s ↦ x j.val)))
+      (base (fun j : s ↦ x j.val)) fun i ↦ by split_ifs with hi; exacts [incl_apply_self _, rfl])
+    (lift (fun i : s ↦ incl x i.val) (base x) (fun i ↦ incl_apply_self i.val))
     (fun w ↦ by
       induction w using WedgeSum.ind with
       | base => simp
@@ -358,26 +301,26 @@ def elimPUnitHomeomorph (s : Set ι) (hs : ∀ i, i ∉ s → Subsingleton (X i)
         · simp [hi]
         · have := hs i hi
           have ha : a = x i := Subsingleton.elim a (x i); simp [ha, incl_apply_self])
-    (fun w ↦ by induction w using WedgeSum.ind with | base => simp | incl i a => simp [i.2])
+    (fun w ↦ by induction w using WedgeSum.ind with | base => simp | incl i a => simp [i.property])
 
 @[simp, grind =] theorem elimPUnitHomeomorph_base (s : Set ι)
     (hs : ∀ i, i ∉ s → Subsingleton (X i)) :
-    elimPUnitHomeomorph x s hs (base x) = base (fun i : s ↦ x i.1) := by
+    elimPUnitHomeomorph x s hs (base x) = base (fun i : s ↦ x i.val) := by
   simp [elimPUnitHomeomorph, homeoOfMaps]
 
 @[simp, grind =] theorem elimPUnitHomeomorph_incl_mem (s : Set ι)
     (hs : ∀ i, i ∉ s → Subsingleton (X i)) {i : ι} (hi : i ∈ s) (a : X i) :
-    elimPUnitHomeomorph x s hs (incl x i a) = incl (fun j : s ↦ x j.1) ⟨i, hi⟩ a := by
+    elimPUnitHomeomorph x s hs (incl x i a) = incl (fun j : s ↦ x j.val) ⟨i, hi⟩ a := by
   rw [elimPUnitHomeomorph, homeoOfMaps_apply, lift_incl, dite_eq_left hi]
 
 @[simp, grind =] theorem elimPUnitHomeomorph_incl_notMem (s : Set ι)
     (hs : ∀ i, i ∉ s → Subsingleton (X i)) {i : ι} (hi : i ∉ s) (a : X i) :
-    elimPUnitHomeomorph x s hs (incl x i a) = base (fun j : s ↦ x j.1) := by
+    elimPUnitHomeomorph x s hs (incl x i a) = base (fun j : s ↦ x j.val) := by
   rw [elimPUnitHomeomorph, homeoOfMaps_apply, lift_incl, dite_eq_right hi]; rfl
 
 @[simp, grind =] theorem elimPUnitHomeomorph_symm_incl (s : Set ι)
-    (hs : ∀ i, i ∉ s → Subsingleton (X i)) (i : s) (a : X i.1) :
-    (elimPUnitHomeomorph x s hs).symm (incl (fun j : s ↦ x j.1) i a) = incl x i.1 a := by
+    (hs : ∀ i, i ∉ s → Subsingleton (X i)) (i : s) (a : X i.val) :
+    (elimPUnitHomeomorph x s hs).symm (incl (fun j : s ↦ x j.val) i a) = incl x i.val a := by
   simp [elimPUnitHomeomorph, homeoOfMaps]
 
 end UnaryAndElim
@@ -667,11 +610,12 @@ def pairConstULiftBoolHomeomorphSum {X : Type u} [TopologicalSpace X] (x₀ : X)
 
 private theorem sphere_finOne_eq_or_neg (p₀ v : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :
     v = p₀ ∨ v = -p₀ := by
-  have abs0 (w : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) : |w.1 0| = 1 := by
-    have h := mem_sphere_zero_iff_norm.1 w.2
+  have abs0 (w : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) : |w.val 0| = 1 := by
+    have h := mem_sphere_zero_iff_norm.1 w.property
     rwa [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs, Real.sqrt_sq_eq_abs]
       at h
-  have hsq : (v.1 0) ^ 2 = (p₀.1 0) ^ 2 := by rw [← sq_abs (v.1 0), ← sq_abs (p₀.1 0), abs0, abs0]
+  have hsq : (v.val 0) ^ 2 = (p₀.val 0) ^ 2 := by
+      rw [← sq_abs (v.val 0), ← sq_abs (p₀.val 0), abs0, abs0]
   rcases sq_eq_sq_iff_eq_or_eq_neg.1 hsq with h | h <;> [left; right] <;>
     (ext i; fin_cases i; exact h)
 
@@ -760,7 +704,7 @@ private def wedgeCell : ℕ → Type (max u v)
 
 private def wedgeCellMap : (n : ℕ) → wedgeCell x hx n → PartialEquiv (Fin n → ℝ) (WedgeSum x)
   | 0, .inl _ => .single 0 (base x)
-  | 0, .inr ⟨i, c⟩ => .single 0 (incl x i (map (C := (univ : Set (X i))) 0 c.1 0))
+  | 0, .inr ⟨i, c⟩ => .single 0 (incl x i (map (C := (univ : Set (X i))) 0 c.val 0))
   | n + 1, ⟨i, c⟩ => wedgeImageCellMap x i (n + 1) c
 
 private theorem wedgeCellMap_source_eq (n : ℕ) (c : wedgeCell x hx n) :
@@ -807,14 +751,14 @@ private theorem wedgeOpenCell_zero_succ_disjoint (c : wedgeCell x hx 0) (m : ℕ
     rintro ⟨a, ha, ha_eq⟩; exact notMem_openCell_succ x hx m d ((incl_eq_base_iff.1 ha_eq) ▸ ha)
   · rw [wedgeCellMap, zero_ball_eq, disjoint_singleton_left, mem_image]
     rintro ⟨a, ha, ha_eq⟩; rcases incl_eq_incl_iff.1 ha_eq with ⟨_, hc⟩ | hSig
-    · exact ne_basepoint_of_cell_zero_ne x (hx i) c.2 hc
+    · exact ne_basepoint_of_cell_zero_ne x (hx i) c.property hc
     · obtain rfl : j = i := congrArg Sigma.fst hSig
       have hdisj := RelCWComplex.disjoint_openCell_of_ne (C := (univ : Set (X j)))
-        (n := m + 1) (m := 0) (i := d) (j := c.1) (by simp)
-      rw [show a = map (C := (univ : Set (X j))) 0 c.1 0 from eq_of_heq (Sigma.ext_iff.1 hSig).2]
+        (n := m + 1) (m := 0) (i := d) (j := c.val) (by simp)
+      rw [show a = map (C := (univ : Set (X j))) 0 c.val 0 from eq_of_heq (Sigma.ext_iff.1 hSig).2]
         at ha
       refine hdisj.notMem_of_mem_left ha ?_; rw [openCell_zero_eq_singleton, mem_singleton_iff]
-      exact congrArg (map 0 c.1) (Subsingleton.elim 0 ![])
+      exact congrArg (map 0 c.val) (Subsingleton.elim 0 ![])
 
 private theorem wedgeCellMap_pairwiseDisjoint :
     (univ : Set (Σ n, wedgeCell x hx n)).PairwiseDisjoint
@@ -826,17 +770,17 @@ private theorem wedgeCellMap_pairwiseDisjoint :
       rcases c with _ | ⟨i, c⟩ <;> rcases d with _ | ⟨j, d⟩
       · exact absurd rfl hne
       · rw [wedgeCellMap, wedgeCellMap, zero_ball_eq, zero_ball_eq, disjoint_singleton]
-        exact fun h ↦ ne_basepoint_of_cell_zero_ne x (hx j) d.2 (incl_eq_base_iff.1 h.symm)
+        exact fun h ↦ ne_basepoint_of_cell_zero_ne x (hx j) d.property (incl_eq_base_iff.1 h.symm)
       · rw [wedgeCellMap, wedgeCellMap, zero_ball_eq, zero_ball_eq, disjoint_singleton]
-        exact fun h ↦ ne_basepoint_of_cell_zero_ne x (hx i) c.2 (incl_eq_base_iff.1 h)
+        exact fun h ↦ ne_basepoint_of_cell_zero_ne x (hx i) c.property (incl_eq_base_iff.1 h)
       · rw [wedgeCellMap, wedgeCellMap, zero_ball_eq, zero_ball_eq, disjoint_singleton]; intro heq
         rcases incl_eq_incl_iff.1 heq with ⟨h1, _⟩ | hSig
-        · exact ne_basepoint_of_cell_zero_ne x (hx i) c.2 h1
+        · exact ne_basepoint_of_cell_zero_ne x (hx i) c.property h1
         · obtain rfl : i = j := congrArg Sigma.fst hSig
-          have hc : c.1 = d.1 := RelCWComplex.injective_map_zero (univ : Set (X i))
-            ((congrArg (map 0 c.1) (Subsingleton.elim ![] 0)).trans
+          have hc : c.val = d.val := RelCWComplex.injective_map_zero (univ : Set (X i))
+            ((congrArg (map 0 c.val) (Subsingleton.elim ![] 0)).trans
               ((eq_of_heq (Sigma.ext_iff.1 hSig).2).trans
-                (congrArg (map 0 d.1) (Subsingleton.elim 0 ![]))))
+                (congrArg (map 0 d.val) (Subsingleton.elim 0 ![]))))
           exact hne (congrArg (fun d' ↦ (⟨0, .inr ⟨i, d'⟩⟩ : Σ n, wedgeCell x hx n))
             (Subtype.ext hc))
     | succ m => exact wedgeOpenCell_zero_succ_disjoint x hx c m d
@@ -911,7 +855,7 @@ private theorem summandCell_closedCell_subset (i : ι) (n : ℕ) (c : wedgeCell 
   | zero => rcases hc with rfl | ⟨d, rfl⟩ <;> rintro y hy
             · exact (by simpa [wedgeCellMap] using hy : base x = y) ▸ ⟨x i, incl_apply_self i⟩
             · exact (by simpa [wedgeCellMap] using hy :
-                incl x i (map (C := (univ : Set (X i))) 0 d.1 0) = y) ▸ ⟨_, rfl⟩
+                incl x i (map (C := (univ : Set (X i))) 0 d.val 0) = y) ▸ ⟨_, rfl⟩
   | succ n => rcases c with ⟨j, d⟩; change j = i at hc; subst hc
               rw [wedgeCellMap_image_succ]; exact image_subset_range _ _
 
@@ -970,9 +914,9 @@ def summandSubcomplex (i : ι) :
     let _ := cwComplexUniv x hx; Subcomplex (univ : Set (WedgeSum x)) :=
   let _ := cwComplexUniv x hx
   Topology.CWComplex.Subcomplex.mk' (univ : Set (WedgeSum x)) (range (incl x i))
-    (summandCellSet x hx i) (fun n c ↦ summandCell_closedCell_subset x hx i n c.1 c.2)
+    (summandCellSet x hx i) (fun n c ↦ summandCell_closedCell_subset x hx i n c.val c.property)
     (subset_antisymm (iUnion₂_subset fun n c ↦ (image_mono ball_subset_closedBall).trans
-      (summandCell_closedCell_subset x hx i n c.1 c.2)) <| by
+      (summandCell_closedCell_subset x hx i n c.val c.property)) <| by
       rintro _ ⟨a, rfl⟩
       have ha : a ∈ ⋃ (n : ℕ) (d : cell (univ : Set (X i)) n),
           openCell (C := (univ : Set (X i))) n d := by
@@ -1105,16 +1049,11 @@ private theorem pointedHomotopyEquivCongr_rel {ι : Type u} {A : ι → Type v} 
       (lift (fun i ↦ (incl b i).comp (p i)) (base b)
         fun i ↦ by simp [hp i, incl_apply_self])).HomotopicRel
       (ContinuousMap.id (WedgeSum a)) {base a} := by
-  let H := fun i ↦ Classical.choice (h i)
-  refine ⟨{
-    toContinuousMap := liftProd (fun i ↦ (incl a i).comp (H i).toContinuousMap)
-      (ContinuousMap.const unitInterval (base a)) fun i t ↦ by
-        change incl a i (H i (t, a i)) = base a
-        rw [(H i).eq_fst t (mem_singleton (a i)), ContinuousMap.comp_apply, hp i, hq i,
-          incl_apply_self]
-    map_zero_left := fun w ↦ by induction w using WedgeSum.ind <;> simp
-    map_one_left := fun w ↦ by induction w using WedgeSum.ind <;> simp
-    prop' := fun t w hw ↦ by rw [mem_singleton_iff.1 hw]; simp }⟩
+  rw [homotopicRel_iff (mem_singleton (base a))]
+  refine ⟨by simp, fun i ↦ ?_⟩
+  rw [preimage_incl_singleton_base]
+  obtain ⟨H⟩ := h i
+  exact ⟨(H.compContinuousMap (incl a i)).cast (by ext z; simp) (by ext z; simp)⟩
 
 section Congruence
 
@@ -1206,10 +1145,10 @@ theorem finiteCWType {ι : Type u} [Finite ι] {X : ι → Type v} [∀ i, Topol
     obtain ⟨a, ha⟩ := TauCeti.exists_joined_skeletonLT (C := (univ : Set (Z i)))
       (n := 0) (A := (skeletonLT (univ : Set (Z i)) 1 : Set (Z i))) rfl (Set.subset_univ _)
       ⟨(he i).some (x i), mem_univ _⟩
-    exact ⟨a.1, a.2, (ha.map continuous_subtype_val).symm⟩
+    exact ⟨a.val, a.property, (ha.map continuous_subtypeVal).symm⟩
   choose z hz_skel hz_join using hjoin_ex
   let pe := fun i ↦ Classical.choice (pointedHomotopyEquivOfHomotopyEquivSameUniv (hHEP i)
-    (hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT_one (hz_skel i))
+    (TauCeti.hasHomotopyExtensionProperty_singleton_of_cwComplex (z i))
     (he i).some (hz_join i))
   exact (homotopyEquivCongrRel pe).finiteCWType (h := finiteCWType_of_cwComplex z hz_skel)
 
@@ -1221,7 +1160,7 @@ theorem pointedHomotopyEquivSubfamily_of_contractible {ι : Type u} {X : ι → 
     (hs : ∀ i, i ∉ s →
       ContractibleSpace (X i) ∧ TauCeti.HasHomotopyExtensionProperty ({x i} : Set (X i))) :
     Nonempty (TauCeti.PointedHomotopyEquiv (WedgeSum x) (base x)
-      (WedgeSum (fun i : s ↦ x i.1)) (base (fun i : s ↦ x i.1))) := by
+      (WedgeSum (fun i : s ↦ x i.val)) (base (fun i : s ↦ x i.val))) := by
   classical
   have hcontr_rel : ∀ i, i ∉ s →
       (ContinuousMap.id (X i)).HomotopicRel (.const (X i) (x i)) {x i} := fun i hi ↦ by
@@ -1233,34 +1172,24 @@ theorem pointedHomotopyEquivSubfamily_of_contractible {ι : Type u} {X : ι → 
       ext a; rw [ContinuousMap.comp_apply, show e a = PUnit.unit from Subsingleton.elim _ _]
       simpa using hgf.fst_eq_snd (mem_singleton (x i))
     exact hconst ▸ hgf.symm
-  let f : C(WedgeSum x, WedgeSum (fun i : s ↦ x i.1)) :=
-    lift (fun i ↦ if hi : i ∈ s then incl (fun j : s ↦ x j.1) ⟨i, hi⟩
-        else ContinuousMap.const (X i) (base (fun j : s ↦ x j.1)))
-      (base (fun j : s ↦ x j.1)) fun i ↦ by split_ifs with hi; exacts [incl_apply_self _, rfl]
-  let g : C(WedgeSum (fun i : s ↦ x i.1), WedgeSum x) :=
-    lift (fun i : s ↦ incl x i.1) (base x) (fun i ↦ incl_apply_self i.1)
+  let f : C(WedgeSum x, WedgeSum (fun i : s ↦ x i.val)) :=
+    lift (fun i ↦ if hi : i ∈ s then incl (fun j : s ↦ x j.val) ⟨i, hi⟩
+        else ContinuousMap.const (X i) (base (fun j : s ↦ x j.val)))
+      (base (fun j : s ↦ x j.val)) fun i ↦ by split_ifs with hi; exacts [incl_apply_self _, rfl]
+  let g : C(WedgeSum (fun i : s ↦ x i.val), WedgeSum x) :=
+    lift (fun i : s ↦ incl x i.val) (base x) (fun i ↦ incl_apply_self i.val)
   have hfg : f.comp g = ContinuousMap.id _ :=
-    hom_ext (by simp [f, g]) fun i ↦ by ext a; simp [f, g, i.2]
+    hom_ext (by simp [f, g]) fun i ↦ by ext a; simp [f, g, i.property]
   have hgf : (g.comp f).HomotopicRel (ContinuousMap.id (WedgeSum x)) {base x} := by
-    have hbranch : ∀ i : ι,
-        Nonempty (((g.comp f).comp (incl x i)).HomotopyRel (incl x i) {x i}) := fun i ↦ by
-      by_cases hi : i ∈ s
-      · exact ⟨(ContinuousMap.HomotopyRel.refl (incl x i) {x i}).cast
-          (by ext a; simp [f, g, hi]) rfl⟩
-      · obtain ⟨H⟩ := hcontr_rel i hi
-        exact ⟨(H.symm.compContinuousMap (incl x i)).cast
-          (by ext a; simp [f, g, hi, incl_apply_self]) (by ext a; simp)⟩
-    let H := fun i ↦ Classical.choice (hbranch i)
-    refine ⟨{
-      toContinuousMap := liftProd (fun i ↦ (H i).toContinuousMap)
-        (ContinuousMap.const unitInterval (base x)) fun i t ↦ by
-          change H i (t, x i) = base x
-          rw [(H i).eq_fst t (mem_singleton (x i))]; simp [f, g, incl_apply_self]
-      map_zero_left := fun w ↦ by
-        induction w using WedgeSum.ind with | base => simp [f, g] | incl _ _ => simp
-      map_one_left := fun w ↦ by
-        induction w using WedgeSum.ind with | base => simp | incl _ _ => simp
-      prop' := fun t w hw ↦ by rw [mem_singleton_iff.1 hw]; simp [f, g] }⟩
+    rw [homotopicRel_iff (mem_singleton (base x))]
+    refine ⟨by simp [f, g], fun i ↦ ?_⟩
+    rw [preimage_incl_singleton_base]
+    by_cases hi : i ∈ s
+    · exact ⟨(ContinuousMap.HomotopyRel.refl (incl x i) {x i}).cast
+        (by ext a; simp [f, g, hi]) (by ext a; simp)⟩
+    · obtain ⟨H⟩ := hcontr_rel i hi
+      exact ⟨(H.symm.compContinuousMap (incl x i)).cast
+        (by ext a; simp [f, g, hi, incl_apply_self]) (by ext a; simp)⟩
   exact ⟨⟨f, lift_base _ _ _, g, lift_base _ _ _, hgf, by rw [hfg]; exact .refl _⟩⟩
 
 /-- **Contractible summand absorption (unpointed).** Dropping contractible summands whose
@@ -1270,7 +1199,7 @@ theorem homotopyEquivSubfamily_of_contractible {ι : Type u} {X : ι → Type v}
     [∀ i, TopologicalSpace (X i)] (x : ∀ i, X i) (s : Set ι)
     (hs : ∀ i, i ∉ s →
       ContractibleSpace (X i) ∧ TauCeti.HasHomotopyExtensionProperty ({x i} : Set (X i))) :
-    Nonempty (WedgeSum x ≃ₕ WedgeSum (fun i : s ↦ x i.1)) :=
+    Nonempty (WedgeSum x ≃ₕ WedgeSum (fun i : s ↦ x i.val)) :=
   let ⟨pe⟩ := pointedHomotopyEquivSubfamily_of_contractible x s hs
   ⟨pointedHomotopyEquivToHomotopyEquiv pe⟩
 
@@ -1303,15 +1232,11 @@ theorem nontrivial_wedgeSum_sphereOne_fin_two :
         ({base (fun _ : Fin 2 ↦ p₁)} : Set (WedgeSum fun _ : Fin 2 ↦ p₁)) := by
   intro hcard p₁; let _ := TauCeti.sphereCWComplex hcard
   have := TauCeti.finite_sphereCWComplex hcard
-  have hp₁_skel : (p₁ : EuclideanSpace ℝ (Fin 2)) ∈
-      skeletonLT (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) 1 := by
-    rw [← SetLike.mem_coe,
-      TauCeti.skeletonLT_sphereCWComplex hcard (k := (1 : ℕ∞)) le_rfl (by simp)]; rfl
   have hp₁_hep : TauCeti.HasHomotopyExtensionProperty
       ({p₁} : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1)) :=
-    hasHomotopyExtensionProperty_of_mem_skeletonLT_one _ p₁.2 hp₁_skel
+    TauCeti.hasHomotopyExtensionProperty_singleton (Set.notMem_empty _)
   have hNT : Nontrivial (WedgeSum fun _ : Fin 2 ↦ p₁) := by
-    refine ⟨⟨incl _ 0 ⟨-p₁.1, by simp⟩, incl _ 1 ⟨-p₁.1, by simp⟩, fun h ↦ ?_⟩⟩
+    refine ⟨⟨incl _ 0 ⟨-p₁.val, by simp⟩, incl _ 1 ⟨-p₁.val, by simp⟩, fun h ↦ ?_⟩⟩
     rcases incl_eq_incl_iff.1 h with ⟨h0, _⟩ | hSig
     exacts [neg_ne_self_sphere p₁ (Subtype.ext (congrArg Subtype.val h0)),
       absurd (congrArg Sigma.fst hSig) (by decide)]
@@ -1320,13 +1245,11 @@ theorem nontrivial_wedgeSum_sphereOne_fin_two :
 
 private theorem circle_hasHomotopyExtensionProperty_one :
     TauCeti.HasHomotopyExtensionProperty ({(1 : Circle)} : Set Circle) := by
-  have hbase_skel : base (fun _ : PUnit ↦ (1 : Circle)) ∈
-      skeletonLT (univ : Set (WedgeSum (fun _ : PUnit ↦ (1 : Circle)))) 1 := by
-    rw [← SetLike.mem_coe, TauCeti.WedgeSum.skeletonLT_one_circleCWComplex]; exact mem_singleton _
   let e := uniqueHomeomorph (fun _ : PUnit ↦ (1 : Circle))
   have himg : e '' {base (fun _ : PUnit ↦ (1 : Circle))} = {(1 : Circle)} := by ext y; simp [e]
   simpa [himg] using
-    (hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT_one hbase_skel).image e
+    (TauCeti.hasHomotopyExtensionProperty_singleton_of_cwComplex
+      (base (fun _ : PUnit ↦ (1 : Circle)))).image e
 
 /-- Positive `[Nontrivial]` witness for `WedgeSum (fun _ : Fin 2 ↦ (1 : Circle))`: it is
 nontrivial, of finite CW type, and has the homotopy extension property at its wedge point. -/
@@ -1351,7 +1274,7 @@ private theorem real_hasHomotopyExtensionProperty_zero :
     TauCeti.HasHomotopyExtensionProperty ({(0 : ℝ)} : Set ℝ) := by
   let r : C(I × ℝ, I × ℝ) :=
     ⟨fun p ↦ (⟨max 0 ((p.1 : ℝ) - |p.2|), le_max_left _ _,
-        max_le zero_le_one ((sub_le_self _ (abs_nonneg p.2)).trans p.1.2.2)⟩,
+        max_le zero_le_one ((sub_le_self _ (abs_nonneg p.2)).trans p.1.property.2)⟩,
       max 0 (p.2 - p.1) + min 0 (p.2 + p.1)), by fun_prop⟩
   refine TauCeti.hasHomotopyExtensionProperty_of_retraction isClosed_singleton (r := r) ?_ ?_
   · rintro ⟨t, a⟩; rw [TauCeti.mem_cylinderExtensionDomain_iff]
@@ -1359,13 +1282,13 @@ private theorem real_hasHomotopyExtensionProperty_zero :
     · left; ext; simp [r, hta]
     · right; rw [mem_singleton_iff]; rcases le_total 0 a with ha | ha
       · have h1 : a - t ≤ 0 := by rw [abs_of_nonneg ha] at hat; linarith
-        simp [r, h1, show (0 : ℝ) ≤ a + t by linarith [t.2.1]]
+        simp [r, h1, show (0 : ℝ) ≤ a + t by linarith [t.property.1]]
       · have h2 : 0 ≤ a + t := by rw [abs_of_nonpos ha] at hat; linarith
-        simp [r, show a - t ≤ 0 by linarith [t.2.1], h2]
+        simp [r, show a - t ≤ 0 by linarith [t.property.1], h2]
   · rintro ⟨t, a⟩ hw; rw [TauCeti.mem_cylinderExtensionDomain_iff] at hw
     rcases hw with rfl | rfl
     · ext <;> [simp [r]; (dsimp [r]; rcases le_total 0 a with ha | ha <;> simp [ha])]
-    · ext <;> simp [r, t.2.1]
+    · ext <;> simp [r, t.property.1]
 
 /-- Positive contractible-summand absorption witness: `(Circle, 1) ∨ (ℝ, 0)` is homotopy
 equivalent to `Circle`. -/
@@ -1378,7 +1301,7 @@ theorem homotopyEquiv_circle_real_circle :
   let _ : Unique ({b : Bool // b ∈ ({false} : Set Bool)}) :=
     ⟨⟨⟨false, rfl⟩⟩, fun ⟨b, hb⟩ ↦ by cases b with | false => rfl | true => simp at hb⟩
   exact ⟨e1.trans (uniqueHomeomorph (fun i : ({false} : Set Bool) ↦
-    pairPt (1 : Circle) (0 : ℝ) i.1)).toHomotopyEquiv⟩
+    pairPt (1 : Circle) (0 : ℝ) i.val)).toHomotopyEquiv⟩
 
 end Witnesses
 

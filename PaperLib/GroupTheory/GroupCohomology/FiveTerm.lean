@@ -27,6 +27,11 @@ for the inflation–restriction–transgression five-term exact sequence in `gro
   `groupCohomology.epi_transgression_iff`, `groupCohomology.transgressionIsoOfIsZero`,
   `groupCohomology.natCard_H1_mul_natCard_H2_quotient`,
   `groupCohomology.finrank_H1_add_finrank_H2_quotient`, `groupCohomology.CyclicFour`.
+
+## References
+
+* Paolo Dolce, Francesco Tropeano, *Relative monodromy of ramified sections on abelian schemes*,
+  arXiv:2407.19476 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,11 +116,11 @@ theorem d₀₁_lift (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] (a : A) :
 /-- Every `1`-cocycle `c ∈ Z¹(G, A)` lifts its restriction `c ∘ N.subtype`. -/
 theorem of_cocycles₁ (c : cocycles₁ A) (N : Subgroup G) [N.Normal] :
     IsTransgressionLift A N (c ∘ N.subtype) c := by
-  refine ⟨fun g x ↦ by rw [(mem_cocycles₁_iff c).1 c.2 g x, add_comm]; rfl, fun g x ↦ ?_⟩
+  refine ⟨fun g x ↦ by rw [(mem_cocycles₁_iff c).1 c.property g x, add_comm]; rfl, fun g x ↦ ?_⟩
   simp only [Function.comp_apply, Subgroup.coe_subtype, coe_normalConjHom_apply,
     d₀₁_hom_apply, MonoidHom.comp_apply]
-  have h1 := (mem_cocycles₁_iff c).1 c.2 g (g⁻¹ * (x : G) * g)
-  have h2 := (mem_cocycles₁_iff c).1 c.2 x g
+  have h1 := (mem_cocycles₁_iff c).1 c.property g (g⁻¹ * (x : G) * g)
+  have h2 := (mem_cocycles₁_iff c).1 c.property x g
   have hmul : g * (g⁻¹ * (x : G) * g) = (x : G) * g := by group
   rw [hmul, h2] at h1; linear_combination (norm := abel) -h1
 
@@ -364,12 +369,12 @@ theorem exists_isTransgressionLift {A : Rep.{u} k G} {N : Subgroup G} [N.Normal]
   let off : G → N := fun g ↦ ⟨(s (g : G ⧸ N))⁻¹ * g, QuotientGroup.eq.1 (Quotient.out_eq' _)⟩
   have hmul_off : ∀ g : G, s (g : G ⧸ N) * (off g : G) = g := fun g ↦ by simp [off]
   have hoff_mul : ∀ (g : G) (x : N), off (g * x) = off g * x := fun g x ↦
-    Subtype.ext (by simp [off, QuotientGroup.mk_mul_of_mem g x.2, mul_assoc])
+    Subtype.ext (by simp [off, QuotientGroup.mk_mul_of_mem g x.property, mul_assoc])
   let f₀ : G → A := fun g ↦ F (s (g : G ⧸ N)) + A.ρ (s (g : G ⧸ N)) (c (off g))
   have hf₀ : IsTransgressionLift A N c f₀ := by
     refine ⟨fun g x ↦ ?_, fun g x ↦ ?_⟩
-    · simp only [f₀, hoff_mul, QuotientGroup.mk_mul_of_mem g x.2,
-        (mem_cocycles₁_iff c).1 c.2 (off g) x, map_add]
+    · simp only [f₀, hoff_mul, QuotientGroup.mk_mul_of_mem g x.property,
+        (mem_cocycles₁_iff c).1 c.property (off g) x, map_add]
       change F (s _) + (A.ρ (s _) (A.ρ (off g) (c x)) + A.ρ (s _) (c (off g))) =
         (F (s _) + A.ρ (s _) (c (off g))) + A.ρ g (c x)
       rw [← rho_mul_apply, hmul_off]; abel
@@ -400,17 +405,17 @@ variable {k G : Type u} [CommRing k] [Group G]
 
 private noncomputable def h1ConjRepCocycle (A : Rep.{u} k G) (N : Subgroup G) [N.Normal]
     (y : conjInvariants A N 1) : cocycles₁ (Rep.res N.subtype A) :=
-  ((ModuleCat.epi_iff_surjective (H1π (Rep.res N.subtype A))).1 inferInstance y.1).choose
+  ((ModuleCat.epi_iff_surjective (H1π (Rep.res N.subtype A))).1 inferInstance y.val).choose
 
 private lemma h1ConjRepCocycle_spec (A : Rep.{u} k G) (N : Subgroup G) [N.Normal]
-    (y : conjInvariants A N 1) : H1π (Rep.res N.subtype A) (h1ConjRepCocycle A N y) = y.1 :=
-  ((ModuleCat.epi_iff_surjective (H1π (Rep.res N.subtype A))).1 inferInstance y.1).choose_spec
+    (y : conjInvariants A N 1) : H1π (Rep.res N.subtype A) (h1ConjRepCocycle A N y) = y.val :=
+  ((ModuleCat.epi_iff_surjective (H1π (Rep.res N.subtype A))).1 inferInstance y.val).choose_spec
 
 private lemma isTransgressionLift_chosenTransgressionLift (A : Rep.{u} k G) (N : Subgroup G)
     [N.Normal] (y : conjInvariants A N 1) :
     IsTransgressionLift A N (h1ConjRepCocycle A N y)
-      (exists_isTransgressionLift _ (h1ConjRepCocycle_spec A N y ▸ y.2)).choose :=
-  (exists_isTransgressionLift _ (h1ConjRepCocycle_spec A N y ▸ y.2)).choose_spec.2
+      (exists_isTransgressionLift _ (h1ConjRepCocycle_spec A N y ▸ y.property)).choose :=
+  (exists_isTransgressionLift _ (h1ConjRepCocycle_spec A N y ▸ y.property)).choose_spec.2
 
 /-- Underlying `k`-linear transgression map `conjInvariants A N 1 →ₗ[k] H²(G ⧸ N, A^N)`. -/
 noncomputable def transgressionLinearMap (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
@@ -451,7 +456,7 @@ theorem transgression_def (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
 and any lift `f : G → A` of `c`, `(transgression A N).hom y = H2π _ hf.descendCocycle`. -/
 theorem transgression_eq_H2π {A : Rep.{u} k G} {N : Subgroup G} [N.Normal]
     (y : conjInvariants A N 1) (c : cocycles₁ (Rep.res N.subtype A))
-    (hc : H1π (Rep.res N.subtype A) c = y.1) {f : G → A} (hf : IsTransgressionLift A N c f) :
+    (hc : H1π (Rep.res N.subtype A) c = y.val) {f : G → A} (hf : IsTransgressionLift A N c f) :
     (transgression A N).hom y = H2π (A.quotientToInvariants N) hf.descendCocycle :=
   (isTransgressionLift_chosenTransgressionLift A N y).H2π_descendCocycle_eq hf <| by
     rw [← H1π_eq_iff, h1ConjRepCocycle_spec, hc]
@@ -461,7 +466,7 @@ representative-and-lift formula for descended `2`-cocycles equals `transgression
 theorem transgression_unique {A : Rep.{u} k G} {N : Subgroup G} [N.Normal]
     (L : ModuleCat.of k (conjInvariants A N 1) ⟶ groupCohomology (A.quotientToInvariants N) 2)
     (hL : ∀ (y : conjInvariants A N 1) (c : cocycles₁ (Rep.res N.subtype A)) {f : G → A},
-      H1π (Rep.res N.subtype A) c = y.1 → (hf : IsTransgressionLift A N c f) →
+      H1π (Rep.res N.subtype A) c = y.val → (hf : IsTransgressionLift A N c f) →
         L y = H2π (A.quotientToInvariants N) hf.descendCocycle) :
     L = transgression A N :=
   ModuleCat.hom_ext <| LinearMap.ext fun y ↦
@@ -483,8 +488,8 @@ private lemma descendCocycle_comp_hom_eq {A B : Rep.{u} k G} (ψ : A ⟶ B) (N :
   refine IsTransgressionLift.cocycles₂_quotient_ext fun g h ↦ ?_
   have h2app := TauCeti.groupCohomology.mapCocycles₂_apply (MonoidHom.id (G ⧸ N)) φ
     hf.descendCocycle ((g : G ⧸ N), (h : G ⧸ N))
-  have hcoe : (φ.hom (hf.descendCocycle ((g : G ⧸ N), (h : G ⧸ N)))).1 =
-    ψ.hom (hf.descendCocycle ((g : G ⧸ N), (h : G ⧸ N))).1 := rfl
+  have hcoe : (φ.hom (hf.descendCocycle ((g : G ⧸ N), (h : G ⧸ N)))).val =
+    ψ.hom (hf.descendCocycle ((g : G ⧸ N), (h : G ⧸ N))).val := rfl
   refine Eq.trans ?_ ((congrArg Subtype.val h2app).trans hcoe).symm
   rw [(hf.comp_hom ψ).coe_descendCocycle_apply_mk, hf.coe_descendCocycle_apply_mk]
   change B.ρ g (ψ.hom (f h)) - ψ.hom (f (g * h)) + ψ.hom (f g) =
@@ -498,16 +503,16 @@ private lemma transgression_naturality_apply {A B : Rep.{u} k G} (ψ : A ⟶ B) 
       (groupCohomology.map (MonoidHom.id (G ⧸ N))
         ((Rep.quotientToInvariantsFunctor k N).map ψ) 2).hom ((transgression A N).hom y) := by
   let c := h1ConjRepCocycle A N y
-  have hc : H1π (Rep.res N.subtype A) c = y.1 := h1ConjRepCocycle_spec A N y
+  have hc : H1π (Rep.res N.subtype A) c = y.val := h1ConjRepCocycle_spec A N y
   have hf := isTransgressionLift_chosenTransgressionLift A N y
   let yB : conjInvariants B N 1 :=
     ((Rep.invariantsFunctor k (G ⧸ N)).map (quotientCohomologyRepMap ψ N 1)).hom y
   let φ₁ : Rep.res (MonoidHom.id N) (Rep.res N.subtype A) ⟶ Rep.res N.subtype B :=
     (Rep.resFunctor N.subtype).map ψ
   let cB : cocycles₁ (Rep.res N.subtype B) := ⟨ψ.hom ∘ c, (hf.comp_hom ψ).mem_cocycles₁⟩
-  have hcB : H1π (Rep.res N.subtype B) cB = yB.1 := by
-    have hyB : yB.1 = (groupCohomology.map (MonoidHom.id N) φ₁ 1).hom y.1 :=
-      quotientCohomologyRepMap_hom_apply ψ N 1 y.1
+  have hcB : H1π (Rep.res N.subtype B) cB = yB.val := by
+    have hyB : yB.val = (groupCohomology.map (MonoidHom.id N) φ₁ 1).hom y.val :=
+      quotientCohomologyRepMap_hom_apply ψ N 1 y.val
     rw [hyB, ← hc]
     exact (congrArg (H1π (Rep.res N.subtype B)).hom
       (cocycles₁_ext fun x ↦
@@ -578,7 +583,7 @@ theorem resToConjInvariants_comp_transgression :
   induction x using H1_induction_on with | @h c => ?_
   let y := (resToConjInvariants A N 1).hom (H1π A c)
   let cN : cocycles₁ (Rep.res N.subtype A) := mapCocycles₁ N.subtype (𝟙 (Rep.res N.subtype A)) c
-  have hcN : H1π (Rep.res N.subtype A) cN = y.1 := by
+  have hcN : H1π (Rep.res N.subtype A) cN = y.val := by
     rw [coe_resToConjInvariants_apply]
     exact (H1π_comp_map_apply N.subtype (𝟙 (Rep.res N.subtype A)) c).symm
   have hcN_fun : (cN : N → A) = c ∘ N.subtype :=
@@ -600,8 +605,8 @@ theorem range_resToConjInvariants_eq_ker_transgression :
   refine le_antisymm ?_ fun y hy ↦ ?_
   · rintro _ ⟨x, rfl⟩; exact congr($(resToConjInvariants_comp_transgression A N).hom x)
   let c := h1ConjRepCocycle A N y
-  have hc : H1π (Rep.res N.subtype A) c = y.1 := h1ConjRepCocycle_spec A N y
-  obtain ⟨f, hf1, hf⟩ := exists_isTransgressionLift c (hc ▸ y.2)
+  have hc : H1π (Rep.res N.subtype A) c = y.val := h1ConjRepCocycle_spec A N y
+  obtain ⟨f, hf1, hf⟩ := exists_isTransgressionLift c (hc ▸ y.property)
   rw [LinearMap.mem_ker, transgression_eq_H2π y c hc hf, H2π_eq_zero_iff] at hy
   rcases hy with ⟨e, he⟩
   have hde : ∀ g h : G, A.ρ g (e (h : G ⧸ N) : A) - (e ((g * h : G) : G ⧸ N) : A) +
@@ -628,7 +633,7 @@ theorem range_resToConjInvariants_eq_ker_transgression :
     ← hc]
   congr 1; refine cocycles₁_ext fun x ↦ ?_
   rw [TauCeti.groupCohomology.mapCocycles₁_apply]; change z x = c x
-  have hxmk : ((x : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff (x : G)).2 x.2
+  have hxmk : ((x : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff (x : G)).2 x.property
   simp only [z, hxmk, he1, sub_zero, hf.apply_coe, hf1, zero_add]
 
 /-- Categorical exactness of `fiveTermConjInvariantsShortComplex` at `H¹(N, A)^{G ⧸ N}`. -/
@@ -672,7 +677,8 @@ theorem range_transgression_eq_ker_HInfRes_two_f :
     change A.ρ g (f h) - f (g * h) + f g = (z ((g : G ⧸ N), (h : G ⧸ N)) : A) at hgh
     change A.ρ g (f h - (a : A)) - (f (g * h) - (a : A)) + (f g - (a : A)) = _
     rw [map_sub]; linear_combination (norm := abel) hgh
-  have hmk : ∀ x : N, ((x : G) : G ⧸ N) = 1 := fun x ↦ (QuotientGroup.eq_one_iff (x : G)).2 x.2
+  have hmk : ∀ x : N, ((x : G) : G ⧸ N) = 1 :=
+      fun x ↦ (QuotientGroup.eq_one_iff (x : G)).2 x.property
   have hlift : IsTransgressionLift A N (f₀ ∘ N.subtype) f₀ :=
     IsTransgressionLift.of_d₁₂_apply_eq_zero
       (fun g x ↦ by
@@ -682,7 +688,7 @@ theorem range_transgression_eq_ker_HInfRes_two_f :
           LinearMap.restrict_apply, sub_self])
       (fun x g ↦ by
         rw [hd1, hmk, cocycles₂_map_one_fst z (g : G ⧸ N)]
-        have ha : A.ρ (x : G) (a : A) = (a : A) := a.2 x; rw [ha, sub_self])
+        have ha : A.ρ (x : G) (a : A) = (a : A) := a.property x; rw [ha, sub_self])
   let c₀ : cocycles₁ (Rep.res N.subtype A) := ⟨f₀ ∘ N.subtype, hlift.mem_cocycles₁⟩
   refine ⟨⟨H1π (Rep.res N.subtype A) c₀, hlift.H1π_mem_conjInvariants⟩, ?_⟩
   rw [transgression_eq_H2π _ c₀ rfl hlift, H2π_eq_iff]
@@ -868,7 +874,7 @@ fires before `MonoidHom.mem_ker` (`simpNF`). -/
 noncomputable abbrev f2Rep : Rep (ZMod 2) CyclicFour := Rep.trivial (ZMod 2) CyclicFour (ZMod 2)
 
 private def evenChar : Additive evenSubgroup →+ ZMod 2 where
-  toFun n := if n.toMul.1.toAdd = 0 then 0 else 1
+  toFun n := if n.toMul.val.toAdd = 0 then 0 else 1
   map_zero' := rfl
   map_add' x y := by
     rw [show (x + y).toMul = x.toMul * y.toMul from toMul_add x y]
@@ -932,7 +938,7 @@ theorem nontrivial_conjInvariants : Nontrivial (conjInvariants f2Rep evenSubgrou
 theorem resToConjInvariants_eq_zero : resToConjInvariants f2Rep evenSubgroup 1 = 0 := by
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext ?_
   induction x using H1_induction_on with | @h c => ?_
-  change ((resToConjInvariants f2Rep evenSubgroup 1).hom (H1π f2Rep c)).1 = 0
+  change ((resToConjInvariants f2Rep evenSubgroup 1).hom (H1π f2Rep c)).val = 0
   rw [coe_resToConjInvariants_apply,
     H1π_comp_map_apply evenSubgroup.subtype (𝟙 (Rep.res evenSubgroup.subtype f2Rep)) c]
   have hc0 : mapCocycles₁ evenSubgroup.subtype (𝟙 (Rep.res evenSubgroup.subtype f2Rep)) c = 0 :=
@@ -940,7 +946,7 @@ theorem resToConjInvariants_eq_zero : resToConjInvariants f2Rep evenSubgroup 1 =
       change (mapCocycles₁ evenSubgroup.subtype (𝟙 (Rep.res evenSubgroup.subtype f2Rep)) c :
         evenSubgroup → ZMod 2) u = 0
       rw [TauCeti.groupCohomology.mapCocycles₁_apply]; change c (u : CyclicFour) = 0
-      let g : CyclicFour := Multiplicative.ofAdd (if u.1.toAdd = 0 then 0 else 1)
+      let g : CyclicFour := Multiplicative.ofAdd (if u.val.toAdd = 0 then 0 else 1)
       have hg : (u : CyclicFour) = g * g := by
         rcases u with ⟨gu, hgu⟩; dsimp only [g]; revert gu hgu; decide
       rw [hg, cocycles₁_map_mul_of_isTrivial c g g]

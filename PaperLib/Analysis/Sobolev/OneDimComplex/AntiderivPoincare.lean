@@ -10,7 +10,13 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -44,6 +50,11 @@ embedding, and Poincaré-inequality infrastructure on
   `Sobolev.norm_hkOpen1D_two_le_of_clamped_right`
 * `Sobolev.complexQuarticWitness`, `Sobolev.not_exists_hkValueL_one_ae_eq_step`,
   `Sobolev.exists_hkValueL_one_ae_eq_ramp`, `Sobolev.not_exists_hkValueL_two_ae_eq_ramp`
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,22 +184,22 @@ def leftAntiderivWkpL (hab : a < b) (k : ℕ) :
     Wkp (volume : Measure ℝ) (intervalOpens a b) 2 k →L[ℝ]
       Wkp (volume : Measure ℝ) (intervalOpens a b) 2 (k + 1) :=
   LinearMap.mkContinuous
-    { toFun := fun d ↦ (leftAntiderivWkpSpec hab k d).1
+    { toFun := fun d ↦ (leftAntiderivWkpSpec hab k d).val
       map_add' := fun d₁ d₂ ↦ by
         have : IsFiniteMeasure ((volume : Measure ℝ).restrict (intervalOpens a b)) := ⟨by simp⟩
         apply Wkp.ext (k + 1)
-        have hlhs : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k (d₁ + d₂)).1 =
+        have hlhs : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k (d₁ + d₂)).val =
             (memLp_leftPrimitive_real hab (Wkp.value k (d₁ + d₂))).toLp
               (fun x ↦ ∫ s in a..x, Wkp.value k (d₁ + d₂) s) :=
-          (leftAntiderivWkpSpec hab k (d₁ + d₂)).2
-        have hrhs1 : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d₁).1 =
+          (leftAntiderivWkpSpec hab k (d₁ + d₂)).property
+        have hrhs1 : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d₁).val =
             (memLp_leftPrimitive_real hab (Wkp.value k d₁)).toLp
               (fun x ↦ ∫ s in a..x, Wkp.value k d₁ s) :=
-          (leftAntiderivWkpSpec hab k d₁).2
-        have hrhs2 : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d₂).1 =
+          (leftAntiderivWkpSpec hab k d₁).property
+        have hrhs2 : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d₂).val =
             (memLp_leftPrimitive_real hab (Wkp.value k d₂)).toLp
               (fun x ↦ ∫ s in a..x, Wkp.value k d₂ s) :=
-          (leftAntiderivWkpSpec hab k d₂).2
+          (leftAntiderivWkpSpec hab k d₂).property
         rw [hlhs, Wkp.value_add (k + 1), hrhs1, hrhs2]
         apply Lp.ext
         have hI₁ : IntervalIntegrable (Wkp.value k d₁ : ℝ → ℝ) volume a b :=
@@ -218,14 +229,14 @@ def leftAntiderivWkpL (hab : a < b) (k : ℕ) :
         rw [hcongr, intervalIntegral.integral_add (hI₁.mono_set hsub) (hI₂.mono_set hsub)]
       map_smul' := fun c d ↦ by
         apply Wkp.ext (k + 1)
-        have hcd : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k (c • d)).1 =
+        have hcd : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k (c • d)).val =
             (memLp_leftPrimitive_real hab (Wkp.value k (c • d))).toLp
               (fun x ↦ ∫ s in a..x, Wkp.value k (c • d) s) :=
-          (leftAntiderivWkpSpec hab k (c • d)).2
-        have hd : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d).1 =
+          (leftAntiderivWkpSpec hab k (c • d)).property
+        have hd : Wkp.value (k + 1) (leftAntiderivWkpSpec hab k d).val =
             (memLp_leftPrimitive_real hab (Wkp.value k d)).toLp
               (fun x ↦ ∫ s in a..x, Wkp.value k d s) :=
-          (leftAntiderivWkpSpec hab k d).2
+          (leftAntiderivWkpSpec hab k d).property
         rw [RingHom.id_apply, hcd, Wkp.value_smul (k + 1), hd]
         apply Lp.ext
         have hae_smul := Lp.coeFn_smul c (Wkp.value k d)
@@ -244,8 +255,8 @@ def leftAntiderivWkpL (hab : a < b) (k : ℕ) :
         rw [hcongr, intervalIntegral.integral_const_mul] }
     (b - a + 1) fun d ↦ by
       have : IsFiniteMeasure ((volume : Measure ℝ).restrict (intervalOpens a b)) := ⟨by simp⟩
-      set w := (leftAntiderivWkpSpec hab k d).1
-      have hw_val := (leftAntiderivWkpSpec hab k d).2
+      set w := (leftAntiderivWkpSpec hab k d).val
+      have hw_val := (leftAntiderivWkpSpec hab k d).property
       have hw_deriv : wkpOpenDeriv1D (intervalOpens a b) k w = d := by
         apply wkpOpenDeriv1D_eq_of_hasWeakLineDerivOn
         rw [hw_val]
@@ -261,11 +272,11 @@ def leftAntiderivWkpL (hab : a < b) (k : ℕ) :
           exact (norm_leftPrimitive_toLp_le hab (Wkp.value k d)).trans
             (mul_le_mul_of_nonneg_left (Wkp.norm_value_le k d) (sub_pos.mpr hab).le)
         have htail : (∑ i : Fin (k + 1),
-            ‖wkpOpenIterDeriv1D (intervalOpens a b) (Fin.succ i).1 (k + 1)
-              (Nat.lt_succ_iff.mp (Fin.succ i).2) w‖ ^ 2) = ‖d‖ ^ 2 := by
+            ‖wkpOpenIterDeriv1D (intervalOpens a b) (Fin.succ i).val (k + 1)
+              (Nat.lt_succ_iff.mp (Fin.succ i).isLt) w‖ ^ 2) = ‖d‖ ^ 2 := by
           rw [norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D (intervalOpens a b) k d, ← hw_deriv]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          change ‖wkpOpenIterDeriv1D (intervalOpens a b) (i.1 + 1) (k + 1) _ w‖ ^ 2 = _
+          change ‖wkpOpenIterDeriv1D (intervalOpens a b) (i.val + 1) (k + 1) _ w‖ ^ 2 = _
           rw [wkpOpenIterDeriv1D_succ_apply]
         rw [htail]
         have h0sq : ‖wkpOpenIterDeriv1D (intervalOpens a b) 0 (k + 1) (Nat.zero_le _) w‖ ^ 2 ≤
@@ -285,8 +296,8 @@ private lemma wkpOpenDeriv1D_leftAntiderivWkpL (hab : a < b) (k : ℕ)
     wkpOpenDeriv1D (intervalOpens a b) k (leftAntiderivWkpL hab k d) = d := by
   have : IsFiniteMeasure ((volume : Measure ℝ).restrict (intervalOpens a b)) := ⟨by simp⟩
   apply wkpOpenDeriv1D_eq_of_hasWeakLineDerivOn
-  have hw := (leftAntiderivWkpSpec hab k d).2
-  have heq : (leftAntiderivWkpL hab k d) = (leftAntiderivWkpSpec hab k d).1 := rfl
+  have hw := (leftAntiderivWkpSpec hab k d).property
+  have heq : (leftAntiderivWkpL hab k d) = (leftAntiderivWkpSpec hab k d).val := rfl
   rw [heq, hw]
   exact (hasWeakLineDerivOn_intervalIntegral_left
     ((Lp.memLp (Wkp.value k d)).integrable one_le_two)).congr_ae
@@ -296,8 +307,8 @@ private lemma value_leftAntiderivWkpL_ae (hab : a < b) (k : ℕ)
     (d : Wkp (volume : Measure ℝ) (intervalOpens a b) 2 k) :
     (Wkp.value (k + 1) (leftAntiderivWkpL hab k d) : ℝ → ℝ) =ᵐ[
       volume.restrict (Set.Ioo a b)] fun x ↦ ∫ s in a..x, Wkp.value k d s := by
-  have heq : (leftAntiderivWkpL hab k d) = (leftAntiderivWkpSpec hab k d).1 := rfl
-  rw [heq, (leftAntiderivWkpSpec hab k d).2]
+  have heq : (leftAntiderivWkpL hab k d) = (leftAntiderivWkpSpec hab k d).val := rfl
+  rw [heq, (leftAntiderivWkpSpec hab k d).property]
   exact (memLp_leftPrimitive_real hab (Wkp.value k d)).coeFn_toLp
 
 /-- Bounded `ℂ`-linear left antiderivative operator
@@ -356,7 +367,7 @@ theorem hkValueL_leftAntiderivHkL_ae (hab : a < b) (k : ℕ)
 theorem hkIterEvalL_zero_leftAntiderivHkL (hab : a < b) (k : ℕ) (x : Set.Icc a b)
     (d : HkOpen1D (intervalOpens a b) k) :
     hkIterEvalL hab (Nat.zero_lt_succ k) x (leftAntiderivHkL hab k d) =
-      ∫ s in a..x.1, hkValueL (intervalOpens a b) k d s := by
+      ∫ s in a..x.val, hkValueL (intervalOpens a b) k d s := by
   have : IsFiniteMeasure ((volume : Measure ℝ).restrict (intervalOpens a b)) := ⟨by simp⟩
   have hg_int : IntegrableOn (hkValueL (intervalOpens a b) k d : ℝ → ℂ) (Set.Ioo a b) volume :=
     (Lp.memLp _).integrable one_le_two
@@ -366,8 +377,8 @@ theorem hkIterEvalL_zero_leftAntiderivHkL (hab : a < b) (k : ℕ) (x : Set.Icc a
       (Set.Icc a b) := by
     have hc := intervalIntegral.continuousOn_primitive_interval' hI Set.left_mem_uIcc
     rwa [Set.uIcc_of_le hab.le] at hc
-  let w : C(Set.Icc a b, ℂ) := ⟨fun y ↦ ∫ s in a..y.1, hkValueL (intervalOpens a b) k d s,
-    hcont.comp_continuous continuous_subtype_val fun y ↦ y.2⟩
+  let w : C(Set.Icc a b, ℂ) := ⟨fun y ↦ ∫ s in a..y.val, hkValueL (intervalOpens a b) k d s,
+    hcont.comp_continuous continuous_subtypeVal fun y ↦ y.property⟩
   have hrep : hkRepL hab (Nat.succ_pos k) (leftAntiderivHkL hab k d) = w := by
     rw [hkRepL_eq_iff]
     filter_upwards [hkValueL_leftAntiderivHkL_ae hab k d,
@@ -413,9 +424,9 @@ private def wkpConstIntervalSpec (_hab : a < b) :
     exact ⟨hex.choose, hex.choose_spec⟩
 
 private lemma wkpOpenDeriv1D_wkpConstIntervalSpec (hab : a < b) (k : ℕ) (c : ℝ) :
-    wkpOpenDeriv1D (intervalOpens a b) k (wkpConstIntervalSpec hab (k + 1) c).1 = 0 := by
+    wkpOpenDeriv1D (intervalOpens a b) k (wkpConstIntervalSpec hab (k + 1) c).val = 0 := by
   apply wkpOpenDeriv1D_eq_of_hasWeakLineDerivOn
-  rw [(wkpConstIntervalSpec hab (k + 1) c).2, ← Wkp.valueL_apply, map_zero]
+  rw [(wkpConstIntervalSpec hab (k + 1) c).property, ← Wkp.valueL_apply, map_zero]
   exact ((hasWeakLineDerivOn_const (μ := volume) (Ω := intervalOpens a b)
     (v := (1 : ℝ)) c).congr_ae (memLp_const_intervalOpens a b c).coeFn_toLp.symm
     ).congr_ae_deriv (Lp.coeFn_zero ℝ 2 _).symm
@@ -424,11 +435,11 @@ private lemma wkpOpenDeriv1D_wkpConstIntervalSpec (hab : a < b) (k : ℕ) (c : �
 def wkpConstIntervalL (hab : a < b) (k : ℕ) :
     ℝ →L[ℝ] Wkp (volume : Measure ℝ) (intervalOpens a b) 2 k :=
   LinearMap.mkContinuous
-    { toFun := fun c ↦ (wkpConstIntervalSpec hab k c).1
+    { toFun := fun c ↦ (wkpConstIntervalSpec hab k c).val
       map_add' := fun c₁ c₂ ↦ by
         apply Wkp.ext k
-        rw [Wkp.value_add, (wkpConstIntervalSpec hab k (c₁ + c₂)).2,
-          (wkpConstIntervalSpec hab k c₁).2, (wkpConstIntervalSpec hab k c₂).2]
+        rw [Wkp.value_add, (wkpConstIntervalSpec hab k (c₁ + c₂)).property,
+          (wkpConstIntervalSpec hab k c₁).property, (wkpConstIntervalSpec hab k c₂).property]
         apply Lp.ext
         filter_upwards [(memLp_const_intervalOpens a b (c₁ + c₂)).coeFn_toLp,
           Lp.coeFn_add ((memLp_const_intervalOpens a b c₁).toLp _)
@@ -438,21 +449,21 @@ def wkpConstIntervalL (hab : a < b) (k : ℕ) :
         rw [h12, hadd, Pi.add_apply, h1, h2]
       map_smul' := fun r c ↦ by
         apply Wkp.ext k
-        rw [RingHom.id_apply, Wkp.value_smul, (wkpConstIntervalSpec hab k (r • c)).2,
-          (wkpConstIntervalSpec hab k c).2]
+        rw [RingHom.id_apply, Wkp.value_smul, (wkpConstIntervalSpec hab k (r • c)).property,
+          (wkpConstIntervalSpec hab k c).property]
         apply Lp.ext
         filter_upwards [(memLp_const_intervalOpens a b (r • c)).coeFn_toLp,
           Lp.coeFn_smul r ((memLp_const_intervalOpens a b c).toLp _),
           (memLp_const_intervalOpens a b c).coeFn_toLp] with x hrc hsm hc
         rw [hrc, hsm, Pi.smul_apply, hc] }
     (Real.sqrt (b - a)) fun c ↦ by
-      set w := (wkpConstIntervalSpec hab k c).1
+      set w := (wkpConstIntervalSpec hab k c).val
       have hL : 0 < b - a := sub_pos.mpr hab
       have hval_sq : ‖Wkp.value k w‖ ^ 2 = (b - a) * c ^ 2 := by
         rw [← Lp.integral_norm_sq_eq_norm_sq (Wkp.value k w)]
         have hae : (fun x ↦ ‖Wkp.value k w x‖ ^ 2) =ᵐ[
             (volume : Measure ℝ).restrict (intervalOpens a b)] fun _ ↦ c ^ 2 := by
-          rw [(wkpConstIntervalSpec hab k c).2]
+          rw [(wkpConstIntervalSpec hab k c).property]
           filter_upwards [(memLp_const_intervalOpens a b c).coeFn_toLp] with x hx
           rw [hx, Real.norm_eq_abs, sq_abs]
         rw [integral_congr_ae hae]
@@ -464,16 +475,16 @@ def wkpConstIntervalL (hab : a < b) (k : ℕ) :
         | succ m =>
           rw [norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D (intervalOpens a b) (m + 1) w,
             Fin.sum_univ_succ]
-          have h0w : ‖wkpOpenIterDeriv1D (intervalOpens a b) (0 : Fin (m + 2)).1 (m + 1)
-              (Nat.lt_succ_iff.mp (0 : Fin (m + 2)).2) w‖ ^ 2 = ‖Wkp.value (m + 1) w‖ ^ 2 := by
+          have h0w : ‖wkpOpenIterDeriv1D (intervalOpens a b) (0 : Fin (m + 2)).val (m + 1)
+              (Nat.lt_succ_iff.mp (0 : Fin (m + 2)).isLt) w‖ ^ 2 = ‖Wkp.value (m + 1) w‖ ^ 2 := by
             change ‖wkpOpenIterDeriv1D (intervalOpens a b) 0 (m + 1) (Nat.zero_le _) w‖ ^ 2 = _
             rw [wkpOpenIterDeriv1D_zero, Wkp.valueL_apply]
           rw [h0w]
           have htail : (∑ i : Fin (m + 1),
-              ‖wkpOpenIterDeriv1D (intervalOpens a b) (Fin.succ i).1 (m + 1)
-                (Nat.lt_succ_iff.mp (Fin.succ i).2) w‖ ^ 2) = 0 := by
+              ‖wkpOpenIterDeriv1D (intervalOpens a b) (Fin.succ i).val (m + 1)
+                (Nat.lt_succ_iff.mp (Fin.succ i).isLt) w‖ ^ 2) = 0 := by
             refine Finset.sum_eq_zero fun i _ ↦ ?_
-            change ‖wkpOpenIterDeriv1D (intervalOpens a b) (i.1 + 1) (m + 1) _ w‖ ^ 2 = 0
+            change ‖wkpOpenIterDeriv1D (intervalOpens a b) (i.val + 1) (m + 1) _ w‖ ^ 2 = 0
             rw [wkpOpenIterDeriv1D_succ_apply, wkpOpenDeriv1D_wkpConstIntervalSpec, map_zero,
               norm_zero, sq]
             ring
@@ -526,8 +537,10 @@ def hkConstIntervalL (hab : a < b) (k : ℕ) :
 @[simp]
 private lemma hkDerivL_hkConstIntervalL (hab : a < b) (k : ℕ) (c : ℂ) :
     hkDerivL (intervalOpens a b) k (hkConstIntervalL hab (k + 1) c) = 0 := by
-  have hre : (hkConstIntervalL hab (k + 1) c).re = (wkpConstIntervalSpec hab (k + 1) c.re).1 := rfl
-  have him : (hkConstIntervalL hab (k + 1) c).im = (wkpConstIntervalSpec hab (k + 1) c.im).1 := rfl
+  have hre : (hkConstIntervalL hab (k + 1) c).re =
+      (wkpConstIntervalSpec hab (k + 1) c.re).val := rfl
+  have him : (hkConstIntervalL hab (k + 1) c).im =
+      (wkpConstIntervalSpec hab (k + 1) c.im).val := rfl
   apply HkOpen1D.ext
   · rw [re_hkDerivL, HkOpen1D.zero_re, hre]
     exact wkpOpenDeriv1D_wkpConstIntervalSpec hab k c.re
@@ -539,13 +552,13 @@ private lemma hkValueL_hkConstIntervalL_ae (hab : a < b) (k : ℕ) (c : ℂ) :
       volume.restrict (Set.Ioo a b)] fun _ ↦ c := by
   have hre_ae : (Wkp.value k (hkConstIntervalL hab k c).re : ℝ → ℝ) =ᵐ[
       volume.restrict (Set.Ioo a b)] fun _ ↦ c.re := by
-    have hre1 : (hkConstIntervalL hab k c).re = (wkpConstIntervalSpec hab k c.re).1 := rfl
-    rw [hre1, (wkpConstIntervalSpec hab k c.re).2]
+    have hre1 : (hkConstIntervalL hab k c).re = (wkpConstIntervalSpec hab k c.re).val := rfl
+    rw [hre1, (wkpConstIntervalSpec hab k c.re).property]
     exact (memLp_const_intervalOpens a b c.re).coeFn_toLp
   have him_ae : (Wkp.value k (hkConstIntervalL hab k c).im : ℝ → ℝ) =ᵐ[
       volume.restrict (Set.Ioo a b)] fun _ ↦ c.im := by
-    have him1 : (hkConstIntervalL hab k c).im = (wkpConstIntervalSpec hab k c.im).1 := rfl
-    rw [him1, (wkpConstIntervalSpec hab k c.im).2]
+    have him1 : (hkConstIntervalL hab k c).im = (wkpConstIntervalSpec hab k c.im).val := rfl
+    rw [him1, (wkpConstIntervalSpec hab k c.im).property]
     exact (memLp_const_intervalOpens a b c.im).coeFn_toLp
   filter_upwards [hkValueL_apply_ae (intervalOpens a b) k (hkConstIntervalL hab k c),
     hre_ae, him_ae] with x hval hre him
@@ -588,14 +601,14 @@ theorem hkDerivL_rightAntiderivHkL (hab : a < b) (k : ℕ) (d : HkOpen1D (interv
 theorem hkIterEvalL_zero_rightAntiderivHkL (hab : a < b) (k : ℕ) (x : Set.Icc a b)
     (d : HkOpen1D (intervalOpens a b) k) :
     hkIterEvalL hab (Nat.zero_lt_succ k) x (rightAntiderivHkL hab k d) =
-      ∫ s in b..x.1, hkValueL (intervalOpens a b) k d s := by
+      ∫ s in b..x.val, hkValueL (intervalOpens a b) k d s := by
   have : IsFiniteMeasure ((volume : Measure ℝ).restrict (intervalOpens a b)) := ⟨by simp⟩
   have hI : IntervalIntegrable (hkValueL (intervalOpens a b) k d : ℝ → ℂ) volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
       ((Lp.memLp _).integrable one_le_two)
-  have hsub : uIcc a x.1 ⊆ uIcc a b :=
-    uIcc_subset_uIcc left_mem_uIcc (Set.mem_uIcc_of_le x.2.1 x.2.2)
-  have hIx : IntervalIntegrable (hkValueL (intervalOpens a b) k d : ℝ → ℂ) volume a x.1 :=
+  have hsub : uIcc a x.val ⊆ uIcc a b :=
+    uIcc_subset_uIcc left_mem_uIcc (Set.mem_uIcc_of_le x.property.1 x.property.2)
+  have hIx : IntervalIntegrable (hkValueL (intervalOpens a b) k d : ℝ → ℂ) volume a x.val :=
     hI.mono_set hsub
   rw [rightAntiderivHkL_def, map_sub, hkIterEvalL_zero_hkConstIntervalL,
     hkIterEvalL_zero_leftAntiderivHkL, hkIterEvalL_zero_leftAntiderivHkL]
@@ -697,10 +710,10 @@ private lemma hkValueL_hkOfContDiff_ae_aux (hab : a < b) :
 @[simp, grind =]
 theorem hkIterEvalL_hkOfContDiff (hab : a < b) :
     ∀ {j k : ℕ} (hjk : j < k) (x : Set.Icc a b) (F : ℝ → ℂ) (hF : ContDiff ℝ (k : ℕ∞) F),
-      hkIterEvalL hab hjk x (hkOfContDiff hab k F hF) = iteratedDeriv j F x.1
+      hkIterEvalL hab hjk x (hkOfContDiff hab k F hF) = iteratedDeriv j F x.val
   | 0, k + 1, hk, x, F, hF => by
     have hrep : hkRepL hab hk (hkOfContDiff hab (k + 1) F hF) =
-        ⟨fun y ↦ F y.1, hF.continuous.comp continuous_subtype_val⟩ := by
+        ⟨fun y ↦ F y.val, hF.continuous.comp continuous_subtypeVal⟩ := by
       rw [hkRepL_eq_iff]
       filter_upwards [hkValueL_hkOfContDiff_ae_aux hab (k + 1) F hF,
         ae_restrict_mem measurableSet_Ioo] with t ht htI

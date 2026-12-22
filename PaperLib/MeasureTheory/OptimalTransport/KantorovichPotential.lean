@@ -3,6 +3,7 @@ module
 public import PaperLib.Topology.MetricSpace.LipschitzSeminorm
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.MeasureTheory.OptimalTransport.Duality.BoundedAbove
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 
@@ -46,6 +47,11 @@ witnesses on `ℝ`.
   `MeasureTheory.not_isOneWassersteinKantorovichPotential_dirac_zero_dirac_one_id`,
   `MeasureTheory.not_isOneWassersteinKantorovichPotential_dirac_zero_two_mul`:
   positive and negative witnesses on `ℝ`.
+
+## References
+
+* Ng Ze-An, *A universal support theorem for 1-Wasserstein optimal transport*, arXiv:2606.15249
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,14 +264,14 @@ theorem exists_isOneWassersteinKantorovichPotential_of_isOptimalCoupling
   have : Nonempty B := ⟨⟨y₁, hy₁⟩⟩
   have hbdd : ∀ z : X, BddBelow (range fun y : B ↦ dist z (y : X) - ψ y) := fun z ↦ by
     refine ⟨φ x₁ - dist x₁ z, forall_mem_range.2 fun y ↦ ?_⟩
-    linarith [hfeasR x₁ hx₁ y.1 y.2, dist_triangle x₁ z y.1]
+    linarith [hfeasR x₁ hx₁ y.val y.property, dist_triangle x₁ z y.val]
   let f : X → ℝ := fun z ↦ ⨅ y : B, (dist z (y : X) - ψ y)
   have hf_lip : LipschitzWith 1 f := LipschitzWith.of_le_add fun z₁ z₂ ↦ by
     rw [← sub_le_iff_le_add]
     refine le_ciInf fun y ↦ ?_
-    linarith [ciInf_le (hbdd z₁) y, dist_triangle z₁ z₂ y.1]
+    linarith [ciInf_le (hbdd z₁) y, dist_triangle z₁ z₂ y.val]
   have hφf : ∀ x ∈ A, φ x ≤ f x := fun x hx ↦
-    le_ciInf fun y ↦ by linarith [hfeasR x hx y.1 y.2]
+    le_ciInf fun y ↦ by linarith [hfeasR x hx y.val y.property]
   have hψf : ∀ y ∈ B, ψ y ≤ -f y := fun y hy ↦ by
     have h := ciInf_le (hbdd y) ⟨y, hy⟩
     rw [dist_self] at h

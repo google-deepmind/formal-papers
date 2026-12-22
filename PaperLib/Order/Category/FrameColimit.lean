@@ -57,6 +57,8 @@ locales has all small limits. All results are proved unconditionally under stand
   `doi:10.1007/bfb0080860`.
 - Saunders Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics,
   vol. 5, Springer-Verlag, New York, 1978, `doi:10.1007/978-1-4757-4721-8`.
+* Partha Pratim Ghosh, *Internal Neighbourhood Structures III: Finite Sum of Subobjects*,
+  arXiv:2012.03125 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

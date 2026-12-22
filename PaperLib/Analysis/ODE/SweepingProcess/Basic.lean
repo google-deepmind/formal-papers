@@ -66,6 +66,11 @@ Hilbert spaces (`ODE` namespace):
   `ODE.sweepingSolOn_nonneg_real_slow_witness`,
   `ODE.sweepingSolOn_mem_degenerate_interval_counterexample`,
   `ODE.sweepingSolOn_nonunique_nonintegrable_counterexample`.
+
+## References
+
+* Emilio Vilches, *Well-posedness for integro-differential sweeping processes of Volterra type*,
+  arXiv:2404.07279 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

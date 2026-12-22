@@ -31,6 +31,12 @@ convection `(u · ∇) u`, combining the multi-index Boolean Leibniz expansion w
 * `PeriodicBox.exists_moser_product_bound`.
 * `PeriodicBox.exists_moser_cubic_bound`.
 * `PeriodicBox.exists_convective_iteratedGrad_l2_bound`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ maps on `W ⊔ Submodule.span R s`, indexed suprema `⨆ i, W i`, and `Submodule
   `LinearMap.eqOn_span_insert_iff`,
   `LinearMap.eq_iff_eqOn_of_sup_span_eq_top`, `LinearMap.ext_of_eqOn_of_sup_span_eq_top`: agreement
   of semilinear maps on generated submodules.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,14 +93,14 @@ square `g ∘ₗ e₁ = e₂ ∘ₗ f`, sending `x : ker f` to `e₁ x` inside `
 def kerMapOfCompEq (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M →ₗ[R] M') (e₂ : N →ₗ[R] N')
     (h : g ∘ₗ e₁ = e₂ ∘ₗ f) : ker f →ₗ[R] ker g :=
   (e₁.comp (ker f).subtype).codRestrict (ker g) fun x ↦
-    map_ker_le_of_comp_eq h (Submodule.mem_map_of_mem x.2)
+    map_ker_le_of_comp_eq h (Submodule.mem_map_of_mem x.property)
 
 /-- Explicit `codRestrict` formula for `LinearMap.kerMapOfCompEq`. -/
 theorem kerMapOfCompEq_def (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M →ₗ[R] M') (e₂ : N →ₗ[R] N')
     (h : g ∘ₗ e₁ = e₂ ∘ₗ f) :
     kerMapOfCompEq f g e₁ e₂ h =
       (e₁.comp (ker f).subtype).codRestrict (ker g) fun x ↦
-        map_ker_le_of_comp_eq h (Submodule.mem_map_of_mem x.2) :=
+        map_ker_le_of_comp_eq h (Submodule.mem_map_of_mem x.property) :=
   rfl
 
 /-- Evaluation of `LinearMap.kerMapOfCompEq` in the ambient module `M'` agrees with `e₁`. -/
@@ -150,7 +155,7 @@ theorem ker_kerMapOfCompEq_eq_bot_iff (f : M →ₗ[R] N) (g : M' →ₗ[R] N') 
     simpa [Subtype.ext_iff] using hx0
   · intro hdisj
     rw [eq_bot_iff]
-    exact fun x hx ↦ Subtype.ext (hdisj ⟨x.2, hx⟩)
+    exact fun x hx ↦ Subtype.ext (hdisj ⟨x.property, hx⟩)
 
 /-- If `e₁` is injective, then `LinearMap.kerMapOfCompEq f g e₁ e₂ h` is injective. -/
 theorem injective_kerMapOfCompEq_of_injective {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
@@ -165,7 +170,7 @@ theorem range_kerMapOfCompEq (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M
     range (kerMapOfCompEq f g e₁ e₂ h) = ((ker f).map e₁).comap (ker g).subtype := by
   ext y
   simp only [mem_range, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_map]
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, congrArg Subtype.val hx⟩,
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, congrArg Subtype.val hx⟩,
     fun ⟨x, hx, hxe⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxe⟩⟩
 
 /-- `LinearMap.kerMapOfCompEq f g e₁ e₂ h` is surjective if and only if `ker g ≤ (ker f).map e₁`. -/
@@ -173,7 +178,8 @@ theorem surjective_kerMapOfCompEq_iff (f : M →ₗ[R] N) (g : M' →ₗ[R] N') 
     (e₂ : N →ₗ[R] N') (h : g ∘ₗ e₁ = e₂ ∘ₗ f) :
     Function.Surjective (kerMapOfCompEq f g e₁ e₂ h) ↔ ker g ≤ (ker f).map e₁ := by
   rw [← range_eq_top, range_kerMapOfCompEq, eq_top_iff]
-  exact ⟨fun htop y hy ↦ htop (show (⟨y, hy⟩ : ker g) ∈ ⊤ from trivial), fun hle y _ ↦ hle y.2⟩
+  exact ⟨fun htop y hy ↦ htop (show (⟨y, hy⟩ : ker g) ∈ ⊤ from trivial),
+    fun hle y _ ↦ hle y.property⟩
 
 /-- When `ker e₂ = ⊥`, `LinearMap.kerMapOfCompEq f g e₁ e₂ h` is surjective if and only if
 `ker g ≤ range e₁`. -/
@@ -212,14 +218,14 @@ square `g ∘ₗ e₁ = e₂ ∘ₗ f`, sending `y : range f` to `e₂ y` inside
 def rangeMapOfCompEq (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M →ₗ[R] M') (e₂ : N →ₗ[R] N')
     (h : g ∘ₗ e₁ = e₂ ∘ₗ f) : range f →ₗ[R] range g :=
   (e₂.comp (range f).subtype).codRestrict (range g) fun y ↦
-    map_range_le_of_comp_eq h (Submodule.mem_map_of_mem y.2)
+    map_range_le_of_comp_eq h (Submodule.mem_map_of_mem y.property)
 
 /-- Explicit `codRestrict` formula for `LinearMap.rangeMapOfCompEq`. -/
 theorem rangeMapOfCompEq_def (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M →ₗ[R] M')
     (e₂ : N →ₗ[R] N') (h : g ∘ₗ e₁ = e₂ ∘ₗ f) :
     rangeMapOfCompEq f g e₁ e₂ h =
       (e₂.comp (range f).subtype).codRestrict (range g) fun y ↦
-        map_range_le_of_comp_eq h (Submodule.mem_map_of_mem y.2) :=
+        map_range_le_of_comp_eq h (Submodule.mem_map_of_mem y.property) :=
   rfl
 
 /-- Evaluation of `LinearMap.rangeMapOfCompEq` in the ambient module `N'` agrees with `e₂`. -/
@@ -269,8 +275,8 @@ theorem rangeMapOfCompEq_comp {M'' N'' : Type*} [AddCommMonoid M''] [Module R M'
 theorem surjective_rangeMapOfCompEq_iff (f : M →ₗ[R] N) (g : M' →ₗ[R] N') (e₁ : M →ₗ[R] M')
     (e₂ : N →ₗ[R] N') (h : g ∘ₗ e₁ = e₂ ∘ₗ f) :
     Function.Surjective (rangeMapOfCompEq f g e₁ e₂ h) ↔ range g ≤ (range f).map e₂ :=
-  ⟨fun hsurj y hy ↦ let ⟨x, hx⟩ := hsurj ⟨y, hy⟩; ⟨x.1, x.2, congrArg Subtype.val hx⟩,
-    fun hle y ↦ let ⟨x, hx, hxe⟩ := hle y.2; ⟨⟨x, hx⟩, Subtype.ext hxe⟩⟩
+  ⟨fun hsurj y hy ↦ let ⟨x, hx⟩ := hsurj ⟨y, hy⟩; ⟨x.val, x.property, congrArg Subtype.val hx⟩,
+    fun hle y ↦ let ⟨x, hx, hxe⟩ := hle y.property; ⟨⟨x, hx⟩, Subtype.ext hxe⟩⟩
 
 /-- If `e₁` is surjective in `g ∘ₗ e₁ = e₂ ∘ₗ f`, then `LinearMap.rangeMapOfCompEq f g e₁ e₂ h` is
 surjective (`LinearMap.map_range_eq_range_of_comp_eq`). -/
@@ -385,7 +391,7 @@ theorem injective_rangeMapOfCompEq_iff (f : M →ₗ[R] N) (g : M' →ₗ[R] N')
     Function.Injective (rangeMapOfCompEq f g e₁ e₂ h) ↔ Disjoint (range f) (ker e₂) := by
   rw [← ker_eq_bot, disjoint_iff_inf_le]
   refine ⟨fun hbot y ⟨hyf, hye⟩ ↦ ?_, fun hdisj ↦ eq_bot_iff.mpr fun y hy ↦
-    Subtype.ext (hdisj ⟨y.2, by simpa [Subtype.ext_iff] using hy⟩)⟩
+    Subtype.ext (hdisj ⟨y.property, by simpa [Subtype.ext_iff] using hy⟩)⟩
   have hy0 : (⟨y, hyf⟩ : range f) ∈ (⊥ : Submodule R (range f)) := by
     rw [← hbot, mem_ker, Subtype.ext_iff]
     exact hye

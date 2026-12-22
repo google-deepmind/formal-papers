@@ -493,7 +493,8 @@ private lemma cyclotomic_basis_unique {p : ℕ} (hp : p.Prime) (hp_odd : Odd p)
     have := hp.two_le
     omega
   have : NeZero p := ⟨hp.ne_zero⟩
-  have : IsCyclotomicExtension {p} ℚ ℚ⟮ζ⟯ := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {p} ℚ ℚ⟮ζ⟯ :=
+    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   let ζK : ℚ⟮ζ⟯ := ⟨ζ, IntermediateField.mem_adjoin_simple_self ℚ ζ⟩
   have hζK : IsPrimitiveRoot ζK p :=
     hζ.of_map_of_injective (IntermediateField.val ℚ⟮ζ⟯).injective

@@ -96,33 +96,33 @@ private lemma sum_cos_nat_mul_pi_div {m d : ℕ} (hd0 : 0 < d) (hdm : d < 2 * (m
 
 private lemma discreteSineMode_comm (m : ℕ) (i j : Fin m) :
     discreteSineMode m i j = discreteSineMode m j i := by
-  simp only [discreteSineMode_apply, mul_comm (j.1 + 1)]
+  simp only [discreteSineMode_apply, mul_comm (j.val + 1)]
 
 private lemma sum_discreteSineMode_mul (m : ℕ) (i j : Fin m) :
     ∑ k : Fin m, discreteSineMode m i k * discreteSineMode m k j =
       if i = j then ((m : ℝ) + 1) / 2 else 0 := by
-  wlog hle : j.1 ≤ i.1 generalizing i j
+  wlog hle : j.val ≤ i.val generalizing i j
   · have hne : i ≠ j := fun h ↦ hle (by simp [h])
     have hne' : j ≠ i := hne.symm
     have hsym := this j i (Nat.le_of_not_ge hle)
     simp only [hne, hne', ite_false] at hsym ⊢
     refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans hsym
     rw [discreteSineMode_comm m i k, discreteSineMode_comm m k j, mul_comm]
-  let a : ℕ := i.1 + 1; let b : ℕ := j.1 + 1; let d : ℕ := a - b
+  let a : ℕ := i.val + 1; let b : ℕ := j.val + 1; let d : ℕ := a - b
   have hba : b ≤ a := Nat.succ_le_succ hle
   let f₁ : ℕ → ℝ := fun k ↦ Real.cos ((((k + 1) * d : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
   let f₂ : ℕ → ℝ := fun k ↦ Real.cos ((((k + 1) * (a + b) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
   have hterm : ∀ k : Fin m,
-      2 * (discreteSineMode m i k * discreteSineMode m k j) = f₁ k.1 - f₂ k.1 := fun k ↦ by
+      2 * (discreteSineMode m i k * discreteSineMode m k j) = f₁ k.val - f₂ k.val := fun k ↦ by
     simp only [discreteSineMode_apply, f₁, f₂]
-    let x : ℝ := (((k.1 + 1) * a : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)
-    let y : ℝ := (((k.1 + 1) * b : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)
-    have hy : ((((j.1 + 1) * (k.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) = y := by
-      dsimp [y, b]; rw [mul_comm (j.1 + 1)]
-    have hs : x - y = ((((k.1 + 1) * d : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := by
+    let x : ℝ := (((k.val + 1) * a : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)
+    let y : ℝ := (((k.val + 1) * b : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)
+    have hy : ((((j.val + 1) * (k.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) = y := by
+      dsimp [y, b]; rw [mul_comm (j.val + 1)]
+    have hs : x - y = ((((k.val + 1) * d : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := by
       have hd : (d : ℝ) = (a : ℝ) - (b : ℝ) := Nat.cast_sub hba
       dsimp [x, y]; push_cast; rw [hd]; ring
-    have ha : x + y = ((((k.1 + 1) * (a + b) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := by
+    have ha : x + y = ((((k.val + 1) * (a + b) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := by
       dsimp [x, y]; push_cast; ring
     change 2 * (Real.sin x * Real.sin _) = _; rw [hy, ← hs, ← ha, Real.cos_sub, Real.cos_add]; ring
   have hsum2 : 2 * (∑ k : Fin m, discreteSineMode m i k * discreteSineMode m k j) =
@@ -138,7 +138,7 @@ private lemma sum_discreteSineMode_mul (m : ℕ) (i j : Fin m) :
       rw [show a + b = 2 * a by dsimp [a, b]; omega, pow_mul]; norm_num
     rw [hf1, hsum_add, hpow] at hsum2; simp only [ite_true]; linarith
   · simp only [hij, ite_false]
-    have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     have hsum_sub : (∑ k ∈ Finset.range m, f₁ k) = -((1 + (-1 : ℝ) ^ d) / 2) :=
       sum_cos_nat_mul_pi_div (by dsimp [d, a, b]; omega) (by dsimp [d, a, b]; omega)
     have hpow : (-1 : ℝ) ^ (a + b) = (-1 : ℝ) ^ d := by
@@ -245,35 +245,35 @@ end DST1D
 section SimultaneousDiag1D
 
 private lemma two_mul_halfAngle (m : ℕ) (k : Fin m) :
-    Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1) =
-      2 * (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) := by
+    Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1) =
+      2 * (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) := by
   have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
   field_simp
 
 /-- Exact `k`-th eigenvalue `λ_k(T_m) = 2 - 2 cos(π (k + 1) / (m + 1))` of `poissonTridiag m`. -/
 noncomputable def poissonTridiagEigenvalue (m : ℕ) : Fin m → ℝ :=
-  fun k ↦ 2 - 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1))
+  fun k ↦ 2 - 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1))
 
 theorem poissonTridiagEigenvalue_def (m : ℕ) : poissonTridiagEigenvalue m =
-    fun k : Fin m ↦ 2 - 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
+    fun k : Fin m ↦ 2 - 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
 
 @[simp, grind =] theorem poissonTridiagEigenvalue_apply (m : ℕ) (k : Fin m) :
     poissonTridiagEigenvalue m k =
-      2 - 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
+      2 - 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
 
 /-- Half-angle sine identity `poissonTridiagEigenvalue m k = 4 sin²((k+1)π / (2(m+1)))`. -/
 theorem poissonTridiagEigenvalue_eq_four_mul_sin_sq (m : ℕ) (k : Fin m) :
     poissonTridiagEigenvalue m k =
-      4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
+      4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
   rw [poissonTridiagEigenvalue_apply, two_mul_halfAngle, Real.cos_two_mul, Real.cos_sq']; ring
 
 /-- Every eigenvalue of `Matrix.poissonTridiag m` is strictly positive. -/
 theorem poissonTridiagEigenvalue_pos (m : ℕ) (k : Fin m) : 0 < poissonTridiagEigenvalue m k := by
   rw [poissonTridiagEigenvalue_eq_four_mul_sin_sq]
-  have hpos : 0 < ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by positivity
-  have hlt : ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi := by
+  have hpos : 0 < ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by positivity
+  have hlt : ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi := by
     rw [div_lt_iff₀ (by positivity)]
-    have hk : (k.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
+    have hk : (k.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
     nlinarith [Real.pi_pos]
   have hsin := Real.sin_pos_of_pos_of_lt_pi hpos hlt; positivity
 
@@ -281,34 +281,34 @@ theorem poissonTridiagEigenvalue_pos (m : ℕ) (k : Fin m) : 0 < poissonTridiagE
 theorem poissonTridiagEigenvalue_le_four (m : ℕ) (k : Fin m) :
     poissonTridiagEigenvalue m k ≤ 4 := by
   rw [poissonTridiagEigenvalue_eq_four_mul_sin_sq]
-  nlinarith [Real.sin_sq_le_one (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)))]
+  nlinarith [Real.sin_sq_le_one (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)))]
 
 /-- Exact `k`-th eigenvalue `μ_k(G_m) = 4 + 2 cos(π (k + 1) / (m + 1))` of `massTridiag m`. -/
 noncomputable def massTridiagEigenvalue (m : ℕ) : Fin m → ℝ :=
-  fun k ↦ 4 + 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1))
+  fun k ↦ 4 + 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1))
 
 theorem massTridiagEigenvalue_def (m : ℕ) : massTridiagEigenvalue m =
-    fun k : Fin m ↦ 4 + 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
+    fun k : Fin m ↦ 4 + 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
 
 @[simp, grind =] theorem massTridiagEigenvalue_apply (m : ℕ) (k : Fin m) :
     massTridiagEigenvalue m k =
-      4 + 2 * Real.cos (Real.pi * ((k.1 : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
+      4 + 2 * Real.cos (Real.pi * ((k.val : ℝ) + 1) / ((m : ℝ) + 1)) := by rfl
 
 /-- Half-angle cosine identity `massTridiagEigenvalue m k = 2 + 4 cos²((k+1)π / (2(m+1)))`. -/
 theorem massTridiagEigenvalue_eq_two_add_four_mul_cos_sq (m : ℕ) (k : Fin m) :
     massTridiagEigenvalue m k =
-      2 + 4 * Real.cos (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
+      2 + 4 * Real.cos (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
   rw [massTridiagEigenvalue_apply, two_mul_halfAngle, Real.cos_two_mul]; ring
 
 /-- Lower eigenvalue bound `2 ≤ massTridiagEigenvalue m k`. -/
 theorem two_le_massTridiagEigenvalue (m : ℕ) (k : Fin m) : 2 ≤ massTridiagEigenvalue m k := by
   rw [massTridiagEigenvalue_eq_two_add_four_mul_cos_sq]
-  linarith [sq_nonneg (Real.cos (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))))]
+  linarith [sq_nonneg (Real.cos (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))))]
 
 /-- Upper eigenvalue bound `massTridiagEigenvalue m k ≤ 6`. -/
 theorem massTridiagEigenvalue_le_six (m : ℕ) (k : Fin m) : massTridiagEigenvalue m k ≤ 6 := by
   rw [massTridiagEigenvalue_eq_two_add_four_mul_cos_sq]
-  nlinarith [Real.cos_sq_le_one (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)))]
+  nlinarith [Real.cos_sq_le_one (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)))]
 
 /-- Every eigenvalue of `Matrix.massTridiag m` is strictly positive. -/
 theorem massTridiagEigenvalue_pos (m : ℕ) (k : Fin m) : 0 < massTridiagEigenvalue m k := by
@@ -836,7 +836,7 @@ section SparsityBounds
 
 private def tridiagFinset (m : ℕ) : Finset (Fin m × Fin m) :=
   Finset.univ.filter fun p : Fin m × Fin m ↦
-    p.1.1 = p.2.1 ∨ p.1.1 + 1 = p.2.1 ∨ p.2.1 + 1 = p.1.1
+    p.1.val = p.2.val ∨ p.1.val + 1 = p.2.val ∨ p.2.val + 1 = p.1.val
 
 private lemma card_filter_prod_le {m c : ℕ} {P : Fin m → Fin m → Prop} [DecidableRel P]
     (hrow : ∀ i : Fin m, (Finset.univ.filter fun j : Fin m ↦ P i j).card ≤ c) :
@@ -850,10 +850,10 @@ private lemma card_filter_prod_le {m c : ℕ} {P : Fin m → Fin m → Prop} [De
 
 private lemma card_tridiagFinset_le (m : ℕ) : (tridiagFinset m).card ≤ 3 * m :=
   card_filter_prod_le (m := m) (c := 3)
-    (P := fun i j ↦ i.1 = j.1 ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) fun i ↦ by
+    (P := fun i j ↦ i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val) fun i ↦ by
     have hcard : (Finset.univ.filter fun j : Fin m ↦
-        i.1 = j.1 ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1).card ≤
-        ({i.1, i.1 + 1, i.1 - 1} : Finset ℕ).card := by
+        i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val).card ≤
+        ({i.val, i.val + 1, i.val - 1} : Finset ℕ).card := by
       refine Finset.card_le_card_of_injOn Fin.val (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj
       simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]; omega
@@ -862,26 +862,26 @@ private lemma card_tridiagFinset_le (m : ℕ) : (tridiagFinset m).card ≤ 3 * m
 
 private lemma card_offdiagFinset_le (m : ℕ) :
     (Finset.univ.filter fun p : Fin m × Fin m ↦
-      p.1.1 + 1 = p.2.1 ∨ p.2.1 + 1 = p.1.1).card ≤ 2 * m :=
+      p.1.val + 1 = p.2.val ∨ p.2.val + 1 = p.1.val).card ≤ 2 * m :=
   card_filter_prod_le (m := m) (c := 2)
-    (P := fun i j ↦ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) fun i ↦ by
-    have hcard : (Finset.univ.filter fun j : Fin m ↦ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1).card ≤
-        ({i.1 + 1, i.1 - 1} : Finset ℕ).card := by
+    (P := fun i j ↦ i.val + 1 = j.val ∨ j.val + 1 = i.val) fun i ↦ by
+    have hcard : (Finset.univ.filter fun j : Fin m ↦ i.val + 1 = j.val ∨ j.val + 1 = i.val).card ≤
+        ({i.val + 1, i.val - 1} : Finset ℕ).card := by
       refine Finset.card_le_card_of_injOn Fin.val (fun j hj ↦ ?_) (fun _ _ _ _ e ↦ Fin.ext e)
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj
       simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]; omega
     exact hcard.trans ((Finset.card_insert_le _ _).trans (by norm_num))
 
 private lemma support_poissonTridiag {m : ℕ} {i j : Fin m} (h : poissonTridiag m i j ≠ 0) :
-    i.1 = j.1 ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 := by
+    i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
   by_contra hc; push Not at hc; simp [poissonTridiag_apply, hc.1, hc.2.1, hc.2.2] at h
 
 private lemma support_massTridiag {m : ℕ} {i j : Fin m} (h : massTridiag m i j ≠ 0) :
-    i.1 = j.1 ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 := by
+    i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
   by_contra hc; push Not at hc; simp [massTridiag_apply, hc.1, hc.2.1, hc.2.2] at h
 
 private lemma entryZeroNorm_le_of_tridiag {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
-    (hA : ∀ i j : Fin m, A i j ≠ 0 → i.1 = j.1 ∨ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+    (hA : ∀ i j : Fin m, A i j ≠ 0 → i.val = j.val ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     A.entryZeroNorm ≤ 3 * m := by
   classical
   rw [entryZeroNorm_eq_card_filter]
@@ -900,8 +900,8 @@ theorem entryZeroNorm_massTridiag_le (m : ℕ) : (massTridiag m).entryZeroNorm �
 private lemma entryZeroNorm_le_of_ninePoint {m : ℕ}
     {A : Matrix (Fin m × Fin m) (Fin m × Fin m) ℝ}
     (hA : ∀ i j : Fin m × Fin m, A i j ≠ 0 →
-      (i.1.1 = j.1.1 ∨ i.1.1 + 1 = j.1.1 ∨ j.1.1 + 1 = i.1.1) ∧
-      (i.2.1 = j.2.1 ∨ i.2.1 + 1 = j.2.1 ∨ j.2.1 + 1 = i.2.1)) :
+      (i.1.val = j.1.val ∨ i.1.val + 1 = j.1.val ∨ j.1.val + 1 = i.1.val) ∧
+      (i.2.val = j.2.val ∨ i.2.val + 1 = j.2.val ∨ j.2.val + 1 = i.2.val)) :
     A.entryZeroNorm ≤ 9 * (m * m) := by
   classical
   rw [entryZeroNorm_eq_card_filter]
@@ -950,7 +950,7 @@ theorem entryZeroNorm_laplacian2D_le (m : ℕ) (h : ℝ) :
       fun _ _ e ↦ by simp only [Prod.mk.injEq] at e; exact Prod.ext e.1.1 (Prod.ext e.1.2 e.2.2)⟩
   let sB : Finset ((Fin m × Fin m) × (Fin m × Fin m)) :=
     ((Finset.univ.filter fun p : Fin m × Fin m ↦
-      p.1.1 + 1 = p.2.1 ∨ p.2.1 + 1 = p.1.1) ×ˢ Finset.univ).map
+      p.1.val + 1 = p.2.val ∨ p.2.val + 1 = p.1.val) ×ˢ Finset.univ).map
       ⟨fun q ↦ ((q.1.1, q.2), (q.1.2, q.2)),
         fun _ _ e ↦ by simp only [Prod.mk.injEq] at e; exact Prod.ext (Prod.ext e.1.1 e.2.1) e.1.2⟩
   have hsub : (Finset.univ.filter fun p : (Fin m × Fin m) × (Fin m × Fin m) ↦

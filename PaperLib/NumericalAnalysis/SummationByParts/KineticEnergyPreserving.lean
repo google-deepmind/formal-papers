@@ -55,6 +55,8 @@ equations in general spatial dimension `d : ℕ`, proved under standard Lean axi
   compressible Euler and Navier–Stokes equations," *Commun. Comput. Phys.* 14 (2013), 1252–1286.
 * H. Ranocha, "Comparison of some entropy conservative numerical fluxes for the Euler equations,"
   *J. Sci. Comput.* 76 (2018), 216–242.
+* Georgii Oblapenko, Manuel Torrilhon, *Entropy-conservative high-order methods for
+  high-enthalpy gas flows*, arXiv:2403.16882 (2024) (source licensed under CC BY 4.0).
 
 ## Main declarations
 

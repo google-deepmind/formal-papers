@@ -59,6 +59,12 @@ and the pigeonhole pair-triple covering construction for threshold `t = 3` and b
   `Finset.isInterCovering_fin_four_two_one_pair`,
   `Finset.not_isInterCovering_singleton_fin_four_two_one`,
   `Finset.isInterCovering_pairTriples_fin_six`
+
+## References
+
+* Paulo Henrique Cunha Gomes, *A 920-block explicit construction guaranteeing a triple
+  intersection with every 6-subset of [60]*, arXiv:2601.06179 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -76,12 +82,12 @@ variable {V : Type*} [DecidableEq V]
 /-- Two `r`-subsets `s` and `t` are adjacent in `johnsonGraph V r` if and only if both set
 differences `s.1 \ t.1` and `t.1 \ s.1` have cardinality `1`. -/
 theorem johnsonGraph_adj_iff_card_sdiff {r : ℕ} (s t : {s : Finset V // #s = r}) :
-    (johnsonGraph V r).Adj s t ↔ #(s.1 \ t.1) = 1 ∧ #(t.1 \ s.1) = 1 := by
-  have hs := Finset.card_sdiff_add_card_inter s.1 t.1
-  have ht := Finset.card_sdiff_add_card_inter t.1 s.1
-  rw [Finset.inter_comm t.1 s.1] at ht
-  rw [s.2] at hs
-  rw [t.2] at ht
+    (johnsonGraph V r).Adj s t ↔ #(s.val \ t.val) = 1 ∧ #(t.val \ s.val) = 1 := by
+  have hs := Finset.card_sdiff_add_card_inter s.val t.val
+  have ht := Finset.card_sdiff_add_card_inter t.val s.val
+  rw [Finset.inter_comm t.val s.val] at ht
+  rw [s.property] at hs
+  rw [t.property] at ht
   rw [johnsonGraph_adj]
   omega
 
@@ -89,16 +95,17 @@ theorem johnsonGraph_adj_iff_card_sdiff {r : ℕ} (s t : {s : Finset V // #s = r
 if and only if their intersection has cardinality at least `r - m`. -/
 theorem johnsonGraph_dist_le_iff_le_card_inter {r m : ℕ} (hm : m ≤ r)
     (s t : {s : Finset V // #s = r}) :
-    (johnsonGraph V r).dist s t ≤ m ↔ r - m ≤ #(s.1 ∩ t.1) := by
+    (johnsonGraph V r).dist s t ≤ m ↔ r - m ≤ #(s.val ∩ t.val) := by
   rw [dist_johnsonGraph]
-  have hle : #(s.1 ∩ t.1) ≤ r := (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
+  have hle : #(s.val ∩ t.val) ≤ r :=
+      (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
   omega
 
 /-- When `t ≤ r`, distance at most `r - t` in `johnsonGraph V r` is equivalent to intersection
 cardinality at least `t`. -/
 theorem johnsonGraph_dist_le_sub_iff_le_card_inter {r t : ℕ} (ht : t ≤ r)
     (s b : {A : Finset V // #A = r}) :
-    (johnsonGraph V r).dist s b ≤ r - t ↔ t ≤ #(s.1 ∩ b.1) := by
+    (johnsonGraph V r).dist s b ≤ r - t ↔ t ≤ #(s.val ∩ b.val) := by
   rw [johnsonGraph_dist_le_iff_le_card_inter (Nat.sub_le r t)]
   have hsub : r - (r - t) = t := by omega
   rw [hsub]
@@ -133,16 +140,16 @@ theorem isInterCovering_iff {U : Finset α} {k t : ℕ} {ℱ : Finset (Finset α
 
 private def subtypePowersetCardEquiv (U : Finset α) (k : ℕ) :
     {A : Finset ↥U // #A = k} ≃ {S : Finset α // S ∈ U.powersetCard k} where
-  toFun A := ⟨A.1.map ⟨Subtype.val, Subtype.val_injective⟩, by
+  toFun A := ⟨A.val.map ⟨Subtype.val, Subtype.val_injective⟩, by
     rw [Finset.mem_powersetCard, Finset.card_map]
-    refine ⟨fun x hx ↦ ?_, A.2⟩
+    refine ⟨fun x hx ↦ ?_, A.property⟩
     obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hx
-    exact u.2⟩
-  invFun S := ⟨U.attach.filter fun u ↦ u.1 ∈ S.1, by
-    have hsub := (Finset.mem_powersetCard.mp S.2).1
-    have hcard := (Finset.mem_powersetCard.mp S.2).2
-    have hmap : (U.attach.filter fun u ↦ u.1 ∈ S.1).map ⟨Subtype.val, Subtype.val_injective⟩ =
-        S.1 := by
+    exact u.property⟩
+  invFun S := ⟨U.attach.filter fun u ↦ u.val ∈ S.val, by
+    have hsub := (Finset.mem_powersetCard.mp S.property).1
+    have hcard := (Finset.mem_powersetCard.mp S.property).2
+    have hmap : (U.attach.filter fun u ↦ u.val ∈ S.val).map ⟨Subtype.val, Subtype.val_injective⟩ =
+        S.val := by
       ext x
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
         Function.Embedding.coeFn_mk, Subtype.exists]
@@ -152,7 +159,7 @@ private def subtypePowersetCardEquiv (U : Finset α) (k : ℕ) :
     ext ⟨x, hxU⟩
     simp
   right_inv S := by
-    have hsub := (Finset.mem_powersetCard.mp S.2).1
+    have hsub := (Finset.mem_powersetCard.mp S.property).1
     ext x
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
       Function.Embedding.coeFn_mk, Subtype.exists]
@@ -167,32 +174,32 @@ theorem isInterCovering_iff_johnsonGraph_dist {U : Finset α} {k t : ℕ} (ht : 
     IsInterCovering U k t ℱ ↔
       ℱ ⊆ U.powersetCard k ∧
       ∀ S : {A : Finset ↥U // #A = k}, ∃ B : {A : Finset ↥U // #A = k},
-        B.1.map ⟨Subtype.val, Subtype.val_injective⟩ ∈ ℱ ∧
+        B.val.map ⟨Subtype.val, Subtype.val_injective⟩ ∈ ℱ ∧
         (SimpleGraph.johnsonGraph (↥U) k).dist S B ≤ k - t := by
   rw [isInterCovering_iff]
   refine and_congr_right fun hℱ ↦ ?_
   let e := subtypePowersetCardEquiv U k
   constructor
   · intro hcov S
-    obtain ⟨B₀, hB₀_mem, hB₀_inter⟩ := hcov (e S).1 (e S).2
+    obtain ⟨B₀, hB₀_mem, hB₀_inter⟩ := hcov (e S).val (e S).property
     let B : {A : Finset ↥U // #A = k} := e.symm ⟨B₀, hℱ hB₀_mem⟩
-    have hB_map : B.1.map ⟨Subtype.val, Subtype.val_injective⟩ = B₀ :=
+    have hB_map : B.val.map ⟨Subtype.val, Subtype.val_injective⟩ = B₀ :=
       congrArg Subtype.val (e.apply_symm_apply ⟨B₀, hℱ hB₀_mem⟩)
     refine ⟨B, hB_map.symm ▸ hB₀_mem, ?_⟩
     rw [SimpleGraph.johnsonGraph_dist_le_sub_iff_le_card_inter ht]
-    have hinter : ((S.1 ∩ B.1).map ⟨Subtype.val, Subtype.val_injective⟩) = (e S).1 ∩ B₀ := by
+    have hinter : ((S.val ∩ B.val).map ⟨Subtype.val, Subtype.val_injective⟩) = (e S).val ∩ B₀ := by
       rw [Finset.map_inter, hB_map]
       rfl
     rwa [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩, hinter]
   · intro hcov S₀ hS₀
     let S : {A : Finset ↥U // #A = k} := e.symm ⟨S₀, hS₀⟩
-    have hS_map : S.1.map ⟨Subtype.val, Subtype.val_injective⟩ = S₀ :=
+    have hS_map : S.val.map ⟨Subtype.val, Subtype.val_injective⟩ = S₀ :=
       congrArg Subtype.val (e.apply_symm_apply ⟨S₀, hS₀⟩)
     obtain ⟨B, hB_mem, hdist⟩ := hcov S
     rw [SimpleGraph.johnsonGraph_dist_le_sub_iff_le_card_inter ht] at hdist
-    refine ⟨B.1.map ⟨Subtype.val, Subtype.val_injective⟩, hB_mem, ?_⟩
-    have hinter : (S.1 ∩ B.1).map ⟨Subtype.val, Subtype.val_injective⟩ =
-        S₀ ∩ B.1.map ⟨Subtype.val, Subtype.val_injective⟩ := by
+    refine ⟨B.val.map ⟨Subtype.val, Subtype.val_injective⟩, hB_mem, ?_⟩
+    have hinter : (S.val ∩ B.val).map ⟨Subtype.val, Subtype.val_injective⟩ =
+        S₀ ∩ B.val.map ⟨Subtype.val, Subtype.val_injective⟩ := by
       rw [Finset.map_inter, hS_map]
     rwa [← hinter, Finset.card_map]
 

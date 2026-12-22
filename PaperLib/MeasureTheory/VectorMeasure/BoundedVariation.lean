@@ -43,15 +43,15 @@ $\ell^2(\mathbb{N}; \mathbb{R})$ of finite semivariation and infinite total vari
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:semivariation-and-bounded-variation}`):
-  - Definition (`\label{def:bounded-variation-vector-measure}`): `HasBoundedVariation`,
+- Subsection:
+  - Definition: `HasBoundedVariation`,
     `hasBoundedVariation_def`, `hasBoundedVariation_iff`,
     `hasBoundedVariation_iff_isFiniteMeasure_variation`,
     `HasBoundedVariation.of_isFiniteMeasure_variation`, `instIsFiniteMeasureVariation`,
     `boundedVariationSubmodule`, `boundedVariationSubmodule_def`, `mem_boundedVariationSubmodule`,
     `boundedVariationSubmodule.instHasBoundedVariationCoe`, `boundedVariationSubmodule.instNorm`,
     `boundedVariationSubmodule.norm_def`
-  - Theorem (`\label{thm:bounded-variation-banach-space}`): `instHasBoundedVariationZero`,
+  - Theorem: `instHasBoundedVariationZero`,
     `instHasBoundedVariationNeg`, `hasBoundedVariation_neg_iff`, `instHasBoundedVariationAdd`,
     `instHasBoundedVariationSub`, `hasBoundedVariation_finset_sum`, `instHasBoundedVariationSMul`,
     `instHasBoundedVariationRestrict`, `instHasBoundedVariationMap`, `instHasBoundedVariationDirac`,
@@ -67,7 +67,7 @@ $\ell^2(\mathbb{N}; \mathbb{R})$ of finite semivariation and infinite total vari
     `boundedVariationSubmodule.variation_real_le_norm`,
     `boundedVariationSubmodule.norm_apply_le`, `boundedVariationSubmodule.semivariation_le_enorm`,
     `boundedVariationSubmodule.semivariation_le_norm`, `boundedVariationSubmodule.instCompleteSpace`
-  - Theorem (`\label{thm:infinite-variation-lp-witness}`): `summable_harmonic_sq`,
+  - Theorem: `summable_harmonic_sq`,
     `summable_harmonic_sq_subtype`, `harmonicLp2Measure`, `harmonicLp2Measure_coeFn`,
     `harmonicLp2Measure_apply_coe`, `norm_sq_harmonicLp2Measure_apply`,
     `norm_harmonicLp2Measure_apply`, `harmonicLp2Measure_singleton`,
@@ -75,6 +75,11 @@ $\ell^2(\mathbb{N}; \mathbb{R})$ of finite semivariation and infinite total vari
     `semivariation_harmonicLp2Measure_univ_le`, `variation_harmonicLp2Measure_univ_eq_top`,
     `not_hasBoundedVariation_harmonicLp2Measure`, `exists_ne_zero_hasBoundedVariation_lp2`,
     `exists_not_hasBoundedVariation_lp2`, `boundedVariationSubmodule_lp2_ne_top`
+
+## References
+
+* Serhii Favorov, *Local Versions of the Wiener-Levi Theorem*, arXiv:1912.11298 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -270,7 +275,7 @@ namespace boundedVariationSubmodule
 
 /-- Every element of `boundedVariationSubmodule X E` has bounded variation. -/
 instance instHasBoundedVariationCoe (μ : boundedVariationSubmodule X E) :
-    HasBoundedVariation (μ : VectorMeasure X E) := μ.2
+    HasBoundedVariation (μ : VectorMeasure X E) := μ.property
 
 /-- The total-variation norm $\lVert \mu \rVert = |\mu|(X)$ on `boundedVariationSubmodule X E`. -/
 noncomputable instance instNorm : Norm (boundedVariationSubmodule X E) where
@@ -381,7 +386,7 @@ private lemma sum_enorm_sub_limit_le {ι : Type*} (F : ℕ → boundedVariationS
     have h_eq1 : ∑ i ∈ I, ‖(F n : VectorMeasure X E) (B i) - (F m : VectorMeasure X E) (B i)‖ₑ =
         ∑ i ∈ I', ‖(F n : VectorMeasure X E) (B i) - (F m : VectorMeasure X E) (B i)‖ₑ :=
       (Finset.sum_subset (Finset.filter_subset _ _) fun i hi hi' ↦ by
-        simp [show B i = ∅ by simpa [I', hi] using hi']).symm
+        simp [show B i = ∅ by simpa [I', hi, Set.not_nonempty_iff_eq_empty] using hi']).symm
     have h_eq2 : ∑ i ∈ I', ‖(F n : VectorMeasure X E) (B i) - (F m : VectorMeasure X E) (B i)‖ₑ =
         ∑ p ∈ I'.image B, ‖(F n : VectorMeasure X E) p - (F m : VectorMeasure X E) p‖ₑ :=
       (Finset.sum_image (f := fun p ↦ ‖(F n : VectorMeasure X E) p -
@@ -539,7 +544,7 @@ private lemma hasSum_harmonicIndicator {A : ℕ → Set ℕ} (hA_disj : Pairwise
   have hd_eq : ∀ k : ℕ, (d : ℕ → ℝ) k = -B.indicator (fun n : ℕ ↦ 1 / (n + 1 : ℝ)) k := fun k ↦ by
     have hval : (d : ℕ → ℝ) k = (∑ j ∈ J, (A j).indicator (fun n : ℕ ↦ 1 / (n + 1 : ℝ)) k) -
         (⋃ j, A j).indicator (fun n : ℕ ↦ 1 / (n + 1 : ℝ)) k := by
-      rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_sum, Finset.sum_apply]
+      simp [d]
     rw [hval]
     by_cases hkU : k ∈ ⋃ j, A j
     · obtain ⟨j₀, hj₀⟩ := mem_iUnion.mp hkU
@@ -686,7 +691,7 @@ theorem semivariation_harmonicLp2Measure_univ_eq :
   have h_diff_norm : ‖harmonicLp2Measure Apos - harmonicLp2Measure Aneg‖ ≤
       ‖harmonicLp2Measure Set.univ‖ := by
     refine lp.norm_mono (by simp) fun k ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, harmonicLp2Measure_apply_coe, harmonicLp2Measure_apply_coe,
+    rw [FunLike.coe_sub, Pi.sub_apply, harmonicLp2Measure_apply_coe, harmonicLp2Measure_apply_coe,
       harmonicLp2Measure_apply_coe, indicator_univ]
     by_cases hk1 : k ∈ Apos
     · rw [indicator_of_mem hk1, indicator_of_notMem (Disjoint.notMem_of_mem_left hA_disj hk1),

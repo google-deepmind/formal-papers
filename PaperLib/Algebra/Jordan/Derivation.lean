@@ -297,23 +297,23 @@ variable {R J}
 
 /-- Coordinate swap `(T, S) ↦ (S, T)` preserves `CommJordan.structureLieAlgebra`. -/
 theorem swap_mem_structureLieAlgebra (p : structureLieAlgebra R J) :
-    (p.1.2, p.1.1) ∈ structureLieAlgebra R J := fun x y ↦ (p.2 x y).symm
+    (p.val.2, p.val.1) ∈ structureLieAlgebra R J := fun x y ↦ (p.property x y).symm
 
 /-- The canonical involutive Lie algebra automorphism $(T, S)^\star = (S, T)$ of
 `CommJordan.structureLieAlgebra R J`. -/
 def structureSwapEquiv : structureLieAlgebra R J ≃ₗ⁅R⁆ structureLieAlgebra R J where
-  toFun p := ⟨(p.1.2, p.1.1), swap_mem_structureLieAlgebra p⟩
-  invFun p := ⟨(p.1.2, p.1.1), swap_mem_structureLieAlgebra p⟩
+  toFun p := ⟨(p.val.2, p.val.1), swap_mem_structureLieAlgebra p⟩
+  invFun p := ⟨(p.val.2, p.val.1), swap_mem_structureLieAlgebra p⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl; map_lie' := rfl
   left_inv _ := Subtype.ext (Prod.ext rfl rfl); right_inv _ := Subtype.ext (Prod.ext rfl rfl)
 
 /-- Underlying endomorphism pair of `CommJordan.structureSwapEquiv p`. -/
 @[simp, grind =] theorem coe_structureSwapEquiv_apply (p : structureLieAlgebra R J) :
-    (structureSwapEquiv p : Module.End R J × Module.End R J) = (p.1.2, p.1.1) := (rfl)
+    (structureSwapEquiv p : Module.End R J × Module.End R J) = (p.val.2, p.val.1) := (rfl)
 
 /-- Evaluation of `CommJordan.structureSwapEquiv` as a subtype element. -/
 theorem structureSwapEquiv_apply (p : structureLieAlgebra R J) :
-    structureSwapEquiv p = ⟨(p.1.2, p.1.1), swap_mem_structureLieAlgebra p⟩ := (rfl)
+    structureSwapEquiv p = ⟨(p.val.2, p.val.1), swap_mem_structureLieAlgebra p⟩ := (rfl)
 
 /-- `CommJordan.structureSwapEquiv` is its own inverse. -/
 @[simp] theorem structureSwapEquiv_symm :
@@ -322,7 +322,7 @@ theorem structureSwapEquiv_apply (p : structureLieAlgebra R J) :
 
 /-- Inverse evaluation of `CommJordan.structureSwapEquiv`. -/
 theorem structureSwapEquiv_symm_apply (p : structureLieAlgebra R J) :
-    structureSwapEquiv.symm p = ⟨(p.1.2, p.1.1), swap_mem_structureLieAlgebra p⟩ := (rfl)
+    structureSwapEquiv.symm p = ⟨(p.val.2, p.val.1), swap_mem_structureLieAlgebra p⟩ := (rfl)
 
 /-- Involutivity of `CommJordan.structureSwapEquiv`. -/
 @[simp] theorem structureSwapEquiv_apply_apply (p : structureLieAlgebra R J) :
@@ -361,7 +361,7 @@ theorem derivationToStructureLieHom_apply (D : TauCeti.derivationLieAlgebra R J)
 /-- The diagonal Lie homomorphism `CommJordan.derivationToStructureLieHom` is injective. -/
 theorem derivationToStructureLieHom_injective :
     Function.Injective (derivationToStructureLieHom R J) := fun _ _ hDE ↦
-  Subtype.ext (congrArg (fun p : structureLieAlgebra R J ↦ p.1.1) hDE)
+  Subtype.ext (congrArg (fun p : structureLieAlgebra R J ↦ p.val.1) hDE)
 
 end DerivationToStructure
 section StructureGenerators
@@ -488,7 +488,7 @@ theorem innerStructurePair_def (u v : J) :
       (tripleMulOp R u v, -tripleMulOp R v u) := (rfl)
 
 private lemma innerStructurePair_fst_tripleMulOp (u v : J) :
-    (innerStructurePair R u v).1.1 = tripleMulOp R u v := rfl
+    (innerStructurePair R u v).val.1 = tripleMulOp R u v := rfl
 
 /-- Action of `CommJordan.structureSwapEquiv` on an inner structure pair. -/
 @[simp] theorem structureSwapEquiv_innerStructurePair (u v : J) :
@@ -542,22 +542,22 @@ private lemma tripleMulOp_apply_one (a b : J) : tripleMulOp R a b (1 : J) = a * 
 pair `p : structureLieAlgebra R J` is uniquely determined by the first via
 $S(y) = T(y) - 2(T(1) \circ y)$. -/
 theorem structureLieAlgebra_snd_apply (p : structureLieAlgebra R J) (y : J) :
-    p.1.2 y = p.1.1 y - (2 : R) • (p.1.1 1 * y) := by
-  have h := DFunLike.congr_fun ((mem_structureLieAlgebra_iff.mp p.2 1 y).1) 1
+    p.val.2 y = p.val.1 y - (2 : R) • (p.val.1 1 * y) := by
+  have h := DFunLike.congr_fun ((mem_structureLieAlgebra_iff.mp p.property 1 y).1) 1
   simp only [Ring.lie_def, LinearMap.sub_apply, LinearMap.add_apply, _root_.mul_apply_eq_comp,
     tripleMulOp_one_left, LinearMap.mulLeft_apply, mul_one, tripleMulOp_apply_one] at h
-  rw [mul_comm y (p.1.1 1)] at h; linear_combination (norm := module) -h
+  rw [mul_comm y (p.val.1 1)] at h; linear_combination (norm := module) -h
 
 /-- In a unital commutative nonassociative `R`-algebra `J`, $S(1) = -T(1)$ for every
 `p : structureLieAlgebra R J`. -/
-theorem structureLieAlgebra_snd_one (p : structureLieAlgebra R J) : p.1.2 1 = -p.1.1 1 := by
+theorem structureLieAlgebra_snd_one (p : structureLieAlgebra R J) : p.val.2 1 = -p.val.1 1 := by
   rw [structureLieAlgebra_snd_apply, mul_one]; module
 
 /-- In a unital commutative nonassociative `R`-algebra `J`, the first-coordinate projection
 `structureLieAlgebra R J → Module.End R J` is injective. -/
 theorem structureLieAlgebra_fst_injective :
-    Function.Injective (fun p : structureLieAlgebra R J ↦ p.1.1) := by
-  intro p q hpq; have hpq' : p.1.1 = q.1.1 := hpq
+    Function.Injective (fun p : structureLieAlgebra R J ↦ p.val.1) := by
+  intro p q hpq; have hpq' : p.val.1 = q.val.1 := hpq
   exact Subtype.ext <| Prod.ext hpq' <| LinearMap.ext fun y ↦ by
     rw [structureLieAlgebra_snd_apply, structureLieAlgebra_snd_apply, hpq']
 
@@ -681,26 +681,28 @@ instance instModule : Module R (TKKLieAlgebra R J) where
 /-- Tits–Kantor–Koecher Lie bracket on `TKKLieAlgebra R J`. -/
 instance instBracket : Bracket (TKKLieAlgebra R J) (TKKLieAlgebra R J) where
   bracket x y :=
-    ⟨x.zero.1.1 y.neg - y.zero.1.1 x.neg,
-      ⟨(⁅x.zero.1.1, y.zero.1.1⁆ + tripleMulOp R x.neg y.pos - tripleMulOp R y.neg x.pos,
-        ⁅x.zero.1.2, y.zero.1.2⁆ + tripleMulOp R x.pos y.neg - tripleMulOp R y.pos x.neg), by
+    ⟨x.zero.val.1 y.neg - y.zero.val.1 x.neg,
+      ⟨(⁅x.zero.val.1, y.zero.val.1⁆ + tripleMulOp R x.neg y.pos - tripleMulOp R y.neg x.pos,
+        ⁅x.zero.val.2, y.zero.val.2⁆ + tripleMulOp R x.pos y.neg - tripleMulOp R y.pos x.neg), by
         convert (structureLieAlgebra R J).sub_mem
-          ((structureLieAlgebra R J).add_mem (LieSubalgebra.lie_mem _ x.zero.2 y.zero.2)
+          ((structureLieAlgebra R J).add_mem
+            (LieSubalgebra.lie_mem _ x.zero.property y.zero.property)
             (innerStructurePair_mem R x.neg y.pos))
           (innerStructurePair_mem R y.neg x.pos) using 1
         exact Prod.ext rfl (by simp only [Prod.snd_sub, Prod.snd_add, LieAlgebra.Prod.bracket_apply]
                                abel)⟩,
-      x.zero.1.2 y.pos - y.zero.1.2 x.pos⟩
+      x.zero.val.2 y.pos - y.zero.val.2 x.pos⟩
 
 /-- Grade `-1` component of the TKK Lie bracket. -/
 @[simp, grind =] theorem bracket_neg (x y : TKKLieAlgebra R J) :
-    ⁅x, y⁆.neg = x.zero.1.1 y.neg - y.zero.1.1 x.neg := by rfl
+    ⁅x, y⁆.neg = x.zero.val.1 y.neg - y.zero.val.1 x.neg := by rfl
 
 /-- Underlying endomorphism pair of the grade `0` component of the TKK Lie bracket. -/
 @[simp, grind =] theorem bracket_zero (x y : TKKLieAlgebra R J) :
     (⁅x, y⁆.zero : Module.End R J × Module.End R J) =
-      (⁅x.zero.1.1, y.zero.1.1⁆ + tripleMulOp R x.neg y.pos - tripleMulOp R y.neg x.pos,
-        ⁅x.zero.1.2, y.zero.1.2⁆ + tripleMulOp R x.pos y.neg - tripleMulOp R y.pos x.neg) := (rfl)
+      (⁅x.zero.val.1, y.zero.val.1⁆ + tripleMulOp R x.neg y.pos - tripleMulOp R y.neg x.pos,
+        ⁅x.zero.val.2, y.zero.val.2⁆ + tripleMulOp R x.pos y.neg - tripleMulOp R y.pos x.neg) :=
+          (rfl)
 
 /-- Expression of the grade `0` component of the TKK bracket in terms of `innerStructurePair`. -/
 theorem bracket_zero_eq (x y : TKKLieAlgebra R J) :
@@ -714,7 +716,7 @@ theorem bracket_zero_eq (x y : TKKLieAlgebra R J) :
 
 /-- Grade `+1` component of the TKK Lie bracket. -/
 @[simp, grind =] theorem bracket_pos (x y : TKKLieAlgebra R J) :
-    ⁅x, y⁆.pos = x.zero.1.2 y.pos - y.zero.1.2 x.pos := by rfl
+    ⁅x, y⁆.pos = x.zero.val.2 y.pos - y.zero.val.2 x.pos := by rfl
 
 /-- Lie ring structure on `TKKLieAlgebra R J`. -/
 instance instLieRing : LieRing (TKKLieAlgebra R J) where
@@ -752,27 +754,27 @@ instance instLieRing : LieRing (TKKLieAlgebra R J) where
     · simp only [bracket_zero, bracket_neg, bracket_pos, add_zero, AddMemClass.coe_add,
         Prod.fst_add, lie_sub, lie_add, sub_lie, add_lie, tripleMulOp_sub_left,
         tripleMulOp_sub_right]
-      rw [← lie_skew (tripleMulOp R η.neg ξ.pos) ζ.zero.1.1,
-        ← lie_skew (tripleMulOp R ξ.neg η.pos) ζ.zero.1.1,
-        (mem_structureLieAlgebra_iff.mp ξ.zero.2 η.neg ζ.pos).1,
-        (mem_structureLieAlgebra_iff.mp ξ.zero.2 ζ.neg η.pos).1,
-        (mem_structureLieAlgebra_iff.mp η.zero.2 ξ.neg ζ.pos).1,
-        (mem_structureLieAlgebra_iff.mp η.zero.2 ζ.neg ξ.pos).1,
-        (mem_structureLieAlgebra_iff.mp ζ.zero.2 ξ.neg η.pos).1,
-        (mem_structureLieAlgebra_iff.mp ζ.zero.2 η.neg ξ.pos).1]
-      linear_combination (norm := abel) leibniz_lie ξ.zero.1.1 η.zero.1.1 ζ.zero.1.1
+      rw [← lie_skew (tripleMulOp R η.neg ξ.pos) ζ.zero.val.1,
+        ← lie_skew (tripleMulOp R ξ.neg η.pos) ζ.zero.val.1,
+        (mem_structureLieAlgebra_iff.mp ξ.zero.property η.neg ζ.pos).1,
+        (mem_structureLieAlgebra_iff.mp ξ.zero.property ζ.neg η.pos).1,
+        (mem_structureLieAlgebra_iff.mp η.zero.property ξ.neg ζ.pos).1,
+        (mem_structureLieAlgebra_iff.mp η.zero.property ζ.neg ξ.pos).1,
+        (mem_structureLieAlgebra_iff.mp ζ.zero.property ξ.neg η.pos).1,
+        (mem_structureLieAlgebra_iff.mp ζ.zero.property η.neg ξ.pos).1]
+      linear_combination (norm := abel) leibniz_lie ξ.zero.val.1 η.zero.val.1 ζ.zero.val.1
     · simp only [bracket_zero, bracket_neg, bracket_pos, add_zero, AddMemClass.coe_add,
         Prod.snd_add, lie_sub, lie_add, sub_lie, add_lie, tripleMulOp_sub_left,
         tripleMulOp_sub_right]
-      rw [← lie_skew (tripleMulOp R η.pos ξ.neg) ζ.zero.1.2,
-        ← lie_skew (tripleMulOp R ξ.pos η.neg) ζ.zero.1.2,
-        (mem_structureLieAlgebra_iff.mp ξ.zero.2 ζ.pos η.neg).2,
-        (mem_structureLieAlgebra_iff.mp ξ.zero.2 η.pos ζ.neg).2,
-        (mem_structureLieAlgebra_iff.mp η.zero.2 ζ.pos ξ.neg).2,
-        (mem_structureLieAlgebra_iff.mp η.zero.2 ξ.pos ζ.neg).2,
-        (mem_structureLieAlgebra_iff.mp ζ.zero.2 η.pos ξ.neg).2,
-        (mem_structureLieAlgebra_iff.mp ζ.zero.2 ξ.pos η.neg).2]
-      linear_combination (norm := abel) leibniz_lie ξ.zero.1.2 η.zero.1.2 ζ.zero.1.2
+      rw [← lie_skew (tripleMulOp R η.pos ξ.neg) ζ.zero.val.2,
+        ← lie_skew (tripleMulOp R ξ.pos η.neg) ζ.zero.val.2,
+        (mem_structureLieAlgebra_iff.mp ξ.zero.property ζ.pos η.neg).2,
+        (mem_structureLieAlgebra_iff.mp ξ.zero.property η.pos ζ.neg).2,
+        (mem_structureLieAlgebra_iff.mp η.zero.property ζ.pos ξ.neg).2,
+        (mem_structureLieAlgebra_iff.mp η.zero.property ξ.pos ζ.neg).2,
+        (mem_structureLieAlgebra_iff.mp ζ.zero.property η.pos ξ.neg).2,
+        (mem_structureLieAlgebra_iff.mp ζ.zero.property ξ.pos η.neg).2]
+      linear_combination (norm := abel) leibniz_lie ξ.zero.val.2 η.zero.val.2 ζ.zero.val.2
     · simp only [bracket_pos, bracket_zero, add_pos, map_sub, LinearMap.sub_apply,
         LinearMap.add_apply, end_lie_apply]
       rw [tripleMulOp_comm_apply R ζ.pos η.neg ξ.pos, tripleMulOp_comm_apply R η.pos ζ.neg ξ.pos,
@@ -901,12 +903,12 @@ theorem inlPos_apply (y : J) : inlPos R J y = ⟨0, 0, y⟩ := by rfl
 
 /-- Action of a grade `0` element on a grade `-1` element via the TKK Lie bracket. -/
 @[simp] theorem lie_inlZero_inlNeg (p : structureLieAlgebra R J) (x : J) :
-    ⁅inlZero R J p, inlNeg R J x⁆ = inlNeg R J (p.1.1 x) :=
+    ⁅inlZero R J p, inlNeg R J x⁆ = inlNeg R J (p.val.1 x) :=
   TKKLieAlgebra.ext (by simp) (Subtype.ext <| Prod.ext (by simp) (by simp)) (by simp)
 
 /-- Action of a grade `0` element on a grade `+1` element via the TKK Lie bracket. -/
 @[simp] theorem lie_inlZero_inlPos (p : structureLieAlgebra R J) (y : J) :
-    ⁅inlZero R J p, inlPos R J y⁆ = inlPos R J (p.1.2 y) :=
+    ⁅inlZero R J p, inlPos R J y⁆ = inlPos R J (p.val.2 y) :=
   TKKLieAlgebra.ext (by simp) (Subtype.ext <| Prod.ext (by simp) (by simp)) (by simp)
 
 /-- Pairing of grade `-1` and grade `+1` elements into grade `0` via `innerStructurePair`. -/

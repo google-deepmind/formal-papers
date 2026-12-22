@@ -214,7 +214,7 @@ theorem nonempty_ker_sphereTwoSqFirstRow_equiv :
       (Fin 2 → SphereTwoCoordRing) :=
     LinearEquiv.funCongrLeft SphereTwoCoordRing SphereTwoCoordRing
       { toFun := fun l ↦ ⟨l.succ, Fin.succ_ne_zero l⟩
-        invFun := fun j ↦ j.1.pred j.2
+        invFun := fun j ↦ j.val.pred j.property
         left_inv := fun l ↦ Fin.pred_succ l
         right_inv := fun ⟨j, hj⟩ ↦ Subtype.ext (Fin.succ_pred j hj) }
   exact ⟨eKer.trans eSub⟩
@@ -360,10 +360,10 @@ private lemma fin_sum_lt_add_ge {M : Type*} [AddCommMonoid M] {d m : ℕ} (hdm :
     (Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin m ↦ (k : ℕ) < d) f).symm
   rw [h1]
   congr 1
-  · refine Finset.sum_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+  · refine Finset.sum_bij (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun k₁ _ k₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun i _ ↦ ⟨Fin.castLE hdm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+      (fun i _ ↦ ⟨Fin.castLE hdm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   · simp [Finset.sum_filter]
 
@@ -394,7 +394,7 @@ theorem HasStableRange.exists_unimodular_add_mul_of_le {R : Type u} [Semiring R]
       ∑ i : Fin d, u (Fin.castLE hdm i) * (a (Fin.castLE hdm i) + y (Fin.castLE hdm i) * b) =
         ∑ i : Fin d, v i * (a₀ i + y' i * (z * b)) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [u, y, i.2, a₀, mul_assoc]
+    simp [u, y, i.isLt, a₀, mul_assoc]
   have hu2 : (∑ k : Fin m, if d ≤ (k : ℕ) then u k * (a k + y k * b) else 0) =
       (∑ i : Fin d, v i * y' i) * tailSum := by
     rw [Finset.mul_sum]

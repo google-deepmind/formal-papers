@@ -50,6 +50,8 @@ standard Lean axioms.
   `doi:10.1017/cbo9781139020411`
 - P. Mathé and S. V. Pereverzev, "Geometry of linear ill-posed problems in variable Hilbert
   scales", *Inverse Problems* 19 (2003), 789–803. `doi:10.1088/0266-5611/19/3/319`
+* Hanyu Hu, Xiaoming Yuan, *SPAP: Structured Pruning via Alternating Optimization and Penalty
+  Methods*, arXiv:2505.03373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

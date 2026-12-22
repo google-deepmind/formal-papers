@@ -37,6 +37,11 @@ covering-code lower bounds on canonical `Set (ι → ZMod 2)`, `Finset (ι → Z
   `InformationTheory.coveringRadius_le_iff_exists_subset_sum`, and `[Nontrivial]` witnesses
   `InformationTheory.vasiliev_witness_fin_seven`, `InformationTheory.fortHedlund_witness_fin_four`,
   `InformationTheory.vanWee_witness_fin_two`, `InformationTheory.vanWee_sharpness_odd_fin_three`.
+
+## References
+
+* Avital Boruchovsky, Tuvi Etzion, Ron M. Roth, *On Nearly Perfect Covering Codes*,
+  arXiv:2405.00258 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,11 +316,11 @@ end BinaryParityExtension
 section Puncturing
 
 /-- Puncturing a binary word `x : ι → ZMod 2` at coordinate `i` by restricting to `{i}ᶜ`. -/
-def punctureWordAt (i : ι) (x : ι → ZMod 2) : ({i}ᶜ : Set ι) → ZMod 2 := fun j ↦ x j.1
+def punctureWordAt (i : ι) (x : ι → ZMod 2) : ({i}ᶜ : Set ι) → ZMod 2 := fun j ↦ x j.val
 theorem punctureWordAt_def (i : ι) (x : ι → ZMod 2) :
-    punctureWordAt i x = fun j : ({i}ᶜ : Set ι) ↦ x j.1 := rfl
+    punctureWordAt i x = fun j : ({i}ᶜ : Set ι) ↦ x j.val := rfl
 @[simp] theorem punctureWordAt_apply (i : ι) (x : ι → ZMod 2) (j : ({i}ᶜ : Set ι)) :
-    punctureWordAt i x j = x j.1 := rfl
+    punctureWordAt i x j = x j.val := rfl
 @[simp] theorem punctureWordAt_zero (i : ι) : punctureWordAt i (0 : ι → ZMod 2) = 0 := rfl
 @[simp] theorem punctureWordAt_add (i : ι) (x y : ι → ZMod 2) :
     punctureWordAt i (x + y) = punctureWordAt i x + punctureWordAt i y := rfl
@@ -348,8 +353,8 @@ theorem hammingNorm_punctureWordAt_add_ite (i : ι) (x : ι → ZMod 2) :
   have hs : hammingNorm (punctureWordAt i x) =
       ∑ k ∈ Finset.univ.erase i, if x k ≠ 0 then 1 else 0 := by
     rw [hammingNorm, Finset.card_filter]
-    exact Finset.sum_bij (fun j _ ↦ j.1)
-      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+    exact Finset.sum_bij (fun j _ ↦ j.val)
+      (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   have h0 : (if x i = 0 then 0 else 1) = if x i ≠ 0 then 1 else 0 := by
@@ -436,10 +441,10 @@ theorem IsExtendedZeroedPerfect.nonempty_index {C : Set (ι → ZMod 2)}
 
 private def optionComplNoneEquiv (ι : Type*) : ι ≃ ({(none : Option ι)}ᶜ : Set (Option ι)) where
   toFun i := ⟨some i, by simp⟩
-  invFun j := Option.get j.1 (Option.isSome_iff_ne_none.mpr j.2)
+  invFun j := Option.get j.val (Option.isSome_iff_ne_none.mpr j.property)
   left_inv _ := rfl
   right_inv j := by
-    ext; cases hj : j.1 with | none => exact False.elim (j.2 hj) | some a => simp [hj]
+    ext; cases hj : j.val with | none => exact False.elim (j.property hj) | some a => simp [hj]
 
 /-- Parity-extending any zeroed `1`-perfect binary code yields an extended zeroed `1`-perfect
 code. -/
@@ -455,8 +460,8 @@ theorem isExtendedZeroedPerfect_binaryParityExtension {C : Set (ι → ZMod 2)}
     refine ⟨fun ⟨z, ⟨hzC, _⟩, h⟩ ↦ ⟨z ∘ some, hzC, h ▸ funext fun j ↦ ?_⟩,
       fun ⟨x, hxC, h⟩ ↦ ⟨binaryParityExtend x, ⟨by simpa [Function.comp_def] using hxC,
         sum_binaryParityExtend x⟩, h ▸ funext fun j ↦ ?_⟩⟩ <;>
-      · cases hj : j.1 with
-        | none => exact False.elim (j.2 hj)
+      · cases hj : j.val with
+        | none => exact False.elim (j.property hj)
         | some a => simp [optionComplNoneEquiv, punctureWordAt_apply, hj]
   rw [heq]; exact isPerfectCode_equiv (optionComplNoneEquiv ι).symm hperf
 
@@ -785,7 +790,7 @@ theorem natCard_vasilievCode (C : Set (ι → ZMod 2)) (f : (ι → ZMod 2) → 
     Nat.card (vasilievCode C f) = 2 ^ Fintype.card ι * Nat.card C := by
   classical
   let g : (ι → ZMod 2) × C → (Option (ι ⊕ ι) → ZMod 2) :=
-    fun p ↦ vasilievWord p.1 p.2.1 (f p.2.1)
+    fun p ↦ vasilievWord p.1 p.2.val (f p.2.val)
   have hginj : Function.Injective g := fun ⟨_, _, _⟩ ⟨_, _, _⟩ heq ↦
     let ⟨hu, hv, _⟩ := vasilievWord_injective heq; Prod.ext hu (Subtype.ext hv)
   have hrange : Set.range g = vasilievCode C f := by
@@ -1327,7 +1332,8 @@ theorem coveringRadius_le_iff_exists_subset_sum {r R : ℕ}
   have hsurj : Function.Surjective H.mulVecLin := by
     rw [← LinearMap.range_eq_top]
     exact Submodule.eq_top_of_finrank_eq
-      (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin]; exact hrank)
+      (by rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+          exact hrank)
   have hcol : ∀ (S : Finset ι) (j : Fin r),
       (H *ᵥ fun i ↦ if i ∈ S then (1 : ZMod 2) else 0) j = ∑ i ∈ S, H j i := fun S j ↦ by
     simp only [Matrix.mulVec, dotProduct, mul_ite, mul_one, mul_zero, Finset.sum_ite_mem,

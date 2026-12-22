@@ -43,6 +43,12 @@ lower bounds.
   `Group.subgroupGrowth_freeAbelian_le_normalSubgroupGrowth_of_surjective`,
   `Group.pow_pred_le_normalSubgroupGrowth_of_surjective_freeAbelian`,
   `Group.pow_pred_le_subgroupGrowth_of_surjective_freeAbelian`.
+
+## References
+
+* Abdelmalek Abdesselam, Bernhard Heim, Markus Neuhauser, *On a mod $3$ property of $\ell
+  $-tuples of pairwise commuting permutations*, arXiv:2403.01441 (2024) (source licensed under
+  CC BY 4.0).
 -/
 public section
 
@@ -383,10 +389,11 @@ private lemma div_ne_zero_of_mem_divisors {m n : ℕ} (hm : m ∈ n.divisors) : 
     Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd⟩
 
 private lemma triple_sigma_ext {n : ℕ} {m₁ m₂ : ↥n.divisors}
-    {M₁ : ↥(subgroupsOfIndex A m₁.1)} {M₂ : ↥(subgroupsOfIndex A m₂.1)}
-    {a₁ : A} {c₂ : A ⧸ M₂.1}
-    (hM : M₁.1 = M₂.1) (hm : m₁.1 = m₂.1) (hc : (a₁ : A ⧸ M₂.1) = c₂) :
-    (⟨m₁, M₁, (a₁ : A ⧸ M₁.1)⟩ : Σ m : ↥n.divisors, Σ M : ↥(subgroupsOfIndex A m.1), A ⧸ M.1) =
+    {M₁ : ↥(subgroupsOfIndex A m₁.val)} {M₂ : ↥(subgroupsOfIndex A m₂.val)}
+    {a₁ : A} {c₂ : A ⧸ M₂.val}
+    (hM : M₁.val = M₂.val) (hm : m₁.val = m₂.val) (hc : (a₁ : A ⧸ M₂.val) = c₂) :
+    (⟨m₁, M₁, (a₁ : A ⧸ M₁.val)⟩ : Σ m : ↥n.divisors, Σ M : ↥(subgroupsOfIndex A m.val), A ⧸
+        M.val) =
       ⟨m₂, M₂, c₂⟩ := by
   have hm' : m₁ = m₂ := Subtype.ext hm
   subst hm'
@@ -402,44 +409,46 @@ noncomputable def splitIntExtSubgroupsEquiv (ι : A →* B) (π : B →* Multipl
     (s : Multiplicative ℤ →* B) (hι : Function.Injective ι)
     (hexact : Function.MulExact ι π) (hsplit : π.comp s = MonoidHom.id (Multiplicative ℤ))
     {n : ℕ} (hn : n ≠ 0) :
-    ↥(subgroupsOfIndex B n) ≃ Σ m : ↥n.divisors, Σ M : ↥(subgroupsOfIndex A m.1), A ⧸ M.1 where
+    ↥(subgroupsOfIndex B n) ≃ Σ m : ↥n.divisors, Σ M : ↥(subgroupsOfIndex A m.val), A ⧸ M.val where
   toFun H :=
-    have hprod : (H.1.comap ι).index * (H.1.map π).index = n :=
-      (index_comap_mul_index_map hexact hsplit H.1).trans (mem_subgroupsOfIndex_iff.mp H.2)
-    have hmem_div : (H.1.comap ι).index ∈ n.divisors :=
-      Nat.mem_divisors.mpr ⟨⟨(H.1.map π).index, hprod.symm⟩, hn⟩
-    let hlift := exists_lift_of_index_eq hexact hsplit hn H.1 (mem_subgroupsOfIndex_iff.mp H.2)
-    ⟨⟨(H.1.comap ι).index, hmem_div⟩, ⟨H.1.comap ι, mem_subgroupsOfIndex_iff.mpr rfl⟩,
-      (splitProj hι hexact hsplit hlift.choose : A ⧸ H.1.comap ι)⟩
+    have hprod : (H.val.comap ι).index * (H.val.map π).index = n :=
+      (index_comap_mul_index_map hexact hsplit H.val).trans (mem_subgroupsOfIndex_iff.mp H.property)
+    have hmem_div : (H.val.comap ι).index ∈ n.divisors :=
+      Nat.mem_divisors.mpr ⟨⟨(H.val.map π).index, hprod.symm⟩, hn⟩
+    let hlift := exists_lift_of_index_eq hexact hsplit hn H.val
+        (mem_subgroupsOfIndex_iff.mp H.property)
+    ⟨⟨(H.val.comap ι).index, hmem_div⟩, ⟨H.val.comap ι, mem_subgroupsOfIndex_iff.mpr rfl⟩,
+      (splitProj hι hexact hsplit hlift.choose : A ⧸ H.val.comap ι)⟩
   invFun x :=
-    ⟨splitIntSubgroup hι hexact hsplit (n / x.1.1) x.2.1.1 x.2.2, by
+    ⟨splitIntSubgroup hι hexact hsplit (n / x.1.val) x.2.1.val x.2.2, by
       rw [mem_subgroupsOfIndex_iff,
-        index_splitIntSubgroup hι hexact hsplit (div_ne_zero_of_mem_divisors x.1.2),
-        mem_subgroupsOfIndex_iff.mp x.2.1.2,
-        Nat.mul_div_cancel' (Nat.mem_divisors.mp x.1.2).1]⟩
+        index_splitIntSubgroup hι hexact hsplit (div_ne_zero_of_mem_divisors x.1.property),
+        mem_subgroupsOfIndex_iff.mp x.2.1.property,
+        Nat.mul_div_cancel' (Nat.mem_divisors.mp x.1.property).1]⟩
   left_inv H := by
     apply Subtype.ext
     dsimp only
-    let hlift := exists_lift_of_index_eq hexact hsplit hn H.1 (mem_subgroupsOfIndex_iff.mp H.2)
-    exact (eq_splitIntSubgroup_of_lift hι hexact hsplit hn H.1
-      (mem_subgroupsOfIndex_iff.mp H.2) hlift.choose_spec.1 hlift.choose_spec.2).symm
+    let hlift := exists_lift_of_index_eq hexact hsplit hn H.val
+        (mem_subgroupsOfIndex_iff.mp H.property)
+    exact (eq_splitIntSubgroup_of_lift hι hexact hsplit hn H.val
+      (mem_subgroupsOfIndex_iff.mp H.property) hlift.choose_spec.1 hlift.choose_spec.2).symm
   right_inv := by
     rintro ⟨m, M, c⟩
     dsimp only
-    have hdvd : m.1 ∣ n := (Nat.mem_divisors.mp m.2).1
-    have hm_idx : M.1.index = m.1 := mem_subgroupsOfIndex_iff.mp M.2
-    have hk0 : n / m.1 ≠ 0 := div_ne_zero_of_mem_divisors m.2
-    let Hsub := splitIntSubgroup hι hexact hsplit (n / m.1) M.1 c
-    have hHcomap : Hsub.comap ι = M.1 := comap_splitIntSubgroup hι hexact hsplit hk0 M.1 c
+    have hdvd : m.val ∣ n := (Nat.mem_divisors.mp m.property).1
+    have hm_idx : M.val.index = m.val := mem_subgroupsOfIndex_iff.mp M.property
+    have hk0 : n / m.val ≠ 0 := div_ne_zero_of_mem_divisors m.property
+    let Hsub := splitIntSubgroup hι hexact hsplit (n / m.val) M.val c
+    have hHcomap : Hsub.comap ι = M.val := comap_splitIntSubgroup hι hexact hsplit hk0 M.val c
     have hHidx : Hsub.index = n := by
       rw [index_splitIntSubgroup hι hexact hsplit hk0, hm_idx, Nat.mul_div_cancel' hdvd]
     let hlift := exists_lift_of_index_eq hexact hsplit hn Hsub hHidx
     have hh₀_mem : hlift.choose ∈ Hsub := hlift.choose_spec.1
-    have hπ₀ : π hlift.choose = Multiplicative.ofAdd (((n / m.1 : ℕ) : ℤ)) :=
+    have hπ₀ : π hlift.choose = Multiplicative.ofAdd (((n / m.val : ℕ) : ℤ)) :=
       hlift.choose_spec.2.trans (congrArg (fun t : ℕ ↦ Multiplicative.ofAdd ((n / t : ℕ) : ℤ))
         ((congrArg Subgroup.index hHcomap).trans hm_idx))
     exact triple_sigma_ext hHcomap ((congrArg Subgroup.index hHcomap).trans hm_idx)
-      (coset_eq_of_mem_splitIntSubgroup hι hexact hsplit hk0 M.1 c hh₀_mem hπ₀)
+      (coset_eq_of_mem_splitIntSubgroup hι hexact hsplit hk0 M.val c hh₀_mem hπ₀)
 
 /-- The subgroup component of `splitIntExtSubgroupsEquiv` sends `H` to its pullback
 `H.1.comap ι`. -/
@@ -447,7 +456,7 @@ noncomputable def splitIntExtSubgroupsEquiv (ι : A →* B) (π : B →* Multipl
     (π : B →* Multiplicative ℤ) (s : Multiplicative ℤ →* B) (hι : Function.Injective ι)
     (hexact : Function.MulExact ι π) (hsplit : π.comp s = MonoidHom.id (Multiplicative ℤ))
     {n : ℕ} (hn : n ≠ 0) (H : ↥(subgroupsOfIndex B n)) :
-    (splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn H).2.1.1 = H.1.comap ι := by
+    (splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn H).2.1.val = H.val.comap ι := by
   rw [splitIntExtSubgroupsEquiv]; rfl
 
 /-- The divisor component of `splitIntExtSubgroupsEquiv` at `H` equals `(H.1.comap ι).index`. -/
@@ -455,7 +464,7 @@ noncomputable def splitIntExtSubgroupsEquiv (ι : A →* B) (π : B →* Multipl
     (π : B →* Multiplicative ℤ) (s : Multiplicative ℤ →* B) (hι : Function.Injective ι)
     (hexact : Function.MulExact ι π) (hsplit : π.comp s = MonoidHom.id (Multiplicative ℤ))
     {n : ℕ} (hn : n ≠ 0) (H : ↥(subgroupsOfIndex B n)) :
-    ((splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn H).1 : ℕ) = (H.1.comap ι).index := by
+    ((splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn H).1 : ℕ) = (H.val.comap ι).index := by
   rw [splitIntExtSubgroupsEquiv]; rfl
 
 /-- If `A` has finite subgroup growth, then any commutative group `B` fitting in a split short
@@ -466,11 +475,11 @@ theorem HasFiniteSubgroupGrowth.of_splitIntExt [HasFiniteSubgroupGrowth A]
     (hsplit : π.comp s = MonoidHom.id (Multiplicative ℤ)) :
     HasFiniteSubgroupGrowth B where
   finite_subgroupsOfIndex {n} hn := by
-    have hdiv : ∀ m : ↥n.divisors, m.1 ≠ 0 := fun m ↦ (Nat.pos_of_mem_divisors m.2).ne'
-    have : ∀ m : ↥n.divisors, Finite ↥(subgroupsOfIndex A m.1) :=
+    have hdiv : ∀ m : ↥n.divisors, m.val ≠ 0 := fun m ↦ (Nat.pos_of_mem_divisors m.property).ne'
+    have : ∀ m : ↥n.divisors, Finite ↥(subgroupsOfIndex A m.val) :=
       fun m ↦ HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (hdiv m)
-    have : ∀ (m : ↥n.divisors) (M : ↥(subgroupsOfIndex A m.1)), Finite (A ⧸ M.1) := fun m M ↦ by
-      have : M.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex (hdiv m) M.2
+    have : ∀ (m : ↥n.divisors) (M : ↥(subgroupsOfIndex A m.val)), Finite (A ⧸ M.val) := fun m M ↦ by
+      have : M.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex (hdiv m) M.property
       exact Subgroup.fintypeQuotientOfFiniteIndex.finite
     exact Set.finite_coe_iff.mp
       (Finite.of_equiv _ (splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn).symm)
@@ -483,24 +492,24 @@ theorem subgroupGrowth_eq_sum_divisors_of_splitIntExt [HasFiniteSubgroupGrowth A
     (hι : Function.Injective ι) (hexact : Function.MulExact ι π)
     (hsplit : π.comp s = MonoidHom.id (Multiplicative ℤ)) {n : ℕ} (hn : n ≠ 0) :
     subgroupGrowth B n = ∑ m ∈ n.divisors, m * subgroupGrowth A m := by
-  have hdiv : ∀ m : ↥n.divisors, m.1 ≠ 0 := fun m ↦ (Nat.pos_of_mem_divisors m.2).ne'
-  have : ∀ m : ↥n.divisors, Finite ↥(subgroupsOfIndex A m.1) :=
+  have hdiv : ∀ m : ↥n.divisors, m.val ≠ 0 := fun m ↦ (Nat.pos_of_mem_divisors m.property).ne'
+  have : ∀ m : ↥n.divisors, Finite ↥(subgroupsOfIndex A m.val) :=
     fun m ↦ HasFiniteSubgroupGrowth.finite_subgroupsOfIndex (hdiv m)
-  have : ∀ (m : ↥n.divisors) (M : ↥(subgroupsOfIndex A m.1)), Finite (A ⧸ M.1) := fun m M ↦ by
-    have : M.1.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex (hdiv m) M.2
+  have : ∀ (m : ↥n.divisors) (M : ↥(subgroupsOfIndex A m.val)), Finite (A ⧸ M.val) := fun m M ↦ by
+    have : M.val.FiniteIndex := finiteIndex_of_mem_subgroupsOfIndex (hdiv m) M.property
     exact Subgroup.fintypeQuotientOfFiniteIndex.finite
   rw [subgroupGrowth_of_ne_zero hn,
     Nat.card_congr (splitIntExtSubgroupsEquiv ι π s hι hexact hsplit hn),
     Nat.card_sigma, Finset.sum_coe_sort n.divisors (fun m ↦
-      Nat.card (Σ M : ↥(subgroupsOfIndex A m), A ⧸ M.1))]
+      Nat.card (Σ M : ↥(subgroupsOfIndex A m), A ⧸ M.val))]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   have hm0 : m ≠ 0 := (Nat.pos_of_mem_divisors hm).ne'
   let m' : ↥n.divisors := ⟨m, hm⟩
-  change Nat.card (Σ M : ↥(subgroupsOfIndex A m'.1), A ⧸ M.1) = m * subgroupGrowth A m
-  have : Fintype ↥(subgroupsOfIndex A m'.1) := Fintype.ofFinite _
+  change Nat.card (Σ M : ↥(subgroupsOfIndex A m'.val), A ⧸ M.val) = m * subgroupGrowth A m
+  have : Fintype ↥(subgroupsOfIndex A m'.val) := Fintype.ofFinite _
   rw [Nat.card_sigma]
-  have hq : ∀ M : ↥(subgroupsOfIndex A m'.1), Nat.card (A ⧸ M.1) = m :=
-    fun M ↦ mem_subgroupsOfIndex_iff.mp M.2
+  have hq : ∀ M : ↥(subgroupsOfIndex A m'.val), Nat.card (A ⧸ M.val) = m :=
+    fun M ↦ mem_subgroupsOfIndex_iff.mp M.property
   simp_rw [hq]
   rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, smul_eq_mul, mul_comm,
     ← subgroupGrowth_of_ne_zero hm0]
@@ -513,7 +522,7 @@ section FreeAbelianRecurrence
 
 private def freeAbelianIncl (d : ℕ) :
     (Fin d → Multiplicative ℤ) →* (Fin (d + 1) → Multiplicative ℤ) where
-  toFun v i := if h : i.1 < d then v ⟨i.1, h⟩ else 1
+  toFun v i := if h : i.val < d then v ⟨i.val, h⟩ else 1
   map_one' := by ext i; split_ifs <;> rfl
   map_mul' u v := by ext i; dsimp only [Pi.mul_apply]; split_ifs <;> simp
 
@@ -542,7 +551,7 @@ private lemma mulExact_freeAbelian (d : ℕ) :
     refine ⟨fun j ↦ w j.castSucc, ?_⟩
     ext i
     simp only [freeAbelianIncl, MonoidHom.coe_mk, OneHom.coe_mk]
-    by_cases hi : i.1 < d
+    by_cases hi : i.val < d
     · simp [hi]
     · have hilast : i = Fin.last d := by
         apply Fin.ext

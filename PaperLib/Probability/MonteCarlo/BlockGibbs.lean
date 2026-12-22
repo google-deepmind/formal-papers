@@ -44,6 +44,12 @@ three-block non-vacuity and uncentered sharpness witnesses.
 * `ProbabilityTheory.coordTwoStagePcnScan_fin3_witness`,
   `ProbabilityTheory.not_invariant_coordBlockProposal_pcn_uncentered`,
   `ProbabilityTheory.not_isReversible_coordBlockProposal_pcn_uncentered`.
+
+## References
+
+* Alsadig Ali, Abdullah Al-Mamun, Felipe Pereira, Arunasalam Rahunanthan, *Multiscale Sampling
+  for the Inverse Modeling of Partial Differential Equations*, arXiv:2302.11149 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -61,6 +61,11 @@ witnesses on the lamplighter group `(ℤ/2ℤ) ≀ ℤ` (positive) and `ℤ ≀ 
   `StandardRestrictedWreathProduct.not_isElementaryAmenable_int_freeGroup_two`,
   `StandardRestrictedWreathProduct.not_amenable_int_freeGroup_two`,
   `StandardRestrictedWreathProduct.int_freeGroup_two_nontrivial_witness`.
+
+## References
+
+* Bogdan Stankov, *Exact descriptions of F{\o}lner functions and sets on wreath products and
+  Baumslag-Solitar groups*, arXiv:2111.09158 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,17 +107,17 @@ private noncomputable def restrictedBaseSupportMulEquiv {A I : Type*} [Group A] 
     rw [RestrictedBase.mem_support_iff] at hi
     by_contra his
     exact hi (by simp [restrictedBaseFinsetFun, his])⟩
-  invFun f i := (f.1 : I → A) i.1
+  invFun f i := (f.val : I → A) i.val
   left_inv g := funext fun ⟨i, hi⟩ ↦ by classical simp [restrictedBaseFinsetFun, hi]
   right_inv f := Subtype.ext (RestrictedBase.ext fun i ↦ by
     classical
-    change (if hi : i ∈ s then (f.1 : I → A) i else 1) = (f.1 : I → A) i
+    change (if hi : i ∈ s then (f.val : I → A) i else 1) = (f.val : I → A) i
     by_cases his : i ∈ s
     · simp [his]
     · simp only [his, ↓reduceDIte]
       symm
       by_contra hne
-      exact his (f.2 (RestrictedBase.mem_support_iff.mpr hne)))
+      exact his (f.property (RestrictedBase.mem_support_iff.mpr hne)))
   map_mul' g₁ g₂ := Subtype.ext (RestrictedBase.ext fun i ↦ by
     classical
     change (if hi : i ∈ s then (g₁ * g₂) ⟨i, hi⟩ else 1) =
@@ -137,9 +142,9 @@ theorem Amenable.restrictedBase {A I : Type*} [Group A] [TopologicalSpace A]
   let s : Finset I := K.biUnion RestrictedBase.support
   refine ⟨s, fun f hf ↦ ?_⟩
   have hfs : f.support ⊆ s := Finset.subset_biUnion_of_mem RestrictedBase.support hf
-  refine ⟨fun i ↦ (f : I → A) i.1, ?_⟩
-  change (restrictedBaseSupportMulEquiv s (fun j ↦ (f : I → A) j.1) : RestrictedBase A I) = f
-  have hinv : (restrictedBaseSupportMulEquiv s).symm ⟨f, hfs⟩ = fun j ↦ (f : I → A) j.1 := rfl
+  refine ⟨fun i ↦ (f : I → A) i.val, ?_⟩
+  change (restrictedBaseSupportMulEquiv s (fun j ↦ (f : I → A) j.val) : RestrictedBase A I) = f
+  have hinv : (restrictedBaseSupportMulEquiv s).symm ⟨f, hfs⟩ = fun j ↦ (f : I → A) j.val := rfl
   rw [← hinv, MulEquiv.apply_symm_apply]
 
 /-- If `A` admits Følner sets, then for any index type `I` the restricted direct product
@@ -178,8 +183,8 @@ theorem IsElementaryAmenable.ulift {G : Type u} [Group G] (hG : IsElementaryAmen
   | @subgroup G' _ K _ ih =>
     let K' : Subgroup (ULift.{v} G') := K.comap (MulEquiv.ulift (α := G')).toMonoidHom
     let eK : K' ≃* ULift.{v} K :=
-      { toFun := fun x ↦ ⟨⟨x.1.down, x.2⟩⟩
-        invFun := fun y ↦ ⟨⟨y.down.1⟩, y.down.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val.down, x.property⟩⟩
+        invFun := fun y ↦ ⟨⟨y.down.val⟩, y.down.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl }
@@ -196,8 +201,8 @@ theorem IsElementaryAmenable.ulift {G : Type u} [Group G] (hG : IsElementaryAmen
     let N' : Subgroup (ULift.{v} G') := N.comap (MulEquiv.ulift (α := G')).toMonoidHom
     have : N'.Normal := Subgroup.Normal.comap inferInstance (MulEquiv.ulift (α := G')).toMonoidHom
     let eN : N' ≃* ULift.{v} N :=
-      { toFun := fun x ↦ ⟨⟨x.1.down, x.2⟩⟩
-        invFun := fun y ↦ ⟨⟨y.down.1⟩, y.down.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val.down, x.property⟩⟩
+        invFun := fun y ↦ ⟨⟨y.down.val⟩, y.down.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl }
@@ -233,8 +238,8 @@ theorem IsElementaryAmenable.ulift {G : Type u} [Group G] (hG : IsElementaryAmen
     refine .of_directedUnion hne' hdir' htop' ?_
     rintro _ ⟨H, hHD, rfl⟩
     let eH : H.comap (MulEquiv.ulift (α := G')).toMonoidHom ≃* ULift.{v} H :=
-      { toFun := fun x ↦ ⟨⟨x.1.down, x.2⟩⟩
-        invFun := fun y ↦ ⟨⟨y.down.1⟩, y.down.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val.down, x.property⟩⟩
+        invFun := fun y ↦ ⟨⟨y.down.val⟩, y.down.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl }

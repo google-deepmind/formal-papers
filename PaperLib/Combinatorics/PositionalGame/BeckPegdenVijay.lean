@@ -33,6 +33,11 @@ symmetric Lovász Local Lemma:
 - `Combinatorics.six_le_halvingHalesJewett_130`, `Combinatorics.six_le_geometricHalesJewett_130`,
   `Combinatorics.exists_isHalvingColoring_and_isProperGeometricColoring_fin_five_130`: concrete
   non-vacuity witnesses in the exponential regime at $n = 130$.
+
+## References
+
+* Pranav Avadhanam, Siddhartha G. Jena, *Restricted Positional Games*, arXiv:2108.12839 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,8 +57,8 @@ private lemma gridFlip_eq_self_iff {n d : ℕ} (hn : 1 ≤ n) {x : Fin d → Fin
     gridFlip x = x ↔ ∀ j : Fin d, 2 * (x j : ℕ) = n - 1 := by
   refine ⟨fun h j ↦ ?_, fun h ↦ funext fun j ↦ Fin.ext ?_⟩
   · have hj : ((x j).rev : ℕ) = (x j : ℕ) := congr_arg Fin.val (congr_fun h j)
-    have hlt := (x j).2; rw [Fin.val_rev] at hj; omega
-  · have hj := h j; have hlt := (x j).2; simp only [gridFlip, Fin.val_rev]; omega
+    have hlt := (x j).isLt; rw [Fin.val_rev] at hj; omega
+  · have hj := h j; have hlt := (x j).isLt; simp only [gridFlip, Fin.val_rev]; omega
 
 private lemma card_filter_gridFlip_eq_self_le_one {n d : ℕ} (hn : 1 ≤ n) :
     (Finset.univ.filter (fun x : Fin d → Fin n ↦ gridFlip x = x)).card ≤ 1 := by
@@ -130,7 +135,7 @@ private def centeredCoord {n d : ℕ} (x : Fin d → Fin n) (j : Fin d) : ℤ :=
 
 private lemma centeredCoord_gridFlip {n d : ℕ} (x : Fin d → Fin n) (j : Fin d) :
     centeredCoord (gridFlip x) j = -centeredCoord x j := by
-  have hlt := (x j).2; simp only [centeredCoord, gridFlip, Fin.val_rev]; omega
+  have hlt := (x j).isLt; simp only [centeredCoord, gridFlip, Fin.val_rev]; omega
 
 private def linCoordSum {n d : ℕ} (x : Fin d → Fin n) : ℤ := ∑ j : Fin d, centeredCoord x j
 
@@ -300,7 +305,7 @@ private lemma linCoordSum_geometricLineOfWord {n d : ℕ} (hn : 1 ≤ n)
         (if w j = Sum.inl false then -(2 * (k : ℤ)) else 0)) := by
     rw [linCoordSum, linCoordSum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hk_lt := k.2
+    have hk_lt := k.isLt
     rcases hj : w j with (_ | _) | c
     · simp only [centeredCoord, geometricLineOfWord_def, hj, Fin.val_rev, ↓reduceIte,
         Sum.inl.injEq, Bool.false_eq_true, zero_add]; omega
@@ -320,7 +325,7 @@ private lemma quadCoordSum_geometricLineOfWord {n d : ℕ}
         (if w j = Sum.inl false then sqK else 0)) := by
     rw [quadCoordSum, constQuadSum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hk_lt := k.2
+    have hk_lt := k.isLt
     rcases hj : w j with (_ | _) | c
     · simp only [centeredCoord, geometricLineOfWord_def, hj, Fin.val_rev, sqK, ↓reduceIte,
         Sum.inl.injEq, Bool.false_eq_true, zero_add, sub_zero]
@@ -441,7 +446,7 @@ private lemma injOn_coinOfProj_of_two_mul_le {n d : ℕ}
     exact_mod_cast one_le_posCount_add_negCount hw
   have hSqEq : (2 * ((k₁ : ℕ) : ℤ) - ((n : ℤ) - 1)) ^ 2 =
       (2 * ((k₂ : ℕ) : ℤ) - ((n : ℤ) - 1)) ^ 2 := by nlinarith
-  have hk₁Lt := k₁.2
+  have hk₁Lt := k₁.isLt
   have hk₁B := hI k₁ (Finset.mem_coe.mp hk₁); have hk₂B := hI k₂ (Finset.mem_coe.mp hk₂)
   have hk₁Z : 2 * ((k₁ : ℕ) : ℤ) ≤ (n : ℤ) - 1 := by omega
   have hk₂Z : 2 * ((k₂ : ℕ) : ℤ) ≤ (n : ℤ) - 1 := by omega
@@ -533,7 +538,7 @@ end LineProfilesAndProbBound
 section DependencyDegreeAndLLL
 
 private def signProfile (n : ℕ) (idx : Fin 8) (r : Fin n) : ℤ :=
-  match idx.1 with
+  match idx.val with
   | 0 => 1 | 1 => -1
   | 2 => if 2 * (r : ℕ) < n - 1 then 1 else if n - 1 < 2 * (r : ℕ) then -1 else -1
   | 3 => if 2 * (r : ℕ) < n - 1 then 1 else if n - 1 < 2 * (r : ℕ) then -1 else 0
@@ -582,7 +587,7 @@ private lemma exists_signProfile_of_isLeft {n d : ℕ} (hn : 1 ≤ n) {w : Fin d
     rcases hwj : w j with b | c
     · simp [isNonCenterSym, hwj] at hjSym
     · simp only [isNonCenterSym, hwj, decide_eq_false_iff_not, not_not] at hjSym
-      apply Fin.ext; have hc_lt := c.2
+      apply Fin.ext; have hc_lt := c.isLt
       simp only [gridFlip, geometricLineOfWord_def, hwj, Fin.val_rev]; omega
   let rMid : Fin n := ⟨(n - 1) / 2, by omega⟩
   have hAtMid : ∀ r : Fin n, 2 * (r : ℕ) = n - 1 →
@@ -591,20 +596,20 @@ private lemma exists_signProfile_of_isLeft {n d : ℕ} (hn : 1 ≤ n) {w : Fin d
   rcases hwj₁ : w j₁ with (_ | _) | c
   · refine exists_idx_signProfile_of_step (s₀ := -1) (Or.inr rfl) (fun r hrNe ↦ ?_)
       (lexOrient_cases _) hAtMid
-    have hr_lt := r.2; split_ifs with hrLt
+    have hr_lt := r.isLt; split_ifs with hrLt
     · refine lexOrient_eq_neg_one_of_first_gt (hPre r) (Fin.lt_def.mpr ?_)
       simp only [gridFlip, geometricLineOfWord_def, hwj₁, Fin.rev_rev, Fin.val_rev]; omega
     · refine (lexOrient_eq_one_of_first_lt (hPre r) (Fin.lt_def.mpr ?_)).trans (by norm_num)
       simp only [gridFlip, geometricLineOfWord_def, hwj₁, Fin.rev_rev, Fin.val_rev]; omega
   · refine exists_idx_signProfile_of_step (s₀ := 1) (Or.inl rfl) (fun r hrNe ↦ ?_)
       (lexOrient_cases _) hAtMid
-    have hr_lt := r.2; split_ifs with hrLt
+    have hr_lt := r.isLt; split_ifs with hrLt
     · refine lexOrient_eq_one_of_first_lt (hPre r) (Fin.lt_def.mpr ?_)
       simp only [gridFlip, geometricLineOfWord_def, hwj₁, Fin.val_rev]; omega
     · refine lexOrient_eq_neg_one_of_first_gt (hPre r) (Fin.lt_def.mpr ?_)
       simp only [gridFlip, geometricLineOfWord_def, hwj₁, Fin.val_rev]; omega
   · simp only [isNonCenterSym, hwj₁, decide_eq_true_eq] at hj₁Mem
-    have hc_lt := c.2; by_cases hcLt : 2 * (c : ℕ) < n - 1
+    have hc_lt := c.isLt; by_cases hcLt : 2 * (c : ℕ) < n - 1
     · refine ⟨⟨0, by omega⟩, fun r ↦ (lexOrient_eq_one_of_first_lt (hPre r) ?_).trans rfl⟩
       rw [Fin.lt_def]; simp only [gridFlip, geometricLineOfWord_def, hwj₁, Fin.val_rev]; omega
     · refine ⟨⟨1, by omega⟩, fun r ↦ (lexOrient_eq_neg_one_of_first_gt (hPre r) ?_).trans rfl⟩
@@ -771,7 +776,7 @@ private lemma exists_halving_proper_of_five_le_of_two_le {n d : ℕ} (hn : 5 ≤
   let lineTuple : ∀ g ∈ geometricLines n d, Fin n → ℤ × ℤ × ℤ :=
     fun g hg k ↦ projGrid (geometricLineOfWord (chooseWord g hg) k)
   let ℰ : Finset (Fin n → ℤ × ℤ × ℤ) :=
-    (geometricLines n d).attach.image (fun x ↦ lineTuple x.1 x.2)
+    (geometricLines n d).attach.image (fun x ↦ lineTuple x.val x.property)
   have hℰWord : ∀ e ∈ ℰ, ∃ w : Fin d → Bool ⊕ Fin n,
       (∃ j, (w j).isLeft) ∧ e = fun r ↦ projGrid (geometricLineOfWord w r) := by
     intro e he; obtain ⟨⟨g, hg⟩, -, rfl⟩ := Finset.mem_image.mp he

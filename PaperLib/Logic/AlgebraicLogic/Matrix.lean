@@ -22,10 +22,9 @@ two-element classical Boolean benchmark matrix `boolClassicalMatrix`.
 ## Main declarations
 
 - `FirstOrder.Language.VarSententialLogic`, `VarSententialLogic.Entails`,
-  `VarSententialLogic.EntailsSet`, `VarSententialLogic.Interderivable`,
-  `VarSententialLogic.IsTheorem`, `VarSententialLogic.IsNontrivial`,
-  `VarSententialLogic.IsFinitary`: structural consequence relations, complete lattice, and
-  finitarity.
+`VarSententialLogic.EntailsSet`, `VarSententialLogic.Interderivable`,
+`VarSententialLogic.IsTheorem`, `VarSententialLogic.IsNontrivial`, `VarSententialLogic.IsFinitary`:
+structural consequence relations, complete lattice, and finitarity.
 - `FirstOrder.Language.substSingle`, `FirstOrder.Language.substSingleSet`,
   `FirstOrder.Language.substPair`, `FirstOrder.Language.substPairSet`,
   `VarSententialLogic.HasDDTWith`, `VarSententialLogic.HasDDT`,
@@ -44,6 +43,20 @@ two-element classical Boolean benchmark matrix `boolClassicalMatrix`.
 - `FirstOrder.Language.ClassicalPropFunc`, `FirstOrder.Language.classicalPropLang`,
   `FirstOrder.Language.boolClassicalMatrix`: classical propositional language `⟨∧, ∨, ¬⟩` and
   two-element Boolean matrix `⟨Bool, {true}⟩`.
+
+## References
+
+* Blok, W. J. & Pigozzi, D. (1989), Algebraizable Logics, Memoirs of the AMS 396 — missing
+  bibliographic citation for Blok-Pigozzi algebraizability and defining equation/equivalence
+  formula transformers.
+* Blok, W. J. & Jónsson, B. (2006), Equivalence of consequence operations, Studia Logica
+  83(1-3), 91-110 — missing bibliographic citation for cross-language deductive equivalence
+  (DeductivelyEquivWith)
+* Czelakowski, J. (2001), Protoalgebraic Logics, Trends in Logic 10, Kluwer — missing
+  bibliographic citation for Czelakowski's finite-matrix theorem and deduction-detachment
+  theory.
+* Massimiliano Carrara, Michele Pra Baldi, *The external version of a subclassical logic*,
+  arXiv:2502.08257 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -825,21 +838,21 @@ theorem isFinitary_logic (M : L.LogicalMatrix.{u, v, w}) (Var : Type uV) [Finite
     (fun v : Var → DiscreteVal M ↦ DiscreteVal.ofVal (φ.realize (DiscreteVal.val ∘ v))) ⁻¹'
       {x | x.val ∉ M.designated}
   let C : Γ → Set (Var → DiscreteVal M) := fun γ ↦
-    (fun v : Var → DiscreteVal M ↦ DiscreteVal.ofVal (γ.1.realize (DiscreteVal.val ∘ v))) ⁻¹'
+    (fun v : Var → DiscreteVal M ↦ DiscreteVal.ofVal (γ.val.realize (DiscreteVal.val ∘ v))) ⁻¹'
       {x | x.val ∈ M.designated}
   have hS_closed : IsClosed S :=
     (isClosed_discrete _).preimage (continuous_realize_discreteVal φ)
   have hC_closed : ∀ γ : Γ, IsClosed (C γ) := fun γ ↦
-    (isClosed_discrete _).preimage (continuous_realize_discreteVal γ.1)
+    (isClosed_discrete _).preimage (continuous_realize_discreteVal γ.val)
   have hdisj : Disjoint S (⋂ γ : Γ, C γ) := Set.disjoint_left.mpr fun v hvS hvC ↦
     hvS (hΓφ (DiscreteVal.val ∘ v) fun γ hγ ↦ Set.mem_iInter.mp hvC ⟨γ, hγ⟩)
   obtain ⟨u, hu⟩ := hS_closed.isCompact.elim_finite_subfamily_closed C hC_closed hdisj
   classical
   refine ⟨u.image Subtype.val, fun δ hδ ↦ ?_, ?_⟩
-  · rcases Finset.mem_image.mp hδ with ⟨γ, _, rfl⟩; exact γ.2
+  · rcases Finset.mem_image.mp hδ with ⟨γ, _, rfl⟩; exact γ.property
   · rw [logic_entails, entails_iff]; intro v₀ hv₀; by_contra hφ_not
     have hvC : (DiscreteVal.ofVal ∘ v₀) ∈ ⋂ γ ∈ u, C γ :=
-      Set.mem_iInter₂.mpr fun γ hγ ↦ hv₀ γ.1 (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hγ))
+      Set.mem_iInter₂.mpr fun γ hγ ↦ hv₀ γ.val (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hγ))
     exact Set.disjoint_left.mp hu hφ_not hvC
 
 /-- `M` is a matrix model of `Λ` when every rule of `Λ` is valid in `M`. -/

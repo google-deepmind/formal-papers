@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.ErdosKaplansky
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 
@@ -20,8 +21,9 @@ import TauCeti.Geometry.Manifold.Orientation.Pullback
 This module derives the principal consequences of noncompact Poincaré duality
 (`PaperLib.Geometry.Manifold.DeRham.PoincareDuality`) under standard Lean axioms:
 
-* top-degree compactly supported cohomology `H^n_c(M) ≃ₗ[ℝ] ℝ` via integration on connected
-  oriented boundaryless σ-compact `n`-manifolds, and `H^n_dR(M) ≃ₗ[ℝ] ℝ` when `M` is also compact;
+* top-degree de Rham cohomology `H^n_dR(M) ≃ₗ[ℝ] ℝ` via integration on compact connected oriented
+  boundaryless `n`-manifolds (building on
+  `TauCeti.compactlySupportedDeRhamCohomologyIntegralEquiv`);
 * compact Poincaré duality `H^k_dR(M) ≃ₗ[ℝ] Module.Dual ℝ (H^l_dR(M))` (`k + l = dim M`),
   finite-dimensionality of `H^k_dR(M)` in every degree via double duality and the Erdős–Kaplansky
   theorem, and equality of complementary Betti numbers `dim_ℝ H^k_dR(M) = dim_ℝ H^l_dR(M)`;
@@ -31,11 +33,9 @@ This module derives the principal consequences of noncompact Poincaré duality
 
 ## Main declarations
 
-* `Manifold.DeRham.compactlySupportedTopEquivOfConnected`,
-  `Manifold.DeRham.compactlySupportedTopEquivOfConnected_apply`,
-  `Manifold.DeRham.deRhamTopEquivOfCompactConnected`,
+* `Manifold.DeRham.deRhamTopEquivOfCompactConnected`,
   `Manifold.DeRham.deRhamTopEquivOfCompactConnected_toDeRhamCohomology`: top-degree cohomology
-  of connected oriented manifolds.
+  of compact connected oriented manifolds.
 * `Manifold.DeRham.poincareDualityCompactEquiv`,
   `Manifold.DeRham.poincareDualityCompactEquiv_toDeRhamCohomology`,
   `Manifold.DeRham.poincareDualityCompactEquiv_mk`,
@@ -47,6 +47,11 @@ This module derives the principal consequences of noncompact Poincaré duality
   `Manifold.DeRham.reversePoincareDuality_injective_sigma`,
   `Manifold.DeRham.reversePoincareDuality_not_surjective_sigma`: sharp failure of reverse Poincaré
   duality on `Σ m : ℕ, E`.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -60,79 +65,6 @@ namespace Manifold.DeRham
 open TauCeti
 
 /-! ### Top cohomology, compact Poincaré duality, finite-dimensionality, and Betti symmetry -/
-
-section SigmaCompactTop
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M]
-
-omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
-private theorem orientation_reindex_finCongr_refl'' {a : ℕ}
-    (o : Manifold.Orientation I M (Fin a)) : o.reindex (finCongr rfl) = o := by
-  apply Manifold.Orientation.ext
-  intro x
-  simp only [Manifold.Orientation.orientationAt_reindex, finCongr_refl,
-    _root_.Orientation.reindex_refl, Equiv.refl_apply]
-
-omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
-private theorem orientation_reindex_finCongr_comp'' {a b c : ℕ} (hab : a = b) (hbc : b = c)
-    (o : Manifold.Orientation I M (Fin a)) :
-    (o.reindex (finCongr hab)).reindex (finCongr hbc) = o.reindex (finCongr (hab.trans hbc)) := by
-  subst hab
-  subst hbc
-  rw [orientation_reindex_finCongr_refl'', orientation_reindex_finCongr_refl'']
-
-private theorem integral_bijective_of_connected [ConnectedSpace M] {n : ℕ}
-    (o : Manifold.Orientation I M (Fin n)) :
-    Function.Bijective (compactlySupportedDeRhamCohomology.integral o) := by
-  let o₀ : Manifold.Orientation I M (Fin (0 + n)) := o.reindex (finCongr (zero_add n).symm)
-  have ho₀ : o₀.reindex (finCongr (zero_add n)) = o := by
-    rw [orientation_reindex_finCongr_comp'', orientation_reindex_finCongr_refl'']
-  have hbij := poincarePairing_bijective o₀
-  have hinj : Function.Injective (compactlySupportedDeRhamCohomology.integral o) := by
-    refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
-    by_contra hne
-    have hnot : y ∉ (⊥ : Submodule ℝ (compactlySupportedDeRhamCohomology I M n)) := by
-      simpa only [Submodule.mem_bot] using hne
-    obtain ⟨φ, hφy, _⟩ := Submodule.exists_le_ker_of_notMem hnot
-    obtain ⟨c, hc⟩ := hbij.2 φ
-    obtain ⟨r, rfl⟩ := deRhamCohomology.exists_eq_const c
-    have hval := DFunLike.congr_fun hc y
-    rw [poincarePairing_const, ho₀, hy, mul_zero] at hval
-    exact hφy hval.symm
-  have hsurj : Function.Surjective (compactlySupportedDeRhamCohomology.integral o) := by
-    have hne : compactlySupportedDeRhamCohomology.integral o ≠ 0 := by
-      intro hzero
-      have hc0 : poincarePairing I M o₀ (deRhamCohomology.const I M 1) = 0 := LinearMap.ext
-        fun y ↦ by rw [poincarePairing_const, ho₀, hzero, LinearMap.zero_apply, mul_zero]
-      have h10 : deRhamCohomology.const I M 1 = 0 := hbij.1 (hc0.trans (map_zero _).symm)
-      have h10' : (1 : ℝ) = 0 := deRhamCohomology.const_injective (I := I) (M := M)
-        (h10.trans (map_zero _).symm)
-      exact one_ne_zero h10'
-    obtain ⟨y₀, hy₀⟩ := DFunLike.ne_iff.mp hne
-    intro t
-    refine ⟨(t / compactlySupportedDeRhamCohomology.integral o y₀) • y₀, ?_⟩
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hy₀]
-  exact ⟨hinj, hsurj⟩
-
-/-- **Top compactly supported cohomology of a connected oriented manifold.** On a connected,
-oriented, boundaryless, Hausdorff, σ-compact, finite-dimensional `C^∞` `n`-manifold `M`,
-integration induces an isomorphism `H^n_c(M) ≃ₗ[ℝ] ℝ`. -/
-def compactlySupportedTopEquivOfConnected [ConnectedSpace M] {n : ℕ}
-    (o : Manifold.Orientation I M (Fin n)) :
-    compactlySupportedDeRhamCohomology I M n ≃ₗ[ℝ] ℝ :=
-  LinearEquiv.ofBijective (compactlySupportedDeRhamCohomology.integral o)
-    (integral_bijective_of_connected o)
-
-@[simp]
-theorem compactlySupportedTopEquivOfConnected_apply [ConnectedSpace M] {n : ℕ}
-    (o : Manifold.Orientation I M (Fin n)) (c : compactlySupportedDeRhamCohomology I M n) :
-    compactlySupportedTopEquivOfConnected o c =
-      compactlySupportedDeRhamCohomology.integral o c := by
-  rw [compactlySupportedTopEquivOfConnected, LinearEquiv.ofBijective_apply]
-
-end SigmaCompactTop
 
 private theorem module_finite_of_equiv_dual_dual {V : Type*} [AddCommGroup V] [Module ℝ V]
     (e : V ≃ₗ[ℝ] Module.Dual ℝ (Module.Dual ℝ V)) : Module.Finite ℝ V := by
@@ -164,7 +96,7 @@ def deRhamTopEquivOfCompactConnected [ConnectedSpace M] {n : ℕ}
     deRhamCohomology I M n ≃ₗ[ℝ] ℝ :=
   (LinearEquiv.ofBijective (compactlySupportedDeRhamCohomology.toDeRhamCohomology I M n)
     (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective I n)).symm.trans
-    (compactlySupportedTopEquivOfConnected o)
+    (compactlySupportedDeRhamCohomologyIntegralEquiv o)
 
 @[simp]
 theorem deRhamTopEquivOfCompactConnected_toDeRhamCohomology [ConnectedSpace M]
@@ -173,7 +105,7 @@ theorem deRhamTopEquivOfCompactConnected_toDeRhamCohomology [ConnectedSpace M]
         (compactlySupportedDeRhamCohomology.toDeRhamCohomology I M n c) =
       compactlySupportedDeRhamCohomology.integral o c := by
   rw [deRhamTopEquivOfCompactConnected, LinearEquiv.trans_apply,
-    compactlySupportedTopEquivOfConnected_apply]
+    compactlySupportedDeRhamCohomologyIntegralEquiv_apply]
   congr 1
   exact (LinearEquiv.ofBijective (compactlySupportedDeRhamCohomology.toDeRhamCohomology I M n)
     (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective I n)).symm_apply_apply c
@@ -205,10 +137,10 @@ theorem poincareDualityCompactEquiv_mk {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l)))
     (φ : closedForms I M k) (ψ : closedForms I M l) :
     poincareDualityCompactEquiv o (deRhamCohomology.mk I k φ) (deRhamCohomology.mk I l ψ) =
-      integralTopForm o (RoughForm.wedge φ.1.1 ψ.1.1) := by
+      integralTopForm o (RoughForm.wedge φ.val.val ψ.val.val) := by
   let ψc : compactlySupportedClosedForms I M l :=
-    ⟨ψ.1, (mem_compactlySupportedClosedForms I).mpr
-      ⟨by rw [compactlySupportedForms_eq_top]; trivial, ψ.2⟩⟩
+    ⟨ψ.val, (mem_compactlySupportedClosedForms I).mpr
+      ⟨by rw [compactlySupportedForms_eq_top]; trivial, ψ.property⟩⟩
   have hψ : compactlySupportedDeRhamCohomology.toDeRhamCohomology I M l
       (compactlySupportedDeRhamCohomology.mk I l ψc) = deRhamCohomology.mk I l ψ :=
     compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk I l ψc
@@ -262,11 +194,17 @@ omit [FiniteDimensional ℝ E] in
 private theorem isInvertible_mfderiv_sigmaSnd (p : Σ _ : ℕ, E) :
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.snd : (Σ _ : ℕ, E) → E) p).IsInvertible := by
   rcases p with ⟨m, x⟩
-  refine ⟨ContinuousLinearEquiv.equivOfInverse
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.snd : (Σ _ : ℕ, E) → E) ⟨m, x⟩)
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.mk (β := fun _ : ℕ ↦ E) m) x) ?_ ?_, rfl⟩
-  · intro v
-    have hev : ((Sigma.mk (β := fun _ : ℕ ↦ E) m) ∘ Sigma.snd) =ᶠ[𝓝 ⟨m, x⟩] id := by
+  · have hcomp := mfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ, E)) x
+      ((contMDiff_sigmaSnd (E := E)).mdifferentiable one_ne_zero ⟨m, x⟩)
+      ((contMDiff_sigmaMk (I := 𝓘(ℝ, E)) (M := fun _ : ℕ ↦ E) (n := ∞) m).mdifferentiable
+        (by simp) x)
+    have hid : (Sigma.snd : (Σ _ : ℕ, E) → E) ∘ Sigma.mk (β := fun _ : ℕ ↦ E) m = id := rfl
+    rw [hid, mfderiv_id] at hcomp
+    exact hcomp.symm
+  · have hev : ((Sigma.mk (β := fun _ : ℕ ↦ E) m) ∘ Sigma.snd) =ᶠ[𝓝 ⟨m, x⟩] id := by
       filter_upwards [IsOpenEmbedding.sigmaMk.isOpen_range.mem_nhds ⟨x, rfl⟩] with q ⟨y, hq⟩
       subst hq; rfl
     have hcomp := mfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ, E))
@@ -275,15 +213,7 @@ private theorem isInvertible_mfderiv_sigmaSnd (p : Σ _ : ℕ, E) :
         (by simp) x)
       ((contMDiff_sigmaSnd (E := E)).mdifferentiable one_ne_zero ⟨m, x⟩)
     rw [hev.mfderiv_eq, mfderiv_id] at hcomp
-    exact DFunLike.congr_fun hcomp.symm v
-  · intro w
-    have hcomp := mfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ, E)) x
-      ((contMDiff_sigmaSnd (E := E)).mdifferentiable one_ne_zero ⟨m, x⟩)
-      ((contMDiff_sigmaMk (I := 𝓘(ℝ, E)) (M := fun _ : ℕ ↦ E) (n := ∞) m).mdifferentiable
-        (by simp) x)
-    have hid : (Sigma.snd : (Σ _ : ℕ, E) → E) ∘ Sigma.mk (β := fun _ : ℕ ↦ E) m = id := rfl
-    rw [hid, mfderiv_id] at hcomp
-    exact DFunLike.congr_fun hcomp.symm w
+    exact hcomp.symm
 
 /-- Constant orientation on the countable disjoint union `Σ m : ℕ, E` pulled back from an
 orientation `o` on `E` along the projection `Sigma.snd`. -/
@@ -322,27 +252,27 @@ private theorem poincarePairing_sigma_extendByZero {k l : ℕ}
   rw [csDeRhamExtendByZeroSigma_mk, deRhamCohomology.map_mk, poincarePairing_mk,
     poincarePairing_mk, closedForms.coe_mpullback]
   let extψ := csClosedFormsExtendByZeroSigma (I := 𝓘(ℝ, E)) (fun _ : ℕ ↦ E) l m ψ
-  have h2 : extψ.1 = (smoothFormSigmaEquiv (I := 𝓘(ℝ, E)) ℝ (fun _ : ℕ ↦ E) l).symm
-      (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.1) :=
+  have h2 : extψ.val = (smoothFormSigmaEquiv (I := 𝓘(ℝ, E)) ℝ (fun _ : ℕ ↦ E) l).symm
+      (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.val) :=
     coe_csClosedFormsExtendByZeroSigma (I := 𝓘(ℝ, E)) (fun _ : ℕ ↦ E) l m ψ
   have hpull : TauCeti.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.mk (β := fun _ : ℕ ↦ E) m)
-      (RoughForm.wedge φ.1.1 extψ.1.1) =
+      (RoughForm.wedge φ.val.val extψ.val.val) =
       RoughForm.wedge
         (SmoothForm.mpullback (Sigma.mk (β := fun _ : ℕ ↦ E) m)
-          (contMDiff_sigmaMk (M := fun _ : ℕ ↦ E) m) φ.1).1
-        ψ.1.1 := by
+          (contMDiff_sigmaMk (M := fun _ : ℕ ↦ E) m) φ.val).val
+        ψ.val.val := by
     rw [mpullback_wedge, SmoothForm.coe_mpullback]
     congr 1
     have h := mpullback_sigmaMk_smoothFormSigmaEquiv_symm (I := 𝓘(ℝ, E)) (F := ℝ)
-      (M := fun _ : ℕ ↦ E) (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.1) m
+      (M := fun _ : ℕ ↦ E) (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.val) m
     rw [Pi.single_eq_same] at h
     have hcoe : (SmoothForm.mpullback (Sigma.mk (β := fun _ : ℕ ↦ E) m)
-        (contMDiff_sigmaMk (M := fun _ : ℕ ↦ E) m) extψ.1).1 =
-        TauCeti.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.mk (β := fun _ : ℕ ↦ E) m) extψ.1.1 :=
+        (contMDiff_sigmaMk (M := fun _ : ℕ ↦ E) m) extψ.val).val =
+        TauCeti.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.mk (β := fun _ : ℕ ↦ E) m) extψ.val.val :=
       SmoothForm.coe_mpullback _ _ _
     rw [← hcoe, h2, h]
   have hsupp : _root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ)
-      (RoughForm.wedge φ.1.1 extψ.1.1) ⊆ Set.range (Sigma.mk (β := fun _ : ℕ ↦ E) m) := by
+      (RoughForm.wedge φ.val.val extψ.val.val) ⊆ Set.range (Sigma.mk (β := fun _ : ℕ ↦ E) m) := by
     rintro ⟨j, y⟩ hy
     have hji : j = m := by
       by_contra hne
@@ -350,12 +280,12 @@ private theorem poincarePairing_sigma_extendByZero {k l : ℕ}
       filter_upwards [IsOpenEmbedding.sigmaMk.isOpen_range.mem_nhds ⟨y, rfl⟩] with q ⟨z, hq⟩
       subst hq
       have h0 := mpullback_sigmaMk_smoothFormSigmaEquiv_symm (I := 𝓘(ℝ, E)) (F := ℝ)
-        (M := fun _ : ℕ ↦ E) (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.1) j
+        (M := fun _ : ℕ ↦ E) (Pi.single (M := fun _ : ℕ ↦ SmoothForm 𝓘(ℝ, E) E ℝ l) m ψ.val) j
       rw [Pi.single_eq_of_ne hne] at h0
       have hpt := congrFun (congrArg Subtype.val h0) z
       rw [SmoothForm.coe_mpullback, ← h2] at hpt
       have hmp : TauCeti.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.mk (β := fun _ : ℕ ↦ E) j)
-          extψ.1.1 z = 0 := hpt
+          extψ.val.val z = 0 := hpt
       have hcomp := mfderiv_comp (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (I'' := 𝓘(ℝ, E))
         (⟨j, z⟩ : Σ _ : ℕ, E)
         ((contMDiff_sigmaMk (I := 𝓘(ℝ, E)) (M := fun _ : ℕ ↦ E) (n := ∞) j).mdifferentiable
@@ -365,7 +295,7 @@ private theorem poincarePairing_sigma_extendByZero {k l : ℕ}
         filter_upwards [IsOpenEmbedding.sigmaMk.isOpen_range.mem_nhds ⟨z, rfl⟩] with p ⟨u, hp⟩
         subst hp; rfl
       rw [hev.mfderiv_eq, mfderiv_id] at hcomp
-      have hext0 : extψ.1.1 ⟨j, z⟩ = 0 := by
+      have hext0 : extψ.val.val ⟨j, z⟩ = 0 := by
         ext v
         have hval := DFunLike.congr_fun hmp
           (fun r ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Sigma.snd : (Σ _ : ℕ, E) → E) ⟨j, z⟩ (v r))
@@ -402,7 +332,7 @@ private theorem poincarePairing_sigma_zero_top_eval {n : ℕ}
       ⟨deRhamCohomology.const_injective,
         fun c ↦ (deRhamCohomology.exists_eq_const c).imp fun _ h ↦ h.symm⟩
   let eInt : compactlySupportedDeRhamCohomology 𝓘(ℝ, E) E n ≃ₗ[ℝ] ℝ :=
-    compactlySupportedTopEquivOfConnected o'
+    compactlySupportedDeRhamCohomologyIntegralEquiv o'
   let e₀ : deRhamCohomology 𝓘(ℝ, E) (Σ _ : ℕ, E) 0 ≃ₗ[ℝ] (ℕ → ℝ) :=
     (deRhamCohomologySigmaEquiv (I := 𝓘(ℝ, E)) (fun _ : ℕ ↦ E) 0).trans
       (LinearEquiv.piCongrRight fun _ ↦ eConst.symm)
@@ -447,9 +377,7 @@ private theorem poincarePairing_sigma_zero_top_eval {n : ℕ}
       simp [e₀]
     rw [h1]
     exact (eConst.apply_symm_apply _).symm
-  rw [hc, poincarePairing_const]
-  change e₀ c m * eInt (eInt.symm (u m)) = e₀ c m * u m
-  rw [eInt.apply_symm_apply]
+  rw [hc, poincarePairing_const, integral_compactlySupportedDeRhamCohomologyIntegralEquiv_symm]
 
 /-- On `Σ m : ℕ, E`, the reverse Poincaré duality map
 `H^n_c(Σ m, E) → Module.Dual ℝ (H^0_dR(Σ m, E))` is injective. -/

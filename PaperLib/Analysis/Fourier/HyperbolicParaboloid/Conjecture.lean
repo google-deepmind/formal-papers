@@ -33,7 +33,7 @@ the object-wise extension bound predicate `MeasureTheory.IsHpExtensionBoundOn`, 
 `IsSignVec v`, and `2 + 2 / m < p`, `IsHpExtensionBound m v p p` holds.
 
 We prove four unconditional families of results under standard Lean axioms corresponding to
-`\label{thm:hp-restriction-base}`:
+:
 * the `(1, ∞)` and `(∞, ∞)` endpoint bounds (`isHpExtensionBoundOn_one_top`,
   `isHpExtensionBound_one_top`, `isHpExtensionBound_top_top`);
 * Riesz–Thorin interpolation from `(1, ∞)` with explicit constant `M₁ ^ θ`
@@ -73,6 +73,11 @@ We prove four unconditional families of results under standard Lean axioms corre
   `MeasureTheory.not_isHpExtensionBound_two_two_saddle`,
   `MeasureTheory.isHpExtensionBound_one_top_saddle`, `MeasureTheory.hpExt_saddle_one_zero`:
   positive, negative, and non-vacuity witnesses.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ private theorem integrableOn_hpExtIntegrand {m : ℕ} {U : Set (EuclideanSpace �
     (x : EuclideanSpace ℝ (Fin (m + 1))) :
     IntegrableOn (fun ξ' ↦ Real.fourierChar ⟪x, hpLift v ξ'⟫ • f ξ') U volume := by
   have hcont : Continuous fun ξ' ↦ (Real.fourierChar ⟪x, hpLift v ξ'⟫ : ℂ) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_const.inner (continuous_hpLift v)))
   refine hf.norm.mono' ?_ (ae_of_all _ fun ξ' ↦ by simp [Circle.norm_smul])
   have hmul : AEStronglyMeasurable
@@ -216,7 +221,7 @@ theorem continuous_hpExtOn {m : ℕ} {U : Set (EuclideanSpace ℝ (Fin m))} (v :
   refine ae_of_all _ fun ξ' ↦ ?_
   have hcont : Continuous fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦
       (Real.fourierChar ⟪x, hpLift v ξ'⟫ : ℂ) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.inner continuous_const))
   simp only [Circle.smul_def, smul_eq_mul]
   exact hcont.mul continuous_const
@@ -350,7 +355,7 @@ theorem isHpExtensionBoundOn_iff_memLp_of_measure_lt_top {m : ℕ}
       gcongr
       exact_mod_cast le_max_left C 1
     · have htop : eLpNorm f p (volume.restrict U) = ∞ := by
-        simpa [MemLp, hf1.aestronglyMeasurable] using hfp
+        simpa [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne'] using hfp
       have hpos : ((max C 1 : ℝ≥0) : ℝ≥0∞) ≠ 0 := by
         exact_mod_cast (zero_lt_one.trans_le (le_max_right C 1)).ne'
       rw [htop, ENNReal.mul_top hpos]
@@ -377,7 +382,7 @@ theorem isHpExtensionBound_iff_memLp {m : ℕ} (v : Fin m → ℝ) {p : ℝ≥0�
     (by rw [volume_hpUnitCube]; exact ENNReal.one_lt_top) v hp q
 
 /-- **Hyperbolic Paraboloid Restriction Conjecture for `(m, v)`**
-(`\label{def:hp-restriction-conjecture}`): if `1 ≤ m` and `IsSignVec v`, then
+: if `1 ≤ m` and `IsSignVec v`, then
 `IsHpExtensionBound m v p p` holds for every `p > 2 + 2 / m` (i.e. `p > 2d / (d - 1)` in ambient
 dimension `d = m + 1`). -/
 def HyperbolicParaboloidRestrictionConjectureFor (m : ℕ) (v : Fin m → ℝ) : Prop :=
@@ -433,7 +438,7 @@ end Conjecture
 
 section EndpointsAndInterpolation
 
-/-- **Unconditional `(1, ∞)` endpoint (`\label{thm:hp-restriction-base}(a)`):**
+/-- **Unconditional `(1, ∞)` endpoint (`(a)`):**
 `IsHpExtensionBoundOn U v 1 ∞` holds for every set `U` and vector `v`, with constant `1`. -/
 theorem isHpExtensionBoundOn_one_top {m : ℕ} (U : Set (EuclideanSpace ℝ (Fin m)))
     (v : Fin m → ℝ) :
@@ -445,7 +450,7 @@ theorem isHpExtensionBound_one_top (m : ℕ) (v : Fin m → ℝ) :
     IsHpExtensionBound m v 1 ∞ :=
   isHpExtensionBoundOn_one_top (hpUnitCube m) v
 
-/-- **Unconditional `(∞, ∞)` endpoint (`\label{thm:hp-restriction-base}(a)`):**
+/-- **Unconditional `(∞, ∞)` endpoint (`(a)`):**
 `IsHpExtensionBound m v ∞ ∞` holds for all `m` and `v`, with constant `1` since
 `volume (hpUnitCube m) = 1`. -/
 theorem isHpExtensionBound_top_top (m : ℕ) (v : Fin m → ℝ) :
@@ -566,7 +571,7 @@ private theorem tendsto_hpExtOn_approxOn {m : ℕ} (U : Set (EuclideanSpace ℝ 
   exact hNk
 
 /-- **Quantitative Riesz–Thorin interpolation with `(1, ∞)`**
-(`\label{thm:hp-restriction-base}(b)`): if `volume U < ∞` and `hpExtOn U v` maps
+(`(b)`): if `volume U < ∞` and `hpExtOn U v` maps
 `L^{p₁}(U) → L^{q₁}(ℝ^{m + 1})` with constant `M₁` (`1 ≤ p₁`, `1 ≤ q₁`), then for every
 `θ ∈ (0, 1)` and interpolated pair `1 / p = (1 - θ) + θ / p₁`, `1 / q = θ / q₁`, `hpExtOn U v`
 maps `L^p(U) → L^q(ℝ^{m + 1})` with explicit constant `M₁ ^ θ`. -/
@@ -673,7 +678,7 @@ theorem eLpNorm_hpExtOn_le_rpow_of_interp_one_top {m : ℕ} {U : Set (EuclideanS
       _ = ((M₁ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm f p (volume.restrict U) := by
           rw [hlim_rhs.liminf_eq, add_zero]
   · have htop : eLpNorm f p (volume.restrict U) = ∞ := by
-      simpa [MemLp, hfm] using hfp
+      simpa [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne'] using hfp
     rcases eq_or_ne (M₁ ^ θ) 0 with hM0 | hM0
     · have h0 : ∀ s₀ : SimpleFunc (EuclideanSpace ℝ (Fin m)) ℂ,
           eLpNorm (hpExtOn U v s₀) q volume = 0 := by
@@ -778,7 +783,7 @@ theorem hpExt_neg_apply {m : ℕ} (v : Fin m → ℝ) (f : EuclideanSpace ℝ (F
     hpExt (-v) f x = hpExt v f (hpSnoc (hpHorizProj x) (-hpLastCoord x)) :=
   hpExtOn_neg_apply (hpUnitCube m) v f x
 
-/-- **Sign negation invariance (`\label{thm:hp-restriction-base}(c)`):**
+/-- **Sign negation invariance (`(c)`):**
 `‖hpExtOn U (-v) f‖_q = ‖hpExtOn U v f‖_q`. -/
 theorem eLpNorm_hpExtOn_neg {m : ℕ} (U : Set (EuclideanSpace ℝ (Fin m))) (v : Fin m → ℝ)
     (f : EuclideanSpace ℝ (Fin m) → ℂ) (q : ℝ≥0∞) :
@@ -934,7 +939,7 @@ theorem hpExtOn_vadd_apply {m : ℕ} (U : Set (EuclideanSpace ℝ (Fin m))) (v :
           hpLift v ζ'⟫ : ℂ) * f (a + ζ'))
   rw [hphase, Real.fourierChar.map_add_eq_mul, Circle.coe_mul, mul_assoc]
 
-/-- **Parameter-cube translation invariance (`\label{thm:hp-restriction-base}(c)`):**
+/-- **Parameter-cube translation invariance (`(c)`):**
 `‖hpExtOn (a +ᵥ U) v f‖_q = ‖hpExtOn U v (fun ζ' ↦ f (a + ζ'))‖_q`. -/
 theorem eLpNorm_hpExtOn_vadd {m : ℕ} (U : Set (EuclideanSpace ℝ (Fin m))) (v : Fin m → ℝ)
     (a : EuclideanSpace ℝ (Fin m)) (f : EuclideanSpace ℝ (Fin m) → ℂ) (q : ℝ≥0∞) :
@@ -945,11 +950,11 @@ theorem eLpNorm_hpExtOn_vadd {m : ℕ} (U : Set (EuclideanSpace ℝ (Fin m))) (v
   let c : EuclideanSpace ℝ (Fin (m + 1)) → ℂ :=
     fun x ↦ (Real.fourierChar ⟪x, hpLift v a⟫ : ℂ)
   have hc_cont : Continuous c :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.inner continuous_const))
   have hc_inv_cont : Continuous fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦
       (Real.fourierChar (-⟪x, hpLift v a⟫) : ℂ) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.inner continuous_const).neg)
   have hpt : ∀ x, hpExtOn (a +ᵥ U) v f x = c x * g x := by
     intro x
@@ -1052,7 +1057,7 @@ theorem eLpNorm_hpExt_hpSnoc_two {m : ℕ} (v : Fin m → ℝ)
   let g : EuclideanSpace ℝ (Fin m) → ℂ :=
     (hpUnitCube m).indicator fun ξ' ↦ Real.fourierChar (t * hpQuadForm v ξ') • f ξ'
   have hcont : Continuous fun ξ' ↦ (Real.fourierChar (t * hpQuadForm v ξ') : ℂ) :=
-    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_const.mul (continuous_hpQuadForm v)))
   have hg_int : Integrable g volume := by
     rw [integrable_indicator_iff (measurableSet_hpUnitCube m)]
@@ -1074,7 +1079,7 @@ theorem eLpNorm_hpExt_hpSnoc_two {m : ℕ} (v : Fin m → ℝ)
       (ae_of_all _ hnorm)]
     exact eLpNorm_indicator_eq_eLpNorm_restrict (measurableSet_hpUnitCube m).nullMeasurableSet
   have hg2 : MemLp g 2 volume :=
-    memLp_iff.2 (hg2_eq.symm ▸ hf2.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hg2_eq.symm ▸ hf2.eLpNorm_lt_top)
   have hslice : (fun x' ↦ hpExt v f (hpSnoc x' t)) = 𝓕 g ∘ fun x' ↦ -x' := by
     ext x'
     rw [hpExt_hpSnoc, Function.comp_apply, Real.fourierInv_eq_fourier_neg]
@@ -1149,8 +1154,8 @@ theorem not_memLp_hpExt_one_two (m : ℕ) (v : Fin m → ℝ) :
     simp [volume_hpUnitCube]
   exact not_memLp_hpExt_two_of_ne_zero v hf2 hf_ne
 
-/-- **Unconditional failure at `(2, 2)` (`\label{thm:hp-restriction-base}(d)`):**
-`IsHpExtensionBound m v 2 2` fails for every `m : ℕ` and every `v : Fin m → ℝ`. -/
+/-- **Unconditional failure at `(2, 2)` (`(d)`):**
+`IsHpExtensionBound m v 2 2` fails for every `m: ℕ` and every `v: Fin m → ℝ`. -/
 theorem not_isHpExtensionBound_two_two (m : ℕ) (v : Fin m → ℝ) :
     ¬ IsHpExtensionBound m v 2 2 := by
   rintro ⟨C, hC⟩
@@ -1161,7 +1166,8 @@ theorem not_isHpExtensionBound_two_two (m : ℕ) (v : Fin m → ℝ) :
   have hf1 : IntegrableOn f (hpUnitCube m) volume :=
     memLp_one_iff_integrable.1 (hf2.mono_exponent one_le_two)
   have hmem : MemLp (hpExt v f) 2 volume :=
-    (hC f hf1).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf2.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      ((hC f hf1).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf2.eLpNorm_lt_top))
   exact not_memLp_hpExt_one_two m v hmem
 
 /-- Concrete negative witness at `m = 2`, saddle signature `![1, -1]`, and `(p, q) = (2, 2)`. -/

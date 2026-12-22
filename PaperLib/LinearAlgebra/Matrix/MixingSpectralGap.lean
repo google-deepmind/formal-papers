@@ -57,6 +57,9 @@ The results build on `Mathlib`'s `doublyStochastic` submonoid, `Matrix.singularV
   `doi:10.1090/cbms/092`, `ISBN 978-0-8218-0315-8`.
 * L. Xiao and S. Boyd, *Fast linear iterations for distributed averaging*,
   Systems & Control Letters **53** (2004), no. 1, 65–78, `doi:10.1016/j.sysconle.2004.02.022`.
+* Duc Toan Nguyen, César A. Uribe, *Intrinsic Decentralized Stochastic Riemannian Optimization
+  on Manifolds with Bounded Sectional Curvature*, arXiv:2603.17096 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

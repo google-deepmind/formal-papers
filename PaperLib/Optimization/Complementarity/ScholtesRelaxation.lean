@@ -1,12 +1,14 @@
 module
 
 public import PaperLib.Optimization.Complementarity.Basic
-public import PaperLib.Optimization.NonlinearProgramming.MFCQ
+public import PaperLib.Optimization.Complementarity.MPEC
 public import Mathlib.Geometry.Convex.Cone.Pointed
 
+import PaperLib.Optimization.Complementarity.AffineMPEC
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Convex.Cone.Alternative
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
@@ -14,7 +16,8 @@ import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 This module develops positive-linear independence, Mathematical Programs with Equilibrium
 Constraints (MPECs), C-stationarity, MPEC-MFCQ, and the Scholtes global relaxation scheme under
-standard Lean axioms:
+standard Lean axioms, factored onto the canonical `Optimization.PositiveLinearIndependent` and
+`Optimization.MPEC` carriers (with `Empty` inequality index type):
 
 1. **Positive-linear independence (`Complementarity.PositiveLinearIndependent`)**: Motzkin–Farkas
    primal-dual characterization `positiveLinearIndependent_iff_exists_pos_apply` on `StrongDual ℝ E`
@@ -38,9 +41,15 @@ standard Lean axioms:
    C-stationarity, and local relaxed MFCQ; failure of MPEC-MFCQ for opposing active constraints;
    biactive affine MPEC with positively linearly independent active derivatives yet failing
    MPEC-MFCQ; and a feasible biactive point satisfying MPEC-MFCQ while failing C-stationarity.
+
+## References
+
+* Qingna Li, Zhen Li, Alain Zemkoho, *Bilevel hyperparameter optimization for support vector
+  classification: theoretical analysis and a solution method*, arXiv:2110.01697 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Matrix
 open scoped Topology BigOperators Gradient InnerProductSpace
@@ -50,7 +59,7 @@ namespace Complementarity
 private lemma sum_subtype_eq_sum_of_support {M ι : Type*} [AddCommMonoid M] [Module ℝ M]
     [Fintype ι] (S : Set ι) [Fintype {i : ι // i ∈ S}] (c : ι → ℝ) (v : ι → M)
     (hsupp : ∀ i, i ∉ S → c i = 0) :
-    (∑ i : {i : ι // i ∈ S}, c i.1 • v i.1) = ∑ i : ι, c i • v i := by
+    (∑ i : {i : ι // i ∈ S}, c i.val • v i.val) = ∑ i : ι, c i • v i := by
   classical
   rw [← Finset.sum_image (f := fun i ↦ c i • v i) (g := Subtype.val)
     (fun _ _ _ _ h ↦ Subtype.ext h)]
@@ -62,18 +71,12 @@ private lemma sum_subtype_eq_sum_of_support {M ι : Type*} [AddCommMonoid M] [Mo
 
 section PositiveLinearIndependence
 
-/-- A finite family of vectors `v : ι → E` is **positively linearly independent** if no nontrivial
+/-- A family of vectors `v : ι → E` is **positively linearly independent** if no nontrivial
 nonnegative real linear combination vanishes. -/
-def PositiveLinearIndependent {E ι : Type*} [AddCommMonoid E] [Module ℝ E] [Fintype ι]
+@[expose]
+def PositiveLinearIndependent {E ι : Type*} [AddCommMonoid E] [Module ℝ E]
     (v : ι → E) : Prop :=
-  ∀ c : ι → ℝ, (∀ i, 0 ≤ c i) → (∑ i, c i • v i = 0) → ∀ i, c i = 0
-
-/-- Definitional unfolding of `Complementarity.PositiveLinearIndependent`. -/
-theorem positiveLinearIndependent_def {E ι : Type*} [AddCommMonoid E] [Module ℝ E] [Fintype ι]
-    (v : ι → E) :
-    PositiveLinearIndependent v =
-      (∀ c : ι → ℝ, (∀ i, 0 ≤ c i) → (∑ i, c i • v i = 0) → ∀ i, c i = 0) :=
-  rfl
+  Optimization.PositiveLinearIndependent v (isEmptyElim : Empty → E)
 
 /-- Logical equivalence unfolding `Complementarity.PositiveLinearIndependent`. -/
 @[simp, grind =]
@@ -81,7 +84,14 @@ theorem positiveLinearIndependent_iff {E ι : Type*} [AddCommMonoid E] [Module �
     (v : ι → E) :
     PositiveLinearIndependent v ↔
       ∀ c : ι → ℝ, (∀ i, 0 ≤ c i) → (∑ i, c i • v i = 0) → ∀ i, c i = 0 :=
-  Iff.rfl
+  Optimization.positiveLinearIndependent_isEmpty_right_iff_fintype v isEmptyElim
+
+/-- Definitional unfolding of `Complementarity.PositiveLinearIndependent`. -/
+theorem positiveLinearIndependent_def {E ι : Type*} [AddCommMonoid E] [Module ℝ E] [Fintype ι]
+    (v : ι → E) :
+    PositiveLinearIndependent v =
+      (∀ c : ι → ℝ, (∀ i, 0 ≤ c i) → (∑ i, c i • v i = 0) → ∀ i, c i = 0) :=
+  propext (positiveLinearIndependent_iff v)
 
 /-- Failure of positive-linear independence is witnessed by nonnegative coefficients with at least
 one strictly positive entry whose weighted sum vanishes. -/
@@ -97,82 +107,70 @@ theorem not_positiveLinearIndependent_iff {E ι : Type*} [AddCommMonoid E] [Modu
 
 /-- Precomposition with an injective index map preserves positive-linear independence. -/
 theorem PositiveLinearIndependent.comp {E ι κ : Type*} [AddCommMonoid E] [Module ℝ E]
-    [Fintype ι] [Fintype κ] {v : ι → E} (hv : PositiveLinearIndependent v)
+    {v : ι → E} (hv : PositiveLinearIndependent v)
     (e : κ → ι) (he : Function.Injective e) :
     PositiveLinearIndependent (v ∘ e) := by
-  classical
-  intro c hc hsum k
-  let c' : ι → ℝ := fun i ↦ if h : ∃ j : κ, e j = i then c h.choose else 0
-  have hc'_apply : ∀ j : κ, c' (e j) = c j := fun j ↦ by
-    have hex : ∃ j' : κ, e j' = e j := ⟨j, rfl⟩
-    simp only [c', hex, dite_true]
-    exact congr_arg c (he hex.choose_spec)
-  have hc'_nn : ∀ i : ι, 0 ≤ c' i := fun i ↦ by
-    dsimp only [c']; split_ifs with h
-    · exact hc h.choose
-    · exact le_rfl
-  have hsum' : ∑ i : ι, c' i • v i = 0 := by
-    have hsub : ∑ i : ι, c' i • v i = ∑ i ∈ Finset.univ.image e, c' i • v i := by
-      refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
-      have hnot : ¬ ∃ j : κ, e j = i := fun ⟨j, hj⟩ ↦
-        hi (Finset.mem_image.2 ⟨j, Finset.mem_univ j, hj⟩)
-      simp only [c', hnot, dite_false, zero_smul]
-    rw [hsub, Finset.sum_image fun _ _ _ _ h ↦ he h]
-    simpa [hc'_apply, Function.comp_def] using hsum
-  have h0 := hv c' hc'_nn hsum' (e k)
-  rwa [hc'_apply] at h0
+  rw [PositiveLinearIndependent, Optimization.positiveLinearIndependent_isEmpty_right_iff] at hv ⊢
+  intro c hc hsum
+  let c' : ι →₀ ℝ := Finsupp.mapDomain e c
+  have hc' : ∀ i, 0 ≤ c' i := fun i ↦ by
+    change 0 ≤ (c.sum fun k a ↦ Finsupp.single (e k) a) i
+    rw [Finsupp.sum_apply]
+    exact Finset.sum_nonneg fun k _ ↦ by
+      by_cases hk : e k = i
+      · subst hk; simpa using hc k
+      · dsimp only; rw [Finsupp.single_eq_of_ne (Ne.symm hk)]
+  have hsum' : c'.sum (fun i a ↦ a • v i) = 0 := by
+    simpa [c', Finsupp.sum_mapDomain_index, zero_smul, add_smul, Function.comp_def] using hsum
+  exact Finsupp.mapDomain_injective he (by simpa [c'] using hv c' hc' hsum')
 
 /-- Existence of a direction on which every functional `f i` is strictly positive implies
 positive-linear independence of `f`. -/
 theorem positiveLinearIndependent_of_exists_pos_apply {E ι : Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] {f : ι → StrongDual ℝ E}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f : ι → StrongDual ℝ E}
     (hd : ∃ d : E, ∀ i, 0 < f i d) : PositiveLinearIndependent f := by
+  classical
+  rw [PositiveLinearIndependent, Optimization.positiveLinearIndependent_isEmpty_right_iff]
   rcases hd with ⟨d, hd⟩
-  intro c hc hsum i
-  have heval : ∑ j : ι, c j * f j d = 0 := by
-    simpa [FunLike.coe_sum, Finset.sum_apply] using congr_arg (fun L : StrongDual ℝ E ↦ L d) hsum
-  have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-    fun j _ ↦ mul_nonneg (hc j) (hd j).le).1 heval i (Finset.mem_univ i)
-  exact (mul_eq_zero.1 hterm).resolve_right (hd i).ne'
+  intro a ha hsum
+  have heval : ∑ i ∈ a.support, a i * f i d = 0 := by
+    have h1 : (a.sum fun i c ↦ c • f i) d = 0 := by rw [hsum]; rfl
+    simpa [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply] using h1
+  have hsupp : ∀ i ∈ a.support, a i = 0 := fun i hi ↦ by
+    have hterm := (Finset.sum_eq_zero_iff_of_nonneg
+      fun j _ ↦ mul_nonneg (ha j) (hd j).le).1 heval i hi
+    exact (mul_eq_zero.1 hterm).resolve_right (hd i).ne'
+  exact Finsupp.ext fun i ↦
+    if hi : i ∈ a.support then hsupp i hi else Finsupp.notMem_support_iff.1 hi
 
 /-- **Motzkin–Farkas equivalence on `StrongDual ℝ E`**: a finite family of continuous linear
 functionals on any real seminormed space is positively linearly independent iff there exists a
 direction `d : E` on which every functional is strictly positive. -/
 theorem positiveLinearIndependent_iff_exists_pos_apply {E ι : Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (f : ι → StrongDual ℝ E) :
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Finite ι] (f : ι → StrongDual ℝ E) :
     PositiveLinearIndependent f ↔ ∃ d : E, ∀ i, 0 < f i d := by
-  classical
+  let := Fintype.ofFinite ι
   refine ⟨fun hf ↦ ?_, positiveLinearIndependent_of_exists_pos_apply⟩
-  have hstep : ∀ k : ι, ∃ d : E, (∀ i, 0 ≤ f i d) ∧ 0 < f k d := fun k ↦ by
-    by_contra hnone
-    push Not at hnone
-    obtain ⟨c, hc_nn, hcsum⟩ := Optimization.exists_nonneg_sum_smul_eq_of_forall_nonneg f (-f k)
-      fun d hd ↦ by simpa using hnone d hd
-    let c' : ι → ℝ := fun i ↦ c i + if i = k then 1 else 0
-    have hc'_nn : ∀ i, 0 ≤ c' i := fun i ↦ by dsimp only [c']; split_ifs <;> linarith [hc_nn i]
-    have hsum' : ∑ i : ι, c' i • f i = 0 := by
-      have hsplit : ∑ i : ι, c' i • f i =
-          (∑ i : ι, c i • f i) + ∑ i : ι, (if i = k then (1 : ℝ) else 0) • f i := by
-        rw [← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ add_smul _ _ _
-      rw [hsplit, hcsum, Finset.sum_eq_single k (fun i _ hik ↦ by simp [hik])
-        (fun hk ↦ absurd (Finset.mem_univ k) hk)]
-      simp
-    have hk0 := hf c' hc'_nn hsum' k
-    simp only [c', ite_true] at hk0
-    linarith [hc_nn k]
-  choose d hd_nn hd_pos using hstep
-  refine ⟨∑ k : ι, d k, fun i ↦ ?_⟩
-  rw [map_sum]
-  exact lt_of_lt_of_le (hd_pos i) (Finset.single_le_sum (fun k _ ↦ hd_nn k i) (Finset.mem_univ i))
+  rw [positiveLinearIndependent_iff] at hf
+  obtain ⟨c, d, hc_nn, hcsum, -, hpos⟩ :=
+    TauCeti.exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_apply_pos
+      (fun i ↦ (f i).toLinearMap)
+  have hsum : ∑ i : ι, c i • f i = 0 := by
+    ext v
+    simpa [LinearMap.sum_apply, LinearMap.smul_apply] using
+      congr_arg (fun L : Module.Dual ℝ E ↦ L v) hcsum
+  have hc0 := hf c hc_nn hsum
+  exact ⟨d, fun i ↦ by simpa [hc0 i] using hpos i⟩
 
 /-- Inner-product Motzkin–Farkas characterization of positive-linear independence on a complete
 real inner product space. -/
 theorem positiveLinearIndependent_iff_exists_pos_inner {E ι : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [Fintype ι] (v : ι → E) :
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [Finite ι] (v : ι → E) :
     PositiveLinearIndependent v ↔ ∃ d : E, ∀ i, 0 < ⟪v i, d⟫_ℝ := by
+  let := Fintype.ofFinite ι
   have hiff : PositiveLinearIndependent v ↔
       PositiveLinearIndependent (fun i ↦ InnerProductSpace.toDual ℝ E (v i)) := by
+    simp only [positiveLinearIndependent_iff]
     refine ⟨fun hv c hc hsum ↦ hv c hc ?_, fun hev c hc hsum ↦ hev c hc ?_⟩
     · apply (InnerProductSpace.toDual ℝ E).injective
       simpa [map_sum, map_smul, map_zero] using hsum
@@ -185,10 +183,11 @@ theorem positiveLinearIndependent_iff_exists_pos_inner {E ι : Type*}
 /-- Gradient characterization of positive-linear independence for Fréchet derivatives on a
 complete real inner product space. -/
 theorem positiveLinearIndependent_iff_gradient {E ι : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [Fintype ι]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] [Finite ι]
     (f : ι → E → ℝ) (x : E) :
     PositiveLinearIndependent (fun i ↦ fderiv ℝ (f i) x) ↔
       PositiveLinearIndependent (fun i ↦ ∇ (f i) x) := by
+  let := Fintype.ofFinite ι
   rw [positiveLinearIndependent_iff_exists_pos_apply,
     positiveLinearIndependent_iff_exists_pos_inner]
   exact exists_congr fun d ↦ forall_congr' fun i ↦ by simp
@@ -198,12 +197,13 @@ inequality-only nonlinear programs. -/
 theorem hasMFCQ_empty_iff_positiveLinearIndependent_subtype {E ιIneq : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : Optimization.NonlinearProgram E Empty ιIneq) (x : E)
-    [Fintype {j : ιIneq // j ∈ P.activeSet x}] :
+    [Finite {j : ιIneq // j ∈ P.activeSet x}] :
     P.HasMFCQ x ↔
       PositiveLinearIndependent
-        (fun j : {j : ιIneq // j ∈ P.activeSet x} ↦ fderiv ℝ (P.ineqCon j.1) x) := by
+        (fun j : {j : ιIneq // j ∈ P.activeSet x} ↦ fderiv ℝ (P.ineqCon j.val) x) := by
+  let := Fintype.ofFinite {j : ιIneq // j ∈ P.activeSet x}
   rw [P.hasMFCQ_iff, positiveLinearIndependent_iff_exists_pos_apply]
-  exact ⟨fun ⟨_, d, _, hd⟩ ↦ ⟨d, fun j ↦ hd j.1 j.2⟩,
+  exact ⟨fun ⟨_, d, _, hd⟩ ↦ ⟨d, fun j ↦ hd j.val j.property⟩,
     fun ⟨d, hd⟩ ↦ ⟨linearIndependent_empty_type, d, fun i ↦ Empty.elim i, fun j hj ↦ hd ⟨j, hj⟩⟩⟩
 
 /-- Multiplier-sum positive-linear independence characterization of `NonlinearProgram.HasMFCQ`
@@ -219,10 +219,10 @@ theorem hasMFCQ_empty_iff_positiveLinearIndependent {E ιIneq : Type*}
   constructor
   · intro hpli lam hnn hsupp hsum j
     have hsumA : ∑ a : {j : ιIneq // j ∈ P.activeSet x},
-        lam a.1 • fderiv ℝ (P.ineqCon a.1) x = 0 := by
+        lam a.val • fderiv ℝ (P.ineqCon a.val) x = 0 := by
       rw [sum_subtype_eq_sum_of_support _ lam (fun k ↦ fderiv ℝ (P.ineqCon k) x) hsupp]
       exact hsum
-    have hzeroA := hpli (fun a ↦ lam a.1) (fun a ↦ hnn a.1) hsumA
+    have hzeroA := hpli (fun a ↦ lam a.val) (fun a ↦ hnn a.val) hsumA
     by_cases hj : j ∈ P.activeSet x
     · exact hzeroA ⟨j, hj⟩
     · exact hsupp j hj
@@ -239,11 +239,11 @@ theorem hasMFCQ_empty_iff_positiveLinearIndependent {E ιIneq : Type*}
       convert hsum using 2 with b
       dsimp only [lam]; split_ifs with h
       · rfl
-      · exact absurd b.2 h
-    have h0 := hall lam hnn hsupp hsumI a.1
+      · exact absurd b.property h
+    have h0 := hall lam hnn hsupp hsumI a.val
     dsimp only [lam] at h0; split_ifs at h0 with h
     · exact h0
-    · exact absurd a.2 h
+    · exact absurd a.property h
 
 /-- Every finitely generated pointed cone in a finite-dimensional real normed space is closed. -/
 theorem isClosed_pointedCone_of_fg {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -262,11 +262,14 @@ end Complementarity
 
 namespace LinearIndependent
 
-/-- Every linearly independent finite family over `ℝ` is positively linearly independent. -/
-theorem positiveLinearIndependent {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
+/-- Every linearly independent family over `ℝ` is positively linearly independent. -/
+theorem positiveLinearIndependent {E ι : Type*} [AddCommGroup E] [Module ℝ E]
     {v : ι → E} (hv : LinearIndependent ℝ v) :
-    Complementarity.PositiveLinearIndependent v :=
-  fun c _ hsum ↦ Fintype.linearIndependent_iff.1 hv c hsum
+    Complementarity.PositiveLinearIndependent v := by
+  rw [Complementarity.PositiveLinearIndependent,
+    Optimization.positiveLinearIndependent_isEmpty_right_iff]
+  intro a _ hsum
+  exact linearIndependent_iff.1 hv a (by simpa [Finsupp.linearCombination_apply] using hsum)
 
 end LinearIndependent
 
@@ -275,41 +278,52 @@ namespace Complementarity
 /-! ### 2. Mathematical Programs with Equilibrium Constraints (MPEC) -/
 
 /-- A mathematical program with equilibrium constraints (MPEC) over `E` with objective `obj` and
-complementarity constraint pairs `0 ≤ compG i x ⊥ compH i x ≥ 0` (`i : ι`). -/
-@[ext]
-structure MPEC (E ι : Type*) where
-  /-- Objective function to be minimized. -/
-  obj : E → ℝ
-  /-- First family of complementarity constraint functions (`0 ≤ compG i x`). -/
-  compG : ι → E → ℝ
-  /-- Second family of complementarity constraint functions (`0 ≤ compH i x`). -/
-  compH : ι → E → ℝ
+complementarity constraint pairs `0 ≤ compG i x ⊥ compH i x ≥ 0` (`i : ι`), realized as
+`Optimization.MPEC E Empty ι` with empty standard inequality index type. -/
+abbrev MPEC (E ι : Type*) := Optimization.MPEC E Empty ι
 
 namespace MPEC
+
+/-- Convenience constructor for an inequality-free `Complementarity.MPEC` from
+`(obj, compG, compH)`. -/
+@[expose]
+def mk {E ι : Type*} (obj : E → ℝ) (compG compH : ι → E → ℝ) : MPEC E ι :=
+  ⟨obj, Empty.elim, compG, compH⟩
+
+/-- Extensionality for inequality-free MPECs (`Complementarity.MPEC E ι`). -/
+@[ext]
+theorem ext {E ι : Type*} {P Q : MPEC E ι}
+    (hobj : P.obj = Q.obj) (hG : P.compG = Q.compG) (hH : P.compH = Q.compH) :
+    P = Q :=
+  Optimization.MPEC.ext hobj (funext fun j ↦ j.elim) hG hH
 
 section Basic
 variable {E ι : Type*}
 
 /-- Feasibility predicate for an MPEC: for every `i`, `0 ≤ compG i x`, `0 ≤ compH i x`, and
 `compG i x * compH i x = 0`. -/
+@[expose]
 def IsFeasible (P : MPEC E ι) (x : E) : Prop :=
-  ∀ i, 0 ≤ P.compG i x ∧ 0 ≤ P.compH i x ∧ P.compG i x * P.compH i x = 0
-
-/-- Definitional unfolding of `Complementarity.MPEC.IsFeasible`. -/
-theorem isFeasible_def (P : MPEC E ι) (x : E) :
-    P.IsFeasible x =
-      (∀ i, 0 ≤ P.compG i x ∧ 0 ≤ P.compH i x ∧ P.compG i x * P.compH i x = 0) :=
-  rfl
+  Optimization.MPEC.IsFeasible P x
 
 /-- Logical equivalence unfolding `Complementarity.MPEC.IsFeasible`. -/
 @[simp, grind =]
 theorem isFeasible_iff (P : MPEC E ι) (x : E) :
     P.IsFeasible x ↔
-      ∀ i, 0 ≤ P.compG i x ∧ 0 ≤ P.compH i x ∧ P.compG i x * P.compH i x = 0 :=
-  Iff.rfl
+      ∀ i, 0 ≤ P.compG i x ∧ 0 ≤ P.compH i x ∧ P.compG i x * P.compH i x = 0 := by
+  simp only [IsFeasible, Optimization.MPEC.isFeasible_iff, IsEmpty.forall_iff, true_and]
+  exact ⟨fun ⟨hG, hH, hmul⟩ i ↦ ⟨hG i, hH i, hmul i⟩,
+    fun h ↦ ⟨fun i ↦ (h i).1, fun i ↦ (h i).2.1, fun i ↦ (h i).2.2⟩⟩
+
+/-- Definitional unfolding of `Complementarity.MPEC.IsFeasible`. -/
+theorem isFeasible_def (P : MPEC E ι) (x : E) :
+    P.IsFeasible x =
+      (∀ i, 0 ≤ P.compG i x ∧ 0 ≤ P.compH i x ∧ P.compG i x * P.compH i x = 0) :=
+  propext (isFeasible_iff P x)
 
 /-- The feasible set `{x | P.IsFeasible x}` of `P`. -/
-def feasibleSet (P : MPEC E ι) : Set E := {x | P.IsFeasible x}
+@[expose]
+def feasibleSet (P : MPEC E ι) : Set E := Optimization.MPEC.feasibleSet P
 
 /-- Definitional unfolding of `Complementarity.MPEC.feasibleSet`. -/
 theorem feasibleSet_def (P : MPEC E ι) : P.feasibleSet = {x | P.IsFeasible x} := rfl
@@ -322,6 +336,7 @@ theorem mem_feasibleSet_iff (P : MPEC E ι) {x : E} : x ∈ P.feasibleSet ↔ P.
 `min (G_i x) (H_i x) = 0` for all `i`. -/
 theorem isFeasible_iff_min_eq_zero (P : MPEC E ι) (x : E) :
     P.IsFeasible x ↔ ∀ i, min (P.compG i x) (P.compH i x) = 0 := by
+  rw [isFeasible_iff]
   refine forall_congr' fun i ↦ ⟨fun ⟨hG, hH, hmul⟩ ↦ ?_, fun hmin ↦ ?_⟩
   · rcases mul_eq_zero.1 hmul with hG0 | hH0
     · rw [hG0, min_eq_left hH]
@@ -337,6 +352,7 @@ theorem isFeasible_iff_dotProduct [Fintype ι] (P : MPEC E ι) (x : E) :
     P.IsFeasible x ↔
       (∀ i, 0 ≤ P.compG i x) ∧ (∀ i, 0 ≤ P.compH i x) ∧
         (fun i ↦ P.compG i x) ⬝ᵥ (fun i ↦ P.compH i x) = 0 := by
+  rw [isFeasible_iff]
   refine ⟨fun hx ↦ ⟨fun i ↦ (hx i).1, fun i ↦ (hx i).2.1,
       Finset.sum_eq_zero fun i _ ↦ (hx i).2.2⟩,
     fun ⟨hG, hH, hdot⟩ i ↦ ⟨hG i, hH i,
@@ -353,7 +369,8 @@ theorem isFeasible_iff_isNCPSolution (P : MPEC (ι → ℝ) ι) (f : (ι → ℝ
     fun ⟨hx, hfx, hmul⟩ i ↦ ⟨hfx i, hx i, by rw [mul_comm]; exact hmul i⟩⟩
 
 /-- Indices strictly active in `compG` at `x`: `compG i x = 0` and `0 < compH i x`. -/
-def indexG (P : MPEC E ι) (x : E) : Set ι := {i | P.compG i x = 0 ∧ 0 < P.compH i x}
+@[expose]
+def indexG (P : MPEC E ι) (x : E) : Set ι := Optimization.MPEC.iGSet P x
 
 /-- Definitional unfolding of `Complementarity.MPEC.indexG`. -/
 theorem indexG_def (P : MPEC E ι) (x : E) :
@@ -364,7 +381,8 @@ theorem indexG_def (P : MPEC E ι) (x : E) :
     i ∈ P.indexG x ↔ P.compG i x = 0 ∧ 0 < P.compH i x := Iff.rfl
 
 /-- Indices strictly active in `compH` at `x`: `0 < compG i x` and `compH i x = 0`. -/
-def indexH (P : MPEC E ι) (x : E) : Set ι := {i | 0 < P.compG i x ∧ P.compH i x = 0}
+@[expose]
+def indexH (P : MPEC E ι) (x : E) : Set ι := Optimization.MPEC.iHSet P x
 
 /-- Definitional unfolding of `Complementarity.MPEC.indexH`. -/
 theorem indexH_def (P : MPEC E ι) (x : E) :
@@ -375,7 +393,8 @@ theorem indexH_def (P : MPEC E ι) (x : E) :
     i ∈ P.indexH x ↔ 0 < P.compG i x ∧ P.compH i x = 0 := Iff.rfl
 
 /-- Biactive (degenerate) indices at `x`: `compG i x = 0` and `compH i x = 0`. -/
-def indexGH (P : MPEC E ι) (x : E) : Set ι := {i | P.compG i x = 0 ∧ P.compH i x = 0}
+@[expose]
+def indexGH (P : MPEC E ι) (x : E) : Set ι := Optimization.MPEC.iGHSet P x
 
 /-- Definitional unfolding of `Complementarity.MPEC.indexGH`. -/
 theorem indexGH_def (P : MPEC E ι) (x : E) :
@@ -399,13 +418,8 @@ theorem disjoint_indexH_indexGH (P : MPEC E ι) (x : E) : Disjoint (P.indexH x) 
 
 /-- Trichotomy of complementarity indices at a feasible point `x`. -/
 theorem mem_index_trichotomy {P : MPEC E ι} {x : E} (hx : P.IsFeasible x) (i : ι) :
-    i ∈ P.indexG x ∨ i ∈ P.indexH x ∨ i ∈ P.indexGH x := by
-  obtain ⟨hG, hH, hmul⟩ := hx i
-  rcases hG.eq_or_lt with hG0 | hGpos
-  · rcases hH.eq_or_lt with hH0 | hHpos
-    · exact Or.inr (Or.inr ⟨hG0.symm, hH0.symm⟩)
-    · exact Or.inl ⟨hG0.symm, hHpos⟩
-  · exact Or.inr (Or.inl ⟨hGpos, (mul_eq_zero.1 hmul).resolve_left hGpos.ne'⟩)
+    i ∈ P.indexG x ∨ i ∈ P.indexH x ∨ i ∈ P.indexGH x :=
+  Optimization.MPEC.IsFeasible.mem_iGSet_or_iHSet_or_iGHSet hx i
 
 /-- At a feasible point `x`, `indexG x`, `indexH x`, and `indexGH x` partition `Set.univ`. -/
 theorem indexG_union_indexH_union_indexGH {P : MPEC E ι} {x : E} (hx : P.IsFeasible x) :
@@ -420,7 +434,7 @@ theorem indexG_union_indexH_union_indexGH {P : MPEC E ι} {x : E} (hx : P.IsFeas
 theorem mem_indexG_union_indexGH_iff {P : MPEC E ι} {x : E} (hx : P.IsFeasible x) {i : ι} :
     i ∈ P.indexG x ∪ P.indexGH x ↔ P.compG i x = 0 := by
   refine ⟨fun h ↦ h.elim And.left And.left, fun hG0 ↦ ?_⟩
-  rcases (hx i).2.1.eq_or_lt with hH0 | hHpos
+  rcases ((P.isFeasible_iff x).1 hx i).2.1.eq_or_lt with hH0 | hHpos
   · exact Or.inr ⟨hG0, hH0.symm⟩
   · exact Or.inl ⟨hG0, hHpos⟩
 
@@ -428,7 +442,7 @@ theorem mem_indexG_union_indexGH_iff {P : MPEC E ι} {x : E} (hx : P.IsFeasible 
 theorem mem_indexH_union_indexGH_iff {P : MPEC E ι} {x : E} (hx : P.IsFeasible x) {i : ι} :
     i ∈ P.indexH x ∪ P.indexGH x ↔ P.compH i x = 0 := by
   refine ⟨fun h ↦ h.elim And.right And.right, fun hH0 ↦ ?_⟩
-  rcases (hx i).1.eq_or_lt with hG0 | hGpos
+  rcases ((P.isFeasible_iff x).1 hx i).1.eq_or_lt with hG0 | hGpos
   · exact Or.inr ⟨hG0.symm, hH0⟩
   · exact Or.inl ⟨hGpos, hH0⟩
 
@@ -440,28 +454,10 @@ variable {E ι : Type*}
 /-- **Clarke stationarity (C-stationarity)** of an MPEC at `x`: `x` is feasible and there exist
 multipliers `(γ, ν)` such that the MPEC Lagrangian Fréchet derivative vanishes, `γ` vanishes on
 `indexH x`, `ν` vanishes on `indexG x`, and `0 ≤ γ i * ν i` on the biactive set `indexGH x`. -/
+@[expose]
 def IsCStationary [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
     (P : MPEC E ι) (x : E) : Prop :=
-  P.IsFeasible x ∧
-    ∃ (γ ν : ι → ℝ),
-      fderiv ℝ P.obj x - (∑ i, γ i • fderiv ℝ (P.compG i) x) -
-        (∑ i, ν i • fderiv ℝ (P.compH i) x) = 0 ∧
-      (∀ i ∈ P.indexH x, γ i = 0) ∧
-      (∀ i ∈ P.indexG x, ν i = 0) ∧
-      (∀ i ∈ P.indexGH x, 0 ≤ γ i * ν i)
-
-/-- Definitional unfolding of `Complementarity.MPEC.IsCStationary`. -/
-theorem isCStationary_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
-    (P : MPEC E ι) (x : E) :
-    P.IsCStationary x =
-      (P.IsFeasible x ∧
-        ∃ (γ ν : ι → ℝ),
-          fderiv ℝ P.obj x - (∑ i, γ i • fderiv ℝ (P.compG i) x) -
-            (∑ i, ν i • fderiv ℝ (P.compH i) x) = 0 ∧
-          (∀ i ∈ P.indexH x, γ i = 0) ∧
-          (∀ i ∈ P.indexG x, ν i = 0) ∧
-          (∀ i ∈ P.indexGH x, 0 ≤ γ i * ν i)) :=
-  rfl
+  ∃ (γ ν : ι → ℝ), Optimization.MPEC.IsCStationary P x Empty.elim γ ν
 
 /-- Logical equivalence unfolding `Complementarity.MPEC.IsCStationary`. -/
 @[simp, grind =]
@@ -474,8 +470,28 @@ theorem isCStationary_iff [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintyp
             (∑ i, ν i • fderiv ℝ (P.compH i) x) = 0 ∧
           (∀ i ∈ P.indexH x, γ i = 0) ∧
           (∀ i ∈ P.indexG x, ν i = 0) ∧
-          (∀ i ∈ P.indexGH x, 0 ≤ γ i * ν i) :=
-  Iff.rfl
+          (∀ i ∈ P.indexGH x, 0 ≤ γ i * ν i) := by
+  simp only [IsCStationary, Optimization.MPEC.isCStationary_iff,
+    Optimization.MPEC.isWStationary_iff, IsEmpty.forall_iff, Finset.univ_eq_empty,
+    Finset.sum_empty, sub_zero, true_and]
+  constructor
+  · rintro ⟨γ, ν, ⟨hfeas, hγ, hν, hst⟩, hbi⟩
+    exact ⟨hfeas, γ, ν, hst, hγ, hν, hbi⟩
+  · rintro ⟨hfeas, γ, ν, hst, hγ, hν, hbi⟩
+    exact ⟨γ, ν, ⟨hfeas, hγ, hν, hst⟩, hbi⟩
+
+/-- Definitional unfolding of `Complementarity.MPEC.IsCStationary`. -/
+theorem isCStationary_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
+    (P : MPEC E ι) (x : E) :
+    P.IsCStationary x =
+      (P.IsFeasible x ∧
+        ∃ (γ ν : ι → ℝ),
+          fderiv ℝ P.obj x - (∑ i, γ i • fderiv ℝ (P.compG i) x) -
+            (∑ i, ν i • fderiv ℝ (P.compH i) x) = 0 ∧
+          (∀ i ∈ P.indexH x, γ i = 0) ∧
+          (∀ i ∈ P.indexG x, ν i = 0) ∧
+          (∀ i ∈ P.indexGH x, 0 ≤ γ i * ν i)) :=
+  propext (isCStationary_iff P x)
 
 /-- Equivalent gradient formulation of `MPEC.IsCStationary` on a complete real inner product
 space. -/
@@ -502,46 +518,43 @@ theorem isCStationary_iff_gradient [NormedAddCommGroup E] [InnerProductSpace ℝ
 active complementarity constraints (`compG` on `indexG x ∪ indexGH x` and `compH` on
 `indexH x ∪ indexGH x`) are treated as equalities, while the remaining nonnegativity constraints
 (`compG` on `indexH x` and `compH` on `indexG x`) remain inequalities. -/
+@[expose]
 def tightenedNLP (P : MPEC E ι) (x : E) :
     Optimization.NonlinearProgram E
       ({i : ι // i ∈ P.indexG x ∪ P.indexGH x} ⊕ {i : ι // i ∈ P.indexH x ∪ P.indexGH x})
       ({i : ι // i ∈ P.indexH x} ⊕ {i : ι // i ∈ P.indexG x}) where
   obj := P.obj
-  eqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
-  ineqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
+  eqCon := Sum.elim (fun i ↦ P.compG i.val) (fun i ↦ P.compH i.val)
+  ineqCon := Sum.elim (fun i ↦ P.compG i.val) (fun i ↦ P.compH i.val)
 
 /-- Definitional unfolding of `Complementarity.MPEC.tightenedNLP`. -/
 theorem tightenedNLP_def (P : MPEC E ι) (x : E) :
     P.tightenedNLP x =
       { obj := P.obj
-        eqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1)
-        ineqCon := Sum.elim (fun i ↦ P.compG i.1) (fun i ↦ P.compH i.1) } :=
+        eqCon := Sum.elim (fun i ↦ P.compG i.val) (fun i ↦ P.compH i.val)
+        ineqCon := Sum.elim (fun i ↦ P.compG i.val) (fun i ↦ P.compH i.val) } :=
   rfl
 
 /-- **MPEC-MFCQ** at `x` (standard MFCQ of the tightened nonlinear program `P.tightenedNLP x`):
 `x` is feasible and the Fréchet derivatives of the active complementarity constraints
 (`compG` on `indexG x ∪ indexGH x` and `compH` on `indexH x ∪ indexGH x`), treated as equality
 constraints, are linearly independent over `ℝ`. -/
-def HasMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
+@[expose]
+def HasMPECMFCQ [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (P : MPEC E ι) (x : E) : Prop :=
-  P.IsFeasible x ∧
-    ∀ (δ β : ι → ℝ),
-      (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
-      (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
-      (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
-      (∀ i, δ i = 0) ∧ (∀ i, β i = 0)
+  P.IsFeasible x ∧ Optimization.MPEC.HasMPECMFCQ P x
 
-/-- Definitional unfolding of `Complementarity.MPEC.HasMPECMFCQ`. -/
-theorem hasMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
-    (P : MPEC E ι) (x : E) :
-    P.HasMPECMFCQ x =
-      (P.IsFeasible x ∧
-        ∀ (δ β : ι → ℝ),
-          (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
-          (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
-          (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
-          (∀ i, δ i = 0) ∧ (∀ i, β i = 0)) :=
-  rfl
+/-- Subtype `LinearIndependent` characterization of `MPEC.HasMPECMFCQ`. -/
+theorem hasMPECMFCQ_iff_linearIndependent
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (P : MPEC E ι) (x : E) :
+    P.HasMPECMFCQ x ↔
+      P.IsFeasible x ∧
+        LinearIndependent ℝ
+          (Sum.elim
+            (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.val) x)
+            (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.val) x)) := by
+  rw [HasMPECMFCQ]
+  exact and_congr_right fun _ ↦ Optimization.MPEC.hasMPECMFCQ_isEmpty_iff_linearIndependent P x
 
 /-- Logical equivalence unfolding `Complementarity.MPEC.HasMPECMFCQ`. -/
 @[simp, grind =]
@@ -553,21 +566,21 @@ theorem hasMPECMFCQ_iff [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype 
           (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
           (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
           (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
-          (∀ i, δ i = 0) ∧ (∀ i, β i = 0) :=
-  Iff.rfl
-
-/-- Subtype `LinearIndependent` characterization of `MPEC.HasMPECMFCQ`. -/
-theorem hasMPECMFCQ_iff_linearIndependent
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (P : MPEC E ι) (x : E) :
-    P.HasMPECMFCQ x ↔
-      P.IsFeasible x ∧
-        LinearIndependent ℝ
-          (Sum.elim
-            (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
-            (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x)) := by
+          (∀ i, δ i = 0) ∧ (∀ i, β i = 0) := by
   classical
-  rw [hasMPECMFCQ_iff, Fintype.linearIndependent_iff]
-  refine and_congr_right fun _ ↦ ⟨fun hall c hsum ↦ ?_, fun hli δ β hδs hβs hsum ↦ ?_⟩
+  rw [hasMPECMFCQ_iff_linearIndependent, Fintype.linearIndependent_iff]
+  refine and_congr_right fun _ ↦ ⟨fun hli δ β hδs hβs hsum ↦ ?_, fun hall c hsum ↦ ?_⟩
+  · let c := Sum.elim (fun a : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ δ a.val)
+      (fun b : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ β b.val)
+    have hsum' : ∑ k, c k • Sum.elim
+        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.val) x)
+        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.val) x) k = 0 := by
+      rw [Fintype.sum_sum_type]; simp only [c, Sum.elim_inl, Sum.elim_inr]
+      rwa [sum_subtype_eq_sum_of_support _ δ (fun k ↦ fderiv ℝ (P.compG k) x) hδs,
+        sum_subtype_eq_sum_of_support _ β (fun k ↦ fderiv ℝ (P.compH k) x) hβs]
+    have hc0 := hli c hsum'
+    exact ⟨fun i ↦ if hi : i ∈ P.indexG x ∪ P.indexGH x then hc0 (Sum.inl ⟨i, hi⟩) else hδs i hi,
+      fun i ↦ if hi : i ∈ P.indexH x ∪ P.indexGH x then hc0 (Sum.inr ⟨i, hi⟩) else hβs i hi⟩
   · let δ : ι → ℝ := fun i ↦ if h : i ∈ P.indexG x ∪ P.indexGH x then c (Sum.inl ⟨i, h⟩) else 0
     let β : ι → ℝ := fun i ↦ if h : i ∈ P.indexH x ∪ P.indexGH x then c (Sum.inr ⟨i, h⟩) else 0
     have hδs : ∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0 := fun i hi ↦ by
@@ -583,41 +596,42 @@ theorem hasMPECMFCQ_iff_linearIndependent
       · refine Finset.sum_congr rfl fun a _ ↦ ?_
         dsimp only [δ]; split_ifs with h
         · rfl
-        · exact absurd a.2 h
+        · exact absurd a.property h
       · refine Finset.sum_congr rfl fun b _ ↦ ?_
         dsimp only [β]; split_ifs with h
         · rfl
-        · exact absurd b.2 h
+        · exact absurd b.property h
     obtain ⟨hδ0, hβ0⟩ := hall δ β hδs hβs hsum'
     rintro (a | b)
-    · have ha := hδ0 a.1; dsimp only [δ] at ha; split_ifs at ha with h
+    · have ha := hδ0 a.val; dsimp only [δ] at ha; split_ifs at ha with h
       · exact ha
-      · exact absurd a.2 h
-    · have hb := hβ0 b.1; dsimp only [β] at hb; split_ifs at hb with h
+      · exact absurd a.property h
+    · have hb := hβ0 b.val; dsimp only [β] at hb; split_ifs at hb with h
       · exact hb
-      · exact absurd b.2 h
-  · let c := Sum.elim (fun a : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ δ a.1)
-      (fun b : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ β b.1)
-    have hsum' : ∑ k, c k • Sum.elim
-        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
-        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x) k = 0 := by
-      rw [Fintype.sum_sum_type]; simp only [c, Sum.elim_inl, Sum.elim_inr]
-      rwa [sum_subtype_eq_sum_of_support _ δ (fun k ↦ fderiv ℝ (P.compG k) x) hδs,
-        sum_subtype_eq_sum_of_support _ β (fun k ↦ fderiv ℝ (P.compH k) x) hβs]
-    have hc0 := hli c hsum'
-    exact ⟨fun i ↦ if hi : i ∈ P.indexG x ∪ P.indexGH x then hc0 (Sum.inl ⟨i, hi⟩) else hδs i hi,
-      fun i ↦ if hi : i ∈ P.indexH x ∪ P.indexGH x then hc0 (Sum.inr ⟨i, hi⟩) else hβs i hi⟩
+      · exact absurd b.property h
+
+/-- Definitional unfolding of `Complementarity.MPEC.HasMPECMFCQ`. -/
+theorem hasMPECMFCQ_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
+    (P : MPEC E ι) (x : E) :
+    P.HasMPECMFCQ x =
+      (P.IsFeasible x ∧
+        ∀ (δ β : ι → ℝ),
+          (∀ i, i ∉ P.indexG x ∪ P.indexGH x → δ i = 0) →
+          (∀ i, i ∉ P.indexH x ∪ P.indexGH x → β i = 0) →
+          (∑ i, δ i • fderiv ℝ (P.compG i) x) + (∑ i, β i • fderiv ℝ (P.compH i) x) = 0 →
+          (∀ i, δ i = 0) ∧ (∀ i, β i = 0)) :=
+  propext (hasMPECMFCQ_iff P x)
 
 /-- Tightened-NLP characterization of `MPEC.HasMPECMFCQ`: `P.HasMPECMFCQ x` holds iff `x` is
 feasible for `P` and `P.tightenedNLP x` satisfies standard `NonlinearProgram.HasMFCQ` at `x`. -/
 theorem hasMPECMFCQ_iff_hasMFCQ_tightenedNLP
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] (P : MPEC E ι) (x : E) :
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (P : MPEC E ι) (x : E) :
     P.HasMPECMFCQ x ↔ P.IsFeasible x ∧ (P.tightenedNLP x).HasMFCQ x := by
   rw [hasMPECMFCQ_iff_linearIndependent, Optimization.NonlinearProgram.hasMFCQ_iff]
   have heq : (fun i ↦ fderiv ℝ ((P.tightenedNLP x).eqCon i) x) =
       Sum.elim
-        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
-        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x) := by
+        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.val) x)
+        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.val) x) := by
     funext k; cases k <;> rfl
   rw [heq]
   refine and_congr_right fun _ ↦
@@ -629,14 +643,12 @@ theorem hasMPECMFCQ_iff_hasMFCQ_tightenedNLP
 /-- `MPEC.HasMPECMFCQ` implies positive-linear independence of the active complementarity
 constraint Fréchet derivatives. -/
 theorem HasMPECMFCQ.positiveLinearIndependent
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] {P : MPEC E ι} {x : E}
-    [Fintype {i : ι // i ∈ P.indexG x ∪ P.indexGH x}]
-    [Fintype {i : ι // i ∈ P.indexH x ∪ P.indexGH x}]
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {P : MPEC E ι} {x : E}
     (hmfcq : P.HasMPECMFCQ x) :
     PositiveLinearIndependent
       (Sum.elim
-        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.1) x)
-        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.1) x)) :=
+        (fun i : {i : ι // i ∈ P.indexG x ∪ P.indexGH x} ↦ fderiv ℝ (P.compG i.val) x)
+        (fun i : {i : ι // i ∈ P.indexH x ∪ P.indexGH x} ↦ fderiv ℝ (P.compH i.val) x)) :=
   ((P.hasMPECMFCQ_iff_linearIndependent x).1 hmfcq).2.positiveLinearIndependent
 
 /-- Equivalent gradient formulation of `MPEC.HasMPECMFCQ` on a complete real inner product space. -/
@@ -667,10 +679,11 @@ variable {E ι : Type*}
 
 /-- The **Scholtes global relaxation** nonlinear program associated with `P : MPEC E ι` at
 relaxation parameter `t : ℝ`, replacing `G_i(x) H_i(x) = 0` by `t - G_i(x) H_i(x) ≥ 0`. -/
+@[expose]
 def scholtesNLP (P : MPEC E ι) (t : ℝ) : Optimization.NonlinearProgram E Empty (ι ⊕ ι ⊕ ι) where
-  obj := P.obj
-  eqCon := Empty.elim
-  ineqCon := Sum.elim P.compG (Sum.elim P.compH (fun i x ↦ t - P.compG i x * P.compH i x))
+  obj := (P.scholtesRelaxation t).obj
+  eqCon := (P.scholtesRelaxation t).eqCon
+  ineqCon := fun s ↦ (P.scholtesRelaxation t).ineqCon (Sum.inr s)
 
 /-- Definitional unfolding of `Complementarity.MPEC.scholtesNLP`. -/
 theorem scholtesNLP_def (P : MPEC E ι) (t : ℝ) :
@@ -739,7 +752,7 @@ theorem fderiv_scholtesNLP_prod [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hG : DifferentiableAt ℝ (P.compG i) x) (hH : DifferentiableAt ℝ (P.compH i) x) :
     fderiv ℝ (fun y ↦ t - P.compG i y * P.compH i y) x =
       -(P.compH i x • fderiv ℝ (P.compG i) x + P.compG i x • fderiv ℝ (P.compH i) x) :=
-  (P.hasFDerivAt_scholtesNLP_prod t i hG.hasFDerivAt hH.hasFDerivAt).fderiv
+  P.fderiv_scholtesRelaxation_prod t i hG hH
 
 end ScholtesNLP
 
@@ -750,6 +763,7 @@ variable {E ι : Type*}
 
 /-- An MPEC is **affine** if its objective and all complementarity constraint functions are
 continuous affine functionals (`x ↦ L x + a` with `L : StrongDual ℝ E`). -/
+@[expose]
 def IsAffine [SeminormedAddCommGroup E] [NormedSpace ℝ E] (P : MPEC E ι) : Prop :=
   (∃ (c : StrongDual ℝ E) (c₀ : ℝ), P.obj = fun x ↦ c x + c₀) ∧
   (∀ i, ∃ (p : StrongDual ℝ E) (a : ℝ), P.compG i = fun x ↦ p x + a) ∧
@@ -899,11 +913,14 @@ MPEC-MFCQ at `v`, there exist a neighborhood `N ∈ 𝓝 v` and `tBar > 0` such 
 relaxation `P.scholtesNLP t` satisfies `HasMFCQ` at every feasible point `y ∈ N` for every
 `t ∈ (0, tBar)`. -/
 theorem exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite ι]
     {P : MPEC E ι} (hAff : P.IsAffine) {v : E} (hmfcq : P.HasMPECMFCQ v) :
     ∃ N ∈ 𝓝 v, ∃ tBar : ℝ, 0 < tBar ∧
       ∀ t ∈ Set.Ioo (0 : ℝ) tBar, ∀ y ∈ N,
         (P.scholtesNLP t).IsFeasible y → (P.scholtesNLP t).HasMFCQ y := by
+  let := Fintype.ofFinite ι
+  obtain ⟨hv_feas, hmfcq_lin⟩ := (P.hasMPECMFCQ_iff v).1 hmfcq
+  have hv_coords := (P.isFeasible_iff v).1 hv_feas
   let N : Set E :=
     {y | (∀ i, 0 < P.compG i v → (2 / 3 : ℝ) * P.compG i v < P.compG i y) ∧
          (∀ i, 0 < P.compH i v → (2 / 3 : ℝ) * P.compH i v < P.compH i y)}
@@ -922,22 +939,22 @@ theorem exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ
       scholtesNLP_ineqCon_inr_inr, P.fderiv_scholtesNLP_prod t _ (hAff.differentiableAt_compG _ y)
         (hAff.differentiableAt_compH _ y), add_assoc, lamG, lamH, η] using hsum
   have hlamG_supp : ∀ i, i ∉ P.indexG v ∪ P.indexGH v → lamG i = 0 := fun i hi ↦ by
-    have hGpos : 0 < P.compG i v := lt_of_le_of_ne (hmfcq.1 i).1 fun h0 ↦
-      hi ((P.mem_indexG_union_indexGH_iff hmfcq.1).2 h0.symm)
+    have hGpos : 0 < P.compG i v := lt_of_le_of_ne (hv_coords i).1 fun h0 ↦
+      hi ((P.mem_indexG_union_indexGH_iff hv_feas).2 h0.symm)
     exact hlam_act (Sum.inl i) (by simp [(lt_trans (by positivity) (hyN.1 i hGpos)).ne'])
   have hlamH_supp : ∀ i, i ∉ P.indexH v ∪ P.indexGH v → lamH i = 0 := fun i hi ↦ by
-    have hHpos : 0 < P.compH i v := lt_of_le_of_ne (hmfcq.1 i).2.1 fun h0 ↦
-      hi ((P.mem_indexH_union_indexGH_iff hmfcq.1).2 h0.symm)
+    have hHpos : 0 < P.compH i v := lt_of_le_of_ne (hv_coords i).2.1 fun h0 ↦
+      hi ((P.mem_indexH_union_indexGH_iff hv_feas).2 h0.symm)
     exact hlam_act (Sum.inr (Sum.inl i)) (by simp [(lt_trans (by positivity) (hyN.2 i hHpos)).ne'])
   have hlamG_diff : ∀ i, lamG i * (P.compG i y - P.compG i v) = 0 := fun i ↦ by
     by_cases hGy0 : P.compG i y = 0
-    · rcases (hmfcq.1 i).1.eq_or_lt with h | hpos
+    · rcases (hv_coords i).1.eq_or_lt with h | hpos
       · rw [hGy0, ← h, sub_self, mul_zero]
       · linarith [hyN.1 i hpos]
     · rw [show lamG i = 0 from hlam_act (Sum.inl i) (by simp [hGy0]), zero_mul]
   have hlamH_diff : ∀ i, lamH i * (P.compH i y - P.compH i v) = 0 := fun i ↦ by
     by_cases hHy0 : P.compH i y = 0
-    · rcases (hmfcq.1 i).2.1.eq_or_lt with h | hpos
+    · rcases (hv_coords i).2.1.eq_or_lt with h | hpos
       · rw [hHy0, ← h, sub_self, mul_zero]
       · linarith [hyN.2 i hpos]
     · rw [show lamH i = 0 from hlam_act (Sum.inr (Sum.inl i)) (by simp [hHy0]), zero_mul]
@@ -952,7 +969,7 @@ theorem exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ
   have hη_sum_zero : ∑ i : ι, (1 / 2 : ℝ) * (η i * t) = 0 :=
     le_antisymm (by
       rw [← heval_sum]
-      exact Finset.sum_le_sum fun i _ ↦ scholtes_eta_term_ge_half hmfcq.1 ht.1 (hyN.1 i) (hyN.2 i)
+      exact Finset.sum_le_sum fun i _ ↦ scholtes_eta_term_ge_half hv_feas ht.1 (hyN.1 i) (hyN.2 i)
         hyFeas (hlam_nn (Sum.inr (Sum.inr i))) fun hne ↦ hlam_act (Sum.inr (Sum.inr i)) hne)
       (Finset.sum_nonneg fun i _ ↦ mul_nonneg (by norm_num)
         (mul_nonneg (hlam_nn (Sum.inr (Sum.inr i))) ht.1.le))
@@ -971,7 +988,7 @@ theorem exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ
         ∑ i : ι, lamH i • fderiv ℝ (P.compH i) v :=
       Finset.sum_congr rfl fun i _ ↦ by rw [hAff.fderiv_compH_const i y v]
     rwa [hG_eq, hH_eq] at hsum_exp
-  obtain ⟨hG0, hH0⟩ := hmfcq.2 lamG lamH hlamG_supp hlamH_supp hsum_v
+  obtain ⟨hG0, hH0⟩ := hmfcq_lin lamG lamH hlamG_supp hlamH_supp hsum_v
   rintro (i | i | i) <;> [exact hG0 i; exact hH0 i; exact hη_zero i]
 
 /-- **Convergence of Scholtes global relaxation to C-stationary points (affine MPECs)**:
@@ -988,268 +1005,46 @@ theorem isCStationary_of_tendsto_isKKTPoint_scholtesNLP
     P.IsCStationary v := by
   classical
   choose μSeq lamSeq hkktSeq using hkkt
-  let lamG : ℕ → ι → ℝ := fun k i ↦ lamSeq k (Sum.inl i)
-  let lamH : ℕ → ι → ℝ := fun k i ↦ lamSeq k (Sum.inr (Sum.inl i))
-  let η : ℕ → ι → ℝ := fun k i ↦ lamSeq k (Sum.inr (Sum.inr i))
-  have hv_feas : P.IsFeasible v := fun i ↦ by
-    have hGk := (hAff.continuous_compG i).continuousAt.tendsto.comp hv_tendsto
-    have hHk := (hAff.continuous_compH i).continuousAt.tendsto.comp hv_tendsto
-    have hGv_nn : 0 ≤ P.compG i v := ge_of_tendsto' hGk fun k ↦
-      ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).1
-    have hHv_nn : 0 ≤ P.compH i v := ge_of_tendsto' hHk fun k ↦
-      ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).2.1
-    have hle : P.compG i v * P.compH i v ≤ 0 := le_of_tendsto_of_tendsto' (hGk.mul hHk) ht_zero
-      fun k ↦ ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).2.2
-    exact ⟨hGv_nn, hHv_nn, le_antisymm hle (mul_nonneg hGv_nn hHv_nn)⟩
-  obtain ⟨K₀, hK₀⟩ := Filter.eventually_atTop.1
-    (hv_tendsto.eventually (eventually_two_thirds_nhds hAff v))
-  let c : StrongDual ℝ E := fderiv ℝ P.obj v
-  let p : ι → StrongDual ℝ E := fun i ↦ fderiv ℝ (P.compG i) v
-  let q : ι → StrongDual ℝ E := fun i ↦ fderiv ℝ (P.compH i) v
-  have hstat_eq : ∀ k : ℕ,
-      c = (∑ i : ι, (lamG k i - η k i * P.compH i (vSeq k)) • p i) +
-          (∑ i : ι, (lamH k i - η k i * P.compG i (vSeq k)) • q i) := fun k ↦ by
-    have hstat := (hkktSeq k).stationarity
-    simp only [scholtesNLP_obj, Finset.univ_eq_empty, Finset.sum_empty, sub_zero] at hstat
-    have hc_eq := sub_eq_zero.1 hstat
-    rw [hAff.fderiv_obj_const (vSeq k) v, Fintype.sum_sum_type, Fintype.sum_sum_type] at hc_eq
-    simp only [scholtesNLP_ineqCon_inl, scholtesNLP_ineqCon_inr_inl, scholtesNLP_ineqCon_inr_inr,
-      P.fderiv_scholtesNLP_prod (t k) _ (hAff.differentiableAt_compG _ (vSeq k))
-        (hAff.differentiableAt_compH _ (vSeq k))] at hc_eq
-    have hGc : ∀ i, fderiv ℝ (P.compG i) (vSeq k) = p i := fun i ↦ hAff.fderiv_compG_const i _ v
-    have hHc : ∀ i, fderiv ℝ (P.compH i) (vSeq k) = q i := fun i ↦ hAff.fderiv_compH_const i _ v
-    simp only [hGc, hHc, smul_neg, smul_add, smul_smul, Finset.sum_neg_distrib,
-      Finset.sum_add_distrib] at hc_eq
-    dsimp only [c]; rw [hc_eq]
-    simp only [sub_smul, Finset.sum_sub_distrib, lamG, lamH, η]; abel
-  have hηt_tendsto : ∀ i : ι, Tendsto (fun k ↦ η k i * t k) atTop (𝓝 0) := fun i ↦ by
-    have hsub : Tendsto (fun k ↦ vSeq k - v) atTop (𝓝 0) := by
-      simpa [sub_self] using hv_tendsto.sub (tendsto_const_nhds (x := v))
-    have hc0 : Tendsto (fun k ↦ c (vSeq k - v)) atTop (𝓝 0) :=
-      (c.continuous.continuousAt.tendsto.comp hsub).trans (by rw [map_zero])
-    have hupper : Tendsto (fun k ↦ (-2 : ℝ) * c (vSeq k - v)) atTop (𝓝 0) := by
-      simpa only [mul_zero] using (tendsto_const_nhds (x := (-2 : ℝ))).mul hc0
-    refine squeeze_zero' (Eventually.of_forall fun k ↦
-        mul_nonneg ((hkktSeq k).2.1 (Sum.inr (Sum.inr i))) (ht_pos k).le)
-      (Filter.eventually_atTop.2 ⟨K₀, fun k hk ↦ ?_⟩) hupper
-    have hlamG_diff : ∀ j, lamG k j * (P.compG j (vSeq k) - P.compG j v) = 0 := fun j ↦ by
-      by_cases hG0 : P.compG j (vSeq k) = 0
-      · rcases (hv_feas j).1.eq_or_lt with h | hpos
-        · rw [hG0, ← h, sub_self, mul_zero]
-        · linarith [(hK₀ k hk).1 j hpos]
-      · rw [show lamG k j = 0 from (hkktSeq k).lam_eq_zero_of_not_mem_activeSet (j := Sum.inl j)
-          (by simp [hG0]), zero_mul]
-    have hlamH_diff : ∀ j, lamH k j * (P.compH j (vSeq k) - P.compH j v) = 0 := fun j ↦ by
-      by_cases hH0 : P.compH j (vSeq k) = 0
-      · rcases (hv_feas j).2.1.eq_or_lt with h | hpos
-        · rw [hH0, ← h, sub_self, mul_zero]
-        · linarith [(hK₀ k hk).2 j hpos]
-      · rw [show lamH k j = 0 from (hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-          (j := Sum.inr (Sum.inl j)) (by simp [hH0]), zero_mul]
-    have hcv : c (vSeq k - v) =
-        - ∑ j : ι, η k j * (P.compH j (vSeq k) * (P.compG j (vSeq k) - P.compG j v) +
-          P.compG j (vSeq k) * (P.compH j (vSeq k) - P.compH j v)) := by
-      have h0 := congr_arg (fun L : StrongDual ℝ E ↦ L (vSeq k - v)) (hstat_eq k)
-      simp only [add_apply, sum_apply, smul_apply, smul_eq_mul, p, q, hAff.fderiv_compG_sub,
-        hAff.fderiv_compH_sub] at h0
-      rw [h0, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by linear_combination hlamG_diff j + hlamH_diff j
-    have hsingle : (1 / 2 : ℝ) * (η k i * t k) ≤ ∑ j : ι, (1 / 2 : ℝ) * (η k j * t k) :=
-      Finset.single_le_sum (fun j _ ↦ mul_nonneg (by norm_num)
-        (mul_nonneg ((hkktSeq k).2.1 (Sum.inr (Sum.inr j))) (ht_pos k).le)) (Finset.mem_univ i)
-    have hsum_le : ∑ j : ι, (1 / 2 : ℝ) * (η k j * t k) ≤ -c (vSeq k - v) := by
-      rw [hcv, neg_neg]
-      exact Finset.sum_le_sum fun j _ ↦ scholtes_eta_term_ge_half hv_feas (ht_pos k)
-        ((hK₀ k hk).1 j) ((hK₀ k hk).2 j) (hkktSeq k).1 ((hkktSeq k).2.1 (Sum.inr (Sum.inr j)))
-        fun hne ↦ (hkktSeq k).lam_eq_zero_of_not_mem_activeSet (j := Sum.inr (Sum.inr j)) hne
-    linarith
-  have hηG_tendsto : ∀ i ∈ P.indexG v, Tendsto (fun k ↦ η k i * P.compG i (vSeq k)) atTop (𝓝 0) :=
-    fun i hi ↦ by
-      have hdenom : 0 < (2 / 3 : ℝ) * P.compH i v := mul_pos (by norm_num) hi.2
-      refine squeeze_zero'
-        (Eventually.of_forall fun k ↦ mul_nonneg ((hkktSeq k).2.1 (Sum.inr (Sum.inr i)))
-          ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).1)
-        (Filter.eventually_atTop.2 ⟨K₀, fun k hk ↦ ?_⟩)
-        (by simpa [zero_div] using (hηt_tendsto i).div_const ((2 / 3 : ℝ) * P.compH i v))
-      rcases ((hkktSeq k).2.1 (Sum.inr (Sum.inr i))).eq_or_lt with hη0 | hηpos
-      · rw [show η k i = 0 from hη0.symm]; simp
-      · have hact : P.compG i (vSeq k) * P.compH i (vSeq k) = t k := (sub_eq_zero.1 <| by_contra
-          fun hne ↦ hηpos.ne' ((hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-            (j := Sum.inr (Sum.inr i)) hne)).symm
-        rw [le_div_iff₀ hdenom]
-        calc η k i * P.compG i (vSeq k) * ((2 / 3 : ℝ) * P.compH i v)
-            ≤ η k i * P.compG i (vSeq k) * P.compH i (vSeq k) :=
-              mul_le_mul_of_nonneg_left ((hK₀ k hk).2 i hi.2).le (mul_nonneg hηpos.le
-                ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).1)
-          _ = η k i * t k := by rw [mul_assoc, hact]
-  have hηH_tendsto : ∀ i ∈ P.indexH v, Tendsto (fun k ↦ η k i * P.compH i (vSeq k)) atTop (𝓝 0) :=
-    fun i hi ↦ by
-      have hdenom : 0 < (2 / 3 : ℝ) * P.compG i v := mul_pos (by norm_num) hi.1
-      refine squeeze_zero'
-        (Eventually.of_forall fun k ↦ mul_nonneg ((hkktSeq k).2.1 (Sum.inr (Sum.inr i)))
-          ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).2.1)
-        (Filter.eventually_atTop.2 ⟨K₀, fun k hk ↦ ?_⟩)
-        (by simpa [zero_div] using (hηt_tendsto i).div_const ((2 / 3 : ℝ) * P.compG i v))
-      rcases ((hkktSeq k).2.1 (Sum.inr (Sum.inr i))).eq_or_lt with hη0 | hηpos
-      · rw [show η k i = 0 from hη0.symm]; simp
-      · have hact : P.compG i (vSeq k) * P.compH i (vSeq k) = t k := (sub_eq_zero.1 <| by_contra
-          fun hne ↦ hηpos.ne' ((hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-            (j := Sum.inr (Sum.inr i)) hne)).symm
-        rw [le_div_iff₀ hdenom]
-        calc η k i * P.compH i (vSeq k) * ((2 / 3 : ℝ) * P.compG i v)
-            ≤ η k i * P.compH i (vSeq k) * P.compG i (vSeq k) :=
-              mul_le_mul_of_nonneg_left ((hK₀ k hk).1 i hi.1).le (mul_nonneg hηpos.le
-                ((P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i).2.1)
-          _ = η k i * t k := by rw [mul_assoc, mul_comm (P.compH i (vSeq k)), hact]
-  let Sseq : ℕ → Finset ι := fun k ↦ Finset.univ.filter fun i ↦ i ∈ P.indexGH v ∧ 0 < η k i
-  obtain ⟨S, hS_inf⟩ := Finite.exists_infinite_fiber (fun m : ℕ ↦ Sseq (m + K₀))
-  obtain ⟨ψ, hψ_mono, hψ_eq⟩ := Filter.extraction_of_frequently_atTop (Filter.frequently_atTop.2
-    fun N ↦ let ⟨m, hm_mem, hm_gt⟩ := (Set.infinite_coe_iff.1 hS_inf).exists_gt N
-      ⟨m, hm_gt.le, hm_mem⟩)
-  let φ : ℕ → ℕ := fun m ↦ ψ m + K₀
-  let g1 : ι → StrongDual ℝ E := fun i ↦
-    if i ∈ P.indexG v then p i else if i ∈ P.indexH v then q i else if i ∈ S then -p i else p i
-  let g2 : ι → StrongDual ℝ E := fun i ↦
-    if i ∈ P.indexG v then -p i else if i ∈ P.indexH v then -q i else if i ∈ S then -q i else q i
-  let gen : ι ⊕ ι → StrongDual ℝ E := Sum.elim g1 g2
-  let K_S : PointedCone ℝ (StrongDual ℝ E) := PointedCone.hull ℝ (Set.range gen)
-  let shift : ℕ → StrongDual ℝ E := fun k ↦
-    c + (∑ i : ι, (if i ∈ P.indexG v then η k i * P.compG i (vSeq k) else 0) • q i) +
-        (∑ i : ι, (if i ∈ P.indexH v then η k i * P.compH i (vSeq k) else 0) • p i)
-  have hshift_mem : ∀ m : ℕ, shift (φ m) ∈ K_S := fun m ↦ by
-    let k := φ m
-    have hk : K₀ ≤ k := Nat.le_add_left K₀ (ψ m)
-    have hSk : Sseq k = S := hψ_eq m
-    have hshift_eq : shift k =
-        ∑ i : ι, (((lamG k i - η k i * P.compH i (vSeq k)) • p i +
-            (lamH k i - η k i * P.compG i (vSeq k)) • q i) +
-          ((if i ∈ P.indexG v then η k i * P.compG i (vSeq k) else 0) • q i +
-            (if i ∈ P.indexH v then η k i * P.compH i (vSeq k) else 0) • p i)) := by
-      dsimp only [shift]; rw [hstat_eq k]; simp only [Finset.sum_add_distrib]; abel
-    rw [hshift_eq]
-    refine K_S.sum_mem fun i _ ↦ ?_
-    let term : StrongDual ℝ E :=
-      ((lamG k i - η k i * P.compH i (vSeq k)) • p i +
-        (lamH k i - η k i * P.compG i (vSeq k)) • q i) +
-      ((if i ∈ P.indexG v then η k i * P.compG i (vSeq k) else 0) • q i +
-        (if i ∈ P.indexH v then η k i * P.compH i (vSeq k) else 0) • p i)
-    change term ∈ K_S
-    have hg1 : g1 i ∈ K_S := PointedCone.subset_hull ⟨Sum.inl i, rfl⟩
-    have hg2 : g2 i ∈ K_S := PointedCone.subset_hull ⟨Sum.inr i, rfl⟩
-    have hfk := (P.isFeasible_scholtesNLP_iff (t k) (vSeq k)).1 (hkktSeq k).1 i
-    have hlamG_nn : 0 ≤ lamG k i := (hkktSeq k).2.1 (Sum.inl i)
-    have hlamH_nn : 0 ≤ lamH k i := (hkktSeq k).2.1 (Sum.inr (Sum.inl i))
-    have hη_nn : 0 ≤ η k i := (hkktSeq k).2.1 (Sum.inr (Sum.inr i))
-    rcases mem_index_trichotomy hv_feas i with hG | hH | hGH
-    · have hnotH : i ∉ P.indexH v := Set.disjoint_left.1 (P.disjoint_indexG_indexH v) hG
-      have hlamH0 : lamH k i = 0 := (hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-        (j := Sum.inr (Sum.inl i))
-        (by simp [(lt_trans (mul_pos (by norm_num) hG.2) ((hK₀ k hk).2 i hG.2)).ne'])
-      have hterm : term = lamG k i • g1 i + (η k i * P.compH i (vSeq k)) • g2 i := by
-        simp only [term, g1, g2, hG, hnotH, ite_true, ite_false, hlamH0, zero_sub, zero_smul,
-          add_zero, sub_smul, smul_neg, neg_smul]; abel
-      rw [hterm]
-      exact K_S.add_mem (PointedCone.smul_mem K_S hlamG_nn hg1)
-        (PointedCone.smul_mem K_S (mul_nonneg hη_nn hfk.2.1) hg2)
-    · have hnotG : i ∉ P.indexG v := Set.disjoint_right.1 (P.disjoint_indexG_indexH v) hH
-      have hlamG0 : lamG k i = 0 := (hkktSeq k).lam_eq_zero_of_not_mem_activeSet (j := Sum.inl i)
-        (by simp [(lt_trans (mul_pos (by norm_num) hH.1) ((hK₀ k hk).1 i hH.1)).ne'])
-      have hterm : term = lamH k i • g1 i + (η k i * P.compG i (vSeq k)) • g2 i := by
-        simp only [term, g1, g2, hH, hnotG, ite_true, ite_false, hlamG0, zero_sub, zero_smul,
-          zero_add, sub_smul, smul_neg, neg_smul]; abel
-      rw [hterm]
-      exact K_S.add_mem (PointedCone.smul_mem K_S hlamH_nn hg1)
-        (PointedCone.smul_mem K_S (mul_nonneg hη_nn hfk.1) hg2)
-    · have hnotG : i ∉ P.indexG v := Set.disjoint_right.1 (P.disjoint_indexG_indexGH v) hGH
-      have hnotH : i ∉ P.indexH v := Set.disjoint_right.1 (P.disjoint_indexH_indexGH v) hGH
-      by_cases hiS : i ∈ S
-      · have hηpos : 0 < η k i := (Finset.mem_filter.1 (by rwa [hSk] : i ∈ Sseq k)).2.2
-        have hact : P.compG i (vSeq k) * P.compH i (vSeq k) = t k := (sub_eq_zero.1 <| by_contra
-          fun hne ↦ hηpos.ne' ((hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-            (j := Sum.inr (Sum.inr i)) hne)).symm
-        have hGy_pos : 0 < P.compG i (vSeq k) := lt_of_le_of_ne hfk.1 fun h0 ↦ by
-          rw [← h0, zero_mul] at hact; linarith [ht_pos k]
-        have hHy_pos : 0 < P.compH i (vSeq k) := lt_of_le_of_ne hfk.2.1 fun h0 ↦ by
-          rw [← h0, mul_zero] at hact; linarith [ht_pos k]
-        have hlamG0 : lamG k i = 0 := (hkktSeq k).lam_eq_zero_of_not_mem_activeSet (j := Sum.inl i)
-          (by simp [hGy_pos.ne'])
-        have hlamH0 : lamH k i = 0 := (hkktSeq k).lam_eq_zero_of_not_mem_activeSet
-          (j := Sum.inr (Sum.inl i)) (by simp [hHy_pos.ne'])
-        have hterm : term = (η k i * P.compH i (vSeq k)) • g1 i +
-            (η k i * P.compG i (vSeq k)) • g2 i := by
-          simp only [term, g1, g2, hnotG, hnotH, hiS, ite_true, ite_false, hlamG0, hlamH0, zero_sub,
-            zero_smul, add_zero, smul_neg, neg_smul]
-        rw [hterm]
-        exact K_S.add_mem (PointedCone.smul_mem K_S (mul_nonneg hη_nn hfk.2.1) hg1)
-          (PointedCone.smul_mem K_S (mul_nonneg hη_nn hfk.1) hg2)
-      · have hη0 : η k i = 0 := hη_nn.eq_or_lt.elim Eq.symm fun hpos ↦
-          absurd (hSk ▸ Finset.mem_filter.2 ⟨Finset.mem_univ i, hGH, hpos⟩) hiS
-        have hterm : term = lamG k i • g1 i + lamH k i • g2 i := by
-          simp only [term, g1, g2, hnotG, hnotH, hiS, ite_false, hη0, zero_mul, sub_zero, zero_smul,
-            add_zero]
-        rw [hterm]
-        exact K_S.add_mem (PointedCone.smul_mem K_S hlamG_nn hg1)
-          (PointedCone.smul_mem K_S hlamH_nn hg2)
-  have hshift_tendsto : Tendsto (fun m ↦ shift (φ m)) atTop (𝓝 c) := by
-    have hsumG : Tendsto (fun k ↦
-        ∑ i : ι, (if i ∈ P.indexG v then η k i * P.compG i (vSeq k) else 0) • q i)
-        atTop (𝓝 0) := by
-      have h0 : (0 : StrongDual ℝ E) = ∑ _i : ι, (0 : StrongDual ℝ E) := by simp
-      rw [h0]
-      refine tendsto_finsetSum Finset.univ fun i _ ↦ ?_
-      by_cases hi : i ∈ P.indexG v
-      · simpa only [hi, ite_true, zero_smul] using (hηG_tendsto i hi).smul_const (q i)
-      · simp only [hi, ite_false, zero_smul]; exact tendsto_const_nhds
-    have hsumH : Tendsto (fun k ↦
-        ∑ i : ι, (if i ∈ P.indexH v then η k i * P.compH i (vSeq k) else 0) • p i)
-        atTop (𝓝 0) := by
-      have h0 : (0 : StrongDual ℝ E) = ∑ _i : ι, (0 : StrongDual ℝ E) := by simp
-      rw [h0]
-      refine tendsto_finsetSum Finset.univ fun i _ ↦ ?_
-      by_cases hi : i ∈ P.indexH v
-      · simpa only [hi, ite_true, zero_smul] using (hηH_tendsto i hi).smul_const (p i)
-      · simp only [hi, ite_false, zero_smul]; exact tendsto_const_nhds
-    exact (by simpa [shift] using (tendsto_const_nhds.add hsumG).add hsumH :
-      Tendsto shift atTop (𝓝 c)).comp (hψ_mono.add_const K₀).tendsto_atTop
-  have hc_mem : c ∈ K_S := (isClosed_pointedCone_of_fg
-    (Submodule.fg_span (Set.finite_range gen))).mem_of_tendsto hshift_tendsto
-    (Eventually.of_forall hshift_mem)
-  obtain ⟨coeff, hcoeff⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).1 hc_mem
-  let a : ι → ℝ := fun i ↦ (coeff (Sum.inl i) : ℝ)
-  let b : ι → ℝ := fun i ↦ (coeff (Sum.inr i) : ℝ)
-  have hc_comb : ∑ i : ι, (a i • g1 i + b i • g2 i) = c := by
-    rw [Finset.sum_add_distrib]; rw [Fintype.sum_sum_type] at hcoeff
-    simpa [a, b, gen, Nonneg.coe_smul] using hcoeff
-  let γ : ι → ℝ := fun i ↦
-    if i ∈ P.indexG v then a i - b i else if i ∈ P.indexH v then 0 else if i ∈ S then -a i else a i
-  let ν : ι → ℝ := fun i ↦
-    if i ∈ P.indexG v then 0 else if i ∈ P.indexH v then a i - b i else if i ∈ S then -b i else b i
-  refine ⟨hv_feas, γ, ν, ?_, ?_, ?_, ?_⟩
-  · have hsum_eq : (∑ i : ι, γ i • p i) + (∑ i : ι, ν i • q i) = c := by
-      rw [← hc_comb, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      by_cases hG : i ∈ P.indexG v
-      · simp only [γ, ν, g1, g2, hG, ite_true, zero_smul, add_zero, smul_neg]
-        rw [sub_smul, sub_eq_add_neg]
-      · by_cases hH : i ∈ P.indexH v
-        · simp only [γ, ν, g1, g2, hG, hH, ite_true, ite_false, zero_smul, zero_add, smul_neg]
-          rw [sub_smul, sub_eq_add_neg]
-        · by_cases hiS : i ∈ S <;>
-            simp only [γ, ν, g1, g2, hG, hH, hiS, ite_true, ite_false, neg_smul, smul_neg]
-    change c - (∑ i : ι, γ i • p i) - (∑ i : ι, ν i • q i) = 0
-    rw [sub_sub, hsum_eq, sub_self]
-  · intro i hi
-    have hnotG : i ∉ P.indexG v := Set.disjoint_right.1 (P.disjoint_indexG_indexH v) hi
-    simp only [γ, hnotG, hi, ite_false, ite_true]
-  · intro i hi; simp only [ν, hi, ite_true]
-  · intro i hi
-    have hnotG : i ∉ P.indexG v := Set.disjoint_right.1 (P.disjoint_indexG_indexGH v) hi
-    have hnotH : i ∉ P.indexH v := Set.disjoint_right.1 (P.disjoint_indexH_indexGH v) hi
-    by_cases hiS : i ∈ S
-    · simp only [γ, ν, hnotG, hnotH, hiS, ite_true, ite_false, neg_mul_neg]
-      exact mul_nonneg (coeff (Sum.inl i)).2 (coeff (Sum.inr i)).2
-    · simp only [γ, ν, hnotG, hnotH, hiS, ite_false]
-      exact mul_nonneg (coeff (Sum.inl i)).2 (coeff (Sum.inr i)).2
+  obtain ⟨obj', c₀, hobj_eq⟩ := hAff.1
+  choose G' aG hG_eq using hAff.2.1
+  choose H' bH hH_eq using hAff.2.2
+  have hobj_aff : ∀ x y, P.obj x - P.obj y = obj' (x - y) := fun x y ↦ by
+    rw [hobj_eq, map_sub]; ring
+  have hG_aff : ∀ i x y, P.compG i x - P.compG i y = G' i (x - y) := fun i x y ↦ by
+    rw [hG_eq i, map_sub]; ring
+  have hH_aff : ∀ i x y, P.compH i x - P.compH i y = H' i (x - y) := fun i x y ↦ by
+    rw [hH_eq i, map_sub]; ring
+  have hkktLift : ∀ k, (P.scholtesRelaxation (t k)).IsKKTPoint
+      (vSeq k) Empty.elim (Sum.elim Empty.elim (lamSeq k)) := fun k ↦ by
+    refine ⟨⟨fun j ↦ j.elim, ?_⟩, ?_, ?_, ?_⟩
+    · rintro (j | s)
+      · exact j.elim
+      · exact (hkktSeq k).1.2 s
+    · rintro (j | s)
+      · exact j.elim
+      · exact (hkktSeq k).2.1 s
+    · rintro (j | s)
+      · exact j.elim
+      · exact (hkktSeq k).2.2.1 s
+    · have hst := (hkktSeq k).2.2.2
+      have hin1 : ∀ i, (P.scholtesRelaxation (t k)).ineqCon (.inr (.inl i)) = P.compG i :=
+        fun _ ↦ rfl
+      have hin2 : ∀ i, (P.scholtesRelaxation (t k)).ineqCon (.inr (.inr (.inl i))) = P.compH i :=
+        fun _ ↦ rfl
+      have hin3 : ∀ i, (P.scholtesRelaxation (t k)).ineqCon (.inr (.inr (.inr i))) =
+          fun x ↦ t k - P.compG i x * P.compH i x := fun _ ↦ rfl
+      simp only [scholtesNLP_obj, scholtesNLP_eqCon, Finset.univ_eq_empty, Finset.sum_empty,
+        sub_zero, Fintype.sum_sum_type, scholtesNLP_ineqCon_inl, scholtesNLP_ineqCon_inr_inl,
+        scholtesNLP_ineqCon_inr_inr] at hst
+      simpa only [Optimization.MPEC.scholtesRelaxation_obj,
+        Optimization.MPEC.scholtesRelaxation_eqCon, Finset.univ_eq_empty, Finset.sum_empty,
+        sub_zero, Fintype.sum_sum_type, zero_add, Sum.elim_inr, hin1, hin2, hin3] using hst
+  obtain ⟨_, lamStar, γStar, νStar, hC⟩ := Optimization.MPEC.isCStationary_of_scholtes_affine P
+    (obj' := obj') (ineq' := Empty.elim) (G' := G') (H' := H')
+    hobj_aff (fun j ↦ j.elim) hG_aff hH_aff ht_pos ht_zero hv_tendsto hkktLift
+  have hlamStar : lamStar = Empty.elim := funext fun j ↦ j.elim
+  subst hlamStar
+  exact ⟨γStar, νStar, hC⟩
 
 end AffineScholtes
 
@@ -1281,25 +1076,28 @@ theorem exists_affineMPEC_mpecMFCQ_cStationary_fin2 :
         ∃ N ∈ 𝓝 v, ∃ tBar : ℝ, 0 < tBar ∧
           ∀ t ∈ Set.Ioo (0 : ℝ) tBar, ∀ y ∈ N,
             (P.scholtesNLP t).IsFeasible y → (P.scholtesNLP t).HasMFCQ y := by
-  let P : MPEC R2 (Fin 1) := ⟨fun x ↦ x 0 + x 1, fun _ x ↦ x 0, fun _ x ↦ x 1⟩
+  let P : MPEC R2 (Fin 1) := MPEC.mk (fun x ↦ x 0 + x 1) (fun _ x ↦ x 0) (fun _ x ↦ x 1)
   have hAff : P.IsAffine :=
-    ⟨⟨proj2 0 + proj2 1, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 1, 0, funext fun x ↦ by simp [P]⟩⟩
-  have hfeas : P.IsFeasible 0 := fun _ ↦ by simp [P]
+    ⟨⟨proj2 0 + proj2 1, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 1, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩⟩
+  have hfeas : P.IsFeasible 0 := (P.isFeasible_iff 0).2 fun _ ↦ by simp [P, MPEC.mk]
   have hfderiv_obj : fderiv ℝ P.obj 0 = proj2 0 + proj2 1 :=
     ((proj2 0).hasFDerivAt.add (proj2 1).hasFDerivAt).fderiv
-  have hmfcq : P.HasMPECMFCQ 0 := by
+  have hmfcq : P.HasMPECMFCQ 0 := (P.hasMPECMFCQ_iff 0).2 <| by
     refine ⟨hfeas, fun δ β _ _ hsum ↦ ?_⟩
-    have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by simpa [P, fderiv_coord2] using hsum
+    have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by
+      simpa [P, MPEC.mk, fderiv_coord2] using hsum
     have hδ0 : δ 0 = 0 := by
       simpa [proj2_apply, e0] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e0) hsum'
     have hβ0 : β 0 = 0 := by
       simpa [proj2_apply, e1] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e1) hsum'
     exact ⟨fun i ↦ by fin_cases i; exact hδ0, fun i ↦ by fin_cases i; exact hβ0⟩
-  have hcstat : P.IsCStationary 0 :=
-    ⟨hfeas, fun _ ↦ 1, fun _ ↦ 1, by simp [P, hfderiv_obj, fderiv_coord2],
-      fun i hi ↦ by simp [P] at hi, fun i hi ↦ by simp [P] at hi, fun _ _ ↦ by norm_num⟩
+  have hcstat : P.IsCStationary 0 := (P.isCStationary_iff 0).2
+    ⟨hfeas, fun _ ↦ 1, fun _ ↦ 1, by
+      rw [hfderiv_obj]; simp [P, MPEC.mk, fderiv_coord2],
+      fun i hi ↦ by simp [P, MPEC.mk] at hi,
+      fun i hi ↦ by simp [P, MPEC.mk] at hi, fun _ _ ↦ by norm_num⟩
   exact ⟨P, 0, hAff, hfeas, hmfcq, hcstat,
     P.exists_nhds_hasMFCQ_scholtesNLP_of_hasMPECMFCQ hAff hmfcq⟩
 
@@ -1309,25 +1107,28 @@ violate MPEC-MFCQ. -/
 theorem exists_affineMPEC_not_hasMPECMFCQ_fin2 :
     ∃ (P : MPEC (EuclideanSpace ℝ (Fin 2)) (Fin 2)) (v : EuclideanSpace ℝ (Fin 2)),
       P.IsAffine ∧ P.IsFeasible v ∧ ¬ P.HasMPECMFCQ v := by
-  let P : MPEC R2 (Fin 2) := ⟨fun x ↦ x 0, fun i x ↦ if i = 0 then x 0 else -x 0, fun _ _ ↦ 1⟩
+  let P : MPEC R2 (Fin 2) :=
+    MPEC.mk (fun x ↦ x 0) (fun i x ↦ if i = 0 then x 0 else -x 0) (fun _ _ ↦ 1)
   have hAff : P.IsAffine := by
-    refine ⟨⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩, fun i ↦ ?_,
-      fun _ ↦ ⟨0, 1, funext fun _ ↦ by simp [P]⟩⟩
+    refine ⟨⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩, fun i ↦ ?_,
+      fun _ ↦ ⟨0, 1, funext fun _ ↦ by simp [P, MPEC.mk]⟩⟩
     fin_cases i
-    · exact ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩
-    · exact ⟨-proj2 0, 0, funext fun x ↦ by simp [P]⟩
-  have hfeas : P.IsFeasible 0 := fun i ↦ by fin_cases i <;> simp [P]
+    · exact ⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩
+    · exact ⟨-proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩
+  have hfeas : P.IsFeasible 0 := (P.isFeasible_iff 0).2 fun i ↦ by
+    fin_cases i <;> simp [P, MPEC.mk]
   have hnot : ¬ P.HasMPECMFCQ 0 := fun hmfcq ↦ by
     have hG0 : fderiv ℝ (P.compG 0) 0 = proj2 0 := fderiv_coord2 0 0
     have hG1 : fderiv ℝ (P.compG 1) 0 = -proj2 0 := by
-      have heq : P.compG 1 = fun y : R2 ↦ (-proj2 0) y := funext fun y ↦ by simp [P]
+      have heq : P.compG 1 = fun y : R2 ↦ (-proj2 0) y := funext fun y ↦ by simp [P, MPEC.mk]
       rw [heq]; exact (-proj2 0).hasFDerivAt.fderiv
     have hsum : (∑ i : Fin 2, (1 : ℝ) • fderiv ℝ (P.compG i) 0) +
         (∑ i : Fin 2, (0 : ℝ) • fderiv ℝ (P.compH i) 0) = 0 := by
       simp [Fin.sum_univ_two, hG0, hG1]
     have hsuppG : ∀ i : Fin 2, i ∉ P.indexG 0 ∪ P.indexGH 0 → (1 : ℝ) = 0 := fun i hi ↦ by
-      exfalso; apply hi; left; fin_cases i <;> simp [P]
-    have h0 := (hmfcq.2 (fun _ ↦ 1) (fun _ ↦ 0) hsuppG (fun _ _ ↦ rfl) hsum).1 0
+      exfalso; apply hi; left; fin_cases i <;> simp [P, MPEC.mk]
+    have h0 := (((P.hasMPECMFCQ_iff 0).1 hmfcq).2
+      (fun _ ↦ 1) (fun _ ↦ 0) hsuppG (fun _ _ ↦ rfl) hsum).1 0
     norm_num at h0
   exact ⟨P, 0, hAff, hfeas, hnot⟩
 
@@ -1342,26 +1143,27 @@ theorem exists_affineMPEC_posLinIndep_not_hasMPECMFCQ_fin2 :
           (Sum.elim (fun i : Fin 1 ↦ fderiv ℝ (P.compG i) v)
             (fun i : Fin 1 ↦ fderiv ℝ (P.compH i) v)) ∧
         ¬ P.HasMPECMFCQ v := by
-  let P : MPEC R2 (Fin 1) := ⟨fun x ↦ x 0, fun _ x ↦ x 0, fun _ x ↦ x 0⟩
+  let P : MPEC R2 (Fin 1) := MPEC.mk (fun x ↦ x 0) (fun _ x ↦ x 0) (fun _ x ↦ x 0)
   have hAff : P.IsAffine :=
-    ⟨⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩⟩
-  have hfeas : P.IsFeasible 0 := fun _ ↦ by simp [P]
+    ⟨⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩⟩
+  have hfeas : P.IsFeasible 0 := (P.isFeasible_iff 0).2 fun _ ↦ by simp [P, MPEC.mk]
   have hpli : PositiveLinearIndependent
       (Sum.elim (fun i : Fin 1 ↦ fderiv ℝ (P.compG i) 0)
         (fun i : Fin 1 ↦ fderiv ℝ (P.compH i) 0)) := by
     refine positiveLinearIndependent_of_exists_pos_apply ⟨e0, fun k ↦ ?_⟩
-    rcases k with i | i <;> simp [P, fderiv_coord2, e0]
+    rcases k with i | i <;> simp [P, MPEC.mk, fderiv_coord2, e0]
   have hnot : ¬ P.HasMPECMFCQ 0 := fun hmfcq ↦ by
     have hsum : (∑ i : Fin 1, (1 : ℝ) • fderiv ℝ (P.compG i) 0) +
         (∑ i : Fin 1, (-1 : ℝ) • fderiv ℝ (P.compH i) 0) = 0 := by
-      simp [P, fderiv_coord2]
+      simp [P, MPEC.mk, fderiv_coord2]
     have hsuppG : ∀ i : Fin 1, i ∉ P.indexG 0 ∪ P.indexGH 0 → (1 : ℝ) = 0 := fun i hi ↦
-      absurd (Or.inr ⟨by simp [P], by simp [P]⟩) hi
+      absurd (Or.inr ⟨by simp [P, MPEC.mk], by simp [P, MPEC.mk]⟩) hi
     have hsuppH : ∀ i : Fin 1, i ∉ P.indexH 0 ∪ P.indexGH 0 → (-1 : ℝ) = 0 := fun i hi ↦
-      absurd (Or.inr ⟨by simp [P], by simp [P]⟩) hi
-    have h0 := (hmfcq.2 (fun _ ↦ 1) (fun _ ↦ -1) hsuppG hsuppH hsum).1 0
+      absurd (Or.inr ⟨by simp [P, MPEC.mk], by simp [P, MPEC.mk]⟩) hi
+    have h0 := (((P.hasMPECMFCQ_iff 0).1 hmfcq).2
+      (fun _ ↦ 1) (fun _ ↦ -1) hsuppG hsuppH hsum).1 0
     norm_num at h0
   exact ⟨P, 0, hAff, hfeas, hpli, hnot⟩
 
@@ -1371,26 +1173,28 @@ because the unique multipliers `(γ₀, ν₀) = (1, -1)` satisfy `γ₀ * ν₀
 theorem exists_affineMPEC_feasible_not_isCStationary_fin2 :
     ∃ (P : MPEC (EuclideanSpace ℝ (Fin 2)) (Fin 1)) (v : EuclideanSpace ℝ (Fin 2)),
       P.IsAffine ∧ P.IsFeasible v ∧ P.HasMPECMFCQ v ∧ ¬ P.IsCStationary v := by
-  let P : MPEC R2 (Fin 1) := ⟨fun x ↦ x 0 - x 1, fun _ x ↦ x 0, fun _ x ↦ x 1⟩
+  let P : MPEC R2 (Fin 1) := MPEC.mk (fun x ↦ x 0 - x 1) (fun _ x ↦ x 0) (fun _ x ↦ x 1)
   have hAff : P.IsAffine :=
-    ⟨⟨proj2 0 - proj2 1, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P]⟩,
-     fun _ ↦ ⟨proj2 1, 0, funext fun x ↦ by simp [P]⟩⟩
-  have hfeas : P.IsFeasible 0 := fun _ ↦ by simp [P]
+    ⟨⟨proj2 0 - proj2 1, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 0, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩,
+     fun _ ↦ ⟨proj2 1, 0, funext fun x ↦ by simp [P, MPEC.mk]⟩⟩
+  have hfeas : P.IsFeasible 0 := (P.isFeasible_iff 0).2 fun _ ↦ by simp [P, MPEC.mk]
   have hfderiv_obj : fderiv ℝ P.obj 0 = proj2 0 - proj2 1 :=
     ((proj2 0).hasFDerivAt.sub (proj2 1).hasFDerivAt).fderiv
-  have hmfcq : P.HasMPECMFCQ 0 := by
+  have hmfcq : P.HasMPECMFCQ 0 := (P.hasMPECMFCQ_iff 0).2 <| by
     refine ⟨hfeas, fun δ β _ _ hsum ↦ ?_⟩
-    have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by simpa [P, fderiv_coord2] using hsum
+    have hsum' : δ 0 • proj2 0 + β 0 • proj2 1 = 0 := by
+      simpa [P, MPEC.mk, fderiv_coord2] using hsum
     have hδ0 : δ 0 = 0 := by
       simpa [proj2_apply, e0] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e0) hsum'
     have hβ0 : β 0 = 0 := by
       simpa [proj2_apply, e1] using congr_arg (fun L : StrongDual ℝ R2 ↦ L e1) hsum'
     exact ⟨fun i ↦ by fin_cases i; exact hδ0, fun i ↦ by fin_cases i; exact hβ0⟩
-  have hnotC : ¬ P.IsCStationary 0 := by
-    rintro ⟨_, γ, ν, hstat, -, -, hbi⟩
+  have hnotC : ¬ P.IsCStationary 0 := fun hC ↦ by
+    obtain ⟨_, γ, ν, hstat, -, -, hbi⟩ := (P.isCStationary_iff 0).1 hC
     have hstat' : (proj2 0 - proj2 1) - γ 0 • proj2 0 - ν 0 • proj2 1 = 0 := by
-      simpa [P, hfderiv_obj, fderiv_coord2] using hstat
+      rw [hfderiv_obj] at hstat
+      simpa [P, MPEC.mk, fderiv_coord2] using hstat
     have hγ : γ 0 = 1 := by
       have h0 := congr_arg (fun L : StrongDual ℝ R2 ↦ L e0) hstat'
       simp only [sub_apply, smul_apply, zero_apply, smul_eq_mul, proj2_apply, e0] at h0
@@ -1399,7 +1203,7 @@ theorem exists_affineMPEC_feasible_not_isCStationary_fin2 :
       have h1 := congr_arg (fun L : StrongDual ℝ R2 ↦ L e1) hstat'
       simp only [sub_apply, smul_apply, zero_apply, smul_eq_mul, proj2_apply, e1] at h1
       norm_num at h1; linarith
-    have hprod := hbi 0 (by simp [P])
+    have hprod := hbi 0 (by simp [P, MPEC.mk])
     rw [hγ, hν] at hprod; norm_num at hprod
   exact ⟨P, 0, hAff, hfeas, hmfcq, hnotC⟩
 

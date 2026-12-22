@@ -82,6 +82,12 @@ characterization:
 - Classical half-line sum-of-squares and Gram-matrix SDP theory: F. Lukács, *Über die Darstellung
   nicht-negativer Polynome durch Quadrate*, Math. Z. 2 (1918), 295–305; M. Marshall, *Positive
   Polynomials and Sums of Squares*, AMS, 2008.
+
+## References
+
+* Zichang He, Zheng Zhang, *PoBO: A Polynomial Bounding Method for Chance-Constrained
+  Yield-Aware Optimization of Photonic ICs*, arXiv:2107.12593 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 namespace Optimization.SumOfSquares
@@ -512,11 +518,11 @@ section HankelSDP
 /-- The univariate Gram polynomial $\sum_{i, j = 0}^{n - 1} Y_{i, j} X^{i + j}$ associated to an
 $n \times n$ real matrix $Y \in \mathbb{R}^{n \times n}$. -/
 noncomputable def uniGramPoly {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) : ℝ[X] :=
-  ∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.1 + j.1)
+  ∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.val + j.val)
 
 /-- Definitional formula for `uniGramPoly`. -/
 lemma uniGramPoly_def {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) :
-    uniGramPoly Y = ∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.1 + j.1) :=
+    uniGramPoly Y = ∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.val + j.val) :=
   rfl
 
 /-- The univariate Gram polynomial of the zero matrix is $0$. -/
@@ -553,14 +559,14 @@ theorem uniGramPoly_transpose {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) :
     uniGramPoly Yᵀ = uniGramPoly Y := by
   simp only [uniGramPoly_def, Matrix.transpose_apply]
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [add_comm j.1 i.1]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [add_comm j.val i.val]
 
 /-- Pointwise evaluation of `uniGramPoly Y` equals the quadratic form $v(x)^\top Y v(x)$ for
 $v(x)_i = x^i$. -/
 theorem eval_uniGramPoly {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) (x : ℝ) :
     (uniGramPoly Y).eval x =
-      dotProduct (fun i : Fin n ↦ x ^ i.1) (Y *ᵥ fun i : Fin n ↦ x ^ i.1) := by
-  change evalRingHom x (∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.1 + j.1)) = _
+      dotProduct (fun i : Fin n ↦ x ^ i.val) (Y *ᵥ fun i : Fin n ↦ x ^ i.val) := by
+  change evalRingHom x (∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.val + j.val)) = _
   simp only [map_sum, map_mul, map_pow, coe_evalRingHom, eval_C, eval_X,
     dotProduct, Matrix.mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -569,8 +575,8 @@ theorem eval_uniGramPoly {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) (x : ℝ) :
 
 /-- Expanded double-sum formula for `(uniGramPoly Y).eval x`. -/
 theorem eval_uniGramPoly_eq_sum {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) (x : ℝ) :
-    (uniGramPoly Y).eval x = ∑ i : Fin n, ∑ j : Fin n, Y i j * x ^ (i.1 + j.1) := by
-  change evalRingHom x (∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.1 + j.1)) = _
+    (uniGramPoly Y).eval x = ∑ i : Fin n, ∑ j : Fin n, Y i j * x ^ (i.val + j.val) := by
+  change evalRingHom x (∑ i : Fin n, ∑ j : Fin n, C (Y i j) * X ^ (i.val + j.val)) = _
   simp only [map_sum, map_mul, map_pow, coe_evalRingHom, eval_C, eval_X]
 
 /-- Every univariate Gram polynomial of an $n \times n$ matrix has degree at most $2(n - 1)$. -/
@@ -589,7 +595,7 @@ theorem uniGramPoly_natDegree_le {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ) :
 /-- The univariate Gram polynomial of a rank-one outer product $c c^\top$ equals the square of the
 polynomial $\sum_{i=0}^{n-1} c_i X^i$. -/
 theorem uniGramPoly_vecMulVec {n : ℕ} (c : Fin n → ℝ) :
-    uniGramPoly (Matrix.vecMulVec c c) = (∑ i : Fin n, C (c i) * X ^ i.1) ^ 2 := by
+    uniGramPoly (Matrix.vecMulVec c c) = (∑ i : Fin n, C (c i) * X ^ i.val) ^ 2 := by
   rw [uniGramPoly_def, sq, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
@@ -600,23 +606,23 @@ theorem uniGramPoly_vecMulVec {n : ℕ} (c : Fin n → ℝ) :
 /-- The $n \times n$ univariate Hankel selector matrix $H_{n, m}$ with $(i, j)$-entry equal to
 $1$ if $i + j = m$ and $0$ otherwise. -/
 def hankelSelector (n m : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun i j ↦ if i.1 + j.1 = m then 1 else 0
+  Matrix.of fun i j ↦ if i.val + j.val = m then 1 else 0
 
 /-- Definitional formula for `hankelSelector`. -/
 lemma hankelSelector_def (n m : ℕ) :
-    hankelSelector n m = Matrix.of fun i j ↦ if i.1 + j.1 = m then 1 else 0 :=
+    hankelSelector n m = Matrix.of fun i j ↦ if i.val + j.val = m then 1 else 0 :=
   rfl
 
 /-- Entry $(i, j)$ of `hankelSelector n m`. -/
 @[simp, grind =]
 lemma hankelSelector_apply (n m : ℕ) (i j : Fin n) :
-    hankelSelector n m i j = if i.1 + j.1 = m then 1 else 0 :=
+    hankelSelector n m i j = if i.val + j.val = m then 1 else 0 :=
   rfl
 
 /-- Every Hankel selector matrix `hankelSelector n m` is symmetric. -/
 theorem hankelSelector_isSymm (n m : ℕ) : (hankelSelector n m).IsSymm := by
   ext i j
-  simp only [Matrix.transpose_apply, hankelSelector_apply, add_comm j.1 i.1]
+  simp only [Matrix.transpose_apply, hankelSelector_apply, add_comm j.val i.val]
 
 /-- Every Hankel selector matrix `hankelSelector n m` is Hermitian (real symmetric). -/
 theorem hankelSelector_isHermitian (n m : ℕ) : (hankelSelector n m).IsHermitian :=
@@ -632,7 +638,7 @@ theorem hankelSelector_zero (m : ℕ) : hankelSelector 0 m = 0 := by
 theorem hankelSelector_eq_zero_of_lt {n m : ℕ} (hm : 2 * (n - 1) < m) :
     hankelSelector n m = 0 := by
   ext i j
-  have hij : i.1 + j.1 ≠ m := by omega
+  have hij : i.val + j.val ≠ m := by omega
   simp [hij]
 
 /-- **Hankel trace duality**: the $m$-th coefficient of `uniGramPoly Y` equals
@@ -644,7 +650,7 @@ theorem coeff_uniGramPoly_eq_trace_mul {n : ℕ} (Y : Matrix (Fin n) (Fin n) ℝ
   rw [finsetSum_coeff, Matrix.diag_apply, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [coeff_C_mul_X_pow]
-  simp only [hankelSelector_apply, add_comm j.1 i.1, mul_ite, mul_one, mul_zero]
+  simp only [hankelSelector_apply, add_comm j.val i.val, mul_ite, mul_one, mul_zero]
   split_ifs with h1 h2 h2
   · rfl
   · exact absurd h1.symm h2
@@ -662,7 +668,7 @@ private lemma posSemidef_sum_fin {ι n : Type*} {s : Finset ι}
     exact (hA a (Finset.mem_insert_self a s)).add (ih fun i hi ↦ hA i (Finset.mem_insert_of_mem hi))
 
 private lemma eq_sum_fin_C_mul_X_pow {k : ℕ} {f : ℝ[X]} (hf : f.natDegree ≤ k) :
-    f = ∑ i : Fin (k + 1), C (f.coeff i.1) * X ^ i.1 := by
+    f = ∑ i : Fin (k + 1), C (f.coeff i.val) * X ^ i.val := by
   rw [Fin.sum_univ_eq_sum_range (fun m ↦ C (f.coeff m) * X ^ m) (k + 1)]
   have hsub : f.natDegree + 1 ≤ k + 1 := Nat.add_le_add_right hf 1
   rw [← Finset.sum_range_add_sum_Ico (fun m ↦ C (f.coeff m) * X ^ m) hsub,
@@ -674,11 +680,11 @@ private lemma eq_sum_fin_C_mul_X_pow {k : ℕ} {f : ℝ[X]} (hf : f.natDegree �
   rw [hzero, add_zero]
 
 private lemma natDegree_sum_fin_C_mul_X_pow_le {k : ℕ} (c : Fin (k + 1) → ℝ) :
-    (∑ i : Fin (k + 1), C (c i) * X ^ i.1).natDegree ≤ k := by
+    (∑ i : Fin (k + 1), C (c i) * X ^ i.val).natDegree ≤ k := by
   refine (natDegree_sum_le Finset.univ _).trans ?_
   rw [Finset.fold_max_le]
   refine ⟨Nat.zero_le _, fun i _ ↦ ?_⟩
-  exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.2)
+  exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.isLt)
 
 /-- **Univariate Gram-matrix PSD characterization**: for every $k \in \mathbb{N}$ and
 $s \in \mathbb{R}[X]$, `IsUniBoundedSOS k s` holds if and only if $s = \mathrm{uniGramPoly}(Y)$ for
@@ -688,7 +694,7 @@ theorem isUniBoundedSOS_iff_exists_posSemidef {k : ℕ} {s : ℝ[X]} :
       ∃ Y : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ, Y.PosSemidef ∧ uniGramPoly Y = s := by
   constructor
   · rintro ⟨m, f, hf, rfl⟩
-    let c : Fin m → Fin (k + 1) → ℝ := fun j i ↦ (f j).coeff i.1
+    let c : Fin m → Fin (k + 1) → ℝ := fun j i ↦ (f j).coeff i.val
     refine ⟨∑ j : Fin m, Matrix.vecMulVec (c j) (c j), posSemidef_sum_fin fun j _ ↦ ?_, ?_⟩
     · simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star (c j)
     · rw [uniGramPoly_sum]
@@ -708,7 +714,7 @@ theorem isUniBoundedSOS_iff_exists_posSemidef {k : ℕ} {s : ℝ[X]} :
       rw [← hRR, Matrix.mul_apply, Matrix.sum_apply]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
       rw [Matrix.vecMulVec_apply, hR_symm a γ]
-    refine ⟨k + 1, fun γ ↦ ∑ i : Fin (k + 1), C (R γ i) * X ^ i.1,
+    refine ⟨k + 1, fun γ ↦ ∑ i : Fin (k + 1), C (R γ i) * X ^ i.val,
       fun γ ↦ natDegree_sum_fin_C_mul_X_pow_le _, ?_⟩
     rw [hY_eq, uniGramPoly_sum]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_

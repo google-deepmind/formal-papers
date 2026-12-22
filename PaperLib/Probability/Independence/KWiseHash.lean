@@ -48,6 +48,12 @@ by $|S| / |\beta|$.
   `ProbabilityTheory.IsKWiseIndepHashFamily.integral_card_preimage`,
   `ProbabilityTheory.IsKWiseIndepHashFamily.variance_card_preimage_le`:
   indicator tuplewise independence and preimage count mean and variance bounds.
+
+## References
+
+* Diptarka Chakraborty, Sourav Chakraborty, Gunjan Kumar, Kuldeep S. Meel, *Approximate Model
+  Counting: Is SAT Oracle More Powerful than NP Oracle?*, arXiv:2306.10281 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -425,13 +431,13 @@ theorem isKWiseIndepHashFamily_polyHashFamily {K β : Type*} [Field K] [Fintype 
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
     intro t sets _
     let e : Fin k ≃ s := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hs])).symm
-    let xs : Fin k → K := fun i ↦ (e i).1
+    let xs : Fin k → K := fun i ↦ (e i).val
     have hxs : Function.Injective xs := Subtype.val_injective.comp e.injective
     let ev : (Fin k → K) ≃ (Fin k → K) := Equiv.ofBijective _ (polyEvalHash_bijective hxs)
     let S (i : Fin k) : Finset K :=
       if e i ∈ t then Finset.univ.filter fun z : K ↦ proj z ∈ sets (e i) else Finset.univ
     have hpre_eq :
-        (⋂ x ∈ t, (fun c : Fin k → K ↦ polyHashFamily k proj c x.1) ⁻¹' sets x) =
+        (⋂ x ∈ t, (fun c : Fin k → K ↦ polyHashFamily k proj c x.val) ⁻¹' sets x) =
           {c : Fin k → K | ∀ i : Fin k, ev c i ∈ S i} := by
       ext c
       simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_ofPred_eq, S]
@@ -466,17 +472,18 @@ theorem isKWiseIndepHashFamily_polyHashFamily {K β : Type*} [Field K] [Fintype 
         Finset.card_univ, Fintype.card_fin]
     have hprod_S :
         (∏ i : Fin k, ((S i).card : ℝ≥0∞) * (Fintype.card K : ℝ≥0∞)⁻¹) =
-          ∏ x ∈ t, μ ((fun c : Fin k → K ↦ polyHashFamily k proj c x.1) ⁻¹' sets x) := by
+          ∏ x ∈ t, μ ((fun c : Fin k → K ↦ polyHashFamily k proj c x.val) ⁻¹' sets x) := by
       have hterm : ∀ i : Fin k,
           ((S i).card : ℝ≥0∞) * (Fintype.card K : ℝ≥0∞)⁻¹ =
-            if e i ∈ t then μ ((fun c : Fin k → K ↦ polyHashFamily k proj c (e i).1) ⁻¹' sets (e i))
+            if e i ∈ t then μ ((fun c : Fin k →
+                K ↦ polyHashFamily k proj c (e i).val) ⁻¹' sets (e i))
             else 1 := fun i ↦ by
         by_cases hi : e i ∈ t
         · rw [ite_eq_left hi]
           have hSi : S i = Finset.univ.filter fun z : K ↦
               proj z ∈ Finset.univ.filter (fun y : β ↦ y ∈ sets (e i)) := by
             ext z; simp [S, hi]
-          rw [hSi, card_filter_proj_mem proj hbal, ← hmeas_set (e i).1 (sets (e i))]
+          rw [hSi, card_filter_proj_mem proj hbal, ← hmeas_set (e i).val (sets (e i))]
           rfl
         · rw [ite_eq_right hi]
           have hSi : S i = Finset.univ := by simp [S, hi]

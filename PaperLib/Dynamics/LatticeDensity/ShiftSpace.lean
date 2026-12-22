@@ -526,7 +526,7 @@ private lemma abs_apply_le_mul_norm_continuousMap (L : C(X, ℝ) →ₗ[ℝ] ℝ
     simpa [Real.norm_eq_abs] using (neg_le_of_abs_le (g.norm_coe_le_norm x))
   have h1 : 0 ≤ L (‖g‖ • (1 : C(X, ℝ)) - g) := hpos _ (fun x ↦ sub_nonneg.mpr (hle1 x))
   have h2 : 0 ≤ L (g + ‖g‖ • (1 : C(X, ℝ))) := hpos _ (fun x ↦ by
-    have := hle2 x; dsimp at this ⊢; linarith)
+    simpa [neg_le_iff_add_nonneg] using hle2 x)
   rw [map_sub, map_smul, smul_eq_mul] at h1
   rw [map_add, map_smul, smul_eq_mul] at h2
   rw [abs_le]
@@ -552,14 +552,14 @@ private lemma isCompact_weakDualStateSet : IsCompact (weakDualStateSet (X := X))
     simpa [Real.norm_eq_abs, h1] using habs
   have hclosed : IsClosed (weakDualStateSet (X := X)) := by
     have hc1 : IsClosed {ψ : WeakDual ℝ C(X, ℝ) | ψ 1 = 1} :=
-      isClosed_eq (WeakDual.eval_continuous 1) continuous_const
+      isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const
     have hc2 : IsClosed {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), 0 ≤ g → 0 ≤ ψ g} := by
       have h2 : {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), 0 ≤ g → 0 ≤ ψ g} =
           ⋂ g : C(X, ℝ), ⋂ (_ : 0 ≤ g), {ψ : WeakDual ℝ C(X, ℝ) | 0 ≤ ψ g} := by
         ext ψ; simp
       rw [h2]
       exact isClosed_iInter fun g ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (WeakDual.eval_continuous g)
+        isClosed_le continuous_const (WeakDual.continuous_eval continuous_id g)
     exact hc1.inter hc2
   exact (WeakDual.isCompact_closedBall (0 : StrongDual ℝ C(X, ℝ)) 1).of_isClosed_subset
     hclosed hsub
@@ -577,8 +577,8 @@ private lemma isClosed_weakDualInvStateSet :
       ext ψ; simp
     rw [h2]
     exact isClosed_iInter fun g ↦ isClosed_iInter fun f ↦
-      isClosed_eq (WeakDual.eval_continuous (translateContinuousMap g f))
-        (WeakDual.eval_continuous f)
+      isClosed_eq (WeakDual.continuous_eval continuous_id (translateContinuousMap g f))
+        (WeakDual.continuous_eval continuous_id f)
   exact hc1.inter hc2
 
 omit [T2Space X] [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X] in
@@ -671,7 +671,7 @@ private lemma empiricalCubeState_mem_weakDualStateSet (x₀ : X) (n : ℕ) (a : 
     empiricalCubeState x₀ n a ∈ weakDualStateSet (X := X) := by
   refine ⟨?_, fun f hf ↦ ?_⟩
   · rw [empiricalCubeState_apply]
-    simp only [ContinuousMap.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one]
+    simp only [one_apply, Finset.sum_const, nsmul_eq_mul, mul_one]
     exact div_self (card_cubeWindow_pos_real N n).ne'
   · exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ hf _) (card_cubeWindow_pos_real N n).le
 
@@ -780,7 +780,8 @@ private lemma exists_vaddInvariant_measure_closure_ge (U : Set X) (x₀ : X) :
     refine ⟨hψ_state, fun g f ↦ ?_⟩
     let Φ : WeakDual ℝ C(X, ℝ) → ℝ := fun φ ↦ φ (translateContinuousMap g f) - φ f
     have hΦ_cont : Continuous Φ :=
-      (WeakDual.eval_continuous (translateContinuousMap g f)).sub (WeakDual.eval_continuous f)
+      (WeakDual.continuous_eval continuous_id (translateContinuousMap g f)).sub
+        (WeakDual.continuous_eval continuous_id f)
     have hcl_val : MapClusterPt (Φ ψ) atTop (Φ ∘ μ) :=
       hψ_cl.continuousAt_comp hΦ_cont.continuousAt
     have hlim_zero : Tendsto (Φ ∘ μ) atTop (𝓝 0) := by
@@ -813,7 +814,7 @@ private lemma exists_vaddInvariant_measure_closure_ge (U : Set X) (x₀ : X) :
     have hψ_f : ∫ x, f x ∂ν = ψ fC := hν_eq fC
     rw [hψ_f]
     have hcl_f : MapClusterPt (ψ fC) atTop (fun k ↦ μ k fC) :=
-      hψ_cl.continuousAt_comp (WeakDual.eval_continuous fC).continuousAt
+      hψ_cl.continuousAt_comp (WeakDual.continuous_eval continuous_id fC).continuousAt
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
     have hge : ∀ k : ℕ, d - (1 : ℝ) / ((k + 1 : ℕ) : ℝ) ≤ μ k fC := fun k ↦ by
       refine (hdens k).trans ?_
@@ -966,7 +967,7 @@ theorem exists_ergodic_vaddInvariant_measure_eq_upperBanachDensityZN
     rw [h2]
     exact isClosed_weakDualInvStateSet.inter <|
       isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (WeakDual.eval_continuous f)
+        isClosed_le continuous_const (WeakDual.continuous_eval continuous_id f)
   have hM_compact : IsCompact M :=
     isCompact_weakDualInvStateSet.of_isClosed_subset hM_closed fun _ h ↦ h.1
   obtain ⟨ν₀, hinv₀, hprob₀, hν₀_ge⟩ := exists_vaddInvariant_measure_closure_ge (N := N) U x₀
@@ -1107,7 +1108,7 @@ lemma mem_originCylinder_iff {N : ℕ} {E : Set (Fin N → ℤ)} {x : orbitClosu
 theorem isClopen_originCylinder {N : ℕ} (E : Set (Fin N → ℤ)) :
     IsClopen (originCylinder E) := by
   have hcont : Continuous (fun x : orbitClosure E ↦ (x : (Fin N → ℤ) → Bool) 0) :=
-    (continuous_apply (0 : Fin N → ℤ)).comp continuous_subtype_val
+    (continuous_apply (0 : Fin N → ℤ)).comp continuous_subtypeVal
   have hpre : originCylinder E =
       (fun x : orbitClosure E ↦ (x : (Fin N → ℤ) → Bool) 0) ⁻¹' {true} := rfl
   rw [hpre]
@@ -1123,7 +1124,7 @@ theorem dense_orbit_originPoint {N : ℕ} (E : Set (Fin N → ℤ)) :
   rw [closure_subtype]
   have hx : (x : (Fin N → ℤ) → Bool) ∈
       closure (⋃ a : Fin N → ℤ, shift a '' ({indicatorBool E} : Set ((Fin N → ℤ) → Bool))) :=
-    x.2
+    x.property
   have himg : ((↑) : orbitClosure E → (Fin N → ℤ) → Bool) ''
       Set.range (fun a : Fin N → ℤ ↦ a +ᵥ originPoint E) =
       ⋃ a : Fin N → ℤ, shift a '' ({indicatorBool E} : Set ((Fin N → ℤ) → Bool)) := by

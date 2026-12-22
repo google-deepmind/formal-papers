@@ -80,7 +80,7 @@ def pathOnIcc (R : ℝ≥0) (B : ℝ≥0 → Ω → ℝ) (ω : Ω) : C(unitInter
   let := Classical.dec (Continuous (B · ω))
   if h : Continuous (B · ω) then
     ⟨fun u : unitInterval ↦ B (R * (u : ℝ).toNNReal) ω,
-      h.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtype_val))⟩
+      h.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtypeVal))⟩
   else 0
 
 /-- Definitional expansion of `pathOnIcc`. -/
@@ -89,7 +89,7 @@ theorem pathOnIcc_def (R : ℝ≥0) (B : ℝ≥0 → Ω → ℝ) (ω : Ω) :
       let := Classical.dec (Continuous (B · ω))
       if h : Continuous (B · ω) then
         ⟨fun u : unitInterval ↦ B (R * (u : ℝ).toNNReal) ω,
-          h.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtype_val))⟩
+          h.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtypeVal))⟩
       else 0 := rfl
 
 /-- Evaluation of `pathOnIcc` on a continuous sample path. -/
@@ -107,10 +107,10 @@ theorem pathOnIcc_add_of_continuous {R : ℝ≥0} {g : ℝ≥0 → ℝ} (hg : Co
       pathOnIcc R B ω +
         ⟨fun u : unitInterval ↦ g (R * (u : ℝ).toNNReal),
           hg.comp
-            (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtype_val))⟩ := by
+            (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtypeVal))⟩ := by
   ext u
   rw [pathOnIcc_apply_of_continuous (B := fun t' ω' ↦ B t' ω' + g t') (h.add hg),
-    ContinuousMap.add_apply, pathOnIcc_apply_of_continuous h]
+    add_apply, pathOnIcc_apply_of_continuous h]
   rfl
 
 /-- For `hB : IsBrownianReal B P` and `R > 0`, `pathOnIcc R B` has law equal to the `√R`-rescaled
@@ -136,12 +136,12 @@ theorem IsBrownianReal.hasLaw_pathOnIcc (hB : IsBrownianReal B P) {R : ℝ≥0} 
   have hscale_cont : Continuous scale := continuous_const_smul (√(R : ℝ))
   have hscale_eq : scale ∘ unitIntervalRestrict W hW_cont = pathOnIcc R B := by
     ext ω u
-    simp only [Function.comp_apply, scale, ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [Function.comp_apply, scale, smul_apply, smul_eq_mul,
       unitIntervalRestrict_apply, W, B', pathOnIcc_def]
     by_cases h : Continuous (B · ω)
     · have hsq : √(R : ℝ) ≠ 0 := (Real.sqrt_pos.mpr (NNReal.coe_pos.mpr hR)).ne'
-      have hu : (⟨u.1, u.2.1⟩ : ℝ≥0) = (u : ℝ).toNNReal := by
-        ext; simp [Real.coe_toNNReal _ u.2.1]
+      have hu : (⟨u.val, u.property.1⟩ : ℝ≥0) = (u : ℝ).toNNReal := by
+        ext; simp [Real.coe_toNNReal _ u.property.1]
       simp only [h, ↓reduceDIte, ↓reduceIte, ContinuousMap.coe_mk]
       rw [← mul_assoc, mul_inv_cancel₀ hsq, one_mul, hu]
     · simp [h]
@@ -179,7 +179,7 @@ theorem IsPreBrownianReal.map_ratPath_eq {Ω' : Type*} {mΩ' : MeasurableSpace �
   obtain ⟨I, S, hS, rfl⟩ := (mem_measurableCylinders s).mp hs
   classical
   let castMap : (I.image ((↑) : ℚ≥0 → ℝ≥0) → ℝ) → (I → ℝ) :=
-    fun f q ↦ f ⟨(q : ℝ≥0), Finset.mem_image_of_mem _ q.2⟩
+    fun f q ↦ f ⟨(q : ℝ≥0), Finset.mem_image_of_mem _ q.property⟩
   have hcast_meas : Measurable castMap := Measurable.of_eval fun q ↦ measurable_pi_apply _
   rw [Measure.map_apply_of_aemeasurable hm hS.cylinder,
     Measure.map_apply_of_aemeasurable hm' hS.cylinder]
@@ -210,17 +210,17 @@ private lemma sInf_image_Icc_eq_pathOnIcc {R : ℝ≥0} (hR : 0 < R) {ω : Ω}
     sInf ((B · ω) '' Icc 0 R) = sInf (range (pathOnIcc R B ω)) := by
   congr 1; ext y; constructor
   · rintro ⟨s, ⟨_, hsR⟩, rfl⟩
-    let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.2 R.2,
+    let u : unitInterval := ⟨(s : ℝ) / R, div_nonneg s.val_nonneg R.val_nonneg,
       (div_le_one (NNReal.coe_pos.mpr hR)).mpr (NNReal.coe_le_coe.mpr hsR)⟩
     refine ⟨u, ?_⟩
     rw [pathOnIcc_apply_of_continuous h]
     congr 1; ext
-    simp [u, Real.coe_toNNReal _ u.2.1, mul_div_cancel₀ _ (NNReal.coe_pos.mpr hR).ne']
+    simp [u, Real.coe_toNNReal _ u.property.1, mul_div_cancel₀ _ (NNReal.coe_pos.mpr hR).ne']
   · rintro ⟨u, rfl⟩
     rw [pathOnIcc_apply_of_continuous h]
     have hu1 : (u : ℝ).toNNReal ≤ 1 := by
-      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2
-    exact ⟨R * (u : ℝ).toNNReal, ⟨bot_le, by simpa using mul_le_mul_of_nonneg_left hu1 R.2⟩, rfl⟩
+      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2
+    exact ⟨R * (u : ℝ).toNNReal, ⟨bot_le, mul_le_of_le_one_right bot_le hu1⟩, rfl⟩
 
 private lemma sInf_add_const_image {s : Set ℝ} (hne : s.Nonempty) (hbd : BddBelow s) (x : ℝ) :
     sInf ((fun y ↦ x + y) '' s) = x + sInf s := by
@@ -244,7 +244,7 @@ private lemma processRunningMax_ae_eq_pathOnIcc (hB : IsBrownianReal B P)
   have hneg_path : pathOnIcc R (fun t ω' ↦ -B t ω') ω = -(pathOnIcc R B ω) := by
     ext u
     rw [pathOnIcc_apply_of_continuous (B := fun t ω' ↦ -B t ω') hneg_cont,
-      ContinuousMap.neg_apply, pathOnIcc_apply_of_continuous hω]
+      neg_apply, pathOnIcc_apply_of_continuous hω]
   have hinf : sInf ((fun t ↦ -B t ω) '' Icc 0 R) = -sSup ((B · ω) '' Icc 0 R) := by
     rw [show (fun t ↦ -B t ω) '' Icc 0 R = -((B · ω) '' Icc 0 R) by
       ext y; simp only [mem_image, mem_Icc, Set.mem_neg]
@@ -556,9 +556,9 @@ private lemma isBrownianReal_withDensity_of_L2_approx {B : ℝ≥0 → Ω → �
       obtain ⟨K, c, hEq⟩ := happrox k
       let clm : ((K ∪ J : Finset ℝ≥0) → ℝ) →L[ℝ] ℝ :=
         (a • ∑ t : K, c t • ContinuousLinearMap.proj (R := ℝ)
-          (⟨t.1, Finset.mem_union_left J t.2⟩ : (K ∪ J : Finset ℝ≥0))) +
+          (⟨t.val, Finset.mem_union_left J t.property⟩ : (K ∪ J : Finset ℝ≥0))) +
         (b • ∑ t : J, u t • ContinuousLinearMap.proj (R := ℝ)
-          (⟨t.1, Finset.mem_union_right K t.2⟩ : (K ∪ J : Finset ℝ≥0)))
+          (⟨t.val, Finset.mem_union_right K t.property⟩ : (K ∪ J : Finset ℝ≥0)))
       rw [show Z_seq k = clm ∘ (fun ω ↦ (K ∪ J).restrict (B · ω)) by
         ext ω; simp [Z_seq, S, hEq, clm, Finset.mul_sum, Finset.restrict]]
       exact (hB.isGaussianProcess.hasGaussianLaw (K ∪ J)).map clm
@@ -569,14 +569,14 @@ private lemma isBrownianReal_withDensity_of_L2_approx {B : ℝ≥0 → Ω → �
         exact integrable_finsetSum Finset.univ fun t _ ↦ (hB.integrable_eval t).const_mul _
       have hI_m : ∫ ω, I_seq k ω ∂P = 0 := by
         rw [hEq, integral_finsetSum (s := (Finset.univ : Finset K))
-          fun (t : K) _ ↦ (hB.integrable_eval t.1).const_mul (c t)]
+          fun (t : K) _ ↦ (hB.integrable_eval t.val).const_mul (c t)]
         exact Finset.sum_eq_zero fun t _ ↦ by rw [integral_const_mul, hB.integral_eval, mul_zero]
       have hS_int : Integrable S P :=
         integrable_finsetSum (s := (Finset.univ : Finset J))
-          fun (t : J) _ ↦ (hB.integrable_eval t.1).const_mul (u t)
+          fun (t : J) _ ↦ (hB.integrable_eval t.val).const_mul (u t)
       have hS_m : ∫ ω, S ω ∂P = 0 := by
         rw [integral_finsetSum (s := (Finset.univ : Finset J))
-          fun (t : J) _ ↦ (hB.integrable_eval t.1).const_mul (u t)]
+          fun (t : J) _ ↦ (hB.integrable_eval t.val).const_mul (u t)]
         exact Finset.sum_eq_zero fun t _ ↦ by rw [integral_const_mul, hB.integral_eval, mul_zero]
       dsimp only [Z_seq]
       rw [integral_add (hI_int.const_mul a) (hS_int.const_mul b),
@@ -645,10 +645,10 @@ private lemma isBrownianReal_withDensity_of_L2_approx {B : ℝ≥0 → Ω → �
       memLp_finsetSum Finset.univ fun t _ ↦
         (hB.toIsPreBrownianReal.memLp_eval t (by simp)).const_mul (u t)
     have hIS : ∫ ω, I ω * S ω ∂P = ∑ t : J, u t * g (min t R) := by
-      have hterm_int (t : J) : Integrable (fun ω ↦ u t * (I ω * B t.1 ω)) P :=
+      have hterm_int (t : J) : Integrable (fun ω ↦ u t * (I ω * B t.val ω)) P :=
         (hI_mem.integrable_mul
-          (hB.toIsPreBrownianReal.memLp_eval t.1 (by norm_num : (2 : ℝ≥0∞) ≠ ⊤))).const_mul (u t)
-      rw [show (fun ω ↦ I ω * S ω) = fun ω ↦ ∑ t : J, u t * (I ω * B t.1 ω) by
+          (hB.toIsPreBrownianReal.memLp_eval t.val (by norm_num : (2 : ℝ≥0∞) ≠ ⊤))).const_mul (u t)
+      rw [show (fun ω ↦ I ω * S ω) = fun ω ↦ ∑ t : J, u t * (I ω * B t.val ω) by
           ext ω; dsimp [S]; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
         integral_finsetSum (s := (Finset.univ : Finset J)) fun t _ ↦ hterm_int t]
       exact Finset.sum_congr rfl fun t _ ↦ by rw [integral_const_mul, hcov_int t]
@@ -809,17 +809,17 @@ private lemma grid_sum_approx_and_toLp {B : ℝ≥0 → Ω → ℝ} (hB : IsPreB
   intro fn; refine ⟨?_, fun hm ↦ ?_⟩
   · let K : Finset ℝ≥0 := (Finset.range n).image τ ∪ (Finset.range n).image (fun j ↦ τ (j + 1))
     let w : K → ℝ := fun t ↦
-      (∑ j ∈ Finset.range n, if τ (j + 1) = t.1 then c j else 0) -
-        (∑ j ∈ Finset.range n, if τ j = t.1 then c j else 0)
+      (∑ j ∈ Finset.range n, if τ (j + 1) = t.val then c j else 0) -
+        (∑ j ∈ Finset.range n, if τ j = t.val then c j else 0)
     refine ⟨K, w, funext fun ω ↦ ?_⟩
     have hsum_dir (f : ℕ → ℝ≥0) (hf : ∀ j ∈ Finset.range n, f j ∈ K) :
-        ∑ t : K, (∑ j ∈ Finset.range n, if f j = t.1 then c j else 0) * B t ω =
+        ∑ t : K, (∑ j ∈ Finset.range n, if f j = t.val then c j else 0) * B t ω =
           ∑ j ∈ Finset.range n, c j * B (f j) ω := by
       simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       rw [Finset.sum_eq_single ⟨f j, hf j hj⟩]
       · simp
-      · intro t _ hne; simp [show f j ≠ t.1 from fun h ↦ hne (Subtype.ext h.symm)]
+      · intro t _ hne; simp [show f j ≠ t.val from fun h ↦ hne (Subtype.ext h.symm)]
       · intro hmem; exact absurd (Finset.mem_univ _) hmem
     dsimp only [fn, w]
     simp_rw [sub_mul, Finset.sum_sub_distrib,
@@ -1182,7 +1182,7 @@ private lemma pathOnIcc_add_measure_eq_withDensity (hB : IsBrownianReal B P)
   let Q : Measure Ω := P.withDensity (fun ω ↦ ENNReal.ofReal (L ω))
   let g_map : C(unitInterval, ℝ) :=
     ⟨fun u : unitInterval ↦ g (R * (u : ℝ).toNNReal),
-      hg.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtype_val))⟩
+      hg.comp (continuous_const.mul (continuous_real_toNNReal.comp continuous_subtypeVal))⟩
   let shift : C(unitInterval, ℝ) → C(unitInterval, ℝ) := fun γ ↦ γ + g_map
   have hshift_cont : Continuous shift := continuous_id.add continuous_const
   have hlaw_X := hX_bm.hasLaw_pathOnIcc hR
@@ -1197,9 +1197,10 @@ private lemma pathOnIcc_add_measure_eq_withDensity (hB : IsBrownianReal B P)
     have hEq : pathOnIcc R B ω = shift (pathOnIcc R (fun t ω' ↦ B t ω' - g (min t R)) ω) := by
       ext u
       have hu1 : (u : ℝ).toNNReal ≤ 1 := by
-        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2
-      have hle : R * (u : ℝ).toNNReal ≤ R := by simpa using mul_le_mul_of_nonneg_left hu1 R.2
-      simp only [shift, ContinuousMap.add_apply, g_map, ContinuousMap.coe_mk,
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2
+      have hle : R * (u : ℝ).toNNReal ≤ R := by
+        simpa using mul_le_mul_of_nonneg_left hu1 R.val_nonneg
+      simp only [shift, add_apply, g_map, ContinuousMap.coe_mk,
         pathOnIcc_apply_of_continuous hω,
         pathOnIcc_apply_of_continuous (B := fun t ω' ↦ B t ω' - g (min t R))
           (hω.sub (hg.comp (continuous_id.min continuous_const))),

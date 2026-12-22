@@ -612,36 +612,37 @@ theorem not_isNormalizedSphericalBeltramiSolution_shiftByOne (k : ℝ) (μ : ℂ
 
 private noncomputable def finiteDomainHomeomorph (Φ : OnePoint ℂ ≃ₜ OnePoint ℂ) :
     {z : ℂ | Φ z ≠ ∞} ≃ₜ (planarRestriction Φ '' {z : ℂ | Φ z ≠ ∞}) where
-  toFun z := ⟨planarRestriction Φ z.1, ⟨z.1, z.2, rfl⟩⟩
+  toFun z := ⟨planarRestriction Φ z.val, ⟨z.val, z.property, rfl⟩⟩
   invFun w := by
-    refine ⟨planarRestriction Φ.symm w.1, ?_⟩
-    obtain ⟨z, hz, hzw⟩ := w.2
-    have h1 : Φ.symm w.1 = z := by
+    refine ⟨planarRestriction Φ.symm w.val, ?_⟩
+    obtain ⟨z, hz, hzw⟩ := w.property
+    have h1 : Φ.symm w.val = z := by
       apply Φ.injective; rw [Φ.apply_symm_apply, ← hzw, coe_planarRestriction_of_ne_infty hz]
     rwa [planarRestriction_of_eq_coe h1]
   left_inv z := Subtype.ext <| by
-    change planarRestriction Φ.symm (planarRestriction Φ z.1) = z.1
+    change planarRestriction Φ.symm (planarRestriction Φ z.val) = z.val
     exact planarRestriction_of_eq_coe <| Φ.injective <| by
-      rw [Φ.apply_symm_apply, coe_planarRestriction_of_ne_infty z.2]
+      rw [Φ.apply_symm_apply, coe_planarRestriction_of_ne_infty z.property]
   right_inv w := Subtype.ext <| by
-    change planarRestriction Φ (planarRestriction Φ.symm w.1) = w.1
-    obtain ⟨z, hz, hzw⟩ := w.2
-    have h1 : Φ.symm w.1 = z := by
+    change planarRestriction Φ (planarRestriction Φ.symm w.val) = w.val
+    obtain ⟨z, hz, hzw⟩ := w.property
+    have h1 : Φ.symm w.val = z := by
       apply Φ.injective; rw [Φ.apply_symm_apply, ← hzw, coe_planarRestriction_of_ne_infty hz]
     rw [planarRestriction_of_eq_coe h1, hzw]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     rw [continuous_iff_continuousAt]
-    exact fun z ↦ (continuousAt_planarRestriction Φ z.2).comp continuous_subtype_val.continuousAt
+    exact fun z ↦ (continuousAt_planarRestriction Φ z.property).comp
+        continuous_subtypeVal.continuousAt
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     rw [continuous_iff_continuousAt]
     intro w
-    obtain ⟨z, hz, hzw⟩ := w.2
-    have h1 : Φ.symm w.1 = z := by
+    obtain ⟨z, hz, hzw⟩ := w.property
+    have h1 : Φ.symm w.val = z := by
       apply Φ.injective; rw [Φ.apply_symm_apply, ← hzw, coe_planarRestriction_of_ne_infty hz]
-    have hw_ne : Φ.symm w.1 ≠ ∞ := by rw [h1]; exact OnePoint.coe_ne_infty z
-    exact (continuousAt_planarRestriction Φ.symm hw_ne).comp continuous_subtype_val.continuousAt
+    have hw_ne : Φ.symm w.val ≠ ∞ := by rw [h1]; exact OnePoint.coe_ne_infty z
+    exact (continuousAt_planarRestriction Φ.symm hw_ne).comp continuous_subtypeVal.continuousAt
 
 private lemma mobiusPlanar_hasDerivAt {a b c d w : ℂ} (hcw : c * w + d ≠ 0) :
     HasDerivAt (fun u : ℂ ↦ (a * u + b) / (c * u + d)) ((a * d - b * c) / (c * w + d) ^ 2) w := by

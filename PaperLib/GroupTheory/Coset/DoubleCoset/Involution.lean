@@ -94,7 +94,7 @@ theorem quotToDoubleCoset_mk (H K : Subgroup G) (a : G) :
 nonempty subset of `G`. -/
 theorem quotToDoubleCoset_nonempty {H K : Subgroup G} (q : Quotient (H : Set G) K) :
     (quotToDoubleCoset H K q).Nonempty :=
-  q.inductionOn' fun a ↦ by
+  q.inductionOn fun a ↦ by
     rw [quotToDoubleCoset_mk]
     exact ⟨a, mem_doubleCoset_self H K a⟩
 
@@ -103,8 +103,8 @@ injective. -/
 theorem quotToDoubleCoset_injective (H K : Subgroup G) :
     Injective (quotToDoubleCoset H K) := by
   intro q₁ q₂ h
-  induction q₁ using _root_.Quotient.inductionOn' with | h a =>
-  induction q₂ using _root_.Quotient.inductionOn' with | h b =>
+  induction q₁ using Quotient.inductionOn with | h a =>
+  induction q₂ using Quotient.inductionOn with | h b =>
   rw [quotToDoubleCoset_mk, quotToDoubleCoset_mk] at h
   exact mk_eq_of_doubleCoset_eq h
 
@@ -149,8 +149,8 @@ def quotientInvEquiv (H K : Subgroup G) :
     (doubleCoset_inv H K x).symm.trans ((congrArg Inv.inv hxy).trans (doubleCoset_inv H K y))
   invFun := _root_.Quotient.map' (·⁻¹) fun x y hxy ↦
     (doubleCoset_inv K H x).symm.trans ((congrArg Inv.inv hxy).trans (doubleCoset_inv K H y))
-  left_inv q := q.inductionOn' fun g ↦ congrArg (mk H K) (inv_inv g)
-  right_inv q := q.inductionOn' fun g ↦ congrArg (mk K H) (inv_inv g)
+  left_inv q := q.inductionOn fun g ↦ congrArg (mk H K) (inv_inv g)
+  right_inv q := q.inductionOn fun g ↦ congrArg (mk K H) (inv_inv g)
 
 /-- Definitional unfolding of the forward map of `PaperLib.DoubleCoset.quotientInvEquiv` via
 `Quotient.map' (·⁻¹)`. -/
@@ -193,7 +193,7 @@ inversion: `quotToDoubleCoset K H (quotientInvEquiv H K q) = (quotToDoubleCoset 
 @[simp]
 theorem quotToDoubleCoset_quotientInvEquiv (H K : Subgroup G) (q : Quotient (H : Set G) K) :
     quotToDoubleCoset K H (quotientInvEquiv H K q) = (quotToDoubleCoset H K q)⁻¹ :=
-  q.inductionOn' fun g ↦ by simp
+  q.inductionOn fun g ↦ by simp
 
 /-- Exchanging the flanking subgroups preserves the `Nat.card` cardinality of the double-coset
 quotient (both sides being `0` when infinite). -/
@@ -357,13 +357,13 @@ even cardinality. -/
 theorem even_card_not_isSelfInverse (H : Subgroup G) [Finite (Quotient (H : Set G) H)] :
     Even (Nat.card {q : Quotient (H : Set G) H // ¬ IsSelfInverse q}) := by
   refine even_card_of_involutive_ne
-    (fun u ↦ ⟨quotientInvEquiv H H u.1, fun h ↦ u.2 ?_⟩)
-    (fun u ↦ Subtype.ext (quotientInvEquiv_involutive H u.1))
-    (fun u hu ↦ u.2 (congrArg Subtype.val hu))
+    (fun u ↦ ⟨quotientInvEquiv H H u.val, fun h ↦ u.property ?_⟩)
+    (fun u ↦ Subtype.ext (quotientInvEquiv_involutive H u.val))
+    (fun u hu ↦ u.property (congrArg Subtype.val hu))
   rw [isSelfInverse_iff] at h ⊢
   calc
-    quotientInvEquiv H H u.1 = quotientInvEquiv H H (quotientInvEquiv H H u.1) := h.symm
-    _ = u.1 := quotientInvEquiv_involutive H u.1
+    quotientInvEquiv H H u.val = quotientInvEquiv H H (quotientInvEquiv H H u.val) := h.symm
+    _ = u.val := quotientInvEquiv_involutive H u.val
 
 /-- Whenever `H \ G / H` is finite, its cardinality is congruent modulo `2` to the cardinality of
 the subtype of self-inverse double-coset classes. -/

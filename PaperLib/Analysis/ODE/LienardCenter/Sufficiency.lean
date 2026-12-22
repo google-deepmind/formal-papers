@@ -23,6 +23,12 @@ import TauCeti.Analysis.ODE.ScalarComparison
 
 Proof that if `f` and `g` are real-analytic at `0` with `f` and `g` odd near `0`, `f 0 = g 0 = 0`,
 and `0 < deriv g 0`, then `(0, 0)` is a local phase center (`ODE.isPhaseCenter_of_eventually_odd`).
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,7 +270,7 @@ private lemma clamped_traj_trapped {f g F u : ℝ → ℝ} {r₁ R₁ c₁ c₂ 
     rintro ⟨-, h0⟩; rw [hwcl0] at h0; simp only [Y, γ, mul_zero, ODE.globalSolution_zero] at h0
     rcases h0 with h0 | h0 <;> linarith
   have hB_empty : B = ∅ := by
-    by_contra hne; obtain ⟨t_star, hts_mem⟩ := nonempty_iff_ne_empty.mpr hne
+    by_contra hne; obtain ⟨t_star, hts_mem⟩ := ne_empty_iff_nonempty.mp hne
     let t₁ := sInf B
     have ht₁_mem : t₁ ∈ B := (isClosed_Icc.inter ((isClosed_le continuous_const
       (continuous_abs.comp hY_c)).union (isClosed_le continuous_const hwcl_c))).csInf_mem

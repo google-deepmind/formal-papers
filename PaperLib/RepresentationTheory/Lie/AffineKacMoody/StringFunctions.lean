@@ -48,6 +48,11 @@ standard Lean axioms:
   characterization of Kac–Peterson string-function families, the general uniqueness theorem
   (`IsStringFunctionFamily.unique`), characterization of the canonical `stringFunction`
   (`stringFunction_eq_of_isStringFunctionFamily`), and boundary/sharpness lemmas.
+
+## References
+
+* Peter Bouwknegt, Shane Chern, Bolin Han, *q-Identities for parafermion theories*,
+  arXiv:2403.03464 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,10 +289,10 @@ private lemma exists_summable_majorant_affineTheta [P.IsRootSystem] {m : ℤ} (h
                 coweightPairingComplex b (μ + m • (γ : M)) η)‖ ≤ u γ := by
   obtain ⟨D, hD_pos, hD_int⟩ := exists_denom_longRootSublattice b
   let emb : longRootSublattice b → (b.support → ℤ) :=
-    fun γ i ↦ (hD_int γ.1 γ.2 i).choose
+    fun γ i ↦ (hD_int γ.val γ.property i).choose
   have hemb_spec (γ : longRootSublattice b) (i : b.support) :
       (D : ℚ) * P.coroot' i (γ : M) = (emb γ i : ℚ) :=
-    (hD_int γ.1 γ.2 i).choose_spec
+    (hD_int γ.val γ.property i).choose_spec
   have hemb_inj : Function.Injective emb := by
     intro γ₁ γ₂ h
     ext
@@ -452,8 +457,8 @@ theorem affineThetaFunction_weylGroup_smul_zero [P.IsRootSystem] [P.IsCrystallog
     (m : ℤ) (w : P.weylGroup) (μ : M) (τ : UpperHalfPlane) :
     affineThetaFunction b m (w • μ) τ 0 = affineThetaFunction b m μ τ 0 := by
   let e : longRootSublattice b ≃ longRootSublattice b :=
-    { toFun := fun γ ↦ ⟨w • (γ : M), weylGroup_smul_mem_longRootSublattice b w γ.2⟩
-      invFun := fun γ ↦ ⟨w⁻¹ • (γ : M), weylGroup_smul_mem_longRootSublattice b w⁻¹ γ.2⟩
+    { toFun := fun γ ↦ ⟨w • (γ : M), weylGroup_smul_mem_longRootSublattice b w γ.property⟩
+      invFun := fun γ ↦ ⟨w⁻¹ • (γ : M), weylGroup_smul_mem_longRootSublattice b w⁻¹ γ.property⟩
       left_inv := fun γ ↦ by ext; exact inv_smul_smul w (γ : M)
       right_inv := fun γ ↦ by ext; exact smul_inv_smul w (γ : M) }
   rw [affineThetaFunction_def, affineThetaFunction_def, ← e.tsum_eq]
@@ -594,8 +599,8 @@ theorem integral_affineThetaFunction_mul_exp_neg_coweightPairingComplex
   have hcnt : Countable (longRootSublattice b) := by
     have hinj : Function.Injective (fun γ : longRootSublattice b ↦
         finiteWeightLatticeEquivFun b
-          ⟨γ.1, finiteRootLattice_le_finiteWeightLattice b
-            (longRootSublattice_le_finiteRootLattice b γ.2)⟩) := by
+          ⟨γ.val, finiteRootLattice_le_finiteWeightLattice b
+            (longRootSublattice_le_finiteRootLattice b γ.property)⟩) := by
       intro γ₁ γ₂ h
       have hsub := (finiteWeightLatticeEquivFun b).injective h
       exact Subtype.ext (congrArg (Subtype.val : finiteWeightLattice b → M) hsub)
@@ -659,7 +664,7 @@ theorem integral_affineThetaFunction_mul_exp_neg_coweightPairingComplex
     have hmem : ν + m • (γ : M) - μ ∈ finiteWeightLattice b :=
       sub_mem (add_mem hν (zsmul_mem
         (finiteRootLattice_le_finiteWeightLattice b
-          (longRootSublattice_le_finiteRootLattice b γ.2)) m)) hμ
+          (longRootSublattice_le_finiteRootLattice b γ.property)) m)) hμ
     simp only [F, MeasureTheory.integral_const_mul]
     rw [integral_unitCube_exp_coweightPairingComplex b hmem]
     split_ifs <;> simp
@@ -692,7 +697,7 @@ theorem integral_affineThetaFunction_mul_exp_neg_coweightPairingComplex
         intro h0
         apply hsub
         rw [AddSubgroup.mem_smul_pointwise_iff_exists]
-        exact ⟨γ.1, γ.2, eq_sub_of_add_eq' (sub_eq_zero.mp h0)⟩
+        exact ⟨γ.val, γ.property, eq_sub_of_add_eq' (sub_eq_zero.mp h0)⟩
       simp [hne0]
     simp [h0]
 
@@ -946,7 +951,7 @@ theorem eq_one_and_zero_of_weylGroup_smul_weylVector_add_dualCoxeterNumber
         ext y; simp
       rw [hEq]
       exact mul_mem ih₁ ih₂
-  have hwN_mem : wN ∈ Subgroup.closure (Set.range P.coreflection) := hwN_mem_aux w.1 w.2
+  have hwN_mem : wN ∈ Subgroup.closure (Set.range P.coreflection) := hwN_mem_aux w.val w.property
   let f : N ≃ᵃ[ℚ] N := AffineEquiv.constVAdd ℚ N (φ γ) * wN.toAffineEquiv
   have hf_apply (y : N) : f y = wN y + φ γ := by
     simp [f, add_comm]
@@ -1030,7 +1035,7 @@ theorem exists_weylKacDenominator_ne_zero [P.IsRootSystem] [P.IsCrystallographic
     Measure.pi fun _ : b.support ↦ volume.restrict (Set.Ioc (0 : ℝ) 1)
   let ρ : M := TauCeti.weylVector P b
   have hρ_wt : ρ ∈ finiteWeightLattice b := (mem_finiteWeightLattice_iff b).mpr fun i ↦
-    ⟨1, by simp [ρ, TauCeti.coroot'_weylVector P b i.2]⟩
+    ⟨1, by simp [ρ, TauCeti.coroot'_weylVector P b i.property]⟩
   have hzero : ∫ x : b.support → ℝ,
       weylKacDenominator b τ (fun i ↦ (x i : ℂ)) *
         Complex.exp (-2 * Real.pi * Complex.I *
@@ -1193,7 +1198,7 @@ theorem affineThetaFunction_linearIndependent [P.IsRootSystem] [P.IsCrystallogra
       rw [MeasureTheory.integral_const_mul]
       congr 1
       exact integral_affineThetaFunction_mul_exp_neg_coweightPairingComplex b hk
-        x₀.2 (Quotient.out q).2 τ
+        x₀.property (Quotient.out q).property τ
     simp_rw [hterm] at hzero
     rw [Finset.sum_eq_single q₀] at hzero
     · have hself : (x₀ : M) - ((Quotient.out q₀ : finiteWeightLattice b) : M) ∈

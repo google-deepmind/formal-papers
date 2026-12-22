@@ -87,6 +87,8 @@ planar equilibria.
   Mathematical Society, 2009, DOI `10.1090/mmono/066`.
 * L. Perko, *Differential Equations and Dynamical Systems*, Texts in Applied Mathematics,
   Springer, 2001, DOI `10.1007/978-1-4613-0003-8`.
+* Supriyo Jana, *Characterization and dynamics of certain classes of polynomial vector fields on
+  the torus*, arXiv:2401.07843 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +224,7 @@ theorem apply_coe_compactZeroLocusFlow (hv : ContDiff ℝ 1 v) (hF : ContDiff �
     (hS : IsCompact {x : EuclideanSpace ℝ (Fin n) | F x = 0}) (t : ℝ)
     (x : {x : EuclideanSpace ℝ (Fin n) | F x = 0}) :
     F (compactZeroLocusFlow hv hF hK hcof hS t x : EuclideanSpace ℝ (Fin n)) = 0 :=
-  (compactZeroLocusFlow hv hF hK hcof hS t x).2
+  (compactZeroLocusFlow hv hF hK hcof hS t x).property
 
 /-- Every trajectory of `compactZeroLocusFlow`, viewed in `EuclideanSpace ℝ (Fin n)`, solves the
 autonomous differential equation `γ' = v ∘ γ` for all `t : ℝ`. -/
@@ -237,10 +239,10 @@ theorem hasDerivAt_coe_compactZeroLocusFlow (hv : ContDiff ℝ 1 v) (hF : ContDi
   let hw := h.choose_spec.choose_spec.choose
   have hw_eq := h.choose_spec.choose_spec.choose_spec.1
   have h_inv := h.choose_spec.choose_spec.choose_spec.2
-  change HasDerivAt (fun s ↦ TauCeti.flowOfLipschitz h.choose hw s x.1)
-    (v (TauCeti.flowOfLipschitz h.choose hw t x.1)) t
-  rw [← hw_eq _ (h_inv t x.2)]
-  exact TauCeti.hasDerivAt_flowOfLipschitz hw x.1 t
+  change HasDerivAt (fun s ↦ TauCeti.flowOfLipschitz h.choose hw s x.val)
+    (v (TauCeti.flowOfLipschitz h.choose hw t x.val)) t
+  rw [← hw_eq _ (h_inv t x.property)]
+  exact TauCeti.hasDerivAt_flowOfLipschitz hw x.val t
 
 /-- The time derivative of any trajectory of `compactZeroLocusFlow` equals `v` evaluated along the
 trajectory. -/
@@ -298,12 +300,15 @@ theorem coe_compactZeroLocusFlow_apply (hv : ContDiff ℝ 1 v) (hF : ContDiff �
     (x : {x : EuclideanSpace ℝ (Fin n) | F x = 0}) :
     ((compactZeroLocusFlow hv hF hK hcof hS t x :
       {x : EuclideanSpace ℝ (Fin n) | F x = 0}) : EuclideanSpace ℝ (Fin n)) =
-      (existsUnique_global_integral_curve_of_isCompact_zeroLocus hv hF hK hcof hS x.2).1.choose
+      (existsUnique_global_integral_curve_of_isCompact_zeroLocus hv hF hK hcof hS
+        x.property).1.choose
         t := by
   obtain ⟨h0, hderiv⟩ :=
-    (existsUnique_global_integral_curve_of_isCompact_zeroLocus hv hF hK hcof hS x.2).1.choose_spec.1
-  have heq := eq_compactZeroLocusFlow hv hF hK hcof hS hderiv (h0.symm ▸ x.2) t
-  have hpt : (⟨_, h0.symm ▸ x.2⟩ : {y : EuclideanSpace ℝ (Fin n) | F y = 0}) = x := Subtype.ext h0
+    (existsUnique_global_integral_curve_of_isCompact_zeroLocus hv hF hK hcof hS
+      x.property).1.choose_spec.1
+  have heq := eq_compactZeroLocusFlow hv hF hK hcof hS hderiv (h0.symm ▸ x.property) t
+  have hpt : (⟨_, h0.symm ▸ x.property⟩ : {y : EuclideanSpace ℝ (Fin n) | F y = 0}) = x :=
+    Subtype.ext h0
   rw [hpt] at heq
   exact heq.symm
 
@@ -326,7 +331,7 @@ theorem forall_compactZeroLocusFlow_eq_self_iff (hv : ContDiff ℝ 1 v) (hF : Co
     have hconst : ∀ s : ℝ, HasDerivAt (fun _ : ℝ ↦ (x : EuclideanSpace ℝ (Fin n)))
         (v ((fun _ : ℝ ↦ (x : EuclideanSpace ℝ (Fin n))) s)) s := fun s ↦ by
       simpa [h] using hasDerivAt_const s (x : EuclideanSpace ℝ (Fin n))
-    exact (eq_compactZeroLocusFlow hv hF hK hcof hS hconst x.2 t).symm
+    exact (eq_compactZeroLocusFlow hv hF hK hcof hS hconst x.property t).symm
 
 end ZeroLocusFlow
 
@@ -540,7 +545,7 @@ theorem isGlobalIntegralCurveIn_zeroLocus_iff_compactZeroLocusFlow (hv : ContDif
     rwa [hpt] at heq
   · rw [funext h, isGlobalIntegralCurveIn_iff]
     exact ⟨coe_compactZeroLocusFlow_zero hv hF hK hcof hS ⟨x₀, hx₀⟩,
-      fun t ↦ (compactZeroLocusFlow hv hF hK hcof hS t ⟨x₀, hx₀⟩).2,
+      fun t ↦ (compactZeroLocusFlow hv hF hK hcof hS t ⟨x₀, hx₀⟩).property,
       hasDerivAt_coe_compactZeroLocusFlow hv hF hK hcof hS ⟨x₀, hx₀⟩⟩
 
 /-- Every point of a compact cofactor-invariant zero locus admits a unique global integral curve in
@@ -606,7 +611,7 @@ theorem isPeriodicOrbitIn_zeroLocus_iff_compactZeroLocusFlow (hv : ContDiff ℝ 
       congrArg Subtype.val hφT, ?_⟩
     · rw [hΓ_eq]
       rintro _ ⟨z, _, rfl⟩
-      exact z.2
+      exact z.property
     · rw [hΓ_eq, Flow.orbit_eq_range]
       ext y
       simp [φ]

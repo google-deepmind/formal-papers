@@ -62,6 +62,11 @@ incomplete pre-Hilbert subspaces of `ℓ²(ℕ; ℝ)`.
   coincidence.
 * Non-vacuity and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`, `(Fin 2 → ℝ, ‖·‖_∞)`,
   `lp (fun _ : ℕ ↦ ℝ) 1`, and an incomplete finitely supported subspace of `lp (fun _ : ℕ ↦ ℝ) 2`.
+
+## References
+
+* Jonas Püschel, *Metric-Free Riemannian Optimization*, arXiv:2606.09465 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +389,7 @@ theorem metricGradientSet_nonempty_of_reflexive
     ⟨toWeakSpace ℝ E 0, 0, mem_closedBall_self (norm_nonneg ℓ), rfl⟩
   let φ : WeakSpace ℝ E → ℝ := fun w ↦ ℓ ((toWeakSpace ℝ E).symm w)
   have hcont : Continuous φ :=
-    WeakBilin.eval_continuous (topDualPairing ℝ E).flip ℓ
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) ℓ
   obtain ⟨w, hw_mem, hw_max⟩ := hcomp.exists_isMaxOn hne hcont.continuousOn
   obtain ⟨η, hη_mem, rfl⟩ := hw_mem
   refine ⟨η, mem_metricGradientSet_iff.mpr ⟨mem_closedBall_zero_iff.mp hη_mem, fun v hv ↦ ?_⟩⟩
@@ -858,7 +863,7 @@ theorem not_metricGradientSet_zero_smul_eq_lp_one :
   obtain ⟨ℓ, _, hemp, _⟩ := metricGradientSet_lp_one_eq_empty
   refine ⟨ℓ, ?_⟩
   rw [zero_smul, metricGradientSet_zero, hemp, smul_set_empty]
-  exact Set.singleton_ne_empty 0
+  exact (Set.singleton_nonempty 0).ne_empty
 
 /-- Sharpness of completeness in Hilbert/inner-product spaces: on the incomplete finitely
 supported subspace `c₀₀` of `lp (fun _ : ℕ ↦ ℝ) 2`, there exists a nonzero continuous linear
@@ -955,7 +960,7 @@ theorem metricGradientSet_c00_eq_empty :
     have hzero : ‖(η : lp (fun _ : ℕ ↦ ℝ) 2) - y‖ ^ 2 = 0 := le_antisymm hsq (sq_nonneg _)
     have heq : (η : lp (fun _ : ℕ ↦ ℝ) 2) = y :=
       sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hzero))
-    obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp η.2
+    obtain ⟨c, hc⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp η.property
     let k : ℕ := c.support.sup id + 1
     have hk_not : k ∉ c.support := by
       intro hk_mem
@@ -966,8 +971,8 @@ theorem metricGradientSet_c00_eq_empty :
       rw [← hc]
       simp only [Finsupp.sum]
       change (∑ i ∈ c.support, c i • lp.single 2 i (1 : ℝ)) k = 0
-      rw [lp.coeFn_sum]
-      simp only [Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [FunLike.coe_sum]
+      simp only [Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hne : k ≠ i := fun h ↦ hk_not (h ▸ hi)
       simp [lp.single_apply, hne]

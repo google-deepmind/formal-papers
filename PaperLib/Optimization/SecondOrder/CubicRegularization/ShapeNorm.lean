@@ -67,6 +67,9 @@ Reusable infrastructure for cubic regularization in a rotated $\ell_3$ shape-cha
 - C. Cartis, N. I. M. Gould, and P. L. Toint, *Adaptive cubic regularisation methods for
   unconstrained optimization. Part I: motivation, convergence and numerical results*, Math. Program.
   (2009), doi:10.1007/s10107-009-0286-5.
+* Aditya Ranganath, Mukesh Singhal, Roummel Marcia, *Symmetric Rank-One Quasi-Newton Methods for
+  Deep Learning Using Cubic Regularization*, arXiv:2502.12298 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -548,12 +551,12 @@ theorem cubicPracticalStep_def {ι κ : Type*} [Fintype ι] [Fintype κ]
   rfl
 
 private def splitFinEquiv {n k : ℕ} (hkn : k ≤ n) : Fin k ⊕ Fin (n - k) ≃ Fin n where
-  toFun := Sum.elim (Fin.castLE hkn) (fun j ↦ ⟨k + j.1, by omega⟩)
-  invFun i := if h : i.1 < k then Sum.inl ⟨i.1, h⟩ else Sum.inr ⟨i.1 - k, by omega⟩
+  toFun := Sum.elim (Fin.castLE hkn) (fun j ↦ ⟨k + j.val, by omega⟩)
+  invFun i := if h : i.val < k then Sum.inl ⟨i.val, h⟩ else Sum.inr ⟨i.val - k, by omega⟩
   left_inv x := by
     rcases x with p | j
     · simp [p.isLt]
-    · have hnot : ¬(k + j.1 < k) := by omega
+    · have hnot : ¬(k + j.val < k) := by omega
       simp [hnot]
   right_inv i := by
     dsimp only; split_ifs with h
@@ -562,7 +565,7 @@ private def splitFinEquiv {n k : ℕ} (hkn : k ≤ n) : Fin k ⊕ Fin (n - k) �
 
 private lemma sum_fin_split {n k : ℕ} (hkn : k ≤ n) (f : Fin n → ℝ) :
     ∑ i : Fin n, f i =
-      (∑ p : Fin k, f (Fin.castLE hkn p)) + (∑ j : Fin (n - k), f ⟨k + j.1, by omega⟩) := by
+      (∑ p : Fin k, f (Fin.castLE hkn p)) + (∑ j : Fin (n - k), f ⟨k + j.val, by omega⟩) := by
   rw [← Fintype.sum_equiv (splitFinEquiv hkn) (fun x ↦ f (splitFinEquiv hkn x)) f (fun _ ↦ rfl),
     Fintype.sum_sum_type]; rfl
 
@@ -572,7 +575,7 @@ theorem gPerpNorm_eq_norm_perp {n k : ℕ} (hkn : k ≤ n)
     {U_par : Matrix (Fin n) (Fin k) ℝ} {U_perp : Matrix (Fin n) (Fin (n - k)) ℝ}
     {U : Matrix (Fin n) (Fin n) ℝ}
     (hU_par : U_par = U.submatrix id (Fin.castLE hkn))
-    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩))
+    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩))
     (hU : Uᵀ * U = 1) (g : Fin n → ℝ) :
     Real.sqrt (max 0 (g ⬝ᵥ g - (U_parᵀ *ᵥ g) ⬝ᵥ (U_parᵀ *ᵥ g))) =
       ‖WithLp.toLp 2 (U_perpᵀ *ᵥ g)‖ := by
@@ -583,7 +586,7 @@ theorem gPerpNorm_eq_norm_perp {n k : ℕ} (hkn : k ≤ n)
   have hpar_entry : ∀ p : Fin k, (U_parᵀ *ᵥ g) p = (Uᵀ *ᵥ g) (Fin.castLE hkn p) := fun p ↦ by
     simp [Matrix.mulVec, dotProduct, hU_par]
   have hperp_entry : ∀ j : Fin (n - k),
-      (U_perpᵀ *ᵥ g) j = (Uᵀ *ᵥ g) ⟨k + j.1, by omega⟩ := fun j ↦ by
+      (U_perpᵀ *ᵥ g) j = (Uᵀ *ᵥ g) ⟨k + j.val, by omega⟩ := fun j ↦ by
     simp [Matrix.mulVec, dotProduct, hU_perp]
   have hsplit : g ⬝ᵥ g =
       (U_parᵀ *ᵥ g) ⬝ᵥ (U_parᵀ *ᵥ g) + (U_perpᵀ *ᵥ g) ⬝ᵥ (U_perpᵀ *ᵥ g) := by
@@ -610,14 +613,14 @@ private lemma mulVec_split {n k : ℕ} (hkn : k ≤ n)
     {U_par : Matrix (Fin n) (Fin k) ℝ} {U_perp : Matrix (Fin n) (Fin (n - k)) ℝ}
     {U : Matrix (Fin n) (Fin n) ℝ}
     (hU_par : U_par = U.submatrix id (Fin.castLE hkn))
-    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩)) (v : Fin n → ℝ) :
+    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩)) (v : Fin n → ℝ) :
     U *ᵥ v =
       U_par *ᵥ (fun p ↦ v (Fin.castLE hkn p)) +
-        U_perp *ᵥ (fun j ↦ v ⟨k + j.1, by omega⟩) := by
+        U_perp *ᵥ (fun j ↦ v ⟨k + j.val, by omega⟩) := by
   ext r
   change (∑ i : Fin n, U r i * v i) =
     (∑ p : Fin k, U_par r p * v (Fin.castLE hkn p)) +
-      (∑ j : Fin (n - k), U_perp r j * v ⟨k + j.1, by omega⟩)
+      (∑ j : Fin (n - k), U_perp r j * v ⟨k + j.val, by omega⟩)
   rw [sum_fin_split hkn]
   simp [hU_par, hU_perp]
 
@@ -629,7 +632,7 @@ theorem cubicPracticalStep_isMin {n k : ℕ} (hkn : k ≤ n)
     {U_par : Matrix (Fin n) (Fin k) ℝ} {U_perp : Matrix (Fin n) (Fin (n - k)) ℝ}
     {U : Matrix (Fin n) (Fin n) ℝ}
     (hU_par : U_par = U.submatrix id (Fin.castLE hkn))
-    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.1, by omega⟩))
+    (hU_perp : U_perp = U.submatrix id (fun j ↦ ⟨k + j.val, by omega⟩))
     (hU : Uᵀ * U = 1)
     {g : Fin n → ℝ}
     (hAlign : ∀ j : Fin (n - k), 0 < (j : ℕ) → (fun r ↦ U_perp r j) ⬝ᵥ g = 0)
@@ -640,7 +643,7 @@ theorem cubicPracticalStep_isMin {n k : ℕ} (hkn : k ≤ n)
     cubicModel f0 g B U mu (cubicPracticalStep U_par g lam_hat delta mu) ≤
       cubicModel f0 g B U mu s := by
   have hUT : U * Uᵀ = 1 := mul_eq_one_comm.mpr hU
-  let lam : Fin n → ℝ := fun i ↦ if h : i.1 < k then delta + lam_hat ⟨i.1, h⟩ else delta
+  let lam : Fin n → ℝ := fun i ↦ if h : i.val < k then delta + lam_hat ⟨i.val, h⟩ else delta
   have hB_diag : B = U * Matrix.diagonal lam * Uᵀ := by
     ext r₁ r₂
     have hpar_part :
@@ -653,17 +656,17 @@ theorem cubicPracticalStep_isMin {n k : ℕ} (hkn : k ≤ n)
       rw [hp, hU_par]; simp only [Matrix.submatrix_apply, id_eq]; ring
     have hperp_part :
         ∑ j : Fin (n - k),
-            U r₁ ⟨k + j.1, by omega⟩ * (lam ⟨k + j.1, by omega⟩ * U r₂ ⟨k + j.1, by omega⟩) =
-          delta * ∑ j : Fin (n - k), U r₁ ⟨k + j.1, by omega⟩ * U r₂ ⟨k + j.1, by omega⟩ := by
+            U r₁ ⟨k + j.val, by omega⟩ * (lam ⟨k + j.val, by omega⟩ * U r₂ ⟨k + j.val, by omega⟩) =
+          delta * ∑ j : Fin (n - k), U r₁ ⟨k + j.val, by omega⟩ * U r₂ ⟨k + j.val, by omega⟩ := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj : lam ⟨k + j.1, by omega⟩ = delta := by
-        have hnot : ¬(k + j.1 < k) := by omega
+      have hj : lam ⟨k + j.val, by omega⟩ = delta := by
+        have hnot : ¬(k + j.val < k) := by omega
         simp [lam, hnot]
       rw [hj]; ring
     have hUT_entry :
         (∑ p : Fin k, U r₁ (Fin.castLE hkn p) * U r₂ (Fin.castLE hkn p)) +
-            (∑ j : Fin (n - k), U r₁ ⟨k + j.1, by omega⟩ * U r₂ ⟨k + j.1, by omega⟩) =
+            (∑ j : Fin (n - k), U r₁ ⟨k + j.val, by omega⟩ * U r₂ ⟨k + j.val, by omega⟩) =
           if r₁ = r₂ then 1 else 0 := by
       rw [← sum_fin_split hkn (fun i ↦ U r₁ i * U r₂ i)]
       simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] using
@@ -673,7 +676,7 @@ theorem cubicPracticalStep_isMin {n k : ℕ} (hkn : k ≤ n)
       sum_fin_split hkn, hpar_part, hperp_part]
     have hsum_delta :
         delta * ∑ p : Fin k, U r₁ (Fin.castLE hkn p) * U r₂ (Fin.castLE hkn p) +
-          delta * ∑ j : Fin (n - k), U r₁ ⟨k + j.1, by omega⟩ * U r₂ ⟨k + j.1, by omega⟩ =
+          delta * ∑ j : Fin (n - k), U r₁ ⟨k + j.val, by omega⟩ * U r₂ ⟨k + j.val, by omega⟩ =
           delta * if r₁ = r₂ then 1 else 0 := by rw [← mul_add, hUT_entry]
     linarith [hsum_delta]
   let gPar := U_parᵀ *ᵥ g
@@ -728,9 +731,9 @@ theorem cubicPracticalStep_isMin {n k : ℕ} (hkn : k ≤ n)
         have hg_p : (Uᵀ *ᵥ g) (Fin.castLE hkn idx) = gPar idx := by
           simp [gPar, Matrix.mulVec, dotProduct, hU_par]
         rw [hlam_p, hg_p]
-      · have hnot : ¬(k + idx.1 < k) := by omega
-        have hlam_j : lam ⟨k + idx.1, by omega⟩ = delta := by simp [lam, hnot]
-        have hg_j : (Uᵀ *ᵥ g) ⟨k + idx.1, by omega⟩ = (U_perpᵀ *ᵥ g) idx := by
+      · have hnot : ¬(k + idx.val < k) := by omega
+        have hlam_j : lam ⟨k + idx.val, by omega⟩ = delta := by simp [lam, hnot]
+        have hg_j : (Uᵀ *ᵥ g) ⟨k + idx.val, by omega⟩ = (U_perpᵀ *ᵥ g) idx := by
           simp [Matrix.mulVec, dotProduct, hU_perp]
         rw [hlam_j, hg_j]
     have hperp_lin :

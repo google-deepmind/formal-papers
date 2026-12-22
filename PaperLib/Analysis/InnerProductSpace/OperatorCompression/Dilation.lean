@@ -73,6 +73,11 @@ using the canonical unitary equivalence predicate `ContinuousLinearMap.IsUnitari
   `ContinuousLinearMap.not_isBilateralShiftOfInfiniteMultiplicity_one`,
   `ContinuousLinearMap.not_isBilateralShiftOfInfiniteMultiplicity_one_euclideanFinTwo`:
   concrete non-vacuity witnesses.
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ theorem exists_subspace_compression_isUnitarilyEquiv_iff_exists_isometry
     have : CompleteSpace M := hM.completeSpace_coe
     obtain ⟨U, hU⟩ := (isUnitarilyEquiv_iff_compression (A.compression M.subtypeL) D).mp hEq
     refine ⟨M.subtypeL ∘L (U : X →L[ℂ] M), M.subtypeₗᵢ.isometry.comp U.isometry,
-      fun x ↦ hML (U x).2, ?_⟩
+      fun x ↦ hML (U x).property, ?_⟩
     rw [compression_comp]
     exact hU
   · rintro ⟨V, hV, hVL, hVD⟩
@@ -455,7 +460,8 @@ theorem IsBilateralShiftOfInfiniteMultiplicity.of_isUnitarilyEquiv {Y Y' : Type*
     intro j
     rw [linearIsometryEquiv_conj_zpow]
     ext y'
-    simp only [Z', Submodule.mem_map, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+    simp only [Z', Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
     constructor
     · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
       exact ⟨(Ue ^ j) z, ⟨z, hz, rfl⟩, by simp⟩
@@ -467,8 +473,8 @@ theorem IsBilateralShiftOfInfiniteMultiplicity.of_isUnitarilyEquiv {Y Y' : Type*
     simp [Ue', V, hy', hW (W.symm y')]
   · have hset : (Z' : Set Y') = V ⁻¹' (Z : Set Y) := by
       ext y'
-      simp only [Z', SetLike.mem_coe, Submodule.mem_map, Set.mem_preimage, LinearEquiv.coe_coe,
-        LinearIsometryEquiv.coe_toLinearEquiv]
+      simp only [Z', SetLike.mem_coe, Submodule.mem_map, Set.mem_preimage,
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
       exact ⟨fun ⟨z, hz, hzy⟩ ↦ by rw [← hzy, V.apply_symm_apply]; exact hz,
         fun hy ↦ ⟨V y', hy, V.symm_apply_apply y'⟩⟩
     rw [hset]
@@ -477,7 +483,7 @@ theorem IsBilateralShiftOfInfiniteMultiplicity.of_isUnitarilyEquiv {Y Y' : Type*
     apply hZinf
     let eZ : Z ≃ₗ[ℂ] Z' :=
       LinearEquiv.ofBijective
-        ((V.symm.toLinearMap.domRestrict Z).codRestrict Z' fun z ↦ ⟨z.1, z.2, rfl⟩)
+        ((V.symm.toLinearMap.domRestrict Z).codRestrict Z' fun z ↦ ⟨z.val, z.property, rfl⟩)
         ⟨fun z₁ z₂ h ↦ Subtype.ext (V.symm.injective (congrArg Subtype.val h)),
           fun ⟨_, z, hz, rfl⟩ ↦ ⟨⟨z, hz⟩, rfl⟩⟩
     exact Module.Finite.equiv eZ.symm
@@ -486,7 +492,7 @@ theorem IsBilateralShiftOfInfiniteMultiplicity.of_isUnitarilyEquiv {Y Y' : Type*
     rw [hmap_eq k] at hv
     obtain ⟨u₀, hu₀, rfl⟩ := Submodule.mem_map.mp hu
     obtain ⟨v₀, hv₀, rfl⟩ := Submodule.mem_map.mp hv
-    simpa only [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simpa only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
       LinearIsometryEquiv.inner_map_map] using (horth hjk).symm.inner_eq hv₀ hu₀
   · rw [eq_top_iff]
     intro y' _
@@ -588,10 +594,10 @@ theorem isBilateralShiftOfInfiniteMultiplicity_bilateralShiftInfMult :
   refine ⟨bilateralShiftInfMultEquiv, Z, rfl, ?_, ?_, ?_, ?_⟩
   · have hset : (Z : Set (lp (fun _ : ℤ × ℕ ↦ ℂ) 2)) =
         ⋂ p : {q : ℤ × ℕ // q.1 ≠ 0},
-          (lp.evalCLM ℂ (fun _ : ℤ × ℕ ↦ ℂ) 2 p.1) ⁻¹' {0} := by
+          (lp.evalCLM ℂ (fun _ : ℤ × ℕ ↦ ℂ) 2 p.val) ⁻¹' {0} := by
       ext x; simp [Z]
     rw [hset]
-    exact isClosed_iInter fun p ↦ isClosed_singleton.preimage (lp.evalCLM ℂ _ 2 p.1).continuous
+    exact isClosed_iInter fun p ↦ isClosed_singleton.preimage (lp.evalCLM ℂ _ 2 p.val).continuous
   · intro hZfin
     let e : ℕ → Z := fun k ↦ ⟨lp.single 2 (0, k) (1 : ℂ), fun p hp ↦ by
       rw [lp.single_apply]
@@ -881,7 +887,7 @@ theorem exists_continuous_isometry_compression_bilateralShift
   let W : C(K, X →L[ℂ] Y) :=
     ⟨fun t ↦ ∑' j : ℕ, Wterm j t, continuous_tsum hWterm_cont hgeom hWterm_norm⟩
   have hpt : ∀ t : K, Isometry (W t) ∧ U.compression (W t) = D t := fun t ↦
-    szNagy_isometry_and_compression hUe horth hW₀_iso (fun x ↦ (W₀_sub x).2) hr_nonneg hr_lt
+    szNagy_isometry_and_compression hUe horth hW₀_iso (fun x ↦ (W₀_sub x).property) hr_nonneg hr_lt
       (hDr t) (Summable.of_norm_bounded hgeom fun j ↦ hWterm_norm j t)
   exact ⟨W, fun t ↦ (hpt t).1, fun t ↦ (hpt t).2⟩
 
@@ -959,8 +965,8 @@ theorem exists_continuous_isometry_compression_twoScalarBlock
   obtain ⟨Wb₀⟩ := exists_linearIsometry_of_separable (𝕜 := ℂ) (X := Z) (Z := H_b) hHb_inf
   let Wa : Z →L[ℂ] H := H_a.subtypeL ∘L Wa₀.toContinuousLinearMap
   let Wb : Z →L[ℂ] H := H_b.subtypeL ∘L Wb₀.toContinuousLinearMap
-  have hWa_mem : ∀ z : Z, Wa z ∈ H_a := fun z ↦ (Wa₀ z).2
-  have hWb_mem : ∀ z : Z, Wb z ∈ H_b := fun z ↦ (Wb₀ z).2
+  have hWa_mem : ∀ z : Z, Wa z ∈ H_a := fun z ↦ (Wa₀ z).property
+  have hWb_mem : ∀ z : Z, Wb z ∈ H_b := fun z ↦ (Wb₀ z).property
   have hWa_inner : ∀ u v : Z, ⟪Wa u, Wa v⟫_ℂ = ⟪u, v⟫_ℂ := fun u v ↦
     (LinearMap.norm_map_iff_inner_map_map Wa).mp
       ((AddMonoidHomClass.isometry_iff_norm Wa).mp (H_a.subtypeₗᵢ.isometry.comp Wa₀.isometry)) u v

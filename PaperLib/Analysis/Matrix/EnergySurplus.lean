@@ -60,6 +60,8 @@ inequalities for finite real matrices under standard Lean axioms (`propext`, `Cl
   doi:10.1007/978-1-4612-0653-8, ISBN 978-0-387-94846-1.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   doi:10.1017/cbo9781139020411, ISBN 978-0-521-54823-6.
+* Eero Räty, István Tomon, *Large cuts in hypergraphs via energy*, arXiv:2410.01682 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,10 +94,10 @@ theorem IsHermitian.energy_div_four_le_sdpSurplus {n : Type*} [Fintype n] [Decid
     simpa only [X, Matrix.mul_assoc] using hd.mul_mul_conjTranspose_same U
   have hUU : U * Uᴴ = 1 := by
     simpa only [U, Matrix.star_eq_conjTranspose] using
-      Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
+      Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.property
   have hU_mul : Uᴴ * U = 1 := by
     simpa only [U, Matrix.star_eq_conjTranspose] using
-      Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+      Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
   -- Step 2: Verify diagonal entries `X j j ≤ 1` from `d k ≤ 1` and orthogonality of `U`.
   have hX_diag : ∀ j, X j j ≤ 1 := fun j ↦ by
     have hdiag_entry : X j j = ∑ k : n, d k * (U j k * U j k) := by

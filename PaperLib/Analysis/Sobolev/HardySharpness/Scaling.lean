@@ -26,6 +26,11 @@ any finite Hardy constant at the critical exponent `p = finrank ℝ E`.
   critical divergence `∫⁻_Ω ‖φ / ‖· - x₀‖‖ₑ ^ n = ∞` when `φ(x₀) ≠ 0` and `x₀ ∈ Ω`.
 * `TauCeti.not_exists_forall_testFunction_eLpNorm_div_norm_sub_le_finrank`:
   non-existence of any finite Hardy constant on `C_c^∞(Ω)` at `p = finrank ℝ E`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -132,7 +137,8 @@ theorem eq_one_of_forall_testFunction_compl_zero_eLpNorm_div_rpow_le (hn : 2 ≤
   have hf₀_supp : HasCompactSupport f₀ :=
     .of_support_subset_isCompact χ.hasCompactSupport fun x hx ↦
       subset_tsupport _ fun h0 ↦ hx (by simp [f₀, φ₀, h0])
-  have hI0_lt : eLpNorm f₀ p mu < ∞ := hf₀_cont.memLp_of_hasCompactSupport hf₀_supp
+  have hI0_lt : eLpNorm f₀ p mu < ∞ :=
+    (hf₀_cont.memLp_of_hasCompactSupport hf₀_supp).eLpNorm_lt_top
   have hI0_pos : 0 < eLpNorm f₀ p mu := by
     refine pos_iff_ne_zero.2 fun h0_lp ↦ ?_
     have hae0 := (eLpNorm_eq_zero_iff (μ := mu) hp0).1 h0_lp
@@ -143,8 +149,8 @@ theorem eq_one_of_forall_testFunction_compl_zero_eLpNorm_div_rpow_le (hn : 2 ≤
     have hopen : IsOpen {x : E | f₀ x ≠ 0} := isOpen_ne_fun hf₀_cont continuous_const
     exact (hopen.measure_pos mu ⟨x₁, hf₀_x1⟩).ne' (ae_iff.1 hae0)
   have hD_lt : eLpNorm (fderiv ℝ (φ₀ : E → ℝ)) p mu < ∞ :=
-    ((φ₀.contDiff.of_le (by simp)).continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
-      (χ.hasCompactSupport.fderiv ℝ)
+    (((φ₀.contDiff.of_le (by simp)).continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
+      (χ.hasCompactSupport.fderiv ℝ)).eLpNorm_lt_top
   set a : ℝ := (eLpNorm f₀ p mu).toReal
   set b : ℝ := ((C : ℝ≥0∞) * eLpNorm (fderiv ℝ (φ₀ : E → ℝ)) p mu).toReal
   have ha_pos : 0 < a := ENNReal.toReal_pos hI0_pos.ne' hI0_lt.ne
@@ -339,9 +345,9 @@ theorem not_exists_forall_testFunction_eLpNorm_div_norm_sub_le_finrank {Omega : 
   have hrhs_lt : (C : ℝ≥0∞) *
       eLpNorm (fderiv ℝ (φ : E → ℝ)) (finrank ℝ E) (mu.restrict Omega) < ∞ := by
     refine ENNReal.mul_lt_top ENNReal.coe_lt_top ?_
-    exact (((φ.contDiff.of_le (by simp)).continuous_fderiv
+    exact ((((φ.contDiff.of_le (by simp)).continuous_fderiv
       one_ne_zero).memLp_of_hasCompactSupport (φ.hasCompactSupport.fderiv ℝ)).mono_measure
-      Measure.restrict_le_self
+      Measure.restrict_le_self).eLpNorm_lt_top
   exact hrhs_lt.ne (top_unique (hlhs_top ▸ hC φ))
 
 end Scaling

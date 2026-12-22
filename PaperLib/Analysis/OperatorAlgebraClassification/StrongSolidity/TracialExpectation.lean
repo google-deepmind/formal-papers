@@ -35,10 +35,10 @@ $\mathcal{B}(H) \to M$, avoiding `StarOrderedRing` instance diamonds on concrete
 such as $\ell^2(G)$. -/
 theorem isInjective_of_expectation {M : VonNeumannAlgebra H}
     (E : (H →L[ℂ] H) →ₗ[ℂ] M)
-    (hpos : ∀ T : H →L[ℂ] H, 0 ≤ T → 0 ≤ (E T).1)
+    (hpos : ∀ T : H →L[ℂ] H, 0 ≤ T → 0 ≤ (E T).val)
     (hone : E 1 = 1)
-    (hl : ∀ (b : M) (T : H →L[ℂ] H), E (b.1 * T) = b * E T)
-    (hr : ∀ (T : H →L[ℂ] H) (b : M), E (T * b.1) = E T * b) : M.IsInjective :=
+    (hl : ∀ (b : M) (T : H →L[ℂ] H), E (b.val * T) = b * E T)
+    (hr : ∀ (T : H →L[ℂ] H) (b : M), E (T * b.val) = E T * b) : M.IsInjective :=
   isInjective_iff_nonempty_subtype.mpr ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀ E fun T hT ↦ hpos T hT
     map_one' := hone
@@ -49,10 +49,10 @@ theorem isInjective_of_expectation {M : VonNeumannAlgebra H}
 $\mathcal{B}(H) \to M$. -/
 theorem exists_expectation_of_isInjective {M : VonNeumannAlgebra H} (hM : M.IsInjective) :
     ∃ E : (H →L[ℂ] H) →ₗ[ℂ] M,
-      (∀ T : H →L[ℂ] H, 0 ≤ T → 0 ≤ (E T).1) ∧
+      (∀ T : H →L[ℂ] H, 0 ≤ T → 0 ≤ (E T).val) ∧
       E 1 = 1 ∧
-      (∀ (b : M) (T : H →L[ℂ] H), E (b.1 * T) = b * E T) ∧
-      (∀ (T : H →L[ℂ] H) (b : M), E (T * b.1) = E T * b) := by
+      (∀ (b : M) (T : H →L[ℂ] H), E (b.val * T) = b * E T) ∧
+      (∀ (T : H →L[ℂ] H) (b : M), E (T * b.val) = E T * b) := by
   obtain ⟨E⟩ := isInjective_iff_nonempty_subtype.mp hM
   exact ⟨E.toLinearMap, fun T hT ↦ map_nonneg E hT, E.map_one',
     E.map_mul_left, E.map_mul_right⟩
@@ -154,17 +154,17 @@ theorem inner_groupTomitaJ_right (ξ η : lp (fun _ : G ↦ ℂ) 2) :
 
 /-- For every $x \in L(G)$, $J(x \delta_1) = x^* \delta_1$. -/
 theorem groupTomitaJ_apply_delta (x : groupVonNeumannAlgebra G) :
-    groupTomitaJ (x.1 (groupDelta (1 : G))) = (star x.1) (groupDelta (1 : G)) := by
+    groupTomitaJ (x.val (groupDelta (1 : G))) = (star x.val) (groupDelta (1 : G)) := by
   ext g
   rw [groupTomitaJ_apply, ← inner_groupDelta_left, ← inner_groupDelta_left]
-  have h1 : star ⟪groupDelta g⁻¹, x.1 (groupDelta (1 : G))⟫_ℂ =
-      ⟪x.1 (groupDelta (1 : G)), leftRegularCLM G g⁻¹ (groupDelta (1 : G))⟫_ℂ := by
+  have h1 : star ⟪groupDelta g⁻¹, x.val (groupDelta (1 : G))⟫_ℂ =
+      ⟪x.val (groupDelta (1 : G)), leftRegularCLM G g⁻¹ (groupDelta (1 : G))⟫_ℂ := by
     rw [leftRegularCLM_groupDelta, mul_one, RCLike.star_def, inner_conj_symm]
   rw [h1, ← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint]
   have htr := (isTracialState_groupTrace G).map_mul_comm (star x) (leftRegularElem G g⁻¹)
   rw [groupTrace_apply, groupTrace_apply] at htr
-  change ⟪groupDelta (1 : G), (star x.1 * leftRegularCLM G g⁻¹) (groupDelta (1 : G))⟫_ℂ =
-    ⟪groupDelta (1 : G), (leftRegularCLM G g⁻¹ * star x.1) (groupDelta (1 : G))⟫_ℂ at htr
+  change ⟪groupDelta (1 : G), (star x.val * leftRegularCLM G g⁻¹) (groupDelta (1 : G))⟫_ℂ =
+    ⟪groupDelta (1 : G), (leftRegularCLM G g⁻¹ * star x.val) (groupDelta (1 : G))⟫_ℂ at htr
   rw [← mul_apply_eq_comp, htr, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
     ← ContinuousLinearMap.star_eq_adjoint, star_leftRegularCLM, inv_inv,
     leftRegularCLM_groupDelta, mul_one]
@@ -173,20 +173,20 @@ theorem groupTomitaJ_apply_delta (x : groupVonNeumannAlgebra G) :
 noncomputable def rightMulOp (x : groupVonNeumannAlgebra G) :
     lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2 :=
   LinearMap.mkContinuous
-    { toFun := fun ξ ↦ groupTomitaJ ((star x.1) (groupTomitaJ ξ))
+    { toFun := fun ξ ↦ groupTomitaJ ((star x.val) (groupTomitaJ ξ))
       map_add' := fun ξ η ↦ by simp
       map_smul' := fun c ξ ↦ by
         simp only [RingHom.id_apply, map_smulₛₗ, starRingEnd_self_apply] }
-    ‖x.1‖ fun ξ ↦ by
-      change ‖groupTomitaJ ((star x.1) (groupTomitaJ ξ))‖ ≤ ‖x.1‖ * ‖ξ‖
+    ‖x.val‖ fun ξ ↦ by
+      change ‖groupTomitaJ ((star x.val) (groupTomitaJ ξ))‖ ≤ ‖x.val‖ * ‖ξ‖
       rw [groupTomitaJ.norm_map]
-      exact (ContinuousLinearMap.le_opNorm (star x.1) (groupTomitaJ ξ)).trans
+      exact (ContinuousLinearMap.le_opNorm (star x.val) (groupTomitaJ ξ)).trans
         (by rw [norm_star, groupTomitaJ.norm_map])
 
 @[simp] theorem rightMulOp_apply (x : groupVonNeumannAlgebra G) (ξ : lp (fun _ : G ↦ ℂ) 2) :
-    rightMulOp x ξ = groupTomitaJ ((star x.1) (groupTomitaJ ξ)) := rfl
+    rightMulOp x ξ = groupTomitaJ ((star x.val) (groupTomitaJ ξ)) := rfl
 
-theorem norm_rightMulOp_le (x : groupVonNeumannAlgebra G) : ‖rightMulOp x‖ ≤ ‖x.1‖ :=
+theorem norm_rightMulOp_le (x : groupVonNeumannAlgebra G) : ‖rightMulOp x‖ ≤ ‖x.val‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _
 
 @[simp] theorem rightMulOp_one : rightMulOp (1 : groupVonNeumannAlgebra G) = 1 := by
@@ -199,13 +199,13 @@ theorem norm_rightMulOp_le (x : groupVonNeumannAlgebra G) : ‖rightMulOp x‖ �
     rightMulOp_apply, rightMulOp_apply, inner_groupTomitaJ_left,
     ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
   conv_rhs => rw [← groupTomitaJ_invol η]
-  rw [inner_groupTomitaJ, show star (star x).1 = x.1 from star_star x.1]
+  rw [inner_groupTomitaJ, show star (star x).val = x.val from star_star x.val]
 
 theorem rightMulOp_mul (x y : groupVonNeumannAlgebra G) :
     rightMulOp (x * y) = rightMulOp y * rightMulOp x := by
   ext ξ g
-  change groupTomitaJ ((star (x.1 * y.1)) (groupTomitaJ ξ)) g =
-    groupTomitaJ ((star y.1) (groupTomitaJ (groupTomitaJ ((star x.1) (groupTomitaJ ξ))))) g
+  change groupTomitaJ ((star (x.val * y.val)) (groupTomitaJ ξ)) g =
+    groupTomitaJ ((star y.val) (groupTomitaJ (groupTomitaJ ((star x.val) (groupTomitaJ ξ))))) g
   rw [groupTomitaJ_invol, star_mul, mul_apply_eq_comp]
 
 theorem rightMulOp_leftRegularElem (g : G) :
@@ -231,7 +231,7 @@ theorem rightMulOp_mem_commutant (x : groupVonNeumannAlgebra G) :
     change leftRegularCLM G g (rightMulOp x ξ) = rightMulOp x (leftRegularCLM G g ξ)
     have hcomm := DFunLike.congr_fun
       (mem_commutant_iff.mp (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g)
-        (star x.1) (star_mem x.2)) (groupTomitaJ ξ)
+        (star x.val) (star_mem x.property)) (groupTomitaJ ξ)
     simp only [mul_apply_eq_comp] at hcomm
     rw [rightMulOp_apply, rightMulOp_apply, groupTomitaJ_leftRegular, hcomm,
       groupTomitaJ_rightRegular]
@@ -242,17 +242,17 @@ theorem rightMulOp_mem_commutant (x : groupVonNeumannAlgebra G) :
     change leftRegularCLM G g⁻¹ (rightMulOp x ξ) = rightMulOp x (leftRegularCLM G g⁻¹ ξ)
     have hcomm := DFunLike.congr_fun
       (mem_commutant_iff.mp (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g⁻¹)
-        (star x.1) (star_mem x.2)) (groupTomitaJ ξ)
+        (star x.val) (star_mem x.property)) (groupTomitaJ ξ)
     simp only [mul_apply_eq_comp] at hcomm
     rw [rightMulOp_apply, rightMulOp_apply, groupTomitaJ_leftRegular, hcomm,
       groupTomitaJ_rightRegular]
 
 /-- On $L(G) \delta_1$, $R_x(y \delta_1) = (y x) \delta_1$. -/
 theorem rightMulOp_apply_delta (x y : groupVonNeumannAlgebra G) :
-    rightMulOp x (y.1 (groupDelta (1 : G))) = (y.1 * x.1) (groupDelta (1 : G)) := by
+    rightMulOp x (y.val (groupDelta (1 : G))) = (y.val * x.val) (groupDelta (1 : G)) := by
   rw [rightMulOp_apply, groupTomitaJ_apply_delta, ← mul_apply_eq_comp]
-  have hmul : star x.1 * star y.1 = star (y * x).1 := by
-    change star x.1 * star y.1 = star (y.1 * x.1); rw [star_mul]
+  have hmul : star x.val * star y.val = star (y * x).val := by
+    change star x.val * star y.val = star (y.val * x.val); rw [star_mul]
   rw [hmul, ← groupTomitaJ_apply_delta (y * x), groupTomitaJ_invol]; rfl
 
 theorem isCyclicVector_commutant_groupDelta_one :
@@ -349,33 +349,33 @@ theorem groupTomitaJ_mem_subL2 {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)
 theorem rightMulOp_mem_subL2 {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) {a : N}
     {ξ : lp (fun _ : G ↦ ℂ) 2} (hξ : ξ ∈ subL2 N) :
-    rightMulOp ⟨a.1, hNM a.2⟩ ξ ∈ subL2 N := by
+    rightMulOp ⟨a.val, hNM a.property⟩ ξ ∈ subL2 N := by
   rw [rightMulOp_apply]
   exact groupTomitaJ_mem_subL2 hNM
-    (apply_mem_subL2 (star_mem a.2) (groupTomitaJ_mem_subL2 hNM hξ))
+    (apply_mem_subL2 (star_mem a.property) (groupTomitaJ_mem_subL2 hNM hξ))
 
 /-- Left multiplication by $a \in N$ restricted to $L^2(N)$. -/
 noncomputable def subL2Left {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)} (a : N) :
     subL2 N →L[ℂ] subL2 N :=
-  (a.1.comp (subL2 N).subtypeL).codRestrict (subL2 N) fun ξ ↦
-    apply_mem_subL2 a.2 ξ.2
+  (a.val.comp (subL2 N).subtypeL).codRestrict (subL2 N) fun ξ ↦
+    apply_mem_subL2 a.property ξ.property
 
 /-- Right multiplication by $a \in N$ restricted to $L^2(N)$. -/
 noncomputable def subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a : N) : subL2 N →L[ℂ] subL2 N :=
-  ((rightMulOp ⟨a.1, hNM a.2⟩).comp (subL2 N).subtypeL).codRestrict (subL2 N) fun ξ ↦
-    rightMulOp_mem_subL2 hNM ξ.2
+  ((rightMulOp ⟨a.val, hNM a.property⟩).comp (subL2 N).subtypeL).codRestrict (subL2 N) fun ξ ↦
+    rightMulOp_mem_subL2 hNM ξ.property
 
 /-- The Tomita involution $J$ restricted to $L^2(N)$. -/
 noncomputable def subL2J {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) : subL2 N ≃ₗᵢ⋆[ℂ] subL2 N where
-  toFun ξ := ⟨groupTomitaJ ξ.1, groupTomitaJ_mem_subL2 hNM ξ.2⟩
-  invFun ξ := ⟨groupTomitaJ ξ.1, groupTomitaJ_mem_subL2 hNM ξ.2⟩
-  left_inv ξ := Subtype.ext (groupTomitaJ_invol ξ.1)
-  right_inv ξ := Subtype.ext (groupTomitaJ_invol ξ.1)
-  map_add' ξ η := Subtype.ext (map_add groupTomitaJ ξ.1 η.1)
-  map_smul' c ξ := Subtype.ext (map_smulₛₗ groupTomitaJ c ξ.1)
-  norm_map' ξ := groupTomitaJ.norm_map ξ.1
+  toFun ξ := ⟨groupTomitaJ ξ.val, groupTomitaJ_mem_subL2 hNM ξ.property⟩
+  invFun ξ := ⟨groupTomitaJ ξ.val, groupTomitaJ_mem_subL2 hNM ξ.property⟩
+  left_inv ξ := Subtype.ext (groupTomitaJ_invol ξ.val)
+  right_inv ξ := Subtype.ext (groupTomitaJ_invol ξ.val)
+  map_add' ξ η := Subtype.ext (map_add groupTomitaJ ξ.val η.val)
+  map_smul' c ξ := Subtype.ext (map_smulₛₗ groupTomitaJ c ξ.val)
+  norm_map' ξ := groupTomitaJ.norm_map ξ.val
 
 /-- The vector $\delta_1$ viewed as an element of $L^2(N)$. -/
 noncomputable def subL2Delta (N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)) : subL2 N :=
@@ -387,7 +387,7 @@ private lemma subL2_dense_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ 
       ⟪subL2Left a (subL2Delta N), η⟫_ℂ) :
     ξ = η := by
   apply Subtype.ext
-  have hdiff : ξ.1 - η.1 ∈ (subL2 N)ᗮ := by
+  have hdiff : ξ.val - η.val ∈ (subL2 N)ᗮ := by
     intro w hw
     have hw' : w ∈ closure ((fun a : lp (fun _ : G ↦ ℂ) 2 →L[ℂ]
         lp (fun _ : G ↦ ℂ) 2 ↦ a (groupDelta (1 : G))) '' (N : Set _)) := by
@@ -395,15 +395,16 @@ private lemma subL2_dense_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ 
       rwa [subL2, coe_cyclicSubspace] at this
     have hzero : ((fun a : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2 ↦
         a (groupDelta (1 : G))) '' (N : Set _)) ⊆
-        {v | ⟪v, ξ.1 - η.1⟫_ℂ = 0} := by
+        {v | ⟪v, ξ.val - η.val⟫_ℂ = 0} := by
       rintro _ ⟨a, ha, rfl⟩
-      change ⟪a (groupDelta (1 : G)), ξ.1 - η.1⟫_ℂ = 0
+      change ⟪a (groupDelta (1 : G)), ξ.val - η.val⟫_ℂ = 0
       rw [inner_sub_right, sub_eq_zero]
       exact h ⟨a, ha⟩
-    have hcl0 : IsClosed {v | ⟪v, ξ.1 - η.1⟫_ℂ = 0} :=
+    have hcl0 : IsClosed {v | ⟪v, ξ.val - η.val⟫_ℂ = 0} :=
       isClosed_eq (continuous_id.inner continuous_const) continuous_const
     exact closure_minimal hzero hcl0 hw'
-  have h0 : ⟪ξ.1 - η.1, ξ.1 - η.1⟫_ℂ = 0 := hdiff (ξ.1 - η.1) (sub_mem ξ.2 η.2)
+  have h0 : ⟪ξ.val - η.val, ξ.val - η.val⟫_ℂ = 0 :=
+      hdiff (ξ.val - η.val) (sub_mem ξ.property η.property)
   exact sub_eq_zero.mp (inner_self_eq_zero.mp h0)
 
 private lemma subL2_ext_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
@@ -417,10 +418,10 @@ private lemma subL2_ext_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ �
     rintro _ ⟨a, rfl⟩; exact h a
   have hdens : Dense {v : subL2 N | ∃ a : N, subL2Left a (subL2Delta N) = v} := by
     intro v
-    have hv : v.1 ∈ closure ((fun a : lp (fun _ : G ↦ ℂ) 2 →L[ℂ]
+    have hv : v.val ∈ closure ((fun a : lp (fun _ : G ↦ ℂ) 2 →L[ℂ]
         lp (fun _ : G ↦ ℂ) 2 ↦ a (groupDelta (1 : G))) '' (N : Set _)) := by
       rw [← coe_cyclicSubspace]
-      exact v.2
+      exact v.property
     rw [Metric.mem_closure_iff] at hv ⊢
     intro ε hε
     obtain ⟨w, ⟨a, ha, rfl⟩, hw⟩ := hv ε hε
@@ -430,38 +431,40 @@ private lemma subL2_ext_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ �
 private lemma subL2J_invol {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (ξ : subL2 N) :
     subL2J hNM (subL2J hNM ξ) = ξ :=
-  Subtype.ext (groupTomitaJ_invol ξ.1)
+  Subtype.ext (groupTomitaJ_invol ξ.val)
 
 private lemma subL2J_subL2Left_star {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a : N) (ξ : subL2 N) :
     subL2J hNM (subL2Left a (subL2J hNM ξ)) = subL2Right hNM (star a) ξ := by
   apply Subtype.ext
-  change groupTomitaJ (a.1 (groupTomitaJ ξ.1)) =
-    groupTomitaJ ((star (star a.1)) (groupTomitaJ ξ.1))
+  change groupTomitaJ (a.val (groupTomitaJ ξ.val)) =
+    groupTomitaJ ((star (star a.val)) (groupTomitaJ ξ.val))
   rw [star_star]
 
 private lemma subL2J_subL2Right_star {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a : N) (ξ : subL2 N) :
     subL2J hNM (subL2Right hNM a (subL2J hNM ξ)) = subL2Left (star a) ξ := by
   apply Subtype.ext
-  change groupTomitaJ (groupTomitaJ ((star a.1) (groupTomitaJ (groupTomitaJ ξ.1)))) =
-    (star a.1) ξ.1
+  change groupTomitaJ (groupTomitaJ ((star a.val) (groupTomitaJ (groupTomitaJ ξ.val)))) =
+    (star a.val) ξ.val
   rw [groupTomitaJ_invol, groupTomitaJ_invol]
 
 private lemma subL2Left_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a b : N) :
     subL2Left a * subL2Right hNM b = subL2Right hNM b * subL2Left a := by
   ext1 ξ; apply Subtype.ext
-  change a.1 (rightMulOp ⟨b.1, hNM b.2⟩ ξ.1) = rightMulOp ⟨b.1, hNM b.2⟩ (a.1 ξ.1)
+  change a.val (rightMulOp ⟨b.val, hNM b.property⟩ ξ.val) =
+      rightMulOp ⟨b.val, hNM b.property⟩ (a.val ξ.val)
   have h := DFunLike.congr_fun
-    (mem_commutant_iff.mp (rightMulOp_mem_commutant ⟨b.1, hNM b.2⟩) a.1 (hNM a.2)) ξ.1
+    (mem_commutant_iff.mp (rightMulOp_mem_commutant ⟨b.val, hNM b.property⟩) a.val
+        (hNM a.property)) ξ.val
   simpa [mul_apply_eq_comp] using h
 
 private lemma subL2Left_star {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)} (a : N) :
     star (subL2Left a) = subL2Left (star a) := by
   ext1 ξ; apply ext_inner_left ℂ; intro η
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-  change ⟪(a.1 : _ →L[ℂ] _) η.1, ξ.1⟫_ℂ = ⟪η.1, (star a.1) ξ.1⟫_ℂ
+  change ⟪(a.val : _ →L[ℂ] _) η.val, ξ.val⟫_ℂ = ⟪η.val, (star a.val) ξ.val⟫_ℂ
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
 
 private lemma subL2Right_star {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
@@ -469,10 +472,11 @@ private lemma subL2Right_star {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     star (subL2Right hNM a) = subL2Right hNM (star a) := by
   ext1 ξ; apply ext_inner_left ℂ; intro η
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-  change ⟪rightMulOp ⟨a.1, hNM a.2⟩ η.1, ξ.1⟫_ℂ =
-    ⟪η.1, rightMulOp ⟨star a.1, hNM (star_mem a.2)⟩ ξ.1⟫_ℂ
-  have hst : rightMulOp ⟨star a.1, hNM (star_mem a.2)⟩ = star (rightMulOp ⟨a.1, hNM a.2⟩) :=
-    (rightMulOp_star ⟨a.1, hNM a.2⟩).symm
+  change ⟪rightMulOp ⟨a.val, hNM a.property⟩ η.val, ξ.val⟫_ℂ =
+    ⟪η.val, rightMulOp ⟨star a.val, hNM (star_mem a.property)⟩ ξ.val⟫_ℂ
+  have hst : rightMulOp ⟨star a.val, hNM (star_mem a.property)⟩ =
+      star (rightMulOp ⟨a.val, hNM a.property⟩) :=
+    (rightMulOp_star ⟨a.val, hNM a.property⟩).symm
   rw [hst, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
 
 private lemma subL2J_apply_comm_left_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
@@ -482,11 +486,11 @@ private lemma subL2J_apply_comm_left_delta {N : VonNeumannAlgebra (lp (fun _ : G
   apply subL2_dense_apply_delta; intro a
   have h1 : ⟪subL2Left a (subL2Delta N), subL2J hNM (B (subL2Delta N))⟫_ℂ =
       ⟪B (subL2Delta N), subL2J hNM (subL2Left a (subL2Delta N))⟫_ℂ := by
-    change ⟪a.1 (groupDelta (1 : G)), groupTomitaJ (B (subL2Delta N)).1⟫_ℂ =
-      ⟪(B (subL2Delta N)).1, groupTomitaJ (a.1 (groupDelta (1 : G)))⟫_ℂ
+    change ⟪a.val (groupDelta (1 : G)), groupTomitaJ (B (subL2Delta N)).val⟫_ℂ =
+      ⟪(B (subL2Delta N)).val, groupTomitaJ (a.val (groupDelta (1 : G)))⟫_ℂ
     exact inner_groupTomitaJ_right _ _
   have hja : subL2J hNM (subL2Left a (subL2Delta N)) = subL2Left (star a) (subL2Delta N) := by
-    apply Subtype.ext; exact groupTomitaJ_apply_delta ⟨a.1, hNM a.2⟩
+    apply Subtype.ext; exact groupTomitaJ_apply_delta ⟨a.val, hNM a.property⟩
   rw [h1, hja, ← subL2Left_star, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.adjoint_inner_right]
   have hBa := congrArg (fun T : subL2 N →L[ℂ] subL2 N ↦ T (subL2Delta N)) (hB a)
@@ -552,12 +556,12 @@ theorem commute_of_comm_subL2Left_subL2Right {N : VonNeumannAlgebra (lp (fun _ :
     have h1 : ⟪subL2Left a (subL2Delta N), subL2J hNM (C ((star B) (subL2Delta N)))⟫_ℂ =
         ⟪C ((star B) (subL2Delta N)), subL2Left (star a) (subL2Delta N)⟫_ℂ := by
       have hja : subL2J hNM (subL2Left a (subL2Delta N)) = subL2Left (star a) (subL2Delta N) := by
-        apply Subtype.ext; exact groupTomitaJ_apply_delta ⟨a.1, hNM a.2⟩
+        apply Subtype.ext; exact groupTomitaJ_apply_delta ⟨a.val, hNM a.property⟩
       rw [← hja]
-      change ⟪(subL2Left a (subL2Delta N)).1,
-        groupTomitaJ (C ((star B) (subL2Delta N))).1⟫_ℂ =
-        ⟪(C ((star B) (subL2Delta N))).1,
-        groupTomitaJ (subL2Left a (subL2Delta N)).1⟫_ℂ
+      change ⟪(subL2Left a (subL2Delta N)).val,
+        groupTomitaJ (C ((star B) (subL2Delta N))).val⟫_ℂ =
+        ⟪(C ((star B) (subL2Delta N))).val,
+        groupTomitaJ (subL2Left a (subL2Delta N)).val⟫_ℂ
       exact inner_groupTomitaJ_right _ _
     rw [h1]
     have h2 : ⟪C ((star B) (subL2Delta N)), subL2Left (star a) (subL2Delta N)⟫_ℂ =
@@ -595,9 +599,9 @@ private lemma compressSubL2_comm_left {N : VonNeumannAlgebra (lp (fun _ : G ↦ 
     compressSubL2 N T * subL2Left a = subL2Left a * compressSubL2 N T := by
   ext1 ξ; apply Subtype.ext
   have he := subL2Proj_mem_commutant N
-  have h1 := DFunLike.congr_fun (mem_commutant_iff.mp he a.1 a.2) (T ξ.1)
-  have h2 := DFunLike.congr_fun (mem_commutant_iff.mp hT a.1 a.2) ξ.1
-  change (subL2 N).starProjection (T (a.1 ξ.1)) = a.1 ((subL2 N).starProjection (T ξ.1))
+  have h1 := DFunLike.congr_fun (mem_commutant_iff.mp he a.val a.property) (T ξ.val)
+  have h2 := DFunLike.congr_fun (mem_commutant_iff.mp hT a.val a.property) ξ.val
+  change (subL2 N).starProjection (T (a.val ξ.val)) = a.val ((subL2 N).starProjection (T ξ.val))
   simp only [mul_apply_eq_comp, subL2Proj] at h1 h2
   rw [← h2, ← h1]
 
@@ -607,28 +611,28 @@ private lemma compressSubL2_star_mul_self_nonneg
     0 ≤ compressSubL2 N (star T * T) := by
   rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff]
   refine ⟨fun ξ η ↦ ?_, fun ξ ↦ ?_⟩
-  · change ⟪(subL2 N).starProjection ((star T * T) ξ.1), η.1⟫_ℂ =
-      ⟪ξ.1, (subL2 N).starProjection ((star T * T) η.1)⟫_ℂ
+  · change ⟪(subL2 N).starProjection ((star T * T) ξ.val), η.val⟫_ℂ =
+      ⟪ξ.val, (subL2 N).starProjection ((star T * T) η.val)⟫_ℂ
     rw [Submodule.inner_starProjection_left_eq_right,
-      Submodule.starProjection_eq_self_iff.mpr η.2]
+      Submodule.starProjection_eq_self_iff.mpr η.property]
     conv_rhs =>
       rw [← Submodule.inner_starProjection_left_eq_right,
-        Submodule.starProjection_eq_self_iff.mpr ξ.2]
+        Submodule.starProjection_eq_self_iff.mpr ξ.property]
     rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right]
-  · change 0 ≤ ⟪(subL2 N).starProjection ((star T * T) ξ.1), ξ.1⟫_ℂ
+  · change 0 ≤ ⟪(subL2 N).starProjection ((star T * T) ξ.val), ξ.val⟫_ℂ
     rw [Submodule.inner_starProjection_left_eq_right,
-      Submodule.starProjection_eq_self_iff.mpr ξ.2]
+      Submodule.starProjection_eq_self_iff.mpr ξ.property]
     exact (ContinuousLinearMap.nonneg_iff_isPositive.mp
-      (star_mul_self_nonneg T)).inner_nonneg_left ξ.1
+      (star_mul_self_nonneg T)).inner_nonneg_left ξ.val
 
 private lemma compressSubL2_star_mul_self_inner
     (N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2))
     (T : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) (u v : subL2 N) :
-    ⟪u, compressSubL2 N (star T * T) v⟫_ℂ = ⟪T u.1, T v.1⟫_ℂ := by
-  change ⟪u.1, (subL2 N).starProjection ((star T * T) v.1)⟫_ℂ = _
+    ⟪u, compressSubL2 N (star T * T) v⟫_ℂ = ⟪T u.val, T v.val⟫_ℂ := by
+  change ⟪u.val, (subL2 N).starProjection ((star T * T) v.val)⟫_ℂ = _
   rw [← Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.mpr u.2, mul_apply_eq_comp,
+    Submodule.starProjection_eq_self_iff.mpr u.property, mul_apply_eq_comp,
     ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
 
 private lemma exists_sqrt_comm_of_nonneg {K : Type*} [NormedAddCommGroup K]
@@ -650,28 +654,28 @@ with $\|b\| \le \|S\|$, $b|_{L^2(N)} = S$, and $0 \le S \implies 0 \le b$. -/
 theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (S : subL2 N →L[ℂ] subL2 N)
     (hS : ∀ a : N, S * subL2Right hNM a = subL2Right hNM a * S) :
-    ∃ b : N, ‖b.1‖ ≤ ‖S‖ ∧
-      (∀ ξ : subL2 N, b.1 ξ.1 = (S ξ).1) ∧
-      (0 ≤ S → 0 ≤ b.1) := by
+    ∃ b : N, ‖b.val‖ ≤ ‖S‖ ∧
+      (∀ ξ : subL2 N, b.val ξ.val = (S ξ).val) ∧
+      (0 ≤ S → 0 ≤ b.val) := by
   have hcomm_left : ∀ A : subL2 N →L[ℂ] subL2 N,
       (∀ a : N, A * subL2Left a = subL2Left a * A) → A * S = S * A := fun A hA ↦
     commute_of_comm_subL2Left_subL2Right hNM hA hS
   have hbound : ∀ T ∈ N.commutant,
-      ‖T (S (subL2Delta N)).1‖ ≤ ‖S‖ * ‖T (groupDelta (1 : G))‖ := by
+      ‖T (S (subL2Delta N)).val‖ ≤ ‖S‖ * ‖T (groupDelta (1 : G))‖ := by
     intro T hT
     let A := compressSubL2 N (star T * T)
     have hA_pos : 0 ≤ A := compressSubL2_star_mul_self_nonneg N T
     have hAS : A * S = S * A :=
       hcomm_left A (compressSubL2_comm_left (mul_mem (star_mem hT) hT))
     obtain ⟨B, hB_sa, hB_sq, hB_comm⟩ := exists_sqrt_comm_of_nonneg hA_pos hAS
-    have hsq1 : ‖T (S (subL2Delta N)).1‖ ^ 2 = ‖S (B (subL2Delta N))‖ ^ 2 := by
-      have h1 : ((‖T (S (subL2Delta N)).1‖ ^ 2 : ℝ) : ℂ) =
-          ⟪T (S (subL2Delta N)).1, T (S (subL2Delta N)).1⟫_ℂ := by
+    have hsq1 : ‖T (S (subL2Delta N)).val‖ ^ 2 = ‖S (B (subL2Delta N))‖ ^ 2 := by
+      have h1 : ((‖T (S (subL2Delta N)).val‖ ^ 2 : ℝ) : ℂ) =
+          ⟪T (S (subL2Delta N)).val, T (S (subL2Delta N)).val⟫_ℂ := by
         rw [Complex.ofReal_pow, inner_self_eq_norm_sq_to_K]; rfl
       have h2 : ((‖S (B (subL2Delta N))‖ ^ 2 : ℝ) : ℂ) =
           ⟪S (B (subL2Delta N)), S (B (subL2Delta N))⟫_ℂ := by
         rw [Complex.ofReal_pow, inner_self_eq_norm_sq_to_K]; rfl
-      have h3 : ⟪T (S (subL2Delta N)).1, T (S (subL2Delta N)).1⟫_ℂ =
+      have h3 : ⟪T (S (subL2Delta N)).val, T (S (subL2Delta N)).val⟫_ℂ =
           ⟪S (B (subL2Delta N)), S (B (subL2Delta N))⟫_ℂ := by
         rw [← compressSubL2_star_mul_self_inner N T (S (subL2Delta N)) (S (subL2Delta N))]
         change ⟪S (subL2Delta N), A (S (subL2Delta N))⟫_ℂ = _
@@ -689,24 +693,24 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
         rw [Complex.ofReal_pow, inner_self_eq_norm_sq_to_K]; rfl
       have h3 : ⟪T (groupDelta (1 : G)), T (groupDelta (1 : G))⟫_ℂ =
           ⟪B (subL2Delta N), B (subL2Delta N)⟫_ℂ := by
-        change ⟪T (subL2Delta N).1, T (subL2Delta N).1⟫_ℂ = _
+        change ⟪T (subL2Delta N).val, T (subL2Delta N).val⟫_ℂ = _
         rw [← compressSubL2_star_mul_self_inner N T (subL2Delta N) (subL2Delta N)]
         change ⟪subL2Delta N, A (subL2Delta N)⟫_ℂ = _
         rw [← hB_sq, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
           ← ContinuousLinearMap.star_eq_adjoint, hB_sa]
       exact Complex.ofReal_injective (by rw [h1, h2, h3])
-    have hnorm_eq : ‖T (S (subL2Delta N)).1‖ = ‖S (B (subL2Delta N))‖ := by
-      nlinarith [norm_nonneg (T (S (subL2Delta N)).1), norm_nonneg (S (B (subL2Delta N)))]
+    have hnorm_eq : ‖T (S (subL2Delta N)).val‖ = ‖S (B (subL2Delta N))‖ := by
+      nlinarith [norm_nonneg (T (S (subL2Delta N)).val), norm_nonneg (S (B (subL2Delta N)))]
     have hnorm_eq2 : ‖T (groupDelta (1 : G))‖ = ‖B (subL2Delta N)‖ := by
       nlinarith [norm_nonneg (T (groupDelta (1 : G))), norm_nonneg (B (subL2Delta N))]
     rw [hnorm_eq, hnorm_eq2]
     exact S.le_opNorm (B (subL2Delta N))
   let e_map : N.commutant →ₗ[ℂ] lp (fun _ : G ↦ ℂ) 2 :=
-    { toFun := fun T ↦ T.1 (groupDelta (1 : G))
+    { toFun := fun T ↦ T.val (groupDelta (1 : G))
       map_add' := fun _ _ ↦ by simp
       map_smul' := fun _ _ ↦ by simp }
   let f_map : N.commutant →ₗ[ℂ] lp (fun _ : G ↦ ℂ) 2 :=
-    { toFun := fun T ↦ T.1 (S (subL2Delta N)).1
+    { toFun := fun T ↦ T.val (S (subL2Delta N)).val
       map_add' := fun _ _ ↦ by simp
       map_smul' := fun _ _ ↦ by simp }
   have hdense : DenseRange e_map := by
@@ -720,10 +724,10 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
     rw [hcyc] at hsub
     exact fun x ↦ hsub (Set.mem_univ x)
   have hnorm_f : ∀ T : N.commutant, ‖f_map T‖ ≤ ‖S‖ * ‖e_map T‖ :=
-    fun T ↦ hbound T.1 T.2
+    fun T ↦ hbound T.val T.property
   let b_op : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2 := f_map.extendOfNorm e_map
   have hb_apply_T : ∀ T ∈ N.commutant, b_op (T (groupDelta (1 : G))) =
-      T (S (subL2Delta N)).1 := fun T hT ↦
+      T (S (subL2Delta N)).val := fun T hT ↦
     LinearMap.extendOfNorm_eq hdense ⟨‖S‖, hnorm_f⟩ ⟨T, hT⟩
   have hb_norm : ‖b_op‖ ≤ ‖S‖ :=
     LinearMap.opNorm_extendOfNorm_le hdense (norm_nonneg S) hnorm_f
@@ -739,32 +743,32 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
       rw [hb_apply_T R hR, ← mul_apply_eq_comp, ← hb_apply_T (T * R) (mul_mem hT hR),
         mul_apply_eq_comp]
     exact closure_minimal hsub hcl (hdense v)
-  have hb_subL2 : ∀ ξ : subL2 N, b_op ξ.1 = (S ξ).1 := by
+  have hb_subL2 : ∀ ξ : subL2 N, b_op ξ.val = (S ξ).val := by
     have heq : subL2Left ⟨b_op, hb_mem⟩ = S := by
       apply subL2_ext_apply_delta; intro a
       apply Subtype.ext
-      have h1 : (subL2Left a (subL2Delta N)).1 =
-          rightMulOp ⟨a.1, hNM a.2⟩ (groupDelta (1 : G)) := by
-        change a.1 (groupDelta (1 : G)) = rightMulOp ⟨a.1, hNM a.2⟩ (groupDelta (1 : G))
-        have h := rightMulOp_apply_delta ⟨a.1, hNM a.2⟩ (1 : groupVonNeumannAlgebra G)
+      have h1 : (subL2Left a (subL2Delta N)).val =
+          rightMulOp ⟨a.val, hNM a.property⟩ (groupDelta (1 : G)) := by
+        change a.val (groupDelta (1 : G)) = rightMulOp ⟨a.val, hNM a.property⟩ (groupDelta (1 : G))
+        have h := rightMulOp_apply_delta ⟨a.val, hNM a.property⟩ (1 : groupVonNeumannAlgebra G)
         simpa using h.symm
-      have hRa : rightMulOp ⟨a.1, hNM a.2⟩ ∈ N.commutant :=
-        commutant_le_commutant hNM (rightMulOp_mem_commutant ⟨a.1, hNM a.2⟩)
-      change b_op (subL2Left a (subL2Delta N)).1 = (S (subL2Left a (subL2Delta N))).1
+      have hRa : rightMulOp ⟨a.val, hNM a.property⟩ ∈ N.commutant :=
+        commutant_le_commutant hNM (rightMulOp_mem_commutant ⟨a.val, hNM a.property⟩)
+      change b_op (subL2Left a (subL2Delta N)).val = (S (subL2Left a (subL2Delta N))).val
       rw [h1, hb_apply_T _ hRa]
       have h2 : subL2Left a (subL2Delta N) = subL2Right hNM a (subL2Delta N) :=
         Subtype.ext h1
       rw [h2]
       have hSa := congrArg (fun X : subL2 N →L[ℂ] subL2 N ↦ X (subL2Delta N)) (hS a)
       simp only [mul_apply_eq_comp] at hSa
-      change (subL2Right hNM a (S (subL2Delta N))).1 = (S (subL2Right hNM a (subL2Delta N))).1
+      change (subL2Right hNM a (S (subL2Delta N))).val = (S (subL2Right hNM a (subL2Delta N))).val
       rw [hSa]
     intro ξ; exact congrArg Subtype.val (DFunLike.congr_fun heq ξ)
   refine ⟨⟨b_op, hb_mem⟩, hb_norm, hb_subL2, fun hSpos ↦ ?_⟩
   rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff]
   have hS_sa : star S = S := (ContinuousLinearMap.nonneg_iff_isPositive.mp hSpos).isSelfAdjoint
   have hb_sa : star b_op = b_op := by
-    have hstar_sub : ∀ ξ : subL2 N, (star b_op) ξ.1 = (S ξ).1 := fun ξ ↦ by
+    have hstar_sub : ∀ ξ : subL2 N, (star b_op) ξ.val = (S ξ).val := fun ξ ↦ by
       have hst : subL2Left ⟨star b_op, star_mem hb_mem⟩ = star (subL2Left ⟨b_op, hb_mem⟩) :=
         (subL2Left_star ⟨b_op, hb_mem⟩).symm
       have h1 : subL2Left ⟨b_op, hb_mem⟩ = S := by ext1 η; exact Subtype.ext (hb_subL2 η)
@@ -772,7 +776,7 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
       exact congrArg Subtype.val (DFunLike.congr_fun hst ξ)
     have hdiff : (star b_op - b_op) (groupDelta (1 : G)) = 0 := by
       rw [sub_apply]
-      change (star b_op) (subL2Delta N).1 - b_op (subL2Delta N).1 = 0
+      change (star b_op) (subL2Delta N).val - b_op (subL2Delta N).val = 0
       rw [hstar_sub (subL2Delta N), hb_subL2 (subL2Delta N), sub_self]
     exact sub_eq_zero.mp
       (eq_zero_of_apply_groupDelta_one' (hNM (sub_mem (star_mem hb_mem) hb_mem)) hdiff)
@@ -788,9 +792,9 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
     have hAS : A * S = S * A :=
       hcomm_left A (compressSubL2_comm_left (mul_mem (star_mem hT) hT))
     obtain ⟨B, hB_sa, hB_sq, hB_comm⟩ := exists_sqrt_comm_of_nonneg hA_pos hAS
-    have hinner : ⟪T (S (subL2Delta N)).1, T (groupDelta (1 : G))⟫_ℂ =
+    have hinner : ⟪T (S (subL2Delta N)).val, T (groupDelta (1 : G))⟫_ℂ =
         ⟪S (B (subL2Delta N)), B (subL2Delta N)⟫_ℂ := by
-      change ⟪T (S (subL2Delta N)).1, T (subL2Delta N).1⟫_ℂ = _
+      change ⟪T (S (subL2Delta N)).val, T (subL2Delta N).val⟫_ℂ = _
       rw [← compressSubL2_star_mul_self_inner N T (S (subL2Delta N)) (subL2Delta N)]
       change ⟪S (subL2Delta N), A (subL2Delta N)⟫_ℂ = _
       rw [← hB_sq, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
@@ -805,13 +809,13 @@ theorem exists_lift_of_comm_subL2Right {N : VonNeumannAlgebra (lp (fun _ : G ↦
 
 private lemma subL2Proj_comm_rightMulOp {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a : N) :
-    (subL2 N).starProjection * rightMulOp ⟨a.1, hNM a.2⟩ =
-      rightMulOp ⟨a.1, hNM a.2⟩ * (subL2 N).starProjection := by
+    (subL2 N).starProjection * rightMulOp ⟨a.val, hNM a.property⟩ =
+      rightMulOp ⟨a.val, hNM a.property⟩ * (subL2 N).starProjection := by
   ext1 v; apply ext_inner_left ℂ; intro w
-  let R := rightMulOp ⟨a.1, hNM a.2⟩
+  let R := rightMulOp ⟨a.val, hNM a.property⟩
   have hsub1 : ∀ u ∈ subL2 N, R u ∈ subL2 N := fun _ hu ↦ rightMulOp_mem_subL2 hNM hu
   have hsub2 : ∀ u ∈ subL2 N, star R u ∈ subL2 N := fun _ hu ↦ by
-    change star (rightMulOp ⟨a.1, hNM a.2⟩) _ ∈ subL2 N
+    change star (rightMulOp ⟨a.val, hNM a.property⟩) _ ∈ subL2 N
     rw [rightMulOp_star]
     exact rightMulOp_mem_subL2 hNM (a := star a) hu
   have hinv1 : (subL2 N).starProjection (R ((subL2 N).starProjection v)) =
@@ -838,15 +842,16 @@ private lemma subL2Proj_comm_rightMulOp {N : VonNeumannAlgebra (lp (fun _ : G �
 
 lemma compressSubL2_comm_right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) (a : N) :
-    compressSubL2 N x.1 * subL2Right hNM a = subL2Right hNM a * compressSubL2 N x.1 := by
+    compressSubL2 N x.val * subL2Right hNM a = subL2Right hNM a * compressSubL2 N x.val := by
   ext1 ξ; apply Subtype.ext
-  have hRx_comm : x.1 * rightMulOp ⟨a.1, hNM a.2⟩ = rightMulOp ⟨a.1, hNM a.2⟩ * x.1 :=
-    mem_commutant_iff.mp (rightMulOp_mem_commutant ⟨a.1, hNM a.2⟩) x.1 x.2
+  have hRx_comm : x.val * rightMulOp ⟨a.val, hNM a.property⟩ =
+      rightMulOp ⟨a.val, hNM a.property⟩ * x.val :=
+    mem_commutant_iff.mp (rightMulOp_mem_commutant ⟨a.val, hNM a.property⟩) x.val x.property
   have hProj_comm := subL2Proj_comm_rightMulOp hNM a
-  change (subL2 N).starProjection (x.1 (rightMulOp ⟨a.1, hNM a.2⟩ ξ.1)) =
-    rightMulOp ⟨a.1, hNM a.2⟩ ((subL2 N).starProjection (x.1 ξ.1))
-  have h1 := DFunLike.congr_fun hRx_comm ξ.1
-  have h2 := DFunLike.congr_fun hProj_comm (x.1 ξ.1)
+  change (subL2 N).starProjection (x.val (rightMulOp ⟨a.val, hNM a.property⟩ ξ.val)) =
+    rightMulOp ⟨a.val, hNM a.property⟩ ((subL2 N).starProjection (x.val ξ.val))
+  have h1 := DFunLike.congr_fun hRx_comm ξ.val
+  have h2 := DFunLike.congr_fun hProj_comm (x.val ξ.val)
   simp only [mul_apply_eq_comp] at h1 h2
   rw [h1, h2]
 
@@ -856,18 +861,18 @@ lemma compressSubL2_nonneg (N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2))
   rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff]
   have hxp := ContinuousLinearMap.nonneg_iff_isPositive.mp hx
   refine ⟨fun ξ η ↦ ?_, fun ξ ↦ ?_⟩
-  · change ⟪(subL2 N).starProjection (x ξ.1), η.1⟫_ℂ =
-      ⟪ξ.1, (subL2 N).starProjection (x η.1)⟫_ℂ
+  · change ⟪(subL2 N).starProjection (x ξ.val), η.val⟫_ℂ =
+      ⟪ξ.val, (subL2 N).starProjection (x η.val)⟫_ℂ
     rw [Submodule.inner_starProjection_left_eq_right,
-      Submodule.starProjection_eq_self_iff.mpr η.2]
+      Submodule.starProjection_eq_self_iff.mpr η.property]
     conv_rhs =>
       rw [← Submodule.inner_starProjection_left_eq_right,
-        Submodule.starProjection_eq_self_iff.mpr ξ.2]
-    exact hxp.isSymmetric ξ.1 η.1
-  · change 0 ≤ ⟪(subL2 N).starProjection (x ξ.1), ξ.1⟫_ℂ
+        Submodule.starProjection_eq_self_iff.mpr ξ.property]
+    exact hxp.isSymmetric ξ.val η.val
+  · change 0 ≤ ⟪(subL2 N).starProjection (x ξ.val), ξ.val⟫_ℂ
     rw [Submodule.inner_starProjection_left_eq_right,
-      Submodule.starProjection_eq_self_iff.mpr ξ.2]
-    exact hxp.inner_nonneg_left ξ.1
+      Submodule.starProjection_eq_self_iff.mpr ξ.property]
+    exact hxp.inner_nonneg_left ξ.val
 
 end GroupTomitaAndExpectation
 
@@ -889,94 +894,99 @@ noncomputable def groupCondExp {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)
     (hNM : N ≤ groupVonNeumannAlgebra G) :
     groupVonNeumannAlgebra G →ₚ[ℂ] N :=
   let liftVal (x : groupVonNeumannAlgebra G) : N :=
-    (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.1)
+    (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.val)
       (compressSubL2_comm_right hNM x)).choose
   have hlift_spec (x : groupVonNeumannAlgebra G) :=
-    (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.1)
+    (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.val)
       (compressSubL2_comm_right hNM x)).choose_spec
-  have huniq : ∀ {b c : N}, b.1 (groupDelta (1 : G)) = c.1 (groupDelta (1 : G)) → b = c := by
+  have huniq : ∀ {b c : N}, b.val (groupDelta (1 : G)) = c.val (groupDelta (1 : G)) → b = c := by
     intro b c hbc
     apply Subtype.ext
-    have hdiff : (b.1 - c.1) (groupDelta (1 : G)) = 0 := by rw [sub_apply, hbc, sub_self]
-    exact sub_eq_zero.mp (eq_zero_of_apply_groupDelta_one' (hNM (sub_mem b.2 c.2)) hdiff)
+    have hdiff : (b.val - c.val) (groupDelta (1 : G)) = 0 := by rw [sub_apply, hbc, sub_self]
+    exact sub_eq_zero.mp (eq_zero_of_apply_groupDelta_one' (hNM
+        (sub_mem b.property c.property)) hdiff)
   have hdelta (x : groupVonNeumannAlgebra G) :
-      (liftVal x).1 (groupDelta (1 : G)) =
-        (subL2 N).starProjection (x.1 (groupDelta (1 : G))) :=
+      (liftVal x).val (groupDelta (1 : G)) =
+        (subL2 N).starProjection (x.val (groupDelta (1 : G))) :=
     (hlift_spec x).2.1 (subL2Delta N)
   PositiveLinearMap.mk₀
     { toFun := liftVal
       map_add' := fun x y ↦ huniq (by
         rw [hdelta (x + y),
-          show (liftVal x + liftVal y).1 = (liftVal x).1 + (liftVal y).1 from rfl,
+          show (liftVal x + liftVal y).val = (liftVal x).val + (liftVal y).val from rfl,
           add_apply, hdelta x, hdelta y,
-          show (x + y).1 = x.1 + y.1 from rfl, add_apply, map_add])
+          show (x + y).val = x.val + y.val from rfl, add_apply, map_add])
       map_smul' := fun c x ↦ huniq (by
         rw [hdelta (c • x), RingHom.id_apply,
-          show (c • liftVal x).1 = c • (liftVal x).1 from rfl, smul_apply, hdelta x,
-          show (c • x).1 = c • x.1 from rfl, smul_apply, map_smul]) }
+          show (c • liftVal x).val = c • (liftVal x).val from rfl, smul_apply, hdelta x,
+          show (c • x).val = c • x.val from rfl, smul_apply, map_smul]) }
     (fun x hx ↦ (hlift_spec x).2.2 (compressSubL2_nonneg N hx))
 
 /-- On all of $L^2(N)$, $\mathbb{E}_N(x) \xi = e_N(x \xi)$. -/
 theorem groupCondExp_apply_subL2 {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G)
     {ξ : lp (fun _ : G ↦ ℂ) 2} (hξ : ξ ∈ subL2 N) :
-    (groupCondExp hNM x).1 ξ = subL2Proj N (x.1 ξ) :=
-  (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.1)
+    (groupCondExp hNM x).val ξ = subL2Proj N (x.val ξ) :=
+  (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.val)
     (compressSubL2_comm_right hNM x)).choose_spec.2.1 ⟨ξ, hξ⟩
 
 /-- On $\delta_1$, $\mathbb{E}_N(x) \delta_1 = e_N(x \delta_1)$. -/
 theorem groupCondExp_apply_delta {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) :
-    (groupCondExp hNM x).1 (groupDelta (1 : G)) = subL2Proj N (x.1 (groupDelta (1 : G))) :=
-  groupCondExp_apply_subL2 hNM x (subL2Delta N).2
+    (groupCondExp hNM x).val (groupDelta (1 : G)) = subL2Proj N (x.val (groupDelta (1 : G))) :=
+  groupCondExp_apply_subL2 hNM x (subL2Delta N).property
 
 /-- Unitality of $\mathbb{E}_N$. -/
 @[simp] theorem groupCondExp_one {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) :
     groupCondExp hNM 1 = 1 := by
   apply Subtype.ext
-  have hdiff : ((groupCondExp hNM 1).1 - (1 : N).1) (groupDelta (1 : G)) = 0 := by
+  have hdiff : ((groupCondExp hNM 1).val - (1 : N).val) (groupDelta (1 : G)) = 0 := by
     rw [sub_apply, groupCondExp_apply_delta]
     change (subL2 N).starProjection (groupDelta (1 : G)) - groupDelta (1 : G) = 0
     have hmem : groupDelta (1 : G) ∈ subL2 N := self_mem_cyclicSubspace N (groupDelta (1 : G))
     rw [Submodule.starProjection_eq_self_iff.mpr hmem, sub_self]
   exact sub_eq_zero.mp
-    (eq_zero_of_apply_groupDelta_one' (hNM (sub_mem (groupCondExp hNM 1).2 (one_mem N))) hdiff)
+    (eq_zero_of_apply_groupDelta_one' (hNM (sub_mem (groupCondExp hNM 1).property
+        (one_mem N))) hdiff)
 
 /-- Left $N$-bimodule property $\mathbb{E}_N(a x) = a \mathbb{E}_N(x)$. -/
 theorem groupCondExp_mul_left {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (a : N) (x : groupVonNeumannAlgebra G) :
     groupCondExp hNM (inclusion hNM a * x) = a * groupCondExp hNM x := by
   apply Subtype.ext
-  have hdiff : ((groupCondExp hNM (inclusion hNM a * x)).1 -
-      (a * groupCondExp hNM x).1) (groupDelta (1 : G)) = 0 := by
+  have hdiff : ((groupCondExp hNM (inclusion hNM a * x)).val -
+      (a * groupCondExp hNM x).val) (groupDelta (1 : G)) = 0 := by
     rw [sub_apply, groupCondExp_apply_delta]
-    change subL2Proj N ((a.1 * x.1) (groupDelta (1 : G))) -
-      (a.1 * (groupCondExp hNM x).1) (groupDelta (1 : G)) = 0
+    change subL2Proj N ((a.val * x.val) (groupDelta (1 : G))) -
+      (a.val * (groupCondExp hNM x).val) (groupDelta (1 : G)) = 0
     rw [mul_apply_eq_comp, mul_apply_eq_comp, groupCondExp_apply_delta]
     have hcomm_e := DFunLike.congr_fun
-      (mem_commutant_iff.mp (subL2Proj_mem_commutant N) a.1 a.2) (x.1 (groupDelta (1 : G)))
+      (mem_commutant_iff.mp (subL2Proj_mem_commutant N) a.val a.property) (x.val (groupDelta
+          (1 : G)))
     simp only [mul_apply_eq_comp] at hcomm_e
     rw [← hcomm_e, sub_self]
   exact sub_eq_zero.mp (eq_zero_of_apply_groupDelta_one'
-    (hNM (sub_mem (groupCondExp hNM _).2 (mul_mem a.2 (groupCondExp hNM x).2))) hdiff)
+    (hNM (sub_mem (groupCondExp hNM _).property (mul_mem a.property
+        (groupCondExp hNM x).property))) hdiff)
 
 /-- Right $N$-bimodule property $\mathbb{E}_N(x a) = \mathbb{E}_N(x) a$. -/
 theorem groupCondExp_mul_right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) (a : N) :
     groupCondExp hNM (x * inclusion hNM a) = groupCondExp hNM x * a := by
   apply Subtype.ext
-  have hdiff : ((groupCondExp hNM (x * inclusion hNM a)).1 -
-      (groupCondExp hNM x * a).1) (groupDelta (1 : G)) = 0 := by
+  have hdiff : ((groupCondExp hNM (x * inclusion hNM a)).val -
+      (groupCondExp hNM x * a).val) (groupDelta (1 : G)) = 0 := by
     rw [sub_apply, groupCondExp_apply_delta]
-    change subL2Proj N ((x.1 * a.1) (groupDelta (1 : G))) -
-      ((groupCondExp hNM x).1 * a.1) (groupDelta (1 : G)) = 0
+    change subL2Proj N ((x.val * a.val) (groupDelta (1 : G))) -
+      ((groupCondExp hNM x).val * a.val) (groupDelta (1 : G)) = 0
     rw [mul_apply_eq_comp, mul_apply_eq_comp]
-    have ha_mem : a.1 (groupDelta (1 : G)) ∈ subL2 N :=
-      apply_mem_cyclicSubspace a.2 (groupDelta (1 : G))
+    have ha_mem : a.val (groupDelta (1 : G)) ∈ subL2 N :=
+      apply_mem_cyclicSubspace a.property (groupDelta (1 : G))
     rw [groupCondExp_apply_subL2 hNM x ha_mem, sub_self]
   exact sub_eq_zero.mp (eq_zero_of_apply_groupDelta_one'
-    (hNM (sub_mem (groupCondExp hNM _).2 (mul_mem (groupCondExp hNM x).2 a.2))) hdiff)
+    (hNM (sub_mem (groupCondExp hNM _).property (mul_mem
+        (groupCondExp hNM x).property a.property))) hdiff)
 
 /-- $\mathbb{E}_N$ restricts to the identity on $N$. -/
 @[simp] theorem groupCondExp_self {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
@@ -988,7 +998,7 @@ theorem groupCondExp_mul_right {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)
 /-- Operator identity $e_N x e_N = \mathbb{E}_N(x) e_N$. -/
 theorem subL2Proj_mul_subL2Proj {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) :
-    subL2Proj N * x.1 * subL2Proj N = (groupCondExp hNM x).1 * subL2Proj N := by
+    subL2Proj N * x.val * subL2Proj N = (groupCondExp hNM x).val * subL2Proj N := by
   ext1 ξ
   simp only [mul_apply_eq_comp]
   exact (groupCondExp_apply_subL2 hNM x
@@ -997,10 +1007,11 @@ theorem subL2Proj_mul_subL2Proj {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2
 /-- Trace-preservation of $\mathbb{E}_N$: $\tau_G(\mathbb{E}_N(x)) = \tau_G(x)$. -/
 theorem groupTrace_groupCondExp {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) :
-    groupTrace G ⟨(groupCondExp hNM x).1, hNM (groupCondExp hNM x).2⟩ = groupTrace G x := by
+    groupTrace G ⟨(groupCondExp hNM x).val, hNM (groupCondExp hNM x).property⟩ =
+        groupTrace G x := by
   rw [groupTrace_apply, groupTrace_apply]
-  change ⟪groupDelta (1 : G), (groupCondExp hNM x).1 (groupDelta (1 : G))⟫_ℂ =
-    ⟪groupDelta (1 : G), x.1 (groupDelta (1 : G))⟫_ℂ
+  change ⟪groupDelta (1 : G), (groupCondExp hNM x).val (groupDelta (1 : G))⟫_ℂ =
+    ⟪groupDelta (1 : G), x.val (groupDelta (1 : G))⟫_ℂ
   have hmem : groupDelta (1 : G) ∈ subL2 N := self_mem_cyclicSubspace N (groupDelta (1 : G))
   rw [groupCondExp_apply_delta, subL2Proj, ← Submodule.inner_starProjection_left_eq_right,
     Submodule.starProjection_eq_self_iff.mpr hmem]
@@ -1008,18 +1019,18 @@ theorem groupTrace_groupCondExp {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2
 /-- $\mathbb{E}_N$ is contractive in operator norm. -/
 theorem norm_groupCondExp_le {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) :
-    ‖(groupCondExp hNM x).1‖ ≤ ‖x.1‖ := by
-  have hspec := (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.1)
+    ‖(groupCondExp hNM x).val‖ ≤ ‖x.val‖ := by
+  have hspec := (exists_lift_of_comm_subL2Right hNM (compressSubL2 N x.val)
     (compressSubL2_comm_right hNM x)).choose_spec
   refine hspec.1.trans ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.1) fun ξ ↦ ?_
-  change ‖(subL2 N).starProjection (x.1 ξ.1)‖ ≤ ‖x.1‖ * ‖ξ.1‖
-  exact ((subL2 N).norm_starProjection_apply_le _).trans (x.1.le_opNorm ξ.1)
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.val) fun ξ ↦ ?_
+  change ‖(subL2 N).starProjection (x.val ξ.val)‖ ≤ ‖x.val‖ * ‖ξ.val‖
+  exact ((subL2 N).norm_starProjection_apply_le _).trans (x.val.le_opNorm ξ.val)
 
 /-- $\mathbb{E}_N$ is contractive in $L^2$-norm. -/
 theorem norm_groupCondExp_apply_delta_le {N : VonNeumannAlgebra (lp (fun _ : G ↦ ℂ) 2)}
     (hNM : N ≤ groupVonNeumannAlgebra G) (x : groupVonNeumannAlgebra G) :
-    ‖(groupCondExp hNM x).1 (groupDelta (1 : G))‖ ≤ ‖x.1 (groupDelta (1 : G))‖ := by
+    ‖(groupCondExp hNM x).val (groupDelta (1 : G))‖ ≤ ‖x.val (groupDelta (1 : G))‖ := by
   rw [groupCondExp_apply_delta, subL2Proj]
   exact (subL2 N).norm_starProjection_apply_le _
 
@@ -1040,15 +1051,15 @@ theorem isInjective_of_le_groupVonNeumannAlgebra
   · change groupCondExp hNM (inclusion hPM (EP 1)) = 1
     rw [hEP_one, map_one, groupCondExp_one]
   · intro b T
-    change groupCondExp hNM (inclusion hPM (EP (b.1 * T))) =
+    change groupCondExp hNM (inclusion hPM (EP (b.val * T))) =
       b * groupCondExp hNM (inclusion hPM (EP T))
-    have hb : EP (b.1 * T) = inclusion hNP b * EP T := hEP_l ⟨b.1, hNP b.2⟩ T
+    have hb : EP (b.val * T) = inclusion hNP b * EP T := hEP_l ⟨b.val, hNP b.property⟩ T
     rw [hb, map_mul]
     exact groupCondExp_mul_left hNM b (inclusion hPM (EP T))
   · intro T b
-    change groupCondExp hNM (inclusion hPM (EP (T * b.1))) =
+    change groupCondExp hNM (inclusion hPM (EP (T * b.val))) =
       groupCondExp hNM (inclusion hPM (EP T)) * b
-    have hb : EP (T * b.1) = EP T * inclusion hNP b := hEP_r T ⟨b.1, hNP b.2⟩
+    have hb : EP (T * b.val) = EP T * inclusion hNP b := hEP_r T ⟨b.val, hNP b.property⟩
     rw [hb, map_mul]
     exact groupCondExp_mul_right hNM (inclusion hPM (EP T)) b
 

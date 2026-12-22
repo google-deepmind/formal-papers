@@ -34,6 +34,12 @@ evaluation and sharpness witnesses.
 * Witnesses: `Real.smoothWronskian_trigThetaSinTuple_one_pi_div_two`,
   `Real.not_hasNonvanishingWronskiansOn_trigThetaSinTuple_one_two_zero`,
   `Real.not_hasNonvanishingWronskiansOn_trigHL2022_Ioo_two_pi`.
+
+## References
+
+* Haihua Liang, Jianfeng Huang, *Bifurcation of limit cycles in a class of piecewise smooth
+  generalized Abel equations with two asymmetric zones*, arXiv:2603.25149 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +247,7 @@ section SineSystem
 private lemma polynomial_span_of_degree_lt (P : ℕ → ℝ[X])
     (hdeg : ∀ j, (P j).natDegree = j) (hne : ∀ j, P j ≠ 0) :
     ∀ (m : ℕ) (q : ℝ[X]), q.degree < m →
-      ∃ c : Fin m → ℝ, q = ∑ i : Fin m, Polynomial.C (c i) * P i.1
+      ∃ c : Fin m → ℝ, q = ∑ i : Fin m, Polynomial.C (c i) * P i.val
   | 0, q, hq => ⟨Fin.elim0, by
       have : q = 0 := by
         ext d
@@ -271,7 +277,7 @@ private lemma polynomial_X_pow_sub_span (P : ℕ → ℝ[X])
     (hdeg : ∀ j, (P j).natDegree = j) (hne : ∀ j, P j ≠ 0) (m : ℕ) :
     ∃ c : Fin m → ℝ,
       P m = Polynomial.C (P m).leadingCoeff * Polynomial.X ^ m +
-        ∑ i : Fin m, Polynomial.C (c i) * P i.1 := by
+        ∑ i : Fin m, Polynomial.C (c i) * P i.val := by
   let r : ℝ[X] := P m - Polynomial.C (P m).leadingCoeff * Polynomial.X ^ m
   have hPm : (P m).coeff m = (P m).leadingCoeff := by
     simpa [hdeg m] using Polynomial.coeff_natDegree (p := P m)
@@ -284,35 +290,36 @@ private lemma polynomial_X_pow_sub_span (P : ℕ → ℝ[X])
   exact ⟨c, by rw [← hc]; simp [r]⟩
 
 private lemma hasNonvanishingWronskiansOn_update_add_sum {k : ℕ} {u : Fin k → ℝ → ℝ}
-    {S : Set ℝ} (hu : HasNonvanishingWronskiansOn u S) (j : Fin k) (c : Fin j.1 → ℝ) :
+    {S : Set ℝ} (hu : HasNonvanishingWronskiansOn u S) (j : Fin k) (c : Fin j.val → ℝ) :
     HasNonvanishingWronskiansOn (Function.update u j (fun t ↦
-      u j t + ∑ i : Fin j.1, c i * u ⟨i.1, lt_trans i.2 j.isLt⟩ t)) S := by
-  have aux : ∀ r (hr : r ≤ j.1), HasNonvanishingWronskiansOn (Function.update u j (fun t ↦
-      u j t + ∑ i : Fin r, c ⟨i.1, lt_of_lt_of_le i.2 hr⟩ *
-        u ⟨i.1, lt_trans (lt_of_lt_of_le i.2 hr) j.isLt⟩ t)) S := fun r hr ↦ by
+      u j t + ∑ i : Fin j.val, c i * u ⟨i.val, lt_trans i.isLt j.isLt⟩ t)) S := by
+  have aux : ∀ r (hr : r ≤ j.val), HasNonvanishingWronskiansOn (Function.update u j (fun t ↦
+      u j t + ∑ i : Fin r, c ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ *
+        u ⟨i.val, lt_trans (lt_of_lt_of_le i.isLt hr) j.isLt⟩ t)) S := fun r hr ↦ by
     induction r with
     | zero => simpa using hu
     | succ r ih =>
       let prev := Function.update u j (fun t ↦ u j t + ∑ i : Fin r,
-        c ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_of_succ_le hr)⟩ *
-          u ⟨i.1, lt_trans (lt_of_lt_of_le i.2 (Nat.le_of_succ_le hr)) j.isLt⟩ t)
+        c ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_of_succ_le hr)⟩ *
+          u ⟨i.val, lt_trans (lt_of_lt_of_le i.isLt (Nat.le_of_succ_le hr)) j.isLt⟩ t)
       let i' : Fin k := ⟨r, lt_trans hr j.isLt⟩
       have hij : i' < j := Fin.mk_lt_mk.mpr hr
       have hupd := (ih (Nat.le_of_succ_le hr)).update_add_mul hij (c ⟨r, hr⟩)
       have hfn : Function.update prev j (fun t ↦ prev j t + c ⟨r, hr⟩ * prev i' t) =
-          Function.update u j (fun t ↦ u j t + ∑ i : Fin (r + 1), c ⟨i.1, lt_of_lt_of_le i.2 hr⟩ *
-            u ⟨i.1, lt_trans (lt_of_lt_of_le i.2 hr) j.isLt⟩ t) := by
+          Function.update u j (fun t ↦ u j t + ∑ i : Fin (r +
+              1), c ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ *
+            u ⟨i.val, lt_trans (lt_of_lt_of_le i.isLt hr) j.isLt⟩ t) := by
         dsimp only [prev]; rw [Function.update_idem]; congr 1; ext t
         rw [Function.update_self, Function.update_of_ne hij.ne, Fin.sum_univ_castSucc]
         simp only [Fin.val_castSucc, Fin.val_last, i']; ring
       rwa [← hfn]
-  simpa using aux j.1 le_rfl
+  simpa using aux j.val le_rfl
 
 private lemma hasNonvanishingWronskiansOn_chebyshevU_cos (k : ℕ) :
     HasNonvanishingWronskiansOn
-      (fun (j : Fin k) (θ : ℝ) ↦ (Polynomial.Chebyshev.U ℝ (j.1 : ℤ)).eval (Real.cos θ))
+      (fun (j : Fin k) (θ : ℝ) ↦ (Polynomial.Chebyshev.U ℝ (j.val : ℤ)).eval (Real.cos θ))
       (Ioo 0 π) := by
-  have hmon : HasNonvanishingWronskiansOn (fun (j : Fin k) (θ : ℝ) ↦ (Real.cos θ) ^ j.1)
+  have hmon : HasNonvanishingWronskiansOn (fun (j : Fin k) (θ : ℝ) ↦ (Real.cos θ) ^ j.val)
       (Ioo 0 π) :=
     (isECTSystemOn_monomial k).hasNonvanishingWronskiansOn.comp
       (fun _ _ ↦ Real.contDiff_cos.contDiffAt)
@@ -323,7 +330,7 @@ private lemma hasNonvanishingWronskiansOn_chebyshevU_cos (k : ℕ) :
   have hne : ∀ j, P j ≠ 0 := fun j ↦ Polynomial.Chebyshev.U_ne_zero (R := ℝ) (j : ℤ) (by omega)
   have hstep : ∀ m ≤ k, HasNonvanishingWronskiansOn
       (fun (j : Fin k) (θ : ℝ) ↦
-        if j.1 < m then (P j.1).eval (Real.cos θ) else (Real.cos θ) ^ j.1) (Ioo 0 π) := by
+        if j.val < m then (P j.val).eval (Real.cos θ) else (Real.cos θ) ^ j.val) (Ioo 0 π) := by
     intro m hm; induction m with
     | zero => simpa using hmon
     | succ m ih =>
@@ -335,12 +342,13 @@ private lemma hasNonvanishingWronskiansOn_chebyshevU_cos (k : ℕ) :
       obtain ⟨c, hcP⟩ := polynomial_X_pow_sub_span P hdeg hne m
       have hupd := hasNonvanishingWronskiansOn_update_add_sum
         ((ih (Nat.le_of_succ_le hm)).const_mul hscale) j₀ c
-      have heq : Function.update (fun j t ↦ scale j * (if j.1 < m then (P j.1).eval (Real.cos t)
-          else (Real.cos t) ^ j.1)) j₀ (fun t ↦ scale j₀ * (if j₀.1 < m then
-            (P j₀.1).eval (Real.cos t) else (Real.cos t) ^ j₀.1) + ∑ i : Fin j₀.1, c i *
-            (scale ⟨i.1, lt_trans i.2 j₀.isLt⟩ * (if i.1 < m then (P i.1).eval (Real.cos t)
-              else (Real.cos t) ^ i.1))) =
-          fun j θ ↦ if j.1 < m + 1 then (P j.1).eval (Real.cos θ) else (Real.cos θ) ^ j.1 := by
+      have heq : Function.update (fun j t ↦ scale j * (if j.val < m then (P j.val).eval (Real.cos t)
+          else (Real.cos t) ^ j.val)) j₀ (fun t ↦ scale j₀ * (if j₀.val < m then
+            (P j₀.val).eval (Real.cos t) else (Real.cos t) ^ j₀.val) + ∑ i : Fin j₀.val, c i *
+            (scale ⟨i.val, lt_trans i.isLt j₀.isLt⟩ * (if i.val < m then (P i.val).eval (Real.cos t)
+              else (Real.cos t) ^ i.val))) =
+          fun j θ ↦ if j.val < m +
+              1 then (P j.val).eval (Real.cos θ) else (Real.cos θ) ^ j.val := by
         ext j θ; by_cases hjj₀ : j = j₀
         · subst hjj₀
           rw [Function.update_self, ite_eq_left_iff.mpr (fun h ↦ (h (Nat.lt_succ_self m)).elim)]
@@ -349,11 +357,11 @@ private lemma hasNonvanishingWronskiansOn_chebyshevU_cos (k : ℕ) :
             Polynomial.eval_C, Polynomial.eval_X] at hPm
           rw [hPm]; simp only [scale, j₀, ↓reduceIte, lt_irrefl, a]; congr 1
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hine : (⟨i.1, lt_trans i.2 hm⟩ : Fin k) ≠ ⟨m, hm⟩ :=
+          have hine : (⟨i.val, lt_trans i.isLt hm⟩ : Fin k) ≠ ⟨m, hm⟩ :=
             fun h ↦ i.isLt.ne (congrArg Fin.val h)
           simp [hine, i.isLt]
         · rw [Function.update_of_ne hjj₀]
-          have hne_val : j.1 ≠ m := fun h ↦ hjj₀ (Fin.ext h)
+          have hne_val : j.val ≠ m := fun h ↦ hjj₀ (Fin.ext h)
           simp only [scale, hjj₀, ↓reduceIte, one_mul]
           split_ifs <;> first | rfl | omega
       rwa [heq] at hupd
@@ -362,23 +370,23 @@ private lemma hasNonvanishingWronskiansOn_chebyshevU_cos (k : ℕ) :
 /-- The pure sine tuple `(trigSin 1, ..., trigSin k)` has nonvanishing leading principal
 Wronskians on `(0, π)`. -/
 theorem hasNonvanishingWronskiansOn_trigSin_Ioo_pi (k : ℕ) :
-    HasNonvanishingWronskiansOn (fun i : Fin k ↦ trigSin (i.1 + 1)) (Ioo 0 π) := by
+    HasNonvanishingWronskiansOn (fun i : Fin k ↦ trigSin (i.val + 1)) (Ioo 0 π) := by
   have hmul := (hasNonvanishingWronskiansOn_chebyshevU_cos k).mul_weight
     (fun _ _ ↦ Real.contDiff_sin.contDiffAt) (fun x hx ↦ (Real.sin_pos_of_mem_Ioo hx).ne')
   rwa [show (fun (j : Fin k) (t : ℝ) ↦
-      Real.sin t * (Polynomial.Chebyshev.U ℝ (j.1 : ℤ)).eval (Real.cos t)) =
-      fun i : Fin k ↦ trigSin (i.1 + 1) from funext fun j ↦ funext fun θ ↦ by
-        rw [mul_comm, Real.chebyshevU_eval_cos_mul_sin j.1 θ, trigSin_apply]] at hmul
+      Real.sin t * (Polynomial.Chebyshev.U ℝ (j.val : ℤ)).eval (Real.cos t)) =
+      fun i : Fin k ↦ trigSin (i.val + 1) from funext fun j ↦ funext fun θ ↦ by
+        rw [mul_comm, Real.chebyshevU_eval_cos_mul_sin j.val θ, trigSin_apply]] at hmul
 
 /-- The pure sine tuple `(trigSin 1, ..., trigSin k)` is a CT-system on `(0, π)`. -/
 theorem isCTSystemOn_trigSin_Ioo_pi (k : ℕ) :
-    IsCTSystemOn (fun i : Fin k ↦ trigSin (i.1 + 1)) (Ioo 0 π) :=
+    IsCTSystemOn (fun i : Fin k ↦ trigSin (i.val + 1)) (Ioo 0 π) :=
   (hasNonvanishingWronskiansOn_trigSin_Ioo_pi k).isCTSystemOn
 
 /-- The pure sine tuple `(trigSin 1, ..., trigSin k)` has nonvanishing discrete Wronskians on
 `(0, π)`. -/
 theorem hasNonvanishingDiscreteWronskiansOn_trigSin_Ioo_pi (k : ℕ) :
-    HasNonvanishingDiscreteWronskiansOn (fun i : Fin k ↦ trigSin (i.1 + 1)) (Ioo 0 π) :=
+    HasNonvanishingDiscreteWronskiansOn (fun i : Fin k ↦ trigSin (i.val + 1)) (Ioo 0 π) :=
   (hasNonvanishingWronskiansOn_trigSin_Ioo_pi k).hasNonvanishingDiscreteWronskiansOn
 
 end SineSystem
@@ -425,12 +433,12 @@ theorem smoothWronskian_d2_add_sq_collapse {m : ℕ} (k : ℕ) (u : Fin (m + 2) 
       (Equiv.Perm.sign σ : ℝ) *
         (u (σ 0) x * deriv (u (σ 1)) x - deriv (u (σ 0)) x * u (σ 1) x) *
         smoothWronskian (fun r : Fin m ↦ fun t ↦
-          iteratedDeriv 2 (u (σ ⟨r.1 + 2, by omega⟩)) t +
-            (k : ℝ) ^ 2 * u (σ ⟨r.1 + 2, by omega⟩) t) x := by
+          iteratedDeriv 2 (u (σ ⟨r.val + 2, by omega⟩)) t +
+            (k : ℝ) ^ 2 * u (σ ⟨r.val + 2, by omega⟩) t) x := by
   let v : Fin (m + 2) → ℝ → ℝ := u ∘ σ
   let c : ℝ := (k : ℝ) ^ 2
   let L : Matrix (Fin (m + 2)) (Fin (m + 2)) ℝ :=
-    Matrix.of fun i r ↦ if i = r then 1 else if i.1 = r.1 + 2 then c else 0
+    Matrix.of fun i r ↦ if i = r then 1 else if i.val = r.val + 2 then c else 0
   have hL_det : L.det = 1 := by
     rw [Matrix.det_of_isLowerTriangular L fun i r hir ↦ by
       have hlt' : i < r := hir; simp only [L, Matrix.of_apply]
@@ -440,19 +448,19 @@ theorem smoothWronskian_d2_add_sq_collapse {m : ℕ} (k : ℕ) (u : Fin (m + 2) 
   let N : Matrix (Fin (m + 2)) (Fin (m + 2)) ℝ := L * smoothWronskianMatrix v x
   let e : Fin 2 ⊕ Fin m ≃ Fin (m + 2) :=
     (finSumFinEquiv (m := 2) (n := m)).trans (finCongr (Nat.add_comm 2 m))
-  have hN_row_lt : ∀ (i : Fin 2) j, N (e (Sum.inl i)) j = iteratedDeriv i.1 (v j) x :=
+  have hN_row_lt : ∀ (i : Fin 2) j, N (e (Sum.inl i)) j = iteratedDeriv i.val (v j) x :=
     fun i j ↦ by
-    have he : e (Sum.inl i) = ⟨i.1, by omega⟩ := Fin.ext (by simp [e])
+    have he : e (Sum.inl i) = ⟨i.val, by omega⟩ := Fin.ext (by simp [e])
     dsimp only [N]; rw [Matrix.mul_apply, Finset.sum_eq_single (e (Sum.inl i))]
     · simp [L, he]
-    · intro r _ hr; simp [L, hr.symm, show (e (Sum.inl i)).1 ≠ r.1 + 2 by rw [he]; simp; omega]
+    · intro r _ hr; simp [L, hr.symm, show (e (Sum.inl i)).val ≠ r.val + 2 by rw [he]; simp; omega]
     · intro h; exact (h (Finset.mem_univ _)).elim
   have hN_row_ge : ∀ (r : Fin m) j, N (e (Sum.inr r)) j =
-      iteratedDeriv r.1 (fun t ↦ iteratedDeriv 2 (v j) t + c * v j t) x := fun r j ↦ by
-    let idx0 : Fin (m + 2) := ⟨r.1, Nat.lt_trans r.isLt (Nat.lt_add_of_pos_right two_pos)⟩
+      iteratedDeriv r.val (fun t ↦ iteratedDeriv 2 (v j) t + c * v j t) x := fun r j ↦ by
+    let idx0 : Fin (m + 2) := ⟨r.val, Nat.lt_trans r.isLt (Nat.lt_add_of_pos_right two_pos)⟩
     let idx2 : Fin (m + 2) := e (Sum.inr r)
-    have hidx2 : idx2.1 = r.1 + 2 := congrArg Fin.val (Fin.ext (by simp [idx2, e]) :
-      idx2 = ⟨r.1 + 2, by omega⟩)
+    have hidx2 : idx2.val = r.val + 2 := congrArg Fin.val (Fin.ext (by simp [idx2, e]) :
+      idx2 = ⟨r.val + 2, by omega⟩)
     have hne02 : idx2 ≠ idx0 := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp only [idx0] at hv; rw [hidx2] at hv; omega
     have hmul : (L * smoothWronskianMatrix v x) idx2 j =
@@ -464,7 +472,7 @@ theorem smoothWronskian_d2_add_sq_collapse {m : ℕ} (k : ℕ) (u : Fin (m + 2) 
       · intro s hs
         have hs0 : s ≠ idx0 := (Finset.mem_erase.mp hs).1
         have hs2 : s ≠ idx2 := (Finset.mem_erase.mp (Finset.mem_erase.mp hs).2).1
-        simp [L, hs2.symm, show idx2.1 ≠ s.1 + 2 from fun h ↦
+        simp [L, hs2.symm, show idx2.val ≠ s.val + 2 from fun h ↦
           hs0 (Fin.ext (by rw [hidx2] at h; exact (Nat.add_right_cancel h).symm))]
     change (L * smoothWronskianMatrix v x) idx2 j = _
     rw [hmul]; simp only [smoothWronskianMatrix_apply, hidx2, idx0]
@@ -472,15 +480,15 @@ theorem smoothWronskian_d2_add_sq_collapse {m : ℕ} (k : ℕ) (u : Fin (m + 2) 
       ((hu (σ j)).of_le (Nat.cast_le.mpr (Nat.succ_le_of_lt (Nat.succ_lt_succ r.isLt))))
   have hsub : N.submatrix e e = Matrix.fromBlocks (smoothWronskianMatrix ![v 0, v 1] x)
       (Matrix.of fun i j ↦ N (e (Sum.inl i)) (e (Sum.inr j))) 0 (smoothWronskianMatrix
-        (fun r : Fin m ↦ fun t ↦ iteratedDeriv 2 (v ⟨r.1 + 2, by omega⟩) t +
-          c * v ⟨r.1 + 2, by omega⟩ t) x) := by
+        (fun r : Fin m ↦ fun t ↦ iteratedDeriv 2 (v ⟨r.val + 2, by omega⟩) t +
+          c * v ⟨r.val + 2, by omega⟩ t) x) := by
     ext a b; rcases a with i | r <;> rcases b with j | s
     · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₁₁, hN_row_lt]
-      rw [show e (Sum.inl j) = ⟨j.1, by omega⟩ from Fin.ext (by simp [e])]
+      rw [show e (Sum.inl j) = ⟨j.val, by omega⟩ from Fin.ext (by simp [e])]
       fin_cases j <;> simp [smoothWronskianMatrix_apply]
     · simp [Matrix.submatrix_apply, Matrix.fromBlocks_apply₁₂]
     · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, hN_row_ge]
-      rw [show e (Sum.inl j) = ⟨j.1, by omega⟩ from Fin.ext (by simp [e])]
+      rw [show e (Sum.inl j) = ⟨j.val, by omega⟩ from Fin.ext (by simp [e])]
       fin_cases j
       · rw [show (fun t ↦ iteratedDeriv 2 (v ⟨0, by omega⟩) t + c * v ⟨0, by omega⟩ t) =
             fun _ ↦ 0 from funext (by simpa [v, c] using h0), iteratedDeriv_const]; simp
@@ -488,11 +496,11 @@ theorem smoothWronskian_d2_add_sq_collapse {m : ℕ} (k : ℕ) (u : Fin (m + 2) 
             fun _ ↦ 0 from funext (by simpa [v, c] using h1), iteratedDeriv_const]; simp
     · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₂₂, hN_row_ge,
         smoothWronskianMatrix_apply]
-      rw [show e (Sum.inr s) = ⟨s.1 + 2, by omega⟩ from Fin.ext (by simp [e])]
+      rw [show e (Sum.inr s) = ⟨s.val + 2, by omega⟩ from Fin.ext (by simp [e])]
   have hblocks : smoothWronskian v x =
       (v 0 x * deriv (v 1) x - deriv (v 0) x * v 1 x) *
         smoothWronskian (fun r : Fin m ↦ fun t ↦
-          iteratedDeriv 2 (v ⟨r.1 + 2, by omega⟩) t + c * v ⟨r.1 + 2, by omega⟩ t) x := by
+          iteratedDeriv 2 (v ⟨r.val + 2, by omega⟩) t + c * v ⟨r.val + 2, by omega⟩ t) x := by
     rw [← one_mul (smoothWronskian v x), ← hL_det, smoothWronskian_def, ← Matrix.det_mul]
     change N.det = _
     rw [← Matrix.det_submatrix_equiv_self e N, hsub, Matrix.det_fromBlocks_zero₂₁,
@@ -556,81 +564,81 @@ private lemma trigTriBlockElem_tail (f0 f1 f2 : ℕ → ℝ → ℝ) {n k i : �
 /-- Unified mixed-derivative trigonometric tuple of length `2 * n + k + (k - l)`:
 `(s₁, c₁, θ c₁, ..., sₙ, cₙ, θ cₙ, s_{n+1}, ..., sₖ, cₖ, ..., c_{l+1})` for `n ≤ l ≤ k`. -/
 noncomputable def trigMixedDerivTuple (n k l : ℕ) : Fin (2 * n + k + (k - l)) → ℝ → ℝ :=
-  fun i ↦ trigTriBlockElem trigSin trigCos trigThetaCos n k i.1
+  fun i ↦ trigTriBlockElem trigSin trigCos trigThetaCos n k i.val
 
 theorem trigMixedDerivTuple_def (n k l : ℕ) :
     trigMixedDerivTuple n k l = fun i θ ↦
-      if i.1 < 3 * n then
-        if i.1 % 3 = 0 then trigSin (i.1 / 3 + 1) θ
-        else if i.1 % 3 = 1 then trigCos (i.1 / 3 + 1) θ
-        else trigThetaCos (i.1 / 3 + 1) θ
-      else if i.1 < 2 * n + k then trigSin (i.1 - 2 * n + 1) θ
-      else trigCos (k - (i.1 - (2 * n + k))) θ := by
+      if i.val < 3 * n then
+        if i.val % 3 = 0 then trigSin (i.val / 3 + 1) θ
+        else if i.val % 3 = 1 then trigCos (i.val / 3 + 1) θ
+        else trigThetaCos (i.val / 3 + 1) θ
+      else if i.val < 2 * n + k then trigSin (i.val - 2 * n + 1) θ
+      else trigCos (k - (i.val - (2 * n + k))) θ := by
   ext i θ; dsimp only [trigMixedDerivTuple, trigTriBlockElem]; split_ifs <;> rfl
 
 @[simp, grind =] theorem trigMixedDerivTuple_apply (n k l : ℕ)
     (i : Fin (2 * n + k + (k - l))) (θ : ℝ) :
     trigMixedDerivTuple n k l i θ =
-      (if i.1 < 3 * n then
-        if i.1 % 3 = 0 then trigSin (i.1 / 3 + 1) θ
-        else if i.1 % 3 = 1 then trigCos (i.1 / 3 + 1) θ
-        else trigThetaCos (i.1 / 3 + 1) θ
-      else if i.1 < 2 * n + k then trigSin (i.1 - 2 * n + 1) θ
-      else trigCos (k - (i.1 - (2 * n + k))) θ) := by
+      (if i.val < 3 * n then
+        if i.val % 3 = 0 then trigSin (i.val / 3 + 1) θ
+        else if i.val % 3 = 1 then trigCos (i.val / 3 + 1) θ
+        else trigThetaCos (i.val / 3 + 1) θ
+      else if i.val < 2 * n + k then trigSin (i.val - 2 * n + 1) θ
+      else trigCos (k - (i.val - (2 * n + k))) θ) := by
   rw [trigMixedDerivTuple_def]
 
 private lemma hasNonvanishingWronskiansOn_congr_len {M N : ℕ} (h : M = N)
     (u : Fin M → ℝ → ℝ) (v : Fin N → ℝ → ℝ) {S : Set ℝ}
-    (hu : HasNonvanishingWronskiansOn u S) (huv : ∀ i : Fin N, v i = u ⟨i.1, h.symm ▸ i.2⟩) :
+    (hu : HasNonvanishingWronskiansOn u S) (huv : ∀ i : Fin N, v i = u ⟨i.val, h.symm ▸ i.isLt⟩) :
     HasNonvanishingWronskiansOn v S := by
   subst h; rw [show v = u from funext huv]; exact hu
 
 private lemma smoothWronskian_congr_len {M N : ℕ} (h : M = N)
     (u : Fin M → ℝ → ℝ) (v : Fin N → ℝ → ℝ) (x : ℝ)
-    (huv : ∀ i : Fin N, v i = u ⟨i.1, h.symm ▸ i.2⟩) :
+    (huv : ∀ i : Fin N, v i = u ⟨i.val, h.symm ▸ i.isLt⟩) :
     smoothWronskian v x = smoothWronskian u x := by
   subst h; rw [show v = u from funext huv]
 
 private def movePairToFrontEquiv (N p : ℕ) (hp : p + 1 < N + 2) :
     Equiv.Perm (Fin (N + 2)) where
   toFun i :=
-    if i.1 = 0 then ⟨p, by omega⟩
-    else if i.1 = 1 then ⟨p + 1, hp⟩
-    else if i.1 - 2 < p then ⟨i.1 - 2, by omega⟩
+    if i.val = 0 then ⟨p, by omega⟩
+    else if i.val = 1 then ⟨p + 1, hp⟩
+    else if i.val - 2 < p then ⟨i.val - 2, by omega⟩
     else i
   invFun j :=
-    if h : j.1 < p then ⟨j.1 + 2, by omega⟩
-    else if j.1 = p then 0 else if j.1 = p + 1 then 1 else j
+    if h : j.val < p then ⟨j.val + 2, by omega⟩
+    else if j.val = p then 0 else if j.val = p + 1 then 1 else j
   left_inv i := by
     have hi := i.isLt; apply Fin.ext
-    rcases eq_or_ne i.1 0 with h0 | h0
+    rcases eq_or_ne i.val 0 with h0 | h0
     · simp [h0]
-    · rcases eq_or_ne i.1 1 with h1 | h1
+    · rcases eq_or_ne i.val 1 with h1 | h1
       · simp [h1]
-      · by_cases hip : i.1 - 2 < p
+      · by_cases hip : i.val - 2 < p
         · simp [h0, h1, hip]; omega
-        · simp [h0, h1, hip, show ¬ i.1 < p by omega, show i.1 ≠ p by omega,
-            show i.1 ≠ p + 1 by omega]
+        · simp [h0, h1, hip, show ¬ i.val < p by omega, show i.val ≠ p by omega,
+            show i.val ≠ p + 1 by omega]
   right_inv j := by
     have hj := j.isLt; apply Fin.ext
-    by_cases hjp : j.1 < p
+    by_cases hjp : j.val < p
     · simp [hjp]
-    · rcases eq_or_ne j.1 p with h0 | h0
+    · rcases eq_or_ne j.val p with h0 | h0
       · simp [h0]
-      · rcases eq_or_ne j.1 (p + 1) with h1 | h1
+      · rcases eq_or_ne j.val (p + 1) with h1 | h1
         · simp [h1]
-        · simp [hjp, h0, h1, show j.1 ≠ 0 by omega, show j.1 ≠ 1 by omega,
-            show ¬ j.1 - 2 < p by omega]
+        · simp [hjp, h0, h1, show j.val ≠ 0 by omega, show j.val ≠ 1 by omega,
+            show ¬ j.val - 2 < p by omega]
 
 private lemma movePairToFrontEquiv_add_two_val (N p : ℕ) (hp : p + 1 < N + 2) (r : Fin N) :
-    (movePairToFrontEquiv N p hp ⟨r.1 + 2, by omega⟩).1 =
-      if r.1 < p then r.1 else r.1 + 2 := by
-  change (if r.1 + 2 = 0 then (⟨p, by omega⟩ : Fin (N + 2))
-    else if r.1 + 2 = 1 then ⟨p + 1, hp⟩
-    else if r.1 + 2 - 2 < p then ⟨r.1 + 2 - 2, by omega⟩
-    else ⟨r.1 + 2, by omega⟩).1 = _
+    (movePairToFrontEquiv N p hp ⟨r.val + 2, by omega⟩).val =
+      if r.val < p then r.val else r.val + 2 := by
+  change (if r.val + 2 = 0 then (⟨p, by omega⟩ : Fin (N + 2))
+    else if r.val + 2 = 1 then ⟨p + 1, hp⟩
+    else if r.val + 2 - 2 < p then ⟨r.val + 2 - 2, by omega⟩
+    else ⟨r.val + 2, by omega⟩).val = _
   rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]
-  by_cases hrp : r.1 < p
+  by_cases hrp : r.val < p
   · rw [ite_eq_left_iff.mpr (by omega), ite_eq_left_iff.mpr (by omega)]; dsimp; omega
   · rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]
 
@@ -672,7 +680,7 @@ private lemma smoothWronskian_iterTripleUpdate {M K : ℕ} (u : Fin M → ℝ �
 
 private lemma iterTripleUpdate_other {M K : ℕ} (u : Fin M → ℝ → ℝ) (src tgt : Fin K → Fin M)
     (γ : Fin K → ℝ) : ∀ (r : ℕ) (hr : r ≤ K) (j : Fin M),
-      (∀ q : Fin K, q.1 < r → j ≠ tgt q) → iterTripleUpdate u src tgt γ r hr j = u j
+      (∀ q : Fin K, q.val < r → j ≠ tgt q) → iterTripleUpdate u src tgt γ r hr j = u j
   | 0, _, _, _ => rfl
   | r + 1, hr, j, hj => by
       dsimp only [iterTripleUpdate]; rw [Function.update_of_ne (hj ⟨r, hr⟩ (Nat.lt_succ_self r))]
@@ -681,9 +689,9 @@ private lemma iterTripleUpdate_other {M K : ℕ} (u : Fin M → ℝ → ℝ) (sr
 
 private lemma iterTripleUpdate_tgt {M K : ℕ} (u : Fin M → ℝ → ℝ) (src tgt : Fin K → Fin M)
     (γ : Fin K → ℝ) (h_inj : Function.Injective tgt) (h_st : ∀ a b : Fin K, src a ≠ tgt b) :
-    ∀ (r : ℕ) (hr : r ≤ K) (q : Fin K), q.1 < r →
+    ∀ (r : ℕ) (hr : r ≤ K) (q : Fin K), q.val < r →
       iterTripleUpdate u src tgt γ r hr (tgt q) = fun t ↦ u (tgt q) t + γ q * u (src q) t
-  | 0, _, q, hq => (Nat.not_lt_zero q.1 hq).elim
+  | 0, _, q, hq => (Nat.not_lt_zero q.val hq).elim
   | r + 1, hr, q, hq => by
       dsimp only [iterTripleUpdate]
       rcases Nat.lt_succ_iff_lt_or_eq.mp hq with hqr | hqr
@@ -699,29 +707,29 @@ private lemma smoothWronskian_ne_zero_of_triples {M : ℕ} (n' : ℕ) (hn' : 3 *
     (v w : Fin M → ℝ → ℝ) (α : Fin M → ℝ) (x : ℝ)
     (hv_cd : ∀ r, ContDiffAt ℝ (M - 1 : ℕ) (v r) x)
     (hα_ne : ∀ r, α r ≠ 0) (hv_ne : smoothWronskian v x ≠ 0)
-    (hw_tri : ∀ q : Fin n', w ⟨3 * q.1 + 2, by omega⟩ = fun t ↦
-      α ⟨3 * q.1 + 2, by omega⟩ * v ⟨3 * q.1 + 2, by omega⟩ t -
-        2 * ((q.1 + 1 : ℕ) : ℝ) * v ⟨3 * q.1, by omega⟩ t)
-    (hw_other : ∀ r : Fin M, ¬ (r.1 < 3 * n' ∧ r.1 % 3 = 2) →
+    (hw_tri : ∀ q : Fin n', w ⟨3 * q.val + 2, by omega⟩ = fun t ↦
+      α ⟨3 * q.val + 2, by omega⟩ * v ⟨3 * q.val + 2, by omega⟩ t -
+        2 * ((q.val + 1 : ℕ) : ℝ) * v ⟨3 * q.val, by omega⟩ t)
+    (hw_other : ∀ r : Fin M, ¬ (r.val < 3 * n' ∧ r.val % 3 = 2) →
       w r = fun t ↦ α r * v r t) :
     smoothWronskian w x ≠ 0 := by
   let base : Fin M → ℝ → ℝ := fun r t ↦ α r * v r t
-  let src : Fin n' → Fin M := fun q ↦ ⟨3 * q.1, by omega⟩
-  let tgt : Fin n' → Fin M := fun q ↦ ⟨3 * q.1 + 2, by omega⟩
-  let γ : Fin n' → ℝ := fun q ↦ (-2 * ((q.1 + 1 : ℕ) : ℝ)) / α (src q)
+  let src : Fin n' → Fin M := fun q ↦ ⟨3 * q.val, by omega⟩
+  let tgt : Fin n' → Fin M := fun q ↦ ⟨3 * q.val + 2, by omega⟩
+  let γ : Fin n' → ℝ := fun q ↦ (-2 * ((q.val + 1 : ℕ) : ℝ)) / α (src q)
   have hupd := smoothWronskian_iterTripleUpdate base src tgt γ x
     (fun r ↦ contDiffAt_const.mul (hv_cd r))
     (fun q h ↦ by have := congrArg Fin.val h; dsimp only [src, tgt] at this; omega) n' le_rfl
   have hw_eq : w = iterTripleUpdate base src tgt γ n' le_rfl := by
-    ext r t; by_cases htri : r.1 < 3 * n' ∧ r.1 % 3 = 2
-    · let q : Fin n' := ⟨r.1 / 3, by omega⟩
+    ext r t; by_cases htri : r.val < 3 * n' ∧ r.val % 3 = 2
+    · let q : Fin n' := ⟨r.val / 3, by omega⟩
       rw [show r = tgt q from Fin.ext (by dsimp only [tgt, q]; omega),
         iterTripleUpdate_tgt base src tgt γ
           (fun a b h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp only [tgt] at this; omega))
           (fun a b h ↦ by have := congrArg Fin.val h; dsimp only [src, tgt] at this; omega)
           n' le_rfl q q.isLt]
       have hα0 := hα_ne (src q)
-      have hmul : γ q * (α (src q) * v (src q) t) = -2 * ((q.1 + 1 : ℕ) : ℝ) * v (src q) t := by
+      have hmul : γ q * (α (src q) * v (src q) t) = -2 * ((q.val + 1 : ℕ) : ℝ) * v (src q) t := by
         dsimp only [γ]; field_simp [hα0]
       dsimp only [base]; rw [hmul]; dsimp only [tgt, src]; rw [hw_tri q]; ring
     · rw [iterTripleUpdate_other base src tgt γ n' le_rfl r fun q _ h ↦ htri (by
@@ -735,8 +743,8 @@ private lemma smoothWronskian_d2_add_sq_collapse_sin_cos {N : ℕ} (freq : ℕ) 
     (hu : ∀ j, ContDiffAt ℝ (N + 1 : ℕ) (u j) x)
     (hp0 : u ⟨p, by omega⟩ = trigSin freq) (hp1 : u ⟨p + 1, hp⟩ = trigCos freq)
     (hrem : smoothWronskian (fun r : Fin N ↦ fun t ↦
-      iteratedDeriv 2 (u (movePairToFrontEquiv N p hp ⟨r.1 + 2, by omega⟩)) t +
-        (freq : ℝ) ^ 2 * u (movePairToFrontEquiv N p hp ⟨r.1 + 2, by omega⟩) t) x ≠ 0) :
+      iteratedDeriv 2 (u (movePairToFrontEquiv N p hp ⟨r.val + 2, by omega⟩)) t +
+        (freq : ℝ) ^ 2 * u (movePairToFrontEquiv N p hp ⟨r.val + 2, by omega⟩) t) x ≠ 0) :
     smoothWronskian u x ≠ 0 := by
   let σ := movePairToFrontEquiv N p hp
   have hσ0 : u (σ 0) = trigSin freq := by
@@ -761,17 +769,17 @@ private lemma trigMixedDerivTuple_d2_add_sq_step {n k n' k' l N p : ℕ}
     (hp0 : trigTriBlockElem trigSin trigCos trigThetaCos n k p = trigSin fop)
     (hp1 : trigTriBlockElem trigSin trigCos trigThetaCos n k (p + 1) = trigCos fop)
     (α : Fin N → ℝ) (hα_ne : ∀ r, α r ≠ 0)
-    (hα_lt : ∀ r : Fin N, r.1 < 3 * n' → α r = (fop : ℝ) ^ 2 - ((r.1 / 3 + 1 : ℕ) : ℝ) ^ 2)
-    (hrest : ∀ r : Fin N, 3 * n' ≤ r.1 →
+    (hα_lt : ∀ r : Fin N, r.val < 3 * n' → α r = (fop : ℝ) ^ 2 - ((r.val / 3 + 1 : ℕ) : ℝ) ^ 2)
+    (hrest : ∀ r : Fin N, 3 * n' ≤ r.val →
       (fun t ↦ iteratedDeriv 2 (trigTriBlockElem trigSin trigCos trigThetaCos n k
-          (movePairToFrontEquiv N p hp ⟨r.1 + 2, by omega⟩).1) t +
+          (movePairToFrontEquiv N p hp ⟨r.val + 2, by omega⟩).val) t +
         (fop : ℝ) ^ 2 * trigTriBlockElem trigSin trigCos trigThetaCos n k
-          (movePairToFrontEquiv N p hp ⟨r.1 + 2, by omega⟩).1 t) =
-      fun t ↦ α r * trigTriBlockElem trigSin trigCos trigThetaCos n' k' r.1 t)
+          (movePairToFrontEquiv N p hp ⟨r.val + 2, by omega⟩).val t) =
+      fun t ↦ α r * trigTriBlockElem trigSin trigCos trigThetaCos n' k' r.val t)
     (x : ℝ) (hprev : smoothWronskian (trigMixedDerivTuple n' k' l) x ≠ 0) :
     smoothWronskian (trigMixedDerivTuple n k l) x ≠ 0 := by
-  let u : Fin (N + 2) → ℝ → ℝ := fun i ↦ trigTriBlockElem trigSin trigCos trigThetaCos n k i.1
-  let v : Fin N → ℝ → ℝ := fun r ↦ trigTriBlockElem trigSin trigCos trigThetaCos n' k' r.1
+  let u : Fin (N + 2) → ℝ → ℝ := fun i ↦ trigTriBlockElem trigSin trigCos trigThetaCos n k i.val
+  let v : Fin N → ℝ → ℝ := fun r ↦ trigTriBlockElem trigSin trigCos trigThetaCos n' k' r.val
   let σ := movePairToFrontEquiv N p hp
   have hv_ne : smoothWronskian v x ≠ 0 := by
     rw [smoothWronskian_congr_len hN.symm (trigMixedDerivTuple n' k' l) v x (fun _ ↦ rfl)]
@@ -779,34 +787,34 @@ private lemma trigMixedDerivTuple_d2_add_sq_step {n k n' k' l N p : ℕ}
   rw [smoothWronskian_congr_len hlen u (trigMixedDerivTuple n k l) x (fun _ ↦ rfl)]
   refine smoothWronskian_d2_add_sq_collapse_sin_cos fop hfop p hp u x
     (fun j ↦ (contDiff_trigTriBlockElem (fun _ ↦ contDiff_trigSin _)
-      (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n k j.1).contDiffAt)
+      (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n k j.val).contDiffAt)
     hp0 hp1 ?_
   refine smoothWronskian_ne_zero_of_triples n' (by omega) v _ α x
     (fun r ↦ (contDiff_trigTriBlockElem (fun _ ↦ contDiff_trigSin _)
-      (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n' k' r.1).contDiffAt)
+      (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n' k' r.val).contDiffAt)
     hα_ne hv_ne (fun q ↦ ?_) (fun r hnot ↦ ?_)
   · ext t
-    have hσ_r : (σ ⟨3 * q.1 + 2 + 2, by omega⟩).1 = 3 * q.1 + 2 := by
-      have h := movePairToFrontEquiv_add_two_val N p hp ⟨3 * q.1 + 2, by omega⟩
+    have hσ_r : (σ ⟨3 * q.val + 2 + 2, by omega⟩).val = 3 * q.val + 2 := by
+      have h := movePairToFrontEquiv_add_two_val N p hp ⟨3 * q.val + 2, by omega⟩
       dsimp only [σ] at *; rw [h, ite_eq_left_iff.mpr (by omega)]
-    have hqN : 3 * q.1 + 2 < N := by omega
-    have hαq := hα_lt ⟨3 * q.1 + 2, hqN⟩ (show (⟨3 * q.1 + 2, hqN⟩ : Fin N).1 < 3 * n' by
+    have hqN : 3 * q.val + 2 < N := by omega
+    have hαq := hα_lt ⟨3 * q.val + 2, hqN⟩ (show (⟨3 * q.val + 2, hqN⟩ : Fin N).val < 3 * n' by
       dsimp; omega)
-    rw [show (3 * q.1 + 2) / 3 = q.1 by omega] at hαq
+    rw [show (3 * q.val + 2) / 3 = q.val by omega] at hαq
     dsimp only [u, v]
     rw [hσ_r, trigTriBlockElem_tri2 _ _ _ (by omega), trigTriBlockElem_tri2 _ _ _ q.isLt,
       trigTriBlockElem_tri0 _ _ _ q.isLt, hαq, iteratedDeriv_two_add_sq_trigThetaCos]
-  · by_cases hr1 : r.1 < 3 * n'
-    · have hσ_r : (σ ⟨r.1 + 2, by omega⟩).1 = r.1 := by
+  · by_cases hr1 : r.val < 3 * n'
+    · have hσ_r : (σ ⟨r.val + 2, by omega⟩).val = r.val := by
         have h := movePairToFrontEquiv_add_two_val N p hp r
         dsimp only [σ] at *; rw [h, ite_eq_left_iff.mpr (by omega)]
       have hα_eq := hα_lt r hr1
-      rcases show r.1 % 3 = 0 ∨ r.1 % 3 = 1 by omega with hm | hm
+      rcases show r.val % 3 = 0 ∨ r.val % 3 = 1 by omega with hm | hm
       · ext t; dsimp only [u, v]
-        rw [hσ_r, show r.1 = 3 * (r.1 / 3) by omega, trigTriBlockElem_tri0 _ _ _ (by omega),
+        rw [hσ_r, show r.val = 3 * (r.val / 3) by omega, trigTriBlockElem_tri0 _ _ _ (by omega),
           trigTriBlockElem_tri0 _ _ _ (by omega), hα_eq, iteratedDeriv_two_add_sq_trigSin]
       · ext t; dsimp only [u, v]
-        rw [hσ_r, show r.1 = 3 * (r.1 / 3) + 1 by omega, trigTriBlockElem_tri1 _ _ _ (by omega),
+        rw [hσ_r, show r.val = 3 * (r.val / 3) + 1 by omega, trigTriBlockElem_tri1 _ _ _ (by omega),
           trigTriBlockElem_tri1 _ _ _ (by omega), hα_eq, iteratedDeriv_two_add_sq_trigCos]
     · exact hrest r (by omega)
 
@@ -817,36 +825,36 @@ private lemma smoothWronskian_trigMixedDerivTuple_step_lt {n k l : ℕ}
   let N : ℕ := 2 * n + (k - 1) + (k - 1 - l)
   let p : ℕ := 2 * n + k - 1
   have hp : p + 1 < N + 2 := by omega
-  let α : Fin N → ℝ := fun r ↦ (k : ℝ) ^ 2 - ((if r.1 < 3 * n then r.1 / 3 + 1
-    else if r.1 < 2 * n + (k - 1) then r.1 - 2 * n + 1
-    else (k - 1) - (r.1 - (2 * n + (k - 1))) : ℕ) : ℝ) ^ 2
+  let α : Fin N → ℝ := fun r ↦ (k : ℝ) ^ 2 - ((if r.val < 3 * n then r.val / 3 + 1
+    else if r.val < 2 * n + (k - 1) then r.val - 2 * n + 1
+    else (k - 1) - (r.val - (2 * n + (k - 1))) : ℕ) : ℝ) ^ 2
   refine trigMixedDerivTuple_d2_add_sq_step (n' := n) (k' := k - 1) (N := N) (p := p)
     le_rfl (by omega) hp (by omega) rfl k (by omega)
     (by rw [trigTriBlockElem_mid _ _ _ (by omega) (by omega)]; congr 1; omega)
     (by rw [trigTriBlockElem_tail _ _ _ (by omega) (by omega)]; congr 1; omega) α
     (fun r ↦ by
       have hr := r.isLt
-      have hf : ((if r.1 < 3 * n then r.1 / 3 + 1 else if r.1 < 2 * n + (k - 1) then
-          r.1 - 2 * n + 1 else (k - 1) - (r.1 - (2 * n + (k - 1))) : ℕ) : ℝ) < (k : ℝ) :=
+      have hf : ((if r.val < 3 * n then r.val / 3 + 1 else if r.val < 2 * n + (k - 1) then
+          r.val - 2 * n + 1 else (k - 1) - (r.val - (2 * n + (k - 1))) : ℕ) : ℝ) < (k : ℝ) :=
         Nat.cast_lt.mpr (by split_ifs <;> omega)
-      dsimp only [α]; nlinarith [Nat.cast_nonneg (α := ℝ) (if r.1 < 3 * n then r.1 / 3 + 1
-        else if r.1 < 2 * n + (k - 1) then r.1 - 2 * n + 1
-        else (k - 1) - (r.1 - (2 * n + (k - 1))))])
+      dsimp only [α]; nlinarith [Nat.cast_nonneg (α := ℝ) (if r.val < 3 * n then r.val / 3 + 1
+        else if r.val < 2 * n + (k - 1) then r.val - 2 * n + 1
+        else (k - 1) - (r.val - (2 * n + (k - 1))))])
     (fun r hr1 ↦ by simp only [α, hr1, ↓reduceIte])
     (fun r hr1 ↦ by
       ext t; have hr := r.isLt
       have hσ_val := movePairToFrontEquiv_add_two_val N p hp r
-      by_cases hr2 : r.1 < 2 * n + (k - 1)
+      by_cases hr2 : r.val < 2 * n + (k - 1)
       · rw [hσ_val, ite_eq_left_iff.mpr (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) hr2]
-        simp only [α, show ¬ r.1 < 3 * n by omega, hr2, ↓reduceIte]
+        simp only [α, show ¬ r.val < 3 * n by omega, hr2, ↓reduceIte]
         rw [iteratedDeriv_two_add_sq_trigSin]
       · rw [hσ_val, ite_eq_right_iff.mpr (by omega),
           trigTriBlockElem_tail _ _ _ (by omega) (by omega),
           trigTriBlockElem_tail _ _ _ (by omega) (by omega),
-          show k - (r.1 + 2 - (2 * n + k)) = k - 1 - (r.1 - (2 * n + (k - 1))) by omega]
-        simp only [α, show ¬ r.1 < 3 * n by omega, hr2, ↓reduceIte]
+          show k - (r.val + 2 - (2 * n + k)) = k - 1 - (r.val - (2 * n + (k - 1))) by omega]
+        simp only [α, show ¬ r.val < 3 * n by omega, hr2, ↓reduceIte]
         rw [iteratedDeriv_two_add_sq_trigCos]) x hprev
 
 private lemma smoothWronskian_trigMixedDerivTuple_step_eq {n k : ℕ}
@@ -857,9 +865,9 @@ private lemma smoothWronskian_trigMixedDerivTuple_step_eq {n k : ℕ}
   let p : ℕ := 3 * (n - 1)
   have hp : p + 1 < N + 2 := by omega
   let α : Fin N → ℝ := fun r ↦
-    if r.1 < 3 * (n - 1) then (n : ℝ) ^ 2 - ((r.1 / 3 + 1 : ℕ) : ℝ) ^ 2
-    else if r.1 = 3 * (n - 1) then -2 * (n : ℝ)
-    else (n : ℝ) ^ 2 - ((r.1 - 2 * (n - 1) + 1 : ℕ) : ℝ) ^ 2
+    if r.val < 3 * (n - 1) then (n : ℝ) ^ 2 - ((r.val / 3 + 1 : ℕ) : ℝ) ^ 2
+    else if r.val = 3 * (n - 1) then -2 * (n : ℝ)
+    else (n : ℝ) ^ 2 - ((r.val - 2 * (n - 1) + 1 : ℕ) : ℝ) ^ 2
   refine trigMixedDerivTuple_d2_add_sq_step (n' := n - 1) (k' := k) (N := N) (p := p)
     (by omega) le_rfl hp (by omega) rfl n hn
     (by rw [show p = 3 * (n - 1) from rfl, trigTriBlockElem_tri0 _ _ _ (by omega)]
@@ -868,16 +876,16 @@ private lemma smoothWronskian_trigMixedDerivTuple_step_eq {n k : ℕ}
         congr 1; omega) α
     (fun r ↦ by
       have hr := r.isLt; dsimp only [α]; split_ifs
-      · have : ((r.1 / 3 + 1 : ℕ) : ℝ) < (n : ℝ) := Nat.cast_lt.mpr (by omega)
-        nlinarith [Nat.cast_nonneg (α := ℝ) (r.1 / 3 + 1)]
+      · have : ((r.val / 3 + 1 : ℕ) : ℝ) < (n : ℝ) := Nat.cast_lt.mpr (by omega)
+        nlinarith [Nat.cast_nonneg (α := ℝ) (r.val / 3 + 1)]
       · exact mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))
-      · have : (n : ℝ) < ((r.1 - 2 * (n - 1) + 1 : ℕ) : ℝ) := Nat.cast_lt.mpr (by omega)
+      · have : (n : ℝ) < ((r.val - 2 * (n - 1) + 1 : ℕ) : ℝ) := Nat.cast_lt.mpr (by omega)
         nlinarith [Nat.cast_nonneg (α := ℝ) n])
     (fun r hr1 ↦ by simp only [α, hr1, ↓reduceIte])
     (fun r hr1 ↦ by
       ext t; have hr := r.isLt
       have hσ_val := movePairToFrontEquiv_add_two_val N p hp r
-      by_cases hr2 : r.1 = 3 * (n - 1)
+      by_cases hr2 : r.val = 3 * (n - 1)
       · rw [hσ_val, ite_eq_right_iff.mpr (by omega), hr2,
           trigTriBlockElem_tri2 _ _ _ (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega),
@@ -886,8 +894,8 @@ private lemma smoothWronskian_trigMixedDerivTuple_step_eq {n k : ℕ}
       · rw [hσ_val, ite_eq_right_iff.mpr (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega),
-          show r.1 + 2 - 2 * n + 1 = r.1 - 2 * (n - 1) + 1 by omega]
-        simp only [α, show ¬ r.1 < 3 * (n - 1) by omega, hr2, ↓reduceIte]
+          show r.val + 2 - 2 * n + 1 = r.val - 2 * (n - 1) + 1 by omega]
+        simp only [α, show ¬ r.val < 3 * (n - 1) by omega, hr2, ↓reduceIte]
         rw [iteratedDeriv_two_add_sq_trigSin]) x hprev
 
 private lemma smoothWronskian_trigMixedDerivTuple_ne_zero :
@@ -898,10 +906,10 @@ private lemma smoothWronskian_trigMixedDerivTuple_ne_zero :
       have hlk_eq : l = k := by omega
       subst n; subst l
       rw [smoothWronskian_congr_len (by omega : k = 2 * 0 + k + (k - k))
-        (fun i : Fin k ↦ trigSin (i.1 + 1)) (trigMixedDerivTuple 0 k k) x fun i ↦ by
+        (fun i : Fin k ↦ trigSin (i.val + 1)) (trigMixedDerivTuple 0 k k) x fun i ↦ by
           dsimp only [trigMixedDerivTuple]
           rw [trigTriBlockElem_mid trigSin trigCos trigThetaCos
-            (n := 0) (k := k) (i := i.1) (by omega) (by omega)]
+            (n := 0) (k := k) (i := i.val) (by omega) (by omega)]
           simp only [Nat.mul_zero, Nat.sub_zero]]
       exact (hasNonvanishingWronskiansOn_trigSin_Ioo_pi k).2 k le_rfl x hx
   | d + 1, n, k, l, hnl, hlk, hd, x, hx => by
@@ -918,27 +926,27 @@ private lemma smoothWronskian_trigMixedDerivTuple_ne_zero :
 private lemma trigMixedDerivTuple_take_eq {n k l : ℕ} (hnl : n ≤ l) (hlk : l ≤ k)
     {p : ℕ} (hp : p ≤ 2 * n + k + (k - l)) :
     ∃ n' k' l' : ℕ, 2 * n' + k' + (k' - l') = p ∧ n' ≤ l' ∧ l' ≤ k' ∧
-      ∀ (i : Fin p) (hi : i.1 < 2 * n' + k' + (k' - l')),
-        trigMixedDerivTuple n k l ⟨i.1, lt_of_lt_of_le i.2 hp⟩ =
-          trigMixedDerivTuple n' k' l' ⟨i.1, hi⟩ := by
+      ∀ (i : Fin p) (hi : i.val < 2 * n' + k' + (k' - l')),
+        trigMixedDerivTuple n k l ⟨i.val, lt_of_lt_of_le i.isLt hp⟩ =
+          trigMixedDerivTuple n' k' l' ⟨i.val, hi⟩ := by
   by_cases hp1 : p < 3 * n
   · let q := p / 3
     rcases show p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 by omega with h0 | h1 | h2
     · exact ⟨q, q, q, by omega, le_rfl, le_rfl, fun i _ ↦ by
         have := i.isLt
-        simp [trigMixedDerivTuple, trigTriBlockElem, show i.1 < 3 * q by omega,
-          show i.1 < 3 * n by omega]⟩
+        simp [trigMixedDerivTuple, trigTriBlockElem, show i.val < 3 * q by omega,
+          show i.val < 3 * n by omega]⟩
     · refine ⟨q, q + 1, q + 1, by omega, by omega, le_rfl, fun i _ ↦ ?_⟩
       have hi := i.isLt; dsimp only [trigMixedDerivTuple]
-      by_cases hi1 : i.1 < 3 * q
-      · simp [trigTriBlockElem, hi1, show i.1 < 3 * n by omega]
-      · rw [show i.1 = 3 * q by omega, trigTriBlockElem_tri0 _ _ _ (by omega),
+      by_cases hi1 : i.val < 3 * q
+      · simp [trigTriBlockElem, hi1, show i.val < 3 * n by omega]
+      · rw [show i.val = 3 * q by omega, trigTriBlockElem_tri0 _ _ _ (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega)]; congr 1; omega
     · refine ⟨q, q + 1, q, by omega, le_rfl, by omega, fun i _ ↦ ?_⟩
       have hi := i.isLt; dsimp only [trigMixedDerivTuple]
-      by_cases hi1 : i.1 < 3 * q
-      · simp [trigTriBlockElem, hi1, show i.1 < 3 * n by omega]
-      · rcases show i.1 = 3 * q ∨ i.1 = 3 * q + 1 by omega with hiq | hiq
+      by_cases hi1 : i.val < 3 * q
+      · simp [trigTriBlockElem, hi1, show i.val < 3 * n by omega]
+      · rcases show i.val = 3 * q ∨ i.val = 3 * q + 1 by omega with hiq | hiq
         · rw [hiq, trigTriBlockElem_tri0 _ _ _ (by omega),
             trigTriBlockElem_mid _ _ _ (by omega) (by omega)]; congr 1; omega
         · rw [hiq, trigTriBlockElem_tri1 _ _ _ (by omega),
@@ -946,7 +954,7 @@ private lemma trigMixedDerivTuple_take_eq {n k l : ℕ} (hnl : n ≤ l) (hlk : l
   · by_cases hp2 : p ≤ 2 * n + k
     · refine ⟨n, p - 2 * n, p - 2 * n, by omega, by omega, le_rfl, fun i _ ↦ ?_⟩
       have hi := i.isLt; dsimp only [trigMixedDerivTuple]
-      by_cases hi1 : i.1 < 3 * n
+      by_cases hi1 : i.val < 3 * n
       · simp [trigTriBlockElem, hi1]
       · rw [trigTriBlockElem_mid _ _ _ (by omega) (by omega),
           trigTriBlockElem_mid _ _ _ (by omega) (by omega)]
@@ -958,12 +966,12 @@ theorem hasNonvanishingWronskiansOn_trigMixedDerivTuple_Ioo_pi (n k l : ℕ)
     (hnl : n ≤ l) (hlk : l ≤ k) :
     HasNonvanishingWronskiansOn (trigMixedDerivTuple n k l) (Ioo 0 π) := by
   refine ⟨fun i x _ ↦ (contDiff_trigTriBlockElem (fun _ ↦ contDiff_trigSin _)
-    (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n k i.1).contDiffAt,
+    (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n k i.val).contDiffAt,
     fun p hp x hx ↦ ?_⟩
   obtain ⟨n', k', l', hlen, hn'l', hl'k', htake⟩ := trigMixedDerivTuple_take_eq hnl hlk hp
   rw [smoothWronskian_congr_len hlen (trigMixedDerivTuple n' k' l')
-    (fun i : Fin p ↦ trigMixedDerivTuple n k l ⟨i.1, lt_of_lt_of_le i.2 hp⟩) x
-    (fun i ↦ htake i (hlen.symm ▸ i.2))]
+    (fun i : Fin p ↦ trigMixedDerivTuple n k l ⟨i.val, lt_of_lt_of_le i.isLt hp⟩) x
+    (fun i ↦ htake i (hlen.symm ▸ i.isLt))]
   exact smoothWronskian_trigMixedDerivTuple_ne_zero (n' + (k' - l')) n' k' l'
     hn'l' hl'k' rfl x hx
 
@@ -982,22 +990,22 @@ theorem hasNonvanishingDiscreteWronskiansOn_trigMixedDerivTuple_Ioo_pi (n k l : 
 
 /-- The `[HL2022]` trigonometric tuple `(1, c₁, ..., cₙ, sₙ, ..., s₁)` of length `2 * n + 1`. -/
 noncomputable def trigHL2022Tuple (n : ℕ) : Fin (2 * n + 1) → ℝ → ℝ := fun i θ ↦
-  if i.1 = 0 then 1 else if i.1 ≤ n then trigCos i.1 θ else trigSin (2 * n + 1 - i.1) θ
+  if i.val = 0 then 1 else if i.val ≤ n then trigCos i.val θ else trigSin (2 * n + 1 - i.val) θ
 
 theorem trigHL2022Tuple_def (n : ℕ) :
-    trigHL2022Tuple n = fun i θ ↦ if i.1 = 0 then 1
-      else if i.1 ≤ n then trigCos i.1 θ else trigSin (2 * n + 1 - i.1) θ := by rfl
+    trigHL2022Tuple n = fun i θ ↦ if i.val = 0 then 1
+      else if i.val ≤ n then trigCos i.val θ else trigSin (2 * n + 1 - i.val) θ := by rfl
 
 @[simp, grind =] theorem trigHL2022Tuple_apply (n : ℕ) (i : Fin (2 * n + 1)) (θ : ℝ) :
-    trigHL2022Tuple n i θ = (if i.1 = 0 then 1
-      else if i.1 ≤ n then trigCos i.1 θ else trigSin (2 * n + 1 - i.1) θ) := by rfl
+    trigHL2022Tuple n i θ = (if i.val = 0 then 1
+      else if i.val ≤ n then trigCos i.val θ else trigSin (2 * n + 1 - i.val) θ) := by rfl
 
 /-- **`[HL2022]` trigonometric system**: `(1, c₁, ..., cₙ, sₙ, ..., s₁)` has nonvanishing
 leading principal Wronskians on `(0, π)`. -/
 theorem hasNonvanishingWronskiansOn_trigHL2022_Ioo_pi (n : ℕ) :
     HasNonvanishingWronskiansOn (trigHL2022Tuple n) (Ioo 0 π) := by
   let tail : Fin (2 * n) → ℝ → ℝ := fun j ↦
-    if j.1 < n then trigCos (j.1 + 1) else trigSin (2 * n - j.1)
+    if j.val < n then trigCos (j.val + 1) else trigSin (2 * n - j.val)
   have hcons : trigHL2022Tuple n = Fin.cons (fun _ ↦ 1) tail := by
     ext i θ; cases i using Fin.cases with
     | zero => simp [trigHL2022Tuple_apply]
@@ -1008,24 +1016,24 @@ theorem hasNonvanishingWronskiansOn_trigHL2022_Ioo_pi (n : ℕ) :
     dsimp only [tail]; split_ifs <;> first
       | exact (contDiff_trigCos _).contDiffAt | exact (contDiff_trigSin _).contDiffAt]
   let c : Fin (2 * n) → ℝ := fun j ↦
-    if j.1 < n then -((j.1 + 1 : ℕ) : ℝ) else ((2 * n - j.1 : ℕ) : ℝ)
+    if j.val < n then -((j.val + 1 : ℕ) : ℝ) else ((2 * n - j.val : ℕ) : ℝ)
   have hc_ne : ∀ j : Fin (2 * n), c j ≠ 0 := fun j ↦ by
     have hj := j.isLt; dsimp only [c]; split_ifs
     · exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (by omega))
     · exact Nat.cast_ne_zero.mpr (by omega)
   have hbase := (hasNonvanishingWronskiansOn_congr_len (by omega : 2 * 0 + n + (n - 0) = 2 * n)
     (trigMixedDerivTuple 0 n 0)
-    (fun j : Fin (2 * n) ↦ trigTriBlockElem trigSin trigCos trigThetaCos 0 n j.1)
+    (fun j : Fin (2 * n) ↦ trigTriBlockElem trigSin trigCos trigThetaCos 0 n j.val)
     (hasNonvanishingWronskiansOn_trigMixedDerivTuple_Ioo_pi 0 n 0 le_rfl (Nat.zero_le n))
     (fun _ ↦ rfl)).const_mul hc_ne
   rwa [show (fun (j : Fin (2 * n)) t ↦
-      c j * trigTriBlockElem trigSin trigCos trigThetaCos 0 n j.1 t) =
+      c j * trigTriBlockElem trigSin trigCos trigThetaCos 0 n j.val t) =
       fun j ↦ deriv (tail j) from funext fun j ↦ funext fun θ ↦ by
-        have hj := j.isLt; by_cases hjn : j.1 < n
-        · rw [show tail j = trigCos (j.1 + 1) by simp [tail, hjn], deriv_trigCos,
+        have hj := j.isLt; by_cases hjn : j.val < n
+        · rw [show tail j = trigCos (j.val + 1) by simp [tail, hjn], deriv_trigCos,
             trigTriBlockElem_mid _ _ _ (by omega) (by omega)]
           simp [c, hjn]; ring
-        · rw [show tail j = trigSin (2 * n - j.1) by simp [tail, hjn], deriv_trigSin,
+        · rw [show tail j = trigSin (2 * n - j.val) by simp [tail, hjn], deriv_trigSin,
             trigTriBlockElem_tail _ _ _ (by omega) (by omega)]
           simp only [c, hjn, ↓reduceIte]; congr 2; omega] at hbase
 
@@ -1042,13 +1050,13 @@ theorem hasNonvanishingDiscreteWronskiansOn_trigHL2022_Ioo_pi (n : ℕ) :
 /-- Secular sine trigonometric tuple of length `2 * n + k + (k - l) + 1`:
 `(1, c₁, s₁, θ s₁, ..., cₙ, sₙ, θ sₙ, c_{n+1}, ..., cₖ, sₖ, ..., s_{l+1})` for `n ≤ l ≤ k`. -/
 noncomputable def trigThetaSinTuple (n k l : ℕ) : Fin (2 * n + k + (k - l) + 1) → ℝ → ℝ :=
-  fun i ↦ if i.1 = 0 then fun _ ↦ 1
-    else trigTriBlockElem trigCos trigSin trigThetaSin n k (i.1 - 1)
+  fun i ↦ if i.val = 0 then fun _ ↦ 1
+    else trigTriBlockElem trigCos trigSin trigThetaSin n k (i.val - 1)
 
 theorem trigThetaSinTuple_def (n k l : ℕ) :
     trigThetaSinTuple n k l = fun i θ ↦
-      if i.1 = 0 then 1
-      else let j := i.1 - 1
+      if i.val = 0 then 1
+      else let j := i.val - 1
         if j < 3 * n then
           if j % 3 = 0 then trigCos (j / 3 + 1) θ
           else if j % 3 = 1 then trigSin (j / 3 + 1) θ else trigThetaSin (j / 3 + 1) θ
@@ -1058,8 +1066,8 @@ theorem trigThetaSinTuple_def (n k l : ℕ) :
 
 @[simp, grind =] theorem trigThetaSinTuple_apply (n k l : ℕ)
     (i : Fin (2 * n + k + (k - l) + 1)) (θ : ℝ) :
-    trigThetaSinTuple n k l i θ = (if i.1 = 0 then 1
-      else let j := i.1 - 1
+    trigThetaSinTuple n k l i θ = (if i.val = 0 then 1
+      else let j := i.val - 1
         if j < 3 * n then
           if j % 3 = 0 then trigCos (j / 3 + 1) θ
           else if j % 3 = 1 then trigSin (j / 3 + 1) θ else trigThetaSin (j / 3 + 1) θ
@@ -1073,17 +1081,17 @@ theorem hasNonvanishingWronskiansOn_trigThetaSinTuple_Ioo_pi (n k l : ℕ)
     (hnl : n ≤ l) (hlk : l ≤ k) :
     HasNonvanishingWronskiansOn (trigThetaSinTuple n k l) (Ioo 0 π) := by
   let N : ℕ := 2 * n + k + (k - l)
-  let tail : Fin N → ℝ → ℝ := fun j ↦ trigTriBlockElem trigCos trigSin trigThetaSin n k j.1
+  let tail : Fin N → ℝ → ℝ := fun j ↦ trigTriBlockElem trigCos trigSin trigThetaSin n k j.val
   have hcons : trigThetaSinTuple n k l = Fin.cons (fun _ ↦ 1) tail := by
     ext i θ; cases i using Fin.cases <;> rfl
   rw [hcons, hasNonvanishingWronskiansOn_cons_one_iff (fun j _ _ ↦
     (contDiff_trigTriBlockElem (fun _ ↦ contDiff_trigCos _)
-      (fun _ ↦ contDiff_trigSin _) (fun _ ↦ contDiff_trigThetaSin _) n k j.1).contDiffAt)]
+      (fun _ ↦ contDiff_trigSin _) (fun _ ↦ contDiff_trigThetaSin _) n k j.val).contDiffAt)]
   let c : Fin N → ℝ := fun j ↦
-    if j.1 < 3 * n then
-      if j.1 % 3 = 0 then -((j.1 / 3 + 1 : ℕ) : ℝ) else ((j.1 / 3 + 1 : ℕ) : ℝ)
-    else if j.1 < 2 * n + k then -((j.1 - 2 * n + 1 : ℕ) : ℝ)
-    else ((k - (j.1 - (2 * n + k)) : ℕ) : ℝ)
+    if j.val < 3 * n then
+      if j.val % 3 = 0 then -((j.val / 3 + 1 : ℕ) : ℝ) else ((j.val / 3 + 1 : ℕ) : ℝ)
+    else if j.val < 2 * n + k then -((j.val - 2 * n + 1 : ℕ) : ℝ)
+    else ((k - (j.val - (2 * n + k)) : ℕ) : ℝ)
   have hc_ne : ∀ j : Fin N, c j ≠ 0 := fun j ↦ by
     have hj := j.isLt; dsimp only [c]; split_ifs
     · exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (by omega))
@@ -1091,54 +1099,54 @@ theorem hasNonvanishingWronskiansOn_trigThetaSinTuple_Ioo_pi (n k l : ℕ)
     · exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (by omega))
     · exact Nat.cast_ne_zero.mpr (by omega)
   let base : Fin N → ℝ → ℝ :=
-    fun j t ↦ c j * trigTriBlockElem trigSin trigCos trigThetaCos n k j.1 t
-  let src : Fin n → Fin N := fun q ↦ ⟨3 * q.1, by omega⟩
-  let tgt : Fin n → Fin N := fun q ↦ ⟨3 * q.1 + 2, by omega⟩
-  let γ : Fin n → ℝ := fun q ↦ -(1 / ((q.1 + 1 : ℕ) : ℝ))
+    fun j t ↦ c j * trigTriBlockElem trigSin trigCos trigThetaCos n k j.val t
+  let src : Fin n → Fin N := fun q ↦ ⟨3 * q.val, by omega⟩
+  let tgt : Fin n → Fin N := fun q ↦ ⟨3 * q.val + 2, by omega⟩
+  let γ : Fin n → ℝ := fun q ↦ -(1 / ((q.val + 1 : ℕ) : ℝ))
   have hupd := hasNonvanishingWronskiansOn_iterTripleUpdate base src tgt γ (Ioo 0 π)
     ((hasNonvanishingWronskiansOn_trigMixedDerivTuple_Ioo_pi n k l hnl hlk).const_mul hc_ne)
     (fun q ↦ Fin.lt_def.mpr (by dsimp only [src, tgt]; omega)) n le_rfl
   rwa [show iterTripleUpdate base src tgt γ n le_rfl = fun j ↦ deriv (tail j) from
     funext fun j ↦ funext fun θ ↦ by
-      have hj := j.isLt; by_cases htri : j.1 < 3 * n ∧ j.1 % 3 = 2
-      · let q : Fin n := ⟨j.1 / 3, by omega⟩
+      have hj := j.isLt; by_cases htri : j.val < 3 * n ∧ j.val % 3 = 2
+      · let q : Fin n := ⟨j.val / 3, by omega⟩
         rw [show j = tgt q from Fin.ext (by dsimp only [tgt, q]; omega),
           iterTripleUpdate_tgt base src tgt γ
             (fun a b h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp only [tgt] at this; omega))
             (fun a b h ↦ by have := congrArg Fin.val h; dsimp only [src, tgt] at this; omega)
             n le_rfl q q.isLt]
-        have hc_tgt : c (tgt q) = ((q.1 + 1 : ℕ) : ℝ) := by
+        have hc_tgt : c (tgt q) = ((q.val + 1 : ℕ) : ℝ) := by
           dsimp only [c, tgt]
           rw [ite_eq_left_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]; congr 2; omega
-        have hc_src : c (src q) = -((q.1 + 1 : ℕ) : ℝ) := by
+        have hc_src : c (src q) = -((q.val + 1 : ℕ) : ℝ) := by
           dsimp only [c, src]; rw [ite_eq_left_iff.mpr (by omega), ite_eq_left_iff.mpr (by omega)]
           congr 3; omega
         dsimp only [base, tail, tgt, src]
         rw [trigTriBlockElem_tri2 trigCos trigSin trigThetaSin q.isLt, deriv_trigThetaSin,
           trigTriBlockElem_tri2 trigSin trigCos trigThetaCos q.isLt,
           trigTriBlockElem_tri0 trigSin trigCos trigThetaCos q.isLt, hc_tgt, hc_src]
-        have hq_ne : ((q.1 + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+        have hq_ne : ((q.val + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         dsimp only [γ]; field_simp [hq_ne]; ring
       · rw [iterTripleUpdate_other base src tgt γ n le_rfl j fun q _ h ↦ htri (by
           have hv := congrArg Fin.val h; dsimp only [tgt] at hv; exact ⟨by omega, by omega⟩)]
-        dsimp only [base, tail]; by_cases hj1 : j.1 < 3 * n
-        · have hc_j : c j = if j.1 % 3 = 0 then -((j.1 / 3 + 1 : ℕ) : ℝ)
-              else ((j.1 / 3 + 1 : ℕ) : ℝ) := by simp only [c, hj1, ↓reduceIte]
-          rcases show j.1 % 3 = 0 ∨ j.1 % 3 = 1 by omega with hm0 | hm1
-          · rw [show j.1 = 3 * (j.1 / 3) by omega,
+        dsimp only [base, tail]; by_cases hj1 : j.val < 3 * n
+        · have hc_j : c j = if j.val % 3 = 0 then -((j.val / 3 + 1 : ℕ) : ℝ)
+              else ((j.val / 3 + 1 : ℕ) : ℝ) := by simp only [c, hj1, ↓reduceIte]
+          rcases show j.val % 3 = 0 ∨ j.val % 3 = 1 by omega with hm0 | hm1
+          · rw [show j.val = 3 * (j.val / 3) by omega,
               trigTriBlockElem_tri0 trigCos trigSin trigThetaSin (by omega), deriv_trigCos,
               trigTriBlockElem_tri0 trigSin trigCos trigThetaCos (by omega), hc_j,
               ite_eq_left_iff.mpr (fun h ↦ (h hm0).elim), neg_mul]
-          · rw [show j.1 = 3 * (j.1 / 3) + 1 by omega,
+          · rw [show j.val = 3 * (j.val / 3) + 1 by omega,
               trigTriBlockElem_tri1 trigCos trigSin trigThetaSin (by omega), deriv_trigSin,
               trigTriBlockElem_tri1 trigSin trigCos trigThetaCos (by omega), hc_j,
               ite_eq_right_iff.mpr (fun h ↦ by omega)]
-        · by_cases hj2 : j.1 < 2 * n + k
-          · have hc_j : c j = -((j.1 - 2 * n + 1 : ℕ) : ℝ) := by
+        · by_cases hj2 : j.val < 2 * n + k
+          · have hc_j : c j = -((j.val - 2 * n + 1 : ℕ) : ℝ) := by
               simp only [c, hj1, hj2, ↓reduceIte]
             rw [trigTriBlockElem_mid trigCos trigSin trigThetaSin (by omega) hj2, deriv_trigCos,
               trigTriBlockElem_mid trigSin trigCos trigThetaCos (by omega) hj2, hc_j, neg_mul]
-          · have hc_j : c j = ((k - (j.1 - (2 * n + k)) : ℕ) : ℝ) := by
+          · have hc_j : c j = ((k - (j.val - (2 * n + k)) : ℕ) : ℝ) := by
               simp only [c, hj1, hj2, ↓reduceIte]
             rw [trigTriBlockElem_tail trigCos trigSin trigThetaSin (by omega) (by omega),
               deriv_trigSin,
@@ -1161,21 +1169,21 @@ theorem hasNonvanishingDiscreteWronskiansOn_trigThetaSinTuple_Ioo_pi (n k l : �
 /-- The `[HP2020]` secular trigonometric tuple of length `3 * n + 2`:
 `(1, θ, s₁, c₁, θ c₁, ..., sₙ, cₙ, θ cₙ)`. -/
 noncomputable def trigHP2020Tuple (n : ℕ) : Fin (3 * n + 2) → ℝ → ℝ := fun i ↦
-  if i.1 = 0 then fun _ ↦ 1 else if i.1 = 1 then id
-  else trigTriBlockElem trigSin trigCos trigThetaCos n n (i.1 - 2)
+  if i.val = 0 then fun _ ↦ 1 else if i.val = 1 then id
+  else trigTriBlockElem trigSin trigCos trigThetaCos n n (i.val - 2)
 
 theorem trigHP2020Tuple_def (n : ℕ) :
     trigHP2020Tuple n = fun i θ ↦
-      if i.1 = 0 then 1 else if i.1 = 1 then θ
-      else let j := i.1 - 2
+      if i.val = 0 then 1 else if i.val = 1 then θ
+      else let j := i.val - 2
         if j % 3 = 0 then trigSin (j / 3 + 1) θ
         else if j % 3 = 1 then trigCos (j / 3 + 1) θ else trigThetaCos (j / 3 + 1) θ := by
   ext i θ; dsimp only [trigHP2020Tuple, trigTriBlockElem]
   split_ifs with h0 h1 hlt <;> first | rfl | (exfalso; omega)
 
 @[simp, grind =] theorem trigHP2020Tuple_apply (n : ℕ) (i : Fin (3 * n + 2)) (θ : ℝ) :
-    trigHP2020Tuple n i θ = (if i.1 = 0 then 1 else if i.1 = 1 then θ
-      else let j := i.1 - 2
+    trigHP2020Tuple n i θ = (if i.val = 0 then 1 else if i.val = 1 then θ
+      else let j := i.val - 2
         if j % 3 = 0 then trigSin (j / 3 + 1) θ
         else if j % 3 = 1 then trigCos (j / 3 + 1) θ else trigThetaCos (j / 3 + 1) θ) := by
   rw [trigHP2020Tuple_def]
@@ -1186,76 +1194,76 @@ theorem hasNonvanishingWronskiansOn_trigHP2020_Ioo_pi (n : ℕ) :
     HasNonvanishingWronskiansOn (trigHP2020Tuple n) (Ioo 0 π) := by
   let N : ℕ := 3 * n + 1
   let tail : Fin N → ℝ → ℝ := fun j ↦
-    if j.1 = 0 then id else trigTriBlockElem trigSin trigCos trigThetaCos n n (j.1 - 1)
+    if j.val = 0 then id else trigTriBlockElem trigSin trigCos trigThetaCos n n (j.val - 1)
   have hcons : trigHP2020Tuple n = Fin.cons (fun _ ↦ 1) tail := by
     ext i θ; cases i using Fin.cases with
     | zero => rfl
     | succ j =>
       simp only [Fin.cons_succ, trigHP2020Tuple, tail, Fin.val_succ, Nat.succ_ne_zero, ↓reduceIte]
-      by_cases hj0 : j.1 = 0 <;> simp [hj0]
+      by_cases hj0 : j.val = 0 <;> simp [hj0]
   rw [hcons, hasNonvanishingWronskiansOn_cons_one_iff fun j _ _ ↦ by
     dsimp only [tail]; split_ifs
     · exact contDiff_id.contDiffAt
     · exact (contDiff_trigTriBlockElem (fun _ ↦ contDiff_trigSin _)
-        (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n n (j.1 - 1)).contDiffAt]
-  let c : Fin N → ℝ := fun j ↦ if j.1 = 0 then 1
-    else if (j.1 - 1) % 3 = 0 then (((j.1 - 1) / 3 + 1 : ℕ) : ℝ)
-    else -(((j.1 - 1) / 3 + 1 : ℕ) : ℝ)
+        (fun _ ↦ contDiff_trigCos _) (fun _ ↦ contDiff_trigThetaCos _) n n (j.val - 1)).contDiffAt]
+  let c : Fin N → ℝ := fun j ↦ if j.val = 0 then 1
+    else if (j.val - 1) % 3 = 0 then (((j.val - 1) / 3 + 1 : ℕ) : ℝ)
+    else -(((j.val - 1) / 3 + 1 : ℕ) : ℝ)
   have hc_ne : ∀ j : Fin N, c j ≠ 0 := fun j ↦ by
     dsimp only [c]; split_ifs
     · norm_num
     · exact Nat.cast_ne_zero.mpr (by omega)
     · exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (by omega))
   let ts : Fin N → ℝ → ℝ := fun j ↦
-    if j.1 = 0 then fun _ ↦ 1 else trigTriBlockElem trigCos trigSin trigThetaSin n n (j.1 - 1)
+    if j.val = 0 then fun _ ↦ 1 else trigTriBlockElem trigCos trigSin trigThetaSin n n (j.val - 1)
   have hts := hasNonvanishingWronskiansOn_congr_len (by omega : 2 * n + n + (n - n) + 1 = N)
     (trigThetaSinTuple n n n) ts
     (hasNonvanishingWronskiansOn_trigThetaSinTuple_Ioo_pi n n n le_rfl le_rfl) (fun _ ↦ rfl)
   let base : Fin N → ℝ → ℝ := fun j t ↦ c j * ts j t
-  let src : Fin n → Fin N := fun q ↦ ⟨3 * q.1 + 1, by omega⟩
-  let tgt : Fin n → Fin N := fun q ↦ ⟨3 * q.1 + 3, by omega⟩
-  let γ : Fin n → ℝ := fun q ↦ 1 / ((q.1 + 1 : ℕ) : ℝ)
+  let src : Fin n → Fin N := fun q ↦ ⟨3 * q.val + 1, by omega⟩
+  let tgt : Fin n → Fin N := fun q ↦ ⟨3 * q.val + 3, by omega⟩
+  let γ : Fin n → ℝ := fun q ↦ 1 / ((q.val + 1 : ℕ) : ℝ)
   have hupd := hasNonvanishingWronskiansOn_iterTripleUpdate base src tgt γ (Ioo 0 π)
     (hts.const_mul hc_ne) (fun q ↦ Fin.lt_def.mpr (by dsimp only [src, tgt]; omega)) n le_rfl
   rwa [show iterTripleUpdate base src tgt γ n le_rfl = fun j ↦ deriv (tail j) from
     funext fun j ↦ funext fun θ ↦ by
-      have hj := j.isLt; by_cases htri : 0 < j.1 ∧ (j.1 - 1) % 3 = 2
-      · let q : Fin n := ⟨(j.1 - 1) / 3, by omega⟩
+      have hj := j.isLt; by_cases htri : 0 < j.val ∧ (j.val - 1) % 3 = 2
+      · let q : Fin n := ⟨(j.val - 1) / 3, by omega⟩
         rw [show j = tgt q from Fin.ext (by dsimp only [tgt, q]; omega),
           iterTripleUpdate_tgt base src tgt γ
             (fun a b h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp only [tgt] at this; omega))
             (fun a b h ↦ by have := congrArg Fin.val h; dsimp only [src, tgt] at this; omega)
             n le_rfl q q.isLt]
-        have hc_tgt : c (tgt q) = -((q.1 + 1 : ℕ) : ℝ) := by
+        have hc_tgt : c (tgt q) = -((q.val + 1 : ℕ) : ℝ) := by
           dsimp only [c, tgt]
           rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]; congr 2; omega
-        have hc_src : c (src q) = ((q.1 + 1 : ℕ) : ℝ) := by
+        have hc_src : c (src q) = ((q.val + 1 : ℕ) : ℝ) := by
           dsimp only [c, src]
           rw [ite_eq_right_iff.mpr (by omega), ite_eq_left_iff.mpr (by omega)]; congr 1; omega
         dsimp only [base, tail, ts, tgt, src]
         rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega),
-          ite_eq_right_iff.mpr (by omega), show 3 * q.1 + 3 - 1 = 3 * q.1 + 2 by omega,
-          show 3 * q.1 + 1 - 1 = 3 * q.1 by omega,
+          ite_eq_right_iff.mpr (by omega), show 3 * q.val + 3 - 1 = 3 * q.val + 2 by omega,
+          show 3 * q.val + 1 - 1 = 3 * q.val by omega,
           trigTriBlockElem_tri2 trigSin trigCos trigThetaCos q.isLt, deriv_trigThetaCos,
           trigTriBlockElem_tri2 trigCos trigSin trigThetaSin q.isLt,
           trigTriBlockElem_tri0 trigCos trigSin trigThetaSin q.isLt, hc_tgt, hc_src]
-        have hq_ne : ((q.1 + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+        have hq_ne : ((q.val + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         dsimp only [γ]; field_simp [hq_ne]; ring
       · rw [iterTripleUpdate_other base src tgt γ n le_rfl j fun q _ h ↦ htri (by
           have hv := congrArg Fin.val h; dsimp only [tgt] at hv; exact ⟨by omega, by omega⟩)]
-        dsimp only [base, tail, ts]; by_cases hj0 : j.1 = 0
+        dsimp only [base, tail, ts]; by_cases hj0 : j.val = 0
         · simp [c, hj0]
         · rw [ite_eq_right_iff.mpr (fun h ↦ (hj0 h).elim),
             ite_eq_right_iff.mpr (fun h ↦ (hj0 h).elim)]
-          let q := (j.1 - 1) / 3
-          have hc_j : c j = if (j.1 - 1) % 3 = 0 then ((q + 1 : ℕ) : ℝ)
+          let q := (j.val - 1) / 3
+          have hc_j : c j = if (j.val - 1) % 3 = 0 then ((q + 1 : ℕ) : ℝ)
               else -((q + 1 : ℕ) : ℝ) := by simp only [c, hj0, ↓reduceIte, q]
-          rcases show (j.1 - 1) % 3 = 0 ∨ (j.1 - 1) % 3 = 1 by omega with hm0 | hm1
-          · rw [show j.1 - 1 = 3 * q by omega,
+          rcases show (j.val - 1) % 3 = 0 ∨ (j.val - 1) % 3 = 1 by omega with hm0 | hm1
+          · rw [show j.val - 1 = 3 * q by omega,
               trigTriBlockElem_tri0 trigSin trigCos trigThetaCos (by omega), deriv_trigSin,
               trigTriBlockElem_tri0 trigCos trigSin trigThetaSin (by omega), hc_j,
               ite_eq_left_iff.mpr (fun h ↦ (h hm0).elim)]
-          · rw [show j.1 - 1 = 3 * q + 1 by omega,
+          · rw [show j.val - 1 = 3 * q + 1 by omega,
               trigTriBlockElem_tri1 trigSin trigCos trigThetaCos (by omega), deriv_trigCos,
               trigTriBlockElem_tri1 trigCos trigSin trigThetaSin (by omega), hc_j,
               ite_eq_right_iff.mpr (fun h ↦ by omega), neg_mul]]
@@ -1299,8 +1307,8 @@ theorem smoothWronskian_trigThetaSinTuple_one_pi_div_two :
       exact (contDiff_trigCos 1).contDiffAt; exact (contDiff_trigThetaCos 1).contDiffAt])
     (iteratedDeriv_two_add_sq_trigSin_self 1) (iteratedDeriv_two_add_sq_trigCos_self 1)
   have hrem : smoothWronskian (fun r : Fin 1 ↦ fun t ↦
-      iteratedDeriv 2 (![trigSin 1, trigCos 1, trigThetaCos 1] ⟨r.1 + 2, by omega⟩) t +
-        ((1 : ℕ) : ℝ) ^ 2 * ![trigSin 1, trigCos 1, trigThetaCos 1] ⟨r.1 + 2, by omega⟩ t)
+      iteratedDeriv 2 (![trigSin 1, trigCos 1, trigThetaCos 1] ⟨r.val + 2, by omega⟩) t +
+        ((1 : ℕ) : ℝ) ^ 2 * ![trigSin 1, trigCos 1, trigThetaCos 1] ⟨r.val + 2, by omega⟩ t)
       (π / 2) = -2 := by
     rw [smoothWronskian_one]; simpa [trigSin_apply, Real.sin_pi_div_two] using
       iteratedDeriv_two_add_sq_trigThetaCos_self 1 (π / 2)
@@ -1344,7 +1352,7 @@ theorem not_isTSystemOn_trigThetaSinTuple_one_two_zero :
     ¬ IsTSystemOn (trigThetaSinTuple 1 2 0) (Ioo 0 π) := by
   intro h
   obtain ⟨Z, hZ_sub, hZ_card⟩ := (Set.Ioo_infinite Real.pi_pos).exists_subset_card_eq 7
-  let c : Fin 7 → ℝ := fun i ↦ if i.1 = 2 then 1 else if i.1 = 6 then -1 else 0
+  let c : Fin 7 → ℝ := fun i ↦ if i.val = 2 then 1 else if i.val = 6 then -1 else 0
   let i2 : Fin 7 := ⟨2, by omega⟩
   let i6 : Fin 7 := ⟨6, by omega⟩
   have hlt := isTSystemOn_iff.mp h c (fun h0 ↦ by have := congrFun h0 i2; simp [c, i2] at this)
@@ -1353,9 +1361,9 @@ theorem not_isTSystemOn_trigThetaSinTuple_one_two_zero :
         ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr
           ⟨(Fin.ne_of_val_ne (by norm_num) : i6 ≠ i2), Finset.mem_univ i6⟩),
         Finset.sum_eq_zero fun i hi ↦ by
-          have h2 : i.1 ≠ 2 := fun h' ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
+          have h2 : i.val ≠ 2 := fun h' ↦ (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
             (Fin.ext h')
-          have h6 : i.1 ≠ 6 := fun h' ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h')
+          have h6 : i.val ≠ 6 := fun h' ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h')
           simp [c, h2, h6]]
       simp [c, i2, i6, trigThetaSinTuple_apply]
   omega
@@ -1366,7 +1374,7 @@ theorem not_hasNonvanishingWronskiansOn_trigHL2022_Ioo_two_pi :
     ¬ HasNonvanishingWronskiansOn (trigHL2022Tuple 1) (Ioo 0 (2 * π)) := by
   intro h
   have hW := h.2 2 (by omega) π ⟨Real.pi_pos, by linarith [Real.pi_pos]⟩
-  rw [show (fun i : Fin 2 ↦ trigHL2022Tuple 1 ⟨i.1, by omega⟩) = ![fun _ ↦ (1 : ℝ), Real.cos]
+  rw [show (fun i : Fin 2 ↦ trigHL2022Tuple 1 ⟨i.val, by omega⟩) = ![fun _ ↦ (1 : ℝ), Real.cos]
       from funext fun i ↦ funext fun t ↦ by
         fin_cases i <;> simp [trigHL2022Tuple_apply, trigCos_apply],
     smoothWronskian_two, Real.deriv_cos, Real.sin_pi] at hW
@@ -1376,7 +1384,7 @@ theorem not_hasNonvanishingWronskiansOn_trigHL2022_Ioo_two_pi :
 theorem not_isCTSystemOn_trigHL2022_Ioo_two_pi :
     ¬ IsCTSystemOn (trigHL2022Tuple 1) (Ioo 0 (2 * π)) := by
   intro h
-  exact not_isTSystemOn_one_cos_Ioo ((show (fun i : Fin 2 ↦ trigHL2022Tuple 1 ⟨i.1, by omega⟩) =
+  exact not_isTSystemOn_one_cos_Ioo ((show (fun i : Fin 2 ↦ trigHL2022Tuple 1 ⟨i.val, by omega⟩) =
       ![fun _ ↦ (1 : ℝ), Real.cos] from funext fun i ↦ funext fun t ↦ by
         fin_cases i <;> simp [trigHL2022Tuple_apply, trigCos_apply]) ▸
     isCTSystemOn_iff.mp h 2 (by omega))

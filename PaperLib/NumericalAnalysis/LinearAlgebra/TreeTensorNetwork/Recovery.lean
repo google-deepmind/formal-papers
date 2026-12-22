@@ -70,6 +70,12 @@ Sketching, interpolation, gauge invariance, and exact recovery theory for tree t
   `TreeTensorNetwork.exists_pathTreeThree_exactRecovery`,
   `TreeTensorNetwork.exists_nonUnique_of_rankDeficient_nodeSketch`,
   `TreeTensorNetwork.exists_nonUnique_core_of_rankDeficient_edgeSketch`.
+
+## References
+
+* Xun Tang, Lexing Ying, *Solving the Fokker-Planck equation of discretized Dean-Kawasaki models
+  with functional hierarchical tensor*, arXiv:2503.22816 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -87,17 +93,17 @@ section SketchingAndInterpolation
 noncomputable def pointSketchTensor {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V}
     {Vext : Finset V} {n : Vext → ℕ} {R : Type*} [CommSemiring R] {X : Vext → Type*}
     (ψ : (u : Vext) → Fin (n u) → X u → R) (v k : V) {ι : Type*}
-    (w : ι → ((u : sideExt T Vext v k) → X u.1))
-    (β : ι) (i_sub : (u : sideExt T Vext v k) → Fin (n u.1)) : R :=
-  ∏ u : sideExt T Vext v k, ψ u.1 (i_sub u) (w β u)
+    (w : ι → ((u : sideExt T Vext v k) → X u.val))
+    (β : ι) (i_sub : (u : sideExt T Vext v k) → Fin (n u.val)) : R :=
+  ∏ u : sideExt T Vext v k, ψ u.val (i_sub u) (w β u)
 
 theorem pointSketchTensor_def {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V}
     {Vext : Finset V} {n : Vext → ℕ} {R : Type*} [CommSemiring R] {X : Vext → Type*}
     (ψ : (u : Vext) → Fin (n u) → X u → R) (v k : V) {ι : Type*}
-    (w : ι → ((u : sideExt T Vext v k) → X u.1))
-    (β : ι) (i_sub : (u : sideExt T Vext v k) → Fin (n u.1)) :
+    (w : ι → ((u : sideExt T Vext v k) → X u.val))
+    (β : ι) (i_sub : (u : sideExt T Vext v k) → Fin (n u.val)) :
     pointSketchTensor (T := T) (n := n) ψ v k w β i_sub =
-      ∏ u : sideExt T Vext v k, ψ u.1 (i_sub u) (w β u) := rfl
+      ∏ u : sideExt T Vext v k, ψ u.val (i_sub u) (w β u) := rfl
 
 /-- Univariate node sketch matrix `S_k(μ, i_k) = ψ_k(i_k)(w_k^μ)` at external node `k : Vext`. -/
 def nodeSketchMatrix {V : Type*} {Vext : Finset V} {n : Vext → ℕ} {R : Type*} {X : Vext → Type*}
@@ -119,126 +125,131 @@ variable {Vext : Finset V} {n : Vext → ℕ} {r : T.edgeSet → ℕ} {R : Type*
 
 /-- Sketched subtree factor `A_{v → k} = S_{v → k} * D_{v → k}` along `hvk : T.Adj v k`. -/
 noncomputable def TreeTensor.sketchedFactor (G : TreeTensor T Vext n r R) {v k : V}
-    (hvk : T.Adj v k) {ι : Type*} (S : ι → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) :
+    (hvk : T.Adj v k) {ι : Type*} (S : ι → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) :
     Matrix ι (Fin (r ⟨s(v, k), hvk⟩)) R :=
   Matrix.of fun β α ↦
-    ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.1), S β i_sub * G.subtreeEval v k hvk α i_sub
+    ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.val), S β i_sub * G.subtreeEval v k hvk α i_sub
 
 theorem TreeTensor.sketchedFactor_def (G : TreeTensor T Vext n r R) {v k : V}
-    (hvk : T.Adj v k) {ι : Type*} (S : ι → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) :
+    (hvk : T.Adj v k) {ι : Type*} (S : ι → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) :
     G.sketchedFactor hvk S = Matrix.of fun β α ↦
-      ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.1),
+      ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.val),
         S β i_sub * G.subtreeEval v k hvk α i_sub := rfl
 
 @[simp, grind =] theorem TreeTensor.sketchedFactor_apply (G : TreeTensor T Vext n r R)
     {v k : V} (hvk : T.Adj v k) {ι : Type*}
-    (S : ι → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) (β : ι) (α : Fin (r ⟨s(v, k), hvk⟩)) :
+    (S : ι → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) (β : ι) (α : Fin (r ⟨s(v, k), hvk⟩)) :
     G.sketchedFactor hvk S β α =
-      ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.1),
+      ∑ i_sub : (u : sideExt T Vext v k) → Fin (n u.val),
         S β i_sub * G.subtreeEval v k hvk α i_sub := rfl
 
 variable [DecidableRel T.Adj]
 
 /-- Sketched right-hand side `B_k` at an external vertex `k : Vext`. -/
 noncomputable def TreeTensor.sketchedExtRHS (G : TreeTensor T Vext n r R) (hT : T.IsTree) (k : Vext)
-    {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R)
-    (i_k : Fin (n k)) (β : (v : T.neighborSet k.1) → ι v) : R :=
-  ∑ i_sub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)),
-    (∏ v : T.neighborSet k.1, S v (β v) (i_sub v)) * G.eval (spliceStarExt hT k i_k i_sub)
+    {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R)
+    (i_k : Fin (n k)) (β : (v : T.neighborSet k.val) → ι v) : R :=
+  ∑ i_sub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)),
+    (∏ v : T.neighborSet k.val, S v (β v) (i_sub v)) * G.eval (spliceStarExt hT k i_k i_sub)
 
 theorem TreeTensor.sketchedExtRHS_def (G : TreeTensor T Vext n r R) (hT : T.IsTree) (k : Vext)
-    {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R)
-    (i_k : Fin (n k)) (β : (v : T.neighborSet k.1) → ι v) :
+    {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R)
+    (i_k : Fin (n k)) (β : (v : T.neighborSet k.val) → ι v) :
     G.sketchedExtRHS hT k S i_k β =
-      ∑ i_sub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)),
-        (∏ v : T.neighborSet k.1, S v (β v) (i_sub v)) *
+      ∑ i_sub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)),
+        (∏ v : T.neighborSet k.val, S v (β v) (i_sub v)) *
           G.eval (spliceStarExt hT k i_k i_sub) := rfl
 
 /-- Sketched right-hand side `B_k` at an internal vertex `k ∉ Vext`. -/
 noncomputable def TreeTensor.sketchedIntRHS (G : TreeTensor T Vext n r R) (hT : T.IsTree)
-    (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R)
-    (β : (v : T.neighborSet k.1) → ι v) : R :=
-  ∑ i_sub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)),
-    (∏ v : T.neighborSet k.1, S v (β v) (i_sub v)) * G.eval (spliceStarInt hT k i_sub)
+    (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R)
+    (β : (v : T.neighborSet k.val) → ι v) : R :=
+  ∑ i_sub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)),
+    (∏ v : T.neighborSet k.val, S v (β v) (i_sub v)) * G.eval (spliceStarInt hT k i_sub)
 
 theorem TreeTensor.sketchedIntRHS_def (G : TreeTensor T Vext n r R) (hT : T.IsTree)
-    (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R)
-    (β : (v : T.neighborSet k.1) → ι v) :
+    (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R)
+    (β : (v : T.neighborSet k.val) → ι v) :
     G.sketchedIntRHS hT k S β =
-      ∑ i_sub : (v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)),
-        (∏ v : T.neighborSet k.1, S v (β v) (i_sub v)) * G.eval (spliceStarInt hT k i_sub) := rfl
+      ∑ i_sub : (v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)),
+        (∏ v : T.neighborSet k.val, S v (β v) (i_sub v)) * G.eval (spliceStarInt hT k i_sub) := rfl
 
 /-- Sketched edge matrix `Z_{(k, v)}` across `hkv : T.Adj k v`. -/
 noncomputable def TreeTensor.sketchedEdgeMatrix (G : TreeTensor T Vext n r R) (hT : T.IsTree)
     {k v : V} (hkv : T.Adj k v) {ι₁ ι₂ : Type*}
-    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.1)) → R)
-    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) : Matrix ι₁ ι₂ R :=
+    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.val)) → R)
+    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) : Matrix ι₁ ι₂ R :=
   Matrix.of fun β γ ↦
-    ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.1),
-    ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.1),
+    ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.val),
+    ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.val),
       S_kv β i_kv * S_vk γ i_vk * G.eval (spliceSide hT hkv i_kv i_vk)
 
 theorem TreeTensor.sketchedEdgeMatrix_def (G : TreeTensor T Vext n r R) (hT : T.IsTree) {k v : V}
     (hkv : T.Adj k v) {ι₁ ι₂ : Type*}
-    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.1)) → R)
-    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) :
+    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.val)) → R)
+    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) :
     G.sketchedEdgeMatrix hT hkv S_kv S_vk = Matrix.of fun β γ ↦
-      ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.1),
-      ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.1),
+      ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.val),
+      ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.val),
         S_kv β i_kv * S_vk γ i_vk * G.eval (spliceSide hT hkv i_kv i_vk) := rfl
 
 @[simp, grind =] theorem TreeTensor.sketchedEdgeMatrix_apply (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) {k v : V} (hkv : T.Adj k v) {ι₁ ι₂ : Type*}
-    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.1)) → R)
-    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) (β : ι₁) (γ : ι₂) :
+    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.val)) → R)
+    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) (β : ι₁) (γ : ι₂) :
     G.sketchedEdgeMatrix hT hkv S_kv S_vk β γ =
-      ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.1),
-      ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.1),
+      ∑ i_kv : (u : sideExt T Vext k v) → Fin (n u.val),
+      ∑ i_vk : (u : sideExt T Vext v k) → Fin (n u.val),
         S_kv β i_kv * S_vk γ i_vk * G.eval (spliceSide hT hkv i_kv i_vk) := rfl
 
 private lemma sketchedRHS_core_factor (G : TreeTensor T Vext n r R) (k : V)
     {ι : T.neighborSet k → Type*}
-    (S : (v : T.neighborSet k) → ι v → ((u : sideExt T Vext v.1 k) → Fin (n u.1)) → R)
-    (core : ((v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩)) → R)
-    (f : ((v : T.neighborSet k) → ((u : sideExt T Vext v.1 k) → Fin (n u.1))) → R)
+    (S : (v : T.neighborSet k) → ι v → ((u : sideExt T Vext v.val k) → Fin (n u.val)) → R)
+    (core : ((v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩)) → R)
+    (f : ((v : T.neighborSet k) → ((u : sideExt T Vext v.val k) → Fin (n u.val))) → R)
     (hf : ∀ i_sub, f i_sub = ∑ α_k, core α_k * ∏ v : T.neighborSet k,
-      G.subtreeEval v.1 k ((T.mem_neighborSet k v.1).mp v.2).symm
-        (adjEdgeCast r v.2 (α_k v)) (i_sub v)) (β : (v : T.neighborSet k) → ι v) :
+      G.subtreeEval v.val k ((T.mem_neighborSet k v.val).mp v.property).symm
+        (adjEdgeCast r v.property (α_k v)) (i_sub v)) (β : (v : T.neighborSet k) → ι v) :
     (∑ i_sub, (∏ v : T.neighborSet k, S v (β v) (i_sub v)) * f i_sub) =
       Matrix.multilinearContract (fun v : T.neighborSet k ↦
-        castEdgeCols v.2 (G.sketchedFactor ((T.mem_neighborSet k v.1).mp v.2).symm (S v)))
+        castEdgeCols v.property (G.sketchedFactor
+            ((T.mem_neighborSet k v.val).mp v.property).symm (S v)))
         core β := by
   rw [Matrix.multilinearContract_apply]; simp_rw [hf, Finset.mul_sum]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun α_k _ ↦ ?_
-  calc (∑ i_sub : (v : T.neighborSet k) → ((u : sideExt T Vext v.1 k) → Fin (n u.1)),
-        (∏ v, S v (β v) (i_sub v)) * (core α_k * ∏ v, G.subtreeEval v.1 k
-          ((T.mem_neighborSet k v.1).mp v.2).symm (adjEdgeCast r v.2 (α_k v)) (i_sub v)))
-      = (∑ i_sub : (v : T.neighborSet k) → ((u : sideExt T Vext v.1 k) → Fin (n u.1)),
-          ∏ v, S v (β v) (i_sub v) * G.subtreeEval v.1 k
-            ((T.mem_neighborSet k v.1).mp v.2).symm (adjEdgeCast r v.2 (α_k v)) (i_sub v)) *
+  calc (∑ i_sub : (v : T.neighborSet k) → ((u : sideExt T Vext v.val k) → Fin (n u.val)),
+        (∏ v, S v (β v) (i_sub v)) * (core α_k * ∏ v, G.subtreeEval v.val k
+          ((T.mem_neighborSet k v.val).mp v.property).symm (adjEdgeCast r v.property (α_k v))
+              (i_sub v)))
+      = (∑ i_sub : (v : T.neighborSet k) → ((u : sideExt T Vext v.val k) → Fin (n u.val)),
+          ∏ v, S v (β v) (i_sub v) * G.subtreeEval v.val k
+            ((T.mem_neighborSet k v.val).mp v.property).symm (adjEdgeCast r v.property (α_k v))
+                (i_sub v)) *
           core α_k := by
         rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i_sub _ ↦ ?_
         rw [mul_left_comm, ← Finset.prod_mul_distrib, mul_comm]
     _ = _ := by
         congr 1
-        refine (Fintype.prod_sum (fun v i_v ↦ S v (β v) i_v * G.subtreeEval v.1 k
-          ((T.mem_neighborSet k v.1).mp v.2).symm (adjEdgeCast r v.2 (α_k v)) i_v)).symm.trans ?_
+        refine (Fintype.prod_sum (fun v i_v ↦ S v (β v) i_v * G.subtreeEval v.val k
+          ((T.mem_neighborSet k v.val).mp v.property).symm (adjEdgeCast r v.property
+              (α_k v)) i_v)).symm.trans ?_
         exact Finset.prod_congr rfl fun _ _ ↦ rfl
 
 /-- **Sketched linear equation (external node `k : Vext`)**. -/
 theorem TreeTensor.sketchedExtRHS_eq_multilinearContract (G : TreeTensor T Vext n r R)
-    (hT : T.IsTree) (k : Vext) {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R)
+    (hT : T.IsTree) (k : Vext) {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R)
     (i_k : Fin (n k)) :
     G.sketchedExtRHS hT k S i_k =
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-        castEdgeCols v.2 (G.sketchedFactor ((T.mem_neighborSet k.1 v.1).mp v.2).symm (S v)))
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+        castEdgeCols v.property (G.sketchedFactor
+            ((T.mem_neighborSet k.val v.val).mp v.property).symm (S v)))
         (G.extCore k i_k) := funext fun β ↦
-  sketchedRHS_core_factor G k.1 S (G.extCore k i_k)
+  sketchedRHS_core_factor G k.val S (G.extCore k i_k)
     (fun i_sub ↦ G.eval (spliceStarExt hT k i_k i_sub))
     (fun i_sub ↦ by
       rw [TreeTensor.eval_eq_sum_extCore_prod_subtreeEval G hT k, spliceStarExt_self]
@@ -247,13 +258,14 @@ theorem TreeTensor.sketchedExtRHS_eq_multilinearContract (G : TreeTensor T Vext 
 
 /-- **Sketched linear equation (internal node `k ∉ Vext`)**. -/
 theorem TreeTensor.sketchedIntRHS_eq_multilinearContract (G : TreeTensor T Vext n r R)
-    (hT : T.IsTree) (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.1 → Type*}
-    (S : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1)) → R) :
+    (hT : T.IsTree) (k : {w : V // w ∉ Vext}) {ι : T.neighborSet k.val → Type*}
+    (S : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → Fin (n u.val)) → R) :
     G.sketchedIntRHS hT k S =
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-        castEdgeCols v.2 (G.sketchedFactor ((T.mem_neighborSet k.1 v.1).mp v.2).symm (S v)))
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+        castEdgeCols v.property (G.sketchedFactor
+            ((T.mem_neighborSet k.val v.val).mp v.property).symm (S v)))
         (G.intCore k) := funext fun β ↦
-  sketchedRHS_core_factor G k.1 S (G.intCore k)
+  sketchedRHS_core_factor G k.val S (G.intCore k)
     (fun i_sub ↦ G.eval (spliceStarInt hT k i_sub))
     (fun i_sub ↦ by
       rw [TreeTensor.eval_eq_sum_intCore_prod_subtreeEval G hT k]
@@ -263,8 +275,8 @@ theorem TreeTensor.sketchedIntRHS_eq_multilinearContract (G : TreeTensor T Vext 
 /-- **Edge matrix low-rank factorization**: `Z_{(k, v)} = A_{k → v} * (A_{v → k})ᵀ`. -/
 theorem TreeTensor.sketchedEdgeMatrix_eq_mul_transpose (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) {k v : V} (hkv : T.Adj k v) {ι₁ ι₂ : Type*}
-    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.1)) → R)
-    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) :
+    (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.val)) → R)
+    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) :
     G.sketchedEdgeMatrix hT hkv S_kv S_vk =
       G.sketchedFactor hkv S_kv * (castEdgeCols hkv (G.sketchedFactor hkv.symm S_vk))ᵀ := by
   ext β γ
@@ -280,8 +292,8 @@ theorem TreeTensor.sketchedEdgeMatrix_eq_mul_transpose (G : TreeTensor T Vext n 
 /-- Rank bound `(Z_{(k, v)}).rank ≤ r ⟨s(k, v), hkv⟩`. -/
 theorem TreeTensor.rank_sketchedEdgeMatrix_le [StrongRankCondition R]
     (G : TreeTensor T Vext n r R) (hT : T.IsTree) {k v : V} (hkv : T.Adj k v) {ι₁ ι₂ : Type*}
-    [Fintype ι₂] (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.1)) → R)
-    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.1)) → R) :
+    [Finite ι₂] (S_kv : ι₁ → ((u : sideExt T Vext k v) → Fin (n u.val)) → R)
+    (S_vk : ι₂ → ((u : sideExt T Vext v k) → Fin (n u.val)) → R) :
     (G.sketchedEdgeMatrix hT hkv S_kv S_vk).rank ≤ r ⟨s(k, v), hkv⟩ := by
   rw [G.sketchedEdgeMatrix_eq_mul_transpose hT hkv S_kv S_vk]
   exact (Matrix.rank_mul_le_left _ _).trans
@@ -290,16 +302,17 @@ theorem TreeTensor.rank_sketchedEdgeMatrix_le [StrongRankCondition R]
 /-- **External `B_k` point-query interpolation equation**. -/
 theorem TreeTensor.nodeSketchMatrix_mulVec_sketchedExtRHS {X : Vext → Type*}
     (G : TreeTensor T Vext n r R) (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → R)
-    (k : Vext) {μType : Type*} (w_k : μType → X k) {ι : T.neighborSet k.1 → Type*}
-    (w_nbr : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → X u.1))
-    (β : (v : T.neighborSet k.1) → ι v) (μ : μType) :
+    (k : Vext) {μType : Type*} (w_k : μType → X k) {ι : T.neighborSet k.val → Type*}
+    (w_nbr : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → X u.val))
+    (β : (v : T.neighborSet k.val) → ι v) (μ : μType) :
     (nodeSketchMatrix ψ k w_k *ᵥ
       fun i_k ↦ G.sketchedExtRHS hT k
-        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v)) i_k β) μ =
+        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v)) i_k β) μ =
       G.evalFun ψ (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v))) := by
   let eExt : ((u : Vext) → Fin (n u)) ≃
-      Fin (n k) × ((v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1))) :=
-    { toFun := fun i ↦ (i k, fun v ↦ restrictSide (T := T) (Vext := Vext) v.1 k.1 i)
+      Fin (n k) × ((v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) →
+          Fin (n u.val))) :=
+    { toFun := fun i ↦ (i k, fun v ↦ restrictSide (T := T) (Vext := Vext) v.val k.val i)
       invFun := fun p ↦ spliceStarExt (Y := fun u ↦ Fin (n u)) hT k p.1 p.2
       left_inv := fun i ↦ funext fun u ↦ by
         by_cases huk : u = k
@@ -316,33 +329,35 @@ theorem TreeTensor.nodeSketchMatrix_mulVec_sketchedExtRHS {X : Vext → Type*}
   rw [he]
   have hprod : (∏ u : Vext, ψ u (spliceStarExt (Y := fun u ↦ Fin (n u)) hT k i_k i_sub u)
       (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v)) u)) =
-      ψ k i_k (w_k μ) * ∏ v : T.neighborSet k.1,
-        pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v) (β v) (i_sub v) := by
+      ψ k i_k (w_k μ) * ∏ v : T.neighborSet k.val,
+        pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v) (β v) (i_sub v) := by
     have h1 := prod_star_of_mem hT (· ∈ Vext) k
-      (fun v u ↦ ψ u.1 (i_sub v ⟨u.1, u.2⟩) (w_nbr v (β v) ⟨u.1, u.2⟩))
+      (fun v u ↦ ψ u.val (i_sub v ⟨u.val, u.property⟩) (w_nbr v (β v) ⟨u.val, u.property⟩))
       (fun u ↦ ψ u (spliceStarExt (Y := fun u ↦ Fin (n u)) hT k i_k i_sub u)
         (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v)) u))
       fun v u ↦ by
-        rw [spliceStarExt_mem (Y := fun u ↦ Fin (n u)) hT k i_k i_sub v ⟨u.1, u.2⟩,
-          spliceStarExt_mem hT k (w_k μ) _ v ⟨u.1, u.2⟩]
+        rw [spliceStarExt_mem (Y := fun u ↦ Fin (n u)) hT k i_k i_sub v ⟨u.val, u.property⟩,
+          spliceStarExt_mem hT k (w_k μ) _ v ⟨u.val, u.property⟩]
     rw [h1, spliceStarExt_self (Y := fun u ↦ Fin (n u)), spliceStarExt_self]; rfl
   rw [hprod]; ring
 
 /-- **Internal `B_k` point-query interpolation equation**. -/
 theorem TreeTensor.sketchedIntRHS_pointSketch {X : Vext → Type*} (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → R) (k : {w : V // w ∉ Vext})
-    {ι : T.neighborSet k.1 → Type*}
-    (w_nbr : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → X u.1))
-    (β : (v : T.neighborSet k.1) → ι v) :
+    {ι : T.neighborSet k.val → Type*}
+    (w_nbr : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → X u.val))
+    (β : (v : T.neighborSet k.val) → ι v) :
     G.sketchedIntRHS hT k
-        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v)) β =
+        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v)) β =
       G.evalFun ψ (spliceStarInt hT k (fun v ↦ w_nbr v (β v))) := by
   let eInt : ((u : Vext) → Fin (n u)) ≃
-      ((v : T.neighborSet k.1) → ((u : sideExt T Vext v.1 k.1) → Fin (n u.1))) :=
-    { toFun := fun i v ↦ restrictSide (T := T) (Vext := Vext) v.1 k.1 i
+      ((v : T.neighborSet k.val) → ((u : sideExt T Vext v.val k.val) → Fin (n u.val))) :=
+    { toFun := fun i v ↦ restrictSide (T := T) (Vext := Vext) v.val k.val i
       invFun := spliceStarInt (Y := fun u ↦ Fin (n u)) hT k
       left_inv := fun i ↦ funext fun u ↦ by
-        obtain ⟨v, hv, -⟩ := existsUnique_neighbor_mem_edgeSide hT fun h : u.1 = k.1 ↦ k.2 (h ▸ u.2)
+        obtain ⟨v, hv, -⟩ :=
+            existsUnique_neighbor_mem_edgeSide hT fun h : u.val =
+                k.val ↦ k.property (h ▸ u.property)
         exact spliceStarInt_mem (Y := fun u ↦ Fin (n u)) hT k _ v ⟨u, hv⟩
       right_inv := fun i_sub ↦ funext fun v ↦
         restrictSide_spliceStarInt (Y := fun u ↦ Fin (n u)) hT k i_sub v }
@@ -353,22 +368,22 @@ theorem TreeTensor.sketchedIntRHS_pointSketch {X : Vext → Type*} (G : TreeTens
   rw [he]
   have hprod : (∏ u : Vext, ψ u (spliceStarInt (Y := fun u ↦ Fin (n u)) hT k i_sub u)
       (spliceStarInt hT k (fun v ↦ w_nbr v (β v)) u)) =
-      ∏ v : T.neighborSet k.1,
-        pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v) (β v) (i_sub v) :=
-    prod_branch_of_notMem hT (· ∈ Vext) k.2
-      (fun v u ↦ ψ u.1 (i_sub v ⟨u.1, u.2⟩) (w_nbr v (β v) ⟨u.1, u.2⟩))
+      ∏ v : T.neighborSet k.val,
+        pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v) (β v) (i_sub v) :=
+    prod_branch_of_notMem hT (· ∈ Vext) k.property
+      (fun v u ↦ ψ u.val (i_sub v ⟨u.val, u.property⟩) (w_nbr v (β v) ⟨u.val, u.property⟩))
       (fun u ↦ ψ u (spliceStarInt (Y := fun u ↦ Fin (n u)) hT k i_sub u)
         (spliceStarInt hT k (fun v ↦ w_nbr v (β v)) u))
       fun v u ↦ by
-        rw [spliceStarInt_mem (Y := fun u ↦ Fin (n u)) hT k i_sub v ⟨u.1, u.2⟩,
-          spliceStarInt_mem hT k _ v ⟨u.1, u.2⟩]
+        rw [spliceStarInt_mem (Y := fun u ↦ Fin (n u)) hT k i_sub v ⟨u.val, u.property⟩,
+          spliceStarInt_mem hT k _ v ⟨u.val, u.property⟩]
   rw [hprod]; ring
 
 /-- **`Z_{(k, v)}` point-query interpolation equation**. -/
 theorem TreeTensor.sketchedEdgeMatrix_pointSketch {X : Vext → Type*} (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → R) {k v : V} (hkv : T.Adj k v)
-    {ι₁ ι₂ : Type*} (w_kv : ι₁ → ((u : sideExt T Vext k v) → X u.1))
-    (w_vk : ι₂ → ((u : sideExt T Vext v k) → X u.1)) (β : ι₁) (γ : ι₂) :
+    {ι₁ ι₂ : Type*} (w_kv : ι₁ → ((u : sideExt T Vext k v) → X u.val))
+    (w_vk : ι₂ → ((u : sideExt T Vext v k) → X u.val)) (β : ι₁) (γ : ι₂) :
     G.sketchedEdgeMatrix hT hkv (pointSketchTensor (T := T) (n := n) ψ k v w_kv)
         (pointSketchTensor (T := T) (n := n) ψ v k w_vk) β γ =
       G.evalFun ψ (spliceSide hT hkv (w_kv β) (w_vk γ)) := by
@@ -384,8 +399,8 @@ theorem TreeTensor.sketchedEdgeMatrix_pointSketch {X : Vext → Type*} (G : Tree
       pointSketchTensor (T := T) (n := n) ψ k v w_kv β i_kv *
         pointSketchTensor (T := T) (n := n) ψ v k w_vk γ i_vk := by
     rw [Fintype.prod_equiv (extCutEquiv hT Vext k v hkv) _ (Sum.elim
-      (fun u : sideExt T Vext k v ↦ ψ u.1 (i_kv u) (w_kv β u))
-      (fun u : sideExt T Vext v k ↦ ψ u.1 (i_vk u) (w_vk γ u))) fun u ↦ by
+      (fun u : sideExt T Vext k v ↦ ψ u.val (i_kv u) (w_kv β u))
+      (fun u : sideExt T Vext v k ↦ ψ u.val (i_vk u) (w_vk γ u))) fun u ↦ by
       rcases h : extCutEquiv hT Vext k v hkv u with ⟨u', hu'⟩ | ⟨u', hu'⟩
       · have hu_eq : u = u' := by rw [← (extCutEquiv hT Vext k v hkv).symm_apply_apply u, h]; rfl
         subst hu_eq
@@ -393,7 +408,7 @@ theorem TreeTensor.sketchedEdgeMatrix_pointSketch {X : Vext → Type*} (G : Tree
           spliceSide_of_mem hT hkv _ _ hu']; rfl
       · have hu_eq : u = u' := by rw [← (extCutEquiv hT Vext k v hkv).symm_apply_apply u, h]; rfl
         subst hu_eq
-        have hnot : u.1 ∉ T.edgeSide k v := (mem_edgeSide_swap_iff_notMem hT hkv).mp hu'
+        have hnot : u.val ∉ T.edgeSide k v := (mem_edgeSide_swap_iff_notMem hT hkv).mp hu'
         rw [spliceSide_of_notMem (Y := fun u ↦ Fin (n u)) hT hkv _ _ hnot,
           spliceSide_of_notMem hT hkv _ _ hnot]; rfl,
       Fintype.prod_sum_type]; rfl
@@ -420,16 +435,16 @@ theorem TreeTensor.sketchedExtRHS_eq_pinv_mulVec {R : Type*} [Field R] [PartialO
     (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → R) (k : Vext)
     {μType : Type*} [Fintype μType] (w_k : μType → X k)
     (hinj : Function.Injective (nodeSketchMatrix ψ k w_k).mulVec)
-    {ι : T.neighborSet k.1 → Type*}
-    (w_nbr : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → X u.1))
-    (β : (v : T.neighborSet k.1) → ι v) :
+    {ι : T.neighborSet k.val → Type*}
+    (w_nbr : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → X u.val))
+    (β : (v : T.neighborSet k.val) → ι v) :
     (fun i_k ↦ G.sketchedExtRHS hT k
-      (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v)) i_k β) =
+      (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v)) i_k β) =
       (nodeSketchMatrix ψ k w_k).pinv *ᵥ
         (fun μ ↦ G.evalFun ψ (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v)))) := by
   have hmul : (fun μ ↦ G.evalFun ψ (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v)))) =
       nodeSketchMatrix ψ k w_k *ᵥ fun i_k ↦ G.sketchedExtRHS hT k
-        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v)) i_k β :=
+        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v)) i_k β :=
     funext fun μ ↦ (G.nodeSketchMatrix_mulVec_sketchedExtRHS hT ψ k w_k w_nbr β μ).symm
   rw [hmul, Matrix.mulVec_mulVec, pinv_mul_self_of_mulVec_injective hinj, Matrix.one_mulVec]
 
@@ -437,13 +452,13 @@ theorem TreeTensor.sketchedExtRHS_eq_pinv_mulVec {R : Type*} [Field R] [PartialO
 theorem TreeTensor.isLeastSquaresSol_sketchedExtRHS {𝕜 : Type*} [RCLike 𝕜] {X : Vext → Type*}
     (G : TreeTensor T Vext n r 𝕜) (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → 𝕜)
     (k : Vext) {μType : Type*} [Fintype μType] (w_k : μType → X k)
-    {ι : T.neighborSet k.1 → Type*}
-    (w_nbr : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → X u.1))
-    (β : (v : T.neighborSet k.1) → ι v) :
+    {ι : T.neighborSet k.val → Type*}
+    (w_nbr : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → X u.val))
+    (β : (v : T.neighborSet k.val) → ι v) :
     (nodeSketchMatrix ψ k w_k).IsLeastSquaresSol
       (WithLp.toLp 2 fun μ ↦ G.evalFun ψ (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v))))
       (WithLp.toLp 2 fun i_k ↦ G.sketchedExtRHS hT k
-        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.1 k.1 (w_nbr v)) i_k β) := by
+        (fun v ↦ pointSketchTensor (T := T) (n := n) ψ v.val k.val (w_nbr v)) i_k β) := by
   refine Matrix.isLeastSquaresSol_of_toEuclideanLin_eq ?_
   apply (WithLp.ofLp_injective 2).eq_iff.mp; ext μ
   exact G.nodeSketchMatrix_mulVec_sketchedExtRHS hT ψ k w_k w_nbr β μ
@@ -453,9 +468,9 @@ theorem TreeTensor.isLeastSquaresSol_sketchedExtRHS_iff {𝕜 : Type*} [RCLike �
     (G : TreeTensor T Vext n r 𝕜) (hT : T.IsTree) (ψ : (u : Vext) → Fin (n u) → X u → 𝕜)
     (k : Vext) {μType : Type*} [Fintype μType] (w_k : μType → X k)
     (hinj : Function.Injective (nodeSketchMatrix ψ k w_k).mulVec)
-    {ι : T.neighborSet k.1 → Type*}
-    (w_nbr : (v : T.neighborSet k.1) → ι v → ((u : sideExt T Vext v.1 k.1) → X u.1))
-    (β : (v : T.neighborSet k.1) → ι v) (y : EuclideanSpace 𝕜 (Fin (n k))) :
+    {ι : T.neighborSet k.val → Type*}
+    (w_nbr : (v : T.neighborSet k.val) → ι v → ((u : sideExt T Vext v.val k.val) → X u.val))
+    (β : (v : T.neighborSet k.val) → ι v) (y : EuclideanSpace 𝕜 (Fin (n k))) :
     (nodeSketchMatrix ψ k w_k).IsLeastSquaresSol
         (WithLp.toLp 2 fun μ ↦ G.evalFun ψ (spliceStarExt hT k (w_k μ) (fun v ↦ w_nbr v (β v))))
         y ↔
@@ -485,25 +500,27 @@ variable {Vext : Finset V} {n : Vext → ℕ} {r r' : T.edgeSet → ℕ} {R : Ty
 def TreeTensor.gaugeTransform [CommSemiring R] (G : TreeTensor T Vext n r R)
     (M : ∀ ⦃u v : V⦄ (h : T.Adj u v), Matrix (Fin (r' ⟨s(u, v), h⟩)) (Fin (r ⟨s(u, v), h⟩)) R) :
     TreeTensor T Vext n r' R where
-  extCore k i_k := Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦ M v.2) (G.extCore k i_k)
-  intCore k := Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦ M v.2) (G.intCore k)
+  extCore k i_k :=
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦ M v.property) (G.extCore k i_k)
+  intCore k := Matrix.multilinearContract (fun v : T.neighborSet k.val ↦ M v.property) (G.intCore k)
 
 @[simp, grind =] theorem TreeTensor.gaugeTransform_extCore [CommSemiring R]
     (G : TreeTensor T Vext n r R)
     (M : ∀ ⦃u v : V⦄ (h : T.Adj u v), Matrix (Fin (r' ⟨s(u, v), h⟩)) (Fin (r ⟨s(u, v), h⟩)) R)
     (k : Vext) (i_k : Fin (n k)) :
     (G.gaugeTransform M).extCore k i_k =
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦ M v.2) (G.extCore k i_k) := rfl
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦ M v.property)
+          (G.extCore k i_k) := rfl
 
 @[simp, grind =] theorem TreeTensor.gaugeTransform_intCore [CommSemiring R]
     (G : TreeTensor T Vext n r R)
     (M : ∀ ⦃u v : V⦄ (h : T.Adj u v), Matrix (Fin (r' ⟨s(u, v), h⟩)) (Fin (r ⟨s(u, v), h⟩)) R)
     (k : {w : V // w ∉ Vext}) :
     (G.gaugeTransform M).intCore k =
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦ M v.2) (G.intCore k) := rfl
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦ M v.property) (G.intCore k) := rfl
 
 private def vertexCore (G : TreeTensor T Vext n r R) (i : (k : Vext) → Fin (n k)) (k : V) :
-    ((v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩)) → R :=
+    ((v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩)) → R :=
   if hk : k ∈ Vext then G.extCore ⟨k, hk⟩ (i ⟨k, hk⟩) else G.intCore ⟨k, hk⟩
 
 private lemma eval_eq_sum_prod_univ [CommSemiring R] (G : TreeTensor T Vext n r R)
@@ -517,14 +534,15 @@ private lemma eval_eq_sum_prod_univ [CommSemiring R] (G : TreeTensor T Vext n r 
       left_inv := fun k ↦ by by_cases hk : k ∈ Vext <;> simp [hk]
       right_inv := by rintro (⟨k, hk⟩ | ⟨k, hk⟩) <;> simp [hk] }
   symm; rw [← eV.symm.prod_comp, Fintype.prod_sum_type]
-  congr 1 <;> refine Finset.prod_congr rfl fun k _ ↦ by simp [eV, vertexCore, k.2]
+  congr 1 <;> refine Finset.prod_congr rfl fun k _ ↦ by simp [eV, vertexCore, k.property]
 
 private lemma edgeOutAdj {V' : Type*} {T' : SimpleGraph V'} {e : T'.edgeSet} :
-    T'.Adj e.1.out.1 e.1.out.2 := by
-  have he : s(e.1.out.1, e.1.out.2) = e.1 := e.1.out_eq; rw [← mem_edgeSet, he]; exact e.2
+    T'.Adj e.val.out.1 e.val.out.2 := by
+  have he : s(e.val.out.1, e.val.out.2) = e.val :=
+      e.val.out_eq; rw [← mem_edgeSet, he]; exact e.property
 
 private lemma dart_ext {V' : Type*} {T' : SimpleGraph V'} {k₁ k₂ : V'} {v₁ : T'.neighborSet k₁}
-    {v₂ : T'.neighborSet k₂} (hk : k₁ = k₂) (hv : v₁.1 = v₂.1) :
+    {v₂ : T'.neighborSet k₂} (hk : k₁ = k₂) (hv : v₁.val = v₂.val) :
     (⟨k₁, v₁⟩ : Σ k, T'.neighborSet k) = ⟨k₂, v₂⟩ := by
   cases hk; exact congrArg (Sigma.mk k₁) (Subtype.ext hv)
 
@@ -532,70 +550,73 @@ private noncomputable def edgeDartEquiv {V' : Type*} (T' : SimpleGraph V') :
     T'.edgeSet × Bool ≃ Σ k : V', T'.neighborSet k := by
   classical
   exact
-    { toFun := fun eb ↦ if eb.2 then ⟨eb.1.1.out.2, ⟨eb.1.1.out.1, (edgeOutAdj (e := eb.1)).symm⟩⟩
-        else ⟨eb.1.1.out.1, ⟨eb.1.1.out.2, edgeOutAdj (e := eb.1)⟩⟩
-      invFun := fun kv ↦ (⟨s(kv.1, kv.2.1), kv.2.2⟩, decide ((⟨s(kv.1, kv.2.1), kv.2.2⟩ :
-        T'.edgeSet).1.out.1 ≠ kv.1))
+    { toFun := fun eb ↦ if eb.2 then ⟨eb.1.val.out.2, ⟨eb.1.val.out.1, (edgeOutAdj (e :=
+        eb.1)).symm⟩⟩
+        else ⟨eb.1.val.out.1, ⟨eb.1.val.out.2, edgeOutAdj (e := eb.1)⟩⟩
+      invFun := fun kv ↦ (⟨s(kv.1, kv.2.val), kv.2.property⟩, decide
+          ((⟨s(kv.1, kv.2.val), kv.2.property⟩ :
+        T'.edgeSet).val.out.1 ≠ kv.1))
       left_inv := fun ⟨e, b⟩ ↦ by
-        have hne : e.1.out.1 ≠ e.1.out.2 := T'.ne_of_adj (edgeOutAdj (e := e))
+        have hne : e.val.out.1 ≠ e.val.out.2 := T'.ne_of_adj (edgeOutAdj (e := e))
         cases b
-        · let e' : T'.edgeSet := ⟨s(e.1.out.1, e.1.out.2), edgeOutAdj (e := e)⟩
-          have he : e' = e := Subtype.ext e.1.out_eq
-          refine Prod.ext he ?_; change decide (e'.1.out.1 ≠ e.1.out.1) = false; rw [he]; simp
-        · let e' : T'.edgeSet := ⟨s(e.1.out.2, e.1.out.1), (edgeOutAdj (e := e)).symm⟩
-          have he : e' = e := Subtype.ext (Sym2.eq_swap.trans e.1.out_eq)
-          refine Prod.ext he ?_; change decide (e'.1.out.1 ≠ e.1.out.2) = true
+        · let e' : T'.edgeSet := ⟨s(e.val.out.1, e.val.out.2), edgeOutAdj (e := e)⟩
+          have he : e' = e := Subtype.ext e.val.out_eq
+          refine Prod.ext he ?_; change decide (e'.val.out.1 ≠ e.val.out.1) = false; rw [he]; simp
+        · let e' : T'.edgeSet := ⟨s(e.val.out.2, e.val.out.1), (edgeOutAdj (e := e)).symm⟩
+          have he : e' = e := Subtype.ext (Sym2.eq_swap.trans e.val.out_eq)
+          refine Prod.ext he ?_; change decide (e'.val.out.1 ≠ e.val.out.2) = true
           rw [he]; simp [hne]
       right_inv := fun ⟨k, ⟨v, hkv⟩⟩ ↦ by
         let e : T'.edgeSet := ⟨s(k, v), hkv⟩
-        have hpair : (e.1.out.1 = k ∧ e.1.out.2 = v) ∨ (e.1.out.1 = v ∧ e.1.out.2 = k) :=
-          Sym2.eq_iff.mp e.1.out_eq
-        by_cases h1 : e.1.out.1 = k
-        · have h2 : e.1.out.2 = v :=
+        have hpair : (e.val.out.1 = k ∧ e.val.out.2 = v) ∨ (e.val.out.1 = v ∧ e.val.out.2 = k) :=
+          Sym2.eq_iff.mp e.val.out_eq
+        by_cases h1 : e.val.out.1 = k
+        · have h2 : e.val.out.2 = v :=
             (hpair.resolve_right fun h ↦ T'.ne_of_adj hkv (h1.symm.trans h.1)).2
           dsimp only; rw [decide_eq_false (not_not.mpr h1)]; exact dart_ext h1 h2
-        · have h2 : e.1.out.1 = v ∧ e.1.out.2 = k := hpair.resolve_left fun h ↦ h1 h.1
+        · have h2 : e.val.out.1 = v ∧ e.val.out.2 = k := hpair.resolve_left fun h ↦ h1 h.1
           dsimp only; rw [decide_eq_true h1]; exact dart_ext h2.2 h2.1 }
 
 private noncomputable def dartSplitEquiv {V' : Type*} (T' : SimpleGraph V') (r : T'.edgeSet → ℕ) :
-    ((k : V') → (v : T'.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩)) ≃
+    ((k : V') → (v : T'.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩)) ≃
       ((e : T'.edgeSet) → Fin (r e)) × ((e : T'.edgeSet) → Fin (r e)) := by
   classical
   exact
     { toFun := fun α_v ↦
-        (fun e ↦ Fin.cast (congrArg r (Subtype.ext e.1.out_eq))
-            (α_v e.1.out.1 ⟨e.1.out.2, edgeOutAdj (e := e)⟩),
-         fun e ↦ Fin.cast (congrArg r (Subtype.ext (Sym2.eq_swap.trans e.1.out_eq)))
-            (α_v e.1.out.2 ⟨e.1.out.1, (edgeOutAdj (e := e)).symm⟩))
+        (fun e ↦ Fin.cast (congrArg r (Subtype.ext e.val.out_eq))
+            (α_v e.val.out.1 ⟨e.val.out.2, edgeOutAdj (e := e)⟩),
+         fun e ↦ Fin.cast (congrArg r (Subtype.ext (Sym2.eq_swap.trans e.val.out_eq)))
+            (α_v e.val.out.2 ⟨e.val.out.1, (edgeOutAdj (e := e)).symm⟩))
       invFun := fun p k v ↦
-        let e : T'.edgeSet := ⟨s(k, v.1), v.2⟩
-        if e.1.out.1 = k then p.1 e else p.2 e
+        let e : T'.edgeSet := ⟨s(k, v.val), v.property⟩
+        if e.val.out.1 = k then p.1 e else p.2 e
       left_inv := fun α_v ↦ funext fun k ↦ funext fun ⟨v, hkv⟩ ↦ by
         let e : T'.edgeSet := ⟨s(k, v), hkv⟩
-        have hpair : (e.1.out.1 = k ∧ e.1.out.2 = v) ∨ (e.1.out.1 = v ∧ e.1.out.2 = k) :=
-          Sym2.eq_iff.mp e.1.out_eq
+        have hpair : (e.val.out.1 = k ∧ e.val.out.2 = v) ∨ (e.val.out.1 = v ∧ e.val.out.2 = k) :=
+          Sym2.eq_iff.mp e.val.out_eq
         dsimp only; split_ifs with h1
-        · have h2 : e.1.out.2 = v :=
+        · have h2 : e.val.out.2 = v :=
             (hpair.resolve_right fun h' ↦ T'.ne_of_adj hkv (h1.symm.trans h'.1)).2
           exact Fin.ext (by simpa using congrArg (fun kv : Σ k, T'.neighborSet k ↦
-            (α_v kv.1 kv.2).1) (dart_ext (T' := T') h1 h2))
-        · have h2 : e.1.out.1 = v ∧ e.1.out.2 = k := hpair.resolve_left fun h' ↦ h1 h'.1
+            (α_v kv.1 kv.2).val) (dart_ext (T' := T') h1 h2))
+        · have h2 : e.val.out.1 = v ∧ e.val.out.2 = k := hpair.resolve_left fun h' ↦ h1 h'.1
           exact Fin.ext (by simpa using congrArg (fun kv : Σ k, T'.neighborSet k ↦
-            (α_v kv.1 kv.2).1) (dart_ext (T' := T') h2.2 h2.1))
+            (α_v kv.1 kv.2).val) (dart_ext (T' := T') h2.2 h2.1))
       right_inv := fun ⟨p₁, p₂⟩ ↦ Prod.ext (funext fun e ↦ by
-        let e' : T'.edgeSet := ⟨s(e.1.out.1, e.1.out.2), edgeOutAdj (e := e)⟩
-        have he : e' = e := Subtype.ext e.1.out_eq
-        have h1 : e'.1.out.1 = e.1.out.1 := by rw [he]
+        let e' : T'.edgeSet := ⟨s(e.val.out.1, e.val.out.2), edgeOutAdj (e := e)⟩
+        have he : e' = e := Subtype.ext e.val.out_eq
+        have h1 : e'.val.out.1 = e.val.out.1 := by rw [he]
         refine Fin.ext ?_; dsimp only; split_ifs with h'
-        · exact congrArg (fun x : T'.edgeSet ↦ (p₁ x).1) he
+        · exact congrArg (fun x : T'.edgeSet ↦ (p₁ x).val) he
         · exact absurd h1 h')
         (funext fun e ↦ by
-          let e' : T'.edgeSet := ⟨s(e.1.out.2, e.1.out.1), (edgeOutAdj (e := e)).symm⟩
-          have he : e' = e := Subtype.ext (Sym2.eq_swap.trans e.1.out_eq)
-          have h1 : e'.1.out.1 ≠ e.1.out.2 := by rw [he]; exact T'.ne_of_adj (edgeOutAdj (e := e))
+          let e' : T'.edgeSet := ⟨s(e.val.out.2, e.val.out.1), (edgeOutAdj (e := e)).symm⟩
+          have he : e' = e := Subtype.ext (Sym2.eq_swap.trans e.val.out_eq)
+          have h1 : e'.val.out.1 ≠ e.val.out.2 := by
+              rw [he]; exact T'.ne_of_adj (edgeOutAdj (e := e))
           refine Fin.ext ?_; dsimp only; split_ifs with h'
           · exact absurd h' h1
-          · exact congrArg (fun x : T'.edgeSet ↦ (p₂ x).1) he) }
+          · exact congrArg (fun x : T'.edgeSet ↦ (p₂ x).val) he) }
 
 /-- **Gauge invariance of discrete TTN contraction**. -/
 theorem TreeTensor.eval_gaugeTransform [CommSemiring R] (G : TreeTensor T Vext n r R)
@@ -605,76 +626,78 @@ theorem TreeTensor.eval_gaugeTransform [CommSemiring R] (G : TreeTensor T Vext n
   ext i; rw [eval_eq_sum_prod_univ, eval_eq_sum_prod_univ]
   have hcore : ∀ (β : (e : T.edgeSet) → Fin (r' e)) (k : V),
       vertexCore (G.gaugeTransform M) i k (restrictBond β k) =
-        ∑ α_k : (v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩),
-          (∏ v : T.neighborSet k, M v.2 (β ⟨s(k, v.1), v.2⟩) (α_k v)) * vertexCore G i k α_k :=
+        ∑ α_k : (v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩),
+          (∏ v : T.neighborSet k, M v.property (β ⟨s(k, v.val), v.property⟩)
+              (α_k v)) * vertexCore G i k α_k :=
     fun β k ↦ by by_cases hk : k ∈ Vext <;> simp [vertexCore, hk, Matrix.multilinearContract_apply]
   simp_rw [hcore, Fintype.prod_sum]; rw [Finset.sum_comm]
-  have hswap : ∀ α_v : (k : V) → (v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩),
+  have hswap : ∀ α_v : (k : V) → (v : T.neighborSet k) → Fin (r ⟨s(k, v.val), v.property⟩),
       (∑ β : (e : T.edgeSet) → Fin (r' e),
-        ∏ k : V, (∏ v : T.neighborSet k, M v.2 (β ⟨s(k, v.1), v.2⟩) (α_v k v)) *
+        ∏ k : V, (∏ v : T.neighborSet k, M v.property (β ⟨s(k, v.val), v.property⟩) (α_v k v)) *
           vertexCore G i k (α_v k)) =
       (∏ e : T.edgeSet, if (dartSplitEquiv T r α_v).1 e = (dartSplitEquiv T r α_v).2 e then 1
         else 0) * ∏ k : V, vertexCore G i k (α_v k) := by
     intro α_v; simp_rw [Finset.prod_mul_distrib, ← Finset.sum_mul]; congr 1
     have hre : ∀ β : (e : T.edgeSet) → Fin (r' e),
-        (∏ k : V, ∏ v : T.neighborSet k, M v.2 (β ⟨s(k, v.1), v.2⟩) (α_v k v)) =
+        (∏ k : V, ∏ v : T.neighborSet k, M v.property (β ⟨s(k, v.val), v.property⟩) (α_v k v)) =
         ∏ e : T.edgeSet,
           (M (edgeOutAdj (e := e))
-              (Fin.cast (congrArg r' (Subtype.ext e.1.out_eq.symm)) (β e))
-              (α_v e.1.out.1 ⟨e.1.out.2, edgeOutAdj (e := e)⟩) *
+              (Fin.cast (congrArg r' (Subtype.ext e.val.out_eq.symm)) (β e))
+              (α_v e.val.out.1 ⟨e.val.out.2, edgeOutAdj (e := e)⟩) *
             M (edgeOutAdj (e := e)).symm
-              (Fin.cast (congrArg r' (Subtype.ext (Sym2.eq_swap.trans e.1.out_eq).symm)) (β e))
-              (α_v e.1.out.2 ⟨e.1.out.1, (edgeOutAdj (e := e)).symm⟩)) := fun β ↦ by
+              (Fin.cast (congrArg r' (Subtype.ext (Sym2.eq_swap.trans e.val.out_eq).symm)) (β e))
+              (α_v e.val.out.2 ⟨e.val.out.1, (edgeOutAdj (e := e)).symm⟩)) := fun β ↦ by
       rw [← Fintype.prod_sigma', ← (edgeDartEquiv T).prod_comp, Fintype.prod_prod_type]
       refine Finset.prod_congr rfl fun e _ ↦ ?_; rw [Fintype.prod_bool, mul_comm]
-      have h1 : (⟨s(e.1.out.1, e.1.out.2), edgeOutAdj (e := e)⟩ : T.edgeSet) = e :=
-        Subtype.ext e.1.out_eq
-      have h2 : (⟨s(e.1.out.2, e.1.out.1), (edgeOutAdj (e := e)).symm⟩ : T.edgeSet) = e :=
-        Subtype.ext (Sym2.eq_swap.trans e.1.out_eq)
+      have h1 : (⟨s(e.val.out.1, e.val.out.2), edgeOutAdj (e := e)⟩ : T.edgeSet) = e :=
+        Subtype.ext e.val.out_eq
+      have h2 : (⟨s(e.val.out.2, e.val.out.1), (edgeOutAdj (e := e)).symm⟩ : T.edgeSet) = e :=
+        Subtype.ext (Sym2.eq_swap.trans e.val.out_eq)
       congr 1
       · change M (edgeOutAdj (e := e)) (β _) _ = M (edgeOutAdj (e := e)) (Fin.cast _ (β e)) _
         exact congrArg (fun x ↦ M (edgeOutAdj (e := e)) x _)
-          (Fin.ext (congrArg (fun y : T.edgeSet ↦ (β y).1) h1))
+          (Fin.ext (congrArg (fun y : T.edgeSet ↦ (β y).val) h1))
       · change M (edgeOutAdj (e := e)).symm (β _) _ =
           M (edgeOutAdj (e := e)).symm (Fin.cast _ (β e)) _
         exact congrArg (fun x ↦ M (edgeOutAdj (e := e)).symm x _)
-          (Fin.ext (congrArg (fun y : T.edgeSet ↦ (β y).1) h2))
+          (Fin.ext (congrArg (fun y : T.edgeSet ↦ (β y).val) h2))
     simp_rw [hre]
     rw [← Fintype.prod_sum (fun e (β_e : Fin (r' e)) ↦
-      M (edgeOutAdj (e := e)) (Fin.cast (congrArg r' (Subtype.ext e.1.out_eq.symm)) β_e)
-        (α_v e.1.out.1 ⟨e.1.out.2, edgeOutAdj (e := e)⟩) *
+      M (edgeOutAdj (e := e)) (Fin.cast (congrArg r' (Subtype.ext e.val.out_eq.symm)) β_e)
+        (α_v e.val.out.1 ⟨e.val.out.2, edgeOutAdj (e := e)⟩) *
       M (edgeOutAdj (e := e)).symm
-        (Fin.cast (congrArg r' (Subtype.ext (Sym2.eq_swap.trans e.1.out_eq).symm)) β_e)
-        (α_v e.1.out.2 ⟨e.1.out.1, (edgeOutAdj (e := e)).symm⟩))]
+        (Fin.cast (congrArg r' (Subtype.ext (Sym2.eq_swap.trans e.val.out_eq).symm)) β_e)
+        (α_v e.val.out.2 ⟨e.val.out.1, (edgeOutAdj (e := e)).symm⟩))]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
     have hMe := congr_fun (congr_fun (hM (edgeOutAdj (e := e)))
-      (α_v e.1.out.1 ⟨e.1.out.2, edgeOutAdj (e := e)⟩))
+      (α_v e.val.out.1 ⟨e.val.out.2, edgeOutAdj (e := e)⟩))
       (adjEdgeCast r (edgeOutAdj (e := e)).symm
-        (α_v e.1.out.2 ⟨e.1.out.1, (edgeOutAdj (e := e)).symm⟩))
+        (α_v e.val.out.2 ⟨e.val.out.1, (edgeOutAdj (e := e)).symm⟩))
     simp only [Matrix.mul_apply, Matrix.transpose_apply, castEdgeMat_apply, Matrix.one_apply,
       Fin.ext_iff, adjEdgeCast_val] at hMe
     have hfin_eq : ((dartSplitEquiv T r α_v).1 e = (dartSplitEquiv T r α_v).2 e) ↔
-        ((α_v e.1.out.1 ⟨e.1.out.2, edgeOutAdj (e := e)⟩).1 =
-          (α_v e.1.out.2 ⟨e.1.out.1, (edgeOutAdj (e := e)).symm⟩).1) := by
+        ((α_v e.val.out.1 ⟨e.val.out.2, edgeOutAdj (e := e)⟩).val =
+          (α_v e.val.out.2 ⟨e.val.out.1, (edgeOutAdj (e := e)).symm⟩).val) := by
       simp only [dartSplitEquiv, Equiv.coe_fn_mk, Fin.ext_iff]; rfl
     simp_rw [hfin_eq]; rw [← hMe]
-    exact Fintype.sum_equiv (finCongr (congrArg r' (Subtype.ext e.1.out_eq.symm))) _ _ fun _ ↦ rfl
+    exact Fintype.sum_equiv (finCongr (congrArg r' (Subtype.ext e.val.out_eq.symm))) _ _ fun _ ↦ rfl
   simp_rw [hswap]; rw [← (dartSplitEquiv T r).symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun α₀ _ ↦ ?_; rw [Finset.sum_eq_single α₀]
   · have hprod1 : (∏ e : T.edgeSet, if (dartSplitEquiv T r
         ((dartSplitEquiv T r).symm (α₀, α₀))).1 e =
         (dartSplitEquiv T r ((dartSplitEquiv T r).symm (α₀, α₀))).2 e then (1 : R) else 0) = 1 :=
       Finset.prod_eq_one fun e _ ↦ by rw [(dartSplitEquiv T r).apply_symm_apply]; simp
-    have he1 : ∀ e : T.edgeSet, (⟨s(e.1.out.1, e.1.out.2), edgeOutAdj (e := e)⟩ : T.edgeSet) = e :=
-      fun e ↦ Subtype.ext e.1.out_eq
+    have he1 : ∀ e : T.edgeSet, (⟨s(e.val.out.1, e.val.out.2), edgeOutAdj (e :=
+        e)⟩ : T.edgeSet) = e :=
+      fun e ↦ Subtype.ext e.val.out_eq
     have he2 : ∀ e : T.edgeSet,
-        (⟨s(e.1.out.2, e.1.out.1), (edgeOutAdj (e := e)).symm⟩ : T.edgeSet) = e :=
-      fun e ↦ Subtype.ext (Sym2.eq_swap.trans e.1.out_eq)
+        (⟨s(e.val.out.2, e.val.out.1), (edgeOutAdj (e := e)).symm⟩ : T.edgeSet) = e :=
+      fun e ↦ Subtype.ext (Sym2.eq_swap.trans e.val.out_eq)
     have hres : (fun k ↦ restrictBond α₀ k) = (dartSplitEquiv T r).symm (α₀, α₀) := by
       apply (dartSplitEquiv T r).injective; rw [(dartSplitEquiv T r).apply_symm_apply]
       exact Prod.ext
-        (funext fun e ↦ Fin.ext (congrArg (fun y : T.edgeSet ↦ (α₀ y).1) (he1 e)))
-        (funext fun e ↦ Fin.ext (congrArg (fun y : T.edgeSet ↦ (α₀ y).1) (he2 e)))
+        (funext fun e ↦ Fin.ext (congrArg (fun y : T.edgeSet ↦ (α₀ y).val) (he1 e)))
+        (funext fun e ↦ Fin.ext (congrArg (fun y : T.edgeSet ↦ (α₀ y).val) (he2 e)))
     rw [hprod1, one_mul, ← hres]
   · intro α₁ _ hne; obtain ⟨e, he⟩ := Function.ne_iff.mp (Ne.symm hne)
     rw [Finset.prod_eq_zero (Finset.mem_univ e) (by simp [he]), zero_mul]
@@ -756,8 +779,8 @@ theorem exists_left_inv_of_mulVec_injective {K m r₀ : Type*} [Field K] [Fintyp
     ∃ L : Matrix r₀ m K, L * A = 1 := by
   classical
   obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hA)
-  refine ⟨LinearMap.toMatrix' g, Matrix.toLin'.injective ?_⟩
-  rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_one]; exact hg
+  refine ⟨LinearMap.toMatrix' g, Matrix.mulVecLin_injective ?_⟩
+  rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_one]; exact hg
 
 /-- **Exact gauge uniqueness of full-rank matrix factorizations**. -/
 theorem existsUnique_gauge_of_factor_mul_transpose_eq {K m n₀ r₀ : Type*} [Field K]
@@ -804,7 +827,7 @@ theorem existsUnique_gauge_of_factor_mul_transpose_eq {K m n₀ r₀ : Type*} [F
 /-- **Gauge-transported core uniqueness and exact recovery (commutative ring version)**. -/
 theorem TreeTensor.existsUnique_core_of_gauge_sketched [CommRing R] (G : TreeTensor T Vext n r R)
     (hT : T.IsTree) {ι : ∀ ⦃u v : V⦄, T.Adj u v → Type*}
-    (S : ∀ ⦃u v : V⦄ (h : T.Adj u v), ι h → ((w : sideExt T Vext u v) → Fin (n w.1)) → R)
+    (S : ∀ ⦃u v : V⦄ (h : T.Adj u v), ι h → ((w : sideExt T Vext u v) → Fin (n w.val)) → R)
     (hA_inj : ∀ ⦃u v : V⦄ (h : T.Adj u v), Function.Injective (G.sketchedFactor h (S h)).mulVec)
     (Q : ∀ ⦃u v : V⦄ (h : T.Adj u v), Matrix (Fin (r ⟨s(u, v), h⟩)) (Fin (r ⟨s(u, v), h⟩)) R)
     (hQ : ∀ ⦃u v : V⦄ (h : T.Adj u v), Q h * (castEdgeMat h (Q h.symm))ᵀ = 1)
@@ -812,20 +835,23 @@ theorem TreeTensor.existsUnique_core_of_gauge_sketched [CommRing R] (G : TreeTen
     (hU : ∀ ⦃u v : V⦄ (h : T.Adj u v), U h = G.sketchedFactor h (S h) * Q h) :
     let Gtilde : TreeTensor T Vext n r R := G.gaugeTransform (fun _ _ h ↦ (Q h)ᵀ)
     (∀ (k : Vext) (i_k : Fin (n k)),
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-          castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) (Gtilde.extCore k i_k) =
-        G.sketchedExtRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) i_k ∧
-      ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-          castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) core_k =
-          G.sketchedExtRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) i_k →
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+          castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm))
+              (Gtilde.extCore k i_k) =
+        G.sketchedExtRHS hT k (fun v ↦ S ((T.mem_neighborSet k.val v.val).mp v.property).symm) i_k ∧
+      ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+          castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm)) core_k =
+          G.sketchedExtRHS hT k (fun v ↦ S
+              ((T.mem_neighborSet k.val v.val).mp v.property).symm) i_k →
           core_k = Gtilde.extCore k i_k) ∧
     (∀ (k : {w : V // w ∉ Vext}),
-      Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-          castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) (Gtilde.intCore k) =
-        G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) ∧
-      ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-          castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) core_k =
-          G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) →
+      Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+          castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm))
+              (Gtilde.intCore k) =
+        G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.val v.val).mp v.property).symm) ∧
+      ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+          castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm)) core_k =
+          G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.val v.val).mp v.property).symm) →
           core_k = Gtilde.intCore k) ∧
     Gtilde.eval = G.eval ∧
     (∀ {X : Vext → Type*} (ψ : (k : Vext) → Fin (n k) → X k → R),
@@ -839,41 +865,43 @@ theorem TreeTensor.existsUnique_core_of_gauge_sketched [CommRing R] (G : TreeTen
   have hM : ∀ ⦃u v : V⦄ (h : T.Adj u v), (Q h)ᵀᵀ * castEdgeMat h (Q h.symm)ᵀ = 1 :=
     fun _ _ h ↦ by simpa [transpose_castEdgeMat] using hQ h
   have hU_factor : ∀ (k : V) (v : T.neighborSet k),
-      castEdgeCols v.2 (U ((T.mem_neighborSet k v.1).mp v.2).symm) =
-        castEdgeCols v.2 (G.sketchedFactor ((T.mem_neighborSet k v.1).mp v.2).symm
-          (S ((T.mem_neighborSet k v.1).mp v.2).symm)) *
-          castEdgeMat v.2 (Q ((T.mem_neighborSet k v.1).mp v.2).symm) := fun k v ↦ by
-    have hkv := (T.mem_neighborSet k v.1).mp v.2
+      castEdgeCols v.property (U ((T.mem_neighborSet k v.val).mp v.property).symm) =
+        castEdgeCols v.property (G.sketchedFactor ((T.mem_neighborSet k v.val).mp v.property).symm
+          (S ((T.mem_neighborSet k v.val).mp v.property).symm)) *
+          castEdgeMat v.property (Q ((T.mem_neighborSet k v.val).mp v.property).symm) :=
+              fun k v ↦ by
+    have hkv := (T.mem_neighborSet k v.val).mp v.property
     rw [hU hkv.symm, castEdgeCols_mul_castEdgeMat (h := hkv)]
   have hU_inj : ∀ (k : V), Function.Injective (Matrix.multilinearContract (fun v : T.neighborSet k ↦
-      castEdgeCols v.2 (U ((T.mem_neighborSet k v.1).mp v.2).symm))) := fun k ↦ by
+      castEdgeCols v.property (U ((T.mem_neighborSet k v.val).mp v.property).symm))) := fun k ↦ by
     refine multilinearContract_injective fun v ↦ ?_; rw [hU_factor k v]
-    have hkv := (T.mem_neighborSet k v.1).mp v.2
+    have hkv := (T.mem_neighborSet k v.val).mp v.property
     have hA_col := (mulVec_injective_castEdgeCols_iff hkv _).mpr (hA_inj hkv.symm)
     have hQ_inj : Function.Injective (castEdgeMat hkv (Q hkv.symm)).mulVec := fun x y hxy ↦ by
       have hm := congr_arg ((Q hkv)ᵀ *ᵥ ·) hxy
       simpa [Matrix.mulVec_mulVec, hQ_comm hkv] using hm
     intro x y hxy; simp only [← Matrix.mulVec_mulVec] at hxy; exact hQ_inj (hA_col hxy)
-  have hsol_core : ∀ (k : V) (core : ((v : T.neighborSet k) → Fin (r ⟨s(k, v.1), v.2⟩)) → R),
+  have hsol_core : ∀ (k : V) (core : ((v : T.neighborSet k) →
+      Fin (r ⟨s(k, v.val), v.property⟩)) → R),
       Matrix.multilinearContract (fun v : T.neighborSet k ↦
-          castEdgeCols v.2 (U ((T.mem_neighborSet k v.1).mp v.2).symm))
-          (Matrix.multilinearContract (fun v : T.neighborSet k ↦ (Q v.2)ᵀ) core) =
-        Matrix.multilinearContract (fun v : T.neighborSet k ↦ castEdgeCols v.2
-          (G.sketchedFactor ((T.mem_neighborSet k v.1).mp v.2).symm
-            (S ((T.mem_neighborSet k v.1).mp v.2).symm))) core := fun k core ↦ by
+          castEdgeCols v.property (U ((T.mem_neighborSet k v.val).mp v.property).symm))
+          (Matrix.multilinearContract (fun v : T.neighborSet k ↦ (Q v.property)ᵀ) core) =
+        Matrix.multilinearContract (fun v : T.neighborSet k ↦ castEdgeCols v.property
+          (G.sketchedFactor ((T.mem_neighborSet k v.val).mp v.property).symm
+            (S ((T.mem_neighborSet k v.val).mp v.property).symm))) core := fun k core ↦ by
     rw [Matrix.multilinearContract_multilinearContract]; congr 1; funext v
-    have hkv := (T.mem_neighborSet k v.1).mp v.2
+    have hkv := (T.mem_neighborSet k v.val).mp v.property
     rw [hU_factor k v, Matrix.mul_assoc, hQ_left hkv, Matrix.mul_one]
-  refine ⟨fun k i_k ↦ ⟨?_, fun c hc ↦ hU_inj k.1 ?_⟩,
-      fun k ↦ ⟨?_, fun c hc ↦ hU_inj k.1 ?_⟩, G.eval_gaugeTransform _ hM,
+  refine ⟨fun k i_k ↦ ⟨?_, fun c hc ↦ hU_inj k.val ?_⟩,
+      fun k ↦ ⟨?_, fun c hc ↦ hU_inj k.val ?_⟩, G.eval_gaugeTransform _ hM,
       fun ψ ↦ G.evalFun_gaugeTransform _ hM ψ⟩
-  · rw [TreeTensor.gaugeTransform_extCore, hsol_core k.1,
+  · rw [TreeTensor.gaugeTransform_extCore, hsol_core k.val,
       ← G.sketchedExtRHS_eq_multilinearContract hT k _ i_k]
-  · rw [hc, TreeTensor.gaugeTransform_extCore, hsol_core k.1,
+  · rw [hc, TreeTensor.gaugeTransform_extCore, hsol_core k.val,
       ← G.sketchedExtRHS_eq_multilinearContract hT k _ i_k]
-  · rw [TreeTensor.gaugeTransform_intCore, hsol_core k.1,
+  · rw [TreeTensor.gaugeTransform_intCore, hsol_core k.val,
       ← G.sketchedIntRHS_eq_multilinearContract hT k _]
-  · rw [hc, TreeTensor.gaugeTransform_intCore, hsol_core k.1,
+  · rw [hc, TreeTensor.gaugeTransform_intCore, hsol_core k.val,
       ← G.sketchedIntRHS_eq_multilinearContract hT k _]
 end GaugeAndExactRecovery
 
@@ -907,28 +935,33 @@ theorem TreeTensor.existsUnique_exactRecovery_of_sketchedEdgeMatrix {V : Type*} 
     [DecidableEq V] {T : SimpleGraph V} [DecidableRel T.Adj] {Vext : Finset V} {n : Vext → ℕ}
     {r : T.edgeSet → ℕ} {K : Type*} [Field K] (G : TreeTensor T Vext n r K) (hT : T.IsTree)
     {ι : ∀ ⦃u v : V⦄, T.Adj u v → Type*} [∀ ⦃u v : V⦄ (h : T.Adj u v), Finite (ι h)]
-    (S : ∀ ⦃u v : V⦄ (h : T.Adj u v), ι h → ((w : sideExt T Vext u v) → Fin (n w.1)) → K)
+    (S : ∀ ⦃u v : V⦄ (h : T.Adj u v), ι h → ((w : sideExt T Vext u v) → Fin (n w.val)) → K)
     (hA_inj : ∀ ⦃u v : V⦄ (h : T.Adj u v), Function.Injective (G.sketchedFactor h (S h)).mulVec)
     (U : ∀ ⦃u v : V⦄ (h : T.Adj u v), Matrix (ι h) (Fin (r ⟨s(u, v), h⟩)) K)
     (hZ : ∀ ⦃u v : V⦄ (h : T.Adj u v),
       G.sketchedEdgeMatrix hT h (S h) (S h.symm) = U h * (castEdgeCols h (U h.symm))ᵀ) :
     ∃ Gtilde : TreeTensor T Vext n r K,
       (∀ (k : Vext) (i_k : Fin (n k)),
-        Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-            castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm))
+        Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+            castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm))
             (Gtilde.extCore k i_k) =
-          G.sketchedExtRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) i_k ∧
-        ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-            castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) core_k =
-            G.sketchedExtRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) i_k →
+          G.sketchedExtRHS hT k (fun v ↦ S
+              ((T.mem_neighborSet k.val v.val).mp v.property).symm) i_k ∧
+        ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+            castEdgeCols v.property (U
+                ((T.mem_neighborSet k.val v.val).mp v.property).symm)) core_k =
+            G.sketchedExtRHS hT k (fun v ↦ S
+                ((T.mem_neighborSet k.val v.val).mp v.property).symm) i_k →
             core_k = Gtilde.extCore k i_k) ∧
       (∀ (k : {w : V // w ∉ Vext}),
-        Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-            castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) (Gtilde.intCore k) =
-          G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) ∧
-        ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.1 ↦
-            castEdgeCols v.2 (U ((T.mem_neighborSet k.1 v.1).mp v.2).symm)) core_k =
-            G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.1 v.1).mp v.2).symm) →
+        Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+            castEdgeCols v.property (U ((T.mem_neighborSet k.val v.val).mp v.property).symm))
+                (Gtilde.intCore k) =
+          G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.val v.val).mp v.property).symm) ∧
+        ∀ core_k, Matrix.multilinearContract (fun v : T.neighborSet k.val ↦
+            castEdgeCols v.property (U
+                ((T.mem_neighborSet k.val v.val).mp v.property).symm)) core_k =
+            G.sketchedIntRHS hT k (fun v ↦ S ((T.mem_neighborSet k.val v.val).mp v.property).symm) →
             core_k = Gtilde.intCore k) ∧
       Gtilde.eval = G.eval ∧
       (∀ {X : Vext → Type*} (ψ : (k : Vext) → Fin (n k) → X k → K),
@@ -985,15 +1018,15 @@ section Witnesses
 /-- External physical vertex set `{0, 2}` of the three-vertex path tree `0 — 1 — 2`. -/
 def pathThreeVext : Finset (Fin 3) := {0, 2}
 
-lemma adj_one_of_mem_pathThreeVext {k : pathThreeVext} : (pathGraph 3).Adj k.1 1 := by
-  have hk : k.1 = 0 ∨ k.1 = 2 := by simpa [pathThreeVext] using k.2
+lemma adj_one_of_mem_pathThreeVext {k : pathThreeVext} : (pathGraph 3).Adj k.val 1 := by
+  have hk : k.val = 0 ∨ k.val = 2 := by simpa [pathThreeVext] using k.property
   rcases hk with h | h <;> simp [h, pathGraph_adj]
 
 private lemma adj_one_zero_pathThree : (pathGraph 3).Adj 1 0 := by simp [pathGraph_adj]
 
 private lemma adj_one_two_pathThree : (pathGraph 3).Adj 1 2 := by simp [pathGraph_adj]
 
-lemma eq_one_of_notMem_pathThreeVext {k : {w : Fin 3 // w ∉ pathThreeVext}} : k.1 = 1 := by
+lemma eq_one_of_notMem_pathThreeVext {k : {w : Fin 3 // w ∉ pathThreeVext}} : k.val = 1 := by
   rcases k with ⟨w, hw⟩; fin_cases w
   · exact absurd (by decide : (0 : Fin 3) ∈ pathThreeVext) hw
   · rfl
@@ -1016,7 +1049,7 @@ theorem witnessTreeTensor_eval_apply (i : (k : pathThreeVext) → Fin 2) :
   let eBond : ((e : (pathGraph 3).edgeSet) → Fin 2) ≃ Fin 2 × Fin 2 :=
     { toFun := fun α ↦ (α ⟨s(0, 1), adj_one_zero_pathThree.symm⟩,
         α ⟨s(1, 2), adj_one_two_pathThree⟩)
-      invFun := fun p e ↦ if e.1 = s(0, 1) then p.1 else p.2
+      invFun := fun p e ↦ if e.val = s(0, 1) then p.1 else p.2
       left_inv := fun α ↦ funext fun e ↦ by
         rcases e with ⟨⟨a, b⟩, hab⟩; change (pathGraph 3).Adj a b at hab
         fin_cases a <;> fin_cases b
@@ -1040,13 +1073,13 @@ theorem witnessTreeTensor_eval_apply (i : (k : pathThreeVext) → Fin 2) :
     ext ⟨x, hx⟩; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
     fin_cases x <;> simp [pathThreeVext] at hx ⊢
   have hprod_ext : ∀ (p : Fin 2 × Fin 2),
-      (∏ k : pathThreeVext, witnessTreeTensor.extCore k (i k) (restrictBond (eBond.symm p) k.1)) =
+      (∏ k : pathThreeVext, witnessTreeTensor.extCore k (i k) (restrictBond (eBond.symm p) k.val)) =
       (if i ⟨0, by simp [pathThreeVext]⟩ = p.1 then (1 : ℝ) else 0) *
       (if i ⟨2, by simp [pathThreeVext]⟩ = p.2 then 1 else 0) := fun p ↦ by
     rw [h02, Finset.prod_pair (by decide)]; simp [witnessTreeTensor, eBond]
   have hprod_int : ∀ (p : Fin 2 × Fin 2),
       (∏ k : {w : Fin 3 // w ∉ pathThreeVext},
-        witnessTreeTensor.intCore k (restrictBond (eBond.symm p) k.1)) =
+        witnessTreeTensor.intCore k (restrictBond (eBond.symm p) k.val)) =
       if p.1 = p.2 then 1 else 0 := fun p ↦ by
     rw [h1, Finset.prod_singleton]; simp [witnessTreeTensor, eBond]
   simp_rw [hprod_ext, hprod_int, Fin.sum_univ_two]
@@ -1082,7 +1115,7 @@ theorem exists_pathTreeThree_exactRecovery :
         1 + x ⟨0, by simp [pathThreeVext]⟩ * x ⟨2, by simp [pathThreeVext]⟩ := fun x ↦ by
     rw [TreeTensor.evalFun_eq_sum_eval_mul_prod]
     let eI : Fin 2 × Fin 2 ≃ ((k : pathThreeVext) → Fin 2) :=
-      { toFun := fun ab k ↦ if k.1 = 0 then ab.1 else ab.2
+      { toFun := fun ab k ↦ if k.val = 0 then ab.1 else ab.2
         invFun := fun i ↦ (i ⟨0, by simp [pathThreeVext]⟩, i ⟨2, by simp [pathThreeVext]⟩)
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun i ↦ funext fun ⟨k, hk⟩ ↦ by
@@ -1127,8 +1160,8 @@ theorem exists_nonUnique_of_rankDeficient_nodeSketch :
     let k0 : pathThreeVext := ⟨0, by simp [pathThreeVext]⟩
     let ψ : (k : pathThreeVext) → Fin 2 → ℝ → ℝ := fun _ s t ↦ if s = 0 then 1 else t
     let w0 : Fin 2 → ℝ := fun _ ↦ 0
-    let w_nbr : (v : (pathGraph 3).neighborSet k0.1) →
-        Fin 2 → ((u : sideExt (pathGraph 3) pathThreeVext v.1 k0.1) → ℝ) :=
+    let w_nbr : (v : (pathGraph 3).neighborSet k0.val) →
+        Fin 2 → ((u : sideExt (pathGraph 3) pathThreeVext v.val k0.val) → ℝ) :=
       fun _ β _ ↦ (β : ℝ)
     ∃ b₁ b₂ : Fin 2 → ℝ, b₁ ≠ b₂ ∧ ¬ Function.Injective (nodeSketchMatrix ψ k0 w0).mulVec ∧
       (∀ μ : Fin 2, (nodeSketchMatrix ψ k0 w0 *ᵥ b₁) μ =
@@ -1137,7 +1170,7 @@ theorem exists_nonUnique_of_rankDeficient_nodeSketch :
         witnessTreeTensor.evalFun ψ (spliceStarExt hT k0 (w0 μ) (fun v ↦ w_nbr v 0))) := by
   intro hT k0 ψ w0 w_nbr
   let b₁ : Fin 2 → ℝ := fun i_k ↦ witnessTreeTensor.sketchedExtRHS hT k0
-    (fun v ↦ pointSketchTensor (T := pathGraph 3) (n := fun _ ↦ 2) ψ v.1 k0.1 (w_nbr v)) i_k 0
+    (fun v ↦ pointSketchTensor (T := pathGraph 3) (n := fun _ ↦ 2) ψ v.val k0.val (w_nbr v)) i_k 0
   let b₂ : Fin 2 → ℝ := b₁ + Pi.single 1 1
   have hne : b₁ ≠ b₂ := fun h ↦ by have h1 := congr_fun h 1; simp [b₂] at h1
   have hker : nodeSketchMatrix ψ k0 w0 *ᵥ (Pi.single 1 (1 : ℝ)) = 0 := by
@@ -1156,34 +1189,34 @@ theorem exists_nonUnique_core_of_rankDeficient_edgeSketch :
     let hT : (pathGraph 3).IsTree := isTree_pathGraph_add_one 2
     let k0 : pathThreeVext := ⟨0, by simp [pathThreeVext]⟩
     let ψ : (k : pathThreeVext) → Fin 2 → ℝ → ℝ := fun _ s t ↦ if s = 0 then 1 else t
-    let w_nbr : (v : (pathGraph 3).neighborSet k0.1) →
-        Fin 2 → ((u : sideExt (pathGraph 3) pathThreeVext v.1 k0.1) → ℝ) :=
+    let w_nbr : (v : (pathGraph 3).neighborSet k0.val) →
+        Fin 2 → ((u : sideExt (pathGraph 3) pathThreeVext v.val k0.val) → ℝ) :=
       fun _ _ _ ↦ 0
-    let S := fun v : (pathGraph 3).neighborSet k0.1 ↦
-      pointSketchTensor (T := pathGraph 3) (n := fun _ ↦ 2) ψ v.1 k0.1 (w_nbr v)
-    ∃ c₁ c₂ : ((v : (pathGraph 3).neighborSet k0.1) → Fin 2) → ℝ, c₁ ≠ c₂ ∧
-      Matrix.multilinearContract (fun v : (pathGraph 3).neighborSet k0.1 ↦
+    let S := fun v : (pathGraph 3).neighborSet k0.val ↦
+      pointSketchTensor (T := pathGraph 3) (n := fun _ ↦ 2) ψ v.val k0.val (w_nbr v)
+    ∃ c₁ c₂ : ((v : (pathGraph 3).neighborSet k0.val) → Fin 2) → ℝ, c₁ ≠ c₂ ∧
+      Matrix.multilinearContract (fun v : (pathGraph 3).neighborSet k0.val ↦
           castEdgeCols (T := pathGraph 3) (r := fun _ ↦ 2)
-            (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2)
+            (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property)
             (witnessTreeTensor.sketchedFactor
-              (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2).symm (S v))) c₁ =
+              (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property).symm (S v))) c₁ =
         witnessTreeTensor.sketchedExtRHS hT k0 S 0 ∧
-      Matrix.multilinearContract (fun v : (pathGraph 3).neighborSet k0.1 ↦
+      Matrix.multilinearContract (fun v : (pathGraph 3).neighborSet k0.val ↦
           castEdgeCols (T := pathGraph 3) (r := fun _ ↦ 2)
-            (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2)
+            (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property)
             (witnessTreeTensor.sketchedFactor
-              (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2).symm (S v))) c₂ =
+              (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property).symm (S v))) c₂ =
         witnessTreeTensor.sketchedExtRHS hT k0 S 0 := by
   intro hT k0 ψ w_nbr S
-  let c₁ : ((v : (pathGraph 3).neighborSet k0.1) → Fin 2) → ℝ := witnessTreeTensor.extCore k0 0
-  let c₂ : ((v : (pathGraph 3).neighborSet k0.1) → Fin 2) → ℝ :=
+  let c₁ : ((v : (pathGraph 3).neighborSet k0.val) → Fin 2) → ℝ := witnessTreeTensor.extCore k0 0
+  let c₂ : ((v : (pathGraph 3).neighborSet k0.val) → Fin 2) → ℝ :=
     fun α ↦ c₁ α + if α ⟨1, adj_one_of_mem_pathThreeVext⟩ = 1 then 1 else 0
   have hne : c₁ ≠ c₂ := fun h ↦ by have h1 := congr_fun h (fun _ ↦ 1); simp [c₂] at h1
-  have hcol1 : ∀ (v : (pathGraph 3).neighborSet k0.1) (β : Fin 2),
+  have hcol1 : ∀ (v : (pathGraph 3).neighborSet k0.val) (β : Fin 2),
       castEdgeCols (T := pathGraph 3) (r := fun _ ↦ 2)
-        (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2)
+        (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property)
         (witnessTreeTensor.sketchedFactor
-          (((pathGraph 3).mem_neighborSet k0.1 v.1).mp v.2).symm (S v)) β 1 = 0 := by
+          (((pathGraph 3).mem_neighborSet k0.val v.val).mp v.property).symm (S v)) β 1 = 0 := by
     intro ⟨v, hv⟩ β
     have hv_adj : (pathGraph 3).Adj 0 v := hv
     have hv1 : v = 1 := by rw [pathGraph_adj] at hv_adj; fin_cases v <;> simp_all [k0]
@@ -1191,76 +1224,76 @@ theorem exists_nonUnique_core_of_rankDeficient_edgeSketch :
     simp only [castEdgeCols_apply, TreeTensor.sketchedFactor_apply, S, pointSketchTensor_def]
     refine Finset.sum_eq_zero fun i_sub _ ↦ ?_
     have h2 : (⟨2, by simp [pathThreeVext]⟩ : pathThreeVext) ∈
-        sideExt (pathGraph 3) pathThreeVext 1 k0.1 := by
+        sideExt (pathGraph 3) pathThreeVext 1 k0.val := by
       rw [mem_sideExt, mem_edgeSide, reachable_iff_reflTransGen]
       exact Relation.ReflTransGen.single
         (deleteEdges_adj.mpr ⟨adj_one_two_pathThree, by simp [k0]⟩)
-    let u2 : sideExt (pathGraph 3) pathThreeVext 1 k0.1 := ⟨⟨2, by simp [pathThreeVext]⟩, h2⟩
+    let u2 : sideExt (pathGraph 3) pathThreeVext 1 k0.val := ⟨⟨2, by simp [pathThreeVext]⟩, h2⟩
     by_cases hi2 : i_sub u2 = 0
-    · have hsub_zero : witnessTreeTensor.subtreeEval 1 k0.1 hv_adj.symm
+    · have hsub_zero : witnessTreeTensor.subtreeEval 1 k0.val hv_adj.symm
           (adjEdgeCast (fun _ ↦ 2) hv_adj 1) i_sub = 0 := by
         rw [TreeTensor.subtreeEval_def]; refine Finset.sum_eq_zero fun α_sub _ ↦ ?_
-        have h1_mem : (1 : Fin 3) ∈ (pathGraph 3).edgeSide 1 k0.1 :=
-          (pathGraph 3).self_mem_edgeSide 1 k0.1
-        let w1 : sideInt (pathGraph 3) pathThreeVext 1 k0.1 :=
+        have h1_mem : (1 : Fin 3) ∈ (pathGraph 3).edgeSide 1 k0.val :=
+          (pathGraph 3).self_mem_edgeSide 1 k0.val
+        let w1 : sideInt (pathGraph 3) pathThreeVext 1 k0.val :=
           ⟨⟨1, by simp [pathThreeVext]⟩, h1_mem⟩
-        have hadj_12 : s((1 : Fin 3), 2) ≠ s(1, k0.1) := by simp [k0]
-        have hne_01 : s((2 : Fin 3), 1) ≠ s(1, k0.1) := by simp [k0]
+        have hadj_12 : s((1 : Fin 3), 2) ≠ s(1, k0.val) := by simp [k0]
+        have hne_01 : s((2 : Fin 3), 1) ≠ s(1, k0.val) := by simp [k0]
         have hbond2 : (restrictSubtreeBond (r := fun _ ↦ 2)
-            (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-            (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-            u2.2 ⟨1, adj_one_two_pathThree.symm⟩).1 =
+            (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+            (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+            u2.property ⟨1, adj_one_two_pathThree.symm⟩).val =
             (restrictSubtreeBond (r := fun _ ↦ 2)
-              (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-              h1_mem ⟨2, adj_one_two_pathThree⟩).1 := by
+              (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+              h1_mem ⟨2, adj_one_two_pathThree⟩).val := by
           rw [restrictSubtreeBond_of_ne (hw := h2) _ _ _ _ hne_01,
             restrictSubtreeBond_of_ne (hw := h1_mem) _ _ _ _ hadj_12]
-          exact congrArg (fun x : sideEdges (pathGraph 3) 1 k0.1 ↦ (α_sub x).1)
+          exact congrArg (fun x : sideEdges (pathGraph 3) 1 k0.val ↦ (α_sub x).val)
             (Subtype.ext (Subtype.ext Sym2.eq_swap))
         by_cases hα : α_sub ⟨⟨s(1, 2), adj_one_two_pathThree⟩,
             mem_sideEdges_of_adj_ne h1_mem adj_one_two_pathThree hadj_12⟩ = 0
-        · have hint0 : witnessTreeTensor.intCore w1.1 (restrictSubtreeBond (r := fun _ ↦ 2)
-              (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-              w1.2) = 0 := by
-            have hk0_eq : s((1 : Fin 3), 0) = s(1, k0.1) := rfl
+        · have hint0 : witnessTreeTensor.intCore w1.val (restrictSubtreeBond (r := fun _ ↦ 2)
+              (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+              w1.property) = 0 := by
+            have hk0_eq : s((1 : Fin 3), 0) = s(1, k0.val) := rfl
             simp only [witnessTreeTensor, w1, ite_eq_right_iff]
             have h0 := restrictSubtreeBond_of_eq (r := fun _ ↦ 2)
-              (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
+              (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
               h1_mem ⟨0, adj_one_zero_pathThree⟩ hk0_eq
             have h2' := restrictSubtreeBond_of_ne (r := fun _ ↦ 2)
-              (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
+              (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
               h1_mem ⟨2, adj_one_two_pathThree⟩ hadj_12
             intro heq
             have hv1 : (restrictSubtreeBond (r := fun _ ↦ 2)
-                (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-                (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-                h1_mem ⟨0, adj_one_zero_pathThree⟩).1 =
+                (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+                (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+                h1_mem ⟨0, adj_one_zero_pathThree⟩).val =
                 (restrictSubtreeBond (r := fun _ ↦ 2)
-                  (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-                  (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-                  h1_mem ⟨2, adj_one_two_pathThree⟩).1 := congrArg Fin.val heq
+                  (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+                  (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+                  h1_mem ⟨2, adj_one_two_pathThree⟩).val := congrArg Fin.val heq
             rw [h0, h2', hα] at hv1; simp at hv1
           rw [Finset.prod_eq_zero (Finset.mem_univ w1) hint0, mul_zero]
-        · have hext0 : witnessTreeTensor.extCore u2.1 (i_sub u2) (restrictSubtreeBond
-              (r := fun _ ↦ 2) (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-              u2.2) = 0 := by
+        · have hext0 : witnessTreeTensor.extCore u2.val (i_sub u2) (restrictSubtreeBond
+              (r := fun _ ↦ 2) (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+              (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+              u2.property) = 0 := by
             have hne0 : (restrictSubtreeBond (r := fun _ ↦ 2)
-                (hvk := ((pathGraph 3).mem_neighborSet k0.1 1).mp hv |>.symm)
-                (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.1 1).mp hv) 1) α_sub
-                u2.2 ⟨1, adj_one_two_pathThree.symm⟩).1 ≠ 0 := by
+                (hvk := ((pathGraph 3).mem_neighborSet k0.val 1).mp hv |>.symm)
+                (adjEdgeCast (fun _ ↦ 2) (((pathGraph 3).mem_neighborSet k0.val 1).mp hv) 1) α_sub
+                u2.property ⟨1, adj_one_two_pathThree.symm⟩).val ≠ 0 := by
               rw [hbond2, restrictSubtreeBond_of_ne _ _ _ _ _ hadj_12]
               exact fun hv0 ↦ hα (Fin.ext hv0)
             simp only [witnessTreeTensor, hi2, ite_eq_right_iff]
             intro heq; exact False.elim (hne0 (congrArg Fin.val heq).symm)
           rw [Finset.prod_eq_zero (Finset.mem_univ u2) hext0, zero_mul]
       rw [hsub_zero, mul_zero]
-    · have hψ : (∏ u : sideExt (pathGraph 3) pathThreeVext 1 k0.1,
-          ψ u.1 (i_sub u) (w_nbr ⟨1, hv⟩ β u)) = 0 :=
+    · have hψ : (∏ u : sideExt (pathGraph 3) pathThreeVext 1 k0.val,
+          ψ u.val (i_sub u) (w_nbr ⟨1, hv⟩ β u)) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ u2) (by simp [ψ, w_nbr, hi2])
       rw [hψ, zero_mul]
   refine ⟨c₁, c₂, hne, ?_, ?_⟩

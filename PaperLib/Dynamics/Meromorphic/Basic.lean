@@ -58,6 +58,12 @@ maps $f : \mathbb{C} \to \widehat{\mathbb{C}}$ represented on $\mathbb{C}$:
   `Dynamics.poleSeriesSummable`, `Dynamics.poleSeriesCriticalExponentOn`,
   `Dynamics.poleSeriesCriticalExponent`, `Dynamics.poleSeriesCriticalExponentLE`,
   `Dynamics.not_poleSeriesSummable_of_nonpos`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -770,19 +776,19 @@ theorem finiteAsymptoticValues_exp : finiteAsymptoticValues Complex.exp = {0} :=
     obtain ⟨T, hT⟩ := Filter.eventually_atTop.mp
       (hdiv (Metric.ball_mem_nhds (1 : ℂ) (by norm_num : (0 : ℝ) < 1 / 2)))
     let I_T := Ici T
-    let L : I_T → ℂ := fun t ↦ Complex.log (Complex.exp (γ t.1) / w)
+    let L : I_T → ℂ := fun t ↦ Complex.log (Complex.exp (γ t.val) / w)
     have hLc : Continuous L := Continuous.clog
-      ((Complex.continuous_exp.comp (hγc.comp continuous_subtype_val)).div_const w)
-      (fun t ↦ hball_slit (hT t.1 t.2))
-    let k : I_T → ℂ := fun t ↦ (γ t.1 - Complex.log w - L t) / (2 * Real.pi * Complex.I)
+      ((Complex.continuous_exp.comp (hγc.comp continuous_subtypeVal)).div_const w)
+      (fun t ↦ hball_slit (hT t.val t.property))
+    let k : I_T → ℂ := fun t ↦ (γ t.val - Complex.log w - L t) / (2 * Real.pi * Complex.I)
     have hkc : Continuous k :=
-      (((hγc.comp continuous_subtype_val).sub continuous_const).sub hLc).div_const _
+      (((hγc.comp continuous_subtypeVal).sub continuous_const).sub hLc).div_const _
     have hk_int : ∀ t : I_T, ∃ n : ℤ, k t = n := fun t ↦ by
-      have hne0 : Complex.exp (γ t.1) / w ≠ 0 :=
+      have hne0 : Complex.exp (γ t.val) / w ≠ 0 :=
         div_ne_zero (Complex.exp_ne_zero _) hw0
-      have hexp1 : Complex.exp (γ t.1 - Complex.log w - L t) = 1 := by
+      have hexp1 : Complex.exp (γ t.val - Complex.log w - L t) = 1 := by
         rw [Complex.exp_sub, Complex.exp_sub, Complex.exp_log hw0, Complex.exp_log hne0]
-        field_simp [hw0, Complex.exp_ne_zero (γ t.1)]
+        field_simp [hw0, Complex.exp_ne_zero (γ t.val)]
       obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp1
       exact ⟨n, by dsimp [k]; rw [hn]; field_simp [Real.pi_ne_zero, Complex.I_ne_zero]⟩
     have hk_loc : IsLocallyConstant k := by
@@ -844,7 +850,7 @@ theorem finiteSingularValues_div_two : finiteSingularValues (fun z : ℂ ↦ z /
   simp only [mem_union, mem_image, mem_ofPred, mem_empty_iff_false, iff_false, not_or]
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hderiv, _⟩
-    have h12 : deriv (fun z : ℂ ↦ z / 2) c = 1 / 2 := by simp
+    have h12 : deriv (fun z : ℂ ↦ z / 2) c = 1 / 2 := ((hasDerivAt_id c).div_const (2 : ℂ)).deriv
     rw [h12] at hderiv; norm_num at hderiv
   · rw [mem_finiteAsymptoticValues_iff_exists_pole_free_curve hm, hd.meroEval_eq]
     rintro ⟨γ, _, hγ_inf, _, hγw⟩
@@ -1096,7 +1102,7 @@ theorem tendsto_norm_cofinite_of_subset_meromorphicPoles {f : ℂ → ℂ} {S : 
   have hfin : (S ∩ Metric.closedBall (0 : ℂ) R).Finite :=
     (finite_meromorphicPoles_inter_closedBall f R).subset (inter_subset_inter_left _ hS)
   exact (hfin.preimage Subtype.coe_injective.injOn).subset fun a ha ↦
-    ⟨a.2, mem_closedBall_zero_iff.mpr (le_of_not_ge ha)⟩
+    ⟨a.property, mem_closedBall_zero_iff.mpr (le_of_not_ge ha)⟩
 
 /-- Pole moduli `‖a‖` diverge to `+∞` along the cofinite filter on `meromorphicPoles f`. -/
 theorem tendsto_norm_cofinite_meromorphicPoles (f : ℂ → ℂ) :
@@ -1416,8 +1422,8 @@ theorem not_poleSeriesSummable_of_nonpos {f : ℂ → ℂ} (hf : MeromorphicOn f
       C ^ t ≤ (poleScale f (a : ℂ) / ‖(a : ℂ)‖ ^ (1 + 1 / (μ : ℝ))) ^ t := by
     filter_upwards [hC] with a ha
     have hden_pos : 0 < ‖(a : ℂ)‖ ^ (1 + 1 / (μ : ℝ)) :=
-      Real.rpow_pos_of_pos (norm_pos_iff.mpr a.2.2) _
-    exact Real.rpow_le_rpow_of_nonpos (div_pos (poleScale_pos hf (hS_sub a.2.1)) hden_pos)
+      Real.rpow_pos_of_pos (norm_pos_iff.mpr a.property.2) _
+    exact Real.rpow_le_rpow_of_nonpos (div_pos (poleScale_pos hf (hS_sub a.property.1)) hden_pos)
       ((div_le_iff₀ hden_pos).mpr ha) ht
   obtain ⟨_, hle, hlt_a⟩ :=
     (hlow.and (hsum.tendsto_cofinite_zero (Iio_mem_nhds (Real.rpow_pos_of_pos hC_pos t)))).exists

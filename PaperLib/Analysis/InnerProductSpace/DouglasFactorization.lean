@@ -64,6 +64,11 @@ Pythagorean norm decomposition, and operator-norm minimality properties of `righ
   `ContinuousLinearMap.opNorm_rightFactorThru_le`,
   `ContinuousLinearMap.opNorm_rightFactorThru_eq_sInf`: support, uniqueness, and minimum-norm
   properties of the reduced right Douglas factor.
+
+## References
+
+* Seppo Hassi, Henk de Snoo, *Lebesgue type decompositions and Radon-Nikodym derivatives for
+  pairs of bounded linear operators*, arXiv:2103.15699 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,13 +236,13 @@ private theorem isClosed_graph_rightFactorThruLinear (A : E →L[𝕜] G) (B : F
     · intro hBy
       ext
       have hdiff : (y : F) - (rightFactorThruLinear A B h x : F) ∈ B.ker ⊓ B.kerᗮ := by
-        refine ⟨?_, Submodule.sub_mem _ y.2 (rightFactorThruLinear A B h x).2⟩
+        refine ⟨?_, Submodule.sub_mem _ y.property (rightFactorThruLinear A B h x).property⟩
         change B ((y : F) - (rightFactorThruLinear A B h x : F)) = 0
         rw [map_sub, hBy, apply_rightFactorThruLinear, sub_self]
       rw [B.ker.orthogonal_disjoint.eq_bot, Submodule.mem_bot, sub_eq_zero] at hdiff
       exact hdiff
   rw [heq]
-  exact isClosed_eq (B.continuous.comp (continuous_subtype_val.comp continuous_snd))
+  exact isClosed_eq (B.continuous.comp (continuous_subtypeVal.comp continuous_snd))
     (A.continuous.comp continuous_fst)
 
 variable [CompleteSpace E]
@@ -261,7 +266,7 @@ theorem rightFactorThru_def (A : E →L[𝕜] G) (B : F →L[𝕜] G) :
       (¬ A.range ≤ B.range → A.rightFactorThru B = 0) := by
   refine ⟨fun h ↦ ⟨fun x ↦ ?_, ?_⟩, fun h ↦ ?_⟩
   · rw [rightFactorThru, dite_eq_left_of_eq_true (eq_true h)]
-    exact (rightFactorThruLinear A B h x).2
+    exact (rightFactorThruLinear A B h x).property
   · ext x
     rw [comp_apply, rightFactorThru, dite_eq_left_of_eq_true (eq_true h)]
     exact apply_rightFactorThruLinear A B h x
@@ -555,7 +560,7 @@ theorem dense_range_invSuccDiagLp :
   ext n
   have hn : invSuccDiagLp u n = 0 := by
     rw [LinearMap.mem_ker, coe_coe] at hu
-    rw [hu, lp.coeFn_zero, Pi.zero_apply]
+    rw [hu, FunLike.coe_zero, Pi.zero_apply]
   rw [invSuccDiagLp_apply, mul_eq_zero] at hn
   have hne : ((n + 1 : 𝕜)⁻¹) ≠ 0 := inv_ne_zero (by exact_mod_cast Nat.succ_ne_zero n)
   exact hn.resolve_left hne

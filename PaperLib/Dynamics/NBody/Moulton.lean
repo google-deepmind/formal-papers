@@ -43,6 +43,11 @@ and closed-form $N = 2$ and Euler $N = 3$ equal-mass configurations.
 - `Dynamics.isCentralConfigWith_triple_neg_zero_self`, `Dynamics.moultonConfig_const_fin_two`,
   `Dynamics.moultonSphereConfig_const_fin_two`, `Dynamics.moultonConfig_const_fin_three`,
   `Dynamics.moultonSphereConfig_const_fin_three`.
+
+## References
+
+* Małgorzata Moczurad, Piotr Zgliczyński, *Central configurations on the plane with $N$ heavy
+  and $k$ light bodies*, arXiv:2109.09110 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -729,7 +734,7 @@ noncomputable def moultonCenteredEquiv (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : 
     · have hcc := (isCentralConfigWith_comp_equiv_iff σ.symm).mpr
         (isCentralConfigWith_moultonConfig hN hmσ hlam)
       rwa [hm_eq] at hcc⟩
-  invFun x := Tuple.sort x.1
+  invFun x := Tuple.sort x.val
   left_inv σ := by
     have hmσ : ∀ i, 0 < (m ∘ σ) i := fun i ↦ hm (σ i)
     have hx_cf : IsCollisionFree (moultonConfig (m ∘ σ) lam ∘ σ.symm) :=
@@ -739,11 +744,12 @@ noncomputable def moultonCenteredEquiv (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : 
       ext i; simp
     rw [hcomp]; exact strictMono_moultonConfig hN hmσ hlam
   right_inv x := by
-    ext i; set σ : Equiv.Perm (Fin N) := Tuple.sort x.1
+    ext i; set σ : Equiv.Perm (Fin N) := Tuple.sort x.val
     have hmσ : ∀ j, 0 < (m ∘ σ) j := fun j ↦ hm (σ j)
-    have heq : x.1 ∘ σ = moultonConfig (m ∘ σ) lam :=
-      (eq_moultonConfig_iff hN hmσ hlam).mpr ⟨x.2.2.isCollisionFree.strictMono_comp_sort,
-        by rw [barycenter_comp_equiv, x.2.1], (isCentralConfigWith_comp_equiv_iff σ).mpr x.2.2⟩
+    have heq : x.val ∘ σ = moultonConfig (m ∘ σ) lam :=
+      (eq_moultonConfig_iff hN hmσ hlam).mpr ⟨x.property.2.isCollisionFree.strictMono_comp_sort,
+        by rw [barycenter_comp_equiv, x.property.1],
+          (isCentralConfigWith_comp_equiv_iff σ).mpr x.property.2⟩
     simpa [Function.comp_apply] using (congr_fun heq (σ.symm i)).symm
 
 @[simp, grind =]
@@ -755,7 +761,7 @@ lemma moultonCenteredEquiv_apply (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : ∀ i,
 lemma moultonCenteredEquiv_symm_apply (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : ∀ i, 0 < m i)
     {lam : ℝ} (hlam : 0 < lam)
     (x : { x : Fin N → ℝ // barycenter m x = 0 ∧ IsCentralConfigWith m x lam }) :
-    (moultonCenteredEquiv hN hm hlam).symm x = Tuple.sort x.1 := by rfl
+    (moultonCenteredEquiv hN hm hlam).symm x = Tuple.sort x.val := by rfl
 
 /-- **Moulton's unit-sphere bijection**: for `2 ≤ N` and positive masses `m`, the map sending each
 ordering permutation `σ : Equiv.Perm (Fin N)` to `moultonSphereConfig (m ∘ σ) ∘ σ.symm` is an
@@ -769,7 +775,7 @@ noncomputable def moultonSphereEquiv (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : �
     have hcc := (isCentralConfiguration_comp_equiv_iff σ.symm).mpr
       (isCentralConfiguration_moultonSphereConfig hN hmσ)
     rwa [hm_eq] at hcc⟩
-  invFun s := Tuple.sort s.1
+  invFun s := Tuple.sort s.val
   left_inv σ := by
     have hmσ : ∀ i, 0 < (m ∘ σ) i := fun i ↦ hm (σ i)
     have hs_cf : IsCollisionFree (moultonSphereConfig (m ∘ σ) ∘ σ.symm) :=
@@ -780,11 +786,11 @@ noncomputable def moultonSphereEquiv (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : �
       ext i; simp
     rw [hcomp]; exact strictMono_moultonSphereConfig hN hmσ
   right_inv s := by
-    ext i; set σ : Equiv.Perm (Fin N) := Tuple.sort s.1
+    ext i; set σ : Equiv.Perm (Fin N) := Tuple.sort s.val
     have hmσ : ∀ j, 0 < (m ∘ σ) j := fun j ↦ hm (σ j)
-    have heq : s.1 ∘ σ = moultonSphereConfig (m ∘ σ) :=
-      (eq_moultonSphereConfig_iff hN hmσ).mpr ⟨s.2.isCollisionFree.strictMono_comp_sort,
-        (isCentralConfiguration_comp_equiv_iff σ).mpr s.2⟩
+    have heq : s.val ∘ σ = moultonSphereConfig (m ∘ σ) :=
+      (eq_moultonSphereConfig_iff hN hmσ).mpr ⟨s.property.isCollisionFree.strictMono_comp_sort,
+        (isCentralConfiguration_comp_equiv_iff σ).mpr s.property⟩
     simpa [Function.comp_apply] using (congr_fun heq (σ.symm i)).symm
 
 @[simp, grind =]
@@ -795,7 +801,7 @@ lemma moultonSphereEquiv_apply (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : ∀ i, 0
 @[simp, grind =]
 lemma moultonSphereEquiv_symm_apply (hN : 2 ≤ N) {m : Fin N → ℝ} (hm : ∀ i, 0 < m i)
     (s : { s : Fin N → ℝ // IsCentralConfiguration m s }) :
-    (moultonSphereEquiv hN hm).symm s = Tuple.sort s.1 := by rfl
+    (moultonSphereEquiv hN hm).symm s = Tuple.sort s.val := by rfl
 
 /-- Finiteness of the set of centered collinear central configurations for `2 ≤ N`, positive masses
 `m`, and `lam > 0`. -/

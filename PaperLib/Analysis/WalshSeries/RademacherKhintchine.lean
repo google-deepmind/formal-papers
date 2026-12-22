@@ -33,6 +33,11 @@ Tonelli-integrated finite-horizon bounds for conjugate dyadic martingale transfo
   `MeasureTheory.exists_walshRademacher_khintchine`.
 * `MeasureTheory.DyadicMartingale.lintegral_eLpNorm_conjTransform_ge`,
   `MeasureTheory.DyadicMartingale.lintegral_eLpNorm_conjTransform_le`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section

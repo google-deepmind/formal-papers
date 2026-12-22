@@ -47,6 +47,8 @@ arithmeticity criterion in `PaperLib.RepresentationTheory.NicholsAlgebra.Classic
   Invent. Math. **164** (2006), 175–188.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table C, Rows 3–6.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,8 +131,8 @@ private lemma units_neg_inv_ne_one_of_sq_ne_one {K : Type*} [Field K] {q : Kˣ}
 private def typeBBasis {m : ℕ} (_hm : 2 ≤ m) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) :
     Fin m → (Fin m → ℤ) :=
   fun k ↦
-    if hk : k.1 + 1 < m then
-      sgnInt (τ k) • stdVec (π k) - sgnInt (τ ⟨k.1 + 1, hk⟩) • stdVec (π ⟨k.1 + 1, hk⟩)
+    if hk : k.val + 1 < m then
+      sgnInt (τ k) • stdVec (π k) - sgnInt (τ ⟨k.val + 1, hk⟩) • stdVec (π ⟨k.val + 1, hk⟩)
     else
       sgnInt (τ k) • stdVec (π k)
 
@@ -141,7 +143,7 @@ private lemma typeBBasis_mem_coordBox {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm 
   simp only [typeBBasis]
   split_ifs with hk
   · have h1 := sgnInt_bounds (τ k)
-    have h2 := sgnInt_bounds (τ ⟨k.1 + 1, hk⟩)
+    have h2 := sgnInt_bounds (τ ⟨k.val + 1, hk⟩)
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, stdVec_apply]
     split_ifs <;> omega
   · have h1 := sgnInt_bounds (τ k)
@@ -150,7 +152,7 @@ private lemma typeBBasis_mem_coordBox {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm 
 
 private lemma typeBBasis_apply_eq_zero {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm (Fin m))
     (τ : Fin m → Bool) {j a : Fin m} (h1 : a ≠ π j)
-    (h2 : ∀ hj : j.1 + 1 < m, a ≠ π ⟨j.1 + 1, hj⟩) :
+    (h2 : ∀ hj : j.val + 1 < m, a ≠ π ⟨j.val + 1, hj⟩) :
     typeBBasis hm π τ j a = 0 := by
   simp only [typeBBasis]
   split_ifs with hj
@@ -158,14 +160,14 @@ private lemma typeBBasis_apply_eq_zero {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm
   · simp [stdVec, h1]
 
 private lemma dot_typeBBasis_disjoint {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm (Fin m))
-    (τ : Fin m → Bool) {i j : Fin m} (hij : i ≠ j) (h1 : j.1 ≠ i.1 + 1) (h2 : i.1 ≠ j.1 + 1)
+    (τ : Fin m → Bool) {i j : Fin m} (hij : i ≠ j) (h1 : j.val ≠ i.val + 1) (h2 : i.val ≠ j.val + 1)
     (a : Fin m) :
     typeBBasis hm π τ i a * typeBBasis hm π τ j a = 0 := by
   by_cases ha1 : a = π i
   · subst ha1
     rw [typeBBasis_apply_eq_zero hm π τ (j := j) (fun h ↦ hij (π.injective h))
       (fun hj h ↦ h2 (congrArg Fin.val (π.injective h))), mul_zero]
-  · by_cases ha2 : ∃ hi : i.1 + 1 < m, a = π ⟨i.1 + 1, hi⟩
+  · by_cases ha2 : ∃ hi : i.val + 1 < m, a = π ⟨i.val + 1, hi⟩
     · rcases ha2 with ⟨hi, rfl⟩
       rw [typeBBasis_apply_eq_zero hm π τ (j := j)
         (fun h ↦ h1 (congrArg Fin.val (π.injective h)).symm)
@@ -174,17 +176,17 @@ private lemma dot_typeBBasis_disjoint {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm 
     · rw [typeBBasis_apply_eq_zero hm π τ (j := i) ha1 (fun hi h ↦ ha2 ⟨hi, h⟩), zero_mul]
 
 private lemma typeBBasis_coord_mul_adj_succ {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm (Fin m))
-    (τ : Fin m → Bool) {i j : Fin m} (h1 : j.1 = i.1 + 1) (a : Fin m) :
+    (τ : Fin m → Bool) {i j : Fin m} (h1 : j.val = i.val + 1) (a : Fin m) :
     typeBBasis hm π τ i a * typeBBasis hm π τ j a = if a = π j then -1 else 0 := by
-  have hi : i.1 + 1 < m := by omega
-  have hjeq : (⟨i.1 + 1, hi⟩ : Fin m) = j := Fin.ext h1.symm
+  have hi : i.val + 1 < m := by omega
+  have hjeq : (⟨i.val + 1, hi⟩ : Fin m) = j := Fin.ext h1.symm
   have hne_ij : π i ≠ π j := fun h ↦ by
     have := congrArg Fin.val (π.injective h); omega
   by_cases haj : a = π j
   · subst haj
     simp only [typeBBasis, hi, ↓reduceDIte, hjeq, ↓reduceIte]
     split_ifs with hj
-    · have hne_jj' : π j ≠ π ⟨j.1 + 1, hj⟩ := fun h ↦ by
+    · have hne_jj' : π j ≠ π ⟨j.val + 1, hj⟩ := fun h ↦ by
         have := congrArg Fin.val (π.injective h); dsimp at this; omega
       simp [stdVec, hne_ij.symm, hne_jj', sgnInt_mul_self]
     · simp [stdVec, hne_ij.symm, sgnInt_mul_self]
@@ -192,7 +194,7 @@ private lemma typeBBasis_coord_mul_adj_succ {m : ℕ} (hm : 2 ≤ m) (π : Equiv
     split_ifs with hj
     · by_cases hai : a = π i
       · subst hai
-        have hne_ij' : π i ≠ π ⟨j.1 + 1, hj⟩ := fun h ↦ by
+        have hne_ij' : π i ≠ π ⟨j.val + 1, hj⟩ := fun h ↦ by
           have := congrArg Fin.val (π.injective h); dsimp at this; omega
         simp [stdVec, hne_ij, hne_ij']
       · simp [stdVec, hai, haj]
@@ -218,7 +220,7 @@ private lemma typeBBasis_id_injective {m : ℕ} (hm : 2 ≤ m) :
       · have hlt : (0 : ℕ) + 1 < m := by omega
         simpa [typeBBasis, hlt, sgnInt, stdVec, Fin.ext_iff] using h0
       · intro k _ hk
-        have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+        have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
         simp only [typeBBasis]
         split_ifs <;> simp [sgnInt, stdVec, Fin.ext_iff, Ne.symm hk0]
       · intro h; exact absurd (Finset.mem_univ _) h
@@ -244,8 +246,8 @@ private lemma typeBBasis_id_injective {m : ℕ} (hm : 2 ≤ m) :
             · subst hj2
               simp only [typeBBasis, hj1, hkm, ↓reduceDIte, ↓reduceIte]
               simp [sgnInt, stdVec, Fin.ext_iff]
-            · have h1 : k + 1 ≠ j.1 := fun h ↦ hj1 (Fin.ext h.symm)
-              have h2 : j.1 ≠ k := fun h ↦ hj2 (Fin.ext h)
+            · have h1 : k + 1 ≠ j.val := fun h ↦ hj1 (Fin.ext h.symm)
+              have h2 : j.val ≠ k := fun h ↦ hj2 (Fin.ext h)
               simp only [typeBBasis, hj1, hj2, ↓reduceIte, sub_self]
               split_ifs
               · simp [sgnInt, stdVec, Fin.ext_iff, h1, Ne.symm h2]
@@ -255,23 +257,23 @@ private lemma typeBBasis_id_injective {m : ℕ} (hm : 2 ≤ m) :
       rw [hsum, hkprev, sub_zero] at ha
       exact ha
   ext k
-  exact hzero k.1 k.2
+  exact hzero k.val k.isLt
 
 private def typeBCartanExpected (m : ℕ) (i j : Fin m) : ℤ :=
-  if i.1 + 1 < m then
-    if j.1 = i.1 + 1 ∨ i.1 = j.1 + 1 then -1 else 0
+  if i.val + 1 < m then
+    if j.val = i.val + 1 ∨ i.val = j.val + 1 then -1 else 0
   else
-    if j.1 = m - 2 then -2 else 0
+    if j.val = m - 2 then -2 else 0
 
 private lemma typeBBasis_reflect_lt {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (χ : LatticeBicharacter (Fin m → ℤ) Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i : Fin m} (hi : i.1 + 1 < m)
+    {i : Fin m} (hi : i.val + 1 < m)
     (hcartan : ∀ j : Fin m, i ≠ j →
       braidedCartanInt (valMatrix (bicharMatrix χ (typeBBasis hm π τ))) i j =
         typeBCartanExpected m i j) :
     reflectBasis χ (typeBBasis hm π τ) i =
-      typeBBasis hm (π * Equiv.swap i ⟨i.1 + 1, hi⟩) (τ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩) := by
-  let i' : Fin m := ⟨i.1 + 1, hi⟩
+      typeBBasis hm (π * Equiv.swap i ⟨i.val + 1, hi⟩) (τ ∘ Equiv.swap i ⟨i.val + 1, hi⟩) := by
+  let i' : Fin m := ⟨i.val + 1, hi⟩
   let σ : Equiv.Perm (Fin m) := Equiv.swap i i'
   funext j
   rw [reflectBasis_apply]
@@ -287,12 +289,12 @@ private lemma typeBBasis_reflect_lt {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ 
     funext a; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
   · have hij : i ≠ j := Ne.symm hji
     rw [hcartan j hij, typeBCartanExpected, ite_eq_left hi]
-    by_cases h1 : j.1 = i.1 + 1
+    by_cases h1 : j.val = i.val + 1
     · have hji' : j = i' := Fin.ext h1
       simp only [h1, true_or, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add]
       have hsj : σ j = i := by rw [hji']; exact Equiv.swap_apply_right i i'
-      by_cases hj : j.1 + 1 < m
-      · let j' : Fin m := ⟨j.1 + 1, hj⟩
+      by_cases hj : j.val + 1 < m
+      · let j' : Fin m := ⟨j.val + 1, hj⟩
         have hj'ne1 : j' ≠ i := fun h ↦ by
           have := congrArg Fin.val h; dsimp [j'] at this; omega
         have hj'ne2 : j' ≠ i' := fun h ↦ by
@@ -310,21 +312,21 @@ private lemma typeBBasis_reflect_lt {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ 
           sgnInt (τ (σ j)) • stdVec (π (σ j))
         rw [hsj, hji']
         funext a; simp only [Pi.add_apply, Pi.sub_apply]; ring
-    · by_cases h2 : i.1 = j.1 + 1
-      · have hj : j.1 + 1 < m := by omega
-        have hj'eq : (⟨j.1 + 1, hj⟩ : Fin m) = i := Fin.ext h2.symm
+    · by_cases h2 : i.val = j.val + 1
+      · have hj : j.val + 1 < m := by omega
+        have hj'eq : (⟨j.val + 1, hj⟩ : Fin m) = i := Fin.ext h2.symm
         have hjne2 : j ≠ i' := fun h ↦ by
           have := congrArg Fin.val h; dsimp [i'] at this; omega
         have hsj : σ j = j := Equiv.swap_apply_of_ne_of_ne hji hjne2
-        have hsj' : σ ⟨j.1 + 1, hj⟩ = i' := by rw [hj'eq]; exact Equiv.swap_apply_left i i'
-        have hcond : j.1 = i.1 + 1 ∨ i.1 = j.1 + 1 := Or.inr h2
+        have hsj' : σ ⟨j.val + 1, hj⟩ = i' := by rw [hj'eq]; exact Equiv.swap_apply_left i i'
+        have hcond : j.val = i.val + 1 ∨ i.val = j.val + 1 := Or.inr h2
         simp only [hcond, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add,
           typeBBasis, hi, hj, ↓reduceDIte, Equiv.Perm.mul_apply, Function.comp_apply]
         change (sgnInt (τ j) • stdVec (π j) -
-              sgnInt (τ ⟨j.1 + 1, hj⟩) • stdVec (π ⟨j.1 + 1, hj⟩)) +
+              sgnInt (τ ⟨j.val + 1, hj⟩) • stdVec (π ⟨j.val + 1, hj⟩)) +
             (sgnInt (τ i) • stdVec (π i) - sgnInt (τ i') • stdVec (π i')) =
           sgnInt (τ (σ j)) • stdVec (π (σ j)) -
-            sgnInt (τ (σ ⟨j.1 + 1, hj⟩)) • stdVec (π (σ ⟨j.1 + 1, hj⟩))
+            sgnInt (τ (σ ⟨j.val + 1, hj⟩)) • stdVec (π (σ ⟨j.val + 1, hj⟩))
         rw [hsj, hsj', hj'eq]
         funext a; simp only [Pi.add_apply, Pi.sub_apply]; ring
       · simp only [h1, h2, or_self, ↓reduceIte, zero_smul, sub_zero]
@@ -332,28 +334,28 @@ private lemma typeBBasis_reflect_lt {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ 
         have hsj : σ j = j := Equiv.swap_apply_of_ne_of_ne hji hjne2
         simp only [typeBBasis, Equiv.Perm.mul_apply, Function.comp_apply]
         split_ifs with hj
-        · have hj'ne1 : (⟨j.1 + 1, hj⟩ : Fin m) ≠ i := fun h ↦ h2 (congrArg Fin.val h).symm
-          have hj'ne2 : (⟨j.1 + 1, hj⟩ : Fin m) ≠ i' := fun h ↦ by
+        · have hj'ne1 : (⟨j.val + 1, hj⟩ : Fin m) ≠ i := fun h ↦ h2 (congrArg Fin.val h).symm
+          have hj'ne2 : (⟨j.val + 1, hj⟩ : Fin m) ≠ i' := fun h ↦ by
             have := congrArg Fin.val h; dsimp [i'] at this; omega
-          have hsj' : σ ⟨j.1 + 1, hj⟩ = ⟨j.1 + 1, hj⟩ :=
+          have hsj' : σ ⟨j.val + 1, hj⟩ = ⟨j.val + 1, hj⟩ :=
             Equiv.swap_apply_of_ne_of_ne hj'ne1 hj'ne2
           change sgnInt (τ j) • stdVec (π j) -
-              sgnInt (τ ⟨j.1 + 1, hj⟩) • stdVec (π ⟨j.1 + 1, hj⟩) =
+              sgnInt (τ ⟨j.val + 1, hj⟩) • stdVec (π ⟨j.val + 1, hj⟩) =
             sgnInt (τ (σ j)) • stdVec (π (σ j)) -
-              sgnInt (τ (σ ⟨j.1 + 1, hj⟩)) • stdVec (π (σ ⟨j.1 + 1, hj⟩))
+              sgnInt (τ (σ ⟨j.val + 1, hj⟩)) • stdVec (π (σ ⟨j.val + 1, hj⟩))
           rw [hsj, hsj']
         · change sgnInt (τ j) • stdVec (π j) = sgnInt (τ (σ j)) • stdVec (π (σ j))
           rw [hsj]
 
 private lemma typeBBasis_reflect_last {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (χ : LatticeBicharacter (Fin m → ℤ) Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i : Fin m} (hi : ¬ i.1 + 1 < m)
+    {i : Fin m} (hi : ¬ i.val + 1 < m)
     (hcartan : ∀ j : Fin m, i ≠ j →
       braidedCartanInt (valMatrix (bicharMatrix χ (typeBBasis hm π τ))) i j =
         typeBCartanExpected m i j) :
     reflectBasis χ (typeBBasis hm π τ) i =
       typeBBasis hm π (Function.update τ i (!τ i)) := by
-  have hi_val : i.1 = m - 1 := by omega
+  have hi_val : i.val = m - 1 := by omega
   funext j
   rw [reflectBasis_apply]
   by_cases hji : j = i
@@ -364,19 +366,19 @@ private lemma typeBBasis_reflect_last {K : Type*} [Field K] {m : ℕ} (hm : 2 �
     split_ifs <;> ring
   · have hij : i ≠ j := Ne.symm hji
     rw [hcartan j hij, typeBCartanExpected, ite_eq_right hi]
-    have hj : j.1 + 1 < m := by
-      have : j.1 ≠ i.1 := Fin.val_ne_of_ne hji
+    have hj : j.val + 1 < m := by
+      have : j.val ≠ i.val := Fin.val_ne_of_ne hji
       omega
-    by_cases h2 : j.1 = m - 2
+    by_cases h2 : j.val = m - 2
     · rw [ite_eq_left h2]
-      have hj'eq : (⟨j.1 + 1, hj⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
+      have hj'eq : (⟨j.val + 1, hj⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
       simp only [typeBBasis, hi, hj, ↓reduceDIte, Function.update_of_ne hji, hj'eq,
         Function.update_self, sgnInt_not]
       funext a
       simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       ring
     · rw [ite_eq_right h2]
-      have hj'ne : (⟨j.1 + 1, hj⟩ : Fin m) ≠ i := fun h ↦ by
+      have hj'ne : (⟨j.val + 1, hj⟩ : Fin m) ≠ i := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
       simp only [zero_smul, sub_zero, typeBBasis, hj, ↓reduceDIte,
         Function.update_of_ne hji, Function.update_of_ne hj'ne]
@@ -406,8 +408,8 @@ private lemma isArithmeticBraiding_typeB {K : Type*} [Field K] {m : ℕ} (hm : 2
     · subst hij; exact isAdmissibleAt_self _ _
     · exact (hcartan π τ i j hij).1
   · rintro _ ⟨π, τ, rfl⟩ i
-    by_cases hi : i.1 + 1 < m
-    · exact ⟨π * Equiv.swap i ⟨i.1 + 1, hi⟩, τ ∘ Equiv.swap i ⟨i.1 + 1, hi⟩,
+    by_cases hi : i.val + 1 < m
+    · exact ⟨π * Equiv.swap i ⟨i.val + 1, hi⟩, τ ∘ Equiv.swap i ⟨i.val + 1, hi⟩,
         typeBBasis_reflect_lt hm χ π τ hi (fun j hij ↦ (hcartan π τ i j hij).2)⟩
     · exact ⟨π, Function.update τ i (!τ i),
         typeBBasis_reflect_last hm χ π τ hi (fun j hij ↦ (hcartan π τ i j hij).2)⟩
@@ -417,34 +419,34 @@ private lemma isArithmeticBraiding_typeB_of_edge {K : Type*} [Field K] {m : ℕ}
     (hdiag : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i : Fin m),
       χ (typeBBasis hm π τ i) (typeBBasis hm π τ i) ≠ 1)
     (hedge_succ : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i j : Fin m),
-      j.1 = i.1 + 1 →
+      j.val = i.val + 1 →
         mutualBraiding (bicharMatrix χ (typeBBasis hm π τ)) i j = edgeVal (π j))
     (hedge_disj : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i j : Fin m),
-      i ≠ j → j.1 ≠ i.1 + 1 → i.1 ≠ j.1 + 1 →
+      i ≠ j → j.val ≠ i.val + 1 → i.val ≠ j.val + 1 →
         mutualBraiding (bicharMatrix χ (typeBBasis hm π τ)) i j = 1)
     (hedge_ne : ∀ a : Fin m, edgeVal a ≠ 1)
     (hcartan_lt : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i : Fin m)
-      (hi : i.1 + 1 < m) (b : Fin m), (b = π i ∨ b = π ⟨i.1 + 1, hi⟩) →
+      (hi : i.val + 1 < m) (b : Fin m), (b = π i ∨ b = π ⟨i.val + 1, hi⟩) →
         let d := χ (typeBBasis hm π τ i) (typeBBasis hm π τ i)
         d * edgeVal b = 1 ∨ d ^ 2 = 1)
     (hcartan_last : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i : Fin m),
-      ¬ i.1 + 1 < m →
+      ¬ i.val + 1 < m →
         let d := χ (typeBBasis hm π τ i) (typeBBasis hm π τ i)
         let e := edgeVal (π i)
         d ^ 2 ≠ 1 ∧ d * e ≠ 1 ∧ (d ^ 3 = 1 ∨ d ^ 2 * e = 1)) :
     IsArithmeticBraiding (bicharMatrix χ (typeBBasis hm 1 (fun _ ↦ false))) := by
   refine isArithmeticBraiding_typeB hm χ hdiag fun π τ i j hij ↦ ?_
   have hdi : bicharMatrix χ (typeBBasis hm π τ) i i ≠ 1 := hdiag π τ i
-  by_cases hi : i.1 + 1 < m
+  by_cases hi : i.val + 1 < m
   · rw [typeBCartanExpected, ite_eq_left hi]
-    by_cases h1 : j.1 = i.1 + 1
-    · have hjeq : (⟨i.1 + 1, hi⟩ : Fin m) = j := Fin.ext h1.symm
+    by_cases h1 : j.val = i.val + 1
+    · have hjeq : (⟨i.val + 1, hi⟩ : Fin m) = j := Fin.ext h1.symm
       have hedge := hedge_succ π τ i j h1
       rw [ite_eq_left (Or.inl h1)]
       rcases hcartan_lt π τ i hi (π j) (Or.inr (congrArg π hjeq.symm)) with hmul | hsq
       · exact cartan_neg_one_of_mul_eq_one hij hdi (hedge ▸ hedge_ne (π j)) (hedge ▸ hmul)
       · exact cartan_neg_one_of_sq_eq_one hij hdi (hedge ▸ hedge_ne (π j)) hsq
-    · by_cases h2 : i.1 = j.1 + 1
+    · by_cases h2 : i.val = j.val + 1
       · have hedge : mutualBraiding (bicharMatrix χ (typeBBasis hm π τ)) i j = edgeVal (π i) := by
           rw [mutualBraiding_symm]; exact hedge_succ π τ j i h2
         rw [ite_eq_left (Or.inr h2)]
@@ -454,8 +456,8 @@ private lemma isArithmeticBraiding_typeB_of_edge {K : Type*} [Field K] {m : ℕ}
       · rw [ite_eq_right (not_or.mpr ⟨h1, h2⟩)]
         exact cartan_zero_of_edge_one hij hdi (hedge_disj π τ i j hij h1 h2)
   · rw [typeBCartanExpected, ite_eq_right hi]
-    have hi_val : i.1 = m - 1 := by omega
-    by_cases h2 : j.1 = m - 2
+    have hi_val : i.val = m - 1 := by omega
+    by_cases h2 : j.val = m - 2
     · rw [ite_eq_left h2]
       have hedge : mutualBraiding (bicharMatrix χ (typeBBasis hm π τ)) i j = edgeVal (π i) := by
         rw [mutualBraiding_symm]; exact hedge_succ π τ j i (by omega)
@@ -466,10 +468,10 @@ private lemma isArithmeticBraiding_typeB_of_edge {K : Type*} [Field K] {m : ℕ}
       exact cartan_zero_of_edge_one hij hdi (hedge_disj π τ i j hij (by omega) (by omega))
 
 private lemma simpleChainGDD_vertexLabel_eq_of_lt {K : Type*} [Field K] {n : ℕ}
-    {p : Kˣ} (hp : p ≠ 1) (S : Finset (Fin n)) {k : Fin n} (hk : k.1 + 1 < n) :
+    {p : Kˣ} (hp : p ≠ 1) (S : Finset (Fin n)) {k : Fin n} (hk : k.val + 1 < n) :
     (simpleChainGDD n p S).vertexLabel k =
-      if (k ∈ S ↔ (⟨k.1 + 1, hk⟩ : Fin n) ∈ S) then
-        if (⟨k.1 + 1, hk⟩ : Fin n) ∈ S then p⁻¹ else p
+      if (k ∈ S ↔ (⟨k.val + 1, hk⟩ : Fin n) ∈ S) then
+        if (⟨k.val + 1, hk⟩ : Fin n) ∈ S then p⁻¹ else p
       else -1 := by
   rw [simpleChainGDD_vertexLabel_of_lt p S hk]
   have hp_inv : p = p⁻¹ → p = -1 := by
@@ -479,7 +481,7 @@ private lemma simpleChainGDD_vertexLabel_eq_of_lt {K : Type*} [Field K] {n : ℕ
     rcases sq_eq_one_iff.mp hsq with h1 | hm1
     · exact absurd (Units.ext h1) hp
     · exact Units.ext hm1
-  by_cases h1 : k ∈ S <;> by_cases h2 : (⟨k.1 + 1, hk⟩ : Fin n) ∈ S
+  by_cases h1 : k ∈ S <;> by_cases h2 : (⟨k.val + 1, hk⟩ : Fin n) ∈ S
   · simp [h1, h2]
   · dsimp only
     simp only [h1, h2, ↓reduceIte, iff_false, not_true_eq_false]
@@ -498,60 +500,60 @@ private lemma simpleChainGDD_vertexLabel_eq_of_lt {K : Type*} [Field K] {n : ℕ
 private lemma ofBraiding_bichar_eq_of_simpleChain_attach {K : Type*} [Field K] {m : ℕ}
     (hm : 2 ≤ m) (χ : LatticeBicharacter (Fin m → ℤ) Kˣ)
     {p eR dR : Kˣ} {S : Finset (Fin (m - 1))} {D : GeneralizedDynkinDiagram (Fin m) Kˣ}
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) p S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) p S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = dR)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) p S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) p S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = eR)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1)
-    (hdiag_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1)
+    (hdiag_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
       χ (typeBBasis hm 1 (fun _ ↦ false) k) (typeBBasis hm 1 (fun _ ↦ false) k) =
-        (simpleChainGDD (m - 1) p S).vertexLabel ⟨k.1, hk⟩)
+        (simpleChainGDD (m - 1) p S).vertexLabel ⟨k.val, hk⟩)
     (hdiag_last :
       χ (typeBBasis hm 1 (fun _ ↦ false) ⟨m - 1, by omega⟩)
         (typeBBasis hm 1 (fun _ ↦ false) ⟨m - 1, by omega⟩) = dR)
-    (hedge_succ : ∀ i j : Fin m, (hj : j.1 < m - 1) → j.1 = i.1 + 1 →
+    (hedge_succ : ∀ i j : Fin m, (hj : j.val < m - 1) → j.val = i.val + 1 →
       mutualBraiding (bicharMatrix χ (typeBBasis hm 1 (fun _ ↦ false))) i j =
-        if (⟨j.1, hj⟩ : Fin (m - 1)) ∈ S then p else p⁻¹)
+        if (⟨j.val, hj⟩ : Fin (m - 1)) ∈ S then p else p⁻¹)
     (hedge_attach :
       mutualBraiding (bicharMatrix χ (typeBBasis hm 1 (fun _ ↦ false)))
         ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = eR)
-    (hedge_disj : ∀ i j : Fin m, i ≠ j → j.1 ≠ i.1 + 1 → i.1 ≠ j.1 + 1 →
+    (hedge_disj : ∀ i j : Fin m, i ≠ j → j.val ≠ i.val + 1 → i.val ≠ j.val + 1 →
       mutualBraiding (bicharMatrix χ (typeBBasis hm 1 (fun _ ↦ false))) i j = 1) :
     ofBraiding (bicharMatrix χ (typeBBasis hm 1 (fun _ ↦ false))) = D := by
   refine GeneralizedDynkinDiagram.ext (funext fun k ↦ ?_) (funext₂ fun i j ↦ ?_)
   · rw [ofBraiding_vertexLabel, bicharMatrix_apply]
-    by_cases hk : k.1 < m - 1
+    by_cases hk : k.val < m - 1
     · rw [hv_lt k hk, hdiag_lt k hk]
     · have hkeq : k = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hkeq, hv_last, hdiag_last]
   · by_cases hij : i = j
     · subst hij; simp
     · rw [ofBraiding_edgeLabel_of_ne _ hij]
-      by_cases hi : i.1 < m - 1
-      · by_cases hj : j.1 < m - 1
+      by_cases hi : i.val < m - 1
+      · by_cases hj : j.val < m - 1
         · rw [he_lt i j hi hj]
-          by_cases h1 : j.1 = i.1 + 1
+          by_cases h1 : j.val = i.val + 1
           · rw [simpleChainGDD_edgeLabel_succ p S h1, hedge_succ i j hj h1]
-          · by_cases h2 : i.1 = j.1 + 1
+          · by_cases h2 : i.val = j.val + 1
             · rw [(simpleChainGDD (m - 1) p S).edgeLabel_symm,
                 simpleChainGDD_edgeLabel_succ p S h2, mutualBraiding_symm, hedge_succ j i hi h2]
             · rw [simpleChainGDD_edgeLabel_of_not_adj p S h1 h2]
               exact hedge_disj i j hij h1 h2
         · have hjeq : j = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
           rw [hjeq]
-          by_cases hi2 : i.1 < m - 2
+          by_cases hi2 : i.val < m - 2
           · rw [he_other i hi2]
             exact hedge_disj i ⟨m - 1, by omega⟩ (hjeq ▸ hij) (by dsimp; omega) (by dsimp; omega)
           · have hieq : i = ⟨m - 2, by omega⟩ := Fin.ext (by dsimp; omega)
             rw [hieq, he_attach, hedge_attach]
       · have hieq : i = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
-        have hj : j.1 < m - 1 := by
-          have : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+        have hj : j.val < m - 1 := by
+          have : i.val ≠ j.val := Fin.val_ne_of_ne hij
           omega
         rw [hieq, D.edgeLabel_symm, mutualBraiding_symm]
-        by_cases hj2 : j.1 < m - 2
+        by_cases hj2 : j.val < m - 2
         · rw [he_other j hj2]
           exact hedge_disj j ⟨m - 1, by omega⟩ (Ne.symm (hieq ▸ hij))
             (by dsimp; omega) (by dsimp; omega)
@@ -638,17 +640,17 @@ private lemma typeBUnit_mul_or_sq {K : Type*} [CommRing K] {N : ℕ} (q : Kˣ) (
 private lemma typeBBasis_diag_of_diagBichar {K : Type*} [CommRing K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (k : Fin m) :
     diagBichar u (typeBBasis hm π τ k) (typeBBasis hm π τ k) =
-      if hk : k.1 + 1 < m then u (π k) * u (π ⟨k.1 + 1, hk⟩) else u (π k) := by
+      if hk : k.val + 1 < m then u (π k) * u (π ⟨k.val + 1, hk⟩) else u (π k) := by
   simp only [typeBBasis]
   split_ifs with hk
-  · have hne : π k ≠ π ⟨k.1 + 1, hk⟩ := fun h ↦ by
+  · have hne : π k ≠ π ⟨k.val + 1, hk⟩ := fun h ↦ by
       have := congrArg Fin.val (π.injective h); dsimp at this; omega
-    exact diagBichar_diff_self u hne (τ k) (τ ⟨k.1 + 1, hk⟩)
+    exact diagBichar_diff_self u hne (τ k) (τ ⟨k.val + 1, hk⟩)
   · exact diagBichar_single_self u (π k) (τ k)
 
 private lemma typeBBasis_adj_succ_diag {K : Type*} [CommRing K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i j : Fin m} (h1 : j.1 = i.1 + 1) :
+    {i j : Fin m} (h1 : j.val = i.val + 1) :
     diagBichar u (typeBBasis hm π τ i) (typeBBasis hm π τ j) = (u (π j))⁻¹ := by
   change ∏ a : Fin m, u a ^ (typeBBasis hm π τ i a * typeBBasis hm π τ j a) = (u (π j))⁻¹
   rw [Finset.prod_eq_single (π j)]
@@ -659,7 +661,7 @@ private lemma typeBBasis_adj_succ_diag {K : Type*} [CommRing K] {m : ℕ} (hm : 
 
 private lemma typeBBasis_mutual_adj_succ_diag {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i j : Fin m} (h1 : j.1 = i.1 + 1) :
+    {i j : Fin m} (h1 : j.val = i.val + 1) :
     mutualBraiding (bicharMatrix (diagBichar u) (typeBBasis hm π τ)) i j =
       (u (π j))⁻¹ * (u (π j))⁻¹ := by
   rw [mutualBraiding_bicharMatrix, diagBichar_symm u (typeBBasis hm π τ j),
@@ -667,7 +669,7 @@ private lemma typeBBasis_mutual_adj_succ_diag {K : Type*} [Field K] {m : ℕ} (h
 
 private lemma typeBBasis_mutual_disjoint_diag {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i j : Fin m} (hij : i ≠ j) (h1 : j.1 ≠ i.1 + 1) (h2 : i.1 ≠ j.1 + 1) :
+    {i j : Fin m} (hij : i ≠ j) (h1 : j.val ≠ i.val + 1) (h2 : i.val ≠ j.val + 1) :
     mutualBraiding (bicharMatrix (diagBichar u) (typeBBasis hm π τ)) i j = 1 := by
   rw [mutualBraiding_bicharMatrix, diagBichar_symm u (typeBBasis hm π τ j),
     diagBichar_eq_one_of_disjoint u (dot_typeBBasis_disjoint hm π τ hij h1 h2), one_mul]
@@ -692,8 +694,8 @@ private lemma isArithmeticBraiding_typeB_diag {K : Type*} [Field K] [CharZero K]
     intro π τ i
     rw [typeBBasis_diag_of_diagBichar]
     split_ifs with hi
-    · have hvals := typeBUnit_mul_values q s (π i) (π ⟨i.1 + 1, hi⟩)
-      cases ha : s (π i) <;> cases hb : s (π ⟨i.1 + 1, hi⟩)
+    · have hvals := typeBUnit_mul_values q s (π i) (π ⟨i.val + 1, hi⟩)
+      cases ha : s (π i) <;> cases hb : s (π ⟨i.val + 1, hi⟩)
       · rw [hvals.1 ⟨ha, hb⟩]; exact hq2u
       · rw [hvals.2.2 (by simp [ha, hb])]; exact neg_one_ne_one_units
       · rw [hvals.2.2 (by simp [ha, hb])]; exact neg_one_ne_one_units
@@ -708,9 +710,9 @@ private lemma isArithmeticBraiding_typeB_diag {K : Type*} [Field K] [CharZero K]
     dsimp only
     rw [typeBBasis_diag_of_diagBichar, dite_eq_left hi]
     rcases hb with rfl | rfl
-    · exact typeBUnit_mul_or_sq q s (π i) (π ⟨i.1 + 1, hi⟩)
+    · exact typeBUnit_mul_or_sq q s (π i) (π ⟨i.val + 1, hi⟩)
     · rw [mul_comm (typeBUnit q s (π i))]
-      exact typeBUnit_mul_or_sq q s (π ⟨i.1 + 1, hi⟩) (π i)
+      exact typeBUnit_mul_or_sq q s (π ⟨i.val + 1, hi⟩) (π i)
   · intro π τ i hi
     dsimp only
     rw [typeBBasis_diag_of_diagBichar, dite_eq_right hi]
@@ -723,17 +725,17 @@ private lemma isArithmeticBraiding_typeB_diag {K : Type*} [Field K] [CharZero K]
 private lemma isArithmetic_typeB_even_aux {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 2 ≤ m)
     {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (S : Finset (Fin (m - 1)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹ ^ 2)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic := by
   have hq2u : q ^ 2 ≠ 1 := units_sq_ne_one_of_val hq2
   let s : Fin m → Bool := fun a ↦
-    if ha : a.1 < m - 1 then decide ((⟨a.1, ha⟩ : Fin (m - 1)) ∈ S) else false
+    if ha : a.val < m - 1 then decide ((⟨a.val, ha⟩ : Fin (m - 1)) ∈ S) else false
   have harith := isArithmeticBraiding_typeB_diag hm hq2 s
   have hmatch :
       ofBraiding (bicharMatrix (diagBichar (typeBUnit q s)) (typeBBasis hm 1 (fun _ ↦ false))) =
@@ -741,25 +743,25 @@ private lemma isArithmetic_typeB_even_aux {K : Type*} [Field K] [CharZero K] {m 
     refine ofBraiding_bichar_eq_of_simpleChain_attach hm (diagBichar (typeBUnit q s))
       hv_lt hv_last he_lt he_attach he_other ?_ ?_ ?_ ?_ ?_
     · intro k hk
-      have hk1 : k.1 + 1 < m := by omega
+      have hk1 : k.val + 1 < m := by omega
       rw [typeBBasis_diag_of_diagBichar, dite_eq_left hk1,
         Equiv.Perm.one_apply, Equiv.Perm.one_apply]
-      have hvals := typeBUnit_mul_values q s k ⟨k.1 + 1, hk1⟩
-      have hs1 : s k = decide ((⟨k.1, hk⟩ : Fin (m - 1)) ∈ S) := by simp [s, hk]
-      by_cases hkn : k.1 + 1 < m - 1
+      have hvals := typeBUnit_mul_values q s k ⟨k.val + 1, hk1⟩
+      have hs1 : s k = decide ((⟨k.val, hk⟩ : Fin (m - 1)) ∈ S) := by simp [s, hk]
+      by_cases hkn : k.val + 1 < m - 1
       · rw [simpleChainGDD_vertexLabel_eq_of_lt hq2u S hkn]
-        have hs2 : s ⟨k.1 + 1, hk1⟩ = decide ((⟨k.1 + 1, hkn⟩ : Fin (m - 1)) ∈ S) := by
+        have hs2 : s ⟨k.val + 1, hk1⟩ = decide ((⟨k.val + 1, hkn⟩ : Fin (m - 1)) ∈ S) := by
           simp [s, hkn]
-        by_cases h1 : (⟨k.1, hk⟩ : Fin (m - 1)) ∈ S <;>
-          by_cases h2 : (⟨k.1 + 1, hkn⟩ : Fin (m - 1)) ∈ S
+        by_cases h1 : (⟨k.val, hk⟩ : Fin (m - 1)) ∈ S <;>
+          by_cases h2 : (⟨k.val + 1, hkn⟩ : Fin (m - 1)) ∈ S
         · rw [hvals.2.1 ⟨by simpa [h1] using hs1, by simpa [h2] using hs2⟩]
           simp [h1, h2, inv_pow]
         · rw [hvals.2.2 (by simp [hs1, hs2, h1, h2])]; simp [h1, h2]
         · rw [hvals.2.2 (by simp [hs1, hs2, h1, h2])]; simp [h1, h2]
         · rw [hvals.1 ⟨by simpa [h1] using hs1, by simpa [h2] using hs2⟩]; simp [h1, h2]
       · rw [simpleChainGDD_vertexLabel_of_not_lt (q ^ 2) S hkn]
-        have hs2 : s ⟨k.1 + 1, hk1⟩ = false := by simp [s, hkn]
-        by_cases h1 : (⟨k.1, hk⟩ : Fin (m - 1)) ∈ S
+        have hs2 : s ⟨k.val + 1, hk1⟩ = false := by simp [s, hkn]
+        by_cases h1 : (⟨k.val, hk⟩ : Fin (m - 1)) ∈ S
         · rw [hvals.2.2 (by simp [hs1, hs2, h1])]; simp [h1]
         · rw [hvals.1 ⟨by simpa [h1] using hs1, hs2⟩]; simp [h1]
     · rw [typeBBasis_diag_of_diagBichar, dite_eq_right (by dsimp; omega), Equiv.Perm.one_apply]
@@ -767,9 +769,9 @@ private lemma isArithmetic_typeB_even_aux {K : Type*} [Field K] [CharZero K] {m 
     · intro i j hj h1
       rw [typeBBasis_mutual_adj_succ_diag hm (typeBUnit q s) 1 (fun _ ↦ false) h1,
         Equiv.Perm.one_apply, typeBUnit_inv_sq]
-      have hsj : s j = decide ((⟨j.1, hj⟩ : Fin (m - 1)) ∈ S) := by simp [s, hj]
+      have hsj : s j = decide ((⟨j.val, hj⟩ : Fin (m - 1)) ∈ S) := by simp [s, hj]
       rw [hsj]
-      by_cases hjS : (⟨j.1, hj⟩ : Fin (m - 1)) ∈ S <;> simp [hjS, inv_pow]
+      by_cases hjS : (⟨j.val, hj⟩ : Fin (m - 1)) ∈ S <;> simp [hjS, inv_pow]
     · rw [typeBBasis_mutual_adj_succ_diag hm (typeBUnit q s) 1 (fun _ ↦ false) (by dsimp; omega),
         Equiv.Perm.one_apply, typeBUnit_inv_sq]
       simp [s]
@@ -781,13 +783,13 @@ private lemma isArithmetic_typeB_even_aux {K : Type*} [Field K] [CharZero K] {m 
 (Heckenberger, *Adv. Math.* **220**, 2009, Table C, Row 3) under standard Lean axioms. -/
 theorem isArithmetic_typeB_bosonic {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 2 ≤ m)
     {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) ∅).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) ∅).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) ∅).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) ∅).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹ ^ 2)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic :=
   isArithmetic_typeB_even_aux hm hq2 ∅ D hv_lt hv_last he_lt he_attach he_other
 
@@ -796,13 +798,13 @@ theorem isArithmetic_typeB_bosonic {K : Type*} [Field K] [CharZero K] {m : ℕ} 
 theorem isArithmetic_typeB_super_even {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 2 ≤ m)
     {q : Kˣ} (hq4 : (q : K) ^ 4 ≠ 1) (S : Finset (Fin (m - 1)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) (q ^ 2) S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) (q ^ 2) S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹ ^ 2)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic :=
   isArithmetic_typeB_even_aux hm
     (fun h ↦ hq4 (by linear_combination ((q : K) ^ 2 + 1) * h))
@@ -813,13 +815,13 @@ theorem isArithmetic_typeB_super_even {K : Type*} [Field K] [CharZero K] {m : �
 theorem isArithmetic_typeB_super_odd {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 2 ≤ m)
     {q : Kˣ} (hq4 : (q : K) ^ 4 ≠ 1) (S : Finset (Fin (m - 1)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) (q⁻¹ ^ 2) S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) (q⁻¹ ^ 2) S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = -q⁻¹)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) (q⁻¹ ^ 2) S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) (q⁻¹ ^ 2) S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q ^ 2)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic := by
   have hq2 : (q : K) ^ 2 ≠ 1 := fun h ↦ hq4 (by linear_combination ((q : K) ^ 2 + 1) * h)
   have hq'2 : ((-q⁻¹ : Kˣ) : K) ^ 2 ≠ 1 := by
@@ -978,22 +980,22 @@ private lemma signedDiagBichar_mutual_of_even {K : Type*} [CommRing K] {N : ℕ}
   rw [sub_eq_add_neg, zpow_add, neg_one_zpow_even hprod_even, one_mul, neg_one_zpow_neg]
 
 private lemma sum_typeBBasis_lt_even {m : ℕ} (hm : 2 ≤ m) (π : Equiv.Perm (Fin m))
-    (τ : Fin m → Bool) {i : Fin m} (hi : i.1 + 1 < m) :
+    (τ : Fin m → Bool) {i : Fin m} (hi : i.val + 1 < m) :
     Even (∑ a : Fin m, typeBBasis hm π τ i a) := by
   have hsum : (∑ a : Fin m, typeBBasis hm π τ i a) =
-      sgnInt (τ i) - sgnInt (τ ⟨i.1 + 1, hi⟩) := by
+      sgnInt (τ i) - sgnInt (τ ⟨i.val + 1, hi⟩) := by
     simp only [typeBBasis, hi, ↓reduceDIte, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       stdVec_apply, Finset.sum_sub_distrib, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte]
   rw [hsum]
-  cases τ i <;> cases τ ⟨i.1 + 1, hi⟩ <;> simp [sgnInt]
+  cases τ i <;> cases τ ⟨i.val + 1, hi⟩ <;> simp [sgnInt]
 
 private lemma typeBBasis_mutual_adj_succ_signed {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i j : Fin m} (h1 : j.1 = i.1 + 1) :
+    {i j : Fin m} (h1 : j.val = i.val + 1) :
     mutualBraiding (bicharMatrix (signedDiagBichar u) (typeBBasis hm π τ)) i j =
       -((u (π j))⁻¹ * (u (π j))⁻¹) := by
-  have hi : i.1 + 1 < m := by omega
+  have hi : i.val + 1 < m := by omega
   have hdot : (∑ a : Fin m, typeBBasis hm π τ i a * typeBBasis hm π τ j a) = -1 := by
     simp [typeBBasis_coord_mul_adj_succ hm π τ h1]
   rw [mutualBraiding_bicharMatrix,
@@ -1002,14 +1004,14 @@ private lemma typeBBasis_mutual_adj_succ_signed {K : Type*} [Field K] {m : ℕ} 
 
 private lemma typeBBasis_mutual_disjoint_signed {K : Type*} [Field K] {m : ℕ} (hm : 2 ≤ m)
     (u : Fin m → Kˣ) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-    {i j : Fin m} (hij : i ≠ j) (h1 : j.1 ≠ i.1 + 1) (h2 : i.1 ≠ j.1 + 1) :
+    {i j : Fin m} (hij : i ≠ j) (h1 : j.val ≠ i.val + 1) (h2 : i.val ≠ j.val + 1) :
     mutualBraiding (bicharMatrix (signedDiagBichar u) (typeBBasis hm π τ)) i j = 1 := by
   have heven : Even (∑ a : Fin m, typeBBasis hm π τ i a) ∨
       Even (∑ a : Fin m, typeBBasis hm π τ j a) := by
-    by_cases hi : i.1 + 1 < m
+    by_cases hi : i.val + 1 < m
     · exact Or.inl (sum_typeBBasis_lt_even hm π τ hi)
-    · have hj : j.1 + 1 < m := by
-        have : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+    · have hj : j.val + 1 < m := by
+        have : i.val ≠ j.val := Fin.val_ne_of_ne hij
         omega
       exact Or.inr (sum_typeBBasis_lt_even hm π τ hj)
   rw [mutualBraiding_bicharMatrix, signedDiagBichar_mutual_of_even u heven]
@@ -1064,13 +1066,13 @@ private lemma prim3Unit_mul_or_sq {K : Type*} [CommRing K] {N : ℕ} {q : Kˣ} (
 theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 2 ≤ m)
     {q : Kˣ} (hq : IsPrimitiveRoot (q : K) 3) (S : Finset (Fin (m - 1)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) (-q⁻¹) S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) (-q⁻¹) S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) (-q⁻¹) S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) (-q⁻¹) S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = -q)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic := by
   obtain ⟨hq3, hq1, hq2, hqm1, hqsq, hqinvsq⟩ := prim3_facts hq
   have hqinv1 : q⁻¹ ≠ 1 := inv_ne_one.mpr hq1
@@ -1078,7 +1080,7 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
   have hnegqinv : -q⁻¹ ≠ 1 := fun h ↦
     hqm1 (by simpa using congrArg Inv.inv (by simpa using congrArg Neg.neg h : q⁻¹ = -1))
   let s : Fin m → Bool := fun a ↦
-    if ha : a.1 < m - 1 then decide ((⟨a.1, ha⟩ : Fin (m - 1)) ∈ S) else false
+    if ha : a.val < m - 1 then decide ((⟨a.val, ha⟩ : Fin (m - 1)) ∈ S) else false
   have hu_cube : ∀ a : Fin m, prim3Unit q s a ^ 3 = 1 := fun a ↦ by
     cases ha : s a <;> simp [prim3Unit, ha, hq3, inv_pow]
   have hu_ne : ∀ a : Fin m, prim3Unit q s a ≠ 1 := fun a ↦ by
@@ -1103,21 +1105,21 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
       rw [← sq, hqinvsq]; exact hnegq
   have hdiag_val : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (k : Fin m),
       signedDiagBichar (prim3Unit q s) (typeBBasis hm π τ k) (typeBBasis hm π τ k) =
-        if hk : k.1 + 1 < m then -(prim3Unit q s (π k) * prim3Unit q s (π ⟨k.1 + 1, hk⟩))
+        if hk : k.val + 1 < m then -(prim3Unit q s (π k) * prim3Unit q s (π ⟨k.val + 1, hk⟩))
         else prim3Unit q s (π k) := by
     intro π τ k
     simp only [typeBBasis]
     split_ifs with hk
-    · have hne : π k ≠ π ⟨k.1 + 1, hk⟩ := fun h ↦ by
+    · have hne : π k ≠ π ⟨k.val + 1, hk⟩ := fun h ↦ by
         have := congrArg Fin.val (π.injective h); dsimp at this; omega
-      exact signedDiagBichar_diff_self (prim3Unit q s) hne (τ k) (τ ⟨k.1 + 1, hk⟩)
+      exact signedDiagBichar_diff_self (prim3Unit q s) hne (τ k) (τ ⟨k.val + 1, hk⟩)
     · exact signedDiagBichar_single_self (prim3Unit q s) (π k) (τ k)
   have hdiag_ne : ∀ (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i : Fin m),
       signedDiagBichar (prim3Unit q s) (typeBBasis hm π τ i) (typeBBasis hm π τ i) ≠ 1 := by
     intro π τ i
     rw [hdiag_val]
     split_ifs with hi
-    · cases ha : s (π i) <;> cases hb : s (π ⟨i.1 + 1, hi⟩)
+    · cases ha : s (π i) <;> cases hb : s (π ⟨i.val + 1, hi⟩)
       · simp only [prim3Unit, ha, hb, Bool.false_eq_true, ↓reduceIte]
         rw [← sq, hqsq]; exact hnegqinv
       · simp [prim3Unit, ha, hb]
@@ -1138,9 +1140,9 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
       dsimp only
       rw [hdiag_val, dite_eq_left hi]
       rcases hb with rfl | rfl
-      · exact prim3Unit_mul_or_sq hq3 s (π i) (π ⟨i.1 + 1, hi⟩)
+      · exact prim3Unit_mul_or_sq hq3 s (π i) (π ⟨i.val + 1, hi⟩)
       · rw [mul_comm (prim3Unit q s (π i))]
-        exact prim3Unit_mul_or_sq hq3 s (π ⟨i.1 + 1, hi⟩) (π i)
+        exact prim3Unit_mul_or_sq hq3 s (π ⟨i.val + 1, hi⟩) (π i)
     · intro π τ i hi
       dsimp only
       rw [hdiag_val, dite_eq_right hi]
@@ -1151,15 +1153,15 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
     refine ofBraiding_bichar_eq_of_simpleChain_attach hm (signedDiagBichar (prim3Unit q s))
       hv_lt hv_last he_lt he_attach he_other ?_ ?_ ?_ ?_ ?_
     · intro k hk
-      have hk1 : k.1 + 1 < m := by omega
+      have hk1 : k.val + 1 < m := by omega
       rw [hdiag_val, dite_eq_left hk1, Equiv.Perm.one_apply, Equiv.Perm.one_apply]
-      have hs1 : s k = decide ((⟨k.1, hk⟩ : Fin (m - 1)) ∈ S) := by simp [s, hk]
-      by_cases hkn : k.1 + 1 < m - 1
+      have hs1 : s k = decide ((⟨k.val, hk⟩ : Fin (m - 1)) ∈ S) := by simp [s, hk]
+      by_cases hkn : k.val + 1 < m - 1
       · rw [simpleChainGDD_vertexLabel_eq_of_lt hnegqinv S hkn]
-        have hs2 : s ⟨k.1 + 1, hk1⟩ = decide ((⟨k.1 + 1, hkn⟩ : Fin (m - 1)) ∈ S) := by
+        have hs2 : s ⟨k.val + 1, hk1⟩ = decide ((⟨k.val + 1, hkn⟩ : Fin (m - 1)) ∈ S) := by
           simp [s, hkn]
-        by_cases h1 : (⟨k.1, hk⟩ : Fin (m - 1)) ∈ S <;>
-          by_cases h2 : (⟨k.1 + 1, hkn⟩ : Fin (m - 1)) ∈ S
+        by_cases h1 : (⟨k.val, hk⟩ : Fin (m - 1)) ∈ S <;>
+          by_cases h2 : (⟨k.val + 1, hkn⟩ : Fin (m - 1)) ∈ S
         · simp only [prim3Unit, hs1, hs2, h1, h2, decide_true, ↓reduceIte, iff_self, inv_neg,
             inv_inv]
           rw [← sq, hqinvsq]
@@ -1169,8 +1171,8 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
             iff_self]
           rw [← sq, hqsq]
       · rw [simpleChainGDD_vertexLabel_of_not_lt (-q⁻¹) S hkn]
-        have hs2 : s ⟨k.1 + 1, hk1⟩ = false := by simp [s, hkn]
-        by_cases h1 : (⟨k.1, hk⟩ : Fin (m - 1)) ∈ S
+        have hs2 : s ⟨k.val + 1, hk1⟩ = false := by simp [s, hkn]
+        by_cases h1 : (⟨k.val, hk⟩ : Fin (m - 1)) ∈ S
         · simp [prim3Unit, hs1, hs2, h1]
         · simp only [prim3Unit, hs1, hs2, h1, decide_false, Bool.false_eq_true, ↓reduceIte]
           rw [← sq, hqsq]
@@ -1179,8 +1181,8 @@ theorem isArithmetic_typeB_prim3 {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
     · intro i j hj h1
       rw [typeBBasis_mutual_adj_succ_signed hm (prim3Unit q s) 1 (fun _ ↦ false) h1,
         Equiv.Perm.one_apply, hu_inv_sq]
-      have hsj : s j = decide ((⟨j.1, hj⟩ : Fin (m - 1)) ∈ S) := by simp [s, hj]
-      by_cases hjS : (⟨j.1, hj⟩ : Fin (m - 1)) ∈ S <;>
+      have hsj : s j = decide ((⟨j.val, hj⟩ : Fin (m - 1)) ∈ S) := by simp [s, hj]
+      by_cases hjS : (⟨j.val, hj⟩ : Fin (m - 1)) ∈ S <;>
         simp [prim3Unit, hsj, hjS, inv_neg]
     · rw [typeBBasis_mutual_adj_succ_signed hm (prim3Unit q s) 1 (fun _ ↦ false) (by dsimp; omega),
         Equiv.Perm.one_apply, hu_inv_sq]

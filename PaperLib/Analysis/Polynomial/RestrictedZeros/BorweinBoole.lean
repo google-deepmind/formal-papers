@@ -31,6 +31,11 @@ weighted logarithmic-derivative sublevel bound on $[-1, 1]$ for polynomials in $
   `Polynomial.volume_Icc_one_sub_sq_mul_norm_logDeriv_le`.
 - `Polynomial.X_sq_sub_one_mem_unitIntervalZeroClass`,
   `Polynomial.volume_Icc_X_sq_sub_one_sublevel_eq`.
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,67 +118,68 @@ private lemma sum_poles_rev_neg {m : ℕ} (b w : Fin m → ℝ) (y : ℝ) :
   rw [← div_neg]; congr 1; ring
 
 private def poleGap {d : ℕ} (b : Fin (d + 1) → ℝ) (k : Fin (d + 2)) : Set ℝ :=
-  if k.1 = 0 then Set.Iio (b 0)
-  else if hk : k.1 < d + 1 then Set.Ioo (b ⟨k.1 - 1, by omega⟩) (b ⟨k.1, hk⟩)
+  if k.val = 0 then Set.Iio (b 0)
+  else if hk : k.val < d + 1 then Set.Ioo (b ⟨k.val - 1, by omega⟩) (b ⟨k.val, hk⟩)
   else Set.Ioi (b ⟨d, Nat.lt_succ_self d⟩)
 
 private lemma poleGap_lt_right {d : ℕ} {b : Fin (d + 1) → ℝ} {k : Fin (d + 2)}
-    (hk : k.1 < d + 1) {x : ℝ} (hx : x ∈ poleGap b k) : x < b ⟨k.1, hk⟩ := by
+    (hk : k.val < d + 1) {x : ℝ} (hx : x ∈ poleGap b k) : x < b ⟨k.val, hk⟩ := by
   unfold poleGap at hx
   split_ifs at hx with h0
-  · exact (Fin.ext h0 : (⟨k.1, hk⟩ : Fin (d + 1)) = 0) ▸ hx
+  · exact (Fin.ext h0 : (⟨k.val, hk⟩ : Fin (d + 1)) = 0) ▸ hx
   · exact hx.2
 
 private lemma poleGap_gt_left {d : ℕ} {b : Fin (d + 1) → ℝ} {k : Fin (d + 2)}
-    (hk : 0 < k.1) {x : ℝ} (hx : x ∈ poleGap b k) : b ⟨k.1 - 1, by omega⟩ < x := by
+    (hk : 0 < k.val) {x : ℝ} (hx : x ∈ poleGap b k) : b ⟨k.val - 1, by omega⟩ < x := by
   unfold poleGap at hx
   split_ifs at hx with h0 h1
   · omega
   · exact hx.1
-  · have hfin : (⟨k.1 - 1, by omega⟩ : Fin (d + 1)) = ⟨d, Nat.lt_succ_self d⟩ :=
+  · have hfin : (⟨k.val - 1, by omega⟩ : Fin (d + 1)) = ⟨d, Nat.lt_succ_self d⟩ :=
       Fin.ext (by simp; omega)
     rwa [hfin]
 
 private lemma mem_poleGap_iff {d : ℕ} {b : Fin (d + 1) → ℝ} {k : Fin (d + 2)} {x : ℝ} :
     x ∈ poleGap b k ↔
-      (∀ hk : 0 < k.1, b ⟨k.1 - 1, by omega⟩ < x) ∧
-      (∀ hk : k.1 < d + 1, x < b ⟨k.1, hk⟩) := by
+      (∀ hk : 0 < k.val, b ⟨k.val - 1, by omega⟩ < x) ∧
+      (∀ hk : k.val < d + 1, x < b ⟨k.val, hk⟩) := by
   refine ⟨fun hx ↦ ⟨fun hk ↦ poleGap_gt_left hk hx, fun hk ↦ poleGap_lt_right hk hx⟩, ?_⟩
   rintro ⟨hL, hR⟩
   unfold poleGap
   split_ifs with h0 h1
-  · have hlt : x < b ⟨k.1, by omega⟩ := hR (by omega)
-    rwa [show (⟨k.1, by omega⟩ : Fin (d + 1)) = 0 from Fin.ext h0] at hlt
+  · have hlt : x < b ⟨k.val, by omega⟩ := hR (by omega)
+    rwa [show (⟨k.val, by omega⟩ : Fin (d + 1)) = 0 from Fin.ext h0] at hlt
   · exact ⟨hL (by omega), hR h1⟩
   · have hgt := hL (by omega)
-    have hfin : (⟨k.1 - 1, by omega⟩ : Fin (d + 1)) = ⟨d, Nat.lt_succ_self d⟩ :=
+    have hfin : (⟨k.val - 1, by omega⟩ : Fin (d + 1)) = ⟨d, Nat.lt_succ_self d⟩ :=
       Fin.ext (by simp; omega)
     rwa [hfin] at hgt
 
 private lemma poleGap_lt_of_lt {d : ℕ} {b : Fin (d + 1) → ℝ} (hb : StrictMono b)
     {k₁ k₂ : Fin (d + 2)} (hk : k₁ < k₂) {x₁ x₂ : ℝ}
     (hx₁ : x₁ ∈ poleGap b k₁) (hx₂ : x₂ ∈ poleGap b k₂) : x₁ < x₂ := by
-  have hk₁ : k₁.1 < d + 1 := by omega
-  have hk₂ : 0 < k₂.1 := by omega
-  have hle : (⟨k₁.1, hk₁⟩ : Fin (d + 1)) ≤ ⟨k₂.1 - 1, by omega⟩ := by change k₁.1 ≤ k₂.1 - 1; omega
+  have hk₁ : k₁.val < d + 1 := by omega
+  have hk₂ : 0 < k₂.val := by omega
+  have hle : (⟨k₁.val, hk₁⟩ : Fin (d + 1)) ≤ ⟨k₂.val - 1, by omega⟩ := by
+    change k₁.val ≤ k₂.val - 1; omega
   exact (poleGap_lt_right hk₁ hx₁).trans_le ((hb.monotone hle).trans (poleGap_gt_left hk₂ hx₂).le)
 
 private lemma poleGap_ne_pole {d : ℕ} {b : Fin (d + 1) → ℝ} (hb : StrictMono b)
     {k : Fin (d + 2)} {x : ℝ} (hx : x ∈ poleGap b k) (j : Fin (d + 1)) : x ≠ b j := by
-  by_cases hjk : j.1 < k.1
-  · have hle : j ≤ ⟨k.1 - 1, by omega⟩ := by change j.1 ≤ k.1 - 1; omega
+  by_cases hjk : j.val < k.val
+  · have hle : j ≤ ⟨k.val - 1, by omega⟩ := by change j.val ≤ k.val - 1; omega
     exact ((hb.monotone hle).trans_lt (poleGap_gt_left (by omega) hx)).ne'
-  · have hle : (⟨k.1, by omega⟩ : Fin (d + 1)) ≤ j := by change k.1 ≤ j.1; omega
+  · have hle : (⟨k.val, by omega⟩ : Fin (d + 1)) ≤ j := by change k.val ≤ j.val; omega
     exact ((poleGap_lt_right (by omega) hx).trans_le (hb.monotone hle)).ne
 
 private lemma poleGap_same_sign {d : ℕ} {b : Fin (d + 1) → ℝ} (hb : StrictMono b)
     {k : Fin (d + 2)} {x y : ℝ} (hx : x ∈ poleGap b k) (hy : y ∈ poleGap b k)
     (j : Fin (d + 1)) : 0 < (x - b j) * (y - b j) := by
-  by_cases hjk : j.1 < k.1
-  · have hle : j ≤ ⟨k.1 - 1, by omega⟩ := by change j.1 ≤ k.1 - 1; omega
+  by_cases hjk : j.val < k.val
+  · have hle : j ≤ ⟨k.val - 1, by omega⟩ := by change j.val ≤ k.val - 1; omega
     exact mul_pos (sub_pos.mpr ((hb.monotone hle).trans_lt (poleGap_gt_left (by omega) hx)))
       (sub_pos.mpr ((hb.monotone hle).trans_lt (poleGap_gt_left (by omega) hy)))
-  · have hle : (⟨k.1, by omega⟩ : Fin (d + 1)) ≤ j := by change k.1 ≤ j.1; omega
+  · have hle : (⟨k.val, by omega⟩ : Fin (d + 1)) ≤ j := by change k.val ≤ j.val; omega
     exact mul_pos_of_neg_of_neg
       (sub_neg.mpr ((poleGap_lt_right (by omega) hx).trans_le (hb.monotone hle)))
       (sub_neg.mpr ((poleGap_lt_right (by omega) hy).trans_le (hb.monotone hle)))
@@ -204,19 +210,19 @@ private lemma iUnion_poleGap {d : ℕ} {b : Fin (d + 1) → ℝ} (hb : StrictMon
   have hs_ne : s.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb0x⟩⟩
   let j₀ := s.max' hs_ne
   have hbj₀ : b j₀ < x := (Finset.mem_filter.mp (Finset.max'_mem s hs_ne)).2
-  have hj₀_lt_d : j₀.1 < d := by
+  have hj₀_lt_d : j₀.val < d := by
     by_contra hge
     have heq : j₀ = ⟨d, Nat.lt_succ_self d⟩ := Fin.ext (by simp; omega)
     exact ((heq ▸ hbj₀).trans hxbd).false
-  let j₁ : Fin (d + 1) := ⟨j₀.1 + 1, by omega⟩
+  let j₁ : Fin (d + 1) := ⟨j₀.val + 1, by omega⟩
   have hj₁_not : j₁ ∉ s := fun hmem ↦ by
     have hle := Finset.le_max' s j₁ hmem
-    change j₀.1 + 1 ≤ j₀.1 at hle; omega
+    change j₀.val + 1 ≤ j₀.val at hle; omega
   have hxbj₁ : x < b j₁ :=
     lt_of_le_of_ne (not_lt.mp fun hlt ↦ hj₁_not (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩))
       (hne j₁)
-  refine ⟨⟨j₀.1 + 1, by omega⟩, mem_poleGap_iff.mpr ⟨fun _ ↦ ?_, fun _ ↦ hxbj₁⟩⟩
-  have hfin : (⟨(j₀.1 + 1) - 1, by omega⟩ : Fin (d + 1)) = j₀ := Fin.ext (by simp)
+  refine ⟨⟨j₀.val + 1, by omega⟩, mem_poleGap_iff.mpr ⟨fun _ ↦ ?_, fun _ ↦ hxbj₁⟩⟩
+  have hfin : (⟨(j₀.val + 1) - 1, by omega⟩ : Fin (d + 1)) = j₀ := Fin.ext (by simp)
   rwa [hfin]
 
 private lemma strictAntiOn_sum_poles {d : ℕ} {b w : Fin (d + 1) → ℝ} (hb : StrictMono b)
@@ -250,10 +256,10 @@ private lemma exists_mem_poleGap_succ_sum_poles_ge {d : ℕ} {b w : Fin (d + 1) 
     ∃ x ∈ poleGap b j₀.succ, x ≤ b j₀ + 1 ∧ M ≤ ∑ j : Fin (d + 1), w j / (x - b j) := by
   classical
   let step : ℝ :=
-    if h : j₀.1 + 1 < d + 1 then min 1 ((b ⟨j₀.1 + 1, h⟩ - b j₀) / 2) else 1
+    if h : j₀.val + 1 < d + 1 then min 1 ((b ⟨j₀.val + 1, h⟩ - b j₀) / 2) else 1
   have hstep_pos : 0 < step := by
     dsimp [step]; split_ifs with h
-    · exact lt_min zero_lt_one (half_pos (sub_pos.mpr (hb (by change j₀.1 < j₀.1 + 1; omega))))
+    · exact lt_min zero_lt_one (half_pos (sub_pos.mpr (hb (by change j₀.val < j₀.val + 1; omega))))
     · exact zero_lt_one
   have hstep_le_one : step ≤ 1 := by dsimp [step]; split_ifs; exacts [min_le_left _ _, le_rfl]
   let B := ∑ j : Fin (d + 1), w j / step
@@ -266,13 +272,13 @@ private lemma exists_mem_poleGap_succ_sum_poles_ge {d : ℕ} {b w : Fin (d + 1) 
   have hx_mem : x ∈ poleGap b j₀.succ := by
     rw [mem_poleGap_iff]
     refine ⟨fun _ ↦ ?_, fun hk ↦ ?_⟩
-    · have hfin : (⟨(j₀.succ).1 - 1, by omega⟩ : Fin (d + 1)) = j₀ := Fin.ext (by simp)
+    · have hfin : (⟨(j₀.succ).val - 1, by omega⟩ : Fin (d + 1)) = j₀ := Fin.ext (by simp)
       rw [hfin]; linarith
-    · have hk' : j₀.1 + 1 < d + 1 := hk
-      have hstep_half : step ≤ (b ⟨j₀.1 + 1, hk'⟩ - b j₀) / 2 := by
+    · have hk' : j₀.val + 1 < d + 1 := hk
+      have hstep_half : step ≤ (b ⟨j₀.val + 1, hk'⟩ - b j₀) / 2 := by
         simp only [step, hk', ↓reduceDIte, min_le_right]
-      have hgap : b j₀ < b ⟨j₀.1 + 1, hk'⟩ := hb (by change j₀.1 < j₀.1 + 1; omega)
-      change x < b ⟨j₀.1 + 1, hk'⟩; linarith
+      have hgap : b j₀ < b ⟨j₀.val + 1, hk'⟩ := hb (by change j₀.val < j₀.val + 1; omega)
+      change x < b ⟨j₀.val + 1, hk'⟩; linarith
   refine ⟨x, hx_mem, by linarith, ?_⟩
   have hterm_ge : ∀ j : Fin (d + 1), j ≠ j₀ → -w j / step ≤ w j / (x - b j) := by
     intro j hj
@@ -283,11 +289,11 @@ private lemma exists_mem_poleGap_succ_sum_poles_ge {d : ℕ} {b w : Fin (d + 1) 
         rw [neg_div]; exact neg_neg_of_pos (div_pos (hw j) hstep_pos)
       linarith
     · exact (hj rfl).elim
-    · have hk : j₀.1 + 1 < d + 1 := by omega
-      have hle_j : (⟨j₀.1 + 1, hk⟩ : Fin (d + 1)) ≤ j := by change j₀.1 + 1 ≤ j.1; omega
-      have hstep_half : step ≤ (b ⟨j₀.1 + 1, hk⟩ - b j₀) / 2 := by
+    · have hk : j₀.val + 1 < d + 1 := by omega
+      have hle_j : (⟨j₀.val + 1, hk⟩ : Fin (d + 1)) ≤ j := by change j₀.val + 1 ≤ j.val; omega
+      have hstep_half : step ≤ (b ⟨j₀.val + 1, hk⟩ - b j₀) / 2 := by
         simp only [step, hk, ↓reduceDIte, min_le_right]
-      have hbj : b ⟨j₀.1 + 1, hk⟩ ≤ b j := hb.monotone hle_j
+      have hbj : b ⟨j₀.val + 1, hk⟩ ≤ b j := hb.monotone hle_j
       have hdiv : w j / (b j - x) ≤ w j / step :=
         div_le_div_of_nonneg_left (hw j).le hstep_pos (by linarith)
       have heq : w j / (x - b j) = -(w j / (b j - x)) := by rw [← div_neg, neg_sub]
@@ -320,18 +326,18 @@ private lemma exists_mem_poleGap_castSucc_sum_poles_le {d : ℕ} {b w : Fin (d +
   refine ⟨-y, ?_, ?_, ?_⟩
   · rw [mem_poleGap_iff] at hy_mem ⊢
     refine ⟨fun hk ↦ ?_, fun hk ↦ ?_⟩
-    · have hk0 : 0 < j₀.1 := hk
-      have hrev_lt : ((Fin.rev j₀).succ).1 < d + 1 := by
+    · have hk0 : 0 < j₀.val := hk
+      have hrev_lt : ((Fin.rev j₀).succ).val < d + 1 := by
         simp only [Fin.val_succ, Fin.val_rev]; omega
       have hy_ub := hy_mem.2 hrev_lt
-      have hidx : Fin.rev ⟨((Fin.rev j₀).succ).1, hrev_lt⟩ =
-          (⟨(j₀.castSucc).1 - 1, by omega⟩ : Fin (d + 1)) :=
+      have hidx : Fin.rev ⟨((Fin.rev j₀).succ).val, hrev_lt⟩ =
+          (⟨(j₀.castSucc).val - 1, by omega⟩ : Fin (d + 1)) :=
         Fin.ext (by simp only [Fin.val_rev, Fin.val_succ, Fin.val_castSucc]; omega)
       dsimp only [b'] at hy_ub; rw [hidx] at hy_ub; linarith
     · have hy_lb := hy_mem.1 (by simp)
-      have hidx : Fin.rev (⟨((Fin.rev j₀).succ).1 - 1, by omega⟩ : Fin (d + 1)) =
-          ⟨(j₀.castSucc).1, hk⟩ := by
-        have h1 : (⟨((Fin.rev j₀).succ).1 - 1, by omega⟩ : Fin (d + 1)) = Fin.rev j₀ :=
+      have hidx : Fin.rev (⟨((Fin.rev j₀).succ).val - 1, by omega⟩ : Fin (d + 1)) =
+          ⟨(j₀.castSucc).val, hk⟩ := by
+        have h1 : (⟨((Fin.rev j₀).succ).val - 1, by omega⟩ : Fin (d + 1)) = Fin.rev j₀ :=
           Fin.ext (by simp)
         rw [h1, Fin.rev_rev]; rfl
       dsimp only [b'] at hy_lb; rw [hidx] at hy_lb; linarith
@@ -377,7 +383,7 @@ private lemma exists_mem_poleGap_linear_sub_sum_poles_eq {d : ℕ} {b w : Fin (d
       refine ⟨x₂, hx₂_mem, ?_⟩
       have hsum : ∑ j : Fin (d + 1), w j / (x₂ - b j) ≤ W := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
-        have hjbd : b j ≤ bd := hb.monotone (by change j.1 ≤ d; omega)
+        have hjbd : b j ≤ bd := hb.monotone (by change j.val ≤ d; omega)
         exact div_le_self (hw j).le (by linarith)
       dsimp only [g]; linarith
     · obtain ⟨x₂, hx₂_mem, hx₂_lb, hx₂_R⟩ :=
@@ -429,7 +435,7 @@ private lemma exists_mem_poleGap_succ_sum_poles_eq {d : ℕ} {b w : Fin (d + 1) 
   have hcont : ContinuousOn R (poleGap b j₀.succ) := continuousOn_sum_poles hb w j₀.succ
   obtain ⟨x₂, hx₂_mem, _, hx₂_ge⟩ := exists_mem_poleGap_succ_sum_poles_ge hb hw j₀ t
   have hlow : ∃ x₁ ∈ poleGap b j₀.succ, R x₁ ≤ t := by
-    by_cases hjd : j₀.1 = d
+    by_cases hjd : j₀.val = d
     · let bd := b ⟨d, Nat.lt_succ_self d⟩
       let W := ∑ j : Fin (d + 1), w j
       have hW_pos : 0 < W := Finset.sum_pos (fun j _ ↦ hw j) Finset.univ_nonempty
@@ -442,7 +448,7 @@ private lemma exists_mem_poleGap_succ_sum_poles_eq {d : ℕ} {b w : Fin (d + 1) 
       refine ⟨x₁, hx₁_mem, ?_⟩
       have hterm : ∀ j : Fin (d + 1), w j / (x₁ - b j) ≤ w j * t / W := by
         intro j
-        have hjbd : b j ≤ bd := hb.monotone (by change j.1 ≤ d; omega)
+        have hjbd : b j ≤ bd := hb.monotone (by change j.val ≤ d; omega)
         have hdiv := div_le_div_of_nonneg_left (hw j).le (div_pos hW_pos ht)
           (by dsimp [x₁]; linarith : W / t ≤ x₁ - b j)
         rwa [div_div_eq_mul_div] at hdiv
@@ -450,7 +456,7 @@ private lemma exists_mem_poleGap_succ_sum_poles_eq {d : ℕ} {b w : Fin (d + 1) 
         R x₁ ≤ ∑ j : Fin (d + 1), w j * t / W := Finset.sum_le_sum fun j _ ↦ hterm j
         _ = (∑ j : Fin (d + 1), w j) * t / W := by rw [← Finset.sum_div, ← Finset.sum_mul]
         _ = t := mul_div_cancel_left₀ t hW_pos.ne'
-    · let j₁ : Fin (d + 1) := ⟨j₀.1 + 1, by omega⟩
+    · let j₁ : Fin (d + 1) := ⟨j₀.val + 1, by omega⟩
       obtain ⟨x₁, hx₁_mem, _, hx₁_le⟩ := exists_mem_poleGap_castSucc_sum_poles_le hb hw j₁ 0
       have hsucc : j₁.castSucc = j₀.succ := Fin.ext rfl
       rw [hsucc] at hx₁_mem
@@ -591,8 +597,8 @@ theorem volume_sum_poles_ge {m : ℕ} {b w : Fin m → ℝ} (hb : StrictMono b)
     let R : ℝ → ℝ := fun x ↦ ∑ j : Fin (d + 1), w j / (x - b j)
     choose r hr_mem hr_eq using fun j₀ ↦ exists_mem_poleGap_succ_sum_poles_eq hb hw ht j₀
     have hbr : ∀ j₀ : Fin (d + 1), b j₀ < r j₀ := fun j₀ ↦ by
-      have hgt := poleGap_gt_left (by simp : 0 < (j₀.succ).1) (hr_mem j₀)
-      rwa [show (⟨(j₀.succ).1 - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)] at hgt
+      have hgt := poleGap_gt_left (by simp : 0 < (j₀.succ).val) (hr_mem j₀)
+      rwa [show (⟨(j₀.succ).val - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)] at hgt
     have hgap0 : {x ∈ poleGap b 0 | t ≤ R x} = ∅ := by
       ext x
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_le]
@@ -610,14 +616,14 @@ theorem volume_sum_poles_ge {m : ℕ} {b w : Fin m → ℝ} (hb : StrictMono b)
       ext x
       simp only [Set.mem_ofPred_eq, Set.mem_Ioc]
       refine ⟨fun ⟨hx, htx⟩ ↦ ⟨?_, ?_⟩, fun ⟨hbx, hxr⟩ ↦ ?_⟩
-      · have hgt := poleGap_gt_left (by simp : 0 < (j₀.succ).1) hx
-        rwa [show (⟨(j₀.succ).1 - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)] at hgt
+      · have hgt := poleGap_gt_left (by simp : 0 < (j₀.succ).val) hx
+        rwa [show (⟨(j₀.succ).val - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)] at hgt
       · by_contra! hgt
         have := hanti (hr_mem j₀) hx hgt
         dsimp only at this; rw [hr_eq j₀] at this; dsimp only [R] at htx; linarith
       · have hx : x ∈ poleGap b j₀.succ := mem_poleGap_iff.mpr
           ⟨fun _ ↦ by
-            rwa [show (⟨(j₀.succ).1 - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)],
+            rwa [show (⟨(j₀.succ).val - 1, by omega⟩ : Fin (d + 1)) = j₀ from Fin.ext (by simp)],
            fun hk ↦ hxr.trans_lt (poleGap_lt_right hk (hr_mem j₀))⟩
         refine ⟨hx, ?_⟩
         dsimp only [R]

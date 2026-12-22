@@ -28,6 +28,11 @@ geometric service rate $\gamma$:
   `ProbabilityTheory.berGeo11StationaryMeasure`, `ProbabilityTheory.invariant_berGeo11Kernel`,
   `ProbabilityTheory.eq_berGeo11StationaryMeasure_of_invariant`: cancellation-free joint stationary
   distribution (including along the diagonal $p = \gamma$), kernel invariance, and uniqueness.
+
+## References
+
+* Jixiang Zhang, Yinfei Xu, *On Discrete Age of Information of Infinite Size Status Updating
+  System*, arXiv:2204.11532 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,7 +61,7 @@ structure DiscreteAoIState where
 /-- Canonical equivalence between `DiscreteAoIState` and `{ x : ℕ × ℕ // x.2 < x.1 }`. -/
 def discreteAoIStateEquiv : DiscreteAoIState ≃ { x : ℕ × ℕ // x.2 < x.1 } where
   toFun s := ⟨(s.aoi, s.serviceAge), s.serviceAge_lt_aoi⟩
-  invFun x := ⟨x.1.1, x.1.2, x.2⟩
+  invFun x := ⟨x.val.1, x.val.2, x.property⟩
   left_inv s := by cases s; rfl
   right_inv x := by rcases x with ⟨⟨a, b⟩, h⟩; rfl
 
@@ -68,7 +73,7 @@ lemma discreteAoIStateEquiv_apply (s : DiscreteAoIState) :
 /-- Inverse evaluation of `discreteAoIStateEquiv`. -/
 @[simp, grind =]
 lemma discreteAoIStateEquiv_symm_apply (x : { x : ℕ × ℕ // x.2 < x.1 }) :
-    discreteAoIStateEquiv.symm x = ⟨x.1.1, x.1.2, x.2⟩ := rfl
+    discreteAoIStateEquiv.symm x = ⟨x.val.1, x.val.2, x.property⟩ := rfl
 
 /-- Canonical equivalence decomposing `DiscreteAoIState` into column index `m : ℕ` and vertical
 offset `k : ℕ` (`n = k + m + 1`). -/
@@ -318,7 +323,7 @@ noncomputable def berGeo11PMF (p γ : unitInterval) (x : DiscreteAoIState) :
     PMF DiscreteAoIState :=
   ⟨fun y ↦ ENNReal.ofReal (berGeo11Transition p γ x y),
     CompleteLattice.summable.hasSum_iff.mpr (by
-      rw [← ENNReal.ofReal_tsum_of_nonneg (berGeo11Transition_nonneg p.2 γ.2 x)
+      rw [← ENNReal.ofReal_tsum_of_nonneg (berGeo11Transition_nonneg p.property γ.property x)
         (hasSum_berGeo11Transition p γ x).summable,
         tsum_berGeo11Transition, ENNReal.ofReal_one])⟩
 
@@ -358,7 +363,7 @@ theorem berGeo11Kernel_apply_singleton (p γ : unitInterval) (x y : DiscreteAoIS
 theorem berGeo11Kernel_real_singleton (p γ : unitInterval) (x y : DiscreteAoIState) :
     (berGeo11Kernel p γ x).real {y} = berGeo11Transition p γ x y := by
   rw [measureReal_def, berGeo11Kernel_apply_singleton,
-    ENNReal.toReal_ofReal (berGeo11Transition_nonneg p.2 γ.2 x y)]
+    ENNReal.toReal_ofReal (berGeo11Transition_nonneg p.property γ.property x y)]
 
 /-- Path law of the bufferless $Ber/Geo/1/1$ two-dimensional age process started from initial
 distribution `ν`. -/
@@ -552,7 +557,7 @@ theorem berGeo11Stationary_nonneg {p γ : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hq0 
 
 private def antidiagSigmaEquiv : (ℕ × ℕ) ≃ Σ k : ℕ, Fin (k + 1) where
   toFun p := ⟨p.1 + p.2, ⟨p.1, by omega⟩⟩
-  invFun s := ⟨s.2.1, s.1 - s.2.1⟩
+  invFun s := ⟨s.2.val, s.1 - s.2.val⟩
   left_inv := by
     rintro ⟨j, i⟩
     exact Prod.ext rfl (by dsimp only; omega)
@@ -586,7 +591,7 @@ theorem hasSum_conv_one_sub_pow {p γ : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     field_simp [hp0.ne', hq0.ne']
   rw [hval] at hprod
   have hprod' : HasSum
-      ((fun s : Σ k : ℕ, Fin (k + 1) ↦ (1 - p) ^ s.2.1 * (1 - γ) ^ (s.1 - s.2.1)) ∘
+      ((fun s : Σ k : ℕ, Fin (k + 1) ↦ (1 - p) ^ s.2.val * (1 - γ) ^ (s.1 - s.2.val)) ∘
         antidiagSigmaEquiv)
       (1 / (p * γ)) := by
     refine hprod.congr_fun fun ⟨j, i⟩ ↦ ?_
@@ -943,12 +948,13 @@ theorem invariant_berGeo11Kernel {p γ : unitInterval}
       ((hasSum_berGeo11Stationary hp0 hp1 hq0 hq1).summable.norm.mul_left 1) fun x ↦ by
       rw [Real.norm_eq_abs, abs_mul, one_mul, mul_comm]
       exact (mul_le_mul_of_nonneg_right
-        ((abs_of_nonneg (berGeo11Transition_nonneg p.2 γ.2 x y)).trans_le
-          (berGeo11Transition_le_one p.2 γ.2 x y)) (abs_nonneg _)).trans_eq (one_mul _)
+        ((abs_of_nonneg (berGeo11Transition_nonneg p.property γ.property x y)).trans_le
+          (berGeo11Transition_le_one p.property γ.property x y))
+            (abs_nonneg _)).trans_eq (one_mul _)
   have hnn : ∀ x : DiscreteAoIState,
       0 ≤ berGeo11Stationary p γ x * berGeo11Transition p γ x y := fun x ↦
     mul_nonneg (berGeo11Stationary_nonneg hp0 hp1 hq0 hq1 x)
-      (berGeo11Transition_nonneg p.2 γ.2 x y)
+      (berGeo11Transition_nonneg p.property γ.property x y)
   have hterm : (fun x : DiscreteAoIState ↦
         berGeo11StationaryMeasure hp0 hp1 hq0 hq1 {x} * berGeo11Kernel p γ x {y}) =
       fun x : DiscreteAoIState ↦

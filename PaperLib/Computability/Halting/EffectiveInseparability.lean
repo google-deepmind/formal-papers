@@ -64,6 +64,11 @@ sets, and many-one and one-one completeness:
   `Set.exists_set_effectivelyInseparable`, `Set.not_effectivelyInseparable_empty_left`,
   `Set.exists_disjoint_rePred_not_effectivelyInseparable`: canonical diagonal witnesses and
   non-vacuity benchmarks.
+
+## References
+
+* Arthur Azevedo de Amorim, Cheng Zhang, Marco Gaboardi, *Kleene algebra with commutativity
+  conditions is undecidable*, arXiv:2411.15979 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -372,7 +372,7 @@ theorem bclt_one_lower_bound
         rw [hc0, tNorm_zero]
         positivity
       -- Nonempty `G`: bound `G` via `MPlus` + dilation, then use IH on `B`.
-      have hG_ne : G.Nonempty := Finset.nonempty_iff_ne_empty.2 hG_empty
+      have hG_ne : G.Nonempty := Finset.ne_empty_iff_nonempty.1 hG_empty
       have hG_bound : tNorm (Tsirelson.restrict (G.image π) c) ≤ C_G * ‖x‖ := by
         let G_bad : Finset ℕ := G.filter fun n ↦ π n = 0 ∨ m n = 0
         let G_good : Finset ℕ := G.filter fun n ↦ 1 ≤ π n ∧ 1 ≤ m n

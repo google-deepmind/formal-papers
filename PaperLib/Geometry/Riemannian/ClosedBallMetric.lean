@@ -9,7 +9,12 @@ public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import PaperLib.Geometry.Riemannian.IsometryLaplacian
 import TauCeti.Analysis.Calculus.Gradient
@@ -138,17 +143,17 @@ instance instSecondCountableTopologyFlatClosedBall (n : ℕ) :
 /-- The canonical ambient Euclidean inclusion
 `FlatClosedBall n → EuclideanSpace ℝ (Fin (n + 1))`. -/
 def flatClosedBallVal (n : ℕ) : FlatClosedBall n → EuclideanSpace ℝ (Fin (n + 1)) :=
-  fun x ↦ x.ofWithMetric.1
+  fun x ↦ x.ofWithMetric.val
 
 /-- Definitional unfolding of `flatClosedBallVal n x` as `x.ofWithMetric.1`. -/
 theorem flatClosedBallVal_def (n : ℕ) (x : FlatClosedBall n) :
-    flatClosedBallVal n x = x.ofWithMetric.1 := by
+    flatClosedBallVal n x = x.ofWithMetric.val := by
   rw [flatClosedBallVal]
 
 @[simp]
 theorem flatClosedBallVal_toWithMetric (n : ℕ)
     (x : Metric.closedBall (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    flatClosedBallVal n (WithMetric.toWithMetric (flatClosedBallMetric n) x) = x.1 := by
+    flatClosedBallVal n (WithMetric.toWithMetric (flatClosedBallMetric n) x) = x.val := by
   rw [flatClosedBallVal_def, WithMetric.ofWithMetric_toWithMetric]
 
 /-- `flatClosedBallVal n` is injective. -/
@@ -163,7 +168,7 @@ theorem flatClosedBallVal_inj {n : ℕ} {x y : FlatClosedBall n} :
 /-- Every point of `FlatClosedBall n` has ambient Euclidean norm at most `1`. -/
 theorem norm_flatClosedBallVal_le (n : ℕ) (x : FlatClosedBall n) :
     ‖flatClosedBallVal n x‖ ≤ 1 :=
-  mem_closedBall_zero_iff.mp x.ofWithMetric.2
+  mem_closedBall_zero_iff.mp x.ofWithMetric.property
 
 /-- A point of `FlatClosedBall n` belongs to the manifold boundary `(𝓡∂ (n + 1)).boundary` if and
 only if its ambient Euclidean norm equals `1`. -/
@@ -354,9 +359,9 @@ theorem riemannianEDist_flatClosedBall_eq (n : ℕ) (x y : FlatClosedBall n) :
     have hseg : c (projIcc (0 : ℝ) 1 zero_le_one t) ∈
         segment ℝ (flatClosedBallVal n x) (flatClosedBallVal n y) := by
       rw [segment_eq_image_lineMap]
-      exact ⟨(projIcc (0 : ℝ) 1 zero_le_one t : ℝ), (projIcc (0 : ℝ) 1 zero_le_one t).2, rfl⟩
+      exact ⟨(projIcc (0 : ℝ) 1 zero_le_one t : ℝ), (projIcc (0 : ℝ) 1 zero_le_one t).property, rfl⟩
     exact (convex_closedBall (0 : EuclideanSpace ℝ (Fin (n + 1))) 1).segment_subset
-      x.ofWithMetric.2 y.ofWithMetric.2 hseg
+      x.ofWithMetric.property y.ofWithMetric.property hseg
   let γ₀ : ℝ → Metric.closedBall (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
     fun t ↦ ⟨c (projIcc (0 : ℝ) 1 zero_le_one t), hc_mem t⟩
   let γ : ℝ → FlatClosedBall n := fun t ↦ WithMetric.toWithMetric (flatClosedBallMetric n) (γ₀ t)

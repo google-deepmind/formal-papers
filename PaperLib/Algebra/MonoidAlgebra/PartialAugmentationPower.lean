@@ -1,13 +1,13 @@
 module
 
 public import PaperLib.Algebra.MonoidAlgebra.ClassTrace
-public import PaperLib.GroupTheory.GroupAction.FixedPointClass
 public import PaperLib.GroupTheory.Order.Spectrum
 public import PaperLib.NumberTheory.TwoPowerCyclotomic.GroupRingUnit
 public import TauCeti.Algebra.Group.Conj
 
 import PaperLib.Algebra.MonoidAlgebra.BermanHigman
 import PaperLib.Algebra.MonoidAlgebra.TorsionUnitSupport
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.ModEq
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -25,7 +25,7 @@ three foundational results on conjugacy-class partial augmentations
 `MonoidAlgebra.classTraceLinearMap ℤ G`:
 
 1. **Integer powers of conjugacy classes**: `ConjClasses.zpow` lifts `g ↦ g ^ k` (`k : ℤ`) to
-   `ConjClasses G`, extending `ConjClasses.pow` and `ConjClasses.orderOf`.
+   `ConjClasses G`, extending `ConjClasses.pow` and preserving element orders `orderOf C.out`.
 2. **Prime-order partial augmentations and the prime spectrum of `V(ℤ[G])`**: for a normalized
    torsion unit `u ∈ normalizedUnits ℤ G` of prime order `p`, partial augmentations vanish off
    conjugacy classes of order `p` and sum to `1` over classes of order `p`, yielding
@@ -53,6 +53,11 @@ three foundational results on conjugacy-class partial augmentations
   formulas for natural and integer exponents.
 * `MonoidAlgebra.partialAugmentationPower_perm_fin_three_witness`: concrete non-vacuity witness
   in `ℤ[Equiv.Perm (Fin 3)]`.
+
+## References
+
+* Brecht F. Verbeken, *The N-Prime Graph Question is equivalent to the Prime Graph Question*,
+  arXiv:2607.29105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,16 +70,11 @@ section ZPow
 
 variable {G : Type*} [Group G]
 
-private theorem isConj_zpow {a b : G} (h : IsConj a b) (k : ℤ) : IsConj (a ^ k) (b ^ k) := by
-  obtain ⟨u, rfl⟩ := isConj_iff.mp h
-  refine isConj_iff.mpr ⟨u, ?_⟩
-  simp
-
 /-- Integer power `C.zpow k` of a conjugacy class `C : ConjClasses G`, defined on representatives
 by `ConjClasses.mk g ↦ ConjClasses.mk (g ^ k)`. -/
 def zpow (C : ConjClasses G) (k : ℤ) : ConjClasses G :=
   Quotient.lift (fun g : G ↦ ConjClasses.mk (g ^ k))
-    (fun _ _ h ↦ ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_zpow h k)) C
+    (fun _ _ h ↦ ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.zpow k h)) C
 
 /-- Explicit quotient-lift definition of `ConjClasses.zpow`. -/
 theorem zpow_def (C : ConjClasses G) (k : ℤ) :
@@ -118,11 +118,15 @@ theorem zpow_mul (C : ConjClasses G) (k l : ℤ) : (C.zpow k).zpow l = C.zpow (k
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
   rw [zpow_mk, zpow_mk, zpow_mk, ← _root_.zpow_mul]
 
-/-- Integer powers of a conjugacy class depend only on the exponent modulo `C.orderOf`. -/
+private theorem orderOf_out_mk (g : G) :
+    _root_.orderOf (ConjClasses.mk g).out = _root_.orderOf g :=
+  (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mk_out (ConjClasses.mk g))).orderOf_eq
+
+/-- Integer powers of a conjugacy class depend only on the exponent modulo `orderOf C.out`. -/
 theorem zpow_eq_of_modEq_orderOf {C : ConjClasses G} {k₁ k₂ : ℤ}
-    (h : k₁ ≡ k₂ [ZMOD (C.orderOf : ℤ)]) : C.zpow k₁ = C.zpow k₂ := by
+    (h : k₁ ≡ k₂ [ZMOD (_root_.orderOf C.out : ℤ)]) : C.zpow k₁ = C.zpow k₂ := by
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-  rw [ConjClasses.orderOf_mk] at h
+  rw [orderOf_out_mk] at h
   rw [zpow_mk, zpow_mk]
   obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp h.symm
   have hk : k₁ = k₂ + (_root_.orderOf g : ℤ) * t := by omega
@@ -130,10 +134,11 @@ theorem zpow_eq_of_modEq_orderOf {C : ConjClasses G} {k₁ k₂ : ℤ}
 
 /-- Raising a conjugacy class to an integer power coprime to its order preserves its order. -/
 theorem orderOf_zpow_of_coprime {C : ConjClasses G} {k : ℤ}
-    (hcop : IsCoprime k (C.orderOf : ℤ)) : (C.zpow k).orderOf = C.orderOf := by
+    (hcop : IsCoprime k (_root_.orderOf C.out : ℤ)) :
+    _root_.orderOf (C.zpow k).out = _root_.orderOf C.out := by
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-  rw [ConjClasses.orderOf_mk] at hcop ⊢
-  rw [zpow_mk, ConjClasses.orderOf_mk]
+  rw [orderOf_out_mk] at hcop ⊢
+  rw [zpow_mk, orderOf_out_mk]
   have hnat : Nat.Coprime k.natAbs (_root_.orderOf g) := by
     have h1 : IsCoprime (k.natAbs : ℤ) (_root_.orderOf g : ℤ) := by
       rcases Int.natAbs_eq k with hk | hk
@@ -174,10 +179,10 @@ theorem sum_classTraceLinearMap_finset_eq_augmentation {R G : Type*} [CommSemiri
 augmentation of `u` vanishes on every conjugacy class whose order differs from `p`. -/
 theorem classTraceLinearMap_eq_zero_of_prime_order_ne {G : Type*} [Group G] [Finite G]
     {p : ℕ} (hp : p.Prime) {u : (MonoidAlgebra ℤ G)ˣ} (hu : u ∈ normalizedUnits ℤ G)
-    (hord : orderOf u = p) {C : ConjClasses G} (hC : C.orderOf ≠ p) :
+    (hord : orderOf u = p) {C : ConjClasses G} (hC : orderOf C.out ≠ p) :
     classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) C = 0 := by
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-  rw [ConjClasses.orderOf_mk] at hC
+  rw [ConjClasses.orderOf_out_mk] at hC
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp (hord ▸ hp.pos)
   by_cases hg : g = 1
   · subst hg
@@ -193,7 +198,7 @@ augmentations of `u` over all conjugacy classes of order `p` sum to `1`. -/
 theorem sum_classTraceLinearMap_prime_order_eq_one {G : Type*} [Group G] [Finite G]
     {p : ℕ} (hp : p.Prime) {u : (MonoidAlgebra ℤ G)ˣ} (hu : u ∈ normalizedUnits ℤ G)
     (hord : orderOf u = p) (S : Finset (ConjClasses G))
-    (hS : ∀ C, C ∈ S ↔ C.orderOf = p) :
+    (hS : ∀ C, C ∈ S ↔ orderOf C.out = p) :
     ∑ C ∈ S, classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) C = 1 := by
   classical
   have : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
@@ -216,7 +221,7 @@ theorem primeSpectrum_normalizedUnits {G : Type*} [Group G] [Finite G] :
     have hord_u : orderOf u = p := by simpa [Subgroup.orderOf_coe] using hord
     classical
     have : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
-    let S : Finset (ConjClasses G) := Finset.univ.filter fun C : ConjClasses G ↦ C.orderOf = p
+    let S : Finset (ConjClasses G) := Finset.univ.filter fun C : ConjClasses G ↦ orderOf C.out = p
     have hsum : ∑ C ∈ S, classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) C = 1 :=
       sum_classTraceLinearMap_prime_order_eq_one hpPrime hu hord_u S (fun C ↦ by simp [S])
     have hne : S.Nonempty := by
@@ -224,9 +229,9 @@ theorem primeSpectrum_normalizedUnits {G : Type*} [Group G] [Finite G] :
       rw [Finset.not_nonempty_iff_eq_empty.mp hempty, Finset.sum_empty] at hsum
       exact zero_ne_one hsum
     obtain ⟨C, hCS⟩ := hne
-    have hCord : C.orderOf = p := (Finset.mem_filter.mp hCS).2
+    have hCord : orderOf C.out = p := (Finset.mem_filter.mp hCS).2
     obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
-    rw [ConjClasses.orderOf_mk] at hCord
+    rw [ConjClasses.orderOf_out_mk] at hCord
     exact Monoid.mem_primeSpectrum_iff.mpr
       ⟨Monoid.mem_orderSpectrum_iff.mpr ⟨g, orderOf_pos_iff.mp (hCord ▸ hpPrime.pos), hCord⟩,
         hpPrime⟩
@@ -254,10 +259,10 @@ section CoprimePower
 
 private noncomputable def fourierProj {E R : Type*} [Field E] [Ring R] [Algebra E R]
     {m : ℕ} (ζ : E) (A : R) (k : Fin m) : R :=
-  (m : E)⁻¹ • ∑ j : Fin m, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1
+  (m : E)⁻¹ • ∑ j : Fin m, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val
 
 private lemma sum_fin_pow_eq_zero_of_ne_one {E : Type*} [Field E] {m : ℕ} {w : E}
-    (hwm : w ^ m = 1) (hw : w ≠ 1) : ∑ k : Fin m, w ^ k.1 = 0 := by
+    (hwm : w ^ m = 1) (hw : w ≠ 1) : ∑ k : Fin m, w ^ k.val = 0 := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ w ^ k)]
   have hmul : (∑ i ∈ Finset.range m, w ^ i) * (w - 1) = 0 := by
     rw [geom_sum_mul, hwm, sub_self]
@@ -269,20 +274,20 @@ private lemma fourierProj_sum_eq_one {E R : Type*} [Field E] [CharZero E] [Ring 
   simp only [fourierProj, ← Finset.smul_sum]
   rw [Finset.sum_comm]
   have hinner (j : Fin m) :
-      (∑ k : Fin m, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) =
-        if j.1 = 0 then (m : E) • (1 : R) else 0 := by
-    have hpull : (∑ k : Fin m, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) =
-        (∑ k : Fin m, (ζ⁻¹ ^ j.1) ^ k.1) • A ^ j.1 := by
+      (∑ k : Fin m, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) =
+        if j.val = 0 then (m : E) • (1 : R) else 0 := by
+    have hpull : (∑ k : Fin m, (ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) =
+        (∑ k : Fin m, (ζ⁻¹ ^ j.val) ^ k.val) • A ^ j.val := by
       rw [Finset.sum_smul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [mul_comm k.1 j.1, pow_mul]
+      rw [mul_comm k.val j.val, pow_mul]
     rw [hpull]
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · simp [hj]
-    · have hw1 : ζ⁻¹ ^ j.1 ≠ 1 := by
+    · have hw1 : ζ⁻¹ ^ j.val ≠ 1 := by
         rw [inv_pow, inv_ne_one]
-        exact hζ.pow_ne_one_of_pos_of_lt hj j.2
-      have hwm : (ζ⁻¹ ^ j.1) ^ m = 1 := by
+        exact hζ.pow_ne_one_of_pos_of_lt hj j.isLt
+      have hwm : (ζ⁻¹ ^ j.val) ^ m = 1 := by
         rw [← pow_mul, mul_comm, pow_mul, inv_pow, hζ.pow_eq_one, inv_one, one_pow]
       rw [sum_fin_pow_eq_zero_of_ne_one hwm hw1, zero_smul]
       exact (ite_eq_right_iff.mpr fun h ↦ absurd h hj).symm
@@ -292,7 +297,7 @@ private lemma fourierProj_sum_eq_one {E R : Type*} [Field E] [CharZero E] [Ring 
   rw [Finset.sum_eq_single k0]
   · simp [k0, smul_smul, hm0]
   · intro j _ hj0
-    have hjval : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+    have hjval : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
     simp [hjval]
   · intro hmem
     exact absurd (Finset.mem_univ k0) hmem
@@ -300,22 +305,22 @@ private lemma fourierProj_sum_eq_one {E R : Type*} [Field E] [CharZero E] [Ring 
 private lemma mul_fourierProj_eq {E R : Type*} [Field E] [Ring R] [Algebra E R]
     {m : ℕ} (hm : 0 < m) {ζ : E} (hζ : IsPrimitiveRoot ζ m) {A : R} (hAm : A ^ m = 1)
     (k : Fin m) :
-    A * fourierProj ζ A k = (ζ ^ k.1) • fourierProj ζ A k := by
+    A * fourierProj ζ A k = (ζ ^ k.val) • fourierProj ζ A k := by
   have : NeZero m := ⟨hm.ne'⟩
   have hζinv_m : ζ⁻¹ ^ m = 1 := by rw [inv_pow, hζ.pow_eq_one, inv_one]
-  have hζk_inv_m : (ζ⁻¹ ^ k.1) ^ m = 1 := by
+  have hζk_inv_m : (ζ⁻¹ ^ k.val) ^ m = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, hζinv_m, one_pow]
-  have hval_add (j : Fin m) : (j + 1 : Fin m).1 = (j.1 + 1) % m := by
+  have hval_add (j : Fin m) : (j + 1 : Fin m).val = (j.val + 1) % m := by
     rw [Fin.val_add, Fin.val_one']
-    exact Nat.add_mod_mod j.1 1 m
+    exact Nat.add_mod_mod j.val 1 m
   have hlhs : A * fourierProj ζ A k =
-      (m : E)⁻¹ • ∑ j : Fin m, (ζ⁻¹ ^ (k.1 * j.1)) • A ^ (j.1 + 1) := by
+      (m : E)⁻¹ • ∑ j : Fin m, (ζ⁻¹ ^ (k.val * j.val)) • A ^ (j.val + 1) := by
     simp only [fourierProj, Algebra.mul_smul_comm, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [← pow_succ']
-  have hrhs : (ζ ^ k.1) • fourierProj ζ A k =
-      (m : E)⁻¹ • ∑ j : Fin m, (ζ ^ k.1 * ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1 := by
+  have hrhs : (ζ ^ k.val) • fourierProj ζ A k =
+      (m : E)⁻¹ • ∑ j : Fin m, (ζ ^ k.val * ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val := by
     rw [fourierProj, smul_comm, Finset.smul_sum]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -323,16 +328,16 @@ private lemma mul_fourierProj_eq {E R : Type*} [Field E] [Ring R] [Algebra E R]
   rw [hlhs, hrhs]
   congr 1
   refine Fintype.sum_equiv (Equiv.addRight (1 : Fin m)) _ _ fun j ↦ ?_
-  change (ζ⁻¹ ^ (k.1 * j.1)) • A ^ (j.1 + 1) =
-    (ζ ^ k.1 * ζ⁻¹ ^ (k.1 * (j + 1 : Fin m).1)) • A ^ (j + 1 : Fin m).1
-  have hApow : A ^ (j + 1 : Fin m).1 = A ^ (j.1 + 1) := by
+  change (ζ⁻¹ ^ (k.val * j.val)) • A ^ (j.val + 1) =
+    (ζ ^ k.val * ζ⁻¹ ^ (k.val * (j + 1 : Fin m).val)) • A ^ (j + 1 : Fin m).val
+  have hApow : A ^ (j + 1 : Fin m).val = A ^ (j.val + 1) := by
     rw [hval_add, ← pow_eq_pow_mod _ hAm]
-  have hζpow : ζ⁻¹ ^ (k.1 * (j + 1 : Fin m).1) = ζ⁻¹ ^ (k.1 * (j.1 + 1)) := by
+  have hζpow : ζ⁻¹ ^ (k.val * (j + 1 : Fin m).val) = ζ⁻¹ ^ (k.val * (j.val + 1)) := by
     rw [hval_add, pow_mul, ← pow_eq_pow_mod _ hζk_inv_m, ← pow_mul]
-  have hcoeff : ζ ^ k.1 * ζ⁻¹ ^ (k.1 * (j.1 + 1)) = ζ⁻¹ ^ (k.1 * j.1) := by
+  have hcoeff : ζ ^ k.val * ζ⁻¹ ^ (k.val * (j.val + 1)) = ζ⁻¹ ^ (k.val * j.val) := by
     rw [mul_add, mul_one, pow_add, ← mul_assoc]
-    have h1 : ζ ^ k.1 * ζ⁻¹ ^ (k.1 * j.1) * ζ⁻¹ ^ k.1 =
-        (ζ * ζ⁻¹) ^ k.1 * ζ⁻¹ ^ (k.1 * j.1) := by
+    have h1 : ζ ^ k.val * ζ⁻¹ ^ (k.val * j.val) * ζ⁻¹ ^ k.val =
+        (ζ * ζ⁻¹) ^ k.val * ζ⁻¹ ^ (k.val * j.val) := by
       rw [mul_pow, mul_right_comm]
     rw [h1, mul_inv_cancel₀ (hζ.ne_zero hm.ne'), one_pow, one_mul]
   rw [hApow, hζpow, hcoeff]
@@ -340,7 +345,7 @@ private lemma mul_fourierProj_eq {E R : Type*} [Field E] [Ring R] [Algebra E R]
 private lemma pow_mul_fourierProj_eq {E R : Type*} [Field E] [Ring R] [Algebra E R]
     {m : ℕ} (hm : 0 < m) {ζ : E} (hζ : IsPrimitiveRoot ζ m) {A : R} (hAm : A ^ m = 1)
     (k : Fin m) (r : ℕ) :
-    A ^ r * fourierProj ζ A k = ((ζ ^ k.1) ^ r) • fourierProj ζ A k := by
+    A ^ r * fourierProj ζ A k = ((ζ ^ k.val) ^ r) • fourierProj ζ A k := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -355,8 +360,8 @@ private lemma fourierProj_isIdempotentElem {E R : Type*} [Field E] [CharZero E] 
   nth_rw 1 [fourierProj]
   rw [Algebra.smul_mul_assoc, Finset.sum_mul]
   have hterm (j : Fin m) :
-      ((ζ⁻¹ ^ (k.1 * j.1)) • A ^ j.1) * fourierProj ζ A k = fourierProj ζ A k := by
-    rw [Algebra.smul_mul_assoc, pow_mul_fourierProj_eq hm hζ hAm k j.1, smul_smul, pow_mul,
+      ((ζ⁻¹ ^ (k.val * j.val)) • A ^ j.val) * fourierProj ζ A k = fourierProj ζ A k := by
+    rw [Algebra.smul_mul_assoc, pow_mul_fourierProj_eq hm hζ hAm k j.val, smul_smul, pow_mul,
       ← mul_pow, ← mul_pow, inv_mul_cancel₀ (hζ.ne_zero hm.ne'), one_pow, one_pow, one_smul]
   have hm0 : (m : E) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   simp_rw [hterm, Finset.sum_const, Finset.card_fin, ← Nat.cast_smul_eq_nsmul E m, smul_smul]
@@ -365,12 +370,12 @@ private lemma fourierProj_isIdempotentElem {E R : Type*} [Field E] [CharZero E] 
 private lemma pow_eq_sum_smul_fourierProj {E R : Type*} [Field E] [CharZero E] [Ring R]
     [Algebra E R] {m : ℕ} (hm : 0 < m) {ζ : E} (hζ : IsPrimitiveRoot ζ m)
     {A : R} (hAm : A ^ m = 1) (r : ℕ) :
-    A ^ r = ∑ k : Fin m, ((ζ ^ k.1) ^ r) • fourierProj ζ A k := by
+    A ^ r = ∑ k : Fin m, ((ζ ^ k.val) ^ r) • fourierProj ζ A k := by
   calc
     A ^ r = A ^ r * 1 := (mul_one _).symm
     _ = A ^ r * ∑ k : Fin m, fourierProj ζ A k := by rw [fourierProj_sum_eq_one hm hζ A]
     _ = ∑ k : Fin m, A ^ r * fourierProj ζ A k := Finset.mul_sum _ _ _
-    _ = ∑ k : Fin m, ((ζ ^ k.1) ^ r) • fourierProj ζ A k :=
+    _ = ∑ k : Fin m, ((ζ ^ k.val) ^ r) • fourierProj ζ A k :=
         Finset.sum_congr rfl fun k _ ↦ pow_mul_fourierProj_eq hm hζ hAm k r
 
 private lemma mulLeft_pow {A G : Type*} [CommRing A] [Group G] (u : MonoidAlgebra A G) (k : ℕ) :
@@ -402,7 +407,7 @@ private lemma coeff_mul_single_one_eq {A G : Type*} [CommRing A] [Group G]
   | single g r =>
     classical
     rw [single_mul_single, mul_one, coeff_single, coeff_single, Finsupp.single_apply,
-      Finsupp.single_apply, eq_mul_inv_iff_mul_eq]
+      Finsupp.single_apply, mul_inv_eq_iff_eq_mul]
 
 private lemma trace_mulLeft_mul_mulRight_eq_cast {A G : Type*} [CommRing A] [Group G] [Finite G]
     (x : MonoidAlgebra ℤ G) (g : G) :
@@ -442,19 +447,19 @@ private lemma trace_mulLeft_mul_mulRight_eq_cast {A G : Type*} [CommRing A] [Gro
       rw [← Fintype.card_coe (Finset.univ.filter (fun h : G ↦ h * g * h⁻¹ = y)),
         ← Nat.card_eq_fintype_card]
       refine Nat.card_congr
-        { toFun := fun h ↦ ⟨h₀⁻¹ * h.1, Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
+        { toFun := fun h ↦ ⟨h₀⁻¹ * h.val, Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
             rw [Set.mem_singleton_iff.mp hz]
-            have hhy := (Finset.mem_filter.mp h.2).2.trans hh₀.symm
-            calc g * (h₀⁻¹ * h.1) = h₀⁻¹ * (h₀ * g * h₀⁻¹ * h.1) := by simp [mul_assoc]
-              _ = (h₀⁻¹ * h.1) * g := by
+            have hhy := (Finset.mem_filter.mp h.property).2.trans hh₀.symm
+            calc g * (h₀⁻¹ * h.val) = h₀⁻¹ * (h₀ * g * h₀⁻¹ * h.val) := by simp [mul_assoc]
+              _ = (h₀⁻¹ * h.val) * g := by
                   rw [← hhy, mul_assoc, mul_assoc, inv_mul_cancel, mul_one, mul_assoc]⟩
-          invFun := fun c ↦ ⟨h₀ * c.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have hc := (Subgroup.mem_centralizer_iff.mp c.2 g (Set.mem_singleton g)).symm
-            calc (h₀ * c.1) * g * (h₀ * c.1)⁻¹ = h₀ * (c.1 * g) * c.1⁻¹ * h₀⁻¹ := by
+          invFun := fun c ↦ ⟨h₀ * c.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            have hc := (Subgroup.mem_centralizer_iff.mp c.property g (Set.mem_singleton g)).symm
+            calc (h₀ * c.val) * g * (h₀ * c.val)⁻¹ = h₀ * (c.val * g) * c.val⁻¹ * h₀⁻¹ := by
                   simp [mul_assoc]
               _ = y := by rw [hc]; simp [mul_assoc, hh₀]⟩⟩
-          left_inv := fun h ↦ Subtype.ext (mul_inv_cancel_left h₀ h.1)
-          right_inv := fun c ↦ Subtype.ext (inv_mul_cancel_left h₀ c.1) }
+          left_inv := fun h ↦ Subtype.ext (mul_inv_cancel_left h₀ h.val)
+          right_inv := fun c ↦ Subtype.ext (inv_mul_cancel_left h₀ c.val) }
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hy)]
       exact Finset.sum_eq_zero fun h hh ↦ False.elim <| hy
         (ConjClasses.mk_eq_mk_iff_isConj.mpr
@@ -550,7 +555,7 @@ private lemma classTraceLinearMap_pow_mk_eq_of_coprime_mul {G : Type*} [Group G]
     (LinearMap.IsIdempotentElem.isProj_range (P k)
       (fourierProj_isIdempotentElem hm hζ hTm k)).trace
   have htr_pow (k : ℕ) :
-      LinearMap.trace E V (T ^ k) = ∑ j : Fin m, ((ζ ^ j.1) ^ k) * (d j : E) := by
+      LinearMap.trace E V (T ^ k) = ∑ j : Fin m, ((ζ ^ j.val) ^ k) * (d j : E) := by
     rw [pow_eq_sum_smul_fourierProj hm hζ hTm k, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [LinearMap.map_smul, hP_tr, smul_eq_mul]
@@ -559,7 +564,7 @@ private lemma classTraceLinearMap_pow_mk_eq_of_coprime_mul {G : Type*} [Group G]
     rw [pow_one] at h1
     rw [htr_pow r', h1, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [pow_one, map_mul, map_pow, hσζ, map_natCast, ← pow_mul, mul_comm j.1 r', pow_mul]
+    rw [pow_one, map_mul, map_pow, hσζ, map_natCast, ← pow_mul, mul_comm j.val r', pow_mul]
   have htr_T : LinearMap.trace E V T =
       (((Nat.card (Subgroup.centralizer ({g} : Set G)) : ℤ) *
         classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) (ConjClasses.mk g) : ℤ) : E) :=
@@ -601,9 +606,9 @@ private lemma exists_modEq_coprime_mul {n M r : ℕ} (_hn : 0 < n) (hM : 0 < M)
     have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hq_mem.1
     exact (hq_prime.coprime_iff_not_dvd.mpr hq_mem.2).symm
   let cr := Nat.chineseRemainder hcop_nB r 1
-  refine ⟨cr.val, cr.2.1, ?_⟩
+  refine ⟨cr.val, cr.property.1, ?_⟩
   have hr'_n : Nat.Coprime cr.val n := by
-    rw [Nat.Coprime, cr.2.1.gcd_eq]
+    rw [Nat.Coprime, cr.property.1.gcd_eq]
     exact hcop
   have hr'_M : Nat.Coprime cr.val M := by
     by_contra hnot
@@ -615,7 +620,7 @@ private lemma exists_modEq_coprime_mul {n M r : ℕ} (_hn : 0 < n) (hM : 0 < M)
     · have hqS : q ∈ S :=
         Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hq_prime, hq_M, hM.ne'⟩, hq_n⟩
       have hqB : q ∣ B := Finset.dvd_prod_of_mem _ hqS
-      have hmod_q : cr.val ≡ 1 [MOD q] := cr.2.2.of_dvd hqB
+      have hmod_q : cr.val ≡ 1 [MOD q] := cr.property.2.of_dvd hqB
       have h1 : 1 % q = 0 := by
         rw [← hmod_q, Nat.mod_eq_zero_of_dvd hq_r']
       exact hq_prime.ne_one (Nat.dvd_one.mp (Nat.dvd_of_mod_eq_zero h1))
@@ -656,14 +661,14 @@ theorem classTraceLinearMap_pow_eq_sum_of_coprime {G : Type*} [Group G] [Finite 
     rw [ConjClasses.pow_mul, mul_comm, ← ConjClasses.pow_mul, hpow_rs]
   let D₀ : ConjClasses G := C ^ s
   have hD₀_r' : D₀ ^ r' = C := hpow_sr C
-  have hzero_of_not_dvd {D : ConjClasses G} (hd : ¬ D.orderOf ∣ n) :
+  have hzero_of_not_dvd {D : ConjClasses G} (hd : ¬ orderOf D.out ∣ n) :
       classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) D = 0 := by
     obtain ⟨g, rfl⟩ := ConjClasses.exists_rep D
-    rw [ConjClasses.orderOf_mk] at hd
+    rw [ConjClasses.orderOf_out_mk] at hd
     exact classTraceLinearMap_eq_zero_of_not_orderOf_dvd hn hun hd
-  have hpow_eq_of_dvd {D : ConjClasses G} (hd : D.orderOf ∣ n) : D ^ r' = D ^ r := by
+  have hpow_eq_of_dvd {D : ConjClasses G} (hd : orderOf D.out ∣ n) : D ^ r' = D ^ r := by
     obtain ⟨g, rfl⟩ := ConjClasses.exists_rep D
-    rw [ConjClasses.orderOf_mk] at hd
+    rw [ConjClasses.orderOf_out_mk] at hd
     rw [ConjClasses.mk_pow, ConjClasses.mk_pow,
       pow_eq_pow_mod r' (pow_orderOf_eq_one g), pow_eq_pow_mod r (pow_orderOf_eq_one g),
       hr'_mod.of_dvd hd]
@@ -730,8 +735,8 @@ theorem classTraceLinearMap_zpow_eq_sum_of_coprime {G : Type*} [Group G] [Finite
     rw [Finset.sum_ite_mem, Finset.univ_inter]
   rw [hrewrite S₀, hrewrite S]
   refine Finset.sum_congr rfl fun D _ ↦ ?_
-  by_cases hd : D.orderOf ∣ n
-  · have hmodD : (r₀ : ℤ) ≡ r [ZMOD (D.orderOf : ℤ)] :=
+  by_cases hd : orderOf D.out ∣ n
+  · have hmodD : (r₀ : ℤ) ≡ r [ZMOD (orderOf D.out : ℤ)] :=
       hmod.of_dvd (Int.natCast_dvd_natCast.mpr hd)
     have hpowD : D ^ r₀ = D.zpow r := by
       rw [← ConjClasses.zpow_natCast, ConjClasses.zpow_eq_of_modEq_orderOf hmodD]
@@ -745,7 +750,7 @@ theorem classTraceLinearMap_zpow_eq_sum_of_coprime {G : Type*} [Group G] [Finite
         ite_eq_right_iff.mpr (fun h ↦ absurd (hiff.mpr h) hD)]
   · have hzero : classTraceLinearMap ℤ G (u : MonoidAlgebra ℤ G) D = 0 := by
       obtain ⟨g, rfl⟩ := ConjClasses.exists_rep D
-      rw [ConjClasses.orderOf_mk] at hd
+      rw [ConjClasses.orderOf_out_mk] at hd
       exact classTraceLinearMap_eq_zero_of_not_orderOf_dvd hn hun hd
     simp [hzero]
 
@@ -795,7 +800,7 @@ theorem partialAugmentationPower_perm_fin_three_witness :
   have hσ_zero : classTraceLinearMap ℤ (Equiv.Perm (Fin 3))
       (u : MonoidAlgebra ℤ (Equiv.Perm (Fin 3))) (ConjClasses.mk σ) = 0 :=
     classTraceLinearMap_eq_zero_of_prime_order_ne Nat.prime_three hu_mem hu_ord
-      (by rw [ConjClasses.orderOf_mk, hσ_ord]; decide)
+      (by rw [ConjClasses.orderOf_out_mk, hσ_ord]; decide)
   have hu_inv : classTraceLinearMap ℤ (Equiv.Perm (Fin 3))
       ((u ^ (-1 : ℤ) : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ) :
         MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))

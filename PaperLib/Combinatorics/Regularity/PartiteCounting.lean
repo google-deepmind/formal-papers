@@ -52,6 +52,11 @@ endpoints.
   `SimpleGraph.exists_irregular_density_half_zero_triangles`: nontrivial positive and negative
   witnesses illustrating exact unequal-part counting on `K_6` and failure of counting without
   regularity on a pairwise-density-`1 / 2` triangle-free tripartite graph.
+
+## References
+
+* Jun Gao, Suyun Jiang, Hong Liu, Maya Sankar, *Generalized Ramsey--Tur\'an density for
+  cliques*, arXiv:2403.12919 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,16 +318,16 @@ private lemma sum_hybridWeight_edgeFinset (H : SimpleGraph U) [DecidableRel H.Ad
 private lemma sum_piFinset_split_two {u₀ w₀ : U} (hne : u₀ ≠ w₀) (P : U → Finset V)
     (F : (U → V) → ℝ) :
     ∑ x ∈ Fintype.piFinset P, F x =
-      ∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1),
+      ∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val),
         ∑ a ∈ P u₀, ∑ b ∈ P w₀, F (extendTwo z a b) := by
   rw [← sum_product']
   simp_rw [← sum_product']
-  refine sum_nbij' (fun x ↦ ((fun u ↦ x u.1, x u₀), x w₀))
+  refine sum_nbij' (fun x ↦ ((fun u ↦ x u.val, x u₀), x w₀))
     (fun p ↦ extendTwo p.1.1 p.1.2 p.2) ?_ ?_ ?_ ?_ ?_
   · intro x hx
     rw [Fintype.mem_piFinset] at hx
     rw [mem_product, mem_product, Fintype.mem_piFinset]
-    exact ⟨⟨fun u ↦ hx u.1, hx u₀⟩, hx w₀⟩
+    exact ⟨⟨fun u ↦ hx u.val, hx u₀⟩, hx w₀⟩
   · rintro ⟨⟨z, a⟩, b⟩ hp
     rw [mem_product, mem_product, Fintype.mem_piFinset] at hp
     rw [Fintype.mem_piFinset]
@@ -350,10 +355,10 @@ private lemma sum_piFinset_split_two {u₀ w₀ : U} (hne : u₀ ≠ w₀) (P : 
     · subst hu; exact (extendTwo_left _ _ _).symm
     · by_cases hw : u = w₀
       · subst hw; exact (extendTwo_right hne _ _ _).symm
-      · exact (extendTwo_other hu hw (fun u ↦ x u.1) (x u₀) (x w₀)).symm
+      · exact (extendTwo_other hu hw (fun u ↦ x u.val) (x u₀) (x w₀)).symm
 
 private lemma card_piFinset_split_two {u₀ w₀ : U} (hne : u₀ ≠ w₀) (P : U → Finset V) :
-    (#(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1)) : ℝ) *
+    (#(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val)) : ℝ) *
         (#(P u₀) : ℝ) * (#(P w₀) : ℝ) =
       ∏ u : U, (#(P u) : ℝ) := by
   have h := sum_piFinset_split_two hne P (fun _ ↦ (1 : ℝ))
@@ -407,7 +412,7 @@ private lemma abs_sum_hybridWeight_insert_sub_le (H : SimpleGraph U) [DecidableR
       fun z a ↦ ∏ e ∈ E₁, adjInd G (extendTwo z a a) e
     let g : ({u : U // u ≠ u₀ ∧ u ≠ w₀} → V) → V → ℝ :=
       fun z b ↦ ∏ e ∈ E₂, adjInd G (extendTwo z b b) e
-    have hrewrite : ∀ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1),
+    have hrewrite : ∀ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val),
         ∀ a ∈ P u₀, ∀ b ∈ P w₀,
           (∏ e ∈ E, adjInd G (extendTwo z a b) e) *
             (adjInd G (extendTwo z a b) s(u₀, w₀) - G.pairEdgeDensity P s(u₀, w₀)) =
@@ -436,7 +441,7 @@ private lemma abs_sum_hybridWeight_insert_sub_le (H : SimpleGraph U) [DecidableR
           · subst huw; simp [extendTwo_right hne]
           · simp [extendTwo_other hu0 huw]
       rw [hprod, adjInd_mk, extendTwo_left, extendTwo_right hne, pairEdgeDensity_mk]
-    have hinner : ∀ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1),
+    have hinner : ∀ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val),
         |∑ a ∈ P u₀, ∑ b ∈ P w₀,
           (∏ e ∈ E, adjInd G (extendTwo z a b) e) *
             (adjInd G (extendTwo z a b) s(u₀, w₀) - G.pairEdgeDensity P s(u₀, w₀))| ≤
@@ -457,19 +462,19 @@ private lemma abs_sum_hybridWeight_insert_sub_le (H : SimpleGraph U) [DecidableR
         (fun b _ ↦ prod_nonneg fun e _ ↦ adjInd_nonneg G _ e)
         (fun b _ ↦ prod_le_one_of_nonneg (fun e _ ↦ adjInd_nonneg G _ e)
           (fun e _ ↦ adjInd_le_one G _ e))
-    calc |∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1),
+    calc |∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val),
             ∑ a ∈ P u₀, ∑ b ∈ P w₀,
               (∏ e ∈ E, adjInd G (extendTwo z a b) e) *
                 (adjInd G (extendTwo z a b) s(u₀, w₀) - G.pairEdgeDensity P s(u₀, w₀))|
-        ≤ ∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1),
+        ≤ ∑ z ∈ Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val),
             |∑ a ∈ P u₀, ∑ b ∈ P w₀,
               (∏ e ∈ E, adjInd G (extendTwo z a b) e) *
                 (adjInd G (extendTwo z a b) s(u₀, w₀) - G.pairEdgeDensity P s(u₀, w₀))| :=
           abs_sum_le_sum_abs _ _
-      _ ≤ #(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1)) •
+      _ ≤ #(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val)) •
             (ε * #(P u₀) * #(P w₀)) :=
           sum_le_card_nsmul _ _ _ hinner
-      _ = ε * ((#(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.1)) : ℝ) *
+      _ = ε * ((#(Fintype.piFinset (fun u : {u : U // u ≠ u₀ ∧ u ≠ w₀} ↦ P u.val)) : ℝ) *
             (#(P u₀) : ℝ) * (#(P w₀) : ℝ)) := by
           rw [nsmul_eq_mul]; ring
       _ = ε * ∏ u : U, (#(P u) : ℝ) := by

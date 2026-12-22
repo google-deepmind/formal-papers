@@ -46,6 +46,11 @@ complete bipartite graphs.
   `SimpleGraph.not_isGallaiRamsey_completeBipartiteGraph_mul`: the Eroh–Oellermann star
   Gallai–Ramsey theorem, its `starGraph` transport, exact `Fin r` threshold, and star and balanced
   bipartite sharpness lower-bound constructions.
+
+## References
+
+* Isabel McGuigan, Katherine Pan, *Bipartite and Euclidean Gallai-Ramsey Theory*,
+  arXiv:2410.07634 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -478,15 +483,15 @@ theorem hasRainbowCopy_completeBipartiteGraph_of_finset {α β U V κ : Type*}
     C.HasRainbowCopy (completeBipartiteGraph α β) := by
   have eα : α ≃ s := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hs])
   have eβ : β ≃ t := Fintype.equivOfCardEq (by rw [Fintype.card_coe, ht])
-  let gα : α ↪ U := ⟨fun a ↦ (eα a).1, fun a₁ a₂ h ↦ eα.injective (Subtype.ext h)⟩
-  let gβ : β ↪ V := ⟨fun b ↦ (eβ b).1, fun b₁ b₂ h ↦ eβ.injective (Subtype.ext h)⟩
+  let gα : α ↪ U := ⟨fun a ↦ (eα a).val, fun a₁ a₂ h ↦ eα.injective (Subtype.ext h)⟩
+  let gβ : β ↪ V := ⟨fun b ↦ (eβ b).val, fun b₁ b₂ h ↦ eβ.injective (Subtype.ext h)⟩
   refine ⟨copyCompleteBipartiteOfEmbeddings gα gβ, Copy.isRainbow_iff_forall_ne.mpr ?_⟩
   intro e₁ e₂ he₁ he₂ hne
   obtain ⟨a₁, b₁, rfl⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph he₁
   obtain ⟨a₂, b₂, rfl⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph he₂
   have hab : (gα a₁, gβ b₁) ≠ (gα a₂, gβ b₂) := fun hEq ↦
     hne (by rw [gα.injective (Prod.mk.inj hEq).1, gβ.injective (Prod.mk.inj hEq).2])
-  exact hrain (eα a₁).2 (eβ b₁).2 (eα a₂).2 (eβ b₂).2 hab
+  exact hrain (eα a₁).property (eβ b₁).property (eα a₂).property (eβ b₂).property hab
 
 /-- Finite-subset constructor for rainbow copies of `completeBipartiteGraph (Fin s₀) (Fin t₀)`
 inside `completeBipartiteGraph U V`. -/
@@ -513,13 +518,13 @@ theorem isContained_labelGraph_completeBipartiteGraph_of_finset {α β U V κ : 
   rw [← exists_copy_isMonochromatic_iff_isContained_labelGraph]
   have eα : α ≃ s := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hs])
   have eβ : β ≃ t := Fintype.equivOfCardEq (by rw [Fintype.card_coe, ht])
-  let gα : α ↪ U := ⟨fun a ↦ (eα a).1, fun a₁ a₂ h ↦ eα.injective (Subtype.ext h)⟩
-  let gβ : β ↪ V := ⟨fun b ↦ (eβ b).1, fun b₁ b₂ h ↦ eβ.injective (Subtype.ext h)⟩
+  let gα : α ↪ U := ⟨fun a ↦ (eα a).val, fun a₁ a₂ h ↦ eα.injective (Subtype.ext h)⟩
+  let gβ : β ↪ V := ⟨fun b ↦ (eβ b).val, fun b₁ b₂ h ↦ eβ.injective (Subtype.ext h)⟩
   refine ⟨copyCompleteBipartiteOfEmbeddings gα gβ, ?_⟩
   rintro (a | b) (a' | b') hadj
   · simp at hadj
-  · exact hmono (eα a).1 (eα a).2 (eβ b').1 (eβ b').2
-  · rw [EdgeLabeling.get_comm]; exact hmono (eα a').1 (eα a').2 (eβ b).1 (eβ b).2
+  · exact hmono (eα a).val (eα a).property (eβ b').val (eβ b').property
+  · rw [EdgeLabeling.get_comm]; exact hmono (eα a').val (eα a').property (eβ b).val (eβ b).property
   · simp at hadj
 
 /-- Finite-subset constructor for `completeBipartiteGraph (Fin s₀) (Fin t₀) ⊑ C.labelGraph c`. -/
@@ -862,7 +867,7 @@ theorem gallaiRamseyNumber_le_edgeRamseyNumber {W₁ W₂ : Type*} [Finite W₂]
     by_contra! h0
     have hER : (⊤ : SimpleGraph (Fin 0)).IsEdgeRamsey (fun _ : Fin r ↦ H_mono) :=
       edgeRamseyNumber_le_iff.mp (Nat.lt_one_iff.mp h0).le
-    obtain ⟨i, ⟨f⟩⟩ := isEdgeRamsey_iff.mp hER (fun e ↦ False.elim (Fin.elim0 e.1.out.1))
+    obtain ⟨i, ⟨f⟩⟩ := isEdgeRamsey_iff.mp hER (fun e ↦ False.elim (Fin.elim0 e.val.out.1))
     obtain ⟨w₀⟩ := ‹Nonempty W₂›
     exact Fin.elim0 (f w₀)
   exact (gallaiRamseyNumber_le_max_one_edgeRamseyNumber r H_rain H_mono).trans
@@ -975,8 +980,8 @@ theorem isGallaiRamsey_completeBipartiteGraph_fin_one_of_le {κ : Type*} {p q n 
   let S : Finset κ := univ.image φ
   by_cases hS : p ≤ #S
   · obtain ⟨S', hS'_sub, hS'_card⟩ := exists_subset_card_eq hS
-    have hmem (c : S') : ∃ j : Fin n, φ j = c.1 :=
-      (mem_image.mp (hS'_sub c.2)).imp fun _ h ↦ h.2
+    have hmem (c : S') : ∃ j : Fin n, φ j = c.val :=
+      (mem_image.mp (hS'_sub c.property)).imp fun _ h ↦ h.2
     let g : S' ↪ Fin n :=
       ⟨fun c ↦ (hmem c).choose, fun c₁ c₂ (hEq : (hmem c₁).choose = (hmem c₂).choose) ↦
         Subtype.ext <| by
@@ -1052,7 +1057,7 @@ private lemma not_isGallaiRamsey_completeBipartiteGraph_fin_one_zero {p q r : �
   intro hGR
   let C : (completeBipartiteGraph (Fin 1) (Fin 0)).EdgeLabeling (Fin r) := fun e ↦
     False.elim <| by
-      obtain ⟨_, b, _⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph e.2
+      obtain ⟨_, b, _⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph e.property
       exact Fin.elim0 b
   rcases hGR C with ⟨f, -⟩ | ⟨_, ⟨f⟩⟩ <;>
     { have hle := Fintype.card_le_of_injective f f.injective
@@ -1060,24 +1065,24 @@ private lemma not_isGallaiRamsey_completeBipartiteGraph_fin_one_zero {p q r : �
       omega }
 
 private lemma card_le_of_forall_div_eq {m b c : ℕ} (hb : 0 < b) {S : Finset (Fin m)}
-    (hdiv : ∀ x ∈ S, x.1 / b = c) : #S ≤ b := by
+    (hdiv : ∀ x ∈ S, x.val / b = c) : #S ≤ b := by
   let φ : S → Fin b := fun x ↦
-    ⟨x.1.1 - c * b, by
-      have hd := hdiv x.1 x.2
-      have hlt_mod := Nat.mod_lt x.1.1 hb
-      have hdecomp := (Nat.div_add_mod x.1.1 b).symm
+    ⟨x.val.val - c * b, by
+      have hd := hdiv x.val x.property
+      have hlt_mod := Nat.mod_lt x.val.val hb
+      have hdecomp := (Nat.div_add_mod x.val.val b).symm
       rw [hd, mul_comm] at hdecomp
       omega⟩
   have hφ_inj : Function.Injective φ := by
     intro x₁ x₂ hEq
     apply Subtype.ext; apply Fin.ext
-    have hd₁ := hdiv x₁.1 x₁.2
-    have hd₂ := hdiv x₂.1 x₂.2
-    have hdec₁ := (Nat.div_add_mod x₁.1.1 b).symm
-    have hdec₂ := (Nat.div_add_mod x₂.1.1 b).symm
+    have hd₁ := hdiv x₁.val x₁.property
+    have hd₂ := hdiv x₂.val x₂.property
+    have hdec₁ := (Nat.div_add_mod x₁.val.val b).symm
+    have hdec₂ := (Nat.div_add_mod x₂.val.val b).symm
     rw [hd₁, mul_comm] at hdec₁
     rw [hd₂, mul_comm] at hdec₂
-    have hval : x₁.1.1 - c * b = x₂.1.1 - c * b := congrArg Fin.val hEq
+    have hval : x₁.val.val - c * b = x₂.val.val - c * b := congrArg Fin.val hEq
     omega
   simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective φ hφ_inj
 
@@ -1111,8 +1116,10 @@ theorem isGallaiRamsey_completeBipartiteGraph_fin_one_fin_iff {p q r n : ℕ}
       EdgeLabeling.mk
         (fun x y hxy ↦
           match x, y with
-          | .inl _, .inr j => ⟨j.1 / (q - 1), Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact j.2)⟩
-          | .inr j, .inl _ => ⟨j.1 / (q - 1), Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact j.2)⟩
+          | .inl _, .inr j => ⟨j.val / (q -
+              1), Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact j.isLt)⟩
+          | .inr j, .inl _ => ⟨j.val / (q -
+              1), Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact j.isLt)⟩
           | .inl _, .inl _ => False.elim (by simp at hxy)
           | .inr _, .inr _ => False.elim (by simp at hxy))
         (by rintro (a | i) (b | j) hxy <;> simp at hxy <;> rfl)
@@ -1139,7 +1146,7 @@ theorem isGallaiRamsey_completeBipartiteGraph_fin_one_fin_iff {p q r n : ℕ}
       · have hs0 : (0 : Fin 1) ∈ s := by
           obtain ⟨u, hu⟩ := card_pos.mp (by omega : 0 < #s)
           rwa [Subsingleton.elim u 0] at hu
-        have hdiv (j : Fin m) (hj : j ∈ t) : j.1 / (q - 1) = c.1 := by
+        have hdiv (j : Fin m) (hj : j ∈ t) : j.val / (q - 1) = c.val := by
           simpa [C, C₀, EdgeLabeling.get_mk] using congrArg Fin.val (hcol 0 hs0 j hj)
         have hcard_t := card_le_of_forall_div_eq (by omega : 0 < q - 1) hdiv
         omega
@@ -1222,7 +1229,7 @@ theorem not_isGallaiRamsey_completeBipartiteGraph_mul {s t r : ℕ}
     let C : (completeBipartiteGraph (Fin ((s - 1) * 0))
         (Fin ((s - 1) * 0))).EdgeLabeling (Fin 0) := fun e ↦
       False.elim <| by
-        obtain ⟨a, _, _⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph e.2
+        obtain ⟨a, _, _⟩ := exists_inl_inr_of_mem_edgeSet_completeBipartiteGraph e.property
         exact Fin.elim0 (Fin.cast (Nat.mul_zero _) a)
     rcases hGR C with ⟨f, -⟩ | ⟨c, -⟩
     · exact Fin.elim0 ((f (.inl ⟨0, by omega⟩)).elim (Fin.cast (Nat.mul_zero _))
@@ -1233,8 +1240,8 @@ theorem not_isGallaiRamsey_completeBipartiteGraph_mul {s t r : ℕ}
     EdgeLabeling.mk
       (fun x y hxy ↦
         match x, y with
-        | .inl i, .inr _ => ⟨i.1 / (s - 1), Nat.div_lt_of_lt_mul i.2⟩
-        | .inr _, .inl i => ⟨i.1 / (s - 1), Nat.div_lt_of_lt_mul i.2⟩
+        | .inl i, .inr _ => ⟨i.val / (s - 1), Nat.div_lt_of_lt_mul i.isLt⟩
+        | .inr _, .inl i => ⟨i.val / (s - 1), Nat.div_lt_of_lt_mul i.isLt⟩
         | .inl _, .inl _ => False.elim (by simp at hxy)
         | .inr _, .inr _ => False.elim (by simp at hxy))
       (by rintro (a | i) (b | j) hxy <;> simp at hxy <;> rfl)
@@ -1258,7 +1265,7 @@ theorem not_isGallaiRamsey_completeBipartiteGraph_mul {s t r : ℕ}
         (hcol : ∀ u ∈ A, ∀ v ∈ B,
           C.get (.inl u) (.inr v) (completeBipartiteGraph_adj_inl_inr u v) = c) : False := by
       obtain ⟨v₀, hv₀⟩ := card_pos.mp hB
-      have hdiv (u : Fin m) (hu : u ∈ A) : u.1 / (s - 1) = c.1 := by
+      have hdiv (u : Fin m) (hu : u ∈ A) : u.val / (s - 1) = c.val := by
         simpa [C, EdgeLabeling.get_mk] using congrArg Fin.val (hcol u hu v₀ hv₀)
       have hcard_A := card_le_of_forall_div_eq (by omega : 0 < s - 1) hdiv
       omega

@@ -29,6 +29,12 @@ $s \in \{1, -1\}$.
 
 * `ProbabilityTheory.hasMonotoneContinuation_step`: contraction induction step
   $\alpha \mapsto \alpha + \delta$ for `HasMonotoneContinuation`.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

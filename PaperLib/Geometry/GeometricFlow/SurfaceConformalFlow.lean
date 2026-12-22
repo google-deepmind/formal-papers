@@ -6,10 +6,13 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Conformal
 import PaperLib.Geometry.Riemannian.EikonalDescent
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Conformal Evolution and Scalar Curvature Bounds for Surface Normalized Ricci Flow
@@ -56,6 +59,8 @@ under standard Lean axioms.
 * B. Chow, *The Ricci flow on the 2-sphere*, J. Differential Geom. **33** (1991), 325–334.
 * B. Chow and D. Knopf, *The Ricci Flow: An Introduction*, Mathematical Surveys and Monographs
   **110**, AMS (2004), Chapter 5.
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -270,7 +275,7 @@ theorem IsSmoothNormalizedRicciFlowOn.hasDerivAt_integral_scalarCurvature_surfac
       ring
     rw [hfun, metricRiemannianVolume_eq_riemannianVolume (g t) (fun _ _ _ ↦ rfl)]
     exact integral_laplaceBeltrami_eq_zero
-      ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))
+      (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))
       (HasCompactSupport.of_compactSpace _)
   exact hI.congr_deriv hval
 

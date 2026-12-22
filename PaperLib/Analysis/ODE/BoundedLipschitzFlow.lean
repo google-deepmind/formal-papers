@@ -69,6 +69,11 @@ This module develops two reusable analytical foundations on metric and real Bana
 - `Metric.exists_locallyLipschitz_partitionOfUnity_real_witness`,
   `ODE.exists_boundedLipschitzFlow_sin_witness`,
   `ODE.not_exists_globalSolution_sq_one_witness`: nontrivial active and sharpness witnesses.
+
+## References
+
+* Jaskaran Grover, Changliu Liu, Katia Sycara, *The Before, During, and After of Multi-Robot
+  Deadlock*, arXiv:2206.01781 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

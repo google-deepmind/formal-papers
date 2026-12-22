@@ -51,6 +51,12 @@ convergence with high-probability closed-ball trajectory retention (Liu–Zhu–
   `Optimization.integral_indicator_inBallUntil_le`,
   `Optimization.integral_indicator_inBallUntil_le_of_ne_zero`,
   `Optimization.measureReal_inBallUntil_ge`, and concrete nonconvex/sharpness witnesses.
+
+## References
+
+* Fabio V. Difonzo, Luciano Lopez, Sabrina F. Pellegrino, *Physics Informed Neural Networks for
+  Learning the Horizon Size in Bond-Based Peridynamic Models*, arXiv:2501.03911 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -502,12 +508,12 @@ end SGDDefs
 section PrefixIntegration
 
 private def finRangeEquiv (n : ℕ) : Fin n ≃ Finset.range n where
-  toFun i := ⟨i.1, Finset.mem_range.2 i.2⟩
-  invFun j := ⟨j.1, Finset.mem_range.1 j.2⟩
+  toFun i := ⟨i.val, Finset.mem_range.2 i.isLt⟩
+  invFun j := ⟨j.val, Finset.mem_range.1 j.property⟩
   left_inv i := by ext; rfl
   right_inv j := by ext; rfl
 
-private def prefixProj (N n : ℕ) : (ℕ → Fin N) → (Fin n → Fin N) := fun ω i ↦ ω i.1
+private def prefixProj (N n : ℕ) : (ℕ → Fin N) → (Fin n → Fin N) := fun ω i ↦ ω i.val
 
 private def extendPrefix (N : ℕ) [NeZero N] (n : ℕ) (σ : Fin n → Fin N) : ℕ → Fin N :=
   fun k ↦ if h : k < n then σ ⟨k, h⟩ else 0
@@ -524,7 +530,7 @@ private lemma measurePreserving_prefixProj (N : ℕ) [NeZero N] (n : ℕ) :
       (Measure.pi (fun _ : Fin n ↦ uniformFinMeasure N)) :=
     (measurePreserving_piCongrLeft (fun _ : Finset.range n ↦ uniformFinMeasure N)
       (finRangeEquiv n)).symm
-  exact ⟨Measurable.of_eval fun k ↦ measurable_pi_apply k.1, (h2.comp h1).map_eq⟩
+  exact ⟨Measurable.of_eval fun k ↦ measurable_pi_apply k.val, (h2.comp h1).map_eq⟩
 
 private lemma extendPrefix_prefixProj_eq {N : ℕ} [NeZero N] {n : ℕ}
     {Φ : (ℕ → Fin N) → ℝ} (hΦ : ∀ ω₁ ω₂, (∀ k < n, ω₁ k = ω₂ k) → Φ ω₁ = Φ ω₂)
@@ -603,7 +609,8 @@ theorem measurableSet_inBallUntil {E : Type*} [SeminormedAddCommGroup E] [Normed
       (prefixProj N n) ⁻¹' {σ : Fin n → Fin N | extendPrefix N n σ ∈ inBallUntil θ₀ R g η n} from
     Set.ext fun _ ↦ (mem_inBallUntil_iff_of_prefix θ₀ R g η
       fun k hk ↦ by simp [extendPrefix, prefixProj, hk]).symm]
-  exact (Set.toFinite _).measurableSet.preimage (Measurable.of_eval fun k ↦ measurable_pi_apply k.1)
+  exact (Set.toFinite _).measurableSet.preimage
+      (Measurable.of_eval fun k ↦ measurable_pi_apply k.val)
 
 end PrefixIntegration
 

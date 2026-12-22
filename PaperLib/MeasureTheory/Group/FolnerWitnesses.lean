@@ -28,6 +28,11 @@ sequences, and tempered sequences on `Multiplicative ℤ` and `Multiplicative �
   Lebesgue measure.
 - `MeasureTheory.not_isCompactLeftFolnerSeq_singleton_multInt`: negative witness showing that the
   constant singleton sequence `{1}` in `Multiplicative ℤ` fails the compact left Følner property.
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

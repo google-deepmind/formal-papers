@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.ExponentialSum.ArtinSchreierField
 public import PaperLib.NumberTheory.ExponentialSum.MonicEuler
+public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Basic.Complex.Basic
@@ -20,11 +21,11 @@ import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 For an arbitrary finite field $F$ (`[Field F] [Fintype F]`), this module develops the algebraic
 and $L$-series machinery needed for mixed multiplicative-additive polynomial character sums:
 
-1. **Reciprocal polynomials and logarithmic-derivative power sums (`ExponentialSum.recipPoly`,
-   `ExponentialSum.polyTracePowerSum`)**: defines $h^*(T) = T^{\deg h} h(T^{-1})$ and extracts
-   root power sums $p_k(h)$ in $F\llbracket X\rrbracket$ via $-(h^*)' / h^*$ in arbitrary
-   characteristic, proving multiplicativity, base-change equivariance, and low-degree congruence
-   for monic polynomials sharing high-degree coefficients.
+1. **Logarithmic-derivative power sums (`ExponentialSum.polyTracePowerSum`)**: using Mathlib's
+   reciprocal polynomial $h^* = \mathrm{Polynomial.reverse}\ h$, extracts root power sums $p_k(h)$
+   in $F\llbracket X\rrbracket$ via $-(h^*)' / h^*$ in arbitrary characteristic, proving
+   multiplicativity, base-change equivariance, and low-degree congruence for monic polynomials
+   sharing high-degree coefficients.
 2. **Local place-trace evaluations (`ExponentialSum.placeFieldTraceEval_adicOfIrreducible_X_pow`)**:
    proves that $\mathrm{Tr}_{F_{P_q}/F}(X^k(P_q)) = p_k(q)$ at every finite place $P_q$ of
    $F(X)$, extending linearly to polynomials $g \in F[X]$ with $g(0) = 0$.
@@ -38,9 +39,9 @@ and $L$-series machinery needed for mixed multiplicative-additive polynomial cha
 
 ## Main declarations
 
-- `ExponentialSum.recipPoly`, `ExponentialSum.polyTracePowerSum`,
-  `ExponentialSum.polyTracePowerSum_mul`, `ExponentialSum.polyTracePowerSum_X_sub_C`,
-  `ExponentialSum.polyTracePowerSum_map`, `ExponentialSum.polyTracePowerSum_congr_of_lt`
+- `ExponentialSum.polyTracePowerSum`, `ExponentialSum.polyTracePowerSum_mul`,
+  `ExponentialSum.polyTracePowerSum_X_sub_C`, `ExponentialSum.polyTracePowerSum_map`,
+  `ExponentialSum.polyTracePowerSum_congr_of_lt`
 - `ExponentialSum.placeFieldTraceEval_adicOfIrreducible_X_pow`,
   `ExponentialSum.placeFieldTraceEval_adicOfIrreducible_X_sub_C`,
   `ExponentialSum.placeFieldTraceEval_adicOfIrreducible_poly`
@@ -48,6 +49,11 @@ and $L$-series machinery needed for mixed multiplicative-additive polynomial cha
 - `ExponentialSum.polyMixedWeight`, `ExponentialSum.polyMixedLSeries`,
   `ExponentialSum.coeff_polyMixedLSeries_eq_zero`, `ExponentialSum.polyMixedLPoly`,
   `ExponentialSum.coe_polyMixedLPoly_eq`
+
+## References
+
+* Francisco-Javier Soto, Ana I. Gómez, Domingo Gómez-Pérez, *Generating gaussian pseudorandom
+  noise with binary sequences*, arXiv:2404.02251 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,153 +63,42 @@ open scoped BigOperators IntermediateField PowerSeries
 
 namespace ExponentialSum
 
-/-! ### 1. Reciprocal Polynomials and Logarithmic-Derivative Power Sums -/
+/-! ### 1. Logarithmic-Derivative Power Sums via `Polynomial.reverse` -/
 
 section RecipPolyPowerSum
 
-/-- The degree-preserving reciprocal polynomial
-$h^*(T) = T^{\deg h} h(T^{-1}) = \sum_{i = 0}^{\deg h} h_{\deg h - i} T^i$. -/
-@[expose] noncomputable def recipPoly {R : Type*} [CommRing R] (h : R[X]) : R[X] :=
-  ∑ i ∈ range (h.natDegree + 1), C (h.coeff (h.natDegree - i)) * X ^ i
-
-theorem recipPoly_def {R : Type*} [CommRing R] (h : R[X]) :
-    recipPoly h = ∑ i ∈ range (h.natDegree + 1), C (h.coeff (h.natDegree - i)) * X ^ i :=
-  rfl
-
-/-- Coefficient formula for `recipPoly h`: the $k$-th coefficient is `h.coeff (h.natDegree - k)`
-for $k \le \deg h$ and $0$ otherwise. -/
-theorem coeff_recipPoly {R : Type*} [CommRing R] (h : R[X]) (k : ℕ) :
-    (recipPoly h).coeff k = if k ≤ h.natDegree then h.coeff (h.natDegree - k) else 0 := by
-  simp only [recipPoly_def, finsetSum_coeff, coeff_C_mul_X_pow]
-  by_cases hk : k ≤ h.natDegree
-  · rw [ite_eq_left hk, sum_eq_single k (fun i _ hi ↦ ite_eq_right hi.symm)
-      (fun hn ↦ absurd (mem_range.mpr (Nat.lt_succ_of_le hk)) hn), ite_eq_left rfl]
-  · rw [ite_eq_right hk]
-    exact sum_eq_zero fun i hi ↦ ite_eq_right (by have := mem_range.mp hi; omega)
-
-@[simp]
-theorem coeff_zero_recipPoly_of_monic {R : Type*} [CommRing R] {h : R[X]} (hm : h.Monic) :
-    (recipPoly h).coeff 0 = 1 := by
-  rw [coeff_recipPoly, ite_eq_left (Nat.zero_le _), Nat.sub_zero, hm.coeff_natDegree]
-
-/-- Reciprocal polynomial of a linear monic factor `X - C x`. -/
-theorem recipPoly_X_sub_C {R : Type*} [CommRing R] (x : R) :
-    recipPoly (X - C x) = 1 - C x * X := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
-  · ext (_ | _ | k)
-    · simp [coeff_recipPoly]
-    · simp [coeff_recipPoly, coeff_mul_X, coeff_one]
-    · simp [coeff_recipPoly, coeff_mul_X, coeff_one]
-
-/-- Commutation of `recipPoly` with ring homomorphisms on monic polynomials. -/
-theorem recipPoly_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    {h : R[X]} (hm : h.Monic) : recipPoly (h.map f) = (recipPoly h).map f := by
-  rcases subsingleton_or_nontrivial S with _ | _
-  · exact Subsingleton.elim _ _
-  · ext k
-    rw [coeff_recipPoly, hm.natDegree_map]
-    conv_rhs => rw [coeff_map, coeff_recipPoly]
-    split_ifs with hk
-    · rw [coeff_map]
-    · rw [map_zero]
-
-/-- Multiplicativity of `recipPoly` on monic polynomials. -/
-theorem recipPoly_mul {R : Type*} [CommRing R] {h₁ h₂ : R[X]} (hm₁ : h₁.Monic) (hm₂ : h₂.Monic) :
-    recipPoly (h₁ * h₂) = recipPoly h₁ * recipPoly h₂ := by
-  ext k
-  rw [coeff_recipPoly, hm₁.natDegree_mul hm₂]
-  set n₁ := h₁.natDegree
-  set n₂ := h₂.natDegree
-  by_cases hkn : k ≤ n₁ + n₂
-  · rw [ite_eq_left hkn]
-    set S := range (n₁ + 1) ×ˢ range (n₂ + 1)
-    have hL : (h₁ * h₂).coeff (n₁ + n₂ - k) =
-        ∑ p ∈ S.filter (fun p ↦ p.1 + p.2 = n₁ + n₂ - k), h₁.coeff p.1 * h₂.coeff p.2 := by
-      rw [coeff_mul]
-      refine (sum_subset (fun p hp ↦ ?_) (fun p hp hnot ↦ ?_)).symm
-      · simp only [mem_filter] at hp
-        exact mem_antidiagonal.mpr hp.2
-      · rw [mem_antidiagonal] at hp
-        have hnot' : ¬ (p.1 ≤ n₁ ∧ p.2 ≤ n₂) := fun h ↦ hnot <|
-          mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (by omega), mem_range.mpr (by omega)⟩, hp⟩
-        rcases not_and_or.mp hnot' with h1 | h2
-        · rw [coeff_eq_zero_of_natDegree_lt (by omega : n₁ < p.1), zero_mul]
-        · rw [coeff_eq_zero_of_natDegree_lt (by omega : n₂ < p.2), mul_zero]
-    have hR : (recipPoly h₁ * recipPoly h₂).coeff k =
-        ∑ q ∈ S.filter (fun q ↦ q.1 + q.2 = k),
-          h₁.coeff (n₁ - q.1) * h₂.coeff (n₂ - q.2) := by
-      rw [coeff_mul]
-      trans ∑ q ∈ S.filter (fun q ↦ q.1 + q.2 = k),
-          (recipPoly h₁).coeff q.1 * (recipPoly h₂).coeff q.2
-      · refine (sum_subset (fun q hq ↦ ?_) (fun q hq hnot ↦ ?_)).symm
-        · simp only [mem_filter] at hq
-          exact mem_antidiagonal.mpr hq.2
-        · rw [mem_antidiagonal] at hq
-          have hnot' : ¬ (q.1 ≤ n₁ ∧ q.2 ≤ n₂) := fun h ↦ hnot <|
-            mem_filter.mpr
-              ⟨mem_product.mpr ⟨mem_range.mpr (by omega), mem_range.mpr (by omega)⟩, hq⟩
-          rcases not_and_or.mp hnot' with h1 | h2
-          · rw [coeff_recipPoly, ite_eq_right h1, zero_mul]
-          · rw [coeff_recipPoly, coeff_recipPoly, ite_eq_right h2, mul_zero]
-      · refine sum_congr rfl fun q hq ↦ ?_
-        simp only [S, mem_filter, mem_product, mem_range] at hq
-        rw [coeff_recipPoly, ite_eq_left (by omega), coeff_recipPoly, ite_eq_left (by omega)]
-    rw [hL, hR]
-    refine sum_nbij' (fun p ↦ (n₁ - p.1, n₂ - p.2)) (fun q ↦ (n₁ - q.1, n₂ - q.2)) ?_ ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [S, mem_filter, mem_product, mem_range] at hp ⊢
-      exact ⟨⟨by omega, by omega⟩, by omega⟩
-    · intro q hq
-      simp only [S, mem_filter, mem_product, mem_range] at hq ⊢
-      exact ⟨⟨by omega, by omega⟩, by omega⟩
-    · intro p hp
-      simp only [S, mem_filter, mem_product, mem_range] at hp
-      ext <;> dsimp <;> omega
-    · intro q hq
-      simp only [S, mem_filter, mem_product, mem_range] at hq
-      ext <;> dsimp <;> omega
-    · intro p hp
-      simp only [S, mem_filter, mem_product, mem_range] at hp
-      dsimp only
-      rw [Nat.sub_sub_self (by omega), Nat.sub_sub_self (by omega)]
-  · rw [ite_eq_right hkn, coeff_mul]
-    exact (sum_eq_zero fun p hp ↦ by
-      rw [mem_antidiagonal] at hp
-      have hgt : n₁ < p.1 ∨ n₂ < p.2 := by omega
-      rcases hgt with h1 | h2
-      · rw [coeff_recipPoly, ite_eq_right (by omega), zero_mul]
-      · have hz : (recipPoly h₂).coeff p.2 = 0 := by rw [coeff_recipPoly, ite_eq_right (by omega)]
-        rw [hz, mul_zero]).symm
-
 /-- $k$-th power sum of the roots of a polynomial $h \in F[X]$ ($k \ge 1$, returning $0$ at
 $k = 0$), computed algebraically via the logarithmic derivative $-(h^*)' / h^*$ in
-$F\llbracket X\rrbracket$ so it is valid in every characteristic. -/
+$F\llbracket X\rrbracket$ (where $h^* = h.\mathrm{reverse}$) so it is valid in every
+characteristic. -/
 @[expose] noncomputable def polyTracePowerSum {F : Type*} [Field F] (h : F[X]) (k : ℕ) : F :=
   if k = 0 then 0
   else PowerSeries.coeff (k - 1)
-    (-(PowerSeries.derivative (recipPoly h : PowerSeries F)) * (recipPoly h : PowerSeries F)⁻¹)
+    (-(PowerSeries.derivative (h.reverse : PowerSeries F)) * (h.reverse : PowerSeries F)⁻¹)
 
 theorem polyTracePowerSum_def {F : Type*} [Field F] (h : F[X]) (k : ℕ) :
     polyTracePowerSum h k =
       if k = 0 then 0
       else PowerSeries.coeff (k - 1)
-        (-(PowerSeries.derivative (recipPoly h : PowerSeries F)) *
-          (recipPoly h : PowerSeries F)⁻¹) :=
+        (-(PowerSeries.derivative (h.reverse : PowerSeries F)) *
+          (h.reverse : PowerSeries F)⁻¹) :=
   rfl
 
 @[simp]
 theorem polyTracePowerSum_zero {F : Type*} [Field F] (h : F[X]) : polyTracePowerSum h 0 = 0 := by
   simp [polyTracePowerSum_def]
 
-private lemma constantCoeff_recipPoly_ps {F : Type*} [Field F] {h : F[X]} (hm : h.Monic) :
-    PowerSeries.constantCoeff (recipPoly h : PowerSeries F) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe,
-    coeff_zero_recipPoly_of_monic hm]
+private lemma constantCoeff_reverse_ps {F : Type*} [Field F] {h : F[X]} (hm : h.Monic) :
+    PowerSeries.constantCoeff (h.reverse : PowerSeries F) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, Polynomial.coeff_zero_reverse,
+    hm.leadingCoeff]
 
-private lemma recipPoly_ps_mul_inv {F : Type*} [Field F] {h : F[X]} (hm : h.Monic) :
-    (recipPoly h : PowerSeries F) * (recipPoly h : PowerSeries F)⁻¹ = 1 :=
-  PowerSeries.mul_inv_cancel _ (by rw [constantCoeff_recipPoly_ps hm]; exact one_ne_zero)
+private lemma reverse_ps_mul_inv {F : Type*} [Field F] {h : F[X]} (hm : h.Monic) :
+    (h.reverse : PowerSeries F) * (h.reverse : PowerSeries F)⁻¹ = 1 :=
+  PowerSeries.mul_inv_cancel _ (by rw [constantCoeff_reverse_ps hm]; exact one_ne_zero)
+
+private lemma reverse_one_eq {F : Type*} [Field F] : (1 : F[X]).reverse = 1 := by
+  simpa using Polynomial.reverse_C (1 : F)
 
 /-- Additivity of `polyTracePowerSum` under multiplication of monic polynomials. -/
 theorem polyTracePowerSum_mul {F : Type*} [Field F] {h₁ h₂ : F[X]}
@@ -211,11 +106,12 @@ theorem polyTracePowerSum_mul {F : Type*} [Field F] {h₁ h₂ : F[X]}
     polyTracePowerSum (h₁ * h₂) k = polyTracePowerSum h₁ k + polyTracePowerSum h₂ k := by
   by_cases hk : k = 0
   · subst hk; simp
-  · simp only [polyTracePowerSum_def, hk, ↓reduceIte, recipPoly_mul hm₁ hm₂, Polynomial.coe_mul]
-    set R₁ : PowerSeries F := (recipPoly h₁ : PowerSeries F)
-    set R₂ : PowerSeries F := (recipPoly h₂ : PowerSeries F)
-    have h1 := recipPoly_ps_mul_inv hm₁
-    have h2 := recipPoly_ps_mul_inv hm₂
+  · simp only [polyTracePowerSum_def, hk, ↓reduceIte, Polynomial.reverse_mul_of_domain,
+      Polynomial.coe_mul]
+    set R₁ : PowerSeries F := (h₁.reverse : PowerSeries F)
+    set R₂ : PowerSeries F := (h₂.reverse : PowerSeries F)
+    have h1 := reverse_ps_mul_inv hm₁
+    have h2 := reverse_ps_mul_inv hm₂
     have hinv : (R₁ * R₂)⁻¹ = R₂⁻¹ * R₁⁻¹ := PowerSeries.mul_inv_rev R₁ R₂
     have hderiv : -(d⁄dX (R₁ * R₂)) * (R₁ * R₂)⁻¹ =
         (-(d⁄dX R₁) * R₁⁻¹) + (-(d⁄dX R₂) * R₂⁻¹) := by
@@ -237,7 +133,7 @@ theorem polyTracePowerSum_multiset_prod {F : Type*} [Field F] (M : Multiset F[X]
     rw [Multiset.prod_zero, Multiset.map_zero, Multiset.sum_zero]
     by_cases hk : k = 0
     · subst hk; simp
-    · simp [polyTracePowerSum_def, hk, recipPoly_def]
+    · simp [polyTracePowerSum_def, hk, reverse_one_eq]
   | cons f S ih =>
     have hS : S.prod.Monic := by
       simpa using Polynomial.monic_multiset_prod_of_monic S id
@@ -250,7 +146,10 @@ theorem polyTracePowerSum_multiset_prod {F : Type*} [Field F] (M : Multiset F[X]
 theorem polyTracePowerSum_X_sub_C {F : Type*} [Field F] (x : F) {k : ℕ} (hk : 1 ≤ k) :
     polyTracePowerSum (X - C x) k = x ^ k := by
   have hk0 : k ≠ 0 := by omega
-  rw [polyTracePowerSum_def, ite_eq_right hk0, recipPoly_X_sub_C]
+  have hrev : (X - C x : F[X]).reverse = 1 - C x * X := by
+    rw [sub_eq_add_neg, ← map_neg, Polynomial.reverse_add_C, Polynomial.reverse, natDegree_X,
+      Polynomial.reflect_one_X, pow_one, map_neg, neg_mul, ← sub_eq_add_neg]
+  rw [polyTracePowerSum_def, ite_eq_right hk0, hrev]
   set R : PowerSeries F := ((1 - C x * X : F[X]) : PowerSeries F)
   set S : PowerSeries F := PowerSeries.mk fun m ↦ x ^ m
   have hSR : S * R = 1 := by
@@ -288,17 +187,19 @@ theorem polyTracePowerSum_map {F L : Type*} [Field F] [Field L] (f : F →+* L)
     polyTracePowerSum (h.map f) k = f (polyTracePowerSum h k) := by
   by_cases hk : k = 0
   · subst hk; simp
-  · simp only [polyTracePowerSum_def, hk, ↓reduceIte, recipPoly_map f hm]
-    set R : PowerSeries F := (recipPoly h : PowerSeries F)
-    have hR_map : ((recipPoly h).map f : PowerSeries L) = PowerSeries.map f R := by
+  · have hrev_map : (h.map f).reverse = h.reverse.map f := by
+      rw [Polynomial.reverse, Polynomial.reverse, hm.natDegree_map, Polynomial.reflect_map]
+    simp only [polyTracePowerSum_def, hk, ↓reduceIte, hrev_map]
+    set R : PowerSeries F := (h.reverse : PowerSeries F)
+    have hR_map : (h.reverse.map f : PowerSeries L) = PowerSeries.map f R := by
       ext m; simp [R]
     have hinv_map : (PowerSeries.map f R)⁻¹ = PowerSeries.map f (R⁻¹) := by
       refine (PowerSeries.inv_eq_iff_mul_eq_one ?_).mpr ?_
       · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-          PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_recipPoly_ps hm, map_one]
+          PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_reverse_ps hm, map_one]
         exact one_ne_zero
       · rw [← map_mul, PowerSeries.inv_mul_cancel _
-          (by rw [constantCoeff_recipPoly_ps hm]; exact one_ne_zero), map_one]
+          (by rw [constantCoeff_reverse_ps hm]; exact one_ne_zero), map_one]
     have hd_map : d⁄dX (PowerSeries.map f R) = PowerSeries.map f (d⁄dX R) := by
       ext m
       simp only [PowerSeries.coeff_derivative, PowerSeries.coeff_map, map_mul, map_add,
@@ -343,15 +244,15 @@ theorem polyTracePowerSum_congr_of_lt {F : Type*} [Field F] {h₁ h₂ : F[X]}
   by_cases hk0 : k = 0
   · subst hk0; simp
   · simp only [polyTracePowerSum_def, hk0, ↓reduceIte]
-    set R₁ : PowerSeries F := (recipPoly h₁ : PowerSeries F)
-    set R₂ : PowerSeries F := (recipPoly h₂ : PowerSeries F)
+    set R₁ : PowerSeries F := (h₁.reverse : PowerSeries F)
+    set R₂ : PowerSeries F := (h₂.reverse : PowerSeries F)
     have hR : ∀ i ≤ k, PowerSeries.coeff i R₁ = PowerSeries.coeff i R₂ := fun i hi ↦ by
-      rw [coeff_coe, coeff_coe, coeff_recipPoly, coeff_recipPoly,
-        ite_eq_left (by omega), ite_eq_left (by omega), ← hdeg]
+      rw [coeff_coe, coeff_coe, Polynomial.coeff_reverse, Polynomial.coeff_reverse,
+        Polynomial.revAt_le (by omega), Polynomial.revAt_le (by omega), ← hdeg]
       exact hcoeff (h₁.natDegree - i) (by omega)
     have hinv := coeff_inv_eq_of_coeff_eq
-      (by rw [constantCoeff_recipPoly_ps hm₁]; exact one_ne_zero)
-      (by rw [constantCoeff_recipPoly_ps hm₂]; exact one_ne_zero) hR
+      (by rw [constantCoeff_reverse_ps hm₁]; exact one_ne_zero)
+      (by rw [constantCoeff_reverse_ps hm₂]; exact one_ne_zero) hR
     rw [coeff_mul_eq_sum_range, coeff_mul_eq_sum_range]
     refine sum_congr rfl fun i hi ↦ ?_
     have hik : i ≤ k - 1 := Nat.lt_succ_iff.mp (mem_range.mp hi)
@@ -450,11 +351,11 @@ theorem placeFieldTraceEval_adicOfIrreducible_X_pow [Finite F] {q : F[X]} (hqm :
         rw [Polynomial.aroots_def, Multiset.mem_toFinset])
     have h1 : (∑ σ : AdjoinRoot q →ₐ[F] E, σ (AdjoinRoot.root q ^ k)) =
         ∑ r ∈ ((minpoly F pb.gen).map (algebraMap F E)).roots.toFinset, r ^ k := by
-      rw [Fintype.sum_equiv e _ (fun r ↦ r.1 ^ k)]
+      rw [Fintype.sum_equiv e _ (fun r ↦ r.val ^ k)]
       · exact Finset.sum_coe_sort _ (fun r : E ↦ r ^ k)
       · intro σ
         rw [map_pow]
-        change (σ pb.gen) ^ k = (pb.liftEquiv' σ).1 ^ k
+        change (σ pb.gen) ^ k = (pb.liftEquiv' σ).val ^ k
         rw [pb.liftEquiv'_apply_coe]
     rw [h1, hmin, Finset.sum_eq_multiset_sum, Multiset.toFinset_val,
       Multiset.dedup_eq_self.mpr hroots_nodup]
@@ -624,7 +525,7 @@ theorem polyMixedWeight_one {F : Type*} [Field F] (χ : MulChar F ℂ) (ψ : Add
   have htr : ∀ i : ℕ, polyTracePowerSum (1 : F[X]) i = 0 := fun i ↦ by
     by_cases hi : i = 0
     · subst hi; simp
-    · simp [polyTracePowerSum_def, hi, recipPoly_def]
+    · simp [polyTracePowerSum_def, hi, reverse_one_eq]
   simp [htr]
 
 /-- Complete multiplicativity of `polyMixedWeight` on monic polynomials. -/
@@ -710,7 +611,7 @@ theorem polyMixedLSeries_eq_seqZeta (χ : MulChar F ℂ) (ψ : AddChar F ℂ) (g
 private def polyFinSplitZero {n : ℕ} (h0 : 0 < n) :
     F × ({i : Fin n // i ≠ ⟨0, h0⟩} → F) ≃ (Fin n → F) where
   toFun p i := if h : i = ⟨0, h0⟩ then p.1 else p.2 ⟨i, h⟩
-  invFun c := (c ⟨0, h0⟩, fun i ↦ c i.1)
+  invFun c := (c ⟨0, h0⟩, fun i ↦ c i.val)
   left_inv p := Prod.ext (by simp) (funext fun ⟨i, hi⟩ ↦ by simp [hi])
   right_inv c := funext fun i ↦ by dsimp only; split_ifs with h <;> [rw [h]; rfl]
 
@@ -773,7 +674,7 @@ theorem coeff_polyMixedLPoly (χ : MulChar F ℂ) (ψ : AddChar F ℂ) (g : F[X]
     (degBound k : ℕ) :
     (polyMixedLPoly χ ψ g degBound).coeff k =
       if k ≤ degBound then PowerSeries.coeff k (polyMixedLSeries χ ψ g) else 0 := by
-  simp only [polyMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
+  simp only [polyMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- Degree bound for the truncated polynomial `polyMixedLPoly χ ψ g degBound`. -/

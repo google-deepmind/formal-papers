@@ -8,7 +8,9 @@ public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import PaperLib.GroupTheory.PGroup.CyclicMaximal
 import PaperLib.GroupTheory.PGroup.SpecialNonCapable
 import Mathlib.GroupTheory.FreeGroup.Basic
-import TauCeti.GroupTheory.ExponentPrime
+import Mathlib.GroupTheory.IndexNormal
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Berkovich--Zhmud Formula and Capability of Groups of Order $p^3$
@@ -61,6 +63,11 @@ witness classifying capability for abelian groups of order $p^3$:
   `Group.isCapable_iff_mulEquiv_pi_zmod_three_of_isMulCommutative_of_natCard_eq_prime_cube`,
   `Group.isCapable_iff_of_natCard_eq_prime_cube`
 - Concrete witnesses at $p = 2$ and $p = 3$
+
+## References
+
+* Sekhar Jyoti Baishya, *On capable groups of order p^2q*, arXiv:1911.03279 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -196,7 +203,7 @@ theorem natCard_eq_index_mul_commutator_mul_center {G : Type*} [Group G] [Finite
   have hAg_top : A ⊔ zpowers g = ⊤ := hsup_top hgA
   have hcomm_mem_A : ∀ a : A, ⁅(a : G), g⁆ ∈ A := fun a ↦ by
     rw [commutatorElement_def, mul_assoc (a : G) g, mul_assoc (a : G)]
-    exact mul_mem a.2 (hANorm.conj_mem (a : G)⁻¹ (inv_mem a.2) g)
+    exact mul_mem a.property (hANorm.conj_mem (a : G)⁻¹ (inv_mem a.property) g)
   let φ : A →* A :=
     { toFun := fun a ↦ ⟨⁅(a : G), g⁆, hcomm_mem_A a⟩
       map_one' := Subtype.ext (commutatorElement_one_left g)
@@ -204,7 +211,7 @@ theorem natCard_eq_index_mul_commutator_mul_center {G : Type*} [Group G] [Finite
         change ⁅(a : G) * (b : G), g⁆ = ⁅(a : G), g⁆ * ⁅(b : G), g⁆
         rw [commutatorElement_mul_left_eq_conj_mul]
         have hconj : (a : G) * ⁅(b : G), g⁆ * (a : G)⁻¹ = ⁅(b : G), g⁆ :=
-          mul_inv_eq_of_eq_mul (hcommA a.2 (hcomm_mem_A b)).eq
+          mul_inv_eq_of_eq_mul (hcommA a.property (hcomm_mem_A b)).eq
         rw [hconj, (hcommA (hcomm_mem_A b) (hcomm_mem_A a)).eq] }
   have hker : φ.ker = (center G).subgroupOf A := by
     ext a
@@ -216,7 +223,7 @@ theorem natCard_eq_index_mul_commutator_mul_center {G : Type*} [Group G] [Finite
       rw [← normal_mul]; exact hAg_top.symm ▸ mem_top x
     rcases Set.mem_mul.mp hx_mem with ⟨b, hbA, c, hc, rfl⟩
     obtain ⟨k, rfl⟩ := mem_zpowers_iff.mp hc
-    exact ((hcommA hbA a.2).mul_left ((Commute.symm hag).zpow_left k)).eq
+    exact ((hcommA hbA a.property).mul_left ((Commute.symm hag).zpow_left k)).eq
   let K : Subgroup G := φ.range.map A.subtype
   have hK_le_A : K ≤ A := map_subtype_le φ.range
   have hK_eq_comm : K = _root_.commutator G := by
@@ -243,11 +250,11 @@ theorem natCard_eq_index_mul_commutator_mul_center {G : Type*} [Group G] [Finite
               simp only [commutatorElement_def]; group
             rw [hconj_eq]
             exact ⟨⟨⁅g * (x : G) * g⁻¹, g⁆,
-              hcomm_mem_A ⟨g * (x : G) * g⁻¹, hANorm.conj_mem (x : G) x.2 g⟩⟩,
-              ⟨⟨g * (x : G) * g⁻¹, hANorm.conj_mem (x : G) x.2 g⟩, rfl⟩, rfl⟩
+              hcomm_mem_A ⟨g * (x : G) * g⁻¹, hANorm.conj_mem (x : G) x.property g⟩⟩,
+              ⟨⟨g * (x : G) * g⁻¹, hANorm.conj_mem (x : G) x.property g⟩, rfl⟩, rfl⟩
           · rintro ⟨a, ⟨x, rfl⟩, hkx⟩
             change ⁅(x : G), g⁆ = g * k * g⁻¹ at hkx
-            have hx' : g⁻¹ * (x : G) * g ∈ A := hANorm.conj_mem' (x : G) x.2 g
+            have hx' : g⁻¹ * (x : G) * g ∈ A := hANorm.conj_mem' (x : G) x.property g
             have hk_eq : k = ⁅g⁻¹ * (x : G) * g, g⁆ := by
               calc k = g⁻¹ * (g * k * g⁻¹) * g := by group
                 _ = g⁻¹ * ⁅(x : G), g⁆ * g := by rw [← hkx]
@@ -978,7 +985,7 @@ theorem center_twoStepNilpotentCube (p : ℕ) :
 theorem natCard_center_twoStepNilpotentCube (p : ℕ) [NeZero p] :
     Nat.card (Subgroup.center (TwoStepNilpotentCube p)) = p ^ 3 := by
   let e : ↥(Subgroup.center (TwoStepNilpotentCube p)) ≃ (Fin 3 → ZMod p) :=
-    { toFun := fun g ↦ g.1.z
+    { toFun := fun g ↦ g.val.z
       invFun := fun z ↦ ⟨⟨0, z⟩, (mem_center_twoStepNilpotentCube_iff p ⟨0, z⟩).mpr rfl⟩
       left_inv := fun ⟨⟨x, z⟩, hx⟩ ↦ by
         have hx0 : x = 0 := (mem_center_twoStepNilpotentCube_iff p ⟨x, z⟩).mp hx

@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Combinatorics.Additive.Bohr
+public import PaperLib.Combinatorics.Additive.RegularBohr.MultiBohr
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -9,47 +9,59 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Regular Bohr Sets and Sub-Bohr Order on Finite Abelian Groups
 
-This module defines per-frequency Bohr specifications, dilations, the sub-Bohr partial order, and
-Bourgain regularity on finite abelian groups, together with concrete `ZMod 11` witnesses:
+This module defines per-frequency Bohr specifications (`AddChar.BohrSpec`, factored onto
+`AddChar.MultiBohr`), dilations, the sub-Bohr partial order, and Bourgain regularity on finite
+abelian groups, together with concrete `ZMod 11` witnesses:
 
 1. **Bohr specifications (`AddChar.BohrSpec`)**: nonempty frequency sets `freq`, nonnegative
    per-frequency chordal width function `width : AddChar G ℂ → ℝ` vanishing outside `freq`,
-   constant-width constructor `BohrSpec.ofConst`, rank `rank = #freq`, ambient finset `toFinset`,
-   zero membership, negation symmetry, and strict positivity of rank and cardinality.
+   canonical embedding `BohrSpec.toMultiBohr` into `AddChar.MultiBohr`, constant-width constructor
+   `BohrSpec.ofConst`, rank `rank = #freq`, ambient finset `toFinset`, zero membership, negation
+   symmetry, and strict positivity of rank and cardinality.
 2. **Dilations and the sub-Bohr order (`BohrSpec.dilate`, `BohrSpec.instPartialOrder`,
    `BohrSpec.univ`)**: nonnegative dilation scaling `width ψ ↦ max 0 (ρ * width ψ)`, dilated
    sumset subadditivity `(B.dilate ρ₁).toFinset + (B.dilate ρ₂).toFinset ⊆ (B.dilate (ρ₁ +
    ρ₂)).toFinset`, sub-Bohr refinement order `B' ≤ B ↔ B.freq ⊆ B'.freq ∧ ∀ ψ ∈ B.freq,
    B'.width ψ ≤ B.width ψ`, and the trivial full-group Bohr set `BohrSpec.univ G`.
 3. **Regular Bohr sets (`BohrSpec.IsRegular`)**: two-sided `100`-regularity controlling boundary
-   growth and shrinkage under small dilations `1 ± κ` for `0 ≤ κ ≤ 1 / (100 * rank)`, together
-   with regularity of `BohrSpec.univ G` and the two-sided absolute cardinality difference bound
-   `IsRegular.abs_card_dilate_sub_le`.
+   growth and shrinkage under small dilations `1 ± κ` for `0 ≤ κ ≤ 1 / (100 * rank)`, bridged to
+   `AddChar.MultiBohr.IsRegular`, together with regularity of `BohrSpec.univ G` and the two-sided
+   absolute cardinality difference bound `IsRegular.abs_card_dilate_sub_le`.
 4. **Non-vacuity witnesses on `ZMod 11`**: explicit nontrivial regular and non-regular Bohr
    specifications on `ZMod 11`.
 
 ## Main declarations
 
-- `AddChar.BohrSpec`, `AddChar.BohrSpec.ext`, `AddChar.BohrSpec.ofConst`,
+- `AddChar.BohrSpec`, `AddChar.BohrSpec.ext`, `AddChar.BohrSpec.toMultiBohr`,
+  `AddChar.BohrSpec.toMultiBohr_def`, `AddChar.BohrSpec.toMultiBohr_freq`,
+  `AddChar.BohrSpec.toMultiBohr_width`, `AddChar.BohrSpec.toMultiBohr_rank`,
+  `AddChar.BohrSpec.toMultiBohr_nonnegWidth`, `AddChar.BohrSpec.ofConst`,
   `AddChar.BohrSpec.rank`, `AddChar.BohrSpec.rank_pos`, `AddChar.BohrSpec.toFinset`,
-  `AddChar.BohrSpec.toFinset_ofConst`, `AddChar.BohrSpec.zero_mem_toFinset`,
-  `AddChar.BohrSpec.neg_toFinset`, `AddChar.BohrSpec.toFinset_nonempty`,
-  `AddChar.BohrSpec.card_toFinset_pos`
-- `AddChar.BohrSpec.dilate`, `AddChar.BohrSpec.dilate_width_of_nonneg`,
-  `AddChar.BohrSpec.dilate_ofConst`, `AddChar.BohrSpec.dilate_one`,
-  `AddChar.BohrSpec.dilate_dilate`, `AddChar.BohrSpec.add_dilate_toFinset_subset`
+  `AddChar.BohrSpec.toFinset_eq_toMultiBohr_toFinset`, `AddChar.BohrSpec.toFinset_ofConst`,
+  `AddChar.BohrSpec.zero_mem_toFinset`, `AddChar.BohrSpec.neg_toFinset`,
+  `AddChar.BohrSpec.toFinset_nonempty`, `AddChar.BohrSpec.card_toFinset_pos`
+- `AddChar.BohrSpec.dilate`, `AddChar.BohrSpec.toMultiBohr_dilate_of_nonneg`,
+  `AddChar.BohrSpec.dilate_width_of_nonneg`, `AddChar.BohrSpec.dilate_ofConst`,
+  `AddChar.BohrSpec.dilate_one`, `AddChar.BohrSpec.dilate_dilate`,
+  `AddChar.BohrSpec.add_dilate_toFinset_subset`
 - `AddChar.BohrSpec.instPartialOrder`, `AddChar.BohrSpec.le_def`,
   `AddChar.BohrSpec.subBohr_toFinset_subset`, `AddChar.BohrSpec.subBohr_dilate`
 - `AddChar.BohrSpec.univ`, `AddChar.BohrSpec.univ_rank`, `AddChar.BohrSpec.univ_toFinset`,
   `AddChar.BohrSpec.univ_dilate_eq_univ`
 - `AddChar.BohrSpec.IsRegular`, `AddChar.BohrSpec.isRegular_def`,
+  `AddChar.BohrSpec.IsRegular.of_toMultiBohr`, `AddChar.BohrSpec.isRegular_iff_toMultiBohr`,
   `AddChar.BohrSpec.isRegular_univ`, `AddChar.BohrSpec.IsRegular.abs_card_dilate_sub_le`
 - `AddChar.zmodElevenRegularBohr`, `AddChar.isRegular_zmodElevenRegularBohr`,
   `AddChar.zmodElevenNonRegularBohr`, `AddChar.not_isRegular_zmodElevenNonRegularBohr`,
   `AddChar.exists_regular_and_not_regular_zmod_eleven`
+
+## References
+
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped BigOperators Pointwise
@@ -80,7 +92,29 @@ section Basic
 
 variable {G : Type*} [AddCommGroup G]
 
+/-- Forgetful embedding of a `BohrSpec G` into the canonical `MultiBohr G` carrier. -/
+@[expose]
+def toMultiBohr (B : BohrSpec G) : MultiBohr G :=
+  ⟨B.freq, B.width⟩
+
+/-- Definitional unfolding of `BohrSpec.toMultiBohr`. -/
+theorem toMultiBohr_def (B : BohrSpec G) :
+    B.toMultiBohr = ⟨B.freq, B.width⟩ := rfl
+
+/-- Frequency set of `B.toMultiBohr` equals `B.freq`. -/
+@[simp, grind =]
+theorem toMultiBohr_freq (B : BohrSpec G) : B.toMultiBohr.freq = B.freq := rfl
+
+/-- Width function of `B.toMultiBohr` equals `B.width`. -/
+@[simp, grind =]
+theorem toMultiBohr_width (B : BohrSpec G) : B.toMultiBohr.width = B.width := rfl
+
+/-- Every `BohrSpec` embeds as a `MultiBohr` with nonnegative widths. -/
+theorem toMultiBohr_nonnegWidth (B : BohrSpec G) : B.toMultiBohr.NonnegWidth :=
+  fun ψ _ ↦ B.width_nonneg ψ
+
 /-- Construct a constant-width Bohr specification with uniform chordal width `w ≥ 0` on `freq`. -/
+@[expose]
 noncomputable def ofConst (freq : Finset (AddChar G ℂ)) (freq_nonempty : freq.Nonempty)
     (w : ℝ) (hw : 0 ≤ w) : BohrSpec G where
   freq := freq
@@ -107,23 +141,32 @@ theorem ofConst_width_of_mem {freq : Finset (AddChar G ℂ)} (freq_nonempty : fr
   dsimp [ofConst]
   exact Set.indicator_of_mem (Finset.mem_coe.mpr hψ) _
 
-/-- The rank `#B.freq` of a Bohr specification `B`. -/
-def rank (B : BohrSpec G) : ℕ := #B.freq
+/-- The rank `#B.freq` of a Bohr specification `B`, factored through `MultiBohr.rank`. -/
+@[expose]
+def rank (B : BohrSpec G) : ℕ := B.toMultiBohr.rank
 
 /-- Definitional unfolding of `BohrSpec.rank`. -/
 theorem rank_def (B : BohrSpec G) : B.rank = #B.freq := rfl
+
+/-- Compatibility between `BohrSpec.rank` and `MultiBohr.rank`. -/
+theorem toMultiBohr_rank (B : BohrSpec G) : B.toMultiBohr.rank = B.rank := rfl
 
 /-- Every Bohr specification has strictly positive rank. -/
 theorem rank_pos (B : BohrSpec G) : 0 < B.rank := B.freq_nonempty.card_pos
 
 /-- The underlying finite subset `{x : G | ∀ ψ ∈ B.freq, ‖ψ x - 1‖ ≤ B.width ψ}` of a finite
-abelian group `G`. -/
+abelian group `G`, factored through `MultiBohr.toFinset`. -/
+@[expose]
 noncomputable def toFinset [Fintype G] (B : BohrSpec G) : Finset G :=
-  Finset.univ.filter fun x ↦ ∀ ψ ∈ B.freq, ‖ψ x - 1‖ ≤ B.width ψ
+  B.toMultiBohr.toFinset
 
 /-- Definitional unfolding of `BohrSpec.toFinset`. -/
 theorem toFinset_def [Fintype G] (B : BohrSpec G) :
     B.toFinset = Finset.univ.filter fun x ↦ ∀ ψ ∈ B.freq, ‖ψ x - 1‖ ≤ B.width ψ := rfl
+
+/-- Exact equality between `B.toFinset` and `B.toMultiBohr.toFinset`. -/
+theorem toFinset_eq_toMultiBohr_toFinset [Fintype G] (B : BohrSpec G) :
+    B.toFinset = B.toMultiBohr.toFinset := rfl
 
 /-- Membership characterization of `BohrSpec.toFinset`. -/
 @[simp, grind =]
@@ -142,31 +185,26 @@ theorem toFinset_ofConst [Fintype G] (freq : Finset (AddChar G ℂ))
   rw [ofConst_width_of_mem freq_nonempty hw hψ]
 
 /-- Zero always belongs to `B.toFinset`. -/
-theorem zero_mem_toFinset [Fintype G] (B : BohrSpec G) : 0 ∈ B.toFinset := by
-  rw [mem_toFinset_iff]
-  intro ψ _
-  rw [map_zero_eq_one, sub_self, norm_zero]
-  exact B.width_nonneg ψ
-
-/-- Membership in `B.toFinset` is invariant under negation. -/
-theorem neg_mem_toFinset_iff [Fintype G] {B : BohrSpec G} {x : G} :
-    -x ∈ B.toFinset ↔ x ∈ B.toFinset := by
-  simp only [mem_toFinset_iff]
-  refine forall₂_congr fun ψ _ ↦ ?_
-  have hnorm : ‖ψ (-x) - 1‖ = ‖ψ x - 1‖ := by
-    calc
-      ‖ψ (-x) - 1‖ = ‖(starRingEnd ℂ) (ψ x - 1)‖ := by rw [ψ.map_neg_eq_conj, map_sub, map_one]
-      _ = ‖ψ x - 1‖ := RCLike.norm_conj _
-  rw [hnorm]
+theorem zero_mem_toFinset [Fintype G] (B : BohrSpec G) : 0 ∈ B.toFinset :=
+  B.toMultiBohr.zero_mem_toFinset B.toMultiBohr_nonnegWidth
 
 /-- `B.toFinset` is invariant under negation on a finite abelian group. -/
 @[simp]
 theorem neg_toFinset [Fintype G] [DecidableEq G] (B : BohrSpec G) :
-    -B.toFinset = B.toFinset := by
-  ext x
-  rw [Finset.mem_neg]
-  exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ neg_mem_toFinset_iff.mpr hy,
-    fun hx ↦ ⟨-x, neg_mem_toFinset_iff.mpr hx, neg_neg x⟩⟩
+    -B.toFinset = B.toFinset :=
+  B.toMultiBohr.neg_toFinset
+
+/-- Membership in `B.toFinset` is invariant under negation. -/
+theorem neg_mem_toFinset_iff [Fintype G] {B : BohrSpec G} {x : G} :
+    -x ∈ B.toFinset ↔ x ∈ B.toFinset := by
+  classical
+  constructor
+  · intro hx
+    have h := Finset.neg_mem_neg hx
+    rwa [B.neg_toFinset, neg_neg] at h
+  · intro hx
+    rw [← B.neg_toFinset]
+    exact Finset.neg_mem_neg hx
 
 /-- `B.toFinset` is always nonempty (as it contains `0`). -/
 theorem toFinset_nonempty [Fintype G] (B : BohrSpec G) : B.toFinset.Nonempty :=
@@ -180,6 +218,7 @@ theorem card_toFinset_pos [Fintype G] (B : BohrSpec G) : 0 < #B.toFinset :=
 
 /-- The `ρ`-dilation of a Bohr specification `B`, preserving `freq` and scaling each chordal
 width `B.width ψ` to `max 0 (ρ * B.width ψ)`. -/
+@[expose]
 def dilate (B : BohrSpec G) (ρ : ℝ) : BohrSpec G where
   freq := B.freq
   freq_nonempty := B.freq_nonempty
@@ -210,6 +249,13 @@ theorem dilate_width (B : BohrSpec G) (ρ : ℝ) (ψ : AddChar G ℂ) :
 theorem dilate_width_of_nonneg (B : BohrSpec G) {ρ : ℝ} (hρ : 0 ≤ ρ) (ψ : AddChar G ℂ) :
     (B.dilate ρ).width ψ = ρ * B.width ψ :=
   max_eq_right (mul_nonneg hρ (B.width_nonneg ψ))
+
+/-- For `0 ≤ ρ`, `toMultiBohr` commutes with dilation. -/
+theorem toMultiBohr_dilate_of_nonneg (B : BohrSpec G) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    (B.dilate ρ).toMultiBohr = B.toMultiBohr.dilate ρ := by
+  ext ψ
+  · rfl
+  · exact B.dilate_width_of_nonneg hρ ψ
 
 /-- Nonnegative dilation commutes with `BohrSpec.ofConst`. -/
 theorem dilate_ofConst (freq : Finset (AddChar G ℂ)) (freq_nonempty : freq.Nonempty)
@@ -244,22 +290,10 @@ theorem dilate_dilate (B : BohrSpec G) {ρ₁ : ℝ} (hρ₁ : 0 ≤ ρ₁) (ρ�
 theorem add_dilate_toFinset_subset [Fintype G] [DecidableEq G] (B : BohrSpec G)
     {ρ₁ ρ₂ : ℝ} (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
     (B.dilate ρ₁).toFinset + (B.dilate ρ₂).toFinset ⊆ (B.dilate (ρ₁ + ρ₂)).toFinset := by
-  rintro _ hxy
-  rw [Finset.mem_add] at hxy
-  rcases hxy with ⟨x, hx, y, hy, rfl⟩
-  rw [mem_toFinset_iff, dilate_freq] at hx hy ⊢
-  intro ψ hψ
-  have hxψ := hx ψ hψ
-  have hyψ := hy ψ hψ
-  rw [dilate_width_of_nonneg B hρ₁] at hxψ
-  rw [dilate_width_of_nonneg B hρ₂] at hyψ
-  rw [dilate_width_of_nonneg B (add_nonneg hρ₁ hρ₂), add_mul]
-  calc
-    ‖ψ (x + y) - 1‖ = ‖ψ x * (ψ y - 1) + (ψ x - 1)‖ := by
-      rw [ψ.map_add_eq_mul]; ring_nf
-    _ ≤ ‖ψ x * (ψ y - 1)‖ + ‖ψ x - 1‖ := norm_add_le _ _
-    _ = ‖ψ y - 1‖ + ‖ψ x - 1‖ := by rw [norm_mul, ψ.norm_apply, one_mul]
-    _ ≤ ρ₁ * B.width ψ + ρ₂ * B.width ψ := by linarith
+  rw [toFinset_eq_toMultiBohr_toFinset, toFinset_eq_toMultiBohr_toFinset,
+    toFinset_eq_toMultiBohr_toFinset, toMultiBohr_dilate_of_nonneg B hρ₁,
+    toMultiBohr_dilate_of_nonneg B hρ₂, toMultiBohr_dilate_of_nonneg B (add_nonneg hρ₁ hρ₂)]
+  exact B.toMultiBohr.add_dilate_toFinset_subset ρ₁ ρ₂
 
 /-! ### Sub-Bohr Partial Order -/
 
@@ -316,6 +350,7 @@ end Basic
 section Univ
 
 /-- The full-group Bohr specification with trivial frequency set `{0}` and width `2` on `{0}`. -/
+@[expose]
 noncomputable def univ (G : Type*) [AddCommGroup G] : BohrSpec G :=
   ofConst {0} (singleton_nonempty 0) 2 (by norm_num)
 
@@ -334,7 +369,7 @@ theorem univ_width_zero (G : Type*) [AddCommGroup G] : (univ G).width 0 = 2 :=
 /-- The rank of `BohrSpec.univ G` is `1`. -/
 @[simp, grind =]
 theorem univ_rank (G : Type*) [AddCommGroup G] : (univ G).rank = 1 := by
-  simp [rank]
+  simp [rank_def]
 
 /-- The underlying finset of `BohrSpec.univ G` is `Finset.univ`. -/
 @[simp]
@@ -364,6 +399,7 @@ variable {G : Type*} [AddCommGroup G]
 `0 ≤ κ ≤ 1 / (100 * B.rank)`,
 `#(B.dilate (1 + κ)).toFinset ≤ (1 + 100 * κ * B.rank) * #B.toFinset` and
 `(1 - 100 * κ * B.rank) * #B.toFinset ≤ #(B.dilate (1 - κ)).toFinset`. -/
+@[expose]
 def IsRegular [Fintype G] (B : BohrSpec G) : Prop :=
   ∀ κ : ℝ, 0 ≤ κ → κ ≤ 1 / (100 * (B.rank : ℝ)) →
     (#(B.dilate (1 + κ)).toFinset : ℝ) ≤ (1 + 100 * κ * B.rank) * #B.toFinset ∧
@@ -413,6 +449,48 @@ theorem IsRegular.abs_card_dilate_sub_le [Fintype G] {B : BohrSpec G} (hB : B.Is
     rw [sub_neg_eq_add] at hge
     rw [abs_of_nonpos (sub_nonpos.mpr hle)]
     linarith
+
+/-- Regularity of `B.toMultiBohr` implies `BohrSpec.IsRegular` for `B`. -/
+theorem IsRegular.of_toMultiBohr [Fintype G] {B : BohrSpec G} (hB : B.toMultiBohr.IsRegular) :
+    B.IsRegular := by
+  intro κ hκ0 hκ1
+  have hrank : max (B.toMultiBohr.rank : ℝ) 1 = (B.rank : ℝ) :=
+    max_eq_left (Nat.one_le_cast.mpr B.rank_pos)
+  have hκ_abs : |κ| ≤ 1 / (100 * max (B.toMultiBohr.rank : ℝ) 1) := by
+    rwa [abs_of_nonneg hκ0, hrank]
+  have h100 : (1 : ℝ) ≤ B.rank := Nat.one_le_cast.mpr B.rank_pos
+  have hκ_le1 : κ ≤ 1 := hκ1.trans (by
+    rw [div_le_one (by positivity)]
+    nlinarith)
+  have hadd := hB.card_dilate_le hκ_abs
+  have hsub := hB.le_card_dilate (by simpa [abs_neg] using hκ_abs :
+    |-κ| ≤ 1 / (100 * max (B.toMultiBohr.rank : ℝ) 1))
+  rw [abs_of_nonneg hκ0, hrank] at hadd
+  rw [abs_neg, abs_of_nonneg hκ0, hrank, show (1 : ℝ) + -κ = 1 - κ by ring] at hsub
+  simp only [toFinset_eq_toMultiBohr_toFinset,
+    toMultiBohr_dilate_of_nonneg B (by linarith : (0 : ℝ) ≤ 1 + κ),
+    toMultiBohr_dilate_of_nonneg B (by linarith : (0 : ℝ) ≤ 1 - κ)]
+  constructor <;> linarith
+
+/-- When `B.toMultiBohr` has strictly positive widths on `B.freq`, `BohrSpec.IsRegular` is
+equivalent to `MultiBohr.IsRegular` on `B.toMultiBohr`. -/
+theorem isRegular_iff_toMultiBohr [Fintype G] {B : BohrSpec G} (hpos : B.toMultiBohr.PosWidth) :
+    B.IsRegular ↔ B.toMultiBohr.IsRegular := by
+  refine ⟨fun hB ↦ ⟨hpos, fun κ hκ ↦ ?_⟩, IsRegular.of_toMultiBohr⟩
+  have hrank : max (B.toMultiBohr.rank : ℝ) 1 = (B.rank : ℝ) :=
+    max_eq_left (Nat.one_le_cast.mpr B.rank_pos)
+  have h100 : (1 : ℝ) ≤ B.rank := Nat.one_le_cast.mpr B.rank_pos
+  have hκ_abs : |κ| ≤ 1 / (100 * (B.rank : ℝ)) := by rwa [hrank] at hκ
+  have hκ_le1 : |κ| ≤ 1 := hκ_abs.trans (by
+    rw [div_le_one (by positivity)]
+    nlinarith)
+  have h_nonneg : 0 ≤ 1 + κ := by linarith [(abs_le.mp hκ_le1).1]
+  have hres := hB.abs_card_dilate_sub_le hκ_abs
+  rw [toFinset_eq_toMultiBohr_toFinset B, toFinset_eq_toMultiBohr_toFinset (B.dilate (1 + κ)),
+    toMultiBohr_dilate_of_nonneg B h_nonneg] at hres
+  rw [hrank]
+  have hle := abs_le.mp hres
+  constructor <;> linarith [hle.1, hle.2]
 
 /-- The full-group Bohr specification `BohrSpec.univ G` is always regular. -/
 theorem isRegular_univ [Fintype G] : (univ G).IsRegular := by
@@ -543,6 +621,7 @@ private lemma norm_char_neg_sub_one {G : Type*} [AddCommGroup G] [Finite G]
 
 /-- Explicit nontrivial regular Bohr specification on `ZMod 11` with frequency `{zmodAddEquiv 1}`
 and width `7 / 10`. -/
+@[expose]
 noncomputable def zmodElevenRegularBohr : BohrSpec (ZMod 11) :=
   BohrSpec.ofConst {zmodAddEquiv (1 : ZMod 11)} (singleton_nonempty _) (7 / 10) (by norm_num)
 
@@ -611,6 +690,7 @@ theorem isRegular_zmodElevenRegularBohr : zmodElevenRegularBohr.IsRegular := by
 
 /-- Explicit non-regular Bohr specification on `ZMod 11` with frequency `{zmodAddEquiv 1}` and
 critical width `‖(zmodAddEquiv (1 : ZMod 11)) (1 : ZMod 11) - 1‖`. -/
+@[expose]
 noncomputable def zmodElevenNonRegularBohr : BohrSpec (ZMod 11) :=
   BohrSpec.ofConst {zmodAddEquiv (1 : ZMod 11)} (singleton_nonempty _)
     ‖(zmodAddEquiv (1 : ZMod 11)) (1 : ZMod 11) - 1‖ (norm_nonneg _)

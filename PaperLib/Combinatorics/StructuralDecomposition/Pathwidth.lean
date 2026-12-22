@@ -67,9 +67,9 @@ canonical `SimpleGraph` carriers across arbitrary and finite vertex types:
 
 ## Source correspondence
 
-* `\label{subsec:sd_pathwidth_rankwidth}` — subsection overview for path decompositions and
+* — subsection overview for path decompositions and
   pathwidth.
-* `\label{def:sd_pathwidth}` —
+* —
   `SimpleGraph.IsPathDecomposition`, `SimpleGraph.isPathDecomposition_def`,
   `SimpleGraph.isPathDecomposition_iff`, `SimpleGraph.IsPathDecomposition.one_le`,
   `SimpleGraph.IsPathDecomposition.iUnion_eq_univ`,
@@ -85,7 +85,7 @@ canonical `SimpleGraph` carriers across arbitrary and finite vertex types:
   `SimpleGraph.pathwidth_def`, `SimpleGraph.hasPathwidthLe_pathwidth`,
   `SimpleGraph.pathwidth_le_iff`, `SimpleGraph.pathwidth_le_natCard_sub_one`,
   `SimpleGraph.pathwidth_mono`, `SimpleGraph.Iso.pathwidth_eq`.
-* `\label{thm:sd_pathwidth_treewidth_minors}` —
+* —
   `SimpleGraph.preconnected_induce_pathGraph_iff`,
   `SimpleGraph.isPathDecomposition_iff_isTreeDecomposition_pathGraph`,
   `SimpleGraph.isPathDecompositionOfWidthLe_iff_isTreeDecompositionOfWidthLe_pathGraph`,
@@ -104,6 +104,12 @@ canonical `SimpleGraph` carriers across arbitrary and finite vertex types:
   `SimpleGraph.isTree_subdividedClawGraph`, `SimpleGraph.treewidth_subdividedClawGraph`,
   `SimpleGraph.pathwidth_subdividedClawGraph`, `SimpleGraph.exists_isTree_treewidth_lt_pathwidth`,
   `SimpleGraph.exists_nontrivial_hasPathwidthLe_and_not`.
+
+## References
+
+* David Coudert, André Nusser, Laurent Viennot, *Enumeration of Far-Apart Pairs by Decreasing
+  Distance for Faster Hyperbolicity Computation*, arXiv:2104.12523 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,10 +295,10 @@ theorem preconnected_induce_pathGraph_iff {m : ℕ} {F : Set (Fin m)} :
   · obtain ⟨p⟩ := hconn ⟨i, hi⟩ ⟨l, hl⟩
     let ι : (pathGraph m).induce F →g hasse (Fin m) :=
       { toFun := Subtype.val, map_rel' := fun hadj ↦ hadj }
-    have hj := Walk.mem_support_hasse_of_ge_of_le (Fin m) (p.map ι) hij hjl
+    have hj := Walk.mem_support_hasse_of_ge_of_le (p.map ι) hij hjl
     rw [Walk.support_map] at hj
     rcases List.mem_map.mp hj with ⟨z, _, rfl⟩
-    exact z.2
+    exact z.property
   · have step : ∀ (d : ℕ) {a b : Fin m} (ha : a ∈ F) (hb : b ∈ F),
         a.val + d = b.val → ((pathGraph m).induce F).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
       intro d

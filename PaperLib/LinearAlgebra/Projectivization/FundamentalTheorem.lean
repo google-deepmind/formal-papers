@@ -43,6 +43,12 @@ over `ℚ²`.
   `Submodule.not_exists_linearEquiv_complexConjOrderIsoFinThree`,
   `Submodule.rankTwoSwapOrderIso`, `Submodule.not_exists_semilinearEquiv_rankTwoSwapOrderIso`,
   `Projectivization.not_exists_semilinearMapEquiv_rankTwoSwap`: separation and sharpness witnesses.
+
+## References
+
+* Gregor Dolinar, Dijana Ilišević, Bojan Kuzma, Janko Marovt, *Bi-monotone maps on the set of
+  all variance-covariance matrices with respect to minus partial order*, arXiv:2402.13083 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,11 +106,11 @@ variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
 /-- Every submodule `M : Submodule K V` over a division ring equals the supremum of the rank-one
 submodules `p.submodule` (`p : ℙ K V`) contained in `M`. -/
 theorem eq_iSup_projectivization_submodule (M : Submodule K V) :
-    M = ⨆ p : {p : ℙ K V // p.submodule ≤ M}, p.1.submodule := by
-  refine le_antisymm (fun x hx ↦ ?_) (iSup_le fun p ↦ p.2)
+    M = ⨆ p : {p : ℙ K V // p.submodule ≤ M}, p.val.submodule := by
+  refine le_antisymm (fun x hx ↦ ?_) (iSup_le fun p ↦ p.property)
   rcases eq_or_ne x 0 with rfl | hx0
   · exact zero_mem _
-  · exact le_iSup (fun p : {p : ℙ K V // p.submodule ≤ M} ↦ p.1.submodule)
+  · exact le_iSup (fun p : {p : ℙ K V // p.submodule ≤ M} ↦ p.val.submodule)
       ⟨Projectivization.mk K x hx0, (span_singleton_le_iff_mem x M).mpr hx⟩
       (mem_span_singleton_self x)
 
@@ -115,7 +121,7 @@ theorem orderIso_ext_projectivization {τ₁ τ₂ : Submodule K V ≃o Submodul
   apply OrderIso.ext; funext M
   conv_lhs => rw [eq_iSup_projectivization_submodule M]
   conv_rhs => rw [eq_iSup_projectivization_submodule M]
-  simp only [_root_.map_iSup]; exact iSup_congr fun p ↦ h p.1
+  simp only [_root_.map_iSup]; exact iSup_congr fun p ↦ h p.val
 
 end AtomSupremum
 
@@ -244,7 +250,7 @@ theorem IsCollineation.existsUnique_submoduleOrderIso {φ : ℙ K V ≃ ℙ L W}
 noncomputable def submoduleOrderIsoEquivCollineation :
     (Submodule K V ≃o Submodule L W) ≃ {φ : ℙ K V ≃ ℙ L W // IsCollineation φ} where
   toFun τ := ⟨equivOfSubmoduleOrderIso τ, isCollineation_equivOfSubmoduleOrderIso τ⟩
-  invFun φ := φ.2.submoduleOrderIso
+  invFun φ := φ.property.submoduleOrderIso
   left_inv _ := Submodule.orderIso_ext_projectivization fun _ ↦ by simp
   right_inv _ := Subtype.ext <| Equiv.ext fun _ ↦ submodule_injective (by simp)
 
@@ -254,7 +260,7 @@ noncomputable def submoduleOrderIsoEquivCollineation :
 
 @[simp] theorem submoduleOrderIsoEquivCollineation_symm_apply
     (φ : {φ : ℙ K V ≃ ℙ L W // IsCollineation φ}) :
-    submoduleOrderIsoEquivCollineation.symm φ = φ.2.submoduleOrderIso := by rfl
+    submoduleOrderIsoEquivCollineation.symm φ = φ.property.submoduleOrderIso := by rfl
 
 end Collineation
 
@@ -876,7 +882,7 @@ theorem exists_semilinearEquiv_of_orderIso (τ : Submodule K V ≃o Submodule L 
   have htau : τ = semilinearOrderIso eEquiv := orderIso_ext_projectivization fun p ↦ by
     induction p using Projectivization.ind with | h x hx =>
     rw [Projectivization.submodule_mk, semilinearOrderIso_apply, Submodule.map_span,
-      Set.image_singleton, LinearEquiv.coe_coe, heEquiv x]
+      Set.image_singleton, LinearEquiv.coe_toLinearMap, heEquiv x]
     exact (he_line hx).1
   exact ⟨σ, σ', hσσ', hσ'σ, eEquiv, fun M ↦ DFunLike.congr_fun htau M⟩
 
@@ -1037,7 +1043,8 @@ theorem not_exists_linearEquiv_complexConjOrderIsoFinThree :
     fun x y hxy ↦ by
       have hm := he (ℂ ∙ x)
       rw [complexConjOrderIsoFinThree_apply, Submodule.map_span, Set.image_singleton,
-        Submodule.map_span, Set.image_singleton, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+        Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap,
+            LinearEquiv.coe_toLinearMap,
         hxy] at hm
       exact hm ▸ mem_span_singleton_self (e x)
   obtain ⟨α₀, hα₀⟩ := mem_span_singleton.mp
@@ -1153,7 +1160,7 @@ theorem not_exists_semilinearEquiv_rankTwoSwapOrderIso :
   have fix_mem : ∀ x : Fin 2 → ℚ, x 1 ≠ 2 * x 0 → x 1 ≠ 3 * x 0 → e x ∈ ℚ ∙ x := fun x h2 h3 ↦ by
     have hM := he (ℚ ∙ x)
     rw [rankTwoSwapOrderIso_of_ne (span_ne_rankTwoLine 2 h2) (span_ne_rankTwoLine 3 h3),
-      Submodule.map_span, Set.image_singleton, LinearEquiv.coe_coe] at hM
+      Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap] at hM
     exact hM ▸ mem_span_singleton_self (e x)
   obtain ⟨a, ha⟩ := mem_span_singleton.mp (fix_mem e₀ (by norm_num [e₀]) (by norm_num [e₀]))
   obtain ⟨b, hb⟩ := mem_span_singleton.mp (fix_mem e₁ (by norm_num [e₁]) (by norm_num [e₁]))
@@ -1170,7 +1177,7 @@ theorem not_exists_semilinearEquiv_rankTwoSwapOrderIso :
   have hmem₃ : e ![1, 2] ∈ rankTwoLineThree := by
     have hL₂ := he rankTwoLineTwo
     rw [rankTwoSwapOrderIso_lineTwo, rankTwoLineTwo, Submodule.map_span, Set.image_singleton,
-      LinearEquiv.coe_coe] at hL₂
+      LinearEquiv.coe_toLinearMap] at hL₂
     exact hL₂ ▸ mem_span_singleton_self (e ![1, 2])
   obtain ⟨d, hd⟩ := mem_span_singleton.mp hmem₃
   rw [hev₂] at hd

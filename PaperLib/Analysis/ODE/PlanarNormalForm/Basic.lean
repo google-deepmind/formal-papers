@@ -5,8 +5,8 @@ public import Mathlib.Analysis.Complex.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # Planar Hopf Normal Form Linearization, First Lyapunov Coefficient, and Complex Taylor Jets
@@ -34,14 +34,19 @@ equilibrium (`tr J = 0`, `det J = ω^2 > 0`):
 
 * `ODE.IsHopfLinear`, `ODE.hopfBasisSecond`, `ODE.hopfBasisDet`, `ODE.hopfCoordFst`,
   `ODE.hopfCoordSnd`, `ODE.hopfBasisEquiv`, `ODE.hopfBasisEquiv_symm_prodMatrixCLM`.
-* `ODE.hopfJetFst`, `ODE.hopfJetSnd`, `ODE.iteratedDeriv_add_smul_eq_iteratedFDeriv`,
-  `ODE.ContDiffAt.iteratedFDeriv_comp_perm`, `ODE.iteratedFDeriv_add_smul_eq_iteratedDeriv`,
-  `ODE.firstLyapunovGH`, `ODE.firstLyapunovKuznetsov`, `ODE.firstLyapunovGH_smul`,
-  `ODE.firstLyapunovGH_neg`.
+* `ODE.hopfJetFst`, `ODE.hopfJetSnd`, `ODE.ContDiffAt.iteratedFDeriv_comp_perm`,
+  `ODE.iteratedFDeriv_add_smul_eq_iteratedDeriv`, `ODE.firstLyapunovGH`,
+  `ODE.firstLyapunovKuznetsov`, `ODE.firstLyapunovGH_smul`, `ODE.firstLyapunovGH_neg`.
 * `ODE.hopfComplexTaylorCoeff`, `ODE.hopfComplexTaylorCoeff_eq_zero_of_jets_zero`,
   `ODE.hopfComplexTaylorCoeff_two_zero`, `ODE.hopfComplexTaylorCoeff_one_one`,
   `ODE.hopfComplexTaylorCoeff_zero_two`, `ODE.hopfComplexTaylorCoeff_two_one`,
   `ODE.hopfComplexTaylorCoeff_three_two`, `ODE.firstLyapunovGH_eq_complex`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,32 +237,32 @@ putting a Hopf matrix `J` into canonical rotation form `[0, -ω; ω, 0]`. -/
     (hJ : IsHopfLinear J ω) (he₁ : e₁ ≠ 0) : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
   let e₂ := hopfBasisSecond J ω e₁
   let hdet := hopfBasisDet_ne_zero hJ he₁
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((ContinuousLinearMap.fst ℝ ℝ ℝ |>.smulRight e₁) +
       (ContinuousLinearMap.snd ℝ ℝ ℝ |>.smulRight e₂))
     ((hopfCoordFstCLM J ω e₁).prod (hopfCoordSndCLM J ω e₁))
-    (fun ⟨X, Y⟩ ↦ by
+    (ContinuousLinearMap.ext fun ⟨u, v⟩ ↦ by
+      have hdet₁ : e₁.1 * e₂.2 - e₁.2 * e₂.1 ≠ 0 := hdet
+      have hdet₂ : e₂.2 * e₁.1 - e₂.1 * e₁.2 ≠ 0 := fun h ↦ hdet₁ (by linear_combination h)
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, add_apply,
+        ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
+        ContinuousLinearMap.coe_snd', ContinuousLinearMap.prod_apply, hopfCoordFstCLM_apply,
+        hopfCoordSndCLM_apply, hopfCoordFst_def, hopfCoordSnd_def, hopfBasisDet_def]
+      change ((u * e₂.2 - v * e₂.1) / (e₁.1 * e₂.2 - e₁.2 * e₂.1)) • e₁ +
+          ((e₁.1 * v - e₁.2 * u) / (e₁.1 * e₂.2 - e₁.2 * e₂.1)) • e₂ = (u, v)
+      ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;>
+        field_simp [hdet₁, hdet₂] <;> ring)
+    (ContinuousLinearMap.ext fun ⟨X, Y⟩ ↦ by
       have hdet₁ : e₁.1 * e₂.2 - e₁.2 * e₂.1 ≠ 0 := hdet
       have hdet₂ : e₁.1 * e₂.2 - e₂.1 * e₁.2 ≠ 0 := fun h ↦ hdet₁ (by linear_combination h)
-      simp only [add_apply, ContinuousLinearMap.smulRight_apply,
-        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-        ContinuousLinearMap.prod_apply, hopfCoordFstCLM_apply, hopfCoordSndCLM_apply,
-        hopfCoordFst_def, hopfCoordSnd_def, hopfBasisDet_def]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, add_apply,
+        ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
+        ContinuousLinearMap.coe_snd', ContinuousLinearMap.prod_apply, hopfCoordFstCLM_apply,
+        hopfCoordSndCLM_apply, hopfCoordFst_def, hopfCoordSnd_def, hopfBasisDet_def]
       change (((X • e₁ + Y • e₂).1 * e₂.2 - (X • e₁ + Y • e₂).2 * e₂.1) /
           (e₁.1 * e₂.2 - e₁.2 * e₂.1),
         (e₁.1 * (X • e₁ + Y • e₂).2 - e₁.2 * (X • e₁ + Y • e₂).1) /
           (e₁.1 * e₂.2 - e₁.2 * e₂.1)) = (X, Y)
-      ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;>
-        field_simp [hdet₁, hdet₂] <;> ring)
-    (fun ⟨u, v⟩ ↦ by
-      have hdet₁ : e₁.1 * e₂.2 - e₁.2 * e₂.1 ≠ 0 := hdet
-      have hdet₂ : e₂.2 * e₁.1 - e₂.1 * e₁.2 ≠ 0 := fun h ↦ hdet₁ (by linear_combination h)
-      simp only [add_apply, ContinuousLinearMap.smulRight_apply,
-        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-        ContinuousLinearMap.prod_apply, hopfCoordFstCLM_apply, hopfCoordSndCLM_apply,
-        hopfCoordFst_def, hopfCoordSnd_def, hopfBasisDet_def]
-      change ((u * e₂.2 - v * e₂.1) / (e₁.1 * e₂.2 - e₁.2 * e₂.1)) • e₁ +
-          ((e₁.1 * v - e₁.2 * u) / (e₁.1 * e₂.2 - e₁.2 * e₂.1)) • e₂ = (u, v)
       ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;>
         field_simp [hdet₁, hdet₂] <;> ring)
 
@@ -358,258 +363,6 @@ theorem hopfJetSnd_smul (f : (ℝ × ℝ) → (ℝ × ℝ)) (p₀ e₁ : ℝ × 
   rw [hlin, ← Nat.cast_add j k, zpow_natCast]
   ring
 
-/-- Directional iterated derivative along `t ↦ x + t • v` for any `C^n` map `g : E → F`. -/
-theorem iteratedDeriv_add_smul_eq_iteratedFDeriv {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {n : ℕ} {g : E → F} (hg : ContDiff ℝ n g) (x v : E) :
-    iteratedDeriv n (fun t : ℝ ↦ g (x + t • v)) 0 = iteratedFDeriv ℝ n g x (fun _ ↦ v) := by
-  induction n generalizing g x with
-  | zero => simp
-  | succ n ih =>
-    have hg1 : ContDiff ℝ n (fun y ↦ fderiv ℝ g y v) :=
-      (hg.fderiv_right (by exact_mod_cast le_rfl)).clm_apply contDiff_const
-    have hderiv : deriv (fun t : ℝ ↦ g (x + t • v)) = fun s ↦ fderiv ℝ g (x + s • v) v := by
-      funext s
-      have hdiff : DifferentiableAt ℝ g (x + s • v) :=
-        (hg.differentiable (by norm_cast)) _
-      have hline : HasDerivAt (fun t : ℝ ↦ x + t • v) v s := by
-        simpa using ((hasDerivAt_id s).smul_const v).const_add x
-      exact (hdiff.hasFDerivAt.comp_hasDerivAt s hline).deriv
-    rw [iteratedDeriv_succ', hderiv, ih hg1 x]
-    have hcomm :
-        iteratedFDeriv ℝ n (fun y ↦ fderiv ℝ g y v) x (fun _ ↦ v) =
-          iteratedFDeriv ℝ n (fderiv ℝ g) x (fun _ ↦ v) v := by
-      have happ : (fun y ↦ fderiv ℝ g y v) = (ContinuousLinearMap.apply ℝ F v) ∘ fderiv ℝ g := rfl
-      rw [happ, (ContinuousLinearMap.apply ℝ F v).iteratedFDeriv_comp_left
-        (hg.fderiv_right (by exact_mod_cast le_rfl)).contDiffAt le_rfl]
-      rfl
-    rw [hcomm, iteratedFDeriv_succ_apply_right]
-    rfl
-
-private theorem iteratedFDeriv_cast_eq {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (f : E → F) (x : E) {a b : ℕ} (h : a = b) (w : Fin a → E) :
-    iteratedFDeriv ℝ a f x w = iteratedFDeriv ℝ b f x (w ∘ Fin.cast h.symm) := by
-  subst h; rfl
-
-private lemma natCast_ne_coe_top (d : ℕ) :
-    ((d : ℕ) : WithTop ℕ∞) ≠ ((⊤ : ℕ∞) : WithTop ℕ∞) := fun h ↦
-  ENat.natCast_ne_top d (WithTop.coe_inj.mp h)
-
-private theorem iteratedFDeriv_append_eq {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {j k : ℕ} {f : E → F} (w : Fin k → E) :
-    ∀ {x : E}, ContDiffAt ℝ ((j + k : ℕ) : WithTop ℕ∞) f x → ∀ m : Fin j → E,
-      iteratedFDeriv ℝ j (fun y ↦ iteratedFDeriv ℝ k f y w) x m =
-        iteratedFDeriv ℝ (j + k) f x (Fin.append m w) := by
-  induction j with
-  | zero =>
-    intro x _ m
-    rw [iteratedFDeriv_zero_apply, iteratedFDeriv_cast_eq f x (Nat.zero_add k)]
-    congr 1
-    funext i
-    have hi : Fin.cast (Nat.zero_add k).symm i = Fin.natAdd 0 i := by ext; simp
-    change w i = Fin.append m w (Fin.cast (Nat.zero_add k).symm i)
-    rw [hi, Fin.append_right]
-  | succ j ih =>
-    intro x hf m
-    have hjk_nhds : ∀ᶠ y in 𝓝 x, ContDiffAt ℝ ((j + k : ℕ) : WithTop ℕ∞) f y := by
-      obtain ⟨u, hu, huf⟩ := hf.contDiffOn le_rfl (fun h ↦ False.elim (natCast_ne_coe_top _ h))
-      rcases mem_nhds_iff.mp hu with ⟨v, hvu, hv_open, hxv⟩
-      filter_upwards [hv_open.mem_nhds hxv] with y hy
-      exact ((huf.mono hvu).contDiffAt (hv_open.mem_nhds hy)).of_le (by norm_cast; omega)
-    have hf_succ : ContDiffAt ℝ ((j + k : ℕ) + 1 : WithTop ℕ∞) f x :=
-      hf.of_le (by norm_cast; omega)
-    have hg : ContDiffAt ℝ ((j : WithTop ℕ∞) + 1) (fun y ↦ iteratedFDeriv ℝ k f y w) x := by
-      have hk : ContDiffAt ℝ (((j + 1 : ℕ) : WithTop ℕ∞) + k) f x := hf.of_le (by norm_cast)
-      exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin k ↦ E) F w).contDiff.contDiffAt.comp
-        x (hk.iteratedFDeriv_right le_rfl)
-    have hdiff₁ : DifferentiableAt ℝ
-        (iteratedFDeriv ℝ j (fun y ↦ iteratedFDeriv ℝ k f y w)) x :=
-      (hg.iteratedFDeriv_right (i := j) (m := 1) (by rw [add_comm])).differentiableAt one_ne_zero
-    have hdiff₂ : DifferentiableAt ℝ (iteratedFDeriv ℝ (j + k) f) x :=
-      (hf_succ.iteratedFDeriv_right (i := j + k) (m := 1)
-        (by rw [add_comm])).differentiableAt one_ne_zero
-    let L₁ := ContinuousMultilinearMap.apply ℝ (fun _ : Fin j ↦ E) F (Fin.tail m)
-    let L₂ := ContinuousMultilinearMap.apply ℝ (fun _ : Fin (j + k) ↦ E) F
-      (Fin.append (Fin.tail m) w)
-    have hL₁ : fderiv ℝ (fun y ↦ iteratedFDeriv ℝ j (fun z ↦ iteratedFDeriv ℝ k f z w) y
-        (Fin.tail m)) x =
-        L₁ ∘L fderiv ℝ (iteratedFDeriv ℝ j (fun z ↦ iteratedFDeriv ℝ k f z w)) x :=
-      (L₁.hasFDerivAt.comp x hdiff₁.hasFDerivAt).fderiv
-    have hL₂ : fderiv ℝ (fun y ↦ iteratedFDeriv ℝ (j + k) f y (Fin.append (Fin.tail m) w)) x =
-        L₂ ∘L fderiv ℝ (iteratedFDeriv ℝ (j + k) f) x :=
-      (L₂.hasFDerivAt.comp x hdiff₂.hasFDerivAt).fderiv
-    have hev :
-        (fun y ↦ iteratedFDeriv ℝ j (fun z ↦ iteratedFDeriv ℝ k f z w) y (Fin.tail m)) =ᶠ[𝓝 x]
-        fun y ↦ iteratedFDeriv ℝ (j + k) f y (Fin.append (Fin.tail m) w) :=
-      hjk_nhds.mono fun y hy ↦ ih hy (Fin.tail m)
-    have hfd : fderiv ℝ (fun y ↦ iteratedFDeriv ℝ j (fun z ↦ iteratedFDeriv ℝ k f z w) y
-          (Fin.tail m)) x (m 0) =
-        fderiv ℝ (fun y ↦ iteratedFDeriv ℝ (j + k) f y (Fin.append (Fin.tail m) w)) x (m 0) :=
-      congrArg (fun L : E →L[ℝ] F ↦ L (m 0)) hev.fderiv_eq
-    rw [iteratedFDeriv_succ_apply_left]
-    change (L₁ ∘L fderiv ℝ (iteratedFDeriv ℝ j (fun z ↦ iteratedFDeriv ℝ k f z w)) x) (m 0) = _
-    rw [← hL₁, hfd, hL₂]
-    change fderiv ℝ (iteratedFDeriv ℝ (j + k) f) x (m 0) (Fin.append (Fin.tail m) w) = _
-    let m' : Fin (j + k + 1) → E := Fin.cons (m 0) (Fin.append (Fin.tail m) w)
-    rw [show m 0 = m' 0 from rfl, show Fin.append (Fin.tail m) w = Fin.tail m' from rfl,
-      ← iteratedFDeriv_succ_apply_left (𝕜 := ℝ) (n := j + k) m']
-    have hcast : j + k + 1 = j + 1 + k := by omega
-    rw [iteratedFDeriv_cast_eq f x hcast]
-    congr 1
-    funext i
-    refine Fin.addCases (fun a ↦ ?_) (fun b ↦ ?_) i
-    · cases a using Fin.cases with
-      | zero =>
-        change m' (Fin.cast hcast.symm (Fin.castAdd k (0 : Fin (j + 1)))) =
-          Fin.append m w (Fin.castAdd k 0)
-        rw [Fin.append_left]
-        rfl
-      | succ a' =>
-        have ha : Fin.cast hcast.symm (Fin.castAdd k a'.succ) = (Fin.castAdd k a').succ := by
-          ext; simp
-        change m' (Fin.cast hcast.symm (Fin.castAdd k a'.succ)) =
-          Fin.append m w (Fin.castAdd k a'.succ)
-        rw [ha, Fin.append_left]
-        simp [m', Fin.cons_succ, Fin.append_left]
-        rfl
-    · have hb : Fin.cast hcast.symm (Fin.natAdd (j + 1) b) = (Fin.natAdd j b).succ := by
-        ext; simp; omega
-      change m' (Fin.cast hcast.symm (Fin.natAdd (j + 1) b)) =
-        Fin.append m w (Fin.natAdd (j + 1) b)
-      rw [hb, Fin.append_right]
-      exact Fin.append_right (Fin.tail m) w b
-
-private lemma iteratedFDeriv_swap_adj {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {d : ℕ} {f : E → F} {x : E} (hf : ContDiffAt ℝ (d : WithTop ℕ∞) f x)
-    {i : ℕ} (hi : i + 1 < d) (m : Fin d → E) :
-    iteratedFDeriv ℝ d f x (m ∘ Equiv.swap ⟨i, by omega⟩ ⟨i + 1, hi⟩) =
-      iteratedFDeriv ℝ d f x m := by
-  obtain ⟨r, hd⟩ : ∃ r : ℕ, d = i + (2 + r) := ⟨d - (i + 2), by omega⟩
-  subst hd
-  let p₁ : Fin (i + (2 + r)) := ⟨i, by omega⟩
-  let p₂ : Fin (i + (2 + r)) := ⟨i + 1, hi⟩
-  let m₀ : Fin i → E := fun t ↦ m (Fin.castAdd (2 + r) t)
-  let a : E := m p₁
-  let b : E := m p₂
-  let w : Fin r → E := fun c ↦ m (Fin.natAdd i (Fin.natAdd 2 c))
-  have hm : m = Fin.append m₀ (Fin.append ![a, b] w) := by
-    funext q
-    refine Fin.addCases (fun t ↦ by simp [m₀, Fin.append_left]) (fun s ↦ ?_) q
-    refine Fin.addCases (fun u ↦ ?_) (fun c ↦ ?_) s
-    · fin_cases u
-      · have hq : Fin.natAdd i (Fin.castAdd r 0) = p₁ := by ext; simp [p₁]
-        change m (Fin.natAdd i (Fin.castAdd r 0)) =
-          Fin.append m₀ (Fin.append ![a, b] w) (Fin.natAdd i (Fin.castAdd r 0))
-        rw [Fin.append_right, Fin.append_left, hq]; rfl
-      · have hq : Fin.natAdd i (Fin.castAdd r 1) = p₂ := by ext; simp [p₂]
-        change m (Fin.natAdd i (Fin.castAdd r 1)) =
-          Fin.append m₀ (Fin.append ![a, b] w) (Fin.natAdd i (Fin.castAdd r 1))
-        rw [Fin.append_right, Fin.append_left, hq]; rfl
-    · rw [Fin.append_right, Fin.append_right]
-  have hms : m ∘ Equiv.swap p₁ p₂ = Fin.append m₀ (Fin.append ![b, a] w) := by
-    funext q
-    simp only [Function.comp_apply]
-    refine Fin.addCases (fun t ↦ by
-      have hne1 : Fin.castAdd (2 + r) t ≠ p₁ := fun h ↦ by
-        have := congrArg Fin.val h; simp [p₁] at this; omega
-      have hne2 : Fin.castAdd (2 + r) t ≠ p₂ := fun h ↦ by
-        have := congrArg Fin.val h; simp [p₂] at this; omega
-      rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2, Fin.append_left]) (fun s ↦ ?_) q
-    refine Fin.addCases (fun u ↦ ?_) (fun c ↦ ?_) s
-    · fin_cases u
-      · have hq : Fin.natAdd i (Fin.castAdd r 0) = p₁ := by ext; simp [p₁]
-        change m ((Equiv.swap p₁ p₂) (Fin.natAdd i (Fin.castAdd r 0))) =
-          Fin.append m₀ (Fin.append ![b, a] w) (Fin.natAdd i (Fin.castAdd r 0))
-        rw [Fin.append_right, Fin.append_left, hq, Equiv.swap_apply_left]; rfl
-      · have hq : Fin.natAdd i (Fin.castAdd r 1) = p₂ := by ext; simp [p₂]
-        change m ((Equiv.swap p₁ p₂) (Fin.natAdd i (Fin.castAdd r 1))) =
-          Fin.append m₀ (Fin.append ![b, a] w) (Fin.natAdd i (Fin.castAdd r 1))
-        rw [Fin.append_right, Fin.append_left, hq, Equiv.swap_apply_right]; rfl
-    · have hne1 : Fin.natAdd i (Fin.natAdd 2 c) ≠ p₁ := fun h ↦ by
-        have := congrArg Fin.val h; simp [p₁] at this
-      have hne2 : Fin.natAdd i (Fin.natAdd 2 c) ≠ p₂ := fun h ↦ by
-        have := congrArg Fin.val h; simp [p₂] at this; omega
-      rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2, Fin.append_right, Fin.append_right]
-  have h2r_nhds : ∀ᶠ y in 𝓝 x, ContDiffAt ℝ ((2 + r : ℕ) : WithTop ℕ∞) f y := by
-    obtain ⟨u, hu, huf⟩ := hf.contDiffOn le_rfl (fun h ↦ False.elim (natCast_ne_coe_top _ h))
-    rcases mem_nhds_iff.mp hu with ⟨v, hvu, hv_open, hxv⟩
-    filter_upwards [hv_open.mem_nhds hxv] with y hy
-    exact ((huf.mono hvu).contDiffAt (hv_open.mem_nhds hy)).of_le (by norm_cast; omega)
-  have hev : (fun y ↦ iteratedFDeriv ℝ (2 + r) f y (Fin.append ![b, a] w)) =ᶠ[𝓝 x]
-      fun y ↦ iteratedFDeriv ℝ (2 + r) f y (Fin.append ![a, b] w) := by
-    filter_upwards [h2r_nhds] with y hy
-    have hy2 : ContDiffAt ℝ 2 (fun z ↦ iteratedFDeriv ℝ r f z w) y := by
-      have hy' : ContDiffAt ℝ ((2 : WithTop ℕ∞) + r) f y := by exact_mod_cast hy
-      exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin r ↦ E) F w).contDiff.contDiffAt.comp
-        y (hy'.iteratedFDeriv_right le_rfl)
-    rw [← iteratedFDeriv_append_eq (j := 2) (k := r) w hy ![b, a],
-      ← iteratedFDeriv_append_eq (j := 2) (k := r) w hy ![a, b]]
-    exact (hy2.isSymmSndFDerivAt (by norm_num)).iteratedFDeriv_cons
-  rw [hms, hm, ← iteratedFDeriv_append_eq (j := i) (k := 2 + r) (Fin.append ![b, a] w) hf m₀,
-    ← iteratedFDeriv_append_eq (j := i) (k := 2 + r) (Fin.append ![a, b] w) hf m₀]
-  exact congrArg (fun L ↦ L m₀) (hev.iteratedFDeriv ℝ i).eq_of_nhds
-
-private lemma iteratedFDeriv_swap_lt {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {d : ℕ} {f : E → F} {x : E} (hf : ContDiffAt ℝ (d : WithTop ℕ∞) f x) :
-    ∀ (k a b : ℕ) (ha : a < d) (hb : b < d), a < b → b - a = k → ∀ m : Fin d → E,
-      iteratedFDeriv ℝ d f x (m ∘ Equiv.swap ⟨a, ha⟩ ⟨b, hb⟩) = iteratedFDeriv ℝ d f x m := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | ind k ih =>
-    intro a b ha hb hab hdiff m
-    by_cases h1 : b = a + 1
-    · subst h1; exact iteratedFDeriv_swap_adj hf hb m
-    · have ha1 : a + 1 < d := by omega
-      have hlt : a + 1 < b := by omega
-      let p₁ : Fin d := ⟨a, ha⟩
-      let p₂ : Fin d := ⟨a + 1, ha1⟩
-      let p₃ : Fin d := ⟨b, hb⟩
-      have h12 : p₁ ≠ p₂ := fun h ↦ by have := congrArg Fin.val h; simp [p₁, p₂] at this
-      have h13 : p₁ ≠ p₃ := fun h ↦ by have := congrArg Fin.val h; simp [p₁, p₃] at this; omega
-      have h23 : p₂ ≠ p₃ := fun h ↦ by have := congrArg Fin.val h; simp [p₂, p₃] at this; omega
-      have hswap_eq :
-          Equiv.swap p₁ p₃ = Equiv.swap p₁ p₂ * Equiv.swap p₂ p₃ * Equiv.swap p₁ p₂ := by
-        apply Equiv.ext
-        intro q
-        simp only [Equiv.Perm.mul_apply]
-        by_cases hq1 : q = p₁
-        · subst hq1
-          rw [Equiv.swap_apply_left, Equiv.swap_apply_left, Equiv.swap_apply_left,
-            Equiv.swap_apply_of_ne_of_ne h13.symm h23.symm]
-        · by_cases hq2 : q = p₂
-          · subst hq2
-            simp only [Equiv.swap_apply_of_ne_of_ne h12.symm h23, Equiv.swap_apply_right,
-              Equiv.swap_apply_of_ne_of_ne h12 h13, Equiv.swap_apply_left]
-          · by_cases hq3 : q = p₃
-            · subst hq3
-              simp only [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne h13.symm h23.symm]
-            · rw [Equiv.swap_apply_of_ne_of_ne hq1 hq3, Equiv.swap_apply_of_ne_of_ne hq1 hq2,
-                Equiv.swap_apply_of_ne_of_ne hq2 hq3, Equiv.swap_apply_of_ne_of_ne hq1 hq2]
-      change iteratedFDeriv ℝ d f x (m ∘ ⇑(Equiv.swap p₁ p₃)) = _
-      rw [hswap_eq]
-      have hcomp : m ∘ ⇑(Equiv.swap p₁ p₂ * Equiv.swap p₂ p₃ * Equiv.swap p₁ p₂) =
-          ((m ∘ ⇑(Equiv.swap p₁ p₂)) ∘ ⇑(Equiv.swap p₂ p₃)) ∘ ⇑(Equiv.swap p₁ p₂) := by
-        funext q; rfl
-      rw [hcomp, iteratedFDeriv_swap_adj hf ha1,
-        ih (b - (a + 1)) (by omega) (a + 1) b ha1 hb hlt rfl,
-        iteratedFDeriv_swap_adj hf ha1]
-
-private lemma iteratedFDeriv_swap {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {d : ℕ} {f : E → F} {x : E} (hf : ContDiffAt ℝ (d : WithTop ℕ∞) f x)
-    (a b : Fin d) (m : Fin d → E) :
-    iteratedFDeriv ℝ d f x (m ∘ Equiv.swap a b) = iteratedFDeriv ℝ d f x m := by
-  rcases lt_trichotomy a.1 b.1 with hab | hab | hba
-  · exact iteratedFDeriv_swap_lt hf (b.1 - a.1) a.1 b.1 a.2 b.2 hab rfl m
-  · have heq : a = b := Fin.ext hab
-    subst heq; simp
-  · rw [Equiv.swap_comm]
-    exact iteratedFDeriv_swap_lt hf (a.1 - b.1) b.1 a.1 b.2 a.2 hba rfl m
-
 /-- **Schwarz permutation symmetry of `iteratedFDeriv`**: for any `d : ℕ` and any `C^d` map
 `f : E → F` at `x : E`, `iteratedFDeriv ℝ d f x` is invariant under arbitrary coordinate
 permutations `σ : Equiv.Perm (Fin d)`. -/
@@ -617,12 +370,8 @@ theorem ContDiffAt.iteratedFDeriv_comp_perm {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {d : ℕ} {f : E → F} {x : E} (hf : ContDiffAt ℝ (d : WithTop ℕ∞) f x)
     (σ : Equiv.Perm (Fin d)) (m : Fin d → E) :
-    iteratedFDeriv ℝ d f x (m ∘ σ) = iteratedFDeriv ℝ d f x m := by
-  induction σ using Equiv.Perm.swap_induction_on generalizing m with
-  | one => rfl
-  | swap_mul τ a b _ ih =>
-    rw [show m ∘ ⇑(Equiv.swap a b * τ) = (m ∘ ⇑(Equiv.swap a b)) ∘ ⇑τ from rfl,
-      ih (m ∘ ⇑(Equiv.swap a b)), iteratedFDeriv_swap hf a b m]
+    iteratedFDeriv ℝ d f x (m ∘ σ) = iteratedFDeriv ℝ d f x m :=
+  hf.iteratedFDeriv_comp_perm_of_minSmoothness (by simp) m σ
 
 /-- **Mixed directional `iteratedFDeriv` via nested 1D `iteratedDeriv`**: for any `C^{j+k}` map
 `f : E → F`, differentiating `f (p₀ + s • u + t • v)` `k` times in `t` at `0` and `j` times in
@@ -633,22 +382,31 @@ theorem iteratedFDeriv_add_smul_eq_iteratedDeriv {E F : Type*}
     {j k : ℕ} {f : E → F} (hf : ContDiff ℝ (j + k) f) (p₀ u v : E) :
     iteratedFDeriv ℝ (j + k) f p₀ (fun i : Fin (j + k) ↦ if (i : ℕ) < j then u else v) =
       iteratedDeriv j (fun s : ℝ ↦ iteratedDeriv k (fun t : ℝ ↦ f (p₀ + s • u + t • v)) 0) 0 := by
+  have hfk : ContDiff ℝ k f := hf.of_le (by exact_mod_cast Nat.le_add_left k j)
   have hk_fun : (fun s : ℝ ↦ iteratedDeriv k (fun t : ℝ ↦ f (p₀ + s • u + t • v)) 0) =
       fun s : ℝ ↦ iteratedFDeriv ℝ k f (p₀ + s • u) (fun _ ↦ v) := by
     funext s
-    exact iteratedDeriv_add_smul_eq_iteratedFDeriv
-      (hf.of_le (by exact_mod_cast Nat.le_add_left k j)) (p₀ + s • u) v
+    simpa using (hfk.contDiffAt (x := p₀ + s • u + (0 : ℝ) • v)).iteratedDeriv_comp_add_smul
   rw [hk_fun]
   have hg : ContDiff ℝ j (fun y ↦ iteratedFDeriv ℝ k f y (fun _ ↦ v)) := by
     have hf' : ContDiff ℝ ((j : WithTop ℕ∞) + k) f := by exact_mod_cast hf
     exact ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin k ↦ E) F (fun _ ↦ v)).contDiff.comp
       (hf'.iteratedFDeriv_right le_rfl))
-  rw [iteratedDeriv_add_smul_eq_iteratedFDeriv hg p₀ u,
-    iteratedFDeriv_append_eq (fun _ ↦ v) (by exact_mod_cast hf.contDiffAt) (fun _ ↦ u)]
-  congr 1
-  funext i
-  exact Fin.addCases (fun a ↦ by simp [Fin.append_left, a.isLt])
-    (fun b ↦ by simp [Fin.append_right, show ¬(j + (b : ℕ) < j) by omega]) i
+  have hgj : iteratedDeriv j (fun s : ℝ ↦ iteratedFDeriv ℝ k f (p₀ + s • u) (fun _ ↦ v)) 0 =
+      iteratedFDeriv ℝ j (fun y ↦ iteratedFDeriv ℝ k f y (fun _ ↦ v)) p₀ (fun _ ↦ u) := by
+    simpa using (hg.contDiffAt (x := p₀ + (0 : ℝ) • u)).iteratedDeriv_comp_add_smul
+  rw [hgj]
+  have hg_eq : (fun y ↦ iteratedFDeriv ℝ k f y (fun _ ↦ v)) =
+      TauCeti.iteratedFDerivAlong ℝ (List.ofFn (fun _ : Fin k ↦ v)) f :=
+    funext fun y ↦ (TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv hfk (fun _ ↦ v) y).symm
+  rw [← TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv hg (fun _ ↦ u) p₀, hg_eq,
+    ← TauCeti.iteratedFDerivAlong_append,
+    ← TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv (by exact_mod_cast hf) _ p₀]
+  congr 2
+  refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
+  rw [List.getElem_ofFn, List.getElem_append]
+  simp only [List.length_ofFn]
+  split_ifs <;> simp
 
 /-- **Guckenheimer–Holmes first Lyapunov coefficient** `Re(c₁)` for a planar vector field `f` at
 equilibrium `p₀` with Hopf linearization `J` (`tr J = 0, det J = ω^2`) and eigenbasis
@@ -844,34 +602,36 @@ private lemma iteratedFDeriv_hopf_perm {f : (ℝ × ℝ) → (ℝ × ℝ)} {p₀
   let eAc := Finset.equivOfCardEq hAcB
   classical
   let σ : Equiv.Perm (Fin (j + k)) :=
-    { toFun := fun i ↦ if hi : i ∈ A then (eA ⟨i, hi⟩).1 else (eAc ⟨i, Finset.mem_compl.mpr hi⟩).1
-      invFun := fun i ↦ if hi : i ∈ B then (eA.symm ⟨i, hi⟩).1
-        else (eAc.symm ⟨i, Finset.mem_compl.mpr hi⟩).1
+    { toFun := fun i ↦ if hi : i ∈ A then (eA ⟨i, hi⟩).val else
+        (eAc ⟨i, Finset.mem_compl.mpr hi⟩).val
+      invFun := fun i ↦ if hi : i ∈ B then (eA.symm ⟨i, hi⟩).val
+        else (eAc.symm ⟨i, Finset.mem_compl.mpr hi⟩).val
       left_inv := fun i ↦ by
         by_cases hi : i ∈ A
-        · simp [hi, (eA ⟨i, hi⟩).2]
-        · have h1 := (eAc ⟨i, Finset.mem_compl.mpr hi⟩).2; simp [hi, Finset.mem_compl.mp h1]
+        · simp [hi, (eA ⟨i, hi⟩).property]
+        · have h1 := (eAc ⟨i, Finset.mem_compl.mpr hi⟩).property; simp [hi, Finset.mem_compl.mp h1]
       right_inv := fun i ↦ by
         by_cases hi : i ∈ B
         · simp [hi]
-        · have h1 := (eAc.symm ⟨i, Finset.mem_compl.mpr hi⟩).2; simp [hi, Finset.mem_compl.mp h1] }
+        · have h1 := (eAc.symm ⟨i, Finset.mem_compl.mpr hi⟩).property; simp [hi,
+            Finset.mem_compl.mp h1] }
   have hvec : (fun i : Fin (j + k) ↦ if s i = 0 then e₁ else hopfBasisSecond J ω e₁) =
       (fun i : Fin (j + k) ↦ if (i : ℕ) < j then e₁ else hopfBasisSecond J ω e₁) ∘ σ := by
     funext i
     dsimp only [Function.comp_apply]
     by_cases hi : i ∈ A
     · have hs0 : s i = 0 := (Finset.mem_filter.mp hi).2
-      have hb : ((eA ⟨i, hi⟩).1 : ℕ) < j := (Finset.mem_filter.mp (eA ⟨i, hi⟩).2).2
+      have hb : ((eA ⟨i, hi⟩).val : ℕ) < j := (Finset.mem_filter.mp (eA ⟨i, hi⟩).property).2
       have hσ : (σ i : ℕ) < j := by simp only [σ, Equiv.coe_fn_mk, hi, ↓reduceDIte]; exact hb
       simp only [hs0, hσ, ↓reduceIte]
     · have hs0 : s i ≠ 0 := fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-      have hb : ¬((eAc ⟨i, Finset.mem_compl.mpr hi⟩).1 : ℕ) < j := fun h ↦
-        (Finset.mem_compl.mp (eAc ⟨i, Finset.mem_compl.mpr hi⟩).2)
+      have hb : ¬((eAc ⟨i, Finset.mem_compl.mpr hi⟩).val : ℕ) < j := fun h ↦
+        (Finset.mem_compl.mp (eAc ⟨i, Finset.mem_compl.mpr hi⟩).property)
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
       have hσ : ¬(σ i : ℕ) < j := by simp only [σ, Equiv.coe_fn_mk, hi, ↓reduceDIte]; exact hb
       simp only [hs0, hσ, ↓reduceIte]
   rw [hvec]
-  exact ODE.ContDiffAt.iteratedFDeriv_comp_perm hf σ _
+  exact hf.iteratedFDeriv_comp_perm_of_minSmoothness (by simp) _ σ
 
 private lemma hopfComplexTerm_eq {f : (ℝ × ℝ) → (ℝ × ℝ)} (p₀ e₁ : ℝ × ℝ)
     (J : Matrix (Fin 2) (Fin 2) ℝ) (ω : ℝ) {d j k : ℕ} (hf : ContDiffAt ℝ d f p₀)

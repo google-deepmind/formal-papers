@@ -87,6 +87,7 @@ theorem IsMonomialIdeal.rescale_mem {I : Ideal (_root_.MvPolynomial ι R)} (hI :
 theorem IsMonomialIdeal.comap_rescale {I : Ideal (_root_.MvPolynomial ι R)} (hI : IsMonomialIdeal I)
     (u : ι → Rˣ) : I.comap (rescale fun i ↦ (u i : R)) = I := by
   refine le_antisymm (fun f hf ↦ ?_) fun _ hf ↦ IsMonomialIdeal.rescale_mem hI _ hf
+  change (rescale fun i ↦ (u i : R)) f ∈ I at hf
   have hinv := IsMonomialIdeal.rescale_mem hI (fun i ↦ (((u i)⁻¹ : Rˣ) : R)) hf
   rwa [rescale_rescale_of_mul_eq_one (fun i ↦ (u i).mul_inv)] at hinv
 
@@ -209,16 +210,14 @@ theorem stanleyReisnerRescaleAlgEquiv_mul (F : _root_.LowerSet (Set ι)) (u v : 
 
 private lemma map_stanleyReisnerRescaleAlgEquiv_coordVarIdeal (F : _root_.LowerSet (Set ι))
     (S : Set ι) (u : ι → Rˣ) :
-    (Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S)).map
-        (stanleyReisnerRescaleAlgEquiv R F u) =
-      Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S) := by
-  change Ideal.map (stanleyReisnerRescaleAlgEquiv R F u).toRingEquiv.toRingHom
-    (Ideal.map (stanleyReisnerMk R F).toRingHom (coordVarIdeal R S)) = _
-  rw [Ideal.map_map, show ((stanleyReisnerRescaleAlgEquiv R F u).toRingEquiv.toRingHom.comp
+    (Ideal.map (stanleyReisnerMk R F).toRingHom (coordVarIdeal R S)).map
+        (stanleyReisnerRescaleAlgEquiv R F u).toRingHom =
+      Ideal.map (stanleyReisnerMk R F).toRingHom (coordVarIdeal R S) := by
+  rw [Ideal.map_map, show ((stanleyReisnerRescaleAlgEquiv R F u).toRingHom.comp
     (stanleyReisnerMk R F).toRingHom) = (stanleyReisnerMk R F).toRingHom.comp
       (rescale fun i ↦ (u i : R)).toRingHom from
       RingHom.ext (stanleyReisnerRescaleAlgEquiv_mk R F u), ← Ideal.map_map]
-  exact congrArg (Ideal.map (stanleyReisnerMk R F)) (map_rescale_coordVarIdeal R S u)
+  exact congrArg (Ideal.map (stanleyReisnerMk R F).toRingHom) (map_rescale_coordVarIdeal R S u)
 
 end RescaleAlgEquiv
 
@@ -362,12 +361,8 @@ theorem stanleyReisnerTorusIso_mul (F : _root_.LowerSet (Set ι)) (u v : ι → 
   change PrimeSpectrum.comap (MvPolynomial.stanleyReisnerRescaleAlgEquiv R F u).toRingHom ⁻¹'
     PrimeSpectrum.zeroLocus _ = _
   rw [PrimeSpectrum.preimage_comap_zeroLocus, ← PrimeSpectrum.zeroLocus_span]
-  change PrimeSpectrum.zeroLocus (((Ideal.map (_root_.MvPolynomial.stanleyReisnerMk R F)
-    (_root_.MvPolynomial.coordVarIdeal R Sᶜ)).map
-      (MvPolynomial.stanleyReisnerRescaleAlgEquiv R F u) :
-      Ideal (_root_.MvPolynomial.StanleyReisnerRing R F)) :
-        Set (_root_.MvPolynomial.StanleyReisnerRing R F)) = _
-  rw [MvPolynomial.map_stanleyReisnerRescaleAlgEquiv_coordVarIdeal]
+  exact congrArg PrimeSpectrum.zeroLocus (congrArg SetLike.coe
+    (MvPolynomial.map_stanleyReisnerRescaleAlgEquiv_coordVarIdeal R F Sᶜ u))
 
 /-- Componentwise torus invariance: `(stanleyReisnerTorusIso R F u).hom` stabilizes every face
 coordinate subspace `Set.range (stanleyReisnerFaceι R hS)`. -/
@@ -543,41 +538,43 @@ theorem minimalPrimes_stanleyReisnerIdeal (F : _root_.LowerSet (Set ι)) :
 /-- Choice-free bijection `F.facets ≃ (stanleyReisnerIdeal R F).minimalPrimes`. -/
 noncomputable def facetsEquivMinimalPrimesOver (F : _root_.LowerSet (Set ι)) :
     F.facets ≃ (stanleyReisnerIdeal R F).minimalPrimes where
-  toFun S := ⟨coordVarIdeal R S.1ᶜ,
-    (coordVarIdeal_compl_mem_minimalPrimes_iff R).mpr (_root_.LowerSet.mem_facets_iff.mp S.2)⟩
-  invFun P := ⟨{i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.1}, by
-    obtain ⟨S, hS, hSP⟩ : P.1 ∈ (fun S : Set ι ↦ coordVarIdeal R Sᶜ) '' F.facets :=
-      minimalPrimes_stanleyReisnerIdeal R F ▸ P.2
-    dsimp only at hSP; have hset : {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.1} = S := by
+  toFun S := ⟨coordVarIdeal R S.valᶜ,
+    (coordVarIdeal_compl_mem_minimalPrimes_iff R).mpr
+        (_root_.LowerSet.mem_facets_iff.mp S.property)⟩
+  invFun P := ⟨{i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.val}, by
+    obtain ⟨S, hS, hSP⟩ : P.val ∈ (fun S : Set ι ↦ coordVarIdeal R Sᶜ) '' F.facets :=
+      minimalPrimes_stanleyReisnerIdeal R F ▸ P.property
+    dsimp only at hSP; have hset : {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.val} = S := by
       ext i; rw [Set.mem_ofPred_eq, ← hSP, X_mem_coordVarIdeal_iff, Set.mem_compl_iff, not_not]
     exact hset ▸ hS⟩
   left_inv S := Subtype.ext <| Set.ext fun i ↦ by
     rw [Set.mem_ofPred_eq, X_mem_coordVarIdeal_iff, Set.mem_compl_iff, not_not]
   right_inv P := Subtype.ext <| by
-    obtain ⟨S, -, hSP⟩ : P.1 ∈ (fun S : Set ι ↦ coordVarIdeal R Sᶜ) '' F.facets :=
-      minimalPrimes_stanleyReisnerIdeal R F ▸ P.2
-    dsimp only at hSP; have hset : {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.1} = S := by
+    obtain ⟨S, -, hSP⟩ : P.val ∈ (fun S : Set ι ↦ coordVarIdeal R Sᶜ) '' F.facets :=
+      minimalPrimes_stanleyReisnerIdeal R F ▸ P.property
+    dsimp only at hSP; have hset : {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.val} = S := by
       ext i; rw [Set.mem_ofPred_eq, ← hSP, X_mem_coordVarIdeal_iff, Set.mem_compl_iff, not_not]
-    change coordVarIdeal R {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.1}ᶜ = P.1
+    change coordVarIdeal R {i : ι | (X i : _root_.MvPolynomial ι R) ∉ P.val}ᶜ = P.val
     rw [hset, hSP]
 
 /-- Unfolding formula for `facetsEquivMinimalPrimesOver R F S`. -/
 lemma facetsEquivMinimalPrimesOver_def (F : _root_.LowerSet (Set ι)) (S : F.facets) :
-    facetsEquivMinimalPrimesOver R F S = ⟨coordVarIdeal R S.1ᶜ,
-      (coordVarIdeal_compl_mem_minimalPrimes_iff R).mpr (_root_.LowerSet.mem_facets_iff.mp S.2)⟩ :=
+    facetsEquivMinimalPrimesOver R F S = ⟨coordVarIdeal R S.valᶜ,
+      (coordVarIdeal_compl_mem_minimalPrimes_iff R).mpr
+          (_root_.LowerSet.mem_facets_iff.mp S.property)⟩ :=
   (rfl)
 
 /-- Underlying ideal of `facetsEquivMinimalPrimesOver R F S` is `coordVarIdeal R S.1ᶜ`. -/
 @[simp, grind =] lemma coe_facetsEquivMinimalPrimesOver_apply (F : _root_.LowerSet (Set ι))
     (S : F.facets) :
     (facetsEquivMinimalPrimesOver R F S : Ideal (_root_.MvPolynomial ι R)) =
-      coordVarIdeal R S.1ᶜ := (rfl)
+      coordVarIdeal R S.valᶜ := (rfl)
 
 /-- Underlying facet of `(facetsEquivMinimalPrimesOver R F).symm P` consists of the indices `i`
 with `X i ∉ P.1`. -/
 @[simp, grind =] lemma coe_facetsEquivMinimalPrimesOver_symm_apply (F : _root_.LowerSet (Set ι))
     (P : (stanleyReisnerIdeal R F).minimalPrimes) :
-    ((facetsEquivMinimalPrimesOver R F).symm P : Set ι) = {i : ι | (X i : _) ∉ P.1} := (rfl)
+    ((facetsEquivMinimalPrimesOver R F).symm P : Set ι) = {i : ι | (X i : _) ∉ P.val} := (rfl)
 
 end DomainPrimes
 
@@ -612,44 +609,45 @@ theorem minimalPrimes_stanleyReisnerRing (F : _root_.LowerSet (Set ι)) :
 /-- Choice-free bijection `F.facets ≃ minimalPrimes (StanleyReisnerRing R F)`. -/
 noncomputable def facetsEquivMinimalPrimes (F : _root_.LowerSet (Set ι)) :
     F.facets ≃ minimalPrimes (StanleyReisnerRing R F) where
-  toFun S := ⟨Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.1ᶜ),
-    minimalPrimes_stanleyReisnerRing R F ▸ ⟨S.1, S.2, rfl⟩⟩
-  invFun Q := ⟨{i : ι | stanleyReisnerVar R F i ∉ Q.1}, by
-    obtain ⟨S, hS, hSQ⟩ : Q.1 ∈ (fun S : Set ι ↦
+  toFun S := ⟨Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.valᶜ),
+    minimalPrimes_stanleyReisnerRing R F ▸ ⟨S.val, S.property, rfl⟩⟩
+  invFun Q := ⟨{i : ι | stanleyReisnerVar R F i ∉ Q.val}, by
+    obtain ⟨S, hS, hSQ⟩ : Q.val ∈ (fun S : Set ι ↦
         Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R Sᶜ)) '' F.facets :=
-      minimalPrimes_stanleyReisnerRing R F ▸ Q.2
+      minimalPrimes_stanleyReisnerRing R F ▸ Q.property
     dsimp only at hSQ
     rwa [← hSQ, setOf_var_notMem_map_coordVarIdeal_compl R
       (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp hS)).1]⟩
-  left_inv S := Subtype.ext (setOf_var_notMem_map_coordVarIdeal_compl R
-    (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1)
+  left_inv S := Subtype.ext <| by
+    exact setOf_var_notMem_map_coordVarIdeal_compl R (S := S.val)
+      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1
   right_inv Q := Subtype.ext <| by
-    obtain ⟨S, hS, hSQ⟩ : Q.1 ∈ (fun S : Set ι ↦
+    obtain ⟨S, hS, hSQ⟩ : Q.val ∈ (fun S : Set ι ↦
         Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R Sᶜ)) '' F.facets :=
-      minimalPrimes_stanleyReisnerRing R F ▸ Q.2
+      minimalPrimes_stanleyReisnerRing R F ▸ Q.property
     dsimp only at hSQ; change Ideal.map (stanleyReisnerMk R F)
-      (coordVarIdeal R {i : ι | stanleyReisnerVar R F i ∉ Q.1}ᶜ) = Q.1
+      (coordVarIdeal R {i : ι | stanleyReisnerVar R F i ∉ Q.val}ᶜ) = Q.val
     rw [← hSQ, setOf_var_notMem_map_coordVarIdeal_compl R
       (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp hS)).1]
 
 /-- Unfolding formula for `facetsEquivMinimalPrimes R F S`. -/
 lemma facetsEquivMinimalPrimes_def (F : _root_.LowerSet (Set ι)) (S : F.facets) :
-    facetsEquivMinimalPrimes R F S = ⟨Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.1ᶜ),
-      minimalPrimes_stanleyReisnerRing R F ▸ ⟨S.1, S.2, rfl⟩⟩ := (rfl)
+    facetsEquivMinimalPrimes R F S = ⟨Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.valᶜ),
+      minimalPrimes_stanleyReisnerRing R F ▸ ⟨S.val, S.property, rfl⟩⟩ := (rfl)
 
 /-- Underlying ideal of `facetsEquivMinimalPrimes R F S` is
 `Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.1ᶜ)`. -/
 @[simp, grind =] lemma coe_facetsEquivMinimalPrimes_apply (F : _root_.LowerSet (Set ι))
     (S : F.facets) :
     (facetsEquivMinimalPrimes R F S : Ideal (StanleyReisnerRing R F)) =
-      Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.1ᶜ) := (rfl)
+      Ideal.map (stanleyReisnerMk R F) (coordVarIdeal R S.valᶜ) := (rfl)
 
 /-- Underlying facet of `(facetsEquivMinimalPrimes R F).symm Q` consists of the indices `i` with
 `stanleyReisnerVar R F i ∉ Q.1`. -/
 @[simp, grind =] lemma coe_facetsEquivMinimalPrimes_symm_apply (F : _root_.LowerSet (Set ι))
     (Q : minimalPrimes (StanleyReisnerRing R F)) :
     ((facetsEquivMinimalPrimes R F).symm Q : Set ι) =
-      {i : ι | stanleyReisnerVar R F i ∉ Q.1} := (rfl)
+      {i : ι | stanleyReisnerVar R F i ∉ Q.val} := (rfl)
 
 /-- Over `[Finite ι]` and `[IsDomain R]`, `StanleyReisnerRing R F` is an integral domain iff `F`
 is a principal lower set `LowerSet.Iic S₀`. -/
@@ -677,27 +675,27 @@ universe u v
 
 private noncomputable def minimalPrimesZeroLocusEquiv (A : Type*) [CommSemiring A] :
     minimalPrimes A ≃ irreducibleComponents (PrimeSpectrum A) where
-  toFun Q := ⟨PrimeSpectrum.zeroLocus (Q.1 : Set A),
-    PrimeSpectrum.zeroLocus_minimalPrimes A ▸ ⟨Q.1, Q.2, rfl⟩⟩
-  invFun Z := ⟨PrimeSpectrum.vanishingIdeal Z.1,
-    PrimeSpectrum.vanishingIdeal_irreducibleComponents A ▸ ⟨Z.1, Z.2, rfl⟩⟩
+  toFun Q := ⟨PrimeSpectrum.zeroLocus (Q.val : Set A),
+    PrimeSpectrum.zeroLocus_minimalPrimes A ▸ ⟨Q.val, Q.property, rfl⟩⟩
+  invFun Z := ⟨PrimeSpectrum.vanishingIdeal Z.val,
+    PrimeSpectrum.vanishingIdeal_irreducibleComponents A ▸ ⟨Z.val, Z.property, rfl⟩⟩
   left_inv Q := Subtype.ext <| (PrimeSpectrum.vanishingIdeal_zeroLocus_eq_radical _).trans
-    (have := Q.2.isPrime; this.radical)
-  right_inv Z := Subtype.ext <| (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure Z.1).trans
-    (isClosed_of_mem_irreducibleComponents Z.1 Z.2).closure_eq
+    (have := Q.property.isPrime; this.radical)
+  right_inv Z := Subtype.ext <| (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure Z.val).trans
+    (isClosed_of_mem_irreducibleComponents Z.val Z.property).closure_eq
 
 section IrreducibleComponentsZeroLocus
 
 private noncomputable def homeomorphIrreducibleComponentsEquiv {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (e : X ≃ₜ Y) : irreducibleComponents X ≃ irreducibleComponents Y where
-  toFun W := ⟨e '' W.1, by
-    have hpre := preimage_mem_irreducibleComponents W.2 e.symm.isOpenEmbedding
-      (by simpa using W.2.1.nonempty)
+  toFun W := ⟨e '' W.val, by
+    have hpre := preimage_mem_irreducibleComponents W.property e.symm.isOpenEmbedding
+      (by simpa using W.property.1.nonempty)
     rwa [e.preimage_symm] at hpre⟩
-  invFun Z := ⟨e ⁻¹' Z.1, preimage_mem_irreducibleComponents Z.2 e.isOpenEmbedding
-    (by simpa using Z.2.1.nonempty)⟩
-  left_inv W := Subtype.ext (e.preimage_image W.1)
-  right_inv Z := Subtype.ext (e.image_preimage Z.1)
+  invFun Z := ⟨e ⁻¹' Z.val, preimage_mem_irreducibleComponents Z.property e.isOpenEmbedding
+    (by simpa using Z.property.1.nonempty)⟩
+  left_inv W := Subtype.ext (e.preimage_image W.val)
+  right_inv Z := Subtype.ext (e.image_preimage Z.val)
 
 private lemma image_preimage_zeroLocus_coordVarIdeal_compl (R : Type*) [CommSemiring R] {ι : Type*}
     {F : _root_.LowerSet (Set ι)} {S : Set ι} (hS : S ∈ F) :
@@ -731,9 +729,9 @@ theorem irreducibleComponents_zeroLocus_stanleyReisnerIdeal (R : Type*) [CommRin
       (_root_.MvPolynomial.stanleyReisnerIdeal R F : Set (_root_.MvPolynomial ι R))) =
       Set.image e ''
         irreducibleComponents (PrimeSpectrum (_root_.MvPolynomial.StanleyReisnerRing R F)) := by
-    ext Z; exact ⟨fun hZ ↦ ⟨_, ((homeomorphIrreducibleComponentsEquiv e).symm ⟨Z, hZ⟩).2,
+    ext Z; exact ⟨fun hZ ↦ ⟨_, ((homeomorphIrreducibleComponentsEquiv e).symm ⟨Z, hZ⟩).property,
       e.image_preimage Z⟩,
-      fun ⟨W, hW, hWZ⟩ ↦ hWZ ▸ (homeomorphIrreducibleComponentsEquiv e ⟨W, hW⟩).2⟩
+      fun ⟨W, hW, hWZ⟩ ↦ hWZ ▸ (homeomorphIrreducibleComponentsEquiv e ⟨W, hW⟩).property⟩
   rw [heq, ← PrimeSpectrum.zeroLocus_minimalPrimes, MvPolynomial.minimalPrimes_stanleyReisnerRing,
     Set.image_image, Set.image_image]
   refine Set.image_congr fun S _ ↦ Set.ext fun x ↦ ⟨?_, fun hx ↦ ?_⟩
@@ -754,14 +752,14 @@ noncomputable def facetsEquivIrreducibleComponentsZeroLocus (R : Type*) [CommRin
     F.facets ≃ irreducibleComponents (PrimeSpectrum.zeroLocus
       (_root_.MvPolynomial.stanleyReisnerIdeal R F : Set (_root_.MvPolynomial ι R))) where
   toFun S := ⟨Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
-      (_root_.MvPolynomial.coordVarIdeal R S.1ᶜ : Set (_root_.MvPolynomial ι R)),
-    irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ ⟨S.1, S.2, rfl⟩⟩
+      (_root_.MvPolynomial.coordVarIdeal R S.valᶜ : Set (_root_.MvPolynomial ι R)),
+    irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ ⟨S.val, S.property, rfl⟩⟩
   invFun Z := (MvPolynomial.facetsEquivMinimalPrimesOver R F).symm
-    ⟨PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.1), by
-      have hZmem : Z.1 ∈ (fun S : Set ι ↦ Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
+    ⟨PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.val), by
+      have hZmem : Z.val ∈ (fun S : Set ι ↦ Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
           (_root_.MvPolynomial.coordVarIdeal R Sᶜ : Set (_root_.MvPolynomial ι R))) ''
           F.facets :=
-        irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ Z.2
+        irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ Z.property
       obtain ⟨S, hS, hSZ⟩ := hZmem
       dsimp only at hSZ
       rw [← hSZ, image_preimage_zeroLocus_coordVarIdeal_compl R
@@ -772,19 +770,19 @@ noncomputable def facetsEquivIrreducibleComponentsZeroLocus (R : Type*) [CommRin
         (_root_.LowerSet.mem_facets_iff.mp hS)⟩
   left_inv S := (Equiv.symm_apply_eq (MvPolynomial.facetsEquivMinimalPrimesOver R F)).mpr <|
     Subtype.ext <| by
-      change PrimeSpectrum.vanishingIdeal _ = _root_.MvPolynomial.coordVarIdeal R S.1ᶜ
+      change PrimeSpectrum.vanishingIdeal _ = _root_.MvPolynomial.coordVarIdeal R S.valᶜ
       rw [image_preimage_zeroLocus_coordVarIdeal_compl R
-        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1,
+        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1,
         PrimeSpectrum.vanishingIdeal_zeroLocus_eq_radical,
-        (_root_.MvPolynomial.isPrime_coordVarIdeal R S.1ᶜ).radical]
+        (_root_.MvPolynomial.isPrime_coordVarIdeal R S.valᶜ).radical]
   right_inv Z := Subtype.ext <| by
-    have hZmem : Z.1 ∈ (fun S : Set ι ↦ Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
+    have hZmem : Z.val ∈ (fun S : Set ι ↦ Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
         (_root_.MvPolynomial.coordVarIdeal R Sᶜ : Set (_root_.MvPolynomial ι R))) ''
         F.facets :=
-      irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ Z.2
+      irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ Z.property
     obtain ⟨S, hS, hSZ⟩ := hZmem
     dsimp only at hSZ
-    have hv : PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.1) =
+    have hv : PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.val) =
         _root_.MvPolynomial.coordVarIdeal R Sᶜ := by
       rw [← hSZ, image_preimage_zeroLocus_coordVarIdeal_compl R
         (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp hS)).1,
@@ -796,17 +794,17 @@ noncomputable def facetsEquivIrreducibleComponentsZeroLocus (R : Type*) [CommRin
     have hcoe := congrArg Subtype.val
       ((MvPolynomial.facetsEquivMinimalPrimesOver R F).apply_symm_apply P)
     change Subtype.val ⁻¹' PrimeSpectrum.zeroLocus (_root_.MvPolynomial.coordVarIdeal R
-      ((MvPolynomial.facetsEquivMinimalPrimesOver R F).symm P : Set ι)ᶜ : Set _) = Z.1
+      ((MvPolynomial.facetsEquivMinimalPrimesOver R F).symm P : Set ι)ᶜ : Set _) = Z.val
     rw [show _root_.MvPolynomial.coordVarIdeal R
-      ((MvPolynomial.facetsEquivMinimalPrimesOver R F).symm P : Set ι)ᶜ = P.1 from hcoe,
-      show P.1 = _root_.MvPolynomial.coordVarIdeal R Sᶜ from hv, hSZ]
+      ((MvPolynomial.facetsEquivMinimalPrimesOver R F).symm P : Set ι)ᶜ = P.val from hcoe,
+      show P.val = _root_.MvPolynomial.coordVarIdeal R Sᶜ from hv, hSZ]
 
 /-- Unfolding formula for `facetsEquivIrreducibleComponentsZeroLocus R F S`. -/
 lemma facetsEquivIrreducibleComponentsZeroLocus_def (R : Type*) [CommRing R] [IsDomain R]
     {ι : Type*} [Finite ι] (F : _root_.LowerSet (Set ι)) (S : F.facets) :
     facetsEquivIrreducibleComponentsZeroLocus R F S = ⟨Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
-      (_root_.MvPolynomial.coordVarIdeal R S.1ᶜ : Set (_root_.MvPolynomial ι R)),
-      irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ ⟨S.1, S.2, rfl⟩⟩ := (rfl)
+      (_root_.MvPolynomial.coordVarIdeal R S.valᶜ : Set (_root_.MvPolynomial ι R)),
+      irreducibleComponents_zeroLocus_stanleyReisnerIdeal R F ▸ ⟨S.val, S.property, rfl⟩⟩ := (rfl)
 
 /-- Underlying set of `facetsEquivIrreducibleComponentsZeroLocus R F S` is the subtype preimage
 of `PrimeSpectrum.zeroLocus (MvPolynomial.coordVarIdeal R S.1ᶜ)`. -/
@@ -815,7 +813,7 @@ of `PrimeSpectrum.zeroLocus (MvPolynomial.coordVarIdeal R S.1ᶜ)`. -/
     (facetsEquivIrreducibleComponentsZeroLocus R F S : Set (PrimeSpectrum.zeroLocus
         (_root_.MvPolynomial.stanleyReisnerIdeal R F : Set (_root_.MvPolynomial ι R)))) =
       Subtype.val ⁻¹' PrimeSpectrum.zeroLocus
-        (_root_.MvPolynomial.coordVarIdeal R S.1ᶜ : Set (_root_.MvPolynomial ι R)) := (rfl)
+        (_root_.MvPolynomial.coordVarIdeal R S.valᶜ : Set (_root_.MvPolynomial ι R)) := (rfl)
 
 /-- Underlying facet of `(facetsEquivIrreducibleComponentsZeroLocus R F).symm Z` consists of
 indices `i` with `MvPolynomial.X i ∉ PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.1)`. -/
@@ -824,7 +822,8 @@ indices `i` with `MvPolynomial.X i ∉ PrimeSpectrum.vanishingIdeal (Subtype.val
     (Z : irreducibleComponents (PrimeSpectrum.zeroLocus
       (_root_.MvPolynomial.stanleyReisnerIdeal R F : Set (_root_.MvPolynomial ι R)))) :
     ((facetsEquivIrreducibleComponentsZeroLocus R F).symm Z : Set ι) =
-      {i : ι | (_root_.MvPolynomial.X i : _) ∉ PrimeSpectrum.vanishingIdeal (Subtype.val '' Z.1)} :=
+      {i : ι | (_root_.MvPolynomial.X i : _) ∉ PrimeSpectrum.vanishingIdeal
+          (Subtype.val '' Z.val)} :=
   MvPolynomial.coe_facetsEquivMinimalPrimesOver_symm_apply R F _
 
 end IrreducibleComponentsZeroLocus
@@ -845,14 +844,15 @@ are the face coordinate subspaces indexed by `S : F.facets`. -/
 theorem irreducibleComponents_stanleyReisnerScheme (F : _root_.LowerSet (Set ι)) :
     irreducibleComponents (stanleyReisnerScheme R F) = Set.range fun S : F.facets ↦
       Set.range (stanleyReisnerFaceι R
-        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1) := by
+        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1) := by
   change irreducibleComponents (PrimeSpectrum (_root_.MvPolynomial.StanleyReisnerRing R F)) = _
   rw [← PrimeSpectrum.zeroLocus_minimalPrimes, MvPolynomial.minimalPrimes_stanleyReisnerRing,
     Set.image_image]
   ext Z; exact ⟨fun ⟨S, hS, hZ⟩ ↦ ⟨⟨S, hS⟩, (range_stanleyReisnerFaceι R
     (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp hS)).1).trans hZ⟩,
-    fun ⟨S, hZ⟩ ↦ ⟨S.1, S.2, (range_stanleyReisnerFaceι R
-      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1).symm.trans hZ⟩⟩
+    fun ⟨S, hZ⟩ ↦ ⟨S.val, S.property, (range_stanleyReisnerFaceι R
+      (_root_.LowerSet.isFacet_iff.mp
+          (_root_.LowerSet.mem_facets_iff.mp S.property)).1).symm.trans hZ⟩⟩
 
 /-- For every facet `S` of `F`, `Set.range (stanleyReisnerFaceι R _)` is an irreducible
 component. -/
@@ -867,33 +867,34 @@ theorem range_stanleyReisnerFaceι_mem_irreducibleComponents {F : _root_.LowerSe
 noncomputable def facetsEquivIrreducibleComponents (F : _root_.LowerSet (Set ι)) :
     F.facets ≃ irreducibleComponents (stanleyReisnerScheme R F) where
   toFun S := ⟨Set.range (stanleyReisnerFaceι R
-      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1),
-    range_stanleyReisnerFaceι_mem_irreducibleComponents R (_root_.LowerSet.mem_facets_iff.mp S.2)⟩
+      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1),
+    range_stanleyReisnerFaceι_mem_irreducibleComponents R
+        (_root_.LowerSet.mem_facets_iff.mp S.property)⟩
   invFun Z := (MvPolynomial.facetsEquivMinimalPrimes R F).symm
     ((minimalPrimesZeroLocusEquiv (_root_.MvPolynomial.StanleyReisnerRing R F)).symm Z)
   left_inv S := (Equiv.symm_apply_eq (MvPolynomial.facetsEquivMinimalPrimes R F)).mpr <|
     (Equiv.symm_apply_eq (minimalPrimesZeroLocusEquiv _)).mpr <| Subtype.ext <|
       range_stanleyReisnerFaceι R
-        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1
+        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1
   right_inv Z := Subtype.ext <| by
     let Z' := (minimalPrimesZeroLocusEquiv (_root_.MvPolynomial.StanleyReisnerRing R F)).symm Z
     let S := (MvPolynomial.facetsEquivMinimalPrimes R F).symm Z'
     have hr := range_stanleyReisnerFaceι R
-      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1
+      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1
     have hcoe : Ideal.map (_root_.MvPolynomial.stanleyReisnerMk R F)
-        (_root_.MvPolynomial.coordVarIdeal R S.1ᶜ) = Z'.1 :=
+        (_root_.MvPolynomial.coordVarIdeal R S.valᶜ) = Z'.val :=
       congrArg Subtype.val ((MvPolynomial.facetsEquivMinimalPrimes R F).apply_symm_apply _)
-    have hz : PrimeSpectrum.zeroLocus (Z'.1 : Set (_root_.MvPolynomial.StanleyReisnerRing R F)) =
-        Z.1 :=
+    have hz : PrimeSpectrum.zeroLocus
+        (Z'.val : Set (_root_.MvPolynomial.StanleyReisnerRing R F)) = Z.val :=
       congrArg Subtype.val ((minimalPrimesZeroLocusEquiv _).apply_symm_apply Z)
     rw [hcoe] at hr; exact hr.trans hz
 
 /-- Unfolding formula for `facetsEquivIrreducibleComponents R F S`. -/
 lemma facetsEquivIrreducibleComponents_def (F : _root_.LowerSet (Set ι)) (S : F.facets) :
     facetsEquivIrreducibleComponents R F S = ⟨Set.range (stanleyReisnerFaceι R
-      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1),
+      (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1),
       range_stanleyReisnerFaceι_mem_irreducibleComponents R
-        (_root_.LowerSet.mem_facets_iff.mp S.2)⟩ := (rfl)
+        (_root_.LowerSet.mem_facets_iff.mp S.property)⟩ := (rfl)
 
 /-- Underlying set of `facetsEquivIrreducibleComponents R F S` is the image of
 `stanleyReisnerFaceι` for the facet `S`. -/
@@ -901,7 +902,7 @@ lemma facetsEquivIrreducibleComponents_def (F : _root_.LowerSet (Set ι)) (S : F
     (S : F.facets) :
     (facetsEquivIrreducibleComponents R F S : Set (stanleyReisnerScheme R F)) =
       Set.range (stanleyReisnerFaceι R
-        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.2)).1) := (rfl)
+        (_root_.LowerSet.isFacet_iff.mp (_root_.LowerSet.mem_facets_iff.mp S.property)).1) := (rfl)
 
 /-- Underlying facet of `(facetsEquivIrreducibleComponents R F).symm Z` consists of the indices
 `i` with `stanleyReisnerVar R F i` outside `PrimeSpectrum.vanishingIdeal Z.1`. -/
@@ -909,7 +910,7 @@ lemma facetsEquivIrreducibleComponents_def (F : _root_.LowerSet (Set ι)) (S : F
     (F : _root_.LowerSet (Set ι)) (Z : irreducibleComponents (stanleyReisnerScheme R F)) :
     ((facetsEquivIrreducibleComponents R F).symm Z : Set ι) = {i : ι |
       _root_.MvPolynomial.stanleyReisnerVar R F i ∉ PrimeSpectrum.vanishingIdeal
-        (Z.1 : Set (PrimeSpectrum (_root_.MvPolynomial.StanleyReisnerRing R F)))} :=
+        (Z.val : Set (PrimeSpectrum (_root_.MvPolynomial.StanleyReisnerRing R F)))} :=
   MvPolynomial.coe_facetsEquivMinimalPrimes_symm_apply R F _
 
 /-- Four-way equivalence for integrality and irreducibility of `stanleyReisnerScheme R F` over an

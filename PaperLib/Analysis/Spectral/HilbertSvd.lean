@@ -43,6 +43,12 @@ infinite-rank (`lp 2`), finite-rank kernel, and non-compact identity witnesses.
   `ContinuousLinearMap.fstProjHalf`, `ContinuousLinearMap.isSVD_fstProjHalf`,
   `ContinuousLinearMap.not_isCompactOperator_of_isSVD_id`: concrete infinite-rank compact witness,
   finite-rank witness with nontrivial kernel, and non-compact identity SVD sharpness witness.
+
+## References
+
+* Clemens Arndt, Alexander Denker, Sören Dittmer, Nick Heilenkötter, Meira Iske, et al.,
+  *Invertible residual networks in the context of regularization theory for linear inverse
+  problems*, arXiv:2306.01335 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,9 +463,9 @@ theorem hasSum_orthonormalDiagOp {v : ι → X} (hv : Orthonormal ℝ v) (w : ι
   have hsum := K.subtypeL.hasSum ((orthonormalHilbertBasis hv).hasSum_repr_symm
     (lp.diagonalCLM d ((orthonormalHilbertBasis hv).repr (K.orthogonalProjectionOnto x))))
   refine hsum.congr_fun fun j ↦ ?_
-  dsimp only [ContinuousLinearMap.coe_coe]
   rw [map_smul, Submodule.subtypeL_apply, lp.diagonalCLM_apply,
     orthonormalHilbertBasis_repr_orthogonalProjectionOnto, coe_orthonormalHilbertBasis]
+  rfl
 
 /-- Inner product of `orthonormalDiagOp hv w hw x` with `v_j` equals `w_j * ⟪x, v_j⟫_ℝ`. -/
 theorem inner_orthonormalDiagOp {v : ι → X} (hv : Orthonormal ℝ v) (w : ι → ℝ)
@@ -806,8 +812,8 @@ theorem exists_isSVD {X Y : Type*}
       (b.orthonormal.finite_setOf_le_norm_apply hcomp (by positivity)).countable
   let s : Set X := Subtype.val '' t
   have hs_cnt : s.Countable := ht_cnt.image Subtype.val
-  let σ : s → ℝ := fun x ↦ ‖Atilde x.1‖
-  let u : s → Y := fun x ↦ (σ x)⁻¹ • Atilde x.1
+  let σ : s → ℝ := fun x ↦ ‖Atilde x.val‖
+  let u : s → Y := fun x ↦ (σ x)⁻¹ • Atilde x.val
   have hσ_pos : ∀ x : s, 0 < σ x := by
     rintro ⟨x, i, hi, hix⟩
     change 0 < ‖Atilde x‖
@@ -867,7 +873,7 @@ theorem exists_isSVD {X Y : Type*}
       change ⟪z, x⟫_ℝ = 0
       rw [← hix, ← hb_eq i, real_inner_comm]
       exact b.inner_eq_zero_of_apply_eq_zero hpair hz hi
-  have hsum_all : ∀ z : X, HasSum (fun x : s ↦ (σ x * ⟪z, x.1⟫_ℝ) • u x) (Atilde z) := by
+  have hsum_all : ∀ z : X, HasSum (fun x : s ↦ (σ x * ⟪z, x.val⟫_ℝ) • u x) (Atilde z) := by
     intro z
     have h0 : HasSum (fun i : s0 ↦ ⟪b i, z⟫_ℝ • Atilde (b i)) (Atilde z) := by
       simpa only [map_smul, b.repr_apply_apply] using Atilde.hasSum (b.hasSum_repr z)
@@ -875,11 +881,11 @@ theorem exists_isSVD {X Y : Type*}
       change Atilde (b i) ≠ 0
       intro hzero
       exact hi (by simp [hzero])
-    have ht_sum : HasSum (fun i : t ↦ ⟪b i.1, z⟫_ℝ • Atilde (b i.1)) (Atilde z) := by
+    have ht_sum : HasSum (fun i : t ↦ ⟪b i.val, z⟫_ℝ • Atilde (b i.val)) (Atilde z) := by
       simpa only [Function.comp_def] using (hasSum_subtype_iff_of_support_subset hsupp).mpr h0
     have hs_sum : HasSum (fun x : s ↦ ⟪b (hequiv.symm x : s0), z⟫_ℝ •
         Atilde (b (hequiv.symm x : s0))) (Atilde z) :=
-      (hequiv.symm.hasSum_iff (f := fun i : t ↦ ⟪b i.1, z⟫_ℝ • Atilde (b i.1))).mpr ht_sum
+      (hequiv.symm.hasSum_iff (f := fun i : t ↦ ⟪b i.val, z⟫_ℝ • Atilde (b i.val))).mpr ht_sum
     refine hs_sum.congr_fun fun x ↦ ?_
     rcases x with ⟨x, i, hi, hix⟩
     have hx_val : b i = x := (hb_eq i).trans hix
@@ -898,10 +904,10 @@ theorem exists_isSVD {X Y : Type*}
     have hfac : (fun x : s ↦ σ x) =
         (fun i : s0 ↦ ‖Atilde (b i)‖) ∘ (fun x : s ↦ (hequiv.symm x : s0)) := by
       ext x
-      have hx_eq : ((hequiv (hequiv.symm x) : s) : X) = x.1 :=
+      have hx_eq : ((hequiv (hequiv.symm x) : s) : X) = x.val :=
         congrArg (fun p : s ↦ (p : X)) (hequiv.apply_symm_apply x)
-      change ((hequiv.symm x : s0) : X) = x.1 at hx_eq
-      have hx_b : b (hequiv.symm x : s0) = x.1 := (hb_eq _).trans hx_eq
+      change ((hequiv.symm x : s0) : X) = x.val at hx_eq
+      have hx_b : b (hequiv.symm x : s0) = x.val := (hb_eq _).trans hx_eq
       change σ x = ‖Atilde (b (hequiv.symm x : s0))‖
       rw [hx_b]
     change Tendsto (fun x : s ↦ σ x) cofinite (𝓝 0)
@@ -968,6 +974,7 @@ theorem isCompactOperator_harmonicSvdOp_and_norm :
       dsimp only
       rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
       exact inv_le_one_of_one_le₀ hn⟩⟩
+  have hw : ∀ n : ℕ, w n = ((n : ℝ) + 1)⁻¹ := fun _ ↦ rfl
   have hdiag : harmonicSvdOp = lp.diagonalCLM w := rfl
   have htend : Tendsto (fun n : ℕ ↦ ‖w n‖) cofinite (𝓝 0) := by
     rw [Nat.cofinite_eq_atTop]
@@ -975,16 +982,14 @@ theorem isCompactOperator_harmonicSvdOp_and_norm :
       tendsto_const_nhds.div_atTop
         (tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x := (1 : ℝ))))
     refine hdiv.congr fun n ↦ ?_
-    dsimp only [w]
-    rw [one_div, Real.norm_eq_abs, abs_of_pos (by positivity)]
+    rw [hw n, one_div, Real.norm_eq_abs, abs_of_pos (by positivity)]
   have hcomp : IsCompactOperator harmonicSvdOp :=
     hdiag ▸ lp.isCompactOperator_diagonalCLM (p := 2) w htend
   have hnorm : ‖harmonicSvdOp‖ = 1 := by
     refine le_antisymm ?_ ?_
     · rw [hdiag, lp.norm_diagonalCLM]
       exact lp.norm_le_of_forall_le zero_le_one fun n ↦ by
-        dsimp only [w]
-        rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
+        rw [hw n, Real.norm_eq_abs, abs_of_pos (by positivity)]
         have hn : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
         exact inv_le_one_of_one_le₀ hn
     · have h0 := isSVD_harmonicSvdOp.singularValue_le_opNorm 0

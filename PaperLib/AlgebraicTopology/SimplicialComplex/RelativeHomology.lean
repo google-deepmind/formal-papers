@@ -53,6 +53,11 @@ simplicial homology of pairs `(K, L)` under standard Lean axioms:
   `AbstractSimplicialComplex.relativeBettiNumber_zero_eq_zero_of_edge_anchored`,
   `AbstractSimplicialComplex.relativeBettiNumber_one_of_oneDim_edge_anchored`,
   `AbstractSimplicialComplex.relativeBettiNumber_one_add_of_oneDim_edge_anchored`.
+
+## References
+
+* Donald Woukeng, *Persistent homology of Morse decomposition in Markov chains based on
+  combinatorial multivector fields*, arXiv:2503.22308 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ def toVertexComplex (K : PreAbstractSimplicialComplex ι) :
       (K.isRelLowerSet_faces hσ).2 (Finset.map_subset_map.mpr hτσ) (Finset.map_nonempty.mpr hτ)⟩
   singleton_mem v := by
     change ({v} : Finset K.vertexSet).map ⟨Subtype.val, Subtype.val_injective⟩ ∈ K
-    rw [Finset.map_singleton]; exact v.2
+    rw [Finset.map_singleton]; exact v.property
 
 @[simp, grind =]
 theorem mem_toVertexComplex_iff {K : PreAbstractSimplicialComplex ι} {σ : Finset K.vertexSet} :
@@ -120,19 +125,19 @@ private def faceToVertexComplexEquiv (K : PreAbstractSimplicialComplex ι) :
       TauCeti.SetLike.Face K := by
   classical
   refine
-    { toFun := fun σ ↦ ⟨σ.1.map ⟨Subtype.val, Subtype.val_injective⟩, σ.2⟩
-      invFun := fun τ ↦ ⟨τ.1.subtype (· ∈ K.vertexSet), ?_⟩
+    { toFun := fun σ ↦ ⟨σ.val.map ⟨Subtype.val, Subtype.val_injective⟩, σ.property⟩
+      invFun := fun τ ↦ ⟨τ.val.subtype (· ∈ K.vertexSet), ?_⟩
       left_inv := fun σ ↦ Subtype.ext ?_
       right_inv := fun τ ↦ Subtype.ext ?_ }
-  · have heq : (τ.1.subtype (· ∈ K.vertexSet)).map ⟨Subtype.val, Subtype.val_injective⟩ = τ.1 :=
-      Finset.subtype_map_of_mem fun _ hv ↦ K.vertex_mem_of_mem_face τ.2 hv
+  · have heq : (τ.val.subtype (· ∈ K.vertexSet)).map ⟨Subtype.val, Subtype.val_injective⟩ = τ.val :=
+      Finset.subtype_map_of_mem fun _ hv ↦ K.vertex_mem_of_mem_face τ.property hv
     rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_toVertexComplex_iff,
       heq]
-    exact τ.2
+    exact τ.property
   · ext ⟨v, hv⟩
     simp only [Finset.mem_subtype, Finset.mem_map, Function.Embedding.coeFn_mk]
     exact ⟨fun ⟨⟨w, hw⟩, hwσ, hvw⟩ ↦ by cases hvw; exact hwσ, fun hvσ ↦ ⟨⟨v, hv⟩, hvσ, rfl⟩⟩
-  · exact Finset.subtype_map_of_mem fun _ hv ↦ K.vertex_mem_of_mem_face τ.2 hv
+  · exact Finset.subtype_map_of_mem fun _ hv ↦ K.vertex_mem_of_mem_face τ.property hv
 
 /-- Promotion to `K.toVertexComplex` preserves `k`-dimensional face counts for all `k : ℕ`. -/
 @[simp, grind =]
@@ -160,7 +165,7 @@ theorem eulerChar_toVertexComplex (K : PreAbstractSimplicialComplex ι) :
   rw [AbstractSimplicialComplex.eulerChar_def, eulerChar_def, eulerChar_def,
     ← finsum_comp_equiv (faceToVertexComplexEquiv K)]
   refine finsum_congr fun σ ↦ ?_
-  have hcard : ((faceToVertexComplexEquiv K) σ).1.card = σ.1.card := Finset.card_map _
+  have hcard : ((faceToVertexComplexEquiv K) σ).val.card = σ.val.card := Finset.card_map _
   rw [hcard]
 
 /-- Restriction of a simplicial precomplex `L` on `ι` to a vertex subset `S : Set ι`. -/
@@ -196,7 +201,7 @@ theorem restrictToSet_eq_bot_iff {L : PreAbstractSimplicialComplex ι} {S : Set 
   · intro h
     refine SetLike.ext fun σ ↦ ⟨fun hσ ↦ False.elim ?_, False.elim⟩
     obtain ⟨v, hvσ⟩ := ((L.restrictToSet S).isRelLowerSet_faces hσ).1
-    exact h v.1 v.2 (L.singleton_mem_of_mem hσ (Finset.mem_map_of_mem _ hvσ))
+    exact h v.val v.property (L.singleton_mem_of_mem hσ (Finset.mem_map_of_mem _ hvσ))
 
 /-- If `L` has finitely many faces, so does `L.restrictToSet S`. -/
 theorem finite_faces_restrictToSet {L : PreAbstractSimplicialComplex ι} (S : Set ι)
@@ -218,11 +223,11 @@ variable {ι : Type u}
 /-- The `n`-dimensional cells of `K` outside a precomplex `L`: `n`-cells `c` with `c.1.1 ∉ L`. -/
 abbrev RelativeCell (K : AbstractSimplicialComplex ι) (L : PreAbstractSimplicialComplex ι)
     (n : ℕ) : Type u :=
-  {c : K.RealizationCell n // c.1.1 ∉ L}
+  {c : K.RealizationCell n // c.val.val ∉ L}
 
 /-- Relative cells with the same underlying vertex finset are equal. -/
 theorem RelativeCell.ext {K : AbstractSimplicialComplex ι} {L : PreAbstractSimplicialComplex ι}
-    {n : ℕ} {c d : K.RelativeCell L n} (h : c.1.1.1 = d.1.1.1) : c = d :=
+    {n : ℕ} {c d : K.RelativeCell L n} (h : c.val.val.val = d.val.val.val) : c = d :=
   Subtype.ext (RealizationCell.ext h)
 
 /-- Relative ordered `n`-chains `C_n(K, L; R)` with coefficients in a semiring `R`. -/
@@ -247,7 +252,7 @@ outside `L`. -/
 def relativeChainProj (K : AbstractSimplicialComplex ι) (L : PreAbstractSimplicialComplex ι)
     (R : Type v) [Semiring R] (n : ℕ) :
     (K.RealizationCell n →₀ R) →ₗ[R] K.RelativeChain L R n where
-  toFun f := f.subtypeDomain (fun c ↦ c.1.1 ∉ L)
+  toFun f := f.subtypeDomain (fun c ↦ c.val.val ∉ L)
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
@@ -255,11 +260,11 @@ def relativeChainProj (K : AbstractSimplicialComplex ι) (L : PreAbstractSimplic
 theorem relativeChainProj_apply (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ)
     (f : K.RealizationCell n →₀ R) (c : K.RelativeCell L n) :
-    K.relativeChainProj L R n f c = f c.1 := by rfl
+    K.relativeChainProj L R n f c = f c.val := by rfl
 
 theorem relativeChainProj_single_of_notMem (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ)
-    (c : K.RealizationCell n) (hc : c.1.1 ∉ L) (r : R) :
+    (c : K.RealizationCell n) (hc : c.val.val ∉ L) (r : R) :
     K.relativeChainProj L R n (Finsupp.single c r) = Finsupp.single ⟨c, hc⟩ r := by
   classical
   ext ⟨d, hd⟩
@@ -272,11 +277,11 @@ theorem relativeChainProj_single_of_notMem (K : AbstractSimplicialComplex ι)
 @[simp, grind =]
 theorem relativeChainProj_single_of_mem (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ)
-    (c : K.RealizationCell n) (hc : c.1.1 ∈ L) (r : R) :
+    (c : K.RealizationCell n) (hc : c.val.val ∈ L) (r : R) :
     K.relativeChainProj L R n (Finsupp.single c r) = 0 := by
   classical
   ext ⟨d, hd⟩
-  rw [relativeChainProj_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [relativeChainProj_apply, FunLike.coe_zero, Pi.zero_apply]
   have hcd : c ≠ d := fun h ↦ hd (h ▸ hc)
   simp [hcd]
 
@@ -295,14 +300,14 @@ theorem relativeChainInclusion_def (K : AbstractSimplicialComplex ι)
 theorem relativeChainInclusion_single (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ)
     (c : K.RelativeCell L n) (r : R) :
-    K.relativeChainInclusion L R n (Finsupp.single c r) = Finsupp.single c.1 r :=
+    K.relativeChainInclusion L R n (Finsupp.single c r) = Finsupp.single c.val r :=
   Finsupp.mapDomain_single
 
 @[simp, grind =]
 theorem relativeChainInclusion_apply_coe (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ)
     (g : K.RelativeChain L R n) (c : K.RelativeCell L n) :
-    K.relativeChainInclusion L R n g c.1 = g c := by
+    K.relativeChainInclusion L R n g c.val = g c := by
   classical
   induction g using Finsupp.induction_linear with
   | zero => simp
@@ -311,7 +316,7 @@ theorem relativeChainInclusion_apply_coe (K : AbstractSimplicialComplex ι)
     rw [relativeChainInclusion_single]
     by_cases hdc : d = c
     · subst hdc; simp
-    · have hne : d.1 ≠ c.1 := fun h ↦ hdc (Subtype.ext h)
+    · have hne : d.val ≠ c.val := fun h ↦ hdc (Subtype.ext h)
       simp [hdc, hne]
 
 /-- `relativeChainInclusion` is a right inverse to `relativeChainProj`. -/
@@ -338,13 +343,13 @@ theorem relativeChainProj_surjective (K : AbstractSimplicialComplex ι)
 def subcomplexChainSubmodule (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ) :
     Submodule R (K.RealizationCell n →₀ R) :=
-  Submodule.span R {x | ∃ (c : K.RealizationCell n) (_ : c.1.1 ∈ L) (r : R),
+  Submodule.span R {x | ∃ (c : K.RealizationCell n) (_ : c.val.val ∈ L) (r : R),
     Finsupp.single c r = x}
 
 theorem subcomplexChainSubmodule_def (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (R : Type v) [Semiring R] (n : ℕ) :
     K.subcomplexChainSubmodule L R n =
-      Submodule.span R {x | ∃ (c : K.RealizationCell n) (_ : c.1.1 ∈ L) (r : R),
+      Submodule.span R {x | ∃ (c : K.RealizationCell n) (_ : c.val.val ∈ L) (r : R),
         Finsupp.single c r = x} := by rfl
 
 /-- The kernel of `relativeChainProj` coincides with `subcomplexChainSubmodule`. -/
@@ -356,7 +361,7 @@ theorem ker_relativeChainProj_eq_subcomplexChainSubmodule (K : AbstractSimplicia
     rw [LinearMap.mem_ker] at hf
     rw [← f.sum_single]
     refine Submodule.sum_mem _ fun c hc ↦ ?_
-    have hcL : c.1.1 ∈ L := by
+    have hcL : c.val.val ∈ L := by
       by_contra hcnot
       have h0 : f c = 0 := by simpa using congrArg (fun g ↦ g ⟨c, hcnot⟩) hf
       exact (Finsupp.mem_support_iff.mp hc) h0
@@ -438,7 +443,7 @@ theorem relativeBoundary_single (K : AbstractSimplicialComplex ι)
     (c : K.RelativeCell L (n + 1)) (r : R) :
     K.relativeBoundary L R n (Finsupp.single c r) =
       ∑ j : Fin (n + 2),
-        (-1 : R) ^ (j : ℕ) • K.relativeChainProj L R n (Finsupp.single (c.1.face j) r) := by
+        (-1 : R) ^ (j : ℕ) • K.relativeChainProj L R n (Finsupp.single (c.val.face j) r) := by
   rw [relativeBoundary_apply, relativeChainInclusion_single,
     TauCeti.OrderedSimplicialChain.boundary_single, map_sum]
   exact Finset.sum_congr rfl fun j _ ↦ map_smul _ _ _
@@ -451,13 +456,13 @@ theorem relativeChainProj_comp_boundary (K : AbstractSimplicialComplex ι)
       (K.relativeBoundary L R n).comp (K.relativeChainProj L R (n + 1)) := by
   refine Finsupp.lhom_ext' fun c ↦ LinearMap.ext_ring ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply]
-  by_cases hc : c.1.1 ∈ L
+  by_cases hc : c.val.val ∈ L
   · rw [relativeChainProj_single_of_mem _ _ _ _ c hc 1, map_zero,
       TauCeti.OrderedSimplicialChain.boundary_single, map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : (c.face j).1.1.Nonempty :=
-      Finset.card_pos.mp ((c.face j).2.trans_gt (Nat.zero_lt_succ n))
-    have hfaceL : (c.face j).1.1 ∈ L :=
+    have hne : (c.face j).val.val.Nonempty :=
+      Finset.card_pos.mp ((c.face j).property.trans_gt (Nat.zero_lt_succ n))
+    have hfaceL : (c.face j).val.val ∈ L :=
       (L.isRelLowerSet_faces hc).2 (c.face_val_subset j) hne
     rw [map_smul, relativeChainProj_single_of_mem _ _ _ _ (c.face j) hfaceL 1, smul_zero]
   · rw [relativeChainProj_single_of_notMem _ _ _ _ c hc 1, relativeBoundary_apply,
@@ -586,10 +591,10 @@ def relativeOrderedChainComplexHomologyEquiv (K : AbstractSimplicialComplex ι)
       have hd0 : C.d 0 0 = 0 := C.shape 0 0 (by simp)
       change (C.d 0 0).hom z = 0; rw [hd0]; rfl)
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R] LinearMap.ker (K.relativeOutBoundary L R 0) :=
-      { toFun := fun x ↦ ⟨eX0 x.1, by simp⟩
-        invFun := fun y ↦ ⟨eX0.symm y.1, hker0 _⟩
-        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.1)
+      { toFun := fun x ↦ ⟨eX0 x.val, by simp⟩
+        invFun := fun y ↦ ⟨eX0.symm y.val, hker0 _⟩
+        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX0 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX0 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -627,14 +632,14 @@ def relativeOrderedChainComplexHomologyEquiv (K : AbstractSimplicialComplex ι)
         exact LinearMap.mem_ker.mp hy)
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R]
         LinearMap.ker (K.relativeOutBoundary L R (n + 1)) :=
-      { toFun := fun x ↦ ⟨eX1 x.1, LinearMap.mem_ker.mpr (by
-          change K.relativeBoundary L R n (eX1 x.1) = 0
-          rw [← relative_d_apply_eq_boundary K L R n x.1]
-          have hx : (C.d (n + 1) n).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+      { toFun := fun x ↦ ⟨eX1 x.val, LinearMap.mem_ker.mpr (by
+          change K.relativeBoundary L R n (eX1 x.val) = 0
+          rw [← relative_d_apply_eq_boundary K L R n x.val]
+          have hx : (C.d (n + 1) n).hom x.val = 0 := LinearMap.mem_ker.mp x.property
           rw [hx, map_zero])⟩
-        invFun := fun y ↦ ⟨eX1.symm y.1, hker_inv y.1 y.2⟩
-        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.1)
+        invFun := fun y ↦ ⟨eX1.symm y.val, hker_inv y.val y.property⟩
+        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX1 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX1 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -696,10 +701,10 @@ def relativeSimplicialHomologyBotEquiv (K : AbstractSimplicialComplex ι)
       rw [← (eC m).map_eq_zero_iff, relativeChainBotEquiv_relativeBoundary]
   let fK : LinearMap.ker (K.relativeOutBoundary ⊥ R n) ≃ₗ[R]
       LinearMap.ker (K.orderedOutBoundary R n) :=
-    { toFun := fun x ↦ ⟨eC n x.1, (hker x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨(eC n).symm y.1, (hker _).mpr (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext ((eC n).symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext ((eC n).apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨eC n x.val, (hker x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨(eC n).symm y.val, (hker _).mpr (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext ((eC n).symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext ((eC n).apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add (eC n) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul (eC n) _ _) }
   refine Submodule.Quotient.equiv _ _ fK ?_
@@ -750,7 +755,7 @@ theorem relativeFaceCount_bot (K : AbstractSimplicialComplex ι) (k : ℕ) :
       {σ : Finset ι | σ ∈ K.toPreAbstractSimplicialComplex ∧ σ.card = k + 1} := by
     ext σ
     have hbot : σ ∉ (⊥ : PreAbstractSimplicialComplex ι) := fun h ↦ h
-    simp [hbot]
+    simp
   rw [relativeFaceCount_def, heq, faceCount_def, PreAbstractSimplicialComplex.faceCount_def]
 
 /-- If every face of `K` has cardinality at most `d`, then `f_k(K, L) = 0` for all `d ≤ k`. -/
@@ -782,8 +787,8 @@ theorem relativeFaceCount_add_faceCount {K : AbstractSimplicialComplex ι}
 private def relativeCellEquivSubtype (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) (n : ℕ) :
     K.RelativeCell L n ≃ {σ : Finset ι // σ ∈ K ∧ σ ∉ L ∧ σ.card = n + 1} where
-  toFun c := ⟨c.1.1.1, c.1.1.2, c.2, c.1.2⟩
-  invFun σ := ⟨⟨⟨σ.1, σ.2.1⟩, σ.2.2.2⟩, σ.2.2.1⟩
+  toFun c := ⟨c.val.val.val, c.val.val.property, c.property, c.val.property⟩
+  invFun σ := ⟨⟨⟨σ.val, σ.property.1⟩, σ.property.2.2⟩, σ.property.2.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -804,20 +809,20 @@ theorem finrank_relativeChain {K : AbstractSimplicialComplex ι} [Finite (TauCet
 /-- Combinatorial relative Euler characteristic
 `χ(K, L) = ∑ᶠ c : {σ : Face K // σ.1 ∉ L}, (-1)^(|c| + 1)`. -/
 def relativeEulerChar (K : AbstractSimplicialComplex ι) (L : PreAbstractSimplicialComplex ι) : ℤ :=
-  ∑ᶠ c : {σ : TauCeti.SetLike.Face K // σ.1 ∉ L}, (-1 : ℤ) ^ (c.1.1.card + 1)
+  ∑ᶠ c : {σ : TauCeti.SetLike.Face K // σ.val ∉ L}, (-1 : ℤ) ^ (c.val.val.card + 1)
 
 theorem relativeEulerChar_def (K : AbstractSimplicialComplex ι)
     (L : PreAbstractSimplicialComplex ι) :
     K.relativeEulerChar L =
-      ∑ᶠ c : {σ : TauCeti.SetLike.Face K // σ.1 ∉ L}, (-1 : ℤ) ^ (c.1.1.card + 1) := by rfl
+      ∑ᶠ c : {σ : TauCeti.SetLike.Face K // σ.val ∉ L}, (-1 : ℤ) ^ (c.val.val.card + 1) := by rfl
 
 @[simp, grind =]
 theorem relativeEulerChar_bot (K : AbstractSimplicialComplex ι) :
     K.relativeEulerChar ⊥ = K.eulerChar := by
-  let e : {σ : TauCeti.SetLike.Face K // σ.1 ∉ (⊥ : PreAbstractSimplicialComplex ι)} ≃
+  let e : {σ : TauCeti.SetLike.Face K // σ.val ∉ (⊥ : PreAbstractSimplicialComplex ι)} ≃
       TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex :=
-    { toFun := fun c ↦ ⟨c.1.1, c.1.2⟩
-      invFun := fun σ ↦ ⟨⟨σ.1, σ.2⟩, fun h ↦ h⟩
+    { toFun := fun c ↦ ⟨c.val.val, c.val.property⟩
+      invFun := fun σ ↦ ⟨⟨σ.val, σ.property⟩, fun h ↦ h⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [relativeEulerChar_def, eulerChar_def, PreAbstractSimplicialComplex.eulerChar_def,
@@ -832,12 +837,12 @@ theorem relativeEulerChar_eq_sum_relativeFaceCount {K : AbstractSimplicialComple
     K.relativeEulerChar L = ∑ k ∈ Finset.range d, (-1 : ℤ) ^ k * (K.relativeFaceCount L k : ℤ) := by
   classical
   have : Finite (TauCeti.SetLike.Face K) := hK
-  let := Fintype.ofFinite {σ : TauCeti.SetLike.Face K // σ.1 ∉ L}
+  let := Fintype.ofFinite {σ : TauCeti.SetLike.Face K // σ.val ∉ L}
   let A := hK.toFinset.filter (fun σ ↦ σ ∉ L)
   have hsumA : K.relativeEulerChar L = ∑ σ ∈ A, (-1 : ℤ) ^ (σ.card + 1) := by
     rw [relativeEulerChar_def, finsum_eq_sum_of_fintype]
-    exact Finset.sum_bij (fun c _ ↦ c.1.1)
-      (fun c _ ↦ Finset.mem_filter.mpr ⟨hK.mem_toFinset.mpr c.1.2, c.2⟩)
+    exact Finset.sum_bij (fun c _ ↦ c.val.val)
+      (fun c _ ↦ Finset.mem_filter.mpr ⟨hK.mem_toFinset.mpr c.val.property, c.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h))
       (fun σ hσ ↦ ⟨⟨⟨σ, hK.mem_toFinset.mp (Finset.mem_filter.mp hσ).1⟩,
         (Finset.mem_filter.mp hσ).2⟩, Finset.mem_univ _, rfl⟩)
@@ -893,7 +898,7 @@ section RelativeEulerPoincare
 private theorem isEmpty_relativeCell_of_bound {ι : Type u} {K : AbstractSimplicialComplex ι}
     {L : PreAbstractSimplicialComplex ι} {d n : ℕ} (hd : ∀ σ ∈ K, σ.card ≤ d) (hn : d ≤ n) :
     IsEmpty (K.RelativeCell L n) :=
-  ⟨fun c ↦ by have := hd c.1.1.1 c.1.1.2; have := c.1.2; omega⟩
+  ⟨fun c ↦ by have := hd c.val.val.val c.val.val.property; have := c.val.property; omega⟩
 
 /-- If every face of `K` has cardinality at most `d`, then `β_n(K, L; 𝔽) = 0` for all `d ≤ n`. -/
 theorem relativeBettiNumber_eq_zero_of_bound {ι : Type u} [LinearOrder ι]
@@ -908,7 +913,7 @@ theorem relativeBettiNumber_eq_zero_of_bound {ι : Type u} [LinearOrder ι]
 private theorem finite_faces_of_finite_face {ι : Type u} {K : AbstractSimplicialComplex ι}
     [Finite (TauCeti.SetLike.Face K)] : K.faces.Finite := by
   have himg : K.faces = Subtype.val '' (Set.univ : Set (TauCeti.SetLike.Face K)) := by
-    ext σ; exact ⟨fun hσ ↦ ⟨⟨σ, hσ⟩, trivial, rfl⟩, fun ⟨τ, _, hτ⟩ ↦ hτ ▸ τ.2⟩
+    ext σ; exact ⟨fun hσ ↦ ⟨⟨σ, hσ⟩, trivial, rfl⟩, fun ⟨τ, _, hτ⟩ ↦ hτ ▸ τ.property⟩
   rw [himg]; exact Set.finite_univ.image Subtype.val
 
 private theorem relativeFaceCount_eq_relativeBettiNumber_add_finrank_ranges {ι : Type u}
@@ -1028,9 +1033,9 @@ private theorem vertex_sub_vertex_mem_range_boundary {ι : Type u} [LinearOrder 
         Finsupp.single (RealizationCell.vertex K b) (1 : R) ∈
       LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) R 0) := by
   rcases lt_trichotomy a b with hlt | rfl | hgt
-  · have hmem : insert b (RealizationCell.vertex K a).1.1 ∈ K := by
+  · have hmem : insert b (RealizationCell.vertex K a).val.val ∈ K := by
       rw [RealizationCell.vertex_val, Finset.pair_comm]; exact hab
-    have hlt' : ∀ u ∈ (RealizationCell.vertex K a).1.1, u < b := fun u hu ↦ by
+    have hlt' : ∀ u ∈ (RealizationCell.vertex K a).val.val, u < b := fun u hu ↦ by
       rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hlt
     let e : RealizationCell K 1 := (RealizationCell.vertex K a).cone b hlt' hmem
     have hf0 : e.face 0 = RealizationCell.vertex K b :=
@@ -1041,9 +1046,9 @@ private theorem vertex_sub_vertex_mem_range_boundary {ι : Type u} [LinearOrder 
     rw [map_neg, TauCeti.OrderedSimplicialChain.boundary_single, Fin.sum_univ_two, hf0, hf1]
     simp [sub_eq_add_neg]
   · simp
-  · have hmem : insert a (RealizationCell.vertex K b).1.1 ∈ K := by
+  · have hmem : insert a (RealizationCell.vertex K b).val.val ∈ K := by
       rw [RealizationCell.vertex_val]; exact hab
-    have hlt' : ∀ u ∈ (RealizationCell.vertex K b).1.1, u < a := fun u hu ↦ by
+    have hlt' : ∀ u ∈ (RealizationCell.vertex K b).val.val, u < a := fun u hu ↦ by
       rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hgt
     let e : RealizationCell K 1 := (RealizationCell.vertex K b).cone a hlt' hmem
     have hf0 : e.face 0 = RealizationCell.vertex K a :=
@@ -1072,7 +1077,7 @@ theorem range_relativeBoundary_zero_eq_top_of_edge_anchored {ι : Type u} [Linea
     intro v w hvw hwL
     induction hvw using Relation.ReflTransGen.head_induction_on with
     | refl =>
-      have hwL' : (RealizationCell.vertex K w).1.1 ∈ L := by rwa [RealizationCell.vertex_val]
+      have hwL' : (RealizationCell.vertex K w).val.val ∈ L := by rwa [RealizationCell.vertex_val]
       rw [K.relativeChainProj_single_of_mem L R 0 (RealizationCell.vertex K w) hwL' 1]
       exact Submodule.zero_mem _
     | head hac _ ih =>
@@ -1089,13 +1094,13 @@ theorem range_relativeBoundary_zero_eq_top_of_edge_anchored {ι : Type u} [Linea
     rw [Finsupp.smul_single, smul_eq_mul, mul_one]
   rw [hrw]
   refine Submodule.smul_mem _ (z c) ?_
-  let v := c.1.vertexEmbedding 0
-  have hc_eq : c.1 = RealizationCell.vertex K v := c.1.eq_vertex
+  let v := c.val.vertexEmbedding 0
+  have hc_eq : c.val = RealizationCell.vertex K v := c.val.eq_vertex
   have hvnot : ({v} : Finset ι) ∉ L := by
-    have := c.2; rwa [hc_eq, RealizationCell.vertex_val] at this
+    have := c.property; rwa [hc_eq, RealizationCell.vertex_val] at this
   obtain ⟨w, hwL, hvw⟩ := hconn v hvnot
   have hmem := hreach hvw hwL
-  rwa [← hc_eq, K.relativeChainProj_single_of_notMem L R 0 c.1 c.2 1] at hmem
+  rwa [← hc_eq, K.relativeChainProj_single_of_notMem L R 0 c.val c.property 1] at hmem
 
 /-- If every vertex `v` outside `L` can be connected along edges of `K` to some vertex in `L`,
 then `β_0(K, L; 𝔽) = 0` over any division ring `𝔽`. -/
@@ -1225,13 +1230,13 @@ theorem bettiNumber_top_fin_two_one (𝔽 : Type v) [DivisionRing 𝔽] :
         by simp⟩
     have hz_eq : z = Finsupp.single τ (z τ) := by
       ext c
-      have huniq : c = τ := RealizationCell.ext (Finset.eq_univ_of_card c.1.1 c.2)
+      have huniq : c = τ := RealizationCell.ext (Finset.eq_univ_of_card c.val.val c.property)
       rw [huniq, Finsupp.single_eq_same]
     rw [hz_eq, TauCeti.OrderedSimplicialChain.boundary_single] at hz'
     have h0 := congrArg (fun f ↦ f (τ.face 0)) hz'
-    rw [Finsupp.finsetSum_apply, Finset.sum_eq_single 0] at h0
+    rw [sum_apply, Finset.sum_eq_single 0] at h0
     · simp only [Fin.val_zero, pow_zero, one_smul, Finsupp.single_eq_same,
-        Finsupp.coe_zero, Pi.zero_apply] at h0
+        FunLike.coe_zero, Pi.zero_apply] at h0
       rw [hz_eq, h0, Finsupp.single_zero]; exact Submodule.zero_mem _
     · intro j _ hj0
       have hne : τ.face 0 ≠ τ.face j := fun h ↦ hj0 (τ.face_injective h.symm)

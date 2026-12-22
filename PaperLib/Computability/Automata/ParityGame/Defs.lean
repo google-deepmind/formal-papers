@@ -34,6 +34,11 @@ the minimum-priority parity winning condition for Eve and Adam.
   `ParityGame.EveWinsPositionallyFrom`, `ParityGame.AdamWinsPositionallyFrom`,
   `ParityGame.IsPositionallyDetermined`, `ParityGame.complement`: parity games, winning conditions,
   determinacy, and game complementation.
+
+## References
+
+* Alexander Kozachinskiy, *Energy Games over Totally Ordered Groups*, arXiv:2205.04508 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -156,7 +156,8 @@ private lemma isMinorModel_encard_pullSep_le {W : Type w} {V : Type v} [Finite W
       (v := (Embedding.induce (M w)).toHom ⟨y, hyM⟩) hxA hyB (q.map (Embedding.induce _).toHom)
     rcases List.mem_map.mp (Walk.support_map _ _ ▸ hz) with ⟨⟨z', hz'⟩, -, rfl⟩
     exact ⟨z', hz', hzAB⟩
-  choose f hf using fun w : ((pullSep M (A, B)).1 ∩ (pullSep M (A, B)).2 : Set W) ↦ hex w.1 w.2
+  choose f hf using fun w : ((pullSep M (A, B)).1 ∩ (pullSep M
+      (A, B)).2 : Set W) ↦ hex w.val w.property
   have hinj : Function.Injective fun w ↦ (⟨f w, (hf w).2⟩ : ↥(A ∩ B)) := fun w₁ w₂ eq ↦
     Subtype.ext <| by_contra fun hne ↦ by
       have heqf : f w₁ = f w₂ := congrArg Subtype.val eq
@@ -308,11 +309,11 @@ theorem tangleNumber_completeGraph_fin (n : ℕ) :
       have := hp₁.2.2.1; have := hp₂.2.2.1; have := hp₃.2.2.1; omega
   refine le_antisymm (tangleNumber_le fun 𝒯 hT ↦ ?_) hlow
   let m : ℕ := n - k
-  let X₁ : Set (Fin n) := {i : Fin n | i.1 < m}
-  let X₂ : Set (Fin n) := {i : Fin n | m ≤ i.1 ∧ i.1 < 2 * m}
-  let X₃ : Set (Fin n) := {i : Fin n | 2 * m ≤ i.1}
+  let X₁ : Set (Fin n) := {i : Fin n | i.val < m}
+  let X₂ : Set (Fin n) := {i : Fin n | m ≤ i.val ∧ i.val < 2 * m}
+  let X₃ : Set (Fin n) := {i : Fin n | 2 * m ≤ i.val}
   have hcard_shift (k0 l : ℕ) (hle : k0 + l ≤ n) {X : Set (Fin n)}
-      (hm : ∀ i : Fin l, (⟨k0 + i.1, by omega⟩ : Fin n) ∈ X) : l ≤ X.ncard := by
+      (hm : ∀ i : Fin l, (⟨k0 + i.val, by omega⟩ : Fin n) ∈ X) : l ≤ X.ncard := by
     have hle' := Set.ncard_le_ncard (Set.range_subset_iff.mpr hm) (Set.toFinite X)
     rwa [Set.ncard_range_of_injective (fun a b h ↦ Fin.ext (by
       have := congrArg Fin.val h; dsimp at this; omega)),
@@ -947,7 +948,7 @@ theorem exists_treeOfTangles_finite {V : Type u} [Finite V] (G : SimpleGraph V) 
           Subtype.ext heq.symm) ▸ hvX⟩
       obtain ⟨t, rfl, ht⟩ := hmem_X hx; obtain ⟨t', rfl, ht'⟩ := hmem_X hy
       obtain ⟨p⟩ := ((hTDc c).preconnected_fiber ⟨v, hv_supp v⟩) ⟨t, ht⟩ ⟨t', ht'⟩
-      exact ⟨p.map (⟨fun s ↦ ⟨Sum.inr ⟨c, s.1⟩, ⟨_, s.2, rfl⟩⟩, fun h ↦ ⟨rfl, h⟩⟩ :
+      exact ⟨p.map (⟨fun s ↦ ⟨Sum.inr ⟨c, s.val⟩, ⟨_, s.property, rfl⟩⟩, fun h ↦ ⟨rfl, h⟩⟩ :
         (Tc c).induce {t | ⟨v, hv_supp v⟩ ∈ Xc c t} →g T.induce {t | v ∈ X t})⟩
   have hex_other (c : G.ConnectedComponent) {v : V} (hvc : v ∉ c.supp) :
       ∃ d t, d ≠ c ∧ v ∈ Subtype.val '' Xc d t :=

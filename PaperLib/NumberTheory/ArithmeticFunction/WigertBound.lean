@@ -68,6 +68,8 @@ $\sigma_0(n) < 2^{(1 + \varepsilon)\log n / \log \log n}$.
   `doi:10.1007/978-3-662-28579-4`.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed.,
   American Mathematical Society, 2015, `doi:10.1090/gsm/163`.
+* Jesse Stern, *On the Number of Distinct Tilings of Finite Subsets of $\mathbb{Z}^{d}$ With
+  Tiles of Fixed Size*, arXiv:2303.06717 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

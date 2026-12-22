@@ -8,10 +8,13 @@ module
 public import PaperLib.Geometry.IndexTheory.CharacteristicForm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Hyperbolic Genus Power Series, Mehler ODEs, and the Even Exterior Algebra
@@ -26,7 +29,7 @@ and exterior-degree grading tools needed to evaluate curvature polynomials in `E
 - `TauCeti.hirzebruchLSeries_eq_rescale_two_aHatSeries_mul_coshSeries`:
   `L(X) = Â(2 X) · cosh X`.
 - `TauCeti.logOf_hirzebruchLSeries`: `log L(X) = log Â(2 X) + log cosh X`.
-- `TauCeti.X_mul_derivative_hirzebruchLSeries`: Riccati ODE `X L'(X) = L(X) - L(X)² + X²`.
+- `TauCeti.X_mul_derivative_hirzebruchLSeries_riccati`: Riccati ODE `X L'(X) = L(X) - L(X)² + X²`.
 - `TauCeti.X_mul_logDeriv_rescale_two_aHatSeries`: determinant ODE `X (log Â(2X))' = 1 - L(X)`.
 - `TauCeti.EvenExterior`: commutative even subalgebra of `ExteriorAlgebra ℝ (Fin n → ℝ)`.
 - `TauCeti.topExteriorCoeff_exp_scale_homogeneous`: rescaling degree-`4j` summands by `s^j`
@@ -74,8 +77,8 @@ private lemma C_inv_two_mul_two (A : Type*) [CommRing A] [Algebra ℚ A] :
 private lemma rescale_C_eq {A : Type*} [CommRing A] (c r : A) : rescale c (C r) = C r := by
   ext n
   cases n with
-  | zero => simp [coeff_rescale]
-  | succ n => simp [coeff_rescale]
+  | zero => simp
+  | succ n => simp
 
 @[simp]
 theorem constantCoeff_coshSeries (A : Type*) [CommRing A] [Algebra ℚ A] :
@@ -121,13 +124,6 @@ theorem coeff_coshSeries_even (A : Type*) [CommRing A] [Algebra ℚ A] (j : ℕ)
   congr 1
   ring
 
-/-- Formal derivative commutes with rescaling: `(f(c X))' = c · f'(c X)`. -/
-theorem derivative_rescale {A : Type*} [CommRing A] (c : A) (f : A⟦X⟧) :
-    d⁄dX (rescale c f) = C c * rescale c (d⁄dX f) := by
-  ext n
-  rw [coeff_derivative, coeff_C_mul, coeff_rescale, coeff_rescale, coeff_derivative, pow_succ]
-  ring
-
 @[simp]
 theorem derivative_coshSeries (A : Type*) [CommRing A] [Algebra ℚ A] :
     d⁄dX (coshSeries A) = sinhSeries A := by
@@ -142,31 +138,18 @@ theorem derivative_sinhSeries (A : Type*) [CommRing A] [Algebra ℚ A] :
     smul_eq_mul, map_sub, derivative_exp, derivative_rescale, derivative_exp, map_neg, map_one,
     neg_one_mul, sub_neg_eq_add]
 
-/-- Formal logarithm commutes with rescaling: `log (f(c X)) = (log f)(c X)`. -/
-theorem logOf_rescale {A : Type*} [CommRing A] [Algebra ℚ A] (c : A) {f : A⟦X⟧}
-    (hf : constantCoeff f = 1) :
-    logOf (rescale c f) = rescale c (logOf f) := by
-  have : HasUniqueDiv A := .of_module_rat A
-  have hcf : constantCoeff (rescale c f) = 1 := by rw [constantCoeff_rescale, hf]
-  have hunit : IsUnit (rescale c f) := isUnit_iff_constantCoeff.mpr (hcf ▸ isUnit_one)
-  refine derivative.ext ?_ ?_
-  · rw [← logDeriv_def, derivative_rescale, ← logDeriv_def]
-    refine hunit.mul_right_cancel ?_
-    rw [logDeriv_mul _ hcf, derivative_rescale, mul_assoc, ← map_mul (rescale c),
-      logDeriv_mul f hf]
-  · rw [constantCoeff_logOf hcf, constantCoeff_rescale, constantCoeff_logOf hf]
-
 /-- Formal logarithmic derivative under rescaling: `(log f(c X))' = c · (log f)'(c X)`. -/
 theorem logDeriv_rescale {A : Type*} [CommRing A] [Algebra ℚ A] (c : A) {f : A⟦X⟧}
     (hf : constantCoeff f = 1) :
     logDeriv (rescale c f) = C c * rescale c (logDeriv f) := by
-  rw [logDeriv_def, logOf_rescale c hf, derivative_rescale, ← logDeriv_def]
+  rw [logDeriv_def, PowerSeries.logOf_rescale c hf, derivative_rescale, ← logDeriv_def]
 
 /-- All odd coefficients of the formal logarithm of an even series vanish. -/
 theorem coeff_logOf_of_even_of_odd {A : Type*} [CommRing A] [Algebra ℚ A] {f : A⟦X⟧}
     (hf : constantCoeff f = 1) (heven : rescale (-1) f = f) {n : ℕ} (hn : Odd n) :
     coeff n (logOf f) = 0 := by
-  have hev : rescale (-1) (logOf f) = logOf f := by rw [← logOf_rescale (-1) hf, heven]
+  have hev : rescale (-1) (logOf f) = logOf f := by
+    rw [← PowerSeries.logOf_rescale (-1) hf, heven]
   have h := congrArg (coeff n) hev
   rw [coeff_rescale, hn.neg_one_pow, neg_one_mul] at h
   have h2 : (2 : A) * coeff n (logOf f) = 0 := by linear_combination -h
@@ -207,7 +190,7 @@ theorem logOf_hirzebruchLSeries (A : Type*) [CommRing A] [Algebra ℚ A] :
   · exact constantCoeff_coshSeries A
 
 /-- **Mehler Riccati ODE** for the Hirzebruch `L`-series: `X L'(X) = L(X) - L(X)² + X²`. -/
-theorem X_mul_derivative_hirzebruchLSeries (A : Type*) [CommRing A] [Algebra ℚ A] :
+theorem X_mul_derivative_hirzebruchLSeries_riccati (A : Type*) [CommRing A] [Algebra ℚ A] :
     X * d⁄dX (hirzebruchLSeries A) =
       hirzebruchLSeries A - (hirzebruchLSeries A) ^ 2 + X ^ 2 := by
   have hL : hirzebruchLSeries A * sinhSeries A = X * coshSeries A := by
@@ -247,7 +230,7 @@ theorem coeff_hirzebruchLSeries_riccati (A : Type*) [CommRing A] [Algebra ℚ A]
     (n : A) * coeff n (hirzebruchLSeries A) =
       coeff n (hirzebruchLSeries A) - coeff n ((hirzebruchLSeries A) ^ 2) +
         if n = 2 then 1 else 0 := by
-  have h := congrArg (coeff n) (X_mul_derivative_hirzebruchLSeries A)
+  have h := congrArg (coeff n) (X_mul_derivative_hirzebruchLSeries_riccati A)
   rw [map_add, map_sub] at h
   have hX2 : coeff n ((X : A⟦X⟧) ^ 2) = if n = 2 then 1 else 0 := by
     rw [coeff_X_pow]
@@ -349,7 +332,7 @@ theorem commute_of_mem_evenExterior {n : ℕ} {a : ExteriorAlgebra ℝ (Fin n �
 
 instance instCommRingEvenExterior (n : ℕ) : CommRing (EvenExterior n) where
   __ := (EvenExterior n).toSubring.toRing
-  mul_comm a b := Subtype.ext (commute_of_mem_evenExterior a.2 b.1)
+  mul_comm a b := Subtype.ext (commute_of_mem_evenExterior a.property b.val)
 
 instance instAlgebraRatEvenExterior (n : ℕ) : Algebra ℚ (EvenExterior n) :=
   Algebra.compHom (EvenExterior n) (algebraMap ℚ ℝ)
@@ -367,14 +350,14 @@ theorem topExteriorCoeff_eq_zero_of_mem_exteriorPower_ne {n d : ℕ} (hd : d ≠
   let b := Pi.basisFun ℝ (Fin n)
   let y : ⋀[ℝ]^d (Fin n → ℝ) := ⟨x, hx⟩
   have hsum : x = ∑ t : Set.powersetCard (Fin n) d,
-      ((b.exteriorPower d).repr y t) • b.ExteriorAlgebra t.1 := by
+      ((b.exteriorPower d).repr y t) • b.ExteriorAlgebra t.val := by
     simpa [y, ExteriorAlgebra.basis_eq_coe_basis] using
       congrArg Subtype.val ((b.exteriorPower d).sum_repr y).symm
   rw [hsum, map_sum]
   refine Finset.sum_eq_zero fun t _ ↦ ?_
-  have htne : t.1 ≠ Finset.univ := fun h ↦ hd (by simpa [h] using t.2.symm)
+  have htne : t.val ≠ Finset.univ := fun h ↦ hd (by simpa [h] using t.property.symm)
   rw [map_smul, topExteriorCoeff_def, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply,
-    ite_eq_right htne, smul_zero]
+    ite_eq_right htne.symm, smul_zero]
 
 /-- Above degree `n`, the exterior power `⋀[ℝ]^d (Fin n → ℝ)` is zero. -/
 theorem eq_zero_of_mem_exteriorPower_gt {n d : ℕ} (hd : n < d)
@@ -382,13 +365,13 @@ theorem eq_zero_of_mem_exteriorPower_gt {n d : ℕ} (hd : n < d)
   let b := Pi.basisFun ℝ (Fin n)
   let y : ⋀[ℝ]^d (Fin n → ℝ) := ⟨x, hx⟩
   have hsum : x = ∑ t : Set.powersetCard (Fin n) d,
-      ((b.exteriorPower d).repr y t) • b.ExteriorAlgebra t.1 := by
+      ((b.exteriorPower d).repr y t) • b.ExteriorAlgebra t.val := by
     simpa [y, ExteriorAlgebra.basis_eq_coe_basis] using
       congrArg Subtype.val ((b.exteriorPower d).sum_repr y).symm
   rw [hsum]
   refine Finset.sum_eq_zero fun t _ ↦ ?_
-  have hle : t.1.card ≤ n := by simpa using Finset.card_le_univ t.1
-  have ht : t.1.card = d := t.2
+  have hle : t.val.card ≤ n := by simpa using Finset.card_le_univ t.val
+  have ht : t.val.card = d := t.property
   omega
 
 /-- Every product `extGen n i * extGen n j` lies in the exterior square `⋀[ℝ]^2 (Fin n → ℝ)`. -/

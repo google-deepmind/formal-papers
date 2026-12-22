@@ -45,6 +45,11 @@ powers of `2 * X`.
   `Polynomial.Chebyshev.convolvedU_generating_mul`.
 * Classical specialization: `Polynomial.Chebyshev.convolvedU_zero_eq_U`,
   `Polynomial.Chebyshev.U_two_mul_nat`, `Polynomial.Chebyshev.U_two_mul_add_one_nat`.
+
+## References
+
+* Helmut Prodinger, *Fibonacci numbers along residue classes and convolutions*, arXiv:2603.15718
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Polynomial.Chebyshev

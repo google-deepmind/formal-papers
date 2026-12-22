@@ -71,6 +71,8 @@ commutative rings, proved unconditionally under standard Lean axioms (`propext`,
   **83** (1979), no. 2, 375–379, `doi:10.2140/pjm.1979.83.375`.
 * H. Matsumura, *Commutative Ring Theory*, Cambridge University Press, 1987,
   `ISBN 978-0-521-25916-3`, `doi:10.1017/cbo9781139171762`.
+* Amrita Dey, Sagarmoy Bag, Dhananjoy Mandal, *Algebraic properties of the ring
+  $C(X)_\mathcal{P}$*, arXiv:2402.01356 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

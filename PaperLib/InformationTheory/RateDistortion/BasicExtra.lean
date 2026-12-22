@@ -47,6 +47,12 @@ superadditivity, and Shannon's rate–distortion converse theorem for block sour
   Shannon's rate–distortion converse theorem.
 - `InformationTheory.RateDistortion.exists_blockSourceCode_admissible_bool`: non-vacuity witness on
   a binary source under Hamming distortion.
+
+## References
+
+* Eric Wendel, John Baillieul, Joseph Hollmann, *On the complexity of linear systems: an
+  approach via rate distortion theory and emulating systems*, arXiv:2306.02435 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +216,7 @@ theorem rateDistortion_eq_zero_of_const_le {μ : Measure α} [IsProbabilityMeasu
     {ρ : α → β → ℝ} (hρ : Measurable (Function.uncurry ρ)) {D : ℝ} (y₀ : β)
     (hle : (∫⁻ x, ENNReal.ofReal (ρ x y₀) ∂μ) ≤ ENNReal.ofReal D) :
     rateDistortion μ ρ D = 0 := by
-  rw [← le_zero_iff]
+  rw [← nonpos_iff_eq_zero]
   have hfst : (μ.prod (Measure.dirac y₀)).fst = μ := by
     rw [Measure.fst, Measure.map_fst_prod, measure_univ, one_smul]
   have hdist : expectedDistortion ρ (μ.prod (Measure.dirac y₀)) ≤ ENNReal.ofReal D := by

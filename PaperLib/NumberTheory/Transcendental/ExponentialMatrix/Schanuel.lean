@@ -41,6 +41,11 @@ algebraic independence of $e$ and $\pi$ (together with transcendence of $e + \pi
   `Complex.SchanuelConjecture.transcendental_rat_exp_one_add_pi`,
   `Complex.SchanuelConjecture.transcendental_rat_exp_one_mul_pi`: conditional algebraic
   independence of $e$ and $\pi$ and transcendence of $e + \pi$ and $e\pi$.
+
+## References
+
+* Thomas F. Bloom, Ernie Croot, *Integers with small digits in multiple bases*, arXiv:2509.02835
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +80,7 @@ private lemma isAlgebraic_adjoin_of_subset_image {F : Type*} [Field F] [CharZero
       rcases hS hx with ⟨y, hyT, rfl⟩
       exact ⟨y, IntermediateField.subset_adjoin ℚ T hyT, rfl⟩
     intro z _
-    rcases hKL z.2 with ⟨w, hw, hw_eq⟩
+    rcases hKL z.property with ⟨w, hw, hw_eq⟩
     exact Subtype.val_injective hw_eq ▸ hw
   have : Algebra.IsAlgebraic K₀ K :=
     ⟨fun z ↦ isAlgebraic_algebraMap (⟨z, hK₀ ▸ IntermediateField.mem_top⟩ : K₀)⟩
@@ -88,7 +93,8 @@ private lemma isAlgebraic_adjoin_of_subset_image {F : Type*} [Field F] [CharZero
 private lemma trdeg_adjoin_le_cardinalMk {F : Type*} [Field F] [CharZero F] (S : Set F) :
     Algebra.trdeg ℚ (IntermediateField.adjoin ℚ S) ≤ #S := by
   let K := IntermediateField.adjoin ℚ S
-  let S' : Set K := Set.range fun x : S ↦ (⟨x.1, IntermediateField.subset_adjoin ℚ S x.2⟩ : K)
+  let S' : Set K :=
+      Set.range fun x : S ↦ (⟨x.val, IntermediateField.subset_adjoin ℚ S x.property⟩ : K)
   let _ : Algebra.IsAlgebraic (Algebra.adjoin ℚ S') K :=
     isAlgebraic_adjoin_of_subset_image fun x hx ↦
       ⟨⟨x, IntermediateField.subset_adjoin ℚ S hx⟩, ⟨⟨x, hx⟩, rfl⟩, rfl⟩

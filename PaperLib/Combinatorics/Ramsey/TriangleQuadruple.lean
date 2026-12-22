@@ -39,6 +39,11 @@ together with its branch-folded successor specialization at $n = k + 1$ ($k \ge 
   - `SimpleGraph.edgeRamseyNumber₂_cliqueUnion_three_cliqueUnion_four`,
     `SimpleGraph.edgeRamseyNumber₂_cliqueUnion_three_cliqueUnion_four_succ`,
     `SimpleGraph.exists_nontrivial_triangleQuadruple_witness`.
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,12 +93,14 @@ theorem three_mul_add_three_mul_add_one_le_edgeRamseyNumber₂_cliqueUnion {m n 
           · have hadj := (hcl i).isClique hv hw hvw
             cases w with | inl _ => simp [G] at hadj | inr b' => exact ⟨b', rfl⟩
         let fcol : S i → Fin 2 := fun w ↦
-          match (hS_inr w.1 w.2).choose with | Sum.inl _ => 0 | Sum.inr _ => 1
+          match (hS_inr w.val w.property).choose with | Sum.inl _ => 0 | Sum.inr _ => 1
         have hlt2 : Fintype.card (Fin 2) < Fintype.card (S i) := by simp [(hcl i).card_eq]
         obtain ⟨u, v', huv, hcol⟩ := Fintype.exists_ne_map_eq_of_card_lt fcol hlt2
-        have hadj : G.Adj u.1 v'.1 := (hcl i).isClique u.2 v'.2 (fun heq ↦ huv (Subtype.ext heq))
-        rw [(hS_inr u.1 u.2).choose_spec, (hS_inr v'.1 v'.2).choose_spec] at hadj
-        cases hu' : (hS_inr u.1 u.2).choose <;> cases hv' : (hS_inr v'.1 v'.2).choose <;>
+        have hadj : G.Adj u.val v'.val :=
+            (hcl i).isClique u.property v'.property (fun heq ↦ huv (Subtype.ext heq))
+        rw [(hS_inr u.val u.property).choose_spec, (hS_inr v'.val v'.property).choose_spec] at hadj
+        cases hu' : (hS_inr u.val u.property).choose <;> cases hv' :
+            (hS_inr v'.val v'.property).choose <;>
           simp [fcol, hu', hv'] at hcol <;> simp [G, hu', hv'] at hadj
     have hle := card_fin_le_of_pairwise_disjoint_subset hdisj (A := A) fun i ↦ by
       rw [Finset.inter_eq_left.mpr (hsub_A i), (hcl i).card_eq]
@@ -449,24 +456,24 @@ theorem exists_isNClique_five_all_triangles_subset_of_not_cliqueUnion {V : Type*
             (hadj_of_mem hT₁ hc1 he'1 he'c.symm)
   obtain ⟨Q, hQ⟩ := hQ_exists
   let eQ : Fin 4 ≃ Q := (Fintype.equivFinOfCardEq (by simp [hQ.card_eq])).symm
-  let a := (eQ 0).1; let b := (eQ 1).1; let c := (eQ 2).1; let d := (eQ 3).1
-  have hq_inj : ∀ i j : Fin 4, i ≠ j → (eQ i).1 ≠ (eQ j).1 := fun i j hij h ↦
+  let a := (eQ 0).val; let b := (eQ 1).val; let c := (eQ 2).val; let d := (eQ 3).val
+  have hq_inj : ∀ i j : Fin 4, i ≠ j → (eQ i).val ≠ (eQ j).val := fun i j hij h ↦
     hij (eQ.injective (Subtype.ext h))
-  have hq_adj : ∀ i j : Fin 4, i ≠ j → G.Adj (eQ i).1 (eQ j).1 := fun i j hij ↦
-    hQ.isClique (eQ i).2 (eQ j).2 (hq_inj i j hij)
-  have hQ_sub3 : ∀ i : Fin 4, G.IsNClique 3 (Q.erase (eQ i).1) := fun i ↦
+  have hq_adj : ∀ i j : Fin 4, i ≠ j → G.Adj (eQ i).val (eQ j).val := fun i j hij ↦
+    hQ.isClique (eQ i).property (eQ j).property (hq_inj i j hij)
+  have hQ_sub3 : ∀ i : Fin 4, G.IsNClique 3 (Q.erase (eQ i).val) := fun i ↦
     ⟨hQ.isClique.subset (Finset.coe_subset.mpr (Finset.erase_subset _ _)),
-      by rw [Finset.card_erase_of_mem (eQ i).2, hQ.card_eq]⟩
+      by rw [Finset.card_erase_of_mem (eQ i).property, hQ.card_eq]⟩
   obtain ⟨Tab, hTab, hdisj_ab⟩ := htrans {a, b} Finset.card_le_two
   have hc_ab : c ∈ Tab := by
     obtain ⟨z, hz⟩ := hinter (Q.erase d) Tab (hQ_sub3 3) hTab
     rcases Finset.mem_inter.mp hz with ⟨hzQ, hzT⟩
     obtain ⟨k, hk⟩ := eQ.surjective ⟨z, Finset.mem_of_mem_erase hzQ⟩
-    have hz_eq : z = (eQ k).1 := (congrArg Subtype.val hk).symm
+    have hz_eq : z = (eQ k).val := (congrArg Subtype.val hk).symm
     fin_cases k <;> dsimp only at hz_eq <;> rw [hz_eq] at hzT
-    · exact absurd (by simp [a, b] : (eQ 0).1 ∈ ({a, b} : Finset V))
+    · exact absurd (by simp [a, b] : (eQ 0).val ∈ ({a, b} : Finset V))
         (Finset.disjoint_left.mp hdisj_ab hzT)
-    · exact absurd (by simp [a, b] : (eQ 1).1 ∈ ({a, b} : Finset V))
+    · exact absurd (by simp [a, b] : (eQ 1).val ∈ ({a, b} : Finset V))
         (Finset.disjoint_left.mp hdisj_ab hzT)
     · exact hzT
     · exact absurd hz_eq.symm (Finset.ne_of_mem_erase hzQ).symm
@@ -474,11 +481,11 @@ theorem exists_isNClique_five_all_triangles_subset_of_not_cliqueUnion {V : Type*
     obtain ⟨z, hz⟩ := hinter (Q.erase c) Tab (hQ_sub3 2) hTab
     rcases Finset.mem_inter.mp hz with ⟨hzQ, hzT⟩
     obtain ⟨k, hk⟩ := eQ.surjective ⟨z, Finset.mem_of_mem_erase hzQ⟩
-    have hz_eq : z = (eQ k).1 := (congrArg Subtype.val hk).symm
+    have hz_eq : z = (eQ k).val := (congrArg Subtype.val hk).symm
     fin_cases k <;> dsimp only at hz_eq <;> rw [hz_eq] at hzT
-    · exact absurd (by simp [a, b] : (eQ 0).1 ∈ ({a, b} : Finset V))
+    · exact absurd (by simp [a, b] : (eQ 0).val ∈ ({a, b} : Finset V))
         (Finset.disjoint_left.mp hdisj_ab hzT)
-    · exact absurd (by simp [a, b] : (eQ 1).1 ∈ ({a, b} : Finset V))
+    · exact absurd (by simp [a, b] : (eQ 1).val ∈ ({a, b} : Finset V))
         (Finset.disjoint_left.mp hdisj_ab hzT)
     · exact absurd hz_eq.symm (Finset.ne_of_mem_erase hzQ).symm
     · exact hzT
@@ -494,7 +501,7 @@ theorem exists_isNClique_five_all_triangles_subset_of_not_cliqueUnion {V : Type*
   have heb : e ≠ b := fun h ↦ Finset.disjoint_left.mp hdisj_ab he_ab (h ▸ by simp)
   have he_notQ : e ∉ Q := fun hQmem ↦ by
     obtain ⟨k, hk⟩ := eQ.surjective ⟨e, hQmem⟩
-    have he_eq' : e = (eQ k).1 := (congrArg Subtype.val hk).symm
+    have he_eq' : e = (eQ k).val := (congrArg Subtype.val hk).symm
     fin_cases k <;> dsimp only at he_eq'
     · exact hea he_eq'
     · exact heb he_eq'
@@ -513,25 +520,25 @@ theorem exists_isNClique_five_all_triangles_subset_of_not_cliqueUnion {V : Type*
     obtain ⟨z, hz⟩ := hinter (Q.erase b) Tcd (hQ_sub3 1) hTcd
     rcases Finset.mem_inter.mp hz with ⟨hzQ, hzT⟩
     obtain ⟨k, hk⟩ := eQ.surjective ⟨z, Finset.mem_of_mem_erase hzQ⟩
-    have hz_eq : z = (eQ k).1 := (congrArg Subtype.val hk).symm
+    have hz_eq : z = (eQ k).val := (congrArg Subtype.val hk).symm
     fin_cases k <;> dsimp only at hz_eq <;> rw [hz_eq] at hzT
     · exact hzT
     · exact absurd hz_eq.symm (Finset.ne_of_mem_erase hzQ).symm
-    · exact absurd (by simp [c, d] : (eQ 2).1 ∈ ({c, d} : Finset V))
+    · exact absurd (by simp [c, d] : (eQ 2).val ∈ ({c, d} : Finset V))
         (Finset.disjoint_left.mp hdisj_cd hzT)
-    · exact absurd (by simp [c, d] : (eQ 3).1 ∈ ({c, d} : Finset V))
+    · exact absurd (by simp [c, d] : (eQ 3).val ∈ ({c, d} : Finset V))
         (Finset.disjoint_left.mp hdisj_cd hzT)
   have hb_cd : b ∈ Tcd := by
     obtain ⟨z, hz⟩ := hinter (Q.erase a) Tcd (hQ_sub3 0) hTcd
     rcases Finset.mem_inter.mp hz with ⟨hzQ, hzT⟩
     obtain ⟨k, hk⟩ := eQ.surjective ⟨z, Finset.mem_of_mem_erase hzQ⟩
-    have hz_eq : z = (eQ k).1 := (congrArg Subtype.val hk).symm
+    have hz_eq : z = (eQ k).val := (congrArg Subtype.val hk).symm
     fin_cases k <;> dsimp only at hz_eq <;> rw [hz_eq] at hzT
     · exact absurd hz_eq.symm (Finset.ne_of_mem_erase hzQ).symm
     · exact hzT
-    · exact absurd (by simp [c, d] : (eQ 2).1 ∈ ({c, d} : Finset V))
+    · exact absurd (by simp [c, d] : (eQ 2).val ∈ ({c, d} : Finset V))
         (Finset.disjoint_left.mp hdisj_cd hzT)
-    · exact absurd (by simp [c, d] : (eQ 3).1 ∈ ({c, d} : Finset V))
+    · exact absurd (by simp [c, d] : (eQ 3).val ∈ ({c, d} : Finset V))
         (Finset.disjoint_left.mp hdisj_cd hzT)
   have he_cd : e ∈ Tcd := by
     obtain ⟨z, hz⟩ := hinter Tab Tcd hTab hTcd
@@ -545,7 +552,7 @@ theorem exists_isNClique_five_all_triangles_subset_of_not_cliqueUnion {V : Type*
   have hS_cl : G.IsClique (S : Set V) := by
     have hQe : ∀ q ∈ Q, q ≠ e → G.Adj e q := fun q hq hqe ↦ by
       obtain ⟨k, hk⟩ := eQ.surjective ⟨q, hq⟩
-      have hq_eq : q = (eQ k).1 := (congrArg Subtype.val hk).symm
+      have hq_eq : q = (eQ k).val := (congrArg Subtype.val hk).symm
       rw [hq_eq]
       fin_cases k
       · exact hTcd.isClique he_cd ha_cd hea
@@ -625,7 +632,7 @@ theorem edgeRamseyNumber₂_cliqueUnion_three_two_four_two_le :
       have hT3 : T.card = 3 := by simpa using hT.card_eq
       obtain ⟨x, hxT⟩ := Finset.card_pos.mp (by rw [hT3]; decide : 0 < T.card)
       have hx_mem : (x : Fin 13) ∈ T.map (.subtype _) := Finset.mem_map.mpr ⟨x, hxT, rfl⟩
-      exact (Finset.mem_sdiff.mp x.2).2 (hTS hx_mem)
+      exact (Finset.mem_sdiff.mp x.property).2 (hTS hx_mem)
     · have hcompl : (G.induce (W : Set (Fin 13)))ᶜ = Gᶜ.induce (W : Set (Fin 13)) := by
         ext ⟨x, hx⟩ ⟨y, hy⟩; simp [compl_adj]
       rw [hcompl, cliqueUnion_const_isContained_iff] at h3c

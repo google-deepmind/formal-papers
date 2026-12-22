@@ -52,6 +52,11 @@ convergence of Borel probability measures and random vectors on `Fin d → ℝ` 
   `MeasureTheory.tendstoInDistribution_prodMk_of_tendsto_measureReal_le`.
 * `MeasureTheory.exists_tendstoInDistribution_prodMk_not_tendsto_measureReal_le_at_atom`,
   `MeasureTheory.exists_not_tendsto_probabilityMeasure_of_tendsto_not_isJointCdfContinuityPt`.
+
+## References
+
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ and planar binary trees `BinaryTree α`:
   `BinaryTree.leftSegmentHalfSum_node`, `BinaryTree.leftSegmentHalfSum_node_even`,
   `BinaryTree.exists_leftSegmentHalfSum_pos`: left-spine segments and parity recurrences for
   $X(T)$.
+
+## References
+
+* Sergey Kitaev, Philip B. Zhang, *Non-overlapping descents and ascents in stack-sortable
+  permutations*, arXiv:2310.17236 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,20 +220,20 @@ trees induced by first-child / next-sibling rotation. -/
 def treesOfNumEdgesEquivBinaryTree (n : ℕ) :
     {t : OrderedTree Unit // t.directedEdges.length = n} ≃
       {b : BinaryTree Unit // b.numNodes = n} where
-  toFun t := ⟨equivBinaryTree t.1, by
-    rw [numNodes_equivBinaryTree_eq_directedEdges_length, t.2]⟩
-  invFun b := ⟨equivBinaryTree.symm b.1, by
-    rw [equivBinaryTree_symm_apply, directedEdges_length_ofBinaryTree, b.2]⟩
-  left_inv t := Subtype.ext (equivBinaryTree.symm_apply_apply t.1)
-  right_inv b := Subtype.ext (equivBinaryTree.apply_symm_apply b.1)
+  toFun t := ⟨equivBinaryTree t.val, by
+    rw [numNodes_equivBinaryTree_eq_directedEdges_length, t.property]⟩
+  invFun b := ⟨equivBinaryTree.symm b.val, by
+    rw [equivBinaryTree_symm_apply, directedEdges_length_ofBinaryTree, b.property]⟩
+  left_inv t := Subtype.ext (equivBinaryTree.symm_apply_apply t.val)
+  right_inv b := Subtype.ext (equivBinaryTree.apply_symm_apply b.val)
 
 @[simp, grind =] theorem treesOfNumEdgesEquivBinaryTree_apply (n : ℕ)
     (t : {t : OrderedTree Unit // t.directedEdges.length = n}) :
-    (treesOfNumEdgesEquivBinaryTree n t).1 = t.1.toBinaryTree := rfl
+    (treesOfNumEdgesEquivBinaryTree n t).val = t.val.toBinaryTree := rfl
 
 @[simp, grind =] theorem treesOfNumEdgesEquivBinaryTree_symm_apply (n : ℕ)
     (b : {b : BinaryTree Unit // b.numNodes = n}) :
-    ((treesOfNumEdgesEquivBinaryTree n).symm b).1 = ofBinaryTree b.1 := rfl
+    ((treesOfNumEdgesEquivBinaryTree n).symm b).val = ofBinaryTree b.val := rfl
 
 end Rotation
 
@@ -468,16 +473,16 @@ theorem toOrderedFullTree_ofFullBinary {t : OrderedTree Unit} (ht : t.IsFullBina
 
 /-- Canonical equivalence between full binary unlabeled ordered trees and `BinaryTree Unit`. -/
 def fullBinaryEquiv : {t : OrderedTree Unit // t.IsFullBinary} ≃ BinaryTree Unit where
-  toFun t := ofFullBinary t.1
+  toFun t := ofFullBinary t.val
   invFun b := ⟨b.toOrderedFullTree, b.isFullBinary_toOrderedFullTree⟩
-  left_inv t := Subtype.ext (toOrderedFullTree_ofFullBinary t.2)
+  left_inv t := Subtype.ext (toOrderedFullTree_ofFullBinary t.property)
   right_inv := ofFullBinary_toOrderedFullTree
 
 @[simp, grind =] theorem fullBinaryEquiv_apply (t : {t : OrderedTree Unit // t.IsFullBinary}) :
-    fullBinaryEquiv t = ofFullBinary t.1 := rfl
+    fullBinaryEquiv t = ofFullBinary t.val := rfl
 
 @[simp, grind =] theorem fullBinaryEquiv_symm_apply (b : BinaryTree Unit) :
-    (fullBinaryEquiv.symm b).1 = b.toOrderedFullTree := rfl
+    (fullBinaryEquiv.symm b).val = b.toOrderedFullTree := rfl
 
 end OrderedTree
 

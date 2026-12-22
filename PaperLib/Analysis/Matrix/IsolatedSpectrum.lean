@@ -1,11 +1,12 @@
 module
 
-public import PaperLib.Analysis.Matrix.Perturbation
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Analysis.Complex.Conformal.Rouche
 public import TauCeti.Analysis.Matrix.Exponential.Block
 public import TauCeti.Analysis.Matrix.L2OpNorm
+public import TauCeti.Analysis.Normed.Ring.StableSequence
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Polynomial.Order
@@ -23,7 +24,7 @@ For complete normed algebras and finite square matrices over `ℝ` and `ℂ`, th
    bounds `‖(1 + B).det - 1‖ ≤ (∏ i, (1 + ∑ j, ‖B i j‖)) - 1 ≤ (1 + ‖B‖) ^ N - 1`, exact Rouché
    zero-count preservation around an isolated simple eigenvalue of `A = V * diagonal d * V⁻¹`,
    local existence/uniqueness of a simple perturbed root, and linear sensitivity
-   `‖ν - d i₀‖ ≤ 2 * N ^ 2 * V.l2CondNumber * ‖E‖`.
+   `‖ν - d i₀‖ ≤ 2 * N ^ 2 * TauCeti.conditionNumber V * ‖E‖`.
 3. **Symplectic reciprocal-conjugate symmetry and unit-circle persistence**: complex symmetry
    `ν ≠ 0 ∧ charpoly.IsRoot (star ν)⁻¹` for real symplectic matrices, Möbius reflection distance
    `‖(star ν)⁻¹ - μ‖ = ‖ν - μ‖ / ‖ν‖`, Krein unit-circle locking `‖ν‖ = 1`, and persistence for
@@ -241,7 +242,7 @@ theorem norm_det_one_add_sub_one_le_prod {n R : Type*} [Fintype n] [DecidableEq 
     have hsign : ‖Equiv.Perm.sign p.1 • ∏ i ∈ p.2ᶜ, B i (p.1 i)‖ = ‖∏ i ∈ p.2ᶜ, B i (p.1 i)‖ := by
       rcases Int.units_eq_one_or (Equiv.Perm.sign p.1) with hs | hs <;> simp [hs]
     have hne : p.2ᶜ.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp; apply (Finset.mem_erase.mp hp).1
+      rw [← Finset.ne_empty_iff_nonempty]; intro hemp; apply (Finset.mem_erase.mp hp).1
       have hpT : P p := (hmemT p).mp (Finset.erase_subset _ _ hp)
       rcases p with ⟨σ, S⟩; have huniv : S = Finset.univ := compl_eq_bot.mp hemp; subst huniv
       have hσ : σ = 1 := by ext i; exact hpT i (Finset.mem_univ i)
@@ -461,15 +462,16 @@ theorem existsUnique_ball_isRoot_charpoly_add_of_linftyCondNumber {n : Type*} [F
     [DecidableEq n] {A V E : Matrix n n ℂ} {d : n → ℂ} {i₀ : n} {δ r : ℝ}
     (hV : IsUnit V) (hA : A = V * diagonal d * V⁻¹) (hr : 0 < r)
     (hsep : ∀ j : n, j ≠ i₀ → δ ≤ ‖d i₀ - d j‖) (hrδ : r ≤ δ / 2)
-    (hE : (1 + V.linftyCondNumber * ‖E‖ / r) ^ Fintype.card n < 2) :
+    (hE : (1 + TauCeti.conditionNumber V * ‖E‖ / r) ^ Fintype.card n < 2) :
     (∃! ν : ℂ, ν ∈ ball (d i₀) r ∧ (A + E).charpoly.IsRoot ν) ∧
       ∀ ν ∈ ball (d i₀) r, (A + E).charpoly.IsRoot ν →
         (A + E).charpoly.rootMultiplicity ν = 1 := by
   let F : Matrix n n ℂ := V⁻¹ * E * V
-  have hF_norm : ‖F‖ ≤ V.linftyCondNumber * ‖E‖ := by
+  have hF_norm : ‖F‖ ≤ TauCeti.conditionNumber V * ‖E‖ := by
     calc ‖V⁻¹ * E * V‖ ≤ ‖V⁻¹ * E‖ * ‖V‖ := norm_mul_le _ _
       _ ≤ ‖V⁻¹‖ * ‖E‖ * ‖V‖ := mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
-      _ = V.linftyCondNumber * ‖E‖ := by rw [linftyCondNumber_def]; ring
+      _ = TauCeti.conditionNumber V * ‖E‖ := by
+        rw [TauCeti.conditionNumber_def, ← Matrix.nonsing_inv_eq_ringInverse]; ring
   have hF_cond : (1 + ‖F‖ / r) ^ Fintype.card n < 2 :=
     (pow_le_pow_left₀ (add_nonneg zero_le_one (div_nonneg (norm_nonneg F) hr.le))
       (add_le_add_right (div_le_div_of_nonneg_right hF_norm hr.le) 1) _).trans_lt hE
@@ -502,17 +504,18 @@ theorem existsUnique_ball_isRoot_charpoly_add_of_l2CondNumber {n : Type*} [Finty
     [DecidableEq n] {A V E : Matrix n n ℂ} {d : n → ℂ} {i₀ : n} {δ r : ℝ}
     (hV : IsUnit V) (hA : A = V * diagonal d * V⁻¹) (hr : 0 < r)
     (hsep : ∀ j : n, j ≠ i₀ → δ ≤ ‖d i₀ - d j‖) (hrδ : r ≤ δ / 2)
-    (hE : 2 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖ ≤ r) :
+    (hE : 2 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖ ≤ r) :
     (∃! ν : ℂ, ν ∈ ball (d i₀) r ∧ (A + E).charpoly.IsRoot ν) ∧
       ∀ ν ∈ ball (d i₀) r, (A + E).charpoly.IsRoot ν →
         (A + E).charpoly.rootMultiplicity ν = 1 := by
   let F : Matrix n n ℂ := V⁻¹ * E * V
-  have hF_l2 : ‖F‖ ≤ V.l2CondNumber * ‖E‖ := by
+  have hF_l2 : ‖F‖ ≤ TauCeti.conditionNumber V * ‖E‖ := by
     calc ‖V⁻¹ * E * V‖ ≤ ‖V⁻¹ * E‖ * ‖V‖ := norm_mul_le _ _
       _ ≤ ‖V⁻¹‖ * ‖E‖ * ‖V‖ := mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
-      _ = V.l2CondNumber * ‖E‖ := by rw [l2CondNumber_def]; ring
+      _ = TauCeti.conditionNumber V * ‖E‖ := by
+        rw [TauCeti.conditionNumber_def, ← Matrix.nonsing_inv_eq_ringInverse]; ring
   have hF_linf : (open scoped Matrix.Norms.Operator in ‖F‖) ≤
-      (Fintype.card n : ℝ) * V.l2CondNumber * ‖E‖ :=
+      (Fintype.card n : ℝ) * TauCeti.conditionNumber V * ‖E‖ :=
     (linfty_le_card_mul_l2_opNorm F).trans
       ((mul_le_mul_of_nonneg_left hF_l2 (Nat.cast_nonneg _)).trans_eq (by ring))
   have hpow_lt : (1 + (open scoped Matrix.Norms.Operator in ‖F‖) / r) ^ Fintype.card n < 2 := by
@@ -525,7 +528,7 @@ theorem existsUnique_ball_isRoot_charpoly_add_of_l2CondNumber {n : Type*} [Finty
           ← mul_div_assoc, div_le_iff₀ hr]; nlinarith [Nat.cast_nonneg (α := ℝ) (Fintype.card n)]
       have h2 : (1 + s) ^ Fintype.card n ≤ Real.exp (1 / 2) :=
         (pow_le_pow_left₀ (by linarith) (add_comm 1 s ▸ Real.add_one_le_exp s) _).trans
-          (by rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr hprod_le)
+          (by rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr hprod_le)
       have hneg : (1 / 2 : ℝ) < Real.exp (-1 / 2 : ℝ) := by
         linarith [Real.add_one_lt_exp (show (-1 / 2 : ℝ) ≠ 0 by norm_num)]
       have hmul : Real.exp (1 / 2 : ℝ) * Real.exp (-1 / 2 : ℝ) = 1 := by
@@ -538,21 +541,22 @@ theorem existsUnique_ball_isRoot_charpoly_add_of_l2CondNumber {n : Type*} [Finty
 
 /-- **Quantitative linear eigenvalue shift with local isolation**:
 if `A = V * diagonal d * V⁻¹` (`IsUnit V`), `0 < δ`, `∀ j ≠ i₀, δ ≤ ‖d i₀ - d j‖`, and
-`4 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖ < δ`, then `(A + E).charpoly` has a unique
-root `ν` in `Metric.ball (d i₀) (δ / 2)`, `ν` is simple, and
-`‖ν - d i₀‖ ≤ 2 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖`. -/
+`4 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖ < δ`, then `(A + E).charpoly` has a
+unique root `ν` in `Metric.ball (d i₀) (δ / 2)`, `ν` is simple, and
+`‖ν - d i₀‖ ≤ 2 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖`. -/
 theorem existsUnique_ball_half_sep_isRoot_and_norm_sub_le {n : Type*} [Fintype n]
     [DecidableEq n] {A V E : Matrix n n ℂ} {d : n → ℂ} {i₀ : n} {δ : ℝ}
     (hV : IsUnit V) (hA : A = V * diagonal d * V⁻¹) (hδ : 0 < δ)
     (hsep : ∀ j : n, j ≠ i₀ → δ ≤ ‖d i₀ - d j‖)
-    (hE : 4 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖ < δ) :
+    (hE : 4 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖ < δ) :
     (∃! ν : ℂ, ν ∈ ball (d i₀) (δ / 2) ∧ (A + E).charpoly.IsRoot ν) ∧
       ∀ ν ∈ ball (d i₀) (δ / 2), (A + E).charpoly.IsRoot ν →
         (A + E).charpoly.rootMultiplicity ν = 1 ∧
-          ‖ν - d i₀‖ ≤ 2 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖ := by
-  set C_E : ℝ := 2 * (Fintype.card n : ℝ) ^ 2 * V.l2CondNumber * ‖E‖
+          ‖ν - d i₀‖ ≤ 2 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖ := by
+  set C_E : ℝ := 2 * (Fintype.card n : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖
   have hCE_nn : 0 ≤ C_E := mul_nonneg
-    (mul_nonneg (mul_nonneg zero_le_two (sq_nonneg _)) V.l2CondNumber_nonneg) (norm_nonneg E)
+    (mul_nonneg (mul_nonneg zero_le_two (sq_nonneg _)) (TauCeti.conditionNumber_nonneg V))
+    (norm_nonneg E)
   have hbig := existsUnique_ball_isRoot_charpoly_add_of_l2CondNumber (E := E) hV hA
     (half_pos hδ) hsep le_rfl (by dsimp [C_E] at *; linarith)
   refine ⟨hbig.1, fun ν hν_ball hν_root ↦ ⟨hbig.2 ν hν_ball hν_root,
@@ -646,7 +650,7 @@ theorem existsUnique_unit_circle_isRoot_of_mem_symplecticGroup_real {l : Type*} 
     (hM' : M' ∈ Matrix.symplecticGroup l ℝ) (hV : IsUnit V)
     (hM_diag : M.map (algebraMap ℝ ℂ) = V * diagonal d * V⁻¹)
     (hunit : ‖d i₀‖ = 1) (hδ : 0 < δ) (hsep : ∀ j : l ⊕ l, j ≠ i₀ → δ ≤ ‖d i₀ - d j‖)
-    (hpert : 4 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * V.l2CondNumber *
+    (hpert : 4 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * TauCeti.conditionNumber V *
         ‖M'.map (algebraMap ℝ ℂ) - M.map (algebraMap ℝ ℂ)‖ ≤ min (δ / 2) 1) :
     let r : ℝ := min (δ / 2) 1
     let MC' : Matrix (l ⊕ l) (l ⊕ l) ℂ := M'.map (algebraMap ℝ ℂ)
@@ -654,13 +658,14 @@ theorem existsUnique_unit_circle_isRoot_of_mem_symplecticGroup_real {l : Type*} 
     (∃! ν : ℂ, ν ∈ ball (d i₀) r ∧ MC'.charpoly.IsRoot ν) ∧
       ∀ ν ∈ ball (d i₀) r, MC'.charpoly.IsRoot ν →
         MC'.charpoly.rootMultiplicity ν = 1 ∧ ‖ν‖ = 1 ∧
-          ‖ν - d i₀‖ ≤ 2 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * V.l2CondNumber * ‖E‖ := by
+          ‖ν - d i₀‖ ≤ 2 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖ := by
   dsimp only
   set r : ℝ := min (δ / 2) 1; set MC : Matrix (l ⊕ l) (l ⊕ l) ℂ := M.map (algebraMap ℝ ℂ)
   set MC' : Matrix (l ⊕ l) (l ⊕ l) ℂ := M'.map (algebraMap ℝ ℂ); set E := MC' - MC
-  set C_E : ℝ := 2 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * V.l2CondNumber * ‖E‖
+  set C_E : ℝ := 2 * (Fintype.card (l ⊕ l) : ℝ) ^ 2 * TauCeti.conditionNumber V * ‖E‖
   have hCE_nn : 0 ≤ C_E := mul_nonneg
-    (mul_nonneg (mul_nonneg zero_le_two (sq_nonneg _)) V.l2CondNumber_nonneg) (norm_nonneg E)
+    (mul_nonneg (mul_nonneg zero_le_two (sq_nonneg _)) (TauCeti.conditionNumber_nonneg V))
+    (norm_nonneg E)
   have hadd : MC + E = MC' := add_sub_cancel MC MC'
   have hr_pos : 0 < r := lt_min (half_pos hδ) zero_lt_one
   have hr_le_δ : r ≤ δ / 2 := min_le_left _ _; have hr_le_one : r ≤ 1 := min_le_right _ _
@@ -716,13 +721,15 @@ theorem isolated_simple_eig_twoByTwo_witness :
   have hE_norm : ‖E‖ ≤ 1 / 20 := by
     rw [Matrix.l2_opNorm_diagonal]
     exact (pi_norm_le_iff_of_nonneg (by norm_num)).mpr fun i ↦ by fin_cases i <;> norm_num
-  have hcond : (1 : Matrix (Fin 2) (Fin 2) ℂ).l2CondNumber = 1 := Matrix.l2CondNumber_one
+  have hcond : TauCeti.conditionNumber (1 : Matrix (Fin 2) (Fin 2) ℂ) = 1 :=
+    TauCeti.conditionNumber_one
   have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by norm_num
   have hres := existsUnique_ball_half_sep_isRoot_and_norm_sub_le (A := diagonal d) (V := 1)
     (E := E) (d := d) (i₀ := 0) (δ := 2) isUnit_one (by simp) zero_lt_two hsep
     (by rw [hcard, hcond]; nlinarith)
   rw [show d 0 = 1 from rfl, show (2 : ℝ) / 2 = 1 by norm_num,
-    show 2 * (Fintype.card (Fin 2) : ℝ) ^ 2 * (1 : Matrix (Fin 2) (Fin 2) ℂ).l2CondNumber = 8 by
+    show 2 * (Fintype.card (Fin 2) : ℝ) ^ 2 *
+        TauCeti.conditionNumber (1 : Matrix (Fin 2) (Fin 2) ℂ) = 8 by
       rw [hcard, hcond]; norm_num] at hres
   exact hres
 

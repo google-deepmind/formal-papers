@@ -6,7 +6,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.HomotopyGroup
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
-public import TauCeti.AlgebraicTopology.SimplicialSet.RealizationPiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 
@@ -99,12 +99,12 @@ private lemma mem_boundary_const_one {X : SSet.{u}} {m : SimplexCategoryᵒᵖ} 
 
 private def emptyTensorTo {X Y E : SSet.{u}} :
     ((⊥ : X.Subcomplex) : SSet.{u}) ⊗ Y ⟶ E where
-  app _ := TypeCat.ofHom fun p ↦ False.elim p.1.2
-  naturality _ _ _ := by ext p; exact False.elim p.1.2
+  app _ := TypeCat.ofHom fun p ↦ False.elim p.1.property
+  naturality _ _ _ := by ext p; exact False.elim p.1.property
 
 private lemma emptyTensor_hom_ext {X Y E : SSet.{u}}
     (f g : ((⊥ : X.Subcomplex) : SSet.{u}) ⊗ Y ⟶ E) : f = g := by
-  ext _ p; exact False.elim p.1.2
+  ext _ p; exact False.elim p.1.property
 
 private lemma mem_horn_one_vertex (k : Fin 2) :
     stdSimplex.obj₀Equiv.{u}.symm k ∈
@@ -203,29 +203,30 @@ private lemma lift_unionProd_horn_one_one {X E B : SSet.{u}} {p : E ⟶ B} [Fibr
 
 private lemma boundary_one_simplex_const {m : SimplexCategoryᵒᵖ}
     (s : (∂Δ[1] : SSet.{u}).obj m) (t : Fin (m.unop.len + 1)) :
-    stdSimplex.asOrderHom s.1 t = stdSimplex.asOrderHom s.1 0 := by
-  have hns : ¬ Function.Surjective (stdSimplex.asOrderHom s.1) := s.2
-  have hex : ∃ j : Fin 2, ∀ k : Fin (m.unop.len + 1), stdSimplex.asOrderHom s.1 k ≠ j := by
+    stdSimplex.asOrderHom s.val t = stdSimplex.asOrderHom s.val 0 := by
+  have hns : ¬ Function.Surjective (stdSimplex.asOrderHom s.val) := s.property
+  have hex : ∃ j : Fin 2, ∀ k : Fin (m.unop.len + 1), stdSimplex.asOrderHom s.val k ≠ j := by
     by_contra! h
     exact hns h
   rcases hex with ⟨j, hj⟩
   have hst := hj t
   have hs0 := hj 0
   fin_cases j <;>
-    (have := stdSimplex.asOrderHom s.1 t; have := stdSimplex.asOrderHom s.1 0; omega)
+    (have := stdSimplex.asOrderHom s.val t; have := stdSimplex.asOrderHom s.val 0; omega)
 
 /-- Glue two morphisms `f₀, f₁ : X ⟶ Y` along the two endpoints of `∂Δ[1]` into a morphism
 `X ⊗ ∂Δ[1] ⟶ Y`. -/
 private def tensorBoundaryOneDesc {X Y : SSet.{u}} (f₀ f₁ : X ⟶ Y) :
     X ⊗ (∂Δ[1] : SSet.{u}) ⟶ Y where
   app m := TypeCat.ofHom fun p ↦
-    if stdSimplex.asOrderHom p.2.1 0 = 0 then f₀.app m p.1 else f₁.app m p.1
+    if stdSimplex.asOrderHom p.2.val 0 = 0 then f₀.app m p.1 else f₁.app m p.1
   naturality m n φ := by
     ext ⟨x, s⟩
-    change (if stdSimplex.asOrderHom s.1 (φ.unop.toOrderHom 0) = 0 then f₀.app n (X.map φ x)
+    change (if stdSimplex.asOrderHom s.val (φ.unop.toOrderHom 0) = 0 then f₀.app n (X.map φ x)
       else f₁.app n (X.map φ x)) =
-      Y.map φ (if stdSimplex.asOrderHom s.1 0 = 0 then f₀.app m x else f₁.app m x)
-    have hconst : stdSimplex.asOrderHom s.1 (φ.unop.toOrderHom 0) = stdSimplex.asOrderHom s.1 0 :=
+      Y.map φ (if stdSimplex.asOrderHom s.val 0 = 0 then f₀.app m x else f₁.app m x)
+    have hconst : stdSimplex.asOrderHom s.val (φ.unop.toOrderHom 0) =
+        stdSimplex.asOrderHom s.val 0 :=
       boundary_one_simplex_const s _
     rw [hconst]
     split_ifs
@@ -236,14 +237,15 @@ private lemma comp_tensorBoundaryOneDesc {W X Y : SSet.{u}} (u : W ⟶ X) (f₀ 
     (u ▷ (∂Δ[1] : SSet.{u})) ≫ tensorBoundaryOneDesc f₀ f₁ =
       tensorBoundaryOneDesc (u ≫ f₀) (u ≫ f₁) := by
   ext m ⟨w, s⟩
-  change (if stdSimplex.asOrderHom s.1 0 = 0 then f₀.app m (u.app m w) else f₁.app m (u.app m w)) =
-    if stdSimplex.asOrderHom s.1 0 = 0 then f₀.app m (u.app m w) else f₁.app m (u.app m w)
+  change (if stdSimplex.asOrderHom s.val 0 =
+      0 then f₀.app m (u.app m w) else f₁.app m (u.app m w)) =
+    if stdSimplex.asOrderHom s.val 0 = 0 then f₀.app m (u.app m w) else f₁.app m (u.app m w)
   rfl
 
 private lemma tensorBoundaryOneDesc_const {X Y : SSet.{u}} (f : X ⟶ Y) :
     tensorBoundaryOneDesc f f = fst X _ ≫ f := by
   ext m ⟨x, s⟩
-  change (if stdSimplex.asOrderHom s.1 0 = 0 then f.app m x else f.app m x) = f.app m x
+  change (if stdSimplex.asOrderHom s.val 0 = 0 then f.app m x else f.app m x) = f.app m x
   split_ifs <;> rfl
 
 /-- Strong deformation retraction of an anodyne extension `i : K ⟶ E` between Kan complexes. -/
@@ -401,12 +403,12 @@ private lemma edgeCyl_homotopy_right {X : SSet.{u}} [KanComplex X] {n : ℕ} {x�
   have hpushS := Subcomplex.unionProd.isPushout (∂Δ[n + 1] : (Δ[n + 1] : SSet.{u}).Subcomplex) T
   let ψ : Δ[n + 1] ⊗ (T : SSet.{u}) ⟶ X :=
     { app m := TypeCat.ofHom fun p ↦
-        if ∀ j, stdSimplex.asOrderHom p.2.1.2 j = 0 then
-          K.h.app m (p.1, p.2.1.1)
-        else if stdSimplex.asOrderHom p.2.1.1 0 = 0 then
-          c.h.app m (p.1, p.2.1.2)
+        if ∀ j, stdSimplex.asOrderHom p.2.val.2 j = 0 then
+          K.h.app m (p.1, p.2.val.1)
+        else if stdSimplex.asOrderHom p.2.val.1 0 = 0 then
+          c.h.app m (p.1, p.2.val.2)
         else
-          c'.h.app m (p.1, p.2.1.2)
+          c'.h.app m (p.1, p.2.val.2)
       naturality m k φ := by
         ext ⟨u, ⟨⟨s, t⟩, hst⟩⟩
         have hmem := (Subcomplex.mem_unionProd_iff ∂Δ[1] Λ[1, 0] (s, t)).1 hst
@@ -588,12 +590,12 @@ private lemma edgeCyl_homotopy_left {X : SSet.{u}} [KanComplex X] {n : ℕ} {x�
   have hpushS := Subcomplex.unionProd.isPushout (∂Δ[n + 1] : (Δ[n + 1] : SSet.{u}).Subcomplex) T
   let ψ : Δ[n + 1] ⊗ (T : SSet.{u}) ⟶ X :=
     { app m := TypeCat.ofHom fun p ↦
-        if ∀ j, stdSimplex.asOrderHom p.2.1.2 j = 1 then
-          K.h.app m (p.1, p.2.1.1)
-        else if stdSimplex.asOrderHom p.2.1.1 0 = 0 then
-          c.h.app m (p.1, p.2.1.2)
+        if ∀ j, stdSimplex.asOrderHom p.2.val.2 j = 1 then
+          K.h.app m (p.1, p.2.val.1)
+        else if stdSimplex.asOrderHom p.2.val.1 0 = 0 then
+          c.h.app m (p.1, p.2.val.2)
         else
-          c'.h.app m (p.1, p.2.1.2)
+          c'.h.app m (p.1, p.2.val.2)
       naturality m k φ := by
         ext ⟨u, ⟨⟨s, t⟩, hst⟩⟩
         have hmem := (Subcomplex.mem_unionProd_iff ∂Δ[1] Λ[1, 1] (s, t)).1 hst
@@ -840,7 +842,7 @@ private lemma ι₁_stdSimplexContr (m : ℕ) :
 private lemma horn_le_boundary_kw (m : ℕ) (i : Fin (m + 1)) :
     (Λ[m, i] : (Δ[m] : SSet.{u}).Subcomplex) ≤ ∂Δ[m] := by
   rw [horn_eq_iSup]
-  exact iSup_le fun j ↦ face_singleton_compl_le_boundary j.1
+  exact iSup_le fun j ↦ face_singleton_compl_le_boundary j.val
 
 private lemma horn_ι_homOfLE_boundary_kw {m : ℕ} (i j : Fin (m + 2)) (hj : j ≠ i) :
     horn.ι i j hj ≫ Subcomplex.homOfLE (horn_le_boundary_kw (m + 1) i) = boundary.ι j := by
@@ -874,29 +876,29 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
     (q : (fiber p y : SSet.{u}).PtSimplex (n + 1) x₀) :
     KanComplex.π.mk q = 1 := by
   have : KanComplex E := isFibrant_of_fibration p
-  have hx₀p : p.app _ x₀.1 = y := by
-    have hm := (mem_fiber_iff p y x₀.1).1 x₀.2
-    simpa using hm
-  let qE : E.PtSimplex (n + 1) x₀.1 :=
-    q.comp (.ofSimplex₀ (fiber p y).ι x₀ x₀.1 rfl) (by simp)
+  have hx₀p : p.app _ x₀.val = y := by
+    have hm := (mem_fiber_iff p y x₀.val).1 x₀.property
+    simp
+  let qE : E.PtSimplex (n + 1) x₀.val :=
+    q.comp (.ofSimplex₀ (fiber p y).ι x₀ x₀.val rfl) (by simp)
   have hqp : qE.map ≫ p = const y := by
     change q.map ≫ (fiber p y).ι ≫ p = const y
     exact (range_le_fiber_iff (q.map ≫ (fiber p y).ι) p y).1 (by
       rw [Subcomplex.range_comp]
       exact (Subcomplex.image_le_iff _ _ _).2 (by rw [Subcomplex.preimage_ι]; exact le_top))
   have hqE_one : KanComplex.π.mk qE = 1 := by
-    apply (hπ n x₀.1).1
+    apply (hπ n x₀.val).1
     rw [KanComplex.π.map_one, KanComplex.π.map_mk, KanComplex.π.one_def]
     congr 1
     ext1
-    change qE.map ≫ p = const (p.app _ x₀.1)
+    change qE.map ≫ p = const (p.app _ x₀.val)
     rw [hqp, hx₀p]
   obtain ⟨h⟩ := (KanComplex.π.mk_eq_one_iff qE).1 hqE_one
   have hh0 : stdSimplex.δ (0 : Fin (n + 3)) ≫ h.map = qE.map := by
     simpa using h.δ_castSucc_map
-  have hh1 : stdSimplex.δ (1 : Fin (n + 3)) ≫ h.map = const x₀.1 := by
+  have hh1 : stdSimplex.δ (1 : Fin (n + 3)) ≫ h.map = const x₀.val := by
     simpa using h.δ_succ_map
-  let r : L.PtSimplex (n + 2) (p.app _ x₀.1) :=
+  let r : L.PtSimplex (n + 2) (p.app _ x₀.val) :=
     { map := h.map ≫ p
       comm := by
         apply boundary.hom_ext
@@ -910,27 +912,27 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
           | zero => rw [← Category.assoc, Fin.succ_zero_eq_one, hh1, const_comp]
           | succ l =>
             rw [← Category.assoc, h.δ_map_of_gt l.succ.succ (by simp [Fin.lt_def]), const_comp] }
-  obtain ⟨α, hα⟩ := (hπ (n + 1) x₀.1).2 (KanComplex.π.mk r)
+  obtain ⟨α, hα⟩ := (hπ (n + 1) x₀.val).2 (KanComplex.π.mk r)
   induction α with | mk s =>
   rw [KanComplex.π.map_mk, KanComplex.π.mk_eq_mk_iff] at hα
   obtain ⟨relL0⟩ := hα
-  have relL : PtSimplex.RelStruct r (s.comp (.ofSimplex₀ p x₀.1 (p.app _ x₀.1) rfl) (by simp))
+  have relL : PtSimplex.RelStruct r (s.comp (.ofSimplex₀ p x₀.val (p.app _ x₀.val) rfl) (by simp))
       (1 : Fin (n + 3)) :=
     relL0.symm.relStruct (1 : Fin (n + 3))
   have hrelL1 : stdSimplex.δ (1 : Fin (n + 4)) ≫ relL.map = r.map := by
     simpa using relL.δ_castSucc_map
   have hrelL2 : stdSimplex.δ (2 : Fin (n + 4)) ≫ relL.map = s.map ≫ p := by
     simpa [RelativeMorphism.comp] using relL.δ_succ_map
-  have h1val4 : (1 : Fin (n + 4)).1 = 1 := by
+  have h1val4 : (1 : Fin (n + 4)).val = 1 := by
     change 1 % (n + 4) = 1; exact Nat.mod_eq_of_lt (by omega)
-  have h2val4 : (2 : Fin (n + 4)).1 = 2 := by
+  have h2val4 : (2 : Fin (n + 4)).val = 2 := by
     change 2 % (n + 4) = 2; exact Nat.mod_eq_of_lt (by omega)
-  have h1val3 : (1 : Fin (n + 3)).1 = 1 := by
+  have h1val3 : (1 : Fin (n + 3)).val = 1 := by
     change 1 % (n + 3) = 1; exact Nat.mod_eq_of_lt (by omega)
   let faceFun : ∀ (j : Fin (n + 4)) (_ : j ≠ 0), (Δ[n + 2] : SSet.{u}) ⟶ E :=
-    fun j _ ↦ if j = 1 then h.map else if j = 2 then s.map else const x₀.1
+    fun j _ ↦ if j = 1 then h.map else if j = 2 then s.map else const x₀.val
   have hface_all_const : ∀ (j : Fin (n + 4)) (hj : j ≠ 0) (k : Fin (n + 3)),
-      (j ≠ 1 ∨ k ≠ 0) → stdSimplex.δ k ≫ faceFun j hj = const x₀.1 := by
+      (j ≠ 1 ∨ k ≠ 0) → stdSimplex.δ k ≫ faceFun j hj = const x₀.val := by
     intro j hj k hjk
     dsimp only [faceFun]
     split_ifs with h1 h2
@@ -948,15 +950,15 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
       by_cases h1 : j = 1
       · right; subst h1
         intro h0
-        have hval0 : (k.pred (Fin.ne_zero_of_lt hjk)).1 = 0 := congrArg Fin.val h0
+        have hval0 : (k.pred (Fin.ne_zero_of_lt hjk)).val = 0 := congrArg Fin.val h0
         simp only [Fin.val_pred] at hval0
-        have hlt : (1 : Fin (n + 4)).1 < k.1 := hjk
+        have hlt : (1 : Fin (n + 4)).val < k.val := hjk
         omega
       · exact Or.inl h1
     have hk1 : k ≠ 1 ∨ j.castPred (Fin.ne_last_of_lt hjk) ≠ 0 := by
       left; intro h1; subst h1
-      have hlt : j.1 < (1 : Fin (n + 4)).1 := hjk
-      exact hj (Fin.ext (by change j.1 = 0; omega))
+      have hlt : j.val < (1 : Fin (n + 4)).val := hjk
+      exact hj (Fin.ext (by change j.val = 0; omega))
     rw [hface_all_const j hj _ hj1, hface_all_const k hk _ hk1]
   have hsq : CommSq hcomp.desc Λ[n + 3, 0].ι p relL.map := ⟨by
     apply horn.hom_ext'
@@ -968,11 +970,11 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
     · subst h2; exact hrelL2.symm
     · have hgt : (1 : Fin (n + 3)).succ < j := by
         rw [Fin.lt_def]
-        have hj0 : j.1 ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
-        have hj1' : j.1 ≠ 1 := fun h1' ↦ h1 (Fin.ext (h1'.trans h1val4.symm))
-        have hj2' : j.1 ≠ 2 := fun h2' ↦ h2 (Fin.ext (h2'.trans h2val4.symm))
-        have h1succ : ((1 : Fin (n + 3)).succ : Fin (n + 4)).1 = 2 := by
-          change (1 : Fin (n + 3)).1 + 1 = 2; omega
+        have hj0 : j.val ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
+        have hj1' : j.val ≠ 1 := fun h1' ↦ h1 (Fin.ext (h1'.trans h1val4.symm))
+        have hj2' : j.val ≠ 2 := fun h2' ↦ h2 (Fin.ext (h2'.trans h2val4.symm))
+        have h1succ : ((1 : Fin (n + 3)).succ : Fin (n + 4)).val = 2 := by
+          change (1 : Fin (n + 3)).val + 1 = 2; omega
         omega
       exact (const_comp _ _).trans (relL.δ_map_of_gt j hgt).symm⟩
   have hlift := (anodyneExtensions.horn_ι (n := n + 3) 0) p (mem_fibrations p)
@@ -989,7 +991,7 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
     δ_map_of_lt j hj := absurd hj (Fin.not_lt_zero _)
     δ_map_of_gt j hj := by
       rw [← cancel_mono (fiber p y).ι, Category.assoc, Subcomplex.lift_ι, const_comp]
-      change stdSimplex.δ j ≫ stdSimplex.δ 0 ≫ σtilde = const x₀.1
+      change stdSimplex.δ j ≫ stdSimplex.δ 0 ≫ σtilde = const x₀.val
       have hδ : stdSimplex.δ j ≫ stdSimplex.δ (0 : Fin (n + 4)) =
           stdSimplex.δ (0 : Fin (n + 3)) ≫ stdSimplex.δ j.succ := by
         simpa using (stdSimplex.δ_comp_δ (Fin.zero_le j)).symm
@@ -1000,9 +1002,9 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
       rw [hface]
       have hnot1 : j.succ ≠ 1 := by
         intro h1
-        have hlt : ((0 : Fin (n + 2)).succ : Fin (n + 3)).1 < j.1 := hj
-        have h0s : ((0 : Fin (n + 2)).succ : Fin (n + 3)).1 = 1 := rfl
-        have hval : j.1 + 1 = (1 : Fin (n + 4)).1 := congrArg Fin.val h1
+        have hlt : ((0 : Fin (n + 2)).succ : Fin (n + 3)).val < j.val := hj
+        have h0s : ((0 : Fin (n + 2)).succ : Fin (n + 3)).val = 1 := rfl
+        have hval : j.val + 1 = (1 : Fin (n + 4)).val := congrArg Fin.val h1
         omega
       exact hface_all_const j.succ hne 0 (Or.inl hnot1)
     δ_castSucc_map := by
@@ -1014,7 +1016,7 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
       rw [← Category.assoc, hδ, Category.assoc]
       have hface : stdSimplex.δ (1 : Fin (n + 4)) ≫ σtilde = h.map := by
         have hne : (1 : Fin (n + 4)) ≠ 0 := by
-          intro h0; have := congrArg Fin.val h0; change (1 : Fin (n + 4)).1 = 0 at this; omega
+          intro h0; have := congrArg Fin.val h0; change (1 : Fin (n + 4)).val = 0 at this; omega
         rw [← horn.ι_ι_assoc 0 1 hne, hsq.fac_left, horn.IsCompatible.ι_desc]
         simp [faceFun]
       rw [hface, hh0]
@@ -1024,20 +1026,20 @@ private lemma fiber_pi_trivial {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fi
         (RelativeMorphism.const : (fiber p y : SSet.{u}).PtSimplex (n + 1) x₀).map ≫
           (fiber p y).ι
       have h1succ : (1 : Fin (n + 3)).succ = (2 : Fin (n + 4)) :=
-        Fin.ext (by change (1 : Fin (n + 3)).1 + 1 = (2 : Fin (n + 4)).1; omega)
+        Fin.ext (by change (1 : Fin (n + 3)).val + 1 = (2 : Fin (n + 4)).val; omega)
       have hδ : stdSimplex.δ (1 : Fin (n + 3)) ≫ stdSimplex.δ (0 : Fin (n + 4)) =
           stdSimplex.δ (0 : Fin (n + 3)) ≫ stdSimplex.δ (2 : Fin (n + 4)) := by
         rw [← h1succ]; simpa using (stdSimplex.δ_comp_δ (Fin.zero_le (1 : Fin (n + 3)))).symm
       rw [← Category.assoc, hδ, Category.assoc]
       have hface : stdSimplex.δ (2 : Fin (n + 4)) ≫ σtilde = s.map := by
         have hne : (2 : Fin (n + 4)) ≠ 0 := fun h0 ↦ by
-          have := congrArg Fin.val h0; change (2 : Fin (n + 4)).1 = 0 at this; omega
+          have := congrArg Fin.val h0; change (2 : Fin (n + 4)).val = 0 at this; omega
         have h21 : (2 : Fin (n + 4)) ≠ 1 := fun h1 ↦ by
           have := congrArg Fin.val h1; omega
         rw [← horn.ι_ι_assoc 0 2 hne, hsq.fac_left, horn.IsCompatible.ι_desc]
         simp [faceFun, h21]
       rw [hface, s.δ_map 0]
-      change const x₀.1 = const x₀ ≫ (fiber p y).ι
+      change const x₀.val = const x₀ ≫ (fiber p y).ι
       rw [const_comp]; rfl }⟩
 
 private lemma fiber_connected {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fibration p]
@@ -1048,18 +1050,18 @@ private lemma fiber_connected {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fib
     ∃ e : Δ[1] ⟶ (fiber p y : SSet.{u}),
       stdSimplex.δ 1 ≫ e = const x₀ ∧ stdSimplex.δ 0 ≫ e = const x₁ := by
   have : KanComplex E := isFibrant_of_fibration p
-  have hx₀p : p.app _ x₀.1 = y := by simpa using (mem_fiber_iff p y x₀.1).1 x₀.2
-  have hx₁p : p.app _ x₁.1 = y := by simpa using (mem_fiber_iff p y x₁.1).1 x₁.2
-  have hmk : π₀.mk x₀.1 = π₀.mk x₁.1 := by
+  have hx₀p : p.app _ x₀.val = y := by simp
+  have hx₁p : p.app _ x₁.val = y := by simp
+  have hmk : π₀.mk x₀.val = π₀.mk x₁.val := by
     apply hπ₀.1
     rw [mapπ₀_mk, mapπ₀_mk, hx₀p, hx₁p]
-  obtain ⟨edge⟩ := (π₀.mk_eq_mk_iff_nonempty_edge x₀.1 x₁.1).1 hmk
+  obtain ⟨edge⟩ := (π₀.mk_eq_mk_iff_nonempty_edge x₀.val x₁.val).1 hmk
   let γ : Δ[1] ⟶ E := yonedaEquiv.symm edge.edge
-  have hγ₀ : stdSimplex.δ 1 ≫ γ = const x₀.1 := by
+  have hγ₀ : stdSimplex.δ 1 ≫ γ = const x₀.val := by
     rw [stdSimplex.δ_comp_yonedaEquiv_symm, edge.src_eq]; exact yonedaEquiv_symm_zero _
-  have hγ₁ : stdSimplex.δ 0 ≫ γ = const x₁.1 := by
+  have hγ₁ : stdSimplex.δ 0 ≫ γ = const x₁.val := by
     rw [stdSimplex.δ_comp_yonedaEquiv_symm, edge.tgt_eq]; exact yonedaEquiv_symm_zero _
-  let loopL : L.PtSimplex 1 (p.app _ x₁.1) :=
+  let loopL : L.PtSimplex 1 (p.app _ x₁.val) :=
     { map := γ ≫ p
       comm := by
         apply boundary.hom_ext; intro j
@@ -1067,7 +1069,7 @@ private lemma fiber_connected {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fib
         fin_cases j
         · dsimp; rw [← Category.assoc, hγ₁, const_comp]
         · dsimp; rw [← Category.assoc, hγ₀, const_comp, hx₀p, hx₁p] }
-  obtain ⟨α, hα⟩ := (hπ 0 x₁.1).2 (KanComplex.π.mk loopL)
+  obtain ⟨α, hα⟩ := (hπ 0 x₁.val).2 (KanComplex.π.mk loopL)
   induction α with | mk a =>
   rw [KanComplex.π.map_mk, KanComplex.π.mk_eq_mk_iff] at hα
   obtain ⟨relL⟩ := hα
@@ -1101,7 +1103,7 @@ private lemma fiber_connected {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fib
     exact h2.trans (by rw [hx₁p])
   refine ⟨Subcomplex.lift eE ((range_le_fiber_iff eE p y).2 heEp), ?_, ?_⟩
   · rw [← cancel_mono (fiber p y).ι, Category.assoc, Subcomplex.lift_ι, const_comp]
-    change stdSimplex.δ 1 ≫ stdSimplex.δ 2 ≫ σ = const x₀.1
+    change stdSimplex.δ 1 ≫ stdSimplex.δ 2 ≫ σ = const x₀.val
     have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
         stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (1 : Fin 3) := by
       simpa using stdSimplex.δ_comp_δ (show (1 : Fin 2) ≤ 1 from le_rfl)
@@ -1111,7 +1113,7 @@ private lemma fiber_connected {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L) [Fib
       rw [← horn.ι_ι_assoc 2 1 hne, hsq.fac_left, horn.IsCompatible.ι_desc]; rfl
     rw [h1, hγ₀]
   · rw [← cancel_mono (fiber p y).ι, Category.assoc, Subcomplex.lift_ι, const_comp]
-    change stdSimplex.δ 0 ≫ stdSimplex.δ 2 ≫ σ = const x₁.1
+    change stdSimplex.δ 0 ≫ stdSimplex.δ 2 ≫ σ = const x₁.val
     have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
         stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) := by
       simpa using stdSimplex.δ_comp_δ (show (0 : Fin 2) ≤ 1 from Fin.zero_le _)
@@ -1144,7 +1146,7 @@ private lemma fiber_extend_boundary {E L : SSet.{u}} [KanComplex L] (p : E ⟶ L
     let Λsub : (∂Δ[n + 2] : SSet.{u}).Subcomplex := Subcomplex.range ιΛ
     have hΛsub_le : Subcomplex.range (Λsub.ι ≫ ∂Δ[n + 2].ι) ≤ Λ[n + 2, 0] := by
       rintro d _ ⟨⟨x, ⟨z, rfl⟩⟩, rfl⟩
-      exact z.2
+      exact z.property
     let invΛ : (Λsub : SSet.{u}) ⟶ (Λ[n + 2, 0] : SSet.{u}) :=
       Subcomplex.lift (Λsub.ι ≫ ∂Δ[n + 2].ι) hΛsub_le
     let eΛ : (Λ[n + 2, 0] : SSet.{u}) ≅ (Λsub : SSet.{u}) :=
@@ -1263,7 +1265,7 @@ private lemma rlp_monomorphisms_of_bijective_π {E L : SSet.{u}} [KanComplex L] 
     obtain ⟨Hbd, hHbd1, _, hHbdp⟩ := lift_unionProd_horn_one_one (p := p)
       (⊥ : (∂Δ[m + 1] : SSet.{u}).Subcomplex) a emptyTensorTo
       (∂Δ[m + 1].ι ▷ Δ[1] ≫ H_L)
-      (by ext _ x; exact False.elim x.2)
+      (by ext _ x; exact False.elim x.property)
       (by rw [sq.w, ← hH_L1, ← Category.assoc, ← ι₁_comp, Category.assoc])
       (emptyTensor_hom_ext _ _)
     let a₁E : (∂Δ[m + 1] : SSet.{u}) ⟶ E := ι₀ ≫ Hbd
@@ -1291,7 +1293,9 @@ end FiberAndBoundaryLift
 
 /-- A trivial Kan fibration (a map lifting against all monomorphisms) is a weak homotopy
 equivalence of simplicial sets. -/
-theorem isWeakHomotopyEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} (p : X ⟶ Y)
+theorem
+  _root_.PaperLib.CategoryTheory.HigherToposAlgebra.isWeakHomotopyEquivalence_of_rlp_monomorphisms
+  {X Y : SSet.{u}} (p : X ⟶ Y)
     (hp : (monomorphisms SSet.{u}).rlp p) : IsWeakHomotopyEquivalence p := by
   have := isSplitEpi_of_rlp_monomorphisms hp
   let h := Shrinking.ofRLP hp (section_ p) (IsSplitEpi.id p)
@@ -1385,7 +1389,11 @@ theorem isWeakHomotopyEquivalence_of_bijective_π {K L : SSet.{u}} [KanComplex K
     exact bijective_π_map_of_edge p γ hγ₀ hγ₁ (hpπ_img n (r.app _ e))
   have hp_rlp : (monomorphisms SSet.{u}).rlp p :=
     rlp_monomorphisms_of_bijective_π p hpπ₀ hpπ
-  have : IsWeakHomotopyEquivalence p := isWeakHomotopyEquivalence_of_rlp_monomorphisms p hp_rlp
+  have
+    : IsWeakHomotopyEquivalence
+    p :=
+    PaperLib.CategoryTheory.HigherToposAlgebra.isWeakHomotopyEquivalence_of_rlp_monomorphisms p
+    hp_rlp
   rw [← F.fac]
   exact IsWeakHomotopyEquivalence.comp i p
 
@@ -1404,7 +1412,7 @@ theorem isWeakHomotopyEquivalence_toSSet_map {X Y : TopCat.{u}} (f : X ⟶ Y)
       HomotopyGroup.map f.hom rfl ∘ TopCat.toSSetPiEquivHomotopyGroup X x n := by
     ext a; exact TopCat.toSSetPiEquivHomotopyGroup_map f a
   have hmap_bij : Function.Bijective (HomotopyGroup.map (N := Fin (n + 1)) f.hom (x := x) rfl) :=
-    hf.2 (n + 1) x
+    hf.bijective (n + 1) x
   have hcomp_bij : Function.Bijective (TopCat.toSSetPiEquivHomotopyGroup Y (f x) n ∘
       KanComplex.π.map (n := n + 1) (TopCat.toSSet.map f) hfx) := by
     rw [hsq]

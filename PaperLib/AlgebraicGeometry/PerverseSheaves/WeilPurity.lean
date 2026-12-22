@@ -289,8 +289,8 @@ megatheorem deligne_weil_ii_compact_support_cohomology
        (∀ m : ℕ, 1 ≤ m →
          (a.extensionPointCount m : AlgebraicClosure ℚ_[ℓ]) =
            ∑ i : Fin (N + 1),
-             (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.1 *
-               LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) (Hc i.1) ((Fc i.1) ^ m))) ∧
+             (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.val *
+               LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) (Hc i.val) ((Fc i.val) ^ m))) ∧
       (∀ (ι : AlgebraicClosure ℚ_[ℓ] →+* ℂ) (n : ℕ),
         Module.End.HasIotaWeightsLE ι (Nat.card k) 1 (n : ℤ) (Fc n)) ∧
       (IsProper a → ∀ n : ℕ,
@@ -315,15 +315,15 @@ megatheorem deligne_weil_ii_compact_support_cohomology
             (∃ e : Hc n ≃ₗ[AlgebraicClosure ℚ_[ℓ]] (∀ d : Fin (D + 1), Wc d n),
               ∀ x d, e (Fc n x) d = FW d n (e x d))) ∧
           (∀ (d : Fin (D + 1)) (n : ℕ),
-            2 * d.1 < n → Subsingleton (Vc d n) ∧ Subsingleton (Wc d n)) ∧
-          (∀ (d : Fin (D + 1)) (i : Fin (2 * d.1 + 1)),
-            ∃ B : Vc d i.1 →ₗ[AlgebraicClosure ℚ_[ℓ]]
-                Wc d (2 * d.1 - i.1) →ₗ[AlgebraicClosure ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ],
+            2 * d.val < n → Subsingleton (Vc d n) ∧ Subsingleton (Wc d n)) ∧
+          (∀ (d : Fin (D + 1)) (i : Fin (2 * d.val + 1)),
+            ∃ B : Vc d i.val →ₗ[AlgebraicClosure ℚ_[ℓ]]
+                Wc d (2 * d.val - i.val) →ₗ[AlgebraicClosure ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ],
               Function.Bijective B ∧
-              ∀ x y, B (FV d i.1 x) (FW d (2 * d.1 - i.1) y) =
-                (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d.1 * B x y) ∧
+              ∀ x y, B (FV d i.val x) (FW d (2 * d.val - i.val) y) =
+                (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d.val * B x y) ∧
           (∀ d₀ : ℕ, SmoothOfRelativeDimension d₀ a →
-            ∀ (d : Fin (D + 1)) (n : ℕ), d.1 ≠ d₀ →
+            ∀ (d : Fin (D + 1)) (n : ℕ), d.val ≠ d₀ →
               Subsingleton (Vc d n) ∧ Subsingleton (Wc d n)))
 
 end PaperLib.AlgebraicGeometry.PerverseSheaves
@@ -439,25 +439,25 @@ theorem deligne_weil_ii_smooth_weights_ge
     rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
     refine ⟨eV v d, ?_, hd_ne⟩
     rw [Module.End.mem_eigenspace_iff, ← heV v d, hv_mem, map_smul, Pi.smul_apply]
-  have hn_le : n ≤ 2 * d.1 := by
+  have hn_le : n ≤ 2 * d.val := by
     by_contra hgt
     have := (hvan d n (by omega)).1
     exact hd_ne (Subsingleton.elim _ _)
-  let i : Fin (2 * d.1 + 1) := ⟨n, by omega⟩
+  let i : Fin (2 * d.val + 1) := ⟨n, by omega⟩
   obtain ⟨B, hB_bij, hB_eq⟩ := hpair d i
   have hq_pos : (0 : ℝ) < (Nat.card k : ℝ) := by exact_mod_cast Finite.card_pos (α := k)
-  have hq_ne_K : ((Nat.card k : K) ^ d.1) ≠ 0 :=
+  have hq_ne_K : ((Nat.card k : K) ^ d.val) ≠ 0 :=
     pow_ne_zero _ (Nat.cast_ne_zero.mpr (Finite.card_pos (α := k)).ne')
-  have := hfinW d (2 * d.1 - n)
+  have := hfinW d (2 * d.val - n)
   obtain ⟨hα_ne, hβ_eig⟩ :=
     hasEigenvalue_of_equivariant_pairing hB_bij hq_ne_K hB_eq hα_d
-  obtain ⟨_, ⟨eW, heW⟩⟩ := hdecomp (2 * d.1 - n)
-  have hβ_Fc : Module.End.HasEigenvalue (Fc (2 * d.1 - n))
-      ((Nat.card k : K) ^ d.1 * α⁻¹) := by
+  obtain ⟨_, ⟨eW, heW⟩⟩ := hdecomp (2 * d.val - n)
+  have hβ_Fc : Module.End.HasEigenvalue (Fc (2 * d.val - n))
+      ((Nat.card k : K) ^ d.val * α⁻¹) := by
     obtain ⟨y, hy_mem, hy_ne⟩ :=
       (Submodule.ne_bot_iff _).mp (Module.End.hasEigenvalue_iff.mp hβ_eig)
     rw [Module.End.mem_eigenspace_iff] at hy_mem
-    let u : ∀ d' : Fin (D + 1), Wc d' (2 * d.1 - n) :=
+    let u : ∀ d' : Fin (D + 1), Wc d' (2 * d.val - n) :=
       fun d' ↦ if h : d' = d then h ▸ y else 0
     have hu_ne : u ≠ 0 := fun h ↦ hy_ne (by simpa [u] using congrFun h d)
     have hinv_ne : eW.symm u ≠ 0 :=
@@ -471,29 +471,29 @@ theorem deligne_weil_ii_smooth_weights_ge
     by_cases hd' : d' = d
     · subst hd'; simpa [u] using hy_mem
     · simp [u, hd']
-  have hbound := hle ι (2 * d.1 - n) _ hβ_Fc
+  have hbound := hle ι (2 * d.val - n) _ hβ_Fc
   have hnorm_β :
-      ‖ι ((Nat.card k : K) ^ d.1 * α⁻¹)‖ = (Nat.card k : ℝ) ^ d.1 / ‖ι α‖ := by
+      ‖ι ((Nat.card k : K) ^ d.val * α⁻¹)‖ = (Nat.card k : ℝ) ^ d.val / ‖ι α‖ := by
     rw [map_mul, map_pow, map_natCast, map_inv₀, norm_mul, norm_pow,
       Complex.norm_natCast, norm_inv, div_eq_mul_inv]
   rw [hnorm_β] at hbound
   have hnorm_pos : 0 < ‖ι α‖ := norm_pos_iff.mpr ((map_ne_zero ι).mpr hα_ne)
-  have hmul : (Nat.card k : ℝ) ^ d.1 ≤
-      (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.1 - n : ℕ) : ℤ) : ℝ) / 2) * ‖ι α‖ :=
+  have hmul : (Nat.card k : ℝ) ^ d.val ≤
+      (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.val - n : ℕ) : ℤ) : ℝ) / 2) * ‖ι α‖ :=
     (div_le_iff₀ hnorm_pos).mp hbound
   have hexp :
       (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * ((n : ℤ) : ℝ) / 2) *
-        (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.1 - n : ℕ) : ℤ) : ℝ) / 2) =
-      (Nat.card k : ℝ) ^ d.1 := by
+        (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.val - n : ℕ) : ℤ) : ℝ) / 2) =
+      (Nat.card k : ℝ) ^ d.val := by
     rw [← Real.rpow_add hq_pos, ← Real.rpow_natCast]
     congr 1
-    have hsub : ((2 * d.1 - n : ℕ) : ℝ) = 2 * (d.1 : ℝ) - (n : ℝ) := by
+    have hsub : ((2 * d.val - n : ℕ) : ℝ) = 2 * (d.val : ℝ) - (n : ℝ) := by
       rw [Nat.cast_sub hn_le, Nat.cast_mul, Nat.cast_ofNat]
     push_cast
     rw [hsub]
     ring
   have hpos_rpow :
-      0 < (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.1 - n : ℕ) : ℤ) : ℝ) / 2) :=
+      0 < (Nat.card k : ℝ) ^ (((1 : ℕ) : ℝ) * (((2 * d.val - n : ℕ) : ℤ) : ℝ) / 2) :=
     Real.rpow_pos_of_pos hq_pos _
   rw [← hexp] at hmul
   exact le_of_mul_le_mul_right (by simpa [mul_comm] using hmul) hpos_rpow
@@ -778,8 +778,8 @@ theorem deligne_weil_ii_compact_support_base_case_empty
        (∀ m : ℕ, 1 ≤ m →
          ((emptyToSpec k).extensionPointCount m : AlgebraicClosure ℚ_[ℓ]) =
            ∑ i : Fin (N + 1),
-             (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.1 *
-               LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) (Hc i.1) ((Fc i.1) ^ m))) ∧
+             (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.val *
+               LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) (Hc i.val) ((Fc i.val) ^ m))) ∧
       (∀ (ι : AlgebraicClosure ℚ_[ℓ] →+* ℂ) (n : ℕ),
         Module.End.HasIotaWeightsLE ι (Nat.card k) 1 (n : ℤ) (Fc n)) ∧
       (IsProper (emptyToSpec k) → ∀ n : ℕ,
@@ -805,15 +805,15 @@ theorem deligne_weil_ii_compact_support_base_case_empty
             (∃ e : Hc n ≃ₗ[AlgebraicClosure ℚ_[ℓ]] (∀ d : Fin (D + 1), Wc d n),
               ∀ x d, e (Fc n x) d = FW d n (e x d))) ∧
           (∀ (d : Fin (D + 1)) (n : ℕ),
-            2 * d.1 < n → Subsingleton (Vc d n) ∧ Subsingleton (Wc d n)) ∧
-          (∀ (d : Fin (D + 1)) (i : Fin (2 * d.1 + 1)),
-            ∃ B : Vc d i.1 →ₗ[AlgebraicClosure ℚ_[ℓ]]
-                Wc d (2 * d.1 - i.1) →ₗ[AlgebraicClosure ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ],
+            2 * d.val < n → Subsingleton (Vc d n) ∧ Subsingleton (Wc d n)) ∧
+          (∀ (d : Fin (D + 1)) (i : Fin (2 * d.val + 1)),
+            ∃ B : Vc d i.val →ₗ[AlgebraicClosure ℚ_[ℓ]]
+                Wc d (2 * d.val - i.val) →ₗ[AlgebraicClosure ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ],
               Function.Bijective B ∧
-              ∀ x y, B (FV d i.1 x) (FW d (2 * d.1 - i.1) y) =
-                (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d.1 * B x y) ∧
+              ∀ x y, B (FV d i.val x) (FW d (2 * d.val - i.val) y) =
+                (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d.val * B x y) ∧
           (∀ d₀ : ℕ, SmoothOfRelativeDimension d₀ (emptyToSpec k) →
-            ∀ (d : Fin (D + 1)) (n : ℕ), d.1 ≠ d₀ →
+            ∀ (d : Fin (D + 1)) (n : ℕ), d.val ≠ d₀ →
               Subsingleton (Vc d n) ∧ Subsingleton (Wc d n))) := by
   let K := AlgebraicClosure ℚ_[ℓ]
   have hempty_punit : IsEmpty (Spec (.of PUnit.{u + 1})) :=
@@ -833,7 +833,7 @@ theorem deligne_weil_ii_compact_support_base_case_empty
           rw [(emptyToSpec k).extensionPointCount_of_neZero m, ← Scheme.Hom.natCard_rationalPoint]
           have : IsEmpty ((emptyToSpec k).RationalPoint
               (ULift.{u} (FiniteField.Extension k (ringChar k) m))) :=
-            ⟨fun p ↦ hempty_punit.false (p.1 (IsLocalRing.closedPoint _))⟩
+            ⟨fun p ↦ hempty_punit.false (p.val (IsLocalRing.closedPoint _))⟩
           exact Nat.card_of_isEmpty, Nat.cast_zero, Fin.sum_univ_one]
     simp [zero_pow (show m ≠ 0 by omega)]
   · intro ι n α hα

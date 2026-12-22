@@ -48,6 +48,11 @@ boundary `frontier Ω` in `TauCeti.PDE`:
 * `TauCeti.PDE.IsCompactSmoothDomain.isStrictlyMeanConvex_union_of_disjoint`
 * `TauCeti.PDE.not_isConnected_frontier_closedBall_one`
 * `TauCeti.PDE.not_isConnected_frontier_union_closedBalls`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

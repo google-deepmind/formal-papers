@@ -48,6 +48,11 @@ of `PaperLib.Order.Lattice.PlanarLattice.Basic` and `PaperLib.Order.Extension.Li
   `PaperLib.Order.leftBoundary_m3TopPlanarDiagram`,
   `PaperLib.Order.rightBoundary_m3TopPlanarDiagram`, `PaperLib.Order.m3Top_czedli_lt_sup`,
   `PaperLib.Order.m3Top_inf_lt_czedli`.
+
+## References
+
+* G. Grätzer, *Atom-generated planar lattices*, arXiv:2104.13532 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 public section

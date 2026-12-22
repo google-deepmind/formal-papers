@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Module.Submodule.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Sum-Rank-Metric Codes, Singleton Bound, and Maximum Sum-Rank Distance Codes
@@ -50,6 +51,11 @@ This module develops the general theory of sum-rank-metric codes over arbitrary 
   `SumRankMetric.finrank_le_sumRankSingletonDim`, `SumRankMetric.IsMSRD`,
   `SumRankMetric.isMSRD_iff`, `SumRankMetric.IsMSRD.card_eq`: sum-rank Singleton bound and MSRD
   codes.
+
+## References
+
+* Hao Chen, *Linear MSRD codes with Various Matrix Sizes and Unrestricted Lengths*,
+  arXiv:2206.02330 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -60,58 +66,7 @@ namespace SumRankMetric
 
 section WeightAndDistance
 
-variable {ι : Type*} [Fintype ι] {μ ν : ι → Type*} [∀ i, Fintype (ν i)]
-
-private theorem matrix_rank_neg {R : Type*} [CommRing R] {m n : Type*} [Fintype n]
-    (A : Matrix m n R) : (-A).rank = A.rank := by
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
-  have hspan : Submodule.span R (Set.range (-A).col) = Submodule.span R (Set.range A.col) := by
-    apply le_antisymm
-    · refine Submodule.span_le.mpr ?_
-      rintro _ ⟨j, rfl⟩
-      have hcol : (-A).col j = -(A.col j) := by ext i; simp
-      rw [hcol]
-      exact Submodule.neg_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-    · refine Submodule.span_le.mpr ?_
-      rintro _ ⟨j, rfl⟩
-      have hcol : A.col j = -((-A).col j) := by ext i; simp
-      rw [hcol]
-      exact Submodule.neg_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-  rw [hspan]
-
-private theorem matrix_rank_add_le {F : Type*} [Field F] {m n : Type*} [Fintype n]
-    (A B : Matrix m n F) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols,
-    Matrix.rank_eq_finrank_span_cols]
-  let _ : Module.Finite F (Submodule.span F (Set.range A.col)) :=
-    Module.Finite.iff_fg.mpr (Submodule.fg_span (Set.finite_range _))
-  let _ : Module.Finite F (Submodule.span F (Set.range B.col)) :=
-    Module.Finite.iff_fg.mpr (Submodule.fg_span (Set.finite_range _))
-  have hsub : Submodule.span F (Set.range (A + B).col) ≤
-      Submodule.span F (Set.range A.col) ⊔ Submodule.span F (Set.range B.col) := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨j, rfl⟩
-    have hcol : (A + B).col j = A.col j + B.col j := by ext i; simp
-    rw [hcol]
-    exact Submodule.add_mem_sup (Submodule.subset_span ⟨j, rfl⟩)
-      (Submodule.subset_span ⟨j, rfl⟩)
-  have hadd := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span F (Set.range A.col)) (Submodule.span F (Set.range B.col))
-  exact (Submodule.finrank_mono hsub).trans (by omega)
-
-private theorem matrix_rank_eq_zero_iff {F : Type*} [Field F] {m n : Type*} [Fintype n]
-    (A : Matrix m n F) : A.rank = 0 ↔ A = 0 := by
-  let _ : Module.Finite F (Submodule.span F (Set.range A.col)) :=
-    Module.Finite.iff_fg.mpr (Submodule.fg_span (Set.finite_range _))
-  rw [Matrix.rank_eq_finrank_span_cols, Submodule.finrank_eq_zero, Submodule.span_eq_bot]
-  constructor
-  · intro h
-    ext i j
-    have hj := h (A.col j) ⟨j, rfl⟩
-    exact congr_fun hj i
-  · rintro rfl _ ⟨j, rfl⟩
-    ext i
-    simp
+variable {ι : Type*} [Fintype ι] {μ ν : ι → Type*}
 
 /-- The **sum-rank weight** $\mathrm{wt}_{sr}(x) = \sum_{i \in \iota} \mathrm{rank}(x_i)$ of a
 block matrix tuple $x \in \prod_{i \in \iota} M_{\mu_i \times \nu_i}(R)$. -/
@@ -129,28 +84,29 @@ theorem sumRankWeight_zero {R : Type*} [CommSemiring R] [Nontrivial R] :
   simp [sumRankWeight_def]
 
 @[simp, grind =]
-theorem sumRankWeight_neg {R : Type*} [CommRing R] (x : ∀ i : ι, Matrix (μ i) (ν i) R) :
+theorem sumRankWeight_neg {R : Type*} [CommRing R] [∀ i, Finite (ν i)]
+    (x : ∀ i : ι, Matrix (μ i) (ν i) R) :
     sumRankWeight (-x) = sumRankWeight x := by
-  simp [sumRankWeight_def, matrix_rank_neg]
+  simp [sumRankWeight_def, Matrix.rank_neg]
 
 /-- Triangle inequality for the sum-rank weight over a field. -/
-theorem sumRankWeight_add_le {F : Type*} [Field F]
+theorem sumRankWeight_add_le {F : Type*} [Field F] [∀ i, Finite (ν i)]
     (x y : ∀ i : ι, Matrix (μ i) (ν i) F) :
     sumRankWeight (x + y) ≤ sumRankWeight x + sumRankWeight y := by
   simp only [sumRankWeight_def, Pi.add_apply, ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun i _ ↦ matrix_rank_add_le (x i) (y i)
+  exact Finset.sum_le_sum fun i _ ↦ Matrix.rank_add_le (x i) (y i)
 
 /-- Over a field, `sumRankWeight x = 0` if and only if `x = 0`. -/
 @[simp, grind =]
-theorem sumRankWeight_eq_zero_iff {F : Type*} [Field F]
+theorem sumRankWeight_eq_zero_iff {F : Type*} [Field F] [∀ i, Finite (ν i)]
     (x : ∀ i : ι, Matrix (μ i) (ν i) F) :
     sumRankWeight x = 0 ↔ x = 0 := by
   simp only [sumRankWeight_def, Finset.sum_eq_zero_iff, Finset.mem_univ, forall_true_left,
-    matrix_rank_eq_zero_iff, funext_iff, Pi.zero_apply]
+    Matrix.rank_eq_zero_iff, funext_iff, Pi.zero_apply]
 
 /-- Upper bound on the sum-rank weight by the sum of block row/column dimensions. -/
 theorem sumRankWeight_le_sum_min_card {F : Type*} [Field F] [∀ i, Fintype (μ i)]
-    (x : ∀ i : ι, Matrix (μ i) (ν i) F) :
+    [∀ i, Fintype (ν i)] (x : ∀ i : ι, Matrix (μ i) (ν i) F) :
     sumRankWeight x ≤ ∑ i : ι, min (Fintype.card (μ i)) (Fintype.card (ν i)) := by
   refine Finset.sum_le_sum fun i _ ↦ ?_
   exact le_min (x i).rank_le_card_height (x i).rank_le_card_width
@@ -177,17 +133,19 @@ theorem sumRankDist_zero_right {R : Type*} [CommRing R] (x : ∀ i : ι, Matrix 
   simp [sumRankDist_def]
 
 @[simp]
-theorem sumRankDist_zero_left {R : Type*} [CommRing R] (x : ∀ i : ι, Matrix (μ i) (ν i) R) :
+theorem sumRankDist_zero_left {R : Type*} [CommRing R] [∀ i, Finite (ν i)]
+    (x : ∀ i : ι, Matrix (μ i) (ν i) R) :
     sumRankDist 0 x = sumRankWeight x := by
   simp [sumRankDist_def]
 
 /-- Symmetry of the sum-rank distance. -/
-theorem sumRankDist_comm {R : Type*} [CommRing R] (x y : ∀ i : ι, Matrix (μ i) (ν i) R) :
+theorem sumRankDist_comm {R : Type*} [CommRing R] [∀ i, Finite (ν i)]
+    (x y : ∀ i : ι, Matrix (μ i) (ν i) R) :
     sumRankDist x y = sumRankDist y x := by
   rw [sumRankDist_def, sumRankDist_def, ← neg_sub, sumRankWeight_neg]
 
 /-- Triangle inequality for the sum-rank distance over a field. -/
-theorem sumRankDist_triangle {F : Type*} [Field F]
+theorem sumRankDist_triangle {F : Type*} [Field F] [∀ i, Finite (ν i)]
     (x y z : ∀ i : ι, Matrix (μ i) (ν i) F) :
     sumRankDist x z ≤ sumRankDist x y + sumRankDist y z := by
   rw [sumRankDist_def, sumRankDist_def, sumRankDist_def, ← sub_add_sub_cancel x y z]
@@ -271,7 +229,7 @@ theorem le_minSumRankDist_iff_forall_ne_zero {F : Type*} [Field F]
     exact hall x hx hne
 
 /-- A nonzero linear sum-rank-metric code has positive minimum sum-rank distance. -/
-theorem minSumRankDist_pos_of_ne_bot {F : Type*} [Field F]
+theorem minSumRankDist_pos_of_ne_bot {F : Type*} [Field F] [∀ i, Finite (ν i)]
     {C : Submodule F (∀ i : ι, Matrix (μ i) (ν i) F)} (hC : C ≠ ⊥) :
     1 ≤ minSumRankDist (C : Set (∀ i : ι, Matrix (μ i) (ν i) F)) := by
   obtain ⟨x, hx, hne, hwt⟩ := exists_mem_ne_zero_weight_eq_minSumRankDist hC
@@ -281,7 +239,7 @@ theorem minSumRankDist_pos_of_ne_bot {F : Type*} [Field F]
 
 /-- Upper bound on the minimum sum-rank distance by the sum of block dimensions. -/
 theorem minSumRankDist_le_sum_min_card {F : Type*} [Field F] [∀ i, Fintype (μ i)]
-    {C : Submodule F (∀ i : ι, Matrix (μ i) (ν i) F)} (hC : C ≠ ⊥) :
+    [∀ i, Fintype (ν i)] {C : Submodule F (∀ i : ι, Matrix (μ i) (ν i) F)} (hC : C ≠ ⊥) :
     minSumRankDist (C : Set (∀ i : ι, Matrix (μ i) (ν i) F)) ≤
       ∑ i : ι, min (Fintype.card (μ i)) (Fintype.card (ν i)) := by
   obtain ⟨x, hx, hne, hwt⟩ := exists_mem_ne_zero_weight_eq_minSumRankDist hC
@@ -391,23 +349,24 @@ theorem existsUnique_block_decomp {t : ℕ} (n : Fin t → ℕ) {d : ℕ}
 /-- Auxiliary rank bound: a matrix whose rows at index `≥ δ` all vanish has rank at most `δ`. -/
 private theorem rank_le_of_row_eq_zero {F : Type*} [Field F] {r c : ℕ}
     (A : Matrix (Fin r) (Fin c) F) {δ : ℕ} (hδ : δ ≤ r)
-    (hzero : ∀ i : Fin r, δ ≤ i.1 → A i = 0) :
+    (hzero : ∀ i : Fin r, δ ≤ i.val → A i = 0) :
     A.rank ≤ δ := by
-  let B : Matrix (Fin δ) (Fin c) F := Matrix.of fun i k ↦ A ⟨i.1, Nat.lt_of_lt_of_le i.2 hδ⟩ k
-  let P : Matrix (Fin r) (Fin δ) F := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let B : Matrix (Fin δ) (Fin c) F := Matrix.of fun i k ↦ A ⟨i.val, Nat.lt_of_lt_of_le i.isLt hδ⟩ k
+  let P : Matrix (Fin r) (Fin δ) F := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   have hPB : P * B = A := by
     ext i k
     rw [Matrix.mul_apply]
     simp only [P, B, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-    by_cases hi : i.1 < δ
-    · rw [Finset.sum_eq_single ⟨i.1, hi⟩]
+    by_cases hi : i.val < δ
+    · rw [Finset.sum_eq_single ⟨i.val, hi⟩]
       · simp
       · intro b _ hb
-        have hne : i.1 ≠ b.1 := fun h ↦ hb (Fin.ext h.symm)
+        have hne : i.val ≠ b.val := fun h ↦ hb (Fin.ext h.symm)
         exact ite_eq_right hne
       · intro h
         exact (h (Finset.mem_univ _)).elim
-    · have h0 : ∑ b : Fin δ, (if i.1 = b.1 then A ⟨b.1, Nat.lt_of_lt_of_le b.2 hδ⟩ k else 0) = 0 :=
+    · have h0 : ∑ b : Fin δ, (if i.val =
+        b.val then A ⟨b.val, Nat.lt_of_lt_of_le b.isLt hδ⟩ k else 0) = 0 :=
         Finset.sum_eq_zero fun b _ ↦ ite_eq_right (by omega)
       simp [h0, congr_fun (hzero i (by omega)) k]
   rw [← hPB]
@@ -425,10 +384,10 @@ theorem finrank_le_sumRankSingletonDim {F : Type*} [Field F] {t : ℕ} {n m : Fi
       minSumRankDist (C : Set (∀ i : Fin t, Matrix (Fin (n i)) (Fin (m i)) F))) :
     Module.finrank F C ≤ sumRankSingletonDim n m j δ := by
   let Tail := Matrix (Fin (n j - δ)) (Fin (m j)) F ×
-    ∀ i : {i : Fin t // j < i}, Matrix (Fin (n i.1)) (Fin (m i.1)) F
+    ∀ i : {i : Fin t // j < i}, Matrix (Fin (n i.val)) (Fin (m i.val)) F
   let π : (∀ i : Fin t, Matrix (Fin (n i)) (Fin (m i)) F) →ₗ[F] Tail :=
     { toFun := fun x ↦
-        (Matrix.of fun r c ↦ x j ⟨δ + r.1, by omega⟩ c, fun i ↦ x i.1)
+        (Matrix.of fun r c ↦ x j ⟨δ + r.val, by omega⟩ c, fun i ↦ x i.val)
       map_add' := fun x y ↦ by
         ext <;> rfl
       map_smul' := fun a x ↦ by
@@ -442,10 +401,10 @@ theorem finrank_le_sumRankSingletonDim {F : Type*} [Field F] {t : ℕ} {n m : Fi
       Submodule.coe_eq_zero.not.mpr hx0
     have hwt_ge : ∑ i ∈ Finset.Iio j, n i + δ + 1 ≤
         sumRankWeight (x : ∀ i : Fin t, Matrix (Fin (n i)) (Fin (m i)) F) :=
-      hd.trans (minSumRankDist_le_weight_of_mem x.2 hx_ne)
+      hd.trans (minSumRankDist_le_weight_of_mem x.property hx_ne)
     have hsplit : sumRankWeight (x : ∀ i : Fin t, Matrix (Fin (n i)) (Fin (m i)) F) =
-        ∑ i ∈ Finset.Iio j, (x.1 i).rank + (x.1 j).rank +
-          ∑ i ∈ Finset.Ioi j, (x.1 i).rank := by
+        ∑ i ∈ Finset.Iio j, (x.val i).rank + (x.val j).rank +
+          ∑ i ∈ Finset.Ioi j, (x.val i).rank := by
       rw [sumRankWeight_def]
       have huniv : (Finset.univ : Finset (Fin t)) =
           Finset.Iio j ∪ insert j (Finset.Ioi j) := by
@@ -460,18 +419,18 @@ theorem finrank_le_sumRankSingletonDim {F : Type*} [Field F] {t : ℕ} {n m : Fi
         simp only [Finset.mem_Iio] at hi1
         simp only [Finset.mem_insert, Finset.mem_Ioi] at hi2
         omega
-    have hlt_j : ∑ i ∈ Finset.Iio j, (x.1 i).rank ≤ ∑ i ∈ Finset.Iio j, n i :=
-      Finset.sum_le_sum fun i _ ↦ by simpa using (x.1 i).rank_le_card_height
-    have heq_j : (x.1 j).rank ≤ δ := by
-      refine rank_le_of_row_eq_zero (x.1 j) hδ.le fun r hr ↦ ?_
+    have hlt_j : ∑ i ∈ Finset.Iio j, (x.val i).rank ≤ ∑ i ∈ Finset.Iio j, n i :=
+      Finset.sum_le_sum fun i _ ↦ by simpa using (x.val i).rank_le_card_height
+    have heq_j : (x.val j).rank ≤ δ := by
+      refine rank_le_of_row_eq_zero (x.val j) hδ.le fun r hr ↦ ?_
       ext c
-      have hrc := congr_fun (congr_fun (congr_arg Prod.fst hx) ⟨r.1 - δ, by omega⟩) c
+      have hrc := congr_fun (congr_fun (congr_arg Prod.fst hx) ⟨r.val - δ, by omega⟩) c
       dsimp [π] at hrc
-      have hidx : (⟨δ + (r.1 - δ), by omega⟩ : Fin (n j)) = r :=
+      have hidx : (⟨δ + (r.val - δ), by omega⟩ : Fin (n j)) = r :=
         Fin.ext (Nat.add_sub_of_le hr)
       rw [hidx] at hrc
       exact hrc
-    have hgt_j : ∑ i ∈ Finset.Ioi j, (x.1 i).rank = 0 := by
+    have hgt_j : ∑ i ∈ Finset.Ioi j, (x.val i).rank = 0 := by
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hi_eq := congr_fun (congr_arg Prod.snd hx) ⟨i, Finset.mem_Ioi.mp hi⟩
       dsimp [π] at hi_eq
@@ -485,7 +444,7 @@ theorem finrank_le_sumRankSingletonDim {F : Type*} [Field F] {t : ℕ} {n m : Fi
     rw [Module.finrank_prod, Module.finrank_matrix, Fintype.card_fin, Fintype.card_fin,
       Module.finrank_self, mul_one, Module.finrank_pi_fintype]
     simp only [Module.finrank_matrix, Fintype.card_fin, Module.finrank_self, mul_one]
-    have hsum : ∑ i : {i : Fin t // j < i}, n i.1 * m i.1 =
+    have hsum : ∑ i : {i : Fin t // j < i}, n i.val * m i.val =
         ∑ i ∈ Finset.Ioi j, n i * m i := by
       rw [← Finset.sum_coe_sort (Finset.Ioi j) (fun i ↦ n i * m i)]
       refine Finset.sum_equiv (Equiv.subtypeEquivRight fun i ↦ Finset.mem_Ioi.symm)

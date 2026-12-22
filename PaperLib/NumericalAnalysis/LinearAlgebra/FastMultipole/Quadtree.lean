@@ -74,6 +74,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `PaperLib.Quadtree.card_interactionList_le_twenty_seven`,
   `PaperLib.Quadtree.card_interactionList_of_parent_interior`,
   `PaperLib.Quadtree.card_interactionList_box_three_two_two`.
+
+## References
+
+* Guannan Hu, Sarah L. Dance, *Efficient computation of matrix-vector products with full
+  observation weighting matrices in data assimilation*, arXiv:2109.02091 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

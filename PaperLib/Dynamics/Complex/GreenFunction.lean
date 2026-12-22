@@ -5,6 +5,7 @@ public import PaperLib.Dynamics.Complex.Multiplier.Basin
 public import PaperLib.Dynamics.Polynomial.PostcriticallyFinite
 public import TauCeti.Analysis.Complex.PolynomialHull.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 
 /-!
@@ -37,6 +38,11 @@ zero/positivity loci, logarithmic pole asymptotics at $\infty$, and monomial eva
   `Polynomial.dynamicalGreen_eval`, `Polynomial.dynamicalGreen_polyIterate`,
   `Polynomial.IsLinearConjugacy.dynamicalGreen_eq`, `Polynomial.dynamicalGreen_eq_zero_iff`,
   `Polynomial.tendsto_dynamicalGreen_sub_log_norm`, `Polynomial.dynamicalGreen_X_pow`
+
+## References
+
+* Suzanne Boyd, Alexander J. Mitchell, *The Boundedness Locus and baby Mandelbrot sets for some
+  generalized McMullen maps*, arXiv:2206.10102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

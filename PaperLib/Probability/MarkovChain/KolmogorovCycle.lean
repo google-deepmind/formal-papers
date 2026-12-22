@@ -1,8 +1,11 @@
 module
 
-public import PaperLib.Probability.MarkovChain.PositiveRecurrence
+public import TauCeti.Probability.Kernel.Reachability
+public import TauCeti.Probability.MarkovChain.Examples.Cycle
 
+import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.MarkovChain.Invariant
 
 /-!
 # Kolmogorov's Cycle Criterion for Reversible Markov Chains
@@ -144,7 +147,7 @@ theorem IsChainWalk.exists_ofFn {x y : S} {γ : List S} (h : IsChainWalk x y γ)
     ∃ (m : ℕ) (z : Fin (m + 1) → S), γ = List.ofFn z ∧ z 0 = x ∧ z (Fin.last m) = y := by
   obtain ⟨hne, hhead, hlast⟩ := h
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (List.length_pos_iff.mpr hne).ne'
-  refine ⟨m, fun i ↦ γ[i.1]'(hm ▸ i.2), List.ext_getElem (by simp [hm]) fun _ _ hi₂ ↦
+  refine ⟨m, fun i ↦ γ[i.val]'(hm ▸ i.isLt), List.ext_getElem (by simp [hm]) fun _ _ hi₂ ↦
     (List.getElem_ofFn hi₂).symm, (List.head_eq_getElem_zero hne).symm.trans hhead, ?_⟩
   rw [← hlast, List.getLast_eq_getElem]
   simp [hm]
@@ -262,7 +265,7 @@ theorem walkWeight_le_one (κ : Kernel S S) [IsMarkovKernel κ] :
   | [] => le_rfl
   | [_] => le_rfl
   | x :: y :: rest => by
-    rw [walkWeight_cons_cons]; exact mul_le_one' prob_le_one (walkWeight_le_one κ (y :: rest))
+    rw [walkWeight_cons_cons]; exact mul_le_one prob_le_one (walkWeight_le_one κ (y :: rest))
 
 /-- Every reversed walk weight of a Markov kernel is bounded above by `1`. -/
 theorem revWalkWeight_le_one (κ : Kernel S S) [IsMarkovKernel κ] (γ : List S) :
@@ -466,7 +469,7 @@ theorem exists_isChainWalk_walkWeight_pos {κ : Kernel S S} {x y : S} (hxy : κ.
     subst hyx
     exact ⟨[x], isChainWalk_singleton_self x, by simp⟩
   | succ n ih =>
-    rw [Nat.add_comm n 1, pow_add_apply_singleton κ 1 n x y, pow_one,
+    rw [Nat.add_comm n 1, pow_add_apply_eq_tsum κ 1 n x {y}, pow_one,
       pos_iff_ne_zero, Ne, tsum_eq_zero_iff, not_forall] at hn
     obtain ⟨z, hz⟩ := hn
     obtain ⟨hxz, hzy⟩ := mul_ne_zero_iff.mp hz
@@ -501,9 +504,9 @@ theorem SatisfiesKolmogorovCycleAt.sigmaFinite_kolmogorovMeasure {κ : Kernel S 
     SigmaFinite (κ.kolmogorovMeasure x₀) := by
   obtain ⟨f, hf⟩ := (Set.countable_univ (α := S)).exists_surjective ⟨x₀, Set.mem_univ x₀⟩
   refine ⟨⟨{
-    set := fun n ↦ {(f n).1}
+    set := fun n ↦ {(f n).val}
     set_mem := fun _ ↦ trivial
-    finite := fun n ↦ (hK.kolmogorovMeasure_singleton_pos_and_lt_top (f n).1).2
+    finite := fun n ↦ (hK.kolmogorovMeasure_singleton_pos_and_lt_top (f n).val).2
     spanning := ?_ }⟩⟩
   ext y
   simp only [Set.mem_iUnion, Set.mem_singleton_iff, Set.mem_univ, iff_true]
@@ -625,7 +628,7 @@ theorem SatisfiesKolmogorovCycleAt.exists_isProbabilityMeasure_isReversible_iff 
   refine ⟨fun ⟨π, hprob, hrev⟩ ↦ ?_, fun hsum ↦ ?_⟩
   · have := hprob
     have hinv : κ.Invariant π := hrev.invariant
-    have hπ_pos : 0 < π {x₀} := hinv.apply_singleton_pos_of_isIrreducible x₀
+    have hπ_pos : 0 < π {x₀} := hinv.apply_singleton_pos x₀
     have hprop (y : S) : π {y} = π {x₀} * (κ.kolmogorovMeasure x₀) {y} := by
       obtain ⟨γ, hγ, hpos⟩ :=
         exists_isChainWalk_walkWeight_pos (isIrreducible_count_iff_forall_reaches.mp ‹_› x₀ y)
@@ -721,7 +724,7 @@ theorem cycleKernel_three_existsUnique_invariant_and_not_isReversible :
       (cycleKernel 3).Invariant (uniformOn (Set.univ : Set (Fin 3))) ∧
       ¬ (cycleKernel 3).IsReversible (uniformOn (Set.univ : Set (Fin 3))) ∧
       ¬ (cycleKernel 3).SatisfiesKolmogorovCycle :=
-  ⟨inferInstance, existsUnique_invariant_probabilityMeasure (cycleKernel 3),
+  ⟨inferInstance, existsUnique_invariant_probability (cycleKernel 3),
     cycleKernel_invariant_uniformOn 3, not_isReversible_cycleKernel_three_uniformOn,
     not_satisfiesKolmogorovCycle_cycleKernel_three⟩
 

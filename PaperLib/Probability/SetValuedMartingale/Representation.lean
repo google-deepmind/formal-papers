@@ -38,6 +38,11 @@ submartingales taking values in a separable real Hilbert space $H$:
 * `MeasureTheory.IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero`
 * `MeasureTheory.IsSetValuedSubmartingale.exists_extSetValuedItoIntegral_ae_eq`
 * `MeasureTheory.IsSetValuedSubmartingale.exists_setValuedItoIntegral_ae_eq`
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,13 +96,13 @@ theorem IsSetValuedMartingale.exists_extSetValuedItoIntegral_ae_eq [IsProbabilit
       ∀ t : ℝ≥0, M t =ᵐ[P] extSetValuedItoIntegral hB hc 𝒢 t := by
   have hex_f : ∀ f : martingaleSelectionsL2 M ℱ P,
       ∃ Z : ι → ℝ≥0 → Ω → H, (∀ i, HilbertBrownianIntegrable ℱ P (Z i)) ∧
-        ∀ t : ℝ≥0, f.1 t =ᵐ[P] fun ω ↦ (∫ ω', f.1 0 ω' ∂P) + hB.multiHilbertIto hc Z t ω :=
+        ∀ t : ℝ≥0, f.val t =ᵐ[P] fun ω ↦ (∫ ω', f.val 0 ω' ∂P) + hB.multiHilbertIto hc Z t ω :=
     fun f ↦ hB.exists_global_multiHilbertBrownianIntegrable_martingale_ae_eq
-      hc hmeas hnat (mem_martingaleSelectionsL2_iff.mp f.2).1
-      (mem_martingaleSelectionsL2_iff.mp f.2).2.1
+      hc hmeas hnat (mem_martingaleSelectionsL2_iff.mp f.property).1
+      (mem_martingaleSelectionsL2_iff.mp f.property).2.1
   choose Zf hZf_bi hZf_ae using hex_f
   let 𝒢 : Set (H × (ι → ℝ≥0 → Ω → H)) :=
-    Set.range fun f : martingaleSelectionsL2 M ℱ P ↦ (∫ ω', f.1 0 ω' ∂P, Zf f)
+    Set.range fun f : martingaleSelectionsL2 M ℱ P ↦ (∫ ω', f.val 0 ω' ∂P, Zf f)
   have hMS_ne : (martingaleSelectionsL2 M ℱ P).Nonempty := by
     obtain ⟨ξ₀, hξ₀⟩ := (hM_ib 0).lpSelections_nonempty (ℱ.le 0)
     obtain ⟨f₀, hf₀_mart, _, hf₀_lp, hf₀_mem⟩ :=
@@ -117,7 +122,7 @@ theorem IsSetValuedMartingale.exists_extSetValuedItoIntegral_ae_eq [IsProbabilit
     ext u
     constructor
     · rintro ⟨_, ⟨f, rfl⟩, hu⟩
-      exact ⟨f.1, f.2, hu.trans (hZf_ae f t).symm⟩
+      exact ⟨f.val, f.property, hu.trans (hZf_ae f t).symm⟩
     · rintro ⟨f, hf, hu⟩
       exact ⟨(∫ ω', f 0 ω' ∂P, Zf ⟨f, hf⟩), ⟨⟨f, hf⟩, rfl⟩, hu.trans (hZf_ae ⟨f, hf⟩ t)⟩
   have hsel_eq : lpSelections (ℱ t) P 2 (M t) =
@@ -146,10 +151,10 @@ theorem IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero [IsProba
       ∀ t : ℝ≥0, M t =ᵐ[P] setValuedItoIntegral hB hc G t := by
   have hex_f : ∀ f : martingaleSelectionsL2 M ℱ P,
       ∃ Z : ι → ℝ≥0 → Ω → H, (∀ i, HilbertBrownianIntegrable ℱ P (Z i)) ∧
-        ∀ t : ℝ≥0, f.1 t =ᵐ[P] fun ω ↦ (∫ ω', f.1 0 ω' ∂P) + hB.multiHilbertIto hc Z t ω :=
+        ∀ t : ℝ≥0, f.val t =ᵐ[P] fun ω ↦ (∫ ω', f.val 0 ω' ∂P) + hB.multiHilbertIto hc Z t ω :=
     fun f ↦ hB.exists_global_multiHilbertBrownianIntegrable_martingale_ae_eq
-      hc hmeas hnat (mem_martingaleSelectionsL2_iff.mp f.2).1
-      (mem_martingaleSelectionsL2_iff.mp f.2).2.1
+      hc hmeas hnat (mem_martingaleSelectionsL2_iff.mp f.property).1
+      (mem_martingaleSelectionsL2_iff.mp f.property).2.1
   choose Zf hZf_bi hZf_ae using hex_f
   let G : Set (ι → ℝ≥0 → Ω → H) := Set.range Zf
   have hMS_ne : (martingaleSelectionsL2 M ℱ P).Nonempty := by
@@ -164,10 +169,10 @@ theorem IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero [IsProba
   have hG_int : ∀ Z ∈ G, ∀ i, HilbertBrownianIntegrable ℱ P (Z i) := by
     rintro _ ⟨f, rfl⟩
     exact hZf_bi f
-  have hmean_zero : ∀ f : martingaleSelectionsL2 M ℱ P, (∫ ω', f.1 0 ω' ∂P) = 0 := by
+  have hmean_zero : ∀ f : martingaleSelectionsL2 M ℱ P, (∫ ω', f.val 0 ω' ∂P) = 0 := by
     intro f
-    have hf0_ae : f.1 0 =ᵐ[P] fun _ ↦ (0 : H) := by
-      filter_upwards [(mem_martingaleSelectionsL2_iff.mp f.2).2.2 0, hM0] with ω hmem h0
+    have hf0_ae : f.val 0 =ᵐ[P] fun _ ↦ (0 : H) := by
+      filter_upwards [(mem_martingaleSelectionsL2_iff.mp f.property).2.2 0, hM0] with ω hmem h0
       rw [h0, mem_singleton_iff] at hmem
       exact hmem
     rw [integral_congr_ae hf0_ae, integral_zero]
@@ -178,7 +183,7 @@ theorem IsSetValuedMartingale.exists_setValuedItoIntegral_ae_eq_of_zero [IsProba
     ext u
     constructor
     · rintro ⟨_, ⟨f, rfl⟩, hu⟩
-      refine ⟨f.1, f.2, hu.trans ?_⟩
+      refine ⟨f.val, f.property, hu.trans ?_⟩
       filter_upwards [hZf_ae f t] with ω hω
       rw [hω, hmean_zero f, zero_add]
     · rintro ⟨f, hf, hu⟩
@@ -276,7 +281,7 @@ theorem IsSetValuedSubmartingale.exists_extSetValuedItoIntegral_ae_eq [IsProbabi
         (isDecomposable_lpSelections (ℱ.le t) (F t))
       rintro u ⟨_, ⟨idx, rfl⟩, hu⟩
       have hu_M : (u : Ω → H) =ᵐ[P] M idx t := hu.trans (hZidx_ae idx t).symm
-      refine ⟨((hM_mart idx).1 t).aestronglyMeasurable.congr hu_M.symm, ?_⟩
+      refine ⟨((hM_mart idx).stronglyAdapted t).aestronglyMeasurable.congr hu_M.symm, ?_⟩
       filter_upwards [hu_M, hM_mem idx t] with ω h1 h2
       rwa [h1]
   exact extSetValuedItoIntegral_unique_ae hB hc h𝒢_ne h𝒢_int t (hF.1 t) hsel_eq
@@ -368,7 +373,7 @@ theorem IsSetValuedSubmartingale.exists_setValuedItoIntegral_ae_eq [IsProbabilit
       have hu_M : (u : Ω → H) =ᵐ[P] M idx t := by
         filter_upwards [hu, hZidx_ae idx t] with ω h1 h2
         rw [h1, h2, hmean_zero idx, zero_add]
-      refine ⟨((hM_mart idx).1 t).aestronglyMeasurable.congr hu_M.symm, ?_⟩
+      refine ⟨((hM_mart idx).stronglyAdapted t).aestronglyMeasurable.congr hu_M.symm, ?_⟩
       filter_upwards [hu_M, hM_mem idx t] with ω h1 h2
       rwa [h1]
   have hsel_set : lpSelections (ℱ t) P 2 (F t) =

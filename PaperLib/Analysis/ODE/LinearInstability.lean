@@ -8,6 +8,8 @@ public import PaperLib.Analysis.ODE.LocalStability
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 public import PaperLib.Analysis.ODE.RouthHurwitz
 
+import TauCeti.Analysis.ODE.Gronwall
+
 /-!
 # Cubic Anti-Hurwitz Criteria, Shifted Chetaev Forms, and Poincaré–Lyapunov Instability
 
@@ -65,6 +67,12 @@ equilibrium instability theorem under standard Lean axioms:
 * `ODE.spiralSaddleJacobian`, `ODE.spiralSaddleSystem`, `ODE.hopfBoundaryJacobian`,
   `ODE.hopfBoundarySystem`, `ODE.not_isLyapunovStable_spiralSaddleSystem_witness`,
   `ODE.isLyapunovStable_hopfBoundarySystem_sharpness_witness`.
+
+## References
+
+* Murad Banaji, Balázs Boros, Josef Hofbauer, *The smallest bimolecular mass-action system with
+  a vertical Andronov-Hopf bifurcation*, arXiv:2210.06119 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -518,8 +526,9 @@ private lemma not_isLyapunovStable_chetaev_block
     exact mul_pos (sq_pos_of_pos hs) (hL₂.chetaevQuadratic_inr_pos L₁ he₂_ne)
   let T : ℝ := (C * ε ^ 2 / W 0) / (2 * μ)
   have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hnegW_cont hnegW_deriv hnegW_ineq hT
-  rw [sub_zero, neg_neg] at hgron
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hnegW_cont hnegW_deriv
+    hnegW_ineq hT
+  rw [sub_zero, neg_mul (2 * μ), neg_neg] at hgron
   have hWT_up : W T ≤ C * ε ^ 2 :=
     ((le_abs_self (W T)).trans (hW_up (y T))).trans
       (mul_le_mul_of_nonneg_left

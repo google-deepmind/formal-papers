@@ -443,7 +443,7 @@ theorem sum_bernoulliWeight_indepSets_le {n a : ℕ} {p : ℝ} (hp₁ : p ≤ 1)
       Real.exp (- p * (a : ℝ) * ((a - 1 : ℕ) : ℝ) / 2) := calc
     (1 - p) ^ (a.choose 2) ≤ (Real.exp (-p)) ^ (a.choose 2) :=
       pow_le_pow_left₀ (sub_nonneg.mpr hp₁) (Real.one_sub_le_exp_neg p) _
-    _ = Real.exp ((a.choose 2 : ℝ) * (-p)) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((a.choose 2 : ℝ) * (-p)) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp (- p * (a : ℝ) * ((a - 1 : ℕ) : ℝ) / 2) := by
       congr 1; rw [cast_choose_two_nat_sub]; ring
   exact mul_le_mul hchoose hexp (pow_nonneg (sub_nonneg.mpr hp₁) _) (by positivity)
@@ -583,7 +583,7 @@ private lemma quantitative_indepSets_lt_half {g k t u M n a : ℕ} {p : ℝ}
   have h_na_exp : (n : ℝ) ^ a * Real.exp (- ((a : ℝ) * ((t : ℝ) / 2))) < 1 / 2 := by
     have hexp_pow : Real.exp (- ((a : ℝ) * ((t : ℝ) / 2))) =
         (Real.exp ((t : ℝ) / 2))⁻¹ ^ a := by
-      rw [← Real.exp_neg, ← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_neg, ← Real.exp_natCast_mul]; congr 1; ring
     rw [hexp_pow, ← mul_pow]
     have hbase_le : (n : ℝ) * (Real.exp ((t : ℝ) / 2))⁻¹ ≤ 1 / 2 := by
       rw [← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]; linarith

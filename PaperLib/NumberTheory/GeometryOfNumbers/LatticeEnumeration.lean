@@ -50,6 +50,11 @@ distribution, mean, and variance of squared subspace projections of uniform unit
   `ProbabilityTheory.integral_norm_starProjection_sq_uniformSphereMeasure_euclidean`,
   `ProbabilityTheory.variance_norm_starProjection_sq_uniformSphereMeasure_euclidean`,
   `ProbabilityTheory.HasLaw.norm_starProjection_sq_uniformSphereMeasure`.
+
+## References
+
+* Seungki Kim, Phong Q. Nguyen, *On counterexamples to the Mertens conjecture*, arXiv:2502.21021
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,11 +69,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The subspace of `E` spanned by the first `k` vectors `{b j | j < k}` of an indexed family
 `b : Fin d → E`. -/
 def prefixSubmodule {d : ℕ} (b : Fin d → E) (k : ℕ) : Submodule ℝ E :=
-  Submodule.span ℝ {x | ∃ j : Fin d, j.1 < k ∧ b j = x}
+  Submodule.span ℝ {x | ∃ j : Fin d, j.val < k ∧ b j = x}
 
 /-- Definitional equality unfolding `ZLattice.prefixSubmodule`. -/
 theorem prefixSubmodule_def {d : ℕ} (b : Fin d → E) (k : ℕ) :
-    prefixSubmodule b k = Submodule.span ℝ {x | ∃ j : Fin d, j.1 < k ∧ b j = x} := by rfl
+    prefixSubmodule b k = Submodule.span ℝ {x | ∃ j : Fin d, j.val < k ∧ b j = x} := by rfl
 
 /-- Every prefix submodule of a finite indexed family `b : Fin d → E` is finite-dimensional over
 `ℝ` (hence complete and admitting orthogonal projections in arbitrary inner product spaces). -/
@@ -79,7 +84,7 @@ instance instFiniteDimensionalPrefixSubmodule {d : ℕ} (b : Fin d → E) (k : �
 
 @[simp]
 theorem prefixSubmodule_zero {d : ℕ} (b : Fin d → E) : prefixSubmodule b 0 = ⊥ := by
-  rw [prefixSubmodule_def, show {x | ∃ j : Fin d, j.1 < 0 ∧ b j = x} = ∅ by ext; simp,
+  rw [prefixSubmodule_def, show {x | ∃ j : Fin d, j.val < 0 ∧ b j = x} = ∅ by ext; simp,
     Submodule.span_empty]
 
 /-- Monotonicity of `ZLattice.prefixSubmodule` in the cutoff index `k`. -/
@@ -89,7 +94,7 @@ theorem prefixSubmodule_mono {d : ℕ} (b : Fin d → E) {k₁ k₂ : ℕ} (hk :
   exact Submodule.span_mono fun _ ⟨j, hj, hbj⟩ ↦ ⟨j, hj.trans_le hk, hbj⟩
 
 /-- Every basis vector `b j` with `j < k` belongs to `prefixSubmodule b k`. -/
-theorem mem_prefixSubmodule_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ} (hj : j.1 < k) :
+theorem mem_prefixSubmodule_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ} (hj : j.val < k) :
     b j ∈ prefixSubmodule b k := by
   rw [prefixSubmodule_def]; exact Submodule.subset_span ⟨j, hj, rfl⟩
 
@@ -97,7 +102,7 @@ theorem mem_prefixSubmodule_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : �
 theorem prefixSubmodule_eq_span_range_of_le {d : ℕ} (b : Fin d → E) {k : ℕ} (hk : d ≤ k) :
     prefixSubmodule b k = Submodule.span ℝ (Set.range b) := by
   rw [prefixSubmodule_def]; congr 1; ext x; simp only [Set.mem_ofPred_eq, Set.mem_range]
-  exact exists_congr fun j ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨j.2.trans_le hk, h⟩⟩
+  exact exists_congr fun j ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨j.isLt.trans_le hk, h⟩⟩
 
 @[simp]
 theorem prefixSubmodule_self {d : ℕ} (b : Fin d → E) :
@@ -107,32 +112,32 @@ theorem prefixSubmodule_self {d : ℕ} (b : Fin d → E) :
 /-- The prefix submodule spanned by `{b j | j < k}` coincides with the span of the first `k`
 Gram–Schmidt vectors `{gsoVec b j | j < k}`. -/
 theorem prefixSubmodule_eq_span_gsoVec {d : ℕ} (b : Fin d → E) (k : ℕ) :
-    prefixSubmodule b k = Submodule.span ℝ {x | ∃ j : Fin d, j.1 < k ∧ gsoVec b j = x} := by
+    prefixSubmodule b k = Submodule.span ℝ {x | ∃ j : Fin d, j.val < k ∧ gsoVec b j = x} := by
   rcases eq_or_ne k 0 with rfl | hk0
   · rw [prefixSubmodule_zero,
-      show {x | ∃ j : Fin d, j.1 < 0 ∧ gsoVec b j = x} = ∅ by ext; simp, Submodule.span_empty]
+      show {x | ∃ j : Fin d, j.val < 0 ∧ gsoVec b j = x} = ∅ by ext; simp, Submodule.span_empty]
   · by_cases hkd : k < d
-    · have h1 : {x | ∃ j : Fin d, j.1 < k ∧ b j = x} = b '' Set.Iio (⟨k, hkd⟩ : Fin d) := by
+    · have h1 : {x | ∃ j : Fin d, j.val < k ∧ b j = x} = b '' Set.Iio (⟨k, hkd⟩ : Fin d) := by
         ext x; simp [Fin.lt_def]
-      have h2 : {x | ∃ j : Fin d, j.1 < k ∧ gsoVec b j = x} =
+      have h2 : {x | ∃ j : Fin d, j.val < k ∧ gsoVec b j = x} =
           gsoVec b '' Set.Iio (⟨k, hkd⟩ : Fin d) := by ext x; simp [Fin.lt_def]
       rw [prefixSubmodule_def, h1, h2, funext (gsoVec_def b)]
       exact (InnerProductSpace.span_gramSchmidt_Iio ℝ b ⟨k, hkd⟩).symm
     · have hdk : d ≤ k := Nat.le_of_not_lt hkd
-      have h2 : {x | ∃ j : Fin d, j.1 < k ∧ gsoVec b j = x} = Set.range (gsoVec b) := by
+      have h2 : {x | ∃ j : Fin d, j.val < k ∧ gsoVec b j = x} = Set.range (gsoVec b) := by
         ext x; simp only [Set.mem_ofPred_eq, Set.mem_range]
-        exact exists_congr fun j ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨j.2.trans_le hdk, h⟩⟩
+        exact exists_congr fun j ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨j.isLt.trans_le hdk, h⟩⟩
       rw [prefixSubmodule_eq_span_range_of_le b hdk, h2, funext (gsoVec_def b)]
       exact (InnerProductSpace.span_gramSchmidt ℝ b).symm
 
 /-- Every Gram–Schmidt vector `gsoVec b j` with `j < k` belongs to `prefixSubmodule b k`. -/
 theorem gsoVec_mem_prefixSubmodule_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ}
-    (hj : j.1 < k) : gsoVec b j ∈ prefixSubmodule b k := by
+    (hj : j.val < k) : gsoVec b j ∈ prefixSubmodule b k := by
   rw [prefixSubmodule_eq_span_gsoVec]; exact Submodule.subset_span ⟨j, hj, rfl⟩
 
 /-- Every Gram–Schmidt vector `gsoVec b i` with `k ≤ i` lies in `(prefixSubmodule b k)ᗮ`. -/
 theorem gsoVec_mem_orthogonal_prefixSubmodule {d : ℕ} (b : Fin d → E) {i : Fin d} {k : ℕ}
-    (hik : k ≤ i.1) : gsoVec b i ∈ (prefixSubmodule b k)ᗮ := by
+    (hik : k ≤ i.val) : gsoVec b i ∈ (prefixSubmodule b k)ᗮ := by
   rw [Submodule.mem_orthogonal]; intro u hu; rw [prefixSubmodule_eq_span_gsoVec] at hu
   induction hu using Submodule.span_induction with
   | mem x hx =>
@@ -143,8 +148,8 @@ theorem gsoVec_mem_orthogonal_prefixSubmodule {d : ℕ} (b : Fin d → E) {i : F
   | smul _ _ _ hx => rw [inner_smul_left, hx, mul_zero]
 
 private lemma prefixSubmodule_succ_eq_sup {d : ℕ} (b : Fin d → E) (k : Fin d) :
-    prefixSubmodule b (k.1 + 1) = prefixSubmodule b k.1 ⊔ (ℝ ∙ gsoVec b k) := by
-  rw [prefixSubmodule_eq_span_gsoVec b (k.1 + 1), prefixSubmodule_eq_span_gsoVec b k.1,
+    prefixSubmodule b (k.val + 1) = prefixSubmodule b k.val ⊔ (ℝ ∙ gsoVec b k) := by
+  rw [prefixSubmodule_eq_span_gsoVec b (k.val + 1), prefixSubmodule_eq_span_gsoVec b k.val,
     ← Submodule.span_union]
   congr 1; ext x; simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_singleton_iff]
   refine ⟨fun ⟨j, hj, hx⟩ ↦ ?_, fun h ↦ ?_⟩
@@ -153,7 +158,7 @@ private lemma prefixSubmodule_succ_eq_sup {d : ℕ} (b : Fin d → E) (k : Fin d
     · exact Or.inr (hx.symm.trans (congrArg (gsoVec b) (Fin.ext heq)))
   · rcases h with ⟨j, hj, rfl⟩ | rfl
     · exact ⟨j, Nat.lt_succ_of_lt hj, rfl⟩
-    · exact ⟨k, Nat.lt_succ_self k.1, rfl⟩
+    · exact ⟨k, Nat.lt_succ_self k.val, rfl⟩
 
 /-- Orthogonal projection onto the orthogonal complement `(prefixSubmodule b k)ᗮ` of the span of
 the first `k` vectors of `b`. -/
@@ -183,12 +188,12 @@ theorem projOrthoCompl_eq_zero_of_mem_prefixSubmodule {d : ℕ} {b : Fin d → E
   rw [projOrthoCompl_def]; exact Submodule.starProjection_orthogonal_apply_eq_zero hx
 
 /-- Every basis vector `b j` with `j < k` is annihilated by `projOrthoCompl b k`. -/
-theorem projOrthoCompl_apply_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ} (hj : j.1 < k) :
+theorem projOrthoCompl_apply_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ} (hj : j.val < k) :
     projOrthoCompl b k (b j) = 0 :=
   projOrthoCompl_eq_zero_of_mem_prefixSubmodule (mem_prefixSubmodule_of_lt b hj)
 
 /-- Every Gram–Schmidt vector `gsoVec b i` with `k ≤ i` is fixed by `projOrthoCompl b k`. -/
-theorem projOrthoCompl_gsoVec_of_le {d : ℕ} (b : Fin d → E) {i : Fin d} {k : ℕ} (hik : k ≤ i.1) :
+theorem projOrthoCompl_gsoVec_of_le {d : ℕ} (b : Fin d → E) {i : Fin d} {k : ℕ} (hik : k ≤ i.val) :
     projOrthoCompl b k (gsoVec b i) = gsoVec b i := by
   rw [projOrthoCompl_def]
   exact Submodule.starProjection_eq_self_iff.mpr (gsoVec_mem_orthogonal_prefixSubmodule b hik)
@@ -202,14 +207,14 @@ theorem projOrthoCompl_idempotent {d : ℕ} (b : Fin d → E) (k : ℕ) (x : E) 
 
 /-- For every `j < k`, `projOrthoCompl b k x` is orthogonal to `b j`. -/
 theorem inner_projOrthoCompl_eq_zero_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ}
-    (hj : j.1 < k) (x : E) : inner ℝ (projOrthoCompl b k x) (b j) = 0 := by
+    (hj : j.val < k) (x : E) : inner ℝ (projOrthoCompl b k x) (b j) = 0 := by
   rw [projOrthoCompl_def, real_inner_comm]
   exact (Submodule.mem_orthogonal (prefixSubmodule b k) _).mp
     ((prefixSubmodule b k)ᗮ.starProjection_apply_mem x) (b j) (mem_prefixSubmodule_of_lt b hj)
 
 /-- For every `j < k`, `projOrthoCompl b k x` is orthogonal to `gsoVec b j`. -/
 theorem inner_projOrthoCompl_gsoVec_eq_zero_of_lt {d : ℕ} (b : Fin d → E) {j : Fin d} {k : ℕ}
-    (hj : j.1 < k) (x : E) : inner ℝ (projOrthoCompl b k x) (gsoVec b j) = 0 := by
+    (hj : j.val < k) (x : E) : inner ℝ (projOrthoCompl b k x) (gsoVec b j) = 0 := by
   rw [projOrthoCompl_def, real_inner_comm]
   exact (Submodule.mem_orthogonal (prefixSubmodule b k) _).mp
     ((prefixSubmodule b k)ᗮ.starProjection_apply_mem x) (gsoVec b j)
@@ -232,37 +237,38 @@ theorem norm_projOrthoCompl_le_of_le {d : ℕ} (b : Fin d → E) {k₁ k₂ : �
     hcomp ▸ (prefixSubmodule b k₂)ᗮ.norm_starProjection_apply_le (projOrthoCompl b k₁ x)
 
 private lemma starProjection_prefixSubmodule_succ {d : ℕ} (b : Fin d → E) (k : Fin d) (x : E) :
-    (prefixSubmodule b (k.1 + 1)).starProjection x =
-      (prefixSubmodule b k.1).starProjection x + (ℝ ∙ gsoVec b k).starProjection x := by
-  set p := (prefixSubmodule b k.1).starProjection x
+    (prefixSubmodule b (k.val + 1)).starProjection x =
+      (prefixSubmodule b k.val).starProjection x + (ℝ ∙ gsoVec b k).starProjection x := by
+  set p := (prefixSubmodule b k.val).starProjection x
   set q := (ℝ ∙ gsoVec b k).starProjection x
-  have hp_mem : p ∈ prefixSubmodule b k.1 := (prefixSubmodule b k.1).starProjection_apply_mem x
+  have hp_mem : p ∈ prefixSubmodule b k.val := (prefixSubmodule b k.val).starProjection_apply_mem x
   have hq_mem : q ∈ ℝ ∙ gsoVec b k := (ℝ ∙ gsoVec b k).starProjection_apply_mem x
-  have hgk_ortho : gsoVec b k ∈ (prefixSubmodule b k.1)ᗮ :=
+  have hgk_ortho : gsoVec b k ∈ (prefixSubmodule b k.val)ᗮ :=
     gsoVec_mem_orthogonal_prefixSubmodule b le_rfl
-  have hq_ortho : q ∈ (prefixSubmodule b k.1)ᗮ := by
+  have hq_ortho : q ∈ (prefixSubmodule b k.val)ᗮ := by
     rcases Submodule.mem_span_singleton.mp hq_mem with ⟨r, hr⟩
     exact hr ▸ Submodule.smul_mem _ r hgk_ortho
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
     (prefixSubmodule_succ_eq_sup b k ▸ Submodule.add_mem_sup hp_mem hq_mem) fun y hy ↦ ?_
   rw [prefixSubmodule_succ_eq_sup, Submodule.mem_sup] at hy
   rcases hy with ⟨u, hu, w, hw, rfl⟩
-  have hw_ortho : w ∈ (prefixSubmodule b k.1)ᗮ := by
+  have hw_ortho : w ∈ (prefixSubmodule b k.val)ᗮ := by
     rcases Submodule.mem_span_singleton.mp hw with ⟨r, hr⟩
     exact hr ▸ Submodule.smul_mem _ r hgk_ortho
   have h1 : inner ℝ (x - (p + q)) u = 0 := by
     have hqu : inner ℝ q u = 0 := by rw [real_inner_comm]; exact hq_ortho u hu
     rw [show x - (p + q) = (x - p) - q by abel, inner_sub_left,
-      (prefixSubmodule b k.1).starProjection_inner_eq_zero x u hu, hqu, sub_zero]
+      (prefixSubmodule b k.val).starProjection_inner_eq_zero x u hu, hqu, sub_zero]
   have h2 : inner ℝ (x - (p + q)) w = 0 := by
     rw [show x - (p + q) = (x - q) - p by abel, inner_sub_left,
       (ℝ ∙ gsoVec b k).starProjection_inner_eq_zero x w hw, hw_ortho p hp_mem, sub_zero]
   rw [inner_add_right, h1, h2, add_zero]
 
 private lemma projOrthoCompl_eq_smul_gsoVec_add_succ {d : ℕ} (b : Fin d → E) (k : Fin d) (x : E) :
-    projOrthoCompl b k.1 x =
-      (inner ℝ x (gsoVec b k) / ‖gsoVec b k‖ ^ 2) • gsoVec b k + projOrthoCompl b (k.1 + 1) x := by
-  rw [projOrthoCompl_apply b k.1 x, projOrthoCompl_apply b (k.1 + 1) x,
+    projOrthoCompl b k.val x =
+      (inner ℝ x (gsoVec b k) / ‖gsoVec b k‖ ^ 2) • gsoVec b k + projOrthoCompl b (k.val +
+          1) x := by
+  rw [projOrthoCompl_apply b k.val x, projOrthoCompl_apply b (k.val + 1) x,
     starProjection_prefixSubmodule_succ b k x, Submodule.starProjection_singleton,
     RCLike.ofReal_real_eq_id, id_eq, real_inner_comm (gsoVec b k) x]; abel
 
@@ -304,9 +310,9 @@ independent family `b`:
 `π_k((∑ j, v_j b_j) - t) = (v_k - c_k) b_k* + π_{k+1}((∑ j, v_j b_j) - t)`. -/
 theorem projOrthoCompl_sub_eq_add_succ {d : ℕ} {b : Fin d → E} (hb : LinearIndependent ℝ b)
     (t : E) (v : Fin d → ℤ) (k : Fin d) :
-    projOrthoCompl b k.1 ((∑ j : Fin d, (v j : ℝ) • b j) - t) =
+    projOrthoCompl b k.val ((∑ j : Fin d, (v j : ℝ) • b j) - t) =
       ((v k : ℝ) - enumCenter b t v k) • gsoVec b k +
-        projOrthoCompl b (k.1 + 1) ((∑ j : Fin d, (v j : ℝ) • b j) - t) := by
+        projOrthoCompl b (k.val + 1) ((∑ j : Fin d, (v j : ℝ) • b j) - t) := by
   rw [projOrthoCompl_eq_smul_gsoVec_add_succ b k]; congr 2
   rw [inner_sub_left, sub_div, sum_inner, Finset.sum_div]
   have hsum : ∑ j : Fin d, inner ℝ ((v j : ℝ) • b j) (gsoVec b k) / ‖gsoVec b k‖ ^ 2 =
@@ -328,13 +334,14 @@ independent family `b`:
 `enumResidualSq b t v k = enumResidualSq b t v (k + 1) + (v_k - c_k)² ‖b_k*‖²`. -/
 theorem enumResidualSq_eq_add_sq_mul {d : ℕ} {b : Fin d → E} (hb : LinearIndependent ℝ b)
     (t : E) (v : Fin d → ℤ) (k : Fin d) :
-    enumResidualSq b t v k.1 =
-      enumResidualSq b t v (k.1 + 1) + ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2 := by
-  rw [enumResidualSq_def b t v k.1, projOrthoCompl_sub_eq_add_succ hb t v k, norm_add_sq_real]
+    enumResidualSq b t v k.val =
+      enumResidualSq b t v (k.val + 1) +
+          ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2 := by
+  rw [enumResidualSq_def b t v k.val, projOrthoCompl_sub_eq_add_succ hb t v k, norm_add_sq_real]
   have horth : inner ℝ (((v k : ℝ) - enumCenter b t v k) • gsoVec b k)
-      (projOrthoCompl b (k.1 + 1) ((∑ j : Fin d, (v j : ℝ) • b j) - t)) = 0 := by
+      (projOrthoCompl b (k.val + 1) ((∑ j : Fin d, (v j : ℝ) • b j) - t)) = 0 := by
     rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm,
-      inner_projOrthoCompl_gsoVec_eq_zero_of_lt b (Nat.lt_succ_self k.1), mul_zero]
+      inner_projOrthoCompl_gsoVec_eq_zero_of_lt b (Nat.lt_succ_self k.val), mul_zero]
   rw [horth, mul_zero, add_zero, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, ← enumResidualSq_def,
     add_comm]
 
@@ -370,19 +377,19 @@ theorem norm_sub_sq_eq_norm_projOrthoCompl_sq_add_sum {d : ℕ} {b : Fin d → E
         ∑ k : Fin d, ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2 := by
   suffices h : ∀ m : ℕ, m ≤ d →
       enumResidualSq b t v 0 = enumResidualSq b t v m +
-        ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ k.1 < m),
+        ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ k.val < m),
           ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2 by
     have hd := h d le_rfl
     rwa [enumResidualSq_zero, enumResidualSq_self,
-      show Finset.univ.filter (fun k : Fin d ↦ k.1 < d) = Finset.univ by ext k; simp] at hd
+      show Finset.univ.filter (fun k : Fin d ↦ k.val < d) = Finset.univ by ext k; simp] at hd
   intro m hm
   induction m with
   | zero => simp
   | succ m ih =>
     let km : Fin d := ⟨m, hm⟩
     rw [ih (Nat.le_of_succ_le hm), enumResidualSq_eq_add_sq_mul hb t v km]
-    have hfilt : Finset.univ.filter (fun k : Fin d ↦ k.1 < m + 1) =
-        insert km (Finset.univ.filter (fun k : Fin d ↦ k.1 < m)) := by
+    have hfilt : Finset.univ.filter (fun k : Fin d ↦ k.val < m + 1) =
+        insert km (Finset.univ.filter (fun k : Fin d ↦ k.val < m)) := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff, km]; omega
     rw [hfilt, Finset.sum_insert (by simp [km])]; ring
@@ -393,26 +400,26 @@ theorem norm_sub_sq_eq_norm_projOrthoCompl_sq_add_sum {d : ℕ} {b : Fin d → E
 projected residuals onto `(prefixSubmodule b k)ᗮ` have norm at most `R (d - 1 - k)` for all `k`. -/
 def cylinderPruningSet {d : ℕ} (b : Fin d → E) (t : E) (R : Fin d → ℝ) : Set (Fin d → ℤ) :=
   {v | ∀ k : Fin d,
-    ‖projOrthoCompl b k.1 ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤ R ⟨d - 1 - k.1, by omega⟩}
+    ‖projOrthoCompl b k.val ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤ R ⟨d - 1 - k.val, by omega⟩}
 
 /-- Definitional equality unfolding `ZLattice.cylinderPruningSet`. -/
 theorem cylinderPruningSet_def {d : ℕ} (b : Fin d → E) (t : E) (R : Fin d → ℝ) :
     cylinderPruningSet b t R = {v | ∀ k : Fin d,
-      ‖projOrthoCompl b k.1 ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤
-        R ⟨d - 1 - k.1, by omega⟩} := by rfl
+      ‖projOrthoCompl b k.val ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤
+        R ⟨d - 1 - k.val, by omega⟩} := by rfl
 
 /-- Membership characterization for `ZLattice.cylinderPruningSet`. -/
 theorem mem_cylinderPruningSet_iff {d : ℕ} (b : Fin d → E) (t : E) (R : Fin d → ℝ) (v : Fin d → ℤ) :
     v ∈ cylinderPruningSet b t R ↔ ∀ k : Fin d,
-      ‖projOrthoCompl b k.1 ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤
-        R ⟨d - 1 - k.1, by omega⟩ := by rfl
+      ‖projOrthoCompl b k.val ((∑ j : Fin d, (v j : ℝ) • b j) - t)‖ ≤
+        R ⟨d - 1 - k.val, by omega⟩ := by rfl
 
 /-- For nonnegative pruning radii `R ≥ 0`, membership in `cylinderPruningSet b t R` is equivalent
 to the squared residual bounds `enumResidualSq b t v k ≤ R (d - 1 - k)²`. -/
 theorem mem_cylinderPruningSet_iff_enumResidualSq_le {d : ℕ} (b : Fin d → E) (t : E)
     {R : Fin d → ℝ} (hR : ∀ j : Fin d, 0 ≤ R j) (v : Fin d → ℤ) :
     v ∈ cylinderPruningSet b t R ↔
-      ∀ k : Fin d, enumResidualSq b t v k.1 ≤ R ⟨d - 1 - k.1, by omega⟩ ^ 2 := by
+      ∀ k : Fin d, enumResidualSq b t v k.val ≤ R ⟨d - 1 - k.val, by omega⟩ ^ 2 := by
   rw [mem_cylinderPruningSet_iff]; refine forall_congr' fun k ↦ ?_
   rw [enumResidualSq_def, ← sq_le_sq₀ (norm_nonneg _) (hR _)]
 
@@ -421,20 +428,20 @@ theorem mem_cylinderPruningSet_iff_enumResidualSq_le {d : ℕ} (b : Fin d → E)
 theorem abs_sub_enumCenter_le_of_mem_cylinderPruningSet {d : ℕ} {b : Fin d → E}
     (hb : LinearIndependent ℝ b) {t : E} {R : Fin d → ℝ} {v : Fin d → ℤ}
     (hv : v ∈ cylinderPruningSet b t R) (k : Fin d) :
-    |(v k : ℝ) - enumCenter b t v k| ≤ R ⟨d - 1 - k.1, by omega⟩ / ‖gsoVec b k‖ := by
+    |(v k : ℝ) - enumCenter b t v k| ≤ R ⟨d - 1 - k.val, by omega⟩ / ‖gsoVec b k‖ := by
   have hk := (mem_cylinderPruningSet_iff b t R v).mp hv k
-  have hR0 : 0 ≤ R ⟨d - 1 - k.1, by omega⟩ := (norm_nonneg _).trans hk
+  have hR0 : 0 ≤ R ⟨d - 1 - k.val, by omega⟩ := (norm_nonneg _).trans hk
   have hnorm_pos : 0 < ‖gsoVec b k‖ := norm_pos_iff.mpr (gsoVec_ne_zero hb k)
   rw [le_div_iff₀ hnorm_pos]
   have hsq : (|(v k : ℝ) - enumCenter b t v k| * ‖gsoVec b k‖) ^ 2 ≤
-      R ⟨d - 1 - k.1, by omega⟩ ^ 2 := by
+      R ⟨d - 1 - k.val, by omega⟩ ^ 2 := by
     rw [mul_pow, sq_abs]
     calc ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2
-        ≤ enumResidualSq b t v (k.1 + 1) +
+        ≤ enumResidualSq b t v (k.val + 1) +
             ((v k : ℝ) - enumCenter b t v k) ^ 2 * ‖gsoVec b k‖ ^ 2 :=
-          le_add_of_nonneg_left (enumResidualSq_nonneg b t v (k.1 + 1))
-      _ = enumResidualSq b t v k.1 := (enumResidualSq_eq_add_sq_mul hb t v k).symm
-      _ ≤ R ⟨d - 1 - k.1, by omega⟩ ^ 2 :=
+          le_add_of_nonneg_left (enumResidualSq_nonneg b t v (k.val + 1))
+      _ = enumResidualSq b t v k.val := (enumResidualSq_eq_add_sq_mul hb t v k).symm
+      _ ≤ R ⟨d - 1 - k.val, by omega⟩ ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) hk 2
   exact (sq_le_sq₀ (mul_nonneg (abs_nonneg _) hnorm_pos.le) hR0).mp hsq
 
@@ -443,27 +450,27 @@ family `b : Fin d → E`, target `t : E`, and radius profile `R : Fin d → ℝ`
 `cylinderPruningSet b t R` of integer coefficient vectors is finite. -/
 theorem finite_cylinderPruningSet {d : ℕ} {b : Fin d → E} (hb : LinearIndependent ℝ b)
     (t : E) (R : Fin d → ℝ) : (cylinderPruningSet b t R).Finite := by
-  let tailRestr (m : ℕ) (v : Fin d → ℤ) : {j : Fin d // m ≤ j.1} → ℤ := fun j ↦ v j.1
+  let tailRestr (m : ℕ) (v : Fin d → ℤ) : {j : Fin d // m ≤ j.val} → ℤ := fun j ↦ v j.val
   suffices htail : ∀ n : ℕ, n ≤ d → (tailRestr (d - n) '' cylinderPruningSet b t R).Finite by
     have h0 := htail d le_rfl; rw [Nat.sub_self] at h0
     exact Set.Finite.of_finite_image h0 fun v₁ _ v₂ _ heq ↦
-      funext fun j ↦ congr_fun heq ⟨j, Nat.zero_le j.1⟩
+      funext fun j ↦ congr_fun heq ⟨j, Nat.zero_le j.val⟩
   intro n hn
   induction n with
   | zero =>
     rw [Nat.sub_zero]
-    have : IsEmpty {j : Fin d // d ≤ j.1} := ⟨fun ⟨j, hj⟩ ↦ Nat.not_lt.mpr hj j.2⟩
+    have : IsEmpty {j : Fin d // d ≤ j.val} := ⟨fun ⟨j, hj⟩ ↦ Nat.not_lt.mpr hj j.isLt⟩
     exact Set.toFinite _
   | succ n ih =>
     set m := d - (n + 1)
     let km : Fin d := ⟨m, by omega⟩
     have hS : (tailRestr (m + 1) '' cylinderPruningSet b t R).Finite :=
       (by omega : d - n = m + 1) ▸ ih (Nat.le_of_succ_le hn)
-    let uExt (u : {j : Fin d // m + 1 ≤ j.1} → ℤ) : Fin d → ℤ :=
-      fun j ↦ if hj : m + 1 ≤ j.1 then u ⟨j, hj⟩ else 0
-    let B : ℝ := max 0 (R ⟨d - 1 - km.1, by omega⟩ / ‖gsoVec b km‖)
-    let consTail (u : {j : Fin d // m + 1 ≤ j.1} → ℤ) (z : ℤ) : {j : Fin d // m ≤ j.1} → ℤ :=
-      fun j ↦ if hj : m + 1 ≤ j.1.1 then u ⟨j.1, hj⟩ else z
+    let uExt (u : {j : Fin d // m + 1 ≤ j.val} → ℤ) : Fin d → ℤ :=
+      fun j ↦ if hj : m + 1 ≤ j.val then u ⟨j, hj⟩ else 0
+    let B : ℝ := max 0 (R ⟨d - 1 - km.val, by omega⟩ / ‖gsoVec b km‖)
+    let consTail (u : {j : Fin d // m + 1 ≤ j.val} → ℤ) (z : ℤ) : {j : Fin d // m ≤ j.val} → ℤ :=
+      fun j ↦ if hj : m + 1 ≤ j.val.val then u ⟨j.val, hj⟩ else z
     have hfin : (⋃ u ∈ tailRestr (m + 1) '' cylinderPruningSet b t R,
         consTail u '' Set.Icc ⌊enumCenter b t (uExt u) km - B⌋
           ⌈enumCenter b t (uExt u) km + B⌉).Finite :=
@@ -473,7 +480,7 @@ theorem finite_cylinderPruningSet {d : ℕ} {b : Fin d → E} (hb : LinearIndepe
     refine Set.mem_biUnion ⟨v, hv, rfl⟩ ⟨v km, ?_, ?_⟩
     · have hcenter : enumCenter b t v km = enumCenter b t (uExt (tailRestr (m + 1) v)) km :=
         enumCenter_congr_of_Ioi b t fun j hj ↦ by
-          have hmj : m + 1 ≤ j.1 := hj; dsimp only [uExt, tailRestr]; rw [dite_eq_left hmj]
+          have hmj : m + 1 ≤ j.val := hj; dsimp only [uExt, tailRestr]; rw [dite_eq_left hmj]
       have habs : |(v km : ℝ) - enumCenter b t (uExt (tailRestr (m + 1) v)) km| ≤ B := by
         rw [← hcenter]
         exact (abs_sub_enumCenter_le_of_mem_cylinderPruningSet hb hv km).trans (le_max_right _ _)
@@ -784,7 +791,7 @@ nontrivial subspace `W` of a finite-dimensional real inner product space `E`
 on the unit sphere of `E` has the `Beta(finrank ℝ W / 2, (finrank ℝ E - finrank ℝ W) / 2)` law. -/
 theorem map_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < Module.finrank ℝ E) :
-    (uniformSphereMeasure E).map (fun u ↦ ‖W.starProjection u.1‖ ^ 2) =
+    (uniformSphereMeasure E).map (fun u ↦ ‖W.starProjection u.val‖ ^ 2) =
       betaMeasure ((Module.finrank ℝ W : ℝ) / 2)
         (((Module.finrank ℝ E - Module.finrank ℝ W : ℕ) : ℝ) / 2) := by
   classical
@@ -795,20 +802,20 @@ theorem map_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
   let bWc : OrthonormalBasis (Fin (d - k)) ℝ Wᗮ :=
     (stdOrthonormalBasis ℝ Wᗮ).reindex (finCongr hk_compl)
   let v : Fin d → E := fun j ↦
-    if hj : j.1 < k then (bW ⟨j.1, hj⟩ : E) else (bWc ⟨j.1 - k, by omega⟩ : E)
+    if hj : j.val < k then (bW ⟨j.val, hj⟩ : E) else (bWc ⟨j.val - k, by omega⟩ : E)
   have hv_ortho : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]; intro i j; dsimp only [v]
-    by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
+    by_cases hi : i.val < k <;> by_cases hj : j.val < k
     · simp only [hi, hj, ↓reduceDIte]; rw [← W.coe_inner, orthonormal_iff_ite.mp bW.orthonormal]
       simp [Fin.ext_iff]
-    · have hne : i.1 ≠ j.1 := by omega
+    · have hne : i.val ≠ j.val := by omega
       simp only [hi, hj, ↓reduceDIte, Fin.ext_iff, hne, ↓reduceIte]
-      exact (Submodule.mem_orthogonal W _).mp (bWc _).2 _ (bW _).2
-    · have hne : i.1 ≠ j.1 := by omega
+      exact (Submodule.mem_orthogonal W _).mp (bWc _).property _ (bW _).property
+    · have hne : i.val ≠ j.val := by omega
       simp only [hi, hj, ↓reduceDIte, Fin.ext_iff, hne, ↓reduceIte]; rw [real_inner_comm]
-      exact (Submodule.mem_orthogonal W _).mp (bWc _).2 _ (bW _).2
+      exact (Submodule.mem_orthogonal W _).mp (bWc _).property _ (bW _).property
     · simp only [hi, hj, ↓reduceDIte]; rw [← Wᗮ.coe_inner, orthonormal_iff_ite.mp bWc.orthonormal]
-      have hiff : (⟨i.1 - k, by omega⟩ : Fin (d - k)) = ⟨j.1 - k, by omega⟩ ↔ i = j := by
+      have hiff : (⟨i.val - k, by omega⟩ : Fin (d - k)) = ⟨j.val - k, by omega⟩ ↔ i = j := by
         simp only [Fin.ext_iff]; omega
       simp [hiff]
   let b : OrthonormalBasis (Fin d) ℝ E :=
@@ -824,12 +831,12 @@ theorem map_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
     rw [hmap, ← bW.coe_toBasis, bW.toBasis.span_eq, Submodule.map_top, Submodule.range_subtype]
   have hW_orthonormal : Orthonormal ℝ (fun i : Fin k ↦ (bW i : E)) :=
     W.subtypeₗᵢ.orthonormal_comp_iff.mpr bW.orthonormal
-  let s : Finset (Fin d) := Finset.univ.filter fun j : Fin d ↦ j.1 < k
+  let s : Finset (Fin d) := Finset.univ.filter fun j : Fin d ↦ j.val < k
   have hs_card : s.card = k := by
-    have heq : s = Finset.map ⟨fun i : Fin k ↦ ⟨i.1, i.2.trans hW_lt⟩,
+    have heq : s = Finset.map ⟨fun i : Fin k ↦ ⟨i.val, i.isLt.trans hW_lt⟩,
         fun i₁ i₂ h ↦ Fin.ext (Fin.mk.inj h)⟩ Finset.univ := by
       ext j; simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-      exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+      exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
     rw [heq, Finset.card_map, Finset.card_fin]
   have hsc_card : sᶜ.card = d - k := by rw [Finset.card_compl, Fintype.card_fin, hs_card]
   have hs_ne : s.Nonempty := Finset.card_pos.mp (hs_card ▸ hW_pos)
@@ -838,16 +845,16 @@ theorem map_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
     rw [hW_orthonormal.norm_starProjection_sq_eq_sum hW_span x]
     simp only [Real.norm_eq_abs, sq_abs]
     have hbij : ∑ i : Fin k, (inner ℝ (bW i : E) x) ^ 2 = ∑ j ∈ s, (inner ℝ (b j) x) ^ 2 := by
-      refine Finset.sum_bij (fun (i : Fin k) _ ↦ (⟨i.1, i.2.trans hW_lt⟩ : Fin d))
-        (fun i _ ↦ by simp [s, i.2]) (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
-        fun i _ ↦ by rw [hb_apply]; simp [v, i.2]
+      refine Finset.sum_bij (fun (i : Fin k) _ ↦ (⟨i.val, i.isLt.trans hW_lt⟩ : Fin d))
+        (fun i _ ↦ by simp [s, i.isLt]) (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
+        (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+        fun i _ ↦ by rw [hb_apply]; simp [v, i.isLt]
     rw [hbij]; exact Finset.sum_congr rfl fun j _ ↦ by rw [b.repr_apply_apply]
   let g : sphere (0 : E) 1 → sphere (0 : EuclideanSpace ℝ (Fin d)) 1 :=
     Subtype.map b.repr fun x hx ↦ by simpa using hx
   have hg_meas : Measurable g := b.repr.continuous.measurable.subtype_map _
-  have hcomp : (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.1‖ ^ 2) =
-      (fun w : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ ∑ j ∈ s, (w.1 j) ^ 2) ∘ g := by
+  have hcomp : (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.val‖ ^ 2) =
+      (fun w : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ ∑ j ∈ s, (w.val j) ^ 2) ∘ g := by
     ext u; simp [g, hnorm_eq]
   rw [hcomp, ← Measure.map_map (by fun_prop) hg_meas, b.repr.map_uniformSphereMeasure,
     map_sum_sq_uniformSphereMeasure hs_ne hsc_ne, hs_card, hsc_card]
@@ -857,13 +864,13 @@ and `finrank ℝ W < finrank ℝ E`, the spherical mean of `‖W.starProjection 
 `finrank ℝ W / finrank ℝ E`. -/
 theorem integral_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < Module.finrank ℝ E) :
-    ∫ u : sphere (0 : E) 1, ‖W.starProjection u.1‖ ^ 2 ∂uniformSphereMeasure E =
+    ∫ u : sphere (0 : E) 1, ‖W.starProjection u.val‖ ^ 2 ∂uniformSphereMeasure E =
       (Module.finrank ℝ W : ℝ) / (Module.finrank ℝ E : ℝ) := by
   have hα : 0 < (Module.finrank ℝ W : ℝ) / 2 := by positivity
   have hβ : 0 < (((Module.finrank ℝ E - Module.finrank ℝ W : ℕ) : ℝ) / 2) := by
     have : 0 < Module.finrank ℝ E - Module.finrank ℝ W := Nat.sub_pos_of_lt hW_lt; positivity
   have hmap := map_norm_starProjection_sq_uniformSphereMeasure W hW_pos hW_lt
-  have hmeas : Measurable (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.1‖ ^ 2) := by fun_prop
+  have hmeas : Measurable (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.val‖ ^ 2) := by fun_prop
   have hid := integral_id_betaMeasure hα hβ
   rw [← hmap, integral_map (f := fun x : ℝ ↦ x) hmeas.aemeasurable
     measurable_id.aestronglyMeasurable] at hid
@@ -877,7 +884,7 @@ theorem integral_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ 
 `2 * finrank ℝ W * (finrank ℝ E - finrank ℝ W) / ((finrank ℝ E)² * (finrank ℝ E + 2))`. -/
 theorem variance_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ E)
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < Module.finrank ℝ E) :
-    Var[fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.1‖ ^ 2; uniformSphereMeasure E] =
+    Var[fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.val‖ ^ 2; uniformSphereMeasure E] =
       2 * (Module.finrank ℝ W : ℝ) * ((Module.finrank ℝ E - Module.finrank ℝ W : ℕ) : ℝ) /
         ((Module.finrank ℝ E : ℝ) ^ 2 * ((Module.finrank ℝ E : ℝ) + 2)) := by
   have hα : 0 < (Module.finrank ℝ W : ℝ) / 2 := by positivity
@@ -885,7 +892,7 @@ theorem variance_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ 
     have : 0 < Module.finrank ℝ E - Module.finrank ℝ W := Nat.sub_pos_of_lt hW_lt; positivity
   have hd_pos : 0 < (Module.finrank ℝ E : ℝ) := by exact_mod_cast lt_trans hW_pos hW_lt
   have hmap := map_norm_starProjection_sq_uniformSphereMeasure W hW_pos hW_lt
-  have hmeas : Measurable (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.1‖ ^ 2) := by fun_prop
+  have hmeas : Measurable (fun u : sphere (0 : E) 1 ↦ ‖W.starProjection u.val‖ ^ 2) := by fun_prop
   have hvar := variance_id_betaMeasure hα hβ
   rw [← hmap, variance_map measurable_id.aemeasurable hmeas.aemeasurable] at hvar
   simpa only [Function.id_comp] using hvar.trans <| by
@@ -899,7 +906,7 @@ theorem variance_norm_starProjection_sq_uniformSphereMeasure (W : Submodule ℝ 
 theorem map_norm_starProjection_sq_uniformSphereMeasure_euclidean {n : ℕ}
     (W : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < n) :
-    (uniformSphereMeasure (EuclideanSpace ℝ (Fin n))).map (fun u ↦ ‖W.starProjection u.1‖ ^ 2) =
+    (uniformSphereMeasure (EuclideanSpace ℝ (Fin n))).map (fun u ↦ ‖W.starProjection u.val‖ ^ 2) =
       betaMeasure ((Module.finrank ℝ W : ℝ) / 2) (((n - Module.finrank ℝ W : ℕ) : ℝ) / 2) := by
   simpa only [finrank_euclideanSpace_fin] using map_norm_starProjection_sq_uniformSphereMeasure W
     hW_pos (by simpa only [finrank_euclideanSpace_fin] using hW_lt)
@@ -910,7 +917,7 @@ theorem map_norm_orthogonalProjectionOnto_sq_uniformSphereMeasure_euclidean {n :
     (W : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < n) :
     (uniformSphereMeasure (EuclideanSpace ℝ (Fin n))).map
-        (fun u ↦ ‖W.orthogonalProjectionOnto u.1‖ ^ 2) =
+        (fun u ↦ ‖W.orthogonalProjectionOnto u.val‖ ^ 2) =
       betaMeasure ((Module.finrank ℝ W : ℝ) / 2) (((n - Module.finrank ℝ W : ℕ) : ℝ) / 2) := by
   exact map_norm_starProjection_sq_uniformSphereMeasure_euclidean W hW_pos hW_lt
 
@@ -918,7 +925,7 @@ theorem map_norm_orthogonalProjectionOnto_sq_uniformSphereMeasure_euclidean {n :
 theorem integral_norm_starProjection_sq_uniformSphereMeasure_euclidean {n : ℕ}
     (W : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < n) :
-    ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖W.starProjection u.1‖ ^ 2
+    ∫ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ‖W.starProjection u.val‖ ^ 2
         ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) = (Module.finrank ℝ W : ℝ) / (n : ℝ) := by
   simpa only [finrank_euclideanSpace_fin] using integral_norm_starProjection_sq_uniformSphereMeasure
     W hW_pos (by simpa only [finrank_euclideanSpace_fin] using hW_lt)
@@ -928,7 +935,7 @@ theorem integral_norm_starProjection_sq_uniformSphereMeasure_euclidean {n : ℕ}
 theorem variance_norm_starProjection_sq_uniformSphereMeasure_euclidean {n : ℕ}
     (W : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (hW_pos : 0 < Module.finrank ℝ W) (hW_lt : Module.finrank ℝ W < n) :
-    Var[fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ ‖W.starProjection u.1‖ ^ 2;
+    Var[fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ ‖W.starProjection u.val‖ ^ 2;
         uniformSphereMeasure (EuclideanSpace ℝ (Fin n))] =
       2 * (Module.finrank ℝ W : ℝ) * ((n - Module.finrank ℝ W : ℕ) : ℝ) /
         ((n : ℝ) ^ 2 * ((n : ℝ) + 2)) := by
@@ -945,7 +952,7 @@ theorem HasLaw.norm_starProjection_sq_uniformSphereMeasure
     {U : Ω → sphere (0 : E) 1} (hU : HasLaw U (uniformSphereMeasure E) P)
     (W : Submodule ℝ E) (hW_pos : 0 < Module.finrank ℝ W)
     (hW_lt : Module.finrank ℝ W < Module.finrank ℝ E) :
-    HasLaw (fun ω ↦ ‖W.starProjection (U ω).1‖ ^ 2)
+    HasLaw (fun ω ↦ ‖W.starProjection (U ω).val‖ ^ 2)
       (betaMeasure ((Module.finrank ℝ W : ℝ) / 2)
         (((Module.finrank ℝ E - Module.finrank ℝ W : ℕ) : ℝ) / 2)) P :=
   (HasLaw.mk (by fun_prop)

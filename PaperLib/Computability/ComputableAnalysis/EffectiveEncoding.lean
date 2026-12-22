@@ -49,6 +49,11 @@ Reusable effective-encoding, binary-tree compactness, and c.e.-enumeration infra
   `exists_not_isBinaryTree`.
 - `exists_computable_injective_range_of_rePred_infinite`,
   `exists_computable_injective_not_computablePred_range`.
+
+## References
+
+* Alexander I. Bufetov, Gabriel Nivasch, Fedor Pakhomov, *Generalized fusible numbers and their
+  ordinals*, arXiv:2205.11017 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -838,24 +843,24 @@ theorem IsBinaryTree.nonempty_infinitePaths {T : Set (List Bool)}
     (hT : IsBinaryTree T) (hinf : T.Infinite) : (infinitePaths T).Nonempty := by
   classical
   let ExtInf (u : List Bool) : Prop := {v ∈ T | u <+: v}.Infinite
-  let nextBit (u : {w : List Bool // ExtInf w}) : Bool := !decide (ExtInf (u.1 ++ [false]))
+  let nextBit (u : {w : List Bool // ExtInf w}) : Bool := !decide (ExtInf (u.val ++ [false]))
   let nextNode (u : {w : List Bool // ExtInf w}) : {w : List Bool // ExtInf w} :=
-    if h : ExtInf (u.1 ++ [false]) then ⟨u.1 ++ [false], h⟩
-    else ⟨u.1 ++ [true],
-      (IsBinaryTree.infinite_extensions_append_false_or_true u.2).resolve_left h⟩
+    if h : ExtInf (u.val ++ [false]) then ⟨u.val ++ [false], h⟩
+    else ⟨u.val ++ [true],
+      (IsBinaryTree.infinite_extensions_append_false_or_true u.property).resolve_left h⟩
   have hroot : ExtInf [] := by simpa [ExtInf] using hinf
   let nodeSeq (n : ℕ) : {w : List Bool // ExtInf w} := nextNode^[n] ⟨[], hroot⟩
   let X (n : ℕ) : Bool := nextBit (nodeSeq n)
-  have hstep (n : ℕ) : (nodeSeq (n + 1)).1 = (nodeSeq n).1 ++ [X n] := by
+  have hstep (n : ℕ) : (nodeSeq (n + 1)).val = (nodeSeq n).val ++ [X n] := by
     dsimp only [nodeSeq, X]; rw [Function.iterate_succ_apply']
     dsimp only [nextNode, nextBit]; split_ifs with h <;> simp [h]
-  have hofFn (n : ℕ) : List.ofFn (fun i : Fin n ↦ X i) = (nodeSeq n).1 := by
+  have hofFn (n : ℕ) : List.ofFn (fun i : Fin n ↦ X i) = (nodeSeq n).val := by
     induction n with
     | zero => rfl
     | succ n ih =>
       simp only [List.ofFn_succ', Fin.val_castSucc, Fin.val_last, List.concat_eq_append, ih, hstep]
   refine ⟨X, mem_infinitePaths_iff.mpr fun n ↦ ?_⟩
-  rw [hofFn]; exact hT.mem_of_infinite_extensions (nodeSeq n).2
+  rw [hofFn]; exact hT.mem_of_infinite_extensions (nodeSeq n).property
 
 private lemma isClosed_levelCylinder (T : Set (List Bool)) (n : ℕ) :
     IsClosed {X : ℕ → Bool | List.ofFn (fun i : Fin n ↦ X i) ∈ T} := by

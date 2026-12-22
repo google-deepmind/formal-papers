@@ -83,6 +83,8 @@ structural, metric, tree-hull, and closed-form properties under standard Lean ax
 - W. Goddard and O. R. Oellermann, *Distance in Graphs*, in *Structural Analysis of Complex
   Networks*, Birkhäuser, 2011, 49–72. DOI: `10.1007/978-0-8176-4789-6_3`.
 - R. Diestel, *Graph Theory*, 5th ed., Springer, 2017. DOI: `10.1007/978-3-662-53622-3`.
+* Ali Azimi, R. B. Bapat, Shivani Goel, *Steiner distance matrix of caterpillar graphs*,
+  arXiv:2108.12798 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -155,7 +157,7 @@ private theorem ncard_edgeSet_add_one_of_isSubtree {G : SimpleGraph V} {H : G.Su
 private theorem connected_map {G : SimpleGraph V} {G' : SimpleGraph W} (f : G →g G')
     {K : G.Subgraph} (hconn : K.Connected) : (K.map f).Connected := by
   let φ : K.coe →g (K.map f).coe :=
-    { toFun := fun v ↦ ⟨f v.1, ⟨v.1, v.2, rfl⟩⟩
+    { toFun := fun v ↦ ⟨f v.val, ⟨v.val, v.property, rfl⟩⟩
       map_rel' := fun hab ↦ ⟨_, _, hab, rfl, rfl⟩ }
   rw [Subgraph.connected_iff]
   refine ⟨⟨?_⟩, hconn.nonempty.image f⟩
@@ -506,7 +508,7 @@ theorem steinerDist_pathGraph_coe {m : ℕ} (S : Finset (Fin m)) (hS : S.Nonempt
   have hS_sub : (S : Set (Fin m)) ⊆ (hT.pathSubgraph a b).verts := by
     intro x hx
     rw [hT.mem_verts_pathSubgraph_iff]
-    exact Walk.mem_support_hasse_of_ge_of_le (Fin m) (hT.uniquePath a b)
+    exact Walk.mem_support_hasse_of_ge_of_le (hT.uniquePath a b)
       (S.min'_le x hx) (S.le_max' x hx)
   have hhull_S : (pathGraph m).subtreeHull (S : Set (Fin m)) = hT.pathSubgraph a b := by
     refine le_antisymm (subtreeHull_le_of_isSubtree (hT.isSubtree_pathSubgraph a b) hS_sub) ?_

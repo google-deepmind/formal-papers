@@ -21,6 +21,11 @@ universal off-diagonal kernel separation.
   `IsInterpolatingSet.inv_sq_le_one_sub_norm_inner_sq`,
   `IsInterpolatingSet.norm_inner_sq_le_one_sub_inv_sq`,
   `exists_sampling_and_interpolating_witness_finTwo`.
+
+## References
+
+* Christopher Felder, Trieu Le, *Analogues of Finite Blaschke Products as Inner Functions*,
+  arXiv:2105.01766 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -299,8 +304,8 @@ theorem exists_sampling_and_interpolating_witness_finTwo :
     exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsub))
   have hortho : Orthonormal ℂ (fun x : ({0} : Set (Fin 2)) ↦ normKerFun H1 x) :=
     ⟨fun x ↦ norm_normKerFun (hker_ne x), fun x y hxy ↦
-      (hxy (Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans
-        (Set.mem_singleton_iff.mp y.2).symm))).elim⟩
+      (hxy (Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+        (Set.mem_singleton_iff.mp y.property).symm))).elim⟩
   let hb : HilbertBasis ({0} : Set (Fin 2)) ℂ H1 :=
     HilbertBasis.mkOfOrthogonalEqBot hortho <| (Submodule.eq_bot_iff _).mpr fun f hf ↦ by
       have hf0 : f 0 = 0 := by

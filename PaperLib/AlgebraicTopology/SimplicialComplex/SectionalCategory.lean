@@ -30,6 +30,11 @@ subcomplexes remain valid initial objects even over empty ambient vertex types.
   `simplicialLSCatENat_eq_zero_iff`, `simplicialLSCatENat_eq_of_sameStrongHomotopyType`,
   `simplicialLSCatENat_le_discreteTCENat`, `discreteTCENat_le_simplicialLSCatENat_prod`,
   `IsFinite.exists_hasLSCatCover`, `IsFinite.exists_hasDiscreteTCCover_of_isConnected`.
+
+## References
+
+* Ameneh Babaee, Hanieh Mirebrahimi, Hamid Torabi, Soheila Fahimi, *On Targeted Complexity of
+  Discrete Motion*, arXiv:2508.07052 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -798,10 +803,10 @@ theorem IsFinite.exists_hasLSCatCover (hK : K.IsFinite) : ∃ n, K.HasLSCatCover
     have hpos : 0 < F.card := Finset.card_pos.mpr ⟨{v₀}, hfin.mem_toFinset.mpr hv₀⟩
     have hcard : F.card - 1 + 1 = F.card := Nat.sub_add_cancel hpos
     let e : Fin (F.card - 1 + 1) → F := fun i ↦ F.equivFin.symm (Fin.cast hcard i)
-    refine ⟨F.card - 1, fun i ↦ simplex (e i).1, fun σ hσ ↦ ?_, fun i ↦ ?_⟩
+    refine ⟨F.card - 1, fun i ↦ simplex (e i).val, fun σ hσ ↦ ?_, fun i ↦ ?_⟩
     · refine ⟨Fin.cast hcard.symm (F.equivFin ⟨σ, hfin.mem_toFinset.mpr hσ⟩), ?_⟩
       simpa [e] using self_mem_simplex.mpr (K.isRelLowerSet_faces hσ).1
-    · exact isCategoricalSubcomplex_of_mem_faces (hfin.mem_toFinset.mp (e i).2)
+    · exact isCategoricalSubcomplex_of_mem_faces (hfin.mem_toFinset.mp (e i).property)
 
 /-- Every finite complex has finite simplicial Lusternik--Schnirelmann category. -/
 theorem IsFinite.simplicialLSCatENat_lt_top (hK : K.IsFinite) : K.simplicialLSCatENat < ⊤ := by

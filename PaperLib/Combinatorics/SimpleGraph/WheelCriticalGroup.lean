@@ -19,36 +19,36 @@ all `n ≥ 3`:
 * Odd `n ≥ 3`: `wheelCriticalGroup n ≃+ ZMod (Nat.lucas n) × ZMod (Nat.lucas n)`.
 * Even `n ≥ 4`: `wheelCriticalGroup n ≃+ ZMod (Nat.fib n) × ZMod (5 * Nat.fib n)`.
 * All `n ≥ 3`: `Nat.card (wheelCriticalGroup n) = Nat.lucas (2 * n) - 2`,
-  `(wheelReducedLaplacian n).det = (Nat.lucas (2 * n) : ℤ) - 2`, and
+  `(wheelReducedLaplacian n).det = (Nat.lucas (2 * n): ℤ) - 2`, and
   `¬ IsAddCyclic (wheelCriticalGroup n)`.
 
 Lucas numbers `Nat.lucas` are reused from `PaperLib.Data.Nat.Zeckendorf`.
 
 ## Main declarations & source correspondence
 
-* `\label{thm:sg_laplacian_cokernel_split}`: `reducedLaplacian_posDef`, `reducedLaplacian_det_pos`,
+* `reducedLaplacian_posDef`, `reducedLaplacian_det_pos`,
   `natCard_reducedCokernel_eq_det`, `laplacianCokernelEquivReducedProdInt`,
   `reducedCokernelEquivTorsion`.
-* `\label{def:sg_wheel_graph}`, `\label{prop:sg_wheel_basic}`: `wheelGraph_connected`,
+*: `wheelGraph_connected`,
   `wheelGraph_neighborFinset_none`, `wheelGraph_neighborFinset_some`, `wheelGraph_degree_none`,
   `wheelGraph_degree_some` (over `SimpleGraph.wheelGraph` from
   `PaperLib.Combinatorics.FailedZeroForcing.Products`).
-* `\label{def:sg_wheel_reduced_laplacian}`: `wheelReducedLaplacian`, `wheelReducedLaplacian_def`,
+* `wheelReducedLaplacian`, `wheelReducedLaplacian_def`,
   `wheelReducedLaplacian_isSymm`, `wheelReducedLaplacian_apply_diag`,
   `wheelReducedLaplacian_apply_of_adj`, `wheelReducedLaplacian_apply_of_ne_of_not_adj`,
   `wheelCriticalGroup`, `wheelFullCokernelEquiv`, `wheelCriticalGroupEquivTorsion`,
   `wheelReducedLaplacian_det_pos`, `natCard_wheelCriticalGroup_eq_det`.
-* `\label{thm:sg_wheel_two_by_two_presentation}`: `wheelTwoByTwo`, `wheelTwoByTwo_def`,
+* `wheelTwoByTwo`, `wheelTwoByTwo_def`,
   `wheelCriticalGroupEquivTwoByTwo`.
-* `\label{lem:sg_wheel_fib_lucas_identities}`: `fib_add_two_mul_lucas`, `fib_mul_lucas_add_two`,
+* `fib_add_two_mul_lucas`, `fib_mul_lucas_add_two`,
   `lucas_sq_sub_lucas_add_two_mul_lucas_sub_two`, `wheelTwoByTwo_det`.
-* `\label{thm:sg_wheel_critical_group_structure}`: `wheelCriticalGroupEquivOdd`,
+* `wheelCriticalGroupEquivOdd`,
   `wheelCriticalGroupEquivEven`.
-* `\label{thm:sg_wheel_biggs_order_noncyclic}`: `natCard_wheelCriticalGroup`,
+* `natCard_wheelCriticalGroup`,
   `wheelReducedLaplacian_det`, `isAddCyclic_zmod_prod_iff`,
   `not_isAddCyclic_zmod_prod_of_two_le_gcd`, `not_isAddCyclic_zmod_prod_mul`,
   `not_isAddCyclic_wheelCriticalGroup`.
-* `\label{prop:sg_wheel_witnesses}`: `wheelCriticalGroupThreeEquiv`,
+* `wheelCriticalGroupThreeEquiv`,
   `natCard_wheelCriticalGroup_three`, `wheelReducedLaplacian_det_three`,
   `not_isAddCyclic_wheelCriticalGroup_three`, `wheelCriticalGroupFourEquiv`,
   `natCard_wheelCriticalGroup_four`, `wheelReducedLaplacian_det_four`,
@@ -56,6 +56,11 @@ Lucas numbers `Nat.lucas` are reused from `PaperLib.Data.Nat.Zeckendorf`.
   `natCard_wheelCriticalGroup_six`, `wheelReducedLaplacian_det_six`,
   `not_isAddCyclic_wheelCriticalGroup_six`, `natCard_wheelCriticalGroup_two`,
   `isAddCyclic_wheelCriticalGroup_two`.
+
+## References
+
+* Krisztián Dsupin, Szabolcs Tengely, *Discrete logarithm problem in some families of sandpile
+  groups*, arXiv:2011.08296 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ noncomputable def laplacianCokernelEquivReducedProdInt
       map_add' := fun x y ↦ Prod.ext rfl (by simp [Finset.sum_add_distrib])
       map_smul' := fun r y ↦ Prod.ext rfl (by
         change ∑ u, r * y u = r * ∑ u, y u; rw [← Finset.mul_sum]) }
-  have hsurj : Function.Surjective f := fun ⟨q, s⟩ ↦ Quotient.inductionOn' q fun v ↦
+  have hsurj : Function.Surjective f := fun ⟨q, s⟩ ↦ Quotient.inductionOn q fun v ↦
     ⟨Option.elim' (s - ∑ i, v i) v, Prod.ext rfl (by simp [f, Fintype.sum_option])⟩
   have hker : LinearMap.range L.mulVecLin = LinearMap.ker f := by
     ext y; simp only [LinearMap.mem_range, Matrix.mulVecLin_apply, LinearMap.mem_ker, Prod.ext_iff,
@@ -189,7 +194,7 @@ noncomputable def reducedCokernelEquivTorsion (G : SimpleGraph (Option V)) [Deci
         (by simp [hx2])
   exact
     { toFun := fun q ↦ ⟨e.symm (q, 0), (hmem _).mpr (by simp)⟩
-      invFun := fun x ↦ (e x.1).1, left_inv := fun q ↦ by simp
+      invFun := fun x ↦ (e x.val).1, left_inv := fun q ↦ by simp
       right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| by
         change e.symm ((e x).1, 0) = x; rw [← (hmem x).mp hx, Prod.mk.eta, e.symm_apply_apply]
       map_add' := fun a b ↦ Subtype.ext <| by
@@ -507,8 +512,8 @@ private def wheelCriticalGroupEquivTwoByTwoAux (m : ℕ) :
     fun _ ⟨u, hu⟩ ↦ hu ▸ hψ_rng u
   exact
     { toFun := fwd, invFun := bwd, map_add' := fwd.map_add
-      left_inv := fun q ↦ Quotient.inductionOn' q fun v ↦ (Submodule.Quotient.eq _).mpr (hψφ v)
-      right_inv := fun q ↦ Quotient.inductionOn' q fun w ↦ by
+      left_inv := fun q ↦ Quotient.inductionOn q fun v ↦ (Submodule.Quotient.eq _).mpr (hψφ v)
+      right_inv := fun q ↦ Quotient.inductionOn q fun w ↦ by
         change Submodule.Quotient.mk (φ (ψ w)) = Submodule.Quotient.mk w; rw [hφψ w] }
 
 /-- For all `n ≥ 3`, `wheelCriticalGroup n` admits the explicit `2 × 2` presentation
@@ -665,10 +670,10 @@ private def cokernelEquivOfUnitMul {A B : Matrix (Fin 2) (Fin 2) ℤ}
         ← Matrix.mul_assoc Pinv, ← Matrix.mul_assoc Pinv, hPL, Matrix.one_mul]⟩
   exact
     { toFun := fwd, invFun := bwd, map_add' := fwd.map_add
-      left_inv := fun q ↦ Quotient.inductionOn' q fun v ↦ by
+      left_inv := fun q ↦ Quotient.inductionOn q fun v ↦ by
         change Submodule.Quotient.mk (Pinv *ᵥ (P *ᵥ v)) = Submodule.Quotient.mk v
         rw [Matrix.mulVec_mulVec, hPL, Matrix.one_mulVec]
-      right_inv := fun q ↦ Quotient.inductionOn' q fun v ↦ by
+      right_inv := fun q ↦ Quotient.inductionOn q fun v ↦ by
         change Submodule.Quotient.mk (P *ᵥ (Pinv *ᵥ v)) = Submodule.Quotient.mk v
         rw [Matrix.mulVec_mulVec, hPR, Matrix.one_mulVec] }
 

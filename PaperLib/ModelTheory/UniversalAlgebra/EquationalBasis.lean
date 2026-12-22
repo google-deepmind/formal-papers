@@ -32,6 +32,11 @@ absorption, isomorphism/`ULift` invariance, and nontrivial positive/negative wit
 - `isBasisFor_commRingFinEquations`, `isFinitelyBasedTheory_commRingClass`,
   `not_isBasisFor_ringFinEquations_int`, `not_isBoundedVarBased_natArityCollapseTheory`,
   `not_isFinitelyBasedTheory_natArityCollapseTheory`: nontrivial positive and negative witnesses.
+
+## References
+
+* Manfred Droste, Zoltán Fülöp, *Free polynomial strong bimonoids*, arXiv:2511.00992 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -550,7 +555,7 @@ theorem exists_finset_isBasisFor_of_isFinitelyBased {E T : Set L.FinEquation}
   classical
   obtain ⟨G, hG⟩ := hfb
   choose Fg hFgE hFgd using fun g : G ↦
-    (hE.2 g.1 (hG.1 (Finset.mem_coe.mpr g.2))).exists_finset_subset
+    (hE.2 g.val (hG.1 (Finset.mem_coe.mpr g.property))).exists_finset_subset
   let F : Finset L.FinEquation := G.attach.biUnion Fg
   have hFE : (F : Set L.FinEquation) ⊆ E := fun e he ↦ by
     obtain ⟨g, _, heg⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp he)

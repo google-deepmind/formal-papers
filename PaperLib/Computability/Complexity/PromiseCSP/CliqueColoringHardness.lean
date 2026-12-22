@@ -1,15 +1,14 @@
 module
 
 public import PaperLib.Computability.Complexity.PromiseCSP.Basic
-public import PaperLib.Computability.Complexity.PromiseCSP.ChainHardness
 public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Computability.Complexity.Bipartite
 import PaperLib.Computability.Complexity.KColoring
 import PaperLib.Computability.Complexity.ThreeColoring
 import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
 import PaperLib.Computability.Complexity.PolynomialTime.Basic
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
-import Mathlib.Tactic.FinCases
 
 /-!
 # Polynomial-Gap Approximate Graph Coloring Promise CSPs
@@ -21,16 +20,17 @@ the polynomial-gap $\mathrm{NP}$-hardness pillar for promise graph coloring
 standard-axiom boundary and structural theorems:
 
 1. **Canonical complete-graph templates**: defines `PaperLib.Computability.completeGraphRelStruct n`
-   ($t(0) \neq t(1)$ on `Fin n`), identifies $n = 2, 3$ with `k2RelStruct` and `k3RelStruct`, and
-   proves homomorphic monotonicity and promise disjointness for $n \le m$.
+   ($t(0) \neq t(1)$ on `Fin n`) and proves homomorphic monotonicity and promise disjointness for
+   $n \le m$.
 2. **Polynomial-gap hardness pillar**: declares the peer-reviewed published pillar
    `PaperLib.Computability.khotHuangKowz_clique_pow_isPromiseNPHard` for $\mathrm{PCSP}(K_n, K_m)$
    ($n \le m \le n^k$) and derives
    `PaperLib.Computability.isPromiseNPHard_pcsp_completeGraphRelStruct_pow`.
 3. **Unconditional standard-axiom theorems**: proves $\mathrm{NP}$-hardness for $n = m \ge 3$
    (`PaperLib.Computability.isPromiseNPHard_pcsp_completeGraphRelStruct_self`), polynomial-time
-   tractability at $n = 2$ for all $k \ge 1$
-   (`PaperLib.Computability.promiseInP_pcsp_completeGraphRelStruct_two_pow`), uniform
+   tractability at $n = 2$ for $\mathrm{PCSP}(K_2, K_2)$ and $\mathrm{PCSP}(K_2, K_{2^k})$ for
+   all $k \ge 1$ (`PaperLib.Computability.promiseInP_pcsp_completeGraphRelStruct_two`,
+   `PaperLib.Computability.promiseInP_pcsp_completeGraphRelStruct_two_pow`), uniform
    $\mathrm{NP}$-membership of `pcspYes (completeGraphRelStruct n)`
    (`PaperLib.Computability.pcspYes_completeGraphRelStruct_inNP`), and non-disjointness at $k = 0$
    (`PaperLib.Computability.not_disjoint_completeGraphRelStruct_zero_pow`).
@@ -40,8 +40,6 @@ standard-axiom boundary and structural theorems:
 - **Complete-graph templates**: `PaperLib.Computability.completeGraphRelStruct`,
   `PaperLib.Computability.completeGraphRelStruct_def`,
   `PaperLib.Computability.mem_completeGraphRelStruct_iff`,
-  `PaperLib.Computability.completeGraphRelStruct_three_eq`,
-  `PaperLib.Computability.completeGraphRelStruct_two_eq`,
   `PaperLib.Computability.hasRelHom_completeGraphRelStruct_of_le`,
   `PaperLib.Computability.disjoint_pcspYes_pcspNo_completeGraphRelStruct_of_le`.
 - **Hardness pillar & corollary**:
@@ -49,6 +47,7 @@ standard-axiom boundary and structural theorems:
   `PaperLib.Computability.isPromiseNPHard_pcsp_completeGraphRelStruct_pow`.
 - **Standard-axiom theorems**:
   `PaperLib.Computability.isPromiseNPHard_pcsp_completeGraphRelStruct_self`,
+  `PaperLib.Computability.promiseInP_pcsp_completeGraphRelStruct_two`,
   `PaperLib.Computability.promiseInP_pcsp_completeGraphRelStruct_two_pow`,
   `PaperLib.Computability.pcspYes_completeGraphRelStruct_inNP`,
   `PaperLib.Computability.not_disjoint_completeGraphRelStruct_zero_pow`.
@@ -66,6 +65,11 @@ standard-axiom boundary and structural theorems:
   - Andrei Krokhin, Jakub Opršal, Marcin Wrochna, and Stanislav Živný, "Topology and adjunction
     in promise constraint satisfaction", *SIAM J. Comput.* 52(1), 2023, pp. 37–79, Section 1 &
     Corollary 6.13.
+
+## References
+
+* Demian Banakh, Lorenzo Ciardo, Marcin Kozik, Jan Tułowiecki, *Classical Simulation of Quantum
+  CSP Strategies*, arXiv:2503.23206 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,14 +94,6 @@ lemma completeGraphRelStruct_def (n : ℕ) :
 @[simp, grind =]
 lemma mem_completeGraphRelStruct_iff {n : ℕ} {t : Fin 2 → Fin n} :
     t ∈ (completeGraphRelStruct n).rel ↔ t 0 ≠ t 1 := Iff.rfl
-
-/-- At palette size $3$, `completeGraphRelStruct 3` coincides definitionally with
-`k3RelStruct`. -/
-theorem completeGraphRelStruct_three_eq : completeGraphRelStruct 3 = k3RelStruct := rfl
-
-/-- At palette size $2$, `completeGraphRelStruct 2` coincides definitionally with
-`k2RelStruct`. -/
-theorem completeGraphRelStruct_two_eq : completeGraphRelStruct 2 = k2RelStruct := rfl
 
 /-- Monotonicity of complete-graph templates: whenever `n ≤ m`, `Fin.castLE hnm` is a
 relational homomorphism `completeGraphRelStruct n → completeGraphRelStruct m`. -/
@@ -174,17 +170,19 @@ private lemma mem_finGraphToRelInstance_iff (n : ℕ) (I : SimpleGraph.FinGraph)
     · cases ht''
   · rintro ⟨c, hc⟩
     refine ⟨SimpleGraph.Coloring.mk c fun {u v} huv ↦ ?_⟩
-    rcases lt_trichotomy u.1 v.1 with hlt | heq | hgt
+    rcases lt_trichotomy u.val v.val with hlt | heq | hgt
     · have ht : (fun i : Fin 2 ↦ if i = 0 then u else v) ∈ (finGraphToRelInstance I).tuples := by
         dsimp only [finGraphToRelInstance]
-        exact List.mem_flatMap.mpr ⟨u.1, List.mem_range.mpr u.2,
-          List.mem_flatMap.mpr ⟨v.1, List.mem_range.mpr v.2, by simp [u.2, v.2, hlt, huv]⟩⟩
+        exact List.mem_flatMap.mpr ⟨u.val, List.mem_range.mpr u.isLt,
+          List.mem_flatMap.mpr ⟨v.val, List.mem_range.mpr v.isLt, by simp [u.isLt, v.isLt, hlt,
+              huv]⟩⟩
       exact mem_completeGraphRelStruct_iff.mp (isRelHom_iff.mp hc _ ht)
     · exact False.elim (I.2.loopless.irrefl u (Fin.ext heq ▸ huv))
     · have ht : (fun i : Fin 2 ↦ if i = 0 then v else u) ∈ (finGraphToRelInstance I).tuples := by
         dsimp only [finGraphToRelInstance]
-        exact List.mem_flatMap.mpr ⟨v.1, List.mem_range.mpr v.2,
-          List.mem_flatMap.mpr ⟨u.1, List.mem_range.mpr u.2, by simp [v.2, u.2, hgt, huv.symm]⟩⟩
+        exact List.mem_flatMap.mpr ⟨v.val, List.mem_range.mpr v.isLt,
+          List.mem_flatMap.mpr ⟨u.val, List.mem_range.mpr u.isLt, by simp [v.isLt, u.isLt, hgt,
+              huv.symm]⟩⟩
       exact (mem_completeGraphRelStruct_iff.mp (isRelHom_iff.mp hc _ ht)).symm
 
 private lemma getD_encodeFinGraph_eq_decide (I : SimpleGraph.FinGraph) {u v : ℕ}
@@ -263,7 +261,7 @@ private lemma computableInPolyTime_finGraphToRelInstance :
   rw [encodeFinRelInstance_def]
   refine congrArg₂ (· ++ ·) rfl ?_
   change (finGraphToRelInstance I).tuples.flatMap
-      (fun t ↦ (List.finRange 2).flatMap fun i ↦ encodeUnaryNat (t i).1) =
+      (fun t ↦ (List.finRange 2).flatMap fun i ↦ encodeUnaryNat (t i).val) =
     (List.range I.1).flatMap fun u ↦ (List.range I.1).flatMap fun v ↦
       if (decide (u < v) &&
           (SimpleGraph.encodeFinGraph I).getD (u * I.1 + v) false) = true then
@@ -300,19 +298,130 @@ theorem isPromiseNPHard_pcsp_completeGraphRelStruct_self {n : ℕ} (hn : 3 ≤ n
     (((polyTimePromiseReducible_compl_iff encodeThreeSAT SimpleGraph.encodeFinGraph
       threeSATLanguage (kColorableLanguage n)).mpr hsat_kn).trans hkn_pcsp)
 
+/-- Sharpness base case at $n = 2$ (standard Lean axioms only): $\mathrm{PCSP}(K_2, K_2)$ is
+solvable in deterministic polynomial time (`PromiseInP`) by reduction to
+`bipartiteFinGraphLanguage_inP`. -/
+theorem promiseInP_pcsp_completeGraphRelStruct_two :
+    PromiseInP (encodeFinRelInstance 2)
+      (pcspYes (completeGraphRelStruct 2)) (pcspNo (completeGraphRelStruct 2)) := by
+  classical
+  let toGraph : FinRelInstance 2 → SimpleGraph.FinGraph := fun I ↦
+    ⟨I.numVerts,
+      { Adj := fun u v ↦ u ≠ v ∧ ∃ t ∈ I.tuples, (t 0 = u ∧ t 1 = v) ∨ (t 0 = v ∧ t 1 = u)
+        symm := ⟨fun _ _ ⟨hne, t, ht, h⟩ ↦ ⟨hne.symm, t, ht, h.symm⟩⟩
+        loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩
+  let hasLoop : FinRelInstance 2 → Bool := fun I ↦ I.tuples.any fun t ↦ decide (t 0 = t 1)
+  have hdec_iff (I : FinRelInstance 2) :
+      (!(hasLoop I) && isBipartiteFinGraphDecider (toGraph I)) = true ↔
+        HasRelHom I.toRelStruct (completeGraphRelStruct 2) := by
+    rw [Bool.and_eq_true, Bool.not_eq_true', isBipartiteFinGraphDecider_eq_true_iff]
+    simp only [hasLoop, List.any_eq_false, decide_eq_true_eq]
+    rw [hasRelHom_iff]
+    constructor
+    · rintro ⟨hnoloop, ⟨C⟩⟩
+      exact ⟨C, isRelHom_iff.mpr fun t ht ↦
+        mem_completeGraphRelStruct_iff.mpr (C.valid ⟨hnoloop t ht, t, ht, Or.inl ⟨rfl, rfl⟩⟩)⟩
+    · rintro ⟨c, hc⟩
+      have hnoloop : ∀ t ∈ I.tuples, t 0 ≠ t 1 := fun t ht heq ↦
+        (mem_completeGraphRelStruct_iff.mp (isRelHom_iff.mp hc t ht)) (congrArg c heq)
+      refine ⟨hnoloop, ⟨SimpleGraph.Coloring.mk c fun {u v} huv ↦ ?_⟩⟩
+      rcases huv with ⟨_, t, ht, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
+      · exact mem_completeGraphRelStruct_iff.mp (isRelHom_iff.mp hc t ht)
+      · exact (mem_completeGraphRelStruct_iff.mp (isRelHom_iff.mp hc t ht)).symm
+  have hloop_poly : ComputableInPolyTime (encodeFinRelInstance 2) encodeBool hasLoop := by
+    refine ((computableInPolyTime_numTuples (by decide : 1 ≤ 2)).exists_lt
+      (((computableInPolyTime_tupleCoord (r := 2) 0).prodMk
+        (computableInPolyTime_tupleCoord (r := 2) 1)).comp
+          computableInPolyTime_eq_unary)).of_eq fun I ↦ ?_
+    dsimp only [hasLoop, Function.comp_apply]
+    apply Bool.eq_iff_iff.mpr
+    simp only [List.any_eq_true, decide_eq_true_eq]
+    constructor
+    · rintro ⟨m, hm, heqm⟩
+      have hm' := List.mem_range.mp hm
+      rw [List.getElem?_eq_getElem hm'] at heqm
+      exact ⟨I.tuples[m], List.getElem_mem hm', Fin.ext heqm⟩
+    · rintro ⟨t, ht, heqt⟩
+      obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp ht
+      exact ⟨m, List.mem_range.mpr hm, by
+        rw [List.getElem?_eq_getElem hm]
+        exact congrArg Fin.val heqt⟩
+  have htoGraph_poly : ComputableInPolyTime (encodeFinRelInstance 2) SimpleGraph.encodeFinGraph
+      toGraph := by
+    let encU := encodeProdList (encodeFinRelInstance 2) unaryUnit
+    have hV0 := computableInPolyTime_numVerts 2
+    have hE0 := computableInPolyTime_numTuples (by decide : 1 ≤ 2)
+    have hI_u := computableInPolyTime_fst (encodeFinRelInstance 2) unaryUnit
+    have hk_u := computableInPolyTime_snd (encodeFinRelInstance 2) unaryUnit
+    have hu_u := (hk_u.prodMk (hI_u.comp hV0)).comp computableInPolyTime_div_unary
+    have hv_u := (hk_u.prodMk (hI_u.comp hV0)).comp computableInPolyTime_mod_unary
+    have hI_m := (computableInPolyTime_fst encU unaryUnit).comp hI_u
+    have hk_m := (computableInPolyTime_fst encU unaryUnit).comp hk_u
+    have hm_m := computableInPolyTime_snd encU unaryUnit
+    have ht0 := (hI_m.prodMk hm_m).comp (computableInPolyTime_tupleCoord (r := 2) 0)
+    have ht1 := (hI_m.prodMk hm_m).comp (computableInPolyTime_tupleCoord (r := 2) 1)
+    have hu_m := (hk_m.prodMk (hI_m.comp hV0)).comp computableInPolyTime_div_unary
+    have hv_m := (hk_m.prodMk (hI_m.comp hV0)).comp computableInPolyTime_mod_unary
+    have hbit := ((hu_u.prodMk hv_u).comp computableInPolyTime_eq_unary).not.and
+      ((hI_u.comp hE0).exists_lt
+        ((((ht0.prodMk hu_m).comp computableInPolyTime_eq_unary).and
+          ((ht1.prodMk hv_m).comp computableInPolyTime_eq_unary)).or
+         (((ht0.prodMk hv_m).comp computableInPolyTime_eq_unary).and
+          ((ht1.prodMk hu_m).comp computableInPolyTime_eq_unary))))
+    refine (((hV0.prodMk hV0).comp computableInPolyTime_mul_unary).build_bool_list
+      hbit).of_encode_eq fun I ↦ ?_
+    have hlen : (SimpleGraph.encodeFinGraph (toGraph I)).length = I.numVerts * I.numVerts :=
+      SimpleGraph.length_encodeFinGraph _
+    refine List.ext_getElem (by simp [hlen]) fun k hk1 _ ↦ ?_
+    rw [hlen] at hk1
+    have hn_pos : 0 < I.numVerts := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk1
+    let u : Fin I.numVerts := ⟨k / I.numVerts, Nat.div_lt_of_lt_mul hk1⟩
+    let v : Fin I.numVerts := ⟨k % I.numVerts, Nat.mod_lt k hn_pos⟩
+    have hmul : u.val * I.numVerts + v.val = k := by
+      dsimp only [u, v]
+      rw [Nat.mul_comm]
+      exact Nat.div_add_mod k I.numVerts
+    have hget := getD_encodeFinGraph_eq_decide (toGraph I) u.isLt v.isLt
+    rw [hmul, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [hlen]; exact hk1),
+      Option.getD_some] at hget
+    rw [hget]
+    simp only [List.getElem_map, List.getElem_range]
+    apply Bool.eq_iff_iff.mpr
+    simp only [decide_eq_true_eq, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true,
+      List.any_eq_true, List.mem_range, toGraph, Function.comp_apply]
+    constructor
+    · rintro ⟨hne, t, ht, hdir⟩
+      obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp ht
+      refine ⟨decide_eq_false_iff_not.mpr fun h ↦ hne (Fin.ext h), m, hm, ?_⟩
+      rw [List.getElem?_eq_getElem hm]
+      rcases hdir with ⟨h0, h1⟩ | ⟨h0, h1⟩
+      · exact Or.inl ⟨congrArg Fin.val h0, congrArg Fin.val h1⟩
+      · exact Or.inr ⟨congrArg Fin.val h0, congrArg Fin.val h1⟩
+    · rintro ⟨hne, m, hm, hdir⟩
+      refine ⟨fun h ↦ by simp only [decide_eq_false_iff_not] at hne; exact hne (congrArg Fin.val h),
+        I.tuples[m], List.getElem_mem hm, ?_⟩
+      rw [List.getElem?_eq_getElem hm] at hdir
+      rcases hdir with ⟨h0, h1⟩ | ⟨h0, h1⟩
+      · exact Or.inl ⟨Fin.ext h0, Fin.ext h1⟩
+      · exact Or.inr ⟨Fin.ext h0, Fin.ext h1⟩
+  have hdec_poly : ComputableInPolyTime (encodeFinRelInstance 2) encodeBool
+      (fun I ↦ !(hasLoop I) && isBipartiteFinGraphDecider (toGraph I)) :=
+    (hloop_poly.not.and (htoGraph_poly.comp computableInPolyTime_isBipartiteFinGraph)).of_eq
+      fun _ ↦ rfl
+  refine promiseInP_iff.mpr ⟨_, hdec_poly, fun I hI ↦ (hdec_iff I).mpr (mem_pcspYes_iff.mp hI),
+    fun I hI ↦ by
+      cases hval : !(hasLoop I) && isBipartiteFinGraphDecider (toGraph I) with
+      | false => rfl
+      | true => exact False.elim ((mem_pcspNo_iff.mp hI) ((hdec_iff I).mp hval))⟩
+
 /-- Sharpness at $n = 2$ (standard Lean axioms only): for every $k \ge 1$,
 $\mathrm{PCSP}(K_2, K_{2^k})$ is solvable in deterministic polynomial time (`PromiseInP`). -/
 theorem promiseInP_pcsp_completeGraphRelStruct_two_pow {k : ℕ} (hk : 1 ≤ k) :
     PromiseInP (encodeFinRelInstance 2)
       (pcspYes (completeGraphRelStruct 2)) (pcspNo (completeGraphRelStruct (2 ^ k))) := by
   have h2k : 2 ≤ 2 ^ k := Nat.le_self_pow (by omega : k ≠ 0) 2
-  have hAA' : HasRelHom (completeGraphRelStruct 2) k2RelStruct := by
-    rw [completeGraphRelStruct_two_eq]
-    exact HasRelHom.refl k2RelStruct
-  have hB'B : HasRelHom k2RelStruct (completeGraphRelStruct (2 ^ k)) := by
-    rw [← completeGraphRelStruct_two_eq]
-    exact hasRelHom_completeGraphRelStruct_of_le h2k
-  exact promiseInP_of_hom hAA' hB'B promiseInP_pcsp_k2RelStruct
+  exact promiseInP_of_hom (HasRelHom.refl (completeGraphRelStruct 2))
+    (hasRelHom_completeGraphRelStruct_of_le h2k) promiseInP_pcsp_completeGraphRelStruct_two
 
 /-- Uniform $\mathrm{NP}$-membership (standard Lean axioms only): for every $n \in \mathbb{N}$,
 `pcspYes (completeGraphRelStruct n)` belongs to `InNP (encodeFinRelInstance 2)`. -/
@@ -392,10 +501,10 @@ theorem pcspYes_completeGraphRelStruct_inNP (n : ℕ) :
     constructor
     · rintro ⟨col, hcol⟩
       let w : List Bool := (List.range (I.numVerts * n)).map fun idx ↦
-        if hv : idx / n < I.numVerts then decide ((col ⟨idx / n, hv⟩).1 = idx % n) else false
+        if hv : idx / n < I.numVerts then decide ((col ⟨idx / n, hv⟩).val = idx % n) else false
       have hwlen : w.length = I.numVerts * n := by simp [w]
       have hwget : ∀ {v r : ℕ} (hv : v < I.numVerts) (hr : r < n),
-          w.getD (v * n + r) false = decide ((col ⟨v, hv⟩).1 = r) := fun {v r} hv hr ↦ by
+          w.getD (v * n + r) false = decide ((col ⟨v, hv⟩).val = r) := fun {v r} hv hr ↦ by
         have hlt : v * n + r < w.length := by rw [hwlen]; nlinarith
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
         have hdiv : (v * n + r) / n = v := by
@@ -408,31 +517,31 @@ theorem pcspYes_completeGraphRelStruct_inNP (n : ℕ) :
         exact Nat.mul_le_mul_left n
           ((Nat.le_add_right _ _).trans (numVerts_add_tuples_le_encode_length (by decide) I))
       refine ⟨w, hlen_le, ⟨fun v hv ↦ ?_, fun m hm r hr ↦ ?_⟩⟩
-      · refine ⟨(col ⟨v, hv⟩).1, (col ⟨v, hv⟩).2, ?_⟩
-        rw [hwget hv (col ⟨v, hv⟩).2, decide_eq_true_eq]
+      · refine ⟨(col ⟨v, hv⟩).val, (col ⟨v, hv⟩).isLt, ?_⟩
+        rw [hwget hv (col ⟨v, hv⟩).isLt, decide_eq_true_eq]
       · have ht := hcol I.tuples[m] (List.getElem_mem hm)
         rw [List.getElem?_eq_getElem hm]
         simp only [Option.map_some, Option.getD_some]
-        rw [hwget (I.tuples[m] 0).2 hr, hwget (I.tuples[m] 1).2 hr]
+        rw [hwget (I.tuples[m] 0).isLt hr, hwget (I.tuples[m] 1).isLt hr]
         by_contra hboth
         push Not at hboth
         rcases hboth with ⟨h0, h1⟩
-        have hc0 : (col (I.tuples[m] 0)).1 = r := of_decide_eq_true (Bool.eq_true_of_ne_false h0)
-        have hc1 : (col (I.tuples[m] 1)).1 = r := of_decide_eq_true (Bool.eq_true_of_ne_false h1)
+        have hc0 : (col (I.tuples[m] 0)).val = r := of_decide_eq_true (Bool.eq_true_of_ne_false h0)
+        have hc1 : (col (I.tuples[m] 1)).val = r := of_decide_eq_true (Bool.eq_true_of_ne_false h1)
         exact ht (Fin.ext (hc0.trans hc1.symm))
     · rintro ⟨w, _, ⟨hhas, hno⟩⟩
       let col (v : Fin I.numVerts) : Fin n :=
-        ⟨Classical.choose (hhas v.1 v.2), (Classical.choose_spec (hhas v.1 v.2)).1⟩
+        ⟨Classical.choose (hhas v.val v.isLt), (Classical.choose_spec (hhas v.val v.isLt)).1⟩
       refine ⟨col, fun t ht heq ↦ ?_⟩
       obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp ht
-      let r := (col (I.tuples[m] 0)).1
-      have hr : r < n := (col (I.tuples[m] 0)).2
-      have h0 : w.getD ((I.tuples[m] 0).1 * n + r) false = true :=
-        (Classical.choose_spec (hhas (I.tuples[m] 0).1 (I.tuples[m] 0).2)).2
-      have h1 : w.getD ((I.tuples[m] 1).1 * n + r) false = true := by
-        have hreq : r = (col (I.tuples[m] 1)).1 := congrArg Fin.val heq
+      let r := (col (I.tuples[m] 0)).val
+      have hr : r < n := (col (I.tuples[m] 0)).isLt
+      have h0 : w.getD ((I.tuples[m] 0).val * n + r) false = true :=
+        (Classical.choose_spec (hhas (I.tuples[m] 0).val (I.tuples[m] 0).isLt)).2
+      have h1 : w.getD ((I.tuples[m] 1).val * n + r) false = true := by
+        have hreq : r = (col (I.tuples[m] 1)).val := congrArg Fin.val heq
         rw [hreq]
-        exact (Classical.choose_spec (hhas (I.tuples[m] 1).1 (I.tuples[m] 1).2)).2
+        exact (Classical.choose_spec (hhas (I.tuples[m] 1).val (I.tuples[m] 1).isLt)).2
       have hconf := hno m hm r hr
       rw [List.getElem?_eq_getElem hm] at hconf
       simp only [Option.map_some, Option.getD_some, h0, h1] at hconf
@@ -448,7 +557,7 @@ theorem not_disjoint_completeGraphRelStruct_zero_pow {n : ℕ} (hn : 2 ≤ n) :
   let I : FinRelInstance 2 := ⟨2, [e]⟩
   refine Set.not_disjoint_iff.mpr ⟨I, ?_, ?_⟩
   · refine mem_pcspYes_iff.mpr (hasRelHom_iff.mpr
-      ⟨fun v ↦ ⟨v.1, lt_of_lt_of_le v.2 hn⟩, isRelHom_iff.mpr fun t ht ↦ ?_⟩)
+      ⟨fun v ↦ ⟨v.val, lt_of_lt_of_le v.isLt hn⟩, isRelHom_iff.mpr fun t ht ↦ ?_⟩)
     rcases List.mem_singleton.mp (FinRelInstance.mem_toRelStruct_iff _ _ |>.mp ht) with rfl
     refine mem_completeGraphRelStruct_iff.mpr fun heq ↦ ?_
     have hv := congrArg (Fin.val (n := n)) heq
@@ -459,8 +568,8 @@ theorem not_disjoint_completeGraphRelStruct_zero_pow {n : ℕ} (hn : 2 ≤ n) :
     have hne := mem_completeGraphRelStruct_iff.mp
       (isRelHom_iff.mp hc e ((FinRelInstance.mem_toRelStruct_iff _ _).mpr
         (List.mem_singleton.mpr rfl)))
-    have hc0 : (c (e 0)).1 < 1 := (c (e 0)).2.trans_eq (Nat.pow_zero n)
-    have hc1 : (c (e 1)).1 < 1 := (c (e 1)).2.trans_eq (Nat.pow_zero n)
+    have hc0 : (c (e 0)).val < 1 := (c (e 0)).isLt.trans_eq (Nat.pow_zero n)
+    have hc1 : (c (e 1)).val < 1 := (c (e 1)).isLt.trans_eq (Nat.pow_zero n)
     exact hne (Fin.ext (by omega))
 
 end PaperLib.Computability

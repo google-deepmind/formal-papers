@@ -39,6 +39,8 @@ dimension sharpness, and concrete Euclidean plane witnesses, proved under standa
   549–562, 1998, DOI `10.1016/S0019-3577(98)80034-7`.
 - Jan von Plato, *The axioms of constructive geometry*, Ann. Pure Appl. Logic 76(2), 169–200,
   1995, DOI `10.1016/0168-0072(95)00005-2`.
+* Dafa Li, *Simplifying the axiomatization for the order affine geometry*, arXiv:2205.05162
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +60,7 @@ variable (k) in
 def raySpan (r : Module.Ray k V) : Submodule k V :=
   Quotient.lift (fun v : RayVector k V ↦ Submodule.span k {(v : V)})
     (fun v₁ v₂ h ↦ by
-      obtain ⟨c, hcpos, hc⟩ := (equiv_iff_sameRay.mp h).exists_pos_left v₁.2 v₂.2
+      obtain ⟨c, hcpos, hc⟩ := (equiv_iff_sameRay.mp h).exists_pos_left v₁.property v₂.property
       apply le_antisymm
       · rw [Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe]
         have hv₁_eq : (v₁ : V) = c⁻¹ • (v₂ : V) := by rw [← hc, inv_smul_smul₀ hcpos.ne']

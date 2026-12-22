@@ -68,6 +68,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Monographs 181, AMS, 2012.
 * P. A. Bergh, D. A. Jørgensen, and S. Oppermann, *The cone conjecture implies regularity*,
   Selecta Math. (N.S.) 21 (2015), 1197--1209.
+* Abdolnaser Bahlekeh, Fahimeh Sadat Fotouhi, Mohammad Amin Hamlehdari, Shokrollah Salarian,
+  *The stable category of monomorphisms between (Gorenstein) projective modules with
+  applications*, arXiv:2405.16514 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -646,7 +649,6 @@ private theorem exists_homSingle_eq_zero_iff_of_trW {C : Type*} [Category* C] [A
     obtain ⟨u, rfl⟩ := Triangle.yoneda_exact₂ _ hTrot f hf'
     have hu0 : u = 0 := hN i (le_trans (le_max_left _ _) hi) u
     rw [hu0, comp_zero]
-    rfl
 
 namespace TauCeti.SingularityCategory
 
@@ -1076,7 +1078,8 @@ theorem isRegularLocalRing_of_exists_pdLE_iso_residue_in_singularityCategory
     have hcomap : RingHom.ker qR =
         (IsLocalRing.maximalIdeal R).comap (Ideal.Quotient.mk (Ideal.span {ω})) := by
       ext s
-      simp [qR, Ideal.Quotient.eq_zero_iff_mem]
+      simp only [qR, RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem,
+        Ideal.mem_comap]
     rw [hcomap]
     exact Ideal.comap_isMaximal_of_surjective (Ideal.Quotient.mk (Ideal.span {ω}))
       Ideal.Quotient.mk_surjective

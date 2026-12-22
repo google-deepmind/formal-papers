@@ -37,6 +37,11 @@ for all $n \ge 4$.
   `SimpleGraph.cycleGraph_three_free_iff_cliqueFree_three`,
   `SimpleGraph.planarExtremalNumber_cycleGraph_three`: cycle-freeness bridges and the exact
   formula `planarExtremalNumber n (cycleGraph 3) = 2 * n - 4` for `4 ≤ n`.
+
+## References
+
+* Daniel W. Cranston, Bernard Lidický, Xiaonan Liu, Abhinav Shantanam, *Planar Tur\'{a}n Numbers
+  of Cycles: A Counterexample*, arXiv:2110.02043 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,10 +234,10 @@ private lemma cliqueFree_three_completeBipartiteGraph (α β : Type*) :
     (completeBipartiteGraph α β).CliqueFree 3 := by
   classical
   intro s hs
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.2
-  have h1 := hs.1 (by simp) (by simp) hab
-  have h2 := hs.1 (by simp) (by simp) hac
-  have h3 := hs.1 (by simp) (by simp) hbc
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+  have h1 := hs.isClique (by simp) (by simp) hab
+  have h2 := hs.isClique (by simp) (by simp) hac
+  have h3 := hs.isClique (by simp) (by simp) hbc
   rcases a with _ | _ <;> rcases b with _ | _ <;> rcases c with _ | _ <;> simp at h1 h2 h3
 
 private lemma ncard_edgeSet_completeBipartiteGraph_fin (k m : ℕ) :

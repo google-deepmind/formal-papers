@@ -412,15 +412,16 @@ private lemma sum_norm_inner_le_of_min_irrep_dim_aux {H : Type*} [Group H] [Fint
         (S.toSubmodule.starProjection_add_starProjection_orthogonal w).symm
       have hv_norm : ‖v‖ ^ 2 = ‖v₁‖ ^ 2 + ‖v₂‖ ^ 2 := by
         simpa [← hv, ← sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero
-          (v₁ : V) (v₂ : V) (v₂.2 (v₁ : V) v₁.2)
+          (v₁ : V) (v₂ : V) (v₂.property (v₁ : V) v₁.property)
       have hw_norm : ‖w‖ ^ 2 = ‖w₁‖ ^ 2 + ‖w₂‖ ^ 2 := by
         simpa [← hw, ← sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero
-          (w₁ : V) (w₂ : V) (w₂.2 (w₁ : V) w₁.2)
+          (w₁ : V) (w₂ : V) (w₂.property (w₁ : V) w₁.property)
       have hsplit : ∀ x : H, ⟪v, ρ x w⟫_ℂ =
           ⟪v₁, S.toRepresentation x w₁⟫_ℂ + ⟪v₂, T.toRepresentation x w₂⟫_ℂ := fun x ↦ by
-        have h12 : ⟪(v₁ : V), ρ x (w₂ : V)⟫_ℂ = 0 := T.apply_mem_toSubmodule x w₂.2 (v₁ : V) v₁.2
+        have h12 : ⟪(v₁ : V), ρ x (w₂ : V)⟫_ℂ = 0 :=
+            T.apply_mem_toSubmodule x w₂.property (v₁ : V) v₁.property
         have h21 : ⟪(v₂ : V), ρ x (w₁ : V)⟫_ℂ = 0 :=
-          inner_eq_zero_symm.mp (v₂.2 (ρ x (w₁ : V)) (S.apply_mem_toSubmodule x w₁.2))
+          inner_eq_zero_symm.mp (v₂.property (ρ x (w₁ : V)) (S.apply_mem_toSubmodule x w₁.property))
         conv_lhs => rw [hv, hw]
         rw [map_add, inner_add_left, inner_add_right, inner_add_right, h12, h21, add_zero, zero_add]
         rfl
@@ -457,7 +458,7 @@ private lemma sum_norm_inner_le_of_min_irrep_dim_aux {H : Type*} [Group H] [Fint
         let e : U.toSubmodule ≃ₗ[ℂ] U'.toSubmodule :=
           (LinearEquiv.ofInjective (T.toSubmodule.subtype.comp U.toSubmodule.subtype)
             (Subtype.val_injective.comp Subtype.val_injective)).trans
-            (LinearEquiv.ofEq _ _ (by ext x; simp [U', Submodule.mem_map, LinearMap.mem_range]))
+            (LinearEquiv.ofEq _ _ (by ext x; simp [U', Submodule.mem_map]))
         rw [e.finrank_eq]
         exact hmin U'
           (Representation.isIrreducible_of_linearEquiv e (fun _ _ ↦ Subtype.ext rfl) hUirr)
@@ -633,7 +634,7 @@ theorem matrix_coeff_avg_le {G V : Type*} [Group G] [Fintype G] [DecidableEq G]
       have hsum : ∑ h : H, ‖⟪a, (ρ.comp H.subtype) h b⟫_ℂ‖ =
           ∑ x ∈ Finset.univ.filter (· ∈ H), ‖⟪a, ρ x b⟫_ℂ‖ :=
         Finset.sum_bij (fun h _ ↦ (h : G))
-          (fun h _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.2⟩)
+          (fun h _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.property⟩)
           (fun _ _ _ _ eq ↦ Subtype.ext eq)
           (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)

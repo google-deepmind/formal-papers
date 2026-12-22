@@ -62,6 +62,8 @@ $(t + 1)$-subsets meet `mnLeaderSet d`.
 - Q. Yu, M. A. Maddah-Ali, and A. S. Avestimehr, "The Exact Rate-Memory Tradeoff for Caching With
   Uncoded Prefetching," *IEEE Transactions on Information Theory*, 2018
   (DOI: 10.1109/tit.2017.2785237).
+* Ciyuan Zhang, Su Wang, Vaneet Aggarwal, Borja Peleato, *Coded Caching with Heterogeneous User
+  Profiles*, arXiv:2201.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +87,7 @@ private lemma zmod2_word_eq_of_add_eq_zero {B : ℕ} {a b : Fin B → ZMod 2} (h
     _ = b := by rw [h, zero_add]
 
 private lemma subtype_heq {α : Type*} {p q : α → Prop} (hpq : p = q)
-    {a : Subtype p} {b : Subtype q} (hab : a.1 = b.1) : HEq a b := by
+    {a : Subtype p} {b : Subtype q} (hab : a.val = b.val) : HEq a b := by
   subst hpq; exact heq_of_eq (Subtype.ext hab)
 
 private lemma finset_inter_insert_of_mem {α : Type*} [DecidableEq α] {x : α}
@@ -136,18 +138,18 @@ variable {User File : Type*} [Fintype User] [DecidableEq User]
 subfiles whose `t`-subset index contains user `u`. -/
 @[expose] def mnPlace (t B : ℕ) (u : User) (w : File → mnFileWord User t B) :
     mnCacheType User File t B u :=
-  fun f T ↦ w f ⟨T.1, (Finset.mem_filter.mp T.2).1⟩
+  fun f T ↦ w f ⟨T.val, (Finset.mem_filter.mp T.property).1⟩
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.mnPlace`. -/
 lemma mnPlace_def (t B : ℕ) (u : User) (w : File → mnFileWord User t B) :
-    mnPlace t B u w = fun f T ↦ w f ⟨T.1, (Finset.mem_filter.mp T.2).1⟩ := rfl
+    mnPlace t B u w = fun f T ↦ w f ⟨T.val, (Finset.mem_filter.mp T.property).1⟩ := rfl
 
 /-- Evaluation of `PaperLib.InformationTheory.mnPlace` at file `f` and cached subfile index `T`.
 -/
 @[simp, grind =]
 lemma mnPlace_apply (t B : ℕ) (u : User) (w : File → mnFileWord User t B) (f : File)
     (T : ↥(((Finset.univ : Finset User).powersetCard t).filter (u ∈ ·))) :
-    mnPlace t B u w f T = w f ⟨T.1, (Finset.mem_filter.mp T.2).1⟩ := rfl
+    mnPlace t B u w f T = w f ⟨T.val, (Finset.mem_filter.mp T.property).1⟩ := rfl
 
 end
 
@@ -233,11 +235,11 @@ variable {User File : Type*} [Fintype User] [DecidableEq User] [DecidableEq File
 /-- Leader subset $L(\vec{d}) \subseteq \mathcal{U}$ consisting of one chosen user per distinct
 demanded file in `Finset.univ.image d`. -/
 @[expose] noncomputable def mnLeaderSet (d : User → File) : Finset User :=
-  (Finset.univ.image d).attach.image fun f ↦ mnLeader d f.1 f.2
+  (Finset.univ.image d).attach.image fun f ↦ mnLeader d f.val f.property
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.mnLeaderSet`. -/
 lemma mnLeaderSet_def (d : User → File) :
-    mnLeaderSet d = (Finset.univ.image d).attach.image fun f ↦ mnLeader d f.1 f.2 := rfl
+    mnLeaderSet d = (Finset.univ.image d).attach.image fun f ↦ mnLeader d f.val f.property := rfl
 
 /-- Each file leader `mnLeader d f hf` belongs to `mnLeaderSet d`. -/
 @[simp]
@@ -284,16 +286,16 @@ associated to a `(t + 1)`-element user subset `S`. -/
 @[expose] def mnXorPacket {t B : ℕ} (d : User → File) (w : File → mnFileWord User t B)
     (S : Finset User) (hS : S.card = t + 1) : Fin B → ZMod 2 :=
   ∑ u ∈ S.attach,
-    w (d u.1) ⟨S.erase u.1, Finset.mem_powersetCard.mpr
-      ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem u.2, hS]; omega⟩⟩
+    w (d u.val) ⟨S.erase u.val, Finset.mem_powersetCard.mpr
+      ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem u.property, hS]; omega⟩⟩
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.mnXorPacket`. -/
 lemma mnXorPacket_def {t B : ℕ} (d : User → File) (w : File → mnFileWord User t B)
     (S : Finset User) (hS : S.card = t + 1) :
     mnXorPacket d w S hS =
       ∑ u ∈ S.attach,
-        w (d u.1) ⟨S.erase u.1, Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem u.2, hS]; omega⟩⟩ := rfl
+        w (d u.val) ⟨S.erase u.val, Finset.mem_powersetCard.mpr
+          ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem u.property, hS]; omega⟩⟩ := rfl
 
 /-- Splitting off an inserted element `u ∉ T` from `mnXorPacket d w (insert u T) hS`. -/
 lemma mnXorPacket_insert {t B : ℕ} (d : User → File) (w : File → mnFileWord User t B)
@@ -302,9 +304,9 @@ lemma mnXorPacket_insert {t B : ℕ} (d : User → File) (w : File → mnFileWor
     mnXorPacket d w (insert u T) hS =
       w (d u) ⟨T, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hT⟩⟩ +
         ∑ v ∈ T.attach,
-          w (d v.1) ⟨(insert u T).erase v.1, Finset.mem_powersetCard.mpr
+          w (d v.val) ⟨(insert u T).erase v.val, Finset.mem_powersetCard.mpr
             ⟨Finset.subset_univ _, by
-              have hvS : v.1 ∈ insert u T := Finset.mem_insert_of_mem v.2
+              have hvS : v.val ∈ insert u T := Finset.mem_insert_of_mem v.property
               rw [Finset.card_erase_of_mem hvS, hS]; omega⟩⟩ := by
   rw [mnXorPacket_def]
   let g : User → (Fin B → ZMod 2) := fun x ↦
@@ -314,23 +316,23 @@ lemma mnXorPacket_insert {t B : ℕ} (d : User → File) (w : File → mnFileWor
     else 0
   have h1 :
       (∑ x ∈ (insert u T).attach,
-        w (d x.1) ⟨(insert u T).erase x.1, Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem x.2, hS]; omega⟩⟩) =
+        w (d x.val) ⟨(insert u T).erase x.val, Finset.mem_powersetCard.mpr
+          ⟨Finset.subset_univ _, by rw [Finset.card_erase_of_mem x.property, hS]; omega⟩⟩) =
       ∑ x ∈ insert u T, g x := by
     rw [← Finset.sum_attach (insert u T) g]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_; dsimp only [g]; rw [dite_eq_left x.2]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_; dsimp only [g]; rw [dite_eq_left x.property]
   have hhead : g u = w (d u) ⟨T, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hT⟩⟩ := by
     dsimp only [g]; rw [dite_eq_left (Finset.mem_insert_self u T)]
     congr 1; exact Subtype.ext (Finset.erase_insert hu)
   have htail : ∑ v ∈ T, g v =
       ∑ v ∈ T.attach,
-        w (d v.1) ⟨(insert u T).erase v.1, Finset.mem_powersetCard.mpr
+        w (d v.val) ⟨(insert u T).erase v.val, Finset.mem_powersetCard.mpr
           ⟨Finset.subset_univ _, by
-            have hvS : v.1 ∈ insert u T := Finset.mem_insert_of_mem v.2
+            have hvS : v.val ∈ insert u T := Finset.mem_insert_of_mem v.property
             rw [Finset.card_erase_of_mem hvS, hS]; omega⟩⟩ := by
     rw [← Finset.sum_attach T g]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    dsimp only [g]; rw [dite_eq_left (Finset.mem_insert_of_mem v.2)]
+    dsimp only [g]; rw [dite_eq_left (Finset.mem_insert_of_mem v.property)]
   rw [h1, Finset.sum_insert hu, hhead, htail]
 
 end
@@ -349,12 +351,13 @@ abbrev mnMsgType (t B : ℕ) (d : User → File) : Type _ :=
 @[expose] noncomputable def mnDeliver (t B : ℕ) (d : User → File)
     (w : File → mnFileWord User t B) :
     mnMsgType t B d :=
-  fun S ↦ mnXorPacket d w S.1 (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.2).1).2
+  fun S ↦ mnXorPacket d w S.val (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.property).1).2
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.mnDeliver`. -/
 lemma mnDeliver_def (t B : ℕ) (d : User → File) (w : File → mnFileWord User t B) :
     mnDeliver t B d w = fun S ↦
-      mnXorPacket d w S.1 (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.2).1).2 := rfl
+      mnXorPacket d w S.val (Finset.mem_powersetCard.mp
+          (Finset.mem_filter.mp S.property).1).2 := rfl
 
 /-- Evaluation of `PaperLib.InformationTheory.mnDeliver` at an indexed leader-meeting
 `(t + 1)`-subset. -/
@@ -363,7 +366,8 @@ lemma mnDeliver_apply (t B : ℕ) (d : User → File) (w : File → mnFileWord U
     (S : ↥(((Finset.univ : Finset User).powersetCard (t + 1)).filter
       (fun S ↦ (S ∩ mnLeaderSet d).Nonempty))) :
     mnDeliver t B d w S =
-      mnXorPacket d w S.1 (Finset.mem_powersetCard.mp (Finset.mem_filter.mp S.2).1).2 := rfl
+      mnXorPacket d w S.val (Finset.mem_powersetCard.mp
+          (Finset.mem_filter.mp S.property).1).2 := rfl
 
 end
 
@@ -516,7 +520,7 @@ private lemma mnCancelFamily_fiber_pair {t : ℕ} {d : User → File} {S : Finse
   by_cases hemp : cand = ∅
   · exact Or.inl hemp
   · right
-    obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
     obtain ⟨hx₀_U, hx₀_nT, hx₀_C⟩ := Finset.mem_filter.mp hx₀
     obtain ⟨f₀, hf₀, hx₀_blk⟩ := Finset.mem_biUnion.mp hx₀_U
     have hT_sub_U : T ⊆ U := (Finset.mem_powersetCard.mp hT).1
@@ -566,58 +570,62 @@ theorem mnXorPacket_cancelFamily_sum_eq_zero {t B : ℕ} (d : User → File)
     (w : File → mnFileWord User t B) {S : Finset User} (hS : S.card = t + 1)
     (hDisj : Disjoint S (mnLeaderSet d)) :
     ∑ S' ∈ (mnCancelFamily d S).attach,
-      mnXorPacket d w S'.1 (mnCancelFamily_card hS S'.2) = 0 := by
+      mnXorPacket d w S'.val (mnCancelFamily_card hS S'.property) = 0 := by
   let U : Finset User := (S.image d).biUnion (mnBlock d S)
-  let LhsIdx := (S' : ↥(mnCancelFamily d S)) × ↥S'.1
+  let LhsIdx := (S' : ↥(mnCancelFamily d S)) × ↥S'.val
   let RhsIdx := (T : ↥(U.powersetCard t)) ×
-    { x : User // x ∈ U ∧ x ∉ T.1 ∧ insert x T.1 ∈ mnCancelFamily d S }
+    { x : User // x ∈ U ∧ x ∉ T.val ∧ insert x T.val ∈ mnCancelFamily d S }
   let e : LhsIdx ≃ RhsIdx :=
     { toFun := fun ⟨S', x⟩ ↦
-        ⟨⟨S'.1.erase x.1, Finset.mem_powersetCard.mpr
-          ⟨(Finset.erase_subset x.1 S'.1).trans (subset_biUnion_mnBlock_of_mem S'.2),
-           by rw [Finset.card_erase_of_mem x.2, mnCancelFamily_card hS S'.2]; omega⟩⟩,
-         ⟨x.1, subset_biUnion_mnBlock_of_mem S'.2 x.2, Finset.notMem_erase x.1 S'.1,
-          by rw [Finset.insert_erase x.2]; exact S'.2⟩⟩
-      invFun := fun ⟨T, x⟩ ↦ ⟨⟨insert x.1 T.1, x.2.2.2⟩, ⟨x.1, Finset.mem_insert_self x.1 T.1⟩⟩
+        ⟨⟨S'.val.erase x.val, Finset.mem_powersetCard.mpr
+          ⟨(Finset.erase_subset x.val S'.val).trans (subset_biUnion_mnBlock_of_mem S'.property),
+           by rw [Finset.card_erase_of_mem x.property, mnCancelFamily_card hS S'.property]; omega⟩⟩,
+         ⟨x.val, subset_biUnion_mnBlock_of_mem S'.property x.property, Finset.notMem_erase x.val
+             S'.val,
+          by rw [Finset.insert_erase x.property]; exact S'.property⟩⟩
+      invFun := fun ⟨T, x⟩ ↦ ⟨⟨insert x.val T.val, x.property.2.2⟩, ⟨x.val, Finset.mem_insert_self
+          x.val T.val⟩⟩
       left_inv := fun ⟨S', x⟩ ↦ by
-        have h1 : insert x.1 (S'.1.erase x.1) = S'.1 := Finset.insert_erase x.2
+        have h1 : insert x.val (S'.val.erase x.val) = S'.val := Finset.insert_erase x.property
         exact Sigma.ext (Subtype.ext h1)
           (subtype_heq (congrArg (fun (A : Finset User) y ↦ y ∈ A) h1) rfl)
       right_inv := fun ⟨T, x⟩ ↦ by
-        have h1 : (insert x.1 T.1).erase x.1 = T.1 := Finset.erase_insert x.2.2.1
+        have h1 : (insert x.val T.val).erase x.val = T.val := Finset.erase_insert x.property.2.1
         exact Sigma.ext (Subtype.ext h1) (subtype_heq (congrArg
           (fun (A : Finset User) y ↦ y ∈ U ∧ y ∉ A ∧ insert y A ∈ mnCancelFamily d S) h1) rfl) }
   have hlhs_eq :
       (∑ S' ∈ (mnCancelFamily d S).attach,
-        mnXorPacket d w S'.1 (mnCancelFamily_card hS S'.2)) =
+        mnXorPacket d w S'.val (mnCancelFamily_card hS S'.property)) =
       ∑ q : RhsIdx,
-        w (d q.2.1) ⟨q.1.1, Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp q.1.2).2⟩⟩ := by
-    calc (∑ S' : ↥(mnCancelFamily d S), mnXorPacket d w S'.1 (mnCancelFamily_card hS S'.2))
-        = ∑ p : LhsIdx, w (d p.2.1) ⟨p.1.1.erase p.2.1, Finset.mem_powersetCard.mpr
+        w (d q.2.val) ⟨q.1.val, Finset.mem_powersetCard.mpr
+          ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp q.1.property).2⟩⟩ := by
+    calc (∑ S' : ↥(mnCancelFamily d S), mnXorPacket d w S'.val (mnCancelFamily_card hS S'.property))
+        = ∑ p : LhsIdx, w (d p.2.val) ⟨p.1.val.erase p.2.val, Finset.mem_powersetCard.mpr
             ⟨Finset.subset_univ _, by
-              rw [Finset.card_erase_of_mem p.2.2, mnCancelFamily_card hS p.1.2]; omega⟩⟩ := by
+              rw [Finset.card_erase_of_mem p.2.property, mnCancelFamily_card hS p.1.property];
+                  omega⟩⟩ := by
           rw [Fintype.sum_sigma]
           refine Finset.sum_congr rfl fun S' _ ↦ ?_; rw [mnXorPacket_def]; rfl
       _ = _ := Fintype.sum_equiv e _ _ fun _ ↦ rfl
   rw [hlhs_eq, Fintype.sum_sigma]
   refine Finset.sum_eq_zero fun T _ ↦ ?_
-  let cand : Finset User := U.filter fun x ↦ x ∉ T.1 ∧ insert x T.1 ∈ mnCancelFamily d S
+  let cand : Finset User := U.filter fun x ↦ x ∉ T.val ∧ insert x T.val ∈ mnCancelFamily d S
   have hfiber :
-      (∑ x : { x : User // x ∈ U ∧ x ∉ T.1 ∧ insert x T.1 ∈ mnCancelFamily d S },
-        w (d x.1) ⟨T.1, Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp T.2).2⟩⟩) =
-      ∑ x ∈ cand, w (d x) ⟨T.1, Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp T.2).2⟩⟩ := by
+      (∑ x : { x : User // x ∈ U ∧ x ∉ T.val ∧ insert x T.val ∈ mnCancelFamily d S },
+        w (d x.val) ⟨T.val, Finset.mem_powersetCard.mpr
+          ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp T.property).2⟩⟩) =
+      ∑ x ∈ cand, w (d x) ⟨T.val, Finset.mem_powersetCard.mpr
+        ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp T.property).2⟩⟩ := by
     rw [← Finset.sum_coe_sort cand]
     exact Fintype.sum_equiv
-      ⟨fun x ↦ ⟨x.1, Finset.mem_filter.mpr x.2⟩, fun x ↦ ⟨x.1, Finset.mem_filter.mp x.2⟩,
+      ⟨fun x ↦ ⟨x.val, Finset.mem_filter.mpr x.property⟩, fun x ↦ ⟨x.val, Finset.mem_filter.mp
+          x.property⟩,
        fun _ ↦ rfl, fun _ ↦ rfl⟩ _ _ fun _ ↦ rfl
   rw [hfiber]
-  rcases mnCancelFamily_fiber_pair hDisj T.2 with hemp | ⟨f₀, _, hcand_eq, hcard2⟩
+  rcases mnCancelFamily_fiber_pair hDisj T.property with hemp | ⟨f₀, _, hcand_eq, hcard2⟩
   · change ∑ x ∈ cand, _ = 0; rw [show cand = ∅ from hemp, Finset.sum_empty]
   · obtain ⟨x₁, x₂, hne, hpair⟩ := Finset.card_eq_two.mp hcard2
-    have hcand_eq' : cand = mnBlock d S f₀ \ T.1 := hcand_eq
+    have hcand_eq' : cand = mnBlock d S f₀ \ T.val := hcand_eq
     have hpair' : cand = {x₁, x₂} := hpair
     have hx₁ : x₁ ∈ mnBlock d S f₀ :=
       (Finset.mem_sdiff.mp (hcand_eq' ▸ hpair' ▸ Finset.mem_insert_self _ _)).1
@@ -634,23 +642,24 @@ theorem mnXorPacket_eq_sum_leader_intersect {t B : ℕ} (d : User → File)
     (hDisj : Disjoint S (mnLeaderSet d)) :
     mnXorPacket d w S hS =
       ∑ S' ∈ ((mnCancelFamily d S).erase S).attach,
-        mnXorPacket d w S'.1 (mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.2)) := by
+        mnXorPacket d w S'.val (mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.property)) := by
   have hzero := mnXorPacket_cancelFamily_sum_eq_zero d w hS hDisj
   have hmem : S ∈ mnCancelFamily d S := mem_mnCancelFamily_self hDisj
   let f : Finset User → (Fin B → ZMod 2) := fun S' ↦
     if h : S' ∈ mnCancelFamily d S then mnXorPacket d w S' (mnCancelFamily_card hS h) else 0
   have hsum1 :
       (∑ S' ∈ (mnCancelFamily d S).attach,
-        mnXorPacket d w S'.1 (mnCancelFamily_card hS S'.2)) = ∑ S' ∈ mnCancelFamily d S, f S' := by
+        mnXorPacket d w S'.val (mnCancelFamily_card hS S'.property)) =
+            ∑ S' ∈ mnCancelFamily d S, f S' := by
     rw [← Finset.sum_attach (mnCancelFamily d S) f]
-    refine Finset.sum_congr rfl fun S' _ ↦ ?_; dsimp only [f]; rw [dite_eq_left S'.2]
+    refine Finset.sum_congr rfl fun S' _ ↦ ?_; dsimp only [f]; rw [dite_eq_left S'.property]
   have hsum2 :
       (∑ S' ∈ ((mnCancelFamily d S).erase S).attach,
-        mnXorPacket d w S'.1 (mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.2))) =
+        mnXorPacket d w S'.val (mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.property))) =
       ∑ S' ∈ (mnCancelFamily d S).erase S, f S' := by
     rw [← Finset.sum_attach ((mnCancelFamily d S).erase S) f]
     refine Finset.sum_congr rfl fun S' _ ↦ ?_
-    dsimp only [f]; rw [dite_eq_left (Finset.mem_of_mem_erase S'.2)]
+    dsimp only [f]; rw [dite_eq_left (Finset.mem_of_mem_erase S'.property)]
   rw [hsum1, ← Finset.add_sum_erase (mnCancelFamily d S) f hmem] at hzero
   rw [show f S = mnXorPacket d w S hS from dite_eq_left hmem, ← hsum2] at hzero
   exact zmod2_word_eq_of_add_eq_zero hzero
@@ -665,10 +674,10 @@ noncomputable def mnReconstructPacket {t B : ℕ} (d : User → File) (msg : mnM
       ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, hS⟩, hL⟩⟩
   else
     ∑ S' ∈ ((mnCancelFamily d S).erase S).attach,
-      msg ⟨S'.1, Finset.mem_filter.mpr
+      msg ⟨S'.val, Finset.mem_filter.mpr
         ⟨Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ S'.1, mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.2)⟩,
-         mnCancelFamily_erase_inter_nonempty S'.2⟩⟩
+          ⟨Finset.subset_univ S'.val, mnCancelFamily_card hS (Finset.mem_of_mem_erase S'.property)⟩,
+         mnCancelFamily_erase_inter_nonempty S'.property⟩⟩
 
 /-- Packet reconstruction on `mnDeliver t B d w` recovers `mnXorPacket d w S hS` for every
 `(t + 1)`-subset `S`. -/
@@ -688,20 +697,20 @@ theorem mnReconstructPacket_deliver {t B : ℕ} (d : User → File) (w : File �
 noncomputable def mnDecode (t B : ℕ) (d : User → File) (u : User)
     (z : mnCacheType User File t B u) (msg : mnMsgType t B d) : mnFileWord User t B :=
   fun T ↦
-    if hu : u ∈ T.1 then
-      z (d u) ⟨T.1, Finset.mem_filter.mpr ⟨T.2, hu⟩⟩
+    if hu : u ∈ T.val then
+      z (d u) ⟨T.val, Finset.mem_filter.mpr ⟨T.property, hu⟩⟩
     else
-      let S := insert u T.1
-      have hTcard : T.1.card = t := (Finset.mem_powersetCard.mp T.2).2
+      let S := insert u T.val
+      have hTcard : T.val.card = t := (Finset.mem_powersetCard.mp T.property).2
       have hScard : S.card = t + 1 := by rw [Finset.card_insert_of_notMem hu, hTcard]
       mnReconstructPacket d msg S hScard +
-        ∑ v ∈ T.1.attach,
-          z (d v.1) ⟨S.erase v.1, Finset.mem_filter.mpr
+        ∑ v ∈ T.val.attach,
+          z (d v.val) ⟨S.erase v.val, Finset.mem_filter.mpr
             ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
-              have hvS : v.1 ∈ S := Finset.mem_insert_of_mem v.2
+              have hvS : v.val ∈ S := Finset.mem_insert_of_mem v.property
               rw [Finset.card_erase_of_mem hvS, hScard]; omega⟩,
              Finset.mem_erase.mpr
-               ⟨fun huv ↦ hu (huv ▸ v.2), Finset.mem_insert_self u T.1⟩⟩⟩
+               ⟨fun huv ↦ hu (huv ▸ v.property), Finset.mem_insert_self u T.val⟩⟩⟩
 
 end
 
@@ -710,15 +719,15 @@ XOR of `mnXorPacket d w (insert u T.1)` and the cached subfiles `w (d v) ((inser
 for `v ∈ T.1`. -/
 theorem mnDecode_missing_subfile {User File : Type*} [Fintype User] [DecidableEq User]
     {t B : ℕ} (d : User → File) (w : File → mnFileWord User t B) (u : User)
-    (T : ↥((Finset.univ : Finset User).powersetCard t)) (hu : u ∉ T.1) :
-    let hT : T.1.card = t := (Finset.mem_powersetCard.mp T.2).2
-    let S := insert u T.1
+    (T : ↥((Finset.univ : Finset User).powersetCard t)) (hu : u ∉ T.val) :
+    let hT : T.val.card = t := (Finset.mem_powersetCard.mp T.property).2
+    let S := insert u T.val
     let hS : S.card = t + 1 := by rw [Finset.card_insert_of_notMem hu, hT]
     w (d u) T =
       mnXorPacket d w S hS +
-        ∑ v ∈ T.1.attach,
-          w (d v.1) ⟨S.erase v.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
-            have hvS : v.1 ∈ S := Finset.mem_insert_of_mem v.2
+        ∑ v ∈ T.val.attach,
+          w (d v.val) ⟨S.erase v.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
+            have hvS : v.val ∈ S := Finset.mem_insert_of_mem v.property
             rw [Finset.card_erase_of_mem hvS, hS]; omega⟩⟩ := by
   intro hT S hS
   rw [mnXorPacket_insert d w hu hT hS, zmod2_word_add_cancel_right]
@@ -884,20 +893,21 @@ theorem mnScheme_peakRate [Nonempty File] {t B : ℕ}
   let eF : File ≃ Fin N := Fintype.equivFin File
   have hN_pos : 0 < N := Fintype.card_pos
   let d₀ : User → File := fun u ↦
-    eF.symm ⟨if (eU u).1 < min K N then (eU u).1 else 0, by split_ifs <;> omega⟩
+    eF.symm ⟨if (eU u).val < min K N then (eU u).val else 0, by split_ifs <;> omega⟩
   have hm₀ : (Finset.univ.image d₀).card = min K N := by
-    let g : Fin (min K N) → File := fun i ↦ eF.symm ⟨i.1, lt_of_lt_of_le i.2 (min_le_right K N)⟩
+    let g : Fin (min K N) → File :=
+        fun i ↦ eF.symm ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right K N)⟩
     have hg_inj : Function.Injective g := fun i j hij ↦
       Fin.ext (congrArg (Fin.val (n := N)) (eF.symm.injective hij))
     have himg : Finset.univ.image d₀ = Finset.univ.image g := by
       ext f; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      refine ⟨?_, fun ⟨i, hi⟩ ↦ ⟨eU.symm ⟨i.1, lt_of_lt_of_le i.2 (min_le_left K N)⟩, ?_⟩⟩
+      refine ⟨?_, fun ⟨i, hi⟩ ↦ ⟨eU.symm ⟨i.val, lt_of_lt_of_le i.isLt (min_le_left K N)⟩, ?_⟩⟩
       · rintro ⟨u, rfl⟩
-        by_cases hu : (eU u).1 < min K N
-        · exact ⟨⟨(eU u).1, hu⟩, by dsimp only [d₀, g]; simp only [hu, ↓reduceIte]⟩
-        · refine ⟨⟨0, lt_min (lt_of_le_of_lt (Nat.zero_le _) (eU u).2) hN_pos⟩, ?_⟩
+        by_cases hu : (eU u).val < min K N
+        · exact ⟨⟨(eU u).val, hu⟩, by dsimp only [d₀, g]; simp only [hu, ↓reduceIte]⟩
+        · refine ⟨⟨0, lt_min (lt_of_le_of_lt (Nat.zero_le _) (eU u).isLt) hN_pos⟩, ?_⟩
           dsimp only [d₀, g]; simp only [hu, ↓reduceIte]
-      · dsimp only [d₀, g] at hi ⊢; simp only [eU.apply_symm_apply, i.2, ↓reduceIte, hi]
+      · dsimp only [d₀, g] at hi ⊢; simp only [eU.apply_symm_apply, i.isLt, ↓reduceIte, hi]
     rw [himg, Finset.card_image_of_injective _ hg_inj, Finset.card_fin]
   have hd₀ : (mnScheme User File t B ht).rate d₀ = r₀ := by rw [mnScheme_rate ht hB d₀, hm₀]
   rw [CachingScheme.peakRate_def]

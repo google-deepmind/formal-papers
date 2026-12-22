@@ -37,6 +37,11 @@ rearranged eigenvectors.
   and eigenpair characterization via `Matrix.kroneckerRearrange` and `Matrix.kroneckerComm`.
 * `Matrix.rank_kronecker_sum_fin_two`, `Matrix.kroneckerRank_sum_fin_two`,
   `Matrix.swapPartialTrace_witness_fin_two`: concrete `Fin 2` witnesses.
+
+## References
+
+* Rongbiao Thomas Wang, Chi-Kwong Li, Lek-Heng Lim, *Generalized matrix nearness problems II*,
+  arXiv:2605.30181 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +193,7 @@ def vecb (R m₁ m₂ n₁ n₂ : Type*) [Semiring R] (X : Matrix (m₁ × m₂)
 /-- Block vectorization bundled as an `R`-linear equivalence. -/
 def vecbLinearEquiv (R m₁ m₂ n₁ n₂ : Type*) [Semiring R] :
     Matrix (m₁ × m₂) (n₁ × n₂) R ≃ₗ[R] ((n₁ × m₁) × (n₂ × m₂) → R) :=
-  (kroneckerRearrange R m₁ m₂ n₁ n₂).trans (vecLinearEquiv R (n₂ × m₂) (n₁ × m₁))
+  (kroneckerRearrange R m₁ m₂ n₁ n₂).trans (vecLinearEquiv R)
 
 end VecbDefs
 
@@ -206,12 +211,12 @@ theorem vecb_apply (X : Matrix (m₁ × m₂) (n₁ × n₂) R) (j₁ : n₁) (i
 /-- Definitional expansion of `Matrix.vecbLinearEquiv`. -/
 theorem vecbLinearEquiv_def :
     vecbLinearEquiv R m₁ m₂ n₁ n₂ =
-      (kroneckerRearrange R m₁ m₂ n₁ n₂).trans (vecLinearEquiv R (n₂ × m₂) (n₁ × m₁)) := rfl
+      (kroneckerRearrange R m₁ m₂ n₁ n₂).trans (vecLinearEquiv R) := rfl
 
 @[simp, grind =]
 theorem vecbLinearEquiv_apply (X : Matrix (m₁ × m₂) (n₁ × n₂) R) :
     vecbLinearEquiv R m₁ m₂ n₁ n₂ X = vecb R m₁ m₂ n₁ n₂ X := by
-  rw [vecbLinearEquiv_def, LinearEquiv.trans_apply, coe_vecLinearEquiv, vecb_def]
+  rw [vecbLinearEquiv_def, LinearEquiv.trans_apply, vecLinearEquiv_apply, vecb_def]
 
 /-- `vecb` preserves the Frobenius trace inner product: `vecb X ⬝ᵥ vecb Y = (Xᵀ * Y).trace`. -/
 theorem dotProduct_vecb [Fintype m₁] [Fintype m₂] [Fintype n₁] [Fintype n₂]
@@ -423,25 +428,25 @@ theorem kroneckerRank_le_iff {X : Matrix (m₁ × m₂) (n₁ × n₂) R} {r : �
     set r₀ := @Nat.find _ (Classical.decPred _) (exists_eq_sum_kronecker X)
     obtain ⟨Y₀, Z₀, hX⟩ := @Nat.find_spec _ (Classical.decPred _) (exists_eq_sum_kronecker X)
     have hr₀ : r₀ ≤ r := hle
-    refine ⟨fun k ↦ if hk : k.1 < r₀ then Y₀ ⟨k.1, hk⟩ else 0,
-      fun k ↦ if hk : k.1 < r₀ then Z₀ ⟨k.1, hk⟩ else 0, ?_⟩
+    refine ⟨fun k ↦ if hk : k.val < r₀ then Y₀ ⟨k.val, hk⟩ else 0,
+      fun k ↦ if hk : k.val < r₀ then Z₀ ⟨k.val, hk⟩ else 0, ?_⟩
     conv_lhs => rw [hX]
     symm
     have hterm : ∀ k : Fin r,
-        (if hk : k.1 < r₀ then Y₀ ⟨k.1, hk⟩ else 0) ⊗ₖ
-          (if hk : k.1 < r₀ then Z₀ ⟨k.1, hk⟩ else 0) =
-        if hk : k.1 < r₀ then Y₀ ⟨k.1, hk⟩ ⊗ₖ Z₀ ⟨k.1, hk⟩ else 0 := by
+        (if hk : k.val < r₀ then Y₀ ⟨k.val, hk⟩ else 0) ⊗ₖ
+          (if hk : k.val < r₀ then Z₀ ⟨k.val, hk⟩ else 0) =
+        if hk : k.val < r₀ then Y₀ ⟨k.val, hk⟩ ⊗ₖ Z₀ ⟨k.val, hk⟩ else 0 := by
       intro k
       split_ifs
       · rfl
       · exact Matrix.zero_kronecker _
     simp_rw [hterm]
-    rw [← Finset.sum_subset (Finset.filter_subset (fun k : Fin r ↦ k.1 < r₀) Finset.univ)]
-    · refine Finset.sum_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+    rw [← Finset.sum_subset (Finset.filter_subset (fun k : Fin r ↦ k.val < r₀) Finset.univ)]
+    · refine Finset.sum_bij (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun a₁ _ a₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun b _ ↦ ⟨⟨b.1, Nat.lt_of_lt_of_le b.2 hr₀⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, Fin.ext rfl⟩)
+        (fun b _ ↦ ⟨⟨b.val, Nat.lt_of_lt_of_le b.isLt hr₀⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.isLt⟩, Fin.ext rfl⟩)
         (fun k hk ↦ by simp [(Finset.mem_filter.mp hk).2])
     · intro k _ hk
       simp [Finset.mem_filter] at hk
@@ -451,7 +456,7 @@ theorem kroneckerRank_le_iff {X : Matrix (m₁ × m₂) (n₁ × n₂) R} {r : �
 
 end KroneckerRankAPI
 
-private lemma rank_sum_fin_le {K α β : Type*} [Field K] [Fintype β]
+private lemma rank_sum_fin_le {K α β : Type*} [Field K] [Finite β]
     (s : ℕ) (f : Fin s → Matrix α β K) :
     (∑ k : Fin s, f k).rank ≤ ∑ k : Fin s, (f k).rank := by
   induction s with
@@ -463,7 +468,7 @@ private lemma rank_sum_fin_le {K α β : Type*} [Field K] [Fintype β]
 /-- Over any field `K`, the Kronecker rank of `X` equals the matrix rank of
 `kroneckerRearrange K m₁ m₂ n₁ n₂ X`. -/
 theorem kroneckerRank_eq_rank_kroneckerRearrange {K m₁ m₂ n₁ n₂ : Type*} [Field K]
-    [Fintype m₁] [Finite m₂] [Fintype n₁] [Finite n₂]
+    [Finite m₁] [Finite m₂] [Finite n₁] [Finite n₂]
     (X : Matrix (m₁ × m₂) (n₁ × n₂) K) :
     kroneckerRank X = (kroneckerRearrange K m₁ m₂ n₁ n₂ X).rank := by
   cases nonempty_fintype m₂
@@ -472,12 +477,11 @@ theorem kroneckerRank_eq_rank_kroneckerRearrange {K m₁ m₂ n₁ n₂ : Type*}
   · rw [kroneckerRank_le_iff]
     set M := kroneckerRearrange K m₁ m₂ n₁ n₂ X
     obtain ⟨L, R, hLR⟩ := M.exists_eq_mul_fin_rank
-    refine ⟨fun k ↦ (vecLinearEquiv K m₁ n₁).symm (fun b ↦ R k b),
-      fun k ↦ (vecLinearEquiv K m₂ n₂).symm (fun a ↦ L a k), ?_⟩
+    refine ⟨fun k ↦ (vecLinearEquiv K).symm (fun b ↦ R k b),
+      fun k ↦ (vecLinearEquiv K).symm (fun a ↦ L a k), ?_⟩
     apply (kroneckerRearrange K m₁ m₂ n₁ n₂).injective
     rw [map_sum]
-    simp only [kroneckerRearrange_kronecker, ← coe_vecLinearEquiv,
-      LinearEquiv.apply_symm_apply]
+    simp only [kroneckerRearrange_kronecker, vec_vecLinearEquiv_symm]
     have hM : M = ∑ k : Fin M.rank, vecMulVec (fun a ↦ L a k) (fun b ↦ R k b) := by
       conv_lhs => rw [hLR]
       ext a b
@@ -529,8 +533,8 @@ theorem partialTraceLeft_mul_kronecker_one_eq_smul_iff
   · intro h
     rw [← (vec_partialTraceLeft_mul_kronecker_one X W).2, h, vec_smul]
   · intro h
-    apply (vecLinearEquiv R p p).injective
-    rw [coe_vecLinearEquiv, (vec_partialTraceLeft_mul_kronecker_one X W).2, vec_smul]
+    apply vec_inj.mp
+    rw [(vec_partialTraceLeft_mul_kronecker_one X W).2, vec_smul]
     exact h
 
 /-- Transposed left partial-trace eigenpair equivalence:
@@ -545,10 +549,10 @@ theorem partialTraceLeft_mul_transpose_kronecker_one_eq_smul_iff
     rw [transpose_transpose, h, vec_smul] at h₁
     exact h₁.symm
   · intro h
-    apply (vecLinearEquiv R p p).injective
+    apply vec_inj.mp
     have h₁ := (vec_partialTraceLeft_mul_kronecker_one X Wᵀ).1
     rw [transpose_transpose] at h₁
-    rw [coe_vecLinearEquiv, vec_smul]
+    rw [vec_smul]
     exact h₁.trans h
 
 /-- Existence of a nonzero eigenmatrix `W` for `W ↦ tr_L (X * (W ⊗ₖ 1))` with eigenvalue `c` is
@@ -563,14 +567,10 @@ theorem exists_partialTraceLeft_eigenvector_iff_exists_eigenvector
     refine ⟨W.vec, ?_, (partialTraceLeft_mul_kronecker_one_eq_smul_iff X W c).mp h⟩
     intro hv
     apply hW
-    apply (vecLinearEquiv R p p).injective
-    rw [coe_vecLinearEquiv, vec_zero]
-    exact hv
+    exact vec_inj.mp (by rw [vec_zero]; exact hv)
   · rintro ⟨v, hv, h⟩
-    let W : Matrix p p R := (vecLinearEquiv R p p).symm v
-    have hWv : W.vec = v := by
-      have := LinearEquiv.apply_symm_apply (vecLinearEquiv R p p) v
-      rwa [coe_vecLinearEquiv] at this
+    let W : Matrix p p R := (vecLinearEquiv R).symm v
+    have hWv : W.vec = v := vec_vecLinearEquiv_symm R v
     refine ⟨W, ?_, ?_⟩
     · intro hW
       apply hv
@@ -664,7 +664,7 @@ theorem kroneckerRank_sum_fin_two :
       _ = Module.finrank ℝ (Submodule.span ℝ (Set.range ![c₀, c₁])) :=
           (finrank_span_eq_card hli).symm
       _ ≤ Module.finrank ℝ (LinearMap.range M.mulVecLin) := Submodule.finrank_mono hsub
-  simpa [Matrix.rank] using hcard
+  rwa [Matrix.finrank_range_mulVecLin] at hcard
 
 /-- Swap-operator witness: `tr_L (S * (W ⊗ₖ 1)) = W` for all `W`, whereas
 `R(S) *ᵥ vec(E₀₁ - E₁₀) = -vec(E₀₁ - E₁₀)` with `E₀₁ - E₁₀ ≠ 0`. -/

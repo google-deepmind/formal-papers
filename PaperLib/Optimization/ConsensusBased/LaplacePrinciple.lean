@@ -62,6 +62,11 @@ localized Laplace-weighted centroids in the `Optimization` namespace:
   `Optimization.consensusPoint_symmetric_bimodal_eq_zero`,
   `Optimization.tendsto_consensusPoint_symmetric_bimodal_Icc_neg`,
   `Optimization.tendsto_consensusPoint_symmetric_bimodal_Ioc_pos`.
+
+## References
+
+* Federica Ferrarese, Claudia Totzeck, *Localized KBO with genetic dynamics for multi-modal
+  optimization*, arXiv:2411.04840 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

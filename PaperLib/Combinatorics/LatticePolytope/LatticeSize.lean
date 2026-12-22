@@ -59,6 +59,11 @@ $\mathbb{R}^\iota$.
   `LatticePolytope.unitSquare_latticeSizeCube`, `LatticePolytope.unitSquare_latticeSizeSimplex`,
   `LatticePolytope.segment_two_zero_not_isPrimitiveSegment`,
   `LatticePolytope.not_isPrimitiveVec_two_four`.
+
+## References
+
+* Abdulrahman Alajmi, Sayok Chakravarty, Zachary Kaplan, Jenya Soprunova, *Lattice Size in
+  Higher Dimension*, arXiv:2209.00712 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

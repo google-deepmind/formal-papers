@@ -197,7 +197,7 @@ private lemma srRightAct_of_mem {q r : ℤ} {u v : ExteriorAlgebra A L}
     (hu : u ∈ TauCeti.exteriorIntGradingR R A L q) (hv : v ∈ TauCeti.exteriorIntGradingR R A L r)
     (F : Module.End R (ExteriorAlgebra A L)) :
     srRightAct R A L u F v = (q * (r - 1)).negOnePow • (F v * u) := by
-  rw [srRightAct, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [srRightAct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply,
     DirectSum.decompose_of_mem (ℳ := TauCeti.exteriorIntGradingR R A L) hu,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ ↦ TauCeti.exteriorIntGradingR R A L i),
@@ -242,8 +242,8 @@ private lemma srRightAct_mul (u₁ u₂ : ExteriorAlgebra A L)
       refine (TauCeti.InternalGrading.ofDecomposition
         (TauCeti.exteriorIntGradingR R A L)).linearMap_ext fun r v hv ↦ ?_
       rw [TauCeti.InternalGrading.ofDecomposition_piece] at hv
-      rw [srRightAct_of_mem (SetLike.mul_mem_graded u₁.2 u₂.2) hv,
-        srRightAct_of_mem u₂.2 hv, srRightAct_of_mem u₁.2 hv,
+      rw [srRightAct_of_mem (SetLike.mul_mem_graded u₁.property u₂.property) hv,
+        srRightAct_of_mem u₂.property hv, srRightAct_of_mem u₁.property hv,
         units_smul_mul_left_sr, smul_smul, ← Int.negOnePow_add, mul_assoc,
         show (p + q) * (r - 1) = q * (r - 1) + p * (r - 1) by ring]
 
@@ -258,9 +258,9 @@ private lemma srRightAct_mulLeft (u₁ u₂ : ExteriorAlgebra A L)
     refine (TauCeti.InternalGrading.ofDecomposition
       (TauCeti.exteriorIntGradingR R A L)).linearMap_ext fun r v hv ↦ ?_
     rw [TauCeti.InternalGrading.ofDecomposition_piece] at hv
-    change srRightAct R A L u₂.1 (LinearMap.mulLeft R u₁ ∘ₗ F) v =
-      LinearMap.mulLeft R u₁ (srRightAct R A L u₂.1 F v)
-    rw [srRightAct_of_mem u₂.2 hv, srRightAct_of_mem u₂.2 hv, LinearMap.comp_apply,
+    change srRightAct R A L u₂.val (LinearMap.mulLeft R u₁ ∘ₗ F) v =
+      LinearMap.mulLeft R u₁ (srRightAct R A L u₂.val F v)
+    rw [srRightAct_of_mem u₂.property hv, srRightAct_of_mem u₂.property hv, LinearMap.comp_apply,
       LinearMap.mulLeft_apply, LinearMap.mulLeft_apply, mul_units_smul_right_sr, mul_assoc]
 
 variable (R A L) in
@@ -378,8 +378,8 @@ private lemma srRightAct_anchorContract (S : LieRinehartStructure R A L)
     refine (TauCeti.InternalGrading.ofDecomposition
       (TauCeti.exteriorIntGradingR R A L)).linearMap_ext fun r v hv ↦ ?_
     rw [TauCeti.InternalGrading.ofDecomposition_piece] at hv
-    rw [srRightAct_of_mem u.2 hv, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-      TauCeti.IsGradedCommutative.mul_comm_koszul (anchorContract_mem S a hv) u.2,
+    rw [srRightAct_of_mem u.property hv, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+      TauCeti.IsGradedCommutative.mul_comm_koszul (anchorContract_mem S a hv) u.property,
       smul_smul, mul_comm (r - 1) q, Int.units_mul_self, one_smul]
 
 private def adAtiyah (S : LieRinehartStructure R A L) (x : L) : AtiyahDerivation R A L where
@@ -411,19 +411,19 @@ private lemma srJetLift_smul_isGradedDerivation (S : LieRinehartStructure R A L)
       simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
         (adAtiyah S x).toExteriorDerivation_mul,
         srRightAct_of_mem (TauCeti.ι_mem_exteriorIntGradingR_one x)
-          (SetLike.mul_mem_graded hu v.2),
+          (SetLike.mul_mem_graded hu v.property),
         srRightAct_of_mem (TauCeti.ι_mem_exteriorIntGradingR_one x) hu,
-        srRightAct_of_mem (TauCeti.ι_mem_exteriorIntGradingR_one x) v.2,
-        anchorContract_mul S a hu v.1]
+        srRightAct_of_mem (TauCeti.ι_mem_exteriorIntGradingR_one x) v.property,
+        anchorContract_mul S a hu v.val]
       have hcomm_a : algebraMap A (ExteriorAlgebra A L) a *
-          (u * (adAtiyah S x).toExteriorDerivation v.1) =
+          (u * (adAtiyah S x).toExteriorDerivation v.val) =
           u * (algebraMap A (ExteriorAlgebra A L) a *
-            (adAtiyah S x).toExteriorDerivation v.1) := by
+            (adAtiyah S x).toExteriorDerivation v.val) := by
         rw [← mul_assoc, Algebra.commutes a u, mul_assoc]
-      have hcomm_v : (anchorContract S a u * v.1) * ExteriorAlgebra.ι A x =
-          q.negOnePow • ((anchorContract S a u * ExteriorAlgebra.ι A x) * v.1) := by
+      have hcomm_v : (anchorContract S a u * v.val) * ExteriorAlgebra.ι A x =
+          q.negOnePow • ((anchorContract S a u * ExteriorAlgebra.ι A x) * v.val) := by
         rw [mul_assoc,
-          TauCeti.IsGradedCommutative.mul_comm_koszul v.2
+          TauCeti.IsGradedCommutative.mul_comm_koszul v.property
             (TauCeti.ι_mem_exteriorIntGradingR_one x),
           mul_one, mul_units_smul_right_sr, mul_assoc]
       rw [mul_add, ← mul_assoc, hcomm_a, add_mul, hcomm_v]
@@ -651,20 +651,20 @@ private lemma schoutenRinehartBracket_isGradedDerivation (S : LieRinehartStructu
     | zero => simp
     | add _ _ ih₁ ih₂ => simp only [mul_add, map_add, ih₁, ih₂, smul_add]; abel
     | @homogeneous s w =>
-      have he_mul : S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) (v * w.1) =
-          S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * w.1 +
-            v * S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) w.1 := by
+      have he_mul : S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) (v * w.val) =
+          S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * w.val +
+            v * S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) w.val := by
         simp only [schoutenRinehartBracket_ι_left, AtiyahDerivation.toExteriorDerivation_mul]
-      rw [schoutenRinehartBracket_mul_left S hx (SetLike.mul_mem_graded hv w.2),
-        schoutenRinehartBracket_mul_left S hx hv, schoutenRinehartBracket_mul_left S hx w.2,
-        he_mul, ih.leibniz hv w.1]
-      have hcomm_w : (S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * w.1) * x =
+      rw [schoutenRinehartBracket_mul_left S hx (SetLike.mul_mem_graded hv w.property),
+        schoutenRinehartBracket_mul_left S hx hv, schoutenRinehartBracket_mul_left S hx w.property,
+        he_mul, ih.leibniz hv w.val]
+      have hcomm_w : (S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * w.val) * x =
           ((k : ℤ) * s).negOnePow •
-            ((S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * x) * w.1) := by
-        rw [mul_assoc, TauCeti.IsGradedCommutative.mul_comm_koszul w.2 hx,
+            ((S.schoutenRinehartBracket (ExteriorAlgebra.ι A e) v * x) * w.val) := by
+        rw [mul_assoc, TauCeti.IsGradedCommutative.mul_comm_koszul w.property hx,
           mul_comm s (k : ℤ), mul_units_smul_right_sr, mul_assoc]
-      have hcomm_iv : ExteriorAlgebra.ι A e * (v * S.schoutenRinehartBracket x w.1) =
-          q.negOnePow • (v * (ExteriorAlgebra.ι A e * S.schoutenRinehartBracket x w.1)) := by
+      have hcomm_iv : ExteriorAlgebra.ι A e * (v * S.schoutenRinehartBracket x w.val) =
+          q.negOnePow • (v * (ExteriorAlgebra.ι A e * S.schoutenRinehartBracket x w.val)) := by
         rw [← mul_assoc,
           TauCeti.IsGradedCommutative.mul_comm_koszul
             (TauCeti.ι_mem_exteriorIntGradingR_one e) hv,
@@ -1155,7 +1155,7 @@ theorem schoutenRinehartBracket_trivial_eq_zero (R g : Type*) [CommRing R] [LieR
     schoutenRinehartBracket R R (Trivial R g) = 0 := by
   refine (eq_schoutenRinehartBracket (TauCeti.isGerstenhaberAlgebra_zero _)
     (fun x r ↦ by simp) (fun x y ↦ ?_)).symm
-  have hxy : ⁅x, y⁆ = (0 : Trivial R g) := Trivial.ext (trivial_lie_zero g g x.1 y.1)
+  have hxy : ⁅x, y⁆ = (0 : Trivial R g) := Trivial.ext (trivial_lie_zero g g x.ofLie y.ofLie)
   simp [hxy]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in

@@ -164,14 +164,14 @@ theorem ofSimpleGraph_bot : ofSimpleGraph (⊥ : SimpleGraph V) = zero := by
 
 /-- Induced weighted subgraph on a vertex subset `S : Set V`. -/
 def induce (G : WeightedGraph V) (S : Set V) : WeightedGraph S where
-  weight u v := G.weight u.1 v.1
-  weight_nonneg u v := G.weight_nonneg u.1 v.1
-  weight_symm u v := G.weight_symm u.1 v.1
-  weight_self v := G.weight_self v.1
+  weight u v := G.weight u.val v.val
+  weight_nonneg u v := G.weight_nonneg u.val v.val
+  weight_symm u v := G.weight_symm u.val v.val
+  weight_self v := G.weight_self v.val
 
 @[simp, grind =]
 theorem induce_weight (G : WeightedGraph V) (S : Set V) (u v : S) :
-    (G.induce S).weight u v = G.weight u.1 v.1 := by
+    (G.induce S).weight u v = G.weight u.val v.val := by
   rfl
 
 @[simp, grind =]
@@ -691,9 +691,9 @@ theorem totalVolume_eq_two_mul_sum_edgeFinset (G : WeightedGraph V)
     rw [SimpleGraph.mem_neighborFinset] at hv
     exact G.weight_eq_zero_of_not_adj hv
   rw [h1]
-  let f : (Σ u : V, G.supportGraph.neighborFinset u) → Sym2 V := fun p ↦ s(p.1, p.2.1)
+  let f : (Σ u : V, G.supportGraph.neighborFinset u) → Sym2 V := fun p ↦ s(p.1, p.2.val)
   have hsigma : (∑ u : V, ∑ v ∈ G.supportGraph.neighborFinset u, G.weight u v) =
-      ∑ p : (Σ u : V, G.supportGraph.neighborFinset u), G.weight p.1 p.2.1 := by
+      ∑ p : (Σ u : V, G.supportGraph.neighborFinset u), G.weight p.1 p.2.val := by
     rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     exact (Finset.sum_coe_sort (G.supportGraph.neighborFinset u) (fun v ↦ G.weight u v)).symm
@@ -701,7 +701,7 @@ theorem totalVolume_eq_two_mul_sum_edgeFinset (G : WeightedGraph V)
   have hmap : ∀ p ∈ (Finset.univ : Finset (Σ u : V, G.supportGraph.neighborFinset u)),
       f p ∈ G.supportGraph.edgeFinset := fun p _ ↦ by
     rw [SimpleGraph.mem_edgeFinset]
-    exact (SimpleGraph.mem_neighborFinset G.supportGraph p.1 p.2.1).mp p.2.2
+    exact (SimpleGraph.mem_neighborFinset G.supportGraph p.1 p.2.val).mp p.2.property
   rw [← Finset.sum_fiberwise_of_maps_to hmap, Finset.mul_sum]
   refine Finset.sum_congr rfl fun e he ↦ ?_
   cases e using Sym2.ind with | _ a b =>

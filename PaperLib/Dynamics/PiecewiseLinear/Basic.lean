@@ -2,6 +2,8 @@ module
 
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+
 /-!
 # Piecewise-Linear Scalar Maps, Zone Flow Gluing, and Canonical Affine Invariant Lines
 
@@ -46,6 +48,12 @@ piecewise-linear (PWL) differential systems on real Banach and Euclidean spaces:
   and `Dynamics.tendsto_affineEigenCurve_atTop`.
 - `Dynamics.pwlDriftWitnessVec`, `Dynamics.pwlEigenWitnessVec`, `Dynamics.planarRotationVec`:
   concrete Euclidean witnesses in $\mathbb{R}^3$ and $\mathbb{R}^2$.
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

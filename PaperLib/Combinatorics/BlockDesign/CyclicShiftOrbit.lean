@@ -37,6 +37,11 @@ for base-block orbit verification.
     `BlockDesign.mem_mergeSortKeyByFst`, `BlockDesign.eq_of_strictlySortedKeyByFst`,
     `BlockDesign.nodup_of_listNodupBool`, `BlockDesign.mem_listPairs_of_mem`,
     `BlockDesign.buildKeyBuckets_mem`.
+
+## References
+
+* Anthony D. Forbes, *Group divisible designs with block size five: direct constructions*,
+  arXiv:2211.14124 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace BlockDesign

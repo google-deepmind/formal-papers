@@ -850,7 +850,7 @@ theorem existsUnique_cholesky_schurKKTMatrix {p : ℕ} {MIdx : Type*}
     {sigU : Fin p → ℝ} {sigS : MIdx → ℝ} {ρ : ℝ}
     (hS : (schurKKTMatrix H_uu J_c sigU sigS ρ).PosDef) :
     ∃! L : TauCeti.PosDiagLowerTriangular p,
-      L.1 * L.1ᵀ = schurKKTMatrix H_uu J_c sigU sigS ρ := by
+      L.val * L.valᵀ = schurKKTMatrix H_uu J_c sigU sigS ρ := by
   let A : TauCeti.PosDefMatrix p :=
     ⟨⟨schurKKTMatrix H_uu J_c sigU sigS ρ, Matrix.isHermitian_iff_isSelfAdjoint.mp hS.isHermitian⟩,
       hS⟩

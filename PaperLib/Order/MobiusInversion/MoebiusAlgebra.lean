@@ -5,8 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
@@ -24,27 +24,24 @@ decomposition over `[CommRing R] [PartialOrder P] [LocallyFiniteOrderBot P]`, wi
 - **Orthogonal-idempotent algebra (`PaperLib.Order.OrthogonalIdemAlgebra`)**: `alpha R a`
   (`alphaBasis`), `lowerSum R a`, multiplication, Möbius inversion, and `lowerSumBasis`.
 - **Möbius algebra (`PaperLib.Order.MoebiusAlgebra`)**: `of R a` (`stdBasis`), `idem R a`,
-  `of_eq_sum_Iic_idem`, `of_mul_of`, `solomonGreeneEquiv` (`solomonGreeneAlgEquiv`), `idemBasis`,
-  `restrictSubposet`, `embedSubposetLinear`, and `meetSemigroupEquiv` (`meetSemigroupAlgEquiv`).
+  `of_eq_sum_Iic_idem`, `of_mul_of`, `solomonGreeneEquiv`, `idemBasis`,
+  `restrictSubposet`, `embedSubposetLinear`, and `meetSemigroupEquiv`.
 
 ## Main definitions
 
-- `PaperLib.Order.NonUnitalAlgEquiv`, `PaperLib.Order.locallyFiniteOrderOfBot`,
-  `PaperLib.Order.commonLowerFinset`, `PaperLib.Order.moebius`,
-  `PaperLib.Order.OrthogonalIdemAlgebra`, `PaperLib.Order.OrthogonalIdemAlgebra.alpha`,
-  `PaperLib.Order.OrthogonalIdemAlgebra.alphaBasis`,
+- `PaperLib.Order.locallyFiniteOrderOfBot`, `PaperLib.Order.commonLowerFinset`,
+  `PaperLib.Order.moebius`, `PaperLib.Order.OrthogonalIdemAlgebra`,
+  `PaperLib.Order.OrthogonalIdemAlgebra.alpha`, `PaperLib.Order.OrthogonalIdemAlgebra.alphaBasis`,
   `PaperLib.Order.OrthogonalIdemAlgebra.lowerSum`,
   `PaperLib.Order.OrthogonalIdemAlgebra.lowerSumBasis`.
 - `PaperLib.Order.MoebiusAlgebra`, `PaperLib.Order.MoebiusAlgebra.of`,
   `PaperLib.Order.MoebiusAlgebra.stdBasis`, `PaperLib.Order.MoebiusAlgebra.idem`,
   `PaperLib.Order.MoebiusAlgebra.solomonGreeneEquiv`,
-  `PaperLib.Order.MoebiusAlgebra.solomonGreeneAlgEquiv`,
   `PaperLib.Order.MoebiusAlgebra.idemBasis`,
   `PaperLib.Order.MoebiusAlgebra.restrictSubposet`,
   `PaperLib.Order.MoebiusAlgebra.embedSubposetLinear`,
   `PaperLib.Order.MeetSemigroupAlgebra`,
-  `PaperLib.Order.MoebiusAlgebra.meetSemigroupEquiv`,
-  `PaperLib.Order.MoebiusAlgebra.meetSemigroupAlgEquiv`.
+  `PaperLib.Order.MoebiusAlgebra.meetSemigroupEquiv`.
 
 ## Main results
 
@@ -70,157 +67,15 @@ decomposition over `[CommRing R] [PartialOrder P] [LocallyFiniteOrderBot P]`, wi
 - R. P. Stanley, *Enumerative Combinatorics, Volume 1* (2012), 2nd ed., Cambridge Studies in
   Advanced Mathematics **49**, Cambridge University Press, ISBN 978-1-107-60262-5,
   doi:10.1017/CBO9781139058520.
+* Hery Randriamaro, *A Survey of the Valuation Algebra motivated by a Fundamental Application to
+  Dissection Theory*, arXiv:2101.06671 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.Order
 
-/-! ### 1. Bundled non-unital algebra equivalences -/
-
-/-- Bundled equivalence of non-unital `R`-algebras (denoted `A ≃ₙₐ[R] B` inside
-`PaperLib.Order`). -/
-structure NonUnitalAlgEquiv (R A B : Type*) [Add A] [Add B] [Mul A] [Mul B] [SMul R A]
-    [SMul R B] extends A ≃+* B where
-  /-- Compatibility of the equivalence with scalar multiplication by `R`. -/
-  map_smul' : ∀ (r : R) (a : A), toFun (r • a) = r • toFun a
-
-/-- Underlying `RingEquiv` of a `PaperLib.Order.NonUnitalAlgEquiv`. -/
-add_decl_doc NonUnitalAlgEquiv.toRingEquiv
-
-/-- Scoped notation `A ≃ₙₐ[R] B` for `PaperLib.Order.NonUnitalAlgEquiv R A B`. -/
-scoped notation:25 A " ≃ₙₐ[" R "] " B => NonUnitalAlgEquiv R A B
-
-namespace NonUnitalAlgEquiv
-
-section Basic
-
-variable {R A B C : Type*} [Add A] [Add B] [Mul A] [Mul B] [SMul R A] [SMul R B]
-  [Add C] [Mul C] [SMul R C]
-
-/-- Canonical `EquivLike` instance on `A ≃ₙₐ[R] B`. -/
-@[macro_inline]
-instance instEquivLike : EquivLike (A ≃ₙₐ[R] B) A B where
-  coe f := f.toFun
-  inv f := f.invFun
-  left_inv f := f.left_inv
-  right_inv f := f.right_inv
-  coe_injective' f g h₁ h₂ := by
-    rcases f with ⟨⟨⟨_, _, _, _⟩, _, _⟩, _⟩
-    rcases g with ⟨⟨⟨_, _, _, _⟩, _, _⟩, _⟩
-    congr
-
-/-- `PaperLib.Order.NonUnitalAlgEquiv` belongs to Mathlib's `NonUnitalAlgEquivClass`. -/
-instance instNonUnitalAlgEquivClass : NonUnitalAlgEquivClass (A ≃ₙₐ[R] B) R A B where
-  map_mul f := f.map_mul'
-  map_add f := f.map_add'
-  map_smulₛₗ f := f.map_smul'
-
-@[ext]
-theorem ext {f g : A ≃ₙₐ[R] B} (h : ∀ a, f a = g a) : f = g :=
-  DFunLike.ext f g h
-
-@[simp, grind =]
-theorem coe_toRingEquiv (e : A ≃ₙₐ[R] B) : ⇑e.toRingEquiv = e := by
-  rfl
-
-variable (R A) in
-/-- Identity non-unital `R`-algebra equivalence on `A`. -/
-@[refl]
-protected def refl : A ≃ₙₐ[R] A :=
-  { RingEquiv.refl A with map_smul' := fun _ _ ↦ rfl }
-
-@[simp, grind =]
-theorem refl_apply (a : A) : NonUnitalAlgEquiv.refl R A a = a := by
-  rfl
-
-/-- Inverse of a non-unital `R`-algebra equivalence. -/
-@[symm]
-def symm (e : A ≃ₙₐ[R] B) : B ≃ₙₐ[R] A :=
-  { e.toRingEquiv.symm with
-    map_smul' := fun r b ↦ by
-      change EquivLike.inv e (r • b) = r • EquivLike.inv e b
-      simpa only [EquivLike.apply_inv_apply, EquivLike.inv_apply_apply] using
-        congr(EquivLike.inv e $((map_smul e r (EquivLike.inv e b)).symm)) }
-
-@[simp, grind =]
-theorem symm_symm (e : A ≃ₙₐ[R] B) : e.symm.symm = e := by
-  rfl
-
-@[simp, grind =]
-theorem apply_symm_apply (e : A ≃ₙₐ[R] B) (b : B) : e (e.symm b) = b :=
-  e.toRingEquiv.apply_symm_apply b
-
-@[simp, grind =]
-theorem symm_apply_apply (e : A ≃ₙₐ[R] B) (a : A) : e.symm (e a) = a :=
-  e.toRingEquiv.symm_apply_apply a
-
-/-- Composition of non-unital `R`-algebra equivalences. -/
-@[trans]
-def trans (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) : A ≃ₙₐ[R] C :=
-  { e₁.toRingEquiv.trans e₂.toRingEquiv with
-    map_smul' := fun r a ↦ by
-      change e₂ (e₁ (r • a)) = r • e₂ (e₁ a)
-      rw [map_smul, map_smul] }
-
-@[simp, grind =]
-theorem trans_apply (e₁ : A ≃ₙₐ[R] B) (e₂ : B ≃ₙₐ[R] C) (a : A) :
-    e₁.trans e₂ a = e₂ (e₁ a) := by
-  rfl
-
-end Basic
-
-section HomAndLinear
-
-variable {R A B : Type*} [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A]
-  [NonUnitalNonAssocSemiring B] [Module R B]
-
-/-- Reinterpret a non-unital `R`-algebra equivalence as a `NonUnitalAlgHom`. -/
-def toNonUnitalAlgHom (e : A ≃ₙₐ[R] B) : A →ₙₐ[R] B where
-  toFun := e
-  map_smul' := map_smul e
-  map_zero' := map_zero e
-  map_add' := map_add e
-  map_mul' := map_mul e
-
-@[simp, grind =]
-theorem toNonUnitalAlgHom_apply (e : A ≃ₙₐ[R] B) (a : A) :
-    e.toNonUnitalAlgHom a = e a := by
-  rfl
-
-/-- Reinterpret a non-unital `R`-algebra equivalence as an `R`-linear equivalence. -/
-def toLinearEquiv (e : A ≃ₙₐ[R] B) : A ≃ₗ[R] B :=
-  { e.toEquiv with map_add' := map_add e, map_smul' := map_smul e }
-
-@[simp, grind =]
-theorem toLinearEquiv_apply (e : A ≃ₙₐ[R] B) (a : A) : e.toLinearEquiv a = e a := by
-  rfl
-
-@[simp, grind =]
-theorem toLinearEquiv_symm_apply (e : A ≃ₙₐ[R] B) (b : B) :
-    e.toLinearEquiv.symm b = e.symm b := by
-  rfl
-
-/-- Construct a non-unital `R`-algebra equivalence from a multiplicative `R`-linear equivalence. -/
-def ofLinearEquiv (e : A ≃ₗ[R] B) (hmul : ∀ x y : A, e (x * y) = e x * e y) : A ≃ₙₐ[R] B :=
-  { e.toEquiv with map_mul' := hmul, map_add' := e.map_add, map_smul' := e.map_smul }
-
-@[simp, grind =]
-theorem ofLinearEquiv_apply (e : A ≃ₗ[R] B)
-    (hmul : ∀ x y : A, e (x * y) = e x * e y) (a : A) : ofLinearEquiv e hmul a = e a := by
-  rfl
-
-@[simp, grind =]
-theorem ofLinearEquiv_symm_apply (e : A ≃ₗ[R] B)
-    (hmul : ∀ x y : A, e (x * y) = e x * e y) (b : B) :
-    (ofLinearEquiv e hmul).symm b = e.symm b := by
-  rfl
-
-end HomAndLinear
-
-end NonUnitalAlgEquiv
-
-/-! ### 2. Lowly finite posets, common lower cones, and classical Möbius coefficients -/
+/-! ### 1. Lowly finite posets, common lower cones, and classical Möbius coefficients -/
 
 /-- Every preorder with finite principal lower sets (`LocallyFiniteOrderBot P`) induces a
 `LocallyFiniteOrder P` because `[a, b] ⊆ Set.Iic b`. -/
@@ -237,13 +92,14 @@ theorem finite_of_locallyFiniteOrderBot_of_orderTop {P : Type*} [Preorder P]
 /-- Canonical order isomorphism `{y : M | (y : P) ∈ N} ≃o N` for nested subsets `N ⊆ M` of `P`. -/
 def subposetInterOrderIso {P : Type*} [Preorder P] {M N : Set P} (hNM : N ⊆ M) :
     {y : M | (y : P) ∈ N} ≃o N :=
-  ⟨⟨fun y ↦ ⟨(y.1 : P), y.2⟩, fun z ↦ ⟨⟨(z : P), hNM z.2⟩, z.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  ⟨⟨fun y ↦ ⟨(y.val : P), y.property⟩, fun z ↦ ⟨⟨(z : P), hNM z.property⟩, z.property⟩, fun _ ↦
+      rfl, fun _ ↦ rfl⟩,
     Iff.rfl⟩
 
 @[simp, grind =]
 theorem coe_subposetInterOrderIso_apply {P : Type*} [Preorder P] {M N : Set P}
     (hNM : N ⊆ M) (y : {y : M | (y : P) ∈ N}) :
-    ((subposetInterOrderIso hNM y : N) : P) = (y.1 : P) := by
+    ((subposetInterOrderIso hNM y : N) : P) = (y.val : P) := by
   rfl
 
 section CommonLower
@@ -382,7 +238,7 @@ theorem moebius_inversion_Iic_iff {R M : Type*} [Ring R] [AddCommGroup M] [Modul
 
 end MoebiusBridge
 
-/-! ### 3. Pointwise orthogonal-idempotent algebra (`PaperLib.Order.OrthogonalIdemAlgebra`) -/
+/-! ### 2. Pointwise orthogonal-idempotent algebra (`PaperLib.Order.OrthogonalIdemAlgebra`) -/
 
 /-- Pointwise orthogonal-idempotent algebra $A_P = \bigoplus_{a \in P} R \alpha_a$ on `P →₀ R`. -/
 @[ext]
@@ -461,7 +317,7 @@ theorem toFinsupp_sum_apply {ι : Type*} (s : Finset ι)
     (f : ι → OrthogonalIdemAlgebra R P) (a : P) :
     (∑ i ∈ s, f i).toFinsupp a = ∑ i ∈ s, (f i).toFinsupp a := by
   rw [toFinsupp_sum]
-  exact map_sum (Finsupp.lapply a (R := R)) (fun i ↦ (f i).toFinsupp) s
+  exact map_sum (FunLike.evalLinearMap R (P →₀ R) a) (fun i ↦ (f i).toFinsupp) s
 
 /-- Coordinatewise multiplication on `OrthogonalIdemAlgebra R P`. -/
 noncomputable instance instMul : Mul (OrthogonalIdemAlgebra R P) :=
@@ -543,7 +399,7 @@ theorem alpha_mul_self (a : P) : alpha R a * alpha R a = alpha R a := by
 theorem alpha_mul_of_ne {a b : P} (hab : a ≠ b) : alpha R a * alpha R b = 0 := by
   classical
   ext c
-  rw [toFinsupp_mul_apply, toFinsupp_zero, Finsupp.coe_zero, Pi.zero_apply,
+  rw [toFinsupp_mul_apply, toFinsupp_zero, FunLike.coe_zero, Pi.zero_apply,
     toFinsupp_alpha, toFinsupp_alpha]
   by_cases hac : a = c
   · subst hac; rw [Finsupp.single_eq_of_ne hab, mul_zero]
@@ -593,7 +449,8 @@ theorem restrictSubposet_alpha_of_mem {M : Set P} {a : P} (ha : a ∈ M) :
 @[simp, grind =]
 theorem restrictSubposet_alpha_of_notMem {M : Set P} {a : P} (ha : a ∉ M) :
     restrictSubposet R M (alpha R a) = 0 := by
-  ext y; have hne : a ≠ (y : P) := fun h ↦ ha (h ▸ y.2); simp [Finsupp.single_eq_of_ne hne.symm]
+  ext y; have hne : a ≠ (y : P) :=
+      fun h ↦ ha (h ▸ y.property); simp [Finsupp.single_eq_of_ne hne.symm]
 
 section Poset
 
@@ -688,7 +545,7 @@ end RingAndBasis
 
 end OrthogonalIdemAlgebra
 
-/-! ### 4. Solomon's Möbius algebra (`PaperLib.Order.MoebiusAlgebra`) and Solomon–Greene map -/
+/-! ### 3. Solomon's Möbius algebra (`PaperLib.Order.MoebiusAlgebra`) and Solomon–Greene map -/
 
 /-- Solomon's Möbius algebra $\mathrm{M\ddot{o}b}_R(P)$ on `P →₀ R` with distributive multiplication
 $a \cdot b = \sum_{c \le a,\, c \le b} u_P(c)$. -/
@@ -768,7 +625,7 @@ theorem toFinsupp_sum_apply {ι : Type*} (s : Finset ι)
     (f : ι → MoebiusAlgebra R P) (a : P) :
     (∑ i ∈ s, f i).toFinsupp a = ∑ i ∈ s, (f i).toFinsupp a := by
   rw [toFinsupp_sum]
-  exact map_sum (Finsupp.lapply a (R := R)) (fun i ↦ (f i).toFinsupp) s
+  exact map_sum (FunLike.evalLinearMap R (P →₀ R) a) (fun i ↦ (f i).toFinsupp) s
 
 variable (R) in
 /-- Standard basis generator `of R a` ($\in \mathrm{M\ddot{o}b}_R(P)$) corresponding to `a : P`. -/
@@ -929,10 +786,10 @@ noncomputable instance instSMulCommClass :
     SMulCommClass R (MoebiusAlgebra R P) (MoebiusAlgebra R P) :=
   ⟨fun r x y ↦ (map_smul (mulBilin x) r y).symm⟩
 
-/-- **Solomon–Greene theorem**: `of R a ↦ lowerSum R a` (`idem R a ↦ alpha R a`) is an isomorphism
-`MoebiusAlgebra R P ≃ₙₐ[R] OrthogonalIdemAlgebra R P`. -/
-noncomputable def solomonGreeneEquiv : MoebiusAlgebra R P ≃ₙₐ[R] OrthogonalIdemAlgebra R P :=
-  NonUnitalAlgEquiv.ofLinearEquiv solomonGreeneLinearEquiv solomonGreeneLinearEquiv_mul
+/-- **Solomon–Greene theorem**: `of R a ↦ lowerSum R a` (`idem R a ↦ alpha R a`) is an `R`-algebra
+isomorphism `MoebiusAlgebra R P ≃ₐ[R] OrthogonalIdemAlgebra R P`. -/
+noncomputable def solomonGreeneEquiv : MoebiusAlgebra R P ≃ₐ[R] OrthogonalIdemAlgebra R P :=
+  AlgEquiv.ofLinearEquiv solomonGreeneLinearEquiv solomonGreeneLinearEquiv_mul
 
 @[simp, grind =]
 theorem solomonGreeneEquiv_of (a : P) :
@@ -1011,25 +868,9 @@ noncomputable instance instCommRing : CommRing (MoebiusAlgebra R P) where
 noncomputable instance instAlgebra : Algebra R (MoebiusAlgebra R P) :=
   Algebra.ofModule smul_mul_assoc mul_smul_comm
 
-/-- Unital Solomon–Greene isomorphism `MoebiusAlgebra R P ≃ₐ[R] OrthogonalIdemAlgebra R P`. -/
-noncomputable def solomonGreeneAlgEquiv [Finite P] :
-    MoebiusAlgebra R P ≃ₐ[R] OrthogonalIdemAlgebra R P :=
-  AlgEquiv.ofLinearEquiv solomonGreeneLinearEquiv
-    (by simp [one_def, solomonGreeneLinearEquiv_of]) solomonGreeneLinearEquiv_mul
-
-@[simp, grind =]
-theorem solomonGreeneAlgEquiv_apply [Finite P] (x : MoebiusAlgebra R P) :
-    solomonGreeneAlgEquiv x = solomonGreeneEquiv x := by
-  rfl
-
-@[simp, grind =]
-theorem solomonGreeneAlgEquiv_symm_apply [Finite P] (y : OrthogonalIdemAlgebra R P) :
-    solomonGreeneAlgEquiv.symm y = solomonGreeneEquiv.symm y := by
-  rfl
-
 end OrderTopUnital
 
-/-! ### 5. Subposet restriction, order isomorphisms, and nested subposet functoriality -/
+/-! ### 4. Subposet restriction, order isomorphisms, and nested subposet functoriality -/
 
 /-- `R`-linear equivalence `MoebiusAlgebra R P ≃ₗ[R] MoebiusAlgebra R Q` induced by `e : P ≃o Q`. -/
 noncomputable def mapOrderIsoLinearEquiv (R : Type*) [CommRing R] {P Q : Type*}
@@ -1064,10 +905,10 @@ theorem mapOrderIsoLinearEquiv_mul (e : P ≃o Q) (x y : MoebiusAlgebra R P) :
       OrderIso.coe_toEquiv, mapOrderIsoLinearEquiv_idem]) x y
 
 variable (R) in
-/-- Non-unital `R`-algebra isomorphism `MoebiusAlgebra R P ≃ₙₐ[R] MoebiusAlgebra R Q` induced by
-an order isomorphism `e : P ≃o Q`. -/
-noncomputable def mapOrderIso (e : P ≃o Q) : MoebiusAlgebra R P ≃ₙₐ[R] MoebiusAlgebra R Q :=
-  NonUnitalAlgEquiv.ofLinearEquiv (mapOrderIsoLinearEquiv R e) (mapOrderIsoLinearEquiv_mul e)
+/-- `R`-algebra isomorphism `MoebiusAlgebra R P ≃ₐ[R] MoebiusAlgebra R Q` induced by an order
+isomorphism `e : P ≃o Q`. -/
+noncomputable def mapOrderIso (e : P ≃o Q) : MoebiusAlgebra R P ≃ₐ[R] MoebiusAlgebra R Q :=
+  AlgEquiv.ofLinearEquiv (mapOrderIsoLinearEquiv R e) (mapOrderIsoLinearEquiv_mul e)
 
 @[simp, grind =]
 theorem mapOrderIso_of (e : P ≃o Q) (a : P) :
@@ -1089,9 +930,13 @@ variable (R) in
 /-- **Subposet restriction homomorphism**: maps `idem R a` to `idem R ⟨a, ha⟩` if `ha : a ∈ M` and
 `0` otherwise as a `NonUnitalAlgHom`. -/
 noncomputable def restrictSubposet (M : Set P) [LocallyFiniteOrderBot M] :
-    MoebiusAlgebra R P →ₙₐ[R] MoebiusAlgebra R M :=
-  solomonGreeneEquiv.symm.toNonUnitalAlgHom.comp
-    ((OrthogonalIdemAlgebra.restrictSubposet R M).comp solomonGreeneEquiv.toNonUnitalAlgHom)
+    MoebiusAlgebra R P →ₙₐ[R] MoebiusAlgebra R M where
+  toFun x := solomonGreeneEquiv.symm (OrthogonalIdemAlgebra.restrictSubposet R M
+    (solomonGreeneEquiv x))
+  map_smul' _ _ := by simp
+  map_zero' := by simp
+  map_add' _ _ := by simp
+  map_mul' _ _ := by simp
 
 @[simp, grind =]
 theorem solomonGreeneEquiv_restrictSubposet (M : Set P) [LocallyFiniteOrderBot M]
@@ -1143,7 +988,7 @@ theorem restrictSubposet_of_subset {M N : Set P} [LocallyFiniteOrderBot M] [Loca
   have hlin : lhs = (mapOrderIso R (subposetInterOrderIso hNM)).toLinearEquiv.toLinearMap.comp
       (j₂.comp j₁) := idemBasis.ext fun a ↦ by
     simp only [lhs, j₁, j₂, LinearMap.comp_apply, LinearMap.coe_ofClass,
-      LinearEquiv.coe_toLinearMap, NonUnitalAlgEquiv.toLinearEquiv_apply, idemBasis_apply]
+      LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply, idemBasis_apply]
     by_cases haN : a ∈ N
     · have haM : a ∈ M := hNM haN
       have haNM : (⟨a, haM⟩ : M) ∈ {y : M | (y : P) ∈ N} := haN
@@ -1196,7 +1041,7 @@ end SubposetLemmas
 
 end MoebiusAlgebra
 
-/-! ### 6. Meet-semigroup algebra (`PaperLib.Order.MeetSemigroupAlgebra`) and meet isomorphism -/
+/-! ### 5. Meet-semigroup algebra (`PaperLib.Order.MeetSemigroupAlgebra`) and meet isomorphism -/
 
 /-- Type wrapper equipping a meet-semilattice `P` with multiplication `a * b = a ⊓ b`. -/
 @[ext]
@@ -1281,9 +1126,9 @@ theorem meetSemigroupLinearEquiv_mul (x y : MoebiusAlgebra R P) :
       MeetSemigroupAlgebra.of_mul_of]) x y
 
 /-- **Meet-semigroup algebra isomorphism**:
-`MoebiusAlgebra R P ≃ₙₐ[R] MeetSemigroupAlgebra R P`. -/
-noncomputable def meetSemigroupEquiv : MoebiusAlgebra R P ≃ₙₐ[R] MeetSemigroupAlgebra R P :=
-  NonUnitalAlgEquiv.ofLinearEquiv meetSemigroupLinearEquiv meetSemigroupLinearEquiv_mul
+`MoebiusAlgebra R P ≃ₐ[R] MeetSemigroupAlgebra R P`. -/
+noncomputable def meetSemigroupEquiv : MoebiusAlgebra R P ≃ₐ[R] MeetSemigroupAlgebra R P :=
+  AlgEquiv.ofLinearEquiv meetSemigroupLinearEquiv meetSemigroupLinearEquiv_mul
 
 @[simp, grind =]
 theorem meetSemigroupEquiv_of (a : P) :
@@ -1295,26 +1140,9 @@ theorem linearEquivFinsupp_meetSemigroupEquiv (x : MoebiusAlgebra R P) :
     MeetSemigroupAlgebra.linearEquivFinsupp (meetSemigroupEquiv x) = x.toFinsupp := by
   simp [meetSemigroupEquiv, meetSemigroupLinearEquiv]
 
-/-- Unital `R`-algebra isomorphism `MoebiusAlgebra R P ≃ₐ[R] MeetSemigroupAlgebra R P`. -/
-noncomputable def meetSemigroupAlgEquiv [OrderTop P] :
-    MoebiusAlgebra R P ≃ₐ[R] MeetSemigroupAlgebra R P :=
-  AlgEquiv.ofLinearEquiv meetSemigroupLinearEquiv
-    (by simp [one_def, MeetSemigroupAlgebra.of, MonoidAlgebra.one_def]; rfl)
-    meetSemigroupLinearEquiv_mul
-
-@[simp, grind =]
-theorem meetSemigroupAlgEquiv_apply [OrderTop P] (x : MoebiusAlgebra R P) :
-    meetSemigroupAlgEquiv x = meetSemigroupEquiv x := by
-  rfl
-
-@[simp, grind =]
-theorem meetSemigroupAlgEquiv_symm_apply [OrderTop P]
-    (y : MeetSemigroupAlgebra R P) : meetSemigroupAlgEquiv.symm y = meetSemigroupEquiv.symm y := by
-  rfl
-
 end MeetSemilattice
 
-/-! ### 7. Concrete non-vacuity and subposet witnesses on `Fin 2 × Fin 2` over `ℤ` -/
+/-! ### 6. Concrete non-vacuity and subposet witnesses on `Fin 2 × Fin 2` over `ℤ` -/
 
 section Benchmark
 
@@ -1330,7 +1158,7 @@ private theorem fin2_prod_idem_and_subposet_witness :
       solomonGreeneEquiv_of, solomonGreeneEquiv_of, solomonGreeneEquiv_of, solomonGreeneEquiv_of]
     ext ⟨i, j⟩
     simp only [OrthogonalIdemAlgebra.toFinsupp_add, OrthogonalIdemAlgebra.toFinsupp_sub,
-      Finsupp.add_apply, Finsupp.sub_apply]
+      add_apply, sub_apply]
     fin_cases i <;> fin_cases j <;> simp [Prod.le_def]
   · rintro ⟨⟨b, hb⟩, hbot⟩
     have h1 : b ≤ (1, 0) := hbot ⟨(1, 0), by decide⟩

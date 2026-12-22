@@ -54,6 +54,11 @@ under standard Lean axioms:
 - `MvPolynomial.exists_continuous_extension_regular_comp_analytic_curve`
 - `MvPolynomial.existsUnique_continuous_extension_regular_comp_analytic_curve`
 - `MvPolynomial.existsUnique_continuous_extension_stereo_unitSphereLocus_one`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,8 +136,8 @@ private lemma isOpen_singleton_of_localKrullDim_eq_zero {σ : Type*} [Finite σ]
   let _ : Fintype σ := Fintype.ofFinite σ
   obtain ⟨k, hk, f, g, hfI, hgx, hJ_surj, hlocX⟩ :
       ∃ (k : ℕ), k = Fintype.card σ ∧ ∃ (f : Fin k → MvPolynomial σ ℝ) (g : MvPolynomial σ ℝ),
-        (∀ i, f i ∈ vanishingIdeal ℝ X) ∧ eval x.1 g ≠ 0 ∧
-        Function.Surjective (TauCeti.jacobiMatrixAt f x.1).mulVec ∧
+        (∀ i, f i ∈ vanishingIdeal ℝ X) ∧ eval x.val g ≠ 0 ∧
+        Function.Surjective (TauCeti.jacobiMatrixAt f x.val).mulVec ∧
         (∀ z : σ → ℝ, eval z g ≠ 0 → (z ∈ X ↔ ∀ i, eval z (f i) = 0)) := by
     obtain ⟨f, g, hfI, hgx, hJ_surj, hlocX, -⟩ :=
       IsNonsingularAt.exists_local_defining_eqs hX hx_ns
@@ -140,10 +145,10 @@ private lemma isOpen_singleton_of_localKrullDim_eq_zero {σ : Type*} [Finite σ]
   let eσ : σ ≃ Fin k := (Fintype.equivFin σ).trans (finCongr hk.symm)
   let fσ : σ → MvPolynomial σ ℝ := fun j ↦ f (eσ j)
   let F : (σ → ℝ) → (σ → ℝ) := fun z j ↦ eval z (fσ j)
-  have hF_an : AnalyticAt ℝ F x.1 :=
-    analyticAt_pi_fin fun j ↦ AnalyticOnNhd.eval_mvPolynomial (fσ j) x.1 (mem_univ _)
-  have hF_cd : ContDiffAt ℝ ω F x.1 := hF_an.contDiffAt
-  let L : (σ → ℝ) →ₗ[ℝ] (σ → ℝ) := Matrix.mulVecLin (TauCeti.jacobiMatrixAt fσ x.1)
+  have hF_an : AnalyticAt ℝ F x.val :=
+    analyticAt_pi_fin fun j ↦ AnalyticOnNhd.eval_mvPolynomial (fσ j) x.val (mem_univ _)
+  have hF_cd : ContDiffAt ℝ ω F x.val := hF_an.contDiffAt
+  let L : (σ → ℝ) →ₗ[ℝ] (σ → ℝ) := Matrix.mulVecLin (TauCeti.jacobiMatrixAt fσ x.val)
   have hL_surj : Function.Surjective L := by
     intro w
     obtain ⟨v, hv⟩ := hJ_surj (fun i ↦ w (eσ.symm i))
@@ -153,24 +158,24 @@ private lemma isOpen_singleton_of_localKrullDim_eq_zero {σ : Type*} [Finite σ]
   have hL_inj : Function.Injective L := LinearMap.injective_iff_surjective.mpr hL_surj
   let eL : (σ → ℝ) ≃L[ℝ] (σ → ℝ) :=
     (LinearEquiv.ofBijective L ⟨hL_inj, hL_surj⟩).toContinuousLinearEquiv
-  have hF_fderiv : HasFDerivAt F (eL : (σ → ℝ) →L[ℝ] (σ → ℝ)) x.1 := by
-    refine (hasFDerivAt_eval_pi fσ x.1).congr_fderiv ?_
+  have hF_fderiv : HasFDerivAt F (eL : (σ → ℝ) →L[ℝ] (σ → ℝ)) x.val := by
+    refine (hasFDerivAt_eval_pi fσ x.val).congr_fderiv ?_
     ext v j; rfl
   have hn : (ω : ℕ∞ω) ≠ 0 := by simp
   let φ := hF_cd.toOpenPartialHomeomorph F hF_fderiv hn
-  have hx_src : x.1 ∈ φ.source := hF_cd.mem_toOpenPartialHomeomorph_source hF_fderiv hn
-  have hFx : F x.1 = 0 := funext fun j ↦ by
-    simpa [F, fσ] using mem_vanishingIdeal_iff.mp (hfI (eσ j)) x.1 x.2
+  have hx_src : x.val ∈ φ.source := hF_cd.mem_toOpenPartialHomeomorph_source hF_fderiv hn
+  have hFx : F x.val = 0 := funext fun j ↦ by
+    simpa [F, fσ] using mem_vanishingIdeal_iff.mp (hfI (eσ j)) x.val x.property
   let O : Set (σ → ℝ) := φ.source ∩ {z | eval z g ≠ 0}
   have hO_open : IsOpen O := φ.open_source.inter (isOpen_ne.preimage (continuous_eval g))
   have hpre : (Subtype.val : X → (σ → ℝ)) ⁻¹' O = {x} := by
     ext y
     simp only [mem_preimage, mem_singleton_iff]
     refine ⟨fun ⟨hy_src, hyg⟩ ↦ Subtype.ext ?_, fun hy ↦ hy ▸ ⟨hx_src, hgx⟩⟩
-    have hFy : F y.1 = 0 := funext fun j ↦ (hlocX y.1 hyg).mp y.2 (eσ j)
-    exact φ.injOn hy_src hx_src (by change F y.1 = F x.1; rw [hFy, hFx])
+    have hFy : F y.val = 0 := funext fun j ↦ (hlocX y.val hyg).mp y.property (eσ j)
+    exact φ.injOn hy_src hx_src (by change F y.val = F x.val; rw [hFy, hFx])
   rw [← hpre]
-  exact hO_open.preimage continuous_subtype_val
+  exact hO_open.preimage continuous_subtypeVal
 
 private lemma card_pos_of_localKrullDim_eq_one {σ : Type*} [Fintype σ]
     {X : Set (σ → ℝ)} {x : X} (hdim : localKrullDim ℝ X x = 1) :
@@ -193,20 +198,20 @@ private lemma exists_analytic_curve_chart_of_localKrullDim_eq_one {σ : Type*} [
     ∃ (r : ℝ) (U_x : Set X) (α : Metric.ball (0 : ℝ) r ≃ₜ U_x) (γ : ℝ → (σ → ℝ))
       (hr : 0 < r),
       IsOpen U_x ∧ x ∈ U_x ∧
-      (α ⟨0, Metric.mem_ball_self hr⟩).1 = x ∧
+      (α ⟨0, Metric.mem_ball_self hr⟩).val = x ∧
       AnalyticOnNhd ℝ γ (Metric.ball (0 : ℝ) r) ∧
-      (∀ t : Metric.ball (0 : ℝ) r, γ t.1 = (α t).1.1 ∧ γ t.1 ∈ W) := by
+      (∀ t : Metric.ball (0 : ℝ) r, γ t.val = (α t).val.val ∧ γ t.val ∈ W) := by
   have hcard : 1 ≤ Fintype.card σ := card_pos_of_localKrullDim_eq_one hdim
   obtain ⟨k, hk, f, g, hfI, hgx, hJ_surj, hlocX⟩ :
       ∃ (k : ℕ), k + 1 = Fintype.card σ ∧
         ∃ (f : Fin k → MvPolynomial σ ℝ) (g : MvPolynomial σ ℝ),
-          (∀ i, f i ∈ vanishingIdeal ℝ X) ∧ eval x.1 g ≠ 0 ∧
-          Function.Surjective (TauCeti.jacobiMatrixAt f x.1).mulVec ∧
+          (∀ i, f i ∈ vanishingIdeal ℝ X) ∧ eval x.val g ≠ 0 ∧
+          Function.Surjective (TauCeti.jacobiMatrixAt f x.val).mulVec ∧
           (∀ z : σ → ℝ, eval z g ≠ 0 → (z ∈ X ↔ ∀ i, eval z (f i) = 0)) := by
     obtain ⟨f, g, hfI, hgx, hJ_surj, hlocX, -⟩ :=
       IsNonsingularAt.exists_local_defining_eqs hX hx_ns
     exact ⟨_, by omega, f, g, hfI, hgx, hJ_surj, hlocX⟩
-  let J := TauCeti.jacobiMatrixAt f x.1
+  let J := TauCeti.jacobiMatrixAt f x.val
   let Jlin : (σ → ℝ) →ₗ[ℝ] (Fin k → ℝ) := Matrix.mulVecLin J
   have hrange : LinearMap.range Jlin = ⊤ := LinearMap.range_eq_top.mpr hJ_surj
   have hker_dim : Module.finrank ℝ (LinearMap.ker Jlin) = 1 := by
@@ -225,21 +230,21 @@ private lemma exists_analytic_curve_chart_of_localKrullDim_eq_one {σ : Type*} [
       j (Finset.mem_univ j)
     exact mul_self_eq_zero.mp hj
   let Ψ : (σ → ℝ) → (Fin k → ℝ) × ℝ :=
-    fun z ↦ (fun i ↦ eval z (f i), v₀ ⬝ᵥ (z - x.1))
-  have hΨ_x : Ψ x.1 = (0, 0) := Prod.ext
-    (funext fun i ↦ by simpa using mem_vanishingIdeal_iff.mp (hfI i) x.1 x.2)
+    fun z ↦ (fun i ↦ eval z (f i), v₀ ⬝ᵥ (z - x.val))
+  have hΨ_x : Ψ x.val = (0, 0) := Prod.ext
+    (funext fun i ↦ by simpa using mem_vanishingIdeal_iff.mp (hfI i) x.val x.property)
     (by simp [Ψ])
-  have hΨ_an : AnalyticAt ℝ Ψ x.1 := by
-    have h1 : AnalyticAt ℝ (fun z : σ → ℝ ↦ fun i : Fin k ↦ eval z (f i)) x.1 :=
-      analyticAt_pi_fin fun i ↦ AnalyticOnNhd.eval_mvPolynomial (f i) x.1 (mem_univ _)
-    have h2 : AnalyticAt ℝ (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.1)) x.1 := by
+  have hΨ_an : AnalyticAt ℝ Ψ x.val := by
+    have h1 : AnalyticAt ℝ (fun z : σ → ℝ ↦ fun i : Fin k ↦ eval z (f i)) x.val :=
+      analyticAt_pi_fin fun i ↦ AnalyticOnNhd.eval_mvPolynomial (f i) x.val (mem_univ _)
+    have h2 : AnalyticAt ℝ (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.val)) x.val := by
       simp only [dotProduct]
       refine Finset.analyticAt_fun_sum Finset.univ fun j _ ↦ analyticAt_const.mul ?_
-      exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : σ ↦ ℝ) j).analyticAt x.1).sub
+      exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : σ ↦ ℝ) j).analyticAt x.val).sub
         analyticAt_const
     have heq : Ψ = fun z ↦
         ContinuousLinearMap.inl ℝ (Fin k → ℝ) ℝ (fun i ↦ eval z (f i)) +
-          ContinuousLinearMap.inr ℝ (Fin k → ℝ) ℝ (v₀ ⬝ᵥ (z - x.1)) := by
+          ContinuousLinearMap.inr ℝ (Fin k → ℝ) ℝ (v₀ ⬝ᵥ (z - x.val)) := by
       ext z <;> simp [Ψ]
     rw [heq]
     exact (AnalyticAt.comp ((ContinuousLinearMap.inl ℝ (Fin k → ℝ) ℝ).analyticAt _) h1).add
@@ -273,33 +278,33 @@ private lemma exists_analytic_curve_chart_of_localKrullDim_eq_one {σ : Type*} [
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfinrank_eq).mp hL_inj
   let eL : (σ → ℝ) ≃L[ℝ] ((Fin k → ℝ) × ℝ) :=
     (LinearEquiv.ofBijective L ⟨hL_inj, hL_surj⟩).toContinuousLinearEquiv
-  have hΨ_fderiv : HasFDerivAt Ψ (eL : (σ → ℝ) →L[ℝ] ((Fin k → ℝ) × ℝ)) x.1 := by
-    have h1 := hasFDerivAt_eval_pi f x.1
-    have h2 : HasFDerivAt (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.1))
-        dotLin.toContinuousLinearMap x.1 := by
-      have hlin : (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.1)) =
-          fun z ↦ dotLin.toContinuousLinearMap z - v₀ ⬝ᵥ x.1 := by
-        ext z; exact dotProduct_sub v₀ z x.1
+  have hΨ_fderiv : HasFDerivAt Ψ (eL : (σ → ℝ) →L[ℝ] ((Fin k → ℝ) × ℝ)) x.val := by
+    have h1 := hasFDerivAt_eval_pi f x.val
+    have h2 : HasFDerivAt (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.val))
+        dotLin.toContinuousLinearMap x.val := by
+      have hlin : (fun z : σ → ℝ ↦ v₀ ⬝ᵥ (z - x.val)) =
+          fun z ↦ dotLin.toContinuousLinearMap z - v₀ ⬝ᵥ x.val := by
+        ext z; exact dotProduct_sub v₀ z x.val
       rw [hlin]
-      simpa using (dotLin.toContinuousLinearMap.hasFDerivAt (x := x.1)).sub_const (v₀ ⬝ᵥ x.1)
+      simpa using (dotLin.toContinuousLinearMap.hasFDerivAt (x := x.val)).sub_const (v₀ ⬝ᵥ x.val)
     refine (h1.prodMk h2).congr_fderiv ?_
     ext w <;> rfl
   have hn : (ω : ℕ∞ω) ≠ 0 := by simp
   let φ := hΨ_an.contDiffAt.toOpenPartialHomeomorph Ψ hΨ_fderiv hn
   have hφ_coe : (φ : (σ → ℝ) → (Fin k → ℝ) × ℝ) = Ψ := rfl
-  have hx_src : x.1 ∈ φ.source :=
+  have hx_src : x.val ∈ φ.source :=
     hΨ_an.contDiffAt.mem_toOpenPartialHomeomorph_source hΨ_fderiv hn
-  have hsymm_cd : ContDiffAt ℝ ω φ.symm (Ψ x.1) :=
+  have hsymm_cd : ContDiffAt ℝ ω φ.symm (Ψ x.val) :=
     hΨ_an.contDiffAt.to_localInverse hΨ_fderiv hn
   rw [hΨ_x] at hsymm_cd
   obtain ⟨T₁, hT₁_nhds, hφ_an₁⟩ := hsymm_cd.analyticAt.exists_mem_nhds_analyticOnNhd
-  have hsymm_0 : φ.symm (0, 0) = x.1 := by
+  have hsymm_0 : φ.symm (0, 0) = x.val := by
     have h := φ.left_inv hx_src
     rwa [hφ_coe, hΨ_x] at h
   let S₀ : Set (σ → ℝ) := φ.source ∩ {z | eval z g ≠ 0} ∩ W
   have hS₀_open : IsOpen S₀ :=
     (φ.open_source.inter (isOpen_ne.preimage (continuous_eval g))).inter hW_open
-  have hx_S₀ : x.1 ∈ S₀ := ⟨⟨hx_src, hgx⟩, hXW x.2⟩
+  have hx_S₀ : x.val ∈ S₀ := ⟨⟨hx_src, hgx⟩, hXW x.property⟩
   let T₀ : Set ((Fin k → ℝ) × ℝ) := φ.target ∩ φ.symm ⁻¹' S₀
   have hT₀_open : IsOpen T₀ := φ.isOpen_inter_preimage_symm hS₀_open
   have h0_T₀ : ((0 : Fin k → ℝ), (0 : ℝ)) ∈ T₀ :=
@@ -319,10 +324,10 @@ private lemma exists_analytic_curve_chart_of_localKrullDim_eq_one {σ : Type*} [
     (continuous_pi fun i ↦ continuous_eval (f i)).prodMk
       (Continuous.dotProduct continuous_const (continuous_id.sub continuous_const))
   have hΩ'_open : IsOpen Ω' := hS₀_open.inter (hB_open.preimage hΨ_cont)
-  have hx_Ω' : x.1 ∈ Ω' :=
+  have hx_Ω' : x.val ∈ Ω' :=
     ⟨hx_S₀, by simp [B, hΨ_x, Metric.mem_ball_self hr_pos]⟩
   let U_x : Set X := (Subtype.val : X → (σ → ℝ)) ⁻¹' Ω'
-  have hUx_open : IsOpen U_x := hΩ'_open.preimage continuous_subtype_val
+  have hUx_open : IsOpen U_x := hΩ'_open.preimage continuous_subtypeVal
   have hx_Ux : x ∈ U_x := hx_Ω'
   let γ : ℝ → (σ → ℝ) := fun t ↦ φ.symm (0, t)
   have hγ_B : ∀ t ∈ Metric.ball (0 : ℝ) r, ((0 : Fin k → ℝ), t) ∈ B := fun t ht ↦
@@ -331,40 +336,41 @@ private lemma exists_analytic_curve_chart_of_localKrullDim_eq_one {σ : Type*} [
     have h0t_T₁ : ((0 : Fin k → ℝ), t) ∈ T₁ := hT₂_T₁ (hB_T₂ (hγ_B t ht))
     exact AnalyticAt.comp (hφ_an₁ (0, t) h0t_T₁)
       ((ContinuousLinearMap.inr ℝ (Fin k → ℝ) ℝ).analyticAt t)
-  have hγ_mem : ∀ t : Metric.ball (0 : ℝ) r, γ t.1 ∈ X ∧ γ t.1 ∈ Ω' := fun t ↦ by
-    have h0t_T₀ : ((0 : Fin k → ℝ), t.1) ∈ T₀ := hT₂_T₀ (hB_T₂ (hγ_B t.1 t.2))
-    have hγ_S₀ : γ t.1 ∈ S₀ := h0t_T₀.2
-    have hΨ_γ : Ψ (γ t.1) = (0, t.1) := by
+  have hγ_mem : ∀ t : Metric.ball (0 : ℝ) r, γ t.val ∈ X ∧ γ t.val ∈ Ω' := fun t ↦ by
+    have h0t_T₀ : ((0 : Fin k → ℝ), t.val) ∈ T₀ := hT₂_T₀ (hB_T₂ (hγ_B t.val t.property))
+    have hγ_S₀ : γ t.val ∈ S₀ := h0t_T₀.2
+    have hΨ_γ : Ψ (γ t.val) = (0, t.val) := by
       simpa [γ, hφ_coe] using φ.right_inv h0t_T₀.1
-    have hγ_X : γ t.1 ∈ X := (hlocX (γ t.1) hγ_S₀.1.2).mpr fun i ↦
+    have hγ_X : γ t.val ∈ X := (hlocX (γ t.val) hγ_S₀.1.2).mpr fun i ↦
       congrFun (congrArg Prod.fst hΨ_γ) i
-    exact ⟨hγ_X, hγ_S₀, show Ψ (γ t.1) ∈ B by rw [hΨ_γ]; exact hγ_B t.1 t.2⟩
+    exact ⟨hγ_X, hγ_S₀, show Ψ (γ t.val) ∈ B by rw [hΨ_γ]; exact hγ_B t.val t.property⟩
   let toUx : Metric.ball (0 : ℝ) r → U_x :=
-    fun t ↦ ⟨⟨γ t.1, (hγ_mem t).1⟩, (hγ_mem t).2⟩
+    fun t ↦ ⟨⟨γ t.val, (hγ_mem t).1⟩, (hγ_mem t).2⟩
   let invUx : U_x → Metric.ball (0 : ℝ) r :=
-    fun y ↦ ⟨(Ψ y.1.1).2, y.2.2.2⟩
+    fun y ↦ ⟨(Ψ y.val.val).2, y.property.2.2⟩
   have hleft : LeftInverse invUx toUx := fun t ↦ Subtype.ext <| by
-    have h0t_T₀ : ((0 : Fin k → ℝ), t.1) ∈ T₀ := hT₂_T₀ (hB_T₂ (hγ_B t.1 t.2))
-    have hΨ_γ : Ψ (γ t.1) = (0, t.1) := by simpa [γ, hφ_coe] using φ.right_inv h0t_T₀.1
+    have h0t_T₀ : ((0 : Fin k → ℝ), t.val) ∈ T₀ := hT₂_T₀ (hB_T₂ (hγ_B t.val t.property))
+    have hΨ_γ : Ψ (γ t.val) = (0, t.val) := by simpa [γ, hφ_coe] using φ.right_inv h0t_T₀.1
     exact congrArg Prod.snd hΨ_γ
   have hright : RightInverse invUx toUx := fun y ↦ by
     apply Subtype.ext; apply Subtype.ext
-    change φ.symm (0, (Ψ y.1.1).2) = y.1.1
-    have hΨ1 : (Ψ y.1.1).1 = 0 := funext fun i ↦ (hlocX y.1.1 y.2.1.1.2).mp y.1.2 i
-    have hΨ_eq : ((0 : Fin k → ℝ), (Ψ y.1.1).2) = Ψ y.1.1 :=
+    change φ.symm (0, (Ψ y.val.val).2) = y.val.val
+    have hΨ1 : (Ψ y.val.val).1 = 0 :=
+        funext fun i ↦ (hlocX y.val.val y.property.1.1.2).mp y.val.property i
+    have hΨ_eq : ((0 : Fin k → ℝ), (Ψ y.val.val).2) = Ψ y.val.val :=
       Prod.ext hΨ1.symm rfl
     rw [hΨ_eq, ← hφ_coe]
-    exact φ.left_inv y.2.1.1.1
+    exact φ.left_inv y.property.1.1.1
   let α : Metric.ball (0 : ℝ) r ≃ₜ U_x :=
     { toFun := toUx
       invFun := invUx
       left_inv := hleft
       right_inv := hright
       continuous_toFun := Continuous.subtype_mk (Continuous.subtype_mk
-        (hγ_an.continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2) _) _
+        (hγ_an.continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property) _) _
       continuous_invFun := Continuous.subtype_mk
         (continuous_snd.comp
-          (hΨ_cont.comp (continuous_subtype_val.comp continuous_subtype_val))) _ }
+          (hΨ_cont.comp (continuous_subtypeVal.comp continuous_subtypeVal))) _ }
   refine ⟨r, U_x, α, γ, hr_pos, hUx_open, hx_Ux, Subtype.ext hsymm_0, hγ_an,
     fun t ↦ ⟨rfl, (hγ_mem t).2.1.2⟩⟩
 
@@ -380,12 +386,12 @@ private lemma non_eventuallyZero_polynomial_on_curve {σ τ : Type*} [Fintype σ
     (hWopen : IsOpen W) (hXW : X ⊆ W)
     {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W)
     (R : MvPolynomial τ ℝ)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ eval (h y.1) R ≠ 0) :
-    ∀ x : X, ¬ (∀ᶠ x' in 𝓝 x, eval (h x'.1) R = 0) := by
-  let A : Set X := {x : X | ¬ (∀ᶠ x' in 𝓝 x, eval (h x'.1) R = 0)}
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ eval (h y.val) R ≠ 0) :
+    ∀ x : X, ¬ (∀ᶠ x' in 𝓝 x, eval (h x'.val) R = 0) := by
+  let A : Set X := {x : X | ¬ (∀ᶠ x' in 𝓝 x, eval (h x'.val) R = 0)}
   have hA_closed : IsClosed A := by
     rw [← isOpen_compl_iff]
-    have hcompl : Aᶜ = interior {x' : X | eval (h x'.1) R = 0} := by
+    have hcompl : Aᶜ = interior {x' : X | eval (h x'.val) R = 0} := by
       ext x
       simp [A, mem_interior_iff_mem_nhds, Filter.Eventually]
     rw [hcompl]
@@ -409,29 +415,29 @@ private lemma non_eventuallyZero_polynomial_on_curve {σ τ : Type*} [Fintype σ
           (fun j ↦ AnalyticAt.comp
             ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : τ ↦ ℝ) j).analyticAt _) h_comp) R
       let t₁ : Metric.ball (0 : ℝ) r := α.symm ⟨y, hyUx⟩
-      have hb_ev_t₁ : b =ᶠ[𝓝 t₁.1] 0 := by
-        have hy_nhds : ∀ᶠ z : U_x in 𝓝 ⟨y, hyUx⟩, eval (h z.1.1) R = 0 := by
+      have hb_ev_t₁ : b =ᶠ[𝓝 t₁.val] 0 := by
+        have hy_nhds : ∀ᶠ z : U_x in 𝓝 ⟨y, hyUx⟩, eval (h z.val.val) R = 0 := by
           have hinc : ContinuousAt (Subtype.val : U_x → X) ⟨y, hyUx⟩ :=
-            continuous_subtype_val.continuousAt
+            continuous_subtypeVal.continuousAt
           exact hinc.eventually hy_ev0
-        have ht_nhds : ∀ᶠ s : Metric.ball (0 : ℝ) r in 𝓝 t₁, eval (h (α s).1.1) R = 0 := by
+        have ht_nhds : ∀ᶠ s : Metric.ball (0 : ℝ) r in 𝓝 t₁, eval (h (α s).val.val) R = 0 := by
           have hα_cont : ContinuousAt α t₁ := α.continuous.continuousAt
           rw [← α.apply_symm_apply ⟨y, hyUx⟩] at hy_nhds
           exact hα_cont.eventually hy_nhds
         obtain ⟨V, hV_sub, hV_open, ht₁_V⟩ := mem_nhds_iff.mp ht_nhds
         obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.mp hV_open t₁ ht₁_V
-        have hball_sub : Metric.ball t₁.1 (min δ (r - |t₁.1|)) ⊆ Metric.ball (0 : ℝ) r := by
+        have hball_sub : Metric.ball t₁.val (min δ (r - |t₁.val|)) ⊆ Metric.ball (0 : ℝ) r := by
           intro s hs
           rw [Metric.mem_ball, Real.dist_eq, sub_zero]
-          have hs1 : |s - t₁.1| < r - |t₁.1| :=
+          have hs1 : |s - t₁.val| < r - |t₁.val| :=
             (Metric.mem_ball.mp hs).trans_le (min_le_right _ _)
-          linarith [abs_sub_abs_le_abs_sub s t₁.1]
-        have hrad_pos : 0 < min δ (r - |t₁.1|) := by
-          have ht₁_lt : |t₁.1| < r := by
-            have h := Metric.mem_ball.mp t₁.2
+          linarith [abs_sub_abs_le_abs_sub s t₁.val]
+        have hrad_pos : 0 < min δ (r - |t₁.val|) := by
+          have ht₁_lt : |t₁.val| < r := by
+            have h := Metric.mem_ball.mp t₁.property
             rwa [Real.dist_eq, sub_zero] at h
           exact lt_min hδ_pos (sub_pos.mpr ht₁_lt)
-        refine Filter.eventually_of_mem (Metric.ball_mem_nhds t₁.1 hrad_pos) fun s hs ↦ ?_
+        refine Filter.eventually_of_mem (Metric.ball_mem_nhds t₁.val hrad_pos) fun s hs ↦ ?_
         have hs_ball : s ∈ Metric.ball (0 : ℝ) r := hball_sub hs
         have hs_V : (⟨s, hs_ball⟩ : Metric.ball (0 : ℝ) r) ∈ V :=
           hδ_sub (Metric.mem_ball.mpr ((Metric.mem_ball.mp hs).trans_le (min_le_left _ _)))
@@ -440,13 +446,13 @@ private lemma non_eventuallyZero_polynomial_on_curve {σ τ : Type*} [Fintype σ
         exact hV_sub hs_V
       have hb_zero_all : EqOn b 0 (Metric.ball (0 : ℝ) r) :=
         hb_an.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-          (convex_ball (0 : ℝ) r).isPreconnected t₁.2 hb_ev_t₁
+          (convex_ball (0 : ℝ) r).isPreconnected t₁.property hb_ev_t₁
       apply hxA
       refine Filter.eventually_of_mem (hUx_open.mem_nhds hx_Ux) fun z hzUx ↦ ?_
       let tz := α.symm ⟨z, hzUx⟩
-      have htz : (α tz).1.1 = z.1 :=
+      have htz : (α tz).val.val = z.val :=
         congrArg (Subtype.val ∘ Subtype.val) (α.apply_symm_apply ⟨z, hzUx⟩)
-      have hb_tz : eval (h (γ tz.1)) R = 0 := hb_zero_all tz.2
+      have hb_tz : eval (h (γ tz.val)) R = 0 := hb_zero_all tz.property
       rwa [(hγ_prop tz).1, htz] at hb_tz
   have hA_clopen : IsClopen A := ⟨hA_closed, hA_open⟩
   intro x
@@ -465,16 +471,16 @@ theorem isOpen_and_dense_preimage_zariskiOpen_curve {σ τ : Type*} [Fintype σ]
     (hXdim : ∀ x : X, localKrullDim ℝ X x ≤ 1)
     {Ybar U : Set (τ → ℝ)} (hU : IsZariskiOpenIn U Ybar)
     {W : Set (σ → ℝ)} (hWopen : IsOpen W) (hXW : X ⊆ W)
-    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.1 ∈ Ybar)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.1 ∈ U) :
-    IsOpen {x : X | h x.1 ∈ U} ∧ Dense {x : X | h x.1 ∈ U} := by
+    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.val ∈ Ybar)
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.val ∈ U) :
+    IsOpen {x : X | h x.val ∈ U} ∧ Dense {x : X | h x.val ∈ U} := by
   obtain ⟨Q_U, hU_eq⟩ := isZariskiOpenIn_iff_exists_eval_ne_zero.mp hU
-  have hmemU_iff : ∀ x : X, h x.1 ∈ U ↔ eval (h x.1) Q_U ≠ 0 := fun x ↦ by
+  have hmemU_iff : ∀ x : X, h x.val ∈ U ↔ eval (h x.val) Q_U ≠ 0 := fun x ↦ by
     rw [hU_eq]; simp [hhY x]
-  have hcont_eval : Continuous (fun x : X ↦ eval (h x.1) Q_U) :=
+  have hcont_eval : Continuous (fun x : X ↦ eval (h x.val) Q_U) :=
     (continuous_eval Q_U).comp
-      (hh_an.continuousOn.comp_continuous continuous_subtype_val fun x ↦ hXW x.2)
-  have hopen : IsOpen {x : X | h x.1 ∈ U} := by
+      (hh_an.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ hXW x.property)
+  have hopen : IsOpen {x : X | h x.val ∈ U} := by
     simp_rw [hmemU_iff]
     exact isOpen_ne.preimage hcont_eval
   have hno_ev0 := non_eventuallyZero_polynomial_on_curve hX hXns hXdim hWopen hXW hh_an Q_U
@@ -494,18 +500,18 @@ theorem finite_compl_preimage_zariskiOpen_curve {σ τ : Type*} [Fintype σ] [Fi
     (hXns : IsNonsingular ℝ X) (hXdim : ∀ x : X, localKrullDim ℝ X x ≤ 1)
     {Ybar U : Set (τ → ℝ)} (hU : IsZariskiOpenIn U Ybar)
     {W : Set (σ → ℝ)} (hWopen : IsOpen W) (hXW : X ⊆ W)
-    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.1 ∈ Ybar)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.1 ∈ U) :
-    Set.Finite {x : X | h x.1 ∉ U} := by
+    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.val ∈ Ybar)
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.val ∈ U) :
+    Set.Finite {x : X | h x.val ∉ U} := by
   classical
   have : CompactSpace X := isCompact_iff_compactSpace.mp hXcomp
   obtain ⟨Q_U, hU_eq⟩ := isZariskiOpenIn_iff_exists_eval_ne_zero.mp hU
-  have hmemU_iff : ∀ x : X, h x.1 ∈ U ↔ eval (h x.1) Q_U ≠ 0 := fun x ↦ by
+  have hmemU_iff : ∀ x : X, h x.val ∈ U ↔ eval (h x.val) Q_U ≠ 0 := fun x ↦ by
     rw [hU_eq]; simp [hhY x]
   have hno_ev0 := non_eventuallyZero_polynomial_on_curve hX hXns hXdim hWopen hXW hh_an Q_U
     fun x ↦ let ⟨y, hyc, hyU⟩ := hmeet x; ⟨y, hyc, (hmemU_iff y).mp hyU⟩
   have hisol : ∀ x : X, ∃ N_x : Set X, IsOpen N_x ∧ x ∈ N_x ∧
-      ∀ y ∈ N_x, y ≠ x → h y.1 ∈ U := by
+      ∀ y ∈ N_x, y ≠ x → h y.val ∈ U := by
     intro x
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (hXdim x) with hdim0 | hdim1
     · exact ⟨{x}, isOpen_singleton_of_localKrullDim_eq_zero hX (hXns x) hdim0,
@@ -527,17 +533,17 @@ theorem finite_compl_preimage_zariskiOpen_curve {σ τ : Type*} [Fintype σ] [Fi
         obtain ⟨δ, hδ_pos, hδ_zero⟩ := Metric.eventually_nhds_iff.mp hev0
         let r₁ := min r δ
         have hr₁_pos : 0 < r₁ := lt_min hr_pos hδ_pos
-        let Vsub : Set U_x := α '' {t : Metric.ball (0 : ℝ) r | |t.1| < r₁}
+        let Vsub : Set U_x := α '' {t : Metric.ball (0 : ℝ) r | |t.val| < r₁}
         have hVsub_open : IsOpen Vsub := α.isOpenMap _ <|
-          isOpen_lt (continuous_abs.comp continuous_subtype_val) continuous_const
+          isOpen_lt (continuous_abs.comp continuous_subtypeVal) continuous_const
         have hV_open : IsOpen ((Subtype.val : U_x → X) '' Vsub) :=
-          hUx_open.isOpenMap_subtype_val Vsub hVsub_open
+          hUx_open.isOpenMap_subtypeVal Vsub hVsub_open
         have hx_V : x ∈ (Subtype.val : U_x → X) '' Vsub :=
           ⟨α ⟨0, Metric.mem_ball_self hr_pos⟩,
             ⟨⟨0, Metric.mem_ball_self hr_pos⟩, by simp [hr₁_pos], rfl⟩, hα0⟩
         refine Filter.eventually_of_mem (hV_open.mem_nhds hx_V) ?_
         rintro _ ⟨_, ⟨t, ht_lt, rfl⟩, rfl⟩
-        have hb0 : eval (h (γ t.1)) Q_U = 0 := hδ_zero (y := t.1)
+        have hb0 : eval (h (γ t.val)) Q_U = 0 := hδ_zero (y := t.val)
           (by simpa [Real.dist_eq] using ht_lt.trans_le (min_le_right r δ))
         rwa [(hγ_prop t).1] at hb0
       have hb_ne_punc : ∀ᶠ t in 𝓝[≠] (0 : ℝ), b t ≠ 0 :=
@@ -546,26 +552,26 @@ theorem finite_compl_preimage_zariskiOpen_curve {σ τ : Type*} [Fintype σ] [Fi
       obtain ⟨δ, hδ_pos, hδ_ne⟩ := Metric.eventually_nhds_iff.mp hb_ne_punc
       let r₁ := min r δ
       have hr₁_pos : 0 < r₁ := lt_min hr_pos hδ_pos
-      let B₁ : Set (Metric.ball (0 : ℝ) r) := {t | |t.1| < r₁}
+      let B₁ : Set (Metric.ball (0 : ℝ) r) := {t | |t.val| < r₁}
       have hB₁_open : IsOpen B₁ :=
-        isOpen_lt (continuous_abs.comp continuous_subtype_val) continuous_const
+        isOpen_lt (continuous_abs.comp continuous_subtypeVal) continuous_const
       let N_x : Set X := (Subtype.val : U_x → X) '' (α '' B₁)
       have hNx_open : IsOpen N_x :=
-        hUx_open.isOpenMap_subtype_val _ (α.isOpenMap B₁ hB₁_open)
+        hUx_open.isOpenMap_subtypeVal _ (α.isOpenMap B₁ hB₁_open)
       have hx_Nx : x ∈ N_x :=
         ⟨α ⟨0, Metric.mem_ball_self hr_pos⟩,
           ⟨⟨0, Metric.mem_ball_self hr_pos⟩, by simp [B₁, hr₁_pos], rfl⟩, hα0⟩
       refine ⟨N_x, hNx_open, hx_Nx, ?_⟩
       rintro _ ⟨_, ⟨t, htB₁, rfl⟩, rfl⟩ hne
-      have ht_ne0 : t.1 ≠ 0 := by
+      have ht_ne0 : t.val ≠ 0 := by
         intro ht0
         apply hne
         have ht_eq : t = ⟨0, Metric.mem_ball_self hr_pos⟩ := Subtype.ext ht0
         rw [ht_eq, hα0]
-      have hbt_ne : eval (h (γ t.1)) Q_U ≠ 0 := hδ_ne (y := t.1)
+      have hbt_ne : eval (h (γ t.val)) Q_U ≠ 0 := hδ_ne (y := t.val)
         (by simpa [Real.dist_eq] using htB₁.trans_le (min_le_right r δ)) ht_ne0
       rw [(hγ_prop t).1] at hbt_ne
-      exact (hmemU_iff (α t).1).mpr hbt_ne
+      exact (hmemU_iff (α t).val).mpr hbt_ne
   choose N_x hNx_open hx_Nx hNx_punc using hisol
   obtain ⟨s, hs_cov⟩ := isCompact_univ.elim_finite_subcover N_x hNx_open
     fun x _ ↦ mem_iUnion.mpr ⟨x, hx_Nx x⟩
@@ -633,18 +639,18 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
     {Z : Set (ρ → ℝ)} (hZ : IsAlgebraicSet ℝ Z) (hZcomp : IsCompact Z)
     {ψ : U → Z} (hψ : IsRegularMap ψ)
     {W : Set (σ → ℝ)} (hWopen : IsOpen W) (hXW : X ⊆ W)
-    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.1 ∈ Ybar)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.1 ∈ U)
+    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.val ∈ Ybar)
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.val ∈ U)
     (x₀ : X) :
     ∃ (V : Set X) (gV : C(V, Z)),
       IsOpen V ∧ x₀ ∈ V ∧
-      ∀ (y : V) (hyU : h y.1.1 ∈ U), gV y = ψ ⟨h y.1.1, hyU⟩ := by
+      ∀ (y : V) (hyU : h y.val.val ∈ U), gV y = ψ ⟨h y.val.val, hyU⟩ := by
   let _ : Fintype ρ := Fintype.ofFinite ρ
   have hComplAlg : IsAlgebraicSet ℝ (Ybar \ U) :=
     (hYbar.isZariskiClosedIn_iff.mp hU.isZariskiClosedIn_sdiff).2
   obtain ⟨Q_U, hCompl_eq⟩ := isAlgebraicSet_iff_exists_eval_eq_zero.mp hComplAlg
-  have hmemU_iff : ∀ x : X, h x.1 ∈ U ↔ eval (h x.1) Q_U ≠ 0 := fun x ↦ by
-    have hnot : h x.1 ∉ Ybar \ U ↔ eval (h x.1) Q_U ≠ 0 := by rw [hCompl_eq]; simp
+  have hmemU_iff : ∀ x : X, h x.val ∈ U ↔ eval (h x.val) Q_U ≠ 0 := fun x ↦ by
+    have hnot : h x.val ∉ Ybar \ U ↔ eval (h x.val) Q_U ≠ 0 := by rw [hCompl_eq]; simp
     rw [← hnot, Set.mem_sdiff, not_and, Classical.not_not]
     exact ⟨fun hxU _ ↦ hxU, fun himp ↦ himp (hhY x)⟩
   obtain ⟨P, Q, hQ_ne, hψ_eq⟩ := hψ.exists_common_denominator
@@ -663,10 +669,10 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
     have hy_mem : y ∈ ({x₀} : Set X) :=
       hsing_clopen.connectedComponent_subset (mem_singleton x₀)
         (hcomp.symm ▸ mem_connectedComponent)
-    have hx₀U : h x₀.1 ∈ U := (mem_singleton_iff.mp hy_mem) ▸ hyU
-    refine ⟨{x₀}, ContinuousMap.const _ (ψ ⟨h x₀.1, hx₀U⟩), hsing_open, mem_singleton x₀, ?_⟩
+    have hx₀U : h x₀.val ∈ U := (mem_singleton_iff.mp hy_mem) ▸ hyU
+    refine ⟨{x₀}, ContinuousMap.const _ (ψ ⟨h x₀.val, hx₀U⟩), hsing_open, mem_singleton x₀, ?_⟩
     intro y hyU'
-    have hy_val : y.1.1 = x₀.1 := congrArg Subtype.val (mem_singleton_iff.mp y.2)
+    have hy_val : y.val.val = x₀.val := congrArg Subtype.val (mem_singleton_iff.mp y.property)
     exact congrArg ψ (Subtype.ext (congrArg h hy_val.symm))
   · obtain ⟨r, U_x, α, γ, hr_pos, hUx_open, hx_Ux, hα0, hγ_an, hγ_prop⟩ :=
       exists_analytic_curve_chart_of_localKrullDim_eq_one hX hWopen hXW (hXns x₀) hdim1
@@ -675,7 +681,7 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
         obtain ⟨y, hyc, hyU⟩ := hmeet x
         exact ⟨y, hyc, by
           rw [map_mul]
-          exact mul_ne_zero ((hmemU_iff y).mp hyU) (hQ_ne ⟨h y.1, hyU⟩)⟩
+          exact mul_ne_zero ((hmemU_iff y).mp hyU) (hQ_ne ⟨h y.val, hyU⟩)⟩
     have hγ0_W : γ 0 ∈ W := (hγ_prop ⟨0, Metric.mem_ball_self hr_pos⟩).2
     have hhγ_an0 : AnalyticAt ℝ (fun t : ℝ ↦ h (γ t)) 0 :=
       AnalyticAt.comp (hh_an (γ 0) hγ0_W) (hγ_an 0 (Metric.mem_ball_self hr_pos))
@@ -691,17 +697,17 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
       obtain ⟨δ, hδ_pos, hδ_zero⟩ := Metric.eventually_nhds_iff.mp hev0
       let r' := min r δ
       have hr'_pos : 0 < r' := lt_min hr_pos hδ_pos
-      let B' : Set (Metric.ball (0 : ℝ) r) := {t | |t.1| < r'}
+      let B' : Set (Metric.ball (0 : ℝ) r) := {t | |t.val| < r'}
       have hB'_open : IsOpen B' :=
-        isOpen_lt (continuous_abs.comp continuous_subtype_val) continuous_const
+        isOpen_lt (continuous_abs.comp continuous_subtypeVal) continuous_const
       let N' : Set X := (Subtype.val : U_x → X) '' (α '' B')
-      have hN'_open : IsOpen N' := hUx_open.isOpenMap_subtype_val _ (α.isOpenMap B' hB'_open)
+      have hN'_open : IsOpen N' := hUx_open.isOpenMap_subtypeVal _ (α.isOpenMap B' hB'_open)
       have hx_N' : x₀ ∈ N' :=
         ⟨α ⟨0, Metric.mem_ball_self hr_pos⟩,
           ⟨⟨0, Metric.mem_ball_self hr_pos⟩, by simp [B', hr'_pos], rfl⟩, hα0⟩
       refine Filter.eventually_of_mem (hN'_open.mem_nhds hx_N') ?_
       rintro _ ⟨_, ⟨t, htB', rfl⟩, rfl⟩
-      have h0t := hδ_zero (y := t.1)
+      have h0t := hδ_zero (y := t.val)
         (by simpa [Real.dist_eq] using htB'.trans_le (min_le_right r δ))
       rwa [(hγ_prop t).1] at h0t
     have hbU_not_ev0 : ¬ (∀ᶠ t in 𝓝 (0 : ℝ), bU t = 0) := fun hev ↦
@@ -729,7 +735,7 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
       have hγt_eq := (hγ_prop ⟨t, ht_ball⟩).1
       have h_inU : h (γ t) ∈ U := by
         rw [hγt_eq]
-        exact (hmemU_iff (α ⟨t, ht_ball⟩).1).mpr (by simpa [bU, hγt_eq] using hboth.1)
+        exact (hmemU_iff (α ⟨t, ht_ball⟩).val).mpr (by simpa [bU, hγt_eq] using hboth.1)
       exact ⟨ht_ball, h_inU, hboth.2⟩
     let m : ℕ := pb.order
     let u : ℝ → ℝ := (swap dslope 0)^[m] b
@@ -747,7 +753,7 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
             obtain ⟨_, hsU, hsb_ne⟩ := ht_inU s (by rw [abs_of_pos hs0]; exact hs0)
               (by rw [abs_of_pos hs0]; exact hsr₁)
             have hψs := hψ_eq ⟨h (γ s), hsU⟩ j
-            have hbnd_j := hZ_bnd (ψ ⟨h (γ s), hsU⟩).1 (ψ ⟨h (γ s), hsU⟩).2 j
+            have hbnd_j := hZ_bnd (ψ ⟨h (γ s), hsU⟩).val (ψ ⟨h (γ s), hsU⟩).property j
             rw [hψs, abs_div] at hbnd_j
             exact (div_le_iff₀ (abs_pos.mpr hsb_ne)).mp hbnd_j
       simpa [aTilde, smul_eq_mul] using (pow_sub_smul_iterate_dslope_of_zero m hk0 t).symm
@@ -777,7 +783,7 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
       intro j
       exact ((continuous_apply j).comp_continuousOn ha_c).div hu_c hu_nz
     have hG_eq_punc : ∀ t : ℝ, 0 < |t| → |t| < r₂ →
-        ∃ htU : h (γ t) ∈ U, G t = (ψ ⟨h (γ t), htU⟩).1 := by
+        ∃ htU : h (γ t) ∈ U, G t = (ψ ⟨h (γ t), htU⟩).val := by
       intro t ht_pos ht_lt
       obtain ⟨_, htU, _⟩ := ht_inU t ht_pos (ht_lt.trans_le hr₂_le_r₁)
       refine ⟨htU, funext fun j ↦ ?_⟩
@@ -810,13 +816,13 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
         refine hZ.isClosed.mem_of_tendsto htend_G (Filter.Eventually.of_forall fun n ↦ ?_)
         obtain ⟨hnU, hGn⟩ := hG_eq_punc _ (hseq n).2.1 (hseq n).2.2
         rw [hGn]
-        exact (ψ ⟨h (γ _), hnU⟩).2
+        exact (ψ ⟨h (γ _), hnU⟩).property
       · have habs_lt : |t| < r₂ := by simpa [Metric.mem_ball, Real.dist_eq] using ht
         obtain ⟨htU, hGt⟩ := hG_eq_punc t (abs_pos.mpr ht0) habs_lt
         rw [hGt]
-        exact (ψ ⟨h (γ t), htU⟩).2
+        exact (ψ ⟨h (γ t), htU⟩).property
     have hG_agree_U : ∀ t ∈ Metric.ball (0 : ℝ) r₂, ∀ (htU : h (γ t) ∈ U),
-        G t = (ψ ⟨h (γ t), htU⟩).1 := by
+        G t = (ψ ⟨h (γ t), htU⟩).val := by
       intro t ht htU
       by_cases ht0 : t = 0
       · subst ht0
@@ -836,36 +842,37 @@ private lemma exists_local_continuous_extension_at_point {σ τ ρ : Type*}
       · have habs_lt : |t| < r₂ := by simpa [Metric.mem_ball, Real.dist_eq] using ht
         obtain ⟨_, hGt⟩ := hG_eq_punc t (abs_pos.mpr ht0) habs_lt
         exact hGt
-    let B₂ : Set (Metric.ball (0 : ℝ) r) := {t | t.1 ∈ Metric.ball (0 : ℝ) r₂}
-    have hB₂_open : IsOpen B₂ := Metric.isOpen_ball.preimage continuous_subtype_val
+    let B₂ : Set (Metric.ball (0 : ℝ) r) := {t | t.val ∈ Metric.ball (0 : ℝ) r₂}
+    have hB₂_open : IsOpen B₂ := Metric.isOpen_ball.preimage continuous_subtypeVal
     let V_sub : Set U_x := α '' B₂
     have hVsub_open : IsOpen V_sub := α.isOpenMap B₂ hB₂_open
     let V : Set X := (Subtype.val : U_x → X) '' V_sub
-    have hV_open : IsOpen V := hUx_open.isOpenMap_subtype_val V_sub hVsub_open
+    have hV_open : IsOpen V := hUx_open.isOpenMap_subtypeVal V_sub hVsub_open
     have hx₀_V : x₀ ∈ V :=
       ⟨α ⟨0, Metric.mem_ball_self hr_pos⟩,
         ⟨⟨0, Metric.mem_ball_self hr_pos⟩, Metric.mem_ball_self hr₂_pos, rfl⟩, hα0⟩
-    have hV_sub_Ux : V ⊆ U_x := by rintro _ ⟨y, _, rfl⟩; exact y.2
-    have hα_symm_B₂ : ∀ y : V, (α.symm ⟨y.1, hV_sub_Ux y.2⟩).1 ∈ Metric.ball (0 : ℝ) r₂ := by
+    have hV_sub_Ux : V ⊆ U_x := by rintro _ ⟨y, _, rfl⟩; exact y.property
+    have hα_symm_B₂ : ∀ y : V, (α.symm ⟨y.val, hV_sub_Ux y.property⟩).val ∈ Metric.ball
+        (0 : ℝ) r₂ := by
       rintro ⟨_, ⟨z, ⟨t, htB₂, rfl⟩, rfl⟩⟩
       have hsymm : α.symm (α t) = t := α.symm_apply_apply t
-      rw [show (⟨(α t).1, _⟩ : U_x) = α t from rfl, hsymm]
+      rw [show (⟨(α t).val, _⟩ : U_x) = α t from rfl, hsymm]
       exact htB₂
     let gV_fun : V → Z := fun y ↦
-      ⟨G (α.symm ⟨y.1, hV_sub_Ux y.2⟩).1, hG_memZ _ (hα_symm_B₂ y)⟩
+      ⟨G (α.symm ⟨y.val, hV_sub_Ux y.property⟩).val, hG_memZ _ (hα_symm_B₂ y)⟩
     have hgV_cont : Continuous gV_fun := by
       refine Continuous.subtype_mk ?_ _
       refine hG_cont.comp_continuous ?_ hα_symm_B₂
-      exact continuous_subtype_val.comp
+      exact continuous_subtypeVal.comp
         (α.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val fun y ↦ hV_sub_Ux y.2))
+          (Continuous.subtype_mk continuous_subtypeVal fun y ↦ hV_sub_Ux y.property))
     refine ⟨V, ⟨gV_fun, hgV_cont⟩, hV_open, hx₀_V, fun y hyU ↦ Subtype.ext ?_⟩
-    let t := α.symm ⟨y.1, hV_sub_Ux y.2⟩
-    have hγt_y : γ t.1 = y.1.1 := by
+    let t := α.symm ⟨y.val, hV_sub_Ux y.property⟩
+    have hγt_y : γ t.val = y.val.val := by
       rw [(hγ_prop t).1]
-      exact congrArg (Subtype.val ∘ Subtype.val) (α.apply_symm_apply ⟨y.1, hV_sub_Ux y.2⟩)
-    have htU : h (γ t.1) ∈ U := hγt_y.symm ▸ hyU
-    simpa [gV_fun, t, hγt_y] using hG_agree_U t.1 (hα_symm_B₂ y) htU
+      exact congrArg (Subtype.val ∘ Subtype.val) (α.apply_symm_apply ⟨y.val, hV_sub_Ux y.property⟩)
+    have htU : h (γ t.val) ∈ U := hγt_y.symm ▸ hyU
+    simpa [gV_fun, t, hγt_y] using hG_agree_U t.val (hα_symm_B₂ y) htU
 
 private lemma tendsto_of_agree_on_open {E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
     {V : Set E} (hV : IsOpen V) (gV : C(V, F)) (f : E → F) {y : E} (hy : y ∈ V)
@@ -873,7 +880,7 @@ private lemma tendsto_of_agree_on_open {E F : Type*} [TopologicalSpace E] [Topol
     Tendsto f (𝓝 y) (𝓝 (gV ⟨y, hy⟩)) := by
   refine Filter.tendsto_def.mpr fun S hS ↦ ?_
   obtain ⟨U₀, hU₀_sub, hU₀_open, hy_U₀⟩ := mem_nhds_iff.mp (gV.continuous.continuousAt hS)
-  have himg_open : IsOpen ((Subtype.val : V → E) '' U₀) := hV.isOpenMap_subtype_val U₀ hU₀_open
+  have himg_open : IsOpen ((Subtype.val : V → E) '' U₀) := hV.isOpenMap_subtypeVal U₀ hU₀_open
   have hy_img : y ∈ (Subtype.val : V → E) '' U₀ := ⟨⟨y, hy⟩, hy_U₀, rfl⟩
   refine Filter.mem_of_superset (himg_open.mem_nhds hy_img) ?_
   rintro _ ⟨⟨z, hz⟩, hzU₀, rfl⟩
@@ -895,10 +902,10 @@ theorem existsUnique_continuous_extension_regular_comp_analytic_curve {σ τ ρ 
     {Z : Set (ρ → ℝ)} (hZ : IsAlgebraicSet ℝ Z) (hZcomp : IsCompact Z)
     {ψ : U → Z} (hψ : IsRegularMap ψ)
     {W : Set (σ → ℝ)} (hWopen : IsOpen W) (hXW : X ⊆ W)
-    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.1 ∈ Ybar)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.1 ∈ U) :
-    Dense {x : X | h x.1 ∈ U} ∧ IsOpen {x : X | h x.1 ∈ U} ∧
-      ∃! g : C(X, Z), ∀ (x : X) (hxU : h x.1 ∈ U), g x = ψ ⟨h x.1, hxU⟩ := by
+    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.val ∈ Ybar)
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.val ∈ U) :
+    Dense {x : X | h x.val ∈ U} ∧ IsOpen {x : X | h x.val ∈ U} ∧
+      ∃! g : C(X, Z), ∀ (x : X) (hxU : h x.val ∈ U), g x = ψ ⟨h x.val, hxU⟩ := by
   classical
   have : CompactSpace X := isCompact_iff_compactSpace.mp hXcomp
   obtain ⟨hU_open, hU_dense⟩ :=
@@ -911,7 +918,7 @@ theorem existsUnique_continuous_extension_regular_comp_analytic_curve {σ τ ρ 
   have hagree : ∀ (x₁ x₂ y : X) (hy₁ : y ∈ V x₁) (hy₂ : y ∈ V x₂),
       gV x₁ ⟨y, hy₁⟩ = gV x₂ ⟨y, hy₂⟩ := by
     intro x₁ x₂ y hy₁ hy₂
-    let UX : Set X := {x : X | h x.1 ∈ U}
+    let UX : Set X := {x : X | h x.val ∈ U}
     have : (𝓝[UX] y).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (hU_dense y)
     let f₁ : X → Z := fun z ↦ if hz₁ : z ∈ V x₁ then gV x₁ ⟨z, hz₁⟩ else gV x₁ ⟨y, hy₁⟩
     let f₂ : X → Z := fun z ↦ if hz₂ : z ∈ V x₂ then gV x₂ ⟨z, hz₂⟩ else gV x₂ ⟨y, hy₂⟩
@@ -943,11 +950,11 @@ theorem existsUnique_continuous_extension_regular_comp_analytic_curve {σ τ ρ 
     rw [ContinuousAt, hg_eq_V i₀ x₀ hx₀_i₀]
     exact tendsto_of_agree_on_open (hV_open i₀) (gV i₀) g_fun hx₀_i₀ (hg_eq_V i₀)
   let g : C(X, Z) := ⟨g_fun, hg_cont⟩
-  have hg_ext : ∀ (x : X) (hxU : h x.1 ∈ U), g x = ψ ⟨h x.1, hxU⟩ := fun x hxU ↦
+  have hg_ext : ∀ (x : X) (hxU : h x.val ∈ U), g x = ψ ⟨h x.val, hxU⟩ := fun x hxU ↦
     (hg_eq_V x x (hx_V x)).trans (hgV_eq x ⟨x, hx_V x⟩ hxU)
   refine ⟨hU_dense, hU_open, g, hg_ext, fun g' hg' ↦ ?_⟩
   refine ContinuousMap.ext fun x ↦ ?_
-  have hcl : Set.EqOn g' g (closure {y : X | h y.1 ∈ U}) :=
+  have hcl : Set.EqOn g' g (closure {y : X | h y.val ∈ U}) :=
     Set.EqOn.closure (fun y hyU ↦ (hg' y hyU).trans (hg_ext y hyU).symm)
       g'.continuous g.continuous
   exact hcl (hU_dense x)
@@ -962,10 +969,10 @@ theorem exists_continuous_extension_regular_comp_analytic_curve {σ τ ρ : Type
     {Z : Set (ρ → ℝ)} (hZ : IsAlgebraicSet ℝ Z) (hZcomp : IsCompact Z)
     {ψ : U → Z} (hψ : IsRegularMap ψ)
     {W : Set (σ → ℝ)} (hWopen : IsOpen W) (hXW : X ⊆ W)
-    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.1 ∈ Ybar)
-    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.1 ∈ U) :
-    (Dense {x : X | h x.1 ∈ U} ∧ IsOpen {x : X | h x.1 ∈ U}) ∧
-      ∃ g : C(X, Z), ∀ (x : X) (hxU : h x.1 ∈ U), g x = ψ ⟨h x.1, hxU⟩ := by
+    {h : (σ → ℝ) → (τ → ℝ)} (hh_an : AnalyticOnNhd ℝ h W) (hhY : ∀ x : X, h x.val ∈ Ybar)
+    (hmeet : ∀ x : X, ∃ y : X, connectedComponent y = connectedComponent x ∧ h y.val ∈ U) :
+    (Dense {x : X | h x.val ∈ U} ∧ IsOpen {x : X | h x.val ∈ U}) ∧
+      ∃ g : C(X, Z), ∀ (x : X) (hxU : h x.val ∈ U), g x = ψ ⟨h x.val, hxU⟩ := by
   obtain ⟨hdense, hopen, g, hg, -⟩ :=
     existsUnique_continuous_extension_regular_comp_analytic_curve
       hX hXcomp hXns hXdim hYbar hU hZ hZcomp hψ hWopen hXW hh_an hhY hmeet
@@ -997,30 +1004,30 @@ continuous map `g : C(S¹, S¹)`, and `g` fixes the north pole. -/
 theorem existsUnique_continuous_extension_stereo_unitSphereLocus_one :
     let U : Set (Fin 2 → ℝ) := TauCeti.unitSphereLocus 1 \ {TauCeti.northPoleVec 1}
     let ψ : U → TauCeti.unitSphereLocus 1 := fun u ↦
-      ⟨TauCeti.stereoNorthInv 1 (TauCeti.stereoNorthFwd 1 u.1),
+      ⟨TauCeti.stereoNorthInv 1 (TauCeti.stereoNorthFwd 1 u.val),
         TauCeti.stereoNorthInv_mem_unitSphereLocus 1 _⟩
     IsRegularMap ψ ∧
     ∃! g : C(TauCeti.unitSphereLocus 1, TauCeti.unitSphereLocus 1),
-      (∀ (x : TauCeti.unitSphereLocus 1) (hxU : x.1 ∈ U), g x = ψ ⟨x.1, hxU⟩) ∧
+      (∀ (x : TauCeti.unitSphereLocus 1) (hxU : x.val ∈ U), g x = ψ ⟨x.val, hxU⟩) ∧
       g ⟨TauCeti.northPoleVec 1, TauCeti.northPoleVec_mem_unitSphereLocus 1⟩ =
         ⟨TauCeti.northPoleVec 1, TauCeti.northPoleVec_mem_unitSphereLocus 1⟩ := by
   intro U ψ
-  have hψ_eq_inc : ∀ u : U, ψ u = ⟨u.1, u.2.1⟩ := fun u ↦
-    Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.2.1 fun h ↦
-      u.2.2 (mem_singleton_iff.mpr h))
+  have hψ_eq_inc : ∀ u : U, ψ u = ⟨u.val, u.property.1⟩ := fun u ↦
+    Subtype.ext (TauCeti.stereoNorthInv_stereoNorthFwd u.property.1 fun h ↦
+      u.property.2 (mem_singleton_iff.mpr h))
   have hψ_reg : IsRegularMap ψ :=
     IsRegularMap.congr (fun j ↦ IsRegularFunction.coord j) fun u ↦ (hψ_eq_inc u).symm
   have hmeet : ∀ x : TauCeti.unitSphereLocus 1,
-      ∃ y : TauCeti.unitSphereLocus 1, connectedComponent y = connectedComponent x ∧ y.1 ∈ U := by
+      ∃ y : TauCeti.unitSphereLocus 1, connectedComponent y = connectedComponent x ∧ y.val ∈ U := by
     intro x
-    by_cases hxN : x.1 = TauCeti.northPoleVec 1
+    by_cases hxN : x.val = TauCeti.northPoleVec 1
     · let chart : (Fin 1 → ℝ) → TauCeti.unitSphereLocus 1 := fun w ↦
         ⟨TauCeti.stereoSouthInv 1 w, TauCeti.stereoSouthInv_mem_unitSphereLocus 1 w⟩
       have hchart_cont : Continuous chart :=
         (TauCeti.isOpenEmbedding_stereoSouthInv_unitSphereLocus 1).continuous
       have hchart_conn : IsConnected (Set.range chart) := isConnected_range hchart_cont
       let y : TauCeti.unitSphereLocus 1 := chart 1
-      have hyU : y.1 ∈ U := ⟨y.2, fun h ↦ by
+      have hyU : y.val ∈ U := ⟨y.property, fun h ↦ by
         have h10 : (1 : Fin 1 → ℝ) = 0 := TauCeti.stereoSouthInv_injective 1
           ((mem_singleton_iff.mp h).trans (TauCeti.stereoSouthInv_zero_vec 1).symm)
         exact one_ne_zero (congrFun h10 0)⟩
@@ -1029,7 +1036,7 @@ theorem existsUnique_continuous_extension_stereo_unitSphereLocus_one :
         ⟨0, Subtype.ext ((TauCeti.stereoSouthInv_zero_vec 1).trans hxN.symm)⟩
       have hsub := hchart_conn.isPreconnected.subset_connectedComponent hy_range
       exact ⟨y, connectedComponent_eq (hsub hx_range), hyU⟩
-    · exact ⟨x, rfl, ⟨x.2, fun h ↦ hxN (mem_singleton_iff.mp h)⟩⟩
+    · exact ⟨x, rfl, ⟨x.property, fun h ↦ hxN (mem_singleton_iff.mp h)⟩⟩
   obtain ⟨_, _, g, hg_ext, hg_uniq⟩ :=
     existsUnique_continuous_extension_regular_comp_analytic_curve
       (isUniformlyRetractRational_unitSphereLocus 1).isAlgebraicSet
@@ -1040,9 +1047,9 @@ theorem existsUnique_continuous_extension_stereo_unitSphereLocus_one :
       (isZariskiOpenIn_unitSphereLocus_sdiff_northPoleVec 1)
       (isUniformlyRetractRational_unitSphereLocus 1).isAlgebraicSet
       isCompact_unitSphereLocus_one
-      hψ_reg isOpen_univ (subset_univ _) analyticOnNhd_id (fun x ↦ x.2) hmeet
-  have hid_ext : ∀ (x : TauCeti.unitSphereLocus 1) (hxU : x.1 ∈ U),
-      ContinuousMap.id _ x = ψ ⟨x.1, hxU⟩ := fun x hxU ↦ (hψ_eq_inc ⟨x.1, hxU⟩).symm
+      hψ_reg isOpen_univ (subset_univ _) analyticOnNhd_id (fun x ↦ x.property) hmeet
+  have hid_ext : ∀ (x : TauCeti.unitSphereLocus 1) (hxU : x.val ∈ U),
+      ContinuousMap.id _ x = ψ ⟨x.val, hxU⟩ := fun x hxU ↦ (hψ_eq_inc ⟨x.val, hxU⟩).symm
   have hg_id : g = ContinuousMap.id _ := (hg_uniq _ hid_ext).symm
   refine ⟨hψ_reg, g, ⟨hg_ext, by rw [hg_id]; rfl⟩, fun g' ⟨hg'_ext, _⟩ ↦ hg_uniq g' hg'_ext⟩
 

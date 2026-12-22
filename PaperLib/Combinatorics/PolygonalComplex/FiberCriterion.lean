@@ -97,7 +97,7 @@ theorem isVerticalPath_nil (u : M.graph.V) :
 /-- Appending a collapsed dart to a vertical path yields a vertical path. -/
 theorem isVerticalPath_cons {u v w : M.graph.V} {p : M.graph.Path u v}
     (e : @Quiver.Hom M.graph.V M.graph.toQuiver v w)
-    (hp : π.IsVerticalPath p) (he : π.mapE e.1 = none) : π.IsVerticalPath (p.cons e) :=
+    (hp : π.IsVerticalPath p) (he : π.mapE e.val = none) : π.IsVerticalPath (p.cons e) :=
   (π.isVerticalPath_iff _).mpr fun d hd ↦ by
     simp only [SerreGraph.Path.darts_cons, List.mem_append, List.mem_singleton] at hd
     rcases hd with hd | rfl
@@ -136,7 +136,7 @@ private theorem path_cast_cons_eq_cons {G : SerreGraph} {a b c a' b' c' : G.V}
     (ha : a = a') (hc : c = c') {p : G.Path a b} {e : @Quiver.Hom G.V G.toQuiver b c}
     {q : G.Path a' b'} {d : @Quiver.Hom G.V G.toQuiver b' c'}
     (h : (p.cons e).cast ha hc = q.cons d) :
-    ∃ hb : b = b', p.cast ha hb = q ∧ e.1 = d.1 := by
+    ∃ hb : b = b', p.cast ha hb = q ∧ e.val = d.val := by
   subst ha hc; cases h; exact ⟨rfl, rfl, rfl⟩
 
 /-- A path whose projected image casts to `.nil` must be vertical. -/
@@ -146,7 +146,7 @@ theorem isVerticalPath_of_mapPath_cast_eq_nil {u v : M.graph.V} {c : B.graph.V}
   induction p with
   | nil => exact π.isVerticalPath_nil u
   | @cons a b p e ih =>
-      rcases he : π.mapE e.1 with _ | d
+      rcases he : π.mapE e.val with _ | d
       · rw [π.mapPath_cons_none p e he, Quiver.Path.cast_cast] at hp
         exact π.isVerticalPath_cons e (ih _ hp) he
       · rw [π.mapPath_cons_some p e he] at hp
@@ -186,7 +186,7 @@ private theorem path_cast_cons_eq {G : SerreGraph} {a b c a' b' c' : G.V}
     (ha : a = a') (hb : b = b') (hc : c = c')
     (p : G.Path a b) (e : @Quiver.Hom G.V G.toQuiver b c)
     (q : G.Path a' b') (d : @Quiver.Hom G.V G.toQuiver b' c')
-    (hp : p.cast ha hb = q) (he : e.1 = d.1) :
+    (hp : p.cast ha hb = q) (he : e.val = d.val) :
     (p.cons e).cast ha hc = q.cons d := by
   subst ha hb hc hp; exact congrArg (Quiver.Path.cons p) (Subtype.ext he)
 
@@ -210,9 +210,9 @@ theorem exists_path_lift
       exact hcast (π.mapPath v) (π.mapV_eq_of_isVerticalPath hv) hm₁ hm₂
         (π.mapPath_eq_nil_of_isVerticalPath hv)
   | @cons b c q d ih =>
-      obtain ⟨e, he⟩ := hEdgeLift d.1
-      have hsrc : π.mapV (M.graph.src e) = b := (π.src_mapE_eq_some he).symm.trans d.2.1
-      have htgt : π.mapV (M.graph.tgt e) = c := (π.tgt_mapE_eq_some he).symm.trans d.2.2
+      obtain ⟨e, he⟩ := hEdgeLift d.val
+      have hsrc : π.mapV (M.graph.src e) = b := (π.src_mapE_eq_some he).symm.trans d.property.1
+      have htgt : π.mapV (M.graph.tgt e) = c := (π.tgt_mapE_eq_some he).symm.trans d.property.2
       obtain ⟨p', hp'⟩ := ih hsrc
       obtain ⟨w, hw⟩ := hFiberConn (htgt.trans hm₂.symm)
       let earr : @Quiver.Hom M.graph.V M.graph.toQuiver (M.graph.src e) (M.graph.tgt e) :=
@@ -252,12 +252,12 @@ private theorem exists_split_last_horizontal {u v : M.graph.V} {c₁ c' c₂ : B
     (hp : (π.mapPath p).cast hu hv = q.cons d) :
     ∃ (a b : M.graph.V) (ha : π.mapV a = c') (p' : M.graph.Path u a)
       (e : @Quiver.Hom M.graph.V M.graph.toQuiver a b) (r : M.graph.Path b v),
-      p = (p'.cons e).comp r ∧ π.mapE e.1 = some d.1 ∧
+      p = (p'.cons e).comp r ∧ π.mapE e.val = some d.val ∧
       π.IsVerticalPath r ∧ (π.mapPath p').cast hu ha = q := by
   induction p with
   | nil => exact absurd hp (path_cast_nil_ne_cons hu hv)
   | @cons x y p e ih =>
-      rcases he : π.mapE e.1 with _ | b'
+      rcases he : π.mapE e.val with _ | b'
       · rw [π.mapPath_cons_none p e he, Quiver.Path.cast_cast] at hp
         obtain ⟨a, b, ha, p', e', r, hpeq, he', hr, hp'⟩ :=
           ih ((π.mapV_eq_of_arrow_none e he).trans hv) hp
@@ -396,14 +396,14 @@ theorem pathHomotopic_of_mapPath_homotopic
       exact (ih₁ hm₁ hm₂ p₁ p₃ hp₁ hp₃).trans (ih₂ hm₁ hm₂ p₃ p₂ hp₃ hp₂)
   | cancel_backtrack qPre d qSuf =>
       intro m₁ m₂ hm₁ hm₂ p₁ p₂ hp₁ hp₂
-      obtain ⟨e, he⟩ := hEdgeLift d.1
-      have hsrc : π.mapV (M.graph.src e) = _ := (π.src_mapE_eq_some he).symm.trans d.2.1
-      have htgt : π.mapV (M.graph.tgt e) = _ := (π.tgt_mapE_eq_some he).symm.trans d.2.2
+      obtain ⟨e, he⟩ := hEdgeLift d.val
+      have hsrc : π.mapV (M.graph.src e) = _ := (π.src_mapE_eq_some he).symm.trans d.property.1
+      have htgt : π.mapV (M.graph.tgt e) = _ := (π.tgt_mapE_eq_some he).symm.trans d.property.2
       obtain ⟨r₁, hr₁⟩ := π.exists_path_lift hFiberConn hEdgeLift qPre hm₁ hsrc
       obtain ⟨r₂, hr₂⟩ := π.exists_path_lift hFiberConn hEdgeLift qSuf hsrc hm₂
       let earr : @Quiver.Hom M.graph.V M.graph.toQuiver (M.graph.src e) (M.graph.tgt e) :=
         ⟨e, rfl, rfl⟩
-      have hrev : π.mapE (Quiver.reverse earr).1 = some (Quiver.reverse d).1 := by
+      have hrev : π.mapE (Quiver.reverse earr).val = some (Quiver.reverse d).val := by
         rw [M.graph.reverse_val, π.mapE_rev, he, B.graph.reverse_val]; rfl
       let p₁' := ((r₁.cons earr).cons (Quiver.reverse earr)).comp r₂
       let p₂' := r₁.comp r₂
@@ -558,7 +558,7 @@ theorem satisfiesFiberCriterion_of_trivialFiber
     exact ⟨.nil, π.isVerticalPath_nil m₁⟩
   · intro m p hp; cases p with
     | nil => exact .refl .nil
-    | cons _ e => exact absurd ((π.isVerticalPath_iff _).mp hp e.1 (by simp)) (hNoVert e.1)
+    | cons _ e => exact absurd ((π.isVerticalPath_iff _).mp hp e.val (by simp)) (hNoVert e.val)
   · intro b e₁ e₂ he₁ he₂; obtain rfl : e₁ = e₂ := hInjE he₁ he₂
     exact ⟨.nil, .nil, π.isVerticalPath_nil _, π.isVerticalPath_nil _, by
       simpa only [Quiver.Path.comp_nil, Quiver.Path.nil_comp] using PathHomotopic.refl _⟩
@@ -588,22 +588,22 @@ theorem mapPath_pathHomotopic
   induction h with
   | refl _ => exact .refl _ | symm _ ih => exact ih.symm | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
   | cancel_backtrack p e q =>
-      rcases he : π.mapE e.1 with _ | b
-      · have hrev : π.mapE (Quiver.reverse e).1 = none := by
+      rcases he : π.mapE e.val with _ | b
+      · have hrev : π.mapE (Quiver.reverse e).val = none := by
           rw [M.graph.reverse_val, π.mapE_rev, he]; rfl
         rw [π.mapPath_comp, π.mapPath_comp, π.mapPath_cons_none _ _ hrev,
           π.mapPath_cons_none _ _ he, Quiver.Path.cast_cast]
         exact .refl _
-      · have hrev : π.mapE (Quiver.reverse e).1 = some (B.graph.rev b) := by
+      · have hrev : π.mapE (Quiver.reverse e).val = some (B.graph.rev b) := by
           rw [M.graph.reverse_val, π.mapE_rev, he]; rfl
         rw [π.mapPath_comp, π.mapPath_comp, π.mapPath_cons_some _ _ hrev,
           π.mapPath_cons_some _ _ he]
         let bArr : @Quiver.Hom B.graph.V B.graph.toQuiver _ _ :=
-          ⟨b, (π.src_mapE_eq_some he).trans (congrArg π.mapV e.2.1),
-            (π.tgt_mapE_eq_some he).trans (congrArg π.mapV e.2.2)⟩
+          ⟨b, (π.src_mapE_eq_some he).trans (congrArg π.mapV e.property.1),
+            (π.tgt_mapE_eq_some he).trans (congrArg π.mapV e.property.2)⟩
         have hEq : (⟨B.graph.rev b, (π.src_mapE_eq_some hrev).trans
-            (congrArg π.mapV (Quiver.reverse e).2.1),
-            (π.tgt_mapE_eq_some hrev).trans (congrArg π.mapV (Quiver.reverse e).2.2)⟩ :
+            (congrArg π.mapV (Quiver.reverse e).property.1),
+            (π.tgt_mapE_eq_some hrev).trans (congrArg π.mapV (Quiver.reverse e).property.2)⟩ :
             @Quiver.Hom B.graph.V B.graph.toQuiver _ _) = Quiver.reverse bArr :=
           Subtype.ext (B.graph.reverse_val bArr).symm
         rw [hEq]; exact .cancel_backtrack (π.mapPath p) bArr (π.mapPath q)
@@ -664,7 +664,7 @@ def pointComplex : PolygonalComplex.{0, 0, 0} where
 /-- The $1$-vertex polygonal complex `pointComplex` is simply connected. -/
 theorem isSimplyConnected_pointComplex : pointComplex.IsSimplyConnected := by
   refine ⟨⟨⟨()⟩, fun () () ↦ ⟨.nil⟩⟩, fun () p ↦ ?_⟩
-  cases p with | nil => exact .refl .nil | cons _ e => exact e.1.elim
+  cases p with | nil => exact .refl .nil | cons _ e => exact e.val.elim
 
 /-- Identity $1$-skeleton map from the faceless `circleComplex` to the filled `digonComplex`. -/
 def circleToDigon : OneSkeletonMap circleComplex digonComplex where
@@ -745,7 +745,7 @@ theorem circleToDigon_sharpness :
   · intro m p hp; cases p with
     | nil => exact .refl .nil
     | cons _ e =>
-        have h := (circleToDigon.isVerticalPath_iff _).mp hp e.1 (by simp)
+        have h := (circleToDigon.isVerticalPath_iff _).mp hp e.val (by simp)
         cases h
   · intro b e₁ e₂ he₁ he₂; obtain rfl : e₁ = e₂ := Option.some.inj (he₁.trans he₂.symm)
     exact ⟨.nil, .nil, circleToDigon.isVerticalPath_nil _, circleToDigon.isVerticalPath_nil _, by

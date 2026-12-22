@@ -30,6 +30,11 @@ under standard Lean axioms:
   `Hypergeometric.sum_dualHahn_weight_poleFree`, `Hypergeometric.sum_dualHahn_weight`.
 * `Hypergeometric.krawtchoukHypergeom_half_sub`, `Hypergeometric.hahnHypergeom_diag_sub`,
   `Hypergeometric.dougall_5F4_zero_pole_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ such that every point $x \in X$ belongs to at least $k + 1$ of the families.
 - `Metric.hasCoveringDimLT_iff_forall_pos_exists_finset_ostrand`,
   `HasCoveringDimLT.exists_finset_ostrand_diam_lt`.
 - `Metric.hasOstrandColoring_unitInterval_two`, `Metric.not_hasOstrandColoring_unitInterval_one`.
+
+## References
+
+* Yonatan Gutman, Michael Levin, Tom Meyerovitch, *Equivariant embedding of finite-dimensional
+  dynamical systems*, arXiv:2305.17717 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,7 @@ theorem HasOstrandColoring.mono {m n : ℕ} (hmn : m ≤ n) (h : HasOstrandColor
   intro ε hε k
   obtain ⟨C, hCfin, hCdisj, hCprop, hCcov⟩ := h ε hε k
   let C' : Fin (n + k) → Set (Set X) := fun c ↦
-    if hc : c.1 < m + k then C ⟨c.1, hc⟩ else ∅
+    if hc : c.val < m + k then C ⟨c.val, hc⟩ else ∅
   refine ⟨C', fun c ↦ by dsimp [C']; split_ifs; exacts [hCfin _, finite_empty],
     fun c ↦ by dsimp [C']; split_ifs; exacts [hCdisj _, pairwise_empty _],
     fun c F hF ↦ ?_, fun x ↦ ?_⟩
@@ -104,7 +109,7 @@ theorem HasOstrandColoring.mono {m n : ℕ} (hmn : m ≤ n) (h : HasOstrandColor
     rw [← Set.ncard_image_of_injective _ (Fin.castLE_injective (Nat.add_le_add_right hmn k))]
     refine Set.ncard_le_ncard ?_
     rintro _ ⟨c, ⟨F, hFC, hxF⟩, rfl⟩
-    exact ⟨F, by simp [C', c.2, hFC], hxF⟩
+    exact ⟨F, by simp [C', c.isLt, hFC], hxF⟩
 
 end Metric
 
@@ -114,14 +119,14 @@ section OstrandBrickColoring
 
 private def ostrandBrick (m K : ℕ) (s : ℝ) (p : Fin K) (z : Fin m → ℤ) :
     Set (Fin m → ℝ) :=
-  {y | ∀ j : Fin m, ((K : ℝ) * (z j : ℝ) + (p.1 : ℝ)) * s ≤ y j ∧
-    y j ≤ ((K : ℝ) * (z j : ℝ) + (p.1 : ℝ) + (K : ℝ) - 1 / 2) * s}
+  {y | ∀ j : Fin m, ((K : ℝ) * (z j : ℝ) + (p.val : ℝ)) * s ≤ y j ∧
+    y j ≤ ((K : ℝ) * (z j : ℝ) + (p.val : ℝ) + (K : ℝ) - 1 / 2) * s}
 
 private lemma isClosed_ostrandBrick (m K : ℕ) (s : ℝ) (p : Fin K) (z : Fin m → ℤ) :
     IsClosed (ostrandBrick m K s p z) := by
   have heq : ostrandBrick m K s p z = ⋂ j : Fin m, (fun y : Fin m → ℝ ↦ y j) ⁻¹'
-      Icc (((K : ℝ) * (z j : ℝ) + (p.1 : ℝ)) * s)
-        (((K : ℝ) * (z j : ℝ) + (p.1 : ℝ) + (K : ℝ) - 1 / 2) * s) := by
+      Icc (((K : ℝ) * (z j : ℝ) + (p.val : ℝ)) * s)
+        (((K : ℝ) * (z j : ℝ) + (p.val : ℝ) + (K : ℝ) - 1 / 2) * s) := by
     ext y; simp [ostrandBrick]
   exact heq ▸ isClosed_iInter fun j ↦ isClosed_Icc.preimage (continuous_apply j)
 
@@ -158,14 +163,14 @@ private lemma finite_ostrandBrick_inter_unitCube {m K : ℕ} (hK : 0 < K) {s : �
   have ⟨hjl, hju⟩ := hyB j
   have hy0j : (0 : ℝ) ≤ y j := hy0 j; have hy1j : y j ≤ 1 := hy1 j
   have hK_pos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK
-  have hp_nonneg : (0 : ℝ) ≤ (p.1 : ℝ) := Nat.cast_nonneg p.1
-  have hp_lt : (p.1 : ℝ) < (K : ℝ) := Nat.cast_lt.mpr p.2
+  have hp_nonneg : (0 : ℝ) ≤ (p.val : ℝ) := Nat.cast_nonneg p.val
+  have hp_lt : (p.val : ℝ) < (K : ℝ) := Nat.cast_lt.mpr p.isLt
   have hK_ge1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
   refine ⟨?_, Int.le_ceil_iff.mpr ?_⟩
   · have h2 : (-2 : ℝ) < (z j : ℝ) := by nlinarith
     have h3 : (-2 : ℤ) < z j := by exact_mod_cast h2
     omega
-  · have h1 : (K : ℝ) * (z j : ℝ) + (p.1 : ℝ) ≤ 1 / s :=
+  · have h1 : (K : ℝ) * (z j : ℝ) + (p.val : ℝ) ≤ 1 / s :=
       (le_div_iff₀ hs).mpr (by linarith)
     by_cases hz : 0 ≤ (z j : ℝ)
     · nlinarith
@@ -204,25 +209,25 @@ private lemma exists_unitCube_brick_coloring (m k : ℕ) {η : ℝ} (hη : 0 < �
         have h2 := Int.emod_lt_of_pos (⌊y j / s⌋ + 1) (Int.natCast_pos.mpr hK_pos)
         omega⟩
     have hsub : (Set.range bad)ᶜ ⊆ {p : Fin K | ∃ B ∈ C p, y ∈ B} := fun p hp ↦ by
-      let z : Fin m → ℤ := fun j ↦ (⌊y j / s⌋ - (p.1 : ℤ)) / (K : ℤ)
+      let z : Fin m → ℤ := fun j ↦ (⌊y j / s⌋ - (p.val : ℤ)) / (K : ℤ)
       have hyB : y ∈ ostrandBrick m K s p z := fun j ↦ by
         let q : ℤ := ⌊y j / s⌋
-        let rem : ℤ := (q - (p.1 : ℤ)) % (K : ℤ)
-        have hdiv : (K : ℤ) * z j + rem = q - (p.1 : ℤ) := Int.mul_ediv_add_emod _ _
-        have hrem_nn := Int.emod_nonneg (q - (p.1 : ℤ)) (Int.natCast_ne_zero.mpr hK_pos.ne')
-        have hrem_lt := Int.emod_lt_of_pos (q - (p.1 : ℤ)) (Int.natCast_pos.mpr hK_pos)
-        have hp_lt_Z : (p.1 : ℤ) < (K : ℤ) := by exact_mod_cast p.2
+        let rem : ℤ := (q - (p.val : ℤ)) % (K : ℤ)
+        have hdiv : (K : ℤ) * z j + rem = q - (p.val : ℤ) := Int.mul_ediv_add_emod _ _
+        have hrem_nn := Int.emod_nonneg (q - (p.val : ℤ)) (Int.natCast_ne_zero.mpr hK_pos.ne')
+        have hrem_lt := Int.emod_lt_of_pos (q - (p.val : ℤ)) (Int.natCast_pos.mpr hK_pos)
+        have hp_lt_Z : (p.val : ℤ) < (K : ℤ) := by exact_mod_cast p.isLt
         have hrem_ne : rem ≠ (K : ℤ) - 1 := fun hEq ↦ hp ⟨j, Fin.ext <| by
-          have h1 : q + 1 = (K : ℤ) * (z j + 1) + (p.1 : ℤ) := by rw [mul_add, mul_one]; omega
-          have hmod : (q + 1) % (K : ℤ) = (p.1 : ℤ) := by
+          have h1 : q + 1 = (K : ℤ) * (z j + 1) + (p.val : ℤ) := by rw [mul_add, mul_one]; omega
+          have hmod : (q + 1) % (K : ℤ) = (p.val : ℤ) := by
             rw [h1, Int.mul_add_emod_self_left,
-              Int.emod_eq_of_lt (Int.natCast_nonneg p.1) hp_lt_Z]
+              Int.emod_eq_of_lt (Int.natCast_nonneg p.val) hp_lt_Z]
           dsimp [bad, q]; rw [hmod]; simp⟩
         have hrem_le : rem + 1 ≤ (K : ℤ) - 1 := by omega
         have hq_le : (q : ℝ) ≤ y j / s := Int.floor_le (y j / s)
         have hlt_q1 : y j / s < (q : ℝ) + 1 := Int.lt_floor_add_one (y j / s)
-        have hdiv_r : (K : ℝ) * (z j : ℝ) + (p.1 : ℝ) + (rem : ℝ) = (q : ℝ) := by
-          exact_mod_cast (show (K : ℤ) * z j + (p.1 : ℤ) + rem = q by omega)
+        have hdiv_r : (K : ℝ) * (z j : ℝ) + (p.val : ℝ) + (rem : ℝ) = (q : ℝ) := by
+          exact_mod_cast (show (K : ℤ) * z j + (p.val : ℤ) + rem = q by omega)
         have hrem_nn_r : (0 : ℝ) ≤ (rem : ℝ) := by exact_mod_cast hrem_nn
         have hrem_le_r : (rem : ℝ) + 1 ≤ (K : ℝ) - 1 := by exact_mod_cast hrem_le
         exact ⟨(le_div_iff₀ hs).mp (by linarith), (div_le_iff₀ hs).mp (by linarith)⟩
@@ -250,7 +255,7 @@ private noncomputable def gapWeight {r : ℕ} (a : Fin r → ℝ) (S : Finset (F
 
 private noncomputable def gapLevelSum (m : ℕ) {r : ℕ} (a : Fin r → ℝ)
     (c : Fin (m + 1)) : ℝ :=
-  ∑ S ∈ Finset.univ.filter (fun S : Finset (Fin r) ↦ S.card = c.1 + 1), gapWeight a S
+  ∑ S ∈ Finset.univ.filter (fun S : Finset (Fin r) ↦ S.card = c.val + 1), gapWeight a S
 
 private lemma gapWeight_nonneg {r : ℕ} (a : Fin r → ℝ) (S : Finset (Fin r)) :
     0 ≤ gapWeight a S := by
@@ -421,8 +426,8 @@ private lemma gapLevelSum_comp_perm (m : ℕ) {r : ℕ} (a : Fin r → ℝ)
   · intro S _; exact gapWeight_comp_perm a σ S
 
 private lemma sum_weighted_diffs (y : ℕ → ℝ) :
-    ∀ n : ℕ, ∑ c : Fin n, ((c.1 + 1 : ℝ) * (y c.1 - y (c.1 + 1))) =
-      (∑ c : Fin n, y c.1) - (n : ℝ) * y n
+    ∀ n : ℕ, ∑ c : Fin n, ((c.val + 1 : ℝ) * (y c.val - y (c.val + 1))) =
+      (∑ c : Fin n, y c.val) - (n : ℝ) * y n
   | 0 => by simp
   | n + 1 => by
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
@@ -431,17 +436,17 @@ private lemma sum_weighted_diffs (y : ℕ → ℝ) :
     ring
 
 private lemma finset_card_filter_lt {r k : ℕ} (hk : k ≤ r) :
-    (Finset.univ.filter (fun i : Fin r ↦ i.1 < k)).card = k := by
-  let g : Fin k → Fin r := fun j ↦ ⟨j.1, lt_of_lt_of_le j.2 hk⟩
+    (Finset.univ.filter (fun i : Fin r ↦ i.val < k)).card = k := by
+  let g : Fin k → Fin r := fun j ↦ ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
   have hg_inj : Function.Injective g := fun j₁ j₂ h ↦ by
-    have hv : (g j₁).1 = (g j₂).1 := congrArg Fin.val h
+    have hv : (g j₁).val = (g j₂).val := congrArg Fin.val h
     exact Fin.ext hv
   let emb : Fin k ↪ Fin r := ⟨g, hg_inj⟩
-  have heq : Finset.univ.filter (fun i : Fin r ↦ i.1 < k) =
+  have heq : Finset.univ.filter (fun i : Fin r ↦ i.val < k) =
       (Finset.univ : Finset (Fin k)).map emb := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, emb, g]
-    exact ⟨fun h ↦ ⟨⟨i.1, h⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun h ↦ ⟨⟨i.val, h⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [heq, Finset.card_map, Finset.card_fin]
 
 private def paddedSeq {r : ℕ} (a : Fin r → ℝ) (k : ℕ) : ℝ :=
@@ -472,13 +477,13 @@ private lemma paddedSeq_last_eq_zero {m r : ℕ} {a : Fin r → ℝ}
     by_contra! hge
     have h0 : paddedSeq a (m + 1) = 0 := by simp [paddedSeq, not_lt.mpr hge]
     linarith
-  let f : Fin (m + 2) → Fin r := fun j ↦ ⟨j.1, by omega⟩
+  let f : Fin (m + 2) → Fin r := fun j ↦ ⟨j.val, by omega⟩
   have hf_inj : Function.Injective f := fun j₁ j₂ h ↦
-    Fin.ext (congrArg Fin.val h : (f j₁).1 = (f j₂).1)
+    Fin.ext (congrArg Fin.val h : (f j₁).val = (f j₂).val)
   have hsub : f '' univ ⊆ {i : Fin r | 0 < a i} := by
     rintro _ ⟨j, -, rfl⟩
-    have h1 := hy_anti (show j.1 ≤ m + 1 by omega)
-    have h2 : paddedSeq a j.1 = a (f j) := by simp [paddedSeq, f, show j.1 < r by omega]
+    have h1 := hy_anti (show j.val ≤ m + 1 by omega)
+    have h2 : paddedSeq a j.val = a (f j) := by simp [paddedSeq, f, show j.val < r by omega]
     exact hpos.trans_le (by linarith)
   have hcard : m + 2 ≤ {i : Fin r | 0 < a i}.ncard := by
     calc m + 2 = (univ : Set (Fin (m + 2))).ncard := by
@@ -489,94 +494,94 @@ private lemma paddedSeq_last_eq_zero {m r : ℕ} {a : Fin r → ℝ}
 
 private lemma gapLevelSum_eq_weighted_diff_of_antitone {m r : ℕ} {a : Fin r → ℝ}
     (ha_anti : Antitone a) (ha_nonneg : ∀ i, 0 ≤ a i) (c : Fin (m + 1)) :
-    gapLevelSum m a c = (c.1 + 1 : ℝ) * (paddedSeq a c.1 - paddedSeq a (c.1 + 1)) := by
+    gapLevelSum m a c = (c.val + 1 : ℝ) * (paddedSeq a c.val - paddedSeq a (c.val + 1)) := by
   have hy_nn := paddedSeq_nonneg ha_nonneg
   have hy_anti := antitone_paddedSeq ha_anti ha_nonneg
-  rcases eq_or_lt_of_le (hy_anti (Nat.le_succ c.1)) with heq | hlt
+  rcases eq_or_lt_of_le (hy_anti (Nat.le_succ c.val)) with heq | hlt
   · rw [heq, sub_self, mul_zero]
     refine Finset.sum_eq_zero fun S hS ↦ ?_
-    have hScard : S.card = c.1 + 1 := (Finset.mem_filter.mp hS).2
+    have hScard : S.card = c.val + 1 := (Finset.mem_filter.mp hS).2
     have hS_ne : S.Nonempty := Finset.card_pos.mp (by omega)
-    have hcr : c.1 + 1 ≤ r := by
+    have hcr : c.val + 1 ≤ r := by
       have := Finset.card_le_univ S; rw [Fintype.card_fin] at this; omega
     rcases eq_or_lt_of_le hcr with hcr_eq | hcr_lt
-    · have hyc0 : paddedSeq a c.1 = 0 := by rw [← heq]; simp [paddedSeq, hcr_eq]
+    · have hyc0 : paddedSeq a c.val = 0 := by rw [← heq]; simp [paddedSeq, hcr_eq]
       have hS_univ : S = Finset.univ :=
         Finset.eq_univ_of_card S (by rw [Fintype.card_fin, hScard, hcr_eq])
       have hinf_le : S.inf' hS_ne a ≤ 0 := by
-        have hmem : (⟨c.1, by omega⟩ : Fin r) ∈ S := hS_univ ▸ Finset.mem_univ _
-        calc S.inf' hS_ne a ≤ a ⟨c.1, by omega⟩ := Finset.inf'_le a hmem
-          _ = paddedSeq a c.1 := by simp [paddedSeq, show c.1 < r by omega]
+        have hmem : (⟨c.val, by omega⟩ : Fin r) ∈ S := hS_univ ▸ Finset.mem_univ _
+        calc S.inf' hS_ne a ≤ a ⟨c.val, by omega⟩ := Finset.inf'_le a hmem
+          _ = paddedSeq a c.val := by simp [paddedSeq, show c.val < r by omega]
           _ = 0 := hyc0
       have hSc_emp : ¬ Sᶜ.Nonempty := by simp [hS_univ]
       simp only [gapWeight, hS_ne, hSc_emp, ↓reduceDIte, sub_zero]
       rw [max_eq_left hinf_le, mul_zero]
-    · have hex_ge : ∃ i ∈ S, c.1 ≤ i.1 := by
+    · have hex_ge : ∃ i ∈ S, c.val ≤ i.val := by
         by_contra! hall
-        have hsub : S ⊆ Finset.univ.filter (fun i : Fin r ↦ i.1 < c.1) :=
+        have hsub : S ⊆ Finset.univ.filter (fun i : Fin r ↦ i.val < c.val) :=
           fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hall i hi⟩
-        have hflt := finset_card_filter_lt (r := r) (k := c.1) (by omega)
+        have hflt := finset_card_filter_lt (r := r) (k := c.val) (by omega)
         have := Finset.card_le_card hsub; omega
-      have hex_le : ∃ j ∈ Sᶜ, j.1 ≤ c.1 + 1 := by
+      have hex_le : ∃ j ∈ Sᶜ, j.val ≤ c.val + 1 := by
         by_contra! hall
-        have hsub : (Finset.univ.filter (fun j : Fin r ↦ j.1 < c.1 + 2)) ⊆ S := fun j hj ↦ by
+        have hsub : (Finset.univ.filter (fun j : Fin r ↦ j.val < c.val + 2)) ⊆ S := fun j hj ↦ by
           by_contra hjn
           have := hall j (Finset.mem_compl.mpr hjn)
           have := (Finset.mem_filter.mp hj).2; omega
-        have hflt := finset_card_filter_lt (r := r) (k := c.1 + 2) (by omega)
+        have hflt := finset_card_filter_lt (r := r) (k := c.val + 2) (by omega)
         have := Finset.card_le_card hsub; omega
       obtain ⟨i, hiS, hic⟩ := hex_ge
       obtain ⟨j, hjSc, hjc⟩ := hex_le
       have hSc_ne : Sᶜ.Nonempty := ⟨j, hjSc⟩
-      have hinf_le : S.inf' hS_ne a ≤ paddedSeq a c.1 := by
-        have h1 : a i ≤ a ⟨c.1, by omega⟩ := ha_anti (Fin.mk_le_mk.mpr hic)
+      have hinf_le : S.inf' hS_ne a ≤ paddedSeq a c.val := by
+        have h1 : a i ≤ a ⟨c.val, by omega⟩ := ha_anti (Fin.mk_le_mk.mpr hic)
         have h2 : S.inf' hS_ne a ≤ a i := Finset.inf'_le a hiS
-        have h3 : paddedSeq a c.1 = a ⟨c.1, by omega⟩ := by
-          simp [paddedSeq, show c.1 < r by omega]
+        have h3 : paddedSeq a c.val = a ⟨c.val, by omega⟩ := by
+          simp [paddedSeq, show c.val < r by omega]
         linarith
-      have hsup_ge : paddedSeq a (c.1 + 1) ≤ Sᶜ.sup' hSc_ne a := by
-        have h1 : a ⟨c.1 + 1, hcr_lt⟩ ≤ a j := ha_anti (Fin.mk_le_mk.mpr hjc)
+      have hsup_ge : paddedSeq a (c.val + 1) ≤ Sᶜ.sup' hSc_ne a := by
+        have h1 : a ⟨c.val + 1, hcr_lt⟩ ≤ a j := ha_anti (Fin.mk_le_mk.mpr hjc)
         have h2 : a j ≤ Sᶜ.sup' hSc_ne a := Finset.le_sup' a hjSc
-        have h3 : paddedSeq a (c.1 + 1) = a ⟨c.1 + 1, hcr_lt⟩ := by simp [paddedSeq, hcr_lt]
+        have h3 : paddedSeq a (c.val + 1) = a ⟨c.val + 1, hcr_lt⟩ := by simp [paddedSeq, hcr_lt]
         linarith
       simp only [gapWeight, hS_ne, hSc_ne, ↓reduceDIte]
       rw [max_eq_left (by linarith), mul_zero]
-  · have hyc_pos : 0 < paddedSeq a c.1 := lt_of_le_of_lt (hy_nn (c.1 + 1)) hlt
-    have hcr : c.1 < r := by
+  · have hyc_pos : 0 < paddedSeq a c.val := lt_of_le_of_lt (hy_nn (c.val + 1)) hlt
+    have hcr : c.val < r := by
       by_contra! hge
-      have h0 : paddedSeq a c.1 = 0 := by simp [paddedSeq, not_lt.mpr hge]
+      have h0 : paddedSeq a c.val = 0 := by simp [paddedSeq, not_lt.mpr hge]
       linarith
-    let S₀ : Finset (Fin r) := Finset.univ.filter (fun i : Fin r ↦ i.1 < c.1 + 1)
-    have hS₀_card : S₀.card = c.1 + 1 := finset_card_filter_lt (r := r) (k := c.1 + 1) hcr
+    let S₀ : Finset (Fin r) := Finset.univ.filter (fun i : Fin r ↦ i.val < c.val + 1)
+    have hS₀_card : S₀.card = c.val + 1 := finset_card_filter_lt (r := r) (k := c.val + 1) hcr
     have hS₀_ne : S₀.Nonempty := Finset.card_pos.mp (by omega)
-    have hS₀_inf : S₀.inf' hS₀_ne a = paddedSeq a c.1 := by
-      have h3 : paddedSeq a c.1 = a ⟨c.1, hcr⟩ := by simp [paddedSeq, hcr]
+    have hS₀_inf : S₀.inf' hS₀_ne a = paddedSeq a c.val := by
+      have h3 : paddedSeq a c.val = a ⟨c.val, hcr⟩ := by simp [paddedSeq, hcr]
       refine le_antisymm ?_ (Finset.le_inf' hS₀_ne a fun i hi ↦ ?_)
-      · have hmem : (⟨c.1, hcr⟩ : Fin r) ∈ S₀ :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_self c.1⟩
+      · have hmem : (⟨c.val, hcr⟩ : Fin r) ∈ S₀ :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_self c.val⟩
         linarith [Finset.inf'_le a hmem]
-      · have hil : i ≤ ⟨c.1, hcr⟩ :=
+      · have hil : i ≤ ⟨c.val, hcr⟩ :=
           Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp (Finset.mem_filter.mp hi).2)
         linarith [ha_anti hil]
     have hS₀_sup :
-        (if hSc : S₀ᶜ.Nonempty then S₀ᶜ.sup' hSc a else 0) = paddedSeq a (c.1 + 1) := by
-      by_cases hcr1 : c.1 + 1 < r
-      · have hmem : (⟨c.1 + 1, hcr1⟩ : Fin r) ∈ S₀ᶜ := by simp [S₀]
-        have hSc : S₀ᶜ.Nonempty := ⟨⟨c.1 + 1, hcr1⟩, hmem⟩
-        have h3 : paddedSeq a (c.1 + 1) = a ⟨c.1 + 1, hcr1⟩ := by simp [paddedSeq, hcr1]
+        (if hSc : S₀ᶜ.Nonempty then S₀ᶜ.sup' hSc a else 0) = paddedSeq a (c.val + 1) := by
+      by_cases hcr1 : c.val + 1 < r
+      · have hmem : (⟨c.val + 1, hcr1⟩ : Fin r) ∈ S₀ᶜ := by simp [S₀]
+        have hSc : S₀ᶜ.Nonempty := ⟨⟨c.val + 1, hcr1⟩, hmem⟩
+        have h3 : paddedSeq a (c.val + 1) = a ⟨c.val + 1, hcr1⟩ := by simp [paddedSeq, hcr1]
         simp only [hSc, ↓reduceDIte]
         refine le_antisymm (Finset.sup'_le hSc a fun j hj ↦ ?_) ?_
-        · have hjl : (⟨c.1 + 1, hcr1⟩ : Fin r) ≤ j := Fin.mk_le_mk.mpr <| by
-            have : ¬ j.1 < c.1 + 1 := by simpa [S₀] using hj
+        · have hjl : (⟨c.val + 1, hcr1⟩ : Fin r) ≤ j := Fin.mk_le_mk.mpr <| by
+            have : ¬ j.val < c.val + 1 := by simpa [S₀] using hj
             omega
           linarith [ha_anti hjl]
         · linarith [Finset.le_sup' a hmem]
       · have hSc : ¬ S₀ᶜ.Nonempty := fun ⟨j, hj⟩ ↦ by
-          have : ¬ j.1 < c.1 + 1 := by simpa [S₀] using hj
+          have : ¬ j.val < c.val + 1 := by simpa [S₀] using hj
           omega
         simp [hSc, paddedSeq, hcr1]
     have hS₀_val :
-        gapWeight a S₀ = (c.1 + 1 : ℝ) * (paddedSeq a c.1 - paddedSeq a (c.1 + 1)) := by
+        gapWeight a S₀ = (c.val + 1 : ℝ) * (paddedSeq a c.val - paddedSeq a (c.val + 1)) := by
       simp only [gapWeight, hS₀_ne, ↓reduceDIte, hS₀_card, hS₀_inf, hS₀_sup,
         Nat.cast_add, Nat.cast_one]
       rw [max_eq_right (sub_nonneg.mpr hlt.le)]
@@ -597,14 +602,14 @@ private lemma sum_gapLevelSum_eq_one_of_antitone {m r : ℕ} {a : Fin r → ℝ}
   have hy_nn := paddedSeq_nonneg ha_nonneg
   have hy_anti := antitone_paddedSeq ha_anti ha_nonneg
   have hy_last : paddedSeq a (m + 1) = 0 := paddedSeq_last_eq_zero ha_anti ha_nonneg ha_supp
-  have hy_sum : ∑ c : Fin (m + 1), paddedSeq a c.1 = 1 := by
+  have hy_sum : ∑ c : Fin (m + 1), paddedSeq a c.val = 1 := by
     rw [← ha_sum]
-    have h1 : ∑ c : Fin (m + 1), paddedSeq a c.1 =
+    have h1 : ∑ c : Fin (m + 1), paddedSeq a c.val =
         ∑ k ∈ Finset.range (m + 1), paddedSeq a k :=
       Fin.sum_univ_eq_sum_range (paddedSeq a) (m + 1)
     have ha_range : ∑ i : Fin r, a i = ∑ k ∈ Finset.range r, paddedSeq a k := by
-      have hfin : ∑ i : Fin r, a i = ∑ i : Fin r, paddedSeq a i.1 :=
-        Finset.sum_congr rfl fun i _ ↦ by simp [paddedSeq, i.2]
+      have hfin : ∑ i : Fin r, a i = ∑ i : Fin r, paddedSeq a i.val :=
+        Finset.sum_congr rfl fun i _ ↦ by simp [paddedSeq, i.isLt]
       rw [hfin, Fin.sum_univ_eq_sum_range]
     rw [h1, ha_range]
     rcases le_or_gt r (m + 1) with hle | hgt
@@ -651,8 +656,8 @@ private lemma hasCoveringDimLT_of_hasOstrandColoring [CompactSpace X] {n : ℕ}
   let S : Fin n → Finset (Set X) := fun c ↦ (hCfin c).toFinset
   let m : Fin n → ℕ := fun c ↦ (S c).card
   let e : ∀ c : Fin n, S c ≃ Fin (m c) := fun c ↦ (S c).equivFin
-  let A : ∀ c : Fin n, Fin (m c) → Set X := fun c i ↦ ((e c).symm i).1
-  have hA_mem : ∀ c i, A c i ∈ C c := fun c i ↦ (hCfin c).mem_toFinset.mp ((e c).symm i).2
+  let A : ∀ c : Fin n, Fin (m c) → Set X := fun c i ↦ ((e c).symm i).val
+  have hA_mem : ∀ c i, A c i ∈ C c := fun c i ↦ (hCfin c).mem_toFinset.mp ((e c).symm i).property
   have hex_W : ∀ c : Fin n, ∃ W : Fin (m c) → Set X,
       (∀ i, IsOpen (W i)) ∧
       (∀ i, A c i ⊆ W i ∧ W i ⊆ Metric.thickening (δ / 4) (A c i)) ∧
@@ -810,7 +815,7 @@ private lemma hasOstrandColoring_succ_of_hasCoveringDimLT [CompactSpace X] {m : 
   let piece (B : Set (Fin m → ℝ)) (S : Finset (Fin r)) : Set X :=
     τ ⁻¹' B ∩ {x : X | μ S x = t (cChoice B) x}
   let levelSets (c : Fin (m + 1)) : Set (Finset (Fin r)) :=
-    {S : Finset (Fin r) | S.card = c.1 + 1}
+    {S : Finset (Fin r) | S.card = c.val + 1}
   let C (p : Fin (m + 1 + k)) : Set (Set X) :=
     ⋃ B ∈ C_box p, if (τ ⁻¹' B).Nonempty then piece B '' levelSets (cChoice B) else ∅
   refine ⟨C, fun p ↦ ?_, fun p F₁ hF₁ F₂ hF₂ hne ↦ ?_,
@@ -836,8 +841,8 @@ private lemma hasOstrandColoring_succ_of_hasCoveringDimLT [CompactSpace X] {m : 
           have h1pos : 0 < μ S₁ x := hx₁.2.symm ▸ ht_pos
           have h2pos : 0 < μ S₂ x := hx₂.2.symm ▸ ht_pos
           have hcard : S₁.card = S₂.card := by
-            have h1 : S₁.card = (cChoice B₁).1 + 1 := hS₁
-            have h2 : S₂.card = (cChoice B₁).1 + 1 := hS₂
+            have h1 : S₁.card = (cChoice B₁).val + 1 := hS₁
+            have h2 : S₂.card = (cChoice B₁).val + 1 := hS₂
             omega
           rcases gapWeight_eq_zero_or_eq_zero_of_same_card (fun i ↦ φ i x) hcard hSne with
             h0 | h0
@@ -857,7 +862,7 @@ private lemma hasOstrandColoring_succ_of_hasCoveringDimLT [CompactSpace X] {m : 
         isCompact_univ.isBounded.subset (subset_univ _),
         Metric.diam_le_of_forall_dist_le hε.le fun x hx y hy ↦ ?_⟩
       have hS_ne : S.Nonempty :=
-        Finset.card_pos.mp (by change S.card = (cChoice B).1 + 1 at hS; omega)
+        Finset.card_pos.mp (by change S.card = (cChoice B).val + 1 at hS; omega)
       obtain ⟨i₀, hi₀S⟩ := hS_ne
       have hx_pos : 0 < μ S x := hx.2.symm ▸ hcChoice_pos B (hBox_prop p B hB).2.2 hneB x hx.1
       have hy_pos : 0 < μ S y := hy.2.symm ▸ hcChoice_pos B (hBox_prop p B hB).2.2 hneB y hy.1
@@ -872,13 +877,13 @@ private lemma hasOstrandColoring_succ_of_hasCoveringDimLT [CompactSpace X] {m : 
     have hneB : (τ ⁻¹' B).Nonempty := ⟨x, hτB⟩
     have ht_pos : 0 < t (cChoice B) x := hcChoice_pos B (hBox_prop p B hB).2.2 hneB x hτB
     have hex_S : ∃ S ∈ Finset.univ.filter
-        (fun S : Finset (Fin r) ↦ S.card = (cChoice B).1 + 1), 0 < μ S x := by
+        (fun S : Finset (Fin r) ↦ S.card = (cChoice B).val + 1), 0 < μ S x := by
       by_contra! hle
       have h0 : t (cChoice B) x = 0 :=
         Finset.sum_eq_zero fun S hS ↦ le_antisymm (hle S hS) (gapWeight_nonneg _ S)
       exact ht_pos.ne' h0
     obtain ⟨S₁, hS₁_mem, hS₁_pos⟩ := hex_S
-    have hS₁_card : S₁.card = (cChoice B).1 + 1 := (Finset.mem_filter.mp hS₁_mem).2
+    have hS₁_card : S₁.card = (cChoice B).val + 1 := (Finset.mem_filter.mp hS₁_mem).2
     have hμ_eq : μ S₁ x = t (cChoice B) x := by
       symm
       refine Finset.sum_eq_single S₁ (fun S₂ hS₂ hne ↦ ?_)
@@ -951,12 +956,12 @@ theorem _root_.HasCoveringDimLT.exists_finset_ostrand_diam_lt [CompactSpace X] {
 
 private def unitIntervalHomeomorphUnitCubeOne :
     Icc (0 : ℝ) 1 ≃ₜ Icc (0 : Fin 1 → ℝ) 1 where
-  toFun t := ⟨fun _ ↦ t.1, fun _ ↦ t.2.1, fun _ ↦ t.2.2⟩
-  invFun y := ⟨y.1 0, y.2.1 0, y.2.2 0⟩
+  toFun t := ⟨fun _ ↦ t.val, fun _ ↦ t.property.1, fun _ ↦ t.property.2⟩
+  invFun y := ⟨y.val 0, y.property.1 0, y.property.2 0⟩
   left_inv _ := rfl
   right_inv y := Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
-  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _
 
 /-- Positive `[Nontrivial]` witness: the compact unit interval `[0, 1]` satisfies
 `Metric.HasOstrandColoring (Icc (0 : ℝ) 1) 2`. -/

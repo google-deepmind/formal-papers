@@ -3,8 +3,6 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import PaperLib.Computability.Circuit.BooleanDegreeClosure
 
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegree.Choose
-import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Degrees
@@ -78,12 +76,43 @@ namespace PaperLib
 
 namespace BooleanCube
 
-open Finset MvPolynomial Cslib Cslib.BitString
+open Finset MvPolynomial
 open scoped BigOperators
 
 /-! ### Elementary symmetric polynomials, Alman–Williams interpolation, and Lucas separation -/
 
 section LayerPolynomials
+
+/-- The Hamming weight-`k` layer `{x : BitString n | weight x = k}`. -/
+@[expose] def weightLayer (n k : ℕ) : Finset (BitString n) := univ.filter fun x ↦ weight x = k
+private lemma mem_weightLayer {n k : ℕ} {x : BitString n} : x ∈ weightLayer n k ↔ weight x = k := by
+  simp [weightLayer]
+private lemma weight_comp_equiv {n : ℕ} (x : BitString n) (σ : Equiv.Perm (Fin n)) :
+    weight (x ∘ σ) = weight x :=
+  Finset.card_bij (fun i _ ↦ σ i) (fun _ h ↦ mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2⟩)
+    (fun _ _ _ _ h ↦ σ.injective h)
+    (fun j h ↦ ⟨σ.symm j, mem_filter.mpr ⟨mem_univ _, by simpa using (mem_filter.mp h).2⟩,
+      σ.apply_symm_apply j⟩)
+private lemma card_weightLayer (n k : ℕ) : #(weightLayer n k) = n.choose k := by
+  have hch : n.choose k = #((univ : Finset (Fin n)).powersetCard k) := by
+    rw [card_powersetCard, card_univ, Fintype.card_fin]
+  rw [hch]
+  exact Finset.card_bij (fun x _ ↦ univ.filter fun i ↦ x i = true)
+    (fun x hx ↦ mem_powersetCard.mpr ⟨subset_univ _, mem_weightLayer.mp hx⟩)
+    (fun x _ y _ h ↦ funext fun i ↦ by
+      have hi := Finset.ext_iff.mp h i; simp only [mem_filter, mem_univ, true_and] at hi
+      cases hx : x i <;> cases hy : y i <;> simp_all)
+    (fun S hS ↦ ⟨fun i ↦ decide (i ∈ S),
+      mem_weightLayer.mpr (by simpa [weight] using (mem_powersetCard.mp hS).2), by ext i; simp⟩)
+private lemma totalDegree_neg' {σ R : Type*} [CommRing R] (p : MvPolynomial σ R) :
+    (-p).totalDegree = p.totalDegree := by
+  rw [totalDegree, totalDegree]; congr 1; ext s; simp [mem_support_iff]
+private lemma totalDegree_sub' {σ R : Type*} [CommRing R] (p q : MvPolynomial σ R) :
+    (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
+  rw [sub_eq_add_neg]; exact (totalDegree_add _ _).trans (by rw [totalDegree_neg'])
+private lemma totalDegree_X_le {σ R : Type*} [CommSemiring R] (i : σ) :
+    (X i : MvPolynomial σ R).totalDegree ≤ 1 := by
+  rw [X]; exact (totalDegree_monomial_le _ _).trans (by simp)
 
 /-- The `r`-th elementary symmetric multilinear polynomial `∑_{S ⊆ [n], #S = r} ∏_{i ∈ S} X_i` in
 `MvPolynomial (Fin n) R`. -/
@@ -129,7 +158,7 @@ theorem totalDegree_elemSymmCube (R : Type*) [CommRing R] [Nontrivial R] {n r : 
         have hi := DFunLike.congr_fun hTd i
         by_cases hiT : i ∈ T <;> by_cases hiS : i ∈ S₀ <;>
           simp [d₀, Finsupp.single_apply, hiT, hiS] at hi ⊢
-      simp [hne]
+      simp [hne.symm]
     · intro hnot; exact absurd hS₀ hnot
   have hd₀_mem : d₀ ∈ (elemSymmCube R n r).support :=
     mem_support_iff.mpr (hcoeff ▸ one_ne_zero)
@@ -145,14 +174,22 @@ theorem totalDegree_elemSymmCube (R : Type*) [CommRing R] [Nontrivial R] {n r : 
   have hsup : (d₀.sum fun _ e ↦ e) ≤ (elemSymmCube R n r).totalDegree :=
     Finset.le_sup (f := fun s : Fin n →₀ ℕ ↦ s.sum fun _ e ↦ e) hd₀_mem
   omega
-
 @[simp]
 theorem evalBitString_elemSymmCube (R : Type*) [CommRing R] (n r : ℕ) (x : BitString n) :
     evalBitString (elemSymmCube R n r) x = ((weight x).choose r : R) := by
   rw [elemSymmCube, evalBitString_sum]
   simp only [evalBitString_cubeMonomialPoly]
-  have h := sum_powersetCard_monomial (R := R) (univ : Finset (Fin n)) r x
-  simpa [weight] using h
+  let supp : Finset (Fin n) := univ.filter fun i ↦ x i = true
+  have hterm : ∀ S : Finset (Fin n), cubeMonomial R S x = if S ⊆ supp then 1 else 0 := fun S ↦ by
+    by_cases h : S ⊆ supp
+    · rw [ite_eq_left h, cubeMonomial, ite_eq_left fun i hi ↦ (mem_filter.mp (h hi)).2]
+    · rw [ite_eq_right h, cubeMonomial, ite_eq_right fun hall ↦
+        h fun i hi ↦ mem_filter.mpr ⟨mem_univ _, hall i hi⟩]
+  rw [sum_congr rfl fun S _ ↦ hterm S, sum_boole]
+  have hfilt : ((univ : Finset (Fin n)).powersetCard r).filter (fun S ↦ S ⊆ supp) =
+      supp.powersetCard r := by
+    ext S; simp only [mem_filter, mem_powersetCard, subset_univ, true_and]; tauto
+  rw [hfilt, card_powersetCard]; rfl
 
 /-- Permutation invariance of `elemSymmCube`: renaming coordinates by any `σ : Equiv.Perm (Fin n)`
 leaves `elemSymmCube R n r` unchanged. -/
@@ -176,14 +213,10 @@ theorem rename_elemSymmCube (R : Type*) [CommRing R] (n r : ℕ) (σ : Equiv.Per
     · ext i; simp
   · intro S _
     exact (prod_image fun _ _ _ _ h ↦ σ.injective h).symm
-
--- Shifted integer binomial polynomial `C(weight x - a, r)` expressed as an integer linear
--- combination of `elemSymmCube ℤ n s` for `s ≤ r`.
 private noncomputable def shiftedBinomCube (n a : ℕ) : ℕ → MvPolynomial (Fin n) ℤ
   | r => if a = 0 then elemSymmCube ℤ n r
          else ∑ s ∈ range (r + 1),
            C ((-1 : ℤ) ^ (r - s) * ((a + (r - s) - 1).choose (r - s) : ℤ)) * elemSymmCube ℤ n s
-
 private lemma shiftedBinomCube_mem_restrictDegree (n a r : ℕ) :
     shiftedBinomCube n a r ∈ restrictDegree (Fin n) ℤ 1 := by
   simp only [shiftedBinomCube]
@@ -194,7 +227,6 @@ private lemma shiftedBinomCube_mem_restrictDegree (n a r : ℕ) :
       ((-1 : ℤ) ^ (r - s) * ((a + (r - s) - 1).choose (r - s) : ℤ))
       (elemSymmCube_mem_restrictDegree ℤ n s)
     rwa [Algebra.smul_def] at hm
-
 private lemma totalDegree_shiftedBinomCube_le (n a r : ℕ) :
     (shiftedBinomCube n a r).totalDegree ≤ r := by
   simp only [shiftedBinomCube]
@@ -204,7 +236,6 @@ private lemma totalDegree_shiftedBinomCube_le (n a r : ℕ) :
     refine (totalDegree_mul _ _).trans ?_
     rw [totalDegree_C, zero_add]
     exact (totalDegree_elemSymmCube_le ℤ n s).trans (Nat.lt_succ_iff.mp (mem_range.mp hs))
-
 private lemma neg_choose_vandermonde (a w r : ℕ) (haw : a ≤ w) :
     ∑ s ∈ range (r + 1),
       (-1 : ℤ) ^ (r - s) * ((a + (r - s) - 1).choose (r - s) : ℤ) * (w.choose s : ℤ) =
@@ -226,8 +257,6 @@ private lemma neg_choose_vandermonde (a w r : ℕ) (haw : a ≤ w) :
       induction r with
       | zero => simp
       | succ r _ =>
-          -- Use Pascal `C(w' + 1, s) = C(w', s) + C(w', s - 1)` and `C(a + k, k) - C(a + k - 1, k -
-          -- 1) = C(a - 1 + k, k)`.
           have hgoal : ((w' + 1 - (a + 1)).choose (r + 1) : ℤ) = ((w' - a).choose (r + 1) : ℤ) := by
             simp
           rw [hgoal, ← ih w' (r + 1) haw']
@@ -252,7 +281,6 @@ private lemma neg_choose_vandermonde (a w r : ℕ) (haw : a ≤ w) :
             rw [hrk, haeq]
             ring
           rw [hsplit]
-          -- Re-align the second sum by separating k = 0 and combining k + 1 with the first sum.
           conv_rhs => rw [sum_range_succ']
           simp only [Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
           rw [add_assoc, add_comm _ ((-1 : ℤ) ^ (r + 1) * ((a + 1 + (r + 1) - 1).choose (r +
@@ -340,7 +368,6 @@ private lemma neg_choose_vandermonde (a w r : ℕ) (haw : a ≤ w) :
             rw [hrhs]
             linarith
           linarith
-
 private lemma evalBitString_shiftedBinomCube {n a r : ℕ} {x : BitString n}
     (hax : a ≤ weight x) :
     evalBitString (shiftedBinomCube n a r) x = ((weight x - a).choose r : ℤ) := by
@@ -350,8 +377,6 @@ private lemma evalBitString_shiftedBinomCube {n a r : ℕ} {x : BitString n}
   · rw [evalBitString_sum]
     simp only [evalBitString_mul, evalBitString_C, evalBitString_elemSymmCube]
     exact neg_choose_vandermonde a (weight x) r hax
-
--- Binomial inversion identity: ∑_{r = 0}^j C(j, r) ∑_{i = 0}^r (-1)^(r - i) C(r, i) g i = g j.
 private lemma newton_forward_diff_interp (g : ℕ → ℤ) (L j : ℕ) (hj : j ≤ L) :
     ∑ r ∈ range (L + 1),
       (∑ i ∈ range (r + 1), (-1 : ℤ) ^ (r - i) * (r.choose i : ℤ) * g i) * (j.choose r : ℤ) =
@@ -468,7 +493,6 @@ theorem exists_multilinear_interp_interval (R : Type*) [CommRing R] (n a L : ℕ
     cases f (weight x) <;> simp [bitVal]
 
 /-! ### Lucas modular binomial congruences and periodic symmetric representations -/
-
 private lemma nat_choose_modEq_lucas {p : ℕ} [Fact p.Prime] (A B : ℕ) :
     A.choose B % p = (A % p).choose (B % p) * (A / p).choose (B / p) % p := by
   have hz := Choose.choose_modEq_choose_mod_mul_choose_div (n := A) (k := B) (p := p)
@@ -615,7 +639,7 @@ commutative ring `R` of prime characteristic `p`, if `g : BitString n → Bool` 
 `g x = s (weight x)` where `s` has period `q = p^ℓ`, then `g` is computed exactly on `{0, 1}^n` by
 a multilinear polynomial of total degree at most `q - 1` (hence at most `q`). -/
 theorem exists_periodic_prime_pow_poly (R : Type*) [CommRing R] {p : ℕ} (hp : p.Prime)
-    [CharP R p] {n ℓ : ℕ} {g : BooleanFunction n} {s : ℕ → Bool}
+    [CharP R p] {n ℓ : ℕ} {g : BitString n → Bool} {s : ℕ → Bool}
     (hgs : ∀ x : BitString n, g x = s (weight x))
     (hper : ∀ i : ℕ, i + p ^ ℓ ≤ n → s i = s (i + p ^ ℓ)) :
     ∃ Q : MvPolynomial (Fin n) R, Q ∈ restrictDegree (Fin n) R 1 ∧
@@ -710,7 +734,7 @@ theorem exists_lucas_layer_separator {p : ℕ} (hp : p.Prime) {n i q : ℕ}
       totalDegree_elemSymmCube (ZMod p) hpℓ_le_n
     have hdegC : (-C aℓ : MvPolynomial (Fin n) (ZMod p)).totalDegree <
         (elemSymmCube (ZMod p) n (p ^ ℓ)).totalDegree := by
-      rw [totalDegree_neg, totalDegree_C, hdegE]
+      rw [totalDegree_neg', totalDegree_C, hdegE]
       exact pow_pos hp.pos ℓ
     rw [show Q = elemSymmCube (ZMod p) n (p ^ ℓ) + (-C aℓ) from sub_eq_add_neg _ _,
       totalDegree_add_eq_left_of_totalDegree_lt hdegC, hdegE]
@@ -753,7 +777,6 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
   by_contra hlt
   push Not at hlt
   have hdegP : P.totalDegree ≤ q - 1 := by omega
-  -- Step 1: Select a subset T ⊆ supp(b) of size m = 2q - 1 and restrict P to negated bits on T.
   let suppB : Finset (Fin n) := univ.filter (fun i ↦ b i = true)
   have hcardB : #suppB = k + q := mem_weightLayer.mp hb
   set m : ℕ := 2 * q - 1
@@ -781,9 +804,9 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
           (fun i₁ hi₁ i₂ hi₂ h ↦ by
             have := eT.symm.injective h
             exact congrArg Subtype.val this)
-          (fun j hj ↦ ⟨(eT j).1, by
+          (fun j hj ↦ ⟨(eT j).val, by
             have hjf : z j = false := (mem_filter.mp hj).2
-            simp [embed, (eT j).2, hjf], by simp⟩)
+            simp [embed, (eT j).property, hjf], by simp⟩)
       have hzf := card_filter_add_card_filter_not (s := (univ : Finset (Fin m)))
         (fun j ↦ z j = true)
       simp only [card_univ, Fintype.card_fin] at hzf
@@ -800,22 +823,21 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
     have hwz : weight z ≤ m := by
       simpa [weight] using (card_filter_le (univ : Finset (Fin m)) (fun j ↦ z j = true))
     omega
-  -- Realize `z ↦ evalBitString P (embed z)` as a polynomial R_poly of degree ≤ q - 1.
   let sub : Fin n → MvPolynomial (Fin m) K := fun i ↦
     if hi : i ∈ T then 1 - X (eT.symm ⟨i, hi⟩) else C (bitVal K (b i))
-  let Rpoly : MvPolynomial (Fin m) K := MvPolynomial.bind₁ sub P
+  let Rpoly : MvPolynomial (Fin m) K := MvPolynomial.aeval sub P
   have hsub_deg : ∀ i : Fin n, (sub i).totalDegree ≤ 1 := fun i ↦ by
     dsimp only [sub]
     split_ifs with hi
-    · exact (totalDegree_sub _ _).trans (max_le (by simp) (totalDegree_X_le _))
+    · exact (totalDegree_sub' _ _).trans (max_le (by simp) (totalDegree_X_le _))
     · simp
   have hR_deg : Rpoly.totalDegree ≤ q - 1 := by
-    change (bind₁ sub P).totalDegree ≤ q - 1
+    change (aeval sub P).totalDegree ≤ q - 1
     conv_lhs => rw [P.as_sum, map_sum]
     refine ((totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)).trans hdegP
-    rw [bind₁_monomial]
+    rw [aeval_monomial]
     refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add]
+    rw [MvPolynomial.algebraMap_eq, totalDegree_C, zero_add]
     refine (totalDegree_finsetProd _ _).trans ?_
     calc ∑ i ∈ s.support, (sub i ^ s i).totalDegree
         ≤ ∑ i ∈ s.support, s i * 1 :=
@@ -833,7 +855,6 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
         cases hz : z (eT.symm ⟨i, hi⟩) <;> simp [hz, bitVal]
       · simp [sub, hi, embed, bitPoint]
     rw [hpt]
-  -- Step 2: Multiply by the degree-(q - 1) indicator F of `weight z ≡ 0 (mod q)`.
   let Fpoly : MvPolynomial (Fin m) K := modPrimePowIndicatorPoly K m (p ^ ℓ) 0
   have hprod_mem : evalBitString (Rpoly * Fpoly) ∈ lowDegree K (Fin m) (m - 1) := by
     have hdeg_prod : (Rpoly * Fpoly).totalDegree ≤ m - 1 := by
@@ -842,8 +863,6 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
         simpa [Fpoly, ← hq_pow] using totalDegree_modPrimePowIndicatorPoly_le K m (p ^ ℓ) 0
       omega
     exact evalBitString_mem_lowDegree _ hdeg_prod
-  -- On `{0, 1}^m` (where `weight z ≤ 2q - 1`), `Rpoly * Fpoly` equals `P(b)` at `0^m` and `0`
-  -- everywhere else!
   let z0 : BitString m := fun _ ↦ false
   have hprod_pt : ∀ z : BitString m,
       evalBitString (Rpoly * Fpoly) z = if z = z0 then evalBitString P b else 0 := by
@@ -881,43 +900,71 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
           rw [mem_weightLayer, hweight_embed, hwq]; omega
         rw [hvan (embed z) hmem_k, zero_mul]
       · simp [hmod]
-  -- Step 3: Compare with `C (P b) * indicatorPoly z0`, which is multilinear of exact degree `m`.
-  let I0 : MvPolynomial (Fin m) K := C (evalBitString P b) * indicatorPoly z0
+  let ind0 : MvPolynomial (Fin m) K := ∏ j : Fin m, (1 - X j)
+  let I0 : MvPolynomial (Fin m) K := C (evalBitString P b) * ind0
+  have hind0_mlin : ind0 ∈ restrictDegree (Fin m) K 1 := by
+    rw [mem_restrictDegree]; intro d hd j
+    have hprod_deg : ∀ s : Finset (Fin m),
+        (∏ k ∈ s, (1 - X k : MvPolynomial (Fin m) K)).degreeOf j ≤ if j ∈ s then 1 else 0 := by
+      intro s; induction s using Finset.induction_on with
+      | empty => simp
+      | insert a s ha ih =>
+        rw [prod_insert ha]; refine (degreeOf_mul_le _ _ _).trans ?_
+        have h1 : (1 - X a : MvPolynomial (Fin m) K).degreeOf j ≤ if j = a then 1 else 0 := by
+          rw [sub_eq_add_neg, neg_eq_neg_one_mul]
+          refine (degreeOf_add_le _ _ _).trans (max_le (by simp) ?_)
+          have hneg : ((-1 : MvPolynomial (Fin m) K) * X a).degreeOf j ≤
+            (X a : MvPolynomial (Fin m) K).degreeOf j := by
+            refine (degreeOf_mul_le _ _ _).trans ?_
+            have h0 : (-1 : MvPolynomial (Fin m) K).degreeOf j = 0 := by
+              rw [show (-1 : MvPolynomial (Fin m) K) = C (-1) by simp]; exact degreeOf_C _ _
+            rw [h0, zero_add]
+          refine hneg.trans ?_
+          by_cases hja : j = a
+          · subst hja; simp
+          · simp [hja, degreeOf_X_of_ne]
+        by_cases hja : j = a
+        · subst hja; simp [ha] at h1 ih ⊢; omega
+        · simp [hja] at h1 ih ⊢; omega
+    exact (by rw [degreeOf_eq_sup]; exact Finset.le_sup (f := fun t : Fin m →₀ ℕ ↦ t j) hd :
+      d j ≤ ind0.degreeOf j).trans ((hprod_deg univ).trans (by simp))
   have hI0_mlin : I0 ∈ restrictDegree (Fin m) K 1 := by
     simpa [I0, Algebra.smul_def] using Submodule.smul_mem (restrictDegree (Fin m) K 1)
-      (evalBitString P b) (indicatorPoly_mem_restrictDegree z0)
+      (evalBitString P b) hind0_mlin
   have hI0_eval : evalBitString I0 = evalBitString (Rpoly * Fpoly) := by
     ext z
-    rw [hprod_pt z]
-    change evalBitString (C (evalBitString P b) * indicatorPoly z0) z = _
-    rw [evalBitString_mul, evalBitString_C]
-    change evalBitString P b * eval (fun i ↦ bitVal K (z i)) (indicatorPoly z0) = _
-    rw [eval_indicatorPoly]
-    by_cases hz : z = z0 <;> simp [hz, eq_comm]
+    rw [hprod_pt z, show I0 = C (evalBitString P b) * ind0 from rfl, evalBitString_mul,
+      evalBitString_C, evalBitString_prod]
+    by_cases hz : z = z0
+    · subst hz; simp [z0, bitVal]
+    · have hex : ∃ j : Fin m, z j = true := by
+        by_contra hall; push Not at hall; exact hz (funext fun j ↦ Bool.eq_false_iff.mpr (hall j))
+      obtain ⟨j, hj⟩ := hex
+      have h0 : ∏ k : Fin m, evalBitString (1 - X k : MvPolynomial (Fin m) K) z = 0 :=
+        prod_eq_zero (mem_univ j) (by simp [hj, bitVal])
+      rw [ite_eq_right hz, h0, mul_zero]
   have hI0_deg_le : I0.totalDegree ≤ m - 1 :=
-    (totalDegree_le_iff_evalBitString_mem_lowDegree hI0_mlin (m - 1)).mpr
-      (hI0_eval ▸ hprod_mem)
-  -- Yet the top monomial `∏ j : Fin m, X j` has coefficient `(-1)^m * P(b) ≠ 0` in `I0`.
+    (totalDegree_le_iff_evalBitString_mem_lowDegree hI0_mlin (m - 1)).mpr (hI0_eval ▸ hprod_mem)
   let dTop : Fin m →₀ ℕ := ∑ j : Fin m, Finsupp.single j 1
-  have hcoeff_ind : (indicatorPoly z0 : MvPolynomial (Fin m) K).coeff dTop = (-1 : K) ^ m := by
-    have hind : (indicatorPoly z0 : MvPolynomial (Fin m) K) = ∏ j : Fin m, (1 - X j) := by
-      simp [indicatorPoly, z0]
+  have hcoeff_ind : ind0.coeff dTop = (-1 : K) ^ m := by
     have hsub_prod : ∀ S : Finset (Fin m),
         (∏ j ∈ S, (1 - X j : MvPolynomial (Fin m) K)).coeff (∑ j ∈ S, Finsupp.single j 1) =
           (-1 : K) ^ #S := by
-      intro S
-      induction S using Finset.induction_on with
+      intro S; induction S using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
-          rw [prod_insert ha, sum_insert ha, card_insert_of_notMem ha, sub_mul, one_mul,
-            coeff_sub]
+          rw [prod_insert ha, sum_insert ha, card_insert_of_notMem ha, sub_mul, one_mul]
+          have hsub : ∀ p q : MvPolynomial (Fin m) K, ∀ t, (p - q).coeff t =
+            p.coeff t - q.coeff t :=
+            fun _ _ _ ↦ rfl
+          rw [hsub]
           have h1 : (∏ j ∈ s, (1 - X j : MvPolynomial (Fin m) K)).coeff
               (Finsupp.single a 1 + ∑ j ∈ s, Finsupp.single j 1) = 0 := by
             have hdeg_s : (∏ j ∈ s, (1 - X j : MvPolynomial (Fin m) K)).totalDegree ≤ #s := by
               refine (totalDegree_finsetProd _ _).trans ?_
               calc ∑ j ∈ s, (1 - X j : MvPolynomial (Fin m) K).totalDegree
                   ≤ ∑ _j ∈ s, 1 := sum_le_sum fun j _ ↦
-                    (totalDegree_sub _ _).trans (max_le (by simp) (totalDegree_X_le j))
+                    (totalDegree_sub' _ _).trans (max_le (by simp) (totalDegree_X_le j))
                 _ = #s := by simp
             by_contra hnz
             have hle := (Finset.le_sup (f := fun t : Fin m →₀ ℕ ↦ t.sum fun _ e ↦ e)
@@ -943,10 +990,9 @@ theorem hegedus_lemma {K : Type*} [Field K] {p : ℕ} (hp : p.Prime) [CharP K p]
             rw [mul_comm, add_comm, coeff_mul_X (∑ j ∈ s, Finsupp.single j 1) a _]
           rw [h1, h2, ih, pow_succ]
           ring
-    rw [hind]
-    simpa [dTop] using hsub_prod univ
+    simpa [ind0, dTop] using hsub_prod univ
   have hcoeff_I0 : I0.coeff dTop ≠ 0 := by
-    rw [show I0 = C (evalBitString P b) * indicatorPoly z0 from rfl, coeff_C_mul, hcoeff_ind]
+    rw [show I0 = C (evalBitString P b) * ind0 from rfl, coeff_C_mul, hcoeff_ind]
     exact mul_ne_zero hPb (pow_ne_zero m (neg_ne_zero.mpr one_ne_zero))
   have hm_le_I0 : m ≤ I0.totalDegree := by
     have hdeg_top : (dTop.sum fun _ e ↦ e) = m := by
@@ -980,51 +1026,52 @@ theorem exists_vanish_layer_dense_nonzero {K : Type*} [Field K] [DecidableEq K] 
   classical
   have : Fact p.Prime := ⟨hp⟩
   set d : ℕ := P.totalDegree
-  let Sdeg : Finset (Finset (Fin n)) := univ.filter (fun S ↦ #S ≤ d)
-  -- Step 1: Descend the solution from `K` to the prime subfield `ZMod p` via a `ZMod p`-basis of
-  -- `K`.
   let φ : ZMod p →+* K := ZMod.castHom (dvd_refl p) K
   have hφ_inj : Function.Injective φ := RingHom.injective φ
   let _ : Algebra (ZMod p) K := φ.toAlgebra
   let ιK := Module.Free.ChooseBasisIndex (ZMod p) K
   let bK : Module.Basis ιK (ZMod p) K := Module.Free.chooseBasis (ZMod p) K
-  have hPmem : evalBitString P ∈ lowDegree K (Fin n) d := evalBitString_mem_lowDegree P le_rfl
-  have hspan : lowDegree K (Fin n) d =
-      Submodule.span K ((Cslib.BitString.monomial K) '' (Sdeg : Set (Finset (Fin n)))) := by
-    rw [lowDegree]; congr 1; ext g; simp [Sdeg]
-  rw [hspan, Submodule.mem_span_image_finset_iff_exists_fun] at hPmem
-  rcases hPmem with ⟨c, hcP⟩
   have hcb_ne : bK.repr (evalBitString P b) ≠ 0 := fun h0 ↦
     hPb (bK.repr.injective (by simpa using h0))
   obtain ⟨idx, hidx_ne⟩ : ∃ idx : ιK, bK.repr (evalBitString P b) idx ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hcb_ne (Finsupp.ext hall)
-  -- Project each coefficient `c S : K` along `idx` to obtain a `ZMod p`-linear combination `f₀`.
-  let f₀ : BitString n → ZMod p :=
-    ∑ S : Sdeg, (bK.repr (c S) idx) • Cslib.BitString.monomial (ZMod p) S.1
-  have hproj : ∀ x : BitString n,
-      bK.repr (evalBitString P x) idx = f₀ x := by
-    intro x
-    have hsum_at : ∀ (t : Finset Sdeg) (g : Sdeg → (ιK →₀ ZMod p)),
-        (∑ S ∈ t, g S) idx = ∑ S ∈ t, g S idx := fun t g ↦ by
+    by_contra hall; push Not at hall; exact hcb_ne (Finsupp.ext hall)
+  let P₀ : MvPolynomial (Fin n) (ZMod p) :=
+    ∑ s ∈ P.support, MvPolynomial.monomial s (bK.repr (P.coeff s) idx)
+  have hP₀_deg : P₀.totalDegree ≤ d := by
+    refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
+    exact (totalDegree_monomial_le _ _).trans
+      (Finset.le_sup (f := fun t : Fin n →₀ ℕ ↦ t.sum fun _ e ↦ e) hs)
+  let f₀ : BitString n → ZMod p := evalBitString P₀
+  have hproj : ∀ x : BitString n, bK.repr (evalBitString P x) idx = f₀ x := fun x ↦ by
+    have hP_eval : evalBitString P x =
+        ∑ s ∈ P.support, P.coeff s * ∏ i : Fin n, bitVal K (x i) ^ s i := by
+      change MvPolynomial.eval (bitPoint x) P = _
+      rw [eval_eq']; rfl
+    have hP₀_eval : evalBitString P₀ x =
+        ∑ s ∈ P.support, bK.repr (P.coeff s) idx * ∏ i : Fin n, bitVal (ZMod p) (x i) ^ s i := by
+      simp only [P₀, evalBitString_sum]
+      refine sum_congr rfl fun s _ ↦ ?_
+      change MvPolynomial.eval (bitPoint x) (MvPolynomial.monomial s _) = _
+      rw [eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
+    change bK.repr (evalBitString P x) idx = evalBitString P₀ x
+    have hsum_at : ∀ (t : Finset (Fin n →₀ ℕ)) (g : (Fin n →₀ ℕ) → (ιK →₀ ZMod p)),
+        (∑ s ∈ t, g s) idx = ∑ s ∈ t, g s idx := fun t g ↦ by
       induction t using Finset.induction_on with
       | empty => simp
       | insert a s ha _ => simp [sum_insert ha]
-    rw [← hcP]
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, f₀, map_sum]
-    rw [hsum_at]
-    refine sum_congr rfl fun S _ ↦ ?_
-    simp only [Cslib.BitString.monomial_apply]
-    split_ifs <;> simp
-  have hf₀_deg : f₀ ∈ lowDegree (ZMod p) (Fin n) d :=
-    Submodule.sum_mem _ fun S _ ↦ Submodule.smul_mem _ _
-      (monomial_mem_lowDegree (mem_filter.mp S.2).2)
+    rw [hP_eval, hP₀_eval, map_sum, hsum_at]
+    refine sum_congr rfl fun s _ ↦ ?_
+    have hprod_eq : (∏ i : Fin n, bitVal K (x i) ^ s i) =
+        φ (∏ i : Fin n, bitVal (ZMod p) (x i) ^ s i) := by
+      rw [map_prod]; refine prod_congr rfl fun i _ ↦ by
+        rw [map_pow]; cases x i <;> simp [bitVal]
+    rw [hprod_eq, mul_comm]
+    change (bK.repr ((∏ i : Fin n, bitVal (ZMod p) (x i) ^ s i) • P.coeff s)) idx = _
+    rw [map_smul, smul_apply, smul_eq_mul, mul_comm]
+  have hf₀_deg : f₀ ∈ lowDegree (ZMod p) (Fin n) d := evalBitString_mem_lowDegree P₀ hP₀_deg
   have hf₀_van : ∀ a ∈ weightLayer n k, f₀ a = 0 := fun a ha ↦ by
-    rw [← hproj a, hvan a ha, map_zero, Finsupp.zero_apply]
+    rw [← hproj a, hvan a ha, map_zero, zero_apply]
   have hf₀_b : f₀ b ≠ 0 := by rwa [← hproj b]
-  -- Step 2: Define the finite `ZMod p`-vector space `V` of degree-`≤ d` functions vanishing on
-  -- `weightLayer n k`.
   let V : Submodule (ZMod p) (BitString n → ZMod p) :=
     { carrier := {g | g ∈ lowDegree (ZMod p) (Fin n) d ∧ ∀ a ∈ weightLayer n k, g a = 0}
       add_mem' := fun ha hb ↦ ⟨Submodule.add_mem _ ha.1 hb.1,
@@ -1048,32 +1095,33 @@ theorem exists_vanish_layer_dense_nonzero {K : Type*} [Field K] [DecidableEq K] 
     let e2 : (Aᶜ : Finset (Fin n)) ≃ (A'ᶜ : Finset (Fin n)) :=
       Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, hcardAc])
     let σ : Equiv.Perm (Fin n) :=
-      { toFun := fun i ↦ if hi : i ∈ A then (e1 ⟨i, hi⟩).1 else (e2 ⟨i, mem_compl.mpr hi⟩).1
-        invFun := fun j ↦ if hj : j ∈ A' then (e1.symm ⟨j, hj⟩).1
-                          else (e2.symm ⟨j, mem_compl.mpr hj⟩).1
+      { toFun := fun i ↦ if hi : i ∈ A then (e1 ⟨i, hi⟩).val else (e2 ⟨i, mem_compl.mpr hi⟩).val
+        invFun := fun j ↦ if hj : j ∈ A' then (e1.symm ⟨j, hj⟩).val
+                          else (e2.symm ⟨j, mem_compl.mpr hj⟩).val
         left_inv := fun i ↦ by
           by_cases hi : i ∈ A
-          · simp [hi, (e1 ⟨i, hi⟩).2]
-          · have hnot : (e2 ⟨i, mem_compl.mpr hi⟩).1 ∉ A' :=
-              mem_compl.mp (e2 ⟨i, mem_compl.mpr hi⟩).2
+          · simp [hi, (e1 ⟨i, hi⟩).property]
+          · have hnot : (e2 ⟨i, mem_compl.mpr hi⟩).val ∉ A' :=
+              mem_compl.mp (e2 ⟨i, mem_compl.mpr hi⟩).property
             simp [hi, hnot]
         right_inv := fun j ↦ by
           by_cases hj : j ∈ A'
-          · simp [hj, (e1.symm ⟨j, hj⟩).2]
-          · have hnot : (e2.symm ⟨j, mem_compl.mpr hj⟩).1 ∉ A :=
-              mem_compl.mp (e2.symm ⟨j, mem_compl.mpr hj⟩).2
+          · simp [hj, (e1.symm ⟨j, hj⟩).property]
+          · have hnot : (e2.symm ⟨j, mem_compl.mpr hj⟩).val ∉ A :=
+              mem_compl.mp (e2.symm ⟨j, mem_compl.mpr hj⟩).property
             simp [hj, hnot] }
     refine ⟨σ, ?_⟩
     ext i
     by_cases hi : i ∈ A
     · have hbi : b i = true := (mem_filter.mp hi).2
       have hb'i : b' (σ i) = true := by
-        have hmem : σ i ∈ A' := by dsimp [σ]; simp only [hi, ↓reduceDIte]; exact (e1 ⟨i, hi⟩).2
+        have hmem : σ i ∈ A' := by
+          dsimp [σ]; simp only [hi, ↓reduceDIte]; exact (e1 ⟨i, hi⟩).property
         exact (mem_filter.mp hmem).2
       simp [hb'i, hbi]
     · have hbi : b i = false := by simpa [A] using hi
       have hb'i : b' (σ i) = false := by
-        have := mem_compl.mp (e2 ⟨i, mem_compl.mpr hi⟩).2
+        have := mem_compl.mp (e2 ⟨i, mem_compl.mpr hi⟩).property
         simpa [σ, hi, A'] using this
       simp [hb'i, hbi]
   have hV_nonvan : ∀ b' ∈ weightLayer n M, ∃ g : V, (g : BitString n → ZMod p) b' ≠ 0 := by
@@ -1089,20 +1137,17 @@ theorem exists_vanish_layer_dense_nonzero {K : Type*} [Field K] [DecidableEq K] 
     · change evalBitString Qσ b' ≠ 0
       rw [evalBitString_rename, hσ, congr_fun hQ₀eq b]
       exact hf₀_b
-  -- Step 3: For each `b' ∈ weightLayer n M`, the evaluation functional `V → ZMod p` is surjective,
-  -- so exactly `(p - 1) / p` of the elements of `V` do not vanish at `b'`.
   have hcount_point : ∀ b' ∈ weightLayer n M,
       p * #(univ.filter (fun g : V ↦ (g : BitString n → ZMod p) b' ≠ 0)) =
         (p - 1) * Fintype.card V := by
     intro b' hb'
     let ev : V →ₗ[ZMod p] ZMod p :=
-      { toFun := fun g ↦ g.1 b'
+      { toFun := fun g ↦ g.val b'
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     rcases hV_nonvan b' hb' with ⟨g₀, hg₀⟩
     have hsurj : Function.Surjective ev := fun r ↦
-      ⟨(r * (g₀.1 b')⁻¹) • g₀, by simp [ev, mul_assoc, inv_mul_cancel₀ hg₀]⟩
-    -- All fibers of a surjective additive homomorphism `V → ZMod p` have equal cardinality `#ker`.
+      ⟨(r * (g₀.val b')⁻¹) • g₀, by simp [ev, mul_assoc, inv_mul_cancel₀ hg₀]⟩
     let kerSet : Finset V := univ.filter (fun g : V ↦ ev g = 0)
     have hfiber_card : ∀ r : ZMod p, #(univ.filter (fun g : V ↦ ev g = r)) = #kerSet := by
       intro r
@@ -1136,7 +1181,6 @@ theorem exists_vanish_layer_dense_nonzero {K : Type*} [Field K] [DecidableEq K] 
         = p * ((p - 1) * #kerSet) := by rw [← hnz_eq]; rfl
       _ = (p - 1) * (p * #kerSet) := by ring
       _ = (p - 1) * Fintype.card V := by rw [← htotal]
-  -- Step 4: Average over `g ∈ V` and lift the winning `ZMod p`-polynomial into `K`.
   have hdouble : p * ∑ g : V,
       #((weightLayer n M).filter (fun c ↦ (g : BitString n → ZMod p) c ≠ 0)) =
       (p - 1) * #(weightLayer n M) * Fintype.card V := by
@@ -1165,14 +1209,14 @@ theorem exists_vanish_layer_dense_nonzero {K : Type*} [Field K] [DecidableEq K] 
     rw [← mul_sum, hdouble] at hlt
     simp only [sum_const, card_univ, smul_eq_mul] at hlt
     linarith
-  rcases exists_multilinear_poly_of_mem_lowDegree gStar.2.1 with ⟨Q₀, _, hQ₀d, hQ₀eq⟩
+  rcases exists_multilinear_poly_of_mem_lowDegree gStar.property.1 with ⟨Q₀, _, hQ₀d, hQ₀eq⟩
   let Q : MvPolynomial (Fin n) K := MvPolynomial.map φ Q₀
   have hQdeg : Q.totalDegree ≤ d :=
     (Finset.sup_le fun s hs ↦
       Finset.le_sup (f := fun t : Fin n →₀ ℕ ↦ t.sum fun _ e ↦ e)
         (support_map_subset _ _ hs)).trans hQ₀d
   refine ⟨Q, hQdeg, fun a ha ↦ ?_, ?_⟩
-  · rw [evalBitString_map, congr_fun hQ₀eq a, gStar.2.2 a ha, map_zero]
+  · rw [evalBitString_map, congr_fun hQ₀eq a, gStar.property.2 a ha, map_zero]
   · have hfilt_eq : #((weightLayer n M).filter (fun c ↦ evalBitString Q c ≠ 0)) =
         #((weightLayer n M).filter (fun c ↦ (gStar : BitString n → ZMod p) c ≠ 0)) := by
       congr 1; ext c
@@ -1212,7 +1256,6 @@ theorem hegedus_galvin_balancing {p m : ℕ} (hp : p.Prime)
   have : Fact p.Prime := ⟨hp⟩
   by_contra hlt
   push Not at hlt
-  -- Construct `P(x) = ∏_{i < m} ∑_{j : u_i j = true} X_j` over `ZMod p` of total degree ≤ m.
   let linPoly : Fin m → MvPolynomial (Fin (4 * p)) (ZMod p) := fun i ↦
     ∑ j ∈ univ.filter (fun j : Fin (4 * p) ↦ u i j = true), X j
   let P : MvPolynomial (Fin (4 * p)) (ZMod p) := ∏ i : Fin m, linPoly i
@@ -1239,9 +1282,6 @@ theorem hegedus_galvin_balancing {p m : ℕ} (hp : p.Prime)
     rw [evalBitString_prod]
     refine prod_eq_zero (mem_univ i) ?_
     rw [hlin_eval, hi, CharP.cast_eq_zero]
-  -- Count `b ∈ weightLayer (4p) (3p)` with `p ∣ boolInner (u i) b`: for `|u i| = 2p` and
-  -- `|b| = 3p`, `boolInner (u i) b ∈ [p, 2p]`, so only values `p` and `2p` are multiples of `p`,
-  -- each occurring `C(2p, p)` times.
   have hcount_inter : ∀ (w : BitString (4 * p)), w ∈ weightLayer (4 * p) (2 * p) →
       ∀ r : ℕ, r ≤ 2 * p → p ≤ r →
       #((weightLayer (4 * p) (3 * p)).filter (fun b ↦ boolInner w b = r)) =
@@ -1363,7 +1403,6 @@ theorem hegedus_galvin_balancing {p m : ℕ} (hp : p.Prime)
       hcount_inter (u i) (hu i) (2 * p) le_rfl (by omega),
       show 3 * p - p = 2 * p by omega, show 3 * p - 2 * p = p by omega]
     simp [Nat.choose_self, two_mul]
-  -- Compare `2 * m * C(2p, p) < 2^p * C(2p, p) ≤ C(4p, p) = C(4p, 3p)`.
   have hchoose_ratio : 2 ^ p * (2 * p).choose p ≤ (4 * p).choose p := by
     have hstep : ∀ j ≤ p, 2 ^ j * (2 * p).choose j ≤ (4 * p).choose j := by
       intro j
@@ -1432,7 +1471,6 @@ theorem hegedus_galvin_balancing {p m : ℕ} (hp : p.Prime)
   have hheg := hegedus_lemma (K := ZMod p) hp (q := p) (ℓ := 1) (k := 2 * p) (by simp)
     (by omega) hP_van ((show 3 * p = 2 * p + p by omega) ▸ hb3) hPb_ne
   omega
-
 -- Non-vacuity check: Hegedűs's lemma is sharp for Lucas's separator on `{0, 1}^6` at `p = q = 2`.
 private example : ∃ Q : MvPolynomial (Fin 6) (ZMod 2),
     Q.totalDegree = 2 ∧

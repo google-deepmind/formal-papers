@@ -36,6 +36,11 @@ with a concrete witness.
   measures.
 * `MeasureTheory.logEnergy_strictPos_witness`: concrete witness comparing `uniformMeasure (-1) 1`
   and `uniformMeasure (-1 / 2) (1 / 2)`.
+
+## References
+
+* Arno B. J. Kuijlaars, *Extremal polynomials on the $n$-grid*, arXiv:2301.01591 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +162,7 @@ private lemma integral_abs_log_sub_Icc_le {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1
   exact ⟨by linarith [hx.1, hu.1], by linarith [hx.2, hu.2]⟩
 
 /-- Joint integrability of `(x, y) ↦ -Real.log |x - y|` against `μ.prod ν` under domination
-(`\label{thm:mutual-log-energy-pos-def}(i)`). -/
+(`(i)`). -/
 theorem integrable_neg_log_abs_sub_prod {μ ν : Measure ℝ} {c₁ c₂ : ℝ≥0}
     (hμ : μ ≤ (c₁ : ℝ≥0∞) • uniformMeasure (-1 : ℝ) 1)
     (hν : ν ≤ (c₂ : ℝ≥0∞) • uniformMeasure (-1 : ℝ) 1) :
@@ -217,7 +222,7 @@ theorem logMutualEnergy_eq_integral_prod {μ ν : Measure ℝ} {c₁ c₂ : ℝ�
   dsimp only
   rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
 
-/-- **Symmetry of mutual logarithmic energy** (`\label{thm:mutual-log-energy-pos-def}(i)`):
+/-- **Symmetry of mutual logarithmic energy** (`(i)`):
 $I(\mu, \nu) = I(\nu, \mu)$ for measures dominated by scalar multiples of
 `uniformMeasure (-1) 1`. -/
 theorem logMutualEnergy_comm {μ ν : Measure ℝ} {c₁ c₂ : ℝ≥0}
@@ -636,8 +641,8 @@ private lemma energyFrullaniKernel_comb_eq_charFun_sq {μ ν : Measure ℝ}
         exact integral_add (hint_cf μ μ) (hint_cf ν ν)
 
 /-- **Strict positive definiteness of logarithmic energy**
-(`\label{thm:mutual-log-energy-pos-def}(ii)`):
-if `μ, ν ≤ (cᵢ : ℝ≥0∞) • uniformMeasure (-1) 1`, `μ ≠ ν`, and `μ Set.univ = ν Set.univ`, then
+(`(ii)`):
+if `μ, ν ≤ (cᵢ: ℝ≥0∞) • uniformMeasure (-1) 1`, `μ ≠ ν`, and `μ Set.univ = ν Set.univ`, then
 `0 < logEnergy μ + logEnergy ν - 2 * logMutualEnergy μ ν`. -/
 theorem logEnergy_add_sub_two_mul_pos {μ ν : Measure ℝ} {c₁ c₂ : ℝ≥0}
     (hμ : μ ≤ (c₁ : ℝ≥0∞) • uniformMeasure (-1 : ℝ) 1)

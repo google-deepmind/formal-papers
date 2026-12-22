@@ -64,6 +64,9 @@ $M$, and concrete low-degree examples.
   ISBN `978-3-540-50627-0`.
 * M. J. D. Powell, *Approximation Theory and Methods*, Cambridge University Press, 1981,
   DOI `10.1017/cbo9781139171502`, ISBN `978-0-521-29514-7`.
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +182,7 @@ theorem linearIndependent_bernsteinPolynomial_real (M : ℕ) :
 /-- On $[0, 1]$, the restrictions of the degree-$M$ Bernstein basis functions are linearly
 independent over $\mathbb{R}$. -/
 theorem linearIndependent_bernsteinBasisFn_Icc (M : ℕ) :
-    LinearIndependent ℝ (fun i (x : Set.Icc (0 : ℝ) 1) ↦ bernsteinBasisFn M i x.1) := by
+    LinearIndependent ℝ (fun i (x : Set.Icc (0 : ℝ) 1) ↦ bernsteinBasisFn M i x.val) := by
   rw [Fintype.linearIndependent_iff]
   intro d hd
   let p : ℝ[X] := ∑ i : Fin (M + 1), d i • bernsteinPolynomial ℝ M i
@@ -200,9 +203,9 @@ theorem linearIndependent_bernsteinBasisFn (M : ℕ) :
   rw [Fintype.linearIndependent_iff]
   intro d hd
   have hIcc :
-      ∑ i : Fin (M + 1), d i • (fun x : Set.Icc (0 : ℝ) 1 ↦ bernsteinBasisFn M i x.1) = 0 := by
+      ∑ i : Fin (M + 1), d i • (fun x : Set.Icc (0 : ℝ) 1 ↦ bernsteinBasisFn M i x.val) = 0 := by
     ext x
-    simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] using congrFun hd x.1
+    simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] using congrFun hd x.val
   exact (Fintype.linearIndependent_iff.mp (linearIndependent_bernsteinBasisFn_Icc M)) d hIcc
 
 /-- Every real polynomial $p \in \mathbb{R}[X]$ with $\deg(p) \le M$ belongs to the

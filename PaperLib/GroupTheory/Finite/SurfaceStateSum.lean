@@ -64,6 +64,8 @@ in arbitrary genus, and evaluates low-genus, finite abelian, and $D_4$ vs.\ $Q_8
 - I. M. Isaacs, *Finite Group Theory*, American Mathematical Society, 2008, doi:10.1090/gsm/092
 - J.-P. Serre, *Linear Representations of Finite Groups*, Springer, 1977,
   doi:10.1007/978-1-4684-9458-7
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,13 +93,13 @@ scoped instance instFiniteMonoidHom {G : Type u} [Group G] [Finite G] (g m : ℕ
 def closedHomEquiv (g : ℕ) (G : Type u) [Group G] : (Orientable g 0 →* G) ≃
     {p : (Fin g → G) × (Fin g → G) // orientableWord p.1 p.2 Fin.elim0 = 1} where
   toFun f := ⟨(fun i ↦ f (a g 0 i), fun i ↦ f (b g 0 i)), by
-    have h := (homEquiv f).2
+    have h := (homEquiv f).property
     have h1 : (homEquiv f : (Fin g → G) × (Fin g → G) × (Fin 0 → G)).1 = fun i ↦ f (a g 0 i) :=
       congrArg Prod.fst (homEquiv_apply f)
     have h2 : (homEquiv f : (Fin g → G) × (Fin g → G) × (Fin 0 → G)).2.1 = fun i ↦ f (b g 0 i) :=
       congrArg (Prod.fst ∘ Prod.snd) (homEquiv_apply f)
-    rwa [h1, h2, Subsingleton.elim (homEquiv f).1.2.2 Fin.elim0] at h⟩
-  invFun p := lift p.1.1 p.1.2 Fin.elim0 p.2
+    rwa [h1, h2, Subsingleton.elim (homEquiv f).val.2.2 Fin.elim0] at h⟩
+  invFun p := lift p.val.1 p.val.2 Fin.elim0 p.property
   left_inv f := hom_ext (fun i ↦ by simp) (fun i ↦ by simp) (fun j ↦ j.elim0)
   right_inv p := Subtype.ext <| Prod.ext (funext fun i ↦ by simp) (funext fun i ↦ by simp)
 
@@ -106,16 +108,16 @@ variable {G : Type u} [Group G]
 
 /-- The first coordinate of `closedHomEquiv g G f` evaluates `f` on the generator `a g 0 i`. -/
 @[simp] theorem closedHomEquiv_apply_fst {g : ℕ} (f : Orientable g 0 →* G) (i : Fin g) :
-    (closedHomEquiv g G f).1.1 i = f (a g 0 i) := by rfl
+    (closedHomEquiv g G f).val.1 i = f (a g 0 i) := by rfl
 
 /-- The second coordinate of `closedHomEquiv g G f` evaluates `f` on the generator `b g 0 i`. -/
 @[simp] theorem closedHomEquiv_apply_snd {g : ℕ} (f : Orientable g 0 →* G) (i : Fin g) :
-    (closedHomEquiv g G f).1.2 i = f (b g 0 i) := by rfl
+    (closedHomEquiv g G f).val.2 i = f (b g 0 i) := by rfl
 
 /-- `(closedHomEquiv g G).symm p` is the universal homomorphism `lift p.1.1 p.1.2 Fin.elim0 p.2`. -/
 @[simp] theorem closedHomEquiv_symm_apply {g : ℕ}
     (p : {p : (Fin g → G) × (Fin g → G) // orientableWord p.1 p.2 Fin.elim0 = 1}) :
-    (closedHomEquiv g G).symm p = lift p.1.1 p.1.2 Fin.elim0 p.2 := by rfl
+    (closedHomEquiv g G).symm p = lift p.val.1 p.val.2 Fin.elim0 p.property := by rfl
 
 variable (G) in
 /-- Because `Orientable 0 0` is trivial, there is a unique homomorphism `Orientable 0 0 →* G`. -/
@@ -131,10 +133,10 @@ variable (G) in
 /-- Homomorphisms `Orientable 1 0 →* G` correspond bijectively to commuting pairs in `G × G`. -/
 def torusHomEquivCommute : (Orientable 1 0 →* G) ≃ {q : G × G // Commute q.1 q.2} where
   toFun f := ⟨(f (a 1 0 0), f (b 1 0 0)), commute_torus_a_b.map f⟩
-  invFun q := lift (fun _ ↦ q.1.1) (fun _ ↦ q.1.2) Fin.elim0 <| by
+  invFun q := lift (fun _ ↦ q.val.1) (fun _ ↦ q.val.2) Fin.elim0 <| by
     simp only [orientableWord_def, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil,
       mul_one]
-    rw [mul_assoc _ _ q.1.2, q.2.eq]; group
+    rw [mul_assoc _ _ q.val.2, q.property.eq]; group
   left_inv f := hom_ext (fun i ↦ by rw [Subsingleton.elim i 0]; simp)
     (fun i ↦ by rw [Subsingleton.elim i 0]; simp) (fun j ↦ j.elim0)
   right_inv q := Subtype.ext <| Prod.ext (by simp) (by simp)
@@ -145,11 +147,11 @@ def torusHomEquivCommute : (Orientable 1 0 →* G) ≃ {q : G × G // Commute q.
 
 /-- Evaluating `(torusHomEquivCommute G).symm q` on `a 1 0 0` returns `q.1.1`. -/
 @[simp] theorem torusHomEquivCommute_symm_apply_a (q : {q : G × G // Commute q.1 q.2}) :
-    (torusHomEquivCommute G).symm q (a 1 0 0) = q.1.1 := by simp [torusHomEquivCommute]
+    (torusHomEquivCommute G).symm q (a 1 0 0) = q.val.1 := by simp [torusHomEquivCommute]
 
 /-- Evaluating `(torusHomEquivCommute G).symm q` on `b 1 0 0` returns `q.1.2`. -/
 @[simp] theorem torusHomEquivCommute_symm_apply_b (q : {q : G × G // Commute q.1 q.2}) :
-    (torusHomEquivCommute G).symm q (b 1 0 0) = q.1.2 := by simp [torusHomEquivCommute]
+    (torusHomEquivCommute G).symm q (b 1 0 0) = q.val.2 := by simp [torusHomEquivCommute]
 
 variable (G) in
 /-- `Nat.card (Orientable 1 0 →* G) = Nat.card G * Nat.card (ConjClasses G)`. -/
@@ -197,11 +199,11 @@ scoped instance instFiniteMonoidHom {G : Type u} [Group G] [Finite G] (g m : ℕ
 def closedHomEquiv (g : ℕ) (G : Type u) [Group G] :
     (Nonorientable g 0 →* G) ≃ {κ : Fin g → G // nonorientableWord κ Fin.elim0 = 1} where
   toFun f := ⟨fun i ↦ f (c g 0 i), by
-    have h := (homEquiv f).2
+    have h := (homEquiv f).property
     have h1 : (homEquiv f : (Fin g → G) × (Fin 0 → G)).1 = fun i ↦ f (c g 0 i) :=
       congrArg Prod.fst (homEquiv_apply f)
-    rwa [h1, Subsingleton.elim (homEquiv f).1.2 Fin.elim0] at h⟩
-  invFun κ := lift κ.1 Fin.elim0 κ.2
+    rwa [h1, Subsingleton.elim (homEquiv f).val.2 Fin.elim0] at h⟩
+  invFun κ := lift κ.val Fin.elim0 κ.property
   left_inv f := hom_ext (fun i ↦ by simp) (fun j ↦ j.elim0)
   right_inv κ := Subtype.ext <| funext fun i ↦ by simp
 
@@ -209,18 +211,18 @@ variable {G : Type u} [Group G]
 
 /-- `closedHomEquiv g G f` evaluates `f` on the crosscap generator `c g 0 i`. -/
 @[simp] theorem closedHomEquiv_apply {g : ℕ} (f : Nonorientable g 0 →* G) (i : Fin g) :
-    (closedHomEquiv g G f).1 i = f (c g 0 i) := by rfl
+    (closedHomEquiv g G f).val i = f (c g 0 i) := by rfl
 
 /-- `(closedHomEquiv g G).symm κ` is the universal homomorphism `lift κ.1 Fin.elim0 κ.2`. -/
 @[simp] theorem closedHomEquiv_symm_apply {g : ℕ}
     (κ : {κ : Fin g → G // nonorientableWord κ Fin.elim0 = 1}) :
-    (closedHomEquiv g G).symm κ = lift κ.1 Fin.elim0 κ.2 := by rfl
+    (closedHomEquiv g G).symm κ = lift κ.val Fin.elim0 κ.property := by rfl
 
 variable (G) in
 /-- Homomorphisms `Nonorientable 1 0 →* G` correspond bijectively to `{x : G // x ^ 2 = 1}`. -/
 def projectivePlaneHomEquivSqEqOne : (Nonorientable 1 0 →* G) ≃ {x : G // x ^ 2 = 1} where
-  toFun f := ⟨f (c 1 0 0), by simpa [nonorientableWord_def] using (closedHomEquiv 1 G f).2⟩
-  invFun x := lift (fun _ ↦ x.1) Fin.elim0 <| by simpa [nonorientableWord_def] using x.2
+  toFun f := ⟨f (c 1 0 0), by simpa [nonorientableWord_def] using (closedHomEquiv 1 G f).property⟩
+  invFun x := lift (fun _ ↦ x.val) Fin.elim0 <| by simpa [nonorientableWord_def] using x.property
   left_inv f := hom_ext (fun i ↦ by rw [Subsingleton.elim i 0]; simp) (fun j ↦ j.elim0)
   right_inv x := Subtype.ext (by simp)
 
@@ -230,7 +232,7 @@ def projectivePlaneHomEquivSqEqOne : (Nonorientable 1 0 →* G) ≃ {x : G // x 
 
 /-- Evaluating `(projectivePlaneHomEquivSqEqOne G).symm x` on `c 1 0 0` returns `x.1`. -/
 @[simp] theorem projectivePlaneHomEquivSqEqOne_symm_apply_c (x : {x : G // x ^ 2 = 1}) :
-    (projectivePlaneHomEquivSqEqOne G).symm x (c 1 0 0) = x.1 := by
+    (projectivePlaneHomEquivSqEqOne G).symm x (c 1 0 0) = x.val := by
   simp [projectivePlaneHomEquivSqEqOne]
 
 variable (G) in
@@ -326,8 +328,9 @@ private theorem coeff_sum_single_one {k : Type u} {G : Type v} {ι : Type*}
     [Semiring k] [Fintype ι] (w : ι → G) (z : G) :
     (∑ x : ι, single (w x) (1 : k)).coeff z = (Nat.card {x : ι // w x = z} : k) := by
   classical
-  rw [coeff_sum, Finsupp.finsetSum_apply]
+  rw [coeff_sum, sum_apply]
   simp only [coeff_single, Finsupp.single_apply]
+  simp_rw [eq_comm (a := z)]
   rw [Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 private theorem mem_center_of_commute_of {k : Type u} {G : Type v} [CommSemiring k] [Monoid G]
@@ -613,7 +616,7 @@ theorem coeff_eq_inv_card_mul_sum_characterDegree_mul_trace (u : k[G]) (z : G) :
     (TauCeti.irreducibleRepresentation k)
     (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) u
   conv_lhs => rw [← hdecomp]
-  rw [coeff_sum, Finsupp.finsetSum_apply, Finset.mul_sum]
+  rw [coeff_sum, sum_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   set ρ := TauCeti.irreducibleRepresentation k i
   have hcomm : TauCeti.Representation.primitiveCentralIdempotent ρ * u =
@@ -625,7 +628,7 @@ theorem coeff_eq_inv_card_mul_sum_characterDegree_mul_trace (u : k[G]) (z : G) :
       TauCeti.Representation.primitiveCentralIdempotentCenter_eq_smul,
       SetLike.val_smul, TauCeti.Representation.characterSumCenter_coe,
       Algebra.mul_smul_comm, ρ.char_one, Module.finrank_fin_fun]
-  rw [hcomm, coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
+  rw [hcomm, coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
   congr 2
   rw [coeff_mul_apply_left, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
   have hu : u = ∑ x : G, u.coeff x • single x (1 : k) := by ext y; simp [coeff_sum, coeff_single]

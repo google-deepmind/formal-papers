@@ -153,6 +153,7 @@ end Helpers
 section QuadraticTransform
 
 /-- Scalar quadratic-transform surrogate `2 * y * √a - y ^ 2 * b` for `a / b`. -/
+@[expose]
 noncomputable def quadTransformTerm (a b y : ℝ) : ℝ := 2 * y * Real.sqrt a - y ^ 2 * b
 
 /-- Defining formula for `PaperLib.Optimization.quadTransformTerm`. -/
@@ -184,6 +185,7 @@ theorem multiRatioObj_def : multiRatioObj s A B = fun x ↦ ∑ i ∈ s, A i x /
     multiRatioObj s A B x = ∑ i ∈ s, A i x / B i x := by rfl
 
 /-- Quadratic-transform surrogate objective `∑ i ∈ s, quadTransformTerm (A i x) (B i x) (y i)`. -/
+@[expose]
 noncomputable def quadTransformObj (x : E) (y : ι → ℝ) : ℝ :=
   ∑ i ∈ s, quadTransformTerm (A i x) (B i x) (y i)
 

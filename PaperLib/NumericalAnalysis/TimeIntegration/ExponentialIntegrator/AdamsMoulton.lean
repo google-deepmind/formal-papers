@@ -84,6 +84,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * E. Süli and D. F. Mayers, *An Introduction to Numerical Analysis*,
   Cambridge University Press, 2003.
   DOI: `10.1017/cbo9780511801181`.
+* Dianming Hou, Lili Ju, Zhonghua Qiao, *Energy-dissipative spectral renormalization exponential
+  integrator method for gradient flow problems*, arXiv:2310.00824 (2023) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

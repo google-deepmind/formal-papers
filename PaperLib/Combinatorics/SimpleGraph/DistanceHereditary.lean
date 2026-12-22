@@ -69,6 +69,12 @@ carriers:
   `SimpleGraph.areFalseTwins_cycleGraph_four_zero_two`,
   `SimpleGraph.not_exists_isPendant_cycleGraph_five`,
   `SimpleGraph.not_exists_areTwins_cycleGraph_five`
+
+## References
+
+* Pierre Aboulker, Martin Milanič, Peter Muršič, Miguel A. Pizaña, *There are no nontrivial
+  chordal square-complementary graphs*, arXiv:2609.28702 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -214,19 +220,21 @@ theorem Iso.isDominated_iff (e : G ≃g H) {x : V} :
 preserves ambient graph distances: `(G.induce S).edist u v = G.edist u.1 v.1` for all
 `u, v : S`. -/
 @[expose] def IsDistanceHereditary (G : SimpleGraph V) : Prop :=
-  ∀ S : Set V, (G.induce S).Connected → ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1
+  ∀ S : Set V, (G.induce S).Connected → ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val
 
 /-- Definitional unfolding of `SimpleGraph.IsDistanceHereditary`. -/
 lemma isDistanceHereditary_def (G : SimpleGraph V) :
     G.IsDistanceHereditary =
-      ∀ S : Set V, (G.induce S).Connected → ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1 :=
+      ∀ S : Set V, (G.induce S).Connected →
+          ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val :=
   rfl
 
 /-- Logical characterization of `SimpleGraph.IsDistanceHereditary`. -/
 @[grind =]
 theorem isDistanceHereditary_iff :
     G.IsDistanceHereditary ↔
-      ∀ S : Set V, (G.induce S).Connected → ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1 :=
+      ∀ S : Set V, (G.induce S).Connected →
+          ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val :=
   Iff.rfl
 
 /-- Characterization of `SimpleGraph.IsDistanceHereditary` in terms of natural-number `dist`:
@@ -234,11 +242,12 @@ because `G.induce S` is connected, `(G.induce S).edist u v ≠ ⊤` and `G.edist
 extended distances agree iff `dist` agrees. -/
 theorem isDistanceHereditary_iff_dist :
     G.IsDistanceHereditary ↔
-      ∀ S : Set V, (G.induce S).Connected → ∀ u v : S, (G.induce S).dist u v = G.dist u.1 v.1 := by
+      ∀ S : Set V, (G.induce S).Connected →
+          ∀ u v : S, (G.induce S).dist u v = G.dist u.val v.val := by
   refine ⟨fun h S hS u v ↦ ?_, fun h S hS u v ↦ ?_⟩
   · simp only [SimpleGraph.dist, h S hS u v]
   · have hreachS : (G.induce S).Reachable u v := hS u v
-    have hreachG : G.Reachable u.1 v.1 := hreachS.map (Embedding.induce S).toHom
+    have hreachG : G.Reachable u.val v.val := hreachS.map (Embedding.induce S).toHom
     rw [← hreachS.coe_dist_eq_edist, ← hreachG.coe_dist_eq_edist, h S hS u v]
 
 end Definitions
@@ -300,7 +309,8 @@ theorem IsSimplicial.isDominated {x : V} (hsimp : G.IsSimplicial x)
   · exact G.neighborSet_subset_closedNeighborSet y hy.symm
   · by_cases hzy : z = y
     · subst hzy; exact G.self_mem_closedNeighborSet z
-    · exact G.neighborSet_subset_closedNeighborSet y (hsimp hy hxz (Ne.symm hzy))
+    · exact G.neighborSet_subset_closedNeighborSet y (SimpleGraph.isSimplicial_iff.mp hsimp hy hxz
+        (Ne.symm hzy))
 
 /-- In a connected nontrivial graph, every simplicial vertex is dominated. -/
 theorem IsSimplicial.isDominated_of_connected [Nontrivial V] (hconn : G.Connected) {x : V}
@@ -322,7 +332,7 @@ private noncomputable def embeddingInduceRangeComplIso (f : G ↪g H) (S : Set V
     G.induce S ≃g H.induce (f '' S) where
   toEquiv :=
     { toFun := fun ⟨x, hx⟩ ↦ ⟨f x, x, hx, rfl⟩
-      invFun := fun y ↦ ⟨Classical.choose y.2, (Classical.choose_spec y.2).1⟩
+      invFun := fun y ↦ ⟨Classical.choose y.property, (Classical.choose_spec y.property).1⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         ext
         exact f.injective (Classical.choose_spec (⟨x, hx, rfl⟩ : f x ∈ f '' S)).2
@@ -342,8 +352,8 @@ theorem Embedding.isDistanceHereditary (f : G ↪g H) (hH : H.IsDistanceHeredita
   have hS' : (H.induce (f '' S)).Connected := e.connected_iff.mp hS
   have heq := hH (f '' S) hS' (e u) (e v)
   rw [e.edist_eq] at heq
-  change (G.induce S).edist u v = H.edist (f u.1) (f v.1) at heq
-  exact le_antisymm (heq ▸ f.toHom.edist_le u.1 v.1) ((Embedding.induce S).toHom.edist_le u v)
+  change (G.induce S).edist u v = H.edist (f u.val) (f v.val) at heq
+  exact le_antisymm (heq ▸ f.toHom.edist_le u.val v.val) ((Embedding.induce S).toHom.edist_le u v)
 
 /-- Hereditary closure: every induced subgraph of a distance-hereditary graph is
 distance-hereditary. -/
@@ -381,8 +391,8 @@ theorem isDistanceHereditary_top : (⊤ : SimpleGraph V).IsDistanceHereditary :=
   intro S _ u v
   by_cases huv : u = v
   · subst huv; simp
-  · have hne : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr huv
-    rw [edist_eq_one_iff_adj.mpr (show (⊤ : SimpleGraph V).Adj u.1 v.1 from hne),
+  · have hne : u.val ≠ v.val := Subtype.coe_ne_coe.mpr huv
+    rw [edist_eq_one_iff_adj.mpr (show (⊤ : SimpleGraph V).Adj u.val v.val from hne),
       edist_eq_one_iff_adj.mpr (show ((⊤ : SimpleGraph V).induce S).Adj u v from hne)]
 
 private lemma ediam_le_two_of_isCograph_of_connected {W : Type*} {K : SimpleGraph W}
@@ -439,21 +449,21 @@ theorem IsCograph.isDistanceHereditary (hG : G.IsCograph) : G.IsDistanceHeredita
   have hS_cograph : (G.induce S).IsCograph := hG.induce S
   have hdiam : (G.induce S).ediam ≤ 2 := ediam_le_two_of_isCograph_of_connected hS_cograph hS
   have hind_le : (G.induce S).edist u v ≤ 2 := edist_le_ediam.trans hdiam
-  have hle : G.edist u.1 v.1 ≤ (G.induce S).edist u v :=
-    G.edist_le_edist_induce S u.2 v.2
+  have hle : G.edist u.val v.val ≤ (G.induce S).edist u v :=
+    G.edist_le_edist_induce S u.property v.property
   rcases eq_or_ne u v with rfl | huv
   · simp
-  · have hposG : 0 < G.edist u.1 v.1 := G.edist_pos_of_ne (Subtype.coe_ne_coe.mpr huv)
-    have honeG : 1 ≤ G.edist u.1 v.1 := Order.one_le_iff_pos.mpr hposG
-    have hle1 : G.edist u.1 v.1 ≤ 2 := hle.trans hind_le
-    rcases le_or_gt (G.edist u.1 v.1) 1 with hG1 | hG2
-    · have hG_eq1 : G.edist u.1 v.1 = 1 := le_antisymm hG1 honeG
-      have hadj : G.Adj u.1 v.1 := edist_eq_one_iff_adj.mp hG_eq1
+  · have hposG : 0 < G.edist u.val v.val := G.edist_pos_of_ne (Subtype.coe_ne_coe.mpr huv)
+    have honeG : 1 ≤ G.edist u.val v.val := Order.one_le_iff_pos.mpr hposG
+    have hle1 : G.edist u.val v.val ≤ 2 := hle.trans hind_le
+    rcases le_or_gt (G.edist u.val v.val) 1 with hG1 | hG2
+    · have hG_eq1 : G.edist u.val v.val = 1 := le_antisymm hG1 honeG
+      have hadj : G.Adj u.val v.val := edist_eq_one_iff_adj.mp hG_eq1
       have hadjS : (G.induce S).Adj u v := hadj
       rw [hG_eq1, edist_eq_one_iff_adj.mpr hadjS]
-    · have hG_eq2 : G.edist u.1 v.1 = 2 := by
-        have : (2 : ℕ∞) ≤ G.edist u.1 v.1 := by
-          have : ((1 : ℕ) : ℕ∞) + 1 ≤ G.edist u.1 v.1 := Order.add_one_le_of_lt hG2
+    · have hG_eq2 : G.edist u.val v.val = 2 := by
+        have : (2 : ℕ∞) ≤ G.edist u.val v.val := by
+          have : ((1 : ℕ) : ℕ∞) + 1 ≤ G.edist u.val v.val := Order.add_one_le_of_lt hG2
           simpa [one_add_one_eq_two] using this
         exact le_antisymm hle1 this
       exact le_antisymm (hind_le.trans (le_of_eq hG_eq2.symm)) hle
@@ -522,8 +532,8 @@ private lemma eq_end_of_mem_support_of_adj_dist {V : Type*} {G : SimpleGraph V}
 
 private lemma exists_boundary_mem_support_of_map_induce {V : Type*} {G : SimpleGraph V}
     {S : Set V} {u v : S} (q : (G.induce S).Walk u v) (P : Set V)
-    (hu : u.1 ∈ P) (hv : v.1 ∉ P) :
-    ∃ a b : S, a.1 ∈ P ∧ b.1 ∉ P ∧ G.Adj a.1 b.1 ∧ b ∈ q.support := by
+    (hu : u.val ∈ P) (hv : v.val ∉ P) :
+    ∃ a b : S, a.val ∈ P ∧ b.val ∉ P ∧ G.Adj a.val b.val ∧ b ∈ q.support := by
   let w := q.map (Embedding.induce S).toHom
   obtain ⟨d, hd_mem, hd_in, hd_out⟩ :=
     w.exists_boundary_dart P (show (Embedding.induce S).toHom u ∈ P from hu)
@@ -534,8 +544,8 @@ private lemma exists_boundary_mem_support_of_map_induce {V : Type*} {G : SimpleG
   rw [Walk.support_map, List.mem_map] at hd_fst hd_snd
   obtain ⟨a, _, ha_eq⟩ := hd_fst
   obtain ⟨b, hb_mem, hb_eq⟩ := hd_snd
-  change a.1 = d.fst at ha_eq
-  change b.1 = d.snd at hb_eq
+  change a.val = d.fst at ha_eq
+  change b.val = d.snd at hb_eq
   exact ⟨a, b, ha_eq ▸ hd_in, hb_eq ▸ hd_out, ha_eq ▸ hb_eq ▸ d.adj, hb_mem⟩
 
 private lemma bottleneck_entry_contradiction {V : Type*} {G : SimpleGraph V}
@@ -547,10 +557,10 @@ private lemma bottleneck_entry_contradiction {V : Type*} {G : SimpleGraph V}
   obtain ⟨q, hq⟩ := (hS_conn ⟨u, huS⟩ ⟨v, hvS⟩).exists_walk_length_eq_dist
   obtain ⟨x_in, x_out, hx_in, hx_out, hx_adj, hx_mem⟩ :=
     exists_boundary_mem_support_of_map_induce q P huP hvP
-  have hx_eq : x_out.1 = a := h_entry x_out.1 x_out.2 hx_out ⟨x_in.1, hx_in, hx_adj⟩
+  have hx_eq : x_out.val = a := h_entry x_out.val x_out.property hx_out ⟨x_in.val, hx_in, hx_adj⟩
   have htake : G.dist u a ≤ (q.takeUntil x_out hx_mem).length := by
     have hd := G.dist_le ((q.takeUntil x_out hx_mem).map (Embedding.induce S).toHom)
-    change G.dist u x_out.1 ≤
+    change G.dist u x_out.val ≤
       ((q.takeUntil x_out hx_mem).map (Embedding.induce S).toHom).length at hd
     rw [Walk.length_map] at hd
     rwa [hx_eq] at hd
@@ -712,22 +722,24 @@ private lemma connected_bm_aux_top_edge {V : Type*} [Finite V] {G : SimpleGraph 
       C.mem_supp_of_adj_mem_supp hp_mem (show (G.induce Lk).Adj ⟨p, hp⟩ ⟨q, hq⟩ from hpq)
     have hpq_ne : (⟨p, hp⟩ : Lk) ≠ ⟨q, hq⟩ := fun h ↦ hpq.ne (congrArg Subtype.val h)
     exact ⟨⟨⟨p, hp⟩, hp_mem⟩, ⟨⟨q, hq⟩, hq_mem⟩, fun h ↦ hpq_ne (congrArg Subtype.val h)⟩
-  have hC_sub_adj : ∀ z : C.supp, ∀ a : V, (G.dist u a = k - 1 ∧ G.Adj a z.1.1) ↔ a ∈ S := by
+  have hC_sub_adj : ∀ z : C.supp, ∀ a : V, (G.dist u a = k - 1 ∧ G.Adj a z.val.val) ↔ a ∈ S := by
     intro z a
-    have hreach : (G.induce Lk).Reachable ⟨p, hp⟩ z.1 :=
-      ConnectedComponent.eq.mp ((C.mem_supp_iff z.1).mp z.2).symm
+    have hreach : (G.induce Lk).Reachable ⟨p, hp⟩ z.val :=
+      ConnectedComponent.eq.mp ((C.mem_supp_iff z.val).mp z.property).symm
     obtain ⟨w⟩ := hreach
     suffices ∀ {x y : Lk} (r : (G.induce Lk).Walk x y) (b : V),
-        (G.dist u b = k - 1 ∧ G.Adj b x.1) ↔ (G.dist u b = k - 1 ∧ G.Adj b y.1) from
+        (G.dist u b = k - 1 ∧ G.Adj b x.val) ↔ (G.dist u b = k - 1 ∧ G.Adj b y.val) from
       (this w a).symm
     intro x y r b
     induction r with
     | nil => rfl
     | @cons x₁ x₂ x₃ hadj _ ih =>
-      have heq : (G.dist u b = k - 1 ∧ G.Adj b x₁.1) ↔
-          (G.dist u b = k - 1 ∧ G.Adj b x₂.1) :=
-        ⟨fun ⟨hb1, hbx₁⟩ ↦ ⟨hb1, layer_adj_prev_eq hG u x₁.2 x₂.2 hadj hconn hb1 hbx₁⟩,
-         fun ⟨hb1, hbx₂⟩ ↦ ⟨hb1, layer_adj_prev_eq hG u x₂.2 x₁.2 hadj.symm hconn hb1 hbx₂⟩⟩
+      have heq : (G.dist u b = k - 1 ∧ G.Adj b x₁.val) ↔
+          (G.dist u b = k - 1 ∧ G.Adj b x₂.val) :=
+        ⟨fun ⟨hb1, hbx₁⟩ ↦ ⟨hb1, layer_adj_prev_eq hG u x₁.property x₂.property hadj hconn hb1
+            hbx₁⟩,
+         fun ⟨hb1, hbx₂⟩ ↦ ⟨hb1, layer_adj_prev_eq hG u x₂.property x₁.property hadj.symm hconn
+             hb1 hbx₂⟩⟩
       exact heq.trans ih
   obtain ⟨a₀, ha₀_dist, ha₀_p⟩ := hS_ne
   let T : Set V := {z : V | ∃ hz : z ∈ Lk, (⟨z, hz⟩ : Lk) ∈ C.supp}
@@ -738,8 +750,8 @@ private lemma connected_bm_aux_top_edge {V : Type*} [Finite V] {G : SimpleGraph 
     { toEquiv :=
         { toFun := fun ⟨⟨z, hz⟩, hzC⟩ ↦ ⟨z, hz, hzC⟩
           invFun := fun z ↦
-            let h : ∃ hz : z.1 ∈ Lk, (⟨z.1, hz⟩ : Lk) ∈ C.supp := z.2
-            ⟨⟨z.1, h.choose⟩, h.choose_spec⟩
+            let h : ∃ hz : z.val ∈ Lk, (⟨z.val, hz⟩ : Lk) ∈ C.supp := z.property
+            ⟨⟨z.val, h.choose⟩, h.choose_spec⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       map_rel_iff' := Iff.rfl }
@@ -1212,8 +1224,8 @@ theorem IsDistanceHereditary.exists_isPendant_or_areTwins {V : Type*} [Fintype V
         rw [isPendant_iff, ← (G.induce C.supp).card_neighborFinset_eq_degree] at hvpend
         have hbij :
             ((G.induce C.supp).neighborFinset ⟨v, hvC⟩).card = (G.neighborFinset v).card := by
-          refine Finset.card_bij (fun x _ ↦ x.1)
-            (fun x hx ↦ (G.mem_neighborFinset v x.1).mpr
+          refine Finset.card_bij (fun x _ ↦ x.val)
+            (fun x hx ↦ (G.mem_neighborFinset v x.val).mpr
               (((G.induce C.supp).mem_neighborFinset ⟨v, hvC⟩ x).mp hx))
             (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ ?_)
           have hadj : G.Adj v y := (G.mem_neighborFinset v y).mp hy

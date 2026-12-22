@@ -28,6 +28,11 @@ Bohr-`(k, η)` set with `k, η` depending only on `r, m₁, m₂`.
   `TopologicalAddGroup.exists_containsBohrSetOfRank_add_sub_zmodTwo`,
   `TopologicalAddGroup.not_containsBohrSetOfRank_add_sub_singleton_one_zmodTwo`:
   concrete `[Nontrivial]` positive and sharpness witnesses on `ZMod 2`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,10 +111,10 @@ private def admissiblePatterns (N r : ℕ) : Finset (BrauerPattern N r) := by
   classical exact Finset.univ.filter (IsAdmissiblePattern N r)
 
 private def evalOptPsi {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r : ℕ) :
-    Option (Fin r) → K →+ K | none => 0 | some m => psiAddHom φ₁ φ₂ r m.1
+    Option (Fin r) → K →+ K | none => 0 | some m => psiAddHom φ₁ φ₂ r m.val
 
 private def evalOptTheta {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r : ℕ) :
-    Option (Fin r) → K →+ K | none => 0 | some m => thetaAddHom φ₁ φ₂ r m.1
+    Option (Fin r) → K →+ K | none => 0 | some m => thetaAddHom φ₁ φ₂ r m.val
 
 private def evalPatternU {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r N : ℕ)
     (p : BrauerPattern N r) (u₀ : K) (y : Fin N → K) : K :=
@@ -150,7 +155,7 @@ private lemma finiteIndex_and_index_compIterContHom_le {K : Type*} [AddCommGroup
 
 private def splitPiCoord {ι : Type*} [DecidableEq ι] (K : Type*)
     [MeasurableSpace K] (j : ι) : (ι → K) ≃ᵐ K × ({k : ι // k ≠ j} → K) :=
-  let _ : Unique {k : ι // k = j} := ⟨⟨⟨j, rfl⟩⟩, fun x ↦ Subtype.ext x.2⟩
+  let _ : Unique {k : ι // k = j} := ⟨⟨⟨j, rfl⟩⟩, fun x ↦ Subtype.ext x.property⟩
   (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ K) (· = j)).trans
     (MeasurableEquiv.prodCongr
       (MeasurableEquiv.funUnique {k : ι // k = j} K) (MeasurableEquiv.refl _))
@@ -161,7 +166,7 @@ private lemma measurePreserving_splitPiCoord {ι : Type*} [Fintype ι] [Decidabl
     MeasurePreserving (splitPiCoord K j) (Measure.pi fun _ : ι ↦ addHaarProb K)
       ((addHaarProb K).prod (Measure.pi fun _ : {k : ι // k ≠ j} ↦ addHaarProb K)) := by
   have h1 := measurePreserving_piEquivPiSubtypeProd (fun _ : ι ↦ addHaarProb K) (· = j)
-  let _ : Unique {k : ι // k = j} := ⟨⟨⟨j, rfl⟩⟩, fun x ↦ Subtype.ext x.2⟩
+  let _ : Unique {k : ι // k = j} := ⟨⟨⟨j, rfl⟩⟩, fun x ↦ Subtype.ext x.property⟩
   have h2 : MeasurePreserving (MeasurableEquiv.funUnique {k : ι // k = j} K)
       (@Measure.pi {k : ι // k = j} (fun _ ↦ K) (Subtype.fintype _) _ fun _ ↦ addHaarProb K)
       (addHaarProb K) := by convert measurePreserving_funUnique (addHaarProb K) {k : ι // k = j}
@@ -189,7 +194,7 @@ private lemma quasiMeasurePreserving_pi_hom_add
     [CompactSpace K] [T2Space K] [MeasurableSpace K] [BorelSpace K] [MeasurableAdd₂ K]
     [Fintype ι] (j : ι) (ψ : K →ₜ+ K) [ψ.toAddMonoidHom.range.FiniteIndex]
     {rest : ({k : ι // k ≠ j} → K) → K} (hrest : Measurable rest) :
-    QuasiMeasurePreserving (fun z : ι → K ↦ ψ (z j) + rest (fun k ↦ z k.1))
+    QuasiMeasurePreserving (fun z : ι → K ↦ ψ (z j) + rest (fun k ↦ z k.val))
       (Measure.pi fun _ : ι ↦ addHaarProb K) (addHaarProb K) := by
   classical
   exact (quasiMeasurePreserving_add_of_finiteIndex ψ hrest).comp
@@ -200,17 +205,17 @@ private lemma quasiMeasurePreserving_prod_pi_hom_add
     [CompactSpace K] [T2Space K] [MeasurableSpace K] [BorelSpace K] [MeasurableAdd₂ K]
     [Fintype ι] (j : ι) (ψ : K →ₜ+ K) [ψ.toAddMonoidHom.range.FiniteIndex]
     {rest : K × ({k : ι // k ≠ j} → K) → K} (hrest : Measurable rest) :
-    QuasiMeasurePreserving (fun p : K × (ι → K) ↦ ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.1))
+    QuasiMeasurePreserving (fun p : K × (ι → K) ↦ ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.val))
       ((addHaarProb K).prod (Measure.pi fun _ : ι ↦ addHaarProb K)) (addHaarProb K) := by
-  have hmeas : Measurable (fun p : K × (ι → K) ↦ ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.1)) :=
+  have hmeas : Measurable (fun p : K × (ι → K) ↦ ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.val)) :=
     (ψ.continuous.measurable.comp ((measurable_pi_apply j).comp measurable_snd)).add
       (hrest.comp (measurable_fst.prodMk
-        (measurable_pi_iff.mpr fun k ↦ (measurable_pi_apply k.1).comp measurable_snd)))
+        (measurable_pi_iff.mpr fun k ↦ (measurable_pi_apply k.val).comp measurable_snd)))
   refine ⟨hmeas.aemeasurable, Measure.AbsolutelyContinuous.mk fun t ht_meas ht0 ↦ ?_⟩
   rw [Measure.map_apply hmeas ht_meas, Measure.prod_apply (hmeas ht_meas)]
   have hzero : ∀ u₀ : K, (Measure.pi fun _ : ι ↦ addHaarProb K)
       (Prod.mk u₀ ⁻¹' ((fun p : K × (ι → K) ↦
-        ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.1)) ⁻¹' t)) = 0 := fun u₀ ↦
+        ψ (p.2 j) + rest (p.1, fun k ↦ p.2 k.val)) ⁻¹' t)) = 0 := fun u₀ ↦
     (quasiMeasurePreserving_pi_hom_add j ψ
       (hrest.comp (measurable_const.prodMk measurable_id))).preimage_null ht0
   simp [hzero]
@@ -221,7 +226,7 @@ private lemma integral_pi_hom_add_le
     [Fintype ι] (j : ι) (ψ : K →ₜ+ K) [ψ.toAddMonoidHom.range.FiniteIndex]
     {rest : ({k : ι // k ≠ j} → K) → K} (hrest : Measurable rest)
     {G : K → ℝ} (hG_meas : Measurable G) (hG_nonneg : ∀ v, 0 ≤ G v) (hG_le : ∀ v, G v ≤ 1) :
-    (∫ z : ι → K, G (ψ (z j) + rest (fun k ↦ z k.1))
+    (∫ z : ι → K, G (ψ (z j) + rest (fun k ↦ z k.val))
         ∂(Measure.pi fun _ : ι ↦ addHaarProb K)) ≤
       (ψ.toAddMonoidHom.range.index : ℝ) * ∫ v : K, G v ∂(addHaarProb K) := by
   classical
@@ -231,7 +236,7 @@ private lemma integral_pi_hom_add_le
     Integrable.of_bound (hG_meas.comp ((ψ.continuous.measurable.comp measurable_fst).add
       (hrest.comp measurable_snd))).aestronglyMeasurable 1 (Eventually.of_forall fun q ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (hG_nonneg _)]; exact hG_le _)
-  have hcomp : (∫ z : ι → K, G (ψ (z j) + rest (fun k ↦ z k.1))
+  have hcomp : (∫ z : ι → K, G (ψ (z j) + rest (fun k ↦ z k.val))
       ∂(Measure.pi fun _ : ι ↦ addHaarProb K)) =
       ∫ q : K × ({k : ι // k ≠ j} → K), f q
         ∂((addHaarProb K).prod (Measure.pi fun _ : {k : ι // k ≠ j} ↦ addHaarProb K)) :=
@@ -250,23 +255,23 @@ private lemma integral_pi_hom_add_le
 
 private def evalOptContHom {K : Type*} [AddCommGroup K] [TopologicalSpace K]
     [IsTopologicalAddGroup K] (φ₁ φ₂ : K →ₜ+ K) (r : ℕ) (n : ℕ → ℕ) :
-    Option (Fin r) → K →ₜ+ K | none => 0 | some m => compIterContHom φ₁ φ₂ (n m.1) m.1
+    Option (Fin r) → K →ₜ+ K | none => 0 | some m => compIterContHom φ₁ φ₂ (n m.val) m.val
 
 private lemma evalOptContHom_psi {K : Type*} [AddCommGroup K] [TopologicalSpace K]
     [IsTopologicalAddGroup K] (φ₁ φ₂ : K →ₜ+ K) (r : ℕ) (o : Option (Fin r)) (x : K) :
     evalOptContHom φ₁ φ₂ r (fun m ↦ r - m) o x =
       evalOptPsi φ₁.toAddMonoidHom φ₂.toAddMonoidHom r o x := by
-  cases o with | none => rfl | some m => exact compIterContHom_psi φ₁ φ₂ r m.1 x
+  cases o with | none => rfl | some m => exact compIterContHom_psi φ₁ φ₂ r m.val x
 
 private lemma evalOptContHom_theta {K : Type*} [AddCommGroup K] [TopologicalSpace K]
     [IsTopologicalAddGroup K] (φ₁ φ₂ : K →ₜ+ K) (r : ℕ) (o : Option (Fin r)) (x : K) :
     evalOptContHom φ₁ φ₂ r (fun m ↦ r - 1 - m) o x =
       evalOptTheta φ₁.toAddMonoidHom φ₂.toAddMonoidHom r o x := by
-  cases o with | none => rfl | some m => exact compIterContHom_theta φ₁ φ₂ r m.1 x
+  cases o with | none => rfl | some m => exact compIterContHom_theta φ₁ φ₂ r m.val x
 
 private lemma sum_split_coord {ι K : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid K]
     (j : ι) (f : ι → K) :
-    (∑ i : ι, f i) = f j + ∑ k : {k : ι // k ≠ j}, f k.1 := by
+    (∑ i : ι, f i) = f j + ∑ k : {k : ι // k ≠ j}, f k.val := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ j)]
   congr 1
   exact Finset.sum_subtype (Finset.univ.erase j) (p := fun k : ι ↦ k ≠ j)
@@ -275,14 +280,14 @@ private lemma sum_split_coord {ι K : Type*} [Fintype ι] [DecidableEq ι] [AddC
 private def brauerRest {K ι : Type*} [AddCommGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K]
     [Fintype ι] [DecidableEq ι] (φ₁ φ₂ : K →ₜ+ K) (r : ℕ) (n : ℕ → ℕ)
     (f : ι → Option (Fin r)) (j : ι) (z' : {k : ι // k ≠ j} → K) : K :=
-  ∑ k : {k : ι // k ≠ j}, evalOptContHom φ₁ φ₂ r n (f k.1) (z' k)
+  ∑ k : {k : ι // k ≠ j}, evalOptContHom φ₁ φ₂ r n (f k.val) (z' k)
 
 private lemma measurable_brauerRest {K ι : Type*} [AddCommGroup K] [TopologicalSpace K]
     [IsTopologicalAddGroup K] [MeasurableSpace K] [BorelSpace K] [MeasurableAdd₂ K]
     [Fintype ι] [DecidableEq ι] (φ₁ φ₂ : K →ₜ+ K) (r : ℕ) (n : ℕ → ℕ)
     (f : ι → Option (Fin r)) (j : ι) : Measurable (brauerRest φ₁ φ₂ r n f j) :=
   Finset.measurable_sum _ fun k _ ↦
-    (evalOptContHom φ₁ φ₂ r n (f k.1)).continuous.measurable.comp (measurable_pi_apply k)
+    (evalOptContHom φ₁ φ₂ r n (f k.val)).continuous.measurable.comp (measurable_pi_apply k)
 
 private abbrev brauerU {K : Type*} [AddCommGroup K] [TopologicalSpace K] (φ₁ φ₂ : K →ₜ+ K)
     (r N : ℕ) (p : BrauerPattern N r) (x : K × (Fin N → K)) : K :=
@@ -336,10 +341,10 @@ private lemma integral_pi_two_hom_add_le
     {vRest2 : ({k : {k : ι // k ≠ i_u} // k ≠ ⟨i_v, hne.symm⟩} → K) → K}
     (hvRest2 : Measurable vRest2)
     (hv_eq : ∀ z' : {k : ι // k ≠ i_u} → K,
-      vRest z' = θv (z' ⟨i_v, hne.symm⟩) + vRest2 (fun k ↦ z' k.1))
+      vRest z' = θv (z' ⟨i_v, hne.symm⟩) + vRest2 (fun k ↦ z' k.val))
     {Φ : K → K → ℝ} (hΦ_meas : Measurable (Function.uncurry Φ))
     (hΦ_bnd : ∀ u v, 0 ≤ Φ u v ∧ Φ u v ≤ 1) :
-    (∫ z : ι → K, Φ (ψu (z i_u) + uRest (fun k ↦ z k.1)) (vRest (fun k ↦ z k.1))
+    (∫ z : ι → K, Φ (ψu (z i_u) + uRest (fun k ↦ z k.val)) (vRest (fun k ↦ z k.val))
         ∂(Measure.pi fun _ : ι ↦ addHaarProb K)) ≤
       (ψu.toAddMonoidHom.range.index : ℝ) * (θv.toAddMonoidHom.range.index : ℝ) *
         ∫ v : K, ∫ u : K, Φ u v ∂(addHaarProb K) ∂(addHaarProb K) := by
@@ -357,7 +362,7 @@ private lemma integral_pi_two_hom_add_le
       ((ψu.continuous.measurable.comp measurable_fst).add (huRest.comp measurable_snd))
       (hvRest.comp measurable_snd))).aestronglyMeasurable 1 (Eventually.of_forall fun q ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (hΦ_bnd _ _).1]; exact (hΦ_bnd _ _).2)
-  have hcomp2 : (∫ z : ι → K, Φ (ψu (z i_u) + uRest (fun k ↦ z k.1)) (vRest (fun k ↦ z k.1))
+  have hcomp2 : (∫ z : ι → K, Φ (ψu (z i_u) + uRest (fun k ↦ z k.val)) (vRest (fun k ↦ z k.val))
         ∂(Measure.pi fun _ : ι ↦ addHaarProb K)) =
       ∫ q, f2 q ∂((addHaarProb K).prod (Measure.pi fun _ ↦ addHaarProb K)) :=
     (measurePreserving_splitPiCoord K i_u).integral_comp' f2
@@ -406,20 +411,21 @@ private lemma brauerPattern_qmp_and_integral_le
   have hu_iv_none : p.2.1 i_v = none := by
     by_contra hne; exact hdisj i_v ⟨Option.isSome_iff_ne_none.mpr hne, hi_v⟩
   have hθv_fi := finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂
-    (by omega : r - 1 - m_v.1 ≤ r) m_v.2.le
+    (by omega : r - 1 - m_v.val ≤ r) m_v.isLt.le
   have := hθv_fi.1
-  have := (finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂ (Nat.sub_le r m_v.1) m_v.2.le).1
+  have := (finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂
+      (Nat.sub_le r m_v.val) m_v.isLt.le).1
   have :=
-    (finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂ (Nat.sub_le r (m_v.1 + 1)) m_v.2).1
+    (finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂ (Nat.sub_le r (m_v.val + 1)) m_v.isLt).1
   have hcomm_add : φ₁.toAddMonoidHom.comp φ₂.toAddMonoidHom =
       φ₂.toAddMonoidHom.comp φ₁.toAddMonoidHom :=
     AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hcomm x
-  let θv := compIterContHom φ₁ φ₂ (r - 1 - m_v.1) m_v.1
-  let ψv := compIterContHom φ₁ φ₂ (r - m_v.1) m_v.1
-  let ψv1 := compIterContHom φ₁ φ₂ (r - (m_v.1 + 1)) (m_v.1 + 1)
+  let θv := compIterContHom φ₁ φ₂ (r - 1 - m_v.val) m_v.val
+  let ψv := compIterContHom φ₁ φ₂ (r - m_v.val) m_v.val
+  let ψv1 := compIterContHom φ₁ φ₂ (r - (m_v.val + 1)) (m_v.val + 1)
   let vRest := brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) p.2.2 i_v
   have hvRest_meas := measurable_brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) p.2.2 i_v
-  have hv_split : ∀ z : Fin N → K, brauerV φ₁ φ₂ r N p z = θv (z i_v) + vRest (fun k ↦ z k.1) :=
+  have hv_split : ∀ z : Fin N → K, brauerV φ₁ φ₂ r N p z = θv (z i_v) + vRest (fun k ↦ z k.val) :=
     fun z ↦ by
       simp only [brauerV, evalPatternV, vRest, brauerRest]
       rw [sum_split_coord i_v]; congr 1
@@ -429,9 +435,10 @@ private lemma brauerPattern_qmp_and_integral_le
   have hqmp_v :
       QuasiMeasurePreserving (fun x ↦ φ₂ (brauerV φ₁ φ₂ r N p x.2)) μ (addHaarProb K) := by
     have heq : (fun x : K × (Fin N → K) ↦ φ₂ (brauerV φ₁ φ₂ r N p x.2)) =
-        fun x ↦ ψv1 (x.2 i_v) + φ₂ (vRest (fun k ↦ x.2 k.1)) := funext fun x ↦ by
+        fun x ↦ ψv1 (x.2 i_v) + φ₂ (vRest (fun k ↦ x.2 k.val)) := funext fun x ↦ by
       rw [hv_split x.2, map_add]; congr 1
-      have hcomp := congrArg (fun f : K →+ K ↦ f (x.2 i_v)) (comp_thetaAddHom_snd hcomm_add r m_v.1)
+      have hcomp := congrArg (fun f : K →+ K ↦ f (x.2 i_v))
+          (comp_thetaAddHom_snd hcomm_add r m_v.val)
       rw [AddMonoidHom.comp_apply, ← compIterContHom_theta, ← compIterContHom_psi] at hcomp
       exact hcomp
     rw [heq]
@@ -447,16 +454,16 @@ private lemma brauerPattern_qmp_and_integral_le
   have hqmp_sum : QuasiMeasurePreserving
       (fun x ↦ brauerU φ₁ φ₂ r N p x + φ₁ (brauerV φ₁ φ₂ r N p x.2)) μ (addHaarProb K) := by
     have heq : (fun x : K × (Fin N → K) ↦ brauerU φ₁ φ₂ r N p x + φ₁ (brauerV φ₁ φ₂ r N p x.2)) =
-        fun x ↦ ψv (x.2 i_v) + (uRest_iv (x.1, fun k ↦ x.2 k.1) +
-          φ₁ (vRest (fun k ↦ x.2 k.1))) := funext fun x ↦ by
-      have hu_split : brauerU φ₁ φ₂ r N p x = uRest_iv (x.1, fun k ↦ x.2 k.1) := by
+        fun x ↦ ψv (x.2 i_v) + (uRest_iv (x.1, fun k ↦ x.2 k.val) +
+          φ₁ (vRest (fun k ↦ x.2 k.val))) := funext fun x ↦ by
+      have hu_split : brauerU φ₁ φ₂ r N p x = uRest_iv (x.1, fun k ↦ x.2 k.val) := by
         simp only [brauerU, evalPatternU, uRest_iv, brauerRest]; congr 1
         rw [sum_split_coord i_v, hu_iv_none, evalOptPsi, AddMonoidHom.zero_apply, zero_add]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         exact (evalOptContHom_psi φ₁ φ₂ r _ _).symm
       rw [hu_split, hv_split x.2, map_add, show φ₁ (θv (x.2 i_v)) = ψv (x.2 i_v) by
         have hcomp := congrArg (fun f : K →+ K ↦ f (x.2 i_v))
-          (comp_thetaAddHom_fst φ₁.toAddMonoidHom φ₂.toAddMonoidHom m_v.2)
+          (comp_thetaAddHom_fst φ₁.toAddMonoidHom φ₂.toAddMonoidHom m_v.isLt)
         rw [AddMonoidHom.comp_apply, ← compIterContHom_theta, ← compIterContHom_psi] at hcomp
         exact hcomp]
       abel
@@ -505,7 +512,7 @@ private lemma brauerPattern_qmp_and_integral_le
             ρ (φ₂ (brauerV φ₁ φ₂ r N p z)) * ρ (brauerU φ₁ φ₂ r N p (u₀, z)) *
               ρ (brauerU φ₁ φ₂ r N p (u₀, z) + φ₁ (brauerV φ₁ φ₂ r N p z))
               ∂(addHaarProb K) ∂(Measure.pi fun _ ↦ addHaarProb K)) =
-          ∫ z : Fin N → K, G (θv (z i_v) + vRest (fun k ↦ z k.1))
+          ∫ z : Fin N → K, G (θv (z i_v) + vRest (fun k ↦ z k.val))
             ∂(Measure.pi fun _ ↦ addHaarProb K) :=
         integral_congr_ae (Eventually.of_forall fun z ↦ by
           have hin : (fun u₀ : K ↦ ρ (φ₂ (brauerV φ₁ φ₂ r N p z)) *
@@ -530,9 +537,9 @@ private lemma brauerPattern_qmp_and_integral_le
   · obtain ⟨i_u, hi_u⟩ := hu_ne.resolve_left hp1
     obtain ⟨m_u, hm_u⟩ := Option.isSome_iff_exists.mp hi_u
     have hp1_f : p.1 = false := Bool.eq_false_iff.mpr hp1
-    let ψu := compIterContHom φ₁ φ₂ (r - m_u.1) m_u.1
+    let ψu := compIterContHom φ₁ φ₂ (r - m_u.val) m_u.val
     have hψu_fi :=
-      finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂ (Nat.sub_le r m_u.1) m_u.2.le
+      finiteIndex_and_index_compIterContHom_le φ₁ φ₂ hm₁ hm₂ (Nat.sub_le r m_u.val) m_u.isLt.le
     have := hψu_fi.1
     have hne_uv : i_u ≠ i_v := fun h ↦ by rw [h, hu_iv_none] at hm_u; cases hm_u
     have hv_iu_none : p.2.2 i_u = none := by
@@ -542,13 +549,13 @@ private lemma brauerPattern_qmp_and_integral_le
     have huRest_iu_meas := measurable_brauerRest φ₁ φ₂ r (fun m ↦ r - m) p.2.1 i_u
     have hvRest_iu_meas := measurable_brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) p.2.2 i_u
     have hu_split : ∀ x : K × (Fin N → K),
-        brauerU φ₁ φ₂ r N p x = ψu (x.2 i_u) + uRest_iu (fun k ↦ x.2 k.1) := fun x ↦ by
+        brauerU φ₁ φ₂ r N p x = ψu (x.2 i_u) + uRest_iu (fun k ↦ x.2 k.val) := fun x ↦ by
       simp only [brauerU, evalPatternU, hp1_f, Bool.false_eq_true, ↓reduceIte, zero_add,
         uRest_iu, brauerRest]
       rw [sum_split_coord i_u]; congr 1
       · rw [hm_u, evalOptPsi, ← compIterContHom_psi]
       · exact Finset.sum_congr rfl fun k _ ↦ (evalOptContHom_psi φ₁ φ₂ r _ _).symm
-    have hv_iu_split : ∀ z : Fin N → K, brauerV φ₁ φ₂ r N p z = vRest_iu (fun k ↦ z k.1) :=
+    have hv_iu_split : ∀ z : Fin N → K, brauerV φ₁ φ₂ r N p z = vRest_iu (fun k ↦ z k.val) :=
       fun z ↦ by
         simp only [brauerV, evalPatternV, vRest_iu, brauerRest]
         rw [sum_split_coord i_u, hv_iu_none, evalOptTheta, AddMonoidHom.zero_apply, zero_add]
@@ -563,21 +570,22 @@ private lemma brauerPattern_qmp_and_integral_le
             ρ (φ₂ (brauerV φ₁ φ₂ r N p z)) * ρ (brauerU φ₁ φ₂ r N p (u₀, z)) *
               ρ (brauerU φ₁ φ₂ r N p (u₀, z) + φ₁ (brauerV φ₁ φ₂ r N p z))
               ∂(addHaarProb K) ∂(Measure.pi fun _ ↦ addHaarProb K)) =
-          ∫ z : Fin N → K, Φ (ψu (z i_u) + uRest_iu (fun k ↦ z k.1)) (vRest_iu (fun k ↦ z k.1))
+          ∫ z : Fin N → K, Φ (ψu (z i_u) + uRest_iu (fun k ↦ z k.val)) (vRest_iu (fun k ↦ z k.val))
             ∂(Measure.pi fun _ ↦ addHaarProb K) :=
         integral_congr_ae (Eventually.of_forall fun z ↦ by
           have hcon : (fun u₀ : K ↦ ρ (φ₂ (brauerV φ₁ φ₂ r N p z)) *
               ρ (brauerU φ₁ φ₂ r N p (u₀, z)) *
               ρ (brauerU φ₁ φ₂ r N p (u₀, z) + φ₁ (brauerV φ₁ φ₂ r N p z))) =
-              fun _ ↦ Φ (ψu (z i_u) + uRest_iu (fun k ↦ z k.1)) (vRest_iu (fun k ↦ z k.1)) := by
+              fun _ ↦ Φ (ψu (z i_u) + uRest_iu (fun k ↦ z k.val)) (vRest_iu (fun k ↦ z k.val)) := by
             ext u₀; dsimp only [Φ]; rw [← hu_split (u₀, z), hv_iu_split z]
           dsimp only; rw [hcon, integral_const, smul_eq_mul, measureReal_def, measure_univ]; simp)
       rw [hlhs_const]
       let iv' : {k : Fin N // k ≠ i_u} := ⟨i_v, hne_uv.symm⟩
-      let vRest2 := brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) (fun k ↦ p.2.2 k.1) iv'
-      have hvRest2_meas := measurable_brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) (fun k ↦ p.2.2 k.1) iv'
+      let vRest2 := brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) (fun k ↦ p.2.2 k.val) iv'
+      have hvRest2_meas :=
+          measurable_brauerRest φ₁ φ₂ r (fun m ↦ r - 1 - m) (fun k ↦ p.2.2 k.val) iv'
       have hv_iu_split2 : ∀ z' : {k : Fin N // k ≠ i_u} → K,
-          vRest_iu z' = θv (z' iv') + vRest2 (fun k ↦ z' k.1) := fun z' ↦ by
+          vRest_iu z' = θv (z' iv') + vRest2 (fun k ↦ z' k.val) := fun z' ↦ by
         simp only [vRest_iu, vRest2, brauerRest]
         rw [sum_split_coord iv']; congr 1
         change evalOptContHom φ₁ φ₂ r (fun m ↦ r - 1 - m) (p.2.2 i_v) (z' iv') = _; rw [hm_v]; rfl
@@ -687,12 +695,12 @@ private lemma exists_containsBohrSetOfRank_brauer_integral_of_measurableAdd₂
     let p : BrauerPattern N r := (useU0, uIdx, vIdx)
     have hp_valid : IsAdmissiblePattern N r p := ⟨hdisj, hv_some, hu_ne⟩
     have hu_eq : (if useU0 then x.1 else 0) + ∑ j, (uIdx j).elim 0
-        (fun m ↦ (iterAddHom φ₁.toAddMonoidHom (r - m.1)).comp
-          (iterAddHom φ₂.toAddMonoidHom m.1)) (x.2 j) = brauerU φ₁ φ₂ r N p x :=
+        (fun m ↦ (iterAddHom φ₁.toAddMonoidHom (r - m.val)).comp
+          (iterAddHom φ₂.toAddMonoidHom m.val)) (x.2 j) = brauerU φ₁ φ₂ r N p x :=
       congrArg _ (Finset.sum_congr rfl fun j _ ↦ by dsimp only [p]; cases uIdx j <;> rfl)
     have hv_eq : ∑ j, (vIdx j).elim 0
-        (fun m ↦ (iterAddHom φ₁.toAddMonoidHom (r - 1 - m.1)).comp
-          (iterAddHom φ₂.toAddMonoidHom m.1)) (x.2 j) = brauerV φ₁ φ₂ r N p x.2 :=
+        (fun m ↦ (iterAddHom φ₁.toAddMonoidHom (r - 1 - m.val)).comp
+          (iterAddHom φ₂.toAddMonoidHom m.val)) (x.2 j) = brauerV φ₁ φ₂ r N p x.2 :=
       Finset.sum_congr rfl fun j _ ↦ by dsimp only [p]; cases vIdx j <;> rfl
     rw [hu_eq, hv_eq] at hp1 hp2
     have hp_mem : p ∈ pats := (hpats_mem p).mpr hp_valid
@@ -985,9 +993,9 @@ theorem exists_containsBohrSetOfRank_brauer_integral_zmodTwo :
     ∃ (k : ℕ) (η : ℝ), 0 < η ∧
       ∃ i : Fin 2, ContainsBohrSetOfRank k η
         {w : ZMod 2 | 0 < ∫ v, ∫ u,
-          Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) v *
-            Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) (w + u) *
-            Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) (u + v)
+          Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) v *
+            Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) (w + u) *
+            Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ) (u + v)
           ∂(addHaarProb (ZMod 2)) ∂(addHaarProb (ZMod 2))} := by
   obtain ⟨k, η, hη, hmain⟩ :=
     exists_containsBohrSetOfRank_brauer_integral.{0} (r := 2) (m₁ := 1) (m₂ := 1)
@@ -996,7 +1004,7 @@ theorem exists_containsBohrSetOfRank_brauer_integral_zmodTwo :
   have : id2.toAddMonoidHom.range.FiniteIndex :=
     AddSubgroup.finiteIndex_iff.mpr (by rw [id_range_index_zmodTwo]; norm_num)
   let ρ : Fin 2 → ZMod 2 → ℝ := fun i ↦
-    Set.indicator ({(i.1 : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ)
+    Set.indicator ({(i.val : ZMod 2)} : Set (ZMod 2)) (1 : ZMod 2 → ℝ)
   have hsum : ∀ᵐ x ∂(addHaarProb (ZMod 2)), (∑ i : Fin 2, ρ i x) = 1 :=
     Eventually.of_forall fun x ↦ by
       rw [Fin.sum_univ_two]
@@ -1008,7 +1016,7 @@ theorem exists_containsBohrSetOfRank_brauer_integral_zmodTwo :
   obtain ⟨i, hi⟩ := hmain id2 id2 rfl id_range_index_zmodTwo.le id_range_index_zmodTwo.le ρ
     (fun _ ↦ aestronglyMeasurable_const.indicator (MeasurableSet.singleton _))
     (fun i ↦ Eventually.of_forall fun x ↦ by
-      by_cases hx : x = (i.1 : ZMod 2)
+      by_cases hx : x = (i.val : ZMod 2)
       · simp [ρ, hx]
       · simp [ρ, hx])
     (hsum.mono fun _ hx ↦ hx.ge)
@@ -1018,7 +1026,7 @@ theorem exists_containsBohrSetOfRank_brauer_integral_zmodTwo :
 endomorphisms, `id '' {0} + id '' {0} - id '' {0} = {0}` is a Bohr-`(1, 1)` set. -/
 theorem exists_containsBohrSetOfRank_add_sub_zmodTwo :
     let id2 := ContinuousAddMonoidHom.id (ZMod 2)
-    let A : Fin 2 → Set (ZMod 2) := fun i ↦ {(i.1 : ZMod 2)}
+    let A : Fin 2 → Set (ZMod 2) := fun i ↦ {(i.val : ZMod 2)}
     (⋃ i, A i) = Set.univ ∧
       ∃ i : Fin 2, ContainsBohrSetOfRank 1 1 (id2 '' A i + id2 '' A i - id2 '' A i) := by
   refine ⟨?_, 0, ?_⟩

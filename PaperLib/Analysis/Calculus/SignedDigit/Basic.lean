@@ -57,6 +57,8 @@ corecursion `PaperLib.Real.strCoRec` with its coinductive evaluation theorem
   DOI: `10.1017/cbo9780511814228`.
 - R. M. Dudley, *Real Analysis and Probability*, Cambridge University Press, 2002,
   DOI: `10.1017/cbo9780511755347`.
+* Franziskus Wiesnet, Nils Köpp, *Limits of real numbers in the binary signed digit
+  representation*, arXiv:2103.15702 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -644,23 +646,23 @@ theorem mem_coI_iff_exists_evalSignedDigit {x : ℝ} :
   classical
   let step : {y : ℝ // y ∈ CoI} → SignedDigit × (Stream' SignedDigit ⊕ {y : ℝ // y ∈ CoI}) :=
     fun y ↦
-      if hy : y.1 < 0 then
-        (.negOne, .inr ⟨2 * y.1 + 1, mem_coI_of_abs_le_one (by
-          obtain ⟨hy1, _⟩ := abs_le.mp (abs_le_one_of_mem_coI y.2)
+      if hy : y.val < 0 then
+        (.negOne, .inr ⟨2 * y.val + 1, mem_coI_of_abs_le_one (by
+          obtain ⟨hy1, _⟩ := abs_le.mp (abs_le_one_of_mem_coI y.property)
           exact abs_le.mpr ⟨by linarith, by linarith⟩)⟩)
       else
-        (.one, .inr ⟨2 * y.1 - 1, mem_coI_of_abs_le_one (by
-          obtain ⟨_, hy2⟩ := abs_le.mp (abs_le_one_of_mem_coI y.2)
+        (.one, .inr ⟨2 * y.val - 1, mem_coI_of_abs_le_one (by
+          obtain ⟨_, hy2⟩ := abs_le.mp (abs_le_one_of_mem_coI y.property)
           exact abs_le.mpr ⟨by linarith, by linarith⟩)⟩)
-  refine ⟨strCoRec ⟨x, hx⟩ step, evalSignedDigit_strCoRec (fun y r ↦ r = y.1)
-    ⟨1, fun y r hr ↦ hr ▸ abs_le_one_of_mem_coI y.2⟩ ?_ rfl⟩
+  refine ⟨strCoRec ⟨x, hx⟩ step, evalSignedDigit_strCoRec (fun y r ↦ r = y.val)
+    ⟨1, fun y r hr ↦ hr ▸ abs_le_one_of_mem_coI y.property⟩ ?_ rfl⟩
   intro y r hr
   dsimp only [step]
   split_ifs with hy
-  · refine ⟨2 * y.1 + 1, rfl, ?_⟩
+  · refine ⟨2 * y.val + 1, rfl, ?_⟩
     simp only [SignedDigit.toReal_negOne]
     linarith
-  · refine ⟨2 * y.1 - 1, rfl, ?_⟩
+  · refine ⟨2 * y.val - 1, rfl, ?_⟩
     simp only [SignedDigit.toReal_one]
     linarith
 

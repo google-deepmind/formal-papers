@@ -83,6 +83,11 @@ minimum-norm uniqueness), and unitary and $G$-unitary Procrustes optimal approxi
   `Matrix.exists_not_isRightFrobeniusLeastSquares_fin_two`,
   `Matrix.exists_isGramUnitary_fin_two`, `Matrix.exists_not_isGramUnitary_fin_two`,
   `Matrix.exists_unitary_procrustes_fin_two`.
+
+## References
+
+* Maria Bou-Sakr-El-Tayar, Jason J. Bramburger, Matthew J. Colbrook, *Weighted Birkhoff Averages
+  Accelerate Data-Driven Methods*, arXiv:2511.17772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -521,12 +526,6 @@ open scoped Matrix.Norms.Frobenius
 
 variable {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p]
 
-private lemma frobenius_norm_sq_eq_sum_norm_sq (M : Matrix m p 𝕜) :
-    ‖M‖ ^ 2 = ∑ i : m, ∑ j : p, ‖M i j‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
-  simp_rw [Real.rpow_two]
-
 /-- Squaring the diagonal square-root weight `diagonal (fun i ↦ (Real.sqrt (d i) : 𝕜))` recovers
 `diagonal (fun i ↦ (d i : 𝕜))` whenever `∀ i, 0 ≤ d i`. -/
 theorem diagonal_sqrt_mul_self [DecidableEq m] (d : m → ℝ) (hd : ∀ i, 0 ≤ d i) :
@@ -746,7 +745,8 @@ theorem re_trace_unitary_conjTranspose_mul_le_of_svd {M : Matrix ι ι 𝕜}
     RCLike.re (Wᴴ * M).trace ≤ ∑ i : ι, σ i := by
   let Z : Matrix ι ι 𝕜 := (U₂ : Matrix ι ι 𝕜)ᴴ * Wᴴ * (U₁ : Matrix ι ι 𝕜)
   have hZ : Z ∈ unitaryGroup ι 𝕜 :=
-    Submonoid.mul_mem _ (Submonoid.mul_mem _ (Unitary.star_mem U₂.2) (Unitary.star_mem hW)) U₁.2
+    Submonoid.mul_mem _ (Submonoid.mul_mem _ (Unitary.star_mem U₂.property)
+        (Unitary.star_mem hW)) U₁.property
   have htr : (Wᴴ * M).trace = (Z * diagonal (fun i ↦ (σ i : 𝕜))).trace := by
     rw [hSVD]
     calc (Wᴴ * ((U₁ : Matrix ι ι 𝕜) * diagonal (fun i ↦ (σ i : 𝕜)) * (U₂ : Matrix ι ι 𝕜)ᴴ)).trace
@@ -773,9 +773,9 @@ theorem re_trace_svd_unitary_conjTranspose_mul {M : Matrix ι ι 𝕜}
     (hSVD : M = (U₁ : Matrix ι ι 𝕜) * diagonal (fun i ↦ (σ i : 𝕜)) * (U₂ : Matrix ι ι 𝕜)ᴴ) :
     RCLike.re (((U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ)ᴴ * M).trace = ∑ i : ι, σ i := by
   have hU₁ : (U₁ : Matrix ι ι 𝕜)ᴴ * (U₁ : Matrix ι ι 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₁.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₁.property
   have hU₂ : (U₂ : Matrix ι ι 𝕜)ᴴ * (U₂ : Matrix ι ι 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₂.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₂.property
   have hprod : ((U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ)ᴴ * M =
       (U₂ : Matrix ι ι 𝕜) * diagonal (fun i ↦ (σ i : 𝕜)) * (U₂ : Matrix ι ι 𝕜)ᴴ := by
     rw [hSVD, conjTranspose_mul, conjTranspose_conjTranspose]
@@ -798,7 +798,7 @@ theorem frobenius_norm_sub_svd_unitary_le {M : Matrix ι ι 𝕜}
     {W : Matrix ι ι 𝕜} (hW : W ∈ unitaryGroup ι 𝕜) :
     ‖M - (U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ‖ ≤ ‖M - W‖ := by
   have hoptU : (U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ ∈ unitaryGroup ι 𝕜 :=
-    Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2)
+    Submonoid.mul_mem _ U₁.property (Unitary.star_mem U₂.property)
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [frobenius_norm_sub_unitary_sq M hoptU, frobenius_norm_sub_unitary_sq M hW,
     re_trace_svd_unitary_conjTranspose_mul hSVD]
@@ -810,7 +810,7 @@ theorem isLeast_frobenius_norm_sub_svd_unitary {M : Matrix ι ι 𝕜}
     (hSVD : M = (U₁ : Matrix ι ι 𝕜) * diagonal (fun i ↦ (σ i : 𝕜)) * (U₂ : Matrix ι ι 𝕜)ᴴ) :
     IsLeast ((fun W : Matrix ι ι 𝕜 ↦ ‖M - W‖) '' (unitaryGroup ι 𝕜 : Set (Matrix ι ι 𝕜)))
       ‖M - (U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ‖ :=
-  ⟨⟨_, Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2), rfl⟩,
+  ⟨⟨_, Submonoid.mul_mem _ U₁.property (Unitary.star_mem U₂.property), rfl⟩,
     fun _ ⟨_, hW, hEq⟩ ↦ hEq ▸ frobenius_norm_sub_svd_unitary_le hσ hSVD hW⟩
 
 /-- Exact Procrustes Frobenius error for an SVD-factored matrix:
@@ -831,7 +831,7 @@ theorem frobenius_norm_sub_svd_unitary_sq_eq {M : Matrix ι ι 𝕜}
       have hL : ∀ A : Matrix ι ι 𝕜, ‖(U₁ : Matrix ι ι 𝕜) * A‖ = ‖A‖ := fun A ↦
         (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
           have hu : (U₁ : Matrix ι ι 𝕜)ᴴ * (U₁ : Matrix ι ι 𝕜) = 1 := by
-            simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₁.2
+            simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₁.property
           rw [norm_sq_eq_re_inner (𝕜 := 𝕜), norm_sq_eq_re_inner (𝕜 := 𝕜),
             frobenius_inner_eq_trace_conjTranspose_mul,
             frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
@@ -840,7 +840,7 @@ theorem frobenius_norm_sub_svd_unitary_sq_eq {M : Matrix ι ι 𝕜}
         fun A ↦ (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
           have hu : ((star U₂ : unitaryGroup ι 𝕜) : Matrix ι ι 𝕜) *
               ((star U₂ : unitaryGroup ι 𝕜) : Matrix ι ι 𝕜)ᴴ = 1 := by
-            simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (star U₂).2
+            simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp (star U₂).property
           rw [norm_sq_eq_re_inner (𝕜 := 𝕜), norm_sq_eq_re_inner (𝕜 := 𝕜),
             frobenius_inner_eq_trace_conjTranspose_mul,
             frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
@@ -850,7 +850,7 @@ theorem frobenius_norm_sub_svd_unitary_sq_eq {M : Matrix ι ι 𝕜}
     rw [hnorm, frobenius_norm_diagonal, EuclideanSpace.norm_sq_eq]
     simp
   have hoptU : (U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ ∈ unitaryGroup ι 𝕜 :=
-    Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2)
+    Submonoid.mul_mem _ U₁.property (Unitary.star_mem U₂.property)
   rw [frobenius_norm_sub_unitary_sq M hoptU, hM, re_trace_svd_unitary_conjTranspose_mul hSVD]
   have hcard : (Fintype.card ι : ℝ) = ∑ _i : ι, (1 : ℝ) := by simp
   rw [hcard, ← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -869,9 +869,9 @@ theorem exists_unitaryGroup_isLeast_frobenius_norm_sub (M : Matrix ι ι 𝕜) :
   obtain ⟨U₁f, Vf, hMf⟩ := exists_unitary_mul_diagonal_mul_unitary Mf
   let U₂f : unitaryGroup (Fin (Fintype.card ι)) 𝕜 := star Vf
   let U₁ : unitaryGroup ι 𝕜 :=
-    ⟨(U₁f : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U₁f.2⟩
+    ⟨(U₁f : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U₁f.property⟩
   let U₂ : unitaryGroup ι 𝕜 :=
-    ⟨(U₂f : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U₂f.2⟩
+    ⟨(U₂f : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U₂f.property⟩
   let σ : ι → ℝ := fun i ↦ (toEuclideanLin Mf).singularValues (e i)
   have hσ : ∀ i, 0 ≤ σ i := fun i ↦ LinearMap.singularValues_nonneg _ _
   have hSVD : M = (U₁ : Matrix ι ι 𝕜) * diagonal (fun i ↦ (σ i : 𝕜)) * (U₂ : Matrix ι ι 𝕜)ᴴ := by
@@ -885,7 +885,7 @@ theorem exists_unitaryGroup_isLeast_frobenius_norm_sub (M : Matrix ι ι 𝕜) :
     rw [← hM_sub, hMf, ← submatrix_mul_equiv _ _ e e e, ← submatrix_mul_equiv _ _ e e e, hdiag,
       hV_eq]
   exact ⟨(U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ,
-    Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2),
+    Submonoid.mul_mem _ U₁.property (Unitary.star_mem U₂.property),
     isLeast_frobenius_norm_sub_svd_unitary hσ hSVD⟩
 
 end UnitaryProcrustes
@@ -1037,7 +1037,8 @@ theorem frobenius_norm_conj_sub_svd_le_of_isGramUnitary [RCLike 𝕜] [Fintype �
   intro K
   have hdet : IsUnit B.det := (isUnit_iff_isUnit_det B).mp hB
   have hK : IsGramUnitary G K :=
-    isGramUnitary_conj_unitary hG hB (Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2))
+    isGramUnitary_conj_unitary hG hB (Submonoid.mul_mem _ U₁.property
+        (Unitary.star_mem U₂.property))
   have hBK : B * K * B⁻¹ = (U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ := by
     calc B * (B⁻¹ * ((U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ) * B) * B⁻¹
         = (B * B⁻¹) * ((U₁ : Matrix ι ι 𝕜) * (U₂ : Matrix ι ι 𝕜)ᴴ) * (B * B⁻¹) := by
@@ -1065,7 +1066,8 @@ theorem isLeast_frobenius_norm_conj_sub_svd_of_isGramUnitary [RCLike 𝕜] [Fint
         ‖B * (Kref - K) * B⁻¹‖ := by
   intro K
   have hK : IsGramUnitary G K :=
-    isGramUnitary_conj_unitary hG hB (Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2))
+    isGramUnitary_conj_unitary hG hB (Submonoid.mul_mem _ U₁.property
+        (Unitary.star_mem U₂.property))
   refine ⟨hK, ⟨⟨K, hK, rfl⟩, ?_⟩⟩
   rintro _ ⟨W, hW, rfl⟩
   exact (frobenius_norm_conj_sub_svd_le_of_isGramUnitary hG hB Kref hσ hSVD hW).2
@@ -1226,7 +1228,8 @@ theorem exists_unitary_procrustes_fin_two :
   have hleast := isLeast_frobenius_norm_sub_svd_unitary hσ (M := M) (U₁ := U₁) (U₂ := U₂) rfl
   let U : Matrix (Fin 2) (Fin 2) ℝ :=
     (U₁ : Matrix (Fin 2) (Fin 2) ℝ) * (U₂ : Matrix (Fin 2) (Fin 2) ℝ)ᴴ
-  have hU : U ∈ unitaryGroup (Fin 2) ℝ := Submonoid.mul_mem _ U₁.2 (Unitary.star_mem U₂.2)
+  have hU : U ∈ unitaryGroup (Fin 2) ℝ :=
+      Submonoid.mul_mem _ U₁.property (Unitary.star_mem U₂.property)
   have hnorm_U : ‖M - U‖ = Real.sqrt 5 := by
     refine (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp ?_
     rw [frobenius_norm_sub_svd_unitary_sq_eq (M := M) (U₁ := U₁) (U₂ := U₂) (σ := σ) rfl,

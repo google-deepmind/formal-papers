@@ -56,6 +56,9 @@ symmetric channel, proved unconditionally under standard Lean axioms (`propext`,
   Hoboken, NJ, 2006. `doi:10.1002/047174882x`.
 * T. Richardson and R. Urbanke, *Modern Coding Theory*, Cambridge University Press, 2008.
   `doi:10.1017/cbo9780511791338`.
+* Jincheng Dai, Jinnan Piao, Kai Niu, *Progressive Rate-Filling: A Framework for Agile
+  Construction of Multilevel Polar-Coded Modulation*, arXiv:2011.10308 (2020) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -394,10 +397,10 @@ theorem polarMergeBits_notMem {N : ℕ} (A : Finset (Fin N)) (msg : A → ZMod 2
 def polarMergeBitsEquiv (N : ℕ) (A : Finset (Fin N)) :
     ((A → ZMod 2) × ({j : Fin N // j ∉ A} → ZMod 2)) ≃ (Fin N → ZMod 2) where
   toFun p := polarMergeBits A p.1 p.2
-  invFun u := (fun j ↦ u j.1, fun j ↦ u j.1)
+  invFun u := (fun j ↦ u j.val, fun j ↦ u j.val)
   left_inv := fun ⟨msg, frozen⟩ ↦
-    Prod.ext (funext fun j ↦ polarMergeBits_mem A msg frozen j.2)
-      (funext fun j ↦ polarMergeBits_notMem A msg frozen j.2)
+    Prod.ext (funext fun j ↦ polarMergeBits_mem A msg frozen j.property)
+      (funext fun j ↦ polarMergeBits_notMem A msg frozen j.property)
   right_inv u := funext fun j ↦ by
     by_cases hj : j ∈ A
     · exact polarMergeBits_mem A _ _ hj
@@ -419,7 +422,7 @@ namespace PaperLib.InformationTheory
 
 /-- Inverse evaluation of `polarMergeBitsEquiv N A`. -/
 theorem polarMergeBitsEquiv_symm_apply (N : ℕ) (A : Finset (Fin N)) (u : Fin N → ZMod 2) :
-    (polarMergeBitsEquiv N A).symm u = (fun j ↦ u j.1, fun j ↦ u j.1) := (rfl)
+    (polarMergeBitsEquiv N A).symm u = (fun j ↦ u j.val, fun j ↦ u j.val) := (rfl)
 
 end PaperLib.InformationTheory
 
@@ -444,7 +447,7 @@ def polarSCBlockCode {Z : Type*} (V : DiscreteChannel (ZMod 2) Z) (n : ℕ)
     ChannelBlockCode (ZMod 2) Z (2 ^ n) (2 ^ A.card) where
   encoder m := polarEncodeEquiv n (polarMergeBits A ((polarMsgEquiv A).symm m) frozen)
   decoder z :=
-    polarMsgEquiv A (fun j : A ↦ polarChannelSCDecode V n A (polarExtendFrozen A frozen) z j.1)
+    polarMsgEquiv A (fun j : A ↦ polarChannelSCDecode V n A (polarExtendFrozen A frozen) z j.val)
 
 private theorem polarSCBlockCode_indicator_le {Z : Type*} (V : DiscreteChannel (ZMod 2) Z) (n : ℕ)
     (A : Finset (Fin (2 ^ n))) (msg : A → ZMod 2)
@@ -467,7 +470,7 @@ private theorem polarSCBlockCode_indicator_le {Z : Type*} (V : DiscreteChannel (
       dsimp [polarSCBlockCode]
       congr 1
       funext j
-      rw [congrFun heq j.1, polarMergeBits_mem A msg frozen j.2]
+      rw [congrFun heq j.val, polarMergeBits_mem A msg frozen j.property]
     have hfrozen_u : ∀ i ∉ A, polarMergeBits A msg frozen i = polarExtendFrozen A frozen i :=
       fun i hi ↦ by rw [polarMergeBits_notMem A msg frozen hi]; simp [polarExtendFrozen, hi]
     rcases polarChannelSCDecode_ne_imp_exists_genie_error V n A (polarExtendFrozen A frozen) z
@@ -521,7 +524,7 @@ theorem mean_avgBlockError_polarSCBlockCode_le {Z : Type*} [Fintype Z]
     simp only [Equiv.symm_apply_apply, polarSCBlockCode]
     by_cases h :
         (polarMsgEquiv A
-          (fun j : A ↦ polarChannelSCDecode V n A (polarExtendFrozen A frozen) z j.1)) ≠
+          (fun j : A ↦ polarChannelSCDecode V n A (polarExtendFrozen A frozen) z j.val)) ≠
           polarMsgEquiv A msg <;> simp [h]
   rw [hrew]
   -- Step 2: Union-bound decoder failure by genie errors and reindex via `polarMergeBitsEquiv`.

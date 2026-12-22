@@ -52,8 +52,8 @@ private noncomputable def blockVec {n : ℕ}
     (q : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n))) :
     BlockIdx n → EuclideanSpace ℝ (Fin n)
   | Sum.inl i => q i
-  | Sum.inr (Sum.inl p) => (Real.sqrt 2)⁻¹ • (q p.1.1 + q p.1.2)
-  | Sum.inr (Sum.inr p) => (Real.sqrt 2)⁻¹ • (q p.1.1 - q p.1.2)
+  | Sum.inr (Sum.inl p) => (Real.sqrt 2)⁻¹ • (q p.val.1 + q p.val.2)
+  | Sum.inr (Sum.inr p) => (Real.sqrt 2)⁻¹ • (q p.val.1 - q p.val.2)
 
 private lemma norm_blockVec {n : ℕ}
     (q : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n))) (b : BlockIdx n) :
@@ -119,7 +119,7 @@ private lemma sum_blockVec_mul {n : ℕ} (hn : 0 < n)
   have hpair : ∀ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
       blockVec q (Sum.inr (Sum.inl p)) r * blockVec q (Sum.inr (Sum.inl p)) s +
       blockVec q (Sum.inr (Sum.inr p)) r * blockVec q (Sum.inr (Sum.inr p)) s =
-        q p.1.1 r * q p.1.1 s + q p.1.2 r * q p.1.2 s := fun ⟨(i, j), hij⟩ ↦ by
+        q p.val.1 r * q p.val.1 s + q p.val.2 r * q p.val.2 s := fun ⟨(i, j), hij⟩ ↦ by
     have h2 : (Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ = (2 : ℝ)⁻¹ := by
       rw [← mul_inv, Real.mul_self_sqrt two_pos.le]
     have hadd : ∀ t : Fin n, blockVec q (Sum.inr (Sum.inl ⟨(i, j), hij⟩)) t =
@@ -134,14 +134,14 @@ private lemma sum_blockVec_mul {n : ℕ} (hn : 0 < n)
       _ = (2 : ℝ)⁻¹ * (2 * (q i r * q i s + q j r * q j s)) := by rw [h2]; ring
       _ = q i r * q i s + q j r * q j s := by ring
   have hoff : ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-      (q p.1.1 r * q p.1.1 s + q p.1.2 r * q p.1.2 s) =
+      (q p.val.1 r * q p.val.1 s + q p.val.2 r * q p.val.2 s) =
         2 * ((n : ℝ) - 1) * ∑ i : Fin n, q i r * q i s := by
     have hsub_off : ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-        (q p.1.1 r * q p.1.1 s + q p.1.2 r * q p.1.2 s) =
+        (q p.val.1 r * q p.val.1 s + q p.val.2 r * q p.val.2 s) =
         ∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≠ p.2),
           (q p.1 r * q p.1 s + q p.2 r * q p.2 s) :=
-      Finset.sum_nbij (fun p ↦ p.1)
-        (fun p _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, p.2⟩)
+      Finset.sum_nbij (fun p ↦ p.val)
+        (fun p _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, p.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.1 hp).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -186,9 +186,9 @@ private lemma symm_matrix_block_decomp {n : ℕ}
     let E' : Fin n → Fin n → ℝ := fun i j ↦ ⟪q i, E.toEuclideanLin (q j)⟫_ℝ
     E r s = ∑ i : Fin n, E' i i * (q i r * q i s) +
       ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-        ((E' p.1.1 p.1.2 / 2) *
+        ((E' p.val.1 p.val.2 / 2) *
             (blockVec q (Sum.inr (Sum.inl p)) r * blockVec q (Sum.inr (Sum.inl p)) s) +
-          (-(E' p.1.1 p.1.2 / 2)) *
+          (-(E' p.val.1 p.val.2 / 2)) *
             (blockVec q (Sum.inr (Sum.inr p)) r * blockVec q (Sum.inr (Sum.inr p)) s)) := by
   intro E'
   have hE'_symm : ∀ i j, E' i j = E' j i := fun i j ↦ by
@@ -199,11 +199,12 @@ private lemma symm_matrix_block_decomp {n : ℕ}
     conv_lhs => rw [← hE.eq]
     rw [Matrix.vecMul_transpose]
   have hdiff : ∀ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-      (E' p.1.1 p.1.2 / 2) *
+      (E' p.val.1 p.val.2 / 2) *
           (blockVec q (Sum.inr (Sum.inl p)) r * blockVec q (Sum.inr (Sum.inl p)) s) +
-        (-(E' p.1.1 p.1.2 / 2)) *
+        (-(E' p.val.1 p.val.2 / 2)) *
           (blockVec q (Sum.inr (Sum.inr p)) r * blockVec q (Sum.inr (Sum.inr p)) s) =
-      (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s + q p.1.2 r * q p.1.1 s) := fun ⟨(i, j), _⟩ ↦ by
+      (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s + q p.val.2 r * q p.val.1 s) :=
+          fun ⟨(i, j), _⟩ ↦ by
     have h2 : (Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ = (2 : ℝ)⁻¹ := by
       rw [← mul_inv, Real.mul_self_sqrt two_pos.le]
     have hadd : ∀ t : Fin n, blockVec q (Sum.inr (Sum.inl ⟨(i, j), ‹i ≠ j›⟩)) t =
@@ -221,12 +222,13 @@ private lemma symm_matrix_block_decomp {n : ℕ}
       _ = (E' i j / 2) * (q i r * q j s + q j r * q i s) := by ring
   rw [Finset.sum_congr rfl fun p _ ↦ hdiff p]
   have hoff : ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-      (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s + q p.1.2 r * q p.1.1 s) =
-      ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 }, E' p.1.1 p.1.2 * (q p.1.1 r * q p.1.2 s) := by
+      (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s + q p.val.2 r * q p.val.1 s) =
+      ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 }, E' p.val.1 p.val.2 *
+          (q p.val.1 r * q p.val.2 s) := by
     have hswap : ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-        (E' p.1.1 p.1.2 / 2) * (q p.1.2 r * q p.1.1 s) =
+        (E' p.val.1 p.val.2 / 2) * (q p.val.2 r * q p.val.1 s) =
         ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-          (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s) := by
+          (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s) := by
       let e : { p : Fin n × Fin n // p.1 ≠ p.2 } ≃ { p : Fin n × Fin n // p.1 ≠ p.2 } :=
         { toFun := fun ⟨(i, j), h⟩ ↦ ⟨(j, i), h.symm⟩
           invFun := fun ⟨(i, j), h⟩ ↦ ⟨(j, i), h.symm⟩
@@ -236,32 +238,32 @@ private lemma symm_matrix_block_decomp {n : ℕ}
       refine Finset.sum_congr rfl fun ⟨(i, j), _⟩ _ ↦ ?_
       dsimp [e]; rw [hE'_symm j i]
     calc ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-          (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s + q p.1.2 r * q p.1.1 s)
+          (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s + q p.val.2 r * q p.val.1 s)
         = ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-            ((E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s) +
-              (E' p.1.1 p.1.2 / 2) * (q p.1.2 r * q p.1.1 s)) := by
+            ((E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s) +
+              (E' p.val.1 p.val.2 / 2) * (q p.val.2 r * q p.val.1 s)) := by
             refine Finset.sum_congr rfl fun _ _ ↦ by ring
       _ = (∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-            (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s)) +
+            (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s)) +
           (∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-            (E' p.1.1 p.1.2 / 2) * (q p.1.2 r * q p.1.1 s)) := Finset.sum_add_distrib
+            (E' p.val.1 p.val.2 / 2) * (q p.val.2 r * q p.val.1 s)) := Finset.sum_add_distrib
       _ = ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-            ((E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s) +
-              (E' p.1.1 p.1.2 / 2) * (q p.1.1 r * q p.1.2 s)) := by
+            ((E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s) +
+              (E' p.val.1 p.val.2 / 2) * (q p.val.1 r * q p.val.2 s)) := by
             rw [hswap, ← Finset.sum_add_distrib]
       _ = ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-            E' p.1.1 p.1.2 * (q p.1.1 r * q p.1.2 s) :=
+            E' p.val.1 p.val.2 * (q p.val.1 r * q p.val.2 s) :=
             Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hoff]
   have hcombine : ∑ i : Fin n, E' i i * (q i r * q i s) +
-      ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 }, E' p.1.1 p.1.2 * (q p.1.1 r * q p.1.2 s) =
+      ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 }, E' p.val.1 p.val.2 * (q p.val.1 r * q p.val.2 s) =
       ∑ i : Fin n, ∑ j : Fin n, E' i j * (q i r * q j s) := by
     have hsub_off : ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-        E' p.1.1 p.1.2 * (q p.1.1 r * q p.1.2 s) =
+        E' p.val.1 p.val.2 * (q p.val.1 r * q p.val.2 s) =
         ∑ p ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 ≠ p.2),
           E' p.1 p.2 * (q p.1 r * q p.2 s) :=
-      Finset.sum_nbij (fun p ↦ p.1)
-        (fun p _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, p.2⟩)
+      Finset.sum_nbij (fun p ↦ p.val)
+        (fun p _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, p.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.1 hp).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -434,19 +436,19 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
     exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
       isOpen_lt (((hcont_entry i j).sub continuous_const).abs) continuous_const
   have hU_mem : ∀ P, P ∈ U P := fun P i j ↦ by simp [hη_pos]
-  obtain ⟨S, hS_cov⟩ := hK_cpt.elim_finite_subcover (fun P : K ↦ U P.1)
-    (fun P ↦ hU_open P.1) (fun P hP ↦ mem_iUnion.2 ⟨⟨P, hP⟩, hU_mem P⟩)
+  obtain ⟨S, hS_cov⟩ := hK_cpt.elim_finite_subcover (fun P : K ↦ U P.val)
+    (fun P ↦ hU_open P.val) (fun P hP ↦ mem_iUnion.2 ⟨⟨P, hP⟩, hU_mem P⟩)
   -- Build `M = S.card + 1` blocks: block `0` is the standard orthonormal basis; blocks `1..S.card`
   -- are the eigenbases of matrices in `S`.
   let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let M : ℕ := S.card + 1
   have hM_pos : 0 < M := Nat.succ_pos _
   have hM_cast : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.2 hM_pos
-  let center (k : Fin S.card) : Matrix (Fin n) (Fin n) ℝ := (eS k).1.1
-  have hcenter_mem : ∀ k : Fin S.card, center k ∈ K := fun k ↦ (eS k).1.2
+  let center (k : Fin S.card) : Matrix (Fin n) (Fin n) ℝ := (eS k).val.val
+  have hcenter_mem : ∀ k : Fin S.card, center k ∈ K := fun k ↦ (eS k).val.property
   let basisBlock : Fin M → OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) := fun m ↦
-    if hm : m.1 = 0 then EuclideanSpace.basisFun (Fin n) ℝ
-    else (Matrix.isHermitian_iff_isSymm.2 (hcenter_mem ⟨m.1 - 1, by omega⟩).1).eigenvectorBasis
+    if hm : m.val = 0 then EuclideanSpace.basisFun (Fin n) ℝ
+    else (Matrix.isHermitian_iff_isSymm.2 (hcenter_mem ⟨m.val - 1, by omega⟩).1).eigenvectorBasis
   let Idx := Fin M × BlockIdx n
   let eIdx : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
   let N : ℕ := Fintype.card Idx
@@ -505,21 +507,21 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
         rw [h1]; linarith [hPhi v, mul_nonneg (by positivity : 0 ≤ lam / 2) (sq_nonneg ‖v‖)]
     obtain ⟨Pk, hPk_S, hPk_U⟩ := mem_iUnion₂.1 (hS_cov hPflat_mem)
     let k0 : Fin S.card := eS.symm ⟨Pk, hPk_S⟩
-    have hcenter_k0 : center k0 = Pk.1 := by simp [center, k0]
-    let m0 : Fin M := ⟨k0.1 + 1, by omega⟩
-    have hm0_ne : m0.1 ≠ 0 := Nat.succ_ne_zero _
+    have hcenter_k0 : center k0 = Pk.val := by simp [center, k0]
+    let m0 : Fin M := ⟨k0.val + 1, by omega⟩
+    have hm0_ne : m0.val ≠ 0 := Nat.succ_ne_zero _
     let hPk_herm : (center k0).IsHermitian :=
       Matrix.isHermitian_iff_isSymm.2 (hcenter_mem k0).1
     let q0 : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) := basisBlock m0
     have hq0_eq : q0 = hPk_herm.eigenvectorBasis := by
       dsimp only [q0, basisBlock]
       simp only [hm0_ne, ↓reduceDIte]
-    let E : Matrix (Fin n) (Fin n) ℝ := Pflat - Pk.1
+    let E : Matrix (Fin n) (Fin n) ℝ := Pflat - Pk.val
     have hE_symm : E.IsSymm := by
       ext i j
       simp only [E, Matrix.transpose_apply, Matrix.sub_apply]
       have h1 := congrFun (congrFun hPflat_mem.1.eq j) i
-      have h2 := congrFun (congrFun Pk.2.1.eq j) i
+      have h2 := congrFun (congrFun Pk.property.1.eq j) i
       simp only [Matrix.transpose_apply] at h1 h2
       rw [h1, h2]
     let E' : Fin n → Fin n → ℝ := fun i j ↦ ⟪q0 i, E.toEuclideanLin (q0 j)⟫_ℝ
@@ -565,7 +567,7 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
       rw [hv, one_pow, mul_one, hqv] at hlo hhi
       exact ⟨hlo, hhi⟩
     have hPk_decomp : ∀ r s : Fin n,
-        Pk.1 r s = ∑ i : Fin n, hPk_herm.eigenvalues i * (q0 i r * q0 i s) := fun r s ↦ by
+        Pk.val r s = ∑ i : Fin n, hPk_herm.eigenvalues i * (q0 i r * q0 i s) := fun r s ↦ by
       rw [← hcenter_k0]
       let er : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single r 1
       let es : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
@@ -603,8 +605,8 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
     -- Define the extra block-`m0` weights and uniform background weight `β_min`.
     let wExtra : BlockIdx n → ℝ
       | Sum.inl i => hPk_herm.eigenvalues i + E' i i + δ
-      | Sum.inr (Sum.inl p) => E' p.1.1 p.1.2 / 2 + δ
-      | Sum.inr (Sum.inr p) => -(E' p.1.1 p.1.2 / 2) + δ
+      | Sum.inr (Sum.inl p) => E' p.val.1 p.val.2 / 2 + δ
+      | Sum.inr (Sum.inr p) => -(E' p.val.1 p.val.2 / 2) + δ
     have hwExtra_nn : ∀ b : BlockIdx n, 0 ≤ wExtra b := fun b ↦ by
       match b with
       | Sum.inl i =>
@@ -701,9 +703,9 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
             (∑ i : Fin n, hPk_herm.eigenvalues i * (q0 i r * q0 i s)) +
             (∑ i : Fin n, E' i i * (q0 i r * q0 i s) +
               ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-                ((E' p.1.1 p.1.2 / 2) *
+                ((E' p.val.1 p.val.2 / 2) *
                     (blockVec q0 (Sum.inr (Sum.inl p)) r * blockVec q0 (Sum.inr (Sum.inl p)) s) +
-                  (-(E' p.1.1 p.1.2 / 2)) *
+                  (-(E' p.val.1 p.val.2 / 2)) *
                     (blockVec q0 (Sum.inr (Sum.inr p)) r *
                       blockVec q0 (Sum.inr (Sum.inr p)) s))) +
             ∑ b : BlockIdx n, δ * (blockVec q0 b r * blockVec q0 b s) := by
@@ -714,17 +716,17 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
           dsimp only [wExtra]
           change (∑ i : Fin n, (hPk_herm.eigenvalues i + E' i i + δ) * (q0 i r * q0 i s)) +
             ((∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-                (E' p.1.1 p.1.2 / 2 + δ) *
+                (E' p.val.1 p.val.2 / 2 + δ) *
                   (blockVec q0 (Sum.inr (Sum.inl p)) r * blockVec q0 (Sum.inr (Sum.inl p)) s)) +
               (∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-                (-(E' p.1.1 p.1.2 / 2) + δ) *
+                (-(E' p.val.1 p.val.2 / 2) + δ) *
                   (blockVec q0 (Sum.inr (Sum.inr p)) r * blockVec q0 (Sum.inr (Sum.inr p)) s))) =
             (∑ i : Fin n, hPk_herm.eigenvalues i * (q0 i r * q0 i s)) +
             (∑ i : Fin n, E' i i * (q0 i r * q0 i s) +
               ∑ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-                ((E' p.1.1 p.1.2 / 2) *
+                ((E' p.val.1 p.val.2 / 2) *
                     (blockVec q0 (Sum.inr (Sum.inl p)) r * blockVec q0 (Sum.inr (Sum.inl p)) s) +
-                  (-(E' p.1.1 p.1.2 / 2)) *
+                  (-(E' p.val.1 p.val.2 / 2)) *
                     (blockVec q0 (Sum.inr (Sum.inr p)) r *
                       blockVec q0 (Sum.inr (Sum.inr p)) s))) +
             ((∑ i : Fin n, δ * (q0 i r * q0 i s)) +
@@ -737,7 +739,7 @@ theorem exists_finite_directions_decomp {n : ℕ} (hn : 0 < n) {lam Lam : ℝ}
           simp_rw [add_mul, Finset.sum_add_distrib]
           ring
         rw [hsub, ← hPk_decomp r s, ← symm_matrix_block_decomp q0 hE_symm r s, hsum_δ]
-        have : Pk.1 r s + E r s = Pflat r s := by simp [E]
+        have : Pk.val r s + E r s = Pflat r s := by simp [E]
         linarith
       rw [hbg, hextra]
       simp only [Pflat, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]

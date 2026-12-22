@@ -797,7 +797,7 @@ theorem nontrivial_spec_localizationAway_six_int :
   let e := PrimeSpectrum.localizationAwayHomeomorphBasicOpen (Localization.Away (6 : ℤ)) (6 : ℤ)
   refine ⟨e.symm q₀, e.symm q₅, fun h ↦ ?_⟩
   have hIdeal : (⊥ : Ideal ℤ) = Ideal.span {(5 : ℤ)} :=
-    congrArg (fun x : PrimeSpectrum.basicOpen (6 : ℤ) ↦ x.1.asIdeal) (e.symm.injective h)
+    congrArg (fun x : PrimeSpectrum.basicOpen (6 : ℤ) ↦ x.val.asIdeal) (e.symm.injective h)
   exact absurd (Ideal.mem_bot.mp (hIdeal.symm ▸ Ideal.mem_span_singleton_self (5 : ℤ))) (by decide)
 
 private lemma isLocalizationAway_two_mul_three_six_int :

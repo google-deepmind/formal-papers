@@ -31,6 +31,11 @@ primal superharmonic vector under strictly positive initial weights.
   `ProbabilityTheory.bellman_strong_lp_duality`,
   `ProbabilityTheory.eq_optValue_of_optBellmanOp_le_of_sum_eq`: primal and dual LP attainment,
   strong Bellman LP duality, and strict-weight uniqueness of `optValue`.
+
+## References
+
+* Jiacai Liu, Jinchi Chen, Ke Wei, *On the Linear Convergence of Policy Gradient under Hadamard
+  Parameterization*, arXiv:2305.19575 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ lemma ofLp_occupancyAdjointLp (γ : ℝ) (μ : S → ℝ) (π : S → PMF A) (x 
 theorem contractingWith_occupancyAdjointLp {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (μ : S → ℝ) (π : S → PMF A) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) (occupancyAdjointLp P γ μ π) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_one.mp hγ₁, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   change dist (occupancyAdjointLp P γ μ π x) (occupancyAdjointLp P γ μ π y) ≤ γ * dist x y
   rw [dist_eq_norm, dist_eq_norm, PiLp.norm_eq_of_L1, PiLp.norm_eq_of_L1]
   simpa only [PiLp.sub_apply, ofLp_occupancyAdjointLp, Real.norm_eq_abs] using

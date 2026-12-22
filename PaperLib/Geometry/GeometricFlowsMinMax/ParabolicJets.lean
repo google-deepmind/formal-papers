@@ -132,7 +132,7 @@ def HolderSpace.compLipSlab {E W Y : Type*} [NormedAddCommGroup E]
     HolderSpace α (slab (E := E) t₀ t₁) Y :=
   let bcf : slab (E := E) t₀ t₁ →ᵇ Y := BoundedContinuousFunction.ofNormedAddCommGroup
     (fun p ↦ G ((p : ParabolicSpaceTime E).space, Z p))
-    (hK.continuous.comp ((continuous_space.comp continuous_subtype_val).prodMk Z.continuous))
+    (hK.continuous.comp ((continuous_space.comp continuous_subtypeVal).prodMk Z.continuous))
     M
     (fun p ↦ hM _)
   have hM0 : 0 ≤ M := by
@@ -296,40 +296,21 @@ theorem exists_deriv_compCompactSupportContDiffSlab {E W : Type*} [NormedAddComm
     simpa only [Function.comp_def, HolderSpace.compCompactSupportContDiffSlab_apply,
       space_slabMk, zero_smul, add_zero, heq] using hcomp
 
-private theorem hasCompactSupport_iteratedFDeriv {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
-    (hf : HasCompactSupport f) : ∀ k : ℕ, HasCompactSupport (iteratedFDeriv ℝ k f)
-  | 0 => by
-    refine HasCompactSupport.of_support_subset_isCompact hf fun x hx ↦ ?_
-    refine subset_tsupport f ?_
-    intro h0
-    apply hx
-    ext m
-    simp [iteratedFDeriv_zero_apply, h0]
-  | k + 1 => by
-    have ih := hasCompactSupport_iteratedFDeriv hf k
-    have hd := ih.fderiv ℝ
-    refine HasCompactSupport.of_support_subset_isCompact hd fun x hx ↦ ?_
-    refine subset_tsupport (fderiv ℝ (iteratedFDeriv ℝ k f)) ?_
-    intro h0
-    apply hx
-    rw [iteratedFDeriv_succ_eq_comp_left, Function.comp_apply, h0, map_zero]
-
 /-- A compactly supported `C^{k+1}` function belongs to `CkHolderSpace k α E F` (`α ≤ 1`). -/
 def CkHolderSpace.ofCompactSupportContDiff {k : ℕ} {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (hα : α ≤ 1) {f : E → F}
     (hf : ContDiff ℝ (k + 1) f) (hsupp : HasCompactSupport f) : CkHolderSpace k α E F :=
   CkHolderSpace.ofContDiff f (hf.of_le (by norm_cast; omega))
     (fun i hi ↦
-      (hasCompactSupport_iteratedFDeriv hsupp i).exists_bound_of_continuous
+      (hsupp.iteratedFDeriv i).exists_bound_of_continuous
         (hf.continuous_iteratedFDeriv (by exact_mod_cast Nat.le_succ_of_le hi)))
     (by
       have hk1 : ContDiff ℝ 1 (_root_.iteratedFDeriv ℝ k f) :=
         hf.iteratedFDeriv_right (m := 1) (by rw [add_comm])
       have h := (HolderSpace.ofCompactSupportContDiff hα hk1
-        (hasCompactSupport_iteratedFDeriv hsupp k)).memHolder
+        (hsupp.iteratedFDeriv k)).memHolder
       have heq : ((HolderSpace.ofCompactSupportContDiff hα hk1
-          (hasCompactSupport_iteratedFDeriv hsupp k)).toBoundedContinuousFunction :
+          (hsupp.iteratedFDeriv k)).toBoundedContinuousFunction :
             E → E [×k]→L[ℝ] F) = _root_.iteratedFDeriv ℝ k f :=
         funext fun x ↦ by
           rw [HolderSpace.toBoundedContinuousFunction_apply,
@@ -586,7 +567,7 @@ theorem hasFDerivWithinAt_of_continuous_partials_prod_Icc {n : ℕ} {G : Type*}
       have hmemU : p k.castSucc + r • EuclideanSpace.single k 1 ∈ U := by
         apply hball
         rw [Metric.mem_ball, dist_eq_norm]
-        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.2⟩ r k.2 hr).trans_lt
+        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.isLt⟩ r k.isLt hr).trans_lt
           (hdist_y.trans_le ((min_le_left _ _).trans (by linarith)))
       have h0 := hdx k (p k.castSucc + r • EuclideanSpace.single k 1) hmemU t htI
       have hlin : HasDerivAt (fun u : ℝ ↦ u - r) 1 r := by
@@ -609,13 +590,13 @@ theorem hasFDerivWithinAt_of_continuous_partials_prod_Icc {n : ℕ} {G : Type*}
       have hmemU : p k.castSucc + r • EuclideanSpace.single k 1 ∈ U := by
         apply hball
         rw [Metric.mem_ball, dist_eq_norm]
-        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.2⟩ r k.2 hr).trans_lt
+        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.isLt⟩ r k.isLt hr).trans_lt
           (hdist_y.trans_le ((min_le_left _ _).trans (by linarith)))
       have hdist_r : dist (p k.castSucc + r • EuclideanSpace.single k 1, t) (x, t) < δ₁ := by
         rw [Prod.dist_eq, dist_self, max_lt_iff]
         refine ⟨?_, hδ₁⟩
         rw [dist_eq_norm]
-        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.2⟩ r k.2 hr).trans_lt
+        exact (hp_norm ⟨k, Nat.lt_succ_of_lt k.isLt⟩ r k.isLt hr).trans_lt
           (hdist_y.trans_le ((min_le_right _ _).trans (by linarith)))
       exact ((hδ₁_spec ⟨Metric.mem_ball.2 hdist_r, hmemU, htI⟩).2 k).le
     have hmv := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hd_all hbd (convex_uIcc 0 (v k))
@@ -633,7 +614,7 @@ theorem hasFDerivWithinAt_of_continuous_partials_prod_Icc {n : ℕ} {G : Type*}
   have hpn : p (Fin.last n) = y := by
     simp only [p, Fin.val_last]
     have hfilt : Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < n) = Finset.univ :=
-      Finset.filter_true_of_mem fun j _ ↦ j.2
+      Finset.filter_true_of_mem fun j _ ↦ j.isLt
     rw [hfilt]
     have hv_sum : ∑ j : Fin n, v j • EuclideanSpace.single j (1 : ℝ) = v := by
       ext i
@@ -670,7 +651,7 @@ theorem hasFDerivWithinAt_of_continuous_partials_prod_Icc {n : ℕ} {G : Type*}
         abel
     have hfull := haux n le_rfl
     have hfilt : Finset.univ.filter (fun k : Fin n ↦ (k : ℕ) < n) = Finset.univ :=
-      Finset.filter_true_of_mem fun k _ ↦ k.2
+      Finset.filter_true_of_mem fun k _ ↦ k.isLt
     rw [hfilt] at hfull
     rw [← hpn, ← hp0]
     exact hfull.symm
@@ -818,7 +799,7 @@ variable {n : ℕ} {ι_sys : Type*} [Fintype ι_sys]
 /-- Continuous linear truncation `SpatialJet (m + 1) →L[ℝ] SpatialJet m`. -/
 def jetTruncL (m : ℕ) : SpatialJet n ι_sys (m + 1) →L[ℝ] SpatialJet n ι_sys m :=
   LinearMap.toContinuousLinearMap
-    { toFun J s k γ := J ⟨s, Nat.lt_succ_of_lt s.2⟩ k γ
+    { toFun J s k γ := J ⟨s, Nat.lt_succ_of_lt s.isLt⟩ k γ
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
 
@@ -826,7 +807,7 @@ def jetTruncL (m : ℕ) : SpatialJet n ι_sys (m + 1) →L[ℝ] SpatialJet n ι_
 corresponding to differentiating in direction `e_i`. -/
 def jetShiftL (i : Fin n) (m : ℕ) : SpatialJet n ι_sys (m + 1) →L[ℝ] SpatialJet n ι_sys m :=
   LinearMap.toContinuousLinearMap
-    { toFun J s k γ := J ⟨(s : ℕ) + 1, Nat.succ_lt_succ s.2⟩ k (Fin.cons i γ)
+    { toFun J s k γ := J ⟨(s : ℕ) + 1, Nat.succ_lt_succ s.isLt⟩ k (Fin.cons i γ)
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
 
@@ -856,13 +837,13 @@ def jetCoordL {m : ℕ} (s : Fin (m + 1)) (k : ι_sys) (γ : Fin s → Fin n) :
 @[simp]
 theorem jetTruncL_apply (m : ℕ) (J : SpatialJet n ι_sys (m + 1)) (s : Fin (m + 1))
     (k : ι_sys) (γ : Fin s → Fin n) :
-    jetTruncL m J s k γ = J ⟨s, Nat.lt_succ_of_lt s.2⟩ k γ := by
+    jetTruncL m J s k γ = J ⟨s, Nat.lt_succ_of_lt s.isLt⟩ k γ := by
   unfold jetTruncL; rfl
 
 @[simp]
 theorem jetShiftL_apply (i : Fin n) (m : ℕ) (J : SpatialJet n ι_sys (m + 1)) (s : Fin (m + 1))
     (k : ι_sys) (γ : Fin s → Fin n) :
-    jetShiftL i m J s k γ = J ⟨(s : ℕ) + 1, Nat.succ_lt_succ s.2⟩ k (Fin.cons i γ) := by
+    jetShiftL i m J s k γ = J ⟨(s : ℕ) + 1, Nat.succ_lt_succ s.isLt⟩ k (Fin.cons i γ) := by
   unfold jetShiftL; rfl
 
 @[simp]
@@ -1066,7 +1047,7 @@ omit [Fintype ι_sys] in
 difference quotients in direction `v` converge in `C^{2,β}` (`0 < β < α ≤ 1`) to
 `fderiv ℝ g₀ · v`. -/
 theorem tendsto_diffQuotCk_of_compactSupport_contDiff
-    {α β : ℝ≥0} (hβ0 : 0 < β) (hβα : β < α) (hα1 : α ≤ 1)
+    {α β : ℝ≥0} (_hβ0 : 0 < β) (hβα : β < α) (hα1 : α ≤ 1)
     {g₀ : EuclideanSpace ℝ (Fin n) → ℝ}
     (hg₀_cd : ContDiff ℝ ∞ g₀) (hg₀_supp : HasCompactSupport g₀)
     (v : EuclideanSpace ℝ (Fin n)) :
@@ -1078,17 +1059,17 @@ theorem tendsto_diffQuotCk_of_compactSupport_contDiff
       (hg₀_supp.fderiv ℝ).comp_left (map_zero (ContinuousLinearMap.apply ℝ ℝ v))
     Tendsto
       (fun h : ℝ ↦
-        CkHolderSpace.embedL hβα.le (ne_of_gt (hβ0.trans hβα))
+        CkHolderSpace.inclusionL hβα.le
           (CkHolderSpace.diffQuotCk h v
             (CkHolderSpace.ofCompactSupportContDiff hα1 (hg₀_cd.of_le (by simp)) hg₀_supp)))
       (𝓝[≠] 0)
-      (𝓝 (CkHolderSpace.embedL hβα.le (ne_of_gt (hβ0.trans hβα))
+      (𝓝 (CkHolderSpace.inclusionL hβα.le
         (CkHolderSpace.ofCompactSupportContDiff (k := 2) hα1
           (hdg₀_cd.of_le (by simp)) hdg₀_supp))) := by
   intro dg₀ hdg₀_cd hdg₀_supp
   let dg_ck : CkHolderSpace 2 α (EuclideanSpace ℝ (Fin n)) ℝ :=
     CkHolderSpace.ofCompactSupportContDiff hα1 (hdg₀_cd.of_le (by simp)) hdg₀_supp
-  refine CkHolderSpace.tendsto_embedL_diffQuotCk hβα v _ dg_ck fun m x ↦ ?_
+  refine CkHolderSpace.tendsto_inclusionL_diffQuotCk hβα v _ dg_ck fun m x ↦ ?_
   have hcoe1 : (CkHolderSpace.ofCompactSupportContDiff (k := 2) hα1
       (hg₀_cd.of_le (by simp)) hg₀_supp : EuclideanSpace ℝ (Fin n) → ℝ) = g₀ :=
     funext fun y ↦ CkHolderSpace.ofCompactSupportContDiff_apply _ _ _ y

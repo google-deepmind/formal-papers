@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.Concentration.TalagrandConvex
+public import TauCeti.Probability.Quantile.Median
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Moments.Variance
 
@@ -23,7 +24,8 @@ for independent bounded-entry rectangular and symmetric matrices.
 
 ## Main declarations
 
-* `ProbabilityTheory.IsMedian`, `ProbabilityTheory.exists_isMedian`, and Gaussian layer-cake
+* `ProbabilityTheory.IsMedian` (bridging to `MeasureTheory.Measure.IsMedian` on the pushforward
+  law `μ.map Z`), `ProbabilityTheory.exists_isMedian`, and Gaussian layer-cake
   transfers (`integrable_of_gaussian_median_tail`, `memLp_two_of_gaussian_median_tail`,
   `abs_integral_sub_le_of_gaussian_median_tail`,
   `measureReal_abs_sub_integral_ge_le_of_gaussian_median_tail`,
@@ -39,6 +41,17 @@ for independent bounded-entry rectangular and symmetric matrices.
   certifiability and geometry.
 * Quasiconvex/concave/mean/variance/unit-cube/exponential-moment/certifiable/distance/random-matrix
   consequences of `talagrand_convexDist_concentration`.
+
+## References
+
+* Michel Talagrand, *Concentration of measure and isoperimetric inequalities in product spaces*,
+  Publications Mathématiques de l'IHÉS **81** (1995), 73–205.
+* Stéphane Boucheron, Gábor Lugosi, Pascal Massart, *Concentration Inequalities*,
+  Oxford University Press, Oxford (2013).
+* Michel Ledoux, *The Concentration of Measure Phenomenon*, Mathematical Surveys and Monographs
+  **89**, American Mathematical Society, Providence, RI (2001).
+* Roman Vershynin, *High-Dimensional Probability*, Cambridge Series in Statistical and
+  Probabilistic Mathematics **47**, Cambridge University Press, Cambridge (2018).
 -/
 
 public section
@@ -55,9 +68,11 @@ def symmOfUpperTri {ι : Type*} [LinearOrder ι] (x : {p : ι × ι // p.1 ≤ p
   fun i j ↦ if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (not_le.mp h).le⟩
 
 /-- Definitional unfolding of `Matrix.symmOfUpperTri`. -/
-theorem symmOfUpperTri_def {ι : Type*} [LinearOrder ι] (x : {p : ι × ι // p.1 ≤ p.2} → ℝ) :
+theorem symmOfUpperTri_def {ι : Type*} [LinearOrder ι]
+    (x : {p : ι × ι // p.1 ≤ p.2} → ℝ) :
     symmOfUpperTri x =
-      fun i j ↦ if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (not_le.mp h).le⟩ := by rfl
+      fun i j ↦ if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), (not_le.mp h).le⟩ := by
+  rfl
 
 /-- Evaluation of `Matrix.symmOfUpperTri` on upper-triangular and diagonal entries (`i ≤ j`). -/
 @[simp, grind =]
@@ -91,18 +106,37 @@ section MediansAndGaussianTransfers
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- A real number `M` is a median of `Z : Ω → ℝ` under `μ` if both `{ω | Z ω ≤ M}` and
-`{ω | M ≤ Z ω}` have `μ.real`-measure at least `1 / 2`. -/
+`{ω | M ≤ Z ω}` have `μ.real`-measure at least `1 / 2`. Whenever `Z` is `μ`-a.e.-measurable,
+this coincides with `MeasureTheory.Measure.IsMedian (μ.map Z) M`. -/
 def IsMedian (μ : Measure Ω) (Z : Ω → ℝ) (M : ℝ) : Prop :=
-  1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω}
+  (AEMeasurable Z μ → (μ.map Z).IsMedian M) ∧
+    (¬ AEMeasurable Z μ →
+      1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω})
+
+/-- Bridging lemma: for an a.e.-measurable random variable `Z`, `IsMedian μ Z M` is equivalent to
+`MeasureTheory.Measure.IsMedian (μ.map Z) M`. -/
+theorem isMedian_iff_map {μ : Measure Ω} {Z : Ω → ℝ} (hZ : AEMeasurable Z μ) {M : ℝ} :
+    IsMedian μ Z M ↔ (μ.map Z).IsMedian M :=
+  ⟨fun h ↦ h.1 hZ, fun hm ↦ ⟨fun _ ↦ hm, fun hna ↦ (hna hZ).elim⟩⟩
 
 /-- Definitional unfolding of `IsMedian`. -/
 theorem isMedian_def (μ : Measure Ω) (Z : Ω → ℝ) (M : ℝ) :
-    IsMedian μ Z M ↔ 1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω} := by rfl
+    IsMedian μ Z M ↔
+      1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω} := by
+  by_cases hZ : AEMeasurable Z μ
+  · rw [isMedian_iff_map hZ, MeasureTheory.Measure.isMedian_iff, Measure.real_def,
+      Measure.real_def, Measure.map_apply_of_aemeasurable hZ measurableSet_Iic,
+      Measure.map_apply_of_aemeasurable hZ measurableSet_Ici]
+    simp only [one_div]
+    rfl
+  · simp [IsMedian, hZ]
 
 /-- Unfolding characterization of `IsMedian`. -/
-@[simp, grind =]
+@[grind =]
 theorem isMedian_iff (μ : Measure Ω) (Z : Ω → ℝ) (M : ℝ) :
-    IsMedian μ Z M ↔ 1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω} := by rfl
+    IsMedian μ Z M ↔
+      1 / 2 ≤ μ.real {ω | Z ω ≤ M} ∧ 1 / 2 ≤ μ.real {ω | M ≤ Z ω} :=
+  isMedian_def μ Z M
 
 /-- Negation sends medians of `Z` to negated medians of `-Z`. -/
 theorem isMedian_neg (μ : Measure Ω) (Z : Ω → ℝ) (M : ℝ) :
@@ -114,74 +148,24 @@ theorem isMedian_const_add (μ : Measure Ω) (Z : Ω → ℝ) (c M : ℝ) :
     IsMedian μ (fun ω ↦ c + Z ω) (c + M) ↔ IsMedian μ Z M := by
   simp only [isMedian_iff, add_le_add_iff_left]
 
-/-- Every measurable real-valued random variable on a probability space admits a median, given by
-`sInf {m | 1 / 2 ≤ μ.real {ω | Z ω ≤ m}}`. -/
-theorem exists_isMedian (μ : Measure Ω) [IsProbabilityMeasure μ] {Z : Ω → ℝ} (hZ : Measurable Z) :
-    ∃ M : ℝ, IsMedian μ Z M := by
-  let S : Set ℝ := {m : ℝ | 1 / 2 ≤ μ.real {ω | Z ω ≤ m}}
-  have ht_u : ∀ (F : ℕ → Set Ω), Monotone F →
-      Filter.Tendsto (fun n ↦ μ.real (F n)) Filter.atTop (nhds (μ.real (⋃ n, F n))) :=
-    fun _ hF ↦ (ENNReal.continuousAt_toReal (measure_ne_top μ _)).tendsto.comp
-      (tendsto_measure_iUnion_atTop hF)
-  have ht_i : ∀ (G : ℕ → Set Ω), (∀ n, MeasurableSet (G n)) → Antitone G →
-      Filter.Tendsto (fun n ↦ μ.real (G n)) Filter.atTop (nhds (μ.real (⋂ n, G n))) :=
-    fun _ hGm hG ↦ (ENNReal.continuousAt_toReal (measure_ne_top μ _)).tendsto.comp
-      (tendsto_measure_iInter_atTop (fun n ↦ (hGm n).nullMeasurableSet) hG ⟨0, measure_ne_top μ _⟩)
-  have hS_ne : S.Nonempty := by
-    have ht := ht_u (fun n ↦ {ω | Z ω ≤ (n : ℝ)}) fun _ _ hmn _ hω ↦
-      show Z _ ≤ _ from le_trans hω (by exact_mod_cast hmn)
-    rw [show (⋃ n : ℕ, {ω | Z ω ≤ (n : ℝ)}) = Set.univ by ext ω; simp [exists_nat_ge],
-      probReal_univ] at ht
-    obtain ⟨N, hN⟩ := (ht.eventually (Ioi_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1))).exists
-    exact ⟨(N : ℝ), le_of_lt hN⟩
-  have hS_bdd : BddBelow S := by
-    have ht := ht_i (fun n ↦ {ω | Z ω ≤ -(n : ℝ)}) (fun _ ↦ measurableSet_le hZ measurable_const)
-      fun _ _ hmn _ hω ↦ show Z _ ≤ _ from le_trans hω (neg_le_neg (by exact_mod_cast hmn))
-    rw [show (⋂ n : ℕ, {ω | Z ω ≤ -(n : ℝ)}) = ∅ by
-      ext ω; simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false, not_forall,
-        Set.mem_ofPred_eq, not_le]; obtain ⟨n, hn⟩ := exists_nat_gt (-Z ω); exact ⟨n, by linarith⟩,
-      measureReal_empty] at ht
-    obtain ⟨N, hN⟩ := (ht.eventually (Iio_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).exists
-    refine ⟨-(N : ℝ), fun m hm ↦ ?_⟩
-    by_contra hlt; push Not at hlt
-    have hle : μ.real {ω | Z ω ≤ m} ≤ μ.real {ω | Z ω ≤ -(N : ℝ)} :=
-      measureReal_mono fun _ hω ↦ show Z _ ≤ _ from le_trans hω hlt.le
-    linarith [show (1 / 2 : ℝ) ≤ μ.real {ω | Z ω ≤ m} from hm]
-  have hinv : ∀ {m n : ℕ}, m ≤ n → (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) :=
-    fun hmn ↦ one_div_le_one_div_of_le (by positivity) (by gcongr)
-  refine ⟨sInf S, ?_, ?_⟩
-  · have ht := ht_i (fun n ↦ {ω | Z ω ≤ sInf S + 1 / ((n : ℝ) + 1)})
-      (fun _ ↦ measurableSet_le hZ measurable_const) fun _ _ hmn _ hω ↦
-        show Z _ ≤ _ from le_trans hω (by linarith [hinv hmn])
-    rw [show (⋂ n : ℕ, {ω | Z ω ≤ sInf S + 1 / ((n : ℝ) + 1)}) = {ω | Z ω ≤ sInf S} by
-      ext ω; simp only [Set.mem_iInter, Set.mem_ofPred_eq]
-      refine ⟨fun h ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_,
-        fun h n ↦ by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]⟩
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε; exact (h n).trans (by linarith)] at ht
-    refine ge_of_tendsto ht (Filter.Eventually.of_forall fun n ↦ ?_)
-    obtain ⟨m, hmS, hmlt⟩ := (csInf_lt_iff hS_bdd hS_ne).mp
-      (lt_add_of_pos_right (sInf S) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)))
-    exact (show (1 / 2 : ℝ) ≤ μ.real {ω | Z ω ≤ m} from hmS).trans
-      (measureReal_mono fun _ hω ↦ show Z _ ≤ _ from le_trans hω hmlt.le)
-  · have ht := ht_u (fun n ↦ {ω | Z ω ≤ sInf S - 1 / ((n : ℝ) + 1)}) fun _ _ hmn _ hω ↦
-      show Z _ ≤ _ from le_trans hω (by linarith [hinv hmn])
-    rw [show (⋃ n : ℕ, {ω | Z ω ≤ sInf S - 1 / ((n : ℝ) + 1)}) = {ω | Z ω < sInf S} by
-      ext ω; simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-      refine ⟨fun ⟨n, hn⟩ ↦ by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity],
-        fun hlt ↦ ?_⟩
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hlt); exact ⟨n, by linarith⟩] at ht
-    have hlt_le : μ.real {ω | Z ω < sInf S} ≤ 1 / 2 :=
-      le_of_tendsto ht (Filter.Eventually.of_forall fun n ↦ le_of_not_ge fun hmem ↦ by
-        linarith [csInf_le hS_bdd hmem, show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])
-    rw [show {ω | sInf S ≤ Z ω} = {ω | Z ω < sInf S}ᶜ by ext ω; simp,
-      probReal_compl_eq_one_sub (measurableSet_lt hZ measurable_const)]; linarith
+/-- Every measurable real-valued random variable on a probability space admits a median,
+given by `(μ.map Z).quantile 2⁻¹` via `MeasureTheory.Measure.isMedian_quantile_half`. -/
+theorem exists_isMedian (μ : Measure Ω) [IsProbabilityMeasure μ] {Z : Ω → ℝ}
+    (hZ : Measurable Z) : ∃ M : ℝ, IsMedian μ Z M := by
+  have : IsProbabilityMeasure (μ.map Z) :=
+    (Measure.isProbabilityMeasure_map_iff hZ.aemeasurable).mpr inferInstance
+  exact ⟨(μ.map Z).quantile 2⁻¹, (isMedian_iff_map hZ.aemeasurable).mpr
+    (Measure.isMedian_quantile_half (μ.map Z))⟩
 
 /-- Positive witness for `ProbabilityTheory.IsMedian` on `ℝ`: `1 / 2` is a median of `id` under
 the symmetric Bernoulli measure on `{0, 1}`. -/
-theorem isMedian_bernoulli_half_witness :
-    IsMedian ((1 / 2 : ℝ≥0∞) • Measure.dirac (0 : ℝ) + (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ))
+private theorem isMedian_bernoulli_half_witness :
+    IsMedian
+      ((1 / 2 : ℝ≥0∞) • Measure.dirac (0 : ℝ) +
+        (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ))
       id (1 / 2 : ℝ) := by
-  rw [isMedian_iff, show {x : ℝ | id x ≤ 1 / 2} = Set.Iic (1 / 2 : ℝ) from rfl,
+  rw [isMedian_iff,
+    show {x : ℝ | id x ≤ 1 / 2} = Set.Iic (1 / 2 : ℝ) from rfl,
     show {x : ℝ | 1 / 2 ≤ id x} = Set.Ici (1 / 2 : ℝ) from rfl]
   simp only [Measure.real, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, Measure.dirac_apply' _ measurableSet_Iic,
@@ -190,12 +174,15 @@ theorem isMedian_bernoulli_half_witness :
 
 /-- Negative witness for `ProbabilityTheory.IsMedian` on `ℝ`: `2` is not a median of `id` under
 the symmetric Bernoulli measure on `{0, 1}`. -/
-theorem not_isMedian_bernoulli_two_witness :
-    ¬ IsMedian ((1 / 2 : ℝ≥0∞) • Measure.dirac (0 : ℝ) + (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ))
+private theorem not_isMedian_bernoulli_two_witness :
+    ¬ IsMedian
+      ((1 / 2 : ℝ≥0∞) • Measure.dirac (0 : ℝ) +
+        (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ))
       id (2 : ℝ) := by
   intro h
   have hge : (1 / 2 : ℝ) ≤ ((1 / 2 : ℝ≥0∞) • Measure.dirac (0 : ℝ) +
-      (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ)).real (Set.Ici (2 : ℝ)) := h.2
+      (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ)).real (Set.Ici (2 : ℝ)) :=
+    ((isMedian_iff _ _ _).mp h).2
   simp only [Measure.real, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, Measure.dirac_apply' _ measurableSet_Ici, Set.indicator_apply, Set.mem_Ici] at hge
   norm_num at hge
@@ -205,7 +192,8 @@ private lemma lintegral_nonneg_le_of_gaussian_tail {P : Measure Ω} [IsProbabili
     (hv : 0 < v) (htail : ∀ s ≥ 0, P.real {ω | s ≤ g ω} ≤ C * Real.exp (-(s ^ 2) / v)) :
     ∫⁻ ω, ENNReal.ofReal (g ω) ∂P ≤ ENNReal.ofReal (C * Real.sqrt (Real.pi * v) / 2) := by
   rw [lintegral_eq_lintegral_meas_le P (Filter.Eventually.of_forall hg_nn) hg_meas.aemeasurable,
-    show C * Real.sqrt (Real.pi * v) / 2 = ∫ s in Set.Ioi (0 : ℝ), C * Real.exp (-(v⁻¹) * s ^ 2) by
+    show C * Real.sqrt (Real.pi * v) / 2 =
+        ∫ s in Set.Ioi (0 : ℝ), C * Real.exp (-(v⁻¹) * s ^ 2) by
       rw [integral_const_mul, integral_gaussian_Ioi v⁻¹, div_inv_eq_mul, mul_div_assoc],
     ofReal_integral_eq_lintegral_ofReal
       ((integrableOn_Ioi_exp_neg_mul_sq_iff.mpr (inv_pos.mpr hv)).const_mul C)
@@ -244,8 +232,9 @@ theorem integrable_of_gaussian_median_tail {P : Measure Ω} [IsProbabilityMeasur
     (htail : ∀ s ≥ 0, P.real {ω | s ≤ |f ω - M|} ≤ C * Real.exp (-(s ^ 2) / v)) :
     Integrable f P := by
   have hsub : Integrable (fun ω ↦ f ω - M) P := ⟨(hf.sub_const M).aestronglyMeasurable, by
-    rw [HasFiniteIntegral, show (fun ω ↦ ‖f ω - M‖ₑ) = fun ω ↦ ENNReal.ofReal |f ω - M| from
-      funext fun _ ↦ Real.eNorm_eq_ofReal_abs _]
+    rw [HasFiniteIntegral,
+      show (fun ω ↦ ‖f ω - M‖ₑ) = fun ω ↦ ENNReal.ofReal |f ω - M| from
+        funext fun _ ↦ Real.eNorm_eq_ofReal_abs _]
     exact (lintegral_nonneg_le_of_gaussian_tail (continuous_abs.measurable.comp (hf.sub_const M))
       (fun _ ↦ abs_nonneg _) hC hv htail).trans_lt ENNReal.ofReal_lt_top⟩
   convert hsub.add (integrable_const M) using 1; ext ω; simp
@@ -266,9 +255,9 @@ theorem memLp_two_of_gaussian_median_tail {P : Measure Ω} [IsProbabilityMeasure
         ENNReal.ofReal_lt_top⟩
   convert hsub.add (memLp_const M) using 1; ext ω; simp
 
-/-- **Under standard Lean axioms, median–mean gap bound**: under `P(|f - M| ≥ s) ≤ C * exp (-(s ^
-2) / v)`, the
-expectation `∫ ω, f ω ∂P` lies within `C * √(π * v) / 2` of `M`. -/
+/-- **Under standard Lean axioms, median–mean gap bound**: under
+`P(|f - M| ≥ s) ≤ C * exp (-(s ^ 2) / v)`, the expectation `∫ ω, f ω ∂P` lies within
+`C * √(π * v) / 2` of `M`. -/
 theorem abs_integral_sub_le_of_gaussian_median_tail {P : Measure Ω} [IsProbabilityMeasure P]
     {f : Ω → ℝ} {M C v : ℝ} (hf : Measurable f) (hC : 0 < C) (hv : 0 < v)
     (htail : ∀ s ≥ 0, P.real {ω | s ≤ |f ω - M|} ≤ C * Real.exp (-(s ^ 2) / v)) :
@@ -287,8 +276,8 @@ theorem abs_integral_sub_le_of_gaussian_median_tail {P : Measure Ω} [IsProbabil
     _ = C * Real.sqrt (Real.pi * v) / 2 := ENNReal.toReal_ofReal (by positivity)
 
 /-- **Under standard Lean axioms, shift-free concentration about the mean**: under
-`P(|f - M| ≥ s) ≤ C * exp (-(s ^ 2) / v)`, `|f - ∫ f ∂P|` satisfies a shift-free Gaussian tail
-bound for every `s ≥ 0`. -/
+`P(|f - M| ≥ s) ≤ C * exp (-(s ^ 2) / v)`, `|f - ∫ f ∂P|` satisfies a shift-free Gaussian
+tail bound for every `s ≥ 0`. -/
 theorem measureReal_abs_sub_integral_ge_le_of_gaussian_median_tail
     {P : Measure Ω} [IsProbabilityMeasure P] {f : Ω → ℝ} {M C v : ℝ}
     (hf : Measurable f) (hC : 0 < C) (hv : 0 < v)
@@ -302,7 +291,8 @@ theorem measureReal_abs_sub_integral_ge_le_of_gaussian_median_tail
   · have hsub : {ω | s ≤ |f ω - μf|} ⊆ {ω | s / 2 ≤ |f ω - M|} := fun ω hω ↦ by
       have htri := abs_sub_le (f ω) M μf; rw [abs_sub_comm M μf] at htri
       change s / 2 ≤ |f ω - M|; linarith [show s ≤ |f ω - μf| from hω]
-    calc P.real {ω | s ≤ |f ω - μf|} ≤ P.real {ω | s / 2 ≤ |f ω - M|} := measureReal_mono hsub
+    calc P.real {ω | s ≤ |f ω - μf|}
+        ≤ P.real {ω | s / 2 ≤ |f ω - M|} := measureReal_mono hsub
       _ ≤ C * Real.exp (-((s / 2) ^ 2) / v) := htail (s / 2) (by linarith)
       _ = C * Real.exp (-(s ^ 2) / (4 * v)) := by congr 2; ring
       _ ≤ max C (Real.exp (C ^ 2 * Real.pi / 4)) * Real.exp (-(s ^ 2) / (4 * v)) :=
@@ -343,37 +333,43 @@ end MediansAndGaussianTransfers
 
 section CertifiabilityAndGeometry
 
-/-- A function `f : (∀ i : ι, α i) → ℝ` is `ψ`-certifiable if whenever `r ≤ f x`, there exists a
-finite certificate `J : Finset ι` of size at most `ψ r` such that every `y` agreeing with `x` on
-`J` satisfies `r ≤ f y`. -/
-def IsCertifiable {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ) (ψ : ℝ → ℝ) : Prop :=
+/-- A function `f : (∀ i : ι, α i) → ℝ` is `ψ`-certifiable if whenever `r ≤ f x`, there
+exists a finite certificate `J : Finset ι` of size at most `ψ r` such that every `y` agreeing
+with `x` on `J` satisfies `r ≤ f y`. -/
+def IsCertifiable {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ)
+    (ψ : ℝ → ℝ) : Prop :=
   ∀ (x : ∀ i, α i) (r : ℝ), r ≤ f x →
-    ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧ ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y
+    ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧
+      ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y
 
 /-- Definitional unfolding of `IsCertifiable`. -/
-theorem isCertifiable_def {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ) (ψ : ℝ → ℝ) :
+theorem isCertifiable_def {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ)
+    (ψ : ℝ → ℝ) :
     IsCertifiable f ψ ↔
       ∀ (x : ∀ i, α i) (r : ℝ), r ≤ f x →
-        ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧ ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y := by
+        ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧
+          ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y := by
   rfl
 
 /-- Unfolding characterization of `IsCertifiable`. -/
-@[simp, grind =]
-theorem isCertifiable_iff {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ) (ψ : ℝ → ℝ) :
+@[grind =]
+theorem isCertifiable_iff {ι : Type*} {α : ι → Type*} (f : (∀ i : ι, α i) → ℝ)
+    (ψ : ℝ → ℝ) :
     IsCertifiable f ψ ↔
       ∀ (x : ∀ i, α i) (r : ℝ), r ≤ f x →
-        ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧ ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y := by
+        ∃ J : Finset ι, (J.card : ℝ) ≤ ψ r ∧
+          ∀ y : ∀ i, α i, (∀ i ∈ J, y i = x i) → r ≤ f y := by
   rfl
 
 /-- Positive witness for `ProbabilityTheory.IsCertifiable` on `Fin 2 → Bool`. -/
-theorem isCertifiable_finTwo_bool_witness :
+private theorem isCertifiable_finTwo_bool_witness :
     IsCertifiable (fun x : Fin 2 → Bool ↦ ∑ i : Fin 2, if x i then (1 : ℝ) else 0)
       (fun _ ↦ 2) := fun x _ hr ↦
   ⟨Finset.univ, by simp, fun y hy ↦ by
     rwa [show y = x from funext fun i ↦ hy i (Finset.mem_univ i)]⟩
 
 /-- Negative witness for `ProbabilityTheory.IsCertifiable` on `Fin 2 → Bool`. -/
-theorem not_isCertifiable_finTwo_bool_witness :
+private theorem not_isCertifiable_finTwo_bool_witness :
     ¬ IsCertifiable (fun x : Fin 2 → Bool ↦ ∑ i : Fin 2, if x i then (1 : ℝ) else 0)
       (fun _ ↦ 1) := by
   intro hcert
@@ -426,15 +422,18 @@ theorem le_talagrandConvexDist_of_isCertifiable
       rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by split_ifs <;> positivity]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       by_cases hxy : x i = y i <;> by_cases hi : i ∈ J <;> simp [hxy, hi, w, ENNReal.ofReal]]
-    congr 1; rw [← Finset.sum_filter, show Finset.univ.filter (fun i ↦ i ∈ J ∧ x i ≠ y i) =
+    congr 1
+    rw [← Finset.sum_filter, show Finset.univ.filter (fun i ↦ i ∈ J ∧ x i ≠ y i) =
       J.filter (fun i ↦ x i ≠ y i) by ext i; simp, Finset.sum_const, nsmul_eq_mul, mul_one_div]]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [div_le_div_iff₀ (mul_pos hc hsqrt_pos) hsqrt_pos]; nlinarith
 
-/-- For nonempty convex `K ⊆ EuclideanSpace ℝ ι`, `x ↦ Metric.infDist (e.symm x) K` is convex. -/
+/-- For nonempty convex `K ⊆ EuclideanSpace ℝ ι`,
+`x ↦ Metric.infDist (e.symm x) K` is convex. -/
 theorem convexOn_infDist_of_convex {ι : Type*} [Fintype ι]
     {K : Set (EuclideanSpace ℝ ι)} (hK_ne : K.Nonempty) (hK_conv : Convex ℝ K) :
-    ConvexOn ℝ Set.univ (fun x : ι → ℝ ↦ Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm x) K) := by
+    ConvexOn ℝ Set.univ
+      (fun x : ι → ℝ ↦ Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm x) K) := by
   refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
   dsimp only; set e := EuclideanSpace.equiv ι ℝ
   rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
@@ -510,7 +509,8 @@ theorem abs_l2_opNorm_sub_le_sqrt_sum_sq {m n : Type*} [Fintype m] [Fintype n] [
 open scoped Matrix.Norms.L2Operator in
 /-- The $\ell^2$ operator norm `x ↦ ‖Matrix.symmOfUpperTri x‖` is convex. -/
 theorem convexOn_l2_opNorm_symmOfUpperTri {ι : Type*} [Fintype ι] [LinearOrder ι] :
-    ConvexOn ℝ Set.univ (fun x : {p : ι × ι // p.1 ≤ p.2} → ℝ ↦ ‖Matrix.symmOfUpperTri x‖) := by
+    ConvexOn ℝ Set.univ
+      (fun x : {p : ι × ι // p.1 ≤ p.2} → ℝ ↦ ‖Matrix.symmOfUpperTri x‖) := by
   refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
   dsimp only
   rw [show Matrix.symmOfUpperTri (a • x + b • y) =
@@ -522,7 +522,8 @@ theorem convexOn_l2_opNorm_symmOfUpperTri {ι : Type*} [Fintype ι] [LinearOrder
     Real.norm_of_nonneg hb])
 
 open scoped Matrix.Norms.L2Operator in
-/-- The $\ell^2$ operator norm `x ↦ ‖Matrix.symmOfUpperTri x‖` is Euclidean `√2`-Lipschitz. -/
+/-- The $\ell^2$ operator norm `x ↦ ‖Matrix.symmOfUpperTri x‖` is Euclidean
+`√2`-Lipschitz. -/
 theorem abs_l2_opNorm_symmOfUpperTri_sub_le {ι : Type*} [Fintype ι] [LinearOrder ι]
     (x y : {p : ι × ι // p.1 ≤ p.2} → ℝ) :
     |‖Matrix.symmOfUpperTri x‖ - ‖Matrix.symmOfUpperTri y‖| ≤
@@ -535,23 +536,24 @@ theorem abs_l2_opNorm_symmOfUpperTri_sub_le {ι : Type*} [Fintype ι] [LinearOrd
   have hupper : ∑ p ∈ Finset.univ.filter (fun p : ι × ι ↦ p.1 ≤ p.2),
       (Matrix.symmOfUpperTri x p.1 p.2 - Matrix.symmOfUpperTri y p.1 p.2) ^ 2 =
       ∑ p : {p : ι × ι // p.1 ≤ p.2}, (x p - y p) ^ 2 :=
-    Finset.sum_bij (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2⟩) (fun _ _ ↦ Finset.mem_univ _)
+    Finset.sum_bij (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2⟩)
+      (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun q _ ↦ ⟨q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.2⟩, rfl⟩)
+      (fun q _ ↦ ⟨q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.property⟩, rfl⟩)
       (fun p hp ↦ by simp [Matrix.symmOfUpperTri_apply_of_le _ (Finset.mem_filter.mp hp).2])
   have hlower : ∑ p ∈ Finset.univ.filter (fun p : ι × ι ↦ ¬ p.1 ≤ p.2),
       (Matrix.symmOfUpperTri x p.1 p.2 - Matrix.symmOfUpperTri y p.1 p.2) ^ 2 ≤
       ∑ p : {p : ι × ι // p.1 ≤ p.2}, (x p - y p) ^ 2 := by
     rw [show ∑ p ∈ Finset.univ.filter (fun p : ι × ι ↦ ¬ p.1 ≤ p.2),
         (Matrix.symmOfUpperTri x p.1 p.2 - Matrix.symmOfUpperTri y p.1 p.2) ^ 2 =
-        ∑ q ∈ Finset.univ.filter (fun q : {p : ι × ι // p.1 ≤ p.2} ↦ q.1.1 < q.1.2),
+        ∑ q ∈ Finset.univ.filter (fun q : {p : ι × ι // p.1 ≤ p.2} ↦ q.val.1 < q.val.2),
           (x q - y q) ^ 2 from
       Finset.sum_bij (fun p hp ↦ ⟨(p.2, p.1), (not_le.mp (Finset.mem_filter.mp hp).2).le⟩)
         (fun _ hp ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           not_le.mp (Finset.mem_filter.mp hp).2⟩)
-        (fun _ _ _ _ h ↦ Prod.ext (congrArg (fun z : {p : ι × ι // p.1 ≤ p.2} ↦ z.1.2) h)
-          (congrArg (fun z : {p : ι × ι // p.1 ≤ p.2} ↦ z.1.1) h))
-        (fun q hq ↦ ⟨(q.1.2, q.1.1), Finset.mem_filter.mpr
+        (fun _ _ _ _ h ↦ Prod.ext (congrArg (fun z : {p : ι × ι // p.1 ≤ p.2} ↦ z.val.2) h)
+          (congrArg (fun z : {p : ι × ι // p.1 ≤ p.2} ↦ z.val.1) h))
+        (fun q hq ↦ ⟨(q.val.2, q.val.1), Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, not_le.mpr (Finset.mem_filter.mp hq).2⟩, by rfl⟩)
         (fun p hp ↦ by simp [Matrix.symmOfUpperTri_apply_of_gt _
           (not_le.mp (Finset.mem_filter.mp hp).2)])]
@@ -575,14 +577,16 @@ private lemma probReal_mul_le_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure
 
 private lemma measureReal_inter_box_eq {ι : Type*} [Fintype ι]
     (μ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]
-    {a b : ι → ℝ} (hsupp : ∀ i, ∀ᵐ x ∂μ i, x ∈ Set.Icc (a i) (b i)) (S : Set (ι → ℝ)) :
+    {a b : ι → ℝ} (hsupp : ∀ i, ∀ᵐ x ∂μ i, x ∈ Set.Icc (a i) (b i))
+    (S : Set (ι → ℝ)) :
     (Measure.pi μ).real (S ∩ Set.univ.pi (fun i ↦ Set.Icc (a i) (b i))) =
       (Measure.pi μ).real S := by
   set B := Set.univ.pi (fun i ↦ Set.Icc (a i) (b i))
   have hB_one : (Measure.pi μ) B = 1 := by
     rw [Measure.pi_pi]; refine Finset.prod_eq_one fun i _ ↦ ?_
     have hc : μ i (Set.Icc (a i) (b i))ᶜ = 0 := ae_iff.mp (hsupp i)
-    have hadd := measure_add_measure_compl (μ := μ i) (s := Set.Icc (a i) (b i)) measurableSet_Icc
+    have hadd :=
+      measure_add_measure_compl (μ := μ i) (s := Set.Icc (a i) (b i)) measurableSet_Icc
     rw [hc, add_zero, measure_univ] at hadd; exact hadd
   have hBc : (Measure.pi μ) Bᶜ = 0 := by
     rw [measure_compl (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc) (measure_ne_top _ _),
@@ -600,7 +604,8 @@ private lemma le_exp_neg_sq_div_of_forall_lt {A v t₀ : ℝ} (ht₀ : 0 < t₀)
     ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp
       (Filter.tendsto_add_atTop_nat 1)).congr fun n ↦ by
       simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
-  have h1 : Filter.Tendsto (fun n : ℕ ↦ 1 - (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds 1) := by
+  have h1 :
+      Filter.Tendsto (fun n : ℕ ↦ 1 - (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds 1) := by
     simpa using tendsto_const_nhds.sub hinv
   have hrhs : Filter.Tendsto (fun n ↦ Real.exp (-(seq n ^ 2) / v)) Filter.atTop
       (nhds (Real.exp (-(t₀ ^ 2) / v))) :=
@@ -611,8 +616,9 @@ private lemma le_exp_neg_sq_div_of_forall_lt {A v t₀ : ℝ} (ht₀ : 0 < t₀)
   have hflt : (1 : ℝ) / ((n : ℝ) + 2) < 1 := (div_lt_one hpos).mpr (by linarith)
   exact h (seq n) (mul_nonneg ht₀.le (by linarith)) (by nlinarith [div_pos zero_lt_one hpos])
 
-private lemma continuous_of_euclid_lipschitz {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ} {L : ℝ}
-    (hL : 0 ≤ L) (hf : ∀ x y, |f x - f y| ≤ L * Real.sqrt (∑ i, (x i - y i) ^ 2)) :
+private lemma continuous_of_euclid_lipschitz {ι : Type*} [Fintype ι] {f : (ι → ℝ) → ℝ}
+    {L : ℝ} (hL : 0 ≤ L)
+    (hf : ∀ x y, |f x - f y| ≤ L * Real.sqrt (∑ i, (x i - y i) ^ 2)) :
     Continuous f := by
   let e := EuclideanSpace.equiv ι ℝ
   have hlip : LipschitzWith (Real.toNNReal L) (f ∘ e) :=
@@ -630,7 +636,8 @@ variable {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ) [∀ i, IsProbabili
   (hsupp : ∀ i, ∀ᵐ x ∂μ i, x ∈ Set.Icc (a i) (b i))
   (hD_pos : 0 < D) (hdiam : ∀ i, b i - a i ≤ D)
   {f : (ι → ℝ) → ℝ} (hf_meas : Measurable f)
-  (hf_qconv : ∀ m : ℝ, Convex ℝ {y ∈ Set.univ.pi (fun i ↦ Set.Icc (a i) (b i)) | f y ≤ m})
+  (hf_qconv :
+    ∀ m : ℝ, Convex ℝ {y ∈ Set.univ.pi (fun i ↦ Set.Icc (a i) (b i)) | f y ≤ m})
   (hf_lip : ∀ x ∈ Set.univ.pi (fun i ↦ Set.Icc (a i) (b i)),
     ∀ y ∈ Set.univ.pi (fun i ↦ Set.Icc (a i) (b i)),
       |f x - f y| ≤ L * Real.sqrt (∑ i, (x i - y i) ^ 2))
@@ -650,7 +657,8 @@ theorem talagrand_quasiconvex_lipschitz_upper_tail {m s : ℝ} (hs : 0 ≤ s) :
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc).inter
       (measurableSet_le hf_meas measurable_const)
   have hA_eq : (Measure.pi μ).real A = (Measure.pi μ).real {x | f x ≤ m} := by
-    rw [show A = {x | f x ≤ m} ∩ B by ext x; simp [A, and_comm], measureReal_inter_box_eq μ hsupp]
+    rw [show A = {x | f x ≤ m} ∩ B by ext x; simp [A, and_comm],
+      measureReal_inter_box_eq μ hsupp]
   set t : ℝ := u / (L * D); have ht : 0 ≤ t := div_nonneg hu (mul_pos hL_pos hD_pos).le
   have hsub : {x | m + s ≤ f x} ∩ B ⊆ (talagrandEnlargement A t)ᶜ := by
     rintro x ⟨hfx, hxB⟩ hxT
@@ -680,6 +688,7 @@ theorem talagrand_quasiconvex_lipschitz_median_two_sided {M s : ℝ}
     (hM : IsMedian (Measure.pi μ) f M) (hs : 0 ≤ s) :
     (Measure.pi μ).real {x | s ≤ |f x - M|} ≤
       4 * Real.exp (-(s ^ 2) / (4 * L ^ 2 * D ^ 2)) := by
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   have hup := talagrand_quasiconvex_lipschitz_upper_tail μ hsupp hD_pos hdiam hf_meas
     hf_qconv hf_lip hL_pos (m := M) hs
   have hlo := talagrand_quasiconvex_lipschitz_lower_tail μ hsupp hD_pos hdiam hf_meas
@@ -688,9 +697,9 @@ theorem talagrand_quasiconvex_lipschitz_median_two_sided {M s : ℝ}
     (le_abs.mp (show s ≤ |f x - M| from hx)).imp (fun h ↦ show M + s ≤ f x by linarith)
       (fun h ↦ show f x ≤ M - s by linarith)
   have hbound := (measureReal_mono (μ := Measure.pi μ) hsub).trans (measureReal_union_le _ _)
-  linarith [mul_le_mul_of_nonneg_right hM.1
+  linarith [mul_le_mul_of_nonneg_right hM1
       (measureReal_nonneg (μ := Measure.pi μ) (s := {x | M + s ≤ f x})),
-    mul_le_mul_of_nonneg_left hM.2
+    mul_le_mul_of_nonneg_left hM2
       (measureReal_nonneg (μ := Measure.pi μ) (s := {x | f x ≤ M - s}))]
 
 end QuasiconvexBox
@@ -709,28 +718,31 @@ theorem talagrand_concave_lipschitz_median_two_sided
     (hL_pos : 0 < L) (hM : IsMedian (Measure.pi μ) f M) (hs : 0 ≤ s) :
     (Measure.pi μ).real {x | s ≤ |f x - M|} ≤
       4 * Real.exp (-(s ^ 2) / (4 * L ^ 2 * D ^ 2)) := by
-  have hneg_M := (isMedian_neg (Measure.pi μ) f M).mpr hM
+  obtain ⟨hneg1, hneg2⟩ :=
+    (isMedian_iff _ _ _).mp ((isMedian_neg (Measure.pi μ) f M).mpr hM)
   have hbound := talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hf_meas.neg
     hf_conc.neg (fun x hx y hy ↦ by
       rw [show (-f) x - (-f) y = -(f x - f y) by simp only [Pi.neg_apply]; ring, abs_neg]
       exact hf_lip x hx y hy)
-    hL_pos hneg_M.1 hneg_M.2 hs
+    hL_pos hneg1 hneg2 hs
   rwa [show {x | s ≤ |f x - M|} = {x | s ≤ |(-f) x - -M|} by
     ext x; simp only [Set.mem_ofPred_eq]
     rw [show (-f) x - -M = -(f x - M) by simp only [Pi.neg_apply]; ring, abs_neg]]
 
 private lemma integral_pos_part_le_of_one_sided_tail {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → ℝ} {v : ℝ} (hg : Measurable g) (hv : 0 < v)
+    {P : Measure Ω} [IsProbabilityMeasure P] {g : Ω → ℝ} {v : ℝ} (hg : Measurable g)
+    (hv : 0 < v)
     (htail : ∀ s > 0, P.real {ω | s ≤ g ω} ≤ 2 * Real.exp (-(s ^ 2) / v)) :
     ∫ ω, max (g ω) 0 ∂P ≤ Real.sqrt (Real.pi * v) := by
   have hmeas : Measurable (fun ω ↦ max (g ω) 0) := by fun_prop
-  have htail' : ∀ s ≥ 0, P.real {ω | s ≤ max (g ω) 0} ≤ 2 * Real.exp (-(s ^ 2) / v) := fun s hs ↦ by
-    rcases hs.eq_or_lt with rfl | hs_pos
-    · simp
-    rw [show {ω | s ≤ max (g ω) 0} = {ω | s ≤ g ω} by
-      ext ω; simp only [Set.mem_ofPred_eq, le_max_iff]
-      exact ⟨fun h ↦ h.resolve_right (not_le.mpr hs_pos), Or.inl⟩]
-    exact htail s hs_pos
+  have htail' : ∀ s ≥ 0, P.real {ω | s ≤ max (g ω) 0} ≤ 2 * Real.exp (-(s ^ 2) / v) :=
+    fun s hs ↦ by
+      rcases hs.eq_or_lt with rfl | hs_pos
+      · simp
+      rw [show {ω | s ≤ max (g ω) 0} = {ω | s ≤ g ω} by
+        ext ω; simp only [Set.mem_ofPred_eq, le_max_iff]
+        exact ⟨fun h ↦ h.resolve_right (not_le.mpr hs_pos), Or.inl⟩]
+      exact htail s hs_pos
   rw [integral_eq_lintegral_of_nonneg_ae (f := fun ω ↦ max (g ω) 0)
     (Filter.Eventually.of_forall fun _ ↦ le_max_right _ _) hmeas.aestronglyMeasurable]
   have hfin := (ENNReal.toReal_mono ENNReal.ofReal_ne_top
@@ -759,9 +771,10 @@ theorem talagrand_convex_lipschitz_abs_integral_sub_median_le {M : ℝ}
     (hM : IsMedian (Measure.pi μ) f M) :
     |∫ x, f x ∂(Measure.pi μ) - M| ≤ 2 * L * D * Real.sqrt Real.pi := by
   set P := Measure.pi μ; set v : ℝ := 4 * L ^ 2 * D ^ 2; have hv : 0 < v := by positivity
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   have hint : Integrable f P := integrable_of_gaussian_median_tail hf_meas (by norm_num) hv
     fun s hs ↦ talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hf_meas hf_conv
-      hf_lip hL_pos hM.1 hM.2 hs
+      hf_lip hL_pos hM1 hM2 hs
   have hsub_int : Integrable (fun x ↦ f x - M) P := hint.sub (integrable_const M)
   have hsqrt_v : Real.sqrt (Real.pi * v) = 2 * L * D * Real.sqrt Real.pi := by
     rw [Real.sqrt_mul Real.pi_pos.le, show v = (2 * L * D) ^ 2 by simp only [v]; ring,
@@ -773,7 +786,7 @@ theorem talagrand_convex_lipschitz_abs_integral_sub_median_le {M : ℝ}
       ext x; simp only [Set.mem_ofPred_eq]; constructor <;> intro h <;> linarith]
     linarith [talagrand_convex_lipschitz_upper_tail_le μ hsupp hD_pos hdiam hf_meas hf_conv hf_lip
       hL_pos (m := M) hs.le,
-      mul_le_mul_of_nonneg_right hM.1 (measureReal_nonneg (μ := P) (s := {x | M + s ≤ f x}))]
+      mul_le_mul_of_nonneg_right hM1 (measureReal_nonneg (μ := P) (s := {x | M + s ≤ f x}))]
   have hlo_int : ∫ x, max (M - f x) 0 ∂P ≤ 2 * L * D * Real.sqrt Real.pi := by
     rw [← hsqrt_v]
     refine integral_pos_part_le_of_one_sided_tail (measurable_const.sub hf_meas) hv fun s hs ↦ ?_
@@ -781,7 +794,7 @@ theorem talagrand_convex_lipschitz_abs_integral_sub_median_le {M : ℝ}
       ext x; simp only [Set.mem_ofPred_eq]; constructor <;> intro h <;> linarith]
     linarith [talagrand_convex_lipschitz_lower_tail μ hsupp hD_pos hdiam hf_meas hf_conv hf_lip
       hL_pos (m := M) hs.le,
-      mul_le_mul_of_nonneg_left hM.2 (measureReal_nonneg (μ := P) (s := {x | f x ≤ M - s}))]
+      mul_le_mul_of_nonneg_left hM2 (measureReal_nonneg (μ := P) (s := {x | f x ≤ M - s}))]
   rw [show ∫ x, f x ∂P - M = ∫ x, max (f x - M) 0 ∂P - ∫ x, max (M - f x) 0 ∂P by
       rw [← integral_sub hsub_int.pos_part (by simpa [neg_sub] using hsub_int.neg_part),
         show (fun x ↦ max (f x - M) 0 - max (M - f x) 0) = fun x ↦ f x - M from
@@ -798,6 +811,7 @@ theorem talagrand_convex_lipschitz_mean_two_sided {s : ℝ} (hs : 0 ≤ s) :
     (Measure.pi μ).real {x | s ≤ |f x - ∫ y, f y ∂(Measure.pi μ)|} ≤
       4 * Real.exp (-(s ^ 2) / (64 * L ^ 2 * D ^ 2)) := by
   obtain ⟨M, hM⟩ := exists_isMedian (Measure.pi μ) hf_meas
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   set μf : ℝ := ∫ y, f y ∂(Measure.pi μ); set Δ : ℝ := 2 * L * D * Real.sqrt Real.pi
   have hgap := talagrand_convex_lipschitz_abs_integral_sub_median_le μ hsupp hD_pos hdiam hf_meas
     hf_conv hf_lip hL_pos hM
@@ -809,7 +823,7 @@ theorem talagrand_convex_lipschitz_mean_two_sided {s : ℝ} (hs : 0 ≤ s) :
         ≤ (Measure.pi μ).real {x | s / 2 ≤ |f x - M|} := measureReal_mono hsub
       _ ≤ 4 * Real.exp (-((s / 2) ^ 2) / (4 * L ^ 2 * D ^ 2)) :=
           talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hf_meas hf_conv hf_lip
-            hL_pos hM.1 hM.2 (by linarith)
+            hL_pos hM1 hM2 (by linarith)
       _ ≤ 4 * Real.exp (-(s ^ 2) / (64 * L ^ 2 * D ^ 2)) := by
           refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by norm_num)
           rw [show -((s / 2) ^ 2) / (4 * L ^ 2 * D ^ 2) = -(s ^ 2) / (16 * L ^ 2 * D ^ 2) by ring,
@@ -836,10 +850,11 @@ coordinate diameter at most `D > 0`: `variance f (Measure.pi μ) ≤ 16 * L ^ 2 
 theorem talagrand_convex_lipschitz_variance_le :
     variance f (Measure.pi μ) ≤ 16 * L ^ 2 * D ^ 2 := by
   obtain ⟨M, hM⟩ := exists_isMedian (Measure.pi μ) hf_meas
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   have h := variance_le_of_gaussian_median_tail hf_meas (C := 4) (by norm_num)
     (v := 4 * L ^ 2 * D ^ 2) (by positivity) fun s hs ↦
       talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hf_meas hf_conv hf_lip
-        hL_pos hM.1 hM.2 hs
+        hL_pos hM1 hM2 hs
   linarith
 
 end ConvexMeanVariance
@@ -888,7 +903,8 @@ theorem talagrand_convexDist_exp_moment_le
   have hlin : ∫⁻ x, ENNReal.ofReal (g x) ∂P ≤
       ENNReal.ofReal ((4 * c) / (1 - 4 * c) / P.real A) := by
     rw [lintegral_eq_lintegral_meas_lt P (Filter.Eventually.of_forall hg_nn) hg_meas.aemeasurable]
-    have hshift : ∫ u in Set.Ioi (0 : ℝ), (u + 1) ^ (-α) = ∫ y in Set.Ioi (1 : ℝ), y ^ (-α) := by
+    have hshift :
+        ∫ u in Set.Ioi (0 : ℝ), (u + 1) ^ (-α) = ∫ y in Set.Ioi (1 : ℝ), y ^ (-α) := by
       rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi,
         ← integral_add_right_eq_self
           (fun y : ℝ ↦ (Set.Ioi (1 : ℝ)).indicator (fun t ↦ t ^ (-α)) y) 1]
@@ -939,8 +955,9 @@ theorem talagrand_convexDist_exp_moment_le
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hlin).trans_eq
       (ENNReal.toReal_ofReal (by positivity))
   rw [show ∫ x, Real.exp (c * (talagrandConvexDist x A).toReal ^ 2) ∂P = 1 + ∫ x, g x ∂P by
-      rw [show (fun x ↦ Real.exp (c * (talagrandConvexDist x A).toReal ^ 2)) = fun x ↦ 1 + g x from
-        funext fun x ↦ by simp [g], integral_add (integrable_const 1) hg_int, integral_const,
+      rw [show (fun x ↦ Real.exp (c * (talagrandConvexDist x A).toReal ^ 2)) =
+            fun x ↦ 1 + g x from funext fun x ↦ by simp [g],
+        integral_add (integrable_const 1) hg_int, integral_const,
         probReal_univ, one_smul],
     mul_add, mul_one]
   have hmul_le : P.real A * ∫ x, g x ∂P ≤ (4 * c) / (1 - 4 * c) :=
@@ -990,10 +1007,11 @@ theorem talagrand_certifiable_median_upper_tail {M s : ℝ}
     (hM : IsMedian (Measure.pi μ) f M) (hs : 0 ≤ s) (hψ : 0 < ψ (M + s)) :
     (Measure.pi μ).real {x | M + s ≤ f x} ≤
       2 * Real.exp (-(s ^ 2) / (4 * c ^ 2 * ψ (M + s))) := by
+  obtain ⟨hM1, _⟩ := (isMedian_iff _ _ _).mp hM
   have h1 := talagrand_certifiable_upper_tail μ hf_meas hc hf_lip hf_cert
     (m := M) (r := M + s) (by linarith) hψ
   rw [add_sub_cancel_left] at h1
-  linarith [mul_le_mul_of_nonneg_right hM.1
+  linarith [mul_le_mul_of_nonneg_right hM1
     (measureReal_nonneg (μ := Measure.pi μ) (s := {x | M + s ≤ f x}))]
 
 /-- **Lower-tail median bound for certifiable Hamming-Lipschitz functions**. -/
@@ -1001,10 +1019,11 @@ theorem talagrand_certifiable_median_lower_tail {M s : ℝ}
     (hM : IsMedian (Measure.pi μ) f M) (hs : 0 ≤ s) (hψ : 0 < ψ M) :
     (Measure.pi μ).real {x | f x ≤ M - s} ≤
       2 * Real.exp (-(s ^ 2) / (4 * c ^ 2 * ψ M)) := by
+  obtain ⟨_, hM2⟩ := (isMedian_iff _ _ _).mp hM
   have h1 := talagrand_certifiable_upper_tail μ hf_meas hc hf_lip hf_cert
     (m := M - s) (r := M) (by linarith) hψ
   rw [sub_sub_cancel] at h1
-  linarith [mul_le_mul_of_nonneg_left hM.2
+  linarith [mul_le_mul_of_nonneg_left hM2
     (measureReal_nonneg (μ := Measure.pi μ) (s := {x | f x ≤ M - s}))]
 
 end CertifiableCorollaries
@@ -1042,14 +1061,16 @@ theorem talagrand_infDist_convex_median_two_sided {M s : ℝ}
         {x : ι → ℝ | s ≤ |Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm x) K - M|} ≤
       4 * Real.exp (-(s ^ 2) / (4 * D ^ 2)) := by
   obtain ⟨hf_meas, hf_conv⟩ := infDist_convex_meas hK_ne hK_conv a b
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   simpa using talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hf_meas hf_conv
     (L := 1) (fun x _ y _ ↦ by simpa using abs_infDist_sub_le_sqrt_sum_sq K x y) zero_lt_one
-    hM.1 hM.2 hs
+    hM1 hM2 hs
 
 /-- **Convex-set distance shift-free concentration about the mean** on a product box. -/
 theorem talagrand_infDist_convex_mean_two_sided {s : ℝ} (hs : 0 ≤ s) :
-    (Measure.pi μ).real {x : ι → ℝ | s ≤ |Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm x) K -
-        ∫ y, Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm y) K ∂(Measure.pi μ)|} ≤
+    (Measure.pi μ).real {x : ι → ℝ |
+        s ≤ |Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm x) K -
+          ∫ y, Metric.infDist ((EuclideanSpace.equiv ι ℝ).symm y) K ∂(Measure.pi μ)|} ≤
       4 * Real.exp (-(s ^ 2) / (64 * D ^ 2)) := by
   obtain ⟨hf_meas, hf_conv⟩ := infDist_convex_meas hK_ne hK_conv a b
   simpa using talagrand_convex_lipschitz_mean_two_sided μ hsupp hD_pos hdiam hf_meas hf_conv
@@ -1076,7 +1097,8 @@ private lemma matrix_opNorm_convex_lipschitz_meas
     ⟨convex_pi fun _ _ ↦ convex_Icc _ _, fun x _ y _ t u ht hu htu ↦ by
       dsimp only
       rw [show (Matrix.of fun i j ↦ (t • x + u • y) (i, j)) =
-        t • (Matrix.of fun i j ↦ x (i, j)) + u • (Matrix.of fun i j ↦ y (i, j)) by ext i j; simp]
+          t • (Matrix.of fun i j ↦ x (i, j)) + u • (Matrix.of fun i j ↦ y (i, j)) by
+        ext i j; simp]
       exact convexOn_l2_opNorm_matrix.2 trivial trivial ht hu htu⟩, hlip⟩
 
 section RectangularRandomMatrix
@@ -1094,13 +1116,15 @@ include hsupp hD_pos hdiam
 /-- **Shift-free random matrix operator-norm concentration about a median** for independent entries
 supported in `[a p, b p]` (`b p - a p ≤ D`, `0 < D`). -/
 theorem talagrand_matrix_opNorm_median_two_sided {M s : ℝ}
-    (hM : IsMedian (Measure.pi μ) (fun x : m × n → ℝ ↦ ‖Matrix.of fun i j ↦ x (i, j)‖) M)
+    (hM : IsMedian (Measure.pi μ)
+      (fun x : m × n → ℝ ↦ ‖Matrix.of fun i j ↦ x (i, j)‖) M)
     (hs : 0 ≤ s) :
     (Measure.pi μ).real {x : m × n → ℝ | s ≤ |‖Matrix.of fun i j ↦ x (i, j)‖ - M|} ≤
       4 * Real.exp (-(s ^ 2) / (4 * D ^ 2)) := by
   obtain ⟨hmeas, hconv, hlip⟩ := matrix_opNorm_convex_lipschitz_meas (m := m) (n := n) a b
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   simpa using talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hmeas hconv
-    (fun x _ y _ ↦ hlip x y) zero_lt_one hM.1 hM.2 hs
+    (fun x _ y _ ↦ hlip x y) zero_lt_one hM1 hM2 hs
 
 /-- **Shift-free random matrix operator-norm concentration about the expectation** for independent
 entries supported in `[a p, b p]` (`b p - a p ≤ D`, `0 < D`). -/
@@ -1115,7 +1139,8 @@ theorem talagrand_matrix_opNorm_mean_two_sided {s : ℝ} (hs : 0 ≤ s) :
 /-- **Dimension-free variance bound for the operator norm of a random matrix** with independent
 entries of coordinate diameter at most `D > 0`. -/
 theorem talagrand_matrix_opNorm_variance_le :
-    variance (fun x : m × n → ℝ ↦ ‖Matrix.of fun i j ↦ x (i, j)‖) (Measure.pi μ) ≤ 16 * D ^ 2 := by
+    variance (fun x : m × n → ℝ ↦ ‖Matrix.of fun i j ↦ x (i, j)‖) (Measure.pi μ) ≤
+      16 * D ^ 2 := by
   obtain ⟨hmeas, hconv, hlip⟩ := matrix_opNorm_convex_lipschitz_meas (m := m) (n := n) a b
   simpa using talagrand_convex_lipschitz_variance_le μ hsupp hD_pos hdiam hmeas hconv
     (fun x _ y _ ↦ hlip x y) zero_lt_one
@@ -1152,16 +1177,17 @@ theorem talagrand_symmMatrix_opNorm_median_two_sided {M s : ℝ}
     (Measure.pi μ).real {x | s ≤ |‖Matrix.symmOfUpperTri x‖ - M|} ≤
       4 * Real.exp (-(s ^ 2) / (8 * D ^ 2)) := by
   obtain ⟨hmeas, hconv⟩ := symmMatrix_convex_meas (ι := ι) a b
+  obtain ⟨hM1, hM2⟩ := (isMedian_iff _ _ _).mp hM
   have hbound := talagrand_convex_lipschitz_median_two_sided μ hsupp hD_pos hdiam hmeas hconv
     (fun x _ y _ ↦ abs_l2_opNorm_symmOfUpperTri_sub_le x y) (Real.sqrt_pos.mpr zero_lt_two)
-    hM.1 hM.2 hs
+    hM1 hM2 hs
   simpa [Real.sq_sqrt zero_le_two, show (4 : ℝ) * 2 * D ^ 2 = 8 * D ^ 2 by ring] using hbound
 
 /-- **Shift-free Wigner-type symmetric random matrix operator-norm concentration about the mean**
 for independent upper-triangular entries in `[a p, b p]` (`b p - a p ≤ D`, `0 < D`). -/
 theorem talagrand_symmMatrix_opNorm_mean_two_sided {s : ℝ} (hs : 0 ≤ s) :
-    (Measure.pi μ).real
-        {x | s ≤ |‖Matrix.symmOfUpperTri x‖ - ∫ y, ‖Matrix.symmOfUpperTri y‖ ∂(Measure.pi μ)|} ≤
+    (Measure.pi μ).real {x | s ≤ |‖Matrix.symmOfUpperTri x‖ -
+        ∫ y, ‖Matrix.symmOfUpperTri y‖ ∂(Measure.pi μ)|} ≤
       4 * Real.exp (-(s ^ 2) / (128 * D ^ 2)) := by
   obtain ⟨hmeas, hconv⟩ := symmMatrix_convex_meas (ι := ι) a b
   have hbound := talagrand_convex_lipschitz_mean_two_sided μ hsupp hD_pos hdiam hmeas hconv

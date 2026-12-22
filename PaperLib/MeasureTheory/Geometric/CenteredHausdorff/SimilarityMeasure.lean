@@ -4,7 +4,6 @@ public import PaperLib.Dynamics.IteratedFunctionSystem.ExponentialSeparation
 public import PaperLib.Dynamics.IteratedFunctionSystem.PostCriticallyFinite
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.Probability.ProductMeasure
 
@@ -29,7 +28,6 @@ function system on $\mathbb{R}^n$ (`EuclideanSpace ℝ (Fin n)`):
    `PaperLib.Metric.exists_linearIsometryEquiv_of_dist_eq_mul`,
    `PaperLib.Metric.bijective_of_dist_eq_mul`,
    `PaperLib.Metric.image_closedBall_of_bijective_similarity`,
-   `PaperLib.MeasureTheory.hausdorffMeasure_image_similarity_bijective`,
    `PaperLib.MeasureTheory.restrict_image_apply_of_image_inter`,
    `PaperLib.MeasureTheory.restrict_image_apply_image`, and
    `PaperLib.MeasureTheory.closedBallDensity_restrict_image_similarity`.
@@ -56,8 +54,7 @@ function system on $\mathbb{R}^n$ (`EuclideanSpace ℝ (Fin n)`):
 - `PaperLib.Metric.exists_linearIsometryEquiv_of_dist_eq_mul`,
   `PaperLib.Metric.bijective_of_dist_eq_mul`,
   `PaperLib.Metric.image_closedBall_of_bijective_similarity`
-- `PaperLib.MeasureTheory.hausdorffMeasure_image_similarity_bijective`,
-  `PaperLib.MeasureTheory.restrict_image_apply_of_image_inter`,
+- `PaperLib.MeasureTheory.restrict_image_apply_of_image_inter`,
   `PaperLib.MeasureTheory.restrict_image_apply_image`,
   `PaperLib.MeasureTheory.closedBallDensity_restrict_image_similarity`
 - `PaperLib.Dynamics.sum_rpow_similarityDim`,
@@ -79,6 +76,8 @@ function system on $\mathbb{R}^n$ (`EuclideanSpace ℝ (Fin n)`):
 - K. Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 3rd ed., Wiley, 2014,
   ISBN 978-1-119-94239-9.
 - H. Federer, *Geometric Measure Theory*, Springer, 1969/1996, `doi:10.1007/978-3-642-62010-2`.
+* Marta Llorente, María Eugenia Mera, Manuel Morán, *On the Centred Hausdorff Measure of the
+  Sierpinski Gasket*, arXiv:2301.08298 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,44 +210,6 @@ namespace PaperLib.MeasureTheory
 open _root_.MeasureTheory
 
 section SimilarityScaling
-
-/-- Bijective positive-ratio similarity scaling for classical Hausdorff measure:
-$\mu_{\mathrm{H}}^s(h(A)) = r^s \mu_{\mathrm{H}}^s(A)$. -/
-theorem hausdorffMeasure_image_similarity_bijective {X Y : Type*} [MetricSpace X]
-    [MeasurableSpace X] [BorelSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
-    {h : X → Y} (hbij : Function.Bijective h) {r : ℝ} (hr : 0 < r)
-    (hdist : ∀ x y, dist (h x) (h y) = r * dist x y) {s : ℝ} (hs : 0 ≤ s) (A : Set X) :
-    μH[s] (h '' A) = ENNReal.ofReal r ^ s * μH[s] A := by
-  have hlip : LipschitzWith r.toNNReal h := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    rw [Real.coe_toNNReal r hr.le, hdist x y]
-  refine le_antisymm ?_ ?_
-  · have hle := hlip.hausdorffMeasure_image_le hs A
-    rwa [show (r.toNNReal : ℝ≥0∞) = ENNReal.ofReal r from rfl] at hle
-  · let e : X ≃ Y := Equiv.ofBijective h hbij
-    have hlip_inv : LipschitzWith r⁻¹.toNNReal e.symm := LipschitzWith.of_dist_le_mul fun u v ↦ by
-      rw [Real.coe_toNNReal r⁻¹ (inv_pos.mpr hr).le]
-      have huv : dist u v = r * dist (e.symm u) (e.symm v) := by
-        calc dist u v = dist (h (e.symm u)) (h (e.symm v)) := by
-              rw [show h (e.symm u) = u from e.apply_symm_apply u,
-                show h (e.symm v) = v from e.apply_symm_apply v]
-          _ = r * dist (e.symm u) (e.symm v) := hdist _ _
-      rw [huv, inv_mul_cancel_left₀ hr.ne']
-    have hinv := hlip_inv.hausdorffMeasure_image_le hs (h '' A)
-    have himg_eq : e.symm '' (h '' A) = A := by
-      ext x; simp only [Set.mem_image, exists_exists_and_eq_and]
-      refine ⟨?_, fun hxA ↦ ⟨x, hxA, e.symm_apply_apply x⟩⟩
-      rintro ⟨y, hyA, hyx⟩
-      have h1 : e (e.symm (h y)) = e x := congr_arg e hyx
-      simp only [Equiv.apply_symm_apply] at h1
-      exact hbij.1 h1 ▸ hyA
-    rw [himg_eq, show (r⁻¹.toNNReal : ℝ≥0∞) = ENNReal.ofReal r⁻¹ from rfl] at hinv
-    calc ENNReal.ofReal r ^ s * μH[s] A
-        ≤ ENNReal.ofReal r ^ s * (ENNReal.ofReal r⁻¹ ^ s * μH[s] (h '' A)) :=
-          mul_le_mul_right hinv _
-      _ = (ENNReal.ofReal (r * r⁻¹)) ^ s * μH[s] (h '' A) := by
-          rw [← mul_assoc, ← ENNReal.mul_rpow_of_nonneg _ _ hs, ← ENNReal.ofReal_mul hr.le]
-      _ = μH[s] (h '' A) := by
-          rw [mul_inv_cancel₀ hr.ne', ENNReal.ofReal_one, ENNReal.one_rpow, one_mul]
 
 /-- Restricted-measure similarity scaling under the invariant-intersection condition
 $h(A \cap E) = h(A) \cap E$. -/
@@ -421,7 +382,7 @@ private lemma measurable_codingMap_of_sim [Nonempty ι] {n : ℕ}
   let approx : ℕ → (ℕ → ι) → EuclideanSpace ℝ (Fin n) := fun k ω ↦ wordMap f (seqRestrict ω k) x₀
   have hmeas_approx : ∀ k : ℕ, Measurable (approx k) := fun k ↦ by
     have hcomp : approx k = (fun a : Fin k → ι ↦ wordMap f (List.ofFn a) x₀) ∘
-        (fun ω (m : Fin k) ↦ ω m.1) := by
+        (fun ω (m : Fin k) ↦ ω m.val) := by
       funext ω; simp only [Function.comp_apply, approx]
       refine congr_arg (fun w ↦ wordMap f w x₀) ?_
       apply List.ext_getElem
@@ -431,7 +392,7 @@ private lemma measurable_codingMap_of_sim [Nonempty ι] {n : ℕ}
         rw [List.getElem_ofFn, seqRestrict_getElem ω k idx hidx]
     rw [hcomp]
     exact (measurable_of_countable _).comp
-      (Measurable.of_eval fun m ↦ measurable_pi_apply m.1)
+      (Measurable.of_eval fun m ↦ measurable_pi_apply m.val)
   let rmax : ℝ := Finset.univ.sup' hne r
   have hrmax0 : 0 ≤ rmax := (hsim hne.choose).pos.le.trans (Finset.le_sup' r hne.choose_spec)
   have hrmax1 : rmax < 1 := (Finset.sup'_lt_iff hne).mpr fun i _ ↦ (hsim i).lt_one
@@ -577,7 +538,7 @@ private lemma simBernoulliMeasure_eq_sum_map_seqPrepend (hcard : 2 ≤ Fintype.c
   refine (Measure.eq_infinitePi (fun _ : ℕ ↦ p.toMeasure) fun I t ht ↦ ?_).symm
   rw [measure_finset_sum_apply]
   simp only [smul_apply, smul_eq_mul,
-    Measure.map_apply (hprep_meas _) (MeasurableSet.pi I.countable_toSet fun _ _ ↦ ht _)]
+    Measure.map_apply (hprep_meas _) (MeasurableSet.pi I.countable_toSet fun i hi ↦ ht i hi)]
   by_cases h0 : (0 : ℕ) ∈ I
   · let J : Finset ℕ := (I.erase 0).image Nat.pred
     have hpre : ∀ i : ι, (seqPrepend i) ⁻¹' (Set.pi I t) =
@@ -605,7 +566,11 @@ private lemma simBernoulliMeasure_eq_sum_map_seqPrepend (hcard : 2 ≤ Fintype.c
         exact ⟨0, h0, by simpa [seqPrepend_zero] using hi⟩
     have hνJ : ν (Set.pi J (fun k ↦ t (k + 1))) = ∏ m ∈ I.erase 0, p.toMeasure (t m) := by
       rw [show ν = Measure.infinitePi (fun _ : ℕ ↦ p.toMeasure) from rfl,
-        Measure.infinitePi_pi _ (fun _ _ ↦ ht _)]
+        Measure.infinitePi_pi _ (fun k hk ↦ by
+          rcases Finset.mem_image.mp hk with ⟨m, hm, rfl⟩
+          have hm0 : m ≠ 0 := (Finset.mem_erase.mp hm).1
+          rw [Nat.pred_eq_sub_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hm0)]
+          exact ht m (Finset.mem_erase.mp hm).2)]
       refine Finset.prod_bij (fun k _ ↦ k + 1)
         (fun k hk ↦ by
           rcases Finset.mem_image.mp hk with ⟨m, hm, rfl⟩
@@ -618,7 +583,7 @@ private lemma simBernoulliMeasure_eq_sum_map_seqPrepend (hcard : 2 ≤ Fintype.c
         (fun _ _ ↦ rfl)
     have hp0 : ∑ i : ι, ENNReal.ofReal (r i ^ s) * (if i ∈ t 0 then (1 : ℝ≥0∞) else 0) =
         p.toMeasure (t 0) := by
-      rw [p.toMeasure_apply (ht 0), tsum_eq_sum (s := Finset.univ)
+      rw [p.toMeasure_apply (ht 0 h0), tsum_eq_sum (s := Finset.univ)
         (fun i hi ↦ absurd (Finset.mem_univ i) hi)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       split_ifs with hi <;> simp [hi, p, simStepPMF, s]
@@ -652,7 +617,11 @@ private lemma simBernoulliMeasure_eq_sum_map_seqPrepend (hcard : 2 ≤ Fintype.c
         exact h1
     have hνJ : ν (Set.pi J (fun k ↦ t (k + 1))) = ∏ m ∈ I, p.toMeasure (t m) := by
       rw [show ν = Measure.infinitePi (fun _ : ℕ ↦ p.toMeasure) from rfl,
-        Measure.infinitePi_pi _ (fun _ _ ↦ ht _)]
+        Measure.infinitePi_pi _ (fun k hk ↦ by
+          rcases Finset.mem_image.mp hk with ⟨m, hmI, rfl⟩
+          have hm0 : m ≠ 0 := fun hm ↦ h0 (hm ▸ hmI)
+          rw [Nat.pred_eq_sub_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hm0)]
+          exact ht m hmI)]
       refine Finset.prod_bij (fun k _ ↦ k + 1)
         (fun k hk ↦ by
           rcases Finset.mem_image.mp hk with ⟨m, hmI, rfl⟩

@@ -317,11 +317,11 @@ def induceComplSingletonIso (G : SimpleGraph V) (v : V) :
 
 @[simp]
 lemma induceComplSingletonIso_apply (G : SimpleGraph V) (v : V) (x : ({v}ᶜ : Set V)) :
-    (G.induceComplSingletonIso v x).1 = x.1 := rfl
+    (G.induceComplSingletonIso v x).val = x.val := rfl
 
 @[simp]
 lemma induceComplSingletonIso_symm_apply (G : SimpleGraph V) (v : V) (x : {w : V // w ≠ v}) :
-    ((G.induceComplSingletonIso v).symm x).1 = x.1 := rfl
+    ((G.induceComplSingletonIso v).symm x).val = x.val := rfl
 
 /-- Single-vertex deletion `G.induce ({v}ᶜ : Set V)` has the same closed-neighborhood conflict-free
 colorability as `G.comap (Subtype.val : {w : V // w ≠ v} → V)`. -/
@@ -355,7 +355,7 @@ theorem isClosedCFColorable_induce_complSingleton_iff_exists (G : SimpleGraph V)
       · exact (mem_closedNeighborSet _ _ _).mpr (Or.inr hadj)
     have hcx : c ⟨w, hwv⟩ = c ⟨x, hx⟩ := by simpa [hwv, hxv] using heq
     exact congrArg Subtype.val (huniq ⟨w, hwv⟩ hw' hcx)
-  · refine ⟨fun x ↦ c x.1, fun ⟨u, hu⟩ ↦ ?_⟩
+  · refine ⟨fun x ↦ c x.val, fun ⟨u, hu⟩ ↦ ?_⟩
     obtain ⟨x, hxu, hxv, huniq⟩ := hc u hu
     have hxu' : (⟨x, hxv⟩ : ({v}ᶜ : Set V)) ∈
         (G.induce ({v}ᶜ : Set V)).closedNeighborSet ⟨u, hu⟩ := by
@@ -536,10 +536,10 @@ lemma isClosedCFColorCritical_iff (G : SimpleGraph V) (k : ℕ) :
 private def isoInduceComplSingleton {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : V) :
     G.induce ({v}ᶜ : Set V) ≃g H.induce ({e v}ᶜ : Set W) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' := e.map_rel_iff
 
 private def isoDeleteEdgesSingleton {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)

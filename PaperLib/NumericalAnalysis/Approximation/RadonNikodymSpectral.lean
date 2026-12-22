@@ -69,6 +69,10 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   University Press, Princeton, NJ, 2010, `doi:10.1515/9781400833887`, ISBN 978-0-691-14341-5.
 * W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
   2004, `doi:10.1093/oso/9780198506720.001.0001`, ISBN 978-0-19-850672-0.
+* Aleksandr Vasilievich Bobyl, Andrei Georgievich Zabrodskii, Mikhail Evgenievich Kompan,
+  Vladislav Gennadievich Malyshkin, Olga Valentinovna Novikova, et al., *Generalized
+  Radon--Nikodym Spectral Approach. Application to Relaxation Dynamics Study*, arXiv:1611.07386
+  (2016) (source licensed under CC BY 4.0).
 
 ## Tags
 

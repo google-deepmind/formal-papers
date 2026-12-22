@@ -6,6 +6,7 @@ public import TauCeti.Probability.Distributions.MultivariateT.PDF
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.MultivariateT.Marginal
@@ -53,6 +54,12 @@ function, and nontrivial positive and negative witnesses on `EuclideanSpace ℝ 
   `ProbabilityTheory.not_exists_multivariateCauchyMeasure_conv_diagonal_fin_two`: positive
   isotropic convolution witness and negative non-convolution witness for anisotropic diagonal
   scales on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Zheyuan Hu, Zhongqiang Zhang, George Em Karniadakis, Kenji Kawaguchi, *Score-Based
+  Physics-Informed Neural Networks for High-Dimensional Fokker-Planck Equations*,
+  arXiv:2402.07465 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -375,7 +382,7 @@ private lemma density_convolution_eq_of_withDensity_conv {f g h : EuclideanSpace
   have h1 : ∀ x, ∫ y, f y * g (x - y) = h x := fun x ↦ by
     simpa [convolution_def] using congrFun hfun x
   refine ⟨h1, fun x ↦ ?_⟩
-  rw [TauCeti.Probability.integral_withDensity_ofReal hf_cont.measurable.aemeasurable
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hf_cont.measurable.aemeasurable
     (ae_of_all _ hf0)]
   simpa only [smul_eq_mul] using h1 x
 
@@ -434,7 +441,7 @@ theorem integral_multivariateCauchyPDFReal_sub_multivariateCauchyMeasure
       fun y ↦ ENNReal.ofReal (multivariateCauchyPDFReal m₁ (c₁ ^ 2 • S) y) :=
     funext (multivariateCauchyPDF_eq_ofReal m₁ (c₁ ^ 2 • S))
   rw [multivariateCauchyMeasure_eq_withDensity m₁ hS₁, hpdf1,
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_multivariateCauchyPDFReal m₁ (c₁ ^ 2 • S)).aemeasurable
       (ae_of_all _ (multivariateCauchyPDFReal_nonneg m₁ (c₁ ^ 2 • S)))]
   simp only [smul_eq_mul]

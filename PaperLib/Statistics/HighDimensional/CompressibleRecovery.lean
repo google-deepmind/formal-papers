@@ -73,6 +73,8 @@ All results are proved under standard Lean axioms.
 - M. A. Davenport and M. B. Wakin, *Analysis of Orthogonal Matching Pursuit Using the Restricted
   Isometry Property*, IEEE Trans. Inform. Theory **56** (2010), no. 9, 4395–4401,
   doi:10.1109/TIT.2010.2054653.
+* Cameron R. Wolfe, Anastasios Kyrillidis, *i-SpaSP: Structured Neural Pruning via Sparse Signal
+  Recovery*, arXiv:2112.04905 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +105,7 @@ private lemma sum_sq_le_of_isTopMagnitudeSupport {s : ℕ} {v : n → ℝ}
     · rw [hemp, Finset.sum_empty]
       exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     obtain ⟨i₀, hi₀, hmax⟩ := Finset.exists_max_image (T \ S) (fun i' ↦ v i' ^ 2)
-      (Finset.nonempty_iff_ne_empty.mpr hemp)
+      (Finset.ne_empty_iff_nonempty.mp hemp)
     refine ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
       (nsmul_le_nsmul_left (sq_nonneg (v i₀)) hcard_sdiff)).trans ?_
     refine Finset.card_nsmul_le_sum (S \ T) (fun i ↦ v i ^ 2) (v i₀ ^ 2) fun i hi ↦ ?_
@@ -264,11 +266,11 @@ private lemma exists_top_subset_in_finset {n : Type*} [DecidableEq n] (r : ℕ) 
     (R : Finset n) :
     ∃ B : Finset n, B ⊆ R ∧ B.card = min r R.card ∧
       ∀ i ∈ B, ∀ j ∈ R \ B, |u j| ≤ |u i| := by
-  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport r (fun i : R ↦ u i.1)
+  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport r (fun i : R ↦ u i.val)
   obtain ⟨hScard, hSmax⟩ := isTopMagnitudeSupport_iff.mp hS
   refine ⟨S.map (Function.Embedding.subtype _), fun x hx ↦ ?_, ?_, fun i hi j hj ↦ ?_⟩
   · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩
-    exact a.2
+    exact a.property
   · rw [Finset.card_map, hScard, Fintype.card_coe]
   · rcases Finset.mem_map.mp hi with ⟨a, haS, rfl⟩
     rcases Finset.mem_sdiff.mp hj with ⟨hjR, hjB⟩

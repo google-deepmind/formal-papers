@@ -1,7 +1,13 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.InnerProductSpace.Frame
+public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+public import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.InnerProductSpace.Frame.Map
+public import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+public import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
 
 /-!
 # Infinite-Dimensional Hilbert Frames and Riesz Sequences
@@ -889,7 +895,7 @@ theorem IsRieszSequence.norm_starProjection_span_image_sq_le {v : ι → H} {A B
   let c : ι → 𝕜 := fun i ↦ if hi : i ∈ F then c₀ ⟨i, hi⟩ else 0
   have hw_sum : ∑ i ∈ F, c i • v i = w := by
     rw [← hc₀, c₀.sum_fintype (fun i a ↦ a • v i) (fun _ ↦ zero_smul _ _), ← Finset.sum_attach F]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [c, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [c, i.property]
   have hinner_eq : ⟪w, h⟫_𝕜 = ⟪w, w⟫_𝕜 := by
     have horth := inner_eq_zero_symm.mp
       (Submodule.starProjection_inner_eq_zero h w (Submodule.starProjection_apply_mem V h))
@@ -967,8 +973,9 @@ theorem isRieszSequence_of_schur {v : ι → H} {θ : ℝ} (hv : ∀ i : ι, ‖
     IsRieszSequence 𝕜 v (1 - θ) (1 + θ) := by
   refine isRieszSequence_of_schur_finset hv hθ₀ hθ₁ fun i F hiF ↦ ?_
   let emb : {j // j ∈ F} ↪ {j : ι // j ≠ i} :=
-    ⟨fun x ↦ ⟨x.1, fun h ↦ hiF (h ▸ x.2)⟩, fun x y h ↦ by injection h with h'; exact Subtype.ext h'⟩
-  have hsub : ∑ j ∈ F, ‖⟪v i, v j⟫_𝕜‖ = ∑ j ∈ F.attach.map emb, ‖⟪v i, v j.1⟫_𝕜‖ := by
+    ⟨fun x ↦ ⟨x.val, fun h ↦ hiF (h ▸ x.property)⟩,
+      fun x y h ↦ by injection h with h'; exact Subtype.ext h'⟩
+  have hsub : ∑ j ∈ F, ‖⟪v i, v j⟫_𝕜‖ = ∑ j ∈ F.attach.map emb, ‖⟪v i, v j.val⟫_𝕜‖ := by
     rw [Finset.sum_map, ← Finset.sum_attach F]; rfl
   rw [hsub]; exact ((hsum i).1.sum_le_tsum _ fun _ _ ↦ norm_nonneg _).trans (hsum i).2
 

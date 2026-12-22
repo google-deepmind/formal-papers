@@ -12,7 +12,9 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.LowerSemicontinuous
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Product
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Quantile
 
 /-!
@@ -48,6 +50,11 @@ with exact shift-calibration equality and sharpness witnesses.
   `InformationTheory.hasQuadraticTransportEntropy_gaussianReal_iff`,
   `InformationTheory.not_hasQuadraticTransportEntropy_gaussianReal_zero_two_one`: exact shift
   calibration, equality witness, and sharpness characterization `T₂(c) ↔ v ≤ c`.
+
+## References
+
+* Thomas A. Courtade, Max Fathi, *HWI inequalities in discrete spaces via couplings*,
+  arXiv:2312.01368 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +120,7 @@ probability measures, any measure `ν` satisfying `HasQuadraticTransportEntropy 
 theorem HasQuadraticTransportEntropy.hasTransportEntropy {ν : Measure X} {c : ℝ≥0}
     (h : HasQuadraticTransportEntropy ν c) : HasTransportEntropy ν c :=
   hasTransportEntropy_iff.mpr fun μ hμ hkl ↦
-    (pow_le_pow_left' (TauCeti.wassersteinEDist_mono_exponent one_le_two μ ν) 2).trans
+    (pow_le_pow_left (TauCeti.wassersteinEDist_mono_exponent one_le_two μ ν) 2).trans
       (h μ hμ hkl)
 
 /-- When the extended ground distance on `X × X` is measurable, every Dirac probability measure
@@ -160,7 +167,7 @@ theorem HasQuadraticTransportEntropy.map {ν : Measure X} [IsProbabilityMeasure 
       (L : ℝ≥0∞) * TauCeti.wassersteinEDist 2 μ ν :=
     hmap ▸ TauCeti.wassersteinEDist_map_le_mul hdY hg hLip μ ν
   calc TauCeti.wassersteinEDist 2 μ' (ν.map g) ^ 2
-      ≤ ((L : ℝ≥0∞) * TauCeti.wassersteinEDist 2 μ ν) ^ 2 := pow_le_pow_left' hw 2
+      ≤ ((L : ℝ≥0∞) * TauCeti.wassersteinEDist 2 μ ν) ^ 2 := pow_le_pow_left hw 2
     _ = (L : ℝ≥0∞) ^ 2 * TauCeti.wassersteinEDist 2 μ ν ^ 2 := mul_pow _ _ 2
     _ ≤ (L : ℝ≥0∞) ^ 2 * (2 * (c : ℝ≥0∞) * klDiv μ ν) :=
         mul_le_mul_right (hν μ hμprob (hkl_eq.symm ▸ hkl')) _
@@ -276,7 +283,7 @@ theorem HasQuadraticTransportEntropy.prod_toLp_two {X Y : Type*}
             ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _),
             ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
           exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (a.toReal - b.toReal)])
-        exact (pow_le_pow_left' htri 2).trans ((hsq _ _).trans (by
+        exact (pow_le_pow_left htri 2).trans ((hsq _ _).trans (by
           gcongr; exact h₂ (μ'.condKernel x) inferInstance hx))
       refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hpt)
       rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left measurable_const,
@@ -335,7 +342,7 @@ theorem HasQuadraticTransportEntropy.prod_toLp_two {X Y : Type*}
     have hkern := TauCeti.wassersteinEDist_comp_le_eLpNorm one_le_two ENNReal.ofNat_ne_top
       (hκ_comp.symm ▸ hμ_mom) (hη_comp.symm ▸ hν_mom) hγ hpt
     rw [hκ_comp, hη_comp] at hkern
-    refine (pow_le_pow_left' hkern 2).trans_eq ?_
+    refine (pow_le_pow_left hkern 2).trans_eq ?_
     rw [show eLpNorm g 2 γ ^ 2 = ∫⁻ z, g z ^ (2 : ℝ) ∂γ by
       simpa [ENNReal.rpow_two] using TauCeti.eLpNorm_rpow_eq_lintegral (p := 2) (μ := γ)
         two_ne_zero ENNReal.ofNat_ne_top hg_meas.aemeasurable]
@@ -823,7 +830,7 @@ private lemma wassersteinEDist_sq_le_two_klDiv_of_continuous_compactPerturb
          by rw [Measure.snd, Measure.map_map measurable_snd (by fun_prop)]; exact Measure.map_id⟩
       have hm := hdiag.map hT_cont.measurable measurable_id
       rwa [Measure.map_map (by fun_prop) (by fun_prop), hT_map, Measure.map_id] at hm
-    refine (pow_le_pow_left' (TauCeti.wassersteinEDist_le hcpl 2) 2).trans ?_
+    refine (pow_le_pow_left (TauCeti.wassersteinEDist_le hcpl 2) 2).trans ?_
     have he1 := TauCeti.eLpNorm_rpow_eq_lintegral (p := 2) (μ := γ.map fun x ↦ (T x, x))
       two_ne_zero ENNReal.ofNat_ne_top (measurable_edist (α := ℝ)).aemeasurable
     simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at he1
@@ -883,8 +890,8 @@ private lemma wassersteinEDist_sq_le_liminf_of_L1 {ν : Measure ℝ} [IsProbabil
       _ = ‖φ‖ * ∫ y, |fn n y - g y| ∂ν := integral_const_mul _ _
   let νp : ProbabilityMeasure ℝ := ⟨ν, inferInstance⟩
   have hlsc := TauCeti.wassersteinEDist_le_liminf hweak (tendsto_const_nhds (x := νp)) 2
-  have hmono : Monotone (fun a : ℝ≥0∞ ↦ a ^ 2) := fun _ _ h ↦ pow_le_pow_left' h 2
-  exact (pow_le_pow_left' hlsc 2).trans_eq <|
+  have hmono : Monotone (fun a : ℝ≥0∞ ↦ a ^ 2) := fun _ _ h ↦ pow_le_pow_left h 2
+  exact (pow_le_pow_left hlsc 2).trans_eq <|
     hmono.map_liminf_of_continuousAt (a := fun n ↦ TauCeti.wassersteinEDist 2 (μn n : Measure ℝ)
       (νp : Measure ℝ)) (ENNReal.continuous_pow 2).continuousAt
 

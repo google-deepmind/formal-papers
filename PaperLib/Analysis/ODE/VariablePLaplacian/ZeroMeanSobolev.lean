@@ -65,6 +65,12 @@ value subinterval crossing lemma used for Nagumo-type derivative bounds in perio
   `PaperLib.ODE.not_abs_le_integral_abs_deriv_without_zeroMean`,
   `PaperLib.ODE.rpowLinearRoot_two_zero_one`:
   sharpness and concrete witness theorems.
+
+## References
+
+* Petru Jebelean, Jean Mawhin, Calin Serban, *Periodic solutions for p(t)-Lienard equations with
+  a singular nonlinearity of attractive type*, arXiv:2506.04927 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

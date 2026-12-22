@@ -54,6 +54,12 @@ acting on complex-valued functions `f : ℝ → ℂ` of a real variable under st
 
 * Hörmander, *The Analysis of Linear Partial Differential Operators II*, Springer (1983),
   Chapter X (constant-coefficient differential operators and Fourier–Laplace integrals).
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.SymmetricFunction.PartialSchur
 public import PaperLib.Combinatorics.SymmetricFunction.SkewSchur
 
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import PaperLib.Combinatorics.SymmetricFunction.HookContent
 import PaperLib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Data.Fin.StrictAnti
@@ -46,6 +47,11 @@ row beta-numbers relative to $n$.
   $(t_0, \dots, t_{p-1}) \mapsto (t, \dots, t)$ expressing
   $\bigl(\prod_{j < p} j!\bigr) \Phi_\mu(t, \dots, t)$ as the Wronskian determinant
   $\det(\varphi_{\beta_{\mathrm{rev}(k)}(\mu)}^{(j)}(t))_{0 \le j, k < p}$.
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset MvPolynomial TauCeti
@@ -88,7 +94,7 @@ private theorem det_lower_betaNumber_eq_zero_of_not_le {R : Type*} [CommRing R]
     by_cases hin : i < n
     · exact hij.trans_le (hall ⟨i, hin⟩)
     · have hzero : ν.rowLen i = 0 :=
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hν.trans (Nat.not_lt.mp hin))
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hν.trans (Nat.not_lt.mp hin))
       omega
   obtain ⟨j₀, hj₀⟩ := hex
   rw [Matrix.det_apply]
@@ -721,7 +727,7 @@ private theorem aeval_const_diagramSchurPoly_int {p : ℕ} {μ : YoungDiagram} (
     simp_rw [Nat.cast_prod]
     rw [Finset.prod_sigma', Finset.prod_sigma']
     refine Finset.prod_bij
-      (fun (jk : Σ _ : Fin p, Fin p) _ ↦ (⟨jk.2.rev, jk.1.rev.1⟩ : Σ _ : Fin p, ℕ))
+      (fun (jk : Σ _ : Fin p, Fin p) _ ↦ (⟨jk.2.rev, jk.1.rev.val⟩ : Σ _ : Fin p, ℕ))
       (fun ⟨j, k⟩ hjk ↦ ?_) (fun ⟨j₁, k₁⟩ _ ⟨j₂, k₂⟩ _ h ↦ ?_)
       (fun ⟨i, j'⟩ hij' ↦ ?_) (fun ⟨j, k⟩ hjk ↦ ?_)
     · simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_Ioi, true_and,

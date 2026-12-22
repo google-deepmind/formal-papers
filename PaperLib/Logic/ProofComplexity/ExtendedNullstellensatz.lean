@@ -72,7 +72,7 @@ private lemma one_sub_div_pow_le_exp_neg {p : ℕ} (hp : 0 < p) (h : ℕ) :
     rw [hbase]; linarith [Real.add_one_le_exp (-(1 / (p : ℝ)))]
   calc (((p - 1 : ℕ) : ℝ) / (p : ℝ)) ^ h ≤ (Real.exp (-(1 / (p : ℝ)))) ^ h :=
         pow_le_pow_left₀ (by positivity) hstep h
-    _ = Real.exp ((h : ℝ) * (-(1 / (p : ℝ)))) := (Real.exp_nat_mul _ h).symm
+    _ = Real.exp ((h : ℝ) * (-(1 / (p : ℝ)))) := (Real.exp_natCast_mul h _).symm
     _ = Real.exp (-((h : ℝ) / (p : ℝ))) := by ring_nf
 
 private lemma mem_foldr_union_iff {α : Type*} [DecidableEq α] {l : List (Finset α)} {x : α} :
@@ -97,7 +97,7 @@ private lemma split_assign_card {p h : ℕ} [Fact p.Prime] {τ : Type*} [Decidab
     ⟨fun u ↦ ⟨extVar u, hsub (Finset.mem_image_of_mem _ (Finset.mem_univ u))⟩,
       fun _ _ heq ↦ hinj (Subtype.mk.inj heq)⟩
   let splitE : (R_vars → ZMod p) ≃ ((Fin h → ZMod p) × (S_rest → ZMod p)) :=
-    { toFun := fun b ↦ (fun u ↦ b (emb u), fun x ↦ b x.1)
+    { toFun := fun b ↦ (fun u ↦ b (emb u), fun x ↦ b x.val)
       invFun := fun ⟨w, rest⟩ x ↦ if hx : x ∈ S_u then w (Classical.choose (Finset.mem_image.mp hx))
         else rest ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩
       left_inv := fun b ↦ by
@@ -132,7 +132,7 @@ private lemma split_assign_card {p h : ℕ} [Fact p.Prime] {τ : Type*} [Decidab
         ext r; by_cases hmem : ∃ u, extVar u = r
         · rw [dite_eq_left hmem]; set u := Classical.choose hmem
           have hu := Classical.choose_spec hmem; rw [← hu]
-          have hmem' : extVar u ∈ R_vars := (emb u).2
+          have hmem' : extVar u ∈ R_vars := (emb u).property
           dsimp only [extA]; rw [dite_eq_left hmem']
           exact congrFun (congrArg Prod.fst (splitE.apply_symm_apply (w, rest))) u
         · rw [dite_eq_right hmem]; dsimp only [extA]; split_ifs with hr
@@ -308,8 +308,9 @@ theorem totalDegree_companionExtPoly_eq {p m h : ℕ} [Fact p.Prime] {σ τ : Ty
       have h1 : m₁ (Sum.inr (r u j₀)) = 0 := by simp [h0]
       simp [m₁] at h1
     have hfac_m₁ : m₁ ∈ (companionFactor g r u).support := by
-      rw [MvPolynomial.mem_support_iff, companionFactor, MvPolynomial.coeff_sub,
-        MvPolynomial.coeff_one, ite_eq_right hm₁_ne_zero.symm, zero_sub, hcoeff_sum, neg_ne_zero]
+      rw [MvPolynomial.mem_support_iff, companionFactor, AddMonoidAlgebra.coeff_sub,
+        sub_apply, MvPolynomial.coeff_one, ite_eq_right hm₁_ne_zero, zero_sub,
+        hcoeff_sum, neg_ne_zero]
       exact MvPolynomial.mem_support_iff.mp hm₀_supp
     have hm₁_sum : (m₁.sum fun _ e ↦ e) = 1 + (g j₀).totalDegree := by
       have hm₀_eq : m₀.sum (fun _ e ↦ e) = (g j₀).totalDegree := by

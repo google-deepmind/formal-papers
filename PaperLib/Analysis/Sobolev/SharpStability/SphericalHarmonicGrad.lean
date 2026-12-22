@@ -13,7 +13,12 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Tangential Gradient and Sphere Green's Identity for Spherical Harmonics
@@ -49,7 +54,7 @@ open Filter MeasureTheory Metric Real Set Topology
 open scoped ENNReal RealInnerProductSpace
 
 private lemma norm_smul_sphere {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) : ‖r • u.1‖ = r := by
+    {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) : ‖r • u.val‖ = r := by
   rw [norm_smul, Real.norm_of_nonneg hr, norm_eq_of_mem_sphere u, mul_one]
 
 private lemma integrable_toSphere {σ : Type*} [Fintype σ] {F : Type*} [NormedAddCommGroup F]
@@ -72,12 +77,13 @@ variable {σ : Type*} [Fintype σ]
 restricted to the unit sphere `sphere (0 : EuclideanSpace ℝ σ) 1`. -/
 def sphereGrad (d : ℕ) (P : MvPolynomial σ ℝ) (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
     EuclideanSpace ℝ σ :=
-  gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.1 - ((d : ℝ) * sphereEval P u) • u.1
+  gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.val - ((d : ℝ) * sphereEval P u) • u.val
 
 /-- Unfolding lemma for `MvPolynomial.sphereGrad`. -/
 theorem sphereGrad_def (d : ℕ) (P : MvPolynomial σ ℝ) (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
     sphereGrad d P u =
-      gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.1 - ((d : ℝ) * sphereEval P u) • u.1 := rfl
+      gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.val -
+          ((d : ℝ) * sphereEval P u) • u.val := rfl
 
 private lemma contDiff_eval_euclidean (P : MvPolynomial σ ℝ) {k : WithTop ℕ∞} :
     ContDiff ℝ k (fun x : EuclideanSpace ℝ σ ↦ eval x P) :=
@@ -119,16 +125,16 @@ private lemma eq_C_of_isHomogeneous_zero {P : MvPolynomial σ ℝ} (hP : P.IsHom
 /-- For a homogeneous polynomial `P` of degree `d`, `sphereGrad d P u` is tangent to the unit
 sphere (`⟪sphereGrad d P u, u⟫ = 0`). -/
 theorem inner_sphereGrad_self {P : MvPolynomial σ ℝ} {d : ℕ} (hP : P.IsHomogeneous d)
-    (u : sphere (0 : EuclideanSpace ℝ σ) 1) : ⟪sphereGrad d P u, u.1⟫ = 0 := by
+    (u : sphere (0 : EuclideanSpace ℝ σ) 1) : ⟪sphereGrad d P u, u.val⟫ = 0 := by
   rw [sphereGrad_def, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-    norm_eq_of_mem_sphere u, one_pow, mul_one, inner_gradient_eval_self hP u.1, sphereEval_apply]
-  ring
+    norm_eq_of_mem_sphere u, one_pow, mul_one, inner_gradient_eval_self hP u.val, sphereEval_apply]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, sub_self]
 
 /-- Continuity of the tangential spherical gradient `sphereGrad d P` on the unit sphere. -/
 theorem continuous_sphereGrad (d : ℕ) (P : MvPolynomial σ ℝ) : Continuous (sphereGrad d P) :=
   ((continuous_gradient_of_contDiff (contDiff_eval_euclidean (k := 1) P)).comp
-    continuous_subtype_val).sub
-    ((continuous_const.mul (sphereEval P).continuous).smul continuous_subtype_val)
+    continuous_subtypeVal).sub
+    ((continuous_const.mul (sphereEval P).continuous).smul continuous_subtypeVal)
 
 private lemma hasDerivAt_max_zero_sq (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ max 0 t ^ 2) (2 * max 0 x) x := by
@@ -201,28 +207,29 @@ theorem hasDerivAt_sphere_integral {v : EuclideanSpace ℝ σ → ℝ}
     (hv : ContDiff ℝ 1 v) (ψ : C(sphere (0 : EuclideanSpace ℝ σ) 1, ℝ)) (r : ℝ) :
     HasDerivAt
       (fun s : ℝ ↦ ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-        v (s • u.1) * ψ u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere)
+        v (s • u.val) * ψ u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere)
       (∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-        ⟪gradient v (r • u.1), u.1⟫ * ψ u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere) r := by
+        ⟪gradient v (r • u.val), u.val⟫ * ψ u ∂(volume : Measure
+            (EuclideanSpace ℝ σ)).toSphere) r := by
   have hgrad_cont : Continuous (gradient v) := continuous_gradient_of_contDiff hv
   have hv_cont : Continuous v := hv.continuous
   obtain ⟨M, hM⟩ := ((isCompact_closedBall r 1).prod isCompact_univ).exists_bound_of_continuousOn
     (by fun_prop : Continuous fun p : ℝ × sphere (0 : EuclideanSpace ℝ σ) 1 ↦
-      ⟪gradient v (p.1 • p.2.1), p.2.1⟫ * ψ p.2).continuousOn
+      ⟪gradient v (p.1 • p.2.val), p.2.val⟫ * ψ p.2).continuousOn
   have hdiff (u : sphere (0 : EuclideanSpace ℝ σ) 1) (s : ℝ) :
-      HasDerivAt (fun t : ℝ ↦ v (t • u.1) * ψ u) (⟪gradient v (s • u.1), u.1⟫ * ψ u) s := by
-    have hcomp := ((hv.differentiable one_ne_zero (s • u.1)).hasFDerivAt).comp_hasDerivAt s
-      (by simpa using (hasDerivAt_id s).smul_const u.1)
+      HasDerivAt (fun t : ℝ ↦ v (t • u.val) * ψ u) (⟪gradient v (s • u.val), u.val⟫ * ψ u) s := by
+    have hcomp := ((hv.differentiable one_ne_zero (s • u.val)).hasFDerivAt).comp_hasDerivAt s
+      (by simpa using (hasDerivAt_id s).smul_const u.val)
     rw [← inner_gradient_left] at hcomp; exact hcomp.mul_const (ψ u)
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := fun s (u : sphere (0 : EuclideanSpace ℝ σ) 1) ↦ v (s • u.1) * ψ u)
-    (F' := fun s (u : sphere (0 : EuclideanSpace ℝ σ) 1) ↦ ⟪gradient v (s • u.1), u.1⟫ * ψ u)
+    (F := fun s (u : sphere (0 : EuclideanSpace ℝ σ) 1) ↦ v (s • u.val) * ψ u)
+    (F' := fun s (u : sphere (0 : EuclideanSpace ℝ σ) 1) ↦ ⟪gradient v (s • u.val), u.val⟫ * ψ u)
     (s := Metric.ball r 1) (Metric.ball_mem_nhds r zero_lt_one)
     (Eventually.of_forall fun s ↦ (by fun_prop : Continuous fun u : sphere _ 1 ↦
-      v (s • u.1) * ψ u).aestronglyMeasurable)
+      v (s • u.val) * ψ u).aestronglyMeasurable)
     (integrable_toSphere (by fun_prop))
     (by fun_prop : Continuous fun u : sphere _ 1 ↦
-      ⟪gradient v (r • u.1), u.1⟫ * ψ u).aestronglyMeasurable
+      ⟪gradient v (r • u.val), u.val⟫ * ψ u).aestronglyMeasurable
     (bound := fun _ ↦ M)
     (ae_of_all _ fun u s hs ↦ hM (s, u) ⟨Metric.ball_subset_closedBall hs, mem_univ u⟩)
     (integrable_const _) (ae_of_all _ fun u s _ ↦ hdiff u s)).2
@@ -370,16 +377,16 @@ theorem integral_inner_sphereGrad_toSphere_tangent [Nonempty σ]
     {v : EuclideanSpace ℝ σ → ℝ} (hv : ContDiff ℝ 1 v)
     {P : MvPolynomial σ ℝ} {d : ℕ} (hP : P ∈ harmonicSubmodule σ ℝ d) {r₀ : ℝ} (hr₀ : 0 < r₀) :
     ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-        ⟪r₀ • (gradient v (r₀ • u.1) - ⟪gradient v (r₀ • u.1), u.1⟫ • u.1),
+        ⟪r₀ • (gradient v (r₀ • u.val) - ⟪gradient v (r₀ • u.val), u.val⟫ • u.val),
           sphereGrad d P u⟫ ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere =
       (d : ℝ) * ((d : ℝ) + (Fintype.card σ : ℝ) - 2) *
         ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-          v (r₀ • u.1) * sphereEval P u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere := by
+          v (r₀ • u.val) * sphereEval P u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere := by
   classical
   obtain ⟨hPd, hΔP⟩ := mem_harmonicSubmodule_iff.mp hP
   rcases eq_or_ne d 0 with rfl | hd0
   · have hg (u : sphere (0 : EuclideanSpace ℝ σ) 1) : sphereGrad 0 P u = 0 := by
-      have h0 : gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.1 = 0 := by
+      have h0 : gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.val = 0 := by
         ext i; rw [gradient_eval_apply, PiLp.zero_apply, eq_C_of_isHomogeneous_zero hPd, pderiv_C,
           map_zero]
       rw [sphereGrad_def, h0, Nat.cast_zero, zero_mul, zero_smul, sub_zero]
@@ -389,11 +396,12 @@ theorem integral_inner_sphereGrad_toSphere_tangent [Nonempty σ]
   have hv_cont : Continuous v := hv.continuous
   have hgrad_cont : Continuous (gradient v) := continuous_gradient_of_contDiff hv
   have hsg_cont : Continuous (sphereGrad d P) := continuous_sphereGrad d P
-  set f : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, v (r • u.1) * sphereEval P u ∂μ
+  set f : ℝ → ℝ :=
+      fun r ↦ ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, v (r • u.val) * sphereEval P u ∂μ
   set f' : ℝ → ℝ := fun r ↦
-    ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, ⟪gradient v (r • u.1), u.1⟫ * sphereEval P u ∂μ
+    ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, ⟪gradient v (r • u.val), u.val⟫ * sphereEval P u ∂μ
   set T : ℝ → ℝ := fun r ↦ ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-    ⟪r • (gradient v (r • u.1) - ⟪gradient v (r • u.1), u.1⟫ • u.1), sphereGrad d P u⟫ ∂μ
+    ⟪r • (gradient v (r • u.val) - ⟪gradient v (r • u.val), u.val⟫ • u.val), sphereGrad d P u⟫ ∂μ
   set h : ℝ → ℝ := fun r ↦ T r - (d : ℝ) * ((d : ℝ) + (Fintype.card σ : ℝ) - 2) * f r
   have hf_deriv (r : ℝ) : HasDerivAt f (f' r) r := hasDerivAt_sphere_integral hv (sphereEval P) r
   have hf_cont : Continuous f := continuous_iff_continuousAt.mpr fun r ↦ (hf_deriv r).continuousAt
@@ -416,24 +424,24 @@ theorem integral_inner_sphereGrad_toSphere_tangent [Nonempty σ]
   have hpolar (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
       r ^ (Module.finrank ℝ (EuclideanSpace ℝ σ) - 1) •
         (∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-          ⟪gradient (fun x ↦ quarticBump (a ^ 2) (b ^ 2) (‖x‖ ^ 2) * v x) (r • u.1),
-            gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) (r • u.1)⟫ ∂μ) =
+          ⟪gradient (fun x ↦ quarticBump (a ^ 2) (b ^ 2) (‖x‖ ^ 2) * v x) (r • u.val),
+            gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) (r • u.val)⟫ ∂μ) =
         (d : ℝ) * r ^ ((Fintype.card σ : ℝ) + (d : ℝ) - 2) * (ψ' r * f r + ψ r * f' r) +
           r ^ ((Fintype.card σ : ℝ) + (d : ℝ) - 3) * ψ r * T r := by
     have hr0 : 0 < r := hr
     have hpt (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
-        ⟪gradient (fun x ↦ quarticBump (a ^ 2) (b ^ 2) (‖x‖ ^ 2) * v x) (r • u.1),
-          gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) (r • u.1)⟫ =
-          (d : ℝ) * r ^ (d - 1) * (ψ' r * (v (r • u.1) * sphereEval P u) +
-            ψ r * (⟪gradient v (r • u.1), u.1⟫ * sphereEval P u)) +
+        ⟪gradient (fun x ↦ quarticBump (a ^ 2) (b ^ 2) (‖x‖ ^ 2) * v x) (r • u.val),
+          gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) (r • u.val)⟫ =
+          (d : ℝ) * r ^ (d - 1) * (ψ' r * (v (r • u.val) * sphereEval P u) +
+            ψ r * (⟪gradient v (r • u.val), u.val⟫ * sphereEval P u)) +
           r ^ (d - 1) * r⁻¹ * ψ r *
-            ⟪r • (gradient v (r • u.1) - ⟪gradient v (r • u.1), u.1⟫ • u.1),
+            ⟪r • (gradient v (r • u.val) - ⟪gradient v (r • u.val), u.val⟫ • u.val),
               sphereGrad d P u⟫ := by
-      have hP_split : gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.1 =
-          ((d : ℝ) * sphereEval P u) • u.1 + sphereGrad d P u := by rw [sphereGrad_def]; abel
-      have htan_orth : ⟪u.1, sphereGrad d P u⟫ = 0 := by
+      have hP_split : gradient (fun y : EuclideanSpace ℝ σ ↦ eval y P) u.val =
+          ((d : ℝ) * sphereEval P u) • u.val + sphereGrad d P u := by rw [sphereGrad_def]; abel
+      have htan_orth : ⟪u.val, sphereGrad d P u⟫ = 0 := by
         rw [real_inner_comm, inner_sphereGrad_self hPd u]
-      simp only [hF_grad, norm_smul_sphere hr0.le u, gradient_eval_smul hPd r u.1, hP_split,
+      simp only [hF_grad, norm_smul_sphere hr0.le u, gradient_eval_smul hPd r u.val, hP_split,
         inner_add_left, inner_add_right, inner_sub_left, real_inner_smul_left,
         real_inner_smul_right, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u, one_pow,
         mul_one, htan_orth, mul_zero, add_zero, sub_zero]
@@ -530,20 +538,22 @@ private lemma integral_inner_sphereGrad_toSphere_general {P Q : MvPolynomial σ 
   rcases isEmpty_or_nonempty σ with hσ | hσ
   · have : Subsingleton (EuclideanSpace ℝ σ) := inferInstance
     have : IsEmpty (sphere (0 : EuclideanSpace ℝ σ) 1) := ⟨fun u ↦ by
-      simpa [Subsingleton.elim u.1 0] using norm_eq_of_mem_sphere u⟩
+      simpa [Subsingleton.elim u.val 0] using norm_eq_of_mem_sphere u⟩
     simp [integral_of_isEmpty]
   · have hQb : Q.IsHomogeneous b := (mem_harmonicSubmodule_iff.mp hQ).1
     have htan := integral_inner_sphereGrad_toSphere_tangent (contDiff_eval_euclidean (k := 1) Q)
       hP zero_lt_one
+    have hse (u : sphere (0 : EuclideanSpace ℝ σ) 1) : sphereEval Q u = eval u.val Q := by
+      rw [sphereEval_apply]; rfl
     have hpt (u : sphere (0 : EuclideanSpace ℝ σ) 1) : ⟪sphereGrad a P u, sphereGrad b Q u⟫ =
-        ⟪(1 : ℝ) • (gradient (fun y : EuclideanSpace ℝ σ ↦ eval y Q) ((1 : ℝ) • u.1) -
-          ⟪gradient (fun y : EuclideanSpace ℝ σ ↦ eval y Q) ((1 : ℝ) • u.1), u.1⟫ • u.1),
+        ⟪(1 : ℝ) • (gradient (fun y : EuclideanSpace ℝ σ ↦ eval y Q) ((1 : ℝ) • u.val) -
+          ⟪gradient (fun y : EuclideanSpace ℝ σ ↦ eval y Q) ((1 : ℝ) • u.val), u.val⟫ • u.val),
           sphereGrad a P u⟫ := by
-      rw [one_smul, one_smul, inner_gradient_eval_self hQb u.1, ← sphereEval_apply,
+      rw [one_smul, one_smul, inner_gradient_eval_self hQb u.val, ← hse u,
         ← sphereGrad_def, real_inner_comm]
     simp_rw [hpt, htan, one_smul]
     congr 1
-    exact integral_congr_ae (ae_of_all _ fun u ↦ by dsimp only; rw [← sphereEval_apply, mul_comm])
+    exact integral_congr_ae (ae_of_all _ fun u ↦ by dsimp only; rw [← hse u, mul_comm])
 
 /-- **Spherical harmonic tangential gradient orthogonality**: for distinct degrees `a ≠ b`,
 `sphereGrad a P` and `sphereGrad b Q` are orthogonal in `L²(volume.toSphere, E)`. -/

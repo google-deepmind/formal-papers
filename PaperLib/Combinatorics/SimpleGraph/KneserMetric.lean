@@ -39,6 +39,12 @@ whenever `1 ≤ r` and `2 * r < Fintype.card V`:
   `SimpleGraph.ediam_kneserGraph`, `SimpleGraph.diam_kneserGraph`,
   `SimpleGraph.diam_kneserGraph_eq_natCeil`
 - `SimpleGraph.diam_kneserGraph_fin_five_two`, `SimpleGraph.diam_kneserGraph_fin_seven_three`
+
+## References
+
+* Finn A. Steinke, Luis M. B. Varona, *Efficient spectral bounds on the chromatic number of
+  Hamming, Johnson, and Kneser graph powers*, arXiv:2601.01962 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -135,45 +141,45 @@ private lemma two_step_inter_drift {r : ℕ} (hn : 2 * r ≤ Fintype.card V)
     {u v w : {s : Finset V // s.card = r}}
     (huv : (kneserGraph V r).Adj u v) (hvw : (kneserGraph V r).Adj v w)
     (a : {s : Finset V // s.card = r}) :
-    (w.1 ∩ a.1).card ≤ (u.1 ∩ a.1).card + (Fintype.card V - 2 * r) ∧
-      (u.1 ∩ a.1).card ≤ (w.1 ∩ a.1).card + (Fintype.card V - 2 * r) := by
-  have hdisj_uv : Disjoint (u.1 ∩ a.1) (v.1 ∩ a.1) :=
+    (w.val ∩ a.val).card ≤ (u.val ∩ a.val).card + (Fintype.card V - 2 * r) ∧
+      (u.val ∩ a.val).card ≤ (w.val ∩ a.val).card + (Fintype.card V - 2 * r) := by
+  have hdisj_uv : Disjoint (u.val ∩ a.val) (v.val ∩ a.val) :=
     huv.2.mono Finset.inter_subset_left Finset.inter_subset_left
-  have hdisj_vw : Disjoint (v.1 ∩ a.1) (w.1 ∩ a.1) :=
+  have hdisj_vw : Disjoint (v.val ∩ a.val) (w.val ∩ a.val) :=
     hvw.2.mono Finset.inter_subset_left Finset.inter_subset_left
-  have hsum_uv : (u.1 ∩ a.1).card + (v.1 ∩ a.1).card ≤ r := by
+  have hsum_uv : (u.val ∩ a.val).card + (v.val ∩ a.val).card ≤ r := by
     rw [← Finset.card_union_of_disjoint hdisj_uv]
     exact (Finset.card_le_card
-      (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_right)).trans_eq a.2
-  have hsum_vw : (v.1 ∩ a.1).card + (w.1 ∩ a.1).card ≤ r := by
+      (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_right)).trans_eq a.property
+  have hsum_vw : (v.val ∩ a.val).card + (w.val ∩ a.val).card ≤ r := by
     rw [← Finset.card_union_of_disjoint hdisj_vw]
     exact (Finset.card_le_card
-      (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_right)).trans_eq a.2
-  have hlow_uv : 3 * r ≤ Fintype.card V + (u.1 ∩ a.1).card + (v.1 ∩ a.1).card := by
-    have hu_card : (u.1 ∪ v.1).card = 2 * r := by
-      rw [Finset.card_union_of_disjoint huv.2, u.2, v.2, two_mul]
-    have hie := Finset.card_union_add_card_inter (u.1 ∪ v.1) a.1
-    have hinter_eq : (u.1 ∪ v.1) ∩ a.1 = (u.1 ∩ a.1) ∪ (v.1 ∩ a.1) :=
-      Finset.union_inter_distrib_right u.1 v.1 a.1
-    rw [hu_card, a.2, hinter_eq, Finset.card_union_of_disjoint hdisj_uv] at hie
-    have huniv : ((u.1 ∪ v.1) ∪ a.1).card ≤ Fintype.card V := Finset.card_le_univ _
+      (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_right)).trans_eq a.property
+  have hlow_uv : 3 * r ≤ Fintype.card V + (u.val ∩ a.val).card + (v.val ∩ a.val).card := by
+    have hu_card : (u.val ∪ v.val).card = 2 * r := by
+      rw [Finset.card_union_of_disjoint huv.2, u.property, v.property, two_mul]
+    have hie := Finset.card_union_add_card_inter (u.val ∪ v.val) a.val
+    have hinter_eq : (u.val ∪ v.val) ∩ a.val = (u.val ∩ a.val) ∪ (v.val ∩ a.val) :=
+      Finset.union_inter_distrib_right u.val v.val a.val
+    rw [hu_card, a.property, hinter_eq, Finset.card_union_of_disjoint hdisj_uv] at hie
+    have huniv : ((u.val ∪ v.val) ∪ a.val).card ≤ Fintype.card V := Finset.card_le_univ _
     omega
-  have hlow_vw : 3 * r ≤ Fintype.card V + (v.1 ∩ a.1).card + (w.1 ∩ a.1).card := by
-    have hv_card : (v.1 ∪ w.1).card = 2 * r := by
-      rw [Finset.card_union_of_disjoint hvw.2, v.2, w.2, two_mul]
-    have hie := Finset.card_union_add_card_inter (v.1 ∪ w.1) a.1
-    have hinter_eq : (v.1 ∪ w.1) ∩ a.1 = (v.1 ∩ a.1) ∪ (w.1 ∩ a.1) :=
-      Finset.union_inter_distrib_right v.1 w.1 a.1
-    rw [hv_card, a.2, hinter_eq, Finset.card_union_of_disjoint hdisj_vw] at hie
-    have huniv : ((v.1 ∪ w.1) ∪ a.1).card ≤ Fintype.card V := Finset.card_le_univ _
+  have hlow_vw : 3 * r ≤ Fintype.card V + (v.val ∩ a.val).card + (w.val ∩ a.val).card := by
+    have hv_card : (v.val ∪ w.val).card = 2 * r := by
+      rw [Finset.card_union_of_disjoint hvw.2, v.property, w.property, two_mul]
+    have hie := Finset.card_union_add_card_inter (v.val ∪ w.val) a.val
+    have hinter_eq : (v.val ∪ w.val) ∩ a.val = (v.val ∩ a.val) ∪ (w.val ∩ a.val) :=
+      Finset.union_inter_distrib_right v.val w.val a.val
+    rw [hv_card, a.property, hinter_eq, Finset.card_union_of_disjoint hdisj_vw] at hie
+    have huniv : ((v.val ∪ w.val) ∪ a.val).card ≤ Fintype.card V := Finset.card_le_univ _
     omega
   omega
 
 private lemma even_walk_inter_drift {r : ℕ} (hn : 2 * r ≤ Fintype.card V) :
     ∀ (m : ℕ) {s t : {s : Finset V // s.card = r}} (p : (kneserGraph V r).Walk s t),
       p.length = 2 * m → ∀ (a : {s : Finset V // s.card = r}),
-        (t.1 ∩ a.1).card ≤ (s.1 ∩ a.1).card + m * (Fintype.card V - 2 * r) ∧
-          (s.1 ∩ a.1).card ≤ (t.1 ∩ a.1).card + m * (Fintype.card V - 2 * r)
+        (t.val ∩ a.val).card ≤ (s.val ∩ a.val).card + m * (Fintype.card V - 2 * r) ∧
+          (s.val ∩ a.val).card ≤ (t.val ∩ a.val).card + m * (Fintype.card V - 2 * r)
   | 0, _, _, p, hp, _ => by
     cases p with
     | nil => simp
@@ -197,9 +203,9 @@ private lemma even_walk_inter_drift {r : ℕ} (hn : 2 * r ≤ Fintype.card V) :
 theorem even_walk_kneserGraph_bound {r : ℕ} (hn : 2 * r ≤ Fintype.card V)
     {s t : {s : Finset V // s.card = r}} {m : ℕ}
     (p : (kneserGraph V r).Walk s t) (hp : p.length = 2 * m) :
-    r - (s.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r) := by
+    r - (s.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r) := by
   have h := (even_walk_inter_drift hn m p hp s).2
-  rw [Finset.inter_self, s.2, Finset.inter_comm] at h
+  rw [Finset.inter_self, s.property, Finset.inter_comm] at h
   omega
 
 /-- Every walk of odd length `2 * m + 1` in `kneserGraph V r` (`2 * r ≤ Fintype.card V`) from `s`
@@ -207,53 +213,53 @@ to `t` satisfies `(s.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r)`. -/
 theorem odd_walk_kneserGraph_bound {r : ℕ} (hn : 2 * r ≤ Fintype.card V)
     {s t : {s : Finset V // s.card = r}} {m : ℕ}
     (p : (kneserGraph V r).Walk s t) (hp : p.length = 2 * m + 1) :
-    (s.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r) := by
+    (s.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r) := by
   cases p with
   | nil => simp at hp
   | cons h1 q =>
     simp only [Walk.length_cons] at hp
     have hq : q.length = 2 * m := by omega
     have h := (even_walk_inter_drift hn m q hq s).1
-    have h0 : (_ ∩ s.1).card = 0 :=
+    have h0 : (_ ∩ s.val).card = 0 :=
       Finset.card_eq_zero.mpr (Finset.disjoint_iff_inter_eq_empty.mp h1.2.symm)
     rw [h0, zero_add, Finset.inter_comm] at h
     exact h
 
 private lemma exists_two_step_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V)
     (s t : {s : Finset V // s.card = r}) {d : ℕ}
-    (hd_le : d ≤ r - (s.1 ∩ t.1).card) (hd_gap : d ≤ Fintype.card V - 2 * r) :
+    (hd_le : d ≤ r - (s.val ∩ t.val).card) (hd_gap : d ≤ Fintype.card V - 2 * r) :
     ∃ (s' : {s : Finset V // s.card = r}) (w : (kneserGraph V r).Walk s s'),
-      w.length = 2 ∧ (s'.1 ∩ t.1).card = (s.1 ∩ t.1).card + d := by
-  have hinter_le : (s.1 ∩ t.1).card ≤ r :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  have hts_card : (t.1 \ s.1).card = r - (s.1 ∩ t.1).card := by
-    have h := Finset.card_sdiff_add_card_inter t.1 s.1
-    rw [t.2, Finset.inter_comm] at h
+      w.length = 2 ∧ (s'.val ∩ t.val).card = (s.val ∩ t.val).card + d := by
+  have hinter_le : (s.val ∩ t.val).card ≤ r :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  have hts_card : (t.val \ s.val).card = r - (s.val ∩ t.val).card := by
+    have h := Finset.card_sdiff_add_card_inter t.val s.val
+    rw [t.property, Finset.inter_comm] at h
     omega
-  have hst_card : (s.1 \ t.1).card = r - (s.1 ∩ t.1).card := by
-    have h := Finset.card_sdiff_add_card_inter s.1 t.1
-    rw [s.2] at h
+  have hst_card : (s.val \ t.val).card = r - (s.val ∩ t.val).card := by
+    have h := Finset.card_sdiff_add_card_inter s.val t.val
+    rw [s.property] at h
     omega
-  obtain ⟨db, hdb_sub, hdb_card⟩ := (t.1 \ s.1).exists_subset_card_eq (n := d)
+  obtain ⟨db, hdb_sub, hdb_card⟩ := (t.val \ s.val).exists_subset_card_eq (n := d)
     (by rw [hts_card]; exact hd_le)
-  obtain ⟨da, hda_sub, hda_card⟩ := (s.1 \ t.1).exists_subset_card_eq
-    (n := r - (s.1 ∩ t.1).card - d) (by rw [hst_card]; omega)
-  have hdisj_int_db : Disjoint (s.1 ∩ t.1) db :=
+  obtain ⟨da, hda_sub, hda_card⟩ := (s.val \ t.val).exists_subset_card_eq
+    (n := r - (s.val ∩ t.val).card - d) (by rw [hst_card]; omega)
+  have hdisj_int_db : Disjoint (s.val ∩ t.val) db :=
     Finset.disjoint_left.mpr fun x hx hxb ↦ (Finset.mem_sdiff.mp (hdb_sub hxb)).2
       (Finset.mem_inter.mp hx).1
-  have hdisj_int_da : Disjoint (s.1 ∩ t.1) da :=
+  have hdisj_int_da : Disjoint (s.val ∩ t.val) da :=
     Finset.disjoint_left.mpr fun x hx hxa ↦ (Finset.mem_sdiff.mp (hda_sub hxa)).2
       (Finset.mem_inter.mp hx).2
   have hdisj_db_da : Disjoint db da :=
     Finset.disjoint_left.mpr fun x hxb hxa ↦ (Finset.mem_sdiff.mp (hdb_sub hxb)).2
       (Finset.mem_sdiff.mp (hda_sub hxa)).1
-  let s'_set : Finset V := ((s.1 ∩ t.1) ∪ db) ∪ da
+  let s'_set : Finset V := ((s.val ∩ t.val) ∪ db) ∪ da
   have hs'_card : s'_set.card = r := by
     dsimp only [s'_set]
     rw [Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_int_da, hdisj_db_da⟩),
       Finset.card_union_of_disjoint hdisj_int_db, hdb_card, hda_card]
     omega
-  have hs'_inter : s'_set ∩ t.1 = (s.1 ∩ t.1) ∪ db := by
+  have hs'_inter : s'_set ∩ t.val = (s.val ∩ t.val) ∪ db := by
     ext x
     simp only [s'_set, Finset.mem_inter, Finset.mem_union]
     refine ⟨?_, ?_⟩
@@ -264,7 +270,7 @@ private lemma exists_two_step_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r <
     · rintro (hx_st | hx_db)
       · exact ⟨Or.inl (Or.inl hx_st), hx_st.2⟩
       · exact ⟨Or.inl (Or.inr hx_db), (Finset.mem_sdiff.mp (hdb_sub hx_db)).1⟩
-  have hunion_eq : s.1 ∪ s'_set = s.1 ∪ db := by
+  have hunion_eq : s.val ∪ s'_set = s.val ∪ db := by
     ext x
     simp only [s'_set, Finset.mem_union, Finset.mem_inter]
     refine ⟨?_, ?_⟩
@@ -276,14 +282,14 @@ private lemma exists_two_step_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r <
     · rintro (hx_s | hx_db)
       · exact Or.inl hx_s
       · exact Or.inr (Or.inl (Or.inr hx_db))
-  have hdisj_s_db : Disjoint s.1 db :=
+  have hdisj_s_db : Disjoint s.val db :=
     Finset.disjoint_left.mpr fun x hx_s hx_db ↦ (Finset.mem_sdiff.mp (hdb_sub hx_db)).2 hx_s
-  have hcompl_card : r ≤ (Finset.univ \ (s.1 ∪ s'_set)).card := by
+  have hcompl_card : r ≤ (Finset.univ \ (s.val ∪ s'_set)).card := by
     rw [hunion_eq, Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
-      Finset.card_union_of_disjoint hdisj_s_db, s.2, hdb_card]
+      Finset.card_union_of_disjoint hdisj_s_db, s.property, hdb_card]
     omega
   obtain ⟨u_set, hu_sub, hu_card⟩ :=
-    (Finset.univ \ (s.1 ∪ s'_set)).exists_subset_card_eq hcompl_card
+    (Finset.univ \ (s.val ∪ s'_set)).exists_subset_card_eq hcompl_card
   let u : {s : Finset V // s.card = r} := ⟨u_set, hu_card⟩
   let s' : {s : Finset V // s.card = r} := ⟨s'_set, hs'_card⟩
   have hadj1 : (kneserGraph V r).Adj s u := by
@@ -295,7 +301,7 @@ private lemma exists_two_step_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r <
     exact Finset.disjoint_left.mpr fun x hx_u hx_s' ↦
       (Finset.mem_sdiff.mp (hu_sub hx_u)).2 (Finset.mem_union_right _ hx_s')
   refine ⟨s', Walk.cons hadj1 (Walk.cons hadj2 Walk.nil), rfl, ?_⟩
-  change (s'_set ∩ t.1).card = (s.1 ∩ t.1).card + d
+  change (s'_set ∩ t.val).card = (s.val ∩ t.val).card + d
   rw [hs'_inter, Finset.card_union_of_disjoint hdisj_int_db, hdb_card]
 
 /-- Whenever `1 ≤ r`, `2 * r < Fintype.card V`, and
@@ -303,21 +309,23 @@ private lemma exists_two_step_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r <
 from `s` to `t` in `kneserGraph V r`. -/
 theorem exists_even_walk_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V) :
     ∀ (m : ℕ) (s t : {s : Finset V // s.card = r}),
-      r - (s.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r) →
+      r - (s.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r) →
         ∃ w : (kneserGraph V r).Walk s t, w.length = 2 * m
   | 0, s, t, hm => by
     simp only [Nat.zero_mul, nonpos_iff_eq_zero, Nat.sub_eq_zero_iff_le] at hm
-    have hsub : s.1 ∩ t.1 ⊆ s.1 := Finset.inter_subset_left
-    have heq_s : s.1 ∩ t.1 = s.1 := Finset.eq_of_subset_of_card_le hsub (by rw [s.2]; exact hm)
-    have hsub_t : s.1 ⊆ t.1 := heq_s ▸ Finset.inter_subset_right
-    have heq_st : s = t := Subtype.ext (Finset.eq_of_subset_of_card_le hsub_t (by rw [s.2, t.2]))
+    have hsub : s.val ∩ t.val ⊆ s.val := Finset.inter_subset_left
+    have heq_s : s.val ∩ t.val = s.val :=
+        Finset.eq_of_subset_of_card_le hsub (by rw [s.property]; exact hm)
+    have hsub_t : s.val ⊆ t.val := heq_s ▸ Finset.inter_subset_right
+    have heq_st : s = t :=
+        Subtype.ext (Finset.eq_of_subset_of_card_le hsub_t (by rw [s.property, t.property]))
     subst heq_st
     exact ⟨Walk.nil, rfl⟩
   | m + 1, s, t, hm => by
     obtain ⟨s', w1, hw1_len, hs'_inter⟩ := exists_two_step_kneserGraph hr hn s t
-      (min_le_left (r - (s.1 ∩ t.1).card) (Fintype.card V - 2 * r))
-      (min_le_right (r - (s.1 ∩ t.1).card) (Fintype.card V - 2 * r))
-    have hm' : r - (s'.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r) := by
+      (min_le_left (r - (s.val ∩ t.val).card) (Fintype.card V - 2 * r))
+      (min_le_right (r - (s.val ∩ t.val).card) (Fintype.card V - 2 * r))
+    have hm' : r - (s'.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r) := by
       rw [hs'_inter]
       rw [Nat.add_mul, Nat.one_mul] at hm
       omega
@@ -331,36 +339,36 @@ theorem exists_even_walk_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fint
 from `s` to `t` in `kneserGraph V r`. -/
 theorem exists_odd_walk_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V)
     (m : ℕ) (s t : {s : Finset V // s.card = r})
-    (hm : (s.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r)) :
+    (hm : (s.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r)) :
     ∃ w : (kneserGraph V r).Walk s t, w.length = 2 * m + 1 := by
-  have hinter_le : (s.1 ∩ t.1).card ≤ r :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  have hts_card : (t.1 \ s.1).card = r - (s.1 ∩ t.1).card := by
-    have h := Finset.card_sdiff_add_card_inter t.1 s.1
-    rw [t.2, Finset.inter_comm] at h
+  have hinter_le : (s.val ∩ t.val).card ≤ r :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  have hts_card : (t.val \ s.val).card = r - (s.val ∩ t.val).card := by
+    have h := Finset.card_sdiff_add_card_inter t.val s.val
+    rw [t.property, Finset.inter_comm] at h
     omega
-  have hcompl_card : (s.1 ∩ t.1).card ≤ (Finset.univ \ (s.1 ∪ t.1)).card := by
-    have hie := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hie
+  have hcompl_card : (s.val ∩ t.val).card ≤ (Finset.univ \ (s.val ∪ t.val)).card := by
+    have hie := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hie
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ]
     omega
   obtain ⟨rext, hrext_sub, hrext_card⟩ :=
-    (Finset.univ \ (s.1 ∪ t.1)).exists_subset_card_eq (n := (s.1 ∩ t.1).card) hcompl_card
-  have hdisj_ts_rext : Disjoint (t.1 \ s.1) rext :=
+    (Finset.univ \ (s.val ∪ t.val)).exists_subset_card_eq (n := (s.val ∩ t.val).card) hcompl_card
+  have hdisj_ts_rext : Disjoint (t.val \ s.val) rext :=
     Finset.disjoint_left.mpr fun x hxt hxr ↦
       (Finset.mem_sdiff.mp (hrext_sub hxr)).2 (Finset.mem_union_right _ (Finset.mem_sdiff.mp hxt).1)
-  let u_set : Finset V := (t.1 \ s.1) ∪ rext
+  let u_set : Finset V := (t.val \ s.val) ∪ rext
   have hu_card : u_set.card = r := by
     dsimp only [u_set]
     rw [Finset.card_union_of_disjoint hdisj_ts_rext, hts_card, hrext_card]
     omega
-  have hu_inter : u_set ∩ t.1 = t.1 \ s.1 := by
+  have hu_inter : u_set ∩ t.val = t.val \ s.val := by
     ext x
     simp only [u_set, Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff]
     refine ⟨?_, fun hx ↦ ⟨Or.inl hx, hx.1⟩⟩
     rintro ⟨hx | hxr, hxt⟩
     · exact hx
-    · exact absurd (Finset.mem_union_right s.1 hxt) (Finset.mem_sdiff.mp (hrext_sub hxr)).2
+    · exact absurd (Finset.mem_union_right s.val hxt) (Finset.mem_sdiff.mp (hrext_sub hxr)).2
   let u : {s : Finset V // s.card = r} := ⟨u_set, hu_card⟩
   have hadj : (kneserGraph V r).Adj s u := by
     rw [kneserGraph_adj_iff_disjoint hr]
@@ -368,8 +376,8 @@ theorem exists_odd_walk_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Finty
     rcases Finset.mem_union.mp hxu with hxt | hxr
     · exact (Finset.mem_sdiff.mp hxt).2 hxs
     · exact (Finset.mem_sdiff.mp (hrext_sub hxr)).2 (Finset.mem_union_left _ hxs)
-  have hm_u : r - (u.1 ∩ t.1).card ≤ m * (Fintype.card V - 2 * r) := by
-    change r - (u_set ∩ t.1).card ≤ _
+  have hm_u : r - (u.val ∩ t.val).card ≤ m * (Fintype.card V - 2 * r) := by
+    change r - (u_set ∩ t.val).card ≤ _
     rw [hu_inter, hts_card]
     omega
   obtain ⟨w, hw⟩ := exists_even_walk_kneserGraph hr hn m u t hm_u
@@ -392,9 +400,9 @@ theorem connected_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.car
     (by simp; omega)
   have : Nonempty {s : Finset V // s.card = r} := ⟨⟨s₀, hs₀⟩⟩
   refine ⟨fun s t ↦ ?_⟩
-  have hm : r - (s.1 ∩ t.1).card ≤ r * (Fintype.card V - 2 * r) := by
+  have hm : r - (s.val ∩ t.val).card ≤ r * (Fintype.card V - 2 * r) := by
     have hgap : 1 ≤ Fintype.card V - 2 * r := by omega
-    calc r - (s.1 ∩ t.1).card ≤ r := Nat.sub_le _ _
+    calc r - (s.val ∩ t.val).card ≤ r := Nat.sub_le _ _
       _ = r * 1 := (Nat.mul_one r).symm
       _ ≤ r * (Fintype.card V - 2 * r) := Nat.mul_le_mul_left r hgap
   obtain ⟨w, _⟩ := exists_even_walk_kneserGraph hr hn r s t hm
@@ -405,22 +413,23 @@ theorem connected_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.car
 `kneserDistFormula (Fintype.card V) r (s.1 ∩ t.1).card`. -/
 theorem edist_kneserGraph [DecidableEq V] {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V)
     (s t : {s : Finset V // s.card = r}) :
-    (kneserGraph V r).edist s t = (kneserDistFormula (Fintype.card V) r (s.1 ∩ t.1).card : ℕ∞) := by
+    (kneserGraph V r).edist s t =
+        (kneserDistFormula (Fintype.card V) r (s.val ∩ t.val).card : ℕ∞) := by
   have hs_pos : 0 < Fintype.card V - 2 * r := by omega
   refine le_antisymm ?_ (le_iInf fun w ↦ Nat.cast_le.mpr ?_)
   · rw [kneserDistFormula_def]
     rcases le_total
-      (2 * ((r - (s.1 ∩ t.1).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)))
-      (2 * (((s.1 ∩ t.1).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) + 1)
+      (2 * ((r - (s.val ∩ t.val).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)))
+      (2 * (((s.val ∩ t.val).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) + 1)
       with hle | hle
     · rw [min_eq_left hle]
       obtain ⟨we, hwe⟩ := exists_even_walk_kneserGraph hr hn
-        ((r - (s.1 ∩ t.1).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) s t
+        ((r - (s.val ∩ t.val).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) s t
         (le_ceil_div_mul _ _ hs_pos)
       exact (edist_le we).trans_eq (by exact_mod_cast hwe)
     · rw [min_eq_right hle]
       obtain ⟨wo, hwo⟩ := exists_odd_walk_kneserGraph hr hn
-        (((s.1 ∩ t.1).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) s t
+        (((s.val ∩ t.val).card + (Fintype.card V - 2 * r) - 1) / (Fintype.card V - 2 * r)) s t
         (le_ceil_div_mul _ _ hs_pos)
       exact (edist_le wo).trans_eq (by exact_mod_cast hwo)
   · rcases Nat.even_or_odd' w.length with ⟨m, hm | hm⟩
@@ -436,7 +445,7 @@ theorem edist_kneserGraph [DecidableEq V] {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r <
 `kneserDistFormula (Fintype.card V) r (s.1 ∩ t.1).card`. -/
 theorem dist_kneserGraph [DecidableEq V] {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V)
     (s t : {s : Finset V // s.card = r}) :
-    (kneserGraph V r).dist s t = kneserDistFormula (Fintype.card V) r (s.1 ∩ t.1).card := by
+    (kneserGraph V r).dist s t = kneserDistFormula (Fintype.card V) r (s.val ∩ t.val).card := by
   rw [dist, edist_kneserGraph hr hn, ENat.toNat_natCast]
 
 /-- Real-ceiling formulation of `SimpleGraph.dist_kneserGraph`:
@@ -445,10 +454,10 @@ $d_{K(V, r)}(s, t) = \min\{2\lceil(r - |s \cap t|)/(|V| - 2r)\rceil,
 theorem dist_kneserGraph_eq_natCeil [DecidableEq V] {r : ℕ} (hr : 1 ≤ r)
     (hn : 2 * r < Fintype.card V) (s t : {s : Finset V // s.card = r}) :
     (kneserGraph V r).dist s t =
-      min (2 * ⌈((r - (s.1 ∩ t.1).card : ℝ) / (Fintype.card V - 2 * r : ℝ))⌉₊)
-        (2 * ⌈(((s.1 ∩ t.1).card : ℝ) / (Fintype.card V - 2 * r : ℝ))⌉₊ + 1) := by
-  have hx : (s.1 ∩ t.1).card ≤ r :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
+      min (2 * ⌈((r - (s.val ∩ t.val).card : ℝ) / (Fintype.card V - 2 * r : ℝ))⌉₊)
+        (2 * ⌈(((s.val ∩ t.val).card : ℝ) / (Fintype.card V - 2 * r : ℝ))⌉₊ + 1) := by
+  have hx : (s.val ∩ t.val).card ≤ r :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
   rw [dist_kneserGraph hr hn, kneserDistFormula_eq_natCeil hn hx]
 
 private lemma kneserDistFormula_le_kneserDiamFormula {n r x : ℕ} (hr : 1 ≤ r) (hn : 2 * r < n)
@@ -487,7 +496,7 @@ private lemma kneserDistFormula_le_kneserDiamFormula {n r x : ℕ} (hr : 1 ≤ r
 
 private lemma exists_subset_pair_inter_eq [DecidableEq V] {r x : ℕ} (hx : x ≤ r)
     (hcard : 2 * r - x ≤ Fintype.card V) :
-    ∃ s t : {s : Finset V // s.card = r}, (s.1 ∩ t.1).card = x := by
+    ∃ s t : {s : Finset V // s.card = r}, (s.val ∩ t.val).card = x := by
   obtain ⟨A, -, hA⟩ := (Finset.univ : Finset V).exists_subset_card_eq (n := 2 * r - x)
     (by simpa using hcard)
   obtain ⟨s₀, hs₀_sub, hs₀_card⟩ := A.exists_subset_card_eq (n := r) (by rw [hA]; omega)
@@ -518,8 +527,8 @@ theorem ediam_kneserGraph {r : ℕ} (hr : 1 ≤ r) (hn : 2 * r < Fintype.card V)
   classical
   refine le_antisymm (ediam_le_of_edist_le fun s t ↦ ?_) ?_
   · rw [edist_kneserGraph hr hn, Nat.cast_le]
-    have hx : (s.1 ∩ t.1).card ≤ r :=
-      (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
+    have hx : (s.val ∩ t.val).card ≤ r :=
+      (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
     exact kneserDistFormula_le_kneserDiamFormula hr hn hx
   · let n := Fintype.card V
     let s := n - 2 * r

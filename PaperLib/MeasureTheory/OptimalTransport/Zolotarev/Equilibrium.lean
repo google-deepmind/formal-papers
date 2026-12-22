@@ -47,6 +47,12 @@ minimal-cost equilibrium three-plan, and nontrivial positive and negative witnes
   second-moment measures and Prokhorov + lower-semicontinuity attainment of a minimal-cost plan.
 * `MeasureTheory.isEquilibriumThreePlan_dirac`, `MeasureTheory.exists_ne_isEquilibriumThreePlan`,
   `MeasureTheory.not_isEquilibriumThreePlan_dirac_ne`: nontriviality and sharpness witnesses.
+
+## References
+
+* Bihan Chatterjee, Siva Theja Maguluri, Debankur Mukherjee, *Higher-Order Approximations of
+  Sojourn Times in M/G/1 Queues via Stein's Method*, arXiv:2601.12197 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1059,8 +1065,8 @@ private lemma continuousOn_integral_inner_sub_proj
   have hG_tend : Tendsto (fun π : ProbabilityMeasure (E × E × E) ↦
       ∫ p : E × E × E, G n p ∂π.toMeasure) (𝓝[S'] π₀)
       (𝓝 (∫ p : E × E × E, G n p ∂π₀.toMeasure)) :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
-      (G n)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    (ProbabilityMeasure.continuous_integral (G n)).continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
   filter_upwards [Metric.tendsto_nhds.mp hG_tend (ε / 3) (by positivity), self_mem_nhdsWithin]
     with π hπ_near hπS'
   rw [Real.dist_eq] at hπ_near ⊢
@@ -1323,17 +1329,17 @@ theorem exists_isEquilibriumThreePlan_isMin {μ ν : Measure E}
     S' ∩
       (⋂ Φ : {f : E → E // ContDiff ℝ ∞ f ∧ HasCompactSupport f},
         S' ∩ {π : ProbabilityMeasure (E × E × E) |
-          ∫ p : E × E × E, ⟪p.2.2 - p.1, Φ.1 p.1⟫ ∂π.toMeasure = 0}) ∩
+          ∫ p : E × E × E, ⟪p.2.2 - p.1, Φ.val p.1⟫ ∂π.toMeasure = 0}) ∩
       (⋂ Ψ : {f : E → E // ContDiff ℝ ∞ f ∧ HasCompactSupport f},
         S' ∩ {π : ProbabilityMeasure (E × E × E) |
-          ∫ p : E × E × E, ⟪p.2.2 - p.2.1, Ψ.1 p.2.1⟫ ∂π.toMeasure = 0})
+          ∫ p : E × E × E, ⟪p.2.2 - p.2.1, Ψ.val p.2.1⟫ ∂π.toMeasure = 0})
   have hS_closed : IsClosed S := by
     refine (hS'_closed.inter (isClosed_iInter ?_)).inter (isClosed_iInter ?_)
     · intro Φ
-      exact (hcont_eq1 Φ.1 Φ.2.1 Φ.2.2).preimage_isClosed_of_isClosed hS'_closed
+      exact (hcont_eq1 Φ.val Φ.property.1 Φ.property.2).preimage_isClosed_of_isClosed hS'_closed
         isClosed_singleton
     · intro Ψ
-      exact (hcont_eq2 Ψ.1 Ψ.2.1 Ψ.2.2).preimage_isClosed_of_isClosed hS'_closed
+      exact (hcont_eq2 Ψ.val Ψ.property.1 Ψ.property.2).preimage_isClosed_of_isClosed hS'_closed
         isClosed_singleton
   have hS_sub : S ⊆ S' := fun _ hπ ↦ hπ.1.1
   have hS_compact : IsCompact S := hS'_compact.of_isClosed_subset hS_closed hS_sub
@@ -1342,8 +1348,8 @@ theorem exists_isEquilibriumThreePlan_isMin {μ ν : Measure E}
     have hinit_S' : π_initP ∈ S' :=
       ⟨hπ_init.map_fst, hπ_init.map_snd_fst, (lintegral_ofReal_threePointCost hπ_init).le⟩
     refine ⟨π_initP, ⟨hinit_S', ?_⟩, ?_⟩
-    · rw [mem_iInter]; intro Φ; exact ⟨hinit_S', hπ_init.2.2.2.2.1 Φ.1 Φ.2.1 Φ.2.2⟩
-    · rw [mem_iInter]; intro Ψ; exact ⟨hinit_S', hπ_init.2.2.2.2.2 Ψ.1 Ψ.2.1 Ψ.2.2⟩
+    · rw [mem_iInter]; intro Φ; exact ⟨hinit_S', hπ_init.2.2.2.2.1 Φ.val Φ.property.1 Φ.property.2⟩
+    · rw [mem_iInter]; intro Ψ; exact ⟨hinit_S', hπ_init.2.2.2.2.2 Ψ.val Ψ.property.1 Ψ.property.2⟩
   obtain ⟨π₀, hπ₀S, hπ₀_min⟩ :=
     TauCeti.exists_isMinOn_lintegral hS_ne hS_compact hc_enn_cont.lowerSemicontinuous
   have hπ₀_S' : π₀ ∈ S' := hS_sub hπ₀S
@@ -1360,8 +1366,8 @@ theorem exists_isEquilibriumThreePlan_isMin {μ ν : Measure E}
       ⟨hπ.map_fst, hπ.map_snd_fst, hcost_eq ▸ ENNReal.ofReal_le_ofReal hle⟩
     have hπ_S : πP ∈ S := by
       refine ⟨⟨hπ_S', ?_⟩, ?_⟩
-      · rw [mem_iInter]; intro Φ; exact ⟨hπ_S', hπ.2.2.2.2.1 Φ.1 Φ.2.1 Φ.2.2⟩
-      · rw [mem_iInter]; intro Ψ; exact ⟨hπ_S', hπ.2.2.2.2.2 Ψ.1 Ψ.2.1 Ψ.2.2⟩
+      · rw [mem_iInter]; intro Φ; exact ⟨hπ_S', hπ.2.2.2.2.1 Φ.val Φ.property.1 Φ.property.2⟩
+      · rw [mem_iInter]; intro Ψ; exact ⟨hπ_S', hπ.2.2.2.2.2 Ψ.val Ψ.property.1 Ψ.property.2⟩
     have hmin_enn : ∫⁻ p : E × E × E, c_enn p ∂π₀.toMeasure ≤
         ∫⁻ p : E × E × E, c_enn p ∂π := hπ₀_min hπ_S
     change ∫⁻ p : E × E × E,

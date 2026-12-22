@@ -70,6 +70,12 @@ polymatroids:
   `Polymatroid.forall_coeff_exteriorPoly_toBasePolymatroid_eq_choose_iff_of_le`,
   `Polymatroid.forall_coeff_exteriorPoly_toBasePolymatroid_eq_choose_iff`,
   `Polymatroid.coeff_exteriorPoly_toBasePolymatroid_pos_of_rk_sdiff_eq`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -266,15 +272,15 @@ private lemma coeff_uniformTop_exteriorPoly_aux :
     have hsum : ∑ j ∈ (Finset.Ico ((uniformTop E d hd).minCoord t)
           ((uniformTop E d hd).maxCoord t)).attach,
         ((uniformTop E d hd).eraseSlice ht'
-          ((uniformTop E d hd).mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff k =
+          ((uniformTop E d hd).mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff k =
         ∑ j ∈ Finset.Ico 0 d, Ring.choose (d - j + k - 1) k := by
       rw [← Finset.sum_attach (Finset.Ico 0 d)]
-      refine Finset.sum_bij (fun j _ ↦ ⟨j.1, ?_⟩)
+      refine Finset.sum_bij (fun j _ ↦ ⟨j.val, ?_⟩)
         (fun _ _ ↦ Finset.mem_attach _ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun b _ ↦ ⟨⟨b.1, ?_⟩, Finset.mem_attach _ _, rfl⟩) fun j _ ↦ ?_
-      · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp j.2
+        (fun b _ ↦ ⟨⟨b.val, ?_⟩, Finset.mem_attach _ _, rfl⟩) fun j _ ↦ ?_
+      · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp j.property
         exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-      · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp b.2
+      · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp b.property
         exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
       · rw [uniformTop_eraseSlice hd hcard2 ht ht']
         have hcard_er : (E.erase t).card = m := by rw [Finset.card_erase_of_mem ht]; omega
@@ -669,15 +675,15 @@ private lemma forall_coeff_exteriorPoly_eq_choose_aux :
           simp only [Polynomial.coeff_add, Polynomial.coeff_X_mul,
             Polynomial.finsetSum_coeff] at hrec
           have hslice_le : ∑ j ∈ (Finset.Ico (P.minCoord t') (P.maxCoord t')).attach,
-              (P.eraseSlice ht'E (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff i' ≤
+              (P.eraseSlice ht'E (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff i' ≤
               ∑ j ∈ Finset.Ico 0 (P.rk {t'}), Ring.choose (P.rk P.E - j + i' - 1) i' := by
             calc
               ∑ j ∈ (Finset.Ico (P.minCoord t') (P.maxCoord t')).attach,
-                  (P.eraseSlice ht'E (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff i'
+                  (P.eraseSlice ht'E (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff i'
                 ≤ ∑ j ∈ (Finset.Ico (P.minCoord t') (P.maxCoord t')).attach,
-                    Ring.choose (P.rk P.E - j.1 + i' - 1) i' :=
+                    Ring.choose (P.rk P.E - j.val + i' - 1) i' :=
                   Finset.sum_le_sum fun j _ ↦ by
-                    let hj := P.mem_coordRange_of_mem_Ico j.2
+                    let hj := P.mem_coordRange_of_mem_Ico j.property
                     rw [← eraseSlice_rk_ground P ht'E hj]
                     exact (hP.eraseSlice ht'E hj).coeff_exteriorPoly_le_choose i'
               _ = ∑ j ∈ Finset.Ico (P.minCoord t') (P.maxCoord t'),
@@ -725,23 +731,23 @@ private lemma forall_coeff_exteriorPoly_eq_choose_aux :
               Polynomial.finsetSum_coeff] at hrec
             have hmax_eq : P.maxCoord t = P.rk {t} := rfl
             have hslice_eq : ∑ j ∈ (Finset.Ico (P.minCoord t) (P.maxCoord t)).attach,
-                (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff i' =
+                (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff i' =
                 ∑ j ∈ Finset.Ico 0 (P.rk {t}), Ring.choose (P.rk P.E - j + i' - 1) i' := by
               rw [← Finset.sum_attach (Finset.Ico 0 (P.rk {t}))]
-              refine Finset.sum_bij (fun j _ ↦ ⟨j.1, ?_⟩)
+              refine Finset.sum_bij (fun j _ ↦ ⟨j.val, ?_⟩)
                 (fun _ _ ↦ Finset.mem_attach _ _)
                 (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-                (fun b _ ↦ ⟨⟨b.1, ?_⟩, Finset.mem_attach _ _, rfl⟩)
+                (fun b _ ↦ ⟨⟨b.val, ?_⟩, Finset.mem_attach _ _, rfl⟩)
                 fun j _ ↦ ?_
-              · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp j.2
+              · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp j.property
                 exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-              · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp b.2
+              · obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp b.property
                 exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-              · let hj := P.mem_coordRange_of_mem_Ico j.2
+              · let hj := P.mem_coordRange_of_mem_Ico j.property
                 let Pj := P.eraseSlice ht hj
                 have hPj_card : Pj.E.card = m := by
                   rw [eraseSlice_E, Finset.card_erase_of_mem ht]; omega
-                have hPj_rkE : Pj.rk Pj.E = P.rk P.E - j.1 := eraseSlice_rk_ground P ht hj
+                have hPj_rkE : Pj.rk Pj.E = P.rk P.E - j.val := eraseSlice_rk_ground P ht hj
                 have hPj_R : ∀ ⦃I : Finset α⦄, I ⊆ Pj.E → Pj.E.card ≤ I.card + k →
                     Pj.rk I = Pj.rk Pj.E := fun I hI hle ↦ by
                   rw [eraseSlice_E] at hI
@@ -750,7 +756,7 @@ private lemma forall_coeff_exteriorPoly_eq_choose_aux :
                   have hinsE : insert t I ⊆ P.E := Finset.insert_subset ht hIE
                   have hcard_ins : (insert t I).card = I.card + 1 :=
                     Finset.card_insert_of_notMem htI
-                  obtain ⟨hj1, _⟩ := Finset.mem_Ico.mp j.2
+                  obtain ⟨hj1, _⟩ := Finset.mem_Ico.mp j.property
                   rw [eraseSlice_rk_of_subset P ht hj hI, hPj_rkE,
                     hR hIE (by omega), hR hinsE (by omega)]
                   exact min_eq_right (by omega)
@@ -935,7 +941,7 @@ private lemma coeff_exteriorPoly_pos_of_rk_sdiff_eq_aux [DecidableEq α] :
     have hcon_nn : 0 ≤ (P.contract {t}).exteriorPoly.coeff (k + 1) :=
       coeff_exteriorPoly_nonneg _ _
     let g : ↥(Finset.Ico (P.minCoord t) (P.maxCoord t)) → ℤ :=
-      fun j ↦ (P.eraseSlice htE (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff k
+      fun j ↦ (P.eraseSlice htE (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff k
     have hg0 : g j₀ = (P.delete {t}).exteriorPoly.coeff k :=
       congrArg (fun Q : BasePolymatroid α ↦ Q.exteriorPoly.coeff k)
         (eraseSlice_minCoord_eq_delete P htE)
@@ -1046,7 +1052,7 @@ theorem coeff_one_exteriorPoly_pos_iff [DecidableEq α] (P : BasePolymatroid α)
     simp only [Polynomial.coeff_add, Polynomial.coeff_X_mul, Polynomial.finsetSum_coeff] at hrec
     have hcon_nn : 0 ≤ (P.contract {t}).exteriorPoly.coeff 1 := coeff_exteriorPoly_nonneg _ _
     let g : ↥(Finset.Ico (P.minCoord t) (P.maxCoord t)) → ℤ :=
-      fun j ↦ (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff 0
+      fun j ↦ (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff 0
     have hg0 : g j₀ = 1 := coeff_zero_exteriorPoly _
     have hsum_ge : 1 ≤ ∑ j ∈ (Finset.Ico (P.minCoord t) (P.maxCoord t)).attach, g j :=
       hg0 ▸ Finset.single_le_sum (f := g) (fun j _ ↦ coeff_exteriorPoly_nonneg _ _)
@@ -1155,7 +1161,7 @@ theorem exists_fin3_isNonneg_coeff_two_pos_not_rk_sdiff_eq :
   simp only [Polynomial.coeff_add, Polynomial.coeff_X_mul, Polynomial.finsetSum_coeff] at hrec
   have hcon_nn : 0 ≤ (P.contract {2}).exteriorPoly.coeff 2 := coeff_exteriorPoly_nonneg _ _
   let g : ↥(Finset.Ico (P.minCoord 2) (P.maxCoord 2)) → ℤ :=
-    fun j ↦ (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff 1
+    fun j ↦ (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff 1
   have hg0 : g j₀ = (P.delete {2}).exteriorPoly.coeff 1 :=
     congrArg (fun Q : BasePolymatroid (Fin 3) ↦ Q.exteriorPoly.coeff 1)
       (eraseSlice_minCoord_eq_delete P ht)

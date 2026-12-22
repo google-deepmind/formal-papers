@@ -481,22 +481,22 @@ theorem eq_steinerExceptionalSet_of_iff {k t : ℕ} (htk : t ≤ k) {X : Set ℕ
     exact ((hcanon.mp ⟨steinerExceptionalSet_subset_admissible k t hvS, hvnot⟩).2) hvS
 
 private def quotientPartBlock (k v : ℕ) (i : Fin (v / k)) : Finset (Fin v) :=
-  (univ : Finset (Fin v)).filter (fun x ↦ x.1 / k = i.1)
+  (univ : Finset (Fin v)).filter (fun x ↦ x.val / k = i.val)
 
 private lemma card_quotientPartBlock {k v : ℕ} (hk : 1 ≤ k) (hdvd : k ∣ v) (i : Fin (v / k)) :
     #(quotientPartBlock k v i) = k := by
   have hmul : v / k * k = v := Nat.div_mul_cancel hdvd
   have hbij : #(univ : Finset (Fin k)) = #(quotientPartBlock k v i) := by
-    refine card_bij (fun (j : Fin k) _ ↦ ⟨i.1 * k + j.1, ?_⟩) ?_ ?_ ?_
-    · have hle : (i.1 + 1) * k ≤ v / k * k := Nat.mul_le_mul_right k i.2
-      have := j.2; linarith
+    refine card_bij (fun (j : Fin k) _ ↦ ⟨i.val * k + j.val, ?_⟩) ?_ ?_ ?_
+    · have hle : (i.val + 1) * k ≤ v / k * k := Nat.mul_le_mul_right k i.isLt
+      have := j.isLt; linarith
     · intro j _
       simp only [quotientPartBlock, mem_filter, mem_univ, true_and]
-      rw [mul_comm i.1 k, Nat.mul_add_div hk, Nat.div_eq_zero_iff.mpr (Or.inr j.2), add_zero]
+      rw [mul_comm i.val k, Nat.mul_add_div hk, Nat.div_eq_zero_iff.mpr (Or.inr j.isLt), add_zero]
     · intro j₁ _ j₂ _ heq; simp only [Fin.mk.injEq] at heq; exact Fin.ext (by omega)
     · intro x hx
       simp only [quotientPartBlock, mem_filter, mem_univ, true_and] at hx
-      refine ⟨⟨x.1 % k, Nat.mod_lt x.1 hk⟩, mem_univ _, Fin.ext ?_⟩
+      refine ⟨⟨x.val % k, Nat.mod_lt x.val hk⟩, mem_univ _, Fin.ext ?_⟩
       dsimp only; rw [← hx, mul_comm, Nat.div_add_mod]
   simpa using hbij.symm
 
@@ -504,9 +504,9 @@ private lemma quotientPartBlock_injective {k v : ℕ} (hk : 1 ≤ k) (hdvd : k �
     Function.Injective (quotientPartBlock k v) := by
   have hmul : v / k * k = v := Nat.div_mul_cancel hdvd
   intro i₁ i₂ heq
-  have hxlt : i₁.1 * k < v := by
-    have hle : (i₁.1 + 1) * k ≤ v / k * k := Nat.mul_le_mul_right k i₁.2; linarith
-  let x : Fin v := ⟨i₁.1 * k, hxlt⟩
+  have hxlt : i₁.val * k < v := by
+    have hle : (i₁.val + 1) * k ≤ v / k * k := Nat.mul_le_mul_right k i₁.isLt; linarith
+  let x : Fin v := ⟨i₁.val * k, hxlt⟩
   have hx₁ : x ∈ quotientPartBlock k v i₁ := by simp [quotientPartBlock, x, Nat.mul_div_left _ hk]
   rw [heq] at hx₁
   simp only [quotientPartBlock, mem_filter, mem_univ, true_and, x, Nat.mul_div_left _ hk] at hx₁
@@ -524,7 +524,7 @@ theorem exists_isTDesign_one_fin_of_dvd {k v : ℕ} (hk : 1 ≤ k) (hdvd : k ∣
   · intro β hβ; rcases mem_map.mp hβ with ⟨i, -, rfl⟩; exact card_quotientPartBlock hk hdvd i
   · intro T hT
     obtain ⟨x, rfl⟩ := card_eq_one.mp hT
-    let i₀ : Fin (v / k) := ⟨x.1 / k, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact x.2)⟩
+    let i₀ : Fin (v / k) := ⟨x.val / k, Nat.div_lt_of_lt_mul (by rw [mul_comm, hmul]; exact x.isLt)⟩
     have hfilt : ((univ : Finset (Fin (v / k))).map emb).filter ({x} ⊆ ·) = {emb i₀} := by
       ext β
       simp only [mem_filter, mem_map, mem_univ, true_and, singleton_subset_iff, mem_singleton]

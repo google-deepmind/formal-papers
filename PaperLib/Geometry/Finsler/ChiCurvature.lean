@@ -27,6 +27,11 @@ annihilation, homogeneity, Shen's curvature identity, scalar/constant flag curva
 dynamical covariant calculus (`dynamicalCovDerivCovector`, `dynamicalCovDerivBilin`,
 `dynamicalCovDerivEndo`), metric compatibility, the `∇ E = 0` TFAE characterization, the
 Cartan--Landsberg decomposition, manifold-level lifting, and witnesses, under standard Lean axioms.
+
+## References
+
+* Ioan Bucataru, Oana Constantinescu, Georgeta Cretu, *First integrals for Finsler metrics with
+  vanishing $\chi$-curvature*, arXiv:2204.05678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

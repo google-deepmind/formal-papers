@@ -46,6 +46,11 @@ under standard Lean axioms:
 * `Real.appellF1_one_one_witness`, `Real.appellF1_one_right_witness`,
   `Real.appellF1_neg_one_neg_one_witness`, `Real.not_summable_appellF1Term_one_one`,
   `Real.not_summable_appellF1Term_one_zero`.
+
+## References
+
+* Malte Henkel, Stoimen Stoimenov, *Critical ageing correlators from Schrödinger-invariance*,
+  arXiv:2505.22301 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,10 +186,11 @@ private lemma appellF1_ofReal_eq (a b₁ b₂ c w z : ℝ) :
 private lemma tsum_prod_eq_tsum_antidiagonal {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
     [T3Space α] [ContinuousAdd α] {F : ℕ × ℕ → α} (hF : Summable F) :
     ∑' p : ℕ × ℕ, F p = ∑' k : ℕ, ∑ ij ∈ antidiagonal k, F ij := by
-  conv_rhs => congr; ext; rw [← Finset.sum_finset_coe, ← tsum_fintype (L := .unconditional _)]
   rw [← Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.tsum_eq F]
-  exact (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr hF).tsum_sigma'
-    fun _ ↦ (hasSum_fintype _).summable
+  exact ((Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr hF).tsum_sigma'
+    fun _ ↦ (hasSum_fintype _).summable).trans <|
+    tsum_congr fun k ↦ (tsum_fintype (L := .unconditional _) _).trans
+      (Finset.sum_finset_coe F (antidiagonal k))
 
 private lemma choose_eq_factorial_mul_inv {K : Type*} [Field K] [CharZero K] {n k : ℕ}
     (hkn : k ≤ n) : (n.choose k : K) = (n ! : K) * ((k ! : K)⁻¹ * ((n - k)! : K)⁻¹) := by

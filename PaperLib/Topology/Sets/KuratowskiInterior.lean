@@ -60,6 +60,8 @@ witnesses on $\mathbb{R}$ and $\mathbb{Z}$.
   ISBN 3-88538-006-4 (Zbl 0684.54001).
 * N. Bourbaki, *Elements of Mathematics. General Topology. Part 1*, Hermann, Paris;
   Addison-Wesley, Reading, Mass., 1966 (Zbl 0301.54001).
+* Siddharth Namachivayam, *Topological Semantics for Common Inductive Knowledge*,
+  arXiv:2602.06927 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -397,28 +399,30 @@ to `(TopologicalSpace X)ᵒᵈ`, i.e., topologies on $X$ ordered by inverse refi
 coarser than `t₂` iff every `t₁`-open set is `t₂`-open). -/
 def kuratowskiInteriorOrderIso (X : Type*) :
     {ι : Set X → Set X // IsKuratowskiInteriorOp ι} ≃o (TopologicalSpace X)ᵒᵈ where
-  toFun ι := OrderDual.toDual (kuratowskiInteriorTopology ι.1 ι.2)
+  toFun ι := OrderDual.toDual (kuratowskiInteriorTopology ι.val ι.property)
   invFun t :=
     ⟨@interior X (OrderDual.ofDual t), @isKuratowskiInteriorOp_interior X (OrderDual.ofDual t)⟩
   left_inv := fun ⟨_, hι⟩ ↦ Subtype.ext (funext (interior_kuratowskiInteriorTopology_eq hι))
   right_inv t := kuratowskiInteriorTopology_interior (OrderDual.ofDual t)
   map_rel_iff' {ι₁ ι₂} := ⟨fun h P ↦ by
-      have hopen : @IsOpen X (kuratowskiInteriorTopology ι₂.1 ι₂.2) (ι₁.1 P) :=
-        h (ι₁.1 P) ((isOpen_kuratowskiInteriorTopology_iff ι₁.2 _).mpr (ι₁.2.idempotent P))
+      have hopen : @IsOpen X (kuratowskiInteriorTopology ι₂.val ι₂.property) (ι₁.val P) :=
+        h (ι₁.val P) ((isOpen_kuratowskiInteriorTopology_iff ι₁.property _).mpr
+            (ι₁.property.idempotent P))
       rw [isOpen_kuratowskiInteriorTopology_iff] at hopen
-      exact hopen ▸ ι₂.2.mono (ι₁.2.subset P),
-    fun h ↦ kuratowskiInteriorTopology_antitone ι₁.2 ι₂.2 h⟩
+      exact hopen ▸ ι₂.property.mono (ι₁.property.subset P),
+    fun h ↦ kuratowskiInteriorTopology_antitone ι₁.property ι₂.property h⟩
 
 /-- Definitional unfolding of `PaperLib.TopologicalSpace.kuratowskiInteriorOrderIso`. -/
 lemma kuratowskiInteriorOrderIso_def (X : Type*) :
     (kuratowskiInteriorOrderIso X :
       {ι : Set X → Set X // IsKuratowskiInteriorOp ι} → (TopologicalSpace X)ᵒᵈ) =
-      fun ι ↦ OrderDual.toDual (kuratowskiInteriorTopology ι.1 ι.2) := by rfl
+      fun ι ↦ OrderDual.toDual (kuratowskiInteriorTopology ι.val ι.property) := by rfl
 
 /-- Forward evaluation of `PaperLib.TopologicalSpace.kuratowskiInteriorOrderIso`. -/
 @[simp]
 lemma kuratowskiInteriorOrderIso_apply (ι : {ι : Set X → Set X // IsKuratowskiInteriorOp ι}) :
-    kuratowskiInteriorOrderIso X ι = OrderDual.toDual (kuratowskiInteriorTopology ι.1 ι.2) := by
+    kuratowskiInteriorOrderIso X ι =
+        OrderDual.toDual (kuratowskiInteriorTopology ι.val ι.property) := by
   rfl
 
 /-- Inverse evaluation of `PaperLib.TopologicalSpace.kuratowskiInteriorOrderIso` as a subtype
@@ -441,13 +445,14 @@ Kuratowski closure operators on $X$. -/
 def kuratowskiInteriorClosureOrderIso (X : Type*) :
     {ι : Set X → Set X // IsKuratowskiInteriorOp ι} ≃o
       {γ : Set X → Set X // IsKuratowskiClosureOp γ}ᵒᵈ where
-  toFun ι := OrderDual.toDual ⟨dualSetOp ι.1, ι.2.dualSetOp⟩
+  toFun ι := OrderDual.toDual ⟨dualSetOp ι.val, ι.property.dualSetOp⟩
   invFun γ :=
-    ⟨dualSetOp (OrderDual.ofDual γ).1, IsKuratowskiClosureOp.dualSetOp (OrderDual.ofDual γ).2⟩
+    ⟨dualSetOp (OrderDual.ofDual γ).val, IsKuratowskiClosureOp.dualSetOp
+        (OrderDual.ofDual γ).property⟩
   left_inv := fun ⟨ι, _⟩ ↦ Subtype.ext (dualSetOp_dualSetOp ι)
-  right_inv := fun γ ↦ Subtype.ext (dualSetOp_dualSetOp (OrderDual.ofDual γ).1)
+  right_inv := fun γ ↦ Subtype.ext (dualSetOp_dualSetOp (OrderDual.ofDual γ).val)
   map_rel_iff' {ι₁ ι₂} := by
-    change dualSetOp ι₂.1 ≤ dualSetOp ι₁.1 ↔ ι₁.1 ≤ ι₂.1
+    change dualSetOp ι₂.val ≤ dualSetOp ι₁.val ↔ ι₁.val ≤ ι₂.val
     exact dualSetOp_le_iff
 
 /-- Definitional unfolding of `PaperLib.TopologicalSpace.kuratowskiInteriorClosureOrderIso`. -/
@@ -455,21 +460,21 @@ lemma kuratowskiInteriorClosureOrderIso_def (X : Type*) :
     (kuratowskiInteriorClosureOrderIso X :
       {ι : Set X → Set X // IsKuratowskiInteriorOp ι} →
         {γ : Set X → Set X // IsKuratowskiClosureOp γ}ᵒᵈ) =
-      fun ι ↦ OrderDual.toDual ⟨dualSetOp ι.1, ι.2.dualSetOp⟩ := by rfl
+      fun ι ↦ OrderDual.toDual ⟨dualSetOp ι.val, ι.property.dualSetOp⟩ := by rfl
 
 /-- Forward evaluation of `PaperLib.TopologicalSpace.kuratowskiInteriorClosureOrderIso`. -/
 @[simp]
 lemma kuratowskiInteriorClosureOrderIso_apply
     (ι : {ι : Set X → Set X // IsKuratowskiInteriorOp ι}) :
     kuratowskiInteriorClosureOrderIso X ι =
-      OrderDual.toDual ⟨dualSetOp ι.1, ι.2.dualSetOp⟩ := by rfl
+      OrderDual.toDual ⟨dualSetOp ι.val, ι.property.dualSetOp⟩ := by rfl
 
 /-- Inverse evaluation of `PaperLib.TopologicalSpace.kuratowskiInteriorClosureOrderIso`. -/
 lemma kuratowskiInteriorClosureOrderIso_symm_apply
     (γ : {γ : Set X → Set X // IsKuratowskiClosureOp γ}ᵒᵈ) :
     (kuratowskiInteriorClosureOrderIso X).symm γ =
-      ⟨dualSetOp (OrderDual.ofDual γ).1,
-        IsKuratowskiClosureOp.dualSetOp (OrderDual.ofDual γ).2⟩ := by rfl
+      ⟨dualSetOp (OrderDual.ofDual γ).val,
+        IsKuratowskiClosureOp.dualSetOp (OrderDual.ofDual γ).property⟩ := by rfl
 
 /-- Underlying interior operator of
 `(PaperLib.TopologicalSpace.kuratowskiInteriorClosureOrderIso X).symm γ`. -/
@@ -477,7 +482,7 @@ lemma kuratowskiInteriorClosureOrderIso_symm_apply
 lemma coe_kuratowskiInteriorClosureOrderIso_symm_apply
     (γ : {γ : Set X → Set X // IsKuratowskiClosureOp γ}ᵒᵈ) :
     ((kuratowskiInteriorClosureOrderIso X).symm γ : Set X → Set X) =
-      dualSetOp (OrderDual.ofDual γ).1 := by rfl
+      dualSetOp (OrderDual.ofDual γ).val := by rfl
 
 end InducedTopologyAndOrderIso
 

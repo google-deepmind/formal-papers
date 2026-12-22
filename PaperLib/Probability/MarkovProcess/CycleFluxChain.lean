@@ -30,6 +30,12 @@ chain `(η_n, X_{n+1})` associated with a finite-state Markov generator `Q : Mat
   `Matrix.derivedPairNorm`, `Matrix.derivedPairDist`, `Matrix.isProbDist_derivedPairDist`,
   `Matrix.derivedPairDist_vecMul_derivedPairProb`, `Matrix.sum_poppedCycle_derivedPairDist`,
   `Matrix.eq_smul_stationaryWeight_of_vecMul_eq_zero`, `Matrix.witness_derivedPairDist_fin_three`.
+
+## References
+
+* Yong Chen, Wu-Jun Gao, Lu-Yao Qiao, Ying Sheng, *The limit of mesoscopic one-way fluxes in a
+  nonequilibrium chemical reaction with complex mechanism*, arXiv:2111.07497 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,10 +111,10 @@ private def incomingToFun (γ' : SimplePath S)
     ({_u : Unit // (γ'.toFinset.erase γ'.last).Nonempty} ⊕
       {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧
         Disjoint c.toFinset (γ'.toFinset.erase γ'.last)}) :=
-  let γ := p.1.1
-  let x := p.1.2
-  have hx_ne : x ≠ γ.last := p.2.1
-  have heq : γ.loopEraseStep x = γ' := p.2.2
+  let γ := p.val.1
+  let x := p.val.2
+  have hx_ne : x ≠ γ.last := p.property.1
+  have heq : γ.loopEraseStep x = γ' := p.property.2
   have hx_last : x = γ'.last := by rw [← heq, SimplePath.last_loopEraseStep]
   if hx : x ∈ γ.vertices then
     have hlt := (SimplePath.idxOf_add_one_lt_iff_ne_last hx).mpr hx_ne
@@ -251,7 +257,7 @@ private lemma incoming_right_inv (γ' : SimplePath S)
   · let tail := (simpleCycle_rotate_head hc hzc).choose
     have hspec := (simpleCycle_rotate_head hc hzc).choose_spec
     have hmem : γ'.last ∈ γ'.vertices ++ tail := List.mem_append_left _ γ'.last_mem
-    have hnd_app := (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).1.1.nodup
+    have hnd_app := (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).val.1.nodup
     have hlen_lt : γ'.vertices.length - 1 < (γ'.vertices ++ tail).length := by
       rw [List.length_append]; have := γ'.length_pos; omega
     have hget : (γ'.vertices ++ tail)[γ'.vertices.length - 1]'hlen_lt = γ'.last := by
@@ -273,9 +279,9 @@ private lemma incoming_right_inv (γ' : SimplePath S)
           Cycle S) = c := by
       rw [hdrop]; exact hspec.2.2
     unfold incomingToFun
-    have hinv_v : (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).1.1.vertices =
+    have hinv_v : (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).val.1.vertices =
         γ'.vertices ++ tail := rfl
-    have hinv_x : (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).1.2 = γ'.last := rfl
+    have hinv_x : (incomingInvFun γ' (Sum.inr ⟨c, hc, hzc, hdisj⟩)).val.2 = γ'.last := rfl
     rw [dite_eq_left (by rwa [hinv_v, hinv_x])]
     dsimp only
     congr 1; apply Subtype.ext
@@ -314,25 +320,27 @@ theorem derivedWeight_balance [CommRing R] {Q : Matrix S S R}
   rw [hLHS, mul_add] at hbal
   let instFC : Fintype {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧ Disjoint c.toFinset A} :=
     Fintype.ofEquiv
-      {c : {c : Cycle S // c.IsSimpleCycle} // γ'.last ∈ c.1 ∧ Disjoint c.1.toFinset A}
-      ⟨fun c ↦ ⟨c.1.1, c.1.2, c.2.1, c.2.2⟩, fun c ↦ ⟨⟨c.1, c.2.1⟩, c.2.2.1, c.2.2.2⟩,
+      {c : {c : Cycle S // c.IsSimpleCycle} // γ'.last ∈ c.val ∧ Disjoint c.val.toFinset A}
+      ⟨fun c ↦ ⟨c.val.val, c.val.property, c.property.1, c.property.2⟩, fun c ↦ ⟨⟨c.val,
+          c.property.1⟩, c.property.2.1, c.property.2.2⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hsum_c : Q.pathEdgeProd γ'.vertices *
       (∑ c : {c : Cycle S // c.IsSimpleCycle},
-        if γ'.last ∈ c.1 ∧ Disjoint c.1.toFinset A then
-          Q.cycleEdgeProd c.1 * ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-            Q.complPrincipalMinor (c.1.toFinset ∪ A))
+        if γ'.last ∈ c.val ∧ Disjoint c.val.toFinset A then
+          Q.cycleEdgeProd c.val * ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+            Q.complPrincipalMinor (c.val.toFinset ∪ A))
         else 0) =
       ∑ c : {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧ Disjoint c.toFinset A},
-        Q.pathEdgeProd γ'.vertices * (Q.cycleEdgeProd c.1 *
-          ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-            Q.complPrincipalMinor (c.1.toFinset ∪ A))) := by
+        Q.pathEdgeProd γ'.vertices * (Q.cycleEdgeProd c.val *
+          ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+            Q.complPrincipalMinor (c.val.toFinset ∪ A))) := by
     rw [← Finset.sum_filter, Finset.mul_sum]
-    refine Finset.sum_bij (fun c hc ↦ ⟨c.1, c.2, (Finset.mem_filter.mp hc).2⟩)
+    refine Finset.sum_bij (fun c hc ↦ ⟨c.val, c.property, (Finset.mem_filter.mp hc).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Subtype.ext (congrArg (fun x :
-        {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧ Disjoint c.toFinset A} ↦ x.1) heq))
-      (fun c _ ↦ ⟨⟨c.1, c.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2.2⟩, rfl⟩)
+        {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧ Disjoint c.toFinset A} ↦ x.val) heq))
+      (fun c _ ↦ ⟨⟨c.val, c.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.property.2⟩,
+          rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsum_c] at hbal
   have h1 : (Q.pathEdgeProd γ'.vertices *
@@ -344,20 +352,20 @@ theorem derivedWeight_balance [CommRing R] {Q : Matrix S S R}
     by_cases hA : A.Nonempty
     · have : Unique {_u : Unit // A.Nonempty} := ⟨⟨⟨(), hA⟩⟩, fun ⟨(), _⟩ ↦ rfl⟩
       rw [dite_eq_left hA, Fintype.sum_unique]
-    · have : IsEmpty {_u : Unit // A.Nonempty} := ⟨fun u ↦ hA u.2⟩
+    · have : IsEmpty {_u : Unit // A.Nonempty} := ⟨fun u ↦ hA u.property⟩
       simp [hA]
   rw [h1] at hbal
   let fInl : {_u : Unit // A.Nonempty} → R := fun _ ↦
     Q.pathEdgeProd γ'.vertices * ((-1 : R) ^ (Fintype.card S - A.card) * Q.complPrincipalMinor A)
   let fInr : {c : Cycle S // c.IsSimpleCycle ∧ γ'.last ∈ c ∧ Disjoint c.toFinset A} → R := fun c ↦
-    Q.pathEdgeProd γ'.vertices * (Q.cycleEdgeProd c.1 *
-      ((-1 : R) ^ (Fintype.card S - (c.1.toFinset ∪ A).card) *
-        Q.complPrincipalMinor (c.1.toFinset ∪ A)))
+    Q.pathEdgeProd γ'.vertices * (Q.cycleEdgeProd c.val *
+      ((-1 : R) ^ (Fintype.card S - (c.val.toFinset ∪ A).card) *
+        Q.complPrincipalMinor (c.val.toFinset ∪ A)))
   have hsum_elim : (∑ _u, fInl _u) + (∑ c, fInr c) = ∑ s, Sum.elim fInl fInr s :=
     (Fintype.sum_sum_type (Sum.elim fInl fInr)).symm
   have hRHS_eq : ∑ s, Sum.elim fInl fInr s =
       ∑ p : {p : SimplePath S × S // p.2 ≠ p.1.last ∧ p.1.loopEraseStep p.2 = γ'},
-        Q.derivedStepWeight p.1.1 * Q p.1.1.last p.1.2 := by
+        Q.derivedStepWeight p.val.1 * Q p.val.1.last p.val.2 := by
     refine (Fintype.sum_equiv (incomingEquiv γ') _ (Sum.elim fInl fInr) ?_).symm
     rintro ⟨⟨γ, x⟩, hx_ne, heq⟩
     have hx_last : x = γ'.last := by rw [← heq, SimplePath.last_loopEraseStep]
@@ -470,10 +478,10 @@ private noncomputable def poppedCycleEquivMem (z₀ : S) {c : Cycle S} (hc : c.I
 private def poppedCycleNotMemToFun (z₀ : S) {c : Cycle S} (hz : z₀ ∉ c.toFinset)
     (p : {p : SimplePath S × S // p.1.head = z₀ ∧ p.1.poppedCycle? p.2 = some c}) :
     {q : SimplePath S // q.head = z₀ ∧ Disjoint q.toFinset c.toFinset} × c.toFinset :=
-  let γ := p.1.1
-  let x := p.1.2
-  have hhead : γ.head = z₀ := p.2.1
-  have hpop : γ.poppedCycle? x = some c := p.2.2
+  let γ := p.val.1
+  let x := p.val.2
+  have hhead : γ.head = z₀ := p.property.1
+  have hpop : γ.poppedCycle? x = some c := p.property.2
   have hxC : x ∈ c.toFinset := by
     obtain ⟨tail, _, _, hc_eq⟩ := SimplePath.poppedCycle?_eq_some_iff_append.mp hpop
     rw [← hc_eq, Cycle.coe_toFinset, List.mem_toFinset]; exact List.mem_cons_self
@@ -509,11 +517,11 @@ private def poppedCycleNotMemToFun (z₀ : S) {c : Cycle S} (hz : z₀ ∉ c.toF
 private noncomputable def poppedCycleNotMemInvFun (z₀ : S) {c : Cycle S} (hc : c.IsSimpleCycle)
     (qx : {q : SimplePath S // q.head = z₀ ∧ Disjoint q.toFinset c.toFinset} × c.toFinset) :
     {p : SimplePath S × S // p.1.head = z₀ ∧ p.1.poppedCycle? p.2 = some c} :=
-  let q := qx.1.1
-  have hq_head : q.head = z₀ := qx.1.2.1
-  have hq_disj : Disjoint q.toFinset c.toFinset := qx.1.2.2
-  let x := qx.2.1
-  have hxC : x ∈ c.toFinset := qx.2.2
+  let q := qx.1.val
+  have hq_head : q.head = z₀ := qx.1.property.1
+  have hq_disj : Disjoint q.toFinset c.toFinset := qx.1.property.2
+  let x := qx.2.val
+  have hxC : x ∈ c.toFinset := qx.2.property
   have hxc : x ∈ c := Cycle.mem_toFinset.mp hxC
   let tail := (simpleCycle_rotate_head hc hxc).choose
   have hspec := (simpleCycle_rotate_head hc hxc).choose_spec
@@ -575,7 +583,7 @@ private noncomputable def poppedCycleEquivNotMem (z₀ : S) {c : Cycle S} (hc : 
     refine Prod.ext (Subtype.ext (SimplePath.ext ?_)) rfl
     have hxc : x ∈ c := Cycle.mem_toFinset.mp hxC
     let tail := (simpleCycle_rotate_head hc hxc).choose
-    have hnd_all := (poppedCycleNotMemInvFun z₀ hc (⟨q, hq_head, hq_disj⟩, ⟨x, hxC⟩)).1.1.nodup
+    have hnd_all := (poppedCycleNotMemInvFun z₀ hc (⟨q, hq_head, hq_disj⟩, ⟨x, hxC⟩)).val.1.nodup
     let γ : SimplePath S :=
       ⟨q.vertices ++ x :: tail, List.append_ne_nil_of_left_ne_nil q.nonempty (x :: tail), hnd_all⟩
     have hx_mem : x ∈ γ.vertices := List.mem_append_right _ List.mem_cons_self
@@ -613,11 +621,11 @@ theorem sum_poppedCycle_derivedStepWeight [CommRing R] {Q : Matrix S S R}
         p.1.head = z₀ ∧ p.1.poppedCycle? p.2 = some c),
         Q.derivedStepWeight a.1 * Q a.1.last a.2) =
       ∑ p : {p : SimplePath S × S // p.1.head = z₀ ∧ p.1.poppedCycle? p.2 = some c},
-        Q.derivedStepWeight p.1.1 * Q p.1.1.last p.1.2 := by
+        Q.derivedStepWeight p.val.1 * Q p.val.1.last p.val.2 := by
     refine Finset.sum_bij (fun a ha ↦ ⟨a, (Finset.mem_filter.mp ha).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun b _ ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩, rfl⟩)
+      (fun b _ ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsub]
   by_cases hz : z₀ ∈ c.toFinset
@@ -651,17 +659,17 @@ theorem sum_poppedCycle_derivedStepWeight [CommRing R] {Q : Matrix S S R}
             Q.complPrincipalMinor c.toFinset) := by rw [← Q.pathEdgeProd_cycle_eq x tail, hc_eq]
   · have hsum := Fintype.sum_equiv (poppedCycleEquivNotMem z₀ hc hz)
       (fun p : {p : SimplePath S × S // p.1.head = z₀ ∧ p.1.poppedCycle? p.2 = some c} ↦
-        Q.derivedStepWeight p.1.1 * Q p.1.1.last p.1.2)
+        Q.derivedStepWeight p.val.1 * Q p.val.1.last p.val.2)
       (fun qx : {q : SimplePath S // q.head = z₀ ∧ Disjoint q.toFinset c.toFinset} × c.toFinset ↦
-        Q.cycleEdgeProd c * ((Q.pathEdgeProd qx.1.1.vertices * Q qx.1.1.last qx.2.1) *
-          ((-1 : R) ^ (Fintype.card S - (c.toFinset ∪ qx.1.1.toFinset).card) *
-            Q.complPrincipalMinor (c.toFinset ∪ qx.1.1.toFinset))))
+        Q.cycleEdgeProd c * ((Q.pathEdgeProd qx.1.val.vertices * Q qx.1.val.last qx.2.val) *
+          ((-1 : R) ^ (Fintype.card S - (c.toFinset ∪ qx.1.val.toFinset).card) *
+            Q.complPrincipalMinor (c.toFinset ∪ qx.1.val.toFinset))))
       (fun ⟨⟨γ, x⟩, hhead, hpop⟩ ↦ by
         obtain ⟨tail, _, happ, hc_eq⟩ := SimplePath.poppedCycle?_eq_some_iff_append.mp hpop
         let pref := γ.loopEraseStep x
-        let q := (poppedCycleEquivNotMem z₀ hc hz ⟨(γ, x), hhead, hpop⟩).1.1
+        let q := (poppedCycleEquivNotMem z₀ hc hz ⟨(γ, x), hhead, hpop⟩).1.val
         have hq_vert : q.vertices = pref.vertices.dropLast := rfl
-        have hx_val : (poppedCycleEquivNotMem z₀ hc hz ⟨(γ, x), hhead, hpop⟩).2.1 = x := rfl
+        have hx_val : (poppedCycleEquivNotMem z₀ hc hz ⟨(γ, x), hhead, hpop⟩).2.val = x := rfl
         have hpref_last : pref.vertices.getLast pref.nonempty = x :=
           SimplePath.last_loopEraseStep γ x
         have happ_p : q.vertices ++ [x] = pref.vertices := by
@@ -736,17 +744,18 @@ theorem sum_head_derivedWeight_eq [CommRing R] {Q : Matrix S S R}
       rw [Finset.card_singleton] at hpref
       rw [← hpref, ← Finset.sum_filter]
       have huniq_y : ∀ p : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset {j}},
-          (∑ y : ({j} : Finset S), (Q.pathEdgeProd p.1.vertices * Q p.1.last y.1) *
-            ((-1 : R) ^ (Fintype.card S - ({j} ∪ p.1.toFinset).card) *
-              Q.complPrincipalMinor ({j} ∪ p.1.toFinset))) =
-          (Q.pathEdgeProd p.1.vertices * Q p.1.last j) *
-            ((-1 : R) ^ (Fintype.card S - (insert j p.1.toFinset).card) *
-              Q.complPrincipalMinor (insert j p.1.toFinset)) := fun p ↦ by
+          (∑ y : ({j} : Finset S), (Q.pathEdgeProd p.val.vertices * Q p.val.last y.val) *
+            ((-1 : R) ^ (Fintype.card S - ({j} ∪ p.val.toFinset).card) *
+              Q.complPrincipalMinor ({j} ∪ p.val.toFinset))) =
+          (Q.pathEdgeProd p.val.vertices * Q p.val.last j) *
+            ((-1 : R) ^ (Fintype.card S - (insert j p.val.toFinset).card) *
+              Q.complPrincipalMinor (insert j p.val.toFinset)) := fun p ↦ by
         have : Unique ({j} : Finset S) :=
-          ⟨⟨⟨j, Finset.mem_singleton_self j⟩⟩, fun y ↦ Subtype.ext (Finset.mem_singleton.mp y.2)⟩
+          ⟨⟨⟨j, Finset.mem_singleton_self j⟩⟩, fun y ↦ Subtype.ext
+              (Finset.mem_singleton.mp y.property)⟩
         rw [Fintype.sum_unique]; simp only [Finset.singleton_union]
-        have hd : (default : ({j} : Finset S)).1 = j :=
-          Finset.mem_singleton.mp (default : ({j} : Finset S)).2
+        have hd : (default : ({j} : Finset S)).val = j :=
+          Finset.mem_singleton.mp (default : ({j} : Finset S)).property
         rw [hd]
       simp_rw [huniq_y]
       refine Finset.sum_bij
@@ -776,7 +785,7 @@ theorem sum_head_derivedWeight_eq [CommRing R] {Q : Matrix S S R}
           have h2 := (Finset.mem_filter.mp hγ₂).2.2
           have hdl : γ₁.vertices.dropLast = γ₂.vertices.dropLast :=
             congrArg (fun p : {p : SimplePath S // p.head = z₀ ∧ Disjoint p.toFinset {j}} ↦
-              p.1.vertices) heq
+              p.val.vertices) heq
           ext1
           rw [← List.dropLast_append_getLast γ₁.nonempty,
             ← List.dropLast_append_getLast γ₂.nonempty, hdl,

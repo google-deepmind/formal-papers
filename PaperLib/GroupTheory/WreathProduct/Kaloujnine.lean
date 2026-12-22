@@ -3,8 +3,8 @@ module
 public import PaperLib.GroupTheory.WreathProduct.SylowSymmetric
 public import Mathlib.GroupTheory.Nilpotent
 
-import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
 # Kaloujnine's Lower Central Series and Nilpotency Class Theorem
@@ -16,7 +16,7 @@ cardinality $|\alpha| = p^r$. All results are proved under standard Lean axioms.
 
 Starting from Philip Hall's relative lower-central-series commutator grading
 $[\gamma_a(H), \gamma_b(H)] \le \gamma_{a + b + 1}(H)$
-(`PaperLib.GroupTheory.Commutator.ThreeSubgroups`), we deduce the containment scaling law
+(`TauCeti.GroupTheory.Nilpotent.LowerCentralSeries`), we deduce the containment scaling law
 $\gamma_r(K) \le \gamma_{(r + 1) m - 1}(H)$ whenever $K \le \gamma_{m - 1}(H)$ ($m \ge 1$). For a
 prime $p$ and any base group $D$, we establish both halves of Kaloujnine's wreath recursion on
 $W = D \wr_{\mathbb{Z}/p\mathbb{Z}} \mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z})$:
@@ -82,6 +82,8 @@ $\mathrm{Perm}(\alpha)$ when $|\alpha| = p^r$.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics,
   Springer, 1996, DOI: 10.1007/978-1-4419-8594-1.
 - D. Gorenstein, *Finite Groups*, AMS Chelsea Publishing, 2007, ISBN: 978-0-8218-4342-0.
+* Stefanos Aivazidis, Maria Loukaki, *The $\mathcal{X}$-series of a $p$-group and complements of
+  abelian subgroups*, arXiv:2212.02217 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +116,7 @@ theorem lowerCentralSeries_le_of_le_lowerCentralSeries {K H : Subgroup G} {m : �
     have hidx : ((r + 1) * m - 1) + (m - 1) + 1 = (r + 1 + 1) * m - 1 := by
       rw [hmul]; omega
     exact (commutator_mono ih hKH).trans
-      (hidx ▸ commutator_subgroup_lowerCentralSeries_le H ((r + 1) * m - 1) (m - 1))
+      (hidx ▸ commutator_lowerCentralSeries_le H ((r + 1) * m - 1) (m - 1))
 
 end LowerCentralScaling
 
@@ -380,9 +382,9 @@ private def subquotCommGroup {H N : Subgroup D} [N.Normal] (hcomm : ⁅H, ⊤⁆
 
 private def wreathLevelProj (H N : Subgroup D) [N.Normal] :
     wreathBaseLevel (p := p) H →* (ZMod p → H.map (QuotientGroup.mk' N)) where
-  toFun w x := ⟨QuotientGroup.mk' N (w.1.left x), Subgroup.mem_map_of_mem _ (w.2.2 x)⟩
+  toFun w x := ⟨QuotientGroup.mk' N (w.val.left x), Subgroup.mem_map_of_mem _ (w.property.2 x)⟩
   map_one' := by ext x; simp
-  map_mul' a b := by ext x; simp [mul_left, a.2.1]
+  map_mul' a b := by ext x; simp [mul_left, a.property.1]
 
 private def wreathDiffSubgroup {H N : Subgroup D} [N.Normal] (hcomm : ⁅H, ⊤⁆ ≤ N) (k : ℕ) :
     Subgroup (PermutationWreathProduct D (Multiplicative (ZMod p)) (ZMod p)) :=
@@ -410,7 +412,7 @@ private lemma wreathDiffSubgroup_prime_le {H N : Subgroup D} [N.Normal] (hcomm :
   rw [SetLike.mem_coe, Subgroup.mem_comap, range_shiftDiffPowHom_prime_eq_bot hexp,
     Subgroup.mem_bot] at hmem
   refine ⟨hw.1, fun x ↦ ?_⟩
-  have hx : QuotientGroup.mk' N (w.left x) = 1 := congrArg (fun v ↦ (v x).1) hmem
+  have hx : QuotientGroup.mk' N (w.left x) = 1 := congrArg (fun v ↦ (v x).val) hmem
   rwa [← MonoidHom.mem_ker, QuotientGroup.ker_mk'] at hx
 
 private lemma wreathDiffSubgroup_normal {H N : Subgroup D} [hH : H.Normal] [N.Normal]

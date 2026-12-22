@@ -64,6 +64,11 @@ over `ℝ`:
 - `QSeries.tsum_jacobi_triple_product_sq_witness`,
   `QSeries.not_tsum_jacobi_triple_product_sq_zero_left`,
   `QSeries.tsum_wTransform_witness`, `QSeries.not_tendsto_qBinom_atTop_one`.
+
+## References
+
+* Alexander Berkovich, *Bressoud's identities for even moduli. New companions and related
+  positivity results*, arXiv:2111.13994 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -210,11 +210,11 @@ private lemma exists_differentiableOn_restrict_hyperplane_eq {n : ℕ}
   let U : Bool → Set (Fin (n + 2) → ℂ) := fun b ↦ bif b then U₂ else U₁
   have hUo (b : Bool) : IsOpen (U b) := by cases b <;> assumption
   let V : Bool → Set Ωo := fun b ↦ Subtype.val ⁻¹' U b
-  have hVo (b : Bool) : IsOpen (V b) := (hUo b).preimage continuous_subtype_val
+  have hVo (b : Bool) : IsOpen (V b) := (hUo b).preimage continuous_subtypeVal
   have hVcov : (univ : Set Ωo) ⊆ ⋃ b : Bool, V b := fun x _ ↦ by
-    by_cases h0 : x.1 0 = 0
-    · exact mem_iUnion.mpr ⟨false, x.2, by simp [sliceCLM_tailCLM_of_zero h0]⟩
-    · exact mem_iUnion.mpr ⟨true, x.2, h0⟩
+    by_cases h0 : x.val 0 = 0
+    · exact mem_iUnion.mpr ⟨false, x.property, by simp [sliceCLM_tailCLM_of_zero h0]⟩
+    · exact mem_iUnion.mpr ⟨true, x.property, h0⟩
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, Fin (n + 2) → ℂ)
     (M := Ωo) isClosed_univ V hVo hVcov
   let χ : (Fin (n + 2) → ℂ) → ℝ := Subtype.val.extend (fun x : Ωo ↦ ρ false x) 0
@@ -242,14 +242,14 @@ private lemma exists_differentiableOn_restrict_hyperplane_eq {n : ℕ}
       have hx_not_ts : x ∉ tsupport (ρ false) := fun hmem ↦ hz₁ (hρ false hmem)
       let N : Set (Fin (n + 2) → ℂ) := Subtype.val '' (tsupport (ρ false))ᶜ
       have hN_open : IsOpen N :=
-        hΩ_open.isOpenMap_subtype_val _ (isClosed_tsupport _).isOpen_compl
+        hΩ_open.isOpenMap_subtypeVal _ (isClosed_tsupport _).isOpen_compl
       have hzN : z ∈ N := ⟨x, hx_not_ts, rfl⟩
       have hev : H_ext =ᶠ[𝓝 z] 0 := Filter.eventually_of_mem (hN_open.mem_nhds hzN) fun w hw ↦ by
         rcases hw with ⟨y, hy, rfl⟩
-        have hχ0 : χ y.1 = 0 := by
-          rw [hχ_apply y.2]
+        have hχ0 : χ y.val = 0 := by
+          rw [hχ_apply y.property]
           exact image_eq_zero_of_notMem_tsupport hy
-        by_cases hy₁ : y.1 ∈ U₁
+        by_cases hy₁ : y.val ∈ U₁
         · simp [H_ext, indicator_of_mem hy₁, hχ0]
         · simp [H_ext, indicator_of_notMem hy₁]
       exact contDiffAt_const.congr_of_eventuallyEq hev
@@ -260,13 +260,13 @@ private lemma exists_differentiableOn_restrict_hyperplane_eq {n : ℕ}
     have hx_not_ts : x ∉ tsupport (ρ true) := fun hmem ↦ (hρ true hmem).2 hz0
     let N : Set (Fin (n + 2) → ℂ) := (Subtype.val '' (tsupport (ρ true))ᶜ) ∩ U₁
     have hN_open : IsOpen N :=
-      (hΩ_open.isOpenMap_subtype_val _ (isClosed_tsupport _).isOpen_compl).inter hU₁_open
+      (hΩ_open.isOpenMap_subtypeVal _ (isClosed_tsupport _).isOpen_compl).inter hU₁_open
     have hz₁ : z ∈ U₁ := ⟨hz, by simpa [sliceCLM_tailCLM_of_zero hz0] using hz⟩
     refine ⟨N, hN_open, ⟨⟨x, hx_not_ts, rfl⟩, hz₁⟩, inter_subset_right, fun w hw ↦ ?_⟩
     rcases hw.1 with ⟨y, hy, rfl⟩
     have hρ1 : ρ true y = 0 := image_eq_zero_of_notMem_tsupport hy
-    have hχ1 : χ y.1 = 1 := by
-      rw [hχ_apply y.2]
+    have hχ1 : χ y.val = 1 := by
+      rw [hχ_apply y.property]
       linarith [hρ_sum y]
     simp [H_ext, indicator_of_mem hw.2, hχ1]
   have hdH_zero_near {z : Fin (n + 2) → ℂ} (hz : z ∈ Ω) (hz0 : z 0 = 0) :

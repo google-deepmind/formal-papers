@@ -8,13 +8,15 @@ public import PaperLib.RepresentationTheory.BrauerBlock.SchurGroupAlgebra
 public import PaperLib.RepresentationTheory.GrothendieckGroup.ModularDecomposition.Lattice
 public import PaperLib.RepresentationTheory.GrothendieckGroup.ModularDecomposition.Map
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
+import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
 # Split Block Expansions, Block Orthogonality, Cartan Indecomposability, and Ordinary Block Kernels
@@ -33,8 +35,8 @@ $\mathbb{Z}_2$ and $\mathbb{Z}_3$.
 
 ## Main declarations
 
-* `MonoidAlgebra.eq_sum_splitCentralIdempotent_filter_belongsToBlock`,
-  `MonoidAlgebra.mapRingHom_centralLift_eq_sum_splitCentralIdempotent`,
+* `MonoidAlgebra.eq_sum_primitiveCentralIdempotent_filter_belongsToBlock`,
+  `MonoidAlgebra.mapRingHom_centralLift_eq_sum_primitiveCentralIdempotent`,
   `MonoidAlgebra.exists_belongsToBlock_mapRingHom_centralLift`.
 * `MonoidAlgebra.subsingleton_linearMap_of_belongsToBlock`,
   `MonoidAlgebra.belongsToBlock_of_isProjectiveCover_iff`,
@@ -101,18 +103,19 @@ private theorem nontrivial_of_isIrreducible (σ : Representation K G V) [hσ : �
   exact σ.asModuleEquiv.symm.toEquiv.nontrivial
 
 /-- Over Schur-split `K[G]` (`IsUnit (Nat.card G : K)`), an irreducible `σ` belongs to
-`e ∈ TauCeti.centralIdempotents K[G]` iff `e * splitCentralIdempotent σ = e_σ`. -/
-theorem belongsToBlock_iff_mul_splitCentralIdempotent_eq (hG : IsUnit (Nat.card G : K))
+`e ∈ TauCeti.centralIdempotents K[G]` iff `e * primitiveCentralIdempotent σ = e_σ`. -/
+theorem belongsToBlock_iff_mul_primitiveCentralIdempotent_eq (hG : IsUnit (Nat.card G : K))
     [Algebra.IsSchurSplit K K[G]] (σ : Representation K G V) [σ.IsIrreducible] {e : K[G]}
     (he : e ∈ TauCeti.centralIdempotents K[G]) :
     BelongsToBlock e σ.asModule ↔
-      e * TauCeti.Representation.splitCentralIdempotent σ =
-        TauCeti.Representation.splitCentralIdempotent σ := by
+      e * TauCeti.Representation.primitiveCentralIdempotent σ =
+        TauCeti.Representation.primitiveCentralIdempotent σ := by
   classical
   have : Nontrivial V := nontrivial_of_isIrreducible σ
-  have hb := TauCeti.Representation.isBlockIdempotent_splitCentralIdempotent hG σ
-  have hact : σ.asAlgebraHom (TauCeti.Representation.splitCentralIdempotent σ) = 1 := by
-    rw [TauCeti.Representation.asAlgebraHom_splitCentralIdempotent hG σ σ]
+  have hb :=
+    TauCeti.Representation.isBlockIdempotent_primitiveCentralIdempotent_of_isSchurSplit hG σ
+  have hact : σ.asAlgebraHom (TauCeti.Representation.primitiveCentralIdempotent σ) = 1 := by
+    rw [TauCeti.Representation.asAlgebraHom_primitiveCentralIdempotent_of_isSchurSplit hG σ σ]
     exact ite_eq_left ⟨Representation.Equiv.refl σ⟩
   rw [belongsToBlock_asModule_iff]
   refine ⟨fun h1 ↦ (hb.mul_eq_zero_or_eq he).resolve_left fun h0 ↦ one_ne_zero (α := Module.End K V)
@@ -121,13 +124,15 @@ theorem belongsToBlock_iff_mul_splitCentralIdempotent_eq (hG : IsUnit (Nat.card 
   have h := congrArg σ.asAlgebraHom hmul; rwa [map_mul, hact, mul_one] at h
 
 /-- Over Schur-split `K[G]` (`IsUnit (Nat.card G : K)`), an irreducible `σ` fails to belong to
-`e ∈ TauCeti.centralIdempotents K[G]` iff `e * splitCentralIdempotent σ = 0`. -/
-theorem not_belongsToBlock_iff_mul_splitCentralIdempotent_eq_zero (hG : IsUnit (Nat.card G : K))
-    [Algebra.IsSchurSplit K K[G]] (σ : Representation K G V) [σ.IsIrreducible] {e : K[G]}
-    (he : e ∈ TauCeti.centralIdempotents K[G]) :
-    ¬ BelongsToBlock e σ.asModule ↔ e * TauCeti.Representation.splitCentralIdempotent σ = 0 := by
-  have hb := TauCeti.Representation.isBlockIdempotent_splitCentralIdempotent hG σ
-  rw [belongsToBlock_iff_mul_splitCentralIdempotent_eq hG σ he]
+`e ∈ TauCeti.centralIdempotents K[G]` iff `e * primitiveCentralIdempotent σ = 0`. -/
+theorem not_belongsToBlock_iff_mul_primitiveCentralIdempotent_eq_zero
+    (hG : IsUnit (Nat.card G : K)) [Algebra.IsSchurSplit K K[G]] (σ : Representation K G V)
+    [σ.IsIrreducible] {e : K[G]} (he : e ∈ TauCeti.centralIdempotents K[G]) :
+    ¬ BelongsToBlock e σ.asModule ↔
+      e * TauCeti.Representation.primitiveCentralIdempotent σ = 0 := by
+  have hb :=
+    TauCeti.Representation.isBlockIdempotent_primitiveCentralIdempotent_of_isSchurSplit hG σ
+  rw [belongsToBlock_iff_mul_primitiveCentralIdempotent_eq hG σ he]
   exact ⟨fun hne ↦ (hb.mul_eq_zero_or_eq he).resolve_right hne,
     fun h0 heq ↦ hb.ne_zero (heq.symm.trans h0)⟩
 
@@ -135,30 +140,31 @@ variable {J : Type*} [Fintype J] {U : J → Type w} [∀ r, AddCommGroup (U r)] 
   (ρ : ∀ r, Representation K G (U r)) [∀ r, (ρ r).IsIrreducible] [Algebra.IsSchurSplit K K[G]]
 
 /-- **Split Expansion of Central Idempotents**: over Schur-split `K[G]` (`IsUnit (Nat.card G : K)`),
-every central idempotent `e` equals `∑ r ∈ filter (BelongsToBlock e), splitCentralIdempotent (ρ r)`.
--/
-theorem eq_sum_splitCentralIdempotent_filter_belongsToBlock (hG : IsUnit (Nat.card G : K))
+every central idempotent `e` equals
+`∑ r ∈ filter (BelongsToBlock e), primitiveCentralIdempotent (ρ r)`. -/
+theorem eq_sum_primitiveCentralIdempotent_filter_belongsToBlock (hG : IsUnit (Nat.card G : K))
     (hind : Pairwise fun r s ↦ IsEmpty ((ρ r).Equiv (ρ s)))
     (hexh : ∀ {W : Type u} [AddCommGroup W] [Module K W] (σ : Representation K G W),
       σ.IsIrreducible → ∃ r, Nonempty (σ.Equiv (ρ r)))
     {e : K[G]} (he : e ∈ TauCeti.centralIdempotents K[G])
     [DecidablePred fun r : J ↦ BelongsToBlock e (ρ r).asModule] :
     e = ∑ r ∈ Finset.univ.filter (fun r ↦ BelongsToBlock e (ρ r).asModule),
-      TauCeti.Representation.splitCentralIdempotent (ρ r) := by
-  have h1 := (TauCeti.Representation.completeOrthogonalIdempotents_splitCentralIdempotent
-    ρ hG hind hexh).complete
-  calc e = e * ∑ r, TauCeti.Representation.splitCentralIdempotent (ρ r) := by rw [h1, mul_one]
-    _ = ∑ r, e * TauCeti.Representation.splitCentralIdempotent (ρ r) := Finset.mul_sum _ _ _
+      TauCeti.Representation.primitiveCentralIdempotent (ρ r) := by
+  have h1 :=
+    (TauCeti.Representation.completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit
+      ρ hG hind hexh).complete
+  calc e = e * ∑ r, TauCeti.Representation.primitiveCentralIdempotent (ρ r) := by rw [h1, mul_one]
+    _ = ∑ r, e * TauCeti.Representation.primitiveCentralIdempotent (ρ r) := Finset.mul_sum _ _ _
     _ = ∑ r, if BelongsToBlock e (ρ r).asModule then
-          TauCeti.Representation.splitCentralIdempotent (ρ r) else 0 :=
+          TauCeti.Representation.primitiveCentralIdempotent (ρ r) else 0 :=
         Finset.sum_congr rfl fun r _ ↦ by
           by_cases hr : BelongsToBlock e (ρ r).asModule
           · rw [ite_eq_left hr,
-              (belongsToBlock_iff_mul_splitCentralIdempotent_eq hG (ρ r) he).mp hr]
+              (belongsToBlock_iff_mul_primitiveCentralIdempotent_eq hG (ρ r) he).mp hr]
           · rw [ite_eq_right hr,
-              (not_belongsToBlock_iff_mul_splitCentralIdempotent_eq_zero hG (ρ r) he).mp hr]
+              (not_belongsToBlock_iff_mul_primitiveCentralIdempotent_eq_zero hG (ρ r) he).mp hr]
     _ = ∑ r ∈ Finset.univ.filter (fun r ↦ BelongsToBlock e (ρ r).asModule),
-          TauCeti.Representation.splitCentralIdempotent (ρ r) := by rw [Finset.sum_filter]
+          TauCeti.Representation.primitiveCentralIdempotent (ρ r) := by rw [Finset.sum_filter]
 
 end SplitExpansion
 
@@ -172,8 +178,9 @@ variable {R F : Type*} {K : Type u} {G : Type v} [CommRing R] [CommRing F] [Alge
 
 /-- **Split Expansion of Henselian Lifted Central Idempotents**: in Schur-split `K[G]` with
 `IsUnit (Nat.card G : K)`, the embedded Henselian lift of `b ∈ centralIdempotents F[G]` equals the
-sum of `splitCentralIdempotent (ρ r)` over ordinary irreducibles belonging to the lifted block. -/
-theorem mapRingHom_centralLift_eq_sum_splitCentralIdempotent
+sum of `primitiveCentralIdempotent (ρ r)` over ordinary irreducibles belonging to the lifted
+block. -/
+theorem mapRingHom_centralLift_eq_sum_primitiveCentralIdempotent
     {b : F[G]} (hb : b ∈ TauCeti.centralIdempotents F[G]) (hG : IsUnit (Nat.card G : K))
     (hind : Pairwise fun r s ↦ IsEmpty ((ρ r).Equiv (ρ s)))
     (hexh : ∀ {W : Type u} [AddCommGroup W] [Module K W] (σ : Representation K G W),
@@ -183,13 +190,14 @@ theorem mapRingHom_centralLift_eq_sum_splitCentralIdempotent
     mapRingHom G (algebraMap R K) (centralLift hπ hI hb) =
       ∑ r ∈ Finset.univ.filter (fun r ↦
           BelongsToBlock (mapRingHom G (algebraMap R K) (centralLift hπ hI hb)) (ρ r).asModule),
-        TauCeti.Representation.splitCentralIdempotent (ρ r) :=
-  eq_sum_splitCentralIdempotent_filter_belongsToBlock ρ hG hind hexh
+        TauCeti.Representation.primitiveCentralIdempotent (ρ r) :=
+  eq_sum_primitiveCentralIdempotent_filter_belongsToBlock ρ hG hind hexh
     (mapRingHom_mem_centralIdempotents_of (algebraMap R K)
       (centralLift_mem_centralIdempotents hπ hI hb))
 
-/-- Characteristic-zero specialization of `mapRingHom_centralLift_eq_sum_splitCentralIdempotent`. -/
-theorem mapRingHom_centralLift_eq_sum_splitCentralIdempotent_of_charZero
+/-- Characteristic-zero specialization of
+`mapRingHom_centralLift_eq_sum_primitiveCentralIdempotent`. -/
+theorem mapRingHom_centralLift_eq_sum_primitiveCentralIdempotent_of_charZero
     {b : F[G]} (hb : b ∈ TauCeti.centralIdempotents F[G]) [CharZero K]
     (hind : Pairwise fun r s ↦ IsEmpty ((ρ r).Equiv (ρ s)))
     (hexh : ∀ {W : Type u} [AddCommGroup W] [Module K W] (σ : Representation K G W),
@@ -199,8 +207,8 @@ theorem mapRingHom_centralLift_eq_sum_splitCentralIdempotent_of_charZero
     mapRingHom G (algebraMap R K) (centralLift hπ hI hb) =
       ∑ r ∈ Finset.univ.filter (fun r ↦
           BelongsToBlock (mapRingHom G (algebraMap R K) (centralLift hπ hI hb)) (ρ r).asModule),
-        TauCeti.Representation.splitCentralIdempotent (ρ r) :=
-  mapRingHom_centralLift_eq_sum_splitCentralIdempotent hπ hI ρ hb
+        TauCeti.Representation.primitiveCentralIdempotent (ρ r) :=
+  mapRingHom_centralLift_eq_sum_primitiveCentralIdempotent hπ hI ρ hb
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit hind hexh
 
 end HenselianSplitExpansion
@@ -224,7 +232,7 @@ theorem exists_belongsToBlock_of_ne_zero (hG : IsUnit (Nat.card G : K))
   classical
   let _ := Fintype.ofFinite G; let _ := Fintype.ofFinite J
   by_contra! hnone; apply he0
-  rw [eq_sum_splitCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
+  rw [eq_sum_primitiveCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
   exact Finset.sum_eq_zero fun r hr ↦ ((hnone r) (Finset.mem_filter.mp hr).2).elim
 
 /-- **Non-emptiness of `Irr(B)`**: when `b` is a block idempotent of `F[G]` and `algebraMap R K` is
@@ -468,7 +476,8 @@ theorem not_exists_partition_cartanMatrix_eq_zero_of_isBlockIdempotent [Fintype 
       { toFun := fun a ↦ ⟨a * e k, Ideal.mul_mem_left _ a (Ideal.mem_span_singleton_self _)⟩
         map_add' := fun a₁ a₂ ↦ Subtype.ext (add_mul a₁ a₂ (e k))
         map_smul' := fun r a ↦ Subtype.ext (mul_assoc r a (e k)) }
-      (LinearMap.ext fun x ↦ Subtype.ext ((mem_span_singleton_iff_mul_eq_self (he.idem k)).mp x.2))
+      (LinearMap.ext fun x ↦ Subtype.ext ((mem_span_singleton_iff_mul_eq_self
+          (he.idem k)).mp x.property))
   let Lobj : Fin n → (finiteProjectiveModules F[G]).FullSubcategory := fun k ↦
     ⟨ModuleCat.of F[G] (L k), finiteProjectiveModules_iff.mpr ⟨inferInstance, hLproj k⟩⟩
   have hLex : ∀ k, ∃ i : I, Nonempty ((L k : Type u) ≃ₗ[F[G]] (P i).obj) := fun k ↦
@@ -493,9 +502,9 @@ theorem not_exists_partition_cartanMatrix_eq_zero_of_isBlockIdempotent [Fintype 
   have hLk_iff : ∀ k, MonoidAlgebra.BelongsToBlock b (S (idx k)) ↔ b * e k = e k := fun k ↦ by
     rw [← htr k, MonoidAlgebra.belongsToBlock_iff]
     refine ⟨fun h ↦ congrArg Subtype.val (h ⟨e k, Ideal.mem_span_singleton_self _⟩), fun h x ↦ ?_⟩
-    apply Subtype.ext; change b * x.1 = x.1
-    rw [← (mem_span_singleton_iff_mul_eq_self (he.idem k)).mp x.2, ← mul_assoc,
-      mul_comm_of_mem_centralIdempotents hb.mem_centralIdempotents x.1, mul_assoc, h]
+    apply Subtype.ext; change b * x.val = x.val
+    rw [← (mem_span_singleton_iff_mul_eq_self (he.idem k)).mp x.property, ← mul_assoc,
+      mul_comm_of_mem_centralIdempotents hb.mem_centralIdempotents x.val, mul_assoc, h]
   have hLk_zero : ∀ k, ¬ MonoidAlgebra.BelongsToBlock b (S (idx k)) → b * e k = 0 :=
     fun k hnot ↦ congrArg Subtype.val <|
       ((MonoidAlgebra.belongsToBlock_or_smul_eq_zero_of_isIndecomposableModule
@@ -512,6 +521,7 @@ theorem not_exists_partition_cartanMatrix_eq_zero_of_isBlockIdempotent [Fintype 
     have := IsScalarTower.restrictScalars F F[G] (S (idx k))
     have := (finiteProjectiveModules_iff.mp (P (idx l)).property).1
     have := (finiteProjectiveModules_iff.mp (P (idx k)).property).1
+    have := (finiteProjectiveModules_iff.mp (P (idx k)).property).2
     have : FiniteDimensional F (P (idx l)).obj := Module.Finite.trans F[G] (P (idx l)).obj
     have : FiniteDimensional F (P (idx k)).obj := Module.Finite.trans F[G] (P (idx k)).obj
     have hjh0 : jordanHolderMultiplicity F[G] (P (idx l)).obj (S (idx k)) = 0 :=
@@ -519,13 +529,15 @@ theorem not_exists_partition_cartanMatrix_eq_zero_of_isBlockIdempotent [Fintype 
     have hfr : Module.finrank F ((P (idx k)).obj →ₗ[F[G]] (P (idx l)).obj) = 0 := by
       rw [(hf (idx k)).finrank_linearMap_eq_jordanHolderMultiplicity_mul_finrank_end (k := F),
         hjh0, zero_mul]
+    have : Module.Finite F ((P (idx k)).obj →ₗ[F[G]] (P (idx l)).obj) :=
+      Module.Finite.linearMap_of_projective
     have : Subsingleton ((P (idx k)).obj →ₗ[F[G]] (P (idx l)).obj) :=
       Module.finrank_zero_iff.mp hfr
     let ψ : L k →ₗ[F[G]] L l :=
-      { toFun := fun y ↦ ⟨y.1 * x * e l, Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)⟩
+      { toFun := fun y ↦ ⟨y.val * x * e l, Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)⟩
         map_add' := fun y₁ y₂ ↦ Subtype.ext <| by simp only [Submodule.coe_add, add_mul]
         map_smul' := fun a y ↦ Subtype.ext <| by
-          change (a * y.1) * x * e l = a * (y.1 * x * e l); simp only [mul_assoc] }
+          change (a * y.val) * x * e l = a * (y.val * x * e l); simp only [mul_assoc] }
     have hψ0 : (eLP l).toLinearMap ∘ₗ ψ ∘ₗ (eLP k).symm.toLinearMap = 0 := Subsingleton.elim _ _
     exact congrArg Subtype.val <| (eLP l).injective <| by
       simpa using LinearMap.congr_fun hψ0 (eLP k ⟨e k, Ideal.mem_span_singleton_self _⟩)
@@ -669,7 +681,7 @@ private theorem asAlgebraHom_subrepresentation_apply {W : Type u} [AddCommGroup 
     (L : Subrepresentation (_root_.Representation.restrictScalars R ρ)) (a : R[G])
     (x : L.toSubmodule) :
     ((L.toRepresentation.asAlgebraHom a x : L.toSubmodule) : W) =
-      ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R K) a) x.1 := by
+      ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R K) a) x.val := by
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add u v hu hv => simp [hu, hv]
@@ -712,7 +724,8 @@ theorem decompositionMatrix_eq_zero_of_belongsToBlock {J I : Type*}
   rw [decompositionMatrix_apply]
   let W := (V r).obj
   let _ := Module.restrictScalars K K[G] W; have := IsScalarTower.restrictScalars K K[G] W
-  have : Module.Finite K[G] W := (V r).2; have : FiniteDimensional K W := Module.Finite.trans K[G] W
+  have : Module.Finite K[G] W := (V r).property; have : FiniteDimensional K W :=
+      Module.Finite.trans K[G] W
   let ρ := _root_.Representation.ofModule' (k := K) (G := G) W
   have : Module.Finite K[G] ρ.asModule :=
     Module.Finite.of_restrictScalars_finite K K[G] ρ.asModule
@@ -821,18 +834,18 @@ private theorem coeff_single_mul_one {A : Type*} [Semiring A] (g x : G) (y : A[G
   classical
   induction y using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add u v hu hv => simp only [mul_add, coeff_add, Finsupp.coe_add, Pi.add_apply, hu, hv]
+  | add u v hu hv => simp only [mul_add, coeff_add, FunLike.coe_add, Pi.add_apply, hu, hv]
   | single h c =>
     rw [single_mul_single, one_mul, coeff_single, coeff_single, Finsupp.single_apply,
-      Finsupp.single_apply, eq_inv_mul_iff_mul_eq]
+      Finsupp.single_apply, inv_mul_eq_iff_eq_mul]
 
-private theorem single_mul_splitCentralIdempotent_eq_of_mem_ker {V : Type w} [AddCommGroup V]
+private theorem single_mul_primitiveCentralIdempotent_eq_of_mem_ker {V : Type w} [AddCommGroup V]
     [Module K V] (σ : Representation K G V) {g : G} (hg : g ∈ σ.ker) :
-    single g (1 : K) * TauCeti.Representation.splitCentralIdempotent σ =
-      TauCeti.Representation.splitCentralIdempotent σ := by
+    single g (1 : K) * TauCeti.Representation.primitiveCentralIdempotent σ =
+      TauCeti.Representation.primitiveCentralIdempotent σ := by
   ext x
-  rw [coeff_single_mul_one, TauCeti.Representation.splitCentralIdempotent_coeff,
-    TauCeti.Representation.splitCentralIdempotent_coeff, mul_inv_rev, inv_inv]
+  rw [coeff_single_mul_one, TauCeti.Representation.primitiveCentralIdempotent_coeff,
+    TauCeti.Representation.primitiveCentralIdempotent_coeff, mul_inv_rev, inv_inv]
   have hchar : σ.character (x⁻¹ * g) = σ.character x⁻¹ := by
     simp only [Representation.character, map_mul, MonoidHom.mem_ker.mp hg, mul_one]
   rw [hchar]
@@ -853,7 +866,7 @@ theorem leftMulStabilizer_eq_iInf_ker (hG : IsUnit (Nat.card G : K))
       σ.IsIrreducible → ∃ r, Nonempty (σ.Equiv (ρ r)))
     {e : K[G]} (he : e ∈ TauCeti.centralIdempotents K[G]) :
     leftMulStabilizer e =
-      ⨅ r : {r : J // BelongsToBlock e (ρ r).asModule}, (ρ r.1).ker := by
+      ⨅ r : {r : J // BelongsToBlock e (ρ r).asModule}, (ρ r.val).ker := by
   classical
   let _ := Fintype.ofFinite G; let _ := Fintype.ofFinite J
   ext g; rw [mem_leftMulStabilizer_iff, Subgroup.mem_iInf]
@@ -862,11 +875,12 @@ theorem leftMulStabilizer_eq_iInf_ker (hG : IsUnit (Nat.card G : K))
     have hr1 : (ρ r).asAlgebraHom e = 1 := (belongsToBlock_asModule_iff (ρ r) e).mp hr
     have h := congrArg (ρ r).asAlgebraHom hg
     rwa [map_mul, hr1, mul_one, Representation.asAlgebraHom_single_one] at h
-  · conv_lhs => rw [eq_sum_splitCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
-    conv_rhs => rw [eq_sum_splitCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
+  · conv_lhs => rw [eq_sum_primitiveCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
+    conv_rhs => rw [eq_sum_primitiveCentralIdempotent_filter_belongsToBlock ρ hG hind hexh he]
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun r hr ↦
-      single_mul_splitCentralIdempotent_eq_of_mem_ker (ρ r) (hg ⟨r, (Finset.mem_filter.mp hr).2⟩)
+      single_mul_primitiveCentralIdempotent_eq_of_mem_ker (ρ r)
+        (hg ⟨r, (Finset.mem_filter.mp hr).2⟩)
 
 end SplitIntersectionFinite
 
@@ -961,7 +975,7 @@ theorem ordinaryBlockKernel_eq_iInf_ker (hK : Function.Injective (algebraMap R K
     ordinaryBlockKernel hπ hI b =
       ⨅ r : {r : J // BelongsToBlock
           (mapRingHom G (algebraMap R K) (centralLift hπ hI hb)) (ρ r).asModule},
-        (ρ r.1).ker := by
+        (ρ r.val).ker := by
   rw [ordinaryBlockKernel_eq_leftMulStabilizer hπ hI hb,
     ← leftMulStabilizer_mapRingHom_of_injective hK,
     leftMulStabilizer_eq_iInf_ker ρ hG hind hexh
@@ -977,7 +991,7 @@ theorem ordinaryBlockKernel_eq_iInf_ker_of_charZero (hK : Function.Injective (al
     ordinaryBlockKernel hπ hI b =
       ⨅ r : {r : J // BelongsToBlock
           (mapRingHom G (algebraMap R K) (centralLift hπ hI hb)) (ρ r).asModule},
-        (ρ r.1).ker :=
+        (ρ r.val).ker :=
   ordinaryBlockKernel_eq_iInf_ker hπ hI ρ hK hb
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit hind hexh
 
@@ -995,7 +1009,7 @@ private theorem coeff_mul_single_unit {A : Type*} [Semiring A] (z x : G) (y : A[
   classical
   induction y using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add u v hu hv => simp only [add_mul, coeff_add, Finsupp.coe_add, Pi.add_apply, hu, hv]
+  | add u v hu hv => simp only [add_mul, coeff_add, FunLike.coe_add, Pi.add_apply, hu, hv]
   | single h c =>
     rw [single_mul_single, mul_one, coeff_single, coeff_single, Finsupp.single_apply,
       Finsupp.single_apply, mul_left_inj z]
@@ -1007,13 +1021,13 @@ theorem not_dvd_card_ordinaryBlockKernel (hp : p.Prime) {b : F[G]} (hb : Ring.Is
   intro hdvd
   let _ := Fintype.ofFinite G; have : Fact p.Prime := ⟨hp⟩
   obtain ⟨u₀, hu₀⟩ := exists_prime_orderOf_dvd_card' p hdvd
-  let U : Subgroup G := Subgroup.zpowers u₀.1
-  have hUN : U ≤ ordinaryBlockKernel hπ hI b := Subgroup.zpowers_le.mpr u₀.2
+  let U : Subgroup G := Subgroup.zpowers u₀.val
+  have hUN : U ≤ ordinaryBlockKernel hπ hI b := Subgroup.zpowers_le.mpr u₀.property
   let _ := Fintype.ofFinite U; let _ := Fintype.ofFinite (G ⧸ U)
   have hcardU : Fintype.card U = p := by
     rw [← Nat.card_eq_fintype_card, Nat.card_zpowers, Subgroup.orderOf_coe, hu₀]
   have hmul_left : ∀ x : U, single (x : G) (1 : F) * b = b := fun x ↦
-    single_mul_eq_of_mem_ordinaryBlockKernel hπ hI hb.mem_centralIdempotents (hUN x.2)
+    single_mul_eq_of_mem_ordinaryBlockKernel hπ hI hb.mem_centralIdempotents (hUN x.property)
   have hmul_right : ∀ x : U, b * single (x : G) (1 : F) = b := fun x ↦
     (TauCeti.mul_comm_of_mem_centralIdempotents hb.mem_centralIdempotents
       (single (x : G) (1 : F))).trans (hmul_left x)
@@ -1028,7 +1042,7 @@ theorem not_dvd_card_ordinaryBlockKernel (hp : p.Prime) {b : F[G]} (hb : Ring.Is
       left_inv := fun ⟨q, x⟩ ↦ by
         have hq : (QuotientGroup.mk (Quotient.out q * (x : G)) : G ⧸ U) = q :=
           (QuotientGroup.eq.mpr <| by
-            rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact inv_mem x.2).trans
+            rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact inv_mem x.property).trans
             (Quotient.out_eq q)
         ext; · exact hq
         · dsimp only; rw [hq, inv_mul_cancel_left]
@@ -1144,13 +1158,14 @@ theorem ordinaryBlockKernel_eq_map_piCore_ker_of_nontrivial {K V₀ : Type*} [Co
       dsimp only [eM, sM]; rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]; congr 1
       rw [Finset.mul_sum, Finset.sum_mul]; simp only [single_mul_single, mul_one, one_mul]
       let conjM : M ≃ M :=
-        { toFun := fun m ↦ ⟨g * m.1 * g⁻¹, hM_norm.conj_mem m.1 m.2 g⟩
-          invFun := fun m ↦ ⟨g⁻¹ * m.1 * g, by
-            simpa only [inv_inv] using hM_norm.conj_mem m.1 m.2 g⁻¹⟩
+        { toFun := fun m ↦ ⟨g * m.val * g⁻¹, hM_norm.conj_mem m.val m.property g⟩
+          invFun := fun m ↦ ⟨g⁻¹ * m.val * g, by
+            simpa only [inv_inv] using hM_norm.conj_mem m.val m.property g⁻¹⟩
           left_inv := fun m ↦ Subtype.ext <| by group
           right_inv := fun m ↦ Subtype.ext <| by group }
       exact (Finset.sum_congr rfl fun m _ ↦ by
-        change single (g * m.1) c = single (g * m.1 * g⁻¹ * g) c; rw [inv_mul_cancel_right]).trans
+        change single (g * m.val) c =
+            single (g * m.val * g⁻¹ * g) c; rw [inv_mul_cancel_right]).trans
         (Equiv.sum_comp conjM fun m ↦ single ((m : G) * g) c)
   have hbLift_block :=
     (Ring.isBlockIdempotent_centralLift_iff hπ hI hb.mem_centralIdempotents).mpr hb
@@ -1166,7 +1181,7 @@ theorem ordinaryBlockKernel_eq_map_piCore_ker_of_nontrivial {K V₀ : Type*} [Co
       have hterm : ∀ m : M,
           ρ₀.asAlgebraHom (mapRingHom G (algebraMap R K) (single (m : G) (1 : R))) = 1 := fun m ↦ by
         rw [mapRingHom_single, map_one, Representation.asAlgebraHom_single_one]
-        exact MonoidHom.mem_ker.mp (hM_le_ker m.2)
+        exact MonoidHom.mem_ker.mp (hM_le_ker m.property)
       simp_rw [hterm]
       rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.cast_smul_eq_nsmul]
     rw [hu_map, AlgHom.commutes, Algebra.algebraMap_eq_smul_one, hsM_map, smul_mul_smul_comm,

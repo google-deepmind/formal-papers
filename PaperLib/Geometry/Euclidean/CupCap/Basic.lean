@@ -33,6 +33,11 @@ affine and rotational transformation laws, and structural properties of planar c
   `EuclideanGeometry.IsCapSeq.planarSlope_lt_of_le`, `EuclideanGeometry.IsCup.subset`,
   `EuclideanGeometry.IsCap.subset`, `EuclideanGeometry.card_inter_le_two_of_isCup_of_isCap`,
   `EuclideanGeometry.isCup_or_isCap_of_card_three`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +271,7 @@ theorem inAffineGeneralPosition_fin_two_iff_areaForm_ne_zero
     let e : Fin 3 ≃ T := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
     have hpair : ∀ i j : Fin 3, i ≠ j → (e i : EuclideanSpace ℝ (Fin 2)) ≠ e j :=
       fun i j hij heq ↦ hij (e.injective (Subtype.ext heq))
-    have harea := h (e 0) (hTS (e 0).2) (e 1) (hTS (e 1).2) (e 2) (hTS (e 2).2)
+    have harea := h (e 0) (hTS (e 0).property) (e 1) (hTS (e 1).property) (e 2) (hTS (e 2).property)
       (hpair 0 1 (by decide)) (hpair 0 2 (by decide)) (hpair 1 2 (by decide))
     have hind3 := (stdPlaneOrientation.areaForm_ne_zero_iff_affineIndependent
       (e 0 : EuclideanSpace ℝ (Fin 2)) (e 1) (e 2)).mp harea
@@ -759,23 +764,23 @@ private lemma isCupSeq_planarSlope_triangle {k : ℕ} {p : Fin k → EuclideanSp
 theorem IsCupSeq.planarSlope_lt_right {k : ℕ} {p : Fin k → EuclideanSpace ℝ (Fin 2)}
     (hp : IsCupSeq p) {a b c : Fin k} (hab : a < b) (hbc : b < c) :
     planarSlope (p a) (p b) < planarSlope (p a) (p c) := by
-  have haux : ∀ (n b₀ : ℕ) (hb₀ : b₀ + n + 1 < k), a.1 < b₀ →
+  have haux : ∀ (n b₀ : ℕ) (hb₀ : b₀ + n + 1 < k), a.val < b₀ →
       planarSlope (p a) (p ⟨b₀, by omega⟩) < planarSlope (p a) (p ⟨b₀ + n + 1, hb₀⟩) := by
     intro n
     induction n with
     | zero =>
       intro b₀ hb₀ hab₀
-      simpa using (isCupSeq_planarSlope_triangle hp (b₀ - a.1) a.1 b₀ a.2 hb₀ hab₀ rfl).1
+      simpa using (isCupSeq_planarSlope_triangle hp (b₀ - a.val) a.val b₀ a.isLt hb₀ hab₀ rfl).1
     | succ n ih =>
       intro b₀ hb₀ hab₀
       have h1 := ih b₀ (by omega) hab₀
-      have h2 := (isCupSeq_planarSlope_triangle hp (b₀ + n + 1 - a.1) a.1 (b₀ + n + 1)
-        a.2 hb₀ (by omega) rfl).1
+      have h2 := (isCupSeq_planarSlope_triangle hp (b₀ + n + 1 - a.val) a.val (b₀ + n + 1)
+        a.isLt hb₀ (by omega) rfl).1
       exact h1.trans (by simpa [Nat.add_assoc] using h2)
-  have hpos : c.1 - b.1 ≠ 0 := by omega
+  have hpos : c.val - b.val ≠ 0 := by omega
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hpos
-  have hc : b.1 + m + 1 = c.1 := by omega
-  have hres := haux m b.1 (by omega) hab
+  have hc : b.val + m + 1 = c.val := by omega
+  have hres := haux m b.val (by omega) hab
   simpa [hc, Fin.eta] using hres
 
 /-- All-pairs left-endpoint monotonicity in a cup sequence:
@@ -783,7 +788,7 @@ theorem IsCupSeq.planarSlope_lt_right {k : ℕ} {p : Fin k → EuclideanSpace �
 theorem IsCupSeq.planarSlope_lt_left {k : ℕ} {p : Fin k → EuclideanSpace ℝ (Fin 2)}
     (hp : IsCupSeq p) {a b c : Fin k} (hab : a < b) (hbc : b < c) :
     planarSlope (p a) (p c) < planarSlope (p b) (p c) := by
-  have hstep : ∀ (u : ℕ) (hu : u + 1 < c.1),
+  have hstep : ∀ (u : ℕ) (hu : u + 1 < c.val),
       planarSlope (p ⟨u, by omega⟩) (p c) < planarSlope (p ⟨u + 1, by omega⟩) (p c) := by
     intro u hu
     have htri := hp.planarSlope_lt_right (a := ⟨u, by omega⟩) (b := ⟨u + 1, by omega⟩)
@@ -792,7 +797,7 @@ theorem IsCupSeq.planarSlope_lt_left {k : ℕ} {p : Fin k → EuclideanSpace ℝ
       hp.1 (Fin.mk_lt_mk.mpr (Nat.lt_succ_self u))
     have hx2 : (p ⟨u + 1, by omega⟩) 0 < (p c) 0 := hp.1 (Fin.mk_lt_mk.mpr hu)
     exact (planarSlope_lt_iff_right hx1 hx2).mp ((planarSlope_lt_iff_left hx1 hx2).mpr htri)
-  have haux : ∀ (n a₀ : ℕ) (han : a₀ + n + 1 < c.1),
+  have haux : ∀ (n a₀ : ℕ) (han : a₀ + n + 1 < c.val),
       planarSlope (p ⟨a₀, by omega⟩) (p c) < planarSlope (p ⟨a₀ + n + 1, by omega⟩) (p c) := by
     intro n
     induction n with
@@ -802,10 +807,10 @@ theorem IsCupSeq.planarSlope_lt_left {k : ℕ} {p : Fin k → EuclideanSpace ℝ
       exact (ih a₀ (by omega)).trans (by
         have heq : a₀ + (n + 1) + 1 = (a₀ + n + 1) + 1 := by omega
         simpa [heq] using hstep (a₀ + n + 1) (by omega))
-  have hpos : b.1 - a.1 ≠ 0 := by omega
+  have hpos : b.val - a.val ≠ 0 := by omega
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hpos
-  have hb : a.1 + m + 1 = b.1 := by omega
-  have hres := haux m a.1 (by omega)
+  have hb : a.val + m + 1 = b.val := by omega
+  have hres := haux m a.val (by omega)
   simpa [hb, Fin.eta] using hres
 
 /-- **All-pairs slope monotonicity for cup sequences**: for `i₁ < j₁` and `i₂ < j₂` with
@@ -902,7 +907,7 @@ theorem IsCapSeq.strictBelowLine_right {k : ℕ} {p : Fin k → EuclideanSpace �
 private lemma eq_of_strictMono_fst_range_eq {k : ℕ} {p q : Fin k → EuclideanSpace ℝ (Fin 2)}
     (hp : StrictMono (fun i ↦ p i 0)) (hq : StrictMono (fun i ↦ q i 0))
     (hrange : Set.range p = Set.range q) : p = q := by
-  have hfin : ∀ m : ℕ, ∀ i : Fin k, i.1 < m → p i = q i := by
+  have hfin : ∀ m : ℕ, ∀ i : Fin k, i.val < m → p i = q i := by
     intro m
     induction m with
     | zero => intro i hi; omega
@@ -934,7 +939,7 @@ private lemma eq_of_strictMono_fst_range_eq {k : ℕ} {p q : Fin k → Euclidean
           exact (hp.monotone hr_ge).not_gt (by linarith [hq hij])
         have hij_eq : i = j := le_antisymm hj_ge hj_le
         subst hij_eq; exact hj.symm
-  exact funext fun i ↦ hfin (i.1 + 1) i (Nat.lt_succ_self i.1)
+  exact funext fun i ↦ hfin (i.val + 1) i (Nat.lt_succ_self i.val)
 
 /-- Every finite cup sequence has planar generic range. -/
 theorem IsCupSeq.isPlanarGeneric_range {k : ℕ} {p : Fin k → EuclideanSpace ℝ (Fin 2)}
@@ -1134,8 +1139,8 @@ theorem card_inter_le_two_of_isCup_of_isCap {C₁ C₂ : Finset (EuclideanSpace 
   refine ⟨fun _ ↦ p, ?_, ⟨fun a b hab ↦ ?_, fun _ h ↦ by simp at h⟩⟩
   · ext x; simp only [Set.mem_range, Finset.coe_singleton, Set.mem_singleton_iff]
     exact ⟨fun ⟨_, h⟩ ↦ h.symm, fun h ↦ ⟨⟨0, by simp⟩, h.symm⟩⟩
-  · have ha : a.1 = 0 := by have := a.2; simp at this; omega
-    have hb : b.1 = 0 := by have := b.2; simp at this; omega
+  · have ha : a.val = 0 := by have := a.isLt; simp at this; omega
+    have hb : b.val = 0 := by have := b.isLt; simp at this; omega
     exact absurd (Fin.ext (ha.trans hb.symm)) hab.ne
 
 @[simp] theorem isCap_singleton (p : EuclideanSpace ℝ (Fin 2)) : IsCap {p} := by

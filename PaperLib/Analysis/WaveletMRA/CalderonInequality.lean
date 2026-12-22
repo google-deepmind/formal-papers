@@ -28,6 +28,11 @@ and constructs explicit band-limited Parseval wavelet frames alongside negative 
 * `MeasureTheory.calderon_inequality_of_isHilbertFrame_waveletSystemLp`,
   `MeasureTheory.calderon_inequality_ae_eq`.
 * `MeasureTheory.exists_bandLimited_isWaveletFrame`, `MeasureTheory.not_isWaveletFrameLp_zero`.
+
+## References
+
+* Ole Christensen, Marzieh Hasannasab, Friedrich Philipp, Diana Stoeva, *The mystery of Carleson
+  frames*, arXiv:2312.11978 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ private lemma parseval_wavelet_level
     memLp_finsetSum s fun n _ ↦
       (hh2.comp_measurePreserving (measurePreserving_add_right volume (n : ℝ))).restrict _
   have hinner : ∀ k : ℤ, ⟪affineWaveletAtomLp ψ a b ha j k, f⟫_ℂ =
-      fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) H (-k) := by
+      AddCircle.fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) H (-k) := by
     intro k; have hc_pos : 0 < a ^ j * b⁻¹ := mul_pos (zpow_pos ha j) (inv_pos.mpr hb)
     have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (zpow_ne_zero (-j) ha.ne')
     have h0 : ⟪affineWaveletAtomLp ψ a b ha j k, f⟫_ℂ =
@@ -402,13 +407,13 @@ private lemma parseval_wavelet_level
       exact setIntegral_congr_fun measurableSet_Ioc fun v _ ↦ by simp only [H, Finset.mul_sum]
     have h3 : (∫ v in Set.Ioc (-1 / 2 : ℝ) (1 / 2),
         Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (v : ℂ)) * H v) =
-        fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) H (-k) := by
-      rw [fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le (by norm_num)]
+        AddCircle.fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) H (-k) := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le (by norm_num)]
       simp only [show (1 / (1 / 2 - (-1 / 2 : ℝ)) : ℝ) = 1 by norm_num, one_smul]
       exact setIntegral_congr_fun measurableSet_Ioc fun v _ ↦ by
-        rw [smul_eq_mul, fourier_coe_apply]; congr 2; push_cast; norm_num
+        rw [smul_eq_mul, AddCircle.fourier_coe_apply]; congr 2; push_cast; norm_num
     exact h1.trans (h2.trans h3)
-  have hsum := hasSum_sq_fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) hH_L2
+  have hsum := AddCircle.hasSum_sq_fourierCoeffOn (by norm_num : (-1 / 2 : ℝ) < 1 / 2) hH_L2
   rw [intervalIntegral.integral_of_le (by norm_num),
     show (1 / 2 - (-1 / 2 : ℝ))⁻¹ = (1 : ℝ) by norm_num, one_smul] at hsum
   refine (((Equiv.neg ℤ).hasSum_iff).mpr hsum).congr_fun fun k ↦ ?_

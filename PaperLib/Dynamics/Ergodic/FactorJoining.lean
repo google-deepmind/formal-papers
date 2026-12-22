@@ -55,6 +55,11 @@ Joinings*):
   `MeasureTheory.IsIndexedJoining.isMeasureFactor_of_rightInverse`,
   `MeasureTheory.IsIndexedJoining.exists_indexedJoining_and_isMeasureFactor_of_surjective`.
 - `MeasureTheory.exists_nontrivial_factorJoining_witnesses`.
+
+## References
+
+* Sejal Babel, Martha Łącka, *On the closedness of ergodic measures in a characteristic class*,
+  arXiv:2510.26564 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

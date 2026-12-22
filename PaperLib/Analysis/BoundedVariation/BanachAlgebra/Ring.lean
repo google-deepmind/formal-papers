@@ -29,6 +29,11 @@ non-constant positive and unbounded-inverse negative unit witnesses.
 * `BoundedVariationFun.shiftedInvOneAddSqBV`, `BoundedVariationFun.isUnit_shiftedInvOneAddSqBV`,
   `BoundedVariationFun.expNegIciBV`, `BoundedVariationFun.not_isUnit_expNegIciBV`: explicit
   non-constant unit witness on `ℝ` and pointwise-invertible non-unit witness on `[0, ∞)`.
+
+## References
+
+* Souvick Bera, Daniel J. Nordman, Soutir Bandyopadhyay, *Frequency Domain Resampling for
+  Gridded Spatial Data*, arXiv:2504.19337 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -433,7 +438,7 @@ private lemma boundedVariationOn_expNegIci :
     fun x _ y _ hxy ↦ neg_le_neg (Real.exp_le_exp.mpr (neg_le_neg hxy))
   have hbv := hmono.boundedVariationOn (C := 1) fun x _ ↦ by
     rw [Pi.neg_apply, abs_neg, abs_of_pos (Real.exp_pos _)]
-    simpa only [neg_zero, Real.exp_zero] using Real.exp_le_exp.mpr (neg_nonpos.mpr x.2)
+    simpa only [neg_zero, Real.exp_zero] using Real.exp_le_exp.mpr (neg_nonpos.mpr x.property)
   rwa [BoundedVariationOn, eVariationOn.neg] at hbv
 
 /-- Decaying exponential `x ↦ Real.exp (-x)` on `Set.Ici (0 : ℝ)`, witnessing that pointwise

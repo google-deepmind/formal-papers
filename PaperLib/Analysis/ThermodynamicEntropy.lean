@@ -87,6 +87,11 @@ thermodynamic metric dissipation, constant-pressure specific heat, and Harten / 
   `Thermodynamics.isConvexThermoState_physicalIdealGasEntropy`,
   `Thermodynamics.idealGas_gpErrorMatrix_null_witness`, `Thermodynamics.covolumeGasEntropy`,
   `Thermodynamics.isConvexThermoState_covolumeGasEntropy`
+
+## References
+
+* Tuan Anh Dao, Murtazo Nazarov, *Monolithic parabolic regularization of the MHD equations and
+  entropy principles*, arXiv:2206.09568 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

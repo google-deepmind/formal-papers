@@ -47,6 +47,12 @@ axioms):
   `Optimization.optimalSparsifyProb_pos_of_ne_zero`,
   `Optimization.sum_optimalSparsifyProb_eq_min`.
 - `Optimization.exists_finThree_waterfillThreshold_eq`.
+
+## References
+
+* Maojun Zhang, Yang Li, Dongzhu Liu, Richeng Jin, Guangxu Zhu, et al., *Joint Compression and
+  Deadline Optimization for Wireless Federated Learning*, arXiv:2305.03969 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

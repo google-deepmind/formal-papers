@@ -28,8 +28,9 @@ compact commutative topological groups $G$:
    Fejér–Zadoff–Chu $\sqrt{d/2}$ Bound**: canonical `UnconditionalSchauderBasis` structure
    `PontryaginDual.trigPolyUnconditionalBasis Λ` on `trigPolySubmodule Λ`, operator-norm finite
    Sidon constant `PontryaginDual.sidonConstant Γ`, exact `iSup` and multiplier-duality formulas
-   `sidonConstant Γ = ‖(trigPolyUnconditionalBasis Γ).multiplier‖`, and the sharp universal
-   Fejér–Zadoff–Chu bounds $\sqrt{d}/\sqrt{2} \le \mathrm{Sid}(\Gamma_d) \le \sqrt{d}$ on `Circle`.
+   `sidonConstant Γ = ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖`,
+   and the sharp universal Fejér–Zadoff–Chu bounds $\sqrt{d}/\sqrt{2} \le \mathrm{Sid}(\Gamma_d)
+   \le \sqrt{d}$ on `Circle`.
 
 ## Main declarations
 
@@ -60,6 +61,12 @@ compact commutative topological groups $G$:
 - `PontryaginDual.analyticCircleSpectrum`,
   `PontryaginDual.sqrt_div_sqrt_two_le_sidonConstant_analyticCircleSpectrum`,
   `PontryaginDual.sidonConstant_analyticCircleSpectrum_bounds`: Fejér–Zadoff–Chu bounds on `Circle`.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +206,7 @@ theorem integral_norm_pow_four_sum_smul_toContinuousMap [DecidableEq (Pontryagin
   have hsq : ∀ x : G,
       ((∑ γ ∈ Λ, c γ • toContinuousMap γ : C(G, ℂ)) x) ^ 2 =
         (∑ χ ∈ Λ * Λ, d χ • toContinuousMap χ : C(G, ℂ)) x := fun x ↦ by
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
       toContinuousMap_apply, smul_eq_mul]
     rw [sq, Finset.sum_mul_sum, ← Finset.sum_product']
     have hterm : ∀ p ∈ Λ ×ˢ Λ, c p.1 * (p.1 x : ℂ) * (c p.2 * (p.2 x : ℂ)) =
@@ -648,10 +655,10 @@ theorem not_isAnalyticSidon_univ_circle :
     intro z
     have heval : (∑ γ ∈ Λ, c γ • toContinuousMap γ : C(Circle, ℂ)) z =
         ∑ k ∈ Finset.range (2 ^ m), (rudinShapiroCoeffs m).1 k * (z : ℂ) ^ k := by
-      rw [ContinuousMap.coe_sum, Finset.sum_apply, Finset.sum_map]
+      rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_map]
       simp only [Function.Embedding.coeFn_mk]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [ContinuousMap.smul_apply, hc_apply k, toContinuousMap_apply, smul_eq_mul]
+      rw [smul_apply, hc_apply k, toContinuousMap_apply, smul_eq_mul]
       dsimp only [φ]
       rw [zpowHom_apply, zpow_natCast, Circle.coe_pow]
     rw [heval]
@@ -690,8 +697,8 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [
 characters `(γ : Λ)` and restricted Fourier-coefficient functionals. -/
 def trigPolyUnconditionalBasis (Λ : Finset (PontryaginDual G)) :
     UnconditionalSchauderBasis Λ ℂ (trigPolySubmodule Λ) where
-  basis γ := ⟨toContinuousMap γ.1, toContinuousMap_mem_trigPolySubmodule γ.2⟩
-  coord γ := (pontryaginFourierCoeffCLM γ.1).comp (trigPolySubmodule Λ).subtypeL
+  basis γ := ⟨toContinuousMap γ.val, toContinuousMap_mem_trigPolySubmodule γ.property⟩
+  coord γ := (pontryaginFourierCoeffCLM γ.val).comp (trigPolySubmodule Λ).subtypeL
   ortho γ₁ γ₂ := by
     classical
     simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
@@ -699,47 +706,53 @@ def trigPolyUnconditionalBasis (Λ : Finset (PontryaginDual G)) :
       Subtype.ext_iff]
   expansion p := by
     have hsum : (∑ γ : Λ,
-        ((pontryaginFourierCoeffCLM γ.1).comp (trigPolySubmodule Λ).subtypeL) p •
-          (⟨toContinuousMap γ.1, toContinuousMap_mem_trigPolySubmodule γ.2⟩ :
+        ((pontryaginFourierCoeffCLM γ.val).comp (trigPolySubmodule Λ).subtypeL) p •
+          (⟨toContinuousMap γ.val, toContinuousMap_mem_trigPolySubmodule γ.property⟩ :
             trigPolySubmodule Λ)) = p := by
       apply Subtype.ext
       change (trigPolySubmodule Λ).subtype (∑ γ : Λ, _) = (p : C(G, ℂ))
       rw [map_sum]
       simp only [Submodule.subtype_apply, SetLike.val_smul, ContinuousLinearMap.comp_apply,
         Submodule.subtypeL_apply, pontryaginFourierCoeffCLM_apply]
-      change ∑ γ ∈ Λ.attach, fourierCoeff (p : C(G, ℂ)) γ.1 • toContinuousMap γ.1 = (p : C(G, ℂ))
+      change ∑ γ ∈ Λ.attach, fourierCoeff (p : C(G, ℂ)) γ.val • toContinuousMap γ.val =
+          (p : C(G, ℂ))
       rw [Finset.sum_attach Λ fun γ ↦ fourierCoeff (p : C(G, ℂ)) γ • toContinuousMap γ]
-      exact (eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2).symm
+      exact (eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property).symm
     have hhas := hasSum_fintype (L := .unconditional _) (fun γ : Λ ↦
-      ((pontryaginFourierCoeffCLM γ.1).comp (trigPolySubmodule Λ).subtypeL) p •
-        (⟨toContinuousMap γ.1, toContinuousMap_mem_trigPolySubmodule γ.2⟩ :
+      ((pontryaginFourierCoeffCLM γ.val).comp (trigPolySubmodule Λ).subtypeL) p •
+        (⟨toContinuousMap γ.val, toContinuousMap_mem_trigPolySubmodule γ.property⟩ :
           trigPolySubmodule Λ))
     rwa [hsum] at hhas
 
 theorem trigPolyUnconditionalBasis_def (Λ : Finset (PontryaginDual G)) (γ : Λ) :
-    (trigPolyUnconditionalBasis Λ γ : C(G, ℂ)) = toContinuousMap γ.1 := by
+    (trigPolyUnconditionalBasis Λ γ : C(G, ℂ)) = toContinuousMap γ.val := by
   rw [trigPolyUnconditionalBasis]
 
 @[simp, grind =]
 theorem coe_trigPolyUnconditionalBasis_apply (Λ : Finset (PontryaginDual G)) (γ : Λ) :
-    (trigPolyUnconditionalBasis Λ γ : C(G, ℂ)) = toContinuousMap γ.1 :=
+    (trigPolyUnconditionalBasis Λ γ : C(G, ℂ)) = toContinuousMap γ.val :=
   trigPolyUnconditionalBasis_def Λ γ
 
 @[simp, grind =]
 theorem trigPolyUnconditionalBasis_coord_apply (Λ : Finset (PontryaginDual G)) (γ : Λ)
     (p : trigPolySubmodule Λ) :
-    (trigPolyUnconditionalBasis Λ).coord γ p = fourierCoeff (p : C(G, ℂ)) γ.1 := by
+    (trigPolyUnconditionalBasis Λ).coord γ p = fourierCoeff (p : C(G, ℂ)) γ.val := by
   rw [trigPolyUnconditionalBasis]; simp [pontryaginFourierCoeffCLM_apply]
 
 @[simp]
 theorem coe_trigPolyUnconditionalBasis_multiplier_apply (Λ : Finset (PontryaginDual G))
     (a : ℓ^∞(Λ, ℂ)) (p : trigPolySubmodule Λ) :
-    (((trigPolyUnconditionalBasis Λ).multiplier a p : trigPolySubmodule Λ) : C(G, ℂ)) =
-      ∑ γ : Λ, (a γ * fourierCoeff (p : C(G, ℂ)) γ.1) • toContinuousMap γ.1 := by
-  have hexp : (trigPolyUnconditionalBasis Λ).multiplier a p =
+    (((trigPolyUnconditionalBasis Λ).unconditional_toProjectionFamily.multiplier a p :
+      trigPolySubmodule Λ) : C(G, ℂ)) =
+      ∑ γ : Λ, (a γ * fourierCoeff (p : C(G, ℂ)) γ.val) • toContinuousMap γ.val := by
+  have hexp : (trigPolyUnconditionalBasis Λ).unconditional_toProjectionFamily.multiplier a p =
       ∑ γ : Λ, a γ • (trigPolyUnconditionalBasis Λ).coord γ p • trigPolyUnconditionalBasis Λ γ := by
-    rw [UnconditionalSchauderBasis.multiplier_apply, tsum_fintype (L := .unconditional _)]
-  change (trigPolySubmodule Λ).subtype ((trigPolyUnconditionalBasis Λ).multiplier a p) = _
+    rw [TauCeti.ProjectionFamily.Unconditional.multiplier_apply,
+      tsum_fintype (L := .unconditional _)]
+    exact Finset.sum_congr rfl fun γ _ ↦ by
+      rw [GeneralSchauderBasis.toProjectionFamily_component_apply]
+  change (trigPolySubmodule Λ).subtype
+    ((trigPolyUnconditionalBasis Λ).unconditional_toProjectionFamily.multiplier a p) = _
   rw [hexp, map_sum]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
   rw [Submodule.subtype_apply, SetLike.val_smul, SetLike.val_smul,
@@ -755,17 +768,17 @@ coefficient vector. -/
 def fourierCoeffL1CLM (Γ : Finset (PontryaginDual G)) :
     trigPolySubmodule Γ →L[ℂ] PiLp 1 (fun _ : Γ ↦ ℂ) :=
   LinearMap.mkContinuous
-    { toFun := fun p ↦ WithLp.toLp 1 (fun γ : Γ ↦ pontryaginFourierCoeffCLM γ.1 (p : C(G, ℂ)))
+    { toFun := fun p ↦ WithLp.toLp 1 (fun γ : Γ ↦ pontryaginFourierCoeffCLM γ.val (p : C(G, ℂ)))
       map_add' := fun p q ↦ by
         ext γ
-        exact (pontryaginFourierCoeffCLM γ.1).map_add (p : C(G, ℂ)) (q : C(G, ℂ))
+        exact (pontryaginFourierCoeffCLM γ.val).map_add (p : C(G, ℂ)) (q : C(G, ℂ))
       map_smul' := fun c p ↦ by
         ext γ
-        exact (pontryaginFourierCoeffCLM γ.1).map_smul c (p : C(G, ℂ)) }
+        exact (pontryaginFourierCoeffCLM γ.val).map_smul c (p : C(G, ℂ)) }
     (Γ.card : ℝ) fun p ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk, norm_toLp_one_eq_sum,
         pontryaginFourierCoeffCLM_apply]
-      change ∑ γ ∈ Γ.attach, ‖fourierCoeff (p : C(G, ℂ)) γ.1‖ ≤ Γ.card * ‖p‖
+      change ∑ γ ∈ Γ.attach, ‖fourierCoeff (p : C(G, ℂ)) γ.val‖ ≤ Γ.card * ‖p‖
       rw [Finset.sum_attach Γ fun γ ↦ ‖fourierCoeff (p : C(G, ℂ)) γ‖]
       calc ∑ γ ∈ Γ, ‖fourierCoeff (p : C(G, ℂ)) γ‖
           ≤ ∑ _ ∈ Γ, ‖(p : C(G, ℂ))‖ :=
@@ -773,7 +786,7 @@ def fourierCoeffL1CLM (Γ : Finset (PontryaginDual G)) :
         _ = Γ.card * ‖p‖ := by rw [Finset.sum_const, nsmul_eq_mul]; rfl
 
 theorem fourierCoeffL1CLM_def (Γ : Finset (PontryaginDual G)) (p : trigPolySubmodule Γ) :
-    fourierCoeffL1CLM Γ p = WithLp.toLp 1 (fun γ : Γ ↦ fourierCoeff (p : C(G, ℂ)) γ.1) := by
+    fourierCoeffL1CLM Γ p = WithLp.toLp 1 (fun γ : Γ ↦ fourierCoeff (p : C(G, ℂ)) γ.val) := by
   rw [fourierCoeffL1CLM]; ext γ; simp [pontryaginFourierCoeffCLM_apply]
 
 @[simp, grind =]
@@ -840,7 +853,7 @@ theorem sidonConstant_eq_iSup (Γ : Finset (PontryaginDual G)) :
   intro p
   rcases eq_or_ne p 0 with rfl | hp
   · rw [Submodule.coe_zero, norm_zero, mul_zero]
-    simp only [ContinuousMap.coe_zero, fourierCoeff_zero, norm_zero, Finset.sum_const_zero, le_rfl]
+    simp only [FunLike.coe_zero, fourierCoeff_zero, norm_zero, Finset.sum_const_zero, le_rfl]
   · have hpos : 0 < ‖p‖ := norm_pos_iff.mpr hp
     exact (div_le_iff₀ hpos).mp (le_ciSup hbdd p)
 
@@ -849,7 +862,7 @@ theorem sidonConstant_mono {Γ₁ Γ₂ : Finset (PontryaginDual G)} (h : Γ₁ 
     sidonConstant Γ₁ ≤ sidonConstant Γ₂ := by
   rw [sidonConstant_le_iff (sidonConstant_nonneg Γ₂)]
   intro p
-  let q : trigPolySubmodule Γ₂ := ⟨(p : C(G, ℂ)), trigPolySubmodule_mono h p.2⟩
+  let q : trigPolySubmodule Γ₂ := ⟨(p : C(G, ℂ)), trigPolySubmodule_mono h p.property⟩
   calc ∑ γ ∈ Γ₁, ‖fourierCoeff (p : C(G, ℂ)) γ‖
       ≤ ∑ γ ∈ Γ₂, ‖fourierCoeff (q : C(G, ℂ)) γ‖ :=
         Finset.sum_le_sum_of_subset_of_nonneg h fun _ _ _ ↦ norm_nonneg _
@@ -861,7 +874,7 @@ theorem sidonConstant_le_sqrt_card (Γ : Finset (PontryaginDual G)) :
     sidonConstant Γ ≤ √(Γ.card : ℝ) := by
   rw [sidonConstant_le_iff (Real.sqrt_nonneg _)]
   intro p
-  have hexp := eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+  have hexp := eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
   have hbound := sum_norm_le_sqrt_card_mul_norm_sum_smul Γ (fourierCoeff (p : C(G, ℂ)))
   rwa [← hexp] at hbound
 
@@ -869,36 +882,36 @@ private lemma exists_unimodular_multiplier_norm_ge {Γ : Finset (PontryaginDual 
     (p : trigPolySubmodule Γ) :
     ∃ a : ℓ^∞(Γ, ℂ), (∀ γ : Γ, ‖a γ‖ = 1) ∧
       ∑ γ ∈ Γ, ‖fourierCoeff (p : C(G, ℂ)) γ‖ ≤
-        ‖(trigPolyUnconditionalBasis Γ).multiplier a‖ * ‖p‖ := by
+        ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a‖ * ‖p‖ := by
   let ε : Γ → ℂ := fun γ ↦
-    if fourierCoeff (p : C(G, ℂ)) γ.1 = 0 then 1
-    else star (fourierCoeff (p : C(G, ℂ)) γ.1) / ((‖fourierCoeff (p : C(G, ℂ)) γ.1‖ : ℝ) : ℂ)
+    if fourierCoeff (p : C(G, ℂ)) γ.val = 0 then 1
+    else star (fourierCoeff (p : C(G, ℂ)) γ.val) / ((‖fourierCoeff (p : C(G, ℂ)) γ.val‖ : ℝ) : ℂ)
   have hε_norm : ∀ γ : Γ, ‖ε γ‖ = 1 := fun γ ↦ by
     dsimp only [ε]; split_ifs with h0
     · exact norm_one
     · rw [norm_div, norm_star, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)]
       exact div_self (norm_pos_iff.mpr h0).ne'
-  have hε_mul : ∀ γ : Γ, ε γ * fourierCoeff (p : C(G, ℂ)) γ.1 =
-      ((‖fourierCoeff (p : C(G, ℂ)) γ.1‖ : ℝ) : ℂ) := fun γ ↦ by
+  have hε_mul : ∀ γ : Γ, ε γ * fourierCoeff (p : C(G, ℂ)) γ.val =
+      ((‖fourierCoeff (p : C(G, ℂ)) γ.val‖ : ℝ) : ℂ) := fun γ ↦ by
     dsimp only [ε]; split_ifs with h0
     · rw [h0, mul_zero, norm_zero, Complex.ofReal_zero]
-    · have hne : ((‖fourierCoeff (p : C(G, ℂ)) γ.1‖ : ℝ) : ℂ) ≠ 0 :=
+    · have hne : ((‖fourierCoeff (p : C(G, ℂ)) γ.val‖ : ℝ) : ℂ) ≠ 0 :=
         Complex.ofReal_ne_zero.mpr (norm_pos_iff.mpr h0).ne'
       rw [div_mul_eq_mul_div, star_mul_self_eq_norm_sq, sq, Complex.ofReal_mul,
         mul_div_cancel_right₀ _ hne]
   let a : ℓ^∞(Γ, ℂ) := ⟨ε, memℓp_infty ⟨1, by rintro _ ⟨γ, rfl⟩; exact (hε_norm γ).le⟩⟩
   refine ⟨a, hε_norm, ?_⟩
-  set q := (trigPolyUnconditionalBasis Γ).multiplier a p
+  set q := (trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a p
   have hq1 : (q : C(G, ℂ)) 1 = ((∑ γ ∈ Γ, ‖fourierCoeff (p : C(G, ℂ)) γ‖ : ℝ) : ℂ) := by
-    rw [coe_trigPolyUnconditionalBasis_multiplier_apply, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [coe_trigPolyUnconditionalBasis_multiplier_apply, FunLike.coe_sum, Finset.sum_apply]
     have hterm : ∀ γ ∈ (Finset.univ : Finset Γ),
-        (((a γ * fourierCoeff (p : C(G, ℂ)) γ.1) • toContinuousMap γ.1 : C(G, ℂ)) 1) =
-          ((‖fourierCoeff (p : C(G, ℂ)) γ.1‖ : ℝ) : ℂ) := fun γ _ ↦ by
-      rw [ContinuousMap.smul_apply, toContinuousMap_apply, OneHomClass.map_one, Circle.coe_one,
+        (((a γ * fourierCoeff (p : C(G, ℂ)) γ.val) • toContinuousMap γ.val : C(G, ℂ)) 1) =
+          ((‖fourierCoeff (p : C(G, ℂ)) γ.val‖ : ℝ) : ℂ) := fun γ _ ↦ by
+      rw [smul_apply, toContinuousMap_apply, OneHomClass.map_one, Circle.coe_one,
         smul_eq_mul, mul_one]
       exact hε_mul γ
     rw [Finset.sum_congr rfl hterm]
-    change ∑ γ ∈ Γ.attach, ((‖fourierCoeff (p : C(G, ℂ)) γ.1‖ : ℝ) : ℂ) = _
+    change ∑ γ ∈ Γ.attach, ((‖fourierCoeff (p : C(G, ℂ)) γ.val‖ : ℝ) : ℂ) = _
     rw [Finset.sum_attach Γ fun γ ↦ ((‖fourierCoeff (p : C(G, ℂ)) γ‖ : ℝ) : ℂ),
       Complex.ofReal_sum]
   calc ∑ γ ∈ Γ, ‖fourierCoeff (p : C(G, ℂ)) γ‖
@@ -906,38 +919,43 @@ private lemma exists_unimodular_multiplier_norm_ge {Γ : Finset (PontryaginDual 
         rw [hq1, Complex.norm_real,
           Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
     _ ≤ ‖q‖ := (q : C(G, ℂ)).norm_coe_le_norm 1
-    _ ≤ ‖(trigPolyUnconditionalBasis Γ).multiplier a‖ * ‖p‖ :=
-        ((trigPolyUnconditionalBasis Γ).multiplier a).le_opNorm p
+    _ ≤ ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a‖ * ‖p‖ :=
+        ((trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a).le_opNorm p
 
 /-- **Exact Sidon–monomial multiplier duality**: for every finite character set
 $\Gamma \subseteq \widehat{G}$, the finite Sidon constant equals the operator norm of the
 unconditional coordinate multiplier map on `trigPolyUnconditionalBasis Γ`. -/
 theorem sidonConstant_eq_norm_multiplier (Γ : Finset (PontryaginDual G)) :
-    sidonConstant Γ = ‖(trigPolyUnconditionalBasis Γ).multiplier‖ := by
+    sidonConstant Γ =
+      ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ := by
   refine le_antisymm ?_ ?_
   · rw [sidonConstant_le_iff (ContinuousLinearMap.opNorm_nonneg _)]
     intro p
     obtain ⟨a, ha_uni, ha_ge⟩ := exists_unimodular_multiplier_norm_ge p
     have ha_norm : ‖a‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun γ ↦ (ha_uni γ).le
     calc ∑ γ ∈ Γ, ‖fourierCoeff (p : C(G, ℂ)) γ‖
-        ≤ ‖(trigPolyUnconditionalBasis Γ).multiplier a‖ * ‖p‖ := ha_ge
-      _ ≤ (‖(trigPolyUnconditionalBasis Γ).multiplier‖ * ‖a‖) * ‖p‖ :=
-          mul_le_mul_of_nonneg_right
-            ((trigPolyUnconditionalBasis Γ).multiplier.le_opNorm a) (norm_nonneg p)
-      _ ≤ (‖(trigPolyUnconditionalBasis Γ).multiplier‖ * 1) * ‖p‖ :=
+        ≤ ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a‖ * ‖p‖ :=
+          ha_ge
+      _ ≤ (‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ * ‖a‖) *
+            ‖p‖ :=
+          mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ a) (norm_nonneg p)
+      _ ≤ (‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ * 1) *
+            ‖p‖ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left ha_norm (ContinuousLinearMap.opNorm_nonneg _))
             (norm_nonneg p)
-      _ = ‖(trigPolyUnconditionalBasis Γ).multiplier‖ * ‖p‖ := by rw [mul_one]
-  · refine (trigPolyUnconditionalBasis Γ).multiplier.opNorm_le_bound (sidonConstant_nonneg Γ)
-      fun a ↦ ((trigPolyUnconditionalBasis Γ).multiplier a).opNorm_le_bound
+      _ = ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ * ‖p‖ := by
+          rw [mul_one]
+  · refine ContinuousLinearMap.opNorm_le_bound _ (sidonConstant_nonneg Γ) fun a ↦
+      ContinuousLinearMap.opNorm_le_bound _
         (mul_nonneg (sidonConstant_nonneg Γ) (norm_nonneg a)) fun p ↦ ?_
-    change ‖(((trigPolyUnconditionalBasis Γ).multiplier a p : trigPolySubmodule Γ) : C(G, ℂ))‖ ≤ _
+    change ‖(((trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a p :
+      trigPolySubmodule Γ) : C(G, ℂ))‖ ≤ _
     rw [coe_trigPolyUnconditionalBasis_multiplier_apply]
-    calc ‖∑ γ : Γ, (a γ * fourierCoeff (p : C(G, ℂ)) γ.1) • toContinuousMap γ.1‖
-        ≤ ∑ γ : Γ, ‖(a γ * fourierCoeff (p : C(G, ℂ)) γ.1) • toContinuousMap γ.1‖ :=
+    calc ‖∑ γ : Γ, (a γ * fourierCoeff (p : C(G, ℂ)) γ.val) • toContinuousMap γ.val‖
+        ≤ ∑ γ : Γ, ‖(a γ * fourierCoeff (p : C(G, ℂ)) γ.val) • toContinuousMap γ.val‖ :=
           norm_sum_le _ _
-      _ ≤ ∑ γ : Γ, ‖a‖ * ‖fourierCoeff (p : C(G, ℂ)) γ.1‖ := by
+      _ ≤ ∑ γ : Γ, ‖a‖ * ‖fourierCoeff (p : C(G, ℂ)) γ.val‖ := by
           refine Finset.sum_le_sum fun γ _ ↦ ?_
           rw [norm_smul, norm_mul, norm_toContinuousMap_eq_one, mul_one]
           exact mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm ENNReal.top_ne_zero a γ)
@@ -956,27 +974,30 @@ theorem sidonConstant_eq_iSup_unimodular_multiplier {Γ : Finset (PontryaginDual
     (hΓ : Γ.Nonempty) :
     sidonConstant Γ =
       ⨆ a : {a : ℓ^∞(Γ, ℂ) // ∀ γ : Γ, ‖a γ‖ = 1},
-        ‖(trigPolyUnconditionalBasis Γ).multiplier a.1‖ := by
+        ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a.val‖ := by
   have : Nonempty Γ := hΓ.to_subtype
   have h1_uni : ∀ γ : Γ, ‖(1 : ℓ^∞(Γ, ℂ)) γ‖ = 1 := fun γ ↦ by
-    rw [lp.infty_coeFn_one, Pi.one_apply, norm_one]
+    rw [FunLike.coe_one, Pi.one_apply, norm_one]
   have : Nonempty {a : ℓ^∞(Γ, ℂ) // ∀ γ : Γ, ‖a γ‖ = 1} := ⟨⟨1, h1_uni⟩⟩
   have hbound : ∀ a : {a : ℓ^∞(Γ, ℂ) // ∀ γ : Γ, ‖a γ‖ = 1},
-      ‖(trigPolyUnconditionalBasis Γ).multiplier a.1‖ ≤ sidonConstant Γ := fun a ↦ by
-    have ha1 : ‖a.1‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun γ ↦ (a.2 γ).le
+      ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a.val‖ ≤
+        sidonConstant Γ := fun a ↦ by
+    have ha1 : ‖a.val‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun γ ↦ (a.property γ).le
     rw [sidonConstant_eq_norm_multiplier]
-    calc ‖(trigPolyUnconditionalBasis Γ).multiplier a.1‖
-        ≤ ‖(trigPolyUnconditionalBasis Γ).multiplier‖ * ‖a.1‖ :=
-          (trigPolyUnconditionalBasis Γ).multiplier.le_opNorm a.1
-      _ ≤ ‖(trigPolyUnconditionalBasis Γ).multiplier‖ * 1 :=
+    calc ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a.val‖
+        ≤ ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ *
+            ‖a.val‖ :=
+          ContinuousLinearMap.le_opNorm _ a.val
+      _ ≤ ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ * 1 :=
           mul_le_mul_of_nonneg_left ha1 (ContinuousLinearMap.opNorm_nonneg _)
-      _ = ‖(trigPolyUnconditionalBasis Γ).multiplier‖ := mul_one _
+      _ = ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier‖ :=
+          mul_one _
   have hbdd : BddAbove (Set.range fun a : {a : ℓ^∞(Γ, ℂ) // ∀ γ : Γ, ‖a γ‖ = 1} ↦
-      ‖(trigPolyUnconditionalBasis Γ).multiplier a.1‖) :=
+      ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a.val‖) :=
     ⟨sidonConstant Γ, by rintro _ ⟨a, rfl⟩; exact hbound a⟩
   refine le_antisymm ?_ (ciSup_le hbound)
   have h0_le : 0 ≤ ⨆ a : {a : ℓ^∞(Γ, ℂ) // ∀ γ : Γ, ‖a γ‖ = 1},
-      ‖(trigPolyUnconditionalBasis Γ).multiplier a.1‖ :=
+      ‖(trigPolyUnconditionalBasis Γ).unconditional_toProjectionFamily.multiplier a.val‖ :=
     le_ciSup_of_le hbdd ⟨1, h1_uni⟩ (ContinuousLinearMap.opNorm_nonneg _)
   rw [sidonConstant_le_iff h0_le]
   intro p
@@ -1349,7 +1370,7 @@ private lemma sqrt_le_sidonConstant_odd {m : ℕ} (hm : 1 ≤ m) :
     have hPz : P z = ∑ s ∈ Finset.range m,
         (zadoffChuPhase m s : ℂ) * (((ζ ^ (-(s : ℤ)) * z) ^ (m : ℤ) : Circle) : ℂ) *
           ((K (ζ ^ (-(s : ℤ)) * z) : ℝ) : ℂ) := by
-      simp only [P, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [P, FunLike.coe_sum, Finset.sum_apply, smul_apply,
         toContinuousMap_apply, zpowHom_apply, smul_eq_mul, G, Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
@@ -1456,7 +1477,8 @@ $\sqrt{d} / \sqrt{2} \le \mathrm{Sid}(\Gamma_d) = \|\mathrm{multiplier}\| \le \s
 theorem sidonConstant_analyticCircleSpectrum_bounds {d : ℕ} (hd : 1 ≤ d) :
     √(d : ℝ) / √2 ≤ sidonConstant (analyticCircleSpectrum d) ∧
       sidonConstant (analyticCircleSpectrum d) =
-        ‖(trigPolyUnconditionalBasis (analyticCircleSpectrum d)).multiplier‖ ∧
+        ‖(trigPolyUnconditionalBasis
+          (analyticCircleSpectrum d)).unconditional_toProjectionFamily.multiplier‖ ∧
       sidonConstant (analyticCircleSpectrum d) ≤ √(d : ℝ) :=
   ⟨sqrt_div_sqrt_two_le_sidonConstant_analyticCircleSpectrum hd,
     sidonConstant_eq_norm_multiplier _,

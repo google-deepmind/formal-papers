@@ -198,10 +198,10 @@ instance instInhabited : Inhabited (LieRinehartSubmodule A L M) := ⟨⊥⟩
 
 /-- Restricted `LieRingModule L N` action on a Lie–Rinehart submodule `N`. -/
 instance instLieRingModule (N : LieRinehartSubmodule A L M) : LieRingModule L N where
-  bracket x m := ⟨⁅x, m.1⁆, N.lie_mem x m.2⟩
-  add_lie x y m := Subtype.ext (add_lie x y m.1)
-  lie_add x m₁ m₂ := Subtype.ext (lie_add x m₁.1 m₂.1)
-  leibniz_lie x y m := Subtype.ext (leibniz_lie x y m.1)
+  bracket x m := ⟨⁅x, m.val⁆, N.lie_mem x m.property⟩
+  add_lie x y m := Subtype.ext (add_lie x y m.val)
+  lie_add x m₁ m₂ := Subtype.ext (lie_add x m₁.val m₂.val)
+  leibniz_lie x y m := Subtype.ext (leibniz_lie x y m.val)
 
 @[simp, norm_cast, grind =] theorem coe_bracket (N : LieRinehartSubmodule A L M) (x : L) (m : N) :
     ((⁅x, m⁆ : N) : M) = ⁅x, (m : M)⁆ := rfl
@@ -210,14 +210,14 @@ instance instLieRingModule (N : LieRinehartSubmodule A L M) : LieRingModule L N 
 instance instLieModule {R : Type*} [CommRing R] [LieAlgebra R L] [SMul R A] [Module R M]
     [IsScalarTower R A M] [LieModule R L M] (N : LieRinehartSubmodule A L M) :
     LieModule R L N where
-  smul_lie r x m := Subtype.ext (smul_lie r x m.1)
-  lie_smul r x m := Subtype.ext (lie_smul r x m.1)
+  smul_lie r x m := Subtype.ext (smul_lie r x m.val)
+  lie_smul r x m := Subtype.ext (lie_smul r x m.val)
 
 /-- Restricted `LieRinehartModule A L N` structure on a Lie–Rinehart submodule `N`. -/
 instance instLieRinehartModule [Module A L] [LieRingModule L A] [LieRinehartModule A L M]
     (N : LieRinehartSubmodule A L M) : LieRinehartModule A L N where
-  smul_lie_eq_smul' a x m := Subtype.ext (LieRinehartModule.smul_lie a x m.1)
-  leibniz_smul' x a m := Subtype.ext (LieRinehartModule.leibniz_smul x a m.1)
+  smul_lie_eq_smul' a x m := Subtype.ext (LieRinehartModule.smul_lie a x m.val)
+  leibniz_smul' x a m := Subtype.ext (LieRinehartModule.leibniz_smul x a m.val)
 
 /-- Standard quotient notation `M ⧸ N` for a Lie–Rinehart submodule `N` of `M`. -/
 instance instHasQuotient : HasQuotient M (LieRinehartSubmodule A L M) :=

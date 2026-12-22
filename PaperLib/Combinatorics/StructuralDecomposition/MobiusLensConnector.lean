@@ -101,7 +101,7 @@ lemma exists_lens_connector {W : Type*} [Finite W] {H : SimpleGraph W}
       · by_cases ht1 : t = 1
         · subst ht1; exact hD.vertex_notMem_image_Ioo hxy v (by simpa [← ht] using h0_ioo)
         · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
           exact Set.disjoint_left.mp (hD.disjoint_image_Ioo huv hxy hne) ⟨t, htioo, ht⟩ h0_ioo
   -- Step 1: Build a 1- or 2-segment connector from 0 into {im > 0} to some vertex a ∉ {x, y}:
   -- specifically a point q with q.im > 0, vertex a ≠ x, y, such that:
@@ -347,7 +347,8 @@ lemma exists_lens_connector {W : Type*} [Finite W] {H : SimpleGraph W}
                   simp only [_root_.Path.target] at ht
                   exact hbu (hD.injective_vertex ht)
                 · exact hD.vertex_notMem_image_Ioo hab' u ⟨t,
-                    ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, ht⟩
+                    ⟨lt_of_le_of_ne t.property.1
+                        (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, ht⟩
           · rcases hfar with (h1 | h2) | h3
             · exact (hgap_e u v huv hne_xy p hp_open).1 h1
             · simp only [Set.mem_iUnion, Set.mem_compl_iff, Set.mem_singleton_iff] at h2
@@ -371,7 +372,8 @@ lemma exists_lens_connector {W : Type*} [Finite W] {H : SimpleGraph W}
                   exact hD.vertex_notMem_image_Ioo huv b'
                     (by rw [path_segment_image_Ioo, ht]; exact hp_open)
                 · exact Set.disjoint_left.mp (hD.disjoint_image_Ioo hab' huv hne_s)
-                    ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, ht⟩
+                    ⟨t, ⟨lt_of_le_of_ne t.property.1
+                        (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, ht⟩
                     (by rw [path_segment_image_Ioo]; exact hp_open)
         -- By compactness of seg0 and closedness of K_far, there is r_far > 0 such that
         -- ∀ p ∈ seg0, ball p r_far is disjoint from K_far!
@@ -381,10 +383,10 @@ lemma exists_lens_connector {W : Type*} [Finite W] {H : SimpleGraph W}
             obtain ⟨R, hR, hball⟩ := Metric.isOpen_iff.mp hK_far_closed.isOpen_compl p
               (Set.disjoint_left.mp hseg0_disj_far hp)
             exact ⟨R / 2, half_pos hR, by rwa [show 2 * (R / 2) = R by ring]⟩
-          choose r hrpos hrball using fun p : seg0 ↦ hcov p.1 p.2
-          have hopen : seg0 ⊆ ⋃ p : seg0, Metric.ball p.1 (r p) :=
+          choose r hrpos hrball using fun p : seg0 ↦ hcov p.val p.property
+          have hopen : seg0 ⊆ ⋃ p : seg0, Metric.ball p.val (r p) :=
             fun p hp ↦ Set.mem_iUnion.mpr ⟨⟨p, hp⟩, Metric.mem_ball_self (hrpos ⟨p, hp⟩)⟩
-          obtain ⟨t, ht⟩ := hseg0_comp.elim_finite_subcover (fun p : seg0 ↦ Metric.ball p.1 (r p))
+          obtain ⟨t, ht⟩ := hseg0_comp.elim_finite_subcover (fun p : seg0 ↦ Metric.ball p.val (r p))
             (fun _ ↦ Metric.isOpen_ball) hopen
           have htne : t.Nonempty := by
             by_contra hemp
@@ -395,10 +397,10 @@ lemma exists_lens_connector {W : Type*} [Finite W] {H : SimpleGraph W}
             fun p hp q' hq' ↦ ?_⟩
           obtain ⟨x₀, hx₀t, hpx₀⟩ := Set.mem_iUnion₂.mp (ht hp)
           have hle : t.inf' htne r ≤ r x₀ := Finset.inf'_le _ hx₀t
-          have hq'x₀ : q' ∈ Metric.ball x₀.1 (2 * r x₀) := by
+          have hq'x₀ : q' ∈ Metric.ball x₀.val (2 * r x₀) := by
             rw [Metric.mem_ball, dist_eq_norm] at hpx₀ ⊢
-            calc ‖q' - x₀.1‖ = ‖(q' - p) + (p - x₀.1)‖ := by congr 1; abel
-              _ ≤ ‖q' - p‖ + ‖p - x₀.1‖ := norm_add_le _ _
+            calc ‖q' - x₀.val‖ = ‖(q' - p) + (p - x₀.val)‖ := by congr 1; abel
+              _ ≤ ‖q' - p‖ + ‖p - x₀.val‖ := norm_add_le _ _
               _ < r x₀ + r x₀ := add_lt_add (lt_of_lt_of_le hq' hle) hpx₀
               _ = 2 * r x₀ := by ring
           exact hrball x₀ hq'x₀

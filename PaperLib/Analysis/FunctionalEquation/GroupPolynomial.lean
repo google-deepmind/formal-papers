@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.Group.GroupPolynomial
 public import PaperLib.Analysis.FunctionalEquation.CauchyDifference
+public import PaperLib.Analysis.FunctionalEquation.Quadratic
 
 import PaperLib.Algebra.Group.DjokovicPolynomial
 import Mathlib.Algebra.Module.Injective
@@ -12,12 +13,14 @@ import Mathlib.Tactic.Ring
 /-!
 # Cauchy Additive Maps, Jordan--von Neumann Parallelogram Maps, and Degree-$\le 2$ Group Polynomials
 
-This module develops Cauchy additive maps, Jordan--von Neumann parallelogram-law maps, their
-relationship to canonical group polynomials (`GroupPolynomial.IsGroupPolynomialOfDegLe`,
-`GroupPolynomial.IsGroupPolynomial`, `GroupPolynomial.groupPolynomialDegree`, and
+This module develops Cauchy additive maps, Jordan--von Neumann parallelogram-law maps (factored onto
+the canonical predicate `FunctionalEquation.IsQuadraticMap` from
+`PaperLib.Analysis.FunctionalEquation.Quadratic`), their relationship to canonical group polynomials
+(`GroupPolynomial.IsGroupPolynomialOfDegLe`, `GroupPolynomial.IsGroupPolynomial`,
+`GroupPolynomial.groupPolynomialDegree`, and
 `PaperLib.GroupPolynomial.IsGeneralizedPolynomialOfDegLe` from
 `PaperLib.Algebra.Group.DjokovicPolynomial`), and subgroup extensions of parallelogram-law maps
-into $\mathbb{Q}$-modules:
+into $\mathbb{Q}$-modules, proved under standard Lean axioms:
 
 1. **Cauchy additive maps (`FiniteDifference.IsCauchyAdditive`)**:
    additive maps $l : X \to Y$ satisfy $l(0) = 0$, $l(-x) = -l(x)$, $l(m \cdot x) = m \cdot l(x)$,
@@ -28,12 +31,13 @@ into $\mathbb{Q}$-modules:
    `GroupPolynomial.IsGroupPolynomialOfDegLe 2 intChooseTwo` yet admits no representation
    $C_2(0) + l(x) + B(x, x)$ with $l$ Cauchy additive and $B$ biadditive over $\mathbb{Z}$.
 3. **Jordan--von Neumann parallelogram maps (`FiniteDifference.IsParallelogramLaw`)**:
-   maps $P : X \to Y$ satisfying $P(x + y) + P(x - y) = 2 \cdot (P(x) + P(y))$ satisfy
-   $(\Delta_h^2 P)(x) = 2 \cdot P(h)$ and `GroupPolynomial.IsGroupPolynomialOfDegLe 2 P`; into a
-   $\mathbb{Q}$-module $Y$, they coincide with diagonals $x \mapsto B(x, x)$ of symmetric
-   biadditive maps, satisfy $P(0) = 0$, $P(-x) = P(x)$, $P(m \cdot x) = m^2 \cdot P(x)$, and the
-   dichotomy $P = 0 \lor \mathrm{groupPolynomialDegree}(P) = 2$, and extend from any subgroup
-   $G \le X$ to $X$.
+   maps $P : X \to Y$ satisfying $P(x + y) + P(x - y) = 2 \cdot (P(x) + P(y))$ (defined via
+   `FunctionalEquation.IsQuadraticMap`) satisfy $(\Delta_h^2 P)(x) = 2 \cdot P(h)$ and
+   `GroupPolynomial.IsGroupPolynomialOfDegLe 2 P`; into a $\mathbb{Q}$-module $Y$, they coincide
+   with diagonals $x \mapsto B(x, x)$ of symmetric biadditive maps, satisfy $P(0) = 0$,
+   $P(-x) = P(x)$, $P(m \cdot x) = m^2 \cdot P(x)$, and the dichotomy
+   $P = 0 \lor \mathrm{groupPolynomialDegree}(P) = 2$, and extend from any subgroup $G \le X$
+   to $X$.
 4. **Degree-$\le 2$ group polynomial decomposition
    (`FiniteDifference.isGroupPolynomialOfDegLe_two_iff`)**:
    into a $\mathbb{Q}$-module $Y$, `GroupPolynomial.IsGroupPolynomialOfDegLe 2 T` holds if and only
@@ -58,9 +62,14 @@ into $\mathbb{Q}$-modules:
 * `FiniteDifference.isGroupPolynomialOfDegLe_two_iff`,
   `FiniteDifference.exists_parallelogram_cauchy_of_groupPolynomialDegree_le_two`: decomposition of
   group polynomials of degree `≤ 2` into parallelogram, Cauchy additive, and constant terms.
+
+## References
+
+* G. M. Feldman, *Solution of the Kac--Bernstein functional equation on Abelian groups in the
+  class of positive functions*, arXiv:2102.01592 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped fwdDiff
 
@@ -71,6 +80,7 @@ section CauchyAdditive
 variable {X Y : Type*} [AddCommMonoid X] [AddCommGroup Y] {l : X → Y}
 
 /-- A map `l : X → Y` satisfies Cauchy's functional equation if `l (x + y) = l x + l y`. -/
+@[expose]
 def IsCauchyAdditive (l : X → Y) : Prop :=
   ∀ x y : X, l (x + y) = l x + l y
 
@@ -157,6 +167,7 @@ end CauchyAdditiveGroup
 section IntSharpness
 
 /-- Integer binomial polynomial `x ↦ x * (x - 1) / 2` on `ℤ`. -/
+@[expose]
 def intChooseTwo (x : ℤ) : ℤ :=
   x * (x - 1) / 2
 
@@ -222,46 +233,32 @@ section ParallelogramLaw
 variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : X → Y}
 
 /-- `P : X → Y` satisfies the Jordan--von Neumann parallelogram law if
-`P (x + y) + P (x - y) = 2 • (P x + P y)` for all `x, y : X`. -/
+`P (x + y) + P (x - y) = 2 • (P x + P y)` for all `x, y : X`
+(factored onto the canonical predicate `FunctionalEquation.IsQuadraticMap`). -/
+@[expose]
 def IsParallelogramLaw (P : X → Y) : Prop :=
-  ∀ x y : X, P (x + y) + P (x - y) = 2 • (P x + P y)
+  FunctionalEquation.IsQuadraticMap P
 
 /-- Definitional expansion of `IsParallelogramLaw`. -/
 theorem isParallelogramLaw_def (P : X → Y) :
     IsParallelogramLaw P = (∀ x y : X, P (x + y) + P (x - y) = 2 • (P x + P y)) :=
-  rfl
+  propext (by simp only [IsParallelogramLaw, FunctionalEquation.isQuadraticMap_iff, nsmul_add])
 
 /-- Logical characterization of `IsParallelogramLaw`. -/
 @[simp, grind =]
 theorem isParallelogramLaw_iff :
-    IsParallelogramLaw P ↔ ∀ x y : X, P (x + y) + P (x - y) = 2 • (P x + P y) :=
-  Iff.rfl
+    IsParallelogramLaw P ↔ ∀ x y : X, P (x + y) + P (x - y) = 2 • (P x + P y) := by
+  simp only [IsParallelogramLaw, FunctionalEquation.isQuadraticMap_iff, nsmul_add]
 
 /-- Every second forward difference `(fwdDiff h)^[2] P x` equals `2 • P h`. -/
 theorem IsParallelogramLaw.fwdDiff_two_eq (hP : IsParallelogramLaw P) (h x : X) :
     Δ_[h]^[2] P x = 2 • P h := by
   have hp := hP (x + h) h
-  rw [add_sub_cancel_right, two_nsmul] at hp
+  rw [add_sub_cancel_right] at hp
   change (P (x + h + h) - P (x + h)) - (P (x + h) - P x) = 2 • P h
-  rw [two_nsmul, show (P (x + h + h) - P (x + h)) - (P (x + h) - P x) =
-    (P (x + h + h) + P x) - (P (x + h) + P (x + h)) by abel, hp]
-  abel
-
-private lemma isParallelogramLaw_diag_of_biadditive {B : X → X → Y}
-    (hB : Function.IsBiadditive B) :
-    IsParallelogramLaw (fun x ↦ B x x) := fun x y ↦ by
-  let L : ∀ z, X →+ Y := fun z ↦ AddMonoidHom.mk' (B · z) fun a b ↦ hB.1 a b z
-  let R : ∀ z, X →+ Y := fun z ↦ AddMonoidHom.mk' (B z) (hB.2 z)
-  have hsub : B (x - y) (x - y) = B x x - B x y - B y x + B y y := by
-    change L (x - y) (x - y) = _
-    rw [map_sub]
-    change R x (x - y) - R y (x - y) = _
-    rw [map_sub, map_sub]
-    dsimp [R]
-    abel
-  dsimp only
-  rw [hB.1, hB.2, hB.2, hsub, two_nsmul]
-  abel
+  rw [show (P (x + h + h) - P (x + h)) - (P (x + h) - P x) =
+    (P (x + h + h) + P x) - 2 • P (x + h) by rw [two_nsmul]; abel,
+    hp, add_sub_cancel_left]
 
 end ParallelogramLaw
 
@@ -270,26 +267,17 @@ section ParallelogramLawRat
 variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Module ℚ Y] {P T : X → Y}
 
 /-- Into a `ℚ`-module, `P 0 = 0` for every parallelogram-law map `P`. -/
-theorem IsParallelogramLaw.apply_zero (hP : IsParallelogramLaw P) : P 0 = 0 := by
-  have h0 := hP 0 0
-  simp only [add_zero, sub_self, two_nsmul] at h0
-  have h2 : (2 : ℚ) • P 0 = 0 := by
-    rw [two_smul]
-    exact add_left_cancel (h0.symm.trans (add_zero _).symm)
-  exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
+theorem IsParallelogramLaw.apply_zero (hP : IsParallelogramLaw P) : P 0 = 0 :=
+  FunctionalEquation.IsQuadraticMap.map_zero hP
 
 /-- Evenness `P (-x) = P x` of a parallelogram-law map into a `ℚ`-module. -/
 theorem IsParallelogramLaw.map_neg (hP : IsParallelogramLaw P) (x : X) : P (-x) = P x := by
-  have h := hP 0 x
-  simp only [zero_add, zero_sub, hP.apply_zero, two_nsmul] at h
-  exact add_left_cancel h
+  simpa using FunctionalEquation.IsQuadraticMap.map_zsmul hP (-1) x
 
 /-- Doubling homogeneity `P (2 • x) = 4 • P x` into a `ℚ`-module. -/
 theorem IsParallelogramLaw.map_two_nsmul (hP : IsParallelogramLaw P) (x : X) :
-    P (2 • x) = 4 • P x := by
-  have h := hP x x
-  rw [sub_self, hP.apply_zero, add_zero, ← two_nsmul] at h
-  rw [h, show (4 : ℕ) = 2 + 2 by rfl, add_nsmul, two_nsmul, two_nsmul]
+    P (2 • x) = 4 • P x :=
+  FunctionalEquation.IsQuadraticMap.map_two_nsmul hP x
 
 /-- Every parallelogram-law map into a `ℚ`-module is a group polynomial of degree at most `2`. -/
 theorem IsParallelogramLaw.isGroupPolynomialOfDegLe_two (hP : IsParallelogramLaw P) :
@@ -309,67 +297,21 @@ holds iff `P x = B x x` for a symmetric biadditive map `B : X → X → Y`. -/
 theorem isParallelogramLaw_iff_exists_symm_biadditive :
     IsParallelogramLaw P ↔ ∃ B : X → X → Y, (∀ x y : X, B x y = B y x) ∧
       Function.IsBiadditive B ∧ ∀ x : X, P x = B x x := by
-  refine ⟨fun hP ↦ ?_, fun ⟨_, _, hB, hPB⟩ ↦ funext hPB ▸ isParallelogramLaw_diag_of_biadditive hB⟩
-  obtain ⟨a₀, a, ha, hPe⟩ :=
-    PaperLib.GroupPolynomial.IsGroupPolynomialOfDegLe.isGeneralizedPolynomialOfDegLe
-      hP.isGroupPolynomialOfDegLe_two
-  have ha0 : a₀ = 0 := by
-    have h0 := hPe 0
-    rw [hP.apply_zero, Fin.sum_univ_two,
-      (a 0).evalDiag_zero_of_pos le_rfl, (a 1).evalDiag_zero_of_pos (by omega)] at h0
-    simpa using h0.symm
-  have hPe' : ∀ x : X, P x = (a 0).evalDiag x + (a 1).evalDiag x := fun x ↦ by
-    rw [hPe x, ha0, zero_add, Fin.sum_univ_two]
-  have ha1_zero : ∀ x : X, (a 0).evalDiag x = 0 := fun x ↦ by
-    have hev := hP.map_neg x
-    rw [hPe' (-x), hPe' x] at hev
-    have h1 : (a 0).evalDiag (-x) = -(a 0).evalDiag x := by
-      simpa using (a 0).evalDiag_zsmul_fin (-1) x
-    have h2 : (a 1).evalDiag (-x) = (a 1).evalDiag x := by
-      simpa using (a 1).evalDiag_zsmul_fin (-1) x
-    rw [h1, h2] at hev
-    have hneg_eq := add_right_cancel hev
-    have htwo : (2 : ℚ) • (a 0).evalDiag x = 0 := by
-      rw [two_smul]
-      nth_rw 1 [← hneg_eq]
-      exact neg_add_cancel _
-    exact (smul_eq_zero.mp htwo).resolve_left (by norm_num)
-  have hc : ∀ i : Fin 2, i = 0 ∨ i = 1 := fun i ↦ match i with
-    | ⟨0, _⟩ => Or.inl rfl
-    | ⟨1, _⟩ => Or.inr rfl
-    | ⟨n + 2, h⟩ => absurd h (by omega)
-  let B : X → X → Y := fun x y ↦ a 1 ![x, y]
-  have hB_symm : ∀ x y : X, B x y = B y x := fun x y ↦ by
-    dsimp only [B]
-    rw [show (![y, x] : Fin 2 → X) = ![x, y] ∘ Equiv.swap 0 1 by
-      ext i; rcases hc i with rfl | rfl <;> rfl]
-    exact ((ha 1).apply_comp (Equiv.swap 0 1) ![x, y]).symm
-  have hB_left : ∀ x₁ x₂ y : X, B (x₁ + x₂) y = B x₁ y + B x₂ y := fun x₁ x₂ y ↦ by
-    dsimp only [B]
-    have hu : ∀ z : X, (![z, y] : Fin 2 → X) = Function.update ![0, y] 0 z := fun z ↦ by
-      ext i; rcases hc i with rfl | rfl <;> rfl
-    rw [hu (x₁ + x₂), hu x₁, hu x₂, (a 1).map_update_add]
-  refine ⟨B, hB_symm, ⟨hB_left, fun x y₁ y₂ ↦ by
-    rw [hB_symm, hB_left, hB_symm y₁, hB_symm y₂]⟩, fun x ↦ ?_⟩
-  rw [hPe' x, ha1_zero x, zero_add, MultilinearMap.evalDiag_apply]
-  dsimp only [B]
-  congr 1
-  ext i
-  rcases hc i with rfl | rfl <;> rfl
+  refine ⟨fun hP ↦ ?_, fun ⟨B, _, hB, hPB⟩ ↦ ?_⟩
+  · obtain ⟨A, hAsymm, hAdiag⟩ :=
+      FunctionalEquation.IsQuadraticMap.exists_symmetric_biadditive hP
+    exact ⟨fun x y ↦ A x y, hAsymm,
+      ⟨fun x₁ x₂ y ↦ by simp [map_add], fun x y₁ y₂ ↦ map_add (A x) y₁ y₂⟩,
+      fun x ↦ (hAdiag x).symm⟩
+  · let A : X →+ X →+ Y :=
+      AddMonoidHom.mk' (fun x ↦ AddMonoidHom.mk' (fun y ↦ B x y) (hB.2 x))
+        fun x₁ x₂ ↦ by ext y; exact hB.1 x₁ x₂ y
+    exact FunctionalEquation.isQuadraticMap_of_biadditive (A := A) fun x ↦ (hPB x).symm
 
 /-- Quadratic `ℤ`-homogeneity `P (m • x) = (m ^ 2) • P x` into a `ℚ`-module. -/
 theorem IsParallelogramLaw.map_zsmul (hP : IsParallelogramLaw P) (m : ℤ) (x : X) :
-    P (m • x) = (m ^ 2) • P x := by
-  obtain ⟨B, _, ⟨hB1, hB2⟩, hPB⟩ := isParallelogramLaw_iff_exists_symm_biadditive.mp hP
-  let φ1 : X →+ Y := AddMonoidHom.mk' (fun u ↦ B u (m • x)) fun u₁ u₂ ↦ hB1 u₁ u₂ (m • x)
-  let φ2 : X →+ Y := AddMonoidHom.mk' (fun v ↦ B x v) (hB2 x)
-  rw [hPB (m • x)]
-  change φ1 (m • x) = _
-  rw [_root_.map_zsmul φ1 m x]
-  change m • φ2 (m • x) = _
-  rw [_root_.map_zsmul φ2 m x]
-  change m • m • B x x = _
-  rw [← hPB x, sq, mul_smul]
+    P (m • x) = (m ^ 2) • P x :=
+  FunctionalEquation.IsQuadraticMap.map_zsmul hP m x
 
 /-- Degree dichotomy for parallelogram-law maps into a `ℚ`-module: `P = 0` or `deg = 2`. -/
 theorem IsParallelogramLaw.eq_zero_or_groupPolynomialDegree_eq_two (hP : IsParallelogramLaw P) :
@@ -404,23 +346,19 @@ private lemma baer_int_of_ratModule {M : Type*} [AddCommGroup M] [Module ℚ M] 
 from `G : AddSubgroup X` into a `ℚ`-module `Y` extends to `P : X → Y` satisfying the law. -/
 theorem exists_isParallelogramLaw_extends (G : AddSubgroup X) {P₀ : G → Y}
     (hP₀ : IsParallelogramLaw P₀) : ∃ P : X → Y, IsParallelogramLaw P ∧ ∀ g : G, P g = P₀ g := by
-  obtain ⟨B₀, _, ⟨hB₀1, hB₀2⟩, hP₀B⟩ := isParallelogramLaw_iff_exists_symm_biadditive.mp hP₀
-  let Φ₀ : G →+ (G →+ Y) := AddMonoidHom.mk'
-    (fun g₁ ↦ AddMonoidHom.mk' (fun g₂ ↦ B₀ g₁ g₂) (hB₀2 g₁)) fun g₁ g₂ ↦ by
-      ext g₃
-      exact hB₀1 g₁ g₂ g₃
+  obtain ⟨Φ₀, _, hP₀Φ⟩ := FunctionalEquation.IsQuadraticMap.exists_symmetric_biadditive hP₀
   obtain ⟨Φ₁, hΦ₁⟩ := (baer_int_of_ratModule (M := G →+ Y)).extension_property_addMonoidHom
     G.subtype G.subtype_injective Φ₀
   obtain ⟨Ψ₂, hΨ₂⟩ := (baer_int_of_ratModule (M := X →+ Y)).extension_property_addMonoidHom
     G.subtype G.subtype_injective Φ₁.flip
-  refine ⟨fun x ↦ Ψ₂ x x, isParallelogramLaw_diag_of_biadditive
-    ⟨fun x₁ x₂ y ↦ by simp [map_add], fun x y₁ y₂ ↦ map_add (Ψ₂ x) y₁ y₂⟩, fun g ↦ ?_⟩
+  refine ⟨fun x ↦ Ψ₂ x x, FunctionalEquation.isQuadraticMap_of_biadditive (A := Ψ₂) fun _ ↦ rfl,
+    fun g ↦ ?_⟩
   have hext₂ := DFunLike.congr_fun (DFunLike.congr_fun hΨ₂ g) (g : X)
   have hext₁ := DFunLike.congr_fun (DFunLike.congr_fun hΦ₁ g) g
   change Ψ₂ (g : X) (g : X) = Φ₁ (g : X) g at hext₂
-  change Φ₁ (g : X) g = B₀ g g at hext₁
+  change Φ₁ (g : X) g = Φ₀ g g at hext₁
   dsimp only
-  rw [hext₂, hext₁, hP₀B g]
+  rw [hext₂, hext₁, hP₀Φ g]
 
 /-- **Degree-`≤ 2` Group Polynomial Decomposition**: into a `ℚ`-module, `T` has group polynomial
 degree `≤ 2` iff `T x = P x + l x + r` with `IsParallelogramLaw P` and `IsCauchyAdditive l`. -/
@@ -428,36 +366,32 @@ theorem isGroupPolynomialOfDegLe_two_iff :
     GroupPolynomial.IsGroupPolynomialOfDegLe 2 T ↔ ∃ (P l : X → Y) (r : Y),
       IsParallelogramLaw P ∧ IsCauchyAdditive l ∧ ∀ x : X, T x = P x + l x + r := by
   refine ⟨fun hT ↦ ?_, fun ⟨P, l, r, hP, hl, hTeq⟩ ↦ ?_⟩
-  · obtain ⟨a₀, a, ha, hTeq⟩ :=
+  · obtain ⟨a₀, a, _, hTeq⟩ :=
       PaperLib.GroupPolynomial.IsGroupPolynomialOfDegLe.isGeneralizedPolynomialOfDegLe hT
     have hc : ∀ i : Fin 2, i = 0 ∨ i = 1 := fun i ↦ match i with
       | ⟨0, _⟩ => Or.inl rfl
       | ⟨1, _⟩ => Or.inr rfl
       | ⟨n + 2, h⟩ => absurd h (by omega)
-    let B : X → X → Y := fun x y ↦ a 1 ![x, y]
-    have hB_symm : ∀ x y : X, B x y = B y x := fun x y ↦ by
-      dsimp only [B]
-      rw [show (![y, x] : Fin 2 → X) = ![x, y] ∘ Equiv.swap 0 1 by
-        ext i; rcases hc i with rfl | rfl <;> rfl]
-      exact ((ha 1).apply_comp (Equiv.swap 0 1) ![x, y]).symm
-    have hB_left : ∀ x₁ x₂ y : X, B (x₁ + x₂) y = B x₁ y + B x₂ y := fun x₁ x₂ y ↦ by
-      dsimp only [B]
-      have hu : ∀ z : X, (![z, y] : Fin 2 → X) = Function.update ![0, y] 0 z := fun z ↦ by
-        ext i; rcases hc i with rfl | rfl <;> rfl
-      rw [hu (x₁ + x₂), hu x₁, hu x₂, (a 1).map_update_add]
-    have hP : IsParallelogramLaw (a 1).evalDiag := by
-      have hdiag : (a 1).evalDiag = fun x ↦ B x x := funext fun x ↦ by
+    let A : X →+ X →+ Y :=
+      AddMonoidHom.mk' (fun x ↦ AddMonoidHom.mk' (fun y ↦ a 1 ![x, y]) fun y₁ y₂ ↦ by
+        have hu : ∀ z : X, (![x, z] : Fin 2 → X) = Function.update ![x, 0] 1 z := fun z ↦ by
+          ext i; rcases hc i with rfl | rfl <;> rfl
+        rw [hu (y₁ + y₂), hu y₁, hu y₂, (a 1).map_update_add]) fun x₁ x₂ ↦ by
+        ext y
+        have hu : ∀ z : X, (![z, y] : Fin 2 → X) = Function.update ![0, y] 0 z := fun z ↦ by
+          ext i; rcases hc i with rfl | rfl <;> rfl
+        change a 1 ![x₁ + x₂, y] = a 1 ![x₁, y] + a 1 ![x₂, y]
+        rw [hu (x₁ + x₂), hu x₁, hu x₂, (a 1).map_update_add]
+    have hP : IsParallelogramLaw (a 1).evalDiag :=
+      FunctionalEquation.isQuadraticMap_of_biadditive (A := A) fun x ↦ by
         rw [MultilinearMap.evalDiag_apply]
-        dsimp only [B]
+        change a 1 ![x, x] = a 1 (fun _ ↦ x)
         congr 1
         ext i
         rcases hc i with rfl | rfl <;> rfl
-      rw [hdiag]
-      exact isParallelogramLaw_diag_of_biadditive
-        ⟨hB_left, fun x y₁ y₂ ↦ by rw [hB_symm, hB_left, hB_symm y₁, hB_symm y₂]⟩
     have hl : IsCauchyAdditive (a 0).evalDiag := fun x y ↦ by
-      have harg : ∀ z : X, (fun _ : Fin ((0 : Fin 2).1 + 1) ↦ z) =
-          Function.update (0 : Fin ((0 : Fin 2).1 + 1) → X) 0 z :=
+      have harg : ∀ z : X, (fun _ : Fin ((0 : Fin 2).val + 1) ↦ z) =
+          Function.update (0 : Fin ((0 : Fin 2).val + 1) → X) 0 z :=
         fun z ↦ by ext i; rw [Fin.eq_zero i]; simp
       change (a 0) (fun _ ↦ x + y) = (a 0) (fun _ ↦ x) + (a 0) (fun _ ↦ y)
       rw [harg (x + y), harg x, harg y, (a 0).map_update_add]

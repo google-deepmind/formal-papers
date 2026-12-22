@@ -42,6 +42,11 @@ characteristic quasipolynomial `Dynamics.delayedPairCharQuasipoly`.
 - `Dynamics.exists_isSpectrallyStableDelayedPair_witness`,
   `Dynamics.exists_unstable_delayedPair_witness`,
   `Dynamics.exists_delay_destabilization_witness`: non-vacuity and destabilization witnesses.
+
+## References
+
+* Isam Al-Darabsah, Sue Ann Campbell, *A Phase Model with Large Time Delayed Coupling*,
+  arXiv:1910.03435 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

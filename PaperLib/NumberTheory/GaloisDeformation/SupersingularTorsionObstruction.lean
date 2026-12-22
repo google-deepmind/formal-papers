@@ -298,17 +298,17 @@ private lemma abs_le_of_toAdd_le {L : Type u} [Field L] [ValuativeRel L] [Topolo
 private lemma isUnit_valSubring_iff_valuation_eq_one
     {L : Type u} [Field L] [ValuativeRel L]
     (a : ↥(ValuativeRel.valuation L).valuationSubring) :
-    IsUnit a ↔ ValuativeRel.valuation L a.1 = 1 := by
+    IsUnit a ↔ ValuativeRel.valuation L a.val = 1 := by
   constructor
   · rintro ⟨u, hu⟩
-    have hu' : IsUnit (⟨a.1, a.2⟩ : ↥(ValuativeRel.valuation L).integer) :=
-      isUnit_iff_exists_inv.mpr ⟨⟨u.inv.1, u.inv.2⟩, Subtype.ext (by simp [← hu])⟩
+    have hu' : IsUnit (⟨a.val, a.property⟩ : ↥(ValuativeRel.valuation L).integer) :=
+      isUnit_iff_exists_inv.mpr ⟨⟨u.inv.val, u.inv.property⟩, Subtype.ext (by simp [← hu])⟩
     exact (Valuation.Integers.isUnit_iff_valuation_eq_one
       (Valuation.integer.integers (ValuativeRel.valuation L))).mp hu'
   · intro hv
     obtain ⟨u, hu⟩ := (Valuation.Integers.isUnit_iff_valuation_eq_one
       (Valuation.integer.integers (ValuativeRel.valuation L))).mpr hv
-    exact isUnit_iff_exists_inv.mpr ⟨⟨u.inv.1, u.inv.2⟩, Subtype.ext (by simp [← hu])⟩
+    exact isUnit_iff_exists_inv.mpr ⟨⟨u.inv.val, u.inv.property⟩, Subtype.ext (by simp [← hu])⟩
 
 private def pointCast {F : Type*} [Field F] [DecidableEq F]
     {W₁ W₂ : WeierstrassCurve.Affine F} (h : W₁ = W₂) : W₁.Point ≃+ W₂.Point :=
@@ -402,28 +402,28 @@ private def ringOfIntegersToValSubring
     {K L : Type u} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
     [Algebra K L] [ValuativeExtension K L] :
     ↥(ValuativeRel.valuation K).integer →+* ↥(ValuativeRel.valuation L).valuationSubring where
-  toFun a := ⟨algebraMap K L a.1,
-    (ValuativeExtension.valuation_algebraMap_le_one_iff a.1).mpr a.2⟩
+  toFun a := ⟨algebraMap K L a.val,
+    (ValuativeExtension.valuation_algebraMap_le_one_iff a.val).mpr a.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' a b := Subtype.ext (map_mul _ a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul _ a.val b.val)
   map_zero' := Subtype.ext (map_zero _)
-  map_add' a b := Subtype.ext (map_add _ a.1 b.1)
+  map_add' a b := Subtype.ext (map_add _ a.val b.val)
 
 private lemma isLocalHom_ringOfIntegersToValSubring
     {K L : Type u} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
     [Algebra K L] [ValuativeExtension K L] :
     IsLocalHom (ringOfIntegersToValSubring (K := K) (L := L)) := ⟨fun a ha ↦ by
-  have hv : ValuativeRel.valuation L (algebraMap K L a.1) = 1 :=
+  have hv : ValuativeRel.valuation L (algebraMap K L a.val) = 1 :=
     (isUnit_valSubring_iff_valuation_eq_one (ringOfIntegersToValSubring a)).mp ha
-  have ha_ne : a.1 ≠ 0 := fun h0 ↦ by rw [h0, map_zero, map_zero] at hv; exact zero_ne_one hv
-  have hinvL : ValuativeRel.valuation L (algebraMap K L a.1⁻¹) ≤ 1 := by
+  have ha_ne : a.val ≠ 0 := fun h0 ↦ by rw [h0, map_zero, map_zero] at hv; exact zero_ne_one hv
+  have hinvL : ValuativeRel.valuation L (algebraMap K L a.val⁻¹) ≤ 1 := by
     rw [map_inv₀, map_inv₀, hv, inv_one]
-  have hinv : ValuativeRel.valuation K a.1⁻¹ ≤ 1 :=
-    (ValuativeExtension.valuation_algebraMap_le_one_iff a.1⁻¹).mp hinvL
+  have hinv : ValuativeRel.valuation K a.val⁻¹ ≤ 1 :=
+    (ValuativeExtension.valuation_algebraMap_le_one_iff a.val⁻¹).mp hinvL
   rw [map_inv₀] at hinv
   exact (Valuation.Integers.isUnit_iff_valuation_eq_one
     (Valuation.integer.integers (ValuativeRel.valuation K))).mpr
-    (le_antisymm a.2
+    (le_antisymm a.property
       ((inv_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr ha_ne))).mp hinv))⟩
 
 /-! ### Section 2: Formal group `nsmulSeries` bridge over a nonarchimedean local field -/
@@ -439,7 +439,7 @@ theorem exists_formalGroup_nsmulSeries_root_of_kerReduction
     ∃ zOf : {P : (W_int.baseChange L).toAffine.Point //
         p • P = 0 ∧ (P = 0 ∨ 1 < ValuativeRel.valuation L P.xCoord)} → L,
       Function.Injective zOf ∧
-      (∀ P, zOf P = 0 ↔ P.1 = 0) ∧
+      (∀ P, zOf P = 0 ↔ P.val = 0) ∧
       (∀ P, TauCeti.normalizedAbsoluteValue L (zOf P) < 1) ∧
       (∀ P, (∑' n : ℕ,
         algebraMap ↥(ValuativeRel.valuation L).valuationSubring L
@@ -463,17 +463,17 @@ theorem exists_formalGroup_nsmulSeries_root_of_kerReduction
     have hu_eq : u_L = IsDiscreteValuationRing.maximalIdeal O_L :=
       IsDedekindDomain.HeightOneSpectrum.ext (IsLocalRing.eq_maximalIdeal u_L.isMaximal)
     rw [hu_eq, dvr_valuation_le_one_iff_isInteger (R := O_L)]
-    exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+    exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   let e_O : O_L ≃+* O_hat :=
     { toFun := fun a ↦
-        ⟨e_L a.1, by change Valued.v (e_L a.1) ≤ 1; rw [hval_u, hle_iff]; exact a.2⟩
-      invFun := fun b ↦ ⟨e_L.symm b.1, by
-        change ValuativeRel.valuation L (e_L.symm b.1) ≤ 1
-        rw [← hle_iff, ← hval_u, e_L.apply_symm_apply]; exact b.2⟩
-      left_inv := fun a ↦ Subtype.ext (e_L.symm_apply_apply a.1)
-      right_inv := fun b ↦ Subtype.ext (e_L.apply_symm_apply b.1)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul e_L a.1 b.1)
-      map_add' := fun a b ↦ Subtype.ext (map_add e_L a.1 b.1) }
+        ⟨e_L a.val, by change Valued.v (e_L a.val) ≤ 1; rw [hval_u, hle_iff]; exact a.property⟩
+      invFun := fun b ↦ ⟨e_L.symm b.val, by
+        change ValuativeRel.valuation L (e_L.symm b.val) ≤ 1
+        rw [← hle_iff, ← hval_u, e_L.apply_symm_apply]; exact b.property⟩
+      left_inv := fun a ↦ Subtype.ext (e_L.symm_apply_apply a.val)
+      right_inv := fun b ↦ Subtype.ext (e_L.apply_symm_apply b.val)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul e_L a.val b.val)
+      map_add' := fun a b ↦ Subtype.ext (map_add e_L a.val b.val) }
   let C : WeierstrassCurve O_hat := W_int.map e_O.toRingHom
   have _ : C.IsElliptic := ⟨Units.map e_O.toRingHom.toMonoidHom W_int.Δ', by
     change e_O.toRingHom W_int.Δ' = (W_int.map e_O.toRingHom).Δ
@@ -502,22 +502,22 @@ theorem exists_formalGroup_nsmulSeries_root_of_kerReduction
         WeierstrassCurve.Affine.Point.xCoord_some]; rfl
   have hmem_ker : ∀ P : {P : (W_int.baseChange L).toAffine.Point //
       p • P = 0 ∧ (P = 0 ∨ 1 < ValuativeRel.valuation L P.xCoord)},
-      mapPt P.1 ∈ WeierstrassCurve.kerReduction u_L C := fun P ↦ by
+      mapPt P.val ∈ WeierstrassCurve.kerReduction u_L C := fun P ↦ by
     rw [WeierstrassCurve.mem_kerReduction_iff, WeierstrassCurve.Affine.Point.reduction_eq_zero_iff]
-    rcases P.2.2 with h0 | hgt
+    rcases P.property.2 with h0 | hgt
     · left; rw [h0, map_zero]
     · right; rw [hmapPt_xCoord, hval_u, ← not_le, hle_iff, not_le]; exact hgt
   let e_fg := WeierstrassCurve.formalPointAddEquivKerReduction u_L C
   let φ : O_hat →+* L := e_L.symm.toRingHom.comp (u_L.adicCompletionIntegers L).subtype
-  have hφ_eq : ∀ a : O_L, φ (e_O a) = algebraMap O_L L a := fun a ↦ e_L.symm_apply_apply a.1
+  have hφ_eq : ∀ a : O_L, φ (e_O a) = algebraMap O_L L a := fun a ↦ e_L.symm_apply_apply a.val
   have hφ_inj : Function.Injective φ := e_L.symm.injective.comp Subtype.val_injective
   have hφ_lt_one : ∀ y : O_hat, y ∈ IsLocalRing.maximalIdeal O_hat →
       TauCeti.normalizedAbsoluteValue L (φ y) < 1 := fun y hy ↦ by
     have hnu : ¬ IsUnit (e_O.symm y) := fun hu ↦ (IsLocalRing.mem_maximalIdeal y).mp hy
-      (by simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, e_O.apply_symm_apply]
+      (by simpa only [RingEquiv.coe_toRingHom, e_O.apply_symm_apply]
         using hu.map e_O.toRingHom)
     have hval_lt : ValuativeRel.valuation L (φ y) < 1 :=
-      lt_of_le_of_ne (e_O.symm y).2 fun h1 ↦
+      lt_of_le_of_ne (e_O.symm y).property fun h1 ↦
         hnu ((isUnit_valSubring_iff_valuation_eq_one _).mpr h1)
     exact (TauCeti.normalizedAbsoluteValue_lt_one_iff (φ y)).mpr hval_lt
   have hφ_cont : @Continuous O_hat L _ N_L.toUniformSpace.toTopologicalSpace φ := by
@@ -537,7 +537,7 @@ theorem exists_formalGroup_nsmulSeries_root_of_kerReduction
       (fun x ↦ by
         change @Norm.norm L N_L.toNorm (φ x) ≤ 1; rw [TauCeti.normalizedNormedField_norm_def]
         exact_mod_cast (TauCeti.mem_integer_iff_normalizedAbsoluteValue_le_one (φ x)).mp
-          (e_O.symm x).2)
+          (e_O.symm x).property)
       (fun y hy ↦ by
         change @Norm.norm L N_L.toNorm (φ y) ≤ _; rw [TauCeti.normalizedNormedField_norm_def]
         by_cases hy0 : φ y = 0
@@ -547,30 +547,30 @@ theorem exists_formalGroup_nsmulSeries_root_of_kerReduction
             (by rw [hu, hπ_val]; exact one_le_toAdd_of_abs_lt_one hy0 (hφ_lt_one y hy)))
   let zOf : {P : (W_int.baseChange L).toAffine.Point //
       p • P = 0 ∧ (P = 0 ∨ 1 < ValuativeRel.valuation L P.xCoord)} → L :=
-    fun P ↦ φ (e_fg.symm ⟨mapPt P.1, hmem_ker P⟩).val
-  refine ⟨zOf, ?_, ?_, fun P ↦ hφ_lt_one _ (e_fg.symm ⟨mapPt P.1, hmem_ker P⟩).property, ?_⟩
+    fun P ↦ φ (e_fg.symm ⟨mapPt P.val, hmem_ker P⟩).val
+  refine ⟨zOf, ?_, ?_, fun P ↦ hφ_lt_one _ (e_fg.symm ⟨mapPt P.val, hmem_ker P⟩).property, ?_⟩
   · intro P Q h
     exact Subtype.ext (hmapPt_inj (congrArg Subtype.val
       (e_fg.symm.injective (WeierstrassCurve.FormalGroupPoint.ext (hφ_inj h)))))
   · intro P; constructor
     · intro h0
-      have h0' : (e_fg.symm ⟨mapPt P.1, hmem_ker P⟩).val = 0 :=
+      have h0' : (e_fg.symm ⟨mapPt P.val, hmem_ker P⟩).val = 0 :=
         hφ_inj (h0.trans (map_zero φ).symm)
       have h2 := e_fg.symm.injective ((WeierstrassCurve.FormalGroupPoint.ext h0').trans
         (map_zero e_fg.symm).symm)
       exact hmapPt_inj ((congrArg Subtype.val h2).trans (map_zero mapPt).symm)
     · intro h0
-      have h1 : (⟨mapPt P.1, hmem_ker P⟩ : ↥(WeierstrassCurve.kerReduction u_L C)) = 0 :=
-        Subtype.ext (by change mapPt P.1 = 0; rw [h0, map_zero])
-      change φ (e_fg.symm ⟨mapPt P.1, hmem_ker P⟩).val = 0
+      have h1 : (⟨mapPt P.val, hmem_ker P⟩ : ↥(WeierstrassCurve.kerReduction u_L C)) = 0 :=
+        Subtype.ext (by change mapPt P.val = 0; rw [h0, map_zero])
+      change φ (e_fg.symm ⟨mapPt P.val, hmem_ker P⟩).val = 0
       rw [h1, map_zero]; exact map_zero φ
   · intro P
-    let Q := e_fg.symm ⟨mapPt P.1, hmem_ker P⟩
+    let Q := e_fg.symm ⟨mapPt P.val, hmem_ker P⟩
     have hQp : p • Q = 0 := by
       dsimp only [Q]; rw [← map_nsmul]
       have hsub0 :
-          p • (⟨mapPt P.1, hmem_ker P⟩ : ↥(WeierstrassCurve.kerReduction u_L C)) = 0 :=
-        Subtype.ext (by change p • mapPt P.1 = 0; rw [← map_nsmul, P.2.1, map_zero])
+          p • (⟨mapPt P.val, hmem_ker P⟩ : ↥(WeierstrassCurve.kerReduction u_L C)) = 0 :=
+        Subtype.ext (by change p • mapPt P.val = 0; rw [← map_nsmul, P.property.1, map_zero])
       rw [hsub0, map_zero]
     have heval0 :
         PowerSeries.eval₂ (RingHom.id O_hat) Q.val (C.formalGroup.nsmulSeries p) = 0 := by
@@ -648,20 +648,20 @@ private lemma normal_intermediateField_of_gal_stable
     have hroot : Polynomial.aeval r (minpoly K x) = 0 := by
       rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]
       exact (Polynomial.mem_roots hne).mp hr
-    have hmin_eq : minpoly K x.1 = minpoly K x := minpoly.algHom_eq L.val L.val.injective x
-    let E := IntermediateField.adjoin K {x.1}
-    let gen : E := IntermediateField.AdjoinSimple.gen K x.1
-    have hmin_gen : minpoly K gen = minpoly K x.1 :=
+    have hmin_eq : minpoly K x.val = minpoly K x := minpoly.algHom_eq L.val L.val.injective x
+    let E := IntermediateField.adjoin K {x.val}
+    let gen : E := IntermediateField.AdjoinSimple.gen K x.val
+    have hmin_gen : minpoly K gen = minpoly K x.val :=
       (minpoly.algHom_eq E.val E.val.injective gen).symm
-    let pb := IntermediateField.adjoin.powerBasis (Algebra.IsIntegral.isIntegral (R := K) x.1)
+    let pb := IntermediateField.adjoin.powerBasis (Algebra.IsIntegral.isIntegral (R := K) x.val)
     have hpb : Polynomial.aeval r (minpoly K pb.gen) = 0 := by
       rw [IntermediateField.adjoin.powerBasis_gen, hmin_gen, hmin_eq]; exact hroot
     let f₀ : E →ₐ[K] Ω := pb.lift r hpb
     let g : Ω →ₐ[K] Ω := f₀.liftNormal Ω
     let σ : Gal(Ω/K) :=
       AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective₂ g (AlgHom.id K Ω)).1
-    have hσx : σ x.1 = r := (f₀.liftNormal_commutes Ω gen).trans (pb.lift_gen r hpb)
-    exact hσx ▸ hstab σ x.1 x.2
+    have hσx : σ x.val = r := (f₀.liftNormal_commutes Ω gen).trans (pb.lift_gen r hpb)
+    exact hσx ▸ hstab σ x.val x.property
   rw [Polynomial.splits_iff_card_roots]
   have hcard_Ω : (Polynomial.map (algebraMap K Ω) (minpoly K x)).roots.card =
       (minpoly K x).natDegree := by
@@ -719,7 +719,7 @@ private lemma norm_algebraMap_le_norm_prime_of_residue_zero
     have haK_ne0 : algebraMap O_K K a ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective O_K K)).mpr ha0
     have hlt1 : ValuativeRel.valuation K (algebraMap O_K K a) < 1 :=
-      lt_of_le_of_ne a.2 fun h1 ↦
+      lt_of_le_of_ne a.property fun h1 ↦
         ((IsLocalRing.mem_maximalIdeal a).mp hmem_mK)
           ((Valuation.Integers.isUnit_iff_valuation_eq_one
             (Valuation.integer.integers (ValuativeRel.valuation K))).mpr h1)
@@ -883,7 +883,7 @@ private lemma psq_sub_one_le_finrank_of_supersingular_torsion
   have hc_le_one : ∀ n, @Norm.norm L N_L.toNorm (c n) ≤ 1 := fun n ↦ by
     rw [TauCeti.normalizedNormedField_norm_def]
     exact_mod_cast (TauCeti.mem_integer_iff_normalizedAbsoluteValue_le_one _).mp
-      ((W_int_L.formalGroup.nsmulSeries p).coeff n).2
+      ((W_int_L.formalGroup.nsmulSeries p).coeff n).property
   have hc_le_p : ∀ n < p ^ 2, @Norm.norm L N_L.toNorm (c n) ≤ @Norm.norm L N_L.toNorm (p : L) :=
     fun n hn ↦ by
       have hcn_eq : c n = algebraMap K L
@@ -942,8 +942,8 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
   have _ : Finite H := Nat.finite_of_card_ne_zero (by rw [hH_card]; exact hp.ne_zero)
   obtain ⟨P₀, hP₀H, hP₀_ne⟩ : ∃ P₀ ∈ H, P₀ ≠ 0 := by
     by_contra hall; push Not at hall; exact hH_bot (eq_bot_iff.mpr hall)
-  have hP₀_pt_ne : P₀.1 ≠ 0 := fun h0 ↦ hP₀_ne (Subtype.ext h0)
-  cases hP₀_cases : P₀.1 with
+  have hP₀_pt_ne : P₀.val ≠ 0 := fun h0 ↦ hP₀_ne (Subtype.ext h0)
+  cases hP₀_cases : P₀.val with
   | zero => exact hP₀_pt_ne hP₀_cases
   | @some x₀ y₀ hxy₀ =>
     let L : IntermediateField K Ω := IntermediateField.adjoin K {x₀, y₀}
@@ -966,12 +966,12 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
       rw [h1] at hxy₀; exact (WeierstrassCurve.Affine.map_nonsingular _ L.val.injective _ _).mp hxy₀
     let Q₀ : (W.baseChange L).toAffine.Point :=
       WeierstrassCurve.Affine.Point.some ⟨x₀, hx₀L⟩ ⟨y₀, hy₀L⟩ hxy₀L
-    have hQ₀_map : WeierstrassCurve.Affine.Point.map (W' := W.toAffine) L.val Q₀ = P₀.1 := by
+    have hQ₀_map : WeierstrassCurve.Affine.Point.map (W' := W.toAffine) L.val Q₀ = P₀.val := by
       rw [hP₀_cases]; rfl
     have hQ₀_ne : Q₀ ≠ 0 := fun h0 ↦ hP₀_pt_ne (by rw [← hQ₀_map, h0, map_zero])
     have hQ₀_tor : p • Q₀ = 0 :=
       WeierstrassCurve.Affine.Point.map_injective (W' := W.toAffine) L.val (by
-        rw [map_nsmul, map_zero, hQ₀_map]; exact AddSubgroup.torsionBy.nsmul_iff.mp P₀.2)
+        rw [map_nsmul, map_zero, hQ₀_map]; exact AddSubgroup.torsionBy.nsmul_iff.mp P₀.property)
     have hH_cyc : ∀ Q ∈ H, ∃ a : Fin p, Q = a.val • P₀ := fun Q hQ ↦ by
       let gen : Fin p → H := fun a ↦ ⟨a.val • P₀, H.nsmul_mem hP₀H a.val⟩
       have hgen_inj : Function.Injective gen := fun a b hab ↦ by
@@ -979,7 +979,7 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
         have hdiff : ((a.val : ℤ) - (b.val : ℤ)) • P₀ = 0 := by
           rw [sub_zsmul, natCast_zsmul, natCast_zsmul, hab', add_neg_cancel]
         have hpP0 : (p : ℤ) • P₀ = 0 := Subtype.ext (by
-          rw [natCast_zsmul]; exact AddSubgroup.torsionBy.nsmul_iff.mp P₀.2)
+          rw [natCast_zsmul]; exact AddSubgroup.torsionBy.nsmul_iff.mp P₀.property)
         have hp_dvd : (p : ℤ) ∣ (a.val : ℤ) - (b.val : ℤ) := by
           by_contra hndvd
           obtain ⟨u, w, huw⟩ :=
@@ -990,7 +990,7 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
               rw [add_zsmul, mul_zsmul, mul_zsmul]
             _ = 0 := by rw [hpP0, hdiff, smul_zero, smul_zero, add_zero])
         obtain ⟨k, hk⟩ := hp_dvd
-        have ha := a.2; have hb := b.2; have hk0 : k = 0 := by nlinarith
+        have ha := a.isLt; have hb := b.isLt; have hk0 : k = 0 := by nlinarith
         exact Fin.ext (by rw [hk0, mul_zero] at hk; omega)
       obtain ⟨a, ha⟩ :=
         (hgen_inj.bijective_of_nat_card_le (by rw [Nat.card_fin, hH_card])).2 ⟨Q, hQ⟩
@@ -998,24 +998,24 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
     have hL_stable : ∀ σ : Gal(Ω/K), ∀ z ∈ L, σ z ∈ L := fun σ ↦ by
       have hσ_mem : ∀ z ∈ ({x₀, y₀} : Set Ω), σ z ∈ L := by
         obtain ⟨a, ha⟩ := hH_cyc _ (hH_inv σ P₀ hP₀H)
-        have hpt_eq : WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σ.toAlgHom P₀.1 =
+        have hpt_eq : WeierstrassCurve.Affine.Point.map (W' := W.toAffine) σ.toAlgHom P₀.val =
             WeierstrassCurve.Affine.Point.map (W' := W.toAffine) L.val (a.val • Q₀) := by
           rw [map_nsmul, hQ₀_map]
           have h1 := congrArg Subtype.val ha
           exact (WeierstrassCurve.coe_modPGaloisRep_apply K W p σ P₀).symm.trans h1
-        have hσx_eq : σ x₀ = (a.val • Q₀).xCoord.1 := by
+        have hσx_eq : σ x₀ = (a.val • Q₀).xCoord.val := by
           have hx := congrArg WeierstrassCurve.Affine.Point.xCoord hpt_eq
           rw [hP₀_cases, WeierstrassCurve.Affine.Point.map_some,
             WeierstrassCurve.Affine.Point.xCoord_some, xCoord_map_algHom] at hx
           exact hx
-        have hσy_eq : σ y₀ = (a.val • Q₀).yCoord.1 := by
+        have hσy_eq : σ y₀ = (a.val • Q₀).yCoord.val := by
           have hy := congrArg WeierstrassCurve.Affine.Point.yCoord hpt_eq
           rw [hP₀_cases, WeierstrassCurve.Affine.Point.map_some,
             WeierstrassCurve.Affine.Point.yCoord_some, yCoord_map_algHom] at hy
           exact hy
         rintro z (rfl | rfl)
-        · rw [hσx_eq]; exact (a.val • Q₀).xCoord.2
-        · rw [hσy_eq]; exact (a.val • Q₀).yCoord.2
+        · rw [hσx_eq]; exact (a.val • Q₀).xCoord.property
+        · rw [hσy_eq]; exact (a.val • Q₀).yCoord.property
       exact fun z hz ↦ (IntermediateField.adjoin_le_iff.mpr hσ_mem : L ≤ L.comap σ.toAlgHom) hz
     have _ : Normal K L := normal_intermediateField_of_gal_stable L hL_stable
     have _ : IsGalois K L := IsGalois.mk
@@ -1030,14 +1030,14 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
             (ha_spec.trans (map_zero _).symm))
         exact Units.mk0 (a.val : ZMod p) (by
           rw [Ne, ZMod.natCast_eq_zero_iff]
-          exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha_ne0) a.2)
+          exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha_ne0) a.isLt)
       have hχ_spec : ∀ τ : Gal(L/K),
           WeierstrassCurve.Affine.Point.map (W' := W.toAffine) τ.toAlgHom Q₀ =
             (χ τ : ZMod p).val • Q₀ := fun τ ↦ by
         let σ : Gal(Ω/K) := AlgEquiv.liftNormal τ Ω
         let a := Classical.choose (hH_cyc _ (hH_inv σ P₀ hP₀H))
         have ha_spec := Classical.choose_spec (hH_cyc _ (hH_inv σ P₀ hP₀H))
-        rw [show (χ τ : ZMod p).val = a.val from ZMod.val_natCast_of_lt a.2]
+        rw [show (χ τ : ZMod p).val = a.val from ZMod.val_natCast_of_lt a.isLt]
         apply WeierstrassCurve.Affine.Point.map_injective (W' := W.toAffine) L.val
         rw [map_nsmul, hQ₀_map, WeierstrassCurve.Affine.Point.map_map]
         have hcomp : L.val.comp τ.toAlgHom = σ.toAlgHom.comp L.val :=
@@ -1073,7 +1073,7 @@ theorem not_isSupersingular_of_galoisInvariant_torsionSubgroup
               change τ₁ (algebraMap K L c) = τ₂ (algebraMap K L c); simp⟩ }
         have hle_eq : L ≤ E_eq := IntermediateField.adjoin_le_iff.mpr (by
           rintro z (rfl | rfl); exacts [⟨hx₀L, hx_eq⟩, ⟨hy₀L, hy_eq⟩])
-        ext z; obtain ⟨_, hz⟩ := hle_eq z.2; exact congrArg Subtype.val hz
+        ext z; obtain ⟨_, hz⟩ := hle_eq z.property; exact congrArg Subtype.val hz
       have hle : Nat.card Gal(L/K) ≤ Nat.card (ZMod p)ˣ := by
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
         exact Fintype.card_le_of_injective χ hχ_inj

@@ -65,6 +65,12 @@ and on `ℝ` (`fourierCoeffOn`), under standard Lean axioms.
 * `AddCircle.tendsto_fourierPartialSum_halfPeriodStep_of_mem_Ioo_left`
 * `AddCircle.tendsto_fourierPartialSum_halfPeriodStep_of_mem_Ioo_right`
 * `AddCircle.tendsto_fourierPartialSum_halfPeriodStep_half`
+
+## References
+
+* George Farmakis, Jing Kang, Peter J. Olver, Changzheng Qu, Zihan Yin, *New Revival Phenomena
+  for Bidirectional Dispersive Hyperbolic Equations*, arXiv:2309.14890 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

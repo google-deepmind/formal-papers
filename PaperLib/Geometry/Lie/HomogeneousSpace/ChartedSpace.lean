@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.Geometry.Lie.Exponential.ProductChart
+public import TauCeti.Geometry.Lie.Exponential.Product.Chart
 public import TauCeti.Geometry.Lie.Subgroup.LocalSeparation
 
 /-!
@@ -30,6 +30,12 @@ exponential slice chart `LieGroup.baseCosetChart` around `QuotientGroup.mk 1 : G
 * `LieGroup.isManifold_homogeneousSpace`, `LieGroup.boundarylessManifold_homogeneousSpace`,
   `LieGroup.translatedCosetChart_mem_maximalAtlas`, `LieGroup.baseCosetChart_mem_maximalAtlas`:
   `C^∞` compatibility, boundarylessness, and maximal-atlas membership of coset slice charts.
+
+## References
+
+* Gabor Lippner, Dan Mangoubi, Zachary McGuirk, Rachel Yovel, *Strong convexity for harmonic
+  functions on compact symmetric spaces*, arXiv:2103.06904 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -141,7 +147,7 @@ private theorem exists_coset_slice_nhds {K : Subgroup G} (hK : IsClosed (K : Set
     (lieExp (I := I) (z.1 : LeftInvariantDerivation I G))⁻¹ *
       lieExp (I := I) (z.2 : LeftInvariantDerivation I G)
   have hcont_exp : Continuous (fun m : q ↦ lieExp (I := I) (m : LeftInvariantDerivation I G)) :=
-    (contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val
+    (contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal
   have hcont_diff : Continuous diffExp :=
     (hcont_exp.comp continuous_fst).inv.mul (hcont_exp.comp continuous_snd)
   have h00_pre : ((0 : q), (0 : q)) ∈ diffExp ⁻¹' Ω := by
@@ -367,7 +373,7 @@ def baseCosetChart {K : Subgroup G} (hK : IsClosed (K : Set G))
   have hcont_inv : ContinuousOn pe.invFun pe.target := by
     have hcont : Continuous (cosetExpMap K q) :=
       QuotientGroup.continuous_mk.comp
-        ((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val)
+        ((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal)
     exact hcont.continuousOn
   have hcont_to : ContinuousOn pe.toFun pe.source := by
     rw [continuousOn_open_iff hsrc]

@@ -34,6 +34,11 @@ engine used in both `ℤ` and `ZMod p`.
   a fixed target set.
 * `Finset.exists_subset_card_le_three_card_add_ge_of_gap`: general three-element Cauchy–Davenport
   averaging engine under an `x`-gap condition and bounded progression density.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ theorem exists_xProgressionDecomp {U : Finset G} {x : G}
     omega
   let e : Fin #S₀ ≃ ↥S₀ := (Finset.equivFin S₀).symm
   let u₀ : Fin #S₀ → G := fun i ↦ (e i : G)
-  have hu₀_mem : ∀ i, u₀ i ∈ S₀ := fun i ↦ (e i).2
+  have hu₀_mem : ∀ i, u₀ i ∈ S₀ := fun i ↦ (e i).property
   have hu₀_inj : Function.Injective u₀ := fun i₁ i₂ h ↦ e.injective (Subtype.ext h)
   have hrun_len : ∀ i : Fin #S₀, ∃ L : ℕ, 0 < L ∧ L ≤ #U ∧
       (∀ j < L, u₀ i + j • x ∈ U) ∧ u₀ i + L • x ∉ U := by
@@ -138,10 +143,10 @@ theorem exists_xProgressionDecomp {U : Finset G} {x : G}
           · exact hk'.2
         exact ⟨hprev, hnone (k + 1) (Nat.succ_pos k) hk hprev⟩
     let f : Fin (#U + 1) → G := fun j ↦ u₀ i + (j : ℕ) • x
-    have hf_mem : ∀ j : Fin (#U + 1), f j ∈ U := fun j ↦ (hstep j (Nat.le_of_lt_succ j.2)).2
+    have hf_mem : ∀ j : Fin (#U + 1), f j ∈ U := fun j ↦ (hstep j (Nat.le_of_lt_succ j.isLt)).2
     have hf_inj : Function.Injective f := fun j₁ j₂ hj ↦ Fin.ext
-      (add_nsmul_injOn_of_no_cycle hx (u₀ i) (Nat.le_of_lt_succ j₁.2)
-        (Nat.le_of_lt_succ j₂.2) hj)
+      (add_nsmul_injOn_of_no_cycle hx (u₀ i) (Nat.le_of_lt_succ j₁.isLt)
+        (Nat.le_of_lt_succ j₂.isLt) hj)
     have hcard : #U + 1 ≤ #U := by
       calc #U + 1 = #(Finset.univ : Finset (Fin (#U + 1))) := by simp
         _ = #((Finset.univ : Finset (Fin (#U + 1))).image f) :=
@@ -186,11 +191,11 @@ theorem exists_xProgressionDecomp {U : Finset G} {x : G}
         have hadd : m • x + m • (-x) = 0 := by rw [← nsmul_add, add_neg_cancel, nsmul_zero]
         rw [h0, add_zero] at hadd
         exact hadd
-      exact Fin.ext (add_nsmul_injOn_of_no_cycle hneg u (Nat.le_of_lt_succ j₁.2)
-        (Nat.le_of_lt_succ j₂.2) hj)
+      exact Fin.ext (add_nsmul_injOn_of_no_cycle hneg u (Nat.le_of_lt_succ j₁.isLt)
+        (Nat.le_of_lt_succ j₂.isLt) hj)
     have hf_mem : ∀ j : Fin (#U + 1), f j ∈ U := by
       intro j
-      have h := hall (j : ℕ) (Nat.le_of_lt_succ j.2) j le_rfl
+      have h := hall (j : ℕ) (Nat.le_of_lt_succ j.isLt) j le_rfl
       have heq : u + (j : ℕ) • (-x) = u - (j : ℕ) • x := by
         have hadd : (j : ℕ) • x + (j : ℕ) • (-x) = 0 := by
           rw [← nsmul_add, add_neg_cancel, nsmul_zero]
@@ -629,20 +634,20 @@ theorem card_inter_add_translate_le_of_gap {A A'' B' : Finset G} {x : G} {s k' :
       let r := #(P i)
       let seq : Fin r ≃o P i := (P i).orderIsoOfFin rfl
       have hstep_gap : ∀ t : Fin (r - 1),
-          (seq ⟨t.1, by omega⟩ : ℕ) + s < (seq ⟨t.1 + 1, by omega⟩ : ℕ) := by
+          (seq ⟨t.val, by omega⟩ : ℕ) + s < (seq ⟨t.val + 1, by omega⟩ : ℕ) := by
         intro t
-        have hlt : (seq ⟨t.1, by omega⟩ : ℕ) < (seq ⟨t.1 + 1, by omega⟩ : ℕ) :=
-          seq.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.1))
-        have hs' := sep_of_gap hgap hlt (mem_filter.mp (seq ⟨t.1, by omega⟩).2).2
-          (mem_filter.mp (seq ⟨t.1 + 1, by omega⟩).2).2
+        have hlt : (seq ⟨t.val, by omega⟩ : ℕ) < (seq ⟨t.val + 1, by omega⟩ : ℕ) :=
+          seq.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self t.val))
+        have hs' := sep_of_gap hgap hlt (mem_filter.mp (seq ⟨t.val, by omega⟩).property).2
+          (mem_filter.mp (seq ⟨t.val + 1, by omega⟩).property).2
         omega
       let blk : Fin (r - 1) → Finset ℕ := fun t ↦
-        (Finset.range s).image fun d ↦ (seq ⟨t.1, by omega⟩ : ℕ) + d
+        (Finset.range s).image fun d ↦ (seq ⟨t.val, by omega⟩ : ℕ) + d
       have hblk_sub : ∀ t : Fin (r - 1), blk t ⊆ Finset.range (len i) := by
         intro t j hj
         rcases mem_image.mp hj with ⟨d, hd, rfl⟩
-        have hlt_last : (seq ⟨t.1 + 1, by omega⟩ : ℕ) < len i :=
-          mem_range.mp (mem_filter.mp (seq ⟨t.1 + 1, by omega⟩).2).1
+        have hlt_last : (seq ⟨t.val + 1, by omega⟩ : ℕ) < len i :=
+          mem_range.mp (mem_filter.mp (seq ⟨t.val + 1, by omega⟩).property).1
         have hd_lt : d < s := mem_range.mp hd
         have hgap_t := hstep_gap t
         exact mem_range.mpr (by omega)
@@ -656,21 +661,21 @@ theorem card_inter_add_translate_le_of_gap {A A'' B' : Finset G} {x : G} {s k' :
         have hd₁_lt : d₁ < s := mem_range.mp hd₁
         have hd₂_lt : d₂ < s := mem_range.mp hd₂
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-        · have hle_step : (seq ⟨t₁.1 + 1, by omega⟩ : ℕ) ≤ (seq ⟨t₂.1, by omega⟩ : ℕ) := by
-            by_cases heq' : t₁.1 + 1 = t₂.1
+        · have hle_step : (seq ⟨t₁.val + 1, by omega⟩ : ℕ) ≤ (seq ⟨t₂.val, by omega⟩ : ℕ) := by
+            by_cases heq' : t₁.val + 1 = t₂.val
             · simp [heq']
             · exact (seq.strictMono (Fin.mk_lt_mk.mpr (by omega))).le
           have hgap_t := hstep_gap t₁
           omega
-        · have hle_step : (seq ⟨t₂.1 + 1, by omega⟩ : ℕ) ≤ (seq ⟨t₁.1, by omega⟩ : ℕ) := by
-            by_cases heq' : t₂.1 + 1 = t₁.1
+        · have hle_step : (seq ⟨t₂.val + 1, by omega⟩ : ℕ) ≤ (seq ⟨t₁.val, by omega⟩ : ℕ) := by
+            by_cases heq' : t₂.val + 1 = t₁.val
             · simp [heq']
             · exact (seq.strictMono (Fin.mk_lt_mk.mpr (by omega))).le
           have hgap_t := hstep_gap t₂
           omega
       have hblk_nonD : ∀ t : Fin (r - 1), #(blk t \ D i) ≤ 2 * k' := by
         intro t
-        let j₀ := (seq ⟨t.1, by omega⟩ : ℕ)
+        let j₀ := (seq ⟨t.val, by omega⟩ : ℕ)
         let S₁ := ((Finset.range s).filter fun d ↦ (u₀ i + j₀ • x) + d • x ∈ A'').image (j₀ + ·)
         let S₂ := ((Finset.range s).filter fun d ↦
           (u₀ i + j₀ • x - x) + d • x ∈ A'').image (j₀ + ·)

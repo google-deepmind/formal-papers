@@ -46,6 +46,11 @@ on a finite-dimensional real inner product space `E`.
 * `TauCeti.PDE.exists_contDiff_hasCompactSupport_integral_mul_pos_of_not_ae_zero`: existence of a
   smooth compactly supported test function pairing positively with any nonzero locally integrable
   forcing.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1047,7 +1052,7 @@ lemma parabolicSpaceCapJ2_zero (p : ℝ) {hp : 1 < p} :
 
 @[simp]
 lemma spaceProfileCapK2_zero (p : ℝ) {hp : 1 < p} : spaceProfileCapK2 p (0 : E → ℝ) = 0 := by
-  simp [spaceProfileCapK2, Pi.zero_def, InnerProductSpace.laplacian_const, hp]
+  simp [spaceProfileCapK2, Pi.zero_def, hp]
 
 /-- For `φ` satisfying `IsParabolicTestFun φ`, the densities `parabolicTimeCapDensity p φ` and
 `parabolicSpaceCapDensity p φ` are measurable on `ℝ × E`. -/

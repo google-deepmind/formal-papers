@@ -73,6 +73,12 @@ All public declarations live in `namespace PaperLib.NumericalAnalysis`.
   `IsMultipleZero.hasAsymptoticErrorConst_oddRealTwoPointStep`,
   `IsMultipleZero.hasConvergenceOrderAt_oddRealTwoPointStep`, `kingWeight`,
   `IsSimpleZero.hasAsymptoticErrorConst_king`.
+
+## References
+
+* Miodrag S. Petkovic, Ljiljana D. Petkovic, *On root-ratio multipoint methods for finding
+  multiple zeros of univariate functions*, arXiv:1809.09518 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section

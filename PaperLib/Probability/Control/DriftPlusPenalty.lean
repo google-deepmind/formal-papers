@@ -39,6 +39,12 @@ drift-plus-penalty optimality principle for stochastic network and queueing cont
 - `ProbabilityTheory.exists_meanRateStable_virtualQueue_pos` and
   `ProbabilityTheory.exists_not_meanRateStable_virtualQueue`: Examples of a positive mean-rate
   stable virtual queue and an unstable virtual queue.
+
+## References
+
+* Lorenzo Maggi, Alois Herzog, Azra Zejnilagic, Christophe Grangeat, *Smooth Actual EIRP Control
+  for EMF Compliance with Minimum Traffic Guarantees*, arXiv:2404.06624 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

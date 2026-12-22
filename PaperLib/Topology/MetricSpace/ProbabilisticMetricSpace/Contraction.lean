@@ -64,6 +64,8 @@ probabilistic metric spaces:
   ISBN 978-0-486-44514-4.
 - O. Hadžić and E. Pap, *Fixed Point Theory in Probabilistic Metric Spaces*, Springer
   Netherlands, 2001, DOI: 10.1007/978-94-017-1560-7, ISBN 978-94-017-1560-7.
+* Elvin Rada, *Fixed Point Theorems for Kannan and Chatterjea-type Mappings in Probabilistic
+  Cone Metric Spaces*, arXiv:2509.06962 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -606,7 +608,7 @@ theorem eq_of_isFixedPt {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → �
 private noncomputable def orbitMin {X : Type*} (F : X → X → ℝ → ℝ) (f : X → X) (x₀ : X)
     (N : ℕ) (u : ℝ) : ℝ :=
   Finset.univ.inf' Finset.univ_nonempty
-    (fun p : Fin (N + 1) × Fin (N + 1) ↦ F (f^[p.1.1] x₀) (f^[p.2.1] x₀) u)
+    (fun p : Fin (N + 1) × Fin (N + 1) ↦ F (f^[p.1.val] x₀) (f^[p.2.val] x₀) u)
 
 private lemma orbitMin_le {X : Type*} (F : X → X → ℝ → ℝ) (f : X → X) (x₀ : X)
     {N i j : ℕ} (hi : i ≤ N) (hj : j ≤ N) (u : ℝ) :
@@ -626,7 +628,7 @@ private lemma orbitMin_mono {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ �
     (hF : IsMengerSpace F T) (f : X → X) (x₀ : X) (N : ℕ) {u v : ℝ} (huv : u ≤ v) :
     orbitMin F f x₀ N u ≤ orbitMin F f x₀ N v :=
   (Finset.le_inf'_iff _ _).mpr fun p _ ↦
-    (orbitMin_le F f x₀ (Nat.le_of_lt_succ p.1.2) (Nat.le_of_lt_succ p.2.2) u).trans
+    (orbitMin_le F f x₀ (Nat.le_of_lt_succ p.1.isLt) (Nat.le_of_lt_succ p.2.isLt) u).trans
       ((hF.isDistFun _ _).monotone huv)
 
 private lemma orbitMin_step {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ → ℝ → ℝ}
@@ -783,8 +785,8 @@ theorem isCauchySeq_iterate {X : Type*} {F : X → X → ℝ → ℝ} {T : ℝ �
     have hpow : Tendsto (fun k : ℕ ↦ r ^ k * u₀) atTop atTop :=
       (tendsto_pow_atTop_atTop_of_one_lt hr).atTop_mul_const hu₀_pos
     have hpair : ∀ p : Fin (N + 1) × Fin (N + 1),
-        ∃ K : ℕ, ∀ k ≥ K, 1 - δ < F (f^[p.1.1] x₀) (f^[p.2.1] x₀) (r ^ k * u₀) := fun p ↦ by
-      have hlim := (hF.isDistFun (f^[p.1.1] x₀) (f^[p.2.1] x₀)).tendsto_atTop.comp hpow
+        ∃ K : ℕ, ∀ k ≥ K, 1 - δ < F (f^[p.1.val] x₀) (f^[p.2.val] x₀) (r ^ k * u₀) := fun p ↦ by
+      have hlim := (hF.isDistFun (f^[p.1.val] x₀) (f^[p.2.val] x₀)).tendsto_atTop.comp hpow
       exact eventually_atTop.mp ((tendsto_order.mp hlim).1 (1 - δ) (by linarith))
     choose K hK using hpair
     let k : ℕ := Finset.univ.sup K

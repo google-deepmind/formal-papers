@@ -52,6 +52,9 @@ equivalence in `PaperLib.Analysis.Toeplitz.WienerSzego`:
 - R. M. Gray, *Toeplitz and Circulant Matrices: A Review*, Foundations and Trends in
   Communications and Information Theory **2** (2006), no. 3, 155–239; now Publishers Inc., 2005,
   `doi:10.1561/9781933019680`.
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

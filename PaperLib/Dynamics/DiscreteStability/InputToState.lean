@@ -68,6 +68,12 @@ and regional Input-to-State Stability (ISS):
 * `Dynamics.exists_isRegionalISS_witness_fin2`,
   `Dynamics.exists_not_isRegionalISS_of_not_rpi_fin2`,
   `Dynamics.exists_not_isRegionalISS_of_zero_not_interior_fin2`.
+
+## References
+
+* Anilkumar Parsi, Marcell Bartos, Amber Srivastava, Sebastien Gros, Roy S. Smith, *Once upon a
+  time step: A closed-loop approach to robust MPC design*, arXiv:2303.11021 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,7 +419,7 @@ lemma disturbSupNorm_le_of_forall {W : Type*} [SeminormedAddCommGroup W] {w : �
   rcases eq_or_ne k 0 with rfl | hk
   · simpa using hB
   · simp only [disturbSupNorm_def, hk, ↓reduceDIte]
-    exact Finset.sup'_le _ _ fun i _ ↦ hw i.1 i.2
+    exact Finset.sup'_le _ _ fun i _ ↦ hw i.val i.isLt
 
 /-- Monotonicity of `Dynamics.disturbSupNorm` in the horizon `k`. -/
 lemma disturbSupNorm_mono {W : Type*} [SeminormedAddCommGroup W] (w : ℕ → W) :

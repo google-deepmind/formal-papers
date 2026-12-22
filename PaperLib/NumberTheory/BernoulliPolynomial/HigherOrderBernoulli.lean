@@ -2,67 +2,25 @@ module
 
 public import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 public import PaperLib.NumberTheory.Padics.VolkenbornIntegral
+public import Mathlib.RingTheory.PowerSeries.Derivative
 
 /-!
 # Higher-Order Bernoulli Polynomials, Formal Lagrange Inversion, and Volkenborn Moments
 
-This module develops the general theory of higher-order Bernoulli (Nörlund) numbers
-$B_n^{(\alpha)} \in \mathbb{Q}$ and polynomials $B_n^{(\alpha)}(X) \in \mathbb{Q}[X]$ of order
-$\alpha \in \mathbb{N}$, their multinomial expansions and formal exponential generating series over
-arbitrary commutative $\mathbb{Q}$-algebras, formal Lagrange–Bürmann coefficient extraction along
-$\exp(X) - 1$ together with the Nörlund–Carlitz logarithmic power identity, and multivariate
-$p$-adic Volkenborn power-moment evaluations over $\mathbb{Z}_p^k$.
+This module develops higher-order Bernoulli (Nörlund) numbers $B_n^{(\alpha)} \in \mathbb{Q}$,
+higher-order Bernoulli polynomials $B_n^{(\alpha)}(X) \in \mathbb{Q}[X]$, and their formal
+exponential generating series over Mathlib's `bernoulliPowerSeries`, together with multinomial
+power expansions, formal Lagrange–Bürmann coefficient extraction along $\exp(X) - 1$, the
+Nörlund–Carlitz logarithmic power identity, and multivariate $p$-adic Volkenborn power-moment
+evaluations over $\mathbb{Z}_p^k$.
 
-## Main declarations
+## References
 
-- `higherOrderBernoulli`, `higherOrderBernoulli_def`, `higherOrderBernoulli_div_factorial`,
-  `Polynomial.higherOrderBernoulli`, `Polynomial.higherOrderBernoulli_def`,
-  `Polynomial.higherOrderBernoulli_eq_sum_monomial`, `Polynomial.coeff_higherOrderBernoulli`,
-  `Polynomial.aeval_higherOrderBernoulli`, `Polynomial.eval_higherOrderBernoulli`,
-  `higherOrderBernoulliFun`, `higherOrderBernoulliFun_def`, `higherOrderBernoulliFun_eq_sum`:
-  higher-order Bernoulli numbers, polynomials, algebra evaluations, and real functions
-- `higherOrderBernoulli_zero_left`, `Polynomial.higherOrderBernoulli_zero_left`,
-  `higherOrderBernoulli_one_left`, `Polynomial.higherOrderBernoulli_one_left`,
-  `higherOrderBernoulli_zero_right`, `Polynomial.higherOrderBernoulli_zero_right`,
-  `higherOrderBernoulli_one_right`, `Polynomial.higherOrderBernoulli_one_right`,
-  `Polynomial.eval_zero_higherOrderBernoulli`, `Polynomial.aeval_higherOrderBernoulli_zero`,
-  `higherOrderBernoulli_two_right`, `higherOrderBernoulli_three_right`,
-  `higherOrderBernoulli_two_two`, `higherOrderBernoulli_three_two`,
-  `higherOrderBernoulli_four_two`, `higherOrderBernoulli_two_three`,
-  `higherOrderBernoulli_two_three_ne_zero`: classical specializations, low-degree closed forms,
-  explicit values, and odd-index nonvanishing sharpness witness
-- `PowerSeries.factorial_smul_coeff_pow_mk`, `higherOrderBernoulli_eq_sum_multinomial`:
-  general exponential-generating multinomial power expansion and Bernoulli multinomial formula
-- `PowerSeries.higherOrderBernoulli`, `PowerSeries.higherOrderBernoulli_def`,
-  `PowerSeries.coeff_higherOrderBernoulli`, `PowerSeries.constantCoeff_higherOrderBernoulli`,
-  `PowerSeries.higherOrderBernoulli_eq_pow`, `PowerSeries.map_higherOrderBernoulli`,
-  `PowerSeries.higherOrderBernoulliPoly`, `PowerSeries.higherOrderBernoulliPoly_def`,
-  `PowerSeries.coeff_higherOrderBernoulliPoly`,
-  `PowerSeries.constantCoeff_higherOrderBernoulliPoly`,
-  `PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp`,
-  `PowerSeries.higherOrderBernoulliPoly_zero`, `PowerSeries.map_higherOrderBernoulliPoly`:
-  formal exponential generating series and factorizations in $R\llbracket X \rrbracket$
-- `Polynomial.aeval_higherOrderBernoulli_add_order`, `higherOrderBernoulli_add_order`,
-  `Polynomial.aeval_higherOrderBernoulli_add`, `Polynomial.higherOrderBernoulli_comp_X_add_C`,
-  `Polynomial.aeval_higherOrderBernoulli_sub`, `Polynomial.higherOrderBernoulli_comp_C_sub_X`,
-  `Polynomial.aeval_higherOrderBernoulli_add_natCast`,
-  `Polynomial.higherOrderBernoulli_succ_comp_X_add_one_sub`,
-  `Polynomial.aeval_higherOrderBernoulli_succ_add_one_sub`,
-  `Polynomial.derivative_higherOrderBernoulli_succ`: order-addition convolution, Appell shift,
-  reflection symmetry, forward difference, and formal derivative
-- `PowerSeries.coeff_bernoulliPowerSeries_pow_succ_mul_exp`,
-  `PowerSeries.coeff_eq_coeff_subst_exp_sub_one_mul`, `PowerSeries.logOverX`,
-  `PowerSeries.logOverX_def`, `PowerSeries.coeff_logOverX`, `PowerSeries.constantCoeff_logOverX`,
-  `PowerSeries.map_logOverX`, `PowerSeries.X_mul_logOverX`,
-  `PowerSeries.subst_logOverX_exp_sub_one`,
-  `PowerSeries.factorial_smul_coeff_logOverX_pow_mul_binomialSeries`,
-  `PowerSeries.factorial_smul_coeff_logOverX_pow`: formal Lagrange–Bürmann inversion for
-  $\exp(X) - 1$, divided logarithmic series, and Nörlund–Carlitz logarithmic power identity
-- `PadicInt.iteratedVolkenbornIntegral_add_sum_pow_eq`,
-  `PadicInt.iteratedVolkenbornIntegral_sum_pow_eq`: multivariate Volkenborn power-moment formulas
+* Dae San Kim, Taekyun Kim, *Higher-Order Daehee numbers and polynomials*, arXiv:1310.4637
+  (2013) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped Polynomial PowerSeries
@@ -72,15 +30,16 @@ open scoped Polynomial PowerSeries
 section HigherOrderBernoulliDefs
 
 /-- The higher-order Bernoulli (Nörlund) number $B_n^{(\alpha)} \in \mathbb{Q}$ of order
-$\alpha \in \mathbb{N}$ and index $n \in \mathbb{N}$, defined by
-$B_n^{(\alpha)} = n!\, [X^n]\bigl(B(X)^{\alpha}\bigr)$. -/
+$\alpha \in \mathbb{N}$ and index $n \in \mathbb{N}$, defined via `bernoulliPowerSeries ℚ ^ α`. -/
+@[expose]
 noncomputable def higherOrderBernoulli (α n : ℕ) : ℚ :=
   (n.factorial : ℚ) * PowerSeries.coeff n (bernoulliPowerSeries ℚ ^ α)
 
 /-- Definitional formula for `higherOrderBernoulli`. -/
 theorem higherOrderBernoulli_def (α n : ℕ) :
     higherOrderBernoulli α n =
-      (n.factorial : ℚ) * PowerSeries.coeff n (bernoulliPowerSeries ℚ ^ α) := rfl
+      (n.factorial : ℚ) * PowerSeries.coeff n (bernoulliPowerSeries ℚ ^ α) :=
+  rfl
 
 /-- Dividing `higherOrderBernoulli α n` by $n!$ recovers the $n$-th coefficient of
 `bernoulliPowerSeries ℚ ^ α`. -/
@@ -91,8 +50,8 @@ theorem higherOrderBernoulli_div_factorial (α n : ℕ) :
     mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 /-- The higher-order Bernoulli (Nörlund) polynomial $B_n^{(\alpha)}(X) \in \mathbb{Q}[X]$ of order
-$\alpha \in \mathbb{N}$ and degree $n \in \mathbb{N}$, defined by
-$B_n^{(\alpha)}(X) = \sum_{l=0}^n \binom{n}{l} B_l^{(\alpha)} X^{n-l}$. -/
+$\alpha \in \mathbb{N}$ and degree $n \in \mathbb{N}$. -/
+@[expose]
 noncomputable def Polynomial.higherOrderBernoulli (α n : ℕ) : ℚ[X] :=
   ∑ l ∈ Finset.range (n + 1),
     Polynomial.monomial (n - l) (_root_.higherOrderBernoulli α l * (n.choose l : ℚ))
@@ -101,7 +60,8 @@ noncomputable def Polynomial.higherOrderBernoulli (α n : ℕ) : ℚ[X] :=
 theorem Polynomial.higherOrderBernoulli_def (α n : ℕ) :
     Polynomial.higherOrderBernoulli α n =
       ∑ l ∈ Finset.range (n + 1),
-        Polynomial.monomial (n - l) (_root_.higherOrderBernoulli α l * (n.choose l : ℚ)) := rfl
+        Polynomial.monomial (n - l) (_root_.higherOrderBernoulli α l * (n.choose l : ℚ)) :=
+  rfl
 
 /-- Reflected monomial-degree expansion
 $B_n^{(\alpha)}(X) = \sum_{i=0}^n \binom{n}{i} B_{n-i}^{(\alpha)} X^i$ in $\mathbb{Q}[X]$. -/
@@ -109,23 +69,25 @@ theorem Polynomial.higherOrderBernoulli_eq_sum_monomial (α n : ℕ) :
     Polynomial.higherOrderBernoulli α n =
       ∑ i ∈ Finset.range (n + 1),
         Polynomial.monomial i (_root_.higherOrderBernoulli α (n - i) * (n.choose i : ℚ)) := by
-  rw [← sum_range_reflect, Nat.add_succ_sub_one, add_zero, Polynomial.higherOrderBernoulli_def]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hle : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-  rw [Nat.choose_symm hle, Nat.sub_sub_self hle]
+  rw [Polynomial.higherOrderBernoulli_def, ← Finset.sum_range_reflect _ (n + 1)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self hin, Nat.choose_symm hin]
 
 /-- Coefficient of $X^i$ in `Polynomial.higherOrderBernoulli α n`. -/
 theorem Polynomial.coeff_higherOrderBernoulli (α n i : ℕ) :
     (Polynomial.higherOrderBernoulli α n).coeff i =
       if i ≤ n then _root_.higherOrderBernoulli α (n - i) * (n.choose i : ℚ) else 0 := by
-  rw [Polynomial.higherOrderBernoulli_eq_sum_monomial, finsetSum_coeff]
-  simp only [coeff_monomial_apply]
+  rw [Polynomial.higherOrderBernoulli_eq_sum_monomial, ← Polynomial.lcoeff_apply, map_sum]
+  simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
   split_ifs with h
-  · rw [sum_ite_eq' (range (n + 1)) i]
-    simp [mem_range_succ_iff.mpr h]
-  · refine sum_eq_zero fun j hj ↦ ite_eq_right fun hji ↦ ?_
-    have hjn : j ≤ n := mem_range_succ_iff.mp hj
-    exact h (hji ▸ hjn)
+  · rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hj; exact Finsupp.single_eq_of_ne hj.symm
+    · intro hi; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le h)) hi
+  · refine Finset.sum_eq_zero fun j hj ↦ Finsupp.single_eq_of_ne ?_
+    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    omega
 
 /-- Evaluation of `Polynomial.higherOrderBernoulli α n` at $x \in R$ in any commutative
 $\mathbb{Q}$-algebra $R$. -/
@@ -135,8 +97,9 @@ theorem Polynomial.aeval_higherOrderBernoulli {R : Type*} [CommRing R] [Algebra 
       ∑ l ∈ Finset.range (n + 1),
         (n.choose l : R) * algebraMap ℚ R (_root_.higherOrderBernoulli α l) * x ^ (n - l) := by
   rw [Polynomial.higherOrderBernoulli_def, map_sum]
-  exact sum_congr rfl fun l _ ↦ by
-    rw [aeval_monomial, map_mul, map_natCast]; ring
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [Polynomial.aeval_monomial, map_mul, map_natCast]
+  ring
 
 /-- Rational evaluation of `Polynomial.higherOrderBernoulli α n` at $x \in \mathbb{Q}$. -/
 theorem Polynomial.eval_higherOrderBernoulli (α n : ℕ) (x : ℚ) :
@@ -147,6 +110,7 @@ theorem Polynomial.eval_higherOrderBernoulli (α n : ℕ) (x : ℚ) :
 
 /-- Real evaluation $B_n^{(\alpha)}(x) \in \mathbb{R}$ of the higher-order Bernoulli polynomial at
 $x \in \mathbb{R}$. -/
+@[expose]
 noncomputable def higherOrderBernoulliFun (α n : ℕ) (x : ℝ) : ℝ :=
   Polynomial.aeval x (Polynomial.higherOrderBernoulli α n)
 
@@ -163,34 +127,21 @@ theorem higherOrderBernoulliFun_eq_sum (α n : ℕ) (x : ℝ) :
   rw [higherOrderBernoulliFun_def, Polynomial.aeval_higherOrderBernoulli]
   exact sum_congr rfl fun l _ ↦ by simp [eq_ratCast]
 
-private lemma constantCoeff_bernoulliPowerSeries (R : Type*) [CommRing R] [Algebra ℚ R] :
-    PowerSeries.constantCoeff (bernoulliPowerSeries R) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, bernoulliPowerSeries, PowerSeries.coeff_mk]
-  simp
-
 /-- At order $\alpha = 0$, $B_n^{(0)} = \delta_{n,0}$. -/
 @[simp, grind =]
 theorem higherOrderBernoulli_zero_left (n : ℕ) :
     higherOrderBernoulli 0 n = if n = 0 then 1 else 0 := by
   rw [higherOrderBernoulli_def, pow_zero, PowerSeries.coeff_one]
-  split_ifs with hn
-  · subst hn; simp
-  · simp
+  cases n <;> simp
 
 /-- At order $\alpha = 0$, $B_n^{(0)}(X) = X^n$. -/
 @[simp, grind =]
 theorem Polynomial.higherOrderBernoulli_zero_left (n : ℕ) :
     Polynomial.higherOrderBernoulli 0 n = Polynomial.X ^ n := by
-  ext i
-  rw [Polynomial.coeff_higherOrderBernoulli, coeff_X_pow]
-  by_cases hni : i = n
-  · subst hni
-    simp [_root_.higherOrderBernoulli_zero_left]
-  · rw [ite_eq_right hni]
-    split_ifs with hle
-    · have hsub : n - i ≠ 0 := by omega
-      rw [_root_.higherOrderBernoulli_zero_left, ite_eq_right hsub, zero_mul]
-    · rfl
+  rw [Polynomial.higherOrderBernoulli_def, Finset.sum_eq_single 0]
+  · simp [Polynomial.monomial_one_right_eq_X_pow]
+  · intro l _ hl; simp [hl]
+  · intro h0; exact absurd (Finset.mem_range.mpr (Nat.succ_pos n)) h0
 
 /-- At order $\alpha = 1$, `higherOrderBernoulli 1 n` recovers the classical Bernoulli number
 `bernoulli n`. -/
@@ -206,60 +157,55 @@ theorem higherOrderBernoulli_one_left (n : ℕ) :
 @[simp, grind =]
 theorem Polynomial.higherOrderBernoulli_one_left (n : ℕ) :
     Polynomial.higherOrderBernoulli 1 n = Polynomial.bernoulli n := by
-  ext i
-  rw [Polynomial.coeff_higherOrderBernoulli, Polynomial.coeff_bernoulli]
-  split_ifs <;> simp [_root_.higherOrderBernoulli_one_left]
+  rw [Polynomial.higherOrderBernoulli_eq_sum_monomial, Polynomial.bernoulli_def]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [_root_.higherOrderBernoulli_one_left]
 
 /-- At index $n = 0$, $B_0^{(\alpha)} = 1$ for every order $\alpha \in \mathbb{N}$. -/
 @[simp, grind =]
 theorem higherOrderBernoulli_zero_right (α : ℕ) : higherOrderBernoulli α 0 = 1 := by
+  have h0 : PowerSeries.constantCoeff (bernoulliPowerSeries ℚ) = 1 := by
+    simp [bernoulliPowerSeries]
   rw [higherOrderBernoulli_def, Nat.factorial_zero, Nat.cast_one, one_mul,
-    PowerSeries.coeff_zero_eq_constantCoeff, map_pow, constantCoeff_bernoulliPowerSeries, one_pow]
+    PowerSeries.coeff_zero_eq_constantCoeff, map_pow, h0, one_pow]
 
 /-- At degree $n = 0$, $B_0^{(\alpha)}(X) = 1$ for every order $\alpha \in \mathbb{N}$. -/
 @[simp, grind =]
 theorem Polynomial.higherOrderBernoulli_zero_right (α : ℕ) :
     Polynomial.higherOrderBernoulli α 0 = 1 := by
-  rw [Polynomial.higherOrderBernoulli_def, range_one, sum_singleton, Nat.sub_self,
-    _root_.higherOrderBernoulli_zero_right, Nat.choose_zero_right, Nat.cast_one, mul_one,
-    monomial_zero_left, map_one]
+  simp [Polynomial.higherOrderBernoulli_def]
 
 /-- At index $n = 1$, $B_1^{(\alpha)} = -\alpha / 2$ for every order $\alpha \in \mathbb{N}$. -/
 @[simp, grind =]
 theorem higherOrderBernoulli_one_right (α : ℕ) :
     higherOrderBernoulli α 1 = -(α : ℚ) / 2 := by
   rw [higherOrderBernoulli_def, Nat.factorial_one, Nat.cast_one, one_mul]
+  have h0 : PowerSeries.constantCoeff (bernoulliPowerSeries ℚ) = 1 := by
+    simp [bernoulliPowerSeries]
+  have h1 : PowerSeries.coeff 1 (bernoulliPowerSeries ℚ) = -(1 : ℚ) / 2 := by
+    simp [bernoulliPowerSeries, bernoulli_one]
+    ring
   induction α with
   | zero => simp
   | succ α ih =>
-    rw [pow_succ, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      sum_range_succ, sum_range_one, ih]
-    have h0 : PowerSeries.coeff 0 (bernoulliPowerSeries ℚ ^ α) = 1 := by
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, map_pow, constantCoeff_bernoulliPowerSeries,
-        one_pow]
-    have hb0 : PowerSeries.coeff 0 (bernoulliPowerSeries ℚ) = 1 := by
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_bernoulliPowerSeries]
-    have hb1 : PowerSeries.coeff 1 (bernoulliPowerSeries ℚ) = -1 / 2 := by
-      rw [bernoulliPowerSeries, PowerSeries.coeff_mk]; norm_num
-    rw [h0, Nat.sub_zero, Nat.sub_self, hb1, hb0]
-    push_cast; ring
+    rw [pow_succ, PowerSeries.coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun i j ↦ PowerSeries.coeff i (bernoulliPowerSeries ℚ ^ α) *
+          PowerSeries.coeff j (bernoulliPowerSeries ℚ)),
+      Finset.sum_range_succ, Finset.sum_range_one]
+    simp only [Nat.sub_zero, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, map_pow,
+      h0, one_pow, one_mul, mul_one, ih, h1]
+    push_cast
+    ring
 
 /-- At degree $n = 1$, $B_1^{(\alpha)}(X) = X - \alpha / 2$ in $\mathbb{Q}[X]$. -/
 @[simp, grind =]
 theorem Polynomial.higherOrderBernoulli_one_right (α : ℕ) :
     Polynomial.higherOrderBernoulli α 1 = Polynomial.X - Polynomial.C ((α : ℚ) / 2) := by
-  rw [Polynomial.higherOrderBernoulli_def, sum_range_succ, sum_range_one]
+  rw [Polynomial.higherOrderBernoulli_def, Finset.sum_range_succ, Finset.sum_range_one]
   simp only [Nat.sub_zero, Nat.sub_self, _root_.higherOrderBernoulli_zero_right,
     _root_.higherOrderBernoulli_one_right, Nat.choose_zero_right, Nat.choose_self, Nat.cast_one,
-    mul_one, ← C_mul_X_pow_eq_monomial, pow_one, pow_zero, map_one, one_mul]
-  rw [neg_div, map_neg, sub_eq_add_neg]
-
-/-- Rational evaluation at $0$: $B_n^{(\alpha)}(0) = B_n^{(\alpha)}$. -/
-@[simp, grind =]
-theorem Polynomial.eval_zero_higherOrderBernoulli (α n : ℕ) :
-    (Polynomial.higherOrderBernoulli α n).eval 0 = _root_.higherOrderBernoulli α n := by
-  rw [← coeff_zero_eq_eval_zero, Polynomial.coeff_higherOrderBernoulli,
-    ite_eq_left (Nat.zero_le n), Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
+    mul_one, ← Polynomial.C_mul_X_pow_eq_monomial, pow_one, pow_zero, map_one, one_mul, neg_div,
+    map_neg, sub_eq_add_neg]
 
 /-- Evaluation at $0 \in R$ in any commutative $\mathbb{Q}$-algebra $R$:
 $B_n^{(\alpha)}(0) = B_n^{(\alpha)}$. -/
@@ -268,7 +214,20 @@ theorem Polynomial.aeval_higherOrderBernoulli_zero {R : Type*} [CommRing R] [Alg
     (α n : ℕ) :
     Polynomial.aeval (0 : R) (Polynomial.higherOrderBernoulli α n) =
       algebraMap ℚ R (_root_.higherOrderBernoulli α n) := by
-  rw [← eval_map_algebraMap, Polynomial.eval_zero_map, Polynomial.eval_zero_higherOrderBernoulli]
+  rw [Polynomial.aeval_higherOrderBernoulli, Finset.sum_eq_single n]
+  · simp
+  · intro l hl hne
+    have hlt : l < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)) hne
+    rw [zero_pow (Nat.sub_ne_zero_of_lt hlt), mul_zero]
+  · intro hn; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self n)) hn
+
+/-- Rational evaluation at $0$: $B_n^{(\alpha)}(0) = B_n^{(\alpha)}$. -/
+@[simp, grind =]
+theorem Polynomial.eval_zero_higherOrderBernoulli (α n : ℕ) :
+    (Polynomial.higherOrderBernoulli α n).eval 0 = _root_.higherOrderBernoulli α n := by
+  have h := Polynomial.aeval_higherOrderBernoulli_zero (R := ℚ) α n
+  simpa only [Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id,
+    RingHom.id_apply] using h
 
 end HigherOrderBernoulliDefs
 
@@ -411,14 +370,17 @@ section GeneratingSeries
 $\mathcal{B}^{(\alpha)}(X) = \sum_{n=0}^{\infty} \frac{B_n^{(\alpha)}}{n!} X^n \in
 R\llbracket X \rrbracket$ of higher-order Bernoulli numbers over a commutative
 $\mathbb{Q}$-algebra $R$. -/
+@[expose]
 noncomputable def higherOrderBernoulli (R : Type*) [CommRing R] [Algebra ℚ R] (α : ℕ) : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ algebraMap ℚ R (_root_.higherOrderBernoulli α n / (n.factorial : ℚ))
+  PowerSeries.mk fun n ↦
+    algebraMap ℚ R (_root_.higherOrderBernoulli α n / (n.factorial : ℚ))
 
 /-- Definitional formula for `PowerSeries.higherOrderBernoulli`. -/
 theorem higherOrderBernoulli_def {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) :
     higherOrderBernoulli R α =
       PowerSeries.mk fun n ↦
-        algebraMap ℚ R (_root_.higherOrderBernoulli α n / (n.factorial : ℚ)) := rfl
+        algebraMap ℚ R (_root_.higherOrderBernoulli α n / (n.factorial : ℚ)) :=
+  rfl
 
 /-- Coefficient of $X^n$ in `PowerSeries.higherOrderBernoulli R α`. -/
 @[simp, grind =]
@@ -431,18 +393,19 @@ theorem coeff_higherOrderBernoulli {R : Type*} [CommRing R] [Algebra ℚ R] (α 
 @[simp, grind =]
 theorem constantCoeff_higherOrderBernoulli {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) :
     constantCoeff (higherOrderBernoulli R α) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_higherOrderBernoulli,
-    _root_.higherOrderBernoulli_zero_right, Nat.factorial_zero, Nat.cast_one, div_one, map_one]
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_higherOrderBernoulli]
+  simp
 
 /-- In $R\llbracket X \rrbracket$, `PowerSeries.higherOrderBernoulli R α` equals the $\alpha$-th
 power `bernoulliPowerSeries R ^ α`. -/
 theorem higherOrderBernoulli_eq_pow {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) :
     higherOrderBernoulli R α = bernoulliPowerSeries R ^ α := by
   have hmap : map (algebraMap ℚ R) (bernoulliPowerSeries ℚ) = bernoulliPowerSeries R := by
-    ext n; simp [bernoulliPowerSeries]
+    ext n
+    simp [bernoulliPowerSeries]
   ext n
-  rw [coeff_higherOrderBernoulli, _root_.higherOrderBernoulli_div_factorial, ← coeff_map, map_pow,
-    hmap]
+  rw [coeff_higherOrderBernoulli, _root_.higherOrderBernoulli_div_factorial, ← coeff_map,
+    map_pow, hmap]
 
 /-- Ring homomorphisms between commutative $\mathbb{Q}$-algebras preserve
 `PowerSeries.higherOrderBernoulli`. -/
@@ -456,16 +419,11 @@ theorem map_higherOrderBernoulli {R S : Type*} [CommRing R] [Algebra ℚ R]
 /-- Formal exponential generating series
 $\mathcal{B}^{(\alpha)}(x, X) = \sum_{n=0}^{\infty} B_n^{(\alpha)}(x) \frac{X^n}{n!} \in
 R\llbracket X \rrbracket$ of higher-order Bernoulli polynomials evaluated at $x \in R$. -/
+@[expose]
 noncomputable def higherOrderBernoulliPoly {R : Type*} [CommRing R] [Algebra ℚ R]
     (α : ℕ) (x : R) : R⟦X⟧ :=
   PowerSeries.mk fun n ↦
     (n.factorial : ℚ)⁻¹ • Polynomial.aeval x (Polynomial.higherOrderBernoulli α n)
-
-/-- Definitional formula for `PowerSeries.higherOrderBernoulliPoly`. -/
-theorem higherOrderBernoulliPoly_def {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) (x : R) :
-    higherOrderBernoulliPoly α x =
-      PowerSeries.mk fun n ↦
-        (n.factorial : ℚ)⁻¹ • Polynomial.aeval x (Polynomial.higherOrderBernoulli α n) := rfl
 
 /-- Coefficient of $X^n$ in `PowerSeries.higherOrderBernoulliPoly α x`. -/
 @[simp, grind =]
@@ -475,13 +433,20 @@ theorem coeff_higherOrderBernoulliPoly {R : Type*} [CommRing R] [Algebra ℚ R]
       (n.factorial : ℚ)⁻¹ • Polynomial.aeval x (Polynomial.higherOrderBernoulli α n) :=
   coeff_mk _ _
 
+/-- Definitional formula for `PowerSeries.higherOrderBernoulliPoly`. -/
+theorem higherOrderBernoulliPoly_def {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) (x : R) :
+    higherOrderBernoulliPoly α x =
+      PowerSeries.mk fun n ↦
+        (n.factorial : ℚ)⁻¹ • Polynomial.aeval x (Polynomial.higherOrderBernoulli α n) :=
+  rfl
+
 /-- Constant term of `PowerSeries.higherOrderBernoulliPoly α x`. -/
 @[simp, grind =]
 theorem constantCoeff_higherOrderBernoulliPoly {R : Type*} [CommRing R] [Algebra ℚ R]
     (α : ℕ) (x : R) :
     constantCoeff (higherOrderBernoulliPoly α x) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_higherOrderBernoulliPoly, Nat.factorial_zero,
-    Nat.cast_one, inv_one, one_smul, Polynomial.higherOrderBernoulli_zero_right, map_one]
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_higherOrderBernoulliPoly]
+  simp
 
 /-- Exponential factorization
 $\mathcal{B}^{(\alpha)}(x, X) = B_R(X)^{\alpha} \exp(x X)$ in $R\llbracket X \rrbracket$ over any
@@ -490,26 +455,42 @@ theorem higherOrderBernoulliPoly_eq_pow_mul_rescale_exp {R : Type*} [CommRing R]
     (α : ℕ) (x : R) :
     higherOrderBernoulliPoly α x =
       bernoulliPowerSeries R ^ α * PowerSeries.rescale x (PowerSeries.exp R) := by
-  rw [← higherOrderBernoulli_eq_pow (R := R) α]
+  rw [← higherOrderBernoulli_eq_pow]
   ext n
-  rw [coeff_higherOrderBernoulliPoly, Polynomial.aeval_higherOrderBernoulli, Algebra.smul_def,
-    Finset.mul_sum, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [coeff_higherOrderBernoulliPoly, coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ coeff i (higherOrderBernoulli R α) * coeff j (PowerSeries.rescale x (exp R))),
+    Polynomial.aeval_higherOrderBernoulli, Finset.smul_sum]
   refine Finset.sum_congr rfl fun l hl ↦ ?_
-  have hle : l ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
-  rw [coeff_higherOrderBernoulli, coeff_rescale, coeff_exp]
-  have hrat :
-      (n.factorial : ℚ)⁻¹ * ((n.choose l : ℚ) * _root_.higherOrderBernoulli α l) =
-        (_root_.higherOrderBernoulli α l / (l.factorial : ℚ)) *
-          (1 / ((n - l).factorial : ℚ)) := by
+  have hln : l ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
+  rw [coeff_higherOrderBernoulli, coeff_rescale, coeff_exp, Algebra.smul_def,
+    ← map_natCast (algebraMap ℚ R) (n.choose l)]
+  have hrat : (n.factorial : ℚ)⁻¹ * (n.choose l : ℚ) =
+      (l.factorial : ℚ)⁻¹ * (1 / ((n - l).factorial : ℚ)) := by
     have hch : (n.choose l : ℚ) * (l.factorial : ℚ) * ((n - l).factorial : ℚ) =
-        (n.factorial : ℚ) := mod_cast Nat.choose_mul_factorial_mul_factorial hle
-    field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n),
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero l),
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - l))]
-    rw [← hch]; ring
-  have hmap := congrArg (algebraMap ℚ R) hrat
-  rw [map_mul, map_mul, map_natCast, map_mul] at hmap
-  linear_combination x ^ (n - l) * hmap
+        (n.factorial : ℚ) := by
+      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hln
+    have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+    have hl0 : (l.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero l)
+    have hnl0 : ((n - l).factorial : ℚ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - l))
+    field_simp [hn0, hl0, hnl0]
+    linarith
+  rw [show algebraMap ℚ R (_root_.higherOrderBernoulli α l / (l.factorial : ℚ)) =
+      algebraMap ℚ R (l.factorial : ℚ)⁻¹ * algebraMap ℚ R (_root_.higherOrderBernoulli α l) by
+    rw [← map_mul, inv_mul_eq_div]]
+  calc
+    algebraMap ℚ R (n.factorial : ℚ)⁻¹ *
+        (algebraMap ℚ R (n.choose l : ℚ) * algebraMap ℚ R (_root_.higherOrderBernoulli α l) *
+          x ^ (n - l))
+        = algebraMap ℚ R ((n.factorial : ℚ)⁻¹ * (n.choose l : ℚ)) *
+            algebraMap ℚ R (_root_.higherOrderBernoulli α l) * x ^ (n - l) := by
+          rw [map_mul]; ring
+    _ = algebraMap ℚ R ((l.factorial : ℚ)⁻¹ * (1 / ((n - l).factorial : ℚ))) *
+          algebraMap ℚ R (_root_.higherOrderBernoulli α l) * x ^ (n - l) := by rw [hrat]
+    _ = algebraMap ℚ R (l.factorial : ℚ)⁻¹ * algebraMap ℚ R (_root_.higherOrderBernoulli α l) *
+          (x ^ (n - l) * algebraMap ℚ R (1 / ((n - l).factorial : ℚ))) := by
+          rw [map_mul]; ring
 
 /-- At $x = 0$, `PowerSeries.higherOrderBernoulliPoly α 0` coincides with
 `PowerSeries.higherOrderBernoulli R α`. -/
@@ -517,8 +498,8 @@ theorem higherOrderBernoulliPoly_eq_pow_mul_rescale_exp {R : Type*} [CommRing R]
 theorem higherOrderBernoulliPoly_zero {R : Type*} [CommRing R] [Algebra ℚ R] (α : ℕ) :
     higherOrderBernoulliPoly α (0 : R) = higherOrderBernoulli R α := by
   ext n
-  rw [coeff_higherOrderBernoulliPoly, Polynomial.aeval_higherOrderBernoulli_zero,
-    coeff_higherOrderBernoulli, Algebra.smul_def, ← map_mul, inv_mul_eq_div]
+  rw [coeff_higherOrderBernoulliPoly, coeff_higherOrderBernoulli,
+    Polynomial.aeval_higherOrderBernoulli_zero, Algebra.smul_def, ← map_mul, inv_mul_eq_div]
 
 /-- Ring homomorphisms between commutative $\mathbb{Q}$-algebras intertwine
 `PowerSeries.higherOrderBernoulliPoly`. -/
@@ -527,11 +508,9 @@ theorem map_higherOrderBernoulliPoly {R S : Type*} [CommRing R] [Algebra ℚ R]
     [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : ℕ) (x : R) :
     map f (higherOrderBernoulliPoly α x) = higherOrderBernoulliPoly α (f x) := by
   ext n
-  have hcomp : f.comp (algebraMap ℚ R) = algebraMap ℚ S :=
-    RingHom.ext (RingHom.map_rat_algebraMap f)
-  rw [coeff_map, coeff_higherOrderBernoulliPoly, coeff_higherOrderBernoulliPoly,
-    Algebra.smul_def, Algebra.smul_def, map_mul, RingHom.map_rat_algebraMap,
-    Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.hom_eval₂, hcomp]
+  simp only [coeff_map, coeff_higherOrderBernoulliPoly, Algebra.smul_def, map_mul,
+    RingHom.map_rat_algebraMap, Polynomial.aeval_higherOrderBernoulli, map_sum, map_natCast,
+    map_pow]
 
 end GeneratingSeries
 
@@ -549,34 +528,38 @@ theorem Polynomial.aeval_higherOrderBernoulli_add_order {R : Type*} [CommRing R]
       ∑ l ∈ Finset.range (n + 1),
         (n.choose l : R) * Polynomial.aeval x (Polynomial.higherOrderBernoulli α l) *
           Polynomial.aeval y (Polynomial.higherOrderBernoulli β (n - l)) := by
-  have hps : PowerSeries.higherOrderBernoulliPoly (α + β) (x + y) =
+  have hseries : PowerSeries.higherOrderBernoulliPoly (α + β) (x + y) =
       PowerSeries.higherOrderBernoulliPoly α x * PowerSeries.higherOrderBernoulliPoly β y := by
     rw [PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
       PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
-      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp, pow_add,
-      ← PowerSeries.exp_mul_exp_eq_exp_add]
+      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
+      pow_add, ← PowerSeries.exp_mul_exp_eq_exp_add x y]
     ring
-  have hc := congrArg (fun F : R⟦X⟧ ↦ (n.factorial : ℚ) • PowerSeries.coeff n F) hps
-  have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [PowerSeries.coeff_higherOrderBernoulliPoly, smul_inv_smul₀ hn0, PowerSeries.coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.smul_sum] at hc
+  have hc := congrArg (fun F ↦ (n.factorial : ℚ) • PowerSeries.coeff n F) hseries
+  rw [PowerSeries.coeff_higherOrderBernoulliPoly,
+    smul_inv_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)),
+    PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ PowerSeries.coeff i (PowerSeries.higherOrderBernoulliPoly α x) *
+        PowerSeries.coeff j (PowerSeries.higherOrderBernoulliPoly β y)),
+    Finset.smul_sum] at hc
   rw [hc]
-  refine sum_congr rfl fun l hl ↦ ?_
-  have hle : l ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hl)
+  refine Finset.sum_congr rfl fun l hl ↦ ?_
+  have hln : l ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
   rw [PowerSeries.coeff_higherOrderBernoulliPoly, PowerSeries.coeff_higherOrderBernoulliPoly,
-    Algebra.smul_def, Algebra.smul_def, Algebra.smul_def, map_natCast]
-  have hrat :
-      (n.factorial : ℚ) * (l.factorial : ℚ)⁻¹ * ((n - l).factorial : ℚ)⁻¹ = (n.choose l : ℚ) := by
+    smul_mul_assoc, mul_smul_comm, smul_smul, smul_smul]
+  have hrat : (n.factorial : ℚ) * (l.factorial : ℚ)⁻¹ * ((n - l).factorial : ℚ)⁻¹ =
+      (n.choose l : ℚ) := by
     have hch : (n.choose l : ℚ) * (l.factorial : ℚ) * ((n - l).factorial : ℚ) =
-        (n.factorial : ℚ) := mod_cast Nat.choose_mul_factorial_mul_factorial hle
-    field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero l),
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - l))]
+        (n.factorial : ℚ) := by
+      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hln
+    have hl0 : (l.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero l)
+    have hnl0 : ((n - l).factorial : ℚ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - l))
+    field_simp [hl0, hnl0]
     linarith
-  have hmap := congrArg (algebraMap ℚ R) hrat
-  rw [map_mul, map_mul, map_natCast, map_natCast] at hmap
-  linear_combination
-    Polynomial.aeval x (Polynomial.higherOrderBernoulli α l) *
-      Polynomial.aeval y (Polynomial.higherOrderBernoulli β (n - l)) * hmap
+  rw [hrat, Algebra.smul_def, map_natCast]
+  ring
 
 /-- Order-addition binomial convolution for higher-order Bernoulli numbers:
 $B_n^{(\alpha + \beta)} = \sum_{l=0}^n \binom{n}{l} B_l^{(\alpha)} B_{n-l}^{(\beta)}$. -/
@@ -603,28 +586,36 @@ theorem Polynomial.higherOrderBernoulli_comp_X_add_C (α n : ℕ) (y : ℚ) :
     (Polynomial.higherOrderBernoulli α n).comp (Polynomial.X + Polynomial.C y) =
       ∑ l ∈ Finset.range (n + 1),
         Polynomial.C ((n.choose l : ℚ) * y ^ (n - l)) * Polynomial.higherOrderBernoulli α l := by
-  apply Polynomial.funext; intro x
-  have h := Polynomial.aeval_higherOrderBernoulli_add (R := ℚ) α n x y
-  simp only [aeval_def, Algebra.algebraMap_self, eval₂_id, eval_comp, eval_add, eval_X, eval_C,
-    eval_finsetSum, eval_mul] at h ⊢
+  apply Polynomial.funext
+  intro q
+  simp only [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C,
+    Polynomial.eval_finsetSum, Polynomial.eval_mul]
+  have h := Polynomial.aeval_higherOrderBernoulli_add (R := ℚ) α n q y
+  simp only [Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id] at h
   rw [h]
-  exact sum_congr rfl fun _ _ ↦ by ring
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 private lemma rescale_neg_one_bernoulliPowerSeries (R : Type*) [CommRing R] [Algebra ℚ R] :
     PowerSeries.rescale (-1 : R) (bernoulliPowerSeries R) =
       bernoulliPowerSeries R * PowerSeries.exp R := by
-  let G := bernoulliPowerSeries R
-  let E := PowerSeries.exp R
-  have hres := congrArg (PowerSeries.rescale (-1 : R)) (bernoulliPowerSeries_mul_exp_sub_one R)
-  rw [map_mul, map_sub, map_one, PowerSeries.rescale_X, map_neg, map_one] at hres
-  have hexp_inv : E * PowerSeries.rescale (-1 : R) E = 1 := by
-    have h1 := PowerSeries.exp_mul_exp_eq_exp_add (A := R) (1 : R) (-1 : R)
-    simpa [PowerSeries.rescale_one, PowerSeries.rescale_zero] using h1
-  have hmul : PowerSeries.rescale (-1 : R) G * (E - 1) = PowerSeries.X * E := by
-    linear_combination -E * hres + PowerSeries.rescale (-1 : R) G * hexp_inv
+  let G : R⟦X⟧ := bernoulliPowerSeries R
+  let E : R⟦X⟧ := PowerSeries.exp R
+  have h1 : G * (E - 1) = PowerSeries.X := bernoulliPowerSeries_mul_exp_sub_one R
+  have hr := congrArg (PowerSeries.rescale (-1 : R)) h1
+  rw [map_mul, map_sub, map_one, PowerSeries.rescale_X, map_neg, map_one, neg_one_mul] at hr
+  have hEinv : PowerSeries.rescale (-1 : R) E * E = 1 := by
+    have hE := PowerSeries.exp_mul_exp_eq_exp_add (-1 : R) 1
+    simpa only [PowerSeries.rescale_one, RingHom.id_apply, neg_add_cancel,
+      PowerSeries.rescale_zero, RingHom.comp_apply, PowerSeries.constantCoeff_exp, map_one] using hE
+  have hmul : (E - 1) * PowerSeries.rescale (-1 : R) G = PowerSeries.X * E := by
+    have h2 := congrArg (· * E) hr
+    linear_combination -h2 + PowerSeries.rescale (-1 : R) G * hEinv
   rw [← PowerSeries.X_mul_inj]
-  linear_combination G * hmul - PowerSeries.rescale (-1 : R) G *
-    bernoulliPowerSeries_mul_exp_sub_one R
+  calc
+    PowerSeries.X * PowerSeries.rescale (-1 : R) G
+        = G * ((E - 1) * PowerSeries.rescale (-1 : R) G) := by rw [← h1, mul_assoc]
+    _ = G * (PowerSeries.X * E) := by rw [hmul]
+    _ = PowerSeries.X * (G * E) := by ring
 
 /-- Reflection symmetry of higher-order Bernoulli polynomials over any commutative
 $\mathbb{Q}$-algebra $R$: $B_n^{(\alpha)}(\alpha - x) = (-1)^n B_n^{(\alpha)}(x)$. -/
@@ -632,25 +623,39 @@ theorem Polynomial.aeval_higherOrderBernoulli_sub {R : Type*} [CommRing R] [Alge
     (α n : ℕ) (x : R) :
     Polynomial.aeval ((α : R) - x) (Polynomial.higherOrderBernoulli α n) =
       (-1 : R) ^ n * Polynomial.aeval x (Polynomial.higherOrderBernoulli α n) := by
-  have hps : PowerSeries.higherOrderBernoulliPoly α ((α : R) - x) =
-      PowerSeries.rescale (-1 : R) (PowerSeries.higherOrderBernoulliPoly α x) := by
+  have hE_pow : PowerSeries.exp R ^ α = PowerSeries.rescale (α : R) (PowerSeries.exp R) := by
+    induction α with
+    | zero =>
+      rw [pow_zero, Nat.cast_zero, PowerSeries.rescale_zero, RingHom.comp_apply,
+        PowerSeries.constantCoeff_exp, map_one]
+    | succ α ih =>
+      rw [pow_succ, ih]
+      have hadd := PowerSeries.exp_mul_exp_eq_exp_add (α : R) 1
+      simpa only [PowerSeries.rescale_one, RingHom.id_apply, Nat.cast_succ] using hadd
+  have hseries : PowerSeries.rescale (-1 : R) (PowerSeries.higherOrderBernoulliPoly α x) =
+      PowerSeries.higherOrderBernoulliPoly α ((α : R) - x) := by
     rw [PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
-      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp, map_mul, map_pow,
-      rescale_neg_one_bernoulliPowerSeries, mul_pow, PowerSeries.rescale_rescale, mul_neg, mul_one,
-      mul_assoc, PowerSeries.exp_pow_eq_rescale_exp, PowerSeries.exp_mul_exp_eq_exp_add,
-      sub_eq_add_neg]
-  have hc := congrArg (fun F : R⟦X⟧ ↦ (n.factorial : ℚ) • PowerSeries.coeff n F) hps
-  have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  simpa [PowerSeries.coeff_rescale, PowerSeries.coeff_higherOrderBernoulliPoly,
-    smul_inv_smul₀ hn0, mul_smul_comm] using hc
+      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
+      map_mul, map_pow, rescale_neg_one_bernoulliPowerSeries, mul_pow, hE_pow,
+      ← RingHom.comp_apply, ← PowerSeries.rescale_mul, mul_neg_one, mul_assoc,
+      PowerSeries.exp_mul_exp_eq_exp_add, ← sub_eq_add_neg]
+  have hc := congrArg (fun F ↦ (n.factorial : ℚ) • PowerSeries.coeff n F) hseries
+  rw [PowerSeries.coeff_rescale, PowerSeries.coeff_higherOrderBernoulliPoly,
+    PowerSeries.coeff_higherOrderBernoulliPoly, mul_smul_comm,
+    smul_inv_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)),
+    smul_inv_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))] at hc
+  exact hc.symm
 
 /-- Polynomial reflection symmetry in $\mathbb{Q}[X]$:
 $B_n^{(\alpha)}(\alpha - X) = (-1)^n B_n^{(\alpha)}(X)$. -/
 theorem Polynomial.higherOrderBernoulli_comp_C_sub_X (α n : ℕ) :
     (Polynomial.higherOrderBernoulli α n).comp (Polynomial.C (α : ℚ) - Polynomial.X) =
       (-1) ^ n * Polynomial.higherOrderBernoulli α n := by
-  apply Polynomial.funext; intro q
-  simpa [eval_comp] using Polynomial.aeval_higherOrderBernoulli_sub (R := ℚ) α n q
+  apply Polynomial.funext
+  intro q
+  simp only [Polynomial.eval_comp, Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X,
+    Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_neg, Polynomial.eval_one]
+  simpa [Polynomial.aeval_def] using Polynomial.aeval_higherOrderBernoulli_sub (R := ℚ) α n q
 
 /-- Shifted reflection identity over any commutative $\mathbb{Q}$-algebra $R$:
 $B_n^{(\alpha)}(x + \alpha) = (-1)^n B_n^{(\alpha)}(-x)$. -/
@@ -668,39 +673,38 @@ theorem Polynomial.higherOrderBernoulli_succ_comp_X_add_one_sub (α n : ℕ) :
     (Polynomial.higherOrderBernoulli (α + 1) n).comp (Polynomial.X + 1) -
       Polynomial.higherOrderBernoulli (α + 1) n =
       if n = 0 then 0 else Polynomial.C (n : ℚ) * Polynomial.higherOrderBernoulli α (n - 1) := by
-  apply Polynomial.funext; intro q
-  have hps : PowerSeries.higherOrderBernoulliPoly (α + 1) (q + 1) -
+  apply Polynomial.funext
+  intro q
+  have hseries : PowerSeries.higherOrderBernoulliPoly (α + 1) (q + 1) -
       PowerSeries.higherOrderBernoulliPoly (α + 1) q =
       PowerSeries.X * PowerSeries.higherOrderBernoulliPoly α q := by
     rw [PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
       PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
-      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp, pow_succ,
-      ← PowerSeries.exp_mul_exp_eq_exp_add q 1, PowerSeries.rescale_one, RingHom.id_apply]
-    calc
-      bernoulliPowerSeries ℚ ^ α * bernoulliPowerSeries ℚ *
-          (PowerSeries.rescale q (PowerSeries.exp ℚ) * PowerSeries.exp ℚ) -
-        bernoulliPowerSeries ℚ ^ α * bernoulliPowerSeries ℚ *
-          PowerSeries.rescale q (PowerSeries.exp ℚ) =
-        bernoulliPowerSeries ℚ ^ α *
-          (bernoulliPowerSeries ℚ * (PowerSeries.exp ℚ - 1)) *
-          PowerSeries.rescale q (PowerSeries.exp ℚ) := by ring
-      _ = PowerSeries.X *
-            (bernoulliPowerSeries ℚ ^ α * PowerSeries.rescale q (PowerSeries.exp ℚ)) := by
-          rw [bernoulliPowerSeries_mul_exp_sub_one]; ring
+      PowerSeries.higherOrderBernoulliPoly_eq_pow_mul_rescale_exp,
+      ← PowerSeries.exp_mul_exp_eq_exp_add q 1, PowerSeries.rescale_one, RingHom.id_apply,
+      pow_succ]
+    have h1 : bernoulliPowerSeries ℚ * (PowerSeries.exp ℚ - 1) = PowerSeries.X :=
+      bernoulliPowerSeries_mul_exp_sub_one ℚ
+    linear_combination
+      (bernoulliPowerSeries ℚ ^ α * PowerSeries.rescale q (PowerSeries.exp ℚ)) * h1
+  have hc := congrArg (fun F ↦ (n.factorial : ℚ) • PowerSeries.coeff n F) hseries
+  rw [map_sub, PowerSeries.coeff_higherOrderBernoulliPoly,
+    PowerSeries.coeff_higherOrderBernoulliPoly, smul_sub,
+    smul_inv_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)),
+    smul_inv_smul₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))] at hc
+  simp only [Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id] at hc
+  simp only [Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X,
+    Polynomial.eval_one]
+  rw [hc]
   cases n with
   | zero => simp
   | succ m =>
-    have hc := congrArg (fun F : ℚ⟦X⟧ ↦ ((m + 1).factorial : ℚ) * PowerSeries.coeff (m + 1) F) hps
-    have hm1 : ((m + 1).factorial : ℚ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (m + 1))
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Polynomial.eval_mul,
+      Polynomial.eval_C, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_higherOrderBernoulliPoly,
+      Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id, smul_eq_mul,
+      Nat.factorial_succ, Nat.cast_mul]
     have hm0 : (m.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-    simp only [map_sub, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_higherOrderBernoulliPoly,
-      smul_eq_mul, aeval_def, Algebra.algebraMap_self, eval₂_id, mul_sub, ← mul_assoc,
-      mul_inv_cancel₀ hm1, one_mul] at hc
-    have hfac : ((m + 1).factorial : ℚ) * (m.factorial : ℚ)⁻¹ = ((m + 1 : ℕ) : ℚ) := by
-      rw [Nat.factorial_succ, Nat.cast_mul, mul_inv_cancel_right₀ hm0]
-    rw [hfac] at hc
-    simpa [eval_comp] using hc
+    field_simp [hm0]
 
 /-- Unit-step forward difference of higher-order Bernoulli polynomials over any commutative
 $\mathbb{Q}$-algebra $R$. -/
@@ -722,17 +726,24 @@ $\mathbb{Q}[X]$. -/
 theorem Polynomial.derivative_higherOrderBernoulli_succ (α n : ℕ) :
     Polynomial.derivative (Polynomial.higherOrderBernoulli α (n + 1)) =
       Polynomial.C ((n + 1 : ℕ) : ℚ) * Polynomial.higherOrderBernoulli α n := by
-  rw [Polynomial.higherOrderBernoulli_def, Polynomial.higherOrderBernoulli_def, derivative_sum,
-    sum_range_succ, Nat.sub_self, derivative_monomial, Nat.cast_zero, mul_zero, monomial_zero_right,
-    add_zero, Finset.mul_sum]
-  refine sum_congr rfl fun l hl ↦ ?_
-  have hle : l ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hl)
-  rw [derivative_monomial, C_mul_monomial, show n + 1 - l - 1 = n - l by omega]
+  rw [Polynomial.higherOrderBernoulli_eq_sum_monomial,
+    Polynomial.higherOrderBernoulli_eq_sum_monomial, map_sum, Finset.mul_sum,
+    Finset.sum_range_succ']
+  simp only [Polynomial.derivative_monomial, Nat.cast_zero, mul_zero,
+    Polynomial.monomial_zero_right, add_zero]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Nat.add_sub_cancel, Nat.succ_sub_succ, Polynomial.C_mul_monomial]
   congr 1
-  have hch : ((n + 1).choose l : ℚ) * ((n + 1 - l : ℕ) : ℚ) =
-      ((n + 1 : ℕ) : ℚ) * (n.choose l : ℚ) := by
-    exact_mod_cast (Nat.choose_mul_succ_eq n l).symm.trans (mul_comm _ _)
-  linear_combination _root_.higherOrderBernoulli α l * hch
+  have hch : ((n + 1).choose (i + 1) : ℚ) * ((i + 1 : ℕ) : ℚ) =
+      ((n + 1 : ℕ) : ℚ) * (n.choose i : ℚ) := by
+    exact_mod_cast (Nat.add_one_mul_choose_eq n i).symm
+  calc
+    _root_.higherOrderBernoulli α (n - i) * ((n + 1).choose (i + 1) : ℚ) * ((i + 1 : ℕ) : ℚ)
+        = _root_.higherOrderBernoulli α (n - i) *
+            (((n + 1).choose (i + 1) : ℚ) * ((i + 1 : ℕ) : ℚ)) := by ring
+    _ = _root_.higherOrderBernoulli α (n - i) * (((n + 1 : ℕ) : ℚ) * (n.choose i : ℚ)) := by
+          rw [hch]
+    _ = ((n + 1 : ℕ) : ℚ) * (_root_.higherOrderBernoulli α (n - i) * (n.choose i : ℚ)) := by ring
 
 end ConvolutionShiftReflectionCalculus
 
@@ -856,13 +867,15 @@ theorem coeff_eq_coeff_subst_exp_sub_one_mul {R : Type*} [CommRing R] [Algebra �
               rw [pow_succ, mul_pow]; ring
         _ = X ^ n * (bernoulliPowerSeries R * exp R) := by
               rw [bernoulliPowerSeries_mul_exp_sub_one]
+    have hc1 : constantCoeff (bernoulliPowerSeries R) = 1 := by simp [bernoulliPowerSeries]
     rw [hprod, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, coeff_zero_eq_constantCoeff,
-      map_mul, constantCoeff_bernoulliPowerSeries, constantCoeff_exp, mul_one]
+      map_mul, hc1, constantCoeff_exp, mul_one]
   rw [hlow, zero_add, htop, mul_one]
 
 /-- The divided logarithmic formal power series
 $\frac{\log(1 + X)}{X} = \sum_{n=0}^{\infty} \frac{(-1)^n}{n + 1} X^n \in R\llbracket X \rrbracket$
 over a commutative $\mathbb{Q}$-algebra $R$. -/
+@[expose]
 noncomputable def logOverX (R : Type*) [CommRing R] [Algebra ℚ R] : R⟦X⟧ :=
   PowerSeries.mk fun n ↦ algebraMap ℚ R ((-1 : ℚ) ^ n / ((n + 1 : ℕ) : ℚ))
 
@@ -1006,11 +1019,13 @@ theorem higherOrderBernoulli_two_right (α : ℕ) :
   induction α with
   | zero => simp
   | succ α ih =>
-    rw [higherOrderBernoulli_add_order α 1 2, sum_range_succ, sum_range_succ, sum_range_one]
-    simp only [Nat.sub_zero, Nat.sub_self, show 2 - 1 = 1 from rfl, Nat.choose_zero_right,
-      Nat.choose_one_right, Nat.choose_self, higherOrderBernoulli_zero_right,
-      higherOrderBernoulli_one_right, higherOrderBernoulli_one_left, ih, _root_.bernoulli_two]
-    norm_num; ring
+    rw [higherOrderBernoulli_add_order α 1 2, Finset.sum_range_succ, Finset.sum_range_succ,
+      Finset.sum_range_one]
+    simp only [Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self, Nat.sub_zero,
+      Nat.sub_self, show 2 - 1 = 1 from rfl, higherOrderBernoulli_zero_right,
+      higherOrderBernoulli_one_right, ih, higherOrderBernoulli_one_left, bernoulli_two]
+    push_cast
+    ring
 
 /-- Closed-form cubic formula for index $n = 3$ across all orders $\alpha \in \mathbb{N}$:
 $B_3^{(\alpha)} = -\frac{\alpha^2(\alpha - 1)}{8}$. -/
@@ -1019,16 +1034,15 @@ theorem higherOrderBernoulli_three_right (α : ℕ) :
   induction α with
   | zero => simp
   | succ α ih =>
-    rw [higherOrderBernoulli_add_order α 1 3, sum_range_succ, sum_range_succ, sum_range_succ,
-      sum_range_one]
-    have hb3 : _root_.bernoulli 3 = 0 :=
-      _root_.bernoulli_eq_zero_of_odd (by decide) (by decide)
-    simp only [Nat.sub_zero, Nat.sub_self, show 3 - 1 = 2 from rfl, show 3 - 2 = 1 from rfl,
-      Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self,
-      show Nat.choose 3 2 = 3 by decide, higherOrderBernoulli_zero_right,
-      higherOrderBernoulli_one_right, higherOrderBernoulli_two_right,
-      higherOrderBernoulli_one_left, ih, hb3]
-    norm_num; ring
+    rw [higherOrderBernoulli_add_order α 1 3, Finset.sum_range_succ, Finset.sum_range_succ,
+      Finset.sum_range_succ, Finset.sum_range_one]
+    simp only [Nat.choose_zero_right, Nat.choose_one_right, Nat.choose_self,
+      show Nat.choose 3 2 = 3 by decide, Nat.sub_zero, Nat.sub_self,
+      show 3 - 1 = 2 from rfl, show 3 - 2 = 1 from rfl,
+      higherOrderBernoulli_zero_right, higherOrderBernoulli_one_right,
+      higherOrderBernoulli_two_right, ih, higherOrderBernoulli_one_left, bernoulli_three]
+    push_cast
+    ring
 
 /-- Concrete benchmark evaluation $B_2^{(2)} = 5 / 6$. -/
 theorem higherOrderBernoulli_two_two : higherOrderBernoulli 2 2 = 5 / 6 := by

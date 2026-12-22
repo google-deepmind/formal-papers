@@ -35,6 +35,11 @@ probability spaces $(\Omega, P)$:
 * `ProbabilityTheory.mem_subdifferential_divConjugate_of_hasDerivAt`
 * `ProbabilityTheory.fDivRisk_eq_dual_of_characterizingEq`
 * `ProbabilityTheory.fDivRisk_eq_primal_formula_of_characterizingEq`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +283,7 @@ private lemma primal_seq_limit_data {P : Measure Ω} [IsProbabilityMeasure P] {�
       ∫⁻ ω, divPerspective φ₀ tStar (X₀ ω - mStar) ∂P ≤
         ENNReal.ofReal (r - ∫ ω, X₀ ω ∂P - tStar * δ) := by
   have hex_seq : ∀ k : ℕ, ∃ (t : {t : ℝ // 0 < t}) (μ : ℝ),
-      fDivRiskObj P φ₀ δ X₀ t.1 μ < ((r + 1 / ((k : ℝ) + 1) : ℝ) : EReal) := fun k ↦ by
+      fDivRiskObj P φ₀ δ X₀ t.val μ < ((r + 1 / ((k : ℝ) + 1) : ℝ) : EReal) := fun k ↦ by
     have hlt : fDivRisk P φ₀ δ X₀ < ((r + 1 / ((k : ℝ) + 1) : ℝ) : EReal) := by
       rw [hrisk₀, EReal.coe_lt_coe_iff]
       linarith [show (0 : ℝ) < 1 / ((k : ℝ) + 1) by positivity]
@@ -287,9 +292,9 @@ private lemma primal_seq_limit_data {P : Measure Ω} [IsProbabilityMeasure P] {�
     obtain ⟨μ, hμ⟩ := iInf_lt_iff.mp ht
     exact ⟨t, μ, hμ⟩
   choose tk₀ μk hk_lt using hex_seq
-  let tk : ℕ → ℝ := fun k ↦ (tk₀ k).1
+  let tk : ℕ → ℝ := fun k ↦ (tk₀ k).val
   let mk : ℕ → ℝ := fun k ↦ tk k * μk k
-  have htk_pos : ∀ k, 0 < tk k := fun k ↦ (tk₀ k).2
+  have htk_pos : ∀ k, 0 < tk k := fun k ↦ (tk₀ k).property
   let B_real : ℝ := r + 1 - ∫ ω, X₀ ω ∂P
   have hB_pos : 0 < B_real := by dsimp only [B_real]; linarith [hint_le_r]
   let M_t : ℝ := B_real / δ

@@ -96,6 +96,11 @@ in an $L$-module $V$ over an arbitrary commutative ring $R$:
   `LieModule.iSup_weightSpace_eq_top_of_isLieAbelian_of_complementedLattice`,
   `LieModule.IsDeltaDerivation.exists_add_inner_of_isLieAbelian_of_isInternal_isIrreducible`,
   `LieModule.IsDeltaDerivation.exists_add_inner_of_isLieAbelian_of_complementedLattice`.
+
+## References
+
+* Arezoo Zohrabi, Pasha Zusmanovich, *A $\delta$-first Whitehead Lemma*, arXiv:2211.06645 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,8 +217,8 @@ variable (R L) in
 def deltaDerivationSubmoduleSelfEquiv (δ : R) :
     LieModule.deltaDerivationSubmodule R L L δ ≃ₗ[R]
       LieAlgebra.deltaDerivationSubmodule R L δ where
-  toFun D := ⟨D.1, isDeltaDerivation_self_iff_lieAlgebra.mp D.2⟩
-  invFun D := ⟨D.1, isDeltaDerivation_self_iff_lieAlgebra.mpr D.2⟩
+  toFun D := ⟨D.val, isDeltaDerivation_self_iff_lieAlgebra.mp D.property⟩
+  invFun D := ⟨D.val, isDeltaDerivation_self_iff_lieAlgebra.mpr D.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -223,13 +228,13 @@ def deltaDerivationSubmoduleSelfEquiv (δ : R) :
 @[simp, grind =]
 theorem deltaDerivationSubmoduleSelfEquiv_apply (δ : R)
     (D : LieModule.deltaDerivationSubmodule R L L δ) (x : L) :
-    (deltaDerivationSubmoduleSelfEquiv R L δ D : L →ₗ[R] L) x = D.1 x := rfl
+    (deltaDerivationSubmoduleSelfEquiv R L δ D : L →ₗ[R] L) x = D.val x := rfl
 
 /-- Pointwise evaluation of the inverse of `LieModule.deltaDerivationSubmoduleSelfEquiv`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleSelfEquiv_symm_apply (δ : R)
     (D : LieAlgebra.deltaDerivationSubmodule R L δ) (x : L) :
-    ((deltaDerivationSubmoduleSelfEquiv R L δ).symm D : L →ₗ[R] L) x = D.1 x := rfl
+    ((deltaDerivationSubmoduleSelfEquiv R L δ).symm D : L →ₗ[R] L) x = D.val x := rfl
 
 end SelfBridge
 
@@ -276,7 +281,7 @@ variable (R L V) in
 `LieDerivation R L V`. -/
 def deltaDerivationSubmoduleOneEquiv :
     deltaDerivationSubmodule R L V (1 : R) ≃ₗ[R] LieDerivation R L V where
-  toFun D := D.2.toLieDerivation
+  toFun D := D.property.toLieDerivation
   invFun D := ⟨(D : L →ₗ[R] V), isDeltaDerivation_one_of_lieDerivation D⟩
   map_add' _ _ := LieDerivation.ext fun _ ↦ rfl
   map_smul' _ _ := LieDerivation.ext fun _ ↦ rfl
@@ -287,7 +292,7 @@ def deltaDerivationSubmoduleOneEquiv :
 @[simp, grind =]
 theorem deltaDerivationSubmoduleOneEquiv_apply (D : deltaDerivationSubmodule R L V (1 : R))
     (x : L) :
-    deltaDerivationSubmoduleOneEquiv R L V D x = D.1 x := rfl
+    deltaDerivationSubmoduleOneEquiv R L V D x = D.val x := rfl
 
 /-- Pointwise evaluation of the inverse of `LieModule.deltaDerivationSubmoduleOneEquiv`. -/
 @[simp, grind =]
@@ -356,7 +361,7 @@ variable (K L V) in
 finite-dimensional module over a Killing Lie algebra. -/
 theorem surjective_innerDeltaDerivationMap :
     Function.Surjective (innerDeltaDerivationMap K L V) := fun D ↦ by
-  obtain ⟨v, hv⟩ := exists_eq_inner_of_isDeltaDerivation_one D.2
+  obtain ⟨v, hv⟩ := exists_eq_inner_of_isDeltaDerivation_one D.property
   exact ⟨v, Subtype.ext hv.symm⟩
 
 variable (K L V) in
@@ -468,7 +473,7 @@ submodules. -/
 def deltaDerivationSubmoduleMapRange [LieModule R L V] [LieModule R L W]
     (f : V →ₗ⁅R,L⁆ W) (δ : R) :
     deltaDerivationSubmodule R L V δ →ₗ[R] deltaDerivationSubmodule R L W δ where
-  toFun D := ⟨(f : V →ₗ[R] W).comp D.1, D.2.comp_lieModuleHom f⟩
+  toFun D := ⟨(f : V →ₗ[R] W).comp D.val, D.property.comp_lieModuleHom f⟩
   map_add' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ map_add f _ _)
   map_smul' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ map_smul f _ _)
 
@@ -476,7 +481,7 @@ def deltaDerivationSubmoduleMapRange [LieModule R L V] [LieModule R L W]
 @[simp, grind =]
 theorem deltaDerivationSubmoduleMapRange_apply [LieModule R L V] [LieModule R L W]
     (f : V →ₗ⁅R,L⁆ W) (δ : R) (D : deltaDerivationSubmodule R L V δ) (x : L) :
-    (deltaDerivationSubmoduleMapRange f δ D : L →ₗ[R] W) x = f (D.1 x) := rfl
+    (deltaDerivationSubmoduleMapRange f δ D : L →ₗ[R] W) x = f (D.val x) := rfl
 
 /-- An equivalence of Lie modules induces an `R`-linear equivalence on `δ`-derivation
 submodules. -/
@@ -487,20 +492,20 @@ def deltaDerivationSubmoduleCongrRight [LieModule R L V] [LieModule R L W]
   invFun := deltaDerivationSubmoduleMapRange (e.symm : W →ₗ⁅R,L⁆ V) δ
   map_add' := map_add (deltaDerivationSubmoduleMapRange (e : V →ₗ⁅R,L⁆ W) δ)
   map_smul' := map_smul (deltaDerivationSubmoduleMapRange (e : V →ₗ⁅R,L⁆ W) δ)
-  left_inv D := Subtype.ext (LinearMap.ext fun x ↦ e.symm_apply_apply (D.1 x))
-  right_inv D := Subtype.ext (LinearMap.ext fun x ↦ e.apply_symm_apply (D.1 x))
+  left_inv D := Subtype.ext (LinearMap.ext fun x ↦ e.symm_apply_apply (D.val x))
+  right_inv D := Subtype.ext (LinearMap.ext fun x ↦ e.apply_symm_apply (D.val x))
 
 /-- Pointwise evaluation of `LieModule.deltaDerivationSubmoduleCongrRight`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleCongrRight_apply [LieModule R L V] [LieModule R L W]
     (e : V ≃ₗ⁅R,L⁆ W) (δ : R) (D : deltaDerivationSubmodule R L V δ) (x : L) :
-    (deltaDerivationSubmoduleCongrRight e δ D : L →ₗ[R] W) x = e (D.1 x) := rfl
+    (deltaDerivationSubmoduleCongrRight e δ D : L →ₗ[R] W) x = e (D.val x) := rfl
 
 /-- Pointwise evaluation of the inverse of `LieModule.deltaDerivationSubmoduleCongrRight`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleCongrRight_symm_apply [LieModule R L V] [LieModule R L W]
     (e : V ≃ₗ⁅R,L⁆ W) (δ : R) (D : deltaDerivationSubmodule R L W δ) (x : L) :
-    ((deltaDerivationSubmoduleCongrRight e δ).symm D : L →ₗ[R] V) x = e.symm (D.1 x) := rfl
+    ((deltaDerivationSubmoduleCongrRight e δ).symm D : L →ₗ[R] V) x = e.symm (D.val x) := rfl
 
 variable [LieRing L'] [LieAlgebra R L'] [AddCommGroup V'] [Module R V'] [LieRingModule L' V']
 
@@ -520,18 +525,18 @@ theorem IsDeltaDerivation.transport (e : L ≃ₗ⁅R⁆ L') (f : V ≃ₗ[R] V'
 def deltaDerivationSubmoduleCongr [LieModule R L V] [LieModule R L' V']
     (e : L ≃ₗ⁅R⁆ L') (f : V ≃ₗ[R] V') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (δ : R) :
     deltaDerivationSubmodule R L V δ ≃ₗ[R] deltaDerivationSubmodule R L' V' δ where
-  toFun D := ⟨f.toLinearMap.comp (D.1.comp e.symm.toLinearMap), D.2.transport e f hf⟩
+  toFun D := ⟨f.toLinearMap.comp (D.val.comp e.symm.toLinearMap), D.property.transport e f hf⟩
   invFun D' :=
-    ⟨f.symm.toLinearMap.comp (D'.1.comp e.toLinearMap),
-      D'.2.transport e.symm f.symm fun x' v' ↦ f.injective (by
+    ⟨f.symm.toLinearMap.comp (D'.val.comp e.toLinearMap),
+      D'.property.transport e.symm f.symm fun x' v' ↦ f.injective (by
         rw [f.apply_symm_apply, hf, e.apply_symm_apply, f.apply_symm_apply])⟩
   map_add' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ map_add f _ _)
   map_smul' _ _ := Subtype.ext (LinearMap.ext fun _ ↦ map_smul f _ _)
   left_inv D := Subtype.ext (LinearMap.ext fun x ↦ by
-    change f.symm (f (D.1 (e.symm (e x)))) = D.1 x
+    change f.symm (f (D.val (e.symm (e x)))) = D.val x
     rw [e.symm_apply_apply, f.symm_apply_apply])
   right_inv D' := Subtype.ext (LinearMap.ext fun x' ↦ by
-    change f (f.symm (D'.1 (e (e.symm x')))) = D'.1 x'
+    change f (f.symm (D'.val (e (e.symm x')))) = D'.val x'
     rw [e.apply_symm_apply, f.apply_symm_apply])
 
 /-- Pointwise evaluation of `LieModule.deltaDerivationSubmoduleCongr`. -/
@@ -539,14 +544,14 @@ def deltaDerivationSubmoduleCongr [LieModule R L V] [LieModule R L' V']
 theorem deltaDerivationSubmoduleCongr_apply [LieModule R L V] [LieModule R L' V']
     (e : L ≃ₗ⁅R⁆ L') (f : V ≃ₗ[R] V') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (δ : R)
     (D : deltaDerivationSubmodule R L V δ) (x' : L') :
-    (deltaDerivationSubmoduleCongr e f hf δ D : L' →ₗ[R] V') x' = f (D.1 (e.symm x')) := rfl
+    (deltaDerivationSubmoduleCongr e f hf δ D : L' →ₗ[R] V') x' = f (D.val (e.symm x')) := rfl
 
 /-- Pointwise evaluation of the inverse of `LieModule.deltaDerivationSubmoduleCongr`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleCongr_symm_apply [LieModule R L V] [LieModule R L' V']
     (e : L ≃ₗ⁅R⁆ L') (f : V ≃ₗ[R] V') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (δ : R)
     (D' : deltaDerivationSubmodule R L' V' δ) (x : L) :
-    ((deltaDerivationSubmoduleCongr e f hf δ).symm D' : L →ₗ[R] V) x = f.symm (D'.1 (e x)) := rfl
+    ((deltaDerivationSubmoduleCongr e f hf δ).symm D' : L →ₗ[R] V) x = f.symm (D'.val (e x)) := rfl
 
 end Functoriality
 
@@ -583,11 +588,11 @@ product of the spaces of `δ`-derivations into the factors `V i`. -/
 def deltaDerivationSubmodulePiEquiv (δ : R) :
     deltaDerivationSubmodule R L (∀ i, V i) δ ≃ₗ[R]
       ∀ i, deltaDerivationSubmodule R L (V i) δ where
-  toFun D i := ⟨(LinearMap.proj i).comp D.1, fun x y ↦ by
-    simpa [LinearMap.proj_apply] using congrFun (D.2 x y) i⟩
-  invFun f := ⟨LinearMap.pi fun i ↦ (f i).1, fun x y ↦ by
+  toFun D i := ⟨(LinearMap.proj i).comp D.val, fun x y ↦ by
+    simpa [LinearMap.proj_apply] using congrFun (D.property x y) i⟩
+  invFun f := ⟨LinearMap.pi fun i ↦ (f i).val, fun x y ↦ by
     ext i
-    exact (f i).2 x y⟩
+    exact (f i).property x y⟩
   map_add' _ _ := funext fun _ ↦ Subtype.ext (LinearMap.ext fun _ ↦ rfl)
   map_smul' _ _ := funext fun _ ↦ Subtype.ext (LinearMap.ext fun _ ↦ rfl)
   left_inv _ := Subtype.ext (LinearMap.ext fun _ ↦ funext fun _ ↦ rfl)
@@ -597,13 +602,13 @@ def deltaDerivationSubmodulePiEquiv (δ : R) :
 @[simp, grind =]
 theorem deltaDerivationSubmodulePiEquiv_apply (δ : R)
     (D : deltaDerivationSubmodule R L (∀ i, V i) δ) (i : ι) (x : L) :
-    (deltaDerivationSubmodulePiEquiv R L V δ D i : L →ₗ[R] V i) x = D.1 x i := rfl
+    (deltaDerivationSubmodulePiEquiv R L V δ D i : L →ₗ[R] V i) x = D.val x i := rfl
 
 /-- Pointwise evaluation of the inverse of `LieModule.deltaDerivationSubmodulePiEquiv`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmodulePiEquiv_symm_apply (δ : R)
     (f : ∀ i, deltaDerivationSubmodule R L (V i) δ) (x : L) (i : ι) :
-    ((deltaDerivationSubmodulePiEquiv R L V δ).symm f : L →ₗ[R] ∀ i, V i) x i = (f i).1 x := rfl
+    ((deltaDerivationSubmodulePiEquiv R L V δ).symm f : L →ₗ[R] ∀ i, V i) x i = (f i).val x := rfl
 
 end Pi
 
@@ -630,7 +635,7 @@ def deltaDerivationSubmoduleDirectSumEquiv [Fintype ι] (δ : R) :
 @[simp, grind =]
 theorem deltaDerivationSubmoduleDirectSumEquiv_apply [Fintype ι] (δ : R)
     (D : deltaDerivationSubmodule R L (⨁ i, V i) δ) (i : ι) (x : L) :
-    (deltaDerivationSubmoduleDirectSumEquiv R L V δ D i : L →ₗ[R] V i) x = D.1 x i := by
+    (deltaDerivationSubmoduleDirectSumEquiv R L V δ D i : L →ₗ[R] V i) x = D.val x i := by
   let e := DirectSum.linearEquivFunOnFintype R ι
     (fun j ↦ deltaDerivationSubmodule R L (V j) δ)
   have h : ∀ g : ∀ j, deltaDerivationSubmodule R L (V j) δ, e.symm g i = g i := fun g ↦
@@ -646,7 +651,7 @@ theorem deltaDerivationSubmoduleDirectSumEquiv_apply [Fintype ι] (δ : R)
 theorem deltaDerivationSubmoduleDirectSumEquiv_symm_apply [Fintype ι] (δ : R)
     (f : ⨁ i, deltaDerivationSubmodule R L (V i) δ) (x : L) (i : ι) :
     ((deltaDerivationSubmoduleDirectSumEquiv R L V δ).symm f : L →ₗ[R] ⨁ i, V i) x i =
-      (f i).1 x := by
+      (f i).val x := by
   have h : ∀ g : ∀ j, V j, (DirectSum.linearEquivFunOnFintype R ι V).symm g i = g i := fun g ↦
     congrFun ((DirectSum.linearEquivFunOnFintype R ι V).apply_symm_apply g) i
   simp only [deltaDerivationSubmoduleDirectSumEquiv, LinearEquiv.symm_trans_apply,
@@ -680,11 +685,11 @@ theorem deltaDerivationSubmoduleIsInternalEquiv_apply_coe
     (N : ι → LieSubmodule R L V) (hN : DirectSum.IsInternal fun i ↦ (N i).toSubmodule) (δ : R)
     (D : deltaDerivationSubmodule R L V δ) (i : ι) (x : L) :
     ((deltaDerivationSubmoduleIsInternalEquiv R L V N hN δ D i : L →ₗ[R] N i) x : V) =
-      hN.lieModuleProjection i (D.1 x) := by
-  change (((DirectSum.lieModuleEquivOfIsInternal N hN).symm (D.1 x) i : N i) : V) = _
+      hN.lieModuleProjection i (D.val x) := by
+  change (((DirectSum.lieModuleEquivOfIsInternal N hN).symm (D.val x) i : N i) : V) = _
   rw [hN.lieModuleProjection_apply]
   have he := congrArg LinearEquiv.symm (DirectSum.lieModuleEquivOfIsInternal_toLinearEquiv N hN)
-  exact congrArg (fun z : ⨁ j, N j ↦ ((z i : N i) : V)) (DFunLike.congr_fun he (D.1 x))
+  exact congrArg (fun z : ⨁ j, N j ↦ ((z i : N i) : V)) (DFunLike.congr_fun he (D.val x))
 
 /-- The inverse of `LieModule.deltaDerivationSubmoduleIsInternalEquiv` sums the component
 `δ`-derivations inside `V`. -/
@@ -693,9 +698,9 @@ theorem deltaDerivationSubmoduleIsInternalEquiv_symm_apply
     (N : ι → LieSubmodule R L V) (hN : DirectSum.IsInternal fun i ↦ (N i).toSubmodule) (δ : R)
     (f : ⨁ i, deltaDerivationSubmodule R L (N i) δ) (x : L) :
     ((deltaDerivationSubmoduleIsInternalEquiv R L V N hN δ).symm f : L →ₗ[R] V) x =
-      ∑ i, ((f i).1 x : V) := by
+      ∑ i, ((f i).val x : V) := by
   set z : ⨁ i, N i :=
-    ((deltaDerivationSubmoduleDirectSumEquiv R L (fun i ↦ N i) δ).symm f).1 x
+    ((deltaDerivationSubmoduleDirectSumEquiv R L (fun i ↦ N i) δ).symm f).val x
   change DirectSum.lieModuleEquivOfIsInternal N hN z = _
   rw [DirectSum.lieModuleEquivOfIsInternal_apply, ← DirectSum.sum_univ_of z, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -719,7 +724,7 @@ def deltaDerivationSubmoduleProdEquiv (δ : R) :
     (deltaDerivationSubmoduleMapRange (TauCeti.LieModuleHom.fst R L V W) δ D,
       deltaDerivationSubmoduleMapRange (TauCeti.LieModuleHom.snd R L V W) δ D)
   invFun p :=
-    ⟨LinearMap.prod p.1.1 p.2.1, fun x y ↦ Prod.ext (p.1.2 x y) (p.2.2 x y)⟩
+    ⟨LinearMap.prod p.1.val p.2.val, fun x y ↦ Prod.ext (p.1.property x y) (p.2.property x y)⟩
   map_add' _ _ := Prod.ext (Subtype.ext (LinearMap.ext fun _ ↦ by simp))
     (Subtype.ext (LinearMap.ext fun _ ↦ by simp))
   map_smul' _ _ := Prod.ext (Subtype.ext (LinearMap.ext fun _ ↦ by simp))
@@ -732,14 +737,14 @@ def deltaDerivationSubmoduleProdEquiv (δ : R) :
 @[simp, grind =]
 theorem deltaDerivationSubmoduleProdEquiv_apply_fst (δ : R)
     (D : deltaDerivationSubmodule R L (V × W) δ) (x : L) :
-    ((deltaDerivationSubmoduleProdEquiv R L V W δ D).1 : L →ₗ[R] V) x = (D.1 x).1 := by
+    ((deltaDerivationSubmoduleProdEquiv R L V W δ D).1 : L →ₗ[R] V) x = (D.val x).1 := by
   simp [deltaDerivationSubmoduleProdEquiv]
 
 /-- Second coordinate of `LieModule.deltaDerivationSubmoduleProdEquiv`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleProdEquiv_apply_snd (δ : R)
     (D : deltaDerivationSubmodule R L (V × W) δ) (x : L) :
-    ((deltaDerivationSubmoduleProdEquiv R L V W δ D).2 : L →ₗ[R] W) x = (D.1 x).2 := by
+    ((deltaDerivationSubmoduleProdEquiv R L V W δ D).2 : L →ₗ[R] W) x = (D.val x).2 := by
   simp [deltaDerivationSubmoduleProdEquiv]
 
 /-- Evaluation of the inverse of `LieModule.deltaDerivationSubmoduleProdEquiv`. -/
@@ -747,7 +752,7 @@ theorem deltaDerivationSubmoduleProdEquiv_apply_snd (δ : R)
 theorem deltaDerivationSubmoduleProdEquiv_symm_apply (δ : R)
     (p : deltaDerivationSubmodule R L V δ × deltaDerivationSubmodule R L W δ) (x : L) :
     ((deltaDerivationSubmoduleProdEquiv R L V W δ).symm p : L →ₗ[R] V × W) x =
-      (p.1.1 x, p.2.1 x) := by
+      (p.1.val x, p.2.val x) := by
   rfl
 
 end Prod
@@ -884,7 +889,7 @@ theorem IsDeltaDerivation.exists_add_inner_of_iSup_weightSpace_eq_top
   let S : Set (H → K) := {χ | LieModule.weightSpace V χ ≠ ⊥}
   have hSfin : S.Finite := WellFoundedGT.finite_ne_bot_of_iSupIndep hindep
   have : Fintype S := hSfin.fintype
-  let N : S → LieSubmodule K H V := fun χ ↦ LieModule.weightSpace V χ.1
+  let N : S → LieSubmodule K H V := fun χ ↦ LieModule.weightSpace V χ.val
   have hInt : DirectSum.IsInternal fun χ : S ↦ (N χ).toSubmodule := by
     refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
     · rw [LieSubmodule.iSupIndep_toSubmodule]
@@ -895,34 +900,35 @@ theorem IsDeltaDerivation.exists_add_inner_of_iSup_weightSpace_eq_top
       · rw [hχ, LieSubmodule.bot_toSubmodule]
         exact bot_le
       · exact le_iSup (fun ψ : S ↦ (N ψ).toSubmodule) ⟨χ, hχ⟩
-  have hproj_mem (χ : S) (m : V) : hInt.lieModuleProjection χ m ∈ LieModule.weightSpace V χ.1 := by
+  have hproj_mem (χ : S)
+      (m : V) : hInt.lieModuleProjection χ m ∈ LieModule.weightSpace V χ.val := by
     rw [hInt.lieModuleProjection_apply]
     exact Submodule.coe_mem _
-  have hinner : ∀ χ : S, χ.1 ≠ 0 → ∃ v : V, ∀ x : H,
+  have hinner : ∀ χ : S, χ.val ≠ 0 → ∃ v : V, ∀ x : H,
       hInt.lieModuleProjection χ (D x) = ⁅x, v⁆ := fun χ hχ ↦ by
     have hDχ : IsDeltaDerivation δ ((hInt.lieModuleProjection χ : V →ₗ[K] V).comp D) :=
       hD.comp_lieModuleHom (hInt.lieModuleProjection χ)
     obtain ⟨v, _, hv⟩ := hDχ.exists_eq_inner_of_mem_weightSpace_of_isLieAbelian hδ hχ
       fun x ↦ hproj_mem χ (D x)
     exact ⟨v, hv⟩
-  let vcomp : S → V := fun χ ↦ if hχ : χ.1 = 0 then 0 else (hinner χ hχ).choose
-  have hvcomp (χ : S) (hχ : χ.1 ≠ 0) (x : H) :
+  let vcomp : S → V := fun χ ↦ if hχ : χ.val = 0 then 0 else (hinner χ hχ).choose
+  have hvcomp (χ : S) (hχ : χ.val ≠ 0) (x : H) :
       hInt.lieModuleProjection χ (D x) = ⁅x, vcomp χ⁆ := by
     simp only [vcomp, hχ, ↓reduceDIte]
     exact (hinner χ hχ).choose_spec x
   let φ0 : H →ₗ[K] V :=
-    ∑ χ ∈ Finset.univ.filter (fun χ : S ↦ χ.1 = 0),
+    ∑ χ ∈ Finset.univ.filter (fun χ : S ↦ χ.val = 0),
       (hInt.lieModuleProjection χ : V →ₗ[K] V).comp D
   have hφ0_mem (x : H) : φ0 x ∈ LieModule.maxTrivSubmodule K H V := by
     rw [LinearMap.sum_apply]
     refine sum_mem fun χ hχ ↦ ?_
-    have hχ0 : χ.1 = 0 := (Finset.mem_filter.mp hχ).2
+    have hχ0 : χ.val = 0 := (Finset.mem_filter.mp hχ).2
     have hm := hproj_mem χ (D x)
     rwa [hχ0, LieModule.weightSpace_zero] at hm
   refine ⟨φ0.codRestrict (LieModule.maxTrivSubmodule K H V).toSubmodule hφ0_mem,
-    ∑ χ ∈ Finset.univ.filter (fun χ : S ↦ χ.1 ≠ 0), vcomp χ, fun x ↦ ?_⟩
+    ∑ χ ∈ Finset.univ.filter (fun χ : S ↦ χ.val ≠ 0), vcomp χ, fun x ↦ ?_⟩
   rw [← hInt.sum_lieModuleProjection_apply (D x),
-    ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun χ : S ↦ χ.1 = 0), lie_sum]
+    ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun χ : S ↦ χ.val = 0), lie_sum]
   congr 1
   · change _ = φ0 x
     simp [φ0]

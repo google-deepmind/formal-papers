@@ -46,6 +46,11 @@ $(h \mathbb{N})_a$ and $\mathbb{N}_a$:
 * `DiscreteFractional.delayedVolterraOrbit`, `DiscreteFractional.delayedVolterraSol`,
   `DiscreteFractional.delayedVolterraSol_iff_eq_delayedVolterraOrbit`,
   `DiscreteFractional.IsDelayedStable`, `DiscreteFractional.IsDelayedAsymptoticallyStable`.
+
+## References
+
+* Sachin Bhalekar, Janardhan Chevala, Prashant M. Gade, *Dynamical Analysis Of Fractional Order
+  Generalized Logistic Map*, arXiv:2409.07174 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,11 +391,11 @@ noncomputable def volterraMapOrbit (α : ℝ) (f : ℝ → ℝ) (x₀ : ℝ) : �
   | 0 => x₀
   | t + 1 =>
       x₀ + ∑ j ∈ (Finset.range (t + 1)).attach,
-        fracKernel α (t - j.1) *
-          (f (volterraMapOrbit α f x₀ j.1) - volterraMapOrbit α f x₀ j.1)
+        fracKernel α (t - j.val) *
+          (f (volterraMapOrbit α f x₀ j.val) - volterraMapOrbit α f x₀ j.val)
 termination_by t => t
 decreasing_by
-  exact Nat.lt_succ_of_le (Nat.le_of_lt_succ (Finset.mem_range.mp j.2))
+  exact Nat.lt_succ_of_le (Nat.le_of_lt_succ (Finset.mem_range.mp j.property))
 
 /-- Zero-time value of `DiscreteFractional.volterraMapOrbit`. -/
 @[simp, grind =]
@@ -622,12 +627,12 @@ noncomputable def delayedVolterraOrbit (α b : ℝ) (f : ℝ → ℝ) (x₀ : �
   | t + 1 =>
       x₀ + b * delayedVolterraOrbit α b f x₀ t +
         ∑ j ∈ (Finset.range (t + 1)).attach,
-          fracKernel α (t - j.1) *
-            (f (delayedVolterraOrbit α b f x₀ j.1) - delayedVolterraOrbit α b f x₀ j.1)
+          fracKernel α (t - j.val) *
+            (f (delayedVolterraOrbit α b f x₀ j.val) - delayedVolterraOrbit α b f x₀ j.val)
 termination_by t => t
 decreasing_by
   · exact Nat.lt_succ_self t
-  · exact Nat.lt_succ_of_le (Nat.le_of_lt_succ (Finset.mem_range.mp j.2))
+  · exact Nat.lt_succ_of_le (Nat.le_of_lt_succ (Finset.mem_range.mp j.property))
 
 /-- Zero-time value of `DiscreteFractional.delayedVolterraOrbit`. -/
 @[simp, grind =]

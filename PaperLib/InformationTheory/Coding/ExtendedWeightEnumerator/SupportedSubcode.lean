@@ -63,6 +63,12 @@ extensions, generator-matrix base change, and the basis-expansion row-codeword m
 ## Verification status
 
 All declarations in this module are proved without `sorry` under standard Lean axioms.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -149,33 +155,34 @@ and the shortened code `TauCeti.shorten C s`, given in the forward direction by 
 restriction to `s` and in the inverse direction by zero-extension outside `s`. -/
 noncomputable def supportedSubcodeEquivShorten (C : LinearCode F ι) (s : Set ι) :
     C.supportedSubcode s ≃ₗ[F] TauCeti.shorten C s where
-  toFun x := ⟨fun j : s ↦ x.1 j,
-    mem_shorten.mpr ⟨x.1, (mem_supportedSubcode.mp x.2).1, (mem_supportedSubcode.mp x.2).2,
+  toFun x := ⟨fun j : s ↦ x.val j,
+    mem_shorten.mpr ⟨x.val, (mem_supportedSubcode.mp x.property).1,
+      (mem_supportedSubcode.mp x.property).2,
       fun _ ↦ rfl⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨Subtype.val.extend y.1 0, mem_supportedSubcode.mpr
-    ⟨mem_shorten_iff_extend_mem.mp y.2, fun i hi ↦ by
+  invFun y := ⟨Subtype.val.extend y.val 0, mem_supportedSubcode.mpr
+    ⟨mem_shorten_iff_extend_mem.mp y.property, fun i hi ↦ by
       rw [Function.extend_val_apply' hi, Pi.zero_apply]⟩⟩
   left_inv x := by
     ext i
     dsimp only
     by_cases hi : i ∈ s
-    · exact Subtype.val_injective.extend_apply (fun j : s ↦ x.1 j) 0 ⟨i, hi⟩
-    · rw [Function.extend_val_apply' hi, Pi.zero_apply, (mem_supportedSubcode.mp x.2).2 i hi]
+    · exact Subtype.val_injective.extend_apply (fun j : s ↦ x.val j) 0 ⟨i, hi⟩
+    · rw [Function.extend_val_apply' hi, Pi.zero_apply, (mem_supportedSubcode.mp x.property).2 i hi]
   right_inv y := by
     ext j
-    exact Subtype.val_injective.extend_apply y.1 0 j
+    exact Subtype.val_injective.extend_apply y.val 0 j
 
 @[simp, grind =]
 theorem coe_supportedSubcodeEquivShorten_apply (C : LinearCode F ι) (s : Set ι)
     (x : C.supportedSubcode s) (j : s) :
-    (C.supportedSubcodeEquivShorten s x : s → F) j = x.1 j := (rfl)
+    (C.supportedSubcodeEquivShorten s x : s → F) j = x.val j := (rfl)
 
 @[simp, grind =]
 theorem coe_supportedSubcodeEquivShorten_symm_apply (C : LinearCode F ι) (s : Set ι)
     (y : TauCeti.shorten C s) :
-    ((C.supportedSubcodeEquivShorten s).symm y : ι → F) = Subtype.val.extend y.1 0 := (rfl)
+    ((C.supportedSubcodeEquivShorten s).symm y : ι → F) = Subtype.val.extend y.val 0 := (rfl)
 
 /-- The ambient supported subcode `C.supportedSubcode s` and the shortened code
 `TauCeti.shorten C s` have the same vector-space dimension over `F`. -/
@@ -391,7 +398,7 @@ $E$-basis of `C.extensionCode E`. -/
 noncomputable def extensionCodeBasis (E : Type*) [Field E] [Algebra F E] {ρ : Type*}
     {C : LinearCode F ι} (bC : Module.Basis ρ F C) :
     Module.Basis ρ E (C.extensionCode E) := by
-  let w : ρ → ι → E := fun r i ↦ algebraMap F E ((bC r : C).1 i)
+  let w : ρ → ι → E := fun r i ↦ algebraMap F E ((bC r : C).val i)
   have hli : LinearIndependent E w := by
     rw [linearIndependent_iff']
     intro s c hc r₀ hr₀
@@ -403,19 +410,19 @@ noncomputable def extensionCodeBasis (E : Type*) [Field E] [Algebra F E] {ρ : T
       ext i
       have hci := congrFun hc i
       simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, w] at hci
-      have hsmul : ∀ r ∈ s, c r • algebraMap F E ((bC r : C).1 i) =
-          ((bC r : C).1 i) • c r := fun r _ ↦ by
+      have hsmul : ∀ r ∈ s, c r • algebraMap F E ((bC r : C).val i) =
+          ((bC r : C).val i) • c r := fun r _ ↦ by
         rw [smul_eq_mul, Algebra.smul_def, mul_comm]
       rw [Finset.sum_congr rfl hsmul] at hci
-      have hlin : ∑ r ∈ s, (bE.repr (c r) α) * (bC r : C).1 i =
-          (bE.coord α) (∑ r ∈ s, ((bC r : C).1 i) • c r) := by
+      have hlin : ∑ r ∈ s, (bE.repr (c r) α) * (bC r : C).val i =
+          (bE.coord α) (∑ r ∈ s, ((bC r : C).val i) • c r) := by
         rw [map_sum]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         rw [map_smul, Module.Basis.coord_apply, smul_eq_mul, mul_comm]
       simpa [Submodule.coe_sum, Submodule.coe_smul_of_tower, hci] using hlin
     exact linearIndependent_iff'.mp bC.linearIndependent s (fun r ↦ bE.repr (c r) α) hvec r₀ hr₀
   have hspan : Submodule.span E (Set.range w) = C.extensionCode E := by
-    have hC : C = Submodule.span F (Set.range fun r ↦ (bC r : C).1) := by
+    have hC : C = Submodule.span F (Set.range fun r ↦ (bC r : C).val) := by
       have h1 := congrArg (Submodule.map C.subtype) bC.span_eq
       rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype, ← Set.range_comp] at h1
       exact h1.symm
@@ -428,7 +435,7 @@ noncomputable def extensionCodeBasis (E : Type*) [Field E] [Algebra F E] {ρ : T
 theorem coe_extensionCodeBasis_apply (E : Type*) [Field E] [Algebra F E] {ρ : Type*}
     {C : LinearCode F ι} (bC : Module.Basis ρ F C) (r : ρ) (i : ι) :
     ((C.extensionCodeBasis E bC r : C.extensionCode E) : ι → E) i =
-      algebraMap F E ((bC r : C).1 i) := by
+      algebraMap F E ((bC r : C).val i) := by
   simp [extensionCodeBasis]
 
 /-- Extending scalars along any field extension $E / F$ preserves vector-space dimension:
@@ -494,7 +501,7 @@ private lemma repr_row_mem_of_mem_extensionCode [Finite κ] (b : Module.Basis κ
     have hrow : (fun i ↦ b.repr (algebraMap F E (x i)) r) = (b.repr 1 r) • x := by
       ext i
       have h1 : algebraMap F E (x i) = x i • (1 : E) := by rw [Algebra.smul_def, mul_one]
-      rw [h1, map_smul, Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+      rw [h1, map_smul, smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
     exact hrow ▸ C.smul_mem _ hxC
   · intro r
     have h0 : (fun i : ι ↦ b.repr (0 : E) r) = 0 := by ext i; simp
@@ -527,43 +534,43 @@ finite-dimensional field extension $E / F$, expanding each coordinate of `y ∈ 
 in the basis `b` defines an $F$-linear equivalence onto `C.rowCodewordSubmodule κ`. -/
 noncomputable def extensionCodeMatrixEquiv (b : Module.Basis κ F E) (C : LinearCode F ι) :
     C.extensionCode E ≃ₗ[F] C.rowCodewordSubmodule κ where
-  toFun y := ⟨Matrix.of fun r i ↦ b.repr (y.1 i) r,
-    fun r ↦ repr_row_mem_of_mem_extensionCode b y.2 r⟩
+  toFun y := ⟨Matrix.of fun r i ↦ b.repr (y.val i) r,
+    fun r ↦ repr_row_mem_of_mem_extensionCode b y.property r⟩
   map_add' _ _ := by ext r i; simp
   map_smul' _ _ := by ext r i; simp
-  invFun M := ⟨fun i ↦ ∑ r : κ, M.1 r i • b r, by
-    have hsum : (fun i ↦ ∑ r : κ, M.1 r i • b r) =
-        ∑ r : κ, b r • (fun i ↦ algebraMap F E (M.1 r i)) := by
+  invFun M := ⟨fun i ↦ ∑ r : κ, M.val r i • b r, by
+    have hsum : (fun i ↦ ∑ r : κ, M.val r i • b r) =
+        ∑ r : κ, b r • (fun i ↦ algebraMap F E (M.val r i)) := by
       ext i; simp [Algebra.smul_def, mul_comm]
     rw [hsum]
     exact Submodule.sum_mem _ fun r _ ↦
-      Submodule.smul_mem _ _ (algebraMap_comp_mem_extensionCode E (M.2 r))⟩
-  left_inv y := by ext i; exact b.sum_repr (y.1 i)
+      Submodule.smul_mem _ _ (algebraMap_comp_mem_extensionCode E (M.property r))⟩
+  left_inv y := by ext i; exact b.sum_repr (y.val i)
   right_inv M := by
     ext r i
-    change (b.coord r) (∑ s : κ, M.1 s i • b s) = M.1 r i
+    change (b.coord r) (∑ s : κ, M.val s i • b s) = M.val r i
     rw [map_sum]
     classical
     simp only [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-      Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+      Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
       ↓reduceIte]
 
 @[simp, grind =]
 theorem coe_extensionCodeMatrixEquiv_apply (b : Module.Basis κ F E) (C : LinearCode F ι)
     (y : C.extensionCode E) (r : κ) (i : ι) :
-    (C.extensionCodeMatrixEquiv b y : Matrix κ ι F) r i = b.repr (y.1 i) r := (rfl)
+    (C.extensionCodeMatrixEquiv b y : Matrix κ ι F) r i = b.repr (y.val i) r := (rfl)
 
 @[simp, grind =]
 theorem coe_extensionCodeMatrixEquiv_symm_apply (b : Module.Basis κ F E) (C : LinearCode F ι)
     (M : C.rowCodewordSubmodule κ) (i : ι) :
-    ((C.extensionCodeMatrixEquiv b).symm M : ι → E) i = ∑ r : κ, M.1 r i • b r := (rfl)
+    ((C.extensionCodeMatrixEquiv b).symm M : ι → E) i = ∑ r : κ, M.val r i • b r := (rfl)
 
 /-- Coordinatewise zero characterization under `extensionCodeMatrixEquiv`: coordinate `i` of
 `y ∈ C.extensionCode E` vanishes if and only if column `i` of `C.extensionCodeMatrixEquiv b y`
 vanishes identically. -/
 theorem apply_eq_zero_iff_extensionCodeMatrixEquiv (b : Module.Basis κ F E) {C : LinearCode F ι}
     (y : C.extensionCode E) (i : ι) :
-    y.1 i = 0 ↔ ∀ r : κ, (C.extensionCodeMatrixEquiv b y).1 r i = 0 := by
+    y.val i = 0 ↔ ∀ r : κ, (C.extensionCodeMatrixEquiv b y).val r i = 0 := by
   simp only [coe_extensionCodeMatrixEquiv_apply]
   refine ⟨fun h r ↦ by simp [h], fun h ↦ b.repr.injective ?_⟩
   ext r; simpa using h r
@@ -573,7 +580,7 @@ theorem apply_eq_zero_iff_extensionCodeMatrixEquiv (b : Module.Basis κ F E) {C 
 vanishes outside `s`. -/
 theorem forall_notMem_eq_zero_iff_extensionCodeMatrixEquiv (b : Module.Basis κ F E)
     {C : LinearCode F ι} (y : C.extensionCode E) (s : Set ι) :
-    (∀ i ∉ s, y.1 i = 0) ↔ ∀ r : κ, ∀ i ∉ s, (C.extensionCodeMatrixEquiv b y).1 r i = 0 := by
+    (∀ i ∉ s, y.val i = 0) ↔ ∀ r : κ, ∀ i ∉ s, (C.extensionCodeMatrixEquiv b y).val r i = 0 := by
   simp_rw [apply_eq_zero_iff_extensionCodeMatrixEquiv b y]
   exact ⟨fun h r i hi ↦ h i hi r, fun h i hi r ↦ h r i hi⟩
 
@@ -583,32 +590,34 @@ noncomputable def supportedSubcodeExtensionEquivPi (b : Module.Basis κ F E) (C 
     (s : Set ι) :
     (C.extensionCode E).supportedSubcode s ≃ₗ[F] (κ → C.supportedSubcode s) where
   toFun y := fun r ↦
-    ⟨(C.extensionCodeMatrixEquiv b ⟨y.1, (mem_supportedSubcode.mp y.2).1⟩).1.row r,
+    ⟨(C.extensionCodeMatrixEquiv b ⟨y.val, (mem_supportedSubcode.mp y.property).1⟩).val.row r,
       mem_supportedSubcode.mpr
-        ⟨(C.extensionCodeMatrixEquiv b ⟨y.1, (mem_supportedSubcode.mp y.2).1⟩).2 r,
+        ⟨(C.extensionCodeMatrixEquiv b ⟨y.val, (mem_supportedSubcode.mp y.property).1⟩).property r,
           (forall_notMem_eq_zero_iff_extensionCodeMatrixEquiv b
-            ⟨y.1, (mem_supportedSubcode.mp y.2).1⟩ s).mp (mem_supportedSubcode.mp y.2).2 r⟩⟩
+            ⟨y.val,
+              (mem_supportedSubcode.mp y.property).1⟩ s).mp
+              (mem_supportedSubcode.mp y.property).2 r⟩⟩
   map_add' _ _ := by ext r i; simp
   map_smul' _ _ := by ext r i; simp
   invFun f :=
     let M : C.rowCodewordSubmodule κ :=
-      ⟨Matrix.of fun r i ↦ (f r).1 i, fun r ↦ (mem_supportedSubcode.mp (f r).2).1⟩
-    ⟨((C.extensionCodeMatrixEquiv b).symm M).1,
+      ⟨Matrix.of fun r i ↦ (f r).val i, fun r ↦ (mem_supportedSubcode.mp (f r).property).1⟩
+    ⟨((C.extensionCodeMatrixEquiv b).symm M).val,
       mem_supportedSubcode.mpr
-        ⟨((C.extensionCodeMatrixEquiv b).symm M).2,
+        ⟨((C.extensionCodeMatrixEquiv b).symm M).property,
           (forall_notMem_eq_zero_iff_extensionCodeMatrixEquiv b
             ((C.extensionCodeMatrixEquiv b).symm M) s).mpr fun r i hi ↦ by
               rw [LinearEquiv.apply_symm_apply]
-              exact (mem_supportedSubcode.mp (f r).2).2 i hi⟩⟩
+              exact (mem_supportedSubcode.mp (f r).property).2 i hi⟩⟩
   left_inv y := by
     ext i
     exact congrFun (congrArg Subtype.val
       ((C.extensionCodeMatrixEquiv b).symm_apply_apply
-        ⟨y.1, (mem_supportedSubcode.mp y.2).1⟩)) i
+        ⟨y.val, (mem_supportedSubcode.mp y.property).1⟩)) i
   right_inv f := by
     ext r i
     let M : C.rowCodewordSubmodule κ :=
-      ⟨Matrix.of fun r' i' ↦ (f r').1 i', fun r' ↦ (mem_supportedSubcode.mp (f r').2).1⟩
+      ⟨Matrix.of fun r' i' ↦ (f r').val i', fun r' ↦ (mem_supportedSubcode.mp (f r').property).1⟩
     exact congrFun (congrFun (congrArg Subtype.val
       ((C.extensionCodeMatrixEquiv b).apply_symm_apply M)) r) i
 
@@ -616,14 +625,14 @@ noncomputable def supportedSubcodeExtensionEquivPi (b : Module.Basis κ F E) (C 
 theorem coe_supportedSubcodeExtensionEquivPi_apply (b : Module.Basis κ F E) (C : LinearCode F ι)
     (s : Set ι) (y : (C.extensionCode E).supportedSubcode s) (r : κ) (i : ι) :
     ((C.supportedSubcodeExtensionEquivPi b s y r : C.supportedSubcode s) : ι → F) i =
-      b.repr (y.1 i) r := (rfl)
+      b.repr (y.val i) r := (rfl)
 
 @[simp, grind =]
 theorem coe_supportedSubcodeExtensionEquivPi_symm_apply (b : Module.Basis κ F E)
     (C : LinearCode F ι) (s : Set ι) (f : κ → C.supportedSubcode s) (i : ι) :
     (((C.supportedSubcodeExtensionEquivPi b s).symm f :
         (C.extensionCode E).supportedSubcode s) : ι → E) i =
-      ∑ r : κ, (f r).1 i • b r := (rfl)
+      ∑ r : κ, (f r).val i • b r := (rfl)
 
 end FintypeKappa
 
@@ -650,30 +659,30 @@ theorem extensionCode_supportedSubcode {F ι : Type*} [Field F] (E : Type*) [Fie
     let B : Finset (Module.Basis.ofVectorSpaceIndex F E) :=
       T.biUnion fun z ↦ (b.repr (c z)).support
     let w : Module.Basis.ofVectorSpaceIndex F E → ι → F :=
-      fun r ↦ ∑ z ∈ T.attach, (b.repr (c z.1) r) • x z.1 z.2
+      fun r ↦ ∑ z ∈ T.attach, (b.repr (c z.val) r) • x z.val z.property
     have hwC : ∀ r, w r ∈ C := fun r ↦
-      Submodule.sum_mem C fun z _ ↦ C.smul_mem _ (hxC z.1 z.2)
+      Submodule.sum_mem C fun z _ ↦ C.smul_mem _ (hxC z.val z.property)
     have hy_eq : (∑ z ∈ T, c z • z) =
         ∑ r ∈ B, b r • (fun i ↦ algebraMap F E (w r i)) := by
       ext i
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, w, map_sum]
       calc
         ∑ z ∈ T, c z * z i
-            = ∑ z ∈ T.attach, c z.1 * algebraMap F E (x z.1 z.2 i) := by
+            = ∑ z ∈ T.attach, c z.val * algebraMap F E (x z.val z.property i) := by
               rw [← Finset.sum_attach T]
               exact Finset.sum_congr rfl fun z _ ↦
-                congrArg (c z.1 * ·) (congrFun (hx_eq z.1 z.2) i)
+                congrArg (c z.val * ·) (congrFun (hx_eq z.val z.property) i)
         _ = ∑ z ∈ T.attach,
-              (∑ r ∈ B, b.repr (c z.1) r • b r) * algebraMap F E (x z.1 z.2 i) := by
+              (∑ r ∈ B, b.repr (c z.val) r • b r) * algebraMap F E (x z.val z.property i) := by
               refine Finset.sum_congr rfl fun z _ ↦ ?_
               congr 1
-              conv_lhs => rw [← b.linearCombination_repr (c z.1)]
+              conv_lhs => rw [← b.linearCombination_repr (c z.val)]
               rw [Finsupp.linearCombination_apply]
               exact Finsupp.sum_of_support_subset _
-                (Finset.subset_biUnion_of_mem (fun u ↦ (b.repr (c u)).support) z.2) _
+                (Finset.subset_biUnion_of_mem (fun u ↦ (b.repr (c u)).support) z.property) _
                 fun _ _ ↦ zero_smul F _
         _ = ∑ r ∈ B, b r * ∑ z ∈ T.attach,
-              algebraMap F E ((b.repr (c z.1) r) * x z.1 z.2 i) := by
+              algebraMap F E ((b.repr (c z.val) r) * x z.val z.property i) := by
               simp_rw [Finset.sum_mul, Algebra.smul_def, map_mul]
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun r _ ↦ ?_

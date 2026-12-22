@@ -49,6 +49,11 @@ triviality rigidity at density `1`.
   `NumberField.Chebotarev.hasDirichletDensity_compl_degreeOnePrimeSet_of_one_lt_finrank`,
   `NumberField.Chebotarev.infinite_compl_degreeOnePrimeSet_of_one_lt_finrank`: Kronecker–Jordan
   density sandwich and endpoint rigidity.
+
+## References
+
+* Christine McMeekin, *On the Asymptotics of a Prime Spin Relation*, arXiv:1807.00892 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,15 +243,8 @@ private theorem degreeOnePrimeSet_subset_of_algEquiv {K E₁ E₂ : Type*} [Fiel
   let _ : Field (𝓞 K ⧸ p) := _root_.Ideal.Quotient.field p
   rw [_root_.Ideal.inertiaDeg_eq_of_isMaximal p 𝔓₁.asIdeal, ← hf₂,
     _root_.Ideal.inertiaDeg_eq_of_isMaximal p 𝔓₂.asIdeal]
-  let qEquiv : (𝓞 E₁ ⧸ 𝔓₁.asIdeal) ≃ₐ[𝓞 K] (𝓞 E₂ ⧸ 𝔓₂.asIdeal) :=
-    _root_.Ideal.quotientEquivAlg 𝔓₁.asIdeal 𝔓₂.asIdeal φ
-      (_root_.Ideal.map_comap_of_surjective φ φ.surjective 𝔓₂.asIdeal).symm
-  let qAlgEquiv : (𝓞 E₁ ⧸ 𝔓₁.asIdeal) ≃ₐ[𝓞 K ⧸ p] (𝓞 E₂ ⧸ 𝔓₂.asIdeal) :=
-    { qEquiv.toRingEquiv with
-      commutes' := fun r ↦ by
-        obtain ⟨k, rfl⟩ := _root_.Ideal.Quotient.mk_surjective r
-        exact qEquiv.commutes k }
-  exact qAlgEquiv.toLinearEquiv.finrank_eq
+  exact (_root_.Ideal.Quotient.algEquivOfEqComap p (P := 𝔓₁.asIdeal) (Q := 𝔓₂.asIdeal) φ
+    rfl).toLinearEquiv.finrank_eq
 
 /-- Isomorphic number-field extensions over `K` have identical degree-one base prime sets. -/
 theorem degreeOnePrimeSet_congr {K E₁ E₂ : Type*} [Field K] [NumberField K]

@@ -51,6 +51,11 @@ uniqueness via exit-time localization, proved under standard Lean axioms.
 * `ProbabilityTheory.isItoProcess_cagladTwoBarrierDriver`,
   `ProbabilityTheory.indist_of_unconstrained_cagladReflectedSDE`: unconstrained `C¹` Itô
   representation and pathwise uniqueness.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,13 +83,15 @@ private lemma exists_bound_clamp_of_lipschitz {α β K : ℝ} (hαβ : α < β) 
       ∃ M : ℝ, 0 ≤ M ∧ ∀ y : ℝ, |f (Set.projIcc α β hαβ.le y : ℝ)| ≤ M := by
   have hf_cont := continuousOn_of_lipschitzOn_Icc hK hf
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf_cont
-  refine ⟨hf_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun y ↦ (Set.projIcc α β hαβ.le y).2,
-    fun y₁ y₂ ↦ (hf _ (Set.projIcc α β hαβ.le y₁).2 _ (Set.projIcc α β hαβ.le y₂).2).trans
+  refine ⟨hf_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun y ↦ (Set.projIcc α β hαβ.le y).property,
+    fun y₁ y₂ ↦ (hf _ (Set.projIcc α β hαβ.le y₁).property _
+        (Set.projIcc α β hαβ.le y₂).property).trans
       (mul_le_mul_of_nonneg_left (by simpa [Subtype.dist_eq, Real.dist_eq] using
         (LipschitzWith.projIcc hαβ.le).dist_le_mul y₁ y₂) hK),
     max M 0, le_max_right _ _, fun y ↦ (show |f (Set.projIcc α β hαβ.le y : ℝ)| ≤ M by
-      simpa [Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le y).2).trans (le_max_left _ _)⟩
+      simpa [Real.norm_eq_abs] using hM _ (Set.projIcc α β hαβ.le y).property).trans
+          (le_max_left _ _)⟩
 
 private lemma lipschitz_on_Icc_of_contDiffOn {a b : ℝ} {f g : ℝ → ℝ}
     (hf : ContDiffOn ℝ 1 f (Icc a b)) (hg : ContDiffOn ℝ 1 g (Icc a b)) :
@@ -372,7 +379,9 @@ theorem ae_setIntegral_cagladContPos_cagladTwoBarrierControl
     (measure_cagladContPosStieltjes_of_twoRegulator_initialJump
       (isCagladBVZero_cagladTwoBarrierControl hsol ω) L₀ (fun _ ↦ rfl)
       h1 h2 h3 hsol.lt h4 h5 h6 h7 h8 h9 h10 h11 h12 h13).trans
-      (stieltjes_measure_eq_of_sub_zero_eq fun t ↦ by dsimp [L₀, L]; ring)
+      (stieltjes_measure_eq_of_sub_zero_eq fun t ↦
+        show (ℓPos t ω - max 0 (α - x)) - (ℓPos 0 ω - max 0 (α - x)) = ℓPos t ω - ℓPos 0 ω by
+          ring)
   simpa only [hμ] using hst L (fun _ ↦ rfl)
 
 /-- Continuous negative Stieltjes integral identity for
@@ -398,7 +407,9 @@ theorem ae_setIntegral_cagladContNeg_cagladTwoBarrierControl
     (measure_cagladContNegStieltjes_of_twoRegulator_initialJump
       (isCagladBVZero_cagladTwoBarrierControl hsol ω) L₀ (fun _ ↦ rfl)
       h1 h2 h3 hsol.lt h4 h5 h6 h7 h8 h9 h10 h11 h12 h13).trans
-      (stieltjes_measure_eq_of_sub_zero_eq fun t ↦ by dsimp [L₀, L]; ring)
+      (stieltjes_measure_eq_of_sub_zero_eq fun t ↦
+        show (ℓNeg t ω - max 0 (x - β)) - (ℓNeg 0 ω - max 0 (x - β)) = ℓNeg t ω - ℓNeg 0 ω by
+          ring)
   simpa only [hμ] using hst L (fun _ ↦ rfl)
 
 private lemma cagladTwoBarrierState_eq_of_pos
@@ -473,7 +484,7 @@ theorem isItoProcess_cagladTwoBarrierDriver
     hsol.isItoProcess.locallyBrownianIntegrable_diff.congr
       (hsp_of σ hsol.isItoProcess.locallyBrownianIntegrable_diff.isStronglyPredictable) <|
       hXc_ae.mono fun ω hω T ↦ by
-        rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+        rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
         exact (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by dsimp only; rw [hω s hs.1]
   have hIto_eq := hW.localItoIntegral_congr_indist hcW hσ_loc
     hsol.isItoProcess.locallyBrownianIntegrable_diff.isStronglyPredictable fun _ ↦
@@ -552,7 +563,7 @@ theorem indist_of_unconstrained_cagladReflectedSDE
         dsimp only [Zc]; simp only [hω, ↓reduceIte]; rw [hg.2.2.2.2.2.1 s]; ring]
       exact hg.2.2.2.2.2.2.1 s
   let R : ℕ → ℝ := fun n ↦ max |α| |β| + (n : ℝ) + 1
-  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦ hittingAfter Z' (Ioo (-R n) (R n))ᶜ 0
+  let τ : ℕ → Ω → WithTop ℝ≥0 := fun n ω ↦ Function.hittingAfter (Z' · ω) (Ioo (-R n) (R n))ᶜ 0
   have hτ_stop : ∀ n, IsStoppingTime ℱ (τ n) := fun n ↦
     MeasureTheory.Adapted.isStoppingTime_hittingAfter_compl_of_isOpen
       (fun t ↦ (hZ'_sa t).measurable) hZ'_cont isOpen_Ioo 0
@@ -563,20 +574,9 @@ theorem indist_of_unconstrained_cagladReflectedSDE
     dsimp only [R]; linarith
   have hD_zero : ∀ n : ℕ, stoppedProcess Y' (τ n) - stoppedProcess Y (τ n) ≡ᵐ[P] 0 := fun n ↦ by
     have hRn : -R n < R n := by linarith [abs_nonneg x₀, h_le_R n hx₀_mem]
-    have hZ'_le : ∀ {s : ℝ≥0} {ω : Ω}, (s : WithTop ℝ≥0) ≤ τ n ω → |Z' s ω| ≤ R n := by
-      intro s ω hsτ; by_contra! hgt
-      obtain ⟨u, hu, hu_eq⟩ := intermediate_value_Icc s.coe_nonneg
-        ((hZ'_cont ω).comp continuous_real_toNNReal).abs.continuousOn
-        (show R n ∈ Icc |Z' (Real.toNNReal 0) ω| |Z' (Real.toNNReal (s : ℝ)) ω| by
-          rw [Real.toNNReal_zero, Real.toNNReal_coe, hZ'_0 ω]
-          exact ⟨(h_le_R n hx₀_mem).le, hgt.le⟩)
-      have hhit : τ n ω ≤ u.toNNReal :=
-        (isOpen_Ioo.isClosed_compl.hittingAfter_le_iff (hZ'_cont ω)).mpr
-          ⟨u.toNNReal, ⟨zero_le, le_rfl⟩, fun hmem ↦ by
-            dsimp only [Function.comp_apply] at hu_eq; have := abs_lt.mpr hmem; linarith⟩
-      exact absurd (hsτ.trans hhit) (not_le_of_gt (WithTop.coe_lt_coe.mpr
-        (lt_of_le_of_ne (Real.toNNReal_le_iff_le_coe.mpr hu.2)
-          fun hEq ↦ hgt.ne (by simpa [hEq] using hu_eq.symm))))
+    have hZ'_le : ∀ {s : ℝ≥0} {ω : Ω}, (s : WithTop ℝ≥0) ≤ τ n ω → |Z' s ω| ≤ R n :=
+      fun hsτ ↦ abs_le.mpr ((hZ'_cont _).mem_Icc_of_le_hittingAfter_compl_Ioo zero_le
+        (by rw [hZ'_0]; exact abs_le.mp (h_le_R n hx₀_mem).le) hsτ)
     obtain ⟨K, hK, hb_lip, hσ_lip⟩ := lipschitz_on_Icc_of_contDiffOn
       (hb.contDiffOn (s := Icc (-R n) (R n))) (hσ.contDiffOn (s := Icc (-R n) (R n)))
     obtain ⟨hb_cont, hb_glip, Mb, hMb, hb_bdd⟩ := exists_bound_clamp_of_lipschitz hRn hK hb_lip
@@ -685,7 +685,8 @@ theorem indist_of_unconstrained_cagladReflectedSDE
         have : 0 ≤ max |α| |β| := le_max_of_le_left (abs_nonneg α)
         dsimp only [R]; linarith) t).exists
     have hz := hω n t; dsimp only [Pi.sub_apply, Pi.zero_apply] at hz
-    rwa [stoppedProcess_eq_of_le hn.le, stoppedProcess_eq_of_le hn.le, sub_eq_zero] at hz
+    have hτn : (t : WithTop ℝ≥0) ≤ τ n ω := hn.le
+    rwa [stoppedProcess_eq_of_le hτn, stoppedProcess_eq_of_le hτn, sub_eq_zero] at hz
   have hY'_drv : Y' ≡ᵐ[P] cagladTwoBarrierDriver hsol :=
     hY'_eq_Y.trans (cagladTwoBarrierDriver_ae_eq hsol).symm
   exact ⟨(hX'_eq.and hY'_drv).mono fun ω ⟨heq, hdrv⟩ t ↦ by

@@ -74,6 +74,8 @@ pseudo-metric and metric spaces:
   Mathematical Society 44 (1938), 522--536, DOI `10.1090/s0002-9947-1938-1501980-0`.
 * L. Liberti, C. Lavor, N. Maculan, and A. Mucherino, *Euclidean distance geometry and
   applications*, SIAM Review 56 (2014), 3--69, DOI `10.1137/120875909`.
+* Tsubasa Kamiyama, *Small-Scale Magnitude Below One for Cyclic Two-Chunk Finite Metric Spaces*,
+  arXiv:2606.00707 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,18 +234,18 @@ lemma transpose_cayleyMengerMatrix : (cayleyMengerMatrix X)ᵀ = cayleyMengerMat
 $E^{(x_0)}_X(x, y) := d(x, x_0) + d(y, x_0) - d(x, y)$ on $\{x \in X \mid x \neq x_0\}$. -/
 noncomputable def basepointExcessMatrix (x₀ : X) :
     Matrix {x : X // x ≠ x₀} {x : X // x ≠ x₀} ℝ :=
-  Matrix.of fun x y ↦ dist x.1 x₀ + dist y.1 x₀ - dist x.1 y.1
+  Matrix.of fun x y ↦ dist x.val x₀ + dist y.val x₀ - dist x.val y.val
 
 lemma basepointExcessMatrix_def (x₀ : X) :
     basepointExcessMatrix X x₀ =
-      Matrix.of fun x y ↦ dist x.1 x₀ + dist y.1 x₀ - dist x.1 y.1 := by rfl
+      Matrix.of fun x y ↦ dist x.val x₀ + dist y.val x₀ - dist x.val y.val := by rfl
 
 @[simp, grind =]
 lemma basepointExcessMatrix_apply (x₀ : X) (x y : {x : X // x ≠ x₀}) :
-    basepointExcessMatrix X x₀ x y = dist x.1 x₀ + dist y.1 x₀ - dist x.1 y.1 := by rfl
+    basepointExcessMatrix X x₀ x y = dist x.val x₀ + dist y.val x₀ - dist x.val y.val := by rfl
 
 lemma basepointExcessMatrix_apply_self (x₀ : X) (x : {x : X // x ≠ x₀}) :
-    basepointExcessMatrix X x₀ x x = 2 * dist x.1 x₀ := by simp [two_mul]
+    basepointExcessMatrix X x₀ x x = 2 * dist x.val x₀ := by simp [two_mul]
 
 /-- The basepoint excess matrix $E^{(x_0)}_X$ is symmetric. -/
 theorem isSymm_basepointExcessMatrix (x₀ : X) : (basepointExcessMatrix X x₀).IsSymm := by
@@ -257,8 +259,8 @@ lemma transpose_basepointExcessMatrix (x₀ : X) :
 /-- By the triangle inequality, every entry of `basepointExcessMatrix X x₀` is nonnegative. -/
 theorem basepointExcessMatrix_nonneg (x₀ : X) (x y : {x : X // x ≠ x₀}) :
     0 ≤ basepointExcessMatrix X x₀ x y := by
-  rw [basepointExcessMatrix_apply, sub_nonneg, dist_comm y.1 x₀]
-  exact dist_triangle x.1 x₀ y.1
+  rw [basepointExcessMatrix_apply, sub_nonneg, dist_comm y.val x₀]
+  exact dist_triangle x.val x₀ y.val
 
 end MatrixDefs
 
@@ -430,7 +432,7 @@ private def equivSubNeSumUnit {ι : Type*} [DecidableEq ι] (v₀ : ι) :
     {x : ι // x ≠ v₀} ⊕ Unit ≃ ι where
   toFun := Sum.elim Subtype.val fun _ ↦ v₀
   invFun x := if hx : x = v₀ then Sum.inr () else Sum.inl ⟨x, hx⟩
-  left_inv s := by cases s with | inl x => simp [x.2] | inr _ => simp
+  left_inv s := by cases s with | inl x => simp [x.property] | inr _ => simp
   right_inv x := by by_cases hx : x = v₀ <;> simp [hx]
 
 private lemma card_eq_card_sub_ne_add_one {ι : Type*} [Fintype ι] [DecidableEq ι] (v₀ : ι) :
@@ -443,11 +445,11 @@ private def equivFinTwoSumSubNe {ι : Type*} [DecidableEq ι] (v₀ : ι) :
   toFun
     | Sum.inl 0 => Sum.inl ()
     | Sum.inl 1 => Sum.inr v₀
-    | Sum.inr y => Sum.inr y.1
+    | Sum.inr y => Sum.inr y.val
   invFun
     | Sum.inl () => Sum.inl 0
     | Sum.inr x => if hx : x = v₀ then Sum.inl 1 else Sum.inr ⟨x, hx⟩
-  left_inv s := by rcases s with i | y <;> [fin_cases i <;> simp; simp [y.2]]
+  left_inv s := by rcases s with i | y <;> [fin_cases i <;> simp; simp [y.property]]
   right_inv s := by
     rcases s with ⟨⟩ | x
     · rfl
@@ -474,9 +476,9 @@ theorem det_cayleyMengerMatrix_eq_neg_one_pow_mul_det_basepointExcessMatrix (x�
   let ι := {x : X // x ≠ x₀}
   let e : Fin 2 ⊕ ι ≃ Unit ⊕ X := equivFinTwoSumSubNe x₀
   let A₁₁ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 0 else 1
-  let A₁₂ : Matrix (Fin 2) ι ℝ := Matrix.of fun i y ↦ if i = 0 then 1 else dist y.1 x₀
-  let Dι : Matrix ι ι ℝ := Matrix.of fun x y ↦ dist x.1 y.1
-  let B : Matrix (Fin 2) ι ℝ := Matrix.of fun i y ↦ if i = 0 then -dist y.1 x₀ else -1
+  let A₁₂ : Matrix (Fin 2) ι ℝ := Matrix.of fun i y ↦ if i = 0 then 1 else dist y.val x₀
+  let Dι : Matrix ι ι ℝ := Matrix.of fun x y ↦ dist x.val y.val
+  let B : Matrix (Fin 2) ι ℝ := Matrix.of fun i y ↦ if i = 0 then -dist y.val x₀ else -1
   let Q : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) ℝ := Matrix.fromBlocks 1 B 0 1
   have hsub : (cayleyMengerMatrix X).submatrix e e = Matrix.fromBlocks A₁₁ A₁₂ A₁₂ᵀ Dι := by
     ext (i | x) (j | y)
@@ -593,12 +595,12 @@ private lemma tendsto_exp_neg_mul_sub_one_div_zero_right (a : ℝ) :
 
 private noncomputable def scaledBasepointVec {X : Type*} [PseudoMetricSpace X] (x₀ : X) (t : ℝ)
     (x : {x : X // x ≠ x₀}) : ℝ :=
-  (Real.exp (-(t * dist x.1 x₀)) - 1) / t
+  (Real.exp (-(t * dist x.val x₀)) - 1) / t
 
 private noncomputable def scaledExcessMatrix {X : Type*} [PseudoMetricSpace X] (x₀ : X) (t : ℝ) :
     Matrix {x : X // x ≠ x₀} {x : X // x ≠ x₀} ℝ :=
   Matrix.of fun x y ↦
-    (Real.exp (-(t * dist x.1 y.1)) - 1) / t - scaledBasepointVec x₀ t x -
+    (Real.exp (-(t * dist x.val y.val)) - 1) / t - scaledBasepointVec x₀ t x -
       scaledBasepointVec x₀ t y
 
 variable {X : Type*} [PseudoMetricSpace X] [Fintype X] [DecidableEq X]
@@ -617,29 +619,29 @@ private lemma basepoint_det_and_magnitude_ratio (x₀ : X) [Nonempty {x : X // x
   let P : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ :=
     Matrix.fromBlocks 1 0 (-Matrix.replicateRow Unit 1) 1
   have hPdet : P.det = 1 := by simp [P]
-  have ht_mul_v (x : ι) : t * v x = Z x.1 x₀ - 1 := by
-    change t * ((Real.exp (-(t * dist x.1 x₀)) - 1) / t) =
-      similarityMatrix X (Real.exp (-t)) x.1 x₀ - 1
+  have ht_mul_v (x : ι) : t * v x = Z x.val x₀ - 1 := by
+    change t * ((Real.exp (-(t * dist x.val x₀)) - 1) / t) =
+      similarityMatrix X (Real.exp (-t)) x.val x₀ - 1
     rw [similarityMatrix_exp_neg_apply]; exact mul_div_cancel₀ _ ht
-  have ht_mul_A (x y : ι) : t * A x y = Z x.1 y.1 - Z x.1 x₀ - Z y.1 x₀ + 1 := by
-    have hxy : t * ((Real.exp (-(t * dist x.1 y.1)) - 1) / t) = Z x.1 y.1 - 1 := by
-      change _ = similarityMatrix X (Real.exp (-t)) x.1 y.1 - 1
+  have ht_mul_A (x y : ι) : t * A x y = Z x.val y.val - Z x.val x₀ - Z y.val x₀ + 1 := by
+    have hxy : t * ((Real.exp (-(t * dist x.val y.val)) - 1) / t) = Z x.val y.val - 1 := by
+      change _ = similarityMatrix X (Real.exp (-t)) x.val y.val - 1
       rw [similarityMatrix_exp_neg_apply]; exact mul_div_cancel₀ _ ht
     have hexp : t * A x y =
-        t * ((Real.exp (-(t * dist x.1 y.1)) - 1) / t) - t * v x - t * v y := by
+        t * ((Real.exp (-(t * dist x.val y.val)) - 1) / t) - t * v x - t * v y := by
       dsimp only [A, scaledExcessMatrix, v]; rw [Matrix.of_apply]; ring
     rw [hexp, hxy, ht_mul_v x, ht_mul_v y]; ring
   have hZ_sub : Z.submatrix e e =
-      Matrix.fromBlocks (Matrix.of fun x y : ι ↦ Z x.1 y.1)
-        (Matrix.replicateCol Unit fun x : ι ↦ Z x.1 x₀)
-        (Matrix.replicateRow Unit fun y : ι ↦ Z y.1 x₀)
+      Matrix.fromBlocks (Matrix.of fun x y : ι ↦ Z x.val y.val)
+        (Matrix.replicateCol Unit fun x : ι ↦ Z x.val x₀)
+        (Matrix.replicateRow Unit fun y : ι ↦ Z y.val x₀)
         (Matrix.of fun _ _ ↦ (1 : ℝ)) := by
     ext (x | ⟨⟩) (y | ⟨⟩) <;> [rfl; rfl; simp [e, equivSubNeSumUnit, Z, dist_comm];
       simp [e, equivSubNeSumUnit, Z]]
   have hZones_sub : (Z - ones).submatrix e e =
-      Matrix.fromBlocks (Matrix.of fun x y : ι ↦ Z x.1 y.1 - 1)
-        (Matrix.replicateCol Unit fun x : ι ↦ Z x.1 x₀ - 1)
-        (Matrix.replicateRow Unit fun y : ι ↦ Z y.1 x₀ - 1)
+      Matrix.fromBlocks (Matrix.of fun x y : ι ↦ Z x.val y.val - 1)
+        (Matrix.replicateCol Unit fun x : ι ↦ Z x.val x₀ - 1)
+        (Matrix.replicateRow Unit fun y : ι ↦ Z y.val x₀ - 1)
         (Matrix.of fun _ _ ↦ (0 : ℝ)) := by
     ext (x | ⟨⟩) (y | ⟨⟩) <;> [rfl; rfl; simp [e, equivSubNeSumUnit, Z, ones, dist_comm];
       simp [e, equivSubNeSumUnit, Z, ones]]
@@ -688,15 +690,15 @@ private lemma tendsto_scaledExcessMatrix_det_and_den (x₀ : X) :
             ((scaledExcessMatrix x₀ t).adjugate *ᵥ scaledBasepointVec x₀ t)))
         (𝓝[>] 0) (𝓝 (basepointExcessMatrix X x₀).det) := by
   let ι := {x : X // x ≠ x₀}
-  let v₀ : ι → ℝ := fun x ↦ -dist x.1 x₀
+  let v₀ : ι → ℝ := fun x ↦ -dist x.val x₀
   have hv : Tendsto (scaledBasepointVec x₀) (𝓝[>] 0) (𝓝 v₀) :=
-    tendsto_pi_nhds.mpr fun x ↦ tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.1 x₀)
+    tendsto_pi_nhds.mpr fun x ↦ tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.val x₀)
   have hA : Tendsto (scaledExcessMatrix x₀) (𝓝[>] 0) (𝓝 (basepointExcessMatrix X x₀)) := by
     refine tendsto_pi_nhds.mpr fun x ↦ tendsto_pi_nhds.mpr fun y ↦ ?_
-    have hxy := tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.1 y.1)
-    have hlim := (hxy.sub (tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.1 x₀))).sub
-      (tendsto_exp_neg_mul_sub_one_div_zero_right (dist y.1 x₀))
-    have hval : -dist x.1 y.1 - -dist x.1 x₀ - -dist y.1 x₀ =
+    have hxy := tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.val y.val)
+    have hlim := (hxy.sub (tendsto_exp_neg_mul_sub_one_div_zero_right (dist x.val x₀))).sub
+      (tendsto_exp_neg_mul_sub_one_div_zero_right (dist y.val x₀))
+    have hval : -dist x.val y.val - -dist x.val x₀ - -dist y.val x₀ =
         basepointExcessMatrix X x₀ x y := by rw [basepointExcessMatrix_apply]; ring
     rwa [hval] at hlim
   have hAdet : Tendsto (fun t ↦ (scaledExcessMatrix x₀ t).det) (𝓝[>] 0)
@@ -824,7 +826,7 @@ distance kernel `dist` is conditionally negative definite. -/
 theorem isConditionallyNegDef_dist_twoPointInt :
     TauCeti.IsConditionallyNegDef (dist : TwoPointInt → TwoPointInt → ℝ) := by
   refine (TauCeti.isConditionallyNegDef_sub_sq.comp
-    (fun x : TwoPointInt ↦ (x.1 : ℝ))).congr fun x y ↦ ?_
+    (fun x : TwoPointInt ↦ (x.val : ℝ))).congr fun x y ↦ ?_
   rcases twoPointInt_eq_zero_or_one x with rfl | rfl <;>
     rcases twoPointInt_eq_zero_or_one y with rfl | rfl <;> simp [Subtype.dist_eq]
 
@@ -840,8 +842,8 @@ theorem det_basepointExcessMatrix_twoPointInt_zero :
       invFun := fun _ ↦ ()
       left_inv := fun ⟨⟩ ↦ rfl
       right_inv := fun x ↦ by
-        rcases twoPointInt_eq_zero_or_one x.1 with h0 | h1
-        · exact absurd h0 x.2
+        rcases twoPointInt_eq_zero_or_one x.val with h0 | h1
+        · exact absurd h0 x.property
         · exact Subtype.ext h1.symm }
   rw [← Matrix.det_submatrix_equiv_self e (basepointExcessMatrix TwoPointInt p0),
     Matrix.det_unique]
@@ -920,10 +922,10 @@ theorem det_basepointExcessMatrix_firstCoordIntPair_eq_zero (x₀ : FirstCoordIn
     (basepointExcessMatrix FirstCoordIntPair x₀).det = 0 := by
   let x₁ : {x : FirstCoordIntPair // x ≠ x₀} := ⟨flipSecondCoord x₀, flipSecondCoord_ne x₀⟩
   refine Matrix.det_eq_zero_of_row_eq_zero x₁ fun y ↦ ?_
-  have hd0 : dist x₁.1 x₀ = 0 := by
+  have hd0 : dist x₁.val x₀ = 0 := by
     change dist (flipSecondCoord x₀).fst x₀.fst = 0; rw [flipSecondCoord_fst, dist_self]
-  have hdy : dist x₁.1 y.1 = dist y.1 x₀ := by
-    change dist (flipSecondCoord x₀).fst y.1.fst = dist y.1.fst x₀.fst
+  have hdy : dist x₁.val y.val = dist y.val x₀ := by
+    change dist (flipSecondCoord x₀).fst y.val.fst = dist y.val.fst x₀.fst
     rw [flipSecondCoord_fst, dist_comm]
   rw [basepointExcessMatrix_apply, hd0, hdy]; ring
 

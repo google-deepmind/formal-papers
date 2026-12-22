@@ -108,6 +108,8 @@ splitting, and rational prime quaternion splitting:
 - M.-A. Knus, A. S. Merkurjev, M. Rost, and J.-P. Tignol, *The Book of Involutions*,
   Colloquium Publications **44**, American Mathematical Society, 1998.
   DOI: `10.1090/coll/044`.
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -738,7 +740,7 @@ theorem not_isLeftAlternative_four (h2 : (2 : R) ≠ 0) (γ : Fin 4 → R) :
   have hdiff := four_non_alt_witness (R := R) γ
   rw [h.left_alt, sub_self] at hdiff
   have hr := congrArg (fun z ↦ (basis R γ).repr z 15) hdiff.symm
-  rw [(basis R γ).repr.map_zero, Finsupp.zero_apply, map_smul, Module.Basis.repr_self,
+  rw [(basis R γ).repr.map_zero, zero_apply, map_smul, Module.Basis.repr_self,
     Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul, mul_one] at hr
   exact h2 hr
 

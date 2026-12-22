@@ -70,7 +70,7 @@ theorem finBlockSubgroup_def (a b : ℕ) :
 @[simp, grind =]
 theorem mem_finBlockSubgroup_iff {a b : ℕ} {π : Perm (Fin (a + b))} :
     π ∈ finBlockSubgroup a b ↔ ∃ p : Perm (Fin a) × Perm (Fin b), finSumPerm p.1 p.2 = π := by
-  simp [finBlockSubgroup_def, MonoidHom.mem_range]
+  simp [finBlockSubgroup_def]
 
 /-- Every block permutation `Equiv.Perm.finSumPerm σ τ` belongs to `Equiv.Perm.finBlockSubgroup`. -/
 theorem finSumPerm_mem_finBlockSubgroup {a b : ℕ} (σ : Perm (Fin a)) (τ : Perm (Fin b)) :
@@ -137,18 +137,19 @@ variable {k G H : Type*} [CommRing k] [Group G] [Group H]
 /-- The **external product** $f \boxtimes g \in \mathrm{CF}_k(G \times H)$ sending $(x, y)$ to
 $f(x)\, g(y)$. -/
 def externalProd (f : ClassFunction k G) (g : ClassFunction k H) : ClassFunction k (G × H) where
-  val p := f.1 p.1 * g.1 p.2
+  val p := f.val p.1 * g.val p.2
   property := mem_iff.mpr fun ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ ↦ by
-    simp only [Prod.mk_mul_mk, Prod.inv_mk, mem_iff.mp f.2 x₁ x₂, mem_iff.mp g.2 y₁ y₂]
+    simp only [Prod.mk_mul_mk, Prod.inv_mk, mem_iff.mp f.property x₁ x₂,
+      mem_iff.mp g.property y₁ y₂]
 
 /-- Defining equation for the underlying function of `TauCeti.ClassFunction.externalProd`. -/
 theorem externalProd_def (f : ClassFunction k G) (g : ClassFunction k H) :
-    (externalProd f g).1 = fun p ↦ f.1 p.1 * g.1 p.2 := (rfl)
+    (externalProd f g).val = fun p ↦ f.val p.1 * g.val p.2 := (rfl)
 
 /-- Evaluating `externalProd f g` at `p = (x, y)` yields `f.1 x * g.1 y`. -/
 @[simp, grind =]
 theorem externalProd_apply (f : ClassFunction k G) (g : ClassFunction k H) (p : G × H) :
-    (externalProd f g).1 p = f.1 p.1 * g.1 p.2 := (rfl)
+    (externalProd f g).val p = f.val p.1 * g.val p.2 := (rfl)
 
 /-- Scalar extension along a ring homomorphism commutes with `TauCeti.ClassFunction.externalProd`.
 -/
@@ -178,9 +179,10 @@ theorem outerIndProd_def {a b : ℕ}
 theorem outerIndProd_apply {a b : ℕ}
     (f : ClassFunction k (Equiv.Perm (Fin a))) (g : ClassFunction k (Equiv.Perm (Fin b)))
     (π : Equiv.Perm (Fin (a + b))) :
-    (outerIndProd f g).1 π =
+    (outerIndProd f g).val π =
       Subgroup.indClassFun (Equiv.Perm.finBlockSubgroup a b)
-        (comap (Equiv.Perm.finSumPermRangeEquiv a b).symm.toMonoidHom (externalProd f g)).1 π := by
+        (comap (Equiv.Perm.finSumPermRangeEquiv a b).symm.toMonoidHom (externalProd f g)).val π :=
+          by
   rw [outerIndProd_def, Subgroup.indClassFunction_apply]
 
 /-- Scalar extension along a ring homomorphism commutes with `TauCeti.ClassFunction.outerIndProd`.
@@ -193,11 +195,11 @@ theorem map_outerIndProd {k' : Type*} [CommRing k'] (φ : k →+* k') {a b : ℕ
   rw [map_apply, outerIndProd_apply, outerIndProd_apply]
   have hcomp :
       ((comap (Equiv.Perm.finSumPermRangeEquiv a b).symm.toMonoidHom
-          (externalProd (map φ f) (map φ g))).1 :
+          (externalProd (map φ f) (map φ g))).val :
         Equiv.Perm.finBlockSubgroup a b → k') =
         φ.toAddMonoidHom ∘
           (comap (Equiv.Perm.finSumPermRangeEquiv a b).symm.toMonoidHom
-            (externalProd f g)).1 := funext fun _ ↦ by simp
+            (externalProd f g)).val := funext fun _ ↦ by simp
   rw [hcomp, Subgroup.indClassFun_comp]
   rfl
 
@@ -254,7 +256,7 @@ theorem character_outerTensorInd {a b : ℕ}
     (V : FDRep k (Equiv.Perm (Fin a))) (W : FDRep k (Equiv.Perm (Fin b)))
     (π : Equiv.Perm (Fin (a + b))) :
     (outerTensorInd V W).character π =
-      (ClassFunction.outerIndProd (ClassFunction.ofFDRep V) (ClassFunction.ofFDRep W)).1 π := by
+      (ClassFunction.outerIndProd (ClassFunction.ofFDRep V) (ClassFunction.ofFDRep W)).val π := by
   rw [← ClassFunction.ofFDRep_apply, ofFDRep_outerTensorInd]
 
 /-- Frobenius reciprocity across `Equiv.Perm.finSumPermHom a b` identifies
@@ -313,7 +315,7 @@ theorem frobeniusCharacteristicPoly_def (X : Type*) [Fintype X] {n : ℕ} :
 theorem frobeniusCharacteristicPoly_apply (X : Type*) [Fintype X] {n : ℕ}
     (f : ClassFunction ℂ (Equiv.Perm (Fin n))) :
     frobeniusCharacteristicPoly X f =
-      (n.factorial : ℂ)⁻¹ • ∑ π : Equiv.Perm (Fin n), f.1 π • psumPart X ℂ π.partition := by
+      (n.factorial : ℂ)⁻¹ • ∑ π : Equiv.Perm (Fin n), f.val π • psumPart X ℂ π.partition := by
   simp [frobeniusCharacteristicPoly_def, Fintype.linearCombination_apply]
 
 /-- When $|X| \ge n$, `TauCeti.frobeniusCharacteristicPoly` agrees with
@@ -526,20 +528,21 @@ theorem frobeniusCharacteristicPoly_outerIndProd (X : Type*) [Fintype X] {a b : 
   rw [frobeniusCharacteristicPoly_apply, frobeniusCharacteristicPoly_apply,
     frobeniusCharacteristicPoly_apply]
   have hind (π : Equiv.Perm (Fin (a + b))) :
-      (ClassFunction.outerIndProd f g).1 π = ((a.factorial * b.factorial : ℕ) : ℂ)⁻¹ *
+      (ClassFunction.outerIndProd f g).val π = ((a.factorial * b.factorial : ℕ) : ℂ)⁻¹ *
         ∑ x : Equiv.Perm (Fin (a + b)),
-          if h : x⁻¹ * π * x ∈ S then φ.1 ⟨x⁻¹ * π * x, h⟩ else 0 := by
-    rw [ClassFunction.outerIndProd_apply, Subgroup.indClassFun_eq_natCard_inv_mul_sum S hS_unit φ.2,
+          if h : x⁻¹ * π * x ∈ S then φ.val ⟨x⁻¹ * π * x, h⟩ else 0 := by
+    rw [ClassFunction.outerIndProd_apply,
+      Subgroup.indClassFun_eq_natCard_inv_mul_sum S hS_unit φ.property,
       Equiv.Perm.natCard_finBlockSubgroup]
   simp_rw [hind]
   have hinner (x : Equiv.Perm (Fin (a + b))) :
       (∑ π : Equiv.Perm (Fin (a + b)),
-          (if h : x⁻¹ * π * x ∈ S then φ.1 ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
-        ∑ s : S, φ.1 s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition := by
+          (if h : x⁻¹ * π * x ∈ S then φ.val ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
+        ∑ s : S, φ.val s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition := by
     have h1 : (∑ π : Equiv.Perm (Fin (a + b)),
-        (if h : x⁻¹ * π * x ∈ S then φ.1 ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
+        (if h : x⁻¹ * π * x ∈ S then φ.val ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
       ∑ y : Equiv.Perm (Fin (a + b)),
-        (if h : y ∈ S then φ.1 ⟨y, h⟩ else 0) • psumPart X ℂ (x * y * x⁻¹).partition := by
+        (if h : y ∈ S then φ.val ⟨y, h⟩ else 0) • psumPart X ℂ (x * y * x⁻¹).partition := by
       refine (Fintype.sum_equiv ((Equiv.mulRight x⁻¹).trans (Equiv.mulLeft x)) _ _ ?_).symm
       intro y
       have heval : ((Equiv.mulRight x⁻¹).trans (Equiv.mulLeft x)) y = x * y * x⁻¹ := by
@@ -555,21 +558,21 @@ theorem frobeniusCharacteristicPoly_outerIndProd (X : Type*) [Fintype X] {a b : 
     rw [Fintype.card_perm, Fintype.card_fin]
   have hsum : (∑ π : Equiv.Perm (Fin (a + b)),
       (((a.factorial * b.factorial : ℕ) : ℂ)⁻¹ * ∑ x : Equiv.Perm (Fin (a + b)),
-          if h : x⁻¹ * π * x ∈ S then φ.1 ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
+          if h : x⁻¹ * π * x ∈ S then φ.val ⟨x⁻¹ * π * x, h⟩ else 0) • psumPart X ℂ π.partition) =
     ((a + b).factorial : ℂ) • ((a.factorial * b.factorial : ℕ) : ℂ)⁻¹ •
-      ∑ s : S, φ.1 s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition := by
+      ∑ s : S, φ.val s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition := by
     simp_rw [mul_smul, ← Finset.smul_sum, Finset.sum_smul]
     rw [Finset.sum_comm]
     simp_rw [hinner]
     rw [Finset.sum_const, Finset.card_univ, hcard, ← Nat.cast_smul_eq_nsmul ℂ, smul_comm]
   rw [hsum, smul_smul, inv_mul_cancel₀ hN_ne, one_smul]
-  have hprod : (∑ s : S, φ.1 s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition) =
-      (∑ σ : Equiv.Perm (Fin a), f.1 σ • psumPart X ℂ σ.partition) *
-        (∑ τ : Equiv.Perm (Fin b), g.1 τ • psumPart X ℂ τ.partition) := by
+  have hprod : (∑ s : S, φ.val s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition) =
+      (∑ σ : Equiv.Perm (Fin a), f.val σ • psumPart X ℂ σ.partition) *
+        (∑ τ : Equiv.Perm (Fin b), g.val τ • psumPart X ℂ τ.partition) := by
     rw [← Fintype.sum_equiv (Equiv.Perm.finSumPermRangeEquiv a b).toEquiv
       (fun p : Equiv.Perm (Fin a) × Equiv.Perm (Fin b) ↦
-        (f.1 p.1 * g.1 p.2) • (psumPart X ℂ p.1.partition * psumPart X ℂ p.2.partition))
-      (fun s : S ↦ φ.1 s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition)
+        (f.val p.1 * g.val p.2) • (psumPart X ℂ p.1.partition * psumPart X ℂ p.2.partition))
+      (fun s : S ↦ φ.val s • psumPart X ℂ (s : Equiv.Perm (Fin (a + b))).partition)
       (fun p ↦ by simp [φ, S, psumPart_partition_finSumPerm])]
     rw [Fintype.sum_prod_type, Finset.sum_mul]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_

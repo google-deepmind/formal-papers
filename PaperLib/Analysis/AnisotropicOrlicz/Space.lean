@@ -39,6 +39,12 @@ bounded finite-measure-support membership and indicator constructors.
   `MeasureTheory.AnisoOrliczSpace.indicatorConst`,
   `MeasureTheory.nontrivial_anisoOrliczSpace_quadratic`,
   `MeasureTheory.not_memAnisoOrlicz_const_one_volume`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology

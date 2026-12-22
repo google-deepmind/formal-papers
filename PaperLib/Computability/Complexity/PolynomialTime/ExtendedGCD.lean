@@ -57,6 +57,8 @@ producing exact Bézout coefficients with linear-size intermediate bounds.
   `PaperLib.Computability.computableInPolyTime_extGcdCoeffA`,
   `PaperLib.Computability.computableInPolyTime_extGcdCoeffB`: correctness, linear coefficient
   bounds, and polynomial-time computability of the Extended Euclidean Algorithm.
+- `PaperLib.Computability.computableInPolyTime_natSqrt`: polynomial-time binary integer floor
+  square root `Nat.sqrt` via binary search.
 
 ## References
 
@@ -312,6 +314,16 @@ def intToNatCode (z : ℤ) : ℕ :=
 /-- Left inverse `ℕ → ℤ` to the signed integer zigzag encoding `intToNatCode`. -/
 def natCodeToInt (n : ℕ) : ℤ :=
   if n % 2 = 1 then -((n / 2 : ℕ) : ℤ) else ((n / 2 : ℕ) : ℤ)
+
+/-- Definitional equation for `intToNatCode`. -/
+theorem intToNatCode_eq (z : ℤ) :
+    intToNatCode z = if z < 0 then 2 * z.natAbs + 1 else 2 * z.natAbs := by
+  simp [intToNatCode]
+
+/-- Definitional equation for `natCodeToInt`. -/
+theorem natCodeToInt_eq (n : ℕ) :
+    natCodeToInt n = if n % 2 = 1 then -((n / 2 : ℕ) : ℤ) else ((n / 2 : ℕ) : ℤ) := by
+  simp [natCodeToInt]
 
 /-- `natCodeToInt` is a left inverse to `intToNatCode`. -/
 @[simp, grind =]
@@ -923,5 +935,166 @@ theorem computableInPolyTime_extGcdCoeffB :
     ComputableInPolyTime (encodeProdList encodeBinaryNat encodeBinaryNat) encodeSignedBinaryInt
       (fun p : ℕ × ℕ ↦ extGcdCoeffB p.1 p.2) :=
   (pgetD computableInPolyTime_extGcdList 2).comp computableInPolyTime_natCodeToInt
+
+/-! ### 4. Polynomial-Time Binary Integer Square Root -/
+
+private lemma length_encodeBinaryNat_eq_size (N : ℕ) :
+    (encodeBinaryNat N).length = N.size := by
+  have hlt : N < 2 ^ (encodeBinaryNat N).length := lt_two_pow_length_encodeBinaryNat N
+  have h1 : N.size ≤ (encodeBinaryNat N).length := Nat.size_le.mpr hlt
+  have h2 : (encodeBinaryNat N).length ≤ N.size :=
+    length_encodeBinaryNat_le_of_lt_two_pow N N.size (Nat.lt_size_self N)
+  omega
+
+private def isqrtStep (N : ℕ) (ac : ℕ × ℕ) : ℕ × ℕ :=
+  let m := (ac.fst + ac.snd) / 2
+  if m * m ≤ N then (m, ac.snd) else (ac.fst, m)
+
+private lemma isqrtStep_bracket (N : ℕ) :
+    ∀ k, ((isqrtStep N)^[k] (0, N + 1)).fst < ((isqrtStep N)^[k] (0, N + 1)).snd ∧
+      ((isqrtStep N)^[k] (0, N + 1)).snd ≤ N + 1 ∧
+      ((isqrtStep N)^[k] (0, N + 1)).fst * ((isqrtStep N)^[k] (0, N + 1)).fst ≤ N ∧
+      N < ((isqrtStep N)^[k] (0, N + 1)).snd * ((isqrtStep N)^[k] (0, N + 1)).snd
+  | 0 => by
+    refine ⟨Nat.zero_lt_succ N, le_rfl, by simp, ?_⟩
+    dsimp
+    nlinarith
+  | k + 1 => by
+    rw [Function.iterate_succ_apply']
+    obtain ⟨_, hle, hla, hhc⟩ := isqrtStep_bracket N k
+    dsimp [isqrtStep]
+    set a := ((isqrtStep N)^[k] (0, N + 1)).fst
+    set c := ((isqrtStep N)^[k] (0, N + 1)).snd
+    set m := (a + c) / 2
+    have hma : a ≤ m := by omega
+    have hmc : m < c := by omega
+    split_ifs with hm
+    · exact ⟨hmc, hle, hm, hhc⟩
+    · have hne : m ≠ a := by
+        intro heq
+        apply hm
+        rw [heq]
+        exact hla
+      have hlt' : a < m := lt_of_le_of_ne hma (Ne.symm hne)
+      exact ⟨hlt', le_trans (le_of_lt hmc) hle, hla, Nat.lt_of_not_le hm⟩
+
+private lemma isqrtStep_width (N : ℕ) :
+    ∀ k, ((isqrtStep N)^[k] (0, N + 1)).snd - ((isqrtStep N)^[k] (0, N + 1)).fst - 1 ≤
+      N / 2 ^ k
+  | 0 => by simp
+  | k + 1 => by
+    rw [Function.iterate_succ_apply']
+    obtain ⟨_, _, hla, _⟩ := isqrtStep_bracket N k
+    have hk := isqrtStep_width N k
+    dsimp [isqrtStep]
+    set a := ((isqrtStep N)^[k] (0, N + 1)).fst
+    set c := ((isqrtStep N)^[k] (0, N + 1)).snd
+    set m := (a + c) / 2
+    have hpow : N / 2 ^ (k + 1) = (N / 2 ^ k) / 2 := by
+      rw [pow_succ, Nat.div_div_eq_div_mul]
+    rw [hpow]
+    split_ifs with hm
+    · have hstep : c - m - 1 = (c - a - 1) / 2 := by omega
+      rw [hstep]
+      exact Nat.div_le_div_right hk
+    · have hne : m ≠ a := by
+        intro heq
+        apply hm
+        rw [heq]
+        exact hla
+      have hstep : m - a - 1 ≤ (c - a - 1) / 2 := by omega
+      exact le_trans hstep (Nat.div_le_div_right hk)
+
+private lemma isqrtIter_eq_natSqrt (N : ℕ) :
+    ((isqrtStep N)^[N.size] (0, N + 1)).fst = Nat.sqrt N := by
+  obtain ⟨_, _, hla, hhc⟩ := isqrtStep_bracket N N.size
+  have hw := isqrtStep_width N N.size
+  have hlt2 : N < 2 ^ N.size := Nat.lt_size_self N
+  rw [Nat.div_eq_of_lt hlt2] at hw
+  have hca : ((isqrtStep N)^[N.size] (0, N + 1)).snd =
+      ((isqrtStep N)^[N.size] (0, N + 1)).fst + 1 := by omega
+  rw [hca] at hhc
+  exact Nat.eq_sqrt.mpr ⟨hla, hhc⟩
+
+private def isqrtListStep (q : (ℕ × ℕ) × List ℕ) : List ℕ :=
+  let a := q.2.getD 0 0
+  let c := q.2.getD 1 0
+  let m := (a + c) / 2
+  if m * m ≤ q.1.1 then [m, c] else [a, m]
+
+private lemma iterNatList_isqrt (N k : ℕ) :
+    iterNatList isqrtListStep (fun n => [0, n + 1]) N k =
+      [((isqrtStep N)^[k] (0, N + 1)).fst, ((isqrtStep N)^[k] (0, N + 1)).snd] := by
+  induction k with
+  | zero => simp [iterNatList_zero]
+  | succ k ih =>
+    rw [iterNatList_succ, ih, Function.iterate_succ_apply']
+    simp only [isqrtListStep, isqrtStep, List.getD_cons_zero, List.getD_cons_succ]
+    split_ifs <;> rfl
+
+private lemma computableInPolyTime_mkPairNatList {α αΓ : Type} {ea : α → List αΓ}
+    {f g : α → ℕ}
+    (hf : ComputableInPolyTime ea encodeBinaryNat f)
+    (hg : ComputableInPolyTime ea encodeBinaryNat g) :
+    ComputableInPolyTime ea encodeBinaryNatList (fun x => [f x, g x]) :=
+  pconsNat hf (hg.comp computableInPolyTime_singleton_binNatList)
+
+/-- Under the canonical binary encoding `encodeBinaryNat`, the integer floor square root
+`Nat.sqrt` is computable in deterministic polynomial time. -/
+theorem computableInPolyTime_natSqrt :
+    ComputableInPolyTime encodeBinaryNat encodeBinaryNat Nat.sqrt := by
+  let encS := encodeProdList (encodeProdList encodeBinaryNat unaryUnit) encodeBinaryNatList
+  have hN : ComputableInPolyTime encS encodeBinaryNat (fun q : (ℕ × ℕ) × List ℕ => q.1.1) :=
+    pfst.comp pfst
+  have ha : ComputableInPolyTime encS encodeBinaryNat (fun q : (ℕ × ℕ) × List ℕ => q.2.getD 0 0) :=
+    (psnd.prodMk (pconst 0)).comp computableInPolyTime_getD_binNatList
+  have hc : ComputableInPolyTime encS encodeBinaryNat (fun q : (ℕ × ℕ) × List ℕ => q.2.getD 1 0) :=
+    (psnd.prodMk (pconst 1)).comp computableInPolyTime_getD_binNatList
+  have hm : ComputableInPolyTime encS encodeBinaryNat
+      (fun q : (ℕ × ℕ) × List ℕ => (q.2.getD 0 0 + q.2.getD 1 0) / 2) :=
+    (((ha.prodMk hc).comp computableInPolyTime_add_nat_binary).prodMk (pconst 2)).comp
+      computableInPolyTime_div_nat_binary
+  have hcond : ComputableInPolyTime encS encodeBool
+      (fun q : (ℕ × ℕ) × List ℕ =>
+        decide (((q.2.getD 0 0 + q.2.getD 1 0) / 2) *
+          ((q.2.getD 0 0 + q.2.getD 1 0) / 2) ≤ q.1.1)) :=
+    (((hm.prodMk hm).comp computableInPolyTime_mul_nat_binary).prodMk hN).comp
+      computableInPolyTime_le_nat_binary
+  have hstep : ComputableInPolyTime encS encodeBinaryNatList isqrtListStep :=
+    (ComputableInPolyTime.ite hcond (computableInPolyTime_mkPairNatList hm hc)
+      (computableInPolyTime_mkPairNatList ha hm)).of_eq fun q => by
+        dsimp only [isqrtListStep]
+        by_cases h : (q.2.getD 0 0 + q.2.getD 1 0) / 2 *
+            ((q.2.getD 0 0 + q.2.getD 1 0) / 2) ≤ q.1.1 <;> simp only [h, decide_true,
+              decide_false, ↓reduceIte, Bool.false_eq_true]
+  have hinit : ComputableInPolyTime encodeBinaryNat encodeBinaryNatList (fun n => [0, n + 1]) :=
+    computableInPolyTime_mkPairNatList (pconst 0) computableInPolyTime_succ_nat_binary
+  have hbound : ComputableInPolyTime encodeBinaryNat unaryUnit (fun n : ℕ => n.size) :=
+    computableInPolyTime_binary_bitLength.of_eq length_encodeBinaryNat_eq_size
+  have hiter := computableInPolyTime_iterate_natList hbound hinit hstep
+    (Polynomial.C 4 * Polynomial.X + Polynomial.C 8) fun N j _ => by
+      rw [iterNatList_isqrt]
+      obtain ⟨hlt, hle, _, _⟩ := isqrtStep_bracket N j
+      have hmem : ∀ x ∈ [((isqrtStep N)^[j] (0, N + 1)).fst,
+          ((isqrtStep N)^[j] (0, N + 1)).snd], x ≤ N + 1 := by
+        intro x hx
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact le_trans (le_of_lt hlt) hle
+        · exact hle
+      have hlen := length_encodeBinaryNatList_le_of_forall_le _ (N + 1) hmem
+      have hs1 : (encodeBinaryNat (N + 1)).length ≤ (encodeBinaryNat N).length + 1 := by
+        rw [length_encodeBinaryNat_eq_size, length_encodeBinaryNat_eq_size]
+        exact Nat.size_le.mpr <| by
+          have hlt2 : N < 2 ^ N.size := Nat.lt_size_self N
+          have hpos : 1 ≤ 2 ^ N.size := Nat.one_le_two_pow
+          rw [pow_succ']
+          omega
+      simp only [List.length_cons, List.length_nil, Polynomial.eval_add, Polynomial.eval_mul,
+        Polynomial.eval_C, Polynomial.eval_X] at hlen ⊢
+      omega
+  exact ((hiter.prodMk (pconst 0)).comp computableInPolyTime_getD_binNatList).of_eq fun N => by
+    simp only [Function.comp_apply, iterNatList_isqrt, List.getD_cons_zero]
+    exact isqrtIter_eq_natSqrt N
 
 end PaperLib.Computability

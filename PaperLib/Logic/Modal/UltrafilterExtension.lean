@@ -64,6 +64,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1016/s0049-237x(08)70723-7.
 * P. Blackburn, M. de Rijke, and Y. Venema, *Modal Logic*, Cambridge Tracts in Theoretical Computer
   Science 53, Cambridge University Press, 2001, doi:10.1017/cbo9781107050884.
+* Zalán Molnár, *Notes on ultrafilter extensions of almost bounded structures*, arXiv:2502.09451
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -790,6 +792,34 @@ end FirstOrderGraphBridge
 section BenchmarkWitnesses
 namespace SetRel
 
+/-- Any ultrafilter on $\mathbb{N}$ containing the complement of every finite subset is
+nonprincipal (`u ≠ pure n` for every `n : ℕ`). -/
+theorem ne_pure_of_compl_finite_mem {u : Ultrafilter ℕ} (hu : ∀ s : Set ℕ, s.Finite → sᶜ ∈ u)
+    (n : ℕ) : u ≠ pure n := by
+  intro hnp
+  have hmem : {n} ∈ (u : Filter ℕ) := by rw [hnp]; exact Set.mem_singleton n
+  exact Filter.compl_notMem hmem (hu {n} (Set.finite_singleton n))
+
+/-- Every ultrafilter $u$ on $\mathbb{N}$ containing the complement of every finite subset has a
+self-loop in $R_{>}^{\mathrm{ue}}$ for $R_{>} = \{(n, m) \mid m < n\}$. -/
+theorem self_mem_ultrafilterExtension_gt_of_compl_finite_mem {u : Ultrafilter ℕ}
+    (hu : ∀ s : Set ℕ, s.Finite → sᶜ ∈ u) :
+    (u, u) ∈ SetRel.ultrafilterExtension ({p : ℕ × ℕ | p.2 < p.1} : SetRel ℕ ℕ) := by
+  intro X hX; obtain ⟨m, hmX⟩ := Ultrafilter.nonempty_of_mem hX
+  refine Filter.mem_of_superset (hu _ (Finset.finite_toSet (Finset.range (m + 1))))
+    fun n hn ↦ ⟨m, hmX, ?_⟩
+  simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt] at hn; exact hn
+
+/-- Existence of a nonprincipal ultrafilter on $\mathbb{N}$ with a self-loop in
+$R_{>}^{\mathrm{ue}}$ for $R_{>} = \{(n, m) \mid m < n\}$. -/
+theorem exists_nonprincipal_self_mem_ultrafilterExtension_gt :
+    ∃ u : Ultrafilter ℕ, (∀ n : ℕ, u ≠ pure n) ∧
+      (u, u) ∈ SetRel.ultrafilterExtension ({p : ℕ × ℕ | p.2 < p.1} : SetRel ℕ ℕ) :=
+  ⟨Filter.hyperfilter ℕ,
+    ne_pure_of_compl_finite_mem (fun _ hs ↦ Filter.compl_mem_hyperfilter_of_finite hs),
+    self_mem_ultrafilterExtension_gt_of_compl_finite_mem
+      (fun _ hs ↦ Filter.compl_mem_hyperfilter_of_finite hs)⟩
+
 /-- Non-vacuity positive witness on $\mathbb{N}$: under $R_{\mathrm{succ}} = \{(n, n + 1)\}$,
 `Filter.hyperfilter ℕ` is nonprincipal and distinct from its shift yet accesses it in
 `R_succ.ultrafilterExtension`, and `(pure 0, pure 1) ∈ R_succ.ultrafilterExtension`. -/
@@ -800,9 +830,9 @@ theorem exists_nontrivial_mem_ultrafilterExtension_nat :
   let R : SetRel ℕ ℕ := {p : ℕ × ℕ | p.2 = p.1 + 1}
   let u : Ultrafilter ℕ := Filter.hyperfilter ℕ
   let v : Ultrafilter ℕ := u.map (· + 1)
-  refine ⟨R, u, v, fun n hnp ↦ ?_, fun huv ↦ ?_, fun X hX ↦ ?_, ?_⟩
-  · have hmem : {n} ∈ (u : Filter ℕ) := by rw [hnp]; exact Set.mem_singleton n
-    exact Filter.compl_notMem hmem (Filter.compl_mem_hyperfilter_of_finite (Set.finite_singleton n))
+  refine ⟨R, u, v,
+    ne_pure_of_compl_finite_mem (fun _ hs ↦ Filter.compl_mem_hyperfilter_of_finite hs),
+    fun huv ↦ ?_, fun X hX ↦ ?_, ?_⟩
   · let even : Set ℕ := {n : ℕ | n % 2 = 0}
     have hpre : (· + 1) ⁻¹' even = evenᶜ := by
       ext n; simp only [Set.mem_preimage, Set.mem_compl_iff, even, Set.mem_ofPred_eq]; omega
@@ -856,19 +886,13 @@ theorem exists_nontrivial_frameLogic_strict_subset_nat :
         exact satisfies_var.mp ((satisfies_imp.mp (hk k (Nat.le_refl k))) hbox)
     exact hind m fun j hj ↦ hlob j (Nat.lt_of_le_of_lt hj hm)
   · intro hvalid
-    let u : Ultrafilter ℕ := Filter.hyperfilter ℕ
-    have huu : (u, u) ∈ R.ultrafilterExtension := by
-      intro X hX; obtain ⟨m, hmX⟩ := Ultrafilter.nonempty_of_mem hX
-      refine Filter.mem_of_superset
-        (Filter.compl_mem_hyperfilter_of_finite (Finset.finite_toSet (Finset.range (m + 1))))
-        fun n hn ↦ ⟨m, hmX, ?_⟩
-      simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt] at hn; exact hn
+    obtain ⟨u, _, huu⟩ := SetRel.exists_nonprincipal_self_mem_ultrafilterExtension_gt
     let V : ℕ → Set (Ultrafilter ℕ) := fun _ ↦ {v : Ultrafilter ℕ | v ≠ u}
     have hsat := satisfies_imp.mp (hvalid V u)
     have hprem : (p₀.box.imp p₀).box.Satisfies R.ultrafilterExtension V u := by
       intro v _; rw [← satisfies_iff, satisfies_imp]; intro hvbox
       by_cases hvu : v = u
-      · subst hvu; exact False.elim ((hvbox u huu) rfl)
+      · subst v; exact False.elim ((hvbox u huu) rfl)
       · exact hvu
     exact (hsat hprem u huu) rfl
 

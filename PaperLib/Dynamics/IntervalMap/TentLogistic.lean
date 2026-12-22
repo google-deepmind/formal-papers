@@ -51,6 +51,11 @@ transferring all periodic orbits and minimal periods.
   Ulam--von Neumann conjugacy on $[0, 1]$ and global semiconjugacy on $\mathbb{R}$, bijective
   transfer of $n$-periodic and minimal-period-$n$ points, and all positive minimal periods for
   $L_4$ in $[0, 1]$.
+
+## References
+
+* Cristian Constantin Lalescu, *Patterns in the sine map bifurcation diagram*, arXiv:1011.6552
+  (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

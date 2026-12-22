@@ -50,6 +50,11 @@ deduces Katona's 1964 non-uniform $t$-intersection theorem together with its ext
   `Finset.isTIntersecting_katonaOddFamily`, `Finset.card_katonaOddFamily`,
   `Finset.exists_katona_even_witness_fin_four`, `Finset.exists_katona_odd_witness_fin_five`:
   attaining extremal families and concrete `[Nontrivial]` sharpness witnesses.
+
+## References
+
+* Kartal Nagy, *A new intersection condition in extremal set theory*, arXiv:2504.14389 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,7 +241,7 @@ private lemma mul_card_le_mul_card_shadow_iterate_of_isTIntersecting_fin :
   | n, k, t, 𝒜, ht, htk, h𝒜, h𝒜t => by
     by_cases hne : 𝒜 = ∅
     · subst hne; simp
-    obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp hne
     have hkn : k ≤ n := by rw [← h𝒜 hA₀]; simpa using A₀.card_le_univ
     rcases eq_or_lt_of_le htk with rfl | htk_lt
     · have hle1 : #𝒜 ≤ 1 := by
@@ -451,7 +456,7 @@ theorem mul_card_le_mul_card_shadow_iterate_of_isTIntersecting
   have hsubU : ∀ ⦃A : Finset α⦄, A ∈ 𝒜 → A ⊆ U := fun A hA ↦ le_sup (f := id) hA
   let e : {x // x ∈ U} ≃ Fin #U := Fintype.equivFinOfCardEq (Fintype.card_coe U)
   let emb : Fin #U ↪ α :=
-    ⟨fun i ↦ (e.symm i).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+    ⟨fun i ↦ (e.symm i).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
   let toFin (S : Finset α) : Finset (Fin #U) := univ.filter fun i : Fin #U ↦ emb i ∈ S
   have hmap_toFin {S : Finset α} (hSU : S ⊆ U) : (toFin S).map emb = S := by
     ext a; rw [mem_map]
@@ -459,7 +464,7 @@ theorem mul_card_le_mul_card_shadow_iterate_of_isTIntersecting
     · rintro ⟨i, hi, rfl⟩; exact (mem_filter.mp hi).2
     · intro ha
       have hemb : emb (e ⟨a, hSU ha⟩) = a := by
-        change (e.symm (e ⟨a, hSU ha⟩)).1 = a; simp
+        change (e.symm (e ⟨a, hSU ha⟩)).val = a; simp
       exact ⟨e ⟨a, hSU ha⟩, mem_filter.mpr ⟨mem_univ _, hemb.symm ▸ ha⟩, hemb⟩
   have hcard_toFin {S : Finset α} (hSU : S ⊆ U) : #(toFin S) = #S := by
     rw [← card_map emb, hmap_toFin hSU]

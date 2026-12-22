@@ -50,6 +50,12 @@ admissible eigenvector directions, proved under standard Lean axioms:
   `Matrix.det_replacePairCols_eq_zero_of_le_unperturbedSpan`.
 - `Matrix.exists_quotient_transversality_solvable_fin_four`,
   `Matrix.exists_quotient_singularity_obstruction_fin_four`.
+
+## References
+
+* Rajasekhar Anguluri, Abdullah Al Maruf, *Mode Participation and Inter-Area-Observability
+  Blocking Controllers for Power Networks*, arXiv:2504.04023 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -133,7 +139,7 @@ theorem star_mem_unperturbedSpan_of_perm {n R : Type*} [CommSemiring R] [StarRin
 private theorem unperturbedSpan_eq_span_range {n R : Type*} [Semiring R]
     (V : Matrix n n R) (i j : n) :
     unperturbedSpan V i j =
-      Submodule.span R (Set.range fun k : {k : n // k ≠ i ∧ k ≠ j} ↦ V.col k.1) := by
+      Submodule.span R (Set.range fun k : {k : n // k ≠ i ∧ k ≠ j} ↦ V.col k.val) := by
   rw [unperturbedSpan_def]
   congr 1
   ext v
@@ -148,12 +154,12 @@ theorem finrank_unperturbedSpan_add_two {n 𝕜 : Type*} [Fintype n] [Field 𝕜
     Module.finrank 𝕜 (unperturbedSpan V i j) + 2 = Fintype.card n := by
   classical
   rw [unperturbedSpan_eq_span_range]
-  have hli_sub : LinearIndependent 𝕜 (fun k : {k : n // k ≠ i ∧ k ≠ j} ↦ V.col k.1) :=
+  have hli_sub : LinearIndependent 𝕜 (fun k : {k : n // k ≠ i ∧ k ≠ j} ↦ V.col k.val) :=
     hli.comp Subtype.val Subtype.val_injective
   rw [finrank_span_eq_card hli_sub]
   have hcard_eq : Fintype.card {k : n // k ≠ i ∧ k ≠ j} = ((Finset.univ.erase i).erase j).card := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun k _ ↦ k.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun k _ ↦ k.val) ?_ ?_ ?_
     · rintro ⟨k, hki, hkj⟩ _
       exact Finset.mem_erase.mpr ⟨hkj, Finset.mem_erase.mpr ⟨hki, Finset.mem_univ k⟩⟩
     · intro a _ b _ hab
@@ -211,7 +217,7 @@ private theorem linearIndependent_quot_pair_of_col {n : Type*} [Finite n]
     have hdi : d i = c 0 := by simp [d]
     have hdj : d j = c 1 := by simp [d, hij.symm]
     have hrest : ∑ k ∈ (Finset.univ.erase i).erase j, d k • V.col k =
-        -(∑ k : {k : n // k ≠ i ∧ k ≠ j}, g k • V.col k.1) := by
+        -(∑ k : {k : n // k ≠ i ∧ k ≠ j}, g k • V.col k.val) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_bij (fun k hk ↦ ⟨k, ?_, ?_⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ hab ↦ congrArg Subtype.val hab) ?_ ?_

@@ -42,6 +42,11 @@ Fisher--Snedecor null distributions over finite index types.
 * `ProbabilityTheory.glsConstrainedWald_fin_five_three_witness`: concrete non-vacuity witness on
   $\mathrm{Fin}\ 5 \times \mathrm{Fin}\ 3$ with two linear restrictions ($Q = \mathrm{Fin}\ 2$)
   and a non-identity heteroskedastic covariance matrix $\Omega$.
+
+## References
+
+* Hugo J. Bello, *Granger causality test for heteroskedastic and structural-break time series
+  using generalized least squares*, arXiv:2301.03085 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

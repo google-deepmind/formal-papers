@@ -34,6 +34,11 @@ This module develops foundational semigroup construction and divisibility theory
 - `Semigroup.Divides`, `Semigroup.Divides.refl`, `Semigroup.Divides.trans`,
   `Semigroup.Divides.wreath_left`, `Semigroup.Divides.wreath_surjective_right`.
 - `Semigroup.FlipFlopLeft`, `Semigroup.FlipFlopRight`, `Semigroup.flipFlopLeftOpMulEquivRight`.
+
+## References
+
+* Michal Botur, Tomasz Kowalski, *Beyond wreath and block*, arXiv:2509.11610 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +546,7 @@ theorem refl (S : Type u) [Semigroup S] : Divides S S :=
 /-- Multiplicatively isomorphic semigroups divide each other (`S ≃* T → S ∣ T`). -/
 theorem of_mulEquiv {S : Type u} {T : Type v} [Semigroup S] [Semigroup T] (e : S ≃* T) :
     Divides S T :=
-  ⟨⊤, ⟨fun x ↦ e.symm x.1, fun x y ↦ map_mul e.symm x.1 y.1⟩,
+  ⟨⊤, ⟨fun x ↦ e.symm x.val, fun x y ↦ map_mul e.symm x.val y.val⟩,
     fun s ↦ ⟨⟨e s, trivial⟩, e.symm_apply_apply s⟩⟩
 
 /-- If `S` embeds into `T` via an injective semigroup homomorphism, then `S` divides `T`. -/
@@ -549,10 +554,10 @@ theorem of_injective {S : Type u} {T : Type v} [Semigroup S] [Semigroup T]
     (f : S →ₙ* T) (hf : Function.Injective f) : Divides S T := by
   classical
   refine ⟨f.srange,
-    ⟨fun y ↦ Classical.choose y.2, fun a b ↦ hf ?_⟩, fun s ↦ ?_⟩
-  · have ha := Classical.choose_spec a.2
-    have hb := Classical.choose_spec b.2
-    have hab := Classical.choose_spec (mul_mem a.2 b.2)
+    ⟨fun y ↦ Classical.choose y.property, fun a b ↦ hf ?_⟩, fun s ↦ ?_⟩
+  · have ha := Classical.choose_spec a.property
+    have hb := Classical.choose_spec b.property
+    have hab := Classical.choose_spec (mul_mem a.property b.property)
     rw [hab, map_mul, ha, hb]
   · refine ⟨⟨f s, s, rfl⟩, hf ?_⟩
     exact Classical.choose_spec (⟨s, rfl⟩ : f s ∈ f.srange)
@@ -560,7 +565,7 @@ theorem of_injective {S : Type u} {T : Type v} [Semigroup S] [Semigroup T]
 /-- Every homomorphic image of `T` divides `T`. -/
 theorem of_surjective {S : Type u} {T : Type v} [Semigroup S] [Semigroup T]
     (f : T →ₙ* S) (hf : Function.Surjective f) : Divides S T :=
-  ⟨⊤, ⟨fun x ↦ f x.1, fun x y ↦ map_mul f x.1 y.1⟩,
+  ⟨⊤, ⟨fun x ↦ f x.val, fun x y ↦ map_mul f x.val y.val⟩,
     fun s ↦ let ⟨t, ht⟩ := hf s; ⟨⟨t, trivial⟩, ht⟩⟩
 
 /-- Semigroup divisibility is transitive (`S ∣ T → T ∣ W → S ∣ W`). -/
@@ -577,19 +582,20 @@ theorem trans {S : Type u} {T : Type v} {W : Type w} [Semigroup S] [Semigroup T]
           rw [map_mul]
           exact mul_mem ha1 hb1⟩ }
   refine ⟨U,
-    { toFun := fun w ↦ φ₁ ⟨φ₂ ⟨w.1, w.2.1⟩, w.2.2⟩
+    { toFun := fun w ↦ φ₁ ⟨φ₂ ⟨w.val, w.property.1⟩, w.property.2⟩
       map_mul' := fun x y ↦ by
         have hmul :
-            (⟨φ₂ ⟨(x * y).1, (x * y).2.1⟩, (x * y).2.2⟩ : U₁) =
-              ⟨φ₂ ⟨x.1, x.2.1⟩, x.2.2⟩ * ⟨φ₂ ⟨y.1, y.2.1⟩, y.2.2⟩ := by
+            (⟨φ₂ ⟨(x * y).val, (x * y).property.1⟩, (x * y).property.2⟩ : U₁) =
+              ⟨φ₂ ⟨x.val, x.property.1⟩, x.property.2⟩ *
+                ⟨φ₂ ⟨y.val, y.property.1⟩, y.property.2⟩ := by
           apply Subtype.ext
-          exact map_mul φ₂ ⟨x.1, x.2.1⟩ ⟨y.1, y.2.1⟩
+          exact map_mul φ₂ ⟨x.val, x.property.1⟩ ⟨y.val, y.property.1⟩
         rw [hmul, map_mul] }, fun s ↦ ?_⟩
   obtain ⟨u, hu⟩ := hφ₁ s
-  obtain ⟨v, hv⟩ := hφ₂ u.1
-  refine ⟨⟨v.1, v.2, hv.symm ▸ u.2⟩, ?_⟩
-  change φ₁ ⟨φ₂ ⟨v.1, v.2⟩, _⟩ = s
-  have heq : (⟨φ₂ ⟨v.1, v.2⟩, hv.symm ▸ u.2⟩ : U₁) = u := Subtype.ext hv
+  obtain ⟨v, hv⟩ := hφ₂ u.val
+  refine ⟨⟨v.val, v.property, hv.symm ▸ u.property⟩, ?_⟩
+  change φ₁ ⟨φ₂ ⟨v.val, v.property⟩, _⟩ = s
+  have heq : (⟨φ₂ ⟨v.val, v.property⟩, hv.symm ▸ u.property⟩ : U₁) = u := Subtype.ext hv
   rw [heq, hu]
 
 /-- Semigroup divisibility is invariant under passing to `MulOpposite`: `Sᵐᵒᵖ ∣ Tᵐᵒᵖ ↔ S ∣ T`. -/
@@ -601,17 +607,18 @@ theorem op_iff {S : Type u} {T : Type v} [Semigroup S] [Semigroup T] :
         change MulOpposite.op (_ * _) ∈ U
         rw [MulOpposite.op_mul]
         exact U.mul_mem hb ha⟩,
-      { toFun := fun x ↦ (φ ⟨MulOpposite.op x.1, x.2⟩).unop
+      { toFun := fun x ↦ (φ ⟨MulOpposite.op x.val, x.property⟩).unop
         map_mul' := fun x y ↦ by
-          have hm : (⟨MulOpposite.op (x * y).1, (x * y).2⟩ : U) =
-              ⟨MulOpposite.op y.1, y.2⟩ * ⟨MulOpposite.op x.1, x.2⟩ :=
-            Subtype.ext (MulOpposite.op_mul x.1 y.1)
+          have hm : (⟨MulOpposite.op (x * y).val, (x * y).property⟩ : U) =
+              ⟨MulOpposite.op y.val, y.property⟩ * ⟨MulOpposite.op x.val, x.property⟩ :=
+            Subtype.ext (MulOpposite.op_mul x.val y.val)
           rw [hm, map_mul, MulOpposite.unop_mul] },
       fun s ↦ ?_⟩
     obtain ⟨u, hu⟩ := hφ (MulOpposite.op s)
-    refine ⟨⟨u.1.unop, u.2⟩, ?_⟩
-    change (φ ⟨MulOpposite.op u.1.unop, u.2⟩).unop = s
-    have hEq : (⟨MulOpposite.op u.1.unop, u.2⟩ : U) = u := Subtype.ext (MulOpposite.op_unop u.1)
+    refine ⟨⟨u.val.unop, u.property⟩, ?_⟩
+    change (φ ⟨MulOpposite.op u.val.unop, u.property⟩).unop = s
+    have hEq : (⟨MulOpposite.op u.val.unop, u.property⟩ : U) = u :=
+        Subtype.ext (MulOpposite.op_unop u.val)
     rw [hEq, hu]
     rfl
   · rintro ⟨U, φ, hφ⟩
@@ -619,17 +626,17 @@ theorem op_iff {S : Type u} {T : Type v} [Semigroup S] [Semigroup T] :
         change MulOpposite.unop (_ * _) ∈ U
         rw [MulOpposite.unop_mul]
         exact U.mul_mem hb ha⟩,
-      { toFun := fun x ↦ MulOpposite.op (φ ⟨x.1.unop, x.2⟩)
+      { toFun := fun x ↦ MulOpposite.op (φ ⟨x.val.unop, x.property⟩)
         map_mul' := fun x y ↦ by
-          have hm : (⟨(x * y).1.unop, (x * y).2⟩ : U) =
-              ⟨y.1.unop, y.2⟩ * ⟨x.1.unop, x.2⟩ :=
-            Subtype.ext (MulOpposite.unop_mul x.1 y.1)
+          have hm : (⟨(x * y).val.unop, (x * y).property⟩ : U) =
+              ⟨y.val.unop, y.property⟩ * ⟨x.val.unop, x.property⟩ :=
+            Subtype.ext (MulOpposite.unop_mul x.val y.val)
           rw [hm, map_mul, MulOpposite.op_mul] },
       fun s ↦ ?_⟩
     obtain ⟨u, hu⟩ := hφ s.unop
-    refine ⟨⟨MulOpposite.op u.1, u.2⟩, ?_⟩
-    change MulOpposite.op (φ ⟨(MulOpposite.op u.1).unop, u.2⟩) = s
-    have hEq : (⟨(MulOpposite.op u.1).unop, u.2⟩ : U) = u := Subtype.ext rfl
+    refine ⟨⟨MulOpposite.op u.val, u.property⟩, ?_⟩
+    change MulOpposite.op (φ ⟨(MulOpposite.op u.val).unop, u.property⟩) = s
+    have hEq : (⟨(MulOpposite.op u.val).unop, u.property⟩ : U) = u := Subtype.ext rfl
     rw [hEq, hu]
     rfl
 
@@ -643,15 +650,16 @@ theorem wreath_left {H₁ H₂ S X : Type*} [Semigroup H₁] [Semigroup H₂] [S
     { carrier := {p | ∀ x, p.fn x ∈ U}
       mul_mem' := fun ha hb x ↦ mul_mem (ha x) (hb (act.rmul x _)) }
   refine ⟨W,
-    { toFun := fun p ↦ ⟨fun x ↦ φ ⟨p.1.fn x, p.2 x⟩, p.1.base⟩
+    { toFun := fun p ↦ ⟨fun x ↦ φ ⟨p.val.fn x, p.property x⟩, p.val.base⟩
       map_mul' := fun p q ↦ by
         ext x
-        · change φ ⟨p.1.fn x * q.1.fn (act.rmul x p.1.base), _⟩ =
-            φ ⟨p.1.fn x, p.2 x⟩ * φ ⟨q.1.fn (act.rmul x p.1.base), q.2 (act.rmul x p.1.base)⟩
+        · change φ ⟨p.val.fn x * q.val.fn (act.rmul x p.val.base), _⟩ =
+            φ ⟨p.val.fn x, p.property x⟩ * φ ⟨q.val.fn (act.rmul x p.val.base), q.property
+                (act.rmul x p.val.base)⟩
           rw [← map_mul]; rfl
         · rfl }, fun p ↦ ?_⟩
   choose g hg using fun x ↦ hφ (p.fn x)
-  refine ⟨⟨⟨fun x ↦ (g x).1, p.base⟩, fun x ↦ (g x).2⟩, ?_⟩
+  refine ⟨⟨⟨fun x ↦ (g x).val, p.base⟩, fun x ↦ (g x).property⟩, ?_⟩
   ext x
   · exact hg x
   · rfl
@@ -672,8 +680,8 @@ theorem wreath_surjective_right {H S T X : Type*} [Semigroup H] [Semigroup S] [S
 /-- Every empty semigroup divides every semigroup `T` via `⊥ : Subsemigroup T`. -/
 theorem empty_divides (S : Type u) (T : Type v) [Semigroup S] [Semigroup T] [IsEmpty S] :
     Divides S T :=
-  ⟨⊥, ⟨fun x ↦ False.elim (Subsemigroup.notMem_bot x.2),
-    fun x _ ↦ False.elim (Subsemigroup.notMem_bot x.2)⟩,
+  ⟨⊥, ⟨fun x ↦ False.elim (Subsemigroup.notMem_bot x.property),
+    fun x _ ↦ False.elim (Subsemigroup.notMem_bot x.property)⟩,
     fun s ↦ (IsEmpty.false s).elim⟩
 
 end Divides

@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -58,6 +59,11 @@ the sharp Bernstein inequality $|F^{(N)}(x)| \le \sigma^N M$:
   `MeasureTheory.IsRealBandLimited.norm_deriv_le`,
   `MeasureTheory.IsRealBandLimited.norm_iteratedDeriv_sharp_le`
 * `MeasureTheory.norm_deriv_sinc_le`
+
+## References
+
+* Ruiming Guo, Ayush Bhandari, *Asynchronous Multi-Channel USF: Modified CRT for Modulo
+  Unfolding*, arXiv:2606.21012 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,10 +385,6 @@ private theorem integral_rectBoundary_div_sq_mul_cos_eq
     exact ((hG w).div
       (((differentiable_id.pow 2) w).mul (hcos_diff w))
       hne).differentiableWithinAt
-  have hmero : ∀ s ∈ S_N, s ∈ U_N → MeromorphicAt g s := fun s _ _ ↦
-    (hG.differentiableOn.analyticAt Filter.univ_mem).meromorphicAt.div
-      (((differentiable_id.pow 2).differentiableOn.analyticAt Filter.univ_mem).meromorphicAt.mul
-        (hcos_diff.differentiableOn.analyticAt Filter.univ_mem).meromorphicAt)
   have hγ_mem : ∀ t ∈ uIcc (0 : ℝ) 4, Complex.rectBoundary z_N w_N t ∈ U_N := fun t _ ↦
     hrect_sub (Complex.rectBoundary_mem_rectangle t)
   have hoff : ∀ t ∈ uIcc (0 : ℝ) 4, Complex.rectBoundary z_N w_N t ∉ (↑S_N : Set ℂ) := by
@@ -400,8 +402,8 @@ private theorem integral_rectBoundary_div_sq_mul_cos_eq
     exact Set.disjoint_left.1 disjoint_interior_frontier hint hfr
   have hclosed : Complex.rectBoundary z_N w_N 0 = Complex.rectBoundary z_N w_N 4 :=
     (Complex.rectBoundary_zero z_N w_N).trans (Complex.rectBoundary_four z_N w_N).symm
-  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hg_diff hmero
-    (Complex.isPiecewiseC1On_rectBoundary z_N w_N) hγ_mem hclosed
+  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hg_diff
+    (Complex.isPiecewiseC1On_rectBoundary z_N w_N).absolutelyContinuousOnInterval hγ_mem hclosed
     hoff (TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub)
   have hpole_inj : Function.Injective pole := by
     intro k₁ k₂ heq
@@ -444,7 +446,9 @@ private theorem integral_rectBoundary_div_sq_mul_cos_eq
       exact pole_mem_Ioo_rect hσ hk
     rw [hwk, one_mul]
     exact residue_div_sq_mul_cos_pole hG hσ k
-  rw [hres, hsum_split]
+  rw [hres]
+  simp only [smul_eq_mul]
+  rw [hsum_split]
   have h_neg_sum : ∑ k ∈ I_N,
       -(4 * σ / Real.pi ^ 2 : ℂ) * ((-1 : ℂ) ^ k / ((2 * (k : ℂ) + 1) ^ 2)) * G (pole k) =
       -((4 * σ / Real.pi ^ 2 : ℂ) *

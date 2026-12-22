@@ -58,6 +58,11 @@ axioms.
 * `Hypermatrix.spectralRadius_diagonalTensor`, `Hypermatrix.spectralRadius_diagonalTensor_fin_two`,
   `Hypermatrix.collatzMinRatio_diagonalTensor_fin_two_gap`,
   `Hypermatrix.finTwoUpperWitness_collatzMaxRatio_pos`.
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -712,10 +717,8 @@ theorem isGLB_collatzMaxRatio_posOrthant {r : ℕ} {V : Type*} [Fintype V] [None
 `A.spectralRadius = sInf { t : ℝ | ∃ x ∈ posOrthant V, t = collatzMaxRatio r A x }`. -/
 theorem spectralRadius_eq_sInf_collatzMaxRatio {r : ℕ} {V : Type*} [Fintype V] [Nonempty V]
     (hr : 2 ≤ r) {A : Hypermatrix r V ℝ} (hNonneg : A.IsNonneg) :
-    A.spectralRadius = sInf { t : ℝ | ∃ x ∈ posOrthant V, t = collatzMaxRatio r A x } := by
-  have hne : ({ t : ℝ | ∃ x ∈ posOrthant V, t = collatzMaxRatio r A x }).Nonempty :=
-    ⟨collatzMaxRatio r A (fun _ ↦ 1), ⟨fun _ ↦ 1, fun _ ↦ zero_lt_one, rfl⟩⟩
-  exact (isGLB_collatzMaxRatio_posOrthant hr hNonneg).csInf_eq hne |>.symm
+    A.spectralRadius = sInf { t : ℝ | ∃ x ∈ posOrthant V, t = collatzMaxRatio r A x } :=
+  (isGLB_collatzMaxRatio_posOrthant hr hNonneg).sInf_eq.symm
 
 /-- **General spectral-radius monotonicity**: if `A` and `B` are entrywise nonnegative order-`r`
 hypermatrices (`2 ≤ r`, without assuming symmetry) satisfying `A m ≤ B m` for all `m`, then

@@ -937,7 +937,8 @@ theorem hasFDerivAt_epigraphDist {L : ℝ≥0} {φ : E → ℝ} (hφ : Lipschitz
       linarith
     · rfl
   let f' : (ℝ × E) ≃L[ℝ] WithLp 2 (ℝ × E) :=
-    ContinuousLinearEquiv.equivOfInverse Lfwd Linv hleft hright
+    ContinuousLinearEquiv.ofContinuousLinearMap Lfwd Linv
+      (ContinuousLinearMap.ext hright) (ContinuousLinearMap.ext hleft)
   have hfst_cont : Continuous (fun z : WithLp 2 (ℝ × E) ↦ z.fst) :=
     continuous_fst.comp (WithLp.prod_continuous_ofLp 2 ℝ E)
   have hsnd_cont : Continuous (fun z : WithLp 2 (ℝ × E) ↦ z.snd) :=

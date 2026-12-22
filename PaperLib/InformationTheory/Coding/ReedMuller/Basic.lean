@@ -64,6 +64,11 @@ dimension and `[Nontrivial]` witnesses.
   `TauCeti.reedMullerQuotientDualBasis`, `TauCeti.reedMullerQuotientDualBasis_apply`,
   `TauCeti.finrank_reedMullerCode_zmod_two_one_two`,
   `TauCeti.nontrivial_reedMullerCode_zmod_two_one_two`.
+
+## References
+
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,58 +313,57 @@ def reducedMvPolyBasis (F : Type*) [Field F] [Fintype F] (n : ℕ) :
     Module.Basis {i // i ∈ reducedExponents (Fintype.card F) n} F (reducedMvPolySubmodule F n) :=
   Module.Basis.ofRepr
     { toFun := fun f ↦ Finsupp.equivFunOnFinite.symm fun i ↦
-        f.1.coeff (Finsupp.equivFunOnFinite.symm i.1)
+        f.val.coeff (Finsupp.equivFunOnFinite.symm i.val)
       invFun := fun c ↦
         ⟨∑ i : {i // i ∈ reducedExponents (Fintype.card F) n},
-            c i • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.1) (1 : F),
+            c i • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.val) (1 : F),
           Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ fun d hd j ↦ by
             have hd' := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hd)
-            subst hd'; simpa using mem_reducedExponents_iff.mp i.2 j⟩
+            subst hd'; simpa using mem_reducedExponents_iff.mp i.property j⟩
       map_add' := fun f g ↦ by ext i; simp
       map_smul' := fun r f ↦ by ext i; simp
       left_inv := fun f ↦ by
         ext d; classical
-        simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial,
-          smul_eq_mul, mul_ite, mul_one, mul_zero, Finsupp.equivFunOnFinite_symm_apply_apply]
+        simp only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply,
+          MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero,
+          Finsupp.equivFunOnFinite_symm_apply_apply]
         by_cases hd : ∀ j : Fin n, d j < Fintype.card F
         · let i₀ : {i // i ∈ reducedExponents (Fintype.card F) n} :=
             ⟨d, mem_reducedExponents_iff.mpr hd⟩
           rw [Fintype.sum_eq_single i₀]
-          · have heq : Finsupp.equivFunOnFinite.symm i₀.1 = d := by ext j; rfl
+          · have heq : Finsupp.equivFunOnFinite.symm i₀.val = d := by ext j; rfl
             simp [heq]
           · intro i hne
-            have hne' : Finsupp.equivFunOnFinite.symm i.1 ≠ d := fun h ↦
+            have hne' : Finsupp.equivFunOnFinite.symm i.val ≠ d := fun h ↦
               hne (Subtype.ext (funext fun j ↦ DFunLike.congr_fun h j))
-            simp [hne']
-        · rw [MvPolynomial.notMem_support_iff.mp (fun hmem ↦ hd (f.2 d hmem))]
+            simp [hne'.symm]
+        · rw [MvPolynomial.notMem_support_iff.mp (fun hmem ↦ hd (f.property d hmem))]
           refine Finset.sum_eq_zero fun i _ ↦ ?_
-          have hne' : Finsupp.equivFunOnFinite.symm i.1 ≠ d := fun h ↦
-            hd fun j ↦ (DFunLike.congr_fun h j).symm ▸ mem_reducedExponents_iff.mp i.2 j
-          simp [hne']
+          have hne' : Finsupp.equivFunOnFinite.symm i.val ≠ d := fun h ↦
+            hd fun j ↦ (DFunLike.congr_fun h j).symm ▸ mem_reducedExponents_iff.mp i.property j
+          simp [hne'.symm]
       right_inv := fun c ↦ by
         ext i; classical
         change (∑ x : {i // i ∈ reducedExponents (Fintype.card F) n},
-            c x • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm x.1) (1 : F)).coeff
-              (Finsupp.equivFunOnFinite.symm i.1) = c i
-        simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial,
-          smul_eq_mul, mul_ite, mul_one, mul_zero]
+            c x • MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm x.val) (1 : F)).coeff
+              (Finsupp.equivFunOnFinite.symm i.val) = c i
+        simp only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply,
+          MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero]
         rw [Fintype.sum_eq_single i]
         · simp
         · intro i' hne
-          have hne' : Finsupp.equivFunOnFinite.symm i'.1 ≠ Finsupp.equivFunOnFinite.symm i.1 :=
-            fun h ↦ hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
-          simp [hne'] }
+          simp [hne.symm] }
 
 @[simp]
 theorem coe_reducedMvPolyBasis_apply (F : Type*) [Field F] [Fintype F] (n : ℕ)
     (i : {i // i ∈ reducedExponents (Fintype.card F) n}) :
     ((reducedMvPolyBasis F n i : reducedMvPolySubmodule F n) : MvPolynomial (Fin n) F) =
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.1) 1 := by
+      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.val) 1 := by
   classical
   change ∑ i' : {i // i ∈ reducedExponents (Fintype.card F) n},
       (Finsupp.single i (1 : F)) i' •
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i'.1) (1 : F) =
-    MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.1) 1
+        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i'.val) (1 : F) =
+    MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm i.val) 1
   rw [Fintype.sum_eq_single i (fun i' hne ↦ by rw [Finsupp.single_eq_of_ne hne, zero_smul])]
   simp
 
@@ -494,13 +498,13 @@ def reducedMvPolyEvalEquiv (F : Type*) [Field F] [Fintype F] (n : ℕ) :
 @[simp]
 theorem reducedMvPolyEvalEquiv_apply (F : Type*) [Field F] [Fintype F] (n : ℕ)
     (f : reducedMvPolySubmodule F n) (x : Fin n → F) :
-    reducedMvPolyEvalEquiv F n f x = MvPolynomial.eval x f.1 :=
+    reducedMvPolyEvalEquiv F n f x = MvPolynomial.eval x f.val :=
   (rfl)
 
 @[simp]
 theorem eval_reducedMvPolyEvalEquiv_symm (F : Type*) [Field F] [Fintype F] (n : ℕ)
     (g : (Fin n → F) → F) (x : Fin n → F) :
-    MvPolynomial.eval x ((reducedMvPolyEvalEquiv F n).symm g).1 = g x := by
+    MvPolynomial.eval x ((reducedMvPolyEvalEquiv F n).symm g).val = g x := by
   change reducedMvPolyEvalEquiv F n ((reducedMvPolyEvalEquiv F n).symm g) x = g x
   rw [LinearEquiv.apply_symm_apply]
 
@@ -646,11 +650,11 @@ def monomialFunBasis (F : Type*) [Field F] [Fintype F] (n : ℕ) :
 @[simp, grind =]
 theorem monomialFunBasis_apply (F : Type*) [Field F] [Fintype F] (n : ℕ)
     (i : {i // i ∈ reducedExponents (Fintype.card F) n}) :
-    monomialFunBasis F n i = monomialFun F i.1 := by
+    monomialFunBasis F n i = monomialFun F i.val := by
   ext x
   rw [monomialFunBasis, Module.Basis.map_apply, reducedMvPolyEvalEquiv_apply,
     coe_reducedMvPolyBasis_apply]
-  simpa using congrFun (evalFuncLinearMap_monomial_one F (Finsupp.equivFunOnFinite.symm i.1)) x
+  simpa using congrFun (evalFuncLinearMap_monomial_one F (Finsupp.equivFunOnFinite.symm i.val)) x
 
 end ReducedMvPoly
 
@@ -736,11 +740,11 @@ theorem reedMullerCode_eq_top_of_le (F : Type*) [Field F] [Fintype F] {r : ℤ} 
   rw [← (monomialFunBasis F n).sum_repr g]
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
   rw [monomialFunBasis_apply]
-  refine monomialFun_mem_reedMullerCode F i.2 (le_trans ?_ hr)
+  refine monomialFun_mem_reedMullerCode F i.property (le_trans ?_ hr)
   calc
-    (∑ j : Fin n, (i.1 j : ℤ)) ≤ ∑ _j : Fin n, ((Fintype.card F : ℤ) - 1) :=
+    (∑ j : Fin n, (i.val j : ℤ)) ≤ ∑ _j : Fin n, ((Fintype.card F : ℤ) - 1) :=
       Finset.sum_le_sum fun j _ ↦ by
-        have hj := mem_reducedExponents_iff.mp i.2 j
+        have hj := mem_reducedExponents_iff.mp i.property j
         omega
     _ = (n * (Fintype.card F - 1) : ℤ) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -832,16 +836,17 @@ def reedMullerCodeBasis (F : Type*) [Field F] [Fintype F] (r : ℤ) (n : ℕ) :
     Module.Basis {i // i ∈ reducedExponentsLE (Fintype.card F) r n} F (reedMullerCode F r n) := by
   let emb : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} →
       {i // i ∈ reducedExponents (Fintype.card F) n} :=
-    fun i ↦ ⟨i.1, mem_reducedExponents_iff.mpr (mem_reducedExponentsLE_iff.mp i.2).1⟩
+    fun i ↦ ⟨i.val, mem_reducedExponents_iff.mpr (mem_reducedExponentsLE_iff.mp i.property).1⟩
   have hemb_inj : Function.Injective emb := fun a b hab ↦
     Subtype.ext (congrArg (Subtype.val : {i // i ∈ reducedExponents _ n} → _) hab)
   have hli : LinearIndependent F
-      (fun i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} ↦ monomialFun F i.1) := by
-    have hcomp : (fun i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} ↦ monomialFun F i.1) =
+      (fun i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} ↦ monomialFun F i.val) := by
+    have hcomp : (fun i : {i // i ∈ reducedExponentsLE
+        (Fintype.card F) r n} ↦ monomialFun F i.val) =
         (monomialFunBasis F n) ∘ emb := by ext i x; simp [emb]
     exact hcomp ▸ (monomialFunBasis F n).linearIndependent.comp emb hemb_inj
   have hspan : Submodule.span F
-      (Set.range fun i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} ↦ monomialFun F i.1) =
+      (Set.range fun i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n} ↦ monomialFun F i.val) =
       reedMullerCode F r n := by rw [reedMullerCode_def]; congr 1; ext g; simp
   exact (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hspan)
 
@@ -849,7 +854,7 @@ def reedMullerCodeBasis (F : Type*) [Field F] [Fintype F] (r : ℤ) (n : ℕ) :
 theorem coe_reedMullerCodeBasis_apply (F : Type*) [Field F] [Fintype F] (r : ℤ) (n : ℕ)
     (i : {i // i ∈ reducedExponentsLE (Fintype.card F) r n}) :
     ((reedMullerCodeBasis F r n i : reedMullerCode F r n) : (Fin n → F) → F) =
-      monomialFun F i.1 := by
+      monomialFun F i.val := by
   simp [reedMullerCodeBasis]
 
 /-- Exact dimension of the generalized Reed–Muller code `reedMullerCode F r n`: the number of
@@ -906,13 +911,13 @@ def reedMullerQuotientBasis (F : Type*) [Field F] [Fintype F] (r n : ℕ) :
   let b := reedMullerCodeBasis F (r : ℤ) n
   let liftPred : {i // i ∈ reducedExponentsLE (Fintype.card F) ((r : ℤ) - 1) n} →
       {i // i ∈ reducedExponentsLE (Fintype.card F) (r : ℤ) n} := fun j ↦
-    ⟨j.1, by
-      rcases mem_reducedExponentsLE_iff.mp j.2 with ⟨hlt, hle⟩
+    ⟨j.val, by
+      rcases mem_reducedExponentsLE_iff.mp j.property with ⟨hlt, hle⟩
       exact mem_reducedExponentsLE_iff.mpr ⟨hlt, by omega⟩⟩
   let proj : reedMullerCode F (r : ℤ) n →ₗ[F]
       ({i // i ∈ reducedExponentsOfSum (Fintype.card F) n r} →₀ F) :=
     { toFun := fun g ↦ Finsupp.equivFunOnFinite.symm fun i ↦
-        b.repr g ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩
+        b.repr g ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩
       map_add' := fun f g ↦ by ext i; simp
       map_smul' := fun c f ↦ by ext i; simp }
   have hS_span : S ≤ Submodule.span F (Set.range fun j ↦ b (liftPred j)) := by
@@ -928,70 +933,73 @@ def reedMullerQuotientBasis (F : Type*) [Field F] [Fintype F] (r n : ℕ) :
   have hproj_ker : S ≤ LinearMap.ker proj := by
     refine hS_span.trans ?_; rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker]; ext i; classical
-    change b.repr (b (liftPred j)) ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩ = 0
+    change b.repr (b (liftPred j)) ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩ = 0
     rw [Module.Basis.repr_self, Finsupp.single_eq_of_ne]
     intro heq
-    have hval : i.1 = j.1 :=
+    have hval : i.val = j.val :=
       congrArg (Subtype.val : {i // i ∈ reducedExponentsLE _ _ n} → _) heq
-    have hj_le := (mem_reducedExponentsLE_iff.mp j.2).2
-    have hi_eq := (mem_reducedExponentsOfSum_iff.mp i.2).2
+    have hj_le := (mem_reducedExponentsLE_iff.mp j.property).2
+    have hi_eq := (mem_reducedExponentsOfSum_iff.mp i.property).2
     rw [← hval, ← Nat.cast_sum, hi_eq] at hj_le; omega
   let toRepr : reedMullerQuotient F r n →ₗ[F]
       ({i // i ∈ reducedExponentsOfSum (Fintype.card F) n r} →₀ F) := S.liftQ proj hproj_ker
   have hmk_eq : ∀ i : {i // i ∈ reducedExponentsOfSum (Fintype.card F) n r},
-      reedMullerQuotientMonomial F r n i.1 i.2 =
-        Submodule.Quotient.mk (p := S) (b ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩) := by
+      reedMullerQuotientMonomial F r n i.val i.property =
+        Submodule.Quotient.mk (p :=
+            S) (b ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩) := by
     intro i; rw [reedMullerQuotientMonomial_def]
     exact congrArg (Submodule.Quotient.mk (p := S)) (by ext x; simp [b])
   refine Module.Basis.ofRepr
     { toLinearMap := toRepr
-      invFun := fun c ↦ ∑ i, c i • reedMullerQuotientMonomial F r n i.1 i.2
+      invFun := fun c ↦ ∑ i, c i • reedMullerQuotientMonomial F r n i.val i.property
       left_inv := fun q ↦ by
         obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective S q
         change (∑ i, toRepr (Submodule.Quotient.mk g) i •
-            reedMullerQuotientMonomial F r n i.1 i.2) = Submodule.Quotient.mk g
+            reedMullerQuotientMonomial F r n i.val i.property) = Submodule.Quotient.mk g
         have hsum_mk : (∑ i, toRepr (Submodule.Quotient.mk g) i •
-            reedMullerQuotientMonomial F r n i.1 i.2) =
+            reedMullerQuotientMonomial F r n i.val i.property) =
           S.mkQ (∑ i, toRepr (Submodule.Quotient.mk g) i •
-            b ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩) := by
+            b ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩) := by
           rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, S.mkQ_apply, hmk_eq]
         rw [hsum_mk, S.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype]
         have hg_sum := b.sum_repr g
         have hsplit : (∑ i, toRepr (Submodule.Quotient.mk g) i •
-            b ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩) - g =
-          - ∑ j, if ∑ k, j.1 k = r then 0 else b.repr g j • b j := by
+            b ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩) - g =
+          - ∑ j, if ∑ k, j.val k = r then 0 else b.repr g j • b j := by
           ext x; have hx_g := congrFun (congrArg Subtype.val hg_sum) x
           simp only [Submodule.coe_sub, Submodule.coe_neg, Submodule.coe_sum,
             Submodule.coe_smul_of_tower, Pi.sub_apply, Pi.neg_apply, Finset.sum_apply,
             Pi.smul_apply, coe_reedMullerCodeBasis_apply, b] at hx_g ⊢
           rw [← hx_g]
-          have hsum_split : (∑ j, b.repr g j • monomialFun F j.1 x) =
-              (∑ j, if ∑ k, j.1 k = r then b.repr g j • monomialFun F j.1 x else 0) +
-                (∑ j, if ∑ k, j.1 k = r then 0 else b.repr g j • monomialFun F j.1 x) := by
+          have hsum_split : (∑ j, b.repr g j • monomialFun F j.val x) =
+              (∑ j, if ∑ k, j.val k = r then b.repr g j • monomialFun F j.val x else 0) +
+                (∑ j, if ∑ k, j.val k = r then 0 else b.repr g j • monomialFun F j.val x) := by
             rw [← Finset.sum_add_distrib]
             exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp
-          have hfirst : (∑ i, toRepr (Submodule.Quotient.mk g) i • monomialFun F i.1 x) =
-              ∑ j, if ∑ k, j.1 k = r then b.repr g j • monomialFun F j.1 x else 0 := by
+          have hfirst : (∑ i, toRepr (Submodule.Quotient.mk g) i • monomialFun F i.val x) =
+              ∑ j, if ∑ k, j.val k = r then b.repr g j • monomialFun F j.val x else 0 := by
             rw [← Finset.sum_filter]
-            refine Finset.sum_bij (fun i _ ↦ ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩)
-              (fun i _ ↦ by simp [(mem_reducedExponentsOfSum_iff.mp i.2).2])
+            refine Finset.sum_bij
+                (fun i _ ↦ ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩)
+              (fun i _ ↦ by simp [(mem_reducedExponentsOfSum_iff.mp i.property).2])
               (fun i₁ _ i₂ _ h ↦ Subtype.ext
                 (congrArg (Subtype.val : {i // i ∈ reducedExponentsLE _ _ n} → _) h))
               (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-            exact ⟨⟨j.1, mem_reducedExponentsOfSum_iff.mpr
-              ⟨(mem_reducedExponentsLE_iff.mp j.2).1, hj⟩⟩, Finset.mem_univ _, rfl⟩
-          have hsecond : (∑ j, (if ∑ k, j.1 k = r then (0 : reedMullerCode F (r : ℤ) n)
-                else b.repr g j • b j).1 x) =
-              ∑ j, if ∑ k, j.1 k = r then 0 else b.repr g j • monomialFun F j.1 x :=
-            Finset.sum_congr rfl fun j _ ↦ by by_cases hsum_r : ∑ k, j.1 k = r <;> simp [hsum_r, b]
+            exact ⟨⟨j.val, mem_reducedExponentsOfSum_iff.mpr
+              ⟨(mem_reducedExponentsLE_iff.mp j.property).1, hj⟩⟩, Finset.mem_univ _, rfl⟩
+          have hsecond : (∑ j, (if ∑ k, j.val k = r then (0 : reedMullerCode F (r : ℤ) n)
+                else b.repr g j • b j).val x) =
+              ∑ j, if ∑ k, j.val k = r then 0 else b.repr g j • monomialFun F j.val x :=
+            Finset.sum_congr rfl fun j _ ↦ by by_cases hsum_r : ∑ k, j.val k =
+                r <;> simp [hsum_r, b]
           rw [hsecond, hfirst, hsum_split]; ring
         rw [hsplit, Submodule.coe_neg]; refine Submodule.neg_mem _ ?_
         rw [Submodule.coe_sum]; refine Submodule.sum_mem _ fun j _ ↦ ?_
-        by_cases hjr : ∑ k, j.1 k = r
+        by_cases hjr : ∑ k, j.val k = r
         · simp [hjr]
         · rw [ite_eq_right hjr, Submodule.coe_smul_of_tower, coe_reedMullerCodeBasis_apply]
-          rcases mem_reducedExponentsLE_iff.mp j.2 with ⟨hlt, hle⟩
+          rcases mem_reducedExponentsLE_iff.mp j.property with ⟨hlt, hle⟩
           rw [← Nat.cast_sum] at hle
           refine Submodule.smul_mem _ _
             (monomialFun_mem_reedMullerCode F (mem_reducedExponents_iff.mpr hlt) ?_)
@@ -1000,18 +1008,19 @@ def reedMullerQuotientBasis (F : Type*) [Field F] [Fintype F] (r n : ℕ) :
         ext i₀; classical
         let evalAt :
             ({i // i ∈ reducedExponentsOfSum (Fintype.card F) n r} →₀ F) →ₗ[F] F :=
-          Finsupp.lapply i₀
-        change evalAt (toRepr (∑ i, c i • reedMullerQuotientMonomial F r n i.1 i.2)) = c i₀
+          FunLike.evalLinearMap F
+            ({i // i ∈ reducedExponentsOfSum (Fintype.card F) n r} →₀ F) i₀
+        change evalAt (toRepr (∑ i, c i • reedMullerQuotientMonomial F r n i.val i.property)) = c i₀
         rw [map_sum, map_sum, Fintype.sum_eq_single i₀]
         · rw [map_smul, map_smul, smul_eq_mul, hmk_eq]
           have hdiag : evalAt (toRepr (Submodule.Quotient.mk (p := S)
-              (b ⟨i₀.1, mem_reducedExponentsLE_of_mem_ofSum i₀.2⟩))) = 1 := by
+              (b ⟨i₀.val, mem_reducedExponentsLE_of_mem_ofSum i₀.property⟩))) = 1 := by
             change b.repr (b _) _ = 1; simp
           rw [hdiag, mul_one]
         · intro i hne
           rw [map_smul, map_smul, smul_eq_mul, hmk_eq]
           have hoff : evalAt (toRepr (Submodule.Quotient.mk (p := S)
-              (b ⟨i.1, mem_reducedExponentsLE_of_mem_ofSum i.2⟩))) = 0 := by
+              (b ⟨i.val, mem_reducedExponentsLE_of_mem_ofSum i.property⟩))) = 0 := by
             change b.repr (b _) _ = 0
             rw [Module.Basis.repr_self, Finsupp.single_eq_of_ne]
             exact fun heq ↦ hne (Subtype.ext
@@ -1021,11 +1030,11 @@ def reedMullerQuotientBasis (F : Type*) [Field F] [Fintype F] (r n : ℕ) :
 @[simp, grind =]
 theorem reedMullerQuotientBasis_apply (F : Type*) [Field F] [Fintype F] (r n : ℕ)
     (i : {i // i ∈ reducedExponentsOfSum (Fintype.card F) n r}) :
-    reedMullerQuotientBasis F r n i = reedMullerQuotientMonomial F r n i.1 i.2 := by
+    reedMullerQuotientBasis F r n i = reedMullerQuotientMonomial F r n i.val i.property := by
   classical
   change ∑ i' : {i // i ∈ reducedExponentsOfSum (Fintype.card F) n r},
-      (Finsupp.single i (1 : F)) i' • reedMullerQuotientMonomial F r n i'.1 i'.2 =
-    reedMullerQuotientMonomial F r n i.1 i.2
+      (Finsupp.single i (1 : F)) i' • reedMullerQuotientMonomial F r n i'.val i'.property =
+    reedMullerQuotientMonomial F r n i.val i.property
   rw [Fintype.sum_eq_single i (fun i' hne ↦ by rw [Finsupp.single_eq_of_ne hne, zero_smul])]
   simp
 
@@ -1052,14 +1061,14 @@ def reedMullerQuotientDualBasis (F : Type*) [Field F] [Fintype F] {r r' n : ℕ}
   have hq : 1 ≤ Fintype.card F := Fintype.card_pos
   let e : {i // i ∈ reducedExponentsOfSum (Fintype.card F) n r} ≃
       {j // j ∈ reducedExponentsOfSum (Fintype.card F) n r'} :=
-    { toFun := fun i ↦ ⟨complementExponent (Fintype.card F) i.1,
-        complementExponent_mem_reducedExponentsOfSum hq hrr' i.2⟩
-      invFun := fun j ↦ ⟨complementExponent (Fintype.card F) j.1,
-        complementExponent_mem_reducedExponentsOfSum hq (by omega) j.2⟩
+    { toFun := fun i ↦ ⟨complementExponent (Fintype.card F) i.val,
+        complementExponent_mem_reducedExponentsOfSum hq hrr' i.property⟩
+      invFun := fun j ↦ ⟨complementExponent (Fintype.card F) j.val,
+        complementExponent_mem_reducedExponentsOfSum hq (by omega) j.property⟩
       left_inv := fun i ↦ Subtype.ext <| complementExponent_complementExponent
-        (mem_reducedExponents_iff.mpr (mem_reducedExponentsOfSum_iff.mp i.2).1)
+        (mem_reducedExponents_iff.mpr (mem_reducedExponentsOfSum_iff.mp i.property).1)
       right_inv := fun j ↦ Subtype.ext <| complementExponent_complementExponent
-        (mem_reducedExponents_iff.mpr (mem_reducedExponentsOfSum_iff.mp j.2).1) }
+        (mem_reducedExponents_iff.mpr (mem_reducedExponentsOfSum_iff.mp j.property).1) }
   let u : Fˣ := (-1 : Fˣ) ^ n
   let scaleEquiv : reedMullerQuotient F r' n ≃ₗ[F] reedMullerQuotient F r' n :=
     { toFun := fun v ↦ (u : F) • v
@@ -1076,8 +1085,8 @@ theorem reedMullerQuotientDualBasis_apply (F : Type*) [Field F] [Fintype F] {r r
     (i : {i // i ∈ reducedExponentsOfSum (Fintype.card F) n r}) :
     reedMullerQuotientDualBasis F hrr' i =
       (-1 : F) ^ n •
-        reedMullerQuotientMonomial F r' n (complementExponent (Fintype.card F) i.1)
-          (complementExponent_mem_reducedExponentsOfSum Fintype.card_pos hrr' i.2) := by
+        reedMullerQuotientMonomial F r' n (complementExponent (Fintype.card F) i.val)
+          (complementExponent_mem_reducedExponentsOfSum Fintype.card_pos hrr' i.property) := by
   simp [reedMullerQuotientDualBasis]
 
 /-- For every `r ≤ n * (Fintype.card F - 1)`, the inclusion
@@ -1112,12 +1121,12 @@ def reedMullerCodeLTSeries (F : Type*) [Field F] [Fintype F] (n : ℕ) :
   length := n * (Fintype.card F - 1) + 1
   toFun k := reedMullerCode F ((k : ℤ) - 1) n
   step k := by
-    have hsucc : ((k.succ : ℕ) : ℤ) - 1 = (k.1 : ℤ) := by
+    have hsucc : ((k.succ : ℕ) : ℤ) - 1 = (k.val : ℤ) := by
       simp only [Fin.val_succ]
       omega
-    change reedMullerCode F ((k.1 : ℤ) - 1) n < reedMullerCode F (((k.succ : ℕ) : ℤ) - 1) n
+    change reedMullerCode F ((k.val : ℤ) - 1) n < reedMullerCode F (((k.succ : ℕ) : ℤ) - 1) n
     rw [hsucc]
-    exact reedMullerCode_lt_succ F (Nat.lt_succ_iff.mp k.2)
+    exact reedMullerCode_lt_succ F (Nat.lt_succ_iff.mp k.isLt)
 
 @[simp]
 theorem reedMullerCodeLTSeries_length (F : Type*) [Field F] [Fintype F] (n : ℕ) :

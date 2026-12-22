@@ -36,6 +36,11 @@ $p$-points and mod-finite Tukey-top weak $p$-points on $\mathbb{N}$.
 - `Ultrafilter.exists_isWeakPPoint_and_not_isPPoint`, `Ultrafilter.exists_isWeakPPoint`,
   `Ultrafilter.exists_isContinuumOK_and_isWeakPPoint_and_isModFiniteTukeyTop`: unconditional
   $\mathrm{ZFC}$ existence corollaries.
+
+## References
+
+* S. Bardyla, *Combinatorics of Schur ultrafilters*, arXiv:2605.17411 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,17 +180,17 @@ $p$-point if and only if $p$ does not belong to the subspace closure of any coun
 $C \subseteq (\beta\alpha \setminus \alpha) \setminus \{p\}$. -/
 theorem isWeakPPoint_iff_not_mem_closure_remainder
     (p : {W : Ultrafilter α // W.IsFree}) :
-    p.1.IsWeakPPoint ↔
+    p.val.IsWeakPPoint ↔
       ∀ C : Set {W : Ultrafilter α // W.IsFree},
         C.Countable → p ∉ C → p ∉ closure C := by
-  refine ⟨fun ⟨_, hwp⟩ C hC hpC hp_cl ↦ ?_, fun hcl ↦ ⟨p.2, fun V hV ↦ ?_⟩⟩
+  refine ⟨fun ⟨_, hwp⟩ C hC hpC hp_cl ↦ ?_, fun hcl ↦ ⟨p.property, fun V hV ↦ ?_⟩⟩
   · rcases C.eq_empty_or_nonempty with rfl | hCne
     · simp at hp_cl
     · obtain ⟨f, rfl⟩ := hC.exists_eq_range hCne
-      have hf : ∀ n : ℕ, ((f n).1).IsFree ∧ (f n).1 ≠ p.1 := fun n ↦
-        ⟨(f n).2, fun hEq ↦ hpC ⟨n, Subtype.ext hEq⟩⟩
-      obtain ⟨X, hXp, hnot⟩ := hwp (fun n ↦ (f n).1) hf
-      have hopen : IsOpen {q : {W : Ultrafilter α // W.IsFree} | X ∈ q.1} :=
+      have hf : ∀ n : ℕ, ((f n).val).IsFree ∧ (f n).val ≠ p.val := fun n ↦
+        ⟨(f n).property, fun hEq ↦ hpC ⟨n, Subtype.ext hEq⟩⟩
+      obtain ⟨X, hXp, hnot⟩ := hwp (fun n ↦ (f n).val) hf
+      have hopen : IsOpen {q : {W : Ultrafilter α // W.IsFree} | X ∈ q.val} :=
         isOpen_induced (ultrafilter_isOpen_basic X)
       obtain ⟨q, hqO, ⟨n, rfl⟩⟩ := mem_closure_iff.mp hp_cl _ hopen hXp
       exact hnot n hqO
@@ -207,8 +212,8 @@ homeomorphism $h : (\beta\alpha \setminus \alpha) \simeq_t (\beta\beta \setminus
 free-ultrafilter remainders sends weak $p$-points to weak $p$-points. -/
 theorem isWeakPPoint_of_homeomorph_remainder
     (h : {W : Ultrafilter α // W.IsFree} ≃ₜ {W : Ultrafilter β // W.IsFree})
-    (p : {W : Ultrafilter α // W.IsFree}) (hp : p.1.IsWeakPPoint) :
-    (h p).1.IsWeakPPoint := by
+    (p : {W : Ultrafilter α // W.IsFree}) (hp : p.val.IsWeakPPoint) :
+    (h p).val.IsWeakPPoint := by
   rw [isWeakPPoint_iff_not_mem_closure_remainder] at hp ⊢
   intro C hC hpC hp_cl
   have hp_notMem : p ∉ h.symm '' C := by
@@ -223,7 +228,7 @@ remainders of free ultrafilters. -/
 theorem isWeakPPoint_iff_of_homeomorph_remainder
     (h : {W : Ultrafilter α // W.IsFree} ≃ₜ {W : Ultrafilter β // W.IsFree})
     (p : {W : Ultrafilter α // W.IsFree}) :
-    (h p).1.IsWeakPPoint ↔ p.1.IsWeakPPoint :=
+    (h p).val.IsWeakPPoint ↔ p.val.IsWeakPPoint :=
   ⟨fun hhp ↦ (h.symm_apply_apply p) ▸ isWeakPPoint_of_homeomorph_remainder h.symm (h p) hhp,
     isWeakPPoint_of_homeomorph_remainder h p⟩
 

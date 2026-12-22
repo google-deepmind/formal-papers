@@ -41,6 +41,12 @@ multifunctors, and the equivalence of algebras over the initial operad `Operad.i
   `CategoryTheory.Operad.Alg.pushforward`, `CategoryTheory.Operad.idOperadAlgEquiv`: faithful and
   conservative forgetful functor, contravariant restriction, covariant pushforward, and equivalence
   `Operad.Alg Operad.idOperad C ≌ UnderlyingCat C`.
+
+## References
+
+* Dylan Rupel, David I. Spivak, *The operad of temporal wiring diagrams: formalizing a graphical
+  language for discrete-time processes*, arXiv:1307.6894 (2013) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section
@@ -333,9 +339,13 @@ instance instCategory : Category.{v₂} (Alg O C) where
             (SymmetricMulticategory.comp u (fun _ ↦ f.hom))) (g.map_act θ)).trans
             (SymmetricMulticategory.unary_precomp_assoc
               (fun _ ↦ f.hom) (fun _ ↦ g.hom) (D.act θ)).symm }
-  id_comp f := by
+  id_comp {A _} f := by
     ext
-    exact (SymmetricMulticategory.reindex_eq_of_eq (Equiv.ext fun ⟨⟩ ↦ rfl) rfl rfl _).trans
+    exact (SymmetricMulticategory.reindex_eq_of_eq
+      (Equiv.ext fun ⟨⟩ ↦ rfl :
+        (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm = (Equiv.sigmaPUnit PUnit).symm)
+      rfl rfl (SymmetricMulticategory.comp f.hom
+        (fun _ ↦ SymmetricMulticategory.id A.carrier))).trans
       (SymmetricMulticategory.comp_id f.hom)
   comp_id f := by ext; exact SymmetricMulticategory.id_comp f.hom
   assoc f g h := by
@@ -473,7 +483,7 @@ end Alg
 morphisms `O ⟶ ofMulticategoryEnd X`. -/
 def algStructEquivHomEnd (O : Operad.{v}) {C : Type u} [SymmetricMulticategory.{v, u} C] (X : C) :
     { A : Alg O C // A.carrier = X } ≃ (O ⟶ ofMulticategoryEnd X) where
-  toFun A := A.2 ▸ A.1.toEndHom
+  toFun A := A.property ▸ A.val.toEndHom
   invFun α := ⟨Alg.ofEndHom X α, rfl⟩
   left_inv := fun ⟨A, hA⟩ ↦ by subst hA; rfl
   right_inv _ := rfl
@@ -787,7 +797,8 @@ def idOperadAlgEquiv (C : Type u) [SymmetricMulticategory.{v, u} C] :
                 (SymmetricMulticategory.reindex_trans _ _ _).symm).trans <|
               (SymmetricMulticategory.reindex_eq_of_eq
                 (e₂ := b.down.trans (Equiv.sigmaPUnit PUnit).symm)
-                (Equiv.ext fun _ ↦ rfl) rfl rfl _).trans <|
+                (Equiv.ext fun _ ↦ rfl) rfl rfl
+                (SymmetricMulticategory.comp f' (fun _ ↦ SymmetricMulticategory.id X.as))).trans <|
               (SymmetricMulticategory.reindex_trans b.down (Equiv.sigmaPUnit PUnit).symm _).trans
                 (congrArg (SymmetricMulticategory.reindex b.down)
                   (SymmetricMulticategory.comp_id f'))
@@ -803,7 +814,9 @@ def idOperadAlgEquiv (C : Type u) [SymmetricMulticategory.{v, u} C] :
                 (SymmetricMulticategory.reindex_trans _ _ _).symm).trans <|
               (SymmetricMulticategory.reindex_eq_of_eq
                 (e₂ := b.down.trans (Equiv.uniqueSigma (α := PUnit) (fun _ ↦ PUnit)).symm)
-                (Equiv.ext fun _ ↦ rfl) rfl rfl _).trans <|
+                (Equiv.ext fun _ ↦ rfl) rfl rfl
+                (SymmetricMulticategory.comp (SymmetricMulticategory.id Y.as)
+                  (fun _ ↦ f'))).trans <|
               (SymmetricMulticategory.reindex_trans b.down _ _).trans
                 (congrArg (SymmetricMulticategory.reindex b.down)
                   (SymmetricMulticategory.id_comp f'))

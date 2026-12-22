@@ -410,23 +410,23 @@ theorem exists_formsLeonardPair_fin_two_not_unique_tridiagonal :
       simp only [P, Pinv, Matrix.of_apply, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.one_apply] <;> norm_num
   let eP : (Fin 2 → ℚ) ≃ₗ[ℚ] (Fin 2 → ℚ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' P) (Matrix.toLin' Pinv)
-      (by rw [← Matrix.toLin'_mul, hPP, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, hPinvP, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap P.mulVecLin Pinv.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, hPP, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, hPinvP, Matrix.mulVecLin_one])
   let b₁ : Module.Basis (Fin 2) ℚ (Fin 2 → ℚ) := b₀.map eP
   have htoMat : ∀ X : Matrix (Fin 2) (Fin 2) ℚ,
-      LinearMap.toMatrix b₁ b₁ (Matrix.toLin' X) = Pinv * X * P := by
+      LinearMap.toMatrix b₁ b₁ X.mulVecLin = Pinv * X * P := by
     intro X; ext i j; fin_cases i <;> fin_cases j <;>
       simp [b₁, b₀, eP, LinearMap.toMatrix_apply, Matrix.mul_apply, Matrix.mulVec,
         dotProduct, Fin.sum_univ_two]
-  have hb : IsLeonardBasis (Matrix.toLin' M) (Matrix.toLin' Mstar) b₀ := by
+  have hb : IsLeonardBasis M.mulVecLin Mstar.mulVecLin b₀ := by
     refine ⟨?_, ?_⟩
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
       exact Matrix.isDiag_diagonal _
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
         Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
       exact ⟨fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-  have hbstar : IsLeonardBasis (Matrix.toLin' Mstar) (Matrix.toLin' M) b₁ := by
+  have hbstar : IsLeonardBasis Mstar.mulVecLin M.mulVecLin b₁ := by
     refine ⟨?_, ?_⟩
     · rw [htoMat Mstar]
       have hval : Pinv * Mstar * P = Matrix.diagonal ![1, -1] := by
@@ -442,25 +442,25 @@ theorem exists_formsLeonardPair_fin_two_not_unique_tridiagonal :
             Matrix.tridiagonalMatrix_apply, Matrix.diagonal_apply] <;> norm_num
       rw [hval, Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
       exact ⟨fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-  have hLP : FormsLeonardPair (Matrix.toLin' M) (Matrix.toLin' Mstar) :=
+  have hLP : FormsLeonardPair M.mulVecLin Mstar.mulVecLin :=
     formsLeonardPair_iff_exists_isLeonardBasis.mpr ⟨1, ⟨b₁, hbstar⟩, ⟨b₀, hb⟩⟩
-  refine ⟨Matrix.toLin' M, Matrix.toLin' Mstar, hLP, ?_, ?_⟩
+  refine ⟨M.mulVecLin, Mstar.mulVecLin, hLP, ?_, ?_⟩
   · refine ⟨0, 0, 2, 2, ?_⟩
     rw [isTridiagonalRelationPair_iff_askeyWilsonPoly_eq_zero hb hbstar]
     refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
     · fin_cases i
       simp only [askeyWilsonPoly_def, basisDiag_apply, b₀, LinearMap.toMatrix_eq_toMatrix',
-        LinearMap.toMatrix'_toLin', M, Matrix.diagonal_apply]
+        Matrix.toMatrix'_mulVecLin, M, Matrix.diagonal_apply]
       norm_num
     · fin_cases i
-      have hd0 : basisDiag (Matrix.toLin' Mstar) b₁ 0 = 1 := by
+      have hd0 : basisDiag Mstar.mulVecLin b₁ 0 = 1 := by
         simp only [basisDiag_def, htoMat Mstar, P, Pinv, Mstar, Matrix.of_apply,
           Matrix.mul_apply, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
-      have hd1 : basisDiag (Matrix.toLin' Mstar) b₁ 1 = -1 := by
+      have hd1 : basisDiag Mstar.mulVecLin b₁ 1 = -1 := by
         simp only [basisDiag_def, htoMat Mstar, P, Pinv, Mstar, Matrix.of_apply,
           Matrix.mul_apply, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
-      change askeyWilsonPoly 0 0 2 (basisDiag (Matrix.toLin' Mstar) b₁ 0)
-        (basisDiag (Matrix.toLin' Mstar) b₁ 1) = 0
+      change askeyWilsonPoly 0 0 2 (basisDiag Mstar.mulVecLin b₁ 0)
+        (basisDiag Mstar.mulVecLin b₁ 1) = 0
       rw [hd0, hd1, askeyWilsonPoly_def]
       norm_num
   · refine ⟨0, 0, 3, 3, ?_⟩
@@ -468,17 +468,17 @@ theorem exists_formsLeonardPair_fin_two_not_unique_tridiagonal :
     refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
     · fin_cases i
       simp only [askeyWilsonPoly_def, basisDiag_apply, b₀, LinearMap.toMatrix_eq_toMatrix',
-        LinearMap.toMatrix'_toLin', M, Matrix.diagonal_apply]
+        Matrix.toMatrix'_mulVecLin, M, Matrix.diagonal_apply]
       norm_num
     · fin_cases i
-      have hd0 : basisDiag (Matrix.toLin' Mstar) b₁ 0 = 1 := by
+      have hd0 : basisDiag Mstar.mulVecLin b₁ 0 = 1 := by
         simp only [basisDiag_def, htoMat Mstar, P, Pinv, Mstar, Matrix.of_apply,
           Matrix.mul_apply, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
-      have hd1 : basisDiag (Matrix.toLin' Mstar) b₁ 1 = -1 := by
+      have hd1 : basisDiag Mstar.mulVecLin b₁ 1 = -1 := by
         simp only [basisDiag_def, htoMat Mstar, P, Pinv, Mstar, Matrix.of_apply,
           Matrix.mul_apply, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
-      change askeyWilsonPoly 1 0 3 (basisDiag (Matrix.toLin' Mstar) b₁ 0)
-        (basisDiag (Matrix.toLin' Mstar) b₁ 1) = 0
+      change askeyWilsonPoly 1 0 3 (basisDiag Mstar.mulVecLin b₁ 0)
+        (basisDiag Mstar.mulVecLin b₁ 1) = 0
       rw [hd0, hd1, askeyWilsonPoly_def]
       norm_num
 

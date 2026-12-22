@@ -30,6 +30,11 @@ factorization over computable fields, finite-field instances, and positive/negat
   `Polynomial.exists_hasRoot_and_hasSplittingAlgorithm_witnesses`,
   `Polynomial.exists_field_not_hasSplittingAlgorithm`: Rabin's splitting criterion, computable
   monic irreducible factorization, root decidability, finite-field instances, and witnesses.
+
+## References
+
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

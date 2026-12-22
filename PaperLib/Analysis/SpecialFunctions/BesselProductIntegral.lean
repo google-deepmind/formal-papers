@@ -37,6 +37,11 @@ integral representation for the product of two Bessel functions of the first kin
   Watson's Bessel product integral formula
   `J_α(z) J_β(z) = (2 / π) ∫ θ in 0..(π / 2), J_{α + β}(2 z cos θ) cos ((α - β) θ)`
   for `-1 < Re (α + β)` and `z ≠ 0` (respectively `-1 < α + β` and `0 < x`).
+
+## References
+
+* Parker Kuklinski, Michael Warnock, David A. Hague, *A Generalized Lerche-Newberger Formula*,
+  arXiv:2201.00630 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,7 +296,7 @@ private lemma hasSum_integral_cexp_mul_one_add_mul_cexp_cpow (ν : ℂ) {μ : �
     refine (hs.mul_left (exp (-2 * I * μ * θ))).congr_fun fun k ↦ ?_
     dsimp only [F]
     simp only [binomialSeries_apply, List.prod_ofFn, Finset.prod_const, Finset.card_fin,
-      smul_eq_mul, mul_pow, ← exp_nat_mul]
+      smul_eq_mul, mul_pow, ← exp_natCast_mul]
     rw [show (k : ℂ) * (-2 * I * θ) = -2 * I * k * θ by ring]
     ring
   have hdom := intervalIntegral.hasSum_integral_of_dominated_convergence bound hF_meas h_bound
@@ -622,7 +627,7 @@ private lemma tendsto_lhs_cauchy_beta {ν : ℂ} (hν : -1 < ν.re) (lam : ℂ) 
             (𝓝[<] 1) (𝓝 (((2 * Real.cos θ : ℝ) : ℂ) ^ ν)) :=
           (continuousAt_cpow_const (ofReal_mem_slitPlane.mpr (by positivity))).tendsto.comp ht_base
         have ht_all := ht_cpow.const_mul (exp (-I * lam * θ))
-        rw [ofReal_mul, mul_cpow_ofReal_nonneg zero_le_two hcos.le ν, ofReal_ofNat] at ht_all
+        rw [ofReal_mul, ofReal_mul_cpow zero_le_two _ ν, ofReal_ofNat] at ht_all
         have hf_eq : exp (-I * lam * θ) * ((2 : ℂ) ^ ν * (Real.cos θ : ℂ) ^ ν) = f θ := by
           dsimp [f]; ring
         rw [hf_eq] at ht_all
@@ -743,7 +748,7 @@ private lemma tendsto_rhs_cauchy_beta {ν μ : ℂ} (hν : -1 < ν.re) (hμ : 0 
       intervalIntegral.intervalIntegrable_rpow' (by linarith)
     have h2 : IntervalIntegrable (fun t : ℝ ↦ t ^ (μ.re - 1) * (1 - t) ^ ν.re) volume 0 1 := by
       simpa using TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hμ (by linarith : 0 < ν.re + 1)
-        (u := 0) (v := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+        (u := 0) (v := 1)
     exact h1.add h2
   have h_lim : ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 → Tendsto (fun r ↦ F r t) (𝓝[<] 1) (𝓝 (f t)) := by
     rw [ae_iff]
@@ -1149,7 +1154,7 @@ private lemma chuVandermonde_Gamma_sum {α β : ℂ} (hab : -1 < (α + β).re) (
 private lemma z_div_two_cpow_eq {z w : ℂ} :
     (z / 2) ^ w = z ^ w / (2 : ℂ) ^ w := by
   have h1 : z / 2 = ((2⁻¹ : ℝ) : ℂ) * z := by push_cast; ring
-  rw [h1, TauCeti.ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 2⁻¹) z w,
+  rw [h1, ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 2⁻¹) z w,
     ofReal_inv, inv_cpow_ofReal_nonneg zero_le_two, ofReal_ofNat,
     div_eq_mul_inv, mul_comm]
 
@@ -1254,7 +1259,7 @@ theorem besselJ_mul_besselJ_eq_integral {α β z : ℂ} (hab : -1 < (α + β).re
         refine hθ.2 (hs.congr_fun fun j ↦ ?_)
         dsimp only [F]
         have harg : 2 * z * (Real.cos θ : ℂ) / 2 = (Real.cos θ : ℂ) * z := by ring
-        rw [harg, TauCeti.ofReal_mul_cpow hcos.le z (2 * (j : ℂ) + (α + β))]
+        rw [harg, ofReal_mul_cpow hcos.le z (2 * (j : ℂ) + (α + β))]
         ring
     exact measure_mono_null hsub (measure_singleton _)
   have hdom := (intervalIntegral.hasSum_integral_of_dominated_convergence bound hF_meas h_bound

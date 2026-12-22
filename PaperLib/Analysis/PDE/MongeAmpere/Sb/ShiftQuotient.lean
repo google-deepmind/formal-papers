@@ -119,7 +119,7 @@ theorem shiftComp_apply {m : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))}
     (hΩ : IsUniformlyConvexDomainOfClass 5 Ω) {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
     (S : DomainShiftFamily m Ω) {h : ℝ} (hh : h ∈ Icc (-S.h0) S.h0)
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ.isOpen⟩ ℝ) (y : closure Ω) :
-    shiftComp hΩ hα hα1 S hh u y = u.toAmbientFun (S.Ψ h y.1) := by
+    shiftComp hΩ hα hα1 S hh u y = u.toAmbientFun (S.Ψ h y.val) := by
   unfold shiftComp
   have hcont : ContinuousOn (u.toAmbientFun ∘ S.Ψ h) (closure Ω) :=
     u.continuousOn_closure.comp
@@ -148,7 +148,7 @@ theorem shiftDiffQuot_apply {m : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)
     (hΩ : IsUniformlyConvexDomainOfClass 5 Ω) {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
     (S : DomainShiftFamily m Ω) {h : ℝ} (hh : h ∈ Icc (-S.h0) S.h0)
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ.isOpen⟩ ℝ) (y : closure Ω) :
-    shiftDiffQuot hΩ hα hα1 S hh u y = h⁻¹ * (u.toAmbientFun (S.Ψ h y.1) - u y) := by
+    shiftDiffQuot hΩ hα hα1 S hh u y = h⁻¹ * (u.toAmbientFun (S.Ψ h y.val) - u y) := by
   unfold shiftDiffQuot
   rw [DomainCkHolderSpace.coe_smul, Pi.smul_apply, smul_eq_mul, sub_eq_add_neg,
     ← neg_one_smul ℝ u, DomainCkHolderSpace.coe_add, DomainCkHolderSpace.coe_smul,
@@ -159,18 +159,18 @@ theorem shiftDiffQuot_mem_zeroBoundary {m : ℕ} {Ω : Set (EuclideanSpace ℝ (
     (hΩ : IsUniformlyConvexDomainOfClass 5 Ω) {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
     (S : DomainShiftFamily m Ω) {h : ℝ} (hh : h ∈ Icc (-S.h0) S.h0)
     (u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ) :
-    shiftDiffQuot hΩ hα hα1 S hh u.1 ∈
+    shiftDiffQuot hΩ hα hα1 S hh u.val ∈
       DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ := by
   rw [DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff]
   intro z hz
   rw [shiftDiffQuot_apply]
   have hfr_shift : S.Ψ h z ∈ frontier Ω := S.mapsTo_frontier h hh hz
-  have hu1 : u.1.toAmbientFun (S.Ψ h z) = 0 := by
-    rw [u.1.toAmbientFun_of_mem (frontier_subset_closure hfr_shift),
+  have hu1 : u.val.toAmbientFun (S.Ψ h z) = 0 := by
+    rw [u.val.toAmbientFun_of_mem (frontier_subset_closure hfr_shift),
       DomainCkHolderSpace.toFun_eq_coe]
-    exact (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) _ hfr_shift
-  have hu2 : u.1 ⟨z, frontier_subset_closure hz⟩ = 0 :=
-    (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) z hz
+    exact (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) _ hfr_shift
+  have hu2 : u.val ⟨z, frontier_subset_closure hz⟩ = 0 :=
+    (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) z hz
   rw [hu1, hu2, sub_self, mul_zero]
 
 /-- **Sharp compactness passage `h → 0` for difference quotients in `C^{2,α}(closure Ω)`**:
@@ -192,9 +192,9 @@ theorem exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound {m : ℕ}
         q ∈ DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ) := by
   let U : Opens (Euc m) := ⟨Ω, hΩ.isOpen⟩
   have hdense_cl : ∀ {t : Set (closure Ω)}, IsClosed t →
-      (∀ z : closure Ω, z.1 ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
+      (∀ z : closure Ω, z.val ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
     ((dense_open_in_closure Ω).closure_eq ▸
-      closure_minimal (s := {w : closure Ω | w.1 ∈ Ω}) hsub hcl) (mem_univ z)
+      closure_minimal (s := {w : closure Ω | w.val ∈ Ω}) hsub hcl) (mem_univ z)
   let hseq : ℕ → ℝ := fun n ↦ S.h0 / ((n : ℝ) + 2)
   have hhseq_oo : ∀ n, hseq n ∈ Ioo 0 S.h0 := fun n ↦ by
     have hden : (1 : ℝ) < (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
@@ -246,15 +246,15 @@ theorem exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound {m : ℕ}
         (ι f).iteratedFDeriv j z = f.iteratedFDeriv j z} :=
       isClosed_eq ((ι f).iteratedFDeriv j).continuous (f.iteratedFDeriv j).continuous
     refine hdense_cl hclosed (fun z hz ↦ ?_) ⟨x, hx⟩
-    have h1 : (ι f).iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j (ι f).toAmbientFun z.1 := by
-      have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have h1 : (ι f).iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j (ι f).toAmbientFun z.val := by
+      have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
       rw [hz']
       exact ((ι f).iteratedFDeriv_toAmbientFun_eq j hz).symm
-    have h2 : f.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j f.toAmbientFun z.1 := by
-      have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have h2 : f.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j f.toAmbientFun z.val := by
+      have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
       rw [hz']
       exact (f.iteratedFDeriv_toAmbientFun_eq j hz).symm
-    have hev : Filter.EventuallyEq (𝓝 z.1) (ι f).toAmbientFun f.toAmbientFun := by
+    have hev : Filter.EventuallyEq (𝓝 z.val) (ι f).toAmbientFun f.toAmbientFun := by
       filter_upwards [hΩ.isOpen.mem_nhds hz] with w hw
       rw [(ι f).toAmbientFun_of_mem (subset_closure hw), f.toAmbientFun_of_mem (subset_closure hw),
         DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe,
@@ -344,15 +344,15 @@ theorem exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound {m : ℕ}
     have hcl : IsClosed {z : closure Ω | q.iteratedFDeriv j z = q_lim.iteratedFDeriv j z} :=
       isClosed_eq (q.iteratedFDeriv j).continuous (q_lim.iteratedFDeriv j).continuous
     refine hdense_cl hcl (fun z hz ↦ ?_) ⟨x, hx⟩
-    have h1 : q.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j q.toAmbientFun z.1 := by
-      have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have h1 : q.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j q.toAmbientFun z.val := by
+      have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
       rw [hz']
       exact (q.iteratedFDeriv_toAmbientFun_eq j hz).symm
-    have h2 : q_lim.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j q_lim.toAmbientFun z.1 := by
-      have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have h2 : q_lim.iteratedFDeriv j z = _root_.iteratedFDeriv ℝ j q_lim.toAmbientFun z.val := by
+      have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
       rw [hz']
       exact (q_lim.iteratedFDeriv_toAmbientFun_eq j hz).symm
-    have hev : Filter.EventuallyEq (𝓝 z.1) q.toAmbientFun q_lim.toAmbientFun := by
+    have hev : Filter.EventuallyEq (𝓝 z.val) q.toAmbientFun q_lim.toAmbientFun := by
       filter_upwards [hΩ.isOpen.mem_nhds hz] with w hw
       rw [q.toAmbientFun_of_mem (subset_closure hw), q_lim.toAmbientFun_of_mem (subset_closure hw),
         DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe, hq_val]
@@ -368,7 +368,7 @@ theorem exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound {m : ℕ}
         rw [← q.toBoundedContinuousFunction_iteratedFDerivHolder,
           HolderSpace.toBoundedContinuousFunction_apply]
       rw [hq2_eq x, hq2_eq y]
-      have hstep1 : ∀ a : closure Ω, a.1 ∈ Ω → ∀ b : closure Ω,
+      have hstep1 : ∀ a : closure Ω, a.val ∈ Ω → ∀ b : closure Ω,
           dist (q_lim.iteratedFDeriv 2 a) (q_lim.iteratedFDeriv 2 b) ≤
             (H_lim : ℝ) * dist a b ^ (α : ℝ) := fun a ha b ↦ by
         have hcl : IsClosed {z : closure Ω |
@@ -378,8 +378,8 @@ theorem exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound {m : ℕ}
             (continuous_const.mul ((continuous_const.dist continuous_id).rpow_const
               fun _ ↦ Or.inr (NNReal.coe_nonneg α)))
         refine hdense_cl hcl (fun z hz ↦ ?_) b
-        have ha' : a = ⟨a.1, subset_closure ha⟩ := rfl
-        have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
+        have ha' : a = ⟨a.val, subset_closure ha⟩ := rfl
+        have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
         have h2a := q_lim.iteratedFDeriv_toAmbientFun_eq (2 : Fin 3) ha
         have h2z := q_lim.iteratedFDeriv_toAmbientFun_eq (2 : Fin 3) hz
         simp only [Fin.val_two] at h2a h2z

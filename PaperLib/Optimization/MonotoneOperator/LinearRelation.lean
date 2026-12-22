@@ -1229,7 +1229,7 @@ theorem IsMonotoneMatrix.tfae_paramonotone_rectangular [DecidableEq n] {A : Matr
     rw [hcomp, LinearMap.range_comp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top]
   have hfin (M : Matrix n n ℝ) :
       Module.finrank ℝ (LinearMap.range M.toEuclideanLin) = M.rank := by
-    rw [Matrix.rank, hrng_eq M]; exact LinearEquiv.finrank_map_eq e _
+    rw [hrng_eq M, LinearEquiv.finrank_map_eq, Matrix.finrank_range_mulVecLin]
   have htfae := tfae_paramonotone_rectangular_linearMap
     (isMonotoneMatrix_iff_inner_toEuclideanLin.mp hA)
   rw [hsym] at htfae

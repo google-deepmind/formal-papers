@@ -52,26 +52,26 @@ namespace PosReal
 def one : PosReal := ⟨1, one_pos⟩
 
 /-- Product of two positive reals. -/
-def mul (r s : PosReal) : PosReal := ⟨r.1 * s.1, mul_pos r.2 s.2⟩
+def mul (r s : PosReal) : PosReal := ⟨r.val * s.val, mul_pos r.property s.property⟩
 
 /-- Reciprocal of a positive real. -/
-def inv (r : PosReal) : PosReal := ⟨r.1⁻¹, inv_pos.mpr r.2⟩
+def inv (r : PosReal) : PosReal := ⟨r.val⁻¹, inv_pos.mpr r.property⟩
 
 /-- Natural-number power of a positive real. -/
-def pow (r : PosReal) (k : ℕ) : PosReal := ⟨r.1 ^ k, pow_pos r.2 k⟩
+def pow (r : PosReal) (k : ℕ) : PosReal := ⟨r.val ^ k, pow_pos r.property k⟩
 
 /-- Integer power of a positive real. -/
-def zpow (r : PosReal) (k : ℤ) : PosReal := ⟨r.1 ^ k, zpow_pos r.2 k⟩
+def zpow (r : PosReal) (k : ℤ) : PosReal := ⟨r.val ^ k, zpow_pos r.property k⟩
 
-@[simp] lemma one_val : (one : PosReal).1 = 1 := rfl
+@[simp] lemma one_val : (one : PosReal).val = 1 := rfl
 
-@[simp] lemma mul_val (r s : PosReal) : (mul r s).1 = r.1 * s.1 := rfl
+@[simp] lemma mul_val (r s : PosReal) : (mul r s).val = r.val * s.val := rfl
 
-@[simp] lemma inv_val (r : PosReal) : (inv r).1 = r.1⁻¹ := rfl
+@[simp] lemma inv_val (r : PosReal) : (inv r).val = r.val⁻¹ := rfl
 
-@[simp] lemma pow_val (r : PosReal) (k : ℕ) : (pow r k).1 = r.1 ^ k := rfl
+@[simp] lemma pow_val (r : PosReal) (k : ℕ) : (pow r k).val = r.val ^ k := rfl
 
-@[simp] lemma zpow_val (r : PosReal) (k : ℤ) : (zpow r k).1 = r.1 ^ k := rfl
+@[simp] lemma zpow_val (r : PosReal) (k : ℤ) : (zpow r k).val = r.val ^ k := rfl
 
 end PosReal
 
@@ -187,7 +187,7 @@ along the cofinite filter on `I`. -/
 structure WeightedC0 (p : ℕ) [Fact p.Prime] (I : Type*) (w : I → PosReal) where
   /-- Underlying function `I → ℂ_[p]`. -/
   toFun : I → ℂ_[p]
-  tendsto_zero : Filter.Tendsto (fun i => ‖toFun i‖ * (w i).1) Filter.cofinite (nhds 0)
+  tendsto_zero : Filter.Tendsto (fun i => ‖toFun i‖ * (w i).val) Filter.cofinite (nhds 0)
 
 namespace WeightedC0
 
@@ -200,7 +200,7 @@ instance : FunLike (WeightedC0 p I w) I ℂ_[p] where
 @[simp] lemma toFun_eq_coe (f : WeightedC0 p I w) : f.toFun = f := rfl
 
 @[simp] lemma coe_mk (f : I → ℂ_[p])
-    (hf : Tendsto (fun i => ‖f i‖ * (w i).1) cofinite (nhds 0)) (i : I) :
+    (hf : Tendsto (fun i => ‖f i‖ * (w i).val) cofinite (nhds 0)) (i : I) :
     (⟨f, hf⟩ : WeightedC0 p I w) i = f i := rfl
 
 @[ext] lemma ext {f g : WeightedC0 p I w} (h : ∀ i, f i = g i) : f = g := DFunLike.ext f g h
@@ -210,10 +210,11 @@ instance : Zero (WeightedC0 p I w) :=
 
 instance : Add (WeightedC0 p I w) :=
   ⟨fun f g => ⟨fun i => f i + g i,
-    squeeze_zero (f := fun i => ‖f i + g i‖ * (w i).1)
-      (g := fun i => ‖f i‖ * (w i).1 + ‖g i‖ * (w i).1)
-      (fun i => mul_nonneg (norm_nonneg _) (w i).2.le)
-      (fun i => (mul_le_mul_of_nonneg_right (norm_add_le _ _) (w i).2.le).trans_eq (add_mul _ _ _))
+    squeeze_zero (f := fun i => ‖f i + g i‖ * (w i).val)
+      (g := fun i => ‖f i‖ * (w i).val + ‖g i‖ * (w i).val)
+      (fun i => mul_nonneg (norm_nonneg _) (w i).property.le)
+      (fun i => (mul_le_mul_of_nonneg_right (norm_add_le _ _)
+        (w i).property.le).trans_eq (add_mul _ _ _))
       (by simpa only [add_zero, toFun_eq_coe] using f.tendsto_zero.add g.tendsto_zero)⟩⟩
 
 instance : Neg (WeightedC0 p I w) :=
@@ -221,10 +222,11 @@ instance : Neg (WeightedC0 p I w) :=
 
 instance : Sub (WeightedC0 p I w) :=
   ⟨fun f g => ⟨fun i => f i - g i,
-    squeeze_zero (f := fun i => ‖f i - g i‖ * (w i).1)
-      (g := fun i => ‖f i‖ * (w i).1 + ‖g i‖ * (w i).1)
-      (fun i => mul_nonneg (norm_nonneg _) (w i).2.le)
-      (fun i => (mul_le_mul_of_nonneg_right (norm_sub_le _ _) (w i).2.le).trans_eq (add_mul _ _ _))
+    squeeze_zero (f := fun i => ‖f i - g i‖ * (w i).val)
+      (g := fun i => ‖f i‖ * (w i).val + ‖g i‖ * (w i).val)
+      (fun i => mul_nonneg (norm_nonneg _) (w i).property.le)
+      (fun i => (mul_le_mul_of_nonneg_right (norm_sub_le _ _)
+        (w i).property.le).trans_eq (add_mul _ _ _))
       (by simpa only [add_zero, toFun_eq_coe] using f.tendsto_zero.add g.tendsto_zero)⟩⟩
 
 @[simp] lemma zero_apply (i : I) : (0 : WeightedC0 p I w) i = 0 := rfl
@@ -254,7 +256,7 @@ instance : AddCommGroup (WeightedC0 p I w) where
 
 instance : SMul ℂ_[p] (WeightedC0 p I w) :=
   ⟨fun c f => ⟨fun i => c * f i, by
-    have h : (fun i => ‖c * f i‖ * (w i).1) = fun i => ‖c‖ * (‖f i‖ * (w i).1) := by
+    have h : (fun i => ‖c * f i‖ * (w i).val) = fun i => ‖c‖ * (‖f i‖ * (w i).val) := by
       ext i; rw [norm_mul, mul_assoc]
     rw [h]; simpa only [mul_zero, toFun_eq_coe] using f.tendsto_zero.const_mul ‖c‖⟩⟩
 
@@ -269,80 +271,82 @@ instance : Module ℂ_[p] (WeightedC0 p I w) where
   zero_smul _ := ext fun _ => zero_mul _
 
 lemma finite_ge_of_tendsto_zero (f : WeightedC0 p I w) {ε : ℝ} (hε : 0 < ε) :
-    { i : I | ε ≤ ‖f i‖ * (w i).1 }.Finite := by
-  have hcompl : { i : I | ε ≤ ‖f i‖ * (w i).1 } = { i : I | ‖f i‖ * (w i).1 < ε }ᶜ := by
+    { i : I | ε ≤ ‖f i‖ * (w i).val }.Finite := by
+  have hcompl : { i : I | ε ≤ ‖f i‖ * (w i).val } = { i : I | ‖f i‖ * (w i).val < ε }ᶜ := by
     ext i; simp [not_lt]
   rw [hcompl]; exact f.tendsto_zero (Iio_mem_nhds hε)
 
 lemma exists_max_weighted (f : WeightedC0 p I w) (hf : f ≠ 0) :
-    ∃ i₀ : I, (∀ i : I, ‖f i‖ * (w i).1 ≤ ‖f i₀‖ * (w i₀).1) ∧ 0 < ‖f i₀‖ * (w i₀).1 := by
+    ∃ i₀ : I, (∀ i : I, ‖f i‖ * (w i).val ≤ ‖f i₀‖ * (w i₀).val) ∧ 0 < ‖f i₀‖ * (w i₀).val := by
   have hex : ∃ i₁ : I, f i₁ ≠ 0 := by by_contra h; push Not at h; exact hf (ext h)
   obtain ⟨i₁, hi₁⟩ := hex
-  set ε := ‖f i₁‖ * (w i₁).1
-  have hε : 0 < ε := mul_pos (norm_pos_iff.mpr hi₁) (w i₁).2
+  set ε := ‖f i₁‖ * (w i₁).val
+  have hε : 0 < ε := mul_pos (norm_pos_iff.mpr hi₁) (w i₁).property
   have hfin := finite_ge_of_tendsto_zero f hε
-  obtain ⟨i₀, hi₀F, hmax⟩ := Finset.exists_max_image hfin.toFinset (fun i => ‖f i‖ * (w i).1)
-    ⟨i₁, hfin.mem_toFinset.mpr (show ε ≤ ‖f i₁‖ * (w i₁).1 from le_rfl)⟩
-  have hi₀_ge : ε ≤ ‖f i₀‖ * (w i₀).1 := hfin.mem_toFinset.mp hi₀F
+  obtain ⟨i₀, hi₀F, hmax⟩ := Finset.exists_max_image hfin.toFinset (fun i => ‖f i‖ * (w i).val)
+    ⟨i₁, hfin.mem_toFinset.mpr (show ε ≤ ‖f i₁‖ * (w i₁).val from le_rfl)⟩
+  have hi₀_ge : ε ≤ ‖f i₀‖ * (w i₀).val := hfin.mem_toFinset.mp hi₀F
   refine ⟨i₀, fun i => ?_, hε.trans_le hi₀_ge⟩
   by_cases hi : i ∈ hfin.toFinset
   · exact hmax i hi
   · exact (lt_of_not_ge fun hge => hi (hfin.mem_toFinset.mpr hge)).le.trans hi₀_ge
 
 lemma bddAbove_weighted (f : WeightedC0 p I w) :
-    BddAbove (insert 0 (Set.range fun i => ‖f i‖ * (w i).1)) := by
+    BddAbove (insert 0 (Set.range fun i => ‖f i‖ * (w i).val)) := by
   by_cases hf : f = 0
   · exact ⟨0, by rintro x (rfl | ⟨i, rfl⟩) <;> simp [hf]⟩
   · obtain ⟨i₀, hmax, hpos⟩ := exists_max_weighted f hf
-    exact ⟨‖f i₀‖ * (w i₀).1, by rintro x (rfl | ⟨i, rfl⟩); exacts [hpos.le, hmax i]⟩
+    exact ⟨‖f i₀‖ * (w i₀).val, by rintro x (rfl | ⟨i, rfl⟩); exacts [hpos.le, hmax i]⟩
 
 /-- Weighted supremum norm on `WeightedC0 p I w`. -/
 def addGroupNorm : AddGroupNorm (WeightedC0 p I w) where
-  toFun f := sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).1))
+  toFun f := sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).val))
   map_zero' := le_antisymm
     (csSup_le (Set.insert_nonempty 0 _) (by rintro x (rfl | ⟨i, rfl⟩) <;> simp))
     (le_csSup (bddAbove_weighted 0) (Set.mem_insert 0 _))
   add_le' f g := csSup_le (Set.insert_nonempty 0 _) <| by
-    have hnf : 0 ≤ sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).1)) :=
+    have hnf : 0 ≤ sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).val)) :=
       le_csSup (bddAbove_weighted f) (Set.mem_insert 0 _)
-    have hng : 0 ≤ sSup (insert 0 (Set.range fun i => ‖g i‖ * (w i).1)) :=
+    have hng : 0 ≤ sSup (insert 0 (Set.range fun i => ‖g i‖ * (w i).val)) :=
       le_csSup (bddAbove_weighted g) (Set.mem_insert 0 _)
     rintro x (rfl | ⟨i, rfl⟩)
     · exact add_nonneg hnf hng
-    · calc ‖f i + g i‖ * (w i).1 ≤ (‖f i‖ + ‖g i‖) * (w i).1 :=
-            mul_le_mul_of_nonneg_right (norm_add_le _ _) (w i).2.le
-        _ = ‖f i‖ * (w i).1 + ‖g i‖ * (w i).1 := add_mul _ _ _
+    · calc ‖f i + g i‖ * (w i).val ≤ (‖f i‖ + ‖g i‖) * (w i).val :=
+            mul_le_mul_of_nonneg_right (norm_add_le _ _) (w i).property.le
+        _ = ‖f i‖ * (w i).val + ‖g i‖ * (w i).val := add_mul _ _ _
         _ ≤ _ := add_le_add (le_csSup (bddAbove_weighted f) (Set.mem_insert_of_mem 0 ⟨i, rfl⟩))
             (le_csSup (bddAbove_weighted g) (Set.mem_insert_of_mem 0 ⟨i, rfl⟩))
   neg' f := by simp only [neg_apply, norm_neg]
   eq_zero_of_map_eq_zero' f hf := ext fun i => norm_eq_zero.mp <| le_antisymm
     (nonpos_of_mul_nonpos_left
       (by simpa [hf] using le_csSup (bddAbove_weighted f) (Set.mem_insert_of_mem 0 ⟨i, rfl⟩))
-      (w i).2) (norm_nonneg _)
+      (w i).property) (norm_nonneg _)
 
 instance : NormedAddCommGroup (WeightedC0 p I w) := addGroupNorm.toNormedAddCommGroup
 
 lemma norm_eq_sSup (f : WeightedC0 p I w) :
-    ‖f‖ = sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).1)) := rfl
+    ‖f‖ = sSup (insert 0 (Set.range fun i => ‖f i‖ * (w i).val)) := rfl
 
-lemma term_le_norm (f : WeightedC0 p I w) (i : I) : ‖f i‖ * (w i).1 ≤ ‖f‖ :=
+lemma term_le_norm (f : WeightedC0 p I w) (i : I) : ‖f i‖ * (w i).val ≤ ‖f‖ :=
   le_csSup (bddAbove_weighted f) (Set.mem_insert_of_mem 0 ⟨i, rfl⟩)
 
 lemma norm_le_iff {f : WeightedC0 p I w} {C : ℝ} (hC : 0 ≤ C) :
-    ‖f‖ ≤ C ↔ ∀ i, ‖f i‖ * (w i).1 ≤ C :=
+    ‖f‖ ≤ C ↔ ∀ i, ‖f i‖ * (w i).val ≤ C :=
   ⟨fun h i => (term_le_norm f i).trans h, fun h =>
     csSup_le (Set.insert_nonempty 0 _) (by rintro x (rfl | ⟨i, rfl⟩); exacts [hC, h i])⟩
 
 lemma norm_add_le_max (f g : WeightedC0 p I w) : ‖f + g‖ ≤ max ‖f‖ ‖g‖ :=
   (norm_le_iff (le_max_of_le_left (norm_nonneg f))).mpr fun i =>
-    ((mul_le_mul_of_nonneg_right (PadicComplex.isNonarchimedean p (f i) (g i)) (w i).2.le).trans_eq
-      (max_mul_of_nonneg _ _ (w i).2.le)).trans (max_le_max (term_le_norm f i) (term_le_norm g i))
+    ((mul_le_mul_of_nonneg_right (PadicComplex.isNonarchimedean p (f i) (g i))
+      (w i).property.le).trans_eq
+      (max_mul_of_nonneg _ _ (w i).property.le)).trans (max_le_max (term_le_norm f i)
+        (term_le_norm g i))
 
 instance : IsUltrametricDist (WeightedC0 p I w) :=
   IsUltrametricDist.isUltrametricDist_of_forall_norm_add_le_max_norm norm_add_le_max
 
 /-- If `f ≠ 0` in `WeightedC0 p I w`, its weighted supremum norm is attained at some index `i`. -/
-theorem exists_eq_norm {f : WeightedC0 p I w} (hf : f ≠ 0) : ∃ i : I, ‖f i‖ * (w i).1 = ‖f‖ := by
+theorem exists_eq_norm {f : WeightedC0 p I w} (hf : f ≠ 0) : ∃ i : I, ‖f i‖ * (w i).val = ‖f‖ := by
   obtain ⟨i₀, hmax, hpos⟩ := exists_max_weighted f hf
   exact ⟨i₀, le_antisymm (term_le_norm f i₀) ((norm_le_iff hpos.le).mpr hmax)⟩
 
@@ -355,28 +359,29 @@ instance : CompleteSpace (WeightedC0 p I w) := by
   refine Metric.complete_of_cauchySeq_tendsto fun u hu => ?_
   have hcoord : ∀ i : I, CauchySeq (fun n => u n i) := fun i =>
     Metric.cauchySeq_iff.mpr fun ε hε => by
-      obtain ⟨N, hN⟩ := (Metric.cauchySeq_iff.mp hu) (ε * (w i).1) (mul_pos hε (w i).2)
+      obtain ⟨N, hN⟩ := (Metric.cauchySeq_iff.mp hu) (ε * (w i).val) (mul_pos hε (w i).property)
       exact ⟨N, fun m hm n hn => by
         rw [dist_eq_norm]
         exact lt_of_mul_lt_mul_right ((term_le_norm (u m - u n) i).trans_lt
-          (by simpa only [dist_eq_norm] using hN m hm n hn)) (w i).2.le⟩
+          (by simpa only [dist_eq_norm] using hN m hm n hn)) (w i).property.le⟩
   choose g hg using fun i => cauchySeq_tendsto_of_complete (hcoord i)
-  have hunif : ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ i : I, ‖u n i - g i‖ * (w i).1 ≤ ε := fun ε hε => by
+  have hunif : ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ i : I, ‖u n i - g i‖ * (w i).val ≤ ε := fun ε hε => by
     obtain ⟨N, hN⟩ := (Metric.cauchySeq_iff.mp hu) ε hε
     refine ⟨N, fun n hn i => le_of_tendsto (((tendsto_const_nhds.sub (hg i)).norm).mul_const _) ?_⟩
     filter_upwards [eventually_ge_atTop N] with m hm
     exact (term_le_norm (u n - u m) i).trans (by simpa [dist_eq_norm] using (hN n hn m hm).le)
-  have hg_zero : Tendsto (fun i => ‖g i‖ * (w i).1) cofinite (nhds 0) :=
+  have hg_zero : Tendsto (fun i => ‖g i‖ * (w i).val) cofinite (nhds 0) :=
     Metric.tendsto_nhds.mpr fun ε hε => by
       obtain ⟨N, hN⟩ := hunif (ε / 2) (half_pos hε)
       filter_upwards [(u N).tendsto_zero (Iio_mem_nhds (half_pos hε))] with i hi
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (w i).2.le)]
-      have hdiff : ‖g i - u N i‖ * (w i).1 ≤ ε / 2 := by
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (w i).property.le)]
+      have hdiff : ‖g i - u N i‖ * (w i).val ≤ ε / 2 := by
         simpa only [norm_sub_rev] using hN N le_rfl i
-      calc ‖g i‖ * (w i).1 = ‖(g i - u N i) + u N i‖ * (w i).1 := by rw [sub_add_cancel]
-        _ ≤ max (‖g i - u N i‖ * (w i).1) (‖u N i‖ * (w i).1) :=
-            (mul_le_mul_of_nonneg_right (PadicComplex.isNonarchimedean p _ _) (w i).2.le).trans_eq
-              (max_mul_of_nonneg _ _ (w i).2.le)
+      calc ‖g i‖ * (w i).val = ‖(g i - u N i) + u N i‖ * (w i).val := by rw [sub_add_cancel]
+        _ ≤ max (‖g i - u N i‖ * (w i).val) (‖u N i‖ * (w i).val) :=
+            (mul_le_mul_of_nonneg_right (PadicComplex.isNonarchimedean p _ _)
+              (w i).property.le).trans_eq
+              (max_mul_of_nonneg _ _ (w i).property.le)
         _ ≤ ε / 2 := max_le hdiff hi.le
         _ < ε := half_lt_self hε
   refine ⟨⟨g, hg_zero⟩, Metric.tendsto_atTop.mpr fun ε hε => ?_⟩
@@ -387,10 +392,11 @@ instance : CompleteSpace (WeightedC0 p I w) := by
 
 /-- Continuous coordinate evaluation `f ↦ f i` on `WeightedC0 p I w`. -/
 def coordCLM (i : I) : WeightedC0 p I w →L[ℂ_[p]] ℂ_[p] :=
-  LinearMap.mkContinuous ⟨⟨fun f => f i, fun _ _ => rfl⟩, fun _ _ => rfl⟩ (w i).1⁻¹ fun f => by
-    change ‖f i‖ ≤ (w i).1⁻¹ * ‖f‖
-    exact (mul_le_mul_of_nonneg_left (term_le_norm f i) (inv_nonneg.mpr (w i).2.le)).trans_eq' <| by
-      rw [← mul_assoc, mul_comm (w i).1⁻¹, mul_assoc, inv_mul_cancel₀ (w i).2.ne', mul_one]
+  LinearMap.mkContinuous ⟨⟨fun f => f i, fun _ _ => rfl⟩, fun _ _ => rfl⟩ (w i).val⁻¹ fun f => by
+    change ‖f i‖ ≤ (w i).val⁻¹ * ‖f‖
+    exact (mul_le_mul_of_nonneg_left (term_le_norm f i)
+      (inv_nonneg.mpr (w i).property.le)).trans_eq' <| by
+      rw [← mul_assoc, mul_comm (w i).val⁻¹, mul_assoc, inv_mul_cancel₀ (w i).property.ne', mul_one]
 
 @[simp] lemma coordCLM_apply (i : I) (f : WeightedC0 p I w) : coordCLM i f = f i := rfl
 
@@ -420,11 +426,11 @@ lemma single_apply [DecidableEq I] (i j : I) (c : ℂ_[p]) :
     single (p := p) (w := w) i (a * b) = a • single (w := w) i b :=
   ext fun j => by by_cases h : j = i <;> simp [h]
 
-theorem norm_single (i : I) (c : ℂ_[p]) : ‖single (p := p) (w := w) i c‖ = ‖c‖ * (w i).1 :=
-  le_antisymm ((norm_le_iff (mul_nonneg (norm_nonneg c) (w i).2.le)).mpr fun j => by
+theorem norm_single (i : I) (c : ℂ_[p]) : ‖single (p := p) (w := w) i c‖ = ‖c‖ * (w i).val :=
+  le_antisymm ((norm_le_iff (mul_nonneg (norm_nonneg c) (w i).property.le)).mpr fun j => by
     by_cases h : j = i
     · subst h; simp
-    · simp [h, mul_nonneg (norm_nonneg c) (w i).2.le])
+    · simp [h, mul_nonneg (norm_nonneg c) (w i).property.le])
     (by simpa using term_le_norm (single (p := p) (w := w) i c) i)
 
 /-- Every element of `WeightedC0 p I w` is the unconditional sum of its coordinate terms. -/
@@ -446,21 +452,21 @@ theorem hasSum_single (f : WeightedC0 p I w) : HasSum (fun i => single (w := w) 
   · have hval : (∑ i ∈ s, single (w := w) i (f i)) j = 0 := by
       rw [sum_apply, Finset.sum_eq_zero]
       exact fun i hi => single_apply_ne (fun hji => hj (by subst hji; exact hi)) _
-    have hlt : ‖f j‖ * (w j).1 < ε / 2 :=
+    have hlt : ‖f j‖ * (w j).val < ε / 2 :=
       lt_of_not_ge fun hge => hj (hs (hfin.mem_toFinset.mpr hge))
     simpa [hval, norm_neg] using hlt.le
 
 lemma summable_smul_of_bound (T : I → WeightedC0 p J w') {C : ℝ}
-    (hT : ∀ i, ‖T i‖ ≤ C * (w i).1) (f : WeightedC0 p I w) : Summable (fun i => f i • T i) := by
+    (hT : ∀ i, ‖T i‖ ≤ C * (w i).val) (f : WeightedC0 p I w) : Summable (fun i => f i • T i) := by
   rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero, tendsto_zero_iff_norm_tendsto_zero]
-  refine squeeze_zero (f := fun i => ‖f i • T i‖) (g := fun i => C * (‖f i‖ * (w i).1))
+  refine squeeze_zero (f := fun i => ‖f i • T i‖) (g := fun i => C * (‖f i‖ * (w i).val))
     (fun _ => norm_nonneg _) (fun i => ?_)
     (by simpa only [mul_zero, toFun_eq_coe] using f.tendsto_zero.const_mul C)
   rw [norm_smul]; exact (mul_le_mul_of_nonneg_left (hT i) (norm_nonneg _)).trans_eq (by ring)
 
 /-- Construct a continuous linear map from basis images `T i` with `‖T i‖ ≤ C * (w i).1`. -/
 def mkCLM (T : I → WeightedC0 p J w') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ i, ‖T i‖ ≤ C * (w i).1) : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w' :=
+    (hT : ∀ i, ‖T i‖ ≤ C * (w i).val) : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w' :=
   LinearMap.mkContinuous
     { toFun := fun f => ∑' i, f i • T i
       map_add' := fun f g => by
@@ -476,14 +482,14 @@ def mkCLM (T : I → WeightedC0 p J w') (C : ℝ) (hC : 0 ≤ C)
           (mul_le_mul_of_nonneg_left (term_le_norm f i) hC)
 
 @[simp] lemma mkCLM_single (T : I → WeightedC0 p J w') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ i, ‖T i‖ ≤ C * (w i).1) (i : I) (c : ℂ_[p]) :
+    (hT : ∀ i, ‖T i‖ ≤ C * (w i).val) (i : I) (c : ℂ_[p]) :
     mkCLM T C hC hT (single (w := w) i c) = c • T i := by
   change ∑' k, (single (w := w) i c) k • T k = c • T i
   rw [tsum_eq_single i]; · simp
   · intro k hk; simp [single_apply_ne hk]
 
 lemma norm_mkCLM_le (T : I → WeightedC0 p J w') (C : ℝ) (hC : 0 ≤ C)
-    (hT : ∀ i, ‖T i‖ ≤ C * (w i).1) : ‖mkCLM T C hC hT‖ ≤ C :=
+    (hT : ∀ i, ‖T i‖ ≤ C * (w i).val) : ‖mkCLM T C hC hT‖ ≤ C :=
   LinearMap.mkContinuous_norm_le _ hC _
 
 /-- Continuous diagonal operator `f ↦ (i ↦ d i * f i)` for bounded multipliers `‖d i‖ ≤ C`. -/
@@ -491,19 +497,19 @@ def diagCLM (d : I → ℂ_[p]) (C : ℝ) (hC : 0 ≤ C) (hd : ∀ i, ‖d i‖ 
     WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w :=
   LinearMap.mkContinuous
     { toFun := fun f => ⟨fun i => d i * f i,
-        squeeze_zero (f := fun i => ‖d i * f i‖ * (w i).1)
-          (g := fun i => C * (‖f i‖ * (w i).1))
-          (fun i => mul_nonneg (norm_nonneg _) (w i).2.le)
+        squeeze_zero (f := fun i => ‖d i * f i‖ * (w i).val)
+          (g := fun i => C * (‖f i‖ * (w i).val))
+          (fun i => mul_nonneg (norm_nonneg _) (w i).property.le)
           (fun i => by
             rw [norm_mul, mul_assoc]
-            exact mul_le_mul_of_nonneg_right (hd i) (mul_nonneg (norm_nonneg _) (w i).2.le))
+            exact mul_le_mul_of_nonneg_right (hd i) (mul_nonneg (norm_nonneg _) (w i).property.le))
           (by simpa only [mul_zero, toFun_eq_coe] using f.tendsto_zero.const_mul C)⟩
       map_add' := fun f g => ext fun i => mul_add (d i) (f i) (g i)
       map_smul' := fun c f => ext fun i => by
         simp only [smul_apply, coe_mk, RingHom.id_apply]; ring }
     C fun f => (norm_le_iff (mul_nonneg hC (norm_nonneg f))).mpr fun i => by
-      change ‖d i * f i‖ * (w i).1 ≤ C * ‖f‖; rw [norm_mul, mul_assoc]
-      exact mul_le_mul (hd i) (term_le_norm f i) (mul_nonneg (norm_nonneg _) (w i).2.le) hC
+      change ‖d i * f i‖ * (w i).val ≤ C * ‖f‖; rw [norm_mul, mul_assoc]
+      exact mul_le_mul (hd i) (term_le_norm f i) (mul_nonneg (norm_nonneg _) (w i).property.le) hC
 
 @[simp] lemma diagCLM_apply (d : I → ℂ_[p]) (C : ℝ) (hC : 0 ≤ C)
     (hd : ∀ i, ‖d i‖ ≤ C) (f : WeightedC0 p I w) (i : I) :
@@ -530,7 +536,7 @@ variable {p : ℕ} [Fact p.Prime] {r : PosReal}
 def coeff (f : TateDisk p r) (k : ℕ) : ℂ_[p] := f.toWeighted k
 
 /-- Construct an element of `TateDisk p r` from coefficients with `‖a k‖ * r^k → 0`. -/
-def ofFun (a : ℕ → ℂ_[p]) (ha : Tendsto (fun k => ‖a k‖ * r.1 ^ k) atTop (nhds 0)) :
+def ofFun (a : ℕ → ℂ_[p]) (ha : Tendsto (fun k => ‖a k‖ * r.val ^ k) atTop (nhds 0)) :
     TateDisk p r :=
   ⟨⟨a, by simpa only [Nat.cofinite_eq_atTop, PosReal.pow_val] using ha⟩⟩
 
@@ -541,31 +547,32 @@ def ofFun (a : ℕ → ℂ_[p]) (ha : Tendsto (fun k => ‖a k‖ * r.1 ^ k) atT
     (⟨w⟩ : TateDisk p r).toWeighted = w := rfl
 
 @[simp] lemma coeff_ofFun (a : ℕ → ℂ_[p])
-    (ha : Tendsto (fun k => ‖a k‖ * r.1 ^ k) atTop (nhds 0)) (k : ℕ) :
+    (ha : Tendsto (fun k => ‖a k‖ * r.val ^ k) atTop (nhds 0)) (k : ℕ) :
     (ofFun a ha).coeff k = a k := rfl
 
 @[ext] lemma ext {f g : TateDisk p r} (h : ∀ k, f.coeff k = g.coeff k) : f = g := by
   cases f; cases g; congr; exact WeightedC0.ext h
 
 lemma tendsto_coeff_zero (f : TateDisk p r) :
-    Tendsto (fun k : ℕ => ‖f.coeff k‖ * r.1 ^ k) atTop (nhds 0) := by
+    Tendsto (fun k : ℕ => ‖f.coeff k‖ * r.val ^ k) atTop (nhds 0) := by
   simpa only [Nat.cofinite_eq_atTop, PosReal.pow_val, WeightedC0.toFun_eq_coe, coeff] using
     f.toWeighted.tendsto_zero
 
 lemma mul_coeff_bound (f g : TateDisk p r) (n : ℕ) :
-    ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ n ≤
+    ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ n ≤
       ‖f.toWeighted‖ * ‖g.toWeighted‖ :=
-  norm_sum_mul_le (pow_pos r.2 n) (mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun kl hkl => by
+  norm_sum_mul_le (pow_pos r.property n)
+    (mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun kl hkl => by
     rw [norm_mul, ← Finset.mem_antidiagonal.mp hkl, pow_add]
-    calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.1 ^ kl.1 * r.1 ^ kl.2)
-        = (‖f.coeff kl.1‖ * r.1 ^ kl.1) * (‖g.coeff kl.2‖ * r.1 ^ kl.2) := by ring
+    calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.val ^ kl.1 * r.val ^ kl.2)
+        = (‖f.coeff kl.1‖ * r.val ^ kl.1) * (‖g.coeff kl.2‖ * r.val ^ kl.2) := by ring
       _ ≤ ‖f.toWeighted‖ * ‖g.toWeighted‖ :=
         mul_le_mul (WeightedC0.term_le_norm f.toWeighted kl.1)
           (WeightedC0.term_le_norm g.toWeighted kl.2)
-          (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _)) (norm_nonneg _)
+          (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _)) (norm_nonneg _)
 
 lemma mul_tendsto_zero (f g : TateDisk p r) :
-    Tendsto (fun n : ℕ => ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ n)
+    Tendsto (fun n : ℕ => ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ n)
       atTop (nhds 0) := by
   rw [Metric.tendsto_atTop]; intro ε hε
   set M := max ‖f.toWeighted‖ ‖g.toWeighted‖ + 1
@@ -573,31 +580,32 @@ lemma mul_tendsto_zero (f g : TateDisk p r) :
   obtain ⟨N₁, hN₁⟩ := (Metric.tendsto_atTop.mp (tendsto_coeff_zero f)) (ε / M) (div_pos hε hM)
   obtain ⟨N₂, hN₂⟩ := (Metric.tendsto_atTop.mp (tendsto_coeff_zero g)) (ε / M) (div_pos hε hM)
   refine ⟨2 * max N₁ N₂, fun n hn => ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))]
-  have hle : ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ n ≤
+  rw [Real.dist_eq, sub_zero,
+    abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))]
+  have hle : ‖∑ kl ∈ Finset.antidiagonal n, f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ n ≤
       (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
-    norm_sum_mul_le (pow_pos r.2 n) (by positivity) fun kl hkl => by
+    norm_sum_mul_le (pow_pos r.property n) (by positivity) fun kl hkl => by
       have hsum := Finset.mem_antidiagonal.mp hkl; rw [norm_mul, ← hsum, pow_add]
       have hcases : max N₁ N₂ ≤ kl.1 ∨ max N₁ N₂ ≤ kl.2 := by omega
       rcases hcases with h1 | h2
       · have hf1 := hN₁ kl.1 (le_trans (le_max_left _ _) h1)
         rw [Real.dist_eq, sub_zero,
-          abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))] at hf1
-        calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.1 ^ kl.1 * r.1 ^ kl.2)
-            = (‖f.coeff kl.1‖ * r.1 ^ kl.1) * (‖g.coeff kl.2‖ * r.1 ^ kl.2) := by ring
+          abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))] at hf1
+        calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.val ^ kl.1 * r.val ^ kl.2)
+            = (‖f.coeff kl.1‖ * r.val ^ kl.1) * (‖g.coeff kl.2‖ * r.val ^ kl.2) := by ring
           _ ≤ (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
               mul_le_mul hf1.le
                 ((WeightedC0.term_le_norm g.toWeighted kl.2).trans (le_max_right _ _))
-                (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _)) (div_pos hε hM).le
+                (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _)) (div_pos hε hM).le
       · have hg2 := hN₂ kl.2 (le_trans (le_max_right _ _) h2)
         rw [Real.dist_eq, sub_zero,
-          abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))] at hg2
-        calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.1 ^ kl.1 * r.1 ^ kl.2)
-            = (‖g.coeff kl.2‖ * r.1 ^ kl.2) * (‖f.coeff kl.1‖ * r.1 ^ kl.1) := by ring
+          abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))] at hg2
+        calc ‖f.coeff kl.1‖ * ‖g.coeff kl.2‖ * (r.val ^ kl.1 * r.val ^ kl.2)
+            = (‖g.coeff kl.2‖ * r.val ^ kl.2) * (‖f.coeff kl.1‖ * r.val ^ kl.1) := by ring
           _ ≤ (ε / M) * max ‖f.toWeighted‖ ‖g.toWeighted‖ :=
               mul_le_mul hg2.le
                 ((WeightedC0.term_le_norm f.toWeighted kl.1).trans (le_max_left _ _))
-                (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _)) (div_pos hε hM).le
+                (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _)) (div_pos hε hM).le
   exact hle.trans_lt (by rw [div_mul_eq_mul_div, div_lt_iff₀ hM]
                          nlinarith [le_max_left ‖f.toWeighted‖ ‖g.toWeighted‖,
                            norm_nonneg f.toWeighted])
@@ -679,16 +687,16 @@ instance : NormedCommRing (TateDisk p r) where
 @[simp] lemma norm_toWeighted (f : TateDisk p r) : ‖f.toWeighted‖ = ‖f‖ := rfl
 
 lemma norm_le_iff {f : TateDisk p r} {C : ℝ} (hC : 0 ≤ C) :
-    ‖f‖ ≤ C ↔ ∀ k : ℕ, ‖f.coeff k‖ * r.1 ^ k ≤ C := WeightedC0.norm_le_iff hC
+    ‖f‖ ≤ C ↔ ∀ k : ℕ, ‖f.coeff k‖ * r.val ^ k ≤ C := WeightedC0.norm_le_iff hC
 
-lemma term_le_norm (f : TateDisk p r) (k : ℕ) : ‖f.coeff k‖ * r.1 ^ k ≤ ‖f‖ :=
+lemma term_le_norm (f : TateDisk p r) (k : ℕ) : ‖f.coeff k‖ * r.val ^ k ≤ ‖f‖ :=
   WeightedC0.term_le_norm f.toWeighted k
 
 lemma norm_add_le_max (f g : TateDisk p r) : ‖f + g‖ ≤ max ‖f‖ ‖g‖ :=
   WeightedC0.norm_add_le_max f.toWeighted g.toWeighted
 
 lemma exists_eq_norm {f : TateDisk p r} (hf : f ≠ 0) :
-    ∃ k : ℕ, ‖f.coeff k‖ * r.1 ^ k = ‖f‖ :=
+    ∃ k : ℕ, ‖f.coeff k‖ * r.val ^ k = ‖f‖ :=
   WeightedC0.exists_eq_norm (f := f.toWeighted) fun h =>
     hf (ext fun k => by change f.toWeighted k = (0 : WeightedC0 _ _ _) k; rw [h])
 
@@ -794,7 +802,7 @@ def weierstrassDeg (g : TateDisk p r) : ℕ := by
     weierstrassDeg (0 : TateDisk p r) = 0 := by simp [weierstrassDeg]
 
 lemma norm_coeff_weierstrassDeg {g : TateDisk p r} (hg : g ≠ 0) :
-    ‖g.coeff (weierstrassDeg g)‖ * r.1 ^ (weierstrassDeg g) = ‖g‖ := by
+    ‖g.coeff (weierstrassDeg g)‖ * r.val ^ (weierstrassDeg g) = ‖g‖ := by
   classical
   unfold weierstrassDeg; split_ifs with h
   · exact absurd h hg
@@ -802,7 +810,7 @@ lemma norm_coeff_weierstrassDeg {g : TateDisk p r} (hg : g ≠ 0) :
     exact le_antisymm (term_le_norm g _) (hfin.mem_toFinset.mp (Finset.max'_mem hfin.toFinset _))
 
 lemma norm_coeff_lt_of_gt_weierstrassDeg {g : TateDisk p r} (hg : g ≠ 0) {k : ℕ}
-    (hk : weierstrassDeg g < k) : ‖g.coeff k‖ * r.1 ^ k < ‖g‖ := by
+    (hk : weierstrassDeg g < k) : ‖g.coeff k‖ * r.val ^ k < ‖g‖ := by
   classical
   refine lt_of_not_ge fun hge => not_le.mpr hk ?_
   unfold weierstrassDeg; split_ifs with h
@@ -816,41 +824,42 @@ lemma coeff_weierstrassDeg_ne_zero {g : TateDisk p r} (hg : g ≠ 0) :
   rw [h0, norm_zero, zero_mul] at h; exact (norm_pos_iff.mpr hg).ne' h.symm
 
 lemma weierstrassDeg_eq_of {g : TateDisk p r} (hg : g ≠ 0) {d : ℕ}
-    (h1 : ‖g.coeff d‖ * r.1 ^ d = ‖g‖) (h2 : ∀ k > d, ‖g.coeff k‖ * r.1 ^ k < ‖g‖) :
+    (h1 : ‖g.coeff d‖ * r.val ^ d = ‖g‖) (h2 : ∀ k > d, ‖g.coeff k‖ * r.val ^ k < ‖g‖) :
     weierstrassDeg g = d :=
   le_antisymm (le_of_not_gt fun hgt => (h2 _ hgt).ne (norm_coeff_weierstrassDeg hg))
     (le_of_not_gt fun hlt => (norm_coeff_lt_of_gt_weierstrassDeg hg hlt).ne h1)
 
 private lemma mul_term_lt_of_gt {f g : TateDisk p r} (hf : f ≠ 0) (hg : g ≠ 0)
     {k l : ℕ} (hgt : weierstrassDeg f < k ∨ weierstrassDeg g < l) :
-    ‖f.coeff k * g.coeff l‖ * r.1 ^ (k + l) < ‖f‖ * ‖g‖ := by
+    ‖f.coeff k * g.coeff l‖ * r.val ^ (k + l) < ‖f‖ * ‖g‖ := by
   rw [norm_mul, pow_add]
-  have heq : ‖f.coeff k‖ * ‖g.coeff l‖ * (r.1 ^ k * r.1 ^ l) =
-      (‖f.coeff k‖ * r.1 ^ k) * (‖g.coeff l‖ * r.1 ^ l) := by ring
+  have heq : ‖f.coeff k‖ * ‖g.coeff l‖ * (r.val ^ k * r.val ^ l) =
+      (‖f.coeff k‖ * r.val ^ k) * (‖g.coeff l‖ * r.val ^ l) := by ring
   rw [heq]
   rcases hgt with h1 | h2
   · exact (mul_le_mul_of_nonneg_left (term_le_norm g l)
-      (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))).trans_lt
+      (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))).trans_lt
       (mul_lt_mul_of_pos_right (norm_coeff_lt_of_gt_weierstrassDeg hf h1) (norm_pos_iff.mpr hg))
   · exact (mul_le_mul_of_nonneg_right (term_le_norm f k)
-      (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))).trans_lt
+      (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))).trans_lt
       (mul_lt_mul_of_pos_left (norm_coeff_lt_of_gt_weierstrassDeg hg h2) (norm_pos_iff.mpr hf))
 
 private lemma norm_coeff_mul_weierstrassDeg {f g : TateDisk p r} (hf : f ≠ 0) (hg : g ≠ 0) :
     ‖(f * g).coeff (weierstrassDeg f + weierstrassDeg g)‖ *
-      r.1 ^ (weierstrassDeg f + weierstrassDeg g) = ‖f‖ * ‖g‖ := by
+      r.val ^ (weierstrassDeg f + weierstrassDeg g) = ‖f‖ * ‖g‖ := by
   set d₁ := weierstrassDeg f; set d₂ := weierstrassDeg g
-  have hlead : ‖f.coeff d₁ * g.coeff d₂‖ * r.1 ^ (d₁ + d₂) = ‖f‖ * ‖g‖ := by
+  have hlead : ‖f.coeff d₁ * g.coeff d₂‖ * r.val ^ (d₁ + d₂) = ‖f‖ * ‖g‖ := by
     rw [norm_mul, pow_add]
-    calc ‖f.coeff d₁‖ * ‖g.coeff d₂‖ * (r.1 ^ d₁ * r.1 ^ d₂)
-        = (‖f.coeff d₁‖ * r.1 ^ d₁) * (‖g.coeff d₂‖ * r.1 ^ d₂) := by ring
+    calc ‖f.coeff d₁‖ * ‖g.coeff d₂‖ * (r.val ^ d₁ * r.val ^ d₂)
+        = (‖f.coeff d₁‖ * r.val ^ d₁) * (‖g.coeff d₂‖ * r.val ^ d₂) := by ring
       _ = ‖f‖ * ‖g‖ := by rw [norm_coeff_weierstrassDeg hf, norm_coeff_weierstrassDeg hg]
   set S := (Finset.antidiagonal (d₁ + d₂)).erase (d₁, d₂)
-  have hrest_lt : ‖∑ kl ∈ S, f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ (d₁ + d₂) < ‖f‖ * ‖g‖ := by
+  have hrest_lt : ‖∑ kl ∈ S, f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ (d₁ + d₂) < ‖f‖ * ‖g‖ := by
     by_cases hS : S.Nonempty
     · obtain ⟨kl₀, hkl₀, hmax⟩ := Finset.exists_max_image S
-        (fun kl => ‖f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ (d₁ + d₂)) hS
-      refine (norm_sum_mul_le (pow_pos r.2 _) (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))
+        (fun kl => ‖f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ (d₁ + d₂)) hS
+      refine (norm_sum_mul_le (pow_pos r.property _)
+        (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))
         hmax).trans_lt ?_
       have hmem := Finset.mem_erase.mp hkl₀
       have hsum : kl₀.1 + kl₀.2 = d₁ + d₂ := Finset.mem_antidiagonal.mp hmem.2
@@ -865,9 +874,9 @@ private lemma norm_coeff_mul_weierstrassDeg {f g : TateDisk p r} (hf : f ≠ 0) 
       (fun kl => f.coeff kl.1 * g.coeff kl.2)
       (a := (d₁, d₂)) (Finset.mem_antidiagonal.mpr rfl)).symm
   have hne : ‖f.coeff d₁ * g.coeff d₂‖ ≠ ‖∑ kl ∈ S, f.coeff kl.1 * g.coeff kl.2‖ := fun heq => by
-    have hmul := congr_arg (· * r.1 ^ (d₁ + d₂)) heq; linarith
+    have hmul := congr_arg (· * r.val ^ (d₁ + d₂)) heq; linarith
   rw [hsplit, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hne,
-    max_mul_of_nonneg _ _ (pow_nonneg r.2.le _), hlead, max_eq_left hrest_lt.le]
+    max_mul_of_nonneg _ _ (pow_nonneg r.property.le _), hlead, max_eq_left hrest_lt.le]
 
 /-- Gauss norm multiplicativity on `TateDisk p r`: `‖f * g‖ = ‖f‖ * ‖g‖`. -/
 theorem norm_mul_eq (f g : TateDisk p r) : ‖f * g‖ = ‖f‖ * ‖g‖ := by
@@ -885,11 +894,12 @@ theorem weierstrassDeg_mul {f g : TateDisk p r} (hf : f ≠ 0) (hg : g ≠ 0) :
     fun n hn => ?_
   rw [norm_mul_eq, coeff_mul]
   obtain ⟨kl₀, hkl₀, hmax⟩ := Finset.exists_max_image (Finset.antidiagonal n)
-    (fun kl => ‖f.coeff kl.1 * g.coeff kl.2‖ * r.1 ^ n)
+    (fun kl => ‖f.coeff kl.1 * g.coeff kl.2‖ * r.val ^ n)
     ⟨(0, n), Finset.mem_antidiagonal.mpr (zero_add n)⟩
   have hsum : kl₀.1 + kl₀.2 = n := Finset.mem_antidiagonal.mp hkl₀
   have hgt : weierstrassDeg f < kl₀.1 ∨ weierstrassDeg g < kl₀.2 := by omega
-  refine (norm_sum_mul_le (pow_pos r.2 n) (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))
+  refine (norm_sum_mul_le (pow_pos r.property n)
+    (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))
     hmax).trans_lt ?_
   rw [← hsum]; exact mul_term_lt_of_gt hf hg hgt
 
@@ -915,20 +925,20 @@ def T : TateDisk p r := ⟨WeightedC0.single 1 1⟩
   have hT : toPowerSeries (T : TateDisk p r) = PowerSeries.X := by ext m; simp [PowerSeries.coeff_X]
   rw [← coeff_toPowerSeries, map_pow, hT, PowerSeries.coeff_X_pow]
 
-@[simp] lemma norm_T : ‖(T : TateDisk p r)‖ = r.1 := by
-  change ‖WeightedC0.single (p := p) (w := fun k => PosReal.pow r k) 1 1‖ = r.1
+@[simp] lemma norm_T : ‖(T : TateDisk p r)‖ = r.val := by
+  change ‖WeightedC0.single (p := p) (w := fun k => PosReal.pow r k) 1 1‖ = r.val
   simp [WeightedC0.norm_single]
 
-@[simp] lemma norm_T_pow (n : ℕ) : ‖(T : TateDisk p r) ^ n‖ = r.1 ^ n := by
+@[simp] lemma norm_T_pow (n : ℕ) : ‖(T : TateDisk p r) ^ n‖ = r.val ^ n := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, norm_mul_eq, ih, norm_T, pow_succ]
 
-lemma summable_eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) (f : TateDisk p r) :
+lemma summable_eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.val) (f : TateDisk p r) :
     Summable (fun k : ℕ => f.coeff k * z ^ k) := by
   rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero, tendsto_zero_iff_norm_tendsto_zero,
     Nat.cofinite_eq_atTop]
-  exact squeeze_zero (f := fun k => ‖f.coeff k * z ^ k‖) (g := fun k => ‖f.coeff k‖ * r.1 ^ k)
+  exact squeeze_zero (f := fun k => ‖f.coeff k * z ^ k‖) (g := fun k => ‖f.coeff k‖ * r.val ^ k)
     (fun _ => norm_nonneg _)
     (fun k => by
       rw [norm_mul, norm_pow]
@@ -936,7 +946,7 @@ lemma summable_eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) (f : TateDisk p r) :
     (tendsto_coeff_zero f)
 
 /-- Evaluation `f ↦ f(z)` on `‖z‖ ≤ r` as a `ℂ_[p]`-algebra homomorphism. -/
-def eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) : TateDisk p r →ₐ[ℂ_[p]] ℂ_[p] where
+def eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.val) : TateDisk p r →ₐ[ℂ_[p]] ℂ_[p] where
   toFun f := ∑' k : ℕ, f.coeff k * z ^ k
   map_one' := by simp only [coeff_one, ite_mul, one_mul, zero_mul, tsum_ite_eq, pow_zero]
   map_mul' f g := by
@@ -961,18 +971,18 @@ def eval (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) : TateDisk p r →ₐ[ℂ_[p]] ℂ
     simp only [coeff_algebraMap, ite_mul, zero_mul, tsum_ite_eq, pow_zero, mul_one,
       Algebra.algebraMap_self, RingHom.id_apply]
 
-lemma norm_eval_le (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) (f : TateDisk p r) : ‖eval z hz f‖ ≤ ‖f‖ :=
+lemma norm_eval_le (z : ℂ_[p]) (hz : ‖z‖ ≤ r.val) (f : TateDisk p r) : ‖eval z hz f‖ ≤ ‖f‖ :=
   IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg f) fun k => by
     rw [norm_mul, norm_pow]
     exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg z) hz k) (norm_nonneg _)).trans
       (term_le_norm f k)
 
-@[simp] lemma eval_T (z : ℂ_[p]) (hz : ‖z‖ ≤ r.1) : eval z hz (T : TateDisk p r) = z := by
+@[simp] lemma eval_T (z : ℂ_[p]) (hz : ‖z‖ ≤ r.val) : eval z hz (T : TateDisk p r) = z := by
   change ∑' k : ℕ, (T : TateDisk p r).coeff k * z ^ k = z
   simp only [coeff_T, ite_mul, one_mul, zero_mul, tsum_ite_eq, pow_one]
 
 /-- Evaluation at `0 : ℂ_[p]`, extracting the constant coefficient `f.coeff 0`. -/
-def evalZero : TateDisk p r →ₐ[ℂ_[p]] ℂ_[p] := eval 0 (by simp [r.2.le])
+def evalZero : TateDisk p r →ₐ[ℂ_[p]] ℂ_[p] := eval 0 (by simp [r.property.le])
 
 @[simp] lemma evalZero_apply (f : TateDisk p r) : evalZero f = f.coeff 0 := by
   change ∑' k : ℕ, f.coeff k * (0 : ℂ_[p]) ^ k = f.coeff 0
@@ -980,11 +990,11 @@ def evalZero : TateDisk p r →ₐ[ℂ_[p]] ℂ_[p] := eval 0 (by simp [r.2.le])
   · intro k hk; simp [zero_pow hk]
 
 /-- Restriction homomorphism `TateDisk p r₂ →ₐ[ℂ_[p]] TateDisk p r₁` for `r₁ ≤ r₂`. -/
-def restrict {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) : TateDisk p r₂ →ₐ[ℂ_[p]] TateDisk p r₁ where
+def restrict {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val) : TateDisk p r₂ →ₐ[ℂ_[p]] TateDisk p r₁ where
   toFun f := ofFun f.coeff <|
-    squeeze_zero (f := fun k => ‖f.coeff k‖ * r₁.1 ^ k) (g := fun k => ‖f.coeff k‖ * r₂.1 ^ k)
-      (fun k => mul_nonneg (norm_nonneg _) (pow_nonneg r₁.2.le k))
-      (fun k => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r₁.2.le h k) (norm_nonneg _))
+    squeeze_zero (f := fun k => ‖f.coeff k‖ * r₁.val ^ k) (g := fun k => ‖f.coeff k‖ * r₂.val ^ k)
+      (fun k => mul_nonneg (norm_nonneg _) (pow_nonneg r₁.property.le k))
+      (fun k => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r₁.property.le h k) (norm_nonneg _))
       (tendsto_coeff_zero f)
   map_one' := ext fun k => by simp [coeff_one]
   map_mul' _ _ := ext fun _ => rfl
@@ -992,17 +1002,17 @@ def restrict {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) : TateDisk p r₂ →
   map_add' _ _ := ext fun _ => rfl
   commutes' c := ext fun k => by simp [coeff_algebraMap]
 
-@[simp] lemma coeff_restrict {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) (f : TateDisk p r₂) (k : ℕ) :
+@[simp] lemma coeff_restrict {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val) (f : TateDisk p r₂) (k : ℕ) :
     (restrict h f).coeff k = f.coeff k := rfl
 
-lemma restrict_injective {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) :
+lemma restrict_injective {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val) :
     Function.Injective (restrict (p := p) h) :=
   fun _ _ heq => ext fun k => congr_arg (fun g => g.coeff k) heq
 
-lemma norm_restrict_le {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) (f : TateDisk p r₂) :
+lemma norm_restrict_le {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val) (f : TateDisk p r₂) :
     ‖restrict h f‖ ≤ ‖f‖ :=
   (norm_le_iff (norm_nonneg f)).mpr fun k =>
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r₁.2.le h k) (norm_nonneg _)).trans
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r₁.property.le h k) (norm_nonneg _)).trans
       (term_le_norm f k)
 
 /-- The Euler derivation `D = T d/dT` on `TateDisk p r`, `(D f).coeff k = k * f.coeff k`. -/
@@ -1020,16 +1030,16 @@ def D : TateDisk p r →L[ℂ_[p]] TateDisk p r :=
         ring }
     1 fun f => by
       rw [one_mul]; refine (norm_le_iff (norm_nonneg f)).mpr fun k => ?_
-      change ‖(k : ℂ_[p]) * f.coeff k‖ * r.1 ^ k ≤ ‖f‖; rw [norm_mul, mul_assoc]
+      change ‖(k : ℂ_[p]) * f.coeff k‖ * r.val ^ k ≤ ‖f‖; rw [norm_mul, mul_assoc]
       exact (mul_le_mul (IsUltrametricDist.norm_natCast_le_one ℂ_[p] k) (term_le_norm f k)
-        (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le k)) zero_le_one).trans_eq (one_mul _)
+        (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le k)) zero_le_one).trans_eq (one_mul _)
 
 @[simp] lemma coeff_D (f : TateDisk p r) (k : ℕ) : (D f).coeff k = (k : ℂ_[p]) * f.coeff k := rfl
 
 lemma norm_D_le (f : TateDisk p r) : ‖D f‖ ≤ ‖f‖ := (norm_le_iff (norm_nonneg f)).mpr fun k => by
   rw [coeff_D, norm_mul, mul_assoc]
   exact (mul_le_mul (IsUltrametricDist.norm_natCast_le_one ℂ_[p] k) (term_le_norm f k)
-    (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le k)) zero_le_one).trans_eq (one_mul _)
+    (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le k)) zero_le_one).trans_eq (one_mul _)
 
 @[simp] lemma D_T : D (T : TateDisk p r) = T := ext fun k => by by_cases h : k = 1 <;> simp [h]
 
@@ -1058,12 +1068,14 @@ def frob (m : ℕ) (hm : 0 < m) : TateDisk p (PosReal.pow r m) →ₐ[ℂ_[p]] T
     rw [Metric.tendsto_atTop]; intro ε hε
     obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp (tendsto_coeff_zero f)) ε hε
     refine ⟨m * N, fun k hk => ?_⟩
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))]
+    rw [Real.dist_eq, sub_zero,
+      abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))]
     split_ifs with hdiv
     · obtain ⟨q, rfl⟩ := hdiv; have hq := hN q (Nat.le_of_mul_le_mul_left hk hm)
       rw [Nat.mul_div_cancel_left q hm, pow_mul]
       rw [Real.dist_eq, sub_zero, PosReal.pow_val,
-        abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg (pow_nonneg r.2.le m) q))] at hq
+        abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg
+          (pow_nonneg r.property.le m) q))] at hq
       exact hq
     · simpa using hε
   map_one' := ext fun k => by
@@ -1150,7 +1162,7 @@ def U (m : ℕ) (hm : 0 < m) : TateDisk p r →L[ℂ_[p]] TateDisk p (PosReal.po
       map_smul' := fun _ _ => ext fun _ => rfl }
     1 fun f => by
       rw [one_mul]; refine (norm_le_iff (norm_nonneg f)).mpr fun k => ?_
-      change ‖f.coeff (m * k)‖ * (r.1 ^ m) ^ k ≤ ‖f‖
+      change ‖f.coeff (m * k)‖ * (r.val ^ m) ^ k ≤ ‖f‖
       rw [← pow_mul]; exact term_le_norm f (m * k)
 
 @[simp] lemma coeff_U (m : ℕ) (hm : 0 < m) (f : TateDisk p r) (k : ℕ) :

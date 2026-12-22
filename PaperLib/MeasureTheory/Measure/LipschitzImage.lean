@@ -62,6 +62,12 @@ spaces, and sharpness counterexamples on `ℝ` and `ℝ × ℝ`.
   `MeasureTheory.exists_continuous_null_not_nullMeasurableSet_image_real`:
   counterexamples showing sharpness of the dimension inequality, non-upgradeability to Borel
   measurability, and failure of continuity without the Lipschitz hypothesis.
+
+## References
+
+* Tristan Milne, Étienne Bilocq, Adrian Nachman, *Trust the Critics: Generatorless and
+  Multipurpose WGANs with Initial Convergence Guarantees*, arXiv:2111.15099 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,21 +230,21 @@ theorem nullMeasurableSet_image (μ : Measure E) [IsAddHaarMeasure μ]
     obtain ⟨K, t, ht, hft⟩ := hf hx
     obtain ⟨U, hUo, hxU, hUt⟩ := mem_nhdsWithin.mp ht
     exact ⟨U, K, hUo, hxU, hft.mono (by simpa only [inter_comm s U] using hUt)⟩
-  choose U K hUo hxU hLip using fun x : s ↦ hopen x.1 x.2
+  choose U K hUo hxU hLip using fun x : s ↦ hopen x.val x.property
   obtain ⟨D, hDc, hDU⟩ := isOpen_iUnion_countable U hUo
-  have hcov : s ⊆ ⋃ d : D, U d.1 := by
+  have hcov : s ⊆ ⋃ d : D, U d.val := by
     intro x hx
     have hxU' : x ∈ ⋃ y : s, U y := mem_iUnion.mpr ⟨⟨x, hx⟩, hxU ⟨x, hx⟩⟩
     rw [← hDU] at hxU'
     obtain ⟨d, hdD, hxd⟩ := mem_iUnion₂.mp hxU'
     exact mem_iUnion.mpr ⟨⟨d, hdD⟩, hxd⟩
   have : Countable D := hDc.to_subtype
-  have hs_eq : s = ⋃ d : D, s ∩ U d.1 := by
+  have hs_eq : s = ⋃ d : D, s ∩ U d.val := by
     rw [← inter_iUnion, inter_eq_left.mpr hcov]
   rw [hs_eq]
   exact LipschitzOnWith.nullMeasurableSet_iUnion_image μ ν hdim
-    (fun d : D ↦ hLip d.1)
-    (fun d : D ↦ hs.inter (hUo d.1).measurableSet.nullMeasurableSet)
+    (fun d : D ↦ hLip d.val)
+    (fun d : D ↦ hs.inter (hUo d.val).measurableSet.nullMeasurableSet)
 
 end LocallyLipschitzOn
 

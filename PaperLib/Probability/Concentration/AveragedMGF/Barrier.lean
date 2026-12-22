@@ -52,6 +52,12 @@ This module completes the Averaged Moment Generating Function (AMGF) theory buil
   `ProbabilityTheory.weightedSphericalAMGF_fin_one_witness`,
   `ProbabilityTheory.weightedSphericalAMGF_concentration_witness_fin_two`,
   `ProbabilityTheory.sphericalAMGFRadial_zero_dim_sharpness`.
+
+## References
+
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +82,7 @@ private lemma sphereMomentCoeff_one_dim (k : ℕ) :
   have hsq : ∀ l : Metric.sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
       ((l : EuclideanSpace ℝ (Fin 1)) ⟨0, Nat.one_pos⟩) ^ 2 = 1 := by
     intro l
-    have hnorm : ‖(l : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.mp l.2
+    have hnorm : ‖(l : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.mp l.property
     have hsum := EuclideanSpace.real_norm_sq_eq (l : EuclideanSpace ℝ (Fin 1))
     rw [hnorm, one_pow, Fin.sum_univ_one] at hsum
     exact hsum.symm
@@ -705,7 +711,7 @@ theorem weightedSphericalAMGF_pow_le {ι : Type*} [Fintype ι] [DecidableEq ι]
       (Filter.Eventually.of_forall fun l ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
     have h1 : |⟪(l : EuclideanSpace ℝ ι), y⟫_ℝ| ≤ ‖y‖ := by
-      simpa [mem_sphere_zero_iff_norm.mp l.2] using
+      simpa [mem_sphere_zero_iff_norm.mp l.property] using
         abs_real_inner_le_norm (l : EuclideanSpace ℝ ι) y
     calc s * ⟪(l : EuclideanSpace ℝ ι), y⟫_ℝ ≤ |s * ⟪(l : EuclideanSpace ℝ ι), y⟫_ℝ| :=
           le_abs_self _
@@ -715,7 +721,7 @@ theorem weightedSphericalAMGF_pow_le {ι : Type*} [Fintype ι] [DecidableEq ι]
       fun l : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦
         Real.exp (((k : ℝ) * lam) * ⟪(l : EuclideanSpace ℝ ι), y⟫_ℝ) := by
     ext l
-    simp only [f, ← Real.exp_nat_mul]
+    simp only [f, ← Real.exp_natCast_mul]
     ring_nf
   have hf_pow_int :
       Integrable ((fun t : ℝ ↦ t ^ k) ∘ f) (uniformSphereMeasure (EuclideanSpace ℝ ι)) := by
@@ -1077,7 +1083,7 @@ theorem sphericalAMGFRadial_one_eq_cosh (r : ℝ) : sphericalAMGFRadial 1 r = Re
     rw [real_inner_smul_left, show (e₀ : EuclideanSpace ℝ (Fin 1)) = EuclideanSpace.single 0 1
       from rfl, EuclideanSpace.inner_single_left]
     simp
-  have he₀_norm : ‖(e₀ : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.mp e₀.2
+  have he₀_norm : ‖(e₀ : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.mp e₀.property
   have hrhs : ⟪r • (e₀ : EuclideanSpace ℝ (Fin 1)), (e₀ : EuclideanSpace ℝ (Fin 1))⟫_ℝ = r := by
     rw [real_inner_smul_left, real_inner_self_eq_norm_sq, he₀_norm, one_pow, mul_one]
   simp_rw [hlhs, hrhs] at h1

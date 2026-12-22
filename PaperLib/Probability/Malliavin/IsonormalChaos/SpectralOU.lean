@@ -2,8 +2,6 @@ module
 
 public import PaperLib.Probability.Malliavin.IsonormalChaos.WienerChaos
 
-import TauCeti.Analysis.InnerProductSpace.Parseval
-
 /-!
 # Spectral Ornstein–Uhlenbeck Semigroup and Sharp Spectral Poincaré Inequality
 
@@ -157,7 +155,7 @@ theorem spectralOUSemigroup_gaussianHermitePiBasis (t : ℝ≥0) (a : ι → ℕ
   classical
   let b := TauCeti.gaussianHermitePiBasis ℝ ι
   apply b.repr.injective; ext c
-  rw [gaussianHermitePiBasis_repr_spectralOUSemigroup, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  rw [gaussianHermitePiBasis_repr_spectralOUSemigroup, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, b.repr_apply_apply, orthonormal_iff_ite.mp b.orthonormal c a]
   split_ifs with hca
   · subst hca; ring
@@ -170,7 +168,7 @@ theorem wienerChaosProj_spectralOUSemigroup (n : ℕ) (t : ℝ≥0) (F : Lp ℝ 
     wienerChaosProj ι n (spectralOUSemigroup ι t F) =
       Real.exp (-(n : ℝ) * (t : ℝ)) • wienerChaosProj ι n F := by
   apply (TauCeti.gaussianHermitePiBasis ℝ ι).repr.injective; ext a
-  rw [gaussianHermitePiBasis_repr_wienerChaosProj, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  rw [gaussianHermitePiBasis_repr_wienerChaosProj, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, gaussianHermitePiBasis_repr_wienerChaosProj,
     gaussianHermitePiBasis_repr_spectralOUSemigroup]
   split_ifs with ha
@@ -184,7 +182,7 @@ theorem spectralOUSemigroup_wienerChaosProj (n : ℕ) (t : ℝ≥0) (F : Lp ℝ 
     spectralOUSemigroup ι t (wienerChaosProj ι n F) =
       Real.exp (-(n : ℝ) * (t : ℝ)) • wienerChaosProj ι n F := by
   apply (TauCeti.gaussianHermitePiBasis ℝ ι).repr.injective; ext a
-  rw [gaussianHermitePiBasis_repr_spectralOUSemigroup, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  rw [gaussianHermitePiBasis_repr_spectralOUSemigroup, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, gaussianHermitePiBasis_repr_wienerChaosProj]
   split_ifs with ha
   · have hdeg : multiIndexDeg a = n := by simpa using ha
@@ -199,16 +197,16 @@ theorem norm_spectralOUSemigroup_sq_le_of_wienerChaosProj_zero (t : ℝ≥0)
   let b := TauCeti.gaussianHermitePiBasis ℝ ι
   have hc0 : b.repr F 0 = 0 := by
     have h0 := congrArg (fun G ↦ b.repr G 0) hF0
-    rw [gaussianHermitePiBasis_repr_wienerChaosProj, map_zero, lp.coeFn_zero, Pi.zero_apply,
-      ite_eq_left (by simp)] at h0
+    rw [gaussianHermitePiBasis_repr_wienerChaosProj, b.repr.map_zero, FunLike.coe_zero,
+      Pi.zero_apply, ite_eq_left (by simp)] at h0
     exact h0
   have hsum_lhs : HasSum (fun a : ι → ℕ ↦ ‖b.repr (spectralOUSemigroup ι t F) a‖ ^ 2)
       (‖spectralOUSemigroup ι t F‖ ^ 2) := by
-    simpa only [b.repr_apply_apply] using b.hasSum_norm_sq_inner (spectralOUSemigroup ι t F)
+    simpa only [b.repr_apply_apply] using b.hasSum_norm_inner_sq (spectralOUSemigroup ι t F)
   have hsum_rhs : HasSum (fun a : ι → ℕ ↦ Real.exp (-2 * (t : ℝ)) * ‖b.repr F a‖ ^ 2)
       (Real.exp (-2 * (t : ℝ)) * ‖F‖ ^ 2) := by
     have hp : HasSum (fun a : ι → ℕ ↦ ‖b.repr F a‖ ^ 2) (‖F‖ ^ 2) := by
-      simpa only [b.repr_apply_apply] using b.hasSum_norm_sq_inner F
+      simpa only [b.repr_apply_apply] using b.hasSum_norm_inner_sq F
     exact hp.mul_left (Real.exp (-2 * (t : ℝ)))
   refine hasSum_le (fun a ↦ ?_) hsum_lhs hsum_rhs
   rw [gaussianHermitePiBasis_repr_spectralOUSemigroup, norm_mul, mul_pow, Real.norm_eq_abs, sq_abs]

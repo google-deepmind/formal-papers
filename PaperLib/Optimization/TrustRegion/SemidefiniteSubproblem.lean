@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.HighOrder.Taylor
+public import PaperLib.Optimization.TrustRegion.IndefiniteSubproblem
 public import PaperLib.Optimization.TrustRegion.MoreSorensen
 public import PaperLib.Optimization.TrustRegion.QuadraticModel
 public import Mathlib.Analysis.InnerProductSpace.Positive
@@ -16,6 +17,7 @@ import TauCeti.Analysis.Convex.Hessian
 # Semidefinite Trust-Region Subproblems, Spectral Resolvents, and Hessian-Lipschitz Taylor Bounds
 
 Reusable optimization theory extending `PaperLib.Optimization.TrustRegion.MoreSorensen`,
+`PaperLib.Optimization.TrustRegion.IndefiniteSubproblem`,
 `PaperLib.Optimization.TrustRegion.QuadraticModel`, and
 `PaperLib.Optimization.HighOrder.Taylor` to positive semidefinite trust-region subproblems,
 operator-level trust-region KKT characterizations, spectral resolvents `(H + μ • id)⁻¹ g` with
@@ -61,13 +63,15 @@ exact calculus and perturbation bounds, and `p = 2` Hessian-Lipschitz Taylor rem
   `Optimization.hasLipschitzIteratedDeriv_two_iff_gradHessian`,
   `Optimization.norm_grad_sub_grad_sub_gradHessian_le`,
   `Optimization.abs_sub_sub_inner_grad_sub_half_gradHessian_le`.
-- **Concrete `EuclideanSpace ℝ (Fin 2)` witnesses**:
-  `Optimization.rankOnePosSemidef_trBallKKT_witness`,
-  `Optimization.resolventRatio_strictMono_finTwo_witness`,
-  `Optimization.indefinite_operator_sharpness_witness`.
+
+## References
+
+* Yuntian Jiang, Chuwen Zhang, Bo Jiang, Yinyu Ye, *Accelerating Trust-Region Methods: An
+  Attempt to Balance Global and Local Efficiency*, arXiv:2511.00680 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Matrix Set
 open scoped Gradient InnerProductSpace Topology
@@ -349,28 +353,29 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Operator-level local quadratic trust-region model `d ↦ ⟪g, d⟫_ℝ + (1 / 2) * ⟪d, H d⟫_ℝ`
 on a real inner product space `E`. -/
+@[expose]
 noncomputable def trQuadOpModel (H : E →L[ℝ] E) (g d : E) : ℝ :=
-  ⟪g, d⟫_ℝ + (1 / 2 : ℝ) * ⟪d, H d⟫_ℝ
+  quadraticModel 0 g H 0 d
 
 lemma trQuadOpModel_def (H : E →L[ℝ] E) (g d : E) :
-    trQuadOpModel H g d = ⟪g, d⟫_ℝ + (1 / 2 : ℝ) * ⟪d, H d⟫_ℝ := rfl
+    trQuadOpModel H g d = ⟪g, d⟫_ℝ + (1 / 2 : ℝ) * ⟪d, H d⟫_ℝ := by
+  rw [trQuadOpModel, quadraticModel_def, sub_zero, zero_add]
 
 @[simp, grind =] lemma trQuadOpModel_zero (H : E →L[ℝ] E) (g : E) :
-    trQuadOpModel H g 0 = 0 := by simp [trQuadOpModel]
+    trQuadOpModel H g 0 = 0 := by simp [trQuadOpModel_def]
 
 @[simp, grind =] lemma trQuadOpModel_zero_op (g d : E) :
-    trQuadOpModel (0 : E →L[ℝ] E) g d = ⟪g, d⟫_ℝ := by simp [trQuadOpModel]
+    trQuadOpModel (0 : E →L[ℝ] E) g d = ⟪g, d⟫_ℝ := by simp [trQuadOpModel_def]
 
 @[simp, grind =] lemma trQuadOpModel_zero_grad (H : E →L[ℝ] E) (d : E) :
-    trQuadOpModel H 0 d = (1 / 2 : ℝ) * ⟪d, H d⟫_ℝ := by simp [trQuadOpModel]
+    trQuadOpModel H 0 d = (1 / 2 : ℝ) * ⟪d, H d⟫_ℝ := by simp [trQuadOpModel_def]
 
 lemma trQuadOpModel_smul (H : E →L[ℝ] E) (g d : E) (t : ℝ) :
     trQuadOpModel H g (t • d) = t * ⟪g, d⟫_ℝ + (1 / 2 : ℝ) * t ^ 2 * ⟪d, H d⟫_ℝ := by
-  simp only [trQuadOpModel, inner_smul_right, map_smul, inner_smul_left, conj_trivial]; ring
+  simp only [trQuadOpModel_def, inner_smul_right, map_smul, inner_smul_left, conj_trivial]; ring
 
 lemma trQuadOpModel_eq_quadraticModel (H : E →L[ℝ] E) (g d : E) :
-    trQuadOpModel H g d = quadraticModel 0 g H 0 d := by
-  rw [trQuadOpModel_def, quadraticModel_def, sub_zero, zero_add]
+    trQuadOpModel H g d = quadraticModel 0 g H 0 d := rfl
 
 /-- Exact second-order difference expansion of `trQuadOpModel H g` when `H` is symmetric. -/
 theorem trQuadOpModel_sub_eq_of_isSymmetric {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric)
@@ -382,85 +387,72 @@ theorem trQuadOpModel_sub_eq_of_isSymmetric {H : E →L[ℝ] E} (hH : (H : E →
 
 /-- Operator-level Moré–Sorensen KKT conditions for minimizing `trQuadOpModel H g` over the closed
 ball `{d | ‖d‖ ≤ r}` with nonnegative Lagrange multiplier `lam`. -/
+@[expose]
 def IsTrBallOpKKT (H : E →L[ℝ] E) (g : E) (r : ℝ) (d : E) (lam : ℝ) : Prop :=
-  0 ≤ lam ∧ ‖d‖ ≤ r ∧ lam * (‖d‖ - r) = 0 ∧
-    (H + lam • ContinuousLinearMap.id ℝ E) d = -g ∧
-    ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ
+  IsSymmBallKKT H g r d lam
+
+@[grind =] lemma isTrBallOpKKT_iff (H : E →L[ℝ] E) (g : E) (r : ℝ) (d : E) (lam : ℝ) :
+    IsTrBallOpKKT H g r d lam ↔
+      0 ≤ lam ∧ ‖d‖ ≤ r ∧ lam * (‖d‖ - r) = 0 ∧
+        (H + lam • ContinuousLinearMap.id ℝ E) d = -g ∧
+        ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ := by
+  rw [IsTrBallOpKKT, isSymmBallKKT_iff]
+  constructor
+  · rintro ⟨hd, hlam, hstat, hcompl, hpsd⟩
+    exact ⟨hlam, hd, by linarith, hstat, hpsd⟩
+  · rintro ⟨hlam, hd, hcompl, hstat, hpsd⟩
+    exact ⟨hd, hlam, hstat, by linarith, hpsd⟩
 
 lemma isTrBallOpKKT_def (H : E →L[ℝ] E) (g : E) (r : ℝ) (d : E) (lam : ℝ) :
     IsTrBallOpKKT H g r d lam =
       (0 ≤ lam ∧ ‖d‖ ≤ r ∧ lam * (‖d‖ - r) = 0 ∧
         (H + lam • ContinuousLinearMap.id ℝ E) d = -g ∧
-        ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ) := rfl
-
-@[simp, grind =] lemma isTrBallOpKKT_iff (H : E →L[ℝ] E) (g : E) (r : ℝ) (d : E) (lam : ℝ) :
-    IsTrBallOpKKT H g r d lam ↔
-      0 ≤ lam ∧ ‖d‖ ≤ r ∧ lam * (‖d‖ - r) = 0 ∧
-        (H + lam • ContinuousLinearMap.id ℝ E) d = -g ∧
-        ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ := Iff.rfl
+        ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ) :=
+  propext (isTrBallOpKKT_iff H g r d lam)
 
 lemma IsTrBallOpKKT.lam_nonneg {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) : 0 ≤ lam := h.1
+    (h : IsTrBallOpKKT H g r d lam) : 0 ≤ lam :=
+  IsSymmBallKKT.lam_nonneg h
 
 lemma IsTrBallOpKKT.norm_le {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) : ‖d‖ ≤ r := h.2.1
+    (h : IsTrBallOpKKT H g r d lam) : ‖d‖ ≤ r :=
+  IsSymmBallKKT.norm_le h
 
 lemma IsTrBallOpKKT.compl {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) : lam * (‖d‖ - r) = 0 := h.2.2.1
+    (h : IsTrBallOpKKT H g r d lam) : lam * (‖d‖ - r) = 0 := by
+  linarith [IsSymmBallKKT.compl h]
 
 lemma IsTrBallOpKKT.stationarity {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) : (H + lam • ContinuousLinearMap.id ℝ E) d = -g := h.2.2.2.1
+    (h : IsTrBallOpKKT H g r d lam) : (H + lam • ContinuousLinearMap.id ℝ E) d = -g :=
+  IsSymmBallKKT.stationarity h
 
 lemma IsTrBallOpKKT.shifted_inner_nonneg {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
     (h : IsTrBallOpKKT H g r d lam) (v : E) :
-    0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ := h.2.2.2.2 v
+    0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ :=
+  IsSymmBallKKT.shifted_posSemidef h v
 
-/-- Complementarity forces an operator KKT step with strictly positive multiplier onto the sphere
-of radius `r`. -/
 lemma IsTrBallOpKKT.norm_eq_of_pos {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) (hlam : 0 < lam) : ‖d‖ = r := by
-  have hsub := (mul_eq_zero.mp h.compl).resolve_left (ne_of_gt hlam); linarith
+    (h : IsTrBallOpKKT H g r d lam) (hlam : 0 < lam) : ‖d‖ = r :=
+  IsSymmBallKKT.norm_eq_of_pos h hlam
 
-/-- Squared complementarity identity `lam * ‖d‖² = lam * r²` for any operator KKT pair. -/
 lemma IsTrBallOpKKT.lam_mul_norm_sq_eq {H : E →L[ℝ] E} {g : E} {r : ℝ} {d : E} {lam : ℝ}
-    (h : IsTrBallOpKKT H g r d lam) : lam * ‖d‖ ^ 2 = lam * r ^ 2 := by
-  have h0 : lam * (‖d‖ - r) * (‖d‖ + r) = 0 := by rw [h.compl, zero_mul]
-  linarith
+    (h : IsTrBallOpKKT H g r d lam) : lam * ‖d‖ ^ 2 = lam * r ^ 2 :=
+  IsSymmBallKKT.lam_mul_norm_sq_eq h
 
 /-- Exact KKT excess identity for symmetric `H` and an operator KKT pair `(d, lam)`. -/
 theorem trQuadOpModel_sub_eq_of_isTrBallOpKKT {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric)
     {g : E} {r : ℝ} {d : E} {lam : ℝ} (hKKT : IsTrBallOpKKT H g r d lam) (w : E) :
     trQuadOpModel H g w - trQuadOpModel H g d =
       (1 / 2 : ℝ) * ⟪w - d, (H + lam • ContinuousLinearMap.id ℝ E) (w - d)⟫_ℝ +
-        (lam / 2 : ℝ) * (r ^ 2 - ‖w‖ ^ 2) := by
-  rw [trQuadOpModel_sub_eq_of_isSymmetric hH g d w]
-  have hstat : g + H d = -(lam • d) := by
-    have hs := hKKT.stationarity
-    simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply] at hs
-    exact eq_neg_of_add_eq_zero_left
-      (by rw [show g + H d + lam • d = (H d + lam • d) + g by abel, hs, neg_add_cancel])
-  have hshift : ⟪w - d, (H + lam • ContinuousLinearMap.id ℝ E) (w - d)⟫_ℝ =
-      ⟪w - d, H (w - d)⟫_ℝ + lam * ‖w - d‖ ^ 2 := by
-    simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_right,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-  have hsq : ‖w - d‖ ^ 2 = ‖w‖ ^ 2 - 2 * ⟪d, w⟫_ℝ + ‖d‖ ^ 2 := by
-    rw [norm_sub_sq_real, real_inner_comm w d]
-  have hlin : ⟪g + H d, w - d⟫_ℝ = -lam * ⟪d, w⟫_ℝ + lam * ‖d‖ ^ 2 := by
-    rw [hstat, inner_neg_left, inner_smul_left, conj_trivial, inner_sub_right,
-      real_inner_self_eq_norm_sq]; ring
-  have hcompl := hKKT.lam_mul_norm_sq_eq
-  rw [hshift, hsq, hlin]; linarith
+        (lam / 2 : ℝ) * (r ^ 2 - ‖w‖ ^ 2) :=
+  quadraticModel_sub_eq_of_isSymmBallKKT 0 hH hKKT w
 
 /-- KKT sufficiency for operator trust-region subproblems: for symmetric `H`, every KKT pair
 `(d, lam)` minimizes `trQuadOpModel H g` over `{w | ‖w‖ ≤ r}`. -/
 theorem trQuadOpModel_le_of_isTrBallOpKKT {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric)
     {g : E} {r : ℝ} {d w : E} {lam : ℝ} (hKKT : IsTrBallOpKKT H g r d lam) (hw : ‖w‖ ≤ r) :
-    trQuadOpModel H g d ≤ trQuadOpModel H g w := by
-  have hdiff := trQuadOpModel_sub_eq_of_isTrBallOpKKT hH hKKT w
-  have hquad := hKKT.shifted_inner_nonneg (w - d)
-  have hball : 0 ≤ (lam / 2 : ℝ) * (r ^ 2 - ‖w‖ ^ 2) :=
-    mul_nonneg (div_nonneg hKKT.lam_nonneg (by norm_num)) (by nlinarith [norm_nonneg w])
-  linarith
+    trQuadOpModel H g d ≤ trQuadOpModel H g w :=
+  quadraticModel_le_of_isSymmBallKKT 0 hH hKKT hw
 
 /-- Strict KKT sufficiency when `H + lam • id` is strictly positive on nonzero vectors. -/
 theorem trQuadOpModel_lt_of_isTrBallOpKKT {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric)
@@ -517,30 +509,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- Existence of an operator-level Moré–Sorensen KKT pair `(d, lam)` when `H` is positive
 semidefinite (`LinearMap.IsPositive`) and `0 < r`. -/
 theorem exists_isTrBallOpKKT {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsPositive)
-    (g : E) {r : ℝ} (hr : 0 < r) : ∃ d lam, IsTrBallOpKKT H g r d lam := by
-  let b := hH.isSymmetric.eigenvectorBasis rfl
-  let ζ := hH.isSymmetric.eigenvalues rfl
-  have hB : (Matrix.diagonal ζ).PosSemidef :=
-    Matrix.posSemidef_diagonal_iff.mpr (hH.nonneg_eigenvalues rfl)
-  obtain ⟨z, lam, hKKT⟩ := exists_isTrBallKKT_of_posSemidef hB (b.repr g).ofLp hr
-  let d : E := b.repr.symm (WithLp.toLp 2 z)
-  have hstat : (H + lam • ContinuousLinearMap.id ℝ E) d = -g := by
-    apply b.repr.injective; ext i
-    have hH_coord : b.repr (H d) i = ζ i * b.repr d i :=
-      hH.isSymmetric.eigenvectorBasis_apply_self_apply rfl d i
-    have hi := congrFun hKKT.stationarity i
-    simp only [add_mulVec, smul_mulVec, one_mulVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.mulVec_diagonal, Pi.neg_apply] at hi
-    simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, map_add, map_smul,
-      PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, hH_coord, map_neg, PiLp.neg_apply]
-    simpa only [d, LinearIsometryEquiv.apply_symm_apply, WithLp.ofLp_toLp] using hi
-  have hpos : ∀ v : E, 0 ≤ ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ := fun v ↦ by
-    simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_right,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-    exact add_nonneg (hH.inner_nonneg_right v) (mul_nonneg hKKT.lam_nonneg (sq_nonneg _))
-  exact ⟨d, lam, (isTrBallOpKKT_iff _ _ _ _ _).mpr ⟨hKKT.lam_nonneg,
-    by simpa only [d, b.repr.symm.norm_map] using hKKT.norm_le,
-    by simpa only [d, b.repr.symm.norm_map] using hKKT.compl, hstat, hpos⟩⟩
+    (g : E) {r : ℝ} (hr : 0 < r) : ∃ d lam, IsTrBallOpKKT H g r d lam :=
+  exists_isSymmBallKKT hH.isSymmetric g hr
 
 /-- Full Moré–Sorensen necessity and sufficiency theorem at operator level for a positive
 semidefinite operator `H` and `0 < r`: a feasible step `d` minimizes `trQuadOpModel H g` on
@@ -548,37 +518,12 @@ semidefinite operator `H` and `0 < r`: a feasible step `d` minimizes `trQuadOpMo
 theorem isMinOn_trQuadOpModel_iff_exists_isTrBallOpKKT {H : E →L[ℝ] E}
     (hH : (H : E →ₗ[ℝ] E).IsPositive) (g : E) {r : ℝ} (hr : 0 < r) {d : E} (hd : ‖d‖ ≤ r) :
     IsMinOn (trQuadOpModel H g) {w | ‖w‖ ≤ r} d ↔ ∃ lam, IsTrBallOpKKT H g r d lam := by
-  constructor
-  · intro hmin
-    obtain ⟨d₀, lam, hKKT⟩ := exists_isTrBallOpKKT hH g hr
-    have heq : trQuadOpModel H g d = trQuadOpModel H g d₀ :=
-      le_antisymm (hmin hKKT.norm_le) (trQuadOpModel_le_of_isTrBallOpKKT hH.isSymmetric hKKT hd)
-    rcases eq_or_lt_of_le hKKT.lam_nonneg with hlam0 | hlam_pos
-    · have hdiff := trQuadOpModel_sub_eq_of_isTrBallOpKKT hH.isSymmetric hKKT d
-      rw [heq, sub_self, ← hlam0, zero_smul, add_zero, zero_div, zero_mul, add_zero] at hdiff
-      have hHdiff : H (d - d₀) = 0 := eq_zero_of_isPositive_of_inner_eq_zero hH (v := d - d₀)
-        (by change ⟪d - d₀, H (d - d₀)⟫_ℝ = 0; linarith)
-      have hstat0 := hKKT.stationarity; rw [← hlam0, zero_smul, add_zero] at hstat0
-      have hstat : (H + (0 : ℝ) • ContinuousLinearMap.id ℝ E) d = -g := by
-        simp only [zero_smul, add_zero]
-        rw [show d = d₀ + (d - d₀) by abel, map_add, hHdiff, add_zero]; exact hstat0
-      exact ⟨0, (isTrBallOpKKT_iff _ _ _ _ _).mpr
-        ⟨le_rfl, hd, zero_mul _, hstat, fun v ↦ by simpa using hH.inner_nonneg_right v⟩⟩
-    · have hShift_pos : ∀ v : E, v ≠ 0 →
-          0 < ⟪v, (H + lam • ContinuousLinearMap.id ℝ E) v⟫_ℝ := fun v hv ↦ by
-        simp only [add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_right,
-          inner_smul_right, real_inner_self_eq_norm_sq]
-        have h1 : 0 ≤ ⟪v, H v⟫_ℝ := hH.inner_nonneg_right v
-        have h2 : 0 < lam * ‖v‖ ^ 2 :=
-          mul_pos hlam_pos (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))
-        linarith
-      have hd_eq : d = d₀ := by
-        by_contra hne
-        have hlt := trQuadOpModel_lt_of_isTrBallOpKKT hH.isSymmetric hKKT hShift_pos hd hne
-        linarith
-      exact ⟨lam, hd_eq ▸ hKKT⟩
-  · rintro ⟨lam, hKKT⟩ w hw
-    exact trQuadOpModel_le_of_isTrBallOpKKT hH.isSymmetric hKKT hw
+  let _ := ‹FiniteDimensional ℝ E›
+  have hmin : IsMinOn (trQuadOpModel H g) {w | ‖w‖ ≤ r} d ↔
+      ‖d‖ ≤ r ∧ IsMinOn (quadraticModel 0 g H 0) {w | ‖w‖ ≤ r} d := by
+    simp only [hd, true_and]
+    rfl
+  exact hmin.trans (isMinOn_norm_le_quadraticModel_iff_exists_isSymmBallKKT 0 hH.isSymmetric g hr d)
 
 end OperatorQuadModelFiniteDim
 
@@ -590,6 +535,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Operator-level resolvent `(H + μ • id)⁻¹` defined via `ContinuousLinearEquiv.symm` when
 `H + μ • ContinuousLinearMap.id ℝ E` is a unit in `E →L[ℝ] E`, and `0` otherwise. -/
+@[expose]
 noncomputable def resolventCLM (H : E →L[ℝ] E) (μ : ℝ) : E →L[ℝ] E := by
   classical
   exact if h : IsUnit (H + μ • ContinuousLinearMap.id ℝ E) then
@@ -629,6 +575,7 @@ theorem mul_norm_le_norm_shifted {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E)
     exact le_of_mul_le_mul_right (by nlinarith : (μ * ‖d‖) * ‖d‖ ≤ _ * ‖d‖) hpos
 
 /-- Norm of the resolvent-induced step `(H + μ • id)⁻¹ g`. -/
+@[expose]
 noncomputable def resolventStepNorm (H : E →L[ℝ] E) (g : E) (μ : ℝ) : ℝ := ‖resolventCLM H μ g‖
 
 lemma resolventStepNorm_def (H : E →L[ℝ] E) (g : E) (μ : ℝ) :
@@ -642,6 +589,7 @@ lemma resolventStepNorm_nonneg (H : E →L[ℝ] E) (g : E) (μ : ℝ) :
 
 /-- Ratio `μ / ‖(H + μ • id)⁻¹ g‖` used as the secular monotone surrogate for regularized
 second-order trust-region and cubic methods. -/
+@[expose]
 noncomputable def resolventRatio (H : E →L[ℝ] E) (g : E) (μ : ℝ) : ℝ :=
   μ / resolventStepNorm H g μ
 
@@ -655,6 +603,7 @@ lemma resolventRatio_def (H : E →L[ℝ] E) (g : E) (μ : ℝ) :
     resolventRatio H g 0 = 0 := by simp [resolventRatio]
 
 /-- Scaled resolvent norm `(1 / σ) * ‖(H + σ • id)⁻¹ g‖`. -/
+@[expose]
 noncomputable def resolventScaledNorm (H : E →L[ℝ] E) (g : E) (σ : ℝ) : ℝ :=
   (1 / σ) * ‖resolventCLM H σ g‖
 
@@ -1253,7 +1202,7 @@ for `B = diag(1, 0)` (rank 1, positive semidefinite, not positive definite), `c 
 `trQuadModel B c`, and the corresponding rank-1 orthogonal projection operator `H` on
 `EuclideanSpace ℝ (Fin 2)` satisfies `IsTrBallOpKKT H g 1 d 2` and minimizes `trQuadOpModel H g`.
 -/
-theorem rankOnePosSemidef_trBallKKT_witness :
+private theorem rankOnePosSemidef_trBallKKT_witness :
     let B : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![1, 0]
     let c : Fin 2 → ℝ := ![0, -2]
     let z : Fin 2 → ℝ := ![0, 1]
@@ -1310,7 +1259,7 @@ theorem rankOnePosSemidef_trBallKKT_witness :
 for the rank-1 projection operator `H (x₀, x₁) = (x₀, 0)` and `g = (1, 0)`,
 `resolventRatio H g` is strictly monotone on `Ioi 0`, with `resolventRatio H g 1 = 2 < 6 =
 resolventRatio H g 2`. -/
-theorem resolventRatio_strictMono_finTwo_witness :
+private theorem resolventRatio_strictMono_finTwo_witness :
     ∃ (H : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (g : EuclideanSpace ℝ (Fin 2)),
       g ≠ 0 ∧ (H : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsPositive ∧
@@ -1348,7 +1297,7 @@ the indefinite reflection `H (x₀, x₁) = (x₀, -x₁)` fails `IsPositive`, r
 singular (`¬ IsUnit`), violates the coercivity bound `1 * ‖e₁‖ ≤ ‖(H + 1 • id) e₁‖`, and shows
 `d = 0, lam = 0` fails both `IsTrBallOpKKT H 0 1 0 0` and `IsMinOn (trQuadOpModel H 0)` on the
 unit ball despite satisfying stationarity, feasibility, and complementarity. -/
-theorem indefinite_operator_sharpness_witness :
+private theorem indefinite_operator_sharpness_witness :
     ∃ (H : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (e1 : EuclideanSpace ℝ (Fin 2)),
       ¬ (H : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsPositive ∧

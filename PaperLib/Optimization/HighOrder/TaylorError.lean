@@ -43,6 +43,11 @@ normed and inner product spaces under standard Lean axioms:
 - `Optimization.exists_averagedIteratedFDeriv_secant_witness`,
   `Optimization.exists_lambertWLower_root_sharpness_witness`,
   `Optimization.exists_sum_Icc_int_sub_div_le_log_witness`.
+
+## References
+
+* Coralia Cartis, Sadok Jerad, Karl Welzel, *On Global Rates for Regularization Methods based on
+  Secant Derivative Approximations*, arXiv:2509.07580 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

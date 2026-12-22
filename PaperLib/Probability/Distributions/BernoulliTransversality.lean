@@ -55,6 +55,12 @@ symmetric Bernoulli convolutions `ProbabilityTheory.bernoulliConvolution c`:
   `ProbabilityTheory.thinnedBernoulliSeries_sub_eq_factor`,
   `ProbabilityTheory.abs_thinnedBernoulliDiffCoeff_le_one`: first-difference cylinder measures,
   diagonal nullity, and difference factorization for thinned Bernoulli series.
+
+## References
+
+* Delia Coculescu, Médéric Motte, Huyên Pham, *Opinion dynamics in communities with major
+  influencers and implicit social influence via mean-field approximation*, arXiv:2306.16553
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -315,7 +321,7 @@ private lemma tsum_weighted_le_filtered_majorant (Q : ℕ → Prop) [DecidablePr
 private lemma tsum_eq_tsum_blocks_three {g : ℕ → ℝ} (hg : Summable g) :
     ∑' m : ℕ, g m = ∑' q : ℕ, (g (3 * q) + g (3 * q + 1) + g (3 * q + 2)) := by
   let e : ℕ × Fin 3 ≃ ℕ :=
-    { toFun := fun p ↦ 3 * p.1 + p.2.1
+    { toFun := fun p ↦ 3 * p.1 + p.2.val
       invFun := fun m ↦ (m / 3, ⟨m % 3, Nat.mod_lt m (by norm_num)⟩)
       left_inv := fun ⟨q, r⟩ ↦ by ext <;> dsimp only <;> omega
       right_inv := fun m ↦ by dsimp only; omega }
@@ -968,7 +974,7 @@ theorem cantorUniformMeasure_prod_eq_on_pred_eq_zero (P : ℕ → Bool)
   have hle_pow : ∀ n : ℕ, μ A ≤ (2 : ℝ≥0∞)⁻¹ ^ n := by
     intro n
     obtain ⟨k, hk⟩ := hcount_large n
-    exact (hprefix k).trans (pow_le_pow_right_of_le_one' (by norm_num) hk)
+    exact (hprefix k).trans (pow_le_pow_right_of_le_one (by norm_num) hk)
   have htend : Tendsto (fun n : ℕ ↦ (2 : ℝ≥0∞)⁻¹ ^ n) atTop (nhds 0) :=
     ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
   exact le_antisymm (ge_of_tendsto' htend hle_pow) bot_le

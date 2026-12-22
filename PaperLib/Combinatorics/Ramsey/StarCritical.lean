@@ -46,6 +46,12 @@ graph $K_{1,m} + e$ on `SimpleGraph`:
   `SimpleGraph.starGraph_isContained_of_not_starPlusEdge_compl`
 - `SimpleGraph.starCriticalRamseyNumber₂_starGraph_two_top_three`,
   `SimpleGraph.starCriticalRamseyNumber₂_starCriticalHost_two_zero_top_two`
+
+## References
+
+* C. J. Jayawardene, J. N. Senadheera, K. A. S. N. Fernando, W. C. W. Navaratna, *On
+  Star-critical (K1,n,K1,m + e) Ramsey numbers*, arXiv:1905.11380 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -964,20 +970,20 @@ theorem starPlusEdge_isContained_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
       · rcases Finset.mem_insert.mp hx' with rfl | hx''
         exacts [hw_mem, Finset.sdiff_subset (hTsub hx'')]
     let e : Fin m ≃ S := Fintype.equivOfCardEq (by simp [hScard])
-    let f : Fin (m + 1) → V := Fin.cases v (fun i ↦ (e i).1)
+    let f : Fin (m + 1) → V := Fin.cases v (fun i ↦ (e i).val)
     have hf_inj : Function.Injective f := by
       intro x y hxy
       by_cases hx : x = 0
       · subst hx; by_cases hy : y = 0
         · exact hy.symm
         · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hy
-          have hmem : (e j).1 ∈ G.neighborFinset v := hSsub (e j).2
-          have hve : v = (e j).1 := hxy; rw [← hve] at hmem
+          have hmem : (e j).val ∈ G.neighborFinset v := hSsub (e j).property
+          have hve : v = (e j).val := hxy; rw [← hve] at hmem
           exact False.elim (G.notMem_neighborFinset_self v hmem)
       · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.mpr hx; by_cases hy : y = 0
         · subst hy
-          have hmem : (e i).1 ∈ G.neighborFinset v := hSsub (e i).2
-          have hve : v = (e i).1 := hxy.symm; rw [← hve] at hmem
+          have hmem : (e i).val ∈ G.neighborFinset v := hSsub (e i).property
+          have hve : v = (e i).val := hxy.symm; rw [← hve] at hmem
           exact False.elim (G.notMem_neighborFinset_self v hmem)
         · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hy
           exact congrArg Fin.succ (e.injective (Subtype.ext hxy))
@@ -991,9 +997,9 @@ theorem starPlusEdge_isContained_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
     rcases hxy with hstar | hedge
     · rw [starGraph_adj] at hstar; rcases hstar.2 with rfl | rfl
       · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hstar.1.symm
-        exact (G.mem_neighborFinset v _).mp (hSsub (e j).2)
+        exact (G.mem_neighborFinset v _).mp (hSsub (e j).property)
       · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.mpr hstar.1
-        exact ((G.mem_neighborFinset v _).mp (hSsub (e i).2)).symm
+        exact ((G.mem_neighborFinset v _).mp (hSsub (e i).property)).symm
     · rw [fromEdgeSet_adj, Set.mem_singleton_iff, Sym2.eq_iff] at hedge
       rcases hedge.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       exacts [hfxu.symm ▸ hfxw.symm ▸ huw, hfxu.symm ▸ hfxw.symm ▸ huw.symm]
@@ -1028,7 +1034,7 @@ theorem starGraph_isContained_of_isClique_card {V : Type*} {G : SimpleGraph V} {
   obtain ⟨T, hTS, hTcard⟩ := Finset.exists_subset_card_eq hcard
   obtain ⟨e⟩ : Nonempty (Fin (n + 1) ↪ T) :=
     Function.Embedding.nonempty_of_card_le (by simp [hTcard])
-  exact ⟨⟨⟨fun i ↦ (e i).1, fun {x y} hxy ↦ hclq (hTS (e x).2) (hTS (e y).2)
+  exact ⟨⟨⟨fun i ↦ (e i).val, fun {x y} hxy ↦ hclq (hTS (e x).property) (hTS (e y).property)
     (fun hEq ↦ hxy.ne (e.injective (Subtype.ext hEq)))⟩,
     fun x y hxy ↦ e.injective (Subtype.ext hxy)⟩⟩
 

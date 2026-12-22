@@ -67,18 +67,11 @@ theorem wkp_value_neg_ae (m : ℕ) (u : Wkp (volume : Measure F) Ω 2 m) :
   rw [← Wkp.valueL_apply, ContinuousLinearMap.map_neg, Wkp.valueL_apply]
   exact Lp.coeFn_neg (Wkp.value m u)
 
-/-- Pointwise a.e. vanishing of `W1p.value 0`. -/
-theorem w1p_value_zero_ae :
-    (W1p.value (0 : W1p (volume : Measure F) Ω 2) : F → ℝ) =ᵐ[volume.restrict (Ω : Set F)]
-      fun _ => 0 := by
-  rw [← W1p.valueL_apply, ContinuousLinearMap.map_zero]
-  exact Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set F))
-
 /-- Pointwise a.e. vanishing of `W1p.gradient 0`. -/
 theorem w1p_gradient_zero_ae :
     (W1p.gradient (0 : W1p (volume : Measure F) Ω 2) : F → F) =ᵐ[volume.restrict (Ω : Set F)]
       fun _ => 0 := by
-  rw [← W1p.gradientL_apply, ContinuousLinearMap.map_zero]
+  rw [map_zero]
   exact Lp.coeFn_zero F 2 (volume.restrict (Ω : Set F))
 
 /-- The graph norm on `W^{m+1,2}(Ω)` dominates the `W^{1,2}(Ω)` norm of its first-order part. -/
@@ -596,7 +589,8 @@ theorem isWeakFlattenedStokes_comp_zero {ι : Type*} [Fintype ι] (b : Orthonorm
   · exact integral_congr_ae (w1p_gradient_zero_ae.mono fun x hx => by
       dsimp only [Pi.zero_apply] at hx ⊢; simp_rw [hx]; simp [shearDiv_def])
   · exact Finset.sum_eq_zero fun i _ => integral_eq_zero_of_ae
-      (w1p_value_zero_ae.mono fun x hx => by dsimp only [Pi.zero_apply]; rw [hx, mul_zero])
+      (W1p.value_zero_ae.mono fun x hx => by
+        dsimp only [Pi.zero_apply] at hx ⊢; rw [hx, mul_zero])
   · exact Finset.sum_eq_zero fun i _ => integral_halfSpaceTrace_mul_zero (G' i)
 
 /-- Testing `IsWeakFlattenedStokes` with `(0, Pi.single i v)` isolates the `i`-th tangential
@@ -654,14 +648,14 @@ theorem isWeakFlattenedStokes_comp_tang {ι : Type*} [Fintype ι]
       simp only [v', Pi.single_eq_of_ne hji]
       rw [hx]; simp
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  · exact integral_eq_zero_of_ae (w1p_value_zero_ae.mono fun x hx => by
-      dsimp only [Pi.zero_apply]; rw [hx, mul_zero])
+  · exact integral_eq_zero_of_ae (W1p.value_zero_ae.mono fun x hx => by
+      dsimp only [Pi.zero_apply] at hx ⊢; rw [hx, mul_zero])
   · rw [Finset.sum_eq_single i]
     · simp [v']
     · intro j _ hji
       simp only [v', Pi.single_eq_of_ne hji]
-      exact integral_eq_zero_of_ae (w1p_value_zero_ae.mono fun x hx => by
-        dsimp only [Pi.zero_apply]; rw [hx, mul_zero])
+      exact integral_eq_zero_of_ae (W1p.value_zero_ae.mono fun x hx => by
+        dsimp only [Pi.zero_apply] at hx ⊢; rw [hx, mul_zero])
     · intro hi; exact absurd (Finset.mem_univ i) hi
   · exact integral_halfSpaceTrace_mul_zero G₀
   · rw [Finset.sum_eq_single i]

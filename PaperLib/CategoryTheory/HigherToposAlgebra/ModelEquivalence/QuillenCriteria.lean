@@ -31,6 +31,11 @@ Bergner, Rezk, Lurie, and Joyal–Tierney constructions:
    proper (proved cleanly via `ModelCategory.over`).
 5. `isQuillen_of_preserves_cofibrations_and_fibrations_between_fibrant`: Joyal–Tierney Quillen
    adjunction criterion when all objects of the source model category are cofibrant.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,10 +70,10 @@ theorem hasSmallObjectArgument_of_isLocallyPresentable [IsLocallyPresentable.{v}
   have : HasColimitsOfSize.{v, v} C := hasColimitsOfSize_of_isLocallyPresentable.{v}
   let ι : Type v := Shrink.{v} I.toSet
   let e : ι ≃ I.toSet := (equivShrink I.toSet).symm
-  have hpres (i : ι) : IsPresentable.{v} (e i).1.left := inferInstance
+  have hpres (i : ι) : IsPresentable.{v} (e i).val.left := inferInstance
   let κObj : ι → Cardinal.{v} := fun i ↦ (hpres i).exists_cardinal.choose
   have hκReg (i : ι) : Fact (κObj i).IsRegular := (hpres i).exists_cardinal.choose_spec.choose
-  have hκPres (i : ι) : IsCardinalPresentable (e i).1.left (κObj i) :=
+  have hκPres (i : ι) : IsCardinalPresentable (e i).val.left (κObj i) :=
     (hpres i).exists_cardinal.choose_spec.choose_spec
   obtain ⟨κ₀, hκ₀Reg, hκ₀⟩ :=
     HasCardinalLT.exists_regular_cardinal_forall (fun i : ι ↦ (κObj i).ord.ToType)
@@ -83,15 +88,15 @@ theorem hasSmallObjectArgument_of_isLocallyPresentable [IsLocallyPresentable.{v}
   let : OrderBot κ.ord.ToType := WellFoundedLT.toOrderBot κ.ord.ToType
   refine hasSmallObjectArgument_of_isCardinalPresentable.{v} I κ fun {A B} f hf ↦ ?_
   let i : ι := e.symm ⟨Arrow.mk f, hf⟩
-  have heq : (e i).1.left = A := by
+  have heq : (e i).val.left = A := by
     have : e i = ⟨Arrow.mk f, hf⟩ := e.apply_symm_apply _
-    exact congrArg (fun x ↦ x.1.left) this
+    exact congrArg (fun x ↦ x.val.left) this
   have hlt : κObj i < κ₀ := by
     simpa only [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord] using hκ₀ i
   have hle : κObj i ≤ κ := hlt.le.trans ((le_max_right _ _).trans (Order.le_succ _))
   have : Fact (κObj i).IsRegular := hκReg i
-  have : IsCardinalPresentable (e i).1.left (κObj i) := hκPres i
-  have : IsCardinalPresentable (e i).1.left κ := isCardinalPresentable_of_le (e i).1.left hle
+  have : IsCardinalPresentable (e i).val.left (κObj i) := hκPres i
+  have : IsCardinalPresentable (e i).val.left κ := isCardinalPresentable_of_le (e i).val.left hle
   exact heq ▸ this
 
 end SmallObject

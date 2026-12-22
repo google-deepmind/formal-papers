@@ -72,6 +72,12 @@ substrates (Albantakis et al., *PLOS Comput. Biol.* 19(10) (2023), e1011465, Eqs
   `InformationTheory.sysPhiCause_ofDeterministic_of_not_exists`.
 - `InformationTheory.threeUnit_twoBlock_vs_threeBlock_cutCount_witness`,
   `InformationTheory.twoUnit_copy_sysPhi_witness`.
+
+## References
+
+* A. Mayeux, *Existence of an infinite family of substrates satisfying all the postulates of
+  integrated information theory, exclusion included, with arbitrarily large integrated
+  information*, arXiv:2610.02219 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,26 +148,26 @@ instance instDecidableEqSystemPartition (S : Finset V) : DecidableEq (SystemPart
 instance instFintypeSystemPartition (S : Finset V) : Fintype (SystemPartition S) := by
   let encode : SystemPartition S → S.powerset.powerset × (S.powerset → BlockCutMode) := fun θ ↦
     (⟨θ.part.parts, Finset.mem_powerset.2 fun p hp ↦ Finset.mem_powerset.2 (θ.part.le hp)⟩,
-     fun p ↦ θ.mode p.1)
+     fun p ↦ θ.mode p.val)
   refine Fintype.ofInjective encode fun θ₁ θ₂ h ↦ ?_
   have hp_sets : θ₁.part.parts = θ₂.part.parts := congrArg Subtype.val (congrArg Prod.fst h)
   exact ext (Finpartition.ext hp_sets) fun p hp ↦
     congrFun (congrArg Prod.snd h) ⟨p, Finset.mem_powerset.2 (θ₁.part.le hp)⟩
 
 /-- The unique block `p ∈ θ.part.parts` containing the unit `j : S`. -/
-def blockOf (θ : SystemPartition S) (j : S) : Finset V := θ.part.part j.1
+def blockOf (θ : SystemPartition S) (j : S) : Finset V := θ.part.part j.val
 /-- Definitional unfolding of `SystemPartition.blockOf`. -/
-lemma blockOf_def (θ : SystemPartition S) (j : S) : θ.blockOf j = θ.part.part j.1 := by rfl
+lemma blockOf_def (θ : SystemPartition S) (j : S) : θ.blockOf j = θ.part.part j.val := by rfl
 /-- The block `θ.blockOf j` belongs to `θ.part.parts`. -/
 lemma blockOf_mem_parts (θ : SystemPartition S) (j : S) : θ.blockOf j ∈ θ.part.parts :=
-  θ.part.part_mem.2 j.2
+  θ.part.part_mem.2 j.property
 /-- Every unit `j : S` lies in its assigned block `θ.blockOf j`. -/
-lemma mem_blockOf (θ : SystemPartition S) (j : S) : j.1 ∈ θ.blockOf j :=
-  θ.part.mem_part j.2
+lemma mem_blockOf (θ : SystemPartition S) (j : S) : j.val ∈ θ.blockOf j :=
+  θ.part.mem_part j.property
 /-- Uniqueness of `θ.blockOf j`: any block `p ∈ θ.part.parts` with `j.1 ∈ p` equals `θ.blockOf j`.
 -/
 lemma blockOf_eq_of_mem (θ : SystemPartition S) {p : Finset V} (hp : p ∈ θ.part.parts)
-    {j : S} (hj : j.1 ∈ p) : θ.blockOf j = p :=
+    {j : S} (hj : j.val ∈ p) : θ.blockOf j = p :=
   θ.part.part_eq_of_mem hp hj
 /-- Each block `θ.blockOf j` is a subset of `S`. -/
 lemma blockOf_subset (θ : SystemPartition S) (j : S) : θ.blockOf j ⊆ S :=
@@ -528,7 +534,7 @@ private lemma sysPartUnitProb_pos_of_unitProb_ne_zero (subS : BinarySubstrate S)
     (hb : subS.unitProb j sS b ≠ 0) :
     0 < BinarySubstrate.probBit (sysPartUnitTpm subS θ j sS) b := by
   rw [probBit_sysPartUnitTpm_eq]; refine mul_pos (pow_pos (by norm_num) _) ?_
-  let z₀ : (unitCutSet θ j) → Bool := fun k ↦ sS k.1
+  let z₀ : (unitCutSet θ j) → Bool := fun k ↦ sS k.val
   have hz₀_ext : BinarySubstrate.extendSubState (unitCutSet θ j) z₀ sS = sS := by
     rw [BinarySubstrate.extendSubState_restrict, BinarySubstrate.patchState_self]
   have hterm : 0 < subS.unitProb j (BinarySubstrate.extendSubState (unitCutSet θ j) z₀ sS) b := by
@@ -730,7 +736,7 @@ unnormalized $\varphi(\theta)$ over directional partitions minimizing the cut-no
 $\varphi(\theta) / |\theta|$ among partitions with $|\theta| > 0$. -/
 def sysPhi (sub : BinarySubstrate V) (u : V → Bool) (S : Finset V) (s : V → Bool) : ℝ :=
   if hS : 2 ≤ S.card then
-    let subS := sub.condSubstrate S u; let sS : S → Bool := fun j ↦ s j.1
+    let subS := sub.condSubstrate S u; let sS : S → Bool := fun j ↦ s j.val
     let valid := Finset.univ.filter
       (fun θ : SystemPartition (Finset.univ : Finset S) ↦ 0 < θ.cutCount)
     have hvalid : valid.Nonempty := by
@@ -749,7 +755,7 @@ omit [Fintype V] in
 /-- Definitional unfolding of `InformationTheory.sysPhi`. -/
 lemma sysPhi_def (sub : BinarySubstrate V) (u : V → Bool) (S : Finset V) (s : V → Bool) :
     sysPhi sub u S s = if hS : 2 ≤ S.card then
-      let subS := sub.condSubstrate S u; let sS : S → Bool := fun j ↦ s j.1
+      let subS := sub.condSubstrate S u; let sS : S → Bool := fun j ↦ s j.val
       let valid := Finset.univ.filter
         (fun θ : SystemPartition (Finset.univ : Finset S) ↦ 0 < θ.cutCount)
       have hvalid : valid.Nonempty := by
@@ -783,9 +789,9 @@ theorem sysPhi_nonneg (sub : BinarySubstrate V) (u : V → Bool) (S : Finset V) 
       obtain ⟨θ₀, hθ₀⟩ := exists_pos_cutCount_of_two_le hS
       exact ⟨θ₀, Finset.mem_filter.2 ⟨Finset.mem_univ θ₀, hθ₀⟩⟩
     obtain ⟨θs, hmem, heq⟩ := Finset.exists_mem_eq_inf' hvalid fun θ ↦
-      sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1) / (θ.cutCount : ℝ)
+      sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val) / (θ.cutCount : ℝ)
     exact le_trans (sysPhiPart_nonneg _ θs _) (Finset.le_sup'
-      (f := fun θ ↦ sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1))
+      (f := fun θ ↦ sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val))
       (Finset.mem_filter.2 ⟨hmem, heq.symm⟩))
   · exact le_rfl
 
@@ -795,16 +801,16 @@ theorem sysPhi_le_of_witness (sub : BinarySubstrate V) (u : V → Bool)
     {S : Finset V} (hS : 2 ≤ S.card) (s : V → Bool)
     (θw : SystemPartition (Finset.univ : Finset S)) (hw : 0 < θw.cutCount) :
     sysPhi sub u S s ≤ (S.card * (S.card - 1) : ℝ) *
-      (sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.1) / (θw.cutCount : ℝ)) := by
+      (sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.val) / (θw.cutCount : ℝ)) := by
   rw [sysPhi_def, dite_eq_left hS]; dsimp only
   refine Finset.sup'_le _ _ fun θ hθ ↦ ?_
   obtain ⟨hθ_valid, hθ_ratio⟩ := Finset.mem_filter.1 hθ
   have hθ_pos : (0 : ℝ) < θ.cutCount := Nat.cast_pos.2 (Finset.mem_filter.1 hθ_valid).2
-  have hratio_le : sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1) / (θ.cutCount : ℝ) ≤
-      sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.1) / (θw.cutCount : ℝ) := by
+  have hratio_le : sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val) / (θ.cutCount : ℝ) ≤
+      sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.val) / (θw.cutCount : ℝ) := by
     rw [hθ_ratio]; exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨Finset.mem_univ θw, hw⟩)
-  have hpart_le : sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1) ≤ (θ.cutCount : ℝ) *
-      (sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.1) / (θw.cutCount : ℝ)) :=
+  have hpart_le : sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val) ≤ (θ.cutCount : ℝ) *
+      (sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.val) / (θw.cutCount : ℝ)) :=
     (div_le_iff₀' hθ_pos).1 hratio_le
   have hcut_real : (θ.cutCount : ℝ) ≤ (S.card : ℝ) * ((S.card : ℝ) - 1) := by
     have hcast : (θ.cutCount : ℝ) ≤ ((S.card * (S.card - 1) : ℕ) : ℝ) :=
@@ -823,7 +829,7 @@ theorem four_le_sysPhi_of_floors (sub : BinarySubstrate V) (u : V → Bool)
     {S : Finset V} (hS : 2 ≤ S.card) (s : V → Bool)
     (dmg : SystemPartition (Finset.univ : Finset S) → ℕ)
     (hdmg : ∀ θ, 0 < θ.cutCount →
-      sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1) = (dmg θ : ℝ))
+      sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val) = (dmg θ : ℝ))
     (hw : ∃ θw, 0 < θw.cutCount ∧ ∀ θ, 0 < θ.cutCount → dmg θ ≤ 3 →
       (dmg θw : ℝ) / (θw.cutCount : ℝ) < (dmg θ : ℝ) / (θ.cutCount : ℝ)) :
     4 ≤ sysPhi sub u S s := by
@@ -833,18 +839,18 @@ theorem four_le_sysPhi_of_floors (sub : BinarySubstrate V) (u : V → Bool)
     (fun θ : SystemPartition (Finset.univ : Finset S) ↦ 0 < θ.cutCount)
   have hvalid : valid.Nonempty := ⟨θw, Finset.mem_filter.2 ⟨Finset.mem_univ θw, hθw_pos⟩⟩
   obtain ⟨θs, hθs_valid, hθs_eq⟩ := Finset.exists_mem_eq_inf' hvalid fun θ ↦
-    sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1) / (θ.cutCount : ℝ)
+    sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val) / (θ.cutCount : ℝ)
   have hθs_pos : 0 < θs.cutCount := (Finset.mem_filter.1 hθs_valid).2
-  have hratio_le : sysPhiPart (sub.condSubstrate S u) θs (fun j ↦ s j.1) / (θs.cutCount : ℝ) ≤
-      sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.1) / (θw.cutCount : ℝ) := by
+  have hratio_le : sysPhiPart (sub.condSubstrate S u) θs (fun j ↦ s j.val) / (θs.cutCount : ℝ) ≤
+      sysPhiPart (sub.condSubstrate S u) θw (fun j ↦ s j.val) / (θw.cutCount : ℝ) := by
     rw [← hθs_eq]; exact Finset.inf'_le _ (Finset.mem_filter.2 ⟨Finset.mem_univ θw, hθw_pos⟩)
   rw [hdmg θs hθs_pos, hdmg θw hθw_pos] at hratio_le
   have hfour : 4 ≤ dmg θs := by
     by_contra hlt4; exact not_lt_of_ge hratio_le (hθw_strict θs hθs_pos (by omega))
-  have hfour_real : (4 : ℝ) ≤ sysPhiPart (sub.condSubstrate S u) θs (fun j ↦ s j.1) := by
+  have hfour_real : (4 : ℝ) ≤ sysPhiPart (sub.condSubstrate S u) θs (fun j ↦ s j.val) := by
     rw [hdmg θs hθs_pos]; exact_mod_cast hfour
   exact le_trans hfour_real (Finset.le_sup'
-    (f := fun θ ↦ sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.1))
+    (f := fun θ ↦ sysPhiPart (sub.condSubstrate S u) θ (fun j ↦ s j.val))
     (Finset.mem_filter.2 ⟨hθs_valid, hθs_eq.symm⟩))
 
 /-- A nonempty subsystem `S ⊆ U` in state `s` (with external state `u`) is a *complex* if
@@ -924,12 +930,12 @@ lemma finrank_ker_cutLinearMap_eq_sub_one_of_ne_zero (T : (S → ZMod 2) →ₗ[
     · rfl
   let e : (ZMod 2 × LinearMap.ker (cutLinearMap T θ j)) ≃ₗ[ZMod 2]
       (unitCutSet θ j → ZMod 2) :=
-    { toFun := fun p ↦ p.1 • w + p.2.1
+    { toFun := fun p ↦ p.1 • w + p.2.val
       invFun := fun u ↦ (cutLinearMap T θ j u,
         ⟨u - cutLinearMap T θ j u • w, by
           rw [LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, hw1, mul_one, sub_self]⟩)
       left_inv := fun ⟨c, v⟩ ↦ by
-        ext <;> simp [map_add, map_smul, hw1, LinearMap.mem_ker.1 v.2]
+        ext <;> simp [map_add, map_smul, hw1, LinearMap.mem_ker.1 v.property]
       right_inv := fun u ↦ by simp
       map_add' := fun p₁ p₂ ↦ by simp [add_smul]; abel
       map_smul' := fun c p ↦ by simp [mul_smul, smul_add] }
@@ -956,18 +962,18 @@ lemma mem_uncutUnits_iff (T : (S → ZMod 2) →ₗ[ZMod 2] (S → ZMod 2))
 def uncutLinearMap (T : (S → ZMod 2) →ₗ[ZMod 2] (S → ZMod 2))
     (θ : SystemPartition (Finset.univ : Finset S)) :
     (S → ZMod 2) →ₗ[ZMod 2] (uncutUnits T θ → ZMod 2) where
-  toFun v j := T v j.1
+  toFun v j := T v j.val
   map_add' v₁ v₂ := by ext j; simp
   map_smul' c v := by ext j; simp
 /-- Definitional unfolding of `InformationTheory.uncutLinearMap`. -/
 lemma uncutLinearMap_def (T : (S → ZMod 2) →ₗ[ZMod 2] (S → ZMod 2))
     (θ : SystemPartition (Finset.univ : Finset S)) (v : S → ZMod 2) :
-    uncutLinearMap T θ v = fun j : uncutUnits T θ ↦ T v j.1 := by rfl
+    uncutLinearMap T θ v = fun j : uncutUnits T θ ↦ T v j.val := by rfl
 /-- Coordinatewise evaluation of `InformationTheory.uncutLinearMap`. -/
 @[simp, grind =]
 lemma uncutLinearMap_apply (T : (S → ZMod 2) →ₗ[ZMod 2] (S → ZMod 2))
     (θ : SystemPartition (Finset.univ : Finset S)) (v : S → ZMod 2) (j : uncutUnits T θ) :
-    uncutLinearMap T θ v j = T v j.1 := by rfl
+    uncutLinearMap T θ v j = T v j.val := by rfl
 
 private lemma det_extend_affine (F : (S → Bool) → (S → Bool))
     (T : (S → ZMod 2) →ₗ[ZMod 2] (S → ZMod 2)) (b : S → ZMod 2)
@@ -1027,7 +1033,7 @@ private lemma det_part_unit_prob (F : (S → Bool) → (S → Bool))
   by_cases hcut : cutLinearMap T θ j = 0
   · rw [ite_eq_left hcut]
     have hc₀ : c₀ = boolZModEquiv (F xS j) := by
-      let z₀ : unitCutSet θ j → Bool := fun k ↦ xS k.1
+      let z₀ : unitCutSet θ j → Bool := fun k ↦ xS k.val
       have hz₀ : BinarySubstrate.extendSubState (unitCutSet θ j) z₀ xS = xS := by
         rw [BinarySubstrate.extendSubState_restrict, BinarySubstrate.patchState_self]
       have h0 := det_extend_affine F T b hF θ j z₀ xS
@@ -1137,17 +1143,17 @@ theorem sysPhiCause_ofDeterministic (F : (S → Bool) → (S → Bool))
     ⟨Finset.mem_univ _, fun j _ ↦ congrFun (Finset.mem_filter.1 hxS).2 j⟩
   have hA_card : A.card = 2 ^ Module.finrank (ZMod 2) (LinearMap.ker T) :=
     card_bool_affine_fiber F T b hF sS ⟨x₀, hx₀⟩
-  let F_uncut : (S → Bool) → (uncutUnits T θ → Bool) := fun xS j ↦ F xS j.1
-  let b_uncut : uncutUnits T θ → ZMod 2 := fun j ↦ b j.1
+  let F_uncut : (S → Bool) → (uncutUnits T θ → Bool) := fun xS j ↦ F xS j.val
+  let b_uncut : uncutUnits T θ → ZMod 2 := fun j ↦ b j.val
   have hF_uncut : ∀ x, piBoolZModEquiv (uncutUnits T θ) (F_uncut x) =
       uncutLinearMap T θ (piBoolZModEquiv S x) + b_uncut := fun x ↦
-    funext fun j ↦ congrFun (hF x) j.1
-  let s_uncut : uncutUnits T θ → Bool := fun j ↦ sS j.1
+    funext fun j ↦ congrFun (hF x) j.val
+  let s_uncut : uncutUnits T θ → Bool := fun j ↦ sS j.val
   have hB_eq : B = Finset.univ.filter fun xS : S → Bool ↦ F_uncut xS = s_uncut := by
     ext xS; simp [B, F_uncut, s_uncut, funext_iff]
   have hB_card : B.card = 2 ^ Module.finrank (ZMod 2) (LinearMap.ker (uncutLinearMap T θ)) := by
     rw [hB_eq]; exact card_bool_affine_fiber F_uncut (uncutLinearMap T θ) b_uncut hF_uncut s_uncut
-      ⟨x₀, funext fun j ↦ congrFun hx₀ j.1⟩
+      ⟨x₀, funext fun j ↦ congrFun hx₀ j.val⟩
   have hA_pos : (A.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Finset.card_pos.2 hA_ne).ne'
   have hB_pos : (B.card : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Finset.card_pos.2 (hA_ne.mono hAB)).ne'
   have hlik_cause : ∀ xS : S → Bool,
@@ -1263,7 +1269,7 @@ theorem twoUnit_copy_sysPhi_witness :
   intro F sub u s
   let U₂ := ↥(Finset.univ : Finset (Fin 2))
   let subS := sub.condSubstrate (Finset.univ : Finset (Fin 2)) u
-  let sS : U₂ → Bool := fun j ↦ s j.1
+  let sS : U₂ → Bool := fun j ↦ s j.val
   let F_S : (U₂ → Bool) → (U₂ → Bool) :=
     BinarySubstrate.restrictDet F (Finset.univ : Finset (Fin 2)) u
   have hsubS : subS = BinarySubstrate.ofDeterministic F_S :=
@@ -1271,7 +1277,7 @@ theorem twoUnit_copy_sysPhi_witness :
   let j₀ : U₂ := ⟨0, Finset.mem_univ 0⟩; let j₁ : U₂ := ⟨1, Finset.mem_univ 1⟩
   have hj_cases : ∀ j : U₂, j = j₀ ∨ j = j₁ := fun j ↦ by fin_cases j <;> simp [j₀, j₁]
   have hj_ne : j₀ ≠ j₁ := by decide
-  let other : U₂ → U₂ := fun j ↦ ⟨j.1 + 1, Finset.mem_univ _⟩
+  let other : U₂ → U₂ := fun j ↦ ⟨j.val + 1, Finset.mem_univ _⟩
   have hother0 : other j₀ = j₁ := by decide
   have hother1 : other j₁ = j₀ := by decide
   let T : (U₂ → ZMod 2) →ₗ[ZMod 2] (U₂ → ZMod 2) :=
@@ -1361,13 +1367,13 @@ theorem twoUnit_copy_sysPhi_witness :
             rw [LinearMap.mem_ker]; ext ⟨j, hj⟩
             have hja : j = a := by by_contra hne; exact hb (hba j hne ▸ hj)
             subst hja; simp [uncutLinearMap_apply, T, hoth, hab.symm]⟩
-          invFun := fun v ↦ v.1 a, left_inv := fun _ ↦ by simp
+          invFun := fun v ↦ v.val a, left_inv := fun _ ↦ by simp
           right_inv := fun v ↦ by
             ext j; by_cases hja : j = a
             · simp [hja]
-            · have hvb : v.1 b = 0 := by
+            · have hvb : v.val b = 0 := by
                 simpa [uncutLinearMap_apply, T, hoth] using
-                  congrFun (LinearMap.mem_ker.1 v.2) ⟨a, ha⟩
+                  congrFun (LinearMap.mem_ker.1 v.property) ⟨a, ha⟩
               dsimp only; rw [ite_eq_right hja, hba j hja, hvb]
           map_add' := fun _ _ ↦ by ext j; by_cases hj : j = a <;> simp [hj]
           map_smul' := fun _ _ ↦ by ext j; by_cases hj : j = a <;> simp [hj] }

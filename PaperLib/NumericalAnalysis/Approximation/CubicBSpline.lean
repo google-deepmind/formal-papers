@@ -52,6 +52,12 @@ $C_j(a, h, s) = 6\,B_3((s - (a + j h)) / h)$ centered at $s_j = a + j h$ via
 * `BSpline.sum_cardinalCubic_one`, `BSpline.sum_cardinalCubic_id`,
   `BSpline.sum_cardinalCubic_sq`, `BSpline.sum_cardinalCubic_cube`,
   `BSpline.exists_cardinalCubic_rep_of_natDegree_le_three`.
+
+## References
+
+* Nizamudheen V, Riyasudheen TK, Noufal Asharaf, Shefeeq T, *Modified Cubic B-spline Based
+  Differential Quadrature Methods for Time-fractional Black-Scholes Equation*, arXiv:2508.06780
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

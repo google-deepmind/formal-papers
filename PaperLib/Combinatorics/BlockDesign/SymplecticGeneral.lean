@@ -229,21 +229,22 @@ def SymplecticLine (K : Type*) [Field K] : Type _ :=
 
 /-- Extensionality for `BlockIncidence.SymplecticLine K`. -/
 @[ext] theorem SymplecticLine.ext {K : Type*} [Field K] {U V : SymplecticLine K}
-    (h : U.1 = V.1) : U = V :=
+    (h : U.val = V.val) : U = V :=
   Subtype.ext h
 
 /-- The underlying subspace of a `SymplecticLine K` has `finrank = 2`. -/
 @[simp] lemma SymplecticLine.finrank_eq {K : Type*} [Field K] (U : SymplecticLine K) :
-    Module.finrank K U.1 = 2 := U.2.1
+    Module.finrank K U.val = 2 := U.property.1
 
 /-- The underlying subspace of a `SymplecticLine K` is totally isotropic. -/
 lemma SymplecticLine.totallyIsotropic {K : Type*} [Field K] (U : SymplecticLine K)
-    {x y : Fin 4 → K} (hx : x ∈ U.1) (hy : y ∈ U.1) : symplecticForm4 K x y = 0 := U.2.2 x hx y hy
+    {x y : Fin 4 → K} (hx : x ∈ U.val) (hy : y ∈ U.val) : symplecticForm4 K x y = 0 :=
+        U.property.2 x hx y hy
 
 /-- Every `SymplecticLine K` is Lagrangian (`U⊥ = U`). -/
 @[simp, grind =] theorem SymplecticLine.symplecticPerp_eq {K : Type*} [Field K]
-    (U : SymplecticLine K) : symplecticPerp U.1 = U.1 :=
-  (Submodule.eq_of_le_of_finrank_le ((le_symplecticPerp_iff U.1).mpr U.2.2) (by
+    (U : SymplecticLine K) : symplecticPerp U.val = U.val :=
+  (Submodule.eq_of_le_of_finrank_le ((le_symplecticPerp_iff U.val).mpr U.property.2) (by
     rw [finrank_symplecticPerp, U.finrank_eq])).symm
 
 /-- Canonical `e₀, e₁` isotropic coordinate plane in `Fin 4 → K`, witnessing nonemptiness of
@@ -312,31 +313,31 @@ theorem card_projectivization_fin4 (K : Type*) [Field K] [Fintype K] :
 1-dimensional subspace lies inside `U`. -/
 noncomputable def symplecticWBlocks (K : Type*) [Field K] [Fintype K]
     (U : SymplecticLine K) : Finset (ℙ K (Fin 4 → K)) :=
-  @Finset.filter (ℙ K (Fin 4 → K)) (fun p ↦ p.submodule ≤ U.1)
+  @Finset.filter (ℙ K (Fin 4 → K)) (fun p ↦ p.submodule ≤ U.val)
     (fun _ ↦ Classical.propDecidable _) Finset.univ
 
 /-- Definitional unfolding of `BlockIncidence.symplecticWBlocks`. -/
 lemma symplecticWBlocks_def (K : Type*) [Field K] [Fintype K]
     (U : SymplecticLine K) :
-    symplecticWBlocks K U = @Finset.filter (ℙ K (Fin 4 → K)) (fun p ↦ p.submodule ≤ U.1)
+    symplecticWBlocks K U = @Finset.filter (ℙ K (Fin 4 → K)) (fun p ↦ p.submodule ≤ U.val)
       (fun _ ↦ Classical.propDecidable _) Finset.univ := rfl
 
 /-- Projective point `p` lies in `symplecticWBlocks K U` iff `p.submodule ≤ U.1`. -/
 @[simp, grind =] lemma mem_symplecticWBlocks_iff {K : Type*} [Field K] [Fintype K]
     {U : SymplecticLine K} {p : ℙ K (Fin 4 → K)} :
-    p ∈ symplecticWBlocks K U ↔ p.submodule ≤ U.1 := by
+    p ∈ symplecticWBlocks K U ↔ p.submodule ≤ U.val := by
   simp [symplecticWBlocks_def]
 
 /-- Equivalent representative criterion: `p ∈ symplecticWBlocks K U` iff `p.rep ∈ U.1`. -/
 lemma mem_symplecticWBlocks_iff_rep {K : Type*} [Field K] [Fintype K]
     {U : SymplecticLine K} {p : ℙ K (Fin 4 → K)} :
-    p ∈ symplecticWBlocks K U ↔ p.rep ∈ U.1 := by
+    p ∈ symplecticWBlocks K U ↔ p.rep ∈ U.val := by
   rw [mem_symplecticWBlocks_iff, p.submodule_eq, Submodule.span_singleton_le_iff_mem]
 
 /-- Helper: `mk K v hv ∈ symplecticWBlocks K U` iff `v ∈ U.1`. -/
 lemma mk_mem_symplecticWBlocks_iff {K : Type*} [Field K] [Fintype K]
     {U : SymplecticLine K} {v : Fin 4 → K} (hv : v ≠ 0) :
-    Projectivization.mk K v hv ∈ symplecticWBlocks K U ↔ v ∈ U.1 := by
+    Projectivization.mk K v hv ∈ symplecticWBlocks K U ↔ v ∈ U.val := by
   rw [mem_symplecticWBlocks_iff, Projectivization.submodule_mk, Submodule.span_singleton_le_iff_mem]
 
 /-- Any two distinct projective points span a `2`-dimensional subspace. -/
@@ -389,7 +390,7 @@ theorem collinear_symplecticWBlocks_iff {K : Type*} [Field K] [Fintype K]
         rw [heq, hdim_perp] at h1
         omega
       have hlt : p.submodule < symplecticPerp p.submodule := lt_of_le_of_ne hle hne_sub
-      obtain ⟨w, hw_perp, hw_not⟩ := IsConcreteLE.exists_of_lt hlt
+      obtain ⟨w, hw_perp, hw_not⟩ := exists_mem_notMem_of_lt hlt
       have hw0 : w ≠ 0 := fun h ↦ hw_not (h ▸ p.submodule.zero_mem)
       let q : ℙ K (Fin 4 → K) := Projectivization.mk K w hw0
       have hpq : p ≠ q := fun h ↦ hw_not (by
@@ -411,27 +412,27 @@ theorem collinear_symplecticWBlocks_iff {K : Type*} [Field K] [Fintype K]
 /-- Bijection between projective points in `symplecticWBlocks K U` and `ℙ K U.1`. -/
 private noncomputable def symplecticWBlocksEquivProj {K : Type*} [Field K] [Fintype K]
     (U : SymplecticLine K) :
-    { p : ℙ K (Fin 4 → K) // p ∈ symplecticWBlocks K U } ≃ ℙ K U.1 where
+    { p : ℙ K (Fin 4 → K) // p ∈ symplecticWBlocks K U } ≃ ℙ K U.val where
   toFun p :=
-    Projectivization.mk K ⟨p.1.rep, mem_symplecticWBlocks_iff_rep.mp p.2⟩
-      (fun h ↦ p.1.rep_ne_zero (congrArg Subtype.val h))
+    Projectivization.mk K ⟨p.val.rep, mem_symplecticWBlocks_iff_rep.mp p.property⟩
+      (fun h ↦ p.val.rep_ne_zero (congrArg Subtype.val h))
   invFun v :=
-    ⟨Projectivization.map U.1.subtype Subtype.val_injective v, by
+    ⟨Projectivization.map U.val.subtype Subtype.val_injective v, by
       induction v using Projectivization.ind with | h w hw =>
-      have hmap : Projectivization.map U.1.subtype Subtype.val_injective
+      have hmap : Projectivization.map U.val.subtype Subtype.val_injective
           (Projectivization.mk K w hw) =
           Projectivization.mk K (w : Fin 4 → K) (fun h ↦ hw (Subtype.ext h)) := rfl
       rw [hmap, mk_mem_symplecticWBlocks_iff]
-      exact w.2⟩
+      exact w.property⟩
   left_inv p := by
     ext
     dsimp only
-    have hmap : Projectivization.map U.1.subtype Subtype.val_injective
-        (Projectivization.mk K ⟨p.1.rep, mem_symplecticWBlocks_iff_rep.mp p.2⟩
-          (fun h ↦ p.1.rep_ne_zero (congrArg Subtype.val h))) =
-        Projectivization.mk K p.1.rep p.1.rep_ne_zero := rfl
+    have hmap : Projectivization.map U.val.subtype Subtype.val_injective
+        (Projectivization.mk K ⟨p.val.rep, mem_symplecticWBlocks_iff_rep.mp p.property⟩
+          (fun h ↦ p.val.rep_ne_zero (congrArg Subtype.val h))) =
+        Projectivization.mk K p.val.rep p.val.rep_ne_zero := rfl
     rw [hmap]
-    exact p.1.mk_rep
+    exact p.val.mk_rep
   right_inv v := by
     induction v using Projectivization.ind with | h w hw =>
     dsimp only
@@ -444,10 +445,10 @@ private noncomputable def symplecticWBlocksEquivProj {K : Type*} [Field K] [Fint
 theorem card_symplecticWBlocks {K : Type*} [Field K] [Fintype K]
     (U : SymplecticLine K) :
     (symplecticWBlocks K U).card = Fintype.card K + 1 := by
-  have h1 : (symplecticWBlocks K U).card = Nat.card (ℙ K U.1) := by
+  have h1 : (symplecticWBlocks K U).card = Nat.card (ℙ K U.val) := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     exact Nat.card_congr (symplecticWBlocksEquivProj U)
-  rw [h1, Projectivization.card_of_finrank_two K U.1 U.finrank_eq, Nat.card_eq_fintype_card]
+  rw [h1, Projectivization.card_of_finrank_two K U.val U.finrank_eq, Nat.card_eq_fintype_card]
 
 /-- Bijection between lines of `W(q)` through `p` and `1`-dimensional subspaces of the quotient
 `symplecticPerp p.submodule ⧸ p.submodule`. -/
@@ -469,17 +470,18 @@ private noncomputable def pointPencilEquivProjQuot {K : Type*} [Field K] [Fintyp
     rw [← Submodule.finrank_map_subtype_eq P L₁, hmap_L₁, p.finrank_submodule]
   let f : { U : SymplecticLine K // U ∈ pointPencil (symplecticWBlocks K) p } →
       ℙ K (P ⧸ L₁) := fun U ↦
-    let Usub : Submodule K P := U.1.1.comap P.subtype
-    have hU_le_P : U.1.1 ≤ P := by
-      have hpU : p.submodule ≤ U.1.1 := mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U.2)
+    let Usub : Submodule K P := U.val.val.comap P.subtype
+    have hU_le_P : U.val.val ≤ P := by
+      have hpU : p.submodule ≤ U.val.val :=
+          mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U.property)
       have h1 := symplecticPerp_le_symplecticPerp hpU
-      rwa [U.1.symplecticPerp_eq] at h1
+      rwa [U.val.symplecticPerp_eq] at h1
     have hL₁_le : L₁ ≤ Usub := fun x hx ↦
-      mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U.2) hx
+      mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U.property) hx
     have hfin_Usub : Module.finrank K Usub = 2 := by
-      have hmapU : Usub.map P.subtype = U.1.1 := by
+      have hmapU : Usub.map P.subtype = U.val.val := by
         rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr hU_le_P]
-      rw [← Submodule.finrank_map_subtype_eq P Usub, hmapU, U.1.finrank_eq]
+      rw [← Submodule.finrank_map_subtype_eq P Usub, hmapU, U.val.finrank_eq]
     have hfin_img : Module.finrank K (Usub.map qmap) = 1 := by
       have hker : LinearMap.ker (qmap.domRestrict Usub) = L₁.comap Usub.subtype := by
         ext ⟨x, hx⟩; simp [qmap, Submodule.mkQ_apply]
@@ -495,26 +497,29 @@ private noncomputable def pointPencilEquivProjQuot {K : Type*} [Field K] [Fintyp
       omega
     Projectivization.mk'' (Usub.map qmap) hfin_img
   have hf_sub : ∀ U : { U : SymplecticLine K // U ∈ pointPencil (symplecticWBlocks K) p },
-      (f U).submodule = (U.1.1.comap P.subtype).map qmap := fun U ↦
+      (f U).submodule = (U.val.val.comap P.subtype).map qmap := fun U ↦
     Projectivization.submodule_mk'' _ _
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · intro U₁ U₂ hEq
-    have hsubEq : (U₁.1.1.comap P.subtype).map qmap = (U₂.1.1.comap P.subtype).map qmap := by
+    have hsubEq : (U₁.val.val.comap P.subtype).map qmap =
+        (U₂.val.val.comap P.subtype).map qmap := by
       rw [← hf_sub U₁, ← hf_sub U₂, hEq]
-    have hp₁ : p.submodule ≤ U₁.1.1 := mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U₁.2)
-    have hp₂ : p.submodule ≤ U₂.1.1 := mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U₂.2)
-    have hU₁P : U₁.1.1 ≤ P := U₁.1.symplecticPerp_eq ▸ symplecticPerp_le_symplecticPerp hp₁
-    have hU₂P : U₂.1.1 ≤ P := U₂.1.symplecticPerp_eq ▸ symplecticPerp_le_symplecticPerp hp₂
-    have hcomap : U₁.1.1.comap P.subtype = U₂.1.1.comap P.subtype := by
+    have hp₁ : p.submodule ≤ U₁.val.val :=
+        mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U₁.property)
+    have hp₂ : p.submodule ≤ U₂.val.val :=
+        mem_symplecticWBlocks_iff.mp ((mem_pointPencil _).mp U₂.property)
+    have hU₁P : U₁.val.val ≤ P := U₁.val.symplecticPerp_eq ▸ symplecticPerp_le_symplecticPerp hp₁
+    have hU₂P : U₂.val.val ≤ P := U₂.val.symplecticPerp_eq ▸ symplecticPerp_le_symplecticPerp hp₂
+    have hcomap : U₁.val.val.comap P.subtype = U₂.val.val.comap P.subtype := by
       have hker : LinearMap.ker qmap = L₁ := Submodule.ker_mkQ L₁
       have h1 := congrArg (Submodule.comap qmap) hsubEq
       rw [Submodule.comap_map_eq, Submodule.comap_map_eq, hker,
         sup_eq_left.mpr (fun x hx ↦ hp₁ hx), sup_eq_left.mpr (fun x hx ↦ hp₂ hx)] at h1
       exact h1
     apply Subtype.ext; apply SymplecticLine.ext
-    have hm₁ : (U₁.1.1.comap P.subtype).map P.subtype = U₁.1.1 := by
+    have hm₁ : (U₁.val.val.comap P.subtype).map P.subtype = U₁.val.val := by
       rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr hU₁P]
-    have hm₂ : (U₂.1.1.comap P.subtype).map P.subtype = U₂.1.1 := by
+    have hm₂ : (U₂.val.val.comap P.subtype).map P.subtype = U₂.val.val := by
       rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr hU₂P]
     rw [← hm₁, ← hm₂, hcomap]
   · intro y
@@ -546,7 +551,7 @@ private noncomputable def pointPencilEquivProjQuot {K : Type*} [Field K] [Fintyp
       rw [← hmap_L₁]; exact Submodule.map_mono hL₁_le_Wsub
     have hW_iso : ∀ u ∈ W, ∀ v ∈ W, symplecticForm4 K u v = 0 := by
       obtain ⟨w₀, hw₀_mem, hw₀_not⟩ : ∃ w₀ ∈ W, w₀ ∉ p.submodule :=
-        IsConcreteLE.exists_of_lt (lt_of_le_of_ne hp_le_W fun heq ↦ by
+        exists_mem_notMem_of_lt (lt_of_le_of_ne hp_le_W fun heq ↦ by
           have h1 := p.finrank_submodule; rw [heq, hfin_W] at h1; omega)
       have hw₀_ne : w₀ ≠ 0 := fun h ↦ hw₀_not (h ▸ p.submodule.zero_mem)
       let q₀ : ℙ K (Fin 4 → K) := Projectivization.mk K w₀ hw₀_ne
@@ -613,44 +618,45 @@ instance instIsGeneralizedQuadrangleSymplecticW {K : Type*} [Field K] [Fintype K
   card_pointPencil := card_pointPencil_symplecticWBlocks
   inter_lines_subsingleton U₁ U₂ hne p hp r hr := by
     by_contra hpr
-    have hp₁ : p.submodule ≤ U₁.1 := mem_symplecticWBlocks_iff.mp hp.1
-    have hp₂ : p.submodule ≤ U₂.1 := mem_symplecticWBlocks_iff.mp hp.2
-    have hr₁ : r.submodule ≤ U₁.1 := mem_symplecticWBlocks_iff.mp hr.1
-    have hr₂ : r.submodule ≤ U₂.1 := mem_symplecticWBlocks_iff.mp hr.2
+    have hp₁ : p.submodule ≤ U₁.val := mem_symplecticWBlocks_iff.mp hp.1
+    have hp₂ : p.submodule ≤ U₂.val := mem_symplecticWBlocks_iff.mp hp.2
+    have hr₁ : r.submodule ≤ U₁.val := mem_symplecticWBlocks_iff.mp hr.1
+    have hr₂ : r.submodule ≤ U₂.val := mem_symplecticWBlocks_iff.mp hr.2
     have hdim2 : Module.finrank K (p.submodule ⊔ r.submodule : Submodule K (Fin 4 → K)) = 2 :=
       finrank_sup_submodule_eq_two hpr
-    have h1 : p.submodule ⊔ r.submodule = U₁.1 :=
+    have h1 : p.submodule ⊔ r.submodule = U₁.val :=
       Submodule.eq_of_le_of_finrank_le (sup_le hp₁ hr₁) (by rw [hdim2, U₁.finrank_eq])
-    have h2 : p.submodule ⊔ r.submodule = U₂.1 :=
+    have h2 : p.submodule ⊔ r.submodule = U₂.val :=
       Submodule.eq_of_le_of_finrank_le (sup_le hp₂ hr₂) (by rw [hdim2, U₂.finrank_eq])
     exact hne (SymplecticLine.ext (h1.symm.trans h2))
   existsUnique_collinear_on_line p U hpU := by
-    have hnot_le : ¬ U.1 ≤ symplecticPerp p.submodule := fun hle ↦ by
+    have hnot_le : ¬ U.val ≤ symplecticPerp p.submodule := fun hle ↦ by
       have h1 := symplecticPerp_le_symplecticPerp hle
       rw [symplecticPerp_symplecticPerp, U.symplecticPerp_eq] at h1
       exact hpU (mem_symplecticWBlocks_iff.mpr h1)
-    have hsup : U.1 ⊔ symplecticPerp p.submodule = ⊤ := by
-      have hlt : symplecticPerp p.submodule < U.1 ⊔ symplecticPerp p.submodule :=
+    have hsup : U.val ⊔ symplecticPerp p.submodule = ⊤ := by
+      have hlt : symplecticPerp p.submodule < U.val ⊔ symplecticPerp p.submodule :=
         lt_of_le_of_ne le_sup_right fun heq ↦ hnot_le (le_sup_left.trans heq.symm.le)
-      have hdim_gt : 3 < Module.finrank K (U.1 ⊔ symplecticPerp p.submodule :
+      have hdim_gt : 3 < Module.finrank K (U.val ⊔ symplecticPerp p.submodule :
           Submodule K (Fin 4 → K)) := by
         have hlt_rk := Submodule.finrank_lt_finrank_of_lt hlt
         rw [finrank_symplecticPerp, p.finrank_submodule] at hlt_rk
         omega
-      have hdim_le : Module.finrank K (U.1 ⊔ symplecticPerp p.submodule :
+      have hdim_le : Module.finrank K (U.val ⊔ symplecticPerp p.submodule :
           Submodule K (Fin 4 → K)) ≤ 4 := by
         simpa [Module.finrank_fin_fun] using
-          Submodule.finrank_le (U.1 ⊔ symplecticPerp p.submodule : Submodule K (Fin 4 → K))
+          Submodule.finrank_le (U.val ⊔ symplecticPerp p.submodule : Submodule K (Fin 4 → K))
       exact Submodule.eq_top_of_finrank_eq (by rw [Module.finrank_fin_fun]; omega)
-    have hdim_inf : Module.finrank K (U.1 ⊓ symplecticPerp p.submodule : Submodule K (Fin 4 → K)) =
+    have hdim_inf : Module.finrank K (U.val ⊓ symplecticPerp p.submodule : Submodule K (Fin 4 →
+        K)) =
         1 := by
-      have h := Submodule.finrank_sup_add_finrank_inf_eq U.1 (symplecticPerp p.submodule)
+      have h := Submodule.finrank_sup_add_finrank_inf_eq U.val (symplecticPerp p.submodule)
       rw [hsup, finrank_top, Module.finrank_fin_fun, U.finrank_eq, finrank_symplecticPerp,
         p.finrank_submodule] at h
       omega
     let y : ℙ K (Fin 4 → K) :=
-      Projectivization.mk'' (U.1 ⊓ symplecticPerp p.submodule) hdim_inf
-    have hy_sub : y.submodule = U.1 ⊓ symplecticPerp p.submodule :=
+      Projectivization.mk'' (U.val ⊓ symplecticPerp p.submodule) hdim_inf
+    have hy_sub : y.submodule = U.val ⊓ symplecticPerp p.submodule :=
       Projectivization.submodule_mk'' _ _
     have hyU : y ∈ symplecticWBlocks K U :=
       mem_symplecticWBlocks_iff.mpr (hy_sub ▸ inf_le_left)

@@ -56,6 +56,11 @@ them via `open scoped Matrix.ProjGenLinGroup`.
   `Matrix.ProjGenLinGroup.contMDiff_mk`:
   canonical $C^r$ (including analytic $r = \omega$) manifold structure on
   `PGL(Fin (n + 1), 𝕜)`.
+
+## References
+
+* Florent Balacheff, Gil Solanes, Kroum Tzanev, *Projective transformations of convex bodies and
+  volume product*, arXiv:2303.17794 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,11 +348,11 @@ variable {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 
 /-- The flattened coordinate vector of any element of `GL (Fin (n + 1)) 𝕜` is nonzero. -/
 theorem matFlattenEquiv_gl_ne_zero (g : GL (Fin (n + 1)) 𝕜) :
-    matFlattenEquiv n 𝕜 g.1 ≠ 0 := by
+    matFlattenEquiv n 𝕜 g.val ≠ 0 := by
   intro h
-  have hg0 : g.1 = 0 := (matFlattenEquiv n 𝕜).injective (by simp [h])
+  have hg0 : g.val = 0 := (matFlattenEquiv n 𝕜).injective (by simp [h])
   have h1 : (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) = 0 := by
-    calc (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) = g.1 * g⁻¹.1 := by simp
+    calc (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) = g.val * g⁻¹.val := by simp
       _ = 0 := by simp [hg0]
   exact one_ne_zero (congrFun (congrFun h1 0) 0)
 
@@ -357,12 +362,12 @@ noncomputable def toProjectivization :
     PGL(Fin (n + 1), 𝕜) → ℙ 𝕜 (Fin (n * n + 2 * n + 1) → 𝕜) :=
   Quotient.lift
     (fun g : GL (Fin (n + 1)) 𝕜 ↦
-      Projectivization.mk 𝕜 (matFlattenEquiv n 𝕜 g.1) (matFlattenEquiv_gl_ne_zero g))
+      Projectivization.mk 𝕜 (matFlattenEquiv n 𝕜 g.val) (matFlattenEquiv_gl_ne_zero g))
     (fun g₁ g₂ h ↦ by
       obtain ⟨u, hu⟩ := mk_eq_mk_iff.mp (Quotient.sound h)
       rw [Projectivization.mk_eq_mk_iff]
       refine ⟨u⁻¹, ?_⟩
-      have hval : u⁻¹.1 • g₂.1 = g₁.1 := by
+      have hval : u⁻¹.val • g₂.val = g₁.val := by
         rw [← hu, Units.val_mul, GeneralLinearGroup.coe_scalar]
         ext i j; simp [Matrix.scalar_apply, mul_comm]
       rw [Units.smul_def, ← map_smul, hval])
@@ -371,7 +376,7 @@ noncomputable def toProjectivization :
 @[simp]
 theorem toProjectivization_mk (g : GL (Fin (n + 1)) 𝕜) :
     toProjectivization (mk g) =
-      Projectivization.mk 𝕜 (matFlattenEquiv n 𝕜 g.1) (matFlattenEquiv_gl_ne_zero g) := by rfl
+      Projectivization.mk 𝕜 (matFlattenEquiv n 𝕜 g.val) (matFlattenEquiv_gl_ne_zero g) := by rfl
 
 /-- `toProjectivization` is injective: two invertible matrices span the same line iff they
 differ by a nonzero scalar matrix. -/
@@ -383,7 +388,7 @@ theorem toProjectivization_injective :
   rw [toProjectivization_mk, toProjectivization_mk, Projectivization.mk_eq_mk_iff] at h
   obtain ⟨u, hu⟩ := h
   rw [Units.smul_def, ← map_smul] at hu
-  have hmat : u.1 • g₂.1 = g₁.1 := (matFlattenEquiv n 𝕜).injective hu
+  have hmat : u.val • g₂.val = g₁.val := (matFlattenEquiv n 𝕜).injective hu
   rw [mk_eq_mk_iff]
   refine ⟨u⁻¹, Units.ext ?_⟩
   rw [Units.val_mul, GeneralLinearGroup.coe_scalar, ← hmat]
@@ -412,9 +417,9 @@ theorem range_toProjectivization :
     induction x using induction_on with | mk g =>
     rw [toProjectivization_mk, Projectivization.mk_eq_mk_iff] at hx
     obtain ⟨u, hu⟩ := hx
-    have hmat : u.1 • (matFlattenEquiv n 𝕜).symm v = g.1 :=
+    have hmat : u.val • (matFlattenEquiv n 𝕜).symm v = g.val :=
       (matFlattenEquiv n 𝕜).injective (by simpa [Units.smul_def, map_smul] using hu)
-    have hdet : (u.1 ^ (n + 1)) * ((matFlattenEquiv n 𝕜).symm v).det = g.1.det := by
+    have hdet : (u.val ^ (n + 1)) * ((matFlattenEquiv n 𝕜).symm v).det = g.val.det := by
       simpa [Matrix.det_smul, Fintype.card_fin] using congrArg Matrix.det hmat
     intro h0; rw [h0, mul_zero] at hdet; exact g.det_ne_zero hdet.symm
   · intro hdet
@@ -466,13 +471,13 @@ theorem isOpen_range_toProjectivization :
   rw [range_toProjectivization, ← Projectivization.isQuotientMap_mk'.isOpen_preimage]
   have hpre : Projectivization.mk' 𝕜 ⁻¹' {p | ((matFlattenEquiv n 𝕜).symm p.rep).det ≠ 0} =
       {v : {v : Fin (n * n + 2 * n + 1) → 𝕜 // v ≠ 0} |
-        ((matFlattenEquiv n 𝕜).symm v.1).det ≠ 0} := by
+        ((matFlattenEquiv n 𝕜).symm v.val).det ≠ 0} := by
     ext v
     rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Projectivization.mk'_eq_mk]
-    exact det_symm_matFlattenEquiv_rep_mk_ne_zero_iff v.2
+    exact det_symm_matFlattenEquiv_rep_mk_ne_zero_iff v.property
   rw [hpre]
   exact isOpen_compl_singleton.preimage
-    ((continuous_matFlattenEquiv_symm.comp continuous_subtype_val).matrix_det)
+    ((continuous_matFlattenEquiv_symm.comp continuous_subtypeVal).matrix_det)
 
 /-- The canonical projection `GL (Fin (n + 1)) 𝕜 → PGL(Fin (n + 1), 𝕜)` is an open quotient
 map. -/
@@ -507,17 +512,17 @@ theorem isOpenMap_toProjectivization :
       obtain ⟨u, hu⟩ := hx
       let g' : GL (Fin (n + 1)) 𝕜 := g * GeneralLinearGroup.scalar (Fin (n + 1)) u⁻¹
       have hg' : mk g' = mk g := by simp [g']
-      have hg'v : matFlattenEquiv n 𝕜 g'.1 = v := by
-        have hval : g'.1 = u⁻¹.1 • g.1 := by
+      have hg'v : matFlattenEquiv n 𝕜 g'.val = v := by
+        have hval : g'.val = u⁻¹.val • g.val := by
           simp only [g', Units.val_mul, GeneralLinearGroup.coe_scalar]
           ext i j; simp [Matrix.scalar_apply, mul_comm]
         rw [hval, map_smul, ← hu, Units.smul_def, Units.val_inv_eq_inv_val,
           inv_smul_smul₀ u.ne_zero]
-      exact ⟨g'.1, ⟨g', by rwa [hg'], rfl⟩, hg'v⟩
+      exact ⟨g'.val, ⟨g', by rwa [hg'], rfl⟩, hg'v⟩
     · rintro ⟨A, ⟨g, hgU, rfl⟩, hgv⟩
       refine ⟨mk g, hgU, ?_⟩
       rw [toProjectivization_mk]
-      have hgv' : matFlattenEquiv n 𝕜 g.1 = v := hgv
+      have hgv' : matFlattenEquiv n 𝕜 g.val = v := hgv
       exact (Projectivization.mk_eq_mk_iff 𝕜 _ _ _ _).mpr ⟨1, by simp [hgv']⟩
   rw [hpre]
   have hopen_gl : IsOpen (mk ⁻¹' U) := hU.preimage isOpenQuotientMap_mk.continuous
@@ -527,7 +532,7 @@ theorem isOpenMap_toProjectivization :
       Matrix.linftyOpCompleteSpace
     exact Units.isOpenEmbedding_val.isOpenMap _ hopen_gl
   exact ((matFlattenHomeomorph (n := n) (𝕜 := 𝕜)).isOpenMap _ hopen_val).preimage
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- `toProjectivization` is an open topological embedding of `PGL(Fin (n + 1), 𝕜)` into
 `ℙ 𝕜 (Fin (n * n + 2 * n + 1) → 𝕜)`. -/
@@ -606,7 +611,7 @@ theorem contMDiff_toProjectivization (r : ℕ∞ω) :
       Subtype.val ∘ toProjectivizationDiffeomorph (n := n) (𝕜 := 𝕜) r := by
     ext x; exact (coe_toProjectivizationDiffeomorph r x).symm
   rw [h]
-  exact contMDiff_subtype_val.comp (toProjectivizationDiffeomorph r).contMDiff
+  exact contMDiff_subtypeVal.comp (toProjectivizationDiffeomorph r).contMDiff
 
 /-- A map into `PGL(Fin (n + 1), 𝕜)` is `C^r` at a point iff its composition with
 `toProjectivization` is `C^r` at that point. -/
@@ -684,19 +689,19 @@ theorem contMDiff_mk (r : ℕ∞ω) :
       (mk : GL (Fin (n + 1)) 𝕜 → PGL(Fin (n + 1), 𝕜)) := by
   rw [contMDiff_iff_comp_toProjectivization]
   intro g₀
-  obtain ⟨i, hi⟩ : ∃ i, matFlattenEquiv n 𝕜 g₀.1 i ≠ 0 :=
+  obtain ⟨i, hi⟩ : ∃ i, matFlattenEquiv n 𝕜 g₀.val i ≠ 0 :=
     Function.ne_iff.mp (matFlattenEquiv_gl_ne_zero g₀)
   let F : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜 → Fin (n * n + 2 * n) → 𝕜 :=
     fun A k ↦ matFlattenEquiv n 𝕜 A (i.succAbove k) / matFlattenEquiv n 𝕜 A i
-  have hF : ContDiffAt 𝕜 r F g₀.1 := contDiffAt_pi.mpr fun k ↦
+  have hF : ContDiffAt 𝕜 r F g₀.val := contDiffAt_pi.mpr fun k ↦
     (contDiff_pi.mp (contDiff_matFlattenEquiv r) (i.succAbove k)).contDiffAt.div
       (contDiff_pi.mp (contDiff_matFlattenEquiv r) i).contDiffAt hi
   have hchart : ContMDiffAt 𝓘(𝕜, Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)
       𝓘(𝕜, Fin (n * n + 2 * n) → 𝕜) r
-      (fun g : GL (Fin (n + 1)) 𝕜 ↦ (Projectivization.affineChart i).symm (F g.1)) g₀ :=
+      (fun g : GL (Fin (n + 1)) 𝕜 ↦ (Projectivization.affineChart i).symm (F g.val)) g₀ :=
     (Projectivization.contMDiff_affineChart_symm i r).contMDiffAt.comp g₀
       (hF.contMDiffAt.comp g₀ (Units.contMDiff_val g₀))
-  have hopen : IsOpen {g : GL (Fin (n + 1)) 𝕜 | matFlattenEquiv n 𝕜 g.1 i ≠ 0} :=
+  have hopen : IsOpen {g : GL (Fin (n + 1)) 𝕜 | matFlattenEquiv n 𝕜 g.val i ≠ 0} :=
     isOpen_compl_singleton.preimage
       (((continuous_apply i).comp continuous_matFlattenEquiv).comp Units.continuous_val)
   refine hchart.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem (hopen.mem_nhds hi) fun g hg ↦ ?_)

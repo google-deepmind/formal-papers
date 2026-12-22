@@ -51,6 +51,11 @@ Lebedeva--Petrunin--Zolotov and Lebedeva--Petrunin:
   `SimpleGraph.meetsComparison_of_subsingleton_verts`,
   `SimpleGraph.meetsComparison_of_subsingleton`, `SimpleGraph.MeetsComparison.induce`.
 * `SimpleGraph.meetsComparison_iff_forall_connectedComponent`.
+
+## References
+
+* Nina Lebedeva, Anton Petrunin, *Graph comparison meets Alexandrov*, arXiv:2212.08016 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ the induced subgraph `G.induce s`. -/
 theorem IsComparisonModel.induce {V X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     {G : SimpleGraph V} {x : V → X} {y : V → Y} (h : G.IsComparisonModel x y) (s : Set V) :
     (G.induce s).IsComparisonModel (x ∘ Subtype.val) (y ∘ Subtype.val) :=
-  ⟨fun u v hadj ↦ h.1 u.1 v.1 hadj, fun u v hnadj ↦ h.2 u.1 v.1 hnadj⟩
+  ⟨fun u v hadj ↦ h.1 u.val v.val hadj, fun u v hnadj ↦ h.2 u.val v.val hnadj⟩
 
 /-- A pseudometric space $X$ meets the **$G$-comparison** if every vertex configuration
 $x : V \to X$ admits a comparison model $y : V \to \ell^2(\mathbb{N}, \mathbb{R})$ in the real

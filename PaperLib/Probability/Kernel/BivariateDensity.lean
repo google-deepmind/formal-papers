@@ -1,8 +1,10 @@
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Planar Bivariate Joint Densities and Shear Convolutions
@@ -100,8 +102,8 @@ theorem HasBivariatePDF.hasLaw_prod (h : HasBivariatePDF X Y P f) :
 probability density with respect to planar Lebesgue measure (`MeasureTheory.HasPDF`). -/
 theorem HasBivariatePDF.hasPDF_prod (h : HasBivariatePDF X Y P f) :
     HasPDF (fun ω ↦ (X ω, Y ω)) P (volume : Measure (ℝ × ℝ)) :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity h.measurable_ofReal_uncurry.aemeasurable
-    h.hasLaw_prod
+  hasPDF_of_map_eq_withDensity (h.measurable_left.prodMk h.measurable_right).aemeasurable _
+    h.measurable_ofReal_uncurry.aemeasurable h.map_eq_withDensity
 
 /-- `ProbabilityTheory.unitSquareMeasure` is the planar Lebesgue measure restricted to the unit
 square $[0, 1]^2 \subseteq \mathbb{R}^2$. -/
@@ -198,7 +200,7 @@ theorem HasBivariatePDF.swap (h : HasBivariatePDF X Y P f) :
 is Bochner integrable over $\mathbb{R} \times \mathbb{R}$. -/
 theorem HasBivariatePDF.integrable_uncurry [IsFiniteMeasure P] (h : HasBivariatePDF X Y P f) :
     Integrable (Function.uncurry f) (volume : Measure (ℝ × ℝ)) :=
-  TauCeti.Probability.integrable_of_eq_withDensity h.map_eq_withDensity
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity h.map_eq_withDensity
     h.measurable_uncurry.aemeasurable (ae_of_all _ fun p ↦ h.nonneg p.1 p.2)
 
 /-- Under `ProbabilityTheory.HasBivariatePDF` on a finite measure space, for Lebesgue-almost
@@ -351,7 +353,7 @@ theorem HasBivariatePDF.integrable_mul_iff
   have hmeas_XY : Measurable (fun ω ↦ (X ω, Y ω)) := h.measurable_left.prodMk h.measurable_right
   have hcomp : (fun ω ↦ φ (X ω) (Y ω)) = Function.uncurry φ ∘ fun ω ↦ (X ω, Y ω) := rfl
   rw [hcomp, ← integrable_map_measure hφ.aestronglyMeasurable hmeas_XY.aemeasurable,
-    h.map_eq_withDensity, TauCeti.Probability.integrable_withDensity_ofReal_iff
+    h.map_eq_withDensity, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (ρ := fun p : ℝ × ℝ ↦ f p.1 p.2) h.measurable_uncurry.aemeasurable
       (ae_of_all _ fun p ↦ h.nonneg p.1 p.2)]
   exact integrable_congr (ae_of_all _ fun p ↦ mul_comm (f p.1 p.2) (φ p.1 p.2))
@@ -368,7 +370,7 @@ theorem HasBivariatePDF.integral_comp_eq
   have h1 : ∫ ω, φ (X ω) (Y ω) ∂P =
       ∫ p : ℝ × ℝ, Function.uncurry φ p ∂(Measure.map (fun ω ↦ (X ω, Y ω)) P) :=
     (integral_map hmeas_XY.aemeasurable hφ.aestronglyMeasurable).symm
-  rw [h1, h.map_eq_withDensity, TauCeti.Probability.integral_withDensity_ofReal
+  rw [h1, h.map_eq_withDensity, TauCeti.MeasureTheory.integral_withDensity_ofReal
     (ρ := fun p : ℝ × ℝ ↦ f p.1 p.2) h.measurable_uncurry.aemeasurable
     (ae_of_all _ fun p ↦ h.nonneg p.1 p.2)]
   have hsmul : (fun p : ℝ × ℝ ↦ f p.1 p.2 • Function.uncurry φ p) =

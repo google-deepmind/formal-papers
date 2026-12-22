@@ -66,6 +66,11 @@ unconditional separation witnesses and implications under standard Lean axioms:
 - `PaperLib.SteinerTriple.not_embeds_gridHypergraph_three_fanoBlocks`,
   `PaperLib.SteinerTriple.embeds_gridHypergraph_three_boseBlocks_one`,
   `PaperLib.SteinerTriple.exists_nontrivial_embeds_gridHypergraph_three_and_not`
+
+## References
+
+* Jozsef Solymosi, *On the Turán number of the $G_{3\times 3}$ in linear hypergraphs*,
+  arXiv:2504.16973 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

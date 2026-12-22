@@ -35,6 +35,11 @@ Cauchy-product transfers against holomorphic prefactors `g`.
   `Combinatorics.Analytic.isEquivalent_coeff_log_pow`,
   `Combinatorics.Analytic.exists_logarithmicSingularity_coeff_witness`,
   `Combinatorics.Analytic.logarithmicSingularity_alpha_zero_witness`.
+
+## References
+
+* Torin Greenwood, Tristan Larson, *Asymptotics of bivariate algebraico-logarithmic generating
+  functions*, arXiv:2405.08133 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,8 +142,7 @@ private lemma norm_sub_natCast_cpow_sub_le {B : ℝ} (hB : 0 ≤ B) {n k : ℕ} 
     rw [Nat.cast_sub hkn]; field_simp
   have hsub_pow : ((n - k : ℕ) : ℂ) ^ s - (n : ℂ) ^ s =
       (n : ℂ) ^ s * (((1 - (k : ℝ) / (n : ℝ) : ℝ) : ℂ) ^ s - 1) := by
-    rw [← Complex.ofReal_natCast, hnk_real, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg
-      hn_pos.le (sub_nonneg.mpr ((div_le_one hn_pos).mpr (by exact_mod_cast hkn)))]
+    rw [← Complex.ofReal_natCast, hnk_real, Complex.ofReal_mul, Complex.ofReal_mul_cpow hn_pos.le]
     push_cast; ring
   have hbd := norm_one_sub_ofReal_cpow_sub_one_le (u := (k : ℝ) / (n : ℝ)) hB (by positivity)
     ((div_le_div_iff₀ hn_pos zero_lt_two).mpr (by exact_mod_cast (by omega : k * 2 ≤ 1 * n))) hs
@@ -158,7 +162,7 @@ private lemma abs_exp_neg_sub_one_sub_div_pow_le {x : ℝ} {n : ℕ} (hx : 0 < x
     have h1u : 0 < 1 - x / (n : ℝ) := by linarith
     have hlog := (neg_two_mul_le_log_one_sub (by positivity) hux).1
     have hpow_ge : Real.exp (-x) * (1 - 2 * x ^ 2 / (n : ℝ)) ≤ (1 - x / (n : ℝ)) ^ n := by
-      rw [← Real.exp_log h1u, ← Real.exp_nat_mul]
+      rw [← Real.exp_log h1u, ← Real.exp_natCast_mul]
       calc _ ≤ Real.exp (-x) * Real.exp (-(2 * x ^ 2 / (n : ℝ))) := by
             gcongr; linarith [Real.add_one_le_exp (-(2 * x ^ 2 / (n : ℝ)))]
         _ = Real.exp (-x - 2 * x ^ 2 / (n : ℝ)) := by rw [← Real.exp_add]; ring_nf
@@ -383,7 +387,7 @@ private lemma shifted_fac_ratio_bounds {n K : ℕ} (hK1 : 1 ≤ K) (hn2K : 2 * K
       calc _ ≤ ∏ _i ∈ Finset.Ico (n - K) n, Real.exp (2 * (K : ℝ) / (n : ℝ)) :=
             Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) hfac_i
         _ = Real.exp (2 * (K : ℝ) ^ 2 / (n : ℝ)) := by
-            rw [Finset.prod_const, hcard, ← Real.exp_nat_mul]; congr 1; ring
+            rw [Finset.prod_const, hcard, ← Real.exp_natCast_mul]; congr 1; ring
     have hK2_nn : 0 ≤ 2 * (K : ℝ) ^ 2 / (n : ℝ) := by positivity
     have hexp_sub := Real.abs_exp_sub_one_le (by
       rwa [abs_of_nonneg hK2_nn, div_le_one hn_pos] : |2 * (K : ℝ) ^ 2 / n| ≤ 1)
@@ -491,11 +495,9 @@ theorem norm_multichoose_sub_cpow_mul_inv_gamma_le {R : ℝ} (hR : 0 < R) :
       (n : ℂ) ^ (t - 1) * ((Q₁ : ℂ) * Q₂ - 1) := by
     have hnk_real : ((n - K : ℕ) : ℝ) = (n : ℝ) * (1 - (K : ℝ) / (n : ℝ)) := by
       rw [Nat.cast_sub hKn]; field_simp
-    have h1m_pos : (0 : ℝ) < 1 - (K : ℝ) / (n : ℝ) := by
-      rw [sub_pos, div_lt_one hn_pos]; exact_mod_cast (by omega : K < n)
     have hcpow_split : ((n - K : ℕ) : ℂ) ^ (w - 1) = (n : ℂ) ^ (w - 1) * Q₂ := by
       rw [← Complex.ofReal_natCast, hnk_real, Complex.ofReal_mul,
-        Complex.mul_cpow_ofReal_nonneg hn_pos.le h1m_pos.le]; simp [Q₂]
+        Complex.ofReal_mul_cpow hn_pos.le]; simp [Q₂]
     have hnK_eq : (n : ℂ) ^ (w - 1) = (n : ℂ) ^ (t - 1) * ((n : ℝ) ^ K : ℂ) := by
       rw [show w - 1 = (t - 1) + (K : ℂ) by simp [w]; ring,
         Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr (by omega)), Complex.cpow_natCast]; norm_cast
@@ -803,7 +805,7 @@ private theorem tendsto_pow_mul_pow_div_two_zero (K : ℕ) {q : ℝ} (hq0 : 0 < 
       exact_mod_cast (by omega : n ≤ 2 * (n / 2) + 1)
     have hq_le : q ^ (n / 2) ≤ q⁻¹ * Real.exp (-(-Real.log q / 2) * (n : ℝ)) := by
       rw [show q ^ (n / 2) = Real.exp (((n / 2 : ℕ) : ℝ) * Real.log q) by
-          rw [Real.exp_nat_mul, Real.exp_log hq0],
+          rw [Real.exp_natCast_mul, Real.exp_log hq0],
         show q⁻¹ * Real.exp (-(-Real.log q / 2) * (n : ℝ)) =
             Real.exp (((n : ℝ) / 2 - 1) * Real.log q) by
           rw [show q⁻¹ = Real.exp (-Real.log q) by rw [Real.exp_neg, Real.exp_log hq0],

@@ -83,6 +83,9 @@ Bertsimas--Sim budgeted polytopes and budgeted uncertainty sets over arbitrary f
   Programming 98 (2003), 49--71, DOI:10.1007/s10107-003-0396-4.
 - D. Bertsimas and M. Sim, *The Price of Robustness*, Operations Research 52 (2004), 35--53,
   DOI:10.1287/opre.1030.0065.
+* Ke Shang, Felix T. S. Chan, Stephen Karungaru, Kenji Terada, Zuren Feng, et al., *Two-stage
+  robust optimization for orienteering problem with stochastic weights*, arXiv:1701.00090 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

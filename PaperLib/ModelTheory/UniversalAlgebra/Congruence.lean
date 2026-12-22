@@ -369,9 +369,9 @@ theorem mem_conGenSet_iff_exists_finset {R : Set (M × M)} {x y : M} :
     conGenSet (L := L) R x y ↔
       ∃ F : Finset (M × M), (↑F : Set (M × M)) ⊆ R ∧ conGenSet (L := L) (↑F) x y := by
   refine ⟨fun hxy ↦ ?_, fun ⟨_, hFR, hxy⟩ ↦ conGenSet_mono hFR hxy⟩
-  have hle : conGenSet (L := L) R ≤ ⨆ p : R, principal (L := L) p.1.1 p.1.2 :=
+  have hle : conGenSet (L := L) R ≤ ⨆ p : R, principal (L := L) p.val.1 p.val.2 :=
     conGenSet_le_iff.mpr fun p hp ↦
-      le_iSup (fun q : R ↦ principal (L := L) q.1.1 q.1.2) ⟨p, hp⟩ (self_principal p.1 p.2)
+      le_iSup (fun q : R ↦ principal (L := L) q.val.1 q.val.2) ⟨p, hp⟩ (self_principal p.1 p.2)
   obtain ⟨s, hs⟩ := (isCompactElement_principal (L := L) x y).exists_finset_of_le_iSup _
     ((principal_le_iff.mpr hxy).trans hle)
   refine ⟨s.map (.subtype _), fun p hp ↦ ?_,
@@ -395,8 +395,8 @@ finite set of pairs. -/
 theorem isCompactElement_iff_exists_finset {c : L.Congruence M} :
     IsCompactElement c ↔ ∃ F : Finset (M × M), conGenSet (L := L) (↑F) = c := by
   refine ⟨fun hc ↦ ?_, fun ⟨F, hF⟩ ↦ hF ▸ isCompactElement_conGenSet_of_finite F.finite_toSet⟩
-  have hle : c ≤ ⨆ p : {p : M × M // c p.1 p.2}, principal (L := L) p.1.1 p.1.2 := fun x y hxy ↦
-    le_iSup (fun p : {p : M × M // c p.1 p.2} ↦ principal (L := L) p.1.1 p.1.2)
+  have hle : c ≤ ⨆ p : {p : M × M // c p.1 p.2}, principal (L := L) p.val.1 p.val.2 := fun x y hxy ↦
+    le_iSup (fun p : {p : M × M // c p.1 p.2} ↦ principal (L := L) p.val.1 p.val.2)
       ⟨(x, y), hxy⟩ (self_principal x y)
   obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup _ hle
   refine ⟨s.map (.subtype _), le_antisymm (conGenSet_le_iff.mpr fun p hp ↦ ?_)
@@ -661,21 +661,23 @@ variable (N) in
 /-- Bundled universal property of `c.Quotient`: homomorphisms `c.Quotient →[L] N` correspond
 bijectively via precomposition with `c.quotMk` to homomorphisms `φ : M →[L] N` with `c ≤ ker φ`. -/
 def liftEquiv (c : L.Congruence M) : {φ : M →[L] N // c ≤ ker φ} ≃ (c.Quotient →[L] N) where
-  toFun φ := c.lift φ.1 φ.2
+  toFun φ := c.lift φ.val φ.property
   invFun ψ := ⟨ψ.comp c.quotMk, fun _ _ hxy ↦ by simp [toQuotient_eq_iff.mpr hxy]⟩
-  left_inv φ := Subtype.ext (c.lift_comp_quotMk φ.1 φ.2)
+  left_inv φ := Subtype.ext (c.lift_comp_quotMk φ.val φ.property)
   right_inv ψ := (lift_unique _ rfl).symm
 
 variable (N) in
 /-- Definitional unfolding of the universal quotient equivalence `c.liftEquiv N`. -/
 theorem liftEquiv_def (c : L.Congruence M) :
-    c.liftEquiv N = ⟨fun φ ↦ c.lift φ.1 φ.2,
+    c.liftEquiv N = ⟨fun φ ↦ c.lift φ.val φ.property,
       fun ψ ↦ ⟨ψ.comp c.quotMk, fun _ _ hxy ↦ by simp [toQuotient_eq_iff.mpr hxy]⟩,
-      fun φ ↦ Subtype.ext (c.lift_comp_quotMk φ.1 φ.2), fun ψ ↦ (lift_unique _ rfl).symm⟩ := rfl
+      fun φ ↦ Subtype.ext (c.lift_comp_quotMk φ.val φ.property), fun ψ ↦
+        (lift_unique _ rfl).symm⟩ :=
+        rfl
 
 /-- Forward map of `c.liftEquiv N` sends `φ` to `c.lift φ.1 φ.2`. -/
 @[simp] theorem liftEquiv_apply (c : L.Congruence M) (φ : {φ : M →[L] N // c ≤ ker φ}) :
-    c.liftEquiv N φ = c.lift φ.1 φ.2 := rfl
+    c.liftEquiv N φ = c.lift φ.val φ.property := rfl
 
 /-- Inverse map of `c.liftEquiv N` sends `ψ` to `ψ.comp c.quotMk`. -/
 @[simp] theorem liftEquiv_symm_apply (c : L.Congruence M) (ψ : c.Quotient →[L] N) :
@@ -922,14 +924,14 @@ noncomputable def secondIsoRange [L.IsAlgebraic] (c : L.Congruence M) (S : L.Sub
     (c.restrict S).Quotient ≃[L] S.map c.quotMk where
   toEquiv := _root_.Equiv.ofBijective
     ((c.restrict S).lift
-      ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.1, s.2, rfl⟩)
+      ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.val, s.property, rfl⟩)
       fun _ _ hxy ↦ Subtype.ext (toQuotient_eq_iff.mpr hxy))
     ⟨(injective_lift_iff _).mpr
       (ext fun _ _ ↦ ⟨fun h ↦ Subtype.ext (toQuotient_eq_iff.mpr h),
         fun h ↦ c.toQuotient_eq_iff.mp (congrArg Subtype.val h)⟩),
      fun ⟨_, s, hs, hsq⟩ ↦ ⟨(c.restrict S).toQuotient ⟨s, hs⟩, Subtype.ext hsq⟩⟩
   map_fun' := ((c.restrict S).lift
-    ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.1, s.2, rfl⟩)
+    ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.val, s.property, rfl⟩)
     fun _ _ hxy ↦ Subtype.ext (toQuotient_eq_iff.mpr hxy)).map_fun'
   map_rel' {_} r := isEmptyElim r
 
@@ -938,7 +940,7 @@ theorem secondIsoRange_def [L.IsAlgebraic] (c : L.Congruence M) (S : L.Substruct
     (q : (c.restrict S).Quotient) :
     secondIsoRange c S q =
       (c.restrict S).lift
-        ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.1, s.2, rfl⟩)
+        ((c.quotMk.domRestrict S).codRestrict (S.map c.quotMk) fun s ↦ ⟨s.val, s.property, rfl⟩)
         (fun _ _ hxy ↦ Subtype.ext (toQuotient_eq_iff.mpr hxy)) q := rfl
 
 /-- Evaluating `secondIsoRange c S` on `(c.restrict S).toQuotient s` gives `c.toQuotient s`. -/
@@ -957,27 +959,28 @@ theorem coe_secondIsoRange_quotMk [L.IsAlgebraic] (c : L.Congruence M)
 noncomputable def secondIso [L.IsAlgebraic] (c : L.Congruence M) (S : L.Substructure M) :
     (c.restrict S).Quotient ≃[L] (c.restrict (c.saturate S)).Quotient :=
   let mapCongr : S.map c.quotMk ≃[L] (c.saturate S).map c.quotMk :=
-    ⟨⟨fun y ↦ ⟨y.1, (c.map_quotMk_saturate S).symm ▸ y.2⟩,
-      fun y ↦ ⟨y.1, (c.map_quotMk_saturate S) ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+    ⟨⟨fun y ↦ ⟨y.val, (c.map_quotMk_saturate S).symm ▸ y.property⟩,
+      fun y ↦ ⟨y.val, (c.map_quotMk_saturate S) ▸ y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
       fun _ _ ↦ rfl, fun _ _ ↦ Iff.rfl⟩
   ((secondIsoRange c (c.saturate S)).symm.comp mapCongr).comp (secondIsoRange c S)
 
 /-- `secondIso c S` sends `(c.restrict S).toQuotient s` to the class of `s` in `c.saturate S`. -/
 @[simp] theorem secondIso_toQuotient [L.IsAlgebraic] (c : L.Congruence M) (S : L.Substructure M)
     (s : S) : secondIso c S ((c.restrict S).toQuotient s) =
-      (c.restrict (c.saturate S)).toQuotient ⟨s.1, c.le_saturate S s.2⟩ := by
+      (c.restrict (c.saturate S)).toQuotient ⟨s.val, c.le_saturate S s.property⟩ := by
   apply (secondIsoRange c (c.saturate S)).injective; apply Subtype.ext
   change (secondIsoRange c (c.saturate S)
     ((secondIsoRange c (c.saturate S)).symm
       ⟨(secondIsoRange c S ((c.restrict S).toQuotient s) : c.Quotient), _⟩) : c.Quotient) =
     (secondIsoRange c (c.saturate S)
-      ((c.restrict (c.saturate S)).toQuotient ⟨s.1, c.le_saturate S s.2⟩) : c.Quotient)
+      ((c.restrict (c.saturate S)).toQuotient ⟨s.val, c.le_saturate S s.property⟩) : c.Quotient)
   rw [Equiv.apply_symm_apply]; rfl
 
 /-- `secondIso c S` sends `(c.restrict S).quotMk s` to the class of `s` in `c.saturate S`. -/
 theorem secondIso_quotMk [L.IsAlgebraic] (c : L.Congruence M) (S : L.Substructure M) (s : S) :
     secondIso c S ((c.restrict S).quotMk s) =
-      (c.restrict (c.saturate S)).quotMk ⟨s.1, c.le_saturate S s.2⟩ := secondIso_toQuotient c S s
+      (c.restrict (c.saturate S)).quotMk ⟨s.val, c.le_saturate S s.property⟩ :=
+        secondIso_toQuotient c S s
 
 /-- Quotient congruence `d / c` on `c.Quotient` induced by `c ≤ d`, defined as the kernel of the
 descended quotient map `c.Quotient →[L] d.Quotient`. -/
@@ -1056,10 +1059,10 @@ theorem quotientQuotientEquiv_symm_quotMk {c d : L.Congruence M} (h : c ≤ d) (
 and `η ↦ η.comap c.quotMk`. -/
 def correspondence (c : L.Congruence M) :
     {d : L.Congruence M // c ≤ d} ≃o L.Congruence c.Quotient where
-  toFun d := quotCongruence d.2
+  toFun d := quotCongruence d.property
   invFun η := ⟨η.comap c.quotMk, fun x _ hxy ↦ by
     change η (c.quotMk x) (c.quotMk _); rw [quotMk_eq_iff.mpr hxy]; exact η.refl _⟩
-  left_inv d := by ext x y; exact quotCongruence_quotMk d.2 x y
+  left_inv d := by ext x y; exact quotCongruence_quotMk d.property x y
   right_inv η := by
     ext q₁ q₂
     induction q₁ using Congruence.induction_on with | h x
@@ -1067,16 +1070,17 @@ def correspondence (c : L.Congruence M) :
     exact quotCongruence_toQuotient _ x y
   map_rel_iff' {d₁ d₂} :=
     ⟨fun h x y hxy ↦
-      (quotCongruence_quotMk d₂.2 x y).mp (h ((quotCongruence_quotMk d₁.2 x y).mpr hxy)),
+      (quotCongruence_quotMk d₂.property x y).mp (h
+        ((quotCongruence_quotMk d₁.property x y).mpr hxy)),
      fun h q₁ q₂ hq ↦ by
       induction q₁ using Congruence.induction_on with | h x
       induction q₂ using Congruence.induction_on with | h y
-      exact (quotCongruence_toQuotient d₂.2 x y).mpr
-        (h ((quotCongruence_toQuotient d₁.2 x y).mp hq))⟩
+      exact (quotCongruence_toQuotient d₂.property x y).mpr
+        (h ((quotCongruence_toQuotient d₁.property x y).mp hq))⟩
 
 /-- Forward map of `correspondence c` sends `d` (with `c ≤ d`) to `quotCongruence d.2`. -/
 @[simp, grind =] theorem correspondence_apply (c : L.Congruence M)
-    (d : {d : L.Congruence M // c ≤ d}) : correspondence c d = quotCongruence d.2 := rfl
+    (d : {d : L.Congruence M // c ≤ d}) : correspondence c d = quotCongruence d.property := rfl
 
 /-- Inverse map of `correspondence c` pulls `η` back along `c.quotMk`. -/
 @[simp, grind =] theorem correspondence_symm_apply_coe (c : L.Congruence M)

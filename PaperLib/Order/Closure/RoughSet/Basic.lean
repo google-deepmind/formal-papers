@@ -64,6 +64,9 @@ Mathlib's canonical equivalence-relation carrier `Setoid U`:
 
 - Z. Pawlak, *Rough sets*, International Journal of Computer and Information Sciences **11**(5)
   (1982), 341–356, DOI `10.1007/bf01001956`.
+* José Luis Castiglioni, Rodolfo C. Ertola-Biraben, *Rough sets semantics for the three-valued
+  extension of first-order Priest's da Costa logic*, arXiv:2505.09302 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

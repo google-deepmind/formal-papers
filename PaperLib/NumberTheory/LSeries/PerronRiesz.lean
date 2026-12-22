@@ -21,6 +21,7 @@ import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -313,7 +314,6 @@ private theorem vertical_shift_eq_sum_residue {b c T₀ : ℝ} (hbc : b < c) (hT
     {U : Set ℂ} (hU : IsOpen U) (hstrip : {s : ℂ | b ≤ s.re ∧ s.re ≤ c} ⊆ U)
     {S : Finset ℂ} (hS : ∀ ρ ∈ S, b < ρ.re ∧ ρ.re < c ∧ |ρ.im| < T₀)
     {F : ℂ → ℂ} (hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)))
-    (hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ)
     (hb_int : Integrable (fun t : ℝ ↦ F ((b : ℂ) + (t : ℂ) * Complex.I)))
     (hc_int : Integrable (fun t : ℝ ↦ F ((c : ℂ) + (t : ℂ) * Complex.I)))
     (hbot : Tendsto (fun T : ℝ ↦ ∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * Complex.I))
@@ -352,17 +352,17 @@ private theorem vertical_shift_eq_sum_residue {b c T₀ : ℝ} (hbc : b < c) (hT
         ⟨hrectU ((Complex.isClosed_rectangle z w).frontier_subset hs),
           fun hsS ↦ hS_not_frontier s (Finset.mem_coe.mp hsS) hs⟩
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-      hU hF_diff (fun ρ hρ _ ↦ hF_mero ρ hρ) (Complex.isPiecewiseC1On_rectBoundary z w)
+      hU hF_diff (Complex.isPiecewiseC1On_rectBoundary z w).absolutelyContinuousOnInterval
       (fun t _ ↦ hrectU (Complex.rectBoundary_mem_rectangle t))
       ((Complex.rectBoundary_zero z w).trans (Complex.rectBoundary_four z w).symm)
       (fun t _ htS ↦ hS_not_frontier _ (Finset.mem_coe.mp htS)
         (Complex.rectBoundary_mem_frontier t))
       (TauCeti.Contour.isNullHomologous_rectBoundary hrectU)
     have hsum_wind :
-        (∑ ρ ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z w) 0 4 ρ *
+        (∑ ρ ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z w) 0 4 ρ •
             TauCeti.Contour.residue F ρ) = ∑ ρ ∈ S, TauCeti.Contour.residue F ρ :=
       Finset.sum_congr rfl fun ρ hρ ↦ by
-        rw [TauCeti.Contour.windingNumber_rectBoundary_eq_one (hS_rect ρ hρ), one_mul]
+        rw [TauCeti.Contour.windingNumber_rectBoundary_eq_one (hS_rect ρ hρ), one_smul]
     rw [Complex.integral_rectBoundary hF_cont, hsum_wind] at hres_thm
     simp only [hz_re, hz_im, hw_re, hw_im, smul_eq_mul] at hres_thm
     set Vc : ℂ := ∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * Complex.I)
@@ -574,7 +574,7 @@ theorem rieszKernel_eq {r : ℕ} (hr : 1 ≤ r) {c u : ℝ} (hc : 0 < c) (hu : 0
         integrable_cpow_div_rieszDenom hr hu (fun j hj ↦ by
           have hj_le : (j : ℝ) ≤ (r : ℝ) := Nat.cast_le.mpr hj; linarith)
       have hvs := vertical_shift_eq_sum_residue hRc le_rfl isOpen_univ
-        (fun _ _ ↦ Set.mem_univ _) hS_in hf_diff (fun ρ _ ↦ hf_mero ρ) hb_int hc_int
+        (fun _ _ ↦ Set.mem_univ _) hS_in hf_diff hb_int hc_int
         (by simpa [f] using horizontal_cpow_div_rieszDenom_tendsto hRc hu (-1) (by norm_num))
         (by simpa [f] using horizontal_cpow_div_rieszDenom_tendsto hRc hu 1 (by norm_num))
       rwa [Finset.sum_image (fun j₁ _ j₂ _ h ↦ Nat.cast_injective (neg_inj.mp h)),
@@ -622,7 +622,7 @@ theorem rieszKernel_eq {r : ℕ} (hr : 1 ≤ r) {c u : ℝ} (hc : 0 < c) (hu : 0
         integrable_cpow_div_rieszDenom hr hu (fun j _ ↦ by linarith [Nat.cast_nonneg (α := ℝ) j])
       have hvs := vertical_shift_eq_sum_residue hR le_rfl
         (isOpen_lt continuous_const Complex.continuous_re) (fun s hs ↦ lt_of_lt_of_le hc hs.1)
-        (by simp) hf_diff_pos (by simp) hc_int hR_int
+        (by simp) hf_diff_pos hc_int hR_int
         (by simpa [f] using horizontal_cpow_div_rieszDenom_tendsto hR hu (-1) (by norm_num))
         (by simpa [f] using horizontal_cpow_div_rieszDenom_tendsto hR hu 1 (by norm_num))
       simpa only [Finset.sum_empty, mul_zero] using hvs
@@ -1000,7 +1000,7 @@ theorem exists_perronRiesz_shift_bound {r : ℕ} (hr : 1 ≤ r) {b c M C_D T₀ 
     (hU : IsOpen U) (hstrip : {s : ℂ | b ≤ s.re ∧ s.re ≤ c} ⊆ U)
     (hS : ∀ ρ ∈ S, b < ρ.re ∧ ρ.re < c ∧ |ρ.im| < T₀)
     (hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)))
-    (hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ)
+    (_hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ)
     (hF_eq : ∀ t : ℝ, F ((c : ℂ) + (t : ℂ) * Complex.I) =
       LSeries u ((c : ℂ) + (t : ℂ) * Complex.I) /
         rieszDenom r ((c : ℂ) + (t : ℂ) * Complex.I))
@@ -1040,7 +1040,6 @@ theorem exists_perronRiesz_shift_bound {r : ℕ} (hr : 1 ≤ r) {b c M C_D T₀ 
     simpa [G] using horizontal_mul_cpow_tendsto hbc hM0 hMr hCD hT₀ hx hF_bound 1 (by norm_num)
   have hshift := vertical_shift_eq_sum_residue hbc hT₀ hU hstrip hS
     (hF_diff.mul hcpow_diff.differentiableOn)
-    (fun ρ hρ ↦ (hF_mero ρ hρ).mul (hcpow_diff.analyticAt ρ).meromorphicAt)
     hG_b_int hG_c_int hG_bot hG_top
   have hinv' : (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, u n * (((1 - (n : ℝ) / x) ^ r : ℝ) : ℂ)) =
       ((r.factorial : ℂ) / (2 * Real.pi : ℝ)) * ∫ t : ℝ, G ((c : ℂ) + (t : ℂ) * Complex.I) := by

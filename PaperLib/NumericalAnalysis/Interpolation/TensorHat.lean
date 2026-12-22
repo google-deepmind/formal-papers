@@ -57,6 +57,11 @@ coordinate splitting along `e : ι₁ ⊕ ι₂ ≃ ι` and `Fin (r + s)`.
   `gridTensorInterp_append`, `gridTensorInterp_append_gridNode`.
 - **Witnesses**: `gridTensorInterp_witness_fin2_bilinear`,
   `gridTensorHat_sharpness_step_zero`, `gridTensorHat_sharpness_step_neg`.
+
+## References
+
+* Jian-Feng Cai, Jae Kyu Choi, Ke Wei, *Approximation Theory of Total Variation Minimization for
+  Data Completion*, arXiv:2207.07473 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

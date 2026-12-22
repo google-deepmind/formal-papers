@@ -73,6 +73,12 @@ equations on arbitrary and finite vertex types:
   `Digraph.hasDerivAt_weightedSum_of_masterEq`, `Digraph.hasDerivAt_depthSum_of_uniformlyLeveled`
 - `Digraph.cascadePath3`, `Digraph.cascadeDepth3`, `Digraph.shortcutDag3`,
   `Digraph.cascadeRates3`, `Digraph.twoSinkRates3`, `Digraph.cascadeTrajectory3`
+
+## References
+
+* Gombojav O Ariunbold, Vaidyanathan Sivaraman, *Time-Resolved Edge Flux on the SU(3) Triangle:
+  A Cooperative-Decay Graph Framework with Exact Bateman Solutions*, arXiv:2608.22664 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +119,7 @@ theorem IsDepthFunction.anti {D₁ D₂ : Digraph V} {Φ : V → ℕ} (hle : D�
 /-- Restricting a depth function on `D` to any induced subdigraph `D.induce S` yields a depth
 function on `D.induce S`. -/
 theorem IsDepthFunction.induce {D : Digraph V} {Φ : V → ℕ} (hΦ : D.IsDepthFunction Φ) (S : Set V) :
-    (D.induce S).IsDepthFunction (fun v : S ↦ Φ v.1) :=
+    (D.induce S).IsDepthFunction (fun v : S ↦ Φ v.val) :=
   fun _ _ huv ↦ hΦ (induce_adj.mp huv)
 
 /-- Positive-length reachability in a digraph with depth function `Φ` strictly decreases `Φ`. -/
@@ -170,7 +176,7 @@ theorem IsUniformlyLeveled.anti {D₁ D₂ : Digraph V} {Φ : V → ℕ} (hle : 
 /-- Restricting a uniform leveling on `D` to any induced subdigraph `D.induce S` yields a uniform
 leveling on `D.induce S`. -/
 theorem IsUniformlyLeveled.induce {D : Digraph V} {Φ : V → ℕ} (hΦ : D.IsUniformlyLeveled Φ)
-    (S : Set V) : (D.induce S).IsUniformlyLeveled (fun v : S ↦ Φ v.1) :=
+    (S : Set V) : (D.induce S).IsUniformlyLeveled (fun v : S ↦ Φ v.val) :=
   fun _ _ huv ↦ hΦ (induce_adj.mp huv)
 
 /-- In a uniformly leveled digraph, the depth drop along any directed walk
@@ -333,7 +339,7 @@ theorem hasEigenvalue_toLin'_generatorMatrix_iff {w : V → V → ℝ} {Φ : V �
     (hw : ∀ u v, w u v ≠ 0 → Φ v < Φ u) (μ : ℝ) :
     Module.End.HasEigenvalue (Matrix.toLin' (generatorMatrix w)) μ ↔
       ∃ u : V, μ = -exitRate w u := by
-  rw [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_toLin',
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.toLin'_apply', Matrix.spectrum_mulVecLin,
     spectrum_generatorMatrix_of_depth hw]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩⟩
 
@@ -345,7 +351,7 @@ private theorem finrank_ker_toLin'_of_isLowerTriangular_of_col_zero {n : ℕ}
     Module.finrank ℝ (LinearMap.ker L.toLin') =
       (Finset.univ.filter fun j : Fin n ↦ L j j = 0).card := by
   let ι := { j : Fin n // L j j ≠ 0 }
-  let cols : ι → (Fin n → ℝ) := fun j i ↦ L i j.1
+  let cols : ι → (Fin n → ℝ) := fun j i ↦ L i j.val
   have hlin : LinearIndependent ℝ cols := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
@@ -353,21 +359,21 @@ private theorem finrank_ker_toLin'_of_isLowerTriangular_of_col_zero {n : ℕ}
     obtain ⟨j₁, hj₁⟩ := hne
     have hS : (Finset.univ.filter fun j : ι ↦ g j ≠ 0).Nonempty :=
       ⟨j₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj₁⟩⟩
-    obtain ⟨j₀, hj₀, hj₀_min⟩ := Finset.exists_min_image _ (fun j : ι ↦ j.1) hS
+    obtain ⟨j₀, hj₀, hj₀_min⟩ := Finset.exists_min_image _ (fun j : ι ↦ j.val) hS
     have hg0 : g j₀ ≠ 0 := (Finset.mem_filter.mp hj₀).2
-    have hsum : ∑ j : ι, g j * L j₀.1 j.1 = 0 := by
-      simpa [cols, smul_eq_mul] using congrFun hg j₀.1
-    have hsingle : ∑ j : ι, g j * L j₀.1 j.1 = g j₀ * L j₀.1 j₀.1 := by
+    have hsum : ∑ j : ι, g j * L j₀.val j.val = 0 := by
+      simpa [cols, smul_eq_mul] using congrFun hg j₀.val
+    have hsingle : ∑ j : ι, g j * L j₀.val j.val = g j₀ * L j₀.val j₀.val := by
       refine Finset.sum_eq_single j₀ (fun j _ hjj₀ ↦ ?_) (fun h ↦ (h (Finset.mem_univ j₀)).elim)
       by_cases hgj : g j = 0
       · rw [hgj, zero_mul]
       · have hjS : j ∈ Finset.univ.filter fun k : ι ↦ g k ≠ 0 :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ j, hgj⟩
-        have hlt : j₀.1 < j.1 :=
+        have hlt : j₀.val < j.val :=
           lt_of_le_of_ne (hj₀_min j hjS) (Subtype.coe_injective.ne hjj₀.symm)
         rw [hL hlt, mul_zero]
     rw [hsingle] at hsum
-    exact (mul_eq_zero.mp hsum).elim hg0 j₀.2
+    exact (mul_eq_zero.mp hsum).elim hg0 j₀.property
   have hrange : LinearMap.range L.toLin' = Submodule.span ℝ (Set.range cols) := by
     apply le_antisymm
     · rintro y ⟨x, rfl⟩
@@ -383,7 +389,7 @@ private theorem finrank_ker_toLin'_of_isLowerTriangular_of_col_zero {n : ℕ}
       · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
     · refine Submodule.span_le.mpr ?_
       rintro y ⟨j, rfl⟩
-      refine ⟨Pi.single j.1 1, ?_⟩
+      refine ⟨Pi.single j.val 1, ?_⟩
       ext i
       simp [cols, Matrix.mulVec, dotProduct, Pi.single_apply]
   have hfr_range : Module.finrank ℝ (LinearMap.range L.toLin') =
@@ -441,7 +447,7 @@ theorem finrank_ker_toLin'_generatorMatrix {w : V → V → ℝ} {Φ : V → ℕ
     · ext i
       have hvi : ((generatorMatrix w).toLin' v) (σ i) = 0 :=
         congrFun (LinearMap.mem_ker.mp hv) (σ i)
-      rw [Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
       have hsub : ∑ x : Fin (Fintype.card V), L i x * (v ∘ σ) x =
           ∑ x : Fin (Fintype.card V), generatorMatrix w (σ i) (σ x) * v (σ x) := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -452,7 +458,7 @@ theorem finrank_ker_toLin'_generatorMatrix {w : V → V → ℝ} {Φ : V → ℕ
     · ext u
       have hyu : (L.toLin' y) (σ.symm u) = 0 :=
         congrFun (LinearMap.mem_ker.mp hy) (σ.symm u)
-      rw [Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
       simp_rw [Function.comp_apply]
       rw [← Equiv.sum_comp σ (fun v ↦ generatorMatrix w u v * y (σ.symm v))]
       have hrew : ∑ i : Fin (Fintype.card V), generatorMatrix w u (σ i) * y (σ.symm (σ i)) =
@@ -589,26 +595,26 @@ section Witnesses
 
 /-- The 3-state directed cascade path `0 → 1 → 2` on `Fin 3`. -/
 def cascadePath3 : Digraph (Fin 3) where
-  Adj u v := u.1 + 1 = v.1
+  Adj u v := u.val + 1 = v.val
 
 /-- Canonical depth function `Φ u = 2 - u` on `Fin 3`, assigning `2, 1, 0` to `0, 1, 2`. -/
-def cascadeDepth3 (u : Fin 3) : ℕ := 2 - u.1
+def cascadeDepth3 (u : Fin 3) : ℕ := 2 - u.val
 
 /-- `cascadeDepth3` uniformly levels `cascadePath3`. -/
 theorem isUniformlyLeveled_cascadePath3 : cascadePath3.IsUniformlyLeveled cascadeDepth3 := by
   intro u v huv
-  change u.1 + 1 = v.1 at huv
+  change u.val + 1 = v.val at huv
   simp only [cascadeDepth3]
   omega
 
 /-- The 3-state DAG `0 → 1 → 2` augmented with the shortcut arc `0 → 2`. -/
 def shortcutDag3 : Digraph (Fin 3) where
-  Adj u v := u.1 < v.1
+  Adj u v := u.val < v.val
 
 /-- `cascadeDepth3` is a valid depth function on `shortcutDag3` (so `shortcutDag3` is acyclic). -/
 theorem isDepthFunction_shortcutDag3 : shortcutDag3.IsDepthFunction cascadeDepth3 := by
   intro u v huv
-  change u.1 < v.1 at huv
+  change u.val < v.val at huv
   simp only [cascadeDepth3]
   omega
 
@@ -622,7 +628,7 @@ theorem not_isUniformlyLeveled_shortcutDag3 : ¬ shortcutDag3.IsUniformlyLeveled
 /-- Uniformly leveled transition rates on `0 → 1 → 2` with equal exit rate `r` on states `0` and
 `1` and absorbing sink `2`. -/
 def cascadeRates3 (r : ℝ) (u v : Fin 3) : ℝ :=
-  if u.1 + 1 = v.1 then r else 0
+  if u.val + 1 = v.val then r else 0
 
 private lemma cascadeRates3_depth (r : ℝ) :
     ∀ u v : Fin 3, cascadeRates3 r u v ≠ 0 → cascadeDepth3 v < cascadeDepth3 u := by

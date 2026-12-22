@@ -673,12 +673,12 @@ noncomputable def coords : HeisenbergGroupN n ≃ₜ (Fin (2 * n + 1) → ℝ) w
 private theorem map_coords_symm_volume :
     Measure.map (coords (n := n)).symm volume = (volume : Measure (HeisenbergGroupN n)) := by
   let eL : Fin n ≃ {i : Fin (2 * n) // i.val < n} :=
-    ⟨fun j ↦ ⟨⟨j.val, by omega⟩, j.isLt⟩, fun i ↦ ⟨i.1.val, i.2⟩,
+    ⟨fun j ↦ ⟨⟨j.val, by omega⟩, j.isLt⟩, fun i ↦ ⟨i.val.val, i.property⟩,
       fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
   let eR : Fin n ≃ {i : Fin (2 * n) // ¬ i.val < n} :=
     ⟨fun j ↦ ⟨⟨n + j.val, by omega⟩, by dsimp; omega⟩,
-      fun i ↦ ⟨i.1.val - n, by have := i.1.isLt; have := i.2; omega⟩,
-      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.2; omega⟩
+      fun i ↦ ⟨i.val.val - n, by have := i.val.isLt; have := i.property; omega⟩,
+      fun _ ↦ by ext; dsimp; omega, fun i ↦ by ext; dsimp; have := i.property; omega⟩
   let eSplit :=
     MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin (2 * n) ↦ ℝ) (fun i ↦ i.val < n)
   let eFull : (Fin (2 * n + 1) → ℝ) ≃ᵐ ProdSpace n :=

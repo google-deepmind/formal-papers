@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Complex.PositiveRealPart
 
 import PaperLib.Analysis.UnivalentFunctions.Subordination
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -33,6 +34,11 @@ uniqueness characterization of its first- and second-order extremal functions.
   `Complex.isNormalizedCaratheodory_caratheodoryExtremalOne_one`,
   `Complex.isNormalizedCaratheodory_caratheodoryExtremalTwo_zero_one`: sharpness obstruction and
   non-vacuity witnesses.
+
+## References
+
+* Raju Biswas, *On certain subclasses of analytic and harmonic mappings*, arXiv:2505.19160
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -7,10 +7,11 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Transverse Slaving Equation and Exponential Attraction to Invariant Center Graphs
@@ -53,6 +54,11 @@ exponentially decaying hyperbolic linear flow $\|e^{t A_h}\| \le K_h e^{-\alpha 
   `Dynamics.coupledLinear_global_attraction`,
   `Dynamics.planarZero_not_invarianceDefect_and_not_attraction`: positive and negative non-vacuity
   witnesses on $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Eric Forgoston, Lora Billings, Ira B. Schwartz, *Model Reduction in Stochastic Environments*,
+  arXiv:1711.07842 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -252,7 +258,8 @@ theorem norm_le_mul_exp_of_hasDerivWithinAt_add
           mul_le_mul_of_nonneg_left hwr (Real.exp_pos (α * r)).le
       _ = Kh * ‖w 0‖ + (Kh * M) * ∫ s in (0 : ℝ)..r, φ s := by
           linear_combination (Kh * ‖w 0‖ + (Kh * M) * ∫ s in (0 : ℝ)..r, φ s) * hcancel
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (mul_nonneg hKh hM) hgron_hyp t ht
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (mul_nonneg hKh hM) (ae_restrict_of_forall_mem measurableSet_Icc hgron_hyp) ht (hgron_hyp t ht)
   rw [sub_zero] at hgron
   have hcancel : Real.exp (-α * t) * Real.exp (α * t) = 1 := by
     rw [← Real.exp_add]; ring_nf; exact Real.exp_zero

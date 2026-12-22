@@ -9,6 +9,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
 
 /-!
 # Smoothed Incomplete-Gamma Representations of $\zeta(s)$ and $Z(t)$ (Paris–Cang 1997)
@@ -42,10 +43,15 @@ sharpness witnesses.
   `RiemannSiegel.hardyZ_eq_parisCang`, `RiemannSiegel.hardyZ_eq_parisCang_real`,
   `RiemannSiegel.re_I_cpow_div_criticalLine`, `RiemannSiegel.hardyZ_eq_parisCang_explicit`:
   real symmetric representation of `_root_.hardyZ t` with explicit trigonometric polar term.
-- `Complex.completedRiemannZeta_two`, `Complex.parisCang_two_one_witness`,
+- `Complex.parisCang_two_one_witness`,
   `Complex.parisCang_two_at_I_witness`, `Complex.not_summable_parisCang_at_zero`,
   `RiemannSiegel.hardyZ_zero_eq_parisCang_explicit`:
   concrete special-value evaluations and sharpness witnesses.
+
+## References
+
+* R B Paris, *An asymptotic approximation for the Riemann zeta function revisited*,
+  arXiv:2203.07863 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,9 +212,8 @@ theorem integral_Ioi_one_cpow_mul_exp_neg (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
   refine setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) ↦ ?_
   have hx_mul : (x : ℂ) + ((x * v : ℝ) : ℂ) = (x : ℂ) * ((v + 1 : ℝ) : ℂ) := by push_cast; ring
   have hcpow_mul : ((x : ℂ) * ((v + 1 : ℝ) : ℂ)) ^ (a - 1) =
-      (x : ℂ) ^ (a - 1) * ((v + 1 : ℝ) : ℂ) ^ (a - 1) := by
-    rw [add_comm v 1]
-    exact Complex.mul_cpow_ofReal_nonneg hx.le (by linarith) (a - 1)
+      (x : ℂ) ^ (a - 1) * ((v + 1 : ℝ) : ℂ) ^ (a - 1) :=
+    Complex.ofReal_mul_cpow hx.le _ (a - 1)
   have hpow_cancel : (x : ℂ) ^ (-a) * (x : ℂ) * (x : ℂ) ^ (a - 1) = 1 := by
     calc (x : ℂ) ^ (-a) * (x : ℂ) * (x : ℂ) ^ (a - 1)
         = (x : ℂ) ^ (-a) * (x : ℂ) ^ (1 : ℂ) * (x : ℂ) ^ (a - 1) := by rw [Complex.cpow_one]
@@ -387,7 +392,7 @@ theorem hasSum_integral_Ioi_one_jacobiTheta (a : ℂ) {α : ℂ} (hα : 0 < α.r
       have hexp_le : Real.exp (-(Real.pi * ((n : ℝ) + 1) ^ 2 * α.re * t)) ≤
           r ^ (n + 1) * Real.exp (-(Real.pi * α.re / 2 * t)) := by
         rw [show r ^ (n + 1) = Real.exp (-(Real.pi * α.re / 2) * ((n + 1 : ℕ) : ℝ)) by
-          dsimp only [r]; rw [← Real.exp_nat_mul]; ring_nf, ← Real.exp_add]
+          dsimp only [r]; rw [← Real.exp_natCast_mul]; ring_nf, ← Real.exp_add]
         exact Real.exp_le_exp.mpr hsplit
       rw [hnorm_F]
       calc t ^ (a.re - 1) * Real.exp (-(Real.pi * ((n : ℝ) + 1) ^ 2 * α.re * t))
@@ -427,10 +432,10 @@ theorem hasSum_integral_Ioi_one_jacobiTheta (a : ℂ) {α : ℂ} (hα : 0 < α.r
         ((Real.pi * ((n : ℝ) + 1) ^ 2 : ℝ) : ℂ) * α := by push_cast; ring
     have hpi_n : ((Real.pi * ((n : ℝ) + 1) ^ 2 : ℝ) : ℂ) ^ (-a) =
         (Real.pi : ℂ) ^ (-a) * (n + 1 : ℂ) ^ (-2 * a) := by
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg Real.pi_pos.le (sq_nonneg _),
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow Real.pi_pos.le,
         Complex.ofReal_pow, TauCeti.ofReal_pow_cpow (by positivity) 2 (-a)]
       push_cast; ring_nf
-    rw [hbase, TauCeti.ofReal_mul_cpow (mul_nonneg Real.pi_pos.le (sq_nonneg _)) α (-a), hpi_n]
+    rw [hbase, Complex.ofReal_mul_cpow (mul_nonneg Real.pi_pos.le (sq_nonneg _)) α (-a), hpi_n]
     ring
   rw [hfac]; ring
 
@@ -713,8 +718,8 @@ private lemma completedRiemannZeta_eq_integral_split_pos {s : ℂ} (hs : 1 < s.r
         rw [Complex.arg_ofReal_of_nonneg hα.le]; exact Real.pi_ne_zero.symm
       have hcpow_ua : ((u / α : ℝ) : ℂ) ^ (1 / 2 : ℂ) =
           (α : ℂ) ^ (-(1 / 2 : ℂ)) * (u : ℂ) ^ (1 / 2 : ℂ) := by
-        rw [div_eq_mul_inv, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hu0.le
-          (inv_pos.mpr hα).le, Complex.ofReal_inv, Complex.inv_cpow _ _ harg,
+        rw [div_eq_mul_inv, Complex.ofReal_mul, Complex.ofReal_mul_cpow hu0.le,
+          Complex.ofReal_inv, Complex.inv_cpow _ _ harg,
           ← Complex.cpow_neg, mul_comm]
       have hpow_u : (u : ℂ) ^ (-s / 2 - 1) * (u : ℂ) ^ (1 / 2 : ℂ) =
           (u : ℂ) ^ ((1 - s) / 2 - 1) := by
@@ -1324,15 +1329,6 @@ end RiemannSiegel
 
 namespace Complex
 
-/-- Exact evaluation `completedRiemannZeta 2 = π / 6`. -/
-theorem completedRiemannZeta_two : completedRiemannZeta 2 = (Real.pi : ℂ) / 6 := by
-  rw [show completedRiemannZeta 2 = riemannZeta 2 * Gammaℝ 2 by
-      rw [riemannZeta_def_of_ne_zero two_ne_zero, div_mul_cancel₀ _
-        (Gammaℝ_ne_zero_of_re_pos (by norm_num))],
-    riemannZeta_two, Gammaℝ_def, show (2 : ℂ) / 2 = 1 by ring, Complex.Gamma_one, mul_one,
-    show -(2 : ℂ) / 2 = -1 by ring, Complex.cpow_neg_one]
-  field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
-
 /-- Concrete Paris–Cang identity at `s = 2, α = 1`, relating `π / 6` to the exponentially decaying
 series `∑ (n + 1)⁻² exp (-π (n + 1)²)` and the complementary `Γ(-1/2, π(n+1)²)` series. -/
 theorem parisCang_two_one_witness :
@@ -1346,7 +1342,7 @@ theorem parisCang_two_one_witness :
         1 / 2 := by
   have h := completedRiemannZeta_eq_parisCang_slitUpperIncompleteGamma
     (s := (2 : ℂ)) (α := (1 : ℂ)) two_ne_zero (by norm_num) (by simp)
-  rw [completedRiemannZeta_two] at h
+  rw [TauCeti.completedRiemannZeta_two] at h
   have hterm1 (n : ℕ) : (n + 1 : ℂ) ^ (-(2 : ℂ)) *
       slitUpperIncompleteGamma ((2 : ℂ) / 2) ((Real.pi : ℂ) * (n + 1 : ℂ) ^ 2 * 1) =
       ((n + 1 : ℂ) ^ 2)⁻¹ * Complex.exp (-(Real.pi : ℂ) * (n + 1 : ℂ) ^ 2) := by
@@ -1376,7 +1372,7 @@ theorem parisCang_two_at_I_witness :
             slitUpperIncompleteGamma (-(1 / 2)) ((Real.pi : ℂ) * (n + 1 : ℂ) ^ 2 / I) +
         I ^ (1 / 2 : ℂ) - I / 2 := by
   have h := completedRiemannZeta_eq_parisCang_at_I (s := (2 : ℂ)) two_ne_zero (by norm_num)
-  rw [completedRiemannZeta_two] at h
+  rw [TauCeti.completedRiemannZeta_two] at h
   have hterm1 (n : ℕ) : (n + 1 : ℂ) ^ (-(2 : ℂ)) *
       slitUpperIncompleteGamma ((2 : ℂ) / 2) ((Real.pi : ℂ) * (n + 1 : ℂ) ^ 2 * I) =
       ((n + 1 : ℂ) ^ 2)⁻¹ * Complex.exp (-(Real.pi : ℂ) * (n + 1 : ℂ) ^ 2 * I) := by

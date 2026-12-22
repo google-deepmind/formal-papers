@@ -51,6 +51,11 @@ standard Lean axioms:
   `Affine.ftag_collinear`, `Affine.ftag_collinear_of_linearIndependent`,
   `Affine.ftag_collinear_unique`, `Affine.ftag_collinear_fin`, `Affine.ftag_wbtw`,
   `Affine.ftag_wbtw_fin`, `Affine.ftag_wbtw_archimedean`, `Affine.ftag_wbtw_fin_archimedean`.
+
+## References
+
+* Mike Stannett, *Definability from Factorised Symmetry in Ultrapowers*, arXiv:2607.29366 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1102,7 +1107,7 @@ theorem ftag_collinear_fin {F : Type*} [Field F] (hF : 2 < Cardinal.mk F) {d : �
       map_smul' := fun c x ↦ by
         have hsmul : (fun i ↦ σ.symm ((c • x) i)) = σ.symm c • (fun i ↦ σ.symm (x i)) :=
           funext fun i ↦ map_mul σ.symm c (x i)
-        rw [hsmul, L.map_smulₛₗ, RingEquiv.coe_toRingHom, σ.apply_symm_apply, RingHom.id_apply] }
+        simp only [hsmul, L.map_smulₛₗ, RingHom.coe_coe, σ.apply_symm_apply, RingHom.id_apply] }
   have hL₀ (y : Fin d → F) : L₀ y = L (fun i ↦ σ.symm (y i)) := rfl
   let A : (Fin d → F) ≃ᵃ[F] (Fin d → F) :=
     AffineEquiv.mk' (L₀.toEquiv.trans (Equiv.addRight t)) L₀ 0 fun p ↦ by

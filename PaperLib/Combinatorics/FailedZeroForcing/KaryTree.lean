@@ -291,7 +291,7 @@ theorem IsRootedFullKaryTree.exists_isModule_ncard_two [Finite V] {G : SimpleGra
   have hleaf : ∀ v ∈ hTree.children r u, hTree.children r v = ∅ := by
     intro v hv
     by_contra hne_empty
-    have hv_nonempty : (hTree.children r v).Nonempty := Set.nonempty_iff_ne_empty.mpr hne_empty
+    have hv_nonempty : (hTree.children r v).Nonempty := Set.ne_empty_iff_nonempty.mp hne_empty
     have hv_mem : v ∈ internal := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv_nonempty⟩
     have hle := hu_max v hv_mem
     have hstep := (hTree.mem_children_iff.mp hv).vertexLength_eq
@@ -384,17 +384,17 @@ theorem isTree_completeKaryTree {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
       exact ⟨pu.reverse.append pv⟩⟩
   refine ⟨hconn, ?_⟩
   let parentOf (j : {x : Fin n // 0 < x.val}) : Fin n :=
-    ⟨(j.1.val - 1) / m,
-      lt_of_le_of_lt (Nat.div_le_self _ _) (lt_of_lt_of_le (Nat.sub_lt j.2 Nat.one_pos)
-        (Nat.le_of_lt j.1.isLt))⟩
-  have hparent_lt : ∀ j : {x : Fin n // 0 < x.val}, (parentOf j).val < j.1.val := fun j ↦
-    lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sub_lt j.2 Nat.one_pos)
+    ⟨(j.val.val - 1) / m,
+      lt_of_le_of_lt (Nat.div_le_self _ _) (lt_of_lt_of_le (Nat.sub_lt j.property Nat.one_pos)
+        (Nat.le_of_lt j.val.isLt))⟩
+  have hparent_lt : ∀ j : {x : Fin n // 0 < x.val}, (parentOf j).val < j.val.val := fun j ↦
+    lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sub_lt j.property Nat.one_pos)
   let edgeOf (j : {x : Fin n // 0 < x.val}) : (completeKaryTree m n).edgeSet :=
-    ⟨s(parentOf j, j.1), completeKaryTree_adj.mpr ⟨by omega, Or.inl ⟨j.2, rfl⟩⟩⟩
+    ⟨s(parentOf j, j.val), completeKaryTree_adj.mpr ⟨by omega, Or.inl ⟨j.property, rfl⟩⟩⟩
   have hedge_bij : Function.Bijective edgeOf := by
     refine ⟨?_, ?_⟩
     · intro j₁ j₂ heq
-      have hsym : s(parentOf j₁, j₁.1) = s(parentOf j₂, j₂.1) := congrArg Subtype.val heq
+      have hsym : s(parentOf j₁, j₁.val) = s(parentOf j₂, j₂.val) := congrArg Subtype.val heq
       rcases Sym2.eq_iff.mp hsym with ⟨_, hj⟩ | ⟨h1, h2⟩
       · exact Subtype.ext hj
       · have hlt₁ := hparent_lt j₁
@@ -418,7 +418,7 @@ theorem isTree_completeKaryTree {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (Nat.card_congr (Equiv.ofBijective edgeOf hedge_bij)).symm
   have hcard_pos : Nat.card {x : Fin n // 0 < x.val} = n - 1 := by
     let equivFin : {x : Fin n // 0 < x.val} ≃ Fin (n - 1) :=
-      { toFun := fun j ↦ ⟨j.1.val - 1, by omega⟩
+      { toFun := fun j ↦ ⟨j.val.val - 1, by omega⟩
         invFun := fun k ↦ ⟨⟨k.val + 1, by omega⟩, Nat.succ_pos k.val⟩
         left_inv := fun j ↦ Subtype.ext (Fin.ext (by dsimp only; omega))
         right_inv := fun _ ↦ Fin.ext rfl }

@@ -18,7 +18,13 @@ import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.Topology.Sets.Opens
 
@@ -104,15 +110,15 @@ private theorem model_weakSol_shift (hd : 0 < d) (isHalf isDir isHalf' isDir' : 
     let hch : Wkp.IsChangeOfVariables 1 U' U (· + z₀) 1 1 :=
       Wkp.IsChangeOfVariables.add_const z₀ hmaps
     let f' : Fin d → Wkp volume U' 2 0 :=
-      fun a ↦ Wkp.compL (hch.mono (Nat.zero_le 1)) ENNReal.ofNat_ne_top (f a)
+      fun a ↦ Wkp.compL (hch.mono (Nat.zero_le 1)) (f a)
     let F' : Fin d → Fin d → Wkp volume U' 2 1 :=
-      fun a α ↦ Wkp.compL hch ENNReal.ofNat_ne_top (F a α)
+      fun a α ↦ Wkp.compL hch (F a α)
     let u' : SobolevH1Vec U' := WithLp.toLp 2 fun a ↦
       W1p.compL (· + z₀) ENNReal.ofNat_ne_top hch.differentiableOn hch.injOn hch.mapsTo
         hch.norm_fderiv_le hch.pos hch.le_abs_det (u a)
     refine ⟨f', F', u',
-      fun a ↦ Wkp.value_compL_ae (hch.mono (Nat.zero_le 1)) ENNReal.ofNat_ne_top (f a),
-      fun a α ↦ Wkp.value_compL_ae hch ENNReal.ofNat_ne_top (F a α),
+      fun a ↦ Wkp.value_compL_ae (hch.mono (Nat.zero_le 1)) (f a),
+      fun a α ↦ Wkp.value_compL_ae hch (F a α),
       fun b ↦ W1p.value_compL_ae (· + z₀) ENNReal.ofNat_ne_top hch.differentiableOn hch.injOn
         hch.mapsTo hch.norm_fderiv_le hch.pos hch.le_abs_det (u b),
       fun b β ↦ ?_⟩
@@ -412,7 +418,7 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
         rwa [dist_eq_norm, sub_eq_add_neg] at hxB
       have hch_back : Wkp.IsChangeOfVariables 2 P (modelDomain d false ⊓ ballOpens 0 r₀)
           (· + -z₀) 1 1 := Wkp.IsChangeOfVariables.add_const (-z₀) hmaps_back
-      refine ⟨Wkp.compL hch_back ENNReal.ofNat_ne_top Ua, ?_⟩
+      refine ⟨Wkp.compL hch_back Ua, ?_⟩
       have hle_ball : modelDomain d false ⊓ ballOpens 0 r₀ ≤
           modelDomain d false ⊓ ballOpens 0 R :=
         inf_le_inf_left _ (Metric.ball_subset_ball hr₀R : ballOpens 0 r₀ ≤ ballOpens 0 R)
@@ -420,7 +426,7 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
       have hres_u := ae_restrict_of_ae_restrict_of_subset
         (SetLike.coe_subset_coe.mpr (inf_le_left : P ≤ H ⊓ V))
         (W1p.value_restrictL_ae hleV (u a))
-      filter_upwards [Wkp.value_compL_ae hch_back ENNReal.ofNat_ne_top Ua,
+      filter_upwards [Wkp.value_compL_ae hch_back Ua,
         hch_back.ae_comp (hUa_eq ▸ hres_ae),
         hch_back.ae_comp (ae_restrict_of_ae_restrict_of_subset
           (SetLike.coe_subset_coe.mpr hle_ball) (hu'_val a)),
@@ -499,7 +505,7 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
               rwa [dist_eq_norm, sub_eq_add_neg] at hxB
           have hch_back : Wkp.IsChangeOfVariables 2 P (modelDomain d true ⊓ ballOpens 0 r₀)
               (· + -z₀) 1 1 := Wkp.IsChangeOfVariables.add_const (-z₀) hmaps_back
-          refine ⟨Wkp.compL hch_back ENNReal.ofNat_ne_top Ua, ?_⟩
+          refine ⟨Wkp.compL hch_back Ua, ?_⟩
           have hle_ball : modelDomain d true ⊓ ballOpens 0 r₀ ≤
               modelDomain d true ⊓ ballOpens 0 R₀ :=
             inf_le_inf_left _ (Metric.ball_subset_ball hr₀R : ballOpens 0 r₀ ≤ ballOpens 0 R₀)
@@ -507,7 +513,7 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
           have hres_u := ae_restrict_of_ae_restrict_of_subset
             (SetLike.coe_subset_coe.mpr (inf_le_left : P ≤ H ⊓ V))
             (W1p.value_restrictL_ae hleV (u a))
-          filter_upwards [Wkp.value_compL_ae hch_back ENNReal.ofNat_ne_top Ua,
+          filter_upwards [Wkp.value_compL_ae hch_back Ua,
             hch_back.ae_comp (hUa_eq ▸ hres_ae),
             hch_back.ae_comp (ae_restrict_of_ae_restrict_of_subset
               (SetLike.coe_subset_coe.mpr hle_ball) (hu'_val a)),
@@ -515,14 +521,14 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
           rw [h1, h2, h3, neg_add_cancel_right, h4]
   choose rad hrad_pos hrad_lift using hpoint
   have hcov_ball : closure (V : Set (EuclideanSpace ℝ (Fin d))) ⊆
-      ⋃ (z₀ : closure (V : Set (EuclideanSpace ℝ (Fin d)))), ball z₀.1 (rad z₀.1 z₀.2) :=
+      ⋃ (z₀ : closure (V : Set (EuclideanSpace ℝ (Fin d)))), ball z₀.val (rad z₀.val z₀.property) :=
     fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, Metric.mem_ball_self (hrad_pos z hz)⟩
   obtain ⟨s, hs⟩ := hV.elim_finite_subcover
-    (fun z₀ : closure (V : Set (EuclideanSpace ℝ (Fin d))) ↦ ball z₀.1 (rad z₀.1 z₀.2))
+    (fun z₀ : closure (V : Set (EuclideanSpace ℝ (Fin d))) ↦ ball z₀.val (rad z₀.val z₀.property))
     (fun _ ↦ isOpen_ball) hcov_ball
   intro a
   let P : s → Opens (EuclideanSpace ℝ (Fin d)) :=
-    fun i ↦ H ⊓ V ⊓ ballOpens i.1.1 (rad i.1.1 i.1.2)
+    fun i ↦ H ⊓ V ⊓ ballOpens i.val.val (rad i.val.val i.val.property)
   have hleP : ∀ i : s, P i ≤ H ⊓ V := fun _ ↦ inf_le_left
   have hcovP : H ⊓ V ≤ ⨆ i : s, P i := by
     rw [Opens.le_iSup_iff_subset_iUnion]
@@ -530,7 +536,7 @@ theorem lame_model_h2_base (hd : 2 ≤ d) (isHalf isDir : Bool) {μ lam : ℝ}
     have hxcl : x ∈ closure (V : Set _) := subset_closure hx.2
     obtain ⟨z₀, hz₀s, hxB⟩ := mem_iUnion₂.1 (hs hxcl)
     exact mem_iUnion.2 ⟨⟨z₀, hz₀s⟩, ⟨hx, hxB⟩⟩
-  choose w hw using fun i : s ↦ hrad_lift i.1.1 i.1.2 a
+  choose w hw using fun i : s ↦ hrad_lift i.val.val i.val.property a
   obtain ⟨U, hU_ae, -, -⟩ := Wkp.exists_glue hleP hcovP 2 w hw
   exact ⟨U, Lp.ext hU_ae⟩
 
@@ -696,8 +702,7 @@ private theorem testFn_neg_lineDeriv_eq {Ω : Opens (EuclideanSpace ℝ (Fin d))
     ((-(TestFunction.lineDerivCLM ℝ v φ : 𝓓(Ω, ℝ)) : 𝓓(Ω, ℝ)) : EuclideanSpace ℝ (Fin d) → ℝ) x =
       -fderiv ℝ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x v := by
   change -((TestFunction.lineDerivCLM ℝ v φ : 𝓓(Ω, ℝ)) : EuclideanSpace ℝ (Fin d) → ℝ) x = _
-  rw [TestFunction.coe_lineDerivCLM]
-  dsimp only
+  rw [TestFunction.lineDerivCLM_apply_of_le le_top]
   rw [((φ.contDiff.differentiable (by simp)) x).lineDeriv_eq_fderiv]
 
 private theorem testFn_neg_lineDeriv_fderiv {Ω : Opens (EuclideanSpace ℝ (Fin d))}

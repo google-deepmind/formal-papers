@@ -51,21 +51,22 @@ lemma matrix_hs_nonneg {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
 
 lemma matrix_trace_conj_unitary {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
     (B : Matrix (Fin N) (Fin N) ℂ) :
-    (U.1 * B * U.1ᴴ).trace = B.trace := by
-  calc (U.1 * B * U.1ᴴ).trace
-      = (U.1ᴴ * U.1 * B).trace := by rw [Matrix.trace_mul_cycle, Matrix.mul_assoc]
-    _ = B.trace := by rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self, Matrix.one_mul]
+    (U.val * B * U.valᴴ).trace = B.trace := by
+  calc (U.val * B * U.valᴴ).trace
+      = (U.valᴴ * U.val * B).trace := by rw [Matrix.trace_mul_cycle, Matrix.mul_assoc]
+    _ = B.trace := by rw [show U.valᴴ =
+        star U.val from rfl, Unitary.coe_star_mul_self, Matrix.one_mul]
 
 lemma matrix_hs_conj_unitary {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
     (A : Matrix (Fin N) (Fin N) ℂ) :
-    (((U.1 * A * U.1ᴴ)ᴴ * (U.1 * A * U.1ᴴ)).trace).re = ((Aᴴ * A).trace).re := by
-  have h1 : (U.1 * A * U.1ᴴ)ᴴ * (U.1 * A * U.1ᴴ) = U.1 * (Aᴴ * A) * U.1ᴴ := by
+    (((U.val * A * U.valᴴ)ᴴ * (U.val * A * U.valᴴ)).trace).re = ((Aᴴ * A).trace).re := by
+  have h1 : (U.val * A * U.valᴴ)ᴴ * (U.val * A * U.valᴴ) = U.val * (Aᴴ * A) * U.valᴴ := by
     rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
-    calc U.1 * (Aᴴ * U.1ᴴ) * (U.1 * A * U.1ᴴ)
-        = U.1 * Aᴴ * (U.1ᴴ * U.1) * A * U.1ᴴ := by simp only [Matrix.mul_assoc]
-      _ = U.1 * Aᴴ * 1 * A * U.1ᴴ := by
-          rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self]
-      _ = U.1 * (Aᴴ * A) * U.1ᴴ := by simp only [Matrix.mul_one, Matrix.mul_assoc]
+    calc U.val * (Aᴴ * U.valᴴ) * (U.val * A * U.valᴴ)
+        = U.val * Aᴴ * (U.valᴴ * U.val) * A * U.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = U.val * Aᴴ * 1 * A * U.valᴴ := by
+          rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self]
+      _ = U.val * (Aᴴ * A) * U.valᴴ := by simp only [Matrix.mul_one, Matrix.mul_assoc]
   rw [h1, matrix_trace_conj_unitary]
 
 lemma matrix_hs_diagonal {N : ℕ} (d : Fin N → ℂ) :
@@ -99,11 +100,11 @@ private def permMatrix {N : ℕ} (σ : Equiv.Perm (Fin N)) : Matrix.unitaryGroup
   ⟨permMatrixMat σ, permMatrixMat_mem_unitary σ⟩
 
 private lemma permMatrix_conj_diagonal {N : ℕ} (σ : Equiv.Perm (Fin N)) (d : Fin N → ℂ) :
-    (permMatrix σ).1 * Matrix.diagonal d * (permMatrix σ).1ᴴ =
+    (permMatrix σ).val * Matrix.diagonal d * (permMatrix σ).valᴴ =
       Matrix.diagonal (fun k ↦ d (σ.symm k)) := by
   ext i j
   rw [Matrix.mul_apply, Matrix.diagonal_apply]
-  have hmul : ∀ k : Fin N, ((permMatrix σ).1 * Matrix.diagonal d) i k =
+  have hmul : ∀ k : Fin N, ((permMatrix σ).val * Matrix.diagonal d) i k =
       if i = σ k then d k else 0 := fun k ↦ by
     rw [Matrix.mul_diagonal]
     change (if i = σ k then (1 : ℂ) else 0) * d k = _
@@ -125,28 +126,28 @@ private lemma permMatrix_conj_diagonal {N : ℕ} (σ : Equiv.Perm (Fin N)) (d : 
 private lemma exists_perm_unitary_conj_subset_diagonal {N : ℕ} (S₀ T₀ : Finset (Fin N))
     (hcard : S₀.card = T₀.card) :
     ∃ W : Matrix.unitaryGroup (Fin N) ℂ,
-      W.1 * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * W.1ᴴ =
+      W.val * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * W.valᴴ =
         Matrix.diagonal (fun k ↦ if k ∈ S₀ then (1 : ℂ) else 0) := by
   have e₁ : ↥T₀ ≃ ↥S₀ := Fintype.equivOfCardEq (by simp [hcard])
   have e₂ : ↥T₀ᶜ ≃ ↥S₀ᶜ := Fintype.equivOfCardEq (by simp [hcard])
   let σ : Equiv.Perm (Fin N) :=
-    { toFun := fun k ↦ if h : k ∈ T₀ then (e₁ ⟨k, h⟩).1 else (e₂ ⟨k, Finset.mem_compl.mpr h⟩).1
-      invFun := fun k ↦ if h : k ∈ S₀ then (e₁.symm ⟨k, h⟩).1 else
-        (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).1
+    { toFun := fun k ↦ if h : k ∈ T₀ then (e₁ ⟨k, h⟩).val else (e₂ ⟨k, Finset.mem_compl.mpr h⟩).val
+      invFun := fun k ↦ if h : k ∈ S₀ then (e₁.symm ⟨k, h⟩).val else
+        (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).val
       left_inv := fun k ↦ by
         by_cases h : k ∈ T₀
-        · simp only [h, ↓reduceDIte, (e₁ ⟨k, h⟩).2]
+        · simp only [h, ↓reduceDIte, (e₁ ⟨k, h⟩).property]
           exact congrArg Subtype.val (e₁.symm_apply_apply ⟨k, h⟩)
-        · have hne : (e₂ ⟨k, Finset.mem_compl.mpr h⟩).1 ∉ S₀ :=
-            Finset.mem_compl.mp (e₂ ⟨k, Finset.mem_compl.mpr h⟩).2
+        · have hne : (e₂ ⟨k, Finset.mem_compl.mpr h⟩).val ∉ S₀ :=
+            Finset.mem_compl.mp (e₂ ⟨k, Finset.mem_compl.mpr h⟩).property
           simp only [h, ↓reduceDIte, hne]
           exact congrArg Subtype.val (e₂.symm_apply_apply ⟨k, Finset.mem_compl.mpr h⟩)
       right_inv := fun k ↦ by
         by_cases h : k ∈ S₀
-        · simp only [h, ↓reduceDIte, (e₁.symm ⟨k, h⟩).2]
+        · simp only [h, ↓reduceDIte, (e₁.symm ⟨k, h⟩).property]
           exact congrArg Subtype.val (e₁.apply_symm_apply ⟨k, h⟩)
-        · have hne : (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).1 ∉ T₀ :=
-            Finset.mem_compl.mp (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).2
+        · have hne : (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).val ∉ T₀ :=
+            Finset.mem_compl.mp (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).property
           simp only [h, ↓reduceDIte, hne]
           exact congrArg Subtype.val (e₂.apply_symm_apply ⟨k, Finset.mem_compl.mpr h⟩) }
   refine ⟨permMatrix σ, ?_⟩
@@ -154,32 +155,32 @@ private lemma exists_perm_unitary_conj_subset_diagonal {N : ℕ} (S₀ T₀ : Fi
   congr 1; ext k
   by_cases h : k ∈ S₀
   · have hmem : σ.symm k ∈ T₀ := by
-      change (if h' : k ∈ S₀ then (e₁.symm ⟨k, h'⟩).1 else _) ∈ T₀
-      simp only [h, ↓reduceDIte, (e₁.symm ⟨k, h⟩).2]
+      change (if h' : k ∈ S₀ then (e₁.symm ⟨k, h'⟩).val else _) ∈ T₀
+      simp only [h, ↓reduceDIte, (e₁.symm ⟨k, h⟩).property]
     simp only [h, hmem, ↓reduceIte]
   · have hmem : σ.symm k ∉ T₀ := by
-      change (if h' : k ∈ S₀ then (e₁.symm ⟨k, h'⟩).1 else _) ∉ T₀
+      change (if h' : k ∈ S₀ then (e₁.symm ⟨k, h'⟩).val else _) ∉ T₀
       simp only [h, ↓reduceDIte]
-      exact Finset.mem_compl.mp (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).2
+      exact Finset.mem_compl.mp (e₂.symm ⟨k, Finset.mem_compl.mpr h⟩).property
     simp only [h, hmem, ↓reduceIte]
 
 /-- Spectral rank-`#T₀` projection approximation for a Hermitian matrix `H`. -/
 lemma exists_hermitian_rank_proj_approx {N : ℕ} (H : Matrix (Fin N) (Fin N) ℂ)
     (hH : H.IsHermitian) (T₀ : Finset (Fin N)) :
     ∃ (Q₀ : Matrix.unitaryGroup (Fin N) ℂ) (P_hi : Matrix (Fin N) (Fin N) ℂ),
-      let P₀ := Q₀.1 * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * Q₀.1ᴴ
+      let P₀ := Q₀.val * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * Q₀.valᴴ
       P₀ * P₀ = P₀ ∧ P₀ᴴ = P₀ ∧ P_hi * P_hi = P_hi ∧ P_hiᴴ = P_hi ∧
       (((P_hi - H)ᴴ * (P_hi - H)).trace).re ≤ 4 * (((H * H - H)ᴴ * (H * H - H)).trace).re ∧
       (((P₀ - P_hi)ᴴ * (P₀ - P_hi)).trace).re = |(P_hi.trace).re - (T₀.card : ℝ)| := by
   let U : Matrix.unitaryGroup (Fin N) ℂ := hH.eigenvectorUnitary
   let lam : Fin N → ℝ := hH.eigenvalues
-  have hH_diag : H = U.1 * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.1ᴴ := by
+  have hH_diag : H = U.val * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.valᴴ := by
     have hs := hH.spectral_theorem
     simpa [U, lam, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
       Function.comp_def] using hs
   let S_hi : Finset (Fin N) := Finset.univ.filter (fun k ↦ (1 / 2 : ℝ) ≤ lam k)
   let d_hi : Fin N → ℂ := fun k ↦ if k ∈ S_hi then 1 else 0
-  let P_hi : Matrix (Fin N) (Fin N) ℂ := U.1 * Matrix.diagonal d_hi * U.1ᴴ
+  let P_hi : Matrix (Fin N) (Fin N) ℂ := U.val * Matrix.diagonal d_hi * U.valᴴ
   have hS₀_ex : ∃ S₀ : Finset (Fin N), S₀.card = T₀.card ∧ (S₀ ⊆ S_hi ∨ S_hi ⊆ S₀) := by
     by_cases hle : T₀.card ≤ S_hi.card
     · obtain ⟨S₀, hsub, hcard⟩ := Finset.exists_subset_card_eq hle
@@ -199,26 +200,26 @@ lemma exists_hermitian_rank_proj_approx {N : ℕ} (H : Matrix (Fin N) (Fin N) �
   obtain ⟨W, hW⟩ := exists_perm_unitary_conj_subset_diagonal S₀ T₀ hS₀_card
   let Q₀ : Matrix.unitaryGroup (Fin N) ℂ := U * W
   let d₀ : Fin N → ℂ := fun k ↦ if k ∈ S₀ then 1 else 0
-  have hP₀_eq : Q₀.1 * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * Q₀.1ᴴ =
-      U.1 * Matrix.diagonal d₀ * U.1ᴴ := by
-    change (U.1 * W.1) * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) *
-      (U.1 * W.1)ᴴ = U.1 * Matrix.diagonal d₀ * U.1ᴴ
+  have hP₀_eq : Q₀.val * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * Q₀.valᴴ =
+      U.val * Matrix.diagonal d₀ * U.valᴴ := by
+    change (U.val * W.val) * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) *
+      (U.val * W.val)ᴴ = U.val * Matrix.diagonal d₀ * U.valᴴ
     rw [Matrix.conjTranspose_mul]
-    calc U.1 * W.1 * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * (W.1ᴴ * U.1ᴴ)
-        = U.1 * (W.1 * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * W.1ᴴ) *
-            U.1ᴴ := by simp only [Matrix.mul_assoc]
-      _ = U.1 * Matrix.diagonal d₀ * U.1ᴴ := by rw [hW]
+    calc U.val * W.val * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * (W.valᴴ * U.valᴴ)
+        = U.val * (W.val * Matrix.diagonal (fun k ↦ if k ∈ T₀ then (1 : ℂ) else 0) * W.valᴴ) *
+            U.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = U.val * Matrix.diagonal d₀ * U.valᴴ := by rw [hW]
   refine ⟨Q₀, P_hi, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hP₀_eq]
     have hd0_sq : Matrix.diagonal d₀ * Matrix.diagonal d₀ = Matrix.diagonal d₀ := by
       rw [Matrix.diagonal_mul_diagonal]; congr 1; ext k; dsimp only [d₀]; split_ifs <;> simp
-    calc U.1 * Matrix.diagonal d₀ * U.1ᴴ * (U.1 * Matrix.diagonal d₀ * U.1ᴴ)
-        = U.1 * Matrix.diagonal d₀ * (U.1ᴴ * U.1) * Matrix.diagonal d₀ * U.1ᴴ := by
+    calc U.val * Matrix.diagonal d₀ * U.valᴴ * (U.val * Matrix.diagonal d₀ * U.valᴴ)
+        = U.val * Matrix.diagonal d₀ * (U.valᴴ * U.val) * Matrix.diagonal d₀ * U.valᴴ := by
           simp only [Matrix.mul_assoc]
-      _ = U.1 * (Matrix.diagonal d₀ * Matrix.diagonal d₀) * U.1ᴴ := by
-          rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self]
+      _ = U.val * (Matrix.diagonal d₀ * Matrix.diagonal d₀) * U.valᴴ := by
+          rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self]
           simp only [Matrix.mul_one, Matrix.mul_assoc]
-      _ = U.1 * Matrix.diagonal d₀ * U.1ᴴ := by rw [hd0_sq]
+      _ = U.val * Matrix.diagonal d₀ * U.valᴴ := by rw [hd0_sq]
   · rw [hP₀_eq, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
       Matrix.conjTranspose_conjTranspose, Matrix.diagonal_conjTranspose, Matrix.mul_assoc]
     have hsd : star d₀ = d₀ := by ext k; dsimp only [d₀, Pi.star_apply]; split_ifs <;> simp
@@ -226,10 +227,10 @@ lemma exists_hermitian_rank_proj_approx {N : ℕ} (H : Matrix (Fin N) (Fin N) �
   · have hd_sq : Matrix.diagonal d_hi * Matrix.diagonal d_hi = Matrix.diagonal d_hi := by
       rw [Matrix.diagonal_mul_diagonal]; congr 1; ext k; dsimp only [d_hi]; split_ifs <;> simp
     calc P_hi * P_hi
-        = U.1 * Matrix.diagonal d_hi * (U.1ᴴ * U.1) * Matrix.diagonal d_hi * U.1ᴴ := by
+        = U.val * Matrix.diagonal d_hi * (U.valᴴ * U.val) * Matrix.diagonal d_hi * U.valᴴ := by
           dsimp only [P_hi]; simp only [Matrix.mul_assoc]
-      _ = U.1 * (Matrix.diagonal d_hi * Matrix.diagonal d_hi) * U.1ᴴ := by
-          rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self]
+      _ = U.val * (Matrix.diagonal d_hi * Matrix.diagonal d_hi) * U.valᴴ := by
+          rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self]
           simp only [Matrix.mul_one, Matrix.mul_assoc]
       _ = P_hi := by rw [hd_sq]
   · dsimp only [P_hi]
@@ -237,21 +238,21 @@ lemma exists_hermitian_rank_proj_approx {N : ℕ} (H : Matrix (Fin N) (Fin N) �
       Matrix.diagonal_conjTranspose, Matrix.mul_assoc]
     have hsd : star d_hi = d_hi := by ext k; dsimp only [d_hi, Pi.star_apply]; split_ifs <;> simp
     rw [hsd]
-  · have hsub1 : P_hi - H = U.1 * Matrix.diagonal (fun k ↦ d_hi k - (lam k : ℂ)) * U.1ᴴ := by
+  · have hsub1 : P_hi - H = U.val * Matrix.diagonal (fun k ↦ d_hi k - (lam k : ℂ)) * U.valᴴ := by
       conv_lhs => rw [hH_diag]
       dsimp only [P_hi]
       rw [← Matrix.sub_mul, ← Matrix.mul_sub, ← Matrix.diagonal_sub]
     have hsub2 : H * H - H =
-        U.1 * Matrix.diagonal (fun k ↦ ((lam k ^ 2 - lam k : ℝ) : ℂ)) * U.1ᴴ := by
-      have hHsq : H * H = U.1 * Matrix.diagonal (fun k ↦ ((lam k ^ 2 : ℝ) : ℂ)) * U.1ᴴ := by
+        U.val * Matrix.diagonal (fun k ↦ ((lam k ^ 2 - lam k : ℝ) : ℂ)) * U.valᴴ := by
+      have hHsq : H * H = U.val * Matrix.diagonal (fun k ↦ ((lam k ^ 2 : ℝ) : ℂ)) * U.valᴴ := by
         conv_lhs => rw [hH_diag]
-        calc U.1 * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.1ᴴ *
-              (U.1 * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.1ᴴ)
-            = U.1 * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * (U.1ᴴ * U.1) *
-                Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.1ᴴ := by simp only [Matrix.mul_assoc]
-          _ = U.1 * (Matrix.diagonal (fun k ↦ (lam k : ℂ)) *
-                Matrix.diagonal (fun k ↦ (lam k : ℂ))) * U.1ᴴ := by
-              rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self]
+        calc U.val * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.valᴴ *
+              (U.val * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.valᴴ)
+            = U.val * Matrix.diagonal (fun k ↦ (lam k : ℂ)) * (U.valᴴ * U.val) *
+                Matrix.diagonal (fun k ↦ (lam k : ℂ)) * U.valᴴ := by simp only [Matrix.mul_assoc]
+          _ = U.val * (Matrix.diagonal (fun k ↦ (lam k : ℂ)) *
+                Matrix.diagonal (fun k ↦ (lam k : ℂ))) * U.valᴴ := by
+              rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self]
               simp only [Matrix.mul_one, Matrix.mul_assoc]
           _ = _ := by
               rw [Matrix.diagonal_mul_diagonal]
@@ -284,8 +285,8 @@ lemma exists_hermitian_rank_proj_approx {N : ℕ} (H : Matrix (Fin N) (Fin N) �
         dsimp only [d_hi]; split_ifs <;> simp
       simp_rw [hterm, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
     rw [hP₀_eq, htr_hi]
-    have hdiff : U.1 * Matrix.diagonal d₀ * U.1ᴴ - P_hi =
-        U.1 * Matrix.diagonal (fun k ↦ d₀ k - d_hi k) * U.1ᴴ := by
+    have hdiff : U.val * Matrix.diagonal d₀ * U.valᴴ - P_hi =
+        U.val * Matrix.diagonal (fun k ↦ d₀ k - d_hi k) * U.valᴴ := by
       dsimp only [P_hi]; rw [← Matrix.sub_mul, ← Matrix.mul_sub, ← Matrix.diagonal_sub]
     rw [hdiff, matrix_hs_conj_unitary, matrix_hs_diagonal]
     rcases hS₀_cmp with hsub | hsub
@@ -323,7 +324,7 @@ for any `Y : Matrix (Fin N) (Fin N) ℂ`, there exists a unitary `V` with
 `‖Y - V‖_HS² ≤ ‖Yᴴ * Y - 1‖_HS²`. -/
 lemma exists_matrix_unitary_polar_approx {N : ℕ} (Y : Matrix (Fin N) (Fin N) ℂ) :
     ∃ V : Matrix.unitaryGroup (Fin N) ℂ,
-      (((Y - V.1)ᴴ * (Y - V.1)).trace).re ≤
+      (((Y - V.val)ᴴ * (Y - V.val)).trace).re ≤
         (((Yᴴ * Y - 1)ᴴ * (Yᴴ * Y - 1)).trace).re := by
   let H : Matrix (Fin N) (Fin N) ℂ := Yᴴ * Y
   have hH : H.IsHermitian := Matrix.isHermitian_conjTranspose_mul_self Y
@@ -386,44 +387,44 @@ lemma exists_matrix_unitary_polar_approx {N : ℕ} (Y : Matrix (Fin N) (Fin N) �
       (EuclideanSpace.basisFun (Fin N) ℂ).toMatrix_orthonormalBasis_mem_unitary b⟩
   let V : Matrix.unitaryGroup (Fin N) ℂ := W * star U
   refine ⟨V, ?_⟩
-  have hW_col : ∀ k : Fin N, W.1 *ᵥ Pi.single k 1 = ⇑(b k) := fun k ↦ by
+  have hW_col : ∀ k : Fin N, W.val *ᵥ Pi.single k 1 = ⇑(b k) := fun k ↦ by
     ext i
     rw [Matrix.mulVec_single_one]
     change ((EuclideanSpace.basisFun (Fin N) ℂ).toBasis.toMatrix b.toBasis) i k = b k i
     rw [Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis,
       OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-  have hV_mul : ∀ k : Fin N, V.1 *ᵥ ⇑(u k) = ⇑(b k) := fun k ↦ by
-    change (W.1 * (star U : Matrix (Fin N) (Fin N) ℂ)) *ᵥ ⇑(u k) = ⇑(b k)
+  have hV_mul : ∀ k : Fin N, V.val *ᵥ ⇑(u k) = ⇑(b k) := fun k ↦ by
+    change (W.val * (star U : Matrix (Fin N) (Fin N) ℂ)) *ᵥ ⇑(u k) = ⇑(b k)
     rw [← Matrix.mulVec_mulVec, hH.star_eigenvectorUnitary_mulVec k, hW_col k]
-  have hLHS : (((Y - V.1)ᴴ * (Y - V.1)).trace).re =
-      ∑ k : Fin N, ‖WithLp.toLp 2 ((Y - V.1) *ᵥ ⇑(u k))‖ ^ 2 := by
-    have hconj : (((Y - V.1) * U.1)ᴴ * ((Y - V.1) * U.1)).trace =
-        ((Y - V.1)ᴴ * (Y - V.1)).trace := by
-      calc (((Y - V.1) * U.1)ᴴ * ((Y - V.1) * U.1)).trace
-          = (U.1ᴴ * ((Y - V.1)ᴴ * (Y - V.1)) * U.1).trace := by
+  have hLHS : (((Y - V.val)ᴴ * (Y - V.val)).trace).re =
+      ∑ k : Fin N, ‖WithLp.toLp 2 ((Y - V.val) *ᵥ ⇑(u k))‖ ^ 2 := by
+    have hconj : (((Y - V.val) * U.val)ᴴ * ((Y - V.val) * U.val)).trace =
+        ((Y - V.val)ᴴ * (Y - V.val)).trace := by
+      calc (((Y - V.val) * U.val)ᴴ * ((Y - V.val) * U.val)).trace
+          = (U.valᴴ * ((Y - V.val)ᴴ * (Y - V.val)) * U.val).trace := by
             rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
-        _ = ((Y - V.1)ᴴ * (Y - V.1)).trace := by
-            rw [Matrix.trace_mul_cycle, show U.1ᴴ = (star U).1 from rfl, ← Matrix.mul_assoc,
+        _ = ((Y - V.val)ᴴ * (Y - V.val)).trace := by
+            rw [Matrix.trace_mul_cycle, show U.valᴴ = (star U).val from rfl, ← Matrix.mul_assoc,
               Unitary.coe_mul_star_self, Matrix.one_mul]
     rw [← hconj, matrix_trace_conjTranspose_mul_self_re, Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [PiLp.norm_sq_eq_of_L2]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hcol : ((Y - V.1) * U.1) i k = ((Y - V.1) *ᵥ ⇑(u k)) i := by
-      have h := congrFun (Matrix.mulVec_single_one ((Y - V.1) * U.1) k) i
+    have hcol : ((Y - V.val) * U.val) i k = ((Y - V.val) *ᵥ ⇑(u k)) i := by
+      have h := congrFun (Matrix.mulVec_single_one ((Y - V.val) * U.val) k) i
       rw [← Matrix.mulVec_mulVec, hH.eigenvectorUnitary_mulVec k] at h
       exact h.symm
     rw [hcol]
   have hRHS : (((H - 1)ᴴ * (H - 1)).trace).re = ∑ k : Fin N, (μ k - 1) ^ 2 := by
-    have hH_diag : H = U.1 * Matrix.diagonal (fun k ↦ (μ k : ℂ)) * U.1ᴴ := by
+    have hH_diag : H = U.val * Matrix.diagonal (fun k ↦ (μ k : ℂ)) * U.valᴴ := by
       have hs := hH.spectral_theorem
       simpa [U, μ, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
         Function.comp_def] using hs
     have h1_diag : (1 : Matrix (Fin N) (Fin N) ℂ) =
-        U.1 * Matrix.diagonal (fun _ : Fin N ↦ (1 : ℂ)) * U.1ᴴ := by
+        U.val * Matrix.diagonal (fun _ : Fin N ↦ (1 : ℂ)) * U.valᴴ := by
       rw [Matrix.diagonal_one, Matrix.mul_one,
-        show U.1ᴴ = (star U).1 from rfl, Unitary.coe_mul_star_self]
-    have hsub : H - 1 = U.1 * Matrix.diagonal (fun k ↦ ((μ k - 1 : ℝ) : ℂ)) * U.1ᴴ := by
+        show U.valᴴ = (star U).val from rfl, Unitary.coe_mul_star_self]
+    have hsub : H - 1 = U.val * Matrix.diagonal (fun k ↦ ((μ k - 1 : ℝ) : ℂ)) * U.valᴴ := by
       conv_lhs => rw [hH_diag, h1_diag]
       rw [← Matrix.sub_mul, ← Matrix.mul_sub,
         show (Matrix.diagonal (fun k ↦ (μ k : ℂ)) - Matrix.diagonal (fun _ : Fin N ↦ (1 : ℂ))) =
@@ -1064,75 +1065,77 @@ theorem norm_condExpMatrix_le {N : ℕ} (hN : 0 < N) {τ : M →ₚ[ℂ] ℂ} (h
       · intro j _ hjk; simp [Ne.symm hjk]
       · intro hk; exact absurd (Finset.mem_univ k) hk
     rw [hdiag_eq]
-    change ‖(∑ k : Fin N, (μ k : ℂ) • E k k : M).1‖ ≤ ‖x‖ ^ 2
+    change ‖(∑ k : Fin N, (μ k : ℂ) • E k k : M).val‖ ≤ ‖x‖ ^ 2
     refine ContinuousLinearMap.opNorm_le_bound _ (sq_nonneg _) fun ξ ↦ ?_
     have horth : ∀ i ∈ (Finset.univ : Finset (Fin N)), ∀ j ∈ (Finset.univ : Finset (Fin N)),
-        i ≠ j → ⟪((μ i : ℂ) • E i i : M).1 ξ, ((μ j : ℂ) • E j j : M).1 ξ⟫_ℂ = 0 :=
+        i ≠ j → ⟪((μ i : ℂ) • E i i : M).val ξ, ((μ j : ℂ) • E j j : M).val ξ⟫_ℂ = 0 :=
       fun i _ j _ hij ↦ by
-        have h1 : (((μ i : ℂ) • E i i : M).1 ξ) = (μ i : ℂ) • (E i i).1 ξ := rfl
-        have h2 : (((μ j : ℂ) • E j j : M).1 ξ) = (μ j : ℂ) • (E j j).1 ξ := rfl
+        have h1 : (((μ i : ℂ) • E i i : M).val ξ) = (μ i : ℂ) • (E i i).val ξ := rfl
+        have h2 : (((μ j : ℂ) • E j j : M).val ξ) = (μ j : ℂ) • (E j j).val ξ := rfl
         rw [h1, h2, inner_smul_left, inner_smul_right,
           ← ContinuousLinearMap.adjoint_inner_right]
-        have h0 : ((E i i).1.adjoint ∘L (E j j).1) = 0 := by
+        have h0 : ((E i i).val.adjoint ∘L (E j j).val) = 0 := by
           have h := congrArg Subtype.val (show star (E i i) * E j j = 0 by
             rw [hE_star, hE_mul i i j j]; simp [hij])
           exact h
-        rw [show (E i i).1.adjoint ((E j j).1 ξ) = ((E i i).1.adjoint ∘L (E j j).1) ξ from rfl,
+        rw [show (E i i).val.adjoint ((E j j).val ξ) =
+            ((E i i).val.adjoint ∘L (E j j).val) ξ from rfl,
           h0, zero_apply, inner_zero_right, mul_zero, mul_zero]
     have horth1 : ∀ i ∈ (Finset.univ : Finset (Fin N)), ∀ j ∈ (Finset.univ : Finset (Fin N)),
-        i ≠ j → ⟪(E i i).1 ξ, (E j j).1 ξ⟫_ℂ = 0 := fun i _ j _ hij ↦ by
+        i ≠ j → ⟪(E i i).val ξ, (E j j).val ξ⟫_ℂ = 0 := fun i _ j _ hij ↦ by
       rw [← ContinuousLinearMap.adjoint_inner_right]
-      have h0 : ((E i i).1.adjoint ∘L (E j j).1) = 0 := by
+      have h0 : ((E i i).val.adjoint ∘L (E j j).val) = 0 := by
         have h := congrArg Subtype.val (show star (E i i) * E j j = 0 by
           rw [hE_star, hE_mul i i j j]; simp [hij])
         exact h
-      rw [show (E i i).1.adjoint ((E j j).1 ξ) = ((E i i).1.adjoint ∘L (E j j).1) ξ from rfl,
+      rw [show (E i i).val.adjoint ((E j j).val ξ) =
+          ((E i i).val.adjoint ∘L (E j j).val) ξ from rfl,
         h0, zero_apply, inner_zero_right]
-    have hsum_ξ : ∑ k : Fin N, (E k k).1 ξ = ξ := by
-      have h := congrArg (fun S : M ↦ S.1 ξ) hE_sum
-      have hcoe : (∑ k : Fin N, E k k : M).1 = ∑ k : Fin N, (E k k).1 :=
+    have hsum_ξ : ∑ k : Fin N, (E k k).val ξ = ξ := by
+      have h := congrArg (fun S : M ↦ S.val ξ) hE_sum
+      have hcoe : (∑ k : Fin N, E k k : M).val = ∑ k : Fin N, (E k k).val :=
         map_sum M.subtype _ _
       rw [hcoe, FunLike.coe_sum, Finset.sum_apply] at h
       exact h
-    have hnorm_sum_ξ : ∑ k : Fin N, ‖(E k k).1 ξ‖ ^ 2 = ‖ξ‖ ^ 2 := by
-      rw [← norm_sum_sq_of_orth Finset.univ (fun k ↦ (E k k).1 ξ) horth1, hsum_ξ]
-    have hsq : ‖(∑ k : Fin N, (μ k : ℂ) • E k k : M).1 ξ‖ ^ 2 ≤ (‖x‖ ^ 2 * ‖ξ‖) ^ 2 := by
-      have hcoe : (∑ k : Fin N, (μ k : ℂ) • E k k : M).1 ξ =
-          ∑ k : Fin N, ((μ k : ℂ) • E k k : M).1 ξ := by
-        have h1 : (∑ k : Fin N, (μ k : ℂ) • E k k : M).1 =
-            ∑ k : Fin N, ((μ k : ℂ) • E k k : M).1 := map_sum M.subtype _ _
+    have hnorm_sum_ξ : ∑ k : Fin N, ‖(E k k).val ξ‖ ^ 2 = ‖ξ‖ ^ 2 := by
+      rw [← norm_sum_sq_of_orth Finset.univ (fun k ↦ (E k k).val ξ) horth1, hsum_ξ]
+    have hsq : ‖(∑ k : Fin N, (μ k : ℂ) • E k k : M).val ξ‖ ^ 2 ≤ (‖x‖ ^ 2 * ‖ξ‖) ^ 2 := by
+      have hcoe : (∑ k : Fin N, (μ k : ℂ) • E k k : M).val ξ =
+          ∑ k : Fin N, ((μ k : ℂ) • E k k : M).val ξ := by
+        have h1 : (∑ k : Fin N, (μ k : ℂ) • E k k : M).val =
+            ∑ k : Fin N, ((μ k : ℂ) • E k k : M).val := map_sum M.subtype _ _
         rw [h1, FunLike.coe_sum, Finset.sum_apply]
       rw [hcoe, norm_sum_sq_of_orth Finset.univ _ horth]
-      calc ∑ k : Fin N, ‖((μ k : ℂ) • E k k : M).1 ξ‖ ^ 2
-          = ∑ k : Fin N, (μ k) ^ 2 * ‖(E k k).1 ξ‖ ^ 2 := by
+      calc ∑ k : Fin N, ‖((μ k : ℂ) • E k k : M).val ξ‖ ^ 2
+          = ∑ k : Fin N, (μ k) ^ 2 * ‖(E k k).val ξ‖ ^ 2 := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            change ‖(μ k : ℂ) • (E k k).1 ξ‖ ^ 2 = _
+            change ‖(μ k : ℂ) • (E k k).val ξ‖ ^ 2 = _
             rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
-        _ ≤ ∑ k : Fin N, (‖x‖ ^ 2) ^ 2 * ‖(E k k).1 ξ‖ ^ 2 :=
+        _ ≤ ∑ k : Fin N, (‖x‖ ^ 2) ^ 2 * ‖(E k k).val ξ‖ ^ 2 :=
             Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right
               (pow_le_pow_left₀ (hμ_bound k).1 (hμ_bound k).2 2) (sq_nonneg _)
         _ = (‖x‖ ^ 2 * ‖ξ‖) ^ 2 := by rw [← Finset.mul_sum, hnorm_sum_ξ, mul_pow]
     have hnn_rhs : 0 ≤ ‖x‖ ^ 2 * ‖ξ‖ := by positivity
-    nlinarith [norm_nonneg ((∑ k : Fin N, (μ k : ℂ) • E k k : M).1 ξ)]
+    nlinarith [norm_nonneg ((∑ k : Fin N, (μ k : ℂ) • E k k : M).val ξ)]
   have hHm_norm : ‖matrixUnitsMap E Hm‖ ≤ ‖x‖ ^ 2 := by
-    have hspec : Hm = U.1 * Matrix.diagonal (fun k ↦ (μ k : ℂ)) * U.1ᴴ := by
+    have hspec : Hm = U.val * Matrix.diagonal (fun k ↦ (μ k : ℂ)) * U.valᴴ := by
       have hs := hHm.spectral_theorem
       simpa [U, μ, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
         Function.comp_def] using hs
-    have hU_norm : ‖matrixUnitsMap E U.1‖ ≤ 1 := by
+    have hU_norm : ‖matrixUnitsMap E U.val‖ ≤ 1 := by
       apply norm_le_one_of_partialIsometry
       rw [← matrixUnitsMap_star hE_star, ← matrixUnitsMap_mul hE_mul,
-        show U.1ᴴ = (star U : Matrix (Fin N) (Fin N) ℂ) from rfl, Unitary.coe_star_mul_self,
+        show U.valᴴ = (star U : Matrix (Fin N) (Fin N) ℂ) from rfl, Unitary.coe_star_mul_self,
         ← matrixUnitsMap_mul hE_mul, Matrix.mul_one]
     rw [hspec, matrixUnitsMap_mul hE_mul, matrixUnitsMap_mul hE_mul, matrixUnitsMap_star hE_star]
-    have h1 := norm_mul_le (matrixUnitsMap E U.1 * matrixUnitsMap E (Matrix.diagonal (fun k ↦
-      (μ k : ℂ)))) (star (matrixUnitsMap E U.1))
-    have h2 := norm_mul_le (matrixUnitsMap E U.1) (matrixUnitsMap E (Matrix.diagonal (fun k ↦
+    have h1 := norm_mul_le (matrixUnitsMap E U.val * matrixUnitsMap E (Matrix.diagonal (fun k ↦
+      (μ k : ℂ)))) (star (matrixUnitsMap E U.val))
+    have h2 := norm_mul_le (matrixUnitsMap E U.val) (matrixUnitsMap E (Matrix.diagonal (fun k ↦
       (μ k : ℂ))))
     rw [norm_star] at h1
-    nlinarith [norm_nonneg (matrixUnitsMap E U.1),
+    nlinarith [norm_nonneg (matrixUnitsMap E U.val),
       norm_nonneg (matrixUnitsMap E (Matrix.diagonal (fun k ↦ (μ k : ℂ)))),
-      norm_nonneg (matrixUnitsMap E U.1 * matrixUnitsMap E (Matrix.diagonal (fun k ↦ (μ k : ℂ))))]
+      norm_nonneg (matrixUnitsMap E U.val * matrixUnitsMap E (Matrix.diagonal (fun k ↦ (μ k : ℂ))))]
   have hsq : ‖condExpMatrix E τ x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
     calc ‖condExpMatrix E τ x‖ ^ 2
         = ‖star (condExpMatrix E τ x) * condExpMatrix E τ x‖ := by

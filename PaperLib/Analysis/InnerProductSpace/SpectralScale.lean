@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import PaperLib.Analysis.InnerProductSpace.TraceClassSpectral
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
@@ -17,14 +18,16 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 
 /-!
 # Spectral Scales, Wave Propagators, Fractional Powers, and Heinz–Kato Interpolation
 
 Spectral functional calculus, fractional-power Hilbert scales $H^\beta$, spectral cosine and sine
-wave propagators, finite-dimensional positive self-adjoint fractional powers, Heinz–Kato and
-Löwner–Heinz interpolation, and Hilbert–Schmidt spectral Parseval identities on real Hilbert
-spaces, built on canonical `HilbertBasis`, `OrthonormalBasis`, `ContinuousLinearMap`,
+wave propagators, finite-dimensional positive self-adjoint fractional powers (specialized from
+`ContinuousLinearMap.posRpow` in `PaperLib.Analysis.InnerProductSpace.TraceClassSpectral`),
+Heinz–Kato and Löwner–Heinz interpolation, and Hilbert–Schmidt spectral Parseval identities on real
+Hilbert spaces, built on canonical `HilbertBasis`, `OrthonormalBasis`, `ContinuousLinearMap`,
 `lp.diagonalCLM`, `LinearMap.IsSymmetric.cfc`, `Real.sinc`, and `hilbertSchmidtEnergy`.
 
 ## Main declarations
@@ -33,10 +36,10 @@ spaces, built on canonical `HilbertBasis`, `OrthonormalBasis`, `ContinuousLinear
   `spectralPow`, `spectralPowApply`, `spectralNorm_interp_le`, `spectralNorm_heinzKato`,
   `spectralCos`, `spectralSinNorm`, `spectralSin` (with algebraic, energy, derivative, and scale
   bounds).
-- `ContinuousLinearMap`: `posPow`, `posPow_add`, `posPow_posPow`, `norm_posPow_interp_le`,
-  `norm_posPow_heinzKato`, `norm_posPow_half_heinzKato`, `inner_posPow_le_of_inner_le`,
-  `hilbertSchmidtEnergy_comp_spectralMultiplier`, `hilbertSchmidtEnergy_spectralMultiplier_comp`,
-  `sq_hilbertSchmidtNorm_spectralMultiplier_comp`.
+- `ContinuousLinearMap`: `posPow`, `posPow_eq_posRpow`, `posPow_add`, `posPow_posPow`,
+  `norm_posPow_interp_le`, `norm_posPow_heinzKato`, `norm_posPow_half_heinzKato`,
+  `inner_posPow_le_of_inner_le`, `hilbertSchmidtEnergy_comp_spectralMultiplier`,
+  `hilbertSchmidtEnergy_spectralMultiplier_comp`, `sq_hilbertSchmidtNorm_spectralMultiplier_comp`.
 - Witnesses: `HilbertBasis.witness_inSpectralSpace_finTwo`,
   `HilbertBasis.witness_not_inSpectralSpace_l2`, `ContinuousLinearMap.witness_posPow_finTwo`,
   `HilbertBasis.witness_wave_propagators_finTwo`.
@@ -79,7 +82,7 @@ theorem spectralMultiplier_def (f : ι → ℝ) (hf : ∃ C, ∀ i, |f i| ≤ C)
     b.spectralMultiplier f hf (b i) = f i • b i := by
   classical
   apply b.repr.injective; ext j
-  simp only [repr_spectralMultiplier, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [repr_spectralMultiplier, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     b.repr_self, lp.single_apply, Pi.single_apply]
   by_cases h : j = i <;> simp [h]
 
@@ -92,7 +95,7 @@ theorem spectralMultiplier_congr {f g : ι → ℝ} (hf : ∃ C, ∀ i, |f i| �
 /-- Pointwise Parseval formula for the squared norm of a spectral multiplier. -/
 theorem norm_sq_spectralMultiplier (f : ι → ℝ) (hf : ∃ C, ∀ i, |f i| ≤ C) (x : H) :
     ‖b.spectralMultiplier f hf x‖ ^ 2 = ∑' i, (f i) ^ 2 * (b.repr x i) ^ 2 := by
-  rw [← b.tsum_norm_sq_inner]
+  rw [← b.tsum_norm_inner_sq]
   exact tsum_congr fun i ↦ by
     rw [← b.repr_apply_apply, repr_spectralMultiplier, Real.norm_eq_abs, sq_abs, mul_pow]
 
@@ -224,7 +227,7 @@ theorem inSpectralSpace_zero (ev : ι → ℝ) (β : ℝ) : b.InSpectralSpace ev
 theorem inSpectralSpace_smul (ev : ι → ℝ) (β c : ℝ) {x : H} (hx : b.InSpectralSpace ev β x) :
     b.InSpectralSpace ev β (c • x) := by
   rw [inSpectralSpace_iff] at hx ⊢; convert hx.mul_left (c ^ 2) using 1
-  ext i; simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_pow]; ring
+  ext i; simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_pow]; ring
 theorem inSpectralSpace_neg (ev : ι → ℝ) (β : ℝ) {x : H} (hx : b.InSpectralSpace ev β x) :
     b.InSpectralSpace ev β (-x) := by simpa using b.inSpectralSpace_smul ev β (-1) hx
 
@@ -236,7 +239,7 @@ theorem inSpectralSpace_add {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i) (β : �
   refine Summable.of_nonneg_of_le
     (fun i ↦ mul_nonneg (Real.rpow_nonneg (hev i) β) (sq_nonneg _)) (fun i ↦ ?_)
     ((hx.mul_left 2).add (hy.mul_left 2))
-  simp only [map_add, lp.coeFn_add, Pi.add_apply]
+  simp only [map_add, FunLike.coe_add, Pi.add_apply]
   have hsq : (b.repr x i + b.repr y i) ^ 2 ≤ 2 * (b.repr x i) ^ 2 + 2 * (b.repr y i) ^ 2 := by
     nlinarith [sq_nonneg (b.repr x i - b.repr y i)]
   linarith [mul_le_mul_of_nonneg_left hsq (Real.rpow_nonneg (hev i) β)]
@@ -252,7 +255,7 @@ theorem inSpectralSpace_basis (ev : ι → ℝ) (β : ℝ) (i : ι) :
     simp [b.repr_self, lp.single_apply, Finset.mem_singleton.not.mp hj]
 theorem inSpectralSpace_zero_exp (ev : ι → ℝ) (x : H) : b.InSpectralSpace ev 0 x := by
   simpa only [inSpectralSpace_iff, Real.rpow_zero, one_mul, b.repr_apply_apply,
-    Real.norm_eq_abs, sq_abs] using b.summable_norm_sq_inner x
+    Real.norm_eq_abs, sq_abs] using b.summable_norm_inner_sq x
 
 theorem spectralNormSq_nonneg {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i) (β : ℝ) (x : H) :
     0 ≤ b.spectralNormSq ev β x :=
@@ -270,7 +273,7 @@ theorem spectralNormSq_smul (ev : ι → ℝ) (β c : ℝ) (x : H) :
     b.spectralNormSq ev β (c • x) = c ^ 2 * b.spectralNormSq ev β x := by
   rw [spectralNormSq_def, spectralNormSq_def, ← tsum_mul_left]
   exact tsum_congr fun i ↦ by
-    simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_pow]; ring
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_pow]; ring
 @[simp] theorem spectralNorm_smul (ev : ι → ℝ) (β c : ℝ) (x : H) :
     b.spectralNorm ev β (c • x) = |c| * b.spectralNorm ev β x := by
   rw [spectralNorm_def, spectralNorm_def, spectralNormSq_smul, Real.sqrt_mul (sq_nonneg c),
@@ -303,7 +306,7 @@ theorem spectralNorm_add_le {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i) (β : �
       ∑ i ∈ s, (ev i) ^ β * (b.repr y i) ^ 2 := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by
-      simp only [map_add, lp.coeFn_add, Pi.add_apply]
+      simp only [map_add, FunLike.coe_add, Pi.add_apply]
       rw [show (Real.sqrt ((ev i) ^ β) * b.repr x i) * (Real.sqrt ((ev i) ^ β) * b.repr y i) =
         (ev i) ^ β * b.repr x i * b.repr y i by
         rw [mul_mul_mul_comm, Real.mul_self_sqrt (hnn i)]; ring]; ring
@@ -315,7 +318,7 @@ theorem spectralNorm_add_le {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i) (β : �
 
 @[simp] theorem spectralNorm_zero_exp (ev : ι → ℝ) (x : H) : b.spectralNorm ev 0 x = ‖x‖ := by
   have h : (∑' i, (ev i) ^ (0 : ℝ) * (b.repr x i) ^ 2) = ‖x‖ ^ 2 := by
-    rw [← b.tsum_norm_sq_inner x]
+    rw [← b.tsum_norm_inner_sq x]
     exact tsum_congr fun i ↦ by
       rw [Real.rpow_zero, one_mul, b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
   rw [spectralNorm_def, spectralNormSq_def, h, Real.sqrt_sq (norm_nonneg x)]
@@ -439,7 +442,7 @@ theorem norm_spectralPowApply {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i) (α : 
     (hx : b.InSpectralSpace ev (2 * α) x) :
     ‖b.spectralPowApply hev α x hx‖ = b.spectralNorm ev (2 * α) x := by
   have hsq : ‖b.spectralPowApply hev α x hx‖ ^ 2 = b.spectralNormSq ev (2 * α) x := by
-    rw [spectralNormSq_def, ← b.tsum_norm_sq_inner]
+    rw [spectralNormSq_def, ← b.tsum_norm_inner_sq]
     exact tsum_congr fun i ↦ by
       rw [← b.repr_apply_apply, repr_spectralPowApply, Real.norm_eq_abs, sq_abs, mul_pow,
         rpow_sq_eq (hev i)]
@@ -581,7 +584,7 @@ theorem spectralCos_add (ev : ι → ℝ) (s t : ℝ) :
       (b.spectralSinNorm ev s).comp (b.spectralSinNorm ev t) := by
   ext x; apply b.repr.injective; ext i
   simp only [repr_spectralCos, sub_apply, ContinuousLinearMap.comp_apply,
-    map_sub, lp.coeFn_sub, Pi.sub_apply, repr_spectralSinNorm, add_mul, Real.cos_add]; ring
+    map_sub, repr_spectralSinNorm, add_mul, Real.cos_add]; ring
 
 /-- Addition law for the normalized spectral sine propagator. -/
 theorem spectralSinNorm_add (ev : ι → ℝ) (s t : ℝ) :
@@ -589,7 +592,7 @@ theorem spectralSinNorm_add (ev : ι → ℝ) (s t : ℝ) :
       (b.spectralCos ev s).comp (b.spectralSinNorm ev t) := by
   ext x; apply b.repr.injective; ext i
   simp only [repr_spectralSinNorm, add_apply, ContinuousLinearMap.comp_apply,
-    map_add, lp.coeFn_add, Pi.add_apply, repr_spectralCos, add_mul, Real.sin_add]; ring
+    map_add, repr_spectralCos, add_mul, Real.sin_add]; ring
 
 /-- Addition law for the spectral sine propagator, valid uniformly including zero eigenvalues. -/
 theorem spectralSin_add (ev : ι → ℝ) (s t : ℝ) :
@@ -597,7 +600,7 @@ theorem spectralSin_add (ev : ι → ℝ) (s t : ℝ) :
       (b.spectralCos ev s).comp (b.spectralSin ev t) := by
   ext x; apply b.repr.injective; ext i
   simp only [repr_spectralSin, add_apply, ContinuousLinearMap.comp_apply,
-    map_add, lp.coeFn_add, Pi.add_apply, repr_spectralCos]
+    map_add, repr_spectralCos]
   set ω := Real.sqrt (ev i)
   have hsym : (s + t) * Real.sinc ((s + t) * ω) =
       s * Real.sinc (s * ω) * Real.cos (t * ω) + Real.cos (s * ω) * (t * Real.sinc (t * ω)) := by
@@ -619,7 +622,7 @@ theorem norm_spectralCos_sq_add_norm_spectralSinNorm_sq (ev : ι → ℝ) (t : �
       (fun i ↦ by simpa using mul_le_of_le_one_left (sq_nonneg _) (hf i))
       (b.inSpectralSpace_zero_exp ev x)
   rw [← (hle _ fun _ ↦ Real.cos_sq_le_one _).tsum_add (hle _ fun _ ↦ Real.sin_sq_le_one _),
-    ← b.tsum_norm_sq_inner x]
+    ← b.tsum_norm_inner_sq x]
   exact tsum_congr fun i ↦ by
     rw [← add_mul, Real.cos_sq_add_sin_sq, one_mul, b.repr_apply_apply, Real.norm_eq_abs, sq_abs]
 
@@ -669,7 +672,7 @@ private lemma tendsto_tsum_zero_of_dominated {α : Type*} {l : Filter α}
   filter_upwards [hnn, hdom, hfin.eventually (gt_mem_nhds (half_pos hε))] with t ht0 htdom htfin
   have hsumm : Summable (a t) := Summable.of_nonneg_of_le ht0 htdom hg
   have htail : ∑' i : {i : ι // i ∉ s}, a t i ≤ ∑' i : {i : ι // i ∉ s}, g i :=
-    (hsumm.subtype _).tsum_le_tsum (fun i ↦ htdom i.1) (hg.subtype _)
+    (hsumm.subtype _).tsum_le_tsum (fun i ↦ htdom i.val) (hg.subtype _)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg ht0),
     ← hsumm.sum_add_tsum_subtype_compl s]; linarith
 
@@ -741,10 +744,10 @@ private theorem hasDerivAt_spectralMultiplier_apply
   have hnorm_sq : ‖h⁻¹ • (b.spectralMultiplier (f (t₀ + h)) (hf (t₀ + h)) x -
       b.spectralMultiplier (f t₀) (hf t₀) x) - y‖ ^ 2 =
       ∑' i, (h⁻¹ * (f (t₀ + h) i - f t₀ i) * b.repr x i - b.repr y i) ^ 2 := by
-    rw [← b.tsum_norm_sq_inner]
+    rw [← b.tsum_norm_inner_sq]
     exact tsum_congr fun i ↦ by
-      rw [← b.repr_apply_apply, map_sub, map_smul, map_sub, lp.coeFn_sub, lp.coeFn_smul,
-        lp.coeFn_sub, Pi.sub_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+      rw [← b.repr_apply_apply, map_sub, map_smul, map_sub, FunLike.coe_sub, FunLike.coe_smul,
+        FunLike.coe_sub, Pi.sub_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
         repr_spectralMultiplier, repr_spectralMultiplier, Real.norm_eq_abs, sq_abs]; ring_nf
   rw [dist_eq_norm]; exact lt_of_pow_lt_pow_left₀ 2 hε.le (hnorm_sq ▸ hh)
 
@@ -787,14 +790,14 @@ theorem hasDerivAt_spectralCos_apply {ev : ι → ℝ} (hev : ∀ i, 0 ≤ ev i)
     rw [inSpectralSpace_iff] at hx; simpa only [Real.rpow_one] using hx.mul_left 4
   refine b.hasDerivAt_spectralMultiplier_apply
     (fun _ ↦ ⟨1, fun _ ↦ Real.abs_cos_le_one _⟩) hg (fun i ↦ ?_) (fun s hs i ↦ ?_)
-  · simp only [map_neg, lp.coeFn_neg, Pi.neg_apply, repr_spectralSinNorm, repr_spectralPowApply,
+  · simp only [map_neg, FunLike.coe_neg, Pi.neg_apply, repr_spectralSinNorm, repr_spectralPowApply,
       ← Real.sqrt_eq_rpow]
     have hd : HasDerivAt (fun u ↦ Real.cos (u * Real.sqrt (ev i)))
         (-(Real.sin (t * Real.sqrt (ev i)) * Real.sqrt (ev i))) t := by
       simpa [mul_comm] using ((hasDerivAt_id t).mul_const (Real.sqrt (ev i))).cos
     convert hd.mul_const (b.repr x i) using 1; ring
   · set ω := Real.sqrt (ev i)
-    simp only [map_neg, lp.coeFn_neg, Pi.neg_apply, repr_spectralSinNorm, repr_spectralPowApply,
+    simp only [map_neg, FunLike.coe_neg, Pi.neg_apply, repr_spectralSinNorm, repr_spectralPowApply,
       ← Real.sqrt_eq_rpow]
     have hmvt := abs_slope_le_of_hasDerivAt
       (fun u ↦ by simpa [mul_comm] using ((hasDerivAt_id u).mul_const ω).cos)
@@ -898,7 +901,7 @@ private lemma norm_sum_finset_basis {ι H : Type*} [NormedAddCommGroup H] [Inner
     (b : HilbertBasis ι ℝ H) (s : Finset ι) (c : ι → ℝ) :
     ‖∑ i ∈ s, c i • b i‖ ^ 2 = ∑ i ∈ s, (c i) ^ 2 := by
   classical
-  rw [← b.tsum_norm_sq_inner]
+  rw [← b.tsum_norm_inner_sq]
   have hcoord (j : ι) : ‖⟪b j, ∑ i ∈ s, c i • b i⟫_ℝ‖ ^ 2 = if j ∈ s then (c j) ^ 2 else 0 := by
     rw [← b.repr_apply_apply, repr_sum_finset_basis]; split_ifs <;> simp [Real.norm_eq_abs]
   simp_rw [hcoord]; rw [tsum_eq_sum (s := s) (fun j hj ↦ by simp [hj])]
@@ -1158,49 +1161,66 @@ theorem eigenvalues_pos_of_isSymmetric_pos (hpos : ∀ v : V, v ≠ 0 → 0 < �
     real_inner_self_eq_norm_sq, (hsym.eigenvectorBasis hn).orthonormal.1 i] at h
   simpa using h
 
+include hsym in
+private lemma isStrictlyPositive_of_isSymmetric_pos
+    (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) : IsStrictlyPositive A :=
+  (isStrictlyPositive_iff_forall_pos_eigenvalues
+    (isSelfAdjoint_iff_isSymmetric.mpr hsym) rfl).mpr
+    (eigenvalues_pos_of_isSymmetric_pos A hsym hpos rfl)
+
 /-- Real fractional power $A^\alpha$ ($\alpha \in \mathbb{R}$) of a symmetric operator $A$ on a
-finite-dimensional real inner product space, defined via `LinearMap.IsSymmetric.cfc`. -/
-noncomputable def posPow (α : ℝ) : V →L[ℝ] V := (hsym.cfc (fun μ : ℝ ↦ μ ^ α)).toContinuousLinearMap
+finite-dimensional real inner product space, specialized from `ContinuousLinearMap.posRpow`. -/
+noncomputable def posPow (α : ℝ) : V →L[ℝ] V :=
+  let _ := hsym
+  A.posRpow α
+
+/-- Definitional identification of finite-dimensional `posPow` with `posRpow`. -/
+theorem posPow_eq_posRpow (α : ℝ) : A.posPow hsym α = A.posRpow α := by
+  unfold posPow
+  rfl
+
 theorem posPow_def (α : ℝ) :
-    A.posPow hsym α = (hsym.cfc (fun μ : ℝ ↦ μ ^ α)).toContinuousLinearMap := by rfl
+    A.posPow hsym α = (hsym.cfc (fun μ : ℝ ↦ μ ^ α)).toContinuousLinearMap := by
+  have hA : A.toLinearMap.toContinuousLinearMap = A := by ext; rfl
+  rw [posPow_eq_posRpow, posRpow_def, hsym.toContinuousLinearMap_cfc, hA]
+
 @[simp] theorem posPow_apply_eigenvectorBasis {n : ℕ} (hn : Module.finrank ℝ V = n) (α : ℝ)
     (i : Fin n) : A.posPow hsym α (hsym.eigenvectorBasis hn i) =
-      (hsym.eigenvalues hn i) ^ α • hsym.eigenvectorBasis hn i :=
-  hsym.cfc_apply_eigenvectorBasis hn (fun μ : ℝ ↦ μ ^ α) i
-
-omit [FiniteDimensional ℝ V] hsym in
-private lemma hasEigenvalue_pos (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) {μ : ℝ}
-    (hμ : Module.End.HasEigenvalue A.toLinearMap μ) : 0 < μ := by
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector; have h := hpos v hv.2
-  rw [show A v = μ • v from Module.End.mem_eigenspace_iff.mp hv.1, inner_smul_left,
-    RCLike.conj_to_real, real_inner_self_eq_norm_sq] at h
-  exact pos_of_mul_pos_left h (sq_nonneg _)
+      (hsym.eigenvalues hn i) ^ α • hsym.eigenvectorBasis hn i := by
+  rw [posPow_def]; exact hsym.cfc_apply_eigenvectorBasis hn (fun μ : ℝ ↦ μ ^ α) i
 
 /-- Composition law for real fractional powers: $A^{\alpha + \beta} = A^\alpha \circ A^\beta$. -/
 theorem posPow_add (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) (α β : ℝ) :
     A.posPow hsym (α + β) = (A.posPow hsym α).comp (A.posPow hsym β) := by
-  ext v; change hsym.cfc (fun μ : ℝ ↦ μ ^ (α + β)) v =
-    (hsym.cfc (fun μ : ℝ ↦ μ ^ α) * hsym.cfc (fun μ : ℝ ↦ μ ^ β)) v
-  rw [← hsym.cfc_mul]; exact DFunLike.congr_fun
-    (hsym.cfc_congr fun μ hμ ↦ Real.rpow_add (hasEigenvalue_pos A hpos hμ) α β) v
+  simp only [posPow_eq_posRpow]
+  exact posRpow_add_of_isStrictlyPositive
+    (isStrictlyPositive_of_isSymmetric_pos A hsym hpos) α β
 
 @[simp] theorem posPow_zero : A.posPow hsym 0 = ContinuousLinearMap.id ℝ V := by
-  ext v; change hsym.cfc (fun μ : ℝ ↦ μ ^ (0 : ℝ)) v = v
-  rw [hsym.cfc_congr (g := 1) fun μ _ ↦ Real.rpow_zero μ, hsym.cfc_one]; rfl
+  rw [posPow_eq_posRpow]
+  exact posRpow_zero (isSelfAdjoint_iff_isSymmetric.mpr hsym)
+
 @[simp] theorem posPow_one : A.posPow hsym 1 = A := by
-  ext v; change hsym.cfc (fun μ : ℝ ↦ μ ^ (1 : ℝ)) v = A v
-  rw [hsym.cfc_congr (g := fun μ ↦ μ) fun μ _ ↦ Real.rpow_one μ, hsym.cfc_id']; rfl
+  rw [posPow_eq_posRpow]
+  exact posRpow_one_of_isSelfAdjoint (isSelfAdjoint_iff_isSymmetric.mpr hsym)
+
 theorem posPow_two_inv_sq (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) :
     (A.posPow hsym 2⁻¹).comp (A.posPow hsym 2⁻¹) = A := by
   rw [← A.posPow_add hsym hpos, show (2⁻¹ : ℝ) + 2⁻¹ = 1 by norm_num, A.posPow_one]
+
 theorem posPow_neg_comp (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) (α : ℝ) :
     (A.posPow hsym (-α)).comp (A.posPow hsym α) = ContinuousLinearMap.id ℝ V := by
-  rw [← A.posPow_add hsym hpos, neg_add_cancel, A.posPow_zero]
-theorem isSymmetric_posPow (α : ℝ) : (A.posPow hsym α).toLinearMap.IsSymmetric :=
-  hsym.isSymmetric_cfc (fun μ : ℝ ↦ μ ^ α)
+  simp only [posPow_eq_posRpow]
+  exact posRpow_neg_comp (isStrictlyPositive_of_isSymmetric_pos A hsym hpos) α
+
+theorem isSymmetric_posPow (α : ℝ) : (A.posPow hsym α).toLinearMap.IsSymmetric := by
+  rw [posPow_eq_posRpow]
+  exact isSelfAdjoint_iff_isSymmetric.mp (isSelfAdjoint_posRpow A α)
+
 @[simp] theorem adjoint_posPow (α : ℝ) :
-    ContinuousLinearMap.adjoint (A.posPow hsym α) = A.posPow hsym α :=
-  (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr (A.isSymmetric_posPow hsym α)).adjoint_eq
+    ContinuousLinearMap.adjoint (A.posPow hsym α) = A.posPow hsym α := by
+  rw [posPow_eq_posRpow]
+  exact adjoint_posRpow A α
 
 /-- Every real fractional power $A^\alpha$ of a strictly positive symmetric operator is strictly
 positive. -/
@@ -1216,10 +1236,9 @@ theorem posPow_pos (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) (α : �
 /-- Nested fractional powers multiply their exponents: $(A^\alpha)^\beta = A^{\alpha\beta}$. -/
 theorem posPow_posPow (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) (α β : ℝ) :
     (A.posPow hsym α).posPow (A.isSymmetric_posPow hsym α) β = A.posPow hsym (α * β) := by
-  ext v; change ((hsym.isSymmetric_cfc (fun μ : ℝ ↦ μ ^ α)).cfc (fun μ : ℝ ↦ μ ^ β)) v =
-    hsym.cfc (fun μ : ℝ ↦ μ ^ (α * β)) v
-  rw [← hsym.cfc_comp]; exact DFunLike.congr_fun
-    (hsym.cfc_congr fun μ hμ ↦ (Real.rpow_mul (hasEigenvalue_pos A hpos hμ).le α β).symm) v
+  simp only [posPow_eq_posRpow]
+  exact posRpow_posRpow_of_isStrictlyPositive
+    (isStrictlyPositive_of_isSymmetric_pos A hsym hpos) α β
 
 theorem norm_posPow_sq_eq_inner (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v⟫_ℝ) (α : ℝ) (v : V) :
     ‖A.posPow hsym α v‖ ^ 2 = ⟪A.posPow hsym (2 * α) v, v⟫_ℝ := by
@@ -1238,7 +1257,7 @@ theorem norm_posPow_eq_spectralNorm (hpos : ∀ v : V, v ≠ 0 → 0 < ⟪A v, v
   set b := (hsym.eigenvectorBasis rfl).toHilbertBasis; set ev := hsym.eigenvalues rfl
   have hev : ∀ i, 0 < ev i := fun i ↦ eigenvalues_pos_of_isSymmetric_pos A hsym hpos rfl i
   have hsq : ‖A.posPow hsym α v‖ ^ 2 = b.spectralNormSq ev (2 * α) v := by
-    rw [HilbertBasis.spectralNormSq_def, ← b.tsum_norm_sq_inner]
+    rw [HilbertBasis.spectralNormSq_def, ← b.tsum_norm_inner_sq]
     refine tsum_congr fun i ↦ ?_
     have hinner : ⟪b i, A.posPow hsym α v⟫_ℝ = (ev i) ^ α * b.repr v i := by
       rw [← (A.isSymmetric_posPow hsym α).apply_clm, b.repr_apply_apply,
@@ -1435,9 +1454,11 @@ theorem ContinuousLinearMap.witness_posPow_finTwo :
   have heig0 : A.toLinearMap (b 0) = (1 : ℝ) • b 0 := by simp [A]
   have heig1 : A.toLinearMap (b 1) = (4 : ℝ) • b 1 := by simp [A]
   have hp0 : A.posPow hsym (1 / 2) (b 0) = (1 : ℝ) • b 0 := by
+    rw [ContinuousLinearMap.posPow_def]
     change hsym.cfc (fun μ : ℝ ↦ μ ^ (1 / 2 : ℝ)) (b 0) = (1 : ℝ) • b 0
     rw [hsym.cfc_apply_of_apply_eq_smul _ heig0]; norm_num
   have hp1 : A.posPow hsym (1 / 2) (b 1) = (2 : ℝ) • b 1 := by
+    rw [ContinuousLinearMap.posPow_def]
     change hsym.cfc (fun μ : ℝ ↦ μ ^ (1 / 2 : ℝ)) (b 1) = (2 : ℝ) • b 1
     rw [hsym.cfc_apply_of_apply_eq_smul _ heig1]
     have h4 : (4 : ℝ) ^ (1 / 2 : ℝ) = 2 := by

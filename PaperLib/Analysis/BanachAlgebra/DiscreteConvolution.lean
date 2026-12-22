@@ -427,19 +427,20 @@ variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [Monoid M]
 
 private theorem hasSum_tsum_norm_mul_fiber (a b : MonoidLpOneAlgebra 𝕜 M) :
     HasSum
-      (fun m : M ↦ ∑' p : {p : M × M // p.1 * p.2 = m}, ‖a.ofConv p.1.1‖ * ‖b.ofConv p.1.2‖)
+      (fun m : M ↦ ∑' p : {p : M × M // p.1 * p.2 = m}, ‖a.ofConv p.val.1‖ * ‖b.ofConv p.val.2‖)
       (‖a‖ * ‖b‖) :=
   (hasSum_norm_mul_pair a b).tsum_fiberwise (fun p : M × M ↦ p.1 * p.2)
 
 /-- For `a, b : MonoidLpOneAlgebra 𝕜 M` and `m : M`, the norms `‖a.ofConv p.1 * b.ofConv p.2‖`
 are summable over the multiplication fiber `{p : M × M // p.1 * p.2 = m}`. -/
 theorem summable_norm_ofConv_mul_fiber (a b : MonoidLpOneAlgebra 𝕜 M) (m : M) :
-    Summable fun p : {p : M × M // p.1 * p.2 = m} ↦ ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ := by
+    Summable fun p : {p : M × M // p.1 * p.2 = m} ↦ ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ := by
   simpa only [Function.comp_def, norm_mul] using
     (hasSum_norm_mul_pair a b).summable.subtype (fun p : M × M ↦ p.1 * p.2 = m)
 
 private theorem memℓp_conv (a b : MonoidLpOneAlgebra 𝕜 M) :
-    Memℓp (fun m : M ↦ ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2) 1 := by
+    Memℓp (fun m : M ↦ ∑' p : {p : M × M // p.1 * p.2 =
+      m}, a.ofConv p.val.1 * b.ofConv p.val.2) 1 := by
   refine memℓp_gen ?_
   simp only [ENNReal.toReal_one, Real.rpow_one]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
@@ -451,13 +452,13 @@ private theorem memℓp_conv (a b : MonoidLpOneAlgebra 𝕜 M) :
 `(a * b).ofConv m = ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2`. -/
 instance instMul : Mul (MonoidLpOneAlgebra 𝕜 M) where
   mul a b :=
-    toConv ⟨fun m ↦ ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2,
+    toConv ⟨fun m ↦ ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2,
       by exact memℓp_conv a b⟩
 
 /-- Coordinatewise monoid convolution formula for `(a * b).ofConv m`. -/
 @[simp, grind =] theorem ofConv_mul_apply (a b : MonoidLpOneAlgebra 𝕜 M) (m : M) :
     (a * b).ofConv m =
-      ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.1.1 * b.ofConv p.1.2 := (rfl)
+      ∑' p : {p : M × M // p.1 * p.2 = m}, a.ofConv p.val.1 * b.ofConv p.val.2 := (rfl)
 
 /-- Submultiplicativity of the $\ell^1$ norm under monoid convolution: `‖a * b‖ ≤ ‖a‖ * ‖b‖`. -/
 theorem norm_mul_le (a b : MonoidLpOneAlgebra 𝕜 M) : ‖a * b‖ ≤ ‖a‖ * ‖b‖ :=
@@ -522,12 +523,12 @@ variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [M
 /-- For `a, b : MonoidLpOneAlgebra 𝕜 M` and `m : M`, the products `a.ofConv p.1 * b.ofConv p.2`
 are summable over the multiplication fiber `{p : M × M // p.1 * p.2 = m}`. -/
 theorem summable_ofConv_mul_fiber (a b : MonoidLpOneAlgebra 𝕜 M) (m : M) :
-    Summable fun p : {p : M × M // p.1 * p.2 = m} ↦ a.ofConv p.1.1 * b.ofConv p.1.2 :=
+    Summable fun p : {p : M × M // p.1 * p.2 = m} ↦ a.ofConv p.val.1 * b.ofConv p.val.2 :=
   (summable_norm_ofConv_mul_fiber a b m).of_norm
 
 private theorem summable_triple_fiber (a b c : MonoidLpOneAlgebra 𝕜 M) (m : M) :
     Summable fun t : {t : M × M × M // t.1 * t.2.1 * t.2.2 = m} ↦
-      a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2 := by
+      a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2 := by
   have hab : Summable fun p : M × M ↦ ‖a.ofConv p.1‖ * ‖b.ofConv p.2‖ :=
     (hasSum_norm_mul_pair a b).summable
   have habc :
@@ -539,49 +540,55 @@ private theorem summable_triple_fiber (a b c : MonoidLpOneAlgebra 𝕜 M) (m : M
   exact (htriple.subtype _).of_norm
 
 private def leftFiberEquiv (m : M) (q : {q : M × M // q.1 * q.2 = m}) :
-    {p : M × M // p.1 * p.2 = q.1.1} ≃
+    {p : M × M // p.1 * p.2 = q.val.1} ≃
       ((fun t : {t : M × M × M // t.1 * t.2.1 * t.2.2 = m} ↦
-          (⟨(t.1.1 * t.1.2.1, t.1.2.2), t.2⟩ : {q : M × M // q.1 * q.2 = m})) ⁻¹' {q}) where
-  toFun p := ⟨⟨(p.1.1, p.1.2, q.1.2), by rw [p.2, q.2]⟩, Subtype.ext (Prod.ext p.2 rfl)⟩
-  invFun t := ⟨(t.1.1.1, t.1.1.2.1), congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.1.1) t.2⟩
+          (⟨(t.val.1 * t.val.2.1, t.val.2.2), t.property⟩ : {q : M × M // q.1 * q.2 =
+            m})) ⁻¹' {q}) where
+  toFun p := ⟨⟨(p.val.1, p.val.2, q.val.2), by rw [p.property, q.property]⟩,
+    Subtype.ext (Prod.ext p.property rfl)⟩
+  invFun t := ⟨(t.val.val.1, t.val.val.2.1), congrArg (fun r : {q : M × M // q.1 * q.2 =
+    m} ↦ r.val.1) t.property⟩
   left_inv _ := rfl
   right_inv t := by
-    have h2 : t.1.1.2.2 = q.1.2 :=
-      congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.1.2) t.2
+    have h2 : t.val.val.2.2 = q.val.2 :=
+      congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.val.2) t.property
     exact Subtype.ext (Subtype.ext (Prod.ext rfl (Prod.ext rfl h2.symm)))
 
 private def rightFiberEquiv (m : M) (q : {q : M × M // q.1 * q.2 = m}) :
-    {p : M × M // p.1 * p.2 = q.1.2} ≃
+    {p : M × M // p.1 * p.2 = q.val.2} ≃
       ((fun t : {t : M × M × M // t.1 * t.2.1 * t.2.2 = m} ↦
-          (⟨(t.1.1, t.1.2.1 * t.1.2.2), by rw [← mul_assoc]; exact t.2⟩ :
+          (⟨(t.val.1, t.val.2.1 * t.val.2.2), by rw [← mul_assoc]; exact t.property⟩ :
             {q : M × M // q.1 * q.2 = m})) ⁻¹' {q}) where
   toFun p :=
-    ⟨⟨(q.1.1, p.1.1, p.1.2), by rw [mul_assoc, p.2, q.2]⟩, Subtype.ext (Prod.ext rfl p.2)⟩
-  invFun t := ⟨(t.1.1.2.1, t.1.1.2.2), congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.1.2) t.2⟩
+    ⟨⟨(q.val.1, p.val.1, p.val.2), by rw [mul_assoc, p.property, q.property]⟩,
+      Subtype.ext (Prod.ext rfl p.property)⟩
+  invFun t := ⟨(t.val.val.2.1, t.val.val.2.2), congrArg (fun r : {q : M × M // q.1 * q.2 =
+    m} ↦ r.val.2) t.property⟩
   left_inv _ := rfl
   right_inv t := by
-    have h1 : t.1.1.1 = q.1.1 :=
-      congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.1.1) t.2
+    have h1 : t.val.val.1 = q.val.1 :=
+      congrArg (fun r : {q : M × M // q.1 * q.2 = m} ↦ r.val.1) t.property
     exact Subtype.ext (Subtype.ext (Prod.ext h1.symm rfl))
 
 private theorem mul_assoc_aux (a b c : MonoidLpOneAlgebra 𝕜 M) : a * b * c = a * (b * c) := by
   ext m
   let T := {t : M × M × M // t.1 * t.2.1 * t.2.2 = m}
-  let F : T → 𝕜 := fun t ↦ a.ofConv t.1.1 * b.ofConv t.1.2.1 * c.ofConv t.1.2.2
+  let F : T → 𝕜 := fun t ↦ a.ofConv t.val.1 * b.ofConv t.val.2.1 * c.ofConv t.val.2.2
   have hF : Summable F := summable_triple_fiber a b c m
-  let gL : T → {q : M × M // q.1 * q.2 = m} := fun t ↦ ⟨(t.1.1 * t.1.2.1, t.1.2.2), t.2⟩
+  let gL : T → {q : M × M // q.1 * q.2 = m} :=
+    fun t ↦ ⟨(t.val.1 * t.val.2.1, t.val.2.2), t.property⟩
   let gR : T → {q : M × M // q.1 * q.2 = m} :=
-    fun t ↦ ⟨(t.1.1, t.1.2.1 * t.1.2.2), by rw [← mul_assoc]; exact t.2⟩
+    fun t ↦ ⟨(t.val.1, t.val.2.1 * t.val.2.2), by rw [← mul_assoc]; exact t.property⟩
   have hL : (∑' t : T, F t) = (a * b * c).ofConv m := by
     refine (hF.hasSum.tsum_fiberwise gL).tsum_eq.symm.trans (tsum_congr fun q ↦ ?_)
-    refine ((leftFiberEquiv m q).tsum_eq fun t ↦ F t.1).symm.trans ?_
-    exact (summable_ofConv_mul_fiber a b q.1.1).tsum_mul_right (c.ofConv q.1.2)
+    refine ((leftFiberEquiv m q).tsum_eq fun t ↦ F t.val).symm.trans ?_
+    exact (summable_ofConv_mul_fiber a b q.val.1).tsum_mul_right (c.ofConv q.val.2)
   have hR : (∑' t : T, F t) = (a * (b * c)).ofConv m := by
     refine (hF.hasSum.tsum_fiberwise gR).tsum_eq.symm.trans (tsum_congr fun q ↦ ?_)
-    refine ((rightFiberEquiv m q).tsum_eq fun t ↦ F t.1).symm.trans ?_
-    exact (tsum_congr fun (p : {p : M × M // p.1 * p.2 = q.1.2}) ↦
-        mul_assoc (a.ofConv q.1.1) (b.ofConv p.1.1) (c.ofConv p.1.2)).trans
-      ((summable_ofConv_mul_fiber b c q.1.2).tsum_mul_left (a.ofConv q.1.1))
+    refine ((rightFiberEquiv m q).tsum_eq fun t ↦ F t.val).symm.trans ?_
+    exact (tsum_congr fun (p : {p : M × M // p.1 * p.2 = q.val.2}) ↦
+        mul_assoc (a.ofConv q.val.1) (b.ofConv p.val.1) (c.ofConv p.val.2)).trans
+      ((summable_ofConv_mul_fiber b c q.val.2).tsum_mul_left (a.ofConv q.val.1))
   exact hL.symm.trans hR
 
 /-- Unital Banach ring structure on `MonoidLpOneAlgebra 𝕜 M` for any multiplicative monoid `M`. -/
@@ -653,8 +660,8 @@ instance instNormedCommRing : NormedCommRing (MonoidLpOneAlgebra 𝕜 M) where
     ext m
     simp only [ofConv_mul_apply]
     let e : {p : M × M // p.1 * p.2 = m} ≃ {p : M × M // p.1 * p.2 = m} :=
-      { toFun p := ⟨(p.1.2, p.1.1), (mul_comm p.1.2 p.1.1).trans p.2⟩
-        invFun p := ⟨(p.1.2, p.1.1), (mul_comm p.1.2 p.1.1).trans p.2⟩
+      { toFun p := ⟨(p.val.2, p.val.1), (mul_comm p.val.2 p.val.1).trans p.property⟩
+        invFun p := ⟨(p.val.2, p.val.1), (mul_comm p.val.2 p.val.1).trans p.property⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     exact (e.tsum_eq _).symm.trans (tsum_congr fun p ↦ mul_comm _ _)
@@ -810,8 +817,8 @@ theorem not_isUnit_single_multiplicative_one :
   rw [ofConv_one_one, ofConv_mul_apply] at h1
   have hzero :
       (∑' p : {p : Multiplicative ℕ × Multiplicative ℕ // p.1 * p.2 = 1},
-        (u⁻¹ : (MonoidLpOneAlgebra ℂ (Multiplicative ℕ))ˣ).val.ofConv p.1.1 *
-          (single (Multiplicative.ofAdd (1 : ℕ)) (1 : ℂ)).ofConv p.1.2) = 0 := by
+        (u⁻¹ : (MonoidLpOneAlgebra ℂ (Multiplicative ℕ))ˣ).val.ofConv p.val.1 *
+          (single (Multiplicative.ofAdd (1 : ℕ)) (1 : ℂ)).ofConv p.val.2) = 0 := by
     refine (tsum_congr fun ⟨⟨x, y⟩, hxy⟩ ↦ ?_).trans tsum_zero
     have hy : y ≠ Multiplicative.ofAdd (1 : ℕ) := by
       intro hy1
@@ -896,20 +903,20 @@ theorem ofConv_mul_ofAdd {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   rw [ofConv_mul_apply]
   let e : Fin (n + 1) ≃
       {p : Multiplicative ℕ × Multiplicative ℕ // p.1 * p.2 = Multiplicative.ofAdd n} :=
-    { toFun k := ⟨(Multiplicative.ofAdd k.1, Multiplicative.ofAdd (n - k.1)), by
-        rw [← ofAdd_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp k.2)]⟩
-      invFun p := ⟨Multiplicative.toAdd p.1.1, by
-        have hsum : Multiplicative.toAdd p.1.1 + Multiplicative.toAdd p.1.2 = n := by
-          simpa only [toAdd_mul, toAdd_ofAdd] using congrArg Multiplicative.toAdd p.2
+    { toFun k := ⟨(Multiplicative.ofAdd k.val, Multiplicative.ofAdd (n - k.val)), by
+        rw [← ofAdd_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp k.isLt)]⟩
+      invFun p := ⟨Multiplicative.toAdd p.val.1, by
+        have hsum : Multiplicative.toAdd p.val.1 + Multiplicative.toAdd p.val.2 = n := by
+          simpa only [toAdd_mul, toAdd_ofAdd] using congrArg Multiplicative.toAdd p.property
         omega⟩
-      left_inv k := Fin.ext (toAdd_ofAdd k.1)
+      left_inv k := Fin.ext (toAdd_ofAdd k.val)
       right_inv p := by
-        have hsum : Multiplicative.toAdd p.1.1 + Multiplicative.toAdd p.1.2 = n := by
-          simpa only [toAdd_mul, toAdd_ofAdd] using congrArg Multiplicative.toAdd p.2
-        have h2 : Multiplicative.ofAdd (n - Multiplicative.toAdd p.1.1) = p.1.2 := by
-          rw [show n - Multiplicative.toAdd p.1.1 =
-            Multiplicative.toAdd p.1.2 by omega, ofAdd_toAdd]
-        exact Subtype.ext (Prod.ext (ofAdd_toAdd p.1.1) h2) }
+        have hsum : Multiplicative.toAdd p.val.1 + Multiplicative.toAdd p.val.2 = n := by
+          simpa only [toAdd_mul, toAdd_ofAdd] using congrArg Multiplicative.toAdd p.property
+        have h2 : Multiplicative.ofAdd (n - Multiplicative.toAdd p.val.1) = p.val.2 := by
+          rw [show n - Multiplicative.toAdd p.val.1 =
+            Multiplicative.toAdd p.val.2 by omega, ofAdd_toAdd]
+        exact Subtype.ext (Prod.ext (ofAdd_toAdd p.val.1) h2) }
   rw [← e.tsum_eq, tsum_fintype]
   exact Fin.sum_univ_eq_sum_range
     (fun k ↦ a.ofConv (Multiplicative.ofAdd k) * b.ofConv (Multiplicative.ofAdd (n - k))) (n + 1)
@@ -1187,7 +1194,7 @@ private theorem hasSum_cauchy_of_prod {M : Type*} [SeminormedAddCommGroup M]
     (f : ℕ → ℕ → M) {s : M} (hprod : HasSum (fun p : ℕ × ℕ ↦ f p.1 p.2) s) :
     HasSum (fun n : ℕ ↦ ∑ k ∈ Finset.range (n + 1), f k (n - k)) s := by
   let e : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ :=
-    { toFun x := (x.2.1, x.1 - x.2.1)
+    { toFun x := (x.2.val, x.1 - x.2.val)
       invFun p := ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
       left_inv := fun ⟨n, k, hk⟩ ↦ by
         have hn : k + (n - k) = n := Nat.add_sub_of_le (Nat.lt_succ_iff.mp hk)
@@ -1195,7 +1202,7 @@ private theorem hasSum_cauchy_of_prod {M : Type*} [SeminormedAddCommGroup M]
       right_inv := fun ⟨j, m⟩ ↦ Prod.ext rfl (Nat.add_sub_cancel_left j m) }
   exact (e.hasSum_iff.2 hprod).sigma fun n ↦ by
     rw [← Fin.sum_univ_eq_sum_range (fun k ↦ f k (n - k)) (n + 1)]
-    exact hasSum_fintype (fun k : Fin (n + 1) ↦ f k.1 (n - k.1))
+    exact hasSum_fintype (fun k : Fin (n + 1) ↦ f k.val (n - k.val))
 
 /-- On `‖z‖ ≤ 1`, `diskEval z` intertwines causal convolution with complex multiplication. -/
 theorem diskEval_mul {z : ℂ} (hz : ‖z‖ ≤ 1) (a b : NatLpOneAlgebra) :
@@ -1238,7 +1245,7 @@ theorem diskEval_pow {z : ℂ} (hz : ‖z‖ ≤ 1) (a : NatLpOneAlgebra) (k : �
 
 /-- Contractivity of closed-disk evaluation: for `‖z‖ ≤ 1`, `‖diskEval z a‖ ≤ ‖a‖`. -/
 theorem norm_diskEval_le {z : ℂ} (hz : ‖z‖ ≤ 1) (a : NatLpOneAlgebra) :
-    ‖diskEval z a‖ ≤ ‖a‖ := AlgHom.norm_apply_le_self (diskEvalAlgHom hz) a
+    ‖diskEval z a‖ ≤ ‖a‖ := NonUnitalAlgHom.norm_apply_le_self (diskEvalAlgHom hz) a
 
 /-- For `‖z‖ ≤ 1`, `diskEval z : NatLpOneAlgebra → ℂ` is continuous. -/
 @[fun_prop] theorem continuous_diskEval {z : ℂ} (hz : ‖z‖ ≤ 1) : Continuous (diskEval z) :=
@@ -1367,9 +1374,9 @@ of the closed unit disk `Metric.closedBall (0 : ℂ) 1`, sending `χ` to `χ shi
     WeakDual.characterSpace ℂ NatLpOneAlgebra ≃ Metric.closedBall (0 : ℂ) 1 where
   toFun χ := ⟨χ shift, characterSpace_shift_mem_closedBall χ⟩
   invFun z :=
-    ⟨{ toLinearMap := (diskEvalAlgHom (mem_closedBall_zero_iff.mp z.2)).toLinearMap
-       cont := by exact continuous_diskEval (mem_closedBall_zero_iff.mp z.2) },
-     by exact diskEval_mem_characterSpace (mem_closedBall_zero_iff.mp z.2)⟩
+    ⟨{ toLinearMap := (diskEvalAlgHom (mem_closedBall_zero_iff.mp z.property)).toLinearMap
+       cont := by exact continuous_diskEval (mem_closedBall_zero_iff.mp z.property) },
+     by exact diskEval_mem_characterSpace (mem_closedBall_zero_iff.mp z.property)⟩
   left_inv χ := by ext a; exact (characterSpace_apply_eq_diskEval χ a).symm
   right_inv z := Subtype.ext <| by change diskEval (z : ℂ) shift = (z : ℂ); exact diskEval_shift _
 

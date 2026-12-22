@@ -10,6 +10,8 @@ import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Analysis.Sobolev.Dilation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.AddHaar
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Const
@@ -76,6 +78,11 @@ concrete domain classes in finite-dimensional real inner product spaces:
   `Sobolev.PoincareQuotient.not_exists_pos_mul_norm_le_gradient_unitDisc2D`,
   `Sobolev.PoincareQuotient.not_exists_norm_value_le_mul_norm_gradient_zeroIntegral_univ`:
   non-vacuity and sharpness counterexamples.
+
+## References
+
+* Natasha S. Sharma, Giordano Tierra, *Unconditionally Energy Stable Second Order Numerical
+  Scheme for a Microemulsion model*, arXiv:2503.23516 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,132 +289,34 @@ theorem haarChangeL_haarChangeL (μ ν : Measure E) [μ.IsAddHaarMeasure] [ν.Is
 
 variable {mu : Measure E} [mu.IsAddHaarMeasure]
 
-/-- Compactness of `W1p.valueL` transfers from Lebesgue `volume` to any additive Haar measure `μ`
+/-- Compactness of `W1p.value` transfers from Lebesgue `volume` to any additive Haar measure `μ`
 on `E` (`1 ≤ p ≤ ∞`). -/
 theorem isCompactOperator_valueL_of_volume
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Omega) (p := p))) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) := by
-  let fromVolLp :
-      Lp ℝ p (volume.restrict (Omega : Set E)) →L[ℝ] Lp ℝ p (mu.restrict (Omega : Set E)) :=
-    Lp.LpToLpOfMeasureLeSMul ENNReal.coe_ne_top (haar_restrict_le_smul mu volume Omega)
-  have hcomp :
-      (W1p.valueL (mu := mu) (Omega := Omega) (p := p) :
-          W1p mu Omega p → Lp ℝ p (mu.restrict (Omega : Set E))) =
-        fromVolLp ∘ (W1p.valueL (mu := volume) (Omega := Omega) (p := p) ∘
-          haarChangeL mu volume) := by
-    ext1 u
-    dsimp only [Function.comp_apply]
-    rw [W1p.valueL_apply, W1p.valueL_apply]
-    refine Lp.ext ?_
-    have hval_vol := value_haarChangeL_ae (Omega := Omega) (p := p) volume mu
-      (haarChangeL mu volume u)
-    have h1 : W1p.value (haarChangeL mu volume u) =ᵐ[mu.restrict (Omega : Set E)]
-        W1p.value u := by
-      have h' := hval_vol
-      rw [haarChangeL_haarChangeL] at h'
-      exact h'.symm
-    have h2 : fromVolLp (W1p.value (haarChangeL mu volume u)) =ᵐ[mu.restrict (Omega : Set E)]
-        W1p.value (haarChangeL mu volume u) :=
-      Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.coe_ne_top (haar_restrict_le_smul mu volume Omega) _
-    exact (h2.trans h1).symm
-  rw [hcomp]
-  exact (hK.comp_clm (haarChangeL mu volume)).clm_comp fromVolLp
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Omega) (p := p))) :
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) :=
+  W1p.isCompactOperator_value_of_addHaar hK
 
-/-- Compactness of `W1p.valueL` for an additive Haar measure `μ` is equivalent to compactness for
+/-- Compactness of `W1p.value` for an additive Haar measure `μ` is equivalent to compactness for
 Lebesgue `volume`. -/
 theorem isCompactOperator_valueL_iff_volume :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) ↔
-      IsCompactOperator (W1p.valueL (mu := volume) (Omega := Omega) (p := p)) := by
-  refine ⟨fun hK ↦ ?_, isCompactOperator_valueL_of_volume⟩
-  let toVolLp :
-      Lp ℝ p (mu.restrict (Omega : Set E)) →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E)) :=
-    Lp.LpToLpOfMeasureLeSMul ENNReal.coe_ne_top (haar_restrict_le_smul volume mu Omega)
-  have hcomp :
-      (W1p.valueL (mu := volume) (Omega := Omega) (p := p) :
-          W1p volume Omega p → Lp ℝ p (volume.restrict (Omega : Set E))) =
-        toVolLp ∘ (W1p.valueL (mu := mu) (Omega := Omega) (p := p) ∘
-          haarChangeL volume mu) := by
-    ext1 u
-    dsimp only [Function.comp_apply]
-    rw [W1p.valueL_apply, W1p.valueL_apply]
-    refine Lp.ext ?_
-    have h1 : W1p.value (haarChangeL volume mu u) =ᵐ[volume.restrict (Omega : Set E)]
-        W1p.value u := by
-      have h' := value_haarChangeL_ae (Omega := Omega) (p := p) mu volume
-        (haarChangeL volume mu u)
-      rw [haarChangeL_haarChangeL] at h'
-      exact h'.symm
-    have h2 : toVolLp (W1p.value (haarChangeL volume mu u)) =ᵐ[volume.restrict (Omega : Set E)]
-        W1p.value (haarChangeL volume mu u) :=
-      Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.coe_ne_top (haar_restrict_le_smul volume mu Omega) _
-    exact (h2.trans h1).symm
-  rw [hcomp]
-  exact (hK.comp_clm (haarChangeL volume mu)).clm_comp toVolLp
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) ↔
+      IsCompactOperator (W1p.value (mu := volume) (Omega := Omega) (p := p)) :=
+  ⟨fun hK ↦ W1p.isCompactOperator_value_of_addHaar hK, isCompactOperator_valueL_of_volume⟩
 
-/-- Compactness of `W1p.valueL` pulls back along any affine isometry equivalence
+/-- Compactness of `W1p.value` pulls back along any affine isometry equivalence
 `g : E ≃ᵃⁱ[ℝ] E'` satisfying `U = g ⁻¹' V`. -/
 theorem isCompactOperator_valueL_of_affineIsometryEquiv
     {E' : Type*} [MeasurableSpace E'] [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
     [FiniteDimensional ℝ E'] [BorelSpace E'] {U : Opens E} {V : Opens E'}
     (g : E ≃ᵃⁱ[ℝ] E') (hUV : (U : Set E) = g ⁻¹' (V : Set E'))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := V) (p := p))) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := U) (p := p)) := by
-  refine isCompactOperator_valueL_of_volume ?_
-  have hVU : (V : Set E') = g.symm ⁻¹' (U : Set E) := by
-    ext z
-    simp [hUV]
-  let pushU : W1p volume U p →L[ℝ] W1p volume V p :=
-    W1p.compAffineIsometryEquivL g.symm hVU
-  have hmp :
-      MeasurePreserving g (volume.restrict (U : Set E)) (volume.restrict (V : Set E')) := by
-    have hres := g.measurePreserving.restrict_preimage V.isOpen.measurableSet
-    rwa [← hUV] at hres
-  let pullLp :
-      Lp ℝ p (volume.restrict (V : Set E')) →L[ℝ] Lp ℝ p (volume.restrict (U : Set E)) :=
-    (Lp.compMeasurePreservingₗᵢ ℝ g hmp).toContinuousLinearMap
-  have hcomp :
-      (W1p.valueL (mu := volume) (Omega := U) (p := p) :
-          W1p volume U p → Lp ℝ p (volume.restrict (U : Set E))) =
-        pullLp ∘ (W1p.valueL (mu := volume) (Omega := V) (p := p) ∘ pushU) := by
-    ext1 u
-    dsimp only [Function.comp_apply]
-    rw [W1p.valueL_apply, W1p.valueL_apply]
-    refine Lp.ext ?_
-    have h1 : pullLp (W1p.value (pushU u)) =ᵐ[volume.restrict (U : Set E)]
-        fun x ↦ W1p.value (pushU u) (g x) := by
-      change Lp.compMeasurePreserving g hmp (W1p.value (pushU u)) =ᵐ[_] _
-      exact Lp.coeFn_compMeasurePreserving _ hmp
-    have h2 : ∀ᵐ x ∂volume.restrict (U : Set E),
-        W1p.value (pushU u) (g x) = W1p.value u x := by
-      have h3 := hmp.quasiMeasurePreserving.ae
-        (W1p.value_compAffineIsometryEquivL_ae g.symm hVU u)
-      filter_upwards [h3] with x hx
-      simpa using hx
-    exact (h1.trans h2).symm
-  rw [hcomp]
-  exact (hK.comp_clm pushU).clm_comp pullLp
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := V) (p := p))) :
+    IsCompactOperator (W1p.value (mu := mu) (Omega := U) (p := p)) :=
+  isCompactOperator_valueL_of_volume
+    (W1p.isCompactOperator_value_of_affineIsometryEquiv g hUV hK)
 
 end HaarTransport
 
 section LipschitzConvexDomains
-
-private lemma frontier_nonempty_of_nontrivial {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Nontrivial E] {Omega : Opens E} (hne : (Omega : Set E).Nonempty)
-    (hb : IsBounded (Omega : Set E)) : (frontier (Omega : Set E)).Nonempty := by
-  by_contra h
-  rw [Set.not_nonempty_iff_eq_empty] at h
-  have hcl : IsClosed (Omega : Set E) := by
-    rw [← closure_subset_iff_isClosed, closure_eq_self_union_frontier, h, union_empty]
-  rcases isClopen_iff.mp ⟨hcl, Omega.isOpen⟩ with hbot | htop
-  · exact hne.ne_empty hbot
-  · rw [htop] at hb
-    obtain ⟨x, hx⟩ := exists_ne (0 : E)
-    obtain ⟨R, hR⟩ := hb.subset_ball 0
-    have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-    have hmem : ((max R 0 + 1) / ‖x‖) • x ∈ ball (0 : E) R := hR (mem_univ _)
-    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity),
-      div_mul_cancel₀ _ hpos.ne'] at hmem
-    linarith [le_max_left R 0]
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -415,7 +324,7 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 
 omit [FiniteDimensional ℝ E] in
 private lemma isCompactOperator_valueL_of_subsingleton [Subsingleton E] :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) := by
   have huniv_cpt : IsCompact (Set.univ : Set E) := Set.finite_univ.isCompact
   have hfin : IsFiniteMeasure (mu.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2
@@ -428,7 +337,7 @@ private lemma isCompactOperator_valueL_of_subsingleton [Subsingleton E] :
     rw [Lp.constₗ_apply, hx, Function.const_apply, Subsingleton.elim x 0]
   have hfd : FiniteDimensional ℝ (Lp ℝ p (mu.restrict (Omega : Set E))) :=
     Module.Finite.of_surjective (Lp.constₗ (E := ℝ) p (mu.restrict (Omega : Set E)) ℝ) hsurj
-  exact (isCompactOperator_id_iff_finiteDimensional.mpr hfd).comp_clm W1p.valueL
+  exact (isCompactOperator_id_iff_finiteDimensional.mpr hfd).comp_clm W1p.value
 
 private def splitFirstCoord (n : ℕ) :
     EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) where
@@ -452,48 +361,19 @@ private def finiteDimSplitEquiv (F : Type*) [NormedAddCommGroup F] [InnerProduct
     (splitFirstCoord (finrank ℝ F - 1))
 
 /-- **Rellich–Kondrachov on arbitrary bounded Lipschitz domains** (`1 ≤ p ≤ ∞`, general additive
-Haar measure `μ`, any finite-dimensional real inner product space `E`): `W1p.valueL` is a compact
+Haar measure `μ`, any finite-dimensional real inner product space `E`): `W1p.value` is a compact
 operator. -/
 theorem isCompactOperator_valueL_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E)) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) := by
-  by_cases hnt : Nontrivial E
-  · rcases Set.eq_empty_or_nonempty (Omega : Set E) with hempty | hne
-    · have hres : mu.restrict (Omega : Set E) = 0 := by rw [hempty, Measure.restrict_empty]
-      have hLp : Subsingleton (Lp ℝ p (mu.restrict (Omega : Set E))) := ⟨fun f g ↦
-        Lp.ext (measure_mono_null (Set.subset_univ _) (by simp [hres]))⟩
-      rw [Subsingleton.elim (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) 0]
-      exact isCompactOperator_zero
-    · obtain ⟨x₀, hx₀⟩ := frontier_nonempty_of_nontrivial hne hb
-      obtain ⟨e, -, -, -, -, -, -⟩ :=
-        Set.isLipschitzDomain_iff_exists_mem_normalCylinder.mp hΩ x₀ hx₀
-      let Ω' : Opens (WithLp 2 (ℝ × E')) :=
-        ⟨e.symm ⁻¹' Omega, Omega.isOpen.preimage e.symm.continuous⟩
-      have hΩ'_eq : (Ω' : Set (WithLp 2 (ℝ × E'))) = e '' (Omega : Set E) := by
-        ext z
-        exact ⟨fun hz ↦ ⟨e.symm z, hz, e.apply_symm_apply z⟩,
-          fun ⟨x, hx, hxz⟩ ↦ by simpa [Ω', ← hxz] using hx⟩
-      have hΩ'_lip : (Ω' : Set (WithLp 2 (ℝ × E'))).IsLipschitzDomain E' := by
-        rw [hΩ'_eq]; exact hΩ.image e
-      have hΩ'_bd : IsBounded (Ω' : Set (WithLp 2 (ℝ × E'))) := by
-        rw [hΩ'_eq]; exact e.lipschitzWith.isBounded_image hb
-      obtain ⟨L, hΩ'_lipW⟩ := hΩ'_lip.exists_isLipschitzDomainWith
-        (isCompact_of_isClosed_isBounded isClosed_frontier
-          (hΩ'_bd.closure.subset frontier_subset_closure))
-      have hK' := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := p) hΩ'_lipW hΩ'_bd
-      have hpre : (Omega : Set E) = e ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E'))) := by
-        ext x; simp [Ω']
-      exact isCompactOperator_valueL_of_affineIsometryEquiv e hpre hK'
-  · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hnt
-    exact isCompactOperator_valueL_of_subsingleton
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) :=
+  W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb
 
 /-- **Rellich–Kondrachov on bounded open convex domains** (`1 ≤ p ≤ ∞`, general additive Haar
-measure `μ`): `W1p.valueL` is a compact operator. -/
+measure `μ`): `W1p.value` is a compact operator. -/
 theorem isCompactOperator_valueL_of_convex (hconv : Convex ℝ (Omega : Set E))
     (hb : IsBounded (Omega : Set E)) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) := by
   by_cases hnt : Nontrivial E
   · have hLip := hconv.isLipschitzDomain_of_affineIsometryEquiv Omega.isOpen
       (finiteDimSplitEquiv E).toAffineIsometryEquiv
@@ -502,10 +382,10 @@ theorem isCompactOperator_valueL_of_convex (hconv : Convex ℝ (Omega : Set E))
     exact isCompactOperator_valueL_of_subsingleton
 
 /-- **Rellich–Kondrachov on open balls** (`1 ≤ p ≤ ∞`, general additive Haar measure `μ`):
-`W1p.valueL` is a compact operator whenever `(Omega : Set E) = Metric.ball c R`. -/
+`W1p.value` is a compact operator whenever `(Omega : Set E) = Metric.ball c R`. -/
 theorem isCompactOperator_valueL_of_eq_ball {c : E} {R : ℝ}
     (hOmega : (Omega : Set E) = ball c R) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) :=
+    IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)) :=
   isCompactOperator_valueL_of_convex (hOmega ▸ convex_ball c R)
     (hOmega ▸ Metric.isBounded_ball (x := c) (r := R))
 
@@ -524,7 +404,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 /-- **Quantitative convex Poincaré–Wirtinger inequality** (`1 ≤ p < ∞`) with explicit constant
 `μ(B(0, 1)) * diam(Ω)^{n + 1} / μ(Ω)`. -/
 theorem norm_value_sub_const_mean_le_of_convex
-    (hp : p ≠ ∞) (hconv : Convex ℝ (Omega : Set E)) (hb : IsBounded (Omega : Set E))
+    (_hp : p ≠ ∞) (hconv : Convex ℝ (Omega : Set E)) (hb : IsBounded (Omega : Set E))
     (u : W1p mu Omega p) :
     ‖W1p.value u - Lp.const p (mu.restrict (Omega : Set E)) (meanL u)‖ ≤
       (mu.real (ball (0 : E) 1) * diam (Omega : Set E) ^ (finrank ℝ E + 1) /
@@ -542,8 +422,7 @@ theorem norm_value_sub_const_mean_le_of_convex
     have hK0 : 0 ≤ K :=
       div_nonneg (mul_nonneg measureReal_nonneg (pow_nonneg Metric.diam_nonneg _))
         measureReal_nonneg
-    have hP := W1p.eLpNorm_value_sub_setAverage_le_of_convex hp hconv hb
-      Omega.isOpen.measurableSet.nullMeasurableSet subset_rfl hOmega u
+    have hP := W1p.eLpNorm_value_sub_setAverage_le_of_convex hconv hb subset_rfl hOmega u
     rw [eLpNorm_sub_const_eq_enorm, ← meanL_apply] at hP
     rw [← toReal_eNorm (W1p.value u - Lp.const p (mu.restrict (Omega : Set E)) (meanL u)),
       ← toReal_eNorm (W1p.gradient u), ← ENNReal.toReal_ofReal hK0, ← ENNReal.toReal_mul]
@@ -552,7 +431,7 @@ theorem norm_value_sub_const_mean_le_of_convex
 /-- **Quantitative ball Poincaré–Wirtinger inequality** (`1 ≤ p < ∞`) with explicit constant
 `2^{n + 1} * R`. -/
 theorem norm_value_sub_const_mean_le_of_eq_ball {c : E} {R : ℝ}
-    (hp : p ≠ ∞) (hOmega : (Omega : Set E) = ball c R) (u : W1p mu Omega p) :
+    (_hp : p ≠ ∞) (hOmega : (Omega : Set E) = ball c R) (u : W1p mu Omega p) :
     ‖W1p.value u - Lp.const p (mu.restrict (Omega : Set E)) (meanL u)‖ ≤
       (2 ^ (finrank ℝ E + 1) * R) * ‖W1p.gradient u‖ := by
   rcases le_or_gt R 0 with hR | hR
@@ -566,7 +445,7 @@ theorem norm_value_sub_const_mean_le_of_eq_ball {c : E} {R : ℝ}
       Subsingleton.elim (W1p.gradient u) 0, norm_zero, norm_zero, mul_zero]
   · set C : ℝ := 2 ^ (finrank ℝ E + 1) * R
     have hC0 : 0 ≤ C := by positivity
-    have hP := W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball hp hOmega u
+    have hP := W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball hOmega u
     rw [eLpNorm_sub_const_eq_enorm, ← meanL_apply] at hP
     rw [← toReal_eNorm (W1p.value u - Lp.const p (mu.restrict (Omega : Set E)) (meanL u)),
       ← toReal_eNorm (W1p.gradient u), ← ENNReal.toReal_ofReal hC0, ← ENNReal.toReal_mul]
@@ -584,8 +463,7 @@ theorem integral_value_sub_mean_sq_le_of_eq_ball {c : E} {R : ℝ}
 
 /-- Zero-mean Poincaré inequality on any preconnected bounded Lipschitz domain (`1 ≤ p ≤ ∞`). -/
 theorem exists_pos_mul_norm_le_norm_gradient_zeroMean_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) :
     ∃ c : ℝ, 0 < c ∧ ∀ u ∈ zeroMeanSubmodule mu Omega p, c * ‖u‖ ≤ ‖W1p.gradient u‖ :=
@@ -595,8 +473,7 @@ theorem exists_pos_mul_norm_le_norm_gradient_zeroMean_of_isLipschitzDomain
 /-- Sobolev-norm Poincaré–Wirtinger inequality on any preconnected bounded Lipschitz domain
 (`1 ≤ p ≤ ∞`). -/
 theorem exists_norm_value_sub_const_le_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : W1p mu Omega p,
@@ -627,8 +504,7 @@ section HilbertConcrete
 
 /-- Coercivity of `zeroMeanDirichletForm` on any preconnected bounded Lipschitz domain. -/
 theorem isCoercive_zeroMeanDirichletForm_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) :
     IsCoercive (zeroMeanDirichletForm mu Omega) :=
@@ -637,8 +513,7 @@ theorem isCoercive_zeroMeanDirichletForm_of_isLipschitzDomain
 
 /-- Coercivity of `quotientDirichletForm` on any preconnected bounded Lipschitz domain. -/
 theorem isCoercive_quotientDirichletForm_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) :
     IsCoercive (quotientDirichletForm mu Omega) :=
@@ -669,8 +544,7 @@ theorem isCoercive_zeroMeanDirichletForm_of_eq_ball {c : E} {R : ℝ}
 /-- Fredholm Neumann solvability on a preconnected bounded Lipschitz domain: `-Δ u = T` is
 solvable in `H¹(Ω, μ)` iff `T (W1p.const 1) = 0`. -/
 theorem exists_neumann_weakSolution_iff_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) (T : StrongDual ℝ (W1p mu Omega 2)) :
     (∃ u : W1p mu Omega 2, ∀ v : W1p mu Omega 2,
@@ -682,8 +556,7 @@ theorem exists_neumann_weakSolution_iff_of_isLipschitzDomain
 /-- Unique weak solution with prescribed mean `m₀` on a preconnected bounded Lipschitz domain
 with `μ(Ω) ≠ 0`, when `T (W1p.const 1) = 0`. -/
 theorem existsUnique_neumann_weakSolution_of_mean_eq_of_isLipschitzDomain
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
-    [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hΩ : (Omega : Set E).IsLipschitzDomain E') (hb : IsBounded (Omega : Set E))
     (hconn : IsPreconnected (Omega : Set E)) (hmu : mu (Omega : Set E) ≠ 0)
     {T : StrongDual ℝ (W1p mu Omega 2)} (hT1 : T (W1p.const 1) = 0) (m0 : ℝ) :
@@ -733,6 +606,97 @@ theorem isCoercive_zeroMeanDirichletForm_unitDisc2D :
     IsCoercive (zeroMeanDirichletForm volume unitDisc2D) :=
   isCoercive_zeroMeanDirichletForm_of_eq_ball (c := 0) (R := 1) rfl
 
+private lemma setIntegral_coordZero_unitDisc2D :
+    ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 ∂volume = 0 := by
+  have hmp : MeasurePreserving (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x) volume volume :=
+    Measure.measurePreserving_neg volume
+  have hpre :
+      (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x) ⁻¹' (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))) =
+        unitDisc2D := by
+    ext x
+    simp [unitDisc2D]
+  have hodd :
+      ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), (-x) 0 ∂volume =
+        ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 ∂volume := by
+    conv_lhs => rw [← hpre]
+    exact hmp.setIntegral_preimage_emb (MeasurableEquiv.neg _).measurableEmbedding
+      (fun x ↦ x 0) (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))
+  have hneg :
+      ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), (-x) 0 ∂volume =
+        -∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 ∂volume := by
+    simpa only [PiLp.neg_apply] using
+      integral_neg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0)
+  linarith
+
+private lemma value_ne_zero_of_ae_eq_projZero {g0 : W1p volume unitDisc2D 2}
+    (hg0_val : W1p.value g0 =ᵐ[volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))]
+      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2))) :
+    W1p.value g0 ≠ 0 := by
+  intro hval0
+  let c₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1 / 2, 0]
+  have hsub : Metric.ball c₀ (1 / 4) ⊆ (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))) := by
+    intro x hx
+    rw [unitDisc2D, Opens.coe_mk, mem_ball_zero_iff]
+    rw [mem_ball, dist_eq_norm] at hx
+    have hc0 : ‖c₀‖ = 1 / 2 := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), EuclideanSpace.norm_sq_eq,
+        Fin.sum_univ_two]
+      simp [c₀]
+    calc ‖x‖ ≤ ‖x - c₀‖ + ‖c₀‖ := norm_le_norm_sub_add x c₀
+      _ < 1 / 4 + 1 / 2 := by linarith
+      _ < 1 := by norm_num
+  have hae : ∀ᵐ x ∂volume.restrict (Metric.ball c₀ (1 / 4)), x 0 = 0 := by
+    have h0 :
+        W1p.value g0 =ᵐ[volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))]
+          (0 : EuclideanSpace ℝ (Fin 2) → ℝ) := by
+      filter_upwards [Lp.coeFn_zero ℝ 2
+        (volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))))] with x hx
+      rw [hval0, hx]
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hg0_val,
+      ae_restrict_of_ae_restrict_of_subset hsub h0] with x hx1 hx2
+    change (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)) x = 0
+    rw [← hx1, hx2, Pi.zero_apply]
+  have hfalse : ∀ᵐ _ ∂volume.restrict (Metric.ball c₀ (1 / 4)), False := by
+    filter_upwards [ae_restrict_mem isOpen_ball.measurableSet, hae] with x hx h0
+    have hdiff : |(x - c₀) 0| ≤ ‖x - c₀‖ := by
+      simpa using PiLp.norm_apply_le (x - c₀) 0
+    rw [PiLp.sub_apply] at hdiff
+    have hc0_0 : c₀ 0 = 1 / 2 := rfl
+    rw [hc0_0, h0, zero_sub, abs_neg, abs_of_pos (by norm_num)] at hdiff
+    rw [mem_ball, dist_eq_norm] at hx
+    linarith
+  have h0 : volume (Metric.ball c₀ (1 / 4)) = 0 := by
+    simpa [Measure.restrict_apply_univ, ae_iff] using hfalse
+  exact (measure_ball_pos volume c₀ (by norm_num)).ne' h0
+
+private lemma exists_coordZero_functional_unitDisc2D :
+    ∃ T : StrongDual ℝ (W1p volume unitDisc2D 2),
+      (∀ v : W1p volume unitDisc2D 2,
+        T v = ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))),
+          x 0 * W1p.value v x ∂volume) ∧
+      ∃ g0 : W1p volume unitDisc2D 2, T g0 ≠ 0 := by
+  let proj0 : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) := EuclideanSpace.proj 0
+  obtain ⟨g0, hg0_val, -⟩ :=
+    W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := volume) (Omega := unitDisc2D)
+      (p := 2) Metric.isBounded_ball proj0
+  let T : StrongDual ℝ (W1p volume unitDisc2D 2) :=
+    (innerSL ℝ (E := Lp ℝ 2 (volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))))
+      (W1p.value g0)).comp W1p.value
+  refine ⟨T, fun v ↦ ?_, g0, ?_⟩
+  · rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+      W1p.inner_value_eq_setIntegral]
+    refine integral_congr_ae ?_
+    filter_upwards [hg0_val] with x hx
+    rw [hx]
+    rfl
+  · intro hTg0
+    have hnorm0 : ‖W1p.value g0‖ ^ 2 = 0 := by
+      have h : T g0 = ‖W1p.value g0‖ ^ 2 := by
+        rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+          real_inner_self_eq_norm_sq]
+      rwa [h] at hTg0
+    exact value_ne_zero_of_ae_eq_projZero hg0_val (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm0))
+
 /-- Non-vacuity witness: the Neumann Poisson problem `-Δ u = x₀` with zero mean on the 2D unit disc
 `B(0, 1)` admits a unique weak solution `u ∈ H¹(B(0, 1))`, and this solution is nonzero. -/
 theorem existsUnique_neumann_weakSolution_coordZero_unitDisc2D :
@@ -742,21 +706,7 @@ theorem existsUnique_neumann_weakSolution_coordZero_unitDisc2D :
           ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ ∂volume =
           ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))),
             x 0 * W1p.value v x ∂volume := by
-  let proj0 : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) := EuclideanSpace.proj 0
-  obtain ⟨g0, hg0_val, -⟩ :=
-    W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := volume) (Omega := unitDisc2D)
-      (p := 2) Metric.isBounded_ball proj0
-  let T : StrongDual ℝ (W1p volume unitDisc2D 2) :=
-    (innerSL ℝ (E := Lp ℝ 2 (volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))))
-      (W1p.value g0)).comp W1p.valueL
-  have hT_eq (v : W1p volume unitDisc2D 2) :
-      T v = ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 * W1p.value v x ∂volume := by
-    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.valueL_apply,
-      W1p.inner_value_eq_setIntegral]
-    refine integral_congr_ae ?_
-    filter_upwards [hg0_val] with x hx
-    rw [hx]
-    rfl
+  obtain ⟨T, hT_eq, g0, hTg0_ne⟩ := exists_coordZero_functional_unitDisc2D
   have hT1 : T (W1p.const 1) = 0 := by
     rw [hT_eq]
     have hint_one :
@@ -767,80 +717,23 @@ theorem existsUnique_neumann_weakSolution_coordZero_unitDisc2D :
       filter_upwards [Lp.coeFn_const 2
         (volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))) (1 : ℝ)] with x hx
       rw [W1p.value_const, hx, Function.const_apply, mul_one]
-    rw [hint_one]
-    have hmp : MeasurePreserving (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x) volume volume :=
-      Measure.measurePreserving_neg volume
-    have hpre :
-        (fun x : EuclideanSpace ℝ (Fin 2) ↦ -x) ⁻¹' (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))) =
-          unitDisc2D := by
-      ext x
-      simp [unitDisc2D]
-    have hodd :
-        ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), (-x) 0 ∂volume =
-          ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 ∂volume := by
-      conv_lhs => rw [← hpre]
-      exact hmp.setIntegral_preimage_emb (MeasurableEquiv.neg _).measurableEmbedding
-        (fun x ↦ x 0) (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))
-    have hneg :
-        ∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), (-x) 0 ∂volume =
-          -∫ x in (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))), x 0 ∂volume := by
-      simpa only [PiLp.neg_apply] using
-        integral_neg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0)
-    linarith
+    rw [hint_one, setIntegral_coordZero_unitDisc2D]
   have hmu : volume (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))) ≠ 0 :=
     (measure_ball_pos volume 0 zero_lt_one).ne'
   obtain ⟨u, ⟨hu_mean, hu_sol⟩, hu_uniq⟩ :=
     existsUnique_neumann_weakSolution_of_mean_eq_of_convex
+      (Omega := unitDisc2D)
       (convex_ball (0 : EuclideanSpace ℝ (Fin 2)) 1) Metric.isBounded_ball hmu hT1 0
   have hu_ne : u ≠ 0 := by
     intro hu0
     have hTg0 : T g0 = 0 := by
       have h := (hu_sol g0).symm
-      rw [← L2.inner_def, hu0, ← W1p.gradientL_apply, map_zero, inner_zero_left] at h
+      rw [← L2.inner_def, hu0, map_zero, inner_zero_left] at h
       exact h
-    have hnorm0 : ‖W1p.value g0‖ ^ 2 = 0 := by
-      have h : T g0 = ‖W1p.value g0‖ ^ 2 := by
-        rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.valueL_apply,
-          real_inner_self_eq_norm_sq]
-      rwa [h] at hTg0
-    have hval0 : W1p.value g0 = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm0)
-    let c₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1 / 2, 0]
-    have hsub : Metric.ball c₀ (1 / 4) ⊆ (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))) := by
-      intro x hx
-      rw [unitDisc2D, Opens.coe_mk, mem_ball_zero_iff]
-      rw [mem_ball, dist_eq_norm] at hx
-      have hc0 : ‖c₀‖ = 1 / 2 := by
-        rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), EuclideanSpace.norm_sq_eq,
-          Fin.sum_univ_two]
-        simp [c₀]
-      calc ‖x‖ ≤ ‖x - c₀‖ + ‖c₀‖ := norm_le_norm_sub_add x c₀
-        _ < 1 / 4 + 1 / 2 := by linarith
-        _ < 1 := by norm_num
-    have hae : ∀ᵐ x ∂volume.restrict (Metric.ball c₀ (1 / 4)), x 0 = 0 := by
-      have h0 :
-          W1p.value g0 =ᵐ[volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2)))]
-            (0 : EuclideanSpace ℝ (Fin 2) → ℝ) := by
-        filter_upwards [Lp.coeFn_zero ℝ 2
-          (volume.restrict (unitDisc2D : Set (EuclideanSpace ℝ (Fin 2))))] with x hx
-        rw [hval0, hx]
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hg0_val,
-        ae_restrict_of_ae_restrict_of_subset hsub h0] with x hx1 hx2
-      change proj0 x = 0
-      rw [← hx1, hx2, Pi.zero_apply]
-    have hfalse : ∀ᵐ _ ∂volume.restrict (Metric.ball c₀ (1 / 4)), False := by
-      filter_upwards [ae_restrict_mem isOpen_ball.measurableSet, hae] with x hx h0
-      have hdiff : |(x - c₀) 0| ≤ ‖x - c₀‖ := by
-        simpa using PiLp.norm_apply_le (x - c₀) 0
-      rw [PiLp.sub_apply] at hdiff
-      have hc0_0 : c₀ 0 = 1 / 2 := rfl
-      rw [hc0_0, h0, zero_sub, abs_neg, abs_of_pos (by norm_num)] at hdiff
-      rw [mem_ball, dist_eq_norm] at hx
-      linarith
-    have h0 : volume (Metric.ball c₀ (1 / 4)) = 0 := by
-      simpa [Measure.restrict_apply_univ, ae_iff] using hfalse
-    exact (measure_ball_pos volume c₀ (by norm_num)).ne' h0
-  refine ⟨u, ⟨hu_mean, hu_ne, fun v ↦ (hu_sol v).trans (hT_eq v)⟩, fun u' ⟨hm', _, hs'⟩ ↦
-    hu_uniq u' ⟨hm', fun v ↦ (hs' v).trans (hT_eq v).symm⟩⟩
+    exact hTg0_ne hTg0
+  refine ⟨u, ⟨hu_mean, hu_ne, fun v ↦ (hu_sol v).trans (hT_eq v)⟩, ?_⟩
+  rintro u' ⟨hm', -, hs'⟩
+  exact hu_uniq u' ⟨hm', fun v ↦ (hs' v).trans (hT_eq v).symm⟩
 
 /-- Disconnected bounded open set `(0, 1) ∪ (2, 3) ⊆ ℝ` witnessing sharpness of connectedness. -/
 def twoIntervalsOpens : Opens ℝ :=
@@ -950,7 +843,7 @@ private lemma exists_zeroMean_gradient_zero_ne_zero_twoIntervals :
         measureReal_def, Real.volume_Ioo]
       norm_num
     have hint0 : ∫ x in Set.Ioo (0 : ℝ) 1, (W1p.value u x) ∂volume = 0 := by
-      have hval0 : W1p.value u = 0 := by rw [hu0, ← W1p.valueL_apply, map_zero]
+      have hval0 : W1p.value u = 0 := by rw [hu0, map_zero]
       refine integral_eq_zero_of_ae ?_
       filter_upwards [ae_restrict_of_ae_restrict_of_subset Set.subset_union_left
         (Lp.coeFn_zero ℝ 2 (volume.restrict (twoIntervalsOpens : Set ℝ)))] with x hx
@@ -961,14 +854,14 @@ private lemma exists_zeroMean_gradient_zero_ne_zero_twoIntervals :
 /-- Sharpness of connectedness: on `twoIntervalsOpens = (0, 1) ∪ (2, 3)`, `ker ∇` properly
 contains `constSubmodule`. -/
 theorem not_ker_gradientL_eq_constSubmodule_twoIntervals :
-    LinearMap.ker (W1p.gradientL (mu := volume) (Omega := twoIntervalsOpens) (p := 2)).toLinearMap ≠
+    LinearMap.ker (W1p.gradient (mu := volume) (Omega := twoIntervalsOpens) (p := 2)).toLinearMap ≠
       constSubmodule volume twoIntervalsOpens 2 := by
   intro heq
   obtain ⟨u, hu_zero, hu_grad, hu_ne⟩ := exists_zeroMean_gradient_zero_ne_zero_twoIntervals
   have hu_ker :
       u ∈ LinearMap.ker
-        (W1p.gradientL (mu := volume) (Omega := twoIntervalsOpens) (p := 2)).toLinearMap := by
-    simpa [LinearMap.mem_ker, W1p.gradientL_apply] using hu_grad
+        (W1p.gradient (mu := volume) (Omega := twoIntervalsOpens) (p := 2)).toLinearMap := by
+    simpa [LinearMap.mem_ker] using hu_grad
   rw [heq] at hu_ker
   have hzero : u = 0 :=
     Submodule.disjoint_def.mp
@@ -1066,10 +959,10 @@ theorem not_exists_norm_value_le_mul_norm_gradient_zeroIntegral_univ :
   have h_inv_le (r : ℝ) (hr : 0 < r) : V₁ ≤ C * r⁻¹ * G₁ := by
     have hr_cd : ContDiff ℝ 1 (fun x : ℝ ↦ ψ (r⁻¹ • x)) :=
       hψ_cd.comp (ContDiff.const_smul r⁻¹ contDiff_id)
-    let u := (u_of r hr).1
-    have hu_val := (u_of r hr).2.1
-    have hu_nval := (u_of r hr).2.2.2.1
-    have hu_ngrad := (u_of r hr).2.2.2.2
+    let u := (u_of r hr).val
+    have hu_val := (u_of r hr).property.1
+    have hu_nval := (u_of r hr).property.2.2.1
+    have hu_ngrad := (u_of r hr).property.2.2.2
     have hu_int : ∫ x : ℝ, W1p.value u x ∂volume = 0 := by
       rw [integral_congr_ae hu_val]
       calc ∫ x : ℝ, ψ (r⁻¹ • x) ∂volume

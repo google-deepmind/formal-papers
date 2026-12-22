@@ -62,6 +62,8 @@ without finiteness, commutativity, or algebraic-group hypotheses.
   (ISBN 3-540-42650-7), Ch. IV, §2.
 - P. Abramenko and K. S. Brown, *Buildings: Theory and Applications*, Graduate Texts in
   Mathematics 248, Springer, New York, 2008 (DOI 10.1007/978-0-387-78835-7).
+* Kenta Suzuki, *Geometric characterization of the group law in the Weyl group*,
+  arXiv:2503.19645 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -838,10 +840,10 @@ theorem notMem_standardApartment_glTitsSystem_one_transvection :
         upperTriangularGroup (Fin 2) k := by
       have hm_eq : (m : Matrix.GeneralLinearGroup (Fin 2) k) =
           permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) *
-            diagGL (fun i ↦ d ((Equiv.swap (0 : Fin 2) 1) i)) :=
+            Matrix.GeneralLinearGroup.diagonal (fun i ↦ d ((Equiv.swap (0 : Fin 2) 1) i)) :=
         hdσ.trans (diagGL_mul_permutationGL (Equiv.swap (0 : Fin 2) 1) d)
       have hrew : (permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1))⁻¹ * u =
-          diagGL (fun i ↦ d ((Equiv.swap (0 : Fin 2) 1) i)) *
+          Matrix.GeneralLinearGroup.diagonal (fun i ↦ d ((Equiv.swap (0 : Fin 2) 1) i)) *
             ((m : Matrix.GeneralLinearGroup (Fin 2) k)⁻¹ * u) := by rw [hm_eq]; group
       exact hrew ▸ (upperTriangularGroup (Fin 2) k).mul_mem
         (UpperTriangularGroup.diagonalTorus_le (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩))

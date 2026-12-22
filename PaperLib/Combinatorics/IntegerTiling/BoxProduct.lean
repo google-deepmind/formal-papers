@@ -42,6 +42,11 @@ bilinear box-span identity, and Sands's divisor exclusion theorem.
   `ZMod.sands_divSet_inter_zmod_six_witness`, `ZMod.not_isTiling_divSet_inter_zmod_six_witness`:
   Sands's divisor exclusion theorem and concrete `[Nontrivial]` witnesses on
   $\mathbb{Z}/6\mathbb{Z}$.
+
+## References
+
+* Izabella Laba, Itay Londner, *The Coven–Meyerowitz tiling conditions for 3 odd prime factors*,
+  arXiv:2106.14044 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1332,7 +1337,7 @@ theorem isTiling_iff_card_mul_and_divSet_inter {M : ℕ} [NeZero M] {A B : Finse
   refine ⟨fun h ↦ ⟨h.card_mul_card, h.divSet_inter_eq_singleton⟩, fun ⟨hcard, hinter⟩ ↦ ?_⟩
   rw [isTiling_iff_isComplement]
   change Function.Bijective
-    (fun p : ↥(A : Set (ZMod M)) × ↥(B : Set (ZMod M)) ↦ p.1.1 + p.2.1)
+    (fun p : ↥(A : Set (ZMod M)) × ↥(B : Set (ZMod M)) ↦ p.1.val + p.2.val)
   rw [Fintype.bijective_iff_injective_and_card]
   refine ⟨?_, by simp [Fintype.card_coe, ZMod.card, hcard]⟩
   rintro ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ hsum

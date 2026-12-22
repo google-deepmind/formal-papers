@@ -38,6 +38,11 @@ classical non-vacuity and sharpness witnesses.
   `VariationalAnalysis.expQuadNoCriticalWitness`: bounded non-coercive invex witness, 1D
   double-well Katriel Mountain Pass witness, and planar sharpness witness without growth at
   infinity.
+
+## References
+
+* Vinzenz Thoma, Zebang Shen, Niao He, *On the Connectedness of Sublevel Sets in Invex
+  Optimization*, arXiv:2604.12045 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -611,7 +616,7 @@ theorem katriel_mountain_pass
     (bddBelow_range_of_increasingAtInfinity hf.continuous hinf).mono (image_subset_range f S)
   let g₀ : C(Icc (0 : ℝ) 1, E) :=
     ⟨fun t ↦ x₀ + (t : ℝ) • (x₁ - x₀),
-      continuous_const.add (continuous_subtype_val.smul continuous_const)⟩
+      continuous_const.add (continuous_subtypeVal.smul continuous_const)⟩
   have hg₀_0 : g₀ ⟨0, left_mem_Icc.mpr zero_le_one⟩ = x₀ := by simp [g₀]
   have hg₀_1 : g₀ ⟨1, right_mem_Icc.mpr zero_le_one⟩ = x₁ := by simp [g₀]
   obtain ⟨hbdd_paths, hboundary, hlt_c⟩ :=

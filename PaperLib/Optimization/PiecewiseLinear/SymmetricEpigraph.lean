@@ -297,7 +297,7 @@ private lemma affine_step_right {K : ℕ} {x : Fin (K + 2) → ℝ} {α β : Fin
         α i.succ * x i.succ.castSucc + β i.succ)
     (i : Fin K) {r : ℝ} (hr : r ≤ x i.succ.castSucc) :
     α i.succ * r + β i.succ ≤ α i.castSucc * r + β i.castSucc := by
-  have hslope : α i.castSucc ≤ α i.succ := hα (Fin.le_iff_val_le_val.mpr (Nat.le_succ i.1))
+  have hslope : α i.castSucc ≤ α i.succ := hα (Fin.le_iff_val_le_val.mpr (Nat.le_succ i.val))
   have hmul : 0 ≤ (α i.succ - α i.castSucc) * (x i.succ.castSucc - r) :=
     mul_nonneg (sub_nonneg.mpr hslope) (sub_nonneg.mpr hr)
   linarith [hcont i]
@@ -309,7 +309,7 @@ private lemma affine_step_left {K : ℕ} {x : Fin (K + 2) → ℝ} {α β : Fin 
         α i.succ * x i.succ.castSucc + β i.succ)
     (i : Fin K) {r : ℝ} (hr : x i.succ.castSucc ≤ r) :
     α i.castSucc * r + β i.castSucc ≤ α i.succ * r + β i.succ := by
-  have hslope : α i.castSucc ≤ α i.succ := hα (Fin.le_iff_val_le_val.mpr (Nat.le_succ i.1))
+  have hslope : α i.castSucc ≤ α i.succ := hα (Fin.le_iff_val_le_val.mpr (Nat.le_succ i.val))
   have hmul : 0 ≤ (α i.succ - α i.castSucc) * (r - x i.succ.castSucc) :=
     mul_nonneg (sub_nonneg.mpr hslope) (sub_nonneg.mpr hr)
   linarith [hcont i]
@@ -322,14 +322,15 @@ private lemma affine_chain_right {K : ℕ} {x : Fin (K + 2) → ℝ} {α β : Fi
     {k : Fin (K + 1)} {r : ℝ} (hr : r ≤ x k.succ) :
     ∀ {j : Fin (K + 1)}, k ≤ j → α j * r + β j ≤ α k * r + β k := by
   intro j hkj
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.1 = k.1 + d := Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hkj)
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.val = k.val + d :=
+    Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hkj)
   induction d generalizing j with
   | zero =>
     have hjk : j = k := Fin.ext (by omega)
     rw [hjk]
   | succ d ih =>
-    have hj_lt : k.1 + d < K := by omega
-    let i : Fin K := ⟨k.1 + d, hj_lt⟩
+    have hj_lt : k.val + d < K := by omega
+    let i : Fin K := ⟨k.val + d, hj_lt⟩
     have hj_eq : j = i.succ := Fin.ext (by simp [i]; omega)
     have hki : k ≤ i.castSucc := Fin.le_iff_val_le_val.mpr (by simp [i])
     have hx_le : x k.succ ≤ x i.succ.castSucc :=
@@ -347,14 +348,15 @@ private lemma affine_chain_left {K : ℕ} {x : Fin (K + 2) → ℝ} {α β : Fin
     {k : Fin (K + 1)} {r : ℝ} (hr : x k.castSucc ≤ r) :
     ∀ {j : Fin (K + 1)}, j ≤ k → α j * r + β j ≤ α k * r + β k := by
   intro j hjk
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, k.1 = j.1 + d := Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hjk)
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, k.val = j.val + d :=
+    Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hjk)
   induction d generalizing j with
   | zero =>
     have hjeq : j = k := Fin.ext (by omega)
     rw [hjeq]
   | succ d ih =>
-    have hj_lt : j.1 < K := by omega
-    let i : Fin K := ⟨j.1, hj_lt⟩
+    have hj_lt : j.val < K := by omega
+    let i : Fin K := ⟨j.val, hj_lt⟩
     have hj_eq : j = i.castSucc := Fin.ext (by simp [i])
     have hik : i.succ ≤ k := Fin.le_iff_val_le_val.mpr (by simp [i]; omega)
     have hx_le : x i.succ.castSucc ≤ x k.castSucc :=

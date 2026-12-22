@@ -25,6 +25,11 @@ multiarrangement in a `2`-dimensional space `V` and some hyperplane `H₀ ∈ A`
   `natDegree_dehomogY_le`.
 * `prod_dvd_of_pairwise_coprime`, `isCoprime_X_sub_C_of_ne`, `line_coord_of_ne_zero`.
 * `multiExponents_of_half_le`.
+
+## References
+
+* Shota Maehara, *On an exponent-preserving duality for Coxeter multiarrangements of type
+  $B_2$*, arXiv:2610.36547 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,10 +136,10 @@ lemma homogOfPoly_dehomogY {K : Type*} [Field K] {d : ℕ} {P : MvPolynomial (Fi
           MvPolynomial.coeff_monomial]
         have hne : Finsupp.single (1 : Fin 2) i + Finsupp.single 0 (d - i) ≠ μ := fun heq ↦ by
           have h1 := DFunLike.congr_fun heq 1
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
-            Fin.isValue, zero_ne_one, ↓reduceIte, add_zero] at h1
+          simp only [add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
+            Fin.isValue, one_ne_zero, ↓reduceIte, add_zero] at h1
           exact hi h1
-        exact ite_eq_right_iff.mpr fun h ↦ absurd h hne
+        exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne
       · intro hni
         exact (hni (Finset.mem_range.mpr hlt)).elim
     · rw [MvPolynomial.notMem_support_iff.mp hμ]
@@ -143,7 +148,7 @@ lemma homogOfPoly_dehomogY {K : Type*} [Field K] {d : ℕ} {P : MvPolynomial (Fi
         MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.monomial_mul_monomial, mul_one,
         MvPolynomial.coeff_monomial]
       split_ifs with heq
-      · rw [heq, MvPolynomial.notMem_support_iff.mp hμ]
+      · rw [← heq, MvPolynomial.notMem_support_iff.mp hμ]
       · rfl
   have hdeh : dehomogY K P =
       ∑ i ∈ Finset.range (d + 1),
@@ -365,46 +370,46 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
     intro H' hH' heq
     exact Finset.ne_of_mem_erase hH'
       (hyperplane_injective (heq.trans hH₀'_ker.symm))
-  choose b c hbch using fun H' : ↥(B.erase H₀') ↦ line_coord_of_ne_zero (hne0 H'.1 H'.2)
+  choose b c hbch using fun H' : ↥(B.erase H₀') ↦ line_coord_of_ne_zero (hne0 H'.val H'.property)
   set Q' : MvPolynomial (Fin 2) K :=
-    ∏ H' : ↥(B.erase H₀'), (X 1 - C (c H') * X 0) ^ m H'.1
+    ∏ H' : ↥(B.erase H₀'), (X 1 - C (c H') * X 0) ^ m H'.val
   have hQ'_hom : Q'.IsHomogeneous N' := by
     have h1 : ∀ H' : ↥(B.erase H₀'),
-        ((X 1 - C (c H') * X 0 : MvPolynomial (Fin 2) K) ^ m H'.1).IsHomogeneous (m H'.1) :=
+        ((X 1 - C (c H') * X 0 : MvPolynomial (Fin 2) K) ^ m H'.val).IsHomogeneous (m H'.val) :=
       fun H' ↦ by
         have hlin : (X 1 - C (c H') * X 0 : MvPolynomial (Fin 2) K).IsHomogeneous 1 :=
           (MvPolynomial.isHomogeneous_X K 1).sub
             (by simpa only [one_mul] using
               (MvPolynomial.isHomogeneous_X K 0).C_mul (c H'))
-        simpa using hlin.pow (m H'.1)
+        simpa using hlin.pow (m H'.val)
     have hprod := MvPolynomial.IsHomogeneous.prod Finset.univ
-      (fun H' : ↥(B.erase H₀') ↦ (X 1 - C (c H') * X 0 : MvPolynomial (Fin 2) K) ^ m H'.1)
-      (fun H' ↦ m H'.1) (fun H' _ ↦ h1 H')
-    have hsum_coe : (∑ H' : ↥(B.erase H₀'), m H'.1) = N' :=
+      (fun H' : ↥(B.erase H₀') ↦ (X 1 - C (c H') * X 0 : MvPolynomial (Fin 2) K) ^ m H'.val)
+      (fun H' ↦ m H'.val) (fun H' _ ↦ h1 H')
+    have hsum_coe : (∑ H' : ↥(B.erase H₀'), m H'.val) = N' :=
       Finset.sum_coe_sort (B.erase H₀') m
     rwa [hsum_coe] at hprod
   set M : Polynomial K :=
-    ∏ H' : ↥(B.erase H₀'), (Polynomial.X - Polynomial.C (c H')) ^ m H'.1
+    ∏ H' : ↥(B.erase H₀'), (Polynomial.X - Polynomial.C (c H')) ^ m H'.val
   have hM_monic : M.Monic :=
     Polynomial.monic_prod_of_monic _ _ fun H' _ ↦
-      (Polynomial.monic_X_sub_C (c H')).pow (m H'.1)
+      (Polynomial.monic_X_sub_C (c H')).pow (m H'.val)
   have hM_deg : M.natDegree = N' := by
     rw [Polynomial.natDegree_prod_of_monic _ _ fun H' _ ↦
-      (Polynomial.monic_X_sub_C (c H')).pow (m H'.1)]
+      (Polynomial.monic_X_sub_C (c H')).pow (m H'.val)]
     have hterm : ∀ H' : ↥(B.erase H₀'),
-        ((Polynomial.X - Polynomial.C (c H')) ^ m H'.1).natDegree = m H'.1 := fun H' ↦
+        ((Polynomial.X - Polynomial.C (c H')) ^ m H'.val).natDegree = m H'.val := fun H' ↦
       (Polynomial.natDegree_pow _ _).trans (by simp)
     rw [Finset.sum_congr rfl fun H' _ ↦ hterm H']
     exact Finset.sum_coe_sort (B.erase H₀') m
   have hex_h : ∃ h : MvPolynomial (Fin 2) K,
       h.IsHomogeneous (k H₀) ∧
         ∀ H' : ↥(B.erase H₀'),
-          (X 1 - C (c H') * X 0) ^ m H'.1 ∣ h - C (c H') * X 0 ^ (k H₀) := by
+          (X 1 - C (c H') * X 0) ^ m H'.val ∣ h - C (c H') * X 0 ^ (k H₀) := by
     by_cases hM1 : M = 1
     · have hMdeg0 : N' = 0 := by rw [← hM_deg, hM1, Polynomial.natDegree_one]
-      have hm0_all : ∀ H' : ↥(B.erase H₀'), m H'.1 = 0 := fun H' ↦ by
-        have h1 : m H'.1 ≤ ∑ J : ↥(B.erase H₀'), m J.1 :=
-          Finset.single_le_sum (f := fun J : ↥(B.erase H₀') ↦ m J.1)
+      have hm0_all : ∀ H' : ↥(B.erase H₀'), m H'.val = 0 := fun H' ↦ by
+        have h1 : m H'.val ≤ ∑ J : ↥(B.erase H₀'), m J.val :=
+          Finset.single_le_sum (f := fun J : ↥(B.erase H₀') ↦ m J.val)
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ H')
         rw [Finset.sum_coe_sort (B.erase H₀') m] at h1
         omega
@@ -417,23 +422,23 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
         exact hM1 (Polynomial.eq_one_of_monic_natDegree_zero hM_monic hdeg0)
       have hcop : ∀ H₁ ∈ (Finset.univ : Finset ↥(B.erase H₀')),
           ∀ H₂ ∈ (Finset.univ : Finset ↥(B.erase H₀')), H₁ ≠ H₂ →
-            IsCoprime ((Polynomial.X - Polynomial.C (c H₁)) ^ m H₁.1)
-              ((Polynomial.X - Polynomial.C (c H₂)) ^ m H₂.1) := by
+            IsCoprime ((Polynomial.X - Polynomial.C (c H₁)) ^ m H₁.val)
+              ((Polynomial.X - Polynomial.C (c H₂)) ^ m H₂.val) := by
         intro H₁ _ H₂ _ h12
         have hc12 : c H₁ ≠ c H₂ := fun heq ↦ h12 <| Subtype.ext <|
-          ((hbch H₁).2 H₂.1 (hne0 H₂.1 H₂.2) (b H₂) (c H₂) (hbch H₂).1).mpr heq
+          ((hbch H₁).2 H₂.val (hne0 H₂.val H₂.property) (b H₂) (c H₂) (hbch H₂).1).mpr heq
         exact (isCoprime_X_sub_C_of_ne hc12).pow
       obtain ⟨r, hr⟩ := exists_crt_finset Finset.univ
-        (fun H' : ↥(B.erase H₀') ↦ (Polynomial.X - Polynomial.C (c H')) ^ m H'.1)
+        (fun H' : ↥(B.erase H₀') ↦ (Polynomial.X - Polynomial.C (c H')) ^ m H'.val)
         (fun H' : ↥(B.erase H₀') ↦ Polynomial.C (c H')) hcop
       let h₀ : Polynomial K := r %ₘ M
       have hh₀_deg : h₀.natDegree < N' := by
         rw [← hM_deg]
         exact Polynomial.natDegree_modByMonic_lt r hM_monic hM1
       refine ⟨homogOfPoly (k H₀) h₀, isHomogeneous_homogOfPoly (k H₀) h₀, fun H' ↦ ?_⟩
-      have hdvd_M : (Polynomial.X - Polynomial.C (c H')) ^ m H'.1 ∣ M :=
+      have hdvd_M : (Polynomial.X - Polynomial.C (c H')) ^ m H'.val ∣ M :=
         Finset.dvd_prod_of_mem _ (Finset.mem_univ H')
-      have hdvd_sub : (Polynomial.X - Polynomial.C (c H')) ^ m H'.1 ∣
+      have hdvd_sub : (Polynomial.X - Polynomial.C (c H')) ^ m H'.val ∣
           (h₀ - Polynomial.C (c H')) := by
         have hrem : h₀ = r - M * (r /ₘ M) :=
           eq_sub_of_add_eq (Polynomial.modByMonic_add_div r M)
@@ -445,23 +450,23 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
         (Polynomial.natDegree_sub_le _ _).trans (by
           rw [Polynomial.natDegree_C]
           omega)
-      have hm_le_k : m H'.1 ≤ k H₀ := by
-        have h1 : m H'.1 ≤ ∑ J : ↥(B.erase H₀'), m J.1 :=
-          Finset.single_le_sum (f := fun J : ↥(B.erase H₀') ↦ m J.1)
+      have hm_le_k : m H'.val ≤ k H₀ := by
+        have h1 : m H'.val ≤ ∑ J : ↥(B.erase H₀'), m J.val :=
+          Finset.single_le_sum (f := fun J : ↥(B.erase H₀') ↦ m J.val)
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ H')
         rw [Finset.sum_coe_sort (B.erase H₀') m] at h1
         omega
-      have hdeg_q₁ : q₁.natDegree ≤ k H₀ - m H'.1 := by
+      have hdeg_q₁ : q₁.natDegree ≤ k H₀ - m H'.val := by
         by_cases hq0 : q₁ = 0
         · simp [hq0]
-        · have hmon₁ : ((Polynomial.X - Polynomial.C (c H')) ^ m H'.1).Monic :=
-            (Polynomial.monic_X_sub_C (c H')).pow (m H'.1)
+        · have hmon₁ : ((Polynomial.X - Polynomial.C (c H')) ^ m H'.val).Monic :=
+            (Polynomial.monic_X_sub_C (c H')).pow (m H'.val)
           have hdeg_prod := Polynomial.natDegree_mul hmon₁.ne_zero hq0
           rw [← hq₁] at hdeg_prod
-          have hdeg_fac : ((Polynomial.X - Polynomial.C (c H')) ^ m H'.1).natDegree = m H'.1 :=
+          have hdeg_fac : ((Polynomial.X - Polynomial.C (c H')) ^ m H'.val).natDegree = m H'.val :=
             (Polynomial.natDegree_pow _ _).trans (by simp)
           omega
-      refine ⟨homogOfPoly (k H₀ - m H'.1) q₁, ?_⟩
+      refine ⟨homogOfPoly (k H₀ - m H'.val) q₁, ?_⟩
       set L : MvPolynomial (Fin 2) K := X 1 - C (c H') * X 0
       have hL_hom : L.IsHomogeneous 1 :=
         (MvPolynomial.isHomogeneous_X K 1).sub
@@ -470,9 +475,9 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
         (isHomogeneous_homogOfPoly (k H₀) h₀).sub
           (by simpa only [one_mul] using
             ((MvPolynomial.isHomogeneous_X K 0).pow (k H₀)).C_mul (c H'))
-      have hhom_rhs : (L ^ m H'.1 * homogOfPoly (k H₀ - m H'.1) q₁).IsHomogeneous (k H₀) := by
-        have h := (hL_hom.pow (m H'.1)).mul (isHomogeneous_homogOfPoly (k H₀ - m H'.1) q₁)
-        rw [show 1 * m H'.1 + (k H₀ - m H'.1) = k H₀ by omega] at h
+      have hhom_rhs : (L ^ m H'.val * homogOfPoly (k H₀ - m H'.val) q₁).IsHomogeneous (k H₀) := by
+        have h := (hL_hom.pow (m H'.val)).mul (isHomogeneous_homogOfPoly (k H₀ - m H'.val) q₁)
+        rw [show 1 * m H'.val + (k H₀ - m H'.val) = k H₀ by omega] at h
         exact h
       rw [← homogOfPoly_dehomogY hhom_lhs, ← homogOfPoly_dehomogY hhom_rhs]
       congr 1
@@ -563,8 +568,8 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
       exact ⟨Units.map (C : K →+* MvPolynomial (Fin 2) K).toMonoidHom (-(u ^ k H₀)), by
         simp [mul_comm]⟩
     have htail_gen : ∀ s : Finset ↥(B.erase H₀'),
-        Associated (∏ H' ∈ s, (X 1 - C (c H') * X 0) ^ m H'.1)
-          (∏ H' ∈ s, linearPoly H'.1.rep ^ m H'.1) := by
+        Associated (∏ H' ∈ s, (X 1 - C (c H') * X 0) ^ m H'.val)
+          (∏ H' ∈ s, linearPoly H'.val.rep ^ m H'.val) := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp
@@ -572,7 +577,7 @@ theorem multiExponents_of_half_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
         rw [Finset.prod_insert ha, Finset.prod_insert ha]
         refine hassoc_mul ?_ ih
         rw [(hbch a).1, mul_pow, ← map_pow]
-        exact ⟨Units.map (C : K →+* MvPolynomial (Fin 2) K).toMonoidHom ((b a) ^ m a.1), by
+        exact ⟨Units.map (C : K →+* MvPolynomial (Fin 2) K).toMonoidHom ((b a) ^ m a.val), by
           simp [mul_comm]⟩
     have htail : Associated Q' (∏ H' ∈ B.erase H₀', linearPoly H'.rep ^ m H') := by
       rw [← Finset.prod_coe_sort (B.erase H₀') (fun H' ↦ linearPoly H'.rep ^ m H')]

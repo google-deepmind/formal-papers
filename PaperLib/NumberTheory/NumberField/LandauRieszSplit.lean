@@ -44,6 +44,9 @@ theorem (Landau 1918, 1949; Narkiewicz 1974).
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1050,7 +1053,7 @@ theorem landau_sum_small_n_bound
         dsimp only
         have hcp1 : ((n * y : ℝ) : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) =
             (n : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) * (y : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) := by
-          rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hn_pos.le hy_pos.le,
+          rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hn_pos.le,
             Complex.ofReal_natCast]
         have hcp2 : (y : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I + (r : ℂ)) =
             (y : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) * (y : ℂ) ^ r := by
@@ -1158,14 +1161,13 @@ theorem landau_sum_small_n_bound
       rw [hcongr_t, iterIntervalIntegral_cpow_swap r hh hx'_pos hσ₀_pos.le K'_n hK'_int]
       have hinner : ∀ u ∈ Set.Icc x' (x' + (r : ℝ) * h),
           (∫ t : ℝ, K'_n t * (u : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I)) =
-            (n : ℂ) ^ r * landauMellinIntegral ψ 0 σ₀ (n * u) := fun u hu ↦ by
-        have hu_pos : 0 < u := lt_of_lt_of_le hx'_pos hu.1
+            (n : ℂ) ^ r * landauMellinIntegral ψ 0 σ₀ (n * u) := fun u _hu ↦ by
         rw [landauMellinIntegral_def, ← MeasureTheory.integral_const_mul,
           ← MeasureTheory.integral_const_mul]
         refine MeasureTheory.integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
         have hcp : (n : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) * (u : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) =
             ((n * u : ℝ) : ℂ) ^ ((σ₀ : ℂ) + (t : ℂ) * I) := by
-          rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hn_pos.le hu_pos.le,
+          rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hn_pos.le,
             Complex.ofReal_natCast]
         dsimp only [K'_n]
         calc ((2 * π : ℝ) : ℂ)⁻¹ *

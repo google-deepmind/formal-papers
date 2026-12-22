@@ -56,6 +56,12 @@ All semantic notions are stated at natural generality for an arbitrary trace pro
   `LTL.toPartialMooreMonitorComputable_eq`, `LTL.Formula.mooreMonitor`,
   `LTL.Formula.partialMooreMonitor`, `LTL.toPartialMooreMonitor_output_eval_eq_partialMonitor`,
   `LTL.Formula.partialMooreMonitor_output_eval`.
+
+## References
+
+* Angelo Ferrando and Rafael C. Cardoso (2021), Towards Partial Monitoring: It is Always too
+  Soon to Give Up, arXiv:2110.12585 (originating CC-BY-4.0 paper introducing four-valued partial
+  monitors with give-up verdict χ and standard-to-partial monitor transformation)
 -/
 
 @[expose] public section

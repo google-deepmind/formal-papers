@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Lyapunov's First Instability Theorem (Spectral Instability)
@@ -57,6 +58,11 @@ Lyapunov quadratic forms of `PaperLib.Analysis.ODE.LocalStability`:
   `ODE.not_isLyapunovStable_of_contDiffAt_matrix_mulVec_pos`.
 * `ODE.not_isLyapunovStable_coupledNegTrace_finThree_witness`,
   `ODE.isLyapunovStable_planarCenter_witness`.
+
+## References
+
+* Absos Ali Shaikh, Harekrishna Das, Nijamuddin Ali, *Study of LG-Holling type III predator-prey
+  model with disease in predator*, arXiv:1706.09144 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -478,8 +484,8 @@ private lemma chetaev_global_contradiction {H : Type*} [NormedAddCommGroup H]
   have hBnd_nn : 0 ≤ Bnd := by positivity
   let T : ℝ := (Bnd / W 0) / μ_rate
   have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
-  rw [sub_zero, neg_neg] at hgron
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
+  rw [sub_zero, neg_mul μ_rate, neg_neg] at hgron
   have hW_T_low : W 0 * Real.exp (μ_rate * T) ≤ W T := by linarith
   have hW_T_up : W T ≤ Bnd := by
     have hQyT : ‖Q (y T)‖ ≤ ‖Q‖ * ε :=

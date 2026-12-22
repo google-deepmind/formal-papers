@@ -135,7 +135,7 @@ theorem isRealBesselPotential_iff_toDistr_im_eq_zero {s : ℝ} (u : H^{s}(E, ℂ
       fourierMultiplierCLM_apply_apply _ (u.toLp : 𝓢'(E, ℂ)) φ
     rw [hbp, Lp.toTemperedDistribution_apply]
     have hint : Integrable (fun x : E ↦ ψ x • u.toLp x) volume :=
-      (ψ.memLp 2 volume).integrable_mul (Lp.memLp u.toLp)
+      (ψ.memLp 2 two_ne_zero volume).integrable_mul (Lp.memLp u.toLp)
     change Complex.imCLM (∫ x : E, ψ x • u.toLp x) = 0
     rw [← Complex.imCLM.integral_comp_comm hint]
     refine integral_eq_zero_of_ae ?_
@@ -160,7 +160,7 @@ theorem isRealBesselPotential_iff_toDistr_im_eq_zero {s : ℝ} (u : H^{s}(E, ℂ
       exact fourierMultiplierCLM_apply_apply _ u.toDistr φ₀
     rw [← hbp, Lp.toTemperedDistribution_apply] at h0
     have hint : Integrable (fun x : E ↦ φ₀ x • u.toLp x) volume :=
-      (φ₀.memLp 2 volume).integrable_mul (Lp.memLp u.toLp)
+      (φ₀.memLp 2 two_ne_zero volume).integrable_mul (Lp.memLp u.toLp)
     change Complex.imCLM (∫ x : E, φ₀ x • u.toLp x) = 0 at h0
     rw [← Complex.imCLM.integral_comp_comm hint] at h0
     simpa [φ₀, smul_eq_mul, Complex.mul_im] using h0
@@ -235,30 +235,30 @@ abbrev RealBesselSpace (s : ℝ) : Type _ :=
 complex inner product on $H^s(E, \mathbb{C})$ and compatible with the inherited subspace norm. -/
 instance instInnerProductSpaceRealBesselSpace {s : ℝ} :
     InnerProductSpace ℝ (RealBesselSpace E s) where
-  inner u v := (inner ℂ u.1 v.1).re
+  inner u v := (inner ℂ u.val v.val).re
   norm_sq_eq_re_inner u := by
     simp only [RCLike.re_to_real]
-    exact norm_sq_eq_re_inner (𝕜 := ℂ) u.1
+    exact norm_sq_eq_re_inner (𝕜 := ℂ) u.val
   conj_inner_symm u v := by
     simp only [conj_trivial]
-    have h := congrArg Complex.re (inner_conj_symm v.1 u.1)
+    have h := congrArg Complex.re (inner_conj_symm v.val u.val)
     rw [Complex.conj_re] at h; exact h.symm
   add_left u v w := by
-    change (inner ℂ (u.1 + v.1) w.1).re = (inner ℂ u.1 w.1).re + (inner ℂ v.1 w.1).re
+    change (inner ℂ (u.val + v.val) w.val).re = (inner ℂ u.val w.val).re + (inner ℂ v.val w.val).re
     rw [inner_add_left, Complex.add_re]
   smul_left u v c := by
     simp only [conj_trivial]
-    change (inner ℂ ((c : ℂ) • u.1) v.1).re = c * (inner ℂ u.1 v.1).re
+    change (inner ℂ ((c : ℂ) • u.val) v.val).re = c * (inner ℂ u.val v.val).re
     rw [inner_smul_left]; simp
 
 /-- The real inner product on `RealBesselSpace` is the real part of the $H^s(E, \mathbb{C})$
 inner product. -/
 theorem realBesselSpace_inner_def {s : ℝ} (u v : RealBesselSpace E s) :
-    ⟪u, v⟫_ℝ = (inner ℂ u.1 v.1).re := by rfl
+    ⟪u, v⟫_ℝ = (inner ℂ u.val v.val).re := by rfl
 
 /-- The norm on `RealBesselSpace` coincides with the $H^s(E, \mathbb{C})$ norm of `u.1`. -/
 theorem realBesselSpace_norm_eq {s : ℝ} (u : RealBesselSpace E s) :
-    ‖u‖ = ‖u.1‖ := by rfl
+    ‖u‖ = ‖u.val‖ := by rfl
 
 /-! ### Isometric identification with $L^2(E; \mathbb{R})$ -/
 
@@ -270,16 +270,16 @@ variable (E) in
 /-- Real linear isometric isomorphism $H^s_{\mathbb{R}}(E) \simeq_{\mathrm{li}}
 L^2(E; \mathbb{R})$ mapping $u \mapsto \mathrm{Re}(u.\mathrm{toLp})$. -/
 def realBesselToLpLIE (s : ℝ) : RealBesselSpace E s ≃ₗᵢ[ℝ] Lp ℝ 2 (volume : Measure E) where
-  toFun u := Complex.reCLM.compLp u.1.toLp
+  toFun u := Complex.reCLM.compLp u.val.toLp
   map_add' u v := by
-    change Complex.reCLM.compLpL 2 (volume : Measure E) (u.1 + v.1).toLp =
-      Complex.reCLM.compLpL 2 (volume : Measure E) u.1.toLp +
-      Complex.reCLM.compLpL 2 (volume : Measure E) v.1.toLp
+    change Complex.reCLM.compLpL 2 (volume : Measure E) (u.val + v.val).toLp =
+      Complex.reCLM.compLpL 2 (volume : Measure E) u.val.toLp +
+      Complex.reCLM.compLpL 2 (volume : Measure E) v.val.toLp
     rw [BesselPotentialSpace.toLp_add, map_add]
   map_smul' c u := by
     rw [RingHom.id_apply]
-    change Complex.reCLM.compLpL 2 (volume : Measure E) (c • u.1).toLp =
-      c • Complex.reCLM.compLpL 2 (volume : Measure E) u.1.toLp
+    change Complex.reCLM.compLpL 2 (volume : Measure E) (c • u.val).toLp =
+      c • Complex.reCLM.compLpL 2 (volume : Measure E) u.val.toLp
     rw [BesselPotentialSpace.toLp_smul, map_smul]
   invFun f :=
     ⟨(BesselPotentialSpace.toLpₗᵢ E ℂ s 2).symm (Complex.ofRealCLM.compLp f), by
@@ -289,8 +289,8 @@ def realBesselToLpLIE (s : ℝ) : RealBesselSpace E s ≃ₗᵢ[ℝ] Lp ℝ 2 (v
   left_inv u := by
     apply Subtype.ext; apply BesselPotentialSpace.injective_toLp E ℂ s 2
     rw [toLp_symm_eq]; ext1
-    filter_upwards [Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp u.1.toLp),
-      Complex.reCLM.coeFn_compLp u.1.toLp, u.2] with x h1 h2 him
+    filter_upwards [Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp u.val.toLp),
+      Complex.reCLM.coeFn_compLp u.val.toLp, u.property] with x h1 h2 him
     rw [h1, h2]; exact Complex.ext rfl him.symm
   right_inv f := by
     ext1
@@ -301,30 +301,30 @@ def realBesselToLpLIE (s : ℝ) : RealBesselSpace E s ≃ₗᵢ[ℝ] Lp ℝ 2 (v
       Complex.ofRealCLM.coeFn_compLp f] with x h1 h2
     rw [h1, h2]; exact Complex.ofReal_re (f x)
   norm_map' u := by
-    have hsq : ‖Complex.reCLM.compLp u.1.toLp‖ ^ 2 = ‖u‖ ^ 2 := by
+    have hsq : ‖Complex.reCLM.compLp u.val.toLp‖ ^ 2 = ‖u‖ ^ 2 := by
       rw [← real_inner_self_eq_norm_sq, realBesselSpace_norm_eq,
         ← BesselPotentialSpace.norm_toLp_eq, norm_sq_eq_re_inner (𝕜 := ℂ),
         L2.inner_def, L2.inner_def]
       have hre := ((RCLike.reCLM (K := ℂ)).integral_comp_comm
-        (L2.integrable_inner u.1.toLp u.1.toLp)).symm
-      change ∫ x : E, ⟪Complex.reCLM.compLp u.1.toLp x, Complex.reCLM.compLp u.1.toLp x⟫_ℝ =
-        (RCLike.reCLM (K := ℂ)) (∫ x : E, ⟪u.1.toLp x, u.1.toLp x⟫_ℂ)
+        (L2.integrable_inner u.val.toLp u.val.toLp)).symm
+      change ∫ x : E, ⟪Complex.reCLM.compLp u.val.toLp x, Complex.reCLM.compLp u.val.toLp x⟫_ℝ =
+        (RCLike.reCLM (K := ℂ)) (∫ x : E, ⟪u.val.toLp x, u.val.toLp x⟫_ℂ)
       rw [hre]; refine integral_congr_ae ?_
-      filter_upwards [Complex.reCLM.coeFn_compLp u.1.toLp, u.2] with x hx him
+      filter_upwards [Complex.reCLM.coeFn_compLp u.val.toLp, u.property] with x hx him
       rw [hx]
-      change (u.1.toLp x).re * (u.1.toLp x).re = RCLike.re ⟪u.1.toLp x, u.1.toLp x⟫_ℂ
+      change (u.val.toLp x).re * (u.val.toLp x).re = RCLike.re ⟪u.val.toLp x, u.val.toLp x⟫_ℂ
       rw [← norm_sq_eq_re_inner (𝕜 := ℂ), Complex.sq_norm, Complex.normSq_apply, him]; ring
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
 /-- Explicit formula for `ProbabilityTheory.realBesselToLpLIE`. -/
 @[simp, grind =]
 theorem realBesselToLpLIE_apply {s : ℝ} (u : RealBesselSpace E s) :
-    realBesselToLpLIE E s u = Complex.reCLM.compLp u.1.toLp := by rfl
+    realBesselToLpLIE E s u = Complex.reCLM.compLp u.val.toLp := by rfl
 
 /-- Underlying complex Bessel-potential element of `(realBesselToLpLIE E s).symm`. -/
 @[simp, grind =]
 theorem realBesselToLpLIE_symm_val {s : ℝ} (f : Lp ℝ 2 (volume : Measure E)) :
-    ((realBesselToLpLIE E s).symm f).1 =
+    ((realBesselToLpLIE E s).symm f).val =
       (BesselPotentialSpace.toLpₗᵢ E ℂ s 2).symm (Complex.ofRealCLM.compLp f) := by rfl
 
 /-- `ProbabilityTheory.realBesselToLpLIE` preserves the real inner product. -/
@@ -373,28 +373,28 @@ private def reToRealBesselCLM (s : ℝ) : H^{s}(E, ℂ) →L[ℝ] RealBesselSpac
     (BesselPotentialSpace.toLpₗᵢ E ℂ s 2).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ
 
 private lemma reToRealBesselCLM_val {s : ℝ} (u : RealBesselSpace E s) :
-    reToRealBesselCLM s u.1 = u := by
+    reToRealBesselCLM s u.val = u := by
   apply (realBesselToLpLIE E s).injective
   simp only [reToRealBesselCLM, ContinuousLinearMap.comp_apply,
     LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.apply_symm_apply]
-  change Complex.reCLM.compLp (BesselPotentialSpace.toLpₗᵢ E ℂ s 2 u.1) =
-    Complex.reCLM.compLp u.1.toLp
+  change Complex.reCLM.compLp (BesselPotentialSpace.toLpₗᵢ E ℂ s 2 u.val) =
+    Complex.reCLM.compLp u.val.toLp
   rw [BesselPotentialSpace.toLpₗᵢ_apply]
 
 private lemma reToRealBesselCLM_I_smul_val {s : ℝ} (u : RealBesselSpace E s) :
-    reToRealBesselCLM s (Complex.I • u.1) = 0 := by
+    reToRealBesselCLM s (Complex.I • u.val) = 0 := by
   apply (realBesselToLpLIE E s).injective
   simp only [reToRealBesselCLM, ContinuousLinearMap.comp_apply,
     LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.apply_symm_apply, map_zero]
-  change Complex.reCLM.compLp (BesselPotentialSpace.toLpₗᵢ E ℂ s 2 (Complex.I • u.1)) = 0
+  change Complex.reCLM.compLp (BesselPotentialSpace.toLpₗᵢ E ℂ s 2 (Complex.I • u.val)) = 0
   rw [BesselPotentialSpace.toLpₗᵢ_apply, BesselPotentialSpace.toLp_smul]; ext1
-  filter_upwards [Complex.reCLM.coeFn_compLp (Complex.I • u.1.toLp),
-    Lp.coeFn_smul Complex.I u.1.toLp, u.2, Lp.coeFn_zero ℝ 2 (volume : Measure E)]
+  filter_upwards [Complex.reCLM.coeFn_compLp (Complex.I • u.val.toLp),
+    Lp.coeFn_smul Complex.I u.val.toLp, u.property, Lp.coeFn_zero ℝ 2 (volume : Measure E)]
     with x hre hsm him hz
   rw [hre, hsm, Pi.smul_apply, hz]
-  change (Complex.I * u.1.toLp x).re = 0
+  change (Complex.I * u.val.toLp x).re = 0
   rw [Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul, him, sub_self]
 
 /-- Continuous real-linear embedding of real Schwartz functions $\mathcal{S}(E, \mathbb{R})$ into
@@ -411,8 +411,8 @@ def realSchwartzToRealBesselCLM (s : ℝ) : 𝓢(E, ℝ) →L[ℝ] RealBesselSpa
       have hint : Integrable
           (fun x : E ↦ ψ x • (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ) x)
           (volume : Measure E) :=
-        (ψ.memLp 2 volume).integrable_mul
-          ((SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ).memLp 2 volume)
+        (ψ.memLp 2 two_ne_zero volume).integrable_mul
+          ((SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ).memLp 2 two_ne_zero volume)
       change Complex.imCLM
         (∫ x : E, ψ x • (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ) x) = 0
       rw [← Complex.imCLM.integral_comp_comm hint]
@@ -422,14 +422,14 @@ def realSchwartzToRealBesselCLM (s : ℝ) : 𝓢(E, ℝ) →L[ℝ] RealBesselSpa
 
 /-- Definitional formula for `ProbabilityTheory.realSchwartzToRealBesselCLM`. -/
 theorem realSchwartzToRealBesselCLM_def (s : ℝ) (φ : 𝓢(E, ℝ)) :
-    (realSchwartzToRealBesselCLM s φ).1 =
+    (realSchwartzToRealBesselCLM s φ).val =
       SchwartzMap.toBesselPotentialSpaceCLM s 2
         (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ) := by rfl
 
 /-- Underlying tempered distribution of a real Schwartz function in `RealBesselSpace`. -/
 @[simp, grind =]
 theorem toDistr_val_realSchwartzToRealBesselCLM (s : ℝ) (φ : 𝓢(E, ℝ)) :
-    (realSchwartzToRealBesselCLM s φ).1.toDistr =
+    (realSchwartzToRealBesselCLM s φ).val.toDistr =
       (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ : 𝓢'(E, ℂ)) := by
   rw [realSchwartzToRealBesselCLM_def, SchwartzMap.toDistr_toBesselPotentialSpaceCLM]
 
@@ -453,12 +453,12 @@ theorem denseRange_realSchwartzToRealBesselCLM (s : ℝ) :
       realSchwartzToRealBesselCLM s φRe
     conv_lhs => rw [hφ]
     rw [map_add, map_smul, map_add]
-    change reToRealBesselCLM s (realSchwartzToRealBesselCLM s φRe).1 +
-      reToRealBesselCLM s (Complex.I • (realSchwartzToRealBesselCLM s φIm).1) =
+    change reToRealBesselCLM s (realSchwartzToRealBesselCLM s φRe).val +
+      reToRealBesselCLM s (Complex.I • (realSchwartzToRealBesselCLM s φIm).val) =
       realSchwartzToRealBesselCLM s φRe
     rw [reToRealBesselCLM_val, reToRealBesselCLM_I_smul_val, add_zero]
   have hsurj : Function.Surjective (reToRealBesselCLM (E := E) s) :=
-    fun u ↦ ⟨u.1, reToRealBesselCLM_val u⟩
+    fun u ↦ ⟨u.val, reToRealBesselCLM_val u⟩
   exact DenseRange.of_comp <| hcomp ▸ hsurj.denseRange.comp
     (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s ENNReal.ofNat_ne_top)
     (reToRealBesselCLM (E := E) s).continuous
@@ -476,12 +476,12 @@ def realBesselInclusionCLM {r s : ℝ} (h : r ≤ s) :
     RealBesselSpace E s →L[ℝ] RealBesselSpace E r :=
   (((BesselPotentialSpace.inclusion h).restrictScalars ℝ).comp
     (realBesselSubmodule E s).subtypeL).codRestrict (realBesselSubmodule E r)
-    fun u ↦ isRealBesselPotential_inclusion h u.2
+    fun u ↦ isRealBesselPotential_inclusion h u.property
 
 /-- Underlying complex element of `ProbabilityTheory.realBesselInclusionCLM`. -/
 @[simp, grind =]
 theorem val_realBesselInclusionCLM {r s : ℝ} (h : r ≤ s) (u : RealBesselSpace E s) :
-    (realBesselInclusionCLM h u).1 = BesselPotentialSpace.inclusion h u.1 := by rfl
+    (realBesselInclusionCLM h u).val = BesselPotentialSpace.inclusion h u.val := by rfl
 
 /-- `realBesselInclusionCLM` preserves the underlying tempered distribution. -/
 @[grind =]
@@ -493,7 +493,7 @@ theorem toDistr_val_realBesselInclusionCLM {r s : ℝ} (h : r ≤ s) (u : RealBe
 theorem norm_realBesselInclusionCLM_apply_le {r s : ℝ} (h : r ≤ s) (u : RealBesselSpace E s) :
     ‖realBesselInclusionCLM h u‖ ≤ ‖u‖ := by
   simpa only [realBesselSpace_norm_eq, val_realBesselInclusionCLM] using
-    BesselPotentialSpace.norm_inclusion_apply_le h u.1
+    BesselPotentialSpace.norm_inclusion_apply_le h u.val
 
 /-- `realBesselInclusionCLM` has operator norm at most $1$. -/
 theorem norm_realBesselInclusionCLM_le {r s : ℝ} (h : r ≤ s) :
@@ -577,7 +577,7 @@ theorem toDistr_ofReal_realBesselToL2CLM {s : ℝ} (hs : 0 ≤ s) (u : RealBesse
         Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) = u.val.toDistr := by
   have hEq : Complex.ofRealCLM.compLp (realBesselToL2CLM hs u) =
       (realBesselInclusionCLM hs u).val.toLp := by
-    have hsym := congrArg (fun w : RealBesselSpace E 0 ↦ w.1.toLp)
+    have hsym := congrArg (fun w : RealBesselSpace E 0 ↦ w.val.toLp)
       ((realBesselToLpLIE E 0).symm_apply_apply (realBesselInclusionCLM hs u))
     rw [realBesselToL2CLM_apply, ← hsym, realBesselToLpLIE_symm_val, toLp_symm_eq]
   rw [hEq, ← (realBesselInclusionCLM hs u).val.bessel_toDistr_eq_toLp, besselPotential_zero,
@@ -624,28 +624,28 @@ theorem realBesselPairing_realSchwartz (s : ℝ) (φ ψ : 𝓢(E, ℝ)) :
   have hC := (ContinuousLinearMap.mul ℂ ℂ).besselPotentialPairing_toBesselPotentialSpaceCLM
     (p := 2) (q := 2) s φc ψc
   rw [ContinuousLinearMap.besselPotentialPairing_apply] at hC
-  have hre : (∫ x : E, (realSchwartzToRealBesselCLM s φ).1.toLp x *
-      (realSchwartzToRealBesselCLM (-s) ψ).1.toLp x).re = (∫ x : E, φc x * ψc x).re := by
+  have hre : (∫ x : E, (realSchwartzToRealBesselCLM s φ).val.toLp x *
+      (realSchwartzToRealBesselCLM (-s) ψ).val.toLp x).re = (∫ x : E, φc x * ψc x).re := by
     simpa only [realSchwartzToRealBesselCLM_def, ContinuousLinearMap.mul_apply'] using
       congrArg Complex.re hC
-  have hInt1 : Integrable (fun x : E ↦ (realSchwartzToRealBesselCLM s φ).1.toLp x *
-      (realSchwartzToRealBesselCLM (-s) ψ).1.toLp x) (volume : Measure E) :=
+  have hInt1 : Integrable (fun x : E ↦ (realSchwartzToRealBesselCLM s φ).val.toLp x *
+      (realSchwartzToRealBesselCLM (-s) ψ).val.toLp x) (volume : Measure E) :=
     (Lp.memLp _).integrable_mul (Lp.memLp _)
   have hInt2 : Integrable (fun x : E ↦ φc x * ψc x) (volume : Measure E) :=
-    (φc.memLp 2 volume).integrable_mul (ψc.memLp 2 volume)
-  have hL : (∫ x : E, (realSchwartzToRealBesselCLM s φ).1.toLp x *
-      (realSchwartzToRealBesselCLM (-s) ψ).1.toLp x).re =
+    (φc.memLp 2 two_ne_zero volume).integrable_mul (ψc.memLp 2 two_ne_zero volume)
+  have hL : (∫ x : E, (realSchwartzToRealBesselCLM s φ).val.toLp x *
+      (realSchwartzToRealBesselCLM (-s) ψ).val.toLp x).re =
       realBesselPairing s (realSchwartzToRealBesselCLM s φ)
         (realSchwartzToRealBesselCLM (-s) ψ) := by
     change Complex.reCLM (∫ x : E, _) = _
     rw [← Complex.reCLM.integral_comp_comm hInt1, realBesselPairing_apply]
     refine integral_congr_ae ?_
-    filter_upwards [Complex.reCLM.coeFn_compLp (realSchwartzToRealBesselCLM s φ).1.toLp,
-      Complex.reCLM.coeFn_compLp (realSchwartzToRealBesselCLM (-s) ψ).1.toLp,
-      (realSchwartzToRealBesselCLM s φ).2, (realSchwartzToRealBesselCLM (-s) ψ).2]
+    filter_upwards [Complex.reCLM.coeFn_compLp (realSchwartzToRealBesselCLM s φ).val.toLp,
+      Complex.reCLM.coeFn_compLp (realSchwartzToRealBesselCLM (-s) ψ).val.toLp,
+      (realSchwartzToRealBesselCLM s φ).property, (realSchwartzToRealBesselCLM (-s) ψ).property]
       with x h1 h2 him1 him2
-    change ((realSchwartzToRealBesselCLM s φ).1.toLp x *
-        (realSchwartzToRealBesselCLM (-s) ψ).1.toLp x).re = _
+    change ((realSchwartzToRealBesselCLM s φ).val.toLp x *
+        (realSchwartzToRealBesselCLM (-s) ψ).val.toLp x).re = _
     rw [Complex.mul_re, him1, him2, mul_zero, sub_zero, realBesselToLpLIE_apply,
       realBesselToLpLIE_apply, h1, h2]; rfl
   have hR : (∫ x : E, φc x * ψc x).re = ∫ x : E, φ x * ψ x := by
@@ -693,7 +693,7 @@ private lemma memSobolev_ofReal_realBesselToL2CLM {s : ℝ} (hs : 0 ≤ s)
     (u : RealBesselSpace E s) :
     MemSobolev s 2 ((Complex.ofRealCLM.compLp (realBesselToL2CLM hs u) :
       Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
-  rw [toDistr_ofReal_realBesselToL2CLM hs u]; exact u.1.memSobolev_toDistr
+  rw [toDistr_ofReal_realBesselToL2CLM hs u]; exact u.val.memSobolev_toDistr
 
 private lemma exists_zeroAtInfty_ae_eq_realBesselToL2CLM {s : ℝ}
     (hs : Module.finrank ℝ E < 2 * s) (u : RealBesselSpace E s) :
@@ -742,7 +742,7 @@ def realBesselToZeroAtInftyCLM {s : ℝ} (hs : Module.finrank ℝ E < 2 * s) :
   LinearMap.mkContinuous f hC.choose fun u ↦ by
     have hu_mem := memSobolev_ofReal_realBesselToL2CLM hs0 u
     have hnorm : ‖hu_mem.toBesselPotentialSpace‖ = ‖u‖ := by
-      have heq : hu_mem.toBesselPotentialSpace = u.1 := BesselPotentialSpace.ext
+      have heq : hu_mem.toBesselPotentialSpace = u.val := BesselPotentialSpace.ext
         (hu_mem.toBesselPotentialSpace_toDistr.trans (toDistr_ofReal_realBesselToL2CLM hs0 u))
       rw [heq, realBesselSpace_norm_eq]
     have hae : ∀ᵐ x ∂(volume : Measure E), ‖f u x‖ ≤ hC.choose * ‖u‖ := by
@@ -817,7 +817,8 @@ theorem realBesselToZeroAtInftyCLM_realSchwartz {s : ℝ} (hs : Module.finrank �
     realSchwartzToRealBesselCLM_def, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
   filter_upwards [Complex.reCLM.coeFn_compLp
       ((SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ).toLp 2),
-    SchwartzMap.coeFn_toLp (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ) 2 volume]
+    SchwartzMap.coeFn_toLp (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)
+      (p := 2) two_ne_zero volume]
     with x h1 h2
   rw [h1, h2]; simp
 
@@ -848,11 +849,11 @@ failing `IsRealBesselPotential`. -/
 theorem exists_not_isRealBesselPotential (s : ℝ) :
     ∃ u : H^{s}(ℝ, ℂ), ¬ IsRealBesselPotential u := by
   obtain ⟨v, hv_ne⟩ := exists_ne (0 : RealBesselSpace ℝ s)
-  refine ⟨Complex.I • v.1, fun hIv ↦ hv_ne ?_⟩
+  refine ⟨Complex.I • v.val, fun hIv ↦ hv_ne ?_⟩
   apply Subtype.ext; apply BesselPotentialSpace.injective_toLp ℝ ℂ s 2; ext1
-  filter_upwards [v.2, hIv, Lp.coeFn_smul Complex.I v.1.toLp,
+  filter_upwards [v.property, hIv, Lp.coeFn_smul Complex.I v.val.toLp,
     Lp.coeFn_zero ℂ 2 (volume : Measure ℝ)] with x hvim hIvim hsm hz
-  have h2 : ((Complex.I • v.1).toLp x).im = 0 := hIvim
+  have h2 : ((Complex.I • v.val).toLp x).im = 0 := hIvim
   rw [BesselPotentialSpace.toLp_smul, hsm, Pi.smul_apply, smul_eq_mul, Complex.mul_im,
     Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add] at h2
   rw [Submodule.coe_zero, BesselPotentialSpace.toLp_zero, hz]

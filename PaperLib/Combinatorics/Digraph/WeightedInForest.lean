@@ -33,6 +33,11 @@ replacement:
    - Trivial bottom algebra for `k = 1` (`Set.univ` is the unique atom when `\tilde{F}^1` is
      nonempty) and discrete top Boolean algebra for `k = |V|` (every singleton is an atom when
      `F^{|V|}` is nonempty).
+
+## References
+
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

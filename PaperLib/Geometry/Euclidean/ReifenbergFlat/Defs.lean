@@ -49,6 +49,11 @@ This module develops the foundational Euclidean geometry of `(δ, R)`-Reifenberg
   `EuclideanGeometry.isReifenbergFlatDomain_upperHalfSpaceFirst`,
   `EuclideanGeometry.isReifenbergFlatDomain_lowerHalfSpaceFirst`,
   `EuclideanGeometry.quadrantWedge`, `EuclideanGeometry.not_isReifenbergFlatDomain_quadrantWedge`
+
+## References
+
+* Youchan Kim, Pilsoo Shin, *A geometric result for composite materials with
+  $C^{1,\gamma}$-boundaries*, arXiv:2206.08291 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,16 +122,16 @@ theorem continuous_headCoord (n : ℕ) : Continuous (@headCoord n) := by
 /-- Orthogonal projection onto the last `n - 1` tangential coordinates
 `(x₁, ..., x_{n-1}) ∈ ℝⁿ⁻¹` of `x ∈ ℝⁿ`. -/
 def tailCoords (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin (n - 1)) :=
-  WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩
+  WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩
 
 /-- Unfolding of `tailCoords`. -/
 theorem tailCoords_def (x : EuclideanSpace ℝ (Fin n)) :
-    tailCoords x = WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩ := by
+    tailCoords x = WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩ := by
   rfl
 
 @[simp, grind =]
 theorem tailCoords_apply (x : EuclideanSpace ℝ (Fin n)) (i : Fin (n - 1)) :
-    tailCoords x i = x ⟨i.1 + 1, by omega⟩ := by
+    tailCoords x i = x ⟨i.val + 1, by omega⟩ := by
   rfl
 
 @[simp, grind =]
@@ -155,17 +160,17 @@ theorem tailCoords_smul (c : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
 
 /-- Orthogonal recombination `(t, x') ↦ (t, x'₀, ..., x'_{n-2}) ∈ ℝⁿ`. -/
 def consCoords (t : ℝ) (x' : EuclideanSpace ℝ (Fin (n - 1))) : EuclideanSpace ℝ (Fin n) :=
-  WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 = 0 then t else x' ⟨i.1 - 1, by omega⟩
+  WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val = 0 then t else x' ⟨i.val - 1, by omega⟩
 
 /-- Unfolding of `consCoords`. -/
 theorem consCoords_def (t : ℝ) (x' : EuclideanSpace ℝ (Fin (n - 1))) :
     @consCoords n t x' =
-      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 = 0 then t else x' ⟨i.1 - 1, by omega⟩ := by
+      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val = 0 then t else x' ⟨i.val - 1, by omega⟩ := by
   rfl
 
 @[simp, grind =]
 theorem consCoords_apply (t : ℝ) (x' : EuclideanSpace ℝ (Fin (n - 1))) (i : Fin n) :
-    @consCoords n t x' i = if hi : i.1 = 0 then t else x' ⟨i.1 - 1, by omega⟩ := by
+    @consCoords n t x' i = if hi : i.val = 0 then t else x' ⟨i.val - 1, by omega⟩ := by
   rfl
 
 @[grind =]
@@ -188,7 +193,7 @@ theorem consCoords_headCoord_tailCoords (x : EuclideanSpace ℝ (Fin n)) :
     split_ifs with hi
     · have hidx : i = ⟨0, hn⟩ := Fin.ext hi
       rw [hidx]
-    · have hidx : (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i := by ext; dsimp; omega
+    · have hidx : (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i := by ext; dsimp; omega
       rw [hidx]
 
 /-- Unconditional Pythagorean norm-square decomposition
@@ -325,7 +330,7 @@ theorem headCoord_toFrameCoords (V : Matrix (Fin n) (Fin n) ℝ) (y x : Euclidea
 @[grind =]
 theorem tailCoords_toFrameCoords_apply (V : Matrix (Fin n) (Fin n) ℝ)
     (y x : EuclideanSpace ℝ (Fin n)) (i : Fin (n - 1)) :
-    tailCoords (toFrameCoords V y x) i = ⟪x - y, frameVec V ⟨i.1 + 1, by omega⟩⟫_ℝ := by
+    tailCoords (toFrameCoords V y x) i = ⟪x - y, frameVec V ⟨i.val + 1, by omega⟩⟫_ℝ := by
   rw [tailCoords_apply, toFrameCoords_apply]
 
 /-- Continuity of `x ↦ toFrameCoords V y x` on `ℝⁿ`. -/
@@ -856,11 +861,12 @@ end IsReifenbergFlatDomain
 /-- Orientation-preserving involution `diag(-1, -1, 1, ..., 1) ∈ SO(n)` for `2 ≤ n` that flips the
 first two coordinate axes while preserving tangential norms. -/
 def flipFirstTwoMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.diagonal fun i : Fin n ↦ if i.1 = 0 ∨ i.1 = 1 then -1 else 1
+  Matrix.diagonal fun i : Fin n ↦ if i.val = 0 ∨ i.val = 1 then -1 else 1
 
 /-- Unfolding of `flipFirstTwoMatrix`. -/
 theorem flipFirstTwoMatrix_def (n : ℕ) :
-    flipFirstTwoMatrix n = Matrix.diagonal fun i : Fin n ↦ if i.1 = 0 ∨ i.1 = 1 then -1 else 1 := by
+    flipFirstTwoMatrix n = Matrix.diagonal fun i : Fin n ↦ if i.val = 0 ∨
+      i.val = 1 then -1 else 1 := by
   rfl
 
 /-- For `2 ≤ n`, `flipFirstTwoMatrix n` belongs to `SO(n)`. -/
@@ -885,12 +891,12 @@ theorem flipFirstTwoMatrix_mem_specialOrthogonalGroup {n : ℕ} (hn : 2 ≤ n) :
       ← Finset.mul_prod_erase (Finset.univ.erase i0) _
         (Finset.mem_erase.mpr ⟨h01.symm, Finset.mem_univ i1⟩)]
     have hrest : ∀ i ∈ (Finset.univ.erase i0).erase i1,
-        (if i.1 = 0 ∨ i.1 = 1 then (-1 : ℝ) else 1) = 1 := by
+        (if i.val = 0 ∨ i.val = 1 then (-1 : ℝ) else 1) = 1 := by
       intro i hi
       rcases Finset.mem_erase.mp hi with ⟨hi1, hi0'⟩
       rcases Finset.mem_erase.mp hi0' with ⟨hi0, _⟩
-      have hne0 : i.1 ≠ 0 := fun h0 ↦ hi0 (Fin.ext h0)
-      have hne1 : i.1 ≠ 1 := fun h1 ↦ hi1 (Fin.ext h1)
+      have hne0 : i.val ≠ 0 := fun h0 ↦ hi0 (Fin.ext h0)
+      have hne1 : i.val ≠ 1 := fun h1 ↦ hi1 (Fin.ext h1)
       simp [hne0, hne1]
     rw [Finset.prod_eq_one hrest]
     simp [i0, i1]
@@ -914,11 +920,12 @@ theorem reifenbergCylinder_flipFirstTwoMatrix_mul {n : ℕ} (V : Matrix (Fin n) 
       EuclideanSpace.real_norm_sq_eq]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [tailCoords_toFrameCoords_apply, tailCoords_toFrameCoords_apply]
-    have hfv : frameVec (flipFirstTwoMatrix n * V) ⟨i.1 + 1, by omega⟩ =
-        if i.1 = 0 then -frameVec V ⟨i.1 + 1, by omega⟩ else frameVec V ⟨i.1 + 1, by omega⟩ := by
+    have hfv : frameVec (flipFirstTwoMatrix n * V) ⟨i.val + 1, by omega⟩ =
+        if i.val = 0 then -frameVec V ⟨i.val + 1, by omega⟩ else frameVec V ⟨i.val +
+          1, by omega⟩ := by
       ext j
       simp only [frameVec_apply, flipFirstTwoMatrix_def, Matrix.diagonal_mul]
-      by_cases hi : i.1 = 0 <;> simp [hi]
+      by_cases hi : i.val = 0 <;> simp [hi]
     rw [hfv]
     split_ifs <;> simp
   simp only [mem_reifenbergCylinder, frameFirstVec_flipFirstTwoMatrix_mul, inner_neg_right,
@@ -974,7 +981,7 @@ theorem IsReifenbergFlatFrame.compl_closure {n : ℕ} {U : Set (EuclideanSpace �
         have hsub : z - y = (x - y) + η • frameFirstVec V := by simp [z]; abel
         rw [hsub, inner_add_left, real_inner_smul_left, frameFirstVec_of_pos hn0]
         have horth := inner_frameVec_eq_zero_of_ne hV.mem_orthogonalGroup
-          (i := ⟨0, hn0⟩) (j := ⟨i.1 + 1, by omega⟩) (by intro h; injection h; omega)
+          (i := ⟨0, hn0⟩) (j := ⟨i.val + 1, by omega⟩) (by intro h; injection h; omega)
         rw [horth, mul_zero, add_zero]
       have hz_Q : z ∈ reifenbergCylinder V y r := by
         rw [mem_reifenbergCylinder, hz_inner, hz_tail]

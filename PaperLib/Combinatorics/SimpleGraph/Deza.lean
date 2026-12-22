@@ -13,11 +13,10 @@ public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 
 This module formalizes divisible and symmetric divisible designs on finite incidence configurations
 `(P, B)` with `[Membership P B]`, neighborhood designs and loopless polarities of simple graphs,
-divisible design graphs (DDGs) with their matrix bridge to `BlockDesign.IsGroupDivisibleDesign`
-and parameter equations, and classical Deza graphs with two-path multiplicity formulas, bridges
-from strongly regular and divisible design graphs, equivalences with
-`PaperLib.SimpleGraph.IsDivisibleDesignGraphWith`, `PaperLib.SimpleGraph.IsProperDDG`, and
-`PaperLib.SimpleGraph.IsDezaGraphWith`, and concrete nontrivial separation witnesses.
+configuration/polarity bridges onto `PaperLib.SimpleGraph.IsDivisibleDesignGraphWith` and
+`PaperLib.SimpleGraph.IsProperDDG`, common-neighbor multiplicity formulas for Deza graphs
+(`PaperLib.SimpleGraph.IsDezaGraph` factored onto `PaperLib.SimpleGraph.IsDezaGraphWith`), bridges
+from strongly regular and divisible design graphs, and concrete nontrivial separation witnesses.
 
 ## Main definitions
 
@@ -32,41 +31,40 @@ from strongly regular and divisible design graphs, equivalences with
   of a simple graph and its canonical loopless polarity.
 - `PaperLib.SimpleGraph.IsDDGWith`, `PaperLib.SimpleGraph.IsDDG`,
   `PaperLib.SimpleGraph.IsProperDDGWith`, `PaperLib.SimpleGraph.IsImproperDDGWith`: divisible
-  design graphs and their proper/improper dichotomy.
+  design graph predicates (with `IsProperDDGWith` factored onto
+  `PaperLib.SimpleGraph.IsProperDDG`).
 - `PaperLib.SimpleGraph.IsDezaGraph`, `PaperLib.SimpleGraph.commonNeighborMultiplicity`:
-  classical Deza graphs with strict parameter ordering `a < b ≤ k < v` and common-neighbor
-  multiplicities.
+  classical Deza graphs (factored onto `PaperLib.SimpleGraph.IsDezaGraphWith` with strict
+  parameter ordering `a < b ≤ k < v`) and common-neighbor multiplicities.
 - `PaperLib.SimpleGraph.cycleFourPart`, `PaperLib.SimpleGraph.hypercubeThreeParity`,
   `PaperLib.SimpleGraph.hypercubeThreeAntipodal`: explicit partitions for concrete witnesses.
 
 ## Main results
 
 - **Divisible designs and polarities (`PaperLib.Configuration`)**:
-  `PaperLib.Configuration.IsDivisibleDesignWith.card_points_eq_mul`,
-  `PaperLib.Configuration.Iso.isDivisibleDesign_iff`,
-  `PaperLib.Configuration.Iso.isSymmetricDivisibleDesign_iff`,
-  `PaperLib.Configuration.IsDivisibleDesign.isSymmetricDivisibleDesign_of_iso_dual`,
-  `PaperLib.Configuration.IsDivisibleDesignWith.isDDGWith_graphOfPolarity`,
-  `PaperLib.Configuration.IsDivisibleDesign.isDDG_graphOfPolarity`.
+  `IsDivisibleDesignWith.card_points_eq_mul`, `Iso.isDivisibleDesign_iff`,
+  `Iso.isSymmetricDivisibleDesign_iff`, `IsDivisibleDesign.isSymmetricDivisibleDesign_of_iso_dual`,
+  `IsDivisibleDesignWith.isDivisibleDesignGraphWith_graphOfPolarity`,
+  `IsDivisibleDesignWith.isProperDDG_graphOfPolarity`,
+  `IsDivisibleDesignWith.isDDGWith_graphOfPolarity`, `IsDivisibleDesign.isDDG_graphOfPolarity`.
 - **Neighborhood designs and DDGs (`PaperLib.SimpleGraph`)**:
-  `PaperLib.SimpleGraph.isPolarity_neighborhoodPolarity`,
-  `PaperLib.SimpleGraph.not_isAbsolutePoint_neighborhoodPolarity`,
-  `PaperLib.SimpleGraph.isDDGWith_iff_isDivisibleDesignWith_neighborhoodBlock`,
-  `PaperLib.SimpleGraph.IsDDGWith.isSymmetricDivisibleDesign_neighborhoodBlock`,
-  `PaperLib.SimpleGraph.IsDDGWith.isGroupDivisibleDesign_adjMatrix`,
-  `PaperLib.SimpleGraph.IsDDGWith.card_eq_mul`, `PaperLib.SimpleGraph.IsDDGWith.param_eq`,
-  `PaperLib.SimpleGraph.isDivisibleDesignGraphWith_iff_isDDGWith`,
-  `PaperLib.SimpleGraph.isProperDDG_iff_isProperDDGWith`.
+  `isPolarity_neighborhoodPolarity`, `not_isAbsolutePoint_neighborhoodPolarity`,
+  `isDivisibleDesignGraphWith_iff_isDivisibleDesignWith_neighborhoodBlock`,
+  `IsDivisibleDesignGraphWith.isDivisibleDesignWith_neighborhoodBlock`,
+  `IsDivisibleDesignGraphWith.isSymmetricDivisibleDesign_neighborhoodBlock`,
+  `IsProperDDG.isSymmetricDivisibleDesign_neighborhoodBlock`,
+  `IsDivisibleDesignGraphWith.isGroupDivisibleDesign_adjMatrix`,
+  `isDDGWith_iff_isDivisibleDesignWith_neighborhoodBlock`,
+  `IsDDGWith.isSymmetricDivisibleDesign_neighborhoodBlock`,
+  `IsDDGWith.isGroupDivisibleDesign_adjMatrix`, `IsDDGWith.card_eq_mul`, `IsDDGWith.param_eq`,
+  `isDivisibleDesignGraphWith_iff_isDDGWith`, `isProperDDG_iff_isProperDDGWith`.
 - **Classical Deza graphs and bridges (`PaperLib.SimpleGraph`)**:
-  `PaperLib.SimpleGraph.isDezaGraph_iff_isDezaGraphWith`,
-  `PaperLib.SimpleGraph.IsDezaGraph.commonNeighborMultiplicity_hi_eq`,
-  `PaperLib.SimpleGraph.IsDezaGraph.commonNeighborMultiplicity_lo_eq`,
-  `PaperLib.SimpleGraph.IsDezaGraph.ncard_commonNeighbors_eq_b_of_lt`,
-  `PaperLib.SimpleGraph.IsDezaGraph.ncard_commonNeighbors_eq_b_of_eq`,
-  `PaperLib.SimpleGraph.IsSRGWith.isDezaGraph`,
-  `PaperLib.SimpleGraph.IsSRGWith.isDezaGraph_of_one_le`,
-  `PaperLib.SimpleGraph.IsDDGWith.isDezaGraph`,
-  `PaperLib.SimpleGraph.IsProperDDGWith.isDezaGraph`, and concrete witnesses on `cycleGraph 4`,
+  `isDezaGraph_iff_isDezaGraphWith`, `IsDezaGraph.commonNeighborMultiplicity_hi_eq`,
+  `IsDezaGraph.commonNeighborMultiplicity_lo_eq`, `IsDezaGraph.ncard_commonNeighbors_eq_b_of_lt`,
+  `IsDezaGraph.ncard_commonNeighbors_eq_b_of_eq`, `IsSRGWith.isDezaGraphWith`,
+  `IsSRGWith.isDezaGraph`, `IsSRGWith.isDezaGraph_of_one_le`,
+  `IsDivisibleDesignGraphWith.isDezaGraph`, `IsProperDDG.isDezaGraph`,
+  `IsDDGWith.isDezaGraph`, `IsProperDDGWith.isDezaGraph`, and concrete witnesses on `cycleGraph 4`,
   `hypercubeGraph 3`, `(hypercubeGraph 3)ᶜ`, `⊤ : SimpleGraph (Fin 3)`, and `pathGraph 3`.
 
 ## References
@@ -83,6 +81,8 @@ from strongly regular and divisible design graphs, equivalences with
   *Spectra of Graphs*,
   Universitext, Springer, 2012,
   DOI `10.1007/978-1-4614-1939-6`, ISBN `978-1-4614-1938-9`.
+* Dean Crnković, Maarten De Boeck, Francesco Pavese, Andrea Švob, *q-Analogs of divisible design
+  graphs and Deza graphs*, arXiv:2405.13230 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,9 +217,10 @@ lemma Iso.isDivisibleDesignWith_comp (e : Iso P₁ B₁ P₂ B₂) {g : P₂ →
   card_points := (Fintype.card_congr e.pointEquiv).trans h.card_points
   card_groups := h.card_groups
   card_fiber i := (Nat.card_congr
-    ⟨fun x ↦ ⟨e.pointEquiv x.1, x.2⟩, fun y ↦ ⟨e.pointEquiv.symm y.1, by simp [y.2]⟩,
-      fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.1),
-      fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.1)⟩).trans (h.card_fiber i)
+    ⟨fun x ↦ ⟨e.pointEquiv x.val, x.property⟩, fun y ↦ ⟨e.pointEquiv.symm y.val, by simp
+        [y.property]⟩,
+      fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.val),
+      fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.val)⟩).trans (h.card_fiber i)
   lineRegular := e.isLineRegular_iff.mpr h.lineRegular
   same_group _ _ hne hg := by
     rw [← e.pairLineCount_eq]; exact h.same_group (e.pointEquiv.injective.ne hne) hg
@@ -332,18 +333,20 @@ instance instDecidableMem [DecidableRel G.Adj] (x : V) (b : NeighborhoodBlock G)
 @[simp, grind =] lemma pointCount_eq (b : NeighborhoodBlock G) :
     _root_.Configuration.pointCount V b = (G.neighborSet b.val).ncard := by
   rw [_root_.Configuration.pointCount, ← Nat.card_coe_set_eq]
-  exact Nat.card_congr ⟨fun x ↦ ⟨x.1, (G.adj_comm _ _).mp x.2⟩,
-    fun x ↦ ⟨x.1, (G.adj_comm _ _).mp x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact Nat.card_congr ⟨fun x ↦ ⟨x.val, (G.adj_comm _ _).mp x.property⟩,
+    fun x ↦ ⟨x.val, (G.adj_comm _ _).mp x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 @[simp, grind =] lemma lineCount_eq (x : V) :
     _root_.Configuration.lineCount (NeighborhoodBlock G) x = (G.neighborSet x).ncard := by
   rw [_root_.Configuration.lineCount, ← Nat.card_coe_set_eq]
-  exact Nat.card_congr ⟨fun b ↦ ⟨b.1.val, b.2⟩, fun y ↦ ⟨⟨y.1⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact Nat.card_congr ⟨fun b ↦ ⟨b.val.val, b.property⟩, fun y ↦ ⟨⟨y.val⟩, y.property⟩, fun _ ↦
+      rfl, fun _ ↦ rfl⟩
 @[simp, grind =] lemma pairLineCount_eq (x y : V) :
     _root_.Configuration.pairLineCount (NeighborhoodBlock G) x y =
       (G.commonNeighbors x y).ncard := by
   rw [_root_.Configuration.pairLineCount_def, ← Nat.card_coe_set_eq]
   exact Nat.card_congr
-    ⟨fun b ↦ ⟨b.1.val, ⟨b.2.1, b.2.2⟩⟩, fun z ↦ ⟨⟨z.1⟩, ⟨z.2.1, z.2.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun b ↦ ⟨b.val.val, ⟨b.property.1, b.property.2⟩⟩, fun z ↦ ⟨⟨z.val⟩, ⟨z.property.1,
+        z.property.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 /-- Reindexing the columns of the incidence matrix of `(V, NeighborhoodBlock G)` by `V` yields
 `G.adjMatrix R`. -/
 lemma incidenceMatrix_submatrix_eq_adjMatrix (R : Type*) [Zero R] [One R] [DecidableRel G.Adj] :
@@ -443,23 +446,12 @@ section CommonNeighborDoubleCounting
 private lemma ncard_neighborSet_eq_degree {V : Type*} (G : SimpleGraph V)
     [G.LocallyFinite] (x : V) : (G.neighborSet x).ncard = G.degree x := by
   rw [Set.ncard_eq_toFinset_card', Set.toFinset_card, G.card_neighborSet_eq_degree]
-
 private lemma card_commonNeighbors_eq_ncard {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (x y : V) :
     Fintype.card (G.commonNeighbors x y) = (G.commonNeighbors x y).ncard := by
   rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
-
 private lemma ncard_commonNeighbors_self {V : Type*} (G : SimpleGraph V) (u : V) :
     (G.commonNeighbors u u).ncard = (G.neighborSet u).ncard := by simp [commonNeighbors]
-
-private lemma ncard_neighborSet_eq_of_iso {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁}
-    {G₂ : SimpleGraph V₂} (e : G₁ ≃g G₂) (x : V₁) :
-    (G₂.neighborSet (e x)).ncard = (G₁.neighborSet x).ncard := by
-  have h : G₂.neighborSet (e x) = e '' G₁.neighborSet x := by
-    ext y; exact ⟨fun hy ↦ ⟨e.symm y, by simpa using e.symm.map_rel_iff.mpr hy,
-      e.apply_symm_apply y⟩, fun ⟨z, hz, hy⟩ ↦ hy ▸ e.map_rel_iff.mpr hz⟩
-  rw [h, Set.ncard_image_of_injective _ e.injective]
-
 private lemma ncard_commonNeighbors_eq_of_iso {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁}
     {G₂ : SimpleGraph V₂} (e : G₁ ≃g G₂) (x y : V₁) :
     (G₂.commonNeighbors (e x) (e y)).ncard = (G₁.commonNeighbors x y).ncard := by
@@ -468,7 +460,6 @@ private lemma ncard_commonNeighbors_eq_of_iso {V₁ V₂ : Type*} {G₁ : Simple
       by simpa using e.symm.map_rel_iff.mpr hy⟩, e.apply_symm_apply z⟩,
       fun ⟨w, ⟨hx, hy⟩, hw⟩ ↦ hw ▸ ⟨e.map_rel_iff.mpr hx, e.map_rel_iff.mpr hy⟩⟩
   rw [h, Set.ncard_image_of_injective _ e.injective]
-
 private lemma sum_ncard_commonNeighbors_eq_sq {V : Type*} [Fintype V] (G : SimpleGraph V)
     {k : ℕ} (hreg : ∀ x : V, (G.neighborSet x).ncard = k) (u : V) :
     ∑ x : V, (G.commonNeighbors u x).ncard = k ^ 2 := by
@@ -476,7 +467,6 @@ private lemma sum_ncard_commonNeighbors_eq_sq {V : Type*} [Fintype V] (G : Simpl
   simp_rw [← card_commonNeighbors_eq_ncard]
   exact PaperLib.SimpleGraph.IsRegularOfDegree.sum_card_commonNeighbors
     (fun x ↦ by rw [← ncard_neighborSet_eq_degree, hreg x]) u
-
 private lemma sum_erase_ncard_commonNeighbors_eq_mul_pred {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) {k : ℕ} (hreg : ∀ x : V, (G.neighborSet x).ncard = k) (u : V) :
     ∑ x ∈ Finset.univ.erase u, (G.commonNeighbors u x).ncard = k * (k - 1) := by
@@ -514,29 +504,21 @@ structure IsDDGWith {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fi
 map `g : V → Fin m` witnesses `PaperLib.SimpleGraph.IsDDGWith`. -/
 @[expose] def IsDDG {V : Type*} (G : SimpleGraph V) [Fintype V] (v k lam₁ lam₂ m n : ℕ) : Prop :=
   ∃ g : V → Fin m, IsDDGWith G g v k lam₁ lam₂ m n
-
 /-- Definitional unfolding of `PaperLib.SimpleGraph.IsDDG`. -/
 lemma isDDG_def {V : Type*} (G : SimpleGraph V) [Fintype V] (v k lam₁ lam₂ m n : ℕ) :
     IsDDG G v k lam₁ lam₂ m n = ∃ g : V → Fin m, IsDDGWith G g v k lam₁ lam₂ m n := rfl
-
 /-- A divisible design graph with respect to `g` is *proper* if `2 ≤ m`, `2 ≤ n`, and
-`lam₁ ≠ lam₂`. -/
+`lam₁ ≠ lam₂`; factored onto `PaperLib.SimpleGraph.IsProperDDG`. -/
 @[expose] def IsProperDDGWith {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fintype ι]
     (g : V → ι) (v k lam₁ lam₂ m n : ℕ) : Prop :=
-  IsDDGWith G g v k lam₁ lam₂ m n ∧ 2 ≤ m ∧ 2 ≤ n ∧ lam₁ ≠ lam₂
-
-/-- Definitional unfolding of `PaperLib.SimpleGraph.IsProperDDGWith`. -/
-lemma isProperDDGWith_def {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fintype ι]
-    (g : V → ι) (v k lam₁ lam₂ m n : ℕ) :
-    IsProperDDGWith G g v k lam₁ lam₂ m n =
-      (IsDDGWith G g v k lam₁ lam₂ m n ∧ 2 ≤ m ∧ 2 ≤ n ∧ lam₁ ≠ lam₂) := rfl
-
+  let _ : DecidableEq ι := Classical.decEq ι
+  let _ : DecidableRel G.Adj := Classical.decRel G.Adj
+  IsProperDDG G g v k lam₁ lam₂ m n
 /-- A divisible design graph with respect to `g` is *improper* if `m ≤ 1`, `n ≤ 1`, or
 `lam₁ = lam₂`. -/
 @[expose] def IsImproperDDGWith {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fintype ι]
     (g : V → ι) (v k lam₁ lam₂ m n : ℕ) : Prop :=
   IsDDGWith G g v k lam₁ lam₂ m n ∧ (m ≤ 1 ∨ n ≤ 1 ∨ lam₁ = lam₂)
-
 /-- Definitional unfolding of `PaperLib.SimpleGraph.IsImproperDDGWith`. -/
 lemma isImproperDDGWith_def {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fintype ι]
     (g : V → ι) (v k lam₁ lam₂ m n : ℕ) :
@@ -559,19 +541,13 @@ variable {ι ι' : Type*} [Fintype ι] [Fintype ι'] {g : V → ι} {v k lam₁ 
         (∀ ⦃x y : V⦄, g x ≠ g y → (G.commonNeighbors x y).ncard = lam₂) :=
   ⟨fun h ↦ ⟨h.card_verts, h.card_groups, h.card_fiber, h.regular, h.same_group, h.diff_group⟩,
     fun ⟨hv, hm, hf, hr, hs, hd⟩ ↦ ⟨hv, hm, hf, hr, hs, hd⟩⟩
-
 @[grind =] lemma isDDG_iff :
     IsDDG G v k lam₁ lam₂ m n ↔ ∃ g : V → Fin m, IsDDGWith G g v k lam₁ lam₂ m n := Iff.rfl
-@[grind =] lemma isProperDDGWith_iff :
-    IsProperDDGWith G g v k lam₁ lam₂ m n ↔
-      IsDDGWith G g v k lam₁ lam₂ m n ∧ 2 ≤ m ∧ 2 ≤ n ∧ lam₁ ≠ lam₂ := Iff.rfl
 @[simp, grind =] lemma isImproperDDGWith_iff :
     IsImproperDDGWith G g v k lam₁ lam₂ m n ↔
       IsDDGWith G g v k lam₁ lam₂ m n ∧ (m ≤ 1 ∨ n ≤ 1 ∨ lam₁ = lam₂) := Iff.rfl
-
 lemma IsDDGWith.isRegularOfDegree [G.LocallyFinite] (h : IsDDGWith G g v k lam₁ lam₂ m n) :
     G.IsRegularOfDegree k := fun x ↦ by rw [← ncard_neighborSet_eq_degree]; exact h.regular x
-
 lemma isDDGWith_iff_fintype [DecidableRel G.Adj] [DecidableEq ι] :
     IsDDGWith G g v k lam₁ lam₂ m n ↔
       Fintype.card V = v ∧ Fintype.card ι = m ∧
@@ -590,6 +566,89 @@ lemma isDDGWith_iff_fintype [DecidableRel G.Adj] [DecidableEq ι] :
         fun x ↦ by rw [ncard_neighborSet_eq_degree]; exact hr x,
         fun _ _ hne hg ↦ (card_commonNeighbors_eq_ncard G _ _).symm.trans (hs hne hg),
         fun _ _ hg ↦ (card_commonNeighbors_eq_ncard G _ _).symm.trans (hd hg)⟩⟩
+
+end DivisibleDesignGraphAPI
+
+/-- View a `PaperLib.SimpleGraph.IsDivisibleDesignGraphWith` as a `IsDDGWith`. -/
+theorem IsDivisibleDesignGraphWith.isDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
+    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
+    {v k lam₁ lam₂ m n : ℕ} (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n) :
+    IsDDGWith G g v k lam₁ lam₂ m n :=
+  (isDDGWith_iff_fintype (G := G) (g := g)).mpr
+    ⟨h.card, h.card_groups, h.card_fiber, h.regular,
+      fun _ _ hne hg ↦ h.same_group _ _ hne hg, fun _ _ hg ↦ h.diff_group _ _ hg⟩
+/-- Promote a `PaperLib.SimpleGraph.IsDDGWith` with `G ≠ ⊤` and `G ≠ ⊥` to
+`PaperLib.SimpleGraph.IsDivisibleDesignGraphWith`. -/
+theorem IsDDGWith.isDivisibleDesignGraphWith {V ι : Type*} [Fintype V] [Fintype ι]
+    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
+    {v k lam₁ lam₂ m n : ℕ} (h : IsDDGWith G g v k lam₁ lam₂ m n)
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
+    IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n := by
+  obtain ⟨hv, hm, hf, hr, hs, hd⟩ := (isDDGWith_iff_fintype (G := G) (g := g)).mp h
+  exact ⟨hv, htop, hbot, hr, hm, hf, fun _ _ hne hg ↦ hs hne hg, fun _ _ hg ↦ hd hg⟩
+/-- Equivalence between `PaperLib.SimpleGraph.IsDivisibleDesignGraphWith` and
+`PaperLib.SimpleGraph.IsDDGWith` when `G ≠ ⊤` and `G ≠ ⊥`. -/
+theorem isDivisibleDesignGraphWith_iff_isDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
+    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
+    {v k lam₁ lam₂ m n : ℕ} (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
+    IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n ↔ IsDDGWith G g v k lam₁ lam₂ m n :=
+  ⟨fun h ↦ h.isDDGWith, fun h ↦ h.isDivisibleDesignGraphWith htop hbot⟩
+private lemma IsDDGWith.ne_top_and_ne_bot_of_proper {V ι : Type*} [Fintype V] [Fintype ι]
+    {G : SimpleGraph V} {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
+    (h : IsDDGWith G g v k lam₁ lam₂ m n) (hm : 2 ≤ m) (hn : 2 ≤ n) (hlam : lam₁ ≠ lam₂) :
+    G ≠ ⊤ ∧ G ≠ ⊥ := by
+  classical
+  have hnt_ι : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by rw [h.card_groups]; omega)
+  obtain ⟨i₁, i₂, hij⟩ := exists_pair_ne ι
+  have hnt_fib : Nontrivial {x : V // g x = i₁} :=
+    Finite.one_lt_card_iff_nontrivial.mp (by rw [h.card_fiber i₁]; omega)
+  obtain ⟨⟨x₁, hx₁⟩, ⟨y₁, hy₁⟩, hne₁⟩ := exists_pair_ne {x : V // g x = i₁}
+  obtain ⟨⟨x₂, hx₂⟩⟩ := Finite.card_pos_iff.mp
+    (by rw [h.card_fiber i₂]; omega : 0 < Nat.card {x : V // g x = i₂})
+  have h1 := h.same_group (fun heq ↦ hne₁ (Subtype.ext heq)) (hx₁.trans hy₁.symm)
+  have h2 := h.diff_group (show g x₁ ≠ g x₂ by rw [hx₁, hx₂]; exact hij)
+  refine ⟨fun hG ↦ hlam ?_, fun hG ↦ hlam ?_⟩
+  · have htop_cn : ∀ ⦃u w : V⦄, u ≠ w → (G.commonNeighbors u w).ncard = Fintype.card V - 2 :=
+      fun u w huw ↦ by
+        have hset : (G.commonNeighbors u w).toFinset = Finset.univ \ {u, w} := by
+          ext z; simp [mem_commonNeighbors, hG, Finset.mem_sdiff, eq_comm]
+        rw [← card_commonNeighbors_eq_ncard, ← Set.toFinset_card, hset,
+          Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
+          Finset.card_pair huw]
+    exact h1.symm.trans ((htop_cn (fun heq ↦ hne₁ (Subtype.ext heq))).trans
+      ((htop_cn (fun heq ↦ hij (hx₁ ▸ hx₂ ▸ congrArg g heq))).symm.trans h2))
+  · have hbot_cn : ∀ u w : V, (G.commonNeighbors u w).ncard = 0 := fun u w ↦ by
+      simp [commonNeighbors, hG]
+    exact h1.symm.trans ((hbot_cn x₁ y₁).trans ((hbot_cn x₁ x₂).symm.trans h2))
+/-- Equivalence between `PaperLib.SimpleGraph.IsProperDDG` and
+`PaperLib.SimpleGraph.IsProperDDGWith`. -/
+theorem isProperDDG_iff_isProperDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
+    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
+    {v k lam₁ lam₂ m n : ℕ} :
+    IsProperDDG G g v k lam₁ lam₂ m n ↔ IsProperDDGWith G g v k lam₁ lam₂ m n := by
+  simp only [IsProperDDGWith]; convert Iff.rfl
+@[grind =] lemma isProperDDGWith_iff {V : Type*} [Fintype V] {G : SimpleGraph V}
+    {ι : Type*} [Fintype ι] {g : V → ι} {v k lam₁ lam₂ m n : ℕ} :
+    IsProperDDGWith G g v k lam₁ lam₂ m n ↔
+      IsDDGWith G g v k lam₁ lam₂ m n ∧ 2 ≤ m ∧ 2 ≤ n ∧ lam₁ ≠ lam₂ := by
+  classical
+  rw [← isProperDDG_iff_isProperDDGWith, isProperDDG_iff]
+  refine ⟨fun ⟨h, hm, hn, hlam⟩ ↦ ⟨h.isDDGWith, by omega, by omega, hlam⟩, ?_⟩
+  rintro ⟨h, hm, hn, hlam⟩
+  obtain ⟨htop, hbot⟩ := h.ne_top_and_ne_bot_of_proper hm hn hlam
+  exact ⟨h.isDivisibleDesignGraphWith htop hbot, by omega, by omega, hlam⟩
+/-- Characterization equality of `PaperLib.SimpleGraph.IsProperDDGWith`. -/
+lemma isProperDDGWith_def {V : Type*} (G : SimpleGraph V) [Fintype V] {ι : Type*} [Fintype ι]
+    (g : V → ι) (v k lam₁ lam₂ m n : ℕ) :
+    IsProperDDGWith G g v k lam₁ lam₂ m n =
+      (IsDDGWith G g v k lam₁ lam₂ m n ∧ 2 ≤ m ∧ 2 ≤ n ∧ lam₁ ≠ lam₂) :=
+  propext isProperDDGWith_iff
+
+section DivisibleDesignGraphAPI
+
+variable {V V₁ V₂ : Type*} [Fintype V] [Fintype V₁] [Fintype V₂]
+variable {G : SimpleGraph V} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
+variable {ι ι' : Type*} [Fintype ι] [Fintype ι'] {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
 
 /-- `G` is a divisible design graph with respect to `g` iff `(V, NeighborhoodBlock G)` is a
 divisible design with respect to `g`. -/
@@ -623,9 +682,9 @@ lemma Iso.isDDG_iff (e : G₁ ≃g G₂) : IsDDG G₁ v k lam₁ lam₂ m n ↔ 
   ⟨fun ⟨g, hg⟩ ↦ ⟨g ∘ e.symm, (Iso.isDDGWith_comp_iff e.symm g).mp hg⟩,
     fun ⟨g, hg⟩ ↦ ⟨g ∘ e, (Iso.isDDGWith_comp_iff e g).mp hg⟩⟩
 lemma IsProperDDGWith.isDDGWith (h : IsProperDDGWith G g v k lam₁ lam₂ m n) :
-    IsDDGWith G g v k lam₁ lam₂ m n := h.1
+    IsDDGWith G g v k lam₁ lam₂ m n := (isProperDDGWith_iff.mp h).1
 lemma IsProperDDGWith.isDDG (h : IsProperDDGWith G g v k lam₁ lam₂ m n) :
-    IsDDG G v k lam₁ lam₂ m n := h.1.isDDG
+    IsDDG G v k lam₁ lam₂ m n := h.isDDGWith.isDDG
 lemma IsImproperDDGWith.isDDGWith (h : IsImproperDDGWith G g v k lam₁ lam₂ m n) :
     IsDDGWith G g v k lam₁ lam₂ m n := h.1
 lemma IsImproperDDGWith.isDDG (h : IsImproperDDGWith G g v k lam₁ lam₂ m n) :
@@ -636,12 +695,12 @@ lemma IsDDGWith.isProper_or_isImproper (h : IsDDGWith G g v k lam₁ lam₂ m n)
   · by_cases hn : 2 ≤ n
     · by_cases hlam : lam₁ = lam₂
       · exact Or.inr ⟨h, Or.inr (Or.inr hlam)⟩
-      · exact Or.inl ⟨h, hm, hn, hlam⟩
+      · exact Or.inl (isProperDDGWith_iff.mpr ⟨h, hm, hn, hlam⟩)
     · exact Or.inr ⟨h, Or.inr (Or.inl (by omega))⟩
   · exact Or.inr ⟨h, Or.inl (by omega)⟩
 lemma IsProperDDGWith.not_isImproper (h : IsProperDDGWith G g v k lam₁ lam₂ m n) :
     ¬ IsImproperDDGWith G g v k lam₁ lam₂ m n := by
-  rcases h with ⟨_, hm2, hn2, hne⟩
+  rcases isProperDDGWith_iff.mp h with ⟨_, hm2, hn2, hne⟩
   rintro ⟨_, hm | hn | hlam⟩ <;> [omega; omega; exact hne hlam]
 
 /-- Neighborhood design of a divisible design graph with respect to `g` is a divisible design. -/
@@ -682,23 +741,22 @@ theorem IsDDGWith.ncard_commonNeighbors_eq_lam₂_of_fiber_eq_one
   have hsub : Subsingleton {z : V // g z = g x} :=
     Finite.card_le_one_iff_subsingleton.mp (by rw [h.card_fiber (g x), hn])
   exact congrArg Subtype.val (Subsingleton.elim (⟨x, rfl⟩ : {z : V // g z = g x}) ⟨y, hg.symm⟩)
-/-- Matrix bridge: whenever `2 ≤ n`, `G.adjMatrix ℝ` defines a
-`BlockDesign.IsGroupDivisibleDesign` with parameters `(k, k; lam₁, lam₂; m, n)`. -/
+/-- Matrix bridge: when `2 ≤ n`, `G.adjMatrix ℝ` gives a `BlockDesign.IsGroupDivisibleDesign`
+with parameters `(k, k; lam₁, lam₂; m, n)`. -/
 theorem IsDDGWith.isGroupDivisibleDesign_adjMatrix [DecidableRel G.Adj] [DecidableEq ι]
     (h : IsDDGWith G g v k lam₁ lam₂ m n) (hn : 2 ≤ n) :
     BlockDesign.IsGroupDivisibleDesign g (G.adjMatrix ℝ) k k lam₁ lam₂ m n := by
   have hrow : ∀ x : V, ∑ y : V, G.adjMatrix ℝ x y = (k : ℝ) := fun x ↦ by
     have hsum : ∑ y : V, G.adjMatrix ℝ x y = (G.degree x : ℝ) := by
-      simp_rw [adjMatrix_apply, Finset.sum_boole, ← card_neighborFinset_eq_degree]
-      congr 1; congr 1; ext y; simp [mem_neighborFinset]
+      rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+      simp [adjMatrix_apply]
     rw [hsum, ← ncard_neighborSet_eq_degree, h.regular x]
   have hmul : ∀ x y : V,
       (G.adjMatrix ℝ * (G.adjMatrix ℝ)ᵀ) x y = ((G.commonNeighbors x y).ncard : ℝ) := fun x y ↦ by
     rw [Matrix.mul_apply]
     have hterm : ∀ z : V, G.adjMatrix ℝ x z * (G.adjMatrix ℝ)ᵀ z y =
         if G.Adj x z ∧ G.Adj y z then (1 : ℝ) else 0 := fun z ↦ by
-      rw [Matrix.transpose_apply, adjMatrix_apply, adjMatrix_apply]
-      by_cases hxz : G.Adj x z <;> by_cases hyz : G.Adj y z <;> simp [hxz, hyz]
+      by_cases hxz : G.Adj x z <;> by_cases hyz : G.Adj y z <;> simp [adjMatrix_apply, hxz, hyz]
     simp_rw [hterm, Finset.sum_boole, ← card_commonNeighbors_eq_ncard, ← Set.toFinset_card]
     congr 2; ext z; simp [mem_commonNeighbors]
   exact
@@ -706,8 +764,7 @@ theorem IsDDGWith.isGroupDivisibleDesign_adjMatrix [DecidableRel G.Adj] [Decidab
         by_cases hadj : G.Adj x y <;> simp [adjMatrix_apply, hadj]
       card_groups := h.card_groups, two_le_n := hn
       card_fiber := fun i ↦ by rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, h.card_fiber]
-      row_sum := hrow
-      col_sum := fun y ↦ by simp_rw [adjMatrix_apply, adj_comm]; exact hrow y
+      row_sum := hrow, col_sum := fun y ↦ by simp_rw [adjMatrix_apply, adj_comm]; exact hrow y
       same_group_pair := fun x y hxy hg ↦ by rw [hmul, h.same_group hxy hg]
       diff_group_pair := fun x y hg ↦ by rw [hmul, h.diff_group hg] }
 /-- Vertex-count equation of a divisible design graph: `v = m * n`. -/
@@ -748,13 +805,9 @@ theorem IsDDGWith.param_eq_sub (h : IsDDGWith G g v k lam₁ lam₂ m n) (hv : 1
 theorem IsDDGWith.param_eq (h : IsDDGWith G g v k lam₁ lam₂ m n) (hv : 1 ≤ v) :
     k ^ 2 = k + lam₁ * (n - 1) + lam₂ * n * (m - 1) := by
   have hvmn := h.card_eq_mul
-  have hm : 1 ≤ m := by
-    by_contra hm0; have hm' : m = 0 := by omega
-    rw [hm', zero_mul] at hvmn; omega
+  have hm : 1 ≤ m := Nat.pos_of_ne_zero fun hm0 ↦ by rw [hm0, zero_mul] at hvmn; omega
   have hsub : v - n = n * (m - 1) := by
-    calc v - n = m * n - n := by rw [hvmn]
-      _ = (1 + (m - 1)) * n - n := by rw [Nat.add_sub_of_le hm]
-      _ = n * (m - 1) := by rw [add_mul, one_mul, Nat.add_sub_cancel_left, mul_comm]
+    rw [hvmn, mul_comm n (m - 1), Nat.sub_mul, one_mul]
   rw [h.param_eq_sub hv, hsub, mul_assoc]
 lemma IsDDGWith.degree_lt_card (h : IsDDGWith G g v k lam₁ lam₂ m n) (hv : 1 ≤ v) : k < v := by
   classical
@@ -787,69 +840,38 @@ end DivisibleDesignGraphAPI
 
 section DivisibleDesignGraphBridges
 
-/-- Forget the `G ≠ ⊤` and `G ≠ ⊥` conditions to view a
-`PaperLib.SimpleGraph.IsDivisibleDesignGraphWith` as a `PaperLib.SimpleGraph.IsDDGWith`. -/
-theorem IsDivisibleDesignGraphWith.isDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
-    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
-    {v k lam₁ lam₂ m n : ℕ} (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n) :
-    IsDDGWith G g v k lam₁ lam₂ m n :=
-  (isDDGWith_iff_fintype (G := G) (g := g)).mpr
-    ⟨h.card, h.card_groups, h.card_fiber, h.regular,
-      fun _ _ hne hg ↦ h.same_group _ _ hne hg, fun _ _ hg ↦ h.diff_group _ _ hg⟩
-/-- Promote a `PaperLib.SimpleGraph.IsDDGWith` on a graph `G` with `G ≠ ⊤` and `G ≠ ⊥` to
-`PaperLib.SimpleGraph.IsDivisibleDesignGraphWith`. -/
-theorem IsDDGWith.isDivisibleDesignGraphWith {V ι : Type*} [Fintype V] [Fintype ι]
-    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
-    {v k lam₁ lam₂ m n : ℕ} (h : IsDDGWith G g v k lam₁ lam₂ m n)
+variable {V ι : Type*} [Fintype V] [Fintype ι] [DecidableEq ι]
+variable {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
+
+/-- A graph `G` with `G ≠ ⊤` and `G ≠ ⊥` is an `IsDivisibleDesignGraphWith` iff
+`(V, NeighborhoodBlock G)` is a divisible design with respect to `g`. -/
+theorem isDivisibleDesignGraphWith_iff_isDivisibleDesignWith_neighborhoodBlock
     (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
-    IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n := by
-  obtain ⟨hv, hm, hf, hr, hs, hd⟩ := (isDDGWith_iff_fintype (G := G) (g := g)).mp h
-  exact ⟨hv, htop, hbot, hr, hm, hf, fun _ _ hne hg ↦ hs hne hg, fun _ _ hg ↦ hd hg⟩
-/-- Equivalence between `PaperLib.SimpleGraph.IsDivisibleDesignGraphWith` and
-`PaperLib.SimpleGraph.IsDDGWith` when `G ≠ ⊤` and `G ≠ ⊥`. -/
-theorem isDivisibleDesignGraphWith_iff_isDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
-    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
-    {v k lam₁ lam₂ m n : ℕ} (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
-    IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n ↔ IsDDGWith G g v k lam₁ lam₂ m n :=
-  ⟨fun h ↦ h.isDDGWith, fun h ↦ h.isDivisibleDesignGraphWith htop hbot⟩
-private lemma IsDDGWith.ne_top_and_ne_bot_of_proper {V ι : Type*} [Fintype V] [Fintype ι]
-    {G : SimpleGraph V} {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
-    (h : IsDDGWith G g v k lam₁ lam₂ m n) (hm : 2 ≤ m) (hn : 2 ≤ n) (hlam : lam₁ ≠ lam₂) :
-    G ≠ ⊤ ∧ G ≠ ⊥ := by
-  classical
-  have hnt_ι : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by rw [h.card_groups]; omega)
-  obtain ⟨i₁, i₂, hij⟩ := exists_pair_ne ι
-  have hnt_fib : Nontrivial {x : V // g x = i₁} :=
-    Finite.one_lt_card_iff_nontrivial.mp (by rw [h.card_fiber i₁]; omega)
-  obtain ⟨⟨x₁, hx₁⟩, ⟨y₁, hy₁⟩, hne₁⟩ := exists_pair_ne {x : V // g x = i₁}
-  obtain ⟨⟨x₂, hx₂⟩⟩ := Finite.card_pos_iff.mp
-    (by rw [h.card_fiber i₂]; omega : 0 < Nat.card {x : V // g x = i₂})
-  have h1 := h.same_group (fun heq ↦ hne₁ (Subtype.ext heq)) (hx₁.trans hy₁.symm)
-  have h2 := h.diff_group (show g x₁ ≠ g x₂ by rw [hx₁, hx₂]; exact hij)
-  refine ⟨fun hG ↦ hlam ?_, fun hG ↦ hlam ?_⟩
-  · have htop_cn : ∀ ⦃u w : V⦄, u ≠ w → (G.commonNeighbors u w).ncard = Fintype.card V - 2 := by
-      intro u w huw
-      have hset : (G.commonNeighbors u w).toFinset = Finset.univ \ {u, w} := by
-        ext z; simp [mem_commonNeighbors, hG, Finset.mem_sdiff, eq_comm]
-      rw [← card_commonNeighbors_eq_ncard, ← Set.toFinset_card, hset,
-        Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Finset.card_pair huw]
-    exact h1.symm.trans ((htop_cn (fun heq ↦ hne₁ (Subtype.ext heq))).trans
-      ((htop_cn (fun heq ↦ hij (hx₁ ▸ hx₂ ▸ congrArg g heq))).symm.trans h2))
-  · have hbot_cn : ∀ u w : V, (G.commonNeighbors u w).ncard = 0 := fun u w ↦ by
-      rw [show G.commonNeighbors u w = ∅ from Set.eq_empty_iff_forall_notMem.mpr fun z hz ↦
-        by have hadj := hz.1; rw [hG] at hadj; exact hadj, Set.ncard_empty]
-    exact h1.symm.trans ((hbot_cn x₁ y₁).trans ((hbot_cn x₁ x₂).symm.trans h2))
-/-- Equivalence between `PaperLib.SimpleGraph.IsProperDDG` and
-`PaperLib.SimpleGraph.IsProperDDGWith`. -/
-theorem isProperDDG_iff_isProperDDGWith {V ι : Type*} [Fintype V] [Fintype ι]
-    [DecidableEq ι] {G : SimpleGraph V} [DecidableRel G.Adj] {g : V → ι}
-    {v k lam₁ lam₂ m n : ℕ} :
-    IsProperDDG G g v k lam₁ lam₂ m n ↔ IsProperDDGWith G g v k lam₁ lam₂ m n := by
-  rw [isProperDDG_iff, isProperDDGWith_iff]
-  refine ⟨fun ⟨h, hm, hn, hlam⟩ ↦ ⟨h.isDDGWith, by omega, by omega, hlam⟩, ?_⟩
-  rintro ⟨h, hm, hn, hlam⟩
-  obtain ⟨htop, hbot⟩ := h.ne_top_and_ne_bot_of_proper hm hn hlam
-  exact ⟨h.isDivisibleDesignGraphWith htop hbot, by omega, by omega, hlam⟩
+    IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n ↔
+      PaperLib.Configuration.IsDivisibleDesignWith V (NeighborhoodBlock G) g v k lam₁ lam₂ m n :=
+  (isDivisibleDesignGraphWith_iff_isDDGWith htop hbot).trans
+    isDDGWith_iff_isDivisibleDesignWith_neighborhoodBlock
+/-- Neighborhood design of `IsDivisibleDesignGraphWith` is a divisible design. -/
+theorem IsDivisibleDesignGraphWith.isDivisibleDesignWith_neighborhoodBlock
+    (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n) :
+    PaperLib.Configuration.IsDivisibleDesignWith V (NeighborhoodBlock G) g v k lam₁ lam₂ m n :=
+  h.isDDGWith.isDivisibleDesignWith_neighborhoodBlock
+/-- Neighborhood design of `IsDivisibleDesignGraphWith` is a symmetric divisible design. -/
+theorem IsDivisibleDesignGraphWith.isSymmetricDivisibleDesign_neighborhoodBlock
+    (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n) :
+    PaperLib.Configuration.IsSymmetricDivisibleDesign V (NeighborhoodBlock G) v k lam₁ lam₂ m n :=
+  h.isDDGWith.isSymmetricDivisibleDesign_neighborhoodBlock
+/-- Neighborhood design of `IsProperDDG` is a symmetric divisible design. -/
+theorem IsProperDDG.isSymmetricDivisibleDesign_neighborhoodBlock
+    (h : IsProperDDG G g v k lam₁ lam₂ m n) :
+    PaperLib.Configuration.IsSymmetricDivisibleDesign V (NeighborhoodBlock G) v k lam₁ lam₂ m n :=
+  h.1.isSymmetricDivisibleDesign_neighborhoodBlock
+/-- Matrix bridge on `IsDivisibleDesignGraphWith`: `G.adjMatrix ℝ` gives a
+`BlockDesign.IsGroupDivisibleDesign` with parameters `(k, k; lam₁, lam₂; m, n)`. -/
+theorem IsDivisibleDesignGraphWith.isGroupDivisibleDesign_adjMatrix
+    (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n) (hn : 2 ≤ n) :
+    BlockDesign.IsGroupDivisibleDesign g (G.adjMatrix ℝ) k k lam₁ lam₂ m n :=
+  h.isDDGWith.isGroupDivisibleDesign_adjMatrix hn
 
 end DivisibleDesignGraphBridges
 
@@ -880,6 +902,27 @@ theorem IsDivisibleDesign.isDDG_graphOfPolarity (h : IsDivisibleDesign P B v k l
     (hno : ∀ p : P, ¬ IsAbsolutePoint π p) :
     PaperLib.SimpleGraph.IsDDG (graphOfPolarity π hπ hno) v k lam₁ lam₂ m n := by
   obtain ⟨g, hg⟩ := h; exact ⟨g, hg.isDDGWith_graphOfPolarity π hπ hno⟩
+/-- Canonical polarity converse onto `IsDivisibleDesignGraphWith` when `G ≠ ⊤` and `G ≠ ⊥`. -/
+theorem IsDivisibleDesignWith.isDivisibleDesignGraphWith_graphOfPolarity [DecidableEq ι]
+    (h : IsDivisibleDesignWith P B g v k lam₁ lam₂ m n)
+    (π : Iso P B (Dual B) (Dual P)) (hπ : IsPolarity π)
+    (hno : ∀ p : P, ¬ IsAbsolutePoint π p)
+    [DecidableRel (graphOfPolarity π hπ hno).Adj]
+    (htop : graphOfPolarity π hπ hno ≠ ⊤) (hbot : graphOfPolarity π hπ hno ≠ ⊥) :
+    PaperLib.SimpleGraph.IsDivisibleDesignGraphWith (graphOfPolarity π hπ hno) g
+      v k lam₁ lam₂ m n :=
+  (h.isDDGWith_graphOfPolarity π hπ hno).isDivisibleDesignGraphWith htop hbot
+/-- Proper polarity converse: `1 < m`, `1 < n`, `lam₁ ≠ lam₂` yield `IsProperDDG`. -/
+theorem IsDivisibleDesignWith.isProperDDG_graphOfPolarity [DecidableEq ι]
+    (h : IsDivisibleDesignWith P B g v k lam₁ lam₂ m n)
+    (hm : 1 < m) (hn : 1 < n) (hlam : lam₁ ≠ lam₂)
+    (π : Iso P B (Dual B) (Dual P)) (hπ : IsPolarity π)
+    (hno : ∀ p : P, ¬ IsAbsolutePoint π p)
+    [DecidableRel (graphOfPolarity π hπ hno).Adj] :
+    PaperLib.SimpleGraph.IsProperDDG (graphOfPolarity π hπ hno) g v k lam₁ lam₂ m n :=
+  PaperLib.SimpleGraph.isProperDDG_iff_isProperDDGWith.mpr
+    (PaperLib.SimpleGraph.isProperDDGWith_iff.mpr
+      ⟨h.isDDGWith_graphOfPolarity π hπ hno, hm, hn, hlam⟩)
 
 end PolarityConverse
 
@@ -895,21 +938,10 @@ section DezaGraphDefs
 
 /-- A finite simple graph `G` on `V` is a *Deza graph* with parameters `(v, k, b, a)` if
 `a < b ≤ k < v`, `|V| = v`, `G` is `k`-regular, and every pair of distinct vertices shares either
-`a` or `b` common neighbors. -/
-structure IsDezaGraph {V : Type*} (G : SimpleGraph V) [Fintype V] (v k b a : ℕ) : Prop where
-  /-- Strict ordering `a < b` of the two common-neighbor parameters. -/
-  lt_param : a < b
-  /-- The larger common-neighbor parameter does not exceed `k`. -/
-  le_degree : b ≤ k
-  /-- The valency `k` is strictly less than `v`. -/
-  degree_lt_card : k < v
-  /-- The vertex set has cardinality `v`. -/
-  card_verts : Fintype.card V = v
-  /-- Every vertex has `k` neighbors. -/
-  regular : ∀ x : V, (G.neighborSet x).ncard = k
-  /-- Every pair of distinct vertices shares `a` or `b` common neighbors. -/
-  commonNeighbors_eq : ∀ ⦃x y : V⦄, x ≠ y →
-    (G.commonNeighbors x y).ncard = a ∨ (G.commonNeighbors x y).ncard = b
+`a` or `b` common neighbors; factored onto `PaperLib.SimpleGraph.IsDezaGraphWith`. -/
+@[expose] def IsDezaGraph {V : Type*} (G : SimpleGraph V) [Fintype V] (v k b a : ℕ) : Prop :=
+  let _ : DecidableRel G.Adj := Classical.decRel G.Adj
+  IsDezaGraphWith G v k b a ∧ a < b ∧ b ≤ k ∧ k < v
 /-- Number of vertices `x ≠ u` sharing exactly `c` common neighbors with `u` in `G`. -/
 @[expose] noncomputable def commonNeighborMultiplicity {V : Type*} (G : SimpleGraph V) (u : V)
     (c : ℕ) : ℕ :=
@@ -930,10 +962,27 @@ variable {G : SimpleGraph V} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     IsDezaGraph G v k b a ↔
       a < b ∧ b ≤ k ∧ k < v ∧ Fintype.card V = v ∧ (∀ x : V, (G.neighborSet x).ncard = k) ∧
         (∀ ⦃x y : V⦄, x ≠ y →
-          (G.commonNeighbors x y).ncard = a ∨ (G.commonNeighbors x y).ncard = b) :=
-  ⟨fun h ↦ ⟨h.lt_param, h.le_degree, h.degree_lt_card, h.card_verts, h.regular,
-      h.commonNeighbors_eq⟩,
-    fun ⟨hab, hbk, hkv, hv, hr, hc⟩ ↦ ⟨hab, hbk, hkv, hv, hr, hc⟩⟩
+          (G.commonNeighbors x y).ncard = a ∨ (G.commonNeighbors x y).ncard = b) := by
+  classical
+  change (IsDezaGraphWith G v k b a ∧ a < b ∧ b ≤ k ∧ k < v) ↔ _
+  rw [isDezaGraphWith_iff]
+  refine ⟨fun ⟨⟨hv, _, hr, hc⟩, hab, hbk, hkv⟩ ↦
+      ⟨hab, hbk, hkv, hv, fun x ↦ by rw [ncard_neighborSet_eq_degree]; exact hr x,
+        fun _ _ hne ↦ by rw [← card_commonNeighbors_eq_ncard]; exact (hc hne).symm⟩,
+    fun ⟨hab, hbk, hkv, hv, hr, hc⟩ ↦
+      ⟨⟨hv, hab.le, fun x ↦ by rw [← ncard_neighborSet_eq_degree]; exact hr x,
+        fun _ _ hne ↦ by dsimp only; rw [card_commonNeighbors_eq_ncard]; exact (hc hne).symm⟩,
+      hab, hbk, hkv⟩⟩
+lemma IsDezaGraph.lt_param (h : IsDezaGraph G v k b a) : a < b := h.2.1
+lemma IsDezaGraph.le_degree (h : IsDezaGraph G v k b a) : b ≤ k := h.2.2.1
+lemma IsDezaGraph.degree_lt_card (h : IsDezaGraph G v k b a) : k < v := h.2.2.2
+lemma IsDezaGraph.card_verts (h : IsDezaGraph G v k b a) : Fintype.card V = v :=
+  (isDezaGraph_iff.mp h).2.2.2.1
+lemma IsDezaGraph.regular (h : IsDezaGraph G v k b a) : ∀ x : V, (G.neighborSet x).ncard = k :=
+  (isDezaGraph_iff.mp h).2.2.2.2.1
+lemma IsDezaGraph.commonNeighbors_eq (h : IsDezaGraph G v k b a) :
+    ∀ ⦃x y : V⦄, x ≠ y → (G.commonNeighbors x y).ncard = a ∨ (G.commonNeighbors x y).ncard = b :=
+  (isDezaGraph_iff.mp h).2.2.2.2.2
 lemma IsDezaGraph.isRegularOfDegree [G.LocallyFinite] (h : IsDezaGraph G v k b a) :
     G.IsRegularOfDegree k := fun x ↦ by rw [← ncard_neighborSet_eq_degree]; exact h.regular x
 lemma isDezaGraph_iff_fintype [DecidableRel G.Adj] :
@@ -943,22 +992,10 @@ lemma isDezaGraph_iff_fintype [DecidableRel G.Adj] :
           Fintype.card (G.commonNeighbors x y) = a ∨ Fintype.card (G.commonNeighbors x y) = b := by
   simp only [isDezaGraph_iff, IsRegularOfDegree, ← ncard_neighborSet_eq_degree,
     card_commonNeighbors_eq_ncard]
-private lemma Iso.isDezaGraph (e : G₁ ≃g G₂) (h : IsDezaGraph G₁ v k b a) :
-    IsDezaGraph G₂ v k b a where
-  lt_param := h.lt_param
-  le_degree := h.le_degree
-  degree_lt_card := h.degree_lt_card
-  card_verts := (Fintype.card_congr e.toEquiv.symm).trans h.card_verts
-  regular x := by
-    have hx := ncard_neighborSet_eq_of_iso e (e.symm x)
-    simp only [RelIso.apply_symm_apply] at hx; exact hx.trans (h.regular (e.symm x))
-  commonNeighbors_eq x y hxy := by
-    have hc := ncard_commonNeighbors_eq_of_iso e (e.symm x) (e.symm y)
-    simp only [RelIso.apply_symm_apply] at hc
-    rw [hc]; exact h.commonNeighbors_eq (e.symm.injective.ne hxy)
 lemma Iso.isDezaGraph_iff (e : G₁ ≃g G₂) :
-    IsDezaGraph G₁ v k b a ↔ IsDezaGraph G₂ v k b a :=
-  ⟨Iso.isDezaGraph e, Iso.isDezaGraph e.symm⟩
+    IsDezaGraph G₁ v k b a ↔ IsDezaGraph G₂ v k b a := by
+  classical
+  simp only [IsDezaGraph]; refine and_congr_left' ?_; convert Iso.isDezaGraphWith_iff e
 lemma commonNeighborMultiplicity_eq_card_erase_filter [DecidableEq V]
     (G : SimpleGraph V) (u : V) (c : ℕ) :
     commonNeighborMultiplicity G u c =
@@ -1118,40 +1155,26 @@ section Bridges
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-/-- View a `PaperLib.SimpleGraph.IsDezaGraph` as a `PaperLib.SimpleGraph.IsDezaGraphWith`
-(forgetting the strict inequalities `a < b ≤ k < v`). -/
+/-- View `PaperLib.SimpleGraph.IsDezaGraph` as `PaperLib.SimpleGraph.IsDezaGraphWith`. -/
 theorem IsDezaGraph.isDezaGraphWith [DecidableRel G.Adj] {v k b a : ℕ}
-    (h : IsDezaGraph G v k b a) : IsDezaGraphWith G v k b a := by
-  obtain ⟨hab, _, _, hv, hr, hc⟩ := (isDezaGraph_iff_fintype (G := G)).mp h
-  exact ⟨hv, hab.le, hr, fun u w huw ↦ (hc huw).symm⟩
-
-/-- Promote a `PaperLib.SimpleGraph.IsDezaGraphWith` satisfying `a < b`, `b ≤ k`, and `k < v` to a
-`PaperLib.SimpleGraph.IsDezaGraph`. -/
+    (h : IsDezaGraph G v k b a) : IsDezaGraphWith G v k b a := by convert h.1
+/-- Promote `IsDezaGraphWith` with `a < b`, `b ≤ k`, `k < v` to `IsDezaGraph`. -/
 theorem IsDezaGraphWith.isDezaGraph [DecidableRel G.Adj] {v k b a : ℕ}
     (h : IsDezaGraphWith G v k b a) (hab : a < b) (hbk : b ≤ k) (hkv : k < v) :
-    IsDezaGraph G v k b a :=
-  (isDezaGraph_iff_fintype (G := G)).mpr
-    ⟨hab, hbk, hkv, h.card, h.regular, fun _ _ hne ↦ (h.commonNeighbors_eq_or hne).symm⟩
-
-/-- Equivalence between `PaperLib.SimpleGraph.IsDezaGraph` and
-`PaperLib.SimpleGraph.IsDezaGraphWith` under the parameter bounds `a < b`, `b ≤ k`, and
-`k < v`. -/
+    IsDezaGraph G v k b a := by refine ⟨?_, hab, hbk, hkv⟩; convert h
+/-- Equivalence between `IsDezaGraph` and `IsDezaGraphWith` under `a < b ≤ k < v`. -/
 theorem isDezaGraph_iff_isDezaGraphWith [DecidableRel G.Adj] {v k b a : ℕ}
     (hab : a < b) (hbk : b ≤ k) (hkv : k < v) :
     IsDezaGraph G v k b a ↔ IsDezaGraphWith G v k b a :=
   ⟨fun h ↦ h.isDezaGraphWith, fun h ↦ h.isDezaGraph hab hbk hkv⟩
-
 private lemma eq_min_or_max_left (x y : ℕ) : x = min x y ∨ x = max x y :=
   (le_total x y).imp (fun h ↦ (min_eq_left h).symm) (fun h ↦ (max_eq_left h).symm)
-
 private lemma eq_min_or_max_right (x y : ℕ) : y = min x y ∨ y = max x y :=
   (le_total x y).elim (fun h ↦ Or.inr (max_eq_right h).symm) (fun h ↦ Or.inl (min_eq_right h).symm)
-
 lemma IsSRGWith.lam_lt_degree [DecidableRel G.Adj] {v k lam mu : ℕ}
     (h : G.IsSRGWith v k lam mu) (hk : 1 ≤ k) (hv : 1 ≤ v) : lam < k := by
   have : Nonempty V := Fintype.card_pos_iff.mp (h.card.symm ▸ hv)
   exact PaperLib.SimpleGraph.IsSRGWith.lam_lt_k_of_pos h hk
-
 lemma IsSRGWith.mu_le_degree [DecidableRel G.Adj] {v k lam mu : ℕ}
     (h : G.IsSRGWith v k lam mu) (hkv : k + 1 < v) : mu ≤ k := by
   classical
@@ -1164,56 +1187,71 @@ lemma IsSRGWith.mu_le_degree [DecidableRel G.Adj] {v k lam mu : ℕ}
   rwa [h.of_not_adj (fun heq ↦ hz (by simp [heq]))
     (fun hadj ↦ hz (Finset.mem_insert_of_mem ((mem_neighborFinset G x z).mpr hadj))),
     h.regular x] at hle
-
 /-- In a strongly regular graph with `1 ≤ k` and `k + 1 < v`, `max lam mu ≤ k` holds. -/
 theorem IsSRGWith.max_le_degree [DecidableRel G.Adj] {v k lam mu : ℕ}
     (h : G.IsSRGWith v k lam mu) (hk : 1 ≤ k) (hkv : k + 1 < v) : max lam mu ≤ k :=
   max_le (le_of_lt (IsSRGWith.lam_lt_degree h hk (by omega))) (IsSRGWith.mu_le_degree h hkv)
-
+/-- Unconditional bridge from strongly regular graphs to `PaperLib.SimpleGraph.IsDezaGraphWith`. -/
+theorem IsSRGWith.isDezaGraphWith [DecidableRel G.Adj] {v k lam mu : ℕ}
+    (h : G.IsSRGWith v k lam mu) :
+    IsDezaGraphWith G v k (max lam mu) (min lam mu) where
+  card := h.card
+  a_le_b := min_le_max
+  regular := h.regular
+  commonNeighbors_eq_or x y hxy := by
+    dsimp only
+    by_cases hadj : G.Adj x y
+    · rw [h.of_adj x y hadj]; exact (eq_min_or_max_left lam mu).symm
+    · rw [h.of_not_adj hxy hadj]; exact (eq_min_or_max_right lam mu).symm
 /-- Bridge from strongly regular graphs to Deza graphs. -/
 theorem IsSRGWith.isDezaGraph [DecidableRel G.Adj] {v k lam mu : ℕ}
     (h : G.IsSRGWith v k lam mu) (hkv : k < v) (hne : lam ≠ mu) (hmax : max lam mu ≤ k) :
-    IsDezaGraph G v k (max lam mu) (min lam mu) := by
-  refine (isDezaGraph_iff_fintype (G :=
-    G)).mpr ⟨by omega, hmax, hkv, h.card, h.regular, fun x y hxy ↦ ?_⟩
-  by_cases hadj : G.Adj x y
-  · rw [h.of_adj x y hadj]; exact eq_min_or_max_left lam mu
-  · rw [h.of_not_adj hxy hadj]; exact eq_min_or_max_right lam mu
-
+    IsDezaGraph G v k (max lam mu) (min lam mu) :=
+  (IsSRGWith.isDezaGraphWith h).isDezaGraph (by omega) hmax hkv
 /-- Automatic-bound bridge from strongly regular graphs with `1 ≤ k`, `k + 1 < v`, `lam ≠ mu`. -/
 theorem IsSRGWith.isDezaGraph_of_one_le [DecidableRel G.Adj] {v k lam mu : ℕ}
     (h : G.IsSRGWith v k lam mu) (hk : 1 ≤ k) (hkv : k + 1 < v) (hne : lam ≠ mu) :
     IsDezaGraph G v k (max lam mu) (min lam mu) :=
   IsSRGWith.isDezaGraph h (by omega) hne (IsSRGWith.max_le_degree h hk hkv)
-
+/-- Bridge from `IsDivisibleDesignGraphWith` to `PaperLib.SimpleGraph.IsDezaGraph`. -/
+theorem IsDivisibleDesignGraphWith.isDezaGraph [DecidableRel G.Adj] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
+    (h : IsDivisibleDesignGraphWith G g v k lam₁ lam₂ m n)
+    (hne : lam₁ ≠ lam₂) (hmax : max lam₁ lam₂ ≤ k) :
+    IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) :=
+  h.isDezaGraphWith.isDezaGraph (by omega) hmax (lt_trans (Nat.lt_succ_self k) h.K_add_one_lt_card)
+/-- Every proper divisible design graph `IsProperDDG` is automatically a Deza graph. -/
+theorem IsProperDDG.isDezaGraph [DecidableRel G.Adj] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {g : V → ι} {v k lam₁ lam₂ m n : ℕ} (h : IsProperDDG G g v k lam₁ lam₂ m n) :
+    IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) := by
+  have hddg := h.1.isDDGWith
+  have hm := h.2.1; have hn := h.2.2.1
+  exact h.1.isDezaGraph h.2.2.2
+    (max_le (hddg.lam₁_le_degree (by omega) (by omega)) (hddg.lam₂_le_degree (by omega) (by omega)))
 /-- Bridge from divisible design graphs to Deza graphs. -/
 theorem IsDDGWith.isDezaGraph {ι : Type*} [Fintype ι] {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
     (h : IsDDGWith G g v k lam₁ lam₂ m n) (hkv : k < v) (hne : lam₁ ≠ lam₂)
-    (hmax : max lam₁ lam₂ ≤ k) : IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) where
-  lt_param := by omega
-  le_degree := hmax
-  degree_lt_card := hkv
-  card_verts := h.card_verts
-  regular := h.regular
-  commonNeighbors_eq x y hxy := by
-    by_cases hg : g x = g y
-    · rw [h.same_group hxy hg]; exact eq_min_or_max_left lam₁ lam₂
-    · rw [h.diff_group hg]; exact eq_min_or_max_right lam₁ lam₂
-
+    (hmax : max lam₁ lam₂ ≤ k) : IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) := by
+  classical
+  refine IsDezaGraphWith.isDezaGraph ?_ (by omega) hmax hkv
+  exact
+    { card := h.card_verts, a_le_b := min_le_max, regular := h.isRegularOfDegree
+      commonNeighbors_eq_or := fun x y hxy ↦ by
+        dsimp only; rw [card_commonNeighbors_eq_ncard]
+        by_cases hg : g x = g y
+        · rw [h.same_group hxy hg]; exact (eq_min_or_max_left lam₁ lam₂).symm
+        · rw [h.diff_group hg]; exact (eq_min_or_max_right lam₁ lam₂).symm }
 /-- Existential bridge from `PaperLib.SimpleGraph.IsDDG` to `PaperLib.SimpleGraph.IsDezaGraph`. -/
 theorem IsDDG.isDezaGraph {v k lam₁ lam₂ m n : ℕ} (h : IsDDG G v k lam₁ lam₂ m n)
     (hkv : k < v) (hne : lam₁ ≠ lam₂) (hmax : max lam₁ lam₂ ≤ k) :
     IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) :=
   let ⟨_, hg⟩ := h; hg.isDezaGraph hkv hne hmax
-
 /-- Every proper divisible design graph is automatically a Deza graph. -/
 theorem IsProperDDGWith.isDezaGraph {ι : Type*} [Fintype ι] {g : V → ι} {v k lam₁ lam₂ m n : ℕ}
     (h : IsProperDDGWith G g v k lam₁ lam₂ m n) :
-    IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) :=
-  have hv : 1 ≤ v := by have := h.1.card_eq_mul; have := h.2.1; have := h.2.2.1; nlinarith
-  h.1.isDezaGraph (h.1.degree_lt_card hv) h.2.2.2
-    (max_le (h.1.lam₁_le_degree (by have := h.2.1; omega) h.2.2.1)
-      (h.1.lam₂_le_degree h.2.1 (by have := h.2.2.1; omega)))
+    IsDezaGraph G v k (max lam₁ lam₂) (min lam₁ lam₂) := by
+  classical
+  exact (isProperDDG_iff_isProperDDGWith.mpr h).isDezaGraph
 
 end Bridges
 
@@ -1230,7 +1268,8 @@ lemma cycleFourPart_def (x : Fin 4) :
 /-- `cycleGraph 4` is a proper `(4, 2, 2, 0, 2, 2)` divisible design graph. -/
 theorem isProperDDGWith_cycleGraph_four :
     IsProperDDGWith (cycleGraph 4) cycleFourPart 4 2 2 0 2 2 :=
-  ⟨isDivisibleDesignGraphWith_cycleGraph_four.isDDGWith, by decide, by decide, by decide⟩
+  isProperDDG_iff_isProperDDGWith.mp
+    ⟨isDivisibleDesignGraphWith_cycleGraph_four, by decide, by decide, by decide⟩
 /-- `cycleGraph 4` is a `(4, 2, 2, 0, 2, 2)` divisible design graph. -/
 theorem isDDG_cycleGraph_four : IsDDG (cycleGraph 4) 4 2 2 0 2 2 :=
   isProperDDGWith_cycleGraph_four.isDDG

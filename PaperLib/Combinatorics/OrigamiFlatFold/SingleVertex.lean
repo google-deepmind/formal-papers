@@ -169,20 +169,20 @@ section Shifts
 /-- Cyclically shift an angle sequence on `Fin (2 * n)` by `k` steps. -/
 @[expose] public def shiftAngles {R : Type*} {n : ℕ} (hn : 0 < n) (k : ℕ) (α : Fin (2 * n) → R)
     (i : Fin (2 * n)) : R :=
-  α ⟨(i.1 + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
+  α ⟨(i.val + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
 
 /-- Cyclically shift an MV assignment on `Fin (2 * n)` by `k` steps. -/
 @[expose] public def shiftMV {n : ℕ} (hn : 0 < n) (k : ℕ) (f : MVAssignment (Fin (2 * n))) :
     MVAssignment (Fin (2 * n)) :=
-  fun i ↦ f ⟨(i.1 + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
+  fun i ↦ f ⟨(i.val + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
 
 @[simp] public lemma shiftAngles_apply {R : Type*} {n : ℕ} (hn : 0 < n) (k : ℕ)
     (α : Fin (2 * n) → R) (i : Fin (2 * n)) :
-    shiftAngles hn k α i = α ⟨(i.1 + k) % (2 * n), Nat.mod_lt _ (by omega)⟩ := rfl
+    shiftAngles hn k α i = α ⟨(i.val + k) % (2 * n), Nat.mod_lt _ (by omega)⟩ := rfl
 
 @[simp] public lemma shiftMV_apply {n : ℕ} (hn : 0 < n) (k : ℕ) (f : MVAssignment (Fin (2 * n)))
     (i : Fin (2 * n)) :
-    shiftMV hn k f i = f ⟨(i.1 + k) % (2 * n), Nat.mod_lt _ (by omega)⟩ := rfl
+    shiftMV hn k f i = f ⟨(i.val + k) % (2 * n), Nat.mod_lt _ (by omega)⟩ := rfl
 
 @[simp] public lemma shiftAngles_zero {R : Type*} {n : ℕ} (hn : 0 < n) (α : Fin (2 * n) → R) :
     shiftAngles hn 0 α = α := by ext i; simp [Nat.mod_eq_of_lt i.isLt]
@@ -204,7 +204,7 @@ public lemma shiftMV_add {n : ℕ} (hn : 0 < n) (k₁ k₂ : ℕ) (f : MVAssignm
 public lemma isPositiveAngleSeq_shiftAngles {R : Type*} [Zero R] [LT R] {n : ℕ} (hn : 0 < n)
     (k : ℕ) {α : Fin (2 * n) → R} (hpos : IsPositiveAngleSeq α) :
     IsPositiveAngleSeq (shiftAngles hn k α) :=
-  fun j ↦ hpos ⟨(j.1 + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
+  fun j ↦ hpos ⟨(j.val + k) % (2 * n), Nat.mod_lt _ (by omega)⟩
 
 public lemma mvDiff_shiftMV {n : ℕ} (hn : 0 < n) (k : ℕ) (f : MVAssignment (Fin (2 * n))) :
     (shiftMV hn k f).mvDiff = f.mvDiff := by
@@ -445,13 +445,13 @@ private lemma shiftMV_comp_inv {n : ℕ} (hn : 0 < n) (k : ℕ) (f : MVAssignmen
   have hk : k % (2 * n) < 2 * n := Nat.mod_lt k (by omega)
   simp only [shiftMV_apply, Nat.mod_add_mod]
   congr 1; ext; dsimp
-  calc (i.1 + k + (2 * n - k % (2 * n))) % (2 * n)
-      = ((i.1 + k) % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by rw [Nat.mod_add_mod]
-    _ = ((i.1 + k % (2 * n)) % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by
+  calc (i.val + k + (2 * n - k % (2 * n))) % (2 * n)
+      = ((i.val + k) % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by rw [Nat.mod_add_mod]
+    _ = ((i.val + k % (2 * n)) % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by
         rw [Nat.add_mod_mod]
-    _ = (i.1 + k % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by rw [Nat.mod_add_mod]
-    _ = (i.1 + 2 * n) % (2 * n) := by congr 1; omega
-    _ = i.1 := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+    _ = (i.val + k % (2 * n) + (2 * n - k % (2 * n))) % (2 * n) := by rw [Nat.mod_add_mod]
+    _ = (i.val + 2 * n) % (2 * n) := by congr 1; omega
+    _ = i.val := by rw [Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
 
 /-- Under Kawasaki--Justin, `flatVertexFoldCount` is invariant under cyclic shifts. -/
 public theorem flatVertexFoldCount_shift {n : ℕ} (hn : 0 < n) (k : ℕ)
@@ -608,16 +608,17 @@ public theorem apply_ne_cyclicSucc_of_isStrictLocalMin {n : ℕ} (hn : 0 < n)
     · exact absurd (heq ▸ hmin.2 : α 0 < α 0) (lt_irrefl _)
     · exact absurd (heq.symm ▸ hmin.2 : α 1 < α 1) (lt_irrefl _)
   -- Shift i to index 1 so the bounding creases are 1 and 2 and neighboring sectors are 0 and 2
-  let s := (i.1 + 2 * n - 1) % (2 * n)
+  let s := (i.val + 2 * n - 1) % (2 * n)
   have hi := i.isLt
-  have hs1 : (1 + s) % (2 * n) = i.1 := by
-    dsimp [s]; rw [Nat.add_mod_mod, show 1 + (i.1 + 2 * n - 1) = i.1 + 2 * n by omega,
+  have hs1 : (1 + s) % (2 * n) = i.val := by
+    dsimp [s]; rw [Nat.add_mod_mod, show 1 + (i.val + 2 * n - 1) = i.val + 2 * n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-  have hs0 : (0 + s) % (2 * n) = (cyclicPred (by omega : 0 < 2 * n) i).1 := by
+  have hs0 : (0 + s) % (2 * n) = (cyclicPred (by omega : 0 < 2 * n) i).val := by
     simp [s, cyclicPred_val]
-  have hs2 : (2 + s) % (2 * n) = (cyclicSucc (by omega : 0 < 2 * n) i).1 := by
+  have hs2 : (2 + s) % (2 * n) = (cyclicSucc (by omega : 0 < 2 * n) i).val := by
     dsimp [s]
-    rw [Nat.add_mod_mod, show 2 + (i.1 + 2 * n - 1) = (i.1 + 1) + 2 * n by omega, Nat.add_mod_right]
+    rw [Nat.add_mod_mod, show 2 + (i.val + 2 * n - 1) =
+        (i.val + 1) + 2 * n by omega, Nat.add_mod_right]
   rcases (isFoldableFlatVertex_shift_iff hn s hK f).mpr hfold with ⟨σ, hσ⟩
   set β := shiftAngles hn s α
   set g := shiftMV hn s f

@@ -44,6 +44,11 @@ equivalence benchmarks on `Bool`.
   `PaperLib.Clone.not_algEquiv_bot_constClone_bool`, `PaperLib.Clone.not_algEquiv_bot_top_bool`,
   `PaperLib.Clone.monotoneClone_ne_top_bool`, `PaperLib.Clone.monotoneClone_algEquiv_top_bool`,
   `PaperLib.Clone.exists_ne_and_algEquiv_bool`.
+
+## References
+
+* Erhard Aichinger, Bernardo Rossi, *On the number of universal algebraic geometries*,
+  arXiv:2107.11063 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -391,7 +396,7 @@ def constMalcevAlgEquivSetoid (A : Type u) :
 /-- Relation characterization for `Clone.constMalcevAlgEquivSetoid`. -/
 @[simp, grind =]
 lemma constMalcevAlgEquivSetoid_r {C D : {C : Clone A // C.IsConstantive ∧ C.IsMalcev}} :
-    (constMalcevAlgEquivSetoid A).r C D ↔ C.1.AlgEquiv D.1 := Iff.rfl
+    (constMalcevAlgEquivSetoid A).r C D ↔ C.val.AlgEquiv D.val := Iff.rfl
 
 /-- The quotient of constantive Mal'cev clones on `A` modulo algebraic equivalence. -/
 @[expose]
@@ -409,7 +414,7 @@ theorem surjective_constMalcevAlgEquivQuotMk (A : Type u) :
 /-- Equality in `Clone.ConstMalcevAlgEquivQuot A` characterizes `Clone.AlgEquiv` on carriers. -/
 @[simp, grind =]
 theorem constMalcevAlgEquivQuotMk_eq_iff {C D : {C : Clone A // C.IsConstantive ∧ C.IsMalcev}} :
-    constMalcevAlgEquivQuotMk C = constMalcevAlgEquivQuotMk D ↔ C.1.AlgEquiv D.1 := Quotient.eq
+    constMalcevAlgEquivQuotMk C = constMalcevAlgEquivQuotMk D ↔ C.val.AlgEquiv D.val := Quotient.eq
 
 private lemma isAlgSet_preimage_of_map {X : Type*} {Y : Type*} (e : X ≃ Y) {C : Clone X}
     {n : ℕ} {S : Set (Fin n → Y)} (h : (C.map e).IsAlgSet n S) :
@@ -519,12 +524,13 @@ def constMalcevAlgEquivQuotEquiv (e : A ≃ B) :
     ConstMalcevAlgEquivQuot A ≃ ConstMalcevAlgEquivQuot B where
   toFun := Quotient.lift
     (fun C ↦ constMalcevAlgEquivQuotMk
-      ⟨C.1.map e, (isConstantive_map_iff e C.1).mpr C.2.1, (isMalcev_map_iff e C.1).mpr C.2.2⟩)
+      ⟨C.val.map e, (isConstantive_map_iff e C.val).mpr C.property.1,
+        (isMalcev_map_iff e C.val).mpr C.property.2⟩)
     fun _ _ h ↦ constMalcevAlgEquivQuotMk_eq_iff.mpr ((algEquiv_map_iff e _ _).mpr h)
   invFun := Quotient.lift
     (fun C ↦ constMalcevAlgEquivQuotMk
-      ⟨C.1.map e.symm, (isConstantive_map_iff e.symm C.1).mpr C.2.1,
-        (isMalcev_map_iff e.symm C.1).mpr C.2.2⟩)
+      ⟨C.val.map e.symm, (isConstantive_map_iff e.symm C.val).mpr C.property.1,
+        (isMalcev_map_iff e.symm C.val).mpr C.property.2⟩)
     fun _ _ h ↦ constMalcevAlgEquivQuotMk_eq_iff.mpr ((algEquiv_map_iff e.symm _ _).mpr h)
   left_inv := Quotient.ind fun C ↦ by
     apply constMalcevAlgEquivQuotMk_eq_iff.mpr; dsimp only
@@ -539,8 +545,8 @@ theorem constMalcevAlgEquivQuotEquiv_mk (e : A ≃ B)
     (C : {C : Clone A // C.IsConstantive ∧ C.IsMalcev}) :
     constMalcevAlgEquivQuotEquiv e (constMalcevAlgEquivQuotMk C) =
       constMalcevAlgEquivQuotMk
-        ⟨C.1.map e, (isConstantive_map_iff e C.1).mpr C.2.1,
-          (isMalcev_map_iff e C.1).mpr C.2.2⟩ := rfl
+        ⟨C.val.map e, (isConstantive_map_iff e C.val).mpr C.property.1,
+          (isMalcev_map_iff e C.val).mpr C.property.2⟩ := rfl
 
 /-- The inverse of `Clone.constMalcevAlgEquivQuotEquiv e` is
 `Clone.constMalcevAlgEquivQuotEquiv e.symm`. -/

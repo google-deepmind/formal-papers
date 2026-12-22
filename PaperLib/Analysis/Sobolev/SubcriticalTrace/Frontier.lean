@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -36,6 +37,12 @@ that it is a compact operator by Riesz--Thorin / $L^p$ interpolation.
   $\partial\Omega$ for functions continuous up to $\overline{\Omega}$.
 * `TauCeti.W1p.isCompactOperator_subcriticalFrontierTrace`: compactness of
   `TauCeti.W1p.subcriticalFrontierTrace`.
+
+## References
+
+* Emer Lopera, Nsoki Mavinga, Diana Sanchez, *Nonresonance for problems involving
+  $(p,q)$-Laplacian equations with nonlinear perturbations*, arXiv:2507.08229 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +84,7 @@ private def lpOfExponentLECLM {α : Type*} [MeasurableSpace α]
     (hpq : p' ≤ q') :
     Lp F q' μ →L[ℝ] Lp F p' μ :=
   LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨f.1, Lp.antitone hpq f.2⟩
+    { toFun := fun f ↦ ⟨f.val, Lp.antitone hpq f.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     ((μ Set.univ ^ (1 / p'.toReal - 1 / q'.toReal)).toReal)
@@ -89,7 +96,7 @@ private def lpOfExponentLECLM {α : Type*} [MeasurableSpace α]
         · exact sub_nonneg.2 (one_div_le_one_div_of_le (ENNReal.toReal_pos
             (zero_lt_one.trans_le Fact.out).ne' (ne_top_of_le_ne_top hq hpq))
             (ENNReal.toReal_mono hq hpq))
-      change ‖(⟨f.1, Lp.antitone hpq f.2⟩ : Lp F p' μ)‖ ≤ _
+      change ‖(⟨f.val, Lp.antitone hpq f.property⟩ : Lp F p' μ)‖ ≤ _
       rw [Lp.norm_def, Lp.norm_def]
       calc
         (eLpNorm (f : α → F) p' μ).toReal

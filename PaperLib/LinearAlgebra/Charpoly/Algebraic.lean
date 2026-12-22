@@ -5,40 +5,38 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.DirectSum.Basis
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.LinearAlgebra.Charpoly.Inverse
+public import TauCeti.LinearAlgebra.Charpoly.Pi
 public import TauCeti.LinearAlgebra.Charpoly.Projective
+public import TauCeti.LinearAlgebra.Charpoly.Quotient
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
-import PaperLib.FieldTheory.Minpoly.Charpoly
 import PaperLib.LinearAlgebra.End.Cyclic
-import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Algebraic Rescaling, Resultant Spectral Mapping, Exact Sequences, and Minimal-Polynomial Radicals
 
 This module develops coordinate-free algebraic transformation laws for the characteristic
-polynomial of a linear endomorphism over commutative rings and fields:
+polynomial of a linear endomorphism over commutative rings and fields, building on upstream
+`TauCeti` results (`TauCeti.LinearAlgebra.Matrix.Charpoly.Smul`,
+`TauCeti.LinearAlgebra.Charpoly.Projective`, `TauCeti.LinearAlgebra.Charpoly.Inverse`,
+`TauCeti.LinearAlgebra.Charpoly.Pi`, `TauCeti.LinearAlgebra.Charpoly.Quotient`):
 
-1. **Scalar multiplication, affine shifts, and automorphism inversion**: homogeneous root scaling
-   `(c • A).charpoly = A.charpoly.scaleRoots c` and `(c • f).charpoly = f.charpoly.scaleRoots c`,
-   affine shifts `(f + μ • 1).charpoly = f.charpoly.comp (X - C μ)` and
-   `(c • f + μ • 1).charpoly = (f.charpoly.scaleRoots c).comp (X - C μ)`, reversed characteristic
-   polynomial rescaling `projectiveCharpolyRev (c • f) = (projectiveCharpolyRev f).comp (C c * X)`
-   on finite projective modules, and inverse characteristic polynomials `LinearEquiv.charpoly_symm`
-   and `LinearMap.charpoly_of_mul_eq_one`.
-2. **Resultant spectral mapping and split eigenvalue formulas**: basis-free resultant expressions
-   `LinearMap.det_aeval_eq_resultant` and `LinearMap.charpoly_aeval_eq_resultant` over arbitrary
-   commutative rings (including the zero ring), invariance of `det (aeval f p)` and
-   `(aeval f p).charpoly` under `f.charpoly = g.charpoly`, and split product and sum spectral
-   mapping formulas for `(aeval f p).charpoly`, `det (aeval f p)`, and `trace K V (aeval f p)` over
-   integral domains and algebraically closed fields.
-3. **Indexed products, direct sums, short exact sequences, and intertwiners**: multiplicativity
-   across finite products `LinearMap.charpoly_piMap` (via `Matrix.charpoly_blockDiagonal'` from
-   `PaperLib.FieldTheory.Minpoly.Charpoly`), finite direct sums `DirectSum.charpoly_lmap`, short
-   exact sequences of finite free modules `LinearMap.charpoly_eq_mul_of_exact` (with freeness
-   transfer `Module.Free.of_exact`, `Module.Free.of_ker_range`, and
-   `Module.Free.of_submodule_quotient`), and the intertwining kernel--cokernel identity
+1. **Affine shifts and automorphism inversion**: affine shifts
+   `(f + μ • 1).charpoly = f.charpoly.comp (X - C μ)` and
+   `(c • f + μ • 1).charpoly = (f.charpoly.scaleRoots c).comp (X - C μ)`, inverse characteristic
+   polynomials `LinearEquiv.charpoly_symm`, and one-sided determinant invertibility
+   `LinearMap.isUnit_det_of_mul_eq_one`.
+2. **Resultant spectral mapping and split eigenvalue formulas**: basis-free resultant expression
+   `LinearMap.det_aeval_eq_resultant` over arbitrary commutative rings (including the zero ring),
+   invariance of `det (aeval f p)` under `f.charpoly = g.charpoly`, and split product and sum
+   spectral mapping formulas for `(aeval f p).charpoly`, `det (aeval f p)`, and
+   `trace K V (aeval f p)` over integral domains and algebraically closed fields.
+3. **Direct sums, freeness transfer, and intertwiners**: multiplicativity across finite direct sums
+   `DirectSum.charpoly_lmap`, freeness and finiteness transfer `Module.Free.of_ker_range` and
+   `Module.Finite.of_ker_range`, and the intertwining kernel--cokernel identity
    `A.charpoly * hf.cokerEndo.charpoly = B.charpoly * hf.kerEndo.charpoly`.
 4. **Minimal-polynomial power divisibility and shared irreducible factors**: over any field `K`,
    strong Krylov-subspace induction establishes `f.charpoly ∣ minpoly K f ^ finrank K V`, yielding
@@ -48,18 +46,13 @@ polynomial of a linear endomorphism over commutative rings and fields:
 
 ## Main declarations
 
-* `Matrix.charpoly_smul`, `Matrix.charpolyRev_smul`, `LinearMap.charpoly_smul`,
-  `LinearMap.charpoly_add_smul`, `LinearMap.charpoly_smul_add_smul`,
-  `LinearMap.projectiveCharpolyRev_smul`: root scaling and affine shift formulas for characteristic
-  and reversed characteristic polynomials.
-* `LinearEquiv.charpoly_symm`, `LinearMap.isUnit_det_of_mul_eq_one`,
-  `LinearMap.charpoly_of_mul_eq_one`: characteristic polynomial of the inverse of a linear
-  equivalence or unit endomorphism.
-* `LinearMap.det_aeval_eq_resultant`, `LinearMap.charpoly_aeval_eq_resultant`,
-  `LinearMap.det_aeval_eq_of_charpoly_eq_of_finrank_eq`,
-  `LinearMap.charpoly_aeval_eq_of_charpoly_eq_of_finrank_eq`,
-  `LinearMap.det_aeval_eq_of_charpoly_eq`, `LinearMap.charpoly_aeval_eq_of_charpoly_eq`:
-  basis-free resultant spectral mapping over arbitrary commutative rings.
+* `LinearMap.charpoly_add_smul`, `LinearMap.charpoly_smul_add_smul`: affine shift formulas for
+  characteristic polynomials.
+* `LinearEquiv.charpoly_symm`, `LinearMap.isUnit_det_of_mul_eq_one`: characteristic polynomial of
+  the inverse of a linear equivalence and one-sided determinant invertibility.
+* `LinearMap.det_aeval_eq_resultant`, `LinearMap.det_aeval_eq_of_charpoly_eq_of_finrank_eq`,
+  `LinearMap.det_aeval_eq_of_charpoly_eq`: basis-free resultant determinant formulas over arbitrary
+  commutative rings.
 * `LinearMap.charpoly_aeval_eq_prod_roots_charpoly_of_splits`,
   `LinearMap.splits_charpoly_aeval_of_splits`,
   `LinearMap.det_aeval_eq_prod_roots_charpoly_of_splits`,
@@ -69,10 +62,8 @@ polynomial of a linear endomorphism over commutative rings and fields:
   `LinearMap.det_aeval_eq_prod_roots_charpoly`,
   `LinearMap.trace_aeval_eq_sum_roots_charpoly`: split spectral mapping over integral domains and
   algebraically closed fields.
-* `LinearMap.charpoly_piMap`, `DirectSum.charpoly_lmap`,
-  `Module.Free.of_ker_range`, `Module.Finite.of_ker_range`, `LinearMap.charpoly_eq_mul_of_exact`:
-  multiplicativity across
-  products, direct sums, and short exact sequences.
+* `DirectSum.charpoly_lmap`, `Module.Free.of_ker_range`, `Module.Finite.of_ker_range`:
+  multiplicativity across direct sums and freeness/finiteness transfer from kernel and range.
 * `LinearMap.IsIntertwining.charpoly_kerEndo_mul_rangeEndo`,
   `LinearMap.IsIntertwining.charpoly_rangeEndo_mul_cokerEndo`,
   `LinearMap.IsIntertwining.charpoly_mul_cokerEndo_eq`: subquotient factorizations and
@@ -90,73 +81,13 @@ polynomial of a linear endomorphism over commutative rings and fields:
 open Polynomial Matrix Module
 open scoped DirectSum
 
-/-! ### Scalar multiplication, affine shifts, and automorphism inversion -/
-
-namespace Matrix
-
-section Smul
-
-variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- For any scalar `c` in a commutative ring `R` and any `n × n` matrix `A`, the characteristic
-polynomial of `c • A` is obtained from `A.charpoly` by homogeneous root scaling
-`Polynomial.scaleRoots`. -/
-theorem charpoly_smul (c : R) (A : Matrix n n R) :
-    (c • A).charpoly = A.charpoly.scaleRoots c := by
-  nontriviality R
-  ext k
-  rw [coeff_scaleRoots, A.charpoly_natDegree_eq_dim]
-  by_cases hk : k ≤ Fintype.card n
-  · obtain ⟨j, hj, rfl⟩ : ∃ j, j ≤ Fintype.card n ∧ k = Fintype.card n - j :=
-      ⟨Fintype.card n - k, Nat.sub_le _ _, (Nat.sub_sub_self hk).symm⟩
-    rw [charpoly_coeff_eq_sum_minors (c • A) j hj, charpoly_coeff_eq_sum_minors A j hj,
-      Nat.sub_sub_self hj, mul_assoc, Finset.sum_mul]
-    congr 1
-    refine Finset.sum_congr rfl fun s hs ↦ ?_
-    have hcard : Fintype.card s = j := by
-      rw [Fintype.card_coe, (Finset.mem_powersetCard.mp hs).2]
-    change ((c • A).submatrix (Subtype.val : s → n) (Subtype.val : s → n)).det = _
-    rw [show (c • A).submatrix (Subtype.val : s → n) (Subtype.val : s → n) =
-        c • A.submatrix (Subtype.val : s → n) (Subtype.val : s → n) from rfl,
-      det_smul, hcard, mul_comm (c ^ j)]
-  · rw [coeff_eq_zero_of_natDegree_lt (by rw [(c • A).charpoly_natDegree_eq_dim]; omega),
-      coeff_eq_zero_of_natDegree_lt (by rw [A.charpoly_natDegree_eq_dim]; omega), zero_mul]
-
-/-- For any scalar `c` in a commutative ring `R` and any `n × n` matrix `A`, the reversed
-characteristic polynomial `det (1 - X • (c • A))` is obtained from `A.charpolyRev` by substituting
-`C c * X` for `X`. -/
-theorem charpolyRev_smul (c : R) (A : Matrix n n R) :
-    (c • A).charpolyRev = A.charpolyRev.comp (C c * X) := by
-  rw [charpolyRev, ← coe_compRingHom_apply, charpolyRev, RingHom.map_det]
-  congr 1
-  refine Matrix.ext fun i j ↦ ?_
-  by_cases hij : i = j
-  · subst hij
-    simp only [RingHom.mapMatrix_apply, map_apply, Matrix.sub_apply, Matrix.one_apply_eq,
-      Matrix.smul_apply, smul_eq_mul, coe_compRingHom_apply, sub_comp, one_comp, mul_comp,
-      X_comp, C_comp, map_mul]
-    ring
-  · simp only [RingHom.mapMatrix_apply, map_apply, Matrix.sub_apply, Matrix.one_apply_ne hij,
-      Matrix.smul_apply, smul_eq_mul, coe_compRingHom_apply, zero_sub, neg_comp, mul_comp,
-      X_comp, C_comp, map_mul]
-    ring
-
-end Smul
-
-end Matrix
+/-! ### Affine shifts and automorphism inversion -/
 
 namespace LinearMap
 
 section SmulAndShift
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- On a finite free module over a commutative ring `R`, scaling an endomorphism `f` by `c : R`
-scales the roots of its characteristic polynomial via `Polynomial.scaleRoots`. -/
-theorem charpoly_smul [Module.Free R M] [Module.Finite R M] (c : R) (f : Module.End R M) :
-    (c • f).charpoly = f.charpoly.scaleRoots c := by
-  let b := Module.Free.chooseBasis R M
-  rw [← charpoly_toMatrix (c • f) b, ← charpoly_toMatrix f b, map_smul, Matrix.charpoly_smul]
 
 /-- Adding a scalar multiple `μ • 1` to an endomorphism `f` of a finite free `R`-module shifts its
 characteristic polynomial by `X ↦ X - C μ`. -/
@@ -171,18 +102,7 @@ polynomial is `(f.charpoly.scaleRoots c).comp (X - C μ)`. -/
 theorem charpoly_smul_add_smul [Module.Free R M] [Module.Finite R M] (c μ : R)
     (f : Module.End R M) :
     (c • f + μ • 1).charpoly = (f.charpoly.scaleRoots c).comp (X - C μ) := by
-  rw [charpoly_add_smul, charpoly_smul]
-
-/-- On a finitely generated projective module over a commutative ring `R`, scaling an endomorphism
-`f` by `c : R` substitutes `C c * X` into its reversed characteristic polynomial
-`LinearMap.projectiveCharpolyRev`. -/
-theorem projectiveCharpolyRev_smul [Module.Finite R M] [Module.Projective R M] (c : R)
-    (f : Module.End R M) :
-    projectiveCharpolyRev (c • f) = (projectiveCharpolyRev f).comp (C c * X) := by
-  obtain ⟨m, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
-  rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin m)) π σ h,
-    projectiveCharpolyRev_eq_charpolyRev_toMatrix (Pi.basisFun R (Fin m)) π σ h,
-    smul_comp, comp_smul, map_smul, Matrix.charpolyRev_smul]
+  rw [charpoly_add_smul, charpoly_smul_eq_scaleRoots]
 
 end SmulAndShift
 
@@ -201,23 +121,11 @@ characteristic polynomial of `e.symm` equals
 theorem charpoly_symm (e : M ≃ₗ[R] M) :
     (e.symm : Module.End R M).charpoly =
       (-1) ^ Module.finrank R M * C (↑e.det⁻¹ : R) * (e : Module.End R M).charpoly.reverse := by
-  nontriviality R
-  let b := Module.Free.chooseBasis R M
-  have hmul : LinearMap.toMatrix b b (e : Module.End R M) *
-      LinearMap.toMatrix b b (e.symm : Module.End R M) = 1 := by
-    rw [← LinearMap.toMatrix_comp b b b, e.comp_symm, LinearMap.toMatrix_id]
-  have hinv : LinearMap.toMatrix b b (e.symm : Module.End R M) =
-      (LinearMap.toMatrix b b (e : Module.End R M))⁻¹ :=
-    (Matrix.inv_eq_right_inv hmul).symm
-  have hunit : IsUnit (LinearMap.toMatrix b b (e : Module.End R M)) := by
-    rw [Matrix.isUnit_iff_isUnit_det]
-    exact e.isUnit_det b b
-  have hdet : Ring.inverse (LinearMap.toMatrix b b (e : Module.End R M)).det = (↑e.det⁻¹ : R) := by
-    rw [LinearMap.det_toMatrix, ← LinearEquiv.coe_det, Ring.inverse_unit]
-  rw [← LinearMap.charpoly_toMatrix (e.symm : Module.End R M) b,
-    ← LinearMap.charpoly_toMatrix (e : Module.End R M) b, hinv,
-    Matrix.charpoly_inv _ hunit, Matrix.reverse_charpoly,
-    Module.finrank_eq_card_chooseBasisIndex, hdet]
+  have h : (e.symm : Module.End R M) * (e : Module.End R M) = 1 := by
+    ext x
+    exact e.symm_apply_apply x
+  rw [LinearMap.charpoly_of_mul_eq_one h, ← LinearEquiv.coe_det e.symm, LinearEquiv.det_symm,
+    map_inv]
 
 end Symm
 
@@ -234,21 +142,6 @@ theorem isUnit_det_of_mul_eq_one {f g : Module.End R M} (hfg : f * g = 1) :
     IsUnit (LinearMap.det f) :=
   IsUnit.of_mul_eq_one (LinearMap.det g) <| by
     rw [← map_mul, hfg, map_one]
-
-/-- If `f, g : Module.End R M` are mutually inverse endomorphisms (`f * g = 1` and `g * f = 1`) of
-a finite free `R`-module `M`, then `g.charpoly` is expressed in terms of `f.charpoly.reverse` and
-`Ring.inverse (LinearMap.det f)` by
-`g.charpoly = (-1) ^ finrank R M * C (Ring.inverse (LinearMap.det f)) * f.charpoly.reverse`. -/
-theorem charpoly_of_mul_eq_one [Module.Free R M] [Module.Finite R M] {f g : Module.End R M}
-    (hfg : f * g = 1) (hgf : g * f = 1) :
-    g.charpoly =
-      (-1) ^ Module.finrank R M * C (Ring.inverse (LinearMap.det f)) * f.charpoly.reverse := by
-  let e : M ≃ₗ[R] M := LinearEquiv.ofLinearMap f g hfg hgf
-  have he : (e : Module.End R M) = f := rfl
-  have hesymm : (e.symm : Module.End R M) = g := rfl
-  rw [← hesymm, e.charpoly_symm, he]
-  congr 2
-  rw [← he, ← LinearEquiv.coe_det, Ring.inverse_unit]
 
 end UnitInverse
 
@@ -278,21 +171,6 @@ theorem det_aeval_eq_resultant (f : Module.End R M) (p : R[X]) {m : ℕ} (hm : p
   rw [← det_toMatrix b, toMatrix_aeval b f p, Matrix.det_aeval_eq_resultant _ _ hm,
     charpoly_toMatrix f b, Module.finrank_eq_card_chooseBasisIndex]
 
-/-- **Resultant formula for characteristic polynomials of endomorphism polynomials.** Over any
-commutative ring `R`, for an endomorphism `f` of a finite free `R`-module `M` and a polynomial
-`p : R[X]` of degree at most `m`, `(aeval f p).charpoly` equals the resultant
-`Res_{finrank R M, m}(f.charpoly(X), T - p(X))` over `R[T]`. -/
-theorem charpoly_aeval_eq_resultant (f : Module.End R M) (p : R[X]) {m : ℕ}
-    (hm : p.natDegree ≤ m) :
-    (aeval f p).charpoly =
-      (f.charpoly.map C).resultant (C X - p.map C) (Module.finrank R M) m := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  let b := Module.Free.chooseBasis R M
-  rw [← charpoly_toMatrix (aeval f p) b, toMatrix_aeval b f p,
-    Matrix.charpoly_aeval_eq_resultant _ _ hm, charpoly_toMatrix f b,
-    Module.finrank_eq_card_chooseBasisIndex]
-
 /-- Over any commutative ring `R`, if `f : Module.End R M` and `g : Module.End R N` on finite free
 `R`-modules have the same characteristic polynomial and equal `finrank`, then
 `det (aeval f p) = det (aeval g p)` for every `p : R[X]`. -/
@@ -302,15 +180,6 @@ theorem det_aeval_eq_of_charpoly_eq_of_finrank_eq {f : Module.End R M} {g : Modu
     LinearMap.det (aeval f p) = LinearMap.det (aeval g p) := by
   rw [det_aeval_eq_resultant f p le_rfl, det_aeval_eq_resultant g p le_rfl, hchar, hrank]
 
-/-- Over any commutative ring `R`, if `f : Module.End R M` and `g : Module.End R N` on finite free
-`R`-modules have the same characteristic polynomial and equal `finrank`, then
-`(aeval f p).charpoly = (aeval g p).charpoly` for every `p : R[X]`. -/
-theorem charpoly_aeval_eq_of_charpoly_eq_of_finrank_eq {f : Module.End R M} {g : Module.End R N}
-    (hchar : f.charpoly = g.charpoly) (hrank : Module.finrank R M = Module.finrank R N)
-    (p : R[X]) :
-    (aeval f p).charpoly = (aeval g p).charpoly := by
-  rw [charpoly_aeval_eq_resultant f p le_rfl, charpoly_aeval_eq_resultant g p le_rfl, hchar, hrank]
-
 /-- Over a nontrivial commutative ring `R`, `f.charpoly = g.charpoly` alone implies
 `Module.finrank R M = Module.finrank R N` and hence `det (aeval f p) = det (aeval g p)` for all
 `p : R[X]`. -/
@@ -318,14 +187,6 @@ theorem det_aeval_eq_of_charpoly_eq [Nontrivial R] {f : Module.End R M} {g : Mod
     (hchar : f.charpoly = g.charpoly) (p : R[X]) :
     LinearMap.det (aeval f p) = LinearMap.det (aeval g p) := by
   refine det_aeval_eq_of_charpoly_eq_of_finrank_eq hchar ?_ p
-  rw [← f.charpoly_natDegree, ← g.charpoly_natDegree, hchar]
-
-/-- Over a nontrivial commutative ring `R`, `f.charpoly = g.charpoly` alone implies
-`(aeval f p).charpoly = (aeval g p).charpoly` for all `p : R[X]`. -/
-theorem charpoly_aeval_eq_of_charpoly_eq [Nontrivial R] {f : Module.End R M} {g : Module.End R N}
-    (hchar : f.charpoly = g.charpoly) (p : R[X]) :
-    (aeval f p).charpoly = (aeval g p).charpoly := by
-  refine charpoly_aeval_eq_of_charpoly_eq_of_finrank_eq hchar ?_ p
   rw [← f.charpoly_natDegree, ← g.charpoly_natDegree, hchar]
 
 end Resultant
@@ -415,27 +276,7 @@ end IsAlgClosed
 
 end LinearMap
 
-/-! ### Indexed products, direct sums, short exact sequences, and intertwiners -/
-
-namespace LinearMap
-
-/-- For a finite family `(M i)_{i : ι}` of finite free `R`-modules and componentwise endomorphisms
-`f : ∀ i, Module.End R (M i)`, the characteristic polynomial of `LinearMap.piMap f` on `∀ i, M i`
-is `∏ i, (f i).charpoly`. -/
-@[simp]
-theorem charpoly_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι → Type*}
-    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-    [∀ i, Module.Free R (M i)] [∀ i, Module.Finite R (M i)]
-    (f : ∀ i, Module.End R (M i)) :
-    (LinearMap.piMap f).charpoly = ∏ i, (f i).charpoly := by
-  classical
-  let b : ∀ i, Basis (Module.Free.ChooseBasisIndex R (M i)) R (M i) :=
-    fun i ↦ Module.Free.chooseBasis R (M i)
-  rw [← charpoly_toMatrix (LinearMap.piMap f) (Pi.basis b),
-    toMatrix_piMap b b f, Matrix.charpoly_blockDiagonal']
-  exact Finset.prod_congr rfl fun i _ ↦ charpoly_toMatrix (f i) (b i)
-
-end LinearMap
+/-! ### Direct sums, short exact sequences, and intertwiners -/
 
 namespace DirectSum
 
@@ -491,51 +332,6 @@ section ExactAndIntertwining
 
 variable {R : Type*} [CommRing R]
 
-/-- **Multiplicativity of characteristic polynomials on short exact sequences.** Given a short
-exact sequence `0 → N --j--> M --π--> Q → 0` of `R`-modules with `N` and `Q` finitely generated
-and free over a commutative ring `R`, `M` is automatically finitely generated and free over `R`
-(`Module.Free.of_exact`, `Module.Finite.of_exact`), and for any endomorphisms `fN`, `f`, `fQ`
-satisfying `f ∘ₗ j = j ∘ₗ fN` and `π ∘ₗ f = fQ ∘ₗ π`, one has
-`f.charpoly = fN.charpoly * fQ.charpoly`. -/
-theorem charpoly_eq_mul_of_exact {N M Q : Type*}
-    [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M] [AddCommGroup Q] [Module R Q]
-    [Module.Free R N] [Module.Finite R N] [Module.Free R Q] [Module.Finite R Q]
-    {j : N →ₗ[R] M} {π : M →ₗ[R] Q}
-    (hj : Function.Injective j) (hπ : Function.Surjective π) (hex : Function.Exact j π)
-    {f : Module.End R M} {fN : Module.End R N} {fQ : Module.End R Q}
-    (hN : f ∘ₗ j = j ∘ₗ fN) (hQ : π ∘ₗ f = fQ ∘ₗ π) :
-    have : Module.Free R M := Module.Free.of_exact hj hπ hex
-    have : Module.Finite R M := Module.Finite.of_exact hex hπ
-    f.charpoly = fN.charpoly * fQ.charpoly := by
-  have : Module.Free R M := Module.Free.of_exact hj hπ hex
-  have : Module.Finite R M := Module.Finite.of_exact hex hπ
-  let W : Submodule R M := range j
-  let eN : N ≃ₗ[R] W := LinearEquiv.ofInjective j hj
-  have hker : ker π = W := exact_iff.mp hex
-  let eQ : (M ⧸ W) ≃ₗ[R] Q :=
-    (Submodule.quotEquivOfEq W (ker π) hker.symm).trans (π.quotKerEquivOfSurjective hπ)
-  have : Module.Free R W := Module.Free.of_equiv eN
-  have : Module.Finite R W := Module.Finite.equiv eN
-  have : Module.Free R (M ⧸ W) := Module.Free.of_equiv eQ.symm
-  have : Module.Finite R (M ⧸ W) := Module.Finite.equiv eQ.symm
-  have hW : W ≤ W.comap f := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨fN x, (DFunLike.congr_fun hN x).symm⟩
-  have hconjN : eN.conj fN = f.restrict hW := by
-    refine LinearMap.ext fun y ↦ Subtype.ext ?_
-    obtain ⟨x, rfl⟩ := eN.surjective y
-    change (eN (fN (eN.symm (eN x))) : M) = f (eN x : M)
-    rw [eN.symm_apply_apply]
-    exact (DFunLike.congr_fun hN x).symm
-  have hconjQ : eQ.symm.conj fQ = W.mapQ W f hW := by
-    refine LinearMap.ext fun q ↦ ?_
-    obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective W q
-    apply eQ.injective
-    simpa [eQ] using (DFunLike.congr_fun hQ m).symm
-  change f.charpoly = fN.charpoly * fQ.charpoly
-  rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W f hW,
-    ← hconjN, ← hconjQ, eN.charpoly_conj, eQ.symm.charpoly_conj]
-
 /-- If `T : V →ₗ[R] W` intertwines `A : Module.End R V` with `B : Module.End R W` and `ker T` and
 `range T` are finite free `R`-modules, then `V` is finite free over `R` and
 `A.charpoly = hf.kerEndo.charpoly * hf.rangeEndo.charpoly`. -/
@@ -547,6 +343,8 @@ theorem IsIntertwining.charpoly_kerEndo_mul_rangeEndo {V W : Type*}
     have : Module.Free R V := Module.Free.of_ker_range T
     have : Module.Finite R V := Module.Finite.of_ker_range T
     A.charpoly = hf.kerEndo.charpoly * hf.rangeEndo.charpoly := by
+  have : Module.Free R V := Module.Free.of_ker_range T
+  have : Module.Finite R V := Module.Finite.of_ker_range T
   have hker : A ∘ₗ (ker T).subtype = (ker T).subtype ∘ₗ hf.kerEndo := by
     ext x
     rfl
@@ -567,6 +365,8 @@ theorem IsIntertwining.charpoly_rangeEndo_mul_cokerEndo {V W : Type*}
     have : Module.Free R W := Module.Free.of_submodule_quotient (range T)
     have : Module.Finite R W := Module.Finite.of_submodule_quotient (range T)
     B.charpoly = hf.rangeEndo.charpoly * hf.cokerEndo.charpoly := by
+  have : Module.Free R W := Module.Free.of_submodule_quotient (range T)
+  have : Module.Finite R W := Module.Finite.of_submodule_quotient (range T)
   have hrange : B ∘ₗ (range T).subtype = (range T).subtype ∘ₗ hf.rangeEndo := by
     ext y
     rfl

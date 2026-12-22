@@ -179,9 +179,9 @@ theorem Iso.card_commonNeighbors_eq {V W : Type*} [Fintype V] [Fintype W]
     Fintype.card (H.commonNeighbors (φ x) (φ y)) = Fintype.card (G.commonNeighbors x y) := by
   refine (Fintype.card_congr ?_).symm
   exact
-    { toFun := fun z ↦ ⟨φ z.1, φ.map_adj_iff.mpr z.2.1, φ.map_adj_iff.mpr z.2.2⟩
-      invFun := fun w ↦ ⟨φ.symm w.1, by simpa using φ.symm.map_adj_iff.mpr w.2.1,
-        by simpa using φ.symm.map_adj_iff.mpr w.2.2⟩
+    { toFun := fun z ↦ ⟨φ z.val, φ.map_adj_iff.mpr z.property.1, φ.map_adj_iff.mpr z.property.2⟩
+      invFun := fun w ↦ ⟨φ.symm w.val, by simpa using φ.symm.map_adj_iff.mpr w.property.1,
+        by simpa using φ.symm.map_adj_iff.mpr w.property.2⟩
       left_inv := fun _ ↦ by simp
       right_inv := fun _ ↦ by simp }
 

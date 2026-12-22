@@ -42,6 +42,9 @@ inequality for $C^1$ compactly supported functions and test functions on $(0, R)
   J. Math. Anal. Appl. **442** (2016), 469--484, DOI: 10.1016/j.jmaa.2016.05.004.
 - M. Ruzhansky and D. Suragan, *Hardy Inequalities on Homogeneous Groups*, Progress in
   Mathematics, vol. 327, Birkhäuser/Springer, Cham, 2019, DOI: 10.1007/978-3-030-02895-4.
+* Fritz Gesztesy, Michael M. H. Pang, Jonathan Stanfill, *Logarithmic Refinements of a Power
+  Weighted Hardy--Rellich-Type Inequality*, arXiv:2407.05212 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

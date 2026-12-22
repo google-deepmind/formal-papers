@@ -109,13 +109,13 @@ theorem superPairCoinv_def {N h₁ h₂ : ℕ} (α : Fin N → Bool)
 /-- Total coinversion statistic of a typed-alphabet filling `f : SuperFilling α h`. -/
 def superCoinv {N k : ℕ} {α : Fin N → Bool} {h : Fin k → ℕ}
     (f : SuperFilling α h) : ℕ :=
-  ∑ j₁ : Fin k, ∑ j₂ : Fin k, if j₁ < j₂ then superPairCoinv α (f j₁).1 (f j₂).1 else 0
+  ∑ j₁ : Fin k, ∑ j₂ : Fin k, if j₁ < j₂ then superPairCoinv α (f j₁).val (f j₂).val else 0
 
 /-- Explicit unfolding of `TauCeti.superCoinv`. -/
 theorem superCoinv_def {N k : ℕ} {α : Fin N → Bool} {h : Fin k → ℕ}
     (f : SuperFilling α h) :
     superCoinv f =
-      ∑ j₁ : Fin k, ∑ j₂ : Fin k, if j₁ < j₂ then superPairCoinv α (f j₁).1 (f j₂).1 else 0 :=
+      ∑ j₁ : Fin k, ∑ j₂ : Fin k, if j₁ < j₂ then superPairCoinv α (f j₁).val (f j₂).val else 0 :=
   (rfl)
 
 /-- Total coinversion count vanishes on an empty column profile. -/
@@ -129,14 +129,14 @@ noncomputable def superPoly {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
     (α : Fin N → Bool) (w : Fin N → S) (h : Fin k → ℕ) : S :=
   ∑ f : SuperFilling α h,
     algebraMap ℤ[X] S ((Polynomial.X : ℤ[X]) ^ superCoinv f) *
-      ∏ j : Fin k, ∏ r : Fin (h j), w ((f j).1 r)
+      ∏ j : Fin k, ∏ r : Fin (h j), w ((f j).val r)
 
 /-- Explicit unfolding of `TauCeti.superPoly`. -/
 theorem superPoly_def {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : ℕ}
     (α : Fin N → Bool) (w : Fin N → S) (h : Fin k → ℕ) :
     superPoly α w h = ∑ f : SuperFilling α h,
       algebraMap ℤ[X] S ((Polynomial.X : ℤ[X]) ^ superCoinv f) *
-        ∏ j : Fin k, ∏ r : Fin (h j), w ((f j).1 r) :=
+        ∏ j : Fin k, ∏ r : Fin (h j), w ((f j).val r) :=
   (rfl)
 
 /-- The generating polynomial of an empty column profile is `1`. -/
@@ -223,9 +223,9 @@ private theorem superCol_swapColB {N c : ℕ} {α : Fin N → Bool}
     superRel α (swapColB α a b i) (swapColB α a b j) := by
   dsimp only [swapColB]; split_ifs with hi hj hj
   · exact hb hij
-  · have h1 := hb (show (⟨i.1, by omega⟩ : Fin (c + 1)) < ⟨j.1 + 1, by omega⟩ from
+  · have h1 := hb (show (⟨i.val, by omega⟩ : Fin (c + 1)) < ⟨j.val + 1, by omega⟩ from
       Fin.mk_lt_mk.mpr (by omega))
-    have h2 := swapCut_spec α a b j.2 (not_lt.mp hj)
+    have h2 := swapCut_spec α a b j.isLt (not_lt.mp hj)
     simp only [Fin.eta] at h2
     simp only [superRel] at h1 h2 ⊢; split_ifs at h1 h2 ⊢ <;> omega
   · exact absurd (Nat.lt_trans hij hj) hi
@@ -400,53 +400,53 @@ theorem superPoly_swap_succ {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
     rw [hh']; exact congrArg h (Equiv.swap_apply_of_ne_of_ne h0 h1')
   let mapF (f : SuperFilling α h) : SuperFilling α h' := fun l ↦
     if hl0 : l = j0 then
-      ⟨fun r ↦ swapColA α (f j0).1 (fun r' ↦ (f j1).1 (r'.cast h1.symm))
+      ⟨fun r ↦ swapColA α (f j0).val (fun r' ↦ (f j1).val (r'.cast h1.symm))
           (r.cast (by rw [hl0, hh'0])),
-        fun _ _ hij ↦ superCol_swapColA (f j0).2 (fun _ _ h' ↦ (f j1).2 h') hij⟩
+        fun _ _ hij ↦ superCol_swapColA (f j0).property (fun _ _ h' ↦ (f j1).property h') hij⟩
     else if hl1 : l = j1 then
-      ⟨fun r ↦ swapColB α (f j0).1 (fun r' ↦ (f j1).1 (r'.cast h1.symm))
+      ⟨fun r ↦ swapColB α (f j0).val (fun r' ↦ (f j1).val (r'.cast h1.symm))
           (r.cast (by rw [hl1, hh'1])),
-        fun _ _ hij ↦ superCol_swapColB (f j0).2 (fun _ _ h' ↦ (f j1).2 h') hij⟩
-    else ⟨fun r ↦ (f l).1 (r.cast (hh'o hl0 hl1)), fun _ _ hij ↦ (f l).2 hij⟩
+        fun _ _ hij ↦ superCol_swapColB (f j0).property (fun _ _ h' ↦ (f j1).property h') hij⟩
+    else ⟨fun r ↦ (f l).val (r.cast (hh'o hl0 hl1)), fun _ _ hij ↦ (f l).property hij⟩
   let invF (g : SuperFilling α h') : SuperFilling α h := fun l ↦
     if hl0 : l = j0 then
-      ⟨fun r ↦ swapColB α (fun r' ↦ (g j1).1 (r'.cast hh'1.symm))
-          (fun r' ↦ (g j0).1 (r'.cast hh'0.symm)) (r.cast (by rw [hl0])),
-        fun _ _ hij ↦ superCol_swapColB (a := fun r' : Fin c ↦ (g j1).1 (r'.cast hh'1.symm))
-          (b := fun r' : Fin (c + 1) ↦ (g j0).1 (r'.cast hh'0.symm))
-          (fun _ _ h' ↦ (g j1).2 h') (fun _ _ h' ↦ (g j0).2 h') hij⟩
+      ⟨fun r ↦ swapColB α (fun r' ↦ (g j1).val (r'.cast hh'1.symm))
+          (fun r' ↦ (g j0).val (r'.cast hh'0.symm)) (r.cast (by rw [hl0])),
+        fun _ _ hij ↦ superCol_swapColB (a := fun r' : Fin c ↦ (g j1).val (r'.cast hh'1.symm))
+          (b := fun r' : Fin (c + 1) ↦ (g j0).val (r'.cast hh'0.symm))
+          (fun _ _ h' ↦ (g j1).property h') (fun _ _ h' ↦ (g j0).property h') hij⟩
     else if hl1 : l = j1 then
-      ⟨fun r ↦ swapColA α (fun r' ↦ (g j1).1 (r'.cast hh'1.symm))
-          (fun r' ↦ (g j0).1 (r'.cast hh'0.symm)) (r.cast (by rw [hl1, h1])),
-        fun _ _ hij ↦ superCol_swapColA (a := fun r' : Fin c ↦ (g j1).1 (r'.cast hh'1.symm))
-          (b := fun r' : Fin (c + 1) ↦ (g j0).1 (r'.cast hh'0.symm))
-          (fun _ _ h' ↦ (g j1).2 h') (fun _ _ h' ↦ (g j0).2 h') hij⟩
-    else ⟨fun r ↦ (g l).1 (r.cast (hh'o hl0 hl1).symm), fun _ _ hij ↦ (g l).2 hij⟩
+      ⟨fun r ↦ swapColA α (fun r' ↦ (g j1).val (r'.cast hh'1.symm))
+          (fun r' ↦ (g j0).val (r'.cast hh'0.symm)) (r.cast (by rw [hl1, h1])),
+        fun _ _ hij ↦ superCol_swapColA (a := fun r' : Fin c ↦ (g j1).val (r'.cast hh'1.symm))
+          (b := fun r' : Fin (c + 1) ↦ (g j0).val (r'.cast hh'0.symm))
+          (fun _ _ h' ↦ (g j1).property h') (fun _ _ h' ↦ (g j0).property h') hij⟩
+    else ⟨fun r ↦ (g l).val (r.cast (hh'o hl0 hl1).symm), fun _ _ hij ↦ (g l).property hij⟩
   have hli (f : SuperFilling α h) : invF (mapF f) = f := by
     funext l; apply Subtype.ext; funext r
     by_cases hl0 : l = j0
     · subst hl0; simp only [invF, mapF, ↓reduceDIte, hjne.symm]
-      exact swapColB_swap_invol (fun _ _ h' ↦ (f j1).2 h') r
+      exact swapColB_swap_invol (fun _ _ h' ↦ (f j1).property h') r
     · by_cases hl1 : l = j1
       · subst hl1; simp only [invF, mapF, hl0, ↓reduceDIte]
-        simpa using swapColA_swap_invol (a := (f j0).1)
-          (b := fun r' : Fin (c + 1) ↦ (f j1).1 (r'.cast h1.symm))
-          (fun _ _ h' ↦ (f j1).2 h') (r.cast h1)
+        simpa using swapColA_swap_invol (a := (f j0).val)
+          (b := fun r' : Fin (c + 1) ↦ (f j1).val (r'.cast h1.symm))
+          (fun _ _ h' ↦ (f j1).property h') (r.cast h1)
       · simp [invF, mapF, hl0, hl1]
   have hri (g : SuperFilling α h') : mapF (invF g) = g := by
     funext l; apply Subtype.ext; funext r
     by_cases hl0 : l = j0
     · subst hl0; simp only [invF, mapF, ↓reduceDIte, hjne.symm]
       simpa using swapColA_swap_invol
-        (a := fun r' : Fin c ↦ (g j1).1 (r'.cast hh'1.symm))
-        (b := fun r' : Fin (c + 1) ↦ (g j0).1 (r'.cast hh'0.symm))
-        (fun _ _ h' ↦ (g j0).2 h') (r.cast hh'0)
+        (a := fun r' : Fin c ↦ (g j1).val (r'.cast hh'1.symm))
+        (b := fun r' : Fin (c + 1) ↦ (g j0).val (r'.cast hh'0.symm))
+        (fun _ _ h' ↦ (g j0).property h') (r.cast hh'0)
     · by_cases hl1 : l = j1
       · subst hl1; simp only [invF, mapF, hl0, ↓reduceDIte]
         simpa using swapColB_swap_invol
-          (a := fun r' : Fin c ↦ (g j1).1 (r'.cast hh'1.symm))
-          (b := fun r' : Fin (c + 1) ↦ (g j0).1 (r'.cast hh'0.symm))
-          (fun _ _ h' ↦ (g j0).2 h') (r.cast hh'1)
+          (a := fun r' : Fin c ↦ (g j1).val (r'.cast hh'1.symm))
+          (b := fun r' : Fin (c + 1) ↦ (g j0).val (r'.cast hh'0.symm))
+          (fun _ _ h' ↦ (g j0).property h') (r.cast hh'1)
       · simp [invF, mapF, hl0, hl1]
   refine sum_bij (fun f _ ↦ mapF f) (fun _ _ ↦ mem_univ _)
     (fun f₁ _ f₂ _ e ↦ by rw [← hli f₁, ← hli f₂, e]) (fun g _ ↦ ⟨invF g, mem_univ _, hri g⟩)
@@ -463,7 +463,7 @@ theorem superPoly_swap_succ {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
     subst e₁; rfl
   have hprod_cast {n₁ n₂ : ℕ} (e : n₁ = n₂) (u : Fin n₂ → Fin N) :
       (∏ r : Fin n₁, w (u (r.cast e))) = ∏ r : Fin n₂, w (u r) := by subst e; rfl
-  let a := (f j0).1; let b : Fin (c + 1) → Fin N := fun r' ↦ (f j1).1 (r'.cast h1.symm)
+  let a := (f j0).val; let b : Fin (c + 1) → Fin N := fun r' ↦ (f j1).val (r'.cast h1.symm)
   have hcoinv : superCoinv f = superCoinv (mapF f) := by
     have hsplit (F : Fin k → Fin k → ℕ) :
         (∑ l₁ : Fin k, ∑ l₂ : Fin k, if l₁ < l₂ then F l₁ l₂ else 0) =
@@ -473,8 +473,8 @@ theorem superPoly_swap_succ {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
           if l₁ < l₂ then F l₁ l₂ else 0 := by
       have hno (l : Fin k) (h0 : l ≠ j0) (h1' : l ≠ j1) :
           (l < j0 ↔ l < j1) ∧ (j0 < l ↔ j1 < l) := by
-        have : l.1 ≠ j := fun e ↦ h0 (Fin.ext e)
-        have : l.1 ≠ j + 1 := fun e ↦ h1' (Fin.ext e)
+        have : l.val ≠ j := fun e ↦ h0 (Fin.ext e)
+        have : l.val ≠ j + 1 := fun e ↦ h1' (Fin.ext e)
         exact ⟨by simp only [Fin.lt_def]; dsimp [j0, j1]; omega,
           by simp only [Fin.lt_def]; dsimp [j0, j1]; omega⟩
       rw [← add_sum_erase _ _ (mem_univ j0),
@@ -497,51 +497,51 @@ theorem superPoly_swap_succ {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
         simp only [hlt]; by_cases hlj : j1 < l <;> simp [hlj]
       omega
     dsimp only [superCoinv]; rw [hsplit, hsplit]
-    have heq_self : superPairCoinv α (f j0).1 (f j1).1 =
-        superPairCoinv α (mapF f j0).1 (mapF f j1).1 := by
+    have heq_self : superPairCoinv α (f j0).val (f j1).val =
+        superPairCoinv α (mapF f j0).val (mapF f j1).val := by
       simp only [mapF, ↓reduceDIte, hjne.symm]
-      rw [hcast_cp hh'0 hh'1, superPairCoinv_swap_self (fun _ _ h' ↦ (f j1).2 h'),
-        hcast_cp_r h1.symm (f j0).1 (f j1).1]
+      rw [hcast_cp hh'0 hh'1, superPairCoinv_swap_self (fun _ _ h' ↦ (f j1).property h'),
+        hcast_cp_r h1.symm (f j0).val (f j1).val]
     have heq_L : ∑ l ∈ (univ.erase j0).erase j1, (if l < j0 then
-          superPairCoinv α (f l).1 (f j0).1 + superPairCoinv α (f l).1 (f j1).1 else 0) =
+          superPairCoinv α (f l).val (f j0).val + superPairCoinv α (f l).val (f j1).val else 0) =
         ∑ l ∈ (univ.erase j0).erase j1, (if l < j0 then
-          superPairCoinv α (mapF f l).1 (mapF f j0).1 +
-            superPairCoinv α (mapF f l).1 (mapF f j1).1 else 0) :=
+          superPairCoinv α (mapF f l).val (mapF f j0).val +
+            superPairCoinv α (mapF f l).val (mapF f j1).val else 0) :=
       sum_congr rfl fun l hl ↦ by
         have h0 := (mem_erase.mp (mem_erase.mp hl).2).1; have h1' := (mem_erase.mp hl).1
         simp only [mapF, h0, h1', ↓reduceDIte, hjne.symm]
         rw [hcast_cp (hh'o h0 h1') hh'0, hcast_cp (hh'o h0 h1') hh'1,
-          superPairCoinv_swap_left (f l).1, hcast_cp_r h1.symm (f l).1 (f j1).1]
+          superPairCoinv_swap_left (f l).val, hcast_cp_r h1.symm (f l).val (f j1).val]
     have heq_R : ∑ l ∈ (univ.erase j0).erase j1, (if j1 < l then
-          superPairCoinv α (f j0).1 (f l).1 + superPairCoinv α (f j1).1 (f l).1 else 0) =
+          superPairCoinv α (f j0).val (f l).val + superPairCoinv α (f j1).val (f l).val else 0) =
         ∑ l ∈ (univ.erase j0).erase j1, (if j1 < l then
-          superPairCoinv α (mapF f j0).1 (mapF f l).1 +
-            superPairCoinv α (mapF f j1).1 (mapF f l).1 else 0) :=
+          superPairCoinv α (mapF f j0).val (mapF f l).val +
+            superPairCoinv α (mapF f j1).val (mapF f l).val else 0) :=
       sum_congr rfl fun l hl ↦ by
         have h0 := (mem_erase.mp (mem_erase.mp hl).2).1; have h1' := (mem_erase.mp hl).1
         simp only [mapF, h0, h1', ↓reduceDIte, hjne.symm]
         rw [hcast_cp hh'0 (hh'o h0 h1'), hcast_cp hh'1 (hh'o h0 h1'),
-          superPairCoinv_swap_right (f j0).2 (fun _ _ h' ↦ (f j1).2 h') (f l).1,
-          hcast_cp_l h1.symm (f j1).1 (f l).1]
+          superPairCoinv_swap_right (f j0).property (fun _ _ h' ↦ (f j1).property h') (f l).val,
+          hcast_cp_l h1.symm (f j1).val (f l).val]
     have heq_O : ∑ l₁ ∈ (univ.erase j0).erase j1, ∑ l₂ ∈ (univ.erase j0).erase j1,
-          (if l₁ < l₂ then superPairCoinv α (f l₁).1 (f l₂).1 else 0) =
+          (if l₁ < l₂ then superPairCoinv α (f l₁).val (f l₂).val else 0) =
         ∑ l₁ ∈ (univ.erase j0).erase j1, ∑ l₂ ∈ (univ.erase j0).erase j1,
-          (if l₁ < l₂ then superPairCoinv α (mapF f l₁).1 (mapF f l₂).1 else 0) :=
+          (if l₁ < l₂ then superPairCoinv α (mapF f l₁).val (mapF f l₂).val else 0) :=
       sum_congr rfl fun l₁ hl₁ ↦ sum_congr rfl fun l₂ hl₂ ↦ by
         have h10 := (mem_erase.mp (mem_erase.mp hl₁).2).1; have h11 := (mem_erase.mp hl₁).1
         have h20 := (mem_erase.mp (mem_erase.mp hl₂).2).1; have h21 := (mem_erase.mp hl₂).1
         simp only [mapF, h10, h11, h20, h21, ↓reduceDIte]
         rw [hcast_cp (hh'o h10 h11) (hh'o h20 h21)]
     rw [heq_self, heq_L, heq_R, heq_O]
-  have hmon : (∏ l : Fin k, ∏ r : Fin (h l), w ((f l).1 r)) =
-      ∏ l : Fin k, ∏ r : Fin (h' l), w ((mapF f l).1 r) := by
+  have hmon : (∏ l : Fin k, ∏ r : Fin (h l), w ((f l).val r)) =
+      ∏ l : Fin k, ∏ r : Fin (h' l), w ((mapF f l).val r) := by
     rw [← mul_prod_erase _ _ (mem_univ j0),
       ← mul_prod_erase _ _ (mem_erase.mpr ⟨hjne.symm, mem_univ j1⟩),
       ← mul_prod_erase _ _ (mem_univ j0),
       ← mul_prod_erase _ _ (mem_erase.mpr ⟨hjne.symm, mem_univ j1⟩), ← mul_assoc, ← mul_assoc]
     congr 1
     · simp only [mapF, ↓reduceDIte, hjne.symm]
-      rw [hprod_cast hh'0, hprod_cast hh'1, ← hprod_cast h1.symm (f j1).1,
+      rw [hprod_cast hh'0, hprod_cast hh'1, ← hprod_cast h1.symm (f j1).val,
         Fin.prod_univ_castSucc (fun r : Fin (c + 1) ↦ w (b r)),
         Fin.prod_univ_castSucc (fun r : Fin (c + 1) ↦ w (swapColA α a b r))]
       have hlast : swapColA α a b (Fin.last c) = b (Fin.last c) := by
@@ -562,7 +562,7 @@ theorem superPoly_swap_succ {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N k : �
       · rw [dite_eq_right hr, ite_eq_right hr, mul_comm]
     · refine prod_congr rfl fun l hl ↦ ?_
       have h0 := (mem_erase.mp (mem_erase.mp hl).2).1; have h1' := (mem_erase.mp hl).1
-      simp only [mapF, h0, h1', ↓reduceDIte]; exact (hprod_cast (hh'o h0 h1') (f l).1).symm
+      simp only [mapF, h0, h1', ↓reduceDIte]; exact (hprod_cast (hh'o h0 h1') (f l).val).symm
   rw [hcoinv, hmon]
 
 /-- Decreasing a subset `T` of columns of a monotone profile `h` by `1` produces a `superPoly`
@@ -660,25 +660,26 @@ theorem superPoly_sort_step_mono {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N 
       have hex : ∃ j : ℕ, ∃ hj : j + 1 < k, h ⟨j, by omega⟩ = h ⟨j + 1, hj⟩ ∧
           (⟨j, by omega⟩ : Fin k) ∉ T ∧ (⟨j + 1, hj⟩ : Fin k) ∈ T := by
         obtain ⟨⟨u, v⟩, huv⟩ := hne; rcases (mem_filter.mp huv).2 with ⟨huv', heq, huT, hvT⟩
-        have huv_lt : u.1 < v.1 := huv'; have hv_lt : v.1 < k := v.2
-        obtain ⟨j, hj1, hj2, hju, hjv⟩ : ∃ j, u.1 ≤ j ∧ ∃ hj2 : j + 1 ≤ v.1,
+        have huv_lt : u.val < v.val := huv'; have hv_lt : v.val < k := v.isLt
+        obtain ⟨j, hj1, hj2, hju, hjv⟩ : ∃ j, u.val ≤ j ∧ ∃ hj2 : j + 1 ≤ v.val,
             (⟨j, by omega⟩ : Fin k) ∉ T ∧ (⟨j + 1, by omega⟩ : Fin k) ∈ T := by
-          suffices ∀ d : ℕ, ∀ a b : Fin k, b.1 - a.1 = d → a < b → a ∉ T → b ∈ T →
-              ∃ j, a.1 ≤ j ∧ ∃ hj2 : j + 1 ≤ b.1,
-                (⟨j, by have := b.2; omega⟩ : Fin k) ∉ T ∧
-                  (⟨j + 1, by have := b.2; omega⟩ : Fin k) ∈ T from
-            this (v.1 - u.1) u v rfl huv' huT hvT
+          suffices ∀ d : ℕ, ∀ a b : Fin k, b.val - a.val = d → a < b → a ∉ T → b ∈ T →
+              ∃ j, a.val ≤ j ∧ ∃ hj2 : j + 1 ≤ b.val,
+                (⟨j, by have := b.isLt; omega⟩ : Fin k) ∉ T ∧
+                  (⟨j + 1, by have := b.isLt; omega⟩ : Fin k) ∈ T from
+            this (v.val - u.val) u v rfl huv' huT hvT
           intro d; induction d with
           | zero => intro a b hd hab _ _; exact absurd hab (Fin.not_lt.mpr (by omega))
           | succ d ihd =>
             intro a b hd hab haT hbT
-            have ha_lt : a.1 < k := a.2; have hb_lt : b.1 < k := b.2; have habv : a.1 < b.1 := hab
+            have ha_lt : a.val < k := a.isLt; have hb_lt : b.val < k :=
+                b.isLt; have habv : a.val < b.val := hab
             by_cases hd0 : d = 0
-            · have hb_eq : b = ⟨a.1 + 1, by omega⟩ := Fin.ext (show b.1 = a.1 + 1 by omega)
-              exact ⟨a.1, le_rfl, by omega, haT, hb_eq ▸ hbT⟩
-            · let mid : Fin k := ⟨a.1 + 1, by omega⟩
+            · have hb_eq : b = ⟨a.val + 1, by omega⟩ := Fin.ext (show b.val = a.val + 1 by omega)
+              exact ⟨a.val, le_rfl, by omega, haT, hb_eq ▸ hbT⟩
+            · let mid : Fin k := ⟨a.val + 1, by omega⟩
               by_cases hmid : mid ∈ T
-              · exact ⟨a.1, le_rfl, by omega, haT, hmid⟩
+              · exact ⟨a.val, le_rfl, by omega, haT, hmid⟩
               · obtain ⟨j, h1, h2, h3, h4⟩ := ihd mid b (by dsimp [mid]; omega)
                   (Fin.lt_def.mpr (by dsimp [mid]; omega)) hmid hbT
                 exact ⟨j, by dsimp [mid] at h1; omega, h2, h3, h4⟩
@@ -714,7 +715,7 @@ theorem superPoly_sort_step_mono {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N 
         have hmap_in : ∀ p ∈ B, (τ p.1, τ p.2) ∈ A.erase (j0, j1) := fun ⟨p1, p2⟩ hp ↦ by
           rcases (mem_filter.mp hp).2 with ⟨h12, heq12, h1T', h2T'⟩
           rw [hT'_mem] at h1T' h2T'
-          have h12v : p1.1 < p2.1 := h12
+          have h12v : p1.val < p2.val := h12
           have hne_pair : ¬(p1 = j0 ∧ p2 = j1) := fun ⟨e1, e2⟩ ↦ by
             subst e1; subst e2; dsimp only [τ] at h1T'
             rw [Equiv.swap_apply_left] at h1T'; exact h1T' hj1T
@@ -723,7 +724,7 @@ theorem superPoly_sort_step_mono {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N 
             · subst hp10; have h2n1 : p2 ≠ j1 := fun e ↦ hne_pair ⟨rfl, e⟩
               rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne
                 (fun e ↦ by subst e; exact lt_irrefl _ h12v) h2n1]
-              have : p2.1 ≠ j + 1 := fun e ↦ h2n1 (Fin.ext e)
+              have : p2.val ≠ j + 1 := fun e ↦ h2n1 (Fin.ext e)
               exact Fin.lt_def.mpr (by dsimp [j0, j1] at *; omega)
             · by_cases hp11 : p1 = j1
               · subst hp11; rw [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne
@@ -736,7 +737,7 @@ theorem superPoly_sort_step_mono {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N 
                   exact Fin.lt_def.mpr (by dsimp [j0, j1] at *; omega)
                 · by_cases hp21 : p2 = j1
                   · subst hp21; rw [Equiv.swap_apply_right]
-                    have : p1.1 ≠ j := fun e ↦ hp10 (Fin.ext e)
+                    have : p1.val ≠ j := fun e ↦ hp10 (Fin.ext e)
                     exact Fin.lt_def.mpr (by dsimp [j0, j1] at *; omega)
                   · rw [Equiv.swap_apply_of_ne_of_ne hp20 hp21]; exact h12
           exact mem_erase.mpr ⟨fun e ↦ by
@@ -803,20 +804,20 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
     (congrArg w' (Fin.ext rfl : v = (⟨v, hv⟩ : Fin N).castSucc.castSucc)).trans
       (by dsimp only [w']; rw [Fin.snoc_castSucc, Fin.snoc_castSucc])
   let hasTop (f : SuperFilling α' h) : Prop :=
-    ∃ j : Fin k, ∃ hj : 0 < h j, N ≤ ((f j).1 ⟨h j - 1, by omega⟩ : ℕ)
+    ∃ j : Fin k, ∃ hj : 0 < h j, N ≤ ((f j).val ⟨h j - 1, by omega⟩ : ℕ)
   have hno_top_all {f : SuperFilling α' h} (hf : ¬ hasTop f) (j : Fin k) (r : Fin (h j)) :
-      ((f j).1 r : ℕ) < N := by
-    by_contra hge; push Not at hge; have hr := r.2
-    have hle : ((f j).1 r : ℕ) ≤ ((f j).1 ⟨h j - 1, by omega⟩ : ℕ) :=
-      superCol_mono (f j).2 (Fin.le_def.mpr (by dsimp; omega))
+      ((f j).val r : ℕ) < N := by
+    by_contra hge; push Not at hge; have hr := r.isLt
+    have hle : ((f j).val r : ℕ) ≤ ((f j).val ⟨h j - 1, by omega⟩ : ℕ) :=
+      superCol_mono (f j).property (Fin.le_def.mpr (by dsimp; omega))
     exact hf ⟨j, by omega, hge.trans hle⟩
   classical
   rw [superPoly, ← sum_filter_add_sum_filter_not univ hasTop]
   have hcancel : ∑ f ∈ univ.filter hasTop,
       algebraMap ℤ[X] S ((Polynomial.X : ℤ[X]) ^ superCoinv f) *
-        ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).1 r) = 0 := by
+        ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).val r) = 0 := by
     let cands (f : SuperFilling α' h) : Finset (Fin k) :=
-      univ.filter fun j ↦ ∃ hj : 0 < h j, N ≤ ((f j).1 ⟨h j - 1, by omega⟩ : ℕ)
+      univ.filter fun j ↦ ∃ hj : 0 < h j, N ≤ ((f j).val ⟨h j - 1, by omega⟩ : ℕ)
     have hcands_ne {f : SuperFilling α' h} (hf : hasTop f) : (cands f).Nonempty := by
       rcases hf with ⟨j, hj, hN⟩; exact ⟨j, mem_filter.mpr ⟨mem_univ _, hj, hN⟩⟩
     let flipVal (v : Fin (N + 2)) : Fin (N + 2) := if v = topW then topS else topW
@@ -829,26 +830,26 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
       rcases htop_cases hv with rfl | rfl <;> simp [flipVal, htop_ne, hrel_right]
     let flipF (f : SuperFilling α' h) (hf : hasTop f) : SuperFilling α' h := fun j ↦
       if hjc : j = (cands f).max' (hcands_ne hf) then
-        ⟨fun r ↦ if (r : ℕ) = h j - 1 then flipVal ((f j).1 r) else (f j).1 r,
+        ⟨fun r ↦ if (r : ℕ) = h j - 1 then flipVal ((f j).val r) else (f j).val r,
          fun r₁ r₂ hr ↦ by
            dsimp only
            rw [ite_eq_right (show (r₁ : ℕ) ≠ h j - 1 by omega)]
            by_cases hr2 : (r₂ : ℕ) = h j - 1
            · rw [ite_eq_left hr2]
              have hm := (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2
-             have htop2 : N ≤ ((f j).1 r₂ : ℕ) := by
+             have htop2 : N ≤ ((f j).val r₂ : ℕ) := by
                cases hjc; have hpos := hm.1
                have : r₂ = ⟨h ((cands f).max' (hcands_ne hf)) - 1, by omega⟩ := Fin.ext hr2
                rw [this]; exact hm.2
-             exact (hflip_rel htop2 _).mpr ((f j).2 hr)
-           · rw [ite_eq_right hr2]; exact (f j).2 hr⟩
+             exact (hflip_rel htop2 _).mpr ((f j).property hr)
+           · rw [ite_eq_right hr2]; exact (f j).property hr⟩
       else f j
     have hflipF_at (f : SuperFilling α' h) (hf : hasTop f)
         (r : Fin (h ((cands f).max' (hcands_ne hf)))) :
-        (flipF f hf ((cands f).max' (hcands_ne hf))).1 r =
+        (flipF f hf ((cands f).max' (hcands_ne hf))).val r =
           if (r : ℕ) = h ((cands f).max' (hcands_ne hf)) - 1 then
-            flipVal ((f ((cands f).max' (hcands_ne hf))).1 r)
-          else (f ((cands f).max' (hcands_ne hf))).1 r := by
+            flipVal ((f ((cands f).max' (hcands_ne hf))).val r)
+          else (f ((cands f).max' (hcands_ne hf))).val r := by
       dsimp only [flipF]; rw [dite_eq_left rfl]
     have hflipF_ne (f : SuperFilling α' h) (hf : hasTop f) {j : Fin k}
         (hj : j ≠ (cands f).max' (hcands_ne hf)) : flipF f hf j = f j := by
@@ -873,10 +874,10 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
       by_cases hjc : j = (cands f).max' (hcands_ne hf)
       · subst hjc
         have hm := (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2
-        have hstep1 : (flipF (flipF f hf) (hhas_flip f hf) ((cands f).max' (hcands_ne hf))).1 r =
+        have hstep1 : (flipF (flipF f hf) (hhas_flip f hf) ((cands f).max' (hcands_ne hf))).val r =
             if (r : ℕ) = h ((cands f).max' (hcands_ne hf)) - 1 then
-              flipVal ((flipF f hf ((cands f).max' (hcands_ne hf))).1 r)
-            else (flipF f hf ((cands f).max' (hcands_ne hf))).1 r := by
+              flipVal ((flipF f hf ((cands f).max' (hcands_ne hf))).val r)
+            else (flipF f hf ((cands f).max' (hcands_ne hf))).val r := by
           dsimp only [flipF]; rw [dite_eq_left (hmax_flip f hf).symm]
         rw [hstep1, hflipF_at f hf]
         by_cases hr : (r : ℕ) = h ((cands f).max' (hcands_ne hf)) - 1
@@ -889,15 +890,15 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
         superCoinv (flipF f hf) = superCoinv f := by
       set c := (cands f).max' (hcands_ne hf) with hc_def
       have hpos : 0 < h c := (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2.1
-      have hNc : N ≤ ((f c).1 ⟨h c - 1, by omega⟩ : ℕ) :=
+      have hNc : N ≤ ((f c).val ⟨h c - 1, by omega⟩ : ℕ) :=
         (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2.2
       have hflipF_c (r : Fin (h c)) :
-          (flipF f hf c).1 r = if (r : ℕ) = h c - 1 then flipVal ((f c).1 r) else (f c).1 r :=
+          (flipF f hf c).val r = if (r : ℕ) = h c - 1 then flipVal ((f c).val r) else (f c).val r :=
         hflipF_at f hf r
-      have hgt_lt {j : Fin k} (hj : c < j) (r : Fin (h j)) : ((f j).1 r : ℕ) < N := by
-        by_contra hge; push Not at hge; have hr := r.2
-        have hle : ((f j).1 r : ℕ) ≤ ((f j).1 ⟨h j - 1, by omega⟩ : ℕ) :=
-          superCol_mono (f j).2 (Fin.le_def.mpr (by dsimp; omega))
+      have hgt_lt {j : Fin k} (hj : c < j) (r : Fin (h j)) : ((f j).val r : ℕ) < N := by
+        by_contra hge; push Not at hge; have hr := r.isLt
+        have hle : ((f j).val r : ℕ) ≤ ((f j).val ⟨h j - 1, by omega⟩ : ℕ) :=
+          superCol_mono (f j).property (Fin.le_def.mpr (by dsimp; omega))
         exact not_lt.mpr ((cands f).le_max' j
           (mem_filter.mpr ⟨mem_univ _, by omega, hge.trans hle⟩)) hj
       refine sum_congr rfl fun j₁ _ ↦ sum_congr rfl fun j₂ _ ↦ ?_
@@ -940,11 +941,11 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
           · rw [hflipF_ne f hf h1c, hflipF_ne f hf h2c]
       · rfl
     have hmon_flip (f : SuperFilling α' h) (hf : hasTop f) :
-        (∏ j : Fin k, ∏ r : Fin (h j), w' ((flipF f hf j).1 r)) =
-          -(∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).1 r)) := by
+        (∏ j : Fin k, ∏ r : Fin (h j), w' ((flipF f hf j).val r)) =
+          -(∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).val r)) := by
       set c := (cands f).max' (hcands_ne hf) with hc_def
       have hpos : 0 < h c := (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2.1
-      have hNc : N ≤ ((f c).1 ⟨h c - 1, by omega⟩ : ℕ) :=
+      have hNc : N ≤ ((f c).val ⟨h c - 1, by omega⟩ : ℕ) :=
         (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2.2
       rw [← mul_prod_erase univ _ (mem_univ c), ← mul_prod_erase univ _ (mem_univ c), ← neg_mul]
       congr 1
@@ -954,9 +955,9 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
         congr 1
         · rw [hflipF_at f hf rlast, ite_eq_left rfl]
           rcases htop_cases hNc with he | he
-          · change w' (flipVal ((f c).1 rlast)) = -w' ((f c).1 rlast)
+          · change w' (flipVal ((f c).val rlast)) = -w' ((f c).val rlast)
             rw [he]; simp [flipVal, hwW, hwS]
-          · change w' (flipVal ((f c).1 rlast)) = -w' ((f c).1 rlast)
+          · change w' (flipVal ((f c).val rlast)) = -w' ((f c).val rlast)
             rw [he]; simp [flipVal, htop_ne, hwW, hwS]
         · refine prod_congr rfl fun r hr ↦ ?_
           have hne : (r : ℕ) ≠ h c - 1 := fun e ↦ (mem_erase.mp hr).1 (Fin.ext e)
@@ -965,26 +966,26 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
     let isTopW (f : SuperFilling α' h) : Prop :=
       ∃ hf : hasTop f,
         let c := (cands f).max' (hcands_ne hf)
-        (f c).1 ⟨h c - 1, by
+        (f c).val ⟨h c - 1, by
           have hpos : 0 < h c := (mem_filter.mp ((cands f).max'_mem (hcands_ne hf))).2.1
           omega⟩ = topW
     have htop_val_eq {f : SuperFilling α' h} (hf : hasTop f) (c₁ c₂ : Fin k) (heq : c₁ = c₂)
         (h₁ : h c₁ - 1 < h c₁) (h₂ : h c₂ - 1 < h c₂) :
-        (f c₁).1 ⟨h c₁ - 1, h₁⟩ = (f c₂).1 ⟨h c₂ - 1, h₂⟩ := by subst heq; rfl
+        (f c₁).val ⟨h c₁ - 1, h₁⟩ = (f c₂).val ⟨h c₂ - 1, h₂⟩ := by subst heq; rfl
     rw [← sum_filter_add_sum_filter_not (univ.filter hasTop) isTopW]
     have hmatch : ∑ f ∈ (univ.filter hasTop).filter (fun f ↦ ¬ isTopW f),
         algebraMap ℤ[X] S ((Polynomial.X : ℤ[X]) ^ superCoinv f) *
-          ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).1 r) =
+          ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).val r) =
         -(∑ f ∈ (univ.filter hasTop).filter isTopW,
           algebraMap ℤ[X] S ((Polynomial.X : ℤ[X]) ^ superCoinv f) *
-            ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).1 r)) := by
+            ∏ j : Fin k, ∏ r : Fin (h j), w' ((f j).val r)) := by
       rw [← sum_neg_distrib]
       refine (sum_bij (fun f hf ↦ flipF f (mem_filter.mp (mem_filter.mp hf).1).2)
         (fun f hf ↦ ?_) (fun f₁ h₁ f₂ h₂ e ↦ ?_) (fun g hg ↦ ?_) (fun f hf ↦ ?_)).symm
       · have hft := (mem_filter.mp (mem_filter.mp hf).1).2
         refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hhas_flip f hft⟩, fun ⟨_, hW⟩ ↦ ?_⟩
         rcases (mem_filter.mp hf).2 with ⟨_, hW0⟩
-        have hW' : (flipF f hft ((cands f).max' (hcands_ne hft))).1
+        have hW' : (flipF f hft ((cands f).max' (hcands_ne hft))).val
             ⟨h ((cands f).max' (hcands_ne hft)) - 1, by
               have hpos : 0 < h ((cands f).max' (hcands_ne hft)) :=
                 (mem_filter.mp ((cands f).max'_mem (hcands_ne hft))).2.1; omega⟩ = topW :=
@@ -995,17 +996,17 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
         have h2 := (mem_filter.mp (mem_filter.mp h₂).1).2
         have he : (⟨flipF f₁ h1, hhas_flip f₁ h1⟩ : {g // hasTop g}) =
             ⟨flipF f₂ h2, hhas_flip f₂ h2⟩ := Subtype.ext e
-        have := congrArg (fun p : {g // hasTop g} ↦ flipF p.1 p.2) he
+        have := congrArg (fun p : {g // hasTop g} ↦ flipF p.val p.property) he
         simpa only [hinvol] using this
       · have hgt := (mem_filter.mp (mem_filter.mp hg).1).2
         refine ⟨flipF g hgt, mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hhas_flip g hgt⟩,
           ⟨hhas_flip g hgt, ?_⟩⟩, hinvol g hgt⟩
-        have hnotW : (g ((cands g).max' (hcands_ne hgt))).1
+        have hnotW : (g ((cands g).max' (hcands_ne hgt))).val
             ⟨h ((cands g).max' (hcands_ne hgt)) - 1, by
               have hpos : 0 < h ((cands g).max' (hcands_ne hgt)) :=
                 (mem_filter.mp ((cands g).max'_mem (hcands_ne hgt))).2.1; omega⟩ ≠ topW :=
           fun hW ↦ (mem_filter.mp hg).2 ⟨hgt, hW⟩
-        have hW' : (flipF g hgt ((cands g).max' (hcands_ne hgt))).1
+        have hW' : (flipF g hgt ((cands g).max' (hcands_ne hgt))).val
             ⟨h ((cands g).max' (hcands_ne hgt)) - 1, by
               have hpos : 0 < h ((cands g).max' (hcands_ne hgt)) :=
                 (mem_filter.mp ((cands g).max'_mem (hcands_ne hgt))).2.1; omega⟩ = topW := by
@@ -1015,20 +1016,20 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
         rw [hcoinv_flip f hft, hmon_flip f hft, mul_neg]
     rw [hmatch, add_neg_cancel]
   rw [hcancel, zero_add]
-  refine sum_bij (fun f hf j ↦ ⟨fun r ↦ ⟨((f j).1 r : ℕ), hno_top_all (mem_filter.mp hf).2 j r⟩,
+  refine sum_bij (fun f hf j ↦ ⟨fun r ↦ ⟨((f j).val r : ℕ), hno_top_all (mem_filter.mp hf).2 j r⟩,
       fun r₁ r₂ hr ↦ by
-        have hrel := (f j).2 hr
+        have hrel := (f j).property hr
         rw [superRel, hα'_lt (hno_top_all (mem_filter.mp hf).2 j r₁)] at hrel
         exact hrel⟩)
     (fun _ _ ↦ mem_univ _)
     (fun f₁ _ f₂ _ e ↦ funext fun j ↦ Subtype.ext <| funext fun r ↦ by
       have he := congrArg Fin.val (congrFun (congrArg Subtype.val (congrFun e j)) r)
       exact Fin.ext he)
-    (fun g _ ↦ ⟨fun j ↦ ⟨fun r ↦ ((g j).1 r).castSucc.castSucc, fun r₁ r₂ hr ↦ by
-        have hrel := (g j).2 hr
+    (fun g _ ↦ ⟨fun j ↦ ⟨fun r ↦ ((g j).val r).castSucc.castSucc, fun r₁ r₂ hr ↦ by
+        have hrel := (g j).property hr
         simpa [superRel, α', Fin.snoc_castSucc] using hrel⟩,
       mem_filter.mpr ⟨mem_univ _, fun ⟨j, _, hN⟩ ↦ by
-        have := ((g j).1 ⟨h j - 1, by omega⟩).2; simp only [Fin.val_castSucc] at hN; omega⟩,
+        have := ((g j).val ⟨h j - 1, by omega⟩).isLt; simp only [Fin.val_castSucc] at hN; omega⟩,
       funext fun j ↦ Subtype.ext <| funext fun r ↦ Fin.ext rfl⟩)
     (fun f hf ↦ ?_)
   congr 1
@@ -1053,8 +1054,8 @@ theorem superPoly_cancel_top_pair {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N
 theorem superPoly_pad_zero {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N r k : ℕ}
     (α : Fin N → Bool) (w : Fin N → S) {h : Fin (r + k) → ℕ}
     (hzero : ∀ j : Fin (r + k), (j : ℕ) < r → h j = 0) :
-    superPoly α w h = superPoly α w (fun j : Fin k ↦ h ⟨r + j.1, by omega⟩) := by
-  let emb : Fin k → Fin (r + k) := fun j ↦ ⟨r + j.1, by omega⟩
+    superPoly α w h = superPoly α w (fun j : Fin k ↦ h ⟨r + j.val, by omega⟩) := by
+  let emb : Fin k → Fin (r + k) := fun j ↦ ⟨r + j.val, by omega⟩
   have hemb_inj : Function.Injective emb := fun _ _ e ↦ Fin.ext (by
     have := congrArg Fin.val e; dsimp [emb] at this; omega)
   have hemb_lt {j₁ j₂ : Fin k} : emb j₁ < emb j₂ ↔ j₁ < j₂ := by
@@ -1063,19 +1064,19 @@ theorem superPoly_pad_zero {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N r k : 
     (fun f₁ _ f₂ _ e ↦ funext fun j ↦ by
       by_cases hj : (j : ℕ) < r
       · exact Subtype.ext <| funext fun i ↦ Fin.elim0 (i.cast (hzero j hj))
-      · have hj' : emb ⟨j.1 - r, by omega⟩ = j := Fin.ext (by dsimp [emb]; omega)
-        rw [← hj']; exact congrFun e ⟨j.1 - r, by omega⟩)
+      · have hj' : emb ⟨j.val - r, by omega⟩ = j := Fin.ext (by dsimp [emb]; omega)
+        rw [← hj']; exact congrFun e ⟨j.val - r, by omega⟩)
     (fun g _ ↦ ⟨fun j ↦ if hj : (j : ℕ) < r then
         ⟨fun i ↦ Fin.elim0 (i.cast (hzero j hj)), fun i ↦ Fin.elim0 (i.cast (hzero j hj))⟩
-      else ⟨fun i ↦ (g ⟨j.1 - r, by omega⟩).1 (i.cast (congrArg h
+      else ⟨fun i ↦ (g ⟨j.val - r, by omega⟩).val (i.cast (congrArg h
             (Fin.ext (by dsimp [emb]; omega)))),
-          fun _ _ hij ↦ (g ⟨j.1 - r, by omega⟩).2 hij⟩,
+          fun _ _ hij ↦ (g ⟨j.val - r, by omega⟩).property hij⟩,
       mem_univ _, funext fun j ↦ Subtype.ext <| funext fun i ↦ by
         dsimp only; rw [dite_eq_right (by dsimp [emb]; omega)]
-        have hj : (⟨(emb j).1 - r, by dsimp [emb]; omega⟩ : Fin k) = j :=
+        have hj : (⟨(emb j).val - r, by dsimp [emb]; omega⟩ : Fin k) = j :=
           Fin.ext (by dsimp [emb]; omega)
         have hval (j' : Fin k) (e : j' = j) (hc : h (emb j) = h (emb j')) :
-            (g j').1 (i.cast hc) = (g j).1 i := by subst e; rfl
+            (g j').val (i.cast hc) = (g j).val i := by subst e; rfl
         exact hval _ hj _⟩)
     (fun f _ ↦ ?_)
   have hpc0 {h₁ h₂ : ℕ} (a : Fin h₁ → Fin N) (b : Fin h₂ → Fin N) (h0 : h₁ = 0 ∨ h₂ = 0) :
@@ -1090,15 +1091,15 @@ theorem superPoly_pad_zero {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N r k : 
       · rw [sum_image fun _ _ _ _ e ↦ hemb_inj e]
         exact sum_congr rfl fun j₂ _ ↦ by simp only [hemb_lt]
       · intro j₂ _ hj2
-        have hlt : j₂.1 < r := by
-          by_contra hge; exact hj2 (mem_image.mpr ⟨⟨j₂.1 - r, by omega⟩, mem_univ _,
+        have hlt : j₂.val < r := by
+          by_contra hge; exact hj2 (mem_image.mpr ⟨⟨j₂.val - r, by omega⟩, mem_univ _,
             Fin.ext (by dsimp [emb]; omega)⟩)
         split_ifs
         · exact hpc0 _ _ (Or.inr (hzero j₂ hlt))
         · rfl
     · intro j₁ _ hj1
-      have hlt : j₁.1 < r := by
-        by_contra hge; exact hj1 (mem_image.mpr ⟨⟨j₁.1 - r, by omega⟩, mem_univ _,
+      have hlt : j₁.val < r := by
+        by_contra hge; exact hj1 (mem_image.mpr ⟨⟨j₁.val - r, by omega⟩, mem_univ _,
           Fin.ext (by dsimp [emb]; omega)⟩)
       exact sum_eq_zero fun j₂ _ ↦ by
         split_ifs
@@ -1107,8 +1108,8 @@ theorem superPoly_pad_zero {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N r k : 
   · rw [← prod_subset (subset_univ (univ.image emb))]
     · rw [prod_image fun _ _ _ _ e ↦ hemb_inj e]
     · intro j _ hj
-      have hlt : j.1 < r := by
-        by_contra hge; exact hj (mem_image.mpr ⟨⟨j.1 - r, by omega⟩, mem_univ _,
+      have hlt : j.val < r := by
+        by_contra hge; exact hj (mem_image.mpr ⟨⟨j.val - r, by omega⟩, mem_univ _,
           Fin.ext (by dsimp [emb]; omega)⟩)
       have hz := hzero j hlt
       exact prod_eq_one fun i _ ↦ Fin.elim0 (i.cast hz)

@@ -9,14 +9,15 @@ public import PaperLib.Optimization.TrustRegion.ProjectedGradient
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
+import PaperLib.Optimization.Convex.FenchelRockafellar
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Intrinsic
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Extended-Real Moreau–Rockafellar Subdifferential Calculus and Hyperplane Separation
@@ -89,6 +90,12 @@ regularity, support-function directional derivative formulas, and Moreau–Rocka
   `VariationalAnalysis.subdifferential_finset_sum_nonneg_mul`.
 - `VariationalAnalysis.exists_proper_lsc_convex_subdifferential_add_strict_ssubset`,
   `VariationalAnalysis.exists_disjoint_convex_not_strictly_separable`.
+
+## References
+
+* Christian Kanzow, Tanja Neder, *An adaptive proximal safeguarded augmented Lagrangian method
+  for nonsmooth DC problems with convex constraints*, arXiv:2505.15369 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -290,72 +297,12 @@ theorem exists_ne_zero_inner_le_of_disjoint {C₁ C₂ : Set H}
     (hC₁_ne : C₁.Nonempty) (hC₁_conv : Convex ℝ C₁)
     (hC₂_ne : C₂.Nonempty) (hC₂_conv : Convex ℝ C₂) (hdisj : Disjoint C₁ C₂) :
     ∃ a : H, a ≠ 0 ∧ ∀ x₁ ∈ C₁, ∀ x₂ ∈ C₂, ⟪a, x₁⟫_ℝ ≤ ⟪a, x₂⟫_ℝ := by
-  let S : Set H := C₁ - C₂
-  have hS_conv : Convex ℝ S := hC₁_conv.sub hC₂_conv
-  have hS_ne : S.Nonempty := hC₁_ne.sub hC₂_ne
-  have h0_notMem : (0 : H) ∉ S := hdisj.zero_notMem_sub_set
-  by_cases h0_in_aff : (0 : H) ∈ affineSpan ℝ S
-  · set V : Submodule ℝ H := (affineSpan ℝ S).direction
-    have hS_sub_V : S ⊆ (V : Set H) := fun s hs ↦ by
-      simpa using AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ S hs) h0_in_aff
-    have hAff_eq : (affineSpan ℝ S : Set H) = (V : Set H) := by
-      ext z
-      exact ⟨fun hz ↦ by simpa using AffineSubspace.vsub_mem_direction hz h0_in_aff,
-        fun hz ↦ by simpa using AffineSubspace.vadd_mem_of_mem_direction hz h0_in_aff⟩
-    let S_V : Set V := Subtype.val ⁻¹' S
-    have hSV_conv : Convex ℝ S_V := hS_conv.linear_preimage V.subtype
-    have hSV_int : (interior S_V).Nonempty := by
-      obtain ⟨s₀, hs₀⟩ := hS_ne.intrinsicInterior hS_conv
-      obtain ⟨y, hy_int, _⟩ := mem_intrinsicInterior.1 hs₀
-      let e : affineSpan ℝ S ≃ₜ V := Homeomorph.setCongr hAff_eq
-      have hpre : e ⁻¹' S_V = ((↑) ⁻¹' S : Set (affineSpan ℝ S)) := by ext z; rfl
-      refine ⟨e y, ?_⟩
-      have hmem : y ∈ e ⁻¹' interior S_V := by
-        rw [e.preimage_interior S_V, hpre]
-        exact hy_int
-      exact hmem
-    have h0V_not_int : (0 : V) ∉ interior S_V := fun h0 ↦
-      h0_notMem (interior_subset (s := S_V) h0)
-    obtain ⟨fV, hfV_ne, hfV_le⟩ :=
-      geometric_hahn_banach_of_nonempty_interior_point hSV_conv h0V_not_int hSV_int
-    obtain ⟨f, hf_ext, -⟩ := exists_extension_norm_eq V fV
-    set a : H := (InnerProductSpace.toDual ℝ H).symm f
-    have ha_ne : a ≠ 0 := fun ha0 ↦ hfV_ne <| by
-      ext v
-      have hf0 : f = 0 := by
-        rw [← (InnerProductSpace.toDual ℝ H).apply_symm_apply f]
-        simp [a, ha0]
-      rw [← hf_ext v, hf0]
-      simp
-    refine ⟨a, ha_ne, fun x₁ hx₁ x₂ hx₂ ↦ ?_⟩
-    have hmem : x₁ - x₂ ∈ S := sub_mem_sub hx₁ hx₂
-    have hle := hfV_le ⟨x₁ - x₂, hS_sub_V hmem⟩ hmem
-    rw [map_zero, ← hf_ext ⟨x₁ - x₂, hS_sub_V hmem⟩] at hle
-    have hinner : f (x₁ - x₂) = ⟪a, x₁ - x₂⟫_ℝ :=
-      (InnerProductSpace.toDual_symm_apply (x := x₁ - x₂) (y := f)).symm
-    rw [hinner, inner_sub_right] at hle
-    linarith
-  · have hAff_cl : IsClosed (affineSpan ℝ S : Set H) :=
-      AffineSubspace.isClosed_of_finiteDimensional (affineSpan ℝ S)
-    obtain ⟨f, u, hfu, hfv⟩ := geometric_hahn_banach_point_closed
-      (affineSpan ℝ S).convex hAff_cl h0_in_aff
-    set a : H := -((InnerProductSpace.toDual ℝ H).symm f)
-    have ha_ne : a ≠ 0 := fun ha0 ↦ by
-      have hf0 : f = 0 := by
-        rw [← (InnerProductSpace.toDual ℝ H).apply_symm_apply f, neg_eq_zero.1 ha0, map_zero]
-      obtain ⟨s₀, hs₀⟩ := hS_ne
-      have h1 := hfv s₀ (subset_affineSpan ℝ S hs₀)
-      simp [hf0] at h1 hfu
-      linarith
-    refine ⟨a, ha_ne, fun x₁ hx₁ x₂ hx₂ ↦ ?_⟩
-    have h1 := hfv (x₁ - x₂) (subset_affineSpan ℝ S (sub_mem_sub hx₁ hx₂))
-    have h2 : 0 < u := by simpa using hfu
-    have hinner : f (x₁ - x₂) = -⟪a, x₁ - x₂⟫_ℝ := by
-      dsimp only [a]
-      rw [inner_neg_left, neg_neg]
-      exact (InnerProductSpace.toDual_symm_apply (x := x₁ - x₂) (y := f)).symm
-    rw [hinner, inner_sub_right] at h1
-    linarith
+  obtain ⟨a, ha_ne, hle⟩ := (hC₁_conv.sub hC₂_conv).exists_ne_zero_forall_closure_inner_sub_nonpos
+    (hC₁_ne.sub hC₂_ne) (fun h0 ↦ hdisj.zero_notMem_sub_set (interior_subset h0))
+  refine ⟨a, ha_ne, fun x₁ hx₁ x₂ hx₂ ↦ ?_⟩
+  have h := hle (x₁ - x₂) (subset_closure (sub_mem_sub hx₁ hx₂))
+  rw [sub_zero, real_inner_comm, inner_sub_right] at h
+  linarith
 
 end SeparationTheorem
 
@@ -464,7 +411,8 @@ theorem subdifferential_nonempty_convex_isCompact [FiniteDimensional ℝ H] {φ 
     (TauCeti.subdifferential (innerₗ H) φ x).Nonempty ∧
       Convex ℝ (TauCeti.subdifferential (innerₗ H) φ x) ∧
       IsCompact (TauCeti.subdifferential (innerₗ H) φ x) := by
-  refine ⟨TauCeti.nonempty_subdifferential_of_mem_interior hφ.convex_epigraph hφ.ne_bot hx,
+  refine ⟨TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior hφ.convex_epigraph
+      (hφ.ne_bot x) (interior_subset_intrinsicInterior hx),
     TauCeti.convex_subdifferential (innerₗ H) φ x, ?_⟩
   rw [← TauCeti.subgradientImage_singleton (innerₗ H) x]
   exact TauCeti.isCompact_subgradientImage hφ.convex_epigraph hφ.ne_bot isCompact_singleton
@@ -474,19 +422,8 @@ private lemma image_inner_subdifferential_eq_dual [CompleteSpace H] (φ : H → 
     (fun s : H ↦ ⟪s, d⟫_ℝ) '' TauCeti.subdifferential (innerₗ H) φ x =
       (fun ℓ : StrongDual ℝ H ↦ ℓ d) ''
         TauCeti.subdifferential (topDualPairing ℝ H).flip φ x := by
-  ext r
-  simp only [mem_image]
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact ⟨InnerProductSpace.toDual ℝ H s,
-      TauCeti.mem_subdifferential_topDualPairing_toDual_iff.2 hs,
-      InnerProductSpace.toDual_apply_apply⟩
-  · rintro ⟨ℓ, hℓ, rfl⟩
-    refine ⟨(InnerProductSpace.toDual ℝ H).symm ℓ, ?_, ?_⟩
-    · rw [← TauCeti.mem_subdifferential_topDualPairing_toDual_iff,
-        LinearIsometryEquiv.apply_symm_apply]
-      exact hℓ
-    · rw [← InnerProductSpace.toDual_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+  rw [TauCeti.subdifferential_topDualPairing_flip_eq_image_toDual, Set.image_image]
+  simp [InnerProductSpace.toDual_apply_apply]
 
 /-- Extended-real directional derivative support formula in finite dimensions: for proper convex
 `φ : H → EReal` and `x ∈ interior {z | φ z ≠ ⊤}`, `TauCeti.rightDirDerivOn (fun z ↦ (φ z).toReal)
@@ -532,8 +469,8 @@ theorem subgradientImage_nonempty_and_isCompact [FiniteDimensional ℝ H] {φ : 
       IsCompact (TauCeti.subgradientImage (innerₗ H) φ K) := by
   refine ⟨?_, TauCeti.isCompact_subgradientImage hφ.convex_epigraph hφ.ne_bot hK_comp hKD⟩
   obtain ⟨x₀, hx₀K⟩ := hK_ne
-  obtain ⟨s₀, hs₀⟩ := TauCeti.nonempty_subdifferential_of_mem_interior hφ.convex_epigraph
-    hφ.ne_bot (hKD hx₀K)
+  obtain ⟨s₀, hs₀⟩ := TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior hφ.convex_epigraph
+    (hφ.ne_bot x₀) (interior_subset_intrinsicInterior (hKD hx₀K))
   exact ⟨s₀, (TauCeti.mem_subgradientImage_iff (innerₗ H)).2 ⟨x₀, hx₀K, hs₀⟩⟩
 
 /-- **Singleton subdifferential at gradient points**: in a real Hilbert space `H`, if
@@ -641,6 +578,25 @@ theorem continuousAt_of_continuousAt_toReal {X : Type*} [TopologicalSpace X] {φ
     exact EReal.coe_toReal hz (hbot z)
   exact (continuous_coe_real_ereal.continuousAt.comp hcont).congr hev
 
+private lemma subdifferential_innerₗ_add_eq [CompleteSpace H] {φ₁ φ₂ : H → EReal}
+    (h₁ : Convex ℝ {p : H × ℝ | φ₁ p.1 ≤ p.2}) (h₂ : Convex ℝ {p : H × ℝ | φ₂ p.1 ≤ p.2})
+    (hbot₁ : ∀ z, φ₁ z ≠ ⊥) (hbot₂ : ∀ z, φ₂ z ≠ ⊥)
+    (hqual : ∃ z₀ : H, φ₁ z₀ ≠ ⊤ ∧ φ₂ z₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 z₀, φ₂ w ≤ M) (x : H) :
+    TauCeti.subdifferential (innerₗ H) (φ₁ + φ₂) x =
+      TauCeti.subdifferential (innerₗ H) φ₁ x + TauCeti.subdifferential (innerₗ H) φ₂ x := by
+  obtain ⟨z₀, hz₁, _, M, hM⟩ := hqual
+  have hfq : TauCeti.HasFenchelQualification φ₁ φ₂ (ContinuousLinearMap.id ℝ H) :=
+    TauCeti.hasFenchelQualification_iff.2
+      ⟨hbot₁, hbot₂, z₀, {w | φ₂ w ≤ M}, M, hM, hz₁, fun _ hw ↦ hw⟩
+  have hdual := hfq.subdifferential_add_eq h₁ h₂ x
+  change TauCeti.subdifferential TauCeti.strongDualPairing (φ₁ + φ₂) x = _ at hdual
+  rw [TauCeti.strongDualPairing_def,
+    TauCeti.subdifferential_topDualPairing_flip_eq_image_toDual,
+    TauCeti.subdifferential_topDualPairing_flip_eq_image_toDual,
+    TauCeti.subdifferential_topDualPairing_flip_eq_image_toDual,
+    ← Set.image_add (InnerProductSpace.toDual ℝ H)] at hdual
+  exact (InnerProductSpace.toDual ℝ H).injective.image_injective hdual
+
 /-- **Two-function Moreau–Rockafellar sum rule under continuity qualification in Hilbert spaces**:
 if `φ₁, φ₂ : H → EReal` are proper convex functionals on a real Hilbert space `H` and `φ₂` is
 continuous at a common effective-domain point `x₀ ∈ {z | φ₁ z ≠ ⊤} ∩ {z | φ₂ z ≠ ⊤}`, then
@@ -657,7 +613,7 @@ theorem subdifferential_add_eq_of_continuousAt [CompleteSpace H] {φ₁ φ₂ : 
   have hqual : ∃ z₀ : H, φ₁ z₀ ≠ ⊤ ∧ φ₂ z₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 z₀, φ₂ w ≤ M :=
     ⟨x₀, hx₀.1, hx₀.2, (φ₂ x₀).toReal + 1,
       (hcont.eventually (isOpen_Iio.mem_nhds hlt)).mono fun _ hw ↦ hw.le⟩
-  exact TauCeti.subdifferential_innerₗ_add_eq hφ₁.convex_epigraph hφ₂.convex_epigraph
+  exact subdifferential_innerₗ_add_eq hφ₁.convex_epigraph hφ₂.convex_epigraph
     hφ₁.ne_bot hφ₂.ne_bot hqual x
 
 private lemma isProperConvex_partial_sum {ι : Type*} {I : Finset ι} {φ : ι → H → EReal}
@@ -762,7 +718,7 @@ theorem subdifferential_finset_sum_pos_mul_of_continuousAt [CompleteSpace H] {ι
           rw [Finset.sum_insert ha]
           simp only [Pi.add_apply]
           abel
-      rw [hsum_eq, TauCeti.subdifferential_innerₗ_add_eq hF_prop.convex_epigraph
+      rw [hsum_eq, subdifferential_innerₗ_add_eq hF_prop.convex_epigraph
         (hφa.const_mul hαa).convex_epigraph hF_prop.ne_bot (hφa.const_mul hαa).ne_bot hqual x,
         subdifferential_const_mul_pos hαa (φ a) x, ih hi₀_notK hK_sub]
       ext u
@@ -901,7 +857,25 @@ private lemma sep_alpha_neg_of_ri {D₁ D₂ : Set H}
         rw [hg₁_eq z hz, hz₀_zero]
       · change ⟪(aW : H), z⟫_ℝ = 0
         rw [hg₂_eq z hz, hz₀_zero]
-  exact haW_ne (Subtype.ext (inner_self_eq_zero.1 (hker aW.2)))
+  exact haW_ne (Subtype.ext (inner_self_eq_zero.1 (hker aW.property)))
+
+private lemma subdifferential_add_subset (φ₁ φ₂ : H → EReal) (x : H) :
+    TauCeti.subdifferential (innerₗ H) φ₁ x + TauCeti.subdifferential (innerₗ H) φ₂ x ⊆
+      TauCeti.subdifferential (innerₗ H) (φ₁ + φ₂) x := by
+  rintro _ ⟨s₁, hs₁, s₂, hs₂, rfl⟩
+  rw [TauCeti.mem_subdifferential_iff] at hs₁ hs₂ ⊢
+  refine ⟨EReal.add_ne_bot_iff.2 ⟨hs₁.1, hs₂.1⟩, EReal.add_ne_top hs₁.2.1 hs₂.2.1, fun y ↦ ?_⟩
+  have h1 := hs₁.2.2 y
+  have h2 := hs₂.2.2 y
+  simp only [Pi.add_apply, innerₗ_apply_apply, inner_add_right] at h1 h2 ⊢
+  rw [← EReal.coe_toReal hs₁.2.1 hs₁.1] at h1 ⊢
+  rw [← EReal.coe_toReal hs₂.2.1 hs₂.1] at h2 ⊢
+  rw [← EReal.coe_add] at h1 h2
+  rw [← EReal.coe_add, ← EReal.coe_add,
+    show (φ₁ x).toReal + (φ₂ x).toReal + (⟪y - x, s₁⟫_ℝ + ⟪y - x, s₂⟫_ℝ) =
+      ((φ₁ x).toReal + ⟪y - x, s₁⟫_ℝ) + ((φ₂ x).toReal + ⟪y - x, s₂⟫_ℝ) by ring,
+    EReal.coe_add]
+  exact add_le_add h1 h2
 
 /-- **Two-function Moreau–Rockafellar sum rule under relative-interior qualification**: in a
 finite-dimensional real inner product space `H`, if `φ₁, φ₂ : H → EReal` are proper convex
@@ -914,7 +888,7 @@ theorem subdifferential_add_eq_of_intrinsicInterior [FiniteDimensional ℝ H] {�
     (x : H) :
     TauCeti.subdifferential (innerₗ H) (φ₁ + φ₂) x =
       TauCeti.subdifferential (innerₗ H) φ₁ x + TauCeti.subdifferential (innerₗ H) φ₂ x := by
-  refine Subset.antisymm ?_ (TauCeti.subdifferential_add_subset (innerₗ H) φ₁ φ₂ x)
+  refine Subset.antisymm ?_ (subdifferential_add_subset φ₁ φ₂ x)
   intro s hs
   have hx_top : (φ₁ + φ₂) x ≠ ⊤ := TauCeti.ne_top_of_mem_subdifferential _ hs
   have hx_mem : x ∈ {z | φ₁ z ≠ ⊤} ∩ {z | φ₂ z ≠ ⊤} :=
@@ -1291,41 +1265,127 @@ theorem exists_proper_lsc_convex_subdifferential_add_strict_ssubset :
       TauCeti.subdifferential (innerₗ ℝ) f₁ 0 +
         TauCeti.subdifferential (innerₗ ℝ) f₂ 0 ⊂
         TauCeti.subdifferential (innerₗ ℝ) (f₁ + f₂) 0 := by
-  refine ⟨TauCeti.negSqrtRay, TauCeti.nonposIndicator, ?_, ?_,
-    TauCeti.lowerSemicontinuous_negSqrtRay, TauCeti.lowerSemicontinuous_nonposIndicator, ?_,
-    ?_, ?_, ?_⟩
-  · exact ⟨(TauCeti.isProper_iff.1 TauCeti.isProper_negSqrtRay).1,
-      (TauCeti.isProper_iff.1 TauCeti.isProper_negSqrtRay).2,
-      TauCeti.convex_epigraph_negSqrtRay⟩
-  · exact ⟨(TauCeti.isProper_iff.1 TauCeti.isProper_nonposIndicator).1,
-      (TauCeti.isProper_iff.1 TauCeti.isProper_nonposIndicator).2,
-      TauCeti.convex_epigraph_nonposIndicator⟩
-  · rw [TauCeti.dom_negSqrtRay_inter_dom_nonposIndicator]
-    exact singleton_nonempty 0
-  · have hf₁_empty : TauCeti.subdifferential (innerₗ ℝ) TauCeti.negSqrtRay 0 = ∅ := by
-      refine eq_empty_of_forall_notMem fun s hs ↦ ?_
-      have hdual := (TauCeti.mem_subdifferential_topDualPairing_toDual_iff (H := ℝ)).2 hs
-      rw [TauCeti.subdifferential_negSqrtRay_zero] at hdual
-      exact notMem_empty _ hdual
-    rw [hf₁_empty, Set.empty_add]
-  · ext s
+  let f₁ : ℝ → EReal := fun x ↦ if 0 ≤ x then ((-Real.sqrt x : ℝ) : EReal) else ⊤
+  let f₂ : ℝ → EReal := Optimization.erealIndicator (Iic (0 : ℝ))
+  have hf₁_prop : IsProperConvex f₁ := by
+    refine ⟨fun x ↦ ?_, ⟨0, by simp [f₁]⟩, ?_⟩
+    · dsimp only [f₁]
+      split_ifs
+      · exact EReal.coe_ne_bot _
+      · exact top_ne_bot
+    · have hconv : ConvexOn ℝ (Ici (0 : ℝ)) (fun x ↦ -Real.sqrt x) := by
+        refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab ↦ ?_⟩
+        change -Real.sqrt (a * x + b * y) ≤ a * (-Real.sqrt x) + b * (-Real.sqrt y)
+        have hsq : a * Real.sqrt x + b * Real.sqrt y ≤ Real.sqrt (a * x + b * y) := by
+          rw [Real.le_sqrt (by positivity) (by nlinarith [mem_Ici.1 hx, mem_Ici.1 hy])]
+          have hid : (a * Real.sqrt x + b * Real.sqrt y) ^ 2 +
+              a * b * (Real.sqrt x - Real.sqrt y) ^ 2 =
+              (a + b) * (a * Real.sqrt x ^ 2 + b * Real.sqrt y ^ 2) := by ring
+          rw [hab, one_mul, Real.sq_sqrt (mem_Ici.1 hx), Real.sq_sqrt (mem_Ici.1 hy)] at hid
+          nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg (Real.sqrt x - Real.sqrt y))]
+        linarith
+      simpa only [f₁, mem_Ici] using
+        (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := Ici (0 : ℝ)) (u := fun x ↦ -Real.sqrt x)).1
+          hconv
+  have hf₂_prop : IsProperConvex f₂ := isProperConvex_erealIndicator ⟨0, le_rfl⟩ (convex_Iic 0)
+  have hf₁_lsc : LowerSemicontinuous f₁ := by
+    rw [lowerSemicontinuous_iff_isClosed_preimage]
+    intro y
+    induction y with
+    | bot =>
+      have hpre : f₁ ⁻¹' Iic ⊥ = ∅ :=
+        eq_empty_of_forall_notMem fun x hx ↦ hf₁_prop.ne_bot x (le_bot_iff.1 hx)
+      rw [hpre]
+      exact isClosed_empty
+    | top => simp [isClosed_univ]
+    | coe r =>
+      have hpre : f₁ ⁻¹' Iic (r : EReal) = Ici (0 : ℝ) ∩ (fun x ↦ -Real.sqrt x) ⁻¹' Iic r := by
+        ext x
+        simp only [mem_preimage, mem_Iic, mem_inter_iff, mem_Ici, f₁]
+        split_ifs with hx
+        · simp only [EReal.coe_le_coe_iff, hx, true_and]
+        · simp [hx]
+      rw [hpre]
+      exact isClosed_Ici.inter (isClosed_Iic.preimage Real.continuous_sqrt.neg)
+  have hf₂_lsc : LowerSemicontinuous f₂ := by
+    rw [lowerSemicontinuous_iff_isClosed_preimage]
+    intro y
+    induction y with
+    | bot =>
+      have hpre : f₂ ⁻¹' Iic ⊥ = ∅ :=
+        eq_empty_of_forall_notMem fun x hx ↦ hf₂_prop.ne_bot x (le_bot_iff.1 hx)
+      rw [hpre]
+      exact isClosed_empty
+    | top => simp [isClosed_univ]
+    | coe r =>
+      by_cases hr : 0 ≤ r
+      · have hpre : f₂ ⁻¹' Iic (r : EReal) = Iic (0 : ℝ) := by
+          ext x
+          simp only [mem_preimage, mem_Iic, f₂]
+          by_cases hx : x ≤ 0
+          · rw [Optimization.erealIndicator_of_mem hx, ← EReal.coe_zero, EReal.coe_le_coe_iff]
+            exact ⟨fun _ ↦ hx, fun _ ↦ hr⟩
+          · rw [Optimization.erealIndicator_of_notMem hx]
+            exact ⟨fun h ↦ (EReal.coe_ne_top r (top_unique h)).elim, fun h ↦ (hx h).elim⟩
+        rw [hpre]
+        exact isClosed_Iic
+      · have hpre : f₂ ⁻¹' Iic (r : EReal) = ∅ := eq_empty_of_forall_notMem fun x hx ↦ by
+          simp only [mem_preimage, mem_Iic, f₂] at hx
+          by_cases hx0 : x ≤ 0
+          · rw [Optimization.erealIndicator_of_mem hx0, ← EReal.coe_zero,
+              EReal.coe_le_coe_iff] at hx
+            exact hr hx
+          · rw [Optimization.erealIndicator_of_notMem hx0] at hx
+            exact EReal.coe_ne_top r (top_unique hx)
+        rw [hpre]
+        exact isClosed_empty
+  have hf₁_empty : TauCeti.subdifferential (innerₗ ℝ) f₁ 0 = ∅ := by
+    refine eq_empty_of_forall_notMem fun s hs ↦ ?_
+    let t : ℝ := 1 / (|s| + 2)
+    have ht_pos : 0 < t := by positivity
+    have hle := TauCeti.add_le_of_mem_subdifferential (innerₗ ℝ) hs (t ^ 2)
+    have h0 : f₁ 0 = 0 := by simp [f₁]
+    have ht2 : f₁ (t ^ 2) = ((-t : ℝ) : EReal) := by
+      simp [f₁, sq_nonneg t, Real.sqrt_sq ht_pos.le]
+    rw [h0, ht2, zero_add, sub_zero, innerₗ_apply_apply, RCLike.inner_apply, conj_trivial,
+      EReal.coe_le_coe_iff] at hle
+    have hst : (|s| + 2) * t = 1 := by
+      dsimp only [t]
+      field_simp
+    have h1 : s * t ≤ -1 := by
+      have hmul := mul_le_mul_of_nonneg_left hle (show 0 ≤ |s| + 2 by positivity)
+      have hre : (|s| + 2) * (s * t ^ 2) = s * t * ((|s| + 2) * t) := by ring
+      rw [hre, hst, mul_one] at hmul
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ |s| + 2 by positivity)
+    have h3 : (|s| + 2) * (s * t) = s := by
+      calc (|s| + 2) * (s * t) = s * ((|s| + 2) * t) := by ring
+        _ = s := by rw [hst, mul_one]
+    rw [h3] at h2
+    linarith [neg_abs_le s]
+  have hadd_univ : TauCeti.subdifferential (innerₗ ℝ) (f₁ + f₂) 0 = Set.univ := by
+    ext s
     simp only [mem_univ, iff_true]
-    rw [← TauCeti.mem_subdifferential_topDualPairing_toDual_iff,
-      TauCeti.subdifferential_negSqrtRay_add_nonposIndicator_zero]
-    exact mem_univ _
-  · have hf₁_empty : TauCeti.subdifferential (innerₗ ℝ) TauCeti.negSqrtRay 0 = ∅ := by
-      refine eq_empty_of_forall_notMem fun s hs ↦ ?_
-      have hdual := (TauCeti.mem_subdifferential_topDualPairing_toDual_iff (H := ℝ)).2 hs
-      rw [TauCeti.subdifferential_negSqrtRay_zero] at hdual
-      exact notMem_empty _ hdual
-    have hadd_univ : TauCeti.subdifferential (innerₗ ℝ)
-        (TauCeti.negSqrtRay + TauCeti.nonposIndicator) 0 = Set.univ := by
-      ext s
-      simp only [mem_univ, iff_true]
-      rw [← TauCeti.mem_subdifferential_topDualPairing_toDual_iff,
-        TauCeti.subdifferential_negSqrtRay_add_nonposIndicator_zero]
-      exact mem_univ _
-    rw [hf₁_empty, Set.empty_add, hadd_univ]
+    rw [TauCeti.mem_subdifferential_iff]
+    have hf10 : f₁ 0 = 0 := by simp [f₁]
+    have hf20 : f₂ 0 = 0 := Optimization.erealIndicator_of_mem (mem_Iic.2 (le_refl (0 : ℝ)))
+    refine ⟨by simp [hf10, hf20], by simp [hf10, hf20], fun y ↦ ?_⟩
+    simp only [Pi.add_apply, hf10, hf20, zero_add, sub_zero, innerₗ_apply_apply]
+    rcases lt_trichotomy y 0 with hy | rfl | hy
+    · have h1 : f₁ y = ⊤ := by simp [f₁, not_le.2 hy]
+      rw [h1, EReal.top_add_of_ne_bot (hf₂_prop.ne_bot y)]
+      exact le_top
+    · simp [hf10, hf20]
+    · have h2 : f₂ y = ⊤ := Optimization.erealIndicator_of_notMem (not_le.2 hy)
+      rw [h2, EReal.add_top_of_ne_bot (hf₁_prop.ne_bot y)]
+      exact le_top
+  refine ⟨f₁, f₂, hf₁_prop, hf₂_prop, hf₁_lsc, hf₂_lsc, ?_, by rw [hf₁_empty, Set.empty_add],
+    hadd_univ, ?_⟩
+  · refine ⟨0, by simp [f₁], ?_⟩
+    change Optimization.erealIndicator (Iic (0 : ℝ)) 0 ≠ ⊤
+    rw [Optimization.erealIndicator_of_mem (mem_Iic.2 (le_refl (0 : ℝ)))]
+    exact EReal.zero_ne_top
+  · rw [hf₁_empty, Set.empty_add, hadd_univ]
     exact empty_ssubset.2 ⟨0, mem_univ 0⟩
 
 /-- **Non-strict hyperplane separation of non-closed and unbounded convex sets in `ℝ²`**: there

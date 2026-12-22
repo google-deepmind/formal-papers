@@ -36,10 +36,10 @@ private theorem finset_sum_coeff_eq {R ι : Type*} [CommRing R] (s : Finset ι)
 
 /-- The univariate polynomial of degree `≤ d` with coefficients given by `f : Fin (d + 1) → R`. -/
 def symToPoly {R : Type*} [CommRing R] (d : ℕ) (f : Fin (d + 1) → R) : R[X] :=
-  ∑ j : Fin (d + 1), C (f j) * X ^ j.1
+  ∑ j : Fin (d + 1), C (f j) * X ^ j.val
 
 theorem symToPoly_def {R : Type*} [CommRing R] (d : ℕ) (f : Fin (d + 1) → R) :
-    symToPoly d f = ∑ j : Fin (d + 1), C (f j) * X ^ j.1 := by rfl
+    symToPoly d f = ∑ j : Fin (d + 1), C (f j) * X ^ j.val := by rfl
 
 @[simp]
 theorem symToPoly_zero {R : Type*} [CommRing R] (d : ℕ) :
@@ -54,11 +54,11 @@ theorem coeff_symToPoly {R : Type*} [CommRing R] (d : ℕ) (f : Fin (d + 1) → 
   · rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro j _ hne
-      have : k ≠ j.1 := fun h ↦ hne (Fin.ext h.symm)
+      have : k ≠ j.val := fun h ↦ hne (Fin.ext h.symm)
       simp [this]
     · intro h; exact absurd (Finset.mem_univ _) h
   · refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have : k ≠ j.1 := by omega
+    have : k ≠ j.val := by omega
     simp [this]
 
 theorem natDegree_symToPoly_le {R : Type*} [CommRing R] (d : ℕ) (f : Fin (d + 1) → R) :
@@ -71,8 +71,8 @@ theorem symToPoly_injective {R : Type*} [CommRing R] (d : ℕ) :
     Function.Injective (symToPoly (R := R) d) := by
   intro f g h
   ext j
-  have hc := congrArg (fun p : R[X] ↦ p.coeff j.1) h
-  simpa [coeff_symToPoly, j.2] using hc
+  have hc := congrArg (fun p : R[X] ↦ p.coeff j.val) h
+  simpa [coeff_symToPoly, j.isLt] using hc
 
 theorem symToPoly_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (d : ℕ)
     (f : Fin (d + 1) → R) :
@@ -165,13 +165,13 @@ theorem symHomogEval_prod {R : Type*} [CommRing R] {d : ℕ} (P Q : R[X])
 def symMat {R : Type*} [CommRing R] (d : ℕ) (B : Matrix (Fin 2) (Fin 2) R) :
     Matrix (Fin (d + 1)) (Fin (d + 1)) R :=
   Matrix.of fun i j ↦
-    ((C (B 0 0) * X + C (B 0 1)) ^ j.1 * (C (B 1 0) * X + C (B 1 1)) ^ (d - j.1)).coeff i.1
+    ((C (B 0 0) * X + C (B 0 1)) ^ j.val * (C (B 1 0) * X + C (B 1 1)) ^ (d - j.val)).coeff i.val
 
 theorem symMat_def {R : Type*} [CommRing R] (d : ℕ) (B : Matrix (Fin 2) (Fin 2) R)
     (i j : Fin (d + 1)) :
     symMat d B i j =
-      ((C (B 0 0) * X + C (B 0 1)) ^ j.1 *
-        (C (B 1 0) * X + C (B 1 1)) ^ (d - j.1)).coeff i.1 := by
+      ((C (B 0 0) * X + C (B 0 1)) ^ j.val *
+        (C (B 1 0) * X + C (B 1 1)) ^ (d - j.val)).coeff i.val := by
   rfl
 
 private theorem natDegree_linear_pow_mul_le {R : Type*} [CommRing R] (a b c e : R)
@@ -196,11 +196,11 @@ theorem symToPoly_symMat_mulVec {R : Type*} [CommRing R] (d : ℕ)
       (C ((symToPoly d f).coeff j) * (C (B 0 0) * X + C (B 0 1)) ^ j *
         (C (B 1 0) * X + C (B 1 1)) ^ (d - j)).coeff k =
       ∑ j : Fin (d + 1),
-        f j * ((C (B 0 0) * X + C (B 0 1)) ^ j.1 *
-          (C (B 1 0) * X + C (B 1 1)) ^ (d - j.1)).coeff k := by
+        f j * ((C (B 0 0) * X + C (B 0 1)) ^ j.val *
+          (C (B 1 0) * X + C (B 1 1)) ^ (d - j.val)).coeff k := by
     rw [← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [coeff_symToPoly, j.2, ↓reduceDIte, mul_assoc, coeff_C_mul]
+    simp only [coeff_symToPoly, j.isLt, ↓reduceDIte, mul_assoc, coeff_C_mul]
   rw [hrhs]
   split_ifs with hk
   · simp only [mulVec, dotProduct, symMat_def]
@@ -208,7 +208,7 @@ theorem symToPoly_symMat_mulVec {R : Type*} [CommRing R] (d : ℕ)
   · symm
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     have hdeg := natDegree_linear_pow_mul_le (B 0 0) (B 0 1) (B 1 0) (B 1 1)
-      (Nat.lt_succ_iff.mp j.2)
+      (Nat.lt_succ_iff.mp j.isLt)
     rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
 
 @[simp]
@@ -219,7 +219,7 @@ theorem symMat_one {R : Type*} [CommRing R] (d : ℕ) :
     C_0, add_zero, zero_mul, zero_add, one_pow, mul_one, coeff_X_pow]
   by_cases hij : i = j
   · subst hij; simp
-  · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+  · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     simp [hij, hne]
 
 theorem symMat_mul {R : Type*} [CommRing R] (d : ℕ)
@@ -293,14 +293,14 @@ theorem map_symMat {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (d :
   simp only [Matrix.map_apply, symMat_def, ← Polynomial.coeff_map,
     Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_add, Polynomial.map_C, Polynomial.map_X]
 
-theorem sum_fin_id_eq (d : ℕ) : ∑ i : Fin (d + 1), i.1 = d * (d + 1) / 2 := by
+theorem sum_fin_id_eq (d : ℕ) : ∑ i : Fin (d + 1), i.val = d * (d + 1) / 2 := by
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ k), Finset.sum_range_id, mul_comm]
   simp
 
-theorem sum_fin_sub_eq (d : ℕ) : ∑ i : Fin (d + 1), (d - i.1) = d * (d + 1) / 2 := by
-  have hadd : ∑ i : Fin (d + 1), i.1 + ∑ i : Fin (d + 1), (d - i.1) = d * (d + 1) := by
+theorem sum_fin_sub_eq (d : ℕ) : ∑ i : Fin (d + 1), (d - i.val) = d * (d + 1) / 2 := by
+  have hadd : ∑ i : Fin (d + 1), i.val + ∑ i : Fin (d + 1), (d - i.val) = d * (d + 1) := by
     rw [← Finset.sum_add_distrib]
-    calc ∑ i : Fin (d + 1), (i.1 + (d - i.1))
+    calc ∑ i : Fin (d + 1), (i.val + (d - i.val))
         = ∑ _i : Fin (d + 1), d := Finset.sum_congr rfl fun i _ ↦ by omega
       _ = (d + 1) * d := by simp
       _ = d * (d + 1) := mul_comm _ _
@@ -311,14 +311,14 @@ theorem sum_fin_sub_eq (d : ℕ) : ∑ i : Fin (d + 1), (d - i.1) = d * (d + 1) 
 private theorem det_symMat_diagonal {F : Type*} [Field F] (d : ℕ) (a b : F) :
     (symMat d (Matrix.of ![![a, 0], ![0, b]])).det = (a * b) ^ (d * (d + 1) / 2) := by
   have hdiag : symMat d (Matrix.of ![![a, 0], ![0, b]]) =
-      Matrix.diagonal (fun i : Fin (d + 1) ↦ a ^ i.1 * b ^ (d - i.1)) := by
+      Matrix.diagonal (fun i : Fin (d + 1) ↦ a ^ i.val * b ^ (d - i.val)) := by
     ext i j
     simp only [symMat_def, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       C_0, add_zero, zero_mul, zero_add, Matrix.diagonal_apply]
     rw [mul_pow, ← C_pow, ← C_pow, mul_right_comm, ← map_mul, coeff_C_mul, coeff_X_pow]
     by_cases hij : i = j
     · subst hij; simp
-    · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       simp [hij, hne]
   rw [hdiag, Matrix.det_diagonal, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     Finset.prod_pow_eq_pow_sum, sum_fin_id_eq, sum_fin_sub_eq, ← mul_pow]
@@ -329,14 +329,14 @@ private theorem det_symMat_upper {F : Type*} [Field F] (d : ℕ) (t : F) :
     intro i j hij
     simp only [symMat_def, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       C_1, one_mul, C_0, zero_mul, zero_add, one_pow, mul_one]
-    have hdeg : ((X + C t) ^ j.1).natDegree ≤ j.1 := by simp
+    have hdeg : ((X + C t) ^ j.val).natDegree ≤ j.val := by simp
     exact Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hdeg hij)
   rw [Matrix.det_of_isUpperTriangular htri]
   refine Finset.prod_eq_one fun i _ ↦ ?_
   simp only [symMat_def, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     C_1, one_mul, C_0, zero_mul, zero_add, one_pow, mul_one]
-  have hmon : ((X + C t) ^ i.1).Monic := (Polynomial.monic_X_add_C t).pow i.1
-  have hdeg : ((X + C t) ^ i.1).natDegree = i.1 := by
+  have hmon : ((X + C t) ^ i.val).Monic := (Polynomial.monic_X_add_C t).pow i.val
+  have hdeg : ((X + C t) ^ i.val).natDegree = i.val := by
     rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_add_C, mul_one]
   simpa [Polynomial.leadingCoeff, hdeg] using hmon.leadingCoeff
 
@@ -344,11 +344,11 @@ private theorem det_symMat_lower {F : Type*} [Field F] (d : ℕ) (t : F) :
     (symMat d (Matrix.of ![![1, 0], ![t, 1]])).det = 1 := by
   have htri : (symMat d (Matrix.of ![![1, 0], ![t, 1]]))ᵀ.BlockTriangular (fun i ↦ i) := by
     intro i j hij
-    have hlt : j.1 < i.1 := hij
+    have hlt : j.val < i.val := hij
     simp only [Matrix.transpose_apply, symMat_def, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, C_1, one_mul, C_0, add_zero]
     rw [Polynomial.coeff_X_pow_mul']
-    simp [show ¬ i.1 ≤ j.1 by omega]
+    simp [show ¬ i.val ≤ j.val by omega]
   rw [← Matrix.det_transpose, Matrix.det_of_isUpperTriangular htri]
   refine Finset.prod_eq_one fun i _ ↦ ?_
   simp only [Matrix.transpose_apply, symMat_def, Matrix.of_apply, Matrix.cons_val_zero,
@@ -364,24 +364,24 @@ private theorem det_symMat_swap {F : Type*} [Field F] (d : ℕ) :
     simp only [symMat_def, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       C_0, zero_mul, zero_add, C_1, one_mul, add_zero, one_pow,
       Matrix.submatrix_apply, id_eq, Matrix.one_apply, Fin.revPerm_apply, coeff_X_pow]
-    have heq : i.1 = d - j.1 ↔ i = j.rev := by
+    have heq : i.val = d - j.val ↔ i = j.rev := by
       constructor
       · intro h; ext; simp [Fin.val_rev, h]
       · intro h; rw [h]; simp [Fin.val_rev]
     simp [heq]
   rw [hperm, Matrix.det_permute', Matrix.det_one, mul_one]
-  have hdet_v : (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.1 : ℚ))).det ≠ 0 := by
+  have hdet_v : (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.val : ℚ))).det ≠ 0 := by
     rw [Matrix.det_vandermonde]
     refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_
     have hlt : i < j := Finset.mem_Ioi.mp hj
-    have hlt' : i.1 < j.1 := hlt
+    have hlt' : i.val < j.val := hlt
     exact sub_ne_zero.mpr (by exact_mod_cast hlt'.ne')
-  have hperm_v : ((Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.1 : ℚ))).submatrix
+  have hperm_v : ((Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.val : ℚ))).submatrix
         Fin.revPerm id).det =
       ((Equiv.Perm.sign (Fin.revPerm (n := d + 1)) : ℤ) : ℚ) *
-        (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.1 : ℚ))).det :=
+        (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.val : ℚ))).det :=
     Matrix.det_permute Fin.revPerm _
-  have hsub_v : (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.1 : ℚ))).submatrix
+  have hsub_v : (Matrix.vandermonde (fun i : Fin (d + 1) ↦ (i.val : ℚ))).submatrix
         Fin.revPerm id =
       Matrix.vandermonde (fun i : Fin (d + 1) ↦ ((Fin.revPerm i : ℕ) : ℚ)) := by
     ext i j; simp [Matrix.vandermonde]
@@ -389,27 +389,29 @@ private theorem det_symMat_swap {F : Type*} [Field F] (d : ℕ) :
   have hratio : ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i,
         (((Fin.revPerm j : ℕ) : ℚ) - ((Fin.revPerm i : ℕ) : ℚ)) =
       (-1 : ℚ) ^ (d * (d + 1) / 2) *
-        ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.1 : ℚ) - (i.1 : ℚ)) := by
+        ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - (i.val : ℚ)) := by
     have hterm : ∀ i : Fin (d + 1), ∀ j ∈ Finset.Ioi i,
         (((Fin.revPerm j : ℕ) : ℚ) - ((Fin.revPerm i : ℕ) : ℚ)) =
-          (-1 : ℚ) * ((j.1 : ℚ) - (i.1 : ℚ)) := by
+          (-1 : ℚ) * ((j.val : ℚ) - (i.val : ℚ)) := by
       intro i j _
       simp only [Fin.revPerm_apply, Fin.val_rev, Nat.add_sub_add_right]
-      have h1 : ((d - j.1 : ℕ) : ℚ) = (d : ℚ) - (j.1 : ℚ) := Nat.cast_sub (Nat.lt_succ_iff.mp j.2)
-      have h2 : ((d - i.1 : ℕ) : ℚ) = (d : ℚ) - (i.1 : ℚ) := Nat.cast_sub (Nat.lt_succ_iff.mp i.2)
+      have h1 : ((d - j.val : ℕ) : ℚ) = (d : ℚ) - (j.val : ℚ) :=
+          Nat.cast_sub (Nat.lt_succ_iff.mp j.isLt)
+      have h2 : ((d - i.val : ℕ) : ℚ) = (d : ℚ) - (i.val : ℚ) :=
+          Nat.cast_sub (Nat.lt_succ_iff.mp i.isLt)
       linarith
     calc ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i,
             (((Fin.revPerm j : ℕ) : ℚ) - ((Fin.revPerm i : ℕ) : ℚ))
-        = ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((-1 : ℚ) * ((j.1 : ℚ) - (i.1 : ℚ))) :=
+        = ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((-1 : ℚ) * ((j.val : ℚ) - (i.val : ℚ))) :=
           Finset.prod_congr rfl fun i _ ↦ Finset.prod_congr rfl fun j hj ↦ hterm i j hj
       _ = (∏ i : Fin (d + 1), (-1 : ℚ) ^ (Finset.Ioi i).card) *
-            ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.1 : ℚ) - (i.1 : ℚ)) := by
+            ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - (i.val : ℚ)) := by
           simp_rw [Finset.prod_mul_distrib, Finset.prod_const]
       _ = (-1 : ℚ) ^ (d * (d + 1) / 2) *
-            ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.1 : ℚ) - (i.1 : ℚ)) := by
+            ∏ i : Fin (d + 1), ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - (i.val : ℚ)) := by
           rw [Finset.prod_pow_eq_pow_sum]
           congr 2
-          have hci : ∀ i : Fin (d + 1), (Finset.Ioi i).card = d - i.1 := fun i ↦ by
+          have hci : ∀ i : Fin (d + 1), (Finset.Ioi i).card = d - i.val := fun i ↦ by
             rw [Fin.card_Ioi]; omega
           simp_rw [hci]
           exact sum_fin_sub_eq d
@@ -511,13 +513,13 @@ theorem nonarch_symMat_le_one {K : Type*} [Field K] [NumberField K]
     (v : FinitePlace K) (d : ℕ) (B : Matrix (Fin 2) (Fin 2) K)
     (hB : ∀ a b, v (B a b) ≤ 1) (i j : Fin (d + 1)) :
     v (symMat d B i j) ≤ 1 := by
-  have hna : IsNonarchimedean v.1 := fun a b ↦ v.add_le a b
+  have hna : IsNonarchimedean v.val := fun a b ↦ v.add_le a b
   have hlin : ∀ u w : K, v u ≤ 1 → v w ≤ 1 →
-      (C u * X + C w).gaussNorm v.1 1 ≤ 1 := by
+      (C u * X + C w).gaussNorm v.val 1 ≤ 1 := by
     intro u w hu hw
     by_cases h0 : C u * X + C w = 0
     · simp [h0]
-    · obtain ⟨k, hk⟩ := (C u * X + C w).exists_eq_gaussNorm v.1 1
+    · obtain ⟨k, hk⟩ := (C u * X + C w).exists_eq_gaussNorm v.val 1
       rw [hk, one_pow, mul_one]
       rcases k with _ | _ | k
       · simp only [coeff_add, coeff_C_mul, coeff_X_zero, mul_zero, coeff_C_zero, zero_add]
@@ -526,8 +528,8 @@ theorem nonarch_symMat_le_one {K : Type*} [Field K] [NumberField K]
         simp only [coeff_add, coeff_C_mul, coeff_X_one, mul_one, coeff_C_succ, add_zero]
         exact hu
       · simp
-  have hpow_le : ∀ (p : K[X]) (m : ℕ), p.gaussNorm v.1 1 ≤ 1 →
-      (p ^ m).gaussNorm v.1 1 ≤ 1 := by
+  have hpow_le : ∀ (p : K[X]) (m : ℕ), p.gaussNorm v.val 1 ≤ 1 →
+      (p ^ m).gaussNorm v.val 1 ≤ 1 := by
     intro p m hp
     induction m with
     | zero =>
@@ -535,19 +537,19 @@ theorem nonarch_symMat_le_one {K : Type*} [Field K] [NumberField K]
       simp
     | succ m ihm =>
       rw [pow_succ, Polynomial.gaussNorm_mul hna zero_lt_one]
-      exact (mul_le_mul ihm hp (Polynomial.gaussNorm_nonneg v.1 p zero_le_one)
+      exact (mul_le_mul ihm hp (Polynomial.gaussNorm_nonneg v.val p zero_le_one)
         zero_le_one).trans_eq (one_mul 1)
-  have hp : ((C (B 0 0) * X + C (B 0 1)) ^ j.1 *
-      (C (B 1 0) * X + C (B 1 1)) ^ (d - j.1)).gaussNorm v.1 1 ≤ 1 := by
+  have hp : ((C (B 0 0) * X + C (B 0 1)) ^ j.val *
+      (C (B 1 0) * X + C (B 1 1)) ^ (d - j.val)).gaussNorm v.val 1 ≤ 1 := by
     rw [Polynomial.gaussNorm_mul hna zero_lt_one]
     exact (mul_le_mul
-      (hpow_le _ j.1 (hlin _ _ (hB 0 0) (hB 0 1)))
-      (hpow_le _ (d - j.1) (hlin _ _ (hB 1 0) (hB 1 1)))
-      (Polynomial.gaussNorm_nonneg v.1 ((C (B 1 0) * X + C (B 1 1)) ^ (d - j.1)) zero_le_one)
+      (hpow_le _ j.val (hlin _ _ (hB 0 0) (hB 0 1)))
+      (hpow_le _ (d - j.val) (hlin _ _ (hB 1 0) (hB 1 1)))
+      (Polynomial.gaussNorm_nonneg v.val ((C (B 1 0) * X + C (B 1 1)) ^ (d - j.val)) zero_le_one)
       zero_le_one).trans_eq (one_mul 1)
-  have hle := Polynomial.le_gaussNorm v.1
-    ((C (B 0 0) * X + C (B 0 1)) ^ j.1 * (C (B 1 0) * X + C (B 1 1)) ^ (d - j.1))
-    zero_le_one i.1
+  have hle := Polynomial.le_gaussNorm v.val
+    ((C (B 0 0) * X + C (B 0 1)) ^ j.val * (C (B 1 0) * X + C (B 1 1)) ^ (d - j.val))
+    zero_le_one i.val
   rw [one_pow, mul_one] at hle
   exact hle.trans hp
 
@@ -565,11 +567,11 @@ theorem symAdjForms_def {K : Type*} [Field K] (d : ℕ)
 def symWeights {K : Type*} [Field K] (d : ℕ)
     (c : Place K → Fin 2 → ℝ) :
     Place K → Fin (d + 1) → ℝ :=
-  fun v i ↦ ((d - i.1 : ℕ) : ℝ) * c v 0 + (i.1 : ℝ) * c v 1
+  fun v i ↦ ((d - i.val : ℕ) : ℝ) * c v 0 + (i.val : ℝ) * c v 1
 
 theorem symWeights_def {K : Type*} [Field K] (d : ℕ)
     (c : Place K → Fin 2 → ℝ) (v : Place K) (i : Fin (d + 1)) :
-    symWeights d c v i = ((d - i.1 : ℕ) : ℝ) * c v 0 + (i.1 : ℝ) * c v 1 := by rfl
+    symWeights d c v i = ((d - i.val : ℕ) : ℝ) * c v 0 + (i.val : ℝ) * c v 1 := by rfl
 
 theorem linearIndependent_symAdjForms {K : Type*} [Field K] [NumberField K] (d : ℕ)
     {L : Place K → Fin 2 → Fin 2 → K} (hL : ∀ v, LinearIndependent K (L v)) :
@@ -642,9 +644,9 @@ theorem twistedDelta_symAdj {K : Type*} [Field K] [NumberField K] (d : ℕ)
       ∑ i : Fin (d + 1), symWeights d c v i =
         ((d * (d + 1) / 2 : ℕ) : ℝ) * ∑ j : Fin 2, c v j := by
     intro v
-    have hsum1 : ∑ i : Fin (d + 1), (i.1 : ℝ) = ((d * (d + 1) / 2 : ℕ) : ℝ) := by
+    have hsum1 : ∑ i : Fin (d + 1), (i.val : ℝ) = ((d * (d + 1) / 2 : ℕ) : ℝ) := by
       exact_mod_cast sum_fin_id_eq d
-    have hsum2 : ∑ i : Fin (d + 1), ((d - i.1 : ℕ) : ℝ) = ((d * (d + 1) / 2 : ℕ) : ℝ) := by
+    have hsum2 : ∑ i : Fin (d + 1), ((d - i.val : ℕ) : ℝ) = ((d * (d + 1) / 2 : ℕ) : ℝ) := by
       exact_mod_cast sum_fin_sub_eq d
     simp only [symWeights_def, Finset.sum_add_distrib, ← Finset.sum_mul, hsum1, hsum2,
       Fin.sum_univ_two]

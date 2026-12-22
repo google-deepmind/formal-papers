@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Analysis.Calculus.HadamardIdeal.Basic
-public import TauCeti.Analysis.Calculus.Hadamard
+public import TauCeti.Analysis.Calculus.Hadamard.Basic
+public import TauCeti.Analysis.Calculus.Hadamard.Convex
+public import TauCeti.Analysis.Calculus.Hadamard.HalfSpace
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -30,6 +32,12 @@ coordinate generation of `ContDiff.vanishingIdeal` and the finite-dimensional je
   `ContDiff.eq_sum_prod_coordSmooth_mul_taylorRemainderFactor`,
   `ContDiff.vanishingIdeal_pow_eq_jetVanishingIdeal`: smooth basis coordinates, coordinate Hadamard
   factorization, coordinate ideal span, and finite-dimensional jet-power equality.
+
+## References
+
+* Austin Davis, Cheng-Yi Hung, Sangjun Ko, Kaichuan Qi, *Finite-Rank Lie Algebroids for Singular
+  Foliations of Prescribed Vanishing Order*, arXiv:2608.07351 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -242,7 +250,8 @@ theorem lineDerivEnd_coordSmooth {ι : Type*} [DecidableEq ι] (b : Module.Basis
   ext x
   rw [coe_lineDerivEnd_apply, coe_algebraMap_smoothSubalgebra_apply, fderiv_coordSmooth]
   change b.coord j (b i) = if i = j then 1 else 0
-  rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+  rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **Coordinate ideal generation (Hadamard's lemma).** -/
 theorem vanishingIdeal_eq_span_coord {ι : Type*} (b : Module.Basis ι ℝ E) (a : E) :

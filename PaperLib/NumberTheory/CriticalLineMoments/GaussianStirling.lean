@@ -1147,7 +1147,7 @@ private lemma norm_singleGammaLogRem_sub_lin_le {t v : ℝ} (ht : 200 ≤ t) (hv
     have ha0 : Complex.I * ((t / 2 : ℝ) : ℂ) ≠ 0 :=
       mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr (by positivity))
     have harg_a : (Complex.I * ((t / 2 : ℝ) : ℂ)).arg = Real.pi / 2 := by
-      rw [mul_comm, Complex.arg_real_mul Complex.I (by positivity), Complex.arg_I]
+      rw [mul_comm, Complex.arg_ofReal_mul (by positivity) Complex.I, Complex.arg_I]
     have harg_b : |(1 + u).arg| < Real.pi / 2 :=
       Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl h1u_re)
     have hmem_arg : (Complex.I * ((t / 2 : ℝ) : ℂ)).arg + (1 + u).arg ∈

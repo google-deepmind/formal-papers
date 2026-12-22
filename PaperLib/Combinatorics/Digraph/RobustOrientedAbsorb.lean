@@ -802,20 +802,20 @@ private lemma sink_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
       ((finCongr (Fintype.card_coe U).symm).trans (Fintype.equivFin U).symm)
   let avail : Fin t → Finset (Fin Q) := fun j ↦
     univ.filter fun q : Fin Q ↦
-      IsSinkSwapChain D h1D0 (u_enum j).1 (c_gap j) (d_gap j) B₀ (chains q)
+      IsSinkSwapChain D h1D0 (u_enum j).val (c_gap j) (d_gap j) B₀ (chains q)
   have havail_lb : ∀ j ∈ (univ : Finset (Fin t)), #(univ : Finset (Fin t)) ≤ #(avail j) := by
     intro j _
     rw [card_univ, Fintype.card_fin]
-    obtain ⟨S, hSt, hSok⟩ := hch_hit (u_enum j).1 j
+    obtain ⟨S, hSt, hSok⟩ := hch_hit (u_enum j).val j
     exact hSt.trans (card_le_card fun q hq ↦ mem_filter.mpr ⟨mem_univ _, hSok q hq⟩)
   obtain ⟨φ, hφ_mem, hφ_injOn⟩ := exists_greedy_inj_assign ⟨0, hQ_pos⟩ univ avail havail_lb
   have hφ_inj : Function.Injective φ := fun j₁ j₂ h ↦ hφ_injOn (mem_univ _) (mem_univ _) h
-  have hφ_ok : ∀ j : Fin t, IsSinkSwapChain D h1D0 (u_enum j).1 (c_gap j) (d_gap j) B₀
+  have hφ_ok : ∀ j : Fin t, IsSinkSwapChain D h1D0 (u_enum j).val (c_gap j) (d_gap j) B₀
       (chains (φ j)) := fun j ↦ (mem_filter.mp (hφ_mem j (mem_univ j))).2
   let gapMid : Fin t → V := fun j ↦ chains (φ j) ⟨0, by omega⟩
   let absMid : Fin M → V := fun i ↦
     if hj : ∃ j : Fin t, φ j = qOf i then
-      if (rOf i).val = 0 then (u_enum hj.choose).1
+      if (rOf i).val = 0 then (u_enum hj.choose).val
       else chains (qOf i) ⟨D_0 - (rOf i).val, by omega⟩
     else baseMid i
   let absSlot : ∀ i : Fin M, Fin (b ⟨t + i.val, by omega⟩ - a ⟨t + i.val, by omega⟩ + 1) → V :=
@@ -900,7 +900,7 @@ private lemma sink_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
       · exact Or.inl ⟨mkSlot (φ j) ⟨D_0 - 1, by omega⟩, by
           simp [baseMid, hq_mk, hr_mk, gapMid]⟩
       · dsimp only [absMid]; split_ifs with hj hr
-        · exact Or.inr (u_enum hj.choose).2
+        · exact Or.inr (u_enum hj.choose).property
         · exact Or.inl ⟨mkSlot (qOf i) ⟨(rOf i).val - 1, by omega⟩, by
             simp only [baseMid, hq_mk, hr_mk]
             exact congrArg (chains (qOf i)) (Fin.ext (by dsimp; have := (rOf i).isLt; omega))⟩
@@ -916,7 +916,7 @@ private lemma sink_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
             exact congrArg (chains (qOf i)) (Fin.ext (by dsimp; omega))
         · exact Or.inr ⟨i, by simp [absMid, hj]⟩
       · let j : Fin t := u_enum.symm ⟨v, hvU⟩
-        have huj : (u_enum j).1 = v := by simp [j]
+        have huj : (u_enum j).val = v := by simp [j]
         refine Or.inr ⟨mkSlot (φ j) ⟨0, by omega⟩, ?_⟩
         have hj' : ∃ j' : Fin t, φ j' = qOf (mkSlot (φ j) ⟨0, by omega⟩) := ⟨j, (hq_mk _ _).symm⟩
         have hj_eq : hj'.choose = j := hφ_inj (hj'.choose_spec.trans (hq_mk _ _))
@@ -1161,25 +1161,25 @@ theorem exists_orientedPath_absorber_of_many_sinks {ν τ η γ_sw : ℝ}
         linarith)
     (by have := mul_le_mul_of_nonneg_right (min_le_right (ν ^ 3 / 16) ((1 - 4 * τ) / 4)) hn_pos.le
         have := (div_le_iff₀ (sub_pos.mpr h4τ)).mp hn_tau; linarith)
-    hn_nu dirs v_start c_gap d_gap hc_inj hd_inj hcd_ne hcd_av0 (fun q ↦ (eℱ q).1)
+    hn_nu dirs v_start c_gap d_gap hc_inj hd_inj hcd_ne hcd_av0 (fun q ↦ (eℱ q).val)
     (fun q p ↦ by
-      obtain ⟨ι, hι⟩ := (mem_filter.mp (eℱ q).2).2; exact ((mem_filter.mp hι).2.2.1 p).2)
+      obtain ⟨ι, hι⟩ := (mem_filter.mp (eℱ q).property).2; exact ((mem_filter.mp hι).2.2.1 p).2)
     (fun {q₁ q₂ p₁ p₂} hEq ↦ by
       by_cases hq : q₁ = q₂
-      · subst hq; exact ⟨rfl, hℱ_inj (eℱ q₁).1 (filter_subset _ _ (eℱ q₁).2) hEq⟩
+      · subst hq; exact ⟨rfl, hℱ_inj (eℱ q₁).val (filter_subset _ _ (eℱ q₁).property) hEq⟩
       · exfalso
-        have hne : (eℱ q₁).1 ≠ (eℱ q₂).1 := fun h ↦ hq (eℱ.injective (Subtype.ext h))
-        exact hℱ_disj (eℱ q₁).1 (filter_subset _ _ (eℱ q₁).2)
-          (eℱ q₂).1 (filter_subset _ _ (eℱ q₂).2) hne p₁ p₂ hEq)
+        have hne : (eℱ q₁).val ≠ (eℱ q₂).val := fun h ↦ hq (eℱ.injective (Subtype.ext h))
+        exact hℱ_disj (eℱ q₁).val (filter_subset _ _ (eℱ q₁).property)
+          (eℱ q₂).val (filter_subset _ _ (eℱ q₂).property) hne p₁ p₂ hEq)
     (fun q ↦ by
-      obtain ⟨⟨w, j⟩, hι⟩ := (mem_filter.mp (eℱ q).2).2
+      obtain ⟨⟨w, j⟩, hι⟩ := (mem_filter.mp (eℱ q).property).2
       exact ⟨w, j, (mem_filter.mp hι).2⟩)
     (fun w j ↦ by
-      refine ⟨univ.filter fun q : Fin Q ↦ (eℱ q).1 ∈ 𝒢 (w, j), ?_,
+      refine ⟨univ.filter fun q : Fin Q ↦ (eℱ q).val ∈ 𝒢 (w, j), ?_,
         fun q hq ↦ (mem_filter.mp (mem_filter.mp hq).2).2⟩
-      have hbij : #(univ.filter fun q : Fin Q ↦ (eℱ q).1 ∈ 𝒢 (w, j)) = #(ℱ' ∩ 𝒢 (w, j)) :=
-        card_bij (fun q _ ↦ (eℱ q).1)
-          (fun q hq ↦ mem_inter.mpr ⟨(eℱ q).2, (mem_filter.mp hq).2⟩)
+      have hbij : #(univ.filter fun q : Fin Q ↦ (eℱ q).val ∈ 𝒢 (w, j)) = #(ℱ' ∩ 𝒢 (w, j)) :=
+        card_bij (fun q _ ↦ (eℱ q).val)
+          (fun q hq ↦ mem_inter.mpr ⟨(eℱ q).property, (mem_filter.mp hq).2⟩)
           (fun _ _ _ _ h ↦ eℱ.injective (Subtype.ext h))
           (fun g hg ↦ ⟨eℱ.symm ⟨g, (mem_inter.mp hg).1⟩,
             mem_filter.mpr ⟨mem_univ _, by simpa using (mem_inter.mp hg).2⟩, by simp⟩)

@@ -46,6 +46,11 @@ Point-mass, tail, and asymptotic estimates for centered unit-rate Poisson random
   `ProbabilityTheory.bridgeLimitCoeff_nonneg`,
   `ProbabilityTheory.tendsto_nonnegPoissonBridgeProb_div_borelWeight`,
   `ProbabilityTheory.tendsto_prob_cond_excursion_centeredPoissonWalk_sub`
+
+## References
+
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,19 +66,19 @@ section Helpers
 
 private lemma walkPrefixSum_sub_one_eq {m : ℕ} (c : Fin m → ℕ) {k : ℕ} (hk : k ≤ m) :
     walkPrefixSum (fun r : Fin m ↦ (c r : ℤ) - 1) k =
-      ((∑ r : Fin m with r.1 < k, c r : ℕ) : ℤ) - (k : ℤ) := by
+      ((∑ r : Fin m with r.val < k, c r : ℕ) : ℤ) - (k : ℤ) := by
   rw [walkPrefixSum_def]
-  have h1 : (∑ r : Fin m, if r.1 < k then ((c r : ℤ) - 1) else 0) =
-      (∑ r : Fin m, if r.1 < k then (c r : ℤ) else 0) -
-        (∑ r : Fin m, if r.1 < k then (1 : ℤ) else 0) := by
+  have h1 : (∑ r : Fin m, if r.val < k then ((c r : ℤ) - 1) else 0) =
+      (∑ r : Fin m, if r.val < k then (c r : ℤ) else 0) -
+        (∑ r : Fin m, if r.val < k then (1 : ℤ) else 0) := by
     rw [sub_eq_add_neg, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun r _ ↦ by split_ifs <;> ring
-  have h2 : (∑ r : Fin m, if r.1 < k then (c r : ℤ) else 0) =
-      ((∑ r : Fin m with r.1 < k, c r : ℕ) : ℤ) := by
+  have h2 : (∑ r : Fin m, if r.val < k then (c r : ℤ) else 0) =
+      ((∑ r : Fin m with r.val < k, c r : ℕ) : ℤ) := by
     rw [Nat.cast_sum, ← Finset.sum_filter]
-  have h3 : (∑ r : Fin m, if r.1 < k then (1 : ℤ) else 0) = (k : ℤ) := by
+  have h3 : (∑ r : Fin m, if r.val < k then (1 : ℤ) else 0) = (k : ℤ) := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-    have hfilt : (Finset.univ.filter fun r : Fin m ↦ r.1 < k) =
+    have hfilt : (Finset.univ.filter fun r : Fin m ↦ r.val < k) =
         (Finset.range k).attachFin fun j hj ↦ lt_of_lt_of_le (Finset.mem_range.mp hj) hk := by
       ext r; simp [Finset.mem_range]
     rw [hfilt, Finset.card_attachFin, Finset.card_range]
@@ -163,10 +168,10 @@ private lemma walkPrefixSum_split_finCongr_left {a b k : ℕ} (hab : a + b = k)
   congr 2
   exact_mod_cast (Finset.sum_bij (fun r _ ↦ (e (finSumFinEquiv (Sum.inl r)) : Fin k))
     (fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      have hv : (e (finSumFinEquiv (Sum.inl r)) : Fin k).1 = r.1 := by simp [e]
+      have hv : (e (finSumFinEquiv (Sum.inl r)) : Fin k).val = r.val := by simp [e]
       rw [hv]; exact (Finset.mem_filter.mp hr).2⟩)
     (fun _ _ _ _ h ↦ Sum.inl.inj (finSumFinEquiv.injective (e.injective h)))
-    (fun r hr ↦ ⟨⟨r.1, lt_of_lt_of_le (Finset.mem_filter.mp hr).2 hj⟩,
+    (fun r hr ↦ ⟨⟨r.val, lt_of_lt_of_le (Finset.mem_filter.mp hr).2 hj⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hr).2⟩, by ext; simp [e]⟩)
     (fun _ _ ↦ rfl)).symm
 
@@ -179,32 +184,32 @@ private lemma walkPrefixSum_split_finCongr_add {a b k : ℕ} (hab : a + b = k)
   let e : Fin (a + b) ≃ Fin k := finCongr hab
   rw [walkPrefixSum_sub_one_eq c (by omega), walkPrefixSum_sub_one_eq c (by omega),
     walkPrefixSum_sub_one_eq _ ht]
-  have hsum : (∑ r : Fin k with r.1 < a + t, c r) =
-      (∑ r : Fin k with r.1 < a, c r) +
-        ∑ j : Fin b with j.1 < t, c (e (finSumFinEquiv (Sum.inr j))) := by
-    have hdisj : Disjoint (Finset.univ.filter fun r : Fin k ↦ r.1 < a)
-        (Finset.univ.filter fun r : Fin k ↦ a ≤ r.1 ∧ r.1 < a + t) :=
+  have hsum : (∑ r : Fin k with r.val < a + t, c r) =
+      (∑ r : Fin k with r.val < a, c r) +
+        ∑ j : Fin b with j.val < t, c (e (finSumFinEquiv (Sum.inr j))) := by
+    have hdisj : Disjoint (Finset.univ.filter fun r : Fin k ↦ r.val < a)
+        (Finset.univ.filter fun r : Fin k ↦ a ≤ r.val ∧ r.val < a + t) :=
       Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-    have hunion : (Finset.univ.filter fun r : Fin k ↦ r.1 < a + t) =
-        (Finset.univ.filter fun r : Fin k ↦ r.1 < a) ∪
-          (Finset.univ.filter fun r : Fin k ↦ a ≤ r.1 ∧ r.1 < a + t) := by
+    have hunion : (Finset.univ.filter fun r : Fin k ↦ r.val < a + t) =
+        (Finset.univ.filter fun r : Fin k ↦ r.val < a) ∪
+          (Finset.univ.filter fun r : Fin k ↦ a ≤ r.val ∧ r.val < a + t) := by
       ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
     rw [hunion, Finset.sum_union hdisj]
     congr 1; symm
     refine Finset.sum_bij (fun j _ ↦ (e (finSumFinEquiv (Sum.inr j)) : Fin k))
       (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        have hv : (e (finSumFinEquiv (Sum.inr j)) : Fin k).1 = a + j.1 := by simp [e]
-        have hjt : j.1 < t := (Finset.mem_filter.mp hj).2
+        have hv : (e (finSumFinEquiv (Sum.inr j)) : Fin k).val = a + j.val := by simp [e]
+        have hjt : j.val < t := (Finset.mem_filter.mp hj).2
         omega⟩)
       (fun _ _ _ _ h ↦ Sum.inr.inj (finSumFinEquiv.injective (e.injective h)))
       (fun r hr ↦ by
         have hb := (Finset.mem_filter.mp hr).2
-        refine ⟨⟨r.1 - a, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
+        refine ⟨⟨r.val - a, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
           by ext; simp [e]; omega⟩)
       (fun _ _ ↦ rfl)
-  have hsumZ : ((∑ r : Fin k with r.1 < a + t, c r : ℕ) : ℤ) =
-      ((∑ r : Fin k with r.1 < a, c r : ℕ) : ℤ) +
-        ((∑ j : Fin b with j.1 < t, c (e (finSumFinEquiv (Sum.inr j))) : ℕ) : ℤ) := by
+  have hsumZ : ((∑ r : Fin k with r.val < a + t, c r : ℕ) : ℤ) =
+      ((∑ r : Fin k with r.val < a, c r : ℕ) : ℤ) +
+        ((∑ j : Fin b with j.val < t, c (e (finSumFinEquiv (Sum.inr j))) : ℕ) : ℤ) := by
     exact_mod_cast hsum
   push_cast [hsumZ]; ring
 
@@ -882,10 +887,10 @@ private lemma sum_mul_strictPosBridgeProb_le_of_tail {m x n : ℕ} (hm1 : 1 ≤ 
       Measurable.of_discrete.aemeasurable, (hasLaw_sum_poissonPiMeasure m).map_eq]
     have hpow4 : Integrable (fun u : ℕ ↦ (u : ℝ) ^ 4) (poissonMeasure (m : ℝ≥0)) := by
       simpa [Real.rpow_natCast] using
-        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (m : ℝ≥0) (p := 4) (by norm_num)
+        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (m : ℝ≥0) 4
     have hpow2 : Integrable (fun u : ℕ ↦ (u : ℝ) ^ 2) (poissonMeasure (m : ℝ≥0)) := by
       simpa [Real.rpow_natCast] using
-        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (m : ℝ≥0) (p := 2) (by norm_num)
+        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (m : ℝ≥0) 2
     refine ((hpow4.add (hpow2.const_mul (6 * (m : ℝ) ^ 2))).add
       (integrable_const ((m : ℝ) ^ 4))).mono' Measurable.of_discrete.aestronglyMeasurable ?_
     filter_upwards with u
@@ -1293,11 +1298,11 @@ noncomputable def bridgeLimitCoeff : ℕ → ℝ
   | r + 1 =>
       Real.exp 1 * bridgeLimitCoeff r -
         ∑ d ∈ (Finset.Iic r).attach,
-          bridgeLimitCoeff d.1 / (((r + 1 - d.1).factorial : ℝ))
+          bridgeLimitCoeff d.val / (((r + 1 - d.val).factorial : ℝ))
 termination_by r => r
 decreasing_by
   · omega
-  · have := Finset.mem_Iic.mp d.2; omega
+  · have := Finset.mem_Iic.mp d.property; omega
 
 /-- Base value `bridgeLimitCoeff 0 = Real.exp 1`. -/
 @[simp] theorem bridgeLimitCoeff_zero : bridgeLimitCoeff 0 = Real.exp 1 := by

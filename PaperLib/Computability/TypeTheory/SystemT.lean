@@ -39,6 +39,11 @@ We provide both:
   `SystemT.ProdVar`, `SystemT.ProdTerm`, `SystemT.ProdTerm.eval`,
   `SystemT.ProdTerm.ofTerm`, `SystemT.IsProdDefinable`: product-extended System $\mathrm{T}$
   types, terms, semantics, canonical embedding of pure System $\mathrm{T}$, and definability.
+
+## References
+
+* Chuangjie Xu, *A syntactic approach to continuity of T-definable functionals*,
+  arXiv:1904.09794 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

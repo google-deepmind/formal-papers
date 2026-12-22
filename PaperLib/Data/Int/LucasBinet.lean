@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Data.Int.Lucas
+public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.NumberTheory.Real.GoldenRatio
 
 import PaperLib.NumberTheory.LucasLehmer.LucasNumber
@@ -18,9 +19,9 @@ Extending the bilateral companion Lucas sequence `Int.lucas : ℤ → ℤ` from
 `PaperLib.NumberTheory.LucasLehmer.LucasNumber`, this module establishes supplementary small values,
 positivity, signed reflection, Cassini's Lucas identity, and period-`3` parity; the bilateral
 real Binet formula `(Int.lucas n : ℝ) = φ ^ n + ψ ^ n`, de Moivre–Lucas power decompositions,
-quadratic golden-power factorizations, and Koshy's mixed Fibonacci–golden shift identities; and the
-two-parameter Koshy–Vajda Fibonacci–Lucas product, shift-sum, and bilinear addition identities over
-`ℝ`, `ℤ`, `ℕ`, and arbitrary division rings.
+quadratic golden-power factorizations, and Koshy–Hoggatt mixed Fibonacci–Lucas golden shift
+identities; and the two-parameter Koshy–Vajda Fibonacci–Lucas product, shift-sum, product-to-sum
+linearization, and bilinear addition identities over `ℝ`, `ℤ`, `ℕ`, and arbitrary division rings.
 
 All public declarations live under `namespace PaperLib` (`PaperLib.Nat`, `PaperLib.Int`,
 `PaperLib.Real`), and all results are proved unconditionally under standard Lean axioms (`propext`,
@@ -38,20 +39,33 @@ All public declarations live under `namespace PaperLib` (`PaperLib.Nat`, `PaperL
   `PaperLib.Real.goldenConj_zpow_two_mul_add_neg_one_zpow` (with `ℕ`-exponent specializations):
   quadratic golden-power factorizations in terms of `Int.fib` and `Int.lucas`.
 * `PaperLib.Real.intFib_mul_goldenRatio_zpow_sub_intFib_add`,
-  `PaperLib.Real.intFib_add_sub_goldenConj_zpow_mul_intFib` (with `ℕ`-indexed specializations):
-  Koshy's mixed Fibonacci–golden shift identities.
+  `PaperLib.Real.intFib_add_sub_goldenConj_zpow_mul_intFib`,
+  `PaperLib.Real.intLucas_add_sub_mul_goldenRatio_zpow`,
+  `PaperLib.Real.intLucas_add_sub_mul_goldenConj_zpow`,
+  `PaperLib.Real.intFib_add_sub_mul_goldenRatio_zpow`,
+  `PaperLib.Real.intFib_add_sub_mul_goldenConj_zpow` (with `ℕ`-indexed specializations):
+  Koshy–Hoggatt mixed Fibonacci–Lucas golden shift identities.
 * `PaperLib.Int.fib_sq_add_neg_one_pow_natAbs_mul_fib_sq`,
   `PaperLib.Int.coe_fib_sq_add_neg_one_zpow_mul_fib_sq`,
   `PaperLib.Int.fib_add_add_neg_one_pow_mul_fib_sub`,
   `PaperLib.Int.fib_add_add_neg_one_pow_succ_mul_fib_sub`,
+  `PaperLib.Int.fib_add_add_negOnePow_mul_fib_sub`,
+  `PaperLib.Int.fib_add_sub_negOnePow_mul_fib_sub`,
   `PaperLib.Int.lucas_mul_fib_add_fib_mul_lucas`,
   `PaperLib.Int.lucas_add_add_neg_one_pow_mul_lucas_sub`,
   `PaperLib.Int.lucas_add_add_neg_one_pow_succ_mul_lucas_sub`,
+  `PaperLib.Int.lucas_add_add_negOnePow_mul_lucas_sub`,
+  `PaperLib.Int.lucas_add_sub_negOnePow_mul_lucas_sub`,
+  `PaperLib.Int.five_mul_fib_add_mul_fib_add`,
+  `PaperLib.Int.lucas_add_mul_fib_add`,
+  `PaperLib.Int.lucas_add_mul_lucas_add`,
   `PaperLib.Int.lucas_mul_lucas_add_five_mul_fib_mul_fib` (with `ℝ`, `ℤ`-parity,
   `[DivisionRing R]`, and `ℕ` specializations): Koshy–Vajda two-parameter Fibonacci–Lucas
   identities.
 * `PaperLib.Int.lucas_add_one_mul_lucas_sub_one_sub_lucas_sq`,
-  `PaperLib.Int.even_lucas_iff_three_dvd`, `PaperLib.Int.lucas_neg_eq_neg_one_pow_mul`,
+  `PaperLib.Int.even_lucas_iff_three_dvd`, `PaperLib.Int.coe_negOnePow_zpow`,
+  `PaperLib.Int.fib_neg_eq_neg_negOnePow_mul`, `PaperLib.Int.lucas_neg_eq_neg_one_pow_mul`,
+  `PaperLib.Int.lucas_neg_eq_negOnePow_mul`, `PaperLib.Int.coe_fib_neg_zpow`,
   `PaperLib.Int.coe_lucas_neg`: bilateral Cassini identity, period-`3` parity, and signed
   reflection laws.
 
@@ -65,6 +79,8 @@ All public declarations live under `namespace PaperLib` (`PaperLib.Nat`, `PaperL
   Science* (1994), 2nd ed., Addison-Wesley, ISBN 978-0-201-55802-9.
 * É. Lucas, *Théorie des fonctions numériques simplement périodiques* (1878), Amer. J. Math. 1,
   184–240, 289–321.
+* Kunle Adegoke, Robert Frontczak, Taras Goy, *On some series involving the binomial
+  coefficients $\binom{3n}{n}$*, arXiv:2306.16889 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -155,6 +171,40 @@ private lemma neg_one_zpow_eq_pow_natAbs {R : Type*} [DivisionRing R] (k : ℤ) 
   obtain ⟨m, rfl | rfl⟩ := k.eq_nat_or_neg
   · simp
   · rw [zpow_neg, zpow_natCast, ← inv_pow, inv_neg, inv_one, Int.natAbs_neg, Int.natAbs_natCast]
+
+/-- Over any division ring `R`, casting `(n.negOnePow : ℤ)` to `R` equals `(-1 : R) ^ n` for
+every integer `n : ℤ`. -/
+theorem coe_negOnePow_zpow {R : Type*} [DivisionRing R] (n : ℤ) :
+    ((n.negOnePow : ℤ) : R) = (-1 : R) ^ n := by
+  have hcoe : (n.negOnePow : ℤ) = (-1 : ℤ) ^ n.natAbs := Int.coe_negOnePow ℤ n
+  rw [hcoe]
+  push_cast
+  exact (neg_one_zpow_eq_pow_natAbs n).symm
+
+/-- Reflection symmetry for `Int.fib` expressed with `Int.negOnePow`:
+`Int.fib (-n) = -(n.negOnePow : ℤ) * Int.fib n` for all `n : ℤ`. -/
+theorem fib_neg_eq_neg_negOnePow_mul (n : ℤ) :
+    Int.fib (-n) = -(n.negOnePow : ℤ) * Int.fib n := by
+  rcases Int.even_or_odd n with hn | hn
+  · rw [Int.fib_neg, ite_eq_left hn, Int.negOnePow_even _ hn, Units.val_one, neg_mul, one_mul]
+  · have hnot : ¬ Even n := Int.not_even_iff_odd.mpr hn
+    rw [Int.fib_neg, ite_eq_right hnot, Int.negOnePow_odd _ hn, Units.val_neg, Units.val_one,
+      neg_neg, one_mul]
+
+/-- Reflection symmetry for `Int.lucas` expressed with `Int.negOnePow`:
+`Int.lucas (-n) = (n.negOnePow : ℤ) * Int.lucas n` for all `n : ℤ`. -/
+theorem lucas_neg_eq_negOnePow_mul (n : ℤ) :
+    Int.lucas (-n) = (n.negOnePow : ℤ) * Int.lucas n := by
+  have hcoe : (n.negOnePow : ℤ) = (-1 : ℤ) ^ n.natAbs := Int.coe_negOnePow ℤ n
+  rw [lucas_neg_eq_neg_one_pow_mul, hcoe]
+
+/-- Over any division ring `R`, `(Int.fib (-n) : R) = (-1 : R) ^ (n - 1) * (Int.fib n : R)`
+for every integer `n : ℤ`. -/
+theorem coe_fib_neg_zpow {R : Type*} [DivisionRing R] (n : ℤ) :
+    (Int.fib (-n) : R) = (-1 : R) ^ (n - 1) * (Int.fib n : R) := by
+  have hne : (-1 : R) ≠ 0 := neg_ne_zero.mpr one_ne_zero
+  rw [fib_neg_eq_neg_negOnePow_mul, Int.cast_mul, Int.cast_neg, coe_negOnePow_zpow,
+    zpow_sub₀ hne, zpow_one, div_neg, div_one, neg_mul]
 
 /-- Over any division ring `R`, `(Int.lucas (-n) : R) = (-1 : R) ^ n * Int.lucas n`. -/
 theorem coe_lucas_neg {R : Type*} [DivisionRing R] (n : ℤ) :
@@ -325,6 +375,46 @@ theorem fib_add_sub_goldenConj_pow_mul_fib (p q : ℕ) :
   rwa [show ((p : ℤ) + q) = ((p + q : ℕ) : ℤ) from rfl, zpow_natCast, zpow_natCast,
     Int.fib_natCast, Int.fib_natCast, Int.fib_natCast, Int.cast_natCast, Int.cast_natCast,
     Int.cast_natCast] at h
+
+/-- **Hoggatt shift identity** for `Int.lucas` and `φ`: for all `p, q : ℤ`,
+`(Int.lucas (p + q) : ℝ) - (Int.lucas p : ℝ) * φ ^ q = -√5 * ψ ^ p * (Int.fib q : ℝ)`. -/
+theorem intLucas_add_sub_mul_goldenRatio_zpow (p q : ℤ) :
+    (Int.lucas (p + q) : ℝ) - (Int.lucas p : ℝ) * φ ^ q =
+      -√5 * ψ ^ p * (Int.fib q : ℝ) := by
+  rw [coe_intLucas_eq (p + q), coe_intLucas_eq p,
+    zpow_add₀ Real.goldenRatio_ne_zero, zpow_add₀ Real.goldenConj_ne_zero]
+  calc
+    (φ ^ p * φ ^ q + ψ ^ p * ψ ^ q) - (φ ^ p + ψ ^ p) * φ ^ q
+      = -ψ ^ p * (φ ^ q - ψ ^ q) := by ring
+    _ = -√5 * ψ ^ p * (Int.fib q : ℝ) := by
+        rw [sub_zpow_golden_eq_intFib_mul_sqrt_five]
+        ring
+
+/-- **Hoggatt shift identity** for `Int.lucas` and `ψ`: for all `p, q : ℤ`,
+`(Int.lucas (p + q) : ℝ) - (Int.lucas p : ℝ) * ψ ^ q = √5 * φ ^ p * (Int.fib q : ℝ)`. -/
+theorem intLucas_add_sub_mul_goldenConj_zpow (p q : ℤ) :
+    (Int.lucas (p + q) : ℝ) - (Int.lucas p : ℝ) * ψ ^ q =
+      √5 * φ ^ p * (Int.fib q : ℝ) := by
+  rw [coe_intLucas_eq (p + q), coe_intLucas_eq p,
+    zpow_add₀ Real.goldenRatio_ne_zero, zpow_add₀ Real.goldenConj_ne_zero]
+  calc
+    (φ ^ p * φ ^ q + ψ ^ p * ψ ^ q) - (φ ^ p + ψ ^ p) * ψ ^ q
+      = φ ^ p * (φ ^ q - ψ ^ q) := by ring
+    _ = √5 * φ ^ p * (Int.fib q : ℝ) := by
+        rw [sub_zpow_golden_eq_intFib_mul_sqrt_five]
+        ring
+
+/-- **Hoggatt shift identity** for `Int.fib` and `φ`: for all `p, q : ℤ`,
+`(Int.fib (p + q) : ℝ) - (Int.fib p : ℝ) * φ ^ q = ψ ^ p * (Int.fib q : ℝ)`. -/
+theorem intFib_add_sub_mul_goldenRatio_zpow (p q : ℤ) :
+    (Int.fib (p + q) : ℝ) - (Int.fib p : ℝ) * φ ^ q = ψ ^ p * (Int.fib q : ℝ) := by
+  linarith [intFib_mul_goldenRatio_zpow_sub_intFib_add p q]
+
+/-- **Hoggatt shift identity** for `Int.fib` and `ψ`: for all `p, q : ℤ`,
+`(Int.fib (p + q) : ℝ) - (Int.fib p : ℝ) * ψ ^ q = φ ^ p * (Int.fib q : ℝ)`. -/
+theorem intFib_add_sub_mul_goldenConj_zpow (p q : ℤ) :
+    (Int.fib (p + q) : ℝ) - (Int.fib p : ℝ) * ψ ^ q = φ ^ p * (Int.fib q : ℝ) := by
+  simpa [mul_comm] using intFib_add_sub_goldenConj_zpow_mul_intFib p q
 
 /-! ### Two-parameter Koshy–Vajda identities over `ℝ` -/
 
@@ -510,6 +600,14 @@ theorem coe_fib_add_add_neg_one_zpow_mul_fib_sub {R : Type*} [DivisionRing R] (n
   have h := congrArg (Int.cast (R := R)) (fib_add_add_neg_one_pow_natAbs_mul_fib_sub n m)
   push_cast at h; rwa [← neg_one_zpow_eq_pow_natAbs (R := R)] at h
 
+/-- **Vajda addition identity** for Fibonacci numbers with `Int.negOnePow`:
+`Int.fib (r + s) + (s.negOnePow : ℤ) * Int.fib (r - s) = Int.lucas s * Int.fib r` for all
+`r, s : ℤ`. -/
+theorem fib_add_add_negOnePow_mul_fib_sub (r s : ℤ) :
+    Int.fib (r + s) + (s.negOnePow : ℤ) * Int.fib (r - s) = Int.lucas s * Int.fib r := by
+  have hcoe : (s.negOnePow : ℤ) = (-1 : ℤ) ^ s.natAbs := Int.coe_negOnePow ℤ s
+  simpa [hcoe] using fib_add_add_neg_one_pow_natAbs_mul_fib_sub r s
+
 /-- **Koshy antisymmetric Fibonacci shift sum** in `ℤ` for all `n, m : ℤ`:
 `Int.fib (n + m) + (-1) ^ (m - 1).natAbs * Int.fib (n - m) = Int.fib m * Int.lucas n`. -/
 theorem fib_add_add_neg_one_pow_natAbs_sub_one_mul_fib_sub (n m : ℤ) :
@@ -541,6 +639,16 @@ theorem coe_fib_add_add_neg_one_zpow_sub_one_mul_fib_sub {R : Type*} [DivisionRi
   have h := congrArg (Int.cast (R := R)) (fib_add_add_neg_one_pow_natAbs_sub_one_mul_fib_sub n m)
   push_cast at h; rwa [← neg_one_zpow_eq_pow_natAbs (R := R)] at h
 
+/-- **Vajda subtraction identity** for Fibonacci numbers with `Int.negOnePow`:
+`Int.fib (r + s) - (s.negOnePow : ℤ) * Int.fib (r - s) = Int.fib s * Int.lucas r` for all
+`r, s : ℤ`. -/
+theorem fib_add_sub_negOnePow_mul_fib_sub (r s : ℤ) :
+    Int.fib (r + s) - (s.negOnePow : ℤ) * Int.fib (r - s) = Int.fib s * Int.lucas r := by
+  have h := fib_add_add_neg_one_pow_natAbs_sub_one_mul_fib_sub r s
+  have hcoe : (s.negOnePow : ℤ) = (-1 : ℤ) ^ s.natAbs := Int.coe_negOnePow ℤ s
+  rw [neg_one_pow_natAbs_sub_one, ← hcoe] at h
+  linarith
+
 /-- **Koshy–Vajda bilinear Fibonacci addition law** in `ℤ`: for all `n, m : ℤ`,
 `Int.lucas n * Int.fib m + Int.fib n * Int.lucas m = 2 * Int.fib (n + m)`. -/
 theorem lucas_mul_fib_add_fib_mul_lucas (n m : ℤ) :
@@ -567,6 +675,14 @@ theorem coe_lucas_add_add_neg_one_zpow_mul_lucas_sub {R : Type*} [DivisionRing R
     (Int.lucas (n + m) : R) + (-1 : R) ^ m * Int.lucas (n - m) = Int.lucas m * Int.lucas n := by
   have h := congrArg (Int.cast (R := R)) (lucas_add_add_neg_one_pow_natAbs_mul_lucas_sub n m)
   push_cast at h; rwa [← neg_one_zpow_eq_pow_natAbs (R := R)] at h
+
+/-- **Vajda addition identity** for Lucas numbers with `Int.negOnePow`:
+`Int.lucas (r + s) + (s.negOnePow : ℤ) * Int.lucas (r - s) = Int.lucas s * Int.lucas r` for all
+`r, s : ℤ`. -/
+theorem lucas_add_add_negOnePow_mul_lucas_sub (r s : ℤ) :
+    Int.lucas (r + s) + (s.negOnePow : ℤ) * Int.lucas (r - s) = Int.lucas s * Int.lucas r := by
+  have hcoe : (s.negOnePow : ℤ) = (-1 : ℤ) ^ s.natAbs := Int.coe_negOnePow ℤ s
+  simpa [hcoe] using lucas_add_add_neg_one_pow_natAbs_mul_lucas_sub r s
 
 /-- **Koshy antisymmetric Lucas shift sum** in `ℤ` for all `n, m : ℤ`:
 `Int.lucas (n + m) + (-1) ^ (m - 1).natAbs * Int.lucas (n - m) = 5 * Int.fib m * Int.fib n`. -/
@@ -601,6 +717,44 @@ theorem coe_lucas_add_add_neg_one_zpow_sub_one_mul_lucas_sub {R : Type*} [Divisi
   have h :=
     congrArg (Int.cast (R := R)) (lucas_add_add_neg_one_pow_natAbs_sub_one_mul_lucas_sub n m)
   push_cast at h; rwa [← neg_one_zpow_eq_pow_natAbs (R := R)] at h
+
+/-- **Vajda subtraction identity** for Lucas numbers with `Int.negOnePow`:
+`Int.lucas (r + s) - (s.negOnePow : ℤ) * Int.lucas (r - s) = 5 * Int.fib s * Int.fib r` for all
+`r, s : ℤ`. -/
+theorem lucas_add_sub_negOnePow_mul_lucas_sub (r s : ℤ) :
+    Int.lucas (r + s) - (s.negOnePow : ℤ) * Int.lucas (r - s) = 5 * Int.fib s * Int.fib r := by
+  have h := lucas_add_add_neg_one_pow_natAbs_sub_one_mul_lucas_sub r s
+  have hcoe : (s.negOnePow : ℤ) = (-1 : ℤ) ^ s.natAbs := Int.coe_negOnePow ℤ s
+  rw [neg_one_pow_natAbs_sub_one, ← hcoe] at h
+  linarith
+
+/-- **Vajda quadratic product-to-sum linearization** for Fibonacci pairs:
+`5 * Int.fib (k + r) * Int.fib (k + s) =`
+`Int.lucas (2 * k + r + s) - ((k + s).negOnePow : ℤ) * Int.lucas (r - s)` for all `k, r, s : ℤ`. -/
+theorem five_mul_fib_add_mul_fib_add (k r s : ℤ) :
+    5 * Int.fib (k + r) * Int.fib (k + s) =
+      Int.lucas (2 * k + r + s) - ((k + s).negOnePow : ℤ) * Int.lucas (r - s) := by
+  rw [mul_right_comm, ← lucas_add_sub_negOnePow_mul_lucas_sub (k + r) (k + s),
+    show (k + r) + (k + s) = 2 * k + r + s by ring, show (k + r) - (k + s) = r - s by ring]
+
+/-- **Vajda quadratic product-to-sum linearization** for mixed Lucas–Fibonacci pairs:
+`Int.lucas (k + r) * Int.fib (k + s) =`
+`Int.fib (2 * k + r + s) - ((k + s).negOnePow : ℤ) * Int.fib (r - s)` for all `k, r, s : ℤ`. -/
+theorem lucas_add_mul_fib_add (k r s : ℤ) :
+    Int.lucas (k + r) * Int.fib (k + s) =
+      Int.fib (2 * k + r + s) - ((k + s).negOnePow : ℤ) * Int.fib (r - s) := by
+  rw [mul_comm (Int.lucas (k + r)), ← fib_add_sub_negOnePow_mul_fib_sub (k + r) (k + s),
+    show (k + r) + (k + s) = 2 * k + r + s by ring, show (k + r) - (k + s) = r - s by ring]
+
+/-- **Vajda quadratic product-to-sum linearization** for Lucas pairs:
+`Int.lucas (k + r) * Int.lucas (k + s) =`
+`Int.lucas (2 * k + r + s) + ((k + s).negOnePow : ℤ) * Int.lucas (r - s)` for all
+`k, r, s : ℤ`. -/
+theorem lucas_add_mul_lucas_add (k r s : ℤ) :
+    Int.lucas (k + r) * Int.lucas (k + s) =
+      Int.lucas (2 * k + r + s) + ((k + s).negOnePow : ℤ) * Int.lucas (r - s) := by
+  rw [mul_comm (Int.lucas (k + r)), ← lucas_add_add_negOnePow_mul_lucas_sub (k + r) (k + s),
+    show (k + r) + (k + s) = 2 * k + r + s by ring, show (k + r) - (k + s) = r - s by ring]
 
 /-- **Bilinear Lucas addition law** in `ℤ`: for all `n, m : ℤ`,
 `Int.lucas n * Int.lucas m + 5 * Int.fib n * Int.fib m = 2 * Int.lucas (n + m)`. -/

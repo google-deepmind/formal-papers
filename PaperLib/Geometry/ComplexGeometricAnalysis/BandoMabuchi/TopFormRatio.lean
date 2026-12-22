@@ -40,39 +40,40 @@ def topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (_hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) : ℝ :=
   let b : Module.Basis (Fin (2 * n)) ℝ E :=
     unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)
-  η.1 x b / (σ.volumeForm n).1 x b
+  η.val x b / (σ.volumeForm n).val x b
 
 /-- Definitional formula for `topFormRatio`. -/
 theorem topFormRatio_def {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
     topFormRatio hσ hn η x =
-      η.1 x (unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)) /
-        (σ.volumeForm n).1 x (unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)) := rfl
+      η.val x (unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)) /
+        (σ.volumeForm n).val x (unitaryRealBasis (E :=
+            E) (Module.finBasisOfFinrankEq ℂ E hn)) := rfl
 
 /-- Pointwise proportionality `η.1 x = topFormRatio hσ hn η x • (σ.volumeForm n).1 x`. -/
 theorem topFormRatio_smul_volumeForm {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
-    η.1 x = topFormRatio hσ hn η x • (σ.volumeForm n).1 x := by
+    η.val x = topFormRatio hσ hn η x • (σ.volumeForm n).val x := by
   let b : Module.Basis (Fin (2 * n)) ℝ E :=
     unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)
-  have hne : (σ.volumeForm n).1 x b ≠ 0 := by
+  have hne : (σ.volumeForm n).val x b ≠ 0 := by
     intro h0
-    have hdet := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
-    have hall : (σ.volumeForm n).1 x = 0 := by
+    have hdet := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
+    have hall : (σ.volumeForm n).val x = 0 := by
       ext u
       have hu := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A u) hdet
-      change (σ.volumeForm n).1 x u = (σ.volumeForm n).1 x b * b.det u at hu
+      change (σ.volumeForm n).val x u = (σ.volumeForm n).val x b * b.det u at hu
       rw [hu, h0, zero_mul]; rfl
     exact hσ.isNondegenerate.volumeForm_apply_ne_zero
       ((_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)) x hall
   ext u
-  have h1 := (η.1 x).toAlternatingMap.eq_smul_basis_det b
-  have h2 := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b
+  have h1 := (η.val x).toAlternatingMap.eq_smul_basis_det b
+  have h2 := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b
   have hu1 := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A u) h1
   have hu2 := congrArg (fun A : E [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A u) h2
-  change η.1 x u = η.1 x b * b.det u at hu1
-  change (σ.volumeForm n).1 x u = (σ.volumeForm n).1 x b * b.det u at hu2
-  change η.1 x u = (η.1 x b / (σ.volumeForm n).1 x b) * (σ.volumeForm n).1 x u
+  change η.val x u = η.val x b * b.det u at hu1
+  change (σ.volumeForm n).val x u = (σ.volumeForm n).val x b * b.det u at hu2
+  change η.val x u = (η.val x b / (σ.volumeForm n).val x b) * (σ.volumeForm n).val x u
   rw [hu1, hu2]
   field_simp [hne]
 
@@ -83,20 +84,20 @@ theorem topFormRatio_wedgePow {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.I
     topFormRatio hσ hn (τ.wedgePow n) x = (n.factorial : ℝ) * volumeRatioFun σ τ hn x := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have h1 := topFormRatio_smul_volumeForm hσ hn (τ.wedgePow n) x
-  have h2 : (τ.wedgePow n).1 x = ((n.factorial : ℝ) * volumeRatioFun σ τ hn x) •
-      (σ.volumeForm n).1 x := by
+  have h2 : (τ.wedgePow n).val x = ((n.factorial : ℝ) * volumeRatioFun σ τ hn x) •
+      (σ.volumeForm n).val x := by
     have hv := volumeForm_eq_volumeRatioFun_smul hσ hn (τ := τ) x
     have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hτ : (τ.wedgePow n).1 x = (n.factorial : ℝ) • (τ.volumeForm n).1 x := by
+    have hτ : (τ.wedgePow n).val x = (n.factorial : ℝ) • (τ.volumeForm n).val x := by
       ext u
       rw [SmoothForm.wedgePow_apply, SmoothTwoForm.volumeForm_apply]
-      simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      simp only [smul_apply, smul_eq_mul]
       field_simp [hfac]
     rw [hτ, hv, smul_smul]
   have hdiff : (topFormRatio hσ hn (τ.wedgePow n) x -
-      (n.factorial : ℝ) * volumeRatioFun σ τ hn x) • (σ.volumeForm n).1 x = 0 := by
+      (n.factorial : ℝ) * volumeRatioFun σ τ hn x) • (σ.volumeForm n).val x = 0 := by
     rw [sub_smul, ← h1, ← h2, sub_self]
-  have hne : (σ.volumeForm n).1 x ≠ 0 := hσ.isNondegenerate.volumeForm_apply_ne_zero
+  have hne : (σ.volumeForm n).val x ≠ 0 := hσ.isNondegenerate.volumeForm_apply_ne_zero
     ((_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)) x
   exact sub_eq_zero.mp ((smul_eq_zero.mp hdiff).resolve_right hne)
 
@@ -111,13 +112,13 @@ theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsK
     FiberBundle.mem_baseSet_trivializationAt E (TangentSpace 𝓘(ℝ, E)) x
   let b : Module.Basis (Fin (2 * n)) ℝ E :=
     unitaryRealBasis (E := E) (Module.finBasisOfFinrankEq ℂ E hn)
-  have hη_at : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun y ↦ η.1 y (tr.symmL ℝ y ∘ b)) x :=
+  have hη_at : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun y ↦ η.val y (tr.symmL ℝ y ∘ b)) x :=
     (isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp η.isSmoothForm) x b
   have hσ_at : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞
-      (fun y ↦ (σ.volumeForm n).1 y (tr.symmL ℝ y ∘ b)) x :=
+      (fun y ↦ (σ.volumeForm n).val y (tr.symmL ℝ y ∘ b)) x :=
     (isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp
       (σ.volumeForm n).isSmoothForm) x b
-  have hne : (σ.volumeForm n).1 x (tr.symmL ℝ x ∘ b) ≠ 0 := by
+  have hne : (σ.volumeForm n).val x (tr.symmL ℝ x ∘ b) ≠ 0 := by
     intro h0
     let eL : E ≃ₗ[ℝ] TangentSpace 𝓘(ℝ, E) x := (tr.linearEquivAt ℝ x hx_mem).symm
     let b' : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x) := b.map eL
@@ -125,11 +126,11 @@ theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsK
       funext i
       change tr.symm x (b i) = tr.symmL ℝ x (b i)
       exact (tr.symmL_apply hx_mem (b i)).symm
-    have hdet := ((σ.volumeForm n).1 x).toAlternatingMap.eq_smul_basis_det b'
-    have hall : (σ.volumeForm n).1 x = 0 := by
+    have hdet := ((σ.volumeForm n).val x).toAlternatingMap.eq_smul_basis_det b'
+    have hall : (σ.volumeForm n).val x = 0 := by
       ext u
       have hu := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→ₗ[ℝ] ℝ ↦ A u) hdet
-      change (σ.volumeForm n).1 x u = (σ.volumeForm n).1 x b' * b'.det u at hu
+      change (σ.volumeForm n).val x u = (σ.volumeForm n).val x b' * b'.det u at hu
       rw [hb'_eq, h0, zero_mul] at hu
       exact hu
     exact hσ.isNondegenerate.volumeForm_apply_ne_zero
@@ -138,10 +139,10 @@ theorem contMDiff_topFormRatio {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsK
   filter_upwards [hσ_at.continuousAt.eventually_ne hne] with y hy
   have hsmul := congrArg (fun A : TangentSpace 𝓘(ℝ, E) y [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦
       A (tr.symmL ℝ y ∘ b)) (topFormRatio_smul_volumeForm hσ hn η y)
-  change η.1 y (tr.symmL ℝ y ∘ b) =
-    topFormRatio hσ hn η y * (σ.volumeForm n).1 y (tr.symmL ℝ y ∘ b) at hsmul
+  change η.val y (tr.symmL ℝ y ∘ b) =
+    topFormRatio hσ hn η y * (σ.volumeForm n).val y (tr.symmL ℝ y ∘ b) at hsmul
   change topFormRatio hσ hn η y =
-    η.1 y (tr.symmL ℝ y ∘ b) / (σ.volumeForm n).1 y (tr.symmL ℝ y ∘ b)
+    η.val y (tr.symmL ℝ y ∘ b) / (σ.volumeForm n).val y (tr.symmL ℝ y ∘ b)
   rw [hsmul, mul_div_cancel_right₀ _ hy]
 
 /-- Continuity of `topFormRatio hσ hn η`. -/
@@ -294,7 +295,7 @@ private theorem abs_sub_altWedgeProd_le_of_bound {V : Type*} [NormedAddCommGroup
       have h2 : PB.wedge A = PB.wedge (A - B) + PB.wedge B := by
         rw [← ContinuousAlternatingMap.wedge_add_right, sub_add_cancel]
       rw [h1, h2]
-      simp only [ContinuousAlternatingMap.add_apply]
+      simp only [add_apply]
       ring
     rw [show (Fin.init (fun _ : Fin (k + 1) ↦ A)) = fun _ : Fin k ↦ A from rfl,
       show (Fin.init (fun _ : Fin (k + 1) ↦ B)) = fun _ : Fin k ↦ B from rfl, hsplit]
@@ -352,7 +353,7 @@ private theorem abs_topFormRatio_eq_abs_eval_unitary {σ : SmoothTwoForm 𝓘(�
     (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : KahlerSpace hσ) :
     ∃ ob : OrthonormalBasis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x),
       |topFormRatio hσ hn η x.ofWithMetric| =
-        |η.1 x.ofWithMetric
+        |η.val x.ofWithMetric
           (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i))| := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let xm : M := x.ofWithMetric
@@ -369,7 +370,7 @@ private theorem abs_topFormRatio_eq_abs_eval_unitary {σ : SmoothTwoForm 𝓘(�
       mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i) = unitaryRealBasis (E := E) c i := by
     rw [Module.Basis.coe_toOrthonormalBasis d hortho]
     exact WithMetric.mfderiv_ofWithMetric_apply x (d i)
-  have hvol_abs : |(σ.volumeForm n).1 xm
+  have hvol_abs : |(σ.volumeForm n).val xm
       (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i))| = 1 := by
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
       ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -394,7 +395,7 @@ private theorem abs_topFormRatio_eq_abs_eval_unitary {σ : SmoothTwoForm 𝓘(�
   have hsmul := congrArg (fun A : TangentSpace 𝓘(ℝ, E) xm [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦
       A (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)))
     (topFormRatio_smul_volumeForm hσ hn η xm)
-  change η.1 xm _ = topFormRatio hσ hn η xm * (σ.volumeForm n).1 xm _ at hsmul
+  change η.val xm _ = topFormRatio hσ hn η xm * (σ.volumeForm n).val xm _ at hsmul
   rw [hsmul, abs_mul, hvol_abs, mul_one]
 
 /-- Pointwise Riemannian norm bound on `topFormRatio` of a wedge product of `n` two-forms. -/
@@ -402,25 +403,25 @@ theorem abs_topFormRatio_wedgeProd_le {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ :
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (τ : Fin n → SmoothTwoForm 𝓘(ℝ, E) M) (x : KahlerSpace hσ) {M₁ : ℝ} (hM₁ : 0 ≤ M₁)
     (hτ : ∀ (i : Fin n) (u v : TangentSpace 𝓘(ℝ, E) x),
-      |(τ i).1 x.ofWithMetric
+      |(τ i).val x.ofWithMetric
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
           mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ M₁ * ‖u‖ * ‖v‖) :
     |topFormRatio hσ hn (SmoothTwoForm.wedgeProd τ) x.ofWithMetric| ≤
       ((2 * n).factorial : ℝ) * M₁ ^ n := by
   obtain ⟨ob, hob⟩ := abs_topFormRatio_eq_abs_eval_unitary hσ hn (SmoothTwoForm.wedgeProd τ) x
   rw [hob]
-  have hwp : (SmoothTwoForm.wedgeProd τ).1 x.ofWithMetric =
-      altWedgeProd (E := E) (fun i ↦ (τ i).1 x.ofWithMetric) := formAt_wedgeProd τ x.ofWithMetric
-  have hwp_eval : (SmoothTwoForm.wedgeProd τ).1 x.ofWithMetric
+  have hwp : (SmoothTwoForm.wedgeProd τ).val x.ofWithMetric =
+      altWedgeProd (E := E) (fun i ↦ (τ i).val x.ofWithMetric) := formAt_wedgeProd τ x.ofWithMetric
+  have hwp_eval : (SmoothTwoForm.wedgeProd τ).val x.ofWithMetric
       (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)) =
-      altWedgeProd (E := E) (fun i ↦ (τ i).1 x.ofWithMetric)
+      altWedgeProd (E := E) (fun i ↦ (τ i).val x.ofWithMetric)
         (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)) := by
     rw [← hwp]; rfl
   rw [hwp_eval]
   let nV : E → ℝ := fun v ↦ @Norm.norm (TangentSpace 𝓘(ℝ, E) x) _ v
   have hbd := abs_altWedgeProd_le_of_bound (V := E) (nV := nV)
     (fun v ↦ @norm_nonneg (TangentSpace 𝓘(ℝ, E) x) _ v) hM₁ n
-    (fun i ↦ (τ i).1 x.ofWithMetric) (fun i u w ↦ by
+    (fun i ↦ (τ i).val x.ofWithMetric) (fun i u w ↦ by
       have h := hτ i u w
       rw [WithMetric.mfderiv_ofWithMetric_apply x u,
         WithMetric.mfderiv_ofWithMetric_apply x w] at h
@@ -438,15 +439,15 @@ theorem abs_sub_volumeRatioFun_le_of_kahlerNorm {σ τ₁ τ₂ : SmoothTwoForm 
     (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (x : KahlerSpace hσ)
     {M₁ D : ℝ} (hM₁ : 0 ≤ M₁) (hD : 0 ≤ D)
     (h₁ : ∀ u v : TangentSpace 𝓘(ℝ, E) x,
-      |τ₁.1 x.ofWithMetric
+      |τ₁.val x.ofWithMetric
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
           mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ M₁ * ‖u‖ * ‖v‖)
     (h₂ : ∀ u v : TangentSpace 𝓘(ℝ, E) x,
-      |τ₂.1 x.ofWithMetric
+      |τ₂.val x.ofWithMetric
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
           mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ M₁ * ‖u‖ * ‖v‖)
     (hdiff : ∀ u v : TangentSpace 𝓘(ℝ, E) x,
-      |(τ₁.1 x.ofWithMetric - τ₂.1 x.ofWithMetric)
+      |(τ₁.val x.ofWithMetric - τ₂.val x.ofWithMetric)
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
           mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ D * ‖u‖ * ‖v‖) :
     |volumeRatioFun σ τ₁ hn x.ofWithMetric - volumeRatioFun σ τ₂ hn x.ofWithMetric| ≤
@@ -461,13 +462,13 @@ theorem abs_sub_volumeRatioFun_le_of_kahlerNorm {σ τ₁ τ₂ : SmoothTwoForm 
     have hlin : topFormRatio hσ hn (τ₁.wedgePow n - τ₂.wedgePow n) x.ofWithMetric =
         topFormRatio hσ hn (τ₁.wedgePow n) x.ofWithMetric -
           topFormRatio hσ hn (τ₂.wedgePow n) x.ofWithMetric := by
-      have hne : (σ.volumeForm n).1 x.ofWithMetric ≠ 0 :=
+      have hne : (σ.volumeForm n).val x.ofWithMetric ≠ 0 :=
         hσ.isNondegenerate.volumeForm_apply_ne_zero
           ((_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)) x.ofWithMetric
       have hsub : (topFormRatio hσ hn (τ₁.wedgePow n - τ₂.wedgePow n) x.ofWithMetric -
           (topFormRatio hσ hn (τ₁.wedgePow n) x.ofWithMetric -
             topFormRatio hσ hn (τ₂.wedgePow n) x.ofWithMetric)) •
-            (σ.volumeForm n).1 x.ofWithMetric = 0 := by
+            (σ.volumeForm n).val x.ofWithMetric = 0 := by
         rw [sub_smul, sub_smul, ← hsmul12, ← hsmul1, ← hsmul2]
         exact sub_self _
       exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hne)
@@ -478,24 +479,24 @@ theorem abs_sub_volumeRatioFun_le_of_kahlerNorm {σ τ₁ τ₂ : SmoothTwoForm 
   obtain ⟨ob, hob⟩ :=
     abs_topFormRatio_eq_abs_eval_unitary hσ hn (τ₁.wedgePow n - τ₂.wedgePow n) x
   rw [hob]
-  have hwp1 : (τ₁.wedgePow n).1 x.ofWithMetric =
-      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₁.1 x.ofWithMetric) :=
+  have hwp1 : (τ₁.wedgePow n).val x.ofWithMetric =
+      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₁.val x.ofWithMetric) :=
     formAt_wedgePow τ₁ n x.ofWithMetric
-  have hwp2 : (τ₂.wedgePow n).1 x.ofWithMetric =
-      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₂.1 x.ofWithMetric) :=
+  have hwp2 : (τ₂.wedgePow n).val x.ofWithMetric =
+      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₂.val x.ofWithMetric) :=
     formAt_wedgePow τ₂ n x.ofWithMetric
-  have hsub_eval : (τ₁.wedgePow n - τ₂.wedgePow n).1 x.ofWithMetric
+  have hsub_eval : (τ₁.wedgePow n - τ₂.wedgePow n).val x.ofWithMetric
       (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)) =
-      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₁.1 x.ofWithMetric)
+      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₁.val x.ofWithMetric)
         (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)) -
-      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₂.1 x.ofWithMetric)
+      altWedgeProd (E := E) (fun _ : Fin n ↦ τ₂.val x.ofWithMetric)
         (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x (ob i)) := by
     rw [← hwp1, ← hwp2]; rfl
   rw [hsub_eval]
   let nV : E → ℝ := fun v ↦ @Norm.norm (TangentSpace 𝓘(ℝ, E) x) _ v
   have hbd := abs_sub_altWedgeProd_le_of_bound (V := E) (nV := nV)
     (fun v ↦ @norm_nonneg (TangentSpace 𝓘(ℝ, E) x) _ v) hM₁ hD n
-    (τ₁.1 x.ofWithMetric) (τ₂.1 x.ofWithMetric)
+    (τ₁.val x.ofWithMetric) (τ₂.val x.ofWithMetric)
     (fun u w ↦ by
       have h := h₁ u w
       rw [WithMetric.mfderiv_ofWithMetric_apply x u,
@@ -519,28 +520,13 @@ theorem abs_sub_volumeRatioFun_le_of_kahlerNorm {σ τ₁ τ₂ : SmoothTwoForm 
       exact ob.orthonormal.1 i
   simpa only [hprod, mul_one] using hbd
 
-/-- Continuity at a point of a finite sum of real-valued functions. -/
-theorem continuousAt_sum_finset {N ι : Type*} [TopologicalSpace N]
-    (s : Finset ι) {f : ι → N → ℝ} {p₀ : N}
-    (hf : ∀ i ∈ s, ContinuousAt (f i) p₀) :
-    ContinuousAt (fun p ↦ ∑ i ∈ s, f i p) p₀ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using continuousAt_const
-  | insert a s ha ih =>
-    have heq : (fun p ↦ ∑ i ∈ insert a s, f i p) = fun p ↦ f a p + ∑ i ∈ s, f i p := by
-      funext p; exact Finset.sum_insert ha
-    rw [heq]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 /-- Continuity of evaluating a smooth 2-form `α` on two continuous `TangentBundle`-valued maps
 covering the same base map `f : N → M`. -/
 theorem continuousAt_eval₂_tangentBundle {N : Type*} [TopologicalSpace N]
     (α : SmoothTwoForm 𝓘(ℝ, E) M) {p₀ : N}
     {V W : N → TangentBundle 𝓘(ℝ, E) M} (hV : ContinuousAt V p₀) (hW : ContinuousAt W p₀)
     (hproj : ∀ p, (V p).proj = (W p).proj) :
-    ContinuousAt (fun p ↦ α.eval₂ (V p).proj (V p).2 (W p).2) p₀ := by
+    ContinuousAt (fun p ↦ α.eval₂ (V p).proj (V p).snd (W p).snd) p₀ := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let y₀ : M := (V p₀).proj
   let tr := trivializationAt E (TangentSpace 𝓘(ℝ, E)) y₀
@@ -560,33 +546,33 @@ theorem continuousAt_eval₂_tangentBundle {N : Type*} [TopologicalSpace N]
         ((tr.continuousOn.continuousAt (tr.open_source.mem_nhds hmem)).comp hU)
     exact ((bE.coord a).toContinuousLinearMap.continuous.continuousAt).comp htrU
   have hcomp_cont (a b : Fin (Module.finrank ℝ E)) :
-      ContinuousAt (fun p ↦ α.1 (V p).proj (tr.symmL ℝ (V p).proj ∘ ![bE a, bE b])) p₀ := by
+      ContinuousAt (fun p ↦ α.val (V p).proj (tr.symmL ℝ (V p).proj ∘ ![bE a, bE b])) p₀ := by
     have hsm := (isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp α.isSmoothForm)
       y₀ ![bE a, bE b]
     exact hsm.continuousAt.comp hproj_cont
   have hsum_cont : ContinuousAt (fun p ↦
       ∑ a : Fin (Module.finrank ℝ E), ∑ b : Fin (Module.finrank ℝ E),
         bE.repr (tr (V p)).2 a * bE.repr (tr (W p)).2 b *
-          α.1 (V p).proj (tr.symmL ℝ (V p).proj ∘ ![bE a, bE b])) p₀ :=
-    continuousAt_sum_finset Finset.univ fun a _ ↦
-      continuousAt_sum_finset Finset.univ fun b _ ↦
+          α.val (V p).proj (tr.symmL ℝ (V p).proj ∘ ![bE a, bE b])) p₀ :=
+    tendsto_finsetSum Finset.univ fun a _ ↦
+      tendsto_finsetSum Finset.univ fun b _ ↦
         ((hcoord V hV rfl a).mul (hcoord W hW (hproj p₀).symm b)).mul (hcomp_cont a b)
   refine hsum_cont.congr ?_
   filter_upwards [hbase_nhds] with p hp
-  have hVp : (V p).2 = ∑ a, bE.repr (tr (V p)).2 a • tr.symmL ℝ (V p).proj (bE a) := by
+  have hVp : (V p).snd = ∑ a, bE.repr (tr (V p)).2 a • tr.symmL ℝ (V p).proj (bE a) := by
     have h1 := (bE.sum_repr (tr (V p)).2).symm
-    have h2 : tr.symmL ℝ (V p).proj (tr (V p)).2 = (V p).2 := by
+    have h2 : tr.symmL ℝ (V p).proj (tr (V p)).2 = (V p).snd := by
       rw [tr.symmL_apply hp]
-      exact tr.symm_apply_apply_mk hp (V p).2
+      exact tr.symm_apply_apply_mk hp (V p).snd
     conv_lhs => rw [← h2, h1]
     rw [map_sum]
     refine Finset.sum_congr rfl fun a _ ↦ map_smul _ _ _
-  have hWp : (W p).2 = ∑ b, bE.repr (tr (W p)).2 b • tr.symmL ℝ (V p).proj (bE b) := by
+  have hWp : (W p).snd = ∑ b, bE.repr (tr (W p)).2 b • tr.symmL ℝ (V p).proj (bE b) := by
     have hpW : (W p).proj ∈ tr.baseSet := by rw [← hproj p]; exact hp
     have h1 := (bE.sum_repr (tr (W p)).2).symm
-    have h2 : tr.symmL ℝ (V p).proj (tr (W p)).2 = (W p).2 := by
+    have h2 : tr.symmL ℝ (V p).proj (tr (W p)).2 = (W p).snd := by
       rw [hproj p, tr.symmL_apply hpW]
-      exact tr.symm_apply_apply_mk hpW (W p).2
+      exact tr.symm_apply_apply_mk hpW (W p).snd
     conv_lhs => rw [← h2, h1]
     rw [map_sum]
     refine Finset.sum_congr rfl fun b _ ↦ map_smul _ _ _
@@ -637,7 +623,7 @@ manifold `(M, σ)`. -/
 theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘(ℝ, E) M) :
     ∃ M₀ : ℝ, 0 ≤ M₀ ∧ ∀ (x : KahlerSpace hσ) (u v : TangentSpace 𝓘(ℝ, E) x),
-      |α.1 x.ofWithMetric
+      |α.val x.ofWithMetric
         ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
           mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ M₀ * ‖u‖ * ‖v‖ := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -645,7 +631,7 @@ theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
     (WithMetric.homeomorph hσ.toContMDiffRiemannianMetric).isEmbedding.t2Space
   have hloc (x₀ : KahlerSpace hσ) : ∃ U : Set (KahlerSpace hσ), IsOpen U ∧ x₀ ∈ U ∧
       ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ U, ∀ u v : TangentSpace 𝓘(ℝ, E) x,
-        |α.1 x.ofWithMetric
+        |α.val x.ofWithMetric
           ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x u,
             mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) WithMetric.ofWithMetric x v]| ≤ C * ‖u‖ * ‖v‖ := by
     obtain ⟨r, hr, hnorm⟩ :=
@@ -667,10 +653,10 @@ theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
         (k := ∞)).contMDiffAt.contMDiffAt_tangentMap (X := ⟨x₀, F i x₀⟩) (m := ∞) (by simp)
       exact (htm.comp x₀ hFi).continuousAt
     let g : KahlerSpace hσ → ℝ := fun q ↦
-      ∑ i, ∑ j, |α.eval₂ (V i q).proj (V i q).2 (V j q).2|
+      ∑ i, ∑ j, |α.eval₂ (V i q).proj (V i q).snd (V j q).snd|
     have hg_cont : ContinuousAt g x₀ :=
-      continuousAt_sum_finset Finset.univ fun i _ ↦
-        continuousAt_sum_finset Finset.univ fun j _ ↦
+      tendsto_finsetSum Finset.univ fun i _ ↦
+        tendsto_finsetSum Finset.univ fun j _ ↦
           (continuousAt_eval₂_tangentBundle α (hV_cont i) (hV_cont j) (fun _ ↦ rfl)).abs
     have hW_nhds : W ∈ 𝓝 x₀ := hnorm.image_mem_nhds
     have hlt_nhds : {q | g q < g x₀ + 1} ∈ 𝓝 x₀ :=
@@ -709,9 +695,9 @@ theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
         conv_lhs => rw [hv]
         rw [map_sum]
         refine Finset.sum_congr rfl fun j _ ↦ map_smul _ _ _
-      have hexp : α.1 q.ofWithMetric ![L u, L v] =
+      have hexp : α.val q.ofWithMetric ![L u, L v] =
           ∑ i, ∑ j, inner ℝ (F i q) u * inner ℝ (F j q) v *
-            α.eval₂ (V i q).proj (V i q).2 (V j q).2 := by
+            α.eval₂ (V i q).proj (V i q).snd (V j q).snd := by
         rw [← SmoothBundleForm.eval₂_apply]
         rw [hLu, hLv]
         have haddL : ∀ (s : Finset (Fin (Module.finrank ℝ E)))
@@ -747,13 +733,13 @@ theorem exists_kahlerNorm_bound_twoForm [CompactSpace M] [T2Space M]
         rfl
       rw [hexp]
       calc |∑ i, ∑ j, inner ℝ (F i q) u * inner ℝ (F j q) v *
-              α.eval₂ (V i q).proj (V i q).2 (V j q).2|
+              α.eval₂ (V i q).proj (V i q).snd (V j q).snd|
           ≤ ∑ i, ∑ j, |inner ℝ (F i q) u| * |inner ℝ (F j q) v| *
-              |α.eval₂ (V i q).proj (V i q).2 (V j q).2| := by
+              |α.eval₂ (V i q).proj (V i q).snd (V j q).snd| := by
             refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
             refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
             rw [abs_mul, abs_mul]
-        _ ≤ ∑ i, ∑ j, ‖u‖ * ‖v‖ * |α.eval₂ (V i q).proj (V i q).2 (V j q).2| := by
+        _ ≤ ∑ i, ∑ j, ‖u‖ * ‖v‖ * |α.eval₂ (V i q).proj (V i q).snd (V j q).snd| := by
             refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
             have hiu : |inner ℝ (F i q) u| ≤ ‖u‖ := by
               have h := abs_real_inner_le_norm (F i q) u

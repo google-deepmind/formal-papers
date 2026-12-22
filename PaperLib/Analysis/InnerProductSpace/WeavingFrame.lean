@@ -43,9 +43,14 @@ including woven Bessel families, weaving Krein frame operators, operator-perturb
   `not_areKreinWeavingFrames_kreinStdBasis_kreinSwappedBasisFinTwoReal`,
   `areKreinWeavingFrames_kreinNeutralFrameFinTwoReal`,
   `not_areJWeavingFrames_kreinNeutralFrameFinTwoReal`.
+
+## References
+
+* Avinash Bhardwaj, Animesh Bhandari, *Study of weaving frames in Krein spaces*,
+  arXiv:2502.20716 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Filter Set Topology ContinuousLinearMap
@@ -60,7 +65,7 @@ section WeaveFamily
 variable {α β ι : Type*}
 
 /-- The woven family `(weaveFamily σ z z')_i` equal to `z i` for `i ∈ σ` and `z' i` for `i ∉ σ`. -/
-def weaveFamily (σ : Set ι) (z z' : ι → α) (i : ι) : α :=
+@[expose] def weaveFamily (σ : Set ι) (z z' : ι → α) (i : ι) : α :=
   @ite _ (i ∈ σ) (Classical.propDecidable _) (z i) (z' i)
 
 theorem weaveFamily_def (σ : Set ι) (z z' : ι → α) :
@@ -112,7 +117,7 @@ variable (𝕜) in
 /-- Two families `z, z' : ι → H` are *Hilbert weaving frames* over `𝕜` if there exist uniform
 bounds `0 < α ≤ β` such that every woven family `weaveFamily σ z z'` is an `(α, β)`-Hilbert
 frame. -/
-def AreHilbertWeavingFrames (z z' : ι → H) : Prop :=
+@[expose] def AreHilbertWeavingFrames (z z' : ι → H) : Prop :=
   ∃ α β : ℝ, 0 < α ∧ α ≤ β ∧ ∀ σ : Set ι, IsHilbertFrame 𝕜 (weaveFamily σ z z') α β
 
 variable (𝕜) in
@@ -154,7 +159,7 @@ theorem IsHilbertFrame.areHilbertWeavingFrames_self {z : ι → H} {α β : ℝ}
 /-- Two families `z, z' : ι → K` are *Krein weaving frames* for `(K, J)` if there exist uniform
 bounds `0 < α ≤ β` such that every woven family `weaveFamily σ z z'` is an `(α, β)`-Krein
 frame. -/
-def AreKreinWeavingFrames (J : K →L[𝕜] K) (z z' : ι → K) : Prop :=
+@[expose] def AreKreinWeavingFrames (J : K →L[𝕜] K) (z z' : ι → K) : Prop :=
   ∃ α β : ℝ, 0 < α ∧ α ≤ β ∧ ∀ σ : Set ι, IsKreinFrame J (weaveFamily σ z z') α β
 
 theorem areKreinWeavingFrames_def (J : K →L[𝕜] K) (z z' : ι → K) :
@@ -265,7 +270,7 @@ theorem IsBesselFamily.weaveFamily {z z' : ι → K} {B₁ B₂ : ℝ}
 
 /-- Bounded linear Krein frame operator `S_{J, W_σ(z, z')} : K →L[𝕜] K` of a woven pair of
 Bessel families `z` and `z'`. -/
-def kreinWeavingFrameCLM (J : K →L[𝕜] K) {z z' : ι → K} {B₁ B₂ : ℝ}
+@[expose] def kreinWeavingFrameCLM (J : K →L[𝕜] K) {z z' : ι → K} {B₁ B₂ : ℝ}
     (hz : IsBesselFamily 𝕜 z B₁) (hz' : IsBesselFamily 𝕜 z' B₂) (σ : Set ι) : K →L[𝕜] K :=
   (hz.weaveFamily hz' σ).kreinFrameCLM J
 
@@ -357,10 +362,10 @@ theorem IsHilbertFrame.areHilbertWeavingFrames_map_of_opNorm_sub_lt
   let cz : lp (fun _ : ι ↦ 𝕜) 2 := hf.isBesselFamily.analysisCLM x
   have hcw_sq : ‖cw‖ ^ 2 = ∑' i, ‖⟪w i, x⟫_𝕜‖ ^ 2 := by
     have hn := lp.norm_rpow_eq_tsum (p := 2) (by rw [h2]; positivity) cw
-    rw [h2] at hn; simpa [Real.rpow_two] using hn
+    rw [h2] at hn; simpa [Real.rpow_two, cw] using hn
   have hdiff_sq : ‖cz - cw‖ ^ 2 ≤ β * δ * ‖x‖ ^ 2 := by
     have hn := lp.norm_rpow_eq_tsum (p := 2) (by rw [h2]; positivity) (cz - cw)
-    rw [h2] at hn; simp only [Real.rpow_two, lp.coeFn_sub, Pi.sub_apply] at hn
+    rw [h2] at hn; simp only [Real.rpow_two, FunLike.coe_sub, Pi.sub_apply] at hn
     have hpt : ∀ i : ι, ‖(cz : ι → 𝕜) i - (cw : ι → 𝕜) i‖ ^ 2 ≤ ‖⟪z i, T x⟫_𝕜‖ ^ 2 := fun i ↦ by
       by_cases hi : i ∈ σ
       · simp [cz, cw, w, weaveFamily_apply_of_mem _ _ hi]
@@ -416,7 +421,7 @@ variable {𝕜 K ι : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [InnerProductS
 
 /-- Two families `z, z' : ι → K` are *`$J$-weaving frames`* for `(K, J)` if every woven family
 `weaveFamily σ z z'` (`σ : Set ι`) is a `$J$-frame` for `(K, J)`. -/
-def AreJWeavingFrames (J : K →L[𝕜] K) (z z' : ι → K) : Prop :=
+@[expose] def AreJWeavingFrames (J : K →L[𝕜] K) (z z' : ι → K) : Prop :=
   ∀ σ : Set ι, IsJFrame J (weaveFamily σ z z')
 
 theorem areJWeavingFrames_def (J : K →L[𝕜] K) (z z' : ι → K) :
@@ -496,7 +501,7 @@ end JWeavingFrames
 section Witnesses
 
 /-- Signature-`(1, 1)` diagonal fundamental symmetry `diag(1, -1)` on `EuclideanSpace ℝ (Fin 2)`. -/
-def kreinDiagFinTwoReal : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+@[expose] def kreinDiagFinTwoReal : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
   ({ toFun := fun x ↦ WithLp.toLp 2 ![x 0, -x 1]
      map_add' := fun x y ↦ by ext i; fin_cases i <;> simp [add_comm]
      map_smul' := fun c x ↦ by ext i; fin_cases i <;> simp } :
@@ -522,22 +527,22 @@ theorem isFundamentalSymmetry_kreinDiagFinTwoReal : IsFundamentalSymmetry kreinD
   rw [h.1, h.2.1, h.2.2.1, h.2.2.2]; ring
 
 /-- Standard basis `(e₀, e₁)` of `EuclideanSpace ℝ (Fin 2)`. -/
-def kreinStdBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
+@[expose] def kreinStdBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
   | 0 => WithLp.toLp 2 ![1, 0]
   | 1 => WithLp.toLp 2 ![0, 1]
 
 /-- Sign-flipped basis `(e₀, -e₁)` of `EuclideanSpace ℝ (Fin 2)`. -/
-def kreinFlippedBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
+@[expose] def kreinFlippedBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
   | 0 => WithLp.toLp 2 ![1, 0]
   | 1 => WithLp.toLp 2 ![0, -1]
 
 /-- Swapped basis `(e₁, e₀)` of `EuclideanSpace ℝ (Fin 2)`. -/
-def kreinSwappedBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
+@[expose] def kreinSwappedBasisFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
   | 0 => WithLp.toLp 2 ![0, 1]
   | 1 => WithLp.toLp 2 ![1, 0]
 
 /-- Neutral frame `((1, 1), (1, -1))` in `(EuclideanSpace ℝ (Fin 2), kreinDiagFinTwoReal)`. -/
-def kreinNeutralFrameFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
+@[expose] def kreinNeutralFrameFinTwoReal : Fin 2 → EuclideanSpace ℝ (Fin 2)
   | 0 => WithLp.toLp 2 ![1, 1]
   | 1 => WithLp.toLp 2 ![1, -1]
 

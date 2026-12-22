@@ -70,6 +70,11 @@ infrastructure for classical Lucas numbers $L_0 = 2$, $L_1 = 1$, $L_{n+2} = L_n 
   `PaperLib.Nat.fib_le_abs_goldenConj_zpow`, `PaperLib.Nat.abs_goldenConj_zpow_le_lucas`,
   `PaperLib.Nat.lucas_le_abs_goldenConj_zpow`: Binet's formula and golden-ratio / conjugate-power
   bounds.
+
+## References
+
+* Ahmet Daşdemir, Ahmet Emin, *Fibonacci or Lucas numbers that are products of two Lucas numbers
+  or two Fibonacci numbers*, arXiv:2312.02577 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

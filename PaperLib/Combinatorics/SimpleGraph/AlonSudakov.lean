@@ -37,6 +37,11 @@ relaxed to `s = 2 * t` (at `t = 2`, `s = 4`).
   `SimpleGraph.alonSudakovSharpnessGraph_forall_card_four`,
   `SimpleGraph.alonSudakovSharpnessGraph_indepNum`,
   `SimpleGraph.alonSudakovSharpnessGraph_sharpness`.
+
+## References
+
+* Boris Bukh, *Radon partitions in convexity spaces*, arXiv:1009.2384 (2010) (source licensed
+  under CC-PDDC).
 -/
 
 public section
@@ -238,7 +243,7 @@ theorem exists_isNIndepSet_subset_iff_le_indepNum_induce {V : Type*} (G : Simple
     refine ⟨J'.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_, ?_⟩
     · intro v hv
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hv
-      exact x.2
+      exact x.property
     · intro a ha b hb hab hadj
       simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe]
         at ha hb

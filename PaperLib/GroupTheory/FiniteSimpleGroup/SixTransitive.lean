@@ -43,6 +43,11 @@ axioms) low-degree base cases and hypothesis-sharpness witnesses:
   `Equiv.Perm.alternatingGroup_le_of_isMultiplyPretransitive_six_of_natCard`,
   `Equiv.Perm.eq_alternatingGroup_or_top_of_isMultiplyPretransitive_six`,
   `MulAction.alternatingGroup_le_range_toPermHom_of_isMultiplyPretransitive_six`.
+
+## References
+
+* Junyao Pan, *A note on the horizontal class transposition group*, arXiv:2604.12553 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ private lemma exists_add_perm_e0 (d : Fin 3 → ZMod 2) (hd : d ≠ 0) :
   set d₁ := P d
   have hd₁0 : d₁ 0 = 1 := by simp [d₁, P, hi₀]
   let fT (v : Fin 3 → ZMod 2) : Fin 3 → ZMod 2 := fun j ↦
-    match j.1 with
+    match j.val with
     | 0 => v 0
     | 1 => v 1 + d₁ 1 * v 0
     | _ => v 2 + d₁ 2 * v 0
@@ -218,7 +223,7 @@ private lemma exists_add_perm_e0_e1 (d₁ d₂ : Fin 3 → ZMod 2)
   obtain ⟨S, hS_add, hS_e0, hw'1⟩ := hex_S
   set w' := S w
   let fT₂ (v : Fin 3 → ZMod 2) : Fin 3 → ZMod 2 := fun j ↦
-    match j.1 with
+    match j.val with
     | 0 => v 0 + w' 0 * v 1
     | 1 => v 1
     | _ => v 2 + w' 2 * v 1
@@ -254,7 +259,7 @@ private lemma exists_add_perm_e0_e1 (d₁ d₂ : Fin 3 → ZMod 2)
 
 private lemma exists_agl_map_to_basis (x : Fin 3 ↪ (Fin 3 → ZMod 2)) :
     ∃ g : Equiv.Perm.aglThreeTwo,
-      g.1 (x 0) = 0 ∧ g.1 (x 1) = ![1, 0, 0] ∧ g.1 (x 2) = ![0, 1, 0] := by
+      g.val (x 0) = 0 ∧ g.val (x 1) = ![1, 0, 0] ∧ g.val (x 2) = ![0, 1, 0] := by
   have hd1 : x 1 - x 0 ≠ 0 := sub_ne_zero.mpr (x.injective.ne (by decide))
   have hd2 : x 2 - x 0 ≠ 0 := sub_ne_zero.mpr (x.injective.ne (by decide))
   have hd12 : x 1 - x 0 ≠ x 2 - x 0 := fun h ↦
@@ -356,7 +361,7 @@ universe u v
 
 @[megatheorem_corollary]
 private lemma natCard_validLieType_le_chevalleyOrder (d : TauCeti.ValidLieTypeIndex) :
-    Nat.card d.Group ≤ d.1.chevalleyOrder := by
+    Nat.card d.Group ≤ d.val.chevalleyOrder := by
   have hcard := (TauCeti.CFSGIndex.lie d).natCard_group_eq_expectedOrder
   change Nat.card d.Group = d.chevalleyOrder / d.centerOrder at hcard
   rw [hcard]
@@ -422,12 +427,12 @@ theorem Equiv.Perm.alternatingGroup_le_of_isMultiplyPretransitive_six
         exact Equiv.Perm.mem_alternatingGroup.mpr hm
       let eΩ : Ω ≃ Fin n := Fintype.equivFinOfCardEq hn_eq.symm
       let eAlt : alternatingGroup Ω ≃ alternatingGroup (Fin n) :=
-        { toFun := fun σ ↦ ⟨Equiv.permCongr eΩ σ.1,
+        { toFun := fun σ ↦ ⟨Equiv.permCongr eΩ σ.val,
             Equiv.Perm.mem_alternatingGroup.mpr <| by
-              rw [Equiv.Perm.sign_permCongr]; exact Equiv.Perm.mem_alternatingGroup.mp σ.2⟩
-          invFun := fun τ ↦ ⟨Equiv.permCongr eΩ.symm τ.1,
+              rw [Equiv.Perm.sign_permCongr]; exact Equiv.Perm.mem_alternatingGroup.mp σ.property⟩
+          invFun := fun τ ↦ ⟨Equiv.permCongr eΩ.symm τ.val,
             Equiv.Perm.mem_alternatingGroup.mpr <| by
-              rw [Equiv.Perm.sign_permCongr]; exact Equiv.Perm.mem_alternatingGroup.mp τ.2⟩
+              rw [Equiv.Perm.sign_permCongr]; exact Equiv.Perm.mem_alternatingGroup.mp τ.property⟩
           left_inv := fun σ ↦ Subtype.ext (Equiv.ext fun x ↦ by simp)
           right_inv := fun τ ↦ Subtype.ext (Equiv.ext fun x ↦ by simp) }
       have hcard_eq : Nat.card (alternatingGroup Ω) ≤ Nat.card S' := by

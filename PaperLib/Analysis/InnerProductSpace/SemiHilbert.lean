@@ -40,6 +40,12 @@ induced operator (`semiInduced`) on `EnergySpace A`, the `A`-numerical range and
   `ContinuousLinearMap.semiNumericalRadius_semiAdjoint`
 * `ContinuousLinearMap.exists_hasSemiAdjoint_not_isSelfAdjoint_finTwo`,
   `ContinuousLinearMap.exists_not_isSemiBounded_finTwo`
+
+## References
+
+* M. H. M. Rashid, *Certain Upper Bounds on the $A$-Numerical Radius of Operators in
+  Semi-Hilbertian Spaces and Their Applications*, arXiv:2507.05398 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

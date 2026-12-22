@@ -33,6 +33,11 @@ and a compact metric counterexample to open-dense domain invariance without cont
   `isLeast_uscEnvelope_majorant_of_dense`, `isLeast_uscEnvelope_extension_of_upperSemicontinuousOn`,
   `uscEnvelope_add_continuous_of_dense`, `uscEnvelope_eq_of_dense_subset_of_continuousOn`,
   `uscEnvelope_iccPuncturedSet_ne_uscEnvelope_univ`.
+
+## References
+
+* Rafael R. Costa, Ginaldo S. Sá, *Regularity estimates for fully nonlinear dead-core problems
+  with a Hamiltonian Term*, arXiv:2505.10778 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

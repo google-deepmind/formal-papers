@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
 
 /-!
 # Orthochronous Lorentz Group, Hyperbolic Distance, and Metric Isometry Rigidity
@@ -50,14 +50,13 @@ theorem tangentSpaceCastModel_curveVelocity {m : ℕ} {γ : ℝ → HypSpace m} 
   have hcomp := mfderiv_comp_apply t
     (WithMetric.hasMFDerivAt_ofWithMetric (γ t)).mdifferentiableAt hγ e1
   rw [WithMetric.mfderiv_ofWithMetric_apply] at hcomp
-  have h1 : mfderiv 𝓘(ℝ, ℝ) (𝓡 (m + 1)) c t e1 = deriv c t := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv_apply,
+  have h1 : NormedSpace.fromTangentSpace (c t) (mfderiv 𝓘(ℝ, ℝ) (𝓡 (m + 1)) c t e1) =
+      deriv c t := by
+    rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_eq_fderiv_apply,
       hc.hasDerivAt.hasFDerivAt.fderiv]
     simp [e1, NormedSpace.fromTangentSpace_symm_apply]
-    rfl
   rw [Manifold.curveVelocity_apply]
-  change mfderiv 𝓘(ℝ, ℝ) (𝓡 (m + 1)) γ t e1 = deriv c t
-  exact hcomp.symm.trans h1
+  exact (congrArg (NormedSpace.fromTangentSpace (c t)) hcomp).symm.trans h1
 
 /-! ### Part 3: The Orthochronous Lorentz Group `O⁺(m + 1, 1)` -/
 
@@ -564,7 +563,7 @@ theorem cartan_decomposition (A : LorentzGroup m) :
 abbrev HypSphere (m : ℕ) := Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1
 
 theorem hypSphere_norm (θ : HypSphere m) : ‖(θ : EuclideanSpace ℝ (Fin (m + 1)))‖ = 1 :=
-  mem_sphere_zero_iff_norm.mp θ.2
+  mem_sphere_zero_iff_norm.mp θ.property
 
 /-- The conformal factor `c(A, θ) = (A (1, θ))_0 > 0` for `A ∈ O⁺(m + 1, 1)` and `θ ∈ S^m`. -/
 def lorentzFactor (A : LorentzGroup m) (θ : HypSphere m) : ℝ :=
@@ -781,7 +780,7 @@ theorem abs_deriv_busemann_le (θ : HypSphere m) {γ : ℝ → HypSpace m} {t : 
       have ha : 0 < a := lt_of_le_of_ne
         (by rw [hqself]; exact sq_nonneg _) (Ne.symm hqq)
       have hv : (-b) • (q : ℝ × EuclideanSpace ℝ (Fin (m + 1))) + a • w ∈ Hyperboloid.tangent p :=
-        Submodule.add_mem _ (Submodule.smul_mem _ _ q.2)
+        Submodule.add_mem _ (Submodule.smul_mem _ _ q.property)
           (Submodule.smul_mem _ _ (Hyperboloid.tangentLift_mem p _))
       have hnonneg : 0 ≤ lorentzForm
           ((-b) • (q : ℝ × EuclideanSpace ℝ (Fin (m + 1))) + a • w)
@@ -793,7 +792,7 @@ theorem abs_deriv_busemann_le (θ : HypSphere m) {γ : ℝ → HypSpace m} {t : 
           rw [hz', map_zero]
         · exact (Hyperboloid.lorentzForm_self_pos p _ hz).le
       simp only [map_add, map_smulₛₗ, add_apply, smul_apply, smul_eq_mul, RingHom.id_apply,
-        conj_trivial, lorentzForm_comm w q] at hnonneg
+        lorentzForm_comm w q] at hnonneg
       have hquad : 0 ≤ a * (a * lorentzForm w w - b ^ 2) := by
         have : a * (a * lorentzForm w w - b ^ 2) =
             -b * (-b * a + a * b) + a * (-b * b + a * lorentzForm w w) := by ring
@@ -1172,15 +1171,38 @@ def hypExpOriginDiffeo (m : ℕ) :
   have hdom : Manifold.expDomain (𝓡 (m + 1)) (HypSpace m) (hypOrigin m) = univ :=
     Manifold.expDomain_eq_univ_of_completeSpace (hypOrigin m)
   have hcurv := hypSpace_hasConstantSectionalCurvature m
-  have hlocOn := Manifold.isLocalDiffeomorphOn_riemannianExp_of_sectionalCurvature_nonpos
-    (I := 𝓡 (m + 1)) (M := HypSpace m)
-    (fun x u w hli ↦ by
-      rw [CovariantDerivative.hasConstantSectionalCurvature_iff] at hcurv
-      rw [(CovariantDerivative.hasSectionalCurvatureAt_iff _ _ _ _).1 (hcurv x) u w hli]
-      norm_num) (hypOrigin m)
   have hloc : IsLocalDiffeomorph 𝓘(ℝ, TangentSpace (𝓡 (m + 1)) (hypOrigin m)) (𝓡 (m + 1)) ∞
-      (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) :=
-    fun v ↦ hlocOn ⟨v, by rw [hdom]; trivial⟩
+      (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) := by
+    intro v
+    have hv : v ∈ Manifold.expDomain (𝓡 (m + 1)) (HypSpace m) (hypOrigin m) := by
+      rw [hdom]; trivial
+    have hnorm := Manifold.norm_le_norm_mfderiv_riemannianExp_of_sectionalCurvature_nonpos hv
+      (fun _ _ u w hli ↦ by
+        rw [CovariantDerivative.hasConstantSectionalCurvature_iff] at hcurv
+        rw [(CovariantDerivative.hasSectionalCurvatureAt_iff _ _ _ _).1 (hcurv _) u w hli]
+        norm_num)
+    have hinj : Function.Injective
+        (mfderiv 𝓘(ℝ, TangentSpace (𝓡 (m + 1)) (hypOrigin m)) (𝓡 (m + 1))
+          (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) v) := by
+      intro w₁ w₂ hw
+      let v₁ : TangentSpace (𝓡 (m + 1)) (hypOrigin m) := w₁
+      let v₂ : TangentSpace (𝓡 (m + 1)) (hypOrigin m) := w₂
+      have h : ‖v₁ - v₂‖ ≤ 0 := by
+        calc ‖v₁ - v₂‖
+            ≤ ‖mfderiv 𝓘(ℝ, TangentSpace (𝓡 (m + 1)) (hypOrigin m)) (𝓡 (m + 1))
+                (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) v (v₁ - v₂)‖ :=
+              hnorm (v₁ - v₂)
+          _ = ‖mfderiv 𝓘(ℝ, TangentSpace (𝓡 (m + 1)) (hypOrigin m)) (𝓡 (m + 1))
+                (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) v w₁ -
+              mfderiv 𝓘(ℝ, TangentSpace (𝓡 (m + 1)) (hypOrigin m)) (𝓡 (m + 1))
+                (Manifold.riemannianExp (𝓡 (m + 1)) (HypSpace m) (hypOrigin m)) v w₂‖ := by
+              rw [← map_sub]; rfl
+          _ = 0 := by rw [hw, sub_self, norm_zero]
+      exact sub_eq_zero.mp (norm_le_zero_iff.mp h)
+    exact isLocalDiffeomorphAt_of_injective_mfderiv
+      (Manifold.contMDiffOn_riemannianExp (hypOrigin m))
+      (Manifold.isOpen_expDomain (hypOrigin m))
+      hv BoundarylessManifold.isInteriorPoint (by simp) hinj rfl
   let invF : HypSpace m → TangentSpace (𝓡 (m + 1)) (hypOrigin m) := fun x ↦
     (tangentSpaceCastModel (𝓡 (m + 1)) (hypOrigin m)).symm
       (if x.ofWithMetric = 0 then 0

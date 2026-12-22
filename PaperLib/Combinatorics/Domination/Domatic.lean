@@ -69,6 +69,11 @@ $C_4$.
   `SimpleGraph.domaticNumber_cycleGraph_four_lt_minDegree_add_one`,
   `SimpleGraph.not_isDomaticPartition_bot_cycleGraph_four`,
   `SimpleGraph.exists_isDomaticPartition_not_isTotalDomaticPartition_cycleGraph_four`.
+
+## References
+
+* Smruti Prava Dash, *Vertex-Domatic, Edge-Domatic and Total Domatic Number of Uniform
+  Hypergraphs*, arXiv:2009.02783 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -453,7 +458,7 @@ private lemma totalDomaticNumber_eq_zero_of_not_hasNoIsolatedVertices [Fintype V
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
     intro π hπ _
     exact hG ((exists_isTotalDomaticPartition_iff G).mp ⟨π, hπ⟩)
-  rw [hem, csSup_empty, Nat.bot_eq_zero]
+  rw [hem, sSup_empty, Nat.bot_eq_zero]
 
 /-- Every finite graph without isolated vertices admits a total domatic partition whose number of
 parts equals `G.totalDomaticNumber`. -/

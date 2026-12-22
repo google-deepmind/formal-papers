@@ -74,14 +74,14 @@ def shiInteriorBound (K T : ℝ) : ℕ → ℝ
       let Dm : ℝ := Cm * (2 * B0 + (m : ℝ)) + 1
       let Em : ℝ :=
         Cm * (∑ i : Fin m,
-          (Real.sqrt (shiInteriorBound K T (i.1 + 1)) *
-            Real.sqrt (shiInteriorBound K T (m - i.1))) ^ 2) +
+          (Real.sqrt (shiInteriorBound K T (i.val + 1)) *
+            Real.sqrt (shiInteriorBound K T (m - i.val))) ^ 2) +
         ∑ j : Fin (m + 1),
-          shiWeight (m + 1) j.1 * shiConst j.1 *
-            (∑ i : Fin (j.1 + 1),
-              Real.sqrt (shiInteriorBound K T i.1) *
-                Real.sqrt (shiInteriorBound K T (j.1 - i.1))) *
-            Real.sqrt (shiInteriorBound K T j.1)
+          shiWeight (m + 1) j.val * shiConst j.val *
+            (∑ i : Fin (j.val + 1),
+              Real.sqrt (shiInteriorBound K T i.val) *
+                Real.sqrt (shiInteriorBound K T (j.val - i.val))) *
+            Real.sqrt (shiInteriorBound K T j.val)
       (shiWeight (m + 1) 0 * (max |K| 1) ^ 2 + Em / Dm) * Real.exp (Dm * max T 0)
 termination_by n => n
 decreasing_by all_goals omega
@@ -97,13 +97,13 @@ theorem shiInteriorBound_pos (K T : ℝ) : ∀ m : ℕ, 0 < shiInteriorBound K T
       have hDm : 0 < shiConst (m + 1) * (2 * Real.sqrt (shiInteriorBound K T 0) + (m : ℝ)) + 1 :=
         by positivity
       have hEm : 0 ≤ shiConst (m + 1) *
-          (∑ i : Fin m, (Real.sqrt (shiInteriorBound K T (i.1 + 1)) *
-            Real.sqrt (shiInteriorBound K T (m - i.1))) ^ 2) +
+          (∑ i : Fin m, (Real.sqrt (shiInteriorBound K T (i.val + 1)) *
+            Real.sqrt (shiInteriorBound K T (m - i.val))) ^ 2) +
           ∑ j : Fin (m + 1),
-            shiWeight (m + 1) j.1 * shiConst j.1 *
-              (∑ i : Fin (j.1 + 1), Real.sqrt (shiInteriorBound K T i.1) *
-                Real.sqrt (shiInteriorBound K T (j.1 - i.1))) *
-              Real.sqrt (shiInteriorBound K T j.1) := by
+            shiWeight (m + 1) j.val * shiConst j.val *
+              (∑ i : Fin (j.val + 1), Real.sqrt (shiInteriorBound K T i.val) *
+                Real.sqrt (shiInteriorBound K T (j.val - i.val))) *
+              Real.sqrt (shiInteriorBound K T j.val) := by
         refine add_nonneg (mul_nonneg hCm.le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
           (Finset.sum_nonneg fun j _ ↦ ?_)
         refine mul_nonneg (mul_nonneg (mul_nonneg (shiWeight_pos _ _).le (shiConst_pos _).le)
@@ -118,28 +118,28 @@ theorem shiInteriorBound_pos (K T : ℝ) : ∀ m : ℕ, 0 < shiInteriorBound K T
 private theorem shi_telescoping_nonpos (m : ℕ) {τ : ℝ} (hτ : 0 ≤ τ)
     (u : ℕ → ℝ) (hu : ∀ j, 0 ≤ u j) :
     ∑ j : Fin (m + 2),
-      shiWeight (m + 1) j.1 *
-        (((j.1 : ℝ) * τ ^ (j.1 - 1)) * u j.1 - 2 * τ ^ j.1 * u (j.1 + 1)) ≤ 0 := by
+      shiWeight (m + 1) j.val *
+        (((j.val : ℝ) * τ ^ (j.val - 1)) * u j.val - 2 * τ ^ j.val * u (j.val + 1)) ≤ 0 := by
   have hsplit :
       ∑ j : Fin (m + 2),
-          shiWeight (m + 1) j.1 *
-            (((j.1 : ℝ) * τ ^ (j.1 - 1)) * u j.1 - 2 * τ ^ j.1 * u (j.1 + 1)) =
-        (∑ j : Fin (m + 2), shiWeight (m + 1) j.1 * ((j.1 : ℝ) * τ ^ (j.1 - 1)) * u j.1) -
-        (∑ j : Fin (m + 2), shiWeight (m + 1) j.1 * (2 * τ ^ j.1 * u (j.1 + 1))) := by
+          shiWeight (m + 1) j.val *
+            (((j.val : ℝ) * τ ^ (j.val - 1)) * u j.val - 2 * τ ^ j.val * u (j.val + 1)) =
+        (∑ j : Fin (m + 2), shiWeight (m + 1) j.val * ((j.val : ℝ) * τ ^ (j.val - 1)) * u j.val) -
+        (∑ j : Fin (m + 2), shiWeight (m + 1) j.val * (2 * τ ^ j.val * u (j.val + 1))) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hsplit]
   have hfirst :
-      ∑ j : Fin (m + 2), shiWeight (m + 1) j.1 * ((j.1 : ℝ) * τ ^ (j.1 - 1)) * u j.1 =
+      ∑ j : Fin (m + 2), shiWeight (m + 1) j.val * ((j.val : ℝ) * τ ^ (j.val - 1)) * u j.val =
         ∑ j : Fin (m + 1),
-          ((j.1 + 1 : ℕ) : ℝ) * shiWeight (m + 1) (j.1 + 1) * τ ^ j.1 * u (j.1 + 1) := by
+          ((j.val + 1 : ℕ) : ℝ) * shiWeight (m + 1) (j.val + 1) * τ ^ j.val * u (j.val + 1) := by
     rw [Fin.sum_univ_succ]
     simp only [Fin.val_zero, Nat.cast_zero, zero_mul, mul_zero, zero_add, Fin.val_succ,
       Nat.add_sub_cancel]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
   have hsecond :
-      ∑ j : Fin (m + 2), shiWeight (m + 1) j.1 * (2 * τ ^ j.1 * u (j.1 + 1)) =
-        (∑ j : Fin (m + 1), 2 * shiWeight (m + 1) j.1 * τ ^ j.1 * u (j.1 + 1)) +
+      ∑ j : Fin (m + 2), shiWeight (m + 1) j.val * (2 * τ ^ j.val * u (j.val + 1)) =
+        (∑ j : Fin (m + 1), 2 * shiWeight (m + 1) j.val * τ ^ j.val * u (j.val + 1)) +
         2 * shiWeight (m + 1) (m + 1) * τ ^ (m + 1) * u (m + 2) := by
     rw [Fin.sum_univ_castSucc]
     congr 1
@@ -147,9 +147,9 @@ private theorem shi_telescoping_nonpos (m : ℕ) {τ : ℝ} (hτ : 0 ≤ τ)
     · simp only [Fin.val_last]; ring
   have hcancel :
       ∑ j : Fin (m + 1),
-          ((j.1 + 1 : ℕ) : ℝ) * shiWeight (m + 1) (j.1 + 1) * τ ^ j.1 * u (j.1 + 1) =
-        ∑ j : Fin (m + 1), 2 * shiWeight (m + 1) j.1 * τ ^ j.1 * u (j.1 + 1) :=
-    Finset.sum_congr rfl fun j _ ↦ by rw [succ_mul_shiWeight_succ j.2]
+          ((j.val + 1 : ℕ) : ℝ) * shiWeight (m + 1) (j.val + 1) * τ ^ j.val * u (j.val + 1) =
+        ∑ j : Fin (m + 1), 2 * shiWeight (m + 1) j.val * τ ^ j.val * u (j.val + 1) :=
+    Finset.sum_congr rfl fun j _ ↦ by rw [succ_mul_shiWeight_succ j.isLt]
   rw [hfirst, hsecond, hcancel]
   have hlast_nn : 0 ≤ 2 * shiWeight (m + 1) (m + 1) * τ ^ (m + 1) * u (m + 2) :=
     mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (shiWeight_pos _ _).le)
@@ -289,10 +289,10 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
             have := hB_nn 0; positivity
           linarith
         let Em : ℝ :=
-          Cm * (∑ i : Fin m, (B (i.1 + 1) * B (m - i.1)) ^ 2) +
+          Cm * (∑ i : Fin m, (B (i.val + 1) * B (m - i.val)) ^ 2) +
           ∑ j : Fin (m + 1),
-            shiWeight (m + 1) j.1 * shiConst j.1 *
-              (∑ i : Fin (j.1 + 1), B i.1 * B (j.1 - i.1)) * B j.1
+            shiWeight (m + 1) j.val * shiConst j.val *
+              (∑ i : Fin (j.val + 1), B i.val * B (j.val - i.val)) * B j.val
         have hEm_nn : 0 ≤ Em := by
           refine add_nonneg (mul_nonneg hCm_pos.le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
             (Finset.sum_nonneg fun j _ ↦ ?_)
@@ -300,20 +300,20 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
             (Finset.sum_nonneg fun _ _ ↦ mul_nonneg (hB_nn _) (hB_nn _))) (hB_nn _)
         let F : ℝ → M → ℝ := fun t x ↦
           ∑ j : Fin (m + 2),
-            shiWeight (m + 1) j.1 * (t - a) ^ j.1 * metricIteratedRicciNormSq (g t) j.1 x
+            shiWeight (m + 1) j.val * (t - a) ^ j.val * metricIteratedRicciNormSq (g t) j.val x
         have hF_cont : ContinuousOn (fun p : ℝ × M ↦ F p.1 p.2) (Icc a b ×ˢ univ) := by
           have hterm_cont (j : Fin (m + 2)) :
               ContinuousOn (fun p : ℝ × M ↦
-                shiWeight (m + 1) j.1 * (p.1 - a) ^ j.1 *
-                  metricIteratedRicciNormSq (g p.1) j.1 p.2) (Icc a b ×ˢ univ) :=
+                shiWeight (m + 1) j.val * (p.1 - a) ^ j.val *
+                  metricIteratedRicciNormSq (g p.1) j.val p.2) (Icc a b ×ˢ univ) :=
             ((continuous_const.mul
-              ((continuous_fst.sub continuous_const).pow j.1)).continuousOn).mul
+              ((continuous_fst.sub continuous_const).pow j.val)).continuousOn).mul
               ((continuousOn_metricIteratedRicciNormSq_Ico (lt_of_le_of_lt hab hbc)
-                hg.smooth j.1).mono (prod_mono (Icc_subset_Ico_right hbc) subset_rfl))
+                hg.smooth j.val).mono (prod_mono (Icc_subset_Ico_right hbc) subset_rfl))
           have hsum_cont : ∀ s : Finset (Fin (m + 2)),
               ContinuousOn (fun p : ℝ × M ↦ ∑ j ∈ s,
-                shiWeight (m + 1) j.1 * (p.1 - a) ^ j.1 *
-                  metricIteratedRicciNormSq (g p.1) j.1 p.2) (Icc a b ×ˢ univ) := by
+                shiWeight (m + 1) j.val * (p.1 - a) ^ j.val *
+                  metricIteratedRicciNormSq (g p.1) j.val p.2) (Icc a b ×ˢ univ) := by
             intro s
             classical
             induction s using Finset.induction with
@@ -324,45 +324,46 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
           exact hsum_cont Finset.univ
         have hF_space : ∀ t ∈ Ioc a b, ContMDiff I 𝓘(ℝ) 2 (F t) := fun t _ ↦
           contMDiff_finsetSum fun j _ ↦
-            contMDiff_const.mul ((contMDiff_metricIteratedRicciNormSq (g t) j.1).of_le (by simp))
+            contMDiff_const.mul ((contMDiff_metricIteratedRicciNormSq (g t) j.val).of_le (by simp))
         have hderiv_ex : ∀ t ∈ Ioc a b, ∀ x : M, ∀ j : Fin (m + 2),
             ∃ d : ℝ,
-              HasDerivAt (fun r ↦ metricIteratedRicciNormSq (g r) j.1 x) d t ∧
+              HasDerivAt (fun r ↦ metricIteratedRicciNormSq (g r) j.val x) d t ∧
               (let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) :=
                   ⟨(g t).toRiemannianMetric⟩;
-                d ≤ laplaceBeltrami I (fun y ↦ covFormNormSq I M (1 + j.1)
-                      (iteratedRicci I M j.1 y)) x -
-                    2 * covFormNormSq I M (1 + (j.1 + 1)) (iteratedRicci I M (j.1 + 1) x) +
-                    shiConst j.1 *
-                      (∑ i : Fin (j.1 + 1),
-                        Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-                          Real.sqrt (covFormNormSq I M (1 + (j.1 - i.1))
-                            (iteratedRicci I M (j.1 - i.1) x))) *
-                      Real.sqrt (covFormNormSq I M (1 + j.1) (iteratedRicci I M j.1 x))) := by
+                d ≤ laplaceBeltrami I (fun y ↦ covFormNormSq I M (1 + j.val)
+                      (iteratedRicci I M j.val y)) x -
+                    2 * covFormNormSq I M (1 + (j.val + 1)) (iteratedRicci I M (j.val + 1) x) +
+                    shiConst j.val *
+                      (∑ i : Fin (j.val + 1),
+                        Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+                          Real.sqrt (covFormNormSq I M (1 + (j.val - i.val))
+                            (iteratedRicci I M (j.val - i.val) x))) *
+                      Real.sqrt (covFormNormSq I M (1 + j.val) (iteratedRicci I M j.val x))) := by
           intro t ht x j
           let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
           exact (hg.mono Ioo_subset_Ico_self).hasDerivAt_metricIteratedRicciNormSq_le_dim_three
-            isOpen_Ioo ⟨ht.1, lt_of_le_of_lt ht.2 hbc⟩ (fun _ _ _ ↦ rfl) hdim j.1 x
+            isOpen_Ioo ⟨ht.1, lt_of_le_of_lt ht.2 hbc⟩ (fun _ _ _ ↦ rfl) hdim j.val x
         classical
         let d_j (t : ℝ) (x : M) (j : Fin (m + 2)) : ℝ :=
           if ht : t ∈ Ioc a b then (hderiv_ex t ht x j).choose else 0
         let F_t (t : ℝ) (x : M) : ℝ :=
           ∑ j : Fin (m + 2),
-            shiWeight (m + 1) j.1 *
-              (((j.1 : ℝ) * (t - a) ^ (j.1 - 1)) * metricIteratedRicciNormSq (g t) j.1 x +
-                (t - a) ^ j.1 * d_j t x j)
+            shiWeight (m + 1) j.val *
+              (((j.val : ℝ) * (t - a) ^ (j.val - 1)) * metricIteratedRicciNormSq (g t) j.val x +
+                (t - a) ^ j.val * d_j t x j)
         have hF_time : ∀ t ∈ Ioc a b, ∀ x : M,
             HasDerivWithinAt (fun τ ↦ F τ x) (F_t t x) (Icc a b) t := by
           intro t ht x
           refine (HasDerivAt.fun_sum fun j _ ↦ ?_).hasDerivWithinAt
-          have hdj : HasDerivAt (fun r ↦ metricIteratedRicciNormSq (g r) j.1 x) (d_j t x j) t := by
+          have hdj : HasDerivAt (fun r ↦ metricIteratedRicciNormSq (g r) j.val x)
+              (d_j t x j) t := by
             simp only [d_j, ht, ↓reduceDIte]
             exact (hderiv_ex t ht x j).choose_spec.1
           have hpow :
-              HasDerivAt (fun r : ℝ ↦ (r - a) ^ j.1) ((j.1 : ℝ) * (t - a) ^ (j.1 - 1)) t := by
-            have h1 := (hasDerivAt_pow j.1 (t - a)).comp t ((hasDerivAt_id t).sub_const a)
+              HasDerivAt (fun r : ℝ ↦ (r - a) ^ j.val) ((j.val : ℝ) * (t - a) ^ (j.val - 1)) t := by
+            have h1 := (hasDerivAt_pow j.val (t - a)).comp t ((hasDerivAt_id t).sub_const a)
             simpa only [Function.comp_def, id_eq, mul_one] using h1
-          have hterm := (hpow.mul hdj).const_mul (shiWeight (m + 1) j.1)
+          have hterm := (hpow.mul hdj).const_mul (shiWeight (m + 1) j.val)
           refine (hterm.congr_of_eventuallyEq (Eventually.of_forall fun r ↦ by
             simp only [Pi.mul_apply]; ring)).congr_deriv (by ring)
         have hF_init : ∀ x : M, F a x ≤ shiWeight (m + 1) 0 * (max |K| 1) ^ 2 := by
@@ -371,9 +372,9 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
             dsimp only [F]
             rw [Fin.sum_univ_succ]
             have htail : ∑ j : Fin (m + 1),
-                shiWeight (m + 1) j.succ.1 * (a - a) ^ j.succ.1 *
-                  metricIteratedRicciNormSq (g a) j.succ.1 x = 0 :=
-              Finset.sum_eq_zero fun j _ ↦ by simp [sub_self, zero_pow (Nat.succ_ne_zero j.1)]
+                shiWeight (m + 1) j.succ.val * (a - a) ^ j.succ.val *
+                  metricIteratedRicciNormSq (g a) j.succ.val x = 0 :=
+              Finset.sum_eq_zero fun j _ ↦ by simp [sub_self, zero_pow (Nat.succ_ne_zero j.val)]
             rw [htail, add_zero, Fin.val_zero, pow_zero, mul_one, metricIteratedRicciNormSq_zero]
           rw [hsum]
           exact mul_le_mul_of_nonneg_left
@@ -395,55 +396,57 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
           have hlap_F :
               laplaceBeltrami I (F t) x =
                 ∑ j : Fin (m + 2),
-                  shiWeight (m + 1) j.1 * τ ^ j.1 *
-                    laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.1 y) x := by
+                  shiWeight (m + 1) j.val * τ ^ j.val *
+                    laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.val y) x := by
             have h1 := laplaceBeltrami_finset_sum (I := I) (Finset.univ : Finset (Fin (m + 2)))
-              (f := fun j y ↦ shiWeight (m + 1) j.1 * τ ^ j.1 *
-                metricIteratedRicciNormSq (g t) j.1 y)
+              (f := fun j y ↦ shiWeight (m + 1) j.val * τ ^ j.val *
+                metricIteratedRicciNormSq (g t) j.val y)
               (fun j _ ↦ contMDiff_const.mul
-                ((contMDiff_metricIteratedRicciNormSq (g t) j.1).of_le (by simp))) x
+                ((contMDiff_metricIteratedRicciNormSq (g t) j.val).of_le (by simp))) x
             rw [show F t = fun y ↦ ∑ j : Fin (m + 2),
-                shiWeight (m + 1) j.1 * τ ^ j.1 * metricIteratedRicciNormSq (g t) j.1 y from rfl,
+                shiWeight (m +
+                    1) j.val * τ ^ j.val * metricIteratedRicciNormSq (g t) j.val y from rfl,
               h1]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             have hfn :
-                (fun y ↦ shiWeight (m + 1) j.1 * τ ^ j.1 * metricIteratedRicciNormSq (g t) j.1 y) =
-                  (shiWeight (m + 1) j.1 * τ ^ j.1) •
-                    (fun y ↦ metricIteratedRicciNormSq (g t) j.1 y) := by
+                (fun y ↦ shiWeight (m +
+                    1) j.val * τ ^ j.val * metricIteratedRicciNormSq (g t) j.val y) =
+                  (shiWeight (m + 1) j.val * τ ^ j.val) •
+                    (fun y ↦ metricIteratedRicciNormSq (g t) j.val y) := by
               ext y; simp [smul_eq_mul]
             rw [hfn]
-            exact laplaceBeltrami_smul I (shiWeight (m + 1) j.1 * τ ^ j.1)
-              ((contMDiff_metricIteratedRicciNormSq (g t) j.1).of_le (by simp)) x
+            exact laplaceBeltrami_smul I (shiWeight (m + 1) j.val * τ ^ j.val)
+              ((contMDiff_metricIteratedRicciNormSq (g t) j.val).of_le (by simp)) x
           have hdj_le (j : Fin (m + 2)) :
               d_j t x j ≤
-                laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.1 y) x -
-                  2 * u (j.1 + 1) +
-                  shiConst j.1 *
-                    (∑ i : Fin (j.1 + 1), Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1))) *
-                    Real.sqrt (u j.1) := by
+                laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.val y) x -
+                  2 * u (j.val + 1) +
+                  shiConst j.val *
+                    (∑ i : Fin (j.val + 1), Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val))) *
+                    Real.sqrt (u j.val) := by
             have h0 := (hderiv_ex t ht x j).choose_spec.2
             simp only [d_j, ht, ↓reduceDIte]
             dsimp only at h0
             have hlap_eq :
                 laplaceBeltrami I
-                  (fun y ↦ covFormNormSq I M (1 + j.1) (iteratedRicci I M j.1 y)) x =
-                  laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.1 y) x :=
-              congrArg (fun f ↦ laplaceBeltrami I f x) (funext fun y ↦ (hu_eq j.1 y).symm)
+                  (fun y ↦ covFormNormSq I M (1 + j.val) (iteratedRicci I M j.val y)) x =
+                  laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) j.val y) x :=
+              congrArg (fun f ↦ laplaceBeltrami I f x) (funext fun y ↦ (hu_eq j.val y).symm)
             rw [← hlap_eq]
             simpa only [u, hu_eq] using h0
           have hsum_le :
               F_t t x ≤
                 laplaceBeltrami I (F t) x +
                 (∑ j : Fin (m + 2),
-                  shiWeight (m + 1) j.1 *
-                    (((j.1 : ℝ) * τ ^ (j.1 - 1)) * u j.1 - 2 * τ ^ j.1 * u (j.1 + 1))) +
+                  shiWeight (m + 1) j.val *
+                    (((j.val : ℝ) * τ ^ (j.val - 1)) * u j.val - 2 * τ ^ j.val * u (j.val + 1))) +
                 (∑ j : Fin (m + 2),
-                  shiWeight (m + 1) j.1 * shiConst j.1 * τ ^ j.1 *
-                    (∑ i : Fin (j.1 + 1), Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1))) *
-                    Real.sqrt (u j.1)) := by
+                  shiWeight (m + 1) j.val * shiConst j.val * τ ^ j.val *
+                    (∑ i : Fin (j.val + 1), Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val))) *
+                    Real.sqrt (u j.val)) := by
             rw [hlap_F, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
             refine Finset.sum_le_sum fun j _ ↦ ?_
-            have hwt : 0 ≤ shiWeight (m + 1) j.1 * τ ^ j.1 :=
+            have hwt : 0 ≤ shiWeight (m + 1) j.val * τ ^ j.val :=
               mul_nonneg (shiWeight_pos _ _).le (pow_nonneg hτ _)
             have h1 := mul_le_mul_of_nonneg_left (hdj_le j) hwt
             dsimp only [τ, u] at h1 ⊢
@@ -452,75 +455,75 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
           have hF_ge_last : τ ^ (m + 1) * u (m + 1) ≤ F t x := by
             have hmem := Finset.single_le_sum
               (f := fun j : Fin (m + 2) ↦
-                shiWeight (m + 1) j.1 * τ ^ j.1 * u j.1)
+                shiWeight (m + 1) j.val * τ ^ j.val * u j.val)
               (fun j _ ↦ mul_nonneg (mul_nonneg (shiWeight_pos _ _).le (pow_nonneg hτ _)) (hu_nn _))
               (Finset.mem_univ (Fin.last (m + 1)))
             simpa only [Fin.val_last, shiWeight_self, one_mul, F, τ, u] using hmem
           have hF_nn : 0 ≤ F t x := le_trans (mul_nonneg (pow_nonneg hτ _) (hu_nn _)) hF_ge_last
           have hreact_le :
               ∑ j : Fin (m + 2),
-                shiWeight (m + 1) j.1 * shiConst j.1 * τ ^ j.1 *
-                  (∑ i : Fin (j.1 + 1), Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1))) *
-                  Real.sqrt (u j.1) ≤
+                shiWeight (m + 1) j.val * shiConst j.val * τ ^ j.val *
+                  (∑ i : Fin (j.val + 1), Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val))) *
+                  Real.sqrt (u j.val) ≤
                 Dm * F t x + Em := by
             rw [Fin.sum_univ_castSucc]
             have hlow :
                 ∑ j : Fin (m + 1),
-                  shiWeight (m + 1) j.1 * shiConst j.1 * τ ^ j.1 *
-                    (∑ i : Fin (j.1 + 1), Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1))) *
-                    Real.sqrt (u j.1) ≤
+                  shiWeight (m + 1) j.val * shiConst j.val * τ ^ j.val *
+                    (∑ i : Fin (j.val + 1), Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val))) *
+                    Real.sqrt (u j.val) ≤
                 ∑ j : Fin (m + 1),
-                  shiWeight (m + 1) j.1 * shiConst j.1 *
-                    (∑ i : Fin (j.1 + 1), B i.1 * B (j.1 - i.1)) * B j.1 := by
+                  shiWeight (m + 1) j.val * shiConst j.val *
+                    (∑ i : Fin (j.val + 1), B i.val * B (j.val - i.val)) * B j.val := by
               refine Finset.sum_le_sum fun j _ ↦ ?_
-              have hj_le : j.1 ≤ m := Nat.lt_succ_iff.mp j.2
+              have hj_le : j.val ≤ m := Nat.lt_succ_iff.mp j.isLt
               have hfac :
-                  shiWeight (m + 1) j.1 * shiConst j.1 * τ ^ j.1 *
-                      (∑ i : Fin (j.1 + 1), Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1))) *
-                      Real.sqrt (u j.1) =
-                    shiWeight (m + 1) j.1 * shiConst j.1 *
-                      ∑ i : Fin (j.1 + 1),
-                        τ ^ j.1 * Real.sqrt (u i.1) * Real.sqrt (u (j.1 - i.1)) *
-                          Real.sqrt (u j.1) := by
+                  shiWeight (m + 1) j.val * shiConst j.val * τ ^ j.val *
+                      (∑ i : Fin (j.val + 1), Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val))) *
+                      Real.sqrt (u j.val) =
+                    shiWeight (m + 1) j.val * shiConst j.val *
+                      ∑ i : Fin (j.val + 1),
+                        τ ^ j.val * Real.sqrt (u i.val) * Real.sqrt (u (j.val - i.val)) *
+                          Real.sqrt (u j.val) := by
                 rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
                 refine Finset.sum_congr rfl fun i _ ↦ by ring
               have hrhs_fac :
-                  shiWeight (m + 1) j.1 * shiConst j.1 *
-                      (∑ i : Fin (j.1 + 1), B i.1 * B (j.1 - i.1)) * B j.1 =
-                    shiWeight (m + 1) j.1 * shiConst j.1 *
-                      ∑ i : Fin (j.1 + 1), B i.1 * B (j.1 - i.1) * B j.1 := by
+                  shiWeight (m + 1) j.val * shiConst j.val *
+                      (∑ i : Fin (j.val + 1), B i.val * B (j.val - i.val)) * B j.val =
+                    shiWeight (m + 1) j.val * shiConst j.val *
+                      ∑ i : Fin (j.val + 1), B i.val * B (j.val - i.val) * B j.val := by
                 rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
                 refine Finset.sum_congr rfl fun i _ ↦ by ring
               rw [hfac, hrhs_fac]
               refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_)
                 (mul_nonneg (shiWeight_pos _ _).le (shiConst_pos _).le)
-              have hij : i.1 ≤ j.1 := Nat.lt_succ_iff.mp i.2
+              have hij : i.val ≤ j.val := Nat.lt_succ_iff.mp i.isLt
               rw [sqrt_pow_mul_product_le hτ u hij]
-              have h1 := hih_sqrt i.1 (le_trans hij hj_le) t ht_icc x
-              have h2 := hih_sqrt (j.1 - i.1) (le_trans (Nat.sub_le _ _) hj_le) t ht_icc x
-              have h3 := hih_sqrt j.1 hj_le t ht_icc x
+              have h1 := hih_sqrt i.val (le_trans hij hj_le) t ht_icc x
+              have h2 := hih_sqrt (j.val - i.val) (le_trans (Nat.sub_le _ _) hj_le) t ht_icc x
+              have h3 := hih_sqrt j.val hj_le t ht_icc x
               exact mul_le_mul (mul_le_mul h1 h2 (Real.sqrt_nonneg _) (hB_nn _)) h3
                 (Real.sqrt_nonneg _) (mul_nonneg (hB_nn _) (hB_nn _))
             have htop :
                 shiWeight (m + 1) (m + 1) * shiConst (m + 1) * τ ^ (m + 1) *
-                    (∑ i : Fin (m + 2), Real.sqrt (u i.1) * Real.sqrt (u (m + 1 - i.1))) *
+                    (∑ i : Fin (m + 2), Real.sqrt (u i.val) * Real.sqrt (u (m + 1 - i.val))) *
                     Real.sqrt (u (m + 1)) ≤
-                  Dm * F t x + Cm * (∑ i : Fin m, (B (i.1 + 1) * B (m - i.1)) ^ 2) := by
+                  Dm * F t x + Cm * (∑ i : Fin m, (B (i.val + 1) * B (m - i.val)) ^ 2) := by
               rw [shiWeight_self, one_mul]
               have hsum_top :
                   τ ^ (m + 1) *
-                      (∑ i : Fin (m + 2), Real.sqrt (u i.1) * Real.sqrt (u (m + 1 - i.1))) *
+                      (∑ i : Fin (m + 2), Real.sqrt (u i.val) * Real.sqrt (u (m + 1 - i.val))) *
                       Real.sqrt (u (m + 1)) ≤
                     (2 * B 0 + (m : ℝ)) * F t x +
-                      ∑ i : Fin m, (B (i.1 + 1) * B (m - i.1)) ^ 2 := by
+                      ∑ i : Fin m, (B (i.val + 1) * B (m - i.val)) ^ 2 := by
                 have hsplit_i :
-                    ∑ i : Fin (m + 2), Real.sqrt (u i.1) * Real.sqrt (u (m + 1 - i.1)) =
+                    ∑ i : Fin (m + 2), Real.sqrt (u i.val) * Real.sqrt (u (m + 1 - i.val)) =
                       2 * Real.sqrt (u 0) * Real.sqrt (u (m + 1)) +
-                        ∑ i : Fin m, Real.sqrt (u (i.1 + 1)) * Real.sqrt (u (m - i.1)) := by
+                        ∑ i : Fin m, Real.sqrt (u (i.val + 1)) * Real.sqrt (u (m - i.val)) := by
                   rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc]
                   simp only [Fin.val_zero, Nat.sub_zero, Fin.val_succ, Fin.val_castSucc,
                     Fin.val_last, Nat.sub_self]
-                  have hsub (i : Fin m) : m + 1 - (i.1 + 1) = m - i.1 := by omega
+                  have hsub (i : Fin m) : m + 1 - (i.val + 1) = m - i.val := by omega
                   simp_rw [hsub]
                   ring
                 rw [hsplit_i]
@@ -546,54 +549,54 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
                     (mul_nonneg (pow_nonneg hτ _) (hu_nn _)) (by linarith [hB_nn 0])
                 have hmid :
                     τ ^ (m + 1) *
-                        (∑ i : Fin m, Real.sqrt (u (i.1 + 1)) * Real.sqrt (u (m - i.1))) *
+                        (∑ i : Fin m, Real.sqrt (u (i.val + 1)) * Real.sqrt (u (m - i.val))) *
                         Real.sqrt (u (m + 1)) ≤
-                      (m : ℝ) * F t x + ∑ i : Fin m, (B (i.1 + 1) * B (m - i.1)) ^ 2 := by
+                      (m : ℝ) * F t x + ∑ i : Fin m, (B (i.val + 1) * B (m - i.val)) ^ 2 := by
                   have hfac :
                       τ ^ (m + 1) *
-                          (∑ i : Fin m, Real.sqrt (u (i.1 + 1)) * Real.sqrt (u (m - i.1))) *
+                          (∑ i : Fin m, Real.sqrt (u (i.val + 1)) * Real.sqrt (u (m - i.val))) *
                           Real.sqrt (u (m + 1)) =
                         ∑ i : Fin m,
-                          τ ^ (m + 1) * Real.sqrt (u (i.1 + 1)) *
-                            Real.sqrt (u (m + 1 - (i.1 + 1))) * Real.sqrt (u (m + 1)) := by
+                          τ ^ (m + 1) * Real.sqrt (u (i.val + 1)) *
+                            Real.sqrt (u (m + 1 - (i.val + 1))) * Real.sqrt (u (m + 1)) := by
                     rw [Finset.mul_sum, Finset.sum_mul]
                     refine Finset.sum_congr rfl fun i _ ↦ ?_
-                    have hsub : m + 1 - (i.1 + 1) = m - i.1 := by omega
+                    have hsub : m + 1 - (i.val + 1) = m - i.val := by omega
                     rw [hsub]; ring
                   rw [hfac]
                   have hcard : (m : ℝ) * F t x = ∑ _i : Fin m, F t x := by
                     simp [Finset.sum_const, nsmul_eq_mul]
                   rw [hcard, ← Finset.sum_add_distrib]
                   refine Finset.sum_le_sum fun i _ ↦ ?_
-                  have hi_le : i.1 + 1 ≤ m + 1 := by omega
+                  have hi_le : i.val + 1 ≤ m + 1 := by omega
                   rw [sqrt_pow_mul_product_le hτ u hi_le]
-                  have hsub : m + 1 - (i.1 + 1) = m - i.1 := by omega
+                  have hsub : m + 1 - (i.val + 1) = m - i.val := by omega
                   rw [hsub]
-                  have h1 := hih_sqrt (i.1 + 1) (Nat.succ_le_of_lt i.2) t ht_icc x
-                  have h2 := hih_sqrt (m - i.1) (Nat.sub_le m i.1) t ht_icc x
+                  have h1 := hih_sqrt (i.val + 1) (Nat.succ_le_of_lt i.isLt) t ht_icc x
+                  have h2 := hih_sqrt (m - i.val) (Nat.sub_le m i.val) t ht_icc x
                   have hprod := mul_le_mul h1 h2 (Real.sqrt_nonneg _) (hB_nn _)
                   have hsq_m : Real.sqrt (τ ^ (m + 1) * u (m + 1)) ^ 2 = τ ^ (m + 1) * u (m + 1) :=
                     Real.sq_sqrt (mul_nonneg (pow_nonneg hτ _) (hu_nn _))
                   have hamgm :
-                      B (i.1 + 1) * B (m - i.1) * Real.sqrt (τ ^ (m + 1) * u (m + 1)) ≤
-                        τ ^ (m + 1) * u (m + 1) + (B (i.1 + 1) * B (m - i.1)) ^ 2 := by
-                    nlinarith [sq_nonneg (B (i.1 + 1) * B (m - i.1) -
+                      B (i.val + 1) * B (m - i.val) * Real.sqrt (τ ^ (m + 1) * u (m + 1)) ≤
+                        τ ^ (m + 1) * u (m + 1) + (B (i.val + 1) * B (m - i.val)) ^ 2 := by
+                    nlinarith [sq_nonneg (B (i.val + 1) * B (m - i.val) -
                       Real.sqrt (τ ^ (m + 1) * u (m + 1))), hsq_m]
-                  calc Real.sqrt (τ ^ (i.1 + 1) * u (i.1 + 1)) *
-                          Real.sqrt (τ ^ (m - i.1) * u (m - i.1)) *
+                  calc Real.sqrt (τ ^ (i.val + 1) * u (i.val + 1)) *
+                          Real.sqrt (τ ^ (m - i.val) * u (m - i.val)) *
                           Real.sqrt (τ ^ (m + 1) * u (m + 1))
-                      ≤ B (i.1 + 1) * B (m - i.1) * Real.sqrt (τ ^ (m + 1) * u (m + 1)) :=
+                      ≤ B (i.val + 1) * B (m - i.val) * Real.sqrt (τ ^ (m + 1) * u (m + 1)) :=
                         mul_le_mul_of_nonneg_right hprod (Real.sqrt_nonneg _)
-                    _ ≤ τ ^ (m + 1) * u (m + 1) + (B (i.1 + 1) * B (m - i.1)) ^ 2 := hamgm
-                    _ ≤ F t x + (B (i.1 + 1) * B (m - i.1)) ^ 2 := by linarith
+                    _ ≤ τ ^ (m + 1) * u (m + 1) + (B (i.val + 1) * B (m - i.val)) ^ 2 := hamgm
+                    _ ≤ F t x + (B (i.val + 1) * B (m - i.val)) ^ 2 := by linarith
                 linarith
               have hmul := mul_le_mul_of_nonneg_left hsum_top hCm_pos.le
               have heq_l :
                   shiConst (m + 1) * τ ^ (m + 1) *
-                      (∑ i : Fin (m + 2), Real.sqrt (u i.1) * Real.sqrt (u (m + 1 - i.1))) *
+                      (∑ i : Fin (m + 2), Real.sqrt (u i.val) * Real.sqrt (u (m + 1 - i.val))) *
                       Real.sqrt (u (m + 1)) =
                     Cm * (τ ^ (m + 1) *
-                      (∑ i : Fin (m + 2), Real.sqrt (u i.1) * Real.sqrt (u (m + 1 - i.1))) *
+                      (∑ i : Fin (m + 2), Real.sqrt (u i.val) * Real.sqrt (u (m + 1 - i.val))) *
                       Real.sqrt (u (m + 1))) := by dsimp only [Cm]; ring
               rw [heq_l]
               dsimp only [Dm]
@@ -610,7 +613,7 @@ theorem IsSmoothRicciFlowOn.shi_interior_estimate_dim_three [CompactSpace M] [I.
         have hF_ge : (t - a) ^ (m + 1) * metricIteratedRicciNormSq (g t) (m + 1) x ≤ F t x := by
           have hmem := Finset.single_le_sum
             (f := fun j : Fin (m + 2) ↦
-              shiWeight (m + 1) j.1 * (t - a) ^ j.1 * metricIteratedRicciNormSq (g t) j.1 x)
+              shiWeight (m + 1) j.val * (t - a) ^ j.val * metricIteratedRicciNormSq (g t) j.val x)
             (fun j _ ↦ mul_nonneg (mul_nonneg (shiWeight_pos _ _).le
               (pow_nonneg (sub_nonneg.mpr ht.1) _)) (metricIteratedRicciNormSq_nonneg _ _ _))
             (Finset.mem_univ (Fin.last (m + 1)))
@@ -650,7 +653,7 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
       · refine ⟨K ^ 2 + 1, by positivity, fun t ht x ↦ ?_⟩
         rw [metricIteratedRicciNormSq_zero]
         linarith [hRic t ht x]
-      · choose C_k hCk_pos hCk_le using fun k : Fin (m + 1) ↦ ih k.1 k.2
+      · choose C_k hCk_pos hCk_le using fun k : Fin (m + 1) ↦ ih k.val k.isLt
         let B : Fin (m + 1) → ℝ := fun k ↦ Real.sqrt (C_k k)
         have hB_nn (k : Fin (m + 1)) : 0 ≤ B k := Real.sqrt_nonneg _
         obtain ⟨A₀, hA₀_nn, hA₀_ge⟩ : ∃ A₀ : ℝ, 0 ≤ A₀ ∧
@@ -670,7 +673,7 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
             have := hB_nn 0; positivity
           linarith
         let Bconst : ℝ :=
-          Cm * ∑ i : Fin m, (B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩) ^ 2
+          Cm * ∑ i : Fin m, (B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩) ^ 2
         have hBconst_nn : 0 ≤ Bconst :=
           mul_nonneg hCm_pos.le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
         have hu_cont :
@@ -691,9 +694,9 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
                     2 * covFormNormSq I M (1 + (m + 2)) (iteratedRicci I M (m + 2) x) +
                     shiConst (m + 1) *
                       (∑ i : Fin (m + 2),
-                        Real.sqrt (covFormNormSq I M (1 + i.1) (iteratedRicci I M i.1 x)) *
-                          Real.sqrt (covFormNormSq I M (1 + (m + 1 - i.1))
-                            (iteratedRicci I M (m + 1 - i.1) x))) *
+                        Real.sqrt (covFormNormSq I M (1 + i.val) (iteratedRicci I M i.val x)) *
+                          Real.sqrt (covFormNormSq I M (1 + (m + 1 - i.val))
+                            (iteratedRicci I M (m + 1 - i.val) x))) *
                       Real.sqrt (covFormNormSq I M (1 + (m + 1))
                         (iteratedRicci I M (m + 1) x))) := by
           intro t ht x
@@ -733,7 +736,7 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
           have h0' :
               (hderiv_ex t ht x).choose ≤
                 laplaceBeltrami I (fun y ↦ metricIteratedRicciNormSq (g t) (m + 1) y) x +
-                  Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1))) *
+                  Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val))) *
                     Real.sqrt (v (m + 1)) := by
             have hneg : 0 ≤ 2 * covFormNormSq I M (1 + (m + 2)) (iteratedRicci I M (m + 2) x) :=
               mul_nonneg (by norm_num) (covFormNormSq_nonneg I M _ _)
@@ -741,28 +744,28 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
                 laplaceBeltrami I (fun y ↦ covFormNormSq I M (1 + (m + 1))
                   (iteratedRicci I M (m + 1) y)) x -
                   2 * covFormNormSq I M (1 + (m + 2)) (iteratedRicci I M (m + 2) x) +
-                  Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1))) *
+                  Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val))) *
                     Real.sqrt (v (m + 1)) := by
               simpa only [v, hv_eq, Cm] using h0
             linarith [h0'', hlap_eq, hneg]
           have hsplit_i :
-              ∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1)) =
+              ∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val)) =
                 2 * Real.sqrt (v 0) * Real.sqrt (v (m + 1)) +
-                  ∑ i : Fin m, Real.sqrt (v (i.1 + 1)) * Real.sqrt (v (m - i.1)) := by
+                  ∑ i : Fin m, Real.sqrt (v (i.val + 1)) * Real.sqrt (v (m - i.val)) := by
             rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc]
             simp only [Fin.val_zero, Nat.sub_zero, Fin.val_succ, Fin.val_castSucc,
               Fin.val_last, Nat.sub_self]
-            have hsub (i : Fin m) : m + 1 - (i.1 + 1) = m - i.1 := by omega
+            have hsub (i : Fin m) : m + 1 - (i.val + 1) = m - i.val := by omega
             simp_rw [hsub]; ring
-          have hB_le (k : Fin (m + 1)) : Real.sqrt (v k.1) ≤ B k :=
+          have hB_le (k : Fin (m + 1)) : Real.sqrt (v k.val) ≤ B k :=
             Real.sqrt_le_sqrt (hCk_le k t ht_icc x)
           have hsq : Real.sqrt (v (m + 1)) * Real.sqrt (v (m + 1)) = v (m + 1) :=
             Real.mul_self_sqrt (hv_nn (m + 1))
           have hsum_bd :
-              (∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1))) *
+              (∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val))) *
                   Real.sqrt (v (m + 1)) ≤
                 (2 * B 0 + (m : ℝ)) * v (m + 1) +
-                  ∑ i : Fin m, (B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩) ^ 2 := by
+                  ∑ i : Fin m, (B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩) ^ 2 := by
             rw [hsplit_i, add_mul]
             have hend :
                 2 * Real.sqrt (v 0) * Real.sqrt (v (m + 1)) * Real.sqrt (v (m + 1)) ≤
@@ -772,31 +775,31 @@ theorem IsSmoothRicciFlowOn.shi_global_estimate_dim_three [CompactSpace M] [I.Bo
                   2 * Real.sqrt (v 0) * v (m + 1) := by rw [mul_assoc, hsq]
               rw [heq]; exact mul_le_mul_of_nonneg_right (by linarith) (hv_nn _)
             have hmid :
-                (∑ i : Fin m, Real.sqrt (v (i.1 + 1)) * Real.sqrt (v (m - i.1))) *
+                (∑ i : Fin m, Real.sqrt (v (i.val + 1)) * Real.sqrt (v (m - i.val))) *
                     Real.sqrt (v (m + 1)) ≤
                   (m : ℝ) * v (m + 1) +
-                    ∑ i : Fin m, (B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩) ^ 2 := by
+                    ∑ i : Fin m, (B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩) ^ 2 := by
               rw [Finset.sum_mul]
               have hcard : (m : ℝ) * v (m + 1) = ∑ _i : Fin m, v (m + 1) := by
                 simp [Finset.sum_const, nsmul_eq_mul]
               rw [hcard, ← Finset.sum_add_distrib]
               refine Finset.sum_le_sum fun i _ ↦ ?_
-              have h1 := hB_le ⟨i.1 + 1, by omega⟩
-              have h2 := hB_le ⟨m - i.1, by omega⟩
+              have h1 := hB_le ⟨i.val + 1, by omega⟩
+              have h2 := hB_le ⟨m - i.val, by omega⟩
               have hprod := mul_le_mul h1 h2 (Real.sqrt_nonneg _) (hB_nn _)
               have hsq_r : Real.sqrt (v (m + 1)) ^ 2 = v (m + 1) := Real.sq_sqrt (hv_nn (m + 1))
               have hamgm :
-                  B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩ * Real.sqrt (v (m + 1)) ≤
-                    v (m + 1) + (B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩) ^ 2 := by
-                nlinarith [sq_nonneg (B ⟨i.1 + 1, by omega⟩ * B ⟨m - i.1, by omega⟩ -
+                  B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩ * Real.sqrt (v (m + 1)) ≤
+                    v (m + 1) + (B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩) ^ 2 := by
+                nlinarith [sq_nonneg (B ⟨i.val + 1, by omega⟩ * B ⟨m - i.val, by omega⟩ -
                   Real.sqrt (v (m + 1))), hsq_r]
               exact le_trans (mul_le_mul_of_nonneg_right hprod (Real.sqrt_nonneg _)) hamgm
             linarith
           have hmul := mul_le_mul_of_nonneg_left hsum_bd hCm_pos.le
           have hmul_eq :
-              Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1))) *
+              Cm * (∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val))) *
                   Real.sqrt (v (m + 1)) =
-                Cm * ((∑ i : Fin (m + 2), Real.sqrt (v i.1) * Real.sqrt (v (m + 1 - i.1))) *
+                Cm * ((∑ i : Fin (m + 2), Real.sqrt (v i.val) * Real.sqrt (v (m + 1 - i.val))) *
                   Real.sqrt (v (m + 1))) := by ring
           dsimp only [D, Bconst, v] at hmul ⊢
           nlinarith [hv_nn (m + 1)]

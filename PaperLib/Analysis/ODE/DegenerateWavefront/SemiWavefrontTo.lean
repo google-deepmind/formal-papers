@@ -46,6 +46,12 @@ positive interior diffusivity `D > 0` on `(p, q)` and positive reaction `g > 0` 
 * `ODE.semiWavefrontTo_strict_and_classical_of_pos_left`,
   `ODE.semiWavefrontTo_classical_of_gt_threshold`, `ODE.semiWavefrontTo_sharp_of_eq_threshold`:
   right-tail strict monotonicity, classical regularity, and sharp-wavefront classification at `p`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -22,6 +22,11 @@ Proves doubly exponential ray integrability (`integrableOn_exp_superexp_Ioi`), H
 representation of `(Complex.Gamma s)⁻¹` (`inv_Gamma_eq_hankel_logPolar`), horizontal shift
 invariance (`hankel_logPolar_shift`), and sectorial Laplace inversion
 (`eq_hankel_logPolar_of_laplace_sector`), all under standard Lean axioms.
+
+## References
+
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Filter Topology Set

@@ -78,6 +78,8 @@ homogeneous ideals. All results are proved unconditionally under standard Lean a
   New York, 1977, `doi:10.1007/978-1-4757-3849-0`.
 - D. Eisenbud and J. Harris, *The Geometry of Schemes*, Graduate Texts in Mathematics **197**,
   Springer-Verlag, New York, 2000, `doi:10.1007/b97680`.
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,7 +149,7 @@ theorem segreRatioExp_def (i₀ : σ) (j₀ : τ) : segreRatioExp i₀ j₀ =
 theorem segreRatioExp_apply_none (i₀ : σ) (j₀ : τ) (d : σ ⊕ τ →₀ ℕ) :
     segreRatioExp i₀ j₀ d none = degRight d := by
   classical
-  let lhs := (Finsupp.applyAddHom none).comp (segreRatioExp i₀ j₀)
+  let lhs := (FunLike.evalAddMonoidHom _ none).comp (segreRatioExp i₀ j₀)
   change lhs d = degRight d; congr 1; refine Finsupp.addHom_ext fun v n ↦ ?_
   cases v with
   | inl i =>
@@ -163,8 +165,8 @@ private noncomputable def segreRatioRest (i₀ : σ) (j₀ : τ) :
     (Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀}) →₀ ℕ) →+ (σ ⊕ τ →₀ ℕ) :=
   (Finsupp.linearCombination ℕ (fun w ↦ match w with
     | none => 0
-    | some (Sum.inl i) => Finsupp.single (Sum.inl i.1) 1
-    | some (Sum.inr j) => Finsupp.single (Sum.inr j.1) 1)).toAddMonoidHom
+    | some (Sum.inl i) => Finsupp.single (Sum.inl i.val) 1
+    | some (Sum.inr j) => Finsupp.single (Sum.inr j.val) 1)).toAddMonoidHom
 
 private lemma segreRatioRest_comp_exp_add (i₀ : σ) (j₀ : τ) (d : σ ⊕ τ →₀ ℕ) :
     Finsupp.single (Sum.inl i₀) (d (Sum.inl i₀)) +
@@ -172,9 +174,9 @@ private lemma segreRatioRest_comp_exp_add (i₀ : σ) (j₀ : τ) (d : σ ⊕ τ
       segreRatioRest i₀ j₀ (segreRatioExp i₀ j₀ d) = d := by
   classical
   let sInl : (σ ⊕ τ →₀ ℕ) →+ (σ ⊕ τ →₀ ℕ) :=
-    (Finsupp.singleAddHom (Sum.inl i₀)).comp (Finsupp.applyAddHom (Sum.inl i₀))
+    (Finsupp.singleAddHom (Sum.inl i₀)).comp (FunLike.evalAddMonoidHom (σ ⊕ τ →₀ ℕ) (Sum.inl i₀))
   let sInr : (σ ⊕ τ →₀ ℕ) →+ (σ ⊕ τ →₀ ℕ) :=
-    (Finsupp.singleAddHom (Sum.inr j₀)).comp (Finsupp.applyAddHom (Sum.inr j₀))
+    (Finsupp.singleAddHom (Sum.inr j₀)).comp (FunLike.evalAddMonoidHom (σ ⊕ τ →₀ ℕ) (Sum.inr j₀))
   let lhs := (sInl + sInr) + (segreRatioRest i₀ j₀).comp (segreRatioExp i₀ j₀)
   change lhs d = AddMonoidHom.id (σ ⊕ τ →₀ ℕ) d; congr 1
   refine Finsupp.addHom_ext fun v n ↦ ?_
@@ -213,9 +215,9 @@ private lemma segreRatioExp_segreRatioRest_some (i₀ : σ) (j₀ : τ)
     (v : {i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀}) :
     segreRatioExp i₀ j₀ (segreRatioRest i₀ j₀ e) (some v) = e (some v) := by
   classical
-  let lhs := (Finsupp.applyAddHom (some v)).comp
+  let lhs := (FunLike.evalAddMonoidHom _ (some v)).comp
     ((segreRatioExp i₀ j₀).comp (segreRatioRest i₀ j₀))
-  change lhs e = Finsupp.applyAddHom (some v) e; congr 1
+  change lhs e = FunLike.evalAddMonoidHom _ (some v) e; congr 1
   refine Finsupp.addHom_ext fun w n ↦ ?_
   cases w with
   | none => simp [lhs, segreRatioRest, Finsupp.linearCombination_single]
@@ -226,10 +228,10 @@ private lemma segreRatioExp_segreRatioRest_some (i₀ : σ) (j₀ : τ)
         | Sum.inr j' => Finsupp.single (some (Sum.inr j')) n + Finsupp.single none n := by
       cases v' with
       | inl i' => simp [segreRatioRest, Finsupp.linearCombination_single, Finsupp.smul_single,
-          segreRatioExp_single_inl_of_ne i₀ j₀ i'.2]
+          segreRatioExp_single_inl_of_ne i₀ j₀ i'.property]
       | inr j' => simp [segreRatioRest, Finsupp.linearCombination_single, Finsupp.smul_single,
-          segreRatioExp_single_inr_of_ne i₀ j₀ j'.2]
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, Finsupp.applyAddHom_apply, lhs]
+          segreRatioExp_single_inr_of_ne i₀ j₀ j'.property]
+    simp only [AddMonoidHom.coe_comp, Function.comp_apply, FunLike.evalAddMonoidHom_apply, lhs]
     rw [hv']
     rcases v with i | j <;> rcases v' with i' | j'
     · by_cases h : i' = i
@@ -277,7 +279,7 @@ theorem segreRatioExp_bijOn (i₀ : σ) (j₀ : τ) :
         map_add, map_add, degRight_single_inl, degRight_single_inr, zero_add]
       exact (Nat.sub_add_cancel hL).trans (Nat.sub_add_cancel hR).symm
     · rw [map_add, map_add, segreRatioExp_single_inl_self, segreRatioExp_single_inr_self, zero_add]
-      ext w; rw [Finsupp.add_apply]; cases w with
+      ext w; rw [add_apply]; cases w with
       | none => rw [Finsupp.single_eq_same, segreRatioExp_apply_none]; exact Nat.sub_add_cancel hR
       | some v =>
         rw [Finsupp.single_eq_of_ne (by simp), zero_add, segreRatioExp_segreRatioRest_some]
@@ -389,10 +391,10 @@ theorem coeff_segreRatioMap_of_mem (i₀ : σ) (j₀ : τ) {p : MvPolynomial (σ
   · refine (Finset.sum_eq_single d (fun d' hd' hne ↦ ?_) (fun h ↦ False.elim (h hdp))).trans
       (by simp)
     exact ite_eq_right fun heq ↦
-      False.elim (hne (segreRatioExp_injOn i₀ j₀ (hbal d' hd') hd heq))
+      False.elim (hne (segreRatioExp_injOn i₀ j₀ (hbal d' hd') hd heq.symm))
   · refine (Finset.sum_eq_zero fun d' hd' ↦ ?_).trans (notMem_support_iff.mp hdp).symm
     exact ite_eq_right fun heq ↦
-      False.elim (hdp ((segreRatioExp_injOn i₀ j₀ (hbal d' hd') hd heq) ▸ hd'))
+      False.elim (hdp ((segreRatioExp_injOn i₀ j₀ (hbal d' hd') hd (Eq.symm heq)) ▸ hd'))
 
 /-- `segreRatioMap R i₀ j₀` is injective on `segreSubalgebra R σ τ`. -/
 theorem injOn_segreRatioMap_segreSubalgebra (i₀ : σ) (j₀ : τ) :
@@ -417,7 +419,7 @@ theorem segreRatioAlgHom_def (i₀ : σ) (j₀ : τ) :
 /-- Evaluation of `segreRatioAlgHom` on `a : segreSubalgebra R σ τ`. -/
 @[simp, grind =]
 theorem segreRatioAlgHom_apply (i₀ : σ) (j₀ : τ) (a : segreSubalgebra R σ τ) :
-    segreRatioAlgHom R i₀ j₀ a = segreRatioMap R i₀ j₀ a.1 := rfl
+    segreRatioAlgHom R i₀ j₀ a = segreRatioMap R i₀ j₀ a.val := rfl
 
 variable {R}
 
@@ -460,14 +462,16 @@ private lemma segreFractionRingLift_bijective (i₀ : σ) (j₀ : τ) :
     | some v =>
       have hne0 : (algebraMap B FB (X none) : FB) ≠ 0 :=
         (map_ne_zero_iff _ (IsFractionRing.injective B FB)).mpr (X_ne_zero none)
-      have hdiv (g : A) (hg : segreRatioMap K i₀ j₀ g.1 = X (some v) * X none) :
+      have hdiv (g : A) (hg : segreRatioMap K i₀ j₀ g.val = X (some v) * X none) :
           algebraMap B FB (X (some v)) ∈ Φ.fieldRange := by
         have hmul : algebraMap B FB (X (some v) * X none) ∈ Φ.fieldRange := ⟨algebraMap A FA g,
-          (h_lift _).trans (by change algebraMap B FB (segreRatioMap K i₀ j₀ g.1) = _; rw [hg])⟩
+          (h_lift _).trans (by change algebraMap B FB (segreRatioMap K i₀ j₀ g.val) = _; rw [hg])⟩
         rw [map_mul] at hmul; simpa [hne0] using Φ.fieldRange.div_mem hmul hX_none
       cases v with
-      | inl i => exact hdiv (SegreSubalgebra.gen i.1 j₀) (segreRatioMap_segreGen_inl i₀ j₀ i.2)
-      | inr j => exact hdiv (SegreSubalgebra.gen i₀ j.1) (segreRatioMap_segreGen_inr i₀ j₀ j.2)
+      | inl i =>
+        exact hdiv (SegreSubalgebra.gen i.val j₀) (segreRatioMap_segreGen_inl i₀ j₀ i.property)
+      | inr j =>
+        exact hdiv (SegreSubalgebra.gen i₀ j.val) (segreRatioMap_segreGen_inr i₀ j₀ j.property)
   have hB_mem (P : B) : algebraMap B FB P ∈ Φ.fieldRange := by
     induction P using MvPolynomial.induction_on with
     | C c => exact ⟨algebraMap K FA c, by
@@ -507,7 +511,7 @@ theorem segreFractionRingEquiv_symm_X_none (i₀ : σ) (j₀ : τ) :
 
 private lemma segreFractionRingEquiv_symm_mul_X_none (i₀ : σ) (j₀ : τ)
     (w : Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀})) (g : segreSubalgebra K σ τ)
-    (hg : segreRatioMap K i₀ j₀ g.1 = X w * X none) :
+    (hg : segreRatioMap K i₀ j₀ g.val = X w * X none) :
     (segreFractionRingEquiv K i₀ j₀).symm (algebraMap _ _
         (X w : MvPolynomial (Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀})) K)) =
       algebraMap (segreSubalgebra K σ τ) _ g /
@@ -521,24 +525,24 @@ private lemma segreFractionRingEquiv_symm_mul_X_none (i₀ : σ) (j₀ : τ)
   rw [mul_div_cancel_right₀ _ hne]
 
 /-- The inverse of `segreFractionRingEquiv K i₀ j₀` maps `X (some (Sum.inl i))` to
-`gen i.1 j₀ / gen i₀ j₀`. -/
+`gen i.val j₀ / gen i₀ j₀`. -/
 @[simp, grind =]
 theorem segreFractionRingEquiv_symm_X_some_inl (i₀ : σ) (j₀ : τ) (i : {i : σ // i ≠ i₀}) :
     (segreFractionRingEquiv K i₀ j₀).symm (algebraMap _ _ (X (some (Sum.inl i)) :
         MvPolynomial (Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀})) K)) =
-      algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i.1 j₀) /
+      algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i.val j₀) /
       algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i₀ j₀) :=
-  segreFractionRingEquiv_symm_mul_X_none K i₀ j₀ _ _ (segreRatioMap_segreGen_inl i₀ j₀ i.2)
+  segreFractionRingEquiv_symm_mul_X_none K i₀ j₀ _ _ (segreRatioMap_segreGen_inl i₀ j₀ i.property)
 
 /-- The inverse of `segreFractionRingEquiv K i₀ j₀` maps `X (some (Sum.inr j))` to
-`gen i₀ j.1 / gen i₀ j₀`. -/
+`gen i₀ j.val / gen i₀ j₀`. -/
 @[simp, grind =]
 theorem segreFractionRingEquiv_symm_X_some_inr (i₀ : σ) (j₀ : τ) (j : {j : τ // j ≠ j₀}) :
     (segreFractionRingEquiv K i₀ j₀).symm (algebraMap _ _ (X (some (Sum.inr j)) :
         MvPolynomial (Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀})) K)) =
-      algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i₀ j.1) /
+      algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i₀ j.val) /
       algebraMap (segreSubalgebra K σ τ) _ (SegreSubalgebra.gen i₀ j₀) :=
-  segreFractionRingEquiv_symm_mul_X_none K i₀ j₀ _ _ (segreRatioMap_segreGen_inr i₀ j₀ j.2)
+  segreFractionRingEquiv_symm_mul_X_none K i₀ j₀ _ _ (segreRatioMap_segreGen_inr i₀ j₀ j.property)
 
 private lemma natCard_option_sum_ne [Finite σ] [Finite τ] (i₀ : σ) (j₀ : τ) :
     Nat.card (Option ({i : σ // i ≠ i₀} ⊕ {j : τ // j ≠ j₀})) = Nat.card σ + Nat.card τ - 1 := by
@@ -773,7 +777,7 @@ theorem exists_linearForm_ringKrullDim_quotient_sup_le {K μ ι : Type*} [Field 
       (Ideal.finite_minimalPrimes_of_isNoetherianRing R (P i)).subset (Set.sep_subset _ _)
   -- Step 2: Choose a degree-1 form `ℓ` outside all `Q ∈ badPrimes` using infinite `K`.
   have : Finite badPrimes := hbad_fin.to_subtype
-  let U : badPrimes → Submodule K V₁ := fun Q ↦ (Q.1.restrictScalars K).comap V₁.subtype
+  let U : badPrimes → Submodule K V₁ := fun Q ↦ (Q.val.restrictScalars K).comap V₁.subtype
   have hU_ne_top : ∀ Q : badPrimes, U Q ≠ ⊤ := by
     rintro ⟨Q, i, hQi, hQne⟩ htop
     have hid_le : idealOfVars μ K ≤ Q := by
@@ -784,8 +788,8 @@ theorem exists_linearForm_ringKrullDim_quotient_sup_le {K μ ι : Type*} [Field 
     exact hQne (le_antisymm ((le_idealOfVars_iff_ne_top_of_isHomogeneous
       ((hPhom i).isHomogeneous_of_mem_minimalPrimes hQi)).mpr hQi.isPrime.ne_top) hid_le)
   obtain ⟨ℓv, hℓv⟩ := Submodule.exists_forall_notMem_of_forall_ne_top U hU_ne_top
-  let ℓ : R := ℓv.1
-  have hℓ_hom : ℓ.IsHomogeneous 1 := (mem_homogeneousSubmodule 1 ℓ).mp ℓv.2
+  let ℓ : R := ℓv.val
+  have hℓ_hom : ℓ.IsHomogeneous 1 := (mem_homogeneousSubmodule 1 ℓ).mp ℓv.property
   have hℓ_var : ℓ ∈ idealOfVars μ K := by
     rw [← ker_constantCoeff, RingHom.mem_ker]; exact hℓ_hom.constantCoeff_eq_zero one_ne_zero
   -- Step 3: Verify homogeneity, properness, and the Krull-dimension drop on each `P i ⊔ {ℓ}`.

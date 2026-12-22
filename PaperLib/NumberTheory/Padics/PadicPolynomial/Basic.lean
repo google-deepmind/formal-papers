@@ -44,6 +44,8 @@ modulo $8$ in $\mathbb{Z}_2$.
   doi:10.1007/978-3-642-59058-0.
 - Neal Koblitz, *$p$-adic Numbers, $p$-adic Analysis, and Zeta-Functions*, Graduate Texts in
   Mathematics, Springer, 1984, doi:10.1007/978-1-4612-1112-9.
+* Will Boultinghouse, Jane Long, Olena Kozhushkina, Justin Trulen, *2-adic Valuations of
+  Quadratic Sequences*, arXiv:2012.10332 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +206,7 @@ theorem existsUnique_root_of_le_enatVal (P : ℤ_[p][X]) (x₀ : ℤ_[p]) (n : �
     by_cases hdiff : ξ - x₀ = 0
     · rw [hdiff, norm_zero]
       exact (zpow_pos hp0 _).le
-    · obtain ⟨q, hq⟩ := P.binomExpansion x₀ (ξ - x₀)
+    · obtain ⟨q, hq⟩ := P.binom_expansion x₀ (ξ - x₀)
       rw [add_sub_cancel, hξ_eval] at hq
       have hsum : P.eval x₀ = -(P.derivative.eval x₀ * (ξ - x₀) + q * (ξ - x₀) ^ 2) := by
         linear_combination -hq
@@ -281,9 +283,9 @@ theorem exists_unit_sq_sub_eq_zero_iff (a : ℤ) :
         simpa [show ((2 : ℕ) ^ 3 : ℤ) = 8 by norm_num] using hdvd_int
       simpa only [Int.cast_sub, Int.cast_one] using (pow_p_dvd_int_iff (p := 2) 3 (a - 1)).mpr hcast
     let u := TauCeti.unitsPrincipalMk (p := 2) (f := 3) (by decide) hdvd
-    have hmem : u.1 ∈ (powMonoidHom (α := ℤ_[2]ˣ) 2).range := by
+    have hmem : u.val ∈ (powMonoidHom (α := ℤ_[2]ˣ) 2).range := by
       rw [← TauCeti.unitsPrincipal_three_eq_range_powMonoidHom_two]
-      exact u.2
+      exact u.property
     obtain ⟨x, hx⟩ := hmem
     refine ⟨x, ?_⟩
     have hx_val : (x : ℤ_[2]) ^ 2 = (a : ℤ_[2]) := by

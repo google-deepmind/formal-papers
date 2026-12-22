@@ -9,6 +9,7 @@ public import PaperLib.SetTheory.Descriptive.SuslinBaire
 public import TauCeti.Topology.Instances.CantorSpace
 
 import Mathlib.Order.Filter.Germ.Basic
+import Mathlib.Topology.Baire.CompleteMetrizable
 import PaperLib.SetTheory.Descriptive.VitaliSet
 import PaperLib.Topology.Instances.SequenceMetric
 
@@ -81,6 +82,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Trans. Amer. Math. Soc. **161** (1971), 145–169, doi:10.1090/s0002-9947-1971-0288228-1.
 - A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics **156**,
   Springer, New York, 1995, doi:10.1007/978-1-4612-4190-4.
+* B. Miller, *Two Generalizations of the G_0 Dichotomy*, arXiv:2610.25587 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,8 +186,8 @@ theorem IsQuasiBorel.iUnion_openSeparated {I : Type*} {A : I → Set X}
   classical
   obtain ⟨U, hUo, hUd, hAU⟩ := hsep
   let 𝒜 : Set (Set X) := Set.range A
-  let idx : 𝒜 → I := fun S ↦ S.2.choose
-  have hidx : ∀ S : 𝒜, A (idx S) = S.1 := fun S ↦ S.2.choose_spec
+  let idx : 𝒜 → I := fun S ↦ S.property.choose
+  have hidx : ∀ S : 𝒜, A (idx S) = S.val := fun S ↦ S.property.choose_spec
   have hsep𝒜 : IsOpenSeparated (Subtype.val : 𝒜 → Set X) := by
     refine ⟨fun S ↦ U (idx S), fun S ↦ hUo (idx S), fun S₁ S₂ hne ↦ ?_,
       fun S ↦ (hidx S).symm ▸ hAU (idx S)⟩
@@ -312,12 +315,12 @@ theorem exists_pairwise_disjoint_isOpen_preimage_eq
   choose W hWo hWU using fun i ↦ isOpen_induced_iff.mp (hUo i)
   let _ : PseudoMetricSpace Z := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Z
   have h_ball : ∀ (i : I) (x : {x : Z // x ∈ C ∩ W i}),
-      ∃ r > 0, Metric.ball x.1 r ⊆ W i :=
-    fun i x ↦ Metric.isOpen_iff.mp (hWo i) x.1 x.2.2
+      ∃ r > 0, Metric.ball x.val r ⊆ W i :=
+    fun i x ↦ Metric.isOpen_iff.mp (hWo i) x.val x.property.2
   choose r hr_pos hr_sub using h_ball
   -- Step 2: Halve the ball radii to form pairwise disjoint ambient open sets `V i`.
   let V : I → Set Z := fun i ↦
-    ⋃ x : {x : Z // x ∈ C ∩ W i}, Metric.ball x.1 (r i x / 2)
+    ⋃ x : {x : Z // x ∈ C ∩ W i}, Metric.ball x.val (r i x / 2)
   refine ⟨V, fun i ↦ isOpen_iUnion fun x ↦ Metric.isOpen_ball, fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · rw [Function.onFun, Set.disjoint_left]
     rintro z hz₁ hz₂
@@ -326,15 +329,15 @@ theorem exists_pairwise_disjoint_isOpen_preimage_eq
     clear hz₁ hz₂
     wlog hle : r i x₁ ≤ r j x₂ generalizing i j hij x₁ hx₁ x₂ hx₂
     · exact this j i hij.symm x₂ hx₂ x₁ hx₁ (le_of_not_ge hle)
-    have htri : dist x₁.1 x₂.1 < r j x₂ := by
-      calc dist x₁.1 x₂.1 ≤ dist x₁.1 z + dist z x₂.1 := dist_triangle _ _ _
-        _ = dist z x₁.1 + dist z x₂.1 := by rw [dist_comm x₁.1 z]
+    have htri : dist x₁.val x₂.val < r j x₂ := by
+      calc dist x₁.val x₂.val ≤ dist x₁.val z + dist z x₂.val := dist_triangle _ _ _
+        _ = dist z x₁.val + dist z x₂.val := by rw [dist_comm x₁.val z]
         _ < r i x₁ / 2 + r j x₂ / 2 := add_lt_add hx₁ hx₂
         _ ≤ r j x₂ := by linarith
-    have hx₁Wj : x₁.1 ∈ W j := hr_sub j x₂ htri
-    let c₁ : C := ⟨x₁.1, x₁.2.1⟩
+    have hx₁Wj : x₁.val ∈ W j := hr_sub j x₂ htri
+    let c₁ : C := ⟨x₁.val, x₁.property.1⟩
     exact Set.disjoint_left.mp (hUd hij)
-      (show c₁ ∈ U i by rw [← hWU i]; exact x₁.2.2)
+      (show c₁ ∈ U i by rw [← hWU i]; exact x₁.property.2)
       (show c₁ ∈ U j by rw [← hWU j]; exact hx₁Wj)
   -- Step 3: Verify that `V i` restricts back to `U i` on `C`.
   · ext y
@@ -349,7 +352,8 @@ theorem exists_pairwise_disjoint_isOpen_preimage_eq
       rwa [← hWU i]
     · intro hyU
       have hyW : (y : Z) ∈ W i := by rwa [← hWU i] at hyU
-      exact ⟨(y : Z), ⟨y.2, hyW⟩, Metric.mem_ball_self (half_pos (hr_pos i ⟨(y : Z), y.2, hyW⟩))⟩
+      exact ⟨(y : Z), ⟨y.property, hyW⟩, Metric.mem_ball_self (half_pos
+          (hr_pos i ⟨(y : Z), y.property, hyW⟩))⟩
 
 /-- Every quasi-Borel subset of a subspace `C` of a pseudometrizable space `Z` is the preimage
 under `Subtype.val` of a quasi-Borel subset of `Z`. -/
@@ -373,7 +377,7 @@ theorem IsQuasiBorel.exists_eq_preimage_subtypeVal_of_pseudoMetrizable
   | @sUnion_openSeparated 𝒜 hsep _ ih =>
     obtain ⟨U, hUo, hUd, hAU⟩ := hsep
     obtain ⟨V, hVo, hVd, hVU⟩ := exists_pairwise_disjoint_isOpen_preimage_eq hUo hUd
-    choose Q hQ hQA using fun A : 𝒜 ↦ ih A.1 A.2
+    choose Q hQ hQA using fun A : 𝒜 ↦ ih A.val A.property
     refine ⟨⋃ A : 𝒜, Q A ∩ V A, IsQuasiBorel.iUnion_openSeparated
       ⟨V, hVo, hVd, fun _ ↦ Set.inter_subset_right⟩
       (fun A ↦ (hQ A).inter (IsQuasiBorel.isOpen (hVo A))), ?_⟩
@@ -419,7 +423,7 @@ theorem IsQuasiBorel.baireMeasurableSet {A : Set X} (hA : IsQuasiBorel A) :
     -- and localize it inside the disjoint open witness `U A`.
     obtain ⟨U, hUo, hUd, hAU⟩ := hsep
     choose V hVo hsymm using fun A : 𝒜 ↦
-      baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mp (ih A.1 A.2)
+      baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mp (ih A.val A.property)
     let W : Set X := ⋃ A : 𝒜, U A ∩ V A
     have hWo : IsOpen W := isOpen_iUnion fun A ↦ (hUo A).inter (hVo A)
     refine baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mpr ⟨W, hWo, ?_⟩
@@ -441,7 +445,7 @@ theorem IsQuasiBorel.baireMeasurableSet {A : Set X} (hA : IsQuasiBorel A) :
     · have hBA : (⟨B, hB⟩ : 𝒜) = A := by
         by_contra hne
         exact Set.disjoint_left.mp (hUd hne) (hAU ⟨B, hB⟩ hxB) hxUA
-      have hEq : B = A.1 := congrArg Subtype.val hBA
+      have hEq : B = A.val := congrArg Subtype.val hBA
       subst hEq
       exact Or.inl ⟨hxB, fun hxV ↦ hxNotW (Set.mem_iUnion.mpr ⟨A, hxUA, hxV⟩)⟩
     · obtain ⟨B, hxUB, hxVB⟩ := Set.mem_iUnion.mp hxW
@@ -449,7 +453,7 @@ theorem IsQuasiBorel.baireMeasurableSet {A : Set X} (hA : IsQuasiBorel A) :
         by_contra hne
         exact Set.disjoint_left.mp (hUd hne) hxUB hxUA
       subst hBA
-      exact Or.inr ⟨hxVB, fun hxA ↦ hxNotS (Set.mem_sUnion.mpr ⟨B.1, B.2, hxA⟩)⟩
+      exact Or.inr ⟨hxVB, fun hxA ↦ hxNotS (Set.mem_sUnion.mpr ⟨B.val, B.property, hxA⟩)⟩
 
 /-- In any second-countable topological space, every quasi-Borel set is Borel measurable. -/
 theorem IsQuasiBorel.measurableSet_of_secondCountable [SecondCountableTopology X]
@@ -464,7 +468,7 @@ theorem IsQuasiBorel.measurableSet_of_secondCountable [SecondCountableTopology X
     -- Step 1: Drop empty members of `𝒜` so each remaining member meets a nonempty basis set.
     obtain ⟨U, hUo, hUd, hAU⟩ := hsep
     let 𝒜' : Set (Set X) := {A ∈ 𝒜 | A.Nonempty}
-    have hEq : ⋃₀ 𝒜 = ⋃ A : 𝒜', A.1 := by
+    have hEq : ⋃₀ 𝒜 = ⋃ A : 𝒜', A.val := by
       ext x
       simp only [Set.mem_sUnion, Set.mem_iUnion, Subtype.exists, 𝒜', Set.mem_ofPred_eq]
       exact ⟨fun ⟨A, hA, hxA⟩ ↦ ⟨A, ⟨hA, ⟨x, hxA⟩⟩, hxA⟩,
@@ -473,11 +477,11 @@ theorem IsQuasiBorel.measurableSet_of_secondCountable [SecondCountableTopology X
     -- Step 2: Inject `𝒜'` into the countable basis via the pairwise disjoint open witnesses.
     let B := TopologicalSpace.countableBasis X
     have hB : TopologicalSpace.IsTopologicalBasis B := TopologicalSpace.isBasis_countableBasis X
-    have h_ex : ∀ A : 𝒜', ∃ b ∈ B, b.Nonempty ∧ b ⊆ U ⟨A.1, A.2.1⟩ := by
+    have h_ex : ∀ A : 𝒜', ∃ b ∈ B, b.Nonempty ∧ b ⊆ U ⟨A.val, A.property.1⟩ := by
       intro A
-      obtain ⟨x, hxA⟩ := A.2.2
+      obtain ⟨x, hxA⟩ := A.property.2
       obtain ⟨b, hbB, hxb, hbU⟩ :=
-        hB.exists_subset_of_mem_open (hAU ⟨A.1, A.2.1⟩ hxA) (hUo ⟨A.1, A.2.1⟩)
+        hB.exists_subset_of_mem_open (hAU ⟨A.val, A.property.1⟩ hxA) (hUo ⟨A.val, A.property.1⟩)
       exact ⟨b, hbB, ⟨x, hxb⟩, hbU⟩
     choose b hbB hb_ne hbU using h_ex
     have hb_inj : Function.Injective (fun A : 𝒜' ↦ (⟨b A, hbB A⟩ : B)) := by
@@ -486,12 +490,12 @@ theorem IsQuasiBorel.measurableSet_of_secondCountable [SecondCountableTopology X
       obtain ⟨y, hy₁⟩ := hb_ne A₁
       have hy₂ : y ∈ b A₂ := hb_eq ▸ hy₁
       by_contra hne
-      have hne' : (⟨A₁.1, A₁.2.1⟩ : 𝒜) ≠ ⟨A₂.1, A₂.2.1⟩ :=
+      have hne' : (⟨A₁.val, A₁.property.1⟩ : 𝒜) ≠ ⟨A₂.val, A₂.property.1⟩ :=
         fun h ↦ hne (Subtype.ext (congrArg (Subtype.val : 𝒜 → Set X) h))
       exact Set.disjoint_left.mp (hUd hne') (hbU A₁ hy₁) (hbU A₂ hy₂)
     let _ : Countable B := (TopologicalSpace.countable_countableBasis X).to_subtype
     let _ : Countable 𝒜' := hb_inj.countable
-    exact MeasurableSet.iUnion fun A : 𝒜' ↦ ih A.1 A.2.1
+    exact MeasurableSet.iUnion fun A : 𝒜' ↦ ih A.val A.property.1
 
 end QuasiBorelSets
 
@@ -521,11 +525,11 @@ theorem isQuasiBorelMap_iff {f : X → Y} :
 theorem isQuasiBorelMap_nat_iff {c : X → ℕ} :
     IsQuasiBorelMap c ↔ ∀ n : ℕ, IsQuasiBorel (c ⁻¹' {n}) := by
   refine ⟨fun h n ↦ h {n} (isOpen_discrete _), fun h U _ ↦ ?_⟩
-  have hEq : c ⁻¹' U = ⋃ n : U, c ⁻¹' {n.1} := by
+  have hEq : c ⁻¹' U = ⋃ n : U, c ⁻¹' {n.val} := by
     ext x
     simp
   rw [hEq]
-  exact IsQuasiBorel.iUnion fun n ↦ h n.1
+  exact IsQuasiBorel.iUnion fun n ↦ h n.val
 
 /-- Every continuous map is quasi-Borel measurable. -/
 theorem _root_.Continuous.isQuasiBorelMap {f : X → Y} (hf : Continuous f) :
@@ -581,12 +585,12 @@ theorem exists_isQuasiBorelMap_nat_of_iUnion_eq_univ {B : ℕ → Set X}
   have hex : ∀ x : X, ∃ n : ℕ, x ∈ B n := fun x ↦ Set.mem_iUnion.mp (hcov ▸ Set.mem_univ x)
   let c : X → ℕ := fun x ↦ Nat.find (hex x)
   refine ⟨c, isQuasiBorelMap_nat_iff.mpr fun n ↦ ?_, fun x ↦ Nat.find_spec (hex x)⟩
-  have hEq : c ⁻¹' {n} = B n ∩ ⋂ m : Fin n, (B m.1)ᶜ := by
+  have hEq : c ⁻¹' {n} = B n ∩ ⋂ m : Fin n, (B m.val)ᶜ := by
     ext x
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_iInter,
       Set.mem_compl_iff, Fin.forall_iff, c, Nat.find_eq_iff]
   rw [hEq]
-  exact (hB n).inter (IsQuasiBorel.iInter fun m ↦ (hB m.1).compl)
+  exact (hB n).inter (IsQuasiBorel.iInter fun m ↦ (hB m.val).compl)
 
 end QuasiBorelMaps
 
@@ -777,14 +781,14 @@ theorem isQuasiBorel_wordCylinder (w : List Bool) : IsQuasiBorel (PiNat.wordCyli
 /-- For every `n : ℕ`, the family of word cylinders of length `n` in Cantor space `ℕ → Bool` is
 open-separated. -/
 theorem isOpenSeparated_wordCylinder_length (n : ℕ) :
-    IsOpenSeparated (fun w : {w : List Bool // w.length = n} ↦ PiNat.wordCylinder w.1) := by
-  refine ⟨fun w ↦ PiNat.wordCylinder w.1, fun w ↦ PiNat.isOpen_wordCylinder w.1, ?_,
+    IsOpenSeparated (fun w : {w : List Bool // w.length = n} ↦ PiNat.wordCylinder w.val) := by
+  refine ⟨fun w ↦ PiNat.wordCylinder w.val, fun w ↦ PiNat.isOpen_wordCylinder w.val, ?_,
     fun _ ↦ Subset.rfl⟩
   intro w₁ w₂ hne
   rw [Function.onFun, PiNat.disjoint_wordCylinder_iff]
   rintro (h | h)
-  · exact hne (Subtype.ext (h.eq_of_length_le (by rw [w₁.2, w₂.2])))
-  · exact hne (Subtype.ext (h.eq_of_length_le (by rw [w₁.2, w₂.2])).symm)
+  · exact hne (Subtype.ext (h.eq_of_length_le (by rw [w₁.property, w₂.property])))
+  · exact hne (Subtype.ext (h.eq_of_length_le (by rw [w₁.property, w₂.property])).symm)
 
 /-- There exists a subset of `ℝ` (namely `vitaliSetIco`) that is not quasi-Borel. -/
 theorem exists_not_isQuasiBorel_real : ∃ A : Set ℝ, ¬ IsQuasiBorel A :=
@@ -867,7 +871,8 @@ theorem exists_not_isQuasiBorel_cantor : ∃ A : Set (ℕ → Bool), ¬ IsQuasiB
       rintro ⟨q₂, hq₂⟩
       obtain ⟨q₁, hq₁⟩ := hxV
       have hrel : S.r (φ x) x := Filter.eventually_atTop.mpr
-        ⟨w.length + 1, fun n hn ↦ PiNat.flipAt_apply_of_ne (by omega) x⟩
+        ⟨w.length + 1, fun n hn ↦ by
+          simpa only [φ, PiNat.coe_flipAt] using TauCeti.bitFlip_apply_of_ne (by omega) x⟩
       have h1 : @Quotient.mk' (ℕ → Bool) S x = q₁ := by
         rw [← hq₁]
         exact @Quotient.out_eq (ℕ → Bool) S q₁
@@ -877,7 +882,7 @@ theorem exists_not_isQuasiBorel_cantor : ∃ A : Set (ℕ → Bool), ¬ IsQuasiB
       have hq_eq : q₂ = q₁ := h2.symm.trans ((@Quotient.sound (ℕ → Bool) S _ _ hrel).trans h1)
       have hx_eq : φ x = x := hq₂.symm.trans ((congrArg Quotient.out hq_eq).trans hq₁)
       have hcoord := congrFun hx_eq w.length
-      rw [PiNat.flipAt_apply_self] at hcoord
+      simp only [φ, PiNat.coe_flipAt, TauCeti.bitFlip_apply_self] at hcoord
       exact (Bool.not_eq_self (x w.length)).mp hcoord
     · exact Or.inr ⟨x, ⟨hxw, hxV⟩, rfl⟩
 

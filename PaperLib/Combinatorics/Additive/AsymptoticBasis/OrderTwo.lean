@@ -19,6 +19,11 @@ the nonnegative integers `ℕ` can be partitioned into two disjoint subsets `A` 
   `B.IsMaxAsymptoticNonbasisOfOrder 2`.
 * `Set.exists_compl_isMinAsymptoticBasisOfOrder_two`: complement formulation
   `∃ A : Set ℕ, A.IsMinAsymptoticBasisOfOrder 2 ∧ Aᶜ.IsMaxAsymptoticNonbasisOfOrder 2`.
+
+## References
+
+* Shi-Qiang Chen, *On a problem of Nathanson related to minimal asymptotic bases and maximal
+  asymptotic nonbases*, arXiv:2609.07361 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1049,92 +1054,93 @@ private noncomputable def blockSeq : (k : ℕ) → { blk : OrderTwoBlock // 60 +
   | 0 => ⟨baseOrderTwoBlock, le_rfl⟩
   | k + 1 =>
     let prev := blockSeq k
-    let out := stepOrderTwo k prev.1 (by have := prev.2; omega)
+    let out := stepOrderTwo k prev.val (by have := prev.property; omega)
     ⟨out.next, by
-      have := out.hTQ; have := out.hQS; have := out.hSW; have := out.hWT; have := prev.2; omega⟩
+      have := out.hTQ; have := out.hQS; have := out.hSW; have := out.hWT; have :=
+          prev.property; omega⟩
 
-private lemma blockSeq_T_ge (k : ℕ) : 60 + k ≤ (blockSeq k).1.T := (blockSeq k).2
+private lemma blockSeq_T_ge (k : ℕ) : 60 + k ≤ (blockSeq k).val.T := (blockSeq k).property
 
-private noncomputable def stepAt (k : ℕ) : OrderTwoStep k (blockSeq k).1 :=
-  stepOrderTwo k (blockSeq k).1 (by have := blockSeq_T_ge k; omega)
+private noncomputable def stepAt (k : ℕ) : OrderTwoStep k (blockSeq k).val :=
+  stepOrderTwo k (blockSeq k).val (by have := blockSeq_T_ge k; omega)
 
-private lemma blockSeq_succ_eq (k : ℕ) : (blockSeq (k + 1)).1 = (stepAt k).next := rfl
+private lemma blockSeq_succ_eq (k : ℕ) : (blockSeq (k + 1)).val = (stepAt k).next := rfl
 
-private lemma stepAt_T_lt (k : ℕ) : (blockSeq k).1.T < (blockSeq (k + 1)).1.T := by
+private lemma stepAt_T_lt (k : ℕ) : (blockSeq k).val.T < (blockSeq (k + 1)).val.T := by
   rw [blockSeq_succ_eq k]
   have := (stepAt k).hTQ; have := (stepAt k).hQS; have := (stepAt k).hSW
   have := (stepAt k).hWT; omega
 
 private lemma blockSeq_A_mono {k m : ℕ} (hkm : k ≤ m) :
-    (blockSeq k).1.A ⊆ (blockSeq m).1.A := by
+    (blockSeq k).val.A ⊆ (blockSeq m).val.A := by
   induction hkm with
   | refl => exact Subset.rfl
   | @step m _ ih =>
     intro x hx
     have hmem := ih hx
     rw [blockSeq_succ_eq m]
-    have hx' : x ∈ (stepAt m).next.A ∩ Set.Iic (blockSeq m).1.T := by
+    have hx' : x ∈ (stepAt m).next.A ∩ Set.Iic (blockSeq m).val.T := by
       rw [(stepAt m).hA_inter]
       exact hmem
     exact hx'.1
 
 private lemma blockSeq_B_mono {k m : ℕ} (hkm : k ≤ m) :
-    (blockSeq k).1.B ⊆ (blockSeq m).1.B := by
+    (blockSeq k).val.B ⊆ (blockSeq m).val.B := by
   induction hkm with
   | refl => exact Subset.rfl
   | @step m _ ih =>
     intro x hx
     have hmem := ih hx
     rw [blockSeq_succ_eq m]
-    have hx' : x ∈ (stepAt m).next.B ∩ Set.Iic (blockSeq m).1.T := by
+    have hx' : x ∈ (stepAt m).next.B ∩ Set.Iic (blockSeq m).val.T := by
       rw [(stepAt m).hB_inter]
       exact hmem
     exact hx'.1
 
 private lemma blockSeq_T_mono {k m : ℕ} (hkm : k ≤ m) :
-    (blockSeq k).1.T ≤ (blockSeq m).1.T := by
+    (blockSeq k).val.T ≤ (blockSeq m).val.T := by
   induction hkm with
   | refl => exact le_rfl
   | @step m _ ih => exact le_trans ih (le_of_lt (stepAt_T_lt m))
 
 private lemma blockSeq_A_inter {k m : ℕ} (hkm : k ≤ m) :
-    (blockSeq m).1.A ∩ Set.Iic (blockSeq k).1.T = (blockSeq k).1.A := by
+    (blockSeq m).val.A ∩ Set.Iic (blockSeq k).val.T = (blockSeq k).val.A := by
   induction hkm with
   | refl =>
     ext x; simp only [Set.mem_inter_iff, Set.mem_Iic]
-    exact ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, (blockSeq k).1.mem_Icc (Or.inl hx)⟩⟩
+    exact ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, (blockSeq k).val.mem_Icc (Or.inl hx)⟩⟩
   | @step m hkm ih =>
     ext x; simp only [Set.mem_inter_iff, Set.mem_Iic]
     constructor
     · rintro ⟨hxAm1, hxTk⟩
-      have hxAm : x ∈ (blockSeq m).1.A := by
-        have hxstep : x ∈ (stepAt m).next.A ∩ Set.Iic (blockSeq m).1.T :=
+      have hxAm : x ∈ (blockSeq m).val.A := by
+        have hxstep : x ∈ (stepAt m).next.A ∩ Set.Iic (blockSeq m).val.T :=
           ⟨hxAm1, hxTk.trans (blockSeq_T_mono hkm)⟩
         rwa [(stepAt m).hA_inter] at hxstep
       exact ih.subset ⟨hxAm, hxTk⟩
     · intro hxAk
-      exact ⟨blockSeq_A_mono (Nat.le_succ_of_le hkm) hxAk, (blockSeq k).1.mem_Icc (Or.inl hxAk)⟩
+      exact ⟨blockSeq_A_mono (Nat.le_succ_of_le hkm) hxAk, (blockSeq k).val.mem_Icc (Or.inl hxAk)⟩
 
 private lemma blockSeq_B_inter {k m : ℕ} (hkm : k ≤ m) :
-    (blockSeq m).1.B ∩ Set.Iic (blockSeq k).1.T = (blockSeq k).1.B := by
+    (blockSeq m).val.B ∩ Set.Iic (blockSeq k).val.T = (blockSeq k).val.B := by
   induction hkm with
   | refl =>
     ext x; simp only [Set.mem_inter_iff, Set.mem_Iic]
-    exact ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, (blockSeq k).1.mem_Icc (Or.inr hx)⟩⟩
+    exact ⟨fun h ↦ h.1, fun hx ↦ ⟨hx, (blockSeq k).val.mem_Icc (Or.inr hx)⟩⟩
   | @step m hkm ih =>
     ext x; simp only [Set.mem_inter_iff, Set.mem_Iic]
     constructor
     · rintro ⟨hxBm1, hxTk⟩
-      have hxBm : x ∈ (blockSeq m).1.B := by
-        have hxstep : x ∈ (stepAt m).next.B ∩ Set.Iic (blockSeq m).1.T :=
+      have hxBm : x ∈ (blockSeq m).val.B := by
+        have hxstep : x ∈ (stepAt m).next.B ∩ Set.Iic (blockSeq m).val.T :=
           ⟨hxBm1, hxTk.trans (blockSeq_T_mono hkm)⟩
         rwa [(stepAt m).hB_inter] at hxstep
       exact ih.subset ⟨hxBm, hxTk⟩
     · intro hxBk
-      exact ⟨blockSeq_B_mono (Nat.le_succ_of_le hkm) hxBk, (blockSeq k).1.mem_Icc (Or.inr hxBk)⟩
+      exact ⟨blockSeq_B_mono (Nat.le_succ_of_le hkm) hxBk, (blockSeq k).val.mem_Icc (Or.inr hxBk)⟩
 
 private lemma iUnion_A_inter_step (k : ℕ) :
-    (⋃ m : ℕ, (blockSeq m).1.A) ∩ Set.Iic (stepAt k).next.T = (stepAt k).next.A := by
+    (⋃ m : ℕ, (blockSeq m).val.A) ∩ Set.Iic (stepAt k).next.T = (stepAt k).next.A := by
   ext x; simp only [Set.mem_inter_iff, Set.mem_iUnion, Set.mem_Iic]
   constructor
   · rintro ⟨⟨m, hm⟩, hxT⟩
@@ -1145,7 +1151,7 @@ private lemma iUnion_A_inter_step (k : ℕ) :
     exact ⟨⟨k + 1, hxA⟩, (stepAt k).next.mem_Icc (Or.inl hxA)⟩
 
 private lemma iUnion_B_inter_step (k : ℕ) :
-    (⋃ m : ℕ, (blockSeq m).1.B) ∩ Set.Iic (stepAt k).next.T = (stepAt k).next.B := by
+    (⋃ m : ℕ, (blockSeq m).val.B) ∩ Set.Iic (stepAt k).next.T = (stepAt k).next.B := by
   ext x; simp only [Set.mem_inter_iff, Set.mem_iUnion, Set.mem_Iic]
   constructor
   · rintro ⟨⟨m, hm⟩, hxT⟩
@@ -1159,9 +1165,9 @@ private lemma inter_Iic_of_inter_le {X Y : Set ℕ} {m n : ℕ} (hmn : m ≤ n)
     (h : X ∩ Set.Iic n = Y) : X ∩ Set.Iic m = Y ∩ Set.Iic m := by
   rw [← h, Set.inter_assoc, Set.inter_eq_self_of_subset_right (Set.Iic_subset_Iic.mpr hmn)]
 
-private lemma find_step_index {n : ℕ} (hn : (blockSeq 0).1.T + 1 ≤ n) :
-    ∃ k : ℕ, (blockSeq k).1.T + 1 ≤ n ∧ n ≤ (blockSeq (k + 1)).1.T := by
-  have hex : ∃ m : ℕ, n ≤ (blockSeq (m + 1)).1.T :=
+private lemma find_step_index {n : ℕ} (hn : (blockSeq 0).val.T + 1 ≤ n) :
+    ∃ k : ℕ, (blockSeq k).val.T + 1 ≤ n ∧ n ≤ (blockSeq (k + 1)).val.T := by
+  have hex : ∃ m : ℕ, n ≤ (blockSeq (m + 1)).val.T :=
     ⟨n, by have := blockSeq_T_ge (n + 1); omega⟩
   refine ⟨Nat.find hex, ?_, Nat.find_spec hex⟩
   cases hk : Nat.find hex with
@@ -1174,7 +1180,7 @@ private lemma stepAt_Q_lt {k m : ℕ} (hkm : k < m) : (stepAt k).Q < (stepAt m).
   have h1 := (stepAt k).hQS
   have h2 := (stepAt k).hSW
   have h3 := (stepAt k).hWT
-  have hT_eq : (stepAt k).next.T = (blockSeq (k + 1)).1.T := rfl
+  have hT_eq : (stepAt k).next.T = (blockSeq (k + 1)).val.T := rfl
   have hk1 : k + 1 ≤ m := hkm
   have h4 := blockSeq_T_mono hk1
   have h5 := (stepAt m).hTQ
@@ -1187,12 +1193,12 @@ theorem exists_partition_isMinAsymptoticBasisOfOrder_two :
     ∃ A B : Set ℕ, A ∪ B = Set.univ ∧ Disjoint A B ∧
       A.IsMinAsymptoticBasisOfOrder 2 ∧ B.IsMaxAsymptoticNonbasisOfOrder 2 := by
   classical
-  let A : Set ℕ := ⋃ k : ℕ, (blockSeq k).1.A
-  let B : Set ℕ := ⋃ k : ℕ, (blockSeq k).1.B
+  let A : Set ℕ := ⋃ k : ℕ, (blockSeq k).val.A
+  let B : Set ℕ := ⋃ k : ℕ, (blockSeq k).val.B
   have hAB_part : A ∪ B = Set.univ := by
     ext x; simp only [A, B, Set.mem_union, Set.mem_iUnion, Set.mem_univ, iff_true]
-    have hxI : x ∈ (blockSeq x).1.A ∪ (blockSeq x).1.B := by
-      rw [(blockSeq x).1.hpart]
+    have hxI : x ∈ (blockSeq x).val.A ∪ (blockSeq x).val.B := by
+      rw [(blockSeq x).val.hpart]
       exact ⟨Nat.zero_le x, le_trans (Nat.le_add_left x 60) (blockSeq_T_ge x)⟩
     rcases hxI with hxA | hxB
     · exact Or.inl ⟨x, hxA⟩
@@ -1202,11 +1208,11 @@ theorem exists_partition_isMinAsymptoticBasisOfOrder_two :
     intro x hxA hxB
     obtain ⟨k, hkA⟩ := Set.mem_iUnion.mp hxA
     obtain ⟨m, hmB⟩ := Set.mem_iUnion.mp hxB
-    exact Set.disjoint_left.mp (blockSeq (max k m)).1.hdisj
+    exact Set.disjoint_left.mp (blockSeq (max k m)).val.hdisj
       (blockSeq_A_mono (le_max_left k m) hkA) (blockSeq_B_mono (le_max_right k m) hmB)
   have hA_basis : A.IsAsymptoticBasisOfOrder 2 := by
     rw [isAsymptoticBasisOfOrder_iff]
-    refine ⟨(blockSeq 0).1.T + 1, fun n hn ↦ ?_⟩
+    refine ⟨(blockSeq 0).val.T + 1, fun n hn ↦ ?_⟩
     obtain ⟨k, hk1, hk2⟩ := find_step_index hn
     exact Set.nsmul_subset_nsmul_left (s := (stepAt k).next.A) (t := A)
       (fun _ hx ↦ Set.mem_iUnion.mpr ⟨k + 1, hx⟩) ((stepAt k).hcoverA ⟨hk1, hk2⟩)
@@ -1231,7 +1237,7 @@ theorem exists_partition_isMinAsymptoticBasisOfOrder_two :
       exact hmem.resolve_right hb
     obtain ⟨k₀, hk₀⟩ := Set.mem_iUnion.mp hbA
     rw [isAsymptoticBasisOfOrder_iff]
-    refine ⟨max ((blockSeq 0).1.T + 1) (stepAt k₀).Q, fun n hn ↦ ?_⟩
+    refine ⟨max ((blockSeq 0).val.T + 1) (stepAt k₀).Q, fun n hn ↦ ?_⟩
     by_cases hQ : ∃ k, n = (stepAt k).Q
     · obtain ⟨k, rfl⟩ := hQ
       have hk_ge : k₀ ≤ k := by
@@ -1257,7 +1263,7 @@ theorem exists_partition_isMinAsymptoticBasisOfOrder_two :
       rw [inter_Iic_of_inter_le (stepAt k).hWT.le (iUnion_A_inter_step k), (stepAt k).hE'_inter]
     have ha_C0 : a ∈ (stepAt k₀).C' := by
       have ha_le : a ≤ (stepAt k₀).S := by
-        have := (blockSeq k₀).1.mem_Icc (Or.inl hk₀)
+        have := (blockSeq k₀).val.mem_Icc (Or.inl hk₀)
         have := (stepAt k₀).hTQ; have := (stepAt k₀).hQS; omega
       exact (hA_inter_S k₀).subset ⟨ha, ha_le⟩
     let F₀ : Finset ℕ := (Finset.Icc 0 (stepAt k₀).S).filter (· ∈ (stepAt k₀).C')
@@ -1288,7 +1294,7 @@ theorem exists_partition_isMinAsymptoticBasisOfOrder_two :
       · have hk₀1 : k₀ + 1 ≤ k := hlt
         have := (stepAt k₀).hSW; have := (stepAt k₀).hWT; have := blockSeq_T_mono hk₀1
         have := (stepAt k).hTQ; have := (stepAt k).hQS
-        have heq : (stepAt k₀).next.T = (blockSeq (k₀ + 1)).1.T := rfl
+        have heq : (stepAt k₀).next.T = (blockSeq (k₀ + 1)).val.T := rfl
         omega
     have ha_Ck : a ∈ (stepAt k).C' :=
       (hA_inter_S k).subset ⟨ha, le_trans ((stepAt k₀).hC_fin a ha_C0) hS_le⟩

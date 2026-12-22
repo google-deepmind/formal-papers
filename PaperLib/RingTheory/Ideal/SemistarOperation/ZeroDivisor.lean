@@ -60,6 +60,8 @@ For an arbitrary commutative ring $R$ with total quotient ring $K$ (`IsFractionR
 - M. Fontana and K. A. Loper, *Nagata rings, Kronecker function rings, and related semistar
   operations*, Comm. Algebra **31** (2003), 4775–4805.
 - R. Gilmer, *Multiplicative Ideal Theory*, Marcel Dekker, 1972.
+* Parviz Sahandi, *Minimal Prime Ideals and Semistar Operations*, arXiv:0809.1307 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 public section
@@ -344,18 +346,19 @@ variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R
 
 private noncomputable def finitaryRaw (s : RingStarOperation R K) (E : Submodule R K) :
     Submodule R K :=
-  ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.1
+  ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.val
 
 private lemma mem_finitaryRaw_iff {s : RingStarOperation R K} {E : Submodule R K} {x : K} :
     x ∈ finitaryRaw s E ↔ ∃ F : Submodule R K, F ≤ E ∧ F.FG ∧ x ∈ s F := by
   have : Nonempty {F : Submodule R K // F ≤ E ∧ F.FG} := ⟨⟨⊥, bot_le, Submodule.fg_bot⟩⟩
   have hdir : Directed (· ≤ ·)
-      (fun F : {F : Submodule R K // F ≤ E ∧ F.FG} ↦ s F.1) := by
+      (fun F : {F : Submodule R K // F ≤ E ∧ F.FG} ↦ s F.val) := by
     rintro ⟨F₁, hF₁E, hFG₁⟩ ⟨F₂, hF₂E, hFG₂⟩
     exact ⟨⟨F₁ ⊔ F₂, sup_le hF₁E hF₂E, hFG₁.sup hFG₂⟩,
       s.mono le_sup_left, s.mono le_sup_right⟩
   rw [finitaryRaw, Submodule.mem_iSup_of_directed _ hdir]
-  exact ⟨fun ⟨F, hx⟩ ↦ ⟨F.1, F.2.1, F.2.2, hx⟩, fun ⟨F, hFE, hFG, hx⟩ ↦ ⟨⟨F, hFE, hFG⟩, hx⟩⟩
+  exact ⟨fun ⟨F, hx⟩ ↦ ⟨F.val, F.property.1, F.property.2, hx⟩, fun ⟨F, hFE, hFG, hx⟩ ↦ ⟨⟨F, hFE,
+    hFG⟩, hx⟩⟩
 
 private lemma le_finitaryRaw (s : RingStarOperation R K) (E : Submodule R K) :
     E ≤ finitaryRaw s E := fun x hx ↦
@@ -392,7 +395,7 @@ noncomputable def finitary (s : RingStarOperation R K) : RingStarOperation R K w
       classical
       obtain ⟨F, hFE, ⟨T, hT⟩, hxF⟩ := mem_finitaryRaw_iff.mp hx
       have hmem : ∀ t : T, ∃ L : Submodule R K, L ≤ E ∧ L.FG ∧ (t : K) ∈ s L := fun t ↦
-        mem_finitaryRaw_iff.mp (hFE (by rw [← hT]; exact Submodule.subset_span t.2))
+        mem_finitaryRaw_iff.mp (hFE (by rw [← hT]; exact Submodule.subset_span t.property))
       choose L hLE hLFG htL using hmem
       let L₀ : Submodule R K := T.attach.sup L
       have hFL₀ : F ≤ s L₀ := by
@@ -617,7 +620,7 @@ private lemma exists_ideal_fg_le_coeSubmodule_eq {I : Ideal R} {F : Submodule R 
   obtain ⟨T, hT⟩ := hFG
   have hmem : ∀ t : T, ∃ r : R, r ∈ I ∧ algebraMap R K r = (t : K) := fun t ↦
     (IsLocalization.mem_coeSubmodule K I).mp
-      (hFE (by rw [← hT]; exact Submodule.subset_span t.2))
+      (hFE (by rw [← hT]; exact Submodule.subset_span t.property))
   choose g hgI hgmap using hmem
   let S : Finset R := T.attach.image g
   refine ⟨Ideal.span (S : Set R), ⟨S, rfl⟩, Ideal.span_le.mpr ?_, ?_⟩
@@ -630,7 +633,7 @@ private lemma exists_ideal_fg_le_coeSubmodule_eq {I : Ideal R} {F : Submodule R 
       (Finset.mem_image_of_mem _ (Finset.mem_attach T _)), hgmap ⟨x, hx⟩⟩⟩
     rintro ⟨r, hr, rfl⟩
     obtain ⟨t, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hr)
-    rw [hgmap t]; exact t.2
+    rw [hgmap t]; exact t.property
 
 /-- When `s` is finitary, `E` is `s`-finite if and only if `s E = s F` for some finitely
 generated `R`-submodule `F ≤ E`. -/
@@ -643,7 +646,7 @@ theorem isStarFinite_iff_exists_fg_le {s : RingStarOperation R K} (hs : s.IsFini
   have hmem : ∀ t : T, ∃ L : Submodule R K, L ≤ E ∧ L.FG ∧ (t : K) ∈ s L := fun t ↦ by
     have ht : (t : K) ∈ s.finitary E := by
       rw [isFinitary_iff.mp hs, hEG]
-      exact s.le_self G (by rw [← hT]; exact Submodule.subset_span t.2)
+      exact s.le_self G (by rw [← hT]; exact Submodule.subset_span t.property)
     exact mem_finitary_iff.mp ht
   choose L hLE hLFG htL using hmem
   let F : Submodule R K := T.attach.sup L
@@ -719,7 +722,7 @@ theorem IsQuasiIdeal.of_mem_minimalPrimes {s : RingStarOperation R K} (hs : s.Is
     obtain ⟨m, hm, hma⟩ := hn
     exact ⟨⟨m, hm⟩, n, hma⟩
   choose u n hun using hmem
-  let uProd : P.primeCompl := ∏ a ∈ S.attach, u a.1 a.2
+  let uProd : P.primeCompl := ∏ a ∈ S.attach, u a.val a.property
   let L : Ideal R :=
     { carrier := { r : R | (uProd : R) * r ∈ I }
       zero_mem' := by simp
@@ -732,10 +735,11 @@ theorem IsQuasiIdeal.of_mem_minimalPrimes {s : RingStarOperation R K} (hs : s.Is
     refine ⟨n a ha, ?_⟩
     change (uProd : R) * a ^ n a ha ∈ I
     have hdvd : (u a ha : R) ∣ (uProd : R) := by
-      have hprod : (uProd : R) = ∏ b ∈ S.attach, (u b.1 b.2 : R) :=
-        map_prod P.primeCompl.subtype (fun b : S ↦ u b.1 b.2) S.attach
+      have hprod : (uProd : R) = ∏ b ∈ S.attach, (u b.val b.property : R) :=
+        map_prod P.primeCompl.subtype (fun b : S ↦ u b.val b.property) S.attach
       rw [hprod]
-      exact Finset.dvd_prod_of_mem (fun b : S ↦ (u b.1 b.2 : R)) (Finset.mem_attach S ⟨a, ha⟩)
+      exact Finset.dvd_prod_of_mem (fun b : S ↦ (u b.val b.property : R)) (Finset.mem_attach S ⟨a,
+        ha⟩)
     obtain ⟨q, hq⟩ := hdvd
     rw [hq, mul_assoc, mul_comm q, ← mul_assoc]
     exact I.mul_mem_right q (hun a ha)
@@ -770,7 +774,7 @@ theorem IsQuasiIdeal.of_mem_minimalPrimes {s : RingStarOperation R K} (hs : s.Is
             s.mono (IsLocalization.coeSubmodule_mono K hPow_le)
     exact hle hmem_mul
   rw [isQuasiIdeal_iff.mp hI] at hux
-  exact hP_prime.mem_of_pow_mem m ((hP_prime.mem_or_mem (hP.le hux)).resolve_left uProd.2)
+  exact hP_prime.mem_of_pow_mem m ((hP_prime.mem_or_mem (hP.le hux)).resolve_left uProd.property)
 
 end QuasiIdeal
 
@@ -796,9 +800,9 @@ theorem one_eq_top_zmodFour :
   subst hx
   have hmem : ∀ z : ZMod 4, (∀ y : ZMod 4, y * z = 0 → y = 0) → ∃ v : ZMod 4, z * v = 1 := by
     decide
-  obtain ⟨v, hv⟩ := hmem d.1 fun y hy ↦ mem_nonZeroDivisors_iff_right.mp d.2 y hy
+  obtain ⟨v, hv⟩ := hmem d.val fun y hy ↦ mem_nonZeroDivisors_iff_right.mp d.property y hy
   refine Submodule.mem_one.mpr ⟨a * v, ?_⟩
-  rw [IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, mul_assoc, mul_comm v d.1, hv, mul_one]
+  rw [IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, mul_assoc, mul_comm v d.val, hv, mul_one]
 
 /-- In `FractionRing (ZMod 4)`, the divisorial $v$-closure of `⊥` is `⊤`. -/
 theorem vRingStarOperation_bot_zmodFour :
@@ -1002,7 +1006,7 @@ private lemma not_mem_tRingStarOperation_intProdDyadic :
   have hmem : ∀ t : T, ∃ m : ℤ, ∃ k : ℕ, (t : FractionRing (ℤ × ℤ)) =
       IsLocalization.mk' (FractionRing (ℤ × ℤ)) (m, (0 : ℤ))
         ⟨((2 : ℤ) ^ k, 1), twoPowPair_mem_nonZeroDivisors k⟩ := fun t ↦
-    mem_intProdDyadic_iff_exists.mp (hFE (by rw [← hT]; exact Submodule.subset_span t.2))
+    mem_intProdDyadic_iff_exists.mp (hFE (by rw [← hT]; exact Submodule.subset_span t.property))
   choose m k hk using hmem
   let M : ℕ := T.attach.sup fun t ↦ k t
   have hcolon : algebraMap (ℤ × ℤ) (FractionRing (ℤ × ℤ)) ((2 : ℤ) ^ M, 0) ∈ ringColon F := by

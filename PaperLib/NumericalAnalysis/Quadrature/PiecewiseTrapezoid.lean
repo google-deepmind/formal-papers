@@ -5,48 +5,39 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.NumericalAnalysis.Approximation.Trapezoidal
+public import PaperLib.NumericalAnalysis.Quadrature.PiecewiseC2Trapezoid
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Order.Interval.Finite
 
 /-!
-# Piecewise-$C^2$ Composite Trapezoidal Quadrature and Lipschitz Error Bounds
+# Piecewise-$C^2$ Composite Trapezoidal Quadrature Variants
 
-Reusable numerical quadrature infrastructure extending
-`PaperLib.NumericalAnalysis.Approximation.Trapezoidal` to Lipschitz and piecewise-$C^2$
-integrands on compact real intervals $[a, b]$ ($a \le b$), proved unconditionally under standard
-Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+Complementary quadrature infrastructure building on
+`PaperLib.NumericalAnalysis.Quadrature.PiecewiseC2Trapezoid` for compact real intervals $[a, b]$
+($a \le b$), proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`):
 
-1. **Single-panel Lipschitz error bound and automatic Lipschitz regularity**:
-   `Quadrature.abs_integral_sub_trapezoidalRule_le_of_lipschitz` establishes the
-   $O(h^2)$ single-panel error bound $(L / 2)(b - a)^2$ for $L$-Lipschitz integrands on $[a, b]$,
-   and `Quadrature.lipschitzOn_of_continuousOn_hasDerivAt_off_finset` recovers the global
-   $L$-Lipschitz bound on $[a, b]$ from continuity on $[a, b]$ together with $|f'| \le L$ off a
-   finite breakpoint set $F$.
+1. **Single-panel Lipschitz bound and automatic Lipschitz regularity**:
+   `Quadrature.abs_integral_sub_trapezoidalRule_le_of_lipschitz` (obtained as a corollary of the
+   sharper midpoint-splitting bound `Quadrature.abs_integral_sub_trapezoidalRule_le_of_lipschitzOn`)
+   and `Quadrature.lipschitzOn_of_continuousOn_hasDerivAt_off_finset` (recovering global
+   $L$-Lipschitz regularity on $[a, b]$ from continuity on $[a, b]$ and $|f'| \le L$ off a finite
+   breakpoint set $F$).
 2. **Interior-$C^2$ Peano representation and single-panel bound**:
    `Quadrature.integral_sub_trapezoidalRule_eq_peano_of_Ioo` and
-   `Quadrature.abs_integral_sub_trapezoidalRule_le_of_Ioo` relax the two-sided endpoint
-   differentiability hypotheses of `intervalIntegral.abs_integral_sub_trapezoidalRule_le` to
-   continuity of $f, f'$ on $[a, b]$ and differentiability on $(a, b)$, permitting corners at
-   grid nodes.
-3. **Piecewise-$C^2$ composite $O(n^{-2})$ convergence and nodal stability**:
-   `Quadrature.abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2` decomposes the
-   uniform $n$-panel grid into regular panels disjoint from $F$ (bounded by
-   $M (b - a)^3 / (12 n^2)$) and at most $|F|$ irregular panels containing a breakpoint
-   (bounded by $|F| (L / 2) (b - a)^2 / n^2$), yielding
-   `Quadrature.tendsto_compositeTrapezoidal_of_piecewise_C2`;
-   `Quadrature.abs_compositeTrapezoidal_sub_le_of_nodal_bound` establishes stability under
-   nodal perturbations bounded at the $n + 1$ grid points.
-4. **Sharpness and discontinuous counterexamples**:
-   positive evaluations on $[0, 1]$ for the piecewise-quadratic/affine $C^1$ integrand
-   $t \mapsto \mathbf{1}_{t \le 1/2}\,t^2 + \mathbf{1}_{t > 1/2}\,(t - 1/4)$ (second-derivative
-   jump $2$ at $1/2$) and the kinked integrand $t \mapsto |t - 1/2|$ (exact $\Theta(n^{-2})$ error
-   $1 / (4 n^2)$ on odd grids), together with jump-discontinuity counterexamples
-   $t \mapsto \mathbf{1}_{t \ge 1/2}$ (exact error $1 / (2 n)$ on even grids $n = 2 m$, failing
-   $O(n^{-2})$, while symmetrically canceling to $0$ on odd grids) and
-   $t \mapsto \mathbf{1}_{t > 0}$ (exact error $1 / (2 n)$ for every $n \ge 1$, including all odd
-   grids).
+   `Quadrature.abs_integral_sub_trapezoidalRule_le_of_Ioo` establish the exact Peano remainder
+   identity requiring only continuity of $f, f'$ on $[a, b]$, differentiability on $(a, b)$, and
+   interval-integrability of $f''$, permitting corners at grid nodes.
+3. **Piecewise-$C^2$ composite $O(n^{-2})$ convergence**:
+   `Quadrature.abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2` and
+   `Quadrature.tendsto_compositeTrapezoidal_of_piecewise_C2` combine the panel-decomposition
+   theorem `Quadrature.abs_integral_sub_compositeTrapezoidal_le_of_lipschitzOn_of_panel_bound`
+   with `Quadrature.abs_integral_sub_trapezoidalRule_le_of_Ioo`.
+4. **Sharpness witnesses**: positive evaluation on $[0, 1]$ for the piecewise-quadratic/affine
+   $C^1$ integrand $t \mapsto \mathbf{1}_{t \le 1/2}\,t^2 + \mathbf{1}_{t > 1/2}\,(t - 1/4)$ and
+   the kinked integrand $t \mapsto |t - 1/2|$ (including exact $\Theta(n^{-2})$ saturation
+   $-1 / (4 n^2)$ on odd grids).
 
 ## Main results
 
@@ -56,15 +47,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `Quadrature.abs_integral_sub_trapezoidalRule_le_of_Ioo`
 - `Quadrature.abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2`
 - `Quadrature.tendsto_compositeTrapezoidal_of_piecewise_C2`
-- `Quadrature.abs_compositeTrapezoidal_sub_le_of_nodal_bound`
 - `Quadrature.abs_integral_sub_compositeTrapezoidal_pwQuad_le`
 - `Quadrature.abs_integral_sub_compositeTrapezoidal_abs_sub_half_le`
 - `Quadrature.integral_sub_compositeTrapezoidal_abs_sub_half_odd`
-- `Quadrature.integral_step_half_unit`
-- `Quadrature.integral_sub_compositeTrapezoidal_step_half_even`
-- `Quadrature.integral_sub_compositeTrapezoidal_step_half_odd`
-- `Quadrature.not_inv_sq_bound_compositeTrapezoidal_step_half`
-- `Quadrature.integral_sub_compositeTrapezoidal_step_zero_unit`
 
 ## References
 
@@ -74,6 +59,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   2003, `doi:10.1017/cbo9780511801181`, ISBN `9780511801181`.
 - H. Braß and K. Petras, *Quadrature Theory*, Mathematical Surveys and Monographs **178**,
   American Mathematical Society, 2011, `doi:10.1090/surv/178`.
+* Ryan H. Vogt, Sarah Strikwerda, *Solving Bang-Bang Problems Using The Immersed Interface
+  Method and Integer Programming*, arXiv:2104.08649 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -98,41 +85,11 @@ theorem abs_integral_sub_trapezoidalRule_le_of_lipschitz
     {f : ℝ → ℝ} {a b L : ℝ} (hab : a ≤ b) (hL : 0 ≤ L)
     (hlip : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, |f x - f y| ≤ L * |x - y|) :
     |(∫ x in a..b, f x) - trapezoidalRule f a b| ≤ (L / 2) * (b - a) ^ 2 := by
-  have hLip : LipschitzOnWith ⟨L, hL⟩ f (Icc a b) :=
-    lipschitzOnWith_iff_dist_le_mul.mpr fun x hx y hy ↦ by
-      rw [Real.dist_eq, Real.dist_eq]
-      exact hlip x hx y hy
-  have hf_cont : ContinuousOn f (Icc a b) := hLip.continuousOn
-  have hf_int : IntervalIntegrable f volume a b := hf_cont.intervalIntegrable_of_Icc hab
-  have hconst : IntervalIntegrable (fun _ : ℝ ↦ (f a + f b) / 2) volume a b :=
-    intervalIntegrable_const
-  have hsub : (∫ x in a..b, f x) - trapezoidalRule f a b =
-      ∫ x in a..b, (f x - (f a + f b) / 2) := by
-    rw [intervalIntegral.integral_sub hf_int hconst, intervalIntegral.integral_const,
-      smul_eq_mul, trapezoidalRule_def]
-    ring
-  rw [hsub]
-  refine (intervalIntegral.abs_integral_le_integral_abs hab).trans ?_
-  refine (intervalIntegral.integral_mono_on hab (hf_int.sub hconst).abs
-    (intervalIntegrable_const (c := (L / 2) * (b - a))) fun x hx ↦ ?_).trans_eq ?_
-  · have hxa : |f x - f a| ≤ L * (x - a) := by
-      simpa only [abs_of_nonneg (sub_nonneg.mpr hx.1)] using
-        hlip x hx a (left_mem_Icc.mpr hab)
-    have hxb : |f x - f b| ≤ L * (b - x) := by
-      have h := hlip x hx b (right_mem_Icc.mpr hab)
-      have hdist : |x - b| = b - x := by
-        rw [abs_sub_comm]
-        exact abs_of_nonneg (sub_nonneg.mpr hx.2)
-      rwa [hdist] at h
-    calc
-      |f x - (f a + f b) / 2|
-          = |(f x - f a) / 2 + (f x - f b) / 2| := by ring_nf
-      _ ≤ |(f x - f a) / 2| + |(f x - f b) / 2| := abs_add_le _ _
-      _ = |f x - f a| / 2 + |f x - f b| / 2 := by rw [abs_div, abs_div, abs_two]
-      _ ≤ (L * (x - a)) / 2 + (L * (b - x)) / 2 := by linarith
-      _ = (L / 2) * (b - a) := by ring
-  · rw [intervalIntegral.integral_const, smul_eq_mul]
-    ring
+  have hsharp := abs_integral_sub_trapezoidalRule_le_of_lipschitzOn hab hL hlip
+  have hle : L * (b - a) ^ 2 / 4 ≤ (L / 2) * (b - a) ^ 2 := by
+    have hsq : 0 ≤ (b - a) ^ 2 := sq_nonneg _
+    nlinarith
+  exact hsharp.trans hle
 
 /-- **Automatic Lipschitz bound from bounded derivative off a finite breakpoint set**: if `a ≤ b`,
 `f` is continuous on `Icc a b`, and on `Ioo a b \ (F : Set ℝ)` `f` has derivative `f'` satisfying
@@ -329,127 +286,29 @@ theorem abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2
     |(∫ x in a..b, f x) - compositeTrapezoidal f a b n| ≤
       M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) +
         (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := by
-  classical
-  have hn0 : n ≠ 0 := hn.ne'
-  have hsub_Icc : ∀ k < n,
-      Icc (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1)) ⊆ Icc a b := by
-    intro k hk
-    exact Icc_subset_Icc (trapezoidalNode_mem_Icc hab hn0 hk.le).1
-      (trapezoidalNode_mem_Icc hab hn0 hk).2
-  -- Step 1: decompose the global quadrature error across the `n` uniform panels.
-  have hsplit : ∫ x in a..b, f x =
-      ∑ k ∈ Finset.range n,
-        ∫ x in trapezoidalNode a b n k..trapezoidalNode a b n (k + 1), f x := by
-    have h := intervalIntegral.sum_integral_adjacent_intervals
-      (a := trapezoidalNode a b n) (n := n) (f := f) fun k hk ↦
-        (hcont.mono (hsub_Icc k hk)).intervalIntegrable_of_Icc (μ := volume)
-          (trapezoidalNode_mono hab n (Nat.le_succ k))
-    rw [trapezoidalNode_zero, trapezoidalNode_self a b hn0] at h
-    exact h.symm
-  let err : ℕ → ℝ := fun k ↦
-    (∫ x in trapezoidalNode a b n k..trapezoidalNode a b n (k + 1), f x) -
-      trapezoidalRule f (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))
-  let reg : Finset ℕ := (Finset.range n).filter
-    (fun k ↦ Disjoint (F : Set ℝ) (Ioo (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))))
-  let irreg : Finset ℕ := (Finset.range n).filter (fun k ↦
-    ¬ Disjoint (F : Set ℝ) (Ioo (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))))
-  have hsum_split : ∑ k ∈ Finset.range n, |err k| =
-      (∑ k ∈ reg, |err k|) + ∑ k ∈ irreg, |err k| :=
-    (Finset.sum_filter_add_sum_filter_not (Finset.range n)
-      (fun k ↦ Disjoint (F : Set ℝ)
-        (Ioo (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))))
-      (fun k ↦ |err k|)).symm
-  -- Step 2: apply interior-`C²` Peano bound on regular panels and Lipschitz on irregular ones.
-  have hreg_bound : ∀ k ∈ reg, |err k| ≤ M * trapezoidalStep a b n ^ 3 / 12 := by
-    intro k hk
-    have hk_lt : k < n := Finset.mem_range.mp (Finset.mem_filter.mp hk).1
-    have hdisj := (Finset.mem_filter.mp hk).2
-    have hle : trapezoidalNode a b n k ≤ trapezoidalNode a b n (k + 1) :=
-      trapezoidalNode_mono hab n (Nat.le_succ k)
-    have hsub := hsub_Icc k hk_lt
-    obtain ⟨f', f'', hf'_cont, hf_deriv, hf'_deriv, hf''_int, hf''_bound⟩ :=
-      hC2 _ _ hle hsub hdisj
-    simpa only [err, trapezoidalNode_succ_sub] using
-      abs_integral_sub_trapezoidalRule_le_of_Ioo hle (hcont.mono hsub)
-        hf'_cont hf_deriv hf'_deriv hf''_int hf''_bound
-  have hirreg_bound : ∀ k ∈ irreg, |err k| ≤ (L / 2) * trapezoidalStep a b n ^ 2 := by
-    intro k hk
-    have hk_lt : k < n := Finset.mem_range.mp (Finset.mem_filter.mp hk).1
-    have hle : trapezoidalNode a b n k ≤ trapezoidalNode a b n (k + 1) :=
-      trapezoidalNode_mono hab n (Nat.le_succ k)
-    have hsub := hsub_Icc k hk_lt
-    simpa only [err, trapezoidalNode_succ_sub] using
-      abs_integral_sub_trapezoidalRule_le_of_lipschitz hle hL
-        (fun x hx y hy ↦ hlip x (hsub hx) y (hsub hy))
-  -- Step 3: inject irregular panel indices into the finite breakpoint set `F`.
-  have hirreg_card : irreg.card ≤ F.card := by
-    have hex : ∀ k ∈ irreg, ∃ p ∈ F,
-        p ∈ Ioo (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1)) := by
-      intro k hk
-      have hnd := (Finset.mem_filter.mp hk).2
-      rw [Set.not_disjoint_iff] at hnd
-      obtain ⟨p, hpF, hpIoo⟩ := hnd
-      exact ⟨p, Finset.mem_coe.mp hpF, hpIoo⟩
-    let φ : ℕ → ℝ := fun k ↦
-      if h : ∃ p ∈ F, p ∈ Ioo (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1)) then
-        h.choose
-      else 0
-    refine Finset.card_le_card_of_injOn φ (fun k hk ↦ ?_) (fun k₁ hk₁ k₂ hk₂ hEq ↦ ?_)
-    · have h := hex k hk
-      simp only [φ, h, ↓reduceDIte]
-      exact h.choose_spec.1
-    · have h1 := hex k₁ hk₁
-      have h2 := hex k₂ hk₂
-      have hp1 : φ k₁ ∈ Ioo (trapezoidalNode a b n k₁) (trapezoidalNode a b n (k₁ + 1)) := by
-        simp only [φ, h1, ↓reduceDIte]
-        exact h1.choose_spec.2
-      have hp2 : φ k₂ ∈ Ioo (trapezoidalNode a b n k₂) (trapezoidalNode a b n (k₂ + 1)) := by
-        simp only [φ, h2, ↓reduceDIte]
-        exact h2.choose_spec.2
-      rw [← hEq] at hp2
-      rcases lt_trichotomy k₁ k₂ with hlt | rfl | hgt
-      · have hmid : trapezoidalNode a b n (k₁ + 1) ≤ trapezoidalNode a b n k₂ :=
-          trapezoidalNode_mono hab n hlt
-        exact absurd (hp1.2.trans_le hmid |>.trans hp2.1) (lt_irrefl _)
-      · rfl
-      · have hmid : trapezoidalNode a b n (k₂ + 1) ≤ trapezoidalNode a b n k₁ :=
-          trapezoidalNode_mono hab n hgt
-        exact absurd (hp2.2.trans_le hmid |>.trans hp1.1) (lt_irrefl _)
-  -- Step 4: sum both panel contributions and combine via the triangle inequality.
-  have hstep_nn : 0 ≤ trapezoidalStep a b n := trapezoidalStep_nonneg hab n
-  have hreg_sum : ∑ k ∈ reg, |err k| ≤ M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) := by
-    have hcard : (reg.card : ℝ) ≤ (n : ℝ) := by
-      exact_mod_cast (Finset.card_le_card (Finset.filter_subset _ _)).trans_eq (Finset.card_range n)
+  have hpiece := abs_integral_sub_compositeTrapezoidal_le_of_lipschitzOn_of_panel_bound
+    hab hn hL hM hlip fun u v huv hsub hno ↦ by
+      have hdisj : Disjoint (F : Set ℝ) (Ioo u v) :=
+        Set.disjoint_left.mpr fun s hs ↦ hno s (Finset.mem_coe.mp hs)
+      obtain ⟨f', f'', hf'_cont, hf_deriv, hf'_deriv, hf''_int, hf''_bound⟩ :=
+        hC2 u v huv.le hsub hdisj
+      exact abs_integral_sub_trapezoidalRule_le_of_Ioo huv.le
+        (hcont.mono hsub) hf'_cont hf_deriv hf'_deriv hf''_int hf''_bound
+  have hcoeff : (F.card : ℝ) * L / 4 ≤ (F.card : ℝ) * (L / 2) := by
+    have hnn : 0 ≤ (F.card : ℝ) * L := mul_nonneg (Nat.cast_nonneg _) hL
+    linarith
+  have hsq : 0 ≤ ((b - a) / (n : ℝ)) ^ 2 := sq_nonneg _
+  have hle : ((F.card : ℝ) * L / 4 + M * (b - a) / 12) * ((b - a) / (n : ℝ)) ^ 2 ≤
+      M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) +
+        (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := by
     calc
-      ∑ k ∈ reg, |err k|
-          ≤ ∑ _k ∈ reg, (M * trapezoidalStep a b n ^ 3 / 12) := Finset.sum_le_sum hreg_bound
-      _ = (reg.card : ℝ) * (M * trapezoidalStep a b n ^ 3 / 12) := by
-            simp only [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (n : ℝ) * (M * trapezoidalStep a b n ^ 3 / 12) :=
-            mul_le_mul_of_nonneg_right hcard (by positivity)
-      _ = M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) := by
-            rw [trapezoidalStep_def]
-            field_simp
-  have hirreg_sum : ∑ k ∈ irreg, |err k| ≤
-      (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := by
-    have hcard : (irreg.card : ℝ) ≤ (F.card : ℝ) := by exact_mod_cast hirreg_card
-    calc
-      ∑ k ∈ irreg, |err k|
-          ≤ ∑ _k ∈ irreg, ((L / 2) * trapezoidalStep a b n ^ 2) := Finset.sum_le_sum hirreg_bound
-      _ = (irreg.card : ℝ) * ((L / 2) * trapezoidalStep a b n ^ 2) := by
-            simp only [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (F.card : ℝ) * ((L / 2) * trapezoidalStep a b n ^ 2) :=
-            mul_le_mul_of_nonneg_right hcard (by positivity)
-      _ = (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := by
-            rw [trapezoidalStep_def]
-            field_simp
-  rw [hsplit, compositeTrapezoidal_def, ← Finset.sum_sub_distrib]
-  calc
-    |∑ k ∈ Finset.range n, err k|
-        ≤ ∑ k ∈ Finset.range n, |err k| := Finset.abs_sum_le_sum_abs _ _
-    _ = (∑ k ∈ reg, |err k|) + ∑ k ∈ irreg, |err k| := hsum_split
-    _ ≤ M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) +
-          (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := add_le_add hreg_sum hirreg_sum
+      ((F.card : ℝ) * L / 4 + M * (b - a) / 12) * ((b - a) / (n : ℝ)) ^ 2
+          ≤ ((F.card : ℝ) * (L / 2) + M * (b - a) / 12) * ((b - a) / (n : ℝ)) ^ 2 := by
+            nlinarith
+      _ = M * (b - a) ^ 3 / (12 * (n : ℝ) ^ 2) +
+            (F.card : ℝ) * (L / 2) * (b - a) ^ 2 / (n : ℝ) ^ 2 := by
+            ring
+  exact hpiece.trans hle
 
 /-- **Asymptotic convergence for piecewise-$C^2$ integrands**: under the hypotheses of
 `abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2`,
@@ -492,53 +351,9 @@ theorem tendsto_compositeTrapezoidal_of_piecewise_C2
   rw [Real.dist_eq, abs_sub_comm]
   exact lt_of_le_of_lt (hbound_eq ▸ hle) hN_n
 
-/-- **Nodal perturbation stability** for `intervalIntegral.compositeTrapezoidal`: if `a ≤ b`,
-`0 < n`, and `|f (trapezoidalNode a b n k) - g (trapezoidalNode a b n k)| ≤ ε` at every grid
-node `0 ≤ k ≤ n`, then
-`|compositeTrapezoidal f a b n - compositeTrapezoidal g a b n| ≤ (b - a) * ε`. -/
-theorem abs_compositeTrapezoidal_sub_le_of_nodal_bound
-    {f g : ℝ → ℝ} {a b ε : ℝ} {n : ℕ} (hab : a ≤ b) (hn : 0 < n)
-    (hfg : ∀ k ≤ n, |f (trapezoidalNode a b n k) - g (trapezoidalNode a b n k)| ≤ ε) :
-    |compositeTrapezoidal f a b n - compositeTrapezoidal g a b n| ≤ (b - a) * ε := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have hstep_nn : 0 ≤ trapezoidalStep a b n := trapezoidalStep_nonneg hab n
-  rw [← compositeTrapezoidal_sub, compositeTrapezoidal_def]
-  have hpanel : ∀ k ∈ Finset.range n,
-      |trapezoidalRule (fun x ↦ f x - g x)
-        (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))| ≤
-        trapezoidalStep a b n * ε := by
-    intro k hk
-    have hk_lt : k < n := Finset.mem_range.mp hk
-    rw [trapezoidalRule_def, trapezoidalNode_succ_sub, abs_mul,
-      abs_of_nonneg (div_nonneg hstep_nn zero_le_two)]
-    have htri : |(f (trapezoidalNode a b n k) - g (trapezoidalNode a b n k)) +
-        (f (trapezoidalNode a b n (k + 1)) - g (trapezoidalNode a b n (k + 1)))| ≤ ε + ε :=
-      (abs_add_le _ _).trans (add_le_add (hfg k hk_lt.le) (hfg (k + 1) hk_lt))
-    calc
-      (trapezoidalStep a b n / 2) *
-          |(f (trapezoidalNode a b n k) - g (trapezoidalNode a b n k)) +
-            (f (trapezoidalNode a b n (k + 1)) - g (trapezoidalNode a b n (k + 1)))|
-          ≤ (trapezoidalStep a b n / 2) * (ε + ε) :=
-            mul_le_mul_of_nonneg_left htri (div_nonneg hstep_nn zero_le_two)
-      _ = trapezoidalStep a b n * ε := by ring
-  calc
-    |∑ k ∈ Finset.range n,
-        trapezoidalRule (fun x ↦ f x - g x)
-          (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))|
-        ≤ ∑ k ∈ Finset.range n,
-            |trapezoidalRule (fun x ↦ f x - g x)
-              (trapezoidalNode a b n k) (trapezoidalNode a b n (k + 1))| :=
-          Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _k ∈ Finset.range n, (trapezoidalStep a b n * ε) := Finset.sum_le_sum hpanel
-    _ = (n : ℝ) * (trapezoidalStep a b n * ε) := by
-          simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    _ = (b - a) * ε := by
-          rw [trapezoidalStep_def]
-          field_simp
-
 end CompositePiecewise
 
-/-! ### 4. Non-Vacuity, Sharpness, and Counterexample Witnesses -/
+/-! ### 4. Non-Vacuity and Sharpness Witnesses -/
 
 section Witnesses
 
@@ -546,15 +361,6 @@ private lemma le_or_ge_of_notMem_Ioo {c d p : ℝ} (hp : p ∉ Ioo c d) : d ≤ 
   by_contra hcon
   push Not at hcon
   exact hp ⟨hcon.2, hcon.1⟩
-
-private lemma compositeTrapezoidal_unit_eq (g : ℝ → ℝ) {n : ℕ} (hn : n ≠ 0) :
-    compositeTrapezoidal g 0 1 n =
-      (1 / (n : ℝ)) *
-        ((g 0 + g 1) / 2 + ∑ k ∈ Finset.Ico 1 n, g ((k : ℝ) / (n : ℝ))) := by
-  rw [compositeTrapezoidal_eq_step_mul_sum_Ico g 0 1 hn, trapezoidalStep_def, sub_zero]
-  congr 2
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [trapezoidalNode_def, trapezoidalStep_def, sub_zero, zero_add, mul_one_div]
 
 private lemma sum_range_nat_cast (m : ℕ) :
     ∑ k ∈ Finset.range (m + 1), (k : ℝ) = (m : ℝ) * ((m : ℝ) + 1) / 2 := by
@@ -653,46 +459,12 @@ theorem abs_integral_sub_compositeTrapezoidal_abs_sub_half_le {n : ℕ} (hn : 0 
     |(∫ t in (0 : ℝ)..1, |t - 1 / 2|) -
         compositeTrapezoidal (fun t ↦ |t - 1 / 2|) 0 1 n| ≤
       1 / (2 * (n : ℝ) ^ 2) := by
-  let f : ℝ → ℝ := fun t ↦ |t - 1 / 2|
-  have hcont : ContinuousOn f (Icc 0 1) := (continuous_id.sub continuous_const).abs.continuousOn
-  have hlip : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |f x - f y| ≤ 1 * |x - y| := by
-    intro x _ y _
-    simpa only [f, one_mul, show (x - 1 / 2) - (y - 1 / 2) = x - y by ring] using
-      abs_abs_sub_abs_le_abs_sub (x - 1 / 2) (y - 1 / 2)
-  have hC2 : ∀ c d : ℝ, c ≤ d → Icc c d ⊆ Icc (0 : ℝ) 1 →
-      Disjoint (({1 / 2} : Finset ℝ) : Set ℝ) (Ioo c d) →
-      ∃ g' g'' : ℝ → ℝ, ContinuousOn g' (Icc c d) ∧
-        (∀ x ∈ Ioo c d, HasDerivAt f (g' x) x) ∧
-        (∀ x ∈ Ioo c d, HasDerivAt g' (g'' x) x) ∧
-        IntervalIntegrable g'' volume c d ∧
-        (∀ x ∈ Ioo c d, |g'' x| ≤ 0) := by
-    intro c d _ _ hdisj
-    have hnot : (1 / 2 : ℝ) ∉ Ioo c d := Set.disjoint_left.mp hdisj (by simp)
-    rcases le_or_ge_of_notMem_Ioo hnot with hd | hc
-    · refine ⟨fun _ ↦ -1, fun _ ↦ 0, continuousOn_const, fun x hx ↦ ?_,
-        fun x _ ↦ hasDerivAt_const x (-1), intervalIntegrable_const, fun _ _ ↦ by norm_num⟩
-      have hx_lt : x < 1 / 2 := hx.2.trans_le hd
-      have hlin : HasDerivAt (fun s : ℝ ↦ (1 / 2 : ℝ) - s) (-1) x := by
-        convert (hasDerivAt_const x (1 / 2 : ℝ)).sub (hasDerivAt_id' x) using 1
-        ring
-      refine hlin.congr_of_eventuallyEq ?_
-      filter_upwards [gt_mem_nhds hx_lt] with s hs
-      dsimp only [f]
-      rw [abs_of_neg (sub_neg.mpr hs), neg_sub]
-    · refine ⟨fun _ ↦ 1, fun _ ↦ 0, continuousOn_const, fun x hx ↦ ?_,
-        fun x _ ↦ hasDerivAt_const x 1, intervalIntegrable_const, fun _ _ ↦ by norm_num⟩
-      have hx_gt : 1 / 2 < x := hc.trans_lt hx.1
-      have hlin : HasDerivAt (fun s : ℝ ↦ s - (1 / 2 : ℝ)) 1 x :=
-        (hasDerivAt_id x).sub_const (1 / 2 : ℝ)
-      refine hlin.congr_of_eventuallyEq ?_
-      filter_upwards [lt_mem_nhds hx_gt] with s hs
-      dsimp only [f]
-      rw [abs_of_pos (sub_pos.mpr hs)]
-  have hpw := abs_integral_sub_compositeTrapezoidal_le_of_piecewise_C2
-    (F := ({1 / 2} : Finset ℝ)) zero_le_one hn zero_le_one le_rfl hcont hlip hC2
-  refine hpw.trans_eq ?_
-  simp only [Finset.card_singleton, Nat.cast_one]
-  ring
+  have hsharp := abs_integral_sub_compositeTrapezoidal_kinkedHalf_le hn
+  have hle : 1 / (4 * (n : ℝ) ^ 2) ≤ 1 / (2 * (n : ℝ) ^ 2) := by
+    have hn_pos : (0 : ℝ) < (n : ℝ) ^ 2 := sq_pos_of_pos (Nat.cast_pos.mpr hn)
+    gcongr
+    norm_num
+  exact hsharp.trans hle
 
 /-- **Exact $\Theta(n^{-2})$ kink saturation on odd grids**: on `[0, 1]` with `n = 2 * m + 1`, the
 kinked function `t ↦ |t - 1 / 2|` (which has `M = 0` off `F = {1 / 2}`) has exact composite
@@ -736,9 +508,12 @@ theorem integral_sub_compositeTrapezoidal_abs_sub_half_odd (m : ℕ) :
   have hcomp_eq : compositeTrapezoidal (fun t ↦ |t - 1 / 2|) 0 1 n =
       (1 / (n : ℝ)) *
         ((1 / 2 : ℝ) + ∑ k ∈ Finset.Ico 1 n, |(k : ℝ) / (n : ℝ) - 1 / 2|) := by
-    rw [compositeTrapezoidal_unit_eq _ hn]
+    rw [compositeTrapezoidal_eq_step_mul_sum_Ico _ 0 1 hn, trapezoidalStep_def, sub_zero]
     have h01 : (|(0 : ℝ) - 1 / 2| + |(1 : ℝ) - 1 / 2|) / 2 = 1 / 2 := by norm_num
     rw [h01]
+    congr 2
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [trapezoidalNode_def, trapezoidalStep_def, sub_zero, zero_add, mul_one_div]
   have hsum_split : ∑ k ∈ Finset.Ico 1 n, |(k : ℝ) / (n : ℝ) - 1 / 2| =
       (∑ k ∈ Finset.Ico 1 (m + 1), |(k : ℝ) / (n : ℝ) - 1 / 2|) +
         ∑ k ∈ Finset.Ico (m + 1) n, |(k : ℝ) / (n : ℝ) - 1 / 2| :=
@@ -798,179 +573,6 @@ theorem integral_sub_compositeTrapezoidal_abs_sub_half_odd (m : ℕ) :
     ring
   rw [hn_cast]
   have hden : (2 * (m : ℝ) + 1) ≠ 0 := by linarith [Nat.cast_nonneg (α := ℝ) m]
-  field_simp
-  ring
-
-/-- Exact unit-interval integral of the Heaviside step function `t ↦ if t < 1 / 2 then 0 else 1`:
-`∫ t in 0..1, (if t < 1 / 2 then 0 else 1) = 1 / 2`. -/
-theorem integral_step_half_unit :
-    ∫ t in (0 : ℝ)..1, (if t < (1 / 2 : ℝ) then (0 : ℝ) else 1) = 1 / 2 := by
-  let g : ℝ → ℝ := fun t ↦ if t < (1 / 2 : ℝ) then 0 else 1
-  have hne : ∀ᵐ t : ℝ ∂volume, t ≠ (1 / 2 : ℝ) := by
-    rw [ae_iff]
-    simp
-  have hg_left : ∀ᵐ t : ℝ ∂volume, t ∈ uIoc (0 : ℝ) (1 / 2) → g t = 0 := by
-    filter_upwards [hne] with t ht_ne ht_mem
-    rw [uIoc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2)] at ht_mem
-    exact ite_eq_left_iff.mpr fun h ↦ absurd (lt_of_le_of_ne ht_mem.2 ht_ne) h
-  have hg_right : ∀ᵐ t : ℝ ∂volume, t ∈ uIoc (1 / 2 : ℝ) 1 → g t = 1 :=
-    Filter.Eventually.of_forall fun t ht_mem ↦ by
-      rw [uIoc_of_le (by norm_num : (1 / 2 : ℝ) ≤ 1)] at ht_mem
-      exact ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr ht_mem.1.le)
-  have hint_left : IntervalIntegrable g volume 0 (1 / 2) :=
-    intervalIntegrable_const.congr_ae
-      ((ae_restrict_iff' measurableSet_uIoc).mpr (hg_left.mono fun _ ht hmem ↦ (ht hmem).symm))
-  have hint_right : IntervalIntegrable g volume (1 / 2) 1 :=
-    intervalIntegrable_const.congr_ae
-      ((ae_restrict_iff' measurableSet_uIoc).mpr (hg_right.mono fun _ ht hmem ↦ (ht hmem).symm))
-  rw [← intervalIntegral.integral_add_adjacent_intervals hint_left hint_right,
-    intervalIntegral.integral_congr_ae hg_left,
-    intervalIntegral.integral_congr_ae hg_right,
-    intervalIntegral.integral_zero, intervalIntegral.integral_const, smul_eq_mul]
-  norm_num
-
-/-- **Negative jump-discontinuity witness on even grids**: for `0 < m` (`n = 2 * m`), the
-discontinuous step function `g(t) = if t < 1 / 2 then 0 else 1` evaluates to `1` at the midpoint
-node `k = m` (`m / (2 * m) = 1 / 2`), yielding exact composite trapezoidal error
-`-(1 / (2 * ((2 * m : ℕ) : ℝ)))` (magnitude `1 / (2 * n)`). -/
-theorem integral_sub_compositeTrapezoidal_step_half_even {m : ℕ} (hm : 0 < m) :
-    let g : ℝ → ℝ := fun t ↦ if t < (1 / 2 : ℝ) then 0 else 1
-    (∫ t in (0 : ℝ)..1, g t) - compositeTrapezoidal g 0 1 (2 * m) =
-      -(1 / (2 * ((2 * m : ℕ) : ℝ))) := by
-  intro g
-  have hn : 2 * m ≠ 0 := by omega
-  have hcomp : compositeTrapezoidal g 0 1 (2 * m) =
-      (1 / ((2 * m : ℕ) : ℝ)) *
-        ((1 / 2 : ℝ) + ∑ k ∈ Finset.Ico 1 (2 * m), g ((k : ℝ) / ((2 * m : ℕ) : ℝ))) := by
-    rw [compositeTrapezoidal_unit_eq g hn]
-    have hg0 : g 0 = 0 := ite_eq_left_iff.mpr fun h ↦ absurd (by norm_num) h
-    have hg1 : g 1 = 1 := ite_eq_right_iff.mpr fun h ↦ absurd h (by norm_num)
-    rw [hg0, hg1, zero_add]
-  have hsum_split : ∑ k ∈ Finset.Ico 1 (2 * m), g ((k : ℝ) / ((2 * m : ℕ) : ℝ)) =
-      (∑ k ∈ Finset.Ico 1 m, g ((k : ℝ) / ((2 * m : ℕ) : ℝ))) +
-        ∑ k ∈ Finset.Ico m (2 * m), g ((k : ℝ) / ((2 * m : ℕ) : ℝ)) :=
-    (Finset.sum_Ico_consecutive (fun k ↦ g ((k : ℝ) / ((2 * m : ℕ) : ℝ)))
-      hm (by omega)).symm
-  have hsum_left : ∑ k ∈ Finset.Ico 1 m, g ((k : ℝ) / ((2 * m : ℕ) : ℝ)) = 0 := by
-    refine Finset.sum_eq_zero fun k hk ↦ ?_
-    have hk_lt : k < m := (Finset.mem_Ico.mp hk).2
-    refine ite_eq_left_iff.mpr fun h ↦ absurd ?_ h
-    rw [div_lt_div_iff₀ (by positivity) two_pos]
-    push_cast
-    linarith [show (k : ℝ) < (m : ℝ) by exact_mod_cast hk_lt]
-  have hsum_right : ∑ k ∈ Finset.Ico m (2 * m), g ((k : ℝ) / ((2 * m : ℕ) : ℝ)) = (m : ℝ) := by
-    have h1 : ∑ k ∈ Finset.Ico m (2 * m), g ((k : ℝ) / ((2 * m : ℕ) : ℝ)) =
-        ∑ _k ∈ Finset.Ico m (2 * m), (1 : ℝ) := by
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hk_ge : m ≤ k := (Finset.mem_Ico.mp hk).1
-      refine ite_eq_right_iff.mpr fun h ↦ absurd h ?_
-      rw [not_lt, div_le_div_iff₀ two_pos (by positivity)]
-      push_cast
-      linarith [show (m : ℝ) ≤ (k : ℝ) by exact_mod_cast hk_ge]
-    rw [h1, Finset.sum_const, Nat.card_Ico, show 2 * m - m = m by omega, nsmul_eq_mul, mul_one]
-  rw [integral_step_half_unit, hcomp, hsum_split, hsum_left, hsum_right, zero_add]
-  push_cast
-  field_simp
-  ring
-
-/-- **Odd-grid symmetry cancellation for `if t < 1 / 2 then 0 else 1`**: on `[0, 1]` with
-`n = 2 * m + 1`, no grid node hits the discontinuity at `1 / 2`, and the `m` zeros and `m` ones
-among interior nodes cancel symmetrically, giving zero composite trapezoidal error. -/
-theorem integral_sub_compositeTrapezoidal_step_half_odd (m : ℕ) :
-    let g : ℝ → ℝ := fun t ↦ if t < (1 / 2 : ℝ) then 0 else 1
-    (∫ t in (0 : ℝ)..1, g t) - compositeTrapezoidal g 0 1 (2 * m + 1) = 0 := by
-  intro g
-  have hn : 2 * m + 1 ≠ 0 := Nat.succ_ne_zero (2 * m)
-  have hcomp : compositeTrapezoidal g 0 1 (2 * m + 1) =
-      (1 / ((2 * m + 1 : ℕ) : ℝ)) *
-        ((1 / 2 : ℝ) + ∑ k ∈ Finset.Ico 1 (2 * m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ))) := by
-    rw [compositeTrapezoidal_unit_eq g hn]
-    have hg0 : g 0 = 0 := ite_eq_left_iff.mpr fun h ↦ absurd (by norm_num) h
-    have hg1 : g 1 = 1 := ite_eq_right_iff.mpr fun h ↦ absurd h (by norm_num)
-    rw [hg0, hg1, zero_add]
-  have hsum_split : ∑ k ∈ Finset.Ico 1 (2 * m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)) =
-      (∑ k ∈ Finset.Ico 1 (m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ))) +
-        ∑ k ∈ Finset.Ico (m + 1) (2 * m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)) :=
-    (Finset.sum_Ico_consecutive (fun k ↦ g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)))
-      (Nat.succ_le_succ (Nat.zero_le m)) (by omega)).symm
-  have hsum_left : ∑ k ∈ Finset.Ico 1 (m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)) = 0 := by
-    refine Finset.sum_eq_zero fun k hk ↦ ?_
-    have hk_le : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_Ico.mp hk).2
-    refine ite_eq_left_iff.mpr fun h ↦ absurd ?_ h
-    rw [div_lt_div_iff₀ (by positivity) two_pos, mul_comm (k : ℝ) 2, one_mul]
-    exact_mod_cast (by omega : 2 * k < 2 * m + 1)
-  have hsum_right : ∑ k ∈ Finset.Ico (m + 1) (2 * m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)) =
-      (m : ℝ) := by
-    have h1 : ∑ k ∈ Finset.Ico (m + 1) (2 * m + 1), g ((k : ℝ) / ((2 * m + 1 : ℕ) : ℝ)) =
-        ∑ _k ∈ Finset.Ico (m + 1) (2 * m + 1), (1 : ℝ) := by
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hk_ge : m + 1 ≤ k := (Finset.mem_Ico.mp hk).1
-      refine ite_eq_right_iff.mpr fun h ↦ absurd h ?_
-      rw [not_lt, div_le_div_iff₀ two_pos (by positivity), one_mul, mul_comm (k : ℝ) 2]
-      exact_mod_cast (by omega : 2 * m + 1 ≤ 2 * k)
-    rw [h1, Finset.sum_const, Nat.card_Ico, show 2 * m + 1 - (m + 1) = m by omega, nsmul_eq_mul,
-      mul_one]
-  rw [integral_step_half_unit, hcomp, hsum_split, hsum_left, hsum_right, zero_add]
-  push_cast
-  have hne : (2 * (m : ℝ) + 1) ≠ 0 := by linarith [Nat.cast_nonneg (α := ℝ) m]
-  field_simp
-  ring
-
-/-- **Failure of $O(n^{-2})$ convergence for `if t < 1 / 2 then 0 else 1`**: no constant `C` can
-bound the composite trapezoidal error by `C / n ^ 2` for all `0 < n`. -/
-theorem not_inv_sq_bound_compositeTrapezoidal_step_half :
-    ¬ ∃ C : ℝ, ∀ n : ℕ, 0 < n →
-      |(∫ t in (0 : ℝ)..1, (if t < (1 / 2 : ℝ) then (0 : ℝ) else 1)) -
-          compositeTrapezoidal (fun t ↦ if t < (1 / 2 : ℝ) then (0 : ℝ) else 1) 0 1 n| ≤
-        C / (n : ℝ) ^ 2 := by
-  rintro ⟨C, hC⟩
-  obtain ⟨m, hm⟩ := exists_nat_gt C
-  have hm_pos : 0 < max m 1 := lt_of_lt_of_le Nat.zero_lt_one (le_max_right m 1)
-  have h2m_pos : 0 < 2 * max m 1 := Nat.mul_pos two_pos hm_pos
-  have herr := integral_sub_compositeTrapezoidal_step_half_even hm_pos
-  have hbound := hC (2 * max m 1) h2m_pos
-  rw [herr, abs_neg, abs_of_nonneg (by positivity)] at hbound
-  have h2m_cast : (0 : ℝ) < ((2 * max m 1 : ℕ) : ℝ) := Nat.cast_pos.mpr h2m_pos
-  have hmul : 1 / (2 * ((2 * max m 1 : ℕ) : ℝ)) * ((2 * max m 1 : ℕ) : ℝ) ^ 2 ≤ C :=
-    (le_div_iff₀ (sq_pos_of_pos h2m_cast)).mp hbound
-  have hsimp : 1 / (2 * ((2 * max m 1 : ℕ) : ℝ)) * ((2 * max m 1 : ℕ) : ℝ) ^ 2 =
-      ((max m 1 : ℕ) : ℝ) := by
-    push_cast
-    field_simp
-  rw [hsimp] at hmul
-  have hm_le : (m : ℝ) ≤ ((max m 1 : ℕ) : ℝ) := by exact_mod_cast le_max_left m 1
-  linarith
-
-/-- **Negative jump-discontinuity witness on all grids (including odd grids)**: the step function
-`h(t) = if t ≤ 0 then 0 else 1` on `[0, 1]` has integral `1` and composite trapezoidal error
-`1 / (2 * (n : ℝ))` for every `0 < n` (both odd and even), violating $O(n^{-2})$. -/
-theorem integral_sub_compositeTrapezoidal_step_zero_unit {n : ℕ} (hn : 0 < n) :
-    let h : ℝ → ℝ := fun t ↦ if t ≤ 0 then 0 else 1
-    (∫ t in (0 : ℝ)..1, h t) - compositeTrapezoidal h 0 1 n = 1 / (2 * (n : ℝ)) := by
-  intro h
-  have hne : ∀ᵐ t : ℝ ∂volume, t ≠ (0 : ℝ) := by
-    rw [ae_iff]
-    simp
-  have hh_ae : ∀ᵐ t : ℝ ∂volume, t ∈ uIoc (0 : ℝ) 1 → h t = 1 := by
-    filter_upwards [hne] with t _ ht_mem
-    rw [uIoc_of_le zero_le_one] at ht_mem
-    exact ite_eq_right_iff.mpr fun hle ↦ absurd hle (not_le.mpr ht_mem.1)
-  have hint : ∫ t in (0 : ℝ)..1, h t = 1 := by
-    rw [intervalIntegral.integral_congr_ae hh_ae, intervalIntegral.integral_const, smul_eq_mul]
-    norm_num
-  have hcomp : compositeTrapezoidal h 0 1 n =
-      (1 / (n : ℝ)) * ((1 / 2 : ℝ) + ∑ _k ∈ Finset.Ico 1 n, (1 : ℝ)) := by
-    rw [compositeTrapezoidal_unit_eq h hn.ne']
-    have hh0 : h 0 = 0 := ite_eq_left_iff.mpr fun hle ↦ absurd le_rfl hle
-    have hh1 : h 1 = 1 := ite_eq_right_iff.mpr fun hle ↦ absurd hle (by norm_num)
-    rw [hh0, hh1, zero_add]
-    congr 2
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk_pos : 0 < k := (Finset.mem_Ico.mp hk).1
-    have hdiv_pos : 0 < (k : ℝ) / (n : ℝ) := by positivity
-    exact ite_eq_right_iff.mpr fun hle ↦ absurd hle (not_le.mpr hdiv_pos)
-  rw [hint, hcomp, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_one,
-    Nat.cast_sub hn, Nat.cast_one]
   field_simp
   ring
 

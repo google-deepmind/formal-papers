@@ -15,6 +15,11 @@ Hardy-space membership criteria, exponential non-membership
 `Complex.hasHalfPlaneVerticalL2Bound_of_isInHalfPlaneSmirnov_of_integrable`), and interior
 uniqueness along injective non-Blaschke sequences
 (`Complex.eqOn_of_isInHalfPlaneSmirnov_of_not_isHalfPlaneBlaschkeSeq`).
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -928,7 +933,7 @@ theorem not_isInHalfPlaneSmirnov_exp : ¬ IsInHalfPlaneSmirnov Complex.exp := by
       nlinarith
     have hnum : ‖Complex.exp ((x : ℂ) + I * (ω : ℂ))‖ ^ 2 = Real.exp (2 * x) := by
       rw [Complex.norm_exp, add_re, ofReal_re, mul_re, I_re, zero_mul, I_im, ofReal_im, mul_zero,
-        sub_zero, add_zero, ← Real.exp_nat_mul, Nat.cast_ofNat]
+        sub_zero, add_zero, ← Real.exp_natCast_mul, Nat.cast_ofNat]
     have hden : ‖(x : ℂ) + I * (ω : ℂ) + 1‖ ^ 2 ≤ 2 * (x + 1) ^ 2 := by
       rw [Complex.sq_norm]
       simp only [Complex.normSq_apply, add_re, ofReal_re, mul_re, I_re, zero_mul, I_im,

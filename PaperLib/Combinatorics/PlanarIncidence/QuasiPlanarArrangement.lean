@@ -395,11 +395,11 @@ def arrangementGraph (G : SimpleGraph V) (ν : V → EuclideanSpace ℝ (Fin 2))
     SimpleGraph (arrangementVertexSet G ν) where
   Adj p q :=
     p ≠ q ∧ ∃ u v : V, G.Adj u v ∧
-      p.1 ∈ edgeSubdivPoints G ν u v ∧ q.1 ∈ edgeSubdivPoints G ν u v ∧
-      ∀ r ∈ edgeSubdivPoints G ν u v, r ∉ openSegment ℝ p.1 q.1
+      p.val ∈ edgeSubdivPoints G ν u v ∧ q.val ∈ edgeSubdivPoints G ν u v ∧
+      ∀ r ∈ edgeSubdivPoints G ν u v, r ∉ openSegment ℝ p.val q.val
   symm := ⟨fun p q ⟨hne, u, v, hadj, hp, hq, hconsec⟩ ↦
     ⟨hne.symm, u, v, hadj, hq, hp, fun r hr hmem ↦
-      hconsec r hr (openSegment_symm ℝ p.1 q.1 ▸ hmem)⟩⟩
+      hconsec r hr (openSegment_symm ℝ p.val q.val ▸ hmem)⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 @[simp]
@@ -407,8 +407,8 @@ theorem arrangementGraph_adj_iff {G : SimpleGraph V} {ν : V → EuclideanSpace 
     {p q : arrangementVertexSet G ν} :
     (arrangementGraph G ν).Adj p q ↔
       p ≠ q ∧ ∃ u v : V, G.Adj u v ∧
-        p.1 ∈ edgeSubdivPoints G ν u v ∧ q.1 ∈ edgeSubdivPoints G ν u v ∧
-        ∀ r ∈ edgeSubdivPoints G ν u v, r ∉ openSegment ℝ p.1 q.1 := Iff.rfl
+        p.val ∈ edgeSubdivPoints G ν u v ∧ q.val ∈ edgeSubdivPoints G ν u v ∧
+        ∀ r ∈ edgeSubdivPoints G ν u v, r ∉ openSegment ℝ p.val q.val := Iff.rfl
 
 end ArrangementDefs
 
@@ -535,7 +535,7 @@ theorem disjoint_range_crossingPointSet (hD : G.IsGeneralPositionDrawing ν) :
 theorem arrangementGraph_unique_parentEdge (hD : G.IsGeneralPositionDrawing ν)
     {p q : arrangementVertexSet G ν} (hadj : (arrangementGraph G ν).Adj p q) :
     ∃! e : Sym2 V, ∃ u v : V, e = s(u, v) ∧ G.Adj u v ∧
-      p.1 ∈ edgeSubdivPoints G ν u v ∧ q.1 ∈ edgeSubdivPoints G ν u v := by
+      p.val ∈ edgeSubdivPoints G ν u v ∧ q.val ∈ edgeSubdivPoints G ν u v := by
   rcases hadj with ⟨hne, u, v, huv, hp, hq, _⟩
   refine ⟨s(u, v), ⟨u, v, rfl, huv, hp, hq⟩, ?_⟩
   rintro e ⟨u', v', rfl, huv', hp', hq'⟩
@@ -550,14 +550,14 @@ theorem arrangementGraph_unique_parentEdge (hD : G.IsGeneralPositionDrawing ν)
 of any edge of `arrangementGraph G ν`. -/
 theorem arrangementGraph_vertex_notMem_openSegment (hD : G.IsGeneralPositionDrawing ν) :
     ∀ p q : arrangementVertexSet G ν, (arrangementGraph G ν).Adj p q →
-      ∀ r : arrangementVertexSet G ν, r.1 ∉ openSegment ℝ p.1 q.1 := by
+      ∀ r : arrangementVertexSet G ν, r.val ∉ openSegment ℝ p.val q.val := by
   rintro p q ⟨hne, u, v, huv, hp, hq, hconsec⟩ r hr
   have hr_open := openSegment_subset_openSegment_of_mem_segment (edge_endpoints_ne hD huv)
     (edgeSubdivPoints_subset_segment u v hp) (edgeSubdivPoints_subset_segment u v hq)
     (fun h ↦ hne (Subtype.ext h)) hr
-  rcases r.2 with ⟨w, hw⟩ | hcross
+  rcases r.property with ⟨w, hw⟩ | hcross
   · rw [← hw] at hr_open; exact vertex_notMem_openSegment_edge hD huv w hr_open
-  · exact hconsec r.1 (Or.inr ⟨hcross, hr_open⟩) hr
+  · exact hconsec r.val (Or.inr ⟨hcross, hr_open⟩) hr
 
 private lemma not_segParam_between_of_notMem_openSegment {a b x y w : ℂ} (hab : a ≠ b)
     (hx : x ∈ segment ℝ a b) (hy : y ∈ segment ℝ a b) (hw : w ∈ segment ℝ a b)
@@ -580,7 +580,7 @@ theorem arrangementGraph_disjoint_openSegment (hD : G.IsGeneralPositionDrawing �
     ∀ p q p' q' : arrangementVertexSet G ν,
       (arrangementGraph G ν).Adj p q → (arrangementGraph G ν).Adj p' q' →
       s(p, q) ≠ s(p', q') →
-      Disjoint (openSegment ℝ p.1 q.1) (openSegment ℝ p'.1 q'.1) := by
+      Disjoint (openSegment ℝ p.val q.val) (openSegment ℝ p'.val q'.val) := by
   intro p q p' q' hpq hpq' hne_e
   rw [Set.disjoint_left]; intro z hz hz'
   rcases hpq with ⟨hne1, u₁, v₁, h₁, hp₁, hq₁, hconsec₁⟩
@@ -605,13 +605,13 @@ theorem arrangementGraph_disjoint_openSegment (hD : G.IsGeneralPositionDrawing �
       ((mem_openSegment_iff_segParam_between hab₁ hp₂s hq₂s hzs
         (fun h ↦ hne2 (Subtype.ext h))).mp hz')
       (not_segParam_between_of_notMem_openSegment hab₁ hp₁s hq₁s hp₂s
-        (fun h ↦ hne1 (Subtype.ext h)) (hconsec₁ p'.1 hp₂))
+        (fun h ↦ hne1 (Subtype.ext h)) (hconsec₁ p'.val hp₂))
       (not_segParam_between_of_notMem_openSegment hab₁ hp₁s hq₁s hq₂s
-        (fun h ↦ hne1 (Subtype.ext h)) (hconsec₁ q'.1 hq₂))
+        (fun h ↦ hne1 (Subtype.ext h)) (hconsec₁ q'.val hq₂))
       (not_segParam_between_of_notMem_openSegment hab₁ hp₂s hq₂s hp₁s
-        (fun h ↦ hne2 (Subtype.ext h)) (hconsec₂ p.1 hp₁))
+        (fun h ↦ hne2 (Subtype.ext h)) (hconsec₂ p.val hp₁))
       (not_segParam_between_of_notMem_openSegment hab₁ hp₂s hq₂s hq₁s
-        (fun h ↦ hne2 (Subtype.ext h)) (hconsec₂ q.1 hq₁))
+        (fun h ↦ hne2 (Subtype.ext h)) (hconsec₂ q.val hq₁))
     have hinj := segParam_injOn_segment hab₁
     rcases hcase with ⟨e1, e2⟩ | ⟨e1, e2⟩
     · exact hne_e (by rw [Subtype.ext (hinj hp₁s hp₂s e1), Subtype.ext (hinj hq₁s hq₂s e2)])
@@ -625,14 +625,15 @@ theorem not_arrangementGraph_crossing_triangle (hD : G.IsGeneralPositionDrawing 
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃) :
     ¬ ∃ x₁ x₂ x₃ : arrangementVertexSet G ν,
-      x₁.1 ∈ crossingPointSet G ν ∧ x₂.1 ∈ crossingPointSet G ν ∧ x₃.1 ∈ crossingPointSet G ν ∧
+      x₁.val ∈ crossingPointSet G ν ∧ x₂.val ∈ crossingPointSet G ν ∧
+        x₃.val ∈ crossingPointSet G ν ∧
       (arrangementGraph G ν).Adj x₁ x₂ ∧
       (arrangementGraph G ν).Adj x₂ x₃ ∧
       (arrangementGraph G ν).Adj x₃ x₁ := by
   rintro ⟨x₁, x₂, x₃, hx₁, hx₂, hx₃, h12, h23, h31⟩
   have hnot_collinear : ∀ (u v : V) (huv : G.Adj u v),
-      x₁.1 ∈ edgeSubdivPoints G ν u v → x₂.1 ∈ edgeSubdivPoints G ν u v →
-      x₃.1 ∈ edgeSubdivPoints G ν u v → False := by
+      x₁.val ∈ edgeSubdivPoints G ν u v → x₂.val ∈ edgeSubdivPoints G ν u v →
+      x₃.val ∈ edgeSubdivPoints G ν u v → False := by
     intro u v huv h1 h2 h3
     have hab := edge_endpoints_ne hD huv
     have h1s := edgeSubdivPoints_subset_segment u v h1
@@ -661,17 +662,17 @@ theorem not_arrangementGraph_crossing_triangle (hD : G.IsGeneralPositionDrawing 
     hnot_collinear u₁ v₁ hadj₁ hx1_1 hx2_1
       (edgeSubdivPoints_eq_of_sym2_eq (G := G) (ν := ν) heq.symm ▸ hx3_3)
   exact hno3 ⟨s(u₁, v₁), s(u₂, v₂), s(u₃, v₃),
-    (edgesCross_mk_iff hadj₁ hadj₂).mpr ⟨h12_ne_23, ⟨complexToPlanar x₂.1,
+    (edgesCross_mk_iff hadj₁ hadj₂).mpr ⟨h12_ne_23, ⟨complexToPlanar x₂.val,
       mem_openSegment_planarToComplex_iff.mp
         (crossing_mem_openSegment_of_mem_edgeSubdivPoints hD hx₂ hx2_1),
       mem_openSegment_planarToComplex_iff.mp
         (crossing_mem_openSegment_of_mem_edgeSubdivPoints hD hx₂ hx2_2)⟩⟩,
-    (edgesCross_mk_iff hadj₁ hadj₃).mpr ⟨h12_ne_31, ⟨complexToPlanar x₁.1,
+    (edgesCross_mk_iff hadj₁ hadj₃).mpr ⟨h12_ne_31, ⟨complexToPlanar x₁.val,
       mem_openSegment_planarToComplex_iff.mp
         (crossing_mem_openSegment_of_mem_edgeSubdivPoints hD hx₁ hx1_1),
       mem_openSegment_planarToComplex_iff.mp
         (crossing_mem_openSegment_of_mem_edgeSubdivPoints hD hx₁ hx1_3)⟩⟩,
-    (edgesCross_mk_iff hadj₂ hadj₃).mpr ⟨h23_ne_31, ⟨complexToPlanar x₃.1,
+    (edgesCross_mk_iff hadj₂ hadj₃).mpr ⟨h23_ne_31, ⟨complexToPlanar x₃.val,
       mem_openSegment_planarToComplex_iff.mp
         (crossing_mem_openSegment_of_mem_edgeSubdivPoints hD hx₃ hx3_2),
       mem_openSegment_planarToComplex_iff.mp
@@ -775,12 +776,12 @@ private noncomputable def subdivPt (hD : G.IsGeneralPositionDrawing ν)
 
 private lemma subdivPt_mem_segment (hD : G.IsGeneralPositionDrawing ν)
     {u v : V} (huv : G.Adj u v) (i : Fin ((edgeOpenCrossings G ν u v).ncard + 2)) :
-    (subdivPt hD huv i).1 ∈ segment ℝ (planarToComplex (ν u)) (planarToComplex (ν v)) :=
+    (subdivPt hD huv i).val ∈ segment ℝ (planarToComplex (ν u)) (planarToComplex (ν v)) :=
   edgeSubdivPoints_subset_segment u v (subdivOrderEmb_mem_subdiv hD huv i)
 
 private lemma segParam_subdivPt (hD : G.IsGeneralPositionDrawing ν)
     {u v : V} (huv : G.Adj u v) (i : Fin ((edgeOpenCrossings G ν u v).ncard + 2)) :
-    segParam (planarToComplex (ν u)) (planarToComplex (ν v)) (subdivPt hD huv i).1 =
+    segParam (planarToComplex (ν u)) (planarToComplex (ν v)) (subdivPt hD huv i).val =
       subdivOrderEmb hD huv i :=
   segParam_lineMap (edge_endpoints_ne hD huv) _
 
@@ -791,7 +792,7 @@ private lemma subdivPt_injective (hD : G.IsGeneralPositionDrawing ν)
 
 private lemma exists_subdivPt_of_mem (hD : G.IsGeneralPositionDrawing ν)
     {u v : V} (huv : G.Adj u v) {z : ℂ} (hz : z ∈ edgeSubdivPoints G ν u v) :
-    ∃ i : Fin ((edgeOpenCrossings G ν u v).ncard + 2), (subdivPt hD huv i).1 = z := by
+    ∃ i : Fin ((edgeOpenCrossings G ν u v).ncard + 2), (subdivPt hD huv i).val = z := by
   have hmem : segParam (planarToComplex (ν u)) (planarToComplex (ν v)) z ∈
       Set.range (subdivOrderEmb hD huv) := by
     rw [subdivOrderEmb, Finset.range_orderEmbOfFin, Finset.mem_coe, subdivParamFinset,
@@ -835,7 +836,7 @@ private lemma subdivPt_last (hD : G.IsGeneralPositionDrawing ν)
   have hphi_last_ge : subdivOrderEmb hD huv i ≤ subdivOrderEmb hD huv last :=
     (subdivOrderEmb hD huv).monotone (Fin.le_def.mpr (by dsimp [last]; omega))
   have hilast : i = last := (subdivOrderEmb hD huv).injective (by linarith)
-  exact Subtype.ext (by change (subdivPt hD huv last).1 = _; rw [← hilast]; exact hi)
+  exact Subtype.ext (by change (subdivPt hD huv last).val = _; rw [← hilast]; exact hi)
 
 private lemma arrangementGraph_adj_subdivPt_iff (hD : G.IsGeneralPositionDrawing ν)
     {u v : V} (huv : G.Adj u v)
@@ -853,8 +854,8 @@ private lemma arrangementGraph_adj_subdivPt_iff (hD : G.IsGeneralPositionDrawing
     rw [edgeSubdivPoints_eq_of_sym2_eq (G := G) (ν := ν) hparent] at hconsec'
     by_contra hnot; push Not at hnot
     have hmid : ∀ {a b : Fin ((edgeOpenCrossings G ν u v).ncard + 2)}
-        (hlt : a.val + 1 < b.val), (subdivPt hD huv ⟨a.val + 1, by omega⟩).1 ∈
-          openSegment ℝ (subdivPt hD huv a).1 (subdivPt hD huv b).1 := by
+        (hlt : a.val + 1 < b.val), (subdivPt hD huv ⟨a.val + 1, by omega⟩).val ∈
+          openSegment ℝ (subdivPt hD huv a).val (subdivPt hD huv b).val := by
       intro a b hlt
       let m : Fin ((edgeOpenCrossings G ν u v).ncard + 2) := ⟨a.val + 1, by omega⟩
       have hab_ne : subdivPt hD huv a ≠ subdivPt hD huv b :=
@@ -868,7 +869,7 @@ private lemma arrangementGraph_adj_subdivPt_iff (hD : G.IsGeneralPositionDrawing
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne_ij) with hlt | hgt
     · exact hconsec' _ (subdivOrderEmb_mem_subdiv hD huv ⟨i.val + 1, by omega⟩) (hmid (by omega))
     · exact hconsec' _ (subdivOrderEmb_mem_subdiv hD huv ⟨j.val + 1, by omega⟩)
-        (openSegment_symm ℝ (subdivPt hD huv j).1 (subdivPt hD huv i).1 ▸ hmid (by omega))
+        (openSegment_symm ℝ (subdivPt hD huv j).val (subdivPt hD huv i).val ▸ hmid (by omega))
   · intro hconsec
     have hne : subdivPt hD huv i ≠ subdivPt hD huv j :=
       fun h ↦ by have := congrArg Fin.val (subdivPt_injective hD huv h); omega
@@ -898,7 +899,7 @@ theorem ncard_edgeSet_arrangementGraph (hD : G.IsGeneralPositionDrawing ν)
   let X : Finset ℂ := (finite_crossingPointSet hD).toFinset
   let onEdge (a : Sym2 (arrangementVertexSet G ν)) (e : Sym2 V) : Prop :=
     ∃ p q : arrangementVertexSet G ν, ∃ u v : V, a = s(p, q) ∧ e = s(u, v) ∧ G.Adj u v ∧
-      p.1 ∈ edgeSubdivPoints G ν u v ∧ q.1 ∈ edgeSubdivPoints G ν u v
+      p.val ∈ edgeSubdivPoints G ν u v ∧ q.val ∈ edgeSubdivPoints G ν u v
   let crossOn (z : ℂ) (e : Sym2 V) : Prop :=
     ∃ u v : V, e = s(u, v) ∧ z ∈ openSegment ℝ (planarToComplex (ν u)) (planarToComplex (ν v))
   have hstep1 : AE.card = ∑ e ∈ E, (AE.filter (fun a ↦ onEdge a e)).card := by
@@ -1030,7 +1031,7 @@ theorem arrangementGraph_ncard_neighborSet_original (hD : G.IsGeneralPositionDra
       · exact hw
       · exact absurd hvw (G.ne_of_adj h2)
     · rintro q ⟨hne, u, w, huw, hp₀, hq_sub, hconsec⟩
-      have hex : ∃ w' : V, G.Adj v w' ∧ q.1 ∈ edgeSubdivPoints G ν v w' := by
+      have hex : ∃ w' : V, G.Adj v w' ∧ q.val ∈ edgeSubdivPoints G ν v w' := by
         rcases hp₀ with (h | h) | ⟨hcross, _⟩
         · obtain rfl := hD.injective_vertex (planarToComplex_injective h); exact ⟨w, huw, hq_sub⟩
         · obtain rfl := hD.injective_vertex (planarToComplex_injective h)
@@ -1056,28 +1057,29 @@ crossing parent edges, forming a non-collinear crossing at `x`. -/
 theorem arrangementGraph_crossing_neighbors (hD : G.IsGeneralPositionDrawing ν)
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃)
-    (x : arrangementVertexSet G ν) (hx : x.1 ∈ crossingPointSet G ν) :
+    (x : arrangementVertexSet G ν) (hx : x.val ∈ crossingPointSet G ν) :
     ∃ a₁ b₁ a₂ b₂ : arrangementVertexSet G ν,
       a₁ ≠ b₁ ∧ a₁ ≠ a₂ ∧ a₁ ≠ b₂ ∧ b₁ ≠ a₂ ∧ b₁ ≠ b₂ ∧ a₂ ≠ b₂ ∧
       (∀ q, (arrangementGraph G ν).Adj x q ↔ q = a₁ ∨ q = b₁ ∨ q = a₂ ∨ q = b₂) ∧
-      x.1 ∈ openSegment ℝ a₁.1 b₁.1 ∧ x.1 ∈ openSegment ℝ a₂.1 b₂.1 ∧
-      ((b₁.1 - a₁.1) * starRingEnd ℂ (a₂.1 - a₁.1)).im ≠ 0 ∧
+      x.val ∈ openSegment ℝ a₁.val b₁.val ∧ x.val ∈ openSegment ℝ a₂.val b₂.val ∧
+      ((b₁.val - a₁.val) * starRingEnd ℂ (a₂.val - a₁.val)).im ≠ 0 ∧
       ∃ u₁ v₁ u₂ v₂ : V,
         G.Adj u₁ v₁ ∧ G.Adj u₂ v₂ ∧ s(u₁, v₁) ≠ s(u₂, v₂) ∧
-        a₁.1 ∈ edgeSubdivPoints G ν u₁ v₁ ∧ b₁.1 ∈ edgeSubdivPoints G ν u₁ v₁ ∧
-        x.1 ∈ openSegment ℝ (planarToComplex (ν u₁)) (planarToComplex (ν v₁)) ∧
-        a₂.1 ∈ edgeSubdivPoints G ν u₂ v₂ ∧ b₂.1 ∈ edgeSubdivPoints G ν u₂ v₂ ∧
-        x.1 ∈ openSegment ℝ (planarToComplex (ν u₂)) (planarToComplex (ν v₂)) := by
+        a₁.val ∈ edgeSubdivPoints G ν u₁ v₁ ∧ b₁.val ∈ edgeSubdivPoints G ν u₁ v₁ ∧
+        x.val ∈ openSegment ℝ (planarToComplex (ν u₁)) (planarToComplex (ν v₁)) ∧
+        a₂.val ∈ edgeSubdivPoints G ν u₂ v₂ ∧ b₂.val ∈ edgeSubdivPoints G ν u₂ v₂ ∧
+        x.val ∈ openSegment ℝ (planarToComplex (ν u₂)) (planarToComplex (ν v₂)) := by
   obtain ⟨e₁, e₂, he₁, he₂, hne_e, ⟨u₁, v₁, rfl, hx_o1⟩, ⟨u₂, v₂, rfl, hx_o2⟩, huniq⟩ :=
     exists_unique_pair_of_mem_crossingPointSet hno3 hx
   have h₁ : G.Adj u₁ v₁ := he₁; have h₂ : G.Adj u₂ v₂ := he₂
   have hchain : ∀ {u v : V} (huv : G.Adj u v),
-      x.1 ∈ openSegment ℝ (planarToComplex (ν u)) (planarToComplex (ν v)) →
+      x.val ∈ openSegment ℝ (planarToComplex (ν u)) (planarToComplex (ν v)) →
       ∃ a b : arrangementVertexSet G ν,
-        a ≠ b ∧ a ≠ x ∧ b ≠ x ∧ a.1 ∈ edgeSubdivPoints G ν u v ∧ b.1 ∈ edgeSubdivPoints G ν u v ∧
-        x.1 ∈ openSegment ℝ a.1 b.1 ∧
+        a ≠ b ∧ a ≠ x ∧ b ≠ x ∧ a.val ∈ edgeSubdivPoints G ν u v ∧
+          b.val ∈ edgeSubdivPoints G ν u v ∧
+        x.val ∈ openSegment ℝ a.val b.val ∧
         (arrangementGraph G ν).Adj x a ∧ (arrangementGraph G ν).Adj x b ∧
-        ∀ q, (arrangementGraph G ν).Adj x q → q.1 ∈ edgeSubdivPoints G ν u v → q = a ∨ q = b := by
+        ∀ q, (arrangementGraph G ν).Adj x q → q.val ∈ edgeSubdivPoints G ν u v → q = a ∨ q = b := by
     intro u v huv hx_o
     obtain ⟨i, hi⟩ := exists_subdivPt_of_mem hD huv (Or.inr ⟨hx, hx_o⟩)
     have hx_eq : subdivPt hD huv i = x := Subtype.ext hi
@@ -1119,16 +1121,16 @@ theorem arrangementGraph_crossing_neighbors (hD : G.IsGeneralPositionDrawing ν)
   obtain ⟨a₂, b₂, ha₂b₂, ha₂x, hb₂x, ha₂_sub, hb₂_sub, hx_seg2, hadj_a₂, hadj_b₂, hon2⟩ :=
     hchain h₂ hx_o2
   have hcross_disj : ∀ (p q : arrangementVertexSet G ν),
-      p ≠ x → p.1 ∈ edgeSubdivPoints G ν u₁ v₁ → q.1 ∈ edgeSubdivPoints G ν u₂ v₂ → p ≠ q :=
+      p ≠ x → p.val ∈ edgeSubdivPoints G ν u₁ v₁ → q.val ∈ edgeSubdivPoints G ν u₂ v₂ → p ≠ q :=
     fun p q hpx hp hq heq ↦ hpx (Subtype.ext (eq_of_mem_affineSpan_edge_inter hD h₁ h₂ hne_e
       (mem_affineSpan_of_mem_segment_complex (edgeSubdivPoints_subset_segment u₁ v₁ hp))
       (mem_affineSpan_of_mem_segment_complex (edgeSubdivPoints_subset_segment u₂ v₂ (heq ▸ hq)))
       (mem_affineSpan_of_mem_openSegment_complex hx_o1)
       (mem_affineSpan_of_mem_openSegment_complex hx_o2)))
-  have hnoncol : ((b₁.1 - a₁.1) * starRingEnd ℂ (a₂.1 - a₁.1)).im ≠ 0 := by
+  have hnoncol : ((b₁.val - a₁.val) * starRingEnd ℂ (a₂.val - a₁.val)).im ≠ 0 := by
     intro him
     have ha₂_aff1 := mem_affineSpan_of_im_mul_conj_eq_zero (fun h ↦ ha₁b₁ (Subtype.ext h)) him
-    have hle : affineSpan ℝ ({a₁.1, b₁.1} : Set ℂ) ≤
+    have hle : affineSpan ℝ ({a₁.val, b₁.val} : Set ℂ) ≤
         affineSpan ℝ ({planarToComplex (ν u₁), planarToComplex (ν v₁)} : Set ℂ) := by
       rw [affineSpan_le]; rintro z (rfl | rfl)
       · exact mem_affineSpan_of_mem_segment_complex (edgeSubdivPoints_subset_segment u₁ v₁ ha₁_sub)
@@ -1155,7 +1157,7 @@ theorem arrangementGraph_crossing_neighbors (hD : G.IsGeneralPositionDrawing ν)
 theorem arrangementGraph_ncard_neighborSet_crossing (hD : G.IsGeneralPositionDrawing ν)
     (hno3 : ¬ ∃ e₁ e₂ e₃ : Sym2 V,
       G.EdgesCross ν e₁ e₂ ∧ G.EdgesCross ν e₁ e₃ ∧ G.EdgesCross ν e₂ e₃)
-    (x : arrangementVertexSet G ν) (hx : x.1 ∈ crossingPointSet G ν) :
+    (x : arrangementVertexSet G ν) (hx : x.val ∈ crossingPointSet G ν) :
     {q : arrangementVertexSet G ν | (arrangementGraph G ν).Adj x q}.ncard = 4 := by
   obtain ⟨a₁, b₁, a₂, b₂, h12, h13, h14, h23, h24, h34, hiff, _⟩ :=
     arrangementGraph_crossing_neighbors hD hno3 x hx

@@ -830,15 +830,15 @@ private def mapBased (f : C(X, Y)) (hf : f x₀ = y₀) :
   | n + 1 =>
     let p := mapBased f hf n
     ⟨(toCMap (succHomeomorph y₀ n).symm).comp
-        ((ReducedSuspension.map p.1 p.2).comp (toCMap (succHomeomorph x₀ n))),
+        ((ReducedSuspension.map p.val p.property).comp (toCMap (succHomeomorph x₀ n))),
       by simp [toCMap, ReducedSuspension.map_basepoint]⟩
 
 /-- Functorial map `Σⁿ f : C(Σⁿ X, Σⁿ Y)` induced by `f : C(X, Y)` with `f x₀ = y₀`. -/
 def map (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
-    C(IterReducedSuspension X x₀ n, IterReducedSuspension Y y₀ n) := (mapBased f hf n).1
+    C(IterReducedSuspension X x₀ n, IterReducedSuspension Y y₀ n) := (mapBased f hf n).val
 
 @[simp, grind =] theorem map_basepoint (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
-    map f hf n (basepoint x₀ n) = basepoint y₀ n := (mapBased f hf n).2
+    map f hf n (basepoint x₀ n) = basepoint y₀ n := (mapBased f hf n).property
 
 private theorem map_succ (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
     map f hf (n + 1) = (toCMap (succHomeomorph y₀ n).symm).comp
@@ -902,17 +902,18 @@ private def addHomeomorphAux (x₀ : X) (m : ℕ) :
   | 0 => ⟨Homeomorph.refl _, rfl⟩
   | n + 1 =>
     let p := addHomeomorphAux x₀ m n
-    ⟨((succHomeomorph (basepoint x₀ m) n).trans (ReducedSuspension.congrHomeomorph p.1 p.2)).trans
+    ⟨((succHomeomorph (basepoint x₀ m) n).trans
+        (ReducedSuspension.congrHomeomorph p.val p.property)).trans
       (succHomeomorph x₀ (m + n)).symm, by simp; rfl⟩
 
 /-- Canonical pointed additive homeomorphism `Σⁿ(Σᵐ(X, x₀)) ≃ₜ Σᵐ⁺ⁿ(X, x₀)`. -/
 def addHomeomorph (x₀ : X) (m n : ℕ) :
     IterReducedSuspension (IterReducedSuspension X x₀ m) (basepoint x₀ m) n ≃ₜ
-      IterReducedSuspension X x₀ (m + n) := (addHomeomorphAux x₀ m n).1
+      IterReducedSuspension X x₀ (m + n) := (addHomeomorphAux x₀ m n).val
 
 @[simp, grind =] theorem addHomeomorph_basepoint (x₀ : X) (m n : ℕ) :
     addHomeomorph x₀ m n (basepoint (basepoint x₀ m) n) = basepoint x₀ (m + n) :=
-  (addHomeomorphAux x₀ m n).2
+  (addHomeomorphAux x₀ m n).property
 end Functorial
 end IterReducedSuspension
 
@@ -994,15 +995,15 @@ private def mapBased (f : C(X, Y)) (hf : f x₀ = y₀) :
   | n + 1 =>
     let p := mapBased f hf n
     ⟨(toCMap (succHomeomorph y₀ n).symm).comp
-        ((SmashProduct.map p.1 p.2 f hf).comp (toCMap (succHomeomorph x₀ n))),
+        ((SmashProduct.map p.val p.property f hf).comp (toCMap (succHomeomorph x₀ n))),
       by simp [toCMap, SmashProduct.map_basepoint]⟩
 
 /-- Functorial map `f^{\wedge n} : C(X^{\wedge n}, Y^{\wedge n})`. -/
 def map (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) : C(SmashPow X x₀ n, SmashPow Y y₀ n) :=
-  (mapBased f hf n).1
+  (mapBased f hf n).val
 
 @[simp, grind =] theorem map_basepoint (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
-    map f hf n (basepoint x₀ n) = basepoint y₀ n := (mapBased f hf n).2
+    map f hf n (basepoint x₀ n) = basepoint y₀ n := (mapBased f hf n).property
 
 private theorem map_succ (f : C(X, Y)) (hf : f x₀ = y₀) (n : ℕ) :
     map f hf (n + 1) = (toCMap (succHomeomorph y₀ n).symm).comp
@@ -1072,18 +1073,19 @@ private def addHomeomorphAux [CompactSpace X] [T2Space X] (x₀ : X) (m : ℕ) :
           (homeo_refl_apply (basepoint x₀ m)) (succHomeomorph x₀ n)
           (succHomeomorph_basepoint x₀ n)).trans
         (SmashProduct.assocHomeomorph (basepoint x₀ m) (basepoint x₀ n) x₀).symm).trans
-        (SmashProduct.congrHomeomorph p.1 p.2 (Homeomorph.refl X) (homeo_refl_apply x₀))).trans
+        (SmashProduct.congrHomeomorph p.val p.property (Homeomorph.refl X)
+            (homeo_refl_apply x₀))).trans
         (succHomeomorph x₀ (m + n)).symm, by simp; rfl⟩
 
 /-- Canonical pointed additive homeomorphism `X^{\wedge m} ∧ X^{\wedge n} ≃ₜ X^{\wedge (m + n)}`
 for a compact Hausdorff pointed space `(X, x₀)`. -/
 def addHomeomorph [CompactSpace X] [T2Space X] (x₀ : X) (m n : ℕ) :
     SmashProduct (SmashPow X x₀ m) (basepoint x₀ m) (SmashPow X x₀ n) (basepoint x₀ n) ≃ₜ
-      SmashPow X x₀ (m + n) := (addHomeomorphAux x₀ m n).1
+      SmashPow X x₀ (m + n) := (addHomeomorphAux x₀ m n).val
 
 @[simp, grind =] theorem addHomeomorph_basepoint [CompactSpace X] [T2Space X] (x₀ : X) (m n : ℕ) :
     addHomeomorph x₀ m n (SmashProduct.basepoint (basepoint x₀ m) (basepoint x₀ n)) =
-      basepoint x₀ (m + n) := (addHomeomorphAux x₀ m n).2
+      basepoint x₀ (m + n) := (addHomeomorphAux x₀ m n).property
 end Functorial
 end SmashPow
 end TauCeti

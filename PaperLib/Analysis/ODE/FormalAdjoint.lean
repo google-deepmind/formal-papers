@@ -32,6 +32,12 @@ Courant–Hilbert 1975, Vol. I).
   `ODE.isSelfAdjointLinearOpOn_iff_coeff`, `ODE.secondOrder_isSelfAdjointOn_iff`,
   `ODE.secondOrderLinearOp_sturmLiouville_eq`, `ODE.exp_integral_mul_secondOrderLinearOpOn`,
   `ODE.fourthOrder_isSelfAdjointOn_iff`, and concrete positive/negative witnesses.
+
+## References
+
+* Pranab Sarkar, Pratik Majhi, Madan Mohan Panja, Benoy Talukdar, *Inverse variational problem
+  for equations in the Riccati chain*, arXiv:2406.17529 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -59,6 +59,11 @@ arbitrary measurable space $(\Omega, \bm{\Sigma})$:
   `setOf_partialSups_le_eq_biInter`, `ENNReal.setOf_pos_sup_eq_union`,
   `ENNReal.setOf_pos_partialSups_eq_biUnion`: measurability, almost everywhere measurability, and
   level set decompositions of binary and finite partial suprema.
+
+## References
+
+* Jesse Hemerik, *Resampling-based multi-resolution false discovery exceedance control*,
+  arXiv:2509.02376 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ theorem ENNReal.coe_toNNReal_rat_eq_nnratCast (q : ℚ≥0) :
     (Real.toNNReal (q : ℚ) : ℝ≥0∞) = ↑q := by
   rw [← ENNReal.coe_nnratCast, ENNReal.coe_inj]
   ext
-  exact Real.coe_toNNReal (q : ℝ) (Rat.cast_nonneg.mpr q.2)
+  exact Real.coe_toNNReal (q : ℝ) (Rat.cast_nonneg.mpr q.val_nonneg)
 
 /-- Strict order density of $\mathbb{Q}_{\ge 0}$ in $\mathbb{R}_{\ge 0}^\infty$: for any
 $a, b \in \mathbb{R}_{\ge 0}^\infty$, $a < b$ if and only if there exists $q \in \mathbb{Q}_{\ge 0}$
@@ -82,7 +87,7 @@ such that $a < q < b$. -/
 theorem ENNReal.lt_iff_exists_nnrat_btwn {a b : ℝ≥0∞} :
     a < b ↔ ∃ q : ℚ≥0, a < ↑q ∧ ↑q < b := by
   rw [ENNReal.lt_iff_exists_rat_btwn]
-  refine ⟨fun ⟨q, hq0, haq, hqb⟩ ↦ ?_, fun ⟨q, haq, hqb⟩ ↦ ⟨q, q.2, ?_, ?_⟩⟩
+  refine ⟨fun ⟨q, hq0, haq, hqb⟩ ↦ ?_, fun ⟨q, haq, hqb⟩ ↦ ⟨q, q.val_nonneg, ?_, ?_⟩⟩
   · let q' : ℚ≥0 := ⟨q, hq0⟩
     have h_eq : (Real.toNNReal q : ℝ≥0∞) = (q' : ℝ≥0∞) :=
       ENNReal.coe_toNNReal_rat_eq_nnratCast q'

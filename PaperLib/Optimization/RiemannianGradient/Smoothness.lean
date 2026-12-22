@@ -66,6 +66,12 @@ manifolds:
   `Optimization.hasRiemannianLipschitzGrad_inner_coe_sphere`,
   `Optimization.hasRiemannianLipschitzGrad_rayleigh_sphere`,
   `Optimization.s2_rayleigh_lipschitz_witness`.
+
+## References
+
+* Lateef O. Jolaoso, Professer V. Ndlovu, Maggie Aphane, *A Riemannian Inertial Adaptive
+  Gradient Method with Momentum Restart*, arXiv:2609.32997 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -873,7 +879,8 @@ theorem hasRiemannianLipschitzGrad_inner_coe_sphere
       rw [← real_inner_self_eq_norm_sq]
       have hgauss :=
         (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-          (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hV hX z
+          (contMDiff_coe_sphere (m := 2) p) (Filter.Eventually.of_forall inner_tangentSpace_sphere)
+          hV hX z
       rw [hVp, hderiv_X, inner_neg_left, inner_add_left, real_inner_smul_left,
         inner_coe_mvfderiv_subtypeVal_sphere, mul_zero, zero_add, real_inner_smul_left,
         ← inner_tangentSpace_sphere] at hgauss
@@ -912,7 +919,7 @@ private lemma mgradient_coe_rayleigh_sphere
       ((contMDiff_coe_sphere (n := n) (m := 1) p).mdifferentiableAt one_ne_zero).hasMFDerivAt
     have hmf := DFunLike.congr_fun hcomp.mfderiv v
     change mvfderiv (𝓡 n) ((fun x : E ↦ inner ℝ x (A x)) ∘ (↑)) p v = _
-    rw [mvfderiv_apply_eq_mfderiv_apply, hmf]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf, NormedSpace.fromTangentSpace_apply]
     change (fderivInnerCLM ℝ ((p : E), A (p : E)) ∘SL (ContinuousLinearMap.id ℝ E).prod A)
         (mvfderiv (𝓡 n) ((↑) : Metric.sphere (0 : E) 1 → E) p v) = _
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
@@ -934,8 +941,7 @@ private lemma mgradient_coe_rayleigh_sphere
   let u : TangentSpace (𝓡 n) p := (sphereTangentEquiv p).symm ⟨_, ht⟩
   have hu : mvfderiv (𝓡 n) ((↑) : Metric.sphere (0 : E) 1 → E) p u =
       (2 : ℝ) • A (p : E) - (2 * inner ℝ (p : E) (A (p : E))) • (p : E) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
-      LinearIsometryEquiv.apply_symm_apply]
+    rw [mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv, LinearIsometryEquiv.apply_symm_apply]
   have hgrad : mgradient (𝓡 n)
       (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ (q : E) (A (q : E))) p = u := by
     refine (eq_mgradient_iff.2 fun v ↦ ?_).symm
@@ -1036,7 +1042,8 @@ theorem hasRiemannianLipschitzGrad_rayleigh_sphere
     rw [← real_inner_self_eq_norm_sq]
     have hgauss :=
       (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-        (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hV hX z
+        (contMDiff_coe_sphere (m := 2) p) (Filter.Eventually.of_forall inner_tangentSpace_sphere)
+        hV hX z
     rw [hVp, hderiv_X, inner_sub_left, inner_add_left, real_inner_smul_left, real_inner_smul_left,
       real_inner_smul_left, inner_coe_mvfderiv_subtypeVal_sphere, mul_zero, zero_add,
       ← inner_tangentSpace_sphere] at hgauss

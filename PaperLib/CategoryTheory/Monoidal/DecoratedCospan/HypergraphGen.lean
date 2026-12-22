@@ -40,6 +40,12 @@ This module establishes the Frobenius-generator presentation of `PaperLib.Fintyp
   `PaperLib.FintypeCat.exists_conj_symmMonoidalGen`,
   `PaperLib.FintypeCat.map_eq_one_of_cospanGenerators`:
   symmetric monoidal generation and vanishing on `PaperLib.FintypeCat.Cospan.{u}`.
+
+## References
+
+* Benjamin Merlin Bumpus, Sophie Libkind, Jordy Lopez Garcia, Layla Sorkatti, Samuel Tenka,
+  *Additive Invariants of Open Petri Nets*, arXiv:2303.01643 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -904,7 +910,7 @@ theorem symmMonoidalGen_toCospan_finTensor :
     let eToSum := eSplit.trans (finTensorSumEquiv.{u} a b)
     have hEx : ∀ x : finTensor.{u} a,
         ∃ y : finTensor.{u} n, φ (eSplit.symm (Sum.inl x)) = Sum.inl y := fun x ↦ by
-      have hmem : (φ (eSplit.symm (Sum.inl x))).isLeft = true := (e₁.symm x).2
+      have hmem : (φ (eSplit.symm (Sum.inl x))).isLeft = true := (e₁.symm x).property
       cases hq : φ (eSplit.symm (Sum.inl x)) with
       | inl y => exact ⟨y, rfl⟩
       | inr z => rw [hq] at hmem; exact False.elim (Bool.false_ne_true hmem)
@@ -935,7 +941,7 @@ theorem symmMonoidalGen_toCospan_finTensor :
         exact (hEx x).choose_spec
       | inr z =>
         have ht : t = eSplit.symm (Sum.inr z) := (eSplit.symm_apply_eq.mpr hs.symm).symm
-        have hmem : (φ (eSplit.symm (Sum.inr z))).isLeft = false := (e₂.symm z).2
+        have hmem : (φ (eSplit.symm (Sum.inr z))).isLeft = false := (e₂.symm z).property
         cases hq : φ t with
         | inl y => rw [← ht, hq] at hmem; exact False.elim (Bool.false_ne_true hmem.symm)
         | inr w => exact congrArg Sum.inr (Subsingleton.elim _ _)

@@ -6,7 +6,11 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Block-Bordered Matrices, Schur Shears, and Symmetric Lebesgue Disintegration
@@ -711,10 +715,10 @@ def upperTriangleEquivSum (m : ℕ) : upperTriangle m ⊕ (Fin m ⊕ Unit) ≃ u
     | Sum.inr (Sum.inr ()) => ⟨(Fin.last m, Fin.last m), le_rfl⟩
   invFun ij :=
     Fin.lastCases (fun h ↦ Fin.lastCases (fun _ ↦ Sum.inr (Sum.inr ()))
-        (fun i' _ ↦ Sum.inr (Sum.inl i')) ij.1.1 h)
+        (fun i' _ ↦ Sum.inr (Sum.inl i')) ij.val.1 h)
       (fun j' h ↦ Fin.lastCases (fun hbad ↦ absurd hbad (not_le.mpr (Fin.castSucc_lt_last j')))
-        (fun i' hij' ↦ Sum.inl ⟨(i', j'), Fin.castSucc_le_castSucc_iff.mp hij'⟩) ij.1.1 h)
-      ij.1.2 ij.2
+        (fun i' hij' ↦ Sum.inl ⟨(i', j'), Fin.castSucc_le_castSucc_iff.mp hij'⟩) ij.val.1 h)
+      ij.val.2 ij.property
   left_inv x := by rcases x with ⟨⟨i, j⟩, hij⟩ | (i | ⟨⟩) <;> simp
   right_inv ij := by
     rcases ij with ⟨⟨i, j⟩, hij⟩
@@ -727,7 +731,7 @@ def upperTriangleEquivSum (m : ℕ) : upperTriangle m ⊕ (Fin m ⊕ Unit) ≃ u
 
 @[simp] theorem upperTriangleEquivSum_inl {m : ℕ} (ij : upperTriangle m) :
     upperTriangleEquivSum m (Sum.inl ij) =
-      ⟨(ij.1.1.castSucc, ij.1.2.castSucc), Fin.castSucc_le_castSucc_iff.mpr ij.2⟩ := rfl
+      ⟨(ij.val.1.castSucc, ij.val.2.castSucc), Fin.castSucc_le_castSucc_iff.mpr ij.property⟩ := rfl
 
 @[simp] theorem upperTriangleEquivSum_inr_inl {m : ℕ} (i : Fin m) :
     upperTriangleEquivSum m (Sum.inr (Sum.inl i)) =
@@ -860,8 +864,8 @@ theorem measurable_symmetricBorderQuad (m : ℕ) :
   have hinv : Measurable fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) ↦
       (A : Matrix (Fin m) (Fin m) ℝ)⁻¹ := by
     simp only [Matrix.inv_def, Ring.inverse_eq_inv']
-    exact continuous_subtype_val.matrix_det.measurable.inv.smul
-      continuous_subtype_val.matrix_adjugate.measurable
+    exact continuous_subtypeVal.matrix_det.measurable.inv.smul
+      continuous_subtypeVal.matrix_adjugate.measurable
   have hu : ∀ i : Fin m, Measurable fun p :
       selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) × ((Fin m → ℝ) × ℝ) ↦ p.2.1 i :=
     fun i ↦ (measurable_pi_apply i).comp (measurable_fst.comp measurable_snd)

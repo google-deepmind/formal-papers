@@ -47,6 +47,11 @@ witnesses.
   `EuclideanGeometry.isSuperStable_top_unitSquareConfig`,
   `EuclideanGeometry.exists_isUniversallyRigid_proj_and_not_isGloballyRigid`,
   `EuclideanGeometry.not_isInfinitesimallyRigid_projCoord_verticalK2`.
+
+## References
+
+* Bryan Chen, Robert Connelly, Anthony Nixon, Louis Theran, *Universal rigidity on the line,
+  point order*, arXiv:2104.01892 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -541,7 +546,7 @@ private lemma norm_sub_sq_lift_subspace_iff {ι V : Type*} [NormedAddCommGroup V
   have horth : ⟪((q i - q j : W) : V),
       Wᗮ.starProjection (p i) - Wᗮ.starProjection (p j)⟫_ℝ = 0 := by
     rw [← map_sub, real_inner_comm]
-    exact (W.mem_orthogonal' _).mp (Wᗮ.starProjection_apply_mem _) _ (q i - q j).2
+    exact (W.mem_orthogonal' _).mp (Wᗮ.starProjection_apply_mem _) _ (q i - q j).property
   rw [hsub, norm_add_sq_real, horth, mul_zero, add_zero, Submodule.norm_coe,
     norm_sub_sq_orthogonalProjectionOnto_add_orthogonal W (p i) (p j)]
   have hnorm_orth : ‖Wᗮ.orthogonalProjectionOnto (p i) - Wᗮ.orthogonalProjectionOnto (p j)‖ =
@@ -824,7 +829,7 @@ theorem IsInfinitesimallyRigid.comp_orthogonalProjectionOnto {ι V : Type*} [Nor
       have hsum := W.starProjection_add_starProjection_orthogonal (pHat i - pHat j)
       simpa [p, Submodule.coe_orthogonalProjectionOnto_apply, map_sub] using hsum.symm
     have horth : ⟪Wᗮ.starProjection (pHat i - pHat j), ((u i - u j : W) : V)⟫_ℝ = 0 :=
-      (W.mem_orthogonal' _).mp (Wᗮ.starProjection_apply_mem _) _ (u i - u j).2
+      (W.mem_orthogonal' _).mp (Wᗮ.starProjection_apply_mem _) _ (u i - u j).property
     rw [hdec]
     change ⟪((p i - p j : W) : V) + Wᗮ.starProjection (pHat i - pHat j),
       ((u i - u j : W) : V)⟫_ℝ = ⟪p i - p j, u i - u j⟫_ℝ
@@ -1135,16 +1140,16 @@ private lemma exists_algebraicIndependent_mem_Ioo :
     have _ : Countable (Polynomial K) := Cardinal.mk_le_aleph0_iff.mp hpoly_le
     let S : Set ℝ := {r : ℝ | IsAlgebraic K r}
     have hS_eq : S = ⋃ P : {P : Polynomial K // P ≠ 0},
-        {r : ℝ | Polynomial.aeval r P.1 = 0} := by
+        {r : ℝ | Polynomial.aeval r P.val = 0} := by
       ext r
       simp only [S, Set.mem_ofPred_eq, IsAlgebraic, Set.mem_iUnion, Subtype.exists, exists_prop]
     have hS_cnt : S.Countable := by
       rw [hS_eq]
       refine Set.countable_iUnion fun P ↦ ?_
-      have hmap_ne : P.1.map (algebraMap K ℝ) ≠ 0 :=
-        (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective K ℝ)).2 P.2
-      have hroot_eq : {r : ℝ | Polynomial.aeval r P.1 = 0} =
-          ((P.1.map (algebraMap K ℝ)).roots.toFinset : Set ℝ) := by
+      have hmap_ne : P.val.map (algebraMap K ℝ) ≠ 0 :=
+        (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective K ℝ)).2 P.property
+      have hroot_eq : {r : ℝ | Polynomial.aeval r P.val = 0} =
+          ((P.val.map (algebraMap K ℝ)).roots.toFinset : Set ℝ) := by
         ext r
         simp [Polynomial.mem_roots hmap_ne, Polynomial.IsRoot, Polynomial.aeval_def,
           Polynomial.eval_map]
@@ -1342,7 +1347,7 @@ theorem exists_isUniversallyRigid_proj_and_not_isGloballyRigid :
       rw [Fintype.linearIndependent_iff]
       intro a ha
       have hcoord : ∀ r : Fin 4, a 0 * M r 0 + a 1 * M r 1 = 0 := fun r ↦ by
-        have hr := congrArg (fun z : LinearMap.range M.mulVecLin ↦ z.1 r) ha
+        have hr := congrArg (fun z : LinearMap.range M.mulVecLin ↦ z.val r) ha
         simpa [v, Fin.sum_univ_two, Matrix.mulVec_single, mul_comm] using hr
       have hr2 := hcoord 2
       have hr1 := hcoord 1
@@ -1358,7 +1363,8 @@ theorem exists_isUniversallyRigid_proj_and_not_isGloballyRigid :
       have ha0 : a 0 = 0 := by linarith
       intro k; fin_cases k <;> assumption
     have hge : 2 ≤ M.rank := by
-      simpa [Matrix.rank, Fintype.card_fin] using hv_li.fintype_card_le_finrank
+      rw [← M.finrank_range_mulVecLin, ← Fintype.card_fin 2]
+      exact hv_li.fintype_card_le_finrank
     rw [Fintype.card_fin]
     change M.rank + 1 + 1 = 4
     omega

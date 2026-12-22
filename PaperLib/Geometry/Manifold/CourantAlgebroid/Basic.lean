@@ -76,7 +76,7 @@ theorem courantPairing_def (e₁ e₂ : GeneralizedTangentSection I M) (x : M) :
 
 /-- Pointwise evaluation formula `⟨(X, α), (Y, β)⟩(x) = α_x(Y(x)) + β_x(X(x))`. -/
 @[simp, grind =] theorem courantPairing_apply (e₁ e₂ : GeneralizedTangentSection I M) (x : M) :
-    courantPairing e₁ e₂ x = e₁.2.1 x ![e₂.1 x] + e₂.2.1 x ![e₁.1 x] := by
+    courantPairing e₁ e₂ x = e₁.2.val x ![e₂.1 x] + e₂.2.val x ![e₁.1 x] := by
   rw [courantPairing_def, SmoothForm.degreeOneEquiv_apply_apply_vec,
     SmoothForm.degreeOneEquiv_apply_apply_vec]
 
@@ -87,7 +87,7 @@ theorem courantPairing_symm (e₁ e₂ : GeneralizedTangentSection I M) :
 
 /-- Diagonal evaluation `⟨e, e⟩(x) = 2 * α_x(X(x))` of `courantPairing`. -/
 theorem courantPairing_self_apply (e : GeneralizedTangentSection I M) (x : M) :
-    courantPairing e e x = 2 * e.2.1 x ![e.1 x] := by rw [courantPairing_apply, two_mul]
+    courantPairing e e x = 2 * e.2.val x ![e.1 x] := by rw [courantPairing_apply, two_mul]
 
 /-- Generalized anchor `pr₁ : Γ(𝕋M) →ₗ[C^∞(M, ℝ)] 𝔛(M)` projecting onto the vector-field slot. -/
 def courantAnchor :
@@ -160,12 +160,12 @@ def bFieldGaugeEquiv (B : SmoothForm I M ℝ 2) :
   ext x
   rw [courantPairing_apply, courantPairing_apply, bFieldGauge_fst, bFieldGauge_fst,
     bFieldGauge_snd, bFieldGauge_snd, SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm,
-    Pi.add_apply, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.add_apply, SmoothForm.interior_apply, SmoothForm.interior_apply]
-  have hswap : B.1 x ![e₂.1 x, e₁.1 x] = -B.1 x ![e₁.1 x, e₂.1 x] := by
-    simpa using (B.1 x).map_swap ![e₁.1 x, e₂.1 x] Fin.zero_ne_one
-  change e₁.2.1 x ![e₂.1 x] + B.1 x ![e₁.1 x, e₂.1 x] +
-      (e₂.2.1 x ![e₁.1 x] + B.1 x ![e₂.1 x, e₁.1 x]) = _
+    Pi.add_apply, Pi.add_apply, add_apply, add_apply, SmoothForm.interior_apply,
+    SmoothForm.interior_apply]
+  have hswap : B.val x ![e₂.1 x, e₁.1 x] = -B.val x ![e₁.1 x, e₂.1 x] := by
+    simpa using (B.val x).map_swap ![e₁.1 x, e₂.1 x] Fin.zero_ne_one
+  change e₁.2.val x ![e₂.1 x] + B.val x ![e₁.1 x, e₂.1 x] +
+      (e₂.2.val x ![e₁.1 x] + B.val x ![e₂.1 x, e₁.1 x]) = _
   rw [hswap]; ring
 
 /-- `B`-field gauge transformations preserve the generalized anchor `courantAnchor`. -/
@@ -202,7 +202,7 @@ def IsCourantIsotropic (L : Submodule C^∞⟮I, M; ℝ⟯ (GeneralizedTangentSe
 /-- Every isotropic generalized-tangent section satisfies `α_x(X(x)) = 0` pointwise. -/
 theorem IsCourantIsotropic.apply_self_eq_zero
     {L : Submodule C^∞⟮I, M; ℝ⟯ (GeneralizedTangentSection I M)} (hL : IsCourantIsotropic L)
-    {e : GeneralizedTangentSection I M} (he : e ∈ L) (x : M) : e.2.1 x ![e.1 x] = 0 := by
+    {e : GeneralizedTangentSection I M} (he : e ∈ L) (x : M) : e.2.val x ![e.1 x] = 0 := by
   have hx := congrArg (· x) (hL he he)
   rw [courantPairing_self_apply, ContMDiffMap.coe_zero, Pi.zero_apply] at hx; linarith
 
@@ -255,7 +255,7 @@ theorem courantDiffLift_mul (f g : C^∞⟮I, M; ℝ⟯) : courantDiffLift (I :=
     courantPairing e (courantDiffLift f) = vectorFieldDerivation (courantAnchor e) f := by
   ext x
   rw [courantPairing_apply, courantDiffLift_fst, courantDiffLift_snd, ContMDiffSection.coe_zero,
-    Pi.zero_apply, (e.2.1 x).map_coord_zero 0 (by simp), zero_add,
+    Pi.zero_apply, (e.2.val x).map_coord_zero 0 (by simp), zero_add,
     ← SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.degreeOneEquiv_mextDeriv_ofFunction,
     ContMDiffSection.vectorFieldDerivation_apply_apply, courantAnchor_apply]
 

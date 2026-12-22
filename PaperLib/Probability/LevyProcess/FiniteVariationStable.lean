@@ -68,6 +68,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1016/j.spa.2006.10.003`.
 - W. E. Pruitt, *The growth of random walks and Lévy processes*, Ann. Probab. **9** (1981),
   948–956, `doi:10.1214/aop/1176994266`.
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -621,10 +623,10 @@ theorem isCadlagOnIcc_comp_mul_nonneg {f : ℝ → ℝ}
   rcases eq_or_lt_of_le hc with rfl | hcp
   · convert isCadlagOnIcc_const (f 0) using 1
     ext t; simp
-  · let φ : I → ℝ≥0 := fun t ↦ ⟨c * (t : ℝ), mul_nonneg hc t.2.1⟩
-    have hφ_cont : Continuous φ := (continuous_const.mul continuous_subtype_val).subtype_mk _
+  · let φ : I → ℝ≥0 := fun t ↦ ⟨c * (t : ℝ), mul_nonneg hc t.property.1⟩
+    have hφ_cont : Continuous φ := (continuous_const.mul continuous_subtypeVal).nnRealMk _
     have hφ_strict : StrictMono φ := fun s t hst ↦
-      Subtype.coe_lt_coe.mp (mul_lt_mul_of_pos_left hst hcp)
+      NNReal.coe_lt_coe.mp (mul_lt_mul_of_pos_left hst hcp)
     refine ⟨fun t _ ↦ (hf.isRightContinuous (φ t)).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within φ
           ((hφ_cont.tendsto t).mono_left nhdsWithin_le_nhds)

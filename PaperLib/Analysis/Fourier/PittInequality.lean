@@ -47,6 +47,11 @@ inequality (`TauCeti.MeasureTheory.Integral.MinkowskiIntegral`).
   `r₂ = m ∈ (1, 2]`, `r₁ = m / (m - 1)`, `s₁ = s₂ = s` for all integrable `f : E → ℂ`.
 * `MeasureTheory.pitt_inequality_gaussian_witness`,
   `MeasureTheory.not_pitt_inequality_borderline`: non-vacuity and borderline sharpness witnesses.
+
+## References
+
+* Khaldi Said, *Pitt inequality for the linear structurally damped $\sigma$-evolution
+  equations*, arXiv:2106.12342 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +546,7 @@ theorem exists_pitt_inequality_const_of_le_two (hd : 1 ≤ Module.finrank ℝ E)
           ((hf.aestronglyMeasurable.measurable_mk.eNorm).pow_const r₂)
         have hrearr_pow : ∀ u : ℝ, 0 < u →
             volume.decreasingRearrangement (fun x ↦ ‖f x‖ₑ ^ r₂) u = f_star u ^ r₂ := fun u _ ↦
-          decreasingRearrangement_rpow_const (fun x ↦ ‖f x‖ₑ) hr₂_pos u
+          volume.decreasingRearrangement_rpow (fun x ↦ ‖f x‖ₑ) hr₂_pos u
         have hcongr_ae : volume.decreasingRearrangement
             (fun x ↦ ‖hf.aestronglyMeasurable.mk f x‖ₑ ^ r₂) =
             volume.decreasingRearrangement (fun x ↦ ‖f x‖ₑ ^ r₂) :=
@@ -621,7 +626,7 @@ theorem exists_pitt_inequality_const_of_le_two (hd : 1 ≤ Module.finrank ℝ E)
         have hrearr_fourier : ∀ t : ℝ, 0 < t →
             volume.decreasingRearrangement (fun ξ ↦ ‖𝓕 f ξ‖ₑ ^ r₁) t =
               volume.decreasingRearrangement (fun ξ ↦ ‖𝓕 f ξ‖ₑ) t ^ r₁ := fun t _ ↦
-          decreasingRearrangement_rpow_const (fun ξ ↦ ‖𝓕 f ξ‖ₑ) hr₁_pos t
+          volume.decreasingRearrangement_rpow (fun ξ ↦ ‖𝓕 f ξ‖ₑ) hr₁_pos t
         calc ∫⁻ ξ : E, ‖‖ξ‖ ^ (-s₁) • 𝓕 f ξ‖ₑ ^ r₁
             ≤ ∫⁻ ξ : E, ENNReal.ofReal (ω₀ ^ (r₁ * s₁ / d)) *
                 (volume (Metric.ball (0 : E) ‖ξ‖) ^ (-(r₁ * s₁ / d)) * ‖𝓕 f ξ‖ₑ ^ r₁) :=
@@ -822,7 +827,7 @@ theorem pitt_inequality_gaussian_witness :
       eLpNorm (𝓕 (f : ℝ → ℂ)) 2 volume = eLpNorm (f : ℝ → ℂ) 2 volume := by
   let g : 𝓢(ℝ, ℂ) := SchwartzMap.gaussian (b := (Real.pi : ℂ)) (by simpa using Real.pi_pos)
   refine ⟨g, ?_, ?_⟩
-  · have hplanch := g.integrable.eLpNorm_fourier_two_eq (g.memLp 2 volume)
+  · have hplanch := g.integrable.eLpNorm_fourier_two_eq (g.memLp 2 (by norm_num) volume)
     rw [hplanch, pos_iff_ne_zero]
     intro hzero
     have hae : (g : ℝ → ℂ) =ᵐ[volume] 0 :=
@@ -831,7 +836,7 @@ theorem pitt_inequality_gaussian_witness :
       (g.continuous.ae_eq_iff_eq volume continuous_const).mp hae
     have h0 := congrFun heq 0
     simp [g, SchwartzMap.gaussian_apply] at h0
-  · exact g.integrable.eLpNorm_fourier_two_eq (g.memLp 2 volume)
+  · exact g.integrable.eLpNorm_fourier_two_eq (g.memLp 2 (by norm_num) volume)
 
 /-- **Borderline sharpness witness on `ℝ`**: at the critical threshold `r₁ * s₁ = d` (`d = 1`,
 `r₁ = r₂ = 2`, `s₁ = s₂ = 1 / 2`), Pitt's inequality fails on Schwartz space because
@@ -845,11 +850,12 @@ theorem not_pitt_inequality_borderline :
   have hfg := hbound g
   have hrhs_lt : eLpNorm (fun x : ℝ ↦ ‖x‖ ^ (1 / 2 : ℝ) • (g : ℝ → ℂ) x) 2 volume < ⊤ := by
     have hmul : MemLp (fun x : ℝ ↦ ‖x‖ ^ (1 / 2 : ℝ) • (g : ℝ → ℂ) x) 2 volume := by
-      have h0 : MemLp (fun x : ℝ ↦ ‖(g : ℝ → ℂ) x‖) 2 volume := (g.memLp 2 volume).norm
+      have h0 : MemLp (fun x : ℝ ↦ ‖(g : ℝ → ℂ) x‖) 2 volume :=
+        (g.memLp 2 (by norm_num) volume).norm
       have h1 : MemLp
           (fun x : ℝ ↦ ‖((SchwartzMap.smulLeftCLM ℂ Complex.ofRealCLM g) : ℝ → ℂ) x‖)
           2 volume :=
-        ((SchwartzMap.smulLeftCLM ℂ Complex.ofRealCLM g).memLp 2 volume).norm
+        ((SchwartzMap.smulLeftCLM ℂ Complex.ofRealCLM g).memLp 2 (by norm_num) volume).norm
       refine (h0.add h1).mono'
         (((measurable_norm.pow_const (1 / 2 : ℝ)).smul
           g.continuous.measurable).aestronglyMeasurable)

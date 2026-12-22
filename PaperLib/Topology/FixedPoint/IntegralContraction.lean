@@ -44,6 +44,12 @@ boundary $k = 1$ witnesses.
   `isPositiveIntegralKernel_two_mul_id`, `isBranciariContraction_two_mul_id_half`,
   `not_exists_fixedPt_add_one`: separating discontinuous witness, non-constant linear kernel, and
   sharpness at $k = 1$.
+
+## References
+
+* S. Moradi, *Fixed-Point Theorem For Mappings Satisfying a General Contractive Condition Of
+  Integral Type Depended an Another Function*, arXiv:0903.1574 (2009) (source licensed under CC
+  BY 3.0).
 -/
 
 public section

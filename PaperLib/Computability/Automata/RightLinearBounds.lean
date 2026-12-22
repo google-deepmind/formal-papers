@@ -61,6 +61,8 @@ finite-language constructions, and small-resource classifications under standard
   Sci. (MFCS 1973), High Tatras, 71–83.
 * G. Rozenberg and A. Salomaa (eds.), *Handbook of Formal Languages*, Vol. 1, Springer (1997),
   doi:10.1007/978-3-642-59136-5.
+* Bianca Truthe, *Merging two Hierarchies of Internal Contextual Grammars with Subregular
+  Selection*, arXiv:2309.08724 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -288,14 +290,14 @@ theorem HasRightLinearRuleBound.card_words_of_length_le {n : ℕ} (hn : 2 ≤ n)
   classical
   by_cases hSemp : S = ∅
   · subst hSemp; simp
-  obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hSemp
+  obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hSemp
   obtain ⟨G, hcard, rfl⟩ := h
   let Rt := G.rules.filter fun r ↦ r.rhs = none
   let Rpos := G.rules.filter fun r ↦ r.rhs ≠ none ∧ r.prefixWord ≠ []
   have hdecomp : ∀ (A : G.NT) (w : List T), G.Generates A w →
       ∃ (es : List { r // r ∈ Rpos }) (rt : { r // r ∈ Rt }),
         es.length ≤ w.length ∧
-        w = (es.map fun e ↦ e.1.prefixWord).flatten ++ rt.1.prefixWord := by
+        w = (es.map fun e ↦ e.val.prefixWord).flatten ++ rt.val.prefixWord := by
     intro A w hg
     induction hg with
     | @term A w hr =>
@@ -312,7 +314,7 @@ theorem HasRightLinearRuleBound.card_words_of_length_le {n : ℕ} (hn : 2 ≤ n)
           omega
         · simp [List.append_assoc]
   obtain ⟨_, rt₀, _, _⟩ := hdecomp G.initial w₀ ((G.mem_language_iff w₀).mp (hS w₀ hw₀).1)
-  have hRt_pos : 1 ≤ Rt.card := Finset.card_pos.mpr ⟨rt₀.1, rt₀.2⟩
+  have hRt_pos : 1 ≤ Rt.card := Finset.card_pos.mpr ⟨rt₀.val, rt₀.property⟩
   have hdisj : Disjoint Rpos Rt := Finset.disjoint_left.mpr fun r hr₁ hr₂ ↦
     (Finset.mem_filter.mp hr₁).2.1 (Finset.mem_filter.mp hr₂).2
   have hsum_card : Rpos.card + Rt.card ≤ n :=
@@ -323,7 +325,7 @@ theorem HasRightLinearRuleBound.card_words_of_length_le {n : ℕ} (hn : 2 ≤ n)
   have hRt_le : Rt.card ≤ n := (Finset.card_filter_le _ _).trans hcard
   let Code := Σ t : Fin (K + 1), (Fin t.val → { r // r ∈ Rpos }) × { r // r ∈ Rt }
   let decode : Code → List T := fun ⟨_, f, rt⟩ ↦
-    ((List.ofFn f).map fun e ↦ e.1.prefixWord).flatten ++ rt.1.prefixWord
+    ((List.ofFn f).map fun e ↦ e.val.prefixWord).flatten ++ rt.val.prefixWord
   have hsub : S ⊆ Finset.univ.image decode := by
     intro w hw
     obtain ⟨hwL, hwK⟩ := hS w hw
@@ -442,7 +444,7 @@ private lemma card_image_attach_filter_le {α β : Type*} [DecidableEq β]
   Finset.card_image_le.trans ((Finset.card_attach).le.trans (Finset.card_filter_le _ _))
 
 private def liftRule {T N : Type*} {A : N} (r : RightLinearRule T { X : N // X ≠ A }) :
-    RightLinearRule T N := ⟨r.lhs.1, r.prefixWord, r.rhs.map Subtype.val⟩
+    RightLinearRule T N := ⟨r.lhs.val, r.prefixWord, r.rhs.map Subtype.val⟩
 
 private lemma elim_dead_nonterminal (G : RightLinearGrammar T) {A : G.NT}
     (hA : A ≠ G.initial) (hdead : ∀ w, ¬ G.Generates A w) :
@@ -452,10 +454,11 @@ private lemma elim_dead_nonterminal (G : RightLinearGrammar T) {A : G.NT}
   let S := G.rules.filter (fun r ↦ r.lhs ≠ A ∧ r.rhs ≠ some A)
   let proj : { r : RightLinearRule T G.NT // r ∈ S } →
       RightLinearRule T { X : G.NT // X ≠ A } :=
-    fun r ↦ ⟨⟨r.1.lhs, (Finset.mem_filter.mp r.2).2.1⟩, r.1.prefixWord, match h : r.1.rhs with
+    fun r ↦ ⟨⟨r.val.lhs,
+        (Finset.mem_filter.mp r.property).2.1⟩, r.val.prefixWord, match h : r.val.rhs with
       | none => none
       | some B =>
-        some ⟨B, fun hBA ↦ (Finset.mem_filter.mp r.2).2.2 (h.trans (congrArg some hBA))⟩⟩
+        some ⟨B, fun hBA ↦ (Finset.mem_filter.mp r.property).2.2 (h.trans (congrArg some hBA))⟩⟩
   let G' : RightLinearGrammar T :=
     ⟨{ X : G.NT // X ≠ A }, inferInstance, ⟨G.initial, hA.symm⟩, S.attach.image proj⟩
   have hmem_lift : ∀ r' ∈ G'.rules, liftRule r' ∈ G.rules := by
@@ -466,7 +469,7 @@ private lemma elim_dead_nonterminal (G : RightLinearGrammar T) {A : G.NT}
   ext w; simp only [RightLinearGrammar.mem_language_iff]
   constructor
   · intro hg
-    have hgen : ∀ (X' : G'.NT) (w : List T), G'.Generates X' w → G.Generates X'.1 w := by
+    have hgen : ∀ (X' : G'.NT) (w : List T), G'.Generates X' w → G.Generates X'.val w := by
       intro X' w hg'; induction hg' with
       | @term X' w hr => exact RightLinearGrammar.Generates.term (hmem_lift _ hr)
       | @nonterm X' Y' p w hr _ ih =>
@@ -508,18 +511,18 @@ private lemma elim_unique_nonterminal (G : RightLinearGrammar T) {A : G.NT}
   let substRule : { r : RightLinearRule T G.NT // r ∈ S } →
       RightLinearRule T { X : G.NT // X ≠ A } :=
     fun r ↦
-      let lhs' : { X : G.NT // X ≠ A } := ⟨r.1.lhs, (Finset.mem_filter.mp r.2).2⟩
-      match r.1.rhs with
-      | none => ⟨lhs', r.1.prefixWord, none⟩
+      let lhs' : { X : G.NT // X ≠ A } := ⟨r.val.lhs, (Finset.mem_filter.mp r.property).2⟩
+      match r.val.rhs with
+      | none => ⟨lhs', r.val.prefixWord, none⟩
       | some Y =>
-        if hY : Y = A then ⟨lhs', r.1.prefixWord ++ p₀, target⟩
-        else ⟨lhs', r.1.prefixWord, some ⟨Y, hY⟩⟩
+        if hY : Y = A then ⟨lhs', r.val.prefixWord ++ p₀, target⟩
+        else ⟨lhs', r.val.prefixWord, some ⟨Y, hY⟩⟩
   let G' : RightLinearGrammar T :=
     ⟨{ X : G.NT // X ≠ A }, inferInstance, ⟨G.initial, hA.symm⟩, S.attach.image substRule⟩
   have hrule_sound : ∀ r' ∈ G'.rules,
-      (r'.rhs = none → G.Generates r'.lhs.1 r'.prefixWord) ∧
-      (∀ Y' v, r'.rhs = some Y' → G.Generates Y'.1 v →
-        G.Generates r'.lhs.1 (r'.prefixWord ++ v)) := by
+      (r'.rhs = none → G.Generates r'.lhs.val r'.prefixWord) ∧
+      (∀ Y' v, r'.rhs = some Y' → G.Generates Y'.val v →
+        G.Generates r'.lhs.val (r'.prefixWord ++ v)) := by
     intro r' hr'
     obtain ⟨⟨⟨lhs, pref, rhs⟩, hrS⟩, _, rfl⟩ := Finset.mem_image.mp hr'
     have hrG : ⟨lhs, pref, rhs⟩ ∈ G.rules := (Finset.mem_filter.mp hrS).1
@@ -538,7 +541,7 @@ private lemma elim_unique_nonterminal (G : RightLinearGrammar T) {A : G.NT}
           refine ⟨fun hbad ↦ ?_, fun Y' v hsome hv ↦ ?_⟩
           · simp only [substRule, ↓reduceDIte, target] at hbad; cases hbad
           · simp only [substRule, ↓reduceDIte, target, Option.some.injEq] at hsome
-            have hCY : C = Y'.1 := congrArg Subtype.val hsome
+            have hCY : C = Y'.val := congrArg Subtype.val hsome
             simp only [substRule, ↓reduceDIte]
             rw [List.append_assoc]
             exact RightLinearGrammar.Generates.nonterm hrG
@@ -546,14 +549,14 @@ private lemma elim_unique_nonterminal (G : RightLinearGrammar T) {A : G.NT}
       · refine ⟨fun hbad ↦ ?_, fun Y' v hsome hv ↦ ?_⟩
         · simp only [substRule] at hbad; rw [dite_eq_right hYA] at hbad; cases hbad
         · simp only [substRule] at hsome; rw [dite_eq_right hYA] at hsome
-          have hYY' : Y = Y'.1 := congrArg Subtype.val (Option.some.inj hsome)
+          have hYY' : Y = Y'.val := congrArg Subtype.val (Option.some.inj hsome)
           simp only [substRule]; rw [dite_eq_right hYA]
           exact RightLinearGrammar.Generates.nonterm hrG (hYY' ▸ hv)
   refine ⟨G', card_subtype_ne_lt A, card_image_attach_filter_le _ _ _, ?_⟩
   ext w; simp only [RightLinearGrammar.mem_language_iff]
   constructor
   · intro hg
-    have hgen : ∀ (X' : G'.NT) (w : List T), G'.Generates X' w → G.Generates X'.1 w := by
+    have hgen : ∀ (X' : G'.NT) (w : List T), G'.Generates X' w → G.Generates X'.val w := by
       intro X' w hg'
       induction hg' with
       | term hr => exact (hrule_sound _ hr).1 rfl

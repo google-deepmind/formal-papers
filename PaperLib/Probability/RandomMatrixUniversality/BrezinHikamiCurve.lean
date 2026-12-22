@@ -1201,24 +1201,24 @@ theorem bianeRePhi_end_sub_ge {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
 /-! ### Explicit staircase contour grid construction -/
 
 private def bianeXGrid (E η₀ R : ℝ) (K : ℕ) (i : Fin (K + 3)) : ℝ :=
-  if i.1 = 0 then -R else if i.1 = K + 2 then R
-  else (E - η₀) + ((i.1 - 1 : ℕ) : ℝ) * (2 * η₀ / (K : ℝ))
+  if i.val = 0 then -R else if i.val = K + 2 then R
+  else (E - η₀) + ((i.val - 1 : ℕ) : ℝ) * (2 * η₀ / (K : ℝ))
 
 private lemma bianeXGrid_strictMono {E η₀ R : ℝ} {K : ℕ} (hη₀ : 0 < η₀) (hη₀_le : η₀ ≤ 1)
     (hR_E : |E| + 2 ≤ R) (hK : 0 < K) : StrictMono (bianeXGrid E η₀ R K) := by
   have hK_pos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK
   have hnegR : -R < E - η₀ := by linarith [(abs_le.mp (le_refl |E|)).1]
   have hposR : E + η₀ < R := by linarith [(abs_le.mp (le_refl |E|)).2]
-  intro i j hij; have hij' : i.1 < j.1 := hij
+  intro i j hij; have hij' : i.val < j.val := hij
   unfold bianeXGrid; split_ifs with hi0 hj0 hjM hjM' hiM hjM''
   all_goals try omega
   · linarith
-  · linarith [show 0 ≤ ((j.1 - 1 : ℕ) : ℝ) * (2 * η₀ / (K : ℝ)) by positivity]
-  · have hleK : ((i.1 - 1 : ℕ) : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : i.1 - 1 ≤ K)
+  · linarith [show 0 ≤ ((j.val - 1 : ℕ) : ℝ) * (2 * η₀ / (K : ℝ)) by positivity]
+  · have hleK : ((i.val - 1 : ℕ) : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : i.val - 1 ≤ K)
     linarith [(mul_le_mul_of_nonneg_right hleK (by positivity : 0 ≤ 2 * η₀ / (K : ℝ))).trans_eq
       (mul_div_cancel₀ _ hK_pos.ne')]
-  · have hlt : ((i.1 - 1 : ℕ) : ℝ) < ((j.1 - 1 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : i.1 - 1 < j.1 - 1)
+  · have hlt : ((i.val - 1 : ℕ) : ℝ) < ((j.val - 1 : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : i.val - 1 < j.val - 1)
     nlinarith [show 0 < 2 * η₀ / (K : ℝ) by positivity]
 
 private lemma biane_staircase_sep_and_phase {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
@@ -1282,41 +1282,41 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
       3 ≤ M ∧ xGrid 0 = -R ∧ xGrid (Fin.last M) = R ∧ StrictMono xGrid ∧
       (∀ (h1 : 1 < M + 1), xGrid ⟨1, h1⟩ = E - η₀) ∧
       (∀ (hM1 : M - 1 < M + 1), xGrid ⟨M - 1, hM1⟩ = E + η₀) ∧
-      (∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M →
+      (∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M →
         xGrid m.succ - xGrid m.castSucc ≤ δ / 36 ∧
         hOut m = bianeY a t (xGrid m.castSucc) + δ ∧
         hIn m = bianeY a t (xGrid m.castSucc) - δ ∧
         ∀ x ∈ Icc (xGrid m.castSucc) (xGrid m.succ),
           bianeY a t x + (3 / 4) * δ ≤ hOut m ∧ hOut m ≤ bianeY a t x + (5 / 4) * δ ∧
           bianeY a t x - (5 / 4) * δ ≤ hIn m ∧ hIn m ≤ bianeY a t x - (3 / 4) * δ) ∧
-      (∀ m : Fin M, m.1 = 0 →
+      (∀ m : Fin M, m.val = 0 →
         hOut m = bianeY a t (E - η₀) + δ ∧ hIn m = bianeY a t (E - η₀) - δ) ∧
-      (∀ m : Fin M, m.1 = M - 1 →
+      (∀ m : Fin M, m.val = M - 1 →
         hOut m = bianeY a t (E + η₀) + δ ∧ hIn m = bianeY a t (E + η₀) - δ) ∧
       (∀ m : Fin M, (ρ_lo / 2) * t ≤ hIn m ∧ hIn m < hOut m ∧ hOut m ≤ 2 * ρ_hi * t) ∧
-      (∀ m m' : Fin M, m'.1 = m.1 + 1 →
+      (∀ m m' : Fin M, m'.val = m.val + 1 →
         |hOut m' - hOut m| ≤ 9 * (xGrid m.succ - xGrid m.castSucc) ∧
         |hIn m' - hIn m| ≤ 9 * (xGrid m.succ - xGrid m.castSucc)) ∧
       (∀ m : Fin M, ∀ z : ℂ, z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) →
         |z.im| = hOut m → ∀ y : ℝ, |y| ≤ bianeY a t x₀ → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖) ∧
-      (∀ m m' : Fin M, m'.1 = m.1 + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
+      (∀ m m' : Fin M, m'.val = m.val + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
         |z.im| ∈ uIcc (hOut m) (hOut m') →
         ∀ y : ℝ, |y| ≤ bianeY a t x₀ → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖) ∧
       (∀ z : ℂ, |z.re| = R → |z.im| ≤ 2 * ρ_hi * t → ∀ y : ℝ, δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖) ∧
       (∀ m : Fin M, ∀ z : ℂ, z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) →
         |z.im| = hIn m → ∀ y : ℝ, bianeY a t x₀ ≤ |y| → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖) ∧
-      (∀ m m' : Fin M, m'.1 = m.1 + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
+      (∀ m m' : Fin M, m'.val = m.val + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
         |z.im| ∈ uIcc (hIn m) (hIn m') →
         ∀ y : ℝ, bianeY a t x₀ ≤ |y| → δ / 36 ≤ ‖z - (⟨x₀, y⟩ : ℂ)‖) ∧
-      (∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M → ∀ z : ℂ,
+      (∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M → ∀ z : ℂ,
         z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) → (|z.im| = hOut m ∨ |z.im| = hIn m) →
         (1 / (18 * t)) * (z.re - x₀) ^ 2 - (4 / t) * δ ^ 2 ≤
           bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩) ∧
-      (∀ m m' : Fin M, m'.1 = m.1 + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
+      (∀ m m' : Fin M, m'.val = m.val + 1 → ∀ z : ℂ, z.re = xGrid m'.castSucc →
         (|z.im| ∈ uIcc (hOut m) (hOut m') ∨ |z.im| ∈ uIcc (hIn m) (hIn m')) →
         (1 / (18 * t)) * (z.re - x₀) ^ 2 - (4 / t) * δ ^ 2 ≤
           bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩) ∧
-      (∀ m : Fin M, (m.1 = 0 ∨ m.1 = M - 1) → ∀ z : ℂ,
+      (∀ m : Fin M, (m.val = 0 ∨ m.val = M - 1) → ∀ z : ℂ,
         z.re ∈ Icc (xGrid m.castSucc) (xGrid m.succ) → (|z.im| = hOut m ∨ |z.im| = hIn m) →
         (z.re - E) ^ 2 / (4 * t) ≤ bianeRePhi a E t z - bianeRePhi a E t ⟨x₀, bianeY a t x₀⟩) ∧
       (∀ z : ℂ, |z.re| = R → |z.im| ≤ 2 * ρ_hi * t →
@@ -1339,7 +1339,7 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     rw [mul_div_cancel₀ _ hδ_pos.ne'] at h1; rw [div_le_iff₀ hK_pos]; linarith
   let M : ℕ := K + 2
   let xGrid : Fin (M + 1) → ℝ := bianeXGrid E η₀ R K
-  let anchor : Fin M → ℝ := fun m ↦ if m.1 = 0 then E - η₀ else xGrid m.castSucc
+  let anchor : Fin M → ℝ := fun m ↦ if m.val = 0 then E - η₀ else xGrid m.castSucc
   let hOut : Fin M → ℝ := fun m ↦ bianeY a t (anchor m) + δ
   let hIn : Fin M → ℝ := fun m ↦ bianeY a t (anchor m) - δ
   have hx0_eq : xGrid 0 = -R := by simp [xGrid, bianeXGrid]
@@ -1350,35 +1350,35 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
       ↓reduceIte, show M - 1 - 1 = K by omega]
     field_simp [hK_pos.ne']; ring
   have hstrict : StrictMono xGrid := bianeXGrid_strictMono hη₀ hη₀_le hR_E (Nat.succ_pos _)
-  have hx_int : ∀ i : Fin (M + 1), 1 ≤ i.1 → i.1 ≤ M - 1 → xGrid i ∈ Icc (E - η₀) (E + η₀) :=
+  have hx_int : ∀ i : Fin (M + 1), 1 ≤ i.val → i.val ≤ M - 1 → xGrid i ∈ Icc (E - η₀) (E + η₀) :=
     fun i hi1 hi2 ↦
       ⟨hx1_eq (by omega) ▸ hstrict.monotone (Fin.mk_le_mk.mpr hi1 : ⟨1, by omega⟩ ≤ i),
        hxM1_eq (by omega) ▸ hstrict.monotone (Fin.mk_le_mk.mpr hi2 : i ≤ ⟨M - 1, by omega⟩)⟩
-  have hx_cast : ∀ m : Fin M, 1 ≤ m.1 → xGrid m.castSucc ∈ Icc (E - η₀) (E + η₀) := fun m hm ↦
+  have hx_cast : ∀ m : Fin M, 1 ≤ m.val → xGrid m.castSucc ∈ Icc (E - η₀) (E + η₀) := fun m hm ↦
     hx_int m.castSucc (by simp only [Fin.val_castSucc]; omega)
       (by simp only [Fin.val_castSucc]; omega)
-  have hx_succ : ∀ m : Fin M, m.1 + 1 < M → xGrid m.succ ∈ Icc (E - η₀) (E + η₀) := fun m hm ↦
+  have hx_succ : ∀ m : Fin M, m.val + 1 < M → xGrid m.succ ∈ Icc (E - η₀) (E + η₀) := fun m hm ↦
     hx_int m.succ (by simp only [Fin.val_succ]; omega) (by simp only [Fin.val_succ]; omega)
-  have hslab_icc : ∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M →
+  have hslab_icc : ∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M →
       ∀ x ∈ Icc (xGrid m.castSucc) (xGrid m.succ), x ∈ Icc (E - η₀) (E + η₀) :=
     fun m hm1 hm2 _ hx ↦ ⟨le_trans (hx_cast m hm1).1 hx.1, le_trans hx.2 (hx_succ m hm2).2⟩
-  have hanc_pos : ∀ m : Fin M, m.1 ≠ 0 → anchor m = xGrid m.castSucc := fun m h ↦ by
+  have hanc_pos : ∀ m : Fin M, m.val ≠ 0 → anchor m = xGrid m.castSucc := fun m h ↦ by
     simp only [anchor, h, ↓reduceIte]
   have hanchor_mem : ∀ m : Fin M, anchor m ∈ Icc (E - η₀) (E + η₀) := fun m ↦ by
-    by_cases hm0 : m.1 = 0
+    by_cases hm0 : m.val = 0
     · simp only [anchor, hm0, ↓reduceIte]; exact ⟨le_rfl, by linarith⟩
     · rw [hanc_pos m hm0]; exact hx_cast m (by omega)
-  have hstep_eq : ∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M →
+  have hstep_eq : ∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M →
       xGrid m.succ - xGrid m.castSucc = 2 * η₀ / (K : ℝ) := fun m hm1 hm2 ↦ by
-    simp only [xGrid, bianeXGrid, show m.succ.1 ≠ 0 by simp only [Fin.val_succ]; omega,
-      show m.succ.1 ≠ K + 2 by simp only [Fin.val_succ]; omega,
-      show m.castSucc.1 ≠ 0 by simp only [Fin.val_castSucc]; omega,
-      show m.castSucc.1 ≠ K + 2 by simp only [Fin.val_castSucc]; omega, ↓reduceIte]
-    have hnat : ((m.succ.1 - 1 : ℕ) : ℝ) = ((m.castSucc.1 - 1 : ℕ) : ℝ) + 1 := by
+    simp only [xGrid, bianeXGrid, show m.succ.val ≠ 0 by simp only [Fin.val_succ]; omega,
+      show m.succ.val ≠ K + 2 by simp only [Fin.val_succ]; omega,
+      show m.castSucc.val ≠ 0 by simp only [Fin.val_castSucc]; omega,
+      show m.castSucc.val ≠ K + 2 by simp only [Fin.val_castSucc]; omega, ↓reduceIte]
+    have hnat : ((m.succ.val - 1 : ℕ) : ℝ) = ((m.castSucc.val - 1 : ℕ) : ℝ) + 1 := by
       simp only [Fin.val_succ, Fin.val_castSucc]
-      exact_mod_cast (by omega : m.1 + 1 - 1 = m.1 - 1 + 1)
+      exact_mod_cast (by omega : m.val + 1 - 1 = m.val - 1 + 1)
     rw [hnat]; ring
-  have hband_int : ∀ m : Fin M, 1 ≤ m.1 → m.1 + 1 < M →
+  have hband_int : ∀ m : Fin M, 1 ≤ m.val → m.val + 1 < M →
       ∀ x ∈ Icc (xGrid m.castSucc) (xGrid m.succ),
         bianeY a t x + (3 / 4) * δ ≤ hOut m ∧ hOut m ≤ bianeY a t x + (5 / 4) * δ ∧
         bianeY a t x - (5 / 4) * δ ≤ hIn m ∧ hIn m ≤ bianeY a t x - (3 / 4) * δ := by
@@ -1392,14 +1392,14 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     dsimp only [hOut, hIn]; rw [hanc_pos m (by omega)]
     exact ⟨by linarith [(abs_le.mp hdy).1], by linarith [(abs_le.mp hdy).2],
       by linarith [(abs_le.mp hdy).1], by linarith [(abs_le.mp hdy).2]⟩
-  have hjump : ∀ m m' : Fin M, m'.1 = m.1 + 1 →
+  have hjump : ∀ m m' : Fin M, m'.val = m.val + 1 →
       |hOut m' - hOut m| ≤ 9 * (xGrid m.succ - xGrid m.castSucc) ∧
       |hIn m' - hIn m| ≤ 9 * (xGrid m.succ - xGrid m.castSucc) := fun m m' hmm' ↦ by
     have hdx_nonneg : 0 ≤ xGrid m.succ - xGrid m.castSucc :=
       sub_nonneg.mpr (hstrict.monotone (by simp [Fin.le_def]))
     have hanc' : anchor m' = xGrid m.succ := by
       rw [hanc_pos m' (by omega)]; congr 1; ext; simp [hmm']
-    by_cases hm0 : m.1 = 0
+    by_cases hm0 : m.val = 0
     · have hanc : anchor m = E - η₀ := by simp only [anchor, hm0, ↓reduceIte]
       have hxm1 : xGrid m.succ = E - η₀ := by
         rw [show m.succ = ⟨1, by omega⟩ by ext; simp [hm0], hx1_eq]
@@ -1410,14 +1410,14 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
       rw [abs_of_nonneg hdx_nonneg] at hlip
       dsimp only [hOut, hIn]; rw [hanc', hanc_pos m hm0]
       simp only [add_sub_add_right_eq_sub, sub_sub_sub_cancel_right]; exact ⟨hlip, hlip⟩
-  have hstep_band : ∀ m m' : Fin M, m'.1 = m.1 + 1 →
+  have hstep_band : ∀ m m' : Fin M, m'.val = m.val + 1 →
       (∀ u ∈ uIcc (hOut m) (hOut m'), bianeY a t (xGrid m'.castSucc) + (3 / 4) * δ ≤ u ∧
         u ≤ bianeY a t (xGrid m'.castSucc) + (5 / 4) * δ) ∧
       (∀ u ∈ uIcc (hIn m) (hIn m'), bianeY a t (xGrid m'.castSucc) - (5 / 4) * δ ≤ u ∧
         u ≤ bianeY a t (xGrid m'.castSucc) - (3 / 4) * δ) := fun m m' hmm' ↦ by
     have hanc' := hanc_pos m' (by omega)
     have hdiff_le : |bianeY a t (anchor m) - bianeY a t (xGrid m'.castSucc)| ≤ δ / 4 := by
-      by_cases hm0 : m.1 = 0
+      by_cases hm0 : m.val = 0
       · simp only [anchor, hm0, ↓reduceIte]
         rw [show m'.castSucc = ⟨1, by omega⟩ by ext; simp [hmm', hm0], hx1_eq,
           sub_self, abs_zero]; positivity
@@ -1444,7 +1444,7 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     dsimp only [hIn, hOut]
     exact ⟨by linarith [hym.1], by linarith,
       by linarith [hym.2, mul_le_mul_of_nonneg_right hρ_le ht.le]⟩
-  have hwing_x : ∀ m : Fin M, (m.1 = 0 ∨ m.1 = M - 1) →
+  have hwing_x : ∀ m : Fin M, (m.val = 0 ∨ m.val = M - 1) →
       ∀ x ∈ Icc (xGrid m.castSucc) (xGrid m.succ), x ∈ Icc (-R) R ∧ η₀ ≤ |x - E| := by
     intro m hm x hx
     refine ⟨⟨le_trans (hx0_eq ▸ hstrict.monotone (Fin.zero_le m.castSucc)) hx.1,
@@ -1465,14 +1465,14 @@ theorem exists_biane_staircase_grids {N : ℕ} (hN : 0 < N) (a : Fin N → ℝ)
     have hanc : anchor m = E + η₀ := by
       rw [hanc_pos m (by omega), show m.castSucc = ⟨M - 1, by omega⟩ by ext; simp [hmM], hxM1_eq]
     exact ⟨by dsimp only [hOut]; rw [hanc], by dsimp only [hIn]; rw [hanc]⟩
-  · exact fun m z hz hzim y hy ↦ if hw : m.1 = 0 ∨ m.1 = M - 1 then
+  · exact fun m z hz hzim y hy ↦ if hw : m.val = 0 ∨ m.val = M - 1 then
       hsep_wing z (hwing_x m hw z.re hz).2 y else
       hsep_int z (hslab_icc m (by omega) (by omega) z.re hz) y
         (.inl ⟨hzim ▸ (hband_int m (by omega) (by omega) z.re hz).1, hy⟩)
   · exact fun m m' hmm' z hzre hzim y hy ↦ hsep_int z (hzre ▸ hx_cast m' (by omega)) y
       (.inl ⟨hzre ▸ ((hstep_band m m' hmm').1 |z.im| hzim).1, hy⟩)
   · exact fun z hzR _ y ↦ hsep_wing z (by linarith [abs_sub_abs_le_abs_sub z.re E]) y
-  · exact fun m z hz hzim y hy ↦ if hw : m.1 = 0 ∨ m.1 = M - 1 then
+  · exact fun m z hz hzim y hy ↦ if hw : m.val = 0 ∨ m.val = M - 1 then
       hsep_wing z (hwing_x m hw z.re hz).2 y else
       hsep_int z (hslab_icc m (by omega) (by omega) z.re hz) y
         (.inr ⟨hzim ▸ (hband_int m (by omega) (by omega) z.re hz).2.2.2, hy⟩)

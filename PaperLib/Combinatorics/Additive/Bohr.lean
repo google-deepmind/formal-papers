@@ -51,6 +51,11 @@ This module develops discrete Fourier analysis on finite abelian groups for addi
 - `AddChar.bogolyubovSpectrum`, `AddChar.bogolyubov_card_add_one_le`,
   `AddChar.bogolyubov_card_lt`, `AddChar.bogolyubov_bohrFinset_subset_add_sub_add`,
   `AddChar.bogolyubov`
+
+## References
+
+* James A. Davis, Sophie Huczynska, Laura Johnson, John Polhill, *Denniston partial difference
+  sets exist in the odd prime case*, arXiv:2311.00512 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -605,7 +610,7 @@ theorem card_le_four_pow_mul_card_bohrFinset_sqrt_two (Γ : Finset (AddChar G �
     Fintype.card G ≤ 4 ^ #Γ * #(bohrFinset Γ (Real.sqrt 2)) := by
   classical
   let q : ℂ → Bool × Bool := fun z ↦ (decide (0 ≤ z.re), decide (0 ≤ z.im))
-  let Q : G → (Γ → Bool × Bool) := fun x ψ ↦ q (ψ.1 x)
+  let Q : G → (Γ → Bool × Bool) := fun x ψ ↦ q (ψ.val x)
   have hcard : Fintype.card (Γ → Bool × Bool) = 4 ^ #Γ := by simp
   rw [← hcard]
   refine card_le_card_mul_bohrFinset_of_sig Γ (Real.sqrt 2) Q ?_
@@ -642,8 +647,8 @@ private lemma abs_sub_le_of_gridBin_eq {K : ℕ} (hK : 0 < K) {t₁ t₂ : ℝ}
     (heq : gridBin K hK t₁ = gridBin K hK t₂) :
     |t₁ - t₂| ≤ 2 / (K : ℝ) := by
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
-  set i := (gridBin K hK t₁).1
-  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (gridBin K hK t).1 = i →
+  set i := (gridBin K hK t₁).val
+  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (gridBin K hK t).val = i →
       (i : ℝ) ≤ (t + 1) * K / 2 ∧ (t + 1) * K / 2 ≤ (i : ℝ) + 1 := by
     intro t ht hti
     have hnn : 0 ≤ (t + 1) * K / 2 := by
@@ -691,7 +696,7 @@ theorem card_le_grid_pow_mul_card_bohrFinset {Γ : Finset (AddChar G ℂ)} {ρ :
     have := (div_le_iff₀ hρ).mp hK_ge
     linarith
   let c : ℂ → Fin K × Fin K := fun z ↦ (gridBin K hK z.re, gridBin K hK z.im)
-  let C : G → (Γ → Fin K × Fin K) := fun x ψ ↦ c (ψ.1 x)
+  let C : G → (Γ → Fin K × Fin K) := fun x ψ ↦ c (ψ.val x)
   have hcard : Fintype.card (Γ → Fin K × Fin K) = K ^ (2 * #Γ) := by
     simp [pow_mul, sq]
   rw [← hcard]

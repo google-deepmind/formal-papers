@@ -19,7 +19,7 @@ import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
-import Mathlib.Topology.MetricSpace.HausdorffAlexandroff
+import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.Order.Monotone
 
 /-!
@@ -58,6 +58,11 @@ $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ (`[RCLike 𝕜]`) under standard Lea
 - `ContinuousLinearMap.exists_isEmbedding_Icc_of_separableSpace`
 - `ContinuousLinearMap.exists_isClosedEmbedding_Icc_of_separableSpace`
 - `ContinuousMap.exists_closedSubmodule_linearIsometryEquiv_Icc_of_separableSpace`
+
+## References
+
+* Manuel González, Margot Salas-Brown, *Two classes of operators related to the perturbation
+  classes problem*, arXiv:2302.04506 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,8 @@ private noncomputable def unitBallDenseSeq (E : Type*) [NormedAddCommGroup E]
 private lemma unitBallDenseSeq_norm_le {E : Type*} [NormedAddCommGroup E]
     [SeparableSpace E] (n : ℕ) : ‖unitBallDenseSeq E n‖ ≤ 1 := by
   let _ : Nonempty (Metric.closedBall (0 : E) 1) := ⟨⟨0, by simp⟩⟩
-  exact mem_closedBall_zero_iff.mp (TopologicalSpace.denseSeq (Metric.closedBall (0 : E) 1) n).2
+  exact mem_closedBall_zero_iff.mp (TopologicalSpace.denseSeq (Metric.closedBall
+    (0 : E) 1) n).property
 
 private lemma exists_unitBallDenseSeq_norm_sub_lt {E : Type*} [NormedAddCommGroup E]
     [SeparableSpace E] {z : E} (hz : ‖z‖ ≤ 1) {r : ℝ} (hr : 0 < r) :
@@ -118,13 +124,13 @@ private noncomputable def unitBallSumCLM (𝕜 E : Type*) [NormedField 𝕜]
         have hadd : (fun n : ℕ ↦ (a + b) n • unitBallDenseSeq E n) =
             fun n ↦ a n • unitBallDenseSeq E n + b n • unitBallDenseSeq E n := by
           ext n
-          rw [lp.coeFn_add, Pi.add_apply, add_smul]
+          rw [FunLike.coe_add, Pi.add_apply, add_smul]
         rw [hadd, (summable_smul_unitBallDenseSeq a).tsum_add (summable_smul_unitBallDenseSeq b)]
       map_smul' := fun c a ↦ by
         have hsmul : (fun n : ℕ ↦ (c • a) n • unitBallDenseSeq E n) =
             fun n ↦ c • (a n • unitBallDenseSeq E n) := by
           ext n
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
         rw [hsmul, (summable_smul_unitBallDenseSeq a).tsum_const_smul c, RingHom.id_apply] }
     1
     fun a ↦ by
@@ -295,10 +301,11 @@ private lemma unitBallSumCLM_exists_lift_norm_lt {𝕜 E : Type*} [RCLike 𝕜]
       have hcongr : (fun k : idx ⁻¹' {n} ↦ coeff k • unitBallDenseSeq E (idx k)) =
           fun k : idx ⁻¹' {n} ↦ coeff k • unitBallDenseSeq E n := by
         ext k
-        rw [show idx k = n from k.2]
+        rw [show idx k = n from k.property]
       have hc_sub : Summable (fun k : idx ⁻¹' {n} ↦ coeff k) :=
         hsum_coeff.comp_injective Subtype.coe_injective
       rw [hcongr, hc_sub.tsum_smul_const]
+      rfl
     rw [hfib_eq] at hfib_terms
     exact ⟨x, by rw [unitBallSumCLM_apply, hfib_terms.tsum_eq], hx_norm⟩
 
@@ -481,8 +488,8 @@ private noncomputable def cantorExtendFun {𝕜 : Type*} [RCLike 𝕜] (f : C(ca
     (fun _ ↦
       let a := cantorLeft t
       let b := cantorRight t
-      (((b - t) / (b - a) : ℝ) : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.2⟩ +
-        (((t - a) / (b - a) : ℝ) : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.2⟩)
+      (((b - t) / (b - a) : ℝ) : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.property⟩ +
+        (((t - a) / (b - a) : ℝ) : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.property⟩)
 
 private lemma cantorExtendFun_of_mem {𝕜 : Type*} [RCLike 𝕜] (f : C(cantorSet, 𝕜))
     {t : Set.Icc (0 : ℝ) 1} (htc : (t : ℝ) ∈ cantorSet) :
@@ -493,9 +500,9 @@ private lemma cantorExtendFun_of_notMem {𝕜 : Type*} [RCLike 𝕜] (f : C(cant
     {t : Set.Icc (0 : ℝ) 1} (htc : (t : ℝ) ∉ cantorSet) :
     cantorExtendFun f t =
       (((cantorRight t - t) / (cantorRight t - cantorLeft t) : ℝ) : 𝕜) •
-          f ⟨cantorLeft t, cantorLeft_mem_cantorSet t.2⟩ +
+          f ⟨cantorLeft t, cantorLeft_mem_cantorSet t.property⟩ +
         (((t - cantorLeft t) / (cantorRight t - cantorLeft t) : ℝ) : 𝕜) •
-          f ⟨cantorRight t, cantorRight_mem_cantorSet t.2⟩ :=
+          f ⟨cantorRight t, cantorRight_mem_cantorSet t.property⟩ :=
   dite_eq_right htc
 
 private lemma cantorExtendFun_add {𝕜 : Type*} [RCLike 𝕜] (f g : C(cantorSet, 𝕜))
@@ -503,19 +510,19 @@ private lemma cantorExtendFun_add {𝕜 : Type*} [RCLike 𝕜] (f g : C(cantorSe
     cantorExtendFun (f + g) t = cantorExtendFun f t + cantorExtendFun g t := by
   by_cases htc : (t : ℝ) ∈ cantorSet
   · rw [cantorExtendFun_of_mem _ htc, cantorExtendFun_of_mem _ htc,
-      cantorExtendFun_of_mem _ htc, ContinuousMap.add_apply]
+      cantorExtendFun_of_mem _ htc, add_apply]
   · rw [cantorExtendFun_of_notMem _ htc, cantorExtendFun_of_notMem _ htc,
       cantorExtendFun_of_notMem _ htc]
-    simp only [ContinuousMap.add_apply, smul_add]
+    simp only [add_apply, smul_add]
     abel
 
 private lemma cantorExtendFun_smul {𝕜 : Type*} [RCLike 𝕜] (c : 𝕜) (f : C(cantorSet, 𝕜))
     (t : Set.Icc (0 : ℝ) 1) :
     cantorExtendFun (c • f) t = c • cantorExtendFun f t := by
   by_cases htc : (t : ℝ) ∈ cantorSet
-  · rw [cantorExtendFun_of_mem _ htc, cantorExtendFun_of_mem _ htc, ContinuousMap.smul_apply]
+  · rw [cantorExtendFun_of_mem _ htc, cantorExtendFun_of_mem _ htc, smul_apply]
   · rw [cantorExtendFun_of_notMem _ htc, cantorExtendFun_of_notMem _ htc]
-    simp only [ContinuousMap.smul_apply, smul_comm _ c, ← smul_add]
+    simp only [smul_apply, smul_comm _ c, ← smul_add]
 
 private lemma cantorExtendFun_norm_le {𝕜 : Type*} [RCLike 𝕜] (f : C(cantorSet, 𝕜))
     (t : Set.Icc (0 : ℝ) 1) : ‖cantorExtendFun f t‖ ≤ ‖f‖ := by
@@ -525,8 +532,8 @@ private lemma cantorExtendFun_norm_le {𝕜 : Type*} [RCLike 𝕜] (f : C(cantor
   · rw [cantorExtendFun_of_notMem _ htc]
     set a := cantorLeft t
     set b := cantorRight t
-    have hat : a < t := cantorLeft_lt_of_notMem t.2 htc
-    have htb : (t : ℝ) < b := lt_cantorRight_of_notMem t.2 htc
+    have hat : a < t := cantorLeft_lt_of_notMem t.property htc
+    have htb : (t : ℝ) < b := lt_cantorRight_of_notMem t.property htc
     have hba : 0 < b - a := sub_pos.mpr (hat.trans htb)
     set wa : ℝ := (b - t) / (b - a)
     set wb : ℝ := (t - a) / (b - a)
@@ -536,12 +543,12 @@ private lemma cantorExtendFun_norm_le {𝕜 : Type*} [RCLike 𝕜] (f : C(cantor
       dsimp [wa, wb]
       rw [← add_div, sub_add_sub_cancel, div_self hba.ne']
     calc
-      ‖(wa : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.2⟩ +
-          (wb : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.2⟩‖
-        ≤ ‖(wa : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.2⟩‖ +
-            ‖(wb : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.2⟩‖ := norm_add_le _ _
-      _ = wa * ‖f ⟨a, cantorLeft_mem_cantorSet t.2⟩‖ +
-            wb * ‖f ⟨b, cantorRight_mem_cantorSet t.2⟩‖ := by
+      ‖(wa : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.property⟩ +
+          (wb : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.property⟩‖
+        ≤ ‖(wa : 𝕜) • f ⟨a, cantorLeft_mem_cantorSet t.property⟩‖ +
+            ‖(wb : 𝕜) • f ⟨b, cantorRight_mem_cantorSet t.property⟩‖ := norm_add_le _ _
+      _ = wa * ‖f ⟨a, cantorLeft_mem_cantorSet t.property⟩‖ +
+            wb * ‖f ⟨b, cantorRight_mem_cantorSet t.property⟩‖ := by
           simp only [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hwa_nonneg,
             abs_of_nonneg hwb_nonneg]
       _ ≤ wa * ‖f‖ + wb * ‖f‖ := by
@@ -554,12 +561,12 @@ private lemma continuousAt_cantorExtendFun_of_notMem {𝕜 : Type*} [RCLike 𝕜
     ContinuousAt (cantorExtendFun f) t := by
   set a := cantorLeft t
   set b := cantorRight t
-  have ha : a ∈ cantorSet := cantorLeft_mem_cantorSet t.2
-  have hb : b ∈ cantorSet := cantorRight_mem_cantorSet t.2
-  have hat : a < t := cantorLeft_lt_of_notMem t.2 htc
-  have htb : (t : ℝ) < b := lt_cantorRight_of_notMem t.2 htc
+  have ha : a ∈ cantorSet := cantorLeft_mem_cantorSet t.property
+  have hb : b ∈ cantorSet := cantorRight_mem_cantorSet t.property
+  have hat : a < t := cantorLeft_lt_of_notMem t.property htc
+  have htb : (t : ℝ) < b := lt_cantorRight_of_notMem t.property htc
   let U : Set (Set.Icc (0 : ℝ) 1) := Subtype.val ⁻¹' Set.Ioo a b
-  have hU_open : IsOpen U := isOpen_Ioo.preimage continuous_subtype_val
+  have hU_open : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
   have htU : t ∈ U := ⟨hat, htb⟩
   let g : Set.Icc (0 : ℝ) 1 → 𝕜 := fun u ↦
     (((b - (u : ℝ)) / (b - a) : ℝ) : 𝕜) • f ⟨a, ha⟩ +
@@ -568,12 +575,12 @@ private lemma continuousAt_cantorExtendFun_of_notMem {𝕜 : Type*} [RCLike 𝕜
   have hev : cantorExtendFun f =ᶠ[𝓝 t] g := by
     refine Filter.eventuallyEq_of_mem (hU_open.mem_nhds htU) fun u huU ↦ ?_
     have huc : (u : ℝ) ∉ cantorSet := Ioo_cantorLeft_cantorRight_subset_compl t huU
-    have hau : cantorLeft u = a := cantorLeft_eq_of_mem_Ioo t.2 huU
-    have hbu : cantorRight u = b := cantorRight_eq_of_mem_Ioo t.2 huU
+    have hau : cantorLeft u = a := cantorLeft_eq_of_mem_Ioo t.property huU
+    have hbu : cantorRight u = b := cantorRight_eq_of_mem_Ioo t.property huU
     rw [cantorExtendFun_of_notMem f huc]
-    have hsub_a : (⟨cantorLeft u, cantorLeft_mem_cantorSet u.2⟩ : cantorSet) = ⟨a, ha⟩ :=
+    have hsub_a : (⟨cantorLeft u, cantorLeft_mem_cantorSet u.property⟩ : cantorSet) = ⟨a, ha⟩ :=
       Subtype.ext hau
-    have hsub_b : (⟨cantorRight u, cantorRight_mem_cantorSet u.2⟩ : cantorSet) = ⟨b, hb⟩ :=
+    have hsub_b : (⟨cantorRight u, cantorRight_mem_cantorSet u.property⟩ : cantorSet) = ⟨b, hb⟩ :=
       Subtype.ext hbu
     rw [hsub_a, hsub_b]
     simp only [hau, hbu, g]
@@ -608,10 +615,10 @@ private lemma continuousAt_cantorExtendFun_of_mem {𝕜 : Type*} [RCLike 𝕜]
   · rw [cantorExtendFun_of_notMem f huc]
     set a := cantorLeft u
     set b := cantorRight u
-    have ha : a ∈ cantorSet := cantorLeft_mem_cantorSet u.2
-    have hb : b ∈ cantorSet := cantorRight_mem_cantorSet u.2
-    have hau : a < u := cantorLeft_lt_of_notMem u.2 huc
-    have hub : (u : ℝ) < b := lt_cantorRight_of_notMem u.2 huc
+    have ha : a ∈ cantorSet := cantorLeft_mem_cantorSet u.property
+    have hb : b ∈ cantorSet := cantorRight_mem_cantorSet u.property
+    have hau : a < u := cantorLeft_lt_of_notMem u.property huc
+    have hub : (u : ℝ) < b := lt_cantorRight_of_notMem u.property huc
     have hba_pos : 0 < b - a := sub_pos.mpr (hau.trans hub)
     set wa : ℝ := (b - u) / (b - a)
     set wb : ℝ := (u - a) / (b - a)
@@ -725,13 +732,14 @@ noncomputable def cantorExtend {𝕜 : Type*} [RCLike 𝕜] :
     · refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun s ↦ ?_
       have hs_eq : f s =
           (⟨cantorExtendFun f, continuous_cantorExtendFun f⟩ : C(Set.Icc (0 : ℝ) 1, 𝕜))
-            ⟨s, cantorSet_subset_unitInterval s.2⟩ := by
-        change f s = cantorExtendFun f ⟨s, cantorSet_subset_unitInterval s.2⟩
-        exact (@cantorExtendFun_of_mem 𝕜 _ f ⟨s, cantorSet_subset_unitInterval s.2⟩ s.2).symm
+            ⟨s, cantorSet_subset_unitInterval s.property⟩ := by
+        change f s = cantorExtendFun f ⟨s, cantorSet_subset_unitInterval s.property⟩
+        exact (@cantorExtendFun_of_mem 𝕜 _ f ⟨s,
+          cantorSet_subset_unitInterval s.property⟩ s.property).symm
       rw [hs_eq]
       exact ContinuousMap.norm_coe_le_norm
         (⟨cantorExtendFun f, continuous_cantorExtendFun f⟩ : C(Set.Icc (0 : ℝ) 1, 𝕜))
-        ⟨s, cantorSet_subset_unitInterval s.2⟩
+        ⟨s, cantorSet_subset_unitInterval s.property⟩
 
 /-- Pointwise characterization of the affine-interpolation extension `ContinuousMap.cantorExtend`
 on `Set.Icc (0 : ℝ) 1`. -/
@@ -745,12 +753,12 @@ theorem cantorExtend_def {𝕜 : Type*} [RCLike 𝕜] (f : C(cantorSet, 𝕜))
           let b := sInf {s ∈ cantorSet | t ≤ s}
           have ha : a ∈ cantorSet :=
             ((isClosed_cantorSet.inter isClosed_Iic).csSup_mem
-              ⟨0, zero_mem_cantorSet, t.2.1⟩ ⟨t, fun _ hs ↦ hs.2⟩).1
+              ⟨0, zero_mem_cantorSet, t.property.1⟩ ⟨t, fun _ hs ↦ hs.2⟩).1
           have hb : b ∈ cantorSet :=
             ((isClosed_cantorSet.inter isClosed_Ici).csInf_mem
               ⟨1, Set.mem_iInter.mpr fun n ↦
                 Nat.rec (by simp [preCantorSet_zero]) (fun _ ih ↦ Or.inr ⟨1, ih, by norm_num⟩) n,
-                t.2.2⟩ ⟨t, fun _ hs ↦ hs.2⟩).1
+                t.property.2⟩ ⟨t, fun _ hs ↦ hs.2⟩).1
           (((b - t) / (b - a) : ℝ) : 𝕜) • f ⟨a, ha⟩ +
             (((t - a) / (b - a) : ℝ) : 𝕜) • f ⟨b, hb⟩) := by
   by_cases htc : (t : ℝ) ∈ cantorSet
@@ -807,7 +815,7 @@ theorem cantorExtend_comp_inclusion {𝕜 : Type*} [RCLike 𝕜] (f : C(cantorSe
         ⟨Set.inclusion cantorSet_subset_unitInterval,
           continuous_inclusion cantorSet_subset_unitInterval⟩ = f := by
   ext s
-  exact cantorExtend_apply_of_mem f s.2
+  exact cantorExtend_apply_of_mem f s.property
 
 /-- `ContinuousMap.cantorExtend` preserves the supremum norm. -/
 theorem norm_cantorExtend {𝕜 : Type*} [RCLike 𝕜] (f : C(cantorSet, 𝕜)) :
@@ -849,17 +857,17 @@ private noncomputable def weakDualClosedBallEvalLinearIsometry (𝕜 E : Type*) 
     E →ₗᵢ[𝕜] C(weakDualClosedBall 𝕜 E, 𝕜) where
   toFun x :=
     { toFun := fun f ↦ (f : WeakDual 𝕜 E) x
-      continuous_toFun := (WeakDual.eval_continuous x).comp continuous_subtype_val }
+      continuous_toFun := WeakDual.continuous_eval continuous_subtypeVal x }
   map_add' x y := by ext f; simp
   map_smul' c x := by ext f; simp
   norm_map' x := by
     let evx : C(weakDualClosedBall 𝕜 E, 𝕜) :=
       { toFun := fun f ↦ (f : WeakDual 𝕜 E) x
-        continuous_toFun := (WeakDual.eval_continuous x).comp continuous_subtype_val }
+        continuous_toFun := WeakDual.continuous_eval continuous_subtypeVal x }
     apply le_antisymm
     · refine (ContinuousMap.norm_le _ (norm_nonneg x)).mpr fun f ↦ ?_
       have hf_norm : ‖WeakDual.toStrongDual (f : WeakDual 𝕜 E)‖ ≤ 1 :=
-        mem_closedBall_zero_iff.mp f.2
+        mem_closedBall_zero_iff.mp f.property
       change ‖(WeakDual.toStrongDual (f : WeakDual 𝕜 E)) x‖ ≤ ‖x‖
       calc
         ‖(WeakDual.toStrongDual (f : WeakDual 𝕜 E)) x‖
@@ -877,6 +885,142 @@ private noncomputable def weakDualClosedBallEvalLinearIsometry (𝕜 E : Type*) 
       rw [← hval]
       exact evx.norm_coe_le_norm f
 
+private lemma exists_nat_bool_continuous_surjective_fin (m : ℕ) :
+    ∃ φ : (ℕ → Bool) → Fin (m + 1), Continuous φ ∧ Function.Surjective φ := by
+  let g : (Fin m → Bool) → Fin (m + 1) := fun b ↦
+    ⟨(Finset.univ.filter fun i : Fin m ↦ b i = true).card,
+      Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans (by simp))⟩
+  refine ⟨g ∘ fun b i ↦ b i.val,
+    continuous_of_discreteTopology.comp (continuous_pi fun i : Fin m ↦ continuous_apply i.val),
+    fun j ↦ ?_⟩
+  refine ⟨fun n ↦ decide (n < j.val), Fin.ext ?_⟩
+  change (Finset.univ.filter fun i : Fin m ↦ decide (i.val < j.val) = true).card = j.val
+  have hcard :
+      (Finset.univ.filter fun i : Fin m ↦ decide (i.val < j.val) = true).card =
+        (Finset.univ : Finset (Fin j.val)).card := by
+    refine Finset.card_bij
+      (fun (i : Fin m) hi ↦ ⟨i.val, by simpa using (Finset.mem_filter.mp hi).2⟩)
+      (fun _ _ ↦ Finset.mem_univ _)
+      (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
+      fun k _ ↦ ⟨⟨k.val, lt_of_lt_of_le k.isLt (Nat.lt_succ_iff.mp j.isLt)⟩,
+        by simp [k.isLt], rfl⟩
+  simpa using hcard
+
+private lemma exists_nat_bool_continuous_surjective_of_compact' (K : Type*) [MetricSpace K]
+    [CompactSpace K] [Nonempty K] :
+    ∃ ψ : (ℕ → Bool) → K, Continuous ψ ∧ Function.Surjective ψ := by
+  have hcover : ∀ n : ℕ, ∃ (m : ℕ) (c : Fin (m + 1) → K),
+      ∀ y : K, ∃ i : Fin (m + 1), dist y (c i) ≤ (1 / 2 : ℝ) ^ n := by
+    intro n
+    have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ n := by positivity
+    obtain ⟨t, ht_fin, ht_cov⟩ :=
+      Metric.totallyBounded_iff.mp (isCompact_univ (X := K)).totallyBounded _ hpos
+    have ht_ne : ht_fin.toFinset.Nonempty := by
+      obtain ⟨y₀⟩ := ‹Nonempty K›
+      obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.mp (ht_cov (Set.mem_univ y₀))
+      exact ⟨x, ht_fin.mem_toFinset.mpr hx⟩
+    have hcard_pos : 0 < ht_fin.toFinset.card := ht_ne.card_pos
+    let m : ℕ := ht_fin.toFinset.card - 1
+    have hm : ht_fin.toFinset.card = m + 1 := (Nat.sub_add_cancel hcard_pos).symm
+    let e : ht_fin.toFinset ≃ Fin (m + 1) := Fintype.equivFinOfCardEq (by simpa using hm)
+    refine ⟨m, fun i ↦ (e.symm i : K), fun y ↦ ?_⟩
+    obtain ⟨x, hx, hyx⟩ := Set.mem_iUnion₂.mp (ht_cov (Set.mem_univ y))
+    refine ⟨e ⟨x, ht_fin.mem_toFinset.mpr hx⟩, ?_⟩
+    dsimp only
+    rw [e.symm_apply_apply]
+    exact (Metric.mem_ball.mp hyx).le
+  choose m c hc using hcover
+  let P := (n : ℕ) → Fin (m n + 1)
+  let S : Set P :=
+    {p | ∀ a b : ℕ, dist (c a (p a)) (c b (p b)) ≤ (1 / 2 : ℝ) ^ a + (1 / 2 : ℝ) ^ b}
+  have hS_closed : IsClosed S := by
+    have hS_eq : S = ⋂ a : ℕ, ⋂ b : ℕ,
+        {p : P | dist (c a (p a)) (c b (p b)) ≤ (1 / 2 : ℝ) ^ a + (1 / 2 : ℝ) ^ b} := by
+      ext p
+      simp [S]
+    rw [hS_eq]
+    refine isClosed_iInter fun a ↦ isClosed_iInter fun b ↦ isClosed_le ?_ continuous_const
+    exact (continuous_of_discreteTopology.comp (continuous_apply a)).dist
+      (continuous_of_discreteTopology.comp (continuous_apply b))
+  have hhalf_zero : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hlift : ∀ y : K, ∃ p : P, p ∈ S ∧ Tendsto (fun n ↦ c n (p n)) atTop (𝓝 y) := by
+    intro y
+    choose p hp using fun n ↦ hc n y
+    refine ⟨p, fun a b ↦ ?_, ?_⟩
+    · exact (dist_triangle_left _ _ y).trans (add_le_add (hp a) (hp b))
+    · rw [tendsto_iff_dist_tendsto_zero]
+      refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hhalf_zero
+      rw [dist_comm]
+      exact hp n
+  have hS_ne : S.Nonempty := by
+    obtain ⟨y₀⟩ := ‹Nonempty K›
+    obtain ⟨p, hp, _⟩ := hlift y₀
+    exact ⟨p, hp⟩
+  have hcauchy : ∀ p : S, CauchySeq (fun n ↦ c n (p.val n)) := by
+    intro p
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hhalf_zero) (ε / 2) (half_pos hε)
+    refine ⟨N, fun a ha b hb ↦ ?_⟩
+    have ha' : (1 / 2 : ℝ) ^ a < ε / 2 := by
+      simpa [Real.dist_eq, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ a)] using hN a ha
+    have hb' : (1 / 2 : ℝ) ^ b < ε / 2 := by
+      simpa [Real.dist_eq, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ b)] using hN b hb
+    exact (p.property a b).trans_lt (by linarith)
+  have htendsto : ∀ p : S,
+      Tendsto (fun n ↦ c n (p.val n)) atTop (𝓝 (limUnder atTop fun n ↦ c n (p.val n))) := by
+    intro p
+    obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (hcauchy p)
+    exact hx.limUnder_eq.symm ▸ hx
+  let f : S → K := fun p ↦ limUnder atTop fun n ↦ c n (p.val n)
+  have hf_dist : ∀ (p : S) (n : ℕ), dist (f p) (c n (p.val n)) ≤ (1 / 2 : ℝ) ^ n := by
+    intro p n
+    have hlimL : Tendsto (fun k ↦ dist (c k (p.val k)) (c n (p.val n))) atTop
+        (𝓝 (dist (f p) (c n (p.val n)))) :=
+      (htendsto p).dist tendsto_const_nhds
+    have hlimR : Tendsto (fun k ↦ (1 / 2 : ℝ) ^ k + (1 / 2 : ℝ) ^ n) atTop
+        (𝓝 (0 + (1 / 2 : ℝ) ^ n)) :=
+      hhalf_zero.add tendsto_const_nhds
+    rw [zero_add] at hlimR
+    exact le_of_tendsto_of_tendsto hlimL hlimR (Eventually.of_forall fun k ↦ p.property k n)
+  have hf_cont : Continuous f := by
+    rw [continuous_iff_continuousAt]
+    intro p
+    rw [Metric.continuousAt_iff']
+    intro ε hε
+    obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hhalf_zero) (ε / 2) (half_pos hε)
+    have hN' : (1 / 2 : ℝ) ^ N < ε / 2 := by
+      simpa [Real.dist_eq, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ N)] using
+        hN N le_rfl
+    have hopen : IsOpen {q : S | q.val N = p.val N} := by
+      change IsOpen (((fun q : P ↦ q N) ∘ Subtype.val) ⁻¹' {p.val N})
+      exact (isOpen_discrete {p.val N}).preimage ((continuous_apply N).comp continuous_subtypeVal)
+    refine Filter.mem_of_superset (hopen.mem_nhds rfl) fun q (hq : q.val N = p.val N) ↦ ?_
+    calc
+      dist (f q) (f p) ≤ dist (f q) (c N (q.val N)) + dist (f p) (c N (q.val N)) :=
+        dist_triangle_right _ _ _
+      _ = dist (f q) (c N (q.val N)) + dist (f p) (c N (p.val N)) := by rw [hq]
+      _ ≤ (1 / 2 : ℝ) ^ N + (1 / 2 : ℝ) ^ N := add_le_add (hf_dist q N) (hf_dist p N)
+      _ < ε := by linarith
+  have hf_surj : Function.Surjective f := by
+    intro y
+    obtain ⟨p, hpS, hp_lim⟩ := hlift y
+    exact ⟨⟨p, hpS⟩, hp_lim.limUnder_eq⟩
+  obtain ⟨r, hr_id, hr_range, hr_cont⟩ := PiNat.exists_retraction_of_isClosed hS_closed hS_ne
+  let r' : P → S := fun p ↦ ⟨r p, hr_range ▸ Set.mem_range_self p⟩
+  have hr'_cont : Continuous r' := hr_cont.subtype_mk _
+  have hr'_surj : Function.Surjective r' := fun p ↦ ⟨p.val, Subtype.ext (hr_id p.val p.property)⟩
+  choose φ hφ_cont hφ_surj using fun n ↦ exists_nat_bool_continuous_surjective_fin (m n)
+  let π : (ℕ → ℕ → Bool) → P := fun b n ↦ φ n (b n)
+  have hπ_cont : Continuous π := continuous_pi fun n ↦ (hφ_cont n).comp (continuous_apply n)
+  have hπ_surj : Function.Surjective π := fun p ↦ by
+    choose b hb using fun n ↦ hφ_surj n (p n)
+    exact ⟨b, funext hb⟩
+  refine ⟨f ∘ r' ∘ π ∘ cantorSpaceHomeomorphNatToCantorSpace,
+    hf_cont.comp (hr'_cont.comp (hπ_cont.comp cantorSpaceHomeomorphNatToCantorSpace.continuous)),
+    hf_surj.comp (hr'_surj.comp (hπ_surj.comp cantorSpaceHomeomorphNatToCantorSpace.surjective))⟩
+
 private lemma exists_continuous_surjective_cantorSet_weakDualClosedBall
     (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeparableSpace E] :
     ∃ φ : C(cantorSet, weakDualClosedBall 𝕜 E), Function.Surjective φ := by
@@ -885,7 +1029,7 @@ private lemma exists_continuous_surjective_cantorSet_weakDualClosedBall
   have : Nonempty K := ⟨⟨0, by simp [K, weakDualClosedBall]⟩⟩
   have : TopologicalSpace.MetrizableSpace K := WeakDual.metrizable_of_isCompact 𝕜 E K hK_compact
   let _ : MetricSpace K := TopologicalSpace.metrizableSpaceMetric K
-  obtain ⟨ψ, hψ_cont, hψ_surj⟩ := exists_nat_bool_continuous_surjective_of_compact K
+  obtain ⟨ψ, hψ_cont, hψ_surj⟩ := exists_nat_bool_continuous_surjective_of_compact' K
   refine ⟨⟨ψ ∘ cantorSetHomeomorphNatToBool,
     hψ_cont.comp cantorSetHomeomorphNatToBool.continuous⟩,
     hψ_surj.comp cantorSetHomeomorphNatToBool.surjective⟩

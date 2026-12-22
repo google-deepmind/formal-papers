@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 
@@ -11,9 +12,9 @@ import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 This module develops the finite-index Clifford–Maschke transfer of semisimplicity for linear
 representations `ρ : Representation k G V` (`Representation.IsSemisimpleRepresentation`):
 
-1. **Transport and trivial representations**: semisimplicity is invariant under restriction along
-   surjective monoid homomorphisms and monoid equivalences, and holds unconditionally for trivial
-   representations over fields.
+1. **Transport**: semisimplicity is invariant under restriction along surjective monoid
+   homomorphisms and monoid equivalences (trivial representations over fields are proved semisimple
+   upstream in `TauCeti.RepresentationTheory.Subrepresentation.Semisimple`).
 2. **Normal subgroup restriction in arbitrary characteristic**: if `ρ : Representation k G V` is
    semisimple and finite-dimensional over an arbitrary field `k` and `N ≤ G` is normal, then
    `ρ.comp N.subtype` is semisimple
@@ -42,8 +43,7 @@ representations `ρ : Representation k G V` (`Representation.IsSemisimpleReprese
 ## Main declarations
 
 * `Representation.isSemisimpleRepresentation_comp_surjective_iff`,
-  `Representation.isSemisimpleRepresentation_comp_mulEquiv_iff`,
-  `Representation.isSemisimpleRepresentation_trivial`: transport and trivial semisimplicity.
+  `Representation.isSemisimpleRepresentation_comp_mulEquiv_iff`: transport of semisimplicity.
 * `Representation.isSemisimpleRepresentation_comp_subtype_of_normal`: characteristic-free normal
   restriction of finite-dimensional semisimple representations.
 * `Representation.cosetAverage`, `Representation.cosetAverage_def`,
@@ -61,6 +61,11 @@ representations `ρ : Representation k G V` (`Representation.IsSemisimpleReprese
 * `Representation.upperUnitriangularRep`, `Representation.twoZSubgroup`,
   `Representation.twoZSubgroup_index`, `Representation.parityFlipRep`,
   `Representation.zmodTwoShearRep`: nontrivial `ℚ` and `ZMod 2` witnesses.
+
+## References
+
+* Hongsheng Hu, *On exterior powers of reflection representations, II*, arXiv:2401.08215 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ namespace Representation
 
 open scoped MonoidAlgebra
 
-/-! ### Transport along homomorphisms and trivial representations -/
+/-! ### Transport along homomorphisms -/
 
 section Transport
 
@@ -80,7 +85,7 @@ variable {k H K V : Type*} [Field k] [Monoid H] [Monoid K] [AddCommGroup V] [Mod
 theorem isSemisimpleRepresentation_comp_surjective_iff
     (f : H →* K) (hf : Function.Surjective f) (ρ : Representation k K V) :
     IsSemisimpleRepresentation (ρ.comp f) ↔ ρ.IsSemisimpleRepresentation :=
-  (f.resSubrepresentationOrderIso hf ρ).complementedLattice_iff
+  f.isSemisimpleRepresentation_comp_surjective_iff hf ρ
 
 /-- Restriction along a monoid isomorphism preserves and reflects semisimplicity. -/
 @[simp]
@@ -91,19 +96,6 @@ theorem isSemisimpleRepresentation_comp_mulEquiv_iff
 
 end Transport
 
-section Trivial
-
-variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-
-/-- Every trivial representation of a monoid over a field is semisimple. -/
-theorem isSemisimpleRepresentation_trivial :
-    IsSemisimpleRepresentation (Representation.trivial k G V) := by
-  refine ⟨fun S ↦ ?_⟩
-  obtain ⟨W, hW⟩ := S.toSubmodule.exists_isCompl
-  exact ⟨⟨W, fun _ _ hv ↦ hv⟩, Subrepresentation.isCompl_toSubmodule.mp hW⟩
-
-end Trivial
-
 /-! ### Restriction to a normal subgroup in arbitrary characteristic -/
 
 section NormalRestriction
@@ -112,7 +104,7 @@ private def restrictSubrep {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid
     [Module k V] (ρ : Representation k G V) (H : Subgroup G) (σ : Subrepresentation ρ) :
     Subrepresentation (ρ.comp H.subtype) where
   toSubmodule := σ.toSubmodule
-  apply_mem_toSubmodule h _ hv := σ.apply_mem_toSubmodule h.1 hv
+  apply_mem_toSubmodule h _ hv := σ.apply_mem_toSubmodule h.val hv
 
 /-- **Clifford's semisimplicity theorem for normal subgroups**: over an arbitrary field `k`,
 restricting a finite-dimensional semisimple representation of `G` to any normal subgroup `N ⊴ G`
@@ -138,7 +130,7 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal {k G V : Type*}
       isIrreducible_toRepresentation_of_isAtom hAtom
     have _ : FiniteDimensional k σ.toSubmodule := inferInstance
     have hComp : IsSemisimpleRepresentation ((restrictSubrep ρ N σ).toRepresentation) :=
-      Representation.isSemisimpleRepresentation_comp_subtype σ.toRepresentation
+      Representation.isSemisimpleRepresentation_comp_subtype_of_isIrreducible σ.toRepresentation
     have hMod : IsSemisimpleModule k[N] (restrictSubrep ρ N σ).toRepresentation.asModule :=
       (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mp hComp
     exact (LinearEquiv.isSemisimpleModule_iff (restrictSubrep ρ N σ).asModuleEquivAsSubmodule).mp
@@ -149,17 +141,17 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal {k G V : Type*}
     let T : Submodule k[N] (Representation.asModule (ρ.comp N.subtype)) := ⨆ m ∈ S, resMod m
     let x : ρ.asModule :=
       ρ.asModuleEquiv.symm (Representation.asModuleEquiv (ρ.comp N.subtype) v)
-    have hx : x ∈ ⨆ m : S, m.1 := by
+    have hx : x ∈ ⨆ m : S, m.val := by
       have htop := IsSemisimpleModule.sSup_simples_eq_top k[G] ρ.asModule
       change sSup S = ⊤ at htop
       rw [← sSup_eq_iSup', htop]
       trivial
     have hmem : (Representation.asModuleEquiv (ρ.comp N.subtype)).symm (ρ.asModuleEquiv x) ∈ T := by
-      refine Submodule.iSup_induction (fun m : S ↦ m.1)
+      refine Submodule.iSup_induction (fun m : S ↦ m.val)
         (motive := fun y ↦
           (Representation.asModuleEquiv (ρ.comp N.subtype)).symm (ρ.asModuleEquiv y) ∈ T)
         hx (fun m y hy ↦ ?_) ?_ fun a b ha hb ↦ ?_
-      · exact (le_iSup₂ (f := fun m _ ↦ resMod m) m.1 m.2) hy
+      · exact (le_iSup₂ (f := fun m _ ↦ resMod m) m.val m.property) hy
       · rw [map_zero, map_zero]
         exact T.zero_mem
       · rw [map_add, map_add]
@@ -198,7 +190,7 @@ theorem cosetAverage_apply (ρ : Representation k G V) (H : Subgroup G) [Fintype
 /-- If `f : V →ₗ[k] V` is `H`-equivariant, then `Representation.cosetAverage ρ H f` is
 `G`-equivariant (and in particular independent of the choice of coset representatives). -/
 theorem cosetAverage_apply_comm (ρ : Representation k G V) (H : Subgroup G) [Fintype (G ⧸ H)]
-    {f : V →ₗ[k] V} (hf : ∀ h : H, ∀ v : V, ρ h.1 (f v) = f (ρ h.1 v)) (g : G) (v : V) :
+    {f : V →ₗ[k] V} (hf : ∀ h : H, ∀ v : V, ρ h.val (f v) = f (ρ h.val v)) (g : G) (v : V) :
     ρ g (cosetAverage ρ H f v) = cosetAverage ρ H f (ρ g v) := by
   rw [cosetAverage_apply, cosetAverage_apply, map_smul, map_sum]
   congr 1
@@ -209,17 +201,17 @@ theorem cosetAverage_apply_comm (ρ : Representation k G V) (H : Subgroup G) [Fi
     conv_lhs => rw [← QuotientGroup.out_eq' c]
     rfl
   let h : H := ⟨(g • c).out⁻¹ * (g * c.out), hmem⟩
-  have h1 : g * c.out = (g • c).out * h.1 := by dsimp [h]; group
-  have h2 : c.out⁻¹ = h.1⁻¹ * ((g • c).out⁻¹ * g) := by dsimp [h]; group
-  have hcancel : ∀ w : V, ρ h.1 (ρ h.1⁻¹ w) = w := fun w ↦ by
+  have h1 : g * c.out = (g • c).out * h.val := by dsimp [h]; group
+  have h2 : c.out⁻¹ = h.val⁻¹ * ((g • c).out⁻¹ * g) := by dsimp [h]; group
+  have hcancel : ∀ w : V, ρ h.val (ρ h.val⁻¹ w) = w := fun w ↦ by
     rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
   calc
     ρ g (ρ c.out (f (ρ c.out⁻¹ v)))
         = ρ (g * c.out) (f (ρ c.out⁻¹ v)) := by
           simp only [map_mul, mul_apply_eq_comp]
-    _ = ρ ((g • c).out * h.1) (f (ρ (h.1⁻¹ * ((g • c).out⁻¹ * g)) v)) := by
+    _ = ρ ((g • c).out * h.val) (f (ρ (h.val⁻¹ * ((g • c).out⁻¹ * g)) v)) := by
           rw [h1, h2]
-    _ = ρ (g • c).out (ρ h.1 (f (ρ h.1⁻¹ (ρ (g • c).out⁻¹ (ρ g v))))) := by
+    _ = ρ (g • c).out (ρ h.val (f (ρ h.val⁻¹ (ρ (g • c).out⁻¹ (ρ g v))))) := by
           simp only [map_mul, mul_apply_eq_comp]
     _ = ρ (g • c).out (f (ρ (g • c).out⁻¹ (ρ g v))) := by
           rw [hf h, hcancel]
@@ -272,11 +264,11 @@ theorem isSemisimpleRepresentation_of_comp_subtype_of_index_ne_zero
   have hπ₀_fix : ∀ w ∈ p, π₀ w = w := fun w hw ↦ Submodule.projection_apply_of_mem_left hcompl hw
   have hπ₀_zero : ∀ w' ∈ q₀, π₀ w' = 0 :=
     fun w' hw' ↦ Submodule.projection_apply_of_mem_right hcompl hw'
-  have hπ₀_H : ∀ h : H, ∀ v : V, ρ h.1 (π₀ v) = π₀ (ρ h.1 v) := fun h v ↦ by
+  have hπ₀_H : ∀ h : H, ∀ v : V, ρ h.val (π₀ v) = π₀ (ρ h.val v) := fun h v ↦ by
     have hv : v ∈ p.toSubmodule ⊔ q₀.toSubmodule := hcompl.codisjoint.eq_top ▸ Submodule.mem_top
     rcases Submodule.mem_sup.mp hv with ⟨w, hw, w', hw', rfl⟩
-    have hw_in : ρ h.1 w ∈ p := p.apply_mem_toSubmodule h.1 hw
-    have hw'_in : ρ h.1 w' ∈ q₀ := q₀.apply_mem_toSubmodule h hw'
+    have hw_in : ρ h.val w ∈ p := p.apply_mem_toSubmodule h.val hw
+    have hw'_in : ρ h.val w' ∈ q₀ := q₀.apply_mem_toSubmodule h hw'
     rw [map_add, hπ₀_fix w hw, hπ₀_zero w' hw', add_zero, map_add, map_add,
       hπ₀_fix _ hw_in, hπ₀_zero _ hw'_in, add_zero]
   let π : V →ₗ[k] V := cosetAverage ρ H π₀
@@ -581,7 +573,7 @@ theorem isSemisimpleRepresentation_parityFlipRep_comp_twoZ :
   have htriv : (parityFlipRep ℚ).comp twoZSubgroup.subtype =
       Representation.trivial ℚ twoZSubgroup (Fin 2 → ℚ) := by
     ext g v i
-    have hg : Even g.1.toAdd := (mem_twoZSubgroup_iff g.1).mp g.2
+    have hg : Even g.val.toAdd := (mem_twoZSubgroup_iff g.val).mp g.property
     simp [hg]
   rw [htriv]
   exact isSemisimpleRepresentation_trivial
@@ -613,7 +605,7 @@ theorem isSemisimpleRepresentation_zmodTwoShearRep_comp_bot :
       Representation.trivial (ZMod 2) (⊥ : Subgroup (Multiplicative (ZMod 2)))
         (Fin 2 → ZMod 2) := by
     ext g v i
-    have hg : g.1 = 1 := Subgroup.mem_bot.mp g.2
+    have hg : g.val = 1 := Subgroup.mem_bot.mp g.property
     fin_cases i <;> simp [zmodTwoShearRep_def, hg]
   rw [htriv]
   exact isSemisimpleRepresentation_trivial

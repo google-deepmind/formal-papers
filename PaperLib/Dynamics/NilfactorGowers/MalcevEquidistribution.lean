@@ -66,11 +66,11 @@ ordered basis $\mathcal{X}$ of `LeftInvariantDerivation (𝓡 d) G`. -/
 noncomputable def malcevTailSpan
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G)) (j : ℕ) :
     Submodule ℝ (LeftInvariantDerivation (𝓡 d) G) :=
-  Submodule.span ℝ {v | ∃ r : Fin d, j ≤ r.1 ∧ v = X r}
+  Submodule.span ℝ {v | ∃ r : Fin d, j ≤ r.val ∧ v = X r}
 
 lemma malcevTailSpan_def
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G)) (j : ℕ) :
-    malcevTailSpan X j = Submodule.span ℝ {v | ∃ r : Fin d, j ≤ r.1 ∧ v = X r} := rfl
+    malcevTailSpan X j = Submodule.span ℝ {v | ∃ r : Fin d, j ≤ r.val ∧ v = X r} := rfl
 
 @[simp, grind =] theorem malcevTailSpan_self
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G)) :
@@ -80,7 +80,7 @@ lemma malcevTailSpan_def
 /-- Every basis vector $X_r$ with $j \le r$ lies in `malcevTailSpan X j`. -/
 theorem basis_mem_malcevTailSpan
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G))
-    {j : ℕ} {r : Fin d} (hj : j ≤ r.1) : X r ∈ malcevTailSpan X j :=
+    {j : ℕ} {r : Fin d} (hj : j ≤ r.val) : X r ∈ malcevTailSpan X j :=
   Submodule.subset_span ⟨r, hj, rfl⟩
 
 @[simp, grind =] theorem malcevTailSpan_zero
@@ -148,7 +148,8 @@ def IsAdaptedMalcevBasis (s : ℕ) (F : ℕ → Subgroup G) (Γ : Subgroup G)
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G)) : Prop :=
   1 ≤ s ∧ 1 ≤ d ∧ ConnectedSpace G ∧ SimplyConnectedSpace G ∧
     Group.IsFiltration F ∧ Group.HasFiltrationDegree F s ∧ (∀ i, IsClosed (F i : Set G)) ∧
-    Γ.IsNilmanifoldLattice s ∧ (∀ i ≤ s, (Γ.subgroupOf (F i)).IsUniformLattice) ∧
+    Γ.IsNilmanifoldLattice s ∧ (∀ i ≤ s,
+      PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (Γ.subgroupOf (F i))) ∧
     LieModule.IsNilpotent (LeftInvariantDerivation (𝓡 d) G)
       (LeftInvariantDerivation (𝓡 d) G) ∧
     (∀ j ≤ d, ∀ U V : LeftInvariantDerivation (𝓡 d) G,
@@ -168,7 +169,8 @@ def IsAdaptedMalcevBasis (s : ℕ) (F : ℕ → Subgroup G) (Γ : Subgroup G)
       1 ≤ s ∧ 1 ≤ d ∧ ConnectedSpace G ∧ SimplyConnectedSpace G ∧
         Group.IsFiltration F ∧ Group.HasFiltrationDegree F s ∧
         (∀ i, IsClosed (F i : Set G)) ∧ Γ.IsNilmanifoldLattice s ∧
-        (∀ i ≤ s, (Γ.subgroupOf (F i)).IsUniformLattice) ∧
+        (∀ i ≤ s, PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+          (Γ.subgroupOf (F i))) ∧
         LieModule.IsNilpotent (LeftInvariantDerivation (𝓡 d) G)
           (LeftInvariantDerivation (𝓡 d) G) ∧
         (∀ j ≤ d, ∀ U V : LeftInvariantDerivation (𝓡 d) G,
@@ -196,7 +198,7 @@ noncomputable def malcevIntEquiv {s : ℕ} {F : ℕ → Subgroup G} {Γ : Subgro
     ⟨fun _ _ h ↦ funext fun r ↦
       Int.cast_injective (congrFun (hX.2.2.2.2.2.2.2.2.2.2.2.2.2.1.1 (congrArg Subtype.val h)) r),
     fun γ ↦ by
-      have hm : (γ : G) ∈ (Γ : Set G) := γ.2
+      have hm : (γ : G) ∈ (Γ : Set G) := γ.property
       rw [hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hm
       obtain ⟨_, ⟨k, rfl⟩, hk⟩ := hm; exact ⟨k, Subtype.ext hk⟩⟩
 
@@ -734,7 +736,7 @@ def euclideanIntLattice (d : ℕ) : Subgroup (Multiplicative (EuclideanSpace ℝ
 
 /-- `euclideanIntLattice d` is a uniform lattice in `Multiplicative (EuclideanSpace ℝ (Fin d))`. -/
 instance instIsUniformLatticeEuclideanIntLattice (d : ℕ) :
-    (euclideanIntLattice d).IsUniformLattice := by
+    PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (euclideanIntLattice d) := by
   have _ : (euclideanIntLattice d).IsCocompact := ⟨⟨by
     let q : (Fin d → ℝ) → Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d :=
       fun t ↦ QuotientGroup.mk (Multiplicative.ofAdd (WithLp.toLp 2 t))
@@ -753,9 +755,9 @@ instance instIsUniformLatticeEuclideanIntLattice (d : ℕ) :
   refine ⟨discreteTopology_iff_isOpen_singleton_one.mpr <| Metric.isOpen_iff.mpr ?_⟩
   rintro _ (rfl : _ = (1 : euclideanIntLattice d))
   refine ⟨1 / 2, by positivity, fun y hy ↦ Set.mem_singleton_iff.mpr (Subtype.ext ?_)⟩
-  ext i; obtain ⟨k, hk⟩ := y.2 i
+  ext i; obtain ⟨k, hk⟩ := y.property i
   have hnorm : |(k : ℝ)| < 1 / 2 := by
-    simpa [hk, Real.norm_eq_abs] using (PiLp.norm_apply_le (Multiplicative.toAdd y.1) i).trans_lt
+    simpa [hk, Real.norm_eq_abs] using (PiLp.norm_apply_le (Multiplicative.toAdd y.val) i).trans_lt
       (by simpa [Subtype.dist_eq, dist_eq_norm] using Metric.mem_ball.mp hy)
   have hk0 : k = 0 := by
     by_contra hne; linarith [show (1 : ℝ) ≤ |(k : ℝ)| by exact_mod_cast Int.one_le_abs hne]
@@ -786,7 +788,7 @@ instance instSMulInvariantMeasureEuclideanTorusHaar :
       (euclideanTorusHaar d) :=
   ⟨fun c _ _ ↦ by
     rw [show (fun x : _ ⧸ euclideanIntLattice d ↦ c • x) = (QuotientGroup.mk c * ·) from
-      funext fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl, euclideanTorusHaar_def]
+      funext fun x ↦ Quotient.inductionOn x fun _ ↦ rfl, euclideanTorusHaar_def]
     exact MeasureTheory.measure_preimage_mul _ _ _⟩
 
 end Haar
@@ -827,7 +829,7 @@ theorem lieExp_euclidean_eq {d : ℕ} (v : EuclideanSpace ℝ (Fin d)) :
   let γ : ℝ → Multiplicative (EuclideanSpace ℝ (Fin d)) := fun t ↦ Multiplicative.ofAdd (t • v)
   have hcurve : γ = mulInvariantIntegralCurve (I := 𝓡 d)
       (G := Multiplicative (EuclideanSpace ℝ (Fin d))) vg 1 := by
-    refine eq_mulInvariantIntegralCurve _ 1 (by simp [γ]) fun t ↦ ?_
+    refine eq_mulInvariantIntegralCurve _ 1 (by simp only [γ, zero_smul, ofAdd_zero]) fun t ↦ ?_
     have hderiv : HasMFDerivAt (𝓡 d) (𝓡 d)
         (fun x : Multiplicative (EuclideanSpace ℝ (Fin d)) ↦ γ t * x) 1
         (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin d))) :=
@@ -890,7 +892,8 @@ theorem isAdaptedMalcevBasis_euclideanTorus {s d : ℕ} (hs : 1 ≤ s) (hd : 1 �
         exact Subgroup.commutator_le.mpr fun _ _ _ _ ↦ by simp [commutatorElement_def],
       inferInstance⟩
   have hsubLat (i : ℕ) (hi : i ≤ s) :
-      ((euclideanIntLattice d).subgroupOf (F i)).IsUniformLattice := by
+      PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+        ((euclideanIntLattice d).subgroupOf (F i)) := by
     rw [show F i = ⊤ by simp [F, hi]]
     let liftQ : Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d →
         (⊤ : Subgroup _) ⧸ (euclideanIntLattice d).subgroupOf ⊤ :=
@@ -900,16 +903,18 @@ theorem isAdaptedMalcevBasis_euclideanTorus {s d : ℕ} (hs : 1 ≤ s) (hd : 1 �
     have hsurj : Function.Surjective liftQ := fun u ↦
       let ⟨⟨g, _⟩, hg⟩ := QuotientGroup.mk_surjective u; ⟨QuotientGroup.mk g, hg⟩
     have _ : CompactSpace (Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d) :=
-      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient _).2
+      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+        _).2
     have hcomp : IsCompact (Set.univ : Set ((⊤ : Subgroup _) ⧸
         (euclideanIntLattice d).subgroupOf ⊤)) := by
       rw [← Set.range_eq_univ.mpr hsurj, ← Set.image_univ]
       exact isCompact_univ.image
         ((continuous_quotient_mk'.comp (continuous_id.subtype_mk _)).quotient_lift _)
     have _ : ((euclideanIntLattice d).subgroupOf (⊤ : Subgroup _)).IsCocompact := ⟨⟨hcomp⟩⟩
-    exact ⟨(⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, trivial⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _,
-      (continuous_subtype_val.subtype_mk _).subtype_mk _⟩ :
+    exact ⟨(⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, trivial⟩, y.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩,
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _,
+      (continuous_subtypeVal.subtype_mk _).subtype_mk _⟩ :
       ↥((euclideanIntLattice d).subgroupOf (⊤ : Subgroup _)) ≃ₜ
         ↥(euclideanIntLattice d)).discreteTopology_iff.mpr inferInstance⟩
   have _ : IsLieAbelian (LeftInvariantDerivation (𝓡 d)

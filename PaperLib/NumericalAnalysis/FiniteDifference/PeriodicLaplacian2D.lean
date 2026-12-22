@@ -64,6 +64,12 @@ difference matrix `Matrix.periodicDiffMatrix N` and the identity matrix:
   `Matrix.posDef_one_add_quarter_periodicLaplacian2D_two`,
   `Matrix.not_posDef_one_add_quarter_wrong_sign_two`,
   `Matrix.periodicLaplacian2DEig_two_one_one`.
+
+## References
+
+* Lili Ju, Xiao Li, Zhonghua Qiao, *Stabilized Exponential-SAV Schemes Preserving Energy
+  Dissipation Law and Maximum Bound Principle for The Allen–Cahn Type Equations*,
+  arXiv:2203.06829 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Order.Floor
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Averaging Theory and Oscillatory Integral Bounds for Ordinary Differential Equations
@@ -39,6 +39,11 @@ trigonometric oscillatory integral bounds.
   `O(√(p R))` and `O(√p)` Bogolyubov–KBM averaging theorems on real Banach spaces.
 * `ODE.averaging_oscillatory_witness`, `ODE.not_averaging_close_without_matching_average`:
   active oscillatory and sharpness witnesses.
+
+## References
+
+* . I. Komech, E. A. Kopylova, *On single-frequency asymptotics for the Maxwell-Bloch equations:
+  mixed states*, arXiv:2603.18772 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -609,9 +614,12 @@ theorem norm_sub_le_of_averaging_partition
         ≤ (‖x 0 - y 0‖ + (2 * (K : ℝ) * M * L ^ 2 / N + 2 * N * (p * R))) +
             p * ((K : ℝ) * ∫ s in (0 : ℝ)..τ, ‖x s - y s‖) := by linarith
       _ = c + (p * (K : ℝ)) * ∫ s in (0 : ℝ)..τ, ‖x s - y s‖ := by simp only [c]; ring
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral (hx_cont.sub hy_cont).norm
-    (mul_nonneg hp.le K.coe_nonneg) hgron
   intro t ht
+  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral
+    (hx_cont.sub hy_cont).norm.integrableOn_Icc
+    (mul_nonneg hp.le K.coe_nonneg)
+    ((ae_restrict_iff' measurableSet_Icc).mpr (Filter.Eventually.of_forall hgron))
+    ht (hgron t ht)
   have hc_nonneg : 0 ≤ c := by positivity
   have hexp : (p * (K : ℝ)) * (t - 0) ≤ (K : ℝ) * L := by
     have hpt : p * t ≤ L :=
@@ -619,7 +627,7 @@ theorem norm_sub_le_of_averaging_partition
     calc
       (p * (K : ℝ)) * (t - 0) = (K : ℝ) * (p * t) := by ring
       _ ≤ (K : ℝ) * L := mul_le_mul_of_nonneg_left hpt K.coe_nonneg
-  exact (hgr t ht).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) hc_nonneg)
+  exact hgr.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) hc_nonneg)
 
 /-- Bogolyubov–KBM first-order averaging theorem on a real Banach space (`O(√(p R))` bound). -/
 theorem norm_sub_le_of_averaging_sqrt

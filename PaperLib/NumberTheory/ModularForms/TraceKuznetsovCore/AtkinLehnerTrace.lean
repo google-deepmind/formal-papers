@@ -26,12 +26,14 @@ import TauCeti.FieldTheory.FunctionField.Differential.Equivariance
 import TauCeti.FieldTheory.FunctionField.Differential.Independence
 import TauCeti.FieldTheory.FunctionField.Differential.Kaehler
 import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Matrix
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Normalizer
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.Operator
 import TauCeti.NumberTheory.ModularForms.Basic
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Atkin--Lehner Trace Formula on $S_{2k}(\Gamma_0(N))$
@@ -119,11 +121,12 @@ private def fixedPointEquivRamifiedPlaces {N d : ℕ} [NeZero N] (hsq : Squarefr
     { x : X0 N // atkinLehnerBiholomorph hd x = x } ≃
       ↥(ramifiedPlaces (alComap hd) (alComap_involutive hd)
         (isFunctionField_X0 N)) where
-  toFun x := ⟨placeEquivX0 N x.1, (mem_ramifiedPlaces_alComap_iff hsq hd hd1 x.1).mpr x.2⟩
-  invFun P := ⟨(placeEquivX0 N).symm P.1,
+  toFun x := ⟨placeEquivX0 N x.val,
+      (mem_ramifiedPlaces_alComap_iff hsq hd hd1 x.val).mpr x.property⟩
+  invFun P := ⟨(placeEquivX0 N).symm P.val,
     (mem_ramifiedPlaces_alComap_iff hsq hd hd1 _).mp (by simp)⟩
-  left_inv x := Subtype.ext ((placeEquivX0 N).symm_apply_apply x.1)
-  right_inv P := Subtype.ext ((placeEquivX0 N).apply_symm_apply P.1)
+  left_inv x := Subtype.ext ((placeEquivX0 N).symm_apply_apply x.val)
+  right_inv P := Subtype.ext ((placeEquivX0 N).apply_symm_apply P.val)
 
 /-! ### 2. Algebraic vs. Analytic Derivative and Operator Conjugation -/
 
@@ -141,10 +144,9 @@ private lemma isSeparable_adjoin_jFuncX0 (N : ℕ) [NeZero N] :
     (instIsSeparableRatFuncMeromorphicFunctionX0 N)
 
 private lemma transcendental_alComap_jFuncX0 {N d : ℕ} [NeZero N] (hd : d ∥ N) :
-    Transcendental ℂ (alComap hd (jFuncX0 N)) := by
-  intro halg
-  apply transcendental_jFuncX0 N
-  exact (isAlgebraic_algHom_iff (alComap hd).toAlgHom (alComap hd).injective).mp halg
+    Transcendental ℂ (alComap hd (jFuncX0 N)) :=
+  (TauCeti.transcendental_algHom_iff (alComap hd) (alComap hd).injective).mpr
+    (transcendental_jFuncX0 N)
 
 private lemma isSeparable_adjoin_alComap_jFuncX0 {N d : ℕ} [NeZero N] (hd : d ∥ N) :
     Algebra.IsSeparable ℂ⟮alComap hd (jFuncX0 N)⟯ (MeromorphicFunction (X0 N)) := by
@@ -162,7 +164,7 @@ private lemma isSeparable_adjoin_alComap_jFuncX0 {N d : ℕ} [NeZero N] (hd : d 
           (RatFunc.algEquivOfTranscendental j hj).toAlgHom) =
         ((alComap hd).toAlgHom.comp ℂ⟮j⟯.val).comp
           (RatFunc.algEquivOfTranscendental j hj).toAlgHom := by
-      apply RatFunc.algHom_ext
+      apply TauCeti.RatFunc.algHom_ext
       simp [e₁, wj, j]
     refine RingHom.ext fun z ↦ ?_
     obtain ⟨r, rfl⟩ := (RatFunc.algEquivOfTranscendental j hj).surjective z
@@ -580,7 +582,7 @@ private lemma weilDifferentialRepresentation_weilDifferentialCotrace_fixedField
   rw [Algebra.trace_self_apply, TauCeti.coe_weilDifferentialRepresentation_apply,
     Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply]
   refine TauCeti.weilDifferentialCotrace_apply_eq_repartitionTrace hE hF σ
-    (fun r ↦ (IntermediateField.mem_fixedField_zpowers_iff σ _).mp r.2) ω₀ β _ fun P ↦ ?_
+    (fun r ↦ (IntermediateField.mem_fixedField_zpowers_iff σ _).mp r.property) ω₀ β _ fun P ↦ ?_
   have hσ : σ.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ rfl
   simp [TauCeti.Place.smul_eq_map, AlgEquiv.aut_inv, hσ]
 
@@ -612,7 +614,7 @@ private lemma weilDifferentialOfSeparating_jFuncX0_eq_cotrace (N : ℕ) [NeZero 
         @algebraMap (RatFunc ℂ) F _ _ i₂ r := by
     have hhom : (@IsScalarTower.toAlgHom ℂ (RatFunc ℂ) F _ _ _ _ A₁ _ t₁) =
         (@IsScalarTower.toAlgHom ℂ (RatFunc ℂ) F _ _ _ _ i₂ _ t₂) := by
-      apply RatFunc.algHom_ext
+      apply TauCeti.RatFunc.algHom_ext
       simp only [IsScalarTower.coe_toAlgHom']
       rw [TauCeti.algebraMap_ratFuncAlgebraOfTranscendental_X (transcendental_jFuncX0 N)]
       exact jFuncX0_eq_algebraMap_X N
@@ -694,7 +696,7 @@ private lemma cuspForm_alOperator_meromorphic_eq {N d : ℕ} [NeZero N] (hd : d 
       eventually_mem_range_ofQuotient_nhdsNE N x]
     with y hy_lhs hy_mul hy_pow hy_h hy_jD hy_rhs hy_jDW hq
   obtain ⟨q, hqy⟩ := hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h τ =>
     have hy_eq : y = .ofQuotient (Quotient.mk'' τ) := hqy.symm
     have hwy_eq : atkinLehnerBiholomorph hd y = .ofQuotient (Quotient.mk'' (W • τ)) := by
@@ -748,44 +750,6 @@ private lemma cuspForm_alOperator_meromorphic_eq {N d : ℕ} [NeZero N] (hd : d 
     rw [div_pow, mul_pow, div_pow]
     field_simp [hjD_ne, hjDW_ne, hden_ne]
 
-private def riemannRochSpaceMulEquiv {k F : Type*} [Field k] [Field F] [Algebra k F]
-    (hF : TauCeti.IsFunctionField k F) (D : TauCeti.Divisor k F) (u : Fˣ) :
-    TauCeti.riemannRochSpace D ≃ₗ[k]
-      TauCeti.riemannRochSpace (D - TauCeti.Divisor.principal hF u) where
-  toFun g := ⟨(g : F) * (u : F), by
-    by_cases hg0 : (g : F) = 0
-    · simp [hg0]
-    · have hgu0 : (g : F) * (u : F) ≠ 0 := mul_ne_zero hg0 u.ne_zero
-      refine (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hgu0).mpr fun P ↦ ?_
-      have hgP := (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hg0).mp g.2 P
-      rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_sub, TauCeti.Divisor.coeff_principal,
-        P.ord_mul hg0 u.ne_zero]
-      omega⟩
-  map_add' _ _ := Subtype.ext (add_mul _ _ _)
-  map_smul' c g := Subtype.ext (by
-    change (c • (g : F)) * (u : F) = c • ((g : F) * (u : F))
-    rw [Algebra.smul_def, Algebra.smul_def, mul_assoc])
-  invFun g' := ⟨(g' : F) * ((u⁻¹ : Fˣ) : F), by
-    by_cases hg0 : (g' : F) = 0
-    · simp [hg0]
-    · have hgu0 : (g' : F) * ((u⁻¹ : Fˣ) : F) ≠ 0 := mul_ne_zero hg0 u⁻¹.ne_zero
-      refine (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hgu0).mpr fun P ↦ ?_
-      have hgP := (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hg0).mp g'.2 P
-      rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_sub,
-        TauCeti.Divisor.coeff_principal] at hgP
-      have hinv : P.ord ((u⁻¹ : Fˣ) : F) = -P.ord (u : F) := by
-        have := P.ord_mul u.ne_zero u⁻¹.ne_zero
-        rw [Units.mul_inv, P.ord_one] at this
-        omega
-      rw [P.ord_mul hg0 u⁻¹.ne_zero, hinv]
-      omega⟩
-  left_inv g := Subtype.ext (by
-    change (g : F) * (u : F) * ((u⁻¹ : Fˣ) : F) = (g : F)
-    rw [mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one])
-  right_inv g' := Subtype.ext (by
-    change (g' : F) * ((u⁻¹ : Fˣ) : F) * (u : F) = (g' : F)
-    rw [mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one])
-
 private lemma interiorStabOrder_atkinLehnerBiholomorph_ofQuotient {N d : ℕ}
     (hd : d ∥ N) (z : ℍ) :
     interiorStabOrder N (atkinLehnerBiholomorph hd (.ofQuotient (Quotient.mk'' z))) =
@@ -807,19 +771,19 @@ private lemma interiorStabOrder_atkinLehnerBiholomorph_ofQuotient {N d : ℕ}
       exact Subgroup.smul_mem_pointwise_smul g _ G hg
     simpa [ConjAct.smul_def, mul_assoc] using h1
   refine Nat.card_congr
-    { toFun := fun g ↦ ⟨⟨w⁻¹ * (g.1 : PSL(2, ℝ)) * w, hmem_l _ g.1.2⟩, by
-        have hg := g.2
+    { toFun := fun g ↦ ⟨⟨w⁻¹ * (g.val : PSL(2, ℝ)) * w, hmem_l _ g.val.property⟩, by
+        have hg := g.property
         rw [MulAction.mem_stabilizer_iff] at hg ⊢
-        change (w⁻¹ * (g.1 : PSL(2, ℝ)) * w) • z = z
+        change (w⁻¹ * (g.val : PSL(2, ℝ)) * w) • z = z
         rw [mul_smul, mul_smul]
-        have hg' : (g.1 : PSL(2, ℝ)) • (w • z) = w • z := hg
+        have hg' : (g.val : PSL(2, ℝ)) • (w • z) = w • z := hg
         rw [hg', inv_smul_smul]⟩
-      invFun := fun g ↦ ⟨⟨w * (g.1 : PSL(2, ℝ)) * w⁻¹, hmem_r _ g.1.2⟩, by
-        have hg := g.2
+      invFun := fun g ↦ ⟨⟨w * (g.val : PSL(2, ℝ)) * w⁻¹, hmem_r _ g.val.property⟩, by
+        have hg := g.property
         rw [MulAction.mem_stabilizer_iff] at hg ⊢
-        change (w * (g.1 : PSL(2, ℝ)) * w⁻¹) • (w • z) = w • z
+        change (w * (g.val : PSL(2, ℝ)) * w⁻¹) • (w • z) = w • z
         rw [mul_smul, mul_smul, inv_smul_smul]
-        have hg' : (g.1 : PSL(2, ℝ)) • z = z := hg
+        have hg' : (g.val : PSL(2, ℝ)) • z = z := hg
         rw [hg']⟩
       left_inv := fun g ↦ Subtype.ext (Subtype.ext (by group))
       right_inv := fun g ↦ Subtype.ext (Subtype.ext (by group)) }
@@ -861,7 +825,7 @@ private lemma domCongr_tailDivisor {N d : ℕ} [NeZero N] (hd : d ∥ N) (k : �
     obtain ⟨C', hC'⟩ := exists_ofCusp_eq_atkinLehnerBiholomorph_ofCusp hd C
     rw [hC', tailDivisor_coeff_ofCusp, tailDivisor_coeff_ofCusp]
   | ofQuotient q =>
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h z =>
       have hstab := interiorStabOrder_atkinLehnerBiholomorph_ofQuotient hd z
       rw [atkinLehnerBiholomorph_ofQuotient_mk] at hstab ⊢
@@ -1000,7 +964,7 @@ private def alCotraceDiv {N d : ℕ} [NeZero N] (hd : d ∥ N)
     (hω₀ : ω₀ ≠ 0) :
     TauCeti.Divisor ℂ (MeromorphicFunction (X0 N)) :=
   TauCeti.weilDifferentialDivisor (isFunctionField_X0 N) TauCeti.isIntegrallyClosedIn_of_isAlgClosed
-    (alCotraceDiff hd ω₀).2 (alCotraceDiff_ne_zero hd hω₀)
+    (alCotraceDiff hd ω₀).property (alCotraceDiff_ne_zero hd hω₀)
 
 private lemma domCongr_alCotraceDiv {N d : ℕ} [NeZero N] (hsq : Squarefree N) (hd : d ∥ N)
     (hd1 : d ≠ 1) [Finite (Subgroup.zpowers (alComap hd))]
@@ -1041,7 +1005,7 @@ private lemma exists_coeff_weilDifferentialDivisor_cotrace_eq_two_mul_add_one
       Subtype.coe_ne_coe.mpr ((TauCeti.weilDifferentialCotrace_eq_zero_iff hE hF).not.mpr hω₀)
     ∃ m : ℤ,
       (TauCeti.weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
-        ωF.2 hωF_ne).coeff P = 2 * m + 1 := by
+        ωF.property hωF_ne).coeff P = 2 * m + 1 := by
   intro hE _ ωF hωF_ne
   have hexE : IsIntegrallyClosedIn k (IntermediateField.fixedField (Subgroup.zpowers σ)) :=
     TauCeti.isIntegrallyClosedIn_of_isAlgClosed
@@ -1051,16 +1015,17 @@ private lemma exists_coeff_weilDifferentialDivisor_cotrace_eq_two_mul_add_one
     ((TauCeti.Divisor.tameDifferent_eq_different_iff k F hE).mpr
       (isTame_fixedField_of_involution hF σ hσ2 hσne)).symm
   have hK :
-      TauCeti.weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed ωF.2 hωF_ne =
+      TauCeti.weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed ωF.property
+          hωF_ne =
         TauCeti.Divisor.conorm k F
-          (TauCeti.weilDifferentialDivisor hE hexE ω₀.2 (Subtype.coe_ne_coe.mpr hω₀)) +
+          (TauCeti.weilDifferentialDivisor hE hexE ω₀.property (Subtype.coe_ne_coe.mpr hω₀)) +
         TauCeti.Divisor.tameDifferent k F hE := by
-    rw [TauCeti.weilDifferentialDivisor_congr hF hexF rfl ωF.2 hωF_ne
-      (TauCeti.weilDifferentialCotrace k F hE hF ω₀).2
+    rw [TauCeti.weilDifferentialDivisor_congr hF hexF rfl ωF.property hωF_ne
+      (TauCeti.weilDifferentialCotrace k F hE hF ω₀).property
       (Subtype.coe_ne_coe.mpr ((TauCeti.weilDifferentialCotrace_eq_zero_iff hE hF).not.mpr hω₀)),
       hK_raw, hdiff_eq]
   rw [mem_ramifiedPlaces_iff] at hP
-  refine ⟨(TauCeti.weilDifferentialDivisor hE hexE ω₀.2
+  refine ⟨(TauCeti.weilDifferentialDivisor hE hexE ω₀.property
     (Subtype.coe_ne_coe.mpr hω₀)).coeff (P.restrict k _), ?_⟩
   rw [hK, TauCeti.AlgebraicGeometry.WeilDivisor.coeff_add, TauCeti.Divisor.coeff_conorm,
     TauCeti.Divisor.coeff_tameDifferent, hP]
@@ -1086,7 +1051,7 @@ private lemma exists_canonical_unit_abstract {F : Type*} [Field F] [Algebra ℂ 
     (D_dt : TauCeti.Divisor ℂ F)
     (hdiv_dt :
       TauCeti.weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
-          (TauCeti.weilDifferentialOfSeparating hF hj).2
+          (TauCeti.weilDifferentialOfSeparating hF hj).property
           (Subtype.coe_ne_coe.mpr (TauCeti.weilDifferentialOfSeparating_ne_zero hF hj)) =
         D_dt) :
     let hE := fixedField_of_involution hF σ hσ2
@@ -1096,7 +1061,7 @@ private lemma exists_canonical_unit_abstract {F : Type*} [Field F] [Algebra ℂ 
       Subtype.coe_ne_coe.mpr ((TauCeti.weilDifferentialCotrace_eq_zero_iff hE hF).not.mpr hω₀)
     ∃ u₀ : Fˣ,
       TauCeti.weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
-          ωF.2 hωF_ne =
+          ωF.property hωF_ne =
         TauCeti.Divisor.principal hF u₀ + D_dt ∧
         σ (u₀ : F) * TauCeti.derivativeOfSeparating hj (σ j) = (u₀ : F) := by
   intro hE _ ωF hωF_ne
@@ -1104,21 +1069,24 @@ private lemma exists_canonical_unit_abstract {F : Type*} [Field F] [Algebra ℂ 
   let ω_dt := TauCeti.weilDifferentialOfSeparating hF hj
   have hω_dt_ne : (ω_dt : Module.Dual ℂ ↥(TauCeti.repartitionSpace ℂ F)) ≠ 0 :=
     Subtype.coe_ne_coe.mpr (TauCeti.weilDifferentialOfSeparating_ne_zero hF hj)
-  obtain ⟨u₀_val, hu₀_eq⟩ := TauCeti.exists_repartitionDualMul_eq hF hex ω_dt.2 hω_dt_ne ωF.2
+  obtain ⟨u₀_val, hu₀_eq⟩ :=
+      TauCeti.exists_repartitionDualMul_eq hF hex ω_dt.property hω_dt_ne ωF.property
   have hu₀_ne : u₀_val ≠ 0 := by
     rintro rfl
     rw [map_zero, LinearMap.zero_apply] at hu₀_eq
     exact hωF_ne hu₀_eq.symm
   let u₀ : Fˣ := Units.mk0 u₀_val hu₀_ne
-  have hu₀_eq' : TauCeti.repartitionDualMul hF (u₀ : F) ω_dt.1 = ωF.1 := hu₀_eq
+  have hu₀_eq' : TauCeti.repartitionDualMul hF (u₀ : F) ω_dt.val = ωF.val := hu₀_eq
   refine ⟨u₀, ?_, ?_⟩
-  · have hdiv_mul := TauCeti.weilDifferentialDivisor_repartitionDualMul hF hex ω_dt.2 hω_dt_ne u₀
+  · have hdiv_mul :=
+      TauCeti.weilDifferentialDivisor_repartitionDualMul hF hex ω_dt.property hω_dt_ne u₀
     have hcongr := TauCeti.weilDifferentialDivisor_congr hF hex hu₀_eq'.symm
-      ωF.2 hωF_ne (TauCeti.repartitionDualMul_mem_weilDifferentialSpace hF (u₀ : F) ω_dt.2)
+      ωF.property hωF_ne (TauCeti.repartitionDualMul_mem_weilDifferentialSpace hF
+          (u₀ : F) ω_dt.property)
       (TauCeti.repartitionDualMul_ne_zero hF u₀.ne_zero hω_dt_ne)
     exact hcongr.trans (hdiv_mul.trans (congrArg (TauCeti.Divisor.principal hF u₀ + ·) hdiv_dt))
   · let _ := TauCeti.weilDifferentialSpaceModule hF
-    have hσj : Transcendental ℂ (σ j) := hj.algHom σ σ.injective
+    have hσj : Transcendental ℂ (σ j) := (TauCeti.transcendental_algHom_iff σ σ.injective).mpr hj
     have hωF_eq_mul : ωF = TauCeti.weilDifferentialSpaceMul hF (u₀ : F) ω_dt :=
       Subtype.ext (by rw [TauCeti.coe_weilDifferentialSpaceMul_apply, hu₀_eq'])
     have hωF_fix :
@@ -1171,7 +1139,7 @@ private lemma exists_canonical_unit_of_weilDifferential {N d : ℕ} [NeZero N] (
       TauCeti.weilDifferentialDivisor (isFunctionField_X0 N)
           TauCeti.isIntegrallyClosedIn_of_isAlgClosed
           (TauCeti.weilDifferentialOfSeparating (isFunctionField_X0 N)
-            (transcendental_jFuncX0 N)).2
+            (transcendental_jFuncX0 N)).property
           (Subtype.coe_ne_coe.mpr (TauCeti.weilDifferentialOfSeparating_ne_zero
             (isFunctionField_X0 N) (transcendental_jFuncX0 N))) =
         cuspDivisorX0 N 1 := by
@@ -1208,19 +1176,17 @@ private lemma trace_alOperator_eq_riemannRochInvolution {N d : ℕ} [NeZero N] (
   let v := u₀ ^ (-(k : ℤ))
   let D'_k := cuspDivisorX0 N k - TauCeti.Divisor.principal hF v
   let e := (cuspFormEquivRiemannRochSpace N k).trans
-    (riemannRochSpaceMulEquiv hF (cuspDivisorX0 N k) v)
+    (TauCeti.riemannRochSpaceEquivSubPrincipal hF v (cuspDivisorX0 N k))
   have hconj : e.conj (hd.normalizedAtkinLehnerOperatorCusp (2 * (k : ℤ))) =
       riemannRochInvolution (alComap hd) D'_k hD'_inv := by
     refine LinearMap.ext fun g' ↦ Subtype.ext ?_
     obtain ⟨f, rfl⟩ := e.surjective g'
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply]
     rw [riemannRochInvolution_apply]
-    change (cuspFormEquivRiemannRochSpace N k
-        (hd.normalizedAtkinLehnerOperatorCusp (2 * (k : ℤ)) f) : MeromorphicFunction (X0 N)) *
-        (v : MeromorphicFunction (X0 N)) =
-      alComap hd ((cuspFormEquivRiemannRochSpace N k f : MeromorphicFunction (X0 N)) *
-        (v : MeromorphicFunction (X0 N)))
+    simp only [e, LinearEquiv.trans_apply, TauCeti.riemannRochSpaceEquivSubPrincipal_apply]
+    rw [mul_comm (v : MeromorphicFunction (X0 N)),
+      mul_comm (v : MeromorphicFunction (X0 N))]
     have hcusp : (cuspFormEquivRiemannRochSpace N k
         (hd.normalizedAtkinLehnerOperatorCusp (2 * (k : ℤ)) f) : MeromorphicFunction (X0 N)) =
         alComap hd (cuspFormEquivRiemannRochSpace N k f : MeromorphicFunction (X0 N)) *
@@ -1299,8 +1265,8 @@ private lemma trace_alOperator_of_k_one {N d : ℕ} [NeZero N] (hsq : Squarefree
         (1 / 2 : ℚ) *
             ∑ᶠ x : { x : X0 N // atkinLehnerBiholomorph hd x = x },
               (-1 : ℚ) ^ (1 +
-                (if interiorStabOrder N x.1 = 2 then 1 / 2 else 0) +
-                (if interiorStabOrder N x.1 = 3 then 2 * 1 / 3 else 0)) + 1 := by
+                (if interiorStabOrder N x.val = 2 then 1 / 2 else 0) +
+                (if interiorStabOrder N x.val = 3 then 2 * 1 / 3 else 0)) + 1 := by
     rw [finsum_eq_sum_of_fintype, hcard_eq]
     norm_num [show (1 / 2 : ℕ) = 0 from rfl, show (2 * 1 / 3 : ℕ) = 0 from rfl]
     ring
@@ -1358,28 +1324,28 @@ private lemma trace_alOperator_of_high_weight {N d k : ℕ} [NeZero N] (hsq : Sq
   let _ : Fintype { x : X0 N // atkinLehnerBiholomorph hd x = x } := Fintype.ofFinite _
   let fixEquiv := fixedPointEquivRamifiedPlaces hsq hd hd1
   have hterm_eq : ∀ x : { x : X0 N // atkinLehnerBiholomorph hd x = x },
-      (-1 : ℂ) ^ (D'_k.coeff (fixEquiv x).1) =
+      (-1 : ℂ) ^ (D'_k.coeff (fixEquiv x).val) =
         (((-1 : ℚ) ^ (k +
-          (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-          (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
+          (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+          (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
     intro x
-    have hP_ram : (fixEquiv x).1 ∈ ramifiedPlaces (alComap hd) hσ2 hF :=
-      (fixEquiv x).2
+    have hP_ram : (fixEquiv x).val ∈ ramifiedPlaces (alComap hd) hσ2 hF :=
+      (fixEquiv x).property
     obtain ⟨m, hKP⟩ := coeff_alCotraceDiv_of_ramified hsq hd hd1 ω₀ hω₀ hP_ram
-    have htail : (tailDivisor N k).coeff (fixEquiv x).1 =
-        (if interiorStabOrder N x.1 = 2 then ((k / 2 : ℕ) : ℤ) else 0) +
-        (if interiorStabOrder N x.1 = 3 then ((2 * k / 3 : ℕ) : ℤ) else 0) := by
-      change (tailDivisor N k).coeff (placeEquivX0 N x.1) = _
+    have htail : (tailDivisor N k).coeff (fixEquiv x).val =
+        (if interiorStabOrder N x.val = 2 then ((k / 2 : ℕ) : ℤ) else 0) +
+        (if interiorStabOrder N x.val = 3 then ((2 * k / 3 : ℕ) : ℤ) else 0) := by
+      change (tailDivisor N k).coeff (placeEquivX0 N x.val) = _
       rcases x with ⟨x0, hx0⟩
       cases x0 with
       | ofCusp C => exact absurd hx0 (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C)
       | ofQuotient q =>
-        induction q using Quotient.inductionOn' with
+        induction q using Quotient.inductionOn with
         | h z => rw [tailDivisor_coeff_ofQuotient]
-    have hD'_coeff : D'_k.coeff (fixEquiv x).1 =
+    have hD'_coeff : D'_k.coeff (fixEquiv x).val =
         2 * ((k : ℤ) * m) +
-        ((k + (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-          (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0) : ℕ) : ℤ) := by
+        ((k + (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+          (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0) : ℕ) : ℤ) := by
       rw [hD'_eq, TauCeti.AlgebraicGeometry.WeilDivisor.coeff_add,
         TauCeti.AlgebraicGeometry.WeilDivisor.coeff_zsmul, hKP, htail]
       push_cast; ring
@@ -1390,14 +1356,14 @@ private lemma trace_alOperator_of_high_weight {N d k : ℕ} [NeZero N] (hsq : Sq
       ∑ P ∈ ramifiedPlaces (alComap hd) hσ2 hF, (-1 : ℂ) ^ D'_k.coeff P =
       (((1 / 2 : ℚ) * ∑ᶠ x : { x : X0 N // atkinLehnerBiholomorph hd x = x },
         (-1 : ℚ) ^ (k +
-          (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-          (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
+          (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+          (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
     have hsum_e :
         ∑ P ∈ ramifiedPlaces (alComap hd) hσ2 hF, (-1 : ℂ) ^ D'_k.coeff P =
           ∑ x : { x : X0 N // atkinLehnerBiholomorph hd x = x },
             (((-1 : ℚ) ^ (k +
-              (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-              (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
+              (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+              (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0)) : ℚ) : ℂ) := by
       rw [← Finset.sum_coe_sort (ramifiedPlaces (alComap hd) hσ2 hF)]
       exact (Fintype.sum_equiv fixEquiv _ _ fun x ↦ (hterm_eq x).symm).symm
     rw [hsum_e, finsum_eq_sum_of_fintype]

@@ -48,6 +48,11 @@ bounded-degree tree embedding theorem (Haxell 2001; Balogh–Csaba–Pei–Samot
   `SimpleGraph.isVertexExpanding_top_fin_eight`, `SimpleGraph.exists_isGood_copy_cycleGraph_four`,
   `SimpleGraph.not_isGood_comp_delete_degree_two`,
   `SimpleGraph.not_isContained_path_five_disjoint_cliques`.
+
+## References
+
+* Michael Krivelevich, *Crowns in pseudo-random graphs and Hamilton cycles in their squares*,
+  arXiv:2305.08442 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,7 +304,7 @@ theorem isVertexExpanding_induce_iff (G : SimpleGraph V) (U : Finset V) (s : ℕ
     rwa [hcard, card_externalNeighbors_induce, hmap] at h
   · intro h X' hX's
     let X := X'.map (Function.Embedding.subtype _)
-    have hXU : X ⊆ U := fun _ hv ↦ let ⟨u, _, heq⟩ := Finset.mem_map.mp hv; heq ▸ u.2
+    have hXU : X ⊆ U := fun _ hv ↦ let ⟨u, _, heq⟩ := Finset.mem_map.mp hv; heq ▸ u.property
     have hex := h X hXU ((Finset.card_map _).trans_le hX's)
     rwa [Finset.card_map, ← card_externalNeighbors_induce] at hex
 end VertexExpansion
@@ -631,11 +636,11 @@ theorem IsAcyclic.canGrowByLeaves_of_component_connected [Fintype W] {F : Simple
       intro x hxS hadj_xw
       obtain ⟨q₀⟩ := hconn u huS x hxS (hadj.reachable.trans hadj_xw.symm.reachable)
       let q₁ := q₀.toPath
-      have hq : (q₁.1.map embS.toHom).IsPath := q₁.2.map embS.injective
-      have hw_not_supp : w ∉ (q₁.1.map embS.toHom).support := fun hwq ↦ by
+      have hq : (q₁.val.map embS.toHom).IsPath := q₁.property.map embS.injective
+      have hw_not_supp : w ∉ (q₁.val.map embS.toHom).support := fun hwq ↦ by
         rw [Walk.support_map, List.mem_map] at hwq
-        obtain ⟨y₀, _, rfl⟩ := hwq; exact hwS y₀.2
-      have hp' : (Walk.cons (h := hadj.symm) (q₁.1.map embS.toHom)).IsPath := hq.cons hw_not_supp
+        obtain ⟨y₀, _, rfl⟩ := hwq; exact hwS y₀.property
+      have hp' : (Walk.cons (h := hadj.symm) (q₁.val.map embS.toHom)).IsPath := hq.cons hw_not_supp
       exact (hF.eq_snd_of_adj_start hp' hadj_xw.symm (Walk.end_mem_support _)).trans
         (Walk.snd_cons _ _)
     let S' := S.cons w hwS
@@ -643,7 +648,7 @@ theorem IsAcyclic.canGrowByLeaves_of_component_connected [Fintype W] {F : Simple
     have hreach' : ∀ z' : W, ∃ s' ∈ S', F.Reachable s' z' := fun z' ↦
       let ⟨s', hs', hr⟩ := hreach z'; ⟨s', Finset.mem_cons_of_mem hs', hr⟩
     let homSub : F.induce (S : Set W) →g F.induce (S' : Set W) :=
-      ⟨fun v ↦ ⟨v.1, Finset.mem_cons_of_mem v.2⟩, fun h ↦ h⟩
+      ⟨fun v ↦ ⟨v.val, Finset.mem_cons_of_mem v.property⟩, fun h ↦ h⟩
     have liftS : ∀ {x y : W} (hx : x ∈ S) (hy : y ∈ S),
         (F.induce (S : Set W)).Reachable ⟨x, hx⟩ ⟨y, hy⟩ →
         (F.induce (S' : Set W)).Reachable ⟨x, Finset.mem_cons_of_mem hx⟩
@@ -683,7 +688,7 @@ theorem IsTree.canGrowByLeaves_singleton [Fintype W] {T : SimpleGraph W} (hT : T
     (r : W) : CanGrowByLeaves T {r} Finset.univ := by
   let S₀ : Finset W := {r}
   have : Subsingleton (S₀ : Set W) := ⟨fun a b ↦ Subtype.ext
-    ((Finset.mem_singleton.mp a.2).trans (Finset.mem_singleton.mp b.2).symm)⟩
+    ((Finset.mem_singleton.mp a.property).trans (Finset.mem_singleton.mp b.property).symm)⟩
   have : Nonempty (S₀ : Set W) := ⟨⟨r, Finset.mem_singleton_self r⟩⟩
   exact hT.canGrowByLeaves_of_connected_induce .of_subsingleton
 
@@ -696,10 +701,10 @@ theorem IsTree.isSuccessiveLeafExtension_of_connected [Fintype W] [Fintype W']
   let S := Finset.univ.map ι.toEmbedding
   let eIso : T₀ ≃g T.induce (S : Set W') :=
     { toFun := fun u ↦ ⟨ι u, Finset.mem_map.mpr ⟨u, Finset.mem_univ u, rfl⟩⟩
-      invFun := fun v ↦ (Finset.mem_map.mp v.2).choose
+      invFun := fun v ↦ (Finset.mem_map.mp v.property).choose
       left_inv := fun u ↦ ι.injective (Finset.mem_map.mp
         (Finset.mem_map.mpr ⟨u, Finset.mem_univ u, rfl⟩)).choose_spec.2
-      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.2).choose_spec.2
+      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.property).choose_spec.2
       map_rel_iff' := ι.map_rel_iff }
   exact hT.canGrowByLeaves_of_connected_induce (eIso.connected_iff.mp hT₀)
 
@@ -746,12 +751,12 @@ theorem degree_attachLeaf_some [Fintype W] [DecidableEq W] (F : SimpleGraph W)
 /-- Inclusion copy between induced subgraphs on nested vertex finsets `S ⊆ T`. -/
 def induceCopyOfSubset (F : SimpleGraph W) {S T : Finset W} (h : S ⊆ T) :
     (F.induce (S : Set W)).Copy (F.induce (T : Set W)) :=
-  ⟨⟨fun x ↦ ⟨x.1, h x.2⟩, fun hadj ↦ hadj⟩, fun a b heq ↦ by
-    change (⟨a.1, h a.2⟩ : (T : Set W)) = ⟨b.1, h b.2⟩ at heq
+  ⟨⟨fun x ↦ ⟨x.val, h x.property⟩, fun hadj ↦ hadj⟩, fun a b heq ↦ by
+    change (⟨a.val, h a.property⟩ : (T : Set W)) = ⟨b.val, h b.property⟩ at heq
     exact Subtype.ext (Subtype.mk.inj heq)⟩
 /-- Evaluation of `SimpleGraph.induceCopyOfSubset` on a subtype element `x`. -/
 theorem induceCopyOfSubset_apply (F : SimpleGraph W) {S T : Finset W} (h : S ⊆ T)
-    (x : S) : F.induceCopyOfSubset h x = ⟨x.1, h x.2⟩ := rfl
+    (x : S) : F.induceCopyOfSubset h x = ⟨x.val, h x.property⟩ := rfl
 
 private noncomputable def induceConsLeafIso {F' : SimpleGraph W'} {T : Finset W'} {u w : W'}
     (hu : u ∈ T) (hw : w ∉ T) (hadj : F'.Adj u w) (huniq : ∀ x ∈ T, F'.Adj x w → x = u) :
@@ -759,12 +764,12 @@ private noncomputable def induceConsLeafIso {F' : SimpleGraph W'} {T : Finset W'
   classical
   refine
     { toFun := fun | none => ⟨w, Finset.mem_cons_self w T⟩
-                   | some x => ⟨x.1, Finset.mem_cons_of_mem x.2⟩
-      invFun := fun y ↦ if hyw : y.1 = w then none
-                        else some ⟨y.1, (Finset.mem_cons.mp y.2).resolve_left hyw⟩
+                   | some x => ⟨x.val, Finset.mem_cons_of_mem x.property⟩
+      invFun := fun y ↦ if hyw : y.val = w then none
+                        else some ⟨y.val, (Finset.mem_cons.mp y.property).resolve_left hyw⟩
       left_inv := fun | none => by simp
-                      | some x => by have hxw : x.1 ≠ w := fun h ↦ hw (h ▸ x.2); simp [hxw]
-      right_inv := fun y ↦ by by_cases hyw : y.1 = w <;> (ext; simp [hyw])
+                      | some x => by have hxw : x.val ≠ w := fun h ↦ hw (h ▸ x.property); simp [hxw]
+      right_inv := fun y ↦ by by_cases hyw : y.val = w <;> (ext; simp [hyw])
       map_rel_iff' := fun {a b} ↦ ?_ }
   cases a with
   | none =>
@@ -772,18 +777,18 @@ private noncomputable def induceConsLeafIso {F' : SimpleGraph W'} {T : Finset W'
     | none => simp
     | some y =>
       simp only [attachLeaf_adj_none_some, Subtype.ext_iff, induce_adj]
-      exact ⟨fun h ↦ huniq y.1 y.2 h.symm, fun h ↦ h ▸ hadj.symm⟩
+      exact ⟨fun h ↦ huniq y.val y.property h.symm, fun h ↦ h ▸ hadj.symm⟩
   | some x =>
     cases b with
     | none =>
       simp only [attachLeaf_adj_some_none, Subtype.ext_iff, induce_adj]
-      exact ⟨fun h ↦ huniq x.1 x.2 h, fun h ↦ h ▸ hadj⟩
+      exact ⟨fun h ↦ huniq x.val x.property h, fun h ↦ h ▸ hadj⟩
     | some _ => exact Iff.rfl
 
 private def isoInduceFinsetUniv (F : SimpleGraph W) [Fintype W] :
     F ≃g F.induce ((Finset.univ : Finset W) : Set W) where
   toFun u := ⟨u, Finset.mem_univ u⟩
-  invFun u := u.1
+  invFun u := u.val
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -792,10 +797,10 @@ private noncomputable def induceMapEmbeddingIso [Fintype W] {F : SimpleGraph W}
     {F' : SimpleGraph W'} (ι : F ↪g F') :
     F ≃g F'.induce (Finset.univ.map ι.toEmbedding : Set W') where
   toFun u := ⟨ι u, Finset.mem_map.mpr ⟨u, Finset.mem_univ u, rfl⟩⟩
-  invFun v := (Finset.mem_map.mp v.2).choose
+  invFun v := (Finset.mem_map.mp v.property).choose
   left_inv u := ι.injective (Finset.mem_map.mp
     (Finset.mem_map.mpr ⟨u, Finset.mem_univ u, rfl⟩)).choose_spec.2
-  right_inv v := Subtype.ext (Finset.mem_map.mp v.2).choose_spec.2
+  right_inv v := Subtype.ext (Finset.mem_map.mp v.property).choose_spec.2
   map_rel_iff' := ι.map_rel_iff
 
 namespace Copy
@@ -1090,10 +1095,10 @@ private lemma degree_induce_add_one_le_of_adj_notMem [Fintype W'] {F' : SimpleGr
     rcases Finset.mem_insert.mp hz with rfl | hz'
     · exact (mem_neighborFinset F' u z).mpr hadj
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hz'
-      exact (mem_neighborFinset F' u x.1).mpr
+      exact (mem_neighborFinset F' u x.val).mpr
         ((mem_neighborFinset (F'.induce (T : Set W')) ⟨u, hu⟩ x).mp hx)
   have hnot : w ∉ ((F'.induce (T : Set W')).neighborFinset ⟨u, hu⟩).map emb := by
-    rw [Finset.mem_map]; rintro ⟨x, -, rfl⟩; exact hw x.2
+    rw [Finset.mem_map]; rintro ⟨x, -, rfl⟩; exact hw x.property
   calc
     #((F'.induce (T : Set W')).neighborFinset ⟨u, hu⟩) + 1 =
         #(insert w (((F'.induce (T : Set W')).neighborFinset ⟨u, hu⟩).map emb)) := by
@@ -1150,9 +1155,9 @@ private theorem CanGrowByLeaves.exists_isGood_copy_of_externalNeighbors [Fintype
       (ψ.extendAttachLeaf ⟨u, hu⟩ y hy hadj_y).comp e.symm.toCopy
     refine ⟨φ', (Copy.isGood_comp_iso_iff _ e.symm).mpr hψ'_good, ?_⟩
     ext x
-    have hx_ne : x.1 ≠ w := fun h ↦ hw (h ▸ hprev.subset x.2)
-    have hstep_x : φ' ⟨x.1, Finset.mem_cons_of_mem (hprev.subset x.2)⟩ =
-        ψ ⟨x.1, hprev.subset x.2⟩ := by simp [φ', e, induceConsLeafIso, hx_ne]
+    have hx_ne : x.val ≠ w := fun h ↦ hw (h ▸ hprev.subset x.property)
+    have hstep_x : φ' ⟨x.val, Finset.mem_cons_of_mem (hprev.subset x.property)⟩ =
+        ψ ⟨x.val, hprev.subset x.property⟩ := by simp [φ', e, induceConsLeafIso, hx_ne]
     exact hstep_x.trans (DFunLike.congr_fun hψ_ext x)
 
 private lemma CanGrowByLeaves.nonempty_left_of_ne {F' : SimpleGraph W'} {S T : Finset W'}
@@ -1219,11 +1224,11 @@ theorem IsSuccessiveLeafExtension.exists_isGood_copy [Fintype W] [Fintype W'] [F
 private def singletonInduceCopy (T : SimpleGraph W) (H : SimpleGraph V) (r : W) (v₀ : V) :
     (T.induce (({r} : Finset W) : Set W)).Copy H :=
   ⟨⟨fun _ ↦ v₀, fun {a b} hab ↦ by
-      have hadj : T.Adj a.1 b.1 := hab
-      rw [Finset.mem_singleton.mp a.2, Finset.mem_singleton.mp b.2] at hadj
+      have hadj : T.Adj a.val b.val := hab
+      rw [Finset.mem_singleton.mp a.property, Finset.mem_singleton.mp b.property] at hadj
       exact (T.loopless.irrefl r hadj).elim⟩,
     fun a b _ ↦ Subtype.ext
-      ((Finset.mem_singleton.mp a.2).trans (Finset.mem_singleton.mp b.2).symm)⟩
+      ((Finset.mem_singleton.mp a.property).trans (Finset.mem_singleton.mp b.property).symm)⟩
 
 private lemma isGood_singletonInduceCopy {T : SimpleGraph W} {H : SimpleGraph V}
     [Fintype V] (r : W) (v₀ : V) (tMax D : ℕ)
@@ -1237,8 +1242,8 @@ private lemma isGood_singletonInduceCopy {T : SimpleGraph W} {H : SimpleGraph V}
   have hdeg₀ : ∀ x : (({r} : Finset W) : Set W),
       (T.induce (({r} : Finset W) : Set W)).degree x = 0 := fun x ↦ by
     rw [degree_eq_zero]; intro y hy
-    have hadj : T.Adj x.1 y.1 := hy
-    rw [Finset.mem_singleton.mp x.2, Finset.mem_singleton.mp y.2] at hadj
+    have hadj : T.Adj x.val y.val := hy
+    rw [Finset.mem_singleton.mp x.property, Finset.mem_singleton.mp y.property] at hadj
     exact T.loopless.irrefl r hadj
   have hinv₀ : ∀ v : V, ψ₀.invDegree v = 0 := fun v ↦ by
     by_cases hv : v ∈ ψ₀.imageFinset
@@ -1248,7 +1253,7 @@ private lemma isGood_singletonInduceCopy {T : SimpleGraph W} {H : SimpleGraph V}
   refine ⟨fun x ↦ by rw [hdeg₀ x]; exact Nat.zero_le D, fun X hXs ↦ ?_⟩
   rcases eq_or_ne X ∅ with rfl | hXne
   · simp
-  · have hexpX := hexp X (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hXne)) hXs
+  · have hexpX := hexp X (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hXne)) hXs
     have hsum : ∑ v ∈ X, (D - ψ₀.invDegree v) = D * #X := by simp [hinv₀, mul_comm]
     rw [hsum, hI₀]
     by_cases hv₀X : v₀ ∈ X
@@ -1354,7 +1359,7 @@ theorem isVertexExpanding_top_of_le {V : Type*} [Fintype V] {s : ℕ} {K : ℝ} 
   intro X hXs
   rcases eq_or_ne X ∅ with rfl | hXne
   · simp
-  · obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hXne
+  · obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hXne
     have hext : (⊤ : SimpleGraph V).externalNeighbors X = Finset.univ \ X := by
       ext v; simp only [mem_externalNeighbors, top_adj, Finset.mem_sdiff, Finset.mem_univ,
         true_and, and_iff_left_iff_imp]
@@ -1374,7 +1379,7 @@ theorem exists_isGood_copy_cycleGraph_four :
   refine ⟨⟨⟨![0, 1], by decide⟩, by decide⟩, Copy.isGood_iff.mpr ?_⟩
   simp only [Copy.invDegree_eq_sum, inclusiveNeighbors_eq_filter, Copy.imageFinset_def]; decide
 private def rollBackSharpnessGraph : SimpleGraph (Fin 7) where
-  Adj x y := x ≠ y ∧ ¬((x = 1 ∧ 4 ≤ y.1) ∨ (y = 1 ∧ 4 ≤ x.1))
+  Adj x y := x ≠ y ∧ ¬((x = 1 ∧ 4 ≤ y.val) ∨ (y = 1 ∧ 4 ≤ x.val))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, fun h' ↦ h h'.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 private instance : DecidableRel rollBackSharpnessGraph.Adj :=

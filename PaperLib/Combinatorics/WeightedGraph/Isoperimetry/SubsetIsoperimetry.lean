@@ -30,6 +30,11 @@ $(X, b)$, together with positive and negative sharpness benchmarks on $K_3$.
   `WeightedGraph.subset_isoperimetric_singleton_completeGraph_fin3`,
   `WeightedGraph.edgeBoundaryMeasure_univ_lt_completeGraph_fin3`,
   `WeightedGraph.not_edge_lower_le_arbitrary_vertex_lower_completeGraph_fin3`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 public section

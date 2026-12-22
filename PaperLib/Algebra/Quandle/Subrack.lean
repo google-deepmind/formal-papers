@@ -19,6 +19,12 @@ subshelves of racks to subracks, and the infinite shift-rack counterexample on `
 - `Subshelf.toSubrackOfFinite`, `Rack.IntShift`, `Rack.IntShift.natSubshelf`,
   `Rack.IntShift.not_invAct_mem_natSubshelf`: upgrade of finite subshelves of racks to subracks and
   the infinite integer shift-rack counterexample witnessing necessity of finiteness.
+
+## References
+
+* Ekaterina Bondarenko, Jose Ceniceros, Mohamed Elhamdadi, Brooke Jones, *Generalized Quandle
+  Polynomials and Their Applications to Stuquandles, Stuck Links, and RNA Folding*,
+  arXiv:2408.07695 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +65,8 @@ theorem act_mem (U : Subshelf S) {x y : S} (hx : x ∈ U) (hy : y ∈ U) : x ◃
 
 /-- Canonical shelf structure on the subtype of a subshelf `U : Subshelf S`. -/
 instance instShelf (U : Subshelf S) : Shelf U where
-  act x y := ⟨x.1 ◃ y.1, U.act_mem x.2 y.2⟩; self_distrib := Subtype.ext Shelf.self_distrib
+  act x y := ⟨x.val ◃ y.val, U.act_mem x.property y.property⟩; self_distrib :=
+      Subtype.ext Shelf.self_distrib
 
 /-- Coercion of `x ◃ y` in a subshelf `U` to `S`. -/
 @[simp, grind =] theorem coe_act (U : Subshelf S) (x y : U) :
@@ -69,7 +76,7 @@ instance instShelf (U : Subshelf S) : Shelf U where
 def subtype (U : Subshelf S) : U →◃ S := ⟨Subtype.val, rfl⟩
 
 /-- Evaluation of the subshelf inclusion `U.subtype`. -/
-@[simp, grind =] theorem subtype_apply (U : Subshelf S) (x : U) : U.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (U : Subshelf S) (x : U) : U.subtype x = x.val := rfl
 
 /-- Top subshelf `⊤ = Set.univ`. -/
 instance instTop : Top (Subshelf S) where top := ⟨Set.univ, fun _ _ ↦ trivial⟩
@@ -236,10 +243,11 @@ theorem invAct_mem (U : Subrack R) {x y : R} (hx : x ∈ U) (hy : y ∈ U) : x �
 
 /-- Canonical rack structure on the subtype of a subrack `U : Subrack R`. -/
 instance instRack (U : Subrack R) : Rack U where
-  act x y := ⟨x.1 ◃ y.1, U.act_mem x.2 y.2⟩; self_distrib := Subtype.ext Rack.self_distrib
-  invAct x y := ⟨x.1 ◃⁻¹ y.1, U.invAct_mem x.2 y.2⟩
-  left_inv x y := Subtype.ext (Rack.left_inv x.1 y.1)
-  right_inv x y := Subtype.ext (Rack.right_inv x.1 y.1)
+  act x y := ⟨x.val ◃ y.val, U.act_mem x.property y.property⟩; self_distrib :=
+      Subtype.ext Rack.self_distrib
+  invAct x y := ⟨x.val ◃⁻¹ y.val, U.invAct_mem x.property y.property⟩
+  left_inv x y := Subtype.ext (Rack.left_inv x.val y.val)
+  right_inv x y := Subtype.ext (Rack.right_inv x.val y.val)
 
 /-- Canonical quandle structure on the subtype of a subquandle `U : Subquandle Q`. -/
 instance instQuandle {Q : Type*} [Quandle Q] (U : Subrack Q) : Quandle U :=
@@ -257,7 +265,7 @@ instance instQuandle {Q : Type*} [Quandle Q] (U : Subrack Q) : Quandle U :=
 def subtype (U : Subrack R) : U →◃ R := ⟨Subtype.val, rfl⟩
 
 /-- Evaluation of the subrack inclusion `U.subtype`. -/
-@[simp, grind =] theorem subtype_apply (U : Subrack R) (x : U) : U.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (U : Subrack R) (x : U) : U.subtype x = x.val := rfl
 
 /-- Top subrack `⊤ = Set.univ`. -/
 instance instTop : Top (Subrack R) where top := ⟨⊤, fun _ _ ↦ trivial⟩
@@ -411,12 +419,12 @@ namespace Subshelf
 def toSubrackOfFinite {R : Type*} [Rack R] (U : Subshelf R) [Finite U] : Subrack R where
   toSubshelf := U
   invAct_mem' {x y} hx hy := by
-    let f : U → U := fun u ↦ ⟨x ◃ u.1, U.act_mem hx u.2⟩
+    let f : U → U := fun u ↦ ⟨x ◃ u.val, U.act_mem hx u.property⟩
     have hinj : Function.Injective f := fun u₁ u₂ h ↦
       Subtype.ext ((Rack.left_cancel x).mp (congrArg Subtype.val h))
     obtain ⟨u, hu⟩ := Finite.surjective_of_injective hinj ⟨y, hy⟩
-    have hy_eq : x ◃ u.1 = y := congrArg Subtype.val hu
-    rw [← hy_eq, Rack.invAct_act_eq]; exact u.2
+    have hy_eq : x ◃ u.val = y := congrArg Subtype.val hu
+    rw [← hy_eq, Rack.invAct_act_eq]; exact u.property
 
 /-- Membership in `U.toSubrackOfFinite` coincides with membership in `U`. -/
 @[simp, grind =] theorem mem_toSubrackOfFinite {R : Type*} [Rack R] (U : Subshelf R) [Finite U]

@@ -41,6 +41,11 @@ time-integration methods on real normed and Banach spaces.
 - `NumericalAnalysis.forwardEulerLinearGLM_localDefect_jets_zero`,
   `NumericalAnalysis.forwardEulerLinearGLM_gronwall_global_error_bound`: concrete forward Euler
   instantiations on the scalar exponential test problem.
+
+## References
+
+* Imre Fekete, Lajos Lóczi, *Linear multistep methods with repeated global Richardson
+  extrapolation*, arXiv:2307.01345 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1119,7 +1124,7 @@ theorem discrete_gronwall_tube_trajectory_bound
       calc
         (1 + K * L_Φ * h) ^ k ≤ (Real.exp (K * L_Φ * h)) ^ k :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (K * L_Φ * h)]) k
-        _ = Real.exp ((k : ℝ) * (K * L_Φ * h)) := (Real.exp_nat_mul _ k).symm
+        _ = Real.exp ((k : ℝ) * (K * L_Φ * h)) := (Real.exp_natCast_mul k _).symm
         _ = Real.exp (K * L_Φ * ((k : ℝ) * h)) := by ring_nf
         _ ≤ Real.exp (K * L_Φ * (tFinal - t₀)) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hkh (by positivity))

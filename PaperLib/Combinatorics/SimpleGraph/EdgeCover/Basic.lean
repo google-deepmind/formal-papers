@@ -60,6 +60,8 @@ for the edge cover polynomial of complete bipartite graphs $K_{n,m}$.
   Journal of Combinatorics 32 (2011), no. 8, 1407–1416, `doi:10.1016/j.ejc.2011.06.009`.
 * L. Lovász and M. D. Plummer, *Matching Theory*, AMS Chelsea Publishing, 2009,
   `doi:10.1090/chel/367`.
+* Stephan Mertens, *Domination Polynomial of the Rook Graph*, arXiv:2401.00716 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +110,7 @@ lemma isEdgeCover_edgeSet_iff (G : SimpleGraph V) :
     IsEdgeCover G G.edgeSet ↔ ∀ v : V, ∃ w : V, G.Adj v w := by
   refine ⟨fun h v ↦ ?_, fun h ↦ ⟨Set.Subset.rfl, fun v ↦ ?_⟩⟩
   · obtain ⟨e, he, hv⟩ := h.2 v
-    induction e with | h a b =>
+    induction e with | mk a b =>
     simp only [Sym2.mem_iff] at hv
     rcases hv with rfl | rfl
     · exact ⟨b, he⟩
@@ -240,7 +242,7 @@ lemma edgeCoverCount_eq_zero_of_isolated [Fintype V] (G : SimpleGraph V)
   obtain ⟨⟨hsub, hcov⟩, _⟩ := (mem_edgeCoversOfCard G k F).mp hF
   obtain ⟨e, heF, hve⟩ := hcov v
   have hedge := hsub heF
-  induction e with | h a b =>
+  induction e with | mk a b =>
   simp only [Sym2.mem_iff] at hve
   rcases hve with rfl | rfl
   · exact hv b hedge
@@ -313,26 +315,26 @@ theorem edgeCoverPolynomial_eq_zero_of_isolated [Fintype V] (G : SimpleGraph V)
 /-- Graph isomorphism induces an equivalence of edge cover finsets. -/
 def Iso.edgeCoverFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : edgeCoverFinsets G ≃ edgeCoverFinsets H where
-  toFun F := ⟨F.1.map e.toEquiv.toEmbedding.sym2Map, by
-    simpa [Finset.coe_map] using (Iso.isEdgeCover_image_iff e (F.1 : Set (Sym2 V))).mpr
-      ((mem_edgeCoverFinsets G F.1).mp F.2)⟩
-  invFun K := ⟨K.1.map e.symm.toEquiv.toEmbedding.sym2Map, by
-    simpa [Finset.coe_map] using (Iso.isEdgeCover_image_iff e.symm (K.1 : Set (Sym2 W))).mpr
-      ((mem_edgeCoverFinsets H K.1).mp K.2)⟩
+  toFun F := ⟨F.val.map e.toEquiv.toEmbedding.sym2Map, by
+    simpa [Finset.coe_map] using (Iso.isEdgeCover_image_iff e (F.val : Set (Sym2 V))).mpr
+      ((mem_edgeCoverFinsets G F.val).mp F.property)⟩
+  invFun K := ⟨K.val.map e.symm.toEquiv.toEmbedding.sym2Map, by
+    simpa [Finset.coe_map] using (Iso.isEdgeCover_image_iff e.symm (K.val : Set (Sym2 W))).mpr
+      ((mem_edgeCoverFinsets H K.val).mp K.property)⟩
   left_inv F := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp [Sym2.map_map]
   right_inv K := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp [Sym2.map_map]
 
 /-- Graph isomorphism induces an equivalence of cardinality-`k` edge cover finsets. -/
 def Iso.edgeCoversOfCardEquiv [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (k : ℕ) : edgeCoversOfCard G k ≃ edgeCoversOfCard H k where
-  toFun F := ⟨F.1.map e.toEquiv.toEmbedding.sym2Map, by
-    have hF := (mem_edgeCoversOfCard G k F.1).mp F.2
+  toFun F := ⟨F.val.map e.toEquiv.toEmbedding.sym2Map, by
+    have hF := (mem_edgeCoversOfCard G k F.val).mp F.property
     simpa [Finset.coe_map, hF.2] using
-      (Iso.isEdgeCover_image_iff e (F.1 : Set (Sym2 V))).mpr hF.1⟩
-  invFun K := ⟨K.1.map e.symm.toEquiv.toEmbedding.sym2Map, by
-    have hK := (mem_edgeCoversOfCard H k K.1).mp K.2
+      (Iso.isEdgeCover_image_iff e (F.val : Set (Sym2 V))).mpr hF.1⟩
+  invFun K := ⟨K.val.map e.symm.toEquiv.toEmbedding.sym2Map, by
+    have hK := (mem_edgeCoversOfCard H k K.val).mp K.property
     simpa [Finset.coe_map, hK.2] using
-      (Iso.isEdgeCover_image_iff e.symm (K.1 : Set (Sym2 W))).mpr hK.1⟩
+      (Iso.isEdgeCover_image_iff e.symm (K.val : Set (Sym2 W))).mpr hK.1⟩
   left_inv F := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp [Sym2.map_map]
   right_inv K := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp [Sym2.map_map]
 
@@ -394,7 +396,7 @@ noncomputable def completeBipartiteEdgeFinsetEquiv (α β : Type*) [Fintype α] 
     obtain ⟨⟨a, b⟩, _, rfl⟩ := he
     simp⟩
   invFun F := by
-    classical exact Finset.univ.filter fun p : α × β ↦ completeBipartiteEdgeMap α β p ∈ F.1
+    classical exact Finset.univ.filter fun p : α × β ↦ completeBipartiteEdgeMap α β p ∈ F.val
   left_inv S := by
     classical
     ext p
@@ -406,8 +408,8 @@ noncomputable def completeBipartiteEdgeFinsetEquiv (α β : Type*) [Fintype α] 
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨?_, fun he ↦ ?_⟩
     · rintro ⟨p, hp, rfl⟩; exact hp
-    · have hedge := F.2 he
-      induction e with | h u v =>
+    · have hedge := F.property he
+      induction e with | mk u v =>
       cases u with
       | inl a =>
         cases v with
@@ -421,11 +423,11 @@ noncomputable def completeBipartiteEdgeFinsetEquiv (α β : Type*) [Fintype α] 
 @[simp]
 lemma completeBipartiteEdgeFinsetEquiv_apply_val (α β : Type*) [Fintype α] [Fintype β]
     (S : Finset (α × β)) :
-    (completeBipartiteEdgeFinsetEquiv α β S).1 = S.map (completeBipartiteEdgeMap α β) := by
+    (completeBipartiteEdgeFinsetEquiv α β S).val = S.map (completeBipartiteEdgeMap α β) := by
   unfold completeBipartiteEdgeFinsetEquiv; rfl
 
 lemma completeBipartiteEdgeFinsetEquiv_card (α β : Type*) [Fintype α] [Fintype β]
-    (S : Finset (α × β)) : (completeBipartiteEdgeFinsetEquiv α β S).1.card = S.card :=
+    (S : Finset (α × β)) : (completeBipartiteEdgeFinsetEquiv α β S).val.card = S.card :=
   Finset.card_map _
 
 /-- A subset `S : Finset (α × β)` maps to an edge cover of `completeBipartiteGraph α β` iff every
@@ -466,38 +468,39 @@ of `completeBipartiteGraph α β`. -/
 noncomputable def completeBipartiteEdgeCoverEquiv (α β : Type*) [Fintype α] [Fintype β] :
     {S : Finset (α × β) // (∀ a : α, ∃ b : β, (a, b) ∈ S) ∧ (∀ b : β, ∃ a : α, (a, b) ∈ S)} ≃
       edgeCoverFinsets (completeBipartiteGraph α β) where
-  toFun S := ⟨S.1.map (completeBipartiteEdgeMap α β),
+  toFun S := ⟨S.val.map (completeBipartiteEdgeMap α β),
     (mem_edgeCoverFinsets (completeBipartiteGraph α β) _).mpr
-      ((isEdgeCover_completeBipartiteEdgeMap_iff S.1).mpr S.2)⟩
+      ((isEdgeCover_completeBipartiteEdgeMap_iff S.val).mpr S.property)⟩
   invFun F :=
     let S := (completeBipartiteEdgeFinsetEquiv α β).symm
-      ⟨F.1, ((mem_edgeCoverFinsets (completeBipartiteGraph α β) F.1).mp F.2).1⟩
+      ⟨F.val, ((mem_edgeCoverFinsets (completeBipartiteGraph α β) F.val).mp F.property).1⟩
     ⟨S, (isEdgeCover_completeBipartiteEdgeMap_iff S).mp <| by
-      have hval : S.map (completeBipartiteEdgeMap α β) = F.1 :=
+      have hval : S.map (completeBipartiteEdgeMap α β) = F.val :=
         congrArg Subtype.val ((completeBipartiteEdgeFinsetEquiv α β).apply_symm_apply _)
       rw [hval]
-      exact (mem_edgeCoverFinsets (completeBipartiteGraph α β) F.1).mp F.2⟩
+      exact (mem_edgeCoverFinsets (completeBipartiteGraph α β) F.val).mp F.property⟩
   left_inv S := Subtype.ext <| by
     change (completeBipartiteEdgeFinsetEquiv α β).symm
-        (completeBipartiteEdgeFinsetEquiv α β S.1) = S.1
-    exact (completeBipartiteEdgeFinsetEquiv α β).symm_apply_apply S.1
+        (completeBipartiteEdgeFinsetEquiv α β S.val) = S.val
+    exact (completeBipartiteEdgeFinsetEquiv α β).symm_apply_apply S.val
   right_inv F := Subtype.ext <| by
     change ((completeBipartiteEdgeFinsetEquiv α β)
       ((completeBipartiteEdgeFinsetEquiv α β).symm
-        ⟨F.1, ((mem_edgeCoverFinsets (completeBipartiteGraph α β) F.1).mp F.2).1⟩)).1 = F.1
+        ⟨F.val, ((mem_edgeCoverFinsets (completeBipartiteGraph α β) F.val).mp F.property).1⟩)).val =
+          F.val
     exact congrArg Subtype.val ((completeBipartiteEdgeFinsetEquiv α β).apply_symm_apply _)
 
 @[simp]
 lemma completeBipartiteEdgeCoverEquiv_apply_val (α β : Type*) [Fintype α] [Fintype β]
     (S : {S : Finset (α × β) //
       (∀ a : α, ∃ b : β, (a, b) ∈ S) ∧ (∀ b : β, ∃ a : α, (a, b) ∈ S)}) :
-    (completeBipartiteEdgeCoverEquiv α β S).1 = S.1.map (completeBipartiteEdgeMap α β) := by
+    (completeBipartiteEdgeCoverEquiv α β S).val = S.val.map (completeBipartiteEdgeMap α β) := by
   unfold completeBipartiteEdgeCoverEquiv; rfl
 
 lemma completeBipartiteEdgeCoverEquiv_card (α β : Type*) [Fintype α] [Fintype β]
     (S : {S : Finset (α × β) //
       (∀ a : α, ∃ b : β, (a, b) ∈ S) ∧ (∀ b : β, ∃ a : α, (a, b) ∈ S)}) :
-    (completeBipartiteEdgeCoverEquiv α β S).1.card = S.1.card := by
+    (completeBipartiteEdgeCoverEquiv α β S).val.card = S.val.card := by
   rw [completeBipartiteEdgeCoverEquiv_apply_val, Finset.card_map]
 
 /-- The number of edges of `completeBipartiteGraph (Fin n) (Fin m)` is `n * m`. -/
@@ -509,7 +512,7 @@ theorem card_edgeFinset_completeBipartite (n m : ℕ)
     ext e
     simp only [mem_edgeFinset, Finset.mem_map, Finset.mem_univ, true_and]
     refine ⟨fun hedge ↦ ?_, by rintro ⟨⟨a, b⟩, rfl⟩; simp⟩
-    induction e with | h u v =>
+    induction e with | mk u v =>
     cases u with
     | inl a =>
       cases v with
@@ -559,7 +562,7 @@ private lemma sum_X_pow_card_nonempty_powerset {β : Type*} (T : Finset β) :
   classical
   have hpart : T.powerset = insert ∅ (T.powerset.filter Finset.Nonempty) := by
     ext U
-    simp only [Finset.mem_insert, Finset.mem_filter, Finset.nonempty_iff_ne_empty]
+    simp only [Finset.mem_insert, Finset.mem_filter, ← Finset.ne_empty_iff_nonempty]
     by_cases hU : U = ∅ <;> simp [hU]
   have hnotmem : (∅ : Finset β) ∉ T.powerset.filter Finset.Nonempty := by simp
   have htot := sum_X_pow_card_powerset T
@@ -693,7 +696,7 @@ private lemma sum_neg_one_pow_sub_card_of_subset {β : Type*} [Fintype β] [Deci
   · have hD : D = ∅ := by simp [D, hC]
     simp [hC, hD]
   · have hD : D.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hDe
       apply hC
       ext b

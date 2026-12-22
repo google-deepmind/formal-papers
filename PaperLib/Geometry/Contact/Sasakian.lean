@@ -159,7 +159,7 @@ private theorem exists_local_decomp_prod [FiniteDimensional ℝ E] [T2Space M]
         Π q : M × ℝ, TangentSpace (I.prod 𝓘(ℝ)) q)) := by
   let e := trivializationAt E (TangentSpace I) p.1; let b := Module.finBasis ℝ E
   have hx : p.1 ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) p.1
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hx
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hx
   have hprod : MDiffAt (fun q ↦ equivTangentBundleProd I M 𝓘(ℝ) ℝ (T% U q)) p :=
     ((contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := 𝓘(ℝ)) (M' := ℝ)
       (n := 1)).mdifferentiable one_ne_zero _).comp p hU
@@ -170,7 +170,7 @@ private theorem exists_local_decomp_prod [FiniteDimensional ℝ E] [T2Space M]
       (mdifferentiableAt_fst.comp p hprod)
   let f : Fin (Module.finrank ℝ E) → M × ℝ → ℝ :=
     fun i q ↦ b.repr (e (equivTangentBundleProd I M 𝓘(ℝ) ℝ (T% U q)).1).2 i
-  let g : M × ℝ → ℝ := fun q ↦ ((equivTangentBundleProd I M 𝓘(ℝ) ℝ (T% U q)).2).2
+  let g : M × ℝ → ℝ := fun q ↦ ((equivTangentBundleProd I M 𝓘(ℝ) ℝ (T% U q)).2).snd
   refine ⟨F, f, g, hF,
     fun i ↦ ((b.coord i).toContinuousLinearMap.contMDiff.mdifferentiable one_ne_zero _).comp p
       he_diff,
@@ -178,8 +178,8 @@ private theorem exists_local_decomp_prod [FiniteDimensional ℝ E] [T2Space M]
       one_ne_zero _).comp p (mdifferentiableAt_snd.comp p hprod), ?_⟩
   have hbase : ∀ᶠ q : M × ℝ in 𝓝 p, q.1 ∈ e.baseSet :=
     continuousAt_fst.eventually (e.open_baseSet.mem_nhds hx)
-  have hFeq' : ∀ᶠ q : M × ℝ in 𝓝 p, ∀ i, F i q.1 = e.localFrame b i q.1 := by
-    rw [Filter.eventually_all]; exact fun i ↦ continuousAt_fst.eventually (hFeq i)
+  have hFeq' : ∀ᶠ q : M × ℝ in 𝓝 p, ∀ i, F i q.1 = e.localFrame b i q.1 :=
+    continuousAt_fst.eventually hFeq
   filter_upwards [hbase, hFeq'] with q hq hFq
   have hsum_mk : ∀ s : Finset (Fin (Module.finrank ℝ E)),
       (∑ i ∈ s, (f i • horizLift (F i)) q) = mkCone (∑ i ∈ s, f i q • F i q.1) 0 := by

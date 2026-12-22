@@ -43,6 +43,11 @@ precision `1 ≤ p`. Midpoint exclusion and faithful rounding reside in
 ## Formalization notes
 
 None.
+
+## References
+
+* Carlos F. Borges, *A Correctly Rounded Newton Step for the Reciprocal Square Root*,
+  arXiv:2112.14321 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

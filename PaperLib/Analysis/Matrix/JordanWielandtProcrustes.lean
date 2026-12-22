@@ -7,9 +7,12 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 import PaperLib.Analysis.Matrix.MatrixSign.EckartYoung
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.PointSpectrum
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.SinTheta.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -21,6 +24,11 @@ import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 Davis–Kahan factor-1 Procrustes alignment, eigenvalue commutator bounds, canonical top-`r`
 singular-value constructions, and Jordan–Wielandt block-dilation perturbation theory for real
 matrices in `namespace Matrix` under standard Lean axioms.
+
+## References
+
+* Tianming Wang, Ke Wei, *Leave-One-Out Analysis for Nonconvex Robust Matrix Completion with
+  General Thresholding Functions*, arXiv:2407.19446 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +365,7 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
     {A : Matrix d d ℝ} (hA : A.IsHermitian) {r : ℕ} (hr : r < Fintype.card d)
     {F : Matrix d (Fin r) ℝ} (hF : F.IsOrthonormalCols) {dA : Fin r → ℝ}
     (hAF : A * F = F * diagonal dA)
-    (heig : ∀ k : Fin r, dA k = hA.eigenvalues₀ ⟨k, lt_trans k.2 hr⟩)
+    (heig : ∀ k : Fin r, dA k = hA.eigenvalues₀ ⟨k, lt_trans k.isLt hr⟩)
     {y : EuclideanSpace ℝ d} (hy : y ∈ (LinearMap.range F.toEuclideanLin)ᗮ) :
     ⟪y, A.toEuclideanLin y⟫_ℝ ≤ hA.eigenvalues₀ ⟨r, hr⟩ * ‖y‖ ^ 2 := by
   classical by_contra! hgt
@@ -379,7 +387,8 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
     · have hsub : (Finset.univ.filter fun k : Fin r ↦ (k : ℕ) ≤ p) ⊆ S := fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, S] at hk ⊢; rw [heig k]
         exact hlt.trans_le (hA.eigenvalues₀_antitone
-          (show (⟨k.1, lt_trans k.2 hr⟩ : Fin (Fintype.card d)) ≤ ⟨p, lt_of_le_of_lt hp_le hr⟩ from
+          (show (⟨k.val, lt_trans k.isLt hr⟩ : Fin (Fintype.card d)) ≤
+              ⟨p, lt_of_le_of_lt hp_le hr⟩ from
             hk))
       have hs : (Finset.univ.filter fun k : Fin r ↦ (k : ℕ) ≤ p) =
           Finset.univ.filter fun k : Fin r ↦ (k : ℕ) < p + 1 := by
@@ -387,7 +396,7 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
       have hcard := Finset.card_le_card hsub
       rw [hs, Fin.card_filter_val_lt, min_eq_right (Nat.succ_le_of_lt hpr)] at hcard; omega
   let q : Fin r → EuclideanSpace ℝ d := fun k ↦ F.toEuclideanLin (EuclideanSpace.single k 1)
-  let v : S ⊕ Unit → EuclideanSpace ℝ d := Sum.elim (fun k ↦ q k.1) (fun _ ↦ w)
+  let v : S ⊕ Unit → EuclideanSpace ℝ d := Sum.elim (fun k ↦ q k.val) (fun _ ↦ w)
   have hqw : ∀ k, ⟪q k, w⟫_ℝ = 0 := fun k ↦ Submodule.inner_right_of_mem_orthogonal
     (LinearMap.mem_range.mpr ⟨EuclideanSpace.single k 1, rfl⟩)
     ((LinearMap.range F.toEuclideanLin)ᗮ.smul_mem _ hy)
@@ -400,8 +409,8 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
     · by_cases h : k₁ = k₂
       · subst h; simp only [v, Sum.elim_inl, ↓reduceIte, hqq]
       · simp only [v, Sum.elim_inl, Sum.inl.injEq, h, ↓reduceIte, hqq, Subtype.coe_inj]
-    · simpa [v] using hqw k₁.1
-    · simpa [v, real_inner_comm] using hqw k₂.1
+    · simpa [v] using hqw k₁.val
+    · simpa [v, real_inner_comm] using hqw k₂.val
     · simp [v, hw1]
   let hAsym := isSymmetric_toEuclideanLin_iff.mpr hA
   obtain ⟨x, hxV₀, hx1, hx_le⟩ := hAsym.exists_unit_vector_re_inner_le_eigenvalue
@@ -410,7 +419,7 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
       Fintype.card_unit])
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hxV₀
   rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at hc; subst hc
-  let μ : S ⊕ Unit → ℝ := Sum.elim (fun k ↦ dA k.1) (fun _ ↦ ⟪w, A.toEuclideanLin w⟫_ℝ)
+  let μ : S ⊕ Unit → ℝ := Sum.elim (fun k ↦ dA k.val) (fun _ ↦ ⟪w, A.toEuclideanLin w⟫_ℝ)
   have hAq : ∀ k, A.toEuclideanLin (q k) = dA k • q k := fun k ↦ by
     rw [show q k = F.toEuclideanLin (EuclideanSpace.single k 1) from rfl, ← mul_toEuclideanLin_eq',
       hAF, mul_toEuclideanLin_eq', show (diagonal dA).toEuclideanLin (EuclideanSpace.single k 1) =
@@ -421,10 +430,11 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
     rintro (k₁ | _) (k₂ | _)
     · by_cases h : k₁ = k₂
       · subst h; simp only [v, μ, Sum.elim_inl, ↓reduceIte, hAq, inner_smul_right, hqq, mul_one]
-      · simp only [v, μ, Sum.elim_inl, Sum.inl.injEq, h, ↓reduceIte, hAq, inner_smul_right, hqq,
-          Subtype.coe_inj, mul_zero]
+      · simp only [v, Sum.elim_inl, Sum.inl.injEq, h, ↓reduceIte, hAq, inner_smul_right, hqq,
+        Subtype.coe_inj, mul_zero]
     · simp only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
-      rw [← hAsym (q k₁.1) w, hAq, inner_smul_left, starRingEnd_apply, star_trivial, hqw, mul_zero]
+      rw [← hAsym (q k₁.val) w, hAq, inner_smul_left, starRingEnd_apply, star_trivial, hqw,
+          mul_zero]
     · simp only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte, hAq, inner_smul_right]
       rw [real_inner_comm, hqw, mul_zero]
     · simp only [v, μ, Sum.elim_inr, ↓reduceIte]
@@ -437,7 +447,7 @@ theorem inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal_of_eigenbasis
     by_contra! hle; linarith [Finset.sum_nonpos (s := Finset.univ) fun i _ ↦ hle i]
   have hμ_gt : ∀ i, lamR < μ i := by
     rintro (k | _)
-    · exact (Finset.mem_filter.mp k.2).2
+    · exact (Finset.mem_filter.mp k.property).2
     · exact hw_gt
   have hstrict : lamR < ∑ i : S ⊕ Unit, μ i * c i ^ 2 := by
     rw [show lamR = ∑ i : S ⊕ Unit, lamR * c i ^ 2 by rw [← Finset.mul_sum, hnorm_sum, mul_one]]
@@ -738,29 +748,29 @@ noncomputable def topRightSingularCols [DecidableEq n] (M : Matrix m n ℝ) (r :
     Matrix n (Fin r) ℝ :=
   Matrix.of fun (j : n) (k : Fin r) ↦
     if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-      (M.toEuclideanLin.rightSingularBasis ⟨k.1, hk⟩).ofLp j else 0
+      (M.toEuclideanLin.rightSingularBasis ⟨k.val, hk⟩).ofLp j else 0
 theorem topRightSingularCols_def [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) :
     topRightSingularCols M r = Matrix.of fun (j : n) (k : Fin r) ↦
       if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-        (M.toEuclideanLin.rightSingularBasis ⟨k.1, hk⟩).ofLp j else 0 := by rfl
+        (M.toEuclideanLin.rightSingularBasis ⟨k.val, hk⟩).ofLp j else 0 := by rfl
 @[simp, grind =]
 theorem topRightSingularCols_apply [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) (j : n) (k : Fin r) :
     topRightSingularCols M r j k = if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-      (M.toEuclideanLin.rightSingularBasis ⟨k.1, hk⟩).ofLp j else 0 := by rfl
+      (M.toEuclideanLin.rightSingularBasis ⟨k.val, hk⟩).ofLp j else 0 := by rfl
 /-- Canonical top-`r` left singular vector columns of `M : Matrix m n ℝ`. -/
 noncomputable def topLeftSingularCols [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) :
     Matrix m (Fin r) ℝ :=
   Matrix.of fun (i : m) (k : Fin r) ↦
     if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-      (M.toEuclideanLin.leftSingularVector ⟨k.1, hk⟩).ofLp i else 0
+      (M.toEuclideanLin.leftSingularVector ⟨k.val, hk⟩).ofLp i else 0
 theorem topLeftSingularCols_def [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) :
     topLeftSingularCols M r = Matrix.of fun (i : m) (k : Fin r) ↦
       if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-        (M.toEuclideanLin.leftSingularVector ⟨k.1, hk⟩).ofLp i else 0 := by rfl
+        (M.toEuclideanLin.leftSingularVector ⟨k.val, hk⟩).ofLp i else 0 := by rfl
 @[simp, grind =]
 theorem topLeftSingularCols_apply [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) (i : m) (k : Fin r) :
     topLeftSingularCols M r i k = if hk : (k : ℕ) < Module.finrank ℝ (EuclideanSpace ℝ n) then
-      (M.toEuclideanLin.leftSingularVector ⟨k.1, hk⟩).ofLp i else 0 := by rfl
+      (M.toEuclideanLin.leftSingularVector ⟨k.val, hk⟩).ofLp i else 0 := by rfl
 /-- Canonical top-`r` singular value vector `k ↦ M.singularValue k`. -/
 noncomputable def topSingularValues [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) (k : Fin r) : ℝ :=
   M.singularValue k
@@ -794,8 +804,8 @@ private lemma topRightSingularCols_single [DecidableEq n] (M : Matrix m n ℝ) {
     (hr : r ≤ Fintype.card n) (k : Fin r) :
     (topRightSingularCols M r).toEuclideanLin (EuclideanSpace.single k 1) =
       M.toEuclideanLin.rightSingularBasis
-        ⟨k.1, lt_of_lt_of_le k.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ := by
-  have hk := lt_of_lt_of_le k.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+        ⟨k.val, lt_of_lt_of_le k.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ := by
+  have hk := lt_of_lt_of_le k.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
   ext j; simp only [toEuclideanLin_coord', Matrix.mulVec, dotProduct, topRightSingularCols_apply,
     PiLp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
     hk, ↓reduceDIte]
@@ -803,8 +813,8 @@ private lemma topLeftSingularCols_single [DecidableEq n] (M : Matrix m n ℝ) {r
     (hr : r ≤ Fintype.card n) (k : Fin r) :
     (topLeftSingularCols M r).toEuclideanLin (EuclideanSpace.single k 1) =
       M.toEuclideanLin.leftSingularVector
-        ⟨k.1, lt_of_lt_of_le k.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ := by
-  have hk := lt_of_lt_of_le k.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+        ⟨k.val, lt_of_lt_of_le k.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ := by
+  have hk := lt_of_lt_of_le k.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
   ext i; simp only [toEuclideanLin_coord', Matrix.mulVec, dotProduct, topLeftSingularCols_apply,
     PiLp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
     hk, ↓reduceDIte]
@@ -813,8 +823,8 @@ private lemma topLeftSingularCols_single [DecidableEq n] (M : Matrix m n ℝ) {r
 theorem topRightSingularCols_isOrthonormalCols [DecidableEq n] (M : Matrix m n ℝ) {r : ℕ}
     (hr : r ≤ Fintype.card n) : (topRightSingularCols M r).IsOrthonormalCols := by
   rw [isOrthonormalCols_iff]; ext k₁ k₂; rw [Matrix.one_apply]
-  have hk₁ := lt_of_lt_of_le k₁.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
-  have hk₂ := lt_of_lt_of_le k₂.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+  have hk₁ := lt_of_lt_of_le k₁.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+  have hk₂ := lt_of_lt_of_le k₂.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
   simp only [Matrix.mul_apply, transpose_apply, topRightSingularCols_apply, hk₁, hk₂, ↓reduceDIte]
   rw [sum_ofLp_mul_eq_inner, orthonormal_iff_ite.mp M.toEuclideanLin.rightSingularBasis.orthonormal]
   simp [Fin.ext_iff]
@@ -825,9 +835,9 @@ theorem topLeftSingularCols_isOrthonormalCols [DecidableEq n] {M : Matrix m n �
     (hpos : ∀ k : Fin r, 0 < M.singularValue k) : (topLeftSingularCols M r).IsOrthonormalCols := by
   have hr : r ≤ Fintype.card n := (lt_min_card_of_singularValue_pos hpos).trans (min_le_right _ _)
   rw [isOrthonormalCols_iff]; ext k₁ k₂; rw [Matrix.one_apply]
-  have hk₁ := lt_of_lt_of_le k₁.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
-  have hk₂ := lt_of_lt_of_le k₂.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
-  have hne : M.toEuclideanLin.singularValues k₁.1 ≠ 0 :=
+  have hk₁ := lt_of_lt_of_le k₁.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+  have hk₂ := lt_of_lt_of_le k₂.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)
+  have hne : M.toEuclideanLin.singularValues k₁.val ≠ 0 :=
     fun hz ↦ (hpos k₁).ne' (by rw [singularValue_def, hz])
   simp only [Matrix.mul_apply, transpose_apply, topLeftSingularCols_apply, hk₁, hk₂, ↓reduceDIte]
   rw [sum_ofLp_mul_eq_inner, M.toEuclideanLin.inner_leftSingularVector]
@@ -873,7 +883,7 @@ theorem topLeftSingularCols_mul_diagonal_mul_transpose_topRightSingularCols [Dec
     PaperLib.Matrix.toEuclideanLin_truncatedSVD_rightSingularBasis,
     mul_toEuclideanLin_eq', mul_toEuclideanLin_eq',
     show (topRightSingularCols M r)ᵀ.toEuclideanLin (b j) =
-      if hj : (j : ℕ) < r then EuclideanSpace.single ⟨j.1, hj⟩ (1 : ℝ) else 0 from by
+      if hj : (j : ℕ) < r then EuclideanSpace.single ⟨j.val, hj⟩ (1 : ℝ) else 0 from by
       ext k; rw [show ((topRightSingularCols M r)ᵀ.toEuclideanLin (b j)).ofLp k =
           ⟪EuclideanSpace.single k (1 : ℝ), (topRightSingularCols M r)ᵀ.toEuclideanLin (b j)⟫_ℝ by
         simp [EuclideanSpace.inner_single_left], ← inner_toEuclideanLin_transpose',
@@ -882,13 +892,13 @@ theorem topLeftSingularCols_mul_diagonal_mul_transpose_topRightSingularCols [Dec
       · simp only [hj, ↓reduceDIte, PiLp.single_apply]
         split_ifs with h1 h2 h2 <;> simp_all [Fin.ext_iff]
       · simp only [hj, ↓reduceDIte]
-        have hk1 : (⟨k.1, lt_of_lt_of_le k.2 (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ :
+        have hk1 : (⟨k.val, lt_of_lt_of_le k.isLt (finrank_euclideanSpace (𝕜 := ℝ) (ι := n) ▸ hr)⟩ :
             Fin (Module.finrank ℝ (EuclideanSpace ℝ n))) ≠ j := fun h ↦
-          hj (by have hv := congrArg Fin.val h; dsimp at hv; rw [← hv]; exact k.2)
+          hj (by have hv := congrArg Fin.val h; dsimp at hv; rw [← hv]; exact k.isLt)
         simp [hk1]]
   by_cases hj : (j : ℕ) < r
   · simp only [hj, ↓reduceDIte, ↓reduceIte]
-    rw [diagonal_toEuclideanLin_single, map_smul, topLeftSingularCols_single M hr ⟨j.1, hj⟩,
+    rw [diagonal_toEuclideanLin_single, map_smul, topLeftSingularCols_single M hr ⟨j.val, hj⟩,
       topSingularValues_apply, singularValue_def]
     exact (M.toEuclideanLin.apply_rightSingularBasis j).symm
   · simp [hj]
@@ -937,9 +947,9 @@ theorem isTopEigenBasis_blockDilation_halfScaleFromRows [DecidableEq m] [Decidab
       (topRightSingularCols_isOrthonormalCols M hr_n),
     blockDilation_mul_halfScaleFromRows M (mul_topRightSingularCols M hr_n)
       (transpose_mul_topLeftSingularCols M hr_n), topSingularValues_antitone M r, fun k hk ↦ ?_⟩
-  have h := eigenvalues₀_blockDilation_of_lt_min M (k := ⟨k.1, hk⟩)
-    (lt_min (Nat.lt_of_lt_of_le k.2 (hmin.trans (min_le_left _ _)))
-      (Nat.lt_of_lt_of_le k.2 hr_n))
+  have h := eigenvalues₀_blockDilation_of_lt_min M (k := ⟨k.val, hk⟩)
+    (lt_min (Nat.lt_of_lt_of_le k.isLt (hmin.trans (min_le_left _ _)))
+      (Nat.lt_of_lt_of_le k.isLt hr_n))
   simpa [topSingularValues_apply, singularValue_def] using h.symm
 
 /-- `F_half := (1/√2) • fromRows U V` is a `Matrix.IsTopEigenBasis` of
@@ -956,11 +966,11 @@ theorem isTopEigenBasis_blockDilation_truncatedSVD_halfScaleFromRows [DecidableE
     blockDilation_truncatedSVD_mul_halfScaleFromRows M hU hV
       (topLeftSingularCols_mul_diagonal_mul_transpose_topRightSingularCols M hr_n),
     topSingularValues_antitone M r, fun k hk ↦ ?_⟩
-  have h := (eigenvalues₀_blockDilation_of_lt_min (M.truncatedSVD r) (k := ⟨k.1, hk⟩)
-    (lt_min (Nat.lt_of_lt_of_le k.2 (hmin.trans (min_le_left _ _)))
-      (Nat.lt_of_lt_of_le k.2 hr_n))).symm
+  have h := (eigenvalues₀_blockDilation_of_lt_min (M.truncatedSVD r) (k := ⟨k.val, hk⟩)
+    (lt_min (Nat.lt_of_lt_of_le k.isLt (hmin.trans (min_le_left _ _)))
+      (Nat.lt_of_lt_of_le k.isLt hr_n))).symm
   rw [PaperLib.Matrix.singularValues_truncatedSVD,
-    ite_eq_left_iff.mpr (fun hlt ↦ absurd k.2 hlt)] at h
+    ite_eq_left_iff.mpr (fun hlt ↦ absurd k.isLt hlt)] at h
   simpa [topSingularValues_apply, singularValue_def] using h
 
 private lemma inner_blockDilation_le_of_eig [DecidableEq m] [DecidableEq n]
@@ -1363,24 +1373,6 @@ end JordanWielandtProcrustes
 /-! ### 6. Non-Vacuity and Sharpness Witnesses (`Fin 2`) -/
 
 section FinTwoWitnesses
-private lemma diagonal_fin_two_eigenvalues₀ {a b : ℝ} (hab : b ≤ a) :
-    (isHermitian_of_transpose_eq (diagonal_transpose ![a, b])).eigenvalues₀ = ![a, b] := by
-  let hD := isHermitian_of_transpose_eq (diagonal_transpose ![a, b])
-  let w := (EuclideanSpace.basisFun (Fin 2) ℝ).reindex (finCongr (Fintype.card_fin 2)).symm
-  let μ : Fin (Fintype.card (Fin 2)) → ℝ := fun i ↦ ![a, b] (Fin.cast (Fintype.card_fin 2) i)
-  have hμ : Antitone μ := fun i j hij ↦ by
-    fin_cases i <;> fin_cases j
-    · exact le_rfl
-    · exact hab
-    · exact absurd hij (by decide)
-    · exact le_rfl
-  have hw : ∀ i, (diagonal ![a, b]).toEuclideanLin (w i) = μ i • w i := fun i ↦ by
-    have hs : w i = EuclideanSpace.single (Fin.cast (Fintype.card_fin 2) i) (1 : ℝ) := by
-      simp [w, EuclideanSpace.basisFun_apply]
-    rw [hs]; exact diagonal_toEuclideanLin_single ![a, b] (Fin.cast (Fintype.card_fin 2) i)
-  ext i
-  exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w hμ hw) i
 private lemma fin_two_swap_spectralNorm_le :
     spectralNorm (!![(0 : ℝ), 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) ≤ 1 := by
   refine (spectralNorm_le_iff zero_le_one).mpr fun x ↦
@@ -1399,13 +1391,13 @@ theorem isTopEigenBasis_diag_fin_two_witness :
     by ext i j; fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, of_apply, cons_val_zero, cons_val_one],
     fun i j _ ↦ by fin_cases i; fin_cases j; exact le_rfl, fun k _ ↦ ?_⟩
-  fin_cases k; rw [diagonal_fin_two_eigenvalues₀ (a := (5 : ℝ)) (b := 1) (by norm_num)]; rfl
+  fin_cases k; rw [IsHermitian.eigenvalues₀_diagonal_two (𝕜 := ℝ) (by norm_num)]; rfl
 /-- **Negative sharpness witness**: `!![(0 : ℝ); 1]` is not a top-`1` eigenbasis of
 `diagonal ![5, 1]`. -/
 theorem not_isTopEigenBasis_diag_fin_two_swapped_witness :
     ¬ IsTopEigenBasis (diagonal (![5, 1] : Fin 2 → ℝ)) 1 !![(0 : ℝ); 1] ![1] := by
   intro h; have h0 := h.eigenvalues₀_eq h.isHermitian 0 (by simp)
-  rw [diagonal_fin_two_eigenvalues₀ (a := (5 : ℝ)) (b := 1) (by norm_num)] at h0; norm_num at h0
+  rw [IsHermitian.eigenvalues₀_diagonal_two (𝕜 := ℝ) (by norm_num)] at h0; norm_num at h0
 open scoped Matrix.Norms.Frobenius in
 /-- **Non-vacuous symmetric Procrustes witness (`Fin 2`)**. -/
 theorem symmetric_procrustes_fin_two_witness :
@@ -1430,13 +1422,15 @@ theorem symmetric_procrustes_fin_two_witness :
     refine ⟨isHermitian_of_transpose_eq (by rw [hAW]; exact diagonal_transpose _), hF, hAtFt,
       fun i j _ ↦ by fin_cases i; fin_cases j; exact le_rfl, fun k _ ↦ ?_⟩
     fin_cases k
-    simp only [hAW, diagonal_fin_two_eigenvalues₀ (a := (5 : ℝ)) (b := 2) (by norm_num)]; rfl
+    simp only [hAW,
+      IsHermitian.eigenvalues₀_diagonal_two (𝕜 := ℝ) (a := 5) (b := 2) (by norm_num)]
+    rfl
   have hF_orth : ∀ y ∈ (LinearMap.range F.toEuclideanLin)ᗮ,
       ⟪y, A.toEuclideanLin y⟫_ℝ ≤ 1 * ‖y‖ ^ 2 := fun y hy ↦ by
     have h :=
       isTopEigenBasis_diag_fin_two_witness.inner_toEuclideanLin_le_eigenvalues₀_of_mem_orthogonal
         (by decide : 1 < Fintype.card (Fin 2)) hy
-    rwa [diagonal_fin_two_eigenvalues₀ (a := (5 : ℝ)) (b := 1) (by norm_num)] at h
+    rwa [IsHermitian.eigenvalues₀_diagonal_two (𝕜 := ℝ) (by norm_num)] at h
   obtain ⟨A_H, B_H, σ_H, hAH, hBH, hσ_nn, hSVD⟩ := exists_real_svd (Fᵀ * F)
   have hgap : spectralNorm W < 5 - 1 := by
     linarith [spectralNorm_diagonal_le_of_abs_le zero_le_one (d := ![0, 1]) fun i ↦ by

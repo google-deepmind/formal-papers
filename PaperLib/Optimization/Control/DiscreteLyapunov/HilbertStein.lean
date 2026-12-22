@@ -88,6 +88,12 @@ and positive-product resolvent bounds on an arbitrary complete Hilbert space `H`
   `ContinuousLinearMap.witness_jordan_steinOp_finTwo`,
   `ContinuousLinearMap.witness_identity_steinOp_not_isUnit_finTwo`,
   `ContinuousLinearMap.witness_noncommuting_positive_resolvent_finTwo`.
+
+## References
+
+* Edoardo Caldarelli, Antoine Chatalic, Adrià Colomé, Cesare Molinari, Carlos Ocampo-Martinez,
+  et al., *Linear quadratic control of nonlinear systems with Koopman operator learning and the
+  Nyström method*, arXiv:2403.02811 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

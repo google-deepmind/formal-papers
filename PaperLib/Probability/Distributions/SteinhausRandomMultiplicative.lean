@@ -57,6 +57,11 @@ product-space realization with positive and negative non-vacuity witnesses.
   `PaperLib.ProbabilityTheory.exists_not_isSteinhausRMF`:
   canonical infinite-product construction via `Measure.infinitePi` and positive/negative
   non-vacuity witnesses on a nontrivial probability space.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ theorem integral_pow_mul_conj_pow_unitCircleUniformMeasure (a b : ℕ) :
       congr 1
       simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
       ring
-    rw [hstar, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [hstar, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     ring
   simp_rw [hrew]
@@ -188,7 +193,7 @@ values `(f p)_{p prime}` are mutually independent. -/
   (∀ ω m n, f (m * n) ω = f m ω * f n ω) ∧
   (∀ p : ℕ, p.Prime → AEMeasurable (f p) μ) ∧
   (∀ p : ℕ, p.Prime → μ.map (f p) = unitCircleUniformMeasure) ∧
-  iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ
+  iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ
 
 /-- Definitional characterization of `PaperLib.ProbabilityTheory.IsSteinhausRMF`. -/
 lemma isSteinhausRMF_def :
@@ -198,7 +203,7 @@ lemma isSteinhausRMF_def :
       (∀ ω m n, f (m * n) ω = f m ω * f n ω) ∧
       (∀ p : ℕ, p.Prime → AEMeasurable (f p) μ) ∧
       (∀ p : ℕ, p.Prime → μ.map (f p) = unitCircleUniformMeasure) ∧
-      iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ :=
+      iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ :=
   Iff.rfl
 
 /-- A Steinhaus random multiplicative function vanishes at `0`. -/
@@ -227,7 +232,7 @@ lemma IsSteinhausRMF.map_prime (hf : IsSteinhausRMF μ f) {p : ℕ} (hp : p.Prim
 
 /-- The prime values of a Steinhaus random multiplicative function are mutually independent. -/
 lemma IsSteinhausRMF.iIndepFun (hf : IsSteinhausRMF μ f) :
-    _root_.ProbabilityTheory.iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ :=
+    _root_.ProbabilityTheory.iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ :=
   hf.2.2.2.2.2
 
 /-- The ambient measure of a Steinhaus random multiplicative function is automatically a
@@ -371,14 +376,14 @@ theorem IsSteinhausRMF.integral_mul_conj_eq_ite (hf : IsSteinhausRMF μ f) (m n 
     rcases Finset.mem_union.mp hp with hpm | hpn
     · exact Nat.prime_of_mem_primeFactors hpm
     · exact Nat.prime_of_mem_primeFactors hpn
-  let ι : {p : ℕ // p ∈ S} → {p : ℕ // p.Prime} := fun p ↦ ⟨p.1, hS_prime p.1 p.2⟩
+  let ι : {p : ℕ // p ∈ S} → {p : ℕ // p.Prime} := fun p ↦ ⟨p.val, hS_prime p.val p.property⟩
   have hι_inj : Function.Injective ι := fun a b hab ↦
     Subtype.ext (by simpa [ι] using congrArg Subtype.val hab)
-  have hind : _root_.ProbabilityTheory.iIndepFun (fun p : {p : ℕ // p ∈ S} ↦ f p.1) μ :=
+  have hind : _root_.ProbabilityTheory.iIndepFun (fun p : {p : ℕ // p ∈ S} ↦ f p.val) μ :=
     hf.iIndepFun.precomp hι_inj
   have hprod_eq : ∀ ω, f m ω * star (f n ω) =
       ∏ p : {p : ℕ // p ∈ S},
-        (f p.1 ω) ^ (m.factorization p.1) * (star (f p.1 ω)) ^ (n.factorization p.1) := by
+        (f p.val ω) ^ (m.factorization p.val) * (star (f p.val ω)) ^ (n.factorization p.val) := by
     intro ω
     rw [hf.eq_prod_of_primeFactors_subset hm Finset.subset_union_left ω,
       hf.eq_prod_of_primeFactors_subset hn Finset.subset_union_right ω,
@@ -388,14 +393,14 @@ theorem IsSteinhausRMF.integral_mul_conj_eq_ite (hf : IsSteinhausRMF μ f) (m n 
   simp_rw [hprod_eq]
   rw [hind.integral_fun_prod_comp
     (f := fun p : {p : ℕ // p ∈ S} ↦
-      fun z : ℂ ↦ z ^ (m.factorization p.1) * (star z) ^ (n.factorization p.1))
-    (fun p ↦ hf.aemeasurable_prime (hS_prime p.1 p.2))
+      fun z : ℂ ↦ z ^ (m.factorization p.val) * (star z) ^ (n.factorization p.val))
+    (fun p ↦ hf.aemeasurable_prime (hS_prime p.val p.property))
     (fun p ↦ (by fun_prop : Continuous fun z : ℂ ↦
-      z ^ (m.factorization p.1) * (star z) ^ (n.factorization p.1)).aestronglyMeasurable)]
+      z ^ (m.factorization p.val) * (star z) ^ (n.factorization p.val)).aestronglyMeasurable)]
   have hfac_eval : ∀ p : {p : ℕ // p ∈ S},
-      ∫ ω, (f p.1 ω) ^ (m.factorization p.1) * (star (f p.1 ω)) ^ (n.factorization p.1) ∂μ =
-        if m.factorization p.1 = n.factorization p.1 then 1 else 0 :=
-    fun p ↦ hf.integral_prime_pow_mul_conj_pow (hS_prime p.1 p.2) _ _
+      ∫ ω, (f p.val ω) ^ (m.factorization p.val) * (star (f p.val ω)) ^ (n.factorization p.val) ∂μ =
+        if m.factorization p.val = n.factorization p.val then 1 else 0 :=
+    fun p ↦ hf.integral_prime_pow_mul_conj_pow (hS_prime p.val p.property) _ _
   simp_rw [hfac_eval]
   by_cases hmn : m = n
   · subst hmn
@@ -547,16 +552,17 @@ instance isProbabilityMeasure_steinhausMeasure :
 noncomputable def steinhausRMF (n : ℕ) (ω : steinhausSpace) : ℂ :=
   if n = 0 then 0
   else ∏ p ∈ n.primeFactors.attach,
-    Complex.exp (2 * Real.pi * ω ⟨p.1, Nat.prime_of_mem_primeFactors p.2⟩ * Complex.I) ^
-      (n.factorization p.1)
+    Complex.exp (2 * Real.pi * ω ⟨p.val, Nat.prime_of_mem_primeFactors p.property⟩ * Complex.I) ^
+      (n.factorization p.val)
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.steinhausRMF`. -/
 lemma steinhausRMF_def (n : ℕ) (ω : steinhausSpace) :
     steinhausRMF n ω =
       if n = 0 then 0
       else ∏ p ∈ n.primeFactors.attach,
-        Complex.exp (2 * Real.pi * ω ⟨p.1, Nat.prime_of_mem_primeFactors p.2⟩ * Complex.I) ^
-          (n.factorization p.1) := by
+        Complex.exp (2 * Real.pi * ω ⟨p.val,
+          Nat.prime_of_mem_primeFactors p.property⟩ * Complex.I) ^
+          (n.factorization p.val) := by
   rfl
 
 private noncomputable def steinhausPrimePhase (ω : steinhausSpace) (p : ℕ) : ℂ :=
@@ -566,7 +572,7 @@ private lemma steinhausRMF_eq_prod_primePhase {n : ℕ} (hn : n ≠ 0) (ω : ste
     steinhausRMF n ω = ∏ p ∈ n.primeFactors, (steinhausPrimePhase ω p) ^ (n.factorization p) := by
   rw [steinhausRMF_def, ite_eq_right hn, ← Finset.prod_attach n.primeFactors]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  simp [steinhausPrimePhase, Nat.prime_of_mem_primeFactors p.2]
+  simp [steinhausPrimePhase, Nat.prime_of_mem_primeFactors p.property]
 
 @[simp, grind =]
 lemma steinhausRMF_zero (ω : steinhausSpace) : steinhausRMF 0 ω = 0 := by
@@ -610,7 +616,7 @@ theorem steinhausRMF_mul (m n : ℕ) (ω : steinhausSpace) :
     rw [hzero, pow_zero]
   rw [hm_sub, hn_sub, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  rw [Nat.factorization_mul hm hn, Finsupp.add_apply, pow_add]
+  rw [Nat.factorization_mul hm hn, add_apply, pow_add]
 
 /-- **Canonical Steinhaus realization**: `PaperLib.ProbabilityTheory.steinhausRMF` on
 `(PaperLib.ProbabilityTheory.steinhausSpace, PaperLib.ProbabilityTheory.steinhausMeasure)`
@@ -636,10 +642,10 @@ theorem isSteinhausRMF_steinhausRMF :
     rw [heq, ← Measure.map_map measurable_unitCircleParam
         (measurable_pi_apply (⟨p, hp⟩ : {p : ℕ // p.Prime})),
       steinhausMeasure_def, Measure.infinitePi_map_eval, unitCircleUniformMeasure_def]
-  · have hfam : (fun p : {p : ℕ // p.Prime} ↦ steinhausRMF p.1) =
+  · have hfam : (fun p : {p : ℕ // p.Prime} ↦ steinhausRMF p.val) =
         fun p ω ↦ Complex.exp (2 * Real.pi * ω p * Complex.I) := by
       ext p ω
-      exact steinhausRMF_prime p.2 ω
+      exact steinhausRMF_prime p.property ω
     rw [hfam, steinhausMeasure_def]
     exact iIndepFun_infinitePi
       (P := fun _ : {p : ℕ // p.Prime} ↦ volume.restrict (Set.Ioc (0 : ℝ) 1))

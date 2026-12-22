@@ -35,6 +35,12 @@ $x : \iota \to X$.
   least-squares estimators constructed via Hilbert-space projection in $L^2(w)$, together with
   uniqueness, variational inequalities, weighted-sum preservation, affine/scale equivariance,
   extremal bounds, firm $L^2(w)$ non-expansiveness, duality, and explicit `Fin 2` witnesses.
+
+## References
+
+* Alexander Henzi, Alexandre Moesching, Lutz Duembgen, *Accelerating the pool-adjacent-violators
+  algorithm for isotonic distributional regression*, arXiv:2006.05527 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,7 +696,7 @@ theorem isMinOn_weightedSqLoss_iff_variational {x : ι → X} {w z f : ι → �
       rw [← norm_sq_weightedL2Equiv_sub hw z f, ← norm_sq_weightedL2Equiv_sub hw z g]
       exact sq_le_sq.mpr (by rwa [abs_of_nonneg (norm_nonneg _), abs_of_nonneg (norm_nonneg _)])
     · refine le_antisymm (le_ciInf fun y ↦ ?_) (ciInf_le hbdd ⟨T f, hTf⟩)
-      obtain ⟨g, hg, hy⟩ := y.2; rw [← hy]
+      obtain ⟨g, hg, hy⟩ := y.property; rw [← hy]
       have hsq : ‖T z - T f‖ ^ 2 ≤ ‖T z - T g‖ ^ 2 := by
         rw [norm_sq_weightedL2Equiv_sub hw z f, norm_sq_weightedL2Equiv_sub hw z g]; exact hmin hg
       exact nonneg_le_nonneg_of_sq_le_sq (norm_nonneg _) (by simpa only [sq] using hsq)

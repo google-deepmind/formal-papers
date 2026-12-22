@@ -140,7 +140,7 @@ lemma hasWeightedDeg_smul {σ : Type*} {wt : σ → ℕ} {D : ℕ} (c : ℚ) {p 
   intro m hm
   have hmem : m ∈ p.support := by
     rw [MvPolynomial.mem_support_iff] at hm ⊢
-    rw [MvPolynomial.coeff_smul, smul_eq_mul] at hm
+    rw [show (c • p).coeff m = c • p.coeff m from rfl, smul_eq_mul] at hm
     exact right_ne_zero_of_mul hm
   exact hp m hmem
 
@@ -207,11 +207,11 @@ lemma hasWeightedDeg_rename {σ τ : Type*} {wt : σ → ℕ} {wt' : τ → ℕ}
 lemma hasWeightedDeg_bind₁ {σ τ : Type*} {wt : σ → ℕ} {wt' : τ → ℕ} {D : ℕ}
     {f : σ → MvPolynomial τ ℚ} (hf : ∀ i, HasWeightedDeg wt' (wt i) (f i))
     {p : MvPolynomial σ ℚ} (hp : HasWeightedDeg wt D p) :
-    HasWeightedDeg wt' D (MvPolynomial.bind₁ f p) := by
+    HasWeightedDeg wt' D (MvPolynomial.aeval f p) := by
   classical
   rw [MvPolynomial.as_sum p, map_sum]
   refine hasWeightedDeg_sum _ _ fun m hm ↦ ?_
-  rw [MvPolynomial.bind₁_monomial]
+  rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
   have hprod : HasWeightedDeg wt' (monoWeight wt m) (m.prod fun i k ↦ f i ^ k) := by
     simpa [monoWeight, Finsupp.prod, Finsupp.sum] using
       hasWeightedDeg_prod m.support (fun i ↦ m i * wt i) (fun i ↦ f i ^ m i)
@@ -222,15 +222,15 @@ lemma hasWeightedDeg_bind₁ {σ τ : Type*} {wt : σ → ℕ} {wt' : τ → ℕ
 
 /-- Weight-drop under substitution: if every monomial of `p` uses at least one variable in `S`, and
 every `f i` for `i ∈ S` drops weighted degree by at least `c` (vanishing when `wt i < c`), then
-`bind₁ f p` drops weighted degree by `c` (and vanishes when `D < c`). -/
+`aeval f p` drops weighted degree by `c` (and vanishes when `D < c`). -/
 lemma hasWeightedDeg_bind₁_drop {σ τ : Type*} {wt : σ → ℕ} {wt' : τ → ℕ} {D c : ℕ}
     {S : Set σ} {f : σ → MvPolynomial τ ℚ}
     (hf : ∀ i, HasWeightedDeg wt' (wt i) (f i))
     (hf_drop : ∀ i ∈ S, (wt i < c → f i = 0) ∧ (c ≤ wt i → HasWeightedDeg wt' (wt i - c) (f i)))
     {p : MvPolynomial σ ℚ} (hp : HasWeightedDeg wt D p)
     (hp_S : ∀ m ∈ p.support, ∃ i ∈ S, 0 < m i) :
-    (D < c → MvPolynomial.bind₁ f p = 0) ∧
-      (c ≤ D → HasWeightedDeg wt' (D - c) (MvPolynomial.bind₁ f p)) := by
+    (D < c → MvPolynomial.aeval f p = 0) ∧
+      (c ≤ D → HasWeightedDeg wt' (D - c) (MvPolynomial.aeval f p)) := by
   classical
   have hterm : ∀ m ∈ p.support,
       (D < c → MvPolynomial.C (p.coeff m) * (m.prod fun i k ↦ f i ^ k) = 0) ∧
@@ -295,12 +295,12 @@ lemma hasWeightedDeg_bind₁_drop {σ τ : Type*} {wt : σ → ℕ} {wt' : τ �
   · intro hDc
     rw [MvPolynomial.as_sum p, map_sum]
     exact Finset.sum_eq_zero fun m hm ↦ by
-      rw [MvPolynomial.bind₁_monomial]
+      rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
       exact (hterm m hm).1 hDc
   · intro hcD
     rw [MvPolynomial.as_sum p, map_sum]
     refine hasWeightedDeg_sum _ _ fun m hm ↦ ?_
-    rw [MvPolynomial.bind₁_monomial]
+    rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
     exact (hterm m hm).2 hcD
 
 end WeightedDegree
@@ -579,13 +579,13 @@ theorem poly_int_of_nat_eval (p : Polynomial ℚ)
         exact ⟨a * (Nat.choose k j.val : ℤ), by rw [ha]; push_cast; ring⟩
       choose b hb using hprev_int
       refine ⟨m - ∑ j ∈ (Finset.univ.filter
-          (fun j : Fin (p.natDegree + 1) ↦ j.val < k)).attach, b j.1 j.2, ?_⟩
+          (fun j : Fin (p.natDegree + 1) ↦ j.val < k)).attach, b j.val j.property, ?_⟩
       have hsum_eq : ∑ j ∈ Finset.univ.filter (fun j : Fin (p.natDegree + 1) ↦ j.val < k),
           c j * (Nat.choose k j.val : ℚ) =
           ((∑ j ∈ (Finset.univ.filter
-            (fun j : Fin (p.natDegree + 1) ↦ j.val < k)).attach, b j.1 j.2 : ℤ) : ℚ) := by
+            (fun j : Fin (p.natDegree + 1) ↦ j.val < k)).attach, b j.val j.property : ℤ) : ℚ) := by
         rw [Int.cast_sum, ← Finset.sum_attach]
-        exact Finset.sum_congr rfl fun j _ ↦ hb j.1 j.2
+        exact Finset.sum_congr rfl fun j _ ↦ hb j.val j.property
       rw [hsum_eq] at hm
       rw [Int.cast_sub]
       linarith
@@ -657,7 +657,7 @@ lemma hasWeightedDeg_liftNone {σ : Type*} {w₀ : ℕ} {wt : σ → ℕ} {r : P
   have h1 := hasWeightedDeg_C (Option.elim' w₀ wt) 0 (r.coeff j)
   have h2 : HasWeightedDeg (Option.elim' w₀ wt) (j * w₀) ((MvPolynomial.X none :
       MvPolynomial (Option σ) ℚ) ^ j) := by
-    simpa [Option.elim'] using hasWeightedDeg_pow (hasWeightedDeg_X (Option.elim' w₀ wt) none) j
+    simpa using hasWeightedDeg_pow (hasWeightedDeg_X (Option.elim' w₀ wt) none) j
   have h3 := hasWeightedDeg_mul h1 h2
   rw [zero_add] at h3
   exact h3.mono (Nat.mul_le_mul_right w₀ hj_le)
@@ -668,7 +668,7 @@ lemma eval_liftNone {σ : Type*} (r : Polynomial ℚ) (t : ℚ) (v : σ → ℚ)
   dsimp only [liftNone]
   rw [Polynomial.eval₂_eq_sum_range, map_sum, Polynomial.eval_eq_sum_range]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [Option.elim']
+  simp
 
 /-- Explicit discrete antiderivative on `MvPolynomial (Option σ) ℚ` with respect to the
 distinguished variable `none`. -/
@@ -699,7 +699,7 @@ lemma hasWeightedDeg_discreteAntideriv {σ : Type*} {w₀ D : ℕ} {wt : σ → 
   have hsplit : m none * w₀ + ∑ i ∈ m.support.erase none, m i * Option.elim' w₀ wt i =
       monoWeight (Option.elim' w₀ wt) m := by
     by_cases hnone : none ∈ m.support
-    · simpa [monoWeight, Finsupp.sum, Option.elim'] using
+    · simpa [monoWeight, Finsupp.sum] using
         Finset.add_sum_erase m.support (fun i ↦ m i * Option.elim' w₀ wt i) hnone
     · have h0 : m none = 0 := Finsupp.notMem_support_iff.mp hnone
       rw [h0, zero_mul, zero_add, Finset.erase_eq_of_notMem hnone]
@@ -737,7 +737,7 @@ lemma eval_discreteAntideriv_succ {σ : Type*} (q : MvPolynomial (Option σ) ℚ
     have hne : i ≠ none := (Finset.mem_erase.mp hi).1
     cases i with
     | none => exact (hne rfl).elim
-    | some j => simp [Option.elim']
+    | some j => simp
   simp only [map_mul, MvPolynomial.eval_C, eval_liftNone, hprod_eq]
   have hfact :
       q.coeff m * (antiPowPoly (m none)).eval (t + 1) *
@@ -753,7 +753,7 @@ lemma eval_discreteAntideriv_succ {σ : Type*} (q : MvPolynomial (Option σ) ℚ
   rw [hfact, antiPowPoly_eval_succ_sub, MvPolynomial.eval_monomial, Finsupp.prod]
   by_cases hnone : none ∈ m.support
   · rw [← Finset.mul_prod_erase _ _ hnone]
-    simp only [Option.elim', map_prod, map_pow, MvPolynomial.eval_X, mul_assoc]
+    simp only [Option.elim'_none, map_prod, map_pow, MvPolynomial.eval_X, mul_assoc]
   · have h0 : m none = 0 := Finsupp.notMem_support_iff.mp hnone
     rw [h0, pow_zero, mul_one, Finset.erase_eq_of_notMem hnone]
     simp only [map_prod, map_pow, MvPolynomial.eval_X]
@@ -788,18 +788,18 @@ lemma coeff_topWeightedPart {σ : Type*} (wt : σ → ℕ) (D : ℕ) (p : MvPoly
     by_cases hm : m ∈ p.support
     · rw [Finset.sum_eq_single m]
       · simp
-      · intro b _ hbm; simp [hbm]
+      · intro b _ hbm; simp [hbm.symm]
       · intro hnot
         exact (hnot (Finset.mem_filter.mpr ⟨hm, hD⟩)).elim
     · rw [Finset.sum_eq_zero]
       · exact (MvPolynomial.notMem_support_iff.mp hm).symm
       · intro b hb
         have hbm : b ≠ m := fun h ↦ hm (h ▸ (Finset.mem_filter.mp hb).1)
-        simp [hbm]
+        simp [hbm.symm]
   · simp only [hD, ↓reduceIte]
     refine Finset.sum_eq_zero fun b hb ↦ ?_
     have hbm : b ≠ m := fun h ↦ hD (h ▸ (Finset.mem_filter.mp hb).2)
-    simp [hbm]
+    simp [hbm.symm]
 
 lemma support_topWeightedPart_subset {σ : Type*} (wt : σ → ℕ) (D : ℕ) (p : MvPolynomial σ ℚ) :
     ∀ m ∈ (topWeightedPart wt D p).support, m ∈ p.support ∧ monoWeight wt m = D := by
@@ -817,7 +817,10 @@ lemma hasWeightedDeg_sub_topWeightedPart {σ : Type*} {wt : σ → ℕ} {D : ℕ
     (hp : HasWeightedDeg wt D p) :
     HasWeightedDeg wt (D - 1) (p - topWeightedPart wt D p) := by
   intro m hm
-  rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, coeff_topWeightedPart] at hm
+  rw [MvPolynomial.mem_support_iff,
+    show (p - topWeightedPart wt D p).coeff m = p.coeff m - (topWeightedPart wt D p).coeff m from
+      rfl,
+    coeff_topWeightedPart] at hm
   by_cases hD : monoWeight wt m = D
   · simp [hD] at hm
   · simp only [hD, ↓reduceIte, sub_zero] at hm
@@ -846,7 +849,7 @@ lemma topWeightedPart_X {σ : Type*} (wt : σ → ℕ) (i : σ) :
   · subst hm; simp [monoWeight_single]
   · have hX : (MvPolynomial.X i : MvPolynomial σ ℚ).coeff m = 0 := by
       rw [MvPolynomial.coeff_X]
-      exact ite_eq_right (Ne.symm hm)
+      exact ite_eq_right hm
     simp [hX]
 
 /-- Exact weighted homogeneity of `topWeightedPart` under real dilation `x i ↦ t ^ wt i * x i`. -/
@@ -915,21 +918,22 @@ private lemma dilateUnivar_coeff_eq_top {σ : Type*} {wt : σ → ℕ} {D : ℕ}
     · simp [h]
     · simp [h, Ne.symm h]
 
-/-- `topWeightedPart` commutes with weighted-degree-preserving polynomial substitution `bind₁`. -/
+/-- `topWeightedPart` commutes with weighted-degree-preserving polynomial substitution `aeval`. -/
 theorem topWeightedPart_bind₁ {σ τ : Type*} [Finite τ] {wt : σ → ℕ} {wt' : τ → ℕ} {D : ℕ}
     {f : σ → MvPolynomial τ ℚ} (hf : ∀ i, HasWeightedDeg wt' (wt i) (f i))
     {p : MvPolynomial σ ℚ} (hp : HasWeightedDeg wt D p) :
-    topWeightedPart wt' D (MvPolynomial.bind₁ f p) =
-      MvPolynomial.bind₁ (fun i ↦ topWeightedPart wt' (wt i) (f i)) (topWeightedPart wt D p) := by
+    topWeightedPart wt' D (MvPolynomial.aeval f p) =
+      MvPolynomial.aeval (fun i ↦ topWeightedPart wt' (wt i) (f i)) (topWeightedPart wt D p) := by
   classical
   refine mvPoly_eq_of_nat_eval fun v ↦ ?_
   set x : τ → ℚ := fun j ↦ (v j : ℚ)
-  have hcomp : dilateUnivar wt' x (MvPolynomial.bind₁ f p) =
+  have hcomp : dilateUnivar wt' x (MvPolynomial.aeval f p) =
       MvPolynomial.eval₂Hom Polynomial.C (fun i ↦ dilateUnivar wt' x (f i)) p := by
     rw [MvPolynomial.as_sum p, map_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [MvPolynomial.bind₁_monomial, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_monomial,
-      map_mul, show dilateUnivar wt' x (MvPolynomial.C (p.coeff m)) = Polynomial.C (p.coeff m) by
+    rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, MvPolynomial.coe_eval₂Hom,
+      MvPolynomial.eval₂_monomial, map_mul,
+      show dilateUnivar wt' x (MvPolynomial.C (p.coeff m)) = Polynomial.C (p.coeff m) by
         simp [dilateUnivar]]
     congr 1
     simp only [Finsupp.prod, map_prod, map_pow]
@@ -938,10 +942,16 @@ theorem topWeightedPart_bind₁ {σ τ : Type*} [Finite τ] {wt : σ → ℕ} {w
   conv_lhs => rw [MvPolynomial.as_sum p]
   rw [map_sum, coeff_finset_sum_poly]
   have hrhs_bind : MvPolynomial.eval x
-      (MvPolynomial.bind₁ (fun i ↦ topWeightedPart wt' (wt i) (f i)) (topWeightedPart wt D p)) =
+      (MvPolynomial.aeval (fun i ↦ topWeightedPart wt' (wt i) (f i)) (topWeightedPart wt D p)) =
       MvPolynomial.eval (fun i ↦ MvPolynomial.eval x (topWeightedPart wt' (wt i) (f i)))
-        (topWeightedPart wt D p) :=
-    MvPolynomial.eval₂Hom_bind₁ (RingHom.id ℚ) x _ _
+        (topWeightedPart wt D p) := by
+    rw [MvPolynomial.map_aeval]
+    have hcomp_id :
+        (MvPolynomial.eval x).comp (algebraMap ℚ (MvPolynomial τ ℚ)) = RingHom.id ℚ := by
+      ext q
+      simp [MvPolynomial.algebraMap_eq]
+    rw [hcomp_id]
+    rfl
   rw [hrhs_bind]
   dsimp only [topWeightedPart]
   rw [map_sum, Finset.sum_filter]

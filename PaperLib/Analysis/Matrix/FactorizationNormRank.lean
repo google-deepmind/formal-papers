@@ -34,6 +34,11 @@ low-rank Hadamard / Schur-multiplier spectral norm inequality:
 * `Matrix.l2_opNorm_hadamard_le_sqrt_rank_mul_max_abs`
 * `Matrix.gammaTwoNorm_le_sqrt_rank_mul_max_abs_sharp_hadamardTwo`
 * `Matrix.gammaTwoNorm_rank_one_fin_two_witness`
+
+## References
+
+* Tianming Wang, Ke Wei, *Leave-One-Out Analysis for Nonconvex Robust Matrix Completion with
+  General Thresholding Functions*, arXiv:2407.19446 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ theorem gammaTwoNorm_le_sqrt_rank_mul_max_abs {m n : Type*} [Fintype m] [Fintype
             (fun c a _ ha ↦ by rw [inner_smul_left, ha, mul_zero]) hv
           obtain ⟨j, rfl⟩ := hz; rw [real_inner_comm]; exact hzero j
         have hself : ⟪(u : F), (u : F)⟫_ℝ = 0 :=
-          (Submodule.mem_orthogonal E (u : F)).mp hortho u u.2
+          (Submodule.mem_orthogonal E (u : F)).mp hortho u u.property
         have hu0 : u = 0 := Subtype.ext (inner_self_eq_zero.mp hself)
         rw [hu0, norm_zero] at hu_norm; norm_num at hu_norm
       exact lt_of_le_of_ne (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Ne.symm hne)

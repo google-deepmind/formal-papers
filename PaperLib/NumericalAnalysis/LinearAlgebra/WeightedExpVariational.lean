@@ -31,6 +31,12 @@ standard probability simplex:
   `ProbabilityTheory.expKernelPhi_eq_of_isMaxOn`,
   `ProbabilityTheory.expKernelPhi_at_most_two_roots`,
   `ProbabilityTheory.exists_two_val_maximizer_weighted_exp`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -882,7 +888,7 @@ private lemma measureReal_sum_list_eq_of_eq_ofFn {n : ℕ} (τ : Equiv.Perm (Fin
         rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
       rw [hex]
       congr 1
-      change (List.ofFn (u ∘ τ))[i.1] = u (τ (finCongr hlen i))
+      change (List.ofFn (u ∘ τ))[i.val] = u (τ (finCongr hlen i))
       rw [List.getElem_ofFn]
       rfl
     rw [hsum]
@@ -903,7 +909,7 @@ theorem expKernelPhi_eq_of_isMaxOn {n : ℕ} (hn : 3 ≤ n) {α : ℝ} (hα : 0 
     expKernelPhi (List.ofFn w) α (w p) = expKernelPhi (List.ofFn w) α (w q) := by
   have : NeZero n := ⟨by omega⟩
   obtain ⟨σ, hσ0, hσ1⟩ := pair_perm_equiv (by omega) hpq
-  let ws_rest : List ℝ := List.ofFn fun k : Fin (n - 2) ↦ w (σ ⟨k.1 + 2, by omega⟩)
+  let ws_rest : List ℝ := List.ofFn fun k : Fin (n - 2) ↦ w (σ ⟨k.val + 2, by omega⟩)
   have hne_rest : ws_rest ≠ [] := by
     rw [← List.length_pos_iff]; simp [ws_rest]; omega
   have hws_rest : ∀ v ∈ ws_rest, 0 < v := fun v hv ↦ by
@@ -911,7 +917,7 @@ theorem expKernelPhi_eq_of_isMaxOn {n : ℕ} (hn : 3 ≤ n) {α : ℝ} (hα : 0 
   have hone : (⟨1, by omega⟩ : Fin n) = 1 :=
     Fin.ext (Nat.mod_eq_of_lt (by omega : 1 < n)).symm
   have hlist_eq : ∀ u : Fin n → ℝ, List.ofFn (u ∘ σ) =
-      u p :: u q :: List.ofFn fun k : Fin (n - 2) ↦ u (σ ⟨k.1 + 2, by omega⟩) := fun u ↦ by
+      u p :: u q :: List.ofFn fun k : Fin (n - 2) ↦ u (σ ⟨k.val + 2, by omega⟩) := fun u ↦ by
     refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ ↦ ?_
     rcases i with _ | _ | k
     · simpa [Fin.ext_iff] using congrArg u hσ0
@@ -925,7 +931,7 @@ theorem expKernelPhi_eq_of_isMaxOn {n : ℕ} (hn : 3 ≤ n) {α : ℝ} (hα : 0 
     dsimp only [σ']
     rw [Equiv.trans_apply, Equiv.swap_apply_right, hσ0]
   have hlist_eq' : ∀ u : Fin n → ℝ, List.ofFn (u ∘ σ') =
-      u q :: u p :: List.ofFn fun k : Fin (n - 2) ↦ u (σ ⟨k.1 + 2, by omega⟩) := fun u ↦ by
+      u q :: u p :: List.ofFn fun k : Fin (n - 2) ↦ u (σ ⟨k.val + 2, by omega⟩) := fun u ↦ by
     refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ ↦ ?_
     simp only [List.length_ofFn] at hi₁
     rcases i with _ | _ | k
@@ -948,7 +954,7 @@ theorem expKernelPhi_eq_of_isMaxOn {n : ℕ} (hn : 3 ≤ n) {α : ℝ} (hα : 0 
   let u : ℝ → ℝ → ℝ → Fin n → ℝ := fun a b t ↦
     Function.update (Function.update w p (w p + a * t)) q (w q + b * t)
   have hu_rest : ∀ a b t : ℝ,
-      List.ofFn (fun k : Fin (n - 2) ↦ u a b t (σ ⟨k.1 + 2, by omega⟩)) = ws_rest :=
+      List.ofFn (fun k : Fin (n - 2) ↦ u a b t (σ ⟨k.val + 2, by omega⟩)) = ws_rest :=
     fun a b t ↦ by
       refine List.ext_getElem (by simp [ws_rest]) fun k hk₁ hk₂ ↦ ?_
       simp only [List.length_ofFn] at hk₁
@@ -1210,21 +1216,21 @@ theorem exists_two_val_maximizer_weighted_exp {n : ℕ} (hn : 2 ≤ n) {α : ℝ
         rw [hw_pair, hu_pair]
         exact h_two_gt hα_pos le_rfl
       · obtain ⟨σ, hσ0, hσ1⟩ := pair_perm_equiv (by omega) hpq
-        let ws_rest : List ℝ := List.ofFn fun k : Fin (n - 2) ↦ w (σ ⟨k.1 + 2, by omega⟩)
+        let ws_rest : List ℝ := List.ofFn fun k : Fin (n - 2) ↦ w (σ ⟨k.val + 2, by omega⟩)
         have hne_rest : ws_rest ≠ [] := by rw [← List.length_pos_iff]; simp [ws_rest]; omega
         have hws_rest : ∀ v ∈ ws_rest, 0 < v := fun v hv ↦ by
           rcases List.mem_ofFn.mp hv with ⟨k, rfl⟩; exact hw_pos _
         have hone : (⟨1, by omega⟩ : Fin n) = 1 :=
           Fin.ext (Nat.mod_eq_of_lt (by omega : 1 < n)).symm
         have hlist_eq : ∀ v : Fin n → ℝ, List.ofFn (v ∘ σ) =
-            v p :: v q :: List.ofFn fun k : Fin (n - 2) ↦ v (σ ⟨k.1 + 2, by omega⟩) :=
+            v p :: v q :: List.ofFn fun k : Fin (n - 2) ↦ v (σ ⟨k.val + 2, by omega⟩) :=
           fun v ↦ by
             refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ ↦ ?_
             rcases i with _ | _ | k
             · simpa [Fin.ext_iff] using congrArg v hσ0
             · simpa [hone] using congrArg v hσ1
             · simp
-        have hu_rest : List.ofFn (fun k : Fin (n - 2) ↦ u (σ ⟨k.1 + 2, by omega⟩)) = ws_rest := by
+        have hu_rest : List.ofFn (fun k : Fin (n - 2) ↦ u (σ ⟨k.val + 2, by omega⟩)) = ws_rest := by
           refine List.ext_getElem (by simp [ws_rest]) fun k hk₁ hk₂ ↦ ?_
           simp only [List.length_ofFn] at hk₁
           have hk0 : σ ⟨k + 2, by omega⟩ ≠ p := by

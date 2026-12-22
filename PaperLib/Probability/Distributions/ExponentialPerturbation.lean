@@ -48,6 +48,11 @@ variables, and concrete non-vacuity benchmarks on `ProbabilityTheory.expMeasure 
   `ProbabilityTheory.kolmogorovSmirnovDist_prod_add_expMeasure_one_bounds`,
   `ProbabilityTheory.abs_integral_exp_neg_sub_expMeasure_one_half`:
   concrete non-vacuity and sharpness benchmarks on `expMeasure 1`.
+
+## References
+
+* Sichen Wang, Zhipeng Lu, *On Completion Times under Memoryless Catastrophe*, arXiv:2609.16566
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,7 +492,7 @@ theorem kolmogorovSmirnovDist_map_const_mul_half_expMeasure_one :
       have hsq : Real.exp (-t) - Real.exp (-(2 * t)) =
           1 / 4 - (Real.exp (-t) - 1 / 2) ^ 2 := by
         have h2 : Real.exp (-(2 * t)) = (Real.exp (-t)) ^ 2 := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
         rw [h2]
@@ -508,7 +513,7 @@ theorem kolmogorovSmirnovDist_map_const_mul_half_expMeasure_one :
       rw [one_mul, Real.exp_neg, Real.exp_log (by norm_num), one_div]
     have h2 : Real.exp (-(2 * Real.log 2)) = 1 / 4 := by
       rw [Real.exp_neg, show (2 : ℝ) * Real.log 2 = ((2 : ℕ) : ℝ) * Real.log 2 by norm_num,
-        Real.exp_nat_mul, Real.exp_log (by norm_num)]
+        Real.exp_natCast_mul, Real.exp_log (by norm_num)]
       norm_num
     rw [h1, h2] at hle
     norm_num at hle

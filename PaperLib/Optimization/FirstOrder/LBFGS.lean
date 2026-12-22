@@ -29,6 +29,12 @@ updates from `PaperLib.Optimization.FirstOrder.QuasiNewton`.
 * `Optimization.exists_finTwo_lbfgsTwoLoop_witness`,
   `Optimization.exists_finTwo_nonpos_curvature_lbfgs_ascent`: concrete `Fin 2` two-step L-BFGS
   verification and non-positive-curvature ascent counterexample.
+
+## References
+
+* Solmaz Kia, *From Inverse Problems to Adjoint Gradients: A Discrete, Implementation-Oriented
+  Tutorial on PDE-Constrained Optimization*, arXiv:2610.04789 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

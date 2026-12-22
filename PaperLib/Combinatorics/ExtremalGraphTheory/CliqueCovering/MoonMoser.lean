@@ -36,6 +36,8 @@ formulation, the `t = 2` triangle specialization, and sharpness checks.
   (1962), 283–286.
 * B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics 184, Springer, 1998,
   DOI: 10.1007/978-1-4612-0619-4.
+* Yihan Chen, Jialin He, Tianying Xie, *On the $4$-clique cover number of graphs*,
+  arXiv:2506.10478 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

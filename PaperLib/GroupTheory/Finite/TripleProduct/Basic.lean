@@ -83,6 +83,8 @@ proved under standard Lean axioms:
   LMS J. Comput. Math. 14 (2011), `doi:10.1112/S1461157010000288`.
 - I. Hedtke and S. Murthy, *Search and test algorithms for triple product property triples*,
   Groups Complex. Cryptol. 4 (2012), `doi:10.1515/gcc-2012-0006`.
+* Sandeep R. Murthy, *A note on the triple product property for finite groups with abelian
+  normal subgroups of prime index*, arXiv:2512.16730 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,27 +593,29 @@ theorem IsTripleProduct.translate {S T U : Set G} (h : IsTripleProduct S T U) (a
 /-- Right translation by a singleton preserves `Nat.card`. -/
 theorem natCard_mul_singleton (S : Set G) (a : G) :
     Nat.card (S * {a} : Set G) = Nat.card S := by
-  have hinv : ∀ y : (S * {a} : Set G), y.1 * a⁻¹ ∈ S := by
+  have hinv : ∀ y : (S * {a} : Set G), y.val * a⁻¹ ∈ S := by
     intro y
-    rcases _root_.Set.mem_mul.mp y.2 with ⟨s, hs, b, hb, hsb⟩
+    rcases _root_.Set.mem_mul.mp y.property with ⟨s, hs, b, hb, hsb⟩
     rw [_root_.Set.mem_singleton_iff.mp hb] at hsb
     simpa [← hsb] using hs
-  exact (Nat.card_congr ⟨fun x ↦ ⟨x.1 * a, _root_.Set.mul_mem_mul x.2 (_root_.Set.mem_singleton a)⟩,
-    fun y ↦ ⟨y.1 * a⁻¹, hinv y⟩, fun x ↦ Subtype.ext (mul_inv_cancel_right x.1 a),
-    fun y ↦ Subtype.ext (inv_mul_cancel_right y.1 a)⟩).symm
+  exact (Nat.card_congr ⟨fun x ↦ ⟨x.val * a,
+    _root_.Set.mul_mem_mul x.property (_root_.Set.mem_singleton a)⟩,
+    fun y ↦ ⟨y.val * a⁻¹, hinv y⟩, fun x ↦ Subtype.ext (mul_inv_cancel_right x.val a),
+    fun y ↦ Subtype.ext (inv_mul_cancel_right y.val a)⟩).symm
 
 /-- Two-sided translation by singletons `{d} * S * {a}` preserves `Nat.card`. -/
 theorem natCard_singleton_mul_mul_singleton (S : Set G) (d a : G) :
     Nat.card ({d} * S * {a} : Set G) = Nat.card S := by
   rw [natCard_mul_singleton]
-  have hinv : ∀ y : ({d} * S : Set G), d⁻¹ * y.1 ∈ S := by
+  have hinv : ∀ y : ({d} * S : Set G), d⁻¹ * y.val ∈ S := by
     intro y
-    rcases _root_.Set.mem_mul.mp y.2 with ⟨c, hc, s, hs, hcs⟩
+    rcases _root_.Set.mem_mul.mp y.property with ⟨c, hc, s, hs, hcs⟩
     rw [_root_.Set.mem_singleton_iff.mp hc] at hcs
     simpa [← hcs] using hs
-  exact (Nat.card_congr ⟨fun x ↦ ⟨d * x.1, _root_.Set.mul_mem_mul (_root_.Set.mem_singleton d) x.2⟩,
-    fun y ↦ ⟨d⁻¹ * y.1, hinv y⟩, fun x ↦ Subtype.ext (inv_mul_cancel_left d x.1),
-    fun y ↦ Subtype.ext (mul_inv_cancel_left d y.1)⟩).symm
+  exact (Nat.card_congr ⟨fun x ↦ ⟨d * x.val,
+    _root_.Set.mul_mem_mul (_root_.Set.mem_singleton d) x.property⟩,
+    fun y ↦ ⟨d⁻¹ * y.val, hinv y⟩, fun x ↦ Subtype.ext (inv_mul_cancel_left d x.val),
+    fun y ↦ Subtype.ext (mul_inv_cancel_left d y.val)⟩).symm
 
 /-- Right-translating a TPP triple `(S, T, U)` by inverses of chosen elements `s ∈ S`, `t ∈ T`,
 `u ∈ U` produces a basic TPP triple `(S * {s⁻¹}, T * {t⁻¹}, U * {u⁻¹})`. -/
@@ -694,7 +698,7 @@ theorem IsTripleProduct.preimage_subtypeVal {S T U : Set G} {H : Subgroup G}
   rcases hUH with ⟨u₀, hu₀U, hu₀H⟩
   refine ⟨⟨⟨s₀, hs₀H⟩, hs₀S⟩, ⟨⟨t₀, ht₀H⟩, ht₀T⟩, ⟨⟨u₀, hu₀H⟩, hu₀U⟩,
     fun s hs s' hs' t ht t' ht' u hu u' hu' hmul ↦ ?_⟩
-  have hval : s'.1 * s.1⁻¹ * (t'.1 * t.1⁻¹) * (u'.1 * u.1⁻¹) = 1 :=
+  have hval : s'.val * s.val⁻¹ * (t'.val * t.val⁻¹) * (u'.val * u.val⁻¹) = 1 :=
     congr_arg Subtype.val hmul
   rcases h.eq_of_mul_eq_one hs hs' ht ht' hu hu' hval with ⟨hs_eq, ht_eq, hu_eq⟩
   exact ⟨Subtype.ext hs_eq, Subtype.ext ht_eq, Subtype.ext hu_eq⟩

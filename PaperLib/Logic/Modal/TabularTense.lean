@@ -302,9 +302,9 @@ private lemma mem_allAssign {P : Type*} [DecidableEq P] {N : ℕ} (ps : List P)
     · simp only [beq_false_of_ne hpa]; exact hlk p ((List.mem_cons.mp hp).resolve_left hpa)
 private def formulaRecAux {α σ : Type*} (step : α × List (Option σ) → Option σ)
     (x : α) (m : ℕ) : Option σ :=
-  step (x, (List.range m).attach.map fun k ↦ formulaRecAux step x k.1)
+  step (x, (List.range m).attach.map fun k ↦ formulaRecAux step x k.val)
 termination_by m
-decreasing_by exact List.mem_range.mp k.2
+decreasing_by exact List.mem_range.mp k.property
 
 private lemma primrec₂_formulaRec {I P α σ : Type*} [Primcodable I] [Primcodable P]
     [Primcodable α] [Primcodable σ]
@@ -737,14 +737,14 @@ section SeparationHelpers
 /-! ### Pairwise Separation and Definable Subsets in Finite Sets of MCSs -/
 private lemma maxConsistent_sep_pair {I P : Type*} {Λ : Set (Formula I P)}
     {Γ Δ : MaxConsistent Λ} (hne : Γ ≠ Δ) :
-    ∃ θ : Formula I P, θ ∈ Γ.1 ∧ θ ∉ Δ.1 := by
+    ∃ θ : Formula I P, θ ∈ Γ.val ∧ θ ∉ Δ.val := by
   by_contra h
   push Not at h
   exact hne (MaxConsistent.ext (Γ.maximal Δ.consistent h).symm)
 
 private lemma exists_sep_list {I P : Type*} {Λ : Set (Formula I P)} (hΛ : IsNormalLogic Λ)
     (Γ : MaxConsistent Λ) (l : List (MaxConsistent Λ)) (hΓ : Γ ∉ l) :
-    ∃ θ : Formula I P, θ ∈ Γ.1 ∧ ∀ Δ ∈ l, θ ∉ Δ.1 := by
+    ∃ θ : Formula I P, θ ∈ Γ.val ∧ ∀ Δ ∈ l, θ ∉ Δ.val := by
   induction l with
   | nil => exact ⟨.top, Γ.subset_of_isNormalLogic hΛ (hΛ.taut _ fun _ ↦ by simp), fun _ h ↦ by
       cases h⟩
@@ -759,18 +759,18 @@ private lemma exists_sep_list {I P : Type*} {Λ : Set (Formula I P)} (hΛ : IsNo
 
 private lemma mem_disjList_mcs_iff {I P : Type*} {Λ : Set (Formula I P)}
     (hΛ : IsNormalLogic Λ) (Γ : MaxConsistent Λ) (l : List (Formula I P)) :
-    Formula.disjList l ∈ Γ.1 ↔ ∃ φ ∈ l, φ ∈ Γ.1 := by
+    Formula.disjList l ∈ Γ.val ↔ ∃ φ ∈ l, φ ∈ Γ.val := by
   simp only [← truth_lemma hΛ, Formula.kripkeSatisfies_disjList]
 
 private lemma exists_formula_definable_on_finite {I P : Type*} {Λ : Set (Formula I P)}
     (hΛ : IsNormalLogic Λ) {C : Set (MaxConsistent Λ)} (hC : C.Finite)
     (U : Set (MaxConsistent Λ)) :
-    ∃ δ : Formula I P, ∀ Γ ∈ C, (δ ∈ Γ.1 ↔ Γ ∈ U) := by
+    ∃ δ : Formula I P, ∀ Γ ∈ C, (δ ∈ Γ.val ↔ Γ ∈ U) := by
   classical
   let lU : List (MaxConsistent Λ) := (hC.inter_of_left U).toFinset.toList
   let lV : List (MaxConsistent Λ) := (hC.sdiff : (C \ U).Finite).toFinset.toList
   have sepFn : ∀ Γ : MaxConsistent Λ, ∃ θ : Formula I P,
-      (Γ ∈ lU → θ ∈ Γ.1) ∧ ∀ Δ ∈ lV, θ ∉ Δ.1 := fun Γ ↦ by
+      (Γ ∈ lU → θ ∈ Γ.val) ∧ ∀ Δ ∈ lV, θ ∉ Δ.val := fun Γ ↦ by
     by_cases hΓ : Γ ∈ lU
     · have hnotV : Γ ∉ lV := by
         simp only [lU, Set.Finite.mem_toFinset, Finset.mem_toList, Set.mem_inter_iff] at hΓ
@@ -867,7 +867,7 @@ theorem IsLocallyTabular.hasFMP {P : Type v} {L : Set (Formula (Fin 2) P)}
   have hcon_n : Consistent L_n ∅ := hLn.consistent_empty_of_notMem hχ₀_not
   let F₀ : TenseKripkeFrame.{0} := canonicalTenseFrame L_n hcon_n
   obtain ⟨S, hS⟩ := (isLocallyTabular_def L).mp hloc n ι
-  let enc : MaxConsistent L_n → (S → Bool) := fun Γ ψ ↦ decide (ψ.1 ∈ Γ.1)
+  let enc : MaxConsistent L_n → (S → Bool) := fun Γ ψ ↦ decide (ψ.val ∈ Γ.val)
   have henc_inj : Function.Injective enc := fun Γ₁ Γ₂ heq ↦ by
     apply MaxConsistent.ext
     ext φ
@@ -875,13 +875,13 @@ theorem IsLocallyTabular.hasFMP {P : Type v} {L : Set (Formula (Fin 2) P)}
     have hiff' : φ.iff ψ ∈ L_n := by simpa [L_n] using hiff
     have h1 := Γ₁.subset_of_isNormalLogic hLn hiff'
     have h2 := Γ₂.subset_of_isNormalLogic hLn hiff'
-    have hiff1 : φ ∈ Γ₁.1 ↔ ψ ∈ Γ₁.1 :=
+    have hiff1 : φ ∈ Γ₁.val ↔ ψ ∈ Γ₁.val :=
       ⟨fun h ↦ Γ₁.mp hLn h ((Γ₁.and_mem_iff hLn _ _).mp h1).1,
         fun h ↦ Γ₁.mp hLn h ((Γ₁.and_mem_iff hLn _ _).mp h1).2⟩
-    have hiff2 : φ ∈ Γ₂.1 ↔ ψ ∈ Γ₂.1 :=
+    have hiff2 : φ ∈ Γ₂.val ↔ ψ ∈ Γ₂.val :=
       ⟨fun h ↦ Γ₂.mp hLn h ((Γ₂.and_mem_iff hLn _ _).mp h2).1,
         fun h ↦ Γ₂.mp hLn h ((Γ₂.and_mem_iff hLn _ _).mp h2).2⟩
-    have hψ_eq : decide (ψ ∈ Γ₁.1) = decide (ψ ∈ Γ₂.1) := congrFun heq ⟨ψ, hψS⟩
+    have hψ_eq : decide (ψ ∈ Γ₁.val) = decide (ψ ∈ Γ₂.val) := congrFun heq ⟨ψ, hψS⟩
     rw [hiff1, hiff2]
     exact decide_eq_decide.mp hψ_eq
   have hF₀_fin : Finite F₀.World := Finite.of_injective enc henc_inj
@@ -892,7 +892,7 @@ theorem IsLocallyTabular.hasFMP {P : Type v} {L : Set (Formula (Fin 2) P)}
     let V' : P → Set (MaxConsistent L_n) := V
     let Γ' : MaxConsistent L_n := Γ
     have hdef : ∀ U : Set (MaxConsistent L_n),
-        ∃ δ : Formula (Fin 2) (Fin n), ∀ Δ : MaxConsistent L_n, δ ∈ Δ.1 ↔ Δ ∈ U := fun U ↦ by
+        ∃ δ : Formula (Fin 2) (Fin n), ∀ Δ : MaxConsistent L_n, δ ∈ Δ.val ↔ Δ ∈ U := fun U ↦ by
       obtain ⟨δ, hδ⟩ := exists_formula_definable_on_finite hLn Set.finite_univ U
       exact ⟨δ, fun Δ ↦ hδ Δ (Set.mem_univ Δ)⟩
     let σ : P → Formula (Fin 2) (Fin n) := fun p ↦ (hdef (V' p)).choose
@@ -901,7 +901,7 @@ theorem IsLocallyTabular.hasFMP {P : Type v} {L : Set (Formula (Fin 2) P)}
         simp [Formula.mapVar_def]
       rw [heq]
       exact hL.subst_closed hφ _
-    have hφ'_mem : φ.subst σ ∈ Γ'.1 := Γ'.subset_of_isNormalLogic hLn hsubst_L
+    have hφ'_mem : φ.subst σ ∈ Γ'.val := Γ'.subset_of_isNormalLogic hLn hsubst_L
     have hsat := (truth_lemma hLn (φ.subst σ) Γ').mpr hφ'_mem
     rw [canonicalRel_eq_tenseRel hLn hKtn] at hsat
     have hval_eq : (fun p ↦ (σ p).kripkeTruthSet (tenseRel (canonicalRel L_n 0))
@@ -964,18 +964,18 @@ private lemma exists_shorter_path_of_lt {W : Type*} {S : SetRel W W} {k₀ : ℕ
     (hCstep : ∀ i : Fin k₀, (C i.castSucc, C i.succ) ∈ S)
     {a b : Fin (k₀ + 1)} (hlt : a < b) (hab : C a = C b) :
     ∃ k₁ : ℕ, k₁ < k₀ ∧ (x, y) ∈ relPow S k₁ := by
-  have hlt' : a.1 < b.1 := hlt
-  have hb_le : b.1 ≤ k₀ := Nat.lt_succ_iff.mp b.2
-  let d := b.1 - a.1
+  have hlt' : a.val < b.val := hlt
+  have hb_le : b.val ≤ k₀ := Nat.lt_succ_iff.mp b.isLt
+  let d := b.val - a.val
   let k₁ := k₀ - d
   have hk₁_lt : k₁ < k₀ := by omega
   let D : Fin (k₁ + 1) → W := fun i ↦
-    if hi : i.1 ≤ a.1 then C ⟨i.1, by omega⟩ else C ⟨i.1 + d, by omega⟩
+    if hi : i.val ≤ a.val then C ⟨i.val, by omega⟩ else C ⟨i.val + d, by omega⟩
   have hD0 : D 0 = x := by simp [D, hC0]
   have hDk : D ⟨k₁, Nat.lt_succ_self k₁⟩ = y := by
-    by_cases hka : k₁ ≤ a.1
-    · have hbk : b.1 = k₀ := by omega
-      have hka_eq : k₁ = a.1 := by omega
+    by_cases hka : k₁ ≤ a.val
+    · have hbk : b.val = k₀ := by omega
+      have hka_eq : k₁ = a.val := by omega
       simp only [D, hka, ↓reduceDIte]
       have hCa : C ⟨k₁, by omega⟩ = C a := congrArg C (Fin.ext hka_eq)
       have hCb : C b = C ⟨k₀, Nat.lt_succ_self k₀⟩ := congrArg C (Fin.ext hbk)
@@ -985,26 +985,26 @@ private lemma exists_shorter_path_of_lt {W : Type*} {S : SetRel W W} {k₀ : ℕ
         congrArg C (Fin.ext (by dsimp only; omega))
       rw [hCk', hCk]
   have hDstep : ∀ i : Fin k₁, (D i.castSucc, D i.succ) ∈ S := fun i ↦ by
-    by_cases hi1 : i.1 + 1 ≤ a.1
-    · have hi0 : i.1 ≤ a.1 := by omega
+    by_cases hi1 : i.val + 1 ≤ a.val
+    · have hi0 : i.val ≤ a.val := by omega
       simp only [D, Fin.val_castSucc, Fin.val_succ, hi0, hi1, ↓reduceDIte]
-      exact hCstep ⟨i.1, by omega⟩
-    · by_cases hi0 : i.1 ≤ a.1
-      · have hia : i.1 = a.1 := by omega
+      exact hCstep ⟨i.val, by omega⟩
+    · by_cases hi0 : i.val ≤ a.val
+      · have hia : i.val = a.val := by omega
         simp only [D, Fin.val_castSucc, Fin.val_succ, hi0, hi1, ↓reduceDIte]
-        have h1 : C ⟨i.1, by omega⟩ = C (⟨b.1, by omega⟩ : Fin k₀).castSucc :=
+        have h1 : C ⟨i.val, by omega⟩ = C (⟨b.val, by omega⟩ : Fin k₀).castSucc :=
           (congrArg C (Fin.ext hia)).trans (hab.trans (congrArg C (Fin.ext rfl)))
-        have h2 : C ⟨i.1 + 1 + d, by omega⟩ = C (⟨b.1, by omega⟩ : Fin k₀).succ :=
+        have h2 : C ⟨i.val + 1 + d, by omega⟩ = C (⟨b.val, by omega⟩ : Fin k₀).succ :=
           congrArg C (Fin.ext (by simp [d]; omega))
         rw [h1, h2]
-        exact hCstep ⟨b.1, by omega⟩
+        exact hCstep ⟨b.val, by omega⟩
       · simp only [D, Fin.val_castSucc, Fin.val_succ, hi0, hi1, ↓reduceDIte]
-        have h1 : C ⟨i.1 + d, by omega⟩ = C (⟨i.1 + d, by omega⟩ : Fin k₀).castSucc :=
+        have h1 : C ⟨i.val + d, by omega⟩ = C (⟨i.val + d, by omega⟩ : Fin k₀).castSucc :=
           congrArg C (Fin.ext rfl)
-        have h2 : C ⟨i.1 + 1 + d, by omega⟩ = C (⟨i.1 + d, by omega⟩ : Fin k₀).succ :=
+        have h2 : C ⟨i.val + 1 + d, by omega⟩ = C (⟨i.val + d, by omega⟩ : Fin k₀).succ :=
           congrArg C (Fin.ext (by simp; omega))
         rw [h1, h2]
-        exact hCstep ⟨i.1 + d, by omega⟩
+        exact hCstep ⟨i.val + d, by omega⟩
   exact ⟨k₁, hk₁_lt, mem_relPow_iff_exists_path.mpr ⟨D, hD0, hDk, hDstep⟩⟩
 
 private lemma mem_relPow_card_sub_one_of_finite {W : Type*} [Finite W] {S : SetRel W W}
@@ -1074,15 +1074,15 @@ private lemma axWidth_mem_frame_logic {P : Type*} {F : TenseKripkeFrame.{0}}
     decide_eq_true_eq, true_and]
   exact ⟨i, j, hij.symm, rfl⟩
 
-private def Cand (N : ℕ) : Type := Σ k : Fin N, (Fin (k.1 + 1) → Fin (k.1 + 1) → Bool)
+private def Cand (N : ℕ) : Type := Σ k : Fin N, (Fin (k.val + 1) → Fin (k.val + 1) → Bool)
 
 private instance (N : ℕ) : Fintype (Cand N) :=
-  inferInstanceAs (Fintype (Σ k : Fin N, (Fin (k.1 + 1) → Fin (k.1 + 1) → Bool)))
+  inferInstanceAs (Fintype (Σ k : Fin N, (Fin (k.val + 1) → Fin (k.val + 1) → Bool)))
 
 private def Cand.toFrame {N : ℕ} (c : Cand N) : TenseKripkeFrame.{0} where
-  World := Fin (c.1.1 + 1)
+  World := Fin (c.1.val + 1)
   nonempty := ⟨0⟩
-  rel := {q : Fin (c.1.1 + 1) × Fin (c.1.1 + 1) | c.2 q.1 q.2 = true}
+  rel := {q : Fin (c.1.val + 1) × Fin (c.1.val + 1) | c.2 q.1 q.2 = true}
 
 private lemma exists_inj_of_not_finite_or_card_le {α : Type*} {S : Set α} {N : ℕ}
     (h : ¬ (S.Finite ∧ Nat.card ↥S ≤ N)) :
@@ -1101,8 +1101,8 @@ private lemma exists_inj_of_not_finite_or_card_le {α : Type*} {S : Set α} {N :
     · exact Set.Infinite.exists_subset_card_eq hfin (N + 1)
   obtain ⟨t, ht_sub, ht_card⟩ := ht
   let e : t ≃ Fin (N + 1) := (Fintype.equivFin t).trans (finCongr (by simpa using ht_card))
-  refine ⟨fun i ↦ (e.symm i).1, fun i j hij ↦ e.symm.injective (Subtype.ext hij), fun i ↦
-    ht_sub (e.symm i).2⟩
+  refine ⟨fun i ↦ (e.symm i).val, fun i j hij ↦ e.symm.injective (Subtype.ext hij), fun i ↦
+    ht_sub (e.symm i).property⟩
 
 private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin 2) P)}
     (hL' : IsNormalLogic L') (hKt' : logicKt ⊆ L') {N : ℕ} {p : ℕ → P}
@@ -1112,14 +1112,14 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
   classical
   let M := N - 1
   obtain ⟨Γ, hΓ_sub⟩ := lindenbaum (hL'.consistent_singleton_neg_of_notMem hχ)
-  have hχ_neg : χ.neg ∈ Γ.1 := hΓ_sub (Set.mem_singleton χ.neg)
+  have hχ_neg : χ.neg ∈ Γ.val := hΓ_sub (Set.mem_singleton χ.neg)
   let R₀ := canonicalRel L' 0
   let ball : Set (MaxConsistent L') := {Δ | (Γ, Δ) ∈ relPow (tenseSharp R₀) M}
   have hball_fin_card : ball.Finite ∧ Nat.card ↥ball ≤ N := by
     by_contra hnot
     obtain ⟨Δ, hΔ_inj, hΔ_mem⟩ := exists_inj_of_not_finite_or_card_le hnot
     have hsep : ∀ i : Fin (N + 1), ∃ φ : Formula (Fin 2) P,
-        φ ∈ (Δ i).1 ∧ ∀ j : Fin (N + 1), j ≠ i → φ ∉ (Δ j).1 := fun i ↦ by
+        φ ∈ (Δ i).val ∧ ∀ j : Fin (N + 1), j ≠ i → φ ∉ (Δ j).val := fun i ↦ by
       let others := ((List.finRange (N + 1)).filter (· ≠ i)).map Δ
       have hnot_in : Δ i ∉ others := by
         simp only [others, List.mem_map, List.mem_filter, List.mem_finRange, decide_eq_true_eq,
@@ -1134,7 +1134,7 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
     let φ : Fin (N + 1) → Formula (Fin 2) P := fun i ↦ (hsep i).choose
     let θ : Fin (N + 1) → Formula (Fin 2) P := fun i ↦ (φ i).and
       (Formula.conjList (((List.finRange (N + 1)).filter (· ≠ i)).map fun j ↦ (φ j).neg))
-    have hθ_mem : ∀ i : Fin (N + 1), θ i ∈ (Δ i).1 := fun i ↦ by
+    have hθ_mem : ∀ i : Fin (N + 1), θ i ∈ (Δ i).val := fun i ↦ by
       rw [(Δ i).and_mem_iff hL', (Δ i).conjList_mem_iff hL']
       refine ⟨(hsep i).choose_spec.1, fun ψ hψ ↦ ?_⟩
       simp only [List.mem_map, List.mem_filter, List.mem_finRange, decide_eq_true_eq, true_and]
@@ -1142,27 +1142,27 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
       rcases hψ with ⟨j, hji, rfl⟩
       exact ((Δ i).neg_mem_iff hL' (φ j)).mpr ((hsep j).choose_spec.2 i hji.symm)
     have hθ_disj : ∀ (i j : Fin (N + 1)), i ≠ j → ∀ Ξ : MaxConsistent L',
-        ¬ ((θ i).and (θ j) ∈ Ξ.1) := fun i j hij Ξ hmem ↦ by
+        ¬ ((θ i).and (θ j) ∈ Ξ.val) := fun i j hij Ξ hmem ↦ by
       rw [Ξ.and_mem_iff hL'] at hmem
       have hi_mem := ((Ξ.and_mem_iff hL' _ _).mp hmem.1).2
       rw [Ξ.conjList_mem_iff hL'] at hi_mem
-      have hj_neg : (φ j).neg ∈ Ξ.1 := hi_mem (φ j).neg (by
+      have hj_neg : (φ j).neg ∈ Ξ.val := hi_mem (φ j).neg (by
         simp only [List.mem_map, List.mem_filter, List.mem_finRange, decide_eq_true_eq, true_and]
         exact ⟨j, hij.symm, rfl⟩)
-      have hj_pos : φ j ∈ Ξ.1 := ((Ξ.and_mem_iff hL' _ _).mp hmem.2).1
+      have hj_pos : φ j ∈ Ξ.val := ((Ξ.and_mem_iff hL' _ _).mp hmem.2).1
       exact (Ξ.neg_mem_iff hL' (φ j)).mp hj_neg hj_pos
     let σ : P → Formula (Fin 2) P := fun q ↦
-      if h : ∃ i : Fin (N + 1), p i.1 = q then θ h.choose else .bot
-    have hσ_p : ∀ i : Fin (N + 1), σ (p i.1) = θ i := fun i ↦ by
-      have hex : ∃ j : Fin (N + 1), p j.1 = p i.1 := ⟨i, rfl⟩
+      if h : ∃ i : Fin (N + 1), p i.val = q then θ h.choose else .bot
+    have hσ_p : ∀ i : Fin (N + 1), σ (p i.val) = θ i := fun i ↦ by
+      have hex : ∃ j : Fin (N + 1), p j.val = p i.val := ⟨i, rfl⟩
       simp only [σ, hex, ↓reduceDIte]
       rw [Fin.ext (hp_inj hex.choose_spec)]
-    have hW_mem : (axWidth N M p).subst σ ∈ Γ.1 :=
+    have hW_mem : (axWidth N M p).subst σ ∈ Γ.val :=
       Γ.subset_of_isNormalLogic hL' (hL'.subst_closed haxW σ)
     rw [← truth_lemma hL'] at hW_mem
     simp only [axWidth, Formula.subst_imp, Formula.kripkeSatisfies_imp] at hW_mem
     have hant : (Formula.conjList (List.ofFn fun i : Fin (N + 1) ↦
-        Formula.deltaIter M (.var (p i)))).subst σ ∈ Γ.1 := by
+        Formula.deltaIter M (.var (p i)))).subst σ ∈ Γ.val := by
       rw [← truth_lemma hL', Formula.kripkeSatisfies_subst, Formula.kripkeSatisfies_conjList]
       intro ψ hψ; rcases List.mem_ofFn.mp hψ with ⟨i, rfl⟩
       rw [← Formula.kripkeSatisfies_subst, Formula.subst_deltaIter, Formula.subst_var_apply,
@@ -1197,7 +1197,7 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
       rw [canonicalRel_eq_tenseRel hL' hKt', Formula.kripkeSatisfies_deltaIter]
       refine ⟨Θ, hΓΘ, ?_⟩
       rw [← canonicalRel_eq_tenseRel hL' hKt', truth_lemma hL']; exact hθ_in
-    have hmem_succ : Formula.deltaIter (M + 1) θ ∈ Γ.1 := (truth_lemma hL' _ Γ).mp hsat_succ
+    have hmem_succ : Formula.deltaIter (M + 1) θ ∈ Γ.val := (truth_lemma hL' _ Γ).mp hsat_succ
     have haxD_θ : (Formula.deltaIter (M + 1) θ).imp (Formula.deltaIter M θ) ∈ L' := by
       simpa [axDiam] using hL'.subst_closed haxD (fun _ ↦ θ)
     have hsat_M := (truth_lemma hL' _ Γ).mpr
@@ -1210,19 +1210,19 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
     relPow_mono_of_refl (tenseSharp_refl R₀) (Nat.zero_le M) (by simp [SetRel.mem_id])
   let F_Γ : TenseKripkeFrame.{v} :=
     { World := ↥ball, nonempty := ⟨⟨Γ, hΓ_ball⟩⟩
-      rel := {q : ↥ball × ↥ball | (q.1.1, q.2.1) ∈ R₀} }
+      rel := {q : ↥ball × ↥ball | (q.1.val, q.2.val) ∈ R₀} }
   have hbm : IsKripkeBoundedMorphism (tenseRel F_Γ.rel) (canonicalRel L') Subtype.val := by
     refine ⟨fun i u v huv ↦ ?_, fun i u Ξ huΞ ↦ ?_⟩
     · induction i using fin2_cases
       · rw [tenseRel_zero] at huv; exact huv
       · rw [tenseRel_one, SetRel.mem_inv] at huv
         rw [canonicalRel_one_eq_inv_zero hL' hKt', SetRel.mem_inv]; exact huv
-    · have hsharp : (u.1, Ξ) ∈ tenseSharp R₀ := by
+    · have hsharp : (u.val, Ξ) ∈ tenseSharp R₀ := by
         induction i using fin2_cases
         · exact mem_tenseSharp_iff.mpr (Or.inr (Or.inl huΞ))
         · rw [canonicalRel_one_eq_inv_zero hL' hKt', SetRel.mem_inv] at huΞ
           exact mem_tenseSharp_iff.mpr (Or.inr (Or.inr huΞ))
-      refine ⟨⟨Ξ, hball_closed u.1 u.2 Ξ hsharp⟩, ?_, rfl⟩
+      refine ⟨⟨Ξ, hball_closed u.val u.property Ξ hsharp⟩, ?_, rfl⟩
       induction i using fin2_cases
       · rw [tenseRel_zero]; exact huΞ
       · rw [tenseRel_one, SetRel.mem_inv]
@@ -1231,15 +1231,15 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
     rw [TenseKripkeFrame.mem_logic_iff, TenseKripkeFrame.validOnFrame_iff]
     intro V u
     have hdef : ∀ U : Set F_Γ.World,
-        ∃ δ : Formula (Fin 2) P, ∀ v : F_Γ.World, δ ∈ v.1.1 ↔ v ∈ U := fun U ↦ by
+        ∃ δ : Formula (Fin 2) P, ∀ v : F_Γ.World, δ ∈ v.val.val ↔ v ∈ U := fun U ↦ by
       obtain ⟨δ, hδ⟩ := exists_formula_definable_on_finite hL' hball_fin (Subtype.val '' U)
       refine ⟨δ, fun v ↦ ?_⟩
-      rw [hδ v.1 v.2]
+      rw [hδ v.val v.property]
       exact ⟨fun ⟨w, hw, heq⟩ ↦ Subtype.ext heq ▸ hw, fun hv ↦ ⟨v, hv, rfl⟩⟩
     let σ : P → Formula (Fin 2) P := fun q ↦ (hdef (V q)).choose
-    have hsat_can : (φ.subst σ).KripkeSatisfies (canonicalRel L') (canonicalVal L') u.1 :=
-      (truth_lemma hL' (φ.subst σ) u.1).mpr
-        (u.1.subset_of_isNormalLogic hL' (hL'.subst_closed hφ σ))
+    have hsat_can : (φ.subst σ).KripkeSatisfies (canonicalRel L') (canonicalVal L') u.val :=
+      (truth_lemma hL' (φ.subst σ) u.val).mpr
+        (u.val.subset_of_isNormalLogic hL' (hL'.subst_closed hφ σ))
     have hsat_sub := (hbm.satisfies_iff (canonicalVal L') u (φ.subst σ)).mpr hsat_can
     rw [TenseKripkeFrame.satisfies_iff]
     have hval_eq : (fun q ↦ (σ q).kripkeTruthSet (tenseRel F_Γ.rel)
@@ -1261,8 +1261,8 @@ private lemma exists_cand_of_canonical_ball {P : Type v} {L' : Set (Formula (Fin
   have hm_pos : 0 < m := Fintype.card_pos_iff.mpr F_Γ.nonempty
   have hm_le : m ≤ N := by simpa [m, F_Γ, Nat.card_eq_fintype_card] using hball_card
   let k : Fin N := ⟨m - 1, by omega⟩
-  have hk_eq : k.1 + 1 = m := by simp [k]; omega
-  let e : F_Γ.World ≃ Fin (k.1 + 1) := (Fintype.equivFin F_Γ.World).trans (finCongr hk_eq.symm)
+  have hk_eq : k.val + 1 = m := by simp [k]; omega
+  let e : F_Γ.World ≃ Fin (k.val + 1) := (Fintype.equivFin F_Γ.World).trans (finCongr hk_eq.symm)
   let c : Cand N := ⟨k, fun a b ↦ decide ((e.symm a, e.symm b) ∈ F_Γ.rel)⟩
   have he_bm : IsKripkeBoundedMorphism (tenseRel F_Γ.rel) (tenseRel c.toFrame.rel) e := by
     refine ⟨fun i u v huv ↦ ?_, fun i u y huy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩⟩

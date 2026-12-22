@@ -5,6 +5,7 @@ public import PaperLib.Probability.RandomMatrixUniversality.TraceNormBound
 
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-! # Core Lindeberg Infrastructure & Uniform Weak Local Law Bridge
 
@@ -12,13 +13,11 @@ Under standard Lean axioms, analytical and probabilistic infrastructure for Lind
 arguments on random matrix ensembles:
 1. `PaperLib.ProbabilityTheory.abs_integral_sub_integral_le_of_ae_abs_le`: localized 1D Lindeberg
    replacement on `[-B, B]`.
-2. `PaperLib.ProbabilityTheory.discrete_gronwall_le`: discrete Grönwall bound for nonnegative
-   sequences.
-3. `PaperLib.ProbabilityTheory.weak_local_semicircle_law_of_opNorm` &
+2. `PaperLib.ProbabilityTheory.weak_local_semicircle_law_of_opNorm` &
    `PaperLib.ProbabilityTheory.measureReal_weak_local_law_pi_bad_le`: uniform Weak Local
    Semicircle Law on `|z.re| ≤ E₀`, `N^(-γ) ≤ z.im ≤ η_max` (`0 ≤ γ < 1`) for bounded real
    symmetric asymptotic Wigner matrices and bounded product ensembles on `GoeUpTri N → ℝ`.
-4. `PaperLib.ProbabilityTheory.wignerCoordMeasure`,
+3. `PaperLib.ProbabilityTheory.wignerCoordMeasure`,
    `PaperLib.ProbabilityTheory.measurePreserving_coords_of_real_symm_wigner`,
    `PaperLib.ProbabilityTheory.hybridCoordMeasure`,
    `PaperLib.ProbabilityTheory.hybrid_telescoping_step`,
@@ -29,7 +28,7 @@ noncomputable section
 open Finset Function MeasureTheory ProbabilityTheory Real Set
 open scoped BigOperators ENNReal Matrix Matrix.Norms.L2Operator NNReal Topology
 namespace PaperLib.ProbabilityTheory
-/-! ### 1. Localized 1D Lindeberg replacement, asymptotics, and discrete Grönwall -/
+/-! ### 1. Localized 1D Lindeberg replacement and asymptotics -/
 section LocalizedLindeberg
 /-- **Localized 1D Lindeberg replacement**: if two probability measures `μ, ν` on `ℝ` are
 supported on `[-B, B]` a.e. and match moments `0..r`, then for any `g ∈ C^(r+1)` with
@@ -47,25 +46,11 @@ public theorem abs_integral_sub_integral_le_of_ae_abs_le {μ ν : Measure ℝ}
   have hPc : Continuous T := by
     simp only [T, taylor_within_apply, iteratedDerivWithin_univ]; fun_prop
   have hRb (t : ℝ) (ht : |t| ≤ B) : |g t - T t| ≤ M / ((r + 1).factorial : ℝ) * |t| ^ (r + 1) := by
-    rw [div_mul_eq_mul_div]
-    rcases eq_or_ne (0 : ℝ) t with rfl | ht0
-    · simp [T, taylorWithinEval_self]
-    · obtain ⟨x', hx', hrem⟩ := taylor_mean_remainder_lagrange_iteratedDeriv ht0
-        (hg.contDiffOn (s := uIcc 0 t))
-      have hud : UniqueDiffOn ℝ (uIcc (0 : ℝ) t) := uniqueDiffOn_uIcc ht0
-      have hTeq : taylorWithinEval g r (uIcc 0 t) 0 t = T t := by
-        dsimp only [T]; simp only [taylor_within_apply, iteratedDerivWithin_univ]
-        refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hcd_k : ContDiffAt ℝ k g 0 :=
-          (hg.of_le (by exact_mod_cast (Finset.mem_range.mp hk).le)).contDiffAt
-        rw [iteratedDerivWithin_eq_iteratedDeriv hud hcd_k left_mem_uIcc]
-      rw [hTeq, sub_zero] at hrem
-      have hx'_B : x' ∈ Icc (-B) B := by
+    have h1 := TauCeti.abs_sub_taylorWithinEval_le (f := g) (n := r) (M := M) (x₀ := 0) (x := t)
+      (fun _ _ ↦ hg.contDiffAt) fun x hx ↦ hM x <| by
         obtain ⟨hlo, hhi⟩ := abs_le.mp ht
-        exact ⟨(le_min (by linarith) hlo).trans hx'.1.le, hx'.2.le.trans (max_le hB hhi)⟩
-      rw [hrem, abs_div, abs_mul, abs_pow, Nat.abs_cast]
-      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (hM x' hx'_B)
-        (pow_nonneg (abs_nonneg t) _)) (Nat.cast_nonneg _)
+        exact ⟨(le_min (by linarith) hlo).trans hx.1.le, hx.2.le.trans (max_le hB hhi)⟩
+    simpa [T, sub_zero, div_mul_eq_mul_div] using h1
   have hint_pow (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (hρB : ∀ᵐ t ∂ρ, |t| ≤ B) (k : ℕ) :
       Integrable (fun t : ℝ ↦ |t| ^ k) ρ :=
     Integrable.of_bound (continuous_abs.pow k).aestronglyMeasurable (B ^ k)
@@ -120,23 +105,6 @@ private lemma eventually_log_le_rpow {α C : ℝ} (hα : 0 < α) (hC : 0 < C) :
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hnn] at h1
   exact (mul_le_mul_of_nonneg_left ((div_lt_iff₀ (by positivity : 0 < x ^ α)).mp h1).le
     hC.le).trans_eq (by field_simp [hC.ne'])
-/-- Discrete Grönwall inequality for nonnegative sequences `a (k + 1) ≤ (1 + α) * a k + β`. -/
-public theorem discrete_gronwall_le {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) {a : ℕ → ℝ}
-    (ha0 : ∀ k, 0 ≤ a k) (hstep : ∀ k, a (k + 1) ≤ (1 + α) * a k + β) :
-    ∀ k : ℕ, a k ≤ Real.exp ((k : ℝ) * α) * (a 0 + (k : ℝ) * β)
-  | 0 => by simp
-  | k + 1 => by
-    have ih := discrete_gronwall_le hα hβ ha0 hstep k
-    have h1a : 1 + α ≤ Real.exp α := by linarith [Real.add_one_le_exp α]
-    have h1ge : 1 ≤ Real.exp (((k + 1 : ℕ) : ℝ) * α) := Real.one_le_exp (by positivity)
-    have hexp : Real.exp α * Real.exp ((k : ℝ) * α) = Real.exp (((k + 1 : ℕ) : ℝ) * α) := by
-      rw [← Real.exp_add]; congr 1; push_cast; ring
-    calc a (k + 1) ≤ (1 + α) * a k + β := hstep k
-      _ ≤ Real.exp α * (Real.exp ((k : ℝ) * α) * (a 0 + (k : ℝ) * β)) + β :=
-          add_le_add (mul_le_mul h1a ih (ha0 k) (Real.exp_pos α).le) le_rfl
-      _ = Real.exp (((k + 1 : ℕ) : ℝ) * α) * (a 0 + (k : ℝ) * β) + β := by rw [← mul_assoc, hexp]
-      _ ≤ Real.exp (((k + 1 : ℕ) : ℝ) * α) * (a 0 + ((k + 1 : ℕ) : ℝ) * β) := by
-          push_cast at h1ge ⊢; nlinarith
 
 end LocalizedLindeberg
 
@@ -487,11 +455,11 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
     dsimp only; rw [← (hherm ω).apply i j, Complex.star_def, Complex.norm_conj])
   have hS_nn (i j : Fin N) : 0 ≤ S i j := integral_nonneg fun _ ↦ sq_nonneg _
   let M_E := Nat.ceil (2 * E₀ / h); let M_η := Nat.ceil ((η_top - η_min) / h)
-  let Eg : Fin (M_E + 1) → ℝ := fun a ↦ min E₀ (-E₀ + (a.1 : ℝ) * h)
+  let Eg : Fin (M_E + 1) → ℝ := fun a ↦ min E₀ (-E₀ + (a.val : ℝ) * h)
   let ηg : ℕ → ℝ := fun k ↦ max η_min (η_top - (k : ℝ) * h)
   have hEg_bd (a : Fin (M_E + 1)) : |Eg a| ≤ E₀ :=
     abs_le.mpr ⟨le_min (by linarith only [hE₀])
-      (by nlinarith only [Nat.cast_nonneg (α := ℝ) a.1, hh_pos]), min_le_left _ _⟩
+      (by nlinarith only [Nat.cast_nonneg (α := ℝ) a.val, hh_pos]), min_le_left _ _⟩
   have hηg_range (k : ℕ) : η_min ≤ ηg k ∧ ηg k ≤ η_top :=
     ⟨le_max_left _ _, max_le hη_le (by nlinarith only [Nat.cast_nonneg (α := ℝ) k, hh_pos])⟩
   have hηg_dec (k : ℕ) : ηg (k + 1) ≤ ηg k ∧ ηg k - ηg (k + 1) ≤ h := by
@@ -504,7 +472,7 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
     · rw [show ηg k = η_min from max_eq_left h1]
       linarith only [hh_pos, le_max_left η_min (η_top - ((k + 1 : ℕ) : ℝ) * h)]
   have hgrid {L x : ℝ} (hx0 : 0 ≤ x) (hxL : x ≤ L) :
-      ∃ k : Fin (Nat.ceil (L / h) + 1), |x - min L ((k.1 : ℝ) * h)| ≤ h := by
+      ∃ k : Fin (Nat.ceil (L / h) + 1), |x - min L ((k.val : ℝ) * h)| ≤ h := by
     let M := Nat.ceil (L / h); let k := min M ⌊x / h⌋₊
     refine ⟨⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩, ?_⟩
     by_cases hk : ⌊x / h⌋₊ ≤ M
@@ -518,12 +486,12 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
         (Nat.floor_le (div_nonneg hx0 hh_pos.le))
       have hEq : x = L := le_antisymm hxL
         (by linarith only [(div_le_div_iff_of_pos_right hh_pos).mp (hM.trans h1)])
-      have hge : L ≤ ((⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩ : Fin (M + 1)).1 : ℝ) * h := by
+      have hge : L ≤ ((⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩ : Fin (M + 1)).val : ℝ) * h := by
         dsimp only; rw [hkeq]; exact (div_le_iff₀ hh_pos).mp hM
       rw [min_eq_left hge, hEq, sub_self, abs_zero]; exact hh_pos.le
   let BadOp : Set Ω := {ω | R_op < ‖H ω‖}
   let BadPt (p : Fin (M_E + 1) × Fin (M_η + 1)) : Set Ω :=
-    let z : ℂ := ⟨Eg p.1, ηg p.2.1⟩
+    let z : ℂ := ⟨Eg p.1, ηg p.2.val⟩
     let Δ_oz : ℝ := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * z.im)) + B)
     {ω | (∀ i j : Fin N, ‖(H ω - z • 1)⁻¹ i j -
           (if i = j then resolventTransform (TauCeti.Probability.semicircleReal 0 1) z
@@ -548,13 +516,13 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
     obtain ⟨b, hb⟩ := hgrid (L := η_top - η_min) (x := η_top - z.im)
       (by linarith only [hz_hi]) (by linarith only [hz_lo])
     have ha' : |z.re - Eg a| ≤ h := by
-      rwa [show z.re - Eg a = z.re + E₀ - min (2 * E₀) ((a.1 : ℝ) * h) by
-        dsimp only [Eg]; rcases le_total (2 * E₀) ((a.1 : ℝ) * h) with h1 | h1 <;>
+      rwa [show z.re - Eg a = z.re + E₀ - min (2 * E₀) ((a.val : ℝ) * h) by
+        dsimp only [Eg]; rcases le_total (2 * E₀) ((a.val : ℝ) * h) with h1 | h1 <;>
           [rw [min_eq_left h1, min_eq_left (by linarith only [h1])];
            rw [min_eq_right h1, min_eq_right (by linarith only [h1])]] <;> ring]
-    have hb' : |z.im - ηg b.1| ≤ h := by
-      rw [show z.im - ηg b.1 = -(η_top - z.im - min (η_top - η_min) ((b.1 : ℝ) * h)) by
-        dsimp only [ηg]; rcases le_total (η_top - η_min) ((b.1 : ℝ) * h) with h1 | h1 <;>
+    have hb' : |z.im - ηg b.val| ≤ h := by
+      rw [show z.im - ηg b.val = -(η_top - z.im - min (η_top - η_min) ((b.val : ℝ) * h)) by
+        dsimp only [ηg]; rcases le_total (η_top - η_min) ((b.val : ℝ) * h) with h1 | h1 <;>
           [rw [min_eq_left h1, max_eq_left (by linarith only [h1])];
            rw [min_eq_right h1, max_eq_right (by linarith only [h1])]] <;> ring, abs_neg]; exact hb
     have hΔ_nn : 0 ≤ Δ := by
@@ -575,12 +543,12 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
         have hΔole : 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * ηg k)) + B) ≤ Δ_off := by
           have := (hηg_range k).1; rw [hDo_eq]; gcongr
         exact ⟨fun i ↦ (h1 i).trans hΔle, fun i j hij ↦ (h2 i j hij).trans hΔole⟩)
-      b.1 (Nat.le_of_lt_succ b.2)
-    have hdiff : ‖z - (⟨Eg a, ηg b.1⟩ : ℂ)‖ ≤ 2 * h :=
+      b.val (Nat.le_of_lt_succ b.isLt)
+    have hdiff : ‖z - (⟨Eg a, ηg b.val⟩ : ℂ)‖ ≤ 2 * h :=
       (Complex.norm_le_abs_re_add_abs_im _).trans
         (by simp only [Complex.sub_re, Complex.sub_im]; linarith only [ha', hb'])
     have htr := resolvent_step_transfer hN (hherm ω) hη_min (by positivity : 0 ≤ 2 * h)
-      (hηg_range b.1).1 hz_lo hdiff (by simpa only [← hW_eq, ← hR_eq] using hboot.1)
+      (hηg_range b.val).1 hz_lo hdiff (by simpa only [← hW_eq, ← hR_eq] using hboot.1)
       (by simpa only [← hW_eq, ← hR_eq] using hboot.2)
     rw [show 2 * (2 * h) / η_min ^ 2 = 4 * h / η_min ^ 2 by ring] at htr
     refine ⟨fun i j ↦ (htr.1 i j).trans hfinal_le, (htr.2).trans ?_⟩
@@ -592,7 +560,7 @@ private lemma weak_local_law_grid_union_le {N : ℕ} (hN : 0 < N)
       16 * (N : ℝ) ^ 2 * ((M_E : ℝ) + 1) * ((M_η : ℝ) + 1) * Real.exp (-r / 40) := by
     refine ((measureReal_iUnion_fintype_le BadPt).trans (Finset.sum_le_sum fun p _ ↦
       measureReal_weak_local_law_point_bad_le hN hW hreal hB_nn hbound hΛ_pt hr1
-        (hEg_bd p.1) (hη_min.trans_le (hηg_range p.2.1).1) (hηg_range p.2.1).2)).trans ?_
+        (hEg_bd p.1) (hη_min.trans_le (hηg_range p.2.val).1) (hηg_range p.2.val).2)).trans ?_
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
       nsmul_eq_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_add, Nat.cast_one]
     exact le_of_eq (by ring)
@@ -1021,7 +989,7 @@ private lemma isAsymptoticWignerMatrix_clamped_pi {N : ℕ} (ν : GoeUpTri N →
     (hlb : ∀ i j : Fin N, i ≠ j → c₁ / N ≤ S i j) (hub : ∀ i j : Fin N, S i j ≤ c₂ / N)
     (hB : ∀ p : GoeUpTri N, ∀ᵐ t ∂(ν p), |t| ≤ B)
     (hmean : ∀ p : GoeUpTri N, ∫ t, t ∂(ν p) = 0)
-    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) :
+    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) :
     IsAsymptoticWignerMatrix (clampedSymmMatrixOfCoords B (N := N)) (Measure.pi ν) c₁ c₂ c₃ ∧
     IsRealSymmetricEnsemble (clampedSymmMatrixOfCoords B (N := N)) := by
   have hae := ae_clampedSymmMatrixOfCoords_eq ν hB
@@ -1035,12 +1003,12 @@ private lemma isAsymptoticWignerMatrix_clamped_pi {N : ℕ} (ν : GoeUpTri N →
     · simp_rw [symmMatrixOfCoords_apply_of_gt _ h]
       exact Complex.continuous_ofReal.measurable.comp (hcl_meas.comp (measurable_pi_apply _))
   have hcoord_mom (p : GoeUpTri N) :
-      (∫ x, (symmMatrixOfCoords x p.1.1 p.1.2) ∂(Measure.pi ν) = 0) ∧
-      (∫ x, ‖symmMatrixOfCoords x p.1.1 p.1.2‖ ^ 2 ∂(Measure.pi ν) = S p.1.1 p.1.2) := by
+      (∫ x, (symmMatrixOfCoords x p.val.1 p.val.2) ∂(Measure.pi ν) = 0) ∧
+      (∫ x, ‖symmMatrixOfCoords x p.val.1 p.val.2‖ ^ 2 ∂(Measure.pi ν) = S p.val.1 p.val.2) := by
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x p) (ν p) (Measure.pi ν) :=
       ⟨(measurable_pi_apply p).aemeasurable, (measurePreserving_eval ν p).map_eq⟩
     refine ⟨?_, ?_⟩
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2]
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property]
       have h1 := hlaw.integral_comp Complex.continuous_ofReal.aestronglyMeasurable
       have hint_id : Integrable (id : ℝ → ℝ) (ν p) := Integrable.of_bound aestronglyMeasurable_id B
         (by filter_upwards [hB p] with t ht; simpa [Real.norm_eq_abs] using ht)
@@ -1048,8 +1016,9 @@ private lemma isAsymptoticWignerMatrix_clamped_pi {N : ℕ} (ν : GoeUpTri N →
       rw [show (fun x : GoeUpTri N → ℝ ↦ ((x p : ℝ) : ℂ)) =
         Complex.ofReal ∘ fun x ↦ x p from rfl, h1]
       have hc := Complex.ofRealCLM.integral_comp_comm hint_id; simpa [hmean p] using hc
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-      change ∫ x, (x p) ^ 2 ∂(Measure.pi ν) = S p.1.1 p.1.2
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property, Complex.norm_real, Real.norm_eq_abs,
+        sq_abs]
+      change ∫ x, (x p) ^ 2 ∂(Measure.pi ν) = S p.val.1 p.val.2
       exact (hlaw.integral_comp (measurable_id.pow_const 2).aestronglyMeasurable).trans (hvar p)
   have hentry_mom (i j : Fin N) :
       (∫ x, clampedSymmMatrixOfCoords B x i j ∂(Measure.pi ν) = 0) ∧
@@ -1080,7 +1049,7 @@ private lemma isAsymptoticWignerMatrix_clamped_pi {N : ℕ} (ν : GoeUpTri N →
     iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
   have hcomp := hpi.comp (fun _ : GoeUpTri N ↦ fun t : ℝ ↦ ((max (-B) (min B t) : ℝ) : ℂ))
     (fun _ ↦ Complex.continuous_ofReal.measurable.comp hcl_meas)
-  convert hcomp using 2 with p; ext x; exact symmMatrixOfCoords_apply_of_le _ p.2
+  convert hcomp using 2 with p; ext x; exact symmMatrixOfCoords_apply_of_le _ p.property
 /-- Uniform Weak Local Semicircle Law for any bounded product measure `Measure.pi ν` on
 `GoeUpTri N → ℝ` whose coordinate means vanish and coordinate variances equal `S`, on the
 spectral window `|z.re| ≤ E₀`, `N^(-γ) ≤ z.im ≤ η_max` (`0 ≤ γ < 1`). -/
@@ -1094,7 +1063,7 @@ public theorem measureReal_weak_local_law_pi_bad_le {c₁ c₂ c₃ φ B₀ E₀
         S.IsSymm → (∀ i, |∑ j, S i j - 1| ≤ c₃ / N) →
         (∀ i j, i ≠ j → c₁ / N ≤ S i j) → (∀ i j, S i j ≤ c₂ / N) →
         (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ B₀ * (N : ℝ) ^ (-φ)) →
-        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) →
+        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) →
         (Measure.pi ν).real {x | ¬ ∀ z : ℂ, |z.re| ≤ E₀ → (N : ℝ) ^ (-γ) ≤ z.im →
           z.im ≤ η_max →
           (∀ i j : Fin N, ‖(symmMatrixOfCoords x - z • 1)⁻¹ i j -
@@ -1116,11 +1085,11 @@ public theorem measureReal_weak_local_law_pi_bad_le {c₁ c₂ c₃ φ B₀ E₀
 /-- Coordinate law of entry `p : GoeUpTri N` of a real symmetric Wigner matrix `H`. -/
 public def wignerCoordMeasure {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) (p : GoeUpTri N) : Measure ℝ :=
-  P.map (fun ω ↦ (H ω p.1.1 p.1.2).re)
+  P.map (fun ω ↦ (H ω p.val.1 p.val.2).re)
 /-- Definitional expansion of `wignerCoordMeasure`. -/
 public theorem wignerCoordMeasure_def {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (H : Ω → Matrix (Fin N) (Fin N) ℂ) (P : Measure Ω) (p : GoeUpTri N) :
-    wignerCoordMeasure H P p = P.map (fun ω ↦ (H ω p.1.1 p.1.2).re) := (rfl)
+    wignerCoordMeasure H P p = P.map (fun ω ↦ (H ω p.val.1 p.val.2).re) := (rfl)
 
 /-- Every real symmetric asymptotic Wigner matrix `(H, P)` pushes forward to the product coordinate
 measure `Measure.pi (wignerCoordMeasure H P)` with exact reconstruction `symmMatrixOfCoords`. -/
@@ -1129,18 +1098,18 @@ public theorem measurePreserving_coords_of_real_symm_wigner {Ω : Type*} [Measur
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H) :
     let μ := wignerCoordMeasure H P
     (∀ p, IsProbabilityMeasure (μ p)) ∧
-    MeasurePreserving (fun ω p ↦ (H ω p.1.1 p.1.2).re) P (Measure.pi μ) ∧
-    (∀ ω, symmMatrixOfCoords (fun p ↦ (H ω p.1.1 p.1.2).re) = H ω) := by
+    MeasurePreserving (fun ω p ↦ (H ω p.val.1 p.val.2).re) P (Measure.pi μ) ∧
+    (∀ ω, symmMatrixOfCoords (fun p ↦ (H ω p.val.1 p.val.2).re) = H ω) := by
   have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
   obtain ⟨_, _, _, hherm, hmeas, hindep, _, _, _, _, _⟩ := hW_def
   have hreal' := (isRealSymmetricEnsemble_def H).mp hreal
   have _ : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hm_re (p : GoeUpTri N) : Measurable (fun ω ↦ (H ω p.1.1 p.1.2).re) :=
-    Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
+  have hm_re (p : GoeUpTri N) : Measurable (fun ω ↦ (H ω p.val.1 p.val.2).re) :=
+    Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
   have hprob (p : GoeUpTri N) : IsProbabilityMeasure (wignerCoordMeasure H P p) :=
     ⟨by rw [wignerCoordMeasure_def, Measure.map_apply (hm_re p) MeasurableSet.univ,
       Set.preimage_univ, measure_univ]⟩
-  have hindep_re : iIndepFun (fun p : GoeUpTri N ↦ fun ω ↦ (H ω p.1.1 p.1.2).re) P :=
+  have hindep_re : iIndepFun (fun p : GoeUpTri N ↦ fun ω ↦ (H ω p.val.1 p.val.2).re) P :=
     hindep.comp (fun _ ↦ Complex.re) (fun _ ↦ Complex.continuous_re.measurable)
   refine ⟨hprob, ⟨measurable_pi_iff.mpr hm_re,
     hindep_re.map_fun_eq_pi_map (fun p ↦ (hm_re p).aemeasurable)⟩, fun ω ↦ ?_⟩
@@ -1214,13 +1183,13 @@ public theorem hybrid_telescoping_step {N : ℕ} (μ₁ μ₂ : GoeUpTri N → M
     [∀ p, IsProbabilityMeasure (μ₁ p)] [∀ p, IsProbabilityMeasure (μ₂ p)]
     (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N) {B m₃ m₄ : ℝ} (hB : 0 ≤ B)
     (hB₁ : ∀ p, ∀ᵐ t ∂(μ₁ p), |t| ≤ B) (hB₂ : ∀ p, ∀ᵐ t ∂(μ₂ p), |t| ≤ B)
-    (hmom_eq : ∀ (p : GoeUpTri N) (k : ℕ), k ≤ (if p.1.1 = p.1.2 then 2 else 3) →
+    (hmom_eq : ∀ (p : GoeUpTri N) (k : ℕ), k ≤ (if p.val.1 = p.val.2 then 2 else 3) →
       ∫ t, t ^ k ∂(μ₁ p) = ∫ t, t ^ k ∂(μ₂ p))
-    (hm₃ : ∀ p, p.1.1 = p.1.2 → ∫ t, |t| ^ 3 ∂(μ₁ p) + ∫ t, |t| ^ 3 ∂(μ₂ p) ≤ m₃)
-    (hm₄ : ∀ p, p.1.1 ≠ p.1.2 → ∫ t, |t| ^ 4 ∂(μ₁ p) + ∫ t, |t| ^ 4 ∂(μ₂ p) ≤ m₄)
+    (hm₃ : ∀ p, p.val.1 = p.val.2 → ∫ t, |t| ^ 3 ∂(μ₁ p) + ∫ t, |t| ^ 3 ∂(μ₂ p) ≤ m₃)
+    (hm₄ : ∀ p, p.val.1 ≠ p.val.2 → ∫ t, |t| ^ 4 ∂(μ₁ p) + ∫ t, |t| ^ 4 ∂(μ₂ p) ≤ m₄)
     {F : Matrix (Fin N) (Fin N) ℂ → ℝ}
     (hF_cd : ∀ (A : Matrix (Fin N) (Fin N) ℂ), A.IsHermitian → ∀ p : GoeUpTri N,
-      ContDiff ℝ 4 (fun t : ℝ ↦ F (A + t • Matrix.symmElementary p.1.1 p.1.2)))
+      ContDiff ℝ 4 (fun t : ℝ ↦ F (A + t • Matrix.symmElementary p.val.1 p.val.2)))
     (hF_int : ∀ γ ≤ Fintype.card (GoeUpTri N),
       Integrable (fun x : GoeUpTri N → ℝ ↦ F (symmMatrixOfCoords x))
         (Measure.pi (hybridCoordMeasure μ₁ μ₂ e γ)))
@@ -1228,16 +1197,16 @@ public theorem hybrid_telescoping_step {N : ℕ} (μ₁ μ₂ : GoeUpTri N → M
     {Good : Set (GoeUpTri N → ℝ)} {M_good : (GoeUpTri N → ℝ) → ℝ} {M_det : ℝ}
     (hMg_int : Integrable M_good (Measure.pi (hybridCoordMeasure μ₁ μ₂ e γ)))
     (hMg_nn : ∀ x, 0 ≤ M_good x) (hMd_nn : 0 ≤ M_det)
-    (hbd_good : ∀ x ∈ Good, let p := e ⟨γ, hγ⟩; let r := if p.1.1 = p.1.2 then 2 else 3
+    (hbd_good : ∀ x ∈ Good, let p := e ⟨γ, hγ⟩; let r := if p.val.1 = p.val.2 then 2 else 3
       ∀ t ∈ Icc (-B) B, |iteratedDeriv (r + 1) (fun s ↦
         F (symmMatrixOfCoords (Function.update x p s))) t| ≤ M_good x)
-    (hbd_det : ∀ x, let p := e ⟨γ, hγ⟩; let r := if p.1.1 = p.1.2 then 2 else 3
+    (hbd_det : ∀ x, let p := e ⟨γ, hγ⟩; let r := if p.val.1 = p.val.2 then 2 else 3
       ∀ t ∈ Icc (-B) B, |iteratedDeriv (r + 1) (fun s ↦
         F (symmMatrixOfCoords (Function.update x p s))) t| ≤ M_det) :
     let p := e ⟨γ, hγ⟩; let Pγ := Measure.pi (hybridCoordMeasure μ₁ μ₂ e γ)
     let Pγ1 := Measure.pi (hybridCoordMeasure μ₁ μ₂ e (γ + 1))
     |∫ x, F (symmMatrixOfCoords x) ∂Pγ - ∫ x, F (symmMatrixOfCoords x) ∂Pγ1| ≤
-      (if p.1.1 = p.1.2 then m₃ / 6 else m₄ / 24) *
+      (if p.val.1 = p.val.2 then m₃ / 6 else m₄ / 24) *
         (∫ x, M_good x ∂Pγ + M_det * Pγ.real Goodᶜ) := by
   intro p Pγ Pγ1; let ν := hybridCoordMeasure μ₁ μ₂ e γ
   have _ : ∀ q, IsProbabilityMeasure (ν q) := fun q ↦ by
@@ -1269,8 +1238,8 @@ public theorem hybrid_telescoping_step {N : ℕ} (μ₁ μ₂ : GoeUpTri N → M
       ∫ t, F (symmMatrixOfCoords (Function.update x p t)) ∂(μ₂ p)) Pγ :=
     ((measurePreserving_update_prod_pi_replace ν p (μ₂ p)).integrable_comp_of_integrable
       hint2).integral_prod_left
-  set r : ℕ := if p.1.1 = p.1.2 then 2 else 3; set m : ℝ := if p.1.1 = p.1.2 then m₃ else m₄
-  have hfac_eq : m / ((r + 1).factorial : ℝ) = if p.1.1 = p.1.2 then m₃ / 6 else m₄ / 24 := by
+  set r : ℕ := if p.val.1 = p.val.2 then 2 else 3; set m : ℝ := if p.val.1 = p.val.2 then m₃ else m₄
+  have hfac_eq : m / ((r + 1).factorial : ℝ) = if p.val.1 = p.val.2 then m₃ / 6 else m₄ / 24 := by
     dsimp only [r, m]; split_ifs <;> norm_num [Nat.factorial]
   have hm_sum : ∫ t, |t| ^ (r + 1) ∂(μ₁ p) + ∫ t, |t| ^ (r + 1) ∂(μ₂ p) ≤ m := by
     dsimp only [r, m]; split_ifs with hp <;> [exact hm₃ p hp; exact hm₄ p hp]
@@ -1283,7 +1252,8 @@ public theorem hybrid_telescoping_step {N : ℕ} (μ₁ μ₂ : GoeUpTri N → M
         (m / ((r + 1).factorial : ℝ)) * M := by
     have hcd : ContDiff ℝ (r + 1) (fun s ↦ F (symmMatrixOfCoords (Function.update x p s))) := by
       have heq : (fun s ↦ F (symmMatrixOfCoords (Function.update x p s))) = fun s ↦
-          F (symmMatrixOfCoords (Function.update x p 0) + s • Matrix.symmElementary p.1.1 p.1.2) :=
+          F (symmMatrixOfCoords (Function.update x p 0) +
+              s • Matrix.symmElementary p.val.1 p.val.2) :=
         funext fun s ↦ by rw [symmMatrixOfCoords_update]
       rw [heq]; refine (hF_cd _ (symmMatrixOfCoords_isHermitian _) p).of_le ?_
       dsimp only [r]; split_ifs <;> norm_num
@@ -1312,7 +1282,7 @@ public theorem hybrid_telescoping_step {N : ℕ} (μ₁ μ₂ : GoeUpTri N → M
           (measurableSet_toMeasurable Pγ Goodᶜ)), integral_indicator_const _
           (measurableSet_toMeasurable Pγ Goodᶜ), smul_eq_mul, Measure.real_def,
           measure_toMeasurable, Measure.real_def]; ring
-    _ = (if p.1.1 = p.1.2 then m₃ / 6 else m₄ / 24) *
+    _ = (if p.val.1 = p.val.2 then m₃ / 6 else m₄ / 24) *
           (∫ x, M_good x ∂Pγ + M_det * Pγ.real Goodᶜ) := by rw [hfac_eq]
 
 /-- Unified coordinate moment & support package comparing a bounded real symmetric Wigner matrix
@@ -1325,16 +1295,16 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
     let S : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, ‖H ω i j‖ ^ 2 ∂P
     let M₃ : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, (H ω i j).re ^ 3 ∂P
     let μ₁ : GoeUpTri N → Measure ℝ := fun p ↦
-      if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-      else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+      if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+      else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
     let μ₂ : GoeUpTri N → Measure ℝ := wignerCoordMeasure H P
     let C_sup : ℝ := (c₂ + M₄) / (2 * c₁) + Real.sqrt c₂
     (∀ p, IsProbabilityMeasure (μ₁ p)) ∧ (∀ p, IsProbabilityMeasure (μ₂ p)) ∧
     S.IsSymm ∧ (∀ i, 0 ≤ S i i) ∧ (∀ i, |∑ j, S i j - 1| ≤ c₃ / N) ∧
     (∀ i j, i ≠ j → c₁ / N ≤ S i j) ∧ (∀ i j, S i j ≤ c₂ / N) ∧
-    (∀ p, ∫ t, t ∂(μ₁ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₁ p) = S p.1.1 p.1.2) ∧
-    (∀ p, ∫ t, t ∂(μ₂ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₂ p) = S p.1.1 p.1.2) ∧
-    (∀ (p : GoeUpTri N) (k : ℕ), k ≤ (if p.1.1 = p.1.2 then 2 else 3) →
+    (∀ p, ∫ t, t ∂(μ₁ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₁ p) = S p.val.1 p.val.2) ∧
+    (∀ p, ∫ t, t ∂(μ₂ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₂ p) = S p.val.1 p.val.2) ∧
+    (∀ (p : GoeUpTri N) (k : ℕ), k ≤ (if p.val.1 = p.val.2 then 2 else 3) →
       ∫ t, t ^ k ∂(μ₁ p) = ∫ t, t ^ k ∂(μ₂ p)) ∧
     (∀ p, ∀ᵐ t ∂(μ₁ p), |t| ≤ C_sup / Real.sqrt N) ∧
     (∀ p, ∀ᵐ t ∂(μ₂ p), |t| ≤ 2 * (N : ℝ) ^ (-φ)) ∧
@@ -1350,8 +1320,8 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
   set S : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, ‖H ω i j‖ ^ 2 ∂P
   set M₃ : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, (H ω i j).re ^ 3 ∂P
   set μ₁ : GoeUpTri N → Measure ℝ := fun p ↦
-    if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-    else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+    if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+    else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
   set μ₂ : GoeUpTri N → Measure ℝ := wignerCoordMeasure H P
   set C_sup : ℝ := (c₂ + M₄) / (2 * c₁) + Real.sqrt c₂; have hCs_nn : 0 ≤ C_sup := by positivity
   have hprob₁ (p : GoeUpTri N) : IsProbabilityMeasure (μ₁ p) := by
@@ -1365,34 +1335,34 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
   have hnorm_re (ω : Ω) (i j : Fin N) : ‖H ω i j‖ = |(H ω i j).re| := by
     have h : ((H ω i j).re : ℂ) = H ω i j := Complex.ext rfl (by simp [hreal' ω i j])
     rw [← h, Complex.norm_real, Real.norm_eq_abs, Complex.ofReal_re]
-  have hm_re (p : GoeUpTri N) : Measurable (fun ω ↦ (H ω p.1.1 p.1.2).re) :=
-    Complex.continuous_re.measurable.comp (hmeas p.1.1 p.1.2)
-  have hlaw₂ (p : GoeUpTri N) : HasLaw (fun ω ↦ (H ω p.1.1 p.1.2).re) (μ₂ p) P :=
+  have hm_re (p : GoeUpTri N) : Measurable (fun ω ↦ (H ω p.val.1 p.val.2).re) :=
+    Complex.continuous_re.measurable.comp (hmeas p.val.1 p.val.2)
+  have hlaw₂ (p : GoeUpTri N) : HasLaw (fun ω ↦ (H ω p.val.1 p.val.2).re) (μ₂ p) P :=
     ⟨(hm_re p).aemeasurable, rfl⟩
   have hμ₂_mom (p : GoeUpTri N) (k : ℕ) :
-      ∫ t, t ^ k ∂(μ₂ p) = ∫ ω, (H ω p.1.1 p.1.2).re ^ k ∂P ∧
-      ∫ t, |t| ^ k ∂(μ₂ p) = ∫ ω, |(H ω p.1.1 p.1.2).re| ^ k ∂P :=
+      ∫ t, t ^ k ∂(μ₂ p) = ∫ ω, (H ω p.val.1 p.val.2).re ^ k ∂P ∧
+      ∫ t, |t| ^ k ∂(μ₂ p) = ∫ ω, |(H ω p.val.1 p.val.2).re| ^ k ∂P :=
     ⟨((hlaw₂ p).integral_comp (continuous_pow k).aestronglyMeasurable).symm,
       ((hlaw₂ p).integral_comp (continuous_abs.pow k).aestronglyMeasurable).symm⟩
   have hμ₂_bd (p : GoeUpTri N) : ∀ᵐ t ∂(μ₂ p), |t| ≤ 2 * (N : ℝ) ^ (-φ) := by
     dsimp only [μ₂]; rw [wignerCoordMeasure_def, ae_map_iff (hm_re p).aemeasurable
       (measurableSet_le continuous_abs.measurable measurable_const)]
-    exact ae_of_all P fun ω ↦ by rw [← hnorm_re]; exact hB_pt ω p.1.1 p.1.2
+    exact ae_of_all P fun ω ↦ by rw [← hnorm_re]; exact hB_pt ω p.val.1 p.val.2
   have hμ₂_1 (p : GoeUpTri N) : ∫ t, t ∂(μ₂ p) = 0 := by
     have h1 := (hμ₂_mom p 1).1; simp only [pow_one] at h1; rw [h1]
-    have hint : Integrable (fun ω ↦ H ω p.1.1 p.1.2) P :=
-      Integrable.of_bound (hmeas p.1.1 p.1.2).aestronglyMeasurable (2 * (N : ℝ) ^ (-φ))
-        (ae_of_all P fun ω ↦ hB_pt ω p.1.1 p.1.2)
+    have hint : Integrable (fun ω ↦ H ω p.val.1 p.val.2) P :=
+      Integrable.of_bound (hmeas p.val.1 p.val.2).aestronglyMeasurable (2 * (N : ℝ) ^ (-φ))
+        (ae_of_all P fun ω ↦ hB_pt ω p.val.1 p.val.2)
     have hc := Complex.reCLM.integral_comp_comm hint
-    rw [hmean p.1.1 p.1.2, map_zero] at hc; exact hc
-  have hμ₂_2 (p : GoeUpTri N) : ∫ t, t ^ 2 ∂(μ₂ p) = S p.1.1 p.1.2 := by
+    rw [hmean p.val.1 p.val.2, map_zero] at hc; exact hc
+  have hμ₂_2 (p : GoeUpTri N) : ∫ t, t ^ 2 ∂(μ₂ p) = S p.val.1 p.val.2 := by
     rw [(hμ₂_mom p 2).1]; dsimp only [S]
     exact integral_congr_ae (ae_of_all P fun ω ↦ by dsimp only; rw [hnorm_re, sq_abs])
-  have hμ₂_3 (p : GoeUpTri N) : ∫ t, t ^ 3 ∂(μ₂ p) = M₃ p.1.1 p.1.2 := (hμ₂_mom p 3).1
+  have hμ₂_3 (p : GoeUpTri N) : ∫ t, t ^ 3 ∂(μ₂ p) = M₃ p.val.1 p.val.2 := (hμ₂_mom p 3).1
   have hμ₂_abs4 (p : GoeUpTri N) : ∫ t, |t| ^ 4 ∂(μ₂ p) ≤ M₄ * (N : ℝ) ^ (-(2 : ℝ)) := by
     rw [(hμ₂_mom p 4).2]; refine (integral_congr_ae (ae_of_all P fun ω ↦ by
-      show |(H ω p.1.1 p.1.2).re| ^ 4 = ‖H ω p.1.1 p.1.2‖ ^ 4; rw [← hnorm_re])).le.trans
-      (h4 p.1.1 p.1.2)
+      show |(H ω p.val.1 p.val.2).re| ^ 4 = ‖H ω p.val.1 p.val.2‖ ^ 4; rw [← hnorm_re])).le.trans
+      (h4 p.val.1 p.val.2)
   have hμ₂_abs3 (p : GoeUpTri N) :
       ∫ t, |t| ^ 3 ∂(μ₂ p) ≤ ((c₂ + M₄) / 2) * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
     have hpt (t : ℝ) : |t| ^ 3 ≤ (1 / 2 : ℝ) * (t ^ 2 * (N : ℝ) ^ (-(1 : ℝ) / 2) +
@@ -1422,8 +1392,8 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
     refine (integral_mono (hint_k 3) hint_rhs hpt).trans ?_
     rw [integral_const_mul, integral_add (hint_sq.mul_const _) ((hint_k 4).mul_const _),
       integral_mul_const, integral_mul_const, hμ₂_2 p]
-    have hS_le : S p.1.1 p.1.2 * (N : ℝ) ^ (-(1 : ℝ) / 2) ≤ c₂ * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
-      calc S p.1.1 p.1.2 * (N : ℝ) ^ (-(1 : ℝ) / 2)
+    have hS_le : S p.val.1 p.val.2 * (N : ℝ) ^ (-(1 : ℝ) / 2) ≤ c₂ * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
+      calc S p.val.1 p.val.2 * (N : ℝ) ^ (-(1 : ℝ) / 2)
           ≤ (c₂ / (N : ℝ)) * (N : ℝ) ^ (-(1 : ℝ) / 2) :=
             mul_le_mul_of_nonneg_right (hub _ _) (by positivity)
         _ = c₂ * ((N : ℝ) ^ (-(1 : ℝ)) * (N : ℝ) ^ (-(1 : ℝ) / 2)) := by
@@ -1436,27 +1406,30 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
             mul_le_mul_of_nonneg_right (hμ₂_abs4 p) (by positivity)
         _ = M₄ * (N : ℝ) ^ (-(3 : ℝ) / 2) := by rw [mul_assoc, ← Real.rpow_add hNpos]; congr 2; ring
     linarith
-  have hM₃_le (p : GoeUpTri N) : |M₃ p.1.1 p.1.2| ≤ ((c₂ + M₄) / 2) * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
+  have hM₃_le (p : GoeUpTri N) : |M₃ p.val.1 p.val.2| ≤
+      ((c₂ + M₄) / 2) * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
     rw [← hμ₂_3 p]
     have h := norm_integral_le_integral_norm (f := fun t : ℝ ↦ t ^ 3) (μ := μ₂ p)
     simp only [Real.norm_eq_abs, abs_pow] at h; exact h.trans (hμ₂_abs3 p)
   have hμ₁_spec (p : GoeUpTri N) :
-      (∫ t, t ∂(μ₁ p) = 0) ∧ (∫ t, t ^ 2 ∂(μ₁ p) = S p.1.1 p.1.2) ∧
-      (p.1.1 ≠ p.1.2 → ∫ t, t ^ 3 ∂(μ₁ p) = M₃ p.1.1 p.1.2) ∧
+      (∫ t, t ∂(μ₁ p) = 0) ∧ (∫ t, t ^ 2 ∂(μ₁ p) = S p.val.1 p.val.2) ∧
+      (p.val.1 ≠ p.val.2 → ∫ t, t ^ 3 ∂(μ₁ p) = M₃ p.val.1 p.val.2) ∧
       (∀ᵐ t ∂(μ₁ p), |t| ≤ C_sup / Real.sqrt N) := by
     dsimp only [μ₁]; split_ifs with hp
-    · have hm := symmTwoPointMeasure_moments (v := S p.1.1 p.1.2)
-        (by rw [← hp]; exact hS_diag p.1.1)
+    · have hm := symmTwoPointMeasure_moments (v := S p.val.1 p.val.2)
+        (by rw [← hp]; exact hS_diag p.val.1)
       refine ⟨hm.1, hm.2.1, fun h ↦ absurd hp h, ?_⟩
       filter_upwards [hm.2.2.2] with t ht
       refine ht.trans (((by rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub _ _) :
-        Real.sqrt (S p.1.1 p.1.2) ≤ Real.sqrt c₂ / Real.sqrt N)).trans (div_le_div_of_nonneg_right
+        Real.sqrt (S p.val.1 p.val.2) ≤
+            Real.sqrt c₂ / Real.sqrt N)).trans (div_le_div_of_nonneg_right
         (by dsimp only [C_sup]; linarith [show 0 ≤ (c₂ + M₄) / (2 * c₁) by positivity]) hspos.le))
-    · have hvpos : 0 < S p.1.1 p.1.2 := lt_of_lt_of_le (div_pos hc₁ hNpos) (hlb _ _ hp)
-      have hm := twoPointMatchMeasure_moments (m₃ := M₃ p.1.1 p.1.2) hvpos
+    · have hvpos : 0 < S p.val.1 p.val.2 := lt_of_lt_of_le (div_pos hc₁ hNpos) (hlb _ _ hp)
+      have hm := twoPointMatchMeasure_moments (m₃ := M₃ p.val.1 p.val.2) hvpos
       refine ⟨hm.1, hm.2.1, fun _ ↦ hm.2.2.1, ?_⟩
       filter_upwards [hm.2.2.2] with t ht; refine ht.trans ?_
-      have h1 : |M₃ p.1.1 p.1.2 / S p.1.1 p.1.2| ≤ ((c₂ + M₄) / (2 * c₁)) / Real.sqrt N := by
+      have h1 : |M₃ p.val.1 p.val.2 / S p.val.1 p.val.2| ≤
+          ((c₂ + M₄) / (2 * c₁)) / Real.sqrt N := by
         rw [abs_div, abs_of_pos hvpos]
         refine (div_le_div₀ (by positivity) (hM₃_le p) (div_pos hc₁ hNpos) (hlb _ _ hp)).trans_eq ?_
         rw [div_div_eq_mul_div, show (c₂ + M₄) / 2 * (N : ℝ) ^ (-(3 : ℝ) / 2) * (N : ℝ) =
@@ -1465,7 +1438,7 @@ public theorem wigner_twoPoint_moment_package {Ω : Type*} [MeasurableSpace Ω] 
           ← Real.rpow_add hNpos, show -(3 : ℝ) / 2 + 1 = -(1 / 2) by ring,
           Real.rpow_neg hNpos.le, ← Real.sqrt_eq_rpow]
         field_simp [hc₁.ne', hspos.ne']
-      have h2 : Real.sqrt (S p.1.1 p.1.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
+      have h2 : Real.sqrt (S p.val.1 p.val.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
         rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub _ _)
       dsimp only [C_sup]; linarith [add_div ((c₂ + M₄) / (2 * c₁)) (Real.sqrt c₂) (Real.sqrt N)]
   have hμ₁_absk (p : GoeUpTri N) (k : ℕ) :

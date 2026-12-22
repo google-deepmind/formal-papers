@@ -89,6 +89,12 @@ optimal transport, proved under standard Lean axioms:
 - `MeasureTheory.rayLen_neg_id_interval_witness`,
   `MeasureTheory.volume_rayUpperEndpoints_zero_potential_witness`,
   `MeasureTheory.not_bddAbove_rayUpperLen_univ_id_witness`.
+
+## References
+
+* Tristan Milne, Étienne Bilocq, Adrian Nachman, *Trust the Critics: Generatorless and
+  Multipurpose WGANs with Initial Convergence Guarantees*, arXiv:2111.15099 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

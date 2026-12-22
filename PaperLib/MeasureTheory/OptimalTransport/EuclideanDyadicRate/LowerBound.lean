@@ -45,6 +45,9 @@ probabilistic $1 / (4\sqrt{n})$ lower bound for the symmetric two-point distribu
   measure*, Probab. Theory Relat. Fields (2014), doi:10.1007/s00440-014-0583-7.
 - J. Weed and F. Bach, *Sharp asymptotic and finite-sample rates of convergence of empirical
   measures in Wasserstein distance*, Bernoulli **25** (2019), doi:10.3150/18-bej1065.
+* Benjamin Bobbia, Matthias Picard, *Active Learning for Regression based on Wasserstein
+  distance and GroupSort Neural Networks*, arXiv:2403.15108 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section

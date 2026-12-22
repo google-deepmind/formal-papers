@@ -66,7 +66,7 @@ instance instCoeOutSpanningTree {G : SimpleGraph V} :
 def spanningTreeEquivSubtype (G : SimpleGraph V) :
     G.SpanningTree ≃ {H : SimpleGraph V // H ≤ G ∧ H.IsTree} where
   toFun T := ⟨T.toSimpleGraph, T.le, T.isTree⟩
-  invFun H := ⟨H.1, H.2.1, H.2.2⟩
+  invFun H := ⟨H.val, H.property.1, H.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -75,7 +75,7 @@ def spanningTreeEquivSubtype (G : SimpleGraph V) :
 
 @[simp] theorem spanningTreeEquivSubtype_symm_apply {G : SimpleGraph V}
     (H : {H : SimpleGraph V // H ≤ G ∧ H.IsTree}) :
-    (spanningTreeEquivSubtype G).symm H = ⟨H.1, H.2.1, H.2.2⟩ := rfl
+    (spanningTreeEquivSubtype G).symm H = ⟨H.val, H.property.1, H.property.2⟩ := rfl
 
 /-- The type of spanning trees of a graph on a finite vertex type is finite. -/
 noncomputable instance instFintypeSpanningTree [Fintype V] (G : SimpleGraph V) :
@@ -156,7 +156,7 @@ section OptionEquiv
 /-- Canonical equivalence between `V` and `{u : Option V // u ≠ none}`. -/
 def someEquivNeNone (V : Type*) : V ≃ {u : Option V // u ≠ none} where
   toFun x := ⟨some x, Option.some_ne_none x⟩
-  invFun u := u.1.get (Option.isSome_iff_ne_none.mpr u.2)
+  invFun u := u.val.get (Option.isSome_iff_ne_none.mpr u.property)
   left_inv _ := rfl
   right_inv u := by rcases u with ⟨_ | x, hx⟩ <;> first | exact absurd rfl hx | rfl
 
@@ -167,7 +167,7 @@ def someEquivNeNone (V : Type*) : V ≃ {u : Option V // u ≠ none} where
     (hx : some x ≠ none := Option.some_ne_none x) : (someEquivNeNone V).symm ⟨some x, hx⟩ = x := rfl
 
 @[simp] theorem some_someEquivNeNone_symm (V : Type*) (u : {u : Option V // u ≠ none}) :
-    some ((someEquivNeNone V).symm u) = u.1 := by
+    some ((someEquivNeNone V).symm u) = u.val := by
   rcases u with ⟨_ | x, hx⟩ <;> first | exact absurd rfl hx | rfl
 end OptionEquiv
 
@@ -529,33 +529,33 @@ explicit bijection with spanning trees of `G`. -/
 def coneSingleRootEquivSpanningTree (G : SimpleGraph V) (x : V) :
     {T : (coneGraph G).SpanningTree // coneRootSet T = {x}} ≃ G.SpanningTree where
   toFun T :=
-    { toSimpleGraph := coneForest T.1, le := coneForest_le T.1
+    { toSimpleGraph := coneForest T.val, le := coneForest_le T.val
       isTree := by
-        refine ⟨?_, isAcyclic_coneForest T.1⟩
+        refine ⟨?_, isAcyclic_coneForest T.val⟩
         have : Nonempty V := ⟨x⟩; refine ⟨fun u v ↦ ?_⟩
-        have hEq : ∀ w : V, coneRoot T.1 w = x := fun w ↦ by
-          have hm := coneRoot_mem_coneRootSet T.1 w; rwa [T.2, Set.mem_singleton_iff] at hm
-        exact (hEq u ▸ reachable_coneRoot T.1 u).trans (hEq v ▸ reachable_coneRoot T.1 v).symm }
+        have hEq : ∀ w : V, coneRoot T.val w = x := fun w ↦ by
+          have hm := coneRoot_mem_coneRootSet T.val w; rwa [T.property, Set.mem_singleton_iff] at hm
+        exact (hEq u ▸ reachable_coneRoot T.val u).trans (hEq v ▸ reachable_coneRoot T.val v).symm }
   invFun F :=
     ⟨{ toSimpleGraph := extendAtRoot x F.toSimpleGraph, le := extendAtRoot_le_coneGraph F.le x
        isTree := isTree_extendAtRoot x F.isTree }, by ext i; simp [coneRootSet_def]⟩
   left_inv T := by
     apply Subtype.ext; ext u v; cases u <;> cases v
     · simp
-    · rename_i y; change (y = x) ↔ T.1.toSimpleGraph.Adj none (some y)
-      rw [T.1.toSimpleGraph.adj_comm, ← mem_coneRootSet, T.2, Set.mem_singleton_iff]
-    · rename_i y; change (y = x) ↔ T.1.toSimpleGraph.Adj (some y) none
-      rw [← mem_coneRootSet, T.2, Set.mem_singleton_iff]
+    · rename_i y; change (y = x) ↔ T.val.toSimpleGraph.Adj none (some y)
+      rw [T.val.toSimpleGraph.adj_comm, ← mem_coneRootSet, T.property, Set.mem_singleton_iff]
+    · rename_i y; change (y = x) ↔ T.val.toSimpleGraph.Adj (some y) none
+      rw [← mem_coneRootSet, T.property, Set.mem_singleton_iff]
     · rfl
   right_inv _ := by ext a b; rfl
 
 @[simp] theorem coneSingleRootEquivSpanningTree_apply (G : SimpleGraph V) (x : V)
     (T : {T : (coneGraph G).SpanningTree // coneRootSet T = {x}}) :
-    (coneSingleRootEquivSpanningTree G x T).toSimpleGraph = coneForest T.1 := rfl
+    (coneSingleRootEquivSpanningTree G x T).toSimpleGraph = coneForest T.val := rfl
 
 @[simp] theorem coneSingleRootEquivSpanningTree_symm_apply (G : SimpleGraph V) (x : V)
     (F : G.SpanningTree) :
-    ((coneSingleRootEquivSpanningTree G x).symm F).1.toSimpleGraph =
+    ((coneSingleRootEquivSpanningTree G x).symm F).val.toSimpleGraph =
       extendAtRoot x F.toSimpleGraph := rfl
 
 /-! ### Forest-Connected Root Trees -/
@@ -759,9 +759,10 @@ theorem witness_coneGraph_fin_two :
   · have h01 : (⊥ : SimpleGraph (Fin 2)).Reachable 0 1 := (T.isTree.connected 0 1).mono T.le
     rw [reachable_bot] at h01; exact absurd h01 (by decide)
   · let T₁ := ((coneSingleRootEquivSpanningTree (⊤ : SimpleGraph (Fin 2)) 0).symm
-      topSpanningTreeFinTwo).1
+      topSpanningTreeFinTwo).val
     have hroot : coneRootSet T₁ = {0} :=
-      ((coneSingleRootEquivSpanningTree (⊤ : SimpleGraph (Fin 2)) 0).symm topSpanningTreeFinTwo).2
+      ((coneSingleRootEquivSpanningTree (⊤ : SimpleGraph
+          (Fin 2)) 0).symm topSpanningTreeFinTwo).property
     have hroots : coneRoots T₁ = {0} := by
       ext i; rw [mem_coneRoots, ← mem_coneRootSet, hroot]; simp
     have hconn : IsForestConnected T₁ 0 1 :=

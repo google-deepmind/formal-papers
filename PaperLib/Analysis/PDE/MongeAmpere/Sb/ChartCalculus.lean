@@ -491,21 +491,21 @@ theorem lipschitz_on_closure_of_fderiv_le {E F : Type*} [NormedAddCommGroup E] [
         rw [← NNReal.coe_le_coe, coe_nnNorm]
         exact (hDf z hz).trans (Real.le_coe_toNNReal L))
       hΩ_conv
-  have hcl : IsClosed {p : closure Ω × closure Ω | ‖G p.1 - G p.2‖ ≤ L * dist p.1.1 p.2.1} := by
-    have hc1 : Continuous (fun z : closure Ω ↦ G z.1) :=
+  have hcl : IsClosed {p : closure Ω × closure Ω | ‖G p.1 - G p.2‖ ≤ L * dist p.1.val p.2.val} := by
+    have hc1 : Continuous (fun z : closure Ω ↦ G z.val) :=
       continuousOn_iff_continuous_domRestrict.1 hG_cont
     refine isClosed_le ((hc1.comp continuous_fst).sub (hc1.comp continuous_snd)).norm ?_
     exact continuous_const.mul
-      (continuous_dist.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)))
+      (continuous_dist.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)))
   have hdense : Dense ({z : closure Ω | (z : E) ∈ Ω} ×ˢ {z : closure Ω | (z : E) ∈ Ω}) :=
     (dense_open_in_closure Ω).prod (dense_open_in_closure Ω)
   have hsub : ({z : closure Ω | (z : E) ∈ Ω} ×ˢ {z : closure Ω | (z : E) ∈ Ω}) ⊆
-      {p : closure Ω × closure Ω | ‖G p.1 - G p.2‖ ≤ L * dist p.1.1 p.2.1} := by
+      {p : closure Ω × closure Ω | ‖G p.1 - G p.2‖ ≤ L * dist p.1.val p.2.val} := by
     rintro ⟨a, b⟩ ⟨ha, hb⟩
-    change ‖G a.1 - G b.1‖ ≤ L * dist a.1 b.1
-    rw [hG_eq a.1 ha, hG_eq b.1 hb]
-    have h := hlipΩ.dist_le_mul a.1 ha b.1 hb
+    change ‖G a.val - G b.val‖ ≤ L * dist a.val b.val
+    rw [hG_eq a.val ha, hG_eq b.val hb]
+    have h := hlipΩ.dist_le_mul a.val ha b.val hb
     rw [Real.coe_toNNReal L hL, dist_eq_norm] at h
     simpa [dist_eq_norm] using h
   have hmem := closure_minimal hsub hcl (by
@@ -517,11 +517,11 @@ theorem norm_le_on_closure_of_continuousOn {E F : Type*} [NormedAddCommGroup E]
     [NormedAddCommGroup F] {Ω : Set E} {G : E → F} {M : ℝ}
     (hG_cont : ContinuousOn G (closure Ω)) (hΩ : ∀ x ∈ Ω, ‖G x‖ ≤ M)
     {x : E} (hx : x ∈ closure Ω) : ‖G x‖ ≤ M := by
-  have hc : Continuous (fun z : closure Ω ↦ G z.1) :=
+  have hc : Continuous (fun z : closure Ω ↦ G z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hG_cont
-  have hcl : IsClosed {z : closure Ω | ‖G z.1‖ ≤ M} :=
+  have hcl : IsClosed {z : closure Ω | ‖G z.val‖ ≤ M} :=
     isClosed_le hc.norm continuous_const
-  exact closure_minimal (fun z hz ↦ hΩ z.1 hz) hcl (by
+  exact closure_minimal (fun z hz ↦ hΩ z.val hz) hcl (by
     rw [(dense_open_in_closure Ω).closure_eq]; exact mem_univ ⟨x, hx⟩)
 
 /-- Symmetry of a continuous bilinear-form field extends from `Ω` to `closure Ω`. -/
@@ -530,15 +530,15 @@ theorem isSymm_bilin_on_closure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     (hB_cont : ContinuousOn B (closure Ω))
     (hB_symm : ∀ x ∈ Ω, ∀ v w : E, B x v w = B x w v)
     {x : E} (hx : x ∈ closure Ω) (v w : E) : B x v w = B x w v := by
-  have hc : Continuous (fun z : closure Ω ↦ B z.1) :=
+  have hc : Continuous (fun z : closure Ω ↦ B z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hB_cont
   let ev1 : (E →L[ℝ] E →L[ℝ] ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.apply ℝ ℝ w).comp (ContinuousLinearMap.apply ℝ _ v)
   let ev2 : (E →L[ℝ] E →L[ℝ] ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.apply ℝ ℝ v).comp (ContinuousLinearMap.apply ℝ _ w)
-  have hcl : IsClosed {z : closure Ω | ev1 (B z.1) = ev2 (B z.1)} :=
+  have hcl : IsClosed {z : closure Ω | ev1 (B z.val) = ev2 (B z.val)} :=
     isClosed_eq (ev1.continuous.comp hc) (ev2.continuous.comp hc)
-  exact closure_minimal (fun z hz ↦ hB_symm z.1 hz v w) hcl (by
+  exact closure_minimal (fun z hz ↦ hB_symm z.val hz v w) hcl (by
     rw [(dense_open_in_closure Ω).closure_eq]; exact mem_univ ⟨x, hx⟩)
 
 end ChartCalculusHelpers

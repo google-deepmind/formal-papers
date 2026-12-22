@@ -24,6 +24,11 @@ masses under standard Lean axioms.
   `IsBeliefFunction.sInter_eq_one_eq_sUnion_mobiusMass_pos`,
   `IsBeliefFunction.isFinitelyAdditive_iff_tsum_singleton_eq_one`: minimal positive-belief
   elements, core of a belief function, and singleton characterization of additive belief functions.
+
+## References
+
+* Nino Guallart, *Modal Semantics for Reasoning with Probability and Uncertainty*,
+  arXiv:2404.15461 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -38,7 +43,7 @@ private lemma powerset_singleton_erase_empty {ι : Type*} [DecidableEq ι] (i : 
   simp only [Finset.mem_erase, ne_eq, Finset.mem_powerset, Finset.subset_singleton_iff,
     Finset.mem_singleton]
   exact ⟨fun ⟨h0, h⟩ ↦ h.resolve_left h0,
-    fun h ↦ ⟨h.symm ▸ Finset.singleton_ne_empty i, Or.inr h⟩⟩
+    fun h ↦ ⟨h.symm ▸ (Finset.singleton_nonempty i).ne_empty, Or.inr h⟩⟩
 
 private lemma indicator_nonneg_of_nonneg {α : Type*} {s : Set α} {g : α → ℝ}
     (hg : ∀ x : α, 0 ≤ g x) (x : α) : 0 ≤ s.indicator g x := by
@@ -66,7 +71,7 @@ private lemma sum_powerset_erase_empty_insert {ι : Type*} [DecidableEq ι] {i :
       · exact Or.inr ⟨K, hK, rfl⟩
     · rintro (⟨hJ0, hJ⟩ | ⟨K, hK, rfl⟩)
       · exact ⟨hJ0, Or.inl hJ⟩
-      · exact ⟨Finset.insert_ne_empty i K, Or.inr ⟨K, hK, rfl⟩⟩
+      · exact ⟨(Finset.insert_nonempty i K).ne_empty, Or.inr ⟨K, hK, rfl⟩⟩
   have hdisj' : Disjoint (t.powerset.erase ∅) (t.powerset.image (insert i)) :=
     hdisj.mono_left (Finset.erase_subset ∅ t.powerset)
   have hinj : Set.InjOn (insert i) (t.powerset : Set (Finset ι)) := by
@@ -542,7 +547,7 @@ theorem mobiusMass_nonneg (hb : IsBeliefFunction b) (A : Set W) : 0 ≤ mobiusMa
         exact Finset.le_sup (f := F) hxs ⟨hy, by simpa using hxy.symm⟩
       have hinf : ∀ J ∈ s.powerset.erase ∅, J.inf F = A \ (J : Set W) := by
         intro J hJ
-        have hJne : J.Nonempty := Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 hJ).1
+        have hJne : J.Nonempty := Finset.ne_empty_iff_nonempty.1 (Finset.mem_erase.1 hJ).1
         rcases hJne with ⟨x₀, hx₀⟩
         ext y
         have hmem_inf : y ∈ J.inf F ↔ ∀ x ∈ J, y ∈ F x := by

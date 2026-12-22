@@ -106,12 +106,8 @@ theorem measure_null_of_insertNth_null {n : ℕ} (l : Fin (n + 1)) {S : Set (Fin
 
 /-- A set of Lebesgue measure zero in `Fin n → ℝ` has empty interior. -/
 theorem interior_eq_empty_of_volume_eq_zero {n : ℕ} {S : Set (Fin n → ℝ)}
-    (hS : volume S = 0) : interior S = ∅ := by
-  by_contra hne
-  have hpos := isOpen_interior.measure_pos volume (Set.nonempty_iff_ne_empty.mpr hne)
-  have hle : volume (interior S) ≤ volume S := measure_mono interior_subset
-  rw [hS] at hle
-  exact not_lt_of_ge hle hpos
+    (hS : volume S = 0) : interior S = ∅ :=
+  Measure.interior_eq_empty_of_null hS
 
 private lemma volume_pos_init_fibers_of_closed {n : ℕ} {A : Set (Fin (n + 1) → ℝ)}
     (hAcl : IsClosed A) (hvol : volume A ≠ 0) :
@@ -165,7 +161,7 @@ private lemma exists_rat_Icc_of_volume_ne_zero_of_hasBoundedComponents {N : ℕ}
     (hN : HasBoundedComponents N S) (hvol : volume S ≠ 0) :
     ∃ p q : ℚ, p < q ∧ Icc (p : ℝ) q ⊆ S := by
   have hint : (interior S).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     have hfin := finite_of_hasBoundedComponents_of_interior_eq_empty hN hemp
     exact hvol (hfin.countable.measure_zero volume)
@@ -233,13 +229,13 @@ theorem HausdorffLimit.of_monotone_iUnion {n : ℕ} {F : ℕ → Set (Fin n → 
       Set.mem_iUnion.mp (hsU (hsfin.mem_toFinset.mp hx))
     classical
     choose idx hidx using hchoose
-    let N : ℕ := sf.attach.sup fun x ↦ idx x.1 x.2
+    let N : ℕ := sf.attach.sup fun x ↦ idx x.val x.property
     refine ⟨N, fun m hm ↦ ⟨fun x hx ↦ ⟨x, subset_closure (Set.mem_iUnion.mpr ⟨m, hx⟩),
       by simpa using hε⟩, fun y hy ↦ ?_⟩⟩
     obtain ⟨x, hxs, hxy⟩ := Set.mem_iUnion₂.mp (hscov hy)
     have hxsf : x ∈ sf := hsfin.mem_toFinset.mpr hxs
     have hxm : x ∈ F m :=
-      hmono ((Finset.le_sup (f := fun z : {z // z ∈ sf} ↦ idx z.1 z.2)
+      hmono ((Finset.le_sup (f := fun z : {z // z ∈ sf} ↦ idx z.val z.property)
         (Finset.mem_attach sf ⟨x, hxsf⟩)).trans hm) (hidx x hxsf)
     exact ⟨x, hxm, (dist_comm x y ▸ Metric.mem_ball.mp hxy).trans (half_lt_self hε)⟩
 
@@ -375,7 +371,7 @@ theorem interior_eq_empty_of_zero_volume_hausdorffLimit {n N : ℕ}
   | zero =>
     have hFemp : ∀ m, F m = ∅ := fun m ↦ by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have huniv : F m = Set.univ :=
         Set.eq_univ_of_forall fun y ↦ (Subsingleton.elim x y) ▸ hx
       have hpos : (0 : ENNReal) < volume (Set.univ : Set (Fin 0 → ℝ)) :=
@@ -390,7 +386,7 @@ theorem interior_eq_empty_of_zero_volume_hausdorffLimit {n N : ℕ}
     rw [hAemp, interior_empty]
   | succ n ih =>
     by_contra hne
-    obtain ⟨z₀, hz₀⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨z₀, hz₀⟩ := Set.ne_empty_iff_nonempty.mp hne
     obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.mp isOpen_interior z₀ hz₀
     let a : Fin (n + 1) → ℝ := fun i ↦ z₀ i - ρ / 2
     let b : Fin (n + 1) → ℝ := fun i ↦ z₀ i + ρ / 2
@@ -430,7 +426,7 @@ theorem interior_eq_empty_of_zero_volume_hausdorffLimit {n N : ℕ}
     let c : Fin (N + 1) → ℝ := fun j ↦ aL + (2 * (j : ℝ)) * w
     let d : Fin (N + 1) → ℝ := fun j ↦ aL + (2 * (j : ℝ) + 1) * w
     have hcd_le : ∀ j : Fin (N + 1), aL ≤ c j ∧ d j ≤ bL := fun j ↦ by
-      have hjle : (j : ℝ) ≤ N := Nat.cast_le.mpr (Nat.le_of_lt_succ j.2)
+      have hjle : (j : ℝ) ≤ N := Nat.cast_le.mpr (Nat.le_of_lt_succ j.isLt)
       refine ⟨by simp only [c]; nlinarith, ?_⟩
       simp only [d, w]
       have hden : (0 : ℝ) < 2 * (N : ℝ) + 1 := by positivity
@@ -637,7 +633,7 @@ theorem interior_eq_empty_of_zero_volume_hausdorffLimit {n N : ℕ}
 theorem IsCompactLimit.interior_eq_empty_iff_volume_eq_zero {D : OMinimalStructure} {n : ℕ}
     {A : Set (Fin n → ℝ)} (hA : IsCompactLimit D A) :
     interior A = ∅ ↔ volume A = 0 := by
-  refine ⟨?_, interior_eq_empty_of_volume_eq_zero⟩
+  refine ⟨?_, Measure.interior_eq_empty_of_null⟩
   contrapose!
   intro hvol
   induction n with
@@ -685,14 +681,14 @@ theorem IsCompactLimit.interior_eq_empty_iff_volume_eq_zero {D : OMinimalStructu
     -- Countable subadditivity over rational intervals `(p, q) ∈ ℚ × ℚ` (`p < q`).
     have hcov : {x : Fin n → ℝ | volume {t : ℝ | Fin.snoc x t ∈ A} ≠ 0} ⊆
         ⋃ pq : {pq : ℚ × ℚ // pq.1 < pq.2},
-          {x : Fin n → ℝ | Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ) ⊆ {t : ℝ | Fin.snoc x t ∈ A}} := by
+          {x : Fin n → ℝ | Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ) ⊆ {t : ℝ | Fin.snoc x t ∈ A}} := by
       intro x hx
       obtain ⟨p, q, hpq, hIcc⟩ :=
         exists_rat_Icc_of_volume_ne_zero_of_hasBoundedComponents (hfib_N x) hx
       exact Set.mem_iUnion.mpr ⟨⟨(p, q), hpq⟩, hIcc⟩
     have hex_pq : ∃ pq : {pq : ℚ × ℚ // pq.1 < pq.2},
         volume {x : Fin n → ℝ |
-          Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ) ⊆ {t : ℝ | Fin.snoc x t ∈ A}} ≠ 0 := by
+          Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ) ⊆ {t : ℝ | Fin.snoc x t ∈ A}} ≠ 0 := by
       by_contra hno
       push Not at hno
       exact hpos_fib (measure_mono_null hcov (measure_iUnion_null hno))
@@ -717,7 +713,7 @@ theorem IsCompactLimit.interior_eq_empty_iff_volume_eq_zero {D : OMinimalStructu
       have hN_r : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
       have hj0 : (0 : ℝ) ≤ (j : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) hN_r.le
       have hj1 : (j : ℝ) / (N : ℝ) ≤ 1 :=
-        (div_le_one hN_r).mpr (Nat.cast_le.mpr (Nat.le_of_lt_succ j.2))
+        (div_le_one hN_r).mpr (Nat.cast_le.mpr (Nat.le_of_lt_succ j.isLt))
       exact ⟨by simp only [r]; nlinarith, by simp only [r]; nlinarith⟩
     have hr_strict : StrictMono r := fun j₁ j₂ hlt ↦ by
       have hN_r : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos

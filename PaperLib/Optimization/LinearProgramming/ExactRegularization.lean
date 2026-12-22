@@ -71,6 +71,11 @@ epigraph conic reduction:
   `LinearProgramming.exists_exactRegularization_basisPursuit`.
 - `LinearProgramming.basisPursuit_segment_witness_fin2`,
   `LinearProgramming.exists_regBasisPursuit_threshold_sharpness_fin2`.
+
+## References
+
+* João F. C. Mota, *Communication-Efficient Algorithms For Distributed Optimization*,
+  arXiv:1312.0263 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

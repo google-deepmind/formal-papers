@@ -38,6 +38,12 @@ counterexample showing that exterior closure cannot be omitted.
   `Dynamics.jacobiator_inv_nonClosedSkewMatrix4D`,
   `Dynamics.not_satisfiesJacobiIdentity_inv_nonClosedSkewMatrix4D`,
   `Dynamics.exists_skew_det_ne_zero_not_satisfiesJacobiIdentity_inv`.
+
+## References
+
+* Jorge Mauricio Paulin Fuentes, Carlos Manuel López Arellano, Jaime Manuel Cabrera, *Singular
+  Lagrangians and the Faddeev-Jackiw Formalism in Classical Mechanics*, arXiv:2311.09407 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

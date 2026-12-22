@@ -170,8 +170,8 @@ theorem one_half_le_regularizedIncompleteBeta_div_add {a b : ℝ} (ha : 0 < a) (
       (∫ t in (0 : ℝ)..a / (a + b), t ^ (a - 1) * (1 - t) ^ (b - 1)) +
         ∫ t in a / (a + b)..1, t ^ (a - 1) * (1 - t) ^ (b - 1) :=
     (intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩ hmem)
-      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem ⟨zero_le_one, le_rfl⟩)).symm
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
+      (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)).symm
   suffices hcmp : ∫ t in a / (a + b)..1, t ^ (a - 1) * (1 - t) ^ (b - 1) ≤
       ∫ t in (0 : ℝ)..a / (a + b), t ^ (a - 1) * (1 - t) ^ (b - 1) by linarith [hbeta, hsplit]
   let xp : ℝ → ℝ := fun u ↦ a * Real.exp u / (a * Real.exp u + b)
@@ -261,8 +261,7 @@ theorem one_half_le_regularizedIncompleteBeta_div_add {a b : ℝ} (ha : 0 < a) (
     have hdiv := hnum.div hden hb.ne'
     simpa [zero_div] using
       show Tendsto (fun u ↦ a * Real.exp (-u) / (a * Real.exp (-u) + b)) atTop _ from hdiv
-  have hII := intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-    (u := 0) (v := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+  have hII := intervalIntegrable_rpow_mul_one_sub_rpow ha hb (u := 0) (v := 1)
   have hprim : ContinuousOn (fun y : ℝ ↦ ∫ t in (0 : ℝ)..y, t ^ (a - 1) * (1 - t) ^ (b - 1))
       (Set.Icc 0 1) := by
     simpa [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] using
@@ -273,8 +272,9 @@ theorem one_half_le_regularizedIncompleteBeta_div_add {a b : ℝ} (ha : 0 < a) (
         (∫ t in (0 : ℝ)..xp R, t ^ (a - 1) * (1 - t) ^ (b - 1)) -
           ∫ t in (0 : ℝ)..a / (a + b), t ^ (a - 1) * (1 - t) ^ (b - 1) := by
       linarith [intervalIntegral.integral_add_adjacent_intervals
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩ hmem)
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem ⟨(hxp_mem R).1.le, (hxp_mem R).2.le⟩)]
+        (a := 0) (b := a / (a + b)) (c := xp R)
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)]
     simp_rw [hsplitR]
     have hlim : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..xp R, t ^ (a - 1) * (1 - t) ^ (b - 1))
         atTop (𝓝 (∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - 1))) :=
@@ -291,9 +291,9 @@ theorem one_half_le_regularizedIncompleteBeta_div_add {a b : ℝ} (ha : 0 < a) (
         (∫ t in (0 : ℝ)..a / (a + b), t ^ (a - 1) * (1 - t) ^ (b - 1)) -
           ∫ t in (0 : ℝ)..xm R, t ^ (a - 1) * (1 - t) ^ (b - 1) := by
       linarith [intervalIntegral.integral_add_adjacent_intervals
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
-          ⟨(hxm_mem R).1.le, (hxm_mem R).2.le⟩)
-        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨(hxm_mem R).1.le, (hxm_mem R).2.le⟩ hmem)]
+        (a := 0) (b := xm R) (c := a / (a + b))
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
+        (intervalIntegrable_rpow_mul_one_sub_rpow ha hb)]
     simp_rw [hsplitL]
     have hlim : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..xm R, t ^ (a - 1) * (1 - t) ^ (b - 1))
         atTop (𝓝 0) := by
@@ -341,9 +341,7 @@ theorem regularizedIncompleteBeta_mode_le_one_half {a b : ℝ} (ha : 1 < a) (hab
         ∫ t in x₀..1, t ^ (a - 1) * (1 - t) ^ (b - 1) := by
     refine (intervalIntegral.integral_add_adjacent_intervals ?_ ?_).symm
     · exact intervalIntegrable_rpow_mul_one_sub_rpow (by linarith) (by linarith)
-        ⟨le_rfl, zero_le_one⟩ hx₀_mem
     · exact intervalIntegrable_rpow_mul_one_sub_rpow (by linarith) (by linarith)
-        hx₀_mem ⟨zero_le_one, le_rfl⟩
   suffices hcmp : ∫ t in (0 : ℝ)..x₀, t ^ (a - 1) * (1 - t) ^ (b - 1) ≤
       ∫ t in x₀..1, t ^ (a - 1) * (1 - t) ^ (b - 1) by
     linarith [hbeta, hsplit]
@@ -471,7 +469,7 @@ theorem one_half_le_binomial_real_Ici {k m : ℕ} {p : unitInterval}
     have : (m : ℝ) ≥ 1 := by exact_mod_cast hm_pos
     linarith
   have hmk : m ≤ k := by
-    have hk_le : (m : ℝ) ≤ k := hm.trans (mul_le_of_le_one_right (Nat.cast_nonneg k) p.2.2)
+    have hk_le : (m : ℝ) ≤ k := hm.trans (mul_le_of_le_one_right (Nat.cast_nonneg k) p.property.2)
     exact_mod_cast hk_le
   let q : unitInterval := ⟨(m : ℝ) / k,
     div_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg k),
@@ -584,7 +582,7 @@ private lemma conv_bernoulliMeasure_real_Ici (μ : Measure ℕ) [IsProbabilityMe
 private lemma poissonBinomialMeasure_eq_conv_two {n : ℕ} (q : Fin n → unitInterval)
     {i j : Fin n} (hij : i ≠ j) :
     poissonBinomialMeasure q =
-      (poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.1) ∗
+      (poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.val) ∗
         Ber((1 : ℕ), 0, q i)) ∗ Ber((1 : ℕ), 0, q j) := by
   classical
   apply measure_eq_of_pgf_eqOn
@@ -594,18 +592,18 @@ private lemma poissonBinomialMeasure_eq_conv_two {n : ℕ} (q : Fin n → unitIn
     pgf_poissonBinomialMeasure, pgf_poissonBinomialMeasure,
     pgf_bernoulliMeasure, pgf_bernoulliMeasure]
   let f : Fin n → ℝ := fun l ↦ 1 - (q l : ℝ) + (q l : ℝ) * z
-  have hsub : (∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, f l.1) =
+  have hsub : (∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, f l.val) =
       ∏ l ∈ (Finset.univ.erase j).erase i, f l :=
     (Finset.prod_subtype ((Finset.univ.erase j).erase i) (by simp [and_comm]) f).symm
-  rw [show (∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, (1 - (q l.1 : ℝ) + (q l.1 : ℝ) * z)) =
-      ∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, f l.1 from rfl, hsub]
+  rw [show (∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, (1 - (q l.val : ℝ) + (q l.val : ℝ) * z)) =
+      ∏ l : {l : Fin n // l ≠ i ∧ l ≠ j}, f l.val from rfl, hsub]
   have hi_mem : i ∈ Finset.univ.erase j := Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩
   change ∏ l : Fin n, f l = (∏ l ∈ (Finset.univ.erase j).erase i, f l) * f i * f j
   rw [Finset.prod_erase_mul _ f hi_mem, Finset.prod_erase_mul _ f (Finset.mem_univ j)]
 
 private lemma poissonBinomialMeasure_real_Ici_update_two {n m : ℕ} (q : Fin n → unitInterval)
     {i j : Fin n} (hij : i ≠ j) :
-    let ν := poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.1)
+    let ν := poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.val)
     let A₀ := ν.real (Set.Ici m)
     let A₁ := ν.real (Set.Ici (m - 1))
     let A₂ := ν.real (Set.Ici (m - 2))
@@ -615,9 +613,9 @@ private lemma poissonBinomialMeasure_real_Ici_update_two {n m : ℕ} (q : Fin n 
           (u : ℝ) * (v : ℝ) * (A₂ - 2 * A₁ + A₀) := by
   intro ν A₀ A₁ A₂ u v
   let quv := Function.update (Function.update q i u) j v
-  have hsub : (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ quv l.1) =
-      fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.1 := by
-    funext l; simp [quv, Function.update_of_ne l.2.2, Function.update_of_ne l.2.1]
+  have hsub : (fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ quv l.val) =
+      fun l : {l : Fin n // l ≠ i ∧ l ≠ j} ↦ q l.val := by
+    funext l; simp [quv, Function.update_of_ne l.property.2, Function.update_of_ne l.property.1]
   have hqi : quv i = u := by simp [quv, Function.update_of_ne hij]
   have hqj : quv j = v := by simp [quv]
   rw [poissonBinomialMeasure_eq_conv_two quv hij, hsub, hqi, hqj,
@@ -689,10 +687,12 @@ private lemma poissonBinomial_min_const_interior {n m : ℕ} {μ₀ : ℝ}
     have hij : i ≠ j := fun h ↦ hne (congrArg q h)
     have hlt_or : (q i : ℝ) < (q j : ℝ) ∨ (q j : ℝ) < (q i : ℝ) :=
       lt_or_gt_of_ne fun h ↦ hne (Subtype.ext h)
-    have hi_pos : (0 : ℝ) < q i := lt_of_le_of_ne (q i).2.1 (fun h ↦ hi0 (Subtype.ext h.symm))
-    have hj_pos : (0 : ℝ) < q j := lt_of_le_of_ne (q j).2.1 (fun h ↦ hj0 (Subtype.ext h.symm))
-    have hi_lt1 : (q i : ℝ) < 1 := lt_of_le_of_ne (q i).2.2 (fun h ↦ hi1 (Subtype.ext h))
-    have hj_lt1 : (q j : ℝ) < 1 := lt_of_le_of_ne (q j).2.2 (fun h ↦ hj1 (Subtype.ext h))
+    have hi_pos : (0 : ℝ) < q i :=
+      lt_of_le_of_ne (q i).property.1 (fun h ↦ hi0 (Subtype.ext h.symm))
+    have hj_pos : (0 : ℝ) < q j :=
+      lt_of_le_of_ne (q j).property.1 (fun h ↦ hj0 (Subtype.ext h.symm))
+    have hi_lt1 : (q i : ℝ) < 1 := lt_of_le_of_ne (q i).property.2 (fun h ↦ hi1 (Subtype.ext h))
+    have hj_lt1 : (q j : ℝ) < 1 := lt_of_le_of_ne (q j).property.2 (fun h ↦ hj1 (Subtype.ext h))
     rcases hlt_or with h | h
     · exact haux i j hij hi_pos h hj_lt1
     · exact haux j i hij.symm hj_pos h hi_lt1
@@ -700,10 +700,11 @@ private lemma poissonBinomial_min_const_interior {n m : ℕ} {μ₀ : ℝ}
   let δ : ℝ := min (q i' : ℝ) (1 - (q j' : ℝ))
   have hδ_pos : 0 < δ := lt_min hi'_pos (sub_pos.mpr hj'_lt1)
   let u₀ : unitInterval := ⟨((q i' : ℝ) + (q j' : ℝ)) / 2,
-    by linarith [(q i').2.1, (q j').2.1], by linarith [(q i').2.2, (q j').2.2]⟩
+    by linarith [(q i').property.1, (q j').property.1], by linarith [(q i').property.2,
+      (q j').property.2]⟩
   let u₁ : unitInterval := ⟨(q i' : ℝ) - δ, sub_nonneg.mpr (min_le_left _ _),
-    by linarith [(q i').2.2, hδ_pos]⟩
-  let v₁ : unitInterval := ⟨(q j' : ℝ) + δ, by linarith [(q j').2.1, hδ_pos],
+    by linarith [(q i').property.2, hδ_pos]⟩
+  let v₁ : unitInterval := ⟨(q j' : ℝ) + δ, by linarith [(q j').property.1, hδ_pos],
     by linarith [min_le_right (q i' : ℝ) (1 - (q j' : ℝ))]⟩
   have hsum_upd (u v : unitInterval) (huv : (u : ℝ) + (v : ℝ) = (q i' : ℝ) + (q j' : ℝ)) :
       ∑ l, ((Function.update (Function.update q i' u) j' v) l : ℝ) = μ₀ := by
@@ -722,7 +723,7 @@ private lemma poissonBinomial_min_const_interior {n m : ℕ} {μ₀ : ℝ}
     linarith
   have hq_mid_S := hsum_upd u₀ u₀ (by simp [u₀])
   have hq_ext_S := hsum_upd u₁ v₁ (by simp [u₁, v₁])
-  let ν := poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i' ∧ l ≠ j'} ↦ q l.1)
+  let ν := poissonBinomialMeasure (fun l : {l : Fin n // l ≠ i' ∧ l ≠ j'} ↦ q l.val)
   let C₁ : ℝ := ν.real (Set.Ici (m - 2)) - 2 * ν.real (Set.Ici (m - 1)) + ν.real (Set.Ici m)
   have hq_self : q = Function.update (Function.update q i' (q i')) j' (q j') := by
     funext l
@@ -792,9 +793,9 @@ theorem one_half_le_poissonBinomialMeasure_real_Ici {n m : ℕ} (p : Fin n → u
   let S : Set (Fin n → unitInterval) := {q | ∑ i, (q i : ℝ) = μ₀}
   have hF_cont : Continuous F := continuous_poissonBinomialMeasure_real_Ici n m
   have hG_cont : Continuous G := continuous_finsetSum _ fun i _ ↦
-    (continuous_subtype_val.comp (continuous_apply i)).pow 2
+    (continuous_subtypeVal.comp (continuous_apply i)).pow 2
   have hS_closed : IsClosed S := isClosed_eq
-    (continuous_finsetSum _ fun i _ ↦ continuous_subtype_val.comp (continuous_apply i))
+    (continuous_finsetSum _ fun i _ ↦ continuous_subtypeVal.comp (continuous_apply i))
     continuous_const
   obtain ⟨q₀, hq₀S, hq₀_min⟩ := hS_closed.isCompact.exists_isMinOn ⟨p, rfl⟩ hF_cont.continuousOn
   let M : Set (Fin n → unitInterval) := {q ∈ S | F q = F q₀}
@@ -1291,10 +1292,10 @@ theorem exists_poissonBinomialMeasure_eq_hypergeometricMeasure {N K n : ℕ}
       hnot, mul_one]
     have hfilter_eq : ∏ i ∈ (Finset.univ.filter fun i : Fin n ↦ (i : ℕ) < L.length),
         (1 - (p i : ℝ) + (p i : ℝ) * z) = ∏ j : Fin L.length, (1 - L[j] + L[j] * z) :=
-      Finset.prod_bij (fun (i : Fin n) hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+      Finset.prod_bij (fun (i : Fin n) hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hL_len⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+        (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hL_len⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
         (fun i hi ↦ by simp [p, (Finset.mem_filter.mp hi).2])
     have hofFn : List.ofFn (fun j : Fin L.length ↦ 1 - L[j] + L[j] * z) =
         L.map (fun r ↦ 1 - r + r * z) :=

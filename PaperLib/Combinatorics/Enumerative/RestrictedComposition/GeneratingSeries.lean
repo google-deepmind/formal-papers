@@ -24,6 +24,11 @@ on top of the `Composition.generatingSeries` framework in `Basic`.
   `Composition.generatingSeries_singleBlock_lt_eq`,
   `Composition.generatingSeries_huangRight_zero`, `Composition.generatingSeries_huangRight_succ`,
   `Composition.generatingSeries_huangTail_formula`: right-hand side generating-series identities.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,11 +154,11 @@ def HuangRightList (m k : ℕ) (l : List ℕ) : Prop :=
 theorem huangRightList_iff {m k : ℕ} {l : List ℕ} :
     HuangRightList m k l ↔
       l.countP (fun x ↦ decide (x < m)) = k ∧
-        ∀ i : Fin l.length, l[i.1] < m →
-          0 < i.1 ∧ i.1 + 1 < l.length ∧
-            ∃ hprev : i.1 - 1 < l.length, ∃ hnext : i.1 + 1 < l.length,
-              m ≤ l[i.1 - 1] ∧ (i.1 + 1 = l.length - 1 ∨ m < l[i.1 + 1]) :=
-  ⟨fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.1 i.2 hlt⟩,
+        ∀ i : Fin l.length, l[i.val] < m →
+          0 < i.val ∧ i.val + 1 < l.length ∧
+            ∃ hprev : i.val - 1 < l.length, ∃ hnext : i.val + 1 < l.length,
+              m ≤ l[i.val - 1] ∧ (i.val + 1 = l.length - 1 ∨ m < l[i.val + 1]) :=
+  ⟨fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.val i.isLt hlt⟩,
     fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hi hlt ↦ hv ⟨i, hi⟩ hlt⟩⟩
 
 /-- On the block list of a composition of `n + m - 1`, `Composition.HuangRightList` agrees with
@@ -163,7 +168,7 @@ theorem huangRightList_blocks_iff_mem_huangRight {n m k : ℕ} {c : Composition 
   rw [mem_huangRight, huangRightList_iff]
   simp only [isHuangValidSmallIndex_iff]
   exact ⟨fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hi hlt ↦ hv ⟨i, hi⟩ hlt⟩,
-    fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.1 i.2 hlt⟩⟩
+    fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.val i.isLt hlt⟩⟩
 
 /-- Decidability instance for `Composition.HuangRightList`. -/
 instance instDecidablePredHuangRightList (m k : ℕ) : DecidablePred (HuangRightList m k) :=

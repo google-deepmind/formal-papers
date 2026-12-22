@@ -72,6 +72,11 @@ nonsingular and retract rational real affine varieties under standard Lean axiom
 - `PaperLib.Geometry.RetractRational.kucharz_curveApprox_retractRational_of_isCompact_of_conjecture`
 - `PaperLib.Geometry.RetractRational` compact-open closure corollary
   (`kucharz_mem_closure_regularMap_retractRational_of_isCompact_of_conjecture`)
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +294,7 @@ private lemma exists_complement_linearEquiv {σ : Type*} [Fintype σ] {d k : ℕ
 
 private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (σ → ℝ)}
     (hY : IsAlgebraicSet ℝ Y) {x : Y} (hx : IsNonsingularAt ℝ Y x)
-    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.1 ∈ U_amb) :
+    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.val ∈ U_amb) :
     let d := localKrullDim ℝ Y x
     let k := Fintype.card σ - d
     ∃ (Ω : Set (σ → ℝ)) (r : ℝ)
@@ -299,17 +304,17 @@ private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (�
       (Φ : (σ → ℝ) → (Fin d → ℝ) × (Fin k → ℝ))
       (Ψ : (Fin d → ℝ) × (Fin k → ℝ) → (σ → ℝ))
       (ρ : (σ → ℝ) → (σ → ℝ)),
-      IsOpen Ω ∧ x.1 ∈ Ω ∧ Ω ⊆ U_amb ∧ 0 < r ∧
+      IsOpen Ω ∧ x.val ∈ Ω ∧ Ω ⊆ U_amb ∧ 0 < r ∧
       (∀ i, f i ∈ vanishingIdeal ℝ Y) ∧
       (vanishingIdeal ℝ Y).map
-          (algebraMap (MvPolynomial σ ℝ) (Localization.AtPrime (pointVanishingIdeal x.1))) =
+          (algebraMap (MvPolynomial σ ℝ) (Localization.AtPrime (pointVanishingIdeal x.val))) =
         (Ideal.span (Set.range f)).map
-          (algebraMap (MvPolynomial σ ℝ) (Localization.AtPrime (pointVanishingIdeal x.1))) ∧
-      (∀ v : σ → ℝ, Λ v = (L₁ v, (TauCeti.jacobiMatrixAt f x.1).mulVec v)) ∧
-      (∀ z : σ → ℝ, Φ z = (L₁ (z - x.1), fun i ↦ eval z (f i))) ∧
+          (algebraMap (MvPolynomial σ ℝ) (Localization.AtPrime (pointVanishingIdeal x.val))) ∧
+      (∀ v : σ → ℝ, Λ v = (L₁ v, (TauCeti.jacobiMatrixAt f x.val).mulVec v)) ∧
+      (∀ z : σ → ℝ, Φ z = (L₁ (z - x.val), fun i ↦ eval z (f i))) ∧
       AnalyticOnNhd ℝ Φ Ω ∧
       AnalyticOnNhd ℝ Ψ (Metric.ball 0 r ×ˢ Metric.ball 0 r) ∧
-      Φ x.1 = (0, 0) ∧ Ψ (0, 0) = x.1 ∧
+      Φ x.val = (0, 0) ∧ Ψ (0, 0) = x.val ∧
       Set.BijOn Φ Ω (Metric.ball 0 r ×ˢ Metric.ball 0 r) ∧
       (∀ z ∈ Ω, Ψ (Φ z) = z) ∧
       (∀ p ∈ Metric.ball 0 r ×ˢ Metric.ball 0 r, Φ (Ψ p) = p) ∧
@@ -321,41 +326,41 @@ private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (�
   have hdk : d + k = Fintype.card σ := by
     have hle := localKrullDim_le_card Y x; omega
   obtain ⟨f, g, hfJ, hg_ne, hJ_surj, hcut, hgen_eq⟩ := hx.exists_local_defining_eqs hY
-  let Lf : (σ → ℝ) →ₗ[ℝ] (Fin k → ℝ) := Matrix.mulVecLin (TauCeti.jacobiMatrixAt f x.1)
+  let Lf : (σ → ℝ) →ₗ[ℝ] (Fin k → ℝ) := Matrix.mulVecLin (TauCeti.jacobiMatrixAt f x.val)
   have hLf_surj : Function.Surjective Lf := hJ_surj
   obtain ⟨L₁, Λ, hΛ_apply⟩ := exists_complement_linearEquiv hdk hLf_surj
   let L₁_clm : (σ → ℝ) →L[ℝ] (Fin d → ℝ) := L₁.toContinuousLinearMap
   let Λ_cle : (σ → ℝ) ≃L[ℝ] (Fin d → ℝ) × (Fin k → ℝ) := Λ.toContinuousLinearEquiv
   let Φ : (σ → ℝ) → (Fin d → ℝ) × (Fin k → ℝ) :=
-    fun z ↦ (L₁ (z - x.1), fun i ↦ eval z (f i))
-  have hΦ_x : Φ x.1 = (0, 0) := by
+    fun z ↦ (L₁ (z - x.val), fun i ↦ eval z (f i))
+  have hΦ_x : Φ x.val = (0, 0) := by
     refine Prod.ext (by simp [Φ]) ?_
     ext i
-    simpa [Φ, aeval_eq_eval] using mem_vanishingIdeal_iff.mp (hfJ i) x.1 x.2
+    simpa [Φ, aeval_eq_eval] using mem_vanishingIdeal_iff.mp (hfJ i) x.val x.property
   have hΦ_cd : ContDiff ℝ ⊤ Φ :=
     (L₁_clm.contDiff.comp (contDiff_id.sub contDiff_const)).prodMk
       (contDiff_pi.mpr fun i ↦
         contDiff_omega_iff_analyticOnNhd.mpr (AnalyticOnNhd.eval_mvPolynomial (f i)))
   have hΦ_an : AnalyticOnNhd ℝ Φ Set.univ := contDiff_omega_iff_analyticOnNhd.mp hΦ_cd
-  have hΦ_cdAt : ContDiffAt ℝ ⊤ Φ x.1 := hΦ_cd.contDiffAt
-  have hΦ_deriv : HasFDerivAt Φ (Λ_cle : (σ → ℝ) →L[ℝ] (Fin d → ℝ) × (Fin k → ℝ)) x.1 := by
-    have h1 : HasFDerivAt (fun z : σ → ℝ ↦ L₁_clm (z - x.1)) L₁_clm x.1 := by
+  have hΦ_cdAt : ContDiffAt ℝ ⊤ Φ x.val := hΦ_cd.contDiffAt
+  have hΦ_deriv : HasFDerivAt Φ (Λ_cle : (σ → ℝ) →L[ℝ] (Fin d → ℝ) × (Fin k → ℝ)) x.val := by
+    have h1 : HasFDerivAt (fun z : σ → ℝ ↦ L₁_clm (z - x.val)) L₁_clm x.val := by
       simp_rw [map_sub]
-      simpa using (L₁_clm.hasFDerivAt (x := x.1)).sub_const (L₁_clm x.1)
+      simpa using (L₁_clm.hasFDerivAt (x := x.val)).sub_const (L₁_clm x.val)
     have h2 : HasFDerivAt (fun z : σ → ℝ ↦ fun i : Fin k ↦ eval z (f i))
-        (ContinuousLinearMap.pi fun i ↦ polyGradCLM (f i) x.1) x.1 :=
-      hasFDerivAt_pi.mpr fun i ↦ hasFDerivAt_eval_mvPolynomial (f i) x.1
+        (ContinuousLinearMap.pi fun i ↦ polyGradCLM (f i) x.val) x.val :=
+      hasFDerivAt_pi.mpr fun i ↦ hasFDerivAt_eval_mvPolynomial (f i) x.val
     refine (h1.prodMk h2).congr_fderiv ?_
     ext v j
     · change L₁ v j = (Λ v).1 j
       rw [hΛ_apply]
-    · change polyGradCLM (f j) x.1 v = (Λ v).2 j
+    · change polyGradCLM (f j) x.val v = (Λ v).2 j
       rw [hΛ_apply, polyGradCLM_apply]
       simp [Lf, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply]
   have htop : (⊤ : WithTop ℕ∞) ≠ 0 := by simp
   let φ := hΦ_cdAt.toOpenPartialHomeomorph Φ hΦ_deriv htop
   let Ψ : (Fin d → ℝ) × (Fin k → ℝ) → (σ → ℝ) := φ.symm
-  have hΨ_zero : Ψ (0, 0) = x.1 := by
+  have hΨ_zero : Ψ (0, 0) = x.val := by
     have h := hΦ_cdAt.localInverse_apply_image hΦ_deriv htop
     rwa [hΦ_x] at h
   have hΨ_an0 : AnalyticAt ℝ Ψ (0, 0) := by
@@ -364,7 +369,7 @@ private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (�
     exact hcd.analyticAt
   have hsrc_good : IsOpen (φ.source ∩ U_amb ∩ {z : σ → ℝ | eval z g ≠ 0}) :=
     (φ.open_source.inter hU_amb).inter (isOpen_ne.preimage (continuous_eval g))
-  have hx_good : x.1 ∈ φ.source ∩ U_amb ∩ {z : σ → ℝ | eval z g ≠ 0} :=
+  have hx_good : x.val ∈ φ.source ∩ U_amb ∩ {z : σ → ℝ | eval z g ≠ 0} :=
     ⟨⟨hΦ_cdAt.mem_toOpenPartialHomeomorph_source hΦ_deriv htop, hx_amb⟩, hg_ne⟩
   have h0_tgt : ((0, 0) : (Fin d → ℝ) × (Fin k → ℝ)) ∈ φ.target := by
     rw [← hΦ_x]
@@ -373,7 +378,7 @@ private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (�
       {p | AnalyticAt ℝ Ψ p} ∈ 𝓝 ((0, 0) : (Fin d → ℝ) × (Fin k → ℝ)) := by
     refine Filter.inter_mem ?_ hΨ_an0.eventually_analyticAt
     refine IsOpen.mem_nhds ?_ ⟨h0_tgt, by
-      rw [Set.mem_preimage, show φ.symm (0, 0) = x.1 from hΨ_zero]
+      rw [Set.mem_preimage, show φ.symm (0, 0) = x.val from hΨ_zero]
       exact hx_good⟩
     exact φ.continuousOn_invFun.isOpen_inter_preimage φ.open_target hsrc_good
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp hnhds
@@ -387,7 +392,7 @@ private lemma exists_master_analytic_chart {σ : Type*} [Fintype σ] {Y : Set (�
   let Ω : Set (σ → ℝ) := φ.source ∩ Φ ⁻¹' (B₁ ×ˢ B₂)
   have hΩ_open : IsOpen Ω :=
     φ.open_source.inter ((Metric.isOpen_ball.prod Metric.isOpen_ball).preimage hΦ_cd.continuous)
-  have hx_Ω : x.1 ∈ Ω :=
+  have hx_Ω : x.val ∈ Ω :=
     ⟨hx_good.1.1, by
       rw [Set.mem_preimage, hΦ_x]
       exact ⟨Metric.mem_ball_self hr_pos, Metric.mem_ball_self hr_pos⟩⟩
@@ -438,17 +443,17 @@ and a real-analytic retraction `ρ : Ω → Y ∩ Ω` fixing `Y ∩ Ω` pointwis
 theorem IsNonsingularAt.exists_analytic_submanifold_chart
     {σ : Type*} [Fintype σ] {Y : Set (σ → ℝ)} (hY : IsAlgebraicSet ℝ Y)
     {x : Y} (hx : IsNonsingularAt ℝ Y x)
-    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.1 ∈ U_amb) :
+    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.val ∈ U_amb) :
     let d := localKrullDim ℝ Y x
     let k := Fintype.card σ - d
     ∃ (Ω : Set (σ → ℝ)) (r : ℝ)
       (Φ : (σ → ℝ) → (Fin d → ℝ) × (Fin k → ℝ))
       (Ψ : (Fin d → ℝ) × (Fin k → ℝ) → (σ → ℝ))
       (ρ : (σ → ℝ) → (σ → ℝ)),
-      IsOpen Ω ∧ x.1 ∈ Ω ∧ Ω ⊆ U_amb ∧ 0 < r ∧
+      IsOpen Ω ∧ x.val ∈ Ω ∧ Ω ⊆ U_amb ∧ 0 < r ∧
       AnalyticOnNhd ℝ Φ Ω ∧
       AnalyticOnNhd ℝ Ψ (Metric.ball 0 r ×ˢ Metric.ball 0 r) ∧
-      Φ x.1 = (0, 0) ∧ Ψ (0, 0) = x.1 ∧
+      Φ x.val = (0, 0) ∧ Ψ (0, 0) = x.val ∧
       Set.BijOn Φ Ω (Metric.ball 0 r ×ˢ Metric.ball 0 r) ∧
       (∀ z ∈ Ω, Ψ (Φ z) = z) ∧
       (∀ p ∈ Metric.ball 0 r ×ˢ Metric.ball 0 r, Φ (Ψ p) = p) ∧
@@ -464,25 +469,25 @@ theorem IsNonsingularAt.exists_analytic_submanifold_chart
 
 private noncomputable def scaleBallHomeomorph {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {r : ℝ} (hr : 0 < r) : Metric.ball (0 : E) r ≃ₜ Metric.ball (0 : E) 1 where
-  toFun u := ⟨r⁻¹ • u.1, by
-    have hu : ‖u.1‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using u.2
+  toFun u := ⟨r⁻¹ • u.val, by
+    have hu : ‖u.val‖ < r := by simpa only [Metric.mem_ball, dist_zero_right] using u.property
     rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le),
       inv_mul_lt_iff₀ hr, mul_one]
     exact hu⟩
-  invFun v := ⟨r • v.1, by
-    have hv : ‖v.1‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using v.2
+  invFun v := ⟨r • v.val, by
+    have hv : ‖v.val‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using v.property
     rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg hr.le]
     linarith [mul_lt_mul_of_pos_left hv hr]⟩
-  left_inv u := Subtype.ext (smul_inv_smul₀ hr.ne' u.1)
-  right_inv v := Subtype.ext (inv_smul_smul₀ hr.ne' v.1)
-  continuous_toFun := (continuous_const.smul continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.smul continuous_subtype_val).subtype_mk _
+  left_inv u := Subtype.ext (smul_inv_smul₀ hr.ne' u.val)
+  right_inv v := Subtype.ext (inv_smul_smul₀ hr.ne' v.val)
+  continuous_toFun := (continuous_const.smul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_const.smul continuous_subtypeVal).subtype_mk _
 
 private lemma exists_open_nhds_homeomorph_ball_in {σ : Type*} [Finite σ] {Y : Set (σ → ℝ)}
     (hY : IsAlgebraicSet ℝ Y) {x : Y} (hx : IsNonsingularAt ℝ Y x)
-    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.1 ∈ U_amb) :
+    {U_amb : Set (σ → ℝ)} (hU_amb : IsOpen U_amb) (hx_amb : x.val ∈ U_amb) :
     ∃ (W : Set Y) (hxW : x ∈ W) (e : W ≃ₜ Metric.ball (0 : Fin (localKrullDim ℝ Y x) → ℝ) 1),
-      IsOpen W ∧ W ⊆ Subtype.val ⁻¹' U_amb ∧ (e ⟨x, hxW⟩).1 = 0 := by
+      IsOpen W ∧ W ⊆ Subtype.val ⁻¹' U_amb ∧ (e ⟨x, hxW⟩).val = 0 := by
   cases nonempty_fintype σ
   obtain ⟨Ω, r, Φ, Ψ, _, hΩ, hxΩ, hsub, hr, hΦan, hΨan, hΦ0, _, hBij, hL, hR, hYiff, _, _, _⟩ :=
     hx.exists_analytic_submanifold_chart hY hU_amb hx_amb
@@ -491,35 +496,35 @@ private lemma exists_open_nhds_homeomorph_ball_in {σ : Type*} [Finite σ] {Y : 
   let B₂ : Set (Fin (Fintype.card σ - d) → ℝ) := Metric.ball 0 r
   have h0B₂ : (0 : Fin (Fintype.card σ - d) → ℝ) ∈ B₂ := Metric.mem_ball_self hr
   let W : Set Y := Subtype.val ⁻¹' Ω
-  have hWopen : IsOpen W := hΩ.preimage continuous_subtype_val
-  have toB₁ : ∀ y : W, (Φ y.1.1).1 ∈ B₁ := fun y ↦ (hBij.mapsTo y.2).1
-  have fromB₁_memΩ : ∀ u : B₁, Ψ (u.1, 0) ∈ Ω := fun u ↦ by
-    have hp : (u.1, (0 : Fin (Fintype.card σ - d) → ℝ)) ∈ B₁ ×ˢ B₂ := ⟨u.2, h0B₂⟩
+  have hWopen : IsOpen W := hΩ.preimage continuous_subtypeVal
+  have toB₁ : ∀ y : W, (Φ y.val.val).1 ∈ B₁ := fun y ↦ (hBij.mapsTo y.property).1
+  have fromB₁_memΩ : ∀ u : B₁, Ψ (u.val, 0) ∈ Ω := fun u ↦ by
+    have hp : (u.val, (0 : Fin (Fintype.card σ - d) → ℝ)) ∈ B₁ ×ˢ B₂ := ⟨u.property, h0B₂⟩
     obtain ⟨z, hzΩ, hΦz⟩ := hBij.surjOn hp
     rwa [← hΦz, hL z hzΩ]
-  have fromB₁_memY : ∀ u : B₁, Ψ (u.1, 0) ∈ Y := fun u ↦ by
-    have hp : (u.1, (0 : Fin (Fintype.card σ - d) → ℝ)) ∈ B₁ ×ˢ B₂ := ⟨u.2, h0B₂⟩
+  have fromB₁_memY : ∀ u : B₁, Ψ (u.val, 0) ∈ Y := fun u ↦ by
+    have hp : (u.val, (0 : Fin (Fintype.card σ - d) → ℝ)) ∈ B₁ ×ˢ B₂ := ⟨u.property, h0B₂⟩
     exact (hYiff _ (fromB₁_memΩ u)).mpr (congrArg Prod.snd (hR _ hp))
   let eW : W ≃ₜ B₁ :=
-    { toFun := fun y ↦ ⟨(Φ y.1.1).1, toB₁ y⟩
-      invFun := fun u ↦ ⟨⟨Ψ (u.1, 0), fromB₁_memY u⟩, fromB₁_memΩ u⟩
+    { toFun := fun y ↦ ⟨(Φ y.val.val).1, toB₁ y⟩
+      invFun := fun u ↦ ⟨⟨Ψ (u.val, 0), fromB₁_memY u⟩, fromB₁_memΩ u⟩
       left_inv := fun y ↦ Subtype.ext <| Subtype.ext <| by
-        have h2 : (Φ y.1.1).2 = 0 := (hYiff y.1.1 y.2).mp y.1.2
-        calc Ψ ((Φ y.1.1).1, 0) = Ψ ((Φ y.1.1).1, (Φ y.1.1).2) := by rw [h2]
-          _ = Ψ (Φ y.1.1) := rfl
-          _ = y.1.1 := hL y.1.1 y.2
+        have h2 : (Φ y.val.val).2 = 0 := (hYiff y.val.val y.property).mp y.val.property
+        calc Ψ ((Φ y.val.val).1, 0) = Ψ ((Φ y.val.val).1, (Φ y.val.val).2) := by rw [h2]
+          _ = Ψ (Φ y.val.val) := rfl
+          _ = y.val.val := hL y.val.val y.property
       right_inv := fun u ↦ Subtype.ext (congrArg Prod.fst
-        (hR (u.1, (0 : Fin (Fintype.card σ - d) → ℝ)) ⟨u.2, h0B₂⟩))
+        (hR (u.val, (0 : Fin (Fintype.card σ - d) → ℝ)) ⟨u.property, h0B₂⟩))
       continuous_toFun := by
         refine (continuous_fst.comp ?_).subtype_mk _
-        exact hΦan.continuousOn.comp_continuous (continuous_subtype_val.comp continuous_subtype_val)
-          fun y ↦ y.2
+        exact hΦan.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_subtypeVal)
+          fun y ↦ y.property
       continuous_invFun := by
         refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-        exact hΨan.continuousOn.comp_continuous (continuous_subtype_val.prodMk continuous_const)
-          fun u ↦ ⟨u.2, h0B₂⟩ }
+        exact hΨan.continuousOn.comp_continuous (continuous_subtypeVal.prodMk continuous_const)
+          fun u ↦ ⟨u.property, h0B₂⟩ }
   refine ⟨W, hxΩ, eW.trans (scaleBallHomeomorph hr), hWopen, fun _ hy ↦ hsub hy, ?_⟩
-  change r⁻¹ • (Φ x.1).1 = 0
+  change r⁻¹ • (Φ x.val).1 = 0
   rw [hΦ0]; simp
 
 /-- Every nonsingular point `x` of a real algebraic set `Y ⊆ σ → ℝ` (`[Finite σ]`) admits an open
@@ -549,47 +554,48 @@ theorem IsNonsingularAt.exists_nhds_homeomorph_euclidean_ball
   have h0_U : (0 : EuclideanSpace ℝ (Fin d)) ∈ U_euc := by
     simp [U_euc, Metric.mem_ball]
   obtain ⟨r, hr, hr_sub⟩ := Metric.isOpen_iff.mp hU_open 0 h0_U
-  let S₀ : Set W₀ := {y : W₀ | eEuc.symm (e₀ y).1 ∈ Metric.ball 0 r}
+  let S₀ : Set W₀ := {y : W₀ | eEuc.symm (e₀ y).val ∈ Metric.ball 0 r}
   have hS₀_open : IsOpen S₀ :=
     Metric.isOpen_ball.preimage (eEuc.symm.continuous.comp
-      (continuous_subtype_val.comp e₀.continuous))
+      (continuous_subtypeVal.comp e₀.continuous))
   have hx_S₀ : (⟨x, hxW₀⟩ : W₀) ∈ S₀ := by
-    change eEuc.symm (e₀ ⟨x, hxW₀⟩).1 ∈ Metric.ball 0 r
+    change eEuc.symm (e₀ ⟨x, hxW₀⟩).val ∈ Metric.ball 0 r
     rw [he₀_zero, map_zero]
     exact Metric.mem_ball_self hr
   let W : Set Y := Subtype.val '' S₀
-  have hW_open : IsOpen W := hW₀.isOpenMap_subtype_val S₀ hS₀_open
+  have hW_open : IsOpen W := hW₀.isOpenMap_subtypeVal S₀ hS₀_open
   have hxW : x ∈ W := ⟨⟨x, hxW₀⟩, hx_S₀, rfl⟩
-  have hW_sub : W ⊆ W₀ := by rintro _ ⟨y, _, rfl⟩; exact y.2
-  have toBall : ∀ y : W, eEuc.symm (e₀ ⟨y.1, hW_sub y.2⟩).1 ∈ Metric.ball 0 r := fun y ↦ by
-    obtain ⟨y', hy', heq⟩ := y.2
-    exact (Subtype.ext heq : y' = ⟨y.1, hW_sub y.2⟩) ▸ hy'
+  have hW_sub : W ⊆ W₀ := by rintro _ ⟨y, _, rfl⟩; exact y.property
+  have toBall : ∀ y : W,
+      eEuc.symm (e₀ ⟨y.val, hW_sub y.property⟩).val ∈ Metric.ball 0 r := fun y ↦ by
+    obtain ⟨y', hy', heq⟩ := y.property
+    exact (Subtype.ext heq : y' = ⟨y.val, hW_sub y.property⟩) ▸ hy'
   have fromBall_memB1 : ∀ u : Metric.ball (0 : EuclideanSpace ℝ (Fin d)) r,
-      eEuc u.1 ∈ Metric.ball (0 : Fin d → ℝ) 1 := fun u ↦ hr_sub u.2
+      eEuc u.val ∈ Metric.ball (0 : Fin d → ℝ) 1 := fun u ↦ hr_sub u.property
   have fromBall_memW : ∀ u : Metric.ball (0 : EuclideanSpace ℝ (Fin d)) r,
-      (e₀.symm ⟨eEuc u.1, fromBall_memB1 u⟩).1 ∈ W := fun u ↦
-    ⟨e₀.symm ⟨eEuc u.1, fromBall_memB1 u⟩, by
-      change eEuc.symm (e₀ (e₀.symm ⟨eEuc u.1, fromBall_memB1 u⟩)).1 ∈ Metric.ball 0 r
-      simp [u.2], rfl⟩
+      (e₀.symm ⟨eEuc u.val, fromBall_memB1 u⟩).val ∈ W := fun u ↦
+    ⟨e₀.symm ⟨eEuc u.val, fromBall_memB1 u⟩, by
+      change eEuc.symm (e₀ (e₀.symm ⟨eEuc u.val, fromBall_memB1 u⟩)).val ∈ Metric.ball 0 r
+      simp [u.property], rfl⟩
   let eW : W ≃ₜ Metric.ball (0 : EuclideanSpace ℝ (Fin d)) r :=
-    { toFun := fun y ↦ ⟨eEuc.symm (e₀ ⟨y.1, hW_sub y.2⟩).1, toBall y⟩
-      invFun := fun u ↦ ⟨(e₀.symm ⟨eEuc u.1, fromBall_memB1 u⟩).1, fromBall_memW u⟩
+    { toFun := fun y ↦ ⟨eEuc.symm (e₀ ⟨y.val, hW_sub y.property⟩).val, toBall y⟩
+      invFun := fun u ↦ ⟨(e₀.symm ⟨eEuc u.val, fromBall_memB1 u⟩).val, fromBall_memW u⟩
       left_inv := fun y ↦ Subtype.ext <| by
         let u₀ : Metric.ball (0 : EuclideanSpace ℝ (Fin d)) r :=
-          ⟨eEuc.symm (e₀ ⟨y.1, hW_sub y.2⟩).1, toBall y⟩
-        change (e₀.symm ⟨eEuc u₀.1, fromBall_memB1 u₀⟩).1 = y.1
-        have h1 : (⟨eEuc u₀.1, fromBall_memB1 u₀⟩ : Metric.ball (0 : Fin d → ℝ) 1) =
-            e₀ ⟨y.1, hW_sub y.2⟩ := Subtype.ext (eEuc.apply_symm_apply _)
+          ⟨eEuc.symm (e₀ ⟨y.val, hW_sub y.property⟩).val, toBall y⟩
+        change (e₀.symm ⟨eEuc u₀.val, fromBall_memB1 u₀⟩).val = y.val
+        have h1 : (⟨eEuc u₀.val, fromBall_memB1 u₀⟩ : Metric.ball (0 : Fin d → ℝ) 1) =
+            e₀ ⟨y.val, hW_sub y.property⟩ := Subtype.ext (eEuc.apply_symm_apply _)
         rw [h1, e₀.symm_apply_apply]
       right_inv := fun u ↦ Subtype.ext <| by
-        change eEuc.symm (e₀ (e₀.symm ⟨eEuc u.1, fromBall_memB1 u⟩)).1 = u.1
+        change eEuc.symm (e₀ (e₀.symm ⟨eEuc u.val, fromBall_memB1 u⟩)).val = u.val
         simp
       continuous_toFun :=
-        (eEuc.symm.continuous.comp (continuous_subtype_val.comp
+        (eEuc.symm.continuous.comp (continuous_subtypeVal.comp
           (e₀.continuous.comp (continuous_inclusion hW_sub)))).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.comp (e₀.symm.continuous.comp
-          ((eEuc.continuous.comp continuous_subtype_val).subtype_mk _))).subtype_mk _ }
+        (continuous_subtypeVal.comp (e₀.symm.continuous.comp
+          ((eEuc.continuous.comp continuous_subtypeVal).subtype_mk _))).subtype_mk _ }
   exact ⟨W, hW_open, hxW, ⟨eW.trans (scaleBallHomeomorph hr)⟩⟩
 
 /-- Every nonsingular real algebraic set `Y ⊆ σ → ℝ` (`[Finite σ]`) is locally path-connected. -/
@@ -601,7 +607,7 @@ theorem IsNonsingular.locallyPathConnectedSpace
   refine Filter.HasBasis.mk fun N ↦
     ⟨fun hN ↦ ?_, fun ⟨W, ⟨hWnhds, _⟩, hWN⟩ ↦ mem_of_superset hWnhds hWN⟩
   obtain ⟨U_amb, hU_amb, hx_amb, hU_sub⟩ :
-      ∃ U_amb : Set (σ → ℝ), IsOpen U_amb ∧ x.1 ∈ U_amb ∧ Subtype.val ⁻¹' U_amb ⊆ N := by
+      ∃ U_amb : Set (σ → ℝ), IsOpen U_amb ∧ x.val ∈ U_amb ∧ Subtype.val ⁻¹' U_amb ⊆ N := by
     obtain ⟨V, hVN, hVopen, hxV⟩ := mem_nhds_iff.mp hN
     obtain ⟨U_amb, hU_amb, rfl⟩ := isOpen_induced_iff.mp hVopen
     exact ⟨U_amb, hU_amb, hxV, hVN⟩
@@ -773,7 +779,7 @@ private lemma range_pow_exists_monomial {R : Type*} [CommSemiring R] {d : ℕ}
     rcases Set.mem_mul.mp hg with ⟨_, ⟨j₀, rfl⟩, b, hb, rfl⟩
     obtain ⟨β', hβ'_sum, rfl⟩ := range_pow_exists_monomial φ u m hb
     refine ⟨Finsupp.single j₀ 1 + β', ?_, ?_⟩
-    · simp [Finsupp.add_apply, Finset.sum_add_distrib, hβ'_sum, Nat.add_comm]
+    · simp [add_apply, Finset.sum_add_distrib, hβ'_sum, Nat.add_comm]
     · dsimp only
       calc φ (u j₀) * φ (aeval u (monomial β' (1 : ℝ)))
           = φ (aeval u (X j₀ : MvPolynomial (Fin d) ℝ) * aeval u (monomial β' (1 : ℝ))) := by
@@ -786,7 +792,7 @@ private lemma range_pow_exists_monomial {R : Type*} [CommSemiring R] {d : ℕ}
 private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
     {Y : Set (σ → ℝ)} (hY : IsAlgebraicSet ℝ Y) (hYirr : IsZariskiIrreducible Y)
     {x : Y} (hx : IsNonsingularAt ℝ Y x) {U_amb : Set (σ → ℝ)}
-    (hU_amb : IsOpen U_amb) (hx_amb : x.1 ∈ U_amb) {P : MvPolynomial σ ℝ}
+    (hU_amb : IsOpen U_amb) (hx_amb : x.val ∈ U_amb) {P : MvPolynomial σ ℝ}
     (hP_zero : ∀ z ∈ Y ∩ U_amb, eval z P = 0) :
     P ∈ vanishingIdeal ℝ Y := by
   classical
@@ -796,42 +802,42 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
   obtain ⟨Ω, r, L₁, f, Λ, Φ, Ψ, _, _, _, hΩ_sub, hr_pos, hfJ, hgen_eq, hΛ_apply,
     hΦ_def, _, hΨ_an, _, hΨ_zero, hBij, hleft_Ω, hright_B, hY_iff, _, _, _⟩ :=
     exists_master_analytic_chart hY hx hU_amb hx_amb
-  let M : Ideal (MvPolynomial σ ℝ) := pointVanishingIdeal x.1
+  let M : Ideal (MvPolynomial σ ℝ) := pointVanishingIdeal x.val
   let A := Localization.AtPrime M
   let α : MvPolynomial σ ℝ →+* A := algebraMap (MvPolynomial σ ℝ) A
   let JA : Ideal A := (vanishingIdeal ℝ Y).map α
   let Q := A ⧸ JA
   let π : A →+* Q := Ideal.Quotient.mk JA
   let u : Fin d → MvPolynomial σ ℝ :=
-    fun j ↦ ∑ t : σ, C (L₁ (Pi.single t 1) j) * (X t - C (x.1 t))
-  have hu_eval : ∀ (z : σ → ℝ) (j : Fin d), eval z (u j) = L₁ (z - x.1) j := fun z j ↦ by
-    have hz_decomp : z - x.1 = ∑ t : σ, (z t - x.1 t) • Pi.single t (1 : ℝ) := by
+    fun j ↦ ∑ t : σ, C (L₁ (Pi.single t 1) j) * (X t - C (x.val t))
+  have hu_eval : ∀ (z : σ → ℝ) (j : Fin d), eval z (u j) = L₁ (z - x.val) j := fun z j ↦ by
+    have hz_decomp : z - x.val = ∑ t : σ, (z t - x.val t) • Pi.single t (1 : ℝ) := by
       ext t₀; simp [Finset.sum_apply, Pi.single_apply]
-    calc eval z (u j) = ∑ t : σ, L₁ (Pi.single t 1) j * (z t - x.1 t) := by simp [u]
-      _ = (∑ t : σ, (z t - x.1 t) • L₁ (Pi.single t 1)) j := by simp [Finset.sum_apply, mul_comm]
-      _ = L₁ (z - x.1) j := by rw [hz_decomp, map_sum]; simp_rw [map_smul]
+    calc eval z (u j) = ∑ t : σ, L₁ (Pi.single t 1) j * (z t - x.val t) := by simp [u]
+      _ = (∑ t : σ, (z t - x.val t) • L₁ (Pi.single t 1)) j := by simp [Finset.sum_apply, mul_comm]
+      _ = L₁ (z - x.val) j := by rw [hz_decomp, map_sum]; simp_rw [map_smul]
   have hu_mem : ∀ j : Fin d, u j ∈ M := fun j ↦ by
-    change eval x.1 (u j) = 0; rw [hu_eval]; simp
+    change eval x.val (u j) = 0; rw [hu_eval]; simp
   have hM_sub : M ≤ Ideal.span (Set.range u) ⊔ Ideal.span (Set.range f) ⊔ M ^ 2 := by
-    change pointVanishingIdeal x.1 ≤ _
-    rw [pointVanishingIdeal_eq_span_sub_C x.1, Ideal.span_le]
+    change pointVanishingIdeal x.val ≤ _
+    rw [pointVanishingIdeal_eq_span_sub_C x.val, Ideal.span_le]
     rintro _ ⟨s, rfl⟩
     let c : Fin d → ℝ := fun j ↦ Λ.symm (Pi.single j 1, 0) s
     let b : Fin k → ℝ := fun i ↦ Λ.symm (0, Pi.single i 1) s
     let Lf_poly : Fin k → MvPolynomial σ ℝ :=
-      fun i ↦ ∑ t : σ, C (eval x.1 (pderiv t (f i))) * (X t - C (x.1 t))
+      fun i ↦ ∑ t : σ, C (eval x.val (pderiv t (f i))) * (X t - C (x.val t))
     have hf_taylor : ∀ i : Fin k, f i - Lf_poly i ∈ M ^ 2 := fun i ↦ by
-      have hfx0 : eval x.1 (f i) = 0 := by
-        simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp (hfJ i) x.1 x.2
-      simpa [Lf_poly, hfx0] using mem_pointVanishingIdeal_sq_taylor x.1 (f i)
+      have hfx0 : eval x.val (f i) = 0 := by
+        simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp (hfJ i) x.val x.property
+      simpa [Lf_poly, hfx0] using mem_pointVanishingIdeal_sq_taylor x.val (f i)
     have hcoeff : ∀ t : σ,
         (∑ j : Fin d, c j * L₁ (Pi.single t 1) j) +
-          (∑ i : Fin k, b i * eval x.1 (pderiv t (f i))) =
+          (∑ i : Fin k, b i * eval x.val (pderiv t (f i))) =
         (Pi.single t (1 : ℝ) : σ → ℝ) s := fun t ↦ by
       let v : σ → ℝ := Pi.single t 1
       let w := Λ v
       have hw1 : w.1 = L₁ v := congrArg Prod.fst (hΛ_apply v)
-      have hw2 : ∀ i : Fin k, w.2 i = eval x.1 (pderiv t (f i)) := fun i ↦ by
+      have hw2 : ∀ i : Fin k, w.2 i = eval x.val (pderiv t (f i)) := fun i ↦ by
         have h := congrFun (congrArg Prod.snd (hΛ_apply v)) i
         simpa [v, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, Pi.single_apply] using h
       have hw_decomp : w =
@@ -847,27 +853,27 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
       congr 1
       · exact Finset.sum_congr rfl fun j _ ↦ by rw [hw1]; ring
       · exact Finset.sum_congr rfl fun i _ ↦ by rw [hw2 i]; ring
-    have hlin_id : X s - C (x.1 s) =
+    have hlin_id : X s - C (x.val s) =
         (∑ j : Fin d, C (c j) * u j) + (∑ i : Fin k, C (b i) * Lf_poly i) := by
       have h1 : ∑ j : Fin d, C (c j) * u j =
-          ∑ t : σ, (∑ j : Fin d, C (c j * L₁ (Pi.single t 1) j)) * (X t - C (x.1 t)) := by
+          ∑ t : σ, (∑ j : Fin d, C (c j * L₁ (Pi.single t 1) j)) * (X t - C (x.val t)) := by
         simp only [u, Finset.mul_sum, Finset.sum_mul, map_mul, mul_assoc]; exact Finset.sum_comm
       have h2 : ∑ i : Fin k, C (b i) * Lf_poly i =
-          ∑ t : σ, (∑ i : Fin k, C (b i * eval x.1 (pderiv t (f i)))) * (X t - C (x.1 t)) := by
+          ∑ t : σ, (∑ i : Fin k, C (b i * eval x.val (pderiv t (f i)))) * (X t - C (x.val t)) := by
         simp only [Lf_poly, Finset.mul_sum, Finset.sum_mul, map_mul, mul_assoc]
         exact Finset.sum_comm
       rw [h1, h2, ← Finset.sum_add_distrib]
       simp_rw [← add_mul]
       have h3 : ∑ t : σ,
           ((∑ j : Fin d, C (c j * L₁ (Pi.single t 1) j)) +
-            (∑ i : Fin k, C (b i * eval x.1 (pderiv t (f i))))) * (X t - C (x.1 t)) =
-          ∑ t : σ, C ((Pi.single t (1 : ℝ) : σ → ℝ) s) * (X t - C (x.1 t)) :=
+            (∑ i : Fin k, C (b i * eval x.val (pderiv t (f i))))) * (X t - C (x.val t)) =
+          ∑ t : σ, C ((Pi.single t (1 : ℝ) : σ → ℝ) s) * (X t - C (x.val t)) :=
         Finset.sum_congr rfl fun t _ ↦ by rw [← map_sum, ← map_sum, ← map_add, hcoeff t]
       rw [h3, Finset.sum_eq_single s]
       · simp
       · intro t _ hts; simp [Pi.single_eq_of_ne (Ne.symm hts)]
       · intro hs; exact absurd (Finset.mem_univ s) hs
-    have hdecomp : X s - C (x.1 s) =
+    have hdecomp : X s - C (x.val s) =
         (∑ j : Fin d, C (c j) * u j) + (∑ i : Fin k, C (b i) * f i) -
           ∑ i : Fin k, C (b i) * (f i - Lf_poly i) := by
       rw [hlin_id]; simp only [mul_sub, Finset.sum_sub_distrib]; ring
@@ -901,7 +907,8 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
   have hJA_le_mA : JA ≤ mA := by
     rw [← hmA_eq]
     refine Ideal.map_mono fun q hq ↦ ?_
-    change eval x.1 q = 0; simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp hq x.1 x.2
+    change eval x.val q = 0
+    simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp hq x.val x.property
   have hUA_le_mA : UA ≤ mA := by
     rw [← hmA_eq]
     exact Ideal.map_mono (Ideal.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact hu_mem j))
@@ -927,20 +934,20 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
   have hres_field : ∀ c : Q, ∃ r₀ : ℝ, c - π (α (C r₀)) ∈ mQ := fun c ↦ by
     obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
     obtain ⟨⟨R, s⟩, hz⟩ := IsLocalization.surj M.primeCompl z
-    have hs_ne : eval x.1 s.1 ≠ 0 := s.2
-    let r₀ : ℝ := eval x.1 R / eval x.1 s.1
+    have hs_ne : eval x.val s.val ≠ 0 := s.property
+    let r₀ : ℝ := eval x.val R / eval x.val s.val
     refine ⟨r₀, ?_⟩
-    have hdiff_M : R - C r₀ * s.1 ∈ M := by
-      change eval x.1 (R - C r₀ * s.1) = 0; simp [r₀, div_mul_cancel₀ _ hs_ne]
+    have hdiff_M : R - C r₀ * s.val ∈ M := by
+      change eval x.val (R - C r₀ * s.val) = 0; simp [r₀, div_mul_cancel₀ _ hs_ne]
     let us : Aˣ := (IsLocalization.map_units A s).unit
-    have hz_eq : z - α (C r₀) = α (R - C r₀ * s.1) * ↑us⁻¹ := by
+    have hz_eq : z - α (C r₀) = α (R - C r₀ * s.val) * ↑us⁻¹ := by
       refine (IsLocalization.map_units A s).mul_right_inj.mp ?_
-      have hunit : (↑us⁻¹ : A) * α s.1 = 1 := us.inv_mul
-      calc α s.1 * (z - α (C r₀))
-          = z * α s.1 - α (C r₀ * s.1) := by rw [map_mul]; ring
-        _ = α (R - C r₀ * s.1) := by rw [hz, map_sub]
-        _ = α (R - C r₀ * s.1) * ((↑us⁻¹ : A) * α s.1) := by rw [hunit, mul_one]
-        _ = α s.1 * (α (R - C r₀ * s.1) * ↑us⁻¹) := by ring
+      have hunit : (↑us⁻¹ : A) * α s.val = 1 := us.inv_mul
+      calc α s.val * (z - α (C r₀))
+          = z * α s.val - α (C r₀ * s.val) := by rw [map_mul]; ring
+        _ = α (R - C r₀ * s.val) := by rw [hz, map_sub]
+        _ = α (R - C r₀ * s.val) * ((↑us⁻¹ : A) * α s.val) := by rw [hunit, mul_one]
+        _ = α s.val * (α (R - C r₀ * s.val) * ↑us⁻¹) := by ring
     have hz_mA : z - α (C r₀) ∈ mA := by
       rw [← hmA_eq, hz_eq]; exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem α hdiff_M)
     rw [← map_sub]; exact Ideal.mem_map_of_mem π hz_mA
@@ -996,16 +1003,16 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
         (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hmem_supA
       rw [← map_mul] at hs₁_eq
       obtain ⟨s₂, hs₂_eq⟩ := (IsLocalization.eq_iff_exists M.primeCompl A).mp hs₁_eq
-      let s₀ : MvPolynomial σ ℝ := s₂.1 * s₁.1
-      have hs₀_ne : eval x.1 s₀ ≠ 0 := M.primeCompl.mul_mem s₂.2 s₁.2
+      let s₀ : MvPolynomial σ ℝ := s₂.val * s₁.val
+      have hs₀_ne : eval x.val s₀ ≠ 0 := M.primeCompl.mul_mem s₂.property s₁.property
       have hs₀_mem : s₀ * (P - aeval u T) ∈ vanishingIdeal ℝ Y ⊔ M ^ (m + 1) := by
-        have hmul : s₀ * (P - aeval u T) = s₂.1 * p'.1 := by
-          calc s₂.1 * s₁.1 * (P - aeval u T) = s₂.1 * ((P - aeval u T) * s₁.1) := by ring
-            _ = s₂.1 * p'.1 := hs₂_eq
-        rw [hmul]; exact Ideal.mul_mem_left _ s₂.1 p'.2
+        have hmul : s₀ * (P - aeval u T) = s₂.val * p'.val := by
+          calc s₂.val * s₁.val * (P - aeval u T) = s₂.val * ((P - aeval u T) * s₁.val) := by ring
+            _ = s₂.val * p'.val := hs₂_eq
+        rw [hmul]; exact Ideal.mul_mem_left _ s₂.val p'.property
       rcases Submodule.mem_sup.mp hs₀_mem with ⟨pY, hpY, rm, hrm, hp_split⟩
       obtain ⟨C_rm, hC_rm0, hrm_bnd⟩ :=
-        exists_bound_eval_of_mem_pow_pointVanishingIdeal x.1 (m + 1) hrm
+        exists_bound_eval_of_mem_pow_pointVanishingIdeal x.val (m + 1) hrm
       let ψ : (Fin d → ℝ) → (σ → ℝ) := fun w ↦ Ψ (w, 0)
       have hψ_an0 : AnalyticAt ℝ ψ 0 := by
         have hΨ0 : AnalyticAt ℝ Ψ (0, 0) :=
@@ -1017,12 +1024,12 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
       obtain ⟨K₀, hK₀_ev⟩ := Asymptotics.isBigO_iff.mp hψ_an0.differentiableAt.isBigO_sub
       let K : ℝ := max K₀ 1
       have hK_pos : 0 < K := lt_of_lt_of_le zero_lt_one (le_max_right K₀ 1)
-      have hs₀_pos : 0 < |eval x.1 s₀| / 2 := half_pos (abs_pos.mpr hs₀_ne)
-      have hs₀_ev : ∀ᶠ w : Fin d → ℝ in 𝓝 0, |eval x.1 s₀| / 2 < |eval (ψ w) s₀| := by
+      have hs₀_pos : 0 < |eval x.val s₀| / 2 := half_pos (abs_pos.mpr hs₀_ne)
+      have hs₀_ev : ∀ᶠ w : Fin d → ℝ in 𝓝 0, |eval x.val s₀| / 2 < |eval (ψ w) s₀| := by
         have hcont : ContinuousAt (fun w : Fin d → ℝ ↦ |eval (ψ w) s₀|) 0 :=
           (((continuous_eval s₀).continuousAt (x := ψ 0)).comp hψ_an0.continuousAt).abs
-        have hopen_gt : {y : ℝ | |eval x.1 s₀| / 2 < y} ∈ 𝓝 (|eval (ψ 0) s₀|) := by
-          rw [show ψ 0 = x.1 from hΨ_zero]
+        have hopen_gt : {y : ℝ | |eval x.val s₀| / 2 < y} ∈ 𝓝 (|eval (ψ 0) s₀|) := by
+          rw [show ψ 0 = x.val from hΨ_zero]
           exact (isOpen_lt continuous_const continuous_id).mem_nhds
             (half_lt_self (abs_pos.mpr hs₀_ne))
         exact hcont hopen_gt
@@ -1045,7 +1052,7 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
             | mul_X q j hq => rw [map_mul, map_mul, map_mul, aeval_X, eval_X, hq]
           have hfun : (fun j ↦ eval (ψ w) (u j)) = w := by ext j; exact hL1_ψ j
           rw [hind T, hfun]
-      let B : ℝ := C_rm * K ^ (m + 1) / (|eval x.1 s₀| / 2)
+      let B : ℝ := C_rm * K ^ (m + 1) / (|eval x.val s₀| / 2)
       have hT_bnd : ∀ w : Fin d → ℝ, ‖w‖ < δ → |eval w T| ≤ B * ‖w‖ ^ (m + 1) := fun w hw ↦ by
         have hw_r : ‖w‖ < r := lt_of_lt_of_le hw (min_le_left _ _)
         have hw_δ₁ : w ∈ Metric.ball (0 : Fin d → ℝ) δ₁ := by
@@ -1054,10 +1061,10 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
         have hw_K : ‖w‖ < 1 / K :=
           lt_of_lt_of_le hw ((min_le_right _ _).trans (min_le_right _ _))
         obtain ⟨hlip₀, hs₀_lb⟩ := hδ₁ w hw_δ₁
-        have hlip : ‖ψ w - x.1‖ ≤ K * ‖w‖ := by
-          have h0 : ‖ψ w - x.1‖ ≤ K₀ * ‖w‖ := by simpa [ψ, hΨ_zero] using hlip₀
+        have hlip : ‖ψ w - x.val‖ ≤ K * ‖w‖ := by
+          have h0 : ‖ψ w - x.val‖ ≤ K₀ * ‖w‖ := by simpa [ψ, hΨ_zero] using hlip₀
           exact h0.trans (mul_le_mul_of_nonneg_right (le_max_left K₀ 1) (norm_nonneg w))
-        have hnorm_le1 : ‖ψ w - x.1‖ ≤ 1 :=
+        have hnorm_le1 : ‖ψ w - x.val‖ ≤ 1 :=
           hlip.trans ((mul_lt_mul_of_pos_left hw_K hK_pos).le.trans
             (by rw [mul_one_div_cancel hK_pos.ne']))
         have hpB : (w, (0 : Fin k → ℝ)) ∈ Metric.ball 0 r ×ˢ Metric.ball 0 r :=
@@ -1075,18 +1082,18 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
           zero_sub, mul_neg] at heval_split
         have habs_eq : |eval (ψ w) s₀| * |eval w T| = |eval (ψ w) rm| := by
           rw [← abs_mul, ← abs_neg, ← heval_split]
-        have hmul_le : (|eval x.1 s₀| / 2) * |eval w T| ≤
+        have hmul_le : (|eval x.val s₀| / 2) * |eval w T| ≤
             (C_rm * K ^ (m + 1)) * ‖w‖ ^ (m + 1) := by
-          calc (|eval x.1 s₀| / 2) * |eval w T|
+          calc (|eval x.val s₀| / 2) * |eval w T|
               ≤ |eval (ψ w) s₀| * |eval w T| :=
                 mul_le_mul_of_nonneg_right hs₀_lb.le (abs_nonneg _)
             _ = |eval (ψ w) rm| := habs_eq
-            _ ≤ C_rm * ‖ψ w - x.1‖ ^ (m + 1) := hrm_bnd (ψ w) hnorm_le1
+            _ ≤ C_rm * ‖ψ w - x.val‖ ^ (m + 1) := hrm_bnd (ψ w) hnorm_le1
             _ ≤ C_rm * (K * ‖w‖) ^ (m + 1) :=
                 mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hlip _) hC_rm0
             _ = (C_rm * K ^ (m + 1)) * ‖w‖ ^ (m + 1) := by rw [mul_pow]; ring
         rw [show B * ‖w‖ ^ (m + 1) = (C_rm * K ^ (m + 1) * ‖w‖ ^ (m + 1)) /
-            (|eval x.1 s₀| / 2) by simp [B, div_mul_eq_mul_div]]
+            (|eval x.val s₀| / 2) by simp [B, div_mul_eq_mul_div]]
         exact (le_div_iff₀' hs₀_pos).mpr hmul_le
       have hT_zero : T = 0 :=
         mvPolynomial_eq_zero_of_bound_pow hT_deg ⟨δ, B, hδ_pos, by positivity, hT_bnd⟩
@@ -1099,17 +1106,19 @@ private lemma mem_vanishingIdeal_of_eqOn_zero_nhds {σ : Type*} [Finite σ]
   obtain ⟨⟨qY, s₁⟩, hs₁_eq⟩ := (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hαP_JA
   rw [← map_mul] at hs₁_eq
   obtain ⟨s₂, hs₂_eq⟩ := (IsLocalization.eq_iff_exists M.primeCompl A).mp hs₁_eq
-  let t₀ : MvPolynomial σ ℝ := s₂.1 * s₁.1
-  have ht₀_ne : eval x.1 t₀ ≠ 0 := M.primeCompl.mul_mem s₂.2 s₁.2
+  let t₀ : MvPolynomial σ ℝ := s₂.val * s₁.val
+  have ht₀_ne : eval x.val t₀ ≠ 0 := M.primeCompl.mul_mem s₂.property s₁.property
   have ht₀P_mem : t₀ * P ∈ vanishingIdeal ℝ Y := by
-    have hmul : t₀ * P = s₂.1 * qY.1 := by
-      calc s₂.1 * s₁.1 * P = s₂.1 * (P * s₁.1) := by ring
-        _ = s₂.1 * qY.1 := hs₂_eq
-    rw [hmul]; exact Ideal.mul_mem_left _ s₂.1 qY.2
+    have hmul : t₀ * P = s₂.val * qY.val := by
+      calc s₂.val * s₁.val * P = s₂.val * (P * s₁.val) := by ring
+        _ = s₂.val * qY.val := hs₂_eq
+    rw [hmul]; exact Ideal.mul_mem_left _ s₂.val qY.property
   have hprime : (vanishingIdeal ℝ Y).IsPrime :=
     isZariskiIrreducible_iff_vanishingIdeal_isPrime.mp hYirr
   rcases hprime.mem_or_mem ht₀P_mem with ht₀_mem | hP_mem
-  · exact absurd (by simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp ht₀_mem x.1 x.2) ht₀_ne
+  · exact absurd
+      (by simpa [aeval_eq_eval] using mem_vanishingIdeal_iff.mp ht₀_mem x.val x.property)
+      ht₀_ne
   · exact hP_mem
 
 /-- **Euclidean density of nonempty Zariski-open subsets**: every nonempty Zariski-open subset `U`
@@ -1151,15 +1160,15 @@ theorem not_dense_zariskiOpenIn_nodalIsolatedCubic :
     isZariskiOpenIn_iff.mpr ⟨{0}, isAlgebraicSet_singleton 0, rfl⟩,
     ⟨![1, 0], one_zero_mem_nodalIsolatedCubic, fun h ↦ one_ne_zero (congrFun h 0)⟩, ?_⟩
   intro hdense
-  let W : Set nodalIsolatedCubic := {x | x.1 0 < 1 / 2}
+  let W : Set nodalIsolatedCubic := {x | x.val 0 < 1 / 2}
   have hW_open : IsOpen W :=
-    isOpen_lt ((continuous_apply 0).comp continuous_subtype_val) continuous_const
+    isOpen_lt ((continuous_apply 0).comp continuous_subtypeVal) continuous_const
   have h0_W : (⟨0, zero_mem_nodalIsolatedCubic⟩ : nodalIsolatedCubic) ∈ W := by
     change (0 : ℝ) < 1 / 2; norm_num
   obtain ⟨y, hyW, hyU⟩ := dense_iff_inter_open.mp hdense W hW_open ⟨_, h0_W⟩
-  rcases eq_zero_or_one_le_of_mem_nodalIsolatedCubic y.2 with hy0 | hy1
+  rcases eq_zero_or_one_le_of_mem_nodalIsolatedCubic y.property with hy0 | hy1
   · exact hyU.2 hy0
-  · have hlt : y.1 0 < 1 / 2 := hyW
+  · have hlt : y.val 0 < 1 / 2 := hyW
     linarith
 
 end ZariskiOpenEuclideanDensity
@@ -1248,8 +1257,8 @@ private lemma exists_zariskiOpen_dense_regular_curve_of_isRetractRational_of_isC
     ∃ U : Set (τ → ℝ), ∃ hU : IsZariskiOpenIn U Y, IsZariskiDenseIn U Y ∧
       ∀ (y₀ y₁ : U), ∃ γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → Y,
         IsRegularMap γ ∧
-        γ ⟨0, Set.mem_univ _⟩ = ⟨y₀.1, hU.subset y₀.2⟩ ∧
-        γ ⟨fun _ ↦ 1, Set.mem_univ _⟩ = ⟨y₁.1, hU.subset y₁.2⟩ := by
+        γ ⟨0, Set.mem_univ _⟩ = ⟨y₀.val, hU.subset y₀.property⟩ ∧
+        γ ⟨fun _ ↦ 1, Set.mem_univ _⟩ = ⟨y₁.val, hU.subset y₁.property⟩ := by
   classical
   rcases isRetractRational_iff.mp hY with ⟨_, n, U, V, i_map, r_map, hU_open, hU_dense,
     hV_open, _, hr_reg, hri⟩
@@ -1258,14 +1267,14 @@ private lemma exists_zariskiOpen_dense_regular_curve_of_isRetractRational_of_isC
   refine ⟨U, hU_open, hU_dense, fun y₀ y₁ ↦ ?_⟩
   let v₀ : V := i_map y₀
   let v₁ : V := i_map y₁
-  let ℓ : ℝ → (Fin n → ℝ) := fun t k ↦ (1 - t) * v₀.1 k + t * v₁.1 k
-  have hℓ0 : (fun i : Fin n ↦ (1 - (0 : ℝ)) * v₀.1 i + 0 * v₁.1 i) = v₀.1 := by ext k; simp
-  have hℓ1 : (fun i : Fin n ↦ (1 - (1 : ℝ)) * v₀.1 i + 1 * v₁.1 i) = v₁.1 := by ext k; simp
-  let qV : Polynomial ℝ := linePoly v₀.1 v₁.1 P_V
-  let q : Polynomial ℝ := linePoly v₀.1 v₁.1 Q
+  let ℓ : ℝ → (Fin n → ℝ) := fun t k ↦ (1 - t) * v₀.val k + t * v₁.val k
+  have hℓ0 : (fun i : Fin n ↦ (1 - (0 : ℝ)) * v₀.val i + 0 * v₁.val i) = v₀.val := by ext k; simp
+  have hℓ1 : (fun i : Fin n ↦ (1 - (1 : ℝ)) * v₀.val i + 1 * v₁.val i) = v₁.val := by ext k; simp
+  let qV : Polynomial ℝ := linePoly v₀.val v₁.val P_V
+  let q : Polynomial ℝ := linePoly v₀.val v₁.val Q
   have hqV_0 : qV.eval 0 ≠ 0 := by
     rw [linePoly_eval, hℓ0]
-    have hv₀ : v₀.1 ∈ {w ∈ (Set.univ : Set (Fin n → ℝ)) | eval w P_V ≠ 0} := hPV_eq ▸ v₀.2
+    have hv₀ : v₀.val ∈ {w ∈ (Set.univ : Set (Fin n → ℝ)) | eval w P_V ≠ 0} := hPV_eq ▸ v₀.property
     exact hv₀.2
   have hqV_ne : qV ≠ 0 := fun h0 ↦ hqV_0 (by simp [h0])
   have hq_0 : q.eval 0 ≠ 0 := by rw [linePoly_eval, hℓ0]; exact hQ_ne v₀
@@ -1279,30 +1288,30 @@ private lemma exists_zariskiOpen_dense_regular_curve_of_isRetractRational_of_isC
     exact ⟨Set.mem_univ _, by rw [← linePoly_eval]; exact right_ne_zero_of_mul hprod_ne⟩
   have hcoord_cancel : ∀ j : τ, ∃ a' b' : Polynomial ℝ, (∀ t : ℝ, b'.eval t ≠ 0) ∧
       ∀ t : ℝ, q.eval t ≠ 0 → a'.eval t / b'.eval t =
-        (linePoly v₀.1 v₁.1 (P j)).eval t / q.eval t := fun j ↦ by
+        (linePoly v₀.val v₁.val (P j)).eval t / q.eval t := fun j ↦ by
     obtain ⟨Cj, hCj⟩ := hYcomp.exists_bound_of_continuousOn (continuous_apply j).continuousOn
     let Mj : ℝ := max Cj 0
     have hMj0 : 0 ≤ Mj := le_max_right _ _
-    have hbnd_away : ∀ t ∉ S, |(linePoly v₀.1 v₁.1 (P j)).eval t| ≤ Mj * |q.eval t| :=
+    have hbnd_away : ∀ t ∉ S, |(linePoly v₀.val v₁.val (P j)).eval t| ≤ Mj * |q.eval t| :=
       fun t htS ↦ by
         have hprod_ne : q.eval t * qV.eval t ≠ 0 := by simpa [S, Polynomial.IsRoot] using htS
         have hqt_ne : q.eval t ≠ 0 := left_ne_zero_of_mul hprod_ne
         let vt : V := ⟨ℓ t, hℓ_memV t htS⟩
-        have hr_memY : (r_map vt).1 ∈ Y := hU_open.subset (r_map vt).2
-        have hval : (r_map vt).1 j = (linePoly v₀.1 v₁.1 (P j)).eval t / q.eval t := by
+        have hr_memY : (r_map vt).val ∈ Y := hU_open.subset (r_map vt).property
+        have hval : (r_map vt).val j = (linePoly v₀.val v₁.val (P j)).eval t / q.eval t := by
           rw [hr_eq vt j, linePoly_eval, show q.eval t = eval (ℓ t) Q from linePoly_eval _ _ Q t]
-        have hr_le : |(r_map vt).1 j| ≤ Cj := by
-          simpa [Real.norm_eq_abs] using hCj (r_map vt).1 hr_memY
-        have habs_div : |(linePoly v₀.1 v₁.1 (P j)).eval t / q.eval t| ≤ Mj := by
+        have hr_le : |(r_map vt).val j| ≤ Cj := by
+          simpa [Real.norm_eq_abs] using hCj (r_map vt).val hr_memY
+        have habs_div : |(linePoly v₀.val v₁.val (P j)).eval t / q.eval t| ≤ Mj := by
           rw [← hval]; exact hr_le.trans (le_max_left Cj 0)
         rwa [abs_div, div_le_iff₀ (abs_pos.mpr hqt_ne)] at habs_div
-    have hbnd_all : ∀ t : ℝ, |(linePoly v₀.1 v₁.1 (P j)).eval t| ≤ Mj * |q.eval t| :=
+    have hbnd_all : ∀ t : ℝ, |(linePoly v₀.val v₁.val (P j)).eval t| ≤ Mj * |q.eval t| :=
       mem_closed_of_finite_compl
-        (Y := {t : ℝ | |(linePoly v₀.1 v₁.1 (P j)).eval t| ≤ Mj * |q.eval t|})
-        (isClosed_le (linePoly v₀.1 v₁.1 (P j)).continuous.abs
+        (Y := {t : ℝ | |(linePoly v₀.val v₁.val (P j)).eval t| ≤ Mj * |q.eval t|})
+        (isClosed_le (linePoly v₀.val v₁.val (P j)).continuous.abs
           (continuous_const.mul q.continuous.abs))
         continuous_id hS_fin hbnd_away
-    exact exists_no_real_roots_div_eq q.natDegree (linePoly v₀.1 v₁.1 (P j)) q hq_ne le_rfl
+    exact exists_no_real_roots_div_eq q.natDegree (linePoly v₀.val v₁.val (P j)) q hq_ne le_rfl
       ⟨Mj, hMj0, hbnd_all⟩
   choose a_poly b_poly hb_ne hdiv_eq using hcoord_cancel
   let γ₀ : ℝ → (τ → ℝ) := fun t j ↦ (a_poly j).eval t / (b_poly j).eval t
@@ -1312,30 +1321,30 @@ private lemma exists_zariskiOpen_dense_regular_curve_of_isRetractRational_of_isC
     have hprod_ne : q.eval t * qV.eval t ≠ 0 := by simpa [S, Polynomial.IsRoot] using htS
     have hqt_ne : q.eval t ≠ 0 := left_ne_zero_of_mul hprod_ne
     let vt : V := ⟨ℓ t, hℓ_memV t htS⟩
-    have h_eq : γ₀ t = (r_map vt).1 := by
+    have h_eq : γ₀ t = (r_map vt).val := by
       ext j
-      change (a_poly j).eval t / (b_poly j).eval t = (r_map vt).1 j
+      change (a_poly j).eval t / (b_poly j).eval t = (r_map vt).val j
       rw [hdiv_eq j t hqt_ne, hr_eq vt j, linePoly_eval,
         show q.eval t = eval (ℓ t) Q from linePoly_eval _ _ Q t]
-    rw [h_eq]; exact hU_open.subset (r_map vt).2
+    rw [h_eq]; exact hU_open.subset (r_map vt).property
   have hγ₀_memY : ∀ t : ℝ, γ₀ t ∈ Y :=
     mem_closed_of_finite_compl hYcomp.isClosed hγ₀_cont hS_fin hγ₀_away
-  let γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → Y := fun z ↦ ⟨γ₀ (z.1 0), hγ₀_memY (z.1 0)⟩
+  let γ : ↥(Set.univ : Set (Fin 1 → ℝ)) → Y := fun z ↦ ⟨γ₀ (z.val 0), hγ₀_memY (z.val 0)⟩
   refine ⟨γ, isRegularMap_iff.mpr fun j ↦ ?_, Subtype.ext ?_, Subtype.ext ?_⟩
-  · have hfn : (fun z : ↥(Set.univ : Set (Fin 1 → ℝ)) ↦ (γ z).1 j) =
-        fun z ↦ eval z.1 (toMvFin1 (a_poly j)) / eval z.1 (toMvFin1 (b_poly j)) := by
+  · have hfn : (fun z : ↥(Set.univ : Set (Fin 1 → ℝ)) ↦ (γ z).val j) =
+        fun z ↦ eval z.val (toMvFin1 (a_poly j)) / eval z.val (toMvFin1 (b_poly j)) := by
       ext z; simp [γ, γ₀, eval_toMvFin1]
     rw [hfn]
-    exact IsRegularFunction.div_mvPolynomial fun z ↦ by rw [eval_toMvFin1]; exact hb_ne j (z.1 0)
+    exact IsRegularFunction.div_mvPolynomial fun z ↦ by rw [eval_toMvFin1]; exact hb_ne j (z.val 0)
   · ext j
-    change (a_poly j).eval 0 / (b_poly j).eval 0 = y₀.1 j
+    change (a_poly j).eval 0 / (b_poly j).eval 0 = y₀.val j
     have hry₀ : r_map v₀ = y₀ := congrFun hri y₀
-    have hq0_eq : q.eval 0 = eval v₀.1 Q := by rw [linePoly_eval, hℓ0]
+    have hq0_eq : q.eval 0 = eval v₀.val Q := by rw [linePoly_eval, hℓ0]
     rw [hdiv_eq j 0 hq_0, linePoly_eval, hℓ0, hq0_eq, ← hr_eq v₀ j, hry₀]
   · ext j
-    change (a_poly j).eval 1 / (b_poly j).eval 1 = y₁.1 j
+    change (a_poly j).eval 1 / (b_poly j).eval 1 = y₁.val j
     have hry₁ : r_map v₁ = y₁ := congrFun hri y₁
-    have hq1_eq : q.eval 1 = eval v₁.1 Q := by rw [linePoly_eval, hℓ1]
+    have hq1_eq : q.eval 1 = eval v₁.val Q := by rw [linePoly_eval, hℓ1]
     rw [hdiv_eq j 1 hq_1, linePoly_eval, hℓ1, hq1_eq, ← hr_eq v₁ j, hry₁]
 
 /-- **Compact retract rational varieties are rationally connected**: every compact retract rational
@@ -1361,7 +1370,7 @@ theorem IsRetractRational.pathConnectedSpace_of_isCompact
   have hUne : U.Nonempty := hU_dense.nonempty_iff.mpr hYne
   obtain ⟨u₀, hu₀U⟩ := hUne
   let base : Y := ⟨u₀, hU.subset hu₀U⟩
-  have hjoined_U : ∀ u : U, Joined base ⟨u.1, hU.subset u.2⟩ := fun u ↦ by
+  have hjoined_U : ∀ u : U, Joined base ⟨u.val, hU.subset u.property⟩ := fun u ↦ by
     obtain ⟨γ, hγ_reg, hγ0, hγ1⟩ := hcurve ⟨u₀, hu₀U⟩ u
     let c : C(ℝ, Y) := ⟨fun t ↦ γ ⟨fun _ ↦ t, Set.mem_univ _⟩,
       hγ_reg.continuous.comp ((continuous_pi fun _ ↦ continuous_id).subtype_mk _)⟩
@@ -1372,8 +1381,8 @@ theorem IsRetractRational.pathConnectedSpace_of_isCompact
       change γ ⟨fun _ ↦ 0, Set.mem_univ _⟩ = base
       rw [h0_eq, hγ0]
     exact ⟨{
-      toFun := fun t : unitInterval ↦ c t.1
-      continuous_toFun := c.continuous.comp continuous_subtype_val
+      toFun := fun t : unitInterval ↦ c t.val
+      continuous_toFun := c.continuous.comp continuous_subtypeVal
       source' := hc0
       target' := hγ1 }⟩
   have hdense : Dense (Subtype.val ⁻¹' U : Set Y) :=
@@ -1389,8 +1398,8 @@ theorem IsRetractRational.pathConnectedSpace_of_isCompact
     obtain ⟨z, hzW, hzU⟩ := dense_iff_inter_open.mp hdense W hW_open ⟨y, hyW⟩
     have hj_zy : Joined z y := by
       obtain ⟨p⟩ := PathConnectedSpace.joined (⟨z, hzW⟩ : W) ⟨y, hyW⟩
-      exact ⟨p.map continuous_subtype_val⟩
-    exact (hjoined_U ⟨z.1, hzU⟩).trans hj_zy
+      exact ⟨p.map continuous_subtypeVal⟩
+    exact (hjoined_U ⟨z.val, hzU⟩).trans hj_zy
   exact { nonempty := ⟨base⟩, joined := fun y₁ y₂ ↦ (hjoined_all y₁).symm.trans (hjoined_all y₂) }
 
 /-- Every nonempty compact nonsingular retract rational real affine variety is Euclidean
@@ -1423,7 +1432,7 @@ end
 namespace PaperLib.Geometry.RetractRational
 
 open Filter Set Topology
-open MvPolynomial
+open _root_.MvPolynomial
 
 /-- **Conditional curve approximation into compact nonsingular retract rational targets**
 (compact-open closure form): assuming `KucharzCurveApproximationConjecture`, every continuous map
@@ -1441,7 +1450,7 @@ public theorem kucharz_mem_closure_regularMap_retractRational_of_isCompact_of_co
   · refine subset_closure ?_
     exact isRegularMap_iff.mpr fun j ↦
       isRegularFunction_iff_exists_eval_div.mpr
-        ⟨0, 1, fun x ↦ False.elim (f x).2, fun x ↦ False.elim (f x).2⟩
+        ⟨0, 1, fun x ↦ False.elim (f x).property, fun x ↦ False.elim (f x).property⟩
   · exact kucharz_mem_closure_regularMap_of_conjecture hKuch hX hXcomp hXns hXdim
       (hY.isRationallyConnected_of_isCompact hYcomp) (hY.isZariskiIrreducible hYne) hYns f
 

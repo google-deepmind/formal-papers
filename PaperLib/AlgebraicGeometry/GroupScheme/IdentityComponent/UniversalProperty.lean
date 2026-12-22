@@ -70,7 +70,7 @@ theorem identityComponentOpenSubgroup_def (G : Grp (Over (Spec (.of K))))
 @[simp, grind =]
 theorem coe_identityComponentOpenSubgroup (G : Grp (Over (Spec (.of K))))
     [LocallyConnectedSpace G.X.left] :
-    (identityComponentOpenSubgroup G).1 = Subobject.mk (identityComponentι G) := by
+    (identityComponentOpenSubgroup G).val = Subobject.mk (identityComponentι G) := by
   rw [identityComponentOpenSubgroup_def, OpenSubgroupScheme.coe_mk]
 
 /-- The identity component `G⁰` packaged as a closed subgroup scheme of `G`. -/
@@ -150,9 +150,9 @@ theorem identityComponentOpenSubgroup_le {G : Grp (Over (Spec (.of K)))}
     [LocallyConnectedSpace G.X.left] (P : OpenSubgroupScheme G) :
     identityComponentOpenSubgroup G ≤ P := by
   refine Subtype.coe_le_coe.1 ?_
-  rw [coe_identityComponentOpenSubgroup, ← Subobject.mk_arrow P.1]
-  exact Subobject.mk_le_mk_of_comm (identityComponentLift P.1.arrow)
-    (identityComponentLift_comp P.1.arrow)
+  rw [coe_identityComponentOpenSubgroup, ← Subobject.mk_arrow P.val]
+  exact Subobject.mk_le_mk_of_comm (identityComponentLift P.val.arrow)
+    (identityComponentLift_comp P.val.arrow)
 
 /-- `identityComponentOpenSubgroup G` is the bottom element of `OpenSubgroupScheme G`. -/
 noncomputable instance instOrderBotOpenSubgroupScheme (G : Grp (Over (Spec (.of K))))

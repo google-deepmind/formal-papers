@@ -65,6 +65,12 @@ for continuous Brownian local martingales over `PaperLib.Probability.StochasticC
   `ProbabilityTheory.map_cond_vec_localItoIntegral_eq_bind_multivariateGaussian`,
   `ProbabilityTheory.map_vec_localItoIntegral_eq_bind_multivariateGaussian`
 * `ProbabilityTheory.exists_vec_localItoIntegral_enlarged_gaussian_witness`
+
+## References
+
+* David Nualart, Bhargobjyoti Saikia, *Error Distribution Of The Euler Approximation Scheme For
+  Stochastic Volterra Integral Equations*, arXiv:2203.02460 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -105,15 +111,15 @@ theorem enlarge_sup_left (hW : IsFilteredPreBrownianReal ℱ W P)
     indep_of_indep_of_le_right hInd.symm hsup_le
   exact (Indep.sup_left h1 h2 (ℱ.le s) hmG (hm_le_t.trans (ℱ.le t))).symm
 
-/-- Enlarging a Brownian filtration `ℱ` by an entire independent filtration `𝒢` via `ℱ.join₂ 𝒢`
+/-- Enlarging a Brownian filtration `ℱ` by an entire independent filtration `𝒢` via `ℱ ⊔ 𝒢`
 preserves `IsFilteredPreBrownianReal`. -/
 theorem enlarge_join₂_left (hW : IsFilteredPreBrownianReal ℱ W P)
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, 𝒢 s) P) :
-    IsFilteredPreBrownianReal (ℱ.join₂ 𝒢) W P := by
+    IsFilteredPreBrownianReal (ℱ ⊔ 𝒢) W P := by
   have hmG : ⨆ s, 𝒢 s ≤ mΩ := iSup_le 𝒢.le
   have hsup := hW.enlarge_sup_left hmG hInd
   refine ⟨hW.toIsPreBrownianReal,
-    fun t ↦ (hW.adapted t).mono (ℱ.le_join₂_left 𝒢 t) le_rfl, fun s t hst ↦ ?_⟩
+    fun t ↦ (hW.adapted t).mono (le_sup_left (a := ℱ) (b := 𝒢) t) le_rfl, fun s t hst ↦ ?_⟩
   refine indep_of_indep_of_le_right (hsup.indep_sub hst) ?_
   exact sup_le_sup_left (le_iSup (fun u ↦ 𝒢 u) s) (ℱ s)
 
@@ -347,8 +353,8 @@ private lemma itoCovariation_finset_sum_left_vec {ι Ω : Type*} {mΩ : Measurab
   have hprod : ∀ᵐ ω ∂P, ∀ i ∈ s, ∀ t : ℝ≥0,
       IntegrableOn (fun u ↦ H i u ω * K u ω) (Set.Ioc 0 t) nnvolume := by
     have hall : ∀ᵐ ω ∂P, ∀ i : s, ∀ t : ℝ≥0,
-        IntegrableOn (fun u ↦ H i.1 u ω * K u ω) (Set.Ioc 0 t) nnvolume :=
-      ae_all_iff.mpr fun i ↦ (hH i.1 i.2).ae_integrableOn_mul hK
+        IntegrableOn (fun u ↦ H i.val u ω * K u ω) (Set.Ioc 0 t) nnvolume :=
+      ae_all_iff.mpr fun i ↦ (hH i.val i.property).ae_integrableOn_mul hK
     exact hall.mono fun ω hω i hi t ↦ hω ⟨i, hi⟩ t
   refine hprod.mono fun ω hω t ↦ ?_
   simp only [itoCovariation_apply, Finset.sum_mul]
@@ -1069,7 +1075,7 @@ theorem exists_vec_localItoIntegral_enlarged_gaussian_witness :
       atTop (fun ω ↦ WithLp.toLp 2 fun i ↦ hB.localItoIntegral (H i) 1 ω) (ℱ 1) P :=
     tendstoStably_iff.mpr ⟨ℱ.le 1, fun _ ↦ hX_meas.aemeasurable, hX_meas.aemeasurable,
       fun _ _ _ ↦ tendsto_const_nhds⟩
-  let γ₁ : C(unitInterval, ℝ) := ⟨fun u : unitInterval ↦ (u : ℝ), continuous_subtype_val⟩
+  let γ₁ : C(unitInterval, ℝ) := ⟨fun u : unitInterval ↦ (u : ℝ), continuous_subtypeVal⟩
   let ω₀ : Ω := (0, 0)
   let ω₁ : Ω := (fun _ : ℕ ↦ γ₁, 0)
   have hW0 : W 1 ω₀ = 0 := by

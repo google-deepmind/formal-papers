@@ -7,11 +7,11 @@ module
 public import PaperLib.Analysis.Convex.FenchelRockafellar
 public import PaperLib.Analysis.Convex.RelativeInteriorSeparation
 public import TauCeti.Analysis.Convex.Conjugate
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
@@ -40,6 +40,11 @@ subdifferential chain and sum rules, and exactness of `(f + g)⋆ = f⋆ □ g�
   chain and sum rules under relative-interior qualification.
 * `ConvexAnalysis.fenchelConjugate_add_eq_infimalConv_of_relativeInterior`: exact conjugate
   infimal convolution `(f + g)⋆ = f⋆ □ g⋆` with attainment wherever `(f + g)⋆ y ≠ ⊤`.
+
+## References
+
+* Matthew S. Scott, *Bilateral facial reduction: qualification-free subdifferential calculus and
+  exact duality*, arXiv:2510.12244 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,12 +145,12 @@ private lemma mem_intrinsicInterior_realEpigraph_of_lt {h : H → EReal}
     rw [mem_intrinsicInterior] at hw
     obtain ⟨wA, hwA, hw_eq⟩ := hw
     let e : AD ≃ₜ VD :=
-      { toFun := fun p ↦ ⟨p.1 - w, (hmemVD (p.1 - w)).2 (by simp [p.2])⟩
-        invFun := fun v ↦ ⟨(v : H) + w, (hmemVD (v : H)).1 v.2⟩
+      { toFun := fun p ↦ ⟨p.val - w, (hmemVD (p.val - w)).2 (by simp [p.property])⟩
+        invFun := fun v ↦ ⟨(v : H) + w, (hmemVD (v : H)).1 v.property⟩
         left_inv := fun p ↦ by ext; simp
         right_inv := fun v ↦ by ext; simp
-        continuous_toFun := Continuous.subtype_mk (continuous_subtype_val.sub continuous_const) _
-        continuous_invFun := Continuous.subtype_mk (continuous_subtype_val.add continuous_const) _ }
+        continuous_toFun := Continuous.subtype_mk (continuous_subtypeVal.sub continuous_const) _
+        continuous_invFun := Continuous.subtype_mk (continuous_subtypeVal.add continuous_const) _ }
     have hpre : φD ⁻¹' D = e.symm ⁻¹' (((↑) : AD → H) ⁻¹' D) := by
       ext v; rfl
     have he0 : e wA = 0 := by ext; simp [e, hw_eq]
@@ -206,11 +211,11 @@ private lemma mem_intrinsicInterior_realEpigraph_of_lt {h : H → EReal}
       exact EReal.coe_ne_top t (top_le_iff.mp hzt)
     exact (hspan_le hp).1
   let ψ : AE → VD × ℝ := fun p ↦
-    (⟨p.1.1 - w, (hmemVD (p.1.1 - w)).2 (by simpa using hAE_sub p.1 p.2)⟩, p.1.2)
+    (⟨p.val.1 - w, (hmemVD (p.val.1 - w)).2 (by simpa using hAE_sub p.val p.property)⟩, p.val.2)
   have hψ_cont : Continuous ψ :=
     Continuous.prodMk
-      (Continuous.subtype_mk ((continuous_fst.comp continuous_subtype_val).sub continuous_const) _)
-      (continuous_snd.comp continuous_subtype_val)
+      (Continuous.subtype_mk ((continuous_fst.comp continuous_subtypeVal).sub continuous_const) _)
+      (continuous_snd.comp continuous_subtypeVal)
   let N : Set AE := ψ ⁻¹' (U0 ×ˢ Ioi rmid)
   have hN_open : IsOpen N := (hU0_open.prod isOpen_Ioi).preimage hψ_cont
   have hw_N : (⟨(w, r), subset_affineSpan ℝ (realEpigraph h) hw_ep⟩ : AE) ∈ N := by
@@ -225,11 +230,11 @@ private lemma mem_intrinsicInterior_realEpigraph_of_lt {h : H → EReal}
     intro p hp
     obtain ⟨hp1, hp2⟩ := hp
     obtain ⟨hlt, huv⟩ := hU0_prop (ψ p).1 hp1
-    have hp1_eq : φD (ψ p).1 = p.1.1 := by simp [φD, ψ]
-    have hpD : p.1.1 ∈ D := by rw [← hp1_eq]; exact interior_subset (s := φD ⁻¹' D) huv
-    change h p.1.1 ≤ (p.1.2 : EReal)
-    rw [← EReal.coe_toReal hpD (hh_bot p.1.1), EReal.coe_le_coe_iff, ← hp1_eq]
-    have ht_gt : rmid < p.1.2 := hp2
+    have hp1_eq : φD (ψ p).1 = p.val.1 := by simp [φD, ψ]
+    have hpD : p.val.1 ∈ D := by rw [← hp1_eq]; exact interior_subset (s := φD ⁻¹' D) huv
+    change h p.val.1 ≤ (p.val.2 : EReal)
+    rw [← EReal.coe_toReal hpD (hh_bot p.val.1), EReal.coe_le_coe_iff, ← hp1_eq]
+    have ht_gt : rmid < p.val.2 := hp2
     linarith
   rw [mem_intrinsicInterior]
   exact ⟨⟨(w, r), subset_affineSpan ℝ (realEpigraph h) hw_ep⟩,
@@ -298,18 +303,18 @@ private lemma image_add_intrinsicInterior (shift : G) (S : Set G) :
   have hinv_mem : ∀ q : affineSpan ℝ ((fun z : G ↦ shift + z) '' S),
       -shift + (q : G) ∈ affineSpan ℝ S := by
     intro q
-    have hq : (q : G) ∈ (affineSpan ℝ S).map t.toAffineMap := ht_span ▸ q.2
+    have hq : (q : G) ∈ (affineSpan ℝ S).map t.toAffineMap := ht_span ▸ q.property
     obtain ⟨p, hp, hpq⟩ := hq
     have hpq' : shift + p = (q : G) := by simpa [t, vadd_eq_add] using hpq
     rw [← hpq']
     simpa using hp
   let hAff : affineSpan ℝ S ≃ₜ affineSpan ℝ ((fun z : G ↦ shift + z) '' S) :=
-    { toFun := fun p ↦ ⟨shift + p.1, ht_span ▸ ⟨p.1, p.2, vadd_eq_add shift p.1⟩⟩
-      invFun := fun q ↦ ⟨-shift + q.1, hinv_mem q⟩
+    { toFun := fun p ↦ ⟨shift + p.val, ht_span ▸ ⟨p.val, p.property, vadd_eq_add shift p.val⟩⟩
+      invFun := fun q ↦ ⟨-shift + q.val, hinv_mem q⟩
       left_inv := fun p ↦ by ext; simp
       right_inv := fun q ↦ by ext; simp
-      continuous_toFun := Continuous.subtype_mk (continuous_const.add continuous_subtype_val) _
-      continuous_invFun := Continuous.subtype_mk (continuous_const.add continuous_subtype_val) _ }
+      continuous_toFun := Continuous.subtype_mk (continuous_const.add continuous_subtypeVal) _
+      continuous_invFun := Continuous.subtype_mk (continuous_const.add continuous_subtypeVal) _ }
   have hpre : ((↑) : affineSpan ℝ ((fun z : G ↦ shift + z) '' S) → G) ⁻¹'
       ((fun z : G ↦ shift + z) '' S) = hAff.symm ⁻¹' (((↑) : affineSpan ℝ S → G) ⁻¹' S) := by
     ext q

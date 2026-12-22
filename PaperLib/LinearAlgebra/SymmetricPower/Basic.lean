@@ -53,6 +53,12 @@ on `Mathlib.LinearAlgebra.TensorPower.Symmetric`, `TauCeti.LinearAlgebra.Symmetr
   `SymmetricPower.quotientKerMapEquiv`, `SymmetricPower.consMulTensor`,
   `SymmetricPower.exact_consMulTensor_map`: Bourbaki's right-exact presentation of symmetric
   tensor powers.
+
+## References
+
+* Siarhei Finski, *Geometry at the infinity of the space of positive metrics: test
+  configurations, geodesic rays and chordal distances*, arXiv:2305.15300 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,9 +212,9 @@ theorem eq_lift_iff (f : MultilinearMap (RingHom.id R) (fun _ : ι ↦ M) N)
 `R`-linear maps `Sym[R] ι M →ₗ[R] N`. -/
 noncomputable def liftLinearEquiv :
     MultilinearMap.symmetricSubmodule R ι M N ≃ₗ[R] (Sym[R] ι M →ₗ[R] N) where
-  toFun f := lift f.1 fun e ↦ MultilinearMap.mem_symmetricSubmodule.mp f.2 e
+  toFun f := lift f.val fun e ↦ MultilinearMap.mem_symmetricSubmodule.mp f.property e
   invFun g := ⟨g.compMultilinearMap (tprod R), isSymmetric_compMultilinearMap_tprod g⟩
-  left_inv f := Subtype.ext <| compMultilinearMap_lift_tprod f.1 _
+  left_inv f := Subtype.ext <| compMultilinearMap_lift_tprod f.val _
   right_inv g := lift_compMultilinearMap_tprod g _
   map_add' _ _ := SymmetricPower.ext fun _ ↦ by simp
   map_smul' _ _ := SymmetricPower.ext fun _ ↦ by simp
@@ -217,13 +223,15 @@ noncomputable def liftLinearEquiv :
 `SymmetricPower.lift`. -/
 @[grind =]
 theorem liftLinearEquiv_apply (f : MultilinearMap.symmetricSubmodule R ι M N) :
-    liftLinearEquiv f = lift f.1 (fun e ↦ MultilinearMap.mem_symmetricSubmodule.mp f.2 e) := rfl
+    liftLinearEquiv f = lift f.val (fun e ↦
+      MultilinearMap.mem_symmetricSubmodule.mp f.property e) :=
+      rfl
 
 /-- Evaluating `SymmetricPower.liftLinearEquiv f` on a pure symmetric tensor yields `f.1 m`. -/
 @[simp, grind =]
 theorem liftLinearEquiv_apply_tprod (f : MultilinearMap.symmetricSubmodule R ι M N) (m : ι → M) :
-    liftLinearEquiv f (⨂ₛ[R] i, m i) = f.1 m :=
-  lift_tprod f.1 _ m
+    liftLinearEquiv f (⨂ₛ[R] i, m i) = f.val m :=
+  lift_tprod f.val _ m
 
 /-- Underlying multilinear map of `SymmetricPower.liftLinearEquiv.symm g`. -/
 @[simp, grind =]
@@ -323,7 +331,7 @@ theorem reindex_eq_reindex {ι ι' : Type u} (e₁ e₂ : ι ≃ ι') :
     reindex R M e₁ = reindex R M e₂ := by
   apply LinearEquiv.toLinearMap_injective
   ext m
-  simp only [LinearEquiv.coe_coe, reindex_tprod]
+  simp only [LinearEquiv.coe_toLinearMap, reindex_tprod]
   let τ : Equiv.Perm ι' := e₂.symm.trans e₁
   have hτ : (fun i' : ι' ↦ m (e₂.symm i')) = fun i' : ι' ↦ m (e₁.symm (τ i')) := by
     funext i'; simp [τ]

@@ -14,6 +14,11 @@ import TauCeti.Analysis.ODE.InitialCondition
 Two-sided flows on `[-T, T]`, semigroup and diffeomorphic inversion laws, `C¹` pullback and
 Lie-derivative pushforward, continuous-time and discretized backup barriers, backward-reachable
 sets, and uniform CBF certification and safety-filter feasibility for smoothed backup CBFs.
+
+## References
+
+* Anil Alan, Bart De Schutter, *Uniform Feasibility For Smoothed Backup Control Barrier
+  Functions*, arXiv:2511.13499 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

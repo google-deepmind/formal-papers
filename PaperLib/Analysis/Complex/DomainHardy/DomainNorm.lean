@@ -54,6 +54,11 @@ space predicate `Complex.InDomainHardySpace` on planar domains under standard Le
   `Complex.not_inDomainHardySpace_slitPlane_half`, `Complex.koebeFun_image_eq`: exact Hardy
   exponent threshold $p < \pi / \alpha$ on angular sectors, slit-plane sharpness at $p = 1 / 2$,
   and explicit slit-plane image of the Koebe function.
+
+## References
+
+* Greg Markowsky, Clayton McDonald, *Complex analytic proofs of two probabilistic theorems*,
+  arXiv:2511.03872 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,9 +78,9 @@ private lemma hardyNormPow_congr_ball {p : ℝ} {f g : ℂ → ℂ}
     (h : EqOn f g (ball (0 : ℂ) 1)) : hardyNormPow p f = hardyNormPow p g := by
   rw [hardyNormPow_def, hardyNormPow_def]
   refine iSup_congr fun r ↦ setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
-  have hmem : circleMap 0 r.1 θ ∈ ball (0 : ℂ) 1 := by
-    rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]
-    exact r.2.2
+  have hmem : circleMap 0 r.val θ ∈ ball (0 : ℂ) 1 := by
+    rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]
+    exact r.property.2
   rw [h hmem]
 
 /-- **Rotational invariance of `Complex.hardyNormPow`**: precomposing any function `f : ℂ → ℂ`
@@ -101,14 +106,14 @@ theorem hardyNormPow_comp_rotation {p : ℝ} {f : ℂ → ℂ} {u : ℂ} (hu : �
     rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   rw [hardyNormPow_def, hardyNormPow_def]
   refine iSup_congr fun r ↦ ?_
-  let g : ℝ → ℝ≥0∞ := fun θ ↦ ‖f (circleMap 0 r.1 θ)‖ₑ ^ p
+  let g : ℝ → ℝ≥0∞ := fun θ ↦ ‖f (circleMap 0 r.val θ)‖ₑ ^ p
   have hg_per : ∀ θ : ℝ, g (θ + 2 * π) = g θ := fun θ ↦ by
     dsimp [g]; rw [periodic_circleMap]
-  have hcm : ∀ θ : ℝ, u * circleMap 0 r.1 θ = circleMap 0 r.1 (θ + α) := fun θ ↦ by
+  have hcm : ∀ θ : ℝ, u * circleMap 0 r.val θ = circleMap 0 r.val (θ + α) := fun θ ↦ by
     rw [circleMap, circleMap, zero_add, zero_add, ← hu_exp, Complex.ofReal_add, add_mul,
       Complex.exp_add]
     ring
-  have hrew : (∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (u * circleMap 0 r.1 θ)‖ₑ ^ p) =
+  have hrew : (∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (u * circleMap 0 r.val θ)‖ₑ ^ p) =
       ∫⁻ θ in Ioc (0 : ℝ) (2 * π), g (θ + α) :=
     setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ by dsimp [g]; rw [hcm]
   rw [hrew]
@@ -244,7 +249,7 @@ private lemma circleAverage_norm_rpow_comp_mapsTo_ball_le {f Φ : ℂ → ℂ} {
       have hdim_le : ENNReal.ofReal (2 * π) * diskIntegralMeanPow f p R ≤ hardyNormPow p f := by
         rw [two_pi_mul_diskIntegralMeanPow, hardyNormPow_def]
         exact le_iSup (fun x : Ioo (0 : ℝ) 1 ↦
-          ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (circleMap 0 x.1 θ)‖ₑ ^ p) ⟨R, ⟨hR_pos, hR.2⟩⟩
+          ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (circleMap 0 x.val θ)‖ₑ ^ p) ⟨R, ⟨hR_pos, hR.2⟩⟩
       have htoReal := ENNReal.toReal_mono hf.hardyNormPow_lt_top.ne hdim_le
       rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal Real.two_pi_pos.le, hdim,
         ENNReal.toReal_ofReal hint_nn] at htoReal
@@ -304,21 +309,23 @@ theorem hardyNormPow_comp_unitDiscAutomorphism_le {f : ℂ → ℂ} {p : ℝ} (h
   have hΦ0 : ‖Φ 0‖ ≤ ‖a‖ := by simp [Φ, hu]
   rw [hardyNormPow_def]
   refine iSup_le fun r ↦ ?_
-  have havg := circleAverage_norm_rpow_comp_mapsTo_ball_le hp hf_diff hf hΦ_diff hΦ_maps hΦ0 ha r.2
-  have hcont : Continuous (fun θ : ℝ ↦ ‖f (Φ (circleMap 0 r.1 θ))‖ ^ p) := by
-    have hmem : ∀ θ : ℝ, circleMap 0 r.1 θ ∈ ball (0 : ℂ) 1 := fun θ ↦ by
-      rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]; exact r.2.2
+  have havg :=
+    circleAverage_norm_rpow_comp_mapsTo_ball_le hp hf_diff hf hΦ_diff hΦ_maps hΦ0 ha r.property
+  have hcont : Continuous (fun θ : ℝ ↦ ‖f (Φ (circleMap 0 r.val θ))‖ ^ p) := by
+    have hmem : ∀ θ : ℝ, circleMap 0 r.val θ ∈ ball (0 : ℂ) 1 := fun θ ↦ by
+      rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]; exact r.property.2
     exact ((hf_diff.continuousOn.comp hΦ_diff.continuousOn hΦ_maps).comp_continuous
-      (continuous_circleMap 0 r.1) hmem).norm.rpow_const fun _ ↦ Or.inr hp.le
-  have hint : IntegrableOn (fun θ : ℝ ↦ ‖f (Φ (circleMap 0 r.1 θ))‖ ^ p) (Ioc 0 (2 * π)) volume :=
+      (continuous_circleMap 0 r.val) hmem).norm.rpow_const fun _ ↦ Or.inr hp.le
+  have hint :
+      IntegrableOn (fun θ : ℝ ↦ ‖f (Φ (circleMap 0 r.val θ))‖ ^ p) (Ioc 0 (2 * π)) volume :=
     (hcont.continuousOn.integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
   rw [Real.circleAverage_def, smul_eq_mul, inv_mul_le_iff₀ Real.two_pi_pos] at havg
   have hcancel : 2 * π * (((1 + ‖a‖) / (1 - ‖a‖)) * ((2 * π)⁻¹ * (hardyNormPow p f).toReal)) =
       ((1 + ‖a‖) / (1 - ‖a‖)) * (hardyNormPow p f).toReal := by
     field_simp [Real.two_pi_pos.ne']
   rw [hcancel] at havg
-  have hlint : ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (Φ (circleMap 0 r.1 θ))‖ₑ ^ p =
-      ENNReal.ofReal (∫ θ in (0 : ℝ)..(2 * π), ‖f (Φ (circleMap 0 r.1 θ))‖ ^ p) := by
+  have hlint : ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖f (Φ (circleMap 0 r.val θ))‖ₑ ^ p =
+      ENNReal.ofReal (∫ θ in (0 : ℝ)..(2 * π), ‖f (Φ (circleMap 0 r.val θ))‖ ^ p) := by
     rw [intervalIntegral.integral_of_le Real.two_pi_pos.le,
       ofReal_integral_eq_lintegral_ofReal hint
         (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p)]

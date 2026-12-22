@@ -46,6 +46,11 @@ density (`ProjectiveRep.toAlgHom_surjective`), and domain-authentic `[Nontrivial
 * `ProjectiveRep.kleinFirstSubgroup`, `ProjectiveRep.kleinTrivSubgroupRep`,
   `ProjectiveRep.exists_nontrivial_indProjectiveRep_kleinFour`,
   `ProjectiveRep.exists_nontrivial_conjProjectiveRep_sharpness`.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,13 +202,13 @@ variable {k G V : Type*} [CommSemiring k] [Group G] {H : Subgroup G} [H.Normal]
 /-- **Conjugate projective lift** of `ρ : H → V ≃ₗ[k] V` by `g : G` for a normal subgroup
 `H ≤ G`, sending `x : H` to `conjProjectiveScalar α g x • ρ ⟨g⁻¹ * x * g, _⟩`. -/
 def conjProjectiveRep (α : G → G → kˣ) (ρ : H → V ≃ₗ[k] V) (g : G) (x : H) : V ≃ₗ[k] V :=
-  (ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩).trans
+  (ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩).trans
     (LinearEquiv.smulOfUnit (conjProjectiveScalar α g x))
 
 /-- Definitional unfolding of `ProjectiveRep.conjProjectiveRep`. -/
 theorem conjProjectiveRep_def (α : G → G → kˣ) (ρ : H → V ≃ₗ[k] V) (g : G) (x : H) :
     conjProjectiveRep α ρ g x =
-      (ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩).trans
+      (ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩).trans
         (LinearEquiv.smulOfUnit (conjProjectiveScalar α g x)) := (rfl)
 
 /-- Pointwise evaluation of `conjProjectiveRep α ρ g x` on `v : V`. -/
@@ -211,14 +216,15 @@ theorem conjProjectiveRep_def (α : G → G → kˣ) (ρ : H → V ≃ₗ[k] V) 
 theorem conjProjectiveRep_apply (α : G → G → kˣ) (ρ : H → V ≃ₗ[k] V) (g : G) (x : H) (v : V) :
     conjProjectiveRep α ρ g x v =
       (conjProjectiveScalar α g x : k) •
-        ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩ v := (rfl)
+        ρ ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩ v := (rfl)
 
 /-- Conjugating `ρ` by `1 : G` returns `ρ` when `α` is a normalized factor set. -/
 @[simp]
 theorem conjProjectiveRep_one {α : G → G → kˣ} [IsFactorSet α] (ρ : H → V ≃ₗ[k] V) :
     conjProjectiveRep α ρ 1 = ρ := by
   funext x; ext v
-  have hx : (⟨1⁻¹ * (x : G) * 1, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 1⟩ : H) = x :=
+  have hx : (⟨1⁻¹ * (x : G) * 1, Subgroup.Normal.conj_mem' inferInstance x.val x.property 1⟩ : H)
+      = x :=
     Subtype.ext (by simp)
   rw [conjProjectiveRep_apply, conjProjectiveScalar_one_left, hx, Units.val_one, one_smul]
 
@@ -232,16 +238,16 @@ theorem isProjectiveRep_conjProjectiveRep {α : G → G → kˣ} [IsFactorSet α
   isFactorSet := hρ.isFactorSet
   map_one := LinearEquiv.ext fun v ↦ by
     have h1 : (⟨g⁻¹ * ((1 : H) : G) * g,
-        Subgroup.Normal.conj_mem' inferInstance (1 : H).1 (1 : H).2 g⟩ : H) = 1 :=
+        Subgroup.Normal.conj_mem' inferInstance (1 : H).val (1 : H).property g⟩ : H) = 1 :=
       Subtype.ext (by simp)
     have h1s : conjProjectiveScalar α g ((1 : H) : G) = 1 := conjProjectiveScalar_one_right g
     rw [conjProjectiveRep_apply, h1s, Units.val_one, one_smul,
       congrArg (fun z : H ↦ ρ z v) h1, hρ.map_one]
   mul_apply x y v := by
-    let x' : H := ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩
-    let y' : H := ⟨g⁻¹ * (y : G) * g, Subgroup.Normal.conj_mem' inferInstance y.1 y.2 g⟩
+    let x' : H := ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩
+    let y' : H := ⟨g⁻¹ * (y : G) * g, Subgroup.Normal.conj_mem' inferInstance y.val y.property g⟩
     let xy' : H :=
-      ⟨g⁻¹ * ((x * y : H) : G) * g, Subgroup.Normal.conj_mem' inferInstance _ (x * y).2 g⟩
+      ⟨g⁻¹ * ((x * y : H) : G) * g, Subgroup.Normal.conj_mem' inferInstance _ (x * y).property g⟩
     have hxy : x' * y' = xy' := Subtype.ext (by simp [x', y', xy']; group)
     change (conjProjectiveScalar α g x : k) • ρ x' ((conjProjectiveScalar α g y : k) • ρ y' v) =
       (α x y : k) • ((conjProjectiveScalar α g (x * y) : k) • ρ xy' v)
@@ -258,7 +264,7 @@ def conjProjectiveRepLinearEquivOfMem {α : G → G → kˣ} {ρ : H → V ≃�
   toLinearEquiv := ρ ⟨g, hg⟩
   map_apply' x v := by
     let g₀ : H := ⟨g, hg⟩
-    let x' : H := ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.1 x.2 g⟩
+    let x' : H := ⟨g⁻¹ * (x : G) * g, Subgroup.Normal.conj_mem' inferInstance x.val x.property g⟩
     have hx' : g₀ * x' = x * g₀ := Subtype.ext (by simp [g₀, x']; group)
     have hcoc := hρ.isFactorSet.cocycle x g₀ g₀⁻¹
     rw [mul_inv_cancel g₀, hρ.isFactorSet.one_right x, mul_one] at hcoc
@@ -295,8 +301,8 @@ theorem isProjectiveSubmodule_conjProjectiveRep_iff (α : G → G → kˣ) (ρ :
     IsProjectiveSubmodule (conjProjectiveRep α ρ g) W ↔ IsProjectiveSubmodule ρ W := by
   simp only [isProjectiveSubmodule_iff, conjProjectiveRep_apply]
   refine ⟨fun h y w hw ↦ ?_, fun h x w hw ↦ W.smul_mem _ (h _ w hw)⟩
-  let x : H := ⟨g * (y : G) * g⁻¹, ‹H.Normal›.conj_mem y.1 y.2 g⟩
-  have hx : (⟨g⁻¹ * (x : G) * g, ‹H.Normal›.conj_mem' x.1 x.2 g⟩ : H) = y :=
+  let x : H := ⟨g * (y : G) * g⁻¹, ‹H.Normal›.conj_mem y.val y.property g⟩
+  have hx : (⟨g⁻¹ * (x : G) * g, ‹H.Normal›.conj_mem' x.val x.property g⟩ : H) = y :=
     Subtype.ext (by simp [x]; group)
   have hmem := h x w hw; rw [hx] at hmem
   simpa [smul_smul, ← Units.val_mul] using
@@ -342,39 +348,39 @@ theorem quotientGroup_mk_quotientSectionOne (H : Subgroup G) (q : G ⧸ H) :
 
 /-- Left-coset section `G ⧸ H → G` extracted from a bijection `T ≃ G ⧸ H` on `T : Set G`. -/
 noncomputable def transversalSection {H : Subgroup G} (T : Set G)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) (q : G ⧸ H) : G :=
-  ((Equiv.ofBijective _ hbij).symm q).1
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) (q : G ⧸ H) : G :=
+  ((Equiv.ofBijective _ hbij).symm q).val
 
 /-- `transversalSection T hbij` is a right inverse to `QuotientGroup.mk`. -/
 @[simp]
 theorem quotientGroup_mk_transversalSection {H : Subgroup G} (T : Set G)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) (q : G ⧸ H) :
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) (q : G ⧸ H) :
     QuotientGroup.mk (s := H) (transversalSection T hbij q) = q :=
   (Equiv.ofBijective _ hbij).apply_symm_apply q
 
 /-- Every value of `transversalSection T hbij` lies in `T`. -/
 theorem mem_transversalSection {H : Subgroup G} (T : Set G)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) (q : G ⧸ H) :
-    transversalSection T hbij q ∈ T := ((Equiv.ofBijective _ hbij).symm q).2
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) (q : G ⧸ H) :
+    transversalSection T hbij q ∈ T := ((Equiv.ofBijective _ hbij).symm q).property
 
 /-- When `(1 : G) ∈ T`, `transversalSection T hbij (QuotientGroup.mk 1) = 1`. -/
 @[simp]
 theorem transversalSection_mk_one {H : Subgroup G} (T : Set G) (h1 : (1 : G) ∈ T)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) :
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) :
     transversalSection T hbij (QuotientGroup.mk (1 : G)) = 1 :=
   congrArg Subtype.val ((Equiv.ofBijective _ hbij).symm_apply_eq.mpr
-    (rfl : QuotientGroup.mk (s := H) (⟨1, h1⟩ : T).1 = QuotientGroup.mk 1))
+    (rfl : QuotientGroup.mk (s := H) (⟨1, h1⟩ : T).val = QuotientGroup.mk 1))
 
 /-- When `H` is normal and `(1 : G) ∈ T`, `transversalSection T hbij 1 = 1`. -/
 @[simp]
 theorem transversalSection_one {H : Subgroup G} [H.Normal] (T : Set G) (h1 : (1 : G) ∈ T)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) :
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) :
     transversalSection T hbij 1 = 1 := by
   rw [← QuotientGroup.mk_one]; exact transversalSection_mk_one T h1 hbij
 
 /-- When `(1 : G) ∈ T`, `transversalSection T hbij q = 1 ↔ q = QuotientGroup.mk 1`. -/
 theorem transversalSection_eq_one_iff {H : Subgroup G} {T : Set G} (h1 : (1 : G) ∈ T)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1)) (q : G ⧸ H) :
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val)) (q : G ⧸ H) :
     transversalSection T hbij q = 1 ↔ q = QuotientGroup.mk (1 : G) :=
   ⟨fun hq ↦ by rw [← quotientGroup_mk_transversalSection T hbij q, hq],
    fun hq ↦ hq ▸ transversalSection_mk_one T h1 hbij⟩
@@ -434,7 +440,7 @@ noncomputable def indProjectiveRep (s : G ⧸ H → G) (hs : ∀ q, QuotientGrou
     (Finsupp.lhom_ext' fun q ↦ LinearMap.ext fun v ↦ by simp [smul_inv_smul])
     (Finsupp.lhom_ext' fun j ↦ LinearMap.ext fun v ↦ by
       simp only [LinearMap.comp_apply, Finsupp.lsum_single, Finsupp.lsingle_apply,
-        LinearMap.id_apply, LinearEquiv.coe_coe]
+        LinearMap.id_apply, LinearEquiv.coe_toLinearMap]
       change Finsupp.single (g⁻¹ • (g • j))
           ((indFiberEquiv s hs α ρ g (g⁻¹ • (g • j))).symm (indFiberEquiv s hs α ρ g j v)) =
         Finsupp.single j v
@@ -463,7 +469,7 @@ theorem indProjectiveRep_apply_eval (s : G ⧸ H → G) (hs : ∀ q, QuotientGro
   induction x using Finsupp.induction with
   | zero => simp
   | single_add j v x _ _ ih =>
-    rw [map_add, Finsupp.coe_add, Pi.add_apply, Finsupp.coe_add, Pi.add_apply, map_add,
+    rw [map_add, FunLike.coe_add, Pi.add_apply, FunLike.coe_add, Pi.add_apply, map_add,
       smul_add, ih, indProjectiveRep_apply_single]
     congr 1
     by_cases hj : g • j = q
@@ -655,7 +661,7 @@ noncomputable def projectiveFrobeniusReciprocity {s : G ⧸ H → G}
         mem_projectiveIntertwiningSubmodule.mpr <| isProjectiveIntertwining_iff.mpr fun h v ↦ by
           simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
           rw [← indProjectiveRep_mem_single_mk_one hs hs1 (α := α) ρ h v]
-          exact isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp Φ.2)
+          exact isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp Φ.property)
             (h : G) (Finsupp.single (QuotientGroup.mk (1 : G)) v)⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
@@ -670,16 +676,17 @@ noncomputable def projectiveFrobeniusReciprocity {s : G ⧸ H → G}
             let h : H := ⟨(s (g • j))⁻¹ * g * s j, quotientSection_inv_mul_mem s hs g j⟩
             have hg : g * s j = s (g • j) * (h : G) := by simp [h]; group
             simp only [indProjectiveRep_apply_single, Finsupp.lsum_single, LinearMap.comp_apply,
-              LinearEquiv.coe_coe, map_smul]
-            rw [isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp φ.2) h v,
-              hσ.mul_apply g (s j) (φ.1 v), hσ.mul_apply (s (g • j)) (h : G) (φ.1 v), ← hg,
+              LinearEquiv.coe_toLinearMap, map_smul]
+            rw [isProjectiveIntertwining_iff.mp
+                (mem_projectiveIntertwiningSubmodule.mp φ.property) h v,
+              hσ.mul_apply g (s j) (φ.val v), hσ.mul_apply (s (g • j)) (h : G) (φ.val v), ← hg,
               smul_smul, ← Units.val_mul, indProjectiveScalar_def]
             simp [h]⟩
     left_inv Φ := Subtype.ext <| Finsupp.lhom_ext' fun q ↦ LinearMap.ext fun v ↦ by
       simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Finsupp.lsum_single,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       rw [← indProjectiveRep_section_single_mk_one hs hs1 hρ q v]
-      exact (isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp Φ.2)
+      exact (isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp Φ.property)
         (s q) (Finsupp.single (QuotientGroup.mk (1 : G)) v)).symm
     right_inv φ := Subtype.ext <| LinearMap.ext fun v ↦ by simp [hs1, hσ.map_one] }
 
@@ -721,7 +728,7 @@ theorem quotient_smul_eq_self_of_normal (h : H) (q : G ⧸ H) : (h : G) • q = 
   induction q using QuotientGroup.induction_on with
   | H g =>
     rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq]
-    simpa [mul_assoc] using Subgroup.Normal.conj_mem' inferInstance (h⁻¹).1 (h⁻¹).2 g
+    simpa [mul_assoc] using Subgroup.Normal.conj_mem' inferInstance (h⁻¹).val (h⁻¹).property g
 
 /-- **Normal restriction coordinatewise formula**: when `H` is normal,
 `(indProjectiveRep s hs α ρ h x) q = conjProjectiveRep α ρ (s q) h (x q)` for all `x` and `q`. -/
@@ -738,7 +745,8 @@ theorem indProjectiveRep_mem_normal_apply {α : G → G → kˣ} [IsFactorSet α
   have hmem : (s q)⁻¹ * (h : G) * s ((h : G)⁻¹ • q) ∈ H := by
     simpa only [smul_inv_smul] using quotientSection_inv_mul_mem s hs (h : G) ((h : G)⁻¹ • q)
   have helem : (⟨(s q)⁻¹ * (h : G) * s ((h : G)⁻¹ • q), hmem⟩ : H) =
-      ⟨(s q)⁻¹ * (h : G) * s q, Subgroup.Normal.conj_mem' inferInstance h.1 h.2 (s q)⟩ := by
+      ⟨(s q)⁻¹ * (h : G) * s q, Subgroup.Normal.conj_mem' inferInstance h.val h.property
+          (s q)⟩ := by
     ext; simp [hinv]
   rw [indProjectiveRep_apply_eval, hscal, conjProjectiveRep_apply,
     congrArg (fun z : H ↦ ρ z (x ((h : G)⁻¹ • q))) helem, hinv]
@@ -764,10 +772,11 @@ noncomputable def resIndProjectiveIntertwiningEquiv {α : G → G → kˣ} [IsFa
       (Π q : G ⧸ H, projectiveIntertwiningSubmodule ρ (conjProjectiveRep α ρ (s q))) :=
   let _ := Fintype.ofFinite (G ⧸ H)
   { toFun f q :=
-      ⟨(Finsupp.lapply q).comp (f : V →ₗ[k] ((G ⧸ H) →₀ V)),
+      ⟨(FunLike.evalLinearMap k ((G ⧸ H) →₀ V) q).comp (f : V →ₗ[k] ((G ⧸ H) →₀ V)),
         mem_projectiveIntertwiningSubmodule.mpr <| isProjectiveIntertwining_iff.mpr fun h v ↦ by
-          simp only [LinearMap.comp_apply, Finsupp.lapply_apply]
-          rw [isProjectiveIntertwining_iff.mp (mem_projectiveIntertwiningSubmodule.mp f.2) h v,
+          simp only [LinearMap.comp_apply, FunLike.evalLinearMap_apply]
+          rw [isProjectiveIntertwining_iff.mp
+              (mem_projectiveIntertwiningSubmodule.mp f.property) h v,
             indProjectiveRep_mem_normal_apply]⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
@@ -778,7 +787,7 @@ noncomputable def resIndProjectiveIntertwiningEquiv {α : G → G → kˣ} [IsFa
           refine Finsupp.ext fun q ↦ ?_
           rw [indProjectiveRep_mem_normal_apply]
           exact isProjectiveIntertwining_iff.mp
-            (mem_projectiveIntertwiningSubmodule.mp (φ q).2) h v⟩
+            (mem_projectiveIntertwiningSubmodule.mp (φ q).property) h v⟩
     left_inv f := Subtype.ext <| LinearMap.ext fun v ↦ Finsupp.ext fun q ↦ rfl
     right_inv φ := funext fun q ↦ Subtype.ext <| LinearMap.ext fun v ↦ rfl }
 
@@ -809,12 +818,12 @@ section MackeyCriterion
 private def endSubalgebraLinearEquivSubmodule {k G V : Type*} [CommSemiring k]
     [AddCommMonoid V] [Module k V] (ρ : G → V ≃ₗ[k] V) :
     projectiveIntertwiningEndSubalgebra ρ ≃ₗ[k] projectiveIntertwiningSubmodule ρ ρ where
-  toFun f := ⟨f.1, mem_projectiveIntertwiningSubmodule.mpr
-    (mem_projectiveIntertwiningEndSubalgebra.mp f.2)⟩
+  toFun f := ⟨f.val, mem_projectiveIntertwiningSubmodule.mpr
+    (mem_projectiveIntertwiningEndSubalgebra.mp f.property)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun f := ⟨f.1, mem_projectiveIntertwiningEndSubalgebra.mpr
-    (mem_projectiveIntertwiningSubmodule.mp f.2)⟩
+  invFun f := ⟨f.val, mem_projectiveIntertwiningEndSubalgebra.mpr
+    (mem_projectiveIntertwiningSubmodule.mp f.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 end MackeyCriterion
@@ -867,7 +876,7 @@ theorem isIrreducibleProjectiveRep_of_finrank_endSubalgebra_eq_one
   have hc2 : c * c = c := by
     obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
     have hv := congrArg (fun f : Module.End k V ↦ f v₀)
-      (LinearMap.ext fun v ↦ hpm _ (W.projectionOnto U hCompl v).2 : p.comp p = p)
+      (LinearMap.ext fun v ↦ hpm _ (W.projectionOnto U hCompl v).property : p.comp p = p)
     rw [hpc] at hv
     simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_smul] at hv
     exact smul_left_injective k hv₀ hv
@@ -875,7 +884,7 @@ theorem isIrreducibleProjectiveRep_of_finrank_endSubalgebra_eq_one
   · refine Or.inl ((Submodule.eq_bot_iff W).mpr fun w hw ↦ ?_)
     have hw_fix := hpm w hw; rwa [hpc, zero_smul, LinearMap.zero_apply, eq_comm] at hw_fix
   · refine Or.inr (Submodule.eq_top_iff'.mpr fun v ↦ ?_)
-    have hv_mem : p v ∈ W := (W.projectionOnto U hCompl v).2
+    have hv_mem : p v ∈ W := (W.projectionOnto U hCompl v).property
     rwa [hpc, sub_eq_zero.mp hc1, one_smul, LinearMap.id_apply] at hv_mem
 
 /-- Over an algebraically closed field `k` with `(Nat.card G : k) ≠ 0`, a finite-dimensional
@@ -965,7 +974,7 @@ for any `t ∈ T` with `t ≠ 1`. -/
 theorem isIrreducibleProjectiveRep_indProjectiveRep_transversal_iff [IsAlgClosed k]
     (hchar : (Nat.card G : k) ≠ 0) {H : Subgroup G} [H.Normal]
     (T : Set G) (h1 : (1 : G) ∈ T)
-    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.1))
+    (hbij : Function.Bijective (fun t : T ↦ QuotientGroup.mk (s := H) t.val))
     [Module.Finite k V] {α : G → G → kˣ} [IsFactorSet α]
     {ρ : H → V ≃ₗ[k] V} (hρ : IsProjectiveRep ρ (fun x y : H ↦ α x y))
     (hirr : IsIrreducibleProjectiveRep ρ) :
@@ -979,7 +988,7 @@ theorem isIrreducibleProjectiveRep_indProjectiveRep_transversal_iff [IsAlgClosed
   · let q : G ⧸ H := QuotientGroup.mk t
     have hsq : transversalSection T hbij q = t := congrArg Subtype.val
       ((Equiv.ofBijective _ hbij).symm_apply_eq.mpr
-        (rfl : QuotientGroup.mk (s := H) (⟨t, ht⟩ : T).1 = q))
+        (rfl : QuotientGroup.mk (s := H) (⟨t, ht⟩ : T).val = q))
     have hq1 : q ≠ 1 := fun hq ↦ by
       rw [← hsq, hq, transversalSection_one T h1 hbij] at ht1; exact ht1 rfl
     rw [← hsq]; exact h q hq1
@@ -1135,11 +1144,12 @@ private theorem isProjectiveRep_kleinTrivSubgroupRep (k : Type*) [CommRing k] :
       (fun x y : kleinFirstSubgroup ↦ kleinFourCocycle k x y) where
   isFactorSet :=
     have htriv : (fun x y : kleinFirstSubgroup ↦ kleinFourCocycle k x y) = 1 := by
-      funext x y; have hx : (x : KleinFour).toAdd.2 = 0 := x.2; simp [kleinFourCocycle_def, hx]
+      funext x y; have hx : (x : KleinFour).toAdd.2 = 0 :=
+          x.property; simp [kleinFourCocycle_def, hx]
     htriv ▸ inferInstance
   map_one := rfl
   mul_apply x _ v := by
-    have hx : (x : KleinFour).toAdd.2 = 0 := x.2
+    have hx : (x : KleinFour).toAdd.2 = 0 := x.property
     simp [kleinTrivSubgroupRep, kleinFourCocycle_def, hx]
 
 private theorem isIrreducibleProjectiveRep_kleinTrivSubgroupRep (k : Type*) [Field k] :
@@ -1167,7 +1177,7 @@ private theorem not_isLinearlyProjectiveEquiv_kleinTriv_conj {k : Type*} [Field 
   have he := e.map_apply x 1
   have hg_inv_x : g⁻¹ * (x : KleinFour) * g = (x : KleinFour) := by
     rw [mul_comm g⁻¹ (x : KleinFour), mul_assoc, inv_mul_cancel, mul_one]
-  have hx0 : (x : KleinFour).toAdd.2 = 0 := x.2
+  have hx0 : (x : KleinFour).toAdd.2 = 0 := x.property
   have hx1 : (x : KleinFour).toAdd.1 = 1 := rfl
   have hscal : conjProjectiveScalar (kleinFourCocycle k) g x = -1 := by
     rw [conjProjectiveScalar_eq_mul_inv, hg_inv_x,

@@ -246,13 +246,13 @@ theorem card_nondegenerate_in_proper_subspace {n r : ℕ} {S : Finset (Fin n →
     let eP : Fin P.card ≃ ↥P := P.equivFin.symm
     let eQ : Fin Q.card ≃ ↥Q := Q.equivFin.symm
     let projP : (Fin n → Kˣ) →* (Fin P.card → Kˣ) :=
-      MonoidHom.pi fun j ↦ Pi.evalMonoidHom (fun _ : Fin n ↦ Kˣ) (eP j).1
+      MonoidHom.pi fun j ↦ Pi.evalMonoidHom (fun _ : Fin n ↦ Kˣ) (eP j).val
     let projQ : (Fin n → Kˣ) →* (Fin Q.card → Kˣ) :=
-      MonoidHom.pi fun j ↦ Pi.evalMonoidHom (fun _ : Fin n ↦ Kˣ) (eQ j).1
+      MonoidHom.pi fun j ↦ Pi.evalMonoidHom (fun _ : Fin n ↦ Kˣ) (eQ j).val
     let UP := (part P).image projP
     have hUP_le : (UP.card : ℝ) ≤ B P.card := by
       refine hIH P.card hPpos hPlt (S.image projP) (Finset.card_image_le.trans hS)
-        (fun j ↦ b (eP j).1) UP ?_ ?_
+        (fun j ↦ b (eP j).val) UP ?_ ?_
       · intro u hu
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu
         have hxT : x ∈ T := (Finset.mem_filter.mp hx).1
@@ -268,7 +268,7 @@ theorem card_nondegenerate_in_proper_subspace {n r : ℕ} {S : Finset (Fin n →
       intro u hu
       let fib := (part P).filter fun x ↦ projP x = u
       obtain ⟨x₀, hx₀, hx₀u⟩ := Finset.mem_image.mp hu
-      let s_u : K := 1 - ∑ j : Fin P.card, a (eP j).1 * (u j : K)
+      let s_u : K := 1 - ∑ j : Fin P.card, a (eP j).val * (u j : K)
       have hQsum : ∀ x ∈ fib, ∑ i ∈ Q, a i * (x i : K) = s_u := by
         intro x hx
         have hxP : x ∈ part P := (Finset.mem_filter.mp hx).1
@@ -277,10 +277,10 @@ theorem card_nondegenerate_in_proper_subspace {n r : ℕ} {S : Finset (Fin n →
         have htot : (∑ i ∈ P, a i * (x i : K)) + ∑ i ∈ Q, a i * (x i : K) = 1 := by
           rw [Finset.sum_add_sum_compl P]
           exact (hTsol x hxT).sum_eq_one
-        have hPsum : (∑ i ∈ P, a i * (x i : K)) = ∑ j : Fin P.card, a (eP j).1 * (u j : K) := by
+        have hPsum : (∑ i ∈ P, a i * (x i : K)) = ∑ j : Fin P.card, a (eP j).val * (u j : K) := by
           rw [← Finset.sum_coe_sort P fun i ↦ a i * (x i : K)]
-          refine (Fintype.sum_equiv eP (fun j ↦ a (eP j).1 * (u j : K))
-            (fun i : ↥P ↦ a i.1 * (x i.1 : K)) fun j ↦ ?_).symm
+          refine (Fintype.sum_equiv eP (fun j ↦ a (eP j).val * (u j : K))
+            (fun i : ↥P ↦ a i.val * (x i.val : K)) fun j ↦ ?_).symm
           have hj := congrFun hxu j
           simp only [projP, MonoidHom.pi_apply, Pi.evalMonoidHom_apply] at hj
           rw [hj]
@@ -312,7 +312,7 @@ theorem card_nondegenerate_in_proper_subspace {n r : ℕ} {S : Finset (Fin n →
         (Finset.card_image_of_injOn hinjQ).symm
       rw [hcard_eq, ← hQcard]
       refine hIH Q.card hQpos hQlt (S.image projQ) (Finset.card_image_le.trans hS)
-        (fun j ↦ s_u⁻¹ * a (eQ j).1) (fib.image projQ) ?_ ?_
+        (fun j ↦ s_u⁻¹ * a (eQ j).val) (fib.image projQ) ?_ ?_
       · intro w hw
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hw
         have hxT : x ∈ T := (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1
@@ -325,21 +325,21 @@ theorem card_nondegenerate_in_proper_subspace {n r : ℕ} {S : Finset (Fin n →
         have hxT : x ∈ T := (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1
         rw [isNondegenerateSolution_iff]
         refine ⟨?_, fun J hJ ↦ ?_⟩
-        · have hsumQ : (∑ j : Fin Q.card, a (eQ j).1 * (projQ x j : K)) = s_u := by
+        · have hsumQ : (∑ j : Fin Q.card, a (eQ j).val * (projQ x j : K)) = s_u := by
             rw [← hQsum x hx, ← Finset.sum_coe_sort Q fun i ↦ a i * (x i : K)]
-            exact Fintype.sum_equiv eQ (fun j ↦ a (eQ j).1 * (projQ x j : K))
-              (fun i : ↥Q ↦ a i.1 * (x i.1 : K)) fun _ ↦ rfl
-          calc ∑ j : Fin Q.card, s_u⁻¹ * a (eQ j).1 * (projQ x j : K)
-              = s_u⁻¹ * ∑ j : Fin Q.card, a (eQ j).1 * (projQ x j : K) := by
+            exact Fintype.sum_equiv eQ (fun j ↦ a (eQ j).val * (projQ x j : K))
+              (fun i : ↥Q ↦ a i.val * (x i.val : K)) fun _ ↦ rfl
+          calc ∑ j : Fin Q.card, s_u⁻¹ * a (eQ j).val * (projQ x j : K)
+              = s_u⁻¹ * ∑ j : Fin Q.card, a (eQ j).val * (projQ x j : K) := by
                   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by ring
             _ = 1 := by rw [hsumQ, inv_mul_cancel₀ hsu_ne]
-        · let J' : Finset (Fin n) := J.image fun j ↦ (eQ j).1
+        · let J' : Finset (Fin n) := J.image fun j ↦ (eQ j).val
           have hJ'ne : J'.Nonempty := hJ.image _
-          have hJsum : (∑ j ∈ J, a (eQ j).1 * (projQ x j : K)) =
+          have hJsum : (∑ j ∈ J, a (eQ j).val * (projQ x j : K)) =
               ∑ i ∈ J', a i * (x i : K) := by
             rw [Finset.sum_image (fun j₁ _ j₂ _ h ↦ eQ.injective (Subtype.ext h))]
             rfl
-          have hmul : (∑ j ∈ J, s_u⁻¹ * a (eQ j).1 * (projQ x j : K)) =
+          have hmul : (∑ j ∈ J, s_u⁻¹ * a (eQ j).val * (projQ x j : K)) =
               s_u⁻¹ * ∑ i ∈ J', a i * (x i : K) := by
             rw [← hJsum, Finset.mul_sum]
             refine Finset.sum_congr rfl fun _ _ ↦ by ring

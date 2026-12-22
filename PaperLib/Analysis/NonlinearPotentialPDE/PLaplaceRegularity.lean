@@ -22,6 +22,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -62,6 +63,12 @@ boundaryless smooth Riemannian manifold `(M, g)`:
   `TauCeti.Manifold.exists_chart_contDiffOn_one_holder_grad_of_isWeakPLaplaceSolOn`,
   `TauCeti.Manifold.contMDiffAt_two_and_pLaplaceBeltrami_eq_of_isWeakPLaplaceSolOn`,
   `TauCeti.Manifold.contMDiffAt_three_and_pLaplaceBeltrami_eq_of_isWeakPLaplaceSolOn`
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -214,7 +221,7 @@ private lemma coordEquiv_finBasis {E : Type*} [NormedAddCommGroup E] [NormedSpac
   conv_lhs => rw [hj]
   rw [coordEquiv_apply_eq_repr, Module.Basis.repr_self, Finsupp.single_apply,
     show stdVec (finCongr hm k) j = if j = finCongr hm k then 1 else 0 by simp [stdVec]]
-  congr 1; exact propext (by rw [Equiv.eq_symm_apply, eq_comm])
+  congr 1; exact propext ((finCongr hm).symm_apply_eq)
 
 private lemma coordEquiv_symm_stdVec {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finrank ℝ E = m + 1) (i : Fin (m + 1)) :
@@ -360,7 +367,7 @@ private lemma mvfderiv_extChartAt_symmL_general (α : M) {x : M}
   have hxs : x ∈ (chartAt H α).source := by rwa [← extChartAt_source (I := I)]
   have hxb : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
     simpa only [TangentBundle.trivializationAt_baseSet] using hxs
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact (congrArg (fun L : TangentSpace I x →L[ℝ] E ↦
       L ((trivializationAt E (TangentSpace I) α).symmL ℝ x w))
     (TangentBundle.continuousLinearMapAt_trivializationAt hxs).symm).trans
@@ -702,7 +709,8 @@ private lemma divergence_pLaplaceVec_mgradient_eq_pLaplaceBeltrami_general
       I (M := M)).isMetricCompatible.mvfderiv_inner_eq (extend E (g x)) hg_md hg_md
     simp only [extend_apply_self] at hmc
     change mvfderiv I (fun z ↦ inner ℝ (g z) (g z)) x (g x) = _
-    rw [hmc, real_inner_comm (g x), ← two_mul, hessian_def, real_inner_comm]
+    rw [hmc, real_inner_comm _ (g x), ← two_mul,
+      I.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hdh : mvfderiv I h x (g x) =
       ((p - 2) / 2) * s x ^ ((p - 2) / 2 - 1) * mvfderiv I s x (g x) := by
     have hcomp := mvfderiv_comp_apply_of_differentiableAt hpow_d.differentiableAt hs_md (g x)

@@ -68,7 +68,7 @@ theorem eLpNorm_sum_two_le_of_bounded_overlap {ι : Type*} {n : ℕ} (s : Finset
   have hnorm_sq : ∀ g : 𝓢(EuclideanSpace ℝ (Fin n), ℂ),
       eLpNorm (g : EuclideanSpace ℝ (Fin n) → ℂ) 2 volume ^ (2 : ℝ) =
         ENNReal.ofReal (∫ ξ, ‖(𝓕 g : 𝓢(EuclideanSpace ℝ (Fin n), ℂ)) ξ‖ ^ 2) := fun g ↦ by
-    have hg_fin : eLpNorm (g : _ → ℂ) 2 volume ≠ ⊤ := (g.memLp 2 volume).eLpNorm_ne_top
+    have hg_fin : eLpNorm (g : _ → ℂ) 2 volume ≠ ⊤ := (g.eLpNorm_lt_top 2 volume).ne
     rw [← ENNReal.ofReal_toReal hg_fin,
       ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num)]
     congr 1
@@ -109,7 +109,7 @@ theorem eLpNorm_sum_two_le_of_bounded_overlap {ι : Type*} {n : ℕ} (s : Finset
             (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Nat.cast_nonneg B)
   have hint_sq : ∀ g : 𝓢(EuclideanSpace ℝ (Fin n), ℂ),
       Integrable (fun ξ ↦ ‖(𝓕 g : 𝓢(_, ℂ)) ξ‖ ^ 2) volume := fun g ↦ by
-    have h := ((𝓕 g).memLp 2 volume).integrable_norm_rpow two_ne_zero (by simp)
+    have h := ((𝓕 g).memLp 2 two_ne_zero volume).integrable_norm_rpow two_ne_zero (by simp)
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
   have hint_F : Integrable (fun ξ ↦ ‖(𝓕 F : 𝓢(_, ℂ)) ξ‖ ^ 2) volume := hint_sq F
   have hint_sum : Integrable (fun ξ ↦ ∑ i ∈ s, ‖(𝓕 (f i) : 𝓢(_, ℂ)) ξ‖ ^ 2) volume :=
@@ -337,7 +337,8 @@ private lemma convSumOp_bound_of_schwartz {N n : ℕ}
       _ = (δ : ℝ) := mul_div_cancel₀ _ hL_pos.ne'
   intro ε hε
   have hslice_memLp : ∀ i : Fin N, MemLp (fun x ↦ G (i, x)) q volume := fun i ↦
-    (eLpNorm_slice_le_prodCountVol G.aestronglyMeasurable hq0 hq_top i).trans_lt hfin.lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hq0).2 <|
+      (eLpNorm_slice_le_prodCountVol G.aestronglyMeasurable hq0 hq_top i).trans_lt hfin.lt_top
   have hex : ∀ i : Fin N, ∃ g : 𝓢(EuclideanSpace ℝ (Fin n), ℂ),
       eLpNorm ((fun x ↦ G (i, x)) - (g : _ → ℂ)) q volume ≤ ENNReal.ofReal ε := fun i ↦ by
     obtain ⟨g0, hg_cs, hg_sm, hg_le⟩ :=
@@ -431,7 +432,7 @@ private lemma schwartz_bound_of_convSumOp {N n : ℕ}
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
       (ENNReal.sum_lt_top.mpr fun i _ ↦
         ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-          ((f i).memLp q volume).eLpNorm_ne_top).ne
+          ((f i).eLpNorm_lt_top q volume).ne).ne
   rw [← hF_norm]
   let Ksum : ℝ := ∑ i : Fin N, ∫ z, ‖(𝓕⁻ (m i) : 𝓢(_, ℂ)) z‖
   have hKsum_nn : 0 ≤ Ksum :=

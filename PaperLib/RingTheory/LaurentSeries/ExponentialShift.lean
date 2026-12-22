@@ -70,6 +70,8 @@ All results are proved unconditionally under standard Lean axioms.
   J. Pure Appl. Algebra 183 (2003), no. 1–3, 129–190, doi:10.1016/s0022-4049(03)00035-5.
 * A. Aparicio Monforte and M. Kauers, *Formal Laurent series in several variables*,
   Expo. Math. 31 (2013), no. 4, 350–367, doi:10.1016/j.exmath.2013.01.004.
+* Murad Alim, *Difference equation for the Gromov-Witten potential of the resolved conifold*,
+  arXiv:2011.12759 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -110,7 +112,7 @@ theorem coeff_mvEulerTheta (α : σ) (d : σ →₀ ℕ) (f : MvPowerSeries σ R
     rw [coeff_X]
     split_ifs with h
     · exfalso
-      have : ab.1 α + ab.2 α = 0 := by rw [← Finsupp.add_apply, hab, hd0]
+      have : ab.1 α + ab.2 α = 0 := by rw [← add_apply, hab, hd0]
       have : ab.1 α = 1 := by rw [h, Finsupp.single_eq_same]
       omega
     · rw [zero_mul]
@@ -167,7 +169,7 @@ noncomputable def mvRescaleCoord {σ R : Type*} [CommSemiring R] (α : σ) (u : 
     rw [coeff_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun ab hab ↦ ?_
     have hα : d α = ab.1 α + ab.2 α := by
-      rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hab, Finsupp.add_apply]
+      rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hab, add_apply]
     rw [hα, pow_add]
     ring
   map_zero' := by

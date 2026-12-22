@@ -66,6 +66,11 @@ spaces in the sense of Šerstnev and Alsina–Schweizer–Sklar:
   `PaperLib.ProbabilisticNorm.IsProbabilisticNorm.mono_tNorm`,
   `PaperLib.ProbabilisticNorm.not_isProbabilisticNorm_drastic`,
   `PaperLib.ProbabilisticNorm.not_isProbabilisticNorm_const_zero`.
+
+## References
+
+* Rahul Mondal, Nesar Hossain, *Rough Statistical Convergence of Double Sequences in
+  Probabilistic Normed Spaces*, arXiv:2302.11142 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ theorem IsContinuous.exists_unitInterval_lt_mul_right {T : TNorm} (hT : IsContin
     ∃ u : unitInterval, 0 < u ∧ u < 1 ∧ c < (T a u : ℝ) := by
   let g : unitInterval → ℝ := fun u ↦ (T a u : ℝ)
   have hg : Continuous g :=
-    continuous_subtype_val.comp (hT.comp (continuous_const.prodMk continuous_id))
+    continuous_subtypeVal.comp (hT.comp (continuous_const.prodMk continuous_id))
   have hg1 : g 1 = (a : ℝ) := by simp [g]
   have hnhds : g ⁻¹' Set.Ioi c ∈ 𝓝 (1 : unitInterval) :=
     hg.continuousAt.preimage_mem_nhds (by simpa [hg1] using IsOpen.mem_nhds isOpen_Ioi hc)
@@ -158,7 +163,7 @@ theorem IsContinuous.exists_Ioo_lt_one_sub {T : TNorm} (hT : IsContinuous T)
     ∃ s ∈ Set.Ioo (0 : ℝ) 1,
       ∀ x y : unitInterval, 1 - s < (x : ℝ) → 1 - s < (y : ℝ) → 1 - lam < (T x y : ℝ) := by
   let f : unitInterval × unitInterval → ℝ := fun p ↦ (T p.1 p.2 : ℝ)
-  have hf : Continuous f := continuous_subtype_val.comp hT
+  have hf : Continuous f := continuous_subtypeVal.comp hT
   have hf1 : f (1, 1) = 1 := by simp [f]
   have hlt1 : 1 - lam < f (1, 1) := by
     rw [hf1]
@@ -176,12 +181,12 @@ theorem IsContinuous.exists_Ioo_lt_one_sub {T : TNorm} (hT : IsContinuous T)
   have hx_ball : x ∈ Metric.ball (1 : unitInterval) δ := by
     rw [Metric.mem_ball]
     change |(x : ℝ) - 1| < δ
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr x.2.2)]
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr x.property.2)]
     linarith
   have hy_ball : y ∈ Metric.ball (1 : unitInterval) δ := by
     rw [Metric.mem_ball]
     change |(y : ℝ) - 1| < δ
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr y.2.2)]
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr y.property.2)]
     linarith
   exact hUV (Set.mk_mem_prod (hball hx_ball).1 (hball hy_ball).2)
 
@@ -347,8 +352,8 @@ theorem IsContinuous.mul_iInf_nonempty {T : TNorm} (hT : IsContinuous T) {ι : S
     let η : ℝ := min ((1 - (b : ℝ)) / 2) (δ / 2)
     have hη : 0 < η := lt_min
       (half_pos (sub_pos.mpr (lt_of_le_of_ne le_one' (Subtype.coe_ne_coe.mpr hb1)))) (half_pos hδ)
-    let q : unitInterval := ⟨(b : ℝ) + η, by linarith [b.2.1],
-      by linarith [b.2.2, min_le_left ((1 - (b : ℝ)) / 2) (δ / 2)]⟩
+    let q : unitInterval := ⟨(b : ℝ) + η, by linarith [b.property.1],
+      by linarith [b.property.2, min_le_left ((1 - (b : ℝ)) / 2) (δ / 2)]⟩
     have hq_mem : q ∈ Metric.ball b δ := by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq,
         show (q : ℝ) - b = η by dsimp [q]; ring, abs_of_pos hη]
@@ -475,7 +480,7 @@ theorem IsContinuous.exists_mul_gt_of_lt {T : TNorm} (hT : IsContinuous T) {a b 
   have hη_pos : 0 < η := lt_min (half_pos ha_pos) (half_pos hδ)
   have hη_le : η ≤ (a : ℝ) / 2 := min_le_left _ _
   have hη_lt : η < δ := (min_le_right _ _).trans_lt (half_lt_self hδ)
-  let s : unitInterval := ⟨(a : ℝ) - η, by linarith, by linarith [a.2.2]⟩
+  let s : unitInterval := ⟨(a : ℝ) - η, by linarith, by linarith [a.property.2]⟩
   refine ⟨s, Subtype.coe_lt_coe.mp (by dsimp [s]; linarith), hball ?_⟩
   rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
   dsimp [s]
@@ -599,7 +604,7 @@ private lemma exists_step_goodPrefix {T : TNorm} (hT : IsContinuous T) (n : ℕ)
   have hu_lt : u < 1 := max_lt hu₀_lt (max_lt (seqThresh_lt_one n) hprev_lt)
   have hu_coe : (u : ℝ) < 1 := hu_lt
   let x : unitInterval := ⟨((u : ℝ) + 1) / 2,
-    by linarith [u.2.1, u.2.2], by linarith [u.2.1, u.2.2]⟩
+    by linarith [u.property.1, u.property.2], by linarith [u.property.1, u.property.2]⟩
   have hu_lt_x : u < x := Subtype.coe_lt_coe.mp (by dsimp [x]; linarith)
   have hx_lt : x < 1 := Subtype.coe_lt_coe.mp (by dsimp [x]; linarith)
   let g : ℕ → unitInterval := fun i ↦ if i < n then f i else x
@@ -658,25 +663,25 @@ theorem IsContinuous.exists_pow_sequence {T : TNorm} (hT : IsContinuous T) :
       ∀ m d : ℕ, (1 - 1 / ((m : ℝ) + 2)) < (tProd T t m d : ℝ) := by
   let S (n : ℕ) := { f : ℕ → unitInterval // GoodPrefix T n f }
   let step (n : ℕ) (s : S n) : S (n + 1) :=
-    ⟨Classical.choose (exists_step_goodPrefix hT n s.1 s.2),
-      (Classical.choose_spec (exists_step_goodPrefix hT n s.1 s.2)).1⟩
+    ⟨Classical.choose (exists_step_goodPrefix hT n s.val s.property),
+      (Classical.choose_spec (exists_step_goodPrefix hT n s.val s.property)).1⟩
   let seq : (n : ℕ) → S n := Nat.rec ⟨fun _ ↦ 0, goodPrefix_zero T⟩ step
-  have hcompat : ∀ n i, i < n → (seq (n + 1)).1 i = (seq n).1 i := fun n i hi ↦
-    (Classical.choose_spec (exists_step_goodPrefix hT n (seq n).1 (seq n).2)).2 i hi
-  have hagree : ∀ m n i, i < m → m ≤ n → (seq n).1 i = (seq m).1 i := by
+  have hcompat : ∀ n i, i < n → (seq (n + 1)).val i = (seq n).val i := fun n i hi ↦
+    (Classical.choose_spec (exists_step_goodPrefix hT n (seq n).val (seq n).property)).2 i hi
+  have hagree : ∀ m n i, i < m → m ≤ n → (seq n).val i = (seq m).val i := by
     intro m n i him hmn
     induction hmn with
     | refl => rfl
     | @step k hmk ih => exact (hcompat k i (him.trans_le hmk)).trans ih
-  let t : ℕ → unitInterval := fun n ↦ (seq (n + 1)).1 n
-  have ht_agree : ∀ n i, i < n → t i = (seq n).1 i :=
+  let t : ℕ → unitInterval := fun n ↦ (seq (n + 1)).val n
+  have ht_agree : ∀ n i, i < n → t i = (seq n).val i :=
     fun n i hi ↦ (hagree (i + 1) n i (Nat.lt_succ_self i) hi).symm
   refine ⟨t, strictMono_nat_of_lt_succ fun n ↦ ?_, fun n ↦ ?_, ?_, fun m d ↦ ?_⟩
-  · have h0 : t n = (seq (n + 2)).1 n := ht_agree (n + 2) n (by omega)
-    have h1 : t (n + 1) = (seq (n + 2)).1 (n + 1) := ht_agree (n + 2) (n + 1) (by omega)
+  · have h0 : t n = (seq (n + 2)).val n := ht_agree (n + 2) n (by omega)
+    have h1 : t (n + 1) = (seq (n + 2)).val (n + 1) := ht_agree (n + 2) (n + 1) (by omega)
     rw [h0, h1]
-    exact (seq (n + 2)).2.2.1 n (by omega)
-  · exact (seq (n + 1)).2.1 n (Nat.lt_succ_self n)
+    exact (seq (n + 2)).property.2.1 n (by omega)
+  · exact (seq (n + 1)).property.1 n (Nat.lt_succ_self n)
   · have hthresh : Tendsto seqThresh atTop (𝓝 1) := by
       rw [tendsto_subtype_rng]
       have hlim : Tendsto (fun m : ℕ ↦ (1 : ℝ) - 1 / ((m : ℝ) + 2)) atTop (𝓝 (1 - 0)) :=
@@ -688,11 +693,11 @@ theorem IsContinuous.exists_pow_sequence {T : TNorm} (hT : IsContinuous T) :
       simpa only [coe_seqThresh, Set.Icc.coe_one, sub_zero] using hlim
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le hthresh tendsto_const_nhds
       (fun n ↦ ?_) (fun _ ↦ le_one')
-    exact ((seq (n + 1)).2.2.2.1 n (Nat.lt_succ_self n)).le
-  · have hprod : tProd T t m d = tProd T (seq (m + d)).1 m d :=
+    exact ((seq (n + 1)).property.2.2.1 n (Nat.lt_succ_self n)).le
+  · have hprod : tProd T t m d = tProd T (seq (m + d)).val m d :=
       tProd_congr_lt T (fun i hi ↦ ht_agree (m + d) i hi)
     rw [hprod]
-    exact Subtype.coe_lt_coe.mpr ((seq (m + d)).2.2.2.2 m d le_rfl)
+    exact Subtype.coe_lt_coe.mpr ((seq (m + d)).property.2.2.2 m d le_rfl)
 
 end ContinuityLimits
 
@@ -726,9 +731,9 @@ theorem IsContinuous.eq_godel_of_pow_two_eq_pow_three {T : TNorm} (hT : IsContin
     have hcS : c ∈ S := by
       have hSimg_ne : (Subtype.val '' S).Nonempty := ⟨a, a, haS, rfl⟩
       have hSimg_bdd : BddAbove (Subtype.val '' S) :=
-        ⟨1, by rintro _ ⟨y, -, rfl⟩; exact y.2.2⟩
+        ⟨1, by rintro _ ⟨y, -, rfl⟩; exact y.property.2⟩
       have hSimg_closed : IsClosed (Subtype.val '' S) :=
-        (hSclosed.isCompact.image continuous_subtype_val).isClosed
+        (hSclosed.isCompact.image continuous_subtypeVal).isClosed
       have hcoe : (c : ℝ) = sSup (Subtype.val '' S) :=
         Set.Icc.coe_sSup zero_le_one ⟨a, haS⟩
       obtain ⟨y, hyS, hyc⟩ := hSimg_closed.csSup_mem hSimg_ne hSimg_bdd
@@ -747,7 +752,7 @@ theorem IsContinuous.eq_godel_of_pow_two_eq_pow_three {T : TNorm} (hT : IsContin
       lt_min (half_pos (sub_pos.mpr (Subtype.coe_lt_coe.mpr hc_lt_one))) (half_pos hδ)
     have hη_le : η ≤ (1 - (c : ℝ)) / 2 := min_le_left _ _
     have hη_lt : η < δ := (min_le_right _ _).trans_lt (half_lt_self hδ)
-    let y : unitInterval := ⟨(c : ℝ) + η, by linarith [c.2.1], by linarith [c.2.2]⟩
+    let y : unitInterval := ⟨(c : ℝ) + η, by linarith [c.property.1], by linarith [c.property.2]⟩
     have hcy : c < y := Subtype.coe_lt_coe.mp (by dsimp [y]; linarith)
     have hy_not_S : y ∉ S := fun hyS ↦ absurd (le_sSup hyS) (not_le_of_gt hcy)
     have he_lt_w : e < T y y := lt_of_not_ge hy_not_S

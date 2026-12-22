@@ -80,6 +80,9 @@ and Noetherian preservation theorems for the Smith algebra `SmithAlgebra R g`:
   DOI:10.1090/gsm/011.
 * K. R. Goodearl and R. B. Warfield, Jr., *An Introduction to Noncommutative Noetherian Rings*,
   2nd ed., Cambridge University Press (2004), DOI:10.1017/CBO9780511841699.
+* Vyacheslav Futorny, Samuel A. Lopes, Eduardo M. Mendonça, *Representations of Smith algebras
+  which are free over the Cartan subalgebra*, arXiv:2308.07881 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -400,8 +403,8 @@ theorem pbwBasis_repr_y_pow_mul_x_pow_mul_cartanHom (i j : ℕ) (p : R[X]) (ijk 
     rw [hp, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Algebra.mul_smul_comm, pbwBasis_apply]
-  rw [hexp, map_sum, Finset.sum_apply']
-  simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, smul_eq_mul,
+  rw [hexp, map_sum, sum_apply]
+  simp only [map_smul, smul_apply, Module.Basis.repr_self, smul_eq_mul,
     Finsupp.single_apply, mul_ite, mul_one, mul_zero]
   rcases ijk with ⟨i', j', k'⟩
   by_cases hij : i' = i ∧ j' = j
@@ -411,18 +414,18 @@ theorem pbwBasis_repr_y_pow_mul_x_pow_mul_cartanHom (i j : ℕ) (p : R[X]) (ijk 
     · rw [Finset.sum_eq_single k']
       · simp
       · intro b _ hb
-        simp [hb]
+        simp [hb.symm]
       · intro hmem
         exact (hmem hk).elim
     · rw [Polynomial.notMem_support_iff.mp hk, Finset.sum_eq_zero]
       intro b hb
-      have hne : b ≠ k' := fun h ↦ hk (h ▸ hb)
+      have hne : k' ≠ b := fun h ↦ hk (h.symm ▸ hb)
       simp [hne]
   · simp only [hij, ↓reduceIte]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     split_ifs with heq
     · exfalso
-      exact hij ⟨(congrArg Prod.fst heq).symm, (congrArg (fun x ↦ x.2.1) heq).symm⟩
+      exact hij ⟨congrArg Prod.fst heq, congrArg (fun x ↦ x.2.1) heq⟩
     · rfl
 
 /-- The canonical Cartan homomorphism `R[X] →ₐ[R] SmithAlgebra R g` is injective. -/

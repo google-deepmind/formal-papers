@@ -59,6 +59,12 @@ retarded differential systems `x'(t) = A *ᵥ x(t) + B *ᵥ x(t - τ)` on coordi
   `ODE.isDelayDepStable_of_transverse_crossing`.
 * `ODE.isDelayIndepStable_scalar_witness`, `ODE.isDelayDepStable_scalar_witness`,
   `ODE.not_isDelayIndepStable_scalar_unstable_witness`.
+
+## References
+
+* Benjamín A. Itzá-Ortiz, Raúl Villafuerte-Segura, Eduardo Alvarado-Santos, *Delay-dependent and
+  delay-independent stability of Cournot duopoly model with tax evasion and time-delay*,
+  arXiv:2103.02719 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -615,13 +621,15 @@ theorem exists_root_re_pos_of_transverse_crossing {q : ℝ → ℂ → ℂ} {τ�
     { toLinearMap := LinearMap.mul ℝ ℂ dz⁻¹
       cont := continuous_const.mul continuous_id }
   let equivDz : ℂ ≃L[ℝ] ℂ :=
-    ContinuousLinearEquiv.equivOfInverse mulDz invDz
-      (fun w ↦ by
-        change dz⁻¹ * (dz * w) = w
-        rw [← mul_assoc, inv_mul_cancel₀ hdz_ne, one_mul])
-      (fun w ↦ by
+    ContinuousLinearEquiv.ofContinuousLinearMap mulDz invDz
+      (by
+        ext w
         change dz * (dz⁻¹ * w) = w
         rw [← mul_assoc, mul_inv_cancel₀ hdz_ne, one_mul])
+      (by
+        ext w
+        change dz⁻¹ * (dz * w) = w
+        rw [← mul_assoc, inv_mul_cancel₀ hdz_ne, one_mul])
   have hfd_inr : (equivDz : ℂ →L[ℝ] ℂ) = fderiv ℝ f (τ₀, z₀) ∘L ContinuousLinearMap.inr ℝ ℝ ℂ := by
     have h_line : HasFDerivAt (q τ₀) mulDz z₀ := by
       have h1 : HasFDerivAt (q τ₀) (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) dz) z₀ :=

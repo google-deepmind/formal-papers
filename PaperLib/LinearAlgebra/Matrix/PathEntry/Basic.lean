@@ -76,6 +76,9 @@ Frobenius norms and trace inner products reuse Mathlib's `Matrix.Norms.Frobenius
   Theory*, Wiley-Interscience, 2002, Chapter 2.
 * D. Tse and P. Viswanath, *Fundamentals of Wireless Communication*, Cambridge University Press,
   2005, Chapter 7.
+* Rafid Umayer Murshed, Shahab Hamidi-Rad, Elahe Soltanaghai, Akshay Malhotra, *GCNO: Gramian
+  Chebyshev Neural Operator for Physics-Based Compression of Wireless Channels*,
+  arXiv:2608.18522 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

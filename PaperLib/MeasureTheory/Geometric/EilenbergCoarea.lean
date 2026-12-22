@@ -74,6 +74,8 @@ This module establishes three foundational measure-theoretic and geometric measu
   revised edition, 2025, §3.4.1, `doi:10.1201/9781003583004`, `ISBN 978-1-032-94644-3`.
 - P. R. Halmos, *Measure Theory*, Springer, 1950, `doi:10.1007/978-1-4684-9440-2`,
   `ISBN 978-1-4684-9440-2`.
+* Jiayin Liu, *On the dimension of Kakeya sets in the first Heisenberg group*, arXiv:2106.11937
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

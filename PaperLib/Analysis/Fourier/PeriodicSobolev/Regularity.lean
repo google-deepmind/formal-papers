@@ -41,6 +41,11 @@ quadratic integration by parts, and non-$L^2$ singularity criteria on
   `UnitAddTorus.PeriodicSobolev.not_memLp_two_of_continuousRepOne_zero_and_mul_ae_ge`:
   non-$L^2$ singularity criterion showing that if $u f = c \neq 0$ a.e. for a vanishing
   $H^1_{\mathrm{per}}$ (or $H^2_{\mathrm{per}}$) multiplier $u$, then $f \notin L^2$.
+
+## References
+
+* Vishal Vasan, Manisha, Didier Auroux, *Ocean-depth measurement using shallow-water wave
+  models*, arXiv:2106.00964 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,12 +406,12 @@ private theorem coeff_cont_eval (w : UnitAddTorus (Fin 1) → ℝ) (hw : Continu
   let φ : C(UnitAddTorus (Fin 1), ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun f ↦ ∫ x, w x • f x
       map_add' := fun f g ↦ by
-        simp only [ContinuousMap.coe_add, Pi.add_apply, smul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, smul_add]
         exact integral_add
           ((hw.smul f.continuous).integrable_of_hasCompactSupport (.of_compactSpace _))
           ((hw.smul g.continuous).integrable_of_hasCompactSupport (.of_compactSpace _))
       map_smul' := fun c f ↦ by
-        simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_comm _ c, integral_smul,
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ c, integral_smul,
           RingHom.id_apply] }
   exact (φ.mkContinuous 1 fun f ↦ by
     rw [one_mul]
@@ -539,7 +544,7 @@ theorem continuousRepOneCLM_apply_eq_tsum {L : ℝ} [Fact (0 < L)]
         (torusCosCoeff u.val k * (mFourier k z).re -
           torusSinCoeff u.val k * (mFourier k z).im) := by
   change (∑' k : Fin 1 → ℤ, fourierModeC u k) z = _
-  rw [← ContinuousMap.tsum_apply (summable_fourierModeC u) z]
+  rw [tsum_apply (summable_fourierModeC u) z]
   rfl
 
 /-- Norm bound `‖continuousRepOneCLM L u‖ ≤ C₁ * ‖u‖` with explicit Sobolev constant. -/
@@ -676,7 +681,7 @@ theorem exists_zero_continuousRepOne_of_isPeriodicZeroMean {L : ℝ} [hL : Fact 
   have hint0 : ∫ z : UnitAddTorus (Fin 1), g z = 0 := by
     have hcos0 := (isPeriodicZeroMean_iff (toL2 u)).1 hmean
     rw [toL2_apply, ← torusCosCoeff_continuousRepOneCLM u 0, torusCosCoeff_def] at hcos0
-    simpa only [neg_zero, mFourier_zero, ContinuousMap.coe_one, Pi.one_apply, Complex.one_re,
+    simpa only [neg_zero, mFourier_zero, FunLike.coe_one, Pi.one_apply, Complex.one_re,
       one_smul] using hcos0
   by_contra hno
   push Not at hno

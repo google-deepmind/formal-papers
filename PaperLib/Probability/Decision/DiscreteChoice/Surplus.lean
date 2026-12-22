@@ -85,6 +85,12 @@ alternative set $\iota$:
   `ProbabilityTheory.contDiff_one_surplusFun`, `ProbabilityTheory.continuous_choiceProb`
 * `ProbabilityTheory.fin2_uniform_isTieFree_contDiff`,
   `ProbabilityTheory.fin2_zero_noise_not_differentiableAt`
+
+## References
+
+* Joris van de Klundert, Roberto Cominetti, Yun Liu, Qingxia Kong, *The interdependence between
+  hospital choice and waiting time -- with a case study in urban China*, arXiv:2306.16256 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

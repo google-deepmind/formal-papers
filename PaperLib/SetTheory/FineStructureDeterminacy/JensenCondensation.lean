@@ -58,7 +58,7 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
         (∃ ψ : Language.set.BoundedFormula Empty (k + 2), ψ.IsDelta0 ∧ φ = ψ.ex.ex)) →
       (φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hmap _ (xs i).2⟩ : (jensen α : ZFClass.{u}))))) :
+          (fun i ↦ (⟨π (xs i).val, hmap _ (xs i).property⟩ : (jensen α : ZFClass.{u}))))) :
     ∃! β : Ordinal.{u}, β ≤ α ∧ M = jensen β := by
   have htrM : ZFClass.IsTransitiveClass (M : ZFClass.{u}) :=
     ZFClass.isTransitiveClass_coe_iff.mpr hM
@@ -78,7 +78,8 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have hL : φ.Realize Empty.elim xs ↔ x ∈ y := by
       simp [φ, xs, Term.realize_bdMem]
     have hR : φ.Realize Empty.elim
-        (fun i ↦ (⟨π (xs i).1, hmap _ (xs i).2⟩ : (jensen α : ZFClass.{u}))) ↔ π x ∈ π y := by
+        (fun i ↦ (⟨π (xs i).val, hmap _ (xs i).property⟩ : (jensen α : ZFClass.{u}))) ↔
+            π x ∈ π y := by
       simp [φ, xs, Term.realize_bdMem]
     exact hL.symm.trans (h1.trans hR)
   -- (a) ∅ ∈ M via Σ₁ pullback of `∃ e, e = ∅`.
@@ -99,7 +100,7 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have hM1 : θ.ex.Realize (M := (M : ZFClass.{u})) Empty.elim Fin.elim0 := by
       let xs0 : Fin 0 → (M : ZFClass.{u}) := Fin.elim0
       have h1 := helem θ.ex xs0 (Or.inr (Or.inl ⟨θ, hθD0, rfl⟩))
-      have hfe : (fun i : Fin 0 ↦ (⟨π (xs0 i).1, hmap _ (xs0 i).2⟩ :
+      have hfe : (fun i : Fin 0 ↦ (⟨π (xs0 i).val, hmap _ (xs0 i).property⟩ :
           (jensen α : ZFClass.{u}))) = Fin.elim0 := funext fun i ↦ i.elim0
       rw [hfe] at h1
       exact h1.mpr hJ
@@ -109,10 +110,10 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have habs := hθD0.realize_subtype_iff htrM Empty.elim ys
     have hv1 : Subtype.val ∘ (Empty.elim : Empty → (M : ZFClass.{u})) = Empty.elim :=
       funext fun e ↦ e.elim
-    have hv2 : Subtype.val ∘ ys = ![e.1] := funext fun i ↦ match i with | 0 => rfl
+    have hv2 : Subtype.val ∘ ys = ![e.val] := funext fun i ↦ match i with | 0 => rfl
     rw [hv1, hv2, ← hθR] at habs
-    have heEq : e.1 = ∅ := habs.mpr he
-    exact heEq ▸ e.2
+    have heEq : e.val = ∅ := habs.mpr he
+    exact heEq ▸ e.property
   -- (b) Every x ∈ M belongs to sStage o for some o.toZFSet ∈ M.
   have hmem_sStage : ∀ x ∈ M, ∃ o : Ordinal.{u}, o.toZFSet ∈ M ∧ x ∈ sStage o := by
     intro x hxM
@@ -140,7 +141,7 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
       exact habs.mp (inSStage_iff.mpr ⟨ν, rfl, rfl, hπν⟩)
     let xs1 : Fin 1 → (M : ZFClass.{u}) := ![⟨x, hxM⟩]
     have h1 := helem θ.ex.ex xs1 (Or.inr (Or.inr ⟨θ, hθD0, rfl⟩))
-    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).1, hmap _ (xs1 i).2⟩ :
+    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).val, hmap _ (xs1 i).property⟩ :
         (jensen α : ZFClass.{u}))) = ![⟨π x, hmap x hxM⟩] :=
       funext fun i ↦ match i with | 0 => rfl
     rw [hfe] at h1
@@ -153,18 +154,18 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have habs := hθD0.realize_subtype_iff htrM Empty.elim ysM
     have hv1 : Subtype.val ∘ (Empty.elim : Empty → (M : ZFClass.{u})) = Empty.elim :=
       funext fun e ↦ e.elim
-    have hv2 : Subtype.val ∘ ysM = ![x, v.1, F.1] :=
+    have hv2 : Subtype.val ∘ ysM = ![x, v.val, F.val] :=
       funext fun i ↦ match i with | 0 | 1 | 2 => rfl
     rw [hv1, hv2, ← hθR] at habs
     obtain ⟨o, hvEq, _, hxo⟩ := inSStage_iff.mp (habs.mpr hF)
-    exact ⟨o, hvEq ▸ v.2, hxo⟩
+    exact ⟨o, hvEq ▸ v.property, hxo⟩
   -- (c) π sends ordinals in M to ordinals in jensen α.
   have hord_pres : ∀ {o : Ordinal.{u}} (ho : o.toZFSet ∈ M), (π o.toZFSet).IsOrdinal := by
     intro o ho
     obtain ⟨θ, hθD0, hθR⟩ := (isD0_isOrdinal.{u}).toBoundedFormula
     let xs1 : Fin 1 → (M : ZFClass.{u}) := ![⟨o.toZFSet, ho⟩]
     have h1 := helem θ xs1 (Or.inl hθD0)
-    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).1, hmap _ (xs1 i).2⟩ :
+    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).val, hmap _ (xs1 i).property⟩ :
         (jensen α : ZFClass.{u}))) = ![⟨π o.toZFSet, hmap _ ho⟩] :=
       funext fun i ↦ match i with | 0 => rfl
     rw [hfe] at h1
@@ -211,7 +212,7 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
       exact habs.mp (by rw [hπEq]; exact toZFSet_add_one_eq_insert o')
     let xs1 : Fin 1 → (M : ZFClass.{u}) := ![⟨o.toZFSet, ho⟩]
     have h1 := helem θ.ex xs1 (Or.inr (Or.inl ⟨θ, hθD0, rfl⟩))
-    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).1, hmap _ (xs1 i).2⟩ :
+    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).val, hmap _ (xs1 i).property⟩ :
         (jensen α : ZFClass.{u}))) = ![⟨π o.toZFSet, hmap _ ho⟩] :=
       funext fun i ↦ match i with | 0 => rfl
     rw [hfe] at h1
@@ -222,11 +223,11 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have habs := hθD0.realize_subtype_iff htrM Empty.elim ysM
     have hv1 : Subtype.val ∘ (Empty.elim : Empty → (M : ZFClass.{u})) = Empty.elim :=
       funext fun e ↦ e.elim
-    have hv2 : Subtype.val ∘ ysM = ![o.toZFSet, w.1] :=
+    have hv2 : Subtype.val ∘ ysM = ![o.toZFSet, w.val] :=
       funext fun i ↦ match i with | 0 | 1 => rfl
     rw [hv1, hv2, ← hθR] at habs
-    have hwEq : w.1 = (o + 1).toZFSet := (habs.mpr hw).trans (toZFSet_add_one_eq_insert o).symm
-    exact hwEq ▸ w.2
+    have hwEq : w.val = (o + 1).toZFSet := (habs.mpr hw).trans (toZFSet_add_one_eq_insert o).symm
+    exact hwEq ▸ w.property
   have hseqM : ∀ {o : Ordinal.{u}}, o.toZFSet ∈ M → sOrdSeq o ∈ M := by
     intro o ho
     have hπOrd := hord_pres ho
@@ -251,7 +252,7 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
       exact habs.mp (isSOrdSeq_iff.mpr ⟨o', hπEq, rfl⟩)
     let xs1 : Fin 1 → (M : ZFClass.{u}) := ![⟨o.toZFSet, ho⟩]
     have h1 := helem θ.ex xs1 (Or.inr (Or.inl ⟨θ, hθD0, rfl⟩))
-    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).1, hmap _ (xs1 i).2⟩ :
+    have hfe : (fun i : Fin 1 ↦ (⟨π (xs1 i).val, hmap _ (xs1 i).property⟩ :
         (jensen α : ZFClass.{u}))) = ![⟨π o.toZFSet, hmap _ ho⟩] :=
       funext fun i ↦ match i with | 0 => rfl
     rw [hfe] at h1
@@ -262,12 +263,12 @@ theorem jensen_condensation_of_strictSigma1 {α : Ordinal.{u}} {M : ZFSet.{u}}
     have habs := hθD0.realize_subtype_iff htrM Empty.elim ysM
     have hv1 : Subtype.val ∘ (Empty.elim : Empty → (M : ZFClass.{u})) = Empty.elim :=
       funext fun e ↦ e.elim
-    have hv2 : Subtype.val ∘ ysM = ![o.toZFSet, F.1] :=
+    have hv2 : Subtype.val ∘ ysM = ![o.toZFSet, F.val] :=
       funext fun i ↦ match i with | 0 | 1 => rfl
     rw [hv1, hv2, ← hθR] at habs
     obtain ⟨o'', hoEq, hFEq⟩ := isSOrdSeq_iff.mp (habs.mpr hF)
     have ho'' : o'' = o := (Ordinal.toZFSet_injective hoEq).symm
-    exact (hFEq.trans (congrArg sOrdSeq ho'')) ▸ F.2
+    exact (hFEq.trans (congrArg sOrdSeq ho'')) ▸ F.property
   -- (e) Ord ∩ M is a nonzero limit ordinal γ = ω * β (β > 0).
   have hexOut : {o : Ordinal.{u} | o.toZFSet ∉ M}.Nonempty :=
     ⟨M.rank, fun h ↦ by
@@ -355,7 +356,7 @@ theorem jensen_condensation_aux {α : Ordinal.{u}} {M : ZFSet.{u}} {π : ZFSet.{
       (φ.IsDelta0 ∨ PaperLib.SetTheory.FineStructureDeterminacy.IsLevySigma 1 φ) →
       (φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hmap _ (xs i).2⟩ : (jensen α : ZFClass.{u}))))) :
+          (fun i ↦ (⟨π (xs i).val, hmap _ (xs i).property⟩ : (jensen α : ZFClass.{u}))))) :
     ∃! β : Ordinal.{u}, β ≤ α ∧ M = jensen β :=
   jensen_condensation_of_strictSigma1 hα hM hmap fun _ _ xs h ↦ helem _ xs <| by
     rcases h with h0 | ⟨ψ, hψ, rfl⟩ | ⟨ψ, hψ, rfl⟩
@@ -527,12 +528,12 @@ theorem skolemStep_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerModel)
   exact hM.isRudimentaryClosed.union_mem hBM hSep
 
 private noncomputable def skolemPrefix (U R A : ZFSet.{u}) (k : ℕ) : ZFSet.{u} :=
-  ⋃ j : Fin (k + 1), ({pair (natZF j.1) (skolemIter U R A j.1)} : ZFSet.{u})
+  ⋃ j : Fin (k + 1), ({pair (natZF j.val) (skolemIter U R A j.val)} : ZFSet.{u})
 
 private lemma mem_skolemPrefix_iff {U R A p : ZFSet.{u}} {k : ℕ} :
     p ∈ skolemPrefix U R A k ↔ ∃ j ≤ k, p = pair (natZF j) (skolemIter U R A j) := by
   simp only [skolemPrefix, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨j, h⟩ ↦ ⟨j.1, Nat.lt_succ_iff.mp j.2, h⟩,
+  exact ⟨fun ⟨j, h⟩ ↦ ⟨j.val, Nat.lt_succ_iff.mp j.isLt, h⟩,
     fun ⟨j, hj, h⟩ ↦ ⟨⟨j, Nat.lt_succ_of_le hj⟩, h⟩⟩
 
 private def IsSkolemPrefix (U R w FA Q SA A e n F : ZFSet.{u}) : Prop :=
@@ -730,12 +731,12 @@ theorem skolemHull_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerModel)
 /-- **Tarski–Vaught theorem for `skolemHull`**: if `R` strictly well-orders `U` and `A ⊆ U`, then
 `H := skolemHull U R A` is a full first-order elementary substructure of `(U, ∈)`. -/
 theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
-    (hwo : IsWellOrder U (fun x y : U ↦ pair x.1 y.1 ∈ R)) :
+    (hwo : IsWellOrder U (fun x y : U ↦ pair x.val y.val ∈ R)) :
     let H := skolemHull U R A
     ∀ {k : ℕ} (φ : Language.set.BoundedFormula Empty k) (xs : Fin k → (H : ZFClass.{u})),
       φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
-          (fun i ↦ (⟨(xs i).1, skolemHull_subset hAU (xs i).2⟩ : (U : ZFClass.{u}))) := by
+          (fun i ↦ (⟨(xs i).val, skolemHull_subset hAU (xs i).property⟩ : (U : ZFClass.{u}))) := by
   intro H k φ
   have hHU : H ⊆ U := skolemHull_subset hAU
   induction φ with
@@ -761,9 +762,9 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
     intro xs
     cases r
     have ht : ∀ (t : Language.set.Term (Empty ⊕ Fin _)),
-        (t.realize (Sum.elim Empty.elim xs)).1 =
+        (t.realize (Sum.elim Empty.elim xs)).val =
           (t.realize (Sum.elim Empty.elim
-            (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (U : ZFClass.{u}))))).1 := by
+            (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ : (U : ZFClass.{u}))))).val := by
       intro t
       cases t with
       | var v =>
@@ -772,12 +773,12 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
         | inr i => rfl
       | func f _ => exact f.elim
     simp only [BoundedFormula.Realize, Structure.RelMap, Subrel]
-    change (Term.realize (Sum.elim Empty.elim xs) (ts 0)).1 ∈
-        (Term.realize (Sum.elim Empty.elim xs) (ts 1)).1 ↔
+    change (Term.realize (Sum.elim Empty.elim xs) (ts 0)).val ∈
+        (Term.realize (Sum.elim Empty.elim xs) (ts 1)).val ↔
       (Term.realize (Sum.elim Empty.elim
-        (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (U : ZFClass.{u})))) (ts 0)).1 ∈
+        (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ : (U : ZFClass.{u})))) (ts 0)).val ∈
       (Term.realize (Sum.elim Empty.elim
-        (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (U : ZFClass.{u})))) (ts 1)).1
+        (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ : (U : ZFClass.{u})))) (ts 1)).val
     rw [ht (ts 0), ht (ts 1)]
   | imp φ₁ φ₂ ih₁ ih₂ =>
     intro xs
@@ -787,9 +788,9 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
     intro xs
     have hsnoc : ∀ (a : (H : ZFClass.{u})),
         let ys : Fin (k + 1) → (H : ZFClass.{u}) := Fin.snoc xs a
-        (fun i : Fin (k + 1) ↦ (⟨(ys i).1, hHU (ys i).2⟩ : (U : ZFClass.{u}))) =
-        Fin.snoc (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (U : ZFClass.{u})))
-          ⟨a.1, hHU a.2⟩ := fun a ↦ by
+        (fun i : Fin (k + 1) ↦ (⟨(ys i).val, hHU (ys i).property⟩ : (U : ZFClass.{u}))) =
+        Fin.snoc (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ : (U : ZFClass.{u})))
+          ⟨a.val, hHU a.property⟩ := fun a ↦ by
       ext i
       cases i using Fin.lastCases with
       | last => simp [Fin.snoc_last]
@@ -798,38 +799,38 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
     constructor
     · intro hall y
       by_contra hnot
-      have hexm : ∃ m : ℕ, ∀ i : Fin k, (xs i).1 ∈ skolemIter U R A m := by
+      have hexm : ∃ m : ℕ, ∀ i : Fin k, (xs i).val ∈ skolemIter U R A m := by
         have hstep : ∀ (j : ℕ) (hj : j ≤ k),
-            ∃ m : ℕ, ∀ i : Fin k, i.1 < j → (xs i).1 ∈ skolemIter U R A m := by
+            ∃ m : ℕ, ∀ i : Fin k, i.val < j → (xs i).val ∈ skolemIter U R A m := by
           intro j
           induction j with
           | zero => intro _; exact ⟨0, fun _ hi ↦ (Nat.not_lt_zero _ hi).elim⟩
           | succ j ihj =>
             intro hj
             obtain ⟨m₁, hm₁⟩ := ihj (Nat.le_of_succ_le hj)
-            obtain ⟨m₂, hm₂⟩ := mem_skolemHull_iff.mp (xs ⟨j, hj⟩).2
+            obtain ⟨m₂, hm₂⟩ := mem_skolemHull_iff.mp (xs ⟨j, hj⟩).property
             refine ⟨max m₁ m₂, fun i hi ↦ ?_⟩
             rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hlt | heq
             · exact skolemIter_mono (le_max_left m₁ m₂) (hm₁ i hlt)
             · have hiEq : i = ⟨j, hj⟩ := Fin.ext heq
               exact hiEq ▸ skolemIter_mono (le_max_right m₁ m₂) hm₂
         obtain ⟨m, hm⟩ := hstep k le_rfl
-        exact ⟨m, fun i ↦ hm i i.2⟩
+        exact ⟨m, fun i ↦ hm i i.isLt⟩
       obtain ⟨m, hm⟩ := hexm
-      let ps : Fin k → (U : ZFClass.{u}) := fun i ↦ ⟨(xs i).1, hHU (xs i).2⟩
+      let ps : Fin k → (U : ZFClass.{u}) := fun i ↦ ⟨(xs i).val, hHU (xs i).property⟩
       let S : Set U := {w : U | ¬ ψ.Realize Empty.elim (Fin.snoc ps w)}
       have hSne : S.Nonempty := ⟨y, hnot⟩
       obtain ⟨w₀, hw₀S, hw₀min⟩ := hwo.wf.has_min S hSne
-      have hw₀Step : w₀.1 ∈ skolemIter U R A (m + 1) := by
+      have hw₀Step : w₀.val ∈ skolemIter U R A (m + 1) := by
         rw [skolemIter_succ, mem_skolemStep_iff]
-        refine Or.inr ⟨w₀.2, codeBF ψ.not, codeBF_mem_formAll ψ.not,
+        refine Or.inr ⟨w₀.property, codeBF ψ.not, codeBF_mem_formAll ψ.not,
           encodeTuple ps, encodeTuple_mem_finSeqs ps, natZF k, natZF_mem_omega k, ?_, ?_, ?_⟩
         · have hfin := isFinSeq_encodeTuple ps
           refine ⟨natZF_mem_omega k, fun p hp ↦ ?_, fun i hi ↦ ?_, hfin.2.2.2⟩
           · obtain ⟨j, rfl⟩ := (mem_encodeTuple_iff ps).mp hp
-            exact ⟨natZF j.1, natZF_mem_natZF_iff.mpr j.2, (ps j).1, hm j, rfl⟩
+            exact ⟨natZF j.val, natZF_mem_natZF_iff.mpr j.isLt, (ps j).val, hm j, rfl⟩
           · obtain ⟨j, hjk, rfl⟩ := mem_natZF_iff.mp hi
-            exact ⟨(ps ⟨j, hjk⟩).1, hm ⟨j, hjk⟩,
+            exact ⟨(ps ⟨j, hjk⟩).val, hm ⟨j, hjk⟩,
               (mem_encodeTuple_iff ps).mpr ⟨⟨j, hjk⟩, rfl⟩⟩
         · refine ⟨encodeTuple (Fin.snoc ps w₀), encodeTuple_mem_finSeqs _,
             isExt_iff.mpr (encodeTuple_snoc ps w₀), ?_⟩
@@ -842,17 +843,17 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
             BoundedFormula.realize_not] at hsat
           by_contra hnor
           push Not at hnor
-          have hlt : pair w' w₀.1 ∈ R := by
+          have hlt : pair w' w₀.val ∈ R := by
             by_contra hnotlt
             have hEq := hwo.trichotomous w₀ ⟨w', hw'U⟩ hnor.2 hnotlt
             exact hnor.1 (Subtype.mk.inj hEq).symm
           exact hw₀min ⟨w', hw'U⟩ hsat hlt
-      have hw₀H : w₀.1 ∈ H := mem_skolemHull_iff.mpr ⟨m + 1, hw₀Step⟩
-      have hgood := (ih (Fin.snoc xs ⟨w₀.1, hw₀H⟩)).mp (hall ⟨w₀.1, hw₀H⟩)
-      rw [hsnoc ⟨w₀.1, hw₀H⟩] at hgood
+      have hw₀H : w₀.val ∈ H := mem_skolemHull_iff.mpr ⟨m + 1, hw₀Step⟩
+      have hgood := (ih (Fin.snoc xs ⟨w₀.val, hw₀H⟩)).mp (hall ⟨w₀.val, hw₀H⟩)
+      rw [hsnoc ⟨w₀.val, hw₀H⟩] at hgood
       exact hw₀S hgood
     · intro hall a
-      have h1 := hall ⟨a.1, hHU a.2⟩
+      have h1 := hall ⟨a.val, hHU a.property⟩
       rw [← hsnoc a] at h1
       exact (ih (Fin.snoc xs a)).mpr h1
 
@@ -861,7 +862,7 @@ theorem skolemHull_isElementary {U R A : ZFSet.{u}} (hAU : A ⊆ U)
 private lemma realize_cast_set {A B : ZFSet.{u}} (hAB : A = B) {k : ℕ}
     (φ : Language.set.BoundedFormula Empty k) (xs : Fin k → (A : ZFClass.{u})) :
     φ.Realize Empty.elim xs ↔
-      φ.Realize Empty.elim (fun i ↦ (⟨(xs i).1, hAB ▸ (xs i).2⟩ : (B : ZFClass.{u}))) := by
+      φ.Realize Empty.elim (fun i ↦ (⟨(xs i).val, hAB ▸ (xs i).property⟩ : (B : ZFClass.{u}))) := by
   subst hAB; rfl
 
 /-- Collapsing any elementary substructure `H ⊆ jensen θ` (`0 < θ`) via Mostowski collapse and
@@ -872,7 +873,8 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
     {H : ZFSet.{u}} (hHU : H ⊆ jensen θ)
     (helem : ∀ {k : ℕ} (φ : Language.set.BoundedFormula Empty k) (xs : Fin k → (H : ZFClass.{u})),
       φ.Realize Empty.elim xs ↔
-        φ.Realize Empty.elim (fun i ↦ (⟨(xs i).1, hHU (xs i).2⟩ : (jensen θ : ZFClass.{u})))) :
+        φ.Realize Empty.elim (fun i ↦ (⟨(xs i).val, hHU (xs i).property⟩ :
+            (jensen θ : ZFClass.{u})))) :
     ∃ (β : Ordinal.{u}) (π : ZFSet.{u} → ZFSet.{u}) (hmap : ∀ x ∈ jensen β, π x ∈ H),
       0 < β ∧ β ≤ θ ∧
       (∀ y ∈ H, ∃ x ∈ jensen β, π x = y) ∧
@@ -887,12 +889,13 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
       ∀ {k : ℕ} (φ : Language.set.BoundedFormula Empty k) (xs : Fin k → (jensen β : ZFClass.{u})),
         φ.Realize Empty.elim xs ↔
           φ.Realize Empty.elim
-            (fun i ↦ (⟨π (xs i).1, hHU (hmap _ (xs i).2)⟩ : (jensen θ : ZFClass.{u}))) := by
+            (fun i ↦ (⟨π (xs i).val, hHU (hmap _ (xs i).property)⟩ :
+                (jensen θ : ZFClass.{u}))) := by
   classical
   let HType : Type (u + 1) := ↥(H : ZFClass.{u})
   let r : HType → HType → Prop := Subrel (· ∈ ·) (· ∈ H)
   have hwf : WellFounded r :=
-    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.1) fun _ _ h ↦ h
+    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.val) fun _ _ h ↦ h
   have hsmall : Small.{u} HType := ZFSet.small_coe H
   have hsmall_pred : ∀ a : HType, Small.{u} {b : HType // r b a} :=
     small_predecessors_of_injective_of_rel_imp_mem Subtype.val_injective fun _ _ h ↦ h
@@ -905,7 +908,7 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
     let φExt : Language.set.BoundedFormula Empty 2 :=
       (mem0.iff mem1).all.imp (Term.var (Sum.inr 0) =' Term.var (Sum.inr 1))
     have hJ : φExt.Realize (M := (jensen θ : ZFClass.{u})) Empty.elim
-        ![⟨a.1, hHU a.2⟩, ⟨b.1, hHU b.2⟩] := by
+        ![⟨a.val, hHU a.property⟩, ⟨b.val, hHU b.property⟩] := by
       simp only [φExt, mem0, mem1, Term.realize_bdMem, BoundedFormula.realize_iff,
         BoundedFormula.realize_bdEqual, BoundedFormula.Realize, Term.realize, Sum.elim_inr]
       intro hall
@@ -913,13 +916,13 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
       ext z
       constructor
       · intro hza
-        exact (hall ⟨z, (isTransitive_jensen θ).mem_trans hza (hHU a.2)⟩).mp hza
+        exact (hall ⟨z, (isTransitive_jensen θ).mem_trans hza (hHU a.property)⟩).mp hza
       · intro hzb
-        exact (hall ⟨z, (isTransitive_jensen θ).mem_trans hzb (hHU b.2)⟩).mpr hzb
+        exact (hall ⟨z, (isTransitive_jensen θ).mem_trans hzb (hHU b.property)⟩).mpr hzb
     let xs2 : Fin 2 → (H : ZFClass.{u}) := ![a, b]
     have hH := (helem φExt xs2).mpr (by
-      have hfe : (fun i : Fin 2 ↦ (⟨(xs2 i).1, hHU (xs2 i).2⟩ :
-          (jensen θ : ZFClass.{u}))) = ![⟨a.1, hHU a.2⟩, ⟨b.1, hHU b.2⟩] :=
+      have hfe : (fun i : Fin 2 ↦ (⟨(xs2 i).val, hHU (xs2 i).property⟩ :
+          (jensen θ : ZFClass.{u}))) = ![⟨a.val, hHU a.property⟩, ⟨b.val, hHU b.property⟩] :=
         funext fun i ↦ match i with | 0 | 1 => rfl
       rwa [hfe])
     simp only [φExt, mem0, mem1, Term.realize_bdMem, xs2, BoundedFormula.realize_iff,
@@ -929,15 +932,15 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
   have hMtr : M.IsTransitive := @isTransitive_mostowskiCollapseSet HType r hwf hsmall
   let iso := @mostowskiCollapseSetLanguageEquiv.{u, u + 1} HType r hwf hsmall hext
   let π : ZFSet.{u} → ZFSet.{u} := fun z ↦
-    if hz : z ∈ M then (iso.symm ⟨z, hz⟩).1 else ∅
+    if hz : z ∈ M then (iso.symm ⟨z, hz⟩).val else ∅
   have hπM : ∀ x ∈ M, π x ∈ H := fun x hx ↦ by
     simp only [π, hx, ↓reduceDIte]
-    exact (iso.symm ⟨x, hx⟩).2
+    exact (iso.symm ⟨x, hx⟩).property
   have hπ_elem : ∀ {k : ℕ} (φ : Language.set.BoundedFormula Empty k)
       (xs : Fin k → (M : ZFClass.{u})),
       φ.Realize Empty.elim xs ↔
         φ.Realize Empty.elim
-          (fun i ↦ (⟨π (xs i).1, hHU (hπM _ (xs i).2)⟩ : (jensen θ : ZFClass.{u}))) := by
+          (fun i ↦ (⟨π (xs i).val, hHU (hπM _ (xs i).property)⟩ : (jensen θ : ZFClass.{u}))) := by
     intro k φ xs
     have hiso : φ.Realize Empty.elim xs ↔
         φ.Realize (M := HType) (iso.symm ∘ Empty.elim) (iso.symm ∘ xs) := by
@@ -946,12 +949,12 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
       funext fun e ↦ e.elim
     rw [he1] at hiso
     have hHtoJ := helem φ (iso.symm ∘ xs)
-    have hval : (fun i ↦ (⟨((iso.symm ∘ xs) i).1, hHU ((iso.symm ∘ xs) i).2⟩ :
+    have hval : (fun i ↦ (⟨((iso.symm ∘ xs) i).val, hHU ((iso.symm ∘ xs) i).property⟩ :
         (jensen θ : ZFClass.{u}))) =
-        (fun i ↦ (⟨π (xs i).1, hHU (hπM _ (xs i).2)⟩ : (jensen θ : ZFClass.{u}))) := by
+        (fun i ↦ (⟨π (xs i).val, hHU (hπM _ (xs i).property)⟩ : (jensen θ : ZFClass.{u}))) := by
       funext i
       apply Subtype.ext
-      have hmi : (xs i).1 ∈ M := (xs i).2
+      have hmi : (xs i).val ∈ M := (xs i).property
       dsimp only [Function.comp_apply, π]
       simp only [hmi, ↓reduceDIte]
       rfl
@@ -980,7 +983,7 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
       exact habs.mp rfl
     let xs0 : Fin 0 → (H : ZFClass.{u}) := Fin.elim0
     have hHex := (helem θe.ex xs0).mpr (by
-      have hfe : (fun i : Fin 0 ↦ (⟨(xs0 i).1, hHU (xs0 i).2⟩ :
+      have hfe : (fun i : Fin 0 ↦ (⟨(xs0 i).val, hHU (xs0 i).property⟩ :
           (jensen θ : ZFClass.{u}))) = Fin.elim0 := funext fun i ↦ i.elim0
       rwa [hfe])
     rw [BoundedFormula.realize_ex] at hHex
@@ -1022,8 +1025,8 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
         rw [@mem_mostowskiCollapse_iff HType r hwf hsmall_pred]
         constructor
         · rintro ⟨a, hat, rfl⟩
-          have haT : a.1 ∈ T := hTtr.mem_trans hat htT
-          have heq := ih a.1.rank (h ▸ rank_lt_of_mem hat) a.1 rfl haT
+          have haT : a.val ∈ T := hTtr.mem_trans hat htT
+          have heq := ih a.val.rank (h ▸ rank_lt_of_mem hat) a.val rfl haT
           exact heq.symm ▸ hat
         · intro hzt
           have hzT : z ∈ T := hTtr.mem_trans hzt htT
@@ -1047,8 +1050,8 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
       rw [@mem_mostowskiCollapse_iff HType r hwf hsmall_pred]
       constructor
       · rintro ⟨a, haX, rfl⟩
-        have haT : a.1 ∈ T := hXT haX
-        exact (hfixT a.1 haT).symm ▸ haX
+        have haT : a.val ∈ T := hXT haX
+        exact (hfixT a.val haT).symm ▸ haX
       · intro hzX
         have hzT : z ∈ T := hXT hzX
         exact ⟨⟨z, hTH hzT⟩, hzX, hfixT z hzT⟩
@@ -1070,8 +1073,8 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
     let xsB : Fin 2 → (jensen β : ZFClass.{u}) := ![⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩]
     have hL := realize_cast_set hMeq.symm phiGlobalWL.{u} xsB
     have h1 := hπ_elem phiGlobalWL.{u}
-      (fun i ↦ (⟨(xsB i).1, hMeq.symm ▸ (xsB i).2⟩ : (M : ZFClass.{u})))
-    have hR : (fun i : Fin 2 ↦ (⟨π (xsB i).1, hHU (hπM _ (hMeq.symm ▸ (xsB i).2))⟩ :
+      (fun i ↦ (⟨(xsB i).val, hMeq.symm ▸ (xsB i).property⟩ : (M : ZFClass.{u})))
+    have hR : (fun i : Fin 2 ↦ (⟨π (xsB i).val, hHU (hπM _ (hMeq.symm ▸ (xsB i).property))⟩ :
           (jensen θ : ZFClass.{u}))) =
         ![⟨π x₁, hHU (hmap x₁ hx₁)⟩, ⟨π x₂, hHU (hmap x₂ hx₂)⟩] :=
       funext fun i ↦ match i with | 0 | 1 => rfl
@@ -1079,7 +1082,7 @@ theorem exists_jensen_iso_of_elementary_subset {θ : Ordinal.{u}} (hθ : 0 < θ)
     exact hL.trans h1
   · intro k φ xs
     have hL := realize_cast_set hMeq.symm φ xs
-    have h1 := hπ_elem φ (fun i ↦ (⟨(xs i).1, hMeq.symm ▸ (xs i).2⟩ : (M : ZFClass.{u})))
+    have h1 := hπ_elem φ (fun i ↦ (⟨(xs i).val, hMeq.symm ▸ (xs i).property⟩ : (M : ZFClass.{u})))
     exact hL.trans h1
 
 end ZFSet

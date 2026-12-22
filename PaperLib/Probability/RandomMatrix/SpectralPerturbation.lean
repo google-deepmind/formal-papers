@@ -13,10 +13,9 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Matrix.SpectralMeasure.Wasserstein
+import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.WeakConvergence
 
 /-!
 # Empirical Spectral Convergence in Probability and Spectral Perturbation Bounds
@@ -244,7 +243,7 @@ theorem tendstoSpectralDistributionInProb_of_levyProkhorov
     TendstoSpectralDistributionInProb P M hM μ := fun f ε hε ↦ by
   let μP : ProbabilityMeasure ℝ := ⟨μ, inferInstance⟩
   obtain ⟨δ, hδ, hmap⟩ := Metric.continuousAt_iff.mp
-    ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).comp
+    ((ProbabilityMeasure.continuous_integral f).comp
       LevyProkhorov.continuous_toMeasure_probabilityMeasure).continuousAt ε hε
   refine tendsto_mReal_of_subset (Eventually.of_forall fun n ω hω ↦ ?_) (hLP hδ)
   by_contra hlt; simp only [Set.mem_ofPred_eq, not_le] at hlt
@@ -263,7 +262,7 @@ theorem tendstoSpectralDistributionInProb_of_resolventTransform_closure {D : Set
     let μP : ProbabilityMeasure ℝ := ⟨μ, inferInstance⟩
     simpa only [Set.mem_ofPred_eq, not_lt] using tendsto_mReal_notMem_of_resolvent hM (μ := μP) hD
       (U := {ν : ProbabilityMeasure ℝ | |∫ t, f t ∂(ν : Measure ℝ) - ∫ t, f t ∂μ| < ε})
-      (((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).tendsto μP).eventually
+      (((ProbabilityMeasure.continuous_integral f).tendsto μP).eventually
         (Metric.ball_mem_nhds _ hε) |>.mono fun _ hν ↦ by simpa [Real.dist_eq, μP] using hν) hres
 
 /-- Weak convergence in probability from resolvent transform convergence on `{z : ℂ | 0 < z.im}`. -/
@@ -351,7 +350,7 @@ theorem tendstoSpectralDistributionInProb_of_affine_tendsto
   let ν : Measure ℝ := ((M n ω).spectralMeasure (hM n ω) : Measure ℝ)
   set T : Set ℝ := {t : ℝ | y ≤ |t|}; let g (c d x : ℝ) := resolvent (R := ℝ) z (c * x + d)
   have hν_tail : ν.real T < ε * z.im / 8 := by
-    have h1 := measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform (ν := ν) hy_pos
+    have h1 := measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform (ν := ν) hy_pos.le
     have him := (Complex.abs_im_le_norm _).trans_lt hno.1; rw [Complex.sub_im] at him
     have hmul : y * ((resolventTransform μ (y * Complex.I)).im -
         (resolventTransform ν (y * Complex.I)).im) < y * (ε * z.im / (32 * y)) :=
@@ -438,29 +437,35 @@ theorem tendstoSpectralDistributionInProb_of_frobenius
     (hfrob : ∀ {ε : ℝ}, 0 < ε → Tendsto (fun n ↦ (P n).real {ω : Ω n |
       ε ≤ ‖M' n ω - M n ω‖ ^ 2 / (p n : ℝ)}) atTop (𝓝 0)) :
     TendstoSpectralDistributionInProb P M' hM' μ := by
-  rw [tendstoSpectralDistributionInProb_iff_levyProkhorov] at hlim ⊢
-  intro δ hδ; let η : ℝ := δ / 4; have hη : 0 < η := by positivity
+  refine tendstoSpectralDistributionInProb_of_tendsto_resolventTransform_inProb hM'
+    fun z hz {ε} hε ↦ ?_
   refine tendsto_mReal_of_subset (Eventually.of_forall fun n ω hω ↦ ?_)
-    (tendsto_mReal_union (hfrob (by positivity : 0 < η ^ 4)) (hlim (half_pos hδ)))
+    (tendsto_mReal_union (hfrob (by positivity : 0 < (ε / 2 * z.im ^ 2) ^ 2))
+      (tendsto_resolventTransform_inProb_of_esd hlim hz.ne' (half_pos hε)))
   by_contra hno; simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hno
   have hp : (0 : ℝ) < (p n : ℝ) := by
     exact_mod_cast (by simpa using Fintype.card_pos (α := Fin (p n)) : 0 < p n)
-  have hdiv_lt : ‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ) < η * η := by
-    have hsq : (‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ)) ^ 2 < (η * η) ^ 2 := by
-      rw [div_pow, Real.sq_sqrt hp.le]; convert hno.1 using 1; ring
-    nlinarith [show 0 ≤ ‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ) by positivity, mul_pos hη hη]
-  have hLP_d : levyProkhorovDist ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ)
-      ((M n ω).spectralMeasure (hM n ω) : Measure ℝ) ≤ η :=
-    (ENNReal.toReal_mono ENNReal.ofReal_ne_top
-      (TauCeti.levyProkhorovEDist_le_of_wassersteinEDist_lt_mul_self measurable_edist le_rfl
-        ((Matrix.wassersteinEDist_one_spectralMeasure_le _ _ _ _).trans_lt (by
-          rw [Fintype.card_fin, ← ENNReal.ofReal_mul hη.le]
-          exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos hη hη)).2 hdiv_lt)))).trans_eq
-      (ENNReal.toReal_ofReal hη.le)
-  have htri := levyProkhorovDist_triangle ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ)
-    ((M n ω).spectralMeasure (hM n ω) : Measure ℝ) μ
-  have hω' : δ ≤ levyProkhorovDist ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ) μ := hω
-  dsimp [η] at hLP_d; linarith [hω', htri, hLP_d, hno.2]
+  have hdiv_lt : ‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ) < ε / 2 * z.im ^ 2 := by
+    have hsq : (‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ)) ^ 2 < (ε / 2 * z.im ^ 2) ^ 2 := by
+      rw [div_pow, Real.sq_sqrt hp.le]; exact hno.1
+    nlinarith [show 0 ≤ ‖M' n ω - M n ω‖ / Real.sqrt (p n : ℝ) by positivity,
+      show 0 < ε / 2 * z.im ^ 2 by positivity]
+  have hres := Matrix.norm_resolventTransform_spectralMeasure_sub_le_frobenius
+    (hM' n ω) (hM n ω) hz.ne'
+  rw [Fintype.card_fin, abs_of_pos hz] at hres
+  have hdiff : ‖resolventTransform ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ) z -
+      resolventTransform ((M n ω).spectralMeasure (hM n ω) : Measure ℝ) z‖ < ε / 2 :=
+    hres.trans_lt (by
+      have hmul := mul_lt_mul_of_pos_left hdiv_lt (by positivity : 0 < z.im⁻¹ ^ 2)
+      rw [← mul_div_assoc] at hmul
+      exact hmul.trans_eq (by field_simp [hz.ne']))
+  have htri := norm_sub_le_norm_sub_add_norm_sub
+    (resolventTransform ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ) z)
+    (resolventTransform ((M n ω).spectralMeasure (hM n ω) : Measure ℝ) z)
+    (resolventTransform μ z)
+  have hω' : ε ≤ ‖resolventTransform ((M' n ω).spectralMeasure (hM' n ω) : Measure ℝ) z -
+      resolventTransform μ z‖ := hω
+  linarith [hω', htri, hdiff, hno.2]
 
 /-- Markov `L¹` Frobenius perturbation: if `‖M' n ω - M n ω‖_F ^ 2` is integrable and
 `𝔼[‖M' n ω - M n ω‖_F ^ 2] / p n → 0`, then `M` and `M'` share the same limiting spectral law. -/
@@ -486,13 +491,6 @@ end FrobeniusPerturbation
 
 section CFCCongruencePerturbation
 
-private lemma frobenius_norm_sq_eq_sum_norm_sq {m n 𝕜 : Type*} [Fintype m] [Fintype n] [RCLike 𝕜]
-    (A : Matrix m n 𝕜) :
-    (open scoped Matrix.Norms.Frobenius in ‖A‖ ^ 2) = ∑ i : m, ∑ j : n, ‖A i j‖ ^ 2 := by
-  open scoped Matrix.Norms.Frobenius in
-  rw [Matrix.frobenius_norm_def, ← Real.sqrt_eq_rpow, Real.sq_sqrt (by positivity)]
-  simp only [Real.rpow_two]
-
 private lemma frob_mul_le_op_frob {l m n 𝕜 : Type*} [Fintype l] [Fintype m] [Fintype n]
     [DecidableEq m] [RCLike 𝕜] (A : Matrix l m 𝕜) (B : Matrix m n 𝕜) :
     (open scoped Matrix.Norms.Frobenius in ‖A * B‖) ≤ (open scoped Matrix.Norms.L2Operator in ‖A‖) *
@@ -500,7 +498,8 @@ private lemma frob_mul_le_op_frob {l m n 𝕜 : Type*} [Fintype l] [Fintype m] [
   refine (sq_le_sq₀ (open scoped Matrix.Norms.Frobenius in norm_nonneg (A * B))
     (mul_nonneg (open scoped Matrix.Norms.L2Operator in norm_nonneg A)
       (open scoped Matrix.Norms.Frobenius in norm_nonneg B))).mp ?_
-  rw [mul_pow, frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq]
+  open scoped Matrix.Norms.Frobenius in
+  rw [mul_pow, Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.frobenius_norm_sq_eq_sum_norm_sq]
   conv_lhs => rw [Finset.sum_comm]
   conv_rhs => rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -708,7 +707,7 @@ private lemma frobenius_norm_sampleCov_sub_eq {α β : Type*} [Fintype α] [Deci
         X k t * X l t * X k s * X l s) -
       (2 * σSq * (Fintype.card β : ℝ)⁻¹ * ∑ k : α, ∑ t : β, (X k t) ^ 2) +
       (Fintype.card α : ℝ) * σSq ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq]
+  rw [Matrix.frobenius_norm_sq_eq_sum_norm_sq]
   have hsplit (k : α) : ∑ l : α, ‖(Matrix.sampleCovariance X - σSq • (1 : Matrix α α ℝ)) k l‖ ^ 2 =
       (∑ l : α, (Matrix.sampleCovariance X k l) ^ 2) - 2 * σSq * Matrix.sampleCovariance X k k +
         σSq ^ 2 := by

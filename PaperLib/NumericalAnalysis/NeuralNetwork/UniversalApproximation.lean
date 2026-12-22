@@ -72,6 +72,9 @@ activation `σ : ℝ → ℝ`, under standard Lean axioms, covering:
   (1999), 143–195, doi:10.1017/S0962492900002919.
 - P. Kidger and T. Lyons, *Universal approximation with deep narrow networks*, Proceedings of
   Machine Learning Research (COLT 2020) **125** (2020), 2306–2327.
+* Yalchin Efendiev, Wing Tat Leung, Wenyuan Li, Zecheng Zhang, *Hybrid explicit-implicit
+  learning for multiscale problems with time dependent source*, arXiv:2208.06790 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

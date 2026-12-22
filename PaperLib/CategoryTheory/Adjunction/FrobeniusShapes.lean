@@ -40,6 +40,11 @@ categories.
   `not_isFrobeniusCategory_type_discrete_pempty`, `not_isFrobeniusCategory_type_discrete_bool`,
   `not_isFrobeniusCategory_type_walking_arrow`,
   `not_isFrobeniusCategory_moduleCat_int_discrete_nat`: `Type u` and `ModuleCat ℤ` witnesses.
+
+## References
+
+* Alexandru Chirvasitu, *When is the diagonal functor Frobenius?*, arXiv:0902.4012 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -569,18 +574,18 @@ coproduct over some `Finset J`. -/
 class IsCoproductSmall {C : Type u} [Category.{v} C] (X : C) : Prop where
   /-- Finite-subcoproduct factorization of morphisms out of `X`. -/
   exists_finset_factorization :
-    ∀ ⦃J : Type w⦄ (Y : J → C) [HasCoproduct Y] [∀ F : Finset J, HasCoproduct (fun j : F ↦ Y j.1)]
+    ∀ ⦃J : Type w⦄ (Y : J → C) [HasCoproduct Y] [∀ F : Finset J, HasCoproduct (fun j : F ↦ Y j.val)]
       (f : X ⟶ ∐ Y),
-      ∃ (F : Finset J) (g : X ⟶ ∐ fun j : F ↦ Y j.1),
-        f = g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.1
+      ∃ (F : Finset J) (g : X ⟶ ∐ fun j : F ↦ Y j.val),
+        f = g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.val
 
 @[simp, grind =]
 theorem isCoproductSmall_iff {C : Type u} [Category.{v} C] (X : C) :
     IsCoproductSmall.{w} X ↔
       ∀ ⦃J : Type w⦄ (Y : J → C) [HasCoproduct Y]
-        [∀ F : Finset J, HasCoproduct (fun j : F ↦ Y j.1)] (f : X ⟶ ∐ Y),
-        ∃ (F : Finset J) (g : X ⟶ ∐ fun j : F ↦ Y j.1),
-          f = g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.1 :=
+        [∀ F : Finset J, HasCoproduct (fun j : F ↦ Y j.val)] (f : X ⟶ ∐ Y),
+        ∃ (F : Finset J) (g : X ⟶ ∐ fun j : F ↦ Y j.val),
+          f = g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.val :=
   ⟨fun h ↦ h.exists_finset_factorization, fun h ↦ ⟨h⟩⟩
 
 /-- Retracts of `w`-coproduct-small objects are `w`-coproduct-small. -/
@@ -605,34 +610,34 @@ private lemma isCoproductSmall_map_equivalence {C : Type u} [Category.{v} C] {D 
   refine ⟨fun {J} Y _ _ f ↦ ?_⟩
   have hCoprodY : HasCoproduct (fun j : J ↦ eqv.inverse.obj (Y j)) :=
     HasColimit.mk ⟨_, isColimitOfHasCoproductOfPreservesColimit eqv.inverse Y⟩
-  have hCoprodFin (F : Finset J) : HasCoproduct (fun j : F ↦ eqv.inverse.obj (Y j.1)) :=
-    HasColimit.mk ⟨_, isColimitOfHasCoproductOfPreservesColimit eqv.inverse (fun j : F ↦ Y j.1)⟩
+  have hCoprodFin (F : Finset J) : HasCoproduct (fun j : F ↦ eqv.inverse.obj (Y j.val)) :=
+    HasColimit.mk ⟨_, isColimitOfHasCoproductOfPreservesColimit eqv.inverse (fun j : F ↦ Y j.val)⟩
   let eY : eqv.inverse.obj (∐ Y) ≅ ∐ fun j : J ↦ eqv.inverse.obj (Y j) :=
     PreservesCoproduct.iso eqv.inverse Y
   obtain ⟨F, g', hg'⟩ := hA.exists_finset_factorization (fun j : J ↦ eqv.inverse.obj (Y j))
     (eqv.unitIso.hom.app A ≫ eqv.inverse.map f ≫ eY.hom)
-  let eYF : eqv.inverse.obj (∐ fun j : F ↦ Y j.1) ≅ ∐ fun j : F ↦ eqv.inverse.obj (Y j.1) :=
-    PreservesCoproduct.iso eqv.inverse (fun j : F ↦ Y j.1)
-  let g : eqv.functor.obj A ⟶ ∐ fun j : F ↦ Y j.1 :=
-    eqv.functor.map (g' ≫ eYF.inv) ≫ eqv.counitIso.hom.app (∐ fun j : F ↦ Y j.1)
+  let eYF : eqv.inverse.obj (∐ fun j : F ↦ Y j.val) ≅ ∐ fun j : F ↦ eqv.inverse.obj (Y j.val) :=
+    PreservesCoproduct.iso eqv.inverse (fun j : F ↦ Y j.val)
+  let g : eqv.functor.obj A ⟶ ∐ fun j : F ↦ Y j.val :=
+    eqv.functor.map (g' ≫ eYF.inv) ≫ eqv.counitIso.hom.app (∐ fun j : F ↦ Y j.val)
   refine ⟨F, g, eqv.inverse.map_injective ?_⟩
   rw [← cancel_epi (eqv.unitIso.hom.app A), ← cancel_mono eY.hom, assoc, hg']
   have hdesc :
-      Limits.Sigma.desc (fun j : F ↦ Limits.Sigma.ι (fun i ↦ eqv.inverse.obj (Y i)) j.1) =
-        eYF.inv ≫ eqv.inverse.map (Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.1) ≫
+      Limits.Sigma.desc (fun j : F ↦ Limits.Sigma.ι (fun i ↦ eqv.inverse.obj (Y i)) j.val) =
+        eYF.inv ≫ eqv.inverse.map (Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.val) ≫
           eY.hom := by
     apply Limits.Sigma.hom_ext; intro j; rw [Limits.Sigma.ι_comp_desc]
-    have h1 : Limits.Sigma.ι (fun k : F ↦ eqv.inverse.obj (Y k.1)) j ≫ eYF.inv =
-        eqv.inverse.map (Limits.Sigma.ι (fun k : F ↦ Y k.1) j) := by
+    have h1 : Limits.Sigma.ι (fun k : F ↦ eqv.inverse.obj (Y k.val)) j ≫ eYF.inv =
+        eqv.inverse.map (Limits.Sigma.ι (fun k : F ↦ Y k.val) j) := by
       dsimp [eYF]; exact ι_comp_sigmaComparison _ _ _
-    have h2 : eqv.inverse.map (Limits.Sigma.ι Y j.1) ≫ eY.hom =
-        Limits.Sigma.ι (fun i ↦ eqv.inverse.obj (Y i)) j.1 := by
+    have h2 : eqv.inverse.map (Limits.Sigma.ι Y j.val) ≫ eY.hom =
+        Limits.Sigma.ι (fun i ↦ eqv.inverse.obj (Y i)) j.val := by
       rw [← cancel_mono eY.inv, assoc, eY.hom_inv_id, comp_id]
       dsimp [eY]; exact (ι_comp_sigmaComparison _ _ _).symm
     rw [← assoc, h1, ← assoc, ← eqv.inverse.map_comp, Limits.Sigma.ι_comp_desc, h2]
   have hunit := congrArg
-    (· ≫ eqv.inverse.map (eqv.counitIso.hom.app (∐ fun j : F ↦ Y j.1)) ≫
-      eqv.inverse.map (Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.1) ≫ eY.hom)
+    (· ≫ eqv.inverse.map (eqv.counitIso.hom.app (∐ fun j : F ↦ Y j.val)) ≫
+      eqv.inverse.map (Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.val) ≫ eY.hom)
     (eqv.unitIso.hom.naturality (g' ≫ eYF.inv)).symm
   dsimp [g] at hunit ⊢; simp only [eqv.inverse.map_comp, assoc] at hunit ⊢
   rw [hunit, eqv.unit_inverse_comp_assoc, hdesc]
@@ -816,10 +821,10 @@ theorem finite_of_isFrobeniusCategory_discrete
     by_contra hk
     have hlhs : f ≫ Limits.coprodToProdMatrix Y ≫ Limits.Pi.π Y k = 𝟙 X := by
       dsimp [f]; rw [assoc, IsIso.inv_hom_id_assoc, Limits.Pi.lift_comp_π]
-    have hsub : Limits.Sigma.desc (fun j : F ↦ Limits.Sigma.ι Y j.1) ≫
+    have hsub : Limits.Sigma.desc (fun j : F ↦ Limits.Sigma.ι Y j.val) ≫
         Limits.coprodToProdMatrix Y ≫ Limits.Pi.π Y k = 0 := by
       apply Limits.Sigma.hom_ext; intro j; rw [Limits.Sigma.ι_comp_desc_assoc, comp_zero,
-        Limits.ι_coprodToProdMatrix_π_of_ne Y (fun hjk : j.1 = k ↦ hk (hjk ▸ j.2))]
+        Limits.ι_coprodToProdMatrix_π_of_ne Y (fun hjk : j.val = k ↦ hk (hjk ▸ j.property))]
     rw [hg, assoc, hsub, comp_zero] at hlhs
     exact hX_nz ((IsZero.iff_id_eq_zero X).mpr hlhs.symm)
   let _ : Fintype J := ⟨F, hMem⟩; exact Finite.of_fintype J
@@ -844,27 +849,27 @@ instance isCoproductSmall_moduleCat_self (R : Type u) [Ring R] :
     let eDS : ∐ Y ≅ ModuleCat.of R (DirectSum J fun j ↦ Y j) := ModuleCat.coprodIsoDirectSum Y
     let x : DirectSum J (fun j ↦ Y j) := (f ≫ eDS.hom).hom (1 : R)
     let F : Finset J := DFinsupp.support x
-    let g : ModuleCat.of R R ⟶ ∐ fun j : F ↦ Y j.1 :=
-      ∑ j : F, ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y j.1) (x j.1)) ≫
-        Limits.Sigma.ι (fun i : F ↦ Y i.1) j
+    let g : ModuleCat.of R R ⟶ ∐ fun j : F ↦ Y j.val :=
+      ∑ j : F, ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y j.val) (x j.val)) ≫
+        Limits.Sigma.ι (fun i : F ↦ Y i.val) j
     refine ⟨F, g, ?_⟩
     rw [← cancel_mono eDS.hom]; ext : 1; apply LinearMap.ext_ring
-    have hsum : (g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.1) ≫ eDS.hom =
-        ∑ j : F, ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y j.1) (x j.1)) ≫
-          ModuleCat.ofHom (DirectSum.lof R J (fun i ↦ Y i) j.1) := by
+    have hsum : (g ≫ Limits.Sigma.desc fun j : F ↦ Limits.Sigma.ι Y j.val) ≫ eDS.hom =
+        ∑ j : F, ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y j.val) (x j.val)) ≫
+          ModuleCat.ofHom (DirectSum.lof R J (fun i ↦ Y i) j.val) := by
       change ((∑ j : F, _) ≫ _) ≫ _ = _
       rw [Preadditive.sum_comp, Preadditive.sum_comp]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hι : Limits.Sigma.ι (fun i : F ↦ Y i.1) j ≫
-          Limits.Sigma.desc (fun i : F ↦ Limits.Sigma.ι Y i.1) = Limits.Sigma.ι Y j.1 :=
+      have hι : Limits.Sigma.ι (fun i : F ↦ Y i.val) j ≫
+          Limits.Sigma.desc (fun i : F ↦ Limits.Sigma.ι Y i.val) = Limits.Sigma.ι Y j.val :=
         Limits.Sigma.ι_comp_desc _ j
       rw [assoc (ModuleCat.ofHom _), hι, assoc, ModuleCat.ι_coprodIsoDirectSum_hom]
     rw [hsum, ModuleCat.hom_sum, LinearMap.sum_apply]
-    have hterm : (∑ d : F, (ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y d.1) (x d.1)) ≫
-          ModuleCat.ofHom (DirectSum.lof R J (fun i ↦ Y i) d.1)).hom 1) =
-        ∑ d : F, DirectSum.lof R J (fun i ↦ Y i) d.1 (x d.1) :=
+    have hterm : (∑ d : F, (ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y d.val) (x d.val)) ≫
+          ModuleCat.ofHom (DirectSum.lof R J (fun i ↦ Y i) d.val)).hom 1) =
+        ∑ d : F, DirectSum.lof R J (fun i ↦ Y i) d.val (x d.val) :=
       Finset.sum_congr rfl fun d _ ↦ by
-        change DirectSum.lof R J (fun i ↦ Y i) d.1 ((1 : R) • x d.1) = _; rw [one_smul]
+        change DirectSum.lof R J (fun i ↦ Y i) d.val ((1 : R) • x d.val) = _; rw [one_smul]
     rw [hterm, Finset.sum_coe_sort F (fun i ↦ DirectSum.lof R J (fun k ↦ Y k) i (x i))]
     exact (DirectSum.sum_support_of x).symm
 

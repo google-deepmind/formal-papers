@@ -5,9 +5,6 @@ public import PaperLib.Combinatorics.ParkingFunction.Outcome
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Fintype.Perm
 
-import CslibFrontier.Tactic.FinIndex
-import CslibFrontier.Tactic.FinsetCard
-import CslibFrontier.Tactic.UpdateSimp
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -64,6 +61,58 @@ concrete `n = 3` threshold-sharpness witness.
 public section
 
 namespace Combinatorics
+
+local macro "fin_index" : tactic =>
+  `(tactic| (
+    try simp only [Fin.ext_iff, Fin.lt_def, Fin.le_def, Fin.val_mk, Fin.val_castSucc, Fin.val_succ,
+      Fin.val_zero, Fin.val_last, Fin.val_rev, Fin.val_cast, Fin.val_castLT, Fin.val_pred,
+      Fin.val_subNat, Fin.val_natAdd, Fin.val_addNat, ne_eq, Bool.false_eq_true,
+      ite_true, ite_false] at *
+    all_goals try dsimp only at *
+    all_goals (try split_ifs at *) <;> try omega))
+
+local macro "fin_index" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| (
+    try simp only [Fin.ext_iff, Fin.lt_def, Fin.le_def, Fin.val_mk, Fin.val_castSucc, Fin.val_succ,
+      Fin.val_zero, Fin.val_last, Fin.val_rev, Fin.val_cast, Fin.val_castLT, Fin.val_pred,
+      Fin.val_subNat, Fin.val_natAdd, Fin.val_addNat, ne_eq, Bool.false_eq_true,
+      ite_true, ite_false, $xs,*] at *
+    all_goals try dsimp only at *
+    all_goals (try split_ifs at *) <;> try omega))
+
+private lemma upd_eq {α β : Type*} [DecidableEq α] {f : α → β} {a b : α} {v : β}
+    (h : b = a) : Function.update f a v b = v := by subst h; exact Function.update_self _ _ _
+
+private lemma upd_ne {α β : Type*} [DecidableEq α] {f : α → β} {a b : α} {v : β}
+    (h : b ≠ a) : Function.update f a v b = f b := Function.update_of_ne h v f
+
+local macro "update_simp" : tactic =>
+  `(tactic| (
+    repeat first
+      | (rw [upd_eq]; rotate_left 1;
+          first | rfl | assumption | exact Eq.symm ‹_›
+                | (dsimp only at *; simp only [ne_eq, Fin.ext_iff, Fin.lt_def, Fin.le_def] at *;
+                    omega))
+      | (rw [upd_ne]; rotate_left 1;
+          first | assumption | exact Ne.symm ‹_›
+                | (dsimp only at *; simp only [ne_eq, Fin.ext_iff, Fin.lt_def, Fin.le_def] at *;
+                    omega))
+    try rfl))
+
+local macro "update_simp" " at " colGt h:ident : tactic =>
+  `(tactic| (
+    repeat first
+      | ((rw [upd_eq] at $h:ident); rotate_left 1;
+          first | rfl | assumption | exact Eq.symm ‹_›
+                | (dsimp only at *; simp only [ne_eq, Fin.ext_iff, Fin.lt_def, Fin.le_def] at *;
+                    omega))
+      | ((rw [upd_ne] at $h:ident); rotate_left 1;
+          first | assumption | exact Ne.symm ‹_›
+                | (dsimp only at *; simp only [ne_eq, Fin.ext_iff, Fin.lt_def, Fin.le_def] at *;
+                    omega))))
+
+local macro "update_simp" " at " colGt h1:ident colGt h2:ident : tactic =>
+  `(tactic| (update_simp at $h1; update_simp at $h2))
 
 /-! ### Sequential street states and classical / MVP parking steps -/
 
@@ -248,8 +297,8 @@ theorem mvpParkPrefix_eq_none_iff_classicalParkPrefix {n : ℕ} {p : Fin n → F
   (prefix_occupied_sync p k hk).2 spots₁ spots₂ h₁ h₂ s
 
 private def IsPrefixCarState {n : ℕ} (k : ℕ) (spots : Fin n → Option (Fin n)) : Prop :=
-  (∀ s c, spots s = some c → c.1 < k) ∧
-    (∀ c : Fin n, c.1 < k → ∃ s, spots s = some c) ∧
+  (∀ s c, spots s = some c → c.val < k) ∧
+    (∀ c : Fin n, c.val < k → ∃ s, spots s = some c) ∧
     ∀ s₁ s₂ c, spots s₁ = some c → spots s₂ = some c → s₁ = s₂
 
 private theorem isPrefixCarState_update_none {n k : ℕ} (hk : k + 1 ≤ n)
@@ -299,8 +348,8 @@ private theorem isPrefixCarState_classical {n : ℕ} (p : Fin n → Fin n) :
 private theorem mvp_prefix_invariants {n : ℕ} (p : Fin n → Fin n) :
     ∀ (k : ℕ) (hk : k ≤ n) {spots : Fin n → Option (Fin n)},
       mvpParkPrefix p k hk = some spots →
-      (∀ s c, spots s = some c → c.1 < k) ∧
-        (∀ c : Fin n, c.1 < k → ∃ s, spots s = some c) ∧
+      (∀ s c, spots s = some c → c.val < k) ∧
+        (∀ c : Fin n, c.val < k → ∃ s, spots s = some c) ∧
         (∀ s c, spots s = some c → p c ≤ s) ∧
         ∀ s c, spots s = some c → p c < s → ∃ c', spots (p c) = some c' ∧ c < c'
   | 0, _, _, h => by
@@ -362,7 +411,10 @@ private theorem mvp_prefix_invariants {n : ℕ} (p : Fin n → Fin n) :
           rcases eq_or_lt_of_le hp_b with hpb_eq | hpb_lt
           · exact ⟨car, by rw [hpb_eq]; update_simp, Fin.lt_def.mpr (hlt pref bumped hsp)⟩
           · obtain ⟨c', hc', hbc'⟩ := hinv pref bumped hsp hpb_lt
-            exact ⟨c', by update_simp; exact hc', hbc'⟩
+            exact ⟨c', by
+              rw [Function.update_of_ne (ne_of_lt (hpb_lt.trans_le hpref_le)),
+                Function.update_of_ne (ne_of_lt hpb_lt)]
+              exact hc', hbc'⟩
         · by_cases h2 : s = pref <;> update_simp at hs
           · subst h2; cases hs; exact absurd hps (lt_irrefl _)
           · obtain ⟨c', hc', hcc'⟩ := hinv s c hs hps
@@ -372,10 +424,10 @@ private theorem mvp_prefix_invariants {n : ℕ} (p : Fin n → Fin n) :
             · exact ⟨c', by update_simp; exact hc', hcc'⟩
 
 private theorem bijective_of_forall_exists_spot {n : ℕ} {spots : Fin n → Option (Fin n)}
-    (hex : ∀ c : Fin n, c.1 < n → ∃ s, spots s = some c) :
+    (hex : ∀ c : Fin n, c.val < n → ∃ s, spots s = some c) :
     ∃ π : Equiv.Perm (Fin n), ∀ s : Fin n, spots s = some (π s) := by
-  let g : Fin n → Fin n := fun c ↦ Classical.choose (hex c c.2)
-  have hg : ∀ c : Fin n, spots (g c) = some c := fun c ↦ Classical.choose_spec (hex c c.2)
+  let g : Fin n → Fin n := fun c ↦ Classical.choose (hex c c.isLt)
+  have hg : ∀ c : Fin n, spots (g c) = some c := fun c ↦ Classical.choose_spec (hex c c.isLt)
   have hinj : Function.Injective g := fun c₁ c₂ h ↦
     Option.some.inj ((hg c₁).symm.trans ((congrArg spots h).trans (hg c₂)))
   let e : Equiv.Perm (Fin n) := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hinj)
@@ -389,7 +441,7 @@ private theorem card_occupied_of_isPrefixCarState {n k : ℕ} {spots : Fin n →
   obtain ⟨hlt, hex, hinj⟩ := hst
   rw [← Finset.card_range k]
   refine Finset.card_bij
-    (fun s hs ↦ ((spots s).get (Option.ne_none_iff_isSome.mp (Finset.mem_filter.mp hs).2)).1)
+    (fun s hs ↦ ((spots s).get (Option.ne_none_iff_isSome.mp (Finset.mem_filter.mp hs).2)).val)
     (fun s hs ↦ Finset.mem_range.mpr (hlt s _ (Option.some_get _).symm))
     (fun s₁ hs₁ s₂ hs₂ heq ↦ ?_)
     fun m hm ↦ ?_
@@ -415,7 +467,17 @@ private theorem isSome_classicalParkPrefix_of_isParkingFunction {n : ℕ} {p : F
     obtain ⟨hst, _, hgap⟩ := isPrefixCarState_classical p k (Nat.le_of_succ_le hk) hprev
     have hcard_occ := card_occupied_of_isPrefixCarState (Nat.le_of_succ_le hk) hst
     let E := Finset.univ.filter fun s : Fin n ↦ spots s = none
-    have hE_ne : E.Nonempty := by dsimp only [E]; finset_card
+    have hE_ne : E.Nonempty := by
+      dsimp only [E]
+      have hpart : (Finset.univ.filter fun s : Fin n ↦ spots s = none).card +
+          (Finset.univ.filter fun s : Fin n ↦ spots s ≠ none).card = n := by
+        rw [← Finset.card_union_of_disjoint
+          (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1)]
+        have hu : (Finset.univ.filter fun s : Fin n ↦ spots s = none) ∪
+            (Finset.univ.filter fun s : Fin n ↦ spots s ≠ none) = Finset.univ := by
+          ext s; simp [em]
+        rw [hu, Finset.card_univ, Fintype.card_fin]
+      exact Finset.card_pos.mp (by omega)
     let e : Fin n := E.max' hE_ne
     have he_none : spots e = none := (Finset.mem_filter.mp (Finset.max'_mem E hE_ne)).2
     have he_lt_pk : e < p ⟨k, hk⟩ := lt_of_not_ge fun hle ↦ hnone_from e hle he_none
@@ -458,7 +520,18 @@ private theorem isSome_classicalParkPrefix_of_isParkingFunction {n : ℕ} {p : F
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, not_le.mpr he_lt_pk⟩
     have hpf := isParkingFunction_iff.mp hp e
     have he_lt : e.val < n := e.isLt
-    clear_value e; clear hcard_occ hE_ne hS_occ; finset_card
+    clear_value e; clear hcard_occ hE_ne hS_occ
+    have hpart : (Finset.univ.filter fun i : Fin n ↦ p i ≤ e).card +
+        (Finset.univ.filter fun i : Fin n ↦ ¬ p i ≤ e).card = n := by
+      rw [← Finset.card_union_of_disjoint
+        (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1)]
+      have hu : (Finset.univ.filter fun i : Fin n ↦ p i ≤ e) ∪
+          (Finset.univ.filter fun i : Fin n ↦ ¬ p i ≤ e) = Finset.univ := by
+        ext i; simp [le_or_gt]
+      rw [hu, Finset.card_univ, Fintype.card_fin]
+    have hsdiff := Finset.card_sdiff_add_card_eq_card (Finset.singleton_subset_iff.mpr hmem)
+    simp only [Finset.card_singleton] at hsdiff
+    omega
 
 /-- The classical parking process parks all `n` cars if and only if `p` is a parking function. -/
 theorem isSome_classicalParkProcess_iff {n : ℕ} {p : Fin n → Fin n} :
@@ -758,7 +831,7 @@ private theorem parkCarPos?_eq_some_of_classicalOutcomePerm? {n : ℕ} {p : Fin 
   have hs₀_eq : s₀ = π.symm c := by
     apply π.injective
     simpa using Option.some.inj hpi_s₀
-  rw [parkCarPos?_def, parkCars?_eq_map_classicalParkPrefix p c.1 (Nat.le_of_lt c.2),
+  rw [parkCarPos?_def, parkCars?_eq_map_classicalParkPrefix p c.val (Nat.le_of_lt c.isLt),
     hprev, Option.map_some, Option.bind_some, ← firstFreeSpotFrom_eq_parkFind?]
   simpa [hs₀_eq] using hs₀
 
@@ -808,11 +881,11 @@ theorem card_classicalFibre {n : ℕ} (π : Equiv.Perm (Fin n)) :
 
 private theorem parkPrefix_of_injOn_lt {n : ℕ} {p : Fin n → Fin n} :
     ∀ (k : ℕ) (hk : k ≤ n),
-      (∀ a b : Fin n, a.1 < k → b.1 < k → p a = p b → a = b) →
+      (∀ a b : Fin n, a.val < k → b.val < k → p a = p b → a = b) →
       ∃ spots : Fin n → Option (Fin n),
         classicalParkPrefix p k hk = some spots ∧ mvpParkPrefix p k hk = some spots ∧
-          (∀ c : Fin n, c.1 < k → spots (p c) = some c) ∧
-          ∀ s : Fin n, (∀ c : Fin n, c.1 < k → p c ≠ s) → spots s = none
+          (∀ c : Fin n, c.val < k → spots (p c) = some c) ∧
+          ∀ s : Fin n, (∀ c : Fin n, c.val < k → p c ≠ s) → spots s = none
   | 0, _, _ => ⟨fun _ ↦ none, rfl, rfl, fun _ hc ↦ absurd hc (Nat.not_lt_zero _), fun _ _ ↦ rfl⟩
   | k + 1, hk, hinj => by
     obtain ⟨spots, hcl, hmvp, hsome, hnone⟩ := parkPrefix_of_injOn_lt k (Nat.le_of_succ_le hk)
@@ -847,7 +920,7 @@ theorem mvpOutcome?_coe_symm {n : ℕ} (π : Equiv.Perm (Fin n)) :
   obtain ⟨spots, _, hmvp, hsome, _⟩ := parkPrefix_of_injOn_lt (p := (⇑π.symm : Fin n → Fin n))
     n le_rfl fun _ _ _ _ h ↦ π.symm.injective h
   rw [mvpOutcome?_eq_some_iff_mvpParkProcess, mvpParkProcess_def, hmvp, Option.some.injEq]
-  funext s; simpa using hsome (π s) (π s).2
+  funext s; simpa using hsome (π s) (π s).isLt
 
 /-- When car `i` prefers spot `π⁻¹ i`, zero collisions occur and MVP parking yields `π`. -/
 theorem mvpOutcome?_symm_coe {n : ℕ} (π : Equiv.Perm (Fin n)) :
@@ -860,7 +933,7 @@ theorem classicalOutcomePerm?_coe_symm {n : ℕ} (π : Equiv.Perm (Fin n)) :
     n le_rfl fun _ _ _ _ h ↦ π.symm.injective h
   rw [classicalOutcomePerm?_eq_some_iff_classicalParkProcess, classicalParkProcess_def, hcl,
     Option.some.injEq]
-  funext s; simpa using hsome (π s) (π s).2
+  funext s; simpa using hsome (π s) (π s).isLt
 
 /-- When car `i` prefers spot `π⁻¹ i`, zero collisions occur and classical parking yields `π`. -/
 theorem classicalOutcomePerm?_symm_coe {n : ℕ} (π : Equiv.Perm (Fin n)) :
@@ -921,7 +994,7 @@ private theorem mvpParkStep_map_perm {n : ℕ} {spots₁ spots₂ : Fin n → Op
 private theorem mvpParkPrefix_suffix_map {n : ℕ} {p₁ p₂ : Fin n → Fin n} (τ : Equiv.Perm (Fin n))
     {k : ℕ} (hk : k ≤ n)
     (hinit : mvpParkPrefix p₂ k hk = (mvpParkPrefix p₁ k hk).map fun spots s ↦ (spots s).map τ)
-    (hfix : ∀ c : Fin n, k ≤ c.1 → τ c = c) (hp : ∀ c : Fin n, k ≤ c.1 → p₂ c = p₁ c)
+    (hfix : ∀ c : Fin n, k ≤ c.val → τ c = c) (hp : ∀ c : Fin n, k ≤ c.val → p₂ c = p₁ c)
     (m : ℕ) (hm : m ≤ n) (hkm : k ≤ m) :
     mvpParkPrefix p₂ m hm = (mvpParkPrefix p₁ m hm).map fun spots s ↦ (spots s).map τ := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkm
@@ -937,7 +1010,7 @@ private theorem mvpParkPrefix_suffix_map {n : ℕ} {p₁ p₂ : Fin n → Fin n}
 
 private theorem classicalParkPrefix_suffix_congr {n : ℕ} {p₁ p₂ : Fin n → Fin n} {k : ℕ}
     (hk : k ≤ n) (hinit : classicalParkPrefix p₁ k hk = classicalParkPrefix p₂ k hk)
-    (hp : ∀ c : Fin n, k ≤ c.1 → p₁ c = p₂ c) (m : ℕ) (hm : m ≤ n) (hkm : k ≤ m) :
+    (hp : ∀ c : Fin n, k ≤ c.val → p₁ c = p₂ c) (m : ℕ) (hm : m ≤ n) (hkm : k ≤ m) :
     classicalParkPrefix p₁ m hm = classicalParkPrefix p₂ m hm := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkm
   induction d with
@@ -958,25 +1031,25 @@ theorem mvpOutcome?_comp_swap_of_injective_le {n : ℕ} {p : Fin n → Fin n} {i
     · by_cases hcj : c = j
       · subst hcj; simp [τ, hij]
       · rw [Equiv.swap_apply_of_ne_of_ne hci hcj]; exact hc
-  obtain ⟨spots₁, _, hm₁, hsome₁, hnone₁⟩ := parkPrefix_of_injOn_lt (p := p) (j.1 + 1) j.2
+  obtain ⟨spots₁, _, hm₁, hsome₁, hnone₁⟩ := parkPrefix_of_injOn_lt (p := p) (j.val + 1) j.isLt
     fun a b ha hb ↦ hinj a (Nat.lt_succ_iff.mp ha) b (Nat.lt_succ_iff.mp hb)
-  obtain ⟨spots₂, _, hm₂, hsome₂, hnone₂⟩ := parkPrefix_of_injOn_lt (p := p ∘ τ) (j.1 + 1) j.2
+  obtain ⟨spots₂, _, hm₂, hsome₂, hnone₂⟩ := parkPrefix_of_injOn_lt (p := p ∘ τ) (j.val + 1) j.isLt
     fun a b ha hb hab ↦ τ.injective
       (hinj (τ a) (hτ_le a (Nat.lt_succ_iff.mp ha)) (τ b) (hτ_le b (Nat.lt_succ_iff.mp hb)) hab)
-  have hinit : mvpParkPrefix (p ∘ τ) (j.1 + 1) j.2 =
-      (mvpParkPrefix p (j.1 + 1) j.2).map fun spots s ↦ (spots s).map τ := by
+  have hinit : mvpParkPrefix (p ∘ τ) (j.val + 1) j.isLt =
+      (mvpParkPrefix p (j.val + 1) j.isLt).map fun spots s ↦ (spots s).map τ := by
     rw [hm₁, hm₂, Option.map_some, Option.some.injEq]; funext s
-    by_cases hs : ∃ c : Fin n, c.1 < j.1 + 1 ∧ p c = s
+    by_cases hs : ∃ c : Fin n, c.val < j.val + 1 ∧ p c = s
     · obtain ⟨c, hc, rfl⟩ := hs
-      have hτc : (τ c).1 < j.1 + 1 := Nat.lt_succ_iff.mpr (hτ_le c (Nat.lt_succ_iff.mp hc))
+      have hτc : (τ c).val < j.val + 1 := Nat.lt_succ_iff.mpr (hτ_le c (Nat.lt_succ_iff.mp hc))
       rw [hsome₁ c hc, ← show (p ∘ τ) (τ c) = p c by simp [τ], hsome₂ (τ c) hτc, Option.map_some]
     · push Not at hs
       rw [hnone₁ s hs, hnone₂ s fun c hc ↦
         hs (τ c) (Nat.lt_succ_iff.mpr (hτ_le c (Nat.lt_succ_iff.mp hc))), Option.map_none]
-  have hfix : ∀ c : Fin n, j.1 + 1 ≤ c.1 → τ c = c := fun c hc ↦
+  have hfix : ∀ c : Fin n, j.val + 1 ≤ c.val → τ c = c := fun c hc ↦
     Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_gt (lt_of_le_of_lt hij hc)) (Fin.ne_of_gt hc)
-  have hfull := mvpParkPrefix_suffix_map τ j.2 hinit hfix
-    (fun c hc ↦ by simp [Function.comp_apply, hfix c hc]) n le_rfl j.2
+  have hfull := mvpParkPrefix_suffix_map τ j.isLt hinit hfix
+    (fun c hc ↦ by simp [Function.comp_apply, hfix c hc]) n le_rfl j.isLt
   rcases hm : mvpOutcome? p with _ | π
   · exact mvpOutcome?_eq_none_iff.mpr fun h ↦
       mvpOutcome?_eq_none_iff.mp hm ((isParkingFunction_comp_equiv p τ).mp h)
@@ -996,7 +1069,7 @@ theorem mvpOutcome_comp_swap_of_injective_le {n : ℕ} {p : Fin n → Fin n}
 
 private theorem injOn_lt_of_firstCollision {n : ℕ} {p : Fin n → Fin n} {j : Fin n}
     (hfirst : ∀ a b : Fin n, a < b → b < j → p a ≠ p b) :
-    ∀ a b : Fin n, a.1 < j.1 → b.1 < j.1 → p a = p b → a = b := fun a b ha hb hab ↦ by
+    ∀ a b : Fin n, a.val < j.val → b.val < j.val → p a = p b → a = b := fun a b ha hb hab ↦ by
   rcases lt_trichotomy a b with hlt | rfl | hgt
   · exact absurd hab (hfirst a b hlt hb)
   · rfl
@@ -1012,20 +1085,22 @@ theorem mvpOutcome?_update_firstCollision {n : ℕ} {p : Fin n → Fin n} {i j s
     mvpOutcome? (Function.update p i s') = mvpOutcome? p := by
   have hinj_lt := injOn_lt_of_firstCollision hfirst
   obtain ⟨spots₀, _, hm₀, hsome₀, hnone₀⟩ :=
-    parkPrefix_of_injOn_lt (p := p) j.1 (le_of_lt j.2) hinj_lt
+    parkPrefix_of_injOn_lt (p := p) j.val (le_of_lt j.isLt) hinj_lt
   have hff : firstFreeSpotFrom (Function.update spots₀ (p j) (some j)) (p j) = some s' := by
     refine firstFreeSpotFrom_eq_some_iff.mpr ⟨le_of_lt hs'_gt, ?_, fun t hle hlt ↦ ?_⟩
-    · update_simp; exact hnone₀ s' fun c hc ↦ hs'_free c (le_of_lt hc)
+    · rw [Function.update_of_ne (ne_of_gt hs'_gt)]
+      exact hnone₀ s' fun c hc ↦ hs'_free c (le_of_lt hc)
     · rcases eq_or_lt_of_le hle with rfl | hgt
       · simp
-      · update_simp
+      · rw [Function.update_of_ne (ne_of_gt hgt)]
         obtain ⟨k, hkj, rfl⟩ := hs'_min t hgt hlt
         have hkj_lt : k < j := lt_of_le_of_ne hkj fun hk ↦ ne_of_gt hgt (congrArg p hk)
         simp [hsome₀ k hkj_lt]
   let p' := Function.update p i s'
-  have hinj' : ∀ a b : Fin n, a.1 < j.1 + 1 → b.1 < j.1 + 1 → p' a = p' b → a = b := by
+  have hinj' : ∀ a b : Fin n, a.val < j.val + 1 → b.val < j.val + 1 → p' a = p' b → a = b := by
     intro a b ha hb hab
     have hal : a ≤ j := Nat.lt_succ_iff.mp ha; have hbl : b ≤ j := Nat.lt_succ_iff.mp hb
+    dsimp only [p'] at hab
     by_cases hai : a = i <;> by_cases hbi : b = i <;> update_simp at hab
     · exact hai.trans hbi.symm
     · exact absurd hab.symm (hs'_free b hbl)
@@ -1035,35 +1110,47 @@ theorem mvpOutcome?_update_firstCollision {n : ℕ} {p : Fin n → Fin n} {i j s
       · exact absurd (hinj_lt i b hij hb_lt (hpij.trans hab)) (Ne.symm hbi)
       · exact absurd (hinj_lt a i ha_lt hij (hab.trans hpij.symm)) hai
       · exact hinj_lt a b ha_lt hb_lt hab
-  obtain ⟨spots', _, hm', hsome', hnone'⟩ := parkPrefix_of_injOn_lt (p := p') (j.1 + 1) j.2 hinj'
-  have hprefix_eq : mvpParkPrefix p' (j.1 + 1) j.2 = mvpParkPrefix p (j.1 + 1) j.2 := by
+  obtain ⟨spots', _, hm', hsome', hnone'⟩ := parkPrefix_of_injOn_lt (p :=
+    p') (j.val + 1) j.isLt hinj'
+  have hprefix_eq : mvpParkPrefix p' (j.val + 1) j.isLt = mvpParkPrefix p (j.val + 1) j.isLt := by
     rw [hm', mvpParkPrefix_succ, hm₀, Option.bind_some, mvpParkStep_def,
-      show (⟨j.1, j.2⟩ : Fin n) = j from rfl, show spots₀ (p j) = some i from hpij ▸ hsome₀ i hij]
+      show (⟨j.val, j.isLt⟩ : Fin n) = j from rfl, show spots₀ (p j) =
+        some i from hpij ▸ hsome₀ i hij]
     dsimp only; rw [hff, Option.map_some, Option.some.injEq]; funext s
     by_cases hss : s = s'
-    · subst hss; update_simp
-      have hi' := hsome' i (Nat.lt_succ_of_lt hij); update_simp at hi'; exact hi'
-    · update_simp; by_cases hspj : s = p j
-      · subst hspj; update_simp
-        have hj' := hsome' j (Nat.lt_succ_self j.val); update_simp at hj'; exact hj'
-      · update_simp
+    · subst hss; rw [Function.update_self]
+      have hi' := hsome' i (Nat.lt_succ_of_lt hij)
+      dsimp only [p'] at hi'; rw [Function.update_self] at hi'; exact hi'
+    · rw [Function.update_of_ne hss]; by_cases hspj : s = p j
+      · subst hspj; rw [Function.update_self]
+        have hj' := hsome' j (Nat.lt_succ_self j.val)
+        dsimp only [p'] at hj'; rw [Function.update_of_ne (ne_of_gt hij)] at hj'; exact hj'
+      · rw [Function.update_of_ne hspj]
         by_cases hex : ∃ c : Fin n, c < j ∧ c ≠ i ∧ p c = s
         · obtain ⟨c, hcj, hci, rfl⟩ := hex
           rw [hsome₀ c hcj]
-          have hc' := hsome' c (Nat.lt_succ_of_lt hcj); update_simp at hc'; exact hc'
+          have hc' := hsome' c (Nat.lt_succ_of_lt hcj)
+          dsimp only [p'] at hc'; rw [Function.update_of_ne hci] at hc'; exact hc'
         · push Not at hex
           rw [hnone' s, hnone₀ s]
           · intro c hcj; by_cases hci : c = i
             · subst hci; exact hpij ▸ Ne.symm hspj
             · exact hex c hcj hci
-          · intro c hcj; rcases Nat.lt_succ_iff_lt_or_eq.mp hcj with hclt | hceq
-            · by_cases hci : c = i <;> update_simp
-              · exact Ne.symm hss
-              · exact hex c hclt hci
-            · rw [show c = j from Fin.ext hceq]; update_simp; exact Ne.symm hspj
+          · intro c hcj; dsimp only [p']
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hcj with hclt | hceq
+            · by_cases hci : c = i
+              · subst hci; rw [Function.update_self]; exact Ne.symm hss
+              · rw [Function.update_of_ne hci]; exact hex c hclt hci
+            · rw [show c = j from Fin.ext hceq, Function.update_of_ne (ne_of_gt hij)]
+              exact Ne.symm hspj
   have hproc : mvpParkProcess p' = mvpParkProcess p := by
     simpa [mvpParkProcess_def] using mvpParkPrefix_suffix_map (Equiv.refl _) j.isLt
-      (by simpa using hprefix_eq) (fun _ _ ↦ rfl) (fun c hc ↦ by update_simp) n le_rfl j.isLt
+      (by simpa using hprefix_eq) (fun _ _ ↦ rfl)
+      (fun c hc ↦ by
+        dsimp only [p']
+        exact Function.update_of_ne
+          (fun h ↦ by subst h; exact not_lt_of_ge hc (Nat.lt_succ_of_lt hij)) _ _)
+      n le_rfl j.isLt
   rw [mvpOutcome?_def, mvpOutcome?_def, hproc]
 
 /-- **Classical first-collision bump invariance**: under the same first-collision hypotheses
@@ -1075,7 +1162,7 @@ theorem classicalOutcomePerm?_update_firstCollision {n : ℕ} {p : Fin n → Fin
     classicalOutcomePerm? (Function.update p j s') = classicalOutcomePerm? p := by
   have hinj_lt := injOn_lt_of_firstCollision hfirst
   obtain ⟨spots₀, hcl₀, _, hsome₀, hnone₀⟩ :=
-    parkPrefix_of_injOn_lt (p := p) j.1 (le_of_lt j.2) hinj_lt
+    parkPrefix_of_injOn_lt (p := p) j.val (le_of_lt j.isLt) hinj_lt
   have hff : firstFreeSpotFrom spots₀ (p j) = some s' := by
     refine firstFreeSpotFrom_eq_some_iff.mpr ⟨le_of_lt hs'_gt,
       hnone₀ s' (fun c hc ↦ hs'_free c (le_of_lt hc)), fun t hle hlt ↦ ?_⟩
@@ -1085,34 +1172,52 @@ theorem classicalOutcomePerm?_update_firstCollision {n : ℕ} {p : Fin n → Fin
       have hkj_lt : k < j := lt_of_le_of_ne hkj fun hk ↦ ne_of_gt hgt (congrArg p hk)
       simp [hsome₀ k hkj_lt]
   let p' := Function.update p j s'
-  have hinj' : ∀ a b : Fin n, a.1 < j.1 + 1 → b.1 < j.1 + 1 → p' a = p' b → a = b := by
+  have hinj' : ∀ a b : Fin n, a.val < j.val + 1 → b.val < j.val + 1 → p' a = p' b → a = b := by
     intro a b ha hb hab
+    dsimp only [p'] at hab
     rcases Nat.lt_succ_iff_lt_or_eq.mp ha with ha_lt | ha_eq <;>
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hb with hb_lt | hb_eq <;> update_simp at hab
-    · exact hinj_lt a b ha_lt hb_lt hab
-    · exact absurd hab (hs'_free a (le_of_lt ha_lt))
-    · exact absurd hab.symm (hs'_free b (le_of_lt hb_lt))
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hb with hb_lt | hb_eq
+    · rw [Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt ha_lt)),
+        Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt hb_lt))] at hab
+      exact hinj_lt a b ha_lt hb_lt hab
+    · rw [Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt ha_lt)),
+        show b = j from Fin.ext hb_eq, Function.update_self] at hab
+      exact absurd hab (hs'_free a (le_of_lt ha_lt))
+    · rw [show a = j from Fin.ext ha_eq, Function.update_self,
+        Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt hb_lt))] at hab
+      exact absurd hab.symm (hs'_free b (le_of_lt hb_lt))
     · exact Fin.ext (ha_eq.trans hb_eq.symm)
-  obtain ⟨spots', hcl', _, hsome', hnone'⟩ := parkPrefix_of_injOn_lt (p := p') (j.1 + 1) j.2 hinj'
-  have hprefix_eq : classicalParkPrefix p' (j.1 + 1) j.2 = classicalParkPrefix p (j.1 + 1) j.2 := by
+  obtain ⟨spots', hcl', _, hsome', hnone'⟩ := parkPrefix_of_injOn_lt (p :=
+    p') (j.val + 1) j.isLt hinj'
+  have hprefix_eq : classicalParkPrefix p' (j.val + 1) j.isLt =
+    classicalParkPrefix p (j.val + 1) j.isLt := by
     rw [hcl', classicalParkPrefix_succ, hcl₀, Option.bind_some, classicalParkStep_def,
-      show (⟨j.1, j.2⟩ : Fin n) = j from rfl, hff, Option.map_some, Option.some.injEq]; funext s
+      show (⟨j.val, j.isLt⟩ : Fin n) =
+        j from rfl, hff, Option.map_some, Option.some.injEq]; funext s
     by_cases hss : s = s'
-    · subst hss; update_simp
-      have hj' := hsome' j (Nat.lt_succ_self j.val); update_simp at hj'; exact hj'
-    · update_simp
+    · subst hss; rw [Function.update_self]
+      have hj' := hsome' j (Nat.lt_succ_self j.val)
+      dsimp only [p'] at hj'; rw [Function.update_self] at hj'; exact hj'
+    · rw [Function.update_of_ne hss]
       by_cases hex : ∃ c : Fin n, c < j ∧ p c = s
       · obtain ⟨c, hcj, rfl⟩ := hex
         rw [hsome₀ c hcj]
-        have hc' := hsome' c (Nat.lt_succ_of_lt hcj); update_simp at hc'; exact hc'
+        have hc' := hsome' c (Nat.lt_succ_of_lt hcj)
+        dsimp only [p'] at hc'; rw [Function.update_of_ne (ne_of_lt hcj)] at hc'; exact hc'
       · push Not at hex; rw [hnone' s, hnone₀ s hex]; intro c hc
-        rcases Nat.lt_succ_iff_lt_or_eq.mp hc with hclt | hceq <;> update_simp
-        · exact hex c hclt
-        · exact Ne.symm hss
+        dsimp only [p']
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hc with hclt | hceq
+        · rw [Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt hclt))]
+          exact hex c hclt
+        · rw [show c = j from Fin.ext hceq, Function.update_self]
+          exact Ne.symm hss
   rw [classicalOutcomePerm?_def, classicalOutcomePerm?_def,
     show classicalParkProcess p' = classicalParkProcess p from
-      classicalParkPrefix_suffix_congr j.isLt hprefix_eq (fun c hc ↦ by update_simp) n le_rfl
-        j.isLt]
+      classicalParkPrefix_suffix_congr j.isLt hprefix_eq
+        (fun c hc ↦ by
+          dsimp only [p']
+          exact Function.update_of_ne (fun h ↦ by subst h; omega) _ _)
+        n le_rfl j.isLt]
 
 /-! ### Decreasing and split permutations, `MvpLargestFibreConjecture`, and `n = 3` witnesses -/
 
@@ -1122,7 +1227,7 @@ def decPerm (n : ℕ) : Equiv.Perm (Fin n) := Fin.revPerm
 theorem decPerm_def (n : ℕ) : decPerm n = Fin.revPerm := by rfl
 
 @[simp, grind =]
-theorem decPerm_apply {n : ℕ} (i : Fin n) : (decPerm n i).1 = n - 1 - i.1 := by
+theorem decPerm_apply {n : ℕ} (i : Fin n) : (decPerm n i).val = n - 1 - i.val := by
   rw [decPerm_def, Fin.revPerm_apply, Fin.val_rev]; omega
 
 @[simp]
@@ -1133,57 +1238,62 @@ theorem decPerm_symm (n : ℕ) : (decPerm n).symm = decPerm n := by
 increasing order followed by `n - 1, …, 0` in decreasing order. -/
 def splitRightPerm (m n : ℕ) : Equiv.Perm (Fin (m + n)) where
   toFun i :=
-    if h : i.1 < m then ⟨n + i.1, by omega⟩ else ⟨m + n - 1 - i.1, by have := i.2; omega⟩
+    if h : i.val < m then ⟨n + i.val, by omega⟩ else ⟨m + n - 1 - i.val, by have := i.isLt; omega⟩
   invFun v :=
-    if h : v.1 < n then ⟨m + n - 1 - v.1, by omega⟩ else ⟨v.1 - n, by have := v.2; omega⟩
+    if h : v.val < n then ⟨m + n - 1 - v.val, by omega⟩ else ⟨v.val - n, by have := v.isLt; omega⟩
   left_inv i := by
     ext; dsimp only
-    by_cases hi : i.1 < m
-    · have hnot : ¬ n + i.1 < n := by omega
+    by_cases hi : i.val < m
+    · have hnot : ¬ n + i.val < n := by omega
       simp [hi, hnot]
-    · have hlt : m + n - 1 - i.1 < n := by have := i.2; omega
-      simp [hi, hlt]; have := i.2; omega
+    · have hlt : m + n - 1 - i.val < n := by have := i.isLt; omega
+      simp [hi, hlt]; have := i.isLt; omega
   right_inv v := by
     ext; dsimp only
-    by_cases hv : v.1 < n
-    · have hnot : ¬ m + n - 1 - v.1 < m := by omega
+    by_cases hv : v.val < n
+    · have hnot : ¬ m + n - 1 - v.val < m := by omega
       simp [hv, hnot]; omega
-    · have hlt : v.1 - n < m := by have := v.2; omega
-      simp [hv, hlt]; have := v.2; omega
+    · have hlt : v.val - n < m := by have := v.isLt; omega
+      simp [hv, hlt]; have := v.isLt; omega
 
-theorem splitRightPerm_apply_of_lt {m n : ℕ} {i : Fin (m + n)} (hi : i.1 < m) :
-    (splitRightPerm m n i).1 = n + i.1 := by simp [splitRightPerm, hi]
+theorem splitRightPerm_apply_of_lt {m n : ℕ} {i : Fin (m + n)} (hi : i.val < m) :
+    (splitRightPerm m n i).val = n + i.val := by simp [splitRightPerm, hi]
 
-theorem splitRightPerm_apply_of_ge {m n : ℕ} {i : Fin (m + n)} (hi : m ≤ i.1) :
-    (splitRightPerm m n i).1 = m + n - 1 - i.1 := by simp [splitRightPerm, not_lt_of_ge hi]
+theorem splitRightPerm_apply_of_ge {m n : ℕ} {i : Fin (m + n)} (hi : m ≤ i.val) :
+    (splitRightPerm m n i).val = m + n - 1 - i.val := by simp [splitRightPerm, not_lt_of_ge hi]
 
 /-- The split permutation `split^{2, n - 2}` directly on `Fin n` (`n ≥ 2`). -/
 def splitRightTwoPerm (n : ℕ) (hn : 2 ≤ n) : Equiv.Perm (Fin n) where
   toFun i :=
-    if h : i.1 < 2 then ⟨n - 2 + i.1, by omega⟩ else ⟨n - 1 - i.1, by have := i.2; omega⟩
+    if h : i.val < 2 then ⟨n - 2 + i.val, by omega⟩ else ⟨n - 1 - i.val, by have := i.isLt; omega⟩
   invFun v :=
-    if h : v.1 < n - 2 then ⟨n - 1 - v.1, by omega⟩ else ⟨v.1 - (n - 2), by have := v.2; omega⟩
+    if h : v.val < n - 2 then ⟨n - 1 - v.val, by omega⟩
+    else ⟨v.val - (n - 2), by have := v.isLt; omega⟩
   left_inv i := by
     ext; dsimp only
-    by_cases hi : i.1 < 2
-    · have hnot : ¬ n - 2 + i.1 < n - 2 := by omega
+    by_cases hi : i.val < 2
+    · have hnot : ¬ n - 2 + i.val < n - 2 := by omega
       simp [hi, hnot]
-    · have hlt : n - 1 - i.1 < n - 2 := by have := i.2; omega
-      simp [hi, hlt]; have := i.2; omega
+    · have hlt : n - 1 - i.val < n - 2 := by have := i.isLt; omega
+      simp [hi, hlt]; have := i.isLt; omega
   right_inv v := by
     ext; dsimp only
-    by_cases hv : v.1 < n - 2
-    · have hnot : ¬ n - 1 - v.1 < 2 := by omega
+    by_cases hv : v.val < n - 2
+    · have hnot : ¬ n - 1 - v.val < 2 := by omega
       simp [hv, hnot]; omega
-    · have hlt : v.1 - (n - 2) < 2 := by have := v.2; omega
-      simp [hv, hlt]; have := v.2; omega
+    · have hlt : v.val - (n - 2) < 2 := by have := v.isLt; omega
+      simp [hv, hlt]; have := v.isLt; omega
 
 theorem splitRightTwoPerm_eq_permCongr (n : ℕ) (hn : 2 ≤ n) :
     splitRightTwoPerm n hn =
       (finCongr (by omega : 2 + (n - 2) = n)).permCongr (splitRightPerm 2 (n - 2)) := by
   ext i
-  fin_index [splitRightTwoPerm, splitRightPerm, Equiv.permCongr_apply, finCongr_apply,
-    finCongr_symm, Equiv.coe_fn_mk]
+  simp only [splitRightTwoPerm, splitRightPerm, Equiv.permCongr_apply, finCongr_apply,
+    finCongr_symm, Equiv.coe_fn_mk, Fin.val_cast]
+  by_cases hi : i.val < 2
+  · simp [hi]
+  · simp only [hi, ↓reduceDIte]
+    omega
 
 /-- Conjecture (Harris, Kamau, Martínez Mori, and Tian, *Enumer. Comb. Appl.* 3(2),
 Paper No. S2R11, 2023): for every `n ≥ 6`, `splitRightTwoPerm n` attains the maximum MVP outcome

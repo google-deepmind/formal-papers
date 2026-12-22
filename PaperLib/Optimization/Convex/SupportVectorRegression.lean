@@ -81,6 +81,12 @@ finite-dimensionality assumptions on `H`) and finite sample index types `ι`:
 - `PaperLib.Optimization.exists_svr_kkt_witness_fin2`,
   `PaperLib.Optimization.exists_svr_nonunique_bias_witness_fin2`,
   `PaperLib.Optimization.svr_negative_parameter_sharpness_fin2`.
+
+## References
+
+* Gabriele Iommazzo, Claudia D'Ambrosio, Antonio Frangioni, Leo Liberti, *A learning-based
+  mathematical programming formulation for the automatic configuration of optimization solvers*,
+  arXiv:2401.04237 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,13 +659,14 @@ theorem posSemidef_svrDualHessian_iff {K : X → X → ℝ} {x : ι → X} :
   · intro hG
     let σ : ι ⊕ ι → ℝ := Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)
     let π : ι ⊕ ι → ι := Sum.elim id id
-    have hrank : Matrix.PosSemidef (Matrix.of fun a b : ι ⊕ ι ↦ star (σ a) * σ b) :=
-      TauCeti.posSemidef_rankOne σ
+    have hrank : (Matrix.vecMulVec (star σ) σ).PosSemidef :=
+      Matrix.posSemidef_vecMulVec_star_self σ
     have hpull : ((svrGramMatrix K x).submatrix π π).PosSemidef := hG.submatrix π
     have heq : svrDualHessian K x =
-        (Matrix.of fun a b : ι ⊕ ι ↦ star (σ a) * σ b) ⊙
-          ((svrGramMatrix K x).submatrix π π) := by
-      ext a b; cases a <;> cases b <;> simp [svrDualHessian_def, σ, π, Matrix.hadamard_apply]
+        Matrix.vecMulVec (star σ) σ ⊙ ((svrGramMatrix K x).submatrix π π) := by
+      ext a b
+      cases a <;> cases b <;>
+        simp [svrDualHessian_def, σ, π, Matrix.hadamard_apply, Matrix.vecMulVec_apply]
     rw [heq]; exact hrank.hadamard hpull
 
 /-- Positive semidefiniteness of `svrGramMatrix K x` implies positive semidefiniteness of

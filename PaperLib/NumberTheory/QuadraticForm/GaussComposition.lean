@@ -544,14 +544,14 @@ theorem unitedComp_mem_posDef_inf_primitiveForms (n : ℕ) [NeZero n]
     unitedComp (f₁ : BinaryQuadraticForm ℤ) f₂ ∈ posDef n ⊓ primitiveForms (-n) := by
   rw [mem_posDef_inf_primitiveForms, unitedComp_def]
   refine ⟨(discrim_unitedCompAt hunited (unitedMiddle_sq_modEq_discrim hunited)).trans
-      ((mem_posDef_inf_primitiveForms n).mp f₁.2).1, ?_,
+      ((mem_posDef_inf_primitiveForms n).mp f₁.property).1, ?_,
     isPrimitive_unitedCompAt hunited (unitedMiddle_modEq_left hunited)
       (unitedMiddle_modEq_right hunited) (unitedMiddle_sq_modEq_discrim hunited)
-      ((mem_posDef_inf_primitiveForms n).mp f₁.2).2.2
-      ((mem_posDef_inf_primitiveForms n).mp f₂.2).2.2⟩
+      ((mem_posDef_inf_primitiveForms n).mp f₁.property).2.2
+      ((mem_posDef_inf_primitiveForms n).mp f₂.property).2.2⟩
   rw [unitedCompAt_a]
-  exact mul_pos ((mem_posDef_inf_primitiveForms n).mp f₁.2).2.1
-    ((mem_posDef_inf_primitiveForms n).mp f₂.2).2.1
+  exact mul_pos ((mem_posDef_inf_primitiveForms n).mp f₁.property).2.1
+    ((mem_posDef_inf_primitiveForms n).mp f₂.property).2.1
 
 section FormClassGroup
 
@@ -645,7 +645,7 @@ theorem exists_smul_eq_reflected_iff_isAmbiguousBoundary {f : BinaryQuadraticFor
     have hquot : (Quotient.mk'' ⟨f, hf_pos⟩ : orbitRel.Quotient SL(2, ℤ) (posDef D)) =
         Quotient.mk'' ⟨f.reflected, href_pos⟩ :=
       Quotient.sound' ⟨γ⁻¹, Subtype.ext <| by simp [← hγ]⟩
-    have heq := congrArg (fun x : posDef D ↦ x.1.b)
+    have heq := congrArg (fun x : posDef D ↦ x.val.b)
       (orbit_mk_injOn_isReducedForm hred href_red hquot)
     simp only [reflected_b] at heq; omega
   · rintro (hb0 | hba_eq | hac_eq)
@@ -660,10 +660,10 @@ variable (n : ℕ) [NeZero n] [Fact ((-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1)]
 /-- A primitive reduced form of discriminant `-n` has `2`-torsion proper class if and only if it
 lies in `ambiguousReducedForms n`. -/
 theorem sq_posDefProperClass_mk_eq_one_iff_isAmbiguousBoundary (f : primitiveReducedForms n) :
-    (Quotient.mk _ ⟨f.1, mem_posDef_inf_primitiveForms_of_mem_primitiveReducedForms f.2⟩ :
-        PosDefProperClass n) ^ 2 = 1 ↔ IsAmbiguousBoundary f.1 := by
-  obtain ⟨hfD, hred, -⟩ := (mem_primitiveReducedForms (NeZero.ne n)).mp f.2
-  have hneg : f.1.discrim < 0 := hfD ▸ neg_lt_zero.mpr (Nat.cast_pos.mpr (NeZero.pos n))
+    (Quotient.mk _ ⟨f.val, mem_posDef_inf_primitiveForms_of_mem_primitiveReducedForms f.property⟩ :
+        PosDefProperClass n) ^ 2 = 1 ↔ IsAmbiguousBoundary f.val := by
+  obtain ⟨hfD, hred, -⟩ := (mem_primitiveReducedForms (NeZero.ne n)).mp f.property
+  have hneg : f.val.discrim < 0 := hfD ▸ neg_lt_zero.mpr (Nat.cast_pos.mpr (NeZero.pos n))
   rw [sq, mul_eq_one_iff_eq_inv, inv_posDefProperClass_eq, reflectedClass_mk, Quotient.eq]
   refine ⟨fun h ↦ (exists_smul_eq_reflected_iff_isAmbiguousBoundary hred hneg).mp ?_, fun h ↦ ?_⟩
   · obtain ⟨γ, hγ⟩ := mem_orbit_iff.mp (orbitRel_apply.mp h)
@@ -678,7 +678,8 @@ noncomputable def posDefProperClassTwoTorsionEquivAmbiguous :
       ambiguousReducedForms n := by
   let eRed : primitiveReducedForms n ≃ PosDefProperClass n :=
     Equiv.ofBijective
-      (fun f ↦ Quotient.mk _ ⟨f.1, mem_posDef_inf_primitiveForms_of_mem_primitiveReducedForms f.2⟩)
+      (fun f ↦ Quotient.mk _ ⟨f.val,
+        mem_posDef_inf_primitiveForms_of_mem_primitiveReducedForms f.property⟩)
       posDefProperClass_mk_primitiveReducedForms_bijective
   refine ((Equiv.subtypeEquiv eRed.symm fun q ↦ ?_).trans
     (Equiv.subtypeSubtypeEquivSubtypeInter
@@ -1138,7 +1139,7 @@ noncomputable def posDefProperClassTwoTorsionMulEquiv {n : ℕ} [NeZero n]
     MonoidHom.ker (powMonoidHom 2 : PosDefProperClass n →* PosDefProperClass n) ≃*
       (Fin (#n.primeFactors - 1) → Multiplicative (ZMod 2)) := by
   let : Fact ((-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1) := ⟨hfund.emod_four_eq_zero_or_one⟩
-  refine elementaryTwoMulEquiv (fun g ↦ Subtype.ext g.2) ?_
+  refine elementaryTwoMulEquiv (fun g ↦ Subtype.ext g.property) ?_
   rw [Nat.card_congr (posDefProperClassTwoTorsionEquivAmbiguous n), Nat.card_eq_finsetCard,
     card_ambiguousReducedForms hfund]
 
@@ -1154,7 +1155,7 @@ noncomputable def picTwoTorsionMulEquiv {n : ℕ} [NeZero n]
   let hfact : Fact ((-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1) := ⟨hfund.emod_four_eq_zero_or_one⟩
   have hfin : Finite (Pic (QuadraticOrder.numberFieldOrder (-n) Fact.out)) :=
     Finite.of_equiv _ (posDefProperClassEquivPic n Fact.out)
-  refine elementaryTwoMulEquiv (fun g ↦ Subtype.ext g.2) ?_
+  refine elementaryTwoMulEquiv (fun g ↦ Subtype.ext g.property) ?_
   rw [Nat.card_congr (picTwoTorsionEquivAmbiguous n), Nat.card_eq_finsetCard,
     card_ambiguousReducedForms hfund]
 
@@ -1217,7 +1218,7 @@ noncomputable def posDefProperClassEightyFourMulEquiv :
   have hsq : ∀ q : PosDefProperClass 84, q ^ 2 = 1 := fun q ↦ by
     obtain ⟨f, rfl⟩ := posDefProperClass_mk_primitiveReducedForms_bijective.2 q
     rw [Quotient.mk''_eq_mk, sq_posDefProperClass_mk_eq_one_iff_isAmbiguousBoundary]
-    have hmem : f.1 ∈ ambiguousReducedForms 84 := by rw [hamb_eq]; exact f.2
+    have hmem : f.val ∈ ambiguousReducedForms 84 := by rw [hamb_eq]; exact f.property
     exact (mem_ambiguousReducedForms_iff.mp hmem).2
   exact elementaryTwoMulEquiv hsq hcard
 

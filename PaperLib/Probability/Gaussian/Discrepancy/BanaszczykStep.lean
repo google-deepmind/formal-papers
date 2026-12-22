@@ -9,6 +9,7 @@ import PaperLib.Probability.Gaussian.Ehrhard.Inequality
 import PaperLib.Probability.GaussianDiscrepancy.GaussianScaling
 import PaperLib.Probability.GaussianDiscrepancy.Isoperimetry
 import PaperLib.Probability.GaussianTail.MillsRatio
+import PaperLib.Probability.GaussianTail.TaylorBounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -39,15 +40,19 @@ $$K * u := ((K - u) \cap (K + u)) + [-2, 2] \cdot u
   `PaperLib.ProbabilityTheory.isClosed_banaszczykOp`: structural properties of $K * u$,
   showing that $K * u$ preserves convexity, origin symmetry, and closedness, and
   satisfies $K * u \subseteq (K - u) \cup (K + u)$ whenever $K$ is convex.
-- `PaperLib.ProbabilityTheory.stdGaussian_real_banaszczykOp_ge`: for every closed
+- `PaperLib.ProbabilityTheory.stdGaussian_real_banaszczykOp_ge_of_one_half`: for every closed
   convex set $K \subseteq E$ on a finite-dimensional real inner product space
-  with $\gamma_E(K) \ge 3/4$ and every vector $u \in E$ with $\|u\| \le 1/20000$,
+  with $\gamma_E(K) \ge 1/2$ and every vector $u \in E$ with $\|u\| \le 1/5$,
   we have $\gamma_E(K * u) \ge \gamma_E(K)$.
+- `PaperLib.ProbabilityTheory.stdGaussian_real_banaszczykOp_ge`: corollary for
+  $\gamma_E(K) \ge 3/4$ and $\|u\| \le 1/20000$.
 
 ## References
 
 - W. Banaszczyk, *Balancing vectors and Gaussian measures of $n$-dimensional
   convex bodies*, Random Structures & Algorithms 12 (1998), 351–360.
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Topology ProbabilityTheory
@@ -184,17 +189,10 @@ private lemma continuous_gaussianPDFReal_zero_one :
 
 private lemma integral_Ioi_comp_add_right (f : ℝ → ℝ) (t r : ℝ) :
     ∫ x in Ioi t, f (x + r) = ∫ y in Ioi (t + r), f y := by
-  rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
-  have heq : (Ioi t).indicator (fun x ↦ f (x + r)) =
-      fun x ↦ (Ioi (t + r)).indicator f (x + r) := by
-    ext x
-    by_cases hx : t < x
-    · have hx' : t + r < x + r := by linarith
-      simp [indicator_of_mem (mem_Ioi.mpr hx), indicator_of_mem (mem_Ioi.mpr hx')]
-    · have hx' : ¬t + r < x + r := by linarith
-      simp [indicator_of_notMem (show x ∉ Ioi t from hx),
-        indicator_of_notMem (show x + r ∉ Ioi (t + r) from hx')]
-  rw [heq, integral_add_right_eq_self]
+  rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi,
+    show (Ioi t).indicator (fun x ↦ f (x + r)) = fun x ↦ (Ioi (t + r)).indicator f (x + r) by
+      ext x; by_cases hx : t < x <;> simp [mem_Ioi, hx, add_lt_add_iff_right],
+    integral_add_right_eq_self]
 
 private lemma gaussianSymStripMass_eq_two_cdf_sub_one {r : ℝ} (hr : 0 ≤ r) :
     gaussianSymStripMass r = 2 * cdf (gaussianReal 0 1) r - 1 := by
@@ -210,54 +208,69 @@ private lemma gaussianSymStripMass_mem_Ioo {r : ℝ} (hr : 0 < r) :
     exact TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero hr
   exact ⟨by linarith, by linarith [TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero r]⟩
 
-private lemma inv_20000_lt_cdf_neg_three :
-    (1 / 20000 : ℝ) < cdf (gaussianReal 0 1) (-3) := by
-  have h1 : (1 : ℝ) * gaussianPDFReal 0 1 (3 + 1) ≤ (gaussianReal 0 1).real (Ioi 3) :=
-    TauCeti.Probability.mul_gaussianPDFReal_add_le_measureReal_Ioi_gaussianReal
-      (m := 0) (s := 3) (t := 1) 1 (by norm_num)
-  have h2 : (gaussianReal 0 1).real (Ioi 3) = cdf (gaussianReal 0 1) (-3) := by
-    rw [TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero 3]; norm_num
-  rw [one_mul, h2] at h1
-  have h3 : (1 / 20000 : ℝ) < gaussianPDFReal 0 1 4 := by
-    rw [gaussianPDFReal_def]
-    simp only [NNReal.coe_one, mul_one, sub_zero]
-    have hsqrt : Real.sqrt (2 * Real.pi) < 3 := by
-      rw [Real.sqrt_lt' (by norm_num)]; nlinarith [Real.pi_lt_four]
-    have hexp8 : Real.exp 8 < 6561 := by
-      have hpow : Real.exp 8 = (Real.exp 1) ^ 8 := by rw [← Real.exp_nat_mul]; norm_num
-      rw [hpow]
-      have hlt : (Real.exp 1) ^ 8 < (3 : ℝ) ^ 8 :=
-        pow_lt_pow_left₀ (by linarith [Real.exp_one_lt_d9]) (Real.exp_pos 1).le (by norm_num)
-      linarith [show (3 : ℝ) ^ 8 = 6561 by norm_num]
-    have hprod : Real.sqrt (2 * Real.pi) * Real.exp 8 < 20000 := by
-      nlinarith [Real.sqrt_pos.mpr (by positivity : (0 : ℝ) < 2 * Real.pi), Real.exp_pos 8]
-    rw [show -(4 : ℝ) ^ 2 / 2 = -8 by norm_num, Real.exp_neg, ← mul_inv, one_div]
-    exact inv_strictAnti₀ (by positivity) hprod
-  exact lt_of_lt_of_le h3 (by norm_num at h1; exact h1)
+private lemma two_cdf_one_fifth_sub_one_lt_cdf_neg_one :
+    2 * cdf (gaussianReal 0 1) (1 / 5) - 1 < cdf (gaussianReal 0 1) (-1) := by
+  have h15 := Real.integral_le_gaussianTailTaylorPoly_odd 2 (by norm_num : (0 : ℝ) ≤ 1 / 5)
+  have h1 := Real.integral_le_gaussianTailTaylorPoly_odd 2 (by norm_num : (0 : ℝ) ≤ 1)
+  have hpoly : 2 * Real.gaussianTailTaylorPoly 5 (1 / 5) + Real.gaussianTailTaylorPoly 5 1 <
+      (1.253 : ℝ) := by
+    simp only [Real.gaussianTailTaylorPoly_def, Finset.sum_range_succ, Finset.sum_range_zero,
+      zero_add]
+    norm_num
+  have hsum : 2 * (∫ u in (0 : ℝ)..(1 / 5 : ℝ), Real.exp (-u ^ 2 / 2)) +
+      ∫ u in (0 : ℝ)..(1 : ℝ), Real.exp (-u ^ 2 / 2) < (1.253 : ℝ) := by linarith
+  have hnn : 0 ≤ 2 * (∫ u in (0 : ℝ)..(1 / 5 : ℝ), Real.exp (-u ^ 2 / 2)) +
+      ∫ u in (0 : ℝ)..(1 : ℝ), Real.exp (-u ^ 2 / 2) :=
+    add_nonneg (mul_nonneg (by norm_num) (intervalIntegral.integral_nonneg (by norm_num)
+      fun _ _ ↦ (Real.exp_pos _).le))
+      (intervalIntegral.integral_nonneg (by norm_num) fun _ _ ↦ (Real.exp_pos _).le)
+  have hprod : (Real.sqrt (2 * Real.pi))⁻¹ *
+      (2 * (∫ u in (0 : ℝ)..(1 / 5 : ℝ), Real.exp (-u ^ 2 / 2)) +
+        ∫ u in (0 : ℝ)..(1 : ℝ), Real.exp (-u ^ 2 / 2)) < 1 / 2 := by
+    linarith [mul_lt_mul' Real.inv_sqrt_two_pi_lt.le hsum hnn (by norm_num)]
+  have hq15 : cdf (gaussianReal 0 1) (1 / 5) =
+      1 / 2 + (Real.sqrt (2 * Real.pi))⁻¹ *
+        ∫ u in (0 : ℝ)..(1 / 5 : ℝ), Real.exp (-u ^ 2 / 2) := by
+    linarith [gaussianQ_eq_one_sub_cdf (1 / 5), gaussianQ_eq_half_sub_intervalIntegral (1 / 5)]
+  have hq1 : cdf (gaussianReal 0 1) (-1) =
+      1 / 2 - (Real.sqrt (2 * Real.pi))⁻¹ * ∫ u in (0 : ℝ)..(1 : ℝ), Real.exp (-u ^ 2 / 2) := by
+    rw [← gaussianQ_eq_cdf_neg 1, gaussianQ_eq_half_sub_intervalIntegral]
+  rw [hq15, hq1]; linarith
 
-private lemma banaszczyk_t0_lt_neg_three {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 20000) :
-    stdNormalQuantile (gaussianSymStripMass r) < -3 := by
+private lemma banaszczyk_t0_lt_neg_one {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 5) :
+    stdNormalQuantile (gaussianSymStripMass r) < -1 := by
   have hm := gaussianSymStripMass_mem_Ioo hr
+  have hmono : cdf (gaussianReal 0 1) r ≤ cdf (gaussianReal 0 1) (1 / 5) :=
+    (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone hr_le
   have hlt : cdf (gaussianReal 0 1) (stdNormalQuantile (gaussianSymStripMass r)) <
-      cdf (gaussianReal 0 1) (-3) := by
-    rw [cdf_gaussianReal_stdNormalQuantile hm.1 hm.2]
-    exact lt_trans (gaussianSymStripMass_lt_self hr)
-      (lt_of_le_of_lt hr_le inv_20000_lt_cdf_neg_three)
+      cdf (gaussianReal 0 1) (-1) := by
+    rw [cdf_gaussianReal_stdNormalQuantile hm.1 hm.2, gaussianSymStripMass_eq_two_cdf_sub_one hr.le]
+    exact lt_of_le_of_lt (by linarith) two_cdf_one_fifth_sub_one_lt_cdf_neg_one
   exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp hlt
 
-private lemma cdf_add_lt_one_sixth {t₀ r : ℝ} (ht₀ : t₀ < -3) (hr_le : r ≤ 1 / 20000) :
-    cdf (gaussianReal 0 1) (t₀ + r) < 1 / 6 := by
-  have h2 : cdf (gaussianReal 0 1) (t₀ + r) < cdf (gaussianReal 0 1) (-2) :=
-    TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith)
-  have h4 : gaussianQ 2 < (1 / 2 : ℝ) * Real.exp (-(2 : ℝ) ^ 2 / 2) :=
-    gaussianQ_lt_half_mul_exp_neg_sq_div_two (by norm_num)
-  have h5 : (1 / 2 : ℝ) * Real.exp (-(2 : ℝ) ^ 2 / 2) < 1 / 6 := by
-    have hexp2 : (3 : ℝ) < Real.exp 2 := by
-      have hpow : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
-      nlinarith [Real.exp_one_gt_d9]
-    rw [show -(2 : ℝ) ^ 2 / 2 = -2 by norm_num, Real.exp_neg]
-    linarith [inv_strictAnti₀ (by norm_num) hexp2]
-  linarith [gaussianQ_eq_cdf_neg 2]
+private lemma gaussianSymStripMass_lt_four_fifths_mul {r : ℝ} (hr : 0 < r) :
+    gaussianSymStripMass r < (4 / 5 : ℝ) * r := by
+  have hcdf : cdf (gaussianReal 0 1) r =
+      1 / 2 + (Real.sqrt (2 * Real.pi))⁻¹ * ∫ u in (0 : ℝ)..r, Real.exp (-u ^ 2 / 2) := by
+    linarith [gaussianQ_eq_one_sub_cdf r, gaussianQ_eq_half_sub_intervalIntegral r]
+  have hint_le : ∫ u in (0 : ℝ)..r, Real.exp (-u ^ 2 / 2) ≤ r := by
+    have hcont : Continuous (fun u : ℝ ↦ Real.exp (-u ^ 2 / 2)) := by fun_prop
+    calc ∫ u in (0 : ℝ)..r, Real.exp (-u ^ 2 / 2)
+        ≤ ∫ _ in (0 : ℝ)..r, (1 : ℝ) :=
+          intervalIntegral.integral_mono_on hr.le (hcont.intervalIntegrable 0 r)
+            intervalIntegrable_const fun u _ ↦
+              Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg u])
+      _ = r := by simp
+  have hinv_lt : (Real.sqrt (2 * Real.pi))⁻¹ < 2 / 5 := by linarith [Real.inv_sqrt_two_pi_lt]
+  have hstrip : gaussianSymStripMass r =
+      2 * (Real.sqrt (2 * Real.pi))⁻¹ * ∫ u in (0 : ℝ)..r, Real.exp (-u ^ 2 / 2) := by
+    rw [gaussianSymStripMass_eq_two_cdf_sub_one hr.le, hcdf]; ring
+  rw [hstrip]
+  have hc_nn : 0 ≤ 2 * (Real.sqrt (2 * Real.pi))⁻¹ := by positivity
+  have hmul1 := mul_le_mul_of_nonneg_left hint_le hc_nn
+  have hpos_int : 0 ≤ ∫ u in (0 : ℝ)..r, Real.exp (-u ^ 2 / 2) :=
+    intervalIntegral.integral_nonneg hr.le fun _ _ ↦ (Real.exp_pos _).le
+  nlinarith
 
 private lemma hasDerivAt_cdf_antideriv (s : ℝ) :
     HasDerivAt (fun x : ℝ ↦ x * cdf (gaussianReal 0 1) x + gaussianPDFReal 0 1 x)
@@ -274,8 +287,8 @@ private lemma tendsto_gaussianPDFReal_atBot :
       have hpow : Tendsto (fun y : ℝ ↦ y ^ 2) atTop atTop := tendsto_pow_atTop (by norm_num)
       simpa [Function.comp_def] using hpow.comp tendsto_neg_atBot_atTop
     exact Tendsto.atBot_div_const (by norm_num : (0 : ℝ) < 2) (tendsto_neg_atTop_atBot.comp h1)
-  have hmul := tendsto_const_nhds (x := (Real.sqrt (2 * Real.pi))⁻¹)
-    |>.mul (Real.tendsto_exp_atBot.comp hsq)
+  have hmul := (tendsto_const_nhds (x := (Real.sqrt (2 * Real.pi))⁻¹)).mul
+    (Real.tendsto_exp_atBot.comp hsq)
   rw [mul_zero] at hmul
   exact hmul.congr fun x ↦ by simp [gaussianPDFReal_def]
 
@@ -283,11 +296,11 @@ private lemma tendsto_cdf_antideriv_atBot :
     Tendsto (fun x : ℝ ↦ x * cdf (gaussianReal 0 1) x + gaussianPDFReal 0 1 x) atBot (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     tendsto_gaussianPDFReal_atBot ?_ ?_
-  · filter_upwards [eventually_lt_atBot (0 : ℝ)] with x hx
+  · filter_upwards [eventually_lt_atBot (0 : ℝ)] with x _
     have hq := mul_gaussianQ_lt_gaussianPDFReal (-x)
     have hpdf : gaussianPDFReal 0 1 (-x) = gaussianPDFReal 0 1 x := by simp [gaussianPDFReal_def]
     rw [gaussianQ_eq_cdf_neg, neg_neg, hpdf] at hq; linarith
-  · filter_upwards [eventually_lt_atBot (0 : ℝ)] with x hx
+  · filter_upwards [eventually_lt_atBot (0 : ℝ)] with x _
     nlinarith [TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero x]
 
 private lemma integrableOn_cdf_Iic {t : ℝ} (ht : t ≤ 0) :
@@ -307,99 +320,109 @@ private lemma integrableOn_cdf_Iic {t : ℝ} (ht : t ≤ 0) :
     field_simp
   rw [hpdf]; simpa using hq
 
-private lemma integral_Iic_cdf_le_div_three {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 20000) :
-    ∫ s in Iic (stdNormalQuantile (gaussianSymStripMass r)), cdf (gaussianReal 0 1) s ≤ r / 3 := by
+private lemma integral_Iic_cdf_le_div_two {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 5) :
+    ∫ s in Iic (stdNormalQuantile (gaussianSymStripMass r)), cdf (gaussianReal 0 1) s ≤ r / 2 := by
   set t₀ := stdNormalQuantile (gaussianSymStripMass r)
-  have ht₀ : t₀ < -3 := banaszczyk_t0_lt_neg_three hr hr_le
+  have ht₀ : t₀ < -1 := banaszczyk_t0_lt_neg_one hr hr_le
   have hint_eq : ∫ s in Iic t₀, cdf (gaussianReal 0 1) s =
       t₀ * cdf (gaussianReal 0 1) t₀ + gaussianPDFReal 0 1 t₀ := by
     simpa using integral_Iic_of_hasDerivAt_of_tendsto'
       (fun s _ ↦ hasDerivAt_cdf_antideriv s) (integrableOn_cdf_Iic (by linarith))
       tendsto_cdf_antideriv_atBot
-  rw [hint_eq]
   set x := -t₀ with hx_def
-  have hx3 : 3 < x := by linarith
-  have hx0 : 0 < x := by linarith
+  have hx1 : 1 < x := by linarith
   have hcdf_eq : cdf (gaussianReal 0 1) t₀ = gaussianQ x := by
     rw [gaussianQ_eq_cdf_neg, hx_def, neg_neg]
   have hpdf_eq : gaussianPDFReal 0 1 t₀ = gaussianPDFReal 0 1 x := by
     simp [gaussianPDFReal_def, hx_def]
-  have hmills : x / (x ^ 2 + 1) < millsRatio x := div_add_one_lt_millsRatio x
-  have hpdf_pos : 0 < gaussianPDFReal 0 1 x := gaussianPDFReal_pos 0 1 x one_ne_zero
+  have hden_pos : 0 < Real.sqrt (x ^ 2 + 4) + x := by positivity
+  have hinv_lt : (millsRatio x)⁻¹ < (Real.sqrt (x ^ 2 + 4) + x) / 2 := by
+    simpa [inv_div] using inv_strictAnti₀ (by positivity) (two_div_sqrt_add_lt_millsRatio x)
   have h1 : t₀ * cdf (gaussianReal 0 1) t₀ + gaussianPDFReal 0 1 t₀ =
-      gaussianPDFReal 0 1 x * (1 - x * millsRatio x) := by
+      gaussianQ x * ((millsRatio x)⁻¹ - x) := by
+    have hm_ne : millsRatio x ≠ 0 := millsRatio_ne_zero x
     rw [hcdf_eq, hpdf_eq, gaussianQ_eq_millsRatio_mul_gaussianPDFReal, show t₀ = -x by linarith]
-    ring
-  have h2 : 1 - x * millsRatio x < 1 / (x ^ 2 + 1) := by
-    have hmul := mul_lt_mul_of_pos_left hmills hx0
-    have halg : 1 - x * (x / (x ^ 2 + 1)) = 1 / (x ^ 2 + 1) := by
-      have hd : x ^ 2 + 1 ≠ 0 := by positivity
-      field_simp; ring
-    linarith
-  have h3 : gaussianPDFReal 0 1 x * (1 / (x ^ 2 + 1)) < gaussianQ x / x := by
-    have hmul := mul_lt_mul_of_pos_right hmills hpdf_pos
-    rw [← gaussianQ_eq_millsRatio_mul_gaussianPDFReal] at hmul
-    rw [lt_div_iff₀ hx0]
-    have halg : gaussianPDFReal 0 1 x * (1 / (x ^ 2 + 1)) * x =
-        x / (x ^ 2 + 1) * gaussianPDFReal 0 1 x := by ring
-    linarith
-  have hq_lt_r : gaussianQ x < r := by
+    field_simp; ring
+  have h2 : (millsRatio x)⁻¹ - x < 2 / (Real.sqrt (x ^ 2 + 4) + x) := by
+    rw [← birnbaum_eq_two_div x]; linarith
+  have hsqrt5 : (2.23 : ℝ) < Real.sqrt (x ^ 2 + 4) := by
+    rw [Real.lt_sqrt (by norm_num)]; nlinarith
+  have hfrac_lt : 2 / (Real.sqrt (x ^ 2 + 4) + x) < (200 / 323 : ℝ) := by
+    rw [div_lt_iff₀ hden_pos]; linarith
+  have hq_lt : gaussianQ x < (4 / 5 : ℝ) * r := by
     have hm := gaussianSymStripMass_mem_Ioo hr
     rw [← hcdf_eq, cdf_gaussianReal_stdNormalQuantile hm.1 hm.2]
-    exact gaussianSymStripMass_lt_self hr
-  have hdiv : gaussianQ x / x < r / 3 := calc
-    gaussianQ x / x < r / x := div_lt_div_of_pos_right hq_lt_r hx0
-    _ < r / 3 := div_lt_div_of_pos_left hr (by norm_num) hx3
-  linarith [mul_lt_mul_of_pos_left h2 hpdf_pos]
+    exact gaussianSymStripMass_lt_four_fifths_mul hr
+  have hsub_nonneg : 0 ≤ (millsRatio x)⁻¹ - x := by
+    have hm_pos := millsRatio_pos x
+    have h := mul_lt_mul_of_pos_right (mul_millsRatio_lt_one x) (inv_pos.mpr hm_pos)
+    rw [mul_assoc, mul_inv_cancel₀ hm_pos.ne', mul_one, one_mul] at h; linarith
+  have hprod := mul_lt_mul'' hq_lt (lt_trans h2 hfrac_lt) (gaussianQ_nonneg x) hsub_nonneg
+  rw [hint_eq, h1]; linarith
 
-private lemma integral_Icc_cdf_sub_ge_div_three {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 20000) :
-    r / 3 ≤ ∫ s in (stdNormalQuantile (gaussianSymStripMass r))..(-r / 2),
+private lemma integral_Icc_cdf_sub_ge_div_two {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 5) :
+    r / 2 ≤ ∫ s in (stdNormalQuantile (gaussianSymStripMass r))..
+      (-r - stdNormalQuantile (gaussianSymStripMass r)),
       (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) := by
   set t₀ := stdNormalQuantile (gaussianSymStripMass r)
-  have ht₀ : t₀ < -3 := banaszczyk_t0_lt_neg_three hr hr_le
+  have ht₀ : t₀ < -1 := banaszczyk_t0_lt_neg_one hr hr_le
   have hcont := continuous_cdf_gaussianReal_zero_one
-  have hint1 : IntervalIntegrable (fun s ↦ cdf (gaussianReal 0 1) (s + r)) volume t₀ (-r / 2) :=
-    (hcont.comp (continuous_id.add continuous_const)).intervalIntegrable _ _
-  have hint2 : IntervalIntegrable (cdf (gaussianReal 0 1)) volume t₀ (-r / 2) :=
-    hcont.intervalIntegrable _ _
-  rw [intervalIntegral.integral_sub hint1 hint2,
+  have hcont_shift : Continuous (fun s : ℝ ↦ cdf (gaussianReal 0 1) (s + r)) :=
+    hcont.comp (continuous_id.add continuous_const)
+  rw [intervalIntegral.integral_sub (hcont_shift.intervalIntegrable _ _)
+      (hcont.intervalIntegrable _ _),
     intervalIntegral.integral_comp_add_right (f := fun x ↦ cdf (gaussianReal 0 1) x) r]
-  have hshift : (∫ x in (t₀ + r)..(-r / 2 + r), cdf (gaussianReal 0 1) x) -
-      (∫ s in t₀..(-r / 2), cdf (gaussianReal 0 1) s) =
-      (∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) x) -
+  have hshift : (∫ x in (t₀ + r)..(-r - t₀ + r), cdf (gaussianReal 0 1) x) -
+      (∫ s in t₀..(-r - t₀), cdf (gaussianReal 0 1) s) =
+      (∫ x in (-r - t₀)..(-t₀), cdf (gaussianReal 0 1) x) -
       (∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x) := by
     have hA := intervalIntegral.integral_add_adjacent_intervals
       (hcont.intervalIntegrable (μ := volume) t₀ (t₀ + r))
-      (hcont.intervalIntegrable (μ := volume) (t₀ + r) (-r / 2))
+      (hcont.intervalIntegrable (μ := volume) (t₀ + r) (-r - t₀))
     have hB := intervalIntegral.integral_add_adjacent_intervals
-      (hcont.intervalIntegrable (μ := volume) (t₀ + r) (-r / 2))
-      (hcont.intervalIntegrable (μ := volume) (-r / 2) (r / 2))
-    rw [show -r / 2 + r = r / 2 by ring]; linarith
-  rw [hshift]
-  have hmid : ∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) x = r / 2 := by
-    have hneg : ∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) (-x) =
-        ∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) x := by
-      have h := intervalIntegral.integral_comp_neg (f := fun x ↦ cdf (gaussianReal 0 1) x)
-        (a := -r / 2) (b := r / 2)
-      rw [show -(-r / 2) = r / 2 by ring, show -(r / 2) = -r / 2 by ring] at h; exact h
-    have hint_neg : IntervalIntegrable (fun x ↦ cdf (gaussianReal 0 1) (-x))
-        volume (-r / 2) (r / 2) :=
-      (hcont.comp continuous_neg).intervalIntegrable _ _
-    have hsum : (∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) x) +
-        (∫ x in (-r / 2)..(r / 2), cdf (gaussianReal 0 1) (-x)) = r := by
-      rw [← intervalIntegral.integral_add (hcont.intervalIntegrable _ _) hint_neg]
+      (hcont.intervalIntegrable (μ := volume) (t₀ + r) (-r - t₀))
+      (hcont.intervalIntegrable (μ := volume) (-r - t₀) (-t₀))
+    rw [show -r - t₀ + r = -t₀ by ring]; linarith
+  have hsym : ∫ x in (-r - t₀)..(-t₀), cdf (gaussianReal 0 1) x =
+      r - ∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x := by
+    have hneg := intervalIntegral.integral_comp_neg (f := fun x ↦ cdf (gaussianReal 0 1) x)
+      (a := t₀) (b := t₀ + r)
+    rw [show -(t₀ + r) = -r - t₀ by ring] at hneg
+    have hsum : (∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x) +
+        (∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) (-x)) = r := by
+      have hcont_neg : Continuous (fun x : ℝ ↦ cdf (gaussianReal 0 1) (-x)) :=
+        hcont.comp continuous_neg
+      rw [← intervalIntegral.integral_add (hcont.intervalIntegrable _ _)
+        (hcont_neg.intervalIntegrable _ _)]
       simp_rw [TauCeti.Probability.cdf_gaussianReal_zero_one_neg, add_sub_cancel]
       rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]; ring
     linarith
-  have htail : ∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x ≤ r / 6 := by
+  have htail_le : ∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x ≤
+      r * cdf (gaussianReal 0 1) (-4 / 5) := by
     calc ∫ x in t₀..(t₀ + r), cdf (gaussianReal 0 1) x
-        ≤ ∫ _ in t₀..(t₀ + r), (1 / 6 : ℝ) :=
+        ≤ ∫ _ in t₀..(t₀ + r), cdf (gaussianReal 0 1) (-4 / 5) :=
           intervalIntegral.integral_mono_on (by linarith)
             (hcont.intervalIntegrable _ _) intervalIntegrable_const fun x hx ↦
-              le_trans ((TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone
-                hx.2) (cdf_add_lt_one_sixth ht₀ hr_le).le
-      _ = r / 6 := by rw [intervalIntegral.integral_const, smul_eq_mul]; ring
-  linarith
+              (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone
+                (by linarith [hx.2])
+      _ = r * cdf (gaussianReal 0 1) (-4 / 5) := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+  have hcdf45 : (1 / 2 : ℝ) ≤ 1 - 2 * cdf (gaussianReal 0 1) (-4 / 5) := by
+    have hq45 : cdf (gaussianReal 0 1) (-4 / 5) =
+        1 / 2 - (Real.sqrt (2 * Real.pi))⁻¹ *
+          ∫ u in (0 : ℝ)..(4 / 5 : ℝ), Real.exp (-u ^ 2 / 2) := by
+      rw [show (-4 / 5 : ℝ) = -(4 / 5) by ring, ← gaussianQ_eq_cdf_neg (4 / 5),
+        gaussianQ_eq_half_sub_intervalIntegral]
+    have hpoly := Real.gaussianTailTaylorPoly_even_le_integral 1 (by norm_num : (0 : ℝ) ≤ 4 / 5)
+    have hval : (268 / 375 : ℝ) = Real.gaussianTailTaylorPoly 2 (4 / 5) := by
+      simp only [Real.gaussianTailTaylorPoly_def, Finset.sum_range_succ, Finset.sum_range_zero,
+        zero_add]; norm_num
+    have hinv_gt : (0.3989422804 : ℝ) < (Real.sqrt (2 * Real.pi))⁻¹ := Real.inv_sqrt_two_pi_gt
+    have hmul : (1 / 4 : ℝ) ≤
+        (Real.sqrt (2 * Real.pi))⁻¹ * ∫ u in (0 : ℝ)..(4 / 5 : ℝ), Real.exp (-u ^ 2 / 2) := by
+      nlinarith
+    rw [hq45]; linarith
+  rw [hshift, hsym]; nlinarith
 
 /-! ### Part 2: Smooth linear-quantile comparison -/
 
@@ -477,7 +500,7 @@ private lemma gaussianPDFReal_antitone_on_nonneg {x y : ℝ} (hx : 0 ≤ x) (hxy
   simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith)) (by positivity)
 
-private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 20000)
+private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 5)
     (hb : 0 < b)
     (hc : 0 < a - b * stdNormalQuantile (gaussianSymStripMass r))
     (ha_mid : 0 ≤ a + b * r / 2) :
@@ -497,16 +520,11 @@ private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 
     exact (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero _).le
   have hint_pL0 : Integrable (fun s ↦ pL s * gaussianPDFReal 0 1 s) volume := by
     simpa using integrable_cdf_mul_pdf hpL_meas hpL_bdd 0
-  have hint_pLr : Integrable (fun s ↦ pL s * gaussianPDFReal 0 1 (s + r)) volume :=
-    integrable_cdf_mul_pdf hpL_meas hpL_bdd r
   have hint_q0 : Integrable
       (fun s ↦ gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s) volume := by
     simpa using integrable_pdf_affine_mul_cdf (a := a) hb.ne' (c := 0)
-  have hint_qr : Integrable
-      (fun s ↦ gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) (s + r)) volume :=
-    integrable_pdf_affine_mul_cdf (a := a) hb.ne' (c := r)
-  have hibp_left :
-      (∫ s in Iic t₀, pL s * gaussianPDFReal 0 1 s) -
+  have hint_qr := integrable_pdf_affine_mul_cdf (a := a) hb.ne' (c := r)
+  have hibp_left : (∫ s in Iic t₀, pL s * gaussianPDFReal 0 1 s) -
       b * (∫ s in Iic t₀, gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s) =
         cdf (gaussianReal 0 1) t₀ * pL t₀ := by
     have h := integral_Iic_of_hasDerivAt_of_tendsto' (a := t₀) (m := 0)
@@ -518,8 +536,7 @@ private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 
       (tendsto_cdf_mul_cdf_affine_atBot a b)
     rwa [integral_sub hint_pL0.integrableOn (hint_q0.integrableOn.const_mul b),
       integral_const_mul, sub_zero] at h
-  have hibp_right : ∀ d : ℝ,
-      (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + d)) -
+  have hibp_right : ∀ d : ℝ, (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + d)) -
       b * (∫ s in Ioi t₀, gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) (s + d)) =
         -(cdf (gaussianReal 0 1) (t₀ + d) * pL t₀) := fun d ↦ by
     have h1 := (integrable_cdf_mul_pdf hpL_meas hpL_bdd d).integrableOn (s := Ioi t₀)
@@ -532,15 +549,13 @@ private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 
       (fun s _ ↦ hasDerivAt_cdf_shift_mul_cdf_affine a b d s) (h1.sub h2)
       (tendsto_cdf_mul_cdf_affine_atTop (a := a) hb d)
     rwa [integral_sub h1 h2, integral_const_mul, zero_sub] at h
-  have hibp_right0 :
-      (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s) -
+  have hibp_right0 : (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s) -
       b * (∫ s in Ioi t₀, gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s) =
         -(cdf (gaussianReal 0 1) t₀ * pL t₀) := by simpa using hibp_right 0
   have hibp_rightr := hibp_right r
-  have hsplit_pL0 :
-      ∫ s, pL s * gaussianPDFReal 0 1 s =
-        (∫ s in Iic t₀, pL s * gaussianPDFReal 0 1 s) +
-        (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s) := by
+  have hsplit_pL0 : ∫ s, pL s * gaussianPDFReal 0 1 s =
+      (∫ s in Iic t₀, pL s * gaussianPDFReal 0 1 s) +
+      (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s) := by
     rw [← setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
       hint_pL0.integrableOn hint_pL0.integrableOn, Iic_union_Ioi, Measure.restrict_univ]
   have hsub_int :
@@ -549,7 +564,7 @@ private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 
       ∫ s in Ioi t₀, gaussianPDFReal 0 1 (a - b * s) *
         (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) := by
     rw [← integral_sub hint_qr.integrableOn hint_q0.integrableOn]
-    exact integral_congr_ae (Eventually.of_forall fun s ↦ by ring)
+    exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
   have hdiff_eq :
       (cdf (gaussianReal 0 1) (t₀ + r) * pL t₀ +
         ∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + r)) -
@@ -558,62 +573,57 @@ private lemma linear_quantile_step_ge {r a b : ℝ} (hr : 0 < r) (hr_le : r ≤ 
               (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s)) -
         b * (∫ s in Iic t₀, gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s) := by
     rw [← hsub_int, mul_sub]; linarith
-  have ht₀ : t₀ < -3 := banaszczyk_t0_lt_neg_three hr hr_le
+  have ht₀ : t₀ < -1 := banaszczyk_t0_lt_neg_one hr hr_le
   have hleft_le :
       ∫ s in Iic t₀, gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s ≤
         gaussianPDFReal 0 1 c * ∫ s in Iic t₀, cdf (gaussianReal 0 1) s := by
     rw [← integral_const_mul]
-    refine setIntegral_mono_on hint_q0.integrableOn
+    exact setIntegral_mono_on hint_q0.integrableOn
       ((integrableOn_cdf_Iic (by linarith)).const_mul (gaussianPDFReal 0 1 c))
-      measurableSet_Iic fun s hs ↦ ?_
-    exact mul_le_mul_of_nonneg_right
-      (gaussianPDFReal_antitone_on_nonneg hc.le (by nlinarith [mem_Iic.mp hs]))
-      (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero s).le
+      measurableSet_Iic fun s hs ↦ mul_le_mul_of_nonneg_right
+        (gaussianPDFReal_antitone_on_nonneg hc.le (by nlinarith [mem_Iic.mp hs]))
+        (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero s).le
   have hmid_le :
       gaussianPDFReal 0 1 c *
-        ∫ s in t₀..(-r / 2), (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) ≤
+        ∫ s in t₀..(-r - t₀), (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) ≤
       ∫ s in Ioi t₀, gaussianPDFReal 0 1 (a - b * s) *
         (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) := by
-    have ht₀_lt_mid : t₀ ≤ -r / 2 := by linarith
-    have hnonneg : ∀ s, 0 ≤ gaussianPDFReal 0 1 (a - b * s) *
-        (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) := fun s ↦
-      mul_nonneg (gaussianPDFReal_nonneg 0 1 _)
-        (sub_nonneg.mpr ((TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone
-          (by linarith)))
-    have hint_diff : IntegrableOn
-        (fun s ↦ gaussianPDFReal 0 1 (a - b * s) *
-          (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s))
-        (Ioi t₀) volume := by
-      refine (hint_qr.integrableOn.sub hint_q0.integrableOn).congr_fun (fun s _ ↦ ?_)
-        measurableSet_Ioi
-      change gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) (s + r) -
-        gaussianPDFReal 0 1 (a - b * s) * cdf (gaussianReal 0 1) s = _
-      ring
-    have hsub_set : Ioc t₀ (-r / 2) ⊆ Ioi t₀ := fun _ hs ↦ hs.1
-    have hstep1 := setIntegral_mono_set hint_diff (Eventually.of_forall hnonneg)
+    have hint_diff : IntegrableOn (fun s ↦ gaussianPDFReal 0 1 (a - b * s) *
+          (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s)) (Ioi t₀) volume :=
+      (hint_qr.integrableOn.sub hint_q0.integrableOn).congr_fun
+        (fun s _ ↦ by dsimp; ring) measurableSet_Ioi
+    have hsub_set : Ioc t₀ (-r - t₀) ⊆ Ioi t₀ := fun _ hs ↦ hs.1
+    have hstep1 := setIntegral_mono_set hint_diff (Eventually.of_forall fun s ↦
+      mul_nonneg (gaussianPDFReal_nonneg 0 1 _) (sub_nonneg.mpr
+        ((TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone (by linarith))))
       (Eventually.of_forall hsub_set)
-    have hstep2 :
-        gaussianPDFReal 0 1 c *
-          ∫ s in t₀..(-r / 2), (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) ≤
-        ∫ s in Ioc t₀ (-r / 2), gaussianPDFReal 0 1 (a - b * s) *
+    have hstep2 : gaussianPDFReal 0 1 c *
+          ∫ s in t₀..(-r - t₀), (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) ≤
+        ∫ s in Ioc t₀ (-r - t₀), gaussianPDFReal 0 1 (a - b * s) *
           (cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) := by
-      rw [intervalIntegral.integral_of_le ht₀_lt_mid, ← integral_const_mul]
+      rw [intervalIntegral.integral_of_le (by linarith), ← integral_const_mul]
       have hcont_diff : Continuous
           (fun s ↦ cdf (gaussianReal 0 1) (s + r) - cdf (gaussianReal 0 1) s) :=
         (continuous_cdf_gaussianReal_zero_one.comp (continuous_id.add continuous_const)).sub
           continuous_cdf_gaussianReal_zero_one
-      refine setIntegral_mono_on
-        (hcont_diff.integrableOn_Ioc.const_mul (gaussianPDFReal 0 1 c))
-        (hint_diff.mono_set hsub_set) measurableSet_Ioc fun s hs ↦ ?_
+      refine setIntegral_mono_on (hcont_diff.integrableOn_Ioc.const_mul (gaussianPDFReal 0 1 c))
+        (hint_diff.mono_set fun _ hs ↦ hs.1) measurableSet_Ioc fun s hs ↦ ?_
+      have habs : |a - b * s| ≤ c := abs_le.mpr ⟨by
+        have : 0 ≤ 2 * a + b * r := by linarith
+        have : 0 ≤ b * (-r - t₀ - s) := mul_nonneg hb.le (by linarith [hs.2])
+        dsimp [c]; linarith, by
+        have : b * t₀ ≤ b * s := mul_le_mul_of_nonneg_left hs.1.le hb.le
+        dsimp [c]; linarith⟩
+      have hpdf_eq : gaussianPDFReal 0 1 (a - b * s) = gaussianPDFReal 0 1 |a - b * s| := by
+        simp [gaussianPDFReal_def]
       exact mul_le_mul_of_nonneg_right
-        (gaussianPDFReal_antitone_on_nonneg (by nlinarith [hs.2]) (by nlinarith [hs.1]))
+        (hpdf_eq ▸ gaussianPDFReal_antitone_on_nonneg (abs_nonneg _) habs)
         (sub_nonneg.mpr ((TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone
           (by linarith)))
     exact le_trans hstep2 hstep1
-  have hconst := le_trans (integral_Iic_cdf_le_div_three hr hr_le)
-    (integral_Icc_cdf_sub_ge_div_three hr hr_le)
-  have hpdf_c_pos : 0 < gaussianPDFReal 0 1 c := gaussianPDFReal_pos 0 1 c one_ne_zero
-  have h1 := mul_le_mul_of_nonneg_left hconst hpdf_c_pos.le
+  have hconst := le_trans (integral_Iic_cdf_le_div_two hr hr_le)
+    (integral_Icc_cdf_sub_ge_div_two hr hr_le)
+  have h1 := mul_le_mul_of_nonneg_left hconst (gaussianPDFReal_pos 0 1 c one_ne_zero).le
   nlinarith
 
 /-! ### Part 3a: Ehrhard-concave profile inequality -/
@@ -639,36 +649,175 @@ private lemma integral_Ioc_gaussianPDFReal_eq_sub_cdf {a b : ℝ} (hab : a ≤ b
     TauCeti.Probability.cdf_gaussianReal_zero_one]
   simp only [sub_zero, NNReal.coe_one, mul_one]; ring
 
-private lemma antitone_profile_half_lt_mid {p : ℝ → ℝ} (hp_anti : Antitone p)
-    (hp_range : ∀ s, p s ∈ Icc (0 : ℝ) 1) {r : ℝ} (hr : 0 < r)
-    (hp_mass : (3 / 4 : ℝ) ≤ ∫ s, p s * gaussianPDFReal 0 1 s) :
-    (1 / 2 : ℝ) < p (-r / 2) := by
-  by_contra hle; push Not at hle
+private lemma ehrhard_concave_profile_half_le_mid {p : ℝ → ℝ} (hp_anti : Antitone p)
+    (hp_range : ∀ s, p s ∈ Icc (0 : ℝ) 1)
+    (hp_conc : ∀ (s₁ s₂ : ℝ) {t : ℝ}, t ∈ Ioo (0 : ℝ) 1 →
+      (t : EReal) * stdNormalQuantileEReal (p s₁) +
+        ((1 - t : ℝ) : EReal) * stdNormalQuantileEReal (p s₂) ≤
+      stdNormalQuantileEReal (p (t * s₁ + (1 - t) * s₂)))
+    {r : ℝ} (hr : 0 < r)
+    (hp_mass : (1 / 2 : ℝ) ≤ ∫ s, p s * gaussianPDFReal 0 1 s) :
+    (1 / 2 : ℝ) ≤ p (-r / 2) := by
+  by_contra hp_lt; push Not at hp_lt
+  set s₀ := -r / 2
+  have hs₀ : s₀ < 0 := by dsimp [s₀]; linarith
   have hint_p : Integrable (fun s ↦ p s * gaussianPDFReal 0 1 s) volume := by
     simpa using integrable_cdf_mul_pdf hp_anti.measurable.aestronglyMeasurable
       (fun s ↦ by rw [Real.norm_of_nonneg (hp_range s).1]; exact (hp_range s).2) 0
-  have hsplit : ∫ s, p s * gaussianPDFReal 0 1 s =
-      (∫ s in Iic (-r / 2), p s * gaussianPDFReal 0 1 s) +
-      (∫ s in Ioi (-r / 2), p s * gaussianPDFReal 0 1 s) := by
-    rw [← setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
-      hint_p.integrableOn hint_p.integrableOn, Iic_union_Ioi, Measure.restrict_univ]
-  have h1 : ∫ s in Iic (-r / 2), p s * gaussianPDFReal 0 1 s ≤
-      cdf (gaussianReal 0 1) (-r / 2) := by
-    rw [← integral_Iic_gaussianPDFReal_eq_cdf (-r / 2)]
-    exact setIntegral_mono_on hint_p.integrableOn
-      (integrable_gaussianPDFReal 0 (1 : ℝ≥0)).integrableOn measurableSet_Iic fun s _ ↦
-        mul_le_of_le_one_left (gaussianPDFReal_nonneg 0 1 s) (hp_range s).2
-  have h2 : ∫ s in Ioi (-r / 2), p s * gaussianPDFReal 0 1 s ≤
-      (1 / 2 : ℝ) * (1 - cdf (gaussianReal 0 1) (-r / 2)) := by
-    rw [← integral_Ioi_gaussianPDFReal_eq_one_sub_cdf (-r / 2), ← integral_const_mul]
-    exact setIntegral_mono_on hint_p.integrableOn
-      ((integrable_gaussianPDFReal 0 (1 : ℝ≥0)).integrableOn.const_mul (1 / 2 : ℝ))
-      measurableSet_Ioi fun s hs ↦
-        mul_le_mul_of_nonneg_right (le_trans (hp_anti (mem_Ioi.mp hs).le) hle)
-          (gaussianPDFReal_nonneg 0 1 s)
-  have hcdf_lt : cdf (gaussianReal 0 1) (-r / 2) < 1 / 2 := by
+  have hcdf_s₀_lt : cdf (gaussianReal 0 1) s₀ < 1 / 2 := by
     rw [← TauCeti.Probability.cdf_gaussianReal_self 0 one_ne_zero]
-    exact TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith)
+    exact TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero hs₀
+  have hmass_Iic : (∀ s ∈ Ioi s₀, p s = 0) →
+      ∫ s, p s * gaussianPDFReal 0 1 s ≤ cdf (gaussianReal 0 1) s₀ := fun hzero ↦ by
+    have hsplit : ∫ s, p s * gaussianPDFReal 0 1 s =
+        (∫ s in Iic s₀, p s * gaussianPDFReal 0 1 s) +
+        (∫ s in Ioi s₀, p s * gaussianPDFReal 0 1 s) := by
+      rw [← setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
+        hint_p.integrableOn hint_p.integrableOn, Iic_union_Ioi, Measure.restrict_univ]
+    have h1 : ∫ s in Iic s₀, p s * gaussianPDFReal 0 1 s ≤ cdf (gaussianReal 0 1) s₀ := by
+      rw [← integral_Iic_gaussianPDFReal_eq_cdf s₀]
+      exact setIntegral_mono_on hint_p.integrableOn
+        (integrable_gaussianPDFReal 0 (1 : ℝ≥0)).integrableOn measurableSet_Iic fun s _ ↦
+          mul_le_of_le_one_left (gaussianPDFReal_nonneg 0 1 s) (hp_range s).2
+    have h2 : ∫ s in Ioi s₀, p s * gaussianPDFReal 0 1 s = 0 :=
+      setIntegral_eq_zero_of_forall_eq_zero fun s hs ↦ by rw [hzero s hs, zero_mul]
+    linarith
+  obtain ⟨s₂, hs₂, hp₂_pos⟩ : ∃ s₂ > s₀, 0 < p s₂ := by
+    by_contra hno; push Not at hno
+    exact not_lt_of_ge hp_mass (lt_of_le_of_lt
+      (hmass_Iic fun s hs ↦ le_antisymm (hno s hs) (hp_range s).1) hcdf_s₀_lt)
+  have hp_lt_one : ∀ s, p s < 1 := fun s₁ ↦ by
+    by_contra hge; push Not at hge
+    have hp₁ : p s₁ = 1 := le_antisymm (hp_range s₁).2 hge
+    have hs₁ : s₁ < s₀ := by by_contra hle; push Not at hle; linarith [hp_anti hle]
+    set lam := (s₂ - s₀) / (s₂ - s₁)
+    have hlam : lam ∈ Ioo (0 : ℝ) 1 :=
+      ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).mpr (by linarith)⟩
+    have hcomb : lam * s₁ + (1 - lam) * s₂ = s₀ := by
+      have : s₂ - s₁ ≠ 0 := by linarith
+      dsimp [lam]; field_simp; ring
+    have hehr := hp_conc s₁ s₂ hlam
+    rw [hcomb, hp₁, stdNormalQuantileEReal_one, EReal.coe_mul_top_of_pos hlam.1] at hehr
+    have hne_bot : ((1 - lam : ℝ) : EReal) * stdNormalQuantileEReal (p s₂) ≠ ⊥ := by
+      rcases eq_or_lt_of_le (hp_range s₂).2 with hp2_one | hp2_lt
+      · rw [hp2_one, stdNormalQuantileEReal_one, EReal.coe_mul_top_of_pos (by linarith [hlam.2])]
+        simp
+      · rw [stdNormalQuantileEReal_of_mem_Ioo ⟨hp₂_pos, hp2_lt⟩, ← EReal.coe_mul]
+        exact EReal.coe_ne_bot _
+    rw [EReal.top_add_of_ne_bot hne_bot] at hehr
+    have hlt_top := strictMonoOn_stdNormalQuantileEReal (hp_range s₀)
+      (by norm_num : (1 : ℝ) ∈ Icc 0 1) (by linarith : p s₀ < 1)
+    rw [stdNormalQuantileEReal_one] at hlt_top
+    exact not_lt_of_ge hehr hlt_top
+  have hp₀_pos : 0 < p s₀ := by
+    by_contra hle; push Not at hle
+    have hp₀ : p s₀ = 0 := le_antisymm hle (hp_range s₀).1
+    exact not_lt_of_ge hp_mass (lt_of_le_of_lt (hmass_Iic fun s hs ↦
+      le_antisymm (by rw [← hp₀]; exact hp_anti (mem_Ioi.mp hs).le) (hp_range s).1) hcdf_s₀_lt)
+  have hp_mem : ∀ {s : ℝ}, 0 < p s → p s ∈ Ioo (0 : ℝ) 1 := fun hs ↦ ⟨hs, hp_lt_one _⟩
+  let f : ℝ → ℝ := fun s ↦ stdNormalQuantile (p s)
+  have hf_sec : ∀ {s₁ s₃ : ℝ}, s₁ < s₀ → s₀ < s₃ → 0 < p s₃ →
+      (f s₃ - f s₀) / (s₃ - s₀) ≤ (f s₀ - f s₁) / (s₀ - s₁) := fun {s₁ s₃} hs₁ hs₃ hp₃ ↦ by
+    have hp₁ : 0 < p s₁ := lt_of_lt_of_le hp₀_pos (hp_anti hs₁.le)
+    set lam := (s₃ - s₀) / (s₃ - s₁)
+    have hlam : lam ∈ Ioo (0 : ℝ) 1 :=
+      ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).mpr (by linarith)⟩
+    have hcomb : lam * s₁ + (1 - lam) * s₃ = s₀ := by
+      have : s₃ - s₁ ≠ 0 := by linarith
+      dsimp [lam]; field_simp; ring
+    have hehr := hp_conc s₁ s₃ hlam
+    rw [hcomb, stdNormalQuantileEReal_of_mem_Ioo (hp_mem hp₁),
+      stdNormalQuantileEReal_of_mem_Ioo (hp_mem hp₃),
+      stdNormalQuantileEReal_of_mem_Ioo (hp_mem hp₀_pos),
+      ← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff] at hehr
+    have h1 : (s₃ - s₀) * f s₁ + (s₀ - s₁) * f s₃ ≤ (s₃ - s₁) * f s₀ := by
+      have hd : s₃ - s₁ ≠ 0 := by linarith
+      dsimp [lam, f] at hehr ⊢
+      rw [div_mul_eq_mul_div, one_sub_div hd, div_mul_eq_mul_div, ← add_div,
+        div_le_iff₀ (by linarith : 0 < s₃ - s₁)] at hehr
+      linarith
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
+  let S : Set ℝ := {q : ℝ | ∃ s₁ < s₀, q = (f s₀ - f s₁) / (s₀ - s₁)}
+  have hS_ne : S.Nonempty := ⟨(f s₀ - f (s₀ - 1)) / (s₀ - (s₀ - 1)), s₀ - 1, by linarith, rfl⟩
+  have hS_bdd : BddBelow S := ⟨(f s₂ - f s₀) / (s₂ - s₀), by
+    rintro q ⟨s₁, hs₁, rfl⟩; exact hf_sec hs₁ hs₂ hp₂_pos⟩
+  set m := sInf S
+  have hm_nonpos : m ≤ 0 := by
+    have hf_le : f s₀ ≤ f (s₀ - 1) :=
+      strictMonoOn_stdNormalQuantile.monotoneOn (hp_mem hp₀_pos)
+        (hp_mem (lt_of_lt_of_le hp₀_pos (hp_anti (by linarith)))) (hp_anti (by linarith))
+    exact le_trans (csInf_le hS_bdd ⟨s₀ - 1, by linarith, rfl⟩)
+      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+  set b := -m; set a := f s₀ + b * s₀
+  have ha : a < 0 := by
+    have hf₀ : f s₀ < 0 := by
+      rw [← stdNormalQuantile_one_half]
+      exact strictMonoOn_stdNormalQuantile (hp_mem hp₀_pos) (by norm_num) hp_lt
+    have hbs₀ : b * s₀ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by linarith) hs₀.le
+    dsimp [a]; linarith
+  have hp_le_L : ∀ s : ℝ, p s ≤ cdf (gaussianReal 0 1) (a - b * s) := fun s ↦ by
+    by_cases hps : 0 < p s
+    · have hle_lin : f s ≤ a - b * s := by
+        rcases lt_trichotomy s s₀ with hs | rfl | hs
+        · have h2 := (le_div_iff₀ (by linarith : 0 < s₀ - s)).mp
+            (csInf_le hS_bdd ⟨s, hs, rfl⟩)
+          dsimp [a]; linarith
+        · dsimp [a]; ring_nf; rfl
+        · have h2 := (div_le_iff₀ (by linarith : 0 < s - s₀)).mp
+            (le_csInf hS_ne fun q ⟨s₁, hs₁, hq⟩ ↦ hq ▸ hf_sec hs₁ hs hps)
+          dsimp [a]; linarith
+      rw [← cdf_gaussianReal_stdNormalQuantile hps (hp_lt_one s)]
+      exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone hle_lin
+    · push Not at hps
+      exact le_trans hps (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero _).le
+  let pL : ℝ → ℝ := fun s ↦ cdf (gaussianReal 0 1) (a - b * s)
+  let pR : ℝ → ℝ := fun s ↦ cdf (gaussianReal 0 1) (a + b * s)
+  have hint_aff : ∀ c : ℝ,
+      Integrable (fun s ↦ cdf (gaussianReal 0 1) (a + c * s) * gaussianPDFReal 0 1 s) volume :=
+    fun c ↦ by
+      have hcont_aff : Continuous (fun s : ℝ ↦ cdf (gaussianReal 0 1) (a + c * s)) :=
+        continuous_cdf_gaussianReal_zero_one.comp
+          (continuous_const.add (continuous_const.mul continuous_id))
+      simpa using integrable_cdf_mul_pdf hcont_aff.aestronglyMeasurable
+        (fun s ↦ by
+          rw [Real.norm_of_nonneg (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero _).le]
+          exact (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero _).le) 0
+  have hint_pL : Integrable (fun s ↦ pL s * gaussianPDFReal 0 1 s) volume := by
+    simpa [pL, sub_eq_add_neg, neg_mul] using hint_aff (-b)
+  have hint_pR : Integrable (fun s ↦ pR s * gaussianPDFReal 0 1 s) volume := hint_aff b
+  have heq_LR : ∫ s, pL s * gaussianPDFReal 0 1 s = ∫ s, pR s * gaussianPDFReal 0 1 s := by
+    rw [← integral_neg_eq_self (fun s ↦ pL s * gaussianPDFReal 0 1 s)]
+    refine integral_congr_ae (Eventually.of_forall fun s ↦ ?_)
+    have hpdf : gaussianPDFReal 0 1 (-s) = gaussianPDFReal 0 1 s := by simp [gaussianPDFReal_def]
+    simp [pL, pR, hpdf, mul_neg, sub_neg_eq_add]
+  have hp_le_int : ∫ s, p s * gaussianPDFReal 0 1 s ≤ ∫ s, pL s * gaussianPDFReal 0 1 s :=
+    integral_mono hint_p hint_pL fun s ↦
+      mul_le_mul_of_nonneg_right (hp_le_L s) (gaussianPDFReal_nonneg 0 1 s)
+  let diff : ℝ → ℝ := fun s ↦ gaussianPDFReal 0 1 s - (pL s + pR s) * gaussianPDFReal 0 1 s
+  have hint_sum : Integrable (fun s ↦ (pL s + pR s) * gaussianPDFReal 0 1 s) volume :=
+    (hint_pL.add hint_pR).congr (Eventually.of_forall fun s ↦ by dsimp; ring)
+  have hdiff_pos : ∀ s, 0 < diff s := fun s ↦ by
+    have h1 : pL s < cdf (gaussianReal 0 1) (-b * s) :=
+      TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith)
+    have h2 : pR s < cdf (gaussianReal 0 1) (b * s) :=
+      TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith)
+    have hsum : cdf (gaussianReal 0 1) (-b * s) + cdf (gaussianReal 0 1) (b * s) = 1 := by
+      rw [show (-b * s : ℝ) = -(b * s) by ring, TauCeti.Probability.cdf_gaussianReal_zero_one_neg]
+      ring
+    have hpdf : 0 < gaussianPDFReal 0 1 s := gaussianPDFReal_pos 0 1 s one_ne_zero
+    dsimp [diff]; nlinarith
+  have hint_diff_pos : 0 < ∫ s, diff s := by
+    rw [integral_pos_iff_support_of_nonneg_ae (Eventually.of_forall fun s ↦ (hdiff_pos s).le)
+      ((integrable_gaussianPDFReal 0 (1 : ℝ≥0)).sub hint_sum),
+      show Function.support diff = univ from eq_univ_of_forall fun s ↦ (hdiff_pos s).ne']
+    simp
+  have h1 : ∫ s, diff s = 1 - ∫ s, (pL s + pR s) * gaussianPDFReal 0 1 s := by
+    rw [integral_sub (integrable_gaussianPDFReal 0 (1 : ℝ≥0)) hint_sum,
+      ProbabilityTheory.integral_gaussianPDFReal_eq_one 0 one_ne_zero]
+  have h2_eq : ∫ s, (pL s + pR s) * gaussianPDFReal 0 1 s =
+      (∫ s, pL s * gaussianPDFReal 0 1 s) + ∫ s, pR s * gaussianPDFReal 0 1 s := by
+    rw [← integral_add hint_pL hint_pR]
+    exact integral_congr_ae (Eventually.of_forall fun s ↦ by ring)
   linarith
 
 private lemma gaussianPDFReal_shift_sub_sign {r s : ℝ} (hr : 0 < r) :
@@ -690,8 +839,7 @@ private lemma ereal_coe_mul_le_of_add {lam y₁ y₂ : ℝ} {q : EReal} (hlam0 :
     exact absurd (top_le_iff.mp h) (EReal.coe_ne_top y₁)
   | coe x =>
     rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
-    rw [EReal.coe_le_coe_iff, le_div_iff₀ hlam0]
-    linarith
+    rw [EReal.coe_le_coe_iff, le_div_iff₀ hlam0]; linarith
 
 private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antitone p)
     (hp_range : ∀ s, p s ∈ Icc (0 : ℝ) 1)
@@ -699,8 +847,8 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
       (t : EReal) * stdNormalQuantileEReal (p s₁) +
         ((1 - t : ℝ) : EReal) * stdNormalQuantileEReal (p s₂) ≤
       stdNormalQuantileEReal (p (t * s₁ + (1 - t) * s₂)))
-    {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 20000)
-    (hp_mass : (3 / 4 : ℝ) ≤ ∫ s, p s * gaussianPDFReal 0 1 s) :
+    {r : ℝ} (hr : 0 < r) (hr_le : r ≤ 1 / 5)
+    (hp_mass : (1 / 2 : ℝ) ≤ ∫ s, p s * gaussianPDFReal 0 1 s) :
     ∫ s, p s * gaussianPDFReal 0 1 s ≤
       cdf (gaussianReal 0 1) (stdNormalQuantile (gaussianSymStripMass r) + r) *
         p (stdNormalQuantile (gaussianSymStripMass r)) +
@@ -708,23 +856,19 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
         p s * gaussianPDFReal 0 1 (s + r) := by
   set t₀ := stdNormalQuantile (gaussianSymStripMass r)
   set m := -r / 2
-  have ht₀ : t₀ < -3 := banaszczyk_t0_lt_neg_three hr hr_le
+  have ht₀ : t₀ < -1 := banaszczyk_t0_lt_neg_one hr hr_le
   have ht₀_lt_m : t₀ < m := by dsimp [m]; linarith
   have hp_bdd : ∀ s, ‖p s‖ ≤ 1 := fun s ↦ by
     rw [Real.norm_of_nonneg (hp_range s).1]; exact (hp_range s).2
   have hint_p0 : Integrable (fun s ↦ p s * gaussianPDFReal 0 1 s) volume := by
     simpa using integrable_cdf_mul_pdf hp_anti.measurable.aestronglyMeasurable hp_bdd 0
-  have hint_pr : Integrable (fun s ↦ p s * gaussianPDFReal 0 1 (s + r)) volume :=
-    integrable_cdf_mul_pdf hp_anti.measurable.aestronglyMeasurable hp_bdd r
-  have hmid_gt_half : (1 / 2 : ℝ) < p m :=
-    antitone_profile_half_lt_mid hp_anti hp_range hr hp_mass
+  have hint_pr := integrable_cdf_mul_pdf hp_anti.measurable.aestronglyMeasurable hp_bdd r
+  have hmid_ge_half := ehrhard_concave_profile_half_le_mid hp_anti hp_range hp_conc hr hp_mass
   have ht₀_ge_mid : p m ≤ p t₀ := hp_anti ht₀_lt_m.le
-  -- Case 1 helper: p constant on Iic t₀
   have hcase_const : (∀ s ≤ t₀, p s = p t₀) →
       ∫ s, p s * gaussianPDFReal 0 1 s ≤
         cdf (gaussianReal 0 1) (t₀ + r) * p t₀ +
-        ∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r) := by
-    intro hconst
+        ∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r) := fun hconst ↦ by
     have hsplit1 : ∫ s, p s * gaussianPDFReal 0 1 s =
         (∫ s in Iic (t₀ + r), p s * gaussianPDFReal 0 1 s) +
         (∫ s in Ioi (t₀ + r), p s * gaussianPDFReal 0 1 s) := by
@@ -735,8 +879,8 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
         (∫ s in Ioc t₀ (t₀ + r), p s * gaussianPDFReal 0 1 s) := by
       rw [← setIntegral_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc
         hint_p0.integrableOn hint_p0.integrableOn, Iic_union_Ioc_eq_Iic (by linarith)]
-    have hpart1 : ∫ s in Iic t₀, p s * gaussianPDFReal 0 1 s =
-        p t₀ * cdf (gaussianReal 0 1) t₀ := by
+    have hpart1 :
+        ∫ s in Iic t₀, p s * gaussianPDFReal 0 1 s = p t₀ * cdf (gaussianReal 0 1) t₀ := by
       rw [setIntegral_congr_fun measurableSet_Iic fun s hs ↦ by rw [hconst s hs],
         integral_const_mul, integral_Iic_gaussianPDFReal_eq_cdf]
     have hpart2 : ∫ s in Ioc t₀ (t₀ + r), p s * gaussianPDFReal 0 1 s ≤
@@ -754,54 +898,49 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
           mul_le_mul_of_nonneg_right (hp_anti (by linarith)) (gaussianPDFReal_nonneg 0 1 _)
     linarith
   by_cases hp1 : p t₀ = 1
-  · exact hcase_const fun s hs ↦ by
-      rw [hp1]; exact le_antisymm (hp_range s).2 (by rw [← hp1]; exact hp_anti hs)
+  · exact hcase_const fun s hs ↦
+      le_antisymm (by rw [hp1]; exact (hp_range s).2) (hp_anti hs)
   have hpt₀_lt1 : p t₀ < 1 := lt_of_le_of_ne (hp_range t₀).2 hp1
   by_cases hpeq : p m = p t₀
   · refine hcase_const fun s hs ↦ le_antisymm ?_ (hp_anti hs)
-    rcases eq_or_lt_of_le hs with rfl | hlt
+    rcases eq_or_lt_of_le hs with rfl | _
     · exact le_rfl
     set lam := (m - t₀) / (m - s)
     have hlam0 : 0 < lam := div_pos (by linarith) (by linarith)
-    have hlam1 : lam < 1 := (div_lt_one (by linarith)).mpr (by linarith)
-    have hcomb : lam * s + (1 - lam) * m = t₀ := by
-      have hd : m - s ≠ 0 := by linarith
-      dsimp [lam]; field_simp; ring
-    have hehr := hp_conc s m ⟨hlam0, hlam1⟩
+    have hehr := hp_conc s m ⟨hlam0, (div_lt_one (by linarith)).mpr (by linarith)⟩
     have hpt₀_mem : p t₀ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, hpt₀_lt1⟩
+    have hcomb : lam * s + (1 - lam) * m = t₀ := by
+      have : m - s ≠ 0 := by linarith
+      dsimp [lam]; field_simp; ring
     rw [hcomb, hpeq, stdNormalQuantileEReal_of_mem_Ioo hpt₀_mem] at hehr
     have hq_le := ereal_coe_mul_le_of_add hlam0 hehr
-    have hsimp : (stdNormalQuantile (p t₀) - (1 - lam) * stdNormalQuantile (p t₀)) / lam =
-        stdNormalQuantile (p t₀) := by field_simp [hlam0.ne']; ring
-    rw [hsimp, ← stdNormalQuantileEReal_of_mem_Ioo hpt₀_mem] at hq_le
+    rw [show (stdNormalQuantile (p t₀) - (1 - lam) * stdNormalQuantile (p t₀)) / lam =
+        stdNormalQuantile (p t₀) by field_simp [hlam0.ne']; ring,
+      ← stdNormalQuantileEReal_of_mem_Ioo hpt₀_mem] at hq_le
     by_contra hgt; push Not at hgt
     exact not_lt_of_ge hq_le (strictMonoOn_stdNormalQuantileEReal (hp_range t₀) (hp_range s) hgt)
-  -- Case 2: 1/2 < p m < p t₀ < 1
   have hpmid_lt : p m < p t₀ := lt_of_le_of_ne ht₀_ge_mid hpeq
   have hpt₀_mem : p t₀ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, hpt₀_lt1⟩
   have hpmid_mem : p m ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, lt_trans hpmid_lt hpt₀_lt1⟩
-  set y₁ := stdNormalQuantile (p t₀)
-  set y₂ := stdNormalQuantile (p m)
-  have hy₂_pos : 0 < y₂ := by
+  set y₁ := stdNormalQuantile (p t₀); set y₂ := stdNormalQuantile (p m)
+  have hy₂_nonneg : 0 ≤ y₂ := by
     rw [← stdNormalQuantile_one_half]
-    exact strictMonoOn_stdNormalQuantile (by norm_num) hpmid_mem hmid_gt_half
+    exact strictMonoOn_stdNormalQuantile.monotoneOn (by norm_num) hpmid_mem hmid_ge_half
   have hy₂_lt_y₁ : y₂ < y₁ := strictMonoOn_stdNormalQuantile hpmid_mem hpt₀_mem hpmid_lt
-  set b := (y₁ - y₂) / (m - t₀)
-  set a := y₁ + b * t₀
+  set b := (y₁ - y₂) / (m - t₀); set a := y₁ + b * t₀
   have hb : 0 < b := div_pos (by linarith) (by linarith)
   have hL_t₀ : a - b * t₀ = y₁ := by ring
   have hL_m : a - b * m = y₂ := by
-    have hd : m - t₀ ≠ 0 := by linarith
+    have : m - t₀ ≠ 0 := by linarith
     dsimp [a, b]; field_simp; ring
   have ha_mid : 0 ≤ a + b * r / 2 := by
-    have h : a + b * r / 2 = a - b * m := by dsimp [m]; ring
-    linarith
+    rw [show a + b * r / 2 = a - b * m by dsimp [m]; ring, hL_m]; exact hy₂_nonneg
   set pL : ℝ → ℝ := fun s ↦ cdf (gaussianReal 0 1) (a - b * s)
   have hpL_t₀ : pL t₀ = p t₀ := by
     dsimp [pL]; rw [hL_t₀, cdf_gaussianReal_stdNormalQuantile hpt₀_mem.1 hpt₀_mem.2]
   have hpL_m : pL m = p m := by
     dsimp [pL]; rw [hL_m, cdf_gaussianReal_stdNormalQuantile hpmid_mem.1 hpmid_mem.2]
-  have hpL_mem : ∀ s, pL s ∈ Icc (0 : ℝ) 1 := fun s ↦
+  have hpL_mem : ∀ s, pL s ∈ Icc (0 : ℝ) 1 := fun _ ↦
     ⟨(TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero _).le,
      (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero _).le⟩
   have hsec_le : ∀ {s u v lam : ℝ}, lam ∈ Ioo (0 : ℝ) 1 → lam * s + (1 - lam) * v = u →
@@ -813,21 +952,21 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
     have hq_le := ereal_coe_mul_le_of_add hlam.1 hehr
     have hval : (stdNormalQuantile (p u) - (1 - lam) * stdNormalQuantile (p v)) / lam =
         a - b * s := by
-      have h1 : lam * (a - b * s) + (1 - lam) * stdNormalQuantile (p v) =
-          stdNormalQuantile (p u) := by rw [← hLv, ← hLu, ← hcomb]; ring
+      have : lam * (a - b * s) + (1 - lam) * stdNormalQuantile (p v) = stdNormalQuantile (p u) := by
+        rw [← hLv, ← hLu, ← hcomb]; ring
       rw [div_eq_iff hlam.1.ne']; linarith
     rw [hval, ← stdNormalQuantileEReal_cdf_gaussianReal (a - b * s)] at hq_le
     by_contra hgt; push Not at hgt
     exact not_lt_of_ge hq_le (strictMonoOn_stdNormalQuantileEReal (hpL_mem s) (hp_range s) hgt)
   have hcomp_left : ∀ s ≤ t₀, p s ≤ pL s := fun s hs ↦ by
-    rcases eq_or_lt_of_le hs with rfl | hlt
+    rcases eq_or_lt_of_le hs with rfl | _
     · exact hpL_t₀.symm.le
-    refine hsec_le (u := t₀) (v := m) (lam := (m - t₀) / (m - s))
+    exact hsec_le (u := t₀) (v := m) (lam := (m - t₀) / (m - s))
       ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).mpr (by linarith)⟩
       (by have : m - s ≠ 0 := sub_ne_zero.mpr (by linarith); field_simp; ring)
       hL_t₀ hL_m hpt₀_mem hpmid_mem
   have hcomp_mid : ∀ s ∈ Ioc t₀ m, pL s ≤ p s := fun s hs ↦ by
-    rcases eq_or_lt_of_le hs.2 with rfl | hlt
+    rcases eq_or_lt_of_le hs.2 with rfl | hsm
     · exact hpL_m.le
     set lam := (m - s) / (m - t₀)
     have hlam : lam ∈ Ioo (0 : ℝ) 1 :=
@@ -837,13 +976,13 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
       dsimp [lam]; field_simp; ring
     have hehr := hp_conc t₀ m hlam
     rw [hcomb, stdNormalQuantileEReal_of_mem_Ioo hpt₀_mem,
-      stdNormalQuantileEReal_of_mem_Ioo hpmid_mem] at hehr
-    have hval : lam * y₁ + (1 - lam) * y₂ = a - b * s := by rw [← hL_t₀, ← hL_m, ← hcomb]; ring
-    rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, hval] at hehr
+      stdNormalQuantileEReal_of_mem_Ioo hpmid_mem, ← EReal.coe_mul, ← EReal.coe_mul,
+      ← EReal.coe_add, show lam * y₁ + (1 - lam) * y₂ = a - b * s by
+        rw [← hL_t₀, ← hL_m, ← hcomb]; ring] at hehr
     exact (cdf_gaussianReal_le_iff_le_stdNormalQuantileEReal (a - b * s) (p s)).mpr hehr
   have hcomp_right : ∀ s ∈ Ioi m, p s ≤ pL s := fun s hs ↦ by
     have hs_gt : m < s := mem_Ioi.mp hs
-    refine hsec_le (u := m) (v := t₀) (lam := (m - t₀) / (s - t₀))
+    exact hsec_le (u := m) (v := t₀) (lam := (m - t₀) / (s - t₀))
       ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).mpr (by linarith)⟩
       (by have : s - t₀ ≠ 0 := sub_ne_zero.mpr (by linarith); field_simp; ring)
       hL_m hL_t₀ hpmid_mem hpt₀_mem
@@ -854,8 +993,7 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
     rw [Real.norm_of_nonneg (hpL_mem s).1]; exact (hpL_mem s).2
   have hint_pL0 : Integrable (fun s ↦ pL s * gaussianPDFReal 0 1 s) volume := by
     simpa using integrable_cdf_mul_pdf hpL_meas hpL_bdd 0
-  have hint_pLr : Integrable (fun s ↦ pL s * gaussianPDFReal 0 1 (s + r)) volume :=
-    integrable_cdf_mul_pdf hpL_meas hpL_bdd r
+  have hint_pLr := integrable_cdf_mul_pdf hpL_meas hpL_bdd r
   have hlin_ge := linear_quantile_step_ge hr hr_le hb (by rw [hL_t₀]; linarith) ha_mid
   have hdiff_left : ∫ s in Iic t₀, p s * gaussianPDFReal 0 1 s ≤
       ∫ s in Iic t₀, pL s * gaussianPDFReal 0 1 s :=
@@ -864,42 +1002,29 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
   have hint_sub : Integrable
       (fun s ↦ (p s - pL s) * (gaussianPDFReal 0 1 (s + r) - gaussianPDFReal 0 1 s)) volume :=
     ((hint_pr.sub hint_p0).sub (hint_pLr.sub hint_pL0)).congr
-      (Eventually.of_forall fun s ↦ by simp only [Pi.sub_apply]; ring)
-  have hdiff_Ioi_nonneg :
-      0 ≤ ∫ s in Ioi t₀, (p s - pL s) *
-        (gaussianPDFReal 0 1 (s + r) - gaussianPDFReal 0 1 s) := by
-    rw [← Ioc_union_Ioi_eq_Ioi ht₀_lt_m.le,
-      setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-        hint_sub.integrableOn hint_sub.integrableOn]
-    refine add_nonneg
+      (Eventually.of_forall fun _ ↦ by dsimp; ring)
+  have hdiff_Ioi_nonneg : 0 ≤ ∫ s in Ioi t₀, (p s - pL s) *
+      (gaussianPDFReal 0 1 (s + r) - gaussianPDFReal 0 1 s) := by
+    rw [← Ioc_union_Ioi_eq_Ioi ht₀_lt_m.le, setIntegral_union (Ioc_disjoint_Ioi le_rfl)
+      measurableSet_Ioi hint_sub.integrableOn hint_sub.integrableOn]
+    exact add_nonneg
       (setIntegral_nonneg measurableSet_Ioc fun s hs ↦
         mul_nonneg (sub_nonneg.mpr (hcomp_mid s hs)) ((gaussianPDFReal_shift_sub_sign hr).1 hs.2))
       (setIntegral_nonneg measurableSet_Ioi fun s hs ↦
         mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (hcomp_right s hs))
           ((gaussianPDFReal_shift_sub_sign hr).2 (mem_Ioi.mp hs).le))
   have hdiff_Ioi_eq :
-      ∫ s in Ioi t₀, (p s - pL s) *
-        (gaussianPDFReal 0 1 (s + r) - gaussianPDFReal 0 1 s) =
+      ∫ s in Ioi t₀, (p s - pL s) * (gaussianPDFReal 0 1 (s + r) - gaussianPDFReal 0 1 s) =
       ((∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r)) -
         (∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 s)) -
       ((∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + r)) -
         (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s)) := by
-    have h1 : (∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r)) -
-        (∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 s) =
-        ∫ s in Ioi t₀, (p s * gaussianPDFReal 0 1 (s + r) - p s * gaussianPDFReal 0 1 s) :=
-      (integral_sub hint_pr.integrableOn hint_p0.integrableOn).symm
-    have h2 : (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + r)) -
-        (∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 s) =
-        ∫ s in Ioi t₀, (pL s * gaussianPDFReal 0 1 (s + r) - pL s * gaussianPDFReal 0 1 s) :=
-      (integral_sub hint_pLr.integrableOn hint_pL0.integrableOn).symm
-    have h3 : (∫ s in Ioi t₀, (p s * gaussianPDFReal 0 1 (s + r) - p s * gaussianPDFReal 0 1 s)) -
-        (∫ s in Ioi t₀, (pL s * gaussianPDFReal 0 1 (s + r) - pL s * gaussianPDFReal 0 1 s)) =
-        ∫ s in Ioi t₀, ((p s * gaussianPDFReal 0 1 (s + r) - p s * gaussianPDFReal 0 1 s) -
-          (pL s * gaussianPDFReal 0 1 (s + r) - pL s * gaussianPDFReal 0 1 s)) :=
-      (integral_sub (hint_pr.integrableOn.sub hint_p0.integrableOn)
-        (hint_pLr.integrableOn.sub hint_pL0.integrableOn)).symm
-    rw [h1, h2, h3]
-    exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by ring
+    rw [← integral_sub (hint_pr.integrableOn (s := Ioi t₀)) (hint_p0.integrableOn (s := Ioi t₀)),
+      ← integral_sub (hint_pLr.integrableOn (s := Ioi t₀)) (hint_pL0.integrableOn (s := Ioi t₀))]
+    exact Eq.trans
+      (setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by ring)
+      (integral_sub ((hint_pr.sub hint_p0).integrableOn (s := Ioi t₀))
+        ((hint_pLr.sub hint_pL0).integrableOn (s := Ioi t₀)))
   have hsplit_p : ∫ s, p s * gaussianPDFReal 0 1 s =
       (∫ s in Iic t₀, p s * gaussianPDFReal 0 1 s) +
       (∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 s) := by
@@ -913,52 +1038,44 @@ private lemma ehrhard_concave_profile_step_ge {p : ℝ → ℝ} (hp_anti : Antit
   change ∫ s, pL s * gaussianPDFReal 0 1 s ≤
       cdf (gaussianReal 0 1) (t₀ + r) * pL t₀ +
       ∫ s in Ioi t₀, pL s * gaussianPDFReal 0 1 (s + r) at hlin_ge
-  rw [hpL_t₀] at hlin_ge
-  linarith
+  rw [hpL_t₀] at hlin_ge; linarith
 
 /-! ### Part 3b: Slice geometry, layer-cake representation, and Ehrhard concavity -/
 
 private lemma exists_gap_of_gaussian_gt_strip {A : Set ℝ} (hA_closed : IsClosed A)
-    {r : ℝ} (hr : 0 < r)
-    (hA_gt : gaussianSymStripMass r < (gaussianReal 0 1).real A) :
+    {r : ℝ} (hr : 0 < r) (hA_gt : gaussianSymStripMass r < (gaussianReal 0 1).real A) :
     ∃ t₁ ∈ A, ∃ t₂ ∈ A, 2 * r ≤ t₂ - t₁ := by
   by_contra hno; push Not at hno
   have hAne : A.Nonempty := by
     by_contra hemp; rw [Set.not_nonempty_iff_eq_empty] at hemp
-    rw [hemp, measureReal_empty] at hA_gt
-    linarith [(gaussianSymStripMass_mem_Ioo hr).1]
+    rw [hemp, measureReal_empty] at hA_gt; linarith [(gaussianSymStripMass_mem_Ioo hr).1]
   rcases hAne with ⟨t₀, ht₀⟩
   have hAne' : A.Nonempty := ⟨t₀, ht₀⟩
   have hbdd_above : BddAbove A := ⟨t₀ + 2 * r, fun t ht ↦ by linarith [hno t₀ ht₀ t ht]⟩
   have hbdd_below : BddBelow A := ⟨t₀ - 2 * r, fun t ht ↦ by linarith [hno t ht t₀ ht₀]⟩
-  set a := sInf A
-  set b := sSup A
+  set a := sInf A; set b := sSup A; set m := (a + b) / 2
   have hba : b - a < 2 * r :=
     hno a (hA_closed.csInf_mem hAne' hbdd_below) b (hA_closed.csSup_mem hAne' hbdd_above)
-  set m := (a + b) / 2
   have hsub : A ⊆ m +ᵥ Icc (-r) r := fun t ht ↦ by
-    have hta := csInf_le hbdd_below ht
-    have htb := le_csSup hbdd_above ht
+    have hta : a ≤ t := csInf_le hbdd_below ht
+    have htb : t ≤ b := le_csSup hbdd_above ht
     exact ⟨t - m, ⟨by dsimp [m]; linarith, by dsimp [m]; linarith⟩, by simp⟩
-  have hle1 := measureReal_mono (μ := gaussianReal 0 1) hsub
   have hle2 : (gaussianReal 0 1).real (m +ᵥ Icc (-r) r) ≤ (gaussianReal 0 1).real (Icc (-r) r) :=
     IsGaussian.measureReal_vadd_le_of_convex_symmetric (gaussianReal 0 1)
       (by simp [integral_id_gaussianReal]) measurableSet_Icc (convex_Icc (-r) r)
       (fun x hx ↦ ⟨by linarith [hx.2], by linarith [hx.1]⟩) m
   rw [← gaussianSymStripMass_def] at hle2
-  linarith
+  linarith [measureReal_mono (μ := gaussianReal 0 1) hsub]
 
 private lemma cthickening_subset_add_Icc {A : Set ℝ} (hA_closed : IsClosed A)
     (hAne : A.Nonempty) {r : ℝ} (hr : 0 < r) :
     Metric.cthickening r A ⊆ A + Icc (-r) r := by
   intro x hx
-  have hinf_edist : Metric.infEDist x A ≤ ENNReal.ofReal r := Metric.mem_cthickening_iff.mp hx
   have hinf : Metric.infDist x A ≤ r := by
     rw [Metric.infDist]
-    exact ENNReal.toReal_le_of_le_ofReal hr.le hinf_edist
+    exact ENNReal.toReal_le_of_le_ofReal hr.le (Metric.mem_cthickening_iff.mp hx)
   obtain ⟨y, hy, hdist⟩ := hA_closed.exists_infDist_eq_dist hAne x
-  have habs : |x - y| ≤ r := by rw [← Real.dist_eq, ← hdist]; exact hinf
-  exact ⟨y, hy, x - y, abs_le.mp habs, by ring⟩
+  exact ⟨y, hy, x - y, abs_le.mp (by rw [← Real.dist_eq, ← hdist]; exact hinf), by ring⟩
 
 private lemma slice_add_Icc_subset_banaszczykOp {E : Type*} [AddCommGroup E] [Module ℝ E]
     {K : Set E} (hK_conv : Convex ℝ K) {û : E} {r : ℝ} (hr : 0 < r) (z : E)
@@ -969,20 +1086,17 @@ private lemma slice_add_Icc_subset_banaszczykOp {E : Type*} [AddCommGroup E] [Mo
   change (t + δ) • û + z ∈ banaszczykOp K (r • û)
   have hI_conv : Convex ℝ {s : ℝ | s • û + z ∈ K} := fun s₁ hs₁ s₂ hs₂ a b ha hb hab ↦ by
     change (a * s₁ + b * s₂) • û + z ∈ K
-    have heq : a • (s₁ • û + z) + b • (s₂ • û + z) = (a * s₁ + b * s₂) • û + z := by
+    rw [show (a * s₁ + b * s₂) • û + z = a • (s₁ • û + z) + b • (s₂ • û + z) by
       rw [smul_add, smul_add, smul_smul, smul_smul, add_add_add_comm, ← add_smul,
-        ← add_smul, hab, one_smul]
-    rw [← heq]; exact hK_conv hs₁ hs₂ ha hb hab
-  set a := min t₁ t
-  set b := max t₂ t
+        ← add_smul, hab, one_smul]]
+    exact hK_conv hs₁ hs₂ ha hb hab
+  set a := min t₁ t; set b := max t₂ t
   have ha : a ∈ {s : ℝ | s • û + z ∈ K} := by
-    rcases le_total t₁ t with h | h
-    · simpa [a, min_eq_left h] using ht₁
-    · simpa [a, min_eq_right h] using ht
+    rcases le_total t₁ t with h | h <;> [simpa [a, min_eq_left h] using ht₁;
+      simpa [a, min_eq_right h] using ht]
   have hb : b ∈ {s : ℝ | s • û + z ∈ K} := by
-    rcases le_total t₂ t with h | h
-    · simpa [b, max_eq_right h] using ht
-    · simpa [b, max_eq_left h] using ht₂
+    rcases le_total t₂ t with h | h <;> [simpa [b, max_eq_right h] using ht;
+      simpa [b, max_eq_left h] using ht₂]
   have hab_gap : 2 * r ≤ b - a := by linarith [min_le_left t₁ t, le_max_left t₂ t]
   set y₀ := max (a + r) (min (b - r) t)
   have hy₀_ge : a + r ≤ y₀ := le_max_left _ _
@@ -1002,9 +1116,8 @@ private lemma slice_add_Icc_subset_banaszczykOp {E : Type*} [AddCommGroup E] [Mo
     _ ≤ r + r := add_le_add hdist_t (abs_le.mpr hδ)
     _ = 2 * r := by ring
   set s := ((t + δ) - y₀) / r
-  have hs_mem : s ∈ Icc (-2 : ℝ) 2 := abs_le.mp <| by
-    dsimp [s]; rw [abs_div, abs_of_pos hr, div_le_iff₀ hr]; exact hdist
-  refine ⟨y₀ • û + z, ?_, ?_, s, hs_mem, ?_⟩
+  refine ⟨y₀ • û + z, ?_, ?_, s, abs_le.mp <| by
+    dsimp [s]; rw [abs_div, abs_of_pos hr, div_le_iff₀ hr]; exact hdist, ?_⟩
   · rw [show (y₀ • û + z) + r • û = (y₀ + r) • û + z by rw [add_smul]; abel]
     exact hI_conv.ordConnected.out ha hb ⟨by linarith, by linarith⟩
   · rw [show (y₀ • û + z) - r • û = (y₀ - r) • û + z by rw [sub_smul]; abel]
@@ -1012,35 +1125,28 @@ private lemma slice_add_Icc_subset_banaszczykOp {E : Type*} [AddCommGroup E] [Mo
   · rw [smul_smul, div_mul_cancel₀ _ hr.ne', sub_smul]; abel
 
 private lemma closed_eq_univ_of_gaussianReal_eq_one {A : Set ℝ} (hA_closed : IsClosed A)
-    (hA_one : (gaussianReal 0 1).real A = 1) :
-    A = univ := by
+    (hA_one : (gaussianReal 0 1).real A = 1) : A = univ := by
   by_contra hne
   obtain ⟨x, hx⟩ := Set.nonempty_compl.mpr hne
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hA_closed.isOpen_compl x hx
-  have hsub : Real.toEReal ⁻¹' Ioo ((x - ε : ℝ) : EReal) ((x + ε : ℝ) : EReal) ⊆ Aᶜ := by
-    intro y hy
+  have hsub : Real.toEReal ⁻¹' Ioo ((x - ε : ℝ) : EReal) ((x + ε : ℝ) : EReal) ⊆ Aᶜ := fun y hy ↦ by
     simp only [mem_preimage, mem_Ioo, EReal.coe_lt_coe_iff] at hy
     exact hball (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; exact ⟨by linarith, by linarith⟩)
   have hpos := TauCeti.Probability.measureReal_gaussianReal_pos 0 one_ne_zero
     (EReal.coe_lt_coe_iff.mpr (by linarith)) hsub
-  have hcompl : (gaussianReal 0 1).real Aᶜ = 1 - (gaussianReal 0 1).real A :=
-    probReal_compl_eq_one_sub hA_closed.measurableSet
-  linarith
+  linarith [probReal_compl_eq_one_sub (μ := gaussianReal 0 1) hA_closed.measurableSet]
 
 private lemma integral_indicator_cdf_lt_mul_pdf {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
     ∫ s, (if cdf (gaussianReal 0 1) s < y then (1 : ℝ) else 0) * gaussianPDFReal 0 1 s = y := by
   rcases eq_or_lt_of_le hy.1 with rfl | hy0
   · have h0 : ∀ s, (if cdf (gaussianReal 0 1) s < 0 then (1 : ℝ) else 0) *
         gaussianPDFReal 0 1 s = 0 := fun s ↦ by
-      rw [ite_eq_right_iff.mpr (fun h ↦
-        absurd h (not_lt_of_ge (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero s).le)),
-        zero_mul]
+      simp [not_lt_of_ge (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero s).le]
     simp [h0]
   rcases eq_or_lt_of_le hy.2 with rfl | hy1
   · have h1 : ∀ s, (if cdf (gaussianReal 0 1) s < 1 then (1 : ℝ) else 0) *
         gaussianPDFReal 0 1 s = gaussianPDFReal 0 1 s := fun s ↦ by
-      rw [ite_eq_left_iff.mpr (fun h ↦
-        absurd (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero s) h), one_mul]
+      simp [TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero s]
     simp [h1, ProbabilityTheory.integral_gaussianPDFReal_eq_one 0 one_ne_zero]
   set q := stdNormalQuantile y
   have hiff : ∀ s, cdf (gaussianReal 0 1) s < y ↔ s < q := fun s ↦ by
@@ -1048,8 +1154,7 @@ private lemma integral_indicator_cdf_lt_mul_pdf {y : ℝ} (hy : y ∈ Icc (0 : �
     exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt
   have heq : (fun s ↦ (if cdf (gaussianReal 0 1) s < y then (1 : ℝ) else 0) *
       gaussianPDFReal 0 1 s) = (Iio q).indicator (gaussianPDFReal 0 1) := by
-    ext s
-    by_cases hs : s < q
+    ext s; by_cases hs : s < q
     · simp [indicator_of_mem (mem_Iio.mpr hs), (hiff s).mpr hs]
     · simp [indicator_of_notMem (show s ∉ Iio q from hs), mt (hiff s).mp hs]
   rw [heq, integral_indicator measurableSet_Iio, setIntegral_congr_set Iio_ae_eq_Iic,
@@ -1065,14 +1170,11 @@ private lemma integral_Ioi_indicator_cdf_lt_mul_pdf_shift {t₀ r y : ℝ}
   by_cases hy1 : y < 1
   · simp only [hy1, ↓reduceIte]
     set q := stdNormalQuantile y
-    have hq_gt : t₀ < q := by
-      rw [← cdf_gaussianReal_stdNormalQuantile hy0 hy1] at hy_gt
-      exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.mp hy_gt
     have hiff : ∀ s, cdf (gaussianReal 0 1) s < y ↔ s < q := fun s ↦ by
       rw [← cdf_gaussianReal_stdNormalQuantile hy0 hy1]
       exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt
-    have hcongr :
-        ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < y then (1 : ℝ) else 0) *
+    have hq_gt : t₀ < q := (hiff t₀).mp hy_gt
+    have hcongr : ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < y then (1 : ℝ) else 0) *
           gaussianPDFReal 0 1 (s + r) =
         ∫ s in Ioi t₀, (Iio q).indicator (fun s ↦ gaussianPDFReal 0 1 (s + r)) s := by
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
@@ -1080,8 +1182,7 @@ private lemma integral_Ioi_indicator_cdf_lt_mul_pdf_shift {t₀ r y : ℝ}
       · simp [indicator_of_mem (mem_Iio.mpr hs), (hiff s).mpr hs]
       · simp [indicator_of_notMem (show s ∉ Iio q from hs), mt (hiff s).mp hs]
     rw [hcongr, setIntegral_indicator measurableSet_Iio]
-    change cdf (gaussianReal 0 1) (t₀ + r) +
-        ∫ s in Ioo t₀ q, gaussianPDFReal 0 1 (s + r) = _
+    change cdf (gaussianReal 0 1) (t₀ + r) + ∫ s in Ioo t₀ q, gaussianPDFReal 0 1 (s + r) = _
     rw [setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hq_gt.le,
       intervalIntegral.integral_comp_add_right (f := gaussianPDFReal 0 1) r,
       intervalIntegral.integral_of_le (by linarith : t₀ + r ≤ q + r),
@@ -1090,8 +1191,7 @@ private lemma integral_Ioi_indicator_cdf_lt_mul_pdf_shift {t₀ r y : ℝ}
   · simp only [hy1, ↓reduceIte]
     have hy_eq : y = 1 := le_antisymm hy_le (not_lt.mp hy1)
     subst hy_eq
-    have hcongr :
-        ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < 1 then (1 : ℝ) else 0) *
+    have hcongr : ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < 1 then (1 : ℝ) else 0) *
           gaussianPDFReal 0 1 (s + r) =
         ∫ s in Ioi t₀, gaussianPDFReal 0 1 (s + r) :=
       setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by
@@ -1110,30 +1210,26 @@ private lemma stdGaussian_real_eq_integral_slice {E : Type*}
   let ψ : ℝ × (ℝ ∙ û)ᗮ → E := fun q ↦ q.1 • û + (q.2 : E)
   have hψ_meas : Measurable ψ :=
     ((continuous_fst.smul continuous_const).add
-      (continuous_subtype_val.comp continuous_snd)).measurable
+      (continuous_subtypeVal.comp continuous_snd)).measurable
   have hpre : MeasurableSet (ψ ⁻¹' S) := hS.preimage hψ_meas
-  have h1 : (stdGaussian E) S =
-      ∫⁻ z : (ℝ ∙ û)ᗮ, (gaussianReal 0 1) ((fun t ↦ (t, z)) ⁻¹' (ψ ⁻¹' S))
-        ∂(stdGaussian (ℝ ∙ û)ᗮ) := by
+  have h1 : (stdGaussian E) S = ∫⁻ z : (ℝ ∙ û)ᗮ,
+      (gaussianReal 0 1) ((fun t ↦ (t, z)) ⁻¹' (ψ ⁻¹' S)) ∂(stdGaussian (ℝ ∙ û)ᗮ) := by
     rw [← map_unitLine_prod_stdGaussian hû, Measure.map_apply hψ_meas hS]
     exact Measure.prod_apply_symm hpre
-  have hmeas_g : Measurable (fun z : (ℝ ∙ û)ᗮ ↦
-      (gaussianReal 0 1).real {t : ℝ | t • û + (z : E) ∈ S}) :=
-    (measurable_measure_prodMk_right hpre).ennreal_toReal
   have hint_g : Integrable (fun z : (ℝ ∙ û)ᗮ ↦
       (gaussianReal 0 1).real {t : ℝ | t • û + (z : E) ∈ S}) (stdGaussian (ℝ ∙ û)ᗮ) :=
-    Integrable.of_bound hmeas_g.aestronglyMeasurable 1 (Eventually.of_forall fun _ ↦ by
-      rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one)
-  rw [Measure.real, h1]
-  have hboch : ENNReal.ofReal
-      (∫ z : (ℝ ∙ û)ᗮ, (gaussianReal 0 1).real {t : ℝ | t • û + (z : E) ∈ S}
+    Integrable.of_bound
+      ((measurable_measure_prodMk_right hpre).ennreal_toReal).aestronglyMeasurable 1
+      (Eventually.of_forall fun _ ↦ by
+        rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one)
+  have hboch : ENNReal.ofReal (∫ z : (ℝ ∙ û)ᗮ, (gaussianReal 0 1).real {t : ℝ | t • û + (z : E) ∈ S}
         ∂(stdGaussian (ℝ ∙ û)ᗮ)) =
       ∫⁻ z : (ℝ ∙ û)ᗮ, (gaussianReal 0 1) ((fun t ↦ (t, z)) ⁻¹' (ψ ⁻¹' S))
         ∂(stdGaussian (ℝ ∙ û)ᗮ) := by
     rw [ofReal_integral_eq_lintegral_ofReal hint_g
       (Eventually.of_forall fun _ ↦ measureReal_nonneg)]
     exact lintegral_congr fun z ↦ ENNReal.ofReal_toReal (measure_ne_top _ _)
-  rw [← hboch, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ measureReal_nonneg)]
+  rw [Measure.real, h1, ← hboch, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ measureReal_nonneg)]
 
 private lemma superlevel_ehrhard_subset {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -1188,42 +1284,26 @@ private lemma superlevel_ehrhard_subset {E : Type*}
   have hadd_lt : ((t * s₁ + (1 - t) * s₂ : ℝ) : EReal) <
       (t : EReal) * stdNormalQuantileEReal (g z₁) +
         ((1 - t : ℝ) : EReal) * stdNormalQuantileEReal (g z₂) := by
-    have h1 := hmul_lt ht.1 hq₁
-    have h2 := hmul_lt (c := 1 - t) (by linarith [ht.2]) hq₂
-    generalize (t : EReal) * stdNormalQuantileEReal (g z₁) = q₁ at h1 ⊢
-    generalize ((1 - t : ℝ) : EReal) * stdNormalQuantileEReal (g z₂) = q₂ at h2 ⊢
-    induction q₁ using EReal.rec with
-    | bot => exact absurd h1 (not_lt_of_ge bot_le)
-    | top =>
-      induction q₂ using EReal.rec with
-      | bot => exact absurd h2 (not_lt_of_ge bot_le)
-      | top => exact EReal.coe_lt_top _
-      | coe y => rw [EReal.top_add_coe]; exact EReal.coe_lt_top _
-    | coe x =>
-      induction q₂ using EReal.rec with
-      | bot => exact absurd h2 (not_lt_of_ge bot_le)
-      | top => rw [EReal.coe_add_top]; exact EReal.coe_lt_top _
-      | coe y =>
-        rw [EReal.coe_lt_coe_iff] at h1 h2
-        rw [← EReal.coe_add, EReal.coe_lt_coe_iff]; linarith
+    rw [EReal.coe_add]
+    exact EReal.add_lt_add (hmul_lt ht.1 hq₁) (hmul_lt (by linarith [ht.2]) hq₂)
   have hfinal := lt_of_lt_of_le hadd_lt hehr
   by_contra hle; push Not at hle
   have hmono := monotone_stdNormalQuantileEReal hle
   rw [stdNormalQuantileEReal_cdf_gaussianReal] at hmono
   exact not_lt_of_ge hmono hfinal
 
-/-! ### Main theorem: Banaszczyk's convex Gaussian-measure step lemma -/
+/-! ### Main theorems: Banaszczyk's convex Gaussian-measure step lemma -/
 
-/-- **Banaszczyk's Convex Gaussian-Measure Step Lemma**: on any finite-dimensional
-real inner product space `E`, for every closed convex set `K ⊆ E` with
-`(stdGaussian E).real K ≥ 3 / 4` and every vector `u ∈ E` with `‖u‖ ≤ 1 / 20000`,
-we have `(stdGaussian E).real K ≤ (stdGaussian E).real (banaszczykOp K u)`. -/
-theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
+/-- **Banaszczyk's Sharp Convex Gaussian-Measure Step Lemma**: on any
+finite-dimensional real inner product space `E`, for every closed convex set
+`K ⊆ E` with `(stdGaussian E).real K ≥ 1 / 2` and every vector `u ∈ E` with
+`‖u‖ ≤ 1 / 5`, we have `(stdGaussian E).real K ≤ (stdGaussian E).real (banaszczykOp K u)`. -/
+theorem stdGaussian_real_banaszczykOp_ge_of_one_half {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
     {K : Set E} (hK_closed : IsClosed K) (hK_conv : Convex ℝ K)
-    (hK_meas : (3 / 4 : ℝ) ≤ (stdGaussian E).real K)
-    {u : E} (hu : ‖u‖ ≤ 1 / 20000) :
+    (hK_meas : (1 / 2 : ℝ) ≤ (stdGaussian E).real K)
+    {u : E} (hu : ‖u‖ ≤ 1 / 5) :
     (stdGaussian E).real K ≤ (stdGaussian E).real (banaszczykOp K u) := by
   by_cases hu0 : u = 0
   · subst hu0; rw [banaszczykOp_zero]
@@ -1233,12 +1313,11 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
   have hû : ‖û‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_cancel₀ hr.ne']
   have hu_eq : u = r • û := by dsimp [û]; rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
-  let H := (ℝ ∙ û)ᗮ
-  let γH : Measure H := stdGaussian H
+  let H := (ℝ ∙ û)ᗮ; let γH : Measure H := stdGaussian H
   let ψ : ℝ × H → E := fun q ↦ q.1 • û + (q.2 : E)
   have hψ_meas : Measurable ψ :=
     ((continuous_fst.smul continuous_const).add
-      (continuous_subtype_val.comp continuous_snd)).measurable
+      (continuous_subtypeVal.comp continuous_snd)).measurable
   let I : H → Set ℝ := fun z ↦ {t : ℝ | t • û + (z : E) ∈ K}
   let J : H → Set ℝ := fun z ↦ {t : ℝ | t • û + (z : E) ∈ banaszczykOp K u}
   let g : H → ℝ := fun z ↦ (gaussianReal 0 1).real (I z)
@@ -1264,8 +1343,7 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
   have hind_mul : ∀ (s c : ℝ),
       (fun z : H ↦ (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) * c) =
         (Eset s).indicator (fun _ ↦ c) := fun s c ↦ by
-    ext z
-    by_cases hz : z ∈ Eset s
+    ext z; by_cases hz : z ∈ Eset s
     · simp [indicator_of_mem hz, show cdf (gaussianReal 0 1) s < g z from hz]
     · simp [indicator_of_notMem hz, show ¬cdf (gaussianReal 0 1) s < g z from hz]
   have hjoint_int_shift : ∀ (d : ℝ) (S : Set ℝ),
@@ -1277,15 +1355,12 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
           gaussianPDFReal 0 1 (q.2 + d)) :=
       (Measurable.ite (measurableSet_lt
           (continuous_cdf_gaussianReal_zero_one.measurable.comp measurable_snd)
-          (hg_meas.comp measurable_fst))
-        measurable_const measurable_const).mul
+          (hg_meas.comp measurable_fst)) measurable_const measurable_const).mul
         ((continuous_gaussianPDFReal_zero_one.comp
           (continuous_id.add continuous_const)).measurable.comp measurable_snd)
-    have hdom : Integrable (fun q : H × ℝ ↦ (1 : ℝ) * gaussianPDFReal 0 1 (q.2 + d))
-        (γH.prod (volume.restrict S)) :=
-      (integrable_const (1 : ℝ)).mul_prod
-        ((integrable_gaussianPDFReal 0 (1 : ℝ≥0)).comp_add_right d).integrableOn
-    refine hdom.mono' hmeas.aestronglyMeasurable (Eventually.of_forall fun q ↦ ?_)
+    refine ((integrable_const (1 : ℝ)).mul_prod
+      ((integrable_gaussianPDFReal 0 (1 : ℝ≥0)).comp_add_right d).integrableOn).mono'
+      hmeas.aestronglyMeasurable (Eventually.of_forall fun q ↦ ?_)
     rw [norm_mul, Real.norm_of_nonneg (gaussianPDFReal_nonneg 0 1 _), one_mul]
     split_ifs <;> simp [gaussianPDFReal_nonneg]
   have hK_layer : (stdGaussian E).real K = ∫ s, p s * gaussianPDFReal 0 1 s := by
@@ -1295,15 +1370,15 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
           gaussianPDFReal 0 1 s) ∂γH :=
       integral_congr_ae (Eventually.of_forall fun z ↦
         (integral_indicator_cdf_lt_mul_pdf (hg_range z)).symm)
-    rw [hstep1]
-    have hji : Integrable (fun q : H × ℝ ↦
-        (if cdf (gaussianReal 0 1) q.2 < g q.1 then (1 : ℝ) else 0) *
-          gaussianPDFReal 0 1 q.2) (γH.prod volume) := by
-      simpa using hjoint_int_shift 0 univ
-    rw [integral_integral_swap hji]
+    have hji : Integrable (Function.uncurry fun z s ↦
+        (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
+          gaussianPDFReal 0 1 s) (γH.prod volume) := by
+      have h0 := hjoint_int_shift 0 univ
+      rw [Measure.restrict_univ] at h0
+      exact h0.congr (Eventually.of_forall fun ⟨z, s⟩ ↦ by simp only [add_zero]; rfl)
+    rw [hstep1, integral_integral_swap hji]
     refine integral_congr_ae (Eventually.of_forall fun s ↦ ?_)
-    dsimp only
-    rw [hind_mul s _, integral_indicator_const _ (hEset_meas s), smul_eq_mul]
+    dsimp only; rw [hind_mul s _, integral_indicator_const _ (hEset_meas s), smul_eq_mul]
   set t₀ := stdNormalQuantile (gaussianSymStripMass r)
   have hm := gaussianSymStripMass_mem_Ioo hr
   have hcdf_t₀ : cdf (gaussianReal 0 1) t₀ = gaussianSymStripMass r :=
@@ -1311,8 +1386,7 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
   have hslice_lb : ∀ z : H,
       (if cdf (gaussianReal 0 1) t₀ < g z then cdf (gaussianReal 0 1) (t₀ + r) else 0) +
         ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
-          gaussianPDFReal 0 1 (s + r) ≤ h z := by
-    intro z
+          gaussianPDFReal 0 1 (s + r) ≤ h z := fun z ↦ by
     by_cases hz : cdf (gaussianReal 0 1) t₀ < g z
     · simp only [hz, ↓reduceIte]
       rw [integral_Ioi_indicator_cdf_lt_mul_pdf_shift hz (hg_range z).2]
@@ -1323,17 +1397,13 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
           slice_add_Icc_subset_banaszczykOp hK_conv hr (z : E) ht₁ ht₂ hgap
       by_cases hgz1 : g z < 1
       · simp only [hgz1, ↓reduceIte]
-        have hcthick : Metric.cthickening r (I z) ⊆ J z :=
-          (cthickening_subset_add_Icc (hI_closed z) ⟨t₁, ht₁⟩ hr).trans hI_add_sub
-        have hpos : 0 < (stdGaussian ℝ).real (I z) := by
-          rw [stdGaussian_real_eq_gaussianReal']
-          exact lt_trans (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero t₀) hz
-        have hlt1 : (stdGaussian ℝ).real (I z) < 1 := by
-          rw [stdGaussian_real_eq_gaussianReal']; exact hgz1
-        have hiso := stdGaussian_cthickening_ge_cdf (E := ℝ)
-          (hI_closed z).measurableSet hpos hlt1 hr.le
+        have hiso := stdGaussian_cthickening_ge_cdf (E := ℝ) (hI_closed z).measurableSet
+          (by rw [stdGaussian_real_eq_gaussianReal']
+              exact lt_trans (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero t₀) hz)
+          (by rw [stdGaussian_real_eq_gaussianReal']; exact hgz1) hr.le
         rw [stdGaussian_real_eq_gaussianReal', ← stdNormalQuantile_eq_quantile] at hiso
-        exact le_trans hiso (measureReal_mono hcthick)
+        exact le_trans hiso (measureReal_mono
+          ((cthickening_subset_add_Icc (hI_closed z) ⟨t₁, ht₁⟩ hr).trans hI_add_sub))
       · simp only [hgz1, ↓reduceIte]
         have hI_univ := closed_eq_univ_of_gaussianReal_eq_one (hI_closed z)
           (le_antisymm (hg_range z).2 (not_lt.mp hgz1))
@@ -1341,15 +1411,11 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
           hI_add_sub ⟨t, by simp [hI_univ], 0, ⟨by linarith, by linarith⟩, by ring⟩
         simp [h, hJ_univ]
     · simp only [hz, ↓reduceIte, zero_add]
-      have hfun : ∀ s ∈ Ioi t₀, (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
-          gaussianPDFReal 0 1 (s + r) = 0 := fun s hs ↦ by
-        have hlt := TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (mem_Ioi.mp hs)
-        have hnot : ¬cdf (gaussianReal 0 1) s < g z := by linarith
-        simp [hnot]
-      rw [setIntegral_congr_fun measurableSet_Ioi hfun, integral_zero]
+      rw [setIntegral_congr_fun (g := fun _ ↦ (0 : ℝ)) measurableSet_Ioi fun s hs ↦ by
+        have := TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero (mem_Ioi.mp hs)
+        simp [show ¬cdf (gaussianReal 0 1) s < g z by linarith], integral_zero]
       exact measureReal_nonneg
-  have hOp_lb :
-      cdf (gaussianReal 0 1) (t₀ + r) * p t₀ +
+  have hOp_lb : cdf (gaussianReal 0 1) (t₀ + r) * p t₀ +
         ∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r) ≤
       (stdGaussian E).real (banaszczykOp K u) := by
     rw [stdGaussian_real_eq_integral_slice hû (isClosed_banaszczykOp hK_closed u).measurableSet]
@@ -1358,87 +1424,70 @@ theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
         then cdf (gaussianReal 0 1) (t₀ + r) else 0) =
         (Eset t₀).indicator (fun _ ↦ cdf (gaussianReal 0 1) (t₀ + r)) := by
       simpa using hind_mul t₀ (cdf (gaussianReal 0 1) (t₀ + r))
-    have hterm1_int : Integrable (fun z : H ↦
-        if cdf (gaussianReal 0 1) t₀ < g z then cdf (gaussianReal 0 1) (t₀ + r) else 0) γH := by
-      rw [hterm1_fun]; exact (integrable_const _).indicator (hEset_meas t₀)
-    have hterm1_eq : ∫ z : H,
-        (if cdf (gaussianReal 0 1) t₀ < g z then cdf (gaussianReal 0 1) (t₀ + r) else 0) ∂γH =
+    have hterm1_int : Integrable (fun z : H ↦ if cdf (gaussianReal 0 1) t₀ < g z
+        then cdf (gaussianReal 0 1) (t₀ + r) else 0) γH :=
+      hterm1_fun ▸ (integrable_const _).indicator (hEset_meas t₀)
+    have hterm1_eq : ∫ z : H, (if cdf (gaussianReal 0 1) t₀ < g z
+        then cdf (gaussianReal 0 1) (t₀ + r) else 0) ∂γH =
         cdf (gaussianReal 0 1) (t₀ + r) * p t₀ := by
       rw [hterm1_fun, integral_indicator_const _ (hEset_meas t₀), smul_eq_mul, mul_comm]
-    have hterm2_eq : ∫ z : H,
-        (∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
-          gaussianPDFReal 0 1 (s + r)) ∂γH =
+    have hterm2_eq : ∫ z : H, (∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < g z
+        then (1 : ℝ) else 0) * gaussianPDFReal 0 1 (s + r)) ∂γH =
         ∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r) := by
       rw [integral_integral_swap hji]
-      refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-      rw [hind_mul s _, integral_indicator_const _ (hEset_meas s), smul_eq_mul]
-    calc cdf (gaussianReal 0 1) (t₀ + r) * p t₀ +
-          ∫ s in Ioi t₀, p s * gaussianPDFReal 0 1 (s + r)
-        = (∫ z : H, (if cdf (gaussianReal 0 1) t₀ < g z
-              then cdf (gaussianReal 0 1) (t₀ + r) else 0) ∂γH) +
-          (∫ z : H, (∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
-              gaussianPDFReal 0 1 (s + r)) ∂γH) := by rw [hterm1_eq, hterm2_eq]
-      _ = ∫ z : H, ((if cdf (gaussianReal 0 1) t₀ < g z
-              then cdf (gaussianReal 0 1) (t₀ + r) else 0) +
-            ∫ s in Ioi t₀, (if cdf (gaussianReal 0 1) s < g z then (1 : ℝ) else 0) *
-              gaussianPDFReal 0 1 (s + r)) ∂γH :=
-          (integral_add hterm1_int hji.integral_prod_left).symm
-      _ ≤ ∫ z : H, h z ∂γH :=
-          integral_mono (hterm1_int.add hji.integral_prod_left) hh_int hslice_lb
+      exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by
+        rw [hind_mul s _, integral_indicator_const _ (hEset_meas s), smul_eq_mul]
+    rw [← hterm1_eq, ← hterm2_eq, ← integral_add hterm1_int hji.integral_prod_left]
+    exact integral_mono (hterm1_int.add hji.integral_prod_left) hh_int hslice_lb
   have hp_conc : ∀ (s₁ s₂ : ℝ) {t : ℝ}, t ∈ Ioo (0 : ℝ) 1 →
       (t : EReal) * stdNormalQuantileEReal (p s₁) +
         ((1 - t : ℝ) : EReal) * stdNormalQuantileEReal (p s₂) ≤
       stdNormalQuantileEReal (p (t * s₁ + (1 - t) * s₂)) := fun s₁ s₂ {t} ht ↦
     stdGaussian_ehrhard_borel_of_mem_Ioo (hEset_meas s₁).nullMeasurableSet
-      (hEset_meas s₂).nullMeasurableSet ht
-      (superlevel_ehrhard_subset hK_closed hK_conv ht)
+      (hEset_meas s₂).nullMeasurableSet ht (superlevel_ehrhard_subset hK_closed hK_conv ht)
   rw [hK_layer] at hK_meas ⊢
   exact le_trans (ehrhard_concave_profile_step_ge hp_anti hp_range hp_conc hr hu hK_meas) hOp_lb
 
+/-- **Banaszczyk's Convex Gaussian-Measure Step Lemma**: on any finite-dimensional
+real inner product space `E`, for every closed convex set `K ⊆ E` with
+`(stdGaussian E).real K ≥ 3 / 4` and every vector `u ∈ E` with `‖u‖ ≤ 1 / 20000`,
+we have `(stdGaussian E).real K ≤ (stdGaussian E).real (banaszczykOp K u)`. -/
+theorem stdGaussian_real_banaszczykOp_ge {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E]
+    {K : Set E} (hK_closed : IsClosed K) (hK_conv : Convex ℝ K)
+    (hK_meas : (3 / 4 : ℝ) ≤ (stdGaussian E).real K)
+    {u : E} (hu : ‖u‖ ≤ 1 / 20000) :
+    (stdGaussian E).real K ≤ (stdGaussian E).real (banaszczykOp K u) :=
+  stdGaussian_real_banaszczykOp_ge_of_one_half hK_closed hK_conv (by linarith) (by linarith)
+
 /-- Non-degenerate witness on `ℝ` confirming joint satisfiability of the hypotheses
-of `stdGaussian_real_banaszczykOp_ge`, together with the explicit evaluation of
-`banaszczykOp (Icc (-2) 2) (1 / 20000)`. -/
+of `stdGaussian_real_banaszczykOp_ge_of_one_half`, together with the explicit evaluation of
+`banaszczykOp (Icc (-2) 2) (1 / 5)`. -/
 private theorem banaszczykOp_Icc_witness :
-    IsClosed (Icc (-2 : ℝ) 2) ∧
-    Convex ℝ (Icc (-2 : ℝ) 2) ∧
+    IsClosed (Icc (-2 : ℝ) 2) ∧ Convex ℝ (Icc (-2 : ℝ) 2) ∧
     (∀ x ∈ Icc (-2 : ℝ) 2, -x ∈ Icc (-2 : ℝ) 2) ∧
-    (3 / 4 : ℝ) ≤ (stdGaussian ℝ).real (Icc (-2 : ℝ) 2) ∧
-    ‖(1 / 20000 : ℝ)‖ ≤ 1 / 20000 ∧
-    banaszczykOp (Icc (-2 : ℝ) 2) (1 / 20000 : ℝ) =
-      Icc (-2 - 1 / 20000 : ℝ) (2 + 1 / 20000) := by
+    (1 / 2 : ℝ) ≤ (stdGaussian ℝ).real (Icc (-2 : ℝ) 2) ∧ ‖(1 / 5 : ℝ)‖ ≤ 1 / 5 ∧
+    banaszczykOp (Icc (-2 : ℝ) 2) (1 / 5 : ℝ) = Icc (-2 - 1 / 5 : ℝ) (2 + 1 / 5) := by
   refine ⟨isClosed_Icc, convex_Icc (-2) 2,
     fun x hx ↦ ⟨by linarith [hx.2], by linarith [hx.1]⟩, ?_, by norm_num, ?_⟩
   · rw [stdGaussian_real_eq_gaussianReal', ← gaussianSymStripMass_def]
     have hge := gaussianSymStripMass_ge_one_sub_exp (r := 2) (by norm_num)
     have hexp2 : (4 : ℝ) < Real.exp 2 := by
-      have hpow : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+      have hpow : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
       nlinarith [Real.exp_one_gt_d9]
     rw [show -(2 : ℝ) ^ 2 / 2 = -2 by norm_num, Real.exp_neg] at hge
     linarith [inv_strictAnti₀ (by norm_num) hexp2]
-  · ext x
-    simp only [mem_banaszczykOp_iff, mem_Icc, smul_eq_mul]
-    constructor
-    · rintro ⟨y, ⟨_, hyp2⟩, ⟨hym1, _⟩, s, ⟨hs1, hs2⟩, rfl⟩
-      exact ⟨by nlinarith, by nlinarith⟩
+  · ext x; simp only [mem_banaszczykOp_iff, mem_Icc, smul_eq_mul]; constructor
+    · rintro ⟨y, ⟨_, hyp2⟩, ⟨hym1, _⟩, s, ⟨hs1, hs2⟩, rfl⟩; exact ⟨by nlinarith, by nlinarith⟩
     · rintro ⟨hx1, hx2⟩
-      set r : ℝ := 1 / 20000
-      have hr : 0 < r := by norm_num [r]
-      set y := max (-2 + r) (min (2 - r) x)
-      have hy1 : -2 + r ≤ y := le_max_left _ _
-      have hy2 : y ≤ 2 - r := max_le (by norm_num [r]) (min_le_left _ _)
-      have hdist : |x - y| ≤ 2 * r := by
-        rw [abs_le]; constructor
-        · have hle : y ≤ max (-2 + r) x := max_le_max_left _ (min_le_right _ _)
-          rcases le_total (-2 + r) x with h | h <;>
-            [rw [max_eq_right h] at hle; rw [max_eq_left h] at hle]
-          all_goals linarith
-        · have hge : min (2 - r) x ≤ y := le_max_right _ _
-          rcases le_total (2 - r) x with h | h <;>
-            [rw [min_eq_left h] at hge; rw [min_eq_right h] at hge]
-          all_goals linarith
-      refine ⟨y, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩,
-        (x - y) / r, ?_, ?_⟩
-      · exact abs_le.mp (by rw [abs_div, abs_of_pos hr, div_le_iff₀ hr]; exact hdist)
-      · field_simp [hr.ne']; ring
+      rcases le_total x (-9 / 5 : ℝ) with h1 | h1
+      · exact ⟨-9 / 5, ⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩,
+          5 * (x + 9 / 5), ⟨by linarith, by linarith⟩, by ring⟩
+      · rcases le_total (9 / 5 : ℝ) x with h2 | h2
+        · exact ⟨9 / 5, ⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩,
+            5 * (x - 9 / 5), ⟨by linarith, by linarith⟩, by ring⟩
+        · exact ⟨x, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩,
+            0, ⟨by norm_num, by norm_num⟩, by ring⟩
 
 end PaperLib.ProbabilityTheory

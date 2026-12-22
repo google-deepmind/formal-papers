@@ -73,6 +73,11 @@ Mathematics of Chip-Firing*, CRC Press, 2018):
   `SimpleGraph.Iso.mem_reachableConfigs_iff`
 - `SimpleGraph.fire_pathGraph_two_mem_reachableConfigs`,
   `SimpleGraph.reachableConfigs_pathGraph_two_zero_eq_empty`
+
+## References
+
+* Benjamin Lyons, McCabe Olsen, *Self-Reachable Chip Configurations on Trees*, arXiv:2409.00763
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

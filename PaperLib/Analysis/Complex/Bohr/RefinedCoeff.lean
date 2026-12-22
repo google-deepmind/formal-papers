@@ -8,7 +8,10 @@ module
 public import PaperLib.Analysis.Complex.Bohr.SchwarzPick
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Radial Parseval, Carlson–PVW Refined Bohr Inequalities, and Derivative Domination
@@ -43,6 +46,11 @@ inequalities for holomorphic functions on `Metric.ball (0 : ℂ) 1`:
   `Complex.exists_holomorphic_mul_eqOn_of_norm_le`,
   `Complex.tsum_nat_mul_norm_taylorCoeffZero_mul_pow_le_of_norm_deriv_le_mul_norm`,
   `Complex.tsum_norm_taylorCoeffZero_succ_succ_mul_pow_le_of_norm_deriv_le_mul_norm`.
+
+## References
+
+* Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon for the class of K-quasiconformal harmonic
+  mappings*, arXiv:2411.03352 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,8 +190,8 @@ private lemma circleAverage_norm_sq_partialSum (a : ℕ → ℂ) (r : ℝ) (N : 
       have hconj_cm : conj (circleMap 0 r θ) = (r : ℂ) * Complex.exp (-((θ : ℂ) * Complex.I)) := by
         rw [hcm, map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
           Complex.conj_I, mul_neg]
-      rw [map_mul, map_pow, hconj_cm, hcm, mul_pow, mul_pow, ← Complex.exp_nat_mul,
-        ← Complex.exp_nat_mul]
+      rw [map_mul, map_pow, hconj_cm, hcm, mul_pow, mul_pow, ← Complex.exp_natCast_mul,
+        ← Complex.exp_natCast_mul]
       have hexp : Complex.exp ((n : ℂ) * ((θ : ℂ) * Complex.I)) *
           Complex.exp ((m : ℂ) * -((θ : ℂ) * Complex.I)) =
           Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * ((θ : ℂ) * Complex.I)) := by

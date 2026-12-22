@@ -41,6 +41,12 @@ finite residual families `R : ι → E → ℝ` on normed and inner-product spac
 - `Optimization.lovoMinimalSet`, `Optimization.lovoMinimalSet_nonempty`,
   `Optimization.IsLovoWeaklyCritical`, `Optimization.IsLovoStronglyCritical`,
   `Optimization.IsLovoStronglyCritical.isLovoWeaklyCritical`.
+
+## References
+
+* E. V. Castelani, R. Lopes, W. V. I. Shirabayashi, F. N. C. Sobral, *A robust method based on
+  LOVO functions for solving least squares problems*, arXiv:1911.13078 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -9,13 +9,13 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
-import PaperLib.Analysis.ODE.BihariOsgood
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -55,6 +55,11 @@ homogeneous dynamical systems:
 * `ODE.not_exists_finiteTime_zero_of_isHomogeneousVectorField_nonneg`,
   `ODE.exists_finiteTime_zero_of_isHomogeneousVectorField_neg`.
 * `ODE.signedPow_neg_sqrt_finiteTime_witness`, `ODE.linear_not_finiteTime_sharpness_witness`.
+
+## References
+
+* Liang Zhang, *Finite-time enclosing control for multiple moving targets: a continuous
+  estimator approach*, arXiv:2202.00347 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -485,9 +490,13 @@ theorem not_exists_finiteTime_zero_of_isHomogeneousVectorField_nonneg {E : Type*
               exact continuousOn_const.mul (hw_cont.mono hsub_s).norm)) fun τ hτ ↦ ?_
           rw [norm_neg]
           exact hf_lip0 (w τ) (h_in_ball (-τ) (hsub_neg τ (hsub_s hτ)))
-  have hgron := ODE.le_mul_exp_integral_of_le_const_add_integral_mul
-    hw_cont.norm continuousOn_const (fun _ _ ↦ hM_pos.le) hint_le (-a)
+  have hgron := TauCeti.le_mul_exp_integral_of_le_add_integral_mul
+    (u := fun s ↦ ‖w s‖) (β := fun _ ↦ M) (a := -tstar) (b := -a) (α := 0) (t := -a)
+    continuousOn_const.integrableOn_Icc (Eventually.of_forall fun _ ↦ hM_pos.le)
+    (continuousOn_const.mul hw_cont.norm).integrableOn_Icc
+    ((ae_restrict_iff' measurableSet_Icc).mpr (Eventually.of_forall hint_le))
     (right_mem_Icc.mpr (neg_le_neg ha_lt.le))
+    (hint_le (-a) (right_mem_Icc.mpr (neg_le_neg ha_lt.le)))
   simp only [zero_mul, norm_le_zero_iff, w, neg_neg] at hgron
   exact ha_ne hgron
 
@@ -501,10 +510,10 @@ private lemma exists_subseq_tendstoUniformlyOn_Icc_of_lipschitz {E : Type*}
       TendstoUniformlyOn (fun n t ↦ x (ψ (χ n)) t)
         (fun t ↦ g ⟨max (min t T) 0,
           ⟨le_max_right _ _, max_le (min_le_right _ _) hT⟩⟩) atTop (Icc 0 T) := by
-  let incl : Icc (0 : ℝ) T → Ici (0 : ℝ) := fun t ↦ ⟨t.1, t.2.1⟩
-  have hincl : Continuous incl := continuous_subtype_val.subtype_mk _
+  let incl : Icc (0 : ℝ) T → Ici (0 : ℝ) := fun t ↦ ⟨t.val, t.property.1⟩
+  have hincl : Continuous incl := continuous_subtypeVal.subtype_mk _
   let seq : ℕ → C(Icc (0 : ℝ) T, E) := fun n ↦
-    ⟨fun t ↦ x (ψ n) t.1,
+    ⟨fun t ↦ x (ψ n) t.val,
       (continuousOn_iff_continuous_domRestrict.mp (hx_cont (ψ n))).comp hincl⟩
   have hequi : Equicontinuous fun n ↦ ⇑(seq n) := by
     intro t
@@ -513,7 +522,7 @@ private lemma exists_subseq_tendstoUniformlyOn_Icc_of_lipschitz {E : Type*}
     refine ⟨ε / M, div_pos hε hM, fun s hst n ↦ ?_⟩
     have hdist : dist (seq n t) (seq n s) ≤ M * dist s t := by
       rw [dist_eq_norm, Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
-      exact hx_lip (ψ n) t.1 t.2.1 s.1 s.2.1
+      exact hx_lip (ψ n) t.val t.property.1 s.val s.property.1
     calc dist (seq n t) (seq n s) ≤ M * dist s t := hdist
       _ < M * (ε / M) := mul_lt_mul_of_pos_left hst hM
       _ = ε := mul_div_cancel₀ ε hM.ne'
@@ -522,7 +531,7 @@ private lemma exists_subseq_tendstoUniformlyOn_Icc_of_lipschitz {E : Type*}
       ⟨Metric.closedBall (0 : E) 1, isCompact_closedBall 0 1, fun n ↦ by
         dsimp [seq]
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact hx_ball (ψ n) t.1 t.2.1⟩
+        exact hx_ball (ψ n) t.val t.property.1⟩
   obtain ⟨g, _, χ, hχ_mono, hχ_tend⟩ :=
     hcomp.isSeqCompact fun n ↦ subset_closure ⟨n, rfl⟩
   refine ⟨g, χ, hχ_mono, ?_⟩

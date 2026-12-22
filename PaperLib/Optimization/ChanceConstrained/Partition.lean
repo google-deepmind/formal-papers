@@ -66,6 +66,11 @@ relaxations and upper-bound restrictions over `Finpartition (Finset.univ : Finse
 - `ChanceConstrained.exists_le_mem_of_isWeightedJCCFeasible`,
   `ChanceConstrained.subsetMinCost_quantile_le_weightedJCCVal`,
   `ChanceConstrained.le_weightedJCCVal_of_quantile_bound`.
+
+## References
+
+* Marius Roland, Alexandre Forel, Thibaut Vidal, *Adaptive Partitioning for Chance-Constrained
+  Problems with Finite Support*, arXiv:2312.13180 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +258,7 @@ theorem card_feasibleParts_le_of_le {A : Finset S} {Xs : S → Set X} {P R : Fin
   have hex : ∀ B, B ∈ feasibleParts Xs P x → ∃ C ∈ feasibleParts Xs R x, C ⊆ B := by
     intro B hBf
     obtain ⟨hBP, hxB⟩ := mem_feasibleParts_iff.mp hBf
-    obtain ⟨s, hsB⟩ := Finset.nonempty_iff_ne_empty.mpr (P.ne_bot hBP)
+    obtain ⟨s, hsB⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hBP)
     obtain ⟨C, hCR, hsC⟩ := R.exists_mem (P.le hBP hsB)
     obtain ⟨B', hB'P, hCB'⟩ := hRP hCR
     obtain rfl := P.eq_of_mem_parts hB'P hBP (hCB' hsC) hsB
@@ -270,7 +275,7 @@ theorem card_feasibleParts_le_of_le {A : Finset S} {Xs : S → Set X} {P R : Fin
     simp only [g, hb₁, hb₂, ↓reduceDIte] at heq
     have hC₁ := (hex B₁ hb₁).choose_spec
     have hC₂ := (hex B₂ hb₂).choose_spec
-    obtain ⟨s, hs⟩ := Finset.nonempty_iff_ne_empty.mpr (R.ne_bot (mem_feasibleParts_iff.mp hC₁.1).1)
+    obtain ⟨s, hs⟩ := Finset.ne_empty_iff_nonempty.mp (R.ne_bot (mem_feasibleParts_iff.mp hC₁.1).1)
     exact P.eq_of_mem_parts (mem_feasibleParts_iff.mp hb₁).1 (mem_feasibleParts_iff.mp hb₂).1
       (hC₁.2 hs) (hC₂.2 (heq ▸ hs))
 
@@ -373,7 +378,7 @@ theorem card_nsmul_partMinWeight_le_sum (p : S → ℝ) (B : Finset S) :
 theorem subparts_nonempty_of_le [DecidableEq S] {A : Finset S} {P R : Finpartition A}
     (hRP : R ≤ P) {B : Finset S} (hB : B ∈ P.parts) :
     (R.parts.filter (· ⊆ B)).Nonempty := by
-  obtain ⟨s, hsB⟩ := Finset.nonempty_iff_ne_empty.mpr (P.ne_bot hB)
+  obtain ⟨s, hsB⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hB)
   rw [← Finpartition.biUnion_filter_subset_eq_of_le hRP hB, Finset.mem_biUnion] at hsB
   obtain ⟨C, hCf, -⟩ := hsB
   exact ⟨C, hCf⟩
@@ -386,8 +391,8 @@ theorem partMinWeight_eq_inf'_subparts [DecidableEq S] {A : Finset S} {P R : Fin
       (R.parts.filter (· ⊆ B)).inf' (subparts_nonempty_of_le hRP hB) (partMinWeight p) := by
   refine le_antisymm ((Finset.le_inf'_iff _ _).mpr fun C hCf ↦ ?_) ?_
   · obtain ⟨hCR, hCB⟩ := Finset.mem_filter.mp hCf
-    exact partMinWeight_mono_of_subset (Finset.nonempty_iff_ne_empty.mpr (R.ne_bot hCR)) hCB
-  · refine (le_partMinWeight_iff (Finset.nonempty_iff_ne_empty.mpr (P.ne_bot hB))).mpr
+    exact partMinWeight_mono_of_subset (Finset.ne_empty_iff_nonempty.mp (R.ne_bot hCR)) hCB
+  · refine (le_partMinWeight_iff (Finset.ne_empty_iff_nonempty.mp (P.ne_bot hB))).mpr
       fun s hsB ↦ ?_
     rw [← Finpartition.biUnion_filter_subset_eq_of_le hRP hB, Finset.mem_biUnion] at hsB
     obtain ⟨C, hCf, hsC⟩ := hsB
@@ -927,7 +932,7 @@ theorem sum_infeasibleParts_partMinWeight_mono {A : Finset S} (Xs : S → Set X)
     obtain ⟨C, hCR, hCB, hxC⟩ := hxnot
     have hC_mem : C ∈ (infeasibleParts Xs R x).filter (· ⊆ B) :=
       Finset.mem_filter.mpr ⟨mem_infeasibleParts_iff.mpr ⟨hCR, hxC⟩, hCB⟩
-    exact (partMinWeight_mono_of_subset (Finset.nonempty_iff_ne_empty.mpr (R.ne_bot hCR)) hCB).trans
+    exact (partMinWeight_mono_of_subset (Finset.ne_empty_iff_nonempty.mp (R.ne_bot hCR)) hCB).trans
       (Finset.single_le_sum (f := partMinWeight p)
         (fun _ _ ↦ partMinWeight_nonneg fun s _ ↦ hp s) hC_mem)
   have hdisj : (infeasibleParts Xs P x : Set (Finset S)).PairwiseDisjoint
@@ -936,7 +941,7 @@ theorem sum_infeasibleParts_partMinWeight_mono {A : Finset S} (Xs : S → Set X)
     refine Finset.disjoint_left.mpr fun C hC₁ hC₂ ↦ ?_
     obtain ⟨hCf, hCB₁⟩ := Finset.mem_filter.mp hC₁
     obtain ⟨-, hCB₂⟩ := Finset.mem_filter.mp hC₂
-    obtain ⟨s, hsC⟩ := Finset.nonempty_iff_ne_empty.mpr
+    obtain ⟨s, hsC⟩ := Finset.ne_empty_iff_nonempty.mp
       (R.ne_bot (mem_infeasibleParts_iff.mp hCf).1)
     exact hne (P.eq_of_mem_parts (mem_infeasibleParts_iff.mp hB₁).1
       (mem_infeasibleParts_iff.mp hB₂).1 (hCB₁ hsC) (hCB₂ hsC))
@@ -973,7 +978,7 @@ theorem sum_feasibleParts_partSumWeight_anti {A : Finset S} (Xs : S → Set X)
     refine Finset.disjoint_left.mpr fun C hC₁ hC₂ ↦ ?_
     obtain ⟨hCR, hCB₁⟩ := Finset.mem_filter.mp hC₁
     obtain ⟨-, hCB₂⟩ := Finset.mem_filter.mp hC₂
-    obtain ⟨s, hsC⟩ := Finset.nonempty_iff_ne_empty.mpr (R.ne_bot hCR)
+    obtain ⟨s, hsC⟩ := Finset.ne_empty_iff_nonempty.mp (R.ne_bot hCR)
     exact hne (P.eq_of_mem_parts (mem_feasibleParts_iff.mp hB₁).1
       (mem_feasibleParts_iff.mp hB₂).1 (hCB₁ hsC) (hCB₂ hsC))
   calc ∑ B ∈ feasibleParts Xs P x, partSumWeight p B
@@ -1267,7 +1272,7 @@ theorem isLowerPartitionFeasible_uniform_iff {Xset : Set X} {Xs : S → Set X} {
     have hcongr : ∀ B ∈ infeasibleParts Xs P x,
         partMinWeight (uniformScenarioWeight S) B = (Fintype.card S : ℝ)⁻¹ := fun B hBf ↦
       partMinWeight_uniformScenarioWeight
-        (Finset.nonempty_iff_ne_empty.mpr (P.ne_bot (mem_infeasibleParts_iff.mp hBf).1))
+        (Finset.ne_empty_iff_nonempty.mp (P.ne_bot (mem_infeasibleParts_iff.mp hBf).1))
     rw [Finset.sum_congr rfl hcongr, Finset.sum_const, nsmul_eq_mul]
   rw [hsum, mul_inv_card_le_iff_le_floor hτ]
 

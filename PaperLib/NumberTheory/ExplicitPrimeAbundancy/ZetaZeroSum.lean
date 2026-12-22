@@ -195,51 +195,51 @@ private lemma zetaZeroVal_zetaZeroConj_symm (i : ZetaZeroIdx) :
 private noncomputable def upperToLowerEquiv :
     {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im} ≃
       {i : ZetaZeroIdx // ¬ 0 < (zetaZeroVal i).im} where
-  toFun i := ⟨zetaZeroConj i.1, by
+  toFun i := ⟨zetaZeroConj i.val, by
     rw [zetaZeroVal_zetaZeroConj, conj_im]
-    linarith [i.2]⟩
-  invFun i := ⟨zetaZeroConj.symm i.1, by
+    linarith [i.property]⟩
+  invFun i := ⟨zetaZeroConj.symm i.val, by
     rw [zetaZeroVal_zetaZeroConj_symm, conj_im]
-    have hne := (zetaZeroVal_mem_criticalStrip i.1).2.2
-    have hle : (zetaZeroVal i.1).im ≤ 0 := not_lt.mp i.2
-    have hlt : (zetaZeroVal i.1).im < 0 := lt_of_le_of_ne hle hne
+    have hne := (zetaZeroVal_mem_criticalStrip i.val).2.2
+    have hle : (zetaZeroVal i.val).im ≤ 0 := not_lt.mp i.property
+    have hlt : (zetaZeroVal i.val).im < 0 := lt_of_le_of_ne hle hne
     linarith⟩
-  left_inv i := Subtype.ext (zetaZeroConj.symm_apply_apply i.1)
-  right_inv i := Subtype.ext (zetaZeroConj.apply_symm_apply i.1)
+  left_inv i := Subtype.ext (zetaZeroConj.symm_apply_apply i.val)
+  right_inv i := Subtype.ext (zetaZeroConj.apply_symm_apply i.val)
 
 /-- Conjugate-paired upper-half-plane reciprocal zero sum (Hadamard--Edwards formula):
 `∑_{Im ρ > 0} (ρ⁻¹ + (conj ρ)⁻¹) = 1 + γ / 2 - (1 / 2) log (4 π)`. -/
 theorem hasSum_upperHalf_zetaZero_inv_add_conj :
     HasSum
       (fun i : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im} ↦
-        (zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹)
+        (zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹)
       (1 + (Real.eulerMascheroniConstant : ℂ) / 2 - Complex.log (4 * Real.pi) / 2) := by
   let U : Set ZetaZeroIdx := {i : ZetaZeroIdx | 0 < (zetaZeroVal i).im}
-  have hsum_U : Summable (fun i : U ↦ ((zetaZeroVal i.1)⁻¹).re) :=
+  have hsum_U : Summable (fun i : U ↦ ((zetaZeroVal i.val)⁻¹).re) :=
     summable_re_inv_zetaZeroVal.subtype (· ∈ U)
-  have hsum_Uc : Summable (fun i : (Uᶜ : Set ZetaZeroIdx) ↦ ((zetaZeroVal i.1)⁻¹).re) :=
+  have hsum_Uc : Summable (fun i : (Uᶜ : Set ZetaZeroIdx) ↦ ((zetaZeroVal i.val)⁻¹).re) :=
     summable_re_inv_zetaZeroVal.subtype (· ∈ Uᶜ)
-  have hsplit : (∑' i : U, ((zetaZeroVal i.1)⁻¹).re) +
-      (∑' i : (Uᶜ : Set ZetaZeroIdx), ((zetaZeroVal i.1)⁻¹).re) =
+  have hsplit : (∑' i : U, ((zetaZeroVal i.val)⁻¹).re) +
+      (∑' i : (Uᶜ : Set ZetaZeroIdx), ((zetaZeroVal i.val)⁻¹).re) =
       ∑' i : ZetaZeroIdx, ((zetaZeroVal i)⁻¹).re :=
     Summable.tsum_add_tsum_compl (f := fun i : ZetaZeroIdx ↦ ((zetaZeroVal i)⁻¹).re) (s := U)
       hsum_U hsum_Uc
-  have hsym : (∑' i : (Uᶜ : Set ZetaZeroIdx), ((zetaZeroVal i.1)⁻¹).re) =
-      ∑' i : U, ((zetaZeroVal i.1)⁻¹).re := by
-    change (∑' i : {i : ZetaZeroIdx // ¬ 0 < (zetaZeroVal i).im}, ((zetaZeroVal i.1)⁻¹).re) =
-      ∑' i : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im}, ((zetaZeroVal i.1)⁻¹).re
+  have hsym : (∑' i : (Uᶜ : Set ZetaZeroIdx), ((zetaZeroVal i.val)⁻¹).re) =
+      ∑' i : U, ((zetaZeroVal i.val)⁻¹).re := by
+    change (∑' i : {i : ZetaZeroIdx // ¬ 0 < (zetaZeroVal i).im}, ((zetaZeroVal i.val)⁻¹).re) =
+      ∑' i : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im}, ((zetaZeroVal i.val)⁻¹).re
     rw [← upperToLowerEquiv.tsum_eq
-      (fun i : {i : ZetaZeroIdx // ¬ 0 < (zetaZeroVal i).im} ↦ ((zetaZeroVal i.1)⁻¹).re)]
+      (fun i : {i : ZetaZeroIdx // ¬ 0 < (zetaZeroVal i).im} ↦ ((zetaZeroVal i.val)⁻¹).re)]
     congr 1
     ext i
-    change ((zetaZeroVal (zetaZeroConj i.1))⁻¹).re = ((zetaZeroVal i.1)⁻¹).re
+    change ((zetaZeroVal (zetaZeroConj i.val))⁻¹).re = ((zetaZeroVal i.val)⁻¹).re
     rw [zetaZeroVal_zetaZeroConj, ← map_inv₀, conj_re]
   rw [hsym, tsum_re_inv_zetaZeroVal] at hsplit
-  have htsum_two : ∑' i : U, (2 * ((zetaZeroVal i.1)⁻¹).re) =
+  have htsum_two : ∑' i : U, (2 * ((zetaZeroVal i.val)⁻¹).re) =
       1 + Real.eulerMascheroniConstant / 2 - Real.log (4 * Real.pi) / 2 := by
     rw [tsum_mul_left]
     linarith
-  have hreal : HasSum (fun i : U ↦ 2 * ((zetaZeroVal i.1)⁻¹).re)
+  have hreal : HasSum (fun i : U ↦ 2 * ((zetaZeroVal i.val)⁻¹).re)
       (1 + Real.eulerMascheroniConstant / 2 - Real.log (4 * Real.pi) / 2) :=
     htsum_two ▸ (hsum_U.mul_left 2).hasSum
   have hcomplex := Complex.ofRealCLM.hasSum hreal
@@ -255,14 +255,14 @@ theorem hasSum_upperHalf_zetaZero_inv_add_conj :
 /-- Summability of the conjugate-paired upper-half-plane reciprocals `ρ⁻¹ + (conj ρ)⁻¹`. -/
 theorem summable_upperHalf_zetaZero_inv_add_conj :
     Summable (fun i : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im} ↦
-      (zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹) :=
+      (zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹) :=
   hasSum_upperHalf_zetaZero_inv_add_conj.summable
 
 /-- Evaluation of the conjugate-paired upper-half-plane reciprocal `tsum`:
 `∑' i, (ρ_i⁻¹ + (conj ρ_i)⁻¹) = 1 + γ / 2 - (1 / 2) log (4 π)`. -/
 theorem tsum_upperHalf_zetaZero_inv_add_conj :
     ∑' i : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im},
-        ((zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹) =
+        ((zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹) =
       1 + (Real.eulerMascheroniConstant : ℂ) / 2 - Complex.log (4 * Real.pi) / 2 :=
   hasSum_upperHalf_zetaZero_inv_add_conj.tsum_eq
 
@@ -272,7 +272,7 @@ theorem sum_zetaZero_inv_of_conj_invariant (F : Finset ZetaZeroIdx)
     (hF : ∀ i : ZetaZeroIdx, i ∈ F ↔ zetaZeroConj i ∈ F) :
     ∑ i ∈ F, (zetaZeroVal i)⁻¹ =
       ∑ i ∈ F.subtype (fun i : ZetaZeroIdx ↦ 0 < (zetaZeroVal i).im),
-        ((zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹) := by
+        ((zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹) := by
   classical
   let Fpos := F.filter (fun i : ZetaZeroIdx ↦ 0 < (zetaZeroVal i).im)
   let Fneg := F.filter (fun i : ZetaZeroIdx ↦ ¬ 0 < (zetaZeroVal i).im)
@@ -300,7 +300,7 @@ theorem sum_zetaZero_inv_of_conj_invariant (F : Finset ZetaZeroIdx)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
   · simp only [Finset.mem_subtype]
     exact (Finset.mem_filter.mp hi).1
-  · refine ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.2⟩, rfl⟩
+  · refine ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.property⟩, rfl⟩
 
 /-- Symmetric height-truncated convergence of the reciprocal zero sum:
 `∑_{|Im ρ| ≤ T} ρ⁻¹ → 1 + γ / 2 - (1 / 2) log (4 π)` as `T → ∞`. -/
@@ -316,10 +316,10 @@ theorem tendsto_sum_zetaZero_inv_im_le :
   have hG_tendsto : Tendsto G atTop atTop := by
     rw [tendsto_atTop_atTop]
     intro S
-    refine ⟨∑ i ∈ S, (zetaZeroVal i.1).im, fun T hT i hi ↦ ?_⟩
-    have him_pos : 0 < (zetaZeroVal i.1).im := i.2
-    have hle : (zetaZeroVal i.1).im ≤ ∑ j ∈ S, (zetaZeroVal j.1).im :=
-      Finset.single_le_sum (fun j _ ↦ j.2.le) hi
+    refine ⟨∑ i ∈ S, (zetaZeroVal i.val).im, fun T hT i hi ↦ ?_⟩
+    have him_pos : 0 < (zetaZeroVal i.val).im := i.property
+    have hle : (zetaZeroVal i.val).im ≤ ∑ j ∈ S, (zetaZeroVal j.val).im :=
+      Finset.single_le_sum (fun j _ ↦ j.property.le) hi
     simp only [G, Finset.mem_subtype, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Set.mem_Icc]
     exact ⟨by linarith, by linarith⟩
   have hmain := hasSum_upperHalf_zetaZero_inv_add_conj.comp hG_tendsto
@@ -344,10 +344,10 @@ theorem tendsto_sum_zetaZero_inv_norm_le :
   have hG_tendsto : Tendsto G atTop atTop := by
     rw [tendsto_atTop_atTop]
     intro S
-    refine ⟨∑ i ∈ S, ‖zetaZeroVal i.1‖, fun R hR i hi ↦ ?_⟩
-    have hle : ‖zetaZeroVal i.1‖ ≤ ∑ j ∈ S, ‖zetaZeroVal j.1‖ :=
+    refine ⟨∑ i ∈ S, ‖zetaZeroVal i.val‖, fun R hR i hi ↦ ?_⟩
+    have hle : ‖zetaZeroVal i.val‖ ≤ ∑ j ∈ S, ‖zetaZeroVal j.val‖ :=
       Finset.single_le_sum (f := fun j : {i : ZetaZeroIdx // 0 < (zetaZeroVal i).im} ↦
-        ‖zetaZeroVal j.1‖) (fun j _ ↦ norm_nonneg _) hi
+        ‖zetaZeroVal j.val‖) (fun j _ ↦ norm_nonneg _) hi
     simp only [G, Finset.mem_subtype, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     linarith
   have hmain := hasSum_upperHalf_zetaZero_inv_add_conj.comp hG_tendsto

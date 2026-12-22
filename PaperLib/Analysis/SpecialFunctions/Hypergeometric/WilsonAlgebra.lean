@@ -32,6 +32,11 @@ the residue evaluation of the complex de Branges--Wilson integral, under standar
   six-over-one product of `Complex.complexPairGammaPos` factors.
 * `Complex.exists_wilsonAlgebra_params`, `Complex.exists_sum_sin_deBrangesWilson_witness`:
   concrete non-vacuity witnesses for the parameter and sine-identity hypotheses.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

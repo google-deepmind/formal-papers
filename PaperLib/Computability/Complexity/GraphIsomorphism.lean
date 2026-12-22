@@ -47,6 +47,8 @@ witnesses proved under standard Lean axioms.
 * L. Babai, *Graph Isomorphism in Quasipolynomial Time* (2016), Proceedings of the 48th Annual ACM
   SIGACT Symposium on Theory of Computing (STOC 2016), 684--697, Section 2,
   doi:10.1145/2897518.2897542.
+* Keita Ishizuka, *The Closure of LCD-to-GI Reductions via Generalized Inner Products*,
+  arXiv:2605.23120 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,12 @@ along power-law similarity curves and linear spatial dilations:
   `PaperLib.MeasureTheory.riemannLiouvilleDerivOrder_snd_similarity`
 - `PaperLib.MeasureTheory.riemannLiouvilleDerivOrder_eq_ekDerivExp_neg_fst`,
   `PaperLib.MeasureTheory.riemannLiouvilleDerivOrder_eq_ekDerivExp_neg_snd`
+
+## References
+
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

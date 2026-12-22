@@ -36,6 +36,11 @@ $\mathrm{ao}(H, u) = \mathrm{ao}(H, v)$, and witnesses on `completeGraph (Fin 3)
   `SimpleGraph.chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount`,
   `SimpleGraph.aeval_chromaticPolynomial_eq_pow_mul_acyclicExpansionPoly`,
   `SimpleGraph.uniqueSourceAOCount_eq_coeff_forestPolynomial`, `SimpleGraph.uniqueSourceAOCount_eq`.
+
+## References
+
+* Ferenc Bencs, Guus Regts, *Improved bounds on the zeros of the chromatic polynomial of graphs
+  and claw-free graphs*, arXiv:2505.04366 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,12 +97,12 @@ noncomputable def acyclicExpansionPoly {V : Type*} (G : SimpleGraph V)
       @Finpartition (Finset V) (@Finset.instLattice V linV.toDecidableEq) _ (@Finset.univ V ft),
     ∏ S ∈ (@Finpartition.parts (Finset V) (@Finset.instLattice V linV.toDecidableEq) _
         (@Finset.univ V p.1) p.2).attach,
-      ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-        ⟨@Finset.min' V linV S.1
-            (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.1 S.2),
-          @Finset.min'_mem V linV S.1
-            (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.1 S.2)⟩ :
-        Polynomial ℤ) * Polynomial.X ^ (S.1.card - 1)
+      ((G.induce (S.val : Set V)).uniqueSourceAOCount
+        ⟨@Finset.min' V linV S.val
+            (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.val S.property),
+          @Finset.min'_mem V linV S.val
+            (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.val S.property)⟩ :
+        Polynomial ℤ) * Polynomial.X ^ (S.val.card - 1)
 
 /-- Definitional expansion of `SimpleGraph.acyclicExpansionPoly`. -/
 theorem acyclicExpansionPoly_def {V : Type*} (G : SimpleGraph V) (linV : LinearOrder V) :
@@ -106,12 +111,14 @@ theorem acyclicExpansionPoly_def {V : Type*} (G : SimpleGraph V) (linV : LinearO
           @Finpartition (Finset V) (@Finset.instLattice V linV.toDecidableEq) _ (@Finset.univ V ft),
         ∏ S ∈ (@Finpartition.parts (Finset V) (@Finset.instLattice V linV.toDecidableEq) _
             (@Finset.univ V p.1) p.2).attach,
-          ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-            ⟨@Finset.min' V linV S.1
-                (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.1 S.2),
-              @Finset.min'_mem V linV S.1
-                (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2 S.1 S.2)⟩ :
-            Polynomial ℤ) * Polynomial.X ^ (S.1.card - 1) := rfl
+          ((G.induce (S.val : Set V)).uniqueSourceAOCount
+            ⟨@Finset.min' V linV S.val
+                (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2
+                  S.val S.property),
+              @Finset.min'_mem V linV S.val
+                (@Finpartition.nonempty_of_mem_parts V linV.toDecidableEq _ p.2
+                  S.val S.property)⟩ :
+            Polynomial ℤ) * Polynomial.X ^ (S.val.card - 1) := rfl
 
 private def finpartitionCastDecEq {V : Type*} (d₁ d₂ : DecidableEq V) {u₁ u₂ : Finset V}
     (hu : u₁ = u₂) (π : @Finpartition (Finset V) (@Finset.instLattice V d₁) _ u₁) :
@@ -127,10 +134,10 @@ private def finpartitionCastDecEq {V : Type*} (d₁ d₂ : DecidableEq V) {u₁ 
 theorem acyclicExpansionPoly_eq_sum_finpartition {V : Type*} [ft : Fintype V] [de : DecidableEq V]
     (G : SimpleGraph V) (linV : LinearOrder V) :
     G.acyclicExpansionPoly linV = ∑ π : Finpartition (Finset.univ : Finset V),
-      ∏ S ∈ π.parts.attach, ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-        ⟨@Finset.min' V linV S.1 (π.nonempty_of_mem_parts S.2),
-          @Finset.min'_mem V linV S.1 (π.nonempty_of_mem_parts S.2)⟩ : Polynomial ℤ) *
-        Polynomial.X ^ (S.1.card - 1) := by
+      ∏ S ∈ π.parts.attach, ((G.induce (S.val : Set V)).uniqueSourceAOCount
+        ⟨@Finset.min' V linV S.val (π.nonempty_of_mem_parts S.property),
+          @Finset.min'_mem V linV S.val (π.nonempty_of_mem_parts S.property)⟩ : Polynomial ℤ) *
+        Polynomial.X ^ (S.val.card - 1) := by
   have huniv : ∀ ft' : Fintype V, @Finset.univ V ft' = @Finset.univ V ft := fun _ ↦ by
     ext; simp [@Finset.mem_univ]
   let eqv : @Finpartition (Finset V) (@Finset.instLattice V de) _ (@Finset.univ V ft) ≃
@@ -589,7 +596,8 @@ private lemma acyclicExpansionPoly_eq_sum_prod_blockTerm {V : Type*} [Fintype V]
       ∑ π : Finpartition (Finset.univ : Finset V), ∏ S ∈ π.parts, blockTerm G linV S := by
   rw [acyclicExpansionPoly_eq_sum_finpartition]; refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [← Finset.prod_attach π.parts (blockTerm G linV)]; refine Finset.prod_congr rfl fun S _ ↦ ?_
-  have hne : S.1.Nonempty := π.nonempty_of_mem_parts S.2; simp only [blockTerm, hne, ↓reduceDIte]
+  have hne : S.val.Nonempty := π.nonempty_of_mem_parts S.property
+  simp only [blockTerm, hne, ↓reduceDIte]
 
 private lemma blockTerm_singleton {V : Type*} (G : SimpleGraph V) (linV : LinearOrder V) (u : V) :
     blockTerm G linV {u} = 1 := by
@@ -619,11 +627,12 @@ private lemma blockTerm_comap {V W : Type*} (G : SimpleGraph V) (linV : LinearOr
   · have hTm : (T.map f).Nonempty := hT.map
     simp only [blockTerm, hT, hTm, ↓reduceDIte, Finset.card_map]; congr 1; congr 1
     let iso : (G.comap f).induce (T : Set W) ≃g G.induce ((T.map f : Finset V) : Set V) :=
-      { toEquiv := ⟨fun x ↦ ⟨f x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem f x.2)⟩,
-          fun y ↦ ⟨(Finset.mem_map.mp y.2).choose, (Finset.mem_map.mp y.2).choose_spec.1⟩,
-          fun x ↦ Subtype.ext (f.injective
-            (Finset.mem_map.mp (Finset.mem_coe.mpr (Finset.mem_map_of_mem f x.2))).choose_spec.2),
-          fun y ↦ Subtype.ext (Finset.mem_map.mp y.2).choose_spec.2⟩
+      { toEquiv := ⟨fun x ↦ ⟨f x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem f x.property)⟩,
+          fun y ↦ ⟨(Finset.mem_map.mp y.property).choose,
+            (Finset.mem_map.mp y.property).choose_spec.1⟩,
+          fun x ↦ Subtype.ext (f.injective (Finset.mem_map.mp
+            (Finset.mem_coe.mpr (Finset.mem_map_of_mem f x.property))).choose_spec.2),
+          fun y ↦ Subtype.ext (Finset.mem_map.mp y.property).choose_spec.2⟩
         map_rel_iff' := Iff.rfl }
     rw [iso.uniqueSourceAOCount_eq]
     exact congrArg _ (Subtype.ext (finset_min'_map_emb linV f hT).symm)
@@ -699,7 +708,7 @@ theorem acyclicExpansionPoly_of_forall_not_adj_min {V : Type*} [Finite V]
         rcases Relation.ReflTransGen.cases_head
           (AcyclicOrientation.hasUniqueSource_iff_forall_reachable.mp hρ' ⟨y, hy_mem⟩) with
           heq | ⟨z, hadj, _⟩
-        exacts [hy_ne (congrArg Subtype.val heq).symm, hiso z.1 (ρ.adj_of_toDigraph_adj hadj)]⟩
+        exacts [hy_ne (congrArg Subtype.val heq).symm, hiso z.val (ρ.adj_of_toDigraph_adj hadj)]⟩
     have hzero_ao : (G.induce (S₀ : Set V)).uniqueSourceAOCount
         ⟨@Finset.min' V linV S₀ hne₀, @Finset.min'_mem V linV S₀ hne₀⟩ = 0 := by
       rw [uniqueSourceAOCount_def, Nat.card_eq_zero.mpr (Or.inl hempty_ao)]
@@ -713,15 +722,15 @@ theorem acyclicExpansionPoly_of_forall_not_adj_min {V : Type*} [Finite V]
     ext y; change y ∈ (Finpartition.ofSetoid (Setoid.ker (keyU π'))).part u₀ ↔ y ∈ ({u₀} : Finset V)
     rw [Finpartition.mem_part_ofSetoid_iff_rel, Finset.mem_singleton]
     change keyU π' u₀ = keyU π' y ↔ y = u₀; by_cases hy : y = u₀ <;> simp [keyU, hy]
-  have hpart_ne : ∀ π' (z : {x : V | x ≠ u₀}), (liftU π').part z.1 = (π'.part z).map emb := by
+  have hpart_ne : ∀ π' (z : {x : V | x ≠ u₀}), (liftU π').part z.val = (π'.part z).map emb := by
     intro π' z; ext y
-    change y ∈ (Finpartition.ofSetoid (Setoid.ker (keyU π'))).part z.1 ↔ y ∈ (π'.part z).map emb
+    change y ∈ (Finpartition.ofSetoid (Setoid.ker (keyU π'))).part z.val ↔ y ∈ (π'.part z).map emb
     rw [Finpartition.mem_part_ofSetoid_iff_rel, Finset.mem_map]
-    change keyU π' z.1 = keyU π' y ↔ ∃ a ∈ π'.part z, emb a = y
-    have hz : z.1 ≠ u₀ := z.2
+    change keyU π' z.val = keyU π' y ↔ ∃ a ∈ π'.part z, emb a = y
+    have hz : z.val ≠ u₀ := z.property
     by_cases hy : y = u₀
     · simp only [keyU, hz, hy, ↓reduceDIte, reduceCtorEq, false_iff, not_exists, not_and]
-      intro w _ hwy; exact w.2 hwy
+      intro w _ hwy; exact w.property hwy
     · simp only [keyU, hz, hy, ↓reduceDIte, Option.some.injEq]
       refine ⟨fun h ↦ ⟨⟨y, hy⟩, ?_, rfl⟩, fun ⟨w, hw, hwy⟩ ↦ (π'.part_eq_of_mem
         (π'.part_mem.mpr (Finset.mem_univ z)) ((Subtype.ext hwy : w = ⟨y, hy⟩) ▸ hw)).symm⟩
@@ -741,7 +750,7 @@ theorem acyclicExpansionPoly_of_forall_not_adj_min {V : Type*} [Finite V]
       · exact hpart_u₀ π' ▸ (liftU π').part_mem.mpr (Finset.mem_univ u₀)
       · obtain ⟨z, hz⟩ := π'.nonempty_of_mem_parts hT
         exact (π'.part_eq_of_mem hT hz) ▸ hpart_ne π' z ▸
-          (liftU π').part_mem.mpr (Finset.mem_univ z.1)
+          (liftU π').part_mem.mpr (Finset.mem_univ z.val)
   refine Finset.sum_bij (fun π' _ ↦ liftU π')
     (fun π' _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       hparts_eq π' ▸ Finset.mem_insert_self _ _⟩)
@@ -750,27 +759,27 @@ theorem acyclicExpansionPoly_of_forall_not_adj_min {V : Type*} [Finite V]
   · have hu₀_part : π.part u₀ = {u₀} :=
       π.part_eq_of_mem (Finset.mem_filter.mp hπ).2 (Finset.mem_singleton_self u₀)
     let π' : Finpartition (Finset.univ : Finset {x : V | x ≠ u₀}) :=
-      Finpartition.ofSetoid (Setoid.ker fun z : {x : V | x ≠ u₀} ↦ π.part z.1)
+      Finpartition.ofSetoid (Setoid.ker fun z : {x : V | x ≠ u₀} ↦ π.part z.val)
     refine ⟨π', Finset.mem_univ _, finpartition_univ_eq_iff_part_eq.mpr fun x ↦ ?_⟩
     by_cases hx : x = u₀
     · rw [hx]; exact (hpart_u₀ π').trans hu₀_part.symm
     · ext y; rw [hpart_ne π' ⟨x, hx⟩, Finset.mem_map]
       refine ⟨fun ⟨w, hw, hwy⟩ ↦ ?_, fun hy ↦ ?_⟩
-      · have hrel : π.part x = π.part w.1 :=
+      · have hrel : π.part x = π.part w.val :=
           (Finpartition.mem_part_ofSetoid_iff_rel (s := Setoid.ker fun z : {x : V | x ≠ u₀} ↦
-            π.part z.1)).mp hw
-        exact hwy ▸ (hrel.symm ▸ π.mem_part (Finset.mem_univ w.1))
+            π.part z.val)).mp hw
+        exact hwy ▸ (hrel.symm ▸ π.mem_part (Finset.mem_univ w.val))
       · have hyu : y ≠ u₀ := fun h ↦ hx <| Finset.mem_singleton.mp <|
           hu₀_part ▸ (π.part_eq_of_mem (π.part_mem.mpr (Finset.mem_univ x)) (h ▸ hy)).symm ▸
             π.mem_part (Finset.mem_univ x)
         exact ⟨⟨y, hyu⟩, (Finpartition.mem_part_ofSetoid_iff_rel
-          (s := Setoid.ker fun z : {x : V | x ≠ u₀} ↦ π.part z.1)).mpr
+          (s := Setoid.ker fun z : {x : V | x ≠ u₀} ↦ π.part z.val)).mpr
             (π.part_eq_of_mem (π.part_mem.mpr (Finset.mem_univ x)) hy).symm, rfl⟩
   · have hnotMem : ({u₀} : Finset V) ∉
         π'.parts.map ⟨fun T ↦ T.map emb, Finset.map_injective emb⟩ := by
       intro hm; obtain ⟨T, _, hTeq⟩ := Finset.mem_map.mp hm
       have hu_in : u₀ ∈ T.map emb := by rw [show T.map emb = {u₀} from hTeq]; simp
-      obtain ⟨z, _, hz⟩ := Finset.mem_map.mp hu_in; exact z.2 hz
+      obtain ⟨z, _, hz⟩ := Finset.mem_map.mp hu_in; exact z.property hz
     rw [hparts_eq π', Finset.prod_insert hnotMem, blockTerm_singleton, one_mul, Finset.prod_map]
     exact Finset.prod_congr rfl fun T _ ↦ blockTerm_comap G linV emb T
 
@@ -780,7 +789,7 @@ def contractMinEmb {V : Type*} (linV : LinearOrder V) (e : Sym2 V) :
     Quotient (edgeSetoid e) ↪ V := by
   let m : V := Sym2.lift ⟨fun a b ↦ @min V linV.toMin a b, fun a b ↦ @min_comm V linV a b⟩ e
   have hm_mem : m ∈ e := by
-    induction e with | h a b =>
+    induction e with | mk a b =>
       change @min V linV.toMin a b ∈ s(a, b); rcases @min_choice V linV a b with h | h <;> rw [h]
       exacts [Sym2.mem_mk_left a b, Sym2.mem_mk_right a b]
   let g : V → V := fun x ↦ @ite V (x ∈ e) (@Sym2.Mem.decidable V linV.toDecidableEq x e) m x
@@ -794,7 +803,7 @@ def contractMinEmb {V : Type*} (linV : LinearOrder V) (e : Sym2 V) :
   let _ : Decidable (x ∈ e) := @Sym2.Mem.decidable V linV.toDecidableEq x e
   let _ : Decidable (y ∈ e) := @Sym2.Mem.decidable V linV.toDecidableEq y e
   by_cases hxe : x ∈ e <;> by_cases hye : y ∈ e <;> simp only [g, hxe, hye, ↓reduceIte] at heq
-  · induction e with | h a b =>
+  · induction e with | mk a b =>
       apply Quotient.sound; change x = y ∨ s(x, y) = s(a, b)
       rcases Sym2.mem_iff.mp hxe with rfl | rfl <;> rcases Sym2.mem_iff.mp hye with rfl | rfl
       exacts [Or.inl rfl, Or.inr rfl, Or.inr Sym2.eq_swap, Or.inl rfl]
@@ -829,7 +838,7 @@ private noncomputable def contractEdgeInduceIso {V : Type*} (G : SimpleGraph V) 
       (G.contractEdge s(u₀, v₀)).induce (B₀ : Set (Quotient (edgeSetoid s(u₀, v₀)))) where
   toEquiv := Equiv.ofBijective
     (Quotient.lift (fun a : (S : Set V) ↦
-        ⟨contractProj s(u₀, v₀) a.1, Finset.mem_coe.mpr ((hS a.1).mp a.2)⟩)
+        ⟨contractProj s(u₀, v₀) a.val, Finset.mem_coe.mpr ((hS a.val).mp a.property)⟩)
       fun a b hab ↦ Subtype.ext (Quotient.sound (by
         simpa only [edgeSetoid_rel_iff, Sym2.eq_iff, Subtype.ext_iff] using hab)))
     ⟨fun q₁ q₂ hq ↦ by
@@ -841,20 +850,20 @@ private noncomputable def contractEdgeInduceIso {V : Type*} (G : SimpleGraph V) 
       obtain ⟨x, rfl⟩ := Quotient.exists_rep c; exact ⟨contractProj _ ⟨x, (hS x).mpr hc⟩, rfl⟩⟩
   map_rel_iff' := fun {q₁ q₂} ↦ by
     have hrel : ∀ a b : (S : Set V), (edgeSetoid s((⟨u₀, hu₀⟩ : (S : Set V)), ⟨v₀, hv₀⟩)).r a b ↔
-        (edgeSetoid s(u₀, v₀)).r a.1 b.1 := fun a b ↦ by
+        (edgeSetoid s(u₀, v₀)).r a.val b.val := fun a b ↦ by
       simp only [edgeSetoid_rel_iff, Sym2.eq_iff, Subtype.ext_iff]
     obtain ⟨a, rfl⟩ := Quotient.exists_rep q₁; obtain ⟨b, rfl⟩ := Quotient.exists_rep q₂
-    change (G.contractEdge s(u₀, v₀)).Adj (contractProj s(u₀, v₀) a.1)
-        (contractProj s(u₀, v₀) b.1) ↔
+    change (G.contractEdge s(u₀, v₀)).Adj (contractProj s(u₀, v₀) a.val)
+        (contractProj s(u₀, v₀) b.val) ↔
       ((G.induce (S : Set V)).contractEdge s(⟨u₀, hu₀⟩, ⟨v₀, hv₀⟩)).Adj
         (contractProj _ a) (contractProj _ b)
     rw [contractEdge_adj_iff, contractEdge_adj_iff]
     refine ⟨fun ⟨hne, x, y, hxy, hx, hy⟩ ↦ ?_, fun ⟨hne, x, y, hxy, hx, hy⟩ ↦
       ⟨fun hp ↦ hne (contractProj_eq_iff.mpr ((hrel a b).mpr (contractProj_eq_iff.mp hp))),
-        x.1, y.1, hxy, contractProj_eq_iff.mpr ((hrel x a).mp (contractProj_eq_iff.mp hx)),
+        x.val, y.val, hxy, contractProj_eq_iff.mpr ((hrel x a).mp (contractProj_eq_iff.mp hx)),
         contractProj_eq_iff.mpr ((hrel y b).mp (contractProj_eq_iff.mp hy))⟩⟩
-    have hxS : x ∈ S := (hS x).mpr (hx.symm ▸ (hS a.1).mp a.2)
-    have hyS : y ∈ S := (hS y).mpr (hy.symm ▸ (hS b.1).mp b.2)
+    have hxS : x ∈ S := (hS x).mpr (hx.symm ▸ (hS a.val).mp a.property)
+    have hyS : y ∈ S := (hS y).mpr (hy.symm ▸ (hS b.val).mp b.property)
     exact ⟨fun hp ↦ hne (Quotient.sound ((hrel a b).mp (contractProj_eq_iff.mp hp))),
       ⟨x, hxS⟩, ⟨y, hyS⟩, hxy,
       contractProj_eq_iff.mpr ((hrel ⟨x, hxS⟩ a).mpr (contractProj_eq_iff.mp hx)),
@@ -864,8 +873,8 @@ private lemma contractEdgeInduceIso_val_contractProj {V : Type*} (G : SimpleGrap
     {B₀ : Finset (Quotient (edgeSetoid s(u₀, v₀)))} {S : Finset V}
     (hS : ∀ x : V, x ∈ S ↔ contractProj s(u₀, v₀) x ∈ B₀) (hu₀ : u₀ ∈ S) (hv₀ : v₀ ∈ S)
     (a : (S : Set V)) :
-    (contractEdgeInduceIso G hS hu₀ hv₀ (contractProj s(⟨u₀, hu₀⟩, ⟨v₀, hv₀⟩) a)).1 =
-      contractProj s(u₀, v₀) a.1 := rfl
+    (contractEdgeInduceIso G hS hu₀ hv₀ (contractProj s(⟨u₀, hu₀⟩, ⟨v₀, hv₀⟩) a)).val =
+      contractProj s(u₀, v₀) a.val := rfl
 
 private lemma contractEdge_sum_eq_join_sum {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} (linV : LinearOrder V) {u₀ v₀ : V} (hadj : G.Adj u₀ v₀)
@@ -1143,7 +1152,7 @@ private lemma acyclicExpansionPoly_eq_forestPolynomial_aux :
             let emb : {x : V | x ≠ u₀} ↪ V := Function.Embedding.subtype _
             rw [← Set.ncard_image_of_injective _ (Sym2.map.injective emb.injective)]
             refine Set.ncard_le_ncard ?_ (Set.toFinite _); rintro _ ⟨f, hf, rfl⟩
-            induction f with | h a b => exact G.mem_edgeSet.mpr ((G.induce _).mem_edgeSet.mp hf)
+            induction f with | mk a b => exact G.mem_edgeSet.mpr ((G.induce _).mem_edgeSet.mp hf)
           rw [acyclicExpansionPoly_of_forall_not_adj_min linV hmin hex,
             acyclicExpansionPoly_eq_forestPolynomial_aux n (G.induce {x : V | x ≠ u₀}) _ (by omega),
             forestPolynomial_induce_ne_of_forall_not_adj hex]
@@ -1166,11 +1175,11 @@ $\chi_G(X) = \sum_{\pi \in \mathcal{P}(V)} (-1)^{|V| - |\pi|}
   \left(\prod_{S \in \pi} \mathrm{ao}(G[S], \min(S))\right) X^{|\pi|}$. -/
 theorem chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) (linV : LinearOrder V) :
-    G.chromaticPolynomial = ∑ π : Finpartition (Finset.univ : Finset V),
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ π : Finpartition (Finset.univ : Finset V),
       (-1 : Polynomial ℤ) ^ (Fintype.card V - π.parts.card) *
-        (∏ S ∈ π.parts.attach, ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-          ⟨@Finset.min' V linV S.1 (π.nonempty_of_mem_parts S.2),
-            @Finset.min'_mem V linV S.1 (π.nonempty_of_mem_parts S.2)⟩ : Polynomial ℤ)) *
+        (∏ S ∈ π.parts.attach, ((G.induce (S.val : Set V)).uniqueSourceAOCount
+          ⟨@Finset.min' V linV S.val (π.nonempty_of_mem_parts S.property),
+            @Finset.min'_mem V linV S.val (π.nonempty_of_mem_parts S.property)⟩ : Polynomial ℤ)) *
         Polynomial.X ^ π.parts.card := by
   symm; refine eq_chromaticPolynomial_of_eval fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -1180,13 +1189,13 @@ theorem chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount {V : Type*} 
     ← G.acyclicExpansionPoly_eq_forestPolynomial linV, acyclicExpansionPoly_eq_sum_finpartition,
     Nat.card_eq_fintype_card, Polynomial.eval_finsetSum, Int.cast_sum, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun π _ ↦ ?_
-  have hfact : (∏ S ∈ π.parts.attach, ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-      ⟨@Finset.min' V linV S.1 (π.nonempty_of_mem_parts S.2),
-        @Finset.min'_mem V linV S.1 (π.nonempty_of_mem_parts S.2)⟩ : Polynomial ℤ) *
-      Polynomial.X ^ (S.1.card - 1)) =
-      (∏ S ∈ π.parts.attach, ((G.induce (S.1 : Set V)).uniqueSourceAOCount
-        ⟨@Finset.min' V linV S.1 (π.nonempty_of_mem_parts S.2),
-          @Finset.min'_mem V linV S.1 (π.nonempty_of_mem_parts S.2)⟩ : Polynomial ℤ)) *
+  have hfact : (∏ S ∈ π.parts.attach, ((G.induce (S.val : Set V)).uniqueSourceAOCount
+      ⟨@Finset.min' V linV S.val (π.nonempty_of_mem_parts S.property),
+        @Finset.min'_mem V linV S.val (π.nonempty_of_mem_parts S.property)⟩ : Polynomial ℤ) *
+      Polynomial.X ^ (S.val.card - 1)) =
+      (∏ S ∈ π.parts.attach, ((G.induce (S.val : Set V)).uniqueSourceAOCount
+        ⟨@Finset.min' V linV S.val (π.nonempty_of_mem_parts S.property),
+          @Finset.min'_mem V linV S.val (π.nonempty_of_mem_parts S.property)⟩ : Polynomial ℤ)) *
         Polynomial.X ^ (Fintype.card V - π.parts.card) := by
     rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
       Finset.sum_attach π.parts fun S ↦ S.card - 1, sum_parts_card_sub_one]
@@ -1208,7 +1217,7 @@ theorem chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount {V : Type*} 
 over any field `K` (`x ≠ 0`). -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_acyclicExpansionPoly {V K : Type*} [Finite V]
     [Field K] (G : SimpleGraph V) (linV : LinearOrder V) {x : K} (hx : x ≠ 0) :
-    Polynomial.aeval x G.chromaticPolynomial =
+    Polynomial.aeval x (PaperLib.Combinatorics.chromaticPolynomial G) =
       x ^ Nat.card V * Polynomial.aeval (-1 / x) (G.acyclicExpansionPoly linV) := by
   rw [G.acyclicExpansionPoly_eq_forestPolynomial linV,
     G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hx]
@@ -1218,7 +1227,8 @@ theorem aeval_chromaticPolynomial_eq_pow_mul_acyclicExpansionPoly {V K : Type*} 
 theorem aeval_acyclicExpansionPoly_eq_neg_pow_mul_chromaticPolynomial {V K : Type*} [Finite V]
     [Field K] (G : SimpleGraph V) (linV : LinearOrder V) {x : K} (hx : x ≠ 0) :
     Polynomial.aeval x (G.acyclicExpansionPoly linV) =
-      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) G.chromaticPolynomial := by
+      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) (PaperLib.Combinatorics.chromaticPolynomial G)
+        := by
   rw [G.acyclicExpansionPoly_eq_forestPolynomial linV,
     G.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hx]
 
@@ -1277,7 +1287,7 @@ theorem uniqueSourceAOCount_eq_coeff_forestPolynomial {W : Type*} [Finite W]
 /-- Signed linear-coefficient identity $\mathrm{ao}(H, u) = (-1)^{|W| - 1} [X^1]\,\chi_H(X)$. -/
 theorem uniqueSourceAOCount_eq_signed_coeff_chromaticPolynomial {W : Type*} [Finite W]
     (H : SimpleGraph W) (u : W) : (H.uniqueSourceAOCount u : ℤ) =
-      (-1 : ℤ) ^ (Nat.card W - 1) * H.chromaticPolynomial.coeff 1 := by
+      (-1 : ℤ) ^ (Nat.card W - 1) * (PaperLib.Combinatorics.chromaticPolynomial H).coeff 1 := by
   have hpos : 1 ≤ Nat.card W :=
     Nat.one_le_iff_ne_zero.mpr (Nat.card_ne_zero.mpr ⟨⟨u⟩, inferInstance⟩)
   rw [H.uniqueSourceAOCount_eq_coeff_forestPolynomial u,

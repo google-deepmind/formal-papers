@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.Cyclotomic.Basic
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Abelian Fourier Matrices, Difference-Set ETFs, Paley ETFs, and Chebotarëv's Theorem
@@ -32,6 +32,11 @@ entries, and Chebotarëv's theorem for prime-order cyclic Fourier matrices.
   `IsAbelianFourierMatrix.hasConstantCoherence_indicatorFourierMatrix_span_iff`.
 - `Matrix.paleyETF`, `Matrix.paleyTraceSum`, `Matrix.isETF_paleyETF`, `Matrix.paleyETF_gram_apply`,
   `Matrix.det_submatrix_cyclicFourierMatrix_ne_zero`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,18 +166,18 @@ theorem fourierSubmatrix_def {G : Type*} (F : Matrix G G ℂ) (X : Finset G) :
     fourierSubmatrix F X = F.submatrix Subtype.val id := rfl
 
 @[simp, grind =] theorem fourierSubmatrix_apply {G : Type*} (F : Matrix G G ℂ) (X : Finset G)
-    (x : X) (y : G) : fourierSubmatrix F X x y = F x.1 y := rfl
+    (x : X) (y : G) : fourierSubmatrix F X x y = F x.val y := rfl
 
 /-- The diagonal modulation operator `M_j : Matrix X X ℂ` with diagonal entries `F x.1 j`. -/
 def fourierModulation {G : Type*} [DecidableEq G] (F : Matrix G G ℂ) (X : Finset G) (j : G) :
-    Matrix X X ℂ := Matrix.diagonal fun x ↦ F x.1 j
+    Matrix X X ℂ := Matrix.diagonal fun x ↦ F x.val j
 
 theorem fourierModulation_def {G : Type*} [DecidableEq G] (F : Matrix G G ℂ) (X : Finset G)
-    (j : G) : fourierModulation F X j = Matrix.diagonal fun x ↦ F x.1 j := rfl
+    (j : G) : fourierModulation F X j = Matrix.diagonal fun x ↦ F x.val j := rfl
 
 @[simp, grind =] theorem fourierModulation_apply {G : Type*} [DecidableEq G] (F : Matrix G G ℂ)
     (X : Finset G) (j : G) (x y : X) :
-    fourierModulation F X j x y = if x = y then F x.1 j else 0 := Matrix.diagonal_apply _ x y
+    fourierModulation F X j x y = if x = y then F x.val j else 0 := Matrix.diagonal_apply _ x y
 
 theorem fourierModulation_mulVec_one {G : Type*} [DecidableEq G] (F : Matrix G G ℂ) (X : Finset G)
     (j : G) :
@@ -358,10 +363,10 @@ theorem isTightFrameMatrix_fourierSubmatrix (X : Finset G) :
     IsTightFrameMatrix (fourierSubmatrix F X) (Fintype.card G) := by
   refine ⟨Nat.cast_pos.mpr Fintype.card_pos, ?_⟩
   ext x₁ x₂; simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, fourierSubmatrix_apply,
-    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, hF.sum_mul_star_row x₁.1 x₂.1]
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, hF.sum_mul_star_row x₁.val x₂.val]
   by_cases h : x₁ = x₂
   · subst h; simp
-  · simp [h, show x₁.1 ≠ x₂.1 from fun hval ↦ h (Subtype.ext hval)]
+  · simp [h, show x₁.val ≠ x₂.val from fun hval ↦ h (Subtype.ext hval)]
 
 theorem norm_frameCol_sq_fourierSubmatrix (X : Finset G) (j : G) :
     ‖frameCol (fourierSubmatrix F X) j‖ ^ 2 = (X.card : ℝ) := by
@@ -488,7 +493,7 @@ theorem fourierModulation_zero (X : Finset G) : fourierModulation F X 0 = 1 := b
 theorem fourierModulation_add (X : Finset G) (j k : G) :
     fourierModulation F X (j + k) = fourierModulation F X j * fourierModulation F X k := by
   simp only [fourierModulation_def, Matrix.diagonal_mul_diagonal]
-  congr 1; ext x; exact hF.map_add_right x.1 j k
+  congr 1; ext x; exact hF.map_add_right x.val j k
 
 theorem fourierModulation_neg (X : Finset G) (j : G) :
     fourierModulation F X (-j) = (fourierModulation F X j)ᴴ := by
@@ -519,7 +524,7 @@ def fourierModulationHom (X : Finset G) : Multiplicative G →* Matrix.unitaryGr
 theorem toEuclideanLin_fourierModulation_frameCol (X : Finset G) (j k : G) :
     Matrix.toEuclideanLin (fourierModulation F X j) (frameCol (fourierSubmatrix F X) k) =
       frameCol (fourierSubmatrix F X) (j + k) := by
-  ext x; change (fourierModulation F X j *ᵥ fun y : X ↦ F y.1 k) x = F x.1 (j + k)
+  ext x; change (fourierModulation F X j *ᵥ fun y : X ↦ F y.val k) x = F x.val (j + k)
   rw [fourierModulation_def, Matrix.mulVec_diagonal, hF.map_add_right]
 
 /-- The modulated indicator orbit is a `(Fintype.card G)`-tight frame for its span. -/
@@ -531,36 +536,36 @@ theorem isTightFrame_indicatorFourierMatrix_span (X : Finset G) :
       (Fintype.card G) := by
   rw [InnerProductSpace.isTightFrame_iff, InnerProductSpace.isHilbertFrame_iff]
   refine ⟨Nat.cast_pos.mpr Fintype.card_pos, le_rfl, fun v ↦ ?_⟩
-  let r : EuclideanSpace ℂ X := WithLp.toLp 2 fun x : X ↦ v.1 x.1
-  have hv_supp : ∀ x ∉ X, v.1 x = 0 :=
+  let r : EuclideanSpace ℂ X := WithLp.toLp 2 fun x : X ↦ v.val x.val
+  have hv_supp : ∀ x ∉ X, v.val x = 0 :=
     (show ∀ u ∈ Submodule.span ℂ (Set.range (frameCol (indicatorFourierMatrix F X))),
         ∀ x ∉ X, u x = 0 from fun u hu ↦ by
       induction hu using Submodule.span_induction with
       | mem _ h => rcases h with ⟨j, rfl⟩; intro _ hx; simp [hx]
       | zero => intro _ _; rfl
       | add _ _ _ _ ih1 ih2 => intro x hx; simp [ih1 x hx, ih2 x hx]
-      | smul _ _ _ ih => intro x hx; simp [ih x hx]) v.1 v.2
+      | smul _ _ _ ih => intro x hx; simp [ih x hx]) v.val v.property
   have htight := isTightFrame_frameCol_iff_isTightFrameMatrix.mpr
     (hF.isTightFrameMatrix_fourierSubmatrix X)
   rw [InnerProductSpace.isTightFrame_iff, InnerProductSpace.isHilbertFrame_iff] at htight
   have htsum := le_antisymm (htight.2.2 r).2.2 (htight.2.2 r).2.1
   rw [tsum_fintype] at htsum
   have hin (j : G) :
-      ⟪frameCol (indicatorFourierMatrix F X) j, v.1⟫_ℂ =
+      ⟪frameCol (indicatorFourierMatrix F X) j, v.val⟫_ℂ =
         ⟪frameCol (fourierSubmatrix F X) j, r⟫_ℂ := by
     simp only [r, PiLp.inner_apply, RCLike.inner_apply, frameCol_apply,
       indicatorFourierMatrix_apply, fourierSubmatrix_apply]
-    rw [Finset.sum_congr rfl fun x _ ↦ show v.1 x * (starRingEnd ℂ) (if x ∈ X then F x j else 0) =
-        if x ∈ X then v.1 x * (starRingEnd ℂ) (F x j) else 0 by by_cases hx : x ∈ X <;> simp [hx],
+    rw [Finset.sum_congr rfl fun x _ ↦ show v.val x * (starRingEnd ℂ) (if x ∈ X then F x j else 0) =
+        if x ∈ X then v.val x * (starRingEnd ℂ) (F x j) else 0 by by_cases hx : x ∈ X <;> simp [hx],
       Finset.sum_ite_mem, Finset.univ_inter]
-    exact (Finset.sum_coe_sort X fun x ↦ v.1 x * (starRingEnd ℂ) (F x j)).symm
+    exact (Finset.sum_coe_sort X fun x ↦ v.val x * (starRingEnd ℂ) (F x j)).symm
   have hnorm : ‖r‖ ^ 2 = ‖v‖ ^ 2 := by
-    change ‖r‖ ^ 2 = ‖v.1‖ ^ 2
+    change ‖r‖ ^ 2 = ‖v.val‖ ^ 2
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-      Finset.sum_coe_sort X fun x ↦ ‖v.1 x‖ ^ 2]
+      Finset.sum_coe_sort X fun x ↦ ‖v.val x‖ ^ 2]
     exact Finset.sum_subset (Finset.subset_univ X) fun x _ hx ↦ by
       rw [hv_supp x hx, norm_zero, zero_pow two_ne_zero]
-  have hsum_eq : ∑ j : G, ‖⟪frameCol (indicatorFourierMatrix F X) j, v.1⟫_ℂ‖ ^ 2 =
+  have hsum_eq : ∑ j : G, ‖⟪frameCol (indicatorFourierMatrix F X) j, v.val⟫_ℂ‖ ^ 2 =
       (Fintype.card G : ℝ) * ‖v‖ ^ 2 := by simp_rw [hin]; rw [htsum, hnorm]
   exact ⟨Summable.of_finite, by rw [tsum_fintype]; exact hsum_eq.ge,
     by rw [tsum_fintype]; exact hsum_eq.le⟩
@@ -686,7 +691,7 @@ theorem paleyETF_def (ζ : ℂ) :
       fourierSubmatrix (finiteFieldTraceFourierMatrix F ζ) (FiniteField.quadraticResidues F) := rfl
 
 @[simp, grind =] theorem paleyETF_apply (ζ : ℂ) (x : FiniteField.quadraticResidues F) (y : F) :
-    paleyETF F ζ x y = finiteFieldTraceFourierMatrix F ζ x.1 y := rfl
+    paleyETF F ζ x y = finiteFieldTraceFourierMatrix F ζ x.val y := rfl
 
 /-- The quadratic-residue trace sum `∑ x ∈ QR(F), F_tr(x, 1)`. -/
 noncomputable def paleyTraceSum (ζ : ℂ) : ℂ :=

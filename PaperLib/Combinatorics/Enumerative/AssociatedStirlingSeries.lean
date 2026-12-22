@@ -54,6 +54,12 @@ This module develops three related algebraic and analytic components:
   convergent bivariate double generating functions on $|t| < 1$ and $u \in \mathbb{R}$.
 - `exists_associatedStirlingSeries_witness`: concrete evaluations at $(k, n) = (1, 2)$ and
   separation witness at $(t, u) = (1 / 2, 1)$.
+
+## References
+
+* Ulrich Abel, Octavian Agratini, Radu Paltanea, *A complete asymptotic expansion for the
+  semi-exponential Post-Widder operators*, arXiv:2509.12270 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -100,11 +100,11 @@ private theorem ncard_le_two_of_forall_triple {α : Type*} {s : Set α} (hs : s.
 
 private theorem deleteVerts_top_coe_adj {W : Type*} {H : SimpleGraph W} {U : Set W}
     {a b : ((⊤ : H.Subgraph).deleteVerts U).verts} :
-    ((⊤ : H.Subgraph).deleteVerts U).coe.Adj a b ↔ H.Adj a.1 b.1 := by
-  change ((⊤ : H.Subgraph).deleteVerts U).Adj a.1 b.1 ↔ H.Adj a.1 b.1
+    ((⊤ : H.Subgraph).deleteVerts U).coe.Adj a b ↔ H.Adj a.val b.val := by
+  change ((⊤ : H.Subgraph).deleteVerts U).Adj a.val b.val ↔ H.Adj a.val b.val
   rw [Subgraph.deleteVerts_adj]
   exact ⟨fun ⟨_, _, _, _, hadj⟩ ↦ hadj,
-    fun hadj ↦ ⟨Set.mem_univ _, a.2.2, Set.mem_univ _, b.2.2, hadj⟩⟩
+    fun hadj ↦ ⟨Set.mem_univ _, a.property.2, Set.mem_univ _, b.property.2, hadj⟩⟩
 
 private theorem finite_dart {V : Type*} [Finite V] (G : SimpleGraph V) : Finite G.Dart :=
   Finite.of_injective Dart.toProd Dart.toProd_injective
@@ -244,17 +244,17 @@ theorem isZeroHParityFactor_factorOfHAmahashiSubgraph {G : SimpleGraph V} {h : V
   let B : Set (Fin (h v)) := Aᶜ
   have hdeg_eq : ((G.factorOfHAmahashiSubgraph h M).neighborSet v).ncard = A.ncard := by
     have h_toNeighbor : ∀ i : A,
-        (G.factorOfHAmahashiSubgraph h M).Adj v i.2.choose.snd := fun i ↦ by
-      have hd : M.Adj (.inl ⟨v, i.1⟩) (.inr i.2.choose) := i.2.choose_spec
-      have hfst : i.2.choose.fst = v := (hAmahashiGraph_adj_inl_inr G h _ _).mp hd.adj_sub
-      refine ⟨i.2.choose, hfst, rfl, fun hsymm ↦ ?_⟩
+        (G.factorOfHAmahashiSubgraph h M).Adj v i.property.choose.snd := fun i ↦ by
+      have hd : M.Adj (.inl ⟨v, i.val⟩) (.inr i.property.choose) := i.property.choose_spec
+      have hfst : i.property.choose.fst = v := (hAmahashiGraph_adj_inl_inr G h _ _).mp hd.adj_sub
+      refine ⟨i.property.choose, hfst, rfl, fun hsymm ↦ ?_⟩
       cases hM.1.eq_of_adj_right hd hsymm.symm
     have h_toFiber : ∀ u : (G.factorOfHAmahashiSubgraph h M).neighborSet v,
-        ∃ i : Fin (h v), M.Adj (.inl ⟨v, i⟩) (.inr ⟨(v, u.1),
-          G.factorOfHAmahashiSubgraph_le h M u.2⟩) := fun u ↦ by
-      let d : G.Dart := ⟨(v, u.1), G.factorOfHAmahashiSubgraph_le h M u.2⟩
+        ∃ i : Fin (h v), M.Adj (.inl ⟨v, i⟩) (.inr ⟨(v, u.val),
+          G.factorOfHAmahashiSubgraph_le h M u.property⟩) := fun u ↦ by
+      let d : G.Dart := ⟨(v, u.val), G.factorOfHAmahashiSubgraph_le h M u.property⟩
       have hnot : ¬ M.Adj (.inr d) (.inr d.symm) := by
-        obtain ⟨d', hfst, hsnd, hnot'⟩ := u.2
+        obtain ⟨d', hfst, hsnd, hnot'⟩ := u.property
         have hdeq : d' = d := Dart.ext _ _ (Prod.ext hfst hsnd)
         exact hdeq ▸ hnot'
       obtain ⟨w, hdw, -⟩ := hM.1 (hM.2 (.inr d))
@@ -264,23 +264,25 @@ theorem isZeroHParityFactor_factorOfHAmahashiSubgraph {G : SimpleGraph V} {h : V
       · have hd₂ : d₂ = d.symm := (hAmahashiGraph_adj_inr_inr G h d d₂).mp hdw.adj_sub
         subst hd₂; exact (hnot hdw).elim
     let e : A ≃ (G.factorOfHAmahashiSubgraph h M).neighborSet v :=
-      { toFun := fun i ↦ ⟨i.2.choose.snd, h_toNeighbor i⟩
+      { toFun := fun i ↦ ⟨i.property.choose.snd, h_toNeighbor i⟩
         invFun := fun u ↦ ⟨(h_toFiber u).choose, ⟨_, (h_toFiber u).choose_spec⟩⟩
         left_inv := fun i ↦ by
           apply Subtype.ext
-          have hd : M.Adj (.inl ⟨v, i.1⟩) (.inr i.2.choose) := i.2.choose_spec
-          have hfst : i.2.choose.fst = v := (hAmahashiGraph_adj_inl_inr G h _ _).mp hd.adj_sub
-          have hdeq : (⟨(v, i.2.choose.snd),
-              G.factorOfHAmahashiSubgraph_le h M (h_toNeighbor i)⟩ : G.Dart) = i.2.choose :=
+          have hd : M.Adj (.inl ⟨v, i.val⟩) (.inr i.property.choose) := i.property.choose_spec
+          have hfst : i.property.choose.fst = v :=
+              (hAmahashiGraph_adj_inl_inr G h _ _).mp hd.adj_sub
+          have hdeq : (⟨(v, i.property.choose.snd),
+              G.factorOfHAmahashiSubgraph_le h M (h_toNeighbor i)⟩ : G.Dart) = i.property.choose :=
             Dart.ext _ _ (Prod.ext hfst.symm rfl)
-          have hchoose : M.Adj (.inl ⟨v, (h_toFiber ⟨i.2.choose.snd, h_toNeighbor i⟩).choose⟩)
-              (.inr i.2.choose) := by
-            convert (h_toFiber ⟨i.2.choose.snd, h_toNeighbor i⟩).choose_spec using 2
+          have hchoose : M.Adj (.inl ⟨v,
+              (h_toFiber ⟨i.property.choose.snd, h_toNeighbor i⟩).choose⟩)
+              (.inr i.property.choose) := by
+            convert (h_toFiber ⟨i.property.choose.snd, h_toNeighbor i⟩).choose_spec using 2
             exact hdeq.symm
           exact eq_of_heq (Sigma.mk.inj (Sum.inl.inj (hM.1.eq_of_adj_right hchoose hd))).2
         right_inv := fun u ↦ by
           apply Subtype.ext
-          let d : G.Dart := ⟨(v, u.1), G.factorOfHAmahashiSubgraph_le h M u.2⟩
+          let d : G.Dart := ⟨(v, u.val), G.factorOfHAmahashiSubgraph_le h M u.property⟩
           let i := (h_toFiber u).choose
           have hi : M.Adj (.inl ⟨v, i⟩) (.inr d) := (h_toFiber u).choose_spec
           have hmem : i ∈ A := ⟨d, hi⟩
@@ -326,17 +328,17 @@ variable {V : Type*}
 
 private def deleteVertsInclHom {W : Type*} (H : SimpleGraph W) (U : Set W) (x : W) :
     ((⊤ : H.Subgraph).deleteVerts U).coe →g ((⊤ : H.Subgraph).deleteVerts (U \ {x})).coe where
-  toFun y := ⟨y.1, ⟨Set.mem_univ _, fun hy ↦ y.2.2 hy.1⟩⟩
+  toFun y := ⟨y.val, ⟨Set.mem_univ _, fun hy ↦ y.property.2 hy.1⟩⟩
   map_rel' hadj :=
     (deleteVerts_top_coe_adj (U := U \ {x})).mpr ((deleteVerts_top_coe_adj (U := U)).mp hadj)
 
 private theorem deleteVertsInclHom_injective {W : Type*} (H : SimpleGraph W) (U : Set W) (x : W) :
     Function.Injective (deleteVertsInclHom H U x) := fun _ _ hab ↦
-  Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts ↦ z.1) hab)
+  Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts ↦ z.val) hab)
 
 private theorem supp_map_deleteVertsInclHom {W : Type*} {H : SimpleGraph W} {U : Set W} {x : W}
     {C : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent}
-    (hCN : ¬ ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1) :
+    (hCN : ¬ ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val) :
     (C.map (deleteVertsInclHom H U x)).supp = deleteVertsInclHom H U x '' C.supp := by
   let ι := deleteVertsInclHom H U x
   have hwalk : ∀ {a z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts},
@@ -347,11 +349,11 @@ private theorem supp_map_deleteVertsInclHom {W : Type*} {H : SimpleGraph W} {U :
     | nil => exact id
     | @cons a b z hab p ih =>
       rintro ⟨y, hyC, rfl⟩
-      have hb_ne : b.1 ≠ x := fun hbx ↦ hCN ⟨y, hyC, by
-        have h : H.Adj y.1 b.1 := (deleteVerts_top_coe_adj (U := U \ {x})).mp hab
+      have hb_ne : b.val ≠ x := fun hbx ↦ hCN ⟨y, hyC, by
+        have h : H.Adj y.val b.val := (deleteVerts_top_coe_adj (U := U \ {x})).mp hab
         rw [hbx] at h; exact h.symm⟩
       let y₁ : ((⊤ : H.Subgraph).deleteVerts U).verts :=
-        ⟨b.1, ⟨Set.mem_univ _, fun hbU ↦ b.2.2 ⟨hbU, hb_ne⟩⟩⟩
+        ⟨b.val, ⟨Set.mem_univ _, fun hbU ↦ b.property.2 ⟨hbU, hb_ne⟩⟩⟩
       have hyy₁ : ((⊤ : H.Subgraph).deleteVerts U).coe.Adj y y₁ :=
         (deleteVerts_top_coe_adj (U := U)).mpr ((deleteVerts_top_coe_adj (U := U \ {x})).mp hab)
       have hy₁C : y₁ ∈ C.supp := by
@@ -377,14 +379,14 @@ private theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_t
     {W : Type*} [Finite W] {H : SimpleGraph W} {U : Set W} {x : W}
     (hU : H.IsTutteViolator U) (hx : x ∈ U)
     (hN : ({C : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent |
-      ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1}).ncard ≤ 2) :
+      ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val}).ncard ≤ 2) :
     H.IsTutteViolator (U \ {x}) := by
   classical
   have : Fintype W := Fintype.ofFinite W
   let HU := ((⊤ : H.Subgraph).deleteVerts U).coe
   let HU' := ((⊤ : H.Subgraph).deleteVerts (U \ {x})).coe
   let N : Set HU.ConnectedComponent :=
-    {C | ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1}
+    {C | ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val}
   let ι := deleteVertsInclHom H U x
   have hι_inj := deleteVertsInclHom_injective H U x
   let x' : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts :=
@@ -400,7 +402,7 @@ private theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_t
     have hxmem : x' ∈ (φ C).supp := by rw [hEq, ConnectedComponent.mem_supp_iff]
     rw [supp_map_deleteVertsInclHom hCN] at hxmem
     obtain ⟨y, -, hyx⟩ := hxmem
-    exact y.2.2 (congrArg Subtype.val hyx ▸ hx)
+    exact y.property.2 (congrArg Subtype.val hyx ▸ hx)
   have hφ_injOn : Set.InjOn φ Nᶜ := by
     intro C₁ hC₁ C₂ hC₂ hEq
     obtain ⟨y, hy₁⟩ := C₁.nonempty_supp
@@ -418,7 +420,7 @@ private theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_t
       · exact Or.inl hzx
       · refine Or.inr ?_
         let y : ((⊤ : H.Subgraph).deleteVerts U).verts :=
-          ⟨z.1, ⟨Set.mem_univ _, fun hzU ↦ z.2.2 ⟨hzU, fun h ↦ hzx (Subtype.ext h)⟩⟩⟩
+          ⟨z.val, ⟨Set.mem_univ _, fun hzU ↦ z.property.2 ⟨hzU, fun h ↦ hzx (Subtype.ext h)⟩⟩⟩
         let C : HU.ConnectedComponent := HU.connectedComponentMk y
         have hφC : φ C = Kx := by rw [← (ConnectedComponent.mem_supp_iff _ _).mp hz]; rfl
         have hCN : C ∈ N := by_contra fun hnot ↦ hφ_ne_Kx hnot hφC
@@ -475,7 +477,7 @@ private theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_t
             exact hne (ConnectedComponent.eq_of_common_vertex hy₁ hy₂)
         · simp only [Finset.mem_biUnion, Set.mem_toFinset, Set.mem_image, not_exists, not_and]
           intro C _ y _ hyx
-          exact y.2.2 (congrArg Subtype.val hyx ▸ hx)
+          exact y.property.2 (congrArg Subtype.val hyx ▸ hx)
       have hKx_odd : Kx ∈ HU'.oddComponents := by
         change Odd Kx.supp.ncard
         rw [hKx_card]
@@ -511,8 +513,8 @@ theorem isTutteViolator_hAmahashiGraph_sdiff_inr [Finite V] {G : SimpleGraph V} 
   have hsame_inl : ∀ {Ca Cb : HU.ConnectedComponent}
       {ya yb : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts},
       ya ∈ Ca.supp → yb ∈ Cb.supp →
-      (G.hAmahashiGraph h).Adj (.inr d) ya.1 → (G.hAmahashiGraph h).Adj (.inr d) yb.1 →
-      ∀ {pa pb : Σ v : V, Fin (h v)}, ya.1 = .inl pa → yb.1 = .inl pb → Ca = Cb := by
+      (G.hAmahashiGraph h).Adj (.inr d) ya.val → (G.hAmahashiGraph h).Adj (.inr d) yb.val →
+      ∀ {pa pb : Σ v : V, Fin (h v)}, ya.val = .inl pa → yb.val = .inl pb → Ca = Cb := by
     intro Ca Cb ya yb hya hyb hadja hadjb pa pb hpa hpb
     rw [hpa] at hadja; rw [hpb] at hadjb
     have hfst : pa.1 = pb.1 :=
@@ -527,8 +529,8 @@ theorem isTutteViolator_hAmahashiGraph_sdiff_inr [Finite V] {G : SimpleGraph V} 
   have hsame_inr : ∀ {Ca Cb : HU.ConnectedComponent}
       {ya yb : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts},
       ya ∈ Ca.supp → yb ∈ Cb.supp →
-      (G.hAmahashiGraph h).Adj (.inr d) ya.1 → (G.hAmahashiGraph h).Adj (.inr d) yb.1 →
-      ∀ {da db : G.Dart}, ya.1 = .inr da → yb.1 = .inr db → Ca = Cb := by
+      (G.hAmahashiGraph h).Adj (.inr d) ya.val → (G.hAmahashiGraph h).Adj (.inr d) yb.val →
+      ∀ {da db : G.Dart}, ya.val = .inr da → yb.val = .inr db → Ca = Cb := by
     intro Ca Cb ya yb hya hyb hadja hadjb da db hda hdb
     rw [hda] at hadja; rw [hdb] at hadjb
     have heqa : da = d.symm := (hAmahashiGraph_adj_inr_inr G h d da).mp hadja
@@ -537,19 +539,19 @@ theorem isTutteViolator_hAmahashiGraph_sdiff_inr [Finite V] {G : SimpleGraph V} 
       ← (ConnectedComponent.mem_supp_iff Cb yb).mp hyb,
       (Subtype.ext (by rw [hda, hdb, heqa, heqb]) : ya = yb)]
   rintro C₁ ⟨y₁, hy₁C, hy₁adj⟩ C₂ ⟨y₂, hy₂C, hy₂adj⟩ C₃ ⟨y₃, hy₃C, hy₃adj⟩
-  cases hy₁ : y₁.1 with
+  cases hy₁ : y₁.val with
   | inl p₁ =>
-    cases hy₂ : y₂.1 with
+    cases hy₂ : y₂.val with
     | inl p₂ => exact Or.inl (hsame_inl hy₁C hy₂C hy₁adj hy₂adj hy₁ hy₂)
     | inr d₂ =>
-      cases hy₃ : y₃.1 with
+      cases hy₃ : y₃.val with
       | inl p₃ => exact Or.inr (Or.inl (hsame_inl hy₁C hy₃C hy₁adj hy₃adj hy₁ hy₃))
       | inr d₃ => exact Or.inr (Or.inr (hsame_inr hy₂C hy₃C hy₂adj hy₃adj hy₂ hy₃))
   | inr d₁ =>
-    cases hy₂ : y₂.1 with
+    cases hy₂ : y₂.val with
     | inr d₂ => exact Or.inl (hsame_inr hy₁C hy₂C hy₁adj hy₂adj hy₁ hy₂)
     | inl p₂ =>
-      cases hy₃ : y₃.1 with
+      cases hy₃ : y₃.val with
       | inr d₃ => exact Or.inr (Or.inl (hsame_inr hy₁C hy₃C hy₁adj hy₃adj hy₁ hy₃))
       | inl p₃ => exact Or.inr (Or.inr (hsame_inl hy₂C hy₃C hy₂adj hy₃adj hy₂ hy₃))
 
@@ -569,10 +571,10 @@ theorem isTutteViolator_hAmahashiGraph_sdiff_inl [Finite V] {G : SimpleGraph V} 
   let C₀ : HU.ConnectedComponent := HU.connectedComponentMk y₀
   have hsub : {C : HU.ConnectedComponent |
       ∃ y : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts,
-        y ∈ C.supp ∧ (G.hAmahashiGraph h).Adj (.inl ⟨v, i⟩) y.1} ⊆ {C₀} := by
+        y ∈ C.supp ∧ (G.hAmahashiGraph h).Adj (.inl ⟨v, i⟩) y.val} ⊆ {C₀} := by
     rintro C ⟨y, hyC, hyadj⟩
     rw [Set.mem_singleton_iff, ← (ConnectedComponent.mem_supp_iff C y).mp hyC]
-    cases hy : y.1 with
+    cases hy : y.val with
     | inl p =>
       rw [hy, hAmahashiGraph_adj_inl_inl] at hyadj
       by_cases hp : p = ⟨v, j⟩
@@ -634,9 +636,9 @@ section ParityFactorTheorem
 variable {V : Type*}
 
 private def liftInlBlowup (G : SimpleGraph V) (h : V → ℕ) (S : Set V)
-    (u : ((⊤ : G.Subgraph).deleteVerts S).verts) (i : Fin (h u.1)) :
+    (u : ((⊤ : G.Subgraph).deleteVerts S).verts) (i : Fin (h u.val)) :
     ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).verts :=
-  ⟨.inl ⟨u.1, i⟩, ⟨Set.mem_univ _, by simpa using u.2.2⟩⟩
+  ⟨.inl ⟨u.val, i⟩, ⟨Set.mem_univ _, by simpa using u.property.2⟩⟩
 
 private def liftDartBlowup (G : SimpleGraph V) (h : V → ℕ) (S : Set V) (d : G.Dart) :
     ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).verts :=
@@ -644,7 +646,7 @@ private def liftDartBlowup (G : SimpleGraph V) (h : V → ℕ) (S : Set V) (d : 
 
 private theorem reachable_liftInlBlowup_iff {G : SimpleGraph V} {h : V → ℕ} {S : Set V}
     (hpos : ∀ v ∉ S, 0 < h v) {u v : ((⊤ : G.Subgraph).deleteVerts S).verts}
-    (i : Fin (h u.1)) (j : Fin (h v.1)) :
+    (i : Fin (h u.val)) (j : Fin (h v.val)) :
     ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).coe.Reachable
       (liftInlBlowup G h S u i) (liftInlBlowup G h S v j) ↔
       ((⊤ : G.Subgraph).deleteVerts S).coe.Reachable u v := by
@@ -655,17 +657,17 @@ private theorem reachable_liftInlBlowup_iff {G : SimpleGraph V} {h : V → ℕ} 
   · intro hreach
     let C : GS.ConnectedComponent := GS.connectedComponentMk u
     let inComp : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts → Prop := fun z ↦
-      match z.1 with
+      match z.val with
       | .inl p => ∃ hp : p.1 ∈ ((⊤ : G.Subgraph).deleteVerts S).verts, ⟨p.1, hp⟩ ∈ C.supp
       | .inr d =>
           (∃ h1 : d.fst ∈ ((⊤ : G.Subgraph).deleteVerts S).verts, ⟨d.fst, h1⟩ ∈ C.supp) ∨
           (∃ h2 : d.snd ∈ ((⊤ : G.Subgraph).deleteVerts S).verts, ⟨d.snd, h2⟩ ∈ C.supp)
     have hstep : ∀ {z z'}, inComp z → HS.Adj z z' → inComp z' := by
       intro z z' hz hadj
-      have hH : (G.hAmahashiGraph h).Adj z.1 z'.1 := deleteVerts_top_coe_adj.mp hadj
-      cases hz1 : z.1 with
+      have hH : (G.hAmahashiGraph h).Adj z.val z'.val := deleteVerts_top_coe_adj.mp hadj
+      cases hz1 : z.val with
       | inl p =>
-        cases hz2 : z'.1 with
+        cases hz2 : z'.val with
         | inl q =>
           rw [hz1, hz2, hAmahashiGraph_adj_inl_inl] at hH
           simp only [inComp, hz1] at hz; simp only [inComp, hz2]
@@ -677,12 +679,12 @@ private theorem reachable_liftInlBlowup_iff {G : SimpleGraph V} {h : V → ℕ} 
           rcases hz with ⟨hp, hpC⟩
           exact Or.inl ⟨hH.symm ▸ hp, by convert hpC using 1; exact Subtype.ext hH⟩
       | inr d =>
-        cases hz2 : z'.1 with
+        cases hz2 : z'.val with
         | inl q =>
           rw [hz1, hz2, hAmahashiGraph_adj_inr_inl] at hH
           simp only [inComp, hz1] at hz; simp only [inComp, hz2]
           have hq_mem : q.1 ∈ ((⊤ : G.Subgraph).deleteVerts S).verts :=
-            ⟨Set.mem_univ _, by have := z'.2.2; rw [hz2] at this; simpa [U] using this⟩
+            ⟨Set.mem_univ _, by have := z'.property.2; rw [hz2] at this; simpa [U] using this⟩
           refine ⟨hq_mem, ?_⟩
           rcases hz with ⟨h1, h1C⟩ | ⟨h2, h2C⟩
           · convert h1C using 1; exact Subtype.ext hH.symm
@@ -700,7 +702,7 @@ private theorem reachable_liftInlBlowup_iff {G : SimpleGraph V} {h : V → ℕ} 
       | nil => exact id
       | cons hab _ ih => intro ha; exact ih (hstep ha hab)
     have hend : inComp (liftInlBlowup G h S v j) :=
-      hpres p ⟨u.2, (ConnectedComponent.mem_supp_iff C u).mpr rfl⟩
+      hpres p ⟨u.property, (ConnectedComponent.mem_supp_iff C u).mpr rfl⟩
     rcases hend with ⟨hv, hvC⟩
     have hvC' : v ∈ C.supp := by convert hvC
     exact (ConnectedComponent.eq.mp ((ConnectedComponent.mem_supp_iff C v).mp hvC')).symm
@@ -711,12 +713,12 @@ private theorem reachable_liftInlBlowup_iff {G : SimpleGraph V} {h : V → ℕ} 
       by_cases hij : i = j
       · subst hij; exact Reachable.refl _
       · refine (deleteVerts_top_coe_adj.mpr ?_).reachable
-        change (G.hAmahashiGraph h).Adj (.inl ⟨u.1, i⟩) (.inl ⟨u.1, j⟩)
+        change (G.hAmahashiGraph h).Adj (.inl ⟨u.val, i⟩) (.inl ⟨u.val, j⟩)
         rw [hAmahashiGraph_adj_inl_inl]
         exact ⟨rfl, fun heq ↦ hij (eq_of_heq (Sigma.mk.inj heq).2)⟩
     | @cons u w v huw p ih =>
-      let d : G.Dart := ⟨(u.1, w.1), deleteVerts_top_coe_adj.mp huw⟩
-      let k : Fin (h w.1) := ⟨0, hpos w.1 w.2.2⟩
+      let d : G.Dart := ⟨(u.val, w.val), deleteVerts_top_coe_adj.mp huw⟩
+      let k : Fin (h w.val) := ⟨0, hpos w.val w.property.2⟩
       have h1 : HS.Adj (liftInlBlowup G h S u i) (liftDartBlowup G h S d) :=
         deleteVerts_top_coe_adj.mpr (by simp [liftInlBlowup, liftDartBlowup, d])
       have h2 : HS.Adj (liftDartBlowup G h S d) (liftDartBlowup G h S d.symm) :=
@@ -729,17 +731,17 @@ private theorem even_ncard_inrPart_hAmahashiBlowupSet [Finite V] (G : SimpleGrap
     (S : Set V)
     (K : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts
       (G.hAmahashiBlowupSet h S)).coe.ConnectedComponent) :
-    Even ({x ∈ K.supp | ∃ d : G.Dart, x.1 = .inr d}).ncard := by
+    Even ({x ∈ K.supp | ∃ d : G.Dart, x.val = .inr d}).ncard := by
   have : Finite (HAmahashiVert G h) := finite_hAmahashiVert G h
   let HS := ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).coe
   let σ : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).verts →
       ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts (G.hAmahashiBlowupSet h S)).verts :=
-    fun x ↦ match x.1 with
+    fun x ↦ match x.val with
       | .inl _ => x
       | .inr d => liftDartBlowup G h S d.symm
   have hσ_inr : ∀ (x : ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts
       (G.hAmahashiBlowupSet h S)).verts) (d : G.Dart),
-      x.1 = .inr d → σ x = liftDartBlowup G h S d.symm := by
+      x.val = .inr d → σ x = liftDartBlowup G h S d.symm := by
     intro x d hxd; dsimp only [σ]; rw [hxd]
   refine even_ncard_of_involutive (Set.toFinite _) σ ?_ ?_ ?_
   · rintro x ⟨hxK, d, hxd⟩
@@ -775,10 +777,10 @@ theorem oddComponentsCard_hAmahashiBlowupSet_le [Fintype V] (G : SimpleGraph V) 
   let GS := ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe
   let inlPart (K : HS.ConnectedComponent) :
       Set ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts :=
-    {x ∈ K.supp | ∃ p, x.1 = .inl p}
+    {x ∈ K.supp | ∃ p, x.val = .inl p}
   let inrPart (K : HS.ConnectedComponent) :
       Set ((⊤ : (G.hAmahashiGraph h).Subgraph).deleteVerts U).verts :=
-    {x ∈ K.supp | ∃ d, x.1 = .inr d}
+    {x ∈ K.supp | ∃ d, x.val = .inr d}
   have hK_split : ∀ K : HS.ConnectedComponent,
       K.supp.ncard = (inlPart K).ncard + (inrPart K).ncard := fun K ↦ by
     have hdisj : Disjoint (inlPart K) (inrPart K) := by
@@ -788,13 +790,13 @@ theorem oddComponentsCard_hAmahashiBlowupSet_le [Fintype V] (G : SimpleGraph V) 
       constructor
       · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
       · intro hx
-        cases hx1 : x.1 with
+        cases hx1 : x.val with
         | inl p => exact Or.inl ⟨hx, p, hx1⟩
         | inr d => exact Or.inr ⟨hx, d, hx1⟩
     rw [← hunion, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _)]
   have hexists_comp : ∀ K : HS.ConnectedComponent, K ∈ HS.oddComponents →
       ∃ C : GS.ConnectedComponent, C ∈ G.oddHComponents h (S : Set V) ∧
-        ∀ (u : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts) (i : Fin (h u.1)),
+        ∀ (u : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts) (i : Fin (h u.val)),
           liftInlBlowup G h (S : Set V) u i ∈ K.supp ↔ u ∈ C.supp := by
     intro K hKodd
     have hinl_odd : Odd (inlPart K).ncard := by
@@ -807,11 +809,11 @@ theorem oddComponentsCard_hAmahashiBlowupSet_le [Fintype V] (G : SimpleGraph V) 
     obtain ⟨x₀, hx₀K, ⟨v₀, i₀⟩, hx₀eq⟩ := Set.nonempty_of_ncard_ne_zero fun h0 ↦ by
       rw [h0] at hinl_odd; exact Nat.not_odd_zero hinl_odd
     have hv₀_notS : v₀ ∉ (S : Set V) := by
-      have := x₀.2.2; rw [hx₀eq] at this; simpa [U] using this
+      have := x₀.property.2; rw [hx₀eq] at this; simpa [U] using this
     let u₀ : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts := ⟨v₀, ⟨Set.mem_univ _, hv₀_notS⟩⟩
     have hx₀_lift : x₀ = liftInlBlowup G h (S : Set V) u₀ i₀ := Subtype.ext hx₀eq
     let C : GS.ConnectedComponent := GS.connectedComponentMk u₀
-    have hiff : ∀ (u : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts) (i : Fin (h u.1)),
+    have hiff : ∀ (u : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts) (i : Fin (h u.val)),
         liftInlBlowup G h (S : Set V) u i ∈ K.supp ↔ u ∈ C.supp := by
       intro u i
       have hK_eq : HS.connectedComponentMk (liftInlBlowup G h (S : Set V) u₀ i₀) = K :=
@@ -820,31 +822,33 @@ theorem oddComponentsCard_hAmahashiBlowupSet_le [Fintype V] (G : SimpleGraph V) 
         ConnectedComponent.eq, ConnectedComponent.eq]
       exact reachable_liftInlBlowup_iff (u := u) (v := u₀) (fun v hv ↦ hpos v hv) i i₀
     have hcard_eq : (inlPart K).ncard = G.compHSum h C := by
-      let e : inlPart K ≃ Σ u : C.supp, Fin (h u.1.1) :=
+      let e : inlPart K ≃ Σ u : C.supp, Fin (h u.val.val) :=
         { toFun := fun ⟨x, hxK, hxex⟩ ↦
             let p := hxex.choose
-            have hp : x.1 = .inl p := hxex.choose_spec
+            have hp : x.val = .inl p := hxex.choose_spec
             let u : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts :=
-              ⟨p.1, ⟨Set.mem_univ _, by have := x.2.2; rw [hp] at this; simpa [U] using this⟩⟩
+              ⟨p.1, ⟨Set.mem_univ _, by
+                have := x.property.2; rw [hp] at this; simpa [U] using this⟩⟩
             ⟨⟨u, (hiff u p.2).mp ((Subtype.ext hp : x = liftInlBlowup G h (S : Set V) u p.2) ▸
               hxK)⟩, p.2⟩
           invFun := fun ⟨⟨u, huC⟩, i⟩ ↦
-            ⟨liftInlBlowup G h (S : Set V) u i, (hiff u i).mpr huC, ⟨u.1, i⟩, rfl⟩
+            ⟨liftInlBlowup G h (S : Set V) u i, (hiff u i).mpr huC, ⟨u.val, i⟩, rfl⟩
           left_inv := fun ⟨_, _, hxex⟩ ↦ Subtype.ext (Subtype.ext hxex.choose_spec.symm)
           right_inv := fun ⟨⟨u, _⟩, i⟩ ↦ by
             have hspec :=
-              (⟨⟨u.1, i⟩, rfl⟩ : ∃ p, (liftInlBlowup G h (S : Set V) u i).1 = .inl p).choose_spec
+              (⟨⟨u.val, i⟩, rfl⟩ : ∃ p, (liftInlBlowup G h (S : Set V) u i).val =
+                  .inl p).choose_spec
             refine Sigma.ext (Subtype.ext (Subtype.ext ?_)) ?_
             · exact congrArg Sigma.fst (Sum.inl.inj hspec.symm)
             · exact (Sigma.mk.inj (Sum.inl.inj hspec.symm)).2 }
       rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card,
         Fintype.card_sigma, G.compHSum_eq_sum h C]
       simp only [Fintype.card_fin]
-      rw [← Finset.sum_coe_sort C.supp.toFinset (fun u ↦ h u.1)]
+      rw [← Finset.sum_coe_sort C.supp.toFinset (fun u ↦ h u.val)]
       exact Fintype.sum_equiv
         (Equiv.subtypeEquivRight fun (_ : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).verts) ↦
           Set.mem_toFinset.symm)
-        (fun u : C.supp ↦ h u.1.1) (fun u : C.supp.toFinset ↦ h u.1.1) fun _ ↦ rfl
+        (fun u : C.supp ↦ h u.val.val) (fun u : C.supp.toFinset ↦ h u.val.val) fun _ ↦ rfl
     refine ⟨C, (G.mem_oddHComponents_iff h (S : Set V) C).mpr (hcard_eq ▸ hinl_odd), hiff⟩
   let f : HS.oddComponents → G.oddHComponents h (S : Set V) :=
     fun ⟨K, hK⟩ ↦ ⟨(hexists_comp K hK).choose, (hexists_comp K hK).choose_spec.1⟩
@@ -854,7 +858,7 @@ theorem oddComponentsCard_hAmahashiBlowupSet_le [Fintype V] (G : SimpleGraph V) 
     have hCeq : (hexists_comp K₁ hK₁).choose = (hexists_comp K₂ hK₂).choose :=
       congrArg Subtype.val hEq
     obtain ⟨u, huC⟩ := (hexists_comp K₁ hK₁).choose.nonempty_supp
-    let i : Fin (h u.1) := ⟨0, hpos u.1 u.2.2⟩
+    let i : Fin (h u.val) := ⟨0, hpos u.val u.property.2⟩
     exact ConnectedComponent.eq_of_common_vertex
       (((hexists_comp K₁ hK₁).choose_spec.2 u i).mpr huC)
       (((hexists_comp K₂ hK₂).choose_spec.2 u i).mpr (hCeq ▸ huC))
@@ -921,13 +925,13 @@ theorem hasZeroHParityFactor_top_fin_three_witness :
             invFun := fun i ↦ ⟨i, ⟨Set.mem_univ _, by simp⟩⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
-        rw [Fintype.sum_equiv e (fun x ↦ h x.1) h (fun _ ↦ rfl)]
+        rw [Fintype.sum_equiv e (fun x ↦ h x.val) h (fun _ ↦ rfl)]
         decide
       rw [hsum]
       decide
     rw [oddHComponentsCard_def, hempty, Set.ncard_empty]
     exact Nat.zero_le _
-  · obtain ⟨v₀, hv₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+  · obtain ⟨v₀, hv₀⟩ := Finset.ne_empty_iff_nonempty.mp hS
     have hsum_pos : 1 ≤ ∑ v ∈ S, h v := by
       have h1 : 1 ≤ h v₀ := by fin_cases v₀ <;> decide
       exact h1.trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hv₀)

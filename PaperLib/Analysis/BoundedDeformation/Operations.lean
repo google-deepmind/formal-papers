@@ -44,6 +44,11 @@ This module develops cutoff and affine operations on symmetric distributional de
   `MeasureTheory.HasSymmDeriv.smul_testFunction_extend`
 * `MeasureTheory.affineHomeo`, `MeasureTheory.HasSymmDeriv.comp_affine`,
   `MeasureTheory.variation_smul_map_affine`
+
+## References
+
+* Panu Lahti, Quoc-Hung Nguyen, *Functions of bounded variation are not dense in the Strong BD
+  Norm*, arXiv:2610.21343 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,20 +399,20 @@ theorem integrableOn_coord_mul_lineDeriv
 
 private lemma integrable_opens_comap_iff {α E : Type*} [MeasurableSpace α] [TopologicalSpace α]
     [OpensMeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α} (Ω : Opens α) {f : α → E} :
-    Integrable (fun x : Ω ↦ f x.1) (μ.comap Subtype.val) ↔ IntegrableOn f Ω μ := by
-  change Integrable (fun x : (Ω : Set α) ↦ f x.1) (μ.comap Subtype.val) ↔ IntegrableOn f Ω μ
-  rw [IntegrableOn, ← map_comap_subtype_coe Ω.isOpen.measurableSet,
-    (MeasurableEmbedding.subtype_coe Ω.isOpen.measurableSet).integrable_map_iff]; rfl
+    Integrable (fun x : Ω ↦ f x.val) (μ.comap Subtype.val) ↔ IntegrableOn f Ω μ := by
+  change Integrable (fun x : (Ω : Set α) ↦ f x.val) (μ.comap Subtype.val) ↔ IntegrableOn f Ω μ
+  rw [IntegrableOn, ← map_comap_subtypeVal Ω.isOpen.measurableSet,
+    (MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet).integrable_map_iff]; rfl
 
 private lemma map_comap_opens_coe {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
     [OpensMeasurableSpace α] (Ω : Opens α) (μ : Measure α) :
     (μ.comap (Subtype.val : Ω → α)).map (Subtype.val : Ω → α) = μ.restrict Ω :=
-  map_comap_subtype_coe Ω.isOpen.measurableSet μ
+  map_comap_subtypeVal Ω.isOpen.measurableSet μ
 
 private lemma integral_opens_comap {α E : Type*} [MeasurableSpace α] [TopologicalSpace α]
     [OpensMeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (Ω : Opens α) (f : α → E) {μ : Measure α} :
-    ∫ x : Ω, f x.1 ∂(μ.comap Subtype.val) = ∫ x in Ω, f x ∂μ :=
+    ∫ x : Ω, f x.val ∂(μ.comap Subtype.val) = ∫ x in Ω, f x ∂μ :=
   integral_subtype_comap Ω.isOpen.measurableSet f
 
 private lemma measurableEmbedding_inclusion {α : Type*} [MeasurableSpace α] {s t : Set α}
@@ -423,8 +428,8 @@ private lemma measurableEmbedding_inclusion {α : Type*} [MeasurableSpace α] {s
         subst heq; exact ⟨⟨x, hx⟩, hxu, rfl⟩
       · rintro ⟨⟨x, hx⟩, hxu, rfl⟩; exact ⟨⟨x, hx⟩, hxu, rfl⟩
     rw [himg]
-    exact ((MeasurableEmbedding.subtype_coe hs).measurableSet_image.2 hu).preimage
-      measurable_subtype_coe
+    exact ((MeasurableEmbedding.subtypeVal hs).measurableSet_image.2 hu).preimage
+      measurable_subtypeVal
 
 private noncomputable def mulTestFunction {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (φ η : 𝓓(Ω, ℝ)) : 𝓓(Ω, ℝ) :=
@@ -481,8 +486,8 @@ theorem HasSymmDeriv.smul_testFunction {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     HasSymmDeriv Ω (fun x ↦ η x • u x)
       (Eu.mulScalar (fun x ↦ η x) +
         (volume.comap Subtype.val).withDensityᵥ (fun x ↦
-          symmTensor (u x.1) (WithLp.toLp 2 fun j ↦
-            lineDeriv ℝ (⇑η) x.1 (EuclideanSpace.single j 1)))) := by
+          symmTensor (u x.val) (WithLp.toLp 2 fun j ↦
+            lineDeriv ℝ (⇑η) x.val (EuclideanSpace.single j 1)))) := by
   obtain ⟨hu_int, -, hu_test⟩ := hasSymmDeriv_iff_testFunction.1 hu
   obtain ⟨hgrad_cont, hgrad_cs⟩ := continuous_and_compactSupport_gradTestFunction η
   obtain ⟨C₀, hC₀⟩ := η.continuous.bounded_above_of_compact_support η.hasCompactSupport
@@ -496,11 +501,11 @@ theorem HasSymmDeriv.smul_testFunction {Ω : Opens (EuclideanSpace ℝ (Fin n))}
       (Filter.Eventually.of_forall fun x ↦
         (norm_symmTensor_le _ _).trans
           (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right (hC₁ x) (norm_nonneg _)))
-  have hsymm_int : Integrable (fun x : Ω ↦ symmTensor (u x.1) (gradTestFunction η x.1))
+  have hsymm_int : Integrable (fun x : Ω ↦ symmTensor (u x.val) (gradTestFunction η x.val))
       (volume.comap Subtype.val) := (integrable_opens_comap_iff Ω).2 hsymm_int_on
   have hη_int : Integrable (fun x : Ω ↦ η x) Eu.variation :=
-    Integrable.of_bound (η.continuous.comp continuous_subtype_val).aestronglyMeasurable C₀
-      (Filter.Eventually.of_forall fun x ↦ hC₀ x.1)
+    Integrable.of_bound (η.continuous.comp continuous_subtypeVal).aestronglyMeasurable C₀
+      (Filter.Eventually.of_forall fun x ↦ hC₀ x.val)
   refine hasSymmDeriv_of_forall_testFunction hηu_int fun φ j k ↦ ?_
   let ψ : 𝓓(Ω, ℝ) := mulTestFunction φ η
   have hleib : ∀ (x : EuclideanSpace ℝ (Fin n)) (m : Fin n),
@@ -550,14 +555,14 @@ theorem HasSymmDeriv.smul_testFunction {Ω : Opens (EuclideanSpace ℝ (Fin n))}
         (hη_int.mono_measure (VectorMeasure.variation_matrixEntry_le Eu j k))]; rfl
   let νW : VectorMeasure Ω (Matrix (Fin n) (Fin n) ℝ) :=
     (volume.comap Subtype.val).withDensityᵥ
-      (fun x : Ω ↦ symmTensor (u x.1) (gradTestFunction η x.1))
+      (fun x : Ω ↦ symmTensor (u x.val) (gradTestFunction η x.val))
   have hterm2 : ∫ x in Ω, φ x * symmTensor (u x) (gradTestFunction η x) j k =
       ∫ᵛ x : Ω, φ x ∂[ContinuousLinearMap.mul ℝ ℝ; νW.matrixEntry j k] := by
-    have hsymm_jk : Integrable (fun x : Ω ↦ symmTensor (u x.1) (gradTestFunction η x.1) j k)
+    have hsymm_jk : Integrable (fun x : Ω ↦ symmTensor (u x.val) (gradTestFunction η x.val) j k)
         (volume.comap Subtype.val) := (integrable_opens_comap_iff Ω).2 hsymm_jk_on
     rw [show νW.matrixEntry j k =
         (volume.comap Subtype.val).withDensityᵥ
-          (fun x : Ω ↦ symmTensor (u x.1) (gradTestFunction η x.1) j k)
+          (fun x : Ω ↦ symmTensor (u x.val) (gradTestFunction η x.val) j k)
       from VectorMeasure.matrixEntry_withDensityᵥ hsymm_int j k,
       VectorMeasure.integral_mul_withDensityᵥ hsymm_jk]
     exact (integral_opens_comap Ω
@@ -575,7 +580,7 @@ private lemma variation_compl_tsupport_eq_zero {Ω : Opens (EuclideanSpace ℝ (
     {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     {Ev : VectorMeasure Ω (Matrix (Fin n) (Fin n) ℝ)}
     (hv : HasSymmDeriv Ω v Ev) (j k : Fin n) :
-    (Ev.matrixEntry j k).variation {x : Ω | x.1 ∉ tsupport v} = 0 := by
+    (Ev.matrixEntry j k).variation {x : Ω | x.val ∉ tsupport v} = 0 := by
   let U : Opens (EuclideanSpace ℝ (Fin n)) :=
     ⟨(Ω : Set (EuclideanSpace ℝ (Fin n))) \ tsupport v, Ω.isOpen.sdiff (isClosed_tsupport v)⟩
   have hU : (U : Set (EuclideanSpace ℝ (Fin n))) ⊆ Ω := Set.sdiff_subset
@@ -609,7 +614,7 @@ private lemma variation_compl_tsupport_eq_zero {Ω : Opens (EuclideanSpace ℝ (
         rw [VectorMeasure.variation_restrict hι.measurableSet_range.compl]
         exact (ae_restrict_iff' hι.measurableSet_range.compl).2 (Filter.Eventually.of_forall
           fun x hx ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦
-            hx ⟨⟨x.1, ψ.tsupport_subset hmem⟩, rfl⟩)
+            hx ⟨⟨x.val, ψ.tsupport_subset hmem⟩, rfl⟩)
       rw [VectorMeasure.integral_congr_ae hae, VectorMeasure.integral_zero]
     have hψ_int : ∫ᵛ y : U, ψ y ∂[ContinuousLinearMap.mul ℝ ℝ; σU] =
         ∫ᵛ x : Ω, ψ' x ∂[ContinuousLinearMap.mul ℝ ℝ; σ] := by
@@ -629,12 +634,13 @@ private lemma variation_compl_tsupport_eq_zero {Ω : Opens (EuclideanSpace ℝ (
         simp [TauCeti.lineDeriv_of_notMem_tsupport hnot]
       · simp [image_eq_zero_of_notMem_tsupport hx]
     rw [hlhs, mul_zero] at hvψ; linarith
-  have hrange : Set.range ι = {x : Ω | x.1 ∉ tsupport v} := by
+  have hrange : Set.range ι = {x : Ω | x.val ∉ tsupport v} := by
     ext x; simp only [Set.mem_range, Set.mem_ofPred_eq]
-    exact ⟨fun ⟨y, hy⟩ ↦ congr_arg Subtype.val hy ▸ y.2.2, fun hx ↦ ⟨⟨x.1, x.2, hx⟩, rfl⟩⟩
-  have hres_zero : σ.restrict {x : Ω | x.1 ∉ tsupport v} = 0 := by
+    exact ⟨fun ⟨y, hy⟩ ↦ congr_arg Subtype.val hy ▸ y.property.2, fun hx ↦ ⟨⟨x.val, x.property,
+        hx⟩, rfl⟩⟩
+  have hres_zero : σ.restrict {x : Ω | x.val ∉ tsupport v} = 0 := by
     rw [← hrange, ← hmap_eq, hσU_zero, VectorMeasure.map_zero]
-  have hmeas : MeasurableSet {x : Ω | x.1 ∉ tsupport v} := hrange ▸ hι.measurableSet_range
+  have hmeas : MeasurableSet {x : Ω | x.val ∉ tsupport v} := hrange ▸ hι.measurableSet_range
   rw [← Measure.restrict_apply_univ, ← VectorMeasure.variation_restrict hmeas, hres_zero,
     VectorMeasure.variation_zero, FunLike.coe_zero, Pi.zero_apply]
 
@@ -686,9 +692,9 @@ theorem HasSymmDeriv.extendByZero {Ω Ω' : Opens (EuclideanSpace ℝ (Fin n))} 
     change ∀ᵐ x ∂(Ev.matrixEntry j k).variation, φ (incl x) = ψ x
     rw [ae_iff]
     refine measure_mono_null (fun x hx ↦ ?_) (variation_compl_tsupport_eq_zero hv j k)
-    intro hxv; refine hx ?_; change φ x.1 = ψ x.1
-    by_cases hxφ : x.1 ∈ tsupport (⇑φ)
-    · simp [ψ, (hχ1 x.1 ⟨hxv, hxφ⟩).self_of_nhds]
+    intro hxv; refine hx ?_; change φ x.val = ψ x.val
+    by_cases hxφ : x.val ∈ tsupport (⇑φ)
+    · simp [ψ, (hχ1 x.val ⟨hxv, hxφ⟩).self_of_nhds]
     · simp [ψ, image_eq_zero_of_notMem_tsupport hxφ]
   change (1 / 2 : ℝ) * _ = -∫ᵛ y : Ω', φ y ∂[ContinuousLinearMap.mul ℝ ℝ;
     (Ev.map incl).matrixEntry j k]
@@ -712,8 +718,8 @@ theorem HasSymmDeriv.smul_testFunction_extend {Ω Ω' : Opens (EuclideanSpace �
     HasSymmDeriv Ω' (fun x ↦ η x • u x)
       ((Eu.mulScalar (fun x ↦ η x) +
         (volume.comap Subtype.val).withDensityᵥ (fun x ↦
-          symmTensor (u x.1) (WithLp.toLp 2 fun j ↦
-            lineDeriv ℝ (⇑η) x.1 (EuclideanSpace.single j 1)))).map (Set.inclusion hΩ)) :=
+          symmTensor (u x.val) (WithLp.toLp 2 fun j ↦
+            lineDeriv ℝ (⇑η) x.val (EuclideanSpace.single j 1)))).map (Set.inclusion hΩ)) :=
   (hu.smul_testFunction η).extendByZero hΩ (tsupport_smul_testFunction_subset η u)
 
 end CutoffAndExtend
@@ -778,25 +784,25 @@ private lemma measurableEmbedding_affineIncl (x₀ : EuclideanSpace ℝ (Fin n))
     {Ω Ω' : Opens (EuclideanSpace ℝ (Fin n))}
     (hsub : affineHomeo x₀ r hr '' (Ω : Set (EuclideanSpace ℝ (Fin n))) ⊆ Ω') :
     MeasurableEmbedding
-      (fun z : Ω ↦ (⟨affineHomeo x₀ r hr z.1, hsub ⟨z.1, z.2, rfl⟩⟩ : Ω')) where
+      (fun z : Ω ↦ (⟨affineHomeo x₀ r hr z.val, hsub ⟨z.val, z.property, rfl⟩⟩ : Ω')) where
   injective := fun _ _ h ↦
     Subtype.ext ((affineHomeo x₀ r hr).injective (congr_arg Subtype.val h))
   measurable :=
-    (Continuous.subtype_mk ((affineHomeo x₀ r hr).continuous.comp continuous_subtype_val)
-      fun z ↦ hsub ⟨z.1, z.2, rfl⟩).measurable
+    (Continuous.subtype_mk ((affineHomeo x₀ r hr).continuous.comp continuous_subtypeVal)
+      fun z ↦ hsub ⟨z.val, z.property, rfl⟩).measurable
   measurableSet_image' s hs := by
     let T := affineHomeo x₀ r hr
     have hT : MeasurableEmbedding T := T.isClosedEmbedding.measurableEmbedding
     have hcoe : MeasurableEmbedding (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) :=
-      MeasurableEmbedding.subtype_coe Ω.isOpen.measurableSet
-    have himg : (fun z : Ω ↦ (⟨T z.1, hsub ⟨z.1, z.2, rfl⟩⟩ : Ω')) '' s =
+      MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
+    have himg : (fun z : Ω ↦ (⟨T z.val, hsub ⟨z.val, z.property, rfl⟩⟩ : Ω')) '' s =
         (Subtype.val : Ω' → EuclideanSpace ℝ (Fin n)) ⁻¹' (T '' (Subtype.val '' s)) := by
       ext ⟨y, hy⟩; simp only [Set.mem_image, Set.mem_preimage]
       constructor
-      · rintro ⟨z, hzs, hzy⟩; cases hzy; exact ⟨z.1, ⟨z, hzs, rfl⟩, rfl⟩
+      · rintro ⟨z, hzs, hzy⟩; cases hzy; exact ⟨z.val, ⟨z, hzs, rfl⟩, rfl⟩
       · rintro ⟨w, ⟨z, hzs, rfl⟩, hzw⟩; cases hzw; exact ⟨z, hzs, rfl⟩
     rw [himg]
-    exact (hT.measurableSet_image.2 (hcoe.measurableSet_image.2 hs)).preimage measurable_subtype_coe
+    exact (hT.measurableSet_image.2 (hcoe.measurableSet_image.2 hs)).preimage measurable_subtypeVal
 
 /-- **Affine change of variables for `BD` (`prop:bd-affine-change`).** -/
 theorem HasSymmDeriv.comp_affine (hn : 1 ≤ n) (x₀ : EuclideanSpace ℝ (Fin n)) (r : ℝ) (hr : 0 < r)
@@ -808,11 +814,11 @@ theorem HasSymmDeriv.comp_affine (hn : 1 ≤ n) (x₀ : EuclideanSpace ℝ (Fin 
     (htsupp : tsupport v ⊆ (Ω : Set (EuclideanSpace ℝ (Fin n)))) :
     HasSymmDeriv Ω' (fun y ↦ v ((affineHomeo x₀ r hr).symm y))
       ((r ^ (n - 1 : ℕ)) •
-        Ev.map (fun z : Ω ↦ ⟨affineHomeo x₀ r hr z.1, hsub ⟨z.1, z.2, rfl⟩⟩)) := by
+        Ev.map (fun z : Ω ↦ ⟨affineHomeo x₀ r hr z.val, hsub ⟨z.val, z.property, rfl⟩⟩)) := by
   obtain ⟨hv_int_on, -, _⟩ := hasSymmDeriv_iff_testFunction.1 hv
   let T := affineHomeo x₀ r hr
   let U : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun y ↦ v (T.symm y)
-  let incl : Ω → Ω' := fun z ↦ ⟨T z.1, hsub ⟨z.1, z.2, rfl⟩⟩
+  let incl : Ω → Ω' := fun z ↦ ⟨T z.val, hsub ⟨z.val, z.property, rfl⟩⟩
   have hincl : MeasurableEmbedding incl := measurableEmbedding_affineIncl x₀ r hr hsub
   have hv_supp : Function.support v ⊆ Ω := (subset_tsupport v).trans htsupp
   have hv_int : Integrable v volume :=
@@ -895,10 +901,10 @@ theorem variation_smul_map_affine (hn : 1 ≤ n) (x₀ : EuclideanSpace ℝ (Fin
     (hsub : affineHomeo x₀ r hr '' (Ω : Set (EuclideanSpace ℝ (Fin n))) ⊆ Ω')
     (Ev : VectorMeasure Ω (Matrix (Fin n) (Fin n) ℝ)) {s : Set Ω} (hs : MeasurableSet s) :
     (((r ^ (n - 1 : ℕ)) •
-        Ev.map (fun z : Ω ↦ ⟨affineHomeo x₀ r hr z.1, hsub ⟨z.1, z.2, rfl⟩⟩)).variation
-      ((fun z : Ω ↦ (⟨affineHomeo x₀ r hr z.1, hsub ⟨z.1, z.2, rfl⟩⟩ : Ω')) '' s)) =
+        Ev.map (fun z : Ω ↦ ⟨affineHomeo x₀ r hr z.val, hsub ⟨z.val, z.property, rfl⟩⟩)).variation
+      ((fun z : Ω ↦ (⟨affineHomeo x₀ r hr z.val, hsub ⟨z.val, z.property, rfl⟩⟩ : Ω')) '' s)) =
       ENNReal.ofReal (r ^ ((n : ℤ) - 1)) * Ev.variation s := by
-  let incl : Ω → Ω' := fun z ↦ ⟨affineHomeo x₀ r hr z.1, hsub ⟨z.1, z.2, rfl⟩⟩
+  let incl : Ω → Ω' := fun z ↦ ⟨affineHomeo x₀ r hr z.val, hsub ⟨z.val, z.property, rfl⟩⟩
   have hincl : MeasurableEmbedding incl := measurableEmbedding_affineIncl x₀ r hr hsub
   have hsmul : ((r ^ (n - 1 : ℕ)) • Ev.map incl).variation =
       ‖r ^ (n - 1 : ℕ)‖₊ • (Ev.map incl).variation := VectorMeasure.variation_smul

@@ -25,6 +25,11 @@ Whitney numbers of the second kind (`Matroid.HasRankPreservingWeakMap.whitneySec
 - `Matroid.whitneySecond_eq_ncard_isFlat`, `Matroid.HasRankPreservingWeakMap.whitneySecond_ge`:
   set-level reformulation of Whitney numbers of the second kind and the Kung–Nguyen flat-count
   inequality.
+
+## References
+
+* Christine Cho, James Oxley, *Weak maps and the Tutte Polynomial*, arXiv:2501.15606 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,20 +50,21 @@ private lemma coe_image_setOf_mem_eq {E : Set α} {S : Set α} (hSE : S ⊆ E) :
 
 private def sdiffSingletonEquiv {E₁ : Set α} {E₂ : Set β} (φ : E₁ ≃ E₂) {e : α} (he : e ∈ E₁) :
     (E₁ \ {e} : Set α) ≃ (E₂ \ {(φ ⟨e, he⟩ : β)} : Set β) where
-  toFun x := ⟨(φ ⟨x.1, x.2.1⟩ : β), (φ ⟨x.1, x.2.1⟩).2, fun hxf ↦ by
-    have h1 : (⟨x.1, x.2.1⟩ : E₁) = ⟨e, he⟩ := φ.injective (Subtype.ext hxf)
-    exact x.2.2 (congrArg Subtype.val h1)⟩
-  invFun y := ⟨(φ.symm ⟨y.1, y.2.1⟩ : α), (φ.symm ⟨y.1, y.2.1⟩).2, fun hye ↦ by
-    have h1 : (⟨y.1, y.2.1⟩ : E₂) = φ ⟨e, he⟩ := by
+  toFun x := ⟨(φ ⟨x.val, x.property.1⟩ : β), (φ ⟨x.val, x.property.1⟩).property, fun hxf ↦ by
+    have h1 : (⟨x.val, x.property.1⟩ : E₁) = ⟨e, he⟩ := φ.injective (Subtype.ext hxf)
+    exact x.property.2 (congrArg Subtype.val h1)⟩
+  invFun y := ⟨(φ.symm ⟨y.val, y.property.1⟩ : α),
+      (φ.symm ⟨y.val, y.property.1⟩).property, fun hye ↦ by
+    have h1 : (⟨y.val, y.property.1⟩ : E₂) = φ ⟨e, he⟩ := by
       apply φ.symm.injective
       apply Subtype.ext
       exact hye.trans (congrArg Subtype.val (φ.symm_apply_apply ⟨e, he⟩)).symm
-    exact y.2.2 (congrArg Subtype.val h1)⟩
+    exact y.property.2 (congrArg Subtype.val h1)⟩
   left_inv x := Subtype.ext <| by
-    change (φ.symm (φ ⟨x.1, x.2.1⟩) : α) = x.1
+    change (φ.symm (φ ⟨x.val, x.property.1⟩) : α) = x.val
     rw [φ.symm_apply_apply]
   right_inv y := Subtype.ext <| by
-    change (φ (φ.symm ⟨y.1, y.2.1⟩) : β) = y.1
+    change (φ (φ.symm ⟨y.val, y.property.1⟩) : β) = y.val
     rw [φ.apply_symm_apply]
 
 /-- A bijection `φ : M.E ≃ N.E` is a *weak map* from `M` to `N` if the preimage of every
@@ -99,7 +105,7 @@ lemma Iso.isWeakMap (e : M.Iso N) : M.IsWeakMap N e.toEquiv := by
       exact ⟨c, hcE, hcI, congrArg Subtype.val ha'.symm⟩
     · rintro ⟨c, hcE, hcI, rfl⟩
       let u : M.E := e.toEquiv.symm ⟨c, hcE⟩
-      exact ⟨c, hcE, ⟨u.1, u.2, ⟨u.1, u.2, ⟨c, hcE, hcI, rfl⟩, rfl⟩,
+      exact ⟨c, hcE, ⟨u.val, u.property, ⟨u.val, u.property, ⟨c, hcE, hcI, rfl⟩, rfl⟩,
         e.toEquiv.apply_symm_apply ⟨c, hcE⟩⟩, rfl⟩
   rw [← himg] at hI
   exact (e.indep_image_iff (Subtype.coe_image_subset M.E _)).mp hI
@@ -303,7 +309,7 @@ theorem IsRankPreservingWeakMap.isColoop [RankFinite M] [RankFinite N] {φ : M.E
     simp only [mem_image, mem_ofPred_eq, mem_sdiff, mem_singleton_iff]
     constructor
     · rintro ⟨x, ⟨b, hne, rfl⟩, rfl⟩
-      refine ⟨(φ b).2, fun heq ↦ hne (φ.injective (Subtype.ext heq))⟩
+      refine ⟨(φ b).property, fun heq ↦ hne (φ.injective (Subtype.ext heq))⟩
     · rintro ⟨hy, hne⟩
       refine ⟨⟨y, hy⟩, ⟨φ.symm ⟨y, hy⟩, fun heq ↦ hne ?_, φ.apply_symm_apply ⟨y, hy⟩⟩, rfl⟩
       have hval := congrArg (fun z : M.E ↦ (φ z : β)) heq
@@ -333,10 +339,12 @@ theorem IsRankPreservingWeakMap.dual [M.Finite] [N.Finite] {φ : M.E ≃ N.E}
     have hN := N.rank_add_dual_rank
     omega
   let φ' : M✶.E ≃ N✶.E :=
-    { toFun := fun x ↦ ⟨(φ ⟨x.1, x.2⟩).1, (φ ⟨x.1, x.2⟩).2⟩
-      invFun := fun y ↦ ⟨(φ.symm ⟨y.1, y.2⟩).1, (φ.symm ⟨y.1, y.2⟩).2⟩
-      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val (φ.symm_apply_apply ⟨x.1, x.2⟩))
-      right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val (φ.apply_symm_apply ⟨y.1, y.2⟩)) }
+    { toFun := fun x ↦ ⟨(φ ⟨x.val, x.property⟩).val, (φ ⟨x.val, x.property⟩).property⟩
+      invFun := fun y ↦ ⟨(φ.symm ⟨y.val, y.property⟩).val, (φ.symm ⟨y.val, y.property⟩).property⟩
+      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val
+          (φ.symm_apply_apply ⟨x.val, x.property⟩))
+      right_inv := fun y ↦ Subtype.ext (congrArg Subtype.val
+          (φ.apply_symm_apply ⟨y.val, y.property⟩)) }
   change M✶.IsRankPreservingWeakMap N✶ φ'
   rw [isRankPreservingWeakMap_iff_forall_isBase]
   refine ⟨hdualRk, fun B hB ↦ ?_⟩
@@ -348,7 +356,7 @@ theorem IsRankPreservingWeakMap.dual [M.Finite] [N.Finite] {φ : M.E ≃ N.E}
     simp only [mem_image, mem_sdiff, mem_univ, true_and]
     constructor
     · rintro ⟨z, hznot, rfl⟩
-      refine ⟨z.2, fun ⟨w, hwB, hwz⟩ ↦ hznot ?_⟩
+      refine ⟨z.property, fun ⟨w, hwB, hwz⟩ ↦ hznot ?_⟩
       have hzw : z = w := Subtype.ext hwz.symm
       rwa [hzw]
     · rintro ⟨hy, hnot⟩
@@ -364,14 +372,14 @@ theorem IsRankPreservingWeakMap.dual [M.Finite] [N.Finite] {φ : M.E ≃ N.E}
   · rintro ⟨hx, hnot⟩
     let z : N.E := φ ⟨x, hx⟩
     refine ⟨φ.symm z, ⟨z, ⟨mem_univ _, fun hmem ↦ hnot ?_⟩, rfl⟩, ?_⟩
-    · refine ⟨(⟨(φ.symm z).1, (φ.symm z).2⟩ : M✶.E),
-        ⟨(⟨z.1, z.2⟩ : N✶.E), hmem, rfl⟩, ?_⟩
+    · refine ⟨(⟨(φ.symm z).val, (φ.symm z).property⟩ : M✶.E),
+        ⟨(⟨z.val, z.property⟩ : N✶.E), hmem, rfl⟩, ?_⟩
       exact congrArg Subtype.val (φ.symm_apply_apply ⟨x, hx⟩)
     · exact congrArg Subtype.val (φ.symm_apply_apply ⟨x, hx⟩)
   · rintro ⟨a, ⟨z, hznot, rfl⟩, rfl⟩
-    refine ⟨(φ.symm z).2, fun ⟨y, ⟨w, hwB, hwy⟩, hyx⟩ ↦ hznot.2 ?_⟩
-    have hwy' : (φ.symm ⟨w.1, w.2⟩).1 = y.1 := congrArg Subtype.val hwy
-    have hzw : z = ⟨w.1, w.2⟩ := φ.symm.injective (Subtype.ext (hyx.symm.trans hwy'.symm))
+    refine ⟨(φ.symm z).property, fun ⟨y, ⟨w, hwB, hwy⟩, hyx⟩ ↦ hznot.2 ?_⟩
+    have hwy' : (φ.symm ⟨w.val, w.property⟩).val = y.val := congrArg Subtype.val hwy
+    have hzw : z = ⟨w.val, w.property⟩ := φ.symm.injective (Subtype.ext (hyx.symm.trans hwy'.symm))
     rwa [hzw]
 
 /-- Single-element deletion preserves rank-preserving weak maps when the deleted image element is
@@ -380,7 +388,7 @@ theorem IsRankPreservingWeakMap.deleteElem [RankFinite M] [RankFinite N] {φ : M
     (hφ : M.IsRankPreservingWeakMap N φ) {e : α} (he : e ∈ M.E)
     (hnc : ¬ N.IsColoop (φ ⟨e, he⟩ : β)) :
     ∃ ψ : (M ＼ {e}).E ≃ (N ＼ {(φ ⟨e, he⟩ : β)}).E,
-      (∀ x : (M ＼ {e}).E, (ψ x : β) = (φ ⟨x.1, x.2.1⟩ : β)) ∧
+      (∀ x : (M ＼ {e}).E, (ψ x : β) = (φ ⟨x.val, x.property.1⟩ : β)) ∧
         (M ＼ {e}).IsRankPreservingWeakMap (N ＼ {(φ ⟨e, he⟩ : β)}) ψ := by
   have henc : ¬ M.IsColoop e := fun hc ↦ hnc (hφ.isColoop he hc)
   let f : β := (φ ⟨e, he⟩ : β)
@@ -389,7 +397,7 @@ theorem IsRankPreservingWeakMap.deleteElem [RankFinite M] [RankFinite N] {φ : M
   rw [isRankPreservingWeakMap_iff_rank_eq]
   refine ⟨fun I hI ↦ ?_, ?_⟩
   · rw [delete_indep_iff] at hI ⊢
-    let I' : Set N.E := (fun y : (N ＼ {f}).E ↦ (⟨y.1, y.2.1⟩ : N.E)) '' I
+    let I' : Set N.E := (fun y : (N ＼ {f}).E ↦ (⟨y.val, y.property.1⟩ : N.E)) '' I
     have hI' : N.Indep ((↑) '' I') := by
       convert hI.1 using 1
       ext y
@@ -398,26 +406,27 @@ theorem IsRankPreservingWeakMap.deleteElem [RankFinite M] [RankFinite N] {φ : M
       · rintro ⟨a, ⟨w, hwI, rfl⟩, rfl⟩
         exact ⟨w, hwI, rfl⟩
       · rintro ⟨w, hwI, rfl⟩
-        exact ⟨⟨w.1, w.2.1⟩, ⟨w, hwI, rfl⟩, rfl⟩
+        exact ⟨⟨w.val, w.property.1⟩, ⟨w, hwI, rfl⟩, rfl⟩
     have hM := hφ.1 I' hI'
     have himg : ((↑) '' (ψ.symm '' I) : Set α) = (↑) '' (φ.symm '' I') := by
       ext x
       simp only [mem_image, I', ψ, sdiffSingletonEquiv]
       constructor
       · rintro ⟨a, ⟨w, hwI, rfl⟩, rfl⟩
-        exact ⟨φ.symm ⟨w.1, w.2.1⟩, ⟨⟨w.1, w.2.1⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨φ.symm ⟨w.val, w.property.1⟩, ⟨⟨w.val, w.property.1⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨a, ⟨u, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
-        have hne : (φ.symm ⟨w.1, w.2.1⟩).1 ≠ e := fun hxe ↦ by
-          have h1 : (⟨w.1, w.2.1⟩ : N.E) = φ ⟨e, he⟩ :=
+        have hne : (φ.symm ⟨w.val, w.property.1⟩).val ≠ e := fun hxe ↦ by
+          have h1 : (⟨w.val, w.property.1⟩ : N.E) = φ ⟨e, he⟩ :=
             φ.symm.injective (Subtype.ext (hxe.trans
               (congrArg Subtype.val (φ.symm_apply_apply ⟨e, he⟩)).symm))
-          exact w.2.2 (congrArg Subtype.val h1)
-        exact ⟨⟨(φ.symm ⟨w.1, w.2.1⟩).1, (φ.symm ⟨w.1, w.2.1⟩).2, hne⟩, ⟨w, hwI, rfl⟩, rfl⟩
+          exact w.property.2 (congrArg Subtype.val h1)
+        exact ⟨⟨(φ.symm ⟨w.val, w.property.1⟩).val,
+            (φ.symm ⟨w.val, w.property.1⟩).property, hne⟩, ⟨w, hwI, rfl⟩, rfl⟩
     refine ⟨?_, ?_⟩
     · rwa [himg]
     · rw [disjoint_singleton_right]
       rintro ⟨_, ⟨w, _, rfl⟩, hye⟩
-      exact (ψ.symm w).2.2 hye
+      exact (ψ.symm w).property.2 hye
   · rw [deleteElem_rank_eq_of_not_isColoop henc, deleteElem_rank_eq_of_not_isColoop hnc]
     exact ((isRankPreservingWeakMap_iff_rank_eq φ).mp hφ).2
 
@@ -427,7 +436,7 @@ theorem IsRankPreservingWeakMap.contractElem [RankFinite M] [RankFinite N] {φ :
     (hφ : M.IsRankPreservingWeakMap N φ) {e : α} (he : e ∈ M.E)
     (hnl : ¬ N.IsLoop (φ ⟨e, he⟩ : β)) :
     ∃ ψ : (M ／ {e}).E ≃ (N ／ {(φ ⟨e, he⟩ : β)}).E,
-      (∀ x : (M ／ {e}).E, (ψ x : β) = (φ ⟨x.1, x.2.1⟩ : β)) ∧
+      (∀ x : (M ／ {e}).E, (ψ x : β) = (φ ⟨x.val, x.property.1⟩ : β)) ∧
         (M ／ {e}).IsRankPreservingWeakMap (N ／ {(φ ⟨e, he⟩ : β)}) ψ := by
   have henl : ¬ M.IsLoop e := fun hl ↦ hnl (hφ.isLoop he hl)
   let f : β := (φ ⟨e, he⟩ : β)
@@ -439,7 +448,8 @@ theorem IsRankPreservingWeakMap.contractElem [RankFinite M] [RankFinite N] {φ :
     have henl' : M.IsNonloop e := (M.not_isLoop_iff).mp henl
     rw [hfnl.contractElem_indep_iff] at hI
     rw [henl'.contractElem_indep_iff]
-    let I' : Set N.E := insert (φ ⟨e, he⟩) ((fun y : (N ／ {f}).E ↦ (⟨y.1, y.2.1⟩ : N.E)) '' I)
+    let I' : Set N.E :=
+        insert (φ ⟨e, he⟩) ((fun y : (N ／ {f}).E ↦ (⟨y.val, y.property.1⟩ : N.E)) '' I)
     have hI' : N.Indep ((↑) '' I') := by
       convert hI.2 using 1
       ext y
@@ -450,7 +460,7 @@ theorem IsRankPreservingWeakMap.contractElem [RankFinite M] [RankFinite N] {φ :
         · exact Or.inr ⟨w, hwI, rfl⟩
       · rintro (rfl | ⟨w, hwI, rfl⟩)
         · exact ⟨φ ⟨e, he⟩, Or.inl rfl, rfl⟩
-        · exact ⟨⟨w.1, w.2.1⟩, Or.inr ⟨w, hwI, rfl⟩, rfl⟩
+        · exact ⟨⟨w.val, w.property.1⟩, Or.inr ⟨w, hwI, rfl⟩, rfl⟩
     have hM := hφ.1 I' hI'
     have himg : insert e ((↑) '' (ψ.symm '' I) : Set α) = (↑) '' (φ.symm '' I') := by
       ext x
@@ -459,20 +469,22 @@ theorem IsRankPreservingWeakMap.contractElem [RankFinite M] [RankFinite N] {φ :
       · rintro (hxe | ⟨a, ⟨w, hwI, rfl⟩, rfl⟩)
         · exact ⟨φ.symm (φ ⟨e, he⟩), ⟨φ ⟨e, he⟩, Or.inl rfl, rfl⟩,
             (congrArg Subtype.val (φ.symm_apply_apply ⟨e, he⟩)).trans hxe.symm⟩
-        · exact ⟨φ.symm ⟨w.1, w.2.1⟩, ⟨⟨w.1, w.2.1⟩, Or.inr ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
+        · exact ⟨φ.symm ⟨w.val, w.property.1⟩, ⟨⟨w.val, w.property.1⟩, Or.inr ⟨w, hwI, rfl⟩, rfl⟩,
+            rfl⟩
       · rintro ⟨a, ⟨u, hcase, rfl⟩, rfl⟩
         rcases hcase with hyeq | ⟨w, hwI, rfl⟩
         · exact Or.inl (by rw [hyeq]; exact congrArg Subtype.val (φ.symm_apply_apply ⟨e, he⟩))
-        · have hne : (φ.symm ⟨w.1, w.2.1⟩).1 ≠ e := fun hxe ↦ by
-            have h1 : (⟨w.1, w.2.1⟩ : N.E) = φ ⟨e, he⟩ :=
+        · have hne : (φ.symm ⟨w.val, w.property.1⟩).val ≠ e := fun hxe ↦ by
+            have h1 : (⟨w.val, w.property.1⟩ : N.E) = φ ⟨e, he⟩ :=
               φ.symm.injective (Subtype.ext (hxe.trans
                 (congrArg Subtype.val (φ.symm_apply_apply ⟨e, he⟩)).symm))
-            exact w.2.2 (congrArg Subtype.val h1)
-          exact Or.inr ⟨⟨(φ.symm ⟨w.1, w.2.1⟩).1, (φ.symm ⟨w.1, w.2.1⟩).2, hne⟩,
+            exact w.property.2 (congrArg Subtype.val h1)
+          exact Or.inr ⟨⟨(φ.symm ⟨w.val, w.property.1⟩).val,
+              (φ.symm ⟨w.val, w.property.1⟩).property, hne⟩,
             ⟨w, hwI, rfl⟩, rfl⟩
     refine ⟨fun hemem ↦ ?_, ?_⟩
     · rcases hemem with ⟨_, ⟨w, _, rfl⟩, hye⟩
-      exact (ψ.symm w).2.2 hye
+      exact (ψ.symm w).property.2 hye
     · rwa [himg]
   · have hfnl : N.IsNonloop f := (N.not_isLoop_iff).mp hnl
     have henl' : M.IsNonloop e := (M.not_isLoop_iff).mp henl
@@ -631,8 +643,8 @@ theorem exists_hasRankPreservingWeakMap_not_isIso :
     ext x
     fin_cases x <;> simp
   let φ : M.E ≃ N.E :=
-    { toFun := fun x ↦ ⟨x.1, hNE ▸ mem_univ x.1⟩
-      invFun := fun y ↦ ⟨y.1, hME ▸ mem_univ y.1⟩
+    { toFun := fun x ↦ ⟨x.val, hNE ▸ mem_univ x.val⟩
+      invFun := fun y ↦ ⟨y.val, hME ▸ mem_univ y.val⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hMrk : M.rank = 1 := by rw [unif_rank_eq]; decide
@@ -689,7 +701,7 @@ theorem exists_hasRankPreservingWeakMap_not_isIso :
             e.toEquiv.apply_symm_apply _⟩, rfl⟩
       rw [← himg]
       exact (e.indep_image_iff (singleton_subset_iff.mpr
-        (e.toEquiv.symm ⟨1, hNE ▸ mem_univ 1⟩).2)).mpr hMind
+        (e.toEquiv.symm ⟨1, hNE ▸ mem_univ 1⟩).property)).mpr hMind
     exact hNnotInd hNind
 
 end WeakMap

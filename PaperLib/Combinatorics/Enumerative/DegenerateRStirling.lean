@@ -62,6 +62,12 @@ $\mathbb{Q}$-algebras.
 - `PaperLib.Real.hasSum_degenerateRStirlingSecond_div_factorial`,
   `PaperLib.Real.hasSum_degenerateRBellPoly`, `PaperLib.Real.tsum_degenerateRBellPoly`:
   convergent real exponential generating functions.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Probabilistic degenerate r-Stirling numbers of the second and
+  probabilistic degenerate r-Bell polynomials*, arXiv:2405.13323 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

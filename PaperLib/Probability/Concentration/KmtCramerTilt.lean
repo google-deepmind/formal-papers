@@ -598,7 +598,7 @@ theorem tilted_berry_esseen_le {ν : Measure ℝ} [IsProbabilityMeasure ν]
     have hbase : iIndepFun (fun (i : Fin m) (x : Fin m → ℝ) ↦ x i - μh) P :=
       (iIndepFun_pi (μ := fun _ : Fin m ↦ νh) (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).comp
         (fun _ ↦ fun z : ℝ ↦ z - μh) (fun _ ↦ by fun_prop)
-    let f : Finset.range m → Fin m := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let f : Finset.range m → Fin m := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     have hf_inj : Function.Injective f := fun a b hab ↦
       Subtype.ext (congrArg Fin.val hab)
     have hreidx : iIndepFun (fun (j : Finset.range m) (x : Fin m → ℝ) ↦ x (f j) - μh) P :=
@@ -606,7 +606,7 @@ theorem tilted_berry_esseen_le {ν : Measure ℝ} [IsProbabilityMeasure ν]
     have heq : (Finset.range m).restrict X =
         fun (j : Finset.range m) (x : Fin m → ℝ) ↦ x (f j) - μh := by
       ext j x
-      simp [Finset.restrict, X, f, Finset.mem_range.mp j.2]
+      simp [Finset.restrict, X, f, Finset.mem_range.mp j.property]
     rwa [heq]
   have hX_mean : ∀ j < m, ∫ x, X j x ∂P = 0 := fun j hj ↦ by
     have heq (x : Fin m → ℝ) : X j x = (fun z : ℝ ↦ z - μh) (x ⟨j, hj⟩) := by simp [X, hj]
@@ -665,7 +665,7 @@ theorem tilted_berry_esseen_le {ν : Measure ℝ} [IsProbabilityMeasure ν]
   have hsum_eq (x : Fin m → ℝ) :
       ∑ j ∈ Finset.range m, X j x = ∑ i : Fin m, (x i - μh) := by
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ X j x)]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [X, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [X, i.isLt]
   have hset_eq :
       {x : Fin m → ℝ | (Real.sqrt (∑ j ∈ Finset.range m, ∫ x', X j x' ^ 2 ∂P))⁻¹ *
           ∑ j ∈ Finset.range m, X j x ≤ y} =

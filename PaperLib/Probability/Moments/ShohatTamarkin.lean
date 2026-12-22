@@ -61,6 +61,11 @@ support representing measures:
   `MeasureTheory.isHankelPosDefOfOrder_sum_range_pow`, `MeasureTheory.oneZeroZeroOneSeq`,
   `MeasureTheory.not_isHamburgerMomentSeq_oneZeroZeroOneSeq`,
   `MeasureTheory.exists_det_pos_det_zero_and_not_isHamburgerMomentSeq`.
+
+## References
+
+* Héctor Pijeira-Cabrera, Laura Decalo-Salgado, Ignacio Pérez-Yzquierdo, *Hessenberg-Sobolev
+  Matrices and Favard type theorems*, arXiv:2206.05612 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

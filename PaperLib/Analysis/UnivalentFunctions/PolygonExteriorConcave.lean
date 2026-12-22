@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Domain
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.LogDeriv
 import Mathlib.Analysis.Complex.CauchyIntegral

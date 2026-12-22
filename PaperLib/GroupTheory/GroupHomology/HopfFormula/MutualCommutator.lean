@@ -74,9 +74,10 @@ instance instCommGroupHopfQuotient :
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective a
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
     rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq, Subgroup.mem_subgroupOf]
-    have hc : (((x * y)⁻¹ * (y * x) : ↥(R ⊓ commutator F)) : F) = ⁅(y.1 : F)⁻¹, (x.1 : F)⁻¹⁆ := by
+    have hc : (((x * y)⁻¹ * (y * x) : ↥(R ⊓ commutator F)) : F) =
+        ⁅(y.val : F)⁻¹, (x.val : F)⁻¹⁆ := by
       simp [commutatorElement_def, mul_assoc]
-    exact hc ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (R.inv_mem x.2.1)
+    exact hc ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (R.inv_mem x.property.1)
 
 /-- Canonical map `Additive (R ⧸ [F, R]) →+ Additive (Abelianization F)` induced by `R ≤ F`. -/
 def relatorQuotToAbelianization :
@@ -107,9 +108,9 @@ def hopfSubgroupAddEquivKer :
   let hHom : ↥(R ⊓ commutator F) →* ↥fMul.ker :=
     ((QuotientGroup.mk' (⁅(⊤ : Subgroup F), R⁆.subgroupOf R)).comp
       (Subgroup.inclusion inf_le_left)).codRestrict _ fun x ↦ by
-        change Multiplicative.ofAdd (Additive.ofMul (Group.Abelianization.of x.1)) = 1
+        change Multiplicative.ofAdd (Additive.ofMul (Group.Abelianization.of x.val)) = 1
         exact ofAdd_eq_one.2 <| ofMul_eq_zero.2 <| MonoidHom.mem_ker.1 <|
-          (Group.Abelianization.ker_of F).symm ▸ x.2.2
+          (Group.Abelianization.ker_of F).symm ▸ x.property.2
   have hker : hHom.ker = ⁅(⊤ : Subgroup F), R⁆.subgroupOf (R ⊓ commutator F) := by
     ext x; rw [MonoidHom.mem_ker, Subtype.ext_iff]
     exact QuotientGroup.eq_one_iff _
@@ -117,22 +118,23 @@ def hopfSubgroupAddEquivKer :
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective q
     have hr : (r : F) ∈ (Group.Abelianization.of (G := F)).ker :=
       MonoidHom.mem_ker.2 (ofMul_eq_zero.1 (ofAdd_eq_one.1 (MonoidHom.mem_ker.1 hq)))
-    rw [Group.Abelianization.ker_of] at hr; exact ⟨⟨r.1, r.2, hr⟩, rfl⟩
+    rw [Group.Abelianization.ker_of] at hr; exact ⟨⟨r.val, r.property, hr⟩, rfl⟩
   exact ((QuotientGroup.quotientMulEquivOfEq hker.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ hsurj)).toAdditive.trans
-    ⟨⟨fun y ↦ ⟨Additive.ofMul y.1, ofAdd_eq_one.1 (MonoidHom.mem_ker.1 y.2)⟩,
-      fun z ↦ ⟨Additive.toMul z.1, MonoidHom.mem_ker.2 (ofAdd_eq_one.2 z.2)⟩,
+    ⟨⟨fun y ↦ ⟨Additive.ofMul y.val, ofAdd_eq_one.1 (MonoidHom.mem_ker.1 y.property)⟩,
+      fun z ↦ ⟨Additive.toMul z.val, MonoidHom.mem_ker.2 (ofAdd_eq_one.2 z.property)⟩,
       fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩, fun _ _ ↦ by ext; rfl⟩
 
 @[simp, grind =] theorem coe_hopfSubgroupAddEquivKer_mk (x : ↥(R ⊓ commutator F)) :
     (hopfSubgroupAddEquivKer F R (Additive.ofMul (QuotientGroup.mk x)) :
         Additive (R ⧸ ⁅(⊤ : Subgroup F), R⁆.subgroupOf R)) =
-      Additive.ofMul (QuotientGroup.mk ⟨x.1, x.2.1⟩) := (rfl)
+      Additive.ofMul (QuotientGroup.mk ⟨x.val, x.property.1⟩) := (rfl)
 
 @[simp, grind =] theorem hopfSubgroupAddEquivKer_symm_mk (x : ↥(R ⊓ commutator F))
-    (hx : Additive.ofMul (QuotientGroup.mk (⟨x.1, x.2.1⟩ : R)) ∈
+    (hx : Additive.ofMul (QuotientGroup.mk (⟨x.val, x.property.1⟩ : R)) ∈
       (relatorQuotToAbelianization F R).ker) :
-    (hopfSubgroupAddEquivKer F R).symm ⟨Additive.ofMul (QuotientGroup.mk ⟨x.1, x.2.1⟩), hx⟩ =
+    (hopfSubgroupAddEquivKer F R).symm ⟨Additive.ofMul
+        (QuotientGroup.mk ⟨x.val, x.property.1⟩), hx⟩ =
       Additive.ofMul (QuotientGroup.mk x) := by apply (AddEquiv.symm_apply_eq _).2; ext; rfl
 end GeneralGroup
 section Functoriality
@@ -161,14 +163,15 @@ def hopfQuotientMapOfLeComap {R₁ : Subgroup F₁} {R₂ : Subgroup F₂}
   (QuotientGroup.lift (⁅(⊤ : Subgroup F₁), R₁⁆.subgroupOf (R₁ ⊓ commutator F₁))
     ((QuotientGroup.mk' (⁅(⊤ : Subgroup F₂), R₂⁆.subgroupOf (R₂ ⊓ commutator F₂))).comp
       ((ψt.domRestrict (R₁ ⊓ commutator F₁)).codRestrict (R₂ ⊓ commutator F₂) fun x ↦
-        map_inf_commutator_le_of_le_comap ψt hR x.1 x.2))
-    fun x hx ↦ (QuotientGroup.eq_one_iff _).2 (map_mutualCommutator_le_of_le_comap ψt hR x.1 hx)
+        map_inf_commutator_le_of_le_comap ψt hR x.val x.property))
+    fun x hx ↦ (QuotientGroup.eq_one_iff _).2 (map_mutualCommutator_le_of_le_comap ψt hR x.val hx)
     ).toAdditive
 
 @[simp, grind =] theorem hopfQuotientMapOfLeComap_mk {R₁ : Subgroup F₁} {R₂ : Subgroup F₂}
     (ψt : F₁ →* F₂) (hR : R₁ ≤ R₂.comap ψt) (x : ↥(R₁ ⊓ commutator F₁)) :
     hopfQuotientMapOfLeComap ψt hR (Additive.ofMul (QuotientGroup.mk x)) =
-      Additive.ofMul (QuotientGroup.mk ⟨ψt x.1, map_inf_commutator_le_of_le_comap ψt hR x.1 x.2⟩) :=
+      Additive.ofMul (QuotientGroup.mk ⟨ψt x.val, map_inf_commutator_le_of_le_comap ψt hR x.val
+          x.property⟩) :=
   (rfl)
 
 /-- **Functoriality of the Hopf Quotient** along a lift `ψ̃` with `p₂.comp ψ̃ = ψ.comp p₁`. -/
@@ -190,10 +193,10 @@ theorem hopfQuotientMap_def {p₁ : F₁ →* G₁} {p₂ : F₂ →* G₂} {ψ 
 @[simp, grind =] theorem hopfQuotientMap_mk {p₁ : F₁ →* G₁} {p₂ : F₂ →* G₂} {ψ : G₁ →* G₂}
     (ψt : F₁ →* F₂) (hcomm : p₂.comp ψt = ψ.comp p₁) (x : ↥(p₁.ker ⊓ commutator F₁)) :
     hopfQuotientMap ψt hcomm (Additive.ofMul (QuotientGroup.mk x)) =
-      Additive.ofMul (QuotientGroup.mk ⟨ψt x.1, map_inf_commutator_le_of_le_comap ψt
+      Additive.ofMul (QuotientGroup.mk ⟨ψt x.val, map_inf_commutator_le_of_le_comap ψt
         (fun y hy ↦ Subgroup.mem_comap.2 (MonoidHom.mem_ker.2
           ((DFunLike.congr_fun hcomm y).trans ((congrArg ψ hy).trans (map_one ψ)))))
-        x.1 x.2⟩) := (rfl)
+        x.val x.property⟩) := (rfl)
 end Functoriality
 section TrivialIntCoinvariants
 variable (F : Type) [Group F] (R : Subgroup F) [R.Normal]
@@ -241,7 +244,7 @@ private lemma h1ResToRel_conj (g : F) (z : (quotientHomologyRep (Rep.trivial ℤ
   have hval : (((normalConjHom R g r)⁻¹ * r : R) : F) = ⁅(r : F)⁻¹, g⁆⁻¹ := by
     simp [commutatorElement_def, mul_assoc]
   exact hval ▸ (⁅(⊤ : Subgroup F), R⁆).inv_mem (Subgroup.commutator_comm (⊤ : Subgroup F) R ▸
-    Subgroup.commutator_mem_commutator (R.inv_mem r.2) (Subgroup.mem_top g))
+    Subgroup.commutator_mem_commutator (R.inv_mem r.property) (Subgroup.mem_top g))
 
 private def relatorQuotToConjCoinvariants :
     Additive (R ⧸ ⁅(⊤ : Subgroup F), R⁆.subgroupOf R) →+
@@ -266,7 +269,8 @@ private def relatorQuotToConjCoinvariants :
     congr 1; ext y; simp only [Set.mem_image, Set.mem_ofPred_eq, Subgroup.mem_top, true_and]
     exact ⟨fun ⟨g, r, hr, h⟩ ↦ ⟨normalConjHom R g ⟨r, hr⟩ * ⟨r, hr⟩⁻¹, ⟨g, ⟨r, hr⟩, rfl⟩,
         by simpa [commutatorElement_def, mul_assoc] using h⟩,
-      fun ⟨_, ⟨g, r, rfl⟩, h⟩ ↦ ⟨g, r, r.2, by simpa [commutatorElement_def, mul_assoc] using h⟩⟩
+      fun ⟨_, ⟨g, r, rfl⟩, h⟩ ↦ ⟨g, r, r.property, by simpa [commutatorElement_def, mul_assoc]
+          using h⟩⟩
   have hle : ⁅(⊤ : Subgroup F), R⁆.subgroupOf R ≤ mulHom.ker := by
     rw [hgen, Subgroup.closure_le]; rintro _ ⟨g, r, rfl⟩
     rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]

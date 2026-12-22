@@ -45,6 +45,11 @@ autonomous hyperbolic equilibrium:
   `ODE.exists_periodicSol_in_open_of_isolatingBlock_homotopy`
 - `ODE.exists_periodicSol_planarHyperbolicSquare`, `ODE.isParamStrictIsolatingBlock_constOne_Ioo`,
   `ODE.not_exists_periodicSol_constOne_Ioo`
+
+## References
+
+* Ivan Polekhin, *The Spherical Kapitza-Whitney Pendulum*, arXiv:2105.11980 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,11 @@ concrete `Fin 2` non-vacuity witnesses:
   operator and perturbation bounds over finite index sets.
 - `NeuralNetwork.softmax_fin2_lipschitz_witness`,
   `NeuralNetwork.attentionHeadMatrix_perturbation_witness`: concrete `Fin 2` witnesses.
+
+## References
+
+* Lan V. Truong, *On Generalisation Error Bounds for Transformers*, arXiv:2410.11500 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ namespace NeuralNetwork
 section SoftmaxLipschitz
 
 private lemma sum_subtype_coe {ι : Type*} (s : Finset ι) (f : ι → ℝ) :
-    (∑ x : s, f x.1) = ∑ x ∈ s, f x := by
+    (∑ x : s, f x.val) = ∑ x ∈ s, f x := by
   rw [← Finset.sum_attach s f]
   rfl
 
@@ -121,7 +126,7 @@ private lemma hasDerivAt_softmax_segment {ι : Type*} {s : Finset ι} (hs : s.No
       ext u
       simp
     rwa [hsum_fn] at hsum1
-  have hZ_ne : (∑ j ∈ s, Real.exp (γ t j)) ≠ 0 := (Finset.sum_exp_pos hs (γ t)).ne'
+  have hZ_ne : (∑ j ∈ s, Real.exp (γ t j)) ≠ 0 := (Finset.sum_exp_pos s hs (γ t)).ne'
   have hdiv : HasDerivAt (fun u : ℝ ↦ Real.exp (γ u i) / ∑ j ∈ s, Real.exp (γ u j))
       (((Real.exp (γ t i) * (z i - z' i)) * (∑ j ∈ s, Real.exp (γ t j)) -
         Real.exp (γ t i) * (∑ j ∈ s, Real.exp (γ t j) * (z j - z' j))) /
@@ -199,7 +204,7 @@ theorem norm_toLp2_softmax_sub_le {ι : Type*} (s : Finset ι) (z z' : ι → �
       have hpi : HasDerivAt (fun u : ℝ ↦ fun i : s ↦ s.softmax (γ u) i)
           (fun i : s ↦ s.softmax (γ t) i *
             ((z i - z' i) - ∑ j ∈ s, s.softmax (γ t) j * (z j - z' j))) t :=
-        hasDerivAt_pi_fun fun i ↦ hasDerivAt_softmax_segment hs z z' i.1 t
+        hasDerivAt_pi_fun fun i ↦ hasDerivAt_softmax_segment hs z z' i.val t
       exact (e.hasFDerivAt.comp_hasDerivAt t hpi).hasDerivWithinAt
     have hbound : ∀ t ∈ Set.Ico (0 : ℝ) 1,
         ‖φ' t‖ ≤ ‖WithLp.toLp 2 (fun i : s ↦ z i - z' i)‖ := by
@@ -218,7 +223,7 @@ theorem norm_toLp2_softmax_sub_le {ι : Type*} (s : Finset ι) (z z' : ι → �
     rwa [hdiff] at hmv
   · rw [Finset.not_nonempty_iff_eq_empty] at hs
     subst hs
-    have hempty : IsEmpty (∅ : Finset ι) := ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩
+    have hempty : IsEmpty (∅ : Finset ι) := ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩
     have hzero : WithLp.toLp 2 (fun i : (∅ : Finset ι) ↦
         (∅ : Finset ι).softmax z i - (∅ : Finset ι).softmax z' i) = 0 :=
       Subsingleton.elim _ _
@@ -286,7 +291,7 @@ private lemma sum_abs_softmax_sub_le_two_mul_of_forall_le {ι : Type*} (s : Fins
       have hpi : HasDerivAt (fun u : ℝ ↦ fun i : s ↦ s.softmax (γ u) i)
           (fun i : s ↦ s.softmax (γ t) i *
             ((z i - z' i) - ∑ j ∈ s, s.softmax (γ t) j * (z j - z' j))) t :=
-        hasDerivAt_pi_fun fun i ↦ hasDerivAt_softmax_segment hs z z' i.1 t
+        hasDerivAt_pi_fun fun i ↦ hasDerivAt_softmax_segment hs z z' i.val t
       exact (e.hasFDerivAt.comp_hasDerivAt t hpi).hasDerivWithinAt
     have hbound : ∀ t ∈ Set.Ico (0 : ℝ) 1, ‖φ' t‖ ≤ 2 * M := by
       intro t _

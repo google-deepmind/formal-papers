@@ -28,6 +28,11 @@ witnesses over `ℝ`, `ℤ`, and `ZMod 2`.
   `pow_eq_smul_e₀_add_smul_e₁_add_smul_e₂_add_smul_e₃`, `mapRingHom`, `mapAlgHom`,
   `isUnit_int_iff`, `bihyperbolic_real_witness`, `bihyperbolic_int_witness`,
   `bihyperbolic_zmod_two_witness`.
+
+## References
+
+* Gamaliel Cerda-Morales, *On Generalized Bihyperbolic Third-order Jacobsthal Polynomials*,
+  arXiv:2404.05738 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +305,7 @@ def conj₁ : Bihyperbolic R ≃ₐ[R] Bihyperbolic R where
   right_inv _ := by ext <;> simp
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by ext <;> simp <;> ring
-  commutes' _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
 
 /-- Second principal bihyperbolic involution, negating `j₂` and `j₃`. -/
 def conj₂ : Bihyperbolic R ≃ₐ[R] Bihyperbolic R where
@@ -310,7 +315,7 @@ def conj₂ : Bihyperbolic R ≃ₐ[R] Bihyperbolic R where
   right_inv _ := by ext <;> simp
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by ext <;> simp <;> ring
-  commutes' _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
 
 /-- Third principal bihyperbolic involution `conj₃ = conj₁.trans conj₂`, negating `j₁` and `j₂`. -/
 def conj₃ : Bihyperbolic R ≃ₐ[R] Bihyperbolic R := conj₁.trans conj₂

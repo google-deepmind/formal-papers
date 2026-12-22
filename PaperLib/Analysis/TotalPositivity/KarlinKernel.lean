@@ -45,6 +45,12 @@ fundamental theorem of calculus.
   Stanford Univ. Press, 1968).
 * A. Khare (2020), *Critical exponents for total positivity, individual kernel encoders,
   and the Jain–Karlin–Schoenberg kernel*.
+
+## References
+
+* Projesh Nath Choudhury, *Characterizing total positivity: Single vector tests via linear
+  complementarity, sign non‐reversal and variation diminution*, arXiv:2103.05624 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,14 +350,14 @@ private lemma det_integral_rows_eq_iterIntervalIntegral {m : ℕ} (a b : Fin m �
     (Matrix.of fun i j ↦ ∫ t in a i..b i, f i t j).det =
       iterIntervalIntegral a b (fun t ↦ (Matrix.of fun i j ↦ f i (t i) j).det) := by
   let intRows (r : ℕ) (B : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ :=
-    Matrix.of fun i j ↦ if i.1 < r then ∫ t in a i..b i, f i t j else B i j
+    Matrix.of fun i j ↦ if i.val < r then ∫ t in a i..b i, f i t j else B i j
   let patchRows (r : ℕ) (B : Matrix (Fin m) (Fin m) ℝ) (t : Fin r → ℝ) :
       Matrix (Fin m) (Fin m) ℝ :=
-    Matrix.of fun i j ↦ if h : i.1 < r then f i (t ⟨i.1, h⟩) j else B i j
+    Matrix.of fun i j ↦ if h : i.val < r then f i (t ⟨i.val, h⟩) j else B i j
   have haux : ∀ (r : ℕ) (hr : r ≤ m) (B : Matrix (Fin m) (Fin m) ℝ),
       (intRows r B).det =
-        iterIntervalIntegral (fun i : Fin r ↦ a ⟨i.1, by omega⟩)
-          (fun i : Fin r ↦ b ⟨i.1, by omega⟩) (fun t ↦ (patchRows r B t).det) := by
+        iterIntervalIntegral (fun i : Fin r ↦ a ⟨i.val, by omega⟩)
+          (fun i : Fin r ↦ b ⟨i.val, by omega⟩) (fun t ↦ (patchRows r B t).det) := by
     intro r
     induction r with
     | zero =>
@@ -367,7 +373,7 @@ private lemma det_integral_rows_eq_iterIntervalIntegral {m : ℕ} (a b : Fin m �
         ext i j
         by_cases hi : i = i₀
         · subst hi; simp [intRows, i₀]
-        · have hval : i.1 ≠ r := fun h ↦ hi (Fin.ext (by simpa [i₀] using h))
+        · have hval : i.val ≠ r := fun h ↦ hi (Fin.ext (by simpa [i₀] using h))
           rw [updateRow_ne hi]; dsimp only [intRows, Matrix.of_apply]
           split_ifs <;> first | rfl | exact absurd (by omega) hval
       rw [hupd, det_updateRow_intervalIntegral (intRows r B) i₀ (a i₀) (b i₀) (f i₀) (hf i₀)]
@@ -381,9 +387,9 @@ private lemma det_integral_rows_eq_iterIntervalIntegral {m : ℕ} (a b : Fin m �
       rw [hupd2, ih (by omega) (B.updateRow i₀ (f i₀ t))]
       congr 1; ext s; congr 1; ext i col
       simp only [patchRows, Matrix.of_apply]
-      by_cases hlt : i.1 < r
-      · have hlt' : i.1 < r + 1 := by omega
-        have hcast : (⟨i.1, hlt'⟩ : Fin (r + 1)) = (⟨i.1, hlt⟩ : Fin r).castSucc := rfl
+      by_cases hlt : i.val < r
+      · have hlt' : i.val < r + 1 := by omega
+        have hcast : (⟨i.val, hlt'⟩ : Fin (r + 1)) = (⟨i.val, hlt⟩ : Fin r).castSucc := rfl
         rw [dite_eq_left hlt, dite_eq_left hlt']
         simp only [hcast, Fin.snoc_castSucc]
       · by_cases hi : i = i₀
@@ -391,14 +397,14 @@ private lemma det_integral_rows_eq_iterIntervalIntegral {m : ℕ} (a b : Fin m �
           have hlast : (⟨r, by omega⟩ : Fin (r + 1)) = Fin.last r := rfl
           simp only [i₀, lt_self_iff_false, ↓reduceDIte, updateRow_self]
           rw [dite_eq_left (Nat.lt_succ_self r)]; simp only [hlast, Fin.snoc_last]
-        · have hval : i.1 ≠ r := fun h ↦ hi (Fin.ext (by simpa [i₀] using h))
-          have hnlt' : ¬ i.1 < r + 1 := by omega
+        · have hval : i.val ≠ r := fun h ↦ hi (Fin.ext (by simpa [i₀] using h))
+          have hnlt' : ¬ i.val < r + 1 := by omega
           rw [dite_eq_right hlt, dite_eq_right hnlt', updateRow_ne hi]
   have hres := haux m le_rfl 0
   have hint : intRows m 0 = Matrix.of fun i j ↦ ∫ t in a i..b i, f i t j := by
-    ext i j; simp [intRows, i.2]
+    ext i j; simp [intRows, i.isLt]
   have hpatch (t : Fin m → ℝ) : patchRows m 0 t = Matrix.of fun i j ↦ f i (t i) j := by
-    ext i j; simp [patchRows, i.2]
+    ext i j; simp [patchRows, i.isLt]
   rw [hint] at hres; simpa [hpatch] using hres
 
 end IntegralHelpers
@@ -414,9 +420,9 @@ theorem det_rpowSubMatrix_eq_zero_of_nat {k r : ℕ} {α : ℝ} (x y : Fin k →
     (rpowSubMatrix α x y).det = 0 := by
   subst hα
   let B : Matrix (Fin k) (Fin (r + 1)) ℝ :=
-    Matrix.of fun i m ↦ (r.choose m.1 : ℝ) * (x i) ^ m.1
+    Matrix.of fun i m ↦ (r.choose m.val : ℝ) * (x i) ^ m.val
   let C : Matrix (Fin (r + 1)) (Fin k) ℝ :=
-    Matrix.of fun m j ↦ (-y j) ^ (r - m.1)
+    Matrix.of fun m j ↦ (-y j) ^ (r - m.val)
   have hmul : rpowSubMatrix (r : ℝ) x y = B * C := by
     ext i j
     simp only [rpowSubMatrix_apply, Real.rpow_natCast, Matrix.mul_apply, B, C, Matrix.of_apply]
@@ -425,8 +431,8 @@ theorem det_rpowSubMatrix_eq_zero_of_nat {k r : ℕ} {α : ℝ} (x y : Fin k →
   rw [hmul, ← submatrix_id_id (B * C), det_submatrix_mul_eq_sum_powersetCard]
   have hempty : IsEmpty {s : Finset (Fin (r + 1)) // s.card = k} :=
     ⟨fun s ↦ by
-      have hcard := s.1.card_le_univ
-      rw [Fintype.card_fin, s.2] at hcard
+      have hcard := s.val.card_le_univ
+      rw [Fintype.card_fin, s.property] at hcard
       omega⟩
   simp
 
@@ -764,23 +770,23 @@ theorem karlinOmegaMatrix_isTotallyPositiveOfOrder_pred_and_det_neg {n : ℕ} (h
       (det_rpowSubMatrix_neg_of_mem_Ioo hn hx hy hsep hlo hhi)
 
 private lemma nat_shift_strictMono (n : ℕ) :
-    StrictMono (fun i : Fin n ↦ (i.1 : ℝ) + (n : ℝ)) := fun _ _ hij ↦ by
+    StrictMono (fun i : Fin n ↦ (i.val : ℝ) + (n : ℝ)) := fun _ _ hij ↦ by
   linarith [show (_ : ℝ) < _ from Nat.cast_lt.mpr hij]
 
-private lemma nat_cast_strictMono (n : ℕ) : StrictMono (fun j : Fin n ↦ (j.1 : ℝ)) :=
+private lemma nat_cast_strictMono (n : ℕ) : StrictMono (fun j : Fin n ↦ (j.val : ℝ)) :=
   fun _ _ hij ↦ Nat.cast_lt.mpr hij
 
 private lemma nat_cast_lt_nat_shift (n : ℕ) (i j : Fin n) :
-    (j.1 : ℝ) < (i.1 : ℝ) + (n : ℝ) := by
-  have hj : (j.1 : ℝ) < (n : ℝ) := Nat.cast_lt.mpr j.2
-  have hi : (0 : ℝ) ≤ (i.1 : ℝ) := Nat.cast_nonneg i.1
+    (j.val : ℝ) < (i.val : ℝ) + (n : ℝ) := by
+  have hj : (j.val : ℝ) < (n : ℝ) := Nat.cast_lt.mpr j.isLt
+  have hi : (0 : ℝ) ≤ (i.val : ℝ) := Nat.cast_nonneg i.val
   linarith
 
 /-- For every `n ≥ 3`, there exists an `n × n` real matrix that is totally positive of order `n - 1`
 with strictly negative determinant. -/
 theorem exists_isTotallyPositiveOfOrder_pred_and_det_neg (n : ℕ) (hn : 3 ≤ n) :
     ∃ A : Matrix (Fin n) (Fin n) ℝ, A.IsTotallyPositiveOfOrder (n - 1) ∧ A.det < 0 :=
-  ⟨karlinOmegaMatrix ((n : ℝ) - 5 / 2) (fun i ↦ (i.1 : ℝ) + (n : ℝ)) (fun j ↦ (j.1 : ℝ)),
+  ⟨karlinOmegaMatrix ((n : ℝ) - 5 / 2) (fun i ↦ (i.val : ℝ) + (n : ℝ)) (fun j ↦ (j.val : ℝ)),
     karlinOmegaMatrix_isTotallyPositiveOfOrder_pred_and_det_neg hn (nat_shift_strictMono n)
       (nat_cast_strictMono n) (nat_cast_lt_nat_shift n) (by linarith) (by linarith)⟩
 
@@ -813,10 +819,10 @@ section Witnesses
 /-- Concrete `3 × 3` Karlin kernel witness at exponent `α = 1 / 2`: totally positive of order `2`
 with strictly negative determinant. -/
 theorem karlinOmegaMatrix_half_finThree_isTotallyPositiveOfOrder_two_and_det_neg :
-    (karlinOmegaMatrix (1 / 2) (fun i : Fin 3 ↦ (i.1 : ℝ) + 3)
-        (fun j : Fin 3 ↦ (j.1 : ℝ))).IsTotallyPositiveOfOrder 2 ∧
-      (karlinOmegaMatrix (1 / 2) (fun i : Fin 3 ↦ (i.1 : ℝ) + 3)
-        (fun j : Fin 3 ↦ (j.1 : ℝ))).det < 0 := by
+    (karlinOmegaMatrix (1 / 2) (fun i : Fin 3 ↦ (i.val : ℝ) + 3)
+        (fun j : Fin 3 ↦ (j.val : ℝ))).IsTotallyPositiveOfOrder 2 ∧
+      (karlinOmegaMatrix (1 / 2) (fun i : Fin 3 ↦ (i.val : ℝ) + 3)
+        (fun j : Fin 3 ↦ (j.val : ℝ))).det < 0 := by
   simpa using karlinOmegaMatrix_isTotallyPositiveOfOrder_pred_and_det_neg (n := 3) le_rfl
     (nat_shift_strictMono 3) (nat_cast_strictMono 3) (nat_cast_lt_nat_shift 3)
     (by norm_num) (by norm_num)
@@ -824,10 +830,10 @@ theorem karlinOmegaMatrix_half_finThree_isTotallyPositiveOfOrder_two_and_det_neg
 /-- Concrete `3 × 3` Karlin kernel witness at exponent `α = 3 / 2`: totally positive (hence totally
 positive of order `3`). -/
 theorem karlinOmegaMatrix_three_halves_finThree_isTotallyPositive :
-    (karlinOmegaMatrix (3 / 2) (fun i : Fin 3 ↦ (i.1 : ℝ) + 3)
-        (fun j : Fin 3 ↦ (j.1 : ℝ))).IsTotallyPositiveOfOrder 3 ∧
-      (karlinOmegaMatrix (3 / 2) (fun i : Fin 3 ↦ (i.1 : ℝ) + 3)
-        (fun j : Fin 3 ↦ (j.1 : ℝ))).IsTotallyPositive := by
+    (karlinOmegaMatrix (3 / 2) (fun i : Fin 3 ↦ (i.val : ℝ) + 3)
+        (fun j : Fin 3 ↦ (j.val : ℝ))).IsTotallyPositiveOfOrder 3 ∧
+      (karlinOmegaMatrix (3 / 2) (fun i : Fin 3 ↦ (i.val : ℝ) + 3)
+        (fun j : Fin 3 ↦ (j.val : ℝ))).IsTotallyPositive := by
   have hTP := isTotallyPositive_karlinOmegaMatrix_of_gt (k := 3) (α := 3 / 2)
     (nat_shift_strictMono 3) (nat_cast_strictMono 3) (nat_cast_lt_nat_shift 3)
     (Or.inr (Or.inr (by norm_num)))

@@ -12,6 +12,9 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.KrullDimension.Localization
+import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.Smooth.Jacobian
 import TauCeti.RingTheory.Smooth.Regular
 
@@ -207,7 +210,7 @@ theorem compEmb_notMem_range {M c : ℕ} (col : Fin c ↪ Fin M) (s : Fin (M - c
   have hcard : Fintype.card {j : Fin M // j ∉ Set.range col} = M - c := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Set.card_range_of_injective col.injective,
       Fintype.card_fin]
-  exact ((Fintype.equivFinOfCardEq hcard).symm s).2
+  exact ((Fintype.equivFinOfCardEq hcard).symm s).property
 
 theorem compEmb_ne {M c : ℕ} (col : Fin c ↪ Fin M) (s : Fin (M - c)) (a : Fin c) :
     compEmb col s ≠ col a :=
@@ -287,20 +290,8 @@ theorem jacobianMinor_snoc_extendEmb {M c : ℕ} (fs : Fin c → MvPolynomial (F
 
 /-- Partial differentiation does not increase total degree. -/
 theorem totalDegree_pderiv_le {M : ℕ} (j : Fin M) (f : MvPolynomial (Fin M) k) :
-    (pderiv j f).totalDegree ≤ f.totalDegree := by
-  rw [totalDegree]
-  refine Finset.sup_le fun s hs => ?_
-  have hne : (pderiv j f).coeff s ≠ 0 := mem_support_iff.mp hs
-  rw [coeff_pderiv] at hne
-  have hsupp : s + Finsupp.single j 1 ∈ f.support := by
-    rw [mem_support_iff]
-    intro h0
-    rw [h0, zero_mul] at hne
-    exact hne rfl
-  have hle := le_totalDegree hsupp
-  rw [Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl),
-    Finsupp.sum_single_index rfl] at hle
-  omega
+    (pderiv j f).totalDegree ≤ f.totalDegree :=
+  (MvPolynomial.totalDegree_pderiv_le j f).trans (Nat.sub_le _ _)
 
 /-- Total-degree bound for the determinant of a polynomial matrix. -/
 theorem totalDegree_det_le {M n : ℕ}
@@ -332,11 +323,11 @@ theorem totalDegree_jacobianMinor_snoc_le {M c : ℕ}
     · change (pderiv (col i) (Fin.snoc (α := fun _ => MvPolynomial (Fin M) k) fs g
         (Fin.last c))).totalDegree ≤ B (Fin.last c)
       rw [Fin.snoc_last, show B (Fin.last c) = g.totalDegree from Fin.snoc_last _ _]
-      exact totalDegree_pderiv_le (col i) g
+      exact (MvPolynomial.totalDegree_pderiv_le (col i) g).trans (Nat.sub_le _ _)
     · change (pderiv (col i) (Fin.snoc (α := fun _ => MvPolynomial (Fin M) k) fs g
         j'.castSucc)).totalDegree ≤ B j'.castSucc
       rw [Fin.snoc_castSucc, show B j'.castSucc = (fs j').totalDegree from Fin.snoc_castSucc _ _ _]
-      exact totalDegree_pderiv_le (col i) (fs j')
+      exact (MvPolynomial.totalDegree_pderiv_le (col i) (fs j')).trans (Nat.sub_le _ _)
   have h := totalDegree_det_le A B hB
   have hsum : ∑ j : Fin (c + 1), B j = (∑ j : Fin c, (fs j).totalDegree) + g.totalDegree := by
     rw [Fin.sum_univ_castSucc]
@@ -355,31 +346,27 @@ section DehomogAndCharP
 polynomials of total degree `≤ d` in `M` variables, induced by dehomogenization at coordinate `r`.
 -/
 noncomputable def dehomogenizeEquivDegreeLE (M : ℕ) (r : Fin (M + 1)) (d : ℕ) :
-    homogeneousSubmodule (Fin (M + 1)) k d ≃ₗ[k] degreeLE M k d := by
-  let f : homogeneousSubmodule (Fin (M + 1)) k d →ₗ[k] degreeLE M k d :=
+    homogeneousSubmodule (Fin (M + 1)) k d ≃ₗ[k] restrictTotalDegree (Fin M) k d := by
+  let f : homogeneousSubmodule (Fin (M + 1)) k d →ₗ[k] restrictTotalDegree (Fin M) k d :=
     ((TauCeti.dehomogenize (R := k) r).toLinearMap.domRestrict _).codRestrict _ fun p =>
-      (mem_degreeLE_iff _).mpr
-        ((TauCeti.totalDegree_dehomogenize_le r p.1).trans p.2.totalDegree_le)
+      (mem_restrictTotalDegree (Fin M) d _).mpr
+        ((TauCeti.totalDegree_dehomogenize_le r p.val).trans p.property.totalDegree_le)
   have hbij : Function.Bijective f := by
     constructor
     · intro p q h
       apply Subtype.ext
-      exact TauCeti.dehomogenize_injOn r d p.2 q.2 (congrArg Subtype.val h)
+      exact TauCeti.dehomogenize_injOn r d p.property q.property (congrArg Subtype.val h)
     · rintro ⟨g, hg⟩
-      obtain ⟨p, hp, hdehom⟩ :=
-        TauCeti.exists_isHomogeneous_dehomogenize_eq r ((mem_degreeLE_iff g).mp hg)
+      obtain ⟨p, hp, hdehom⟩ := TauCeti.exists_isHomogeneous_dehomogenize_eq r
+        ((mem_restrictTotalDegree (Fin M) d g).mp hg)
       exact ⟨⟨p, hp⟩, Subtype.ext hdehom⟩
   exact LinearEquiv.ofBijective f hbij
 
 @[simp]
 theorem dehomogenizeEquivDegreeLE_apply {M : ℕ} (r : Fin (M + 1)) (d : ℕ)
     (p : homogeneousSubmodule (Fin (M + 1)) k d) :
-    (dehomogenizeEquivDegreeLE (k := k) M r d p).1 = TauCeti.dehomogenize r p.1 :=
+    (dehomogenizeEquivDegreeLE (k := k) M r d p).val = TauCeti.dehomogenize r p.val :=
   (rfl)
-
-private theorem finite_homogeneousSubmodule (M d : ℕ) :
-    Module.Finite k (homogeneousSubmodule (Fin M) k d) :=
-  Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (R := k) (σ := Fin M) d)
 
 private theorem pderiv_pow_char {M p : ℕ} [CharP k p] (j : Fin M) (f : MvPolynomial (Fin M) k) :
     pderiv j (f ^ p) = 0 := by
@@ -646,55 +633,14 @@ theorem ringKrullDim_localization_quot_le {M t : ℕ}
     ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin t =>
         algebraMap (MvPolynomial (Fin M) k) (Localization.Away u) (g i))) ≤
       ringKrullDim (MvPolynomial (Fin M) k ⧸ Ideal.span (Set.range g)) := by
-  let R := MvPolynomial (Fin M) k
-  let L := Localization.Away u
-  let IR := Ideal.span (Set.range g)
-  let IL := Ideal.span (Set.range fun i : Fin t => algebraMap R L (g i))
-  let ψ : R ⧸ IR →+* L ⧸ IL :=
-    Ideal.Quotient.lift IR ((Ideal.Quotient.mk IL).comp (algebraMap R L)) fun f hf => by
-      change Ideal.Quotient.mk IL (algebraMap R L f) = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem]
-      have hle : IR.map (algebraMap R L) ≤ IL := by
-        rw [Ideal.map_span, Ideal.span_le]
-        rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-        exact Ideal.subset_span ⟨i, rfl⟩
-      exact hle (Ideal.mem_map_of_mem _ hf)
-  have hψ_inj : Function.Injective (PrimeSpectrum.comap ψ) := by
-    intro P₁ P₂ heq
-    have hcomap : P₁.asIdeal.comap ψ = P₂.asIdeal.comap ψ :=
-      congrArg PrimeSpectrum.asIdeal heq
-    have hu_unit : IsUnit (ψ (Ideal.Quotient.mk IR u)) :=
-      (IsLocalization.Away.algebraMap_isUnit (S := L) u).map (Ideal.Quotient.mk IL)
-    have hmem_iff : ∀ (J : Ideal (L ⧸ IL)) (z : L ⧸ IL),
-        z ∈ J ↔ ∃ (p : R) (n : ℕ), z * ψ (Ideal.Quotient.mk IR u) ^ n =
-          ψ (Ideal.Quotient.mk IR p) ∧ Ideal.Quotient.mk IR p ∈ J.comap ψ := by
-      intro J z
-      constructor
-      · intro hz
-        obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
-        obtain ⟨⟨p, m⟩, hy⟩ := IsLocalization.mk'_surjective (.powers u) y
-        obtain ⟨n, hn⟩ := m.2
-        have hspec : y * algebraMap R L (u ^ n) = algebraMap R L p := by
-          change u ^ n = m.1 at hn
-          rw [← hy, mul_comm, hn]
-          exact IsLocalization.mk'_spec' L p m
-        have h1 := congrArg (Ideal.Quotient.mk IL) hspec
-        have h2 : Ideal.Quotient.mk IL y * ψ (Ideal.Quotient.mk IR u) ^ n =
-            ψ (Ideal.Quotient.mk IR p) := by
-          simpa only [ψ, Ideal.Quotient.lift_mk, RingHom.comp_apply, map_mul, map_pow] using h1
-        exact ⟨p, n, h2, by rw [Ideal.mem_comap, ← h2]; exact J.mul_mem_right _ hz⟩
-      · rintro ⟨p, n, hmul, hp⟩
-        have hpJ : ψ (Ideal.Quotient.mk IR p) ∈ J := hp
-        rw [← hmul] at hpJ
-        obtain ⟨v, hv⟩ := (hu_unit.pow n).exists_right_inv
-        have h3 := J.mul_mem_right v hpJ
-        rwa [mul_assoc, hv, mul_one] at h3
-    apply PrimeSpectrum.ext
-    ext z
-    rw [hmem_iff P₁.asIdeal z, hmem_iff P₂.asIdeal z, hcomap]
-  exact Order.krullDim_le_of_strictMono _
-    ((show Monotone (PrimeSpectrum.comap ψ) from
-      fun _ _ h => Ideal.comap_mono h).strictMono_of_injective hψ_inj)
+  have hmap : (Ideal.span (Set.range g)).map
+      (algebraMap (MvPolynomial (Fin M) k) (Localization.Away u)) =
+      Ideal.span (Set.range fun i : Fin t =>
+        algebraMap (MvPolynomial (Fin M) k) (Localization.Away u) (g i)) := by
+    rw [Ideal.map_span, ← Set.range_comp]
+    rfl
+  rw [← hmap]
+  exact TauCeti.ringKrullDim_quotient_map_algebraMap_le (.powers u) (Ideal.span (Set.range g))
 
 /-- If a prime `Q` of `Localization.Away u ⧸ I` is not maximal, then the quotient of
 `k[Y]` by its pullback prime `P_Q` is not finite-dimensional over `k`. -/
@@ -731,9 +677,9 @@ theorem not_finite_quotient_of_not_isMaximal_localization {M : ℕ}
     obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective z
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective w
     obtain ⟨⟨p, m⟩, rfl⟩ := IsLocalization.mk'_surjective (.powers u) y
-    obtain ⟨n, hn⟩ := m.2
+    obtain ⟨n, hn⟩ := m.property
     have hspec : IsLocalization.mk' L p m * algebraMap R L (u ^ n) = algebraMap R L p := by
-      change u ^ n = m.1 at hn
+      change u ^ n = m.val at hn
       rw [mul_comm, hn]
       exact IsLocalization.mk'_spec' L p m
     have hu_ne : Ideal.Quotient.mk P u ≠ 0 := fun h =>
@@ -765,52 +711,51 @@ theorem card_homog_p_pow_mem_prime_mul_le [Finite k] {M p : ℕ} [CharP k p] [Fa
     (r : Fin (M + 1)) {deg K : ℕ} (hK : K ≤ deg)
     (P : Ideal (MvPolynomial (Fin M) k)) [hP : P.IsPrime]
     (hfin_ge : K + 1 ≤ Module.finrank k
-      ((degreeLE M k K).map (Ideal.Quotient.mkₐ k P).toLinearMap))
+      ((restrictTotalDegree (Fin M) k K).map (Ideal.Quotient.mkₐ k P).toLinearMap))
     (h₀ c_u : MvPolynomial (Fin M) k) (hc_u : c_u ∉ P) :
     Nat.card {v : homogeneousSubmodule (Fin (M + 1)) k deg //
-        h₀ + c_u * (TauCeti.dehomogenize r v.1) ^ p ∈ P} *
+        h₀ + c_u * (TauCeti.dehomogenize r v.val) ^ p ∈ P} *
       Nat.card k ^ (K + 1) ≤
       Nat.card (homogeneousSubmodule (Fin (M + 1)) k deg) := by
   let R := MvPolynomial (Fin M) k
   let A := R ⧸ P
   have _ : IsDomain A := Ideal.Quotient.isDomain P
   have _ : CharP A p := charP_of_injective_algebraMap (algebraMap k A).injective p
-  have _ : Module.Finite k (homogeneousSubmodule (Fin (M + 1)) k deg) :=
-    finite_homogeneousSubmodule (M + 1) deg
   have _ : Finite (homogeneousSubmodule (Fin (M + 1)) k deg) := Module.finite_of_finite k
   let φ : homogeneousSubmodule (Fin (M + 1)) k deg →+ A :=
-    { toFun := fun v => Ideal.Quotient.mk P (c_u * (TauCeti.dehomogenize r v.1) ^ p)
+    { toFun := fun v => Ideal.Quotient.mk P (c_u * (TauCeti.dehomogenize r v.val) ^ p)
       map_zero' := by simp [zero_pow (Nat.Prime.ne_zero Fact.out)]
       map_add' := fun a b => by simp [add_pow_char, mul_add] }
   let T1 := {v : homogeneousSubmodule (Fin (M + 1)) k deg //
-      h₀ + c_u * (TauCeti.dehomogenize r v.1) ^ p ∈ P}
+      h₀ + c_u * (TauCeti.dehomogenize r v.val) ^ p ∈ P}
   let T2 := {v : homogeneousSubmodule (Fin (M + 1)) k deg // φ v = -(Ideal.Quotient.mk P h₀)}
   let emb : T1 → T2 := fun v =>
-    ⟨v.1, by
-      have h0 := Ideal.Quotient.eq_zero_iff_mem.mpr v.2
+    ⟨v.val, by
+      have h0 := Ideal.Quotient.eq_zero_iff_mem.mpr v.property
       rw [map_add] at h0
       exact eq_neg_of_add_eq_zero_right h0⟩
   have hsub_inj : Function.Injective emb := fun _ _ h =>
-    Subtype.ext (congrArg (fun x : T2 => x.1) h)
-  let S := (degreeLE M k K).map (Ideal.Quotient.mkₐ k P).toLinearMap
-  have _ : Module.Finite k (degreeLE M k K) := finite_degreeLE M K
+    Subtype.ext (congrArg (fun x : T2 => x.val) h)
+  let S := (restrictTotalDegree (Fin M) k K).map (Ideal.Quotient.mkₐ k P).toLinearMap
   have _ : Module.Finite k S := Module.Finite.map _ _
   have _ : Finite S := Module.finite_of_finite k
   have _ : Finite φ.range := Set.finite_coe_iff.mpr (Set.finite_range φ)
   let ι : S → φ.range := fun y =>
-    ⟨Ideal.Quotient.mk P c_u * y.1 ^ p, by
-      obtain ⟨g, hg, hgy⟩ := Submodule.mem_map.mp y.2
-      let v := (dehomogenizeEquivDegreeLE (k := k) M r deg).symm ⟨g, degreeLE_mono hK hg⟩
+    ⟨Ideal.Quotient.mk P c_u * y.val ^ p, by
+      obtain ⟨g, hg, hgy⟩ := Submodule.mem_map.mp y.property
+      let v := (dehomogenizeEquivDegreeLE (k := k) M r deg).symm
+        ⟨g, restrictTotalDegree_mono (Fin M) k hK hg⟩
       refine ⟨v, ?_⟩
-      have hv : TauCeti.dehomogenize r v.1 = g := by
+      have hv : TauCeti.dehomogenize r v.val = g := by
         rw [← dehomogenizeEquivDegreeLE_apply r deg v]
         exact congrArg Subtype.val
-          ((dehomogenizeEquivDegreeLE (k := k) M r deg).apply_symm_apply ⟨g, degreeLE_mono hK hg⟩)
-      change Ideal.Quotient.mk P (c_u * (TauCeti.dehomogenize r v.1) ^ p) = _
+          ((dehomogenizeEquivDegreeLE (k := k) M r deg).apply_symm_apply
+            ⟨g, restrictTotalDegree_mono (Fin M) k hK hg⟩)
+      change Ideal.Quotient.mk P (c_u * (TauCeti.dehomogenize r v.val) ^ p) = _
       rw [hv, map_mul, map_pow]
       exact congrArg (fun t => Ideal.Quotient.mk P c_u * t ^ p) hgy⟩
   have hι_inj : Function.Injective ι := fun x y h => by
-    have hval : Ideal.Quotient.mk P c_u * x.1 ^ p = Ideal.Quotient.mk P c_u * y.1 ^ p :=
+    have hval : Ideal.Quotient.mk P c_u * x.val ^ p = Ideal.Quotient.mk P c_u * y.val ^ p :=
       congrArg Subtype.val h
     have hc_ne : Ideal.Quotient.mk P c_u ≠ 0 := fun h0 =>
       hc_u (Ideal.Quotient.eq_zero_iff_mem.mp h0)

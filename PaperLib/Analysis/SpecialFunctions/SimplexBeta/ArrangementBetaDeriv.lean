@@ -42,6 +42,11 @@ is independent of the strictly increasing configuration $z$.
 * `Real.det_arrangementBetaEntry_div_pairProd_eq_of_update`,
   `Real.det_arrangementBetaEntry_div_pairProd_eq`: independence of the normalized Beta determinant
   from the strictly increasing configuration $z$ for $a_k > 2$.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,16 +58,16 @@ namespace Real
 /-! ### 1. Local Coordinate Neighborhoods and Interior Beta Differentiation -/
 
 private noncomputable def nbhdLo {n : ℕ} (z : Fin n → ℝ) (i : Fin n) : ℝ :=
-  if h : 0 < i.1 then (z ⟨i.1 - 1, by omega⟩ + z i) / 2 else z i - 1
+  if h : 0 < i.val then (z ⟨i.val - 1, by omega⟩ + z i) / 2 else z i - 1
 
 private noncomputable def nbhdHi {n : ℕ} (z : Fin n → ℝ) (i : Fin n) : ℝ :=
-  if h : i.1 + 1 < n then (z i + z ⟨i.1 + 1, by omega⟩) / 2 else z i + 1
+  if h : i.val + 1 < n then (z i + z ⟨i.val + 1, by omega⟩) / 2 else z i + 1
 
 private lemma nbhdLo_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i : Fin n) :
     nbhdLo z i < z i := by
   dsimp only [nbhdLo]
   split_ifs with h
-  · have hlt : z ⟨i.1 - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
+  · have hlt : z ⟨i.val - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
     linarith
   · linarith
 
@@ -70,7 +75,7 @@ private lemma lt_nbhdHi {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i : F
     z i < nbhdHi z i := by
   dsimp only [nbhdHi]
   split_ifs with h
-  · have hlt : z i < z ⟨i.1 + 1, by omega⟩ := hz (by simp [Fin.lt_def])
+  · have hlt : z i < z ⟨i.val + 1, by omega⟩ := hz (by simp [Fin.lt_def])
     linarith
   · linarith
 
@@ -80,22 +85,22 @@ private lemma mem_Ioo_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i 
 
 private lemma nbhdLo_gt_of_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) {i k : Fin n}
     (hki : k < i) : z k < nbhdLo z i := by
-  have h0 : 0 < i.1 := by have := Fin.lt_def.mp hki; omega
-  have hkle : k ≤ ⟨i.1 - 1, by omega⟩ := by
+  have h0 : 0 < i.val := by have := Fin.lt_def.mp hki; omega
+  have hkle : k ≤ ⟨i.val - 1, by omega⟩ := by
     simp only [Fin.le_def]; have := Fin.lt_def.mp hki; omega
-  have hzk : z k ≤ z ⟨i.1 - 1, by omega⟩ := hz.monotone hkle
-  have hlt : z ⟨i.1 - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
+  have hzk : z k ≤ z ⟨i.val - 1, by omega⟩ := hz.monotone hkle
+  have hlt : z ⟨i.val - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
   dsimp only [nbhdLo]
   split_ifs
   linarith
 
 private lemma nbhdHi_lt_of_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) {i k : Fin n}
     (hik : i < k) : nbhdHi z i < z k := by
-  have hn : i.1 + 1 < n := by have := Fin.lt_def.mp hik; omega
-  have hlek : ⟨i.1 + 1, by omega⟩ ≤ k := by
+  have hn : i.val + 1 < n := by have := Fin.lt_def.mp hik; omega
+  have hlek : ⟨i.val + 1, by omega⟩ ≤ k := by
     simp only [Fin.le_def]; have := Fin.lt_def.mp hik; omega
-  have hzk : z ⟨i.1 + 1, by omega⟩ ≤ z k := hz.monotone hlek
-  have hlt : z i < z ⟨i.1 + 1, by omega⟩ := hz (by simp [Fin.lt_def])
+  have hzk : z ⟨i.val + 1, by omega⟩ ≤ z k := hz.monotone hlek
+  have hlt : z i < z ⟨i.val + 1, by omega⟩ := hz (by simp [Fin.lt_def])
   dsimp only [nbhdHi]
   split_ifs
   linarith
@@ -197,12 +202,12 @@ private lemma mul_masterDivWithout_eq {n : ℕ} (z : Fin n → ℝ) {a : Fin n �
 
 private lemma arrangementBetaEntry_hasDerivAt_interior {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) {i l : Fin n} (hil : i ≠ l)
-    (j : Fin (n - 1)) (hi₀ : i.1 ≠ j.1) (hi₁ : i.1 ≠ j.1 + 1) :
+    (j : Fin (n - 1)) (hi₀ : i.val ≠ j.val) (hi₁ : i.val ≠ j.val + 1) :
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z i x) a j l)
       ((a i * arrangementBetaEntry z a j l - a l * arrangementBetaEntry z a j i) /
         (z i - z l)) (z i) := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
   have hj₀₁ : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
   let lo : ℝ := nbhdLo z i
   let hi : ℝ := nbhdHi z i
@@ -215,8 +220,8 @@ private lemma arrangementBetaEntry_hasDerivAt_interior {n : ℕ} {z : Fin n → 
     · have hi_lt : x < t := lt_of_lt_of_le (hx.2.trans_lt (nbhdHi_lt_of_lt hz hlt)) ht.1
       linarith
     · have hj₁i : j₁ < i := Fin.lt_def.mpr <| by
-        have : j₀.1 < i.1 := hgt
-        have : i.1 ≠ j₁.1 := fun h ↦ hij₁ (Fin.ext h)
+        have : j₀.val < i.val := hgt
+        have : i.val ≠ j₁.val := fun h ↦ hij₁ (Fin.ext h)
         dsimp [j₀, j₁] at *; omega
       have ht_lt : t < x := lt_of_le_of_lt ht.2 ((nbhdLo_gt_of_lt hz hj₁i).trans_le hx.1)
       linarith
@@ -314,22 +319,22 @@ theorem arrangementBetaEntry_hasDerivAt_update_ne {n : ℕ} {z : Fin n → ℝ} 
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z i x) a j l)
       ((a i * arrangementBetaEntry z a j l - a l * arrangementBetaEntry z a j i) /
         (z i - z l)) (z i) := by
-  by_cases hi₀ : i.1 = j.1
-  · have hi_eq : i = ⟨j.1, by omega⟩ := Fin.ext hi₀
-    have hl₀ : l.1 ≠ j.1 := fun h ↦ hil (Fin.ext (h.trans hi₀.symm)).symm
-    by_cases hl₁ : l.1 = j.1 + 1
-    · have hl_eq : l = ⟨j.1 + 1, by omega⟩ := Fin.ext hl₁
+  by_cases hi₀ : i.val = j.val
+  · have hi_eq : i = ⟨j.val, by omega⟩ := Fin.ext hi₀
+    have hl₀ : l.val ≠ j.val := fun h ↦ hil (Fin.ext (h.trans hi₀.symm)).symm
+    by_cases hl₁ : l.val = j.val + 1
+    · have hl_eq : l = ⟨j.val + 1, by omega⟩ := Fin.ext hl₁
       have hres := arrangementBetaEntry_hasDerivAt_left_succ hz ha j
       dsimp only at hres
       rwa [← hi_eq, ← hl_eq] at hres
     · have hres := arrangementBetaEntry_hasDerivAt_left_other hz ha j hl₀ hl₁
       dsimp only at hres
       rwa [← hi_eq] at hres
-  · by_cases hi₁ : i.1 = j.1 + 1
-    · have hi_eq : i = ⟨j.1 + 1, by omega⟩ := Fin.ext hi₁
-      have hl₁ : l.1 ≠ j.1 + 1 := fun h ↦ hil (Fin.ext (h.trans hi₁.symm)).symm
-      by_cases hl₀ : l.1 = j.1
-      · have hl_eq : l = ⟨j.1, by omega⟩ := Fin.ext hl₀
+  · by_cases hi₁ : i.val = j.val + 1
+    · have hi_eq : i = ⟨j.val + 1, by omega⟩ := Fin.ext hi₁
+      have hl₁ : l.val ≠ j.val + 1 := fun h ↦ hil (Fin.ext (h.trans hi₁.symm)).symm
+      by_cases hl₀ : l.val = j.val
+      · have hl_eq : l = ⟨j.val, by omega⟩ := Fin.ext hl₀
         have hres := arrangementBetaEntry_hasDerivAt_right_pred hz ha j
         dsimp only at hres
         rwa [← hi_eq, ← hl_eq] at hres
@@ -433,10 +438,10 @@ theorem det_arrangementBetaEntry_hasDerivAt_update {n : ℕ} {z : Fin n → ℝ}
     {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (i : Fin n) :
     HasDerivAt
       (fun x : ℝ ↦ (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry (Function.update z i x) a j ⟨l.1, by omega⟩).det)
+        arrangementBetaEntry (Function.update z i x) a j ⟨l.val, by omega⟩).det)
       ((∑ k ∈ Finset.univ.erase i, (a i + a k) / (z i - z k)) *
         (Matrix.of fun j l : Fin (n - 1) ↦
-          arrangementBetaEntry z a j ⟨l.1, by omega⟩).det) (z i) := by
+          arrangementBetaEntry z a j ⟨l.val, by omega⟩).det) (z i) := by
   rcases n with _ | m
   · exact i.elim0
   · let A : ℝ → Matrix (Fin m) (Fin m) ℝ := fun x ↦
@@ -512,13 +517,13 @@ theorem det_arrangementBetaEntry_hasDerivAt_update {n : ℕ} {z : Fin n → ℝ}
         (fun _ _ _ _ h ↦ Fin.castSucc_injective m h)
         (fun k hk ↦ ?_) (fun _ _ ↦ rfl)
       have hk_ne : k ≠ Fin.last m := Finset.ne_of_mem_erase hk
-      exact ⟨⟨k.1, by have := k.2; have : k.1 ≠ m := fun e ↦ hk_ne (Fin.ext e); omega⟩,
+      exact ⟨⟨k.val, by have := k.isLt; have : k.val ≠ m := fun e ↦ hk_ne (Fin.ext e); omega⟩,
         Finset.mem_univ _, rfl⟩
-    · have hi_lt : i.1 < m := by
-        have := i.2
-        have : i.1 ≠ m := fun h ↦ hi_last (Fin.ext h)
+    · have hi_lt : i.val < m := by
+        have := i.isLt
+        have : i.val ≠ m := fun h ↦ hi_last (Fin.ext h)
         omega
-      let i₀ : Fin m := ⟨i.1, hi_lt⟩
+      let i₀ : Fin m := ⟨i.val, hi_lt⟩
       have hi₀_eq : i₀.castSucc = i := Fin.ext rfl
       have herase_split :
           Finset.univ.erase i =
@@ -531,9 +536,9 @@ theorem det_arrangementBetaEntry_hasDerivAt_update {n : ℕ} {z : Fin n → ℝ}
           by_cases hkl : k = Fin.last m
           · exact Or.inl hkl
           · right
-            have hk_lt : k.1 < m := by
-              have := k.2; have : k.1 ≠ m := fun e ↦ hkl (Fin.ext e); omega
-            refine ⟨⟨k.1, hk_lt⟩, fun e ↦ hk ?_, Fin.ext rfl⟩
+            have hk_lt : k.val < m := by
+              have := k.isLt; have : k.val ≠ m := fun e ↦ hkl (Fin.ext e); omega
+            refine ⟨⟨k.val, hk_lt⟩, fun e ↦ hk ?_, Fin.ext rfl⟩
             exact Fin.ext (by simpa [i₀] using congrArg Fin.val e)
         · rintro (rfl | ⟨c, hc, rfl⟩)
           · exact Ne.symm hi_last
@@ -740,27 +745,27 @@ theorem det_arrangementBetaEntry_div_pairProd_eq_of_update {n : ℕ} {z : Fin n 
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (i : Fin n) {x₀ x₁ : ℝ}
     (hx₀ : StrictMono (Function.update z i x₀)) (hx₁ : StrictMono (Function.update z i x₁)) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry (Function.update z i x₀) a j ⟨l.1, by omega⟩).det /
+        arrangementBetaEntry (Function.update z i x₀) a j ⟨l.val, by omega⟩).det /
         arrangementPairProd (Function.update z i x₀) a =
       (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry (Function.update z i x₁) a j ⟨l.1, by omega⟩).det /
+        arrangementBetaEntry (Function.update z i x₁) a j ⟨l.val, by omega⟩).det /
         arrangementPairProd (Function.update z i x₁) a := by
-  let lo : ℝ := if h : 0 < i.1 then z ⟨i.1 - 1, by omega⟩ else min x₀ x₁ - 1
-  let hi : ℝ := if h : i.1 + 1 < n then z ⟨i.1 + 1, by omega⟩ else max x₀ x₁ + 1
+  let lo : ℝ := if h : 0 < i.val then z ⟨i.val - 1, by omega⟩ else min x₀ x₁ - 1
+  let hi : ℝ := if h : i.val + 1 < n then z ⟨i.val + 1, by omega⟩ else max x₀ x₁ + 1
   have hmem_Ioo : ∀ {x : ℝ}, StrictMono (Function.update z i x) →
       min x₀ x₁ - 1 < x → x < max x₀ x₁ + 1 → x ∈ Set.Ioo lo hi := by
     intro x hzx hxmin hxmax
     constructor
     · dsimp only [lo]
       split_ifs with h0
-      · have hlt : (⟨i.1 - 1, by omega⟩ : Fin n) < i := by simp [Fin.lt_def]; omega
+      · have hlt : (⟨i.val - 1, by omega⟩ : Fin n) < i := by simp [Fin.lt_def]; omega
         have hstep := hzx hlt
         rw [Function.update_of_ne hlt.ne, Function.update_self] at hstep
         exact hstep
       · exact hxmin
     · dsimp only [hi]
       split_ifs with hn
-      · have hlt : i < (⟨i.1 + 1, by omega⟩ : Fin n) := by simp [Fin.lt_def]
+      · have hlt : i < (⟨i.val + 1, by omega⟩ : Fin n) := by simp [Fin.lt_def]
         have hstep := hzx hlt
         rw [Function.update_self, Function.update_of_ne hlt.ne'] at hstep
         exact hstep
@@ -774,10 +779,10 @@ theorem det_arrangementBetaEntry_div_pairProd_eq_of_update {n : ℕ} {z : Fin n 
     by_cases hc : c = i
     · subst hc
       rw [Function.update_self, Function.update_of_ne hcd.ne']
-      have hn : c.1 + 1 < n := by have := Fin.lt_def.mp hcd; omega
-      have hle : (⟨c.1 + 1, by omega⟩ : Fin n) ≤ d := by
+      have hn : c.val + 1 < n := by have := Fin.lt_def.mp hcd; omega
+      have hle : (⟨c.val + 1, by omega⟩ : Fin n) ≤ d := by
         simp only [Fin.le_def]; have := Fin.lt_def.mp hcd; omega
-      have hhi : hi = z ⟨c.1 + 1, by omega⟩ := by
+      have hhi : hi = z ⟨c.val + 1, by omega⟩ := by
         dsimp [hi]
         split_ifs
         rfl
@@ -785,10 +790,10 @@ theorem det_arrangementBetaEntry_div_pairProd_eq_of_update {n : ℕ} {z : Fin n 
     · by_cases hd : d = i
       · subst hd
         rw [Function.update_of_ne hc, Function.update_self]
-        have h0 : 0 < d.1 := by have := Fin.lt_def.mp hcd; omega
-        have hle : c ≤ ⟨d.1 - 1, by omega⟩ := by
+        have h0 : 0 < d.val := by have := Fin.lt_def.mp hcd; omega
+        have hle : c ≤ ⟨d.val - 1, by omega⟩ := by
           simp only [Fin.le_def]; have := Fin.lt_def.mp hcd; omega
-        have hlo : lo = z ⟨d.1 - 1, by omega⟩ := by
+        have hlo : lo = z ⟨d.val - 1, by omega⟩ := by
           dsimp [lo]
           split_ifs
           rfl
@@ -796,7 +801,7 @@ theorem det_arrangementBetaEntry_div_pairProd_eq_of_update {n : ℕ} {z : Fin n 
       · rw [Function.update_of_ne hc, Function.update_of_ne hd]
         exact hz hcd
   let num : ℝ → ℝ := fun x ↦ (Matrix.of fun j l : Fin (n - 1) ↦
-    arrangementBetaEntry (Function.update z i x) a j ⟨l.1, by omega⟩).det
+    arrangementBetaEntry (Function.update z i x) a j ⟨l.val, by omega⟩).det
   let den : ℝ → ℝ := fun x ↦ arrangementPairProd (Function.update z i x) a
   have hq_deriv : ∀ x ∈ Set.Ioo lo hi, HasDerivAt (fun t ↦ num t / den t) 0 x := by
     intro x hx
@@ -829,10 +834,10 @@ $\det(B^{\mathbb{R}}(z, a)) / \Pi(z, a) = \det(B^{\mathbb{R}}(w, a)) / \Pi(w, a)
 theorem det_arrangementBetaEntry_div_pairProd_eq {n : ℕ} {z w : Fin n → ℝ}
     (hz : StrictMono z) (hw : StrictMono w) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry z a j ⟨l.1, by omega⟩).det /
+        arrangementBetaEntry z a j ⟨l.val, by omega⟩).det /
         arrangementPairProd z a =
       (Matrix.of fun j l : Fin (n - 1) ↦
-        arrangementBetaEntry w a j ⟨l.1, by omega⟩).det /
+        arrangementBetaEntry w a j ⟨l.val, by omega⟩).det /
         arrangementPairProd w a := by
   rcases n with _ | m
   · have hzw : z = w := Subsingleton.elim z w
@@ -846,21 +851,21 @@ theorem det_arrangementBetaEntry_div_pairProd_eq {n : ℕ} {z w : Fin n → ℝ}
       linarith [show (j : ℝ) < (k : ℝ) from Nat.cast_lt.mpr (Fin.lt_def.mp hjk)]
     have hzu : ∀ k : Fin (m + 1), z k < u k := fun k ↦ by
       have hk : z k ≤ z (Fin.last m) := hz.monotone (Fin.le_last k)
-      have h0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k.1
+      have h0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k.val
       dsimp only [u, M]
       linarith [le_max_left (z (Fin.last m)) (w (Fin.last m))]
     have hwu : ∀ k : Fin (m + 1), w k < u k := fun k ↦ by
       have hk : w k ≤ w (Fin.last m) := hw.monotone (Fin.le_last k)
-      have h0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k.1
+      have h0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k.val
       dsimp only [u, M]
       linarith [le_max_right (z (Fin.last m)) (w (Fin.last m))]
     have h_up : ∀ v : Fin (m + 1) → ℝ, StrictMono v → (∀ k, v k < u k) →
-        (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry v a j ⟨l.1, by omega⟩).det /
+        (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry v a j ⟨l.val, by omega⟩).det /
             arrangementPairProd v a =
-          (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry u a j ⟨l.1, by omega⟩).det /
+          (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry u a j ⟨l.val, by omega⟩).det /
             arrangementPairProd u a := by
       intro v hv hvu
-      let blend : ℕ → Fin (m + 1) → ℝ := fun r k ↦ if k.1 < r then v k else u k
+      let blend : ℕ → Fin (m + 1) → ℝ := fun r k ↦ if k.val < r then v k else u k
       have hblend_mono : ∀ r : ℕ, StrictMono (blend r) := by
         intro r j k hjk
         dsimp only [blend]
@@ -871,9 +876,9 @@ theorem det_arrangementBetaEntry_div_pairProd_eq {n : ℕ} {z w : Fin n → ℝ}
         · exact hu hjk
       have hconst : ∀ r : ℕ, r ≤ m + 1 →
           (Matrix.of fun j l : Fin m ↦
-              arrangementBetaEntry (blend r) a j ⟨l.1, by omega⟩).det /
+              arrangementBetaEntry (blend r) a j ⟨l.val, by omega⟩).det /
               arrangementPairProd (blend r) a =
-            (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry u a j ⟨l.1, by omega⟩).det /
+            (Matrix.of fun j l : Fin m ↦ arrangementBetaEntry u a j ⟨l.val, by omega⟩).det /
               arrangementPairProd u a := by
         intro r hr
         induction r with
@@ -888,9 +893,9 @@ theorem det_arrangementBetaEntry_div_pairProd_eq {n : ℕ} {z w : Fin n → ℝ}
             by_cases hki : k = i
             · subst hki; simp [blend, i]
             · rw [Function.update_of_ne hki]
-              have hval : k.1 ≠ r := fun e ↦ hki (Fin.ext e)
+              have hval : k.val ≠ r := fun e ↦ hki (Fin.ext e)
               dsimp only [blend]
-              have hlt_iff : k.1 < r + 1 ↔ k.1 < r := by omega
+              have hlt_iff : k.val < r + 1 ↔ k.val < r := by omega
               simp only [hlt_iff]
           have hupd_u : blend r = Function.update (blend r) i (u i) := by
             funext k
@@ -902,7 +907,7 @@ theorem det_arrangementBetaEntry_div_pairProd_eq {n : ℕ} {z w : Fin n → ℝ}
           rw [← hupd_v, ← hupd_u] at heq_step
           exact heq_step.trans (ih hr_le)
       have hfull : blend (m + 1) = v := by
-        funext k; simp [blend, k.2]
+        funext k; simp [blend, k.isLt]
       simpa only [hfull] using hconst (m + 1) le_rfl
     exact (h_up z hz hzu).trans (h_up w hw hwu).symm
 

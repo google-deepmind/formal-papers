@@ -3,6 +3,7 @@ module
 public import PaperLib.Geometry.Lorentzian.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
@@ -16,13 +17,17 @@ import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.OpenCover
 import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -48,6 +53,11 @@ standard Lean axioms:
    smooth, nowhere zero, null, and parallel on `c.source`.
 4. **Concrete 4D witness**: Lorentzian metric `brinkmannWitness4Metric` on `ℝ × ℝ × (Fin 2 → ℝ)`
    with `H = x₀²`, `W = 0`, `h = ⟨·, ·⟩`, and parallel null `b = du`.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +249,8 @@ private theorem isExtendTransChart_contMDiffOn [I.Boundaryless] {F : Type*}
     (hc : c.IsExtendTransChart I ∞) :
     ContMDiffOn I 𝓘(ℝ, F) ∞ c c.source ∧ ContMDiffOn 𝓘(ℝ, F) I ∞ c.symm c.target := by
   obtain ⟨c₀, Ψ, hc₀, hΨ, hΨ', rfl⟩ := OpenPartialHomeomorph.isExtendTransChart_iff.mp hc
-  exact ⟨c₀.contMDiffOn_extendTrans hc₀ hΨ, c₀.contMDiffOn_extendTrans_symm hc₀ hΨ'⟩
+  exact ⟨c₀.contMDiffOn_extendTrans hc₀ hΨ.contDiffOn,
+    c₀.contMDiffOn_extendTrans_symm hc₀ hΨ'.contDiffOn⟩
 
 private theorem coordVF_props [FiniteDimensional ℝ E] [IsManifold I ∞ M]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {c : OpenPartialHomeomorph M F}
@@ -332,7 +343,7 @@ private theorem hasDerivAt_chart_metric_vLine [FiniteDimensional ℝ E]
     (by simp)
   have hf_diff : MDiffAt (fun y' ↦ g y' (coordVF c ξ y') (coordVF c η y'))
       (c.symm (u, t, x)) := by
-    have hsec := (mdifferentiableAt_section I (F := ℝ) (E := Bundle.Trivial M ℝ)
+    have hsec := (mdifferentiableAt_section_iff I (F := ℝ) (E := Bundle.Trivial M ℝ)
       (fun y' ↦ g y' (coordVF c ξ y') (coordVF c η y')) (b₀ := c.symm (u, t, x))).mp
       (((g.contMDiff _).mdifferentiableAt (by simp)).clm_bundle_apply₂
         (E₃ := Bundle.Trivial M ℝ) hXξ_d hXη_d)
@@ -441,7 +452,8 @@ private theorem exists_local_primitive_of_parallel_oneForm
         (TauCeti.CotangentBundle.proj_openInclusion Uopen _) fun v ↦
           (TauCeti.CotangentBundle.openInclusion_snd_apply Uopen (CotangentMk bU z) v).trans
             (congrArg (b z) ((tangentSpaceOpenEquiv (I := I) z).apply_symm_apply v))
-    rw [heq]; exact (hb.contMDiffAt (hU₀.mem_nhds y.2)).comp y contMDiff_subtype_val.contMDiffAt
+    rw [heq]; exact (hb.contMDiffAt
+        (hU₀.mem_nhds y.property)).comp y contMDiff_subtypeVal.contMDiffAt
   let bU_form : TauCeti.RoughForm I Uopen ℝ 1 := fun y ↦
     ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ (0 : Fin 1) (bU y)
   let covU := restrictCovariantDerivative cov Uopen
@@ -454,7 +466,7 @@ private theorem exists_local_primitive_of_parallel_oneForm
       have hW_amb : MDiffAt (T% W_amb) (y : M) := mdifferentiableAt_extend I E _
       let W := VectorField.mpullback I I (Subtype.val : Uopen → M) W_amb
       have hW_diff : MDiffAt (T% W) y := hW_amb.mpullback_vectorField
-        (contMDiff_subtype_val (n := ∞)).contMDiffAt
+        (contMDiff_subtypeVal (n := ∞)).contMDiffAt
         ⟨tangentSpaceOpenEquiv (I := I) y, (mfderiv_subtype_val y).symm⟩ (by simp)
       have hW_val (z : Uopen) : W z = (tangentSpaceOpenEquiv (I := I) z).symm (W_amb (z : M)) := by
         dsimp only [W]
@@ -473,12 +485,12 @@ private theorem exists_local_primitive_of_parallel_oneForm
         rw [tangentSpaceOpenEquiv_apply]
         exact TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := 𝓘(ℝ, ℝ)) (J := I) v
       have hparM := congrArg (fun L ↦ L (tangentSpaceOpenEquiv (I := I) y v) (W_amb (y : M)))
-        (hb_par (y : M) y.2)
+        (hb_par (y : M) y.property)
       rw [← hWy, CovariantDerivative.hom_apply covU _ (hbU_smooth.mdifferentiable (by simp) y)
         hW_diff v, CovariantDerivative.trivial_apply, hd_eq,
         restrictCovariantDerivative_apply cov Uopen hW_amb v]
       rw [CovariantDerivative.hom_apply cov _
-        ((hb.contMDiffAt (hU₀.mem_nhds y.2)).mdifferentiableAt (by simp)) hW_amb _,
+        ((hb.contMDiffAt (hU₀.mem_nhds y.property)).mdifferentiableAt (by simp)) hW_amb _,
         CovariantDerivative.trivial_apply] at hparM
       dsimp only [bU]
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
@@ -498,7 +510,7 @@ private theorem exists_local_primitive_of_parallel_oneForm
   have hV₁_open : IsOpen (Subtype.val '' V₁) :=
     hU₀.isOpenEmbedding_subtypeVal.isOpenMap V₁ hu₀_prim.isOpen
   refine ⟨Subtype.val '' V₁, u_M, hV₁_open, ⟨⟨x₀, hx₀⟩, hx₀V₁, rfl⟩,
-    by rintro _ ⟨y, -, rfl⟩; exact y.2, hu_M_sm,
+    by rintro _ ⟨y, -, rfl⟩; exact y.property, hu_M_sm,
     by change Subtype.val.extend u₀' 0 (Subtype.val (⟨x₀, hx₀⟩ : Uopen)) = 0
        rw [Subtype.val_injective.extend_apply]; simp [u₀'], ?_⟩
   rintro _ ⟨y, hy, rfl⟩
@@ -514,7 +526,7 @@ private theorem exists_local_primitive_of_parallel_oneForm
   have h1 : mvfderiv I u_M (y : M) w = mvfderiv I u₀' y wU := by
     change mfderiv I 𝓘(ℝ) u_M (y : M) w = mfderiv I 𝓘(ℝ) u₀' y wU
     have hc := DFunLike.congr_fun
-      (mfderiv_comp y hu_diff ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp))) wU
+      (mfderiv_comp y hu_diff ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp))) wU
     rw [ContinuousLinearMap.comp_apply, mfderiv_subtype_val] at hc
     rw [← (tangentSpaceOpenEquiv (I := I) y).apply_symm_apply w, ← heq_f]
     exact hc.symm
@@ -549,7 +561,7 @@ private theorem exists_brinkmannLinearEquiv {k : ℕ} (hdim : Module.finrank ℝ
       finrank_span_singleton hvK, hker_dim] at hsum; omega
   let w_basis : Module.Basis (Fin k) ℝ W_sub := Module.finBasisOfFinrankEq ℝ W_sub hW_dim
   let e_x : Fin k → E := fun i ↦ ((w_basis i : K) : E)
-  have hbx (i : Fin k) : b₀ (e_x i) = 0 := (w_basis i : K).2
+  have hbx (i : Fin k) : b₀ (e_x i) = 0 := (w_basis i : K).property
   let L_lin : (ℝ × ℝ × (Fin k → ℝ)) →ₗ[ℝ] E :=
     { toFun := fun p ↦ p.1 • e_u + p.2.1 • v₀ + ∑ i : Fin k, p.2.2 i • e_x i
       map_add' := fun _ _ ↦ by
@@ -567,7 +579,7 @@ private theorem exists_brinkmannLinearEquiv {k : ℕ} (hdim : Module.finrank ℝ
       rw [← Submodule.mem_bot (R := ℝ), ← hcompl.inf_eq_bot]
       exact ⟨Submodule.smul_mem _ _ (Submodule.subset_span rfl),
         eq_neg_of_add_eq_zero_left hpK ▸ Submodule.neg_mem _
-          (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (w_basis i).2)⟩
+          (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (w_basis i).property)⟩
     have hp2 : p.2.1 = 0 := (smul_eq_zero.mp hvK_bot).resolve_right hvK
     have hw0 : ∑ i : Fin k, p.2.2 i • w_basis i = 0 := Subtype.ext <| by simpa [hvK_bot] using hpK
     exact Prod.ext hp1 (Prod.ext hp2 (funext fun i ↦
@@ -706,7 +718,7 @@ private theorem exists_brinkmannChart_raw [I.Boundaryless]
   have h0_D_F : (0 : F) ∈ D_F := by
     refine ⟨h0_Θt, ?_, ?_⟩
     · change ((0 : ℝ), slice (0 : S)) ∈ TauCeti.flowDomain V_glob
-      rw [hslice_0]; exact TauCeti.mem_flowDomain_zero (hV_glob.of_le (by simp)) x₀
+      rw [hslice_0]; exact TauCeti.mem_flowDomain_zero ((hV_glob x₀).of_le (by simp))
     · change TauCeti.flowOf V_glob 0 (slice (0 : S)) ∈ U₂ ∩ e₀.source
       rw [hslice_0, TauCeti.flowOf_zero]
       exact ⟨hx₀, mem_extChartAt_source x₀⟩
@@ -716,7 +728,7 @@ private theorem exists_brinkmannChart_raw [I.Boundaryless]
       fun _ hz ↦ (extChartAt_source I x₀) ▸ hz.2.2.2)
   have hG₀_deriv : fderiv ℝ G₀ 0 = (L : F →L[ℝ] E) := by
     have hp_mem : ((0 : ℝ), slice (0 : S)) ∈ TauCeti.flowDomain V_glob := by
-      simpa [hslice_0] using TauCeti.mem_flowDomain_zero (hV_glob.of_le (by simp)) x₀
+      simpa [hslice_0] using TauCeti.mem_flowDomain_zero ((hV_glob x₀).of_le (by simp))
     have hfl := TauCeti.contMDiffAt_flowOf_comp (n := ⊤) le_top hV_glob
       (J := 𝓘(ℝ).prod 𝓘(ℝ, S)) (contMDiffAt_fst (I := 𝓘(ℝ)) (J := 𝓘(ℝ, S)))
       ((hslice_sm.contMDiffAt (Θ_s.open_target.mem_nhds h0_Θt)).comp ((0 : ℝ), (0 : S))
@@ -734,8 +746,8 @@ private theorem exists_brinkmannChart_raw [I.Boundaryless]
         (ContinuousLinearMap.ext fun dz ↦ ?_)
       have hval := TauCeti.mfderiv_flowOf_comp_apply (hV_glob.of_le (by simp)) (f := slice)
         (p := ((0 : ℝ), (0 : S)))
-        ((hslice_sm.contMDiffAt (Θ_s.open_target.mem_nhds h0_Θt)).of_le (by simp)) hp_mem
-        ((j₁.prod j₂) dz)
+        ((hslice_sm.contMDiffAt (Θ_s.open_target.mem_nhds h0_Θt)).mdifferentiableAt (by simp))
+        hp_mem ((j₁.prod j₂) dz)
       have hmf_flow0 (w : TangentSpace I x₀) :
           (mfderiv I I (TauCeti.flowOf V_glob 0) x₀) w = w := by
         have ha := ((hasMFDerivAt_id (I := I) x₀).congr_of_eventuallyEq_abuse
@@ -824,18 +836,19 @@ private theorem exists_brinkmannChart_raw [I.Boundaryless]
   have h0Θ : (0 : F) ∈ Θ₀.source := hΘ₀_src.symm ▸ Metric.mem_ball_self hr
   refine ⟨r, c, slice, hr,
     OpenPartialHomeomorph.isExtendTransChart_extendTrans hc₀_atlas L.symm.contDiff L.contDiff,
-    c₀.contMDiffOn_extendTrans hc₀_atlas L.symm.contDiff,
-    c₀.contMDiffOn_extendTrans_symm hc₀_atlas L.contDiff, ?_, ?_, hc_tgt, ?_, fun z hz ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.extendTrans_source, TauCeti.conj_chartAt_source]
-    exact ⟨mem_extChartAt_source x₀, by
+    c₀.contMDiffOn_extendTrans hc₀_atlas L.symm.contDiff.contDiffOn,
+    c₀.contMDiffOn_extendTrans_symm hc₀_atlas L.contDiff.contDiffOn, ?_, ?_, hc_tgt, ?_,
+    fun z hz ↦ ?_⟩
+  · rw [OpenPartialHomeomorph.extendTrans_source]
+    simp only [c₀, OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.trans_source,
+      Set.mem_inter_iff, Set.mem_preimage, OpenPartialHomeomorph.transHomeomorph_apply]
+    exact ⟨mem_chart_source H₀ x₀, by
       change z₀ ∈ Θ_EE.source; have hm := Θ₀.map_source h0Θ; rwa [hΘ₀_toFun, hG0] at hm⟩
   · rw [show c = c₀.extendTrans I L.symm.toHomeomorph from rfl,
       OpenPartialHomeomorph.extendTrans_apply]
-    change L.symm ((I ∘ c₀) x₀) = 0; rw [TauCeti.comp_conj_chartAt]
     have hΘ0 : Θ₀.symm z₀ = 0 := by have hl := Θ₀.left_inv h0Θ; rwa [hΘ₀_toFun, hG0] at hl
-    change L.symm (L (Θ₀.symm (I (chartAt H₀ x₀ x₀)))) = 0
-    change L.symm (L (Θ₀.symm z₀)) = 0
-    rw [hΘ0, L.symm_apply_apply]
+    change L.symm (I (I.symm (L (Θ₀.symm z₀)))) = 0
+    rw [hI_right, hΘ0, L.symm_apply_apply]
   · intro y hy; have hy' : c y ∈ Metric.ball (0 : F) r := hc_tgt ▸ c.map_source hy
     rw [← c.left_inv hy, hc_symm_eq (c y) hy']; exact (hΨ_sub (hr_ball hy')).2.2.1
   · have hz_DF := hΨ_sub (hr_ball hz)

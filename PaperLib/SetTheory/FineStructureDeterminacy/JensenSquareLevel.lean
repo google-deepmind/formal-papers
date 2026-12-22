@@ -321,7 +321,7 @@ theorem exists_not_isRegularInJensen_succ {κ α : Ordinal.{u}} {c : Cardinal.{u
   obtain ⟨ι⟩ := (Cardinal.le_def _ _).mp hmk
   let f : ZFSet.{u} := (κ.toZFSet.prod α.toZFSet).sep (fun z ↦
     ∃ a : α.ToType,
-      z = pair (Ordinal.ToType.mk.symm (ι a)).1.toZFSet (Ordinal.ToType.mk.symm a).1.toZFSet)
+      z = pair (Ordinal.ToType.mk.symm (ι a)).val.toZFSet (Ordinal.ToType.mk.symm a).val.toZFSet)
   have hfL : f ∈ jensenClass.{u} := by rw [hVL]; trivial
   obtain ⟨β, hfβ⟩ := mem_jensenClass_iff.mp hfL
   refine ⟨β, fun hReg ↦ hReg κ.toZFSet ?_ f (jensen_subset_of_le (Order.le_succ β) hfβ) ?_⟩
@@ -339,9 +339,9 @@ theorem exists_not_isRegularInJensen_succ {κ α : Ordinal.{u}} {c : Cardinal.{u
     · intro ξ hξ
       obtain ⟨o, hoα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hξ
       let a : α.ToType := Ordinal.ToType.mk ⟨o, hoα⟩
-      let xOrd : Ordinal.{u} := (Ordinal.ToType.mk.symm (ι a)).1
-      have hxκ : xOrd < κ := (Ordinal.ToType.mk.symm (ι a)).2
-      have haOrd : (Ordinal.ToType.mk.symm a).1 = o :=
+      let xOrd : Ordinal.{u} := (Ordinal.ToType.mk.symm (ι a)).val
+      have hxκ : xOrd < κ := (Ordinal.ToType.mk.symm (ι a)).property
+      have haOrd : (Ordinal.ToType.mk.symm a).val = o :=
         congrArg Subtype.val (Ordinal.ToType.mk.symm_apply_apply ⟨o, hoα⟩)
       refine ⟨xOrd.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr hxκ,
         o.toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.mpr hoα, Or.inl rfl, ?_⟩
@@ -874,21 +874,22 @@ theorem exists_strictMono_multIndec_seq_of_cofinal_nat {α : Ordinal.{u}}
       ⟨Classical.choose (hML.2 ξ hξ), Classical.choose_spec (hML.2 ξ hξ)⟩
   let F : ℕ → {η : Ordinal.{u} // η < α ∧ IsMultIndec η} :=
     Nat.rec
-      (let s := step (g 0) (hg_lt 0); ⟨s.1, s.2.1, s.2.2.2⟩)
+      (let s := step (g 0) (hg_lt 0); ⟨s.val, s.property.1, s.property.2.2⟩)
       (fun n prev ↦
-        let s := step (max prev.1 (g (n + 1))) (max_lt prev.2.1 (hg_lt (n + 1)))
-        ⟨s.1, s.2.1, s.2.2.2⟩)
-  have hStepLt : ∀ n, (F n).1 < (F (n + 1)).1 := fun n ↦
-    (le_max_left (F n).1 (g (n + 1))).trans_lt
-      (step (max (F n).1 (g (n + 1))) (max_lt (F n).2.1 (hg_lt (n + 1)))).2.2.1
-  have hGeG : ∀ n, g n ≤ (F n).1 := by
+        let s := step (max prev.val (g (n + 1))) (max_lt prev.property.1 (hg_lt (n + 1)))
+        ⟨s.val, s.property.1, s.property.2.2⟩)
+  have hStepLt : ∀ n, (F n).val < (F (n + 1)).val := fun n ↦
+    (le_max_left (F n).val (g (n + 1))).trans_lt
+      (step (max (F n).val (g (n + 1))) (max_lt (F n).property.1 (hg_lt (n + 1)))).property.2.1
+  have hGeG : ∀ n, g n ≤ (F n).val := by
     intro n
     cases n with
-    | zero => exact (step (g 0) (hg_lt 0)).2.2.1.le
+    | zero => exact (step (g 0) (hg_lt 0)).property.2.1.le
     | succ k =>
-      exact (le_max_right (F k).1 (g (k + 1))).trans
-        (step (max (F k).1 (g (k + 1))) (max_lt (F k).2.1 (hg_lt (k + 1)))).2.2.1.le
-  refine ⟨fun n ↦ (F n).1, strictMono_nat_of_lt_succ hStepLt, fun n ↦ (F n).2, fun ξ hξ ↦ ?_⟩
+      exact (le_max_right (F k).val (g (k + 1))).trans
+        (step (max (F k).val (g (k + 1))) (max_lt (F k).property.1 (hg_lt (k + 1)))).property.2.1.le
+  refine ⟨fun n ↦ (F n).val, strictMono_nat_of_lt_succ hStepLt, fun n ↦
+      (F n).property, fun ξ hξ ↦ ?_⟩
   obtain ⟨n, hn⟩ := hg_cof ξ hξ
   exact ⟨n, hn.trans (hGeG n)⟩
 

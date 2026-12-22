@@ -129,7 +129,7 @@ private lemma zmod2_add_eq_zero_iff (a b : ZMod 2) : a + b = 0 ↔ a = b :=
 private lemma add_ne_zero_on_zeroCoords {ι : Type*} {c x : ι → ZMod 2}
     (hy0 : (zeroCoords c).domRestrict x ≠ 0) : c + x ≠ 0 := by
   intro h0; apply hy0; funext j
-  have hj := congrFun h0 j.1; have hcj : c j.1 = 0 := mem_zeroCoords.mp j.2
+  have hj := congrFun h0 j.val; have hcj : c j.val = 0 := mem_zeroCoords.mp j.property
   simp only [Pi.add_apply, Pi.zero_apply, hcj, zero_add] at hj
   simpa [Set.domRestrict_apply] using hj
 
@@ -168,11 +168,11 @@ theorem hammingNorm_domRestrict_zeroCoords_add_hammingNorm_mul (c c' : ι → ZM
   have hsplit := hammingNorm_eq_domRestrict_add_domRestrict_compl (zeroCoords c) c'
   suffices hcompl : hammingNorm ((zeroCoords c)ᶜ.domRestrict c') = hammingNorm (c * c') by omega
   have h1 : hammingNorm ((zeroCoords c)ᶜ.domRestrict c') =
-      (Finset.univ.filter fun j : ↥(zeroCoords c)ᶜ ↦ c' j.1 ≠ 0).card := rfl
+      (Finset.univ.filter fun j : ↥(zeroCoords c)ᶜ ↦ c' j.val ≠ 0).card := rfl
   rw [h1, ← card_support_inter_eq_hammingNorm_mul]
-  refine Finset.card_bij (fun j _ ↦ j.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  refine Finset.card_bij (fun j _ ↦ j.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · intro j hj; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-    exact ⟨mem_zeroCoords.not.mp j.2, hj⟩
+    exact ⟨mem_zeroCoords.not.mp j.property, hj⟩
   · intro i hi; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     exact ⟨⟨i, mem_zeroCoords.not.mpr hi.1⟩, by simp [hi.2], rfl⟩
 
@@ -251,7 +251,7 @@ theorem finrank_residualCode_add_one_of_lt_two_mul {C : LinearCode (ZMod 2) ι} 
         · exfalso
           have hdom0 : (zeroCoords c).domRestrict x = 0 := by
             funext j; simpa [Set.domRestrict_apply] using
-              Submodule.mem_pi.mp hx0 j.1 (by rw [compl_compl]; exact j.2)
+              Submodule.mem_pi.mp hx0 j.val (by rw [compl_compl]; exact j.property)
           have heq := two_mul_hammingNorm_domRestrict_zeroCoords_add c x
           rw [hdom0, hammingNorm_zero, mul_zero, zero_add] at heq
           have hcx0 : c + x ≠ 0 := fun hsum ↦ hxc (funext fun i ↦
@@ -323,25 +323,26 @@ private lemma griesmerBound_strictMono_right {k d₁ d₂ : ℕ} (hk : 0 < k) (h
 /-- For a self-orthogonal binary linear code `C`, `c ↦ ((wt(c) / 2 : ℕ) : ZMod 2)` is linear. -/
 def halfWeightLinearMap (C : LinearCode (ZMod 2) ι) (hC : C.IsSelfOrthogonal) :
     C →ₗ[ZMod 2] ZMod 2 where
-  toFun c := ((hammingNorm c.1 / 2 : ℕ) : ZMod 2)
+  toFun c := ((hammingNorm c.val / 2 : ℕ) : ZMod 2)
   map_add' c c' := by
     have heven := isEven_iff.mp (isEven_of_isSelfOrthogonal hC)
-    have hhalf := zmod2_half_add_eq (hammingNorm c.1) (hammingNorm c'.1)
-      (hammingNorm (c.1 + c'.1)) (hammingNorm (c.1 * c'.1))
-      (heven c.1 c.2) (heven c'.1 c'.2) (hammingNorm_add_add_two_mul_hammingNorm_mul c.1 c'.1)
-    have horth : (hammingNorm (c.1 * c'.1) : ZMod 2) = 0 := by
+    have hhalf := zmod2_half_add_eq (hammingNorm c.val) (hammingNorm c'.val)
+      (hammingNorm (c.val + c'.val)) (hammingNorm (c.val * c'.val))
+      (heven c.val c.property) (heven c'.val c'.property)
+      (hammingNorm_add_add_two_mul_hammingNorm_mul c.val c'.val)
+    have horth : (hammingNorm (c.val * c'.val) : ZMod 2) = 0 := by
       rw [← dotProduct_eq_hammingNorm_mul]
-      exact Submodule.isSelfOrthogonal_iff.mp hC c.1 c.2 c'.1 c'.2
+      exact Submodule.isSelfOrthogonal_iff.mp hC c.val c.property c'.val c'.property
     rw [Submodule.coe_add, hhalf, horth, add_zero]
   map_smul' a c := by rcases zmod2_eq_zero_or_one a with rfl | rfl <;> simp
 
 /-- Definitional evaluation of `halfWeightLinearMap`. -/
 theorem halfWeightLinearMap_def (C : LinearCode (ZMod 2) ι) (hC : C.IsSelfOrthogonal) (c : C) :
-    halfWeightLinearMap C hC c = ((hammingNorm c.1 / 2 : ℕ) : ZMod 2) := (rfl)
+    halfWeightLinearMap C hC c = ((hammingNorm c.val / 2 : ℕ) : ZMod 2) := (rfl)
 
 @[simp, grind =] theorem halfWeightLinearMap_apply (C : LinearCode (ZMod 2) ι)
     (hC : C.IsSelfOrthogonal) (c : C) :
-    halfWeightLinearMap C hC c = ((hammingNorm c.1 / 2 : ℕ) : ZMod 2) := (rfl)
+    halfWeightLinearMap C hC c = ((hammingNorm c.val / 2 : ℕ) : ZMod 2) := (rfl)
 
 /-- The doubly-even subcode of a self-orthogonal binary linear code `C`. -/
 def doublyEvenSubcode (C : LinearCode (ZMod 2) ι) (hC : C.IsSelfOrthogonal) :
@@ -409,7 +410,7 @@ private lemma dotProduct_eq_zero_of_even_subcode_codim_one {C D : LinearCode (ZM
   · rw [← Submodule.eq_of_le_of_finrank_eq hDC h_eq]; exact hD.isSelfOrthogonal
   · rw [Submodule.isSelfOrthogonal_iff]
     have hnot : ¬ (C ≤ D) := fun hle ↦ by have := Submodule.finrank_mono hle; omega
-    obtain ⟨w, hwC, hwD⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨w, hwC, hwD⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hsup_le : D ⊔ Submodule.span (ZMod 2) {w} ≤ C :=
       sup_le hDC (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwC))
     have hinf_bot : D ⊓ Submodule.span (ZMod 2) {w} = ⊥ := by
@@ -467,7 +468,7 @@ private lemma isSelfOrthogonal_of_forall_even_residual {C : LinearCode (ZMod 2) 
       fun h0 ↦ by rw [h0, hammingNorm_zero] at hc₁_odd; exact Nat.not_odd_zero hc₁_odd
     have hnot_sub : ¬ (C ≤ Submodule.span (ZMod 2) {c₁}) := fun hle ↦ by
       have := (Submodule.finrank_mono hle).trans (finrank_span_singleton hc₁0).le; omega
-    obtain ⟨c₂, hc₂, hc₂_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_sub
+    obtain ⟨c₂, hc₂, hc₂_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_sub
     have hc₂0 : c₂ ≠ 0 := fun h0 ↦ hc₂_not (h0 ▸ Submodule.zero_mem _)
     have hmul12 : Odd (hammingNorm (c₁ * c₂)) := by
       obtain ⟨a, ha⟩ := hres_ev c₁ hc₁ hc₁0 c₂ hc₂
@@ -658,7 +659,7 @@ theorem hammingNorm_ne_card_sub_one_of_isSelfOrthogonal {C : LinearCode (ZMod 2)
     omega
   have hzero_card : Fintype.card ↥(zeroCoords c) = 1 := by rw [card_zeroCoords, hcw]; omega
   obtain ⟨j₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ↥(zeroCoords c))
-  obtain ⟨x, hx, hxj⟩ := hfull j₀.1
+  obtain ⟨x, hx, hxj⟩ := hfull j₀.val
   have hev := isEven_iff.mp (isEven_residualCode_of_isSelfOrthogonal hC hc) _
     (mem_residualCode.mpr ⟨x, hx, fun _ ↦ rfl⟩)
   have hwt1 : hammingNorm ((zeroCoords c).domRestrict x) = 1 := by
@@ -682,29 +683,30 @@ theorem hammingNorm_ne_card_sub_two_of_isSelfOrthogonal {C : LinearCode (ZMod 2)
   have hzero_card : (Finset.univ : Finset ↥(zeroCoords c)).card = 2 := by
     rw [Finset.card_univ, card_zeroCoords, hcw]; omega
   obtain ⟨j₁, j₂, hjne, huniv⟩ := Finset.card_eq_two.mp hzero_card
-  obtain ⟨x, hx, hxne⟩ := hproj j₁.1 j₂.1 (fun h ↦ hjne (Subtype.ext h))
+  obtain ⟨x, hx, hxne⟩ := hproj j₁.val j₂.val (fun h ↦ hjne (Subtype.ext h))
   have hev := isEven_iff.mp (isEven_residualCode_of_isSelfOrthogonal hC hc) _
     (mem_residualCode.mpr ⟨x, hx, fun _ ↦ rfl⟩)
   have hwt_sum : hammingNorm ((zeroCoords c).domRestrict x) =
-      (if x j₁.1 ≠ 0 then 1 else 0) + (if x j₂.1 ≠ 0 then 1 else 0) := by
+      (if x j₁.val ≠ 0 then 1 else 0) + (if x j₂.val ≠ 0 then 1 else 0) := by
     rw [hammingNorm, Finset.card_filter, huniv, Finset.sum_insert (by simp [hjne]),
       Finset.sum_singleton]; rfl
   change Even (hammingNorm ((zeroCoords c).domRestrict x)) at hev; rw [hwt_sum] at hev
   exact (by decide : ∀ a b : ZMod 2, a ≠ b →
-    ¬ Even ((if a ≠ 0 then 1 else 0) + (if b ≠ 0 then 1 else 0))) (x j₁.1) (x j₂.1) hxne hev
+    ¬ Even ((if a ≠ 0 then 1 else 0) + (if b ≠ 0 then 1 else 0))) (x j₁.val) (x j₂.val) hxne hev
 
 /-- Positive non-vacuity and sharpness witness on `[Nontrivial]` `Fin 4 → ZMod 2`: the `[4, 2, 2]_2`
 code generated by `(1, 1, 0, 0)` and `(0, 0, 1, 1)` is self-orthogonal and attains
 `griesmerSOBound 2 2 = 4`. -/
 theorem isSelfOrthogonal_four_two_witness :
     let G : Matrix (Fin 2) (Fin 4) (ZMod 2) :=
-      Matrix.of fun r c ↦ if r.1 * 2 ≤ c.1 ∧ c.1 < r.1 * 2 + 2 then 1 else 0
+      Matrix.of fun r c ↦ if r.val * 2 ≤ c.val ∧ c.val < r.val * 2 + 2 then 1 else 0
     G.generatedBy.IsSelfOrthogonal ∧ Module.finrank (ZMod 2) G.generatedBy = 2 ∧
       griesmerSOBound 2 2 = Fintype.card (Fin 4) := by
   intro G
   have hrow : LinearIndependent (ZMod 2) G.row := by
     rw [Fintype.linearIndependent_iff]; intro a ha r
-    have h := congrFun ha ⟨r.1 * 2, by omega⟩; fin_cases r <;> simpa [G, Fin.sum_univ_two] using h
+    have h := congrFun ha ⟨r.val * 2, by omega⟩
+    fin_cases r <;> simpa [G, Fin.sum_univ_two] using h
   refine ⟨(Matrix.generatedBy_isSelfOrthogonal_iff_mul_transpose_eq_zero G).mpr ?_, ?_, ?_⟩
   · ext r s; fin_cases r <;> fin_cases s <;> decide
   · rw [Matrix.generatedBy_eq_span_rows, finrank_span_eq_card hrow, Fintype.card_fin]
@@ -714,7 +716,7 @@ theorem isSelfOrthogonal_four_two_witness :
 generated by `(1, 1, 0)` and `(0, 1, 1)` is even (`2`-divisible) yet not self-orthogonal. -/
 theorem not_isSelfOrthogonal_three_two_witness :
     let G : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-      Matrix.of fun r c ↦ if r.1 ≤ c.1 ∧ c.1 ≤ r.1 + 1 then 1 else 0
+      Matrix.of fun r c ↦ if r.val ≤ c.val ∧ c.val ≤ r.val + 1 then 1 else 0
     IsEven G.generatedBy ∧ ¬ G.generatedBy.IsSelfOrthogonal := by
   intro G; refine ⟨?_, ?_⟩
   · rw [isEven_iff_one_mem_euclideanDual, ← Matrix.checkedBy_eq_euclideanDual_generatedBy,
@@ -809,7 +811,7 @@ theorem span_hammingNorm_le_add_eq_of_card_le_griesmerBound
   have hnot_CH : ¬ (C ≤ H) := fun hle ↦ by have := Submodule.finrank_mono hle; omega
   let S : Finset (ι → ZMod 2) := Finset.univ.filter fun x ↦ x ∈ C ∧ x ∉ H
   have hS_ne : S.Nonempty := by
-    obtain ⟨x, hxC, hxH⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_CH
+    obtain ⟨x, hxC, hxH⟩ := not_le_iff_exists_mem_notMem.mp hnot_CH
     exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxC, hxH⟩⟩
   obtain ⟨x, hxS, hx_min⟩ := S.exists_min_image hammingNorm hS_ne
   obtain ⟨_, hxC, hxH⟩ := Finset.mem_filter.mp hxS
@@ -827,14 +829,15 @@ theorem span_hammingNorm_le_add_eq_of_card_le_griesmerBound
     have heq := two_mul_hammingNorm_domRestrict_zeroCoords_add x y; omega
   let φ : H →ₗ[ZMod 2] residualCode C x :=
     { toFun := fun y ↦
-        ⟨(zeroCoords x).domRestrict y.1, mem_residualCode.mpr ⟨y.1, hHC y.2, fun _ ↦ rfl⟩⟩
+        ⟨(zeroCoords x).domRestrict y.val,
+          mem_residualCode.mpr ⟨y.val, hHC y.property, fun _ ↦ rfl⟩⟩
       map_add' := fun _ _ ↦ by ext j; simp
       map_smul' := fun _ _ ↦ by ext j; simp }
   have hd_pos : 0 < d := hammingMinDist_pos_of_ne_bot hC
   have hφ_inj : Function.Injective φ := by
     rw [injective_iff_map_eq_zero]; intro y hy; by_contra hy0
-    have h1 := hres_bound y.1 y.2 (fun h0 ↦ hy0 (Subtype.ext h0))
-    have hval : (zeroCoords x).domRestrict y.1 = 0 := congrArg Subtype.val hy
+    have h1 := hres_bound y.val y.property (fun h0 ↦ hy0 (Subtype.ext h0))
+    have hval : (zeroCoords x).domRestrict y.val = 0 := congrArg Subtype.val hy
     rw [hval, hammingNorm_zero] at h1; omega
   let R' : LinearCode (ZMod 2) ↥(zeroCoords x) := (LinearMap.range φ).map (residualCode C x).subtype
   have hdimR' : Module.finrank (ZMod 2) R' = Module.finrank (ZMod 2) H := by
@@ -843,7 +846,7 @@ theorem span_hammingNorm_le_add_eq_of_card_le_griesmerBound
   obtain ⟨z, hz, hz0, hzw⟩ := exists_minWeight_of_ne_bot hR'_ne
   have hdR'_ge : (d + 1) / 2 ≤ (R' : Set (↥(zeroCoords x) → ZMod 2)).hammingMinDist := by
     rw [← hzw]; obtain ⟨w, ⟨y, rfl⟩, rfl⟩ := Submodule.mem_map.mp hz
-    exact hres_bound y.1 y.2 fun h0 ↦
+    exact hres_bound y.val y.property fun h0 ↦
       hz0 (by simp only [Submodule.coe_subtype]; ext j; simp [φ, h0])
   have hg_R' := griesmerBound_le_card hR'_ne; rw [ZMod.card, hdimR', card_zeroCoords] at hg_R'
   have hg_C : griesmerBound 2 (Module.finrank (ZMod 2) C) d =
@@ -874,21 +877,21 @@ theorem exists_basis_hammingNorm_le_of_card_le_griesmerBound
       (by rw [Submodule.map_span, himg, hsp, Submodule.map_subtype_top])
   obtain ⟨s, _, _, hs_span, hs_li⟩ := exists_linearIndepOn_extension
     (linearIndepOn_empty (ZMod 2) (Subtype.val : S → C)) (Set.empty_subset Set.univ)
-  have hs_span_top : Submodule.span (ZMod 2) (Set.range fun i : s ↦ (i.1 : C)) = ⊤ := by
+  have hs_span_top : Submodule.span (ZMod 2) (Set.range fun i : s ↦ (i.val : C)) = ⊤ := by
     rw [← hS_span]
     refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.mpr fun x hxS ↦ ?_)
-    · rintro _ ⟨i, rfl⟩; exact i.1.2
+    · rintro _ ⟨i, rfl⟩; exact i.val.property
     · refine Submodule.span_mono ?_ (hs_span ⟨⟨x, hxS⟩, Set.mem_univ _, rfl⟩)
       rintro _ ⟨y, hy, rfl⟩; exact ⟨⟨y, hy⟩, rfl⟩
   let b₀ : Module.Basis s (ZMod 2) C := Module.Basis.mk hs_li hs_span_top.ge
   let e := Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b₀).symm
   let b : Module.Basis (Fin (Module.finrank (ZMod 2) C)) (ZMod 2) C := b₀.reindex e
-  refine ⟨b, fun i ↦ ⟨Set.hammingMinDist_le_hammingNorm C.zero_mem (b i).2
+  refine ⟨b, fun i ↦ ⟨Set.hammingMinDist_le_hammingNorm C.zero_mem (b i).property
     (fun h0 ↦ b.ne_zero i (Subtype.ext h0)), ?_⟩⟩
   rw [Module.Basis.reindex_apply]; change b₀ (e.symm i) ∈ S
-  have hmk : (Module.Basis.mk hs_li hs_span_top.ge) (e.symm i) = (e.symm i).1.1 :=
+  have hmk : (Module.Basis.mk hs_li hs_span_top.ge) (e.symm i) = (e.symm i).val.val :=
     Module.Basis.mk_apply hs_li hs_span_top.ge (e.symm i)
-  rw [show b₀ = Module.Basis.mk hs_li hs_span_top.ge from rfl, hmk]; exact (e.symm i).1.2
+  rw [show b₀ = Module.Basis.mk hs_li hs_span_top.ge from rfl, hmk]; exact (e.symm i).val.property
 
 /-- **Dodunekov–Manev Low-Weight Generator Matrix Theorem**: a nonzero binary linear code of length
 `≤ griesmerBound 2 k d + t` admits a `k × n` generator matrix with row weights in `[d, d + t]`. -/

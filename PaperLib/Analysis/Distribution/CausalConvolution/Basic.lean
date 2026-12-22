@@ -37,6 +37,11 @@ proves the smooth test-function regularization identity `mul_ofTestFunction`.
   `Distribution.LeftSupported.mul_ofTestFunction`: smooth convolution regularization
   `T.regularize ρ x = T (y ↦ ρ (x - y))` and the identity
   `T * ofTestFunction ρ = ofLocallyIntegrable (T.regularize ρ) ...`.
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +228,7 @@ def convTestPartCLM (T : 𝓓'((⊤ : Opens ℝ), ℂ)) {a : ℝ} (ha : dsupport
       let PCLM : 𝓓^{⊤}_{K}(ℝ, ℝ) →L[ℝ] 𝓓^{⊤}_{Kout}(ℝ, ℝ) :=
         { toLinearMap := P
           cont := by
-            obtain ⟨N, C, hC0, hT⟩ := T.exists_norm_apply_le (K := KL) (subset_univ _)
+            obtain ⟨N, C, _, hC0, hT⟩ := T.exists_norm_apply_le (K := KL) (subset_univ _)
             refine WithSeminorms.continuous_of_isBounded
               (ContDiffMapSupportedIn.withSeminorms ℝ ℝ ℝ ⊤ K)
               (ContDiffMapSupportedIn.withSeminorms ℝ ℝ ℝ ⊤ Kout) P (.of_real fun i ↦ ?_)

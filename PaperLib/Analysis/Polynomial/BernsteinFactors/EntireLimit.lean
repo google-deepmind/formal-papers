@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.Liouville
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.Complex.RealIdentity
 
 /-!
@@ -53,9 +53,14 @@ $\mathrm{Im}\,z \le 0$ as $g(z) = \exp(i c z)$ ($c \in [0, 1]$).
   `Complex.existsUnique_eq_exp_I_mul_of_unimodular_real_of_exp_type`,
   `Complex.unimodular_real_exp_type_of_mem_Icc`, `Complex.not_exists_mem_Icc_exp_neg_I_mul`,
   `Complex.not_exists_mem_Icc_exp_two_mul_I_mul`.
+
+## References
+
+* Tamás Erdélyi, *The sequence of partial sums of a unimodular power series is not ultraflat*,
+  arXiv:2504.19336 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -68,9 +73,10 @@ namespace Polynomial
 section Unimodular
 
 /-- A polynomial $p \in \mathbb{C}[X]$ is a **Kahane polynomial** (complex unimodular polynomial)
-of degree $n$ if $\|p_k\| = 1$ for all $0 \le k \le n$ and $p_k = 0$ for all $k > n$. -/
-def IsKahanePoly (n : ℕ) (p : ℂ[X]) : Prop :=
-  (∀ k ≤ n, ‖p.coeff k‖ = 1) ∧ (∀ k > n, p.coeff k = 0)
+of degree $n$ if $\|p_k\| = 1$ for all $0 \le k \le n$ and $p_k = 0$ for all $k > n$.
+Factored onto `Polynomial.IsUnimodularPoly`. -/
+@[expose] def IsKahanePoly (n : ℕ) (p : ℂ[X]) : Prop :=
+  IsUnimodularPoly n p
 
 /-- Unfolding equation for `Polynomial.IsKahanePoly`. -/
 theorem isKahanePoly_def (n : ℕ) (p : ℂ[X]) :
@@ -78,7 +84,7 @@ theorem isKahanePoly_def (n : ℕ) (p : ℂ[X]) :
 
 /-- The set $\mathcal{K}_n$ of Kahane (complex unimodular) polynomials of degree $n$ in
 $\mathbb{C}[X]$. -/
-def kahanePolynomials (n : ℕ) : Set ℂ[X] := {p | IsKahanePoly n p}
+@[expose] def kahanePolynomials (n : ℕ) : Set ℂ[X] := {p | IsKahanePoly n p}
 
 /-- Unfolding equation for `Polynomial.kahanePolynomials`. -/
 theorem kahanePolynomials_def (n : ℕ) : kahanePolynomials n = {p | IsKahanePoly n p} := rfl
@@ -91,34 +97,23 @@ theorem mem_kahanePolynomials_iff {n : ℕ} {p : ℂ[X]} :
 $a_0, \dots, a_n \in \mathbb{C}$ with $p = \sum_{k=0}^n a_k X^k$. -/
 theorem isKahanePoly_iff_exists_coeff {n : ℕ} {p : ℂ[X]} :
     IsKahanePoly n p ↔
-      ∃ a : ℕ → ℂ, (∀ k ≤ n, ‖a k‖ = 1) ∧ p = ∑ k ∈ Finset.range (n + 1), C (a k) * X ^ k := by
-  rw [isKahanePoly_def]
-  constructor
-  · rintro ⟨hnorm, hzero⟩
-    exact ⟨p.coeff, hnorm, p.as_sum_range_C_mul_X_pow'
-      (Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.mpr hzero))⟩
-  · rintro ⟨a, ha, rfl⟩
-    have hcoeff : ∀ k : ℕ,
-        (∑ j ∈ Finset.range (n + 1), C (a j) * X ^ j).coeff k =
-          if k ≤ n then a k else 0 := fun k ↦ by
-      rw [finsetSum_coeff]; simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_ite_eq]; simp
-    exact ⟨fun k hk ↦ by rw [hcoeff k, ite_eq_left hk]; exact ha k hk,
-      fun k hk ↦ by rw [hcoeff k, ite_eq_right (not_le_of_gt hk)]⟩
+      ∃ a : ℕ → ℂ, (∀ k ≤ n, ‖a k‖ = 1) ∧ p = ∑ k ∈ Finset.range (n + 1), C (a k) * X ^ k :=
+  isUnimodularPoly_iff_exists_coeff
 
 /-- A polynomial $p \in \mathbb{C}[X]$ is a **real unimodular polynomial** ($0$-indexed Littlewood
 polynomial) of degree $n$ if $p_k \in \{1, -1\}$ for all $0 \le k \le n$ and $p_k = 0$ for all
-$k > n$. -/
-def IsRealUnimodularPoly (n : ℕ) (p : ℂ[X]) : Prop :=
-  (∀ k ≤ n, p.coeff k = 1 ∨ p.coeff k = -1) ∧ (∀ k > n, p.coeff k = 0)
+$k > n$. Factored onto `Polynomial.IsLittlewoodPoly (n + 1) (X * p)`. -/
+@[expose] def IsRealUnimodularPoly (n : ℕ) (p : ℂ[X]) : Prop :=
+  IsLittlewoodPoly (n + 1) (X * p)
 
 /-- Unfolding equation for `Polynomial.IsRealUnimodularPoly`. -/
 theorem isRealUnimodularPoly_def (n : ℕ) (p : ℂ[X]) :
     IsRealUnimodularPoly n p ↔
-      (∀ k ≤ n, p.coeff k = 1 ∨ p.coeff k = -1) ∧ (∀ k > n, p.coeff k = 0) := Iff.rfl
+      (∀ k ≤ n, p.coeff k = 1 ∨ p.coeff k = -1) ∧ (∀ k > n, p.coeff k = 0) := by
+  rw [IsRealUnimodularPoly, isLittlewoodPoly_X_mul_iff, natDegree_le_iff_coeff_eq_zero, and_comm]
 
 /-- The set $\mathcal{L}_n$ of real unimodular polynomials of degree $n$ in $\mathbb{C}[X]$. -/
-def realUnimodularPolynomials (n : ℕ) : Set ℂ[X] := {p | IsRealUnimodularPoly n p}
+@[expose] def realUnimodularPolynomials (n : ℕ) : Set ℂ[X] := {p | IsRealUnimodularPoly n p}
 
 /-- Unfolding equation for `Polynomial.realUnimodularPolynomials`. -/
 theorem realUnimodularPolynomials_def (n : ℕ) :
@@ -131,7 +126,7 @@ theorem mem_realUnimodularPolynomials_iff {n : ℕ} {p : ℂ[X]} :
 /-- Every real unimodular polynomial of degree $n$ is a Kahane polynomial of degree $n$. -/
 theorem IsRealUnimodularPoly.isKahanePoly {n : ℕ} {p : ℂ[X]} (hp : IsRealUnimodularPoly n p) :
     IsKahanePoly n p :=
-  ⟨fun k hk ↦ by rcases hp.1 k hk with h | h <;> simp [h], hp.2⟩
+  isUnimodularPoly_of_isLittlewoodPoly_X_mul hp
 
 /-- Inclusion $\mathcal{L}_n \subseteq \mathcal{K}_n$ of real unimodular polynomials into Kahane
 polynomials. -/
@@ -143,96 +138,61 @@ theorem realUnimodularPolynomials_subset_kahanePolynomials (n : ℕ) :
 $1$-indexed Littlewood polynomials of degree $n + 1$: $p \in \mathcal{L}_n$ if and only if $X p$
 satisfies `Polynomial.IsLittlewoodPoly (n + 1)`. -/
 theorem isRealUnimodularPoly_iff_isLittlewoodPoly_X_mul {n : ℕ} {p : ℂ[X]} :
-    IsRealUnimodularPoly n p ↔ IsLittlewoodPoly (n + 1) (X * p) := by
-  rw [isRealUnimodularPoly_def, isLittlewoodPoly_iff]
-  constructor
-  · rintro ⟨hpm, hzero⟩
-    refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-      simpa only [coeff_X_mul] using hpm k (by omega)
-    · rcases eq_or_ne j 0 with rfl | hj0
-      · exact coeff_X_mul_zero p
-      · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0
-        simpa only [coeff_X_mul] using hzero k (by omega)
-  · rintro ⟨hpm, hzero⟩
-    exact ⟨fun k hk ↦ by simpa only [coeff_X_mul] using hpm (k + 1) ⟨by omega, by omega⟩,
-      fun k hk ↦ by simpa only [coeff_X_mul] using hzero (k + 1) (by omega)⟩
+    IsRealUnimodularPoly n p ↔ IsLittlewoodPoly (n + 1) (X * p) := Iff.rfl
 
 /-- Every Kahane polynomial of degree $n$ is nonzero. -/
-theorem IsKahanePoly.ne_zero {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) : p ≠ 0 := fun h0 ↦ by
-  have h1 := hp.1 0 (Nat.zero_le n)
-  simp [h0] at h1
+theorem IsKahanePoly.ne_zero {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) : p ≠ 0 :=
+  IsUnimodularPoly.ne_zero hp
 
 /-- Every Kahane polynomial $p \in \mathcal{K}_n$ has natural degree $n$. -/
 theorem IsKahanePoly.natDegree_eq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
     p.natDegree = n :=
-  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr hp.2) fun hn0 ↦ by
-    have h1 := hp.1 n le_rfl; simp [hn0] at h1
+  IsUnimodularPoly.natDegree_eq hp
 
 /-- Every Kahane polynomial $p \in \mathcal{K}_n$ has exact algebraic degree $n$. -/
 theorem IsKahanePoly.degree_eq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    p.degree = n := by
-  rw [degree_eq_natDegree hp.ne_zero, hp.natDegree_eq]
+    p.degree = n :=
+  IsUnimodularPoly.degree_eq hp
 
 /-- The support of any Kahane polynomial $p \in \mathcal{K}_n$ is `{0, 1, ..., n}`. -/
 theorem IsKahanePoly.support_eq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    p.support = Finset.range (n + 1) := by
-  ext k
-  rw [mem_support_iff, Finset.mem_range, Nat.lt_succ_iff]
-  refine ⟨fun hk ↦ ?_, fun hk h0 ↦ ?_⟩
-  · by_contra! hgt; exact hk (hp.2 k hgt)
-  · have h1 := hp.1 k hk; simp [h0] at h1
+    p.support = Finset.range (n + 1) :=
+  IsUnimodularPoly.support_eq hp
 
 /-- Every Kahane polynomial $p \in \mathcal{K}_n$ has squared Euclidean norm $n + 1$. -/
 theorem IsKahanePoly.sq_l2Norm_eq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    p.l2Norm ^ 2 = (n : ℝ) + 1 := by
-  rw [p.sq_l2Norm_eq_sum_range, hp.natDegree_eq]
-  exact (Finset.sum_congr rfl fun k hk ↦ by
-    rw [hp.1 k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), one_pow]).trans (by simp)
+    p.l2Norm ^ 2 = (n : ℝ) + 1 :=
+  IsUnimodularPoly.sq_l2Norm_eq hp
 
 /-- Every Kahane polynomial $p \in \mathcal{K}_n$ has Euclidean norm $\sqrt{n + 1}$. -/
 theorem IsKahanePoly.l2Norm_eq_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    p.l2Norm = √((n : ℝ) + 1) := by
-  rw [← Real.sqrt_sq p.l2Norm_nonneg, hp.sq_l2Norm_eq]
+    p.l2Norm = √((n : ℝ) + 1) :=
+  IsUnimodularPoly.l2Norm_eq_sqrt hp
 
 /-- Parseval circle-average formula $\frac{1}{2\pi}\int_0^{2\pi} |p(e^{it})|^2\,\mathrm{d}t = n + 1$
 for $p \in \mathcal{K}_n$. -/
 theorem IsKahanePoly.circleAverage_norm_eval_sq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 = (n : ℝ) + 1 := by
-  rw [← p.sq_l2Norm_eq_circleAverage, hp.sq_l2Norm_eq]
+    Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 = (n : ℝ) + 1 :=
+  IsUnimodularPoly.circleAverage_norm_eval_sq hp
 
 /-- Parseval integral formula $\int_0^{2\pi} |p(e^{it})|^2\,\mathrm{d}t = 2\pi(n + 1)$ for
 $p \in \mathcal{K}_n$. -/
 theorem IsKahanePoly.integral_norm_eval_exp_sq {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
     ∫ t in (0 : ℝ)..(2 * π), ‖p.eval (Complex.exp (Complex.I * t))‖ ^ 2 =
-      2 * π * ((n : ℝ) + 1) := by
-  have havg := hp.circleAverage_norm_eval_sq
-  rw [Real.circleAverage_def, smul_eq_mul] at havg
-  have hcongr :
-      (∫ θ in (0 : ℝ)..(2 * π), ‖p.eval (circleMap 0 1 θ)‖ ^ 2) =
-        ∫ t in (0 : ℝ)..(2 * π), ‖p.eval (Complex.exp (Complex.I * t))‖ ^ 2 := by
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp [circleMap_zero, mul_comm]
-  rw [hcongr, inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at havg
-  exact havg
+      2 * π * ((n : ℝ) + 1) :=
+  IsUnimodularPoly.integral_norm_eval_exp_sq hp
 
 /-- Lower bound $\sqrt{n + 1} \le \|p\|_{\mathbb{T}}$ on the unit-circle maximum of any Kahane
 polynomial $p \in \mathcal{K}_n$. -/
 theorem IsKahanePoly.sqrt_le_circleSupNorm {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
     √((n : ℝ) + 1) ≤ p.circleSupNorm :=
-  hp.l2Norm_eq_sqrt ▸ p.l2Norm_le_circleSupNorm
+  IsUnimodularPoly.sqrt_le_circleSupNorm hp
 
 /-- Upper bound $\inf_{|z|=1} |p(z)| \le \sqrt{n + 1}$ on the unit-circle minimum of any Kahane
 polynomial $p \in \mathcal{K}_n$. -/
 theorem IsKahanePoly.sInf_norm_eval_sphere_le_sqrt {n : ℕ} {p : ℂ[X]} (hp : IsKahanePoly n p) :
-    sInf ((fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1) ≤ √((n : ℝ) + 1) := by
-  set S : Set ℝ := (fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1
-  have hne : S.Nonempty := ⟨‖p.eval 1‖, 1, by simp, rfl⟩
-  have hbdd : BddBelow S := ⟨0, by rintro _ ⟨z, _, rfl⟩; exact norm_nonneg _⟩
-  have hm_nonneg : 0 ≤ sInf S := le_csInf hne (by rintro _ ⟨z, _, rfl⟩; exact norm_nonneg _)
-  have hle : sInf S ≤ p.circleLpNorm 2 :=
-    le_circleLpNorm_of_le_norm_eval two_pos hm_nonneg fun z hz ↦ csInf_le hbdd ⟨z, hz, rfl⟩
-  rwa [p.circleLpNorm_two, hp.l2Norm_eq_sqrt] at hle
+    sInf ((fun z : ℂ ↦ ‖p.eval z‖) '' Metric.sphere 0 1) ≤ √((n : ℝ) + 1) :=
+  IsUnimodularPoly.sInf_norm_eval_sphere_le_sqrt hp
 
 /-- Stability of $\mathcal{K}_n$ under degree-$n$ conjugate-reciprocal reflection
 `Polynomial.conjReverse`. -/
@@ -271,24 +231,29 @@ theorem IsKahanePoly.not_forall_norm_eval_sphere_eq_sqrt {n : ℕ} {p : ℂ[X]}
 polynomial of degree $n$. -/
 theorem isRealUnimodularPoly_sum_X_pow (n : ℕ) :
     IsRealUnimodularPoly n (∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k) := by
-  have hcoeff : ∀ j : ℕ,
-      (∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k).coeff j = if j ≤ n then 1 else 0 := fun j ↦ by
-    rw [finsetSum_coeff]; simp_rw [coeff_X_pow]; rw [Finset.sum_ite_eq]; simp
-  exact ⟨fun j hj ↦ Or.inl (by rw [hcoeff j, ite_eq_left hj]),
-    fun j hj ↦ by rw [hcoeff j, ite_eq_right (not_le_of_gt hj)]⟩
+  rw [isRealUnimodularPoly_iff_isLittlewoodPoly_X_mul,
+    show X * ∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k =
+        partialSumPoly (fun _ ↦ (1 : ℂ)) (n + 1) by
+      rw [Finset.mul_sum, partialSumPoly_def]
+      refine Finset.sum_nbij (· + 1)
+        (fun k hk ↦ Finset.mem_Icc.mpr ⟨by omega, by have := Finset.mem_range.mp hk; omega⟩)
+        (fun _ _ _ _ h ↦ Nat.succ.inj h)
+        (fun m hm ↦ ⟨m - 1,
+          Finset.mem_range.mpr (by rcases Finset.mem_Icc.mp hm with ⟨_, _⟩; omega),
+          Nat.sub_add_cancel (Finset.mem_Icc.mp hm).1⟩)
+        (fun k _ ↦ by rw [monomial_one_right_eq_X_pow, pow_succ'])]
+  exact isLittlewoodPoly_partialSumPoly_one (n + 1)
 
 /-- Positive witness: the Dirichlet geometric polynomial $\sum_{k=0}^n X^k$ is a Kahane polynomial
 of degree $n$. -/
 theorem isKahanePoly_sum_X_pow (n : ℕ) :
     IsKahanePoly n (∑ k ∈ Finset.range (n + 1), (X : ℂ[X]) ^ k) :=
-  (isRealUnimodularPoly_sum_X_pow n).isKahanePoly
+  isUnimodularPoly_sum_X_pow n
 
 /-- Negative witness: the monomial $X$ is not a Kahane polynomial of degree $1$ because its
 constant term vanishes. -/
-theorem not_isKahanePoly_one_X : ¬ IsKahanePoly 1 (X : ℂ[X]) := by
-  intro h
-  have h0 := h.1 0 (Nat.zero_le 1)
-  simp at h0
+theorem not_isKahanePoly_one_X : ¬ IsKahanePoly 1 (X : ℂ[X]) :=
+  not_isUnimodularPoly_one_X
 
 end Unimodular
 

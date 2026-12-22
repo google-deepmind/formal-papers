@@ -48,6 +48,11 @@ Marc G. Bellemare, Will Dabney, and Mark Rowland, *Distributional Reinforcement 
   `ProbabilityTheory.integral_id_categoricalCramerProj_dirac_ne_of_last_lt`: exact grid CDF,
   idempotence, mixture affinity, non-expansiveness, Pythagorean optimality, mean preservation,
   `L²` simplex completeness, Dirac linear interpolation, and boundary counterexample.
+
+## References
+
+* Leif Döring, Benedikt Wille, Maximilian Birr, Mihail Bîrsan, Martin Slowik, *ADDQ: Adaptive
+  Distributional Double Q-Learning*, arXiv:2506.19478 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1214,7 +1219,8 @@ theorem integral_id_categoricalCramerProj_of_support_Icc {m : ℕ} (θ : Fin (m 
 private lemma isCompact_univ_stdSimplexNNReal {ι : Type*} [Finite ι] :
     IsCompact (Set.univ : Set (StdSimplex ℝ≥0 ι)) := by
   cases nonempty_fintype ι
-  rw [Convexity.StdSimplex.isEmbedding_toFun_comp_weights_nnreal.isCompact_iff, Set.image_univ]
+  rw [Convexity.StdSimplex.isClosedEmbedding_toFun_comp_weights_nnreal.isEmbedding.isCompact_iff,
+    Set.image_univ]
   have hbox : IsCompact (Set.pi Set.univ fun _ : ι ↦ Set.Icc (0 : ℝ≥0) 1) :=
     isCompact_univ_pi fun _ ↦ isCompact_Icc
   have hclosed : IsClosed {s : ι → ℝ≥0 | ∑ i, s i = 1} :=

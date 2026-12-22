@@ -39,6 +39,12 @@ witnesses (`pathGraph 4` and `SimpleGraph.subdividedClaw`).
   `SimpleGraph.isBiconvexBipartite_pathGraph_four`,
   `SimpleGraph.isConvexBipartite_subdividedClaw`,
   `SimpleGraph.not_isBiconvexBipartite_subdividedClaw`.
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -56,17 +62,17 @@ bipartition of `G` covering `Set.univ` and every vertex `a ∈ A` has an order-c
 neighborhood in `B`. -/
 @[expose] def IsConvexOrdering (G : SimpleGraph V) (A B : Set V) [LinearOrder B] : Prop :=
   G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-    ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1}
+    ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val}
 
 lemma isConvexOrdering_def (G : SimpleGraph V) (A B : Set V) [LinearOrder B] :
     G.IsConvexOrdering A B =
       (G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-        ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1}) := rfl
+        ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val}) := rfl
 
 @[simp, grind =] theorem isConvexOrdering_iff {A B : Set V} [LinearOrder B] :
     G.IsConvexOrdering A B ↔
       G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-        ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1} := Iff.rfl
+        ∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val} := Iff.rfl
 
 /-- A convex ordering `(A, B)` of `G` gives `G.IsBipartiteWith A B`. -/
 theorem IsConvexOrdering.isBipartiteWith {A B : Set V} [LinearOrder B]
@@ -87,20 +93,20 @@ theorem IsConvexOrdering.isBipartite {A B : Set V} [LinearOrder B]
 /-- Order-connectedness of right neighborhoods `{b : B | G.Adj a b.1}` under a convex ordering. -/
 theorem IsConvexOrdering.ordConnected_right {A B : Set V} [LinearOrder B]
     (h : G.IsConvexOrdering A B) {a : V} (ha : a ∈ A) :
-    Set.OrdConnected {b : B | G.Adj a b.1} := h.2.2 a ha
+    Set.OrdConnected {b : B | G.Adj a b.val} := h.2.2 a ha
 
 /-- Consecutive-neighbor property on `B` under a convex ordering (`b₁ ≤ b₂ ≤ b₃`). -/
 theorem IsConvexOrdering.adj_of_le_of_le {A B : Set V} [LinearOrder B]
     (h : G.IsConvexOrdering A B) {a : V} {b₁ b₂ b₃ : B}
-    (h₁₂ : b₁ ≤ b₂) (h₂₃ : b₂ ≤ b₃) (hadj₁ : G.Adj a b₁.1) (hadj₃ : G.Adj a b₃.1) :
-    G.Adj a b₂.1 :=
-  (h.ordConnected_right (h.1.mem_of_mem_adj' b₁.2 hadj₁)).out hadj₁ hadj₃ ⟨h₁₂, h₂₃⟩
+    (h₁₂ : b₁ ≤ b₂) (h₂₃ : b₂ ≤ b₃) (hadj₁ : G.Adj a b₁.val) (hadj₃ : G.Adj a b₃.val) :
+    G.Adj a b₂.val :=
+  (h.ordConnected_right (h.1.mem_of_mem_adj' b₁.property hadj₁)).out hadj₁ hadj₃ ⟨h₁₂, h₂₃⟩
 
 /-- Strict consecutive-neighbor property on `B` under a convex ordering (`b₁ < b₂ < b₃`). -/
 theorem IsConvexOrdering.adj_of_lt_of_lt {A B : Set V} [LinearOrder B]
     (h : G.IsConvexOrdering A B) {a : V} {b₁ b₂ b₃ : B}
-    (h₁₂ : b₁ < b₂) (h₂₃ : b₂ < b₃) (hadj₁ : G.Adj a b₁.1) (hadj₃ : G.Adj a b₃.1) :
-    G.Adj a b₂.1 :=
+    (h₁₂ : b₁ < b₂) (h₂₃ : b₂ < b₃) (hadj₁ : G.Adj a b₁.val) (hadj₃ : G.Adj a b₃.val) :
+    G.Adj a b₂.val :=
   h.adj_of_le_of_le h₁₂.le h₂₃.le hadj₁ hadj₃
 
 /-- If `a` is adjacent to both the minimum and maximum vertices of `B` under a convex ordering,
@@ -108,7 +114,7 @@ then `a` is adjacent to every vertex of `B`. -/
 theorem IsConvexOrdering.adj_forall_of_isLeast_of_isGreatest {A B : Set V} [LinearOrder B]
     (h : G.IsConvexOrdering A B) {a : V} {bMin bMax : B}
     (hMin : IsLeast (Set.univ : Set B) bMin) (hMax : IsGreatest (Set.univ : Set B) bMax)
-    (hadjMin : G.Adj a bMin.1) (hadjMax : G.Adj a bMax.1) (b : B) : G.Adj a b.1 :=
+    (hadjMin : G.Adj a bMin.val) (hadjMax : G.Adj a bMax.val) (b : B) : G.Adj a b.val :=
   h.adj_of_le_of_le (hMin.2 (Set.mem_univ b)) (hMax.2 (Set.mem_univ b)) hadjMin hadjMax
 
 /-- A simple graph `G` is **convex bipartite** if it admits a convex ordering `(A, B)`. -/
@@ -135,22 +141,22 @@ neighborhood in `A`, and every `a ∈ A` has an order-connected neighborhood in 
 @[expose] def IsBiconvexOrdering (G : SimpleGraph V) (A B : Set V)
     [LinearOrder A] [LinearOrder B] : Prop :=
   G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-    (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.1 b}) ∧
-    (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1})
+    (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.val b}) ∧
+    (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val})
 
 lemma isBiconvexOrdering_def (G : SimpleGraph V) (A B : Set V)
     [LinearOrder A] [LinearOrder B] :
     G.IsBiconvexOrdering A B =
       (G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-        (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.1 b}) ∧
-        (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1})) := rfl
+        (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.val b}) ∧
+        (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val})) := rfl
 
 @[simp, grind =] theorem isBiconvexOrdering_iff {A B : Set V}
     [LinearOrder A] [LinearOrder B] :
     G.IsBiconvexOrdering A B ↔
       G.IsBipartiteWith A B ∧ A ∪ B = Set.univ ∧
-        (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.1 b}) ∧
-        (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.1}) := Iff.rfl
+        (∀ b ∈ B, Set.OrdConnected {a : A | G.Adj a.val b}) ∧
+        (∀ a ∈ A, Set.OrdConnected {b : B | G.Adj a b.val}) := Iff.rfl
 
 /-- A biconvex ordering `(A, B)` of `G` gives `G.IsBipartiteWith A B`. -/
 theorem IsBiconvexOrdering.isBipartiteWith {A B : Set V} [LinearOrder A] [LinearOrder B]
@@ -171,13 +177,13 @@ theorem IsBiconvexOrdering.isBipartite {A B : Set V} [LinearOrder A] [LinearOrde
 /-- Order-connectedness of left neighborhoods `{a : A | G.Adj a.1 b}` under a biconvex ordering. -/
 theorem IsBiconvexOrdering.ordConnected_left {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {b : V} (hb : b ∈ B) :
-    Set.OrdConnected {a : A | G.Adj a.1 b} := h.2.2.1 b hb
+    Set.OrdConnected {a : A | G.Adj a.val b} := h.2.2.1 b hb
 
 /-- Order-connectedness of right neighborhoods `{b : B | G.Adj a b.1}` under a biconvex
 ordering. -/
 theorem IsBiconvexOrdering.ordConnected_right {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {a : V} (ha : a ∈ A) :
-    Set.OrdConnected {b : B | G.Adj a b.1} := h.2.2.2 a ha
+    Set.OrdConnected {b : B | G.Adj a b.val} := h.2.2.2 a ha
 
 /-- Every biconvex ordering `(A, B)` of `G` is in particular a convex ordering `(A, B)` of `G`. -/
 theorem IsBiconvexOrdering.isConvexOrdering {A B : Set V} [LinearOrder A] [LinearOrder B]
@@ -187,30 +193,30 @@ theorem IsBiconvexOrdering.isConvexOrdering {A B : Set V} [LinearOrder A] [Linea
 `a₃`, then `b` is adjacent to `a₂`. -/
 theorem IsBiconvexOrdering.adj_of_le_of_le_left {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {a₁ a₂ a₃ : A} {b : V}
-    (h₁₂ : a₁ ≤ a₂) (h₂₃ : a₂ ≤ a₃) (hadj₁ : G.Adj a₁.1 b) (hadj₃ : G.Adj a₃.1 b) :
-    G.Adj a₂.1 b :=
-  (h.ordConnected_left (h.1.mem_of_mem_adj a₁.2 hadj₁)).out hadj₁ hadj₃ ⟨h₁₂, h₂₃⟩
+    (h₁₂ : a₁ ≤ a₂) (h₂₃ : a₂ ≤ a₃) (hadj₁ : G.Adj a₁.val b) (hadj₃ : G.Adj a₃.val b) :
+    G.Adj a₂.val b :=
+  (h.ordConnected_left (h.1.mem_of_mem_adj a₁.property hadj₁)).out hadj₁ hadj₃ ⟨h₁₂, h₂₃⟩
 
 /-- Strict consecutive-neighbor property on `A` (`a₁ < a₂ < a₃`). -/
 theorem IsBiconvexOrdering.adj_of_lt_of_lt_left {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {a₁ a₂ a₃ : A} {b : V}
-    (h₁₂ : a₁ < a₂) (h₂₃ : a₂ < a₃) (hadj₁ : G.Adj a₁.1 b) (hadj₃ : G.Adj a₃.1 b) :
-    G.Adj a₂.1 b :=
+    (h₁₂ : a₁ < a₂) (h₂₃ : a₂ < a₃) (hadj₁ : G.Adj a₁.val b) (hadj₃ : G.Adj a₃.val b) :
+    G.Adj a₂.val b :=
   h.adj_of_le_of_le_left h₁₂.le h₂₃.le hadj₁ hadj₃
 
 /-- Consecutive-neighbor property on `B` (`b₁ ≤ b₂ ≤ b₃`): if `a` is adjacent to both `b₁` and
 `b₃`, then `a` is adjacent to `b₂`. -/
 theorem IsBiconvexOrdering.adj_of_le_of_le_right {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {a : V} {b₁ b₂ b₃ : B}
-    (h₁₂ : b₁ ≤ b₂) (h₂₃ : b₂ ≤ b₃) (hadj₁ : G.Adj a b₁.1) (hadj₃ : G.Adj a b₃.1) :
-    G.Adj a b₂.1 :=
+    (h₁₂ : b₁ ≤ b₂) (h₂₃ : b₂ ≤ b₃) (hadj₁ : G.Adj a b₁.val) (hadj₃ : G.Adj a b₃.val) :
+    G.Adj a b₂.val :=
   h.isConvexOrdering.adj_of_le_of_le h₁₂ h₂₃ hadj₁ hadj₃
 
 /-- Strict consecutive-neighbor property on `B` (`b₁ < b₂ < b₃`). -/
 theorem IsBiconvexOrdering.adj_of_lt_of_lt_right {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) {a : V} {b₁ b₂ b₃ : B}
-    (h₁₂ : b₁ < b₂) (h₂₃ : b₂ < b₃) (hadj₁ : G.Adj a b₁.1) (hadj₃ : G.Adj a b₃.1) :
-    G.Adj a b₂.1 :=
+    (h₁₂ : b₁ < b₂) (h₂₃ : b₂ < b₃) (hadj₁ : G.Adj a b₁.val) (hadj₃ : G.Adj a b₃.val) :
+    G.Adj a b₂.val :=
   h.isConvexOrdering.adj_of_lt_of_lt h₁₂ h₂₃ hadj₁ hadj₃
 
 /-- If `b` is adjacent to both the minimum and maximum vertices of `A` under a biconvex ordering,
@@ -218,7 +224,7 @@ then `b` is adjacent to every vertex of `A`. -/
 theorem IsBiconvexOrdering.adj_forall_of_isLeast_of_isGreatest_left {A B : Set V}
     [LinearOrder A] [LinearOrder B] (h : G.IsBiconvexOrdering A B) {aMin aMax : A} {b : V}
     (hMin : IsLeast (Set.univ : Set A) aMin) (hMax : IsGreatest (Set.univ : Set A) aMax)
-    (hadjMin : G.Adj aMin.1 b) (hadjMax : G.Adj aMax.1 b) (a : A) : G.Adj a.1 b :=
+    (hadjMin : G.Adj aMin.val b) (hadjMax : G.Adj aMax.val b) (a : A) : G.Adj a.val b :=
   h.adj_of_le_of_le_left (hMin.2 (Set.mem_univ a)) (hMax.2 (Set.mem_univ a)) hadjMin hadjMax
 
 /-- If `a` is adjacent to both the minimum and maximum vertices of `B` under a biconvex ordering,
@@ -226,7 +232,7 @@ then `a` is adjacent to every vertex of `B`. -/
 theorem IsBiconvexOrdering.adj_forall_of_isLeast_of_isGreatest_right {A B : Set V}
     [LinearOrder A] [LinearOrder B] (h : G.IsBiconvexOrdering A B) {a : V} {bMin bMax : B}
     (hMin : IsLeast (Set.univ : Set B) bMin) (hMax : IsGreatest (Set.univ : Set B) bMax)
-    (hadjMin : G.Adj a bMin.1) (hadjMax : G.Adj a bMax.1) (b : B) : G.Adj a b.1 :=
+    (hadjMin : G.Adj a bMin.val) (hadjMax : G.Adj a bMax.val) (b : B) : G.Adj a b.val :=
   h.isConvexOrdering.adj_forall_of_isLeast_of_isGreatest hMin hMax hadjMin hadjMax b
 
 /-- A simple graph `G` is **biconvex bipartite** if it admits a biconvex ordering `(A, B)`. -/
@@ -257,8 +263,8 @@ theorem IsBiconvexBipartite.isBipartite (h : G.IsBiconvexBipartite) : G.IsBipart
 theorem IsBiconvexOrdering.symm {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexOrdering A B) : G.IsBiconvexOrdering B A := by
   refine ⟨h.1.symm, Set.union_comm A B ▸ h.2.1, ?_, ?_⟩
-  · intro a ha; convert h.2.2.2 a ha using 1; ext b; exact G.adj_comm b.1 a
-  · intro b hb; convert h.2.2.1 b hb using 1; ext a; exact G.adj_comm b a.1
+  · intro a ha; convert h.2.2.2 a ha using 1; ext b; exact G.adj_comm b.val a
+  · intro b hb; convert h.2.2.1 b hb using 1; ext a; exact G.adj_comm b a.val
 
 /-- Symmetry equivalence of `SimpleGraph.IsBiconvexOrdering` under swapping `A` and `B`. -/
 theorem isBiconvexOrdering_comm {A B : Set V} [LinearOrder A] [LinearOrder B] :
@@ -314,20 +320,20 @@ theorem IsBiconvexOrdering.dual {A B : Set V} [LinearOrder A] [LinearOrder B]
 /-- Restricting a linear order on `X : Set V` to `Subtype.val ⁻¹' X : Set S`. -/
 abbrev restrictSetLinearOrder {S X : Set V} [LinearOrder X] :
     LinearOrder (Subtype.val ⁻¹' X : Set S) :=
-  LinearOrder.lift' (fun x : (Subtype.val ⁻¹' X : Set S) ↦ (⟨x.1.1, x.2⟩ : X))
-    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : X ↦ a.1) h)))
+  LinearOrder.lift' (fun x : (Subtype.val ⁻¹' X : Set S) ↦ (⟨x.val.val, x.property⟩ : X))
+    (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun a : X ↦ a.val) h)))
 
 /-- Non-strict inequality in `restrictSetLinearOrder` reduces to inequality in `X`. -/
 theorem restrictSetLinearOrder_le_iff {S X : Set V} [LinearOrder X]
     {x y : (Subtype.val ⁻¹' X : Set S)} :
     @LE.le _ restrictSetLinearOrder.toLE x y ↔
-      (⟨x.1.1, x.2⟩ : X) ≤ (⟨y.1.1, y.2⟩ : X) := Iff.rfl
+      (⟨x.val.val, x.property⟩ : X) ≤ (⟨y.val.val, y.property⟩ : X) := Iff.rfl
 
 /-- Strict inequality in `restrictSetLinearOrder` reduces to strict inequality in `X`. -/
 theorem restrictSetLinearOrder_lt_iff {S X : Set V} [LinearOrder X]
     {x y : (Subtype.val ⁻¹' X : Set S)} :
     @LT.lt _ restrictSetLinearOrder.toLT x y ↔
-      (⟨x.1.1, x.2⟩ : X) < (⟨y.1.1, y.2⟩ : X) := Iff.rfl
+      (⟨x.val.val, x.property⟩ : X) < (⟨y.val.val, y.property⟩ : X) := Iff.rfl
 
 /-- Restricting a convex ordering `(A, B)` of `G` to `S : Set V` yields a convex ordering of
 `G.induce S`. -/
@@ -337,10 +343,11 @@ theorem IsConvexOrdering.induce {A B : Set V} [LinearOrder B]
       restrictSetLinearOrder :=
   ⟨⟨Set.disjoint_left.mpr fun _ hxA hxB ↦ Set.disjoint_left.mp h.1.disjoint hxA hxB,
       fun _ _ hadj ↦ h.1.mem_of_adj hadj⟩,
-    Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp h.2.1 x.1,
+    Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp h.2.1 x.val,
     fun a ha ↦ @Set.OrdConnected.mk _ restrictSetLinearOrder.toPreorder _
       fun b₁ hb₁ b₂ hb₂ _ hb₃ ↦
-        (h.2.2 a.1 ha).out (x := ⟨b₁.1.1, b₁.2⟩) hb₁ (y := ⟨b₂.1.1, b₂.2⟩) hb₂ hb₃⟩
+        (h.2.2 a.val ha).out (x := ⟨b₁.val.val, b₁.property⟩) hb₁ (y :=
+            ⟨b₂.val.val, b₂.property⟩) hb₂ hb₃⟩
 
 /-- Every induced subgraph `G.induce S` of a convex bipartite graph `G` is convex bipartite. -/
 theorem IsConvexBipartite.induce (h : G.IsConvexBipartite) (S : Set V) :
@@ -358,7 +365,8 @@ theorem IsBiconvexOrdering.induce {A B : Set V} [LinearOrder A] [LinearOrder B]
   ⟨hconv.1, hconv.2.1,
     fun b hb ↦ @Set.OrdConnected.mk _ restrictSetLinearOrder.toPreorder _
       fun a₁ ha₁ a₂ ha₂ _ ha₃ ↦
-        (h.2.2.1 b.1 hb).out (x := ⟨a₁.1.1, a₁.2⟩) ha₁ (y := ⟨a₂.1.1, a₂.2⟩) ha₂ ha₃,
+        (h.2.2.1 b.val hb).out (x := ⟨a₁.val.val, a₁.property⟩) ha₁ (y :=
+            ⟨a₂.val.val, a₂.property⟩) ha₂ ha₃,
     hconv.2.2⟩
 
 /-- Every induced subgraph `G.induce S` of a biconvex bipartite graph `G` is biconvex
@@ -373,15 +381,15 @@ private lemma isConvexBipartite_of_iso (e : G ≃g H) (h : H.IsConvexBipartite) 
     G.IsConvexBipartite := by
   obtain ⟨A, B, ordB, hord⟩ := h
   let ordB' : LinearOrder (e ⁻¹' B) :=
-    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.1, b.2⟩ : B))
+    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.val, b.property⟩ : B))
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   refine ⟨e ⁻¹' A, e ⁻¹' B, ordB', ⟨?_, ?_, ?_⟩⟩
   · exact ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ Set.disjoint_left.mp hord.1.disjoint hxA hxB,
       fun x y hadj ↦ hord.1.mem_of_adj (e.map_adj_iff.mpr hadj)⟩
   · exact Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp hord.2.1 (e x)
   · intro a ha; refine ⟨fun b₁ hb₁ b₂ hb₂ b₃ hb₃ ↦ ?_⟩
-    exact e.map_adj_iff.mp ((hord.2.2 (e a) ha).out (x := ⟨e b₁.1, b₁.2⟩)
-      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.1, b₂.2⟩) (e.map_adj_iff.mpr hb₂) hb₃)
+    exact e.map_adj_iff.mp ((hord.2.2 (e a) ha).out (x := ⟨e b₁.val, b₁.property⟩)
+      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.val, b₂.property⟩) (e.map_adj_iff.mpr hb₂) hb₃)
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.IsConvexBipartite`. -/
 theorem Iso.isConvexBipartite_iff (e : G ≃g H) :
@@ -392,21 +400,21 @@ private lemma isBiconvexBipartite_of_iso (e : G ≃g H) (h : H.IsBiconvexBiparti
     G.IsBiconvexBipartite := by
   obtain ⟨A, B, ordA, ordB, hord⟩ := h
   let ordA' : LinearOrder (e ⁻¹' A) :=
-    LinearOrder.lift' (fun a : (e ⁻¹' A : Set V) ↦ (⟨e a.1, a.2⟩ : A))
+    LinearOrder.lift' (fun a : (e ⁻¹' A : Set V) ↦ (⟨e a.val, a.property⟩ : A))
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   let ordB' : LinearOrder (e ⁻¹' B) :=
-    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.1, b.2⟩ : B))
+    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.val, b.property⟩ : B))
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   refine ⟨e ⁻¹' A, e ⁻¹' B, ordA', ordB', ⟨?_, ?_, ?_, ?_⟩⟩
   · exact ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ Set.disjoint_left.mp hord.1.disjoint hxA hxB,
       fun x y hadj ↦ hord.1.mem_of_adj (e.map_adj_iff.mpr hadj)⟩
   · exact Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp hord.2.1 (e x)
   · intro b hb; refine ⟨fun a₁ ha₁ a₂ ha₂ a₃ ha₃ ↦ ?_⟩
-    exact e.map_adj_iff.mp ((hord.2.2.1 (e b) hb).out (x := ⟨e a₁.1, a₁.2⟩)
-      (e.map_adj_iff.mpr ha₁) (y := ⟨e a₂.1, a₂.2⟩) (e.map_adj_iff.mpr ha₂) ha₃)
+    exact e.map_adj_iff.mp ((hord.2.2.1 (e b) hb).out (x := ⟨e a₁.val, a₁.property⟩)
+      (e.map_adj_iff.mpr ha₁) (y := ⟨e a₂.val, a₂.property⟩) (e.map_adj_iff.mpr ha₂) ha₃)
   · intro a ha; refine ⟨fun b₁ hb₁ b₂ hb₂ b₃ hb₃ ↦ ?_⟩
-    exact e.map_adj_iff.mp ((hord.2.2.2 (e a) ha).out (x := ⟨e b₁.1, b₁.2⟩)
-      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.1, b₂.2⟩) (e.map_adj_iff.mpr hb₂) hb₃)
+    exact e.map_adj_iff.mp ((hord.2.2.2 (e a) ha).out (x := ⟨e b₁.val, b₁.property⟩)
+      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.val, b₂.property⟩) (e.map_adj_iff.mpr hb₂) hb₃)
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.IsBiconvexBipartite`. -/
 theorem Iso.isBiconvexBipartite_iff (e : G ≃g H) :
@@ -477,24 +485,24 @@ edges `a₁ b₂`, `a₂ b₁` (`a₁ < a₂` in `A`, `b₁ < b₂` in `B`) forc
     [LinearOrder A] [LinearOrder B] : Prop :=
   G.IsBiconvexOrdering A B ∧
     ∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
-      a₁ < a₂ → b₁ < b₂ → G.Adj a₁.1 b₂.1 → G.Adj a₂.1 b₁.1 →
-        G.Adj a₁.1 b₁.1 ∨ G.Adj a₂.1 b₂.1
+      a₁ < a₂ → b₁ < b₂ → G.Adj a₁.val b₂.val → G.Adj a₂.val b₁.val →
+        G.Adj a₁.val b₁.val ∨ G.Adj a₂.val b₂.val
 
 lemma isBiconvexSOrdering_def (G : SimpleGraph V) (A B : Set V)
     [LinearOrder A] [LinearOrder B] :
     G.IsBiconvexSOrdering A B =
       (G.IsBiconvexOrdering A B ∧
         ∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
-          a₁ < a₂ → b₁ < b₂ → G.Adj a₁.1 b₂.1 → G.Adj a₂.1 b₁.1 →
-            G.Adj a₁.1 b₁.1 ∨ G.Adj a₂.1 b₂.1) := rfl
+          a₁ < a₂ → b₁ < b₂ → G.Adj a₁.val b₂.val → G.Adj a₂.val b₁.val →
+            G.Adj a₁.val b₁.val ∨ G.Adj a₂.val b₂.val) := rfl
 
 @[simp, grind =] theorem isBiconvexSOrdering_iff {A B : Set V}
     [LinearOrder A] [LinearOrder B] :
     G.IsBiconvexSOrdering A B ↔
       G.IsBiconvexOrdering A B ∧
         ∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
-          a₁ < a₂ → b₁ < b₂ → G.Adj a₁.1 b₂.1 → G.Adj a₂.1 b₁.1 →
-            G.Adj a₁.1 b₁.1 ∨ G.Adj a₂.1 b₂.1 := Iff.rfl
+          a₁ < a₂ → b₁ < b₂ → G.Adj a₁.val b₂.val → G.Adj a₂.val b₁.val →
+            G.Adj a₁.val b₁.val ∨ G.Adj a₂.val b₂.val := Iff.rfl
 
 /-- Every biconvex `S`-ordering of `G` is a biconvex ordering of `G`. -/
 theorem IsBiconvexSOrdering.isBiconvexOrdering {A B : Set V} [LinearOrder A] [LinearOrder B]
@@ -527,8 +535,8 @@ theorem IsBiconvexSOrdering.isBiconvexBipartite {A B : Set V} [LinearOrder A] [L
 /-- Cross-edge resolution in a biconvex `S`-ordering. -/
 theorem IsBiconvexSOrdering.adj_or_adj_of_cross {A B : Set V} [LinearOrder A] [LinearOrder B]
     (h : G.IsBiconvexSOrdering A B) {a₁ a₂ : A} {b₁ b₂ : B}
-    (ha : a₁ < a₂) (hb : b₁ < b₂) (h₁₂ : G.Adj a₁.1 b₂.1) (h₂₁ : G.Adj a₂.1 b₁.1) :
-    G.Adj a₁.1 b₁.1 ∨ G.Adj a₂.1 b₂.1 := h.2 ha hb h₁₂ h₂₁
+    (ha : a₁ < a₂) (hb : b₁ < b₂) (h₁₂ : G.Adj a₁.val b₂.val) (h₂₁ : G.Adj a₂.val b₁.val) :
+    G.Adj a₁.val b₁.val ∨ G.Adj a₂.val b₂.val := h.2 ha hb h₁₂ h₂₁
 
 /-- Swapping `(A, B) ↦ (B, A)` preserves `SimpleGraph.IsBiconvexSOrdering`. -/
 theorem IsBiconvexSOrdering.symm {A B : Set V} [LinearOrder A] [LinearOrder B]
@@ -554,32 +562,32 @@ theorem IsBiconvexSOrdering.induce {A B : Set V} [LinearOrder A] [LinearOrder B]
     @IsBiconvexSOrdering S (G.induce S) (Subtype.val ⁻¹' A) (Subtype.val ⁻¹' B)
       restrictSetLinearOrder restrictSetLinearOrder :=
   ⟨h.1.induce S, fun a₁ a₂ b₁ b₂ ha hb h₁₂ h₂₁ ↦
-    h.2 (a₁ := ⟨a₁.1.1, a₁.2⟩) (a₂ := ⟨a₂.1.1, a₂.2⟩)
-      (b₁ := ⟨b₁.1.1, b₁.2⟩) (b₂ := ⟨b₂.1.1, b₂.2⟩) ha hb h₁₂ h₂₁⟩
+    h.2 (a₁ := ⟨a₁.val.val, a₁.property⟩) (a₂ := ⟨a₂.val.val, a₂.property⟩)
+      (b₁ := ⟨b₁.val.val, b₁.property⟩) (b₂ := ⟨b₂.val.val, b₂.property⟩) ha hb h₁₂ h₂₁⟩
 
 private lemma exists_isBiconvexSOrdering_of_iso (e : G ≃g H)
     (h : ∃ (A B : Set W) (_ : LinearOrder A) (_ : LinearOrder B), H.IsBiconvexSOrdering A B) :
     ∃ (A B : Set V) (_ : LinearOrder A) (_ : LinearOrder B), G.IsBiconvexSOrdering A B := by
   obtain ⟨A, B, ordA, ordB, hS⟩ := h
   let ordA' : LinearOrder (e ⁻¹' A) :=
-    LinearOrder.lift' (fun a : (e ⁻¹' A : Set V) ↦ (⟨e a.1, a.2⟩ : A))
+    LinearOrder.lift' (fun a : (e ⁻¹' A : Set V) ↦ (⟨e a.val, a.property⟩ : A))
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   let ordB' : LinearOrder (e ⁻¹' B) :=
-    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.1, b.2⟩ : B))
+    LinearOrder.lift' (fun b : (e ⁻¹' B : Set V) ↦ (⟨e b.val, b.property⟩ : B))
       (fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)))
   refine ⟨e ⁻¹' A, e ⁻¹' B, ordA', ordB', ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩⟩
   · exact ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ Set.disjoint_left.mp hS.1.1.disjoint hxA hxB,
       fun x y hadj ↦ hS.1.1.mem_of_adj (e.map_adj_iff.mpr hadj)⟩
   · exact Set.eq_univ_iff_forall.mpr fun x ↦ Set.eq_univ_iff_forall.mp hS.1.2.1 (e x)
   · intro b hb; refine ⟨fun a₁ ha₁ a₂ ha₂ a₃ ha₃ ↦ ?_⟩
-    exact e.map_adj_iff.mp ((hS.1.2.2.1 (e b) hb).out (x := ⟨e a₁.1, a₁.2⟩)
-      (e.map_adj_iff.mpr ha₁) (y := ⟨e a₂.1, a₂.2⟩) (e.map_adj_iff.mpr ha₂) ha₃)
+    exact e.map_adj_iff.mp ((hS.1.2.2.1 (e b) hb).out (x := ⟨e a₁.val, a₁.property⟩)
+      (e.map_adj_iff.mpr ha₁) (y := ⟨e a₂.val, a₂.property⟩) (e.map_adj_iff.mpr ha₂) ha₃)
   · intro a ha; refine ⟨fun b₁ hb₁ b₂ hb₂ b₃ hb₃ ↦ ?_⟩
-    exact e.map_adj_iff.mp ((hS.1.2.2.2 (e a) ha).out (x := ⟨e b₁.1, b₁.2⟩)
-      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.1, b₂.2⟩) (e.map_adj_iff.mpr hb₂) hb₃)
+    exact e.map_adj_iff.mp ((hS.1.2.2.2 (e a) ha).out (x := ⟨e b₁.val, b₁.property⟩)
+      (e.map_adj_iff.mpr hb₁) (y := ⟨e b₂.val, b₂.property⟩) (e.map_adj_iff.mpr hb₂) hb₃)
   · intro a₁ a₂ b₁ b₂ ha hb h₁₂ h₂₁
-    exact (hS.2 (a₁ := ⟨e a₁.1, a₁.2⟩) (a₂ := ⟨e a₂.1, a₂.2⟩)
-      (b₁ := ⟨e b₁.1, b₁.2⟩) (b₂ := ⟨e b₂.1, b₂.2⟩) ha hb
+    exact (hS.2 (a₁ := ⟨e a₁.val, a₁.property⟩) (a₂ := ⟨e a₂.val, a₂.property⟩)
+      (b₁ := ⟨e b₁.val, b₁.property⟩) (b₂ := ⟨e b₂.val, b₂.property⟩) ha hb
       (e.map_adj_iff.mpr h₁₂) (e.map_adj_iff.mpr h₂₁)).imp e.map_adj_iff.mp e.map_adj_iff.mp
 
 /-- Graph isomorphisms preserve and reflect the existence of a biconvex `S`-ordering. -/
@@ -594,27 +602,27 @@ contains no pair of cross edges `s(a₁.1, b₂.1)` and `s(a₂.1, b₁.1)` (`a�
     {u v : V} (p : G.Walk u v) : Prop :=
   ∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
     a₁ < a₂ → b₁ < b₂ →
-      ¬ (s(a₁.1, b₂.1) ∈ p.edges ∧ s(a₂.1, b₁.1) ∈ p.edges)
+      ¬ (s(a₁.val, b₂.val) ∈ p.edges ∧ s(a₂.val, b₁.val) ∈ p.edges)
 
 lemma Walk.isSPath_def {G : SimpleGraph V} (A B : Set V) [LinearOrder A] [LinearOrder B]
     {u v : V} (p : G.Walk u v) :
     p.IsSPath A B =
       (∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
         a₁ < a₂ → b₁ < b₂ →
-          ¬ (s(a₁.1, b₂.1) ∈ p.edges ∧ s(a₂.1, b₁.1) ∈ p.edges)) := rfl
+          ¬ (s(a₁.val, b₂.val) ∈ p.edges ∧ s(a₂.val, b₁.val) ∈ p.edges)) := rfl
 
 @[simp, grind =] theorem Walk.isSPath_iff {A B : Set V} [LinearOrder A] [LinearOrder B]
     {u v : V} {p : G.Walk u v} :
     p.IsSPath A B ↔
       ∀ ⦃a₁ a₂ : A⦄ ⦃b₁ b₂ : B⦄,
         a₁ < a₂ → b₁ < b₂ →
-          ¬ (s(a₁.1, b₂.1) ∈ p.edges ∧ s(a₂.1, b₁.1) ∈ p.edges) := Iff.rfl
+          ¬ (s(a₁.val, b₂.val) ∈ p.edges ∧ s(a₂.val, b₁.val) ∈ p.edges) := Iff.rfl
 
 /-- Elimination rule for `SimpleGraph.Walk.IsSPath` forbidding pairs of cross edges in `p.edges`. -/
 theorem Walk.IsSPath.not_and_mem_edges {A B : Set V} [LinearOrder A] [LinearOrder B]
     {u v : V} {p : G.Walk u v} (hp : p.IsSPath A B) {a₁ a₂ : A} {b₁ b₂ : B}
     (ha : a₁ < a₂) (hb : b₁ < b₂) :
-    ¬ (s(a₁.1, b₂.1) ∈ p.edges ∧ s(a₂.1, b₁.1) ∈ p.edges) := hp ha hb
+    ¬ (s(a₁.val, b₂.val) ∈ p.edges ∧ s(a₂.val, b₁.val) ∈ p.edges) := hp ha hb
 
 /-- Every trivial walk `Walk.nil` is an `S`-path. -/
 theorem Walk.isSPath_nil {A B : Set V} [LinearOrder A] [LinearOrder B] (u : V) :
@@ -643,8 +651,8 @@ theorem Walk.IsSPath.reverse {A B : Set V} [LinearOrder A] [LinearOrder B]
 theorem Walk.IsSPath.symm {A B : Set V} [LinearOrder A] [LinearOrder B]
     {u v : V} {p : G.Walk u v} (hp : p.IsSPath A B) : p.IsSPath B A :=
   fun b₁ b₂ a₁ a₂ hb ha ⟨h1, h2⟩ ↦
-    hp ha hb ⟨Sym2.eq_swap (a := b₂.1) (b := a₁.1) ▸ h2,
-      Sym2.eq_swap (a := b₁.1) (b := a₂.1) ▸ h1⟩
+    hp ha hb ⟨Sym2.eq_swap (a := b₂.val) (b := a₁.val) ▸ h2,
+      Sym2.eq_swap (a := b₁.val) (b := a₂.val) ▸ h1⟩
 
 /-- Symmetry equivalence of `SimpleGraph.Walk.IsSPath` under swapping `A` and `B`. -/
 theorem Walk.isSPath_comm {A B : Set V} [LinearOrder A] [LinearOrder B]
@@ -789,7 +797,7 @@ theorem not_isBiconvexBipartite_subdividedClaw : ¬ subdividedClaw.IsBiconvexBip
   have hne₀ (i : Fin 3) : leaf i ≠ a₀ := by fin_cases i <;> decide
   have hinj : Function.Injective leaf := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all [leaf]
-  have hN (i : Fin 3) (x : A₀) : subdividedClaw.Adj x.1 (stem i) ↔ x = a₀ ∨ x = leaf i := by
+  have hN (i : Fin 3) (x : A₀) : subdividedClaw.Adj x.val (stem i) ↔ x = a₀ ∨ x = leaf i := by
     rcases x with ⟨x, hx⟩
     have hx' : x = 0 ∨ x = 4 ∨ x = 5 ∨ x = 6 := (memA₀ x).mp hx
     simp only [Subtype.ext_iff, a₀]

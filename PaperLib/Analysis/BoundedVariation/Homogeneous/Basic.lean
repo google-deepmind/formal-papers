@@ -51,6 +51,11 @@ integral default `0` on non-locally-integrable functions.
   linear isometric equivalences `DotBV μ ≃ₗᵢ[ℝ] DotBV μ`.
 * `ContDiff.memDotBV_of_hasCompactSupport`, `BoundedVariation.DotBV.instNontrivial`, and concrete
   witnesses on `ℝ` and `EuclideanSpace ℝ (Fin 2)` confirming non-vacuity.
+
+## References
+
+* Lin Zhao, *Cocompact imbedding theorem for functions of bounded variation into Lorentz
+  spaces*, arXiv:2112.02327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -425,11 +430,11 @@ theorem totalVariationOn_comp_smul_top [BorelSpace E] [μ.IsAddHaarMeasure] {c :
     have hcomp : (fun x ↦ u (c • x)) = (fun y ↦ u ((-c) • y)) ∘ (LinearIsometryEquiv.neg ℝ) := by
       ext x
       simp [smul_neg, neg_smul]
-    have htop1 : Opens.comap ((LinearIsometryEquiv.neg ℝ : E ≃ₗᵢ[ℝ] E) : C(E, E))
+    have htop1 : Opens.comap (ContinuousMap.ofClass (LinearIsometryEquiv.neg ℝ : E ≃ₗᵢ[ℝ] E))
         (⊤ : Opens E) = ⊤ := by ext; simp
     have htop2 : Opens.comap ⟨((-c) • ·), by fun_prop⟩ (⊤ : Opens E) = ⊤ := by ext; simp
     have h1 := (LinearIsometryEquiv.neg ℝ).totalVariationOn_comap (μ := μ) (ν := μ)
-      (Ω := ⊤) (u := fun y ↦ u ((-c) • y)) hneg
+      (Ω := ⊤) (u := fun y ↦ u ((-c) • y)) hneg measurable_neg
     have h2 := totalVariationOn_comap_smul (μ := μ) (Ω := ⊤) (u := u) (r := -c)
     rw [htop1] at h1
     rw [htop2] at h2
@@ -487,7 +492,7 @@ structure DotBV (μ : Measure E) where
 namespace DotBV
 
 /-- The underlying almost-everywhere equivalence class in `E →ₘ[μ] ℝ` of a `DotBV` element. -/
-def toAEEqFun (u : DotBV μ) : E →ₘ[μ] ℝ := u.toSubmodule.1
+def toAEEqFun (u : DotBV μ) : E →ₘ[μ] ℝ := u.toSubmodule.val
 
 /-- Coercion from a `DotBV` class to an almost-everywhere representative `E → ℝ`. -/
 instance : CoeFun (DotBV μ) (fun _ ↦ E → ℝ) := ⟨fun u ↦ u.toAEEqFun⟩
@@ -505,19 +510,19 @@ theorem ext {u v : DotBV μ} (h : (u : E → ℝ) =ᵐ[μ] v) : u = v :=
 
 /-- Every representative of a `DotBV` class is locally integrable. -/
 theorem locallyIntegrable (u : DotBV μ) : LocallyIntegrable (u : E → ℝ) μ :=
-  u.toSubmodule.2.locallyIntegrable
+  u.toSubmodule.property.locallyIntegrable
 
 /-- Every representative of a `DotBV` class vanishes at infinity in measure. -/
 theorem vanishesAtInfinity (u : DotBV μ) : VanishesAtInfinity (u : E → ℝ) μ :=
-  u.toSubmodule.2.vanishesAtInfinity
+  u.toSubmodule.property.vanishesAtInfinity
 
 /-- Every `DotBV` class has finite total variation on `E`. -/
 theorem totalVariationOn_lt_top (u : DotBV μ) : totalVariationOn μ ⊤ u < ∞ :=
-  u.toSubmodule.2.totalVariationOn_lt_top
+  u.toSubmodule.property.totalVariationOn_lt_top
 
 /-- The selected representative of a `DotBV` class belongs to `BoundedVariation.MemDotBV`. -/
 theorem memDotBV (u : DotBV μ) : MemDotBV μ u :=
-  u.toSubmodule.2
+  u.toSubmodule.property
 
 /-- Construct a `DotBV` class from a function satisfying `BoundedVariation.MemDotBV`. -/
 def ofFunction (u : E → ℝ) (hu : MemDotBV μ u) : DotBV μ :=

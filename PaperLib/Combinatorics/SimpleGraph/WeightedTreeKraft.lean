@@ -73,6 +73,11 @@ prefix-closed word sets, and records concrete witnesses and sharpness counterexa
   `SimpleGraph.kraft_sharp_sum_gt_one_pathGraph_two`,
   `SimpleGraph.kraft_sharp_neg_weight_pathGraph_three`,
   `SimpleGraph.kraft_sharp_single_neg_branch`.
+
+## References
+
+* André Hisatsuga, Griffin Johnston, Rafael Miyazaki, *A base-$8$ upper bound for planar peeling
+  sequences*, arXiv:2609.13122 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -535,7 +540,7 @@ theorem isChild_of_height_unique_parent {V : Type*} {G : SimpleGraph V} (r : V) 
 /-- The simple graph on a finite set of words `W : Finset (List α)` in which two words are
 adjacent if one extends the other by appending a single letter. -/
 def prefixTreeGraph {α : Type*} (W : Finset (List α)) : SimpleGraph W where
-  Adj u v := (∃ a : α, u.1 ++ [a] = v.1) ∨ (∃ a : α, v.1 ++ [a] = u.1)
+  Adj u v := (∃ a : α, u.val ++ [a] = v.val) ∨ (∃ a : α, v.val ++ [a] = u.val)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by
     rcases h with ⟨a, ha⟩ | ⟨a, ha⟩ <;>
@@ -545,7 +550,7 @@ def prefixTreeGraph {α : Type*} (W : Finset (List α)) : SimpleGraph W where
 @[simp]
 theorem prefixTreeGraph_adj {α : Type*} (W : Finset (List α)) {u v : W} :
     (prefixTreeGraph W).Adj u v ↔
-      (∃ a : α, u.1 ++ [a] = v.1) ∨ (∃ a : α, v.1 ++ [a] = u.1) :=
+      (∃ a : α, u.val ++ [a] = v.val) ∨ (∃ a : α, v.val ++ [a] = u.val) :=
   Iff.rfl
 
 private theorem exists_append_singleton_iff {α : Type*} {u v : List α} :
@@ -567,18 +572,18 @@ private theorem exists_append_singleton_iff {α : Type*} {u v : List α} :
 instance instDecidableRelPrefixTreeGraphAdj {α : Type*} [DecidableEq α] (W : Finset (List α)) :
     DecidableRel (prefixTreeGraph W).Adj := fun u v ↦
   decidable_of_iff
-    ((v.1.length = u.1.length + 1 ∧ v.1.take u.1.length = u.1) ∨
-      (u.1.length = v.1.length + 1 ∧ u.1.take v.1.length = v.1)) <| by
+    ((v.val.length = u.val.length + 1 ∧ v.val.take u.val.length = u.val) ∨
+      (u.val.length = v.val.length + 1 ∧ u.val.take v.val.length = v.val)) <| by
     rw [prefixTreeGraph_adj, exists_append_singleton_iff, exists_append_singleton_iff]
 
 private theorem prefixTreeGraph_parent_step {α : Type*} (W : Finset (List α)) (r : List α)
     (hr : r ∈ W) (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W)
     (v : W) (hne : v ≠ ⟨r, hr⟩) :
-    ∃ u : W, (prefixTreeGraph W).Adj u v ∧ u.1.length + 1 = v.1.length := by
-  have hv_ne_r : v.1 ≠ r := fun h ↦ hne (Subtype.ext h)
-  have hlt : r.length < v.1.length := by
-    rcases hpref v.1 v.2 with ⟨t, ht⟩
+    ∃ u : W, (prefixTreeGraph W).Adj u v ∧ u.val.length + 1 = v.val.length := by
+  have hv_ne_r : v.val ≠ r := fun h ↦ hne (Subtype.ext h)
+  have hlt : r.length < v.val.length := by
+    rcases hpref v.val v.property with ⟨t, ht⟩
     cases t with
     | nil =>
       exfalso
@@ -588,35 +593,35 @@ private theorem prefixTreeGraph_parent_step {α : Type*} (W : Finset (List α)) 
       have hlen := congrArg List.length ht
       simp only [List.length_append, List.length_cons] at hlen
       omega
-  have hv_ne_nil : v.1 ≠ [] := fun hv ↦ by simp [hv] at hlt
-  have hv_eq : v.1.dropLast ++ [v.1.getLast hv_ne_nil] = v.1 :=
+  have hv_ne_nil : v.val ≠ [] := fun hv ↦ by simp [hv] at hlt
+  have hv_eq : v.val.dropLast ++ [v.val.getLast hv_ne_nil] = v.val :=
     List.dropLast_append_getLast hv_ne_nil
-  have hlen_dl : v.1.dropLast.length + 1 = v.1.length := by
+  have hlen_dl : v.val.dropLast.length + 1 = v.val.length := by
     have hlen := congrArg List.length hv_eq
     simpa using hlen
-  have hu_mem : v.1.dropLast ∈ W :=
-    hdrop v.1.dropLast (v.1.getLast hv_ne_nil) (by rw [hv_eq]; exact v.2) (by omega)
-  exact ⟨⟨v.1.dropLast, hu_mem⟩,
-    (prefixTreeGraph_adj W).mpr (Or.inl ⟨v.1.getLast hv_ne_nil, hv_eq⟩), hlen_dl⟩
+  have hu_mem : v.val.dropLast ∈ W :=
+    hdrop v.val.dropLast (v.val.getLast hv_ne_nil) (by rw [hv_eq]; exact v.property) (by omega)
+  exact ⟨⟨v.val.dropLast, hu_mem⟩,
+    (prefixTreeGraph_adj W).mpr (Or.inl ⟨v.val.getLast hv_ne_nil, hv_eq⟩), hlen_dl⟩
 
 private theorem prefixTreeGraph_adj_height {α : Type*} (W : Finset (List α)) {u v : W}
     (huv : (prefixTreeGraph W).Adj u v) :
-    u.1.length + 1 = v.1.length ∨ v.1.length + 1 = u.1.length := by
+    u.val.length + 1 = v.val.length ∨ v.val.length + 1 = u.val.length := by
   rcases (prefixTreeGraph_adj W).mp huv with ⟨a, ha⟩ | ⟨a, ha⟩
   · left; have := congrArg List.length ha; simpa using this
   · right; have := congrArg List.length ha; simpa using this
 
 private theorem prefixTreeGraph_unique_parent {α : Type*} (W : Finset (List α)) {u₁ u₂ v : W}
-    (hu₁ : (prefixTreeGraph W).Adj u₁ v) (hlen₁ : u₁.1.length + 1 = v.1.length)
-    (hu₂ : (prefixTreeGraph W).Adj u₂ v) (hlen₂ : u₂.1.length + 1 = v.1.length) :
+    (hu₁ : (prefixTreeGraph W).Adj u₁ v) (hlen₁ : u₁.val.length + 1 = v.val.length)
+    (hu₂ : (prefixTreeGraph W).Adj u₂ v) (hlen₂ : u₂.val.length + 1 = v.val.length) :
     u₁ = u₂ := by
-  have h1 : ∃ a₁ : α, u₁.1 ++ [a₁] = v.1 := by
+  have h1 : ∃ a₁ : α, u₁.val ++ [a₁] = v.val := by
     rcases (prefixTreeGraph_adj W).mp hu₁ with h | ⟨a, ha⟩
     · exact h
     · have hlen := congrArg List.length ha
       simp only [List.length_append, List.length_cons, List.length_nil] at hlen
       omega
-  have h2 : ∃ a₂ : α, u₂.1 ++ [a₂] = v.1 := by
+  have h2 : ∃ a₂ : α, u₂.val ++ [a₂] = v.val := by
     rcases (prefixTreeGraph_adj W).mp hu₂ with h | ⟨a, ha⟩
     · exact h
     · have hlen := congrArg List.length ha
@@ -632,9 +637,9 @@ theorem isTree_prefixTreeGraph {α : Type*} (W : Finset (List α)) (r : List α)
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) :
     (prefixTreeGraph W).IsTree :=
-  isTree_of_height_unique_parent (⟨r, hr⟩ : W) (fun u ↦ u.1.length)
+  isTree_of_height_unique_parent (⟨r, hr⟩ : W) (fun u ↦ u.val.length)
     (prefixTreeGraph_adj_height W)
-    (fun v ↦ (hpref v.1 v.2).length_le)
+    (fun v ↦ (hpref v.val v.property).length_le)
     (prefixTreeGraph_parent_step W r hr hpref hdrop)
     (prefixTreeGraph_unique_parent W)
 
@@ -643,10 +648,10 @@ theorem isChild_prefixTreeGraph_iff {α : Type*} (W : Finset (List α)) (r : Lis
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) {u v : W} :
     (isTree_prefixTreeGraph W r hr hpref hdrop).IsChild ⟨r, hr⟩ u v ↔
-      ∃ a : α, u.1 ++ [a] = v.1 := by
-  have hchild := isChild_of_height_unique_parent (⟨r, hr⟩ : W) (fun x ↦ x.1.length)
+      ∃ a : α, u.val ++ [a] = v.val := by
+  have hchild := isChild_of_height_unique_parent (⟨r, hr⟩ : W) (fun x ↦ x.val.length)
     (prefixTreeGraph_adj_height W)
-    (fun x ↦ (hpref x.1 x.2).length_le)
+    (fun x ↦ (hpref x.val x.property).length_le)
     (prefixTreeGraph_parent_step W r hr hpref hdrop)
     (prefixTreeGraph_unique_parent W) (u := u) (v := v)
   change (isTree_prefixTreeGraph W r hr hpref hdrop).IsChild ⟨r, hr⟩ u v ↔ _ at hchild
@@ -669,25 +674,25 @@ theorem isLeaf_prefixTreeGraph_iff {α : Type*} (W : Finset (List α)) (r : List
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) (u : W) :
     (isTree_prefixTreeGraph W r hr hpref hdrop).IsLeaf ⟨r, hr⟩ u ↔
-      ∀ a : α, u.1 ++ [a] ∉ W := by
+      ∀ a : α, u.val ++ [a] ∉ W := by
   rw [IsTree.isLeaf_iff]
   constructor
   · intro hleaf a hmem
-    exact hleaf ⟨u.1 ++ [a], hmem⟩
+    exact hleaf ⟨u.val ++ [a], hmem⟩
       ((isChild_prefixTreeGraph_iff W r hr hpref hdrop).mpr ⟨a, rfl⟩)
   · intro hno v hchild
     obtain ⟨a, ha⟩ := (isChild_prefixTreeGraph_iff W r hr hpref hdrop).mp hchild
-    exact hno a (ha ▸ v.2)
+    exact hno a (ha ▸ v.property)
 
 /-- Exact root distance in `prefixTreeGraph W` rooted at `r`:
 `(prefixTreeGraph W).vertexLength ⟨r, hr⟩ u = u.1.length - r.length`. -/
 theorem vertexLength_prefixTreeGraph {α : Type*} (W : Finset (List α)) (r : List α) (hr : r ∈ W)
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) (u : W) :
-    (prefixTreeGraph W).vertexLength ⟨r, hr⟩ u = u.1.length - r.length :=
-  vertexLength_of_height_unique_parent (⟨r, hr⟩ : W) (fun x ↦ x.1.length)
+    (prefixTreeGraph W).vertexLength ⟨r, hr⟩ u = u.val.length - r.length :=
+  vertexLength_of_height_unique_parent (⟨r, hr⟩ : W) (fun x ↦ x.val.length)
     (prefixTreeGraph_adj_height W)
-    (fun x ↦ (hpref x.1 x.2).length_le)
+    (fun x ↦ (hpref x.val x.property).length_le)
     (prefixTreeGraph_parent_step W r hr hpref hdrop) u
 
 /-- Factorization of `pathWeight` along `prefixTreeGraph W` for letter-based edge weights:
@@ -697,12 +702,12 @@ theorem pathWeight_prefixTreeGraph_eq_prod {α : Type*} (W : Finset (List α)) (
     (hr : r ∈ W) (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W)
     (q : α → ℝ) (p : W → W → ℝ)
-    (hp : ∀ (v w : W) (a : α), v.1 ++ [a] = w.1 → p v w = q a) (u : W) :
+    (hp : ∀ (v w : W) (a : α), v.val ++ [a] = w.val → p v w = q a) (u : W) :
     (isTree_prefixTreeGraph W r hr hpref hdrop).pathWeight ⟨r, hr⟩ p u =
-      ((u.1.drop r.length).map q).prod := by
+      ((u.val.drop r.length).map q).prod := by
   have hT := isTree_prefixTreeGraph W r hr hpref hdrop
   suffices h : ∀ (n : ℕ) (x : W), (prefixTreeGraph W).vertexLength ⟨r, hr⟩ x = n →
-      hT.pathWeight ⟨r, hr⟩ p x = ((x.1.drop r.length).map q).prod from
+      hT.pathWeight ⟨r, hr⟩ p x = ((x.val.drop r.length).map q).prod from
     h ((prefixTreeGraph W).vertexLength ⟨r, hr⟩ u) u rfl
   intro n
   induction n with
@@ -721,8 +726,8 @@ theorem pathWeight_prefixTreeGraph_eq_prod {α : Type*} (W : Finset (List α)) (
       have h1 := hT.vertexLength_treeParent_add_one hne
       omega
     obtain ⟨a, ha⟩ := (isChild_prefixTreeGraph_iff W r hr hpref hdrop).mp hpar
-    have hrp : r.length ≤ (hT.treeParent ⟨r, hr⟩ x).1.length :=
-      (hpref _ (hT.treeParent ⟨r, hr⟩ x).2).length_le
+    have hrp : r.length ≤ (hT.treeParent ⟨r, hr⟩ x).val.length :=
+      (hpref _ (hT.treeParent ⟨r, hr⟩ x).property).length_le
     rw [hT.pathWeight_of_isChild ⟨r, hr⟩ p hpar, ih _ hlen_p, hp _ _ a ha, ← ha,
       List.drop_append_of_le_length hrp, List.map_append, List.prod_append]
     simp
@@ -730,11 +735,11 @@ theorem pathWeight_prefixTreeGraph_eq_prod {α : Type*} (W : Finset (List α)) (
 /-- Canonical directed edge weight on `prefixTreeGraph W` induced by a letter weight `q : α → ℝ`.
 -/
 def prefixTreeLetterWeight {α : Type*} {W : Finset (List α)} (q : α → ℝ) (_ v : W) : ℝ :=
-  v.1.getLast?.elim 0 q
+  v.val.getLast?.elim 0 q
 
 /-- Evaluating `prefixTreeLetterWeight q u v` when `v` extends `u` by a single letter `a`. -/
 theorem prefixTreeLetterWeight_append {α : Type*} {W : Finset (List α)} (q : α → ℝ)
-    (u v : W) (a : α) (ha : u.1 ++ [a] = v.1) :
+    (u v : W) (a : α) (ha : u.val ++ [a] = v.val) :
     prefixTreeLetterWeight q u v = q a := by
   simp [prefixTreeLetterWeight, ← ha]
 
@@ -742,7 +747,7 @@ private theorem prefixTreeGraph_getLast?_injOn {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (r : List α) (hr : r ∈ W)
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) (v : W) :
-    Set.InjOn (fun w : W ↦ w.1.getLast?)
+    Set.InjOn (fun w : W ↦ w.val.getLast?)
       ((isTree_prefixTreeGraph W r hr hpref hdrop).childrenFinset ⟨r, hr⟩ v : Set W) := by
   have hT := isTree_prefixTreeGraph W r hr hpref hdrop
   intro w₁ hw₁ w₂ hw₂ heq
@@ -751,8 +756,8 @@ private theorem prefixTreeGraph_getLast?_injOn {α : Type*} [DecidableEq α]
     (isChild_prefixTreeGraph_iff W r hr hpref hdrop).mp (hT.mem_childrenFinset_iff.mp hw₁)
   obtain ⟨a₂, ha₂⟩ :=
     (isChild_prefixTreeGraph_iff W r hr hpref hdrop).mp (hT.mem_childrenFinset_iff.mp hw₂)
-  have hgl1 : w₁.1.getLast? = some a₁ := by rw [← ha₁]; simp
-  have hgl2 : w₂.1.getLast? = some a₂ := by rw [← ha₂]; simp
+  have hgl1 : w₁.val.getLast? = some a₁ := by rw [← ha₁]; simp
+  have hgl2 : w₂.val.getLast? = some a₂ := by rw [← ha₂]; simp
   rw [hgl1, hgl2] at heq
   exact Subtype.ext (ha₁.symm.trans ((Option.some.inj heq) ▸ ha₂))
 
@@ -761,7 +766,7 @@ private theorem prefixTreeGraph_image_getLast?_subset {α : Type*} [Fintype α] 
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) (v : W) :
     ((isTree_prefixTreeGraph W r hr hpref hdrop).childrenFinset ⟨r, hr⟩ v).image
-        (fun w : W ↦ w.1.getLast?) ⊆
+        (fun w : W ↦ w.val.getLast?) ⊆
       Finset.univ.image Option.some := by
   have hT := isTree_prefixTreeGraph W r hr hpref hdrop
   intro x hx
@@ -781,7 +786,7 @@ private theorem card_childrenFinset_prefixTreeGraph_le {α : Type*} [Fintype α]
   have hsub := prefixTreeGraph_image_getLast?_subset W r hr hpref hdrop v
   rw [← Finset.card_image_of_injOn hinj]
   calc
-    ((hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.1.getLast?)).card
+    ((hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.val.getLast?)).card
       ≤ (Finset.univ.image (Option.some : α → Option α)).card := Finset.card_le_card hsub
     _ = Fintype.card α := by
       rw [Finset.card_image_of_injective _ (fun _ _ h ↦ Option.some.inj h), Finset.card_univ]
@@ -794,11 +799,11 @@ theorem sum_leavesFinset_prefixTreeGraph_letter_le_one {α : Type*} [Fintype α]
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W)
     (q : α → ℝ) (hq_nonneg : ∀ a : α, 0 ≤ q a) (hq_sum : ∑ a : α, q a ≤ 1) :
     ∑ u ∈ (isTree_prefixTreeGraph W r hr hpref hdrop).leavesFinset ⟨r, hr⟩,
-      ((u.1.drop r.length).map q).prod ≤ 1 := by
+      ((u.val.drop r.length).map q).prod ≤ 1 := by
   have hT := isTree_prefixTreeGraph W r hr hpref hdrop
   have hterm :
       ∀ u ∈ hT.leavesFinset ⟨r, hr⟩,
-        ((u.1.drop r.length).map q).prod =
+        ((u.val.drop r.length).map q).prod =
           hT.pathWeight ⟨r, hr⟩ (prefixTreeLetterWeight q) u := fun u _ ↦
     (pathWeight_prefixTreeGraph_eq_prod W r hr hpref hdrop q (prefixTreeLetterWeight q)
       (fun v w a ha ↦ prefixTreeLetterWeight_append q v w a ha) u).symm
@@ -813,7 +818,7 @@ theorem sum_leavesFinset_prefixTreeGraph_letter_le_one {α : Type*} [Fintype α]
     have hsub := prefixTreeGraph_image_getLast?_subset W r hr hpref hdrop v
     have hsum_img :
         ∑ w ∈ hT.childrenFinset ⟨r, hr⟩ v, prefixTreeLetterWeight q v w =
-          ∑ x ∈ (hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.1.getLast?),
+          ∑ x ∈ (hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.val.getLast?),
             x.elim 0 q := by
       rw [Finset.sum_image hinj]
       rfl
@@ -823,7 +828,7 @@ theorem sum_leavesFinset_prefixTreeGraph_letter_le_one {α : Type*} [Fintype α]
       exact hq_nonneg a
     calc
       ∑ w ∈ hT.childrenFinset ⟨r, hr⟩ v, prefixTreeLetterWeight q v w
-        = ∑ x ∈ (hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.1.getLast?),
+        = ∑ x ∈ (hT.childrenFinset ⟨r, hr⟩ v).image (fun w : W ↦ w.val.getLast?),
             x.elim 0 q := hsum_img
       _ ≤ ∑ x ∈ Finset.univ.image (Option.some : α → Option α), x.elim 0 q :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun x hx _ ↦ hnonneg_opt x hx
@@ -838,13 +843,13 @@ theorem sum_leavesFinset_prefixTreeGraph_inv_pow_le_one {α : Type*} [Fintype α
     (hpref : ∀ w ∈ W, r <+: w)
     (hdrop : ∀ w a, w ++ [a] ∈ W → r.length ≤ w.length → w ∈ W) :
     ∑ u ∈ (isTree_prefixTreeGraph W r hr hpref hdrop).leavesFinset ⟨r, hr⟩,
-      ((Fintype.card α : ℝ)⁻¹) ^ (u.1.length - r.length) ≤ 1 := by
+      ((Fintype.card α : ℝ)⁻¹) ^ (u.val.length - r.length) ≤ 1 := by
   have hT := isTree_prefixTreeGraph W r hr hpref hdrop
   have hkraft := hT.sum_leavesFinset_inv_pow_le_one ⟨r, hr⟩ hα
     (card_childrenFinset_prefixTreeGraph_le W r hr hpref hdrop)
   have hterm :
       ∀ u ∈ hT.leavesFinset ⟨r, hr⟩,
-        ((Fintype.card α : ℝ)⁻¹) ^ (u.1.length - r.length) =
+        ((Fintype.card α : ℝ)⁻¹) ^ (u.val.length - r.length) =
           ((Fintype.card α : ℝ)⁻¹) ^ (prefixTreeGraph W).vertexLength ⟨r, hr⟩ u :=
     fun u _ ↦ by rw [vertexLength_prefixTreeGraph W r hr hpref hdrop u]
   rw [Finset.sum_congr rfl hterm]
@@ -1073,7 +1078,7 @@ theorem kraft_sharp_single_neg_branch :
     let hT := isTree_prefixTreeGraph kraftNegBranchWords [] hmem hpref hdrop
     let root : kraftNegBranchWords := ⟨[], hmem⟩
     let p : kraftNegBranchWords → kraftNegBranchWords → ℝ := fun _ w ↦
-      if w.1 = [false] then 2 else if w.1 = [true] then -1 else 0
+      if w.val = [false] then 2 else if w.val = [true] then -1 else 0
     (∀ v : kraftNegBranchWords, ∑ w ∈ hT.childrenFinset root v, p v w ≤ 1) ∧
       ¬ (∀ v w, hT.IsChild root v w → 0 ≤ p v w) ∧
       ∑ u ∈ hT.leavesFinset root, hT.pathWeight root p u = 2 ∧

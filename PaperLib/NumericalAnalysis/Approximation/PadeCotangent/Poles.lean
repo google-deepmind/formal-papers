@@ -46,6 +46,12 @@ denominators $Q_m(w)$ and diagonal rational approximants $P_{2N}(w) / Q_{2N}(w)$
   `Polynomial.not_exists_partialFractions_padeCot_one`:
   closed-form low-order remainders, poles, and residues for $N = 1, 2$ and the $m = 1$ odd-index
   partial-fraction obstruction over $\mathbb{C}$ and $\mathbb{R}$.
+
+## References
+
+* Nicolas Marsic, Christophe Geuzaine, Herbert De Gersem, *Transmission operators for the
+  non-overlapping Schwarz method for solving Helmholtz problems in rectangular cavities*,
+  arXiv:2205.06518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +67,7 @@ private lemma card_filter_val_ge {d : ℕ} (m : ℕ) :
     (Finset.univ.filter (fun i : Fin d ↦ m ≤ i.val)).card = d - m := by
   have him : Finset.univ.filter (fun i : Fin d ↦ m ≤ i.val) =
       (Finset.Ico m d).attach.map
-        ⟨fun k ↦ ⟨k.1, (Finset.mem_Ico.mp k.2).2⟩, fun a b h ↦ by
+        ⟨fun k ↦ ⟨k.val, (Finset.mem_Ico.mp k.property).2⟩, fun a b h ↦ by
           ext; exact congrArg Fin.val h⟩ := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,

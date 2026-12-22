@@ -2,8 +2,6 @@ module
 
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
-import PaperLib.Probability.Concentration.Cantelli
-
 /-!
 # One-Sided Cantelli Bounds, Extremal Two-Point Laws, and Higher-Order Paley–Zygmund Inequalities
 
@@ -76,6 +74,12 @@ $L^1$–$L^2$–$L^4$ interpolation and anti-concentration inequalities on proba
   `ProbabilityTheory.pow_three_integral_sq_eq_rademacherMeasure`,
   `ProbabilityTheory.paley_zygmund_pow_four_rademacherMeasure_eq_one`: fourth-moment
   $L^1$–$L^2$–$L^4$ interpolation, anti-concentration, and Rademacher sharpness witnesses.
+
+## References
+
+* Marcelo Campos, Matthew Jenssen, Marcus Michelen, Julian Sahasrabudhe, *The least singular
+  value of a random symmetric matrix*, arXiv:2203.06141 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -227,9 +231,10 @@ then `μ.real {ω | t ≤ X ω} ≤ (∫ ω, X ω ^ 2 ∂μ) / ((∫ ω, X ω ^ 
 theorem measureReal_ge_le_integral_sq_div_of_integral_eq_zero {X : Ω → ℝ}
     (hX : MemLp X 2 μ) (hmean : μ[X] = 0) {t : ℝ} (ht : 0 < t) :
     μ.real {ω | t ≤ X ω} ≤ (∫ ω, X ω ^ 2 ∂μ) / ((∫ ω, X ω ^ 2 ∂μ) + t ^ 2) := by
-  have h := measureReal_sub_integral_ge_le_variance_div hX ht
-  rwa [variance_of_integral_eq_zero hX.aemeasurable hmean, hmean,
-    show {ω | t ≤ X ω - 0} = {ω | t ≤ X ω} by simp] at h
+  have hpos : 0 < (∫ ω, X ω ^ 2 ∂μ) + t ^ 2 :=
+    add_pos_of_nonneg_of_pos (integral_nonneg fun ω ↦ sq_nonneg (X ω)) (sq_pos_of_pos ht)
+  rw [le_div_iff₀ hpos, mul_comm]
+  exact add_sq_mul_measureReal_ge_le_integral_sq_of_integral_eq_zero hX hmean ht.le
 
 /-- Centered Cantelli ratio lower-tail bound: if `X ∈ L^2(μ)` satisfies `μ[X] = 0` and `0 < t`,
 then `μ.real {ω | t ≤ -X ω} ≤ (∫ ω, X ω ^ 2 ∂μ) / ((∫ ω, X ω ^ 2 ∂μ) + t ^ 2)`. -/
@@ -646,7 +651,7 @@ section FourthMoment
 private lemma memLp_two_sq_of_memLp_four {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X : Ω → ℝ} (hX4 : MemLp X 4 μ) :
     MemLp (fun ω ↦ X ω ^ 2) (ENNReal.ofReal 2) μ := by
-  have h1 := hX4.norm_rpow_div (ENNReal.ofReal 2)
+  have h1 := hX4.norm_rpow_div (q := ENNReal.ofReal 2) (Or.inl (by norm_num)) ENNReal.ofReal_ne_top
   have h_exp : (4 : ℝ≥0∞) / ENNReal.ofReal 2 = ENNReal.ofReal 2 := by
     have h4 : (4 : ℝ≥0∞) = ENNReal.ofReal 4 := by norm_num
     rw [h4, ← ENNReal.ofReal_div_of_pos two_pos]
@@ -674,7 +679,8 @@ theorem pow_three_integral_sq_le_sq_integral_abs_mul_integral_pow_four {X : Ω �
   have hg_nn : 0 ≤ᵐ[μ] g := Eventually.of_forall fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _
   have hX1 : MemLp X 1 μ := hX4.mono_exponent (by norm_num)
   have hf_Lp : MemLp f (ENNReal.ofReal (3 / 2)) μ := by
-    have h1 := hX1.norm_rpow_div (ENNReal.ofReal (2 / 3))
+    have h1 := hX1.norm_rpow_div (q := ENNReal.ofReal (2 / 3)) (Or.inl one_ne_zero)
+      ENNReal.ofReal_ne_top
     have h_exp : (1 : ℝ≥0∞) / ENNReal.ofReal (2 / 3) = ENNReal.ofReal (3 / 2) := by
       rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_div_of_pos (by positivity)]
       norm_num
@@ -682,7 +688,8 @@ theorem pow_three_integral_sq_le_sq_integral_abs_mul_integral_pow_four {X : Ω �
       ENNReal.toReal_ofReal (by positivity)
     simpa [f, Real.norm_eq_abs, h_exp, h_toReal] using h1
   have hg_Lp : MemLp g (ENNReal.ofReal 3) μ := by
-    have h1 := hX4.norm_rpow_div (ENNReal.ofReal (4 / 3))
+    have h1 := hX4.norm_rpow_div (q := ENNReal.ofReal (4 / 3)) (Or.inl (by norm_num))
+      ENNReal.ofReal_ne_top
     have h_exp : (4 : ℝ≥0∞) / ENNReal.ofReal (4 / 3) = ENNReal.ofReal 3 := by
       have h4 : (4 : ℝ≥0∞) = ENNReal.ofReal 4 := by norm_num
       rw [h4, ← ENNReal.ofReal_div_of_pos (by positivity)]

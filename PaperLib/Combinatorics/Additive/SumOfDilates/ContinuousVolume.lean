@@ -58,6 +58,11 @@ associated functional density inequality and concrete sharpness witnesses:
 4. **Sharpness witnesses**: exact equality for `K = Icc (0 : ℝ) 1` with `T = (2 : ℝ) • id`
    (expansion factor `3`) and for `K = Metric.closedBall 0 1` in `EuclideanSpace ℝ (Fin 2)` with
    the conformal rotation-dilation `!![1, -1; 1, 1]` (expansion factor `(1 + √2) ^ 2`).
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +252,7 @@ theorem exists_invariant_submodule_dilateExpansion
     have hspan' : Submodule.span ℝ (Set.range ![v', u']) = ⊤ := by
       rw [eq_top_iff]
       intro x _
-      have hx : (x : E) ∈ V := x.2
+      have hx : (x : E) ∈ V := x.property
       rw [Submodule.mem_span_range_iff_exists_fun] at hx
       rcases hx with ⟨coeff, hcoeff⟩
       rw [Submodule.mem_span_range_iff_exists_fun]
@@ -325,7 +330,7 @@ private lemma slice_subset_closedBall
   rw [Metric.mem_closedBall, dist_zero_right] at hmem ⊢
   have hproj : V.orthogonalProjectionOnto ((w : E) + (a : E)) = a := by
     have hw0 : V.orthogonalProjectionOnto (w : E) = 0 :=
-      V.orthogonalProjectionOnto_eq_zero_iff.mpr w.2
+      V.orthogonalProjectionOnto_eq_zero_iff.mpr w.property
     rw [map_add, hw0, zero_add, V.orthogonalProjectionOnto_mem_subspace_eq_self]
   calc ‖a‖ = ‖V.orthogonalProjectionOnto ((w : E) + (a : E))‖ := by rw [hproj]
     _ ≤ ‖(w : E) + (a : E)‖ := V.norm_orthogonalProjectionOnto_apply_le _
@@ -338,7 +343,7 @@ private lemma isCompact_slice
   obtain ⟨R, hKR⟩ := hK.isBounded.subset_closedBall (0 : E)
   have hclosed : IsClosed {a : V | (w : E) + (a : E) ∈ K} := by
     have hcont : Continuous (fun a : V ↦ (w : E) + (a : E)) :=
-      continuous_const.add continuous_subtype_val
+      continuous_const.add continuous_subtypeVal
     exact hK.isClosed.preimage hcont
   exact (isCompact_closedBall (0 : V) R).of_isClosed_subset hclosed
     (slice_subset_closedBall V hKR w)
@@ -363,7 +368,7 @@ private lemma isCompact_superlevel_slice
     rw [Metric.mem_closedBall, dist_zero_right] at hmem ⊢
     have hproj : Vᗮ.orthogonalProjectionOnto ((w : E) + (a : E)) = w := by
       have ha0 : Vᗮ.orthogonalProjectionOnto (a : E) = 0 :=
-        Vᗮ.orthogonalProjectionOnto_eq_zero_iff.mpr (V.le_orthogonal_orthogonal a.2)
+        Vᗮ.orthogonalProjectionOnto_eq_zero_iff.mpr (V.le_orthogonal_orthogonal a.property)
       rw [map_add, Vᗮ.orthogonalProjectionOnto_mem_subspace_eq_self, ha0, add_zero]
     calc ‖w‖ = ‖Vᗮ.orthogonalProjectionOnto ((w : E) + (a : E))‖ := by rw [hproj]
       _ ≤ ‖(w : E) + (a : E)‖ := Vᗮ.norm_orthogonalProjectionOnto_apply_le _
@@ -410,7 +415,7 @@ private lemma isCompact_superlevel_slice
       have hlim_a : Filter.Tendsto (fun k ↦ (seq (ψ k) : E) + (a : E)) Filter.atTop
           (𝓝 ((w : E) + (a : E))) := by
         have hcoe : Filter.Tendsto (fun k ↦ (seq (ψ k) : E)) Filter.atTop (𝓝 (w : E)) :=
-          (continuous_subtype_val.tendsto w).comp (hlim.comp hψ_mono.tendsto_atTop)
+          (continuous_subtypeVal.tendsto w).comp (hlim.comp hψ_mono.tendsto_atTop)
         exact hcoe.add tendsto_const_nhds
       have hmem_k : ∀ k, (seq (ψ k) : E) + (a : E) ∈ K := by
         intro k
@@ -447,8 +452,8 @@ private lemma measurable_volume_slice
   let g : E → ℝ≥0∞ := K.indicator (fun _ ↦ 1)
   have hg : Measurable g := measurable_const.indicator hK.measurableSet
   have hcomp : Measurable (Function.uncurry fun (w : Vᗮ) (a : V) ↦ g ((w : E) + (a : E))) :=
-    hg.comp ((continuous_subtype_val.comp continuous_fst).add
-      (continuous_subtype_val.comp continuous_snd)).measurable
+    hg.comp ((continuous_subtypeVal.comp continuous_fst).add
+      (continuous_subtypeVal.comp continuous_snd)).measurable
   have hmeas_lint := hcomp.lintegral_prod_right (ν := (volume : Measure V))
   have heq : (fun w : Vᗮ ↦ volume {a : V | (w : E) + (a : E) ∈ K}) =
       (fun w : Vᗮ ↦ ∫⁻ a : V, g ((w : E) + (a : E))) := by
@@ -572,7 +577,7 @@ private lemma volume_add_linearMap_image_ge_aux (n : ℕ) :
             _ ≤ volume (({p} + slice w₁) + T_V '' slice w₂) ^ (k : ℝ)⁻¹ := hbm
             _ ≤ volume (sumSlice (w₁ + T_W w₂)) ^ (k : ℝ)⁻¹ :=
                 ENNReal.rpow_le_rpow (measure_mono hsub_sum) hkinv_nonneg
-        have hpow := ENNReal.pow_le_pow_left (n := k) h_t_bound
+        have hpow := pow_le_pow_left h_t_bound k
         rw [ENNReal.rpow_inv_natCast_pow hk_ne] at hpow
         rw [← ENNReal.ofReal_pow (by positivity), mul_pow,
           Real.rpow_inv_natCast_pow ht.le hk_ne, ← hexp_V] at hpow
@@ -737,20 +742,22 @@ compact sets `K ⊆ Fin d → ℝ` by `M *ᵥ ·`. -/
 theorem volume_add_mulVec_ge {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) :
     ENNReal.ofReal M.dilateExpansion * volume K ≤ volume (K + (M *ᵥ ·) '' K) := by
-  have himg : (Matrix.toLin' M : (Fin d → ℝ) → (Fin d → ℝ)) = (M *ᵥ ·) :=
-    funext (Matrix.toLin'_apply M)
-  rw [Matrix.dilateExpansion_eq_toLin', ← himg]
-  exact MeasureTheory.volume_add_linearMap_pi_ge (Matrix.toLin' M) hK
+  have himg : (M.mulVecLin : (Fin d → ℝ) → (Fin d → ℝ)) = (M *ᵥ ·) :=
+    funext (Matrix.mulVecLin_apply M)
+  rw [show M.dilateExpansion = M.mulVecLin.dilateExpansion from
+    Matrix.dilateExpansion_eq_toLin' M, ← himg]
+  exact MeasureTheory.volume_add_linearMap_pi_ge M.mulVecLin hK
 
 /-- Real-valued **continuous sum-of-dilates volume lower bound** for a real square matrix `M` acting
 on compact sets `K ⊆ Fin d → ℝ` by `M *ᵥ ·`. -/
 theorem volume_real_add_mulVec_ge {d : ℕ} (M : Matrix (Fin d) (Fin d) ℝ)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) :
     M.dilateExpansion * volume.real K ≤ volume.real (K + (M *ᵥ ·) '' K) := by
-  have himg : (Matrix.toLin' M : (Fin d → ℝ) → (Fin d → ℝ)) = (M *ᵥ ·) :=
-    funext (Matrix.toLin'_apply M)
-  rw [Matrix.dilateExpansion_eq_toLin', ← himg]
-  exact MeasureTheory.volume_real_add_linearMap_pi_ge (Matrix.toLin' M) hK
+  have himg : (M.mulVecLin : (Fin d → ℝ) → (Fin d → ℝ)) = (M *ᵥ ·) :=
+    funext (Matrix.mulVecLin_apply M)
+  rw [show M.dilateExpansion = M.mulVecLin.dilateExpansion from
+    Matrix.dilateExpansion_eq_toLin' M, ← himg]
+  exact MeasureTheory.volume_real_add_linearMap_pi_ge M.mulVecLin hK
 
 end Matrix
 
@@ -1096,18 +1103,18 @@ theorem MeasureTheory.volume_closedBall_add_conformalRot2_eq :
     exact Matrix.dilateExpansion_conformalRot2
   have hcoord : ∀ x : EuclideanSpace ℝ (Fin 2), (T x) 0 = x 0 - x 1 ∧ (T x) 1 = x 0 + x 1 := by
     intro x
-    have hTx_eq : T x = e.symm (Matrix.toLin' M (e x)) :=
-      DFunLike.congr_fun (LinearEquiv.conj_apply e.symm.toLinearEquiv (Matrix.toLin' M)) x
+    have hTx_eq : T x = e.symm (M.mulVecLin (e x)) :=
+      DFunLike.congr_fun (LinearEquiv.conj_apply e.symm.toLinearEquiv M.mulVecLin) x
     constructor
     · rw [hTx_eq]
-      change Matrix.toLin' M (e x) 0 = x 0 - x 1
-      rw [Matrix.toLin'_apply]
+      change M.mulVecLin (e x) 0 = x 0 - x 1
+      rw [Matrix.mulVecLin_apply]
       change (M *ᵥ (fun j ↦ x j)) 0 = x 0 - x 1
       simp [M, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
       ring
     · rw [hTx_eq]
-      change Matrix.toLin' M (e x) 1 = x 0 + x 1
-      rw [Matrix.toLin'_apply]
+      change M.mulVecLin (e x) 1 = x 0 + x 1
+      rw [Matrix.mulVecLin_apply]
       change (M *ᵥ (fun j ↦ x j)) 1 = x 0 + x 1
       simp [M, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   have hnorm_sq : ∀ x : EuclideanSpace ℝ (Fin 2), ‖T x‖ ^ 2 = 2 * ‖x‖ ^ 2 := by
@@ -1138,18 +1145,18 @@ theorem MeasureTheory.volume_closedBall_add_conformalRot2_eq :
       rw [Metric.mem_closedBall, dist_zero_right] at hy
       let M_inv : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1; -1, 1]
       let x : EuclideanSpace ℝ (Fin 2) :=
-        (1 / 2 : ℝ) • e.symm (Matrix.toLin' M_inv (e y))
+        (1 / 2 : ℝ) • e.symm (M_inv.mulVecLin (e y))
       have hTx_y : T x = y := by
         ext i
         have hx0 : x 0 = (y 0 + y 1) / 2 := by
-          change (1 / 2 : ℝ) * (Matrix.toLin' M_inv (e y) 0) = (y 0 + y 1) / 2
-          rw [Matrix.toLin'_apply]
+          change (1 / 2 : ℝ) * (M_inv.mulVecLin (e y) 0) = (y 0 + y 1) / 2
+          rw [Matrix.mulVecLin_apply]
           change (1 / 2 : ℝ) * ((M_inv *ᵥ (fun j ↦ y j)) 0) = (y 0 + y 1) / 2
           simp [M_inv, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
           ring
         have hx1 : x 1 = (-y 0 + y 1) / 2 := by
-          change (1 / 2 : ℝ) * (Matrix.toLin' M_inv (e y) 1) = (-y 0 + y 1) / 2
-          rw [Matrix.toLin'_apply]
+          change (1 / 2 : ℝ) * (M_inv.mulVecLin (e y) 1) = (-y 0 + y 1) / 2
+          rw [Matrix.mulVecLin_apply]
           change (1 / 2 : ℝ) * ((M_inv *ᵥ (fun j ↦ y j)) 1) = (-y 0 + y 1) / 2
           simp [M_inv, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
           ring

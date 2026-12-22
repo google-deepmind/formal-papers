@@ -81,6 +81,12 @@ geometric character sums, and real and complex finite Fourier cosecant-squared s
   `PaperLib.Real.fourierCosecantSqSum_two_three`,
   `PaperLib.Real.fourierCosecantSqSum_two_three_ne_quadratic`,
   `PaperLib.Real.fourierCosecantSqSum_zero_zero_ne_quadratic`.
+
+## References
+
+* Anna-Monika Muscas, Daniel Pasca, Cristina Stoica, *Stability of the regular $n$-gon rotating
+  equilibria with logarithm interaction*, arXiv:2404.17899 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -493,7 +499,7 @@ theorem sum_range_exp_two_pi_I_mul_div {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hpow : ∀ k : ℕ, Complex.exp (2 * Real.pi * Complex.I * m * k / n) = ζ ^ k := by
     intro k
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
   simp_rw [hpow]
@@ -520,7 +526,7 @@ theorem sum_range_exp_two_pi_I_mul_div {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
         exact mul_left_cancel₀ h2pi hmul
       exact hdiv ⟨q, Int.cast_injective hm_eq⟩
     have hζn : ζ ^ n = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       refine Complex.exp_eq_one_iff.mpr ⟨m, ?_⟩
       field_simp
     rw [geom_sum_eq hζ_ne n, hζn, sub_self, zero_div]

@@ -5,7 +5,7 @@ public import PaperLib.Analysis.MetricGraph.OrbitScattering
 
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -33,6 +33,11 @@ standard Lean axioms:
   `MetricGraph.orbitLength_disjointTwoSegmentsOrbit`,
   `MetricGraph.primLength_disjointTwoSegmentsOrbit`,
   `MetricGraph.scatteringWeight_disjointTwoSegmentsOrbit`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,13 +86,13 @@ private lemma ae_eq_zero_of_forall_periodic_integral {L : ℝ} (hL : 0 < L) {f :
         ext x; rw [show 2 * Real.pi * ((Int.negSucc m : ℤ) : ℝ) * x / L =
           -(2 * Real.pi * ((m + 1 : ℕ) : ℝ) * x / L) by push_cast; ring, Real.sin_neg]; ring,
         intervalIntegral.integral_neg, hsin (m + 1) m.succ_pos, neg_zero]
-  have hfc (n : ℤ) : fourierCoeffOn hL (fun x ↦ (f x : ℂ)) n = 0 := by
-    rw [fourierCoeffOn_eq_integral]; simp only [smul_eq_mul]
+  have hfc (n : ℤ) : AddCircle.fourierCoeffOn hL (fun x ↦ (f x : ℂ)) n = 0 := by
+    rw [AddCircle.fourierCoeffOn_eq_integral]; simp only [smul_eq_mul]
     let θ : ℝ → ℝ := fun x ↦ 2 * Real.pi * (n : ℝ) * x / L
     have hθ_cont : Continuous θ := by dsimp only [θ]; fun_prop
-    have hpt (x : ℝ) : fourier (-n) (x : AddCircle (L - 0)) * (f x : ℂ) =
+    have hpt (x : ℝ) : AddCircle.fourier (-n) (x : AddCircle (L - 0)) * (f x : ℂ) =
         ((f x * Real.cos (θ x) : ℝ) : ℂ) - Complex.I * ((f x * Real.sin (θ x) : ℝ) : ℂ) := by
-      rw [fourier_coe_apply, show 2 * ↑Real.pi * Complex.I * ↑(-n) * ↑x / ↑(L - 0) =
+      rw [AddCircle.fourier_coe_apply, show 2 * ↑Real.pi * Complex.I * ↑(-n) * ↑x / ↑(L - 0) =
         ((-θ x : ℝ) : ℂ) * Complex.I from by simp only [θ, sub_zero]; push_cast; ring,
         Complex.exp_mul_I, Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg,
         ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_mul, Complex.ofReal_mul]; ring
@@ -208,7 +213,7 @@ theorem value_periodicFourierW1p_ae {L : ℝ} (hL : 0 < L) (k : ℕ) :
 /-- Continuous representative of `periodicFourierW1p hL k` on `[0, L]`. -/
 theorem intervalRepresentativeL_periodicFourierW1p {L : ℝ} (hL : 0 < L) (k : ℕ) (t : Icc 0 L) :
     TauCeti.W1p.intervalRepresentativeL hL (periodicFourierW1p hL k) t =
-      periodicFourierFun L k t.1 := by
+      periodicFourierFun L k t.val := by
   rcases nat_zero_or_odd_or_even_pos k with rfl | ⟨m, rfl⟩ | ⟨m, rfl⟩
   · rw [periodicFourierW1p_zero, intervalRepresentativeL_neumannCosineW1p]; simp
   · rw [periodicFourierW1p_two_mul_add_one, intervalRepresentativeL_neumannCosineW1p,
@@ -443,7 +448,7 @@ noncomputable def periodicFourierHilbertBasis {L : ℝ} (hL : 0 < L) :
       (by rw [Submodule.eq_bot_iff]; intro f hf; apply PiLp.ext; intro e
           obtain rfl : e = 0 := Subsingleton.elim e 0
           have hrepr : (periodicFourierHilbertBasis (G.edgeLen_pos 0)).repr (f 0) = 0 := by
-            ext n; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+            ext n; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
             have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨n, rfl⟩)
             have hdef : (default : Fin 1) = 0 := rfl
             rwa [PiLp.inner_apply, Fintype.sum_unique, hdef, FormDomain.toL2_apply,
@@ -456,11 +461,11 @@ noncomputable def periodicFourierHilbertBasis {L : ℝ} (hL : 0 < L) :
       hL.le) 2
   have heig (n : ℕ) (w : G.FormDomain ∅) :
       G.schrodingerForm ∅ 0 0 (φ n) w = μ n * ⟪FormDomain.toL2 (φ n), FormDomain.toL2 w⟫_ℝ := by
-    have hw_per : TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos 0) (w.1 0)
+    have hw_per : TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos 0) (w.val 0)
           ⟨0, left_mem_Icc.mpr (G.edgeLen_nonneg 0)⟩ =
-        TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos 0) (w.1 0)
+        TauCeti.W1p.intervalRepresentativeL (G.edgeLen_pos 0) (w.val 0)
           ⟨G.edgeLen 0, right_mem_Icc.mpr (G.edgeLen_nonneg 0)⟩ := by
-      have h := (G.mem_formDomainSubmodule_iff.mp w.2).1 () (.outEdge 0 rfl) (.inEdge 0 rfl)
+      have h := (G.mem_formDomainSubmodule_iff.mp w.property).1 () (.outEdge 0 rfl) (.inEdge 0 rfl)
       rwa [G.halfEdgeTraceL_outEdge, G.halfEdgeTraceL_inEdge, G.edgeH1RepMap_def] at h
     have hdef : (default : Fin 1) = 0 := rfl
     rw [schrodingerForm_zero_apply, PiLp.inner_apply, Fintype.sum_unique, PiLp.inner_apply,
@@ -564,12 +569,12 @@ private lemma subsingleton_incidHalfEdge_disjointTwoSegments (v : Bool × Bool) 
       if b = edgeOf n then TauCeti.W1p.value (neumannCosineW1p (G.edgeLen_pos b) (n / 2))
       else 0 := by
     rw [FormDomain.toL2_apply]; by_cases hb : b = edgeOf n; · subst hb; simp [φ]
-    · simp [φ, hb, ← TauCeti.W1p.valueL_apply]
+    · simp [φ, hb]
   have htoDeriv (n : ℕ) (b : Bool) : FormDomain.toDerivL2 (φ n) b =
       if b = edgeOf n then TauCeti.W1p.gradient (neumannCosineW1p (G.edgeLen_pos b) (n / 2))
       else 0 := by
     rw [FormDomain.toDerivL2_apply]; by_cases hb : b = edgeOf n; · subst hb; simp [φ]
-    · simp [φ, hb, ← TauCeti.W1p.gradientL_apply]
+    · simp [φ, hb]
   let b : HilbertBasis ℕ ℝ G.GraphL2 :=
     HilbertBasis.mkOfOrthogonalEqBot (v := fun n ↦ FormDomain.toL2 (φ n))
       (by rw [orthonormal_iff_ite]; intro j n; rw [PiLp.inner_apply]; simp_rw [htoL2]
@@ -583,7 +588,7 @@ private lemma subsingleton_incidHalfEdge_disjointTwoSegments (v : Bool × Bool) 
             refine Finset.sum_eq_zero fun c _ ↦ ?_; by_cases hc : c = edgeOf j <;> simp [hc, he])
       (by rw [Submodule.eq_bot_iff]; intro f hf; apply PiLp.ext; intro c
           have hrepr : (neumannCosineHilbertBasis (G.edgeLen_pos c)).repr (f c) = 0 := by
-            ext m; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+            ext m; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
             let n := 2 * m + c.toNat
             have hedge : edgeOf n = c := by cases c <;> simp [edgeOf, n]
             have hdiv : n / 2 = m := by cases c <;> simp [n]; omega
@@ -591,7 +596,8 @@ private lemma subsingleton_incidHalfEdge_disjointTwoSegments (v : Bool × Bool) 
             rw [PiLp.inner_apply] at hin; simp_rw [htoL2] at hin
             rw [Finset.sum_eq_single c (fun d _ hd ↦ by simp [hedge, hd])
               (fun h ↦ absurd (Finset.mem_univ c) h)] at hin
-            simpa [hedge, hdiv, ← neumannCosineHilbertBasis_apply] using hin
+            rw [neumannCosineHilbertBasis_apply]
+            simpa [hedge, hdiv] using hin
           exact (neumannCosineHilbertBasis (G.edgeLen_pos c)).repr.map_eq_zero_iff.mp hrepr)
   let μ : ℕ → ℝ := fun n ↦ (((n / 2 : ℕ) : ℝ) * Real.pi) ^ 2
   have hmono : Monotone μ := fun j n hjn ↦ pow_le_pow_left₀ (by positivity)
@@ -606,7 +612,7 @@ private lemma subsingleton_incidHalfEdge_disjointTwoSegments (v : Bool × Bool) 
     simp only [↓reduceIte, FormDomain.toDerivL2_apply, FormDomain.toL2_apply]
     have hlen : G.edgeLen (edgeOf n) = 1 := disjointTwoSegments_edgeLen (edgeOf n)
     simpa [μ, hlen] using inner_gradient_neumannCosineW1p_eq (G.edgeLen_pos (edgeOf n)) (n / 2)
-      (w.1 (edgeOf n))
+      (w.val (edgeOf n))
   have hfin (R : ℝ) : {n : ℕ | μ n ≤ R}.Finite := by
     refine (finite_Iio (2 * (Nat.floor (Real.sqrt R / Real.pi) + 1))).subset fun n hn ↦ ?_
     change μ n ≤ R at hn; dsimp only [μ] at hn; simp only [mem_Iio]

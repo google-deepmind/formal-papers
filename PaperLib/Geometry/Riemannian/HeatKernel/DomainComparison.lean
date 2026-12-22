@@ -14,7 +14,10 @@ import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 
 /-!
@@ -25,6 +28,12 @@ boundaryless Riemannian manifold `(M, g)` into the Dirichlet Sobolev space `Doma
 (`exists_domainH10_of_contMDiff_one`), and proves the superlevel comparison theorem
 `ae_le_mul_one_sub_dirichletResolventL2_one` for `C²` subsolutions of `Δ u ≥ λ u` on `{u > 0}`,
 under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

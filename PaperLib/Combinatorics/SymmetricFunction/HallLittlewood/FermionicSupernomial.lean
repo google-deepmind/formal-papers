@@ -46,6 +46,11 @@ $$\widetilde{S}_{(d - M, M), \mu}(q) = \widetilde{S}_{(M, d - M), \mu}(q)
 - `SymmetricFunction.modifiedQSupernomial_rectTwoTwo_witness`,
   `SymmetricFunction.fermionicSumA1_rectTwoTwo_supercritical_witness`: concrete non-vacuity
   evaluations on the rectangular partition $(2, 2) \vdash 4$.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -581,7 +586,7 @@ theorem fermionicSumA1_eq_zero_of_gt {R : Type*} [CommRing R] (q : R) {d ℓ M :
   have hYℓ : Y.rowLen 0 ≤ ℓ := hℓ
   have hc0 : Y.colLen ℓ = 0 := by
     rw [← YoungDiagram.rowLen_transpose]
-    exact YoungDiagram.rowLen_eq_zero_of_colLen_le
+    exact YoungDiagram.rowLen_eq_zero_iff.mpr
       (by rw [YoungDiagram.colLen_transpose]; exact hYℓ)
   have hsum_c : ∑ i : Fin ℓ, Y.colLen i = d := by
     rw [Fin.sum_univ_eq_sum_range]
@@ -604,7 +609,7 @@ private theorem sum_pow_wordCoinv_subset {R : Type*} [CommRing R] (q : R) {α : 
       q ^ ((s ×ˢ s).filter fun p ↦ p.1 < p.2 ∧ p.1 ∉ t ∧ p.2 ∈ t).card =
       QAnalogue.qBinom q s.card k := by
   let e : Fin s.card ≃o s := s.orderIsoOfFin rfl
-  let emb : Fin s.card ↪ α := ⟨fun i ↦ (e (Fin.rev i)).1,
+  let emb : Fin s.card ↪ α := ⟨fun i ↦ (e (Fin.rev i)).val,
     fun a b h ↦ Fin.rev_injective (e.injective (Subtype.ext h))⟩
   rw [qBinom_eq_sum_wordInv q s.card k]
   refine Finset.sum_bij (fun t _ i ↦ if emb i ∈ t then 1 else 0)
@@ -619,10 +624,10 @@ private theorem sum_pow_wordCoinv_subset {R : Type*} [CommRing R] (q : R) {α : 
     have has : a ∈ s := hts ha
     refine ⟨Fin.rev (e.symm ⟨a, has⟩), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
     · have hemb : emb (Fin.rev (e.symm ⟨a, has⟩)) = a := by
-        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).1 = a
+        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).val = a
         rw [Fin.rev_rev, OrderIso.apply_symm_apply]
       simp [hemb, ha]
-    · change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).1 = a
+    · change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).val = a
       rw [Fin.rev_rev, OrderIso.apply_symm_apply]
   · rcases Finset.mem_powersetCard.mp ht₁ with ⟨ht₁s, _⟩
     rcases Finset.mem_powersetCard.mp ht₂ with ⟨ht₂s, _⟩
@@ -630,20 +635,20 @@ private theorem sum_pow_wordCoinv_subset {R : Type*} [CommRing R] (q : R) {α : 
     · have has := ht₁s ha
       have hi := congrFun h (Fin.rev (e.symm ⟨a, has⟩))
       have hemb : emb (Fin.rev (e.symm ⟨a, has⟩)) = a := by
-        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).1 = a
+        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).val = a
         rw [Fin.rev_rev, OrderIso.apply_symm_apply]
       simp only [hemb, ha, ↓reduceIte] at hi
       by_contra hnot; simp [hnot] at hi
     · have has := ht₂s ha
       have hi := congrFun h (Fin.rev (e.symm ⟨a, has⟩))
       have hemb : emb (Fin.rev (e.symm ⟨a, has⟩)) = a := by
-        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).1 = a
+        change (e (Fin.rev (Fin.rev (e.symm ⟨a, has⟩)))).val = a
         rw [Fin.rev_rev, OrderIso.apply_symm_apply]
       simp only [hemb, ha, ↓reduceIte] at hi
       by_contra hnot; simp [hnot] at hi
   · let t := (Finset.univ.filter fun i : Fin s.card ↦ w i = 1).map emb
     refine ⟨t, Finset.mem_powersetCard.mpr ⟨fun a ha ↦ by
-        rcases Finset.mem_map.mp ha with ⟨i, _, rfl⟩; exact (e (Fin.rev i)).2,
+        rcases Finset.mem_map.mp ha with ⟨i, _, rfl⟩; exact (e (Fin.rev i)).property,
       by rw [Finset.card_map, (Finset.mem_filter.mp hw).2]⟩, funext fun i ↦ ?_⟩
     simp only [t, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
@@ -655,7 +660,7 @@ private theorem sum_pow_wordCoinv_subset {R : Type*} [CommRing R] (q : R) {α : 
       (fun p hp ↦ by
         rcases Finset.mem_filter.mp hp with ⟨_, hp12, hp1, hp2⟩
         refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-          ⟨(e (Fin.rev p.2)).2, (e (Fin.rev p.1)).2⟩,
+          ⟨(e (Fin.rev p.2)).property, (e (Fin.rev p.1)).property⟩,
           e.strictMono (Fin.rev_lt_rev.mpr hp12), ?_, ?_⟩
         · intro hm; simp [hm] at hp2
         · by_contra hm; simp [hm] at hp1)
@@ -667,10 +672,10 @@ private theorem sum_pow_wordCoinv_subset {R : Type*} [CommRing R] (q : R) {α : 
         let i₁ := Fin.rev (e.symm ⟨q.2, hq2s⟩)
         let i₂ := Fin.rev (e.symm ⟨q.1, hq1s⟩)
         have hemb1 : emb i₁ = q.2 := by
-          change (e (Fin.rev (Fin.rev (e.symm ⟨q.2, hq2s⟩)))).1 = q.2
+          change (e (Fin.rev (Fin.rev (e.symm ⟨q.2, hq2s⟩)))).val = q.2
           rw [Fin.rev_rev, OrderIso.apply_symm_apply]
         have hemb2 : emb i₂ = q.1 := by
-          change (e (Fin.rev (Fin.rev (e.symm ⟨q.1, hq1s⟩)))).1 = q.1
+          change (e (Fin.rev (Fin.rev (e.symm ⟨q.1, hq1s⟩)))).val = q.1
           rw [Fin.rev_rev, OrderIso.apply_symm_apply]
         exact ⟨(i₁, i₂), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           Fin.rev_lt_rev.mpr (e.symm.strictMono hq12),
@@ -753,7 +758,7 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
         rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ, Fintype.card_fin,
           hScard]
       let e : Fin (r - ztop) ≃o rest := rest.orderIsoOfFin hrest_card
-      let LS : Fin (r - ztop) → ℕ := fun k ↦ min (L (e k).1) ℓ
+      let LS : Fin (r - ztop) → ℕ := fun k ↦ min (L (e k).val) ℓ
       have hLS_mono : Monotone LS := fun a b hab ↦ min_le_min_right ℓ (hL (e.monotone hab))
       have hLS_le : ∀ k, LS k ≤ ℓ := fun k ↦ min_le_right _ _
       have hSc_card : ∀ i : Fin ℓ,
@@ -764,9 +769,9 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := i.isLt; omega⟩
         have hbij : (Finset.univ.filter fun k : Fin (r - ztop) ↦ (i : ℕ) + 1 ≤ LS k).card =
             ((Finset.univ.filter fun p : Fin r ↦ (i : ℕ) + 1 ≤ L p) \ S).card :=
-          Finset.card_bij (fun k _ ↦ (e k).1) (fun k hk ↦ by
+          Finset.card_bij (fun k _ ↦ (e k).val) (fun k hk ↦ by
               have h1 := (Finset.mem_filter.mp hk).2
-              have h2 := (Finset.mem_sdiff.mp (e k).2).2
+              have h2 := (Finset.mem_sdiff.mp (e k).property).2
               exact Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
                 h1.trans (min_le_left _ _)⟩, h2⟩)
             (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) fun p hp ↦ by
@@ -813,27 +818,27 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
             have hlast : (⟨(i : ℕ) + 1, hi''⟩ : Fin (ℓ + 1)) = Fin.last ℓ := Fin.ext hi'
             rw [hlast]; congr 1
       rw [← hrewrite_ih, ← hih, Finset.mul_sum]
-      refine Finset.sum_bij (fun u _ ↦ fun k : Fin (r - ztop) ↦ u (e k).1)
+      refine Finset.sum_bij (fun u _ ↦ fun k : Fin (r - ztop) ↦ u (e k).val)
         (fun u hu ↦ ?_) (fun u₁ hu₁ u₂ hu₂ heq ↦ ?_) (fun v hv ↦ ?_) fun u hu ↦ ?_
       · rcases Finset.mem_filter.mp hu with ⟨huF, huS⟩
         rcases Finset.mem_filter.mp huF with ⟨huL, huz⟩
         refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun k ↦ Finset.mem_range.mpr ?_,
           fun i ↦ ?_⟩
         · have hkL :=
-            Nat.lt_succ_iff.mp (Finset.mem_range.mp (Fintype.mem_piFinset.mp huL (e k).1))
-          have hkS : (e k).1 ∉ S := (Finset.mem_sdiff.mp (e k).2).2
-          have hne : u (e k).1 ≠ ℓ + 1 := fun h ↦
+            Nat.lt_succ_iff.mp (Finset.mem_range.mp (Fintype.mem_piFinset.mp huL (e k).val))
+          have hkS : (e k).val ∉ S := (Finset.mem_sdiff.mp (e k).property).2
+          have hne : u (e k).val ≠ ℓ + 1 := fun h ↦
             hkS (huS ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-          have hℓk := hℓ (e k).1; dsimp [LS]; omega
+          have hℓk := hℓ (e k).val; dsimp [LS]; omega
         · have hsub : S ⊆ Finset.univ.filter fun p : Fin r ↦ (i : ℕ) + 1 ≤ u p := fun p hp ↦ by
             have hptop : p ∈ topS u := huS.symm ▸ hp
             have := (Finset.mem_filter.mp hptop).2
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := i.isLt; omega⟩
-          have hbij : (Finset.univ.filter fun k : Fin (r - ztop) ↦ (i : ℕ) + 1 ≤ u (e k).1).card =
+          have hbij : (Finset.univ.filter fun k : Fin (r - ztop) ↦ (i : ℕ) + 1 ≤ u (e k).val).card =
               ((Finset.univ.filter fun p : Fin r ↦ (i : ℕ) + 1 ≤ u p) \ S).card :=
-            Finset.card_bij (fun k _ ↦ (e k).1) (fun k hk ↦
+            Finset.card_bij (fun k _ ↦ (e k).val) (fun k hk ↦
               Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                (Finset.mem_filter.mp hk).2⟩, (Finset.mem_sdiff.mp (e k).2).2⟩)
+                (Finset.mem_filter.mp hk).2⟩, (Finset.mem_sdiff.mp (e k).property).2⟩)
               (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) fun p hp ↦ by
                 rcases Finset.mem_sdiff.mp hp with ⟨hpu, hpS⟩
                 have hprest : p ∈ rest := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hpS⟩
@@ -861,7 +866,7 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
               by_contra hnot; exact hp (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩)
             simp [hp, hmem]
         refine ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun p ↦
-            Finset.mem_range.mpr ?_, fun i ↦ ?_⟩, huS⟩, funext fun k ↦ by simp [u, (e k).2]⟩
+            Finset.mem_range.mpr ?_, fun i ↦ ?_⟩, huS⟩, funext fun k ↦ by simp [u, (e k).property]⟩
         · by_cases hp : p ∈ rest
           · have hvle := Nat.lt_succ_iff.mp (Finset.mem_range.mp
               (Fintype.mem_piFinset.mp hvL (e.symm ⟨p, hp⟩)))
@@ -887,10 +892,10 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
             have hdiff : ((Finset.univ.filter fun p : Fin r ↦ (j : ℕ) + 1 ≤ u p) \ S).card =
                 z' j := by
               rw [← hvz j]
-              exact (Finset.card_bij (fun k _ ↦ (e k).1)
+              exact (Finset.card_bij (fun k _ ↦ (e k).val)
                 (fun k hk ↦ Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                  by simpa [u, (e k).2] using (Finset.mem_filter.mp hk).2⟩,
-                  (Finset.mem_sdiff.mp (e k).2).2⟩)
+                  by simpa [u, (e k).property] using (Finset.mem_filter.mp hk).2⟩,
+                  (Finset.mem_sdiff.mp (e k).property).2⟩)
                 (fun _ _ _ _ h ↦ e.injective (Subtype.ext h))
                 fun p hp ↦ by
                   rcases Finset.mem_sdiff.mp hp with ⟨hpu, hpS⟩
@@ -906,12 +911,12 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
         rcases Finset.mem_filter.mp huF with ⟨huL, huz⟩
         have huLe : ∀ p, u p ≤ L p := fun p ↦
           Nat.lt_succ_iff.mp (Finset.mem_range.mp (Fintype.mem_piFinset.mp huL p))
-        let uS : Fin (r - ztop) → ℕ := fun k ↦ u (e k).1
+        let uS : Fin (r - ztop) → ℕ := fun k ↦ u (e k).val
         have huS_le : ∀ k, uS k ≤ LS k := fun k ↦ by
-          have hkS : (e k).1 ∉ S := (Finset.mem_sdiff.mp (e k).2).2
-          have hne : u (e k).1 ≠ ℓ + 1 := fun h ↦
+          have hkS : (e k).val ∉ S := (Finset.mem_sdiff.mp (e k).property).2
+          have hne : u (e k).val ≠ ℓ + 1 := fun h ↦
             hkS (huS ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-          have := huLe (e k).1; have := hℓ (e k).1; dsimp [uS, LS]; omega
+          have := huLe (e k).val; have := hℓ (e k).val; dsimp [uS, LS]; omega
         rw [← pow_add]; congr 1
         rw [monotone_schillingInv_eq_inter_add_wordCoinv hL huLe hℓ,
           monotone_schillingInv_eq_inter_add_wordCoinv hLS_mono huS_le hLS_le]
@@ -943,7 +948,7 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
           have hD2 : (Finset.univ.filter fun k : Fin (r - ztop) ↦
                 (i : ℕ) + 1 ≤ LS k ∧ ¬ (i : ℕ) + 1 ≤ uS k).card =
               (Finset.univ.filter fun p : Fin r ↦ (i : ℕ) + 1 ≤ L p ∧ ¬ (i : ℕ) + 1 ≤ u p).card :=
-            Finset.card_bij (fun k _ ↦ (e k).1) (fun k hk ↦ by
+            Finset.card_bij (fun k _ ↦ (e k).val) (fun k hk ↦ by
               rcases (Finset.mem_filter.mp hk).2 with ⟨h1, h2⟩
               exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.trans (min_le_left _ _), h2⟩)
               (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) fun p hp ↦ by
@@ -965,9 +970,9 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
               exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by have := i.isLt; omega⟩
             have hdiff : ((Finset.univ.filter fun p : Fin r ↦ (i : ℕ) + 2 ≤ u p) \ S).card =
                 (Finset.univ.filter fun k : Fin (r - ztop) ↦ (i : ℕ) + 2 ≤ uS k).card :=
-              (Finset.card_bij (fun k _ ↦ (e k).1) (fun k hk ↦
+              (Finset.card_bij (fun k _ ↦ (e k).val) (fun k hk ↦
                 Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                  (Finset.mem_filter.mp hk).2⟩, (Finset.mem_sdiff.mp (e k).2).2⟩)
+                  (Finset.mem_filter.mp hk).2⟩, (Finset.mem_sdiff.mp (e k).property).2⟩)
                 (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) fun p hp ↦ by
                   rcases Finset.mem_sdiff.mp hp with ⟨hpu, hpS⟩
                   have hprest : p ∈ rest := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hpS⟩
@@ -1002,7 +1007,7 @@ private theorem monotone_level_fiber_sum {r ℓ : ℕ} {L : Fin r → ℕ} (hL :
               exact ⟨h12, hL1, hnu1, hu2⟩
           · refine Finset.sum_congr rfl fun i hi ↦ ?_
             have hi' : i < ℓ := Finset.mem_range.mp hi
-            refine (Finset.card_bij (fun p _ ↦ ((e p.1).1, (e p.2).1)) (fun p hp ↦ ?_)
+            refine (Finset.card_bij (fun p _ ↦ ((e p.1).val, (e p.2).val)) (fun p hp ↦ ?_)
               (fun _ _ _ _ h ↦ Prod.ext (e.injective (Subtype.ext (congrArg Prod.fst h)))
                 (e.injective (Subtype.ext (congrArg Prod.snd h)))) fun q hq ↦ ?_).symm
             · rcases (Finset.mem_filter.mp hp).2 with ⟨h12, hL1, hnu1, hu2⟩
@@ -1099,7 +1104,7 @@ theorem modifiedQSupernomial_eq_fermionicSumA1 {d ℓ M : ℕ} (μ : d.Partition
           by rw [Fin.rev_rev]⟩).trans (Finset.card_range _)
   have hc0 : Y.colLen ℓ = 0 := by
     rw [← YoungDiagram.rowLen_transpose]
-    exact YoungDiagram.rowLen_eq_zero_of_colLen_le
+    exact YoungDiagram.rowLen_eq_zero_iff.mpr
       (by rw [YoungDiagram.colLen_transpose]; exact hYℓ)
   have hsum_c : ∑ i : Fin ℓ, Y.colLen i = d := by
     rw [Fin.sum_univ_eq_sum_range]

@@ -12,14 +12,20 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 
 Probabilistic tightness and weak-convergence criteria on `ProbabilityTheory.SkorokhodSpace`,
 proved under standard Lean axioms:
-- `\label{thm:sk-hlt-modulus}`: `isTightMeasureSet_skorokhodSpace_of_supNormAt_and_stepModulusAt`
-- `\label{thm:sk-hlt-aldous}`: `isTightMeasureSet_skorokhodSpace_of_aldous`
-- `\label{thm:sk-hlt-ctight}`: `ae_continuous_of_tendsto_skorokhod_of_jump_vanishing`,
+- `isTightMeasureSet_skorokhodSpace_of_supNormAt_and_stepModulusAt`
+- `isTightMeasureSet_skorokhodSpace_of_aldous`
+- `ae_continuous_of_tendsto_skorokhod_of_jump_vanishing`,
   `ae_continuous_of_tendstoInDistribution_skorokhod_of_jump_vanishing`
-- `\label{thm:sk-hlt-subseq}`: `tendstoInDistribution_skorokhod_of_isTightMeasureSet_of_subseq_eq`
-- `\label{prop:sk-hlt-witnesses}`: `exists_tight_tendsto_ae_continuous_ramp`,
+- `tendstoInDistribution_skorokhod_of_isTightMeasureSet_of_subseq_eq`
+- `exists_tight_tendsto_ae_continuous_ramp`,
   `not_isTightMeasureSet_skorokhodSpace_const_nat`,
   `exists_tight_tendsto_not_ae_continuous_skorokhodSpace`.
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,19 +142,19 @@ private lemma horizonScale_coe (T : ℕ) : ((horizonScale T : ℝ≥0) : ℝ) = 
   simp [horizonScale]
 
 private def scaleI (T : ℕ) (u : I) : ℝ≥0 :=
-  ⟨((horizonScale T : ℝ≥0) : ℝ) * (u : ℝ), mul_nonneg (horizonScale T).2 u.2.1⟩
+  ⟨((horizonScale T : ℝ≥0) : ℝ) * (u : ℝ), mul_nonneg (horizonScale T).val_nonneg u.property.1⟩
 
 private lemma scaleI_coe (T : ℕ) (u : I) : (scaleI T u : ℝ) = ((T : ℝ) + 2) * (u : ℝ) := by
   change ((horizonScale T : ℝ≥0) : ℝ) * (u : ℝ) = _; rw [horizonScale_coe]
 
 private lemma scaleI_le (T : ℕ) (u : I) : scaleI T u ≤ horizonScale T := by
-  rw [← NNReal.coe_le_coe, scaleI_coe, horizonScale_coe]; nlinarith [u.2.2]
+  rw [← NNReal.coe_le_coe, scaleI_coe, horizonScale_coe]; nlinarith [u.property.2]
 
 private lemma scaleI_strictMono (T : ℕ) : StrictMono (scaleI T) := fun _ _ huv ↦ by
   rw [← NNReal.coe_lt_coe, scaleI_coe, scaleI_coe]; exact mul_lt_mul_of_pos_left huv (by positivity)
 
 private lemma continuous_scaleI (T : ℕ) : Continuous (scaleI T) :=
-  Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) _
+  continuous_induced_rng.mpr (continuous_const.mul continuous_subtypeVal)
 
 private noncomputable def rampCutoff (T : ℕ) (t : ℝ≥0) : ℝ :=
   max 0 (min 1 (2 * ((T : ℝ) + 3 / 2 - (t : ℝ))))
@@ -234,29 +240,29 @@ private lemma stepModulusAt_le_skorokhodStepModulus_cutoffRescaleT
   have hj₀_gt : (T : ℝ≥0) < t j₀.succ :=
     Fin.find_spec (p := fun j : Fin (k + 1) ↦ (T : ℝ≥0) < t j.succ) hex
   have hj₀_le : t j₀.castSucc ≤ (T : ℝ≥0) := by
-    rcases Nat.eq_zero_or_pos j₀.1 with h0 | hpos
+    rcases Nat.eq_zero_or_pos j₀.val with h0 | hpos
     · rw [show j₀.castSucc = 0 from Fin.ext (by simpa using h0), ht0]; exact bot_le
-    · let jprev : Fin (k + 1) := ⟨j₀.1 - 1, by omega⟩
+    · let jprev : Fin (k + 1) := ⟨j₀.val - 1, by omega⟩
       rw [← show jprev.succ = j₀.castSucc from Fin.ext (by simp [jprev]; omega)]
       exact not_lt.mp (Fin.find_min (p := fun j : Fin (k + 1) ↦ (T : ℝ≥0) < t j.succ) hex
         (Fin.mk_lt_mk.mpr (by omega)))
-  let t' : Fin (j₀.1 + 2) → ℝ≥0 := fun i ↦
-    if hi : i.1 ≤ j₀.1 then t ⟨i.1, by omega⟩ else min (t j₀.succ) ((T : ℝ≥0) + 1)
+  let t' : Fin (j₀.val + 2) → ℝ≥0 := fun i ↦
+    if hi : i.val ≤ j₀.val then t ⟨i.val, by omega⟩ else min (t j₀.succ) ((T : ℝ≥0) + 1)
   have ht'0 : t' 0 = 0 := by simp [t', ht0]
-  have ht'last : (T : ℝ≥0) < t' (Fin.last (j₀.1 + 1)) := by
-    simp only [t', Fin.val_last, show ¬ (j₀.1 + 1 ≤ j₀.1) by omega, ↓reduceDIte]
+  have ht'last : (T : ℝ≥0) < t' (Fin.last (j₀.val + 1)) := by
+    simp only [t', Fin.val_last, show ¬ (j₀.val + 1 ≤ j₀.val) by omega, ↓reduceDIte]
     exact lt_min hj₀_gt (by rw [← NNReal.coe_lt_coe]; push_cast; linarith)
   refine SkorokhodSpace.stepModulusAt_le_of_partition hc_nn ht'0 ht'last (fun j ↦ ?_)
     (fun j u v hu1 hu2 hv1 hv2 ↦ ?_)
-  · have hj_le : j.1 ≤ j₀.1 := Nat.lt_succ_iff.mp j.2
+  · have hj_le : j.val ≤ j₀.val := Nat.lt_succ_iff.mp j.isLt
     simp only [t', Fin.val_castSucc, Fin.val_succ, hj_le, ↓reduceDIte]
-    by_cases hle2 : j.1 + 1 ≤ j₀.1
-    · simp only [hle2, ↓reduceDIte]; let jj : Fin (k + 1) := ⟨j.1, by omega⟩
-      rw [show (⟨j.1 + 1, by omega⟩ : Fin (k + 2)) = jj.succ from Fin.ext rfl,
-        show (⟨j.1, by omega⟩ : Fin (k + 2)) = jj.castSucc from Fin.ext rfl]
+    by_cases hle2 : j.val + 1 ≤ j₀.val
+    · simp only [hle2, ↓reduceDIte]; let jj : Fin (k + 1) := ⟨j.val, by omega⟩
+      rw [show (⟨j.val + 1, by omega⟩ : Fin (k + 2)) = jj.succ from Fin.ext rfl,
+        show (⟨j.val, by omega⟩ : Fin (k + 2)) = jj.castSucc from Fin.ext rfl]
       dsimp only [t]; rw [scaleI_coe, scaleI_coe, horizonScale_coe, ← mul_sub]
       exact mul_lt_mul_of_pos_left (hsgap jj) (by positivity)
-    · simp only [hle2, ↓reduceDIte, show (⟨j.1, by omega⟩ : Fin (k + 2)) = j₀.castSucc from
+    · simp only [hle2, ↓reduceDIte, show (⟨j.val, by omega⟩ : Fin (k + 2)) = j₀.castSucc from
         Fin.ext (by simp [Fin.val_castSucc]; omega)]
       by_cases hmin : t j₀.succ ≤ (T : ℝ≥0) + 1
       · rw [min_eq_left hmin]; dsimp only [t]
@@ -266,7 +272,8 @@ private lemma stepModulusAt_le_skorokhodStepModulus_cutoffRescaleT
         have : (t j₀.castSucc : ℝ) ≤ (T : ℝ) := by exact_mod_cast hj₀_le
         have : (((T : ℝ≥0) + 1 : ℝ≥0) : ℝ) = (T : ℝ) + 1 := by push_cast; rfl
         linarith
-  · have hj_le : j.1 ≤ j₀.1 := Nat.lt_succ_iff.mp j.2; let jj : Fin (k + 1) := ⟨j.1, by omega⟩
+  · have hj_le : j.val ≤ j₀.val := Nat.lt_succ_iff.mp j.isLt; let jj : Fin (k + 1) :=
+      ⟨j.val, by omega⟩
     have ht'j_eq : t' j.castSucc = t jj.castSucc := by
       simp only [t', Fin.val_castSucc, hj_le, ↓reduceDIte]; rfl
     have ht'succ_le_t : t' j.succ ≤ t jj.succ := by
@@ -276,11 +283,11 @@ private lemma stepModulusAt_le_skorokhodStepModulus_cutoffRescaleT
     have ht'succ_le_T1 : t' j.succ ≤ (T : ℝ≥0) + 1 := by
       simp only [t', Fin.val_succ]; split_ifs with h2
       · exact ((ht_mono.monotone (Fin.mk_le_mk.mpr h2 :
-            (⟨j.1 + 1, by omega⟩ : Fin (k + 2)) ≤ j₀.castSucc)).trans hj₀_le).trans
+            (⟨j.val + 1, by omega⟩ : Fin (k + 2)) ≤ j₀.castSucc)).trans hj₀_le).trans
           (by rw [← NNReal.coe_le_coe]; push_cast; linarith)
       · exact min_le_right _ _
     let toI : ∀ w : ℝ≥0, (w : ℝ) ≤ (T : ℝ) + 1 → I := fun w hw ↦
-      ⟨(w : ℝ) / ((horizonScale T : ℝ≥0) : ℝ), div_nonneg w.2 hS_pos.le,
+      ⟨(w : ℝ) / ((horizonScale T : ℝ≥0) : ℝ), div_nonneg w.val_nonneg hS_pos.le,
         (div_le_one hS_pos).mpr (by rw [horizonScale_coe]; linarith)⟩
     have hmem : ∀ w hw, t' j.castSucc ≤ w → w < t' j.succ →
         s jj.castSucc ≤ toI w hw ∧ toI w hw < s jj.succ := fun w hw hw1 hw2 ↦
@@ -349,7 +356,7 @@ private lemma isFiniteStoppingTimeOn_scaleI {Ω : Type*} {mΩ : MeasurableSpace 
   · rw [show {ω | scaleI T (τ' ω) ≤ r} = Set.univ from by
       ext ω; simp [(scaleI_le T (τ' ω)).trans hr]]; exact MeasurableSet.univ
   · have hS_pos : (0 : ℝ) < ((horizonScale T : ℝ≥0) : ℝ) := by rw [horizonScale_coe]; positivity
-    let u : I := ⟨(r : ℝ) / ((horizonScale T : ℝ≥0) : ℝ), div_nonneg r.2 hS_pos.le,
+    let u : I := ⟨(r : ℝ) / ((horizonScale T : ℝ≥0) : ℝ), div_nonneg r.val_nonneg hS_pos.le,
       (div_le_one hS_pos).mpr (NNReal.coe_lt_coe.mpr (lt_of_not_ge hr)).le⟩
     have hscale_u : scaleI T u = r := by ext; exact mul_div_cancel₀ (r : ℝ) hS_pos.ne'
     rw [show {ω | scaleI T (τ' ω) ≤ r} = {ω | τ' ω ≤ u} from by
@@ -370,7 +377,7 @@ private lemma aldous_cutoffRescaleT_bound
     (hθ_M : θ ≤ ε / (112 * ((horizonScale T : ℝ≥0) : ℝ) * (M + 1)))
     (τ' : Ω → I) (hτ' : IsFiniteStoppingTimeOn (rescaleFiltration ℱ T) τ') :
     P.real {ω | ε / 14 ≤ |cutoffRescaleT T (X ω) ⟨min 1 ((τ' ω : ℝ) + θ),
-      le_min zero_le_one (add_nonneg (τ' ω).2.1 hθ0), min_le_left _ _⟩ -
+      le_min zero_le_one (add_nonneg (τ' ω).property.1 hθ0), min_le_left _ _⟩ -
         cutoffRescaleT T (X ω) (τ' ω)|} ≤ p := by
   let S : ℝ := ((horizonScale T : ℝ≥0) : ℝ)
   have hS_eq : S = (T : ℝ) + 2 := horizonScale_coe T
@@ -389,15 +396,15 @@ private lemma aldous_cutoffRescaleT_bound
     linarith
   let τ : Ω → ℝ≥0 := fun ω ↦ scaleI T (τ' ω); let h : ℝ≥0 := ⟨S * θ, mul_nonneg hS_pos.le hθ0⟩
   have hsub : {ω | ε / 14 ≤ |cutoffRescaleT T (X ω) ⟨min 1 ((τ' ω : ℝ) + θ),
-      le_min zero_le_one (add_nonneg (τ' ω).2.1 hθ0), min_le_left _ _⟩ -
+      le_min zero_le_one (add_nonneg (τ' ω).property.1 hθ0), min_le_left _ _⟩ -
         cutoffRescaleT T (X ω) (τ' ω)|} ⊆
       {ω | M < SkorokhodSpace.supNormAt ((T + 2 : ℕ) : ℝ≥0) (X ω)} ∪
       {ω | ε / 28 ≤ |X ω (τ ω + h) - X ω (τ ω)|} := fun ω hω ↦ by
     by_cases hhigh : (T : ℝ) + 7 / 4 ≤ (τ ω : ℝ)
     · exfalso; let uShift : I := ⟨min 1 ((τ' ω : ℝ) + θ),
-        le_min zero_le_one (add_nonneg (τ' ω).2.1 hθ0), min_le_left _ _⟩
+        le_min zero_le_one (add_nonneg (τ' ω).property.1 hθ0), min_le_left _ _⟩
       have hle_coe : (τ ω : ℝ) ≤ (scaleI T uShift : ℝ) := NNReal.coe_le_coe.mpr
-        ((scaleI_strictMono T).monotone (le_min (τ' ω).2.2 (le_add_of_nonneg_right hθ0)))
+        ((scaleI_strictMono T).monotone (le_min (τ' ω).property.2 (le_add_of_nonneg_right hθ0)))
       change ε / 14 ≤ |rampCutoff T (scaleI T uShift) * X ω (scaleI T uShift) -
         rampCutoff T (τ ω) * X ω (τ ω)| at hω
       rw [rampCutoff_eq_zero (by linarith), rampCutoff_eq_zero (by linarith)] at hω
@@ -407,7 +414,7 @@ private lemma aldous_cutoffRescaleT_bound
         have hτ : S * (τ' ω : ℝ) = (τ ω : ℝ) := by simp [S, τ, scaleI_coe, horizonScale_coe]
         rw [mul_add, hτ, mul_one]; linarith) hS_pos.le
       have hscale_shift : scaleI T ⟨min 1 ((τ' ω : ℝ) + θ),
-          le_min zero_le_one (add_nonneg (τ' ω).2.1 hθ0), min_le_left _ _⟩ = τ ω + h := by
+          le_min zero_le_one (add_nonneg (τ' ω).property.1 hθ0), min_le_left _ _⟩ = τ ω + h := by
         ext; change S * min 1 ((τ' ω : ℝ) + θ) = S * (τ' ω : ℝ) + S * θ
         rw [min_eq_right hsum_lt1.le]; ring
       change ε / 14 ≤ |rampCutoff T _ * X ω _ - rampCutoff T (τ ω) * X ω (τ ω)| at hω
@@ -427,7 +434,7 @@ private lemma aldous_cutoffRescaleT_bound
         have h2 : |(rampCutoff T (τ ω + h) - rampCutoff T (τ ω)) * X ω (τ ω)| ≤
             2 * (h : ℝ) * M := by
           rw [abs_mul]; exact mul_le_mul (by
-            simpa [NNReal.coe_add, add_sub_cancel_left, abs_of_nonneg h.2] using
+            simpa [NNReal.coe_add, add_sub_cancel_left, abs_of_nonneg h.val_nonneg] using
               abs_rampCutoff_sub_le T (τ ω + h) (τ ω)) hXτ (abs_nonneg _) (by positivity)
         have htri := (abs_add_le _ _).trans (add_le_add h1 h2)
         have h2hM : 2 * (h : ℝ) * M < ε / 28 := by change 2 * (S * θ) * M < ε / 28; linarith
@@ -794,14 +801,15 @@ theorem exists_tight_tendsto_ae_continuous_ramp :
         refine SkorokhodSpace.supNormAt_le fun t ht ↦ ?_
         change |(((n : ℝ) + 1) / ((n : ℝ) + 2)) * (t : ℝ)| ≤ (T : ℝ)
         rw [abs_of_nonneg (by positivity)]
-        exact (mul_le_of_le_one_left t.2 (hcoeff n).le).trans (by exact_mod_cast ht),
+        exact (mul_le_of_le_one_left t.val_nonneg (hcoeff n).le).trans (by exact_mod_cast ht),
         measureReal_empty]; exact hη
     · rw [show {ω : Unit | ε ≤ |X n ω (τ ω + h) - X n ω (τ ω)|} = ∅ from by
         ext ω; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_le]
         change |(((n : ℝ) + 1) / ((n : ℝ) + 2)) * ((τ ω + h : ℝ≥0) : ℝ) -
           (((n : ℝ) + 1) / ((n : ℝ) + 2)) * (τ ω : ℝ)| < ε
         rw [← mul_sub, NNReal.coe_add, add_sub_cancel_left, abs_of_nonneg (by positivity)]
-        exact (mul_le_of_le_one_left h.2 (hcoeff n).le).trans_lt (hh.trans_lt (half_lt_self hε)),
+        exact (mul_le_of_le_one_left h.val_nonneg (hcoeff n).le).trans_lt (hh.trans_lt
+            (half_lt_self hε)),
         measureReal_empty]; exact hη.le
   have htd : TendstoInDistribution X atTop Y (fun _ ↦ Measure.dirac ()) (Measure.dirac ()) :=
     ⟨fun _ ↦ measurable_const.aemeasurable, measurable_const.aemeasurable,

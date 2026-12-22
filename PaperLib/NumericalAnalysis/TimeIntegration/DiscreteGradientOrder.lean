@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -37,6 +38,11 @@ for symmetric composite CIDG-C, and a 2D symplectic harmonic oscillator witness.
   `NumericalAnalysis.exists_cidgStepOn_local_truncation_le`,
   `NumericalAnalysis.exists_cidgSymmStepOn_global_error_le`,
   `NumericalAnalysis.exists_cidgSymmStepOn_harmonicOscillator2D_witness`.
+
+## References
+
+* Yexin Li, Ping Jiang, Haochen Li, *A novel directly energy-preserving method for charged
+  particle dynamics*, arXiv:2403.17322 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

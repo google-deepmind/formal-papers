@@ -47,6 +47,11 @@ the `2`-uniform triangle hypergraph on `Fin 3` alongside hypothesis-sharpness wi
   `Hypergraph.exists_not_hasNonemptyEdges_unbounded_fracMatching_fin_two`,
   `Hypergraph.exists_not_covering_unbounded_fracAnticlique_fin_two`: `Fin 3` benchmark and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Jacek Gulgowski, Paweł Sawicki, *Compactness in Combinatorial Banach Spaces and Beyond*,
+  arXiv:2610.09810 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ noncomputable def edgeEquivOfRange {m : ℕ} (H : Hypergraph V)
     Fin m ≃ E(H) :=
   Equiv.ofBijective (fun j ↦ ⟨e j, he_rng ▸ Set.mem_range_self j⟩)
     ⟨fun _ _ h ↦ he_inj (congrArg Subtype.val h), fun f ↦
-      let ⟨j, hj⟩ := he_rng.symm.subset f.2; ⟨j, Subtype.ext hj⟩⟩
+      let ⟨j, hj⟩ := he_rng.symm.subset f.property; ⟨j, Subtype.ext hj⟩⟩
 
 /-- Equivalence between `Fin n` and `V(H)` induced by an injective enumeration `v`. -/
 noncomputable def vertexEquivOfRange {n : ℕ} (H : Hypergraph V)
@@ -147,7 +152,7 @@ noncomputable def vertexEquivOfRange {n : ℕ} (H : Hypergraph V)
     Fin n ≃ V(H) :=
   Equiv.ofBijective (fun i ↦ ⟨v i, hv_rng ▸ Set.mem_range_self i⟩)
     ⟨fun _ _ h ↦ hv_inj (congrArg Subtype.val h), fun u ↦
-      let ⟨i, hi⟩ := hv_rng.symm.subset u.2; ⟨i, Subtype.ext hi⟩⟩
+      let ⟨i, hi⟩ := hv_rng.symm.subset u.property; ⟨i, Subtype.ext hi⟩⟩
 
 /-- Transport a hyperedge-indexed weight vector `y : Fin m → ℝ` to `Set V → ℝ`. -/
 noncomputable def edgePullback {m : ℕ} (H : Hypergraph V)
@@ -314,17 +319,17 @@ private lemma exists_inj_range_vertexSet [Finite V] (H : Hypergraph V) :
     ∃ (n : ℕ) (v : Fin n → V), Function.Injective v ∧ Set.range v = V(H) := by
   classical
   let _ : Fintype V(H) := Fintype.ofFinite V(H); let eV := Fintype.equivFin V(H)
-  refine ⟨_, fun i ↦ (eV.symm i).1, fun _ _ h ↦ eV.symm.injective (Subtype.ext h), ?_⟩
+  refine ⟨_, fun i ↦ (eV.symm i).val, fun _ _ h ↦ eV.symm.injective (Subtype.ext h), ?_⟩
   ext u; simp only [Set.mem_range]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eV.symm i).2, fun hu ↦ ⟨eV ⟨u, hu⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eV.symm i).property, fun hu ↦ ⟨eV ⟨u, hu⟩, by simp⟩⟩
 
 private lemma exists_inj_range_edgeSet [Finite V] (H : Hypergraph V) :
     ∃ (m : ℕ) (e : Fin m → Set V), Function.Injective e ∧ Set.range e = E(H) := by
   classical
   let _ : Fintype E(H) := Fintype.ofFinite E(H); let eE := Fintype.equivFin E(H)
-  refine ⟨_, fun j ↦ (eE.symm j).1, fun _ _ h ↦ eE.symm.injective (Subtype.ext h), ?_⟩
+  refine ⟨_, fun j ↦ (eE.symm j).val, fun _ _ h ↦ eE.symm.injective (Subtype.ext h), ?_⟩
   ext f; simp only [Set.mem_range]
-  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eE.symm j).2, fun hf ↦ ⟨eE ⟨f, hf⟩, by simp⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eE.symm j).property, fun hf ↦ ⟨eE ⟨f, hf⟩, by simp⟩⟩
 
 variable [Fintype V]
 
@@ -848,7 +853,7 @@ theorem exists_not_hasNonemptyEdges_unbounded_fracMatching_fin_two :
       classical
       have hE0 : (H.finite_edgeSet_of_finite_vertexSet (Set.toFinite _)).toFinset =
           ({(∅ : Set (Fin 2)), {0}} : Finset (Set (Fin 2))) := by ext e; simp [H]
-      have hne0 : (∅ : Set (Fin 2)) ≠ {0} := fun h ↦ Set.singleton_ne_empty 0 h.symm
+      have hne0 : (∅ : Set (Fin 2)) ≠ {0} := (Set.singleton_nonempty 0).ne_empty.symm
       rw [fracMatchingCost_def, hE0, Finset.sum_pair hne0]; simp [w, hne0.symm]
     linarith [hM ⟨w, hw_feas, hcost⟩, le_abs_self M]
 

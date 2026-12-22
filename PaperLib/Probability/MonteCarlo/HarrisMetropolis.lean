@@ -919,11 +919,12 @@ private lemma ae_eq_const_on_connected_of_strip_ae_eq {S : Set ℝ} (hS_conn : I
       obtain ⟨n, hn⟩ := exists_nat_ge ((a₀ - (q : ℝ)) / δ)
       have hq : ∀ᵐ x ∂volume.restrict (Icc (q : ℝ) a₀), g x = c :=
         ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc le_rfl (by linarith))
-          (hleft n (q : ℝ) q.2.1 q.2.2 (by have := (div_le_iff₀ hδ).mp hn; linarith))
+          (hleft n (q : ℝ) q.property.1 q.property.2 (by have := (div_le_iff₀ hδ).mp hn; linarith))
       rwa [ae_iff, Measure.restrict_apply' measurableSet_Icc] at hq
     · rw [inter_iUnion]; refine measure_iUnion_null fun q ↦ ?_
       obtain ⟨n, hn⟩ := exists_nat_ge (((q : ℝ) - a₀) / δ)
-      have hq := hright n (q : ℝ) q.2.1 q.2.2 (by have := (div_le_iff₀ hδ).mp hn; linarith)
+      have hq := hright n (q : ℝ) q.property.1 q.property.2
+        (by have := (div_le_iff₀ hδ).mp hn; linarith)
       rwa [ae_iff, Measure.restrict_apply' measurableSet_Icc] at hq
 
 private lemma ae_eq_zero_on_connected_of_strip_ae_neg {S : Set ℝ} (hS_conn : IsConnected S)
@@ -944,7 +945,7 @@ private lemma ae_eq_zero_on_connected_of_strip_ae_neg {S : Set ℝ} (hS_conn : I
     exact hx₀.mono fun y hy ↦ by linarith
   refine ae_restrict_of_endpoint_union hS_meas
     (U := ⋃ p : {p : ℚ × ℚ // (p.1 : ℝ) < (p.2 : ℝ) ∧ (p.2 : ℝ) - (p.1 : ℝ) ≤ η ∧
-        Icc (p.1 : ℝ) (p.2 : ℝ) ⊆ S}, Icc (p.1.1 : ℝ) (p.1.2 : ℝ)) (fun x hx ↦ ?_) ?_
+        Icc (p.1 : ℝ) (p.2 : ℝ) ⊆ S}, Icc (p.val.1 : ℝ) (p.val.2 : ℝ)) (fun x hx ↦ ?_) ?_
   · by_cases hxL : x ∈ {x ∈ S | ∀ y ∈ S, x ≤ y}; · exact Or.inl (Or.inl hxL)
     by_cases hxR : x ∈ {x ∈ S | ∀ y ∈ S, y ≤ x}; · exact Or.inl (Or.inr hxR)
     simp only [mem_ofPred_eq, not_and, not_forall, not_le] at hxL hxR
@@ -958,7 +959,7 @@ private lemma ae_eq_zero_on_connected_of_strip_ae_neg {S : Set ℝ} (hS_conn : I
         (hS_conn.Icc_subset hx hy₂S ⟨hq₂_gt.le, (hq₂_lt.trans_le (min_le_left _ _)).le⟩)⟩,
       hq₁_lt.le, hq₂_gt.le⟩)
   · rw [inter_iUnion]; refine measure_iUnion_null fun p ↦ ?_
-    have hp := hzero_sub (p.1.1 : ℝ) (p.1.2 : ℝ) p.2.1 p.2.2.1 p.2.2.2
+    have hp := hzero_sub (p.val.1 : ℝ) (p.val.2 : ℝ) p.property.1 p.property.2.1 p.property.2.2
     rwa [ae_iff, Measure.restrict_apply' measurableSet_Icc] at hp
 
 include hf_meas hf_nn hf_int hS_conn hab₀ ha₀ hb₀ hh_meas hh_symm hh_prob hη hkh hh_lb in

@@ -9,7 +9,9 @@ public import PaperLib.NumberTheory.AdelicAnalysis.SecA_3_2.IdeleRestrictedProdu
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
 
+import Mathlib.MeasureTheory.Measure.Haar.Quotient
 import Mathlib.Topology.Algebra.IsOpenUnits
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 
 /-!
@@ -242,18 +244,19 @@ private lemma borelSpace_normOne_prod_posReal
   exact Prod.borelSpace
 
 /-- The Tamagawa measure $\mu_1$ on the compact norm-one idele class group
-`IdeleClassGroup.normOne K`, normalized to have total volume `ideleClassNormOneVolume K`. -/
+`IdeleClassGroup.normOne K`, normalized to have total volume
+`NumberField.dedekindZeta_residue K`. -/
 noncomputable def normOneTamagawa
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)] :
     Measure (IdeleClassGroup.normOne K) :=
-  ENNReal.ofReal (ideleClassNormOneVolume K) •
+  ENNReal.ofReal (NumberField.dedekindZeta_residue K) •
     Measure.haarMeasure (⊤ : PositiveCompacts (IdeleClassGroup.normOne K))
 
 /-- `normOneTamagawa K` is a Haar measure on `IdeleClassGroup.normOne K`. -/
 instance instIsHaarMeasureNormOneTamagawa
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)] :
     (normOneTamagawa K).IsHaarMeasure :=
-  IsHaarMeasure.smul _ (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+  IsHaarMeasure.smul _ (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
     ENNReal.ofReal_ne_top
 
 /-- Total volume of the norm-one idele class group under `normOneTamagawa K`:
@@ -261,7 +264,7 @@ $$\mu_1(C_K^1) = \frac{2^{r_1} (2\pi)^{r_2} h_K R_K}{\lvert d_K \rvert^{1/2} w_K
 @[simp]
 theorem normOneTamagawa_univ
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)] :
-    normOneTamagawa K Set.univ = ENNReal.ofReal (ideleClassNormOneVolume K) := by
+    normOneTamagawa K Set.univ = ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
   rw [normOneTamagawa, _root_.smul_apply, smul_eq_mul, ← PositiveCompacts.coe_top,
     Measure.haarMeasure_self, mul_one]
 
@@ -274,16 +277,16 @@ instance instIsFiniteMeasureNormOneTamagawa
 /-- Real-valued total volume of the norm-one idele class group under `normOneTamagawa K`. -/
 theorem normOneTamagawa_real_univ
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)] :
-    (normOneTamagawa K).real Set.univ = ideleClassNormOneVolume K := by
+    (normOneTamagawa K).real Set.univ = NumberField.dedekindZeta_residue K := by
   rw [Measure.real, normOneTamagawa_univ,
-    ENNReal.toReal_ofReal (ideleClassNormOneVolume_pos K).le]
+    ENNReal.toReal_ofReal (dedekindZeta_residue_pos K).le]
 
 /-- Uniqueness of `normOneTamagawa K`: any Haar measure on `IdeleClassGroup.normOne K` with total
-mass `ENNReal.ofReal (ideleClassNormOneVolume K)` equals `normOneTamagawa K`. -/
+mass `ENNReal.ofReal (NumberField.dedekindZeta_residue K)` equals `normOneTamagawa K`. -/
 theorem eq_normOneTamagawa_of_measure_univ
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)]
     (μ : Measure (IdeleClassGroup.normOne K)) [μ.IsHaarMeasure]
-    (hμ : μ Set.univ = ENNReal.ofReal (ideleClassNormOneVolume K)) :
+    (hμ : μ Set.univ = ENNReal.ofReal (NumberField.dedekindZeta_residue K)) :
     μ = normOneTamagawa K := by
   rw [Measure.haarMeasure_unique μ (⊤ : PositiveCompacts (IdeleClassGroup.normOne K)),
     PositiveCompacts.coe_top, hμ]; rfl
@@ -293,7 +296,7 @@ theorem normOneTamagawa_rat_univ :
     let _ : MeasurableSpace (IdeleClassGroup.normOne ℚ) := borel (IdeleClassGroup.normOne ℚ)
     have _ : BorelSpace (IdeleClassGroup.normOne ℚ) := ⟨rfl⟩
     normOneTamagawa ℚ Set.univ = 1 := by
-  intro _ _; rw [normOneTamagawa_univ, ideleClassNormOneVolume_rat, ENNReal.ofReal_one]
+  intro _ _; rw [normOneTamagawa_univ, TauCeti.dedekindZeta_residue_rat, ENNReal.ofReal_one]
 
 private lemma isHaarMeasure_normOne_prod_posReal
     [MeasurableSpace (IdeleClassGroup.normOne K)] [BorelSpace (IdeleClassGroup.normOne K)] :
@@ -346,7 +349,7 @@ private lemma ideleClassTamagawaWith_eq_of_place
       (normOneProdEquiv w₂).symm (normOneProdEquiv w₂).symm.continuous
       (normOneProdEquiv w₂).symm.isOpenMap
   have heval (w' : InfinitePlace K) : ideleClassTamagawaWith K m1 b1 w' K₀ =
-      ENNReal.ofReal (ideleClassNormOneVolume K) * posRealMulHaar I_pos := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) * posRealMulHaar I_pos := by
     let e := (normOneProdEquiv w').symm.toHomeomorph.toMeasurableEquiv
     change ((normOneTamagawa K).prod posRealMulHaar).map e (K₀ : Set _) = _
     rw [e.map_apply]
@@ -361,14 +364,15 @@ private lemma ideleClassTamagawaWith_eq_of_place
         change ideleClassNorm ((normOneProdEquiv w₂).symm (u', t')) =
           ideleClassNorm ((normOneProdEquiv w').symm (u, t)) at hnorm
         simp only [normOneProdEquiv_symm_apply, map_mul,
-          IdeleClassGroup.mem_normOne_iff.mp u.2, IdeleClassGroup.mem_normOne_iff.mp u'.2,
+          IdeleClassGroup.mem_normOne_iff.mp u.property,
+          IdeleClassGroup.mem_normOne_iff.mp u'.property,
           one_mul, ideleClassNorm_ideleClassNormSection] at hnorm
         rwa [← hnorm]
       · intro ht
         have hmem : e (u, t) * (ideleClassNormSection K w₂ t)⁻¹ ∈ IdeleClassGroup.normOne K := by
           rw [IdeleClassGroup.mem_normOne_iff, map_mul, map_inv]
           change ideleClassNorm ((normOneProdEquiv w').symm (u, t)) * _ = 1
-          rw [normOneProdEquiv_symm_apply, map_mul, IdeleClassGroup.mem_normOne_iff.mp u.2,
+          rw [normOneProdEquiv_symm_apply, map_mul, IdeleClassGroup.mem_normOne_iff.mp u.property,
             one_mul, ideleClassNorm_ideleClassNormSection, ideleClassNorm_ideleClassNormSection,
             mul_inv_cancel]
         exact ⟨(⟨e (u, t) * (ideleClassNormSection K w₂ t)⁻¹, hmem⟩, t), ht,
@@ -443,7 +447,8 @@ theorem ideleClassTamagawa_norm_shell
     {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     ideleClassTamagawa K {c : IdeleClassGroup (𝓞 K) K |
       ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Ioc a b} =
-      ENNReal.ofReal (ideleClassNormOneVolume K) * ENNReal.ofReal (Real.log b - Real.log a) := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) *
+        ENNReal.ofReal (Real.log b - Real.log a) := by
   have _hbp := borelSpace_normOne_prod_posReal K
   have _hsf := sigmaFinite_posRealMulHaar
   let w : InfinitePlace K := Classical.arbitrary (InfinitePlace K)
@@ -456,8 +461,8 @@ theorem ideleClassTamagawa_norm_shell
         Set.univ ×ˢ {t : ℝ≥0ˣ | ((t : ℝ≥0) : ℝ) ∈ Set.Ioc a b} := by
     ext ⟨u, t⟩; simp only [mem_preimage, mem_ofPred_eq, mem_prod, mem_univ, true_and]
     change ((ideleClassNorm ((normOneProdEquiv w).symm (u, t)) : ℝ≥0) : ℝ) ∈ Set.Ioc a b ↔ _
-    rw [normOneProdEquiv_symm_apply, map_mul, IdeleClassGroup.mem_normOne_iff.mp u.2, one_mul,
-      ideleClassNorm_ideleClassNormSection]
+    rw [normOneProdEquiv_symm_apply, map_mul, IdeleClassGroup.mem_normOne_iff.mp u.property,
+      one_mul, ideleClassNorm_ideleClassNormSection]
   rw [hpre, Measure.prod_prod, normOneTamagawa_univ, posRealMulHaar_Ioc ha hab]
 
 /-- Exact unit norm-shell volume of `ideleClassTamagawa K`:
@@ -466,7 +471,7 @@ theorem ideleClassTamagawa_unitShell
     [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] :
     ideleClassTamagawa K {c : IdeleClassGroup (𝓞 K) K |
       ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)} =
-      ENNReal.ofReal (ideleClassNormOneVolume K) := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
   rw [ideleClassTamagawa_norm_shell K zero_lt_one (Real.one_le_exp zero_le_one),
     Real.log_exp, Real.log_one, sub_zero, ENNReal.ofReal_one, mul_one]
 
@@ -514,23 +519,23 @@ theorem lintegral_ideleClassTamagawa_eq_iterated
 
 /-- **Uniqueness of `ideleClassTamagawa K`**: any Haar measure `μ` on `IdeleClassGroup (𝓞 K) K`
 giving the unit norm shell `{c | 1 < ‖c‖ ≤ exp 1}` measure
-`ENNReal.ofReal (ideleClassNormOneVolume K)` equals `ideleClassTamagawa K`. -/
+`ENNReal.ofReal (NumberField.dedekindZeta_residue K)` equals `ideleClassTamagawa K`. -/
 theorem eq_ideleClassTamagawa_of_unitShell
     [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
     (μ : Measure (IdeleClassGroup (𝓞 K) K)) [μ.IsHaarMeasure]
     (hμ : μ {c : IdeleClassGroup (𝓞 K) K |
         ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)} =
-      ENNReal.ofReal (ideleClassNormOneVolume K)) :
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K)) :
     μ = ideleClassTamagawa K := by
   let S : Set (IdeleClassGroup (𝓞 K) K) :=
     {c | ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)}
-  have hS : ideleClassTamagawa K S = ENNReal.ofReal (ideleClassNormOneVolume K) :=
+  have hS : ideleClassTamagawa K S = ENNReal.ofReal (NumberField.dedekindZeta_residue K) :=
     ideleClassTamagawa_unitShell K
   have hS0 : ideleClassTamagawa K S ≠ 0 := by
-    rw [hS]; exact (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    rw [hS]; exact (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
   have hStop : ideleClassTamagawa K S ≠ ∞ := by rw [hS]; exact ENNReal.ofReal_ne_top
   rw [measure_eq_div_smul μ (ideleClassTamagawa K) hS0 hStop, hμ, hS,
-    ENNReal.div_self (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    ENNReal.div_self (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
       ENNReal.ofReal_ne_top, one_smul]
 
 /-- **Quotient compatibility along $C_K / C_K^1 \simeq \mathbb{R}_{>0}$**: pushing
@@ -538,7 +543,7 @@ theorem eq_ideleClassTamagawa_of_unitShell
 theorem map_ideleClassNorm_ideleClassTamagawa
     [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] :
     (ideleClassTamagawa K).map ideleClassNorm =
-      ENNReal.ofReal (ideleClassNormOneVolume K) • posRealMulHaar := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) • posRealMulHaar := by
   have _hbp := borelSpace_normOne_prod_posReal K
   have _hb_pos : BorelSpace ℝ≥0ˣ := borelSpace_posRealUnits
   have _hsf := sigmaFinite_posRealMulHaar
@@ -547,7 +552,7 @@ theorem map_ideleClassNorm_ideleClassTamagawa
     (normOneProdEquiv w).symm.continuous.measurable
   have hnorm_eq : (ideleClassNorm (K := K)) ∘ (normOneProdEquiv w).symm = Prod.snd := by
     funext ⟨u, t⟩
-    simp [IdeleClassGroup.mem_normOne_iff.mp u.2]
+    simp [IdeleClassGroup.mem_normOne_iff.mp u.property]
   rw [ideleClassTamagawa_eq_map_normOneProdEquiv K w,
     Measure.map_map continuous_ideleClassNorm.measurable hg,
     hnorm_eq, Measure.map_snd_prod, normOneTamagawa_univ]
@@ -582,13 +587,13 @@ private lemma ideleRefHaar_unitShell_ne_zero_ne_top
   have heq : ideleRefHaar K (ideleFundamentalDomain K ∩ {x : IdeleGroup (𝓞 K) K |
         ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)}) =
       (ideleRefHaar K K₀ / ideleRestrictedProductTamagawa K K₀) *
-        ENNReal.ofReal (ideleClassNormOneVolume K) := by
+        ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
     conv_lhs => rw [hmeas_eq]
     rw [_root_.smul_apply, smul_eq_mul,
       ideleRestrictedProductTamagawa_ideleFundamentalDomain_unitShell]
   dsimp only; rw [heq]
   exact ⟨mul_ne_zero (ENNReal.div_pos hK₀_ref0 hK₀_rptop).ne'
-      (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne',
+      (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne',
     ENNReal.mul_ne_top (ENNReal.div_ne_top hK₀_reftop hK₀_rp0) ENNReal.ofReal_ne_top⟩
 
 /-- The global Tamagawa measure $\mu$ on `IdeleGroup (𝓞 K) K`, defined purely from the quotient
@@ -597,7 +602,7 @@ to the local Tamagawa measures). -/
 noncomputable def ideleTamagawa
     [MeasurableSpace (IdeleGroup (𝓞 K) K)] [BorelSpace (IdeleGroup (𝓞 K) K)] :
     Measure (IdeleGroup (𝓞 K) K) :=
-  (ENNReal.ofReal (ideleClassNormOneVolume K) /
+  (ENNReal.ofReal (NumberField.dedekindZeta_residue K) /
     ideleRefHaar K
       (ideleFundamentalDomain K ∩ {x : IdeleGroup (𝓞 K) K |
         ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)})) •
@@ -609,18 +614,18 @@ instance instIsHaarMeasureIdeleTamagawa
     (ideleTamagawa K).IsHaarMeasure := by
   have _hhaar := isHaarMeasure_ideleRefHaar K
   exact IsHaarMeasure.smul (ideleRefHaar K)
-    (ENNReal.div_pos (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    (ENNReal.div_pos (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
       (ideleRefHaar_unitShell_ne_zero_ne_top K).2).ne'
     (ENNReal.div_ne_top ENNReal.ofReal_ne_top (ideleRefHaar_unitShell_ne_zero_ne_top K).1)
 
 /-- `ideleTamagawa K` gives the unit logarithmic shell in `ideleFundamentalDomain K` measure
-`ENNReal.ofReal (ideleClassNormOneVolume K)`. -/
+`ENNReal.ofReal (NumberField.dedekindZeta_residue K)`. -/
 theorem ideleTamagawa_ideleFundamentalDomain_unitShell
     [MeasurableSpace (IdeleGroup (𝓞 K) K)] [BorelSpace (IdeleGroup (𝓞 K) K)] :
     ideleTamagawa K
       (ideleFundamentalDomain K ∩ {x : IdeleGroup (𝓞 K) K |
         ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)}) =
-      ENNReal.ofReal (ideleClassNormOneVolume K) := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
   rw [ideleTamagawa, _root_.smul_apply, smul_eq_mul,
     ENNReal.div_mul_cancel (ideleRefHaar_unitShell_ne_zero_ne_top K).1
       (ideleRefHaar_unitShell_ne_zero_ne_top K).2]
@@ -650,7 +655,7 @@ theorem quotientMeasureEqMeasurePreimage_ideleTamagawa
   refine Measure.IsMulLeftInvariant.quotientMeasureEqMeasurePreimage_of_set
     (ν := ideleTamagawa K) (μ := ideleClassTamagawa K) hFD hV_meas ?_ ?_ ?_
   · rw [ideleClassTamagawa_unitShell K]
-    exact (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    exact (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
   · rw [hV_pre, ideleClassTamagawa_unitShell K, ideleTamagawa_ideleFundamentalDomain_unitShell K]
   · rw [ideleClassTamagawa_unitShell K]; exact ENNReal.ofReal_ne_top
 
@@ -681,16 +686,16 @@ theorem eq_ideleTamagawa_of_quotientMeasure
       x ∈ ideleFundamentalDomain K ↔
       x ∈ ideleFundamentalDomain K ∧ ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)
     rw [ideleClassNorm_mk]; exact and_comm
-  have hν_S : ν S = ENNReal.ofReal (ideleClassNormOneVolume K) := by
+  have hν_S : ν S = ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
     have h := (isFundamentalDomain_ideleFundamentalDomain K ν).projection_respects_measure_apply
       (ideleClassTamagawa K) hV_meas
     rw [hV_pre, ideleClassTamagawa_unitShell K] at h; exact h.symm
   have hμ_S := ideleTamagawa_ideleFundamentalDomain_unitShell K
   have hS0 : ideleTamagawa K S ≠ 0 := by
-    rw [hμ_S]; exact (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    rw [hμ_S]; exact (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
   have hStop : ideleTamagawa K S ≠ ∞ := by rw [hμ_S]; exact ENNReal.ofReal_ne_top
   rw [measure_eq_div_smul ν (ideleTamagawa K) hS0 hStop, hν_S, hμ_S,
-    ENNReal.div_self (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    ENNReal.div_self (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
       ENNReal.ofReal_ne_top, one_smul]
 
 /-- **Fundamental-domain integral identity**: integrating a measurable function on
@@ -755,7 +760,7 @@ theorem lintegral_ideleTamagawa_eq_lintegral_tsum
     ← lintegral_tsum (μ := (ideleTamagawa K).restrict (ideleFundamentalDomain K))
       (f := fun (g : (IdeleGroup.principalSubgroup (𝓞 K) K).op) (x : IdeleGroup (𝓞 K) K) ↦
         f (g • x))
-      (fun g ↦ (hf.comp (continuous_mul_const g.1.unop).measurable).aemeasurable)]
+      (fun g ↦ (hf.comp (continuous_mul_const g.val.unop).measurable).aemeasurable)]
   exact setLIntegral_congr_fun (measurableSet_ideleFundamentalDomain K) fun x _ ↦
     (((IdeleGroup.principalSubgroup (𝓞 K) K).equivOp).tsum_eq
       (fun γ : (IdeleGroup.principalSubgroup (𝓞 K) K).op ↦ f (γ • x))).symm
@@ -769,13 +774,14 @@ theorem ideleTamagawa_eq_restrictedProduct
   let S : Set (IdeleGroup (𝓞 K) K) := ideleFundamentalDomain K ∩
     {x : IdeleGroup (𝓞 K) K | ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)}
   have hμ_S := ideleTamagawa_ideleFundamentalDomain_unitShell K
-  have hρ_S : ideleRestrictedProductTamagawa K S = ENNReal.ofReal (ideleClassNormOneVolume K) :=
+  have hρ_S :
+      ideleRestrictedProductTamagawa K S = ENNReal.ofReal (NumberField.dedekindZeta_residue K) :=
     ideleRestrictedProductTamagawa_ideleFundamentalDomain_unitShell
   have hS0 : ideleRestrictedProductTamagawa K S ≠ 0 := by
-    rw [hρ_S]; exact (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    rw [hρ_S]; exact (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
   have hStop : ideleRestrictedProductTamagawa K S ≠ ∞ := by rw [hρ_S]; exact ENNReal.ofReal_ne_top
   rw [measure_eq_div_smul (ideleTamagawa K) (ideleRestrictedProductTamagawa K) hS0 hStop,
-    hμ_S, hρ_S, ENNReal.div_self (ENNReal.ofReal_pos.mpr (ideleClassNormOneVolume_pos K)).ne'
+    hμ_S, hρ_S, ENNReal.div_self (ENNReal.ofReal_pos.mpr (dedekindZeta_residue_pos K)).ne'
       ENNReal.ofReal_ne_top, one_smul]
 
 /-- **Explicit box-evaluation formula for the global Tamagawa measure `ideleTamagawa K`**: on any
@@ -801,9 +807,9 @@ theorem ideleTamagawa_box
       (∏ w : InfinitePlace K, localInfMulTamagawa w (A_inf w)) *
         (∏ v ∈ S, localFiniteMulTamagawa v (E_fin v)) *
         ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S},
-          localFiniteMulTamagawa v.1
-            ((Submonoid.ofClass (v.1.adicCompletionIntegers K)).units :
-              Set (v.1.adicCompletion K)ˣ) := by
+          localFiniteMulTamagawa v.val
+            ((Submonoid.ofClass (v.val.adicCompletionIntegers K)).units :
+              Set (v.val.adicCompletion K)ˣ) := by
   rw [ideleTamagawa_eq_restrictedProduct K]
   exact ideleRestrictedProductTamagawa_box K A_inf S E_fin hEout
 

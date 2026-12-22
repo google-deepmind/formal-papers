@@ -257,7 +257,7 @@ private noncomputable def cfiLiftMap {V U₀ : Type*} {F₀ : SimpleGraph U₀} 
   | Sum.inl a =>
     ∑ w ∈ F₀.neighborFinset (φ a),
       if h : F₀.Adj (φ a) w then x ⟨(a, w), h⟩ else 0
-  | Sum.inr e => cfiEdgeVal φ x e.1
+  | Sum.inr e => cfiEdgeVal φ x e.val
 
 private lemma cfiLiftMap_zero {V U₀ : Type*} {F₀ : SimpleGraph U₀} [Fintype U₀]
     [DecidableRel F₀.Adj] {A : SimpleGraph V} (φ : A →g F₀) :
@@ -305,25 +305,25 @@ private noncomputable def cfiLiftEquiv {V U₀ : Type*} {F₀ : SimpleGraph U₀
     {ψ : A →g cfiGraph F₀ S // cfiProj.comp ψ = φ} ≃
       {x : LiftVar φ → ZMod 2 // cfiLiftMap φ x = cfiRhs φ S} where
   toFun ψ :=
-    ⟨fun p ↦ (ψ.1 p.1.1).sel p.1.2, by
-      have hbase : ∀ a, (ψ.1 a).base = φ a := fun a ↦ DFunLike.congr_fun ψ.2 a
+    ⟨fun p ↦ (ψ.val p.val.1).sel p.val.2, by
+      have hbase : ∀ a, (ψ.val a).base = φ a := fun a ↦ DFunLike.congr_fun ψ.property a
       ext i
       rcases i with a | ⟨e, he⟩
       · simp only [cfiLiftMap, cfiRhs]
         have hsum : (∑ w ∈ F₀.neighborFinset (φ a),
-            if h : F₀.Adj (φ a) w then (ψ.1 a).sel w else 0) =
-            ∑ w ∈ F₀.neighborFinset (ψ.1 a).base, (ψ.1 a).sel w := by
+            if h : F₀.Adj (φ a) w then (ψ.val a).sel w else 0) =
+            ∑ w ∈ F₀.neighborFinset (ψ.val a).base, (ψ.val a).sel w := by
           have hcongr : (∑ w ∈ F₀.neighborFinset (φ a),
-              if h : F₀.Adj (φ a) w then (ψ.1 a).sel w else 0) =
-              ∑ w ∈ F₀.neighborFinset (φ a), (ψ.1 a).sel w := by
+              if h : F₀.Adj (φ a) w then (ψ.val a).sel w else 0) =
+              ∑ w ∈ F₀.neighborFinset (φ a), (ψ.val a).sel w := by
             refine Finset.sum_congr rfl fun w hw ↦ ?_
             exact dite_eq_left ((F₀.mem_neighborFinset _ _).mp hw)
           rw [hcongr, hbase a]
-        rw [hsum, (ψ.1 a).parity, hbase a]
+        rw [hsum, (ψ.val a).parity, hbase a]
       · induction e using Sym2.ind with
         | _ a b =>
           have hab : A.Adj a b := he
-          have hadj : (cfiGraph F₀ S).Adj (ψ.1 a) (ψ.1 b) := ψ.1.map_adj hab
+          have hadj : (cfiGraph F₀ S).Adj (ψ.val a) (ψ.val b) := ψ.val.map_adj hab
           rw [cfiGraph_adj, hbase a, hbase b] at hadj
           simp only [cfiLiftMap, cfiEdgeVal_mk φ _ hab, cfiRhs]
           rw [hadj.2]
@@ -331,30 +331,30 @@ private noncomputable def cfiLiftEquiv {V U₀ : Type*} {F₀ : SimpleGraph U₀
   invFun x :=
     ⟨{ toFun := fun a ↦
         { base := φ a
-          sel := fun w ↦ if h : F₀.Adj (φ a) w then x.1 ⟨(a, w), h⟩ else 0
+          sel := fun w ↦ if h : F₀.Adj (φ a) w then x.val ⟨(a, w), h⟩ else 0
           support := fun _ hw ↦ dite_eq_right hw
           parity := by
-            have hx := congr_fun x.2 (Sum.inl a)
+            have hx := congr_fun x.property (Sum.inl a)
             simpa [cfiLiftMap, cfiRhs] using hx }
        map_rel' := fun {a b} hab ↦ by
         rw [cfiGraph_adj]
         refine ⟨φ.map_adj hab, ?_⟩
-        have hx := congr_fun x.2 (Sum.inr ⟨s(a, b), hab⟩)
+        have hx := congr_fun x.property (Sum.inr ⟨s(a, b), hab⟩)
         simp only [cfiLiftMap, cfiEdgeVal_mk φ _ hab, cfiRhs] at hx
         dsimp
         rw [dite_eq_left (φ.map_adj hab), dite_eq_left (φ.map_adj hab.symm)]
         exact (zmod2_add_eq_zero_iff _ _).mp hx },
      by ext a; rfl⟩
   left_inv ψ := by
-    have hbase : ∀ a, (ψ.1 a).base = φ a := fun a ↦ by
-      simpa [cfiProj_apply] using DFunLike.congr_fun ψ.2 a
+    have hbase : ∀ a, (ψ.val a).base = φ a := fun a ↦ by
+      simpa [cfiProj_apply] using DFunLike.congr_fun ψ.property a
     refine Subtype.ext (DFunLike.ext _ _ fun a ↦ CFIVertex.ext (hbase a).symm (funext fun w ↦ ?_))
-    change (if h : F₀.Adj (φ a) w then (ψ.1 a).sel w else 0) = (ψ.1 a).sel w
+    change (if h : F₀.Adj (φ a) w then (ψ.val a).sel w else 0) = (ψ.val a).sel w
     by_cases hw : F₀.Adj (φ a) w
     · exact dite_eq_left hw
     · rw [dite_eq_right hw]
-      have hw' : ¬ F₀.Adj (ψ.1 a).base w := by rwa [hbase a]
-      exact ((ψ.1 a).support w hw').symm
+      have hw' : ¬ F₀.Adj (ψ.val a).base w := by rwa [hbase a]
+      exact ((ψ.val a).support w hw').symm
   right_inv x := by
     refine Subtype.ext (funext fun ⟨⟨a, w⟩, h⟩ ↦ ?_)
     exact dite_eq_left h
@@ -398,7 +398,7 @@ private def homCfiSigmaEquiv {V U₀ : Type*} {F₀ : SimpleGraph U₀} [Fintype
     [DecidableEq U₀] [DecidableRel F₀.Adj] (A : SimpleGraph V) (S : U₀ → ZMod 2) :
     (A →g cfiGraph F₀ S) ≃ Σ φ : A →g F₀, {ψ : A →g cfiGraph F₀ S // cfiProj.comp ψ = φ} where
   toFun ψ := ⟨cfiProj.comp ψ, ⟨ψ, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv p := by rcases p with ⟨φ, ⟨ψ, rfl⟩⟩; rfl
 
@@ -463,15 +463,15 @@ theorem card_hom_cfiGraph_lt_self {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fint
       have hinl : (∑ a : U₀, cfiLiftMap (Hom.id : F₀ →g F₀) x (Sum.inl a)) =
           ∑ p : LiftVar (Hom.id : F₀ →g F₀), x p := by
         rw [← Finset.sum_fiberwise (Finset.univ : Finset (LiftVar (Hom.id : F₀ →g F₀)))
-          (fun p ↦ p.1.1) x]
+          (fun p ↦ p.val.1) x]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         simp only [cfiLiftMap]
-        refine (Finset.sum_bij (fun p _ ↦ p.1.2)
+        refine (Finset.sum_bij (fun p _ ↦ p.val.2)
           (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ heq ↦ ?_) (fun w hw ↦ ?_) (fun p hp ↦ ?_)).symm
-        · have hp_eq : p.1.1 = a := (Finset.mem_filter.mp hp).2
-          exact (F₀.mem_neighborFinset _ _).mpr (hp_eq ▸ p.2)
-        · have h₁ : p₁.1.1 = a := (Finset.mem_filter.mp hp₁).2
-          have h₂ : p₂.1.1 = a := (Finset.mem_filter.mp hp₂).2
+        · have hp_eq : p.val.1 = a := (Finset.mem_filter.mp hp).2
+          exact (F₀.mem_neighborFinset _ _).mpr (hp_eq ▸ p.property)
+        · have h₁ : p₁.val.1 = a := (Finset.mem_filter.mp hp₁).2
+          have h₂ : p₂.val.1 = a := (Finset.mem_filter.mp hp₂).2
           exact Subtype.ext (Prod.ext (h₁.trans h₂.symm) heq)
         · exact ⟨⟨(a, w), (F₀.mem_neighborFinset _ _).mp hw⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, rfl⟩
@@ -483,7 +483,7 @@ theorem card_hom_cfiGraph_lt_self {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fint
       have hinr : (∑ e : F₀.edgeSet, cfiLiftMap (Hom.id : F₀ →g F₀) x (Sum.inr e)) =
           ∑ p : LiftVar (Hom.id : F₀ →g F₀), x p := by
         rw [← Finset.sum_fiberwise (Finset.univ : Finset (LiftVar (Hom.id : F₀ →g F₀)))
-          (fun p ↦ (⟨s(p.1.1, p.1.2), F₀.mem_edgeSet.mpr p.2⟩ : F₀.edgeSet)) x]
+          (fun p ↦ (⟨s(p.val.1, p.val.2), F₀.mem_edgeSet.mpr p.property⟩ : F₀.edgeSet)) x]
         refine Finset.sum_congr rfl fun ⟨e, he⟩ _ ↦ ?_
         induction e using Sym2.ind with
         | _ a b =>
@@ -491,16 +491,16 @@ theorem card_hom_cfiGraph_lt_self {U₀ : Type*} (F₀ : SimpleGraph U₀) [Fint
           have hne_ab : a ≠ b := F₀.ne_of_adj hab
           let p₁ : LiftVar (Hom.id : F₀ →g F₀) := ⟨(a, b), hab⟩
           let p₂ : LiftVar (Hom.id : F₀ →g F₀) := ⟨(b, a), hab.symm⟩
-          have hp12 : p₁ ≠ p₂ := fun h ↦ hne_ab (congrArg (fun p ↦ p.1.1) h)
+          have hp12 : p₁ ≠ p₂ := fun h ↦ hne_ab (congrArg (fun p ↦ p.val.1) h)
           have hfilt : Finset.univ.filter (fun p : LiftVar (Hom.id : F₀ →g F₀) ↦
-              (⟨s(p.1.1, p.1.2), F₀.mem_edgeSet.mpr p.2⟩ : F₀.edgeSet) =
+              (⟨s(p.val.1, p.val.2), F₀.mem_edgeSet.mpr p.property⟩ : F₀.edgeSet) =
                 ⟨s(a, b), he⟩) = {p₁, p₂} := by
             ext p
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
               Finset.mem_singleton]
             constructor
             · intro hp
-              have hp' : s(p.1.1, p.1.2) = s(a, b) := congrArg Subtype.val hp
+              have hp' : s(p.val.1, p.val.2) = s(a, b) := congrArg Subtype.val hp
               simp only [Sym2.eq_iff] at hp'
               rcases hp' with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
               · left; exact Subtype.ext (Prod.ext h₁ h₂)
@@ -752,7 +752,7 @@ theorem exists_isOddomorphism_of_card_hom_cfiGraph_ne {V U₀ : Type*} [Finite V
           by_cases hw'_adj : F₀.Adj (φ a) w'
           · rw [dite_eq_left hw'_adj]
             have hne_p : (⟨(a, w'), hw'_adj⟩ : LiftVar φ) ≠ p :=
-              fun h ↦ hne_w (congrArg (fun q ↦ q.1.2) h)
+              fun h ↦ hne_w (congrArg (fun q ↦ q.val.2) h)
             simp [Pi.single_eq_of_ne hne_p]
           · exact dite_eq_right hw'_adj
         · intro hw
@@ -764,7 +764,7 @@ theorem exists_isOddomorphism_of_card_hom_cfiGraph_ne {V U₀ : Type*} [Finite V
           by_cases hw'_adj : F₀.Adj (φ a') w'
           · rw [dite_eq_left hw'_adj]
             have hne_p : (⟨(a', w'), hw'_adj⟩ : LiftVar φ) ≠ p :=
-              fun h ↦ hne_a (congrArg (fun q ↦ q.1.1) h)
+              fun h ↦ hne_a (congrArg (fun q ↦ q.val.1) h)
             simp [Pi.single_eq_of_ne hne_p]
           · exact dite_eq_right hw'_adj
         rw [hsum0, zero_mul]
@@ -803,7 +803,7 @@ theorem exists_isOddomorphism_of_card_hom_cfiGraph_ne {V U₀ : Type*} [Finite V
           have hp1 : (⟨(a, φ b), φ.map_adj hab⟩ : LiftVar φ) = p :=
             Subtype.ext (Prod.ext rfl hφb)
           have hp2 : (⟨(b, φ a), φ.map_adj hab.symm⟩ : LiftVar φ) ≠ p :=
-            fun h ↦ hne_ba (congrArg (fun q ↦ q.1.1) h)
+            fun h ↦ hne_ba (congrArg (fun q ↦ q.val.1) h)
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
           simp only [cfiLiftMap, cfiEdgeVal_mk φ _ hab,
             hp1, Pi.single_eq_same, Pi.single_eq_of_ne hp2, add_zero]
@@ -822,16 +822,16 @@ theorem exists_isOddomorphism_of_card_hom_cfiGraph_ne {V U₀ : Type*} [Finite V
             have hb : A.Adj b₁ b₂ := he₁
             simp only [cfiLiftMap, cfiEdgeVal_mk φ _ hb] at he_ne
             by_cases hp1 : (⟨(b₁, φ b₂), φ.map_adj hb⟩ : LiftVar φ) = p
-            · have hb₁a : b₁ = a := congrArg (fun q ↦ q.1.1) hp1
-              have hφb₂ : φ b₂ = w := congrArg (fun q ↦ q.1.2) hp1
+            · have hb₁a : b₁ = a := congrArg (fun q ↦ q.val.1) hp1
+              have hφb₂ : φ b₂ = w := congrArg (fun q ↦ q.val.2) hp1
               subst hb₁a
               refine ⟨b₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb, hφb₂⟩, rfl⟩
             · have hp2 : (⟨(b₂, φ b₁), φ.map_adj hb.symm⟩ : LiftVar φ) = p := by
                 by_contra h2
                 rw [Pi.single_eq_of_ne hp1, Pi.single_eq_of_ne h2, add_zero] at he_ne
                 exact he_ne rfl
-              have hb₂a : b₂ = a := congrArg (fun q ↦ q.1.1) hp2
-              have hφb₁ : φ b₁ = w := congrArg (fun q ↦ q.1.2) hp2
+              have hb₂a : b₂ = a := congrArg (fun q ↦ q.val.1) hp2
+              have hφb₁ : φ b₁ = w := congrArg (fun q ↦ q.val.2) hp2
               subst hb₂a
               refine ⟨b₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb.symm, hφb₁⟩, ?_⟩
               exact Subtype.ext Sym2.eq_swap
@@ -1021,11 +1021,12 @@ private def homEquivConnectedComponents {V W : Type*} (A : SimpleGraph V) (G : S
   right_inv f := by
     ext C u
     dsimp [homOfConnectedComponents]
-    have hC : A.connectedComponentMk u.1 = C := (ConnectedComponent.mem_supp_iff _ _).mp u.2
+    have hC : A.connectedComponentMk u.val = C :=
+        (ConnectedComponent.mem_supp_iff _ _).mp u.property
     have hcast : ∀ {C₁ C₂ : A.ConnectedComponent} (h : C₁ = C₂)
         (x : V) (hx₁ : x ∈ C₁) (hx₂ : x ∈ C₂), f C₁ ⟨x, hx₁⟩ = f C₂ ⟨x, hx₂⟩ := by
       rintro _ _ rfl _ _ _; rfl
-    exact hcast hC u.1 ConnectedComponent.connectedComponentMk_mem u.2
+    exact hcast hC u.val ConnectedComponent.connectedComponentMk_mem u.property
 
 /-- The number of homomorphisms from a finite graph `A` into `G` factors as the product of
 homomorphism counts over the connected components of `A`. -/

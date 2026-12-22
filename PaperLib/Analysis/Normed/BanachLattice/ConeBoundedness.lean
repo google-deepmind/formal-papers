@@ -47,6 +47,9 @@ ordered Banach spaces and Banach lattices, proved unconditionally under standard
   `doi:10.1007/978-3-642-65970-6`.
 - C. D. Aliprantis and O. Burkinshaw, *Positive Operators*, Springer, 2006,
   `doi:10.1007/978-1-4020-5008-4`.
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Relatively uniformly continuous
+  semigroups on ordered vector spaces*, arXiv:2412.21074 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

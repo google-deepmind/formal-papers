@@ -50,6 +50,11 @@ This module provides two general analytic tools for whole-space elliptic PDE the
    these matrix operations.
 
 All results in this module are proved under standard Lean axioms.
+
+## References
+
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -80,11 +85,12 @@ private theorem laplacian_heatKernel_sub_left (t : ℝ) (y x : E) :
   rw [← sub_eq_add_neg, TauCeti.laplacian_heatKernel, TauCeti.laplacian_heatKernel,
     ← neg_sub y x, norm_neg, TauCeti.heatKernel_neg]
 
-private theorem memLp_heatKernel_sub_left {t : ℝ} (ht : 0 < t) {q : ℝ≥0∞} (_hq : 1 ≤ q) (y : E) :
+private theorem memLp_heatKernel_sub_left {t : ℝ} (ht : 0 < t) {q : ℝ≥0∞} (hq : 1 ≤ q) (y : E) :
     MemLp (fun x ↦ TauCeti.heatKernel t (y - x)) q (volume : Measure E) := by
   have hmp : MeasurePreserving (fun x : E ↦ y - x) (volume : Measure E) (volume : Measure E) :=
     Measure.measurePreserving_sub_left volume y
-  exact (TauCeti.memLp_heatKernel (E := E) ht).comp_measurePreserving hmp
+  exact (TauCeti.memLp_heatKernel (E := E) ht
+    (zero_lt_one.trans_le hq).ne').comp_measurePreserving hmp
 
 private theorem integrable_mul_of_memLp {p q : ℝ≥0∞} [p.HolderConjugate q]
     {f h : E → ℝ} (hf : MemLp f p (volume : Measure E)) (hh : MemLp h q (volume : Measure E)) :
@@ -94,7 +100,8 @@ private theorem integrable_mul_of_memLp {p q : ℝ≥0∞} [p.HolderConjugate q]
     (f := f) (g := h) (p := p) (q := q) (fun a b : ℝ ↦ a * b) 1 continuous_mul
     (ae_of_all _ fun x ↦ by simp [norm_mul]) zero_lt_one
   simp only [ENNReal.coe_one, one_mul] at hbound
-  exact memLp_iff.2 (hbound.trans_lt (ENNReal.mul_lt_top hf.eLpNorm_lt_top hh.eLpNorm_lt_top))
+  exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+    (hbound.trans_lt (ENNReal.mul_lt_top hf.eLpNorm_lt_top hh.eLpNorm_lt_top))
 
 private theorem integrable_abs_mul_heatKernel_sub_left {p q : ℝ≥0∞} [p.HolderConjugate q]
     (hq : 1 ≤ q) {t : ℝ} (ht : 0 < t) (y : E) (g : Lp ℝ p (volume : Measure E)) :

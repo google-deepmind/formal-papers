@@ -38,6 +38,11 @@ asymmetric even-cycle Turán bound (`BipartiteEvenCycle`):
 * `SimpleGraph.exists_subset_bipartite_minDegree_ge`: asymmetric bipartite degree peeling.
 * `SimpleGraph.card_edgeFinset_induce_bfsLayers_le`: sharp adjacent BFS layer bound.
 * `SimpleGraph.card_edgeFinset_le_bfsBall_add_induce`: BFS ball deletion bound for `1 ≤ r ≤ k`.
+
+## References
+
+* Yifan Jing, Akshat Mudgal, *Finding large additive and multiplicative Sidon sets in sets of
+  integers*, arXiv:2203.13174 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,8 +184,9 @@ private lemma degree_induce_eq_card_filter (G : SimpleGraph V) [DecidableRel G.A
     (G.induce (S : Set V)).degree ⟨v, hv⟩ = (S.filter (G.Adj v)).card := by
   classical
   rw [← card_neighborFinset_eq_degree]
-  exact card_bij (fun w _ ↦ w.1)
-    (fun w hw ↦ mem_filter.mpr ⟨w.2, (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ w).mp hw⟩)
+  exact card_bij (fun w _ ↦ w.val)
+    (fun w hw ↦ mem_filter.mpr ⟨w.property, (mem_neighborFinset (G.induce (S : Set V)) ⟨v,
+      hv⟩ w).mp hw⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, (mem_filter.mp hw).1⟩,
       (mem_neighborFinset (G.induce (S : Set V)) ⟨v, hv⟩ _).mpr (mem_filter.mp hw).2, rfl⟩)
@@ -239,19 +245,20 @@ private lemma card_edgeFinset_induce_union_eq_sum [DecidableEq V]
       ∑ v ∈ A, (B.filter (G.Adj v)).card := by
   classical
   let H : SimpleGraph (A ∪ B : Finset V) := G.induce ((A ∪ B : Finset V) : Set V)
-  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ A
-  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ B
+  let A' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ A
+  let B' : Finset (A ∪ B : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ B
   have hbip : H.IsBipartiteWith (A' : Set (A ∪ B : Finset V)) (B' : Set (A ∪ B : Finset V)) := by
     refine ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ ?_, fun x y hadj ↦ ?_⟩
     · simp only [A', B', mem_coe, mem_filter, mem_univ, true_and] at hxA hxB
       exact Finset.disjoint_left.mp hdisj hxA hxB
-    · rcases mem_union.mp x.2 with hxA | hxB <;> rcases mem_union.mp y.2 with hyA | hyB
-      · exact False.elim (hA x.1 hxA y.1 hyA hadj)
+    · rcases mem_union.mp x.property with hxA | hxB <;> rcases mem_union.mp y.property with hyA
+        | hyB
+      · exact False.elim (hA x.val hxA y.val hyA hadj)
       · exact Or.inl ⟨by simp [A', hxA], by simp [B', hyB]⟩
       · exact Or.inr ⟨by simp [B', hxB], by simp [A', hyA]⟩
-      · exact False.elim (hB x.1 hxB y.1 hyB hadj)
+      · exact False.elim (hB x.val hxB y.val hyB hadj)
   rw [← isBipartiteWith_sum_degrees_eq_card_edges hbip]
-  refine Finset.sum_bij (fun x _ ↦ x.1)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
     (fun x hx ↦ by simpa [A'] using hx)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, mem_union_left B hv⟩, by simp [A', hv], rfl⟩)
@@ -586,18 +593,18 @@ theorem card_edgeFinset_induce_bfsLayers_le [Fintype V] [DecidableEq V]
       obtain ⟨_, ⟨w⟩⟩ := (mem_filter.mp hv).2
       have hlift : ∀ {a b : T₁} (p : H₁.Walk a b),
           H₁.Reachable ⟨x₀, hx₀T₁⟩ a →
-          ∃ (ha : a.1 ∈ T₀) (hb : b.1 ∈ T₀), K₀.Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+          ∃ (ha : a.val ∈ T₀) (hb : b.val ∈ T₀), K₀.Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
         intro a b p
         induction p with
         | @nil a' =>
           intro ha_r
-          have ha : a'.1 ∈ T₀ := mem_filter.mpr ⟨a'.2, a'.2, ha_r⟩
+          have ha : a'.val ∈ T₀ := mem_filter.mpr ⟨a'.property, a'.property, ha_r⟩
           exact ⟨ha, ha, Reachable.rfl⟩
         | @cons a' b' c' hadj q ih =>
           intro ha_r
           obtain ⟨hb, hc, hqr⟩ := ih (ha_r.trans hadj.reachable)
-          have ha : a'.1 ∈ T₀ := mem_filter.mpr ⟨a'.2, a'.2, ha_r⟩
-          have hadjK : K₀.Adj ⟨a'.1, ha⟩ ⟨b'.1, hb⟩ := hadj
+          have ha : a'.val ∈ T₀ := mem_filter.mpr ⟨a'.property, a'.property, ha_r⟩
+          have hadjK : K₀.Adj ⟨a'.val, ha⟩ ⟨b'.val, hb⟩ := hadj
           exact ⟨ha, hc, hadjK.reachable.trans hqr⟩
       obtain ⟨_, _, hr⟩ := hlift w Reachable.rfl
       exact hr
@@ -666,30 +673,30 @@ theorem card_edgeFinset_induce_bfsLayers_le [Fintype V] [DecidableEq V]
       exact Nat.find_min ⟨j, hPj⟩ (show dstar - 1 < dstar by omega)
         ⟨by omega, col x₀, fun u hu ↦ (hconst x₀ hx₀A₀ u hu).symm⟩
   obtain ⟨u₁, hu₁, u₂, hu₂, hcol12⟩ := hcol_nonconst
-  let A_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.1 ∈ A₀
-  let B_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.1 ∈ B₀
+  let A_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.val ∈ A₀
+  let B_sub : Finset T₀ := Finset.univ.filter fun z ↦ z.val ∈ B₀
   have hstepA_sub : ∀ u ∈ A_sub, ∀ w : T₀, K₀.Adj u w → w ∈ B_sub := fun u hu w hadj ↦ by
     simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hu ⊢
-    exact hstepA u.1 hu w.1 w.2 hadj
+    exact hstepA u.val hu w.val w.property hadj
   have hstepB_sub : ∀ b ∈ B_sub, ∀ w : T₀, K₀.Adj b w → w ∈ A_sub := fun b hb w hadj ↦ by
     simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hb ⊢
-    exact hstepB b.1 hb w.1 w.2 hadj
+    exact hstepB b.val hb w.val w.property hadj
   have hdisj_sub : Disjoint A_sub B_sub :=
     Finset.disjoint_left.mpr fun z hzA hzB ↦ by
       simp only [A_sub, B_sub, mem_filter, mem_univ, true_and] at hzA hzB
       exact Finset.disjoint_left.mp hdisjAB hzA hzB
   have hdegA_sub : ∀ u ∈ A_sub, k - 1 ≤ K₀.degree u := fun u hu ↦
-    hdegK_A u.1 (mem_filter.mp hu).2 u.2
+    hdegK_A u.val (mem_filter.mp hu).2 u.property
   have hdegB_sub : ∀ b ∈ B_sub, k ≤ K₀.degree b := fun b hb ↦
-    hdegK_B b.1 (mem_filter.mp hb).2 b.2
+    hdegK_B b.val (mem_filter.mp hb).2 b.property
   obtain ⟨w_conn⟩ := hK₀_conn ⟨u₁, (hA₀_sub u₁ hu₁).1⟩ ⟨u₂, (hA₀_sub u₂ hu₂).1⟩
   obtain ⟨b₀, hb₀_sub, x, hx_sub, y, hy_sub, hxb, hyb, hcolxy⟩ :=
-    exists_bichromatic_pair_of_walk (col := fun z : T₀ ↦ col z.1) (A₀ := A_sub) (B₀ := B_sub)
+    exists_bichromatic_pair_of_walk (col := fun z : T₀ ↦ col z.val) (A₀ := A_sub) (B₀ := B_sub)
       hstepA_sub hstepB_sub
       (fun u hu v hv hadj ↦ by
-        have huA : u.1 ∈ A₀ := (mem_filter.mp hu).2
-        have hvA : v.1 ∈ A₀ := (mem_filter.mp hv).2
-        exact hnoLj u.1 (hA₁L (mem_inter.mp huA).2) v.1 (hA₁L (mem_inter.mp hvA).2) hadj)
+        have huA : u.val ∈ A₀ := (mem_filter.mp hu).2
+        have hvA : v.val ∈ A₀ := (mem_filter.mp hv).2
+        exact hnoLj u.val (hA₁L (mem_inter.mp huA).2) v.val (hA₁L (mem_inter.mp hvA).2) hadj)
       w_conn (by simp [A_sub, hu₁]) (by simp [A_sub, hu₂]) hcol12
   let m : ℕ := k - dstar
   have hm1 : 1 ≤ m := by omega
@@ -715,31 +722,31 @@ theorem card_edgeFinset_induce_bfsLayers_le [Fintype V] [DecidableEq V]
     exists_avoiding_path_of_bipartite_deg K₀ hstepA_sub hstepB_sub hdisj_sub hSA_sub
       hdegA_sub hdegB_sub hb₀_sub (2 * m - 1) hSA_even hSA_odd
   have ham_sub : a_m ∈ A_sub := hqOdd ⟨m - 1, by omega⟩
-  have ham_A₀ : a_m.1 ∈ A₀ := (mem_filter.mp ham_sub).2
+  have ham_A₀ : a_m.val ∈ A₀ := (mem_filter.mp ham_sub).2
   obtain ⟨u, hu_not_q, hu_sub, hub, hcol_ua⟩ :
-      ∃ u : T₀, u ∉ q.support ∧ u ∈ A_sub ∧ K₀.Adj u b₀ ∧ col u.1 ≠ col a_m.1 := by
+      ∃ u : T₀, u ∉ q.support ∧ u ∈ A_sub ∧ K₀.Adj u b₀ ∧ col u.val ≠ col a_m.val := by
     by_cases hd1 : dstar = 1
     · have hx_not : x ∉ q.support := fun hm ↦ hqav x hm (by simp [S_A, hd1])
       have hxa : x ≠ a_m := fun h ↦ hqav x (h ▸ q.end_mem_support) (by simp [S_A, hd1])
-      have hcol_ne : col x.1 ≠ col a_m.1 := by
+      have hcol_ne : col x.val ≠ col a_m.val := by
         simpa [col, hd1] using fun heq ↦ hxa (Subtype.ext heq)
       exact ⟨x, hx_not, hx_sub, hxb, hcol_ne⟩
     · have hx_not : x ∉ q.support := fun hm ↦ hqav x hm (by simp [S_A, hd1])
       have hy_not : y ∉ q.support := fun hm ↦ hqav y hm (by simp [S_A, hd1])
-      by_cases h1 : col x.1 ≠ col a_m.1
+      by_cases h1 : col x.val ≠ col a_m.val
       · exact ⟨x, hx_not, hx_sub, hxb, h1⟩
       · push Not at h1
         exact ⟨y, hy_not, hy_sub, hyb, fun h2 ↦ hcolxy (h1.trans h2.symm)⟩
-  have hu_A₀ : u.1 ∈ A₀ := (mem_filter.mp hu_sub).2
+  have hu_A₀ : u.val ∈ A₀ := (mem_filter.mp hu_sub).2
   let emb : K₀ →g G := ⟨Subtype.val, fun h ↦ h⟩
-  let R : G.Walk u.1 a_m.1 := (Walk.cons hub q).map emb
+  let R : G.Walk u.val a_m.val := (Walk.cons hub q).map emb
   have hR_len : R.length = 2 * m := by
     dsimp only [R]; rw [Walk.length_map, Walk.length_cons, hqlen]; omega
   have hR_supp : ∀ z ∈ R.support, z ∈ L j ∪ L (j + 1) := fun z hz ↦ by
     dsimp only [R] at hz
     rw [Walk.support_map, List.mem_map] at hz
     obtain ⟨z', _, rfl⟩ := hz
-    rcases hT₀_part z'.1 z'.2 with hzA | hzB
+    rcases hT₀_part z'.val z'.property with hzA | hzB
     · exact mem_union_left _ (hA₁L (mem_inter.mp hzA).2)
     · exact mem_union_right _ (hB₁L (mem_inter.mp hzB).2)
   have hR_path : R.IsPath := (hq.cons hu_not_q).map Subtype.val_injective
@@ -749,7 +756,7 @@ theorem card_edgeFinset_induce_bfsLayers_le [Fintype V] [DecidableEq V]
     · exact Or.inl (mem_filter.mp h1).2
     · exact Or.inr (mem_filter.mp h2).2
   obtain ⟨c, hc, hclen⟩ := close_bfs_tree_cycle hdstar1 hdstar_le
-    (hA₀_sub u.1 hu_A₀).2 (hA₀_sub a_m.1 ham_A₀).2 (hrstar u.1 hu_A₀) (hrstar a_m.1 ham_A₀)
+    (hA₀_sub u.val hu_A₀).2 (hA₀_sub a_m.val ham_A₀).2 (hrstar u.val hu_A₀) (hrstar a_m.val ham_A₀)
     hcol_ua hR_path hR_ed
   have hcopy : cycleGraph (2 * k) ⊑ G :=
     (cycleGraph_isContained_iff (by omega : 2 < 2 * k)).mpr ⟨rstar, c, hc, by omega⟩
@@ -958,8 +965,8 @@ theorem exists_fintype_bipartite_eq_edgeFinset {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] [Fintype G.edgeSet] {U W : Finset V}
     (hUW : G.IsBipartiteWith (U : Set V) (W : Set V)) :
     let H := G.induce ((U ∪ W : Finset V) : Set V)
-    let A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U
-    let B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W
+    let A : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ U
+    let B : Finset (U ∪ W : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W
     H.IsBipartiteWith (A : Set _) (B : Set _) ∧
       A.card = U.card ∧ B.card = W.card ∧
       H.edgeFinset.card = G.edgeFinset.card ∧
@@ -976,10 +983,10 @@ theorem exists_fintype_bipartite_eq_edgeFinset {V : Type*} [DecidableEq V]
           mem_coe.mpr (mem_filter.mpr ⟨mem_univ y, hyW⟩)⟩
       · exact Or.inr ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ x, hxW⟩),
           mem_coe.mpr (mem_filter.mpr ⟨mem_univ y, hyU⟩)⟩
-  have hA_card : A.card = U.card := card_bij (fun x _ ↦ x.1)
+  have hA_card : A.card = U.card := card_bij (fun x _ ↦ x.val)
     (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ⟨⟨u, mem_union_left W hu⟩, mem_filter.mpr ⟨mem_univ _, hu⟩, rfl⟩)
-  have hB_card : B.card = W.card := card_bij (fun x _ ↦ x.1)
+  have hB_card : B.card = W.card := card_bij (fun x _ ↦ x.val)
     (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, mem_union_right U hw⟩, mem_filter.mpr ⟨mem_univ _, hw⟩, rfl⟩)
   have hE_card : H.edgeFinset.card = G.edgeFinset.card := by
@@ -1039,8 +1046,8 @@ theorem card_edgeFinset_le_bfsBall_add_parts [Fintype V] [DecidableEq V]
     let L : ℕ → Finset V := fun t ↦ Finset.univ.filter fun v ↦ G.edist v₀ v = (t : ℕ∞)
     let S : Finset V := (Finset.range r).biUnion L
     let H := G.induce ((Finset.univ \ S : Finset V) : Set V)
-    let U' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U \ S
-    let W' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W \ S
+    let U' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ U \ S
+    let W' : Finset (Finset.univ \ S : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W \ S
     (∀ t, Even t → L t ⊆ U) ∧ (∀ t, Odd t → L t ⊆ W) ∧
       1 ≤ (S ∩ U).card ∧
       S.card = (S ∩ U).card + (S ∩ W).card ∧
@@ -1078,11 +1085,11 @@ theorem card_edgeFinset_le_bfsBall_add_parts [Fintype V] [DecidableEq V]
   have hS_card : S.card = (S ∩ U).card + (S ∩ W).card := by
     conv_lhs => rw [hS_eq]
     exact card_union_of_disjoint (hdisjUW.mono inter_subset_right inter_subset_right)
-  have hU'_eq : U'.card = (U \ S).card := card_bij (fun x _ ↦ x.1)
+  have hU'_eq : U'.card = (U \ S).card := card_bij (fun x _ ↦ x.val)
     (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ⟨⟨u, mem_sdiff.mpr ⟨mem_univ _, (mem_sdiff.mp hu).2⟩⟩,
       mem_filter.mpr ⟨mem_univ _, hu⟩, rfl⟩)
-  have hW'_eq : W'.card = (W \ S).card := card_bij (fun x _ ↦ x.1)
+  have hW'_eq : W'.card = (W \ S).card := card_bij (fun x _ ↦ x.val)
     (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, mem_sdiff.mpr ⟨mem_univ _, (mem_sdiff.mp hw).2⟩⟩,
       mem_filter.mpr ⟨mem_univ _, hw⟩, rfl⟩)
@@ -1094,8 +1101,8 @@ theorem card_edgeFinset_le_bfsBall_add_parts [Fintype V] [DecidableEq V]
     refine ⟨Set.disjoint_left.mpr fun x hxU hxW ↦ ?_, fun x y hadj ↦ ?_⟩
     · simp only [U', W', mem_coe, mem_filter, mem_univ, true_and, mem_sdiff] at hxU hxW
       exact Finset.disjoint_left.mp hdisjUW hxU.1 hxW.1
-    · have hxS : x.1 ∉ S := (mem_sdiff.mp x.2).2
-      have hyS : y.1 ∉ S := (mem_sdiff.mp y.2).2
+    · have hxS : x.val ∉ S := (mem_sdiff.mp x.property).2
+      have hyS : y.val ∉ S := (mem_sdiff.mp y.property).2
       rcases hUW.mem_of_adj hadj with ⟨hxU, hyW⟩ | ⟨hxW, hyU⟩
       · exact Or.inl ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, mem_sdiff.mpr ⟨hxU, hxS⟩⟩),
           mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, mem_sdiff.mpr ⟨hyW, hyS⟩⟩)⟩

@@ -42,34 +42,34 @@ theorem exists_dirichlet_approx {k : ℕ} (θ : Fin k → ℝ) {Q : ℕ} (hQ : 0
       ∀ i : Fin k, |(p : ℝ) * θ i - (q i : ℝ)| ≤ (1 : ℝ) / (Q : ℝ) := by
   have hQpos : (0 : ℝ) < (Q : ℝ) := by exact_mod_cast hQ
   let cell : Fin (Q ^ k + 1) → (Fin k → Fin Q) := fun m i ↦
-    ⟨⌊(Q : ℝ) * Int.fract ((m.1 : ℝ) * θ i)⌋₊,
+    ⟨⌊(Q : ℝ) * Int.fract ((m.val : ℝ) * θ i)⌋₊,
       (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg Q) (Int.fract_nonneg _))).mpr
-        (by nlinarith [Int.fract_lt_one ((m.1 : ℝ) * θ i)])⟩
+        (by nlinarith [Int.fract_lt_one ((m.val : ℝ) * θ i)])⟩
   have hcard : Fintype.card (Fin k → Fin Q) < Fintype.card (Fin (Q ^ k + 1)) := by
     simp
   obtain ⟨a, b, hab, hcell⟩ := Fintype.exists_ne_map_eq_of_card_lt cell hcard
-  have hord : ∃ m₁ m₂ : Fin (Q ^ k + 1), m₁.1 < m₂.1 ∧ cell m₁ = cell m₂ := by
+  have hord : ∃ m₁ m₂ : Fin (Q ^ k + 1), m₁.val < m₂.val ∧ cell m₁ = cell m₂ := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with hlt | hgt
     · exact ⟨a, b, hlt, hcell⟩
     · exact ⟨b, a, hgt, hcell.symm⟩
   obtain ⟨m₁, m₂, hm_lt, hm_eq⟩ := hord
-  refine ⟨m₂.1 - m₁.1, fun i ↦ ⌊(m₂.1 : ℝ) * θ i⌋ - ⌊(m₁.1 : ℝ) * θ i⌋,
+  refine ⟨m₂.val - m₁.val, fun i ↦ ⌊(m₂.val : ℝ) * θ i⌋ - ⌊(m₁.val : ℝ) * θ i⌋,
     by omega, by omega, fun i ↦ ?_⟩
-  have hfl : ⌊(Q : ℝ) * Int.fract ((m₁.1 : ℝ) * θ i)⌋₊ =
-      ⌊(Q : ℝ) * Int.fract ((m₂.1 : ℝ) * θ i)⌋₊ :=
+  have hfl : ⌊(Q : ℝ) * Int.fract ((m₁.val : ℝ) * θ i)⌋₊ =
+      ⌊(Q : ℝ) * Int.fract ((m₂.val : ℝ) * θ i)⌋₊ :=
     congrArg Fin.val (congrFun hm_eq i)
-  set c : ℕ := ⌊(Q : ℝ) * Int.fract ((m₁.1 : ℝ) * θ i)⌋₊
-  have h1lo : (c : ℝ) ≤ (Q : ℝ) * Int.fract ((m₁.1 : ℝ) * θ i) :=
+  set c : ℕ := ⌊(Q : ℝ) * Int.fract ((m₁.val : ℝ) * θ i)⌋₊
+  have h1lo : (c : ℝ) ≤ (Q : ℝ) * Int.fract ((m₁.val : ℝ) * θ i) :=
     Nat.floor_le (mul_nonneg (Nat.cast_nonneg Q) (Int.fract_nonneg _))
-  have h1hi : (Q : ℝ) * Int.fract ((m₁.1 : ℝ) * θ i) < (c : ℝ) + 1 :=
+  have h1hi : (Q : ℝ) * Int.fract ((m₁.val : ℝ) * θ i) < (c : ℝ) + 1 :=
     Nat.lt_floor_add_one _
-  have h2lo : (c : ℝ) ≤ (Q : ℝ) * Int.fract ((m₂.1 : ℝ) * θ i) := by
+  have h2lo : (c : ℝ) ≤ (Q : ℝ) * Int.fract ((m₂.val : ℝ) * θ i) := by
     rw [hfl]; exact Nat.floor_le (mul_nonneg (Nat.cast_nonneg Q) (Int.fract_nonneg _))
-  have h2hi : (Q : ℝ) * Int.fract ((m₂.1 : ℝ) * θ i) < (c : ℝ) + 1 := by
+  have h2hi : (Q : ℝ) * Int.fract ((m₂.val : ℝ) * θ i) < (c : ℝ) + 1 := by
     rw [hfl]; exact Nat.lt_floor_add_one _
-  have hdiff : ((m₂.1 - m₁.1 : ℕ) : ℝ) * θ i -
-      ((⌊(m₂.1 : ℝ) * θ i⌋ - ⌊(m₁.1 : ℝ) * θ i⌋ : ℤ) : ℝ) =
-      Int.fract ((m₂.1 : ℝ) * θ i) - Int.fract ((m₁.1 : ℝ) * θ i) := by
+  have hdiff : ((m₂.val - m₁.val : ℕ) : ℝ) * θ i -
+      ((⌊(m₂.val : ℝ) * θ i⌋ - ⌊(m₁.val : ℝ) * θ i⌋ : ℤ) : ℝ) =
+      Int.fract ((m₂.val : ℝ) * θ i) - Int.fract ((m₁.val : ℝ) * θ i) := by
     rw [Nat.cast_sub (le_of_lt hm_lt), Int.cast_sub]
     simp only [Int.fract]
     ring
@@ -281,12 +281,12 @@ section Rescaling
 variable {seq : ApproxSeq} {M : LieQuotient seq} {S : LieSandwich M}
 
 private lemma ultraGroup_mk_pow {x : ∀ n, seq.G n} {g : M.liftSubgroup}
-    (hxg : UltraGroup.mk x = g.1.1) (j : ℕ) :
-    UltraGroup.mk (fun n ↦ x n ^ j) = (g ^ j).1.1 := by
+    (hxg : UltraGroup.mk x = g.val.val) (j : ℕ) :
+    UltraGroup.mk (fun n ↦ x n ^ j) = (g ^ j).val.val := by
   induction j with
   | zero => exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_zero _)
   | succ m ih =>
-    have h1 : (g ^ (m + 1)).1.1 = (g ^ m).1.1 * g.1.1 := by simp [pow_succ]
+    have h1 : (g ^ (m + 1)).val.val = (g ^ m).val.val * g.val.val := by simp [pow_succ]
     rw [h1, ← ih, ← hxg]
     exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_succ _ m)
 
@@ -304,7 +304,7 @@ and projects to `1 ∈ M.L`. -/
 theorem FiniteGleasonFrame.tendsto_gleasonNorm_zero_iff_projL_eq_one (F : FiniteGleasonFrame S)
     {x : ∀ n, seq.G n} :
     Tendsto (fun n ↦ gleasonNorm (S.B n) (x n)) (ultraFilter : Filter ℕ) (𝓝 0) ↔
-      ∃ g : M.liftSubgroup, UltraGroup.mk x = g.1.1 ∧ M.projL g = 1 := by
+      ∃ g : M.liftSubgroup, UltraGroup.mk x = g.val.val ∧ M.projL g = 1 := by
   constructor
   · intro hlim
     have hesc : Tendsto (fun n ↦ escapeNorm (S.B n) (x n))
@@ -330,12 +330,12 @@ theorem FiniteGleasonFrame.tendsto_gleasonNorm_zero_iff_projL_eq_one (F : Finite
   · rintro ⟨g, hxg, hg1⟩
     refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
     obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-    have hpow : ∀ j : Fin (k + 1), ∀ᶠ n in (ultraFilter : Filter ℕ), x n ^ j.1 ∈ S.B n :=
+    have hpow : ∀ j : Fin (k + 1), ∀ᶠ n in (ultraFilter : Filter ℕ), x n ^ j.val ∈ S.B n :=
       fun j ↦ by
-        have h1 : M.projL (g ^ j.1) ∈ S.Uin := by
+        have h1 : M.projL (g ^ j.val) ∈ S.Uin := by
           rw [map_pow, hg1, one_pow]; exact mem_of_mem_nhds S.Uin_mem_nhds
-        have hmem := S.mem_ultraSet_B_of_mem_Uin (g ^ j.1) h1
-        rw [← ultraGroup_mk_pow hxg j.1] at hmem
+        have hmem := S.mem_ultraSet_B_of_mem_Uin (g ^ j.val) h1
+        rw [← ultraGroup_mk_pow hxg j.val] at hmem
         exact hmem
     have hall : ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ j < k + 1, x n ^ j ∈ S.B n :=
       (Filter.eventually_all.mpr hpow).mono fun n hn j hj ↦ hn ⟨j, hj⟩
@@ -354,7 +354,7 @@ theorem FiniteGleasonFrame.tendsto_gleasonNorm_zero_iff_projL_eq_one (F : Finite
 /-- Upper bound on the finite Gleason norm from a small exponential image in `M.L`. -/
 theorem LieSandwich.exists_gleasonNorm_le_of_projL_eq_exp (S : LieSandwich M) :
     ∃ rIn : ℝ, 0 < rIn ∧
-      ∀ (y : M.liftSubgroup) (xy : ∀ n, seq.G n), UltraGroup.mk xy = y.1.1 →
+      ∀ (y : M.liftSubgroup) (xy : ∀ n, seq.G n), UltraGroup.mk xy = y.val.val →
         ∀ (Z : LieSpace M.D), M.projL y = LieSpace.exp Z →
           ∀ (R : ℝ), 0 < R → ‖Z‖ < R →
             ∀ᶠ n in (ultraFilter : Filter ℕ), gleasonNorm (S.B n) (xy n) ≤ R / rIn := by
@@ -367,24 +367,24 @@ theorem LieSandwich.exists_gleasonNorm_le_of_projL_eq_exp (S : LieSandwich M) :
   obtain ⟨rIn, hrIn_pos, hrIn_sub⟩ := Metric.isOpen_iff.mp hpre 0 h0
   refine ⟨rIn, hrIn_pos, fun y xy hxy Z hZ R hR hZR ↦ ?_⟩
   let m : ℕ := ⌊rIn / R⌋₊
-  have hpow : ∀ j : Fin (m + 1), ∀ᶠ n in (ultraFilter : Filter ℕ), xy n ^ j.1 ∈ S.B n :=
+  have hpow : ∀ j : Fin (m + 1), ∀ᶠ n in (ultraFilter : Filter ℕ), xy n ^ j.val ∈ S.B n :=
     fun j ↦ by
-      have hnorm : ‖(j.1 : ℝ) • Z‖ < rIn := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg j.1)]
-        have hj_le : (j.1 : ℝ) ≤ rIn / R :=
-          (by exact_mod_cast Nat.lt_succ_iff.mp j.2 : (j.1 : ℝ) ≤ (m : ℝ)).trans
+      have hnorm : ‖(j.val : ℝ) • Z‖ < rIn := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg j.val)]
+        have hj_le : (j.val : ℝ) ≤ rIn / R :=
+          (by exact_mod_cast Nat.lt_succ_iff.mp j.isLt : (j.val : ℝ) ≤ (m : ℝ)).trans
             (Nat.floor_le (by positivity))
-        by_cases hj0 : j.1 = 0
+        by_cases hj0 : j.val = 0
         · rw [hj0]; simpa using hrIn_pos
-        · have hjpos : (0 : ℝ) < (j.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hj0
-          calc (j.1 : ℝ) * ‖Z‖ < (j.1 : ℝ) * R := mul_lt_mul_of_pos_left hZR hjpos
+        · have hjpos : (0 : ℝ) < (j.val : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hj0
+          calc (j.val : ℝ) * ‖Z‖ < (j.val : ℝ) * R := mul_lt_mul_of_pos_left hZR hjpos
             _ ≤ (rIn / R) * R := mul_le_mul_of_nonneg_right hj_le (le_of_lt hR)
             _ = rIn := div_mul_cancel₀ rIn (ne_of_gt hR)
-      have hUin : M.projL (y ^ j.1) ∈ S.Uin := by
+      have hUin : M.projL (y ^ j.val) ∈ S.Uin := by
         rw [map_pow, hZ, ← LieSpace.exp_nsmul_pow]
         exact interior_subset (hrIn_sub (by simpa [Metric.mem_ball, dist_zero_right] using hnorm))
-      have hmem := S.mem_ultraSet_B_of_mem_Uin (y ^ j.1) hUin
-      rw [← ultraGroup_mk_pow hxy j.1] at hmem
+      have hmem := S.mem_ultraSet_B_of_mem_Uin (y ^ j.val) hUin
+      rw [← ultraGroup_mk_pow hxy j.val] at hmem
       exact hmem
   have hall : ∀ᶠ n in (ultraFilter : Filter ℕ), ∀ j < m + 1, xy n ^ j ∈ S.B n :=
     (Filter.eventually_all.mpr hpow).mono fun n hn j hj ↦ hn ⟨j, hj⟩
@@ -407,7 +407,7 @@ private lemma lift_zpow_of_gleasonNorm_le (F : FiniteGleasonFrame S) {u : ∀ n,
     (hu : ∀ᶠ n in (ultraFilter : Filter ℕ), gleasonNorm (S.B n) (u n) < F.δ / 2)
     (hbd : ∀ᶠ n in (ultraFilter : Filter ℕ),
       |(k n : ℝ)| * gleasonNorm (S.B n) (u n) ≤ C) :
-    ∃ g : M.liftSubgroup, UltraGroup.mk (fun n ↦ u n ^ k n) = g.1.1 := by
+    ∃ g : M.liftSubgroup, UltraGroup.mk (fun n ↦ u n ^ k n) = g.val.val := by
   let N : ℕ := ⌊C / (F.δ / 2)⌋₊ + 1
   have hNpos : 0 < N := Nat.succ_pos _
   have hCN : C < (N : ℝ) * (F.δ / 2) := by
@@ -475,7 +475,7 @@ theorem FiniteGleasonFrame.exists_oneParam_of_gleasonNorm_tendsto_zero (F : Fini
       ∀ t : ℝ, ∃ g : M.liftSubgroup,
         UltraGroup.mk (fun n ↦
           u n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ)⌋) =
-          g.1.1 ∧
+          g.val.val ∧
         M.projL g = LieSpace.exp (t • X) := by
   let Mu : ℕ → ℕ := fun n ↦ ⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊
   have hu_small : ∀ᶠ n in (ultraFilter : Filter ℕ), gleasonNorm (S.B n) (u n) < F.δ / 2 :=
@@ -510,7 +510,7 @@ theorem FiniteGleasonFrame.exists_oneParam_of_gleasonNorm_tendsto_zero (F : Fini
     have h4 : R ≤ max R 0 := le_max_left R 0
     linarith
   have hlift : ∀ t : ℝ, ∃ g : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ u n ^ ⌊t * (Mu n : ℝ)⌋) = g.1.1 := fun t ↦ by
+      UltraGroup.mk (fun n ↦ u n ^ ⌊t * (Mu n : ℝ)⌋) = g.val.val := fun t ↦ by
     refine lift_zpow_of_gleasonNorm_le F (C := (|t| + 1) * (F.δ / 2))
       (by have := F.δ_pos; positivity) hu_small ?_
     refine (hu_small.and hMu_prod_le).mono fun n ⟨hsm, hmp⟩ ↦ ?_
@@ -571,8 +571,8 @@ theorem FiniteGleasonFrame.exists_oneParam_of_gleasonNorm_tendsto_zero (F : Fini
     obtain ⟨hd, hdeq, hd1⟩ := F.tendsto_gleasonNorm_zero_iff_projL_eq_one.mp hd_lim
     have hmul_eq : (hlift (s + t)).choose = (hlift s).choose * (hlift t).choose * hd := by
       apply Subtype.ext; apply Subtype.ext
-      change (hlift (s + t)).choose.1.1 =
-        (hlift s).choose.1.1 * (hlift t).choose.1.1 * hd.1.1
+      change (hlift (s + t)).choose.val.val =
+        (hlift s).choose.val.val * (hlift t).choose.val.val * hd.val.val
       rw [← (hlift (s + t)).choose_spec, ← (hlift s).choose_spec,
         ← (hlift t).choose_spec, ← hdeq]
       refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
@@ -621,7 +621,7 @@ theorem FiniteGleasonFrame.exists_oneParam_of_gleasonNorm_tendsto_zero (F : Fini
             mul_le_mul (le_of_lt ht2) hmp
               (mul_nonneg (Nat.cast_nonneg _) (gleasonNorm_nonneg _ _)) (by linarith)
           nlinarith [F.δ_pos, hηpos]
-      have hinZ : (hlift t).choose.1.1 ∈ ultraSet Z := by
+      have hinZ : (hlift t).choose.val.val ∈ ultraSet Z := by
         rw [← (hlift t).choose_spec]
         refine (S.B_props.and (F.escape_sum.and (hηZ.and hsmall_g))).mono
           fun n ⟨⟨_, h1B, _⟩, hδn, hZn, hgn⟩ ↦ ?_
@@ -635,7 +635,7 @@ theorem FiniteGleasonFrame.exists_oneParam_of_gleasonNorm_tendsto_zero (F : Fini
           linarith
         exact lt_of_le_of_lt hesc h2
       obtain ⟨hbd', hG₀', hWmem⟩ := hZout _ hinZ
-      have heq : (⟨⟨(hlift t).choose.1.1, hbd'⟩, hG₀'⟩ : M.liftSubgroup) =
+      have heq : (⟨⟨(hlift t).choose.val.val, hbd'⟩, hG₀'⟩ : M.liftSubgroup) =
           (hlift t).choose :=
         Subtype.ext (Subtype.ext rfl)
       rwa [heq] at hWmem
@@ -692,12 +692,12 @@ theorem FiniteGleasonFrame.projL_zpow_of_tendsto_ratio (F : FiniteGleasonFrame S
       (ultraFilter : Filter ℕ) atTop)
     (hX : ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        u n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        u n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • X))
     (hk : Tendsto (fun n ↦
         (k n : ℝ) / ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ))
       (ultraFilter : Filter ℕ) (𝓝 t)) :
-    ∃ g : M.liftSubgroup, UltraGroup.mk (fun n ↦ u n ^ k n) = g.1.1 ∧
+    ∃ g : M.liftSubgroup, UltraGroup.mk (fun n ↦ u n ^ k n) = g.val.val ∧
       M.projL g = LieSpace.exp (t • X) := by
   let Mu : ℕ → ℕ := fun n ↦ ⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊
   let d : ℕ → ℤ := fun n ↦ k n - ⌊t * (Mu n : ℝ)⌋
@@ -759,7 +759,7 @@ theorem FiniteGleasonFrame.projL_zpow_of_tendsto_ratio (F : FiniteGleasonFrame S
   obtain ⟨gt, hgt_eq, hgt_proj⟩ := hX
   obtain ⟨gd, hgd_eq, hgd_1⟩ := F.tendsto_gleasonNorm_zero_iff_projL_eq_one.mp hd_norm
   refine ⟨gt * gd, ?_, by rw [map_mul, hgt_proj, hgd_1, mul_one]⟩
-  change UltraGroup.mk (fun n ↦ u n ^ k n) = gt.1.1 * gd.1.1
+  change UltraGroup.mk (fun n ↦ u n ^ k n) = gt.val.val * gd.val.val
   rw [← hgt_eq, ← hgd_eq]
   refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
   dsimp only
@@ -777,16 +777,16 @@ variable {seq : ApproxSeq} {M : LieQuotient seq} {S : LieSandwich M}
 /-- Helper: product of a `List.ofFn` in `M.liftSubgroup` matches the pointwise ultragroup
 product. -/
 private lemma ultraGroup_list_ofFn_prod {k : ℕ} (g : Fin k → M.liftSubgroup)
-    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).1.1) :
+    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).val.val) :
     UltraGroup.mk (fun n ↦ (List.ofFn fun i ↦ x i n).prod) =
-      ((List.ofFn g).prod : M.liftSubgroup).1.1 := by
+      ((List.ofFn g).prod : M.liftSubgroup).val.val := by
   induction k with
   | zero =>
     exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ rfl)
   | succ k ih =>
     have htail := ih (fun i ↦ g i.succ) (fun i ↦ x i.succ) (fun i ↦ hx i.succ)
-    have hprod_g : ((List.ofFn g).prod : M.liftSubgroup).1.1 =
-        (g 0).1.1 * ((List.ofFn fun i : Fin k ↦ g i.succ).prod : M.liftSubgroup).1.1 := by
+    have hprod_g : ((List.ofFn g).prod : M.liftSubgroup).val.val =
+        (g 0).val.val * ((List.ofFn fun i : Fin k ↦ g i.succ).prod : M.liftSubgroup).val.val := by
       rw [List.ofFn_succ, List.prod_cons]; rfl
     rw [hprod_g, ← hx 0, ← htail]
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
@@ -892,12 +892,12 @@ theorem FiniteGleasonFrame.small_word_trotter_bch (F : FiniteGleasonFrame S) {k 
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     (hv_pos : ∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (v n))
     (hv_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     (hMu_top : ∀ i, Tendsto
       (fun n ↦ ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ))
@@ -911,7 +911,7 @@ theorem FiniteGleasonFrame.small_word_trotter_bch (F : FiniteGleasonFrame S) {k 
       ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ) *
           gleasonNorm (S.B n) (v n) ≤ F.δ / 2)
     (hdep : Y = ∑ i : Fin k, c i • X i)
-    (hgle_exp : ∀ (y : M.liftSubgroup) (xy : ∀ n, seq.G n), UltraGroup.mk xy = y.1.1 →
+    (hgle_exp : ∀ (y : M.liftSubgroup) (xy : ∀ n, seq.G n), UltraGroup.mk xy = y.val.val →
       ∀ (Z : LieSpace M.D), M.projL y = LieSpace.exp Z →
         ∀ (R : ℝ), 0 < R → ‖Z‖ < R →
           ∀ᶠ n in (ultraFilter : Filter ℕ), gleasonNorm (S.B n) (xy n) ≤ R / rIn)
@@ -1096,7 +1096,7 @@ theorem FiniteGleasonFrame.small_word_trotter_bch (F : FiniteGleasonFrame S) {k 
             mul_le_mul_of_nonneg_right hpow_ge hvnn
     exact ⟨htr', hlo⟩
   have hgv_ex : ∃ gv : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ (v n ^ p) ^ N n) = gv.1.1 ∧
+      UltraGroup.mk (fun n ↦ (v n ^ p) ^ N n) = gv.val.val ∧
       M.projL gv = LieSpace.exp ((t * (p : ℝ)) • Y) := by
     have hratio : Tendsto (fun n ↦ (((p * N n : ℕ) : ℤ) : ℝ) / (Mv n : ℝ))
         (ultraFilter : Filter ℕ) (𝓝 (t * (p : ℝ))) := by
@@ -1112,7 +1112,7 @@ theorem FiniteGleasonFrame.small_word_trotter_bch (F : FiniteGleasonFrame S) {k 
     rw [zpow_natCast, pow_mul]
   obtain ⟨gv, hgv_eq, hgv_proj⟩ := hgv_ex
   have hgu_ex : ∀ i : Fin k, ∃ gu : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ (u i n ^ (-q i n)) ^ N n) = gu.1.1 ∧
+      UltraGroup.mk (fun n ↦ (u i n ^ (-q i n)) ^ N n) = gu.val.val ∧
       M.projL gu = LieSpace.exp ((-(t * ((p : ℝ) * c i + ρ i))) • X i) := fun i ↦ by
     have hratio : Tendsto (fun n ↦ ((-q i n * (N n : ℤ) : ℤ) : ℝ) / (Mu i n : ℝ))
         (ultraFilter : Filter ℕ) (𝓝 (-(t * ((p : ℝ) * c i + ρ i)))) := by
@@ -1137,15 +1137,15 @@ theorem FiniteGleasonFrame.small_word_trotter_bch (F : FiniteGleasonFrame S) {k 
     dsimp only
     rw [← zpow_natCast, ← zpow_mul]
   let gu : Fin k → M.liftSubgroup := fun i ↦ (hgu_ex i).choose
-  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ (-q i n)) ^ N n) = (gu i).1.1 := fun i ↦
+  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ (-q i n)) ^ N n) = (gu i).val.val := fun i ↦
     (hgu_ex i).choose_spec.1
   have hgu_proj : ∀ i,
       M.projL (gu i) = LieSpace.exp ((-(t * ((p : ℝ) * c i + ρ i))) • X i) := fun i ↦
     (hgu_ex i).choose_spec.2
   let gz : M.liftSubgroup := gv * (List.ofFn gu).prod
-  have hgz_eq : UltraGroup.mk z = gz.1.1 := by
+  have hgz_eq : UltraGroup.mk z = gz.val.val := by
     have htail := ultraGroup_list_ofFn_prod gu (fun i n ↦ (u i n ^ (-q i n)) ^ N n) hgu_eq
-    have hgz_val : gz.1.1 = gv.1.1 * ((List.ofFn gu).prod : M.liftSubgroup).1.1 := rfl
+    have hgz_val : gz.val.val = gv.val.val * ((List.ofFn gu).prod : M.liftSubgroup).val.val := rfl
     rw [hgz_val, ← hgv_eq, ← htail]
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     dsimp only [z, L]
@@ -1278,13 +1278,13 @@ theorem FiniteGleasonFrame.exists_small_word_of_linearDep (F : FiniteGleasonFram
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     (hv_pos : ∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (v n))
     (hv_lim : Tendsto (fun n ↦ gleasonNorm (S.B n) (v n)) (ultraFilter : Filter ℕ) (𝓝 0))
     (hv_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     (hord : ∀ i, ∀ᶠ n in (ultraFilter : Filter ℕ),
       gleasonNorm (S.B n) (u i n) ≤ Cord * gleasonNorm (S.B n) (v n))

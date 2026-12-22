@@ -228,7 +228,7 @@ variable (X) in
 theorem topologicalDensity_le_networkWeight : topologicalDensity X ≤ networkWeight X := by
   rcases exists_isTopologicalNetwork_card_le X with ⟨𝒩, h𝒩, hcard⟩
   let 𝒩' : Set (Set X) := {N : Set X | N ∈ 𝒩 ∧ N.Nonempty}
-  choose f hf using fun N : 𝒩' ↦ N.2.2
+  choose f hf using fun N : 𝒩' ↦ N.property.2
   have hAdense : Dense (Set.range f) := by
     rw [dense_iff_inter_open]
     intro U hUopen ⟨x, hxU⟩
@@ -260,12 +260,13 @@ theorem cellularity_le_topologicalDensity : cellularity X ≤ topologicalDensity
   rw [← hAcard, cellularity_def]
   refine csSup_le (nonempty_cellularity_set X) ?_
   rintro _ ⟨𝒰, h𝒰, rfl⟩
-  choose f hfU hfA using fun U : 𝒰 ↦ hAdense.inter_open_nonempty U.1 (h𝒰.isOpen U.2)
-    (h𝒰.nonempty U.2)
+  choose f hfU hfA using fun U : 𝒰 ↦ hAdense.inter_open_nonempty U.val (h𝒰.isOpen U.property)
+    (h𝒰.nonempty U.property)
   refine Cardinal.mk_le_of_injective (f := fun U : 𝒰 ↦ (⟨f U, hfA U⟩ : A)) fun U₁ U₂ h ↦ ?_
   have hf : f U₁ = f U₂ := congr_arg Subtype.val h
   by_contra hne
-  exact Set.disjoint_left.mp (h𝒰.pairwiseDisjoint U₁.2 U₂.2 fun heq ↦ hne (Subtype.ext heq))
+  exact Set.disjoint_left.mp (h𝒰.pairwiseDisjoint U₁.property U₂.property fun heq ↦ hne
+      (Subtype.ext heq))
     (hfU U₁) (hf ▸ hfU U₂)
 
 /-- Any topological space with countable density $d(X) \le \aleph_0$ satisfies
@@ -323,7 +324,7 @@ theorem lindelofDegree_le_networkWeight : lindelofDegree X ≤ networkWeight X :
   rcases exists_isTopologicalNetwork_card_le X with ⟨𝒩, h𝒩, hcard⟩
   refine (lindelofDegree_le_iff.mpr fun 𝒰 h𝒰 ↦ ?_).trans hcard
   let 𝒩' : Set (Set X) := {N : Set X | N ∈ 𝒩 ∧ ∃ U ∈ 𝒰, N ⊆ U}
-  choose f hf𝒰 hfsub using fun N : 𝒩' ↦ N.2.2
+  choose f hf𝒰 hfsub using fun N : 𝒩' ↦ N.property.2
   refine ⟨Set.range f, by rintro _ ⟨N, rfl⟩; exact hf𝒰 N,
     mk_range_le.trans (Cardinal.mk_le_mk_of_subset fun _ hN ↦ hN.1), ?_⟩
   ext x
@@ -362,16 +363,16 @@ theorem lindelofDegree_le_hereditaryLindelofDegree :
     le_csSup (bddAbove_hereditaryLindelofDegree_range X) ⟨Set.univ, rfl⟩
   rw [lindelofDegree_le_iff]
   intro 𝒰 h𝒰
-  let g : 𝒰 → Set ↥(Set.univ : Set X) := fun U ↦ Subtype.val ⁻¹' U.1
+  let g : 𝒰 → Set ↥(Set.univ : Set X) := fun U ↦ Subtype.val ⁻¹' U.val
   have hcov : (Set.range g).IsOpenCover := by
-    refine ⟨by rintro _ ⟨U, rfl⟩; exact (h𝒰.isOpen U.2).preimage continuous_subtype_val, ?_⟩
+    refine ⟨by rintro _ ⟨U, rfl⟩; exact (h𝒰.isOpen U.property).preimage continuous_subtypeVal, ?_⟩
     ext y
     simp only [Set.mem_sUnion, Set.mem_range, exists_exists_eq_and, Set.mem_univ, iff_true]
-    rcases h𝒰.exists_mem y.1 with ⟨U, hU𝒰, hyU'⟩
+    rcases h𝒰.exists_mem y.val with ⟨U, hU𝒰, hyU'⟩
     exact ⟨⟨U, hU𝒰⟩, hyU'⟩
   rcases lindelofDegree_spec hcov with ⟨𝒱', h𝒱'g, h𝒱'card, h𝒱'univ⟩
-  choose f hf using fun V : 𝒱' ↦ h𝒱'g V.2
-  refine ⟨Set.range fun V : 𝒱' ↦ (f V).1, by rintro _ ⟨V, rfl⟩; exact (f V).2,
+  choose f hf using fun V : 𝒱' ↦ h𝒱'g V.property
+  refine ⟨Set.range fun V : 𝒱' ↦ (f V).val, by rintro _ ⟨V, rfl⟩; exact (f V).property,
     mk_range_le.trans (h𝒱'card.trans hle), ?_⟩
   ext x
   simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
@@ -380,7 +381,7 @@ theorem lindelofDegree_le_hereditaryLindelofDegree :
   rcases Set.mem_sUnion.mp hx with ⟨V, hV, hxV⟩
   have hVeq : g (f ⟨V, hV⟩) = V := hf ⟨V, hV⟩
   have hgx : (⟨x, Set.mem_univ x⟩ : ↥(Set.univ : Set X)) ∈ g (f ⟨V, hV⟩) := hVeq.symm ▸ hxV
-  exact ⟨(f ⟨V, hV⟩).1, ⟨⟨V, hV⟩, rfl⟩, hgx⟩
+  exact ⟨(f ⟨V, hV⟩).val, ⟨⟨V, hV⟩, rfl⟩, hgx⟩
 
 variable (X) in
 /-- For any topological space $X$, the hereditary Lindelöf degree is at most the network weight:
@@ -647,8 +648,8 @@ theorem pointTightness_le_pointCharacter (x : X) : pointTightness x ≤ pointCha
   rcases exists_eq_pointCharacter x with ⟨ℬ, ⟨hsub, hbase⟩, hcard⟩
   rw [← hcard, pointTightness_le_iff]
   intro A hx
-  have hne : ∀ B : ℬ, (B.1 ∩ A).Nonempty := fun B ↦
-    mem_closure_iff.mp hx B.1 (hsub B.2).1 (hsub B.2).2
+  have hne : ∀ B : ℬ, (B.val ∩ A).Nonempty := fun B ↦
+    mem_closure_iff.mp hx B.val (hsub B.property).1 (hsub B.property).2
   choose f hfB hfA using hne
   refine ⟨Set.range f, by rintro _ ⟨B, rfl⟩; exact hfA B, mk_range_le, mem_closure_iff.mpr ?_⟩
   intro U hUo hxU
@@ -756,10 +757,10 @@ def cocountableTopology (α : Type*) : TopologicalSpace α where
   isOpen_sUnion S hS := by
     by_cases h_emp : ⋃₀ S = ∅
     · exact Or.inl h_emp
-    · rcases nonempty_iff_ne_empty.mpr h_emp with ⟨x, hx⟩
+    · rcases ne_empty_iff_nonempty.mp h_emp with ⟨x, hx⟩
       rcases mem_sUnion.mp hx with ⟨s, hsS, hxs⟩
       rcases hS s hsS with rfl | hs_count
-      · exact (nonempty_iff_ne_empty.mp ⟨x, hxs⟩ rfl).elim
+      · exact (ne_empty_iff_nonempty.mpr ⟨x, hxs⟩ rfl).elim
       · exact Or.inr (hs_count.mono (compl_subset_compl.mpr (subset_sUnion_of_mem hsS)))
 
 @[simp, grind =]
@@ -786,7 +787,7 @@ theorem not_isCountablyTightFor_cocountableTopology (α : Type*) [Uncountable α
     rw [mem_closure_iff]
     intro U hU hxU
     rcases isOpen_cocountableTopology_iff.mp hU with rfl | hUc
-    · exact (nonempty_iff_ne_empty.mp ⟨x, hxU⟩ rfl).elim
+    · exact (ne_empty_iff_nonempty.mpr ⟨x, hxU⟩ rfl).elim
     · by_contra h_disj
       have h_univ : (univ : Set α) ⊆ {x} ∪ Uᶜ := fun y _ ↦
         (em (y = x)).imp mem_singleton_iff.mpr fun hyx hyU ↦ h_disj ⟨y, hyU, hyx⟩

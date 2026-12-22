@@ -113,78 +113,78 @@ private theorem exists_contMDiffAt_transition_of_analytic_factor {U₁ U₂ V₁
     {e₁ : V₁ → EquilateralSurface M hconn} {e₂ : V₂ → EquilateralSurface M hconn}
     {x₁ : U₁} {x₂ : U₂}
     {ψ₁ : ℂ → ℂ} {ψ₂ : ℂ → ℂ}
-    (hψ₁_an : AnalyticAt ℂ ψ₁ x₁.1)
-    (hψ₂_an : AnalyticAt ℂ ψ₂ x₂.1) (hψ₂_der : deriv ψ₂ x₂.1 ≠ 0)
-    (hev₁ : ∀ᶠ x : U₁ in 𝓝 x₁, ∃ h₁ : ψ₁ x.1 ∈ V₁, φ₁ x = e₁ ⟨ψ₁ x.1, h₁⟩)
-    (hev₂ : ∀ᶠ y : U₂ in 𝓝 x₂, ∃ h₂ : ψ₂ y.1 ∈ V₂, φ₂ y = e₂ ⟨ψ₂ y.1, h₂⟩)
+    (hψ₁_an : AnalyticAt ℂ ψ₁ x₁.val)
+    (hψ₂_an : AnalyticAt ℂ ψ₂ x₂.val) (hψ₂_der : deriv ψ₂ x₂.val ≠ 0)
+    (hev₁ : ∀ᶠ x : U₁ in 𝓝 x₁, ∃ h₁ : ψ₁ x.val ∈ V₁, φ₁ x = e₁ ⟨ψ₁ x.val, h₁⟩)
+    (hev₂ : ∀ᶠ y : U₂ in 𝓝 x₂, ∃ h₂ : ψ₂ y.val ∈ V₂, φ₂ y = e₂ ⟨ψ₂ y.val, h₂⟩)
     (hxy : φ₁ x₁ = φ₂ x₂)
     (hov : ∀ (a : V₁) (b : V₂), e₁ a = e₂ b →
-      ∃ g : EuclideanMotion2D, g • a.1 = b.1 ∧
-        ∀ᶠ a' : V₁ in 𝓝 a, ∃ hm : g • a'.1 ∈ V₂, e₁ a' = e₂ ⟨g • a'.1, hm⟩) :
+      ∃ g : EuclideanMotion2D, g • a.val = b.val ∧
+        ∀ᶠ a' : V₁ in 𝓝 a, ∃ hm : g • a'.val ∈ V₂, e₁ a' = e₂ ⟨g • a'.val, hm⟩) :
     ∃ T : U₁ → U₂, ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) 1 T x₁ ∧ φ₂ ∘ T =ᶠ[𝓝 x₁] φ₁ := by
   obtain ⟨hv₁, hφ₁_x₁⟩ := hev₁.self_of_nhds
   obtain ⟨hv₂, hφ₂_x₂⟩ := hev₂.self_of_nhds
-  obtain ⟨g, hgab, hev_g⟩ := hov ⟨ψ₁ x₁.1, hv₁⟩ ⟨ψ₂ x₂.1, hv₂⟩
+  obtain ⟨g, hgab, hev_g⟩ := hov ⟨ψ₁ x₁.val, hv₁⟩ ⟨ψ₂ x₂.val, hv₂⟩
     (hφ₁_x₁.symm.trans (hxy.trans hφ₂_x₂))
   obtain ⟨S₂, hS₂_ev, hS₂_open, hx₂S₂⟩ := _root_.eventually_nhds_iff.mp hev₂
   obtain ⟨W₂, hW₂_open, hW₂_eq⟩ := isOpen_induced_iff.mp hS₂_open
-  have hx₂W₂ : x₂.1 ∈ W₂ ∩ U₂ :=
-    ⟨by have : x₂ ∈ Subtype.val ⁻¹' W₂ := hW₂_eq.symm ▸ hx₂S₂; exact this, x₂.2⟩
+  have hx₂W₂ : x₂.val ∈ W₂ ∩ U₂ :=
+    ⟨by have : x₂ ∈ Subtype.val ⁻¹' W₂ := hW₂_eq.symm ▸ hx₂S₂; exact this, x₂.property⟩
   set L : ℂ ≃L[ℂ] ℂ := ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hψ₂_der)
-  have hfderiv₂ : fderiv ℂ ψ₂ x₂.1 = (L : ℂ →L[ℂ] ℂ) :=
+  have hfderiv₂ : fderiv ℂ ψ₂ x₂.val = (L : ℂ →L[ℂ] ℂ) :=
     hψ₂_an.differentiableAt.hasDerivAt.hasFDerivAt.fderiv
   obtain ⟨Θ, hΘ_coe, hx₂Θ, hΘ_sub, -, hΘ_symm_an⟩ :=
     hψ₂_an.exists_openPartialHomeomorph hfderiv₂ ((hW₂_open.inter U₂.isOpen).mem_nhds hx₂W₂)
-  have hΘx₂ : Θ x₂.1 = g • ψ₁ x₁.1 := by rw [hΘ_coe]; exact hgab.symm
-  have hgψ₁_tgt : g • ψ₁ x₁.1 ∈ Θ.target := hΘx₂ ▸ Θ.map_source hx₂Θ
-  have hgψ₁_an : AnalyticAt ℂ (fun z : ℂ ↦ g • ψ₁ z) x₁.1 := by
+  have hΘx₂ : Θ x₂.val = g • ψ₁ x₁.val := by rw [hΘ_coe]; exact hgab.symm
+  have hgψ₁_tgt : g • ψ₁ x₁.val ∈ Θ.target := hΘx₂ ▸ Θ.map_source hx₂Θ
+  have hgψ₁_an : AnalyticAt ℂ (fun z : ℂ ↦ g • ψ₁ z) x₁.val := by
     simp only [EuclideanMotion2D.smul_def]
     exact (analyticAt_const.mul hψ₁_an).add analyticAt_const
-  have hF_an : AnalyticAt ℂ (fun z : ℂ ↦ Θ.symm (g • ψ₁ z)) x₁.1 :=
+  have hF_an : AnalyticAt ℂ (fun z : ℂ ↦ Θ.symm (g • ψ₁ z)) x₁.val :=
     AnalyticAt.comp (g := Θ.symm) (f := fun z : ℂ ↦ g • ψ₁ z)
       (hΘ_symm_an _ hgψ₁_tgt) hgψ₁_an
-  have hF_mem_ev : ∀ᶠ x : U₁ in 𝓝 x₁, Θ.symm (g • ψ₁ x.1) ∈ Θ.source ∧
-      g • ψ₁ x.1 ∈ Θ.target := by
-    have hc : ContinuousAt (fun x : U₁ ↦ g • ψ₁ x.1) x₁ :=
+  have hF_mem_ev : ∀ᶠ x : U₁ in 𝓝 x₁, Θ.symm (g • ψ₁ x.val) ∈ Θ.source ∧
+      g • ψ₁ x.val ∈ Θ.target := by
+    have hc : ContinuousAt (fun x : U₁ ↦ g • ψ₁ x.val) x₁ :=
       ((continuous_const_smul g).continuousAt.comp hψ₁_an.continuousAt).comp
-        continuous_subtype_val.continuousAt
+        continuous_subtypeVal.continuousAt
     filter_upwards [hc.eventually (Θ.open_target.mem_nhds hgψ₁_tgt)] with x hx_tgt
     exact ⟨Θ.map_target hx_tgt, hx_tgt⟩
   classical
   let T : U₁ → U₂ := fun x ↦
-    if hm : Θ.symm (g • ψ₁ x.1) ∈ U₂ then ⟨Θ.symm (g • ψ₁ x.1), hm⟩ else x₂
-  have hT_val_ev : Subtype.val ∘ T =ᶠ[𝓝 x₁] fun x : U₁ ↦ Θ.symm (g • ψ₁ x.1) := by
+    if hm : Θ.symm (g • ψ₁ x.val) ∈ U₂ then ⟨Θ.symm (g • ψ₁ x.val), hm⟩ else x₂
+  have hT_val_ev : Subtype.val ∘ T =ᶠ[𝓝 x₁] fun x : U₁ ↦ Θ.symm (g • ψ₁ x.val) := by
     filter_upwards [hF_mem_ev] with x ⟨hx_src, _⟩
-    have hm : Θ.symm (g • ψ₁ x.1) ∈ U₂ := (hΘ_sub hx_src).2
+    have hm : Θ.symm (g • ψ₁ x.val) ∈ U₂ := (hΘ_sub hx_src).2
     simp only [Function.comp_apply, T, hm, ↓reduceDIte]
   have hT_contMDiff : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) 1 T x₁ := by
     rw [← ContMDiffAt.subtypeVal_comp_iff U₂]
     refine ContMDiffAt.congr_of_eventuallyEq ?_ hT_val_ev
-    have hdiff : ContDiffAt ℂ 1 (fun z : ℂ ↦ Θ.symm (g • ψ₁ z)) x₁.1 :=
+    have hdiff : ContDiffAt ℂ 1 (fun z : ℂ ↦ Θ.symm (g • ψ₁ z)) x₁.val :=
       hF_an.contDiffAt (n := 1)
-    exact (contMDiffAt_iff_contDiffAt.mpr hdiff).comp x₁ contMDiff_subtype_val.contMDiffAt
+    exact (contMDiffAt_iff_contDiffAt.mpr hdiff).comp x₁ contMDiff_subtypeVal.contMDiffAt
   refine ⟨T, hT_contMDiff, ?_⟩
   obtain ⟨Sg, hSg_ev, hSg_open, hv₁Sg⟩ := _root_.eventually_nhds_iff.mp hev_g
   obtain ⟨Wg, hWg_open, hWg_eq⟩ := isOpen_induced_iff.mp hSg_open
-  have hv₁Wg : ψ₁ x₁.1 ∈ Wg := by
-    have : (⟨ψ₁ x₁.1, hv₁⟩ : V₁) ∈ Subtype.val ⁻¹' Wg := hWg_eq.symm ▸ hv₁Sg; exact this
-  have hψ₁_cont : ContinuousAt (fun x : U₁ ↦ ψ₁ x.1) x₁ :=
-    hψ₁_an.continuousAt.comp continuous_subtype_val.continuousAt
+  have hv₁Wg : ψ₁ x₁.val ∈ Wg := by
+    have : (⟨ψ₁ x₁.val, hv₁⟩ : V₁) ∈ Subtype.val ⁻¹' Wg := hWg_eq.symm ▸ hv₁Sg; exact this
+  have hψ₁_cont : ContinuousAt (fun x : U₁ ↦ ψ₁ x.val) x₁ :=
+    hψ₁_an.continuousAt.comp continuous_subtypeVal.continuousAt
   filter_upwards [hev₁, hF_mem_ev, hψ₁_cont.eventually (hWg_open.mem_nhds hv₁Wg)] with x
     ⟨hv₁_x, hφ₁_x⟩ ⟨hx_src, hx_tgt⟩ hx_Wg
   obtain ⟨hx_W₂, hx_U₂⟩ := hΘ_sub hx_src
-  have hx_U₂' : Θ.symm (g • ψ₁ x.1) ∈ U₂ := hx_U₂
-  have hTx : T x = ⟨Θ.symm (g • ψ₁ x.1), hx_U₂'⟩ := by simp only [T, hx_U₂', ↓reduceDIte]
+  have hx_U₂' : Θ.symm (g • ψ₁ x.val) ∈ U₂ := hx_U₂
+  have hTx : T x = ⟨Θ.symm (g • ψ₁ x.val), hx_U₂'⟩ := by simp only [T, hx_U₂', ↓reduceDIte]
   have hTx_S₂ : T x ∈ S₂ := by rw [hTx, ← hW₂_eq]; exact hx_W₂
   obtain ⟨hv₂_Tx, hφ₂_Tx⟩ := hS₂_ev (T x) hTx_S₂
-  have hv₁_Sg : (⟨ψ₁ x.1, hv₁_x⟩ : V₁) ∈ Sg := by rw [← hWg_eq]; exact hx_Wg
+  have hv₁_Sg : (⟨ψ₁ x.val, hv₁_x⟩ : V₁) ∈ Sg := by rw [← hWg_eq]; exact hx_Wg
   obtain ⟨hm_g, he_g⟩ := hSg_ev _ hv₁_Sg
-  have hψ₂_Tx : ψ₂ (T x).1 = g • ψ₁ x.1 := by
-    rw [hTx]; change ψ₂ (Θ.symm (g • ψ₁ x.1)) = g • ψ₁ x.1
+  have hψ₂_Tx : ψ₂ (T x).val = g • ψ₁ x.val := by
+    rw [hTx]; change ψ₂ (Θ.symm (g • ψ₁ x.val)) = g • ψ₁ x.val
     rw [← hΘ_coe]; exact Θ.right_inv hx_tgt
-  calc (φ₂ ∘ T) x = e₂ ⟨ψ₂ (T x).1, hv₂_Tx⟩ := hφ₂_Tx
-    _ = e₂ ⟨g • ψ₁ x.1, hm_g⟩ := congrArg e₂ (Subtype.ext hψ₂_Tx)
-    _ = e₁ ⟨ψ₁ x.1, hv₁_x⟩ := he_g.symm
+  calc (φ₂ ∘ T) x = e₂ ⟨ψ₂ (T x).val, hv₂_Tx⟩ := hφ₂_Tx
+    _ = e₂ ⟨g • ψ₁ x.val, hm_g⟩ := congrArg e₂ (Subtype.ext hψ₂_Tx)
+    _ = e₁ ⟨ψ₁ x.val, hv₁_x⟩ := he_g.symm
     _ = φ₁ x := hφ₁_x.symm
 
 /-- Every chart `(i, x)` at a point distinct from all vertices and face centers locally factors via
@@ -195,23 +195,25 @@ private theorem chart_analytic_factor_edge_or_spoke (i : EquilateralChartIdx M)
       vertexPoint (hconn := hconn) v)
     (hnot_fc : ∀ f : M.Face, equilateralChartEmbed hconn hface i x ≠
       faceCenter (hconn := hconn) f) :
-    (∃ (d : M.D) (ψ : ℂ → ℂ), AnalyticAt ℂ ψ x.1 ∧ deriv ψ x.1 ≠ 0 ∧
+    (∃ (d : M.D) (ψ : ℂ → ℂ), AnalyticAt ℂ ψ x.val ∧ deriv ψ x.val ≠ 0 ∧
       ∀ᶠ x' : equilateralChartOpens M i in 𝓝 x,
-        ∃ hm : ψ x'.1 ∈ equilateralChartOpens M (.edge d),
+        ∃ hm : ψ x'.val ∈ equilateralChartOpens M (.edge d),
           equilateralChartEmbed hconn hface i x' =
-            equilateralEdgeEmbed hconn hface d ⟨ψ x'.1, hm⟩) ∨
-    (∃ (d : M.D) (ψ : ℂ → ℂ), AnalyticAt ℂ ψ x.1 ∧ deriv ψ x.1 ≠ 0 ∧
+            equilateralEdgeEmbed hconn hface d ⟨ψ x'.val, hm⟩) ∨
+    (∃ (d : M.D) (ψ : ℂ → ℂ), AnalyticAt ℂ ψ x.val ∧ deriv ψ x.val ≠ 0 ∧
       ∀ᶠ x' : equilateralChartOpens M i in 𝓝 x,
-        ∃ hm : ψ x'.1 ∈ equilateralChartOpens M (.spoke d),
+        ∃ hm : ψ x'.val ∈ equilateralChartOpens M (.spoke d),
           equilateralChartEmbed hconn hface i x' =
-            equilateralSpokeEmbed hconn hface d ⟨ψ x'.1, hm⟩) := by
+            equilateralSpokeEmbed hconn hface d ⟨ψ x'.val, hm⟩) := by
   cases i with
   | edge d =>
-    exact Or.inl ⟨d, id, analyticAt_id, by simp, Filter.Eventually.of_forall fun x' ↦ ⟨x'.2, rfl⟩⟩
+    exact Or.inl ⟨d, id, analyticAt_id, by simp, Filter.Eventually.of_forall fun x' ↦
+        ⟨x'.property, rfl⟩⟩
   | spoke d =>
-    exact Or.inr ⟨d, id, analyticAt_id, by simp, Filter.Eventually.of_forall fun x' ↦ ⟨x'.2, rfl⟩⟩
+    exact Or.inr ⟨d, id, analyticAt_id, by simp, Filter.Eventually.of_forall fun x' ↦
+        ⟨x'.property, rfl⟩⟩
   | face f =>
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ hnot_fc f
+    have hx0 : x.val ≠ 0 := fun h0 ↦ hnot_fc f
       ((equilateralFaceEmbed_eq_faceCenter_iff hconn hface f f x).mpr ⟨rfl, h0⟩)
     rcases equilateralFaceEmbed_eventually_edge_or_spoke hconn hface f x hx0 with
       ⟨j, hev⟩ | ⟨j, hev⟩
@@ -222,9 +224,9 @@ private theorem chart_analytic_factor_edge_or_spoke (i : EquilateralChartIdx M)
         EuclideanMotion2D.analyticAt_smul _ _, ?_, hev⟩
       rw [EuclideanMotion2D.deriv_smul]; exact Circle.coe_ne_zero _
   | vert v =>
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ hnot_vert v
+    have hx0 : x.val ≠ 0 := fun h0 ↦ hnot_vert v
       ((equilateralVertEmbed_eq_vertexPoint_iff hconn hface v v x).mpr ⟨rfl, h0⟩)
-    have hb := vertUnfoldedAngle_bounds hface v x.1
+    have hb := vertUnfoldedAngle_bounds hface v x.val
     set j := (existsUnique_vertSector hface v hb.1 hb.2).choose
     have hj := (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.1
     rcases eq_or_lt_of_le hj.1 with hray | hgt
@@ -233,8 +235,8 @@ private theorem chart_analytic_factor_edge_or_spoke (i : EquilateralChartIdx M)
         analyticAt_vertBranchPower M v _ hslit, deriv_vertBranchPower_ne_zero hface v _ hslit, hev⟩
     · obtain ⟨hev, hslit⟩ := equilateralVertEmbed_eventuallyEq_spoke hconn hface v x hx0 j hgt hj.2
       set d := vertCycleDart M v j; set k := M.faceDegree (M.faceOf d)
-      set φ₀ := vertUnfoldedAngle M v x.1 - vertAngularOffset M v j.1
-      set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v x.1
+      set φ₀ := vertUnfoldedAngle M v x.val - vertAngularOffset M v j.val
+      set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v x.val
       let ψ : ℂ → ℂ := fun w ↦
         spokeRotFromNext k (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β w)
       have hψ_eq : ψ = fun w ↦ wedgeApex k +
@@ -242,11 +244,11 @@ private theorem chart_analytic_factor_edge_or_spoke (i : EquilateralChartIdx M)
             Complex.exp ((φ₀ : ℂ) * Complex.I)) * vertBranchPower M v β w -
           Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) * wedgeApex k := by
         funext w; dsimp only [ψ]; rw [spokeRotFromNext_def]; ring
-      have hψ_an : AnalyticAt ℂ ψ x.1 := by
+      have hψ_an : AnalyticAt ℂ ψ x.val := by
         rw [hψ_eq]
         exact (analyticAt_const.add
           (analyticAt_const.mul (analyticAt_vertBranchPower M v β hslit))).sub analyticAt_const
-      have hψ_der : deriv ψ x.1 ≠ 0 := by
+      have hψ_der : deriv ψ x.val ≠ 0 := by
         have h1 := (hasDerivAt_vertBranchPower v β hslit).const_mul
           (Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) *
             Complex.exp ((φ₀ : ℂ) * Complex.I))
@@ -372,7 +374,7 @@ def equilateralChart (i : EquilateralChartIdx M) :
 `z.1`. -/
 @[simp] theorem equilateralChart_apply (i : EquilateralChartIdx M)
     (z : equilateralChartOpens M i) :
-    equilateralChart hconn hface i (equilateralChartEmbed hconn hface i z) = z.1 := by
+    equilateralChart hconn hface i (equilateralChartEmbed hconn hface i z) = z.val := by
   have _ : Nonempty (equilateralChartOpens M i) := nonempty_equilateralChartOpens hface i
   simp [equilateralChart, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
 

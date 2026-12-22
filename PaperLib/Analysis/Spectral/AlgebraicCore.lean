@@ -57,6 +57,11 @@ non-surjective quasinilpotent operator with nontrivial algebraic core.
   `ContinuousLinearMap.norm_volterraL2_pow_le`, `ContinuousLinearMap.isQuasinilpotent_volterraL2`,
   `ContinuousLinearMap.injective_volterraL2`, `ContinuousLinearMap.not_surjective_volterraL2`,
   `ContinuousLinearMap.nontrivial_algebraicCore_volterraL2`.
+
+## References
+
+* Phil Howlett, Brendan K Beare, *The natural components of an autoregressive time series on
+  Banach space*, arXiv:2609.17960 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +118,7 @@ theorem le_algebraicCore_of_map_eq {G : X →L[𝕜] X} {M : Submodule 𝕜 X}
     (hM : M.map G.toLinearMap = M) : M ≤ G.algebraicCore := by
   have hsurj : ∀ y : M, ∃ z : M, G z = y := by
     intro y
-    have hy : (y : X) ∈ M.map G.toLinearMap := hM.symm ▸ y.2
+    have hy : (y : X) ∈ M.map G.toLinearMap := hM.symm ▸ y.property
     obtain ⟨z, hz, hGz⟩ := Submodule.mem_map.mp hy
     exact ⟨⟨z, hz⟩, hGz⟩
   intro x hx
@@ -174,8 +179,9 @@ bijective. -/
 theorem bijective_restrict_algebraicCore_of_injOn {G : X →L[𝕜] X}
     (hG : Set.InjOn G G.algebraicCore) :
     Function.Bijective (G.restrict (fun _ hx ↦ G.mapsTo_algebraicCore hx)) := by
-  refine ⟨fun x y hxy ↦ Subtype.ext (hG x.2 y.2 (congrArg Subtype.val hxy)), fun y ↦ ?_⟩
-  have hy : (y : X) ∈ G.algebraicCore.map G.toLinearMap := G.map_algebraicCore.symm ▸ y.2
+  refine ⟨fun x y hxy ↦ Subtype.ext (hG x.property y.property
+      (congrArg Subtype.val hxy)), fun y ↦ ?_⟩
+  have hy : (y : X) ∈ G.algebraicCore.map G.toLinearMap := G.map_algebraicCore.symm ▸ y.property
   obtain ⟨x, hx, hGx⟩ := Submodule.mem_map.mp hy
   exact ⟨⟨x, hx⟩, Subtype.ext hGx⟩
 
@@ -218,7 +224,7 @@ theorem eq_algebraicCorePreimageIter_of_orbit {G : X →L[𝕜] X}
   induction n with
   | zero => exact hu0
   | succ n ih =>
-    refine hG (hu_mem (n + 1)) (algebraicCorePreimageIter G hG (n + 1) x).2 ?_
+    refine hG (hu_mem (n + 1)) (algebraicCorePreimageIter G hG (n + 1) x).property ?_
     rw [hu n, ih, apply_algebraicCorePreimageIter_succ]
 
 end AlgebraicCore

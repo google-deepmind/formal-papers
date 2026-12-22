@@ -318,8 +318,8 @@ theorem sum_Ra_Rb_nonCase3_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
     {S : Finset (Fin N × Fin N)}
     (hS : ∀ u ∈ S, ¬ (u.1 ∈ blockVerts E.T ∧ u.2 ∈ blockVerts E.T)) :
     ∑ u ∈ S,
-      Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-      Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2) ≤
+      Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+      Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2) ≤
       16 * Real.sqrt (C_B * C_M) * (N : ℝ) ^ ((1 : ℝ) / 2 - min ε 1 / 12) + 2 * C_M := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr E.hN
   have hCB : 0 < C_B := E.hC_B
@@ -339,13 +339,13 @@ theorem sum_Ra_Rb_nonCase3_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
     rw [heq]
     exact (E.hM₂_row i).trans_eq (by dsimp only [mNorm]; rw [div_pow, Real.sq_sqrt hCM.le])
   have hsub_M2 (a b : Fin N) :
-      ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2 ≤ mNorm ^ 2 := by
+      ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2 ≤ mNorm ^ 2 := by
     let f : Fin N → ℝ := fun x ↦ ‖E.M₂ x a‖ ^ 2
-    have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, f k.1 =
+    have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, f k.val =
         ∑ k ∈ Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b), f k := by
       rw [← Finset.sum_subtype (Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b))
         (fun _ ↦ by simp)]
-    calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2
+    calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2
         = ∑ k ∈ Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b), ‖E.M₂ k a‖ ^ 2 := h1
       _ ≤ ∑ k ∈ Finset.univ.erase a, ‖E.M₂ k a‖ ^ 2 :=
           Finset.sum_le_sum_of_subset_of_nonneg
@@ -353,58 +353,60 @@ theorem sum_Ra_Rb_nonCase3_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
             fun _ _ _ ↦ sq_nonneg _
       _ ≤ mNorm ^ 2 := hM2_col a
   have hsub_B (a b : Fin N) :
-      ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.1 a‖ ^ 2 ≤ (bNorm a) ^ 2 := by
+      ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.val a‖ ^ 2 ≤ (bNorm a) ^ 2 := by
     let f : Fin N → ℝ := fun x ↦ ‖E.B x a‖ ^ 2
-    have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, f k.1 =
+    have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, f k.val =
         ∑ k ∈ Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b), f k := by
       rw [← Finset.sum_subtype (Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b))
         (fun _ ↦ by simp)]
     rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
-    calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.1 a‖ ^ 2
+    calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.val a‖ ^ 2
         = ∑ k ∈ Finset.univ.filter (fun x : Fin N ↦ x ≠ a ∧ x ≠ b), ‖E.B k a‖ ^ 2 := h1
       _ ≤ ∑ k : Fin N, ‖E.B k a‖ ^ 2 :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ ↦ sq_nonneg _
   have hR_any (a b : Fin N) :
-      Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2) ≤
+      Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2) ≤
         2 * (bNorm a + mNorm) := by
-    have hsum : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2 ≤
+    have hsum : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2 ≤
         (2 * (bNorm a + mNorm)) ^ 2 := by
-      have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2 ≤
-          2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.1 a‖ ^ 2) +
-          2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2) := by
-        calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2
-            ≤ ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, (2 * ‖E.B k.1 a‖ ^ 2 + 2 * ‖E.M₂ k.1 a‖ ^ 2) := by
+      have h1 : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2 ≤
+          2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.val a‖ ^ 2) +
+          2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2) := by
+        calc ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2
+            ≤ ∑ k : {x : Fin N // x ≠ a ∧
+                x ≠ b}, (2 * ‖E.B k.val a‖ ^ 2 + 2 * ‖E.M₂ k.val a‖ ^ 2) := by
               refine Finset.sum_le_sum fun k _ ↦ ?_
-              have htri : ‖(E.B + E.M₂) k.1 a‖ ≤ ‖E.B k.1 a‖ + ‖E.M₂ k.1 a‖ := by
-                simpa [Matrix.add_apply] using norm_add_le (E.B k.1 a) (E.M₂ k.1 a)
-              nlinarith [norm_nonneg ((E.B + E.M₂) k.1 a),
-                sq_nonneg (‖E.B k.1 a‖ - ‖E.M₂ k.1 a‖)]
-          _ = 2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.1 a‖ ^ 2) +
-                2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2) := by
+              have htri : ‖(E.B + E.M₂) k.val a‖ ≤ ‖E.B k.val a‖ + ‖E.M₂ k.val a‖ := by
+                simpa [Matrix.add_apply] using norm_add_le (E.B k.val a) (E.M₂ k.val a)
+              nlinarith [norm_nonneg ((E.B + E.M₂) k.val a),
+                sq_nonneg (‖E.B k.val a‖ - ‖E.M₂ k.val a‖)]
+          _ = 2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.B k.val a‖ ^ 2) +
+                2 * (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2) := by
               rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
       nlinarith [hsub_B a b, hsub_M2 a b, hb_nn a, hm_nn]
-    calc Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2)
+    calc Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2)
         ≤ Real.sqrt ((2 * (bNorm a + mNorm)) ^ 2) := Real.sqrt_le_sqrt hsum
       _ = 2 * (bNorm a + mNorm) := Real.sqrt_sq (by linarith [hb_nn a, hm_nn])
   have hR_out (a b : Fin N) (ha : a ∉ blockVerts E.T) :
-      Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2) ≤ mNorm := by
-    have heq : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2 =
-        ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2 := by
+      Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2) ≤ mNorm := by
+    have heq : ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2 =
+        ∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2 := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [Matrix.add_apply, E.b_eq_zero_of_notMem_blockVerts_right ha, zero_add]
     rw [heq]
-    calc Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.1 a‖ ^ 2)
+    calc Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖E.M₂ k.val a‖ ^ 2)
         ≤ Real.sqrt (mNorm ^ 2) := Real.sqrt_le_sqrt (hsub_M2 a b)
       _ = mNorm := Real.sqrt_sq hm_nn
   have hR_swap (a b : Fin N) :
-      ∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2 =
-      ∑ l : {x : Fin N // x ≠ b ∧ x ≠ a}, ‖(E.B + E.M₂) l.1 b‖ ^ 2 := by
+      ∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2 =
+      ∑ l : {x : Fin N // x ≠ b ∧ x ≠ a}, ‖(E.B + E.M₂) l.val b‖ ^ 2 := by
     refine Fintype.sum_equiv
-      ⟨fun x ↦ ⟨x.1, x.2.2, x.2.1⟩, fun x ↦ ⟨x.1, x.2.2, x.2.1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x.val, x.property.2, x.property.1⟩, fun x ↦ ⟨x.val, x.property.2, x.property.1⟩,
+          fun _ ↦ rfl, fun _ ↦ rfl⟩
       _ _ fun _ ↦ rfl
   have hpt (u : Fin N × Fin N) (hu : u ∈ S) :
-      Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-      Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2) ≤
+      Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+      Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2) ≤
         2 * mNorm * (bNorm u.1 + bNorm u.2 + mNorm) := by
     rw [hR_swap u.1 u.2]
     by_cases ha : u.1 ∈ blockVerts E.T
@@ -490,8 +492,8 @@ theorem sum_Ra_Rb_nonCase3_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
       _ = 4 * Real.sqrt C_B * (N : ℝ) ^ ((1 : ℝ) / 2 - min ε 1 / 12) :=
           Real.sqrt_sq (by positivity)
   calc ∑ u ∈ S,
-        Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-        Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2)
+        Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+        Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2)
       ≤ ∑ u ∈ S, (2 * mNorm * (bNorm u.1 + bNorm u.2 + mNorm)) := Finset.sum_le_sum hpt
     _ ≤ ∑ u : Fin N × Fin N, (2 * mNorm * (bNorm u.1 + bNorm u.2 + mNorm)) :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun u _ _ ↦
@@ -933,8 +935,8 @@ theorem nonBlock_step_decoupled_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
         ∫ g, F g ∂(Measure.pi (Function.update (Function.update E.ν (a, b) μ₁) (b, a) μ₂))| ≤
       2 * (1 + L_bnd) * p_bad +
       K_M * (12 * edgeCutoffDerivMax *
-        (Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2) *
-         Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2) / η)) +
+        (Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2) *
+         Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2) / η)) +
       4096 * edgeCutoffDerivMax * β * (C_v * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) +
       (80000 * edgeCutoffDerivMax * β ^ 2 + 24 * edgeCutoffDerivMax * ‖E.M₂ a b‖) *
         ((2 * C_4 + C_v) / ((N : ℝ) * Real.sqrt N)) +
@@ -988,8 +990,8 @@ theorem nonBlock_step_decoupled_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     linarith
   have hlead_le := mul_le_mul_of_nonneg_right hm3_sum
     (show 0 ≤ 12 * edgeCutoffDerivMax *
-      (Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2) *
-       Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2) / η) by
+      (Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2) *
+       Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2) / η) by
       positivity)
   have hV_mul := mul_le_mul_of_nonneg_left hV_diff
     (by positivity : 0 ≤ 1024 * edgeCutoffDerivMax * β)
@@ -1096,8 +1098,8 @@ theorem sum_nonBlock_err_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
       else
         2 * (1 + L_bnd) * p_bad +
         K_M * (12 * edgeCutoffDerivMax *
-          (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-           Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2) / η)) +
+          (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+           Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2) / η)) +
         4096 * edgeCutoffDerivMax * β_of u * (C_v' * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) +
         (80000 * edgeCutoffDerivMax * (β_of u) ^ 2 + 24 * edgeCutoffDerivMax * ‖E.M₂ u.1 u.2‖) *
           ((2 * C_4' + C_v') / ((N : ℝ) * Real.sqrt N)) +
@@ -1221,8 +1223,8 @@ theorem sum_nonBlock_err_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
         (∑ _u ∈ U_12, (2 * (1 + L_bnd) * p_bad)) +
         K_M * (12 * edgeCutoffDerivMax / η) *
           (∑ u ∈ U_12,
-            Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-            Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2)) +
+            Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+            Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2)) +
         4096 * edgeCutoffDerivMax * (C_v' * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) *
           (∑ u ∈ U_12, β_of u) +
         80000 * edgeCutoffDerivMax * ((2 * C_4' + C_v') / ((N : ℝ) * Real.sqrt N)) *
@@ -1234,8 +1236,8 @@ theorem sum_nonBlock_err_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
           err u =
             (2 * (1 + L_bnd) * p_bad) +
             K_M * (12 * edgeCutoffDerivMax / η) *
-              (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.1 u.1‖ ^ 2) *
-               Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.1 u.2‖ ^ 2)) +
+              (Real.sqrt (∑ k : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) k.val u.1‖ ^ 2) *
+               Real.sqrt (∑ l : {x : Fin N // x ≠ u.1 ∧ x ≠ u.2}, ‖(E.B + E.M₂) l.val u.2‖ ^ 2)) +
             4096 * edgeCutoffDerivMax * (C_v' * (N : ℝ) ^ (-(5 : ℝ) / 3 - min ε 1 / 4)) * β_of u +
             80000 * edgeCutoffDerivMax * ((2 * C_4' + C_v') / ((N : ℝ) * Real.sqrt N)) *
               (β_of u) ^ 2 +

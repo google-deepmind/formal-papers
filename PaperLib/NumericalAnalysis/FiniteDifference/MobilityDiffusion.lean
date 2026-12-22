@@ -80,9 +80,14 @@ variational gradient-energy differences, skew-adjoint centered differences, and 
   `NumericalAnalysis.DiscreteVariational.half_sum_neumannGradSqAvg_sub`,
   `NumericalAnalysis.DiscreteVariational.discreteInner_neumannCenteredDiff_add_comm`,
   `NumericalAnalysis.DiscreteVariational.discreteInner_neumannCenteredDiff_eq_zero`.
+
+## References
+
+* Jizu Huang, Chao Yang, *Parallel energy stable phase field simulations of Ni-based alloys
+  system*, arXiv:2209.08001 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix
 
@@ -94,7 +99,7 @@ section DiscreteInner
 
 /-- Discrete mesh-weighted $L^2$ inner product $\langle u, v \rangle_{\Delta x} =
 \sum_{i \in \iota} u_i v_i \Delta x$ on an arbitrary finite grid `ι`. -/
-def discreteInner {ι : Type*} [Fintype ι] (dx : ℝ) (u v : ι → ℝ) : ℝ :=
+@[expose] def discreteInner {ι : Type*} [Fintype ι] (dx : ℝ) (u v : ι → ℝ) : ℝ :=
   ∑ i : ι, u i * v i * dx
 
 /-- Definitional unfolding of `discreteInner`. -/
@@ -184,7 +189,7 @@ theorem discreteInner_self_nonneg {ι : Type*} [Fintype ι] {dx : ℝ} (hdx : 0 
 
 /-- Squared discrete $h$-weighted $L^2$ norm $\|u\|_{\Delta x}^2 =
 \langle u, u \rangle_{\Delta x} = \sum_{i \in \iota} u_i^2 \Delta x$. -/
-def discreteNormSq {ι : Type*} [Fintype ι] (dx : ℝ) (u : ι → ℝ) : ℝ :=
+@[expose] def discreteNormSq {ι : Type*} [Fintype ι] (dx : ℝ) (u : ι → ℝ) : ℝ :=
   discreteInner dx u u
 
 /-- Definitional unfolding of `discreteNormSq`. -/
@@ -305,7 +310,8 @@ private lemma posSemidef_abs_discreteInner_mulVec_le {ι : Type*} [Fintype ι]
 section PeriodicMobilityDiffusion
 
 /-- Periodic forward finite-difference quotient `(φ (i + 1) - φ i) / dx` on `ZMod N`. -/
-noncomputable def periodicForwardDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) : ℝ :=
+@[expose] noncomputable def periodicForwardDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) :
+    ℝ :=
   (φ (i + 1) - φ i) / dx
 
 /-- Definitional unfolding of `periodicForwardDiff`. -/
@@ -327,7 +333,8 @@ theorem periodicForwardDiff_eq_periodicDiffMatrix_mulVec_div {N : ℕ} [NeZero N
   rw [periodicForwardDiff_apply, Matrix.periodicDiffMatrix_mulVec]
 
 /-- Periodic backward finite-difference quotient `(φ i - φ (i - 1)) / dx` on `ZMod N`. -/
-noncomputable def periodicBackwardDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) : ℝ :=
+@[expose] noncomputable def periodicBackwardDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) :
+    ℝ :=
   (φ i - φ (i - 1)) / dx
 
 /-- Definitional unfolding of `periodicBackwardDiff`. -/
@@ -350,7 +357,8 @@ theorem periodicBackwardDiff_eq_periodicForwardDiff_sub {N : ℕ} (dx : ℝ) (φ
 
 /-- Periodic centered finite-difference quotient `(φ (i + 1) - φ (i - 1)) / (2 * dx)` on
 `ZMod N`. -/
-noncomputable def periodicCenteredDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) : ℝ :=
+@[expose] noncomputable def periodicCenteredDiff {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) :
+    ℝ :=
   (φ (i + 1) - φ (i - 1)) / (2 * dx)
 
 /-- Definitional unfolding of `periodicCenteredDiff`. -/
@@ -373,7 +381,7 @@ theorem periodicCenteredDiff_eq_avg {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (
 
 /-- Periodic nodal squared-gradient average
 `(periodicForwardDiff dx φ i ^ 2 + periodicBackwardDiff dx φ i ^ 2) / 2` on `ZMod N`. -/
-noncomputable def periodicGradSqAvg {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) : ℝ :=
+@[expose] noncomputable def periodicGradSqAvg {N : ℕ} (dx : ℝ) (φ : ZMod N → ℝ) (i : ZMod N) : ℝ :=
   (periodicForwardDiff dx φ i ^ 2 + periodicBackwardDiff dx φ i ^ 2) / 2
 
 /-- Definitional unfolding of `periodicGradSqAvg`. -/
@@ -405,7 +413,7 @@ theorem sum_periodicGradSqAvg_mul_eq (N : ℕ) [NeZero N] (dx : ℝ) (φ : ZMod 
 
 /-- Variable-mobility 1D periodic diffusion operator on `ZMod N`:
 $L_{\mathrm{per}}(M) = (\Delta x^2)^{-1} D_N^\top \mathrm{diag}(M) D_N$. -/
-noncomputable def periodicMobilityDiffOp (N : ℕ) [NeZero N] (dx : ℝ) (M : ZMod N → ℝ) :
+@[expose] noncomputable def periodicMobilityDiffOp (N : ℕ) [NeZero N] (dx : ℝ) (M : ZMod N → ℝ) :
     Matrix (ZMod N) (ZMod N) ℝ :=
   (dx ^ 2)⁻¹ • ((Matrix.periodicDiffMatrix N)ᵀ * Matrix.diagonal M * Matrix.periodicDiffMatrix N)
 
@@ -687,18 +695,19 @@ end PeriodicMobilityDiffusion
 section NeumannMobilityDiffusion
 
 /-- Neumann forward face difference quotient `(φ (i + 1) - φ i) / dx` on `Fin (N - 1)`. -/
-noncomputable def neumannForwardDiff {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) (i : Fin (N - 1)) : ℝ :=
-  (φ ⟨i.1 + 1, by omega⟩ - φ ⟨i.1, by omega⟩) / dx
+@[expose] noncomputable def neumannForwardDiff {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ)
+    (i : Fin (N - 1)) : ℝ :=
+  (φ ⟨i.val + 1, by omega⟩ - φ ⟨i.val, by omega⟩) / dx
 
 /-- Definitional unfolding of `neumannForwardDiff`. -/
 theorem neumannForwardDiff_def {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) :
-    neumannForwardDiff dx φ = fun i ↦ (φ ⟨i.1 + 1, by omega⟩ - φ ⟨i.1, by omega⟩) / dx :=
+    neumannForwardDiff dx φ = fun i ↦ (φ ⟨i.val + 1, by omega⟩ - φ ⟨i.val, by omega⟩) / dx :=
   rfl
 
 /-- Component formula for `neumannForwardDiff`. -/
 @[simp, grind =]
 theorem neumannForwardDiff_apply {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) (i : Fin (N - 1)) :
-    neumannForwardDiff dx φ i = (φ ⟨i.1 + 1, by omega⟩ - φ ⟨i.1, by omega⟩) / dx :=
+    neumannForwardDiff dx φ i = (φ ⟨i.val + 1, by omega⟩ - φ ⟨i.val, by omega⟩) / dx :=
   rfl
 
 /-- Relation between `neumannForwardDiff` and `Matrix.neumannDiffMatrix`:
@@ -710,27 +719,27 @@ theorem neumannForwardDiff_eq_neumannDiffMatrix_mulVec_div {N : ℕ} (dx : ℝ) 
 
 /-- Neumann nodal squared-gradient average on `Fin N` using homogeneous Neumann ghost reflection
 ($D_x^- \varphi_0 = 0$ and $D_x^+ \varphi_{N - 1} = 0$). -/
-noncomputable def neumannGradSqAvg {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) (i : Fin N) : ℝ :=
-  ((if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) ^ 2 +
-    (if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0) ^ 2) / 2
+@[expose] noncomputable def neumannGradSqAvg {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) (i : Fin N) : ℝ :=
+  ((if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) ^ 2 +
+    (if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ else 0) ^ 2) / 2
 
 /-- Definitional unfolding of `neumannGradSqAvg`. -/
 theorem neumannGradSqAvg_def {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) :
     neumannGradSqAvg dx φ = fun i ↦
-      ((if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) ^ 2 +
-        (if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0) ^ 2) / 2 :=
+      ((if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) ^ 2 +
+        (if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ else 0) ^ 2) / 2 :=
   rfl
 
 /-- Component formula for `neumannGradSqAvg`. -/
 @[simp, grind =]
 theorem neumannGradSqAvg_apply {N : ℕ} (dx : ℝ) (φ : Fin N → ℝ) (i : Fin N) :
     neumannGradSqAvg dx φ i =
-      ((if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) ^ 2 +
-        (if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0) ^ 2) / 2 :=
+      ((if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) ^ 2 +
+        (if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ else 0) ^ 2) / 2 :=
   rfl
 
 private lemma sum_fin_right_shift {N : ℕ} (f : Fin (N - 1) → ℝ) :
-    ∑ i : Fin N, (if _hR : i.1 + 1 < N then f ⟨i.1, by omega⟩ else 0) =
+    ∑ i : Fin N, (if _hR : i.val + 1 < N then f ⟨i.val, by omega⟩ else 0) =
       ∑ k : Fin (N - 1), f k := by
   cases N with
   | zero => simp
@@ -745,7 +754,7 @@ private lemma sum_fin_right_shift {N : ℕ} (f : Fin (N - 1) → ℝ) :
       · exact absurd (Nat.succ_lt_succ k.isLt) hklt
 
 private lemma sum_fin_left_shift {N : ℕ} (f : Fin (N - 1) → ℝ) :
-    ∑ i : Fin N, (if _hL : 0 < i.1 then f ⟨i.1 - 1, by omega⟩ else 0) =
+    ∑ i : Fin N, (if _hL : 0 < i.val then f ⟨i.val - 1, by omega⟩ else 0) =
       ∑ k : Fin (N - 1), f k := by
   cases N with
   | zero => simp
@@ -757,7 +766,7 @@ private lemma sum_fin_left_shift {N : ℕ} (f : Fin (N - 1) → ℝ) :
       refine Finset.sum_congr rfl fun k _hk ↦ ?_
       split_ifs with hkpos
       · congr 1
-      · exact absurd (Nat.succ_pos k.1) hkpos
+      · exact absurd (Nat.succ_pos k.val) hkpos
 
 /-- Exact face-energy identity for `neumannGradSqAvg`:
 $\sum_{i=0}^{N-1} \mathrm{neumannGradSqAvg}(\varphi)_i \Delta x =
@@ -767,21 +776,21 @@ theorem sum_neumannGradSqAvg_mul_eq (N : ℕ) (dx : ℝ) (φ : Fin N → ℝ) :
       ∑ i : Fin (N - 1), neumannForwardDiff dx φ i ^ 2 * dx := by
   have h1 :
       ∑ i : Fin N,
-          (if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) ^ 2 * dx =
+          (if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) ^ 2 * dx =
         ∑ k : Fin (N - 1), neumannForwardDiff dx φ k ^ 2 * dx := by
     have hpt : ∀ i : Fin N,
-        (if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) ^ 2 * dx =
-          if _hR : i.1 + 1 < N then neumannForwardDiff dx φ ⟨i.1, by omega⟩ ^ 2 * dx else 0 :=
+        (if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) ^ 2 * dx =
+          if _hR : i.val + 1 < N then neumannForwardDiff dx φ ⟨i.val, by omega⟩ ^ 2 * dx else 0 :=
       fun i ↦ by split_ifs <;> ring
     simp_rw [hpt]
     exact sum_fin_right_shift (fun k ↦ neumannForwardDiff dx φ k ^ 2 * dx)
   have h2 :
       ∑ i : Fin N,
-          (if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0) ^ 2 * dx =
+          (if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ else 0) ^ 2 * dx =
         ∑ k : Fin (N - 1), neumannForwardDiff dx φ k ^ 2 * dx := by
     have hpt : ∀ i : Fin N,
-        (if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0) ^ 2 * dx =
-          if _hL : 0 < i.1 then neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ ^ 2 * dx else 0 :=
+        (if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ else 0) ^ 2 * dx =
+          if _hL : 0 < i.val then neumannForwardDiff dx φ ⟨i.val - 1, by omega⟩ ^ 2 * dx else 0 :=
       fun i ↦ by split_ifs <;> ring
     simp_rw [hpt]
     exact sum_fin_left_shift (fun k ↦ neumannForwardDiff dx φ k ^ 2 * dx)
@@ -791,7 +800,7 @@ theorem sum_neumannGradSqAvg_mul_eq (N : ℕ) (dx : ℝ) (φ : Fin N → ℝ) :
 
 /-- Variable-mobility 1D Neumann diffusion operator on `Fin N`:
 $L_{\mathrm{Neu}}(M) = (\Delta x^2)^{-1} D_N^\top \mathrm{diag}(M) D_N$. -/
-noncomputable def neumannMobilityDiffOp (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → ℝ) :
+@[expose] noncomputable def neumannMobilityDiffOp (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → ℝ) :
     Matrix (Fin N) (Fin N) ℝ :=
   (dx ^ 2)⁻¹ • ((Matrix.neumannDiffMatrix N)ᵀ * Matrix.diagonal M * Matrix.neumannDiffMatrix N)
 
@@ -805,11 +814,11 @@ theorem neumannMobilityDiffOp_def (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → ℝ)
 private lemma neumannDiffMatrix_transpose_mulVec_aux (N : ℕ) (w : Fin (N - 1) → ℝ)
     (i : Fin N) :
     ((Matrix.neumannDiffMatrix N)ᵀ *ᵥ w) i =
-      (if _h1 : 0 < i.1 then w ⟨i.1 - 1, by omega⟩ else 0) -
-        (if _h2 : i.1 + 1 < N then w ⟨i.1, by omega⟩ else 0) := by
+      (if _h1 : 0 < i.val then w ⟨i.val - 1, by omega⟩ else 0) -
+        (if _h2 : i.val + 1 < N then w ⟨i.val, by omega⟩ else 0) := by
   have hpt : ∀ r : Fin (N - 1),
       Matrix.neumannDiffMatrix N r i * w r =
-        (if i.1 = r.1 + 1 then w r else 0) - (if i.1 = r.1 then w r else 0) := fun r ↦ by
+        (if i.val = r.val + 1 then w r else 0) - (if i.val = r.val then w r else 0) := fun r ↦ by
     simp only [Matrix.neumannDiffMatrix_apply]
     split_ifs <;> try omega
     all_goals ring
@@ -818,13 +827,13 @@ private lemma neumannDiffMatrix_transpose_mulVec_aux (N : ℕ) (w : Fin (N - 1) 
   congr 1
   · split_ifs with h1
     · have heq : ∀ r : Fin (N - 1),
-          (if i.1 = r.1 + 1 then w r else 0) = if r = ⟨i.1 - 1, by omega⟩ then w r else 0 :=
+          (if i.val = r.val + 1 then w r else 0) = if r = ⟨i.val - 1, by omega⟩ then w r else 0 :=
         fun r ↦ by simp only [Fin.ext_iff]; split_ifs <;> first | rfl | omega
       simp_rw [heq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · exact Finset.sum_eq_zero fun r _hr ↦ by split_ifs <;> [omega; rfl]
   · split_ifs with h2
     · have heq : ∀ r : Fin (N - 1),
-          (if i.1 = r.1 then w r else 0) = if r = ⟨i.1, by omega⟩ then w r else 0 :=
+          (if i.val = r.val then w r else 0) = if r = ⟨i.val, by omega⟩ then w r else 0 :=
         fun r ↦ by simp only [Fin.ext_iff]; split_ifs <;> first | rfl | omega
       simp_rw [heq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     · exact Finset.sum_eq_zero fun r _hr ↦ by split_ifs <;> [omega; rfl]
@@ -834,10 +843,11 @@ private lemma neumannDiffMatrix_transpose_mulVec_aux (N : ℕ) (w : Fin (N - 1) 
 theorem neumannMobilityDiffOp_mulVec (N : ℕ) {dx : ℝ} (hdx : dx ≠ 0)
     (M : Fin (N - 1) → ℝ) (φ : Fin N → ℝ) (i : Fin N) :
     (neumannMobilityDiffOp N dx M *ᵥ φ) i =
-      -((if _hR : i.1 + 1 < N then
-          M ⟨i.1, by omega⟩ * neumannForwardDiff dx φ ⟨i.1, by omega⟩ else 0) -
-        (if _hL : 0 < i.1 then
-          M ⟨i.1 - 1, by omega⟩ * neumannForwardDiff dx φ ⟨i.1 - 1, by omega⟩ else 0)) / dx := by
+      -((if _hR : i.val + 1 < N then
+          M ⟨i.val, by omega⟩ * neumannForwardDiff dx φ ⟨i.val, by omega⟩ else 0) -
+        (if _hL : 0 < i.val then
+          M ⟨i.val - 1, by omega⟩ * neumannForwardDiff dx φ ⟨i.val -
+              1, by omega⟩ else 0)) / dx := by
   rw [neumannMobilityDiffOp_def, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul,
     Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     neumannDiffMatrix_transpose_mulVec_aux]
@@ -850,10 +860,10 @@ theorem neumannMobilityDiffOp_apply (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → �
     neumannMobilityDiffOp N dx M i j =
       (dx ^ 2)⁻¹ *
         (if i = j then
-          (if _hR : i.1 + 1 < N then M ⟨i.1, by omega⟩ else 0) +
-            (if _hL : 0 < i.1 then M ⟨i.1 - 1, by omega⟩ else 0)
-        else if _h1 : i.1 + 1 = j.1 then -M ⟨i.1, by omega⟩
-        else if _h2 : j.1 + 1 = i.1 then -M ⟨j.1, by omega⟩
+          (if _hR : i.val + 1 < N then M ⟨i.val, by omega⟩ else 0) +
+            (if _hL : 0 < i.val then M ⟨i.val - 1, by omega⟩ else 0)
+        else if _h1 : i.val + 1 = j.val then -M ⟨i.val, by omega⟩
+        else if _h2 : j.val + 1 = i.val then -M ⟨j.val, by omega⟩
         else 0) := by
   rw [neumannMobilityDiffOp_def, Matrix.smul_apply, smul_eq_mul]
   congr 1
@@ -870,14 +880,14 @@ theorem neumannMobilityDiffOp_apply (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → �
     rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
     have hsplit : ∀ r : Fin (N - 1),
         M r * Matrix.neumannDiffMatrix N r i * Matrix.neumannDiffMatrix N r i =
-          (if r.1 = i.1 then M r else 0) + (if r.1 + 1 = i.1 then M r else 0) := fun r ↦ by
+          (if r.val = i.val then M r else 0) + (if r.val + 1 = i.val then M r else 0) := fun r ↦ by
       rw [Matrix.neumannDiffMatrix_apply]
       split_ifs <;> try omega
       all_goals ring
     simp_rw [hsplit, Finset.sum_add_distrib]
     congr 1
     · split_ifs with hR
-      · rw [Finset.sum_eq_single ⟨i.1, by omega⟩]
+      · rw [Finset.sum_eq_single ⟨i.val, by omega⟩]
         · simp
         · intro r _hr hne
           exact ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext heq) hne
@@ -885,34 +895,34 @@ theorem neumannMobilityDiffOp_apply (N : ℕ) (dx : ℝ) (M : Fin (N - 1) → �
           exact absurd (Finset.mem_univ _) hmem
       · exact Finset.sum_eq_zero fun r _hr ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (by omega) hR
     · split_ifs with hL
-      · rw [Finset.sum_eq_single ⟨i.1 - 1, by omega⟩]
-        · simp [show i.1 - 1 + 1 = i.1 by omega]
+      · rw [Finset.sum_eq_single ⟨i.val - 1, by omega⟩]
+        · simp [show i.val - 1 + 1 = i.val by omega]
         · intro r _hr hne
           exact ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext (by dsimp; omega)) hne
         · intro hmem
           exact absurd (Finset.mem_univ _) hmem
       · exact Finset.sum_eq_zero fun r _hr ↦ ite_eq_right_iff.mpr fun heq ↦ absurd (by omega) hL
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hij]
-    have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     split_ifs with h1 h2
-    · rw [Finset.sum_eq_single ⟨i.1, by omega⟩]
+    · rw [Finset.sum_eq_single ⟨i.val, by omega⟩]
       · simp only [Matrix.neumannDiffMatrix_apply]
         split_ifs <;> try omega
         ring
       · intro r _hr hne
         simp only [Matrix.neumannDiffMatrix_apply]
-        have hne' : r.1 ≠ i.1 := fun h ↦ hne (Fin.ext h)
+        have hne' : r.val ≠ i.val := fun h ↦ hne (Fin.ext h)
         split_ifs <;> try omega
         all_goals ring
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
-    · rw [Finset.sum_eq_single ⟨j.1, by omega⟩]
+    · rw [Finset.sum_eq_single ⟨j.val, by omega⟩]
       · simp only [Matrix.neumannDiffMatrix_apply]
         split_ifs <;> try omega
         ring
       · intro r _hr hne
         simp only [Matrix.neumannDiffMatrix_apply]
-        have hne' : r.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+        have hne' : r.val ≠ j.val := fun h ↦ hne (Fin.ext h)
         split_ifs <;> try omega
         all_goals ring
       · intro hmem
@@ -1019,8 +1029,8 @@ theorem discreteInner_neumannMobilityDiffOp_self_le (N : ℕ) {dx : ℝ} (hdx : 
       (4 * M_max / dx ^ 2) * discreteInner dx φ (neumannMobilityDiffOp N dx M *ᵥ φ) := by
   have hdx_ne : dx ≠ 0 := hdx.ne'
   let g : Fin (N - 1) → ℝ := fun r ↦ M r * neumannForwardDiff dx φ r
-  let gL : Fin N → ℝ := fun i ↦ if _hL : 0 < i.1 then g ⟨i.1 - 1, by omega⟩ else 0
-  let gR : Fin N → ℝ := fun i ↦ if _hR : i.1 + 1 < N then g ⟨i.1, by omega⟩ else 0
+  let gL : Fin N → ℝ := fun i ↦ if _hL : 0 < i.val then g ⟨i.val - 1, by omega⟩ else 0
+  let gR : Fin N → ℝ := fun i ↦ if _hR : i.val + 1 < N then g ⟨i.val, by omega⟩ else 0
   have hmul : ∀ i : Fin N, (neumannMobilityDiffOp N dx M *ᵥ φ) i = (gL i - gR i) / dx :=
     fun i ↦ by
       rw [neumannMobilityDiffOp_mulVec N hdx_ne]
@@ -1030,13 +1040,13 @@ theorem discreteInner_neumannMobilityDiffOp_self_le (N : ℕ) {dx : ℝ} (hdx : 
     nlinarith [sq_nonneg (gL i + gR i)]
   have hsumL : ∑ i : Fin N, gL i ^ 2 * dx = ∑ r : Fin (N - 1), g r ^ 2 * dx := by
     have hptL : ∀ i : Fin N,
-        gL i ^ 2 * dx = if _hL : 0 < i.1 then g ⟨i.1 - 1, by omega⟩ ^ 2 * dx else 0 :=
+        gL i ^ 2 * dx = if _hL : 0 < i.val then g ⟨i.val - 1, by omega⟩ ^ 2 * dx else 0 :=
       fun i ↦ by dsimp [gL]; split_ifs <;> ring
     simp_rw [hptL]
     exact sum_fin_left_shift (fun r ↦ g r ^ 2 * dx)
   have hsumR : ∑ i : Fin N, gR i ^ 2 * dx = ∑ r : Fin (N - 1), g r ^ 2 * dx := by
     have hptR : ∀ i : Fin N,
-        gR i ^ 2 * dx = if _hR : i.1 + 1 < N then g ⟨i.1, by omega⟩ ^ 2 * dx else 0 :=
+        gR i ^ 2 * dx = if _hR : i.val + 1 < N then g ⟨i.val, by omega⟩ ^ 2 * dx else 0 :=
       fun i ↦ by dsimp [gR]; split_ifs <;> ring
     simp_rw [hptR]
     exact sum_fin_right_shift (fun r ↦ g r ^ 2 * dx)
@@ -1119,44 +1129,46 @@ theorem half_sum_neumannGradSqAvg_sub (N : ℕ) {dx : ℝ} (hdx : dx ≠ 0)
 
 /-- Neumann centered difference with **even** boundary ghost reflection
 ($u_{-1} = u_0$ and $u_N = u_{N-1}$). -/
-noncomputable def neumannCenteredDiffEven {N : ℕ} (dx : ℝ) (u : Fin N → ℝ) (i : Fin N) : ℝ :=
-  ((if hR : i.1 + 1 < N then u ⟨i.1 + 1, hR⟩ else u i) -
-    (if _hL : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else u i)) / (2 * dx)
+@[expose] noncomputable def neumannCenteredDiffEven {N : ℕ} (dx : ℝ) (u : Fin N → ℝ)
+    (i : Fin N) : ℝ :=
+  ((if hR : i.val + 1 < N then u ⟨i.val + 1, hR⟩ else u i) -
+    (if _hL : 0 < i.val then u ⟨i.val - 1, by omega⟩ else u i)) / (2 * dx)
 
 /-- Definitional unfolding of `neumannCenteredDiffEven`. -/
 theorem neumannCenteredDiffEven_def {N : ℕ} (dx : ℝ) (u : Fin N → ℝ) :
     neumannCenteredDiffEven dx u = fun i ↦
-      ((if hR : i.1 + 1 < N then u ⟨i.1 + 1, hR⟩ else u i) -
-        (if _hL : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else u i)) / (2 * dx) :=
+      ((if hR : i.val + 1 < N then u ⟨i.val + 1, hR⟩ else u i) -
+        (if _hL : 0 < i.val then u ⟨i.val - 1, by omega⟩ else u i)) / (2 * dx) :=
   rfl
 
 /-- Component formula for `neumannCenteredDiffEven`. -/
 @[simp, grind =]
 theorem neumannCenteredDiffEven_apply {N : ℕ} (dx : ℝ) (u : Fin N → ℝ) (i : Fin N) :
     neumannCenteredDiffEven dx u i =
-      ((if hR : i.1 + 1 < N then u ⟨i.1 + 1, hR⟩ else u i) -
-        (if _hL : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else u i)) / (2 * dx) :=
+      ((if hR : i.val + 1 < N then u ⟨i.val + 1, hR⟩ else u i) -
+        (if _hL : 0 < i.val then u ⟨i.val - 1, by omega⟩ else u i)) / (2 * dx) :=
   rfl
 
 /-- Neumann centered difference with **odd** boundary ghost reflection
 ($\sigma_{-1} = -\sigma_0$ and $\sigma_N = -\sigma_{N-1}$). -/
-noncomputable def neumannCenteredDiffOdd {N : ℕ} (dx : ℝ) (σ : Fin N → ℝ) (i : Fin N) : ℝ :=
-  ((if hR : i.1 + 1 < N then σ ⟨i.1 + 1, hR⟩ else -σ i) -
-    (if _hL : 0 < i.1 then σ ⟨i.1 - 1, by omega⟩ else -σ i)) / (2 * dx)
+@[expose] noncomputable def neumannCenteredDiffOdd {N : ℕ} (dx : ℝ) (σ : Fin N → ℝ)
+    (i : Fin N) : ℝ :=
+  ((if hR : i.val + 1 < N then σ ⟨i.val + 1, hR⟩ else -σ i) -
+    (if _hL : 0 < i.val then σ ⟨i.val - 1, by omega⟩ else -σ i)) / (2 * dx)
 
 /-- Definitional unfolding of `neumannCenteredDiffOdd`. -/
 theorem neumannCenteredDiffOdd_def {N : ℕ} (dx : ℝ) (σ : Fin N → ℝ) :
     neumannCenteredDiffOdd dx σ = fun i ↦
-      ((if hR : i.1 + 1 < N then σ ⟨i.1 + 1, hR⟩ else -σ i) -
-        (if _hL : 0 < i.1 then σ ⟨i.1 - 1, by omega⟩ else -σ i)) / (2 * dx) :=
+      ((if hR : i.val + 1 < N then σ ⟨i.val + 1, hR⟩ else -σ i) -
+        (if _hL : 0 < i.val then σ ⟨i.val - 1, by omega⟩ else -σ i)) / (2 * dx) :=
   rfl
 
 /-- Component formula for `neumannCenteredDiffOdd`. -/
 @[simp, grind =]
 theorem neumannCenteredDiffOdd_apply {N : ℕ} (dx : ℝ) (σ : Fin N → ℝ) (i : Fin N) :
     neumannCenteredDiffOdd dx σ i =
-      ((if hR : i.1 + 1 < N then σ ⟨i.1 + 1, hR⟩ else -σ i) -
-        (if _hL : 0 < i.1 then σ ⟨i.1 - 1, by omega⟩ else -σ i)) / (2 * dx) :=
+      ((if hR : i.val + 1 < N then σ ⟨i.val + 1, hR⟩ else -σ i) -
+        (if _hL : 0 < i.val then σ ⟨i.val - 1, by omega⟩ else -σ i)) / (2 * dx) :=
   rfl
 
 /-- Dual skew-adjointness of `neumannCenteredDiffEven` and `neumannCenteredDiffOdd`:
@@ -1170,18 +1182,18 @@ theorem discreteInner_neumannCenteredDiff_add_comm (N : ℕ) (dx : ℝ) (u σ : 
   | succ n =>
     simp only [discreteInner_apply, neumannCenteredDiffEven_apply, neumannCenteredDiffOdd_apply]
     let c : ℝ := dx / (2 * dx)
-    let uR : Fin (n + 1) → ℝ := fun i ↦ if hR : i.1 + 1 < n + 1 then u ⟨i.1 + 1, hR⟩ else u i
-    let uL : Fin (n + 1) → ℝ := fun i ↦ if _hL : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else u i
-    let sR : Fin (n + 1) → ℝ := fun i ↦ if hR : i.1 + 1 < n + 1 then σ ⟨i.1 + 1, hR⟩ else -σ i
-    let sL : Fin (n + 1) → ℝ := fun i ↦ if _hL : 0 < i.1 then σ ⟨i.1 - 1, by omega⟩ else -σ i
+    let uR : Fin (n + 1) → ℝ := fun i ↦ if hR : i.val + 1 < n + 1 then u ⟨i.val + 1, hR⟩ else u i
+    let uL : Fin (n + 1) → ℝ := fun i ↦ if _hL : 0 < i.val then u ⟨i.val - 1, by omega⟩ else u i
+    let sR : Fin (n + 1) → ℝ := fun i ↦ if hR : i.val + 1 < n + 1 then σ ⟨i.val + 1, hR⟩ else -σ i
+    let sL : Fin (n + 1) → ℝ := fun i ↦ if _hL : 0 < i.val then σ ⟨i.val - 1, by omega⟩ else -σ i
     have h1 : ∀ i : Fin (n + 1),
-        ((if hR : i.1 + 1 < n + 1 then u ⟨i.1 + 1, hR⟩ else u i) -
-          (if _hL : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else u i)) / (2 * dx) * σ i * dx =
+        ((if hR : i.val + 1 < n + 1 then u ⟨i.val + 1, hR⟩ else u i) -
+          (if _hL : 0 < i.val then u ⟨i.val - 1, by omega⟩ else u i)) / (2 * dx) * σ i * dx =
           c * (uR i * σ i - uL i * σ i) := fun i ↦ by
       dsimp [c, uR, uL]; ring
     have h2 : ∀ i : Fin (n + 1),
-        u i * (((if hR : i.1 + 1 < n + 1 then σ ⟨i.1 + 1, hR⟩ else -σ i) -
-          (if _hL : 0 < i.1 then σ ⟨i.1 - 1, by omega⟩ else -σ i)) / (2 * dx)) * dx =
+        u i * (((if hR : i.val + 1 < n + 1 then σ ⟨i.val + 1, hR⟩ else -σ i) -
+          (if _hL : 0 < i.val then σ ⟨i.val - 1, by omega⟩ else -σ i)) / (2 * dx)) * dx =
           c * (u i * sR i - u i * sL i) := fun i ↦ by
       dsimp [c, sR, sL]; ring
     simp_rw [h1, h2, ← Finset.mul_sum, Finset.sum_sub_distrib]
@@ -1193,7 +1205,7 @@ theorem discreteInner_neumannCenteredDiff_add_comm (N : ℕ) (dx : ℝ) (u σ : 
       · refine Finset.sum_congr rfl fun k _hk ↦ ?_
         dsimp [uR]
         split_ifs with hlt
-        · have hidx : (⟨k.1 + 1, hlt⟩ : Fin (n + 1)) = k.succ :=
+        · have hidx : (⟨k.val + 1, hlt⟩ : Fin (n + 1)) = k.succ :=
             Fin.ext (by simp [Fin.val_succ])
           rw [hidx]
         · exact absurd (Nat.succ_lt_succ k.isLt) hlt
@@ -1221,7 +1233,7 @@ theorem discreteInner_neumannCenteredDiff_add_comm (N : ℕ) (dx : ℝ) (u σ : 
       · refine Finset.sum_congr rfl fun k _hk ↦ ?_
         dsimp [sR]
         split_ifs with hlt
-        · have hidx : (⟨k.1 + 1, hlt⟩ : Fin (n + 1)) = k.succ :=
+        · have hidx : (⟨k.val + 1, hlt⟩ : Fin (n + 1)) = k.succ :=
             Fin.ext (by simp [Fin.val_succ])
           rw [hidx]
         · exact absurd (Nat.succ_lt_succ k.isLt) hlt
@@ -1250,7 +1262,7 @@ section Witnesses
 /-- Non-vacuity and sharpness witness on `ZMod 3` with step `dx = 1 / 2` and nonconstant positive
 mobility `M i = i.val + 1`: exact summation by parts holds with `LHS = RHS = 62`, whereas a
 spurious $1/2$ factor yields `LHS = 2 * ((1 / 2) * RHS) ≠ (1 / 2) * RHS`. -/
-theorem periodicMobilityDiffOp_three_sbp_witness :
+private theorem periodicMobilityDiffOp_three_sbp_witness :
     let dx : ℝ := 1 / 2
     let M : ZMod 3 → ℝ := fun i ↦ (i.val : ℝ) + 1
     let φ : ZMod 3 → ℝ := fun i ↦ (i.val : ℝ)
@@ -1284,7 +1296,7 @@ theorem periodicMobilityDiffOp_three_sbp_witness :
 /-- Non-vacuity and sharpness witness on `Fin 3` with step `dx = 1 / 2` and nonconstant positive
 mobility `M = ![1, 3]`: exact Neumann summation by parts holds with `LHS = RHS = 22`, whereas a
 spurious $1/2$ factor yields `LHS = 2 * ((1 / 2) * RHS) ≠ (1 / 2) * RHS`. -/
-theorem neumannMobilityDiffOp_three_sbp_witness :
+private theorem neumannMobilityDiffOp_three_sbp_witness :
     let dx : ℝ := 1 / 2
     let M : Fin 2 → ℝ := ![1, 3]
     let φ : Fin 3 → ℝ := ![0, 1, 3]
@@ -1334,7 +1346,7 @@ theorem neumannMobilityDiffOp_three_not_posDef :
 
 /-- Explicit `ZMod 3` witness for `discreteInner_periodicGradSqAvg_sub` and
 `half_sum_periodicGradSqAvg_sub` (`LHS = 2`, `discreteInner = 1`). -/
-theorem discreteInner_periodicGradSqAvg_sub_witness :
+private theorem discreteInner_periodicGradSqAvg_sub_witness :
     let φ₁ : ZMod 3 → ℝ := fun i ↦ if i = 0 then 1 else 0
     let φ₀ : ZMod 3 → ℝ := 0
     (∑ i : ZMod 3, (periodicGradSqAvg 1 φ₁ i - periodicGradSqAvg 1 φ₀ i) * 1 = 2) ∧
@@ -1366,7 +1378,7 @@ theorem discreteInner_periodicGradSqAvg_sub_witness :
 
 /-- Explicit `Fin 3` witness for `discreteInner_neumannGradSqAvg_sub` and
 `half_sum_neumannGradSqAvg_sub` (`LHS = 1`, `discreteInner = 1 / 2`). -/
-theorem discreteInner_neumannGradSqAvg_sub_witness :
+private theorem discreteInner_neumannGradSqAvg_sub_witness :
     let φ₁ : Fin 3 → ℝ := ![1, 0, 0]
     let φ₀ : Fin 3 → ℝ := 0
     (∑ i : Fin 3, (neumannGradSqAvg 1 φ₁ i - neumannGradSqAvg 1 φ₀ i) * 1 = 1) ∧

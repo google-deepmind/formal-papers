@@ -432,8 +432,8 @@ theorem fermionicIntegral_add_pow (hp2 : p ≠ 2) [Algebra ℚ K] (x : K) (n : �
     have hbinom : (addPowCont (p := p) x n).comp ⟨fun y ↦ y + 1, by fun_prop⟩ =
         addPowCont (p := p) x n + ∑ k ∈ Finset.range n, (n.choose k : K) • addPowCont (p := p) x k
       := ContinuousMap.ext fun y ↦ by
-        simp only [ContinuousMap.comp_apply, ContinuousMap.add_apply, ContinuousMap.coe_sum,
-          Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul]
+        simp only [ContinuousMap.comp_apply, add_apply, FunLike.coe_sum,
+          Finset.sum_apply, smul_apply, smul_eq_mul]
         change (x + algebraMap ℚ_[p] K ((y + 1 : ℤ_[p]) : ℚ_[p])) ^ n =
           (x + algebraMap ℚ_[p] K (y : ℚ_[p])) ^ n +
             ∑ k ∈ Finset.range n, (n.choose k : K) * (x + algebraMap ℚ_[p] K (y : ℚ_[p])) ^ k
@@ -536,25 +536,25 @@ noncomputable def iteratedFermionicIntegral (p : ℕ) [Fact p.Prime] (hp2 : p �
       let slice : C(Fin (r + 1) → ℤ_[p], E) → C(ℤ_[p], C(Fin r → ℤ_[p], E)) :=
         fun f ↦ (f.comp consMap).curry
       let hbd : ∀ f : C(Fin (r + 1) → ℤ_[p], E), ‖fermionicIntegral p hp2 (K := K)
-            ⟨fun x ↦ ih.1 (slice f x), ih.1.continuous.comp (slice f).continuous⟩‖ ≤ ‖f‖ :=
+            ⟨fun x ↦ ih.val (slice f x), ih.val.continuous.comp (slice f).continuous⟩‖ ≤ ‖f‖ :=
         fun f ↦ (norm_fermionicIntegral_le hp2 _).trans <|
-          (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun x ↦ (ih.2 _).trans <|
+          (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun x ↦ (ih.property _).trans <|
             (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun xs ↦
               f.norm_coe_le_norm (Fin.cons (α := fun _ ↦ ℤ_[p]) x xs)
       ⟨LinearMap.mkContinuous
         { toFun := fun f ↦ fermionicIntegral p hp2 (K := K)
-            ⟨fun x ↦ ih.1 (slice f x), ih.1.continuous.comp (slice f).continuous⟩
+            ⟨fun x ↦ ih.val (slice f x), ih.val.continuous.comp (slice f).continuous⟩
           map_add' := fun f g ↦ by
             rw [← map_add]; exact congrArg _ <| ContinuousMap.ext fun x ↦ by
-              change ih.1 (slice (f + g) x) = ih.1 (slice f x) + ih.1 (slice g x)
+              change ih.val (slice (f + g) x) = ih.val (slice f x) + ih.val (slice g x)
               rw [show slice (f + g) x = slice f x + slice g x by ext xs; rfl, map_add]
           map_smul' := fun c f ↦ by
             dsimp only [RingHom.id_apply]; rw [← map_smul]
             exact congrArg _ <| ContinuousMap.ext fun x ↦ by
-              change ih.1 (slice (c • f) x) = c • ih.1 (slice f x)
+              change ih.val (slice (c • f) x) = c • ih.val (slice f x)
               rw [show slice (c • f) x = c • slice f x by ext xs; rfl, map_smul] }
         1 fun f ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul] using hbd f,
-        hbd⟩) r).1
+        hbd⟩) r).val
 
 end FubiniDef
 
@@ -651,7 +651,7 @@ theorem iteratedFermionicIntegral_prod (hp2 : p ≠ 2) [CompleteSpace K] :
         (g 0 x) • ⟨fun xs ↦ ∏ j : Fin r, g j.succ (xs j), continuous_finsetProd _ fun j _ ↦
           (g j.succ).continuous.comp (continuous_apply j)⟩ :=
       ContinuousMap.ext fun xs ↦ by
-        simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.smul_apply,
+        simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, smul_apply,
           smul_eq_mul, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
     rw [hslice, map_smul, smul_eq_mul, iteratedFermionicIntegral_prod hp2 r (fun j ↦ g j.succ),
       mul_comm]

@@ -491,7 +491,7 @@ theorem funnelToAnnulus_eq_iff {a : ℝ} (ha : 1 < a) {z₁ z₂ : ℂ}
       _ = Complex.exp (((-k : ℤ) : ℂ) * Real.log a) * Complex.exp (Complex.log z₂) := by
         rw [Complex.exp_add, mul_comm]
       _ = (Complex.exp (Real.log a)) ^ (-k : ℤ) * z₂ := by
-        rw [Complex.exp_int_mul, Complex.exp_log hz₂0]
+        rw [exp_intCast_mul, Complex.exp_log hz₂0]
       _ = (a : ℂ) ^ (-k : ℤ) * z₂ := by rw [← Complex.ofReal_exp, Real.exp_log ha0]
   · rintro ⟨n, rfl⟩
     exact funnelToAnnulus_zpow_mul_scaling ha n hz₂
@@ -738,22 +738,22 @@ private theorem continuous_round_of_int_valued {X : Type*} [TopologicalSpace X] 
 open local homeomorphism). -/
 theorem isCoveringMap_funnelToAnnulus_sector {a θ₀ : ℝ} (ha : 1 < a) (hθ₁ : θ₀ ≤ Real.pi) :
     IsCoveringMap (fun z : {z : ℂ | 0 < z.im ∧ z.arg < θ₀} ↦
-      (⟨funnelToAnnulus a z.1, by
-        have hmem : funnelToAnnulus a z.1 ∈
-            funnelToAnnulus a '' {z : ℂ | 0 < z.im ∧ z.arg < θ₀} := ⟨z.1, z.2, rfl⟩
+      (⟨funnelToAnnulus a z.val, by
+        have hmem : funnelToAnnulus a z.val ∈
+            funnelToAnnulus a '' {z : ℂ | 0 < z.im ∧ z.arg < θ₀} := ⟨z.val, z.property, rfl⟩
         rwa [image_funnelToAnnulus_sector ha hθ₁] at hmem⟩ :
         {w : ℂ | 1 < ‖w‖ ∧ ‖w‖ < Real.exp (2 * Real.pi * θ₀ / Real.log a)})) := by
   let S := {z : ℂ | 0 < z.im ∧ z.arg < θ₀}
   let A := {w : ℂ | 1 < ‖w‖ ∧ ‖w‖ < Real.exp (2 * Real.pi * θ₀ / Real.log a)}
   let p : S → A := fun z ↦
-    ⟨funnelToAnnulus a z.1, by
-      have hmem : funnelToAnnulus a z.1 ∈ funnelToAnnulus a '' S := ⟨z.1, z.2, rfl⟩
+    ⟨funnelToAnnulus a z.val, by
+      have hmem : funnelToAnnulus a z.val ∈ funnelToAnnulus a '' S := ⟨z.val, z.property, rfl⟩
       rwa [image_funnelToAnnulus_sector ha hθ₁] at hmem⟩
   have ha0 : 0 < a := zero_lt_one.trans ha
   have hloga : 0 < Real.log a := Real.log_pos ha
   have hp_cont : Continuous p :=
     Continuous.subtype_mk (((differentiableOn_funnelToAnnulus a).continuousOn.mono
-      fun _ (hz : _ ∈ S) ↦ hz.1).comp_continuous continuous_subtype_val fun z ↦ z.2) _
+      fun _ (hz : _ ∈ S) ↦ hz.1).comp_continuous continuous_subtypeVal fun z ↦ z.property) _
   have hlog_ratio : ∀ (n : ℤ) {c : ℂ}, c ≠ 0 →
       (Real.log ‖(a : ℂ) ^ n * c‖ - Real.log ‖c‖) / Real.log a = n := by
     intro n c hc
@@ -761,72 +761,77 @@ theorem isCoveringMap_funnelToAnnulus_sector {a θ₀ : ℝ} (ha : 1 < a) (hθ�
       Real.log_mul (zpow_pos ha0 n).ne' (norm_ne_zero_iff.mpr hc), Real.log_zpow]
     field_simp [hloga.ne']; ring
   intro w₀
-  have hw₀_ne : w₀.1 ≠ 0 := norm_ne_zero_iff.mp (zero_lt_one.trans w₀.2.1).ne'
-  obtain ⟨hz₀_im, -, hz₀_inv⟩ := annulusToFunnel_mem_sector_and_rightInv ha hθ₁ w₀.2.1 w₀.2.2
-  set z₀ : ℂ := annulusToFunnel a w₀.1
-  let U : Set A := {w : A | w.1 / w₀.1 ∈ Complex.slitPlane}
+  have hw₀_ne : w₀.val ≠ 0 := norm_ne_zero_iff.mp (zero_lt_one.trans w₀.property.1).ne'
+  obtain ⟨hz₀_im, -, hz₀_inv⟩ :=
+    annulusToFunnel_mem_sector_and_rightInv ha hθ₁ w₀.property.1 w₀.property.2
+  set z₀ : ℂ := annulusToFunnel a w₀.val
+  let U : Set A := {w : A | w.val / w₀.val ∈ Complex.slitPlane}
   have hU_open : IsOpen U :=
-    Complex.isOpen_slitPlane.preimage (continuous_subtype_val.div_const w₀.1)
-  have hw₀_U : w₀ ∈ U := by change w₀.1 / w₀.1 ∈ Complex.slitPlane; simp [div_self hw₀_ne]
+    Complex.isOpen_slitPlane.preimage (continuous_subtypeVal.div_const w₀.val)
+  have hw₀_U : w₀ ∈ U := by change w₀.val / w₀.val ∈ Complex.slitPlane; simp [div_self hw₀_ne]
   have hpU_open : IsOpen (p ⁻¹' U) := hU_open.preimage hp_cont
-  let sC : ℂ → ℂ := fun w ↦ z₀ * annulusToFunnel a (w / w₀.1)
-  have hs_spec : ∀ w : U, 0 < (sC w.1.1).im ∧ (sC w.1.1).arg < θ₀ ∧
-      funnelToAnnulus a (sC w.1.1) = w.1.1 := fun w ↦ by
+  let sC : ℂ → ℂ := fun w ↦ z₀ * annulusToFunnel a (w / w₀.val)
+  have hs_spec : ∀ w : U, 0 < (sC w.val.val).im ∧ (sC w.val.val).arg < θ₀ ∧
+      funnelToAnnulus a (sC w.val.val) = w.val.val := fun w ↦ by
     simpa only [sC, hz₀_inv] using
-      shifted_annulusToFunnel_mem_sector_and_rightInv ha hθ₁ hz₀_im w.1.2.1 w.1.2.2
-  have hsC_cont : Continuous (fun w : U ↦ sC w.1.1) :=
+      shifted_annulusToFunnel_mem_sector_and_rightInv ha hθ₁ hz₀_im w.val.property.1
+        w.val.property.2
+  have hsC_cont : Continuous (fun w : U ↦ sC w.val.val) :=
     continuous_const.mul ((differentiableOn_annulusToFunnel a).continuousOn.comp_continuous
-      ((continuous_subtype_val.comp continuous_subtype_val).div_const _) fun w ↦ w.2)
+      ((continuous_subtypeVal.comp continuous_subtypeVal).div_const _) fun w ↦ w.property)
   let ratio : p ⁻¹' U → ℝ := fun z ↦
-    (Real.log ‖z.1.1‖ - Real.log ‖sC (p z.1).1‖) / Real.log a
+    (Real.log ‖z.val.val‖ - Real.log ‖sC (p z.val).val‖) / Real.log a
   have hratio_cont : Continuous ratio := by
-    have h1 : Continuous (fun z : p ⁻¹' U ↦ Real.log ‖z.1.1‖) :=
-      (continuous_norm.comp (continuous_subtype_val.comp continuous_subtype_val)).log fun z ↦
+    have h1 : Continuous (fun z : p ⁻¹' U ↦ Real.log ‖z.val.val‖) :=
+      (continuous_norm.comp (continuous_subtypeVal.comp continuous_subtypeVal)).log fun z ↦
         norm_ne_zero_iff.mpr fun h0 ↦ by
-          have hz_im := z.1.2.1; change z.1.1 = 0 at h0; simp [h0] at hz_im
-    have h2 : Continuous (fun z : p ⁻¹' U ↦ Real.log ‖sC (p z.1).1‖) :=
+          have hz_im := z.val.property.1; change z.val.val = 0 at h0; simp [h0] at hz_im
+    have h2 : Continuous (fun z : p ⁻¹' U ↦ Real.log ‖sC (p z.val).val‖) :=
       (continuous_norm.comp (hsC_cont.comp (Continuous.subtype_mk
-        (hp_cont.comp continuous_subtype_val) fun z ↦ z.2))).log fun z ↦
+        (hp_cont.comp continuous_subtypeVal) fun z ↦ z.property))).log fun z ↦
         norm_ne_zero_iff.mpr fun h0 ↦ by
-          have h := (hs_spec ⟨p z.1, z.2⟩).1; change sC (p z.1).1 = 0 at h0; simp [h0] at h
+          have h := (hs_spec ⟨p z.val, z.property⟩).1; change sC (p z.val).val =
+            0 at h0; simp [h0] at h
     exact (h1.sub h2).div_const (Real.log a)
   have hratio_int : ∀ z : p ⁻¹' U, ∃ n : ℤ,
-      z.1.1 = (a : ℂ) ^ n * sC (p z.1).1 ∧ ratio z = (n : ℝ) := fun z ↦ by
-    have hspec := hs_spec ⟨p z.1, z.2⟩
-    obtain ⟨n, hn⟩ := (funnelToAnnulus_eq_iff ha z.1.2.1 hspec.1).mp hspec.2.2.symm
-    have hs_ne : sC (p z.1).1 ≠ 0 := fun h0 ↦ by simp [h0] at hspec
+      z.val.val = (a : ℂ) ^ n * sC (p z.val).val ∧ ratio z = (n : ℝ) := fun z ↦ by
+    have hspec := hs_spec ⟨p z.val, z.property⟩
+    obtain ⟨n, hn⟩ := (funnelToAnnulus_eq_iff ha z.val.property.1 hspec.1).mp hspec.2.2.symm
+    have hs_ne : sC (p z.val).val ≠ 0 := fun h0 ↦ by simp [h0] at hspec
     exact ⟨n, hn, by dsimp only [ratio]; rw [hn]; exact hlog_ratio n hs_ne⟩
   have hround_cont : Continuous (fun z : p ⁻¹' U ↦ round (ratio z)) :=
     continuous_round_of_int_valued hratio_cont fun z ↦ (hratio_int z).imp fun _ h ↦ h.2
-  have hmem_S : ∀ (w : U) (n : ℤ), (a : ℂ) ^ n * sC w.1.1 ∈ S := fun w n ↦ by
+  have hmem_S : ∀ (w : U) (n : ℤ), (a : ℂ) ^ n * sC w.val.val ∈ S := fun w n ↦ by
     have hspec := hs_spec w
     have hcast : (a : ℂ) ^ n = ((a ^ n : ℝ) : ℂ) := by norm_cast
     exact ⟨by rw [hcast, Complex.im_ofReal_mul]; exact mul_pos (zpow_pos ha0 n) hspec.1,
-      by rw [hcast, Complex.arg_real_mul _ (zpow_pos ha0 n)]; exact hspec.2.1⟩
-  have hp_inv : ∀ (w : U) (n : ℤ), p ⟨(a : ℂ) ^ n * sC w.1.1, hmem_S w n⟩ = w.1 := fun w n ↦ by
+      by rw [hcast, Complex.arg_ofReal_mul (zpow_pos ha0 n) _]; exact hspec.2.1⟩
+  have hp_inv : ∀ (w : U) (n : ℤ), p ⟨(a : ℂ) ^ n * sC w.val.val, hmem_S w n⟩ = w.val :=
+    fun w n ↦ by
     apply Subtype.ext
-    change funnelToAnnulus a ((a : ℂ) ^ n * sC w.1.1) = w.1.1
+    change funnelToAnnulus a ((a : ℂ) ^ n * sC w.val.val) = w.val.val
     rw [funnelToAnnulus_zpow_mul_scaling ha n (hs_spec w).1, (hs_spec w).2.2]
-  let toFun : p ⁻¹' U → U × ℤ := fun z ↦ (⟨p z.1, z.2⟩, round (ratio z))
+  let toFun : p ⁻¹' U → U × ℤ := fun z ↦ (⟨p z.val, z.property⟩, round (ratio z))
   let invFun : U × ℤ → p ⁻¹' U := fun wn ↦
-    ⟨⟨(a : ℂ) ^ wn.2 * sC wn.1.1.1, hmem_S wn.1 wn.2⟩,
-      by change p _ ∈ U; rw [hp_inv wn.1 wn.2]; exact wn.1.2⟩
+    ⟨⟨(a : ℂ) ^ wn.2 * sC wn.1.val.val, hmem_S wn.1 wn.2⟩,
+      by change p _ ∈ U; rw [hp_inv wn.1 wn.2]; exact wn.1.property⟩
   have hleft : Function.LeftInverse invFun toFun := fun z ↦ by
     obtain ⟨n, hn, hrat⟩ := hratio_int z
     apply Subtype.ext; apply Subtype.ext
-    change (a : ℂ) ^ round (ratio z) * sC (p z.1).1 = z.1.1
+    change (a : ℂ) ^ round (ratio z) * sC (p z.val).val = z.val.val
     rw [hrat, round_intCast, ← hn]
   have hright : Function.RightInverse invFun toFun := by
     rintro ⟨w, n⟩
     have hspec := hs_spec w
     refine Prod.ext (Subtype.ext (hp_inv w n)) ?_
-    have hs_ne : sC w.1.1 ≠ 0 := fun h0 ↦ by simp [h0] at hspec
+    have hs_ne : sC w.val.val ≠ 0 := fun h0 ↦ by simp [h0] at hspec
     change round (ratio (invFun (w, n))) = n
     have hrat : ratio (invFun (w, n)) = n := by
       dsimp only [ratio]; rw [hp_inv w n]; exact hlog_ratio n hs_ne
     rw [hrat, round_intCast]
   have hto_cont : Continuous toFun :=
-    (Continuous.subtype_mk (hp_cont.comp continuous_subtype_val) fun z ↦ z.2).prodMk hround_cont
+    (Continuous.subtype_mk (hp_cont.comp continuous_subtypeVal) fun z ↦
+      z.property).prodMk hround_cont
   have hinv_cont : Continuous invFun :=
     Continuous.subtype_mk (Continuous.subtype_mk
       ((continuous_of_discreteTopology.comp continuous_snd).mul

@@ -515,7 +515,7 @@ theorem integrable_of_ae_norm_le_exp_neg_dist (hgrowth : HasSubexponentialVolume
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦
       (mul_le_mul_of_nonneg_left (hN (n + N) (Nat.le_add_left N n)) (by positivity)).trans_eq <| by
         dsimp only [Function.comp_apply]
-        rw [← Real.exp_nat_mul, mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
         congr 2; push_cast; ring)
       (((summable_geometric_of_lt_one (Real.exp_nonneg (-(α / 2)))
         (Real.exp_lt_one_iff.mpr (by linarith))).mul_left

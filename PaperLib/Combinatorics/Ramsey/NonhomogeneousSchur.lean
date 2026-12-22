@@ -38,6 +38,12 @@ strict `3`-term arithmetic progressions `x + y = 2z` (`x < y`).
   `Combinatorics.admitsEGZ_strictArithProgThreeSolSet`: solution set of strict `3`-term arithmetic
   progressions `x + y = 2z` (`x < y`), exact evaluations `R(AP(3), 2) = R(AP(3), ℤ/3ℤ) = 9`, and
   its Erdős–Ginzburg–Ziv property.
+
+## References
+
+* Mario Huicochea, Amanda Montejano, *Erd\H{o}s-Ginzburg-Ziv type generalizations for linear
+  equations and linear inequalities in three variables*, arXiv:2109.07539 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -51,7 +57,7 @@ section NonposSchur
 private lemma mem_nonhomogSchur_iff {n : ℕ} {d : ℤ}
     {x : Fin 3 → {k : ℕ // 1 ≤ k ∧ k ≤ n}} :
     toPNatVec x ∈ linearEqSolSet ![1, 1, -1] d ↔
-      ((x 0).1 : ℤ) + ((x 1).1 : ℤ) - ((x 2).1 : ℤ) = d := by
+      ((x 0).val : ℤ) + ((x 1).val : ℤ) - ((x 2).val : ℤ) = d := by
   rw [mem_linearEqSolSet_iff, Fin.sum_univ_three]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, coe_toPNatVec_apply]
   omega
@@ -80,9 +86,9 @@ private lemma isMonoTuple_fin_two_iff_pred {α : Type*} {P : α → Prop} [Decid
 
 private lemma eq_of_ne_fin_two {a b c : Fin 2} (hab : a ≠ b) (hcb : c ≠ b) : c = a := by
   apply Fin.ext
-  have ha := a.2; have hb := b.2; have hc := c.2
-  have hab' : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-  have hcb' : c.1 ≠ b.1 := fun h ↦ hcb (Fin.ext h)
+  have ha := a.isLt; have hb := b.isLt; have hc := c.isLt
+  have hab' : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+  have hcb' : c.val ≠ b.val := fun h ↦ hcb (Fin.ext h)
   omega
 
 private lemma five_point_forcing_fin_two {α : Type*} (χ : α → Fin 2) (u₁ u₂ u₃ u₄ u₅ : α) :
@@ -123,9 +129,9 @@ private lemma not_hasMonoSolAt_nonhomogSchur_nonpos (m : ℕ) :
   rw [hasMonoSolAt_iff]
   rintro ⟨_, hsol⟩
   obtain ⟨x, hxS, hxM⟩ :=
-    hsol (fun k ↦ if m + 2 ≤ k.1 ∧ k.1 ≤ 3 * m + 3 then (1 : Fin 2) else 0)
+    hsol (fun k ↦ if m + 2 ≤ k.val ∧ k.val ≤ 3 * m + 3 then (1 : Fin 2) else 0)
   rw [mem_nonhomogSchur_iff] at hxS
-  have h0b := (x 0).2; have h1b := (x 1).2; have h2b := (x 2).2
+  have h0b := (x 0).property; have h1b := (x 1).property; have h2b := (x 2).property
   rcases isMonoTuple_fin_two_iff_pred hxM with ⟨hc0, hc1, hc2⟩ | ⟨hc0, hc1, hc2⟩ <;> omega
 
 /-- Exact `2`-color Rado number for the nonhomogeneous Schur equation `x + y - z = d` when `d ≤ 0`:
@@ -188,9 +194,9 @@ private lemma not_hasMonoSolAt_nonhomogSchur_pos (q r : ℕ) (hr1 : 1 ≤ r) (hr
   rintro ⟨_, hsol⟩
   let A : ℕ := (5 * q + r + 2) / 5 + 1
   let B : ℕ := (3 * (5 * q + r) + 1) / 5
-  obtain ⟨x, hxS, hxM⟩ := hsol (fun k ↦ if A ≤ k.1 ∧ k.1 ≤ B then (1 : Fin 2) else 0)
+  obtain ⟨x, hxS, hxM⟩ := hsol (fun k ↦ if A ≤ k.val ∧ k.val ≤ B then (1 : Fin 2) else 0)
   rw [mem_nonhomogSchur_iff] at hxS
-  have h0b := (x 0).2; have h1b := (x 1).2; have h2b := (x 2).2
+  have h0b := (x 0).property; have h1b := (x 1).property; have h2b := (x 2).property
   have hAB : (r = 1 ∧ A = q + 1 ∧ B = 3 * q) ∨ (r = 2 ∧ A = q + 1 ∧ B = 3 * q + 1) ∨
       ((r = 3 ∨ r = 4) ∧ A = q + 2 ∧ B = 3 * q + 2) ∨ (r = 5 ∧ A = q + 2 ∧ B = 3 * q + 3) := by
     rcases (by omega : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5)
@@ -236,20 +242,20 @@ private def schurNineColor (k : ℕ) : Fin 3 :=
   if k % 2 = 1 then 2 else if k = 2 ∨ k = 8 then 0 else 1
 
 private lemma schurNineColor_val_of_odd {k : ℕ} (hk : k % 2 = 1) :
-    (schurNineColor k).1 = 2 := by simp [schurNineColor, hk]
+    (schurNineColor k).val = 2 := by simp [schurNineColor, hk]
 
 private lemma schurNineColor_val_le_one_of_even {k : ℕ} (hk : k % 2 = 0) :
-    (schurNineColor k).1 ≤ 1 := by
+    (schurNineColor k).val ≤ 1 := by
   have hne : ¬ k % 2 = 1 := by omega
   simp only [schurNineColor, hne, ↓reduceIte]; split_ifs <;> decide
 
 private lemma schurNineColor_eq_zero_of_le_nine {k : ℕ} (hk1 : 1 ≤ k) (hk9 : k ≤ 9)
-    (h0 : (schurNineColor k).1 = 0) : k = 2 ∨ k = 8 := by
+    (h0 : (schurNineColor k).val = 0) : k = 2 ∨ k = 8 := by
   rcases (by omega : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9)
     with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [schurNineColor] at h0 ⊢
 
 private lemma schurNineColor_eq_one_of_le_nine {k : ℕ} (hk1 : 1 ≤ k) (hk9 : k ≤ 9)
-    (h1 : (schurNineColor k).1 = 1) : k = 4 ∨ k = 6 := by
+    (h1 : (schurNineColor k).val = 1) : k = 4 ∨ k = 6 := by
   rcases (by omega : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9)
     with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [schurNineColor] at h1 ⊢
 
@@ -257,20 +263,20 @@ private lemma not_hasZeroSumSolAt_schur_nine :
     ¬ HasZeroSumSolAt (linearEqSolSet ![1, 1, -1] 0) 3 9 := by
   rw [hasZeroSumSolAt_iff]
   rintro ⟨_, hsol⟩
-  obtain ⟨x, hxS, hxZ⟩ := hsol (fun k ↦ schurNineColor k.1)
+  obtain ⟨x, hxS, hxZ⟩ := hsol (fun k ↦ schurNineColor k.val)
   rw [mem_nonhomogSchur_iff] at hxS
   rw [isZeroSumTuple_iff, Fin.sum_univ_three] at hxZ
-  set a := (x 0).1; set b := (x 1).1; set z := (x 2).1
-  have ha := (x 0).2; have hb := (x 1).2; have hz := (x 2).2
+  set a := (x 0).val; set b := (x 1).val; set z := (x 2).val
+  have ha := (x 0).property; have hb := (x 1).property; have hz := (x 2).property
   have habz : a + b = z := by omega
   rcases (by omega : a % 2 = 0 ∨ a % 2 = 1) with ha_par | ha_par <;>
     rcases (by omega : b % 2 = 0 ∨ b % 2 = 1) with hb_par | hb_par
   · have hca := schurNineColor_val_le_one_of_even ha_par
     have hcb := schurNineColor_val_le_one_of_even hb_par
     have hcz := schurNineColor_val_le_one_of_even (show z % 2 = 0 by omega)
-    rcases (by omega : ((schurNineColor a).1 = 0 ∧ (schurNineColor b).1 = 0 ∧
-        (schurNineColor z).1 = 0) ∨ ((schurNineColor a).1 = 1 ∧ (schurNineColor b).1 = 1 ∧
-        (schurNineColor z).1 = 1)) with ⟨h0a, h0b, h0z⟩ | ⟨h1a, h1b, h1z⟩
+    rcases (by omega : ((schurNineColor a).val = 0 ∧ (schurNineColor b).val = 0 ∧
+        (schurNineColor z).val = 0) ∨ ((schurNineColor a).val = 1 ∧ (schurNineColor b).val = 1 ∧
+        (schurNineColor z).val = 1)) with ⟨h0a, h0b, h0z⟩ | ⟨h1a, h1b, h1z⟩
     · have := schurNineColor_eq_zero_of_le_nine ha.1 ha.2 h0a
       have := schurNineColor_eq_zero_of_le_nine hb.1 hb.2 h0b
       have := schurNineColor_eq_zero_of_le_nine hz.1 hz.2 h0z; omega
@@ -350,10 +356,10 @@ private lemma hasZeroSumSolAt_schur_ten :
       (IsZeroSumTuple.of_isMonoTuple (by simp) (isMonoTuple_vec3 rfl heq))
   obtain ⟨σ, hσ1, hσ2, hσ_iff⟩ := exists_equiv_fin_three_preserving_isZeroSumTuple χ h12
   let ψ : {m : ℕ // 1 ≤ m ∧ m ≤ 10} → Fin 3 := σ ∘ χ
-  let c : ℕ → ℕ := fun k ↦ if hk : 1 ≤ k ∧ k ≤ 10 then (ψ ⟨k, hk⟩).1 else 0
+  let c : ℕ → ℕ := fun k ↦ if hk : 1 ≤ k ∧ k ≤ 10 then (ψ ⟨k, hk⟩).val else 0
   apply no_normalized_zeroSum_avoiding_ten c
   · rintro k ⟨hk1, hk10⟩; simp only [c, hk1, hk10, and_self, ↓reduceDIte]
-    exact (ψ ⟨k, hk1, hk10⟩).2
+    exact (ψ ⟨k, hk1, hk10⟩).isLt
   · simpa [c, ψ, p1] using congrArg Fin.val hσ1
   · simpa [c, ψ, p2] using congrArg Fin.val hσ2
   · rintro a b z ⟨ha1, hb1, hz10, habz⟩ hmod
@@ -397,21 +403,22 @@ theorem zeroSumRadoNumber_nonhomogSchur_ne_top (d : ℤ) :
     have hd_eq : d = -(k : ℤ) := by omega
     refine ⟨10 + 9 * k, hasZeroSumSolAt_iff.mpr ⟨by omega, fun χ ↦ ?_⟩⟩
     let g : {u : ℕ // 1 ≤ u ∧ u ≤ 10} → {m : ℕ // 1 ≤ m ∧ m ≤ 10 + 9 * k} :=
-      fun u ↦ ⟨k * (u.1 - 1) + u.1, by have := u.2.1; omega, by
-        have := u.2.2; have := Nat.mul_le_mul_left k (show u.1 - 1 ≤ 9 by omega); omega⟩
+      fun u ↦ ⟨k * (u.val - 1) + u.val, by have := u.property.1; omega, by
+        have := u.property.2; have := Nat.mul_le_mul_left k (show u.val - 1 ≤ 9 by omega); omega⟩
     obtain ⟨u, huS, huZ⟩ := (hasZeroSumSolAt_iff.mp hasZeroSumSolAt_schur_ten).2 (χ ∘ g)
     rw [mem_nonhomogSchur_iff] at huS
     refine ⟨g ∘ u, mem_nonhomogSchur_iff.mpr ?_, ?_⟩
     · have hcast : ∀ v : {w : ℕ // 1 ≤ w ∧ w ≤ 10},
-          (((g v).1 : ℕ) : ℤ) = (k : ℤ) * ((v.1 : ℤ) - 1) + (v.1 : ℤ) := fun v ↦ by
-        dsimp [g]; rw [Nat.cast_sub v.2.1, Nat.cast_one]
+          (((g v).val : ℕ) : ℤ) = (k : ℤ) * ((v.val : ℤ) - 1) + (v.val : ℤ) := fun v ↦ by
+        dsimp [g]; rw [Nat.cast_sub v.property.1, Nat.cast_one]
       rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
         hcast (u 0), hcast (u 1), hcast (u 2), hd_eq]
       calc
-        (k : ℤ) * (((u 0).1 : ℤ) - 1) + ((u 0).1 : ℤ) +
-            ((k : ℤ) * (((u 1).1 : ℤ) - 1) + ((u 1).1 : ℤ)) -
-            ((k : ℤ) * (((u 2).1 : ℤ) - 1) + ((u 2).1 : ℤ))
-          = ((k : ℤ) + 1) * (((u 0).1 : ℤ) + ((u 1).1 : ℤ) - ((u 2).1 : ℤ)) - (k : ℤ) := by ring
+        (k : ℤ) * (((u 0).val : ℤ) - 1) + ((u 0).val : ℤ) +
+            ((k : ℤ) * (((u 1).val : ℤ) - 1) + ((u 1).val : ℤ)) -
+            ((k : ℤ) * (((u 2).val : ℤ) - 1) + ((u 2).val : ℤ))
+          = ((k : ℤ) + 1) * (((u 0).val : ℤ) + ((u 1).val : ℤ) - ((u 2).val : ℤ)) - (k : ℤ) := by
+              ring
         _ = -(k : ℤ) := by rw [huS]; ring
     · simpa [isZeroSumTuple_iff, Function.comp_def] using huZ
 
@@ -441,7 +448,7 @@ lemma mem_strictArithProgThreeSolSet_iff {x : Fin 3 → ℕ+} :
 private lemma mem_strictArithProgThree_toPNatVec_iff {n : ℕ}
     {x : Fin 3 → {k : ℕ // 1 ≤ k ∧ k ≤ n}} :
     toPNatVec x ∈ strictArithProgThreeSolSet ↔
-      (x 0).1 + (x 1).1 = 2 * (x 2).1 ∧ (x 0).1 < (x 1).1 := by
+      (x 0).val + (x 1).val = 2 * (x 2).val ∧ (x 0).val < (x 1).val := by
   rw [mem_strictArithProgThreeSolSet_iff, ← PNat.coe_lt_coe]
   simp only [coe_toPNatVec_apply]; omega
 
@@ -455,13 +462,13 @@ private lemma not_hasMonoSolAt_strictArithProgThree_eight :
     ¬ HasMonoSolAt strictArithProgThreeSolSet 2 8 := by
   rw [hasMonoSolAt_iff]
   rintro ⟨_, hsol⟩
-  let χ : {k : ℕ // 1 ≤ k ∧ k ≤ 8} → Fin 2 := fun k ↦ ⟨((k.1 - 1) / 2) % 2, by omega⟩
+  let χ : {k : ℕ // 1 ≤ k ∧ k ≤ 8} → Fin 2 := fun k ↦ ⟨((k.val - 1) / 2) % 2, by omega⟩
   obtain ⟨x, hxS, hxM⟩ := hsol χ
   rw [mem_strictArithProgThree_toPNatVec_iff] at hxS
-  have hχ : χ = fun k ↦ if (3 ≤ k.1 ∧ k.1 ≤ 4) ∨ 7 ≤ k.1 then (1 : Fin 2) else 0 := by
-    ext k; exact congrArg Fin.val (blockColor_eq_iff k.2.1 k.2.2)
+  have hχ : χ = fun k ↦ if (3 ≤ k.val ∧ k.val ≤ 4) ∨ 7 ≤ k.val then (1 : Fin 2) else 0 := by
+    ext k; exact congrArg Fin.val (blockColor_eq_iff k.property.1 k.property.2)
   rw [hχ] at hxM
-  have h0b := (x 0).2; have h1b := (x 1).2; have h2b := (x 2).2
+  have h0b := (x 0).property; have h1b := (x 1).property; have h2b := (x 2).property
   rcases isMonoTuple_fin_two_iff_pred hxM with ⟨hc0, hc1, hc2⟩ | ⟨hc0, hc1, hc2⟩ <;> omega
 
 private lemma no_normalized_zeroSum_ap3_nine (c : ℕ → ℕ)
@@ -532,9 +539,10 @@ private lemma exists_zeroSum_ap3_of_ne_four_five
   push Not at hno
   obtain ⟨σ, hσ5, hσ4, hσ_iff⟩ := exists_equiv_fin_three_preserving_isZeroSumTuple χ hne
   let ψ : {m : ℕ // 1 ≤ m ∧ m ≤ 9} → Fin 3 := σ ∘ χ
-  let c : ℕ → ℕ := fun k ↦ if hk : 1 ≤ k ∧ k ≤ 9 then (ψ ⟨k, hk⟩).1 else 0
+  let c : ℕ → ℕ := fun k ↦ if hk : 1 ≤ k ∧ k ≤ 9 then (ψ ⟨k, hk⟩).val else 0
   apply no_normalized_zeroSum_ap3_nine c
-  · rintro k ⟨hk1, hk9⟩; simp only [c, hk1, hk9, and_self, ↓reduceDIte]; exact (ψ ⟨k, hk1, hk9⟩).2
+  · rintro k ⟨hk1, hk9⟩; simp only [c, hk1, hk9, and_self, ↓reduceDIte]; exact
+      (ψ ⟨k, hk1, hk9⟩).isLt
   · simpa [c, ψ] using congrArg Fin.val hσ4
   · simpa [c, ψ] using congrArg Fin.val hσ5
   · rintro a m b ⟨ha1, hb9, hab, hm⟩ hmod
@@ -562,7 +570,7 @@ private lemma hasZeroSumSolAt_strictArithProgThree_nine :
         mem_strictArithProgThree_toPNatVec_iff.mpr (by dsimp [p4, p5, p6]; omega),
         IsZeroSumTuple.of_isMonoTuple (by simp) (isMonoTuple_vec3 (h54.symm.trans h56) h54.symm)⟩
     · let rev : {m : ℕ // 1 ≤ m ∧ m ≤ 9} → {m : ℕ // 1 ≤ m ∧ m ≤ 9} :=
-        fun m ↦ ⟨10 - m.1, by omega, by omega⟩
+        fun m ↦ ⟨10 - m.val, by omega, by omega⟩
       have hrev : (χ ∘ rev) p5 ≠ (χ ∘ rev) p4 := by
         have hr5 : rev p5 = p5 := Subtype.ext (by dsimp [rev, p5])
         have hr4 : rev p4 = p6 := Subtype.ext (by dsimp [rev, p4, p6])
@@ -571,12 +579,12 @@ private lemma hasZeroSumSolAt_strictArithProgThree_nine :
       rw [mem_strictArithProgThree_toPNatVec_iff] at hyS
       let x : Fin 3 → {m : ℕ // 1 ≤ m ∧ m ≤ 9} := ![rev (y 1), rev (y 0), rev (y 2)]
       refine ⟨x, mem_strictArithProgThree_toPNatVec_iff.mpr ?_, ?_⟩
-      · have hy0 := (y 0).2; have hy1 := (y 1).2; have hy2 := (y 2).2
+      · have hy0 := (y 0).property; have hy1 := (y 1).property; have hy2 := (y 2).property
         dsimp [x, rev]; omega
       · rw [isZeroSumTuple_iff, Fin.sum_univ_three] at hyZ ⊢
         dsimp [x, Function.comp_apply] at hyZ ⊢
-        have hcomm : (χ (rev (y 1))).1 + (χ (rev (y 0))).1 + (χ (rev (y 2))).1 =
-            (χ (rev (y 0))).1 + (χ (rev (y 1))).1 + (χ (rev (y 2))).1 := by omega
+        have hcomm : (χ (rev (y 1))).val + (χ (rev (y 0))).val + (χ (rev (y 2))).val =
+            (χ (rev (y 0))).val + (χ (rev (y 1))).val + (χ (rev (y 2))).val := by omega
         rwa [hcomm]
   · exact exists_zeroSum_ap3_of_ne_four_five χ h54
 

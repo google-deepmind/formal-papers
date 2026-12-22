@@ -50,6 +50,11 @@ bounds and asymptotic radial slope decay.
   `gaussCurvature_catenoidGraph`, `gaussCurvature_catenoidGraph_neg`.
 - Separating and non-flatness witnesses: `witness_catenoidExterior_mem_and_notMem`,
   `witness_catenoidGraph_curved`.
+
+## References
+
+* Pavel Grinfeld, *A Method for Preserving Geometric Meaning in the Calculus of Variations*,
+  arXiv:2608.19496 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -475,9 +475,8 @@ theorem isAdmissibleAt_of_finite (q : Matrix I I K) (i j : I)
     have hdeg_inj : Function.Injective deg := by
       intro m₁ m₂ h
       have hi := congrArg (fun f : I →₀ ℕ ↦ f i) h
-      simp only [deg, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-        Finsupp.single_eq_same, Finsupp.single_apply, mul_one] at hi
-      simp only [Ne.symm hij, ↓reduceIte, add_zero] at hi
+      simp only [deg, add_apply, smul_apply, smul_eq_mul,
+        Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij, mul_one, add_zero] at hi
       exact hi
     have hsup : Set.range deg ⊆ nicholsSupport q := by
       rintro _ ⟨m, rfl⟩

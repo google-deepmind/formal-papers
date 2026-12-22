@@ -37,6 +37,11 @@ finite-dimensional coordinate Fisher information matrix:
 - `InformationTheory.fisherMatrix`: the coordinate Fisher information matrix on `ι → ℝ`, with
   `posSemidef_fisherMatrix`, `posDef_fisherMatrix_iff_injective`, and
   `fisherMatrix_comp_mulVecLin`.
+
+## References
+
+* Petr Taborsky, Lars Kai Hansen, *Generalization by design: Shortcuts to Generalization in Deep
+  Learning*, arXiv:2107.02253 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

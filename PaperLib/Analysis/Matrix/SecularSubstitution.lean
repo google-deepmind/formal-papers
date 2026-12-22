@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Monotone Secular Branches, Hellmann–Feynman Derivative, and Stieltjes Change of Variables
@@ -37,6 +38,11 @@ Lebesgue and Bochner change-of-variables theorems under standard Lean axioms.
   `Matrix.IsSymm.lintegral_secular_change_of_variables_volume`,
   `Matrix.IsSymm.integrable_secular_change_of_variables_volume_iff`,
   `Matrix.IsSymm.integral_secular_change_of_variables_volume`.
+
+## References
+
+* Raphael Ducatez, *Random centers of localization for random operators*, arXiv:2406.07035
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +55,7 @@ namespace Matrix
 private lemma measurable_sphere_coord_sq {n : Type*} [Fintype n] (x : n) :
     Measurable fun u : Metric.sphere (0 : EuclideanSpace ℝ n) 1 ↦
       ((u : EuclideanSpace ℝ n) x) ^ 2 :=
-  ((EuclideanSpace.proj x).continuous.measurable.comp measurable_subtype_coe).pow_const 2
+  ((EuclideanSpace.proj x).continuous.measurable.comp measurable_subtypeVal).pow_const 2
 
 /-! ### 1. Monotone Secular Branch Partition -/
 
@@ -75,20 +81,20 @@ private lemma notMem_activeEigenvalueFinset_of_mem_secularRegSet {B : Matrix n n
 `diagResolventEntry B x z`. -/
 def IsSymm.secularBranch {B : Matrix n n ℝ} (hB : B.IsSymm) (x : n)
     (p : Fin ((hB.activeEigenvalueFinset x).card + 1) × Bool) : Set ℝ :=
-  {z : ℝ | z ∈ secularRegSet B x ∧ ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.1 ∧
+  {z : ℝ | z ∈ secularRegSet B x ∧ ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.val ∧
     (if p.2 then 0 < diagResolventEntry B x z else diagResolventEntry B x z < 0)}
 
 theorem IsSymm.secularBranch_def {B : Matrix n n ℝ} (hB : B.IsSymm) (x : n)
     (p : Fin ((hB.activeEigenvalueFinset x).card + 1) × Bool) :
     hB.secularBranch x p = {z : ℝ | z ∈ secularRegSet B x ∧
-      ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.1 ∧
+      ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.val ∧
       (if p.2 then 0 < diagResolventEntry B x z else diagResolventEntry B x z < 0)} := by rfl
 
 @[simp, grind =]
 theorem IsSymm.mem_secularBranch_iff {B : Matrix n n ℝ} (hB : B.IsSymm) {x : n}
     {p : Fin ((hB.activeEigenvalueFinset x).card + 1) × Bool} {z : ℝ} :
     z ∈ hB.secularBranch x p ↔ z ∈ secularRegSet B x ∧
-      ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.1 ∧
+      ((hB.activeEigenvalueFinset x).filter (· < z)).card = p.1.val ∧
       (if p.2 then 0 < diagResolventEntry B x z else diagResolventEntry B x z < 0) := Iff.rfl
 
 /-- Every secular branch is contained in `secularRegSet B x`. -/
@@ -372,9 +378,9 @@ noncomputable def IsSymm.activeModeEquivSecularFiber {B : Matrix n n ℝ} (hB : 
         (symmUnitEigenvector (B + single x x t) i : EuclideanSpace ℝ n) x ≠ 0} ≃
       {z : ℝ // z ∈ secularRegSet B x ∧ secularCoupling B x z = t} :=
   Equiv.ofBijective
-    (fun i ↦ ⟨symmEigenvalueInc (B + single x x t) i.1,
-      (hB.mem_secularRegSet_and_secularCoupling_eq_of_active_mode ht hsimple i.2).1,
-      (hB.mem_secularRegSet_and_secularCoupling_eq_of_active_mode ht hsimple i.2).2.1⟩)
+    (fun i ↦ ⟨symmEigenvalueInc (B + single x x t) i.val,
+      (hB.mem_secularRegSet_and_secularCoupling_eq_of_active_mode ht hsimple i.property).1,
+      (hB.mem_secularRegSet_and_secularCoupling_eq_of_active_mode ht hsimple i.property).2.1⟩)
     ⟨fun _ _ heq ↦ Subtype.ext (hsimple.injective (congrArg Subtype.val heq)),
       fun ⟨z, hz, htz⟩ ↦ by
         obtain ⟨i, ⟨hi_act, hi_eq⟩, _⟩ :=
@@ -387,7 +393,7 @@ theorem IsSymm.activeModeEquivSecularFiber_coe {B : Matrix n n ℝ} (hB : B.IsSy
     (i : {i : Fin (Fintype.card n) //
       (symmUnitEigenvector (B + single x x t) i : EuclideanSpace ℝ n) x ≠ 0}) :
     (hB.activeModeEquivSecularFiber x ht hsimple i : ℝ) =
-      symmEigenvalueInc (B + single x x t) i.1 := by unfold activeModeEquivSecularFiber; rfl
+      symmEigenvalueInc (B + single x x t) i.val := by unfold activeModeEquivSecularFiber; rfl
 
 /-- **Polymorphic branch-sum fiber identity**: for any `AddCommMonoid M` and sign-invariant `G`
 vanishing when `u x = 0`, summing across branch images containing `t ≠ 0` equals the mode sum. -/

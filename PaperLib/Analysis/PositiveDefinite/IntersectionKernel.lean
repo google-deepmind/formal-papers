@@ -61,6 +61,12 @@ types `Z`:
 * `RKHS.not_posSemidef_intersectionKernel1D_of_lt_half_span`,
   `RKHS.not_isPsdKernel_intersectionKernel1D_Icc`,
   `RKHS.wgikMatrixKernel_posSemidef_not_posDef_unitSquare`.
+
+## References
+
+* Weihua Wu, Runzi Liu, Qinghai Yang, Tony Q. S. Quek, *Learning-Based Robust Resource
+  allocation for D2D Underlaying Cellular Network*, arXiv:2105.08324 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

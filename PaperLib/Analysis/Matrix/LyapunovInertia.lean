@@ -68,6 +68,12 @@ Stroh–Fu–Mielke surface impedance and subsonic secular-equation theory:
   existence-and-uniqueness criterion for secular roots on `[0, vhat)`.
 * `Matrix.posDef_lyapunov_fin2_witness` and `Matrix.posDef_realPart_fin3_witness`: concrete
   nontrivial witnesses in dimensions `2` and `3`.
+
+## References
+
+* Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff, *Rayleigh waves in
+  isotropic elastic materials with micro-voids*, arXiv:2309.16147 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1175,15 +1181,14 @@ theorem posDef_lyapunov_fin2_witness :
     refine PosDef.of_dotProduct_mulVec_pos hQ_herm fun x hx ↦ ?_
     have him : (star x ⬝ᵥ (Q *ᵥ x)).im = 0 := hQ_herm.im_star_dotProduct_mulVec_self x
     set u₀ := (x 0).re; set v₀ := (x 0).im; set u₁ := (x 1).re; set v₁ := (x 1).im
-    have hstar2 : (starRingEnd ℂ) 2 = 2 := map_ofNat (starRingEnd ℂ) 2
     have hQ00 : Q 0 0 = 4 := by
       simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two]; ring
     have hQ01 : Q 0 1 = 4 + 3 * Complex.I := by
       simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two]; ring_nf; rw [Complex.I_sq]; ring
     have hQ10 : Q 1 0 = 4 - 3 * Complex.I := by
-      simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two, hstar2]; ring_nf; rw [Complex.I_sq]; ring
+      simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two]; ring_nf; rw [Complex.I_sq]; ring
     have hQ11 : Q 1 1 = 8 := by
-      simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two, hstar2]; ring
+      simp [Q, E, P, Matrix.mul_apply, Fin.sum_univ_two]; ring
     have hquad : 4 * (star x ⬝ᵥ (Q *ᵥ x)).re =
         (4 * u₀ + 4 * u₁ - 3 * v₁) ^ 2 + (4 * v₀ + 3 * u₁ + 4 * v₁) ^ 2 +
           7 * u₁ ^ 2 + 7 * v₁ ^ 2 := by

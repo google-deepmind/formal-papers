@@ -28,6 +28,11 @@ metric.
 
 * `Matrix.PosDefMatrix.exists_quotientAffineDist_sq_sub_quotientAffineMetric_upper`: local
   upper third-order Taylor bound for `quotientAffineDist C₁ C₂ ^ 2` around `(C, C)`.
+
+## References
+
+* Argyn Kuketayev, *Connecting Riemannian Geometry and Statistical Inference for Correlation
+  Matrices*, arXiv:2608.27209 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

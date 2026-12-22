@@ -60,6 +60,11 @@ theorem, and McKay's canonical-base theorem:
   `SetTheory.PGame.equivModDom_of_hasNoReversibleOptions`,
   `SetTheory.PGame.ordinalSum_equiv_of_hasNoReversibleOptions`: equivalence modulo domination,
   Clow's theorem, and McKay's theorem.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -740,7 +745,8 @@ namespace SetTheory.Surreal
 -/
 def ordinalSum (g : PGame.{u}) [PGame.IsNumeric g] : Surreal.{u} → Surreal.{u} :=
   Quotient.lift
-    (fun a ↦ @mk (g.ordinalSum a.1) (@PGame.instIsNumericOrdinalSum g a.1 inferInstance a.2))
+    (fun a ↦ @mk (g.ordinalSum a.val)
+        (@PGame.instIsNumericOrdinalSum g a.val inferInstance a.property))
     fun _ _ hh ↦ Quotient.sound (PGame.numericSetoid_r.mpr (PGame.Equiv.ordinalSum_right g hh))
 
 /-- `Surreal.ordinalSum g` maps `Surreal.mk h` to `Surreal.mk (g.ordinalSum h)`. -/
@@ -1015,8 +1021,9 @@ theorem subtype_equivModDom (g : PGame.{u}) {pL : g.LeftMoves → Prop} {pR : g.
     (hpL : ∀ i, ∃ i', pL i' ∧ g.moveLeft i ≤ g.moveLeft i')
     (hpR : ∀ j, ∃ j', pR j' ∧ g.moveRight j' ≤ g.moveRight j) :
     (mk {i // pL i} {j // pR j}
-      (fun i ↦ g.moveLeft i.1) (fun j ↦ g.moveRight j.1)).EquivModDom g := by
-  refine equivModDom_iff.mpr ⟨fun i ↦ ⟨i.1, le_rfl⟩, fun i ↦ ?_, fun j ↦ ⟨j.1, le_rfl⟩, fun j ↦ ?_⟩
+      (fun i ↦ g.moveLeft i.val) (fun j ↦ g.moveRight j.val)).EquivModDom g := by
+  refine equivModDom_iff.mpr ⟨fun i ↦ ⟨i.val, le_rfl⟩, fun i ↦ ?_, fun j ↦ ⟨j.val, le_rfl⟩, fun j
+      ↦ ?_⟩
   · obtain ⟨i', hi', hle⟩ := hpL i
     exact ⟨⟨i', hi'⟩, hle⟩
   · obtain ⟨j', hj', hle⟩ := hpR j

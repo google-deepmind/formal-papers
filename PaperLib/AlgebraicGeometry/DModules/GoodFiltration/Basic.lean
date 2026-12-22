@@ -358,28 +358,30 @@ def gradedModuleSMul (p q : ℕ) :
   LinearMap.liftQ₂ ((prev F p).comap (F p).subtype) ((modulePrev Γ q).comap (Γ q).subtype)
     { toFun := fun a ↦
         { toFun := fun m ↦
-            modulePrincipalSymbol Γ (p + q) ⟨a.1 • m.1, SetLike.GradedSMul.smul_mem a.2 m.2⟩
+            modulePrincipalSymbol Γ (p +
+                q) ⟨a.val • m.val, SetLike.GradedSMul.smul_mem a.property m.property⟩
           map_add' := fun m₁ m₂ ↦ by
-            rw [← map_add]; exact congrArg _ (Subtype.ext (smul_add a.1 m₁.1 m₂.1))
+            rw [← map_add]; exact congrArg _ (Subtype.ext (smul_add a.val m₁.val m₂.val))
           map_smul' := fun r m ↦ by
-            rw [← map_smul]; exact congrArg _ (Subtype.ext (smul_comm a.1 r m.1)) }
+            rw [← map_smul]; exact congrArg _ (Subtype.ext (smul_comm a.val r m.val)) }
       map_add' := fun a₁ a₂ ↦ LinearMap.ext fun m ↦ by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, ← map_add]
-        exact congrArg _ (Subtype.ext (add_smul a₁.1 a₂.1 m.1))
+        exact congrArg _ (Subtype.ext (add_smul a₁.val a₂.val m.val))
       map_smul' := fun r a ↦ LinearMap.ext fun m ↦ by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, ← map_smul]
-        exact congrArg _ (Subtype.ext (smul_assoc r a.1 m.1)) }
+        exact congrArg _ (Subtype.ext (smul_assoc r a.val m.val)) }
     (fun _ ha ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun m ↦
-      (modulePrincipalSymbol_eq_zero_iff Γ _).mpr (smul_mem_modulePrev_left F Γ ha m.2))
+      (modulePrincipalSymbol_eq_zero_iff Γ _).mpr (smul_mem_modulePrev_left F Γ ha m.property))
     (fun _ hm ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun a ↦
-      (modulePrincipalSymbol_eq_zero_iff Γ _).mpr (smul_mem_modulePrev_right F Γ a.2 hm))
+      (modulePrincipalSymbol_eq_zero_iff Γ _).mpr (smul_mem_modulePrev_right F Γ a.property hm))
 
 /-- Action of `gradedModuleSMul F Γ p q` on principal symbols `principalSymbol F p a` and
 `modulePrincipalSymbol Γ q m`. -/
 @[simp, grind =]
 theorem gradedModuleSMul_principalSymbol (p q : ℕ) (a : F p) (m : Γ q) :
     gradedModuleSMul F Γ p q (principalSymbol F p a) (modulePrincipalSymbol Γ q m) =
-      modulePrincipalSymbol Γ (p + q) ⟨a.1 • m.1, SetLike.GradedSMul.smul_mem a.2 m.2⟩ :=
+      modulePrincipalSymbol Γ (p +
+          q) ⟨a.val • m.val, SetLike.GradedSMul.smul_mem a.property m.property⟩ :=
   LinearMap.liftQ₂_mk _ _ a m
 
 /-- `R`-bilinear graded scalar action of `AssociatedGraded F` on `AssociatedGradedModule Γ`. -/
@@ -411,7 +413,7 @@ noncomputable instance instModuleAssociatedGradedModule :
       obtain ⟨m, rfl⟩ := modulePrincipalSymbol_surjective Γ q v
       rw [← DirectSum.lof_eq_of R, symbol_def, LinearMap.comp_apply, gradedModuleAction_def,
         gradedModuleSMul_principalSymbol, lof_modulePrincipalSymbol, lof_modulePrincipalSymbol]
-      exact moduleSymbol_congr_deg (Nat.zero_add q) _ _ (one_smul A m.1)
+      exact moduleSymbol_congr_deg (Nat.zero_add q) _ _ (one_smul A m.val)
   mul_smul s t x := by
     change gradedModuleAction F Γ (s * t) x = gradedModuleAction F Γ s (gradedModuleAction F Γ t x)
     induction s using DirectSum.induction_on with
@@ -436,7 +438,7 @@ noncomputable instance instModuleAssociatedGradedModule :
             gradedModuleSMul_principalSymbol, gradedModuleAction_def,
             gradedModuleSMul_principalSymbol, gradedModuleSMul_principalSymbol,
             lof_modulePrincipalSymbol, lof_modulePrincipalSymbol]
-          exact moduleSymbol_congr_deg (Nat.add_assoc i j k) _ _ (mul_smul a.1 b.1 m.1)
+          exact moduleSymbol_congr_deg (Nat.add_assoc i j k) _ _ (mul_smul a.val b.val m.val)
   smul_zero s := map_zero (gradedModuleAction F Γ s)
   smul_add s x y := map_add (gradedModuleAction F Γ s) x y
   add_smul s t x := by change (gradedModuleAction F Γ (s + t)) x = _; rw [map_add]; rfl
@@ -454,7 +456,8 @@ symbol `moduleSymbol Γ q m` yields `moduleSymbol Γ (p + q)` of `a • m`. -/
 @[simp, grind =]
 theorem symbol_smul_moduleSymbol {p q : ℕ} (a : F p) (m : Γ q) :
     symbol F p a • moduleSymbol Γ q m =
-      moduleSymbol Γ (p + q) ⟨a.1 • m.1, SetLike.GradedSMul.smul_mem a.2 m.2⟩ := by
+      moduleSymbol Γ (p +
+          q) ⟨a.val • m.val, SetLike.GradedSMul.smul_mem a.property m.property⟩ := by
   change gradedModuleAction F Γ (symbol F p a) (moduleSymbol Γ q m) = _
   rw [symbol_def, moduleSymbol_def, LinearMap.comp_apply, LinearMap.comp_apply,
     gradedModuleAction_def, gradedModuleSMul_principalSymbol, lof_modulePrincipalSymbol]
@@ -516,14 +519,14 @@ def mapGradedModulePiece {ΓM : ℕ → Submodule R M} {ΓN : ℕ → Submodule 
     GradedModulePiece ΓM n →ₗ[R] GradedModulePiece ΓN n :=
   Submodule.mapQ ((modulePrev ΓM n).comap (ΓM n).subtype)
     ((modulePrev ΓN n).comap (ΓN n).subtype)
-    { toFun := fun x ↦ ⟨f x.1, (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul (f.restrictScalars R) r x.1) }
+    { toFun := fun x ↦ ⟨f x.val, (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul (f.restrictScalars R) r x.val) }
     (fun x hx ↦ by
       cases n with
       | zero =>
-        change x.1 ∈ (⊥ : Submodule R M) at hx; rw [Submodule.mem_bot] at hx
-        change f x.1 ∈ (⊥ : Submodule R N); simp [hx]
+        change x.val ∈ (⊥ : Submodule R M) at hx; rw [Submodule.mem_bot] at hx
+        change f x.val ∈ (⊥ : Submodule R N); simp [hx]
       | succ n => exact (isFilteredLinearMap_iff ΓM ΓN f).mp hf n hx)
 
 /-- Action of `mapGradedModulePiece hf n` on the principal symbol `modulePrincipalSymbol ΓM n x`. -/
@@ -531,7 +534,8 @@ def mapGradedModulePiece {ΓM : ℕ → Submodule R M} {ΓN : ℕ → Submodule 
 theorem mapGradedModulePiece_principalSymbol {ΓM : ℕ → Submodule R M} {ΓN : ℕ → Submodule R N}
     {f : M →ₗ[A] N} (hf : IsFilteredLinearMap ΓM ΓN f) (n : ℕ) (x : ΓM n) :
     mapGradedModulePiece hf n (modulePrincipalSymbol ΓM n x) =
-      modulePrincipalSymbol ΓN n ⟨f x.1, (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.2⟩ := by rfl
+      modulePrincipalSymbol ΓN n ⟨f x.val,
+          (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.property⟩ := by rfl
 
 /-- Induced `AssociatedGraded F`-linear homomorphism
 `AssociatedGradedModule ΓM →ₗ[AssociatedGraded F] AssociatedGradedModule ΓN` of a filtered
@@ -559,13 +563,14 @@ noncomputable def mapAssociatedGradedModule (F : ℕ → Submodule R A)
       | of q v =>
         obtain ⟨m, rfl⟩ := modulePrincipalSymbol_surjective ΓM q v
         have hlM : ∀ (k : ℕ) (z : ΓM k), L (moduleSymbol ΓM k z) =
-            moduleSymbol ΓN k ⟨f z.1, (isFilteredLinearMap_iff ΓM ΓN f).mp hf k z.2⟩ := fun k z ↦ by
+            moduleSymbol ΓN k ⟨f z.val, (isFilteredLinearMap_iff ΓM ΓN f).mp hf k z.property⟩ :=
+                fun k z ↦ by
           change DirectSum.lmap (mapGradedModulePiece hf)
             (DirectSum.lof R ℕ (GradedModulePiece ΓM) k (modulePrincipalSymbol ΓM k z)) = _
           rw [DirectSum.lmap_lof, mapGradedModulePiece_principalSymbol, lof_modulePrincipalSymbol]
         rw [← DirectSum.lof_eq_of R, ← DirectSum.lof_eq_of R, lof_principalSymbol,
           lof_modulePrincipalSymbol, symbol_smul_moduleSymbol, hlM, hlM, symbol_smul_moduleSymbol]
-        exact congrArg (moduleSymbol ΓN (p + q)) (Subtype.ext (f.map_smul a.1 m.1))
+        exact congrArg (moduleSymbol ΓN (p + q)) (Subtype.ext (f.map_smul a.val m.val))
 
 /-- Underlying `R`-linear map of `mapAssociatedGradedModule F hf` equals
 `DirectSum.lmap (mapGradedModulePiece hf)`. -/
@@ -599,7 +604,7 @@ theorem mapAssociatedGradedModule_moduleSymbol (F : ℕ → Submodule R A)
     [IsModuleFiltration F (prev F) ΓN (modulePrev ΓN)]
     {f : M →ₗ[A] N} (hf : IsFilteredLinearMap ΓM ΓN f) {n : ℕ} (x : ΓM n) :
     mapAssociatedGradedModule F hf (moduleSymbol ΓM n x) =
-      moduleSymbol ΓN n ⟨f x.1, (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.2⟩ := by
+      moduleSymbol ΓN n ⟨f x.val, (isFilteredLinearMap_iff ΓM ΓN f).mp hf n x.property⟩ := by
   change DirectSum.lmap (mapGradedModulePiece hf)
     (DirectSum.lof R ℕ (GradedModulePiece ΓM) n (modulePrincipalSymbol ΓM n x)) = _
   rw [DirectSum.lmap_lof, mapGradedModulePiece_principalSymbol, lof_modulePrincipalSymbol]

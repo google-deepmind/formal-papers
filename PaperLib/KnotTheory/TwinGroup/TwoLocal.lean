@@ -42,6 +42,12 @@ This module connects the presented twin and virtual twin groups (`KnotTheory.Twi
   `KnotTheory.VirtualTwinGroup.mulEquivSemiPureSemidirect`: construction, $2 \times 2$ polynomial
   realization, diagonal gauge equivariance, complete classification (for `3 ≤ n`) of homogeneous
   `2`-local representations, and semidirect product decompositions of `VirtualTwinGroup n`.
+
+## References
+
+* Vaibhav Keshari, Taher I. Mayassi, Madeti Prabhakar, Mohamad N. Nasser, *Presentations and
+  Representations of the Multi-Virtual Twin Group and Associated Subgroups*, arXiv:2605.13090
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,10 +63,10 @@ variable {G Q : Type*} [Group G] [Group Q]
 /-- Conjugation action of `Q` on `π.ker` induced by a homomorphism `sec : Q →* G`. -/
 def sectionConjHom (π : G →* Q) (sec : Q →* G) : Q →* MulAut π.ker where
   toFun q :=
-    { toFun := fun n ↦ ⟨sec q * n.1 * (sec q)⁻¹, by
-        rw [mem_ker, map_mul, map_mul, map_inv, mem_ker.mp n.2, mul_one, mul_inv_cancel]⟩
-      invFun := fun n ↦ ⟨(sec q)⁻¹ * n.1 * sec q, by
-        rw [mem_ker, map_mul, map_mul, map_inv, mem_ker.mp n.2, mul_one, inv_mul_cancel]⟩
+    { toFun := fun n ↦ ⟨sec q * n.val * (sec q)⁻¹, by
+        rw [mem_ker, map_mul, map_mul, map_inv, mem_ker.mp n.property, mul_one, mul_inv_cancel]⟩
+      invFun := fun n ↦ ⟨(sec q)⁻¹ * n.val * sec q, by
+        rw [mem_ker, map_mul, map_mul, map_inv, mem_ker.mp n.property, mul_one, inv_mul_cancel]⟩
       left_inv := fun n ↦ Subtype.ext (by simp [mul_assoc])
       right_inv := fun n ↦ Subtype.ext (by simp [mul_assoc])
       map_mul' := fun m n ↦ Subtype.ext (by simp [mul_assoc]) }
@@ -70,7 +76,7 @@ def sectionConjHom (π : G →* Q) (sec : Q →* G) : Q →* MulAut π.ker where
 /-- Underlying conjugation formula for `MonoidHom.sectionConjHom`. -/
 @[simp, grind =]
 theorem coe_sectionConjHom_apply (π : G →* Q) (sec : Q →* G) (q : Q) (n : π.ker) :
-    ((sectionConjHom π sec q n : π.ker) : G) = sec q * n.1 * (sec q)⁻¹ :=
+    ((sectionConjHom π sec q n : π.ker) : G) = sec q * n.val * (sec q)⁻¹ :=
   rfl
 
 /-- Given a group homomorphism `π : G →* Q` and a section `sec : Q →* G` satisfying
@@ -80,7 +86,7 @@ def mulEquivSemidirectOfSection (π : G →* Q) (sec : Q →* G) (hsec : π.comp
     G ≃* π.ker ⋊[sectionConjHom π sec] Q where
   toFun g := ⟨⟨g * (sec (π g))⁻¹, by
     rw [mem_ker, map_mul, map_inv, ← comp_apply, hsec, id_apply, mul_inv_cancel]⟩, π g⟩
-  invFun x := x.left.1 * sec x.right
+  invFun x := x.left.val * sec x.right
   left_inv g := by simp
   right_inv := by
     rintro ⟨⟨n, hn⟩, q⟩
@@ -115,7 +121,7 @@ semidirect product. -/
 @[simp, grind =]
 theorem mulEquivSemidirectOfSection_symm_apply (π : G →* Q) (sec : Q →* G)
     (hsec : π.comp sec = MonoidHom.id Q) (x : π.ker ⋊[sectionConjHom π sec] Q) :
-    (mulEquivSemidirectOfSection π sec hsec).symm x = x.left.1 * sec x.right :=
+    (mulEquivSemidirectOfSection π sec hsec).symm x = x.left.val * sec x.right :=
   rfl
 
 /-- Composing `MonoidHom.mulEquivSemidirectOfSection` with `SemidirectProduct.rightHom` recovers
@@ -132,7 +138,7 @@ theorem rightHom_comp_mulEquivSemidirectOfSection (π : G →* Q) (sec : Q →* 
 to the inclusion of `π.ker`. -/
 theorem mulEquivSemidirectOfSection_symm_inl (π : G →* Q) (sec : Q →* G)
     (hsec : π.comp sec = MonoidHom.id Q) (n : π.ker) :
-    (mulEquivSemidirectOfSection π sec hsec).symm (SemidirectProduct.inl n) = n.1 := by
+    (mulEquivSemidirectOfSection π sec hsec).symm (SemidirectProduct.inl n) = n.val := by
   simp
 
 /-- The inverse of `MonoidHom.mulEquivSemidirectOfSection` restricts on `SemidirectProduct.inr`

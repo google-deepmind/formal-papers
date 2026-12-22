@@ -41,6 +41,8 @@ symmetry across a line containing `2 * w` vertices:
 
 * M. Ciucu, *Enumeration of perfect matchings in graphs with reflective symmetry*,
   J. Combin. Theory Ser. A 77 (1997), 67–97.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +101,7 @@ structure IsReflectiveSymmetric [CommRing R]
       (∀ u v, wgt.weight (reflectSymm u) (reflectSymm v) = wgt.weight u v) ∧
       (∀ k₁ k₂ : Fin (2 * w), wgt.weight (.inr (.inl k₁)) (.inr (.inl k₂)) = 0) ∧
       (∀ u v : V_pos, u ≠ v → wgt.weight (.inl u) (.inr (.inr v)) = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.symm_weight, h.axis_zero, h.cross_zero⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Symmetry form of `IsReflectiveSymmetric.cross_zero`. -/
 theorem IsReflectiveSymmetric.cross_zero' [CommRing R]
@@ -124,10 +126,10 @@ theorem IsReflectiveSymmetric.weight_inr_inr [CommRing R]
 retained in `reducedEdgeWeight weight ε`. -/
 def keepReducedEdge (ε : Fin w → Bool) :
     (V_pos ⊕ Fin (2 * w) ⊕ V_pos) → (V_pos ⊕ Fin (2 * w) ⊕ V_pos) → Bool
-  | .inl _, .inr (.inl m) => if _ : m.1 % 2 = 0 then ε ⟨m.1 / 2, by omega⟩ else true
-  | .inr (.inl m), .inl _ => if _ : m.1 % 2 = 0 then ε ⟨m.1 / 2, by omega⟩ else true
-  | .inr (.inr _), .inr (.inl m) => if _ : m.1 % 2 = 0 then !(ε ⟨m.1 / 2, by omega⟩) else true
-  | .inr (.inl m), .inr (.inr _) => if _ : m.1 % 2 = 0 then !(ε ⟨m.1 / 2, by omega⟩) else true
+  | .inl _, .inr (.inl m) => if _ : m.val % 2 = 0 then ε ⟨m.val / 2, by omega⟩ else true
+  | .inr (.inl m), .inl _ => if _ : m.val % 2 = 0 then ε ⟨m.val / 2, by omega⟩ else true
+  | .inr (.inr _), .inr (.inl m) => if _ : m.val % 2 = 0 then !(ε ⟨m.val / 2, by omega⟩) else true
+  | .inr (.inl m), .inr (.inr _) => if _ : m.val % 2 = 0 then !(ε ⟨m.val / 2, by omega⟩) else true
   | _, _ => true
 
 /-- Symmetry of `keepReducedEdge`. -/
@@ -140,26 +142,26 @@ theorem keepReducedEdge_symm (ε : Fin w → Bool) (x y : V_pos ⊕ Fin (2 * w) 
 
 /-- Evaluation of `keepReducedEdge` on an even axis vertex paired with an upper-half vertex. -/
 theorem keepReducedEdge_even_inl (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inl v) = ε k := by
+    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inl v) = ε k := by
   dsimp [keepReducedEdge]; rw [dite_eq_left (by omega)]
-  exact congrArg ε (Fin.ext (Nat.mul_div_right k.1 two_pos))
+  exact congrArg ε (Fin.ext (Nat.mul_div_right k.val two_pos))
 
 /-- Evaluation of `keepReducedEdge` on an even axis vertex paired with a lower-half vertex. -/
 theorem keepReducedEdge_even_inr (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inr (.inr v)) =
+    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inr (.inr v)) =
       !(ε k) := by
   dsimp [keepReducedEdge]; rw [dite_eq_left (by omega)]
-  exact congrArg (fun x ↦ !(ε x)) (Fin.ext (Nat.mul_div_right k.1 two_pos))
+  exact congrArg (fun x ↦ !(ε x)) (Fin.ext (Nat.mul_div_right k.val two_pos))
 
 /-- Evaluation of `keepReducedEdge` on an odd axis vertex paired with an upper-half vertex. -/
 theorem keepReducedEdge_odd_inl (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inl v) =
+    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inl v) =
       true := by
   dsimp [keepReducedEdge]; rw [dite_eq_right (by omega)]
 
 /-- Evaluation of `keepReducedEdge` on an odd axis vertex paired with a lower-half vertex. -/
 theorem keepReducedEdge_odd_inr (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inr (.inr v)) =
+    keepReducedEdge (V_pos := V_pos) ε (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inr (.inr v)) =
       true := by
   dsimp [keepReducedEdge]; rw [dite_eq_right (by omega)]
 
@@ -209,53 +211,53 @@ theorem reducedEdgeWeight_weight [CommSemiring R]
 
 @[simp] theorem reducedEdgeWeight_weight_even_inl [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inl v) =
-      if ε k then wgt.weight (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inl v) else 0 := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inl v) =
+      if ε k then wgt.weight (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inl v) else 0 := by
   rw [reducedEdgeWeight_weight, keepReducedEdge_even_inl]
 
 @[simp] theorem reducedEdgeWeight_weight_inl_even [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (v : V_pos) (k : Fin w) :
-    (reducedEdgeWeight wgt ε).weight (.inl v) (.inr (.inl ⟨2 * k.1, by omega⟩)) =
-      if ε k then wgt.weight (.inl v) (.inr (.inl ⟨2 * k.1, by omega⟩)) else 0 := by
+    (reducedEdgeWeight wgt ε).weight (.inl v) (.inr (.inl ⟨2 * k.val, by omega⟩)) =
+      if ε k then wgt.weight (.inl v) (.inr (.inl ⟨2 * k.val, by omega⟩)) else 0 := by
   rw [(reducedEdgeWeight wgt ε).weight_symm, wgt.weight_symm]
   exact reducedEdgeWeight_weight_even_inl wgt ε k v
 
 @[simp] theorem reducedEdgeWeight_weight_even_inr [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inr (.inr v)) =
-      if ε k then 0 else wgt.weight (.inr (.inl ⟨2 * k.1, by omega⟩)) (.inr (.inr v)) := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inr (.inr v)) =
+      if ε k then 0 else wgt.weight (.inr (.inl ⟨2 * k.val, by omega⟩)) (.inr (.inr v)) := by
   rw [reducedEdgeWeight_weight, keepReducedEdge_even_inr]; cases ε k <;> rfl
 
 @[simp] theorem reducedEdgeWeight_weight_inr_even [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (v : V_pos) (k : Fin w) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.1, by omega⟩)) =
-      if ε k then 0 else wgt.weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.1, by omega⟩)) := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.val, by omega⟩)) =
+      if ε k then 0 else wgt.weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.val, by omega⟩)) := by
   rw [(reducedEdgeWeight wgt ε).weight_symm, wgt.weight_symm]
   exact reducedEdgeWeight_weight_even_inr wgt ε k v
 
 @[simp] theorem reducedEdgeWeight_weight_odd_inl [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inl v) =
-      wgt.weight (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inl v) := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inl v) =
+      wgt.weight (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inl v) := by
   rw [reducedEdgeWeight_weight, keepReducedEdge_odd_inl]; rfl
 
 @[simp] theorem reducedEdgeWeight_weight_inl_odd [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (v : V_pos) (k : Fin w) :
-    (reducedEdgeWeight wgt ε).weight (.inl v) (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) =
-      wgt.weight (.inl v) (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) := by
+    (reducedEdgeWeight wgt ε).weight (.inl v) (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) =
+      wgt.weight (.inl v) (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) := by
   rw [(reducedEdgeWeight wgt ε).weight_symm, wgt.weight_symm]
   exact reducedEdgeWeight_weight_odd_inl wgt ε k v
 
 @[simp] theorem reducedEdgeWeight_weight_odd_inr [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (k : Fin w) (v : V_pos) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inr (.inr v)) =
-      wgt.weight (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) (.inr (.inr v)) := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inr (.inr v)) =
+      wgt.weight (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) (.inr (.inr v)) := by
   rw [reducedEdgeWeight_weight, keepReducedEdge_odd_inr]; rfl
 
 @[simp] theorem reducedEdgeWeight_weight_inr_odd [CommSemiring R]
     (wgt : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R) (ε : Fin w → Bool) (v : V_pos) (k : Fin w) :
-    (reducedEdgeWeight wgt ε).weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) =
-      wgt.weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.1 + 1, by omega⟩)) := by
+    (reducedEdgeWeight wgt ε).weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) =
+      wgt.weight (.inr (.inr v)) (.inr (.inl ⟨2 * k.val + 1, by omega⟩)) := by
   rw [(reducedEdgeWeight wgt ε).weight_symm, wgt.weight_symm]
   exact reducedEdgeWeight_weight_odd_inr wgt ε k v
 
@@ -337,14 +339,14 @@ theorem hasUpperHalfPlaneEmbedding_of_segments [CommSemiring R]
   refine ⟨pos, fun u v t ↦ PaperLib.SimpleGraph.segParam (pos u) (pos v) (t : ℝ), hpos_axis,
     hpos_mono, hpos_upper,
     fun u v _ ↦ (PaperLib.SimpleGraph.continuous_segParam (pos u) (pos v)).comp
-      continuous_subtype_val, fun u v _ ↦ PaperLib.SimpleGraph.segParam_zero (pos u) (pos v),
+      continuous_subtypeVal, fun u v _ ↦ PaperLib.SimpleGraph.segParam_zero (pos u) (pos v),
     fun u v _ ↦ PaperLib.SimpleGraph.segParam_one (pos u) (pos v), fun u v huv t ht ↦ ?_,
     fun u v huv t ht z hz ↦ ?_, fun u₁ v₁ u₂ v₂ h1 h2 h11 h12 h21 h22 ↦
       (hedge u₁ v₁ u₂ v₂ h1 h2 h11 h12 h21 h22).mono
         (fun _ ⟨t, _, ht_eq⟩ ↦
-          ht_eq ▸ PaperLib.SimpleGraph.segParam_mem_segment _ _ ⟨t.2.1, t.2.2⟩)
+          ht_eq ▸ PaperLib.SimpleGraph.segParam_mem_segment _ _ ⟨t.property.1, t.property.2⟩)
         (fun _ ⟨t, _, ht_eq⟩ ↦
-          ht_eq ▸ PaperLib.SimpleGraph.segParam_mem_segment _ _ ⟨t.2.1, t.2.2⟩)⟩
+          ht_eq ▸ PaperLib.SimpleGraph.segParam_mem_segment _ _ ⟨t.property.1, t.property.2⟩)⟩
   · have ht0 : (0 : ℝ) < t := ht.1; have h1t : 0 < 1 - (t : ℝ) := sub_pos.mpr ht.2
     dsimp only; rw [PaperLib.SimpleGraph.segParam_def]
     simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
@@ -362,7 +364,8 @@ theorem hasUpperHalfPlaneEmbedding_of_segments [CommSemiring R]
       · subst hzv; exact ht.2.ne
           (Subtype.ext (hinj (hz.trans (PaperLib.SimpleGraph.segParam_one (pos u) (pos z)).symm)))
       · exact hvert u v z huv hzu hzv
-          (hz ▸ PaperLib.SimpleGraph.segParam_mem_segment (pos u) (pos v) ⟨t.2.1, t.2.2⟩)
+          (hz ▸ PaperLib.SimpleGraph.segParam_mem_segment (pos u)
+              (pos v) ⟨t.property.1, t.property.2⟩)
 
 private noncomputable def walkPlanePath [CommSemiring R]
     {weight : EdgeWeight (V_pos ⊕ Fin (2 * w) ⊕ V_pos) R}
@@ -400,13 +403,13 @@ private lemma walkPlanePath_mem_spec [CommSemiring R]
       rw [SimpleGraph.Walk.support_cons]
       exact List.mem_cons_of_mem _ (SimpleGraph.Walk.start_mem_support _)
     split_ifs with ht
-    · set s : unitInterval := ⟨2 * (t : ℝ), ⟨by linarith [t.2.1], by linarith⟩⟩
+    · set s : unitInterval := ⟨2 * (t : ℝ), ⟨by linarith [t.property.1], by linarith⟩⟩
       by_cases h0 : s = 0
       · exact Or.inl ⟨u, SimpleGraph.Walk.start_mem_support _, by rw [h0]; exact hsrc u m hadj⟩
       · by_cases h1 : s = 1
         · exact Or.inl ⟨m, hm_sup, by rw [h1]; exact htgt u m hadj⟩
         · exact Or.inr ⟨u, SimpleGraph.Walk.start_mem_support _, m, hm_sup, hadj,
-            ⟨s, ⟨lt_of_le_of_ne s.2.1 (Ne.symm h0), lt_of_le_of_ne s.2.2 h1⟩, rfl⟩⟩
+            ⟨s, ⟨lt_of_le_of_ne s.property.1 (Ne.symm h0), lt_of_le_of_ne s.property.2 h1⟩, rfl⟩⟩
     · rcases ih (Set.mem_range_self _) with ⟨a, ha, ha_eq⟩ | ⟨a, ha, b, hb, hab, hxab⟩
       · exact Or.inl ⟨a, by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ ha,
           ha_eq⟩
@@ -500,7 +503,7 @@ theorem noncrossing_axis_walks [CommSemiring R]
   have hsep : TauCeti.CurveSeparates (Metric.sphere (0 : ℂ) 1)
       (φ (pos (.inr k₁))) (φ (pos (.inr l₁))) (φ (pos (.inr k₂))) (φ (pos (.inr l₂))) := by
     have hm (k : Fin (2 * w)) : φ (pos (.inr k)) ∈ Metric.sphere (0 : ℂ) 1 :=
-      huAxis_coe k ▸ (uAxis k).2
+      huAxis_coe k ▸ (uAxis k).property
     have hs (k : Fin (2 * w)) : Circle.homeomorphSphere.symm ⟨φ (pos (.inr k)), hm k⟩ = uAxis k :=
       Subtype.ext (by simp [huAxis_coe])
     rw [TauCeti.curveSeparates_iff_circleSeparates Circle.homeomorphSphere.symm
@@ -524,8 +527,8 @@ theorem noncrossing_axis_paths [CommSemiring R]
     (hEmb : HasUpperHalfPlaneEmbedding weight) {k₁ l₁ k₂ l₂ : Fin (2 * w)}
     (p : (upperSupportGraph weight).Path (.inr k₁) (.inr l₁))
     (q : (upperSupportGraph weight).Path (.inr k₂) (.inr l₂))
-    (hdisj : ∀ a ∈ p.1.support, ∀ b ∈ q.1.support, a ≠ b) : ¬ (k₁ < k₂ ∧ k₂ < l₁ ∧ l₁ < l₂) :=
-  noncrossing_axis_walks hEmb p.1 q.1 hdisj
+    (hdisj : ∀ a ∈ p.val.support, ∀ b ∈ q.val.support, a ≠ b) : ¬ (k₁ < k₂ ∧ k₂ < l₁ ∧ l₁ < l₂) :=
+  noncrossing_axis_walks hEmb p.val q.val hdisj
 
 /-- Min-max non-crossing form for two vertex-disjoint walks in `upperSupportGraph weight` with
 axis endpoints `k₁, l₁` and `k₂, l₂`. -/

@@ -421,10 +421,14 @@ private lemma residue_eq_of_realizesPrincipalPartsOn_simple_pole {Ω S : Set ℂ
     filter_upwards [mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hsV), self_mem_nhdsWithin]
       with z hzV hz_ne
     simpa [principalPartFun_apply, hQ] using hEq z ⟨hzV, hz_ne⟩
-  have hmer_pole : MeromorphicAt (fun z : ℂ ↦ c * (z - s)⁻¹) s :=
-    (MeromorphicAt.const c s).mul (TauCeti.Contour.meromorphicAt_sub_inv s)
+  have hdiff_pole : ∀ᶠ z in 𝓝[≠] s, DifferentiableAt ℂ (fun z : ℂ ↦ c * (z - s)⁻¹) z := by
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    exact ((differentiableAt_id.sub_const s).inv (sub_ne_zero.mpr hz)).const_mul c
+  have hdiff_h : ∀ᶠ z in 𝓝[≠] s, DifferentiableAt ℂ h z := by
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hsV)] with z hzV
+    exact hh_diff.differentiableAt (hVo.mem_nhds hzV)
   rw [TauCeti.Contour.residue_congr_nhdsNE hev,
-    TauCeti.Contour.residue_add hmer_pole hh_an.meromorphicAt,
+    TauCeti.Contour.residue_add hdiff_pole hdiff_h,
     TauCeti.Contour.residue_const_mul_sub_inv,
     TauCeti.Contour.residue_eq_zero_of_analyticAt hh_an, add_zero]
 

@@ -32,9 +32,9 @@ and monomial symmetric orthogonality for `TauCeti.torusConstInner`, and concrete
 
 ## Source correspondence
 
-- `\label{thm:macdonald_torus_inner_hermitian_posdef}`: `TauCeti.star_torusConstInner`,
+- `TauCeti.star_torusConstInner`,
   `TauCeti.torusConstInner_self_eq_zero_iff`, `TauCeti.re_torusConstInner_self_pos_iff`.
-- `\label{thm:weyl_schur_orthonormality_at_q_eq_t}`: `TauCeti.macdonaldTorusInner_self_schurPoly`,
+- `TauCeti.macdonaldTorusInner_self_schurPoly`,
   `TauCeti.macdonaldTorusInner_self_schurPoly_of_ne_deg`,
   `TauCeti.macdonaldTorusInner_self_eq_hallInner`, `TauCeti.torusConstInner_eq_sum_coeff`,
   `TauCeti.torusConstInner_msymm_of_ne`, `TauCeti.torusConstInner_msymm_of_ne_deg`,
@@ -155,7 +155,7 @@ private theorem macdonaldTorusInner_self_diagram {σ : Type*} [Fintype σ] {q : 
     rw [hnorm, torusEval_rename, torusEval_rename, torusEval_rename]
     have hb₁ := diagramSchurPoly_mul_alternant (R := ℂ) N D₁ hD₁
     have hb₂ := diagramSchurPoly_mul_alternant (R := ℂ) N D₂ hD₂
-    rw [← hb₁, ← hb₂, map_mul, map_mul, ContinuousMap.mul_apply, ContinuousMap.mul_apply,
+    rw [← hb₁, ← hb₂, map_mul, map_mul, mul_apply, mul_apply,
       star_mul']
     ring
   rw [hintegrand,
@@ -216,8 +216,8 @@ theorem macdonaldTorusInner_self_schurPoly_of_ne_deg {σ : Type*} [Fintype σ] {
 
 private theorem map_star_mem_symmetricHomogeneousSubmodule {σ : Type*} {n : ℕ}
     (r : symmetricHomogeneousSubmodule σ ℂ n) :
-    MvPolynomial.map (starRingEnd ℂ) r.1 ∈ symmetricHomogeneousSubmodule σ ℂ n := by
-  obtain ⟨hsym, hhom⟩ := mem_symmetricHomogeneousSubmodule.mp r.2
+    MvPolynomial.map (starRingEnd ℂ) r.val ∈ symmetricHomogeneousSubmodule σ ℂ n := by
+  obtain ⟨hsym, hhom⟩ := mem_symmetricHomogeneousSubmodule.mp r.property
   refine mem_symmetricHomogeneousSubmodule.mpr ⟨fun e ↦ ?_, ?_⟩
   · rw [← MvPolynomial.map_rename, hsym e]
   · intro d hd
@@ -228,19 +228,19 @@ private theorem repr_map_star_schurPolyBasis {σ : Type*} [Fintype σ] {n : ℕ}
     (r : symmetricHomogeneousSubmodule σ ℂ n)
     (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
     (schurPolyBasis σ ℂ n).repr
-        ⟨MvPolynomial.map (starRingEnd ℂ) r.1, map_star_mem_symmetricHomogeneousSubmodule r⟩ μ =
+        ⟨MvPolynomial.map (starRingEnd ℂ) r.val, map_star_mem_symmetricHomogeneousSubmodule r⟩ μ =
       star ((schurPolyBasis σ ℂ n).repr r μ) := by
-  have hr : r.1 = ∑ ν, (schurPolyBasis σ ℂ n).repr r ν • schurPoly σ ℂ ν.1 := by
+  have hr : r.val = ∑ ν, (schurPolyBasis σ ℂ n).repr r ν • schurPoly σ ℂ ν.val := by
     have h := congrArg Subtype.val ((schurPolyBasis σ ℂ n).sum_repr r)
     simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_schurPolyBasis] using h.symm
-  have hmap : MvPolynomial.map (starRingEnd ℂ) r.1 =
-      ∑ ν, star ((schurPolyBasis σ ℂ n).repr r ν) • schurPoly σ ℂ ν.1 := by
+  have hmap : MvPolynomial.map (starRingEnd ℂ) r.val =
+      ∑ ν, star ((schurPolyBasis σ ℂ n).repr r ν) • schurPoly σ ℂ ν.val := by
     conv_lhs => rw [hr]
     rw [map_sum]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
     rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_schurPoly,
       starRingEnd_apply, MvPolynomial.smul_eq_C_mul]
-  have hsub : (⟨MvPolynomial.map (starRingEnd ℂ) r.1,
+  have hsub : (⟨MvPolynomial.map (starRingEnd ℂ) r.val,
       map_star_mem_symmetricHomogeneousSubmodule r⟩ : symmetricHomogeneousSubmodule σ ℂ n) =
       ∑ ν, star ((schurPolyBasis σ ℂ n).repr r ν) • schurPolyBasis σ ℂ n ν := by
     ext1
@@ -272,16 +272,16 @@ polynomials `p, r : symmetricHomogeneousSubmodule σ ℂ n` and `‖q‖ < 1`, p
 coefficient-conjugate of `r` under `macdonaldTorusInner σ q q` recovers `hallInner σ ℂ n p r`. -/
 theorem macdonaldTorusInner_self_eq_hallInner {σ : Type*} [Fintype σ] {n : ℕ} {q : ℂ}
     (hq : ‖q‖ < 1) (p r : symmetricHomogeneousSubmodule σ ℂ n) :
-    macdonaldTorusInner σ q q p.1 (MvPolynomial.map (starRingEnd ℂ) r.1) =
+    macdonaldTorusInner σ q q p.val (MvPolynomial.map (starRingEnd ℂ) r.val) =
       hallInner σ ℂ n p r := by
   classical
-  have hp : p.1 = ∑ μ, (schurPolyBasis σ ℂ n).repr p μ • schurPoly σ ℂ μ.1 := by
+  have hp : p.val = ∑ μ, (schurPolyBasis σ ℂ n).repr p μ • schurPoly σ ℂ μ.val := by
     have h := congrArg Subtype.val ((schurPolyBasis σ ℂ n).sum_repr p)
     simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_schurPolyBasis] using h.symm
   let r' : symmetricHomogeneousSubmodule σ ℂ n :=
-    ⟨MvPolynomial.map (starRingEnd ℂ) r.1, map_star_mem_symmetricHomogeneousSubmodule r⟩
-  have hr' : MvPolynomial.map (starRingEnd ℂ) r.1 =
-      ∑ ν, (schurPolyBasis σ ℂ n).repr r' ν • schurPoly σ ℂ ν.1 := by
+    ⟨MvPolynomial.map (starRingEnd ℂ) r.val, map_star_mem_symmetricHomogeneousSubmodule r⟩
+  have hr' : MvPolynomial.map (starRingEnd ℂ) r.val =
+      ∑ ν, (schurPolyBasis σ ℂ n).repr r' ν • schurPoly σ ℂ ν.val := by
     have h := congrArg Subtype.val ((schurPolyBasis σ ℂ n).sum_repr r')
     simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_schurPolyBasis] using h.symm
   rw [hp, hr', macdonaldTorusInner_sum_left _ hq hq, hallInner_apply]
@@ -289,10 +289,11 @@ theorem macdonaldTorusInner_self_eq_hallInner {σ : Type*} [Fintype σ] {n : ℕ
   rw [macdonaldTorusInner_smul_left, macdonaldTorusInner_sum_right _ hq hq, Finset.mul_sum,
     Finset.sum_eq_single μ]
   · rw [macdonaldTorusInner_smul_right, repr_map_star_schurPolyBasis r μ, star_star,
-      macdonaldTorusInner_self_schurPoly hq μ.1 μ.1 μ.2, ite_eq_left rfl, mul_one]
+      macdonaldTorusInner_self_schurPoly hq μ.val μ.val μ.property, ite_eq_left rfl, mul_one]
   · intro ν _ hne
-    have hne' : μ.1 ≠ ν.1 := fun h ↦ hne (Subtype.ext h.symm)
-    rw [macdonaldTorusInner_smul_right, macdonaldTorusInner_self_schurPoly hq μ.1 ν.1 ν.2,
+    have hne' : μ.val ≠ ν.val := fun h ↦ hne (Subtype.ext h.symm)
+    rw [macdonaldTorusInner_smul_right, macdonaldTorusInner_self_schurPoly hq μ.val ν.val
+        ν.property,
       ite_eq_right hne', mul_zero, mul_zero]
   · exact fun hmem ↦ absurd (Finset.mem_univ μ) hmem
 

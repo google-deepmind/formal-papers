@@ -81,7 +81,7 @@ lemma exists_interp_of_separates_points_of_clamp {X : Type*} {ℱ : Submodule �
           simp only [f, Pi.smul_apply, Pi.sub_apply, Function.const_apply, smul_eq_mul,
             sub_self, mul_zero]
         simp [hfy]
-    choose g hg_mem hgx hgy hgbnd using fun y : {y // y ∈ V.erase x} ↦ hpair y.1 y.2
+    choose g hg_mem hgx hgy hgbnd using fun y : {y // y ∈ V.erase x} ↦ hpair y.val y.property
     by_cases hcard : (V.erase x).card = 0
     · refine ⟨Function.const X 1, hconst 1, rfl, fun y hy hyx ↦ ?_⟩
       have hmem : y ∈ V.erase x := Finset.mem_erase.mpr ⟨hyx, hy⟩
@@ -120,19 +120,19 @@ lemma exists_interp_of_separates_points_of_clamp {X : Type*} {ℱ : Submodule �
           linarith
         dsimp only
         rw [max_eq_right hSy, min_eq_left zero_le_one]
-  choose φ hφ_mem hφ_one hφ_zero using fun x : {x // x ∈ V} ↦ hbump x.1 x.2
-  refine ⟨∑ x ∈ V.attach, v x.1 • φ x, ℱ.sum_mem fun x _ ↦ ℱ.smul_mem _ (hφ_mem x), fun z hz ↦ ?_⟩
+  choose φ hφ_mem hφ_one hφ_zero using fun x : {x // x ∈ V} ↦ hbump x.val x.property
+  refine ⟨∑ x ∈ V.attach, v x.val • φ x, ℱ.sum_mem fun x _ ↦ ℱ.smul_mem _ (hφ_mem x), fun z hz ↦ ?_⟩
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single ⟨z, hz⟩
     (fun x _ hxz ↦ by
-      have hne : z ≠ x.1 := fun h ↦ hxz (Subtype.ext h.symm)
+      have hne : z ≠ x.val := fun h ↦ hxz (Subtype.ext h.symm)
       rw [hφ_zero x z hz hne, mul_zero])
     (fun h ↦ (h (Finset.mem_attach _ ⟨z, hz⟩)).elim),
     hφ_one ⟨z, hz⟩, mul_one]
 
 /-- The dyadic IFS `F_0(x) = x / 2`, `F_1(x) = (x + 1) / 2` restricted to `[0, 1]`. -/
 def dyadicUnitIntervalIFS (i : Fin 2) (x : Icc (0 : ℝ) 1) : Icc (0 : ℝ) 1 :=
-  ⟨Dynamics.dyadicIFS i x.1, by
+  ⟨Dynamics.dyadicIFS i x.val, by
     rcases x with ⟨x, hx0, hx1⟩
     fin_cases i
     · simp only [Dynamics.dyadicIFS_apply, Nat.cast_zero, mem_Icc]
@@ -142,14 +142,14 @@ def dyadicUnitIntervalIFS (i : Fin 2) (x : Icc (0 : ℝ) 1) : Icc (0 : ℝ) 1 :=
 
 @[simp]
 lemma dyadicUnitIntervalIFS_val (i : Fin 2) (x : Icc (0 : ℝ) 1) :
-    (dyadicUnitIntervalIFS i x : ℝ) = x.1 / 2 + (i : ℝ) / 2 := by
+    (dyadicUnitIntervalIFS i x : ℝ) = x.val / 2 + (i : ℝ) / 2 := by
   simp only [dyadicUnitIntervalIFS, Dynamics.dyadicIFS_apply]; ring
 
 /-- Weak-derivative predicate on `[0, 1]`: `g ∈ L²([0, 1])` represents `u : [0, 1] → ℝ` if
 `u x = u 0 + ∫ t in Ioc 0 x, g t` for all `x ∈ [0, 1]`. -/
 private def HasUnitIntervalWeakDeriv (u : Icc (0 : ℝ) 1 → ℝ) (g : ℝ → ℝ) : Prop :=
   MemLp g 2 (volume.restrict (Icc (0 : ℝ) 1)) ∧
-    ∀ x : Icc (0 : ℝ) 1, u x = u ⟨0, by norm_num⟩ + ∫ t in Ioc (0 : ℝ) x.1, g t
+    ∀ x : Icc (0 : ℝ) 1, u x = u ⟨0, by norm_num⟩ + ∫ t in Ioc (0 : ℝ) x.val, g t
 
 private lemma integrableOn_of_memLp_unitInterval {g : ℝ → ℝ}
     (hg : MemLp g 2 (volume.restrict (Icc (0 : ℝ) 1))) :
@@ -164,7 +164,7 @@ private lemma intervalIntegrable_of_integrableOn_unitInterval {g : ℝ → ℝ}
 
 private lemma ae_eq_zero_of_forall_integral_Ioc_eq_zero {g : ℝ → ℝ}
     (hg : IntegrableOn g (Icc (0 : ℝ) 1) volume)
-    (h0 : ∀ x : Icc (0 : ℝ) 1, ∫ t in Ioc (0 : ℝ) x.1, g t = 0) :
+    (h0 : ∀ x : Icc (0 : ℝ) 1, ∫ t in Ioc (0 : ℝ) x.val, g t = 0) :
     g =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] 0 := by
   have hint : IntervalIntegrable g volume 0 1 :=
     intervalIntegrable_of_integrableOn_unitInterval hg (by norm_num) (by norm_num)
@@ -192,14 +192,14 @@ private lemma hasUnitIntervalWeakDeriv_ae_eq {u : Icc (0 : ℝ) 1 → ℝ} {g₁
     refine ae_eq_zero_of_forall_integral_Ioc_eq_zero
       ((integrableOn_of_memLp_unitInterval h₁.1).sub
         (integrableOn_of_memLp_unitInterval h₂.1)) fun x ↦ ?_
-    have hi₁ : IntegrableOn g₁ (Ioc (0 : ℝ) x.1) volume :=
+    have hi₁ : IntegrableOn g₁ (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval h₁.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-    have hi₂ : IntegrableOn g₂ (Ioc (0 : ℝ) x.1) volume :=
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+    have hi₂ : IntegrableOn g₂ (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval h₂.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-    rw [show ∫ t in Ioc (0 : ℝ) x.1, (g₁ - g₂) t =
-        (∫ t in Ioc (0 : ℝ) x.1, g₁ t) - ∫ t in Ioc (0 : ℝ) x.1, g₂ t from
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+    rw [show ∫ t in Ioc (0 : ℝ) x.val, (g₁ - g₂) t =
+        (∫ t in Ioc (0 : ℝ) x.val, g₁ t) - ∫ t in Ioc (0 : ℝ) x.val, g₂ t from
       integral_sub hi₁ hi₂]
     linarith [h₁.2 x, h₂.2 x]
   filter_upwards [hsub] with t ht
@@ -212,12 +212,12 @@ def unitIntervalH1Submodule : Submodule ℝ (Icc (0 : ℝ) 1 → ℝ) where
   add_mem' := by
     rintro u v ⟨gu, hgu⟩ ⟨gv, hgv⟩
     refine ⟨gu + gv, hgu.1.add hgv.1, fun x ↦ ?_⟩
-    have hiu : IntegrableOn gu (Ioc (0 : ℝ) x.1) volume :=
+    have hiu : IntegrableOn gu (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval hgu.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-    have hiv : IntegrableOn gv (Ioc (0 : ℝ) x.1) volume :=
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+    have hiv : IntegrableOn gv (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval hgv.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
     simp only [Pi.add_apply]
     rw [integral_add hiu hiv, hgu.2 x, hgv.2 x]; ring
   smul_mem' := by
@@ -451,37 +451,37 @@ private lemma integral_posPart_of_primitive {g : ℝ → ℝ} {c₀ : ℝ}
           push Not at hlt
           exact hbU ⟨⟨ha0.trans_lt hab, hb_lt⟩, hlt⟩
         exact le_antisymm hb_le hb_ge
-  let f₁ : 𝒮 → ℝ := fun C ↦ if sSup C.1 = x then max (u x) 0 else 0
-  let f₀ : 𝒮 → ℝ := fun C ↦ if sInf C.1 = 0 then max (u 0) 0 else 0
-  have huniq_right : ∀ C₁ C₂ : 𝒮, sSup C₁.1 = x → sSup C₂.1 = x → C₁ = C₂ := by
+  let f₁ : 𝒮 → ℝ := fun C ↦ if sSup C.val = x then max (u x) 0 else 0
+  let f₀ : 𝒮 → ℝ := fun C ↦ if sInf C.val = 0 then max (u 0) 0 else 0
+  have huniq_right : ∀ C₁ C₂ : 𝒮, sSup C₁.val = x → sSup C₂.val = x → C₁ = C₂ := by
     intro C₁ C₂ h1 h2
-    obtain ⟨heq₁, _, hlt₁, _⟩ := hC_Ioo C₁.1 C₁.2
-    obtain ⟨heq₂, _, hlt₂, _⟩ := hC_Ioo C₂.1 C₂.2
+    obtain ⟨heq₁, _, hlt₁, _⟩ := hC_Ioo C₁.val C₁.property
+    obtain ⟨heq₂, _, hlt₂, _⟩ := hC_Ioo C₂.val C₂.property
     by_contra hne
-    have hdisj := h𝒮_disj C₁.2 C₂.2 (fun h ↦ hne (Subtype.ext h))
-    let z := (max (sInf C₁.1) (sInf C₂.1) + x) / 2
-    have hmax_lt : max (sInf C₁.1) (sInf C₂.1) < x := max_lt (h1 ▸ hlt₁) (h2 ▸ hlt₂)
-    have hz₁ : z ∈ C₁.1 := by
+    have hdisj := h𝒮_disj C₁.property C₂.property (fun h ↦ hne (Subtype.ext h))
+    let z := (max (sInf C₁.val) (sInf C₂.val) + x) / 2
+    have hmax_lt : max (sInf C₁.val) (sInf C₂.val) < x := max_lt (h1 ▸ hlt₁) (h2 ▸ hlt₂)
+    have hz₁ : z ∈ C₁.val := by
       rw [heq₁, h1]; dsimp only [z]
-      exact ⟨by linarith [le_max_left (sInf C₁.1) (sInf C₂.1)], by linarith⟩
-    have hz₂ : z ∈ C₂.1 := by
+      exact ⟨by linarith [le_max_left (sInf C₁.val) (sInf C₂.val)], by linarith⟩
+    have hz₂ : z ∈ C₂.val := by
       rw [heq₂, h2]; dsimp only [z]
-      exact ⟨by linarith [le_max_right (sInf C₁.1) (sInf C₂.1)], by linarith⟩
+      exact ⟨by linarith [le_max_right (sInf C₁.val) (sInf C₂.val)], by linarith⟩
     exact Set.disjoint_left.mp hdisj hz₁ hz₂
-  have huniq_left : ∀ C₁ C₂ : 𝒮, sInf C₁.1 = 0 → sInf C₂.1 = 0 → C₁ = C₂ := by
+  have huniq_left : ∀ C₁ C₂ : 𝒮, sInf C₁.val = 0 → sInf C₂.val = 0 → C₁ = C₂ := by
     intro C₁ C₂ h1 h2
-    obtain ⟨heq₁, _, hlt₁, _⟩ := hC_Ioo C₁.1 C₁.2
-    obtain ⟨heq₂, _, hlt₂, _⟩ := hC_Ioo C₂.1 C₂.2
+    obtain ⟨heq₁, _, hlt₁, _⟩ := hC_Ioo C₁.val C₁.property
+    obtain ⟨heq₂, _, hlt₂, _⟩ := hC_Ioo C₂.val C₂.property
     by_contra hne
-    have hdisj := h𝒮_disj C₁.2 C₂.2 (fun h ↦ hne (Subtype.ext h))
-    let z := min (sSup C₁.1) (sSup C₂.1) / 2
-    have hmin_pos : 0 < min (sSup C₁.1) (sSup C₂.1) := lt_min (h1 ▸ hlt₁) (h2 ▸ hlt₂)
-    have hz₁ : z ∈ C₁.1 := by
+    have hdisj := h𝒮_disj C₁.property C₂.property (fun h ↦ hne (Subtype.ext h))
+    let z := min (sSup C₁.val) (sSup C₂.val) / 2
+    have hmin_pos : 0 < min (sSup C₁.val) (sSup C₂.val) := lt_min (h1 ▸ hlt₁) (h2 ▸ hlt₂)
+    have hz₁ : z ∈ C₁.val := by
       rw [heq₁, h1]; dsimp only [z]
-      exact ⟨by linarith, by linarith [min_le_left (sSup C₁.1) (sSup C₂.1)]⟩
-    have hz₂ : z ∈ C₂.1 := by
+      exact ⟨by linarith, by linarith [min_le_left (sSup C₁.val) (sSup C₂.val)]⟩
+    have hz₂ : z ∈ C₂.val := by
       rw [heq₂, h2]; dsimp only [z]
-      exact ⟨by linarith, by linarith [min_le_right (sSup C₁.1) (sSup C₂.1)]⟩
+      exact ⟨by linarith, by linarith [min_le_right (sSup C₁.val) (sSup C₂.val)]⟩
     exact Set.disjoint_left.mp hdisj hz₁ hz₂
   have hf₁_hasSum : HasSum f₁ (max (u x) 0) := by
     by_cases hux : 0 < u x
@@ -499,24 +499,24 @@ private lemma integral_posPart_of_primitive {g : ℝ → ℝ} {c₀ : ℝ}
       have hy₀I : y₀ ∈ Ioo (x - ε) x := ⟨by dsimp only [y₀]; linarith, by dsimp only [y₀]; linarith⟩
       have hy₀U : y₀ ∈ U := hsub hy₀I
       let C₀ : 𝒮 := ⟨connectedComponentIn U y₀, ⟨y₀, hy₀U, rfl⟩⟩
-      have hC₀_sub : Ioo (x - ε) x ⊆ C₀.1 :=
+      have hC₀_sub : Ioo (x - ε) x ⊆ C₀.val :=
         isPreconnected_Ioo.subset_connectedComponentIn hy₀I hsub
-      have hC₀_sup : sSup C₀.1 = x := by
-        refine le_antisymm (hC_Ioo C₀.1 C₀.2).2.2.2 ?_
-        have hba : BddAbove C₀.1 := ⟨x, fun t ht ↦ (hU_sub (h𝒮_sub C₀.1 C₀.2 ht)).2.le⟩
-        have hle : ∀ t ∈ Ioo (x - ε) x, t ≤ sSup C₀.1 := fun t ht ↦ le_csSup hba (hC₀_sub ht)
+      have hC₀_sup : sSup C₀.val = x := by
+        refine le_antisymm (hC_Ioo C₀.val C₀.property).2.2.2 ?_
+        have hba : BddAbove C₀.val := ⟨x, fun t ht ↦ (hU_sub (h𝒮_sub C₀.val C₀.property ht)).2.le⟩
+        have hle : ∀ t ∈ Ioo (x - ε) x, t ≤ sSup C₀.val := fun t ht ↦ le_csSup hba (hC₀_sub ht)
         by_contra hlt
         push Not at hlt
-        let z := (max (x - ε) (sSup C₀.1) + x) / 2
+        let z := (max (x - ε) (sSup C₀.val) + x) / 2
         have hmlt := max_lt (by linarith : x - ε < x) hlt
         have hzI : z ∈ Ioo (x - ε) x :=
-          ⟨by dsimp only [z]; linarith [le_max_left (x - ε) (sSup C₀.1)],
+          ⟨by dsimp only [z]; linarith [le_max_left (x - ε) (sSup C₀.val)],
             by dsimp only [z]; linarith⟩
         have hle_z := hle z hzI
         dsimp only [z] at hle_z
-        linarith [le_max_right (x - ε) (sSup C₀.1)]
+        linarith [le_max_right (x - ε) (sSup C₀.val)]
       have hzero : ∀ C : 𝒮, C ≠ C₀ → f₁ C = 0 := fun C hne ↦ by
-        have hne' : sSup C.1 ≠ x := fun h ↦ hne (huniq_right C C₀ h hC₀_sup)
+        have hne' : sSup C.val ≠ x := fun h ↦ hne (huniq_right C C₀ h hC₀_sup)
         simp only [f₁, hne', ↓reduceIte]
       simpa only [f₁, hC₀_sup, ↓reduceIte] using hasSum_single C₀ hzero
     · push Not at hux
@@ -538,23 +538,23 @@ private lemma integral_posPart_of_primitive {g : ℝ → ℝ} {c₀ : ℝ}
       have hy₀I : y₀ ∈ Ioo 0 ε := ⟨by dsimp only [y₀]; linarith, by dsimp only [y₀]; linarith⟩
       have hy₀U : y₀ ∈ U := hsub hy₀I
       let C₀ : 𝒮 := ⟨connectedComponentIn U y₀, ⟨y₀, hy₀U, rfl⟩⟩
-      have hC₀_sub : Ioo 0 ε ⊆ C₀.1 :=
+      have hC₀_sub : Ioo 0 ε ⊆ C₀.val :=
         isPreconnected_Ioo.subset_connectedComponentIn hy₀I hsub
-      have hC₀_inf : sInf C₀.1 = 0 := by
-        refine le_antisymm ?_ (hC_Ioo C₀.1 C₀.2).2.1
-        have hbl : BddBelow C₀.1 := ⟨0, fun t ht ↦ (hU_sub (h𝒮_sub C₀.1 C₀.2 ht)).1.le⟩
-        have hle : ∀ t ∈ Ioo 0 ε, sInf C₀.1 ≤ t := fun t ht ↦ csInf_le hbl (hC₀_sub ht)
+      have hC₀_inf : sInf C₀.val = 0 := by
+        refine le_antisymm ?_ (hC_Ioo C₀.val C₀.property).2.1
+        have hbl : BddBelow C₀.val := ⟨0, fun t ht ↦ (hU_sub (h𝒮_sub C₀.val C₀.property ht)).1.le⟩
+        have hle : ∀ t ∈ Ioo 0 ε, sInf C₀.val ≤ t := fun t ht ↦ csInf_le hbl (hC₀_sub ht)
         by_contra hgt
         push Not at hgt
-        let z := min ε (sInf C₀.1) / 2
+        let z := min ε (sInf C₀.val) / 2
         have hzI : z ∈ Ioo 0 ε :=
           ⟨by dsimp only [z]; linarith [lt_min hε hgt],
-            by dsimp only [z]; linarith [min_le_left ε (sInf C₀.1), lt_min hε hgt]⟩
+            by dsimp only [z]; linarith [min_le_left ε (sInf C₀.val), lt_min hε hgt]⟩
         have hle_z := hle z hzI
         dsimp only [z] at hle_z
-        linarith [min_le_right ε (sInf C₀.1)]
+        linarith [min_le_right ε (sInf C₀.val)]
       have hzero : ∀ C : 𝒮, C ≠ C₀ → f₀ C = 0 := fun C hne ↦ by
-        have hne' : sInf C.1 ≠ 0 := fun h ↦ hne (huniq_left C C₀ h hC₀_inf)
+        have hne' : sInf C.val ≠ 0 := fun h ↦ hne (huniq_left C C₀ h hC₀_inf)
         simp only [f₀, hne', ↓reduceIte]
       simpa only [f₀, hC₀_inf, ↓reduceIte] using hasSum_single C₀ hzero
     · push Not at hu0
@@ -565,13 +565,14 @@ private lemma integral_posPart_of_primitive {g : ℝ → ℝ} {c₀ : ℝ}
     rw [hU_union]
     exact hg.mono_set (hU_sub.trans (fun t ht ↦ ⟨ht.1.le, ht.2.le.trans hx1⟩))
   have hterm (C : 𝒮) : ∫ t in (C : Set ℝ), g t = f₁ C - f₀ C := by
-    obtain ⟨heq, ha0, hab, hbx⟩ := hC_Ioo C.1 C.2
-    obtain ⟨hinf, hsup⟩ := hC_endpoints C.1 C.2
+    obtain ⟨heq, ha0, hab, hbx⟩ := hC_Ioo C.val C.property
+    obtain ⟨hinf, hsup⟩ := hC_endpoints C.val C.property
     rw [heq, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
       hu_sub ⟨ha0, by linarith⟩ ⟨by linarith, hbx.trans hx1⟩, hinf, hsup]
   rw [hlhs_eq, ← hU_union,
-    integral_iUnion (s := fun C : 𝒮 ↦ (C : Set ℝ)) (fun C ↦ (h𝒮_open C.1 C.2).measurableSet)
-      (fun C₁ C₂ hne ↦ h𝒮_disj C₁.2 C₂.2 (fun h ↦ hne (Subtype.ext h))) hint_U]
+    integral_iUnion (s :=
+        fun C : 𝒮 ↦ (C : Set ℝ)) (fun C ↦ (h𝒮_open C.val C.property).measurableSet)
+      (fun C₁ C₂ hne ↦ h𝒮_disj C₁.property C₂.property (fun h ↦ hne (Subtype.ext h))) hint_U]
   simp_rw [hterm]
   exact (hf₁_hasSum.sub hf₀_hasSum).tsum_eq
 
@@ -582,8 +583,8 @@ private lemma unitIntervalH1_posPart {u : Icc (0 : ℝ) 1 → ℝ} (hu : u ∈ u
   obtain ⟨g, hgu⟩ := hu
   have hg_int : IntegrableOn g (Icc (0 : ℝ) 1) volume := integrableOn_of_memLp_unitInterval hgu.1
   let uExt : ℝ → ℝ := fun y ↦ u ⟨0, by norm_num⟩ + ∫ t in (0 : ℝ)..y, g t
-  have huExt_eq (x : Icc (0 : ℝ) 1) : uExt x.1 = u x := by
-    simp only [uExt, intervalIntegral.integral_of_le x.2.1]; exact (hgu.2 x).symm
+  have huExt_eq (x : Icc (0 : ℝ) 1) : uExt x.val = u x := by
+    simp only [uExt, intervalIntegral.integral_of_le x.property.1]; exact (hgu.2 x).symm
   have huExt_prim : ContinuousOn (fun y ↦ ∫ t in (0 : ℝ)..y, g t) (Icc (0 : ℝ) 1) := by
     have h := intervalIntegral.continuousOn_primitive_interval (a := (0 : ℝ)) (b := 1)
       (by rwa [uIcc_of_le zero_le_one])
@@ -591,7 +592,7 @@ private lemma unitIntervalH1_posPart {u : Icc (0 : ℝ) 1 → ℝ} (hu : u ∈ u
   have huExt_cont : ContinuousOn uExt (Icc (0 : ℝ) 1) := continuousOn_const.add huExt_prim
   let s : Set ℝ := {t ∈ Icc (0 : ℝ) 1 | 0 < uExt t}
   have hs_meas : MeasurableSet s := by
-    have hopen_sub : IsOpen {x : Icc (0 : ℝ) 1 | 0 < uExt x.1} :=
+    have hopen_sub : IsOpen {x : Icc (0 : ℝ) 1 | 0 < uExt x.val} :=
       isOpen_lt continuous_const huExt_cont.domRestrict
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hopen_sub
     have hs_eq : s = W ∩ Icc (0 : ℝ) 1 := by
@@ -601,7 +602,7 @@ private lemma unitIntervalH1_posPart {u : Icc (0 : ℝ) 1 → ℝ} (hu : u ∈ u
           rw [hW_eq]; exact htu
         exact ⟨hmem, htI⟩
       · rintro ⟨htW, htI⟩
-        have hmem : (⟨t, htI⟩ : Icc (0 : ℝ) 1) ∈ {x : Icc (0 : ℝ) 1 | 0 < uExt x.1} := by
+        have hmem : (⟨t, htI⟩ : Icc (0 : ℝ) 1) ∈ {x : Icc (0 : ℝ) 1 | 0 < uExt x.val} := by
           rw [← hW_eq]; exact htW
         exact ⟨htI, hmem⟩
     rw [hs_eq]
@@ -611,16 +612,16 @@ private lemma unitIntervalH1_posPart {u : Icc (0 : ℝ) 1 → ℝ} (hu : u ∈ u
     hgu.1.indicator hs_meas.nullMeasurableSet
   have hpos_deriv : HasUnitIntervalWeakDeriv (fun x ↦ max (u x) 0) g₁ := by
     refine ⟨hg₁_mem, fun x ↦ ?_⟩
-    have hcongr : EqOn g₁ (fun t ↦ if 0 < uExt t then g t else 0) (Ioc (0 : ℝ) x.1) := by
+    have hcongr : EqOn g₁ (fun t ↦ if 0 < uExt t then g t else 0) (Ioc (0 : ℝ) x.val) := by
       intro t ht
-      have htI : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1.le, ht.2.trans x.2.2⟩
+      have htI : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1.le, ht.2.trans x.property.2⟩
       by_cases h : 0 < uExt t
       · simp only [g₁, h, ↓reduceIte, Set.indicator_of_mem (show t ∈ s from ⟨htI, h⟩)]
       · simp only [g₁, h, ↓reduceIte, Set.indicator_of_notMem (show t ∉ s from fun h' ↦ h h'.2)]
     rw [setIntegral_congr_fun measurableSet_Ioc hcongr,
-      ← intervalIntegral.integral_of_le x.2.1,
-      integral_posPart_of_primitive hg_int x.2.1 x.2.2]
-    change max (u x) 0 = max (u ⟨0, by norm_num⟩) 0 + (max (uExt x.1) 0 - max (uExt 0) 0)
+      ← intervalIntegral.integral_of_le x.property.1,
+      integral_posPart_of_primitive hg_int x.property.1 x.property.2]
+    change max (u x) 0 = max (u ⟨0, by norm_num⟩) 0 + (max (uExt x.val) 0 - max (uExt 0) 0)
     rw [huExt_eq x, huExt_eq ⟨0, by norm_num⟩]
     ring
   refine ⟨⟨g₁, hpos_deriv⟩, ?_⟩
@@ -658,12 +659,12 @@ lemma unitIntervalH1Energy_add_left {u v w : Icc (0 : ℝ) 1 → ℝ}
   obtain ⟨gw, hgw⟩ := hw
   have huv : HasUnitIntervalWeakDeriv (u + v) (gu + gv) := by
     refine ⟨hgu.1.add hgv.1, fun x ↦ ?_⟩
-    have hiu : IntegrableOn gu (Ioc (0 : ℝ) x.1) volume :=
+    have hiu : IntegrableOn gu (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval hgu.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-    have hiv : IntegrableOn gv (Ioc (0 : ℝ) x.1) volume :=
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+    have hiv : IntegrableOn gv (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval hgv.1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
     simp only [Pi.add_apply]; rw [integral_add hiu hiv, hgu.2 x, hgv.2 x]; ring
   rw [unitIntervalH1Energy_eq huv hgw, unitIntervalH1Energy_eq hgu hgw,
     unitIntervalH1Energy_eq hgv hgw]
@@ -702,9 +703,10 @@ lemma unitIntervalH1Energy_eq_zero_iff {u : Icc (0 : ℝ) 1 → ℝ}
       exact mul_self_eq_zero.mp ht
     refine ⟨u ⟨0, by norm_num⟩, funext fun x ↦ ?_⟩
     rw [hgu.2 x]
-    have hsub : gu =ᵐ[volume.restrict (Ioc (0 : ℝ) x.1)] 0 :=
+    have hsub : gu =ᵐ[volume.restrict (Ioc (0 : ℝ) x.val)] 0 :=
       ae_restrict_of_ae_restrict_of_subset
-        (show Ioc (0 : ℝ) x.1 ⊆ Icc (0 : ℝ) 1 from fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩) hgu0
+        (show Ioc (0 : ℝ) x.val ⊆ Icc
+            (0 : ℝ) 1 from fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩) hgu0
     simp [integral_congr_ae hsub]
   · subst hc
     have h0 : HasUnitIntervalWeakDeriv (Function.const _ c) 0 := ⟨MemLp.zero, fun _ ↦ by simp⟩
@@ -723,12 +725,12 @@ lemma unitIntervalH1_complete {s : ℕ → Icc (0 : ℝ) 1 → ℝ}
       ‖G m - G n‖ ^ 2 = unitIntervalH1Energy (s m - s n) (s m - s n) := by
     have hsub_d : HasUnitIntervalWeakDeriv (s m - s n) (g m - g n) := by
       refine ⟨(hg m).1.sub (hg n).1, fun x ↦ ?_⟩
-      have him : IntegrableOn (g m) (Ioc (0 : ℝ) x.1) volume :=
+      have him : IntegrableOn (g m) (Ioc (0 : ℝ) x.val) volume :=
         (integrableOn_of_memLp_unitInterval (hg m).1).mono_set
-          (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-      have hin : IntegrableOn (g n) (Ioc (0 : ℝ) x.1) volume :=
+          (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+      have hin : IntegrableOn (g n) (Ioc (0 : ℝ) x.val) volume :=
         (integrableOn_of_memLp_unitInterval (hg n).1).mono_set
-          (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
+          (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
       simp only [Pi.sub_apply]; rw [integral_sub him hin, (hg m).2 x, (hg n).2 x]; ring
     rw [unitIntervalH1Energy_eq hsub_d hsub_d, ← real_inner_self_eq_norm_sq, L2.inner_def]
     refine integral_congr_ae ?_
@@ -742,7 +744,7 @@ lemma unitIntervalH1_complete {s : ℕ → Icc (0 : ℝ) 1 → ℝ}
     have hsq : ‖G m - G n‖ ^ 2 < ε ^ 2 := by rw [hnorm_sq m n]; exact hN m hm n hn
     nlinarith [norm_nonneg (G m - G n)]
   obtain ⟨Glim, hGlim⟩ := cauchySeq_tendsto_of_complete hGcauchy
-  let u : Icc (0 : ℝ) 1 → ℝ := fun x ↦ ∫ t in Ioc (0 : ℝ) x.1, (Glim : ℝ → ℝ) t
+  let u : Icc (0 : ℝ) 1 → ℝ := fun x ↦ ∫ t in Ioc (0 : ℝ) x.val, (Glim : ℝ → ℝ) t
   have hu_d : HasUnitIntervalWeakDeriv u (Glim : ℝ → ℝ) :=
     ⟨Lp.memLp Glim, fun x ↦ by simp [u]⟩
   refine ⟨u, ⟨(Glim : ℝ → ℝ), hu_d⟩, ?_⟩
@@ -751,12 +753,12 @@ lemma unitIntervalH1_complete {s : ℕ → Icc (0 : ℝ) 1 → ℝ}
   refine hnorm0.congr fun n ↦ ?_
   have hsub_d : HasUnitIntervalWeakDeriv (s n - u) (g n - (Glim : ℝ → ℝ)) := by
     refine ⟨(hg n).1.sub (Lp.memLp Glim), fun x ↦ ?_⟩
-    have hin : IntegrableOn (g n) (Ioc (0 : ℝ) x.1) volume :=
+    have hin : IntegrableOn (g n) (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval (hg n).1).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
-    have hil : IntegrableOn (Glim : ℝ → ℝ) (Ioc (0 : ℝ) x.1) volume :=
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
+    have hil : IntegrableOn (Glim : ℝ → ℝ) (Ioc (0 : ℝ) x.val) volume :=
       (integrableOn_of_memLp_unitInterval (Lp.memLp Glim)).mono_set
-        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.2.2⟩)
+        (fun t ht ↦ ⟨ht.1.le, ht.2.trans x.property.2⟩)
     simp only [Pi.sub_apply]; rw [integral_sub hin hil, (hg n).2 x, hu_d.2 x]; ring
   rw [unitIntervalH1Energy_eq hsub_d hsub_d, ← real_inner_self_eq_norm_sq, L2.inner_def]
   refine integral_congr_ae ?_
@@ -808,7 +810,7 @@ lemma unitIntervalH1_interp (V : Finset (Icc (0 : ℝ) 1)) (v : Icc (0 : ℝ) 1 
     intro p q hpq
     refine ⟨Subtype.val, ⟨fun _ ↦ (1 : ℝ), memLp_const 1, fun x ↦ ?_⟩,
       fun h ↦ hpq (Subtype.ext h)⟩
-    simp [x.2.1]
+    simp [x.property.1]
   exact exists_interp_of_separates_points_of_clamp unitIntervalH1_const_mem hsep
     (fun u hu ↦ (unitIntervalH1_markov hu).1) V v
 
@@ -820,32 +822,34 @@ lemma unitIntervalH1_finite_resistance (p q : Icc (0 : ℝ) 1) :
   rw [one_mul, unitIntervalH1Energy_eq hgu hgu]
   have hg_int : IntegrableOn g (Icc (0 : ℝ) 1) volume := integrableOn_of_memLp_unitInterval hgu.1
   have hdiff : |u p - u q| ≤ ∫ t in Icc (0 : ℝ) 1, |g t| := by
-    have hpq : u p - u q = ∫ t in q.1..p.1, g t := by
-      have h1 := intervalIntegral.integral_add_adjacent_intervals (a := (0 : ℝ)) (b := q.1)
-        (c := p.1)
-        (intervalIntegrable_of_integrableOn_unitInterval hg_int (by norm_num) q.2)
-        (intervalIntegrable_of_integrableOn_unitInterval hg_int q.2 p.2)
-      have hp' : u p = u ⟨0, by norm_num⟩ + ∫ t in (0 : ℝ)..p.1, g t := by
-        rw [intervalIntegral.integral_of_le p.2.1]; exact hgu.2 p
-      have hq' : u q = u ⟨0, by norm_num⟩ + ∫ t in (0 : ℝ)..q.1, g t := by
-        rw [intervalIntegral.integral_of_le q.2.1]; exact hgu.2 q
+    have hpq : u p - u q = ∫ t in q.val..p.val, g t := by
+      have h1 := intervalIntegral.integral_add_adjacent_intervals (a := (0 : ℝ)) (b := q.val)
+        (c := p.val)
+        (intervalIntegrable_of_integrableOn_unitInterval hg_int (by norm_num) q.property)
+        (intervalIntegrable_of_integrableOn_unitInterval hg_int q.property p.property)
+      have hp' : u p = u ⟨0, by norm_num⟩ + ∫ t in (0 : ℝ)..p.val, g t := by
+        rw [intervalIntegral.integral_of_le p.property.1]; exact hgu.2 p
+      have hq' : u q = u ⟨0, by norm_num⟩ + ∫ t in (0 : ℝ)..q.val, g t := by
+        rw [intervalIntegral.integral_of_le q.property.1]; exact hgu.2 q
       linarith
     rw [hpq]
-    rcases le_total q.1 p.1 with hle | hle
+    rcases le_total q.val p.val with hle | hle
     · rw [intervalIntegral.integral_of_le hle]
-      calc |∫ t in Ioc q.1 p.1, g t|
-          ≤ ∫ t in Ioc q.1 p.1, |g t| := by
+      calc |∫ t in Ioc q.val p.val, g t|
+          ≤ ∫ t in Ioc q.val p.val, |g t| := by
             simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm g
         _ ≤ ∫ t in Icc (0 : ℝ) 1, |g t| :=
             setIntegral_mono_set hg_int.norm (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)
-              (Filter.Eventually.of_forall fun t ht ↦ ⟨q.2.1.trans ht.1.le, ht.2.trans p.2.2⟩)
+              (Filter.Eventually.of_forall fun t ht ↦ ⟨q.property.1.trans ht.1.le, ht.2.trans
+                  p.property.2⟩)
     · rw [intervalIntegral.integral_symm, abs_neg, intervalIntegral.integral_of_le hle]
-      calc |∫ t in Ioc p.1 q.1, g t|
-          ≤ ∫ t in Ioc p.1 q.1, |g t| := by
+      calc |∫ t in Ioc p.val q.val, g t|
+          ≤ ∫ t in Ioc p.val q.val, |g t| := by
             simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm g
         _ ≤ ∫ t in Icc (0 : ℝ) 1, |g t| :=
             setIntegral_mono_set hg_int.norm (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)
-              (Filter.Eventually.of_forall fun t ht ↦ ⟨p.2.1.trans ht.1.le, ht.2.trans q.2.2⟩)
+              (Filter.Eventually.of_forall fun t ht ↦ ⟨p.property.1.trans ht.1.le, ht.2.trans
+                  q.property.2⟩)
   let c : ℝ := ∫ t in Icc (0 : ℝ) 1, |g t|
   have hcs : c ^ 2 ≤ ∫ t in Icc (0 : ℝ) 1, g t * g t := by
     have hquad : 0 ≤ ∫ t in Icc (0 : ℝ) 1, (|g t| - c) ^ 2 :=
@@ -913,30 +917,30 @@ private lemma hasUnitIntervalWeakDeriv_comp_dyadic {u : Icc (0 : ℝ) 1 → ℝ}
     exact hsq_on.const_mul (1 / 4)
   refine ⟨hpull_memLp, fun x ↦ ?_⟩
   have hx_sub : (0 : ℝ) / 2 + (i : ℝ) / 2 = (i : ℝ) / 2 := by ring
-  have hcomp : ∫ t in Ioc (0 : ℝ) x.1, (1 / 2 : ℝ) * gm (t / 2 + (i : ℝ) / 2) =
-      ∫ s in ((i : ℝ) / 2)..(x.1 / 2 + (i : ℝ) / 2), gm s := by
-    rw [← intervalIntegral.integral_of_le x.2.1, intervalIntegral.integral_const_mul,
+  have hcomp : ∫ t in Ioc (0 : ℝ) x.val, (1 / 2 : ℝ) * gm (t / 2 + (i : ℝ) / 2) =
+      ∫ s in ((i : ℝ) / 2)..(x.val / 2 + (i : ℝ) / 2), gm s := by
+    rw [← intervalIntegral.integral_of_le x.property.1, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_comp_div_add (f := gm) (by norm_num : (2 : ℝ) ≠ 0) ((i : ℝ) / 2),
       hx_sub, smul_eq_mul]
     ring
   rw [hcomp]
   have h0I : (i : ℝ) / 2 ∈ Icc (0 : ℝ) 1 := ⟨hdi0, by linarith⟩
-  have hxI : x.1 / 2 + (i : ℝ) / 2 ∈ Icc (0 : ℝ) 1 :=
-    ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
+  have hxI : x.val / 2 + (i : ℝ) / 2 ∈ Icc (0 : ℝ) 1 :=
+    ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
   have hadj := intervalIntegral.integral_add_adjacent_intervals
-    (a := (0 : ℝ)) (b := (i : ℝ) / 2) (c := x.1 / 2 + (i : ℝ) / 2)
+    (a := (0 : ℝ)) (b := (i : ℝ) / 2) (c := x.val / 2 + (i : ℝ) / 2)
     (intervalIntegrable_of_integrableOn_unitInterval hgm_int (by norm_num) h0I)
     (intervalIntegrable_of_integrableOn_unitInterval hgm_int h0I hxI)
   have hcongr_int (y : Icc (0 : ℝ) 1) :
-      ∫ t in (0 : ℝ)..y.1, gm t = ∫ t in Ioc (0 : ℝ) y.1, g t := by
-    rw [intervalIntegral.integral_of_le y.2.1]
+      ∫ t in (0 : ℝ)..y.val, gm t = ∫ t in Ioc (0 : ℝ) y.val, g t := by
+    rw [intervalIntegral.integral_of_le y.property.1]
     exact (integral_congr_ae
       (ae_restrict_of_ae_restrict_of_subset
-        (show Ioc (0 : ℝ) y.1 ⊆ Icc (0 : ℝ) 1 from fun t ht ↦ ⟨ht.1.le, ht.2.trans y.2.2⟩)
+        (show Ioc (0 : ℝ) y.val ⊆ Icc (0 : ℝ) 1 from fun t ht ↦ ⟨ht.1.le, ht.2.trans y.property.2⟩)
         hgm_ae)).symm
   have hval0 : (dyadicUnitIntervalIFS i ⟨0, by norm_num⟩ : ℝ) = (i : ℝ) / 2 := by
     rw [dyadicUnitIntervalIFS_val]; ring
-  have hvalx : (dyadicUnitIntervalIFS i x : ℝ) = x.1 / 2 + (i : ℝ) / 2 :=
+  have hvalx : (dyadicUnitIntervalIFS i x : ℝ) = x.val / 2 + (i : ℝ) / 2 :=
     dyadicUnitIntervalIFS_val i x
   have hu_fx := hgu.2 (dyadicUnitIntervalIFS i x)
   have hu_f0 := hgu.2 (dyadicUnitIntervalIFS i ⟨0, by norm_num⟩)

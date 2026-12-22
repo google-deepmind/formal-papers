@@ -96,6 +96,11 @@ tropical projective torus $\mathbb{T}(\iota) = \mathbb{R}^\iota / \mathbb{R}\mat
   `PaperLib.Tropical.symmDist_eq_zero_iff`, `PaperLib.Tropical.symmDist_pos_of_ne`,
   `PaperLib.Tropical.symmDist_triangle`, `PaperLib.Tropical.symmDist_add_right`,
   `PaperLib.Tropical.symmDist_add_left`, `PaperLib.Tropical.continuous_symmDist`.
+
+## References
+
+* Andrei Comăneci, *Tropical convexity in location problems*, arXiv:2307.04465 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,11 +405,11 @@ theorem continuous_canonCoord : Continuous (canonCoord (ι := ι)) := by
 `orthantBoundary ι`. -/
 noncomputable def canonCoordHomeomorph : ProjTorus ι ≃ₜ orthantBoundary ι where
   toFun u := ⟨canonCoord u, canonCoord_mem_orthantBoundary u⟩
-  invFun x := projTorusMk x.1
+  invFun x := projTorusMk x.val
   left_inv := projTorusMk_canonCoord
-  right_inv x := Subtype.ext (canonCoord_projTorusMk_eq_self x.2)
+  right_inv x := Subtype.ext (canonCoord_projTorusMk_eq_self x.property)
   continuous_toFun := continuous_canonCoord.subtype_mk _
-  continuous_invFun := continuous_projTorusMk.comp continuous_subtype_val
+  continuous_invFun := continuous_projTorusMk.comp continuous_subtypeVal
 
 @[simp]
 theorem canonCoordHomeomorph_apply (u : ProjTorus ι) :

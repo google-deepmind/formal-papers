@@ -3,37 +3,34 @@ module
 public import PaperLib.MeasureTheory.Constructions.SuslinProbability
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
-public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
+public import TauCeti.Probability.Distributions.Exponential.Basic
 
 import PaperLib.Probability.CentralLimitTheorem.PolyaSlutsky
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.Probability.Distributions.Exponential
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
 # Meyer–Zheng Pseudopath Topology and Weak Convergence
 
 Reusable Meyer–Zheng pseudopath representation of measurable paths `w : ℝ≥0 → E` as probability
-measures on `ℝ≥0 × E` with unit-rate exponential time marginal `λ(dt) = e⁻ᵗ dt`, together with
-Lévy–Prokhorov perturbation bounds, Meyer–Zheng Slutsky transfer, Prokhorov compactness of the
-fixed-time-marginal space on compact metric targets, finite-dimensional convergence to weak
-convergence of pseudopaths, $L^2(\lambda)$ convergence from weak pseudopath convergence, a Borel
-left-inverse for right-continuous `[0, 1]`-valued paths, and examples and counterexamples.
+measures on `ℝ≥0 × E` with unit-rate exponential time marginal `λ(dt) = e⁻ᵗ dt`
+(`TauCeti.Probability.nnrealExpMeasure 1`), together with Lévy–Prokhorov perturbation bounds,
+Meyer–Zheng Slutsky transfer, Prokhorov compactness of the fixed-time-marginal space on compact
+metric targets, finite-dimensional convergence to weak convergence of pseudopaths, $L^2(\lambda)$
+convergence from weak pseudopath convergence, a Borel left-inverse for right-continuous
+`[0, 1]`-valued paths, and examples and counterexamples.
 
 ## Main declarations
 
-- **Exponential time measure**: `ProbabilityTheory.expNNRealMeasure`,
-  `ProbabilityTheory.expNNRealMeasure_def`,
-  `ProbabilityTheory.instIsProbabilityMeasureExpNNRealMeasure`,
-  `ProbabilityTheory.expNNRealMeasure_map_coe`,
-  `ProbabilityTheory.instNullSingletonClassExpNNRealMeasure`,
-  `ProbabilityTheory.ae_pos_expNNRealMeasure`, `ProbabilityTheory.integral_expNNRealMeasure`,
-  `ProbabilityTheory.expNNRealMeasure_Ioi`, `ProbabilityTheory.expNNRealMeasure_Ici`,
-  `ProbabilityTheory.expNNRealMeasure_Ico`, `ProbabilityTheory.expNNRealMeasure_real_Ico`,
-  `ProbabilityTheory.integrable_of_bounded_expNNRealMeasure`.
+- **Exponential time measure supplements** (over `TauCeti.Probability.nnrealExpMeasure`):
+  `ProbabilityTheory.instNullSingletonClassNNRealExpMeasure`,
+  `ProbabilityTheory.ae_pos_nnrealExpMeasure`, `ProbabilityTheory.integral_nnrealExpMeasure`,
+  `ProbabilityTheory.nnrealExpMeasure_Ioi`, `ProbabilityTheory.nnrealExpMeasure_Ici`,
+  `ProbabilityTheory.nnrealExpMeasure_Ico`, `ProbabilityTheory.nnrealExpMeasure_real_Ico`.
 - **Pseudopath map & measurability**: `ProbabilityTheory.pseudopathMeasure`,
   `ProbabilityTheory.pseudopathMeasure_def`, `ProbabilityTheory.pseudopathMeasure_apply`,
   `ProbabilityTheory.integral_pseudopathMeasure`, `ProbabilityTheory.pseudopathMeasure_map_fst`,
@@ -51,8 +48,8 @@ left-inverse for right-continuous `[0, 1]`-valued paths, and examples and counte
   `ProbabilityTheory.levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral`,
   `ProbabilityTheory.levyProkhorovDist_pseudopathMeasure_le_sqrt_integral`,
   `ProbabilityTheory.tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero`,
-  `ProbabilityTheory.tendsto_integral_expNNRealMeasure_of_ae_tendsto`,
-  `ProbabilityTheory.tendsto_integral_expNNRealMeasure_of_tendstoUniformlyOn_Icc`.
+  `ProbabilityTheory.tendsto_integral_nnrealExpMeasure_of_ae_tendsto`,
+  `ProbabilityTheory.tendsto_integral_nnrealExpMeasure_of_tendstoUniformlyOn_Icc`.
 - **Compactness & fidi convergence**: `ProbabilityTheory.timeMarginalSet`,
   `ProbabilityTheory.timeMarginalSet_def`, `ProbabilityTheory.mem_timeMarginalSet_iff`,
   `ProbabilityTheory.pseudopath_mem_timeMarginalSet`,
@@ -84,167 +81,158 @@ left-inverse for right-continuous `[0, 1]`-valued paths, and examples and counte
   `ProbabilityTheory.tendsto_pseudopath_spikePathIcc`,
   `ProbabilityTheory.evalFromPseudopathIcc_spikePathIcc_zero`,
   `ProbabilityTheory.not_continuous_evalFromPseudopathIcc_zero`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter MeasureTheory Set Topology TopologicalSpace BoundedContinuousFunction
+open TauCeti.Probability (nnrealExpMeasure)
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory
 
-/-! ### 1. Unit-Rate Exponential Time Measure on `ℝ≥0` -/
+/-! ### 1. Exponential Time Measure Supplements on `ℝ≥0` -/
 
-section ExpNNRealMeasure
+section NNRealExpMeasure
 
-/-- The unit-rate exponential probability measure on `ℝ≥0`, obtained by pushing forward
-`ProbabilityTheory.expMeasure 1` along `Real.toNNReal`. -/
-noncomputable def expNNRealMeasure : Measure ℝ≥0 :=
-  (expMeasure 1).map Real.toNNReal
-
-/-- Definitional unfolding of `expNNRealMeasure`. -/
-theorem expNNRealMeasure_def : expNNRealMeasure = (expMeasure 1).map Real.toNNReal := by rfl
-
-/-- The unit-rate exponential measure on `ℝ≥0` is a probability measure. -/
-instance instIsProbabilityMeasureExpNNRealMeasure : IsProbabilityMeasure expNNRealMeasure := by
-  have hProb : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-  rw [expNNRealMeasure_def]
-  infer_instance
-
-/-- Pushing `expNNRealMeasure` forward along the coercion `ℝ≥0 → ℝ` recovers `expMeasure 1`. -/
-theorem expNNRealMeasure_map_coe :
-    expNNRealMeasure.map ((↑) : ℝ≥0 → ℝ) = expMeasure 1 := by
-  rw [expNNRealMeasure_def, Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  have h_ae : (NNReal.toReal ∘ Real.toNNReal) =ᵐ[expMeasure 1] id := by
-    filter_upwards [TauCeti.Probability.ae_pos_expMeasure 1] with x hx
-    exact Real.coe_toNNReal x hx.le
-  rw [Measure.map_congr h_ae, Measure.map_id]
-
-/-- Every singleton in `ℝ≥0` has zero `expNNRealMeasure`-measure. -/
-instance instNullSingletonClassExpNNRealMeasure : NullSingletonClass expNNRealMeasure where
+/-- Every singleton in `ℝ≥0` has zero `nnrealExpMeasure r`-measure. -/
+instance instNullSingletonClassNNRealExpMeasure (r : ℝ) :
+    NullSingletonClass (nnrealExpMeasure r) where
   measure_singleton t := by
     have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' {(t : ℝ)} = {t} := by ext s; simp
     have h := Measure.map_apply measurable_coe_nnreal_real (measurableSet_singleton (t : ℝ))
-      (μ := expNNRealMeasure)
-    rw [expNNRealMeasure_map_coe, hpre] at h
+      (μ := nnrealExpMeasure r)
+    rw [TauCeti.Probability.nnrealExpMeasure_map_coe, hpre] at h
     rw [← h]
     exact measure_singleton (t : ℝ)
 
-/-- Under `expNNRealMeasure`, almost every time `t : ℝ≥0` is strictly positive. -/
-theorem ae_pos_expNNRealMeasure : ∀ᵐ t ∂expNNRealMeasure, (0 : ℝ≥0) < t := by
-  rw [expNNRealMeasure_def, ae_map_iff measurable_real_toNNReal.aemeasurable measurableSet_Ioi]
-  filter_upwards [TauCeti.Probability.ae_pos_expMeasure 1] with x hx
+/-- Under `nnrealExpMeasure r`, almost every time `t : ℝ≥0` is strictly positive. -/
+theorem ae_pos_nnrealExpMeasure (r : ℝ) : ∀ᵐ t ∂nnrealExpMeasure r, (0 : ℝ≥0) < t := by
+  rw [TauCeti.Probability.nnrealExpMeasure_def,
+    ae_map_iff measurable_real_toNNReal.aemeasurable measurableSet_Ioi]
+  filter_upwards [TauCeti.Probability.ae_pos_expMeasure r] with x hx
   exact Real.toNNReal_pos.mpr hx
 
-/-- Exact integral formula against `expNNRealMeasure` as a density-weighted Lebesgue integral over
-`(0, ∞)`. -/
-theorem integral_expNNRealMeasure (f : ℝ≥0 → ℝ) :
-    ∫ t, f t ∂expNNRealMeasure = ∫ x in Set.Ioi (0 : ℝ), f x.toNNReal * Real.exp (-x) := by
-  by_cases hf : AEStronglyMeasurable f expNNRealMeasure
-  · rw [expNNRealMeasure_def, integral_map measurable_real_toNNReal.aemeasurable hf,
-      TauCeti.Probability.integral_expMeasure_eq_integral_Ioi one_pos]
+/-- Exact integral formula against `nnrealExpMeasure r` (`r > 0`) as a density-weighted Lebesgue
+integral over `(0, ∞)`. -/
+theorem integral_nnrealExpMeasure {r : ℝ} (hr : 0 < r) (f : ℝ≥0 → ℝ) :
+    ∫ t, f t ∂nnrealExpMeasure r =
+      ∫ x in Set.Ioi (0 : ℝ), f x.toNNReal * (r * Real.exp (-(r * x))) := by
+  by_cases hf : AEStronglyMeasurable f (nnrealExpMeasure r)
+  · rw [TauCeti.Probability.nnrealExpMeasure_def] at hf ⊢
+    rw [integral_map measurable_real_toNNReal.aemeasurable hf,
+      TauCeti.Probability.integral_expMeasure_eq_integral_Ioi hr]
     congr 1; ext x; simp [mul_comm]
-  · have h_not : ¬ AEStronglyMeasurable (fun x : ℝ ↦ f x.toNNReal * Real.exp (-x))
+  · have h_not : ¬ AEStronglyMeasurable (fun x : ℝ ↦ f x.toNNReal * (r * Real.exp (-(r * x))))
         (volume.restrict (Set.Ioi (0 : ℝ))) := by
       intro hmeas
       apply hf
+      have hinv_meas : AEStronglyMeasurable (fun x : ℝ ↦ r⁻¹ * Real.exp (r * x))
+          (volume.restrict (Set.Ioi (0 : ℝ))) :=
+        (continuous_const.mul
+          (Real.continuous_exp.comp (continuous_const.mul continuous_id))).aestronglyMeasurable
       have h1 : AEStronglyMeasurable (fun x : ℝ ↦ f x.toNNReal)
           (volume.restrict (Set.Ioi (0 : ℝ))) :=
-        (hmeas.mul Real.continuous_exp.aestronglyMeasurable).congr (ae_of_all _ fun x ↦ by
+        (hmeas.mul hinv_meas).congr (ae_of_all _ fun x ↦ by
           dsimp only [Pi.mul_apply]
-          rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one])
-      have h2 : AEStronglyMeasurable (fun x : ℝ ↦ f x.toNNReal) (expMeasure 1) := by
-        rw [TauCeti.Probability.expMeasure_eq_withDensity_restrict_Ioi 1]
+          have hinv : r * Real.exp (-(r * x)) * (r⁻¹ * Real.exp (r * x)) = 1 := by
+            calc r * Real.exp (-(r * x)) * (r⁻¹ * Real.exp (r * x))
+                = (r * r⁻¹) * (Real.exp (-(r * x)) * Real.exp (r * x)) := by ring
+              _ = 1 * Real.exp (-(r * x) + r * x) := by
+                  rw [mul_inv_cancel₀ hr.ne', Real.exp_add]
+              _ = 1 := by simp
+          rw [mul_assoc, hinv, mul_one])
+      have h2 : AEStronglyMeasurable (fun x : ℝ ↦ f x.toNNReal) (expMeasure r) := by
+        rw [TauCeti.Probability.expMeasure_eq_withDensity_restrict_Ioi r]
         exact h1.mono_ac (withDensity_absolutelyContinuous _ _)
-      have h3 : AEStronglyMeasurable (fun t : ℝ≥0 ↦ f ((t : ℝ).toNNReal)) expNNRealMeasure := by
-        rw [← expNNRealMeasure_map_coe] at h2
+      have h3 : AEStronglyMeasurable (fun t : ℝ≥0 ↦ f ((t : ℝ).toNNReal))
+          (nnrealExpMeasure r) := by
+        rw [← TauCeti.Probability.nnrealExpMeasure_map_coe r] at h2
         exact h2.comp_measurable measurable_coe_nnreal_real
       exact h3.congr (ae_of_all _ fun t ↦ by simp)
     rw [integral_undef (fun hi ↦ hf hi.aestronglyMeasurable),
       integral_undef (fun hi ↦ h_not hi.aestronglyMeasurable)]
 
-/-- Tail measure of `(a, ∞)` under `expNNRealMeasure`. -/
+/-- Tail measure of `(a, ∞)` under `nnrealExpMeasure r` (`r > 0`). -/
 @[simp, grind =]
-theorem expNNRealMeasure_Ioi (a : ℝ≥0) :
-    expNNRealMeasure (Set.Ioi a) = ENNReal.ofReal (Real.exp (-(a : ℝ))) := by
-  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Set.Ioi (a : ℝ) = Set.Ioi a := by ext t; simp
-  have h := Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi (μ := expNNRealMeasure)
-    (s := Set.Ioi (a : ℝ))
-  rw [expNNRealMeasure_map_coe, hpre] at h
-  rw [← h, TauCeti.Probability.measure_Ioi_expMeasure one_pos (a : ℝ),
-    ite_eq_left a.coe_nonneg, one_mul]
+theorem nnrealExpMeasure_Ioi {r : ℝ} (hr : 0 < r) (a : ℝ≥0) :
+    nnrealExpMeasure r (Set.Ioi a) = ENNReal.ofReal (Real.exp (-(r * (a : ℝ)))) := by
+  have hset : Set.Ioi a = {u : ℝ≥0 | (a : ℝ) < (u : ℝ)} := by ext u; simp
+  rw [hset, TauCeti.Probability.nnrealExpMeasure_setOf_lt hr (a : ℝ), ite_eq_left a.coe_nonneg]
 
-/-- Tail measure of `[a, ∞)` under `expNNRealMeasure`. -/
+/-- Tail measure of `[a, ∞)` under `nnrealExpMeasure r` (`r > 0`). -/
 @[simp, grind =]
-theorem expNNRealMeasure_Ici (a : ℝ≥0) :
-    expNNRealMeasure (Set.Ici a) = ENNReal.ofReal (Real.exp (-(a : ℝ))) := by
+theorem nnrealExpMeasure_Ici {r : ℝ} (hr : 0 < r) (a : ℝ≥0) :
+    nnrealExpMeasure r (Set.Ici a) = ENNReal.ofReal (Real.exp (-(r * (a : ℝ)))) := by
   have hsplit : Set.Ici a = Set.Ioi a ∪ {a} := by ext t; simp [le_iff_lt_or_eq, or_comm]
   rw [hsplit, measure_union (Set.disjoint_singleton_right.mpr (lt_irrefl a))
-    (measurableSet_singleton a), measure_singleton, add_zero, expNNRealMeasure_Ioi]
+    (measurableSet_singleton a), measure_singleton, add_zero, nnrealExpMeasure_Ioi hr]
 
-/-- Exact `expNNRealMeasure`-measure of a half-open interval `[a, b)` for `a ≤ b`. -/
-theorem expNNRealMeasure_Ico {a b : ℝ≥0} (hab : a ≤ b) :
-    expNNRealMeasure (Set.Ico a b) =
-      ENNReal.ofReal (Real.exp (-(a : ℝ)) - Real.exp (-(b : ℝ))) := by
+/-- Exact `nnrealExpMeasure r`-measure (`r > 0`) of a half-open interval `[a, b)` for `a ≤ b`. -/
+theorem nnrealExpMeasure_Ico {r : ℝ} (hr : 0 < r) {a b : ℝ≥0} (hab : a ≤ b) :
+    nnrealExpMeasure r (Set.Ico a b) =
+      ENNReal.ofReal (Real.exp (-(r * (a : ℝ))) - Real.exp (-(r * (b : ℝ)))) := by
   have hdiff : Set.Ico a b = Set.Ici a \ Set.Ici b := by ext t; simp
   rw [hdiff, measure_sdiff (Set.Ici_subset_Ici.mpr hab) measurableSet_Ici.nullMeasurableSet
-    (measure_ne_top _ _), expNNRealMeasure_Ici, expNNRealMeasure_Ici,
+    (measure_ne_top _ _), nnrealExpMeasure_Ici hr, nnrealExpMeasure_Ici hr,
     ENNReal.ofReal_sub _ (Real.exp_nonneg _)]
 
-/-- Real-valued `expNNRealMeasure`-measure of a half-open interval `[a, b)` for `a ≤ b`. -/
-theorem expNNRealMeasure_real_Ico {a b : ℝ≥0} (hab : a ≤ b) :
-    expNNRealMeasure.real (Set.Ico a b) = Real.exp (-(a : ℝ)) - Real.exp (-(b : ℝ)) := by
-  rw [Measure.real, expNNRealMeasure_Ico hab, ENNReal.toReal_ofReal]
-  exact sub_nonneg.mpr (Real.exp_le_exp.mpr (neg_le_neg (NNReal.coe_le_coe.mpr hab)))
+/-- Real-valued `nnrealExpMeasure r`-measure (`r > 0`) of `[a, b)` for `a ≤ b`. -/
+theorem nnrealExpMeasure_real_Ico {r : ℝ} (hr : 0 < r) {a b : ℝ≥0} (hab : a ≤ b) :
+    (nnrealExpMeasure r).real (Set.Ico a b) =
+      Real.exp (-(r * (a : ℝ))) - Real.exp (-(r * (b : ℝ))) := by
+  rw [Measure.real, nnrealExpMeasure_Ico hr hab, ENNReal.toReal_ofReal]
+  exact sub_nonneg.mpr (Real.exp_le_exp.mpr
+    (neg_le_neg (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.mpr hab) hr.le)))
 
-/-- Any bounded `expNNRealMeasure`-a.e. strongly measurable function on `ℝ≥0` is integrable with
-respect to `expNNRealMeasure`. -/
-theorem integrable_of_bounded_expNNRealMeasure {E : Type*} [NormedAddCommGroup E]
-    {f : ℝ≥0 → E} (hf : AEStronglyMeasurable f expNNRealMeasure) {C : ℝ}
-    (hC : ∀ t, ‖f t‖ ≤ C) : Integrable f expNNRealMeasure :=
-  Integrable.of_bound hf C (ae_of_all _ hC)
-
-end ExpNNRealMeasure
+end NNRealExpMeasure
 
 /-! ### 2. Pseudopath Map, Functoriality, and Giry Measurability -/
 
 section Pseudopath
 
 /-- The Meyer–Zheng pseudopath measure of a path `w : ℝ≥0 → E`, defined as the pushforward of
-`expNNRealMeasure` onto the graph `t ↦ (t, w t)` in `ℝ≥0 × E`. -/
+`nnrealExpMeasure 1` onto the graph `t ↦ (t, w t)` in `ℝ≥0 × E`. -/
 noncomputable def pseudopathMeasure {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E) :
     Measure (ℝ≥0 × E) :=
-  expNNRealMeasure.map (fun t ↦ (t, w t))
+  (nnrealExpMeasure 1).map (fun t ↦ (t, w t))
 
 /-- Definitional unfolding of `pseudopathMeasure`. -/
 theorem pseudopathMeasure_def {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E) :
-    pseudopathMeasure w = expNNRealMeasure.map (fun t ↦ (t, w t)) := by rfl
+    pseudopathMeasure w = (nnrealExpMeasure 1).map (fun t ↦ (t, w t)) := by rfl
 
 /-- Every pseudopath measure is a probability measure. -/
 instance instIsProbabilityMeasurePseudopathMeasure {E : Type*} [MeasurableSpace E]
     (w : ℝ≥0 → E) : IsProbabilityMeasure (pseudopathMeasure w) := by
+  have : IsProbabilityMeasure (nnrealExpMeasure 1) :=
+    TauCeti.Probability.isProbabilityMeasure_nnrealExpMeasure one_pos
   rw [pseudopathMeasure_def]; infer_instance
 
 /-- Evaluation of `pseudopathMeasure w` on a measurable subset of `ℝ≥0 × E`. -/
 theorem pseudopathMeasure_apply {E : Type*} [MeasurableSpace E] {w : ℝ≥0 → E}
-    (hw : AEMeasurable w expNNRealMeasure) {s : Set (ℝ≥0 × E)} (hs : MeasurableSet s) :
-    pseudopathMeasure w s = expNNRealMeasure {t | (t, w t) ∈ s} :=
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) {s : Set (ℝ≥0 × E)} (hs : MeasurableSet s) :
+    pseudopathMeasure w s = nnrealExpMeasure 1 {t | (t, w t) ∈ s} :=
   Measure.map_apply_of_aemeasurable (aemeasurable_id.prodMk hw) hs
 
 /-- Bochner integration against `pseudopathMeasure w`. -/
 theorem integral_pseudopathMeasure {E F : Type*} [MeasurableSpace E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {w : ℝ≥0 → E}
-    (hw : AEMeasurable w expNNRealMeasure) {g : ℝ≥0 × E → F}
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) {g : ℝ≥0 × E → F}
     (hg : AEStronglyMeasurable g (pseudopathMeasure w)) :
-    ∫ p, g p ∂pseudopathMeasure w = ∫ t, g (t, w t) ∂expNNRealMeasure :=
+    ∫ p, g p ∂pseudopathMeasure w = ∫ t, g (t, w t) ∂nnrealExpMeasure 1 :=
   integral_map (aemeasurable_id.prodMk hw) hg
 
-/-- The first (time) marginal of `pseudopathMeasure w` is `expNNRealMeasure`. -/
+/-- The first (time) marginal of `pseudopathMeasure w` is `nnrealExpMeasure 1`. -/
 @[simp, grind =]
 theorem pseudopathMeasure_map_fst {E : Type*} [MeasurableSpace E] {w : ℝ≥0 → E}
-    (hw : AEMeasurable w expNNRealMeasure) :
-    (pseudopathMeasure w).map Prod.fst = expNNRealMeasure := by
-  have hmap : AEMeasurable (fun t : ℝ≥0 ↦ (t, w t)) expNNRealMeasure :=
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
+    (pseudopathMeasure w).map Prod.fst = nnrealExpMeasure 1 := by
+  have hmap : AEMeasurable (fun t : ℝ≥0 ↦ (t, w t)) (nnrealExpMeasure 1) :=
     aemeasurable_id.prodMk hw
   rw [pseudopathMeasure_def,
     AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable hmap]
@@ -252,9 +240,9 @@ theorem pseudopathMeasure_map_fst {E : Type*} [MeasurableSpace E] {w : ℝ≥0 �
 
 /-- Pushforward functoriality of `pseudopathMeasure` along a measurable map `φ : E → F`. -/
 theorem pseudopathMeasure_comp {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
-    {w : ℝ≥0 → E} (hw : AEMeasurable w expNNRealMeasure) {φ : E → F} (hφ : Measurable φ) :
+    {w : ℝ≥0 → E} (hw : AEMeasurable w (nnrealExpMeasure 1)) {φ : E → F} (hφ : Measurable φ) :
     (pseudopathMeasure w).map (Prod.map id φ) = pseudopathMeasure (φ ∘ w) := by
-  have hmap : AEMeasurable (fun t : ℝ≥0 ↦ (t, w t)) expNNRealMeasure :=
+  have hmap : AEMeasurable (fun t : ℝ≥0 ↦ (t, w t)) (nnrealExpMeasure 1) :=
     aemeasurable_id.prodMk hw
   rw [pseudopathMeasure_def, pseudopathMeasure_def,
     AEMeasurable.map_map_of_aemeasurable (measurable_id.prodMap hφ).aemeasurable hmap]
@@ -263,23 +251,23 @@ theorem pseudopathMeasure_comp {E F : Type*} [MeasurableSpace E] [MeasurableSpac
 /-- The Meyer–Zheng pseudopath of an a.e. measurable path `w : ℝ≥0 → E`, bundled as an element of
 `ProbabilityMeasure (ℝ≥0 × E)`. -/
 noncomputable def pseudopath {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E)
-    (_hw : AEMeasurable w expNNRealMeasure) : ProbabilityMeasure (ℝ≥0 × E) :=
+    (_hw : AEMeasurable w (nnrealExpMeasure 1)) : ProbabilityMeasure (ℝ≥0 × E) :=
   ⟨pseudopathMeasure w, inferInstance⟩
 
 /-- Definitional unfolding of `pseudopath`. -/
 theorem pseudopath_def {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E)
-    (hw : AEMeasurable w expNNRealMeasure) :
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
     pseudopath w hw = ⟨pseudopathMeasure w, inferInstance⟩ := by rfl
 
 /-- The underlying measure of `pseudopath w hw` is `pseudopathMeasure w`. -/
 theorem pseudopath_toMeasure {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E)
-    (hw : AEMeasurable w expNNRealMeasure) :
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
     (pseudopath w hw : Measure (ℝ≥0 × E)) = pseudopathMeasure w := by rfl
 
-/-- Two paths agreeing `expNNRealMeasure`-almost everywhere define the same pseudopath. -/
+/-- Two paths agreeing `nnrealExpMeasure 1`-almost everywhere define the same pseudopath. -/
 theorem pseudopath_congr_ae {E : Type*} [MeasurableSpace E] {v w : ℝ≥0 → E}
-    (hv : AEMeasurable v expNNRealMeasure) (hw : AEMeasurable w expNNRealMeasure)
-    (h : v =ᵐ[expNNRealMeasure] w) : pseudopath v hv = pseudopath w hw := by
+    (hv : AEMeasurable v (nnrealExpMeasure 1)) (hw : AEMeasurable w (nnrealExpMeasure 1))
+    (h : v =ᵐ[nnrealExpMeasure 1] w) : pseudopath v hv = pseudopath w hw := by
   apply ProbabilityMeasure.toMeasure_injective
   rw [pseudopath_toMeasure, pseudopath_toMeasure, pseudopathMeasure_def, pseudopathMeasure_def]
   exact Measure.map_congr (h.mono fun t ht ↦ by simp [ht])
@@ -298,22 +286,22 @@ theorem pseudopathOfMeasurable_eq {E : Type*} [MeasurableSpace E] (w : ℝ≥0 �
 /-- Integration of a bounded continuous function on `ℝ≥0 × E` against `pseudopath w hw`. -/
 @[simp, grind =]
 theorem integral_pseudopath {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
-    [OpensMeasurableSpace E] (w : ℝ≥0 → E) (hw : AEMeasurable w expNNRealMeasure)
+    [OpensMeasurableSpace E] (w : ℝ≥0 → E) (hw : AEMeasurable w (nnrealExpMeasure 1))
     (g : BoundedContinuousFunction (ℝ≥0 × E) ℝ) :
-    ∫ p, g p ∂(pseudopath w hw : Measure (ℝ≥0 × E)) = ∫ t, g (t, w t) ∂expNNRealMeasure :=
+    ∫ p, g p ∂(pseudopath w hw : Measure (ℝ≥0 × E)) = ∫ t, g (t, w t) ∂nnrealExpMeasure 1 :=
   integral_pseudopathMeasure hw g.continuous.aestronglyMeasurable
 
-/-- The time marginal of `pseudopath w hw` is `expNNRealMeasure`. -/
+/-- The time marginal of `pseudopath w hw` is `nnrealExpMeasure 1`. -/
 @[simp, grind =]
 theorem pseudopath_map_fst {E : Type*} [MeasurableSpace E] (w : ℝ≥0 → E)
-    (hw : AEMeasurable w expNNRealMeasure) :
-    (pseudopath w hw : Measure (ℝ≥0 × E)).map Prod.fst = expNNRealMeasure :=
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
+    (pseudopath w hw : Measure (ℝ≥0 × E)).map Prod.fst = nnrealExpMeasure 1 :=
   pseudopathMeasure_map_fst hw
 
 /-- Pushforward functoriality of `pseudopath` along a measurable map `φ : E → F`. -/
 @[simp, grind =]
 theorem pseudopath_comp {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
-    (w : ℝ≥0 → E) (hw : AEMeasurable w expNNRealMeasure) {φ : E → F} (hφ : Measurable φ) :
+    (w : ℝ≥0 → E) (hw : AEMeasurable w (nnrealExpMeasure 1)) {φ : E → F} (hφ : Measurable φ) :
     (pseudopath w hw).map (Prod.map id φ) = pseudopath (φ ∘ w) (hφ.comp_aemeasurable hw) := by
   apply ProbabilityMeasure.toMeasure_injective
   simpa only [ProbabilityMeasure.toMeasure_map, pseudopath_toMeasure] using
@@ -338,8 +326,8 @@ theorem tendstoInDistribution_pseudopath_comp {ι E F Ω' : Type*} {Ω : ι → 
     [TopologicalSpace F] [PseudoMetrizableSpace F] [SecondCountableTopology F]
     [MeasurableSpace F] [BorelSpace F]
     {l : Filter ι} {X : (i : ι) → ℝ≥0 → Ω i → E} {Z : ℝ≥0 → Ω' → E}
-    (hX : ∀ i ω, AEMeasurable (X i · ω) expNNRealMeasure)
-    (hZ : ∀ ω, AEMeasurable (Z · ω) expNNRealMeasure)
+    (hX : ∀ i ω, AEMeasurable (X i · ω) (nnrealExpMeasure 1))
+    (hZ : ∀ ω, AEMeasurable (Z · ω) (nnrealExpMeasure 1))
     {φ : E → F} (hφ : Continuous φ)
     (h : TendstoInDistribution (fun i ω ↦ pseudopath (X i · ω) (hX i ω)) l
       (fun ω ↦ pseudopath (Z · ω) (hZ ω)) μ μ') :
@@ -363,7 +351,7 @@ theorem measurable_pseudopathMeasure_of_uncurry {Ω E : Type*} [MeasurableSpace 
   refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
   have hpath (ω : Ω) : Measurable (X · ω) := hX.comp (measurable_id.prodMk measurable_const)
   have heq : (fun ω ↦ pseudopathMeasure (X · ω) s) =
-      fun ω ↦ ∫⁻ t, s.indicator 1 (t, X t ω) ∂expNNRealMeasure := by
+      fun ω ↦ ∫⁻ t, s.indicator 1 (t, X t ω) ∂nnrealExpMeasure 1 := by
     funext ω
     rw [pseudopathMeasure_apply (hpath ω).aemeasurable hs]
     have hm : Measurable (fun t : ℝ≥0 ↦ (t, X t ω)) := measurable_id.prodMk (hpath ω)
@@ -390,15 +378,15 @@ end Pseudopath
 
 section LevyProkhorovAndSlutsky
 
-/-- **Lévy–Prokhorov distance bound for pseudopaths**: for any two `expNNRealMeasure`-a.e.
+/-- **Lévy–Prokhorov distance bound for pseudopaths**: for any two `nnrealExpMeasure 1`-a.e.
 measurable paths `v, w : ℝ≥0 → E` into a pseudometric space with measurable opens and any `δ > 0`,
 `d_LP(ψ(v), ψ(w)) ≤ max(δ, λ({t | δ ≤ dist (v t) (w t)}))`. -/
 theorem levyProkhorovEDist_pseudopathMeasure_le {E : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {v w : ℝ≥0 → E}
-    (hv : AEMeasurable v expNNRealMeasure) (hw : AEMeasurable w expNNRealMeasure)
+    (hv : AEMeasurable v (nnrealExpMeasure 1)) (hw : AEMeasurable w (nnrealExpMeasure 1))
     {δ : ℝ} (hδ : 0 < δ) :
     levyProkhorovEDist (pseudopathMeasure v) (pseudopathMeasure w) ≤
-      max (ENNReal.ofReal δ) (expNNRealMeasure {t | δ ≤ dist (v t) (w t)}) := by
+      max (ENNReal.ofReal δ) (nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)}) := by
   refine levyProkhorovEDist_le_of_forall_le _ _ _ fun ε B hε hε_top hB ↦ ?_
   have hδ_lt : δ < ε.toReal := by
     have h1 : ENNReal.ofReal δ < ENNReal.ofReal ε.toReal := by
@@ -406,7 +394,7 @@ theorem levyProkhorovEDist_pseudopathMeasure_le {E : Type*} [PseudoMetricSpace E
       exact (le_max_left _ _).trans_lt hε
     exact (ENNReal.ofReal_lt_ofReal_iff (ENNReal.toReal_pos
       ((ENNReal.ofReal_pos.mpr hδ).trans_le (le_max_left _ _) |>.trans hε).ne' hε_top.ne)).mp h1
-  have hmeas_le : expNNRealMeasure {t | δ ≤ dist (v t) (w t)} ≤ ε :=
+  have hmeas_le : nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)} ≤ ε :=
     (le_max_right _ _).trans hε.le
   rw [pseudopathMeasure_apply hv hB,
     pseudopathMeasure_apply hw Metric.isOpen_thickening.measurableSet]
@@ -425,31 +413,33 @@ theorem levyProkhorovEDist_pseudopathMeasure_le {E : Type*} [PseudoMetricSpace E
 /-- Square-root truncated-distance bound for the Lévy–Prokhorov edistance between pseudopaths. -/
 theorem levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral {E : Type*} [PseudoMetricSpace E]
     [SecondCountableTopology E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {v w : ℝ≥0 → E} (hv : AEMeasurable v expNNRealMeasure)
-    (hw : AEMeasurable w expNNRealMeasure) :
+    {v w : ℝ≥0 → E} (hv : AEMeasurable v (nnrealExpMeasure 1))
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
     levyProkhorovEDist (pseudopathMeasure v) (pseudopathMeasure w) ≤
-      ENNReal.ofReal (Real.sqrt (∫ t, min (dist (v t) (w t)) 1 ∂expNNRealMeasure)) := by
+      ENNReal.ofReal (Real.sqrt (∫ t, min (dist (v t) (w t)) 1 ∂nnrealExpMeasure 1)) := by
+  have : IsProbabilityMeasure (nnrealExpMeasure 1) :=
+    TauCeti.Probability.isProbabilityMeasure_nnrealExpMeasure one_pos
   let f : ℝ≥0 → ℝ := fun t ↦ min (dist (v t) (w t)) 1
-  have hf_meas : AEStronglyMeasurable f expNNRealMeasure :=
+  have hf_meas : AEStronglyMeasurable f (nnrealExpMeasure 1) :=
     ((continuous_dist.measurable.comp_aemeasurable (hv.prodMk hw)).min aemeasurable_const)
       |>.aestronglyMeasurable
   have hf_nonneg : ∀ t, 0 ≤ f t := fun t ↦ le_min dist_nonneg zero_le_one
   have hf_le_one : ∀ t, f t ≤ 1 := fun t ↦ min_le_right _ _
-  have hf_int : Integrable f expNNRealMeasure :=
-    integrable_of_bounded_expNNRealMeasure hf_meas fun t ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hf_nonneg t)]; exact hf_le_one t
-  set I : ℝ := ∫ t, f t ∂expNNRealMeasure
+  have hf_int : Integrable f (nnrealExpMeasure 1) :=
+    Integrable.of_bound hf_meas 1 (ae_of_all _ fun t ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (hf_nonneg t)]; exact hf_le_one t)
+  set I : ℝ := ∫ t, f t ∂nnrealExpMeasure 1
   have hI_nonneg : 0 ≤ I := integral_nonneg hf_nonneg
   have hI_le_one : I ≤ 1 :=
     (integral_mono hf_int (integrable_const 1) hf_le_one).trans_eq (by simp)
   have hmarkov (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
-      expNNRealMeasure {t | δ ≤ dist (v t) (w t)} ≤ ENNReal.ofReal (I / δ) := by
+      nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)} ≤ ENNReal.ofReal (I / δ) := by
     have hmk := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ hf_nonneg) hf_int δ
-    have hreal : expNNRealMeasure.real {t | δ ≤ f t} ≤ I / δ := by
+    have hreal : (nnrealExpMeasure 1).real {t | δ ≤ f t} ≤ I / δ := by
       rw [le_div_iff₀ hδ0, mul_comm]; exact hmk
-    calc expNNRealMeasure {t | δ ≤ dist (v t) (w t)}
-        ≤ expNNRealMeasure {t | δ ≤ f t} := measure_mono fun t ht ↦ le_min ht hδ1
-      _ = ENNReal.ofReal (expNNRealMeasure.real {t | δ ≤ f t}) :=
+    calc nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)}
+        ≤ nnrealExpMeasure 1 {t | δ ≤ f t} := measure_mono fun t ht ↦ le_min ht hδ1
+      _ = ENNReal.ofReal ((nnrealExpMeasure 1).real {t | δ ≤ f t}) :=
           (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
       _ ≤ ENNReal.ofReal (I / δ) := ENNReal.ofReal_le_ofReal hreal
   rcases eq_or_lt_of_le hI_nonneg with hI0 | hI_pos
@@ -460,7 +450,7 @@ theorem levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral {E : Type*} [Pseud
     let δ : ℝ := min (ε : ℝ) 1
     have hδ0 : 0 < δ := lt_min (NNReal.coe_pos.mpr hε) zero_lt_one
     have hbound := levyProkhorovEDist_pseudopathMeasure_le hv hw hδ0
-    have hmk0 : expNNRealMeasure {t | δ ≤ dist (v t) (w t)} = 0 := by
+    have hmk0 : nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)} = 0 := by
       have h := hmarkov δ hδ0 (min_le_right _ _)
       rw [← hI0, zero_div, ENNReal.ofReal_zero] at h
       exact le_antisymm h bot_le
@@ -473,7 +463,7 @@ theorem levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral {E : Type*} [Pseud
     have hI_div : I / δ = δ := by
       dsimp only [δ]; rw [div_eq_iff hδ0.ne', Real.mul_self_sqrt hI_nonneg]
     calc levyProkhorovEDist (pseudopathMeasure v) (pseudopathMeasure w)
-        ≤ max (ENNReal.ofReal δ) (expNNRealMeasure {t | δ ≤ dist (v t) (w t)}) :=
+        ≤ max (ENNReal.ofReal δ) (nnrealExpMeasure 1 {t | δ ≤ dist (v t) (w t)}) :=
           levyProkhorovEDist_pseudopathMeasure_le hv hw hδ0
       _ ≤ max (ENNReal.ofReal δ) (ENNReal.ofReal (I / δ)) :=
           max_le_max le_rfl (hmarkov δ hδ0 (Real.sqrt_le_one.mpr hI_le_one))
@@ -483,10 +473,10 @@ theorem levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral {E : Type*} [Pseud
 pseudopaths. -/
 theorem levyProkhorovDist_pseudopathMeasure_le_sqrt_integral {E : Type*} [PseudoMetricSpace E]
     [SecondCountableTopology E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {v w : ℝ≥0 → E} (hv : AEMeasurable v expNNRealMeasure)
-    (hw : AEMeasurable w expNNRealMeasure) :
+    {v w : ℝ≥0 → E} (hv : AEMeasurable v (nnrealExpMeasure 1))
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) :
     levyProkhorovDist (pseudopathMeasure v) (pseudopathMeasure w) ≤
-      Real.sqrt (∫ t, min (dist (v t) (w t)) 1 ∂expNNRealMeasure) :=
+      Real.sqrt (∫ t, min (dist (v t) (w t)) 1 ∂nnrealExpMeasure 1) :=
   ENNReal.toReal_le_of_le_ofReal (Real.sqrt_nonneg _)
     (levyProkhorovEDist_pseudopathMeasure_le_sqrt_integral hv hw)
 
@@ -503,7 +493,7 @@ theorem tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero
     (hX : ∀ n, Measurable (Function.uncurry (X n)))
     (hY : ∀ n, Measurable (Function.uncurry (Y n)))
     (hZ : Measurable (Function.uncurry Z))
-    (hdist : Tendsto (fun n ↦ ∫ ω, (∫ t, min (dist (X n t ω) (Y n t ω)) 1 ∂expNNRealMeasure)
+    (hdist : Tendsto (fun n ↦ ∫ ω, (∫ t, min (dist (X n t ω) (Y n t ω)) 1 ∂nnrealExpMeasure 1)
       ∂(μ n)) atTop (𝓝 0))
     (hYZ : TendstoInDistribution
       (fun n ω ↦ pseudopath (Y n · ω)
@@ -519,6 +509,8 @@ theorem tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero
       (fun ω ↦ pseudopath (Z · ω)
         (hZ.comp (measurable_id.prodMk measurable_const)).aemeasurable)
       μ μ' := by
+  have : IsProbabilityMeasure (nnrealExpMeasure 1) :=
+    TauCeti.Probability.isProbabilityMeasure_nnrealExpMeasure one_pos
   let e : ProbabilityMeasure (ℝ≥0 × E) ≃ₜ LevyProkhorov (ProbabilityMeasure (ℝ≥0 × E)) :=
     LevyProkhorov.probabilityMeasureHomeomorph (Ω := ℝ≥0 × E)
   let mLP : MeasurableSpace (LevyProkhorov (ProbabilityMeasure (ℝ≥0 × E))) := borel _
@@ -537,7 +529,7 @@ theorem tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero
     (e.continuous.measurable.comp (measurable_pseudopath_of_uncurry (hX n))).aemeasurable
   have heXZ : TendstoInDistribution (fun n ω ↦ e (ΨX n ω)) atTop (fun ω ↦ e (ΨZ ω)) μ μ' := by
     refine tendstoInDistribution_of_tendsto_measure_dist_ge heYZ heX_aem fun ε hε ↦ ?_
-    let g (n : ℕ) (ω : Ω n) : ℝ := ∫ t, min (dist (X n t ω) (Y n t ω)) 1 ∂expNNRealMeasure
+    let g (n : ℕ) (ω : Ω n) : ℝ := ∫ t, min (dist (X n t ω) (Y n t ω)) 1 ∂nnrealExpMeasure 1
     have hg_nonneg (n : ℕ) (ω : Ω n) : 0 ≤ g n ω :=
       integral_nonneg fun t ↦ le_min dist_nonneg zero_le_one
     have hg_le_one (n : ℕ) (ω : Ω n) : g n ω ≤ 1 := by
@@ -545,10 +537,9 @@ theorem tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero
         (continuous_dist.measurable.comp
           (((hX n).comp (measurable_id.prodMk measurable_const)).prodMk
             ((hY n).comp (measurable_id.prodMk measurable_const)))).min measurable_const
-      refine (integral_mono (integrable_of_bounded_expNNRealMeasure hm.aestronglyMeasurable
-        fun t ↦ by
+      refine (integral_mono (Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun t ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (le_min dist_nonneg zero_le_one)]
-          exact min_le_right _ _)
+          exact min_le_right _ _))
         (integrable_const 1) fun t ↦ min_le_right _ _).trans_eq (by simp)
     have hg_int (n : ℕ) : Integrable (g n) (μ n) := by
       have hjoint : Measurable (fun p : Ω n × ℝ≥0 ↦
@@ -581,18 +572,18 @@ theorem tendstoInDistribution_pseudopath_of_integral_dist_tendsto_zero
     heXZ.continuous_comp e.symm.continuous
 
 /-- **Fubini + Dominated Convergence bridge (a.e. form)**: if `0 ≤ d n t ω ≤ C` uniformly and
-`∫ ω, d n t ω ∂(μ n) → 0` for `expNNRealMeasure`-almost every `t`, then the double integral
-`∫ ω, (∫ t, d n t ω ∂expNNRealMeasure) ∂(μ n)` tends to `0`. -/
-theorem tendsto_integral_expNNRealMeasure_of_ae_tendsto {Ω : ℕ → Type*}
+`∫ ω, d n t ω ∂(μ n) → 0` for `nnrealExpMeasure r`-almost every `t`, then the double integral
+`∫ ω, (∫ t, d n t ω ∂nnrealExpMeasure r) ∂(μ n)` tends to `0`. -/
+theorem tendsto_integral_nnrealExpMeasure_of_ae_tendsto {Ω : ℕ → Type*}
     [∀ n, MeasurableSpace (Ω n)] {μ : (n : ℕ) → Measure (Ω n)}
-    [∀ n, IsProbabilityMeasure (μ n)] {d : (n : ℕ) → ℝ≥0 → Ω n → ℝ}
+    [∀ n, IsProbabilityMeasure (μ n)] {r : ℝ} {d : (n : ℕ) → ℝ≥0 → Ω n → ℝ}
     (hd_meas : ∀ n, Measurable (Function.uncurry (d n))) {C : ℝ}
     (hd_bound : ∀ n t ω, 0 ≤ d n t ω ∧ d n t ω ≤ C)
-    (hae : ∀ᵐ t ∂expNNRealMeasure, Tendsto (fun n ↦ ∫ ω, d n t ω ∂(μ n)) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ ∫ ω, (∫ t, d n t ω ∂expNNRealMeasure) ∂(μ n)) atTop (𝓝 0) := by
+    (hae : ∀ᵐ t ∂nnrealExpMeasure r, Tendsto (fun n ↦ ∫ ω, d n t ω ∂(μ n)) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ ∫ ω, (∫ t, d n t ω ∂nnrealExpMeasure r) ∂(μ n)) atTop (𝓝 0) := by
   have hswap (n : ℕ) :
-      (∫ ω, (∫ t, d n t ω ∂expNNRealMeasure) ∂(μ n)) =
-        ∫ t, (∫ ω, d n t ω ∂(μ n)) ∂expNNRealMeasure := by
+      (∫ ω, (∫ t, d n t ω ∂nnrealExpMeasure r) ∂(μ n)) =
+        ∫ t, (∫ ω, d n t ω ∂(μ n)) ∂nnrealExpMeasure r := by
     have hprod_meas : Measurable (fun p : Ω n × ℝ≥0 ↦ d n p.2 p.1) :=
       (hd_meas n).comp (measurable_snd.prodMk measurable_fst)
     exact integral_integral_swap (Integrable.of_bound hprod_meas.aestronglyMeasurable |C|
@@ -601,7 +592,7 @@ theorem tendsto_integral_expNNRealMeasure_of_ae_tendsto {Ω : ℕ → Type*}
         rw [Real.norm_eq_abs, abs_of_nonneg (hd_bound n p.2 p.1).1]
         exact (hd_bound n p.2 p.1).2.trans (le_abs_self C)))
   simp_rw [hswap]
-  have h0 : (0 : ℝ) = ∫ _ : ℝ≥0, (0 : ℝ) ∂expNNRealMeasure := by simp
+  have h0 : (0 : ℝ) = ∫ _ : ℝ≥0, (0 : ℝ) ∂nnrealExpMeasure r := by simp
   rw [h0]
   refine tendsto_integral_of_dominated_convergence (fun _ ↦ |C|)
     (fun n ↦ (hd_meas n).stronglyMeasurable.integral_prod_right.aestronglyMeasurable)
@@ -618,17 +609,17 @@ theorem tendsto_integral_expNNRealMeasure_of_ae_tendsto {Ω : ℕ → Type*}
 
 /-- **Fubini + Dominated Convergence bridge on compact positive intervals**: if `0 ≤ d n t ω ≤ C`
 uniformly and `∫ ω, d n t ω ∂(μ n)` converges uniformly to `0` on every `[a, b]` with `0 < a ≤ b`,
-then `∫ ω, (∫ t, d n t ω ∂expNNRealMeasure) ∂(μ n) → 0`. -/
-theorem tendsto_integral_expNNRealMeasure_of_tendstoUniformlyOn_Icc {Ω : ℕ → Type*}
+then `∫ ω, (∫ t, d n t ω ∂nnrealExpMeasure r) ∂(μ n) → 0`. -/
+theorem tendsto_integral_nnrealExpMeasure_of_tendstoUniformlyOn_Icc {Ω : ℕ → Type*}
     [∀ n, MeasurableSpace (Ω n)] {μ : (n : ℕ) → Measure (Ω n)}
-    [∀ n, IsProbabilityMeasure (μ n)] {d : (n : ℕ) → ℝ≥0 → Ω n → ℝ}
+    [∀ n, IsProbabilityMeasure (μ n)] {r : ℝ} {d : (n : ℕ) → ℝ≥0 → Ω n → ℝ}
     (hd_meas : ∀ n, Measurable (Function.uncurry (d n))) {C : ℝ}
     (hd_bound : ∀ n t ω, 0 ≤ d n t ω ∧ d n t ω ≤ C)
     (hIcc : ∀ a b : ℝ≥0, 0 < a → a ≤ b → ∀ ε > 0, ∀ᶠ n in atTop,
       ∀ t ∈ Set.Icc a b, ∫ ω, d n t ω ∂(μ n) < ε) :
-    Tendsto (fun n ↦ ∫ ω, (∫ t, d n t ω ∂expNNRealMeasure) ∂(μ n)) atTop (𝓝 0) := by
-  refine tendsto_integral_expNNRealMeasure_of_ae_tendsto hd_meas hd_bound ?_
-  filter_upwards [ae_pos_expNNRealMeasure] with t ht
+    Tendsto (fun n ↦ ∫ ω, (∫ t, d n t ω ∂nnrealExpMeasure r) ∂(μ n)) atTop (𝓝 0) := by
+  refine tendsto_integral_nnrealExpMeasure_of_ae_tendsto hd_meas hd_bound ?_
+  filter_upwards [ae_pos_nnrealExpMeasure r] with t ht
   rw [Metric.tendsto_nhds]
   intro ε hε
   filter_upwards [hIcc t t ht le_rfl ε hε] with n hn
@@ -641,33 +632,36 @@ end LevyProkhorovAndSlutsky
 
 section CompactAndFidi
 
-/-- The set of probability measures on `ℝ≥0 × K` whose time marginal equals `expNNRealMeasure`. -/
+/-- The set of probability measures on `ℝ≥0 × K` whose time marginal equals
+`nnrealExpMeasure 1`. -/
 def timeMarginalSet (K : Type*) [MeasurableSpace K] : Set (ProbabilityMeasure (ℝ≥0 × K)) :=
-  {ψ | (ψ : Measure (ℝ≥0 × K)).map Prod.fst = expNNRealMeasure}
+  {ψ | (ψ : Measure (ℝ≥0 × K)).map Prod.fst = nnrealExpMeasure 1}
 
 /-- Definitional unfolding of `timeMarginalSet`. -/
 theorem timeMarginalSet_def (K : Type*) [MeasurableSpace K] :
     timeMarginalSet K =
       {ψ : ProbabilityMeasure (ℝ≥0 × K) |
-        (ψ : Measure (ℝ≥0 × K)).map Prod.fst = expNNRealMeasure} := by
+        (ψ : Measure (ℝ≥0 × K)).map Prod.fst = nnrealExpMeasure 1} := by
   rfl
 
 /-- Membership characterization for `timeMarginalSet`. -/
 @[simp, grind =]
 theorem mem_timeMarginalSet_iff {K : Type*} [MeasurableSpace K]
     {ψ : ProbabilityMeasure (ℝ≥0 × K)} :
-    ψ ∈ timeMarginalSet K ↔ (ψ : Measure (ℝ≥0 × K)).map Prod.fst = expNNRealMeasure := by rfl
+    ψ ∈ timeMarginalSet K ↔ (ψ : Measure (ℝ≥0 × K)).map Prod.fst = nnrealExpMeasure 1 := by rfl
 
 /-- Every pseudopath belongs to `timeMarginalSet`. -/
 theorem pseudopath_mem_timeMarginalSet {K : Type*} [MeasurableSpace K]
-    (w : ℝ≥0 → K) (hw : AEMeasurable w expNNRealMeasure) :
+    (w : ℝ≥0 → K) (hw : AEMeasurable w (nnrealExpMeasure 1)) :
     pseudopath w hw ∈ timeMarginalSet K :=
   pseudopath_map_fst w hw
 
 /-- `timeMarginalSet K` is closed in the weak topology on `ProbabilityMeasure (ℝ≥0 × K)`. -/
 theorem isClosed_timeMarginalSet (K : Type*) [TopologicalSpace K] [MeasurableSpace K]
     [OpensMeasurableSpace K] : IsClosed (timeMarginalSet K) := by
-  let P_exp : ProbabilityMeasure ℝ≥0 := ⟨expNNRealMeasure, inferInstance⟩
+  have : IsProbabilityMeasure (nnrealExpMeasure 1) :=
+    TauCeti.Probability.isProbabilityMeasure_nnrealExpMeasure one_pos
+  let P_exp : ProbabilityMeasure ℝ≥0 := ⟨nnrealExpMeasure 1, inferInstance⟩
   have heq : timeMarginalSet K =
       (fun ψ : ProbabilityMeasure (ℝ≥0 × K) ↦ ψ.map Prod.fst) ⁻¹' {P_exp} := by
     ext ψ
@@ -698,11 +692,11 @@ theorem isTightMeasureSet_timeMarginalSet (K : Type*) [TopologicalSpace K] [Comp
   have hcompl : (Set.Icc (0 : ℝ≥0) M ×ˢ (Set.univ : Set K))ᶜ = Prod.fst ⁻¹' Set.Ioi M := by
     ext ⟨t, x⟩; simp
   rw [hcompl, ← Measure.map_apply measurable_fst measurableSet_Ioi,
-    mem_timeMarginalSet_iff.mp hψ, expNNRealMeasure_Ioi]
+    mem_timeMarginalSet_iff.mp hψ, nnrealExpMeasure_Ioi one_pos, one_mul]
   exact hM.le
 
 /-- **Prokhorov compactness of `timeMarginalSet K`**: for any compact metric Borel space `K`, the
-set of probability measures on `ℝ≥0 × K` with time marginal `expNNRealMeasure` is compact in the
+set of probability measures on `ℝ≥0 × K` with time marginal `nnrealExpMeasure 1` is compact in the
 weak topology. -/
 theorem isCompact_timeMarginalSet (K : Type*) [MetricSpace K] [CompactSpace K]
     [MeasurableSpace K] [BorelSpace K] : IsCompact (timeMarginalSet K) := by
@@ -713,9 +707,9 @@ theorem isCompact_timeMarginalSet (K : Type*) [MetricSpace K] [CompactSpace K]
 private noncomputable def timeMarginalEval {K : Type*} [TopologicalSpace K] [MeasurableSpace K]
     [OpensMeasurableSpace K] (g : BoundedContinuousFunction (ℝ≥0 × K) ℝ) :
     C(timeMarginalSet K, ℝ) :=
-  ⟨fun ψ ↦ ∫ p, g p ∂(ψ.1 : Measure (ℝ≥0 × K)),
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction g).comp
-      continuous_subtype_val⟩
+  ⟨fun ψ ↦ ∫ p, g p ∂(ψ.val : Measure (ℝ≥0 × K)),
+    (ProbabilityMeasure.continuous_integral g).comp
+      continuous_subtypeVal⟩
 
 private lemma integral_finset_prod_timeMarginalEval {K Ω : Type*} [TopologicalSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] [MeasurableSpace Ω] {μ : Measure Ω}
@@ -725,23 +719,23 @@ private lemma integral_finset_prod_timeMarginalEval {K Ω : Type*} [TopologicalS
         ⟨pseudopath (X · ω) (hX.comp (measurable_id.prodMk measurable_const)).aemeasurable,
           pseudopath_mem_timeMarginalSet _ _⟩ ∂μ) =
       ∫ t : Fin m → ℝ≥0, (∫ ω, ∏ j : Fin m, g j (t j, X (t j) ω) ∂μ)
-        ∂(Measure.pi fun _ : Fin m ↦ expNNRealMeasure) := by
-  let π : Measure (Fin m → ℝ≥0) := Measure.pi (fun _ : Fin m ↦ expNNRealMeasure)
+        ∂(Measure.pi fun _ : Fin m ↦ nnrealExpMeasure 1) := by
+  let π : Measure (Fin m → ℝ≥0) := Measure.pi (fun _ : Fin m ↦ nnrealExpMeasure 1)
   have hinner (ω : Ω) :
       (∏ j : Fin m, timeMarginalEval (g j))
         ⟨pseudopath (X · ω) (hX.comp (measurable_id.prodMk measurable_const)).aemeasurable,
           pseudopath_mem_timeMarginalSet _ _⟩ =
         ∫ t : Fin m → ℝ≥0, (∏ j : Fin m, g j (t j, X (t j) ω)) ∂π := by
-    rw [ContinuousMap.coe_prod, Finset.prod_apply]
+    rw [FunLike.coe_prod, Finset.prod_apply]
     have heval (j : Fin m) :
         timeMarginalEval (g j)
           ⟨pseudopath (X · ω) (hX.comp (measurable_id.prodMk measurable_const)).aemeasurable,
             pseudopath_mem_timeMarginalSet _ _⟩ =
-          ∫ t, g j (t, X t ω) ∂expNNRealMeasure :=
+          ∫ t, g j (t, X t ω) ∂nnrealExpMeasure 1 :=
       integral_pseudopath (X · ω)
         (hX.comp (measurable_id.prodMk measurable_const)).aemeasurable (g j)
     simp_rw [heval]
-    exact (integral_fintype_prod_eq_prod (μ := fun _ : Fin m ↦ expNNRealMeasure)
+    exact (integral_fintype_prod_eq_prod (μ := fun _ : Fin m ↦ nnrealExpMeasure 1)
       (fun j t ↦ g j (t, X t ω))).symm
   simp_rw [hinner]
   have hjoint : Measurable (fun p : Ω × (Fin m → ℝ≥0) ↦
@@ -795,10 +789,10 @@ private lemma mem_closure_span_prod_timeMarginalEval {K : Type*} [MetricSpace K]
         exact A_mod.smul_mem r (Submodule.subset_span hP_one) }
   have hA_sep : A.SeparatesPoints := by
     intro ψ₁ ψ₂ hne
-    have hneq : (ψ₁.1 : Measure (ℝ≥0 × K)) ≠ (ψ₂.1 : Measure (ℝ≥0 × K)) := fun heq ↦
+    have hneq : (ψ₁.val : Measure (ℝ≥0 × K)) ≠ (ψ₂.val : Measure (ℝ≥0 × K)) := fun heq ↦
       hne (Subtype.ext (ProbabilityMeasure.toMeasure_injective heq))
     have hex : ∃ g : BoundedContinuousFunction (ℝ≥0 × K) ℝ,
-        ∫ p, g p ∂(ψ₁.1 : Measure (ℝ≥0 × K)) ≠ ∫ p, g p ∂(ψ₂.1 : Measure (ℝ≥0 × K)) := by
+        ∫ p, g p ∂(ψ₁.val : Measure (ℝ≥0 × K)) ≠ ∫ p, g p ∂(ψ₂.val : Measure (ℝ≥0 × K)) := by
       by_contra hall
       push Not at hall
       exact hneq (ext_of_forall_integral_eq_of_IsFiniteMeasure hall)
@@ -934,7 +928,7 @@ theorem tendstoInDistribution_pseudopath_of_fidi
     (fun n ↦ (measurable_pseudopath_of_uncurry (hX n)).aemeasurable)
     (measurable_pseudopath_of_uncurry hZ).aemeasurable]
   intro F
-  let h : C(S, ℝ) := ⟨fun ψ ↦ F ψ.1, F.continuous.comp continuous_subtype_val⟩
+  let h : C(S, ℝ) := ⟨fun ψ ↦ F ψ.val, F.continuous.comp continuous_subtypeVal⟩
   exact closure_minimal hspan_sub hG_closed (mem_closure_span_prod_timeMarginalEval h)
 
 end CompactAndFidi
@@ -945,22 +939,22 @@ section L2AndBorelLeftInverse
 
 /-- **$L^2(\lambda)$ convergence from weak pseudopath convergence**: if a.e. measurable
 `[0, 1]`-valued paths `w_n` have pseudopaths converging weakly to the pseudopath of a continuous
-`[0, 1]`-valued path `w`, then `∫ t, ((w_n i t : ℝ) - (w t : ℝ)) ^ 2 ∂expNNRealMeasure → 0`. -/
+`[0, 1]`-valued path `w`, then `∫ t, ((w_n i t : ℝ) - (w t : ℝ)) ^ 2 ∂nnrealExpMeasure 1 → 0`. -/
 theorem tendsto_integral_sq_sub_of_tendsto_pseudopath {ι : Type*} {l : Filter ι}
     {w_n : ι → ℝ≥0 → Set.Icc (0 : ℝ) 1} {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
-    (hw_n : ∀ i, AEMeasurable (w_n i) expNNRealMeasure) (hw : Continuous w)
+    (hw_n : ∀ i, AEMeasurable (w_n i) (nnrealExpMeasure 1)) (hw : Continuous w)
     (h : Tendsto (fun i ↦ pseudopath (w_n i) (hw_n i)) l
       (𝓝 (pseudopath w hw.measurable.aemeasurable))) :
-    Tendsto (fun i ↦ ∫ t, ((w_n i t : ℝ) - (w t : ℝ)) ^ 2 ∂expNNRealMeasure) l (𝓝 0) := by
+    Tendsto (fun i ↦ ∫ t, ((w_n i t : ℝ) - (w t : ℝ)) ^ 2 ∂nnrealExpMeasure 1) l (𝓝 0) := by
   let g : BoundedContinuousFunction (ℝ≥0 × Set.Icc (0 : ℝ) 1) ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p ↦ ((p.2 : ℝ) - (w p.1 : ℝ)) ^ 2)
-      (((continuous_subtype_val.comp continuous_snd).sub
-        (continuous_subtype_val.comp (hw.comp continuous_fst))).pow 2)
+      (((continuous_subtypeVal.comp continuous_snd).sub
+        (continuous_subtypeVal.comp (hw.comp continuous_fst))).pow 2)
       1
       fun p ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        nlinarith [p.2.2.1, p.2.2.2, (w p.1).2.1, (w p.1).2.2]
+        nlinarith [p.2.property.1, p.2.property.2, (w p.1).property.1, (w p.1).property.2]
   have hlim := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp h) g
   simp only [integral_pseudopath] at hlim
   simpa only [g, BoundedContinuousFunction.coe_ofNormedAddCommGroup, sub_self, ne_eq,
@@ -994,7 +988,7 @@ private lemma evalFromPseudopathApprox_nonneg
     0 ≤ evalFromPseudopathApprox ψ t m := by
   rw [evalFromPseudopathApprox_def]
   exact mul_nonneg (inv_nonneg.mpr (exp_sub_exp_add_inv_pos t m).le)
-    (integral_nonneg fun p ↦ Set.indicator_nonneg (fun q _ ↦ q.2.2.1) p)
+    (integral_nonneg fun p ↦ Set.indicator_nonneg (fun q _ ↦ q.2.property.1) p)
 
 private lemma measurable_evalFromPseudopathApprox (t : ℝ≥0) (m : ℕ) :
     Measurable (fun ψ : ProbabilityMeasure (ℝ≥0 × Set.Icc (0 : ℝ) 1) ↦
@@ -1003,9 +997,9 @@ private lemma measurable_evalFromPseudopathApprox (t : ℝ≥0) (m : ℕ) :
     Set.Ico t (t + ⟨((m : ℝ) + 1)⁻¹, by positivity⟩) ×ˢ Set.univ
   let f : ℝ≥0 × Set.Icc (0 : ℝ) 1 → ℝ := S.indicator fun p ↦ (p.2 : ℝ)
   have hf_meas : Measurable f :=
-    (continuous_subtype_val.measurable.comp measurable_snd).indicator
+    (continuous_subtypeVal.measurable.comp measurable_snd).indicator
       (measurableSet_Ico.prod MeasurableSet.univ)
-  have hf_nonneg : ∀ p, 0 ≤ f p := fun p ↦ Set.indicator_nonneg (fun q _ ↦ q.2.2.1) p
+  have hf_nonneg : ∀ p, 0 ≤ f p := fun p ↦ Set.indicator_nonneg (fun q _ ↦ q.2.property.1) p
   have heq : (fun ψ : ProbabilityMeasure (ℝ≥0 × Set.Icc (0 : ℝ) 1) ↦
       evalFromPseudopathApprox ψ t m) =
       fun ψ : ProbabilityMeasure (ℝ≥0 × Set.Icc (0 : ℝ) 1) ↦
@@ -1018,7 +1012,7 @@ private lemma measurable_evalFromPseudopathApprox (t : ℝ≥0) (m : ℕ) :
   rw [heq]
   exact measurable_const.mul
     (((Measure.measurable_lintegral (ENNReal.measurable_ofReal.comp hf_meas)).comp
-      measurable_subtype_coe).ennreal_toReal)
+      measurable_subtypeVal).ennreal_toReal)
 
 /-- Real-valued Borel left-inverse functional recovering the value at time `t : ℝ≥0` of a
 right-continuous `[0, 1]`-valued path from its pseudopath, defined as the `limsup` of clamped
@@ -1078,7 +1072,7 @@ theorem measurable_evalFromPseudopathIcc (t : ℝ≥0) :
 /-- For every right-continuous path `w : ℝ≥0 → [0, 1]` and every `t : ℝ≥0`,
 `evalFromPseudopath (pseudopath w hw) t = (w t : ℝ)`. -/
 theorem evalFromPseudopath_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
-    (hw : AEMeasurable w expNNRealMeasure) (hrc : IsRightContinuous w) (t : ℝ≥0) :
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) (hrc : IsRightContinuous w) (t : ℝ≥0) :
     evalFromPseudopath (pseudopath w hw) t = (w t : ℝ) := by
   rw [evalFromPseudopath_def]
   have happrox : Tendsto (fun m ↦ evalFromPseudopathApprox (pseudopath w hw) t m)
@@ -1086,38 +1080,38 @@ theorem evalFromPseudopath_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
     rw [Metric.tendsto_nhds]
     intro ε hε
     have hcw : ContinuousWithinAt (fun s : ℝ≥0 ↦ (w s : ℝ)) (Set.Ioi t) t :=
-      continuous_subtype_val.continuousAt.comp_continuousWithinAt (hrc t)
+      continuous_subtypeVal.continuousAt.comp_continuousWithinAt (hrc t)
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousWithinAt_iff.mp hcw (ε / 2) (half_pos hε)
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hδ_pos
     refine eventually_atTop.mpr ⟨N, fun m hm ↦ ?_⟩
     let hm_nn : ℝ≥0 := ⟨((m : ℝ) + 1)⁻¹, by positivity⟩
     let Im : Set ℝ≥0 := Set.Ico t (t + hm_nn)
     have hdenom_pos := exp_sub_exp_add_inv_pos t m
-    have hmeas_Im : expNNRealMeasure.real Im =
+    have hmeas_Im : (nnrealExpMeasure 1).real Im =
         Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)) := by
-      change expNNRealMeasure.real (Set.Ico t (t + hm_nn)) = _
-      rw [expNNRealMeasure_real_Ico le_self_add, NNReal.coe_add]
+      change (nnrealExpMeasure 1).real (Set.Ico t (t + hm_nn)) = _
+      rw [nnrealExpMeasure_real_Ico one_pos le_self_add, one_mul, one_mul, NNReal.coe_add]
       rfl
     have hint_eq :
         (∫ p, (Im ×ˢ (Set.univ : Set (Set.Icc (0 : ℝ) 1))).indicator
           (fun p : ℝ≥0 × Set.Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) p
           ∂(pseudopath w hw : Measure _)) =
-        ∫ s in Im, (w s : ℝ) ∂expNNRealMeasure := by
+        ∫ s in Im, (w s : ℝ) ∂nnrealExpMeasure 1 := by
       have hind_meas : Measurable
           ((Im ×ˢ (Set.univ : Set (Set.Icc (0 : ℝ) 1))).indicator
             fun p : ℝ≥0 × Set.Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
-        (continuous_subtype_val.measurable.comp measurable_snd).indicator
+        (continuous_subtypeVal.measurable.comp measurable_snd).indicator
           (measurableSet_Ico.prod MeasurableSet.univ)
       rw [pseudopath_toMeasure, integral_pseudopathMeasure hw hind_meas.aestronglyMeasurable,
         ← integral_indicator measurableSet_Ico]
       congr 1; ext s
       by_cases hs : s ∈ Im <;> simp [Im, hs]
-    have hw_aem : AEStronglyMeasurable (fun s ↦ (w s : ℝ)) expNNRealMeasure :=
-      (continuous_subtype_val.measurable.comp_aemeasurable hw).aestronglyMeasurable
-    have hw_int : IntegrableOn (fun s ↦ (w s : ℝ)) Im expNNRealMeasure :=
-      (integrable_of_bounded_expNNRealMeasure hw_aem fun s ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (w s).2.1]; exact (w s).2.2).integrableOn
-    have hconst_int : IntegrableOn (fun _ : ℝ≥0 ↦ (w t : ℝ)) Im expNNRealMeasure :=
+    have hw_aem : AEStronglyMeasurable (fun s ↦ (w s : ℝ)) (nnrealExpMeasure 1) :=
+      (continuous_subtypeVal.measurable.comp_aemeasurable hw).aestronglyMeasurable
+    have hw_int : IntegrableOn (fun s ↦ (w s : ℝ)) Im (nnrealExpMeasure 1) :=
+      (Integrable.of_bound hw_aem 1 (ae_of_all _ fun s ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg (w s).property.1]; exact (w s).property.2)).integrableOn
+    have hconst_int : IntegrableOn (fun _ : ℝ≥0 ↦ (w t : ℝ)) Im (nnrealExpMeasure 1) :=
       integrableOn_const (measure_ne_top _ _)
     have hpt : ∀ s ∈ Im, |(w s : ℝ) - (w t : ℝ)| ≤ ε / 2 := by
       intro s hs
@@ -1134,7 +1128,7 @@ theorem evalFromPseudopath_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
         exact (Real.dist_eq (w s : ℝ) (w t : ℝ) ▸ hδ hst hdist_lt).le
     have hwt_eq : (w t : ℝ) =
         (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-          ∫ _ in Im, (w t : ℝ) ∂expNNRealMeasure := by
+          ∫ _ in Im, (w t : ℝ) ∂nnrealExpMeasure 1 := by
       rw [setIntegral_const, smul_eq_mul, hmeas_Im, ← mul_assoc,
         inv_mul_cancel₀ hdenom_pos.ne', one_mul]
     rw [Real.dist_eq, evalFromPseudopathApprox_def]
@@ -1145,18 +1139,18 @@ theorem evalFromPseudopath_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
     rw [hint_eq]
     have hsub_eq :
         (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-            (∫ s in Im, (w s : ℝ) ∂expNNRealMeasure) - (w t : ℝ) =
+            (∫ s in Im, (w s : ℝ) ∂nnrealExpMeasure 1) - (w t : ℝ) =
           (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-            ∫ s in Im, ((w s : ℝ) - (w t : ℝ)) ∂expNNRealMeasure := by
+            ∫ s in Im, ((w s : ℝ) - (w t : ℝ)) ∂nnrealExpMeasure 1 := by
       rw [integral_sub hw_int hconst_int, mul_sub, ← hwt_eq]
     rw [hsub_eq, abs_mul, abs_of_pos (inv_pos.mpr hdenom_pos), ← Real.norm_eq_abs]
     calc (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-            ‖∫ s in Im, ((w s : ℝ) - (w t : ℝ)) ∂expNNRealMeasure‖
+            ‖∫ s in Im, ((w s : ℝ) - (w t : ℝ)) ∂nnrealExpMeasure 1‖
         ≤ (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-            ∫ s in Im, ‖(w s : ℝ) - (w t : ℝ)‖ ∂expNNRealMeasure := by
+            ∫ s in Im, ‖(w s : ℝ) - (w t : ℝ)‖ ∂nnrealExpMeasure 1 := by
           gcongr; exact norm_integral_le_integral_norm _
       _ ≤ (Real.exp (-(t : ℝ)) - Real.exp (-((t : ℝ) + ((m : ℝ) + 1)⁻¹)))⁻¹ *
-            ∫ _ in Im, (ε / 2) ∂expNNRealMeasure := by
+            ∫ _ in Im, (ε / 2) ∂nnrealExpMeasure 1 := by
           refine mul_le_mul_of_nonneg_left
             (setIntegral_mono_on (hw_int.sub hconst_int).norm
               (integrableOn_const (measure_ne_top _ _)) measurableSet_Ico fun s hs ↦ ?_)
@@ -1168,13 +1162,13 @@ theorem evalFromPseudopath_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
       _ < ε := half_lt_self hε
   have hlim : Tendsto (fun m ↦ min (evalFromPseudopathApprox (pseudopath w hw) t m) 1)
       atTop (𝓝 (w t : ℝ)) := by
-    simpa only [min_eq_left (w t).2.2] using happrox.min (tendsto_const_nhds (x := (1 : ℝ)))
+    simpa only [min_eq_left (w t).property.2] using happrox.min (tendsto_const_nhds (x := (1 : ℝ)))
   exact hlim.limsup_eq
 
 /-- For every right-continuous path `w : ℝ≥0 → [0, 1]` and every `t : ℝ≥0`,
 `evalFromPseudopathIcc (pseudopath w hw) t = w t`. -/
 theorem evalFromPseudopathIcc_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
-    (hw : AEMeasurable w expNNRealMeasure) (hrc : IsRightContinuous w) (t : ℝ≥0) :
+    (hw : AEMeasurable w (nnrealExpMeasure 1)) (hrc : IsRightContinuous w) (t : ℝ≥0) :
     evalFromPseudopathIcc (pseudopath w hw) t = w t :=
   Subtype.ext (evalFromPseudopath_pseudopath hw hrc t)
 
@@ -1182,7 +1176,7 @@ theorem evalFromPseudopathIcc_pseudopath {w : ℝ≥0 → Set.Icc (0 : ℝ) 1}
 `evalFromPseudopathIcc ψ = w`. -/
 theorem evalFromPseudopathIcc_eq_of_eq_pseudopath
     {ψ : ProbabilityMeasure (ℝ≥0 × Set.Icc (0 : ℝ) 1)}
-    {w : ℝ≥0 → Set.Icc (0 : ℝ) 1} (hw : AEMeasurable w expNNRealMeasure)
+    {w : ℝ≥0 → Set.Icc (0 : ℝ) 1} (hw : AEMeasurable w (nnrealExpMeasure 1))
     (hrc : IsRightContinuous w) (hψ : ψ = pseudopath w hw) :
     evalFromPseudopathIcc ψ = w := by
   funext t; rw [hψ]; exact evalFromPseudopathIcc_pseudopath hw hrc t
@@ -1191,7 +1185,7 @@ theorem evalFromPseudopathIcc_eq_of_eq_pseudopath
 recovers `ψ`. -/
 theorem pseudopath_evalFromPseudopathIcc
     {ψ : ProbabilityMeasure (ℝ≥0 × Set.Icc (0 : ℝ) 1)}
-    {w : ℝ≥0 → Set.Icc (0 : ℝ) 1} (hw : AEMeasurable w expNNRealMeasure)
+    {w : ℝ≥0 → Set.Icc (0 : ℝ) 1} (hw : AEMeasurable w (nnrealExpMeasure 1))
     (hrc : IsRightContinuous w) (hψ : ψ = pseudopath w hw) :
     pseudopath (evalFromPseudopathIcc ψ)
       ((evalFromPseudopathIcc_eq_of_eq_pseudopath hw hrc hψ).symm ▸ hw) = ψ :=
@@ -1205,9 +1199,9 @@ end L2AndBorelLeftInverse
 section Witnesses
 
 /-- The pseudopath measure of a constant path `t ↦ c` is the product measure
-`expNNRealMeasure.prod (Measure.dirac c)`. -/
+`(nnrealExpMeasure 1).prod (Measure.dirac c)`. -/
 theorem pseudopathMeasure_const {E : Type*} [MeasurableSpace E] (c : E) :
-    pseudopathMeasure (fun _ : ℝ≥0 ↦ c) = expNNRealMeasure.prod (Measure.dirac c) := by
+    pseudopathMeasure (fun _ : ℝ≥0 ↦ c) = (nnrealExpMeasure 1).prod (Measure.dirac c) := by
   ext s hs
   rw [pseudopathMeasure_apply aemeasurable_const hs, Measure.prod_apply hs]
   have heq : (fun t : ℝ≥0 ↦ Measure.dirac c (Prod.mk t ⁻¹' s)) =
@@ -1261,7 +1255,7 @@ private lemma tendsto_sqrt_one_sub_exp_inv :
   simpa only [Function.comp_def, Real.sqrt_zero] using (Real.continuous_sqrt.tendsto 0).comp hexp
 
 private lemma integral_min_dist_spikePathReal (n : ℕ) :
-    ∫ t, min (dist (spikePathReal n t) 0) 1 ∂expNNRealMeasure =
+    ∫ t, min (dist (spikePathReal n t) 0) 1 ∂nnrealExpMeasure 1 =
       1 - Real.exp (-((n : ℝ) + 1)⁻¹) := by
   let b : ℝ≥0 := ⟨((n : ℝ) + 1)⁻¹, by positivity⟩
   have hfun : (fun t : ℝ≥0 ↦ min (dist (spikePathReal n t) 0) 1) =
@@ -1274,7 +1268,8 @@ private lemma integral_min_dist_spikePathReal (n : ℕ) :
     · have hnot : t ∉ Set.Ico (0 : ℝ≥0) b := fun h ↦ ht (NNReal.coe_lt_coe.mpr h.2)
       rw [ite_eq_right ht, Set.indicator_of_notMem hnot]; simp
   rw [hfun, integral_indicator_const _ measurableSet_Ico, smul_eq_mul, mul_one,
-    expNNRealMeasure_real_Ico zero_le, NNReal.coe_zero, neg_zero, Real.exp_zero]
+    nnrealExpMeasure_real_Ico one_pos zero_le, one_mul, one_mul, NNReal.coe_zero, neg_zero,
+    Real.exp_zero]
   rfl
 
 /-- **Sharpness witness**: the pseudopaths of `spikePathReal n` converge weakly in the Meyer–Zheng
@@ -1288,7 +1283,7 @@ theorem tendsto_pseudopath_spikePathReal :
   filter_upwards [tendsto_sqrt_one_sub_exp_inv.eventually (gt_mem_nhds hε)] with n hn
   have hlp : dist (e (pseudopath (spikePathReal n) (measurable_spikePathReal n).aemeasurable))
       (e (pseudopath (fun _ : ℝ≥0 ↦ (0 : ℝ)) aemeasurable_const)) ≤
-      Real.sqrt (∫ t, min (dist (spikePathReal n t) 0) 1 ∂expNNRealMeasure) :=
+      Real.sqrt (∫ t, min (dist (spikePathReal n t) 0) 1 ∂nnrealExpMeasure 1) :=
     levyProkhorovDist_pseudopathMeasure_le_sqrt_integral
       (measurable_spikePathReal n).aemeasurable aemeasurable_const
   rw [integral_min_dist_spikePathReal] at hlp
@@ -1351,7 +1346,7 @@ theorem tendsto_pseudopath_spikePathIcc :
   filter_upwards [tendsto_sqrt_one_sub_exp_inv.eventually (gt_mem_nhds hε)] with n hn
   have hlp : dist (e (pseudopath (spikePathIcc n) (measurable_spikePathIcc n).aemeasurable))
       (e (pseudopath (fun _ : ℝ≥0 ↦ (⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1)) aemeasurable_const)) ≤
-      Real.sqrt (∫ t, min (dist (spikePathIcc n t) ⟨0, by norm_num⟩) 1 ∂expNNRealMeasure) :=
+      Real.sqrt (∫ t, min (dist (spikePathIcc n t) ⟨0, by norm_num⟩) 1 ∂nnrealExpMeasure 1) :=
     levyProkhorovDist_pseudopathMeasure_le_sqrt_integral
       (measurable_spikePathIcc n).aemeasurable aemeasurable_const
   have hdist_eq : (fun t : ℝ≥0 ↦ min (dist (spikePathIcc n t) ⟨0, by norm_num⟩) 1) =
@@ -1377,7 +1372,7 @@ theorem not_continuous_evalFromPseudopathIcc_zero :
       evalFromPseudopathIcc ψ 0) := by
   intro hcont
   have hlim :=
-    ((continuous_subtype_val.comp hcont).tendsto _).comp tendsto_pseudopath_spikePathIcc
+    ((continuous_subtypeVal.comp hcont).tendsto _).comp tendsto_pseudopath_spikePathIcc
   have h0 : (evalFromPseudopathIcc
       (pseudopath (fun _ : ℝ≥0 ↦ (⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1)) aemeasurable_const)
       0 : ℝ) = 0 := by

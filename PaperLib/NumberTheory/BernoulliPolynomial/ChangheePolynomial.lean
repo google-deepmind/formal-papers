@@ -58,6 +58,11 @@ $E_n(X) = \sum_{m=0}^n \genfrac{\{}{\}}{0pt}{}{n}{m} Ch_m(X)$ are genuine non-ci
   `hasSum_changheeFun_mul_exp_sub_one_pow_div_factorial`,
   `hasSum_changheeFun_zero_half_div_factorial`: complex/real analytic generating functions,
   convergent Taylor series on the open unit disk, analytic substitution bridges, and active witness
+
+## References
+
+* Dae San Kim, Taekyun Kim, Jong Jin Seo, *A note on q-analogue of Boole polynomials*,
+  arXiv:1403.4447 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -408,7 +413,7 @@ theorem Polynomial.changhee_comp_X_add_one_add (n : ℕ) :
         add_zero]; norm_num
     apply hunit.mul_right_injective; dsimp only
     have hb1 : PowerSeries.binomialSeries ℚ (1 : ℚ) = 1 + PowerSeries.X := by
-      simpa using PowerSeries.binomialSeries_nat (R := ℚ) (A := ℚ) 1
+      simp
     rw [mul_add, PowerSeries.two_add_X_mul_changheePoly, PowerSeries.two_add_X_mul_changheePoly,
       PowerSeries.binomialSeries_add, hb1]; ring
   have hcoeff := congr_arg (PowerSeries.coeff n) hps

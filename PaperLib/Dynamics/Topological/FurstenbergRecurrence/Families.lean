@@ -30,6 +30,12 @@ $(\ell, \mathcal{A})$-recurrence for discrete maps $f : X \to X$:
 `Dynamics.furstenbergThick`, `Dynamics.returnTimesL`, `Dynamics.IsTopologicallyLARecurrent`,
 `Dynamics.IsTopologicallyRecurrent`, `Dynamics.IsMultiplyRecurrentSystem`,
 `Dynamics.IsTopologicallyARecurrent`, `Dynamics.prodMap`.
+
+## References
+
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -379,8 +385,8 @@ theorem IsTopologicallyLARecurrent.prodMap_of_le {X : Type*} [TopologicalSpace X
   let proj : (Fin M → X) → (Fin J → X) := fun x i ↦ x (Fin.castLE hJM i)
   have hsemi : Function.Semiconj proj (prodMap f M) (prodMap f J) := fun _ ↦ rfl
   have hVne : (proj ⁻¹' U).Nonempty := by
-    refine ⟨fun k ↦ if hk : k.1 < J then y ⟨k.1, hk⟩ else y ⟨0, hJ⟩, ?_⟩
-    have hpe : proj (fun k ↦ if hk : k.1 < J then y ⟨k.1, hk⟩ else y ⟨0, hJ⟩) = y := by
+    refine ⟨fun k ↦ if hk : k.val < J then y ⟨k.val, hk⟩ else y ⟨0, hJ⟩, ?_⟩
+    have hpe : proj (fun k ↦ if hk : k.val < J then y ⟨k.val, hk⟩ else y ⟨0, hJ⟩) = y := by
       ext i; simp [proj, i.isLt]
     rwa [mem_preimage, hpe]
   have hsub : returnTimesL (prodMap f M) ℓ (proj ⁻¹' U) ⊆ returnTimesL (prodMap f J) ℓ U :=

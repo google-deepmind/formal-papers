@@ -3,8 +3,6 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 
-import TauCeti.Combinatorics.SimpleGraph.ComponentRoot
-
 /-!
 # Integral First Homology, Spanning-Forest Cycle Bases, and 1-Cocycle Holonomy
 
@@ -19,8 +17,7 @@ spanning-forest fundamental cycle bases, and multiplicative `1`-cocycle holonomy
   `SimpleGraph.orientedEdgeOfAdj_symm`, `SimpleGraph.ChainOne.lift`,
   `SimpleGraph.ChainOne.liftLinear`, `SimpleGraph.ChainOne.ext`, `SimpleGraph.ChainOne.liftMul`,
   `SimpleGraph.chainBoundary`, `SimpleGraph.chainBoundary_orientedEdge`,
-  `SimpleGraph.exists_isOrientation`, `SimpleGraph.chainOneEquivFinsupp`,
-  `SimpleGraph.instModuleFreeChainOne`.
+  `SimpleGraph.chainOneEquivFinsupp`, `SimpleGraph.instModuleFreeChainOne`.
 * `SimpleGraph.FirstHomology`, `SimpleGraph.firstHomology_def`,
   `SimpleGraph.mem_firstHomology_iff`, `SimpleGraph.firstHomologyEquivCycleLattice`,
   `SimpleGraph.instModuleFreeFirstHomology`, `SimpleGraph.instModuleFiniteFirstHomology`,
@@ -29,11 +26,10 @@ spanning-forest fundamental cycle bases, and multiplicative `1`-cocycle holonomy
 * `SimpleGraph.Walk.toChainOne`, `SimpleGraph.chainBoundary_toChainOne`,
   `SimpleGraph.Walk.toFirstHomology`, `SimpleGraph.Walk.toFirstHomology_rotate`,
   `SimpleGraph.Walk.toFirstHomology_reverse`, `SimpleGraph.Walk.IsCycle.toFirstHomology_ne_zero`,
-  `SimpleGraph.exists_spanningForest_subgraph`, `SimpleGraph.IsAcyclic.existsUnique_isPath`,
-  `SimpleGraph.IsAcyclic.uniquePath`, `SimpleGraph.fundamentalCircuit`,
-  `SimpleGraph.fundamentalCircuit_isCycle`, `SimpleGraph.fundamentalCircuitClass`,
-  `SimpleGraph.spanningForestBasis`, `SimpleGraph.spanningForestBasis_repr`,
-  `SimpleGraph.span_isCycle_toFirstHomology`.
+  `SimpleGraph.IsAcyclic.existsUnique_isPath`, `SimpleGraph.IsAcyclic.uniquePath`,
+  `SimpleGraph.fundamentalCircuit`, `SimpleGraph.fundamentalCircuit_isCycle`,
+  `SimpleGraph.fundamentalCircuitClass`, `SimpleGraph.spanningForestBasis`,
+  `SimpleGraph.spanningForestBasis_repr`, `SimpleGraph.span_isCycle_toFirstHomology`.
 * `SimpleGraph.OneCocycle`, `SimpleGraph.OneCocycle.walkProd`,
   `SimpleGraph.OneCocycle.toHomologyChar`, `SimpleGraph.OneCocycle.toHomologyCharHom`,
   `SimpleGraph.homologyChar_eq_iff_forall_isCycle`, `SimpleGraph.OneCocycle.ofHomologyChar`,
@@ -50,6 +46,11 @@ spanning-forest fundamental cycle bases, and multiplicative `1`-cocycle holonomy
   `SimpleGraph.k3TriangleWalk_isCycle`, `SimpleGraph.k3SignCocycle_holonomy_witness`,
   `SimpleGraph.firstHomology_pathGraph_three`, `SimpleGraph.finrank_firstHomology_pathGraph_three`,
   `SimpleGraph.forall_oneCocycle_eq_coboundary_pathGraph_three`.
+
+## References
+
+* Hongsheng Hu, *Reflection Representations of Coxeter Groups and Homology of Coxeter Graphs*,
+  arXiv:2306.12846 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -270,19 +271,6 @@ theorem chainBoundary_orientedEdgeOfAdj {G : SimpleGraph V} {u v : V} (h : G.Adj
     G.chainBoundary (G.orientedEdgeOfAdj h) = Finsupp.single v 1 - Finsupp.single u 1 :=
   G.chainBoundary_orientedEdge ⟨(u, v), h⟩
 
-/-- Every simple graph `G` admits an orientation `O : Set G.Dart`. -/
-theorem exists_isOrientation (G : SimpleGraph V) :
-    ∃ O : Set G.Dart, G.toSerreGraph.IsOrientation O := by
-  refine ⟨{d : G.Dart | d.toProd = d.edge.out},
-    (TauCeti.SerreGraph.isOrientation_iff _ _).mpr fun (d : G.Dart) ↦ ?_⟩
-  change d.toProd = d.edge.out ↔ ¬ d.symm.toProd = d.symm.edge.out
-  rw [Dart.edge_symm]
-  rcases Sym2.eq_iff.mp d.edge.mk_fst_out_snd_out with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · have hd : d.toProd = d.edge.out := Prod.ext h1.symm h2.symm
-    exact iff_of_true hd fun hs ↦ d.symm_ne (Dart.ext _ _ (hs.trans hd.symm))
-  · have hds : d.symm.toProd = d.edge.out := Prod.ext h1.symm h2.symm
-    exact iff_of_false (fun hd ↦ d.symm_ne (Dart.ext _ _ (hds.trans hd.symm))) (not_not.mpr hds)
-
 /-- Given an orientation `O`, the canonical `ℤ`-linear equivalence `G.ChainOne ≃ₗ[ℤ] (O →₀ ℤ)`. -/
 noncomputable def chainOneEquivFinsupp (G : SimpleGraph V) {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) : G.ChainOne ≃ₗ[ℤ] (O →₀ ℤ) :=
@@ -304,7 +292,7 @@ noncomputable def chainOneEquivFinsupp (G : SimpleGraph V) {O : Set G.Dart}
             (TauCeti.SerreGraph.IsOrientation.mem_rev_iff (Γ := G.toSerreGraph) hO d).mpr hd
           simp [hd, hds])
   let invFun : (O →₀ ℤ) →ₗ[ℤ] G.ChainOne :=
-    Finsupp.linearCombination ℤ fun d : O ↦ G.orientedEdge d.1
+    Finsupp.linearCombination ℤ fun d : O ↦ G.orientedEdge d.val
   { toLinearMap := toFun
     invFun := invFun
     left_inv := fun c ↦ LinearMap.congr_fun (by
@@ -319,7 +307,7 @@ noncomputable def chainOneEquivFinsupp (G : SimpleGraph V) {O : Set G.Dart}
       simp only [LinearMap.comp_apply, LinearMap.id_apply, invFun,
         Finsupp.linearCombination_single, map_smul, toFun, ChainOne.liftLinear_orientedEdge]
       classical
-      simp [d.2, Finsupp.smul_single] : toFun.comp invFun = LinearMap.id (R := ℤ)) x }
+      simp [d.property, Finsupp.smul_single] : toFun.comp invFun = LinearMap.id (R := ℤ)) x }
 
 @[simp]
 theorem chainOneEquivFinsupp_orientedEdge_of_mem {G : SimpleGraph V} {O : Set G.Dart}
@@ -344,7 +332,7 @@ theorem chainOneEquivFinsupp_orientedEdge_of_notMem {G : SimpleGraph V} {O : Set
 @[simp]
 theorem chainOneEquivFinsupp_symm_single {G : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (d : O) (n : ℤ) :
-    (G.chainOneEquivFinsupp hO).symm (Finsupp.single d n) = n • G.orientedEdge d.1 := by
+    (G.chainOneEquivFinsupp hO).symm (Finsupp.single d n) = n • G.orientedEdge d.val := by
   dsimp only [chainOneEquivFinsupp]
   simp
 
@@ -382,7 +370,7 @@ theorem incidenceBoundary_chainOneEquivFinsupp {G : SimpleGraph V} {O : Set G.Da
 
 /-- The orientation-free `1`-chain module `G.ChainOne` is free over `ℤ`. -/
 noncomputable instance instModuleFreeChainOne (G : SimpleGraph V) : Module.Free ℤ G.ChainOne := by
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
   exact Module.Free.of_equiv (G.chainOneEquivFinsupp hO).symm
 
 end BoundaryAndOrientation
@@ -431,12 +419,13 @@ noncomputable def firstHomologyEquivCycleLattice (G : SimpleGraph V) {O : Set G.
 @[simp]
 theorem firstHomologyEquivCycleLattice_apply {G : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (z : G.FirstHomology) :
-    (G.firstHomologyEquivCycleLattice hO z).1 = G.chainOneEquivFinsupp hO z.1 := rfl
+    (G.firstHomologyEquivCycleLattice hO z).val = G.chainOneEquivFinsupp hO z.val := rfl
 
 @[simp]
 theorem firstHomologyEquivCycleLattice_symm_apply {G : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (c : G.toSerreGraph.cycleLattice O) :
-    ((G.firstHomologyEquivCycleLattice hO).symm c).1 = (G.chainOneEquivFinsupp hO).symm c.1 := rfl
+    ((G.firstHomologyEquivCycleLattice hO).symm c).val =
+        (G.chainOneEquivFinsupp hO).symm c.val := rfl
 
 private lemma supportGraph_orientation_eq {G : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) : G.toSerreGraph.supportGraph O = G := by
@@ -457,11 +446,11 @@ private lemma supportGraph_orientation_eq {G : SimpleGraph V} {O : Set G.Dart}
 private noncomputable def orientationEquivEdgeSet {G : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) : O ≃ G.edgeSet := by
   classical
-  refine Equiv.ofBijective (fun d : O ↦ ⟨d.1.edge, d.1.edge_mem⟩) ⟨?_, ?_⟩
+  refine Equiv.ofBijective (fun d : O ↦ ⟨d.val.edge, d.val.edge_mem⟩) ⟨?_, ?_⟩
   · intro d₁ d₂ h
-    rcases dart_edge_eq_iff d₁.1 d₂.1 |>.mp (congrArg Subtype.val h) with h1 | h1
+    rcases dart_edge_eq_iff d₁.val d₂.val |>.mp (congrArg Subtype.val h) with h1 | h1
     · exact Subtype.ext h1
-    · exact absurd (h1 ▸ d₁.2) (dart_rev_notMem hO d₂.2)
+    · exact absurd (h1 ▸ d₁.property) (dart_rev_notMem hO d₂.property)
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
@@ -473,7 +462,7 @@ private noncomputable def orientationEquivEdgeSet {G : SimpleGraph V} {O : Set G
 /-- Without finiteness assumptions, `G.FirstHomology` is a free `ℤ`-module. -/
 noncomputable instance instModuleFreeFirstHomology (G : SimpleGraph V) :
     Module.Free ℤ G.FirstHomology := by
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
   obtain ⟨_, hF⟩ := G.toSerreGraph.exists_spanningForest O
   exact Module.Free.of_basis ((hF.cycleBasis ℤ).map
     ((LinearEquiv.ofEq _ _ (cycleLattice_eq_ker O).symm).trans
@@ -483,7 +472,7 @@ noncomputable instance instModuleFreeFirstHomology (G : SimpleGraph V) :
 instance instModuleFiniteFirstHomology (G : SimpleGraph V) [Finite G.edgeSet] :
     Module.Finite ℤ G.FirstHomology := by
   classical
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
   let O' : Set G.toSerreGraph.E := O
   have hfinO : Finite O' := Finite.of_equiv G.edgeSet (orientationEquivEdgeSet hO).symm
   obtain ⟨F, hF⟩ := G.toSerreGraph.exists_spanningForest O'
@@ -497,7 +486,7 @@ theorem finrank_firstHomology_add_card_verts (G : SimpleGraph V) [Fintype V] [Fi
     Module.finrank ℤ G.FirstHomology + Fintype.card V =
       G.edgeFinset.card + Nat.card G.ConnectedComponent := by
   classical
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
   let O' : Set G.toSerreGraph.E := O
   have : Finite G.toSerreGraph.V := ‹Fintype V›.finite
   have : Finite O' := Finite.of_equiv G.edgeSet (orientationEquivEdgeSet hO).symm
@@ -527,18 +516,18 @@ theorem finrank_firstHomology (G : SimpleGraph V) [Fintype V] [Fintype G.edgeSet
 /-- Without finiteness assumptions, `G.FirstHomology = ⊥` if and only if `G` is acyclic. -/
 theorem firstHomology_eq_bot_iff_isAcyclic (G : SimpleGraph V) :
     G.FirstHomology = ⊥ ↔ G.IsAcyclic := by
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
   let O' : Set G.toSerreGraph.E := O
   have hsupp : G.toSerreGraph.supportGraph O' = G := supportGraph_orientation_eq hO
   have hbot_iff : G.FirstHomology = ⊥ ↔ G.toSerreGraph.cycleLattice O' = ⊥ :=
     ⟨fun h ↦ (Submodule.eq_bot_iff _).mpr fun c hc ↦ by
       have hz : ((G.firstHomologyEquivCycleLattice hO).symm ⟨c, hc⟩) = 0 := by
         apply Subtype.ext; exact (Submodule.eq_bot_iff _).mp h _ (SetLike.coe_mem _)
-      simpa using congrArg (fun x ↦ ((G.firstHomologyEquivCycleLattice hO) x).1) hz,
+      simpa using congrArg (fun x ↦ ((G.firstHomologyEquivCycleLattice hO) x).val) hz,
      fun h ↦ (Submodule.eq_bot_iff _).mpr fun z hz ↦ by
       have hc : (G.firstHomologyEquivCycleLattice hO ⟨z, hz⟩) = 0 := by
         apply Subtype.ext; exact (Submodule.eq_bot_iff _).mp h _ (SetLike.coe_mem _)
-      simpa using congrArg (fun x ↦ ((G.firstHomologyEquivCycleLattice hO).symm x).1) hc⟩
+      simpa using congrArg (fun x ↦ ((G.firstHomologyEquivCycleLattice hO).symm x).val) hc⟩
   rw [hbot_iff]
   constructor
   · intro hlat
@@ -548,11 +537,11 @@ theorem firstHomology_eq_bot_iff_isAcyclic (G : SimpleGraph V) :
       by_contra hdF
       let e : ↥(O' \ F) := ⟨d, hdO, hdF⟩
       have hmem : ((hF.cycleBasis ℤ e).val) ∈ G.toSerreGraph.cycleLattice O' := by
-        rw [cycleLattice_eq_ker]; exact (hF.cycleBasis ℤ e).2
+        rw [cycleLattice_eq_ker]; exact (hF.cycleBasis ℤ e).property
       rw [hlat, Submodule.mem_bot] at hmem
-      have hcoord : (hF.cycleBasis ℤ e).val ⟨e.1, e.2.1⟩ = 1 := by
+      have hcoord : (hF.cycleBasis ℤ e).val ⟨e.val, e.property.1⟩ = 1 := by
         rw [hF.cycleBasis_apply_chord (R := ℤ) e e, Finsupp.single_eq_same]
-      rw [hmem, Finsupp.zero_apply] at hcoord
+      rw [hmem, zero_apply] at hcoord
       exact one_ne_zero hcoord.symm
     have heq : F = O' := Set.Subset.antisymm hF.subset hFO
     have hacycF : (G.toSerreGraph.supportGraph F).IsAcyclic := hF.isAcyclic
@@ -660,28 +649,28 @@ theorem Walk.coe_toFirstHomology_append_reverse {u v : V} (p₁ p₂ : G.Walk u 
 
 private lemma chainOneEquivFinsupp_toChainOne_of_not_mem_darts {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) {u v : V} (p : G.Walk u v) {d : O}
-    (hd1 : d.1 ∉ p.darts) (hd2 : d.1.symm ∉ p.darts) :
+    (hd1 : d.val ∉ p.darts) (hd2 : d.val.symm ∉ p.darts) :
     G.chainOneEquivFinsupp hO p.toChainOne d = 0 := by
   classical
   induction p with
   | nil => simp
   | @cons x y z hxy q ih =>
-    have hne1 : (⟨(x, y), hxy⟩ : G.Dart) ≠ d.1 := fun h ↦ hd1 (by simp [Walk.darts_cons, h])
-    have hne2 : (⟨(x, y), hxy⟩ : G.Dart) ≠ d.1.symm := fun h ↦
+    have hne1 : (⟨(x, y), hxy⟩ : G.Dart) ≠ d.val := fun h ↦ hd1 (by simp [Walk.darts_cons, h])
+    have hne2 : (⟨(x, y), hxy⟩ : G.Dart) ≠ d.val.symm := fun h ↦
       hd2 (by simp [Walk.darts_cons, h])
-    have hq1 : d.1 ∉ q.darts := fun h ↦ hd1 (by simp [Walk.darts_cons, h])
-    have hq2 : d.1.symm ∉ q.darts := fun h ↦ hd2 (by simp [Walk.darts_cons, h])
-    rw [Walk.toChainOne_cons, map_add, Finsupp.add_apply, ih hq1 hq2, add_zero,
+    have hq1 : d.val ∉ q.darts := fun h ↦ hd1 (by simp [Walk.darts_cons, h])
+    have hq2 : d.val.symm ∉ q.darts := fun h ↦ hd2 (by simp [Walk.darts_cons, h])
+    rw [Walk.toChainOne_cons, map_add, add_apply, ih hq1 hq2, add_zero,
       orientedEdgeOfAdj_def]
     by_cases hmem : (⟨(x, y), hxy⟩ : G.Dart) ∈ O
     · rw [chainOneEquivFinsupp_orientedEdge_of_mem hO hmem, Finsupp.single_apply]
       split_ifs with heq
-      · exact absurd (congrArg Subtype.val heq) hne1
+      · exact absurd (congrArg Subtype.val heq).symm hne1
       · rfl
-    · rw [chainOneEquivFinsupp_orientedEdge_of_notMem hO hmem, Finsupp.neg_apply,
+    · rw [chainOneEquivFinsupp_orientedEdge_of_notMem hO hmem, neg_apply,
         Finsupp.single_apply]
       split_ifs with heq
-      · exact absurd (by have := congrArg Subtype.val heq; rw [← this, Dart.symm_symm]) hne2
+      · exact absurd (by have := congrArg Subtype.val heq; rw [this, Dart.symm_symm]) hne2
       · simp
 
 /-- Every simple cycle walk has nonzero homology class in `G.FirstHomology`. -/
@@ -695,28 +684,28 @@ theorem Walk.IsCycle.toFirstHomology_ne_zero {u : V} {p : G.Walk u u}
     rw [Walk.isTrail_cons] at htrail
     have hnot_mem : ∀ d' ∈ q.darts, d'.edge ≠ s(u, v) := fun d' hd' heq ↦
       htrail.2 (heq ▸ Walk.edge_mem_edges_of_mem_darts hd')
-    obtain ⟨O, hO⟩ := G.exists_isOrientation
+    obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
     let d₀ : G.Dart := ⟨(u, v), huv⟩
     have hd1 : d₀ ∉ q.darts := fun h ↦ hnot_mem d₀ h rfl
     have hd2 : d₀.symm ∉ q.darts := fun h ↦ hnot_mem d₀.symm h (Dart.edge_symm d₀)
     intro hzero
-    have hval := congrArg (fun z : G.FirstHomology ↦ G.chainOneEquivFinsupp hO z.1) hzero
+    have hval := congrArg (fun z : G.FirstHomology ↦ G.chainOneEquivFinsupp hO z.val) hzero
     simp only [ZeroMemClass.coe_zero, map_zero, Walk.coe_toFirstHomology,
       Walk.toChainOne_cons, map_add] at hval
     by_cases hmem : d₀ ∈ O
     · have hpt := congrArg (fun f : O →₀ ℤ ↦ f ⟨d₀, hmem⟩) hval
-      rw [Finsupp.add_apply, Finsupp.zero_apply,
+      rw [add_apply, zero_apply,
         chainOneEquivFinsupp_toChainOne_of_not_mem_darts hO q hd1 hd2, add_zero,
         orientedEdgeOfAdj_def, chainOneEquivFinsupp_orientedEdge_of_mem hO hmem,
         Finsupp.single_eq_same] at hpt
       exact one_ne_zero hpt
     · have hmem' : d₀.symm ∈ O := (dart_mem_rev_iff hO d₀).mpr hmem
       have hpt := congrArg (fun f : O →₀ ℤ ↦ f ⟨d₀.symm, hmem'⟩) hval
-      rw [Finsupp.add_apply, Finsupp.zero_apply,
+      rw [add_apply, zero_apply,
         chainOneEquivFinsupp_toChainOne_of_not_mem_darts hO q (by simpa using hd2)
           (by simpa using hd1),
         add_zero, orientedEdgeOfAdj_def, chainOneEquivFinsupp_orientedEdge_of_notMem hO hmem,
-        Finsupp.neg_apply, Finsupp.single_eq_same] at hpt
+        neg_apply, Finsupp.single_eq_same] at hpt
       exact neg_ne_zero.mpr one_ne_zero hpt
 
 end WalkChains
@@ -724,11 +713,6 @@ end WalkChains
 section SpanningForestBasis
 
 variable {V : Type*}
-
-/-- Every simple graph `G` admits a spanning-forest subgraph `T ≤ G`. -/
-theorem exists_spanningForest_subgraph (G : SimpleGraph V) :
-    ∃ T : SimpleGraph V, T ≤ G ∧ T.IsAcyclic ∧ T.Reachable = G.Reachable :=
-  G.exists_isAcyclic_reachable_eq_le
 
 /-- In an acyclic simple graph `T`, any two `T`-reachable vertices are joined by a unique simple
 path. -/
@@ -797,25 +781,25 @@ theorem fundamentalCircuitClass_eq_zero_of_adj {G T : SimpleGraph V} (hTG : T �
 
 private lemma chainOneEquivFinsupp_map_walk_tree_chord {G T : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (hTG : T ≤ G) {u v : V} (q : T.Walk u v)
-    {f : O} (hf : ¬ T.Adj f.1.fst f.1.snd) :
+    {f : O} (hf : ¬ T.Adj f.val.fst f.val.snd) :
     G.chainOneEquivFinsupp hO (q.map (Hom.ofLE hTG)).toChainOne f = 0 := by
   classical
   induction q with
   | nil => simp
   | @cons a b c hab _ ih =>
     simp only [Walk.map_cons, Hom.coe_ofLE, id_eq, Walk.toChainOne_cons, map_add,
-      Finsupp.add_apply, ih, add_zero, orientedEdgeOfAdj_def]
+      add_apply, ih, add_zero, orientedEdgeOfAdj_def]
     by_cases hmem : (⟨(a, b), hTG hab⟩ : G.Dart) ∈ O
     · rw [chainOneEquivFinsupp_orientedEdge_of_mem hO hmem, Finsupp.single_apply]
       split_ifs with heq
       · rcases heq with rfl; exact absurd hab hf
       · rfl
-    · rw [chainOneEquivFinsupp_orientedEdge_of_notMem hO hmem, Finsupp.neg_apply,
+    · rw [chainOneEquivFinsupp_orientedEdge_of_notMem hO hmem, neg_apply,
         Finsupp.single_apply]
       split_ifs with heq
       · exfalso; apply hf
-        have hfst : f.1.fst = b := by rw [← heq]; rfl
-        have hsnd : f.1.snd = a := by rw [← heq]; rfl
+        have hfst : f.val.fst = b := by rw [heq]; rfl
+        have hsnd : f.val.snd = a := by rw [heq]; rfl
         rw [hfst, hsnd]; exact hab.symm
       · simp
 
@@ -825,7 +809,7 @@ oriented chords `{d : O // ¬ T.Adj d.1.fst d.1.snd}` form a `ℤ`-module basis 
 noncomputable def spanningForestBasis {G T : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (hTG : T ≤ G) (hT : T.IsAcyclic)
     (hreach : T.Reachable = G.Reachable) :
-    Module.Basis {d : O // ¬ T.Adj d.1.fst d.1.snd} ℤ G.FirstHomology :=
+    Module.Basis {d : O // ¬ T.Adj d.val.fst d.val.snd} ℤ G.FirstHomology :=
   let F : Set G.toSerreGraph.E := {d : G.Dart | d ∈ O ∧ T.Adj d.fst d.snd}
   have hrev : ∀ d : G.Dart, d ∉ O → d.symm ∈ O := fun d hd ↦
     (TauCeti.SerreGraph.IsOrientation.mem_rev_iff (Γ := G.toSerreGraph) hO d).mpr hd
@@ -862,9 +846,9 @@ noncomputable def spanningForestBasis {G T : SimpleGraph V} {O : Set G.Dart}
         · exact absurd (h1 ▸ hd₁.1) (hnot d₂ hd₂.1)
       isAcyclic := by rwa [hsuppF]
       reachable_eq := by rw [hsuppF, hsuppO]; exact hreach }
-  let eChord : ↥((O : Set G.toSerreGraph.E) \ F) ≃ {d : O // ¬ T.Adj d.1.fst d.1.snd} :=
-    { toFun := fun c ↦ ⟨⟨c.1, c.2.1⟩, fun h ↦ c.2.2 ⟨c.2.1, h⟩⟩
-      invFun := fun c ↦ ⟨c.1.1, c.1.2, fun h ↦ c.2 h.2⟩
+  let eChord : ↥((O : Set G.toSerreGraph.E) \ F) ≃ {d : O // ¬ T.Adj d.val.fst d.val.snd} :=
+    { toFun := fun c ↦ ⟨⟨c.val, c.property.1⟩, fun h ↦ c.property.2 ⟨c.property.1, h⟩⟩
+      invFun := fun c ↦ ⟨c.val.val, c.val.property, fun h ↦ c.property h.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   Module.Basis.ofRepr
@@ -878,8 +862,8 @@ noncomputable def spanningForestBasis {G T : SimpleGraph V} {O : Set G.Dart}
 theorem spanningForestBasis_repr {G T : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (hTG : T ≤ G) (hT : T.IsAcyclic)
     (hreach : T.Reachable = G.Reachable) (z : G.FirstHomology)
-    (c : {d : O // ¬ T.Adj d.1.fst d.1.snd}) :
-    (spanningForestBasis hO hTG hT hreach).repr z c = G.chainOneEquivFinsupp hO z.1 c.1 := by
+    (c : {d : O // ¬ T.Adj d.val.fst d.val.snd}) :
+    (spanningForestBasis hO hTG hT hreach).repr z c = G.chainOneEquivFinsupp hO z.val c.val := by
   dsimp only [spanningForestBasis]
   exact TauCeti.SerreGraph.IsSpanningForest.cycleEquiv_apply _ _ _
 
@@ -887,25 +871,25 @@ theorem spanningForestBasis_repr {G T : SimpleGraph V} {O : Set G.Dart}
 theorem spanningForestBasis_repr_mk {G T : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (hTG : T ≤ G) (hT : T.IsAcyclic)
     (hreach : T.Reachable = G.Reachable) (z : G.FirstHomology) (d : O)
-    (hd : ¬ T.Adj d.1.fst d.1.snd) :
-    (spanningForestBasis hO hTG hT hreach).repr z ⟨d, hd⟩ = G.chainOneEquivFinsupp hO z.1 d :=
+    (hd : ¬ T.Adj d.val.fst d.val.snd) :
+    (spanningForestBasis hO hTG hT hreach).repr z ⟨d, hd⟩ = G.chainOneEquivFinsupp hO z.val d :=
   spanningForestBasis_repr hO hTG hT hreach z ⟨d, hd⟩
 
 /-- Evaluating `spanningForestBasis` on an oriented chord `c` yields `fundamentalCircuitClass`. -/
 @[simp]
 theorem spanningForestBasis_apply {G T : SimpleGraph V} {O : Set G.Dart}
     (hO : G.toSerreGraph.IsOrientation O) (hTG : T ≤ G) (hT : T.IsAcyclic)
-    (hreach : T.Reachable = G.Reachable) (c : {d : O // ¬ T.Adj d.1.fst d.1.snd}) :
-    spanningForestBasis hO hTG hT hreach c = fundamentalCircuitClass hTG hT hreach c.1 := by
+    (hreach : T.Reachable = G.Reachable) (c : {d : O // ¬ T.Adj d.val.fst d.val.snd}) :
+    spanningForestBasis hO hTG hT hreach c = fundamentalCircuitClass hTG hT hreach c.val := by
   classical
   apply (spanningForestBasis hO hTG hT hreach).repr.injective
   ext c'
   rw [Module.Basis.repr_self, spanningForestBasis_repr, fundamentalCircuitClass_def,
     Walk.coe_toFirstHomology, fundamentalCircuit_def, Walk.toChainOne_cons, map_add,
-    Finsupp.add_apply, chainOneEquivFinsupp_map_walk_tree_chord hO hTG _ c'.2, add_zero,
+    add_apply, chainOneEquivFinsupp_map_walk_tree_chord hO hTG _ c'.property, add_zero,
     orientedEdgeOfAdj_def]
-  have hd_eq : (⟨(c.1.1.fst, c.1.1.snd), c.1.1.adj⟩ : G.Dart) = c.1.1 := rfl
-  rw [hd_eq, chainOneEquivFinsupp_orientedEdge_of_mem hO c.1.2, Finsupp.single_apply,
+  have hd_eq : (⟨(c.val.val.fst, c.val.val.snd), c.val.val.adj⟩ : G.Dart) = c.val.val := rfl
+  rw [hd_eq, chainOneEquivFinsupp_orientedEdge_of_mem hO c.val.property, Finsupp.single_apply,
     Finsupp.single_apply]
   congr 1
   simp [Subtype.ext_iff]
@@ -915,16 +899,16 @@ theorem span_isCycle_toFirstHomology (G : SimpleGraph V) :
     Submodule.span ℤ
       {z : G.FirstHomology | ∃ (u : V) (p : G.Walk u u), p.IsCycle ∧ p.toFirstHomology = z} =
       ⊤ := by
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
-  obtain ⟨T, hTG, hT, hreach⟩ := G.exists_spanningForest_subgraph
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
+  obtain ⟨T, hTG, hT, hreach⟩ := G.exists_isAcyclic_reachable_eq_le
   let b := spanningForestBasis hO hTG hT hreach
   refine le_antisymm le_top ?_
   rw [← b.span_eq, Submodule.span_le]
   rintro _ ⟨c, rfl⟩
   rw [spanningForestBasis_apply]
   exact Submodule.subset_span
-    ⟨c.1.1.fst, fundamentalCircuit hTG hT hreach c.1.1,
-      fundamentalCircuit_isCycle hTG hT hreach c.2, rfl⟩
+    ⟨c.val.val.fst, fundamentalCircuit hTG hT hreach c.val.val,
+      fundamentalCircuit_isCycle hTG hT hreach c.property, rfl⟩
 
 end SpanningForestBasis
 
@@ -1074,7 +1058,7 @@ noncomputable def OneCocycle.toHomologyCharHom (G : SimpleGraph V) (Γ : Type*) 
     have h1 : ChainOne.liftMul (1 : G.OneCocycle Γ) (1 : G.OneCocycle Γ).map_symm = 1 :=
       ChainOne.monoidHom_ext fun d ↦ by simp
     change ChainOne.liftMul (1 : G.OneCocycle Γ) (1 : G.OneCocycle Γ).map_symm
-      (Multiplicative.ofAdd z.1) = 1
+      (Multiplicative.ofAdd z.val) = 1
     simp [h1]
   map_mul' w₁ w₂ := by
     apply MonoidHom.ext; intro z
@@ -1083,9 +1067,9 @@ noncomputable def OneCocycle.toHomologyCharHom (G : SimpleGraph V) (Γ : Type*) 
         ChainOne.liftMul (w₁ * w₂) (w₁ * w₂).map_symm =
           ChainOne.liftMul w₁ w₁.map_symm * ChainOne.liftMul w₂ w₂.map_symm :=
       ChainOne.monoidHom_ext fun d ↦ by simp
-    change ChainOne.liftMul (w₁ * w₂) (w₁ * w₂).map_symm (Multiplicative.ofAdd z.1) =
-      ChainOne.liftMul w₁ w₁.map_symm (Multiplicative.ofAdd z.1) *
-        ChainOne.liftMul w₂ w₂.map_symm (Multiplicative.ofAdd z.1)
+    change ChainOne.liftMul (w₁ * w₂) (w₁ * w₂).map_symm (Multiplicative.ofAdd z.val) =
+      ChainOne.liftMul w₁ w₁.map_symm (Multiplicative.ofAdd z.val) *
+        ChainOne.liftMul w₂ w₂.map_symm (Multiplicative.ofAdd z.val)
     rw [hmul, MonoidHom.mul_apply]
 
 /-- `1`-coboundary of a vertex function `f : V → Γ`, given by `d ↦ f d.snd * (f d.fst)⁻¹`. -/
@@ -1234,14 +1218,14 @@ theorem OneCocycle.toHomologyChar_ofHomologyChar {T : SimpleGraph V} {O : Set G.
   rw [spanningForestBasis_apply, fundamentalCircuitClass_def,
     OneCocycle.toHomologyChar_ofAdd_toFirstHomology, fundamentalCircuit_def,
     OneCocycle.walkProd_cons, walkProd_ofHomologyChar_map_tree hO hTG hT hreach χ, mul_one,
-    OneCocycle.ofHomologyChar_apply_of_mem hO hTG hT hreach χ c.2 c.1.2]
+    OneCocycle.ofHomologyChar_apply_of_mem hO hTG hT hreach χ c.property c.val.property]
   rfl
 
 /-- Surjectivity of `OneCocycle.toHomologyChar`. -/
 theorem OneCocycle.toHomologyChar_surjective :
     Function.Surjective (OneCocycle.toHomologyChar (G := G) (Γ := Γ)) := fun χ ↦ by
-  obtain ⟨O, hO⟩ := G.exists_isOrientation
-  obtain ⟨T, hTG, hT, hreach⟩ := G.exists_spanningForest_subgraph
+  obtain ⟨(O : Set G.Dart), hO⟩ := G.toSerreGraph.exists_isOrientation
+  obtain ⟨T, hTG, hT, hreach⟩ := G.exists_isAcyclic_reachable_eq_le
   exact ⟨OneCocycle.ofHomologyChar hO hTG hT hreach χ,
     OneCocycle.toHomologyChar_ofHomologyChar hO hTG hT hreach χ⟩
 
@@ -1281,15 +1265,17 @@ theorem OneCocycle.toHomologyChar_eq_one_iff (w : G.OneCocycle Γ) :
       rw [← OneCocycle.toHomologyChar_ofAdd_toFirstHomology, hw, MonoidHom.one_apply]
     rw [OneCocycle.walkProd_append, OneCocycle.walkProd_reverse, mul_inv_eq_one] at hclosed
     exact hclosed
-  refine ⟨fun v ↦ w.walkProd (G.componentPath v), ?_⟩
+  let root (v : V) : V := Quot.out (G.connectedComponentMk v)
+  let path (v : V) : G.Walk (root v) v :=
+    (ConnectedComponent.exact (Quot.out_eq (G.connectedComponentMk v))).some
+  refine ⟨fun v ↦ w.walkProd (path v), ?_⟩
   ext d
-  have hroot : G.componentRoot d.snd = G.componentRoot d.fst :=
-    G.componentRoot_eq_componentRoot_iff.mpr d.adj.reachable.symm
-  have heq := hindep ((G.componentPath d.fst).concat d.adj)
-    ((G.componentPath d.snd).copy hroot rfl)
+  have hroot : root d.snd = root d.fst :=
+    congrArg Quot.out (ConnectedComponent.sound d.adj.reachable.symm)
+  have heq := hindep ((path d.fst).concat d.adj) ((path d.snd).copy hroot rfl)
   rw [Walk.concat_eq_append, OneCocycle.walkProd_append, OneCocycle.walkProd_cons,
     OneCocycle.walkProd_nil, mul_one, OneCocycle.walkProd_copy] at heq
-  rw [OneCocycle.coboundary_apply, ← heq, mul_comm (w.walkProd (G.componentPath d.fst)),
+  rw [OneCocycle.coboundary_apply, ← heq, mul_comm (w.walkProd (path d.fst)),
     mul_assoc, mul_inv_cancel, mul_one]
 
 /-- On a connected graph, a `1`-cocycle with trivial holonomy has a unique potential `f : V → Γ`

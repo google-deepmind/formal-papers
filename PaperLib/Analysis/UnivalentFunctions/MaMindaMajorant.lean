@@ -27,6 +27,12 @@ classes on `Metric.ball (0 : ℂ) 1` under standard Lean axioms:
    `bohrTailSum_maMindaConvexExtremal_ge_add` and `bohrTailSum_maMindaStarlikeExtremal_ge_add`,
    and unique root existence `existsUnique_bohrTailSum_maMindaConvexExtremal_eq` and
    `existsUnique_bohrTailSum_maMindaStarlikeExtremal_eq` for every `c ∈ (0, 1]`.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

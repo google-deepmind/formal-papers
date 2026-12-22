@@ -84,6 +84,11 @@ This module develops two general suites of results under standard Lean axioms:
 - `ExponentialSum.sharpness_filter_sub_mem_cyclotomicClass_zmod_two`,
   `ExponentialSum.sharpness_filter_sub_mem_cyclotomicClass_zmod_five`,
   `ExponentialSum.nonvacuity_filter_sub_mem_cyclotomicClass_zmod_thirteen`
+
+## References
+
+* Marco Buratti, Anamari Nakić, *Super-regular Steiner 2-designs*, arXiv:2202.04588 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,9 +391,9 @@ private lemma sum_card_filter_eq {t lam : ℕ} (hlam : 0 < lam)
     rw [← card_filter]
     let e : {j : Fin t → Fin lam // p (j i)} ≃
         {a : Fin lam // p a} × ({i' : Fin t // i' ≠ i} → Fin lam) :=
-      { toFun := fun j ↦ (⟨j.1 i, j.2⟩, fun k ↦ j.1 k.1)
-        invFun := fun ⟨a, r⟩ ↦ ⟨fun k ↦ if hk : k = i then a.1 else r ⟨k, hk⟩,
-          by simpa using a.2⟩
+      { toFun := fun j ↦ (⟨j.val i, j.property⟩, fun k ↦ j.val k.val)
+        invFun := fun ⟨a, r⟩ ↦ ⟨fun k ↦ if hk : k = i then a.val else r ⟨k, hk⟩,
+          by simpa using a.property⟩
         left_inv := fun ⟨j, _⟩ ↦ Subtype.ext (funext fun k ↦ by
           dsimp only; split_ifs with hk <;> [rw [hk]; rfl])
         right_inv := fun ⟨⟨_, _⟩, r⟩ ↦ Prod.ext (Subtype.ext (by simp))
@@ -443,29 +448,29 @@ private lemma sum_inv_pow_mul_mulChar_pow {F : Type*} [Field F] [Finite F] [Deci
 
 private lemma sum_prod_mulChar_pow_sub_split {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {t lam : ℕ} (χ₀ : MulChar F ℂ) (c : Fin t → F) (j : Fin t → Fin lam) :
-    let S_j := univ.filter (fun i : Fin t ↦ (j i).1 ≠ 0)
-    let Z_j := univ.filter (fun i : Fin t ↦ (j i).1 = 0)
-    (∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i)) =
-      (∑ x : F, ∏ i ∈ S_j, (χ₀ ^ (j i).1) (x - c i)) -
-        ∑ x ∈ Z_j.image c, ∏ i ∈ S_j, (χ₀ ^ (j i).1) (x - c i) := by
+    let S_j := univ.filter (fun i : Fin t ↦ (j i).val ≠ 0)
+    let Z_j := univ.filter (fun i : Fin t ↦ (j i).val = 0)
+    (∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i)) =
+      (∑ x : F, ∏ i ∈ S_j, (χ₀ ^ (j i).val) (x - c i)) -
+        ∑ x ∈ Z_j.image c, ∏ i ∈ S_j, (χ₀ ^ (j i).val) (x - c i) := by
   intro S_j Z_j
   set T_j : Finset F := Z_j.image c
   rw [← sum_sdiff_eq_sub (subset_univ T_j)]
-  have hTj0 : (∑ x ∈ T_j, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i)) = 0 := by
+  have hTj0 : (∑ x ∈ T_j, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i)) = 0 := by
     refine sum_eq_zero fun x hx ↦ ?_
     obtain ⟨i, _, rfl⟩ := mem_image.mp hx
     exact prod_eq_zero (mem_univ i) (by rw [sub_self, MulChar.map_nonunit _ not_isUnit_zero])
   rw [← sum_sdiff (subset_univ T_j), hTj0, add_zero]
   refine sum_congr rfl fun x hx ↦ ?_
   have hx_not : x ∉ T_j := (mem_sdiff.mp hx).2
-  have hZj1 : (∏ i ∈ Z_j, (χ₀ ^ (j i).1) (x - c i)) = 1 := by
+  have hZj1 : (∏ i ∈ Z_j, (χ₀ ^ (j i).val) (x - c i)) = 1 := by
     refine prod_eq_one fun i hi ↦ ?_
     have hne : x - c i ≠ 0 :=
       sub_ne_zero.mpr fun heq ↦ hx_not (mem_image.mpr ⟨i, hi, heq.symm⟩)
     rw [(mem_filter.mp hi).2, pow_zero, MulChar.one_apply (isUnit_iff_ne_zero.mpr hne)]
-  have hZj_eq : univ.filter (fun i : Fin t ↦ ¬ (j i).1 ≠ 0) = Z_j :=
+  have hZj_eq : univ.filter (fun i : Fin t ↦ ¬ (j i).val ≠ 0) = Z_j :=
     filter_congr fun i _ ↦ not_ne_iff
-  rw [← prod_filter_mul_prod_filter_not univ (fun i : Fin t ↦ (j i).1 ≠ 0),
+  rw [← prod_filter_mul_prod_filter_not univ (fun i : Fin t ↦ (j i).val ≠ 0),
     hZj_eq, hZj1, mul_one]
 
 /-- **Buratti–Pasotti cyclotomic coset-intersection counting bound (`Fin t` form)**: for a
@@ -518,59 +523,59 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
   have _ : NeZero lam := ⟨hlam.ne'⟩
   have hrhs :
       (∑ x : F, ∏ i : Fin t, ∑ k ∈ range lam, ζ⁻¹ ^ (k * (γ i).val) * (χ₀ ^ k) (x - c i)) =
-        ∑ j : Fin t → Fin lam, (∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)) *
-          ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i) := by
+        ∑ j : Fin t → Fin lam, (∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)) *
+          ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i) := by
     have hswap : ∀ x : F,
         (∏ i : Fin t, ∑ k ∈ range lam, ζ⁻¹ ^ (k * (γ i).val) * (χ₀ ^ k) (x - c i)) =
-          ∑ j : Fin t → Fin lam, (∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)) *
-            ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i) := fun x ↦ by
+          ∑ j : Fin t → Fin lam, (∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)) *
+            ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i) := fun x ↦ by
       rw [prod_congr rfl fun i _ ↦
         (Fin.sum_univ_eq_sum_range (fun k ↦ ζ⁻¹ ^ (k * (γ i).val) * (χ₀ ^ k) (x - c i)) lam).symm,
-        Fintype.prod_sum (fun i (k : Fin lam) ↦ ζ⁻¹ ^ (k.1 * (γ i).val) * (χ₀ ^ k.1) (x - c i))]
+        Fintype.prod_sum (fun i (k : Fin lam) ↦ ζ⁻¹ ^ (k.val * (γ i).val) * (χ₀ ^ k.val) (x - c i))]
       exact sum_congr rfl fun j _ ↦ prod_mul_distrib
     simp_rw [hswap]; rw [Finset.sum_comm]
     exact sum_congr rfl fun j _ ↦ (mul_sum _ _ _).symm
-  set Z_j : (Fin t → Fin lam) → Finset (Fin t) := fun j ↦ univ.filter (fun i ↦ (j i).1 = 0)
-  set S_j : (Fin t → Fin lam) → Finset (Fin t) := fun j ↦ univ.filter (fun i ↦ (j i).1 ≠ 0)
-  have hj0_eq : (∑ x : F, ∏ i : Fin t, (χ₀ ^ ((0 : Fin t → Fin lam) i).1) (x - c i)) =
+  set Z_j : (Fin t → Fin lam) → Finset (Fin t) := fun j ↦ univ.filter (fun i ↦ (j i).val = 0)
+  set S_j : (Fin t → Fin lam) → Finset (Fin t) := fun j ↦ univ.filter (fun i ↦ (j i).val ≠ 0)
+  have hj0_eq : (∑ x : F, ∏ i : Fin t, (χ₀ ^ ((0 : Fin t → Fin lam) i).val) (x - c i)) =
       (Fintype.card F : ℂ) - (t : ℂ) := by
     rw [sum_prod_mulChar_pow_sub_split χ₀ c 0]
     have hS0 : S_j 0 = ∅ := by ext i; simp [S_j]
     have hZ0 : Z_j 0 = univ := by ext i; simp [Z_j]
-    have h1 : (∑ x : F, ∏ i ∈ S_j 0, (χ₀ ^ ((0 : Fin t → Fin lam) i).1) (x - c i)) =
+    have h1 : (∑ x : F, ∏ i ∈ S_j 0, (χ₀ ^ ((0 : Fin t → Fin lam) i).val) (x - c i)) =
         (Fintype.card F : ℂ) := by simp [hS0]
     have h2 : (∑ x ∈ (Z_j 0).image c,
-        ∏ i ∈ S_j 0, (χ₀ ^ ((0 : Fin t → Fin lam) i).1) (x - c i)) = (t : ℂ) := by
+        ∏ i ∈ S_j 0, (χ₀ ^ ((0 : Fin t → Fin lam) i).val) (x - c i)) = (t : ℂ) := by
       simp [hS0, hZ0, card_image_of_injective _ hc]
     change (∑ x : F, ∏ i ∈ S_j 0, _) - ∑ x ∈ (Z_j 0).image c, ∏ i ∈ S_j 0, _ = _
     rw [h1, h2]
   have hj_bound : ∀ j ∈ univ.erase (0 : Fin t → Fin lam),
-      ‖(∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)) *
-          ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i)‖ ≤
+      ‖(∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)) *
+          ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i)‖ ≤
         (((S_j j).card : ℤ) - 1 : ℝ) * Real.sqrt (Fintype.card F) + ((Z_j j).card : ℝ) := by
     intro j hj
     have hSj_ne : (S_j j).Nonempty := by
       obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp (mem_erase.mp hj).1
       exact ⟨i₀, mem_filter.mpr ⟨mem_univ i₀, fun h0 ↦ hi₀ (Fin.ext h0)⟩⟩
-    have hζ_prod : ‖∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)‖ = 1 := by
+    have hζ_prod : ‖∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)‖ = 1 := by
       rw [norm_prod]
       exact prod_eq_one fun i _ ↦ by rw [norm_pow, norm_inv, hζ_norm, inv_one, one_pow]
     rw [norm_mul, hζ_prod, one_mul, sum_prod_mulChar_pow_sub_split χ₀ c j]
     set T_j : Finset F := (Z_j j).image c
-    have hTj_norm : ‖∑ x ∈ T_j, ∏ i ∈ S_j j, (χ₀ ^ (j i).1) (x - c i)‖ ≤ (T_j.card : ℝ) := by
+    have hTj_norm : ‖∑ x ∈ T_j, ∏ i ∈ S_j j, (χ₀ ^ (j i).val) (x - c i)‖ ≤ (T_j.card : ℝ) := by
       refine (norm_sum_le _ _).trans ?_
-      have h1 : ∀ x ∈ T_j, ‖∏ i ∈ S_j j, (χ₀ ^ (j i).1) (x - c i)‖ = 1 := fun x hx ↦ by
+      have h1 : ∀ x ∈ T_j, ‖∏ i ∈ S_j j, (χ₀ ^ (j i).val) (x - c i)‖ = 1 := fun x hx ↦ by
         obtain ⟨i, hi, rfl⟩ := mem_image.mp hx
         rw [norm_prod]
         refine prod_eq_one fun i' hi' ↦ norm_mulChar_eq_one _ (sub_ne_zero.mpr fun heq ↦ ?_)
         exact (mem_filter.mp hi').2 ((hc heq) ▸ (mem_filter.mp hi).2)
       rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one]
-    have hnt : ∃ i ∈ S_j j, χ₀ ^ (j i).1 ≠ 1 := by
+    have hnt : ∃ i ∈ S_j j, χ₀ ^ (j i).val ≠ 1 := by
       obtain ⟨i₀, hi₀⟩ := hSj_ne
       refine ⟨i₀, hi₀, fun h1 ↦ ?_⟩
-      have hdvd_ord : orderOf χ₀ ∣ (j i₀).1 := orderOf_dvd_of_pow_eq_one h1
+      have hdvd_ord : orderOf χ₀ ∣ (j i₀).val := orderOf_dvd_of_pow_eq_one h1
       rw [hχ₀_ord] at hdvd_ord
-      have hpos_j : 0 < (j i₀).1 := Nat.pos_of_ne_zero (mem_filter.mp hi₀).2
+      have hpos_j : 0 < (j i₀).val := Nat.pos_of_ne_zero (mem_filter.mp hi₀).2
       exact absurd (Nat.le_of_dvd hpos_j hdvd_ord) (by have := (j i₀).isLt; omega)
     have hWeil := norm_sum_mulChar_prod_sub_pow_le hc.injOn hnt
     have hcast_Sj : ((S_j j).card : ℝ) - 1 = (((S_j j).card : ℤ) - 1 : ℝ) := by push_cast; rfl
@@ -579,14 +584,14 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
       exact_mod_cast (card_image_le : T_j.card ≤ (Z_j j).card)
     exact (norm_sub_le _ _).trans (add_le_add hWeil (hTj_norm.trans hTj_le))
   set W : ℂ := ∑ j ∈ univ.erase (0 : Fin t → Fin lam),
-    (∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)) *
-      ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i)
+    (∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)) *
+      ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i)
   have hcomb : (((lam : ℝ) ^ t * (X.card : ℝ) : ℝ) : ℂ) =
       (((Fintype.card F : ℝ) - (t : ℝ) : ℝ) : ℂ) + W := by
     push_cast
     rw [hlhs, hrhs, ← add_sum_erase _ _ (mem_univ (0 : Fin t → Fin lam))]
-    have h0_term : (∏ i : Fin t, ζ⁻¹ ^ (((0 : Fin t → Fin lam) i).1 * (γ i).val)) *
-        ∑ x : F, ∏ i : Fin t, (χ₀ ^ ((0 : Fin t → Fin lam) i).1) (x - c i) =
+    have h0_term : (∏ i : Fin t, ζ⁻¹ ^ (((0 : Fin t → Fin lam) i).val * (γ i).val)) *
+        ∑ x : F, ∏ i : Fin t, (χ₀ ^ ((0 : Fin t → Fin lam) i).val) (x - c i) =
         (Fintype.card F : ℂ) - (t : ℂ) := by
       rw [hj0_eq, prod_eq_one fun i _ ↦ by simp, one_mul]
     rw [h0_term]
@@ -597,14 +602,14 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
   have hZ_sum : (t : ℝ) + ∑ j ∈ univ.erase (0 : Fin t → Fin lam), ((Z_j j).card : ℝ) =
       (t : ℝ) * (lam : ℝ) ^ (t - 1) := by
     have hz0 : (Z_j (0 : Fin t → Fin lam)).card = t := by simp [Z_j]
-    have hcard0 : (univ.filter (fun a : Fin lam ↦ a.1 = 0)).card = 1 :=
+    have hcard0 : (univ.filter (fun a : Fin lam ↦ a.val = 0)).card = 1 :=
       Finset.card_eq_one.mpr ⟨0, by ext ⟨a, ha⟩; simp⟩
     have hnat : t + ∑ j ∈ univ.erase (0 : Fin t → Fin lam), (Z_j j).card =
         t * lam ^ (t - 1) := by
       have h1 := add_sum_erase (univ : Finset (Fin t → Fin lam)) (fun j ↦ (Z_j j).card)
         (mem_univ 0)
       rw [hz0] at h1
-      have h2 := sum_card_filter_eq (t := t) hlam (fun a : Fin lam ↦ a.1 = 0)
+      have h2 := sum_card_filter_eq (t := t) hlam (fun a : Fin lam ↦ a.val = 0)
       rw [hcard0, mul_one] at h2
       exact h1.trans h2
     exact_mod_cast hnat
@@ -613,9 +618,9 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
     have hs0 : ((S_j (0 : Fin t → Fin lam)).card : ℤ) - 1 = -1 := by simp [S_j]
     have hint : (∑ j ∈ univ.erase (0 : Fin t → Fin lam), (((S_j j).card : ℤ) - 1)) =
         (t * lam - t - lam : ℤ) * (lam : ℤ) ^ (t - 1) + 1 := by
-      have hcard_ne : ((univ.filter (fun a : Fin lam ↦ a.1 ≠ 0)).card : ℤ) = (lam : ℤ) - 1 := by
-        have h1 : (univ.filter (fun a : Fin lam ↦ a.1 ≠ 0)).card = lam - 1 := by
-          rw [show univ.filter (fun a : Fin lam ↦ a.1 ≠ 0) = univ.erase (0 : Fin lam) by
+      have hcard_ne : ((univ.filter (fun a : Fin lam ↦ a.val ≠ 0)).card : ℤ) = (lam : ℤ) - 1 := by
+        have h1 : (univ.filter (fun a : Fin lam ↦ a.val ≠ 0)).card = lam - 1 := by
+          rw [show univ.filter (fun a : Fin lam ↦ a.val ≠ 0) = univ.erase (0 : Fin lam) by
             ext ⟨a, ha⟩; simp]
           simp
         rw [h1, Nat.cast_sub hlam, Nat.cast_one]
@@ -624,7 +629,7 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
         have hsum_int : (∑ j : Fin t → Fin lam, ((S_j j).card : ℤ)) =
             (t : ℤ) * ((lam : ℤ) - 1) * (lam : ℤ) ^ (t - 1) := by
           have h := congrArg (Nat.cast (R := ℤ))
-            (sum_card_filter_eq (t := t) hlam (fun a : Fin lam ↦ a.1 ≠ 0))
+            (sum_card_filter_eq (t := t) hlam (fun a : Fin lam ↦ a.val ≠ 0))
           rw [Nat.cast_sum] at h
           rw [h, Nat.cast_mul, Nat.cast_mul, hcard_ne, Nat.cast_pow]
         rw [sum_sub_distrib, hsum_int, sum_const, card_univ, Fintype.card_fun, Fintype.card_fin,
@@ -642,8 +647,8 @@ theorem card_filter_sub_mem_cyclotomicClass_ge {F : Type*} [Field F] [Fintype F]
         ∑ j ∈ univ.erase (0 : Fin t → Fin lam), ((Z_j j).card : ℝ) := by
     calc ‖W‖
         ≤ ∑ j ∈ univ.erase (0 : Fin t → Fin lam),
-            ‖(∏ i : Fin t, ζ⁻¹ ^ ((j i).1 * (γ i).val)) *
-              ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).1) (x - c i)‖ := norm_sum_le _ _
+            ‖(∏ i : Fin t, ζ⁻¹ ^ ((j i).val * (γ i).val)) *
+              ∑ x : F, ∏ i : Fin t, (χ₀ ^ (j i).val) (x - c i)‖ := norm_sum_le _ _
       _ ≤ ∑ j ∈ univ.erase (0 : Fin t → Fin lam),
             ((((S_j j).card : ℤ) - 1 : ℝ) * Real.sqrt (Fintype.card F) +
               ((Z_j j).card : ℝ)) := sum_le_sum hj_bound
@@ -858,9 +863,9 @@ private lemma exists_fin_reindex_filter_sub_mem_cyclotomicClass {F ι : Type*} [
         (univ : Finset F).filter
           (fun x ↦ ∀ k : Fin S.card, x - c' k ∈ cyclotomicClass F r lam (γ' k)) := by
   let e : Fin S.card ≃ S := S.equivFin.symm
-  refine ⟨fun k ↦ c (e k).1, fun k ↦ γ (e k).1, fun k₁ k₂ heq ↦ e.injective
-    (Subtype.ext (hc (e k₁).2 (e k₂).2 heq)), filter_congr fun x _ ↦ ?_⟩
-  exact ⟨fun h k ↦ h (e k).1 (e k).2, fun h i hi ↦ by simpa using h (e.symm ⟨i, hi⟩)⟩
+  refine ⟨fun k ↦ c (e k).val, fun k ↦ γ (e k).val, fun k₁ k₂ heq ↦ e.injective
+    (Subtype.ext (hc (e k₁).property (e k₂).property heq)), filter_congr fun x _ ↦ ?_⟩
+  exact ⟨fun h k ↦ h (e k).val (e k).property, fun h i hi ↦ by simpa using h (e.symm ⟨i, hi⟩)⟩
 
 /-- **Buratti–Pasotti cyclotomic coset-intersection counting bound (`Finset ι` form)**: for a
 nonempty finite index set $S$, injective shifts $c : S \to F$, and coset indices

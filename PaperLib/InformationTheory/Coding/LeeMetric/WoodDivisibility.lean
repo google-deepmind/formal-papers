@@ -5,7 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.NumberTheory.BernoulliPolynomials
+public import TauCeti.NumberTheory.DirichletCharacter.Conductor
+public import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import PaperLib.InformationTheory.Coding.LeeMetric.Basic
 
@@ -20,22 +21,15 @@ This module proves Wood's constant-Lee-weight divisibility theorem over odd prim
 `ZMod p` under standard Lean axioms, via the nonvanishing of `L(χ, -1)` for nontrivial even
 Dirichlet characters `χ` modulo `p` and character orthogonality on `(ZMod p)ˣ`.
 
-## Main definitions
-
-* `DirichletCharacter.secondGenBernoulli`: the second generalized Bernoulli number
-  `B_{2, χ} = p * ∑ a : ZMod p, χ a * B₂(a.val / p)`.
-
 ## Main results
 
-* `DirichletCharacter.isPrimitive_of_ne_one_of_prime`: every nontrivial Dirichlet character
-  of prime modulus `p` is primitive.
 * `DirichletCharacter.LFunction_neg_one_ne_zero_of_even`: for prime `p`, a nontrivial even
   character `χ` satisfies `χ.LFunction (-1) ≠ 0`.
-* `DirichletCharacter.LFunction_neg_one_eq_neg_half_mul_secondGenBernoulli`,
-  `DirichletCharacter.secondGenBernoulli_eq_of_even_ne_one`,
-  `DirichletCharacter.secondGenBernoulli_ne_zero_of_even`: evaluation and nonvanishing of
-  `B_{2, χ}` for nontrivial even characters modulo a prime `p`.
-* `DirichletCharacter.one_sub_four_mul_secondGenBernoulli_eq`,
+* `DirichletCharacter.LFunction_neg_one_eq_neg_half_mul_generalizedBernoulli_two`,
+  `DirichletCharacter.generalizedBernoulli_two_eq_of_even_ne_one`,
+  `DirichletCharacter.generalizedBernoulli_two_ne_zero_of_even`: evaluation and nonvanishing of
+  `χ.generalizedBernoulli 2` (`B_{2, χ}`) for nontrivial even characters modulo a prime `p`.
+* `DirichletCharacter.one_sub_four_mul_generalizedBernoulli_two_eq`,
   `DirichletCharacter.sum_Icc_mul_ne_zero_of_even`,
   `DirichletCharacter.sum_mul_leeWeight_eq_two_mul_sum_Icc`,
   `DirichletCharacter.sum_mul_leeWeight_ne_zero_of_even`,
@@ -68,6 +62,8 @@ Dirichlet characters `χ` modulo `p` and character orthogonality on `(ZMod p)ˣ`
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library, Vol. 16, North-Holland, 1977, ISBN 0-444-85193-3,
   doi:10.1016/S0924-6509(08)X7030-8.
+* Tim L. Alderson, *Bounds on MLDR Codes Over ${\mathbb Z}_{p^t}$*, arXiv:2408.11107 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,21 +74,13 @@ namespace DirichletCharacter
 
 open Complex Finset
 
-/-- Every nontrivial Dirichlet character of prime modulus is primitive. -/
-theorem isPrimitive_of_ne_one_of_prime {R : Type*} [CommMonoidWithZero R]
-    {p : ℕ} [hp : Fact p.Prime] {χ : DirichletCharacter R p} (hχ : χ ≠ 1) :
-    χ.IsPrimitive := by
-  rcases (Nat.dvd_prime hp.out).mp (conductor_dvd_level χ) with h1 | hp'
-  · exact absurd (eq_one_iff_conductor_eq_one.mpr h1) hχ
-  · exact hp'
-
 /-- For a prime `p`, the L-function of a nontrivial even Dirichlet character mod `p` does not
 vanish at `s = -1`. -/
-theorem LFunction_neg_one_ne_zero_of_even {p : ℕ} [Fact p.Prime]
+theorem LFunction_neg_one_ne_zero_of_even {p : ℕ} [hp : Fact p.Prime]
     {χ : DirichletCharacter ℂ p} (hχ : χ ≠ 1) (hχ_even : χ.Even) :
     χ.LFunction (-1) ≠ 0 := by
   intro hzero
-  have hprim : χ.IsPrimitive := isPrimitive_of_ne_one_of_prime hχ
+  have hprim : χ.IsPrimitive := isPrimitive_of_ne_one_of_prime hp.out hχ
   have hre : (-1 : ℂ).re ≤ 0 := by norm_num
   obtain ⟨hgamma, _⟩ := (LFunction_eq_zero_iff_of_re_nonpos hprim hre).mp hzero
   obtain ⟨n, hn⟩ := (gammaFactor_eq_zero_iff_of_even hχ_even).mp hgamma
@@ -100,25 +88,42 @@ theorem LFunction_neg_one_ne_zero_of_even {p : ℕ} [Fact p.Prime]
   norm_cast at hneg
   omega
 
-/-- The second generalized Bernoulli number `B_{2, χ}` of a Dirichlet character `χ` of modulus
-`p ≥ 1`, defined via the second Bernoulli polynomial `B₂`:
-`B_{2, χ} = p * ∑ a : ZMod p, χ a * B₂(a.val / p)`. -/
-@[expose] noncomputable def secondGenBernoulli (p : ℕ) [NeZero p]
-    (χ : DirichletCharacter ℂ p) : ℂ :=
-  (p : ℂ) * ∑ a : ZMod p,
-    χ a * ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval ((a.val : ℂ) / p)
+private lemma eval_bernoulli_two (q : ℚ) :
+    (Polynomial.bernoulli 2).eval q = q ^ 2 - q + 1 / 6 := by
+  simp only [Polynomial.bernoulli, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+    Polynomial.eval_add, Polynomial.eval_monomial]
+  norm_num [Nat.choose]
+  ring
 
-/-- Definitional formula for `DirichletCharacter.secondGenBernoulli`. -/
-theorem secondGenBernoulli_def (p : ℕ) [NeZero p] (χ : DirichletCharacter ℂ p) :
-    secondGenBernoulli p χ =
-      (p : ℂ) * ∑ a : ZMod p,
-        χ a * ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval ((a.val : ℂ) / p) := rfl
+private lemma eval_map_bernoulli_two (z : ℂ) :
+    ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval z = z ^ 2 - z + 1 / 6 := by
+  simp only [Polynomial.bernoulli, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+    Polynomial.map_add, Polynomial.map_monomial, Polynomial.eval_add, Polynomial.eval_monomial]
+  norm_num [Nat.choose]
+  ring
 
-/-- At `s = -1`, the Dirichlet L-function equals `-(1 / 2) * secondGenBernoulli p χ`. -/
-theorem LFunction_neg_one_eq_neg_half_mul_secondGenBernoulli {p : ℕ} [NeZero p]
+private lemma generalizedBernoulli_two_eq_sum_eval {p : ℕ} [NeZero p]
     (χ : DirichletCharacter ℂ p) :
-    χ.LFunction (-1) = -(1 / 2) * secondGenBernoulli p χ := by
-  rw [LFunction, ZMod.LFunction, secondGenBernoulli_def]
+    χ.generalizedBernoulli 2 =
+      (p : ℂ) * ∑ a : ZMod p,
+        χ a * ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval ((a.val : ℂ) / p) := by
+  rw [generalizedBernoulli_def]
+  simp only [Nat.cast_ofNat, Int.reduceSub, zpow_one, map_natCast]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  congr 1
+  rw [eval_bernoulli_two, eval_map_bernoulli_two]
+  by_cases ha : a = 0
+  · subst ha
+    simp
+  · simp only [ha, ↓reduceIte, map_add, map_sub, map_pow, map_div₀, map_natCast, map_one,
+      map_ofNat]
+
+/-- At `s = -1`, the Dirichlet L-function equals `-(1 / 2) * χ.generalizedBernoulli 2`. -/
+theorem LFunction_neg_one_eq_neg_half_mul_generalizedBernoulli_two {p : ℕ} [NeZero p]
+    (χ : DirichletCharacter ℂ p) :
+    χ.LFunction (-1) = -(1 / 2) * χ.generalizedBernoulli 2 := by
+  rw [LFunction, ZMod.LFunction, generalizedBernoulli_two_eq_sum_eval]
   have hp_pos : (0 : ℝ) < p := Nat.cast_pos.mpr (NeZero.pos p)
   have hcpow : (p : ℂ) ^ (-(-1 : ℂ)) = (p : ℂ) := by rw [neg_neg, cpow_one]
   have hsum : ∑ a : ZMod p, χ a * HurwitzZeta.hurwitzZeta (ZMod.toAddCircle a) (-1) =
@@ -139,18 +144,11 @@ theorem LFunction_neg_one_eq_neg_half_mul_secondGenBernoulli {p : ℕ} [NeZero p
   rw [hcpow, hsum]
   ring
 
-private lemma eval_map_bernoulli_two (z : ℂ) :
-    ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval z = z ^ 2 - z + 1 / 6 := by
-  simp only [Polynomial.bernoulli, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    Polynomial.map_add, Polynomial.map_monomial, Polynomial.eval_add, Polynomial.eval_monomial]
-  norm_num [Nat.choose]
-  ring
-
 /-- For any nontrivial even Dirichlet character `χ` of modulus `p ≥ 1`,
 `B_{2, χ} = p⁻¹ * ∑ a : ZMod p, χ a * (a.val : ℂ) ^ 2`. -/
-theorem secondGenBernoulli_eq_of_even_ne_one {p : ℕ} [NeZero p]
+theorem generalizedBernoulli_two_eq_of_even_ne_one {p : ℕ} [NeZero p]
     {χ : DirichletCharacter ℂ p} (hχ : χ ≠ 1) (hχ_even : χ.Even) :
-    secondGenBernoulli p χ = (p : ℂ)⁻¹ * ∑ a : ZMod p, χ a * (a.val : ℂ) ^ 2 := by
+    χ.generalizedBernoulli 2 = (p : ℂ)⁻¹ * ∑ a : ZMod p, χ a * (a.val : ℂ) ^ 2 := by
   have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
   have hp1 : p ≠ 1 := fun h ↦ hχ (level_one' χ h)
   have hχ0 : χ 0 = 0 := χ.map_zero' hp1
@@ -177,7 +175,7 @@ theorem secondGenBernoulli_eq_of_even_ne_one {p : ℕ} [NeZero p]
         _ = (p : ℂ) * ∑ a : ZMod p, χ a := by rw [← Finset.mul_sum]
     rw [hsum0, mul_zero] at h2
     exact (mul_eq_zero.mp h2).resolve_left two_ne_zero
-  rw [secondGenBernoulli_def]
+  rw [generalizedBernoulli_two_eq_sum_eval]
   simp_rw [eval_map_bernoulli_two]
   calc (p : ℂ) * ∑ a : ZMod p, χ a * (((a.val : ℂ) / p) ^ 2 - (a.val : ℂ) / p + 1 / 6)
     _ = ∑ a : ZMod p,
@@ -190,21 +188,21 @@ theorem secondGenBernoulli_eq_of_even_ne_one {p : ℕ} [NeZero p]
       simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
     _ = (p : ℂ)⁻¹ * ∑ a : ZMod p, χ a * (a.val : ℂ) ^ 2 := by rw [hsum1, hsum0]; ring
 
-/-- For a prime `p`, the second generalized Bernoulli number `B_{2, χ}` of a nontrivial even
-Dirichlet character mod `p` is nonzero. -/
-theorem secondGenBernoulli_ne_zero_of_even {p : ℕ} [Fact p.Prime]
+/-- For a prime `p`, the second generalized Bernoulli number `χ.generalizedBernoulli 2` of a
+nontrivial even Dirichlet character mod `p` is nonzero. -/
+theorem generalizedBernoulli_two_ne_zero_of_even {p : ℕ} [Fact p.Prime]
     {χ : DirichletCharacter ℂ p} (hχ : χ ≠ 1) (hχ_even : χ.Even) :
-    secondGenBernoulli p χ ≠ 0 := by
+    χ.generalizedBernoulli 2 ≠ 0 := by
   intro hzero
   apply LFunction_neg_one_ne_zero_of_even hχ hχ_even
-  rw [LFunction_neg_one_eq_neg_half_mul_secondGenBernoulli, hzero, mul_zero]
+  rw [LFunction_neg_one_eq_neg_half_mul_generalizedBernoulli_two, hzero, mul_zero]
 
 private lemma sum_zmod_eq_sum_Icc_pred {p : ℕ} [NeZero p] (f : ZMod p → ℂ) (hf0 : f 0 = 0) :
     ∑ a : ZMod p, f a = ∑ j ∈ Finset.Icc 1 (p - 1), f (j : ZMod p) := by
   let e : Fin p ≃ ZMod p :=
-    { toFun := fun i ↦ (i.1 : ZMod p)
+    { toFun := fun i ↦ (i.val : ZMod p)
       invFun := fun a ↦ ⟨a.val, a.val_lt⟩
-      left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.2)
+      left_inv := fun i ↦ Fin.ext (ZMod.val_natCast_of_lt i.isLt)
       right_inv := fun a ↦ ZMod.natCast_zmod_val a }
   rw [← Equiv.sum_comp e f]
   simp only [Equiv.coe_fn_mk, e]
@@ -290,12 +288,12 @@ private lemma sum_Icc_half_eq_zero_of_even {p : ℕ} [hp : Fact p.Prime] (hp2 : 
   rw [hpair] at hsum
   exact (mul_eq_zero.mp hsum).resolve_left two_ne_zero
 
-/-- Character-weighted identity relating `secondGenBernoulli p χ` to the half-interval sum
+/-- Character-weighted identity relating `χ.generalizedBernoulli 2` to the half-interval sum
 `∑ j ∈ Finset.Icc 1 ((p - 1) / 2), χ j * (j : ℂ)` for an odd prime `p` and nontrivial even
 character `χ`. -/
-theorem one_sub_four_mul_secondGenBernoulli_eq {p : ℕ} [hp : Fact p.Prime] (hp2 : 2 < p)
+theorem one_sub_four_mul_generalizedBernoulli_two_eq {p : ℕ} [hp : Fact p.Prime] (hp2 : 2 < p)
     {χ : DirichletCharacter ℂ p} (hχ : χ ≠ 1) (hχ_even : χ.Even) :
-    (1 - 4 * χ 2) * secondGenBernoulli p χ =
+    (1 - 4 * χ 2) * χ.generalizedBernoulli 2 =
       4 * χ 2 * ∑ j ∈ Finset.Icc 1 ((p - 1) / 2), χ (j : ZMod p) * (j : ℂ) := by
   have hp_odd : _root_.Odd p := hp.out.odd_of_ne_two hp2.ne'
   have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
@@ -305,15 +303,15 @@ theorem one_sub_four_mul_secondGenBernoulli_eq {p : ℕ} [hp : Fact p.Prime] (hp
   let S₁ : ℂ := ∑ j ∈ Finset.Icc 1 m, χ (j : ZMod p) * (j : ℂ)
   let S₂ : ℂ := ∑ j ∈ Finset.Icc 1 m, χ (j : ZMod p) * (j : ℂ) ^ 2
   -- Step 1: Express `p * B_{2, χ}` as a sum over `1 ≤ a ≤ p - 1`.
-  have hB : (p : ℂ) * secondGenBernoulli p χ =
+  have hB : (p : ℂ) * χ.generalizedBernoulli 2 =
       ∑ a ∈ Finset.Icc 1 (p - 1), χ (a : ZMod p) * (a : ℂ) ^ 2 := by
-    rw [secondGenBernoulli_eq_of_even_ne_one hχ hχ_even, mul_inv_cancel_left₀ hp_ne]
+    rw [generalizedBernoulli_two_eq_of_even_ne_one hχ hχ_even, mul_inv_cancel_left₀ hp_ne]
     rw [sum_zmod_eq_sum_Icc_pred (fun a ↦ χ a * (a.val : ℂ) ^ 2) (by simp [hχ0])]
     refine Finset.sum_congr rfl fun a ha ↦ ?_
     rw [Finset.mem_Icc] at ha
     rw [ZMod.val_natCast_of_lt (by omega : a < p)]
   -- Step 2: Pair `j` with `p - j` to relate `p * B_{2, χ}` to `S₁` and `S₂`.
-  have h1 : (p : ℂ) * secondGenBernoulli p χ = 2 * S₂ - 2 * (p : ℂ) * S₁ := by
+  have h1 : (p : ℂ) * χ.generalizedBernoulli 2 = 2 * S₂ - 2 * (p : ℂ) * S₁ := by
     rw [hB, sum_Icc_pred_eq_half hp_odd (fun a ↦ χ (a : ZMod p) * (a : ℂ) ^ 2)]
     have hexp : ∑ j ∈ Finset.Icc 1 m,
           (χ (j : ZMod p) * (j : ℂ) ^ 2 + χ ((p - j : ℕ) : ZMod p) * ((p - j : ℕ) : ℂ) ^ 2) =
@@ -327,7 +325,7 @@ theorem one_sub_four_mul_secondGenBernoulli_eq {p : ℕ} [hp : Fact p.Prime] (hp
       ring
     rw [hexp, hhalf0, mul_zero, add_zero]
   -- Step 3: Partition `{1, ..., p - 1}` into even `2j` and odd `p - 2j`.
-  have h2 : (p : ℂ) * secondGenBernoulli p χ = χ 2 * (8 * S₂ - 4 * (p : ℂ) * S₁) := by
+  have h2 : (p : ℂ) * χ.generalizedBernoulli 2 = χ 2 * (8 * S₂ - 4 * (p : ℂ) * S₁) := by
     rw [hB, sum_Icc_pred_eq_even_odd hp_odd (fun a ↦ χ (a : ZMod p) * (a : ℂ) ^ 2)]
     have hexp : ∑ j ∈ Finset.Icc 1 m,
           (χ ((2 * j : ℕ) : ZMod p) * ((2 * j : ℕ) : ℂ) ^ 2 +
@@ -346,9 +344,9 @@ theorem one_sub_four_mul_secondGenBernoulli_eq {p : ℕ} [hp : Fact p.Prime] (hp
       ring
     rw [hexp, hhalf0, mul_zero, add_zero]
   -- Step 4: Eliminate `S₂` and cancel the factor `p`.
-  have hS₂ : 2 * S₂ = (p : ℂ) * secondGenBernoulli p χ + 2 * (p : ℂ) * S₁ := by
+  have hS₂ : 2 * S₂ = (p : ℂ) * χ.generalizedBernoulli 2 + 2 * (p : ℂ) * S₁ := by
     linear_combination -h1
-  have hcomb : (p : ℂ) * ((1 - 4 * χ 2) * secondGenBernoulli p χ) =
+  have hcomb : (p : ℂ) * ((1 - 4 * χ 2) * χ.generalizedBernoulli 2) =
       (p : ℂ) * (4 * χ 2 * S₁) := by
     linear_combination h2 + 4 * χ 2 * hS₂
   exact mul_left_cancel₀ hp_ne hcomb
@@ -358,7 +356,8 @@ theorem one_sub_four_mul_secondGenBernoulli_eq {p : ℕ} [hp : Fact p.Prime] (hp
 theorem sum_Icc_mul_ne_zero_of_even {p : ℕ} [hp : Fact p.Prime] (hp2 : 2 < p)
     {χ : DirichletCharacter ℂ p} (hχ : χ ≠ 1) (hχ_even : χ.Even) :
     ∑ j ∈ Finset.Icc 1 ((p - 1) / 2), χ (j : ZMod p) * (j : ℂ) ≠ 0 := by
-  have hBne : secondGenBernoulli p χ ≠ 0 := secondGenBernoulli_ne_zero_of_even hχ hχ_even
+  have hBne : χ.generalizedBernoulli 2 ≠ 0 :=
+    generalizedBernoulli_two_ne_zero_of_even hχ hχ_even
   have h2unit : IsUnit (2 : ZMod p) :=
     (ZMod.isUnit_iff_coprime 2 p).mpr ((hp.out.coprime_iff_not_dvd.mpr
       (Nat.not_dvd_of_pos_of_lt zero_lt_two hp2)).symm)
@@ -370,8 +369,8 @@ theorem sum_Icc_mul_ne_zero_of_even {p : ℕ} [hp : Fact p.Prime] (hp2 : 2 < p)
     have hn : ‖4 * χ 2‖ = ‖(1 : ℂ)‖ := congrArg norm heq
     rw [norm_mul, norm_ofNat, h2norm, mul_one, norm_one] at hn
     norm_num at hn
-  have hlhs : (1 - 4 * χ 2) * secondGenBernoulli p χ ≠ 0 := mul_ne_zero h14 hBne
-  rw [one_sub_four_mul_secondGenBernoulli_eq hp2 hχ hχ_even] at hlhs
+  have hlhs : (1 - 4 * χ 2) * χ.generalizedBernoulli 2 ≠ 0 := mul_ne_zero h14 hBne
+  rw [one_sub_four_mul_generalizedBernoulli_two_eq hp2 hχ hχ_even] at hlhs
   exact right_ne_zero_of_mul hlhs
 
 /-- For an odd prime `p` and any even Dirichlet character `χ` mod `p`, the character-weighted Lee

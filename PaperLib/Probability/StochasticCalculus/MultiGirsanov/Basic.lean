@@ -123,7 +123,7 @@ theorem martingale_jointLevyComplexExp_multiGirsanovDrift_of_bdd_on_Ioc {κ : Ty
     filter_upwards [hpull, hcond_Z] with ω hp hcZ _
     dsimp only [B, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at hp
     rw [hp, hcZ, Complex.real_smul, mul_comm]
-  refine ⟨hlevy_sm, fun s t hst ↦ ?_⟩
+  refine ⟨hlevy_sm, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hlevy_int_Q t)
     (fun A _ _ ↦ (hlevy_int_Q s).integrableOn) (fun A hA _ ↦ ?_)
     (hlevy_sm s).aestronglyMeasurable).symm
@@ -576,7 +576,7 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
     (N : ℕ) (J : Finset unitInterval) :
     iIndepFun (fun (p : κ × Fin N) (ω : MultiWienerSpace κ) ↦
         ContinuousMap.evalFinset J (multiWienerOfContinuous (multiGirsanovDrift H T) hcont ω p.1
-          p.2.1))
+          p.2.val))
       (multiGirsanovMeasure H T) := by
   classical
   let Q := multiGirsanovMeasure H T
@@ -584,19 +584,19 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
   have : IsProbabilityMeasure Q := isProbabilityMeasure_multiGirsanovMeasure hH hbdd
   have hW_m := measurable_multiGirsanovDrift (fun j ↦ (hH j).isStronglyPredictable) T
   let X (p : κ × Fin N) (ω : MultiWienerSpace κ) : PiLp 2 (fun _ : J ↦ ℝ) :=
-    WithLp.toLp 2 (fun u : J ↦ Φ ω p.1 p.2.1 u.1)
+    WithLp.toLp 2 (fun u : J ↦ Φ ω p.1 p.2.val u.val)
   have hX_m (p : κ × Fin N) : Measurable (X p) := by
     refine (PiLp.continuous_toLp 2 (fun _ : J ↦ ℝ)).measurable.comp
       (measurable_pi_iff.mpr fun u ↦ ?_)
-    have heval : (fun ω ↦ Φ ω p.1 p.2.1 u.1) =
-        fun ω ↦ multiGirsanovDrift H T p.1 ((p.2.1 : ℝ≥0) + unitInterval.toNNReal u.1) ω -
-          multiGirsanovDrift H T p.1 (p.2.1 : ℝ≥0) ω := by
+    have heval : (fun ω ↦ Φ ω p.1 p.2.val u.val) =
+        fun ω ↦ multiGirsanovDrift H T p.1 ((p.2.val : ℝ≥0) + unitInterval.toNNReal u.val) ω -
+          multiGirsanovDrift H T p.1 (p.2.val : ℝ≥0) ω := by
       ext ω; simp [Φ]
     rw [heval]
     exact (hW_m p.1 _).sub (hW_m p.1 _)
   have heq_eval :
       (fun (p : κ × Fin N) (ω : MultiWienerSpace κ) ↦
-        ContinuousMap.evalFinset J (Φ ω p.1 p.2.1)) =
+        ContinuousMap.evalFinset J (Φ ω p.1 p.2.val)) =
       fun p ↦ (WithLp.ofLp (p := 2) (V := J → ℝ)) ∘ X p := by
     ext p ω u; simp [X, ContinuousMap.evalFinset_apply]
   have hind_X : iIndepFun X Q := by
@@ -622,29 +622,32 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
     have h_nat_mem (n : ℕ) (hn : n ≤ N) : (n : ℝ≥0) ∈ S :=
       Finset.mem_union_left _
         (Finset.mem_image.mpr ⟨n, Finset.mem_range.mpr (Nat.lt_succ_of_le hn), rfl⟩)
-    have h_pt_mem (n : Fin N) (u : J) : (n.1 : ℝ≥0) + unitInterval.toNNReal u.1 ∈ S :=
+    have h_pt_mem (n : Fin N) (u : J) : (n.val : ℝ≥0) + unitInterval.toNNReal u.val ∈ S :=
       Finset.mem_union_right _
-        (Finset.mem_image.mpr ⟨(n.1, u.1),
-          Finset.mem_product.mpr ⟨Finset.mem_range.mpr n.2, u.2⟩, rfl⟩)
-    let aIdx (n : Fin N) : Fin (M + 1) := idx (n.1 : ℝ≥0) (h_nat_mem n.1 n.2.le)
+        (Finset.mem_image.mpr ⟨(n.val, u.val),
+          Finset.mem_product.mpr ⟨Finset.mem_range.mpr n.isLt, u.property⟩, rfl⟩)
+    let aIdx (n : Fin N) : Fin (M + 1) := idx (n.val : ℝ≥0) (h_nat_mem n.val n.isLt.le)
     let bIdx (n : Fin N) (u : J) : Fin (M + 1) :=
-      idx ((n.1 : ℝ≥0) + unitInterval.toNNReal u.1) (h_pt_mem n u)
-    let a1Idx (n : Fin N) : Fin (M + 1) := idx ((n.1 + 1 : ℕ) : ℝ≥0) (h_nat_mem (n.1 + 1) n.2)
-    have hga (n : Fin N) : g (aIdx n) = (n.1 : ℝ≥0) := hidx (n.1 : ℝ≥0) (h_nat_mem n.1 n.2.le)
-    have hgb (n : Fin N) (u : J) : g (bIdx n u) = (n.1 : ℝ≥0) + unitInterval.toNNReal u.1 :=
-      hidx ((n.1 : ℝ≥0) + unitInterval.toNNReal u.1) (h_pt_mem n u)
-    have hga1 (n : Fin N) : g (a1Idx n) = ((n.1 + 1 : ℕ) : ℝ≥0) :=
-      hidx ((n.1 + 1 : ℕ) : ℝ≥0) (h_nat_mem (n.1 + 1) n.2)
+      idx ((n.val : ℝ≥0) + unitInterval.toNNReal u.val) (h_pt_mem n u)
+    let a1Idx (n : Fin N) : Fin (M + 1) :=
+        idx ((n.val + 1 : ℕ) : ℝ≥0) (h_nat_mem (n.val + 1) n.isLt)
+    have hga (n : Fin N) : g (aIdx n) = (n.val : ℝ≥0) :=
+        hidx (n.val : ℝ≥0) (h_nat_mem n.val n.isLt.le)
+    have hgb (n : Fin N) (u : J) : g (bIdx n u) = (n.val : ℝ≥0) + unitInterval.toNNReal u.val :=
+      hidx ((n.val : ℝ≥0) + unitInterval.toNNReal u.val) (h_pt_mem n u)
+    have hga1 (n : Fin N) : g (a1Idx n) = ((n.val + 1 : ℕ) : ℝ≥0) :=
+      hidx ((n.val + 1 : ℕ) : ℝ≥0) (h_nat_mem (n.val + 1) n.isLt)
     have h_step_le (n : Fin N) (u : J) : aIdx n ≤ bIdx n u ∧ bIdx n u ≤ a1Idx n := by
       refine ⟨hg_strict.le_iff_le.mp ?_, hg_strict.le_iff_le.mp ?_⟩
       · rw [hga, hgb]; exact le_self_add
       · rw [hgb, hga1, Nat.cast_add_one]
         exact add_le_add_right
-          (show unitInterval.toNNReal u.1 ≤ 1 from NNReal.coe_le_coe.mp u.1.2.2) (n.1 : ℝ≥0)
+          (show unitInterval.toNNReal u.val ≤
+              1 from NNReal.coe_le_coe.mp u.val.property.2) (n.val : ℝ≥0)
     let w (n : Fin N) (u : J) (j : Fin M) : ℝ :=
-      if (aIdx n).1 ≤ j.1 ∧ j.1 < (bIdx n u).1 then 1 else 0
+      if (aIdx n).val ≤ j.val ∧ j.val < (bIdx n u).val then 1 else 0
     have hΦ_sum (k : κ) (n : Fin N) (u : J) (ω : MultiWienerSpace κ) :
-        Φ ω k n.1 u.1 = ∑ j : Fin M, w n u j *
+        Φ ω k n.val u.val = ∑ j : Fin M, w n u j *
           (multiGirsanovDrift H T k (g j.succ) ω -
             multiGirsanovDrift H T k (g j.castSucc) ω) := by
       let fExt (i : ℕ) : ℝ :=
@@ -653,22 +656,23 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
           w n u j *
               (multiGirsanovDrift H T k (g j.succ) ω -
                 multiGirsanovDrift H T k (g j.castSucc) ω) =
-            if (aIdx n).1 ≤ j.1 ∧ j.1 < (bIdx n u).1 then fExt (j.1 + 1) - fExt j.1 else 0 := by
+            if (aIdx n).val ≤ j.val ∧
+                j.val < (bIdx n u).val then fExt (j.val + 1) - fExt j.val else 0 := by
         dsimp only [w]
         split_ifs with h
         · rw [one_mul]; dsimp only [fExt]
-          rw [dite_eq_left (Nat.succ_le_of_lt j.2), dite_eq_left j.2.le]; rfl
+          rw [dite_eq_left (Nat.succ_le_of_lt j.isLt), dite_eq_left j.isLt.le]; rfl
         · rw [zero_mul]
       simp_rw [hterm]
       rw [Fin.sum_univ_eq_sum_range
-        (fun j ↦ if (aIdx n).1 ≤ j ∧ j < (bIdx n u).1 then fExt (j + 1) - fExt j else 0),
-        sum_indicator_Ico_sub_eq (h_step_le n u).1 (Nat.le_of_lt_succ (bIdx n u).2)]
+        (fun j ↦ if (aIdx n).val ≤ j ∧ j < (bIdx n u).val then fExt (j + 1) - fExt j else 0),
+        sum_indicator_Ico_sub_eq (h_step_le n u).1 (Nat.le_of_lt_succ (bIdx n u).isLt)]
       dsimp only [fExt]
-      rw [dite_eq_left (Nat.le_of_lt_succ (bIdx n u).2),
-        dite_eq_left (Nat.le_of_lt_succ (aIdx n).2)]
-      have hb_eq : (⟨(bIdx n u).1, Nat.lt_succ_of_le (Nat.le_of_lt_succ (bIdx n u).2)⟩ :
+      rw [dite_eq_left (Nat.le_of_lt_succ (bIdx n u).isLt),
+        dite_eq_left (Nat.le_of_lt_succ (aIdx n).isLt)]
+      have hb_eq : (⟨(bIdx n u).val, Nat.lt_succ_of_le (Nat.le_of_lt_succ (bIdx n u).isLt)⟩ :
           Fin (M + 1)) = bIdx n u := Fin.ext rfl
-      have ha_eq : (⟨(aIdx n).1, Nat.lt_succ_of_le (Nat.le_of_lt_succ (aIdx n).2)⟩ :
+      have ha_eq : (⟨(aIdx n).val, Nat.lt_succ_of_le (Nat.le_of_lt_succ (aIdx n).isLt)⟩ :
           Fin (M + 1)) = aIdx n := Fin.ext rfl
       rw [hb_eq, ha_eq, hgb, hga]
       dsimp only [Φ]
@@ -676,7 +680,7 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
     let C (k : κ) (n : Fin N) (j : Fin M) : ℝ :=
       ∑ u : J, (θ.ofLp (k, n)).ofLp u * w n u j
     have hC_zero_outside (k : κ) (n : Fin N) (j : Fin M)
-        (hj : ¬ ((aIdx n).1 ≤ j.1 ∧ j.1 < (a1Idx n).1)) : C k n j = 0 := by
+        (hj : ¬ ((aIdx n).val ≤ j.val ∧ j.val < (a1Idx n).val)) : C k n j = 0 := by
       dsimp only [C]
       refine Finset.sum_eq_zero fun u _ ↦ ?_
       have hw0 : w n u j = 0 := by
@@ -686,7 +690,7 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
       rw [hw0, mul_zero]
     have hC_disj_sq (k : κ) (j : Fin M) :
         (∑ n : Fin N, C k n j) ^ 2 = ∑ n : Fin N, (C k n j) ^ 2 := by
-      by_cases hex : ∃ n : Fin N, (aIdx n).1 ≤ j.1 ∧ j.1 < (a1Idx n).1
+      by_cases hex : ∃ n : Fin N, (aIdx n).val ≤ j.val ∧ j.val < (a1Idx n).val
       · obtain ⟨n₀, hn₀⟩ := hex
         have huniq (n : Fin N) (hn : n ≠ n₀) : C k n j = 0 := by
           refine hC_zero_outside k n j fun h ↦ ?_
@@ -694,12 +698,12 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
           · have hle_idx : a1Idx n ≤ aIdx n₀ := by
               refine hg_strict.le_iff_le.mp ?_
               rw [hga1, hga]
-              exact_mod_cast (Nat.succ_le_of_lt hlt : n.1 + 1 ≤ n₀.1)
+              exact_mod_cast (Nat.succ_le_of_lt hlt : n.val + 1 ≤ n₀.val)
             exact (lt_of_lt_of_le h.2 hle_idx).not_ge hn₀.1
           · have hle_idx : a1Idx n₀ ≤ aIdx n := by
               refine hg_strict.le_iff_le.mp ?_
               rw [hga1, hga]
-              exact_mod_cast (Nat.succ_le_of_lt hgt : n₀.1 + 1 ≤ n.1)
+              exact_mod_cast (Nat.succ_le_of_lt hgt : n₀.val + 1 ≤ n.val)
             exact (lt_of_lt_of_le hn₀.2 hle_idx).not_ge h.1
         rw [Finset.sum_eq_single n₀ (fun n _ hn ↦ huniq n hn)
             (fun h ↦ absurd (Finset.mem_univ n₀) h),
@@ -713,7 +717,7 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
         ⟪X p ω, θ.ofLp p⟫_ℝ = ∑ j : Fin M, C p.1 p.2 j *
           (multiGirsanovDrift H T p.1 (g j.succ) ω -
             multiGirsanovDrift H T p.1 (g j.castSucc) ω) := by
-      have h1 : ⟪X p ω, θ.ofLp p⟫_ℝ = ∑ u : J, (θ.ofLp p).ofLp u * Φ ω p.1 p.2.1 u.1 := by
+      have h1 : ⟪X p ω, θ.ofLp p⟫_ℝ = ∑ u : J, (θ.ofLp p).ofLp u * Φ ω p.1 p.2.val u.val := by
         rw [PiLp.inner_apply]
         exact Finset.sum_congr rfl fun u _ ↦ by simp [X, RCLike.inner_apply]
       rw [h1]
@@ -820,7 +824,7 @@ private lemma iIndepFun_evalFinset_multiWienerOfContinuous_drift {κ : Type*} [F
   have hind_comp := hind_X.comp (fun _ ↦ WithLp.ofLp (p := 2) (V := J → ℝ))
     (fun _ ↦ (PiLp.continuous_ofLp 2 (fun _ : J ↦ ℝ)).measurable)
   change iIndepFun (fun (p : κ × Fin N) (ω : MultiWienerSpace κ) ↦
-    ContinuousMap.evalFinset J (Φ ω p.1 p.2.1)) Q
+    ContinuousMap.evalFinset J (Φ ω p.1 p.2.val)) Q
   rwa [heq_eval]
 
 /-- **Mutual independence of all coordinate-interval drifted paths `(k, n) ↦ Φ ω k n` under
@@ -849,8 +853,8 @@ theorem iIndepFun_multiWienerOfContinuous_drift {κ : Type*} [Fintype κ]
   have hcyl_pi : IsPiSystem cylSet := by
     rintro _ ⟨J₁, B₁, hB₁, rfl⟩ _ ⟨J₂, B₂, hB₂, rfl⟩ _
     let J := J₁ ∪ J₂
-    let r₁ : (J → ℝ) → (J₁ → ℝ) := fun f u ↦ f ⟨u.1, Finset.mem_union_left J₂ u.2⟩
-    let r₂ : (J → ℝ) → (J₂ → ℝ) := fun f u ↦ f ⟨u.1, Finset.mem_union_right J₁ u.2⟩
+    let r₁ : (J → ℝ) → (J₁ → ℝ) := fun f u ↦ f ⟨u.val, Finset.mem_union_left J₂ u.property⟩
+    let r₂ : (J → ℝ) → (J₂ → ℝ) := fun f u ↦ f ⟨u.val, Finset.mem_union_right J₁ u.property⟩
     have hr₁ : Measurable r₁ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
     have hr₂ : Measurable r₂ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
     refine ⟨J, r₁ ⁻¹' B₁ ∩ r₂ ⁻¹' B₂, (hr₁ hB₁).inter (hr₂ hB₂), ?_⟩
@@ -901,39 +905,40 @@ theorem iIndepFun_multiWienerOfContinuous_drift {κ : Type*} [Fintype κ]
   have hp_lt_N {p : κ × ℕ} (hp : p ∈ s) : p.2 < N :=
     Nat.lt_succ_of_le (Finset.le_sup (f := Prod.snd) hp)
   have hind_NJ := iIndepFun_evalFinset_multiWienerOfContinuous_drift hH hbdd hcont N J
-  let emb (p : s) : κ × Fin N := (p.1.1, ⟨p.1.2, hp_lt_N p.2⟩)
+  let emb (p : s) : κ × Fin N := (p.val.1, ⟨p.val.2, hp_lt_N p.property⟩)
   have hemb_inj : Function.Injective emb := by
     rintro ⟨⟨k₁, n₁⟩, h₁⟩ ⟨⟨k₂, n₂⟩, h₂⟩ h
     have hk : k₁ = k₂ := congrArg Prod.fst h
-    have hn : n₁ = n₂ := congrArg (fun x : κ × Fin N ↦ x.2.1) h
+    have hn : n₁ = n₂ := congrArg (fun x : κ × Fin N ↦ x.2.val) h
     subst hk hn; rfl
   have hind_s := hind_NJ.precomp hemb_inj
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at hind_s
   let B' (p : s) : Set (J → ℝ) :=
-    (fun g : J → ℝ ↦ fun u : Jf p.1 ↦ g ⟨u.1, Finset.mem_biUnion.mpr ⟨p.1, p.2, u.2⟩⟩) ⁻¹'
-      Bf p.1
+    (fun g : J → ℝ ↦ fun u : Jf p.val ↦ g ⟨u.val, Finset.mem_biUnion.mpr ⟨p.val, p.property,
+        u.property⟩⟩) ⁻¹'
+      Bf p.val
   have hB'_m (p : s) : MeasurableSet (B' p) :=
-    (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _) (hBf_m p.1)
+    (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _) (hBf_m p.val)
   have hpre_eq (p : s) :
-      f p.1 = (fun ω ↦ ContinuousMap.evalFinset J (Φ ω p.1.1 p.1.2)) ⁻¹' B' p := by
-    rw [hfp_eq p.1 p.2]
+      f p.val = (fun ω ↦ ContinuousMap.evalFinset J (Φ ω p.val.1 p.val.2)) ⁻¹' B' p := by
+    rw [hfp_eq p.val p.property]
     ext ω
-    change ContinuousMap.evalFinset (Jf p.1) (Φ ω p.1.1 p.1.2) ∈ Bf p.1 ↔
-      (fun u : Jf p.1 ↦ ContinuousMap.evalFinset J (Φ ω p.1.1 p.1.2)
-        ⟨u.1, Finset.mem_biUnion.mpr ⟨p.1, p.2, u.2⟩⟩) ∈ Bf p.1
-    have hev : (fun u : Jf p.1 ↦ ContinuousMap.evalFinset J (Φ ω p.1.1 p.1.2)
-          ⟨u.1, Finset.mem_biUnion.mpr ⟨p.1, p.2, u.2⟩⟩) =
-        ContinuousMap.evalFinset (Jf p.1) (Φ ω p.1.1 p.1.2) := by
+    change ContinuousMap.evalFinset (Jf p.val) (Φ ω p.val.1 p.val.2) ∈ Bf p.val ↔
+      (fun u : Jf p.val ↦ ContinuousMap.evalFinset J (Φ ω p.val.1 p.val.2)
+        ⟨u.val, Finset.mem_biUnion.mpr ⟨p.val, p.property, u.property⟩⟩) ∈ Bf p.val
+    have hev : (fun u : Jf p.val ↦ ContinuousMap.evalFinset J (Φ ω p.val.1 p.val.2)
+          ⟨u.val, Finset.mem_biUnion.mpr ⟨p.val, p.property, u.property⟩⟩) =
+        ContinuousMap.evalFinset (Jf p.val) (Φ ω p.val.1 p.val.2) := by
       ext u; simp [ContinuousMap.evalFinset_apply]
     rw [hev]
   have hinter_eq : (⋂ p ∈ s, f p) =
       ⋂ p ∈ (Finset.univ : Finset s),
-        (fun ω ↦ ContinuousMap.evalFinset J (Φ ω (emb p).1 (emb p).2.1)) ⁻¹' B' p := by
+        (fun ω ↦ ContinuousMap.evalFinset J (Φ ω (emb p).1 (emb p).2.val)) ⁻¹' B' p := by
     ext ω
     simp only [Set.mem_iInter, Finset.mem_univ, forall_true_left, Subtype.forall]
     exact forall_congr' fun p ↦ forall_congr' fun hp ↦ by rw [hpre_eq ⟨p, hp⟩]
   have hprod_eq : (∏ p ∈ (Finset.univ : Finset s),
-        Q ((fun ω ↦ ContinuousMap.evalFinset J (Φ ω (emb p).1 (emb p).2.1)) ⁻¹' B' p)) =
+        Q ((fun ω ↦ ContinuousMap.evalFinset J (Φ ω (emb p).1 (emb p).2.val)) ⁻¹' B' p)) =
       ∏ p ∈ s, Q (f p) := by
     rw [← Finset.prod_attach s]
     exact Finset.prod_congr rfl fun p _ ↦ congrArg Q (hpre_eq p).symm
@@ -991,17 +996,8 @@ lifts to a `BrownianIntegrable` integrand `(t, _) ↦ h t` on any finite-measure
 theorem brownianIntegrable_deterministic {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsFiniteMeasure P] {h : ℝ≥0 → ℝ}
     (hh_meas : Measurable h) (hh_L2 : ∀ T : ℝ≥0, MemLp h 2 (timeMeasure T)) :
-    BrownianIntegrable ℱ P (fun t _ ↦ h t) := by
-  have hpred : IsStronglyPredictable ℱ (fun t _ ↦ h t) := by
-    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-    have hm_fst : Measurable (Prod.fst : ℝ≥0 × Ω → ℝ≥0) := by
-      refine measurable_of_Ioi fun a ↦ ?_
-      have heq : (Prod.fst : ℝ≥0 × Ω → ℝ≥0) ⁻¹' Set.Ioi a = Set.Ioi a ×ˢ Set.univ := by ext; simp
-      rw [heq]; exact measurableSet_predictable_Ioi_prod MeasurableSet.univ
-    exact (hh_meas.comp hm_fst).stronglyMeasurable
-  refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-  exact (hh_L2 T).comp_fst P
+    BrownianIntegrable ℱ P (fun t _ ↦ h t) :=
+  brownianIntegrable_fst hh_meas hh_L2
 
 /-- **Deterministic Cameron–Martin Radon–Nikodym formula (general `L²` form)**: for deterministic
 measurable drifts `h : κ → ℝ≥0 → ℝ` with `h k ∈ L²(timeMeasure t)` for all `t`, the
@@ -1020,7 +1016,7 @@ theorem multiStochasticExp_deterministic_ae_eq {κ : Type*} [Fintype κ]
   have hc (k : κ) : ∀ᵐ ω ∂P, Continuous (fun t ↦ multiWienerCoord k t ω) :=
     .of_forall (continuous_multiWienerCoord k)
   have hbi (k : κ) : BrownianIntegrable (multiWienerFiltration κ) P (fun s _ ↦ h k s) :=
-    brownianIntegrable_deterministic (hh_meas k) (hh_L2 k)
+    brownianIntegrable_fst (hh_meas k) (hh_L2 k)
   have hall_L : ∀ᵐ ω ∂P, ∀ k : κ,
       (hW k).localItoIntegral (fun s _ ↦ h k s) T ω = (hW k).itoIntegral (fun s _ ↦ h k s) T ω :=
     ae_all_iff.mpr fun k ↦

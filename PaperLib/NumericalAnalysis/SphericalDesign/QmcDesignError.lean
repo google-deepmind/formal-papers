@@ -8,6 +8,8 @@ import PaperLib.NumericalAnalysis.Quadrature.SphericalDesign.ZonalHarmonicBounds
 import PaperLib.NumericalAnalysis.SphericalDesign.KuijlaarsSaff
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Asymptotics.Sum.Rpow
+import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 
@@ -48,6 +50,8 @@ imported from `PaperLib.NumericalAnalysis.SphericalDesign.SphereSobolevWce`:
 * J. S. Brauchart, E. B. Saff, I. H. Sloan, and R. S. Womersley,
   *QMC designs: optimal order Quasi Monte Carlo integration schemes on the sphere*,
   Math. Comp. **83** (2014), no. 290, 2821–2851, doi:10.1090/S0025-5718-2014-02839-1.
+* Weibo Fu, Guanyang Wang, Jun Yan, *On the Minimax Spherical Designs*, arXiv:2102.04599 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +83,7 @@ private lemma integral_coordZeroC {d : ℕ} (c : ℝ) :
     have hcoe := integral_coe_uniformSphereMeasure (E := EuclideanSpace ℝ (Fin (d + 1)))
     have hint_vec : Integrable (fun y : UnitSphere d ↦ (y : EuclideanSpace ℝ (Fin (d + 1))))
         (uniformSphereMeasure (EuclideanSpace ℝ (Fin (d + 1)))) :=
-      continuous_subtype_val.integrable_of_hasCompactSupport
+      continuous_subtypeVal.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hclm := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (d + 1))).integral_comp_comm hint_vec
     have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v 0) hcoe
@@ -111,7 +115,7 @@ private lemma norm_sq_toLp_coordZeroC (d : ℕ) (c : ℝ) :
         (coordZeroC d c)‖ ^ 2 = c ^ 2 / ((d : ℝ) + 1) := by
   let μ := uniformSphereMeasure (EuclideanSpace ℝ (Fin (d + 1)))
   let e₀ : EuclideanSpace ℝ (Fin (d + 1)) := EuclideanSpace.single 0 1
-  have hin (y : UnitSphere d) : (y : EuclideanSpace ℝ (Fin (d + 1))) 0 = ⟪e₀, y.1⟫ := by
+  have hin (y : UnitSphere d) : (y : EuclideanSpace ℝ (Fin (d + 1))) 0 = ⟪e₀, y.val⟫ := by
     simp [e₀, EuclideanSpace.inner_single_left]
   have hsq : ‖ContinuousMap.toLp 2 μ ℝ (coordZeroC d c)‖ ^ 2 =
       ∫ y, coordZeroC d c y * coordZeroC d c y ∂μ := by
@@ -122,7 +126,7 @@ private lemma norm_sq_toLp_coordZeroC (d : ℕ) (c : ℝ) :
     rw [hy, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs, sq]
   rw [hsq]
   have hfun : (fun y : UnitSphere d ↦ coordZeroC d c y * coordZeroC d c y) =
-      fun y ↦ c ^ 2 * (⟪e₀, y.1⟫ * ⟪e₀, y.1⟫) := by
+      fun y ↦ c ^ 2 * (⟪e₀, y.val⟫ * ⟪e₀, y.val⟫) := by
     funext y
     rw [coordZeroC_apply, hin]
     ring
@@ -232,21 +236,21 @@ theorem not_exists_areaRegularPartition_zero_three :
   rintro ⟨R, hR⟩
   let e₀ : UnitSphere 0 := ⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩
   let e₀_neg : UnitSphere 0 :=
-    ⟨-e₀.1, mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp e₀.2])⟩
+    ⟨-e₀.val, mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp e₀.property])⟩
   have hne : e₀ ≠ e₀_neg := by
     intro heq
     have h0 := congrArg (fun z : UnitSphere 0 ↦ (z : EuclideanSpace ℝ (Fin 1)) 0) heq
     simp [e₀, e₀_neg] at h0
     linarith
   have hall (x : UnitSphere 0) : x = e₀ ∨ x = e₀_neg := by
-    have hn : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hn : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_one] at hn
     simp only [Real.norm_eq_abs, sq_abs, Real.sqrt_sq_eq_abs] at hn
     rcases abs_eq zero_le_one |>.mp hn with h1 | h1
     · left; ext i; fin_cases i; simp [e₀, h1]
     · right; ext i; fin_cases i; simp [e₀, e₀_neg, h1]
   let negS : UnitSphere 0 → UnitSphere 0 := fun y ↦
-    ⟨-y.1, mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.2])⟩
+    ⟨-y.val, mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.property])⟩
   have hantip : (sphereProbMeasure 0).map negS = sphereProbMeasure 0 := by
     rw [sphereProbMeasure_def]
     exact (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin 1))).map_uniformSphereMeasure
@@ -257,7 +261,7 @@ theorem not_exists_areaRegularPartition_zero_three :
     calc sphereProbMeasure 0 {e₀_neg}
         = ((sphereProbMeasure 0).map negS) {e₀_neg} := by rw [hantip]
       _ = sphereProbMeasure 0 (negS ⁻¹' {e₀_neg}) :=
-          Measure.map_apply (continuous_subtype_val.neg.subtype_mk _).measurable
+          Measure.map_apply (continuous_subtypeVal.neg.subtype_mk _).measurable
             (measurableSet_singleton _)
       _ = sphereProbMeasure 0 {e₀} := by rw [hpre]
   have huniv : ({e₀} : Set (UnitSphere 0)) ∪ {e₀_neg} = Set.univ := by
@@ -337,7 +341,7 @@ private lemma equalArcPartition_endpoints {N : ℕ} (hN : 1 ≤ N) (i : Fin N) :
   · refine div_lt_div_of_pos_right ?_ hN_pos
     nlinarith [Real.pi_pos]
   · rw [div_le_iff₀ hN_pos]
-    have hi1 : (i : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast i.2
+    have hi1 : (i : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast i.isLt
     nlinarith [Real.pi_pos]
 
 private lemma equalArcPartition_setIntegral_eq {N : ℕ} (hN : 1 ≤ N) (i : Fin N)
@@ -402,20 +406,20 @@ private lemma equalArcPartition_setIntegral_eq {N : ℕ} (hN : 1 ≤ N) (i : Fin
         sphereProbMeasure_def]
       exact TauCeti.circleSphereHomeomorph.continuous.measurable.aemeasurable
     exact hmp2.comp hmp1
-  have he_apply (θ : Set.Ioc (0 : ℝ) (0 + 2 * Real.pi)) : e θ = ψ θ.1 := by
+  have he_apply (θ : Set.Ioc (0 : ℝ) (0 + 2 * Real.pi)) : e θ = ψ θ.val := by
     have hco := AddCircle.coe_equivIoc (a := 0) (y := (AddCircle.equivIoc (2 * Real.pi) 0).symm θ)
     rw [Equiv.apply_symm_apply] at hco
     change TauCeti.circleSphereHomeomorph ((AddCircle.equivIoc (2 * Real.pi) 0).symm θ) =
-      TauCeti.circleSphereHomeomorph (θ.1 : AddCircle (2 * Real.pi))
+      TauCeti.circleSphereHomeomorph (θ.val : AddCircle (2 * Real.pi))
     rw [← hco]
   let J : Set (Set.Ioc (0 : ℝ) (0 + 2 * Real.pi)) := Subtype.val ⁻¹' Set.Ioc a b
-  have hJ_meas : MeasurableSet J := measurable_subtype_coe measurableSet_Ioc
+  have hJ_meas : MeasurableSet J := measurable_subtypeVal measurableSet_Ioc
   have hJ_img : e '' J = ψ '' Set.Ioc a b := by
     ext x
     simp only [Set.mem_image, Set.mem_preimage, J]
     constructor
     · rintro ⟨θ, hθ_ab, rfl⟩
-      exact ⟨θ.1, hθ_ab, (he_apply θ).symm⟩
+      exact ⟨θ.val, hθ_ab, (he_apply θ).symm⟩
     · rintro ⟨θ, hθ_ab, rfl⟩
       have hθ0 : θ ∈ Set.Ioc (0 : ℝ) (0 + 2 * Real.pi) := by
         rw [zero_add]
@@ -441,9 +445,9 @@ private lemma equalArcPartition_setIntegral_eq {N : ℕ} (hN : 1 ≤ N) (i : Fin
     have hmp_sub : MeasurePreserving ((↑) : Set.Ioc (0 : ℝ) (0 + 2 * Real.pi) → ℝ)
         (Measure.comap Subtype.val (volume : Measure ℝ))
         (volume.restrict (Set.Ioc (0 : ℝ) (0 + 2 * Real.pi))) :=
-      measurePreserving_subtype_coe measurableSet_Ioc
+      measurePreserving_subtypeVal measurableSet_Ioc
     have hemb : MeasurableEmbedding ((↑) : Set.Ioc (0 : ℝ) (0 + 2 * Real.pi) → ℝ) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Ioc
+      MeasurableEmbedding.subtypeVal measurableSet_Ioc
     have hint_sub : ∫ y in J, f (e y) ∂(Measure.comap Subtype.val (volume : Measure ℝ)) =
         ∫ θ in Set.Ioc a b, f (ψ θ) := by
       simp_rw [he_apply]
@@ -525,8 +529,8 @@ theorem partitionNorm_equalArcPartition_le {N : ℕ} (hN : 1 ≤ N) :
       rw [← div_eq_mul_inv, div_le_iff₀ hN_pos]
       nlinarith [Real.pi_pos]
     rw [sphericalDist_eq_angle, InnerProductGeometry.angle,
-      mem_sphere_zero_iff_norm.mp (TauCeti.circleSphereHomeomorph _).2,
-      mem_sphere_zero_iff_norm.mp (TauCeti.circleSphereHomeomorph _).2,
+      mem_sphere_zero_iff_norm.mp (TauCeti.circleSphereHomeomorph _).property,
+      mem_sphere_zero_iff_norm.mp (TauCeti.circleSphereHomeomorph _).property,
       mul_one, div_one, TauCeti.inner_circleSphereHomeomorph, ← AddCircle.coe_sub,
       Function.Periodic.lift_coe, ← Real.cos_abs, Real.arccos_cos (abs_nonneg _) hdiff_pi]
     exact hdiff_abs
@@ -760,11 +764,11 @@ theorem qmcJitteredRmse_equalArcPartition_sobolev_two_lower :
       let hi : ℕ := 5 * N / 12
       have h_cnt : N ≤ 12 * (hi - lo) := by omega
       have h_hi_le : hi ≤ N := by omega
-      let goodIdx : Finset (Fin N) := Finset.univ.filter fun i ↦ lo ≤ i.1 ∧ i.1 < hi
+      let goodIdx : Finset (Fin N) := Finset.univ.filter fun i ↦ lo ≤ i.val ∧ i.val < hi
       have hgood_card : N ≤ 12 * goodIdx.card := by
         have hcard_eq : goodIdx.card = hi - lo := by
           rw [← Nat.card_Ico lo hi]
-          refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+          refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
           · intro i hi_mem
             rw [Finset.mem_filter] at hi_mem
             exact Finset.mem_Ico.mpr hi_mem.2
@@ -794,8 +798,8 @@ theorem qmcJitteredRmse_equalArcPartition_sobolev_two_lower :
         intro i hi_mem
         rw [Finset.mem_filter] at hi_mem
         obtain ⟨hlo_i, hi_hi⟩ := hi_mem.2
-        have h12_lo : N ≤ 12 * i.1 := by omega
-        have h12_hi : 12 * (i.1 + 1) ≤ 5 * N := by omega
+        have h12_lo : N ≤ 12 * i.val := by omega
+        have h12_hi : 12 * (i.val + 1) ≤ 5 * N := by omega
         have ha_ge : Real.pi / 6 ≤ 2 * Real.pi * (i : ℝ) / (N : ℝ) := by
           rw [div_le_div_iff₀ (by norm_num) hN_pos]
           have h1 : (N : ℝ) ≤ 12 * (i : ℝ) := by exact_mod_cast h12_lo
@@ -1108,6 +1112,13 @@ private lemma qmcJitteredRmse_upper_bound
       dsimp only [xN]
       rw [← Real.rpow_mul hN_pos.le, ← Real.rpow_add hN_pos]
       congr 1; dsimp only [γ]; field_simp [hd_pos.ne']; ring
+    have hsum_Icc : ∑ m ∈ Finset.Icc 1 M, (m : ℝ) ^ γ ≤ (1 + (γ + 1)⁻¹) * (M : ℝ) ^ (γ + 1) := by
+      rw [show Finset.Icc 1 M = Finset.Ico 1 (M + 1) by ext; simp,
+        Finset.sum_Ico_succ_top hM1]
+      have hIco := TauCeti.sum_Ico_rpow_le hγ M
+      have htop : (M : ℝ) ^ γ ≤ (M : ℝ) ^ (γ + 1) :=
+        Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hM1) (by linarith)
+      linarith [show (M : ℝ) ^ (γ + 1) / (γ + 1) = (γ + 1)⁻¹ * (M : ℝ) ^ (γ + 1) by ring]
     calc ∑ m ∈ Finset.Icc 1 M, f m
         ≤ ∑ m ∈ Finset.Icc 1 M, (A * B ^ 2 * (N : ℝ) ^ (-(1 : ℝ) - 2 / (d : ℝ)) * (m : ℝ) ^ γ) :=
           Finset.sum_le_sum hterm
@@ -1115,7 +1126,7 @@ private lemma qmcJitteredRmse_upper_bound
           rw [← Finset.mul_sum]
       _ ≤ A * B ^ 2 * (N : ℝ) ^ (-(1 : ℝ) - 2 / (d : ℝ)) *
             ((1 + (γ + 1)⁻¹) * (M : ℝ) ^ (γ + 1)) :=
-          mul_le_mul_of_nonneg_left (sum_Icc_rpow_le hγ hM1) (by positivity)
+          mul_le_mul_of_nonneg_left hsum_Icc (by positivity)
       _ ≤ A * B ^ 2 * (N : ℝ) ^ (-(1 : ℝ) - 2 / (d : ℝ)) *
             ((1 + (γ + 1)⁻¹) * ((2 : ℝ) ^ (γ + 1) * xN ^ (γ + 1))) := by gcongr
       _ = C_lo * ((N : ℝ) ^ (-(1 : ℝ) - 2 / (d : ℝ)) * xN ^ (γ + 1)) := by dsimp only [C_lo]; ring
@@ -1157,12 +1168,15 @@ private lemma qmcJitteredRmse_upper_bound
       dsimp only [xN]
       rw [← Real.rpow_neg_one, ← Real.rpow_mul hN_pos.le, ← Real.rpow_add hN_pos]
       congr 1; dsimp only [α]; field_simp [hd_pos.ne']; ring
+    have htail : ∑' k : ℕ, ((M + 1 + k : ℕ) : ℝ) ^ (-α) ≤ (α - 1)⁻¹ * (M : ℝ) ^ (1 - α) := by
+      have h := TauCeti.tsum_natCast_add_rpow_neg_le hα.le hM1
+      simpa only [show ∀ k : ℕ, k + M + 1 = M + 1 + k by omega, div_eq_inv_mul] using h
     calc ∑' k : ℕ, f (k + (M + 1))
         ≤ ∑' k : ℕ, g k := ((summable_nat_add_iff (M + 1)).mpr hf_sum).tsum_le_tsum hpt hg_sum
       _ = 2 * A * (N : ℝ)⁻¹ * ∑' k : ℕ, ((M + 1 + k : ℕ) : ℝ) ^ (-α) := by
           dsimp only [g]; rw [tsum_mul_left]
       _ ≤ 2 * A * (N : ℝ)⁻¹ * ((α - 1)⁻¹ * (M : ℝ) ^ (1 - α)) :=
-          mul_le_mul_of_nonneg_left (tsum_nat_add_rpow_neg_le hα hM1) (by positivity)
+          mul_le_mul_of_nonneg_left htail (by positivity)
       _ ≤ 2 * A * (N : ℝ)⁻¹ * ((α - 1)⁻¹ * xN ^ (1 - α)) := by gcongr
       _ = C_hi * ((N : ℝ)⁻¹ * xN ^ (1 - α)) := by dsimp only [C_hi]; ring
       _ = C_hi * (N : ℝ) ^ (-2 * s / (d : ℝ)) := by rw [hN_combine]

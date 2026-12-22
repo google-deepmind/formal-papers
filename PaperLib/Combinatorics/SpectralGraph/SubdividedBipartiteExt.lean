@@ -94,12 +94,12 @@ subdivision vertex `Sum.inr (Sum.inr ())`. -/
 def subdividedCompleteBipartite (a b : ℕ) : SimpleGraph (SubdividedBipartiteVert a b) where
   Adj u v :=
     match u, v with
-    | .inl i, .inr (.inl j) => ¬ (i.1 = 0 ∧ j.1 = 0)
-    | .inr (.inl j), .inl i => ¬ (i.1 = 0 ∧ j.1 = 0)
-    | .inl i, .inr (.inr _) => i.1 = 0
-    | .inr (.inr _), .inl i => i.1 = 0
-    | .inr (.inl j), .inr (.inr _) => j.1 = 0
-    | .inr (.inr _), .inr (.inl j) => j.1 = 0
+    | .inl i, .inr (.inl j) => ¬ (i.val = 0 ∧ j.val = 0)
+    | .inr (.inl j), .inl i => ¬ (i.val = 0 ∧ j.val = 0)
+    | .inl i, .inr (.inr _) => i.val = 0
+    | .inr (.inr _), .inl i => i.val = 0
+    | .inr (.inl j), .inr (.inr _) => j.val = 0
+    | .inr (.inr _), .inr (.inl j) => j.val = 0
     | _, _ => False
   symm.symm u v h := by
     rcases u with i | (j | _) <;> rcases v with i' | (j' | _) <;> exact h
@@ -111,12 +111,12 @@ theorem subdividedCompleteBipartite_def (a b : ℕ) :
     subdividedCompleteBipartite a b =
       { Adj := fun u v ↦
           match u, v with
-          | .inl i, .inr (.inl j) => ¬ (i.1 = 0 ∧ j.1 = 0)
-          | .inr (.inl j), .inl i => ¬ (i.1 = 0 ∧ j.1 = 0)
-          | .inl i, .inr (.inr _) => i.1 = 0
-          | .inr (.inr _), .inl i => i.1 = 0
-          | .inr (.inl j), .inr (.inr _) => j.1 = 0
-          | .inr (.inr _), .inr (.inl j) => j.1 = 0
+          | .inl i, .inr (.inl j) => ¬ (i.val = 0 ∧ j.val = 0)
+          | .inr (.inl j), .inl i => ¬ (i.val = 0 ∧ j.val = 0)
+          | .inl i, .inr (.inr _) => i.val = 0
+          | .inr (.inr _), .inl i => i.val = 0
+          | .inr (.inl j), .inr (.inr _) => j.val = 0
+          | .inr (.inr _), .inr (.inl j) => j.val = 0
           | _, _ => False
         symm := ⟨fun u v h ↦ by
           rcases u with i | (j | _) <;> rcases v with i' | (j' | _) <;> exact h⟩
@@ -126,12 +126,12 @@ theorem subdividedCompleteBipartite_def (a b : ℕ) :
 /-- Explicit decidability instance for adjacency in `subdividedCompleteBipartite a b`. -/
 instance instDecidableRelSubdividedCompleteBipartiteAdj (a b : ℕ) :
     DecidableRel (subdividedCompleteBipartite a b).Adj
-  | .inl i, .inr (.inl j) => decidable_of_iff (¬ (i.1 = 0 ∧ j.1 = 0)) (by rfl)
-  | .inr (.inl j), .inl i => decidable_of_iff (¬ (i.1 = 0 ∧ j.1 = 0)) (by rfl)
-  | .inl i, .inr (.inr _) => decidable_of_iff (i.1 = 0) (by rfl)
-  | .inr (.inr _), .inl i => decidable_of_iff (i.1 = 0) (by rfl)
-  | .inr (.inl j), .inr (.inr _) => decidable_of_iff (j.1 = 0) (by rfl)
-  | .inr (.inr _), .inr (.inl j) => decidable_of_iff (j.1 = 0) (by rfl)
+  | .inl i, .inr (.inl j) => decidable_of_iff (¬ (i.val = 0 ∧ j.val = 0)) (by rfl)
+  | .inr (.inl j), .inl i => decidable_of_iff (¬ (i.val = 0 ∧ j.val = 0)) (by rfl)
+  | .inl i, .inr (.inr _) => decidable_of_iff (i.val = 0) (by rfl)
+  | .inr (.inr _), .inl i => decidable_of_iff (i.val = 0) (by rfl)
+  | .inr (.inl j), .inr (.inr _) => decidable_of_iff (j.val = 0) (by rfl)
+  | .inr (.inr _), .inr (.inl j) => decidable_of_iff (j.val = 0) (by rfl)
   | .inl _, .inl _ => isFalse (by simp [subdividedCompleteBipartite])
   | .inr (.inl _), .inr (.inl _) => isFalse (by simp [subdividedCompleteBipartite])
   | .inr (.inr _), .inr (.inr _) => isFalse (by simp [subdividedCompleteBipartite])
@@ -139,11 +139,11 @@ instance instDecidableRelSubdividedCompleteBipartiteAdj (a b : ℕ) :
 /-- General characterization of adjacency in `subdividedCompleteBipartite a b`. -/
 theorem subdividedCompleteBipartite_adj {a b : ℕ} {u v : SubdividedBipartiteVert a b} :
     (subdividedCompleteBipartite a b).Adj u v ↔
-      (∃ (i : Fin a) (j : Fin b), ¬ (i.1 = 0 ∧ j.1 = 0) ∧
+      (∃ (i : Fin a) (j : Fin b), ¬ (i.val = 0 ∧ j.val = 0) ∧
         ((u = .inl i ∧ v = .inr (.inl j)) ∨ (u = .inr (.inl j) ∧ v = .inl i))) ∨
-      (∃ i : Fin a, i.1 = 0 ∧
+      (∃ i : Fin a, i.val = 0 ∧
         ((u = .inl i ∧ v = .inr (.inr ())) ∨ (u = .inr (.inr ()) ∧ v = .inl i))) ∨
-      (∃ j : Fin b, j.1 = 0 ∧
+      (∃ j : Fin b, j.val = 0 ∧
         ((u = .inr (.inl j) ∧ v = .inr (.inr ())) ∨
           (u = .inr (.inr ()) ∧ v = .inr (.inl j)))) := by
   rcases u with i | (j | ⟨⟩) <;> rcases v with i' | (j' | ⟨⟩) <;>
@@ -165,32 +165,32 @@ theorem subdividedCompleteBipartite_adj_inr_inr_inr_inr {a b : ℕ} (u u' : Unit
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inl_inr_inl {a b : ℕ} (i : Fin a) (j : Fin b) :
-    (subdividedCompleteBipartite a b).Adj (.inl i) (.inr (.inl j)) ↔ ¬ (i.1 = 0 ∧ j.1 = 0) := by
+    (subdividedCompleteBipartite a b).Adj (.inl i) (.inr (.inl j)) ↔ ¬ (i.val = 0 ∧ j.val = 0) := by
   rfl
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inr_inl_inl {a b : ℕ} (j : Fin b) (i : Fin a) :
-    (subdividedCompleteBipartite a b).Adj (.inr (.inl j)) (.inl i) ↔ ¬ (i.1 = 0 ∧ j.1 = 0) := by
+    (subdividedCompleteBipartite a b).Adj (.inr (.inl j)) (.inl i) ↔ ¬ (i.val = 0 ∧ j.val = 0) := by
   rfl
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inl_inr_inr {a b : ℕ} (i : Fin a) (u : Unit) :
-    (subdividedCompleteBipartite a b).Adj (.inl i) (.inr (.inr u)) ↔ i.1 = 0 := by
+    (subdividedCompleteBipartite a b).Adj (.inl i) (.inr (.inr u)) ↔ i.val = 0 := by
   rfl
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inr_inr_inl {a b : ℕ} (u : Unit) (i : Fin a) :
-    (subdividedCompleteBipartite a b).Adj (.inr (.inr u)) (.inl i) ↔ i.1 = 0 := by
+    (subdividedCompleteBipartite a b).Adj (.inr (.inr u)) (.inl i) ↔ i.val = 0 := by
   rfl
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inr_inl_inr_inr {a b : ℕ} (j : Fin b) (u : Unit) :
-    (subdividedCompleteBipartite a b).Adj (.inr (.inl j)) (.inr (.inr u)) ↔ j.1 = 0 := by
+    (subdividedCompleteBipartite a b).Adj (.inr (.inl j)) (.inr (.inr u)) ↔ j.val = 0 := by
   rfl
 
 @[simp, grind =]
 theorem subdividedCompleteBipartite_adj_inr_inr_inr_inl {a b : ℕ} (u : Unit) (j : Fin b) :
-    (subdividedCompleteBipartite a b).Adj (.inr (.inr u)) (.inr (.inl j)) ↔ j.1 = 0 := by
+    (subdividedCompleteBipartite a b).Adj (.inr (.inr u)) (.inr (.inl j)) ↔ j.val = 0 := by
   rfl
 
 /-- Symmetry graph isomorphism `subdividedCompleteBipartite a b ≃g subdividedCompleteBipartite b a`
@@ -268,11 +268,11 @@ theorem subdividedCompleteBipartite_connected {a b : ℕ} (ha : 1 ≤ a) (hb : 1
   have hw_b₀ : G.Reachable w₀ (.inr (.inl b₀)) := Adj.reachable (by simp [G, w₀, b₀])
   have hr : ∀ v : SubdividedBipartiteVert a b, G.Reachable w₀ v := by
     rintro (i | (j | ⟨⟩))
-    · by_cases hi : i.1 = 0
+    · by_cases hi : i.val = 0
       · have hia : i = a₀ := Fin.ext hi
         exact hia ▸ hw_a₀
       · exact hw_b₀.trans (Adj.reachable (by simp [G, b₀, hi]))
-    · by_cases hj : j.1 = 0
+    · by_cases hj : j.val = 0
       · have hjb : j = b₀ := Fin.ext hj
         exact hjb ▸ hw_b₀
       · exact hw_a₀.trans (Adj.reachable (by simp [G, a₀, hj]))
@@ -281,7 +281,7 @@ theorem subdividedCompleteBipartite_connected {a b : ℕ} (ha : 1 ≤ a) (hb : 1
   exact Connected.mk fun u v ↦ (hr u).symm.trans (hr v)
 
 private lemma neighborFinset_subdividedCompleteBipartite_inl_zero {a b : ℕ} (hb : 1 ≤ b)
-    {i : Fin a} (hi : i.1 = 0) :
+    {i : Fin a} (hi : i.val = 0) :
     (subdividedCompleteBipartite a b).neighborFinset (.inl i) =
       insert (.inr (.inr ()))
         ((Finset.univ.erase (⟨0, hb⟩ : Fin b)).image fun j ↦ .inr (.inl j)) := by
@@ -295,7 +295,7 @@ private lemma neighborFinset_subdividedCompleteBipartite_inl_zero {a b : ℕ} (h
   · simp [hi]
 
 private lemma neighborFinset_subdividedCompleteBipartite_inl_ne_zero {a b : ℕ} {i : Fin a}
-    (hi : i.1 ≠ 0) :
+    (hi : i.val ≠ 0) :
     (subdividedCompleteBipartite a b).neighborFinset (.inl i) =
       Finset.univ.image fun j : Fin b ↦ .inr (.inl j) := by
   ext v
@@ -318,7 +318,7 @@ theorem subdividedCompleteBipartite_degree_inl {a b : ℕ} (hb : 1 ≤ b) (i : F
       (fun j : Fin b ↦ (.inr (.inl j) : SubdividedBipartiteVert a b)) :=
     fun _ _ h ↦ by simpa using h
   rw [← card_neighborFinset_eq_degree]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · rw [neighborFinset_subdividedCompleteBipartite_inl_zero hb hi, Finset.card_insert_of_notMem]
     · rw [Finset.card_image_of_injective _ hinj,
         Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
@@ -404,23 +404,23 @@ theorem subdividedCompleteBipartite_isBipartite_iff (a b : ℕ) :
     refine ⟨Coloring.mk (fun v : SubdividedBipartiteVert a' b' ↦
       match v with
       | .inl _ => (0 : Fin 2)
-      | .inr (.inl j) => if j.1 = 0 then 0 else 1
+      | .inr (.inl j) => if j.val = 0 then 0 else 1
       | .inr (.inr _) => 1) ?_⟩
     intro u v huv
     rcases u with i | (j | ⟨⟩) <;> rcases v with i' | (j' | ⟨⟩)
     · exact False.elim huv
-    · have hi0 : i.1 = 0 := by have := i.2; omega
-      have hj' : j'.1 ≠ 0 := fun h0 ↦ huv ⟨hi0, h0⟩
+    · have hi0 : i.val = 0 := by have := i.isLt; omega
+      have hj' : j'.val ≠ 0 := fun h0 ↦ huv ⟨hi0, h0⟩
       simp [hj']
     · simp
-    · have hi'0 : i'.1 = 0 := by have := i'.2; omega
-      have hj : j.1 ≠ 0 := fun h0 ↦ huv ⟨hi'0, h0⟩
+    · have hi'0 : i'.val = 0 := by have := i'.isLt; omega
+      have hj : j.val ≠ 0 := fun h0 ↦ huv ⟨hi'0, h0⟩
       simp [hj]
     · exact False.elim huv
-    · have hj0 : j.1 = 0 := huv
+    · have hj0 : j.val = 0 := huv
       simp [hj0]
     · simp
-    · have hj'0 : j'.1 = 0 := huv
+    · have hj'0 : j'.val = 0 := huv
       simp [hj'0]
     · exact False.elim huv
   refine ⟨fun hbip ↦ ?_, ?_⟩
@@ -501,8 +501,8 @@ theorem subdividedCompleteBipartiteTwoTwoIsoCycleFive_symm_apply (k : Fin 5) :
 def subdividedCompleteBipartiteTwoTwoEmbedding {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) :
     subdividedCompleteBipartite 2 2 ↪g subdividedCompleteBipartite a b where
   toFun
-    | .inl i => .inl ⟨i.1, lt_of_lt_of_le i.2 ha⟩
-    | .inr (.inl j) => .inr (.inl ⟨j.1, lt_of_lt_of_le j.2 hb⟩)
+    | .inl i => .inl ⟨i.val, lt_of_lt_of_le i.isLt ha⟩
+    | .inr (.inl j) => .inr (.inl ⟨j.val, lt_of_lt_of_le j.isLt hb⟩)
     | .inr (.inr u) => .inr (.inr u)
   inj' x y h := by
     rcases x with i | (j | ⟨⟩) <;> rcases y with i' | (j' | ⟨⟩) <;> try cases h
@@ -511,8 +511,8 @@ def subdividedCompleteBipartiteTwoTwoEmbedding {a b : ℕ} (ha : 2 ≤ a) (hb : 
     · rfl
   map_rel_iff' {x y} := by
     let f : SubdividedBipartiteVert 2 2 → SubdividedBipartiteVert a b
-      | .inl i => .inl ⟨i.1, lt_of_lt_of_le i.2 ha⟩
-      | .inr (.inl j) => .inr (.inl ⟨j.1, lt_of_lt_of_le j.2 hb⟩)
+      | .inl i => .inl ⟨i.val, lt_of_lt_of_le i.isLt ha⟩
+      | .inr (.inl j) => .inr (.inl ⟨j.val, lt_of_lt_of_le j.isLt hb⟩)
       | .inr (.inr u) => .inr (.inr u)
     change (subdividedCompleteBipartite a b).Adj (f x) (f y) ↔
       (subdividedCompleteBipartite 2 2).Adj x y
@@ -660,7 +660,7 @@ theorem eval_subdividedBipartitePoly_adjSpectralRadius_of_one_le {a b : ℕ} (ha
             Finset.sum_congr rfl fun i _ ↦ (hrow (.inl i)).symm
       _ = ∑ _i ∈ A₁, (sB0 + sB1) := by
             refine Finset.sum_congr rfl fun i hi ↦ ?_
-            have hi0 : i.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h0)
+            have hi0 : i.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h0)
             rw [neighborFinset_subdividedCompleteBipartite_inl_ne_zero hi0,
               Finset.sum_image (fun _ _ _ _ h' ↦ by simpa using h')]
             exact hsumB
@@ -702,7 +702,7 @@ theorem eval_subdividedBipartitePoly_adjSpectralRadius_of_one_le {a b : ℕ} (ha
             Finset.sum_congr rfl fun j _ ↦ (hrowSymm (.inl j)).symm
       _ = ∑ _j ∈ B₁, (sA0 + sA1) := by
             refine Finset.sum_congr rfl fun j hj ↦ ?_
-            have hj0 : j.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h0)
+            have hj0 : j.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h0)
             rw [neighborFinset_subdividedCompleteBipartite_inl_ne_zero hj0,
               Finset.sum_image (fun _ _ _ _ h' ↦ by simpa using h')]
             exact hsumA

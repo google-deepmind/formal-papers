@@ -39,6 +39,12 @@ compact operators with simple eigenvalues via hereditary completeness of their e
   `admitsSpectralSynthesis_iff_isHereditarilyComplete`,
   `admitsSpectralSynthesis_diagOpFin2`, `not_admitsSpectralSynthesis_jordanOpFin2`,
   `exists_admitsSpectralSynthesis_and_not_admitsSpectralSynthesis_euclideanFinTwo`.
+
+## References
+
+* Elias Zikkos, Gajath Gunatillake, *Hereditary completeness of Exponential systems
+  $\{e^{\lambda_n t}\}_{n=1}^{\infty}$ in their closed span in $L^2 (a, b)$ and Spectral
+  Synthesis*, arXiv:2401.01132 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -543,7 +549,7 @@ private lemma rieszProjection_mapsTo_closed_invariant {T P : H →L[𝕜] H}
   have hPw : P ((f_A ^ m) y : H) = 0 := LinearMap.mem_ker.mp hw_ker
   have ha_eq : a = (u : H) + ((f_A ^ m) y : H) := (congrArg Subtype.val huw).symm
   rw [ha_eq, map_add, hPu, hPw, add_zero]
-  exact u.2
+  exact u.property
 
 /-- **Markus's Spectral Synthesis Theorem** (A. S. Markus, *Math. USSR Izv.* 4 (1970), Theorem 4.1):
 for a compact injective operator `T : H →L[𝕜] H` on a complete Hilbert space `H` whose nonzero

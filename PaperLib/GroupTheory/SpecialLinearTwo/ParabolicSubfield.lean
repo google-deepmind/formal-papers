@@ -108,26 +108,6 @@ theorem orderOf_parabolic_eq_char {k : Type*} [Field k] [NeZero (2 : k)]
   calc g ^ p = σ * (σ⁻¹ * g ^ p * σ) * σ⁻¹ := by group
     _ = 1 := by rw [this]; group
 
-private theorem diag_upper_conj_upperRight {k : Type*} [Field k] {A : SL(2, k)}
-    (h10 : (A : Matrix (Fin 2) (Fin 2) k) 1 0 = 0) (x : k) :
-    (A : PSL(2, k)) * Matrix.ProjectiveSpecialLinearGroup.upperRightHom x * (A : PSL(2, k))⁻¹ =
-      Matrix.ProjectiveSpecialLinearGroup.upperRightHom
-        ((A : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 * x) := by
-  rw [Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply,
-    Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply,
-    ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul]
-  congr 1
-  have hdet := A.det_coe
-  rw [Matrix.det_fin_two, h10, mul_zero, sub_zero] at hdet
-  apply Subtype.ext; ext i j
-  fin_cases i <;> fin_cases j <;>
-    (simp only [coe_mul, coe_inv, transvection_coe, Matrix.adjugate_fin_two, Matrix.mul_apply,
-      Fin.sum_univ_two, Matrix.of_apply, Matrix.add_apply, Matrix.one_apply,
-      Matrix.single_apply, Fin.isValue, Fin.zero_eta, Fin.mk_one, h10]; norm_num)
-  · exact hdet
-  · ring
-  · linear_combination hdet
-
 /-- An element `g ∈ PSL(2, k)` fixing `∞` and centralizing a nonzero translation `upperRightHom x`
 lies in `upperUnipotent k`. -/
 theorem mem_upperUnipotent_of_smul_infty_and_sq_eq_one {k : Type*} [Field k]
@@ -139,27 +119,17 @@ theorem mem_upperUnipotent_of_smul_infty_and_sq_eq_one {k : Type*} [Field k]
   obtain ⟨A, rfl⟩ := QuotientGroup.mk_surjective g
   rw [Matrix.ProjectiveSpecialLinearGroup.mk_smul_infty_eq_infty_iff] at hg
   obtain ⟨x, hx0, hx⟩ := hcomm
-  rw [diag_upper_conj_upperRight hg x] at hx
+  rw [Matrix.ProjectiveSpecialLinearGroup.mk_mul_upperRightHom_mul_inv A hg x] at hx
   have hsq : (A : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 = 1 :=
     mul_right_cancel₀ hx0
       (by simpa using Matrix.ProjectiveSpecialLinearGroup.upperRightHom_injective hx)
   have hdet := A.det_coe
   rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hdet
-  rcases sq_eq_one_iff.mp hsq with ha1 | ha_neg
-  · have hd1 : (A : Matrix (Fin 2) (Fin 2) k) 1 1 = 1 := by rw [ha1, one_mul] at hdet; exact hdet
-    refine Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mpr
-      ⟨(A : Matrix (Fin 2) (Fin 2) k) 0 1, ?_⟩
-    rw [Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply]
-    congr 1; apply Subtype.ext; ext i j
-    fin_cases i <;> fin_cases j <;> simp [transvection_coe, ha1, hd1, hg]
-  · have hd_neg : (A : Matrix (Fin 2) (Fin 2) k) 1 1 = -1 := by
-      rw [ha_neg] at hdet; linear_combination -hdet
-    refine Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mpr
-      ⟨-(A : Matrix (Fin 2) (Fin 2) k) 0 1, ?_⟩
-    rw [Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply,
-      ← Matrix.ProjectiveSpecialLinearGroup.mk_neg A]
-    congr 1; apply Subtype.ext; ext i j
-    fin_cases i <;> fin_cases j <;> simp [transvection_coe, ha_neg, hd_neg, hg]
+  have hd : (A : Matrix (Fin 2) (Fin 2) k) 0 0 = (A : Matrix (Fin 2) (Fin 2) k) 1 1 := by
+    have h0 : (A : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
+    exact mul_left_cancel₀ h0 (by rw [← sq, hsq, hdet])
+  exact Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mpr
+    ⟨_, (Matrix.ProjectiveSpecialLinearGroup.mk_eq_upperRightHom A hg hd).symm⟩
 
 private abbrev conjPslEquiv {k : Type*} [Field k] (τSL : SL(2, k))
     (D : GL (Fin 2) k) : PSL(2, k) ≃* PSL(2, k) :=
@@ -280,16 +250,16 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
   let π := QuotientGroup.mk' (Subgroup.center SL(2, k))
   have hP₁_nt : Nontrivial P₁ := by
     rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, hQ_card]
-    exact Nat.one_lt_pow hm_pos.ne' hp.1.one_lt
+    exact Nat.one_lt_pow hm_pos.ne' hp.out.one_lt
   obtain ⟨⟨g₁, hg₁⟩, hg₁_ne1⟩ := exists_ne (1 : P₁)
-  have hg₁_psl_ne : (g₁.1 : PSL(2, k)) ≠ 1 := fun h ↦
+  have hg₁_psl_ne : (g₁.val : PSL(2, k)) ≠ 1 := fun h ↦
     hg₁_ne1 (Subtype.ext (Subtype.ext h))
   have hg₁_par := hx₁ g₁ hg₁ hg₁_psl_ne
-  have hg₁_conj_inf : (τ⁻¹ * g₁.1 * τ) • (∞ : OnePoint k) = ∞ := by
+  have hg₁_conj_inf : (τ⁻¹ * g₁.val * τ) • (∞ : OnePoint k) = ∞ := by
     rw [mul_smul, mul_smul, hτ_inf, ← hg₁_par.2, hg₁_par.1.smul_parabolicFixedPoint, hg₁_par.2,
       ← hτ_inf, inv_smul_smul]
-  have hg₁_conj_par : Matrix.ProjectiveSpecialLinearGroup.IsParabolic (τ⁻¹ * g₁.1 * τ) :=
-    (Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g₁.1).mpr hg₁_par.1
+  have hg₁_conj_par : Matrix.ProjectiveSpecialLinearGroup.IsParabolic (τ⁻¹ * g₁.val * τ) :=
+    (Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g₁.val).mpr hg₁_par.1
   obtain ⟨a₀, ha₀, ha₀_eq⟩ :=
     (Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
       hg₁_conj_inf).mp hg₁_conj_par
@@ -345,77 +315,77 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
   let A : AddSubgroup k := upperTransAddSubgroup Hbar₁
   have h1_mem_A : (1 : k) ∈ A := by
     change Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 ∈ Hbar₁
-    have hmem : e_psl g₁.1 ∈ Hbar₁ := by
-      rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g₁.2
-    have heq1 : e_psl g₁.1 = Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 := by
+    have hmem : e_psl g₁.val ∈ Hbar₁ := by
+      rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g₁.property
+    have heq1 : e_psl g₁.val = Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 := by
       simp only [e_psl, MulEquiv.trans_apply, MulAut.conj_apply, inv_inv]
       rw [ha₀_eq, hD_u, inv_mul_cancel₀ ha₀]
     rwa [← heq1]
   have hA_ge_Q : Q ≤ Nat.card A := by
     let f : P₁ → A := fun g ↦
-      ⟨if h : (g.1.1 : PSL(2, k)) = 1 then 0 else
+      ⟨if h : (g.val.val : PSL(2, k)) = 1 then 0 else
         Classical.choose
           ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
-          (show (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ by
-            have hp := hx₁ g.1 g.2 h
+          (show (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ by
+            have hp := hx₁ g.val g.property h
             rw [mul_smul, mul_smul, hτ_inf, ← hp.2, hp.1.smul_parabolicFixedPoint, hp.2,
               ← hτ_inf, inv_smul_smul])).mp
-          ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr
-            (hx₁ g.1 g.2 h).1)) * a₀⁻¹, by
+          ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr
+            (hx₁ g.val g.property h).1)) * a₀⁻¹, by
         split_ifs with h
         · exact zero_mem A
         · set c := Classical.choose
             ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
-              (show (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ by
-                have hp := hx₁ g.1 g.2 h
+              (show (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ by
+                have hp := hx₁ g.val g.property h
                 rw [mul_smul, mul_smul, hτ_inf, ← hp.2, hp.1.smul_parabolicFixedPoint, hp.2,
                   ← hτ_inf, inv_smul_smul])).mp
-              ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr
-                (hx₁ g.1 g.2 h).1))
-          have hc_eq : τ⁻¹ * g.1.1 * τ = Matrix.ProjectiveSpecialLinearGroup.upperRightHom c :=
+              ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr
+                (hx₁ g.val g.property h).1))
+          have hc_eq : τ⁻¹ * g.val.val * τ = Matrix.ProjectiveSpecialLinearGroup.upperRightHom c :=
             (Classical.choose_spec
               ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
-                (show (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ by
-                  have hp := hx₁ g.1 g.2 h
+                (show (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ by
+                  have hp := hx₁ g.val g.property h
                   rw [mul_smul, mul_smul, hτ_inf, ← hp.2, hp.1.smul_parabolicFixedPoint, hp.2,
                     ← hτ_inf, inv_smul_smul])).mp
-                ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr
-                  (hx₁ g.1 g.2 h).1))).2
+                ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr
+                  (hx₁ g.val g.property h).1))).2
           change Matrix.ProjectiveSpecialLinearGroup.upperRightHom (c * a₀⁻¹) ∈ Hbar₁
           rw [mul_comm, ← hD_u, ← hc_eq]
-          have hmem : e_psl g.1.1 ∈ Hbar₁ := by
-            rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g.1.2
+          have hmem : e_psl g.val.val ∈ Hbar₁ := by
+            rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g.val.property
           dsimp only [e_psl, conjPslEquiv] at hmem
           rw [MulEquiv.trans_apply, MulAut.conj_apply, inv_inv] at hmem
           exact hmem⟩
-    have hf_val : ∀ g : P₁, Matrix.ProjectiveSpecialLinearGroup.upperRightHom (f g).1 =
-        e_psl g.1.1 := by
+    have hf_val : ∀ g : P₁, Matrix.ProjectiveSpecialLinearGroup.upperRightHom (f g).val =
+        e_psl g.val.val := by
       intro g
       dsimp only [f]
       split_ifs with h
       · rw [h, map_one]; simp
       · set c := Classical.choose
           ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
-            (show (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ by
-              have hp := hx₁ g.1 g.2 h
+            (show (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ by
+              have hp := hx₁ g.val g.property h
               rw [mul_smul, mul_smul, hτ_inf, ← hp.2, hp.1.smul_parabolicFixedPoint, hp.2,
                 ← hτ_inf, inv_smul_smul])).mp
-            ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr
-              (hx₁ g.1 g.2 h).1))
-        have hc_eq : τ⁻¹ * g.1.1 * τ = Matrix.ProjectiveSpecialLinearGroup.upperRightHom c :=
+            ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr
+              (hx₁ g.val g.property h).1))
+        have hc_eq : τ⁻¹ * g.val.val * τ = Matrix.ProjectiveSpecialLinearGroup.upperRightHom c :=
           (Classical.choose_spec
             ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
-              (show (τ⁻¹ * g.1.1 * τ) • (∞ : OnePoint k) = ∞ by
-                have hp := hx₁ g.1 g.2 h
+              (show (τ⁻¹ * g.val.val * τ) • (∞ : OnePoint k) = ∞ by
+                have hp := hx₁ g.val g.property h
                 rw [mul_smul, mul_smul, hτ_inf, ← hp.2, hp.1.smul_parabolicFixedPoint, hp.2,
                   ← hτ_inf, inv_smul_smul])).mp
-              ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr
-                (hx₁ g.1 g.2 h).1))).2
+              ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr
+                (hx₁ g.val g.property h).1))).2
         rw [mul_comm, ← hD_u, ← hc_eq]
         dsimp only [e_psl, conjPslEquiv]
         rw [MulEquiv.trans_apply, MulAut.conj_apply, inv_inv]
     have hf_inj : Function.Injective f := fun x y hxy ↦ by
-      have h1 : e_psl x.1.1 = e_psl y.1.1 := by
+      have h1 : e_psl x.val.val = e_psl y.val.val := by
         rw [← hf_val x, ← hf_val y, congrArg Subtype.val hxy]
       exact Subtype.ext (Subtype.ext (e_psl.injective h1))
     rw [← hQ_card]
@@ -431,8 +401,9 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
       exact hU_p.of_injective (Subgroup.inclusion inf_le_right) (Subgroup.inclusion_injective _)
     have hA_card_eq : Nat.card A = Nat.card HU := by
       exact Nat.card_congr (Equiv.ofBijective
-        (fun a : A ↦ (⟨Matrix.ProjectiveSpecialLinearGroup.upperRightHom a.1,
-          ⟨a.2, Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mpr ⟨a.1, rfl⟩⟩⟩ :
+        (fun a : A ↦ (⟨Matrix.ProjectiveSpecialLinearGroup.upperRightHom a.val,
+          ⟨a.property, Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mpr ⟨a.val,
+              rfl⟩⟩⟩ :
           HU))
         ⟨fun _ _ h ↦ Subtype.ext (Matrix.ProjectiveSpecialLinearGroup.upperRightHom_injective
           (congrArg Subtype.val h)), fun ⟨g, hgH, hgU⟩ ↦ by
@@ -441,8 +412,8 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
     have hcard_Hbar₁ : Nat.card Hbar₁ = (Q + 1) * d * Q := by
       rw [← hHbar_card]
       exact Nat.card_congr (Equiv.ofBijective
-        (fun x : H.map π ↦ (⟨e_psl x.1, by rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ x.2⟩ :
-          Hbar₁))
+        (fun x : H.map π ↦
+          (⟨e_psl x.val, hHbar₁_eq ▸ Subgroup.mem_map_of_mem _ x.property⟩ : Hbar₁))
         ⟨fun _ _ h ↦ Subtype.ext (e_psl.injective (congrArg Subtype.val h)),
          fun ⟨y, hy⟩ ↦ by
           rw [hHbar₁_eq] at hy
@@ -457,13 +428,13 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
       rw [← hK_card]
       exact Subgroup.card_subgroup_dvd_card K
     have hcop_Q1 : Nat.Coprime p (Q + 1) := by
-      rw [Nat.Prime.coprime_iff_not_dvd hp.1]
+      rw [Nat.Prime.coprime_iff_not_dvd hp.out]
       intro hd
       have h1 : p ∣ Q := dvd_pow_self p hm_pos.ne'
       have h2 : p ∣ 1 := (Nat.dvd_add_right h1).mp hd
-      exact hp.1.not_dvd_one h2
+      exact hp.out.not_dvd_one h2
     have hcop_d : Nat.Coprime p d := by
-      rw [Nat.Prime.coprime_iff_not_dvd hp.1]
+      rw [Nat.Prime.coprime_iff_not_dvd hp.out]
       intro hd
       have hd_Q1 : d ∣ Q - 1 := by
         rcases hd_eq with h2d | h1d
@@ -472,14 +443,14 @@ private lemma exists_parabolic_conj_A_card {k : Type*} [Field k] [Finite k]
       have hp_Q1 : p ∣ Q - 1 := dvd_trans hd hd_Q1
       have hp_Q : p ∣ Q := dvd_pow_self p hm_pos.ne'
       have hp_1 : p ∣ 1 := by
-        have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.1.pos
+        have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.out.pos
         have hsub : Q - (Q - 1) = 1 := Nat.sub_sub_self hQ_ge
         rw [← hsub]; exact Nat.dvd_sub hp_Q hp_Q1
-      exact hp.1.not_dvd_one hp_1
+      exact hp.out.not_dvd_one hp_1
     have hdvd_Q : p ^ r ∣ Q :=
       ((hcop_Q1.mul_right hcop_d).pow_left r).dvd_of_dvd_mul_left hdvd_Hbar₁
     rw [hA_card_eq, hr]
-    exact Nat.le_of_dvd (pow_pos hp.1.pos m) hdvd_Q
+    exact Nat.le_of_dvd (pow_pos hp.out.pos m) hdvd_Q
   exact ⟨τSL, a₀, D, ha₀, hτ_0, hτ_inf, hD_inf, hD_zero, hD_u, hD_l, h1_mem_A,
     le_antisymm hA_le_Q hA_ge_Q⟩
 
@@ -514,8 +485,8 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
   set Q := p ^ m
   have hp_ne2 : p ≠ 2 := fun h ↦
     NeZero.ne (2 : k) (by simpa [h] using CharP.cast_eq_zero k p)
-  have hp3 : 3 ≤ p := by have := hp.1.two_le; omega
-  have hodd_p : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+  have hp3 : 3 ≤ p := by have := hp.out.two_le; omega
+  have hodd_p : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
   have hodd_Q : Odd Q := hodd_p.pow
   let π := QuotientGroup.mk' (Subgroup.center SL(2, k))
   let τ : PSL(2, k) := (τSL : PSL(2, k))
@@ -590,26 +561,26 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
   have hN₁_card : Nat.card N₁ = d * Q := by
     rw [← hN_card]
     let eH : H.map π ≃* Hbar₁ :=
-      { toFun := fun x ↦ ⟨e_psl x.1, by rw [hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ x.2⟩
-        invFun := fun y ↦ ⟨e_psl.symm y.1, by
-          have hy' : (y : PSL(2, k)) ∈ (H.map π).map e_psl.toMonoidHom := hHbar₁_eq ▸ y.2
+      { toFun := fun x ↦ ⟨e_psl x.val, hHbar₁_eq ▸ Subgroup.mem_map_of_mem _ x.property⟩
+        invFun := fun y ↦ ⟨e_psl.symm y.val, by
+          have hy' : (y : PSL(2, k)) ∈ (H.map π).map e_psl.toMonoidHom := hHbar₁_eq ▸ y.property
           obtain ⟨x, hx, hxy⟩ := Subgroup.mem_map.mp hy'
           simpa [← hxy] using hx⟩
-        left_inv := fun x ↦ Subtype.ext (e_psl.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e_psl.apply_symm_apply y.1)
-        map_mul' := fun a b ↦ Subtype.ext (map_mul e_psl a.1 b.1) }
+        left_inv := fun x ↦ Subtype.ext (e_psl.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e_psl.apply_symm_apply y.val)
+        map_mul' := fun a b ↦ Subtype.ext (map_mul e_psl a.val b.val) }
     refine (Nat.card_congr (Equiv.ofBijective
       (fun x : MulAction.stabilizer (H.map π) x₁ ↦
-        (⟨eH x.1, by
-          change e_psl x.1.1 • (∞ : OnePoint k) = ∞
+        (⟨eH x.val, by
+          change e_psl x.val.val • (∞ : OnePoint k) = ∞
           have h1 : D • (τ⁻¹ • x₁) = ∞ := by rw [← hτ_inf, inv_smul_smul, hD_inf]
-          have hx : (x.1 : PSL(2, k)) • x₁ = x₁ := x.2
+          have hx : (x.val : PSL(2, k)) • x₁ = x₁ := x.property
           rw [← h1, he_smul, hx]⟩ : N₁))
       ⟨fun _ _ h ↦ Subtype.ext (eH.injective (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
         refine ⟨⟨eH.symm y, ?_⟩, Subtype.ext (eH.apply_symm_apply y)⟩
         have h1 : D • (τ⁻¹ • x₁) = ∞ := by rw [← hτ_inf, inv_smul_smul, hD_inf]
-        have h2 := he_smul (eH.symm y).1 x₁
-        have h3 : e_psl (eH.symm y).1 = y.1 := congrArg Subtype.val (eH.apply_symm_apply y)
+        have h2 := he_smul (eH.symm y).val x₁
+        have h3 : e_psl (eH.symm y).val = y.val := congrArg Subtype.val (eH.apply_symm_apply y)
         have hy' : (y : PSL(2, k)) • (∞ : OnePoint k) = ∞ := hy
         rw [h1, h3, hy'] at h2
         exact (MulAction.injective τ⁻¹) ((MulAction.injective D) (h2.symm.trans h1.symm))⟩)).symm
@@ -649,45 +620,50 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
     have hQ_pos : 0 < Q := by omega
     nlinarith
   have hT_conj_u : ∀ g : T, ∃ u : kˣ,
-      (g.1.1.1 : PSL(2, k)) * Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 *
-        (g.1.1.1 : PSL(2, k))⁻¹ = Matrix.ProjectiveSpecialLinearGroup.upperRightHom (u : k) := by
+      (g.val.val.val : PSL(2, k)) * Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 *
+        (g.val.val.val : PSL(2, k))⁻¹ =
+            Matrix.ProjectiveSpecialLinearGroup.upperRightHom (u : k) := by
     intro g
-    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective (g.1.1.1 : PSL(2, k))
-    have hinf : (M : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM]; exact g.1.2
+    obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective (g.val.val.val : PSL(2, k))
+    have hinf : (M : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM]; exact g.val.property
     rw [Matrix.ProjectiveSpecialLinearGroup.mk_smul_infty_eq_infty_iff] at hinf
     have hdet := M.det_coe
     rw [Matrix.det_fin_two, hinf, mul_zero, sub_zero] at hdet
     have ha0 : (M : Matrix (Fin 2) (Fin 2) k) 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
     refine ⟨Units.mk0 ((M : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2) (pow_ne_zero 2 ha0), ?_⟩
-    rw [← hM, diag_upper_conj_upperRight hinf 1, mul_one]; rfl
+    rw [← hM, Matrix.ProjectiveSpecialLinearGroup.mk_mul_upperRightHom_mul_inv M hinf 1, mul_one]
+    rfl
   choose φT hφT using hT_conj_u
   have hφT_mul : ∀ g₁ g₂ : T, φT (g₁ * g₂) = φT g₁ * φT g₂ := by
     intro g₁ g₂
     apply Units.ext
     apply Matrix.ProjectiveSpecialLinearGroup.upperRightHom_injective
     have h1 := hφT (g₁ * g₂)
-    have h2 : ((g₁ * g₂ : T).1.1.1 : PSL(2, k)) =
-        (g₁.1.1.1 : PSL(2, k)) * (g₂.1.1.1 : PSL(2, k)) := rfl
-    have h1' : (g₁.1.1.1 : PSL(2, k)) * ((g₂.1.1.1 : PSL(2, k)) *
+    have h2 : ((g₁ * g₂ : T).val.val.val : PSL(2, k)) =
+        (g₁.val.val.val : PSL(2, k)) * (g₂.val.val.val : PSL(2, k)) := rfl
+    have h1' : (g₁.val.val.val : PSL(2, k)) * ((g₂.val.val.val : PSL(2, k)) *
         Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 *
-        (g₂.1.1.1 : PSL(2, k))⁻¹) * (g₁.1.1.1 : PSL(2, k))⁻¹ =
+        (g₂.val.val.val : PSL(2, k))⁻¹) * (g₁.val.val.val : PSL(2, k))⁻¹ =
         Matrix.ProjectiveSpecialLinearGroup.upperRightHom ((φT (g₁ * g₂) : kˣ) : k) := by
       rw [← h1, h2]; group
     rw [hφT g₂] at h1'
-    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective (g₁.1.1.1 : PSL(2, k))
-    have hinf₁ : (M₁ : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM₁]; exact g₁.1.2
+    obtain ⟨M₁, hM₁⟩ := QuotientGroup.mk_surjective (g₁.val.val.val : PSL(2, k))
+    have hinf₁ : (M₁ : PSL(2, k)) • (∞ : OnePoint k) = ∞ := by rw [hM₁]; exact g₁.val.property
     rw [Matrix.ProjectiveSpecialLinearGroup.mk_smul_infty_eq_infty_iff] at hinf₁
     have hg₁_1 := hφT g₁
-    rw [← hM₁, diag_upper_conj_upperRight hinf₁ 1, mul_one] at hg₁_1
+    rw [← hM₁, Matrix.ProjectiveSpecialLinearGroup.mk_mul_upperRightHom_mul_inv M₁ hinf₁ 1,
+      mul_one] at hg₁_1
     have hsq1 : (M₁ : Matrix (Fin 2) (Fin 2) k) 0 0 ^ 2 = (φT g₁ : k) :=
       Matrix.ProjectiveSpecialLinearGroup.upperRightHom_injective hg₁_1
-    rw [← hM₁, diag_upper_conj_upperRight hinf₁ (φT g₂ : k), hsq1] at h1'
+    rw [← hM₁,
+      Matrix.ProjectiveSpecialLinearGroup.mk_mul_upperRightHom_mul_inv M₁ hinf₁ (φT g₂ : k),
+      hsq1] at h1'
     simpa [Units.val_mul] using h1'.symm
   have hφT_inj : Function.Injective φT := by
     intro g₁ g₂ hEq
-    have h1 : ((g₁⁻¹ * g₂ : T).1.1.1 : PSL(2, k)) *
+    have h1 : ((g₁⁻¹ * g₂ : T).val.val.val : PSL(2, k)) *
         Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 *
-        ((g₁⁻¹ * g₂ : T).1.1.1 : PSL(2, k))⁻¹ =
+        ((g₁⁻¹ * g₂ : T).val.val.val : PSL(2, k))⁻¹ =
         Matrix.ProjectiveSpecialLinearGroup.upperRightHom 1 := by
       have hmul := hφT_mul g₁⁻¹ g₂
       have hinv : φT g₁⁻¹ = (φT g₁)⁻¹ := by
@@ -697,16 +673,14 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
         rw [mul_inv_cancel, hφ1] at h1'
         exact eq_inv_of_mul_eq_one_right h1'.symm
       rw [hφT (g₁⁻¹ * g₂), hmul, hinv, hEq, inv_mul_cancel]; rfl
-    have hU_mem : ((g₁⁻¹ * g₂ : T).1.1.1 : PSL(2, k)) ∈
-        Matrix.ProjectiveSpecialLinearGroup.upperUnipotent k :=
-      mem_upperUnipotent_of_smul_infty_and_sq_eq_one (g₁⁻¹ * g₂).1.2 ⟨1, one_ne_zero, h1⟩
-    obtain ⟨c, hc⟩ := Matrix.ProjectiveSpecialLinearGroup.mem_upperUnipotent_iff.mp hU_mem
+    obtain ⟨c, hc⟩ := Matrix.ProjectiveSpecialLinearGroup.exists_eq_upperRightHom_of_commute
+      (one_ne_zero : (1 : k) ≠ 0) (mul_inv_eq_iff_eq_mul.mp h1)
     have hfix0 : Matrix.ProjectiveSpecialLinearGroup.upperRightHom c • ((0 : k) : OnePoint k) =
-        ((0 : k) : OnePoint k) := by rw [hc]; exact (g₁⁻¹ * g₂).2
+        ((0 : k) : OnePoint k) := by rw [← hc]; exact (g₁⁻¹ * g₂).property
     simp only [Matrix.ProjectiveSpecialLinearGroup.upperRightHom_smul_coe, zero_add,
       OnePoint.coe_eq_coe] at hfix0
-    have htriv : ((g₁⁻¹ * g₂ : T).1.1.1 : PSL(2, k)) = 1 := by
-      rw [← hc, hfix0]; simp
+    have htriv : ((g₁⁻¹ * g₂ : T).val.val.val : PSL(2, k)) = 1 := by
+      rw [hc, hfix0]; simp
     exact eq_of_inv_mul_eq_one (by
       rw [Subtype.ext_iff, Subtype.ext_iff, Subtype.ext_iff]
       exact htriv)
@@ -723,7 +697,8 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
       exact (Nat.card_congr (Equiv.ofBijective
         (fun x : T ↦ (⟨φHom x, MonoidHom.mem_range.mpr ⟨x, rfl⟩⟩ : φHom.range))
         ⟨fun _ _ h ↦ hφHom_inj (congrArg Subtype.val h),
-         fun y ↦ by obtain ⟨x, hx⟩ := MonoidHom.mem_range.mp y.2; exact ⟨x, Subtype.ext hx⟩⟩)).symm
+         fun y ↦ by obtain ⟨x, hx⟩ :=
+             MonoidHom.mem_range.mp y.property; exact ⟨x, Subtype.ext hx⟩⟩)).symm
     have hdvd := Subgroup.card_subgroup_dvd_card φHom.range
     rw [hcard_range, Nat.card_eq_fintype_card, Fintype.card_units, hn_card] at hdvd
     exact hdvd
@@ -744,11 +719,13 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
         | Option.some g => ⟨⟨(φT g : k), by
             change Matrix.ProjectiveSpecialLinearGroup.upperRightHom (φT g : k) ∈ Hbar₁
             rw [← hφT g]
-            exact Hbar₁.mul_mem (Hbar₁.mul_mem g.1.1.2 h1_mem_A) (Hbar₁.inv_mem g.1.1.2)⟩,
+            exact Hbar₁.mul_mem (Hbar₁.mul_mem g.val.val.property h1_mem_A)
+                (Hbar₁.inv_mem g.val.val.property)⟩,
             ⟨by
               change Matrix.ProjectiveSpecialLinearGroup.upperRightHom (φT g : k) ∈ Hbar₁
               rw [← hφT g]
-              exact Hbar₁.mul_mem (Hbar₁.mul_mem g.1.1.2 h1_mem_A) (Hbar₁.inv_mem g.1.1.2), by
+              exact Hbar₁.mul_mem (Hbar₁.mul_mem g.val.val.property h1_mem_A)
+                  (Hbar₁.inv_mem g.val.val.property), by
               refine (mem_subfieldFixedByPow_iff p m hodd_Q).mpr ?_
               have hord : orderOf g ∣ d := by
                 rw [← hT_card, Nat.card_eq_fintype_card]; exact orderOf_dvd_card
@@ -759,7 +736,7 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
                 change (φHom g) ^ (Q - 1) = 1
                 rw [hc, pow_mul, hpow_d, one_pow]
               have hQ1 : p ^ m = (Q - 1) + 1 := by
-                have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.1.pos
+                have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.out.pos
                 exact (Nat.sub_add_cancel hQ_ge).symm
               change (φT g : k) ^ (p ^ m) = (φT g : k)
               rw [hQ1, pow_succ, ← Units.val_pow_eq_pow_val, hpow_Q1, Units.val_one, one_mul]⟩⟩
@@ -767,11 +744,11 @@ private lemma exists_parabolic_subfield_k₀ {k : Type*} [Field k] [Finite k]
         rintro (⟨⟩ | g₁) (⟨⟩ | g₂) h
         · rfl
         · exfalso
-          exact (φT g₂).ne_zero (congrArg (fun x : AK ↦ x.1.1) h).symm
+          exact (φT g₂).ne_zero (congrArg (fun x : AK ↦ x.val.val) h).symm
         · exfalso
-          exact (φT g₁).ne_zero (congrArg (fun x : AK ↦ x.1.1) h)
+          exact (φT g₁).ne_zero (congrArg (fun x : AK ↦ x.val.val) h)
         · congr 1
-          exact hφT_inj (Units.ext (congrArg (fun x : AK ↦ x.1.1) h))
+          exact hφT_inj (Units.ext (congrArg (fun x : AK ↦ x.val.val) h))
       have hle := Nat.card_le_card_of_injective f hf_inj
       rwa [Nat.card_eq_fintype_card (α := Option T), Fintype.card_option,
         ← Nat.card_eq_fintype_card, hT_card] at hle
@@ -836,7 +813,7 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
   set Q := p ^ m
   have hp_ne2 : p ≠ 2 := fun h ↦
     NeZero.ne (2 : k) (by simpa [h] using CharP.cast_eq_zero k p)
-  have hodd_p : Odd p := Nat.odd_iff.mpr (hp.1.eq_two_or_odd.resolve_left hp_ne2)
+  have hodd_p : Odd p := Nat.odd_iff.mpr (hp.out.eq_two_or_odd.resolve_left hp_ne2)
   let π := QuotientGroup.mk' (Subgroup.center SL(2, k))
   obtain ⟨τSL, a₀, D, _, hτ_0, hτ_inf, hD_inf, hD_zero, _, hD_l, h1_mem_A, hA_card⟩ :=
     exists_parabolic_conj_A_card p hx_ne hx₁ hm_pos hQ_card hd_eq hHbar_card
@@ -877,34 +854,34 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
       have hbinv_k₀ : b⁻¹ ∈ k₀ := horb₁_k₀ b⁻¹ hmem_orb
       simpa using k₀.inv_mem hbinv_k₀
   have hB_ge_Q : Q ≤ Nat.card B := by
-    have hP₂_to_B : ∀ g : P₂, ∃ b : k, e_psl g.1.1 =
+    have hP₂_to_B : ∀ g : P₂, ∃ b : k, e_psl g.val.val =
         (transvection (one_ne_zero' (Fin 2)) b : PSL(2, k)) := by
       intro g
-      by_cases hg1 : (g.1.1 : PSL(2, k)) = 1
+      by_cases hg1 : (g.val.val : PSL(2, k)) = 1
       · refine ⟨0, ?_⟩; rw [hg1, map_one]; simp [transvection_coeff_zero]
-      · have hp₂ := hx₂ g.1 g.2 hg1
+      · have hp₂ := hx₂ g.val g.property hg1
         let w₁ : SL(2, k) := ⟨Matrix.of fun i j : Fin 2 ↦ match i, j with
           | 0, 0 => 0 | 0, 1 => 1 | 1, 0 => -1 | 1, 1 => 0, by rw [Matrix.det_fin_two]; norm_num⟩
         have hw₁_smul : (w₁ : PSL(2, k)) • (∞ : OnePoint k) = ((0 : k) : OnePoint k) := by
           rw [Matrix.ProjectiveSpecialLinearGroup.mk_smul_infty_eq_coe_iff]
           simp [w₁]
-        have hfix0 : (τ⁻¹ * g.1.1 * τ) • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
+        have hfix0 : (τ⁻¹ * g.val.val * τ) • ((0 : k) : OnePoint k) = ((0 : k) : OnePoint k) := by
           have hτ0' : τ • ((0 : k) : OnePoint k) = x₂ := hτ_0
           rw [mul_smul, mul_smul, hτ0', ← hp₂.2, hp₂.1.smul_parabolicFixedPoint, hp₂.2,
             ← hτ0', inv_smul_smul]
-        have hconj_inf : ((w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.1.1 * τ) * (w₁ : PSL(2, k))) •
+        have hconj_inf : ((w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.val.val * τ) * (w₁ : PSL(2, k))) •
             (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hw₁_smul, hfix0, ← hw₁_smul, inv_smul_smul]
         have hconj_par : Matrix.ProjectiveSpecialLinearGroup.IsParabolic
-            ((w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.1.1 * τ) * (w₁ : PSL(2, k))) :=
+            ((w₁ : PSL(2, k))⁻¹ * (τ⁻¹ * g.val.val * τ) * (w₁ : PSL(2, k))) :=
           (Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' (w₁ : PSL(2, k)) _).mpr
-            ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.1.1).mpr hp₂.1)
+            ((Matrix.ProjectiveSpecialLinearGroup.isParabolic_conj_iff' τ g.val.val).mpr hp₂.1)
         obtain ⟨c, _, hc⟩ :=
           (Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom
             hconj_inf).mp hconj_par
-        have hτg_eq : τ⁻¹ * g.1.1 * τ =
+        have hτg_eq : τ⁻¹ * g.val.val * τ =
             (transvection (one_ne_zero' (Fin 2)) (-c) : PSL(2, k)) := by
-          have h1 : τ⁻¹ * g.1.1 * τ =
+          have h1 : τ⁻¹ * g.val.val * τ =
               (w₁ : PSL(2, k)) * Matrix.ProjectiveSpecialLinearGroup.upperRightHom c *
                 (w₁ : PSL(2, k))⁻¹ := by rw [← hc]; group
           rw [h1, Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply,
@@ -925,10 +902,10 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
     choose bFun hbFun using hP₂_to_B
     let fB : P₂ → B := fun g ↦ ⟨bFun g, by
       change (transvection (one_ne_zero' (Fin 2)) (bFun g) : PSL(2, k)) ∈ Hbar₁
-      rw [← hbFun g, hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g.1.2⟩
+      rw [← hbFun g, hHbar₁_eq]; exact Subgroup.mem_map_of_mem _ g.val.property⟩
     have hfB_inj : Function.Injective fB := fun x y hxy ↦ by
       have hbeq : bFun x = bFun y := congrArg Subtype.val hxy
-      have h1 : e_psl x.1.1 = e_psl y.1.1 := by
+      have h1 : e_psl x.val.val = e_psl y.val.val := by
         rw [hbFun x, hbFun y, hbeq]
       exact Subtype.ext (Subtype.ext (e_psl.injective h1))
     rw [← hQ_card2]
@@ -979,10 +956,10 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
       · exact (hij rfl).elim
       · have hm : (transvection (zero_ne_one' (Fin 2)) (t : k) : PSL(2, k)) ∈ Hbar₁ := by
           rw [← Matrix.ProjectiveSpecialLinearGroup.upperRightHom_apply]
-          exact (hA_eq_k₀ t.1).mpr t.2
+          exact (hA_eq_k₀ t.val).mpr t.property
         exact htrans_mem hij hm
       · have hm : (transvection (one_ne_zero' (Fin 2)) (t : k) : PSL(2, k)) ∈ Hbar₁ :=
-          (hB_eq_k₀ t.1).mpr t.2
+          (hB_eq_k₀ t.val).mpr t.property
         exact htrans_mem hij hm
       · exact (hij rfl).elim
     | hmul g₁ g₂ ih₁ ih₂ => rw [map_mul]; exact H₁.mul_mem ih₁ ih₂
@@ -1021,12 +998,12 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
       have hcard_Hbar₁ : Nat.card Hbar₁ = (Q + 1) * d * Q := by
         rw [hHbar₁_eq, ← hHbar_card]
         exact (Nat.card_congr (Equiv.ofBijective
-          (fun x : H.map π ↦ (⟨e_psl x.1, Subgroup.mem_map_of_mem _ x.2⟩ :
+          (fun x : H.map π ↦ (⟨e_psl x.val, Subgroup.mem_map_of_mem _ x.property⟩ :
             (H.map π).map e_psl.toMonoidHom))
           ⟨fun _ _ h ↦ Subtype.ext (e_psl.injective (congrArg Subtype.val h)),
            fun ⟨_, x, hx, h⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext h⟩⟩)).symm
       rw [hcard_Hbar₁]
-      have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.1.pos
+      have hQ_ge : 1 ≤ Q := Nat.one_le_pow m p hp.out.pos
       have hQ2_ge : 1 ≤ Q ^ 2 := Nat.one_le_pow 2 Q hQ_ge
       have hQ1 : Q ^ 2 - 1 = (Q + 1) * (Q - 1) := by
         zify [hQ_ge, hQ2_ge]; ring
@@ -1052,7 +1029,7 @@ theorem exists_subfield_conj_of_parabolic_params {k : Type*} [Field k] [Finite k
   have hrel_le : K_SL.relIndex H₁ ≤ 2 := by
     have hmul := Subgroup.relIndex_mul_card (H := K_SL) (K := H₁)
     rw [inf_eq_left.mpr hK_SL_le, hK_card] at hmul
-    have hQ_ge2 : 2 ≤ Q := le_trans hp.1.two_le (Nat.le_self_pow hm_pos.ne' p)
+    have hQ_ge2 : 2 ≤ Q := le_trans hp.out.two_le (Nat.le_self_pow hm_pos.ne' p)
     have hQ2_pos : 0 < Q ^ 2 - 1 :=
       Nat.sub_pos_of_lt (Nat.one_lt_pow (by decide) (by omega))
     have hpos : 0 < Q * (Q ^ 2 - 1) := Nat.mul_pos (by omega) hQ2_pos

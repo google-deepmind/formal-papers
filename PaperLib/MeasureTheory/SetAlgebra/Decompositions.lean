@@ -50,6 +50,12 @@ the extremal decomposition quantities `‖φ‖_+` and `‖φ‖_-`:
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -490,10 +496,10 @@ theorem exists_isDiffDecompOn_of_finite [Finite α] (ℬ : Set (Set α)) {φ : S
       2 * c ≤ g A + g B - (g (A ∪ B) + g (A ∩ B)) := by
     intro A B hnAB hnBA
     have hne1 : (s (A \ B)).Nonempty := by
-      obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr (mt Set.sdiff_eq_empty.mp hnAB)
+      obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp (mt Set.sdiff_eq_empty.mp hnAB)
       exact ⟨w, by simpa [s] using hw⟩
     have hne2 : (s (B \ A)).Nonempty := by
-      obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr (mt Set.sdiff_eq_empty.mp hnBA)
+      obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp (mt Set.sdiff_eq_empty.mp hnBA)
       exact ⟨w, by simpa [s] using hw⟩
     have hs_sdiff1 : s (A \ B) = s A \ s B := by ext w; simp [s]
     have hs_sdiff2 : s (B \ A) = s B \ s A := by ext w; simp [s]

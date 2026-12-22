@@ -50,6 +50,12 @@ at poles and zeros:
 * `Nat.catalan_cast_eq_prod_Icc`, `Real.hasProd_catalan_mul_succ`, `Real.catalan_eq_tprod`,
   `Real.hasProd_catalan_mul_succ_two`, `Complex.hasProd_eulerBeta_inv_neg_half_half`:
   finite and infinite product formulas for Catalan numbers and concrete test evaluations.
+
+## References
+
+* Anders Karlsson, Massimiliano Pallich, *Volumes of spheres and special values of zeta
+  functions of $\mathbb{Z}$ and $\mathbb{Z}/n\mathbb{Z}$*, arXiv:2209.03590 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ theorem Gamma_one_sub_two_mul_div_Gamma_sq (s : ℂ) :
   rw [hadd, hmul, show (1 : ℂ) - (1 - 2 * s) = 2 * s by ring] at hdup
   have h4 : (4 : ℂ) ^ (-s) = ((2 : ℂ) ^ (2 * s))⁻¹ := by
     have h22 : (4 : ℂ) = ((2 * 2 : ℝ) : ℂ) := by norm_num
-    rw [h22, ofReal_mul, mul_cpow_ofReal_nonneg (by positivity) (by positivity),
+    rw [h22, ofReal_mul, ofReal_mul_cpow (by positivity),
       ofReal_ofNat, ← cpow_add _ _ two_ne_zero, show -s + -s = -(2 * s) by ring, cpow_neg]
   have hpi : (Real.pi : ℂ) ^ (-(1 / 2 : ℂ)) = (√Real.pi : ℂ)⁻¹ := by
     rw [cpow_neg, Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le]
@@ -835,7 +841,7 @@ theorem hasProd_Gamma_one_sub_two_mul_div_Gamma_sq_punctured {m : ℕ} (hm : 1 �
   · dsimp only [f, Function.comp_apply]
     symm
     rw [ite_eq_right_iff]
-    exact fun h ↦ absurd h (not_or.mpr k.2)
+    exact fun h ↦ absurd h (not_or.mpr k.property)
 
 /-! ### 3. Catalan Number Products -/
 

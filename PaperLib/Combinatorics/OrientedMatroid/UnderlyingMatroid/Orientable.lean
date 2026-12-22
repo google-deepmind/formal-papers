@@ -35,6 +35,11 @@ non-orientability of the Fano matroid $F_7$.
 - `Matroid.isOrientable_freeOn`, `Matroid.isOrientable_loopyOn`,
   `Matroid.isOrientable_unif_two_four`, `Matroid.not_isOrientable_fanoMatroid`,
   `Matroid.exists_isOrientable_and_not_isOrientable`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ theorem IsOrientable.deleteElem {α : Type*} {M : Matroid α} (hM : M.IsOrientab
     (M ＼ {a}).IsOrientable := by
   by_cases ha : a ∈ M.E
   · obtain ⟨_, n, χ, ⟨iso⟩⟩ := hM
-    let b : Fin n := (iso.toEquiv ⟨a, ha⟩).1
+    let b : Fin n := (iso.toEquiv ⟨a, ha⟩).val
     have himg : iso.image {a} = {b} := by
       ext y
       constructor
@@ -222,33 +227,34 @@ theorem IsRepresentableOver.isOrientable {α : Type*} {K : Type*} [Field K] [Lin
   let ψ : ↥S ≃ₗ[K] (Fin M.rank → K) :=
     b.repr.trans (Finsupp.linearEquivFunOnFinite K K (Fin M.rank))
   let A : Matrix (Fin M.rank) (Fin M.E.ncard) K :=
-    Matrix.of fun i j ↦ ψ ⟨v (eE.symm j).1, Submodule.subset_span ⟨_, (eE.symm j).2, rfl⟩⟩ i
+    Matrix.of fun i j ↦ ψ ⟨v (eE.symm j).val, Submodule.subset_span ⟨_,
+        (eE.symm j).property, rfl⟩⟩ i
   have hS_top : Submodule.span K (Set.range fun j : Fin M.E.ncard ↦
-      (⟨v (eE.symm j).1, Submodule.subset_span ⟨_, (eE.symm j).2, rfl⟩⟩ : ↥S)) = ⊤ := by
+      (⟨v (eE.symm j).val, Submodule.subset_span ⟨_, (eE.symm j).property, rfl⟩⟩ : ↥S)) = ⊤ := by
     apply Submodule.map_injective_of_injective S.subtype_injective
     rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype, ← Set.image_univ,
       ← Set.image_comp]
     congr 1; ext w
     simp only [Set.mem_image, Set.mem_univ, true_and, Function.comp_apply, Submodule.coe_subtype]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eE.symm j).1, (eE.symm j).2, hj⟩,
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(eE.symm j).val, (eE.symm j).property, hj⟩,
       fun ⟨a, ha, hae⟩ ↦ ⟨eE ⟨a, ha⟩, by simpa using hae⟩⟩
   have hArank : A.rank = M.rank := by
     have hmap : Submodule.map ψ.toLinearMap (Submodule.span K (Set.range fun j : Fin M.E.ncard ↦
-        (⟨v (eE.symm j).1, Submodule.subset_span ⟨_, (eE.symm j).2, rfl⟩⟩ : ↥S))) =
+        (⟨v (eE.symm j).val, Submodule.subset_span ⟨_, (eE.symm j).property, rfl⟩⟩ : ↥S))) =
         Submodule.span K (Set.range A.col) := by
       rw [LinearMap.map_span, ← Set.range_comp]
       congr 1
-    rw [Matrix.rank_eq_finrank_span_cols, ← hmap, hS_top, Submodule.map_top, LinearEquiv.range,
+    rw [← Matrix.finrank_span_range_col, ← hmap, hS_top, Submodule.map_top, LinearEquiv.range,
       finrank_top, Module.finrank_fin_fun]
   let χ : Chirotope (Fin M.E.ncard) M.rank := vectorChirotope A hArank
   refine ⟨inferInstance, M.E.ncard, χ, ⟨?_⟩⟩
   let φ : M.E ≃ χ.toMatroid.E :=
     { toFun := fun x ↦ ⟨eE x, Set.mem_univ _⟩
-      invFun := fun y ↦ eE.symm y.1
+      invFun := fun y ↦ eE.symm y.val
       left_inv := fun x ↦ eE.symm_apply_apply x
-      right_inv := fun y ↦ Subtype.ext (eE.apply_symm_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (eE.apply_symm_apply y.val) }
   refine Iso.ofForallIndep φ fun I ↦ ?_
-  have hIE : ((↑) '' I : Set α) ⊆ M.E := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hIE : ((↑) '' I : Set α) ⊆ M.E := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hv_indep : ∀ J : Set α, M.Indep J ↔ (vectorMatroid K v M.E).Indep J := fun J ↦
     iff_of_eq (congr_arg (fun N : Matroid α ↦ N.Indep J) hv)
   rw [hv_indep, vectorMatroid_indep_iff, and_iff_right hIE, Chirotope.toMatroid_indep_iff]
@@ -268,23 +274,24 @@ theorem IsRepresentableOver.isOrientable {α : Type*} {K : Type*} [Field K] [Lin
     let _ : Fintype B := hB_fin.fintype
     have hB_fcard : Fintype.card B = M.rank := by rw [Set.fintypeCard_eq_ncard, hB_card]
     let g : Fin M.rank ≃ B := (Fintype.equivFinOfCardEq hB_fcard).symm
-    let f : Fin M.rank → Fin M.E.ncard := fun j ↦ eE ⟨(g j).1, hB.subset_ground (g j).2⟩
+    let f : Fin M.rank → Fin M.E.ncard := fun j ↦ eE ⟨(g j).val, hB.subset_ground (g j).property⟩
     have hf_sub : eE '' I ⊆ Set.range f := by
       rintro _ ⟨x, hxI, rfl⟩
-      have hxB : x.1 ∈ B := hIB ⟨x, hxI, rfl⟩
-      refine ⟨g.symm ⟨x.1, hxB⟩, ?_⟩
+      have hxB : x.val ∈ B := hIB ⟨x, hxI, rfl⟩
+      refine ⟨g.symm ⟨x.val, hxB⟩, ?_⟩
       simp [f, g]
     refine ⟨f, hf_sub, ?_⟩
     dsimp only [χ]
     rw [vectorChirotope_apply A hArank f, sign_ne_zero]
-    have hB_li : LinearIndependent K (fun b : B ↦ v b.1) := ((hv_indep B).mp hB.indep).2
-    have hli_vg : LinearIndependent K (fun j : Fin M.rank ↦ v (g j).1) := hB_li.comp g g.injective
+    have hB_li : LinearIndependent K (fun b : B ↦ v b.val) := ((hv_indep B).mp hB.indep).2
+    have hli_vg : LinearIndependent K (fun j : Fin M.rank ↦ v (g j).val) := hB_li.comp g g.injective
     have hli_S : LinearIndependent K (fun j : Fin M.rank ↦
-        (⟨v (g j).1, Submodule.subset_span ⟨_, hB.subset_ground (g j).2, rfl⟩⟩ : ↥S)) :=
+        (⟨v (g j).val, Submodule.subset_span ⟨_, hB.subset_ground (g j).property, rfl⟩⟩ : ↥S)) :=
       (LinearMap.linearIndependent_iff S.subtype S.ker_subtype).mp hli_vg
     have hcol_li : LinearIndependent K (A.submatrix id f).col := by
       have hcol_eq : (A.submatrix id f).col =
-          fun j ↦ ψ ⟨v (g j).1, Submodule.subset_span ⟨_, hB.subset_ground (g j).2, rfl⟩⟩ := by
+          fun j ↦ ψ ⟨v (g j).val, Submodule.subset_span ⟨_, hB.subset_ground
+              (g j).property, rfl⟩⟩ := by
         ext j i; simp [A, f, Matrix.col]
       rw [hcol_eq]
       exact (LinearMap.linearIndependent_iff ψ.toLinearMap (LinearEquiv.ker ψ)).mpr hli_S
@@ -301,26 +308,27 @@ theorem IsRepresentableOver.isOrientable {α : Type*} {K : Type*} [Field K] [Lin
     rw [vectorChirotope_apply A hArank f, sign_ne_zero] at hf
     have hcol_li : LinearIndependent K (A.submatrix id f).col :=
       Matrix.linearIndependent_cols_of_det_ne_zero hf
-    have hli_f : LinearIndependent K (fun j : Fin M.rank ↦ v (eE.symm (f j)).1) := by
+    have hli_f : LinearIndependent K (fun j : Fin M.rank ↦ v (eE.symm (f j)).val) := by
       have hcol_eq : (A.submatrix id f).col =
-          fun j ↦ ψ ⟨v (eE.symm (f j)).1, Submodule.subset_span ⟨_, (eE.symm (f j)).2, rfl⟩⟩ := by
+          fun j ↦ ψ ⟨v (eE.symm (f j)).val, Submodule.subset_span ⟨_, (eE.symm
+              (f j)).property, rfl⟩⟩ := by
         ext j i; rfl
       rw [hcol_eq] at hcol_li
       have hli_S := (LinearMap.linearIndependent_iff ψ.toLinearMap (LinearEquiv.ker ψ)).mp hcol_li
       exact (LinearMap.linearIndependent_iff S.subtype S.ker_subtype).mpr hli_S
-    have hI_sub : ∀ x ∈ ((↑) '' I : Set α), ∃ j : Fin M.rank, x = (eE.symm (f j)).1 := by
+    have hI_sub : ∀ x ∈ ((↑) '' I : Set α), ∃ j : Fin M.rank, x = (eE.symm (f j)).val := by
       rintro _ ⟨x, hxI, rfl⟩
       obtain ⟨j, hj⟩ := hIf ⟨x, hxI, rfl⟩
       exact ⟨j, by rw [hj, eE.symm_apply_apply]⟩
     choose idx hidx using hI_sub
-    let idx' : ((↑) '' I : Set α) → Fin M.rank := fun x ↦ idx x.1 x.2
+    let idx' : ((↑) '' I : Set α) → Fin M.rank := fun x ↦ idx x.val x.property
     have hidx'_inj : Function.Injective idx' := fun a b hab ↦ by
       dsimp only [idx'] at hab
       apply Subtype.ext
-      rw [hidx a.1 a.2, hidx b.1 b.2, hab]
-    have hcomp : (fun x : ((↑) '' I : Set α) ↦ v x.1) =
-        (fun j : Fin M.rank ↦ v (eE.symm (f j)).1) ∘ idx' :=
-      funext fun a ↦ by dsimp only [Function.comp_apply, idx']; rw [← hidx a.1 a.2]
+      rw [hidx a.val a.property, hidx b.val b.property, hab]
+    have hcomp : (fun x : ((↑) '' I : Set α) ↦ v x.val) =
+        (fun j : Fin M.rank ↦ v (eE.symm (f j)).val) ∘ idx' :=
+      funext fun a ↦ by dsimp only [Function.comp_apply, idx']; rw [← hidx a.val a.property]
     rw [hcomp]
     exact hli_f.comp idx' hidx'_inj
 
@@ -378,7 +386,7 @@ private lemma fano_base_ne_zero (χ : Chirotope (Fin 7) 3)
     rw [fanoMatroid_eq_vectorMatroid, vectorMatroid_indep_iff]
     refine ⟨Set.subset_univ _, ?_⟩
     let e := Equiv.ofInjective ![a, b, c] hinj
-    have hcomp : (fun x : Set.range ![a, b, c] ↦ fanoVec x.1) =
+    have hcomp : (fun x : Set.range ![a, b, c] ↦ fanoVec x.val) =
         (fun j : Fin 3 ↦ fanoVec (![a, b, c] j)) ∘ e.symm :=
       funext fun x ↦ by simp [e, Equiv.apply_ofInjective_symm]
     rw [hcomp]
@@ -436,8 +444,8 @@ private lemma signType_mul_self_of_ne_zero' {x : SignType} (hx : x ≠ 0) : x * 
 theorem not_isOrientable_fanoMatroid : ¬ fanoMatroid.IsOrientable := by
   rintro ⟨_, n, χ, ⟨iso⟩⟩
   let φ : Fin 7 ≃ Fin n :=
-    { toFun := fun i ↦ (iso.toEquiv ⟨i, Set.mem_univ i⟩).1
-      invFun := fun j ↦ (iso.toEquiv.symm ⟨j, Set.mem_univ j⟩).1
+    { toFun := fun i ↦ (iso.toEquiv ⟨i, Set.mem_univ i⟩).val
+      invFun := fun j ↦ (iso.toEquiv.symm ⟨j, Set.mem_univ j⟩).val
       left_inv := fun i ↦ congr_arg Subtype.val (iso.toEquiv.left_inv ⟨i, Set.mem_univ i⟩)
       right_inv := fun j ↦ congr_arg Subtype.val (iso.toEquiv.right_inv ⟨j, Set.mem_univ j⟩) }
   let χ' : Chirotope (Fin 7) 3 := (χ.mapEquiv φ.symm).castRank fanoMatroid_rank

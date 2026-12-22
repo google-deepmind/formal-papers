@@ -35,6 +35,12 @@ as negative witnesses (`Set.univ` and `∅`).
 * `TauCeti.PDE.not_isC11Domain_univ`, `TauCeti.PDE.not_isC2AlphaDomain_univ`,
   `TauCeti.PDE.not_isC11Domain_empty`, `TauCeti.PDE.not_isC2AlphaDomain_empty`: negative
   witnesses for unbounded and empty sets.
+
+## References
+
+* Maciej Tadej, Ricardo Martinez-Garcia, Michael Hecht, *Extinction and persistence criteria in
+  non-local Klausmeier model of vegetation dynamics on flat landscapes*, arXiv:2601.06681 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

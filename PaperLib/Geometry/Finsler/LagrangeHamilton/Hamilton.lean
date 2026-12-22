@@ -67,6 +67,8 @@ conservation, closed-form connection and torsion identities, and gradient and pl
 - C. Udrişte, *Geometric Dynamics*, Springer Netherlands, 2000, DOI: `10.1007/978-94-011-4187-1`.
 - V. I. Arnold, *Mathematical Methods of Classical Mechanics*, Springer New York, 1989,
   DOI: `10.1007/978-1-4757-2063-1`.
+* Ana-Maria Boldeanu, Mircea Neagu, *Lagrange-Hamilton geometry applied to a Lotka-Volterra
+  dynamical system*, arXiv:2510.09843 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

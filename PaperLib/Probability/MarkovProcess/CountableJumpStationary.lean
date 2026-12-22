@@ -27,6 +27,11 @@ invariant probability measure.
 * `ProbabilityTheory.MarkJumpProcess.eq_stationaryMeasureOfEmbedded_of_invariant`,
   `ProbabilityTheory.MarkJumpProcess.existsUnique_invariant_of_embedded_pow_singleton_ge`:
   uniqueness and existence of the continuous-time invariant probability measure.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,31 +534,31 @@ theorem isDoeblinMinorized_transitionKernel_of_embedded_pow [MeasurableSpace S]
   have hF_pre : IsPrefixMeasurableSet K F := by
     refine isPrefixMeasurableSet_iff.mpr
       ⟨{p : Fin K → ι → ℝ | M.stateAtStep x (extP p) K = l₀ ∧
-          ∀ m : Fin K, M.holdAtStep x (extP p) m.1 ≤ t / K}, ?_, ?_⟩
+          ∀ m : Fin K, M.holdAtStep x (extP p) m.val ≤ t / K}, ?_, ?_⟩
     · rw [show {p : Fin K → ι → ℝ | M.stateAtStep x (extP p) K = l₀ ∧
-            ∀ m : Fin K, M.holdAtStep x (extP p) m.1 ≤ t / K} =
+            ∀ m : Fin K, M.holdAtStep x (extP p) m.val ≤ t / K} =
           ((fun p : Fin K → ι → ℝ ↦ M.stateAtStep x (extP p) K) ⁻¹' {l₀}) ∩
-            ⋂ m : Fin K, (fun p : Fin K → ι → ℝ ↦ M.holdAtStep x (extP p) m.1) ⁻¹'
+            ⋂ m : Fin K, (fun p : Fin K → ι → ℝ ↦ M.holdAtStep x (extP p) m.val) ⁻¹'
               Set.Iic (t / K) by ext p; simp]
       refine ((measurableSet_singleton l₀).preimage
           ((M.measurable_stateAtStep x K).comp hext_meas)).inter ?_
       exact MeasurableSet.iInter fun m : Fin K ↦
-        measurableSet_Iic.preimage ((M.measurable_holdAtStep x m.1).comp hext_meas)
+        measurableSet_Iic.preimage ((M.measurable_holdAtStep x m.val).comp hext_meas)
     · ext ω
       have hst_eq : M.stateAtStep x (extP fun j : Fin K ↦ ω j) K = M.stateAtStep x ω K := by
         obtain ⟨g, hg⟩ := dependsOnPrefix_iff.mp (M.dependsOnPrefix_stateAtStep x K)
-        rw [hg, hg]; congr 1; ext j k; simp [extP, j.2]
+        rw [hg, hg]; congr 1; ext j k; simp [extP, j.isLt]
       have hhold_eq : ∀ m : Fin K,
-          M.holdAtStep x (extP fun j : Fin K ↦ ω j) m.1 = M.holdAtStep x ω m.1 := fun m ↦ by
-        obtain ⟨g1, hg1⟩ := dependsOnPrefix_iff.mp (M.dependsOnPrefix_jumpTime x (m.1 + 1))
-        obtain ⟨g0, hg0⟩ := dependsOnPrefix_iff.mp (M.dependsOnPrefix_jumpTime x m.1)
+          M.holdAtStep x (extP fun j : Fin K ↦ ω j) m.val = M.holdAtStep x ω m.val := fun m ↦ by
+        obtain ⟨g1, hg1⟩ := dependsOnPrefix_iff.mp (M.dependsOnPrefix_jumpTime x (m.val + 1))
+        obtain ⟨g0, hg0⟩ := dependsOnPrefix_iff.mp (M.dependsOnPrefix_jumpTime x m.val)
         have hsub1 : ∀ ω',
-            M.holdAtStep x ω' m.1 = M.jumpTime x ω' (m.1 + 1) - M.jumpTime x ω' m.1 :=
+            M.holdAtStep x ω' m.val = M.jumpTime x ω' (m.val + 1) - M.jumpTime x ω' m.val :=
           fun ω' ↦ by simp [jumpTime_succ]
         rw [hsub1, hsub1, hg1, hg1, hg0, hg0]
         congr 2
-        · ext j k; simp [extP, j.2.trans_le m.2]
-        · ext j k; simp [extP, j.2.trans m.2]
+        · ext j k; simp [extP, j.isLt.trans_le m.isLt]
+        · ext j k; simp [extP, j.isLt.trans m.isLt]
       simp only [F, Set.mem_ofPred_eq, Set.mem_preimage, hst_eq]
       exact and_congr_right fun _ ↦ ⟨fun h ⟨m, hm⟩ ↦ hhold_eq ⟨m, hm⟩ ▸ h m hm,
         fun h m hm ↦ (hhold_eq ⟨m, hm⟩).symm ▸ h ⟨m, hm⟩⟩

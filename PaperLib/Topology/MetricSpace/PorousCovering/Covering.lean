@@ -56,6 +56,8 @@ all proved under standard Lean axioms.
   `doi:10.1093/oso/9780198501664.001.0001`.
 - J. Luukkainen, "Assouad dimension: antifractal metrization, porous sets, and homogeneous
   measures", *J. Korean Math. Soc.* (1998).
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -483,7 +485,7 @@ theorem IsVolumePorous.card_gridCube_neighbor_ball_le {d : ℕ} [NeZero d]
   let C : ℝ := 3 ^ d * C₀ * (1 + Real.sqrt d) ^ lam
   refine ⟨lam, C, hlam0, hlamd, by positivity, fun j t M hM S hS ↦ ?_⟩
   -- Step 1: Map each `b ∈ S` to a neighbor `a` meeting `K` and enlarge the ball radius factor.
-  let A : Finset (Fin d → ℤ) := S.attach.image fun b ↦ (hS b.1 b.2).1.choose
+  let A : Finset (Fin d → ℤ) := S.attach.image fun b ↦ (hS b.val b.property).1.choose
   have hS_sub : S ⊆ A.biUnion gridCubeNeighbors := fun b hb ↦ by
     have hEx := (hS b hb).1
     exact Finset.mem_biUnion.mpr ⟨hEx.choose,

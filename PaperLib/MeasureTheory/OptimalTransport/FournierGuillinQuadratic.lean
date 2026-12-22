@@ -33,6 +33,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `MeasureTheory.tendsto_integral_wassersteinEDist_two_sq_empirical_zero`.
 - **Sharpness at $q = 5 / 2$**:
   `MeasureTheory.exists_not_fournierGuillin_twoDim_sqrtN_log_of_moment_five_halves`.
+
+## References
+
+* Wataru Nozawa, *Mean-Field Analysis and Optimal Control of a Dynamic Rating and Matchmaking
+  System*, arXiv:2512.22038 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,7 +316,7 @@ private lemma transportCost_edist_sq_of_equal_mass_le {α β : Measure R2}
             lintegral_map (measurable_eNorm.pow_const _) measurable_snd]
 
 private def dyadicParentTwo {ℓ : ℕ} (F : Fin 2 → Fin (2 ^ (ℓ + 1))) : Fin 2 → Fin (2 ^ ℓ) :=
-  fun i ↦ ⟨(F i).1 / 2, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (F i).2)⟩
+  fun i ↦ ⟨(F i).val / 2, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (F i).isLt)⟩
 
 private lemma cell_subset_parent (k ℓ : ℕ) (F : Fin 2 → Fin (2 ^ (ℓ + 1))) :
     cell k (ℓ + 1) F ⊆ cell k ℓ (dyadicParentTwo F) := by
@@ -320,10 +325,10 @@ private lemma cell_subset_parent (k ℓ : ℕ) (F : Fin 2 → Fin (2 ^ (ℓ + 1)
   have hw : 0 < fournierGuillinWidth k (ℓ + 1) := by rw [fournierGuillinWidth_def]; positivity
   have hw2 : fournierGuillinWidth k ℓ = 2 * fournierGuillinWidth k (ℓ + 1) := by
     rw [fournierGuillinWidth_def, fournierGuillinWidth_def, pow_succ]; ring
-  have h1 : (2 : ℝ) * (((F i).1 / 2 : ℕ) : ℝ) ≤ ((F i).1 : ℝ) := by
-    exact_mod_cast Nat.mul_div_le (F i).1 2
-  have h2 : ((F i).1 : ℝ) + 1 ≤ (2 : ℝ) * ((((F i).1 / 2 : ℕ) : ℝ) + 1) := by
-    exact_mod_cast (by omega : (F i).1 + 1 ≤ 2 * ((F i).1 / 2 + 1))
+  have h1 : (2 : ℝ) * (((F i).val / 2 : ℕ) : ℝ) ≤ ((F i).val : ℝ) := by
+    exact_mod_cast Nat.mul_div_le (F i).val 2
+  have h2 : ((F i).val : ℝ) + 1 ≤ (2 : ℝ) * ((((F i).val / 2 : ℕ) : ℝ) + 1) := by
+    exact_mod_cast (by omega : (F i).val + 1 ≤ 2 * ((F i).val / 2 + 1))
   dsimp only [dyadicParentTwo, Set.mem_Ioc] at hxi ⊢
   rw [hw2]; exact ⟨by nlinarith [hxi.1], by nlinarith [hxi.2]⟩
 
@@ -332,7 +337,7 @@ private lemma isMultiscalePartition_cube (k L : ℕ) :
       (fun ℓ F ↦ Subtype.val ⁻¹' cell k ℓ F)
       (fun ℓ ↦ Real.sqrt 2 * fournierGuillinWidth k ℓ) where
   measurable_cell := fun ℓ _ F ↦
-    (measurableSet_fournierGuillinCell 2 k ℓ F).preimage measurable_subtype_coe
+    (measurableSet_fournierGuillinCell 2 k ℓ F).preimage measurable_subtypeVal
   pairwise_disjoint := fun ℓ _ F G hFG ↦
     (pairwise_disjoint_fournierGuillinCell 2 k ℓ hFG).preimage Subtype.val
   iUnion_eq_univ := fun ℓ _ ↦ by
@@ -340,19 +345,19 @@ private lemma isMultiscalePartition_cube (k L : ℕ) :
     have hx' : x ∈ ⋃ F : Fin 2 → Fin (2 ^ ℓ), cell k ℓ F := by rwa [iUnion_fournierGuillinCell]
     simpa only [mem_iUnion] using hx'
   level_zero_unique := ⟨⟨⟨fun _ ↦ ⟨0, by norm_num⟩⟩, fun f ↦ funext fun i ↦
-    Fin.ext (by have := (f i).2; simp at this; omega)⟩⟩
+    Fin.ext (by have := (f i).isLt; simp at this; omega)⟩⟩
   r_nonneg := fun ℓ _ ↦ by rw [fournierGuillinWidth_def]; positivity
   diam_le := fun ℓ _ F ↦ by
     refine Metric.ediam_le_of_forall_dist_le fun x hx y hy ↦ ?_
-    change dist x.1 y.1 ≤ Real.sqrt 2 * fournierGuillinWidth k ℓ
-    have hx' : x.1 ∈ fournierGuillinCell 2 k ℓ F := hx
-    have hy' : y.1 ∈ fournierGuillinCell 2 k ℓ F := hy
+    change dist x.val y.val ≤ Real.sqrt 2 * fournierGuillinWidth k ℓ
+    have hx' : x.val ∈ fournierGuillinCell 2 k ℓ F := hx
+    have hy' : y.val ∈ fournierGuillinCell 2 k ℓ F := hy
     rw [fournierGuillinCell_def] at hx' hy'
-    have hcoord : ∀ i : Fin 2, |x.1 i - y.1 i| ≤ fournierGuillinWidth k ℓ := fun i ↦ by
+    have hcoord : ∀ i : Fin 2, |x.val i - y.val i| ≤ fournierGuillinWidth k ℓ := fun i ↦ by
       have hxi := hx' i; have hyi := hy' i
       rw [fournierGuillinIoc_def, Set.mem_Ioc] at hxi hyi; rw [abs_le]; constructor <;> linarith
     have hw0 : 0 ≤ fournierGuillinWidth k ℓ := by rw [fournierGuillinWidth_def]; positivity
-    have hsq : dist x.1 y.1 ^ 2 ≤ (Real.sqrt 2 * fournierGuillinWidth k ℓ) ^ 2 := by
+    have hsq : dist x.val y.val ^ 2 ≤ (Real.sqrt 2 * fournierGuillinWidth k ℓ) ^ 2 := by
       rw [dist_eq_norm, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, mul_pow,
         Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), two_mul]
       simpa only [PiLp.sub_apply, Real.norm_eq_abs] using add_le_add
@@ -371,7 +376,7 @@ private lemma transportCost_edist_sq_le_comap_cube {k : ℕ} {α β : Measure R2
     TauCeti.transportCost (fun z : R2 × R2 ↦ edist z.1 z.2 ^ (2 : ℝ)) α β ≤
       TauCeti.transportCost (fun z : ↥(cube k) × ↥(cube k) ↦ edist z.1 z.2 ^ (2 : ℝ))
         (Measure.comap Subtype.val α) (Measure.comap Subtype.val β) := by
-  have hemb := MeasurableEmbedding.subtype_coe (measurableSet_fournierGuillinCube 2 k)
+  have hemb := MeasurableEmbedding.subtypeVal (measurableSet_fournierGuillinCube 2 k)
   have hmap : ∀ {γ : Measure R2}, γ (cube k)ᶜ = 0 →
       (Measure.comap Subtype.val γ).map Subtype.val = γ := fun {γ} hγ ↦ by
     ext s hs
@@ -494,7 +499,7 @@ private lemma transportCost_edist_sq_matched_shell_le (μ ν : Measure R2)
   have hβC : β (cube k)ᶜ = 0 := measure_cube_compl_eq_zero_of_le_restrict (matchedMeasure_le νk μk)
   set α' : Measure ↥(cube k) := Measure.comap Subtype.val α
   set β' : Measure ↥(cube k) := Measure.comap Subtype.val β
-  have hemb := MeasurableEmbedding.subtype_coe (measurableSet_fournierGuillinCube 2 k)
+  have hemb := MeasurableEmbedding.subtypeVal (measurableSet_fournierGuillinCube 2 k)
   have hcomap_cell : ∀ (γ : Measure R2) (ℓ : ℕ) (F : Fin 2 → Fin (2 ^ ℓ)),
       Measure.comap Subtype.val γ (Subtype.val ⁻¹' cell k ℓ F) = γ (cell k ℓ F) := fun γ ℓ F ↦ by
     rw [Measure.comap_apply Subtype.val Subtype.val_injective hemb.measurableSet_image' _

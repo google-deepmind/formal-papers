@@ -40,6 +40,11 @@ generators `[I_m | K]`, orthogonal-complement check partners `[-Kᵀ | I_r]`, od
   `OrthogonalArray.isTIndependent_three_of_odd_weight`,
   `OrthogonalArray.isStrengthOA_three_evenWeight`,
   `OrthogonalArray.isStrengthOA_three_oddWeight`, `existsOA_two_pow_pred_three_iff`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ theorem isTIndependent_one_iff {R M C : Type*} [Ring R] [Nontrivial R]
     exact (h e).ne_zero 0
   · rw [linearIndependent_iff]; intro l hl; rw [Finsupp.linearCombination_unique] at hl
     have hl0 : l 0 = 0 := (eq_zero_or_eq_zero_of_smul_eq_zero hl).resolve_right (hv (e 0))
-    exact Finsupp.ext fun j ↦ by rw [Subsingleton.elim j 0, hl0, Finsupp.zero_apply]
+    exact Finsupp.ext fun j ↦ by rw [Subsingleton.elim j 0, hl0, zero_apply]
 
 /-- Over a division ring `F`, `2`-independence on finite `C` holds iff `2 ≤ |C|`, all vectors are
 nonzero, and no two distinct indices are scalar multiples of one another. -/
@@ -337,7 +342,7 @@ theorem isStrengthOA_rowspaceEval_iff_isTIndependent_col
       exact ⟨x, funext fun j ↦ by simpa [Matrix.vecMul, dotProduct] using hx.symm ▸ rfl⟩
     have hrk : (G.submatrix id e).rank = Fintype.card (Fin t) :=
       (Matrix.vecMul_surjective_iff_rank_eq_card (M := G.submatrix id e)).mp hsurj
-    rw [Matrix.rank_eq_finrank_span_cols] at hrk
+    rw [← finrank_span_range_col] at hrk
     have hcol_eq : (G.submatrix id e).col = G.col ∘ e := rfl
     rw [hcol_eq] at hrk
     exact linearIndependent_iff_card_eq_finrank_span.mpr hrk.symm
@@ -367,10 +372,10 @@ theorem isStrengthOA_rowspaceEval_iff_isTIndependent_col
     rw [hconst w, mul_comm, hsum]
 
 /-- Over a field `F`, `LinearIndependent F G.row` holds iff `G.rank = Fintype.card I`. -/
-theorem linearIndependent_row_iff_rank_eq_card [Fintype I] [Fintype C] (G : Matrix I C F) :
+theorem linearIndependent_row_iff_rank_eq_card [Fintype I] [Finite C] (G : Matrix I C F) :
     LinearIndependent F G.row ↔ G.rank = Fintype.card I := by
   refine ⟨LinearIndependent.rank_matrix, fun hrk ↦ ?_⟩
-  rw [G.rank_eq_finrank_span_row] at hrk
+  rw [← G.finrank_span_range_row] at hrk
   exact linearIndependent_iff_card_eq_finrank_span.mpr hrk.symm
 
 /-- Linear equivalence `(I → R) ≃ₗ[R] LinearMap.range G.vecMulLinear` when `G.row` is linearly
@@ -399,7 +404,7 @@ theorem card_range_vecMulLinear_of_linearIndependent_row [Fintype F] [Fintype I]
 theorem isStrengthOA_range_vecMulLinear_iff [Fintype F] [Fintype I] [Fintype C]
     {t : ℕ} {G : Matrix I C F} [Fintype (LinearMap.range G.vecMulLinear)]
     (hG : LinearIndependent F G.row) :
-    IsStrengthOA t (fun (u : LinearMap.range G.vecMulLinear) (c : C) ↦ u.1 c) ↔
+    IsStrengthOA t (fun (u : LinearMap.range G.vecMulLinear) (c : C) ↦ u.val c) ↔
       IsTIndependent F t G.col := by
   classical
   rw [← isStrengthOA_comp_row_equiv_iff (G.rowspaceEquiv hG).toEquiv]
@@ -516,19 +521,19 @@ theorem exists_isTIndependent_two_extension_of_ne_zero {F : Type*} [Field F] [Fi
   let g : Fin (k - d) ↪ {p : P // p ∉ s} :=
     (Fin.castLEEmb hrem).trans (Fintype.equivFin {p : P // p ∉ s}).symm.toEmbedding
   let W : Fin k → Fin M → F := fun j ↦
-    if hj : j.val < d then D ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).1.rep
+    if hj : j.val < d then D ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).val.rep
   have hW_ext : ∀ i : Fin d, W (Fin.castLE hd i) = D i := fun i ↦ by simp [W, i.isLt]
   have hW0 : ∀ j : Fin k, W j ≠ 0 := fun j ↦ by
     by_cases hj : j.val < d <;> simp [W, hj, hD0, Projectivization.rep_ne_zero]
   have hmk_W : ∀ j : Fin k, Projectivization.mk F (W j) (hW0 j) =
-      if hj : j.val < d then f ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).1 := fun j ↦ by
+      if hj : j.val < d then f ⟨j.val, hj⟩ else (g ⟨j.val - d, by omega⟩).val := fun j ↦ by
     by_cases hj : j.val < d
     · simp only [hj, ↓reduceDIte]
       exact (Projectivization.mk_eq_mk_iff' F _ _ _ _).mpr ⟨1, by simp [W, hj]⟩
     · simp only [hj, ↓reduceDIte]
-      have hrep : W j = (g ⟨j.val - d, by omega⟩).1.rep := by simp [W, hj]
+      have hrep : W j = (g ⟨j.val - d, by omega⟩).val.rep := by simp [W, hj]
       refine ((Projectivization.mk_eq_mk_iff' F _ _ _
-        (g ⟨j.val - d, by omega⟩).1.rep_ne_zero).mpr ⟨1, by simp [hrep]⟩).trans ?_
+        (g ⟨j.val - d, by omega⟩).val.rep_ne_zero).mpr ⟨1, by simp [hrep]⟩).trans ?_
       exact Projectivization.mk_rep _
   refine ⟨W, hW_ext, isTIndependent_two_iff.mpr ⟨by simpa using hk2, hW0,
     fun j₁ j₂ hne ⟨a, ha⟩ ↦ ?_⟩⟩
@@ -540,10 +545,10 @@ theorem exists_isTIndependent_two_extension_of_ne_zero {F : Type*} [Field F] [Fi
     exact hne (Fin.ext hmk_eq.symm)
   · simp only [hj₂, hj₁, ↓reduceDIte] at hmk_eq
     have hmem : f ⟨j₂.val, hj₂⟩ ∈ s := Finset.mem_map.mpr ⟨⟨j₂.val, hj₂⟩, Finset.mem_univ _, rfl⟩
-    exact (g ⟨j₁.val - d, by omega⟩).2 (hmk_eq ▸ hmem)
+    exact (g ⟨j₁.val - d, by omega⟩).property (hmk_eq ▸ hmem)
   · simp only [hj₂, hj₁, ↓reduceDIte] at hmk_eq
     have hmem : f ⟨j₁.val, hj₁⟩ ∈ s := Finset.mem_map.mpr ⟨⟨j₁.val, hj₁⟩, Finset.mem_univ _, rfl⟩
-    exact (g ⟨j₂.val - d, by omega⟩).2 (hmk_eq.symm ▸ hmem)
+    exact (g ⟨j₂.val - d, by omega⟩).property (hmk_eq.symm ▸ hmem)
   · simp only [hj₂, hj₁, ↓reduceDIte, Subtype.val_inj, EmbeddingLike.apply_eq_iff_eq,
       Fin.mk.injEq] at hmk_eq
     exact hne (Fin.ext (by omega))
@@ -875,7 +880,7 @@ private def evenWeightEquivSucc (m : ℕ) :
     (Fin m → ZMod 2) ≃ {x : Fin (m + 1) → ZMod 2 // ∑ j : Fin (m + 1), x j = 0} where
   toFun y := ⟨Fin.snoc y (∑ i : Fin m, y i), by
     rw [Fin.sum_univ_castSucc]; simp [ZModModule.add_self]⟩
-  invFun x := Fin.init x.1
+  invFun x := Fin.init x.val
   left_inv y := by ext i; simp [Fin.init]
   right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| by
     have hlast : x (Fin.last m) = ∑ i : Fin m, x i.castSucc := by
@@ -914,13 +919,13 @@ theorem card_oddWeight_eq {n : ℕ} (hn : 1 ≤ n) :
 /-- For `4 ≤ n`, `{x : Fin n → ZMod 2 // ∑ j, x j = 0}` forms an `OA(2^(n-1), n, 2, 3)`. -/
 theorem isStrengthOA_three_evenWeight {n : ℕ} (hn : 4 ≤ n) :
     IsStrengthOA 3 (fun (x : {x : Fin n → ZMod 2 // ∑ j : Fin n, x j = 0}) (j : Fin n) ↦
-      x.1 j) := by
+      x.val j) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have hm : 3 ≤ m := by omega
   let G : Matrix (Fin m) (Fin (m + 1)) (ZMod 2) :=
     Matrix.of fun i ↦ Fin.lastCases 1 (fun k ↦ if i = k then 1 else 0)
   have hrow_eq : (fun (y : Fin m → ZMod 2) (j : Fin (m + 1)) ↦
-      (evenWeightEquivSucc m y).1 j) = G.rowspaceEval := by
+      (evenWeightEquivSucc m y).val j) = G.rowspaceEval := by
     ext y j; rcases j.eq_castSucc_or_eq_last with ⟨k, rfl⟩ | rfl <;>
       simp [evenWeightEquivSucc, G, Matrix.rowspaceEval, Matrix.vecMul, dotProduct]
   rw [← isStrengthOA_comp_row_equiv_iff (evenWeightEquivSucc m), hrow_eq,
@@ -968,11 +973,11 @@ theorem isStrengthOA_three_evenWeight {n : ℕ} (hn : 4 ≤ n) :
 /-- For `4 ≤ n`, `{x : Fin n → ZMod 2 // ∑ j, x j = 1}` forms an `OA(2^(n-1), n, 2, 3)`. -/
 theorem isStrengthOA_three_oddWeight {n : ℕ} (hn : 4 ≤ n) :
     IsStrengthOA 3 (fun (y : {x : Fin n → ZMod 2 // ∑ j : Fin n, x j = 1}) (j : Fin n) ↦
-      y.1 j) := by
+      y.val j) := by
   have hn1 : 1 ≤ n := by omega
   let v₀ : Fin n → ZMod 2 := Pi.single ⟨0, hn1⟩ 1
   have htr : (fun (x : {x : Fin n → ZMod 2 // ∑ j : Fin n, x j = 0}) (j : Fin n) ↦
-      (evenToOddWeightEquiv hn1 x).1 j) = fun x j ↦ x.1 j + v₀ j := rfl
+      (evenToOddWeightEquiv hn1 x).val j) = fun x j ↦ x.val j + v₀ j := rfl
   rw [← isStrengthOA_comp_row_equiv_iff (evenToOddWeightEquiv hn1), htr]
   exact (isStrengthOA_three_evenWeight hn).add_right v₀
 end ParityArrays

@@ -119,7 +119,7 @@ theorem mk_eq_mk_iff {f g : 𝕜 → 𝕜} {hf : MeromorphicOn f U} {hg : Meromo
 /-- Every element of `meromorphicCodiscrete 𝕜 U` admits a meromorphic representative on `U`. -/
 theorem exists_mk (Φ : meromorphicCodiscrete 𝕜 U) :
     ∃ (f : 𝕜 → 𝕜) (hf : MeromorphicOn f U), mk f hf = Φ := by
-  obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.2
+  obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.property
   exact ⟨f, hf, Subtype.ext ((coe_mk f hf).trans hΦ)⟩
 
 /-- The codiscrete class of the constant function `c` equals `algebraMap 𝕜 _ c`. -/
@@ -164,7 +164,7 @@ theorem mk_one : mk (fun _ ↦ (1 : 𝕜)) (analyticOnNhd_const (s := U)).meromo
 /-- Pointwise inversion `[f]⁻¹ := [f⁻¹]` on `meromorphicCodiscrete 𝕜 U`. -/
 instance instInv : Inv (meromorphicCodiscrete 𝕜 U) where
   inv Φ := ⟨(Φ : Germ (codiscreteWithin U) 𝕜)⁻¹, by
-    obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.2
+    obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.property
     exact mem_meromorphicCodiscrete_iff.mpr ⟨f⁻¹, hf.inv, by rw [← hΦ, Germ.coe_inv]⟩⟩
 
 /-- Coercion to `Filter.Germ (codiscreteWithin U) 𝕜` commutes with inversion. -/
@@ -194,7 +194,7 @@ def stalkAlgHom (hU : IsOpen U) {x : 𝕜} (hx : x ∈ U) :
   __ := ((Germ.compTendstoRingHom (R := 𝕜) id
       (tendsto_id.mono_left (nhdsNE_le_codiscreteWithin_of_isOpen hU hx))).comp
     (meromorphicCodiscrete 𝕜 U).val.toRingHom).codRestrict (meromorphicGerms 𝕜 x) fun Φ ↦ by
-      obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.2
+      obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.property
       rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.coe_val,
         Germ.compTendstoRingHom_apply, ← hΦ, Germ.coe_compTendsto, Function.comp_id,
         coe_mem_meromorphicGerms]
@@ -747,7 +747,7 @@ private def differentiate (hU : IsOpen U) (Φ : meromorphicCodiscrete 𝕜 U) :
     meromorphicCodiscrete 𝕜 U :=
   ⟨Germ.liftOn (Φ : Germ (codiscreteWithin U) 𝕜) (derivGermFun U)
     (fun _ _ hfg ↦ derivGermFun_congr hU hfg), by
-      obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.2
+      obtain ⟨f, hf, hΦ⟩ := mem_meromorphicCodiscrete_iff.mp Φ.property
       rw [← hΦ]
       change derivGermFun U f ∈ meromorphicCodiscrete 𝕜 U
       rw [derivGermFun_of_meromorphicOn hf]

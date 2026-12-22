@@ -50,6 +50,12 @@ products of finite-dimensional real normed spaces:
 - `Optimization.exists_proper_lsc_not_boundedSublevels_not_isMinOn`,
   `Optimization.exists_proper_boundedSublevels_not_lsc_not_isMinOn`,
   `Optimization.exists_proper_lsc_boundedSublevels_isMinOn`.
+
+## References
+
+* Maryam Bagherian, Albert Hung, Ivo Dinov, Joshua Welch, *Coupled Tensor-Tensor Completion
+  Method with Applications in Drug Repurposing*, arXiv:2609.03190 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ Nevanlinna growth estimates for finite-order meromorphic functions.
   `MeasureTheory.hasFiniteLogMeasure_norm_image_of_eventually_codiscrete`:
   countability and null Lebesgue / finite logarithmic measure of radial projections of
   co-codiscrete exceptional sets in `ℂ`.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

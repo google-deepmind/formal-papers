@@ -49,6 +49,11 @@ witnesses separating vanishing from general half-plane Carleson measures.
   `Complex.not_isVanishingHalfPlaneCarlesonMeasure_imagAxisMeasure`,
   `Complex.HalfPlaneH2Space.not_isCompactOperator_carlesonEmbedding_imagAxisMeasure`,
   `Complex.exists_isHalfPlaneCarlesonMeasure_and_not_isVanishingHalfPlaneCarlesonMeasure`.
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,8 +388,8 @@ theorem IsVanishingHalfPlaneCarlesonMeasure.of_isCompactOperator_carlesonEmbeddi
   obtain ⟨K, hK_comp, hJK⟩ := hcomp.image_closedBall_subset_compact 1
   have htb : TotallyBounded (J '' closedBall 0 1) := hK_comp.totallyBounded.subset hJK
   obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := Metric.finite_approx_of_totallyBounded htb δ hδ_pos
-  have hlift : ∀ y : t, ∃ F ∈ closedBall (0 : HalfPlaneH2Space) 1, J F = y.1 :=
-    fun y ↦ ht_sub y.2
+  have hlift : ∀ y : t, ∃ F ∈ closedBall (0 : HalfPlaneH2Space) 1, J F = y.val :=
+    fun y ↦ ht_sub y.property
   choose F _ hF_eq using hlift
   obtain ⟨r₀, ⟨hr₀0, hr₀1⟩, hr₀_bound⟩ :=
     exists_vanishingCarlesonRegion_finset_lt (ht_fin.toFinset)
@@ -622,30 +627,30 @@ private lemma norm_reproducingKernel_sub_sq_le {s s' : ℂ} {δ : ℝ} (hδ : 0 
 
 private lemma norm_eval_le_of_re_ge {E : Set ℂ} (hE_sub : E ⊆ openRightHalfPlane) {δ : ℝ}
     (hδ : 0 < δ) (hδ_le : ∀ s ∈ E, δ ≤ s.re) (F : HalfPlaneH2Space) (s : E) :
-    ‖HalfPlaneH2Space.eval F s.1‖ ≤ (Real.sqrt (2 * δ))⁻¹ * ‖F‖ := by
-  have hs_open : s.1 ∈ openRightHalfPlane := hE_sub s.2
+    ‖HalfPlaneH2Space.eval F s.val‖ ≤ (Real.sqrt (2 * δ))⁻¹ * ‖F‖ := by
+  have hs_open : s.val ∈ openRightHalfPlane := hE_sub s.property
   rw [← HalfPlaneH2Space.evalCLM_apply hs_open F]
-  calc ‖HalfPlaneH2Space.evalCLM s.1 F‖
-      ≤ ‖HalfPlaneH2Space.evalCLM s.1‖ * ‖F‖ := (HalfPlaneH2Space.evalCLM s.1).le_opNorm F
-    _ = (Real.sqrt (2 * s.1.re))⁻¹ * ‖F‖ := by rw [HalfPlaneH2Space.norm_evalCLM hs_open]
+  calc ‖HalfPlaneH2Space.evalCLM s.val F‖
+      ≤ ‖HalfPlaneH2Space.evalCLM s.val‖ * ‖F‖ := (HalfPlaneH2Space.evalCLM s.val).le_opNorm F
+    _ = (Real.sqrt (2 * s.val.re))⁻¹ * ‖F‖ := by rw [HalfPlaneH2Space.norm_evalCLM hs_open]
     _ ≤ (Real.sqrt (2 * δ))⁻¹ * ‖F‖ := by
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
         exact inv_anti₀ (Real.sqrt_pos.mpr (by positivity))
-          (Real.sqrt_le_sqrt (by linarith [hδ_le s.1 s.2]))
+          (Real.sqrt_le_sqrt (by linarith [hδ_le s.val s.property]))
 
 private def compactEvalBCF {E : Set ℂ} (hE_sub : E ⊆ openRightHalfPlane) {δ : ℝ} (hδ : 0 < δ)
     (hδ_le : ∀ s ∈ E, δ ≤ s.re) : HalfPlaneH2Space →L[ℂ] (E →ᵇ ℂ) :=
   LinearMap.mkContinuous
     { toFun := fun F ↦ BoundedContinuousFunction.ofNormedAddCommGroup
-        (fun s : E ↦ HalfPlaneH2Space.eval F s.1)
+        (fun s : E ↦ HalfPlaneH2Space.eval F s.val)
         ((HalfPlaneH2Space.differentiableOn_eval F).continuousOn.mono hE_sub |>.comp_continuous
-          continuous_subtype_val fun s ↦ s.2)
+          continuous_subtypeVal fun s ↦ s.property)
         ((Real.sqrt (2 * δ))⁻¹ * ‖F‖)
         (norm_eval_le_of_re_ge hE_sub hδ hδ_le F)
       map_add' := fun F G ↦ by
         ext s
         simp [BoundedContinuousFunction.coe_ofNormedAddCommGroup,
-          HalfPlaneH2Space.eval_add _ _ (hE_sub s.2)]
+          HalfPlaneH2Space.eval_add _ _ (hE_sub s.property)]
       map_smul' := fun c F ↦ by
         ext s
         simp [BoundedContinuousFunction.coe_ofNormedAddCommGroup,
@@ -678,33 +683,34 @@ private lemma isCompactOperator_compactEvalBCF {E : Set ℂ} (hE : IsCompact E)
   · let L : ℝ := (Real.sqrt (2 * δ ^ 3))⁻¹
     have hL_pos : 0 < L := by positivity
     have hlip : ∀ g : ↥(R '' closedBall 0 1), ∀ s s' : E,
-        dist (g.1 s) (g.1 s') ≤ L * dist s s' := by
+        dist (g.val s) (g.val s') ≤ L * dist s s' := by
       rintro ⟨_, F, hF, rfl⟩ s s'
       rw [mem_closedBall, dist_zero_right] at hF
-      have hs_open : s.1 ∈ openRightHalfPlane := hE_sub s.2
-      have hs'_open : s'.1 ∈ openRightHalfPlane := hE_sub s'.2
+      have hs_open : s.val ∈ openRightHalfPlane := hE_sub s.property
+      have hs'_open : s'.val ∈ openRightHalfPlane := hE_sub s'.property
       have heval : (R F) s - (R F) s' =
-          ⟪HalfPlaneH2Space.reproducingKernel s.1 -
-            HalfPlaneH2Space.reproducingKernel s'.1, F⟫_ℂ := by
-        change HalfPlaneH2Space.eval F s.1 - HalfPlaneH2Space.eval F s'.1 = _
+          ⟪HalfPlaneH2Space.reproducingKernel s.val -
+            HalfPlaneH2Space.reproducingKernel s'.val, F⟫_ℂ := by
+        change HalfPlaneH2Space.eval F s.val - HalfPlaneH2Space.eval F s'.val = _
         rw [inner_sub_left, HalfPlaneH2Space.inner_reproducingKernel_left hs_open,
           HalfPlaneH2Space.inner_reproducingKernel_left hs'_open]
       rw [dist_eq_norm, heval]
-      have hcs : ‖⟪HalfPlaneH2Space.reproducingKernel s.1 -
-          HalfPlaneH2Space.reproducingKernel s'.1, F⟫_ℂ‖ ≤
-          ‖HalfPlaneH2Space.reproducingKernel s.1 -
-            HalfPlaneH2Space.reproducingKernel s'.1‖ := by
-        calc ‖⟪HalfPlaneH2Space.reproducingKernel s.1 -
-              HalfPlaneH2Space.reproducingKernel s'.1, F⟫_ℂ‖
-            ≤ ‖HalfPlaneH2Space.reproducingKernel s.1 -
-                HalfPlaneH2Space.reproducingKernel s'.1‖ * ‖F‖ := norm_inner_le_norm _ _
-          _ ≤ ‖HalfPlaneH2Space.reproducingKernel s.1 -
-                HalfPlaneH2Space.reproducingKernel s'.1‖ * 1 :=
+      have hcs : ‖⟪HalfPlaneH2Space.reproducingKernel s.val -
+          HalfPlaneH2Space.reproducingKernel s'.val, F⟫_ℂ‖ ≤
+          ‖HalfPlaneH2Space.reproducingKernel s.val -
+            HalfPlaneH2Space.reproducingKernel s'.val‖ := by
+        calc ‖⟪HalfPlaneH2Space.reproducingKernel s.val -
+              HalfPlaneH2Space.reproducingKernel s'.val, F⟫_ℂ‖
+            ≤ ‖HalfPlaneH2Space.reproducingKernel s.val -
+                HalfPlaneH2Space.reproducingKernel s'.val‖ * ‖F‖ := norm_inner_le_norm _ _
+          _ ≤ ‖HalfPlaneH2Space.reproducingKernel s.val -
+                HalfPlaneH2Space.reproducingKernel s'.val‖ * 1 :=
               mul_le_mul_of_nonneg_left hF (norm_nonneg _)
           _ = _ := mul_one _
-      have hsq := norm_reproducingKernel_sub_sq_le hδ (hδ_le s.1 s.2) (hδ_le s'.1 s'.2)
-      have hrt : ‖HalfPlaneH2Space.reproducingKernel s.1 -
-          HalfPlaneH2Space.reproducingKernel s'.1‖ ≤ L * ‖s.1 - s'.1‖ := by
+      have hsq := norm_reproducingKernel_sub_sq_le hδ
+        (hδ_le s.val s.property) (hδ_le s'.val s'.property)
+      have hrt : ‖HalfPlaneH2Space.reproducingKernel s.val -
+          HalfPlaneH2Space.reproducingKernel s'.val‖ ≤ L * ‖s.val - s'.val‖ := by
         rw [← Real.sqrt_sq (norm_nonneg _)]
         refine (Real.sqrt_le_sqrt hsq).trans_eq ?_
         rw [Real.sqrt_mul (by positivity), Real.sqrt_inv, Real.sqrt_sq (norm_nonneg _)]
@@ -715,7 +721,7 @@ private lemma isCompactOperator_compactEvalBCF {E : Set ℂ} (hE : IsCompact E)
     rw [Metric.nhds_basis_ball.eventually_iff]
     refine ⟨ε / L, div_pos hε hL_pos, fun s' hs' g ↦ ?_⟩
     rw [mem_ball, dist_comm] at hs'
-    calc dist (g.1 s) (g.1 s')
+    calc dist (g.val s) (g.val s')
         ≤ L * dist s s' := hlip g s s'
       _ < L * (ε / L) := mul_lt_mul_of_pos_left hs' hL_pos
       _ = ε := mul_div_cancel₀ ε hL_pos.ne'
@@ -729,11 +735,11 @@ private lemma extendZeroFun_of_mem {E : Set ℂ} (g : E →ᵇ ℂ) {z : ℂ} (h
 
 private lemma extendZeroFun_of_notMem {E : Set ℂ} (g : E →ᵇ ℂ) {z : ℂ} (hz : z ∉ E) :
     extendZeroFun g z = 0 :=
-  Function.extend_apply' g (fun _ ↦ 0) z (by rintro ⟨x, rfl⟩; exact hz x.2)
+  Function.extend_apply' g (fun _ ↦ 0) z (by rintro ⟨x, rfl⟩; exact hz x.property)
 
 private lemma measurable_extendZeroFun {E : Set ℂ} (hE : IsCompact E) (g : E →ᵇ ℂ) :
     Measurable (extendZeroFun g) :=
-  (MeasurableEmbedding.subtype_coe hE.isClosed.measurableSet).measurable_extend
+  (MeasurableEmbedding.subtypeVal hE.isClosed.measurableSet).measurable_extend
     g.continuous.measurable measurable_const
 
 private lemma memLp_extendZeroFun {μ : Measure ℂ} {E : Set ℂ} (hE : IsCompact E) (hμE : μ E < ⊤)

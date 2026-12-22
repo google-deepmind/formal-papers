@@ -46,6 +46,11 @@ convex geometries (`Set.IsConvexGeometryFamily`) with the anti-exchange property
   `Set.not_isConvexGeometryFamily_nonAntiExchangeConvexityFin3`,
   `Set.not_hasAntiExchange_nonAntiExchangeConvexityFin3`: concrete `Fin 3` witnesses separating
   convex geometries from convexity spaces with nonempty extreme points on all nonempty convex sets.
+
+## References
+
+* Marisa Gutierrez, Fábio Protti, Silvia B. Tondato, *Convex geometries over induced paths with
+  bounded length*, arXiv:2203.05588 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,7 +426,7 @@ theorem isConvexGeometryFamily_iff_hasAntiExchange [Finite α] (hC : IsConvexity
       (subset_insert z M).trans (subset_convexityHull C (insert z M))
     have hKM : convexityHull C (insert z M) ⊆ M := hMmax hKF hMK
     exact hz.2 (hKM (subset_convexityHull C (insert z M) (mem_insert z M)))
-  obtain ⟨x, hx⟩ : (S \ M).Nonempty := nonempty_iff_ne_empty.mpr
+  obtain ⟨x, hx⟩ : (S \ M).Nonempty := ne_empty_iff_nonempty.mp
     fun hemp ↦ hMss.not_subset (sdiff_eq_empty.mp hemp)
   by_cases huniq : ∀ y ∈ S \ M, y = x
   · have hSdiff : S \ {x} = M := by

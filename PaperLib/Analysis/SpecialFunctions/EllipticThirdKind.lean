@@ -30,20 +30,20 @@ $k > 1$.
 ## Main declarations & source correspondence
 
 All public declarations correspond 1-to-1
-(`\label{sec:sf-elliptic-third}`):
+:
 
-* `\label{def:sf-elliptic-third-param}` — `Real.ellipticPiParam`, `Real.ellipticPiParam_def`:
+* — `Real.ellipticPiParam`, `Real.ellipticPiParam_def`:
   definition and unfolding identity for $\Pi_{\mathrm{param}}(n, s)$.
-* `\label{prop:sf-elliptic-third-basic}` — `Real.continuous_ellipticPiParam_integrand`,
+* — `Real.continuous_ellipticPiParam_integrand`,
   `Real.intervalIntegrable_ellipticPiParam_integrand`, `Real.ellipticPiParam_zero_characteristic`,
   `Real.ellipticPiParam_eq_legendrePic`, `Real.ellipticPiParam_zero_param`,
   `Real.ellipticPiParam_pos`, `Real.ellipticPiParam_self`,
   `Real.intervalIntegrable_jacobiPi_integrand`, `Real.ellipticPiParam_eq_jacobi_integral`:
   regularity, special values, Legendre bridge, positivity, diagonal at $n = s$, and Jacobi form.
-* `\label{thm:sf-elliptic-third-t-duality}` — `Real.ellipticPiParam_tDuality`,
+* — `Real.ellipticPiParam_tDuality`,
   `Real.ellipticPiParam_of_nonpos`: T-duality transformation for $n, s < 1$ ($n \neq s$) and
   Legendre evaluation for $s \le 0$.
-* `\label{thm:sf-elliptic-third-reciprocal}` —
+* —
   `Real.intervalIntegrable_rpow_neg_half_zero_arcsin`,
   `Real.intervalIntegrable_rpow_neg_half_arcsin_pi_div_two`,
   `Real.intervalIntegrable_rpow_half_zero_arcsin`,
@@ -55,12 +55,12 @@ All public declarations correspond 1-to-1
   `Real.integral_rpow_half_zero_arcsin_eq`, `Real.integral_rpow_half_arcsin_pi_div_two_eq`,
   `Real.integral_ellipticPi_zero_arcsin_eq`, `Real.integral_ellipticPi_arcsin_pi_div_two_eq`:
   subinterval integrability and split-interval reciprocal-modulus identities for $k > 1$.
-* `\label{cor:sf-elliptic-third-complex-reciprocal}` —
+* —
   `Real.integral_complex_branch_rpow_neg_half_eq`, `Real.integral_complex_branch_rpow_half_eq`,
   `Real.integral_complex_branch_ellipticPi_eq`, `Real.integral_cpow_neg_half_reciprocal`,
   `Real.integral_cpow_half_reciprocal`, `Real.integral_ellipticPi_cpow_reciprocal`: complex-branch
   and principal `Complex.cpow` reciprocal-modulus identities on $[0, \pi/2]$.
-* `\label{prop:sf-elliptic-third-witnesses}` — `Real.ellipticPiParam_half_neg_one_pos`,
+* — `Real.ellipticPiParam_half_neg_one_pos`,
   `Real.ellipticPiParam_three_fourths_zero`, `Real.ellipticPiParam_neg_one_self`,
   `Real.ellipticPiParam_tDuality_witness`, `Real.integral_rpow_neg_half_two_witness`,
   `Real.not_intervalIntegrable_ellipticPiParam_integrand_one_left`,
@@ -72,6 +72,8 @@ All public declarations correspond 1-to-1
   <https://dlmf.nist.gov/19>.
 * P. F. Byrd and M. D. Friedman, *Handbook of Elliptic Integrals for Engineers and Scientists*,
   2nd ed., Springer, 1971.
+* Artem Alexandrov, *Duck hunting with quantum mechanics*, arXiv:2608.00579 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

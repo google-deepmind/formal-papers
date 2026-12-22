@@ -24,6 +24,11 @@ $\gamma_P(G)$, and maximum observability $\mathrm{maxobs}(G; k)$ under fixed-siz
   `SimpleGraph.powerDomMaxObs_lt_natCard_of_lt_powerDomNumber`,
   `SimpleGraph.powerDomMaxObs_lt_succ`, `SimpleGraph.powerDomMaxObs_strictMono`,
   `SimpleGraph.Iso.powerDomMaxObs_eq`.
+
+## References
+
+* Beth Bjorkman, Sean English, Johnathan Koch, *Cost-Benefit Analysis for PMU Placement in Power
+  Grids*, arXiv:2601.19775 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ lemma powerDomMaxObs_le_natCard [Finite V] (G : SimpleGraph V) (k : ℕ) :
   · have hemp : {m : ℕ | ∃ S : Finset V, S.card = k ∧
         (G.powerDomClosure (S : Set V)).ncard = m} = ∅ :=
       Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨S, hS, _⟩ ↦ hk ⟨S, hS⟩
-    rw [powerDomMaxObs_def, hemp, csSup_empty]; exact Nat.zero_le _
+    rw [powerDomMaxObs_def, hemp, sSup_empty]; exact Nat.zero_le _
 
 /-- Every finset `S` observes at most `G.powerDomMaxObs S.card` vertices. -/
 lemma ncard_powerDomClosure_le_powerDomMaxObs [Finite V] (G : SimpleGraph V) (S : Finset V) :

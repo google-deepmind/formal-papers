@@ -38,19 +38,19 @@ compact-kernel Lie quotient subgroups (`Subgroup.IsLieQuotientKernel`).
 
 ## Source correspondence
 
-- `\label{sec:lcglie-basic}`: `TopologicalGroup.HasNoSmallSubgroups`,
+- `TopologicalGroup.HasNoSmallSubgroups`,
   `TopologicalGroup.IsFiniteDimRealLieGroup`, `TopologicalGroup.IsAlmostConnected`,
   `TopologicalGroup.IsLocallyProfinite`, `Subgroup.IsLieQuotientKernel`
-- `\label{def:lcglie-basic-structures}`: `TopologicalGroup.HasNoSmallSubgroups`,
+- `TopologicalGroup.HasNoSmallSubgroups`,
   `TopologicalGroup.HasSmoothRealLieStructure`, `TopologicalGroup.IsFiniteDimRealLieGroup`,
   `TopologicalGroup.IsAlmostConnected`, `TopologicalGroup.IsLocallyProfinite`,
   `Subgroup.IsLieQuotientKernel`
-- `\label{thm:lcglie-cartan-nss}`: `LieGroup.hasNoSmallSubgroups`,
+- `LieGroup.hasNoSmallSubgroups`,
   `LieGroup.hasNoSmallSubgroups_top`,
   `TopologicalGroup.HasSmoothRealLieStructure.hasNoSmallSubgroups`,
   `TopologicalGroup.IsFiniteDimRealLieGroup.hasNoSmallSubgroups`,
   `TopologicalGroup.not_hasNoSmallSubgroups_cantorGroup`
-- `\label{prop:lcglie-lie-and-components}`:
+-
   `TopologicalGroup.HasSmoothRealLieStructure.isTopologicalGroup`,
   `TopologicalGroup.HasSmoothRealLieStructure.of_continuousMulEquiv`,
   `TopologicalGroup.HasSmoothRealLieStructure.openSubgroup`,
@@ -76,7 +76,7 @@ compact-kernel Lie quotient subgroups (`Subgroup.IsLieQuotientKernel`).
   `Subgroup.IsLieQuotientKernel.isFiniteDimRealLieGroup`,
   `Subgroup.isLieQuotientKernel_bot`,
   `Subgroup.not_isLieQuotientKernel_top_multiplicative_int`
-- `\label{thm:lcglie-van-dantzig}`:
+-
   `TopologicalGroup.exists_compact_openSubgroup_subset_of_totallyDisconnectedSpace`,
   `TopologicalGroup.IsLocallyProfinite.totallyDisconnectedSpace`,
   `TopologicalGroup.isLocallyProfinite_iff_totallyDisconnectedSpace`,
@@ -136,7 +136,7 @@ theorem HasNoSmallSubgroups.subgroup {G : Type*} [Group G] [TopologicalSpace G]
     (hG : HasNoSmallSubgroups G) (K : Subgroup G) : HasNoSmallSubgroups K := by
   obtain ⟨U, hU, htriv⟩ := hG
   refine ⟨(Subtype.val : K → G) ⁻¹' U,
-    continuous_subtype_val.continuousAt.preimage_mem_nhds hU, fun L hL ↦ ?_⟩
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds hU, fun L hL ↦ ?_⟩
   refine eq_bot_iff.mpr fun x hx ↦ ?_
   have hmap : L.map K.subtype = ⊥ := by
     refine htriv _ ?_
@@ -470,29 +470,29 @@ theorem HasSmoothRealLieStructure.of_continuousMulEquiv {d : ℕ} {G H : Type*} 
 /-- Canonical homeomorphism between an `OpenSubgroup G` and `(U : TopologicalSpace.Opens G)`. -/
 def openSubgroupToOpensHomeomorph {G : Type*} [Group G] [TopologicalSpace G]
     (U : OpenSubgroup G) : U ≃ₜ (U : TopologicalSpace.Opens G) where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := Continuous.subtype_mk continuous_subtype_val _
-  continuous_invFun := Continuous.subtype_mk continuous_subtype_val _
+  continuous_toFun := Continuous.subtype_mk continuous_subtypeVal _
+  continuous_invFun := Continuous.subtype_mk continuous_subtypeVal _
 
 /-- Definitional forward evaluation of `openSubgroupToOpensHomeomorph`. -/
 lemma openSubgroupToOpensHomeomorph_def {G : Type*} [Group G] [TopologicalSpace G]
     (U : OpenSubgroup G) (x : U) :
-    openSubgroupToOpensHomeomorph U x = ⟨x.1, x.2⟩ :=
+    openSubgroupToOpensHomeomorph U x = ⟨x.val, x.property⟩ :=
   rfl
 
 @[simp, grind =]
 theorem openSubgroupToOpensHomeomorph_apply_coe {G : Type*} [Group G] [TopologicalSpace G]
     (U : OpenSubgroup G) (x : U) :
-    ((openSubgroupToOpensHomeomorph U x : (U : TopologicalSpace.Opens G)) : G) = x.1 :=
+    ((openSubgroupToOpensHomeomorph U x : (U : TopologicalSpace.Opens G)) : G) = x.val :=
   rfl
 
 @[simp, grind =]
 theorem openSubgroupToOpensHomeomorph_symm_apply_coe {G : Type*} [Group G] [TopologicalSpace G]
     (U : OpenSubgroup G) (x : (U : TopologicalSpace.Opens G)) :
-    (((openSubgroupToOpensHomeomorph U).symm x : U) : G) = x.1 :=
+    (((openSubgroupToOpensHomeomorph U).symm x : U) : G) = x.val :=
   rfl
 
 /-- Canonical open-submanifold `ChartedSpace` on an `OpenSubgroup U` of a charted group `G`. -/
@@ -515,7 +515,7 @@ theorem openSubgroupChartedSpace_atlas {H G : Type*} [TopologicalSpace H] [Group
     [TopologicalSpace G] (cs : ChartedSpace H G) (U : OpenSubgroup G) :
     (openSubgroupChartedSpace cs U).atlas =
       ((openSubgroupToOpensHomeomorph U).transOpenPartialHomeomorph ·) ''
-        (⋃ x : (U : TopologicalSpace.Opens G), {(cs.chartAt x.1).subtypeRestr ⟨x⟩}) :=
+        (⋃ x : (U : TopologicalSpace.Opens G), {(cs.chartAt x.val).subtypeRestr ⟨x⟩}) :=
   rfl
 
 @[simp]
@@ -523,7 +523,7 @@ theorem openSubgroupChartedSpace_chartAt {H G : Type*} [TopologicalSpace H] [Gro
     [TopologicalSpace G] (cs : ChartedSpace H G) (U : OpenSubgroup G) (x : U) :
     (openSubgroupChartedSpace cs U).chartAt x =
       (openSubgroupToOpensHomeomorph U).transOpenPartialHomeomorph
-        ((cs.chartAt x.1).subtypeRestr ⟨openSubgroupToOpensHomeomorph U x⟩) :=
+        ((cs.chartAt x.val).subtypeRestr ⟨openSubgroupToOpensHomeomorph U x⟩) :=
   rfl
 
 /-- Inclusion `(Subtype.val : U → G)` of an open subgroup is smooth. -/
@@ -541,7 +541,7 @@ theorem contMDiff_openSubgroup_subtypeVal {d : ℕ} {G : Type*} [Group G] [Topol
     ext x
     simp [φ]
   rw [← heq]
-  exact contMDiff_subtype_val.comp φ.contMDiff
+  exact contMDiff_subtypeVal.comp φ.contMDiff
 
 /-- Every open subgroup of a smooth real Lie group inherits a smooth real Lie group structure of
 the same dimension. -/
@@ -559,21 +559,21 @@ theorem HasSmoothRealLieStructure.openSubgroup {d : ℕ} {G : Type*} [Group G] [
       (fun p : U × U ↦ (p.1 : G) * (p.2 : G)) :=
     (contMDiff_mul (𝓡 d) ∞).comp ((hval.comp contMDiff_fst).prodMk (hval.comp contMDiff_snd))
   have hmul_opens : ContMDiff ((𝓡 d).prod (𝓡 d)) (𝓡 d) ∞
-      (fun p : U × U ↦ (⟨(p.1 : G) * (p.2 : G), U.mul_mem p.1.2 p.2.2⟩ :
+      (fun p : U × U ↦ (⟨(p.1 : G) * (p.2 : G), U.mul_mem p.1.property p.2.property⟩ :
         (U : TopologicalSpace.Opens G))) :=
     (ContMDiff.subtypeVal_comp_iff (U : TopologicalSpace.Opens G) _).mp hmul_G
   have hinv_G : ContMDiff (𝓡 d) (𝓡 d) ∞ (fun x : U ↦ (x : G)⁻¹) :=
     (contMDiff_inv (𝓡 d) ∞).comp hval
   have hinv_opens : ContMDiff (𝓡 d) (𝓡 d) ∞
-      (fun x : U ↦ (⟨(x : G)⁻¹, U.inv_mem x.2⟩ : (U : TopologicalSpace.Opens G))) :=
+      (fun x : U ↦ (⟨(x : G)⁻¹, U.inv_mem x.property⟩ : (U : TopologicalSpace.Opens G))) :=
     (ContMDiff.subtypeVal_comp_iff (U : TopologicalSpace.Opens G) _).mp hinv_G
   have hmul_eq : ⇑φ.symm ∘
-      (fun p : U × U ↦ (⟨(p.1 : G) * (p.2 : G), U.mul_mem p.1.2 p.2.2⟩ :
+      (fun p : U × U ↦ (⟨(p.1 : G) * (p.2 : G), U.mul_mem p.1.property p.2.property⟩ :
         (U : TopologicalSpace.Opens G))) = fun p : U × U ↦ p.1 * p.2 := by
     ext p
     simp [φ]
   have hinv_eq : ⇑φ.symm ∘
-      (fun x : U ↦ (⟨(x : G)⁻¹, U.inv_mem x.2⟩ : (U : TopologicalSpace.Opens G))) =
+      (fun x : U ↦ (⟨(x : G)⁻¹, U.inv_mem x.property⟩ : (U : TopologicalSpace.Opens G))) =
         fun x : U ↦ x⁻¹ := by
     ext x
     simp [φ]
@@ -791,8 +791,8 @@ def componentQuotientHomeomorph (G : Type*) [Group G] [TopologicalSpace G]
         ConnectedComponents.coe_eq_coe.mpr ((hrel a b).mp hab)
       invFun := Quotient.lift (QuotientGroup.mk (s := Subgroup.connectedComponentOfOne G))
         fun a b hab ↦ Quotient.sound ((hrel a b).mpr hab)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
-      right_inv := fun c ↦ Quotient.inductionOn' c fun _ ↦ rfl
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+      right_inv := fun c ↦ Quotient.inductionOn c fun _ ↦ rfl
       continuous_toFun := continuous_coinduced_dom.mpr ConnectedComponents.continuous_coe
       continuous_invFun := continuous_coinduced_dom.mpr QuotientGroup.continuous_mk }
 
@@ -846,7 +846,7 @@ theorem isAlmostConnected_of_compactSpace (G : Type*) [Group G] [TopologicalSpac
 theorem isAlmostConnected_of_preconnectedSpace (G : Type*) [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [PreconnectedSpace G] : IsAlmostConnected G := by
   have _ : Subsingleton (G ⧸ Subgroup.connectedComponentOfOne G) := by
-    refine ⟨fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ QuotientGroup.eq.mpr ?_⟩
+    refine ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ QuotientGroup.eq.mpr ?_⟩
     simp
   exact Finite.compactSpace
 
@@ -876,7 +876,7 @@ theorem not_isAlmostConnected_multiplicative_int :
   have _ : DiscreteTopology Q := by
     rw [discreteTopology_iff_isOpen_singleton]
     intro q
-    refine Quotient.inductionOn' q fun x ↦ ?_
+    refine Quotient.inductionOn q fun x ↦ ?_
     have heq : ({(QuotientGroup.mk x : Q)} : Set Q) =
         QuotientGroup.mk '' ({x} : Set (Multiplicative ℤ)) := by simp
     rw [heq]
@@ -1014,8 +1014,8 @@ theorem exists_isAlmostConnected_openSubgroup (G : Type*) [Group G] [Topological
   have hN₀_le : N₀ ≤ H.toSubgroup := Subgroup.connectedComponentOfOne_le_of_isOpen H.isOpen
   have hconn_le : (Subgroup.connectedComponentOfOne G).comap H.toSubgroup.subtype ≤
       Subgroup.connectedComponentOfOne H := by
-    let ι : N₀ → H := fun x ↦ ⟨x.1, hN₀_le x.2⟩
-    have hι_cont : Continuous ι := Continuous.subtype_mk continuous_subtype_val _
+    let ι : N₀ → H := fun x ↦ ⟨x.val, hN₀_le x.property⟩
+    have hι_cont : Continuous ι := Continuous.subtype_mk continuous_subtypeVal _
     have himg : ((Subtype.val : H → G) ⁻¹' (N₀ : Set G)) = Set.range ι := by
       ext ⟨h, hh⟩
       simp only [Set.mem_preimage, SetLike.mem_coe, Set.mem_range]
@@ -1031,15 +1031,15 @@ theorem exists_isAlmostConnected_openSubgroup (G : Type*) [Group G] [Topological
     exact hpre_G0.subset_connectedComponent
       (show (1 : H) ∈ (Subtype.val : H → G) ⁻¹' (N₀ : Set G) from N₀.one_mem) hx
   classical
-  let πH : H → KQ := fun h ↦ ⟨QuotientGroup.mk h.1, h.2⟩
+  let πH : H → KQ := fun h ↦ ⟨QuotientGroup.mk h.val, h.property⟩
   have hπH_cont : Continuous πH :=
-    Continuous.subtype_mk (QuotientGroup.continuous_mk.comp continuous_subtype_val) _
+    Continuous.subtype_mk (QuotientGroup.continuous_mk.comp continuous_subtypeVal) _
   have hπH_surj : Function.Surjective πH := by
     rintro ⟨q, hq⟩
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     exact ⟨⟨g, hq⟩, rfl⟩
   let φ : KQ → H ⧸ Subgroup.connectedComponentOfOne H := fun k ↦
-    Quotient.liftOn' k.1
+    Quotient.liftOn' k.val
       (fun g ↦ if hg : g ∈ H.toSubgroup then QuotientGroup.mk (⟨g, hg⟩ : H) else 1)
       fun a b hab ↦ by
         have hmk : (QuotientGroup.mk a : Q) = QuotientGroup.mk b := Quotient.sound hab
@@ -1065,7 +1065,7 @@ theorem exists_isAlmostConnected_openSubgroup (G : Type*) [Group G] [Topological
   have hπH_open : IsOpenMap πH := by
     intro V hV
     have hV_open_G : IsOpen ((Subtype.val : H → G) '' V) :=
-      H.isOpen.isOpenMap_subtype_val V hV
+      H.isOpen.isOpenMap_subtypeVal V hV
     have hQ_open : IsOpen (QuotientGroup.mk '' ((Subtype.val : H → G) '' V) : Set Q) :=
       QuotientGroup.isOpenMap_coe _ hV_open_G
     have hpre : πH '' V = (Subtype.val : KQ → Q) ⁻¹'
@@ -1073,11 +1073,11 @@ theorem exists_isAlmostConnected_openSubgroup (G : Type*) [Group G] [Topological
       ext ⟨q, hq⟩
       constructor
       · rintro ⟨h, hhV, heq⟩
-        exact ⟨h.1, ⟨h, hhV, rfl⟩, congrArg Subtype.val heq⟩
+        exact ⟨h.val, ⟨h, hhV, rfl⟩, congrArg Subtype.val heq⟩
       · rintro ⟨g, ⟨h, hhV, rfl⟩, hmk⟩
         exact ⟨h, hhV, Subtype.ext hmk⟩
     rw [hpre]
-    exact hQ_open.preimage continuous_subtype_val
+    exact hQ_open.preimage continuous_subtypeVal
   have hφ_cont : Continuous φ :=
     (hπH_open.isQuotientMap hπH_cont hπH_surj).continuous_iff.mpr
       (hφ_comp ▸ QuotientGroup.continuous_mk)
@@ -1092,7 +1092,7 @@ theorem isLocallyProfinite_of_discreteTopology (G : Type*) [Group G] [Topologica
     [DiscreteTopology G] : IsLocallyProfinite G := by
   refine ⟨inferInstance, inferInstance, fun U hU ↦ ?_⟩
   let K : OpenSubgroup G := ⟨⊥, isOpen_discrete _⟩
-  have _ : Subsingleton K := ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  have _ : Subsingleton K := ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   exact ⟨K, Finite.compactSpace, fun x hx ↦ hx.symm ▸ mem_of_mem_nhds hU⟩
 
 /-- Positive witness: the non-discrete Cantor group `CantorGroup` is locally profinite. -/
@@ -1163,7 +1163,8 @@ subgroup `⊥` is a Lie quotient kernel. -/
 theorem isLieQuotientKernel_bot {G : Type*} [Group G] [TopologicalSpace G]
     (hG : TopologicalGroup.IsFiniteDimRealLieGroup G) :
     (⊥ : Subgroup G).IsLieQuotientKernel := by
-  have _ : Subsingleton (⊥ : Subgroup G) := ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  have _ : Subsingleton (⊥ : Subgroup G) :=
+      ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   exact ⟨Finite.compactSpace, inferInstance,
     hG.of_continuousMulEquiv (QuotientGroup.quotientBotContinuousMulEquiv (G := G))⟩
 

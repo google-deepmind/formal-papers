@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.Circle.OrderCocycle
 public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 
+import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
@@ -115,11 +116,9 @@ theorem continuous_toCircle {f : CircleDeg1Lift} (hf : Continuous f) : Continuou
 `UnitAddCircle` is equal to a constant integer. -/
 theorem exists_int_of_continuous_of_forall_mem_zmultiples {φ : ℝ → ℝ} (hφ : Continuous φ)
     (hz : ∀ x : ℝ, (φ x : UnitAddCircle) = 0) : ∃ k : ℤ, ∀ x : ℝ, φ x = k := by
-  obtain ⟨c, hc⟩ := AddCircle.exists_forall_eq_add_of_lift (T := 1) hφ continuous_zero
-    fun x ↦ by simp [hz x]
-  have hc0 : (c : UnitAddCircle) = 0 := by simpa [hc 0] using hz 0
-  obtain ⟨k, hk⟩ := (AddCircle.coe_eq_zero_iff (1 : ℝ)).mp hc0
-  exact ⟨k, fun x ↦ by simpa [← hk] using hc x⟩
+  obtain ⟨k, hk⟩ := AddCircle.exists_int_forall_eq_add_mul_of_lift (T := 1) hφ continuous_zero
+    fun x ↦ by simpa using hz x
+  exact ⟨k, fun x ↦ by simpa using hk x⟩
 
 /-- For a continuous `CircleDeg1Lift`, `F.toCircle` has a periodic point iff `F.translationNumber`
 is rational. -/
@@ -234,7 +233,7 @@ theorem coe_circleNearestLift (y : ℝ) (z : UnitAddCircle) :
 /-- `circleNearestLift y z` belongs to the centered half-open interval $[y - 1/2, y + 1/2)$. -/
 theorem circleNearestLift_mem_Ico (y : ℝ) (z : UnitAddCircle) :
     circleNearestLift y z ∈ Ico (y - 1 / 2) (y + 1 / 2) := by
-  have h := (AddCircle.equivIco (1 : ℝ) (y - 1 / 2) z).2
+  have h := (AddCircle.equivIco (1 : ℝ) (y - 1 / 2) z).property
   rw [circleNearestLift_apply]; exact ⟨h.1, by linarith [h.2]⟩
 
 /-- Uniqueness of `circleNearestLift`: if $x \in [y - 1/2, y + 1/2)$ lifts $z$, then
@@ -348,7 +347,7 @@ theorem isCircleMapLift_circleMapLift {f : UnitAddCircle → UnitAddCircle} (hf 
 $F(x + 1) = F(x) + d$ for all $x \in \mathbb{R}$. -/
 theorem IsCircleMapLift.exists_int_add_one {F : ℝ → ℝ} {f : UnitAddCircle → UnitAddCircle}
     (hF : IsCircleMapLift F f) : ∃ d : ℤ, ∀ x : ℝ, F (x + 1) = F x + d := by
-  obtain ⟨d, hd⟩ := AddCircle.exists_int_forall_add_period_eq_of_lift (T := 1)
+  obtain ⟨d, hd⟩ := AddCircle.exists_int_forall_add_period_eq_of_lift (p := 1) (q := 1)
     hF.continuous_lift fun x ↦ (hF.semiconj x).symm
   exact ⟨d, fun x ↦ by simpa using hd x⟩
 
@@ -397,7 +396,7 @@ theorem IsCircleMapLift.existsUnique_int_add_one {F : ℝ → ℝ} {f : UnitAddC
 theorem IsCircleMapLift.map_add_int_eq_add_mul_degree {F : ℝ → ℝ}
     {f : UnitAddCircle → UnitAddCircle} (hF : IsCircleMapLift F f) (x : ℝ) (k : ℤ) :
     F (x + k) = F x + k * (circleLiftDegree F : ℝ) := by
-  simpa using AddCircle.lift_add_int_mul_of_degree (T := 1) hF.map_add_one_eq_add_degree x k
+  simpa using AddCircle.lift_add_int_mul (T := 1) hF.map_add_one_eq_add_degree x k
 
 /-- Any two continuous lifts $F_1, F_2$ of the same circle map $f$ differ by an integer constant. -/
 theorem IsCircleMapLift.exists_int_sub_eq_of_isCircleMapLift {F₁ F₂ : ℝ → ℝ}

@@ -521,8 +521,8 @@ theorem hasDistributionalFourier_of_memLp_two {n : ℕ} {f : 𝔼[n] → ℝ}
       ((𝓕 (hf.toLp (fun x : 𝔼[n] ↦ (f x : ℂ))) : Lp ℂ 2 (volume : Measure 𝔼[n])) : 𝔼[n] → ℂ) := by
   let u : Lp ℂ 2 (volume : Measure 𝔼[n]) := hf.toLp (fun x : 𝔼[n] ↦ (f x : ℂ))
   refine ⟨(Lp.memLp (𝓕 u)).locallyIntegrable (by norm_num), fun ϕ ↦
-    ⟨((𝓕 ϕ).memLp 2 volume).integrable_mul hf, (ϕ.memLp 2 volume).integrable_mul (Lp.memLp (𝓕 u)),
-      ?_⟩⟩
+    ⟨((𝓕 ϕ).memLp 2 two_ne_zero volume).integrable_mul hf,
+      (ϕ.memLp 2 two_ne_zero volume).integrable_mul (Lp.memLp (𝓕 u)), ?_⟩⟩
   have htd := congrArg (fun T : 𝓢'(𝔼[n], ℂ) ↦ T ϕ) (Lp.fourier_toTemperedDistribution_eq u)
   simp only [TemperedDistribution.fourier_apply, Lp.toTemperedDistribution_apply,
     smul_eq_mul] at htd

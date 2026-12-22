@@ -47,8 +47,8 @@ namespace RegEpiRep
 
 /-- Preorder on regular epimorphisms out of `A` given by coslice factorization. -/
 instance instPreorder (A : C) : Preorder (RegEpiRep A) where
-  le x y := ∃ h : x.1.right ⟶ y.1.right, x.1.hom ≫ h = y.1.hom
-  le_refl x := ⟨𝟙 x.1.right, comp_id _⟩
+  le x y := ∃ h : x.val.right ⟶ y.val.right, x.val.hom ≫ h = y.val.hom
+  le_refl x := ⟨𝟙 x.val.right, comp_id _⟩
   le_trans _ _ _ := fun ⟨h₁, hh₁⟩ ⟨h₂, hh₂⟩ ↦ ⟨h₁ ≫ h₂, by rw [← assoc, hh₁, hh₂]⟩
 
 end RegEpiRep
@@ -79,9 +79,9 @@ lemma mk_def {A Q : C} (q : A ⟶ Q) [hq : IsRegularEpi q] :
 lemma ind {A : C} {motive : RegQuot A → Prop}
     (h : ∀ ⦃Q : C⦄ (q : A ⟶ Q) [IsRegularEpi q], motive (mk q)) (x : RegQuot A) : motive x :=
   Quotient.ind (fun r ↦
-    have hr : @mk C _ A r.1.right r.1.hom r.2 = toAntisymmetrization (· ≤ ·) r :=
-      Quotient.sound ⟨⟨𝟙 r.1.right, comp_id _⟩, ⟨𝟙 r.1.right, comp_id _⟩⟩
-    Eq.mp (congrArg motive hr) (@h r.1.right r.1.hom r.2)) x
+    have hr : @mk C _ A r.val.right r.val.hom r.property = toAntisymmetrization (· ≤ ·) r :=
+      Quotient.sound ⟨⟨𝟙 r.val.right, comp_id _⟩, ⟨𝟙 r.val.right, comp_id _⟩⟩
+    Eq.mp (congrArg motive hr) (@h r.val.right r.val.hom r.property)) x
 
 /-- Binary induction principle for predicates on `RegQuot A`. -/
 @[elab_as_elim]
@@ -159,8 +159,8 @@ namespace EffEqRelRep
 
 /-- Preorder on effective equivalence relations on `A` given by relation inclusion. -/
 instance instPreorder (A : C) : Preorder (EffEqRelRep A) where
-  le x y := ∃ u : x.1.pt ⟶ y.1.pt, u ≫ y.1.fst = x.1.fst ∧ u ≫ y.1.snd = x.1.snd
-  le_refl x := ⟨𝟙 x.1.pt, id_comp _, id_comp _⟩
+  le x y := ∃ u : x.val.pt ⟶ y.val.pt, u ≫ y.val.fst = x.val.fst ∧ u ≫ y.val.snd = x.val.snd
+  le_refl x := ⟨𝟙 x.val.pt, id_comp _, id_comp _⟩
   le_trans _ _ _ := fun ⟨u₁, h₁₀, h₁₁⟩ ⟨u₂, h₂₀, h₂₁⟩ ↦
     ⟨u₁ ≫ u₂, by rw [assoc, h₂₀, h₁₀], by rw [assoc, h₂₁, h₁₁]⟩
 
@@ -217,9 +217,9 @@ lemma ind {A : C} {motive : EffEqRel A → Prop}
     (h : ∀ ⦃R : C⦄ (r₀ r₁ : R ⟶ A) (hr : IsEffectiveEqRel r₀ r₁), motive (mk r₀ r₁ hr))
     (x : EffEqRel A) : motive x :=
   Quotient.ind (fun r ↦
-    have hr : mk r.1.fst r.1.snd r.2 = toAntisymmetrization (· ≤ ·) r :=
-      Quotient.sound ⟨⟨𝟙 r.1.pt, id_comp _, id_comp _⟩, ⟨𝟙 r.1.pt, id_comp _, id_comp _⟩⟩
-    Eq.mp (congrArg motive hr) (h r.1.fst r.1.snd r.2)) x
+    have hr : mk r.val.fst r.val.snd r.property = toAntisymmetrization (· ≤ ·) r :=
+      Quotient.sound ⟨⟨𝟙 r.val.pt, id_comp _, id_comp _⟩, ⟨𝟙 r.val.pt, id_comp _, id_comp _⟩⟩
+    Eq.mp (congrArg motive hr) (h r.val.fst r.val.snd r.property)) x
 
 /-- Two effective equivalence relations `[r₁₀, r₁₁]` and `[r₂₀, r₂₁]` on `A` satisfy
 `[r₁₀, r₁₁] ≤ [r₂₀, r₂₁]` iff some `u : R₁ ⟶ R₂` commutes with both projections to `A`. -/
@@ -272,7 +272,7 @@ lemma IsEffectiveEqRel.hasCoequalizer_and_isKernelPair {R A : C} {r₀ r₁ : R 
 /-- Canonical order isomorphism `RegQuot A ≃o EffEqRel A` in any regular category `C`, sending a
 regular quotient `[q : A ⟶ Q]` to its kernel pair and `[R ⇉ A]` to its coequalizer. -/
 noncomputable def regQuotOrderIsoEffEqRel (A : C) : RegQuot A ≃o EffEqRel A where
-  toFun := Quotient.lift (fun x : RegEpiRep A ↦ EffEqRel.ofKernelPair x.1.hom)
+  toFun := Quotient.lift (fun x : RegEpiRep A ↦ EffEqRel.ofKernelPair x.val.hom)
     (fun x y ⟨⟨h₁, hh₁⟩, ⟨h₂, hh₂⟩⟩ ↦ le_antisymm
       ((EffEqRel.mk_le_mk_iff _ _).mpr
         ⟨pullback.lift (pullback.fst _ _) (pullback.snd _ _)
@@ -285,17 +285,18 @@ noncomputable def regQuotOrderIsoEffEqRel (A : C) : RegQuot A ≃o EffEqRel A wh
   invFun := Quotient.lift
     (fun r : EffEqRelRep A ↦
       @RegQuot.mk _ _ _ _
-        (@coequalizer.π _ _ _ _ r.1.fst r.1.snd r.2.hasCoequalizer_and_isKernelPair.1)
-        ⟨⟨@coequalizerRegular _ _ _ _ r.1.fst r.1.snd r.2.hasCoequalizer_and_isKernelPair.1⟩⟩)
+        (@coequalizer.π _ _ _ _ r.val.fst r.val.snd r.property.hasCoequalizer_and_isKernelPair.1)
+        ⟨⟨@coequalizerRegular _ _ _ _ r.val.fst r.val.snd
+            r.property.hasCoequalizer_and_isKernelPair.1⟩⟩)
     (fun r₁ r₂ ⟨⟨u, hu₀, hu₁⟩, ⟨v, hv₀, hv₁⟩⟩ ↦ by
-      have := r₁.2.hasCoequalizer_and_isKernelPair.1
-      have := r₂.2.hasCoequalizer_and_isKernelPair.1
-      have : IsRegularEpi (coequalizer.π r₁.1.fst r₁.1.snd) := ⟨⟨coequalizerRegular _ _⟩⟩
-      have : IsRegularEpi (coequalizer.π r₂.1.fst r₂.1.snd) := ⟨⟨coequalizerRegular _ _⟩⟩
+      have := r₁.property.hasCoequalizer_and_isKernelPair.1
+      have := r₂.property.hasCoequalizer_and_isKernelPair.1
+      have : IsRegularEpi (coequalizer.π r₁.val.fst r₁.val.snd) := ⟨⟨coequalizerRegular _ _⟩⟩
+      have : IsRegularEpi (coequalizer.π r₂.val.fst r₂.val.snd) := ⟨⟨coequalizerRegular _ _⟩⟩
       exact le_antisymm
-        ((RegQuot.mk_le_mk_iff _ _).mpr ⟨coequalizer.desc (coequalizer.π r₂.1.fst r₂.1.snd)
+        ((RegQuot.mk_le_mk_iff _ _).mpr ⟨coequalizer.desc (coequalizer.π r₂.val.fst r₂.val.snd)
           (by rw [← hu₀, ← hu₁, assoc, assoc, coequalizer.condition]), coequalizer.π_desc _ _⟩)
-        ((RegQuot.mk_le_mk_iff _ _).mpr ⟨coequalizer.desc (coequalizer.π r₁.1.fst r₁.1.snd)
+        ((RegQuot.mk_le_mk_iff _ _).mpr ⟨coequalizer.desc (coequalizer.π r₁.val.fst r₁.val.snd)
           (by rw [← hv₀, ← hv₁, assoc, assoc, coequalizer.condition]), coequalizer.π_desc _ _⟩))
   left_inv x := by
     induction x using RegQuot.ind with | h q =>
@@ -338,7 +339,7 @@ noncomputable def regQuotOrderIsoEffEqRel (A : C) : RegQuot A ≃o EffEqRel A wh
 lemma regQuotOrderIsoEffEqRel_def (A : C) (x : RegQuot A) :
     regQuotOrderIsoEffEqRel A x =
       @Quotient.lift _ _ (AntisymmRel.setoid (RegEpiRep A) (· ≤ ·))
-        (fun r : RegEpiRep A ↦ EffEqRel.ofKernelPair r.1.hom)
+        (fun r : RegEpiRep A ↦ EffEqRel.ofKernelPair r.val.hom)
         (fun r₁ r₂ ⟨⟨h₁, hh₁⟩, ⟨h₂, hh₂⟩⟩ ↦ le_antisymm
           ((EffEqRel.mk_le_mk_iff _ _).mpr
             ⟨pullback.lift (pullback.fst _ _) (pullback.snd _ _)
@@ -409,8 +410,8 @@ lemma IsEffectiveEqRel.of_iso_target {B : Type u₂} [Category.{v₂} B]
 
 private lemma effEqRelMapEquiv_wd {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
     (F : A ⥤ B) [F.IsEquivalence] (a : A) (r₁ r₂ : EffEqRelRep a) (h : AntisymmRel (· ≤ ·) r₁ r₂) :
-    EffEqRel.mk (F.map r₁.1.fst) (F.map r₁.1.snd) (r₁.2.map_of_isEquivalence F) =
-      EffEqRel.mk (F.map r₂.1.fst) (F.map r₂.1.snd) (r₂.2.map_of_isEquivalence F) := by
+    EffEqRel.mk (F.map r₁.val.fst) (F.map r₁.val.snd) (r₁.property.map_of_isEquivalence F) =
+      EffEqRel.mk (F.map r₂.val.fst) (F.map r₂.val.snd) (r₂.property.map_of_isEquivalence F) := by
   obtain ⟨⟨u, hu₀, hu₁⟩, ⟨v, hv₀, hv₁⟩⟩ := h
   exact le_antisymm
     ((EffEqRel.mk_le_mk_iff _ _).mpr
@@ -420,12 +421,12 @@ private lemma effEqRelMapEquiv_wd {A : Type u₁} [Category.{v₁} A] {B : Type 
 
 private lemma effEqRelInvEquiv_wd {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
     (e : A ≌ B) (a : A) (s₁ s₂ : EffEqRelRep (e.functor.obj a)) (h : AntisymmRel (· ≤ ·) s₁ s₂) :
-    EffEqRel.mk (e.inverse.map s₁.1.fst ≫ e.unitIso.inv.app a)
-        (e.inverse.map s₁.1.snd ≫ e.unitIso.inv.app a)
-        ((s₁.2.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)) =
-      EffEqRel.mk (e.inverse.map s₂.1.fst ≫ e.unitIso.inv.app a)
-        (e.inverse.map s₂.1.snd ≫ e.unitIso.inv.app a)
-        ((s₂.2.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)) := by
+    EffEqRel.mk (e.inverse.map s₁.val.fst ≫ e.unitIso.inv.app a)
+        (e.inverse.map s₁.val.snd ≫ e.unitIso.inv.app a)
+        ((s₁.property.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)) =
+      EffEqRel.mk (e.inverse.map s₂.val.fst ≫ e.unitIso.inv.app a)
+        (e.inverse.map s₂.val.snd ≫ e.unitIso.inv.app a)
+        ((s₂.property.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)) := by
   obtain ⟨⟨u, hu₀, hu₁⟩, ⟨v, hv₀, hv₁⟩⟩ := h
   exact le_antisymm
     ((EffEqRel.mk_le_mk_iff _ _).mpr
@@ -442,14 +443,14 @@ noncomputable def effEqRelOrderIsoOfEquivalence {A : Type u₁} [Category.{v₁}
     EffEqRel a ≃o EffEqRel (e.functor.obj a) where
   toFun := Quotient.lift
     (fun r : EffEqRelRep a ↦
-      EffEqRel.mk (e.functor.map r.1.fst) (e.functor.map r.1.snd)
-        (r.2.map_of_isEquivalence e.functor))
+      EffEqRel.mk (e.functor.map r.val.fst) (e.functor.map r.val.snd)
+        (r.property.map_of_isEquivalence e.functor))
     (fun r₁ r₂ h ↦ by exact effEqRelMapEquiv_wd e.functor a r₁ r₂ h)
   invFun := Quotient.lift
     (fun s : EffEqRelRep (e.functor.obj a) ↦
-      EffEqRel.mk (e.inverse.map s.1.fst ≫ e.unitIso.inv.app a)
-        (e.inverse.map s.1.snd ≫ e.unitIso.inv.app a)
-        ((s.2.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)))
+      EffEqRel.mk (e.inverse.map s.val.fst ≫ e.unitIso.inv.app a)
+        (e.inverse.map s.val.snd ≫ e.unitIso.inv.app a)
+        ((s.property.map_of_isEquivalence e.inverse).of_iso_target (e.unitIso.symm.app a)))
     (fun s₁ s₂ h ↦ by exact effEqRelInvEquiv_wd e a s₁ s₂ h)
   left_inv x := by
     induction x using EffEqRel.ind with | h r₀ r₁ hr =>
@@ -495,8 +496,8 @@ lemma effEqRelOrderIsoOfEquivalence_def {A : Type u₁} [Category.{v₁} A]
     effEqRelOrderIsoOfEquivalence e a x =
       @Quotient.lift _ _ (AntisymmRel.setoid (EffEqRelRep a) (· ≤ ·))
         (fun r : EffEqRelRep a ↦
-          EffEqRel.mk (e.functor.map r.1.fst) (e.functor.map r.1.snd)
-            (r.2.map_of_isEquivalence e.functor))
+          EffEqRel.mk (e.functor.map r.val.fst) (e.functor.map r.val.snd)
+            (r.property.map_of_isEquivalence e.functor))
         (fun r₁ r₂ h ↦ by exact effEqRelMapEquiv_wd e.functor a r₁ r₂ h) x := rfl
 
 /-- Given an equivalence `e : A ≌ B`, `effEqRelOrderIsoOfEquivalence e a` sends `[r₀, r₁]` on `a`
@@ -755,29 +756,33 @@ private lemma regQuotSup_wd [Regular C] (hPush : HasPushoutsOfRegularEpis C) {X 
     (x₁ x₂ y₁ y₂ : RegEpiRep X) (h₁ : AntisymmRel (· ≤ ·) x₁ y₁)
     (h₂ : AntisymmRel (· ≤ ·) x₂ y₂) :
     @RegQuot.mk C _ X
-        (@pushout C _ _ _ _ x₁.1.hom x₂.1.hom (@hPush _ _ _ x₁.1.hom x₂.1.hom x₁.2 x₂.2))
-        (x₁.1.hom ≫
-          @pushout.inl C _ _ _ _ x₁.1.hom x₂.1.hom (@hPush _ _ _ x₁.1.hom x₂.1.hom x₁.2 x₂.2))
-        (@isRegularEpi_comp_pushout_inl C _ _ _ _ _ x₁.1.hom x₂.1.hom x₁.2 x₂.2
-          (@hPush _ _ _ x₁.1.hom x₂.1.hom x₁.2 x₂.2)) =
+        (@pushout C _ _ _ _ x₁.val.hom x₂.val.hom
+            (@hPush _ _ _ x₁.val.hom x₂.val.hom x₁.property x₂.property))
+        (x₁.val.hom ≫
+          @pushout.inl C _ _ _ _ x₁.val.hom x₂.val.hom
+              (@hPush _ _ _ x₁.val.hom x₂.val.hom x₁.property x₂.property))
+        (@isRegularEpi_comp_pushout_inl C _ _ _ _ _ x₁.val.hom x₂.val.hom x₁.property x₂.property
+          (@hPush _ _ _ x₁.val.hom x₂.val.hom x₁.property x₂.property)) =
       @RegQuot.mk C _ X
-        (@pushout C _ _ _ _ y₁.1.hom y₂.1.hom (@hPush _ _ _ y₁.1.hom y₂.1.hom y₁.2 y₂.2))
-        (y₁.1.hom ≫
-          @pushout.inl C _ _ _ _ y₁.1.hom y₂.1.hom (@hPush _ _ _ y₁.1.hom y₂.1.hom y₁.2 y₂.2))
-        (@isRegularEpi_comp_pushout_inl C _ _ _ _ _ y₁.1.hom y₂.1.hom y₁.2 y₂.2
-          (@hPush _ _ _ y₁.1.hom y₂.1.hom y₁.2 y₂.2)) := by
+        (@pushout C _ _ _ _ y₁.val.hom y₂.val.hom
+            (@hPush _ _ _ y₁.val.hom y₂.val.hom y₁.property y₂.property))
+        (y₁.val.hom ≫
+          @pushout.inl C _ _ _ _ y₁.val.hom y₂.val.hom
+              (@hPush _ _ _ y₁.val.hom y₂.val.hom y₁.property y₂.property))
+        (@isRegularEpi_comp_pushout_inl C _ _ _ _ _ y₁.val.hom y₂.val.hom y₁.property y₂.property
+          (@hPush _ _ _ y₁.val.hom y₂.val.hom y₁.property y₂.property)) := by
   obtain ⟨⟨u₁, hu₁⟩, ⟨v₁, hv₁⟩⟩ := h₁; obtain ⟨⟨u₂, hu₂⟩, ⟨v₂, hv₂⟩⟩ := h₂
-  have := x₁.2; have := x₂.2; have := y₁.2; have := y₂.2
-  have := hPush x₁.1.hom x₂.1.hom; have := hPush y₁.1.hom y₂.1.hom
-  have := isRegularEpi_comp_pushout_inl x₁.1.hom x₂.1.hom
-  have := isRegularEpi_comp_pushout_inl y₁.1.hom y₂.1.hom
+  have := x₁.property; have := x₂.property; have := y₁.property; have := y₂.property
+  have := hPush x₁.val.hom x₂.val.hom; have := hPush y₁.val.hom y₂.val.hom
+  have := isRegularEpi_comp_pushout_inl x₁.val.hom x₂.val.hom
+  have := isRegularEpi_comp_pushout_inl y₁.val.hom y₂.val.hom
   exact le_antisymm
-    ((RegQuot.mk_le_mk_iff _ _).mpr ⟨pushout.desc (u₁ ≫ pushout.inl y₁.1.hom y₂.1.hom)
-      (u₂ ≫ pushout.inr y₁.1.hom y₂.1.hom)
+    ((RegQuot.mk_le_mk_iff _ _).mpr ⟨pushout.desc (u₁ ≫ pushout.inl y₁.val.hom y₂.val.hom)
+      (u₂ ≫ pushout.inr y₁.val.hom y₂.val.hom)
       (by rw [← assoc, hu₁, ← assoc, hu₂, pushout.condition]),
       by rw [assoc, pushout.inl_desc, ← assoc, hu₁]⟩)
-    ((RegQuot.mk_le_mk_iff _ _).mpr ⟨pushout.desc (v₁ ≫ pushout.inl x₁.1.hom x₂.1.hom)
-      (v₂ ≫ pushout.inr x₁.1.hom x₂.1.hom)
+    ((RegQuot.mk_le_mk_iff _ _).mpr ⟨pushout.desc (v₁ ≫ pushout.inl x₁.val.hom x₂.val.hom)
+      (v₂ ≫ pushout.inr x₁.val.hom x₂.val.hom)
       (by rw [← assoc, hv₁, ← assoc, hv₂, pushout.condition]),
       by rw [assoc, pushout.inl_desc, ← assoc, hv₁]⟩)
 
@@ -791,10 +796,12 @@ noncomputable def RegQuot.semilatticeSup [Regular C] (hPush : HasPushoutsOfRegul
   sup := Quotient.lift₂
     (fun x y : RegEpiRep X ↦
       @RegQuot.mk C _ X
-        (@pushout C _ _ _ _ x.1.hom y.1.hom (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2))
-        (x.1.hom ≫ @pushout.inl C _ _ _ _ x.1.hom y.1.hom (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2))
-        (by exact @isRegularEpi_comp_pushout_inl C _ _ _ _ _ x.1.hom y.1.hom x.2 y.2
-              (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2)))
+        (@pushout C _ _ _ _ x.val.hom y.val.hom
+            (@hPush _ _ _ x.val.hom y.val.hom x.property y.property))
+        (x.val.hom ≫ @pushout.inl C _ _ _ _ x.val.hom y.val.hom
+            (@hPush _ _ _ x.val.hom y.val.hom x.property y.property))
+        (by exact @isRegularEpi_comp_pushout_inl C _ _ _ _ _ x.val.hom y.val.hom x.property
+              y.property (@hPush _ _ _ x.val.hom y.val.hom x.property y.property)))
     (fun x₁ x₂ y₁ y₂ h₁ h₂ ↦ by exact regQuotSup_wd hPush x₁ x₂ y₁ y₂ h₁ h₂)
   le_sup_left x y := RegQuot.ind₂ (fun _ _ q₁ q₂ _ _ ↦ by
     have := hPush q₁ q₂; have := isRegularEpi_comp_pushout_inl q₁ q₂
@@ -815,11 +822,14 @@ lemma RegQuot.semilatticeSup_def [Regular C] (hPush : HasPushoutsOfRegularEpis C
         (AntisymmRel.setoid (RegEpiRep X) (· ≤ ·))
         (fun x y : RegEpiRep X ↦
           @RegQuot.mk C _ X
-            (@pushout C _ _ _ _ x.1.hom y.1.hom (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2))
-            (x.1.hom ≫
-              @pushout.inl C _ _ _ _ x.1.hom y.1.hom (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2))
-            (by exact @isRegularEpi_comp_pushout_inl C _ _ _ _ _ x.1.hom y.1.hom x.2 y.2
-                  (@hPush _ _ _ x.1.hom y.1.hom x.2 y.2)))
+            (@pushout C _ _ _ _ x.val.hom y.val.hom
+                (@hPush _ _ _ x.val.hom y.val.hom x.property y.property))
+            (x.val.hom ≫
+              @pushout.inl C _ _ _ _ x.val.hom y.val.hom
+                  (@hPush _ _ _ x.val.hom y.val.hom x.property y.property))
+            (by exact @isRegularEpi_comp_pushout_inl C _ _ _ _ _ x.val.hom y.val.hom
+                  x.property y.property
+                  (@hPush _ _ _ x.val.hom y.val.hom x.property y.property)))
         (fun x₁ x₂ y₁ y₂ h₁ h₂ ↦ by exact regQuotSup_wd hPush x₁ x₂ y₁ y₂ h₁ h₂) a b := rfl
 
 /-- In a regular category admitting pushouts of regular epimorphisms, the join of `[q₁]` and `[q₂]`

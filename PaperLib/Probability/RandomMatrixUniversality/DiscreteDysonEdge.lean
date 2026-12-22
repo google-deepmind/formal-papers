@@ -899,7 +899,7 @@ public theorem moser_dyadic_affine_chain {K : ℕ} (hK : 1 ≤ K) {N T C_step E�
   have hmoser_main : (Q ^ (2 ^ (K + 1) - 2) * B₀) ^ (1 / (P : ℝ)) ≤
       K_M * (L₂ + ε ^ (1 / (P : ℝ))) := by
     let A : Fin (K + 2) → ℝ := fun j ↦
-      if j.1 = 0 then 0 else Q ^ (2 ^ (K + 1) - 2 ^ (K + 2 - j.1)) * B₀
+      if j.val = 0 then 0 else Q ^ (2 ^ (K + 1) - 2 ^ (K + 2 - j.val)) * B₀
     have hdy := moser_dyadic_iteration (A := A) hK hN hT hC
       (fun j ↦ by dsimp only [A]; split_ifs <;> positivity) fun m hm1 hmK ↦ by
         change A ⟨m + 1, by omega⟩ ≤ Q ^ (2 ^ (K + 1 - m)) * A ⟨m, by omega⟩

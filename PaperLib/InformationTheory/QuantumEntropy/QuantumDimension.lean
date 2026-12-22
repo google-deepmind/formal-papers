@@ -44,6 +44,12 @@ quantum systems `Matrix.HermFrobenius m` under standard Lean axioms:
   `QuantumInformation.quantumTheory_hasInformationDim`,
   `QuantumInformation.quantumTheory_operationalDim_eq_informationDim`,
   `QuantumInformation.qubit_quantumTheory_dims`.
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

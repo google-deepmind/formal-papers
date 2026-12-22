@@ -181,7 +181,7 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
     { toFun := fun p ↦ (p.1 : L) + (p.2 : L)
       invFun := fun x ↦
         let q := prodSub.symm x
-        (⟨q.1.val, q.1.2⟩, ⟨q.2.val, q.2.2⟩)
+        (⟨q.1.val, q.1.property⟩, ⟨q.2.val, q.2.property⟩)
       map_add' := fun p q ↦ by
         change ((p.1 : L) + (q.1 : L)) + ((p.2 : L) + (q.2 : L)) =
           ((p.1 : L) + (p.2 : L)) + ((q.1 : L) + (q.2 : L))
@@ -192,8 +192,8 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
       map_lie' := fun {p q} ↦ by
         change (⁅p.1, q.1⁆ : T).val + (⁅p.2, q.2⁆ : A).val =
           ⁅(p.1 : L) + (p.2 : L), (q.1 : L) + (q.2 : L)⁆
-        have hp2 : (p.2 : L) ∈ center K L := hA_le_Z p.2.2
-        have hq2 : (q.2 : L) ∈ center K L := hA_le_Z q.2.2
+        have hp2 : (p.2 : L) ∈ center K L := hA_le_Z p.2.property
+        have hq2 : (q.2 : L) ∈ center K L := hA_le_Z q.2.property
         have ha_br : (⁅p.2, q.2⁆ : A).val = 0 := hq2 p.2.val
         rw [ha_br, add_zero, add_lie, lie_add, lie_add, hq2 p.1.val, hq2 p.2.val,
           ← lie_skew (p.2 : L), hp2 q.1.val, neg_zero, add_zero, add_zero, add_zero]
@@ -205,7 +205,7 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
         exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
       right_inv := fun x ↦ prodSub.right_inv x }
   have hAb : IsLieAbelian A :=
-    ⟨fun a b ↦ Subtype.ext ((hA_le_Z b.2) a.val)⟩
+    ⟨fun a b ↦ Subtype.ext ((hA_le_Z b.property) a.val)⟩
   -- Step 3: Identify `[T, T]`, `Z(T)`, stemness of `T`, and the corresponding `finrank`s.
   have hDerived_eq : (derivedSeries K T 1).toSubmodule.map T.toSubmodule.subtype = Dsub := by
     apply le_antisymm
@@ -234,7 +234,7 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
       obtain ⟨⟨ty, ay⟩, rfl⟩ := lieEquiv.surjective y
       have hbr : ⁅lieEquiv (tx, ax), lieEquiv (ty, ay)⁆ = (⁅tx, ty⁆ : T).val := by
         rw [← lieEquiv.map_lie]
-        have hay : (ay : L) ∈ center K L := hA_le_Z ay.2
+        have hay : (ay : L) ∈ center K L := hA_le_Z ay.property
         have ha0 : ⁅ax, ay⁆ = 0 := Subtype.ext (hay ax.val)
         change (⁅tx, ty⁆ : T).val + (⁅ax, ay⁆ : A).val = (⁅tx, ty⁆ : T).val
         rw [ha0]
@@ -254,7 +254,7 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
         intro x
         obtain ⟨⟨tx, ax⟩, rfl⟩ := lieEquiv.surjective x
         change ⁅(tx : L) + (ax : L), (t : L)⁆ = 0
-        have hax : (ax : L) ∈ center K L := hA_le_Z ax.2
+        have hax : (ax : L) ∈ center K L := hA_le_Z ax.property
         have h1 : ⁅(tx : L), (t : L)⁆ = (⁅tx, t⁆ : T).val := rfl
         have h2 : ⁅(ax : L), (t : L)⁆ = 0 := by rw [← lie_skew, hax t.val, neg_zero]
         rw [add_lie, h1, htZ tx, ZeroMemClass.coe_zero, zero_add, h2]
@@ -265,7 +265,7 @@ theorem exists_isStem_prod_abelian (K L : Type*) [Field K] [LieRing L] [LieAlgeb
       have hval : w.val + a.val = (t : L) := congrArg Subtype.val hwa
       have haT : a.val ∈ Tsub := by
         have hwT : w.val ∈ Tsub := hD_le_T hw
-        have hsub_mem : (t : L) - w.val ∈ Tsub := sub_mem t.2 hwT
+        have hsub_mem : (t : L) - w.val ∈ Tsub := sub_mem t.property hwT
         rwa [← hval, add_sub_cancel_left] at hsub_mem
       have haA : a.val ∈ Asub := ⟨a, ha, rfl⟩
       have ha0 : a.val = 0 := Submodule.disjoint_def.mp hCompl.disjoint a.val haT haA
@@ -402,7 +402,7 @@ private lemma alternating_symplectic_split {K : Type*} [Field K] :
       obtain ⟨m', r, hm'r, e', he'⟩ := ih (Module.finrank K W') hd' W' rfl ω' halt'
       have horth : ∀ (w' : W') (c : Fin 2 → K), ω (ι₁ c) w'.val = 0 ∧ ω w'.val (ι₁ c) = 0 := by
         intro w' c
-        have hw' : π₁ w'.val = 0 := w'.2
+        have hw' : π₁ w'.val = 0 := w'.property
         have hwy : ω w'.val y = 0 := congrFun hw' 0
         have hwx : ω w'.val x = 0 := neg_eq_zero.mp (congrFun hw' 1)
         have h1 : ω w'.val (ι₁ c) = 0 := by
@@ -587,7 +587,7 @@ theorem exists_heisenberg_prod_abelian_of_finrank_derived_eq_one
     rw [Module.finrank_prod, hn] at h
     change Module.finrank K (derivedSeries K L 1) + Module.finrank K V = n at h
     omega
-  let coordD : derivedSeries K L 1 →ₗ[K] K := (Finsupp.lapply (0 : Fin 1)).comp bZ.repr.toLinearMap
+  let coordD : derivedSeries K L 1 →ₗ[K] K := bZ.coord 0
   let brSub : V →ₗ[K] V →ₗ[K] derivedSeries K L 1 :=
     { toFun := fun u ↦
         { toFun := fun v ↦ ⟨⁅(u : L), (v : L)⁆, hbr_mem u.val v.val⟩
@@ -623,8 +623,8 @@ theorem exists_heisenberg_prod_abelian_of_finrank_derived_eq_one
       obtain ⟨⟨dx, vx⟩, rfl⟩ := splitL.surjective x
       obtain ⟨⟨dy, vy⟩, rfl⟩ := splitL.surjective y
       change ⁅(dx : L) + (vx : L), (dy : L) + (vy : L)⁆ = 0
-      have hdx : (dx : L) ∈ center K L := hD_le_Z dx.2
-      have hdy : (dy : L) ∈ center K L := hD_le_Z dy.2
+      have hdx : (dx : L) ∈ center K L := hD_le_Z dx.property
+      have hdy : (dy : L) ∈ center K L := hD_le_Z dy.property
       rw [add_lie, lie_add, lie_add, hdy _, hdy _, ← lie_skew (dx : L), hdx _, neg_zero, hω0]
       simp
     have hbot : (derivedSeries K L 1).toSubmodule = ⊥ := by
@@ -666,8 +666,8 @@ theorem exists_heisenberg_prod_abelian_of_finrank_derived_eq_one
     map_lie' := fun {x y} ↦ ?_ }⟩⟩
   obtain ⟨⟨dx, vx⟩, rfl⟩ := splitL.surjective x
   obtain ⟨⟨dy, vy⟩, rfl⟩ := splitL.surjective y
-  have hdx : (dx : L) ∈ center K L := hD_le_Z dx.2
-  have hdy : (dy : L) ∈ center K L := hD_le_Z dy.2
+  have hdx : (dx : L) ∈ center K L := hD_le_Z dx.property
+  have hdy : (dy : L) ∈ center K L := hD_le_Z dy.property
   have hbr_xy : ⁅splitL (dx, vx), splitL (dy, vy)⁆ = splitL (ω vx vy • bZ 0, 0) := by
     change ⁅(dx : L) + (vx : L), (dy : L) + (vy : L)⁆ = ω vx vy • z₀ + 0
     rw [add_lie, lie_add, lie_add, hdy _, hdy _, ← lie_skew (dx : L), hdx _, neg_zero, hbrV]

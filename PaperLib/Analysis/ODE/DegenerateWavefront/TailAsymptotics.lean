@@ -54,6 +54,12 @@ domain `ODE.quadratureDomain D z p q`:
   `ODE.tendsto_flux_div_diffusivity_right_zero_of_ge`,
   `ODE.tendsto_flux_div_sub_right_of_lt`,
   `ODE.bddBelow_quadratureDomain_and_slope_right_of_lt`
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

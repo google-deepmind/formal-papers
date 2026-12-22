@@ -52,6 +52,11 @@ This module develops two foundational components for unstable algebraic $K$-theo
   `AlgebraicKTheory.not_isPerfect_unstableSteinbergGroup_two_modTwo`,
   `AlgebraicKTheory.not_isUniversalCentralExtension_toElementary_two_modTwo`: unconditional
   vanishing of $K_2(n, \mathbb{F}_2)$ for `3 ≤ n` and rank-`2` sharpness witnesses.
+
+## References
+
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -631,19 +636,19 @@ private theorem toStableGL_comp_ofUnstable (n : ℕ) (R : Type u) [Ring R] :
 noncomputable def stabilizeUnstableK2 (n : ℕ) (R : Type u) [Ring R] :
     UnstableK2 n R →* PaperLib.Algebra.KTheory.AlgebraicK2 R where
   toFun x :=
-    ⟨PaperLib.Algebra.KTheory.SteinbergGroup.ofUnstable R n x.1, by
+    ⟨PaperLib.Algebra.KTheory.SteinbergGroup.ofUnstable R n x.val, by
       rw [MonoidHom.mem_ker]
-      have h := DFunLike.congr_fun (toStableGL_comp_ofUnstable n R) x.1
+      have h := DFunLike.congr_fun (toStableGL_comp_ofUnstable n R) x.val
       simp only [MonoidHom.comp_apply] at h
-      rw [h, MonoidHom.mem_ker.mp x.2, map_one, map_one]⟩
+      rw [h, MonoidHom.mem_ker.mp x.property, map_one, map_one]⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' a b := Subtype.ext (map_mul _ a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul _ a.val b.val)
 
 /-- Underlying stable Steinberg element of `stabilizeUnstableK2 n R x`. -/
 @[simp, grind =]
 theorem coe_stabilizeUnstableK2 {n : ℕ} (R : Type u) [Ring R] (x : UnstableK2 n R) :
     (stabilizeUnstableK2 n R x : PaperLib.Algebra.KTheory.SteinbergGroup R) =
-      PaperLib.Algebra.KTheory.SteinbergGroup.ofUnstable R n x.1 := by
+      PaperLib.Algebra.KTheory.SteinbergGroup.ofUnstable R n x.val := by
   rw [stabilizeUnstableK2]
   rfl
 
@@ -681,10 +686,10 @@ private theorem ker_toElementary_modTwo_eq (n : ℕ) :
 theorem subsingleton_unstableK2_modTwo {n : ℕ} (hn : 3 ≤ n) :
     Subsingleton (UnstableK2 n (ZMod 2)) := by
   refine ⟨fun a b ↦ Subtype.ext ?_⟩
-  have ha : a.1 ∈ (PaperLib.Algebra.KTheory.UnstableSteinbergGroup.toSLModTwo n).ker :=
-    ker_toElementary_modTwo_eq n ▸ a.2
-  have hb : b.1 ∈ (PaperLib.Algebra.KTheory.UnstableSteinbergGroup.toSLModTwo n).ker :=
-    ker_toElementary_modTwo_eq n ▸ b.2
+  have ha : a.val ∈ (PaperLib.Algebra.KTheory.UnstableSteinbergGroup.toSLModTwo n).ker :=
+    ker_toElementary_modTwo_eq n ▸ a.property
+  have hb : b.val ∈ (PaperLib.Algebra.KTheory.UnstableSteinbergGroup.toSLModTwo n).ker :=
+    ker_toElementary_modTwo_eq n ▸ b.property
   have hinj := PaperLib.Algebra.KTheory.UnstableSteinbergGroup.toSLModTwo_injective hn
   exact hinj ((MonoidHom.mem_ker.mp ha).trans (MonoidHom.mem_ker.mp hb).symm)
 

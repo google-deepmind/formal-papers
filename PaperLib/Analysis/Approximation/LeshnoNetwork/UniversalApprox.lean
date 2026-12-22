@@ -65,6 +65,12 @@ activation witnesses:
   `ShallowNetwork.witness_indicator_approx_coord_fin2_L1`,
   `ShallowNetwork.witness_polynomial_not_dense_C`,
   `ShallowNetwork.witness_polynomial_not_dense_Lp`: positive and polynomial-obstruction witnesses.
+
+## References
+
+* Oxana A. Manita, Mark A. Peletier, Jacobus W. Portegies, Jaron Sanders, Albert Senen-Cerda,
+  *Universal Approximation in Dropout Neural Networks*, arXiv:2012.10351 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -346,7 +352,7 @@ theorem exists_eval_eLpNorm_sub_mvPoly_lt {σ : ℝ → ℝ} (hσ_meas : Measura
     choose N_f P_f hP_f using hatom
     have hsum_approx : ∀ k ≤ M, ∃ (N' : ℕ) (P' : Params d N'),
         eLpNorm (fun x ↦ eval σ P' x -
-          ∑ i : Fin M, if i.1 < k then
+          ∑ i : Fin M, if i.val < k then
             Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) r μ ≤
           (k : ℝ≥0∞) * ((η' / 2) / ((M : ℝ≥0∞) + 1)) := by
       intro k
@@ -355,7 +361,7 @@ theorem exists_eval_eLpNorm_sub_mvPoly_lt {σ : ℝ → ℝ} (hσ_meas : Measura
         intro _
         refine ⟨0, Params.zero d 0, ?_⟩
         have h0 : (fun x ↦ eval σ (Params.zero d 0) x -
-            ∑ i : Fin M, if i.1 < 0 then
+            ∑ i : Fin M, if i.val < 0 then
               Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
             0 := by
           funext x; simp
@@ -367,10 +373,10 @@ theorem exists_eval_eLpNorm_sub_mvPoly_lt {σ : ℝ → ℝ} (hσ_meas : Measura
         let kFin : Fin M := ⟨k, hk⟩
         refine ⟨N' + N_f kFin, P'.append (P_f kFin), ?_⟩
         have heq_f : (fun x ↦ eval σ (P'.append (P_f kFin)) x -
-              ∑ i : Fin M, if i.1 < k + 1 then
+              ∑ i : Fin M, if i.val < k + 1 then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
             (fun x ↦ eval σ P' x -
-              ∑ i : Fin M, if i.1 < k then
+              ∑ i : Fin M, if i.val < k then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) +
             (fun x ↦ eval σ (P_f kFin) x -
               Q.weights kFin *
@@ -378,32 +384,32 @@ theorem exists_eval_eLpNorm_sub_mvPoly_lt {σ : ℝ → ℝ} (hσ_meas : Measura
           funext x
           simp only [eval_append, Pi.add_apply]
           have hsplit :
-              (∑ i : Fin M, if i.1 < k + 1 then
+              (∑ i : Fin M, if i.val < k + 1 then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
-              (∑ i : Fin M, if i.1 < k then
+              (∑ i : Fin M, if i.val < k then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) +
               Q.weights kFin *
                 ridgeAtom (mollifierSeq σ n) (Q.dirs kFin) (Q.biases kFin) x := by
             rw [← Finset.add_sum_erase _ _ (Finset.mem_univ kFin),
               ← Finset.add_sum_erase _ _ (Finset.mem_univ kFin)]
-            have hk1 : kFin.1 < k + 1 := Nat.lt_succ_self k
-            have hk0 : ¬ kFin.1 < k := Nat.lt_irrefl k
+            have hk1 : kFin.val < k + 1 := Nat.lt_succ_self k
+            have hk0 : ¬ kFin.val < k := Nat.lt_irrefl k
             simp only [hk1, ↓reduceIte, hk0, zero_add]
             have hrest :
-                ∑ i ∈ Finset.univ.erase kFin, (if i.1 < k + 1 then
+                ∑ i ∈ Finset.univ.erase kFin, (if i.val < k + 1 then
                   Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
-                ∑ i ∈ Finset.univ.erase kFin, (if i.1 < k then
+                ∑ i ∈ Finset.univ.erase kFin, (if i.val < k then
                   Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) := by
               refine Finset.sum_congr rfl fun i hi ↦ ?_
-              have hne : i.1 ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-              have hlt : i.1 < k + 1 ↔ i.1 < k := by omega
+              have hne : i.val ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+              have hlt : i.val < k + 1 ↔ i.val < k := by omega
               simp [hlt]
             rw [hrest]; ring
           rw [hsplit]; ring
         rw [heq_f]
         calc eLpNorm _ r μ
             ≤ eLpNorm (fun x ↦ eval σ P' x -
-                ∑ i : Fin M, if i.1 < k then
+                ∑ i : Fin M, if i.val < k then
                   Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) r μ +
                 eLpNorm (fun x ↦ eval σ (P_f kFin) x -
                   Q.weights kFin *
@@ -415,12 +421,12 @@ theorem exists_eval_eLpNorm_sub_mvPoly_lt {σ : ℝ → ℝ} (hσ_meas : Measura
               rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
     obtain ⟨N, P, hP⟩ := hsum_approx M le_rfl
     have heq_eval : (fun x ↦ eval σ P x - eval (mollifierSeq σ n) Q x) =
-        fun x ↦ eval σ P x - ∑ i : Fin M, if i.1 < M then
+        fun x ↦ eval σ P x - ∑ i : Fin M, if i.val < M then
           Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0 := by
       funext x
       congr 1
       rw [eval_def]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+      exact Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
     have hP_lt : eLpNorm (fun x ↦ eval σ P x - eval (mollifierSeq σ n) Q x) r μ < η' / 2 := by
       rw [heq_eval]
       refine hP.trans_lt ?_
@@ -641,70 +647,70 @@ private lemma exists_riemann_sum_uniform_mollifierSeq {σ : ℝ → ℝ} (hσ : 
   have hpt_sub (i : ℕ) : pt (i + 1) - pt i = h := by simp [pt, Nat.cast_add]; ring
   have hptM : pt M = r := by
     simp only [pt, h]; field_simp [Nat.cast_ne_zero.mpr hM_pos.ne']; ring
-  have hpt_mem {i : Fin M} {y : ℝ} (h1 : pt i.1 ≤ y) (h2 : y ≤ pt (i.1 + 1)) :
+  have hpt_mem {i : Fin M} {y : ℝ} (h1 : pt i.val ≤ y) (h2 : y ≤ pt (i.val + 1)) :
       y ∈ Icc (-r) r := by
-    have hiM : (i.1 + 1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast i.2
-    have hpt0 : -r ≤ pt i.1 := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.1]
-    have hpt1 : pt (i.1 + 1) ≤ r := by
-      calc pt (i.1 + 1) = -r + (i.1 + 1 : ℝ) * h := by simp [pt]
+    have hiM : (i.val + 1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast i.isLt
+    have hpt0 : -r ≤ pt i.val := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.val]
+    have hpt1 : pt (i.val + 1) ≤ r := by
+      calc pt (i.val + 1) = -r + (i.val + 1 : ℝ) * h := by simp [pt]
         _ ≤ -r + (M : ℝ) * h := by gcongr
         _ = r := by simpa [pt] using hptM
     exact ⟨hpt0.trans h1, h2.trans hpt1⟩
-  refine ⟨M, fun i ↦ h * φ (pt i.1), fun i ↦ pt i.1, fun u hu ↦ ?_⟩
+  refine ⟨M, fun i ↦ h * φ (pt i.val), fun i ↦ pt i.val, fun u hu ↦ ?_⟩
   have hint_piece (i : ℕ) :
       IntervalIntegrable (fun y ↦ φ y * σ (u - y)) volume (pt i) (pt (i + 1)) :=
     (hφ_cont.mul (hσ.comp (continuous_const.sub continuous_id))).intervalIntegrable _ _
   have hsp : mollifierSeq σ n u =
-      ∑ i : Fin M, ∫ y in pt i.1..pt (i.1 + 1), φ y * σ (u - y) := by
+      ∑ i : Fin M, ∫ y in pt i.val..pt (i.val + 1), φ y * σ (u - y) := by
     rw [hmoll u, Fin.sum_univ_eq_sum_range (fun i ↦ ∫ y in pt i..pt (i + 1), φ y * σ (u - y)),
       intervalIntegral.sum_integral_adjacent_intervals (fun i _ ↦ hint_piece i),
       show pt 0 = -r by simp [pt], hptM]
   have hsum_sub :
-      (∑ i : Fin M, (h * φ (pt i.1)) * σ (u - pt i.1)) - mollifierSeq σ n u =
-        ∑ i : Fin M, ∫ y in pt i.1..pt (i.1 + 1),
-          (φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y)) := by
+      (∑ i : Fin M, (h * φ (pt i.val)) * σ (u - pt i.val)) - mollifierSeq σ n u =
+        ∑ i : Fin M, ∫ y in pt i.val..pt (i.val + 1),
+          (φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y)) := by
     rw [hsp, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hint_piece i.1),
+    rw [intervalIntegral.integral_sub intervalIntegrable_const (hint_piece i.val),
       intervalIntegral.integral_const, smul_eq_mul, hpt_sub]; ring
   have hpiece_bd (i : Fin M) :
-      |∫ y in pt i.1..pt (i.1 + 1), (φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y))| ≤
+      |∫ y in pt i.val..pt (i.val + 1), (φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y))| ≤
         ((Cσ + Cφ) * η') * h := by
-    have hle : pt i.1 ≤ pt (i.1 + 1) := by linarith [hpt_sub i.1]
-    have hbd_y : ∀ y ∈ uIoc (pt i.1) (pt (i.1 + 1)),
-        ‖φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y)‖ ≤ (Cσ + Cφ) * η' := by
+    have hle : pt i.val ≤ pt (i.val + 1) := by linarith [hpt_sub i.val]
+    have hbd_y : ∀ y ∈ uIoc (pt i.val) (pt (i.val + 1)),
+        ‖φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y)‖ ≤ (Cσ + Cφ) * η' := by
       intro y hy
       rw [uIoc_of_le hle] at hy
       have hpti := hpt_mem (i := i) le_rfl hle
       have hy_icc := hpt_mem (i := i) hy.1.le hy.2
-      have hup : u - pt i.1 ∈ Icc (-(R₀ + r)) (R₀ + r) :=
+      have hup : u - pt i.val ∈ Icc (-(R₀ + r)) (R₀ + r) :=
         ⟨by linarith [hu.1, hpti.2], by linarith [hu.2, hpti.1]⟩
       have huy : u - y ∈ Icc (-(R₀ + r)) (R₀ + r) :=
         ⟨by linarith [hu.1, hy_icc.2], by linarith [hu.2, hy_icc.1]⟩
-      have hdist1 : dist (pt i.1) y < δ₁ := by
+      have hdist1 : dist (pt i.val) y < δ₁ := by
         rw [Real.dist_eq, abs_of_neg (by linarith [hy.1]), neg_sub]
-        exact (show y - pt i.1 ≤ h by linarith [hy.2, hpt_sub i.1]).trans_lt
+        exact (show y - pt i.val ≤ h by linarith [hy.2, hpt_sub i.val]).trans_lt
           (hh_lt.trans_le (min_le_left _ _))
-      have hdist2 : dist (u - pt i.1) (u - y) < δ₂ := by
-        rw [Real.dist_eq, show u - pt i.1 - (u - y) = y - pt i.1 by ring,
+      have hdist2 : dist (u - pt i.val) (u - y) < δ₂ := by
+        rw [Real.dist_eq, show u - pt i.val - (u - y) = y - pt i.val by ring,
           abs_of_pos (sub_pos.mpr hy.1)]
-        exact (show y - pt i.1 ≤ h by linarith [hy.2, hpt_sub i.1]).trans_lt
+        exact (show y - pt i.val ≤ h by linarith [hy.2, hpt_sub i.val]).trans_lt
           (hh_lt.trans_le (min_le_right _ _))
-      have hφ_lt : |φ (pt i.1) - φ y| ≤ η' := by
-        simpa [Real.dist_eq] using (hδ₁ (pt i.1) hpti y hy_icc hdist1).le
-      have hσ_lt : |σ (u - pt i.1) - σ (u - y)| ≤ η' := by
-        simpa [Real.dist_eq] using (hδ₂ (u - pt i.1) hup (u - y) huy hdist2).le
+      have hφ_lt : |φ (pt i.val) - φ y| ≤ η' := by
+        simpa [Real.dist_eq] using (hδ₁ (pt i.val) hpti y hy_icc hdist1).le
+      have hσ_lt : |σ (u - pt i.val) - σ (u - y)| ≤ η' := by
+        simpa [Real.dist_eq] using (hδ₂ (u - pt i.val) hup (u - y) huy hdist2).le
       have hφ_bd : φ y ≤ Cφ := by
         simpa [Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg y)] using hCφ y hy_icc
-      have hσ_bd : |σ (u - pt i.1)| ≤ Cσ := by
-        simpa [Real.norm_eq_abs] using hCσ (u - pt i.1) hup
-      rw [Real.norm_eq_abs, show φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y) =
-          (φ (pt i.1) - φ y) * σ (u - pt i.1) + φ y * (σ (u - pt i.1) - σ (u - y)) by ring]
-      calc |(φ (pt i.1) - φ y) * σ (u - pt i.1) + φ y * (σ (u - pt i.1) - σ (u - y))|
-          ≤ |(φ (pt i.1) - φ y) * σ (u - pt i.1)| +
-              |φ y * (σ (u - pt i.1) - σ (u - y))| := abs_add_le _ _
-        _ = |φ (pt i.1) - φ y| * |σ (u - pt i.1)| +
-              φ y * |σ (u - pt i.1) - σ (u - y)| := by
+      have hσ_bd : |σ (u - pt i.val)| ≤ Cσ := by
+        simpa [Real.norm_eq_abs] using hCσ (u - pt i.val) hup
+      rw [Real.norm_eq_abs, show φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y) =
+          (φ (pt i.val) - φ y) * σ (u - pt i.val) + φ y * (σ (u - pt i.val) - σ (u - y)) by ring]
+      calc |(φ (pt i.val) - φ y) * σ (u - pt i.val) + φ y * (σ (u - pt i.val) - σ (u - y))|
+          ≤ |(φ (pt i.val) - φ y) * σ (u - pt i.val)| +
+              |φ y * (σ (u - pt i.val) - σ (u - y))| := abs_add_le _ _
+        _ = |φ (pt i.val) - φ y| * |σ (u - pt i.val)| +
+              φ y * |σ (u - pt i.val) - σ (u - y)| := by
             rw [abs_mul, abs_mul, abs_of_nonneg (hφ_nonneg y)]
         _ ≤ η' * Cσ + Cφ * η' :=
             add_le_add (mul_le_mul hφ_lt hσ_bd (abs_nonneg _) hη'_pos.le)
@@ -712,9 +718,9 @@ private lemma exists_riemann_sum_uniform_mollifierSeq {σ : ℝ → ℝ} (hσ : 
         _ = (Cσ + Cφ) * η' := by ring
     have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const hbd_y
     rwa [Real.norm_eq_abs, hpt_sub, abs_of_nonneg hh_pos.le] at hnorm
-  calc |(∑ i : Fin M, (h * φ (pt i.1)) * σ (u - pt i.1)) - mollifierSeq σ n u|
-      ≤ ∑ i : Fin M, |∫ y in pt i.1..pt (i.1 + 1),
-          (φ (pt i.1) * σ (u - pt i.1) - φ y * σ (u - y))| := by
+  calc |(∑ i : Fin M, (h * φ (pt i.val)) * σ (u - pt i.val)) - mollifierSeq σ n u|
+      ≤ ∑ i : Fin M, |∫ y in pt i.val..pt (i.val + 1),
+          (φ (pt i.val) * σ (u - pt i.val) - φ y * σ (u - y))| := by
         rw [hsum_sub]; exact Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ _i : Fin M, ((Cσ + Cφ) * η') * h := Finset.sum_le_sum fun i _ ↦ hpiece_bd i
     _ = 2 * r * (Cσ + Cφ) * η' := by
@@ -813,7 +819,7 @@ theorem exists_eval_sub_lt_of_continuous {σ : ℝ → ℝ} (hσ : Continuous σ
         _ = (η / 2) / ((M : ℝ) + 1) := mul_div_cancel₀ _ hden.ne'
     choose N_f P_f hP_f using hatom
     have hsum : ∀ k ≤ M, ∃ (N' : ℕ) (P' : Params d N'), ∀ x ∈ K,
-        |eval σ P' x - ∑ i : Fin M, if i.1 < k then
+        |eval σ P' x - ∑ i : Fin M, if i.val < k then
           Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0| ≤
           (k : ℝ) * ((η / 2) / ((M : ℝ) + 1)) := by
       intro k
@@ -827,25 +833,25 @@ theorem exists_eval_sub_lt_of_continuous {σ : ℝ → ℝ} (hσ : Continuous σ
         let kFin : Fin M := ⟨k, hk⟩
         refine ⟨N' + N_f kFin, P'.append (P_f kFin), fun x hx ↦ ?_⟩
         have heq_s :
-            (eval σ (P'.append (P_f kFin)) x - ∑ i : Fin M, if i.1 < k + 1 then
+            (eval σ (P'.append (P_f kFin)) x - ∑ i : Fin M, if i.val < k + 1 then
               Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
-            (eval σ P' x - ∑ i : Fin M, if i.1 < k then
+            (eval σ P' x - ∑ i : Fin M, if i.val < k then
               Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) +
             (eval σ (P_f kFin) x -
               Q.weights kFin * ridgeAtom (mollifierSeq σ n) (Q.dirs kFin) (Q.biases kFin) x) := by
           rw [eval_append, ← Finset.add_sum_erase _ _ (Finset.mem_univ kFin),
             ← Finset.add_sum_erase _ _ (Finset.mem_univ kFin)]
-          have hk1 : kFin.1 < k + 1 := Nat.lt_succ_self k
-          have hk0 : ¬ kFin.1 < k := Nat.lt_irrefl k
+          have hk1 : kFin.val < k + 1 := Nat.lt_succ_self k
+          have hk0 : ¬ kFin.val < k := Nat.lt_irrefl k
           simp only [hk1, ↓reduceIte, hk0, zero_add]
           have hrest :
-              ∑ i ∈ Finset.univ.erase kFin, (if i.1 < k + 1 then
+              ∑ i ∈ Finset.univ.erase kFin, (if i.val < k + 1 then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) =
-              ∑ i ∈ Finset.univ.erase kFin, (if i.1 < k then
+              ∑ i ∈ Finset.univ.erase kFin, (if i.val < k then
                 Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0) := by
             refine Finset.sum_congr rfl fun i hi ↦ ?_
-            have hne : i.1 ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-            have hlt : i.1 < k + 1 ↔ i.1 < k := by omega
+            have hne : i.val ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+            have hlt : i.val < k + 1 ↔ i.val < k := by omega
             simp [hlt]
           rw [hrest]; ring
         rw [heq_s]
@@ -853,19 +859,19 @@ theorem exists_eval_sub_lt_of_continuous {σ : ℝ → ℝ} (hσ : Continuous σ
         have h2 := (hP_f kFin x hx).le
         rw [Nat.cast_add, Nat.cast_one]
         linarith [abs_add_le
-          (eval σ P' x - ∑ i : Fin M, if i.1 < k then
+          (eval σ P' x - ∑ i : Fin M, if i.val < k then
             Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0)
           (eval σ (P_f kFin) x -
             Q.weights kFin * ridgeAtom (mollifierSeq σ n) (Q.dirs kFin) (Q.biases kFin) x)]
     obtain ⟨N, P, hP⟩ := hsum M le_rfl
     refine ⟨N, P, fun x hx ↦ ?_⟩
     have hP_lt : |eval σ P x - eval (mollifierSeq σ n) Q x| < η / 2 := by
-      have heq_eval : eval (mollifierSeq σ n) Q x = ∑ i : Fin M, if i.1 < M then
+      have heq_eval : eval (mollifierSeq σ n) Q x = ∑ i : Fin M, if i.val < M then
           Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0 := by
         rw [eval_def]
-        exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+        exact Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
       rw [heq_eval]
-      calc |eval σ P x - ∑ i : Fin M, if i.1 < M then
+      calc |eval σ P x - ∑ i : Fin M, if i.val < M then
               Q.weights i * ridgeAtom (mollifierSeq σ n) (Q.dirs i) (Q.biases i) x else 0|
           ≤ (M : ℝ) * ((η / 2) / ((M : ℝ) + 1)) := hP x hx
         _ < ((M : ℝ) + 1) * ((η / 2) / ((M : ℝ) + 1)) :=
@@ -899,7 +905,7 @@ theorem exists_eval_sub_lt_of_continuousOn {σ : ℝ → ℝ} (hσ : Continuous 
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContinuousOn f K) {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (P : Params d N), ∀ x ∈ K, |eval σ P x - f x| < ε := by
-  let fK : C(K, ℝ) := ⟨fun x ↦ f x.1, continuousOn_iff_continuous_domRestrict.mp hf⟩
+  let fK : C(K, ℝ) := ⟨fun x ↦ f x.val, continuousOn_iff_continuous_domRestrict.mp hf⟩
   obtain ⟨g, hg⟩ := fK.exists_restrict_eq hK.isClosed
   obtain ⟨N, P, hP⟩ := exists_eval_sub_lt_of_continuous hσ hnp hK g.continuous hε
   refine ⟨N, P, fun x hx ↦ ?_⟩
@@ -1045,7 +1051,8 @@ private lemma poly_ridge_fin1_eq_sum (p : Polynomial ℝ) (w₀ b : ℝ)
     (x : EuclideanSpace ℝ (Fin 1)) :
     p.eval (w₀ * x.ofLp 0 + b) =
       ∑ i : Fin (p.natDegree + 1),
-        (p.comp (Polynomial.C w₀ * Polynomial.X + Polynomial.C b)).coeff i.1 * x.ofLp 0 ^ i.1 := by
+        (p.comp (Polynomial.C w₀ * Polynomial.X +
+            Polynomial.C b)).coeff i.val * x.ofLp 0 ^ i.val := by
   let q : Polynomial ℝ := p.comp (Polynomial.C w₀ * Polynomial.X + Polynomial.C b)
   have hdeg : q.natDegree ≤ p.natDegree := by
     calc q.natDegree
@@ -1066,19 +1073,19 @@ private lemma poly_ridge_fin1_eq_sum (p : Polynomial ℝ) (w₀ b : ℝ)
     ← Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ q.coeff i * x.ofLp 0 ^ i)]
 
 private lemma poly_degree_bound_of_sum {k : ℕ} (c : Fin (k + 1) → ℝ) :
-    (∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.1).natDegree ≤ k := by
+    (∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.val).natDegree ≤ k := by
   refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i _ ↦ ?_
-  calc (Polynomial.C (c i) * Polynomial.X ^ i.1).natDegree
-      ≤ (Polynomial.C (c i)).natDegree + (Polynomial.X ^ i.1).natDegree :=
+  calc (Polynomial.C (c i) * Polynomial.X ^ i.val).natDegree
+      ≤ (Polynomial.C (c i)).natDegree + (Polynomial.X ^ i.val).natDegree :=
         Polynomial.natDegree_mul_le
-    _ ≤ 0 + i.1 := add_le_add (by simp) (by simp)
-    _ ≤ k := by simpa using Nat.lt_succ_iff.mp i.2
+    _ ≤ 0 + i.val := add_le_add (by simp) (by simp)
+    _ ≤ k := by simpa using Nat.lt_succ_iff.mp i.isLt
 
 private lemma poly_sub_X_pow_succ_ne_zero {k : ℕ} (c : Fin (k + 1) → ℝ) :
-    (∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.1) -
+    (∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.val) -
       Polynomial.X ^ (k + 1) ≠ 0 := by
   intro h0
-  let q := ∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.1
+  let q := ∑ i : Fin (k + 1), Polynomial.C (c i) * Polynomial.X ^ i.val
   have hcoeff : (q - Polynomial.X ^ (k + 1)).coeff (k + 1) = 0 := by
     rw [h0, Polynomial.coeff_zero]
   have hq0 : q.coeff (k + 1) = 0 :=
@@ -1096,19 +1103,19 @@ theorem witness_polynomial_not_dense_C (p : Polynomial ℝ) :
   let K : Set (EuclideanSpace ℝ (Fin 1)) := closedBall 0 1
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   let atom (i : Fin (p.natDegree + 1)) : C(K, ℝ) :=
-    ⟨fun x ↦ (x.1.ofLp 0) ^ i.1,
-      ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.pow i.1).comp continuous_subtype_val⟩
+    ⟨fun x ↦ (x.val.ofLp 0) ^ i.val,
+      ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.pow i.val).comp continuous_subtypeVal⟩
   let V : Submodule ℝ C(K, ℝ) := Submodule.span ℝ (Set.range atom)
   let target : C(K, ℝ) :=
-    ⟨fun x ↦ (x.1.ofLp 0) ^ (p.natDegree + 1),
+    ⟨fun x ↦ (x.val.ofLp 0) ^ (p.natDegree + 1),
       ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.pow (p.natDegree + 1)).comp
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
   have ht_notMem : target ∉ V := by
     intro ht
     rw [Submodule.mem_span_range_iff_exists_fun] at ht
     obtain ⟨c, hc⟩ := ht
     let q : Polynomial ℝ :=
-      ∑ i : Fin (p.natDegree + 1), Polynomial.C (c i) * Polynomial.X ^ i.1
+      ∑ i : Fin (p.natDegree + 1), Polynomial.C (c i) * Polynomial.X ^ i.val
     have hdiff_ne := poly_sub_X_pow_succ_ne_zero c
     have hsub : Icc (-1 : ℝ) 1 ⊆
         ((q - Polynomial.X ^ (p.natDegree + 1)).roots.toFinset : Set ℝ) := by
@@ -1118,13 +1125,13 @@ theorem witness_polynomial_not_dense_C (p : Polynomial ℝ) :
         rw [mem_closedBall, dist_zero_right, EuclideanSpace.norm_eq]
         simpa [xt, Real.norm_eq_abs, abs_sq] using abs_le.mpr ht
       have hev := congrArg (fun f : C(K, ℝ) ↦ f ⟨xt, hxt⟩) hc
-      simp only [Finset.sum_apply, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Pi.smul_apply,
+      simp only [Finset.sum_apply, FunLike.coe_sum, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul] at hev
-      change (∑ i : Fin (p.natDegree + 1), c i * (xt.ofLp 0) ^ i.1) =
+      change (∑ i : Fin (p.natDegree + 1), c i * (xt.ofLp 0) ^ i.val) =
         (xt.ofLp 0) ^ (p.natDegree + 1) at hev
       have hxt0 : xt.ofLp 0 = t := rfl
       rw [hxt0] at hev
-      have hqev : q.eval t = ∑ i : Fin (p.natDegree + 1), c i * t ^ i.1 := by
+      have hqev : q.eval t = ∑ i : Fin (p.natDegree + 1), c i * t ^ i.val := by
         change Polynomial.evalRingHom t q = _
         simp [q, map_sum, map_mul, map_pow]
       rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hdiff_ne,
@@ -1136,16 +1143,16 @@ theorem witness_polynomial_not_dense_C (p : Polynomial ℝ) :
   obtain ⟨ε, hε_pos, hε⟩ :=
     Metric.mem_nhds_iff.mp (hclosed.isOpen_compl.mem_nhds ht_notMem)
   refine ⟨ε, hε_pos, fun N P ↦ ?_⟩
-  let fP : C(K, ℝ) := ⟨fun x ↦ eval p.eval P x.1,
-    (continuous_eval p.continuous P).comp continuous_subtype_val⟩
+  let fP : C(K, ℝ) := ⟨fun x ↦ eval p.eval P x.val,
+    (continuous_eval p.continuous P).comp continuous_subtypeVal⟩
   have hfP_mem : fP ∈ V := by
     have heq_f : fP = ∑ j : Fin N, P.weights j • ∑ i : Fin (p.natDegree + 1),
         (p.comp (Polynomial.C ((P.dirs j).ofLp 0) * Polynomial.X +
-          Polynomial.C (P.biases j))).coeff i.1 • atom i := by
+          Polynomial.C (P.biases j))).coeff i.val • atom i := by
       ext ⟨x, hx⟩
       dsimp only [fP, atom]
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_sum, Finset.sum_apply,
-        ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, eval_def, ridgeAtom_def]
+      simp only [ContinuousMap.coe_mk, FunLike.coe_sum, Finset.sum_apply,
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, eval_def, ridgeAtom_def]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       congr 1
       have hinner : ⟪P.dirs j, x⟫_ℝ + P.biases j = (P.dirs j).ofLp 0 * x.ofLp 0 + P.biases j := by
@@ -1167,21 +1174,21 @@ theorem witness_polynomial_not_dense_C (p : Polynomial ℝ) :
 private lemma ae_ridge_eq_poly_fin1 {σ : ℝ → ℝ} {p : Polynomial ℝ}
     (hσ_ae : σ =ᵐ[volume] p.eval) (w : EuclideanSpace ℝ (Fin 1)) (b : ℝ) :
     ∃ (c : Fin (p.natDegree + 1) → ℝ),
-      ridgeAtom σ w b =ᵐ[volume] fun x ↦ ∑ i : Fin (p.natDegree + 1), c i * x.ofLp 0 ^ i.1 := by
+      ridgeAtom σ w b =ᵐ[volume] fun x ↦ ∑ i : Fin (p.natDegree + 1), c i * x.ofLp 0 ^ i.val := by
   by_cases hw : w.ofLp 0 = 0
-  · refine ⟨fun i ↦ if i.1 = 0 then σ b else 0, Eventually.of_forall fun x ↦ ?_⟩
+  · refine ⟨fun i ↦ if i.val = 0 then σ b else 0, Eventually.of_forall fun x ↦ ?_⟩
     have hinner : ⟪w, x⟫_ℝ + b = b := by
       simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, hw]
     rw [ridgeAtom_def, hinner]
-    change σ b = ∑ i : Fin (p.natDegree + 1), (if i.1 = 0 then σ b else 0) * x.ofLp 0 ^ i.1
+    change σ b = ∑ i : Fin (p.natDegree + 1), (if i.val = 0 then σ b else 0) * x.ofLp 0 ^ i.val
     rw [Finset.sum_eq_single ⟨0, Nat.succ_pos _⟩]
     · simp
     · intro i _ hi
-      have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+      have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
       simp [hi0]
     · intro hmem; exact False.elim (hmem (Finset.mem_univ _))
   · refine ⟨fun i ↦
-        (p.comp (Polynomial.C (w.ofLp 0) * Polynomial.X + Polynomial.C b)).coeff i.1, ?_⟩
+        (p.comp (Polynomial.C (w.ofLp 0) * Polynomial.X + Polynomial.C b)).coeff i.val, ?_⟩
     let Z : Set ℝ := {t : ℝ | σ t ≠ p.eval t}
     have hZ0 : volume Z = 0 := ae_iff.mp hσ_ae
     let A : Set ℝ := (fun t : ℝ ↦ w.ofLp 0 * t + b) ⁻¹' Z
@@ -1232,7 +1239,7 @@ theorem witness_polynomial_not_dense_Lp (p : Polynomial ℝ) {σ : ℝ → ℝ}
     have h1 : ‖x‖ ≤ 1 := by simpa [K, mem_closedBall, dist_zero_right] using hx
     exact pow_le_one₀ (abs_nonneg _) (h0.trans h1)
   let atom (i : Fin (p.natDegree + 1)) : Lp ℝ r μ :=
-    (hmem_pow i.1).toLp (fun x ↦ x.ofLp 0 ^ i.1)
+    (hmem_pow i.val).toLp (fun x ↦ x.ofLp 0 ^ i.val)
   let V : Submodule ℝ (Lp ℝ r μ) := Submodule.span ℝ (Set.range atom)
   let target : Lp ℝ r μ :=
     (hmem_pow (p.natDegree + 1)).toLp (fun x ↦ x.ofLp 0 ^ (p.natDegree + 1))
@@ -1241,14 +1248,14 @@ theorem witness_polynomial_not_dense_Lp (p : Polynomial ℝ) {σ : ℝ → ℝ}
     rw [Submodule.mem_span_range_iff_exists_fun] at ht
     obtain ⟨c, hc⟩ := ht
     let q : Polynomial ℝ :=
-      ∑ i : Fin (p.natDegree + 1), Polynomial.C (c i) * Polynomial.X ^ i.1
+      ∑ i : Fin (p.natDegree + 1), Polynomial.C (c i) * Polynomial.X ^ i.val
     have hdiff_ne := poly_sub_X_pow_succ_ne_zero c
     have hcoe_sum : ⇑(∑ i : Fin (p.natDegree + 1), c i • atom i) =ᵐ[μ]
         fun x : EuclideanSpace ℝ (Fin 1) ↦ q.eval (x.ofLp 0) := by
       have hterm (i : Fin (p.natDegree + 1)) :
-          ⇑(c i • atom i) =ᵐ[μ] fun x : EuclideanSpace ℝ (Fin 1) ↦ c i * x.ofLp 0 ^ i.1 := by
+          ⇑(c i • atom i) =ᵐ[μ] fun x : EuclideanSpace ℝ (Fin 1) ↦ c i * x.ofLp 0 ^ i.val := by
         filter_upwards [Lp.coeFn_smul (c i) (atom i),
-          (hmem_pow i.1).coeFn_toLp] with x h1 h2
+          (hmem_pow i.val).coeFn_toLp] with x h1 h2
         rw [h1, Pi.smul_apply, h2, smul_eq_mul]
       classical
       have hsum : ⇑(∑ i : Fin (p.natDegree + 1), c i • atom i) =ᵐ[μ]
@@ -1257,7 +1264,7 @@ theorem witness_polynomial_not_dense_Lp (p : Polynomial ℝ) {σ : ℝ → ℝ}
         rw [hx, Finset.sum_apply]
       refine hsum.trans ?_
       filter_upwards [ae_all_iff.mpr hterm] with x hx
-      have hqev : q.eval (x.ofLp 0) = ∑ i : Fin (p.natDegree + 1), c i * x.ofLp 0 ^ i.1 := by
+      have hqev : q.eval (x.ofLp 0) = ∑ i : Fin (p.natDegree + 1), c i * x.ofLp 0 ^ i.val := by
         change Polynomial.evalRingHom (x.ofLp 0) q = _
         simp [q, map_sum, map_mul, map_pow]
       rw [hqev]
@@ -1319,9 +1326,9 @@ theorem witness_polynomial_not_dense_Lp (p : Polynomial ℝ) {σ : ℝ → ℝ}
     rwa [mem_ball, dist_eq_norm, not_lt] at hnot
   have hv_ae : ⇑v =ᵐ[μ] eval σ P := by
     have hterm (i : Fin (p.natDegree + 1)) :
-        ⇑(c i • atom i) =ᵐ[μ] fun x : EuclideanSpace ℝ (Fin 1) ↦ c i * x.ofLp 0 ^ i.1 := by
+        ⇑(c i • atom i) =ᵐ[μ] fun x : EuclideanSpace ℝ (Fin 1) ↦ c i * x.ofLp 0 ^ i.val := by
       filter_upwards [Lp.coeFn_smul (c i) (atom i),
-        (hmem_pow i.1).coeFn_toLp] with x h1 h2
+        (hmem_pow i.val).coeFn_toLp] with x h1 h2
       rw [h1, Pi.smul_apply, h2, smul_eq_mul]
     classical
     have hsum : ⇑v =ᵐ[μ] fun x ↦ ∑ i : Fin (p.natDegree + 1), ⇑(c i • atom i) x := by
@@ -1330,15 +1337,15 @@ theorem witness_polynomial_not_dense_Lp (p : Polynomial ℝ) {σ : ℝ → ℝ}
       rw [hx, Finset.sum_apply]
     have hc_μ (j : Fin N) :
         ridgeAtom σ (P.dirs j) (P.biases j) =ᵐ[μ]
-          fun x ↦ ∑ i : Fin (p.natDegree + 1), c_j j i * x.ofLp 0 ^ i.1 :=
+          fun x ↦ ∑ i : Fin (p.natDegree + 1), c_j j i * x.ofLp 0 ^ i.val :=
       ae_restrict_of_ae (hc_j j)
     refine hsum.trans ?_
     filter_upwards [ae_all_iff.mpr hterm, ae_all_iff.mpr hc_μ] with x htx hxσ
     rw [eval_def]
     calc ∑ i : Fin (p.natDegree + 1), ⇑(c i • atom i) x
-        = ∑ i : Fin (p.natDegree + 1), (∑ j : Fin N, P.weights j * c_j j i) * x.ofLp 0 ^ i.1 :=
+        = ∑ i : Fin (p.natDegree + 1), (∑ j : Fin N, P.weights j * c_j j i) * x.ofLp 0 ^ i.val :=
           Finset.sum_congr rfl fun i _ ↦ htx i
-      _ = ∑ j : Fin N, P.weights j * ∑ i : Fin (p.natDegree + 1), c_j j i * x.ofLp 0 ^ i.1 := by
+      _ = ∑ j : Fin N, P.weights j * ∑ i : Fin (p.natDegree + 1), c_j j i * x.ofLp 0 ^ i.val := by
           simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
           exact Finset.sum_comm
       _ = ∑ j : Fin N, P.weights j * ridgeAtom σ (P.dirs j) (P.biases j) x := by

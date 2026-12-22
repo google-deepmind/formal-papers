@@ -865,7 +865,7 @@ theorem boundaryDistW1p0_ne_zero [Nontrivial E] (hp : p ≠ ∞) (hΩ_ne : (Ω :
   intro hzero
   have hval0 :
       W1p.value (boundaryDistW1p0 (m := m) (Ω := Ω) (p := p) hp hΩ_bdd : W1p m Ω p) = 0 := by
-    rw [hzero, ZeroMemClass.coe_zero, ← W1p.valueL_apply, map_zero]
+    rw [hzero, ZeroMemClass.coe_zero, map_zero]
   have hae0 : ∀ᵐ x ∂m.restrict Ω, Metric.boundaryDist (Ω : Set E) x = 0 := by
     filter_upwards [value_boundaryDistW1p0_ae (m := m) (Ω := Ω) (p := p) hp hΩ_bdd,
       hval0 ▸ Lp.coeFn_zero ℝ p (m.restrict Ω)] with x h1 h2
@@ -939,10 +939,10 @@ theorem pqFirstEigenvalue_le_of_eLpNorm_ne_zero {m : Measure E} [m.IsAddHaarMeas
   let v : W1p0 m Ω p := c⁻¹ • u
   have hv_val : W1p.value (v : W1p m Ω p) = c⁻¹ • W1p.value (u : W1p m Ω p) := by
     change W1p.value (c⁻¹ • (u : W1p m Ω p)) = _
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+    rw [map_smul]
   have hv_grad : W1p.gradient (v : W1p m Ω p) = c⁻¹ • W1p.gradient (u : W1p m Ω p) := by
     change W1p.gradient (c⁻¹ • (u : W1p m Ω p)) = _
-    rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    rw [map_smul]
   have hv_norm : eLpNorm (W1p.value (v : W1p m Ω p)) q (m.restrict Ω) = 1 := by
     have hsmul_ae : (W1p.value (v : W1p m Ω p) : E → ℝ) =ᵐ[m.restrict Ω]
         c⁻¹ • (W1p.value (u : W1p m Ω p) : E → ℝ) := by

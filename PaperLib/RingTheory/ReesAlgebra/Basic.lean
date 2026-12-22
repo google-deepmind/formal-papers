@@ -92,7 +92,8 @@ variable {R : Type*} [CommRing R]
 
 private lemma coeff_eq_zero_of_mem_bot {f : reesAlgebra (⊥ : Ideal R)} {n : ℕ} (hn : n ≠ 0) :
     (f : R[X]).coeff n = 0 := by
-  have hmem : (f : R[X]).coeff n ∈ (0 : Ideal R) ^ n := (mem_reesAlgebra_iff ⊥ f.1).mp f.2 n
+  have hmem : (f : R[X]).coeff n ∈ (0 : Ideal R) ^ n :=
+    (mem_reesAlgebra_iff ⊥ f.val).mp f.property n
   rw [zero_pow hn] at hmem; exact Ideal.mem_bot.mp hmem
 
 variable (R) in
@@ -108,9 +109,8 @@ noncomputable def botEquiv : reesAlgebra (⊥ : Ideal R) ≃ₐ[R] R where
   right_inv r := by simp only [Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq, coeff_C_zero]
   map_mul' f g := by rw [Subalgebra.coe_mul, mul_coeff_zero]
   map_add' f g := by rw [Subalgebra.coe_add, coeff_add]
-  commutes' r := by
-    simp only [Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq, coeff_C_zero,
-      Algebra.algebraMap_self, RingHom.id_apply]
+  map_smul' r f := by
+    rw [SetLike.val_smul, smul_eq_C_mul, mul_coeff_zero, coeff_C_zero, smul_eq_mul]
 
 @[simp, grind =]
 theorem botEquiv_apply (f : reesAlgebra (⊥ : Ideal R)) : botEquiv R f = (f : R[X]).coeff 0 := (rfl)
@@ -128,7 +128,7 @@ noncomputable def topEquiv : reesAlgebra (⊤ : Ideal R) ≃ₐ[R] R[X] where
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp, grind =]
 theorem topEquiv_apply (f : reesAlgebra (⊤ : Ideal R)) : topEquiv R f = (f : R[X]) := (rfl)
@@ -232,7 +232,7 @@ private def mvVanishingIdeal (P : (Fin 2 →₀ ℕ) → Prop)
       by rw [hg x.2 (hP x.1 x.2 (Finset.mem_antidiagonal.mp hx ▸ hd)), mul_zero]
 
 private def mvLowDegIdeal (k : ℕ) : Ideal (MvPolynomial (Fin 2) ℤ) :=
-  mvVanishingIdeal (fun d ↦ d 0 + d 1 < k) fun a b h ↦ by simp only [Finsupp.add_apply] at h; omega
+  mvVanishingIdeal (fun d ↦ d 0 + d 1 < k) fun a b h ↦ by simp only [add_apply] at h; omega
 
 private lemma span_sq_inf_span_mul_le_mvLowDegIdeal_three :
     Ideal.span ({MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} : Set (MvPolynomial (Fin 2) ℤ)) ⊓
@@ -241,7 +241,7 @@ private lemma span_sq_inf_span_mul_le_mvLowDegIdeal_three :
   have hI : Ideal.span ({MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} :
       Set (MvPolynomial (Fin 2) ℤ)) ≤
       mvVanishingIdeal (fun d ↦ d 0 < 2 ∧ d 1 < 2) (fun a b h ↦ by
-        simp only [Finsupp.add_apply] at h; omega) := by
+        simp only [add_apply] at h; omega) := by
     rw [Ideal.span_le]
     rintro g (rfl | rfl) d ⟨h0, h1⟩ <;> rw [MvPolynomial.coeff_X_pow] <;> split_ifs with heq
     · subst heq; simp at h0
@@ -250,7 +250,7 @@ private lemma span_sq_inf_span_mul_le_mvLowDegIdeal_three :
     · rfl
   have hJ : Ideal.span ({MvPolynomial.X 0 * MvPolynomial.X 1} : Set (MvPolynomial (Fin 2) ℤ)) ≤
       mvVanishingIdeal (fun d ↦ d 0 = 0 ∨ d 1 = 0) (fun a b h ↦ by
-        simp only [Finsupp.add_apply] at h; omega) := by
+        simp only [add_apply] at h; omega) := by
     rw [Ideal.span_le]; rintro g rfl d hd
     have hmon : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℤ) =
         MvPolynomial.monomial (Finsupp.single 0 1 + Finsupp.single 1 1) 1 := by
@@ -268,7 +268,7 @@ private lemma mvLowDegIdeal_three_sq_le_six : (mvLowDegIdeal 3) ^ 2 ≤ mvLowDeg
   have hdeg : (x.1 0 + x.1 1) + (x.2 0 + x.2 1) = d 0 + d 1 := by
     have h0 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hsum
     have h1 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hsum
-    simp only [Finsupp.add_apply] at h0 h1; omega
+    simp only [add_apply] at h0 h1; omega
   by_cases hx1 : x.1 0 + x.1 1 < 3
   · rw [hf x.1 hx1, zero_mul]
   · rw [hg x.2 (by omega), mul_zero]
@@ -342,7 +342,8 @@ private lemma map_pow_mem_of_le_comap {I : Ideal R} {J : Ideal S} (φ : R →+* 
 theorem map_mem_reesAlgebra {I : Ideal R} {J : Ideal S} (φ : R →+* S) (h : I ≤ J.comap φ)
     (f : reesAlgebra I) : (f : R[X]).map φ ∈ reesAlgebra J := by
   rw [mem_reesAlgebra_iff]
-  exact fun n ↦ coeff_map φ n ▸ map_pow_mem_of_le_comap φ h ((mem_reesAlgebra_iff I f.1).mp f.2 n)
+  exact fun n ↦
+    coeff_map φ n ▸ map_pow_mem_of_le_comap φ h ((mem_reesAlgebra_iff I f.val).mp f.property n)
 
 /-- Ring homomorphism `reesAlgebra I →+* reesAlgebra J` induced by `φ : R →+* S` satisfying
 `I ≤ J.comap φ`. -/
@@ -454,7 +455,7 @@ theorem mapRingHom_surjective {I : Ideal R} {J : Ideal S} {φ : R →+* S} (h : 
   intro g
   have hlift : ∀ n : ℕ, ∃ a ∈ I ^ n, φ a = (g : S[X]).coeff n := fun n ↦
     exists_mem_of_mem_map_of_surjective hφ
-      (by rw [Ideal.map_pow, hIJ]; exact (mem_reesAlgebra_iff J g.1).mp g.2 n)
+      (by rw [Ideal.map_pow, hIJ]; exact (mem_reesAlgebra_iff J g.val).mp g.property n)
   choose a ha hφa using hlift
   refine ⟨∑ n ∈ (g : S[X]).support, ⟨monomial n (a n), monomial_mem.mpr (ha n)⟩, Subtype.ext ?_⟩
   rw [coe_mapRingHom_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.map_sum]
@@ -591,7 +592,8 @@ theorem ker_evalZero_eq_irrelevant (I : Ideal R) :
     mem_irrelevant_grade_iff]
 
 private lemma irrelevant_le_ker_evalZero (I : Ideal R) :
-    (HomogeneousIdeal.irrelevant (grade I)).toIdeal ≤ RingHom.ker (evalZero I) :=
+    (HomogeneousIdeal.irrelevant (grade I)).toIdeal ≤
+      RingHom.ker (evalZero I : reesAlgebra I →+* R) :=
   (ker_evalZero_eq_irrelevant I).ge
 
 /-- Canonical `R`-algebra isomorphism `(reesAlgebra I ⧸ irrelevant) ≃ₐ[R] R` induced by
@@ -649,7 +651,8 @@ theorem map_evalOne_irrelevant (I : Ideal R) :
     rw [Ideal.mem_comap, AlgHom.coe_toRingHom, evalOne_apply, eval_eq_sum, sum_def]
     refine Ideal.sum_mem I fun n hn ↦ ?_
     have hn0 : n ≠ 0 := by rintro rfl; exact mem_support_iff.mp hn hf
-    rw [one_pow, mul_one]; exact Ideal.pow_le_self hn0 ((mem_reesAlgebra_iff I f.1).mp f.2 n)
+    rw [one_pow,
+      mul_one]; exact Ideal.pow_le_self hn0 ((mem_reesAlgebra_iff I f.val).mp f.property n)
   · have hmem : monomialDegreeOne ha ∈ (HomogeneousIdeal.irrelevant (grade I)).toIdeal :=
       HomogeneousIdeal.mem_irrelevant_of_mem (grade I) Nat.one_pos (monomialDegreeOne_mem_grade ha)
     simpa only [AlgHom.coe_toRingHom, evalOne_monomialDegreeOne] using
@@ -710,7 +713,7 @@ theorem expand_mem_reesAlgebra (I : Ideal R) {d : ℕ} (hd : d ≠ 0) (h : reesA
     Polynomial.expand R d (h : R[X]) ∈ reesAlgebra I := by
   rw [mem_reesAlgebra_iff]; intro n; rw [coeff_expand (Nat.pos_of_ne_zero hd)]
   split_ifs with hdn
-  · have hmem := (mem_reesAlgebra_iff (I ^ d) h.1).mp h.2 (n / d)
+  · have hmem := (mem_reesAlgebra_iff (I ^ d) h.val).mp h.property (n / d)
     rwa [← pow_mul, Nat.mul_div_cancel' hdn] at hmem
   · exact (I ^ n).zero_mem
 
@@ -749,7 +752,8 @@ theorem veroneseExpand_mem_veroneseSubalgebra (I : Ideal R) {d : ℕ} (hd : d �
 private lemma contract_mem_reesAlgebra_pow (I : Ideal R) {d : ℕ} (hd : d ≠ 0)
     (f : reesAlgebra I) : Polynomial.contract d (f : R[X]) ∈ reesAlgebra (I ^ d) :=
   (mem_reesAlgebra_iff _ _).mpr fun k ↦ by
-    rw [coeff_contract hd, mul_comm k d, ← pow_mul]; exact (mem_reesAlgebra_iff I f.1).mp f.2 _
+    rw [coeff_contract hd, mul_comm k d,
+      ← pow_mul]; exact (mem_reesAlgebra_iff I f.val).mp f.property _
 
 private lemma expand_contract_of_mem_veroneseSubalgebra {I : Ideal R} {d : ℕ} (hd : d ≠ 0)
     {f : reesAlgebra I} (hf : f ∈ veroneseSubalgebra I d) :
@@ -772,12 +776,12 @@ theorem range_veroneseExpand (I : Ideal R) {d : ℕ} (hd : d ≠ 0) :
 noncomputable def veroneseEquiv (I : Ideal R) {d : ℕ} (hd : d ≠ 0) :
     reesAlgebra (I ^ d) ≃ₐ[R] veroneseSubalgebra I d where
   toFun h := ⟨veroneseExpand I hd h, veroneseExpand_mem_veroneseSubalgebra I hd h⟩
-  invFun f := ⟨Polynomial.contract d (f.1 : R[X]), contract_mem_reesAlgebra_pow I hd f.1⟩
+  invFun f := ⟨Polynomial.contract d (f.val : R[X]), contract_mem_reesAlgebra_pow I hd f.val⟩
   left_inv h := Subtype.ext (contract_expand d (f := (h : R[X])) hd)
-  right_inv f := Subtype.ext (Subtype.ext (expand_contract_of_mem_veroneseSubalgebra hd f.2))
+  right_inv f := Subtype.ext (Subtype.ext (expand_contract_of_mem_veroneseSubalgebra hd f.property))
   map_mul' f g := Subtype.ext (map_mul (veroneseExpand I hd) f g)
   map_add' f g := Subtype.ext (map_add (veroneseExpand I hd) f g)
-  commutes' r := Subtype.ext ((veroneseExpand I hd).commutes r)
+  map_smul' r f := Subtype.ext (map_smul (veroneseExpand I hd) r f)
 
 @[simp, grind =]
 theorem coe_veroneseEquiv_apply (I : Ideal R) {d : ℕ} (hd : d ≠ 0) (h : reesAlgebra (I ^ d)) :
@@ -873,7 +877,7 @@ noncomputable def unitsEquiv [IsDomain R] (I : Ideal R) : Rˣ ≃* (reesAlgebra 
   right_inv v := by
     obtain ⟨_, hn⟩ := isUnit_reesAlgebra_iff.mp v.isUnit
     refine Units.ext (Subtype.ext ?_); ext n
-    change (algebraMap R R[X] (evalZero I v.1)).coeff n = (v.1 : R[X]).coeff n
+    change (algebraMap R R[X] (evalZero I v.val)).coeff n = (v.val : R[X]).coeff n
     rw [evalZero_apply, Polynomial.algebraMap_eq]
     rcases eq_or_ne n 0 with rfl | hn0
     · exact coeff_C_zero

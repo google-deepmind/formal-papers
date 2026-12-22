@@ -28,6 +28,12 @@ product spaces against compactly supported nonnegative $C^2$ cutoffs.
 * `InnerProductSpace.quittnerSouplet_integral_le`: the integral Bernstein inequality for
   `0 < v ∈ C²(Ω)` and `0 ≤ φ ∈ C_c²(Ω)`, holding for all real parameters `a, k : ℝ`.
 * `InnerProductSpace.quittnerSouplet_setIntegral_le`: set-integral form over `Ω`.
+
+## References
+
+* Wenguo Liang, Zhengce Zhang, *A priori estimates and Liouville-type theorems for the
+  semilinear parabolic equations involving the nonlinear gradient source*, arXiv:2408.02893
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +124,7 @@ private lemma inner_grad_laplacian_grad_eq_inner_grad_laplacian
       (hv2.fderiv_right (by norm_num)).differentiable one_ne_zero y
     rw [fderiv_clm_apply hv' (differentiableAt_const (b i)),
       fderiv_clm_apply hv' (differentiableAt_const (b j))]
-    simp only [fderiv_fun_const, Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add,
+    simp only [fderiv_fun_const, ContinuousLinearMap.comp_zero, zero_add,
       ContinuousLinearMap.flip_apply]
     exact ((hv2.contDiffAt.isSymmSndFDerivAt (by norm_num)).eq (b i) (b j)).symm
   have hcoord : ∀ i, ⟪Δ (∇ v) x, b i⟫_ℝ = fderiv ℝ (Δ v) x (b i) := by
@@ -177,7 +183,7 @@ private lemma inner_grad_laplacian_grad_eq_inner_grad_laplacian
       (hg2.fderiv_right (by norm_num)).differentiable one_ne_zero x
     rw [fderiv_clm_apply hg' (differentiableAt_const (b i)),
       fderiv_clm_apply hg' (differentiableAt_const (b j))]
-    simp only [fderiv_fun_const, Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add,
+    simp only [fderiv_fun_const, ContinuousLinearMap.comp_zero, zero_add,
       ContinuousLinearMap.flip_apply]
     exact ((hg2.contDiffAt.isSymmSndFDerivAt (by norm_num)).eq (b i) (b j)).symm
   rw [← b.sum_inner_mul_inner (∇ v x) (Δ (∇ v) x),
@@ -268,7 +274,8 @@ private lemma integral_mul_laplacian_eq_integral_laplacian_mul
     rwa [← integral_congr_ae (.of_forall hexp)]
   rw [integral_add h12 h3, integral_add h1 h2, integral_const_mul] at hzero'
   have hibp : ∫ x, ⟪∇ f x, ∇ g x⟫_ℝ ∂μ = -∫ x, g x * Δ f x ∂μ :=
-    TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian hf (hg.of_le (by norm_num)) hgc
+    TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
+      (fun _ _ ↦ hf.contDiffAt) (hg.of_le (by norm_num)) hgc
   rw [hibp] at hzero'
   set I1 := ∫ x, f x * Δ g x ∂μ
   set I2 := ∫ x, g x * Δ f x ∂μ
@@ -1027,7 +1034,7 @@ theorem quittnerSouplet_integral_le
   have hvN_bounds : ∀ n x, vN n x ∈ Icc c₀ M₀ := fun n x ↦ by
     have hm := ContDiffBump.normed_convolution_mem_Icc (μ := μ) (a := c₀ - 1) (b := M₀ - 1) (ρ n)
       hw_c2.continuous.locallyIntegrable
-      (fun y ↦ ⟨sub_le_sub_right (hMc y).1 1, sub_le_sub_right (hMc y).2 1⟩) x
+      (.of_forall fun y ↦ ⟨sub_le_sub_right (hMc y).1 1, sub_le_sub_right (hMc y).2 1⟩) x
     exact ⟨by linarith [hm.1], by linarith [hm.2]⟩
   have hvN_pos : ∀ n x, 0 < vN n x := fun n x ↦ lt_of_lt_of_le hc₀ (hvN_bounds n x).1
   -- Convergence of `vₙ`, `∇ vₙ`, `Δ vₙ` and uniform bounds on `E`.
@@ -1056,14 +1063,14 @@ theorem quittnerSouplet_integral_le
             convolution ((ρ n).normed μ) w (ContinuousLinearMap.lsmul ℝ ℝ) μ := rfl
       rw [hfn, iteratedFDeriv_add contDiff_const hcd, iteratedFDeriv_const_of_ne hj0]
       simp
+    have hj2 : (j : WithTop ℕ∞) ≤ (2 : WithTop ℕ∞) := by exact_mod_cast hj
     have h2 : iteratedFDeriv ℝ j w = iteratedFDeriv ℝ j vExt := by
       ext x m
-      have hj2 : (j : WithTop ℕ∞) ≤ (2 : WithTop ℕ∞) := by exact_mod_cast hj
       have hfn : w = vExt - (fun _ ↦ (1 : ℝ)) := rfl
       rw [hfn, iteratedFDeriv_sub (hvExt_c2.of_le hj2) contDiff_const,
         iteratedFDeriv_const_of_ne hj0]
       simp
-    rw [h1, hw_cpt.iteratedFDeriv_normed_convolution (N := (2 : ℕ∞)) hw_c2 (ρ n) hj, h2]
+    rw [h1, ContDiffBump.iteratedFDeriv_normed_convolution hw_c2 (ρ n) hj2, h2]
   have hifd_cpt : ∀ (j : ℕ) (hj0 : j ≠ 0), HasCompactSupport (iteratedFDeriv ℝ j vExt) := by
     intro j hj0
     refine hψ_cpt.mono' fun x hx ↦ ?_
@@ -1091,7 +1098,7 @@ theorem quittnerSouplet_integral_le
     refine ⟨C, fun n x ↦ ?_⟩
     have hj' : (j : ℕ∞) ≤ (2 : ℕ∞) := by norm_cast
     rw [hifd_eq n hj' hj0]
-    exact ContDiffBump.norm_normed_convolution_le (ρ n) hC x
+    exact ContDiffBump.norm_normed_convolution_le (ρ n) (Eventually.of_forall hC) x
   obtain ⟨C1, hC1⟩ := hifd_bound (j := 1) (by decide) one_ne_zero
   obtain ⟨C2, hC2⟩ := hifd_bound (j := 2) le_rfl (by decide)
   have hgrad_tend : ∀ x, Tendsto (fun n ↦ ∇ (vN n) x) atTop (𝓝 (∇ vExt x)) := by

@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.Padics.VanDerPut.Basic
 
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.MahlerBasis.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -568,13 +569,13 @@ theorem HasPadicDerivAt.const_smul {f : ℤ_[p] → E} {L : E} {a : ℤ_[p]} (c 
 theorem ContDiffOne.add {f g : ℤ_[p] → E} (hf : ContDiffOne f) (hg : ContDiffOne g) :
     ContDiffOne (f + g) :=
   ⟨hf.quotient + hg.quotient, fun x y hxy ↦ by
-    simp only [ContinuousMap.add_apply, Pi.add_apply, hf.quotient_of_ne hxy,
+    simp only [_root_.add_apply, Pi.add_apply, hf.quotient_of_ne hxy,
       hg.quotient_of_ne hxy, ← smul_add, add_sub_add_comm]⟩
 
 /-- Closure of `C^1(ℤ_[p], E)` under negation. -/
 theorem ContDiffOne.neg {f : ℤ_[p] → E} (hf : ContDiffOne f) : ContDiffOne (-f) :=
   ⟨-hf.quotient, fun x y hxy ↦ by
-    simp only [ContinuousMap.neg_apply, Pi.neg_apply, hf.quotient_of_ne hxy, ← smul_neg]
+    simp only [_root_.neg_apply, Pi.neg_apply, hf.quotient_of_ne hxy, ← smul_neg]
     congr 1; abel⟩
 
 /-- Closure of `C^1(ℤ_[p], E)` under subtraction. -/
@@ -584,7 +585,7 @@ theorem ContDiffOne.sub {f g : ℤ_[p] → E} (hf : ContDiffOne f) (hg : ContDif
 /-- Closure of `C^1(ℤ_[p], E)` under `ℚ_[p]`-scalar multiplication. -/
 theorem ContDiffOne.smul {f : ℤ_[p] → E} (c : ℚ_[p]) (hf : ContDiffOne f) : ContDiffOne (c • f) :=
   ⟨c • hf.quotient, fun x y hxy ↦ by
-    rw [ContinuousMap.smul_apply, Pi.smul_apply, Pi.smul_apply, hf.quotient_of_ne hxy,
+    rw [_root_.smul_apply, Pi.smul_apply, Pi.smul_apply, hf.quotient_of_ne hxy,
       ← smul_sub, smul_comm]⟩
 
 /-- Additivity of `padicDeriv` at a point where both functions are differentiable. -/
@@ -950,7 +951,7 @@ private theorem hasSum_and_tendsto_of_hasPadicDerivAt_zero {f : C(ℤ_[p], E)} {
     ext x
     rw [mahlerEquiv_symm_apply, mahlerSeries_apply (Nat.cofinite_eq_atTop ▸ c.tendsto_cofinite)]
     have hsum_h : HasSum (fun k : ℕ ↦ mahler k (x - 1) • (fwdDiff 1)^[k] h 0) (h (x - 1)) := by
-      simpa only [mahlerTerm_apply] using ContinuousMap.hasSum_apply (hasSum_mahler h) (x - 1)
+      simpa only [mahlerTerm_apply] using hasSum_apply (hasSum_mahler h) (x - 1)
     have hterm_eq : ∀ k : ℕ, mahler (k + 1) x • c (k + 1) =
         (x : ℚ_[p]) • (mahler k (x - 1) • (fwdDiff 1)^[k] h 0) := fun k ↦ by
       rw [hc_succ k, ← mul_smul, padicInt_smul_eq_coe_smul, padicInt_smul_eq_coe_smul, smul_smul]
@@ -975,7 +976,7 @@ private theorem hasSum_and_tendsto_of_hasPadicDerivAt_zero {f : C(ℤ_[p], E)} {
       inv_smul_smul₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))]
   refine ⟨hb_null.congr fun k ↦ (ha_eq k).symm, ?_⟩
   have h_eval : HasSum (fun k : ℕ ↦ mahler k (-1 : ℤ_[p]) • (fwdDiff 1)^[k] h 0) (h (-1)) := by
-    simpa only [mahlerTerm_apply] using ContinuousMap.hasSum_apply (hasSum_mahler h) (-1 : ℤ_[p])
+    simpa only [mahlerTerm_apply] using hasSum_apply (hasSum_mahler h) (-1 : ℤ_[p])
   have hh_neg_one : h (-1) = L := hhfun_neg_one
   have hterm_neg : (fun k : ℕ ↦ mahler k (-1 : ℤ_[p]) • (fwdDiff 1)^[k] h 0) =
       fun k : ℕ ↦ (-1 : ℚ_[p]) ^ k • (((k + 1 : ℕ) : ℚ_[p])⁻¹ • (fwdDiff 1)^[k + 1] f 0) := by
@@ -1006,7 +1007,7 @@ private theorem hasPadicDerivAt_zero_of_tendsto_aux {f : C(ℤ_[p], E)}
     have hb_null : Tendsto bseq atTop (𝓝 0) := Nat.cofinite_eq_atTop ▸ bseq.tendsto_cofinite
     have hsum_h : HasSum (fun k : ℕ ↦ mahler k (x - 1) • bseq k) (h (x - 1)) := by
       simpa only [mahlerTerm_apply, mahlerEquiv_symm_apply, h] using
-        ContinuousMap.hasSum_apply (hasSum_mahlerSeries (p := p) hb_null) (x - 1)
+        hasSum_apply (hasSum_mahlerSeries (p := p) hb_null) (x - 1)
     have hterm_eq : ∀ k : ℕ, mahler (k + 1) x • (mahlerEquiv (p := p) E f) (k + 1) =
         (x : ℚ_[p]) • (mahler k (x - 1) • bseq k) := fun k ↦ by
       rw [← fwdDiff_iter_zero_eq_mahlerEquiv, hb_apply k,
@@ -1023,7 +1024,7 @@ private theorem hasPadicDerivAt_zero_of_tendsto_aux {f : C(ℤ_[p], E)}
   · have hb_null : Tendsto bseq atTop (𝓝 0) := Nat.cofinite_eq_atTop ▸ bseq.tendsto_cofinite
     have h_eval : HasSum (fun k : ℕ ↦ mahler k (-1 : ℤ_[p]) • bseq k) (h (-1)) := by
       simpa only [mahlerTerm_apply, mahlerEquiv_symm_apply, h] using
-        ContinuousMap.hasSum_apply (hasSum_mahlerSeries (p := p) hb_null) (-1 : ℤ_[p])
+        hasSum_apply (hasSum_mahlerSeries (p := p) hb_null) (-1 : ℤ_[p])
     have hterm_neg : (fun k : ℕ ↦ mahler k (-1 : ℤ_[p]) • bseq k) =
         fun k : ℕ ↦ (-1 : ℚ_[p]) ^ k • (((k + 1 : ℕ) : ℚ_[p])⁻¹ • (fwdDiff 1)^[k + 1] f 0) := by
       funext k; rw [mahler_neg_one, padicInt_smul_eq_coe_smul, hb_apply k]; push_cast; rfl

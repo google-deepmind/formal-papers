@@ -10,6 +10,8 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.Lagrange
 
+import Mathlib.Algebra.MvPolynomial.CommRing
+
 /-!
 # Multivariate Tensor-Product Lagrange Interpolation on Cartesian Grids
 
@@ -73,6 +75,9 @@ values. Concrete bivariate (`Fin 2`) and trivariate (`Fin 3`) APIs are also prov
   `doi:10.1007/978-1-4613-0041-0`, ISBN 978-0-387-95385-4.
 * Nicolas Bourbaki, *Algebra. II. Chapters 4–7*, Elements of Mathematics, Springer-Verlag, Berlin,
   1990, ISBN 3-540-19375-8.
+* Jesús Gómez-Vilardebó, Burak Hasırcıoğlu, Deniz Gündüz, *Generalized Multivariate Polynomial
+  Codes for Distributed Matrix-Matrix Multiplication*, arXiv:2411.14980 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

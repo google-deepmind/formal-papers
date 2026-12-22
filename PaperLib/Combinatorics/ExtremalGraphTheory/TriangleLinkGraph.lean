@@ -533,12 +533,12 @@ theorem maxMatchingSize_congr [Fintype V] [Fintype W] {G : SimpleGraph V} {H : S
   refine le_antisymm ?_ ?_
   · obtain ⟨M, hM, hcard⟩ := G.exists_isMatchingSet_card_eq_maxMatchingSize
     let N := e.matchingFinsetsEquiv ⟨M, (G.mem_matchingFinsets M).mpr hM⟩
-    have hNcard : N.1.card = M.card := Finset.card_map _
-    exact hcard ▸ hNcard ▸ ((H.mem_matchingFinsets N.1).mp N.2).card_le_maxMatchingSize
+    have hNcard : N.val.card = M.card := Finset.card_map _
+    exact hcard ▸ hNcard ▸ ((H.mem_matchingFinsets N.val).mp N.property).card_le_maxMatchingSize
   · obtain ⟨M, hM, hcard⟩ := H.exists_isMatchingSet_card_eq_maxMatchingSize
     let N := e.symm.matchingFinsetsEquiv ⟨M, (H.mem_matchingFinsets M).mpr hM⟩
-    have hNcard : N.1.card = M.card := Finset.card_map _
-    exact hcard ▸ hNcard ▸ ((G.mem_matchingFinsets N.1).mp N.2).card_le_maxMatchingSize
+    have hNcard : N.val.card = M.card := Finset.card_map _
+    exact hcard ▸ hNcard ▸ ((G.mem_matchingFinsets N.val).mp N.property).card_le_maxMatchingSize
 
 /-- Twice the maximum matching size is at most the number of vertices. -/
 theorem two_mul_maxMatchingSize_le_card [Fintype V] (G : SimpleGraph V) :
@@ -618,22 +618,22 @@ variable {V : Type*}
 endpoints `v₁, v₂` are adjacent in `S` (so `a₁, a₂` together with `s(v₁, v₂) ∈ E(S)` form a
 triangle). -/
 def triangleLinkGraph (S A : SimpleGraph V) : SimpleGraph A.edgeSet where
-  Adj a₁ a₂ := ∃ u v₁ v₂ : V, a₁.1 = s(u, v₁) ∧ a₂.1 = s(u, v₂) ∧ S.Adj v₁ v₂
+  Adj a₁ a₂ := ∃ u v₁ v₂ : V, a₁.val = s(u, v₁) ∧ a₂.val = s(u, v₂) ∧ S.Adj v₁ v₂
   symm := ⟨fun _ _ ⟨u, v₁, v₂, h₁, h₂, hS⟩ ↦ ⟨u, v₂, v₁, h₂, h₁, hS.symm⟩⟩
   loopless := ⟨fun a ⟨u, v₁, v₂, h₁, h₂, hS⟩ ↦ by
     rcases Sym2.eq_iff.mp (h₁.symm.trans h₂) with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
     · exact hS.ne rfl
-    · exact A.not_isDiag_of_mem_edgeSet a.2 (h₁ ▸ Sym2.mk_isDiag_iff.mpr rfl)⟩
+    · exact A.not_isDiag_of_mem_edgeSet a.property (h₁ ▸ Sym2.mk_isDiag_iff.mpr rfl)⟩
 
 theorem triangleLinkGraph_def (S A : SimpleGraph V) (a₁ a₂ : A.edgeSet) :
     (S.triangleLinkGraph A).Adj a₁ a₂ ↔
-      ∃ u v₁ v₂ : V, a₁.1 = s(u, v₁) ∧ a₂.1 = s(u, v₂) ∧ S.Adj v₁ v₂ :=
+      ∃ u v₁ v₂ : V, a₁.val = s(u, v₁) ∧ a₂.val = s(u, v₂) ∧ S.Adj v₁ v₂ :=
   Iff.rfl
 
 @[simp, grind =]
 theorem triangleLinkGraph_adj_iff {S A : SimpleGraph V} {a₁ a₂ : A.edgeSet} :
     (S.triangleLinkGraph A).Adj a₁ a₂ ↔
-      ∃ u v₁ v₂ : V, a₁.1 = s(u, v₁) ∧ a₂.1 = s(u, v₂) ∧ S.Adj v₁ v₂ :=
+      ∃ u v₁ v₂ : V, a₁.val = s(u, v₁) ∧ a₂.val = s(u, v₂) ∧ S.Adj v₁ v₂ :=
   Iff.rfl
 
 /-- Characterization of adjacency in `S.triangleLinkGraph A` in terms of triangles in `S ⊔ A`
@@ -642,12 +642,12 @@ theorem triangleLinkGraph_adj_iff_exists_is3Clique [DecidableEq V] {S A : Simple
     {a₁ a₂ : A.edgeSet} :
     (S.triangleLinkGraph A).Adj a₁ a₂ ↔
       ∃ u v₁ v₂ : V,
-        a₁.1 = s(u, v₁) ∧ a₂.1 = s(u, v₂) ∧ s(v₁, v₂) ∈ S.edgeSet ∧
+        a₁.val = s(u, v₁) ∧ a₂.val = s(u, v₂) ∧ s(v₁, v₂) ∈ S.edgeSet ∧
           (S ⊔ A).IsNClique 3 {u, v₁, v₂} := by
   constructor
   · rintro ⟨u, v₁, v₂, h₁, h₂, hS⟩
-    have huv₁ : A.Adj u v₁ := A.mem_edgeSet.mp (h₁ ▸ a₁.2)
-    have huv₂ : A.Adj u v₂ := A.mem_edgeSet.mp (h₂ ▸ a₂.2)
+    have huv₁ : A.Adj u v₁ := A.mem_edgeSet.mp (h₁ ▸ a₁.property)
+    have huv₂ : A.Adj u v₂ := A.mem_edgeSet.mp (h₂ ▸ a₂.property)
     exact ⟨u, v₁, v₂, h₁, h₂, S.mem_edgeSet.mpr hS,
       is3Clique_triple_iff.mpr ⟨Or.inr huv₁, Or.inr huv₂, Or.inl hS⟩⟩
   · rintro ⟨u, v₁, v₂, h₁, h₂, hS, -⟩
@@ -671,29 +671,29 @@ theorem triangleLinkGraph_cliqueFree_three {S A : SimpleGraph V}
   · rcases Sym2.eq_iff.mp (ha₁_12.symm.trans ha₁_13) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · rcases Sym2.eq_iff.mp (ha₃_23.symm.trans ha₃_13) with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
       · exact hS3 x₁ y₂ y₃ hSx₁y₂ hSx₁'y₃' hSx₂y₃
-      · exact A.not_isDiag_of_mem_edgeSet a₃.2 (ha₃_23 ▸ Sym2.mk_isDiag_iff.mpr rfl)
+      · exact A.not_isDiag_of_mem_edgeSet a₃.property (ha₃_23 ▸ Sym2.mk_isDiag_iff.mpr rfl)
     · rcases Sym2.eq_iff.mp (ha₃_23.symm.trans ha₃_13) with ⟨rfl, -⟩ | ⟨rfl, rfl⟩
-      · exact A.not_isDiag_of_mem_edgeSet a₁.2 (ha₁_12 ▸ Sym2.mk_isDiag_iff.mpr rfl)
+      · exact A.not_isDiag_of_mem_edgeSet a₁.property (ha₁_12 ▸ Sym2.mk_isDiag_iff.mpr rfl)
       · exact hne₁₃ (Subtype.ext (ha₁_12.trans ha₃_23.symm))
   · subst h2a h2b
     rcases Sym2.eq_iff.mp (ha₁_12.symm.trans ha₁_13) with ⟨h1a, h1b⟩ | ⟨h1a, h1b⟩
     · subst h1a h1b
       rcases Sym2.eq_iff.mp (ha₃_23.symm.trans ha₃_13) with ⟨h3a, -⟩ | ⟨h3a, h3b⟩
-      · exact A.not_isDiag_of_mem_edgeSet a₂.2 (ha₂_12 ▸ Sym2.mk_isDiag_iff.mpr h3a.symm)
+      · exact A.not_isDiag_of_mem_edgeSet a₂.property (ha₂_12 ▸ Sym2.mk_isDiag_iff.mpr h3a.symm)
       · exact hne₂₃ (Subtype.ext (ha₂_12.trans (h3b.symm ▸ (Sym2.eq_swap.trans ha₃_23.symm))))
     · subst h1a h1b
       rcases Sym2.eq_iff.mp (ha₃_23.symm.trans ha₃_13) with ⟨h3a, -⟩ | ⟨h3a, h3b⟩
       · exact hne₁₂ (Subtype.ext (ha₁_12.trans (h3a.symm ▸ ha₂_12.symm)))
-      · have hA1 : A.Adj u₁₂ x₁ := A.mem_edgeSet.mp (ha₁_12 ▸ a₁.2)
-        have hA2 : A.Adj u₁₂ y₂ := A.mem_edgeSet.mp (ha₂_12 ▸ a₂.2)
-        have hA3e : A.Adj y₂ x₁ := A.mem_edgeSet.mp (h3b ▸ (ha₃_23 ▸ a₃.2))
+      · have hA1 : A.Adj u₁₂ x₁ := A.mem_edgeSet.mp (ha₁_12 ▸ a₁.property)
+        have hA2 : A.Adj u₁₂ y₂ := A.mem_edgeSet.mp (ha₂_12 ▸ a₂.property)
+        have hA3e : A.Adj y₂ x₁ := A.mem_edgeSet.mp (h3b ▸ (ha₃_23 ▸ a₃.property))
         exact hA3 u₁₂ x₁ y₂ hA1 hA2 hA3e.symm
 
 /-- For any triangle-free supergraph `G` of `S`, the edges of `A` lying in `G` form an independent
 set in `S.triangleLinkGraph A`. -/
 theorem isIndepSet_triangleLinkGraph_of_cliqueFree_three {S A G : SimpleGraph V}
     (hSG : S ≤ G) (hG : G.CliqueFree 3) :
-    (S.triangleLinkGraph A).IsIndepSet {a : A.edgeSet | a.1 ∈ G.edgeSet} := by
+    (S.triangleLinkGraph A).IsIndepSet {a : A.edgeSet | a.val ∈ G.edgeSet} := by
   intro a₁ ha₁ a₂ ha₂ _ ⟨u, v₁, v₂, h₁, h₂, hS⟩
   have hGu₁ : G.Adj u v₁ := G.mem_edgeSet.mp (h₁ ▸ ha₁)
   have hGu₂ : G.Adj u v₂ := G.mem_edgeSet.mp (h₂ ▸ ha₂)
@@ -706,7 +706,7 @@ theorem maximal_isIndepSet_triangleLinkGraph_of_maximal {S A G : SimpleGraph V}
     (hA : A.CliqueFree 3)
     (hno : ∀ u v w : V, A.Adj u v → S.Adj u w → S.Adj v w → False)
     (hG : Maximal (fun H : SimpleGraph V ↦ S ≤ H ∧ H ≤ S ⊔ A ∧ H.CliqueFree 3) G) :
-    Maximal (S.triangleLinkGraph A).IsIndepSet {a : A.edgeSet | a.1 ∈ G.edgeSet} := by
+    Maximal (S.triangleLinkGraph A).IsIndepSet {a : A.edgeSet | a.val ∈ G.edgeSet} := by
   rcases hG with ⟨⟨hSG, hGSA, hGcf⟩, hGmax⟩
   refine ⟨isIndepSet_triangleLinkGraph_of_cliqueFree_three hSG hGcf, ?_⟩
   intro T hTind hsub a haT
@@ -808,11 +808,11 @@ theorem card_maximalTriangleFreeSubgraphsContaining_le_misCount [Finite V]
   have : Fintype A.edgeSet := Fintype.ofFinite A.edgeSet
   rw [misCount_def]
   refine Finset.card_le_card_of_injOn
-    (fun G : SimpleGraph V ↦ Finset.univ.filter fun a : A.edgeSet ↦ a.1 ∈ G.edgeSet) ?_ ?_
+    (fun G : SimpleGraph V ↦ Finset.univ.filter fun a : A.edgeSet ↦ a.val ∈ G.edgeSet) ?_ ?_
   · intro G hG
     rw [Finset.mem_coe, mem_maximalIndepFinsets_iff]
-    have hcoe : ((Finset.univ.filter fun a : A.edgeSet ↦ a.1 ∈ G.edgeSet : Finset A.edgeSet) :
-        Set A.edgeSet) = {a : A.edgeSet | a.1 ∈ G.edgeSet} := by
+    have hcoe : ((Finset.univ.filter fun a : A.edgeSet ↦ a.val ∈ G.edgeSet : Finset A.edgeSet) :
+        Set A.edgeSet) = {a : A.edgeSet | a.val ∈ G.edgeSet} := by
       ext a; simp
     rw [hcoe]
     exact maximal_isIndepSet_triangleLinkGraph_of_maximal hA hno
@@ -827,7 +827,7 @@ theorem card_maximalTriangleFreeSubgraphsContaining_le_misCount [Finite V]
       rcases hG₁SA huv with hS | hAuv
       · exact hSG₂ hS
       · have hmem : (⟨s(u, v), A.mem_edgeSet.mpr hAuv⟩ : A.edgeSet) ∈
-            Finset.univ.filter fun a : A.edgeSet ↦ a.1 ∈ G₂.edgeSet := by
+            Finset.univ.filter fun a : A.edgeSet ↦ a.val ∈ G₂.edgeSet := by
           rw [← heq]
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, G₁.mem_edgeSet.mpr huv⟩
         exact G₂.mem_edgeSet.mp (Finset.mem_filter.mp hmem).2
@@ -835,7 +835,7 @@ theorem card_maximalTriangleFreeSubgraphsContaining_le_misCount [Finite V]
       rcases hG₂SA huv with hS | hAuv
       · exact hSG₁ hS
       · have hmem : (⟨s(u, v), A.mem_edgeSet.mpr hAuv⟩ : A.edgeSet) ∈
-            Finset.univ.filter fun a : A.edgeSet ↦ a.1 ∈ G₁.edgeSet := by
+            Finset.univ.filter fun a : A.edgeSet ↦ a.val ∈ G₁.edgeSet := by
           rw [heq]
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, G₂.mem_edgeSet.mpr huv⟩
         exact G₁.mem_edgeSet.mp (Finset.mem_filter.mp hmem).2
@@ -986,14 +986,14 @@ disjoint vertex sets `X, Y`. -/
 noncomputable def prodEquivBetweenTopEdgeSet {X Y : Set V} (hdisj : Disjoint X Y) :
     X × Y ≃ ((⊤ : SimpleGraph V).between X Y).edgeSet :=
   Equiv.ofBijective
-    (fun p : X × Y ↦ ⟨s(p.1.1, p.2.1), ((⊤ : SimpleGraph V).between X Y).mem_edgeSet.mpr
-      ((between_top_adj_iff_of_disjoint hdisj).mpr (Or.inl ⟨p.1.2, p.2.2⟩))⟩)
+    (fun p : X × Y ↦ ⟨s(p.1.val, p.2.val), ((⊤ : SimpleGraph V).between X Y).mem_edgeSet.mpr
+      ((between_top_adj_iff_of_disjoint hdisj).mpr (Or.inl ⟨p.1.property, p.2.property⟩))⟩)
     ⟨by
       rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ heq
-      have hs : s(x₁.1, y₁.1) = s(x₂.1, y₂.1) := congrArg Subtype.val heq
+      have hs : s(x₁.val, y₁.val) = s(x₂.val, y₂.val) := congrArg Subtype.val heq
       rcases Sym2.eq_iff.mp hs with ⟨hx, hy⟩ | ⟨hxy, -⟩
       · exact Prod.ext (Subtype.ext hx) (Subtype.ext hy)
-      · exact (Set.disjoint_left.mp hdisj x₁.2 (hxy ▸ y₂.2)).elim,
+      · exact (Set.disjoint_left.mp hdisj x₁.property (hxy ▸ y₂.property)).elim,
      by
       rintro ⟨e, he⟩
       induction e using Sym2.ind with | _ u v =>
@@ -1004,7 +1004,7 @@ noncomputable def prodEquivBetweenTopEdgeSet {X Y : Set V} (hdisj : Disjoint X Y
 @[simp]
 theorem prodEquivBetweenTopEdgeSet_apply_val {X Y : Set V} (hdisj : Disjoint X Y)
     (p : X × Y) :
-    (prodEquivBetweenTopEdgeSet hdisj p).1 = s(p.1.1, p.2.1) :=
+    (prodEquivBetweenTopEdgeSet hdisj p).val = s(p.1.val, p.2.val) :=
   rfl
 
 /-- Canonical graph isomorphism between the auxiliary triangle link graph
@@ -1016,7 +1016,7 @@ noncomputable def triangleLinkGraphBetweenTopIso (G : SimpleGraph V) {X Y : Set 
   (RelIso.mk (prodEquivBetweenTopEdgeSet hdisj) (by
     intro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩
     change (G.triangleLinkGraph ((⊤ : SimpleGraph V).between X Y)).Adj
-        ⟨s(x₁.1, y₁.1), _⟩ ⟨s(x₂.1, y₂.1), _⟩ ↔
+        ⟨s(x₁.val, y₁.val), _⟩ ⟨s(x₂.val, y₂.val), _⟩ ↔
       ((G.induce X) □ (G.induce Y)).Adj (x₁, y₁) (x₂, y₂)
     rw [triangleLinkGraph_adj_iff, boxProd_adj]
     constructor
@@ -1026,29 +1026,29 @@ noncomputable def triangleLinkGraphBetweenTopIso (G : SimpleGraph V) {X Y : Set 
         rcases Sym2.eq_iff.mp h₂ with ⟨hx, hv₂⟩ | ⟨-, hxy⟩
         · subst hv₂
           exact Or.inr ⟨hG, Subtype.ext hx.symm⟩
-        · exact (Set.disjoint_left.mp hdisj x₁.2 (hxy.symm ▸ y₂.2)).elim
+        · exact (Set.disjoint_left.mp hdisj x₁.property (hxy.symm ▸ y₂.property)).elim
       · subst hu hv₁
         rcases Sym2.eq_iff.mp h₂ with ⟨hyx, -⟩ | ⟨hv₂, hy⟩
-        · exact (Set.disjoint_left.mp hdisj x₂.2 (hyx ▸ y₁.2)).elim
+        · exact (Set.disjoint_left.mp hdisj x₂.property (hyx ▸ y₁.property)).elim
         · subst hv₂
           exact Or.inl ⟨hG, Subtype.ext hy.symm⟩
     · rintro (⟨hGx, hy⟩ | ⟨hGy, hx⟩)
       · dsimp only at hy hGx
-        exact ⟨y₁.1, x₁.1, x₂.1, Sym2.eq_swap, by rw [hy]; exact Sym2.eq_swap, hGx⟩
+        exact ⟨y₁.val, x₁.val, x₂.val, Sym2.eq_swap, by rw [hy]; exact Sym2.eq_swap, hGx⟩
       · dsimp only at hx hGy
-        exact ⟨x₁.1, y₁.1, y₂.1, rfl, by rw [hx], hGy⟩)).symm
+        exact ⟨x₁.val, y₁.val, y₂.val, rfl, by rw [hx], hGy⟩)).symm
 
 @[simp]
 theorem triangleLinkGraphBetweenTopIso_symm_apply_val (G : SimpleGraph V) {X Y : Set V}
     (hdisj : Disjoint X Y) (p : X × Y) :
-    ((triangleLinkGraphBetweenTopIso G hdisj).symm p).1 = s(p.1.1, p.2.1) :=
+    ((triangleLinkGraphBetweenTopIso G hdisj).symm p).val = s(p.1.val, p.2.val) :=
   rfl
 
 @[simp]
 theorem triangleLinkGraphBetweenTopIso_apply_mk (G : SimpleGraph V) {X Y : Set V}
     (hdisj : Disjoint X Y) (x : X) (y : Y)
-    (h : s(x.1, y.1) ∈ ((⊤ : SimpleGraph V).between X Y).edgeSet) :
-    triangleLinkGraphBetweenTopIso G hdisj ⟨s(x.1, y.1), h⟩ = (x, y) :=
+    (h : s(x.val, y.val) ∈ ((⊤ : SimpleGraph V).between X Y).edgeSet) :
+    triangleLinkGraphBetweenTopIso G hdisj ⟨s(x.val, y.val), h⟩ = (x, y) :=
   (triangleLinkGraphBetweenTopIso G hdisj).apply_symm_apply (x, y)
 
 /-- Specialization of `SimpleGraph.triangleLinkGraphBetweenTopIso` to `S ⊔ T` when `T` has no
@@ -1072,8 +1072,8 @@ noncomputable def triangleLinkGraphSupBetweenTopIso {S T : SimpleGraph V} {X Y :
           · exact Or.inr ⟨Or.inr hT, hx⟩
         · rintro (⟨hS | hT, hy⟩ | ⟨hS | hT, hx⟩)
           · exact Or.inl ⟨hS, hy⟩
-          · exact (hTX x₁.1 x₁.2 x₂.1 x₂.2 hT).elim
-          · exact (hSY y₁.1 y₁.2 y₂.1 y₂.2 hS).elim
+          · exact (hTX x₁.val x₁.property x₂.val x₂.property hT).elim
+          · exact (hSY y₁.val y₁.property y₂.val y₂.property hS).elim
           · exact Or.inr ⟨hT, hx⟩ }
 
 @[simp]
@@ -1081,7 +1081,7 @@ theorem triangleLinkGraphSupBetweenTopIso_symm_apply_val {S T : SimpleGraph V} {
     (hdisj : Disjoint X Y)
     (hTX : ∀ x₁ ∈ X, ∀ x₂ ∈ X, ¬ T.Adj x₁ x₂)
     (hSY : ∀ y₁ ∈ Y, ∀ y₂ ∈ Y, ¬ S.Adj y₁ y₂) (p : X × Y) :
-    ((triangleLinkGraphSupBetweenTopIso hdisj hTX hSY).symm p).1 = s(p.1.1, p.2.1) :=
+    ((triangleLinkGraphSupBetweenTopIso hdisj hTX hSY).symm p).val = s(p.1.val, p.2.val) :=
   rfl
 
 @[simp]
@@ -1089,8 +1089,8 @@ theorem triangleLinkGraphSupBetweenTopIso_apply_mk {S T : SimpleGraph V} {X Y : 
     (hdisj : Disjoint X Y)
     (hTX : ∀ x₁ ∈ X, ∀ x₂ ∈ X, ¬ T.Adj x₁ x₂)
     (hSY : ∀ y₁ ∈ Y, ∀ y₂ ∈ Y, ¬ S.Adj y₁ y₂) (x : X) (y : Y)
-    (h : s(x.1, y.1) ∈ ((⊤ : SimpleGraph V).between X Y).edgeSet) :
-    triangleLinkGraphSupBetweenTopIso hdisj hTX hSY ⟨s(x.1, y.1), h⟩ = (x, y) :=
+    (h : s(x.val, y.val) ∈ ((⊤ : SimpleGraph V).between X Y).edgeSet) :
+    triangleLinkGraphSupBetweenTopIso hdisj hTX hSY ⟨s(x.val, y.val), h⟩ = (x, y) :=
   (triangleLinkGraphSupBetweenTopIso hdisj hTX hSY).apply_symm_apply (x, y)
 
 /-- The maximal independent set count of `G.triangleLinkGraph ((⊤ : SimpleGraph V).between X Y)`
@@ -1223,7 +1223,7 @@ theorem exists_nontrivial_triangleLinkGraph_misCount_eq_two :
   refine ⟨triangleLinkGraph_cliqueFree_three hGcf (between_top_cliqueFree_three hdisj), ?_⟩
   rw [misCount_triangleLinkGraph_between_top G hdisj]
   let f : X × Y → Fin 4 := fun p ↦
-    if p.1.1 = 0 then (if p.2.1 = 2 then 0 else 3) else (if p.2.1 = 2 then 1 else 2)
+    if p.1.val = 0 then (if p.2.val = 2 then 0 else 3) else (if p.2.val = 2 then 1 else 2)
   let g : Fin 4 → X × Y := fun i ↦
     match i with
     | ⟨0, _⟩ => (⟨0, Or.inl rfl⟩, ⟨2, Or.inl rfl⟩)

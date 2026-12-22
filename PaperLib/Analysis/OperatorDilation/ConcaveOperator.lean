@@ -113,6 +113,11 @@ together with single-operator dilations, minimality, and dilation isomorphism:
   `OperatorDilation.isMIsometric_one_euclideanTwo`,
   `OperatorDilation.isMinimalSingleDilation_id_one_euclideanTwo`,
   `OperatorDilation.isDilation_one_id_euclideanTwo`.
+
+## References
+
+* Michał Buchała, *Every expansive $ m $-concave operator has $ m $-isometric dilation*,
+  arXiv:2507.07252 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

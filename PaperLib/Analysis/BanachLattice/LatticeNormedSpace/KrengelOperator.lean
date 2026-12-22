@@ -54,6 +54,8 @@ admits no modulus operator.
 - U. Krengel, *Remark on the modulus of compact operators*, Bull. Amer. Math. Soc. 72 (1966),
   132–133, DOI `10.1090/S0002-9904-1966-11452-0`.
 - H. H. Schaefer, *Banach Lattices and Positive Operators*, Springer, 1974.
+* Youssef Azouzi, Mohamed Amine Ben Amor, *On compact operators between lattice normed spaces*,
+  arXiv:1903.00370 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +107,7 @@ variable {ι : Type*} {p : ℝ≥0∞}
 
 /-- Coordinatewise partial order on `lp (fun _ : ι ↦ ℝ) p`. -/
 scoped instance instRealPartialOrder : PartialOrder (lp (fun _ : ι ↦ ℝ) p) :=
-  PartialOrder.lift (⇑) Subtype.coe_injective
+  PartialOrder.lift (⇑) DFunLike.coe_injective
 
 /-- Coordinatewise characterization of `≤` on `lp (fun _ : ι ↦ ℝ) p`. -/
 theorem le_def {f g : lp (fun _ : ι ↦ ℝ) p} : f ≤ g ↔ ∀ i, f i ≤ g i :=
@@ -125,7 +127,7 @@ scoped instance instRealInf : Min (lp (fun _ : ι ↦ ℝ) p) where
 
 /-- Coordinatewise lattice structure on `lp (fun _ : ι ↦ ℝ) p`. -/
 scoped instance instRealLattice : Lattice (lp (fun _ : ι ↦ ℝ) p) :=
-  Subtype.coe_injective.lattice (⇑) .rfl .rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  DFunLike.coe_injective.lattice (⇑) .rfl .rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 @[simp, grind =]
 theorem sup_apply (f g : lp (fun _ : ι ↦ ℝ) p) (i : ι) : (f ⊔ g) i = f i ⊔ g i := by
@@ -153,7 +155,7 @@ scoped instance instRealIsArchimedeanLatticeGroup :
 @[simp, grind =]
 theorem abs_apply (f : lp (fun _ : ι ↦ ℝ) p) (i : ι) : |f| i = |f i| := by
   change (f ⊔ -f) i = |f i|
-  rw [sup_apply, lp.coeFn_neg, Pi.neg_apply, abs_eq_max_neg]
+  rw [sup_apply, FunLike.coe_neg, Pi.neg_apply, abs_eq_max_neg]
 
 @[simp, grind =]
 theorem posPart_apply (f : lp (fun _ : ι ↦ ℝ) p) (i : ι) : f⁺ i = (f i)⁺ := by
@@ -276,7 +278,7 @@ theorem hasOrderContinuousNorm {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞
   let tail : lp (fun _ : ι ↦ ℝ) p := u - x n - head n
   have htail_nonneg : 0 ≤ tail := nonneg_def.mpr fun i ↦ by
     change 0 ≤ u i - x n i - (∑ j ∈ s, lp.single p j (u j - x n j)) i
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     simp only [lp.single_apply, Finset.sum_pi_single]
     split_ifs
     · simp
@@ -285,7 +287,7 @@ theorem hasOrderContinuousNorm {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞
   have htail_le : tail ≤ u - ∑ j ∈ s, lp.single p j (u j) := le_def.mpr fun i ↦ by
     change u i - x n i - (∑ j ∈ s, lp.single p j (u j - x n j)) i ≤
       u i - (∑ j ∈ s, lp.single p j (u j)) i
-    rw [lp.coeFn_sum, lp.coeFn_sum, Finset.sum_apply, Finset.sum_apply]
+    rw [FunLike.coe_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_apply]
     simp only [lp.single_apply, Finset.sum_pi_single]
     split_ifs
     · simp
@@ -515,9 +517,11 @@ private noncomputable def krengelLinearMap : KrengelSpace →ₗ[ℝ] KrengelSpa
   toFun x := ⟨krengelFun x, memℓp_gen' fun s ↦
     sum_rpow_two_le_of_block_bound (krengelFun_block_le_one x) s⟩
   map_add' x y := lp.ext <| funext fun idx ↦ by
-    simp only [krengelFun, lp.coeFn_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+    simp only [lp.coe_mk, krengelFun, FunLike.coe_add, Pi.add_apply, mul_add,
+      Finset.sum_add_distrib]
   map_smul' r x := lp.ext <| funext fun idx ↦ by
-    simp only [krengelFun, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    simp only [lp.coe_mk, krengelFun, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      RingHom.id_apply]
     have hsum : (∑ v : Fin (2 * idx.1) → Bool, walshSign idx.2 v * (r * x ⟨idx.1, v⟩)) =
         r * ∑ v : Fin (2 * idx.1) → Bool, walshSign idx.2 v * x ⟨idx.1, v⟩ := by
       rw [Finset.mul_sum]
@@ -569,10 +573,10 @@ private noncomputable def krengelTruncLinearMap (N : ℕ) : KrengelSpace →ₗ[
   toFun x := ⟨krengelTruncFun N x, memℓp_gen' fun s ↦
     sum_rpow_two_le_of_block_bound (krengelTruncFun_block_le_one N x) s⟩
   map_add' x y := lp.ext <| funext fun idx ↦ by
-    simp only [krengelTruncFun, lp.coeFn_add, Pi.add_apply, map_add]
+    simp only [lp.coe_mk, krengelTruncFun, FunLike.coe_add, Pi.add_apply, map_add]
     split_ifs <;> simp
   map_smul' r x := lp.ext <| funext fun idx ↦ by
-    simp only [krengelTruncFun, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, map_smul,
+    simp only [lp.coe_mk, krengelTruncFun, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_smul,
       RingHom.id_apply]
     split_ifs <;> simp [mul_zero]
 
@@ -607,7 +611,7 @@ theorem isCompactOperator_krengelTrunc (N : ℕ) : IsCompactOperator (krengelTru
     have hF : ∀ j : TruncIdx, (F j x) ⟨n, u⟩ =
         Pi.single (M := fun _ : KrengelIndex ↦ ℝ) (⟨j.1.val, j.2⟩ : KrengelIndex)
           (krengelOperator x ⟨j.1.val, j.2⟩) ⟨n, u⟩ := fun _ ↦ rfl
-    rw [krengelTrunc_apply, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [krengelTrunc_apply, sum_apply, FunLike.coe_sum, Finset.sum_apply]
     simp_rw [hF]
     by_cases hn : n < N
     · rw [ite_eq_left hn, Finset.sum_eq_single (⟨⟨n, hn⟩, u⟩ : TruncIdx)]
@@ -642,7 +646,7 @@ theorem norm_krengelOperator_sub_krengelTrunc_le (N : ℕ) :
   have hcoord : ∀ u : Fin (2 * n) → Bool,
       ((krengelOperator - krengelTrunc N) x) ⟨n, u⟩ =
         if n < N then 0 else krengelFun x ⟨n, u⟩ := fun u ↦ by
-    rw [sub_apply, lp.coeFn_sub, Pi.sub_apply, krengelTrunc_apply]
+    rw [sub_apply, FunLike.coe_sub, Pi.sub_apply, krengelTrunc_apply]
     by_cases hn : n < N
     · rw [ite_eq_left hn, ite_eq_left hn, sub_self]
     · rw [ite_eq_right hn, ite_eq_right hn, sub_zero]

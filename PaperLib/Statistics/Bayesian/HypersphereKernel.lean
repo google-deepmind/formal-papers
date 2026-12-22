@@ -68,6 +68,12 @@ covariance kernels under standard Lean axioms:
   `ProbabilityTheory.posDef_tensorProductKernel_grid`,
   `ProbabilityTheory.isCovarianceKernel_oai_hypersphere`,
   `ProbabilityTheory.posDef_oai_hypersphere_grid`.
+
+## References
+
+* Julien Pelamatti, Rodolphe Le Riche, Céline Helbert, Christophette Blanchet-Scalliet,
+  *Coupling and selecting constraints in Bayesian optimization under uncertainties*,
+  arXiv:2204.00527 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,27 +95,28 @@ the angle matrix `θ : Fin l → Fin l → ℝ`.
 For `j < i`, the entry is `(∏_{k < j} sin (θ i k)) * cos (θ i j)`; on the diagonal `j = i`, it is
 `∏_{k < i} sin (θ i k)`; above the diagonal `i < j`, it vanishes. -/
 noncomputable def hypersphereCoord (θ : Fin l → Fin l → ℝ) (i j : Fin l) : ℝ :=
-  if j.1 < i.1 then
-    (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < j.1), Real.sin (θ i k)) * Real.cos (θ i j)
-  else if j.1 = i.1 then
-    ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < i.1), Real.sin (θ i k)
+  if j.val < i.val then
+    (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < j.val), Real.sin (θ i k)) * Real.cos (θ i j)
+  else if j.val = i.val then
+    ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < i.val), Real.sin (θ i k)
   else
     0
 
 /-- Definitional expansion of `hypersphereCoord`. -/
 theorem hypersphereCoord_def (θ : Fin l → Fin l → ℝ) (i j : Fin l) :
     hypersphereCoord θ i j =
-      if j.1 < i.1 then
-        (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < j.1), Real.sin (θ i k)) * Real.cos (θ i j)
-      else if j.1 = i.1 then
-        ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < i.1), Real.sin (θ i k)
+      if j.val < i.val then
+        (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < j.val), Real.sin (θ i k)) * Real.cos
+            (θ i j)
+      else if j.val = i.val then
+        ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < i.val), Real.sin (θ i k)
       else
         0 := rfl
 
 /-- Below-diagonal formula for `hypersphereCoord` when `j.1 < i.1`. -/
-theorem hypersphereCoord_of_lt {θ : Fin l → Fin l → ℝ} {i j : Fin l} (h : j.1 < i.1) :
+theorem hypersphereCoord_of_lt {θ : Fin l → Fin l → ℝ} {i j : Fin l} (h : j.val < i.val) :
     hypersphereCoord θ i j =
-      (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < j.1), Real.sin (θ i k)) *
+      (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < j.val), Real.sin (θ i k)) *
         Real.cos (θ i j) := by
   simp [hypersphereCoord_def, h]
 
@@ -117,14 +124,14 @@ theorem hypersphereCoord_of_lt {θ : Fin l → Fin l → ℝ} {i j : Fin l} (h :
 @[simp, grind =]
 theorem hypersphereCoord_diag (θ : Fin l → Fin l → ℝ) (i : Fin l) :
     hypersphereCoord θ i i =
-      ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < i.1), Real.sin (θ i k) := by
+      ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < i.val), Real.sin (θ i k) := by
   simp [hypersphereCoord_def]
 
 /-- Above-diagonal vanishing of `hypersphereCoord` when `i.1 < j.1`. -/
-theorem hypersphereCoord_of_gt {θ : Fin l → Fin l → ℝ} {i j : Fin l} (h : i.1 < j.1) :
+theorem hypersphereCoord_of_gt {θ : Fin l → Fin l → ℝ} {i j : Fin l} (h : i.val < j.val) :
     hypersphereCoord θ i j = 0 := by
-  have hlt : ¬ j.1 < i.1 := Nat.not_lt_of_gt h
-  have heq : j.1 ≠ i.1 := Nat.ne_of_gt h
+  have hlt : ¬ j.val < i.val := Nat.not_lt_of_gt h
+  have heq : j.val ≠ i.val := Nat.ne_of_gt h
   simp [hypersphereCoord_def, hlt, heq]
 
 /-- Top-left entry of the hypersphere coordinate matrix equals `1` whenever `l ≠ 0`. -/
@@ -133,16 +140,16 @@ theorem hypersphereCoord_zero_zero [NeZero l] (θ : Fin l → Fin l → ℝ) :
   simp [hypersphereCoord_diag]
 
 private lemma filter_lt_succ_eq_insert {m : ℕ} (hm : m < l) :
-    Finset.univ.filter (fun j : Fin l ↦ j.1 < m + 1) =
-      insert ⟨m, hm⟩ (Finset.univ.filter (fun j : Fin l ↦ j.1 < m)) := by
+    Finset.univ.filter (fun j : Fin l ↦ j.val < m + 1) =
+      insert ⟨m, hm⟩ (Finset.univ.filter (fun j : Fin l ↦ j.val < m)) := by
   ext j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
   omega
 
 private lemma sum_sq_hypersphereCoord_prefix (θ : Fin l → Fin l → ℝ) (i : Fin l) :
-    ∀ m ≤ i.1,
-      (∑ j ∈ Finset.univ.filter (fun j : Fin l ↦ j.1 < m), (hypersphereCoord θ i j) ^ 2) +
-        (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < m), Real.sin (θ i k)) ^ 2 = 1 := by
+    ∀ m ≤ i.val,
+      (∑ j ∈ Finset.univ.filter (fun j : Fin l ↦ j.val < m), (hypersphereCoord θ i j) ^ 2) +
+        (∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < m), Real.sin (θ i k)) ^ 2 = 1 := by
   intro m
   induction m with
   | zero =>
@@ -150,15 +157,15 @@ private lemma sum_sq_hypersphereCoord_prefix (θ : Fin l → Fin l → ℝ) (i :
       simp
   | succ m ih =>
       intro hm
-      have hml : m < l := Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hm) i.2.le
+      have hml : m < l := Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hm) i.isLt.le
       let jm : Fin l := ⟨m, hml⟩
-      have hnotmem : jm ∉ Finset.univ.filter (fun j : Fin l ↦ j.1 < m) := by
+      have hnotmem : jm ∉ Finset.univ.filter (fun j : Fin l ↦ j.val < m) := by
         simp [jm]
       have hfilt := filter_lt_succ_eq_insert (l := l) hml
       rw [hfilt, Finset.sum_insert hnotmem, Finset.prod_insert hnotmem]
-      have hjm_lt : jm.1 < i.1 := Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hm
+      have hjm_lt : jm.val < i.val := Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hm
       rw [hypersphereCoord_of_lt hjm_lt]
-      set P : ℝ := ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < m), Real.sin (θ i k)
+      set P : ℝ := ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < m), Real.sin (θ i k)
       have htrig : (P * Real.cos (θ i jm)) ^ 2 + (Real.sin (θ i jm) * P) ^ 2 = P ^ 2 := by
         calc
           (P * Real.cos (θ i jm)) ^ 2 + (Real.sin (θ i jm) * P) ^ 2
@@ -174,21 +181,21 @@ theorem sum_sq_hypersphereCoord (θ : Fin l → Fin l → ℝ) (i : Fin l) :
     ∑ j : Fin l, (hypersphereCoord θ i j) ^ 2 = 1 := by
   have hsplit :
       ∑ j : Fin l, (hypersphereCoord θ i j) ^ 2 =
-        ∑ j ∈ Finset.univ.filter (fun j : Fin l ↦ j.1 ≤ i.1), (hypersphereCoord θ i j) ^ 2 := by
+        ∑ j ∈ Finset.univ.filter (fun j : Fin l ↦ j.val ≤ i.val), (hypersphereCoord θ i j) ^ 2 := by
     refine (Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_).symm
-    have hgt : i.1 < j.1 := by
+    have hgt : i.val < j.val := by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hj
       exact hj
     rw [hypersphereCoord_of_gt hgt, zero_pow two_ne_zero]
   have hle_eq :
-      Finset.univ.filter (fun j : Fin l ↦ j.1 ≤ i.1) =
-        insert i (Finset.univ.filter (fun j : Fin l ↦ j.1 < i.1)) := by
+      Finset.univ.filter (fun j : Fin l ↦ j.val ≤ i.val) =
+        insert i (Finset.univ.filter (fun j : Fin l ↦ j.val < i.val)) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
-  have hi_notmem : i ∉ Finset.univ.filter (fun j : Fin l ↦ j.1 < i.1) := by simp
+  have hi_notmem : i ∉ Finset.univ.filter (fun j : Fin l ↦ j.val < i.val) := by simp
   rw [hsplit, hle_eq, Finset.sum_insert hi_notmem, hypersphereCoord_diag, add_comm]
-  exact sum_sq_hypersphereCoord_prefix θ i i.1 le_rfl
+  exact sum_sq_hypersphereCoord_prefix θ i i.val le_rfl
 
 /-- Lower-triangular hypersphere Cholesky factor `L(σ, θ)` with entries
 `L_{i,j} = σ * hypersphereCoord θ i j`. -/
@@ -209,14 +216,14 @@ theorem hypersphereFactor_apply (σ : ℝ) (θ : Fin l → Fin l → ℝ) (i j :
 theorem isLowerTriangular_hypersphereFactor (σ : ℝ) (θ : Fin l → Fin l → ℝ) :
     (hypersphereFactor σ θ).IsLowerTriangular := by
   intro i j hij
-  have hgt : i.1 < j.1 := hij
+  have hgt : i.val < j.val := hij
   rw [hypersphereFactor_apply, hypersphereCoord_of_gt hgt, mul_zero]
 
 /-- Determinant of the lower-triangular hypersphere Cholesky factor:
 `det L(σ, θ) = σ ^ l * ∏ i, ∏_{k < i} sin (θ i k)`. -/
 theorem det_hypersphereFactor (σ : ℝ) (θ : Fin l → Fin l → ℝ) :
     (hypersphereFactor σ θ).det =
-      σ ^ l * ∏ i : Fin l, ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.1 < i.1),
+      σ ^ l * ∏ i : Fin l, ∏ k ∈ Finset.univ.filter (fun k : Fin l ↦ k.val < i.val),
         Real.sin (θ i k) := by
   rw [Matrix.det_of_isLowerTriangular _ (isLowerTriangular_hypersphereFactor σ θ)]
   simp only [hypersphereFactor_apply, hypersphereCoord_diag, Finset.prod_mul_distrib,
@@ -329,7 +336,7 @@ theorem det_hypersphereKernelMatrix (σ : ℝ) (θ : Fin l → Fin l → ℝ) :
 /-- If `σ ≠ 0` and `Real.sin (θ i k) ≠ 0` for all strictly lower-triangular indices `k.1 < i.1`,
 then `hypersphereKernelMatrix σ θ` is strictly positive definite. -/
 theorem posDef_hypersphereKernelMatrix {σ : ℝ} {θ : Fin l → Fin l → ℝ} (hσ : σ ≠ 0)
-    (hsin : ∀ i k : Fin l, k.1 < i.1 → Real.sin (θ i k) ≠ 0) :
+    (hsin : ∀ i k : Fin l, k.val < i.val → Real.sin (θ i k) ≠ 0) :
     (hypersphereKernelMatrix σ θ).PosDef := by
   rw [(posSemidef_hypersphereKernelMatrix σ θ).posDef_iff_det_ne_zero,
     det_hypersphereKernelMatrix]
@@ -343,17 +350,17 @@ theorem posDef_hypersphereKernelMatrix {σ : ℝ} {θ : Fin l → Fin l → ℝ}
 /-- If `Real.sin (θ i k) = 0` for some strictly lower-triangular pair `k.1 < i.1`, then
 `hypersphereKernelMatrix σ θ` is singular and hence not positive definite. -/
 theorem not_posDef_hypersphereKernelMatrix_of_sin_eq_zero (σ : ℝ) {θ : Fin l → Fin l → ℝ}
-    (hsin : ∃ i k : Fin l, k.1 < i.1 ∧ Real.sin (θ i k) = 0) :
+    (hsin : ∃ i k : Fin l, k.val < i.val ∧ Real.sin (θ i k) = 0) :
     ¬ (hypersphereKernelMatrix σ θ).PosDef := by
   intro hpd
   have hdet : (hypersphereKernelMatrix σ θ).det ≠ 0 :=
     (posSemidef_hypersphereKernelMatrix σ θ).posDef_iff_det_ne_zero.mp hpd
   obtain ⟨i, k, hki, hzero⟩ := hsin
   have hinner :
-      ∏ k' ∈ Finset.univ.filter (fun k' : Fin l ↦ k'.1 < i.1), Real.sin (θ i k') = 0 :=
+      ∏ k' ∈ Finset.univ.filter (fun k' : Fin l ↦ k'.val < i.val), Real.sin (θ i k') = 0 :=
     Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hki⟩) hzero
   have houter :
-      ∏ i' : Fin l, ∏ k' ∈ Finset.univ.filter (fun k' : Fin l ↦ k'.1 < i'.1),
+      ∏ i' : Fin l, ∏ k' ∈ Finset.univ.filter (fun k' : Fin l ↦ k'.val < i'.val),
         Real.sin (θ i' k') = 0 :=
     Finset.prod_eq_zero (Finset.mem_univ i) hinner
   have hfac : (hypersphereFactor σ θ).det = 0 := by
@@ -437,7 +444,8 @@ theorem IsCovarianceKernel.tensorProduct {kX : X → X → ℝ} {kP : P → P �
     IsCovarianceKernel (tensorProductKernel kX kP) := fun I ↦ by
   have heq :
       (Matrix.of fun a b : I ↦ tensorProductKernel kX kP a b) =
-        (Matrix.of fun a b : I ↦ kX a.1.1 b.1.1) ⊙ (Matrix.of fun a b : I ↦ kP a.1.2 b.1.2) := by
+        (Matrix.of fun a b : I ↦ kX a.val.1 b.val.1) ⊙
+            (Matrix.of fun a b : I ↦ kP a.val.2 b.val.2) := by
     ext a b
     simp [Matrix.hadamard_apply]
   exact heq ▸ (hkX.comp Prod.fst I).hadamard (hkP.comp Prod.snd I)
@@ -482,7 +490,7 @@ definite, `σ ≠ 0`, and all strictly lower-triangular sine factors are nonzero
 theorem posDef_oai_hypersphere_grid {m : Type*} [Finite m] {l : ℕ}
     {kX : X → X → ℝ} {x : m → X} {σ : ℝ} {θ : Fin l → Fin l → ℝ}
     (hX : (Matrix.of fun i j : m ↦ kX (x i) (x j)).PosDef) (hσ : σ ≠ 0)
-    (hsin : ∀ i k : Fin l, k.1 < i.1 → Real.sin (θ i k) ≠ 0) :
+    (hsin : ∀ i k : Fin l, k.val < i.val → Real.sin (θ i k) ≠ 0) :
     (Matrix.of fun a b : m × Fin l ↦
       tensorProductKernel kX (hypersphereKernel σ θ) (x a.1, a.2) (x b.1, b.2)).PosDef := by
   refine posDef_tensorProductKernel_grid (p := id) hX ?_

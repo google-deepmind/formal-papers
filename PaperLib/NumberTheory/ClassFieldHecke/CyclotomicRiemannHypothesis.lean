@@ -46,6 +46,11 @@ for all Dirichlet `L`-functions from the Dedekind Riemann Hypothesis for all num
   `DirichletCharacter.exists_primitive_cyclotomicFour_LFunction_one_ne_zero`: proved in Lean with
   standard axioms, base-case
   verifications at `q = 1, 2` and `s = 1` boundary-sharpness witness on `CyclotomicField 4 ℚ`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ theorem exists_analyticOnNhd_dedekindZetaC_eq_LFunction_mul {q : ℕ} [NeZero q]
         apply hη
         apply primitiveArtinCharacter_injective
         rw [primitiveArtinCharacter_one]
-        exact PrimitiveRayClassCharacter.character_eq_one_iff.mp h1
+        exact (PrimitiveRayClassCharacter.character_eq_one_iff _).mp h1
       have hdiff : Differentiable ℂ
           (heckeLFunctionC (primitiveArtinCharacter ℚ F η).character) :=
         heckeContinuation_and_zeroExplicit_corollaries.{0, 0}.2.2.1 hprim_ne
@@ -258,7 +263,7 @@ theorem dedekindZetaC_eq_zero_of_LFunction_eq_zero {q : ℕ} [NeZero q]
     have hL1 : (1 : DirichletCharacter ℂ q).LFunction s = 0 ↔
         (1 : DirichletCharacter ℂ 1).LFunction s = 0 := by
       rw [← changeLevel_one (one_dvd q)]
-      exact LFunction_changeLevel_eq_zero_iff 1 (one_dvd q) hs0 (.inr hs_ne1)
+      exact LFunction_changeLevel_eq_zero_iff 1 (one_dvd q) hs0.ne' (.inr hs_ne1)
     have hζ : riemannZeta s = 0 := by
       rw [← LFunction_modOne_eq]
       exact hL1.mp hL
@@ -267,7 +272,7 @@ theorem dedekindZetaC_eq_zero_of_LFunction_eq_zero {q : ℕ} [NeZero q]
     rw [hTA, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (1 : Gal(F/ℚ) →* ℂˣ)),
       ← abelianHeckeL_def, abelianHeckeL_one, hQ, zero_mul]
   · have hprim_zero : @LFunction _ ⟨χ.conductor_ne_zero⟩ χ.primitiveCharacter s = 0 :=
-      (LFunction_primitiveCharacter_eq_zero_iff χ hs0 (.inl hχ)).mp hL
+      (LFunction_primitiveCharacter_eq_zero_iff χ hs0 (.inr hs_ne1)).mpr hL
     have hhecke_zero :
         heckeLFunctionC (primitiveArtinCharacter ℚ F (χ.toCyclotomicGaloisChar F)).character s =
           0 := by

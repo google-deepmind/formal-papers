@@ -56,35 +56,37 @@ of integer polynomials satisfying coefficient or factor congruences:
 
 ## References
 
-Section `\label{sec:height-congruence-mahler}`:
+Section:
 
-- `\label{def:height-congruence-mahler-geom-series-poly}` and
-  `\label{prop:height-congruence-mahler-geom-series-basic}`: `Polynomial.geomSeriesPoly`,
+- and
+: `Polynomial.geomSeriesPoly`,
   `Polynomial.geomSeriesPoly_def`, `Polynomial.geomSeriesPoly_zero`,
   `Polynomial.geomSeriesPoly_one`, `Polynomial.coeff_geomSeriesPoly`,
   `Polynomial.map_geomSeriesPoly`, `Polynomial.geomSeriesPoly_mul_X_sub_one`,
   `Polynomial.X_sub_one_mul_geomSeriesPoly`, `Polynomial.monic_geomSeriesPoly`,
   `Polynomial.natDegree_geomSeriesPoly`.
-- `\label{thm:height-congruence-mahler-l1-root-limit}` (P. Borwein, E. Dobrowolski, and
+- (P. Borwein, E. Dobrowolski, and
   M. J. Mossinghoff, *Ann. of Math.* (2) 166 (2007), 347–366):
   `Polynomial.circleSupNorm_pow`, `Polynomial.tendsto_l1Norm_pow_rpow_inv`.
-- `\label{thm:height-congruence-mahler-resultant-divisibility}`:
+-
   `Polynomial.norm_eval_le_circleSupNorm_mul_max_pow`,
   `Polynomial.Monic.norm_resultant_le_circleSupNorm_pow_mul_mahlerMeasure_pow`,
   `Polynomial.norm_resultant_le_circleSupNorm_pow_mul_mahlerMeasure_pow`,
   `Polynomial.pow_dvd_resultant_of_sub_eq_mul`, `Polynomial.resultant_X_pow_sub_one_ne_zero`,
   `Polynomial.resultant_X_pow_add_one_ne_zero`.
-- `\label{thm:height-congruence-mahler-silverman-trig}` (J. H. Silverman, *J. Théor. Nombres
+- (J. H. Silverman, *J. Théor. Nombres
   Bordeaux* 24 (2012), 751–772):
   `Polynomial.prod_norm_one_sub_pow_le`, `Polynomial.silverman_weighted_log_one_sub_pow_le`.
-- `\label{def:height-congruence-mahler-borwein-const}` and
-  `\label{thm:height-congruence-mahler-bdm}` (P. Borwein, E. Dobrowolski, and M. J. Mossinghoff,
+- and
+ (P. Borwein, E. Dobrowolski, and M. J. Mossinghoff,
   *Ann. of Math.* (2) 166 (2007), 347–366): `Polynomial.borweinConst`,
   `Polynomial.borweinConst_def`, `Polynomial.borweinConst_two`,
   `Polynomial.borweinConst_of_ne_two`, `Polynomial.borweinConst_pos`,
   `Polynomial.borwein_dobrowolski_mossinghoff`.
-- `\label{thm:height-congruence-mahler-silverman}` (J. H. Silverman, *J. Théor. Nombres
+- (J. H. Silverman, *J. Théor. Nombres
   Bordeaux* 24 (2012), 751–772): `Polynomial.silverman_congruence_log_mahlerMeasure`.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,7 +695,7 @@ private lemma monic_norm_resultant_one_sub_pow_mul_one_add_pow {f : ℂ[X]} (hf 
 private lemma exists_C_mul_of_forall_dvd_coeff {P : ℤ[X]} {m : ℤ}
     (h : ∀ k : ℕ, m ∣ P.coeff k) : ∃ S : ℤ[X], P = C m * S := by
   refine ⟨∑ k ∈ P.support, monomial k (P.coeff k / m), ?_⟩
-  ext k; rw [coeff_C_mul, finsetSum_coeff]; simp_rw [coeff_monomial_apply]; rw [Finset.sum_ite_eq']
+  ext k; rw [coeff_C_mul, finsetSum_coeff]; simp_rw [coeff_monomial_apply]; rw [Finset.sum_ite_eq]
   by_cases hk : k ∈ P.support
   · simp only [hk, ↓reduceIte]; exact (Int.mul_ediv_cancel' (h k)).symm
   · simp [hk, notMem_support_iff.mp hk]

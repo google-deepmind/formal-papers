@@ -46,6 +46,11 @@ diameter (Soberón 2016).
   containing weight at least `ε` of convex sets of diameter at least `v`.
 - **Concrete witnesses**: `Convex.exists_weak_eps_net_points_real_witness` and
   `Convex.det_posDef_convexCombo_ge_finTwo_witness` certify intended-domain inhabitation.
+
+## References
+
+* Nóra Frankl, Attila Jung, István Tomon, *The Quantitative Fractional Helly theorem*,
+  arXiv:2402.12268 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +97,7 @@ theorem barany_first_selection {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
     have hJcard : J.card = D + 1 := (Finset.mem_powersetCard.mp hJ).2
     let eJ : Fin (D + 1) ≃ J := (Fintype.equivFinOfCardEq (by simp [hJcard])).symm
     obtain ⟨z, hzP, hqz⟩ :=
-      colorful_caratheodory (S := fun t : Fin (D + 1) ↦ p '' P (eJ t).1) (fun t ↦ hqP (eJ t).1)
+      colorful_caratheodory (S := fun t : Fin (D + 1) ↦ p '' P (eJ t).val) (fun t ↦ hqP (eJ t).val)
     choose idx hidxP hidxEq using fun t : Fin (D + 1) ↦ hzP t
     have hidx_inj : Function.Injective idx := fun t₁ t₂ hEq ↦ by
       by_contra hne
@@ -107,7 +112,7 @@ theorem barany_first_selection {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
     refine ⟨I, Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ I, by
       rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_fin]⟩, hIimg ▸ hqz⟩, fun k hk ↦ ?_⟩
     let t := eJ.symm ⟨k, hk⟩
-    exact ⟨idx t, (show (eJ t).1 = k by simp [t]) ▸ hidxP t,
+    exact ⟨idx t, (show (eJ t).val = k by simp [t]) ▸ hidxP t,
       Finset.mem_coe.mpr (Finset.mem_image_of_mem idx (Finset.mem_univ t))⟩
   let pick : Finset (Fin r) → Finset (Fin m) := fun J ↦
     if hJ : J ∈ dom then (hstep J hJ).choose else ∅
@@ -129,8 +134,8 @@ theorem barany_first_selection {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
     have hJ₁card : J₁.card = D + 1 := (Finset.mem_powersetCard.mp hJ₁').2
     have hJ₂card : J₂.card = D + 1 := (Finset.mem_powersetCard.mp hJ₂').2
     have hcover : ∀ i ∈ pick J₁, ∃ k ∈ J₁, i ∈ P k := by
-      have hex : ∀ k : J₁, ∃ i ∈ pick J₁, i ∈ P k.1 := fun k ↦ by
-        obtain ⟨i, hiP, hiI⟩ := hpick_hit J₁ hJ₁' k.1 k.2
+      have hex : ∀ k : J₁, ∃ i ∈ pick J₁, i ∈ P k.val := fun k ↦ by
+        obtain ⟨i, hiP, hiI⟩ := hpick_hit J₁ hJ₁' k.val k.property
         exact ⟨i, Finset.mem_coe.mp hiI, hiP⟩
       choose f hfI hfP using hex
       have hf_inj : Function.Injective f := fun a b hab ↦ by
@@ -143,7 +148,7 @@ theorem barany_first_selection {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
             hJ₁card, hIcard])
       intro i hi
       obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp (hImgEq ▸ hi)
-      exact ⟨k.1, k.2, hfP k⟩
+      exact ⟨k.val, k.property, hfP k⟩
     have hsub21 : J₂ ⊆ J₁ := fun k₂ hk₂ ↦ by
       obtain ⟨i, hiP2, hiI2⟩ := hpick_hit J₂ hJ₂' k₂ hk₂
       obtain ⟨k₁, hk₁, hiP1⟩ := hcover i (Finset.mem_coe.mp (hEq ▸ hiI2))
@@ -269,9 +274,9 @@ private lemma greedy_unhit_step {E : Type*} [AddCommGroup E] [Module ℝ E]
     have h2 : 1 ≤ 2 * k * k := by nlinarith
     exact h2.trans hm_big
   let eS : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simp [m])).symm
-  let pS : Fin m → E := fun j ↦ p (eS j).1
+  let pS : Fin m → E := fun j ↦ p (eS j).val
   obtain ⟨q, hq_hull, hq_cnt⟩ := barany_first_selection hm_pos pS
-  refine ⟨q, convexHull_mono (by rintro _ ⟨j, rfl⟩; exact ⟨(eS j).1, rfl⟩) hq_hull, ?_⟩
+  refine ⟨q, convexHull_mono (by rintro _ ⟨j, rfl⟩; exact ⟨(eS j).val, rfl⟩) hq_hull, ?_⟩
   let allTuples : Finset (Finset (Fin N)) := (Finset.univ : Finset (Fin N)).powersetCard k
   let unhit (U : Finset E) : Finset (Finset (Fin N)) :=
     allTuples.filter (fun I ↦ Disjoint (convexHull ℝ (p '' (I : Set (Fin N)))) (U : Set E))
@@ -289,18 +294,18 @@ private lemma greedy_unhit_step {E : Type*} [AddCommGroup E] [Module ℝ E]
   let goodS : Finset (Finset (Fin m)) :=
     ((Finset.univ : Finset (Fin m)).powersetCard k).filter
       (fun I₀ ↦ q ∈ convexHull ℝ (pS '' (I₀ : Set (Fin m))))
-  let lift : Finset (Fin m) → Finset (Fin N) := fun I₀ ↦ I₀.image (fun j ↦ (eS j).1)
-  have hinj : Function.Injective (fun j : Fin m ↦ (eS j).1) :=
+  let lift : Finset (Fin m) → Finset (Fin N) := fun I₀ ↦ I₀.image (fun j ↦ (eS j).val)
+  have hinj : Function.Injective (fun j : Fin m ↦ (eS j).val) :=
     Subtype.val_injective.comp eS.injective
   have hlift_inj : Set.InjOn lift (goodS : Set (Finset (Fin m))) := fun A _ B _ hEq ↦ by
     ext j
     constructor
     · intro hjA
-      have hmem : (eS j).1 ∈ lift B := hEq ▸ Finset.mem_image_of_mem (fun j ↦ (eS j).1) hjA
+      have hmem : (eS j).val ∈ lift B := hEq ▸ Finset.mem_image_of_mem (fun j ↦ (eS j).val) hjA
       obtain ⟨j', hj'B, hjeq⟩ := Finset.mem_image.mp hmem
       exact (hinj hjeq) ▸ hj'B
     · intro hjB
-      have hmem : (eS j).1 ∈ lift A := hEq.symm ▸ Finset.mem_image_of_mem (fun j ↦ (eS j).1) hjB
+      have hmem : (eS j).val ∈ lift A := hEq.symm ▸ Finset.mem_image_of_mem (fun j ↦ (eS j).val) hjB
       obtain ⟨j', hj'A, hjeq⟩ := Finset.mem_image.mp hmem
       exact (hinj hjeq) ▸ hj'A
   have hlift_removed : ∀ I₀ ∈ goodS, lift I₀ ∈ unhit T \ unhit (insert q T) := fun I₀ hI₀ ↦ by
@@ -309,12 +314,12 @@ private lemma greedy_unhit_step {E : Type*} [AddCommGroup E] [Module ℝ E]
     have himgI : p '' (lift I₀ : Set (Fin N)) = pS '' (I₀ : Set (Fin m)) := by
       ext x
       simp only [lift, Finset.coe_image, Set.mem_image, pS]
-      exact ⟨fun ⟨_, ⟨j, hj, rfl⟩, h⟩ ↦ ⟨j, hj, h⟩, fun ⟨j, hj, h⟩ ↦ ⟨(eS j).1, ⟨j, hj, rfl⟩, h⟩⟩
+      exact ⟨fun ⟨_, ⟨j, hj, rfl⟩, h⟩ ↦ ⟨j, hj, h⟩, fun ⟨j, hj, h⟩ ↦ ⟨(eS j).val, ⟨j, hj, rfl⟩, h⟩⟩
     have hsubC : convexHull ℝ (p '' (lift I₀ : Set (Fin N))) ⊆ C :=
       convexHull_min (by
         rintro _ ⟨i, hi, rfl⟩
         obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hi)
-        exact (Finset.mem_filter.mp (eS j).2).2) hC_conv
+        exact (Finset.mem_filter.mp (eS j).property).2) hC_conv
     have hdisjT : Disjoint (convexHull ℝ (p '' (lift I₀ : Set (Fin N)))) (T : Set E) := by
       rw [Set.disjoint_iff_inter_eq_empty]
       ext x
@@ -507,13 +512,13 @@ theorem exists_weak_eps_net_points (D : ℕ) :
     have h2 : (M : ℝ) * ε ≤ (M : ℝ) := mul_le_of_le_one_right (Nat.cast_nonneg M) hε.2
     linarith [Nat.cast_nonneg (α := ℝ) P.card]
   have hN_le_2M : (N : ℝ) ≤ 2 * (M : ℝ) := by linarith
-  let σ : Type _ := Σ x : P, Fin (mult x.1)
+  let σ : Type _ := Σ x : P, Fin (mult x.val)
   have hcard_σ : Fintype.card σ = N := by
     rw [Fintype.card_sigma]; simp only [Fintype.card_fin]; exact Finset.sum_coe_sort P mult
   let eσ : Fin N ≃ σ := (Fintype.equivFinOfCardEq hcard_σ).symm
-  let p : Fin N → E := fun i ↦ (eσ i).1.1
+  let p : Fin N → E := fun i ↦ (eσ i).1.val
   have hrange_p : Set.range p ⊆ (P : Set E) := by
-    rintro _ ⟨i, rfl⟩; exact Finset.mem_coe.mpr (eσ i).1.2
+    rintro _ ⟨i, rfl⟩; exact Finset.mem_coe.mpr (eσ i).1.property
   have h4kk_le_eM : 4 * ((k * k : ℕ) : ℝ) ≤ (M : ℝ) * ε := (div_le_iff₀ hε_pos).mp hM_ge2
   have hmin : 2 * (Module.finrank ℝ E + 1) * (Module.finrank ℝ E + 1) ≤
       Nat.ceil ((ε / 2) * (N : ℝ)) := by
@@ -546,7 +551,7 @@ theorem exists_weak_eps_net_points (D : ℕ) :
         ∑ x ∈ P.filter (· ∈ C), mult x := by
       have hcard_equiv :
           (Finset.univ.filter (fun i : Fin N ↦ p i ∈ C)).card =
-            (Finset.univ.filter (fun s : σ ↦ s.1.1 ∈ C)).card :=
+            (Finset.univ.filter (fun s : σ ↦ s.1.val ∈ C)).card :=
         Finset.card_bij (fun i _ ↦ eσ i)
           (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ _ _ h ↦ eσ.injective h)
@@ -554,18 +559,18 @@ theorem exists_weak_eps_net_points (D : ℕ) :
             by simpa [p] using (Finset.mem_filter.mp hs).2⟩, eσ.apply_symm_apply s⟩)
       rw [hcard_equiv]
       have hEq :
-          (Finset.univ.filter (fun s : σ ↦ s.1.1 ∈ C)) =
+          (Finset.univ.filter (fun s : σ ↦ s.1.val ∈ C)) =
             (Finset.univ : Finset P).sigma
-              (fun x ↦ (Finset.univ : Finset (Fin (mult x.1))).filter (fun _ ↦ x.1 ∈ C)) := by
+              (fun x ↦ (Finset.univ : Finset (Fin (mult x.val))).filter (fun _ ↦ x.val ∈ C)) := by
         ext ⟨x, j⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         rw [Finset.mem_sigma]
         simp only [Finset.mem_univ, Finset.mem_filter, true_and]
       rw [hEq, Finset.card_sigma]
       have hsum_ite :
-          ∑ x : P, ((Finset.univ : Finset (Fin (mult x.1))).filter (fun _ ↦ x.1 ∈ C)).card =
-            ∑ x : P, if x.1 ∈ C then mult x.1 else 0 :=
-        Finset.sum_congr rfl fun x _ ↦ by by_cases hxC : x.1 ∈ C <;> simp [hxC]
+          ∑ x : P, ((Finset.univ : Finset (Fin (mult x.val))).filter (fun _ ↦ x.val ∈ C)).card =
+            ∑ x : P, if x.val ∈ C then mult x.val else 0 :=
+        Finset.sum_congr rfl fun x _ ↦ by by_cases hxC : x.val ∈ C <;> simp [hxC]
       rw [hsum_ite, Finset.sum_coe_sort P (fun x ↦ if x ∈ C then mult x else 0), Finset.sum_filter]
     rw [hnat, Nat.cast_sum]
   rw [hcnt_eq]

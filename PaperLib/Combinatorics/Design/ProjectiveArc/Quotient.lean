@@ -64,6 +64,8 @@ This module develops general projective-geometry infrastructure for `(n, r)`-arc
   `doi:10.1017/cbo9780511525926`.
 * J. A. Thas, *Construction of maximal arcs and partial geometries*, Geom. Dedicata **3** (1974),
   61–64, `doi:10.1007/bf00181361`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,25 +83,25 @@ private noncomputable def hyperplaneGeEquivDualSet (S : Projectivization.Subspac
     {H : Projectivization.Subspace F V | IsProjectiveHyperplane H ∧ S ≤ H} ≃
       {q : ℙ F (Module.Dual F V) | q ∈ S.dualAnnihilator} where
   toFun H :=
-    have hdim : Module.finrank F H.1.dualAnnihilator.submodule = 1 := by
-      have hsum := Subspace.finrank_submodule_add_finrank_dualAnnihilator H.1
-      have hH := H.2.1.finrank_submodule
+    have hdim : Module.finrank F H.val.dualAnnihilator.submodule = 1 := by
+      have hsum := Subspace.finrank_submodule_add_finrank_dualAnnihilator H.val
+      have hH := H.property.1.finrank_submodule
       omega
-    let q := mk'' H.1.dualAnnihilator.submodule hdim
+    let q := mk'' H.val.dualAnnihilator.submodule hdim
     ⟨q, by
       change q ∈ S.dualAnnihilator
       rw [Subspace.mem_dualAnnihilator_iff]
       intro φ hφ v hv
-      have hφ' : φ ∈ H.1.dualAnnihilator.submodule := by
-        rwa [← submodule_mk'' H.1.dualAnnihilator.submodule hdim]
-      have hle : H.1.dualAnnihilator ≤ S.dualAnnihilator :=
-        Projectivization.Subspace.dualAnnihilator_le_dualAnnihilator_iff.mpr H.2.2
+      have hφ' : φ ∈ H.val.dualAnnihilator.submodule := by
+        rwa [← submodule_mk'' H.val.dualAnnihilator.submodule hdim]
+      have hle : H.val.dualAnnihilator ≤ S.dualAnnihilator :=
+        Projectivization.Subspace.dualAnnihilator_le_dualAnnihilator_iff.mpr H.property.2
       have hφS : φ ∈ S.dualAnnihilator.submodule := Subspace.submodule.monotone hle hφ'
       rw [Subspace.submodule_dualAnnihilator, Submodule.mem_dualAnnihilator] at hφS
       exact hφS v hv⟩
   invFun q :=
-    let H := (Subspace.span {q.1}).dualCoannihilator
-    have hH_dual : H.dualAnnihilator = Subspace.span {q.1} :=
+    let H := (Subspace.span {q.val}).dualCoannihilator
+    have hH_dual : H.dualAnnihilator = Subspace.span {q.val} :=
       Subspace.dualAnnihilator_dualCoannihilator _
     have hH_hyp : IsProjectiveHyperplane H := by
       rw [isProjectiveHyperplane_iff]
@@ -109,25 +111,25 @@ private noncomputable def hyperplaneGeEquivDualSet (S : Projectivization.Subspac
     have hSH : S ≤ H := by
       rw [← Projectivization.Subspace.dualAnnihilator_le_dualAnnihilator_iff, hH_dual,
         Subspace.span_le_subspace_iff, Set.singleton_subset_iff]
-      exact q.2
+      exact q.property
     ⟨H, hH_hyp, hSH⟩
   left_inv H := by
     apply Subtype.ext
     dsimp only
     have hspan : Subspace.span
-        {mk'' H.1.dualAnnihilator.submodule (by
-          have hsum := Subspace.finrank_submodule_add_finrank_dualAnnihilator H.1
-          have hH := H.2.1.finrank_submodule
-          omega)} = H.1.dualAnnihilator := by
+        {mk'' H.val.dualAnnihilator.submodule (by
+          have hsum := Subspace.finrank_submodule_add_finrank_dualAnnihilator H.val
+          have hH := H.property.1.finrank_submodule
+          omega)} = H.val.dualAnnihilator := by
       apply Subspace.submodule.injective
       rw [Subspace.submodule_span_singleton, submodule_mk'']
-    change (Subspace.span _).dualCoannihilator = H.1
+    change (Subspace.span _).dualCoannihilator = H.val
     rw [hspan, Subspace.dualCoannihilator_dualAnnihilator]
   right_inv q := by
     apply Subtype.ext
     dsimp only
     have hdual :
-        (Subspace.span {q.1}).dualCoannihilator.dualAnnihilator.submodule = q.1.submodule := by
+        (Subspace.span {q.val}).dualCoannihilator.dualAnnihilator.submodule = q.val.submodule := by
       rw [Subspace.dualAnnihilator_dualCoannihilator, Subspace.submodule_span_singleton]
     apply submodule_injective
     rw [submodule_mk'', hdual]
@@ -155,7 +157,7 @@ theorem ncard_hyperplanes_le [Finite F] {k : ℕ} (S : Projectivization.Subspace
       induction p using Projectivization.ind with | h w hw =>
       dsimp only [f]
       rw [SetLike.mem_coe, Projectivization.map_mk, ← Subspace.mem_submodule_iff]
-      exact w.2
+      exact w.property
     · intro hq
       induction q using Projectivization.ind with | h w hw =>
       have hwU : w ∈ U.submodule := (Subspace.mem_submodule_iff U hw).mpr hq
@@ -338,25 +340,25 @@ noncomputable def hyperplaneThroughCodim2Equiv
     {H : Projectivization.Subspace F V | IsProjectiveHyperplane H ∧
       W.projectivization ≤ H} ≃ ℙ F (V ⧸ W) where
   toFun H :=
-    have hWH : W ≤ H.1.submodule := by
-      have := Subspace.submodule.monotone H.2.2
+    have hWH : W ≤ H.val.submodule := by
+      have := Subspace.submodule.monotone H.property.2
       rwa [Subspace.submodule.apply_symm_apply] at this
-    have hdim : Module.finrank F (H.1.submodule.map W.mkQ) = 1 := by
+    have hdim : Module.finrank F (H.val.submodule.map W.mkQ) = 1 := by
       have hfm := Submodule.finrank_map_mkQ_eq hWH
-      have hH := H.2.1.finrank_submodule
+      have hH := H.property.1.finrank_submodule
       omega
-    mk'' (H.1.submodule.map W.mkQ) hdim
+    mk'' (H.val.submodule.map W.mkQ) hdim
   invFun Q :=
     let Hsub := (Submodule.quotPointEquiv W).symm Q.submodule
-    have hWH : W ≤ Hsub := Hsub.2
-    have hmap : Hsub.1.map W.mkQ = Q.submodule :=
+    have hWH : W ≤ Hsub := Hsub.property
+    have hmap : Hsub.val.map W.mkQ = Q.submodule :=
       (Submodule.quotPointEquiv W).apply_symm_apply Q.submodule
-    have hdim : Module.finrank F Hsub.1 + 1 = Module.finrank F V := by
+    have hdim : Module.finrank F Hsub.val + 1 = Module.finrank F V := by
       have hfm := Submodule.finrank_map_mkQ_eq hWH
       rw [hmap, Q.finrank_submodule] at hfm
       have hle := Submodule.finrank_mono hWH
       omega
-    ⟨Hsub.1.projectivization, by
+    ⟨Hsub.val.projectivization, by
       rw [isProjectiveHyperplane_iff, Subspace.submodule.apply_symm_apply]
       exact hdim, by
       rw [← Subspace.submodule.map_rel_iff, Subspace.submodule.apply_symm_apply,
@@ -367,18 +369,18 @@ noncomputable def hyperplaneThroughCodim2Equiv
     apply Subspace.submodule.injective
     dsimp only
     rw [Subspace.submodule.apply_symm_apply]
-    have hWH : W ≤ H.1.submodule := by
-      have := Subspace.submodule.monotone H.2.2
+    have hWH : W ≤ H.val.submodule := by
+      have := Subspace.submodule.monotone H.property.2
       rwa [Subspace.submodule.apply_symm_apply] at this
-    have hdim : Module.finrank F (H.1.submodule.map W.mkQ) = 1 := by
+    have hdim : Module.finrank F (H.val.submodule.map W.mkQ) = 1 := by
       have hfm := Submodule.finrank_map_mkQ_eq hWH
-      have hH := H.2.1.finrank_submodule
+      have hH := H.property.1.finrank_submodule
       omega
-    have hsub : (mk'' (H.1.submodule.map W.mkQ) hdim).submodule =
-        Submodule.quotPointEquiv W ⟨H.1.submodule, hWH⟩ := by
+    have hsub : (mk'' (H.val.submodule.map W.mkQ) hdim).submodule =
+        Submodule.quotPointEquiv W ⟨H.val.submodule, hWH⟩ := by
       rw [submodule_mk'']; rfl
     have heq : (Submodule.quotPointEquiv W).symm
-        ((mk'' (H.1.submodule.map W.mkQ) hdim).submodule) = ⟨H.1.submodule, hWH⟩ := by
+        ((mk'' (H.val.submodule.map W.mkQ) hdim).submodule) = ⟨H.val.submodule, hWH⟩ := by
       rw [hsub, (Submodule.quotPointEquiv W).symm_apply_apply]
     exact congrArg Subtype.val heq
   right_inv Q := by
@@ -393,16 +395,16 @@ hyperplane `H = ((hyperplaneThroughCodim2Equiv hW).symm Q).1`,
 theorem hyperplaneThroughCodim2Equiv_eval [Finite F] [Fintype (ℙ F V)]
     (K : Set (ℙ F V)) {W : Submodule F V} (hW : Module.finrank F W + 2 = Module.finrank F V)
     (Q : ℙ F (V ⧸ W)) :
-    let H := ((hyperplaneThroughCodim2Equiv hW).symm Q).1
+    let H := ((hyperplaneThroughCodim2Equiv hW).symm Q).val
     ((pointMultisetOfSet K).project W) Q + (K ∩ (W.projectivization : Set (ℙ F V))).ncard =
       (K ∩ (H : Set (ℙ F V))).ncard := by
   intro H
   have : Finite (V ⧸ W) := Module.finite_of_finite F
   let _ : Fintype (ℙ F (V ⧸ W)) := Fintype.ofFinite _
   let Hsub := (Submodule.quotPointEquiv W).symm Q.submodule
-  have hWH : W ≤ Hsub.1 := Hsub.2
-  have hH_sub : H.submodule = Hsub.1 := Subspace.submodule.apply_symm_apply _
-  have hmap : Hsub.1.map W.mkQ = Q.submodule :=
+  have hWH : W ≤ Hsub.val := Hsub.property
+  have hH_sub : H.submodule = Hsub.val := Subspace.submodule.apply_symm_apply _
+  have hmap : Hsub.val.map W.mkQ = Q.submodule :=
     (Submodule.quotPointEquiv W).apply_symm_apply Q.submodule
   have hproj := (pointMultisetOfSet K).evalSubspace_project_add hWH
   rw [hmap, ← hH_sub, evalSubspace_pointMultisetOfSet, evalSubspace_pointMultisetOfSet,
@@ -508,9 +510,9 @@ theorem ncard_inter_hyperplane_linearProjection_sdiff {d : ℕ} {K : Set (ℙ F 
       (K ∩ (H : Set (ℙ F V))).ncard := by
   intro _ H
   let Hsub := (Submodule.quotPointEquiv W).symm H'.submodule
-  have hWH : W ≤ Hsub.1 := Hsub.2
-  have hH_sub : H.submodule = Hsub.1 := Subspace.submodule.apply_symm_apply _
-  have hHsub_eq : Hsub.1 = H'.submodule.comap W.mkQ := rfl
+  have hWH : W ≤ Hsub.val := Hsub.property
+  have hH_sub : H.submodule = Hsub.val := Subspace.submodule.apply_symm_apply _
+  have hHsub_eq : Hsub.val = H'.submodule.comap W.mkQ := rfl
   have hmem_iff : ∀ x ∈ K \ (W.projectivization : Set (ℙ F V)),
       linearProjection W.mkQ x ∈ H' ↔ x ∈ H := by
     intro x hx
@@ -600,10 +602,10 @@ theorem isProjectiveArc_linearProjection_sdiff {n r d : ℕ} {K : Set (ℙ F V)}
   refine ⟨by rw [hquot_dim]; have := hK.1; omega, hr_lt, himg_card, ?_, ?_⟩
   · intro H' hH'
     let Hsub := (Submodule.quotPointEquiv W).symm H'.submodule
-    have hWH : W ≤ Hsub.1 := Hsub.2
-    have hmap : Hsub.1.map W.mkQ = H'.submodule :=
+    have hWH : W ≤ Hsub.val := Hsub.property
+    have hmap : Hsub.val.map W.mkQ = H'.submodule :=
       (Submodule.quotPointEquiv W).apply_symm_apply H'.submodule
-    have hH_hyp : IsProjectiveHyperplane Hsub.1.projectivization := by
+    have hH_hyp : IsProjectiveHyperplane Hsub.val.projectivization := by
       rw [isProjectiveHyperplane_iff, Subspace.submodule.apply_symm_apply]
       have hfm := Submodule.finrank_map_mkQ_eq hWH
       rw [hmap] at hfm
@@ -613,8 +615,8 @@ theorem isProjectiveArc_linearProjection_sdiff {n r d : ℕ} {K : Set (ℙ F V)}
       omega
     have hev := ncard_inter_hyperplane_linearProjection_sdiff hKfin hWlt hKW hinj H'
     dsimp only at hev
-    have hH_le := hK.2.2.2.1 Hsub.1.projectivization hH_hyp
-    have hsub_eq : (Hsub.1 : Submodule F V) =
+    have hH_le := hK.2.2.2.1 Hsub.val.projectivization hH_hyp
+    have hsub_eq : (Hsub.val : Submodule F V) =
         ((Submodule.quotPointEquiv W).symm H'.submodule : Submodule F V) := rfl
     rw [← hsub_eq] at hev
     omega

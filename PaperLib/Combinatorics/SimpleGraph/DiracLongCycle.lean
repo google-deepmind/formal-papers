@@ -38,6 +38,11 @@ All results in this module are proved under standard Lean axioms.
   parameter-free `minDegree` form of Dirac's long cycle theorem.
 * `SimpleGraph.IsVertexConnected.exists_isCycle_min_natCard_two_mul_le_length`: `Finite` /
   `Nat.card` form of Dirac's long cycle theorem requiring no `Fintype` or decidability instances.
+
+## References
+
+* Alexandr Kostochka, Ruth Luo, Grace McCourt, *On a property of $2$-connected graphs and
+  Dirac's Theorem*, arXiv:2212.06897 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

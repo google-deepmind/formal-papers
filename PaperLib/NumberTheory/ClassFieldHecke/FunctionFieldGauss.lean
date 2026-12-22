@@ -136,7 +136,7 @@ lemma localConductorExp_mul_normTwist (hK : IsFunctionField Fq K)
     rw [← isUnramifiedAt_def,
       isUnramifiedAt_iff hK (isIdelicHeckeChar_normTwistChar Fq K hK t).continuous P]
     let _ := isNonarchimedeanLocalField_completion hK P
-    dsimp only; rw [IsConcreteLE.le_iff]; intro u hu
+    dsimp only; rw [le_iff_mem_imp_mem]; intro u hu
     rw [MonoidHom.mem_ker, localComponent_apply, normTwistChar_apply,
       ideleDegree_ofPlaceCompletionUnits,
       (mem_unitFiltration_zero_completion_iff_ord_eq_zero P).mp hu]; simp
@@ -144,7 +144,7 @@ lemma localConductorExp_mul_normTwist (hK : IsFunctionField Fq K)
     rw [localConductorExp_le_iff hK
       (hξ.mul (isIdelicHeckeChar_normTwistChar Fq K hK t).continuous) P]
     let _ := isNonarchimedeanLocalField_completion hK P
-    dsimp only; rw [IsConcreteLE.le_iff]; intro u hu
+    dsimp only; rw [le_iff_mem_imp_mem]; intro u hu
     have h1 := unitFiltration_localConductorExp_le_ker hK hξ P hu
     have h2 := (isUnramifiedAt_iff hK (isIdelicHeckeChar_normTwistChar Fq K hK t).continuous P).mp
       hnt (unitFiltration_antitone (Nat.zero_le _) hu)
@@ -153,7 +153,7 @@ lemma localConductorExp_mul_normTwist (hK : IsFunctionField Fq K)
   have hle2 : localConductorExp hK ξ P ≤ localConductorExp hK (ξ * normTwistChar Fq K t) P := by
     rw [localConductorExp_le_iff hK hξ P]
     let _ := isNonarchimedeanLocalField_completion hK P
-    dsimp only; rw [IsConcreteLE.le_iff]; intro u hu
+    dsimp only; rw [le_iff_mem_imp_mem]; intro u hu
     have h1 := unitFiltration_localConductorExp_le_ker hK
       (hξ.mul (isIdelicHeckeChar_normTwistChar Fq K hK t).continuous) P hu
     have h2 := (isUnramifiedAt_iff hK (isIdelicHeckeChar_normTwistChar Fq K hK t).continuous P).mp
@@ -204,7 +204,7 @@ noncomputable def heckeLSeriesCoeff (hK : IsFunctionField Fq K)
   have _ : Finite (Divisor.effectiveDivisorsOfDegree Fq K n) :=
     (Divisor.finite_effectiveDivisorsOfDegree hK n).to_subtype
   let _ : Fintype (Divisor.effectiveDivisorsOfDegree Fq K n) := Fintype.ofFinite _
-  ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.1
+  ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.val
 
 lemma heckeLSeriesCoeff_def (hK : IsFunctionField Fq K)
     (ξ : FunctionFieldIdeleGroup Fq K →* Circle) (n : ℕ) :
@@ -212,7 +212,7 @@ lemma heckeLSeriesCoeff_def (hK : IsFunctionField Fq K)
       have _ : Finite (Divisor.effectiveDivisorsOfDegree Fq K n) :=
         (Divisor.finite_effectiveDivisorsOfDegree hK n).to_subtype
       let _ : Fintype (Divisor.effectiveDivisorsOfDegree Fq K n) := Fintype.ofFinite _
-      ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.1 := rfl
+      ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.val := rfl
 
 @[simp, grind =] lemma heckeLSeriesCoeff_zero (hK : IsFunctionField Fq K)
     (ξ : FunctionFieldIdeleGroup Fq K →* Circle) :
@@ -225,10 +225,10 @@ lemma heckeLSeriesCoeff_def (hK : IsFunctionField Fq K)
   let d₀ : Divisor.effectiveDivisorsOfDegree Fq K 0 := ⟨0, le_rfl, Divisor.degree_zero⟩
   have huniq : Unique (Divisor.effectiveDivisorsOfDegree Fq K 0) :=
     ⟨⟨d₀⟩, fun D ↦ Subtype.ext <| by
-      have hmem : D.1 ∈ ({0} : Set (Divisor Fq K)) :=
-        (Divisor.effectiveDivisorsOfDegree_zero hK) ▸ D.2
+      have hmem : D.val ∈ ({0} : Set (Divisor Fq K)) :=
+        (Divisor.effectiveDivisorsOfDegree_zero hK) ▸ D.property
       exact Set.mem_singleton_iff.mp hmem⟩
-  rw [Fintype.sum_unique, show (default : Divisor.effectiveDivisorsOfDegree Fq K 0).1 = 0 from
+  rw [Fintype.sum_unique, show (default : Divisor.effectiveDivisorsOfDegree Fq K 0).val = 0 from
     congrArg Subtype.val (huniq.uniq d₀).symm]
   exact heckeDivisorValue_zero hK ξ
 
@@ -236,7 +236,7 @@ lemma heckeLSeriesCoeff_inv (hK : IsFunctionField Fq K)
     (ξ : FunctionFieldIdeleGroup Fq K →* Circle) (n : ℕ) :
     heckeLSeriesCoeff hK ξ⁻¹ n = starRingEnd ℂ (heckeLSeriesCoeff hK ξ n) := by
   rw [heckeLSeriesCoeff_def, heckeLSeriesCoeff_def, map_sum]
-  exact Finset.sum_congr rfl fun D _ ↦ heckeDivisorValue_inv hK ξ D.1
+  exact Finset.sum_congr rfl fun D _ ↦ heckeDivisorValue_inv hK ξ D.val
 
 lemma heckeLSeriesCoeff_mul_normTwist (hK : IsFunctionField Fq K)
     {ξ : FunctionFieldIdeleGroup Fq K →* Circle} (hξ : Continuous ξ) (t : ℝ) (n : ℕ) :
@@ -244,7 +244,7 @@ lemma heckeLSeriesCoeff_mul_normTwist (hK : IsFunctionField Fq K)
       heckeLSeriesCoeff hK ξ n * (Circle.exp (-(t * Real.log (Nat.card Fq))) : ℂ) ^ n := by
   rw [heckeLSeriesCoeff_def, heckeLSeriesCoeff_def, Finset.sum_mul]
   refine Finset.sum_congr rfl fun D _ ↦ ?_
-  rw [heckeDivisorValue_mul_normTwist hK hξ t D.2.1, D.2.2, Int.toNat_natCast]
+  rw [heckeDivisorValue_mul_normTwist hK hξ t D.property.1, D.property.2, Int.toNat_natCast]
 
 /-- Formal complete Hecke $L$-series $\Lambda_{\mathrm{ser}}(u, \xi) =
 \sum_{n = 0}^\infty a_n(\xi)\, u^n \in \mathbb{C}\llbracket u \rrbracket$. -/
@@ -309,7 +309,7 @@ lemma heckeCompleteLPoly_def (hK : IsFunctionField Fq K)
     (heckeCompleteLPoly hK ξ).coeff n =
       if n ≤ heckeLDegree hK ξ then heckeLSeriesCoeff hK ξ n else 0 := by
   rw [heckeCompleteLPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
     Nat.lt_succ_iff]
 
 /-- Analytic complete Hecke $L$-function
@@ -619,7 +619,7 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
     ‖heckeLSeriesCoeff hK ξ (2 * genus Fq K - 2)‖ = (Nat.card Fq : ℝ) ^ (genus Fq K - 1) := by
   classical
   obtain ⟨ψ, hψ_div, hψ_idele⟩ := exists_classGroupChar_of_unramified hK hξ hunram
-  have hψ_ker_ne : ∃ c : (Divisor.degreeClass hK).ker, ψ (Multiplicative.ofAdd c.1) ≠ 1 := by
+  have hψ_ker_ne : ∃ c : (Divisor.degreeClass hK).ker, ψ (Multiplicative.ofAdd c.val) ≠ 1 := by
     obtain ⟨z, hz0, hξz⟩ := exists_ne_one_of_not_isNormTwist hK hnot
     obtain ⟨D, hDdeg, hDz⟩ := hψ_idele z
     exact ⟨⟨(Place.orderSystem hK).divisorClass D, by
@@ -639,18 +639,19 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
   have _ : Finite (Divisor.degreeClass hK).ker := Divisor.finite_ker_degreeClass hK
   let _ : Fintype (Divisor.degreeClass hK).ker := Fintype.ofFinite _
   have hsum_ker_zero :
-      ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.1) : Circle) : ℂ) = 0 := by
+      ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.val) : Circle) : ℂ) = 0 := by
     obtain ⟨a, ha⟩ := hψ_ker_ne
-    have hmul : ((ψ (Multiplicative.ofAdd a.1) : Circle) : ℂ) *
-        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.1) : Circle) : ℂ) =
-        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.1) : Circle) : ℂ) := by
+    have hmul : ((ψ (Multiplicative.ofAdd a.val) : Circle) : ℂ) *
+        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.val) : Circle) : ℂ) =
+        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.val) : Circle) : ℂ) := by
       rw [Finset.mul_sum]
       refine Fintype.sum_equiv (Equiv.addLeft a) _ _ fun x ↦ ?_
-      change ((ψ (Multiplicative.ofAdd a.1) : Circle) : ℂ) * _ =
-        ((ψ (Multiplicative.ofAdd (a.1 + x.1)) : Circle) : ℂ)
+      change ((ψ (Multiplicative.ofAdd a.val) : Circle) : ℂ) * _ =
+        ((ψ (Multiplicative.ofAdd (a.val + x.val)) : Circle) : ℂ)
       rw [ofAdd_add, map_mul, Circle.coe_mul]
-    have hz : (((ψ (Multiplicative.ofAdd a.1) : Circle) : ℂ) - 1) *
-        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.1) : Circle) : ℂ) = 0 := by
+    have hz : (((ψ (Multiplicative.ofAdd a.val) : Circle) : ℂ) - 1) *
+        ∑ x : (Divisor.degreeClass hK).ker, ((ψ (Multiplicative.ofAdd x.val) : Circle) : ℂ) =
+            0 := by
       rw [sub_mul, one_mul, hmul, sub_self]
     exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr fun h ↦ ha (Subtype.ext h))
   have hq_sub_one_mul (n : ℕ) :
@@ -659,8 +660,8 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
         Divisor.degreeClass hK c = (n : ℤ)}
       ((Nat.card Fq : ℂ) - 1) * heckeLSeriesCoeff hK ξ n =
         ∑ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)},
-          (((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.1 - 1) *
-            ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ)) := by
+          (((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.val - 1) *
+            ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ)) := by
     have _ := Divisor.finite_degreeClass_eq hK (n : ℤ)
     let _ := Fintype.ofFinite {c : (Place.orderSystem hK).ClassGroup //
       Divisor.degreeClass hK c = (n : ℤ)}
@@ -669,41 +670,41 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
       (Divisor.finite_effectiveDivisorsOfDegree hK n).to_subtype
     let _ : Fintype (Divisor.effectiveDivisorsOfDegree Fq K n) := Fintype.ofFinite _
     let fiber (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :=
-      Divisor.classCompleteLinearSystem hK c.1
+      Divisor.classCompleteLinearSystem hK c.val
     have _ (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :
-        Finite (fiber c) := (Divisor.finite_classCompleteLinearSystem hK hex c.1).to_subtype
+        Finite (fiber c) := (Divisor.finite_classCompleteLinearSystem hK hex c.val).to_subtype
     let _ (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :
         Fintype (fiber c) := Fintype.ofFinite _
     let eSig : Divisor.effectiveDivisorsOfDegree Fq K n ≃
         Σ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)},
           fiber c :=
-      { toFun := fun D ↦ ⟨⟨(Place.orderSystem hK).divisorClass D.1, by
-          rw [Divisor.degreeClass_divisorClass, D.2.2]⟩, ⟨D.1, D.2.1, rfl⟩⟩
-        invFun := fun p ↦ ⟨p.2.1, p.2.2.1, by
-          rw [← Divisor.degreeClass_divisorClass hK p.2.1, p.2.2.2, p.1.2]⟩
+      { toFun := fun D ↦ ⟨⟨(Place.orderSystem hK).divisorClass D.val, by
+          rw [Divisor.degreeClass_divisorClass, D.property.2]⟩, ⟨D.val, D.property.1, rfl⟩⟩
+        invFun := fun p ↦ ⟨p.2.val, p.2.property.1, by
+          rw [← Divisor.degreeClass_divisorClass hK p.2.val, p.2.property.2, p.1.property]⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, ⟨_, _, hDc⟩⟩ ↦ by cases hDc; rfl }
     rw [heckeLSeriesCoeff_def, Finset.mul_sum]
     trans ∑ p : Σ c : {c : (Place.orderSystem hK).ClassGroup //
           Divisor.degreeClass hK c = (n : ℤ)}, fiber c,
-        ((Nat.card Fq : ℂ) - 1) * ((ψ (Multiplicative.ofAdd p.1.1) : Circle) : ℂ)
-    · exact Fintype.sum_equiv eSig _ _ fun D ↦ by rw [hψ_div D.1 D.2.1]; rfl
+        ((Nat.card Fq : ℂ) - 1) * ((ψ (Multiplicative.ofAdd p.1.val) : Circle) : ℂ)
+    · exact Fintype.sum_equiv eSig _ _ fun D ↦ by rw [hψ_div D.val D.property.1]; rfl
     · rw [Fintype.sum_sigma]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       change ∑ _y : fiber c,
-          ((Nat.card Fq : ℂ) - 1) * ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ) = _
+          ((Nat.card Fq : ℂ) - 1) * ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ) = _
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
         mul_comm (Fintype.card _ : ℂ), ← Nat.card_eq_fintype_card]
       congr 1
       have hcard := congrArg (Int.cast : ℤ → ℂ)
-        (Divisor.intCast_card_sub_one_mul_card_classCompleteLinearSystem hK hex c.1)
+        (Divisor.intCast_card_sub_one_mul_card_classCompleteLinearSystem hK hex c.val)
       push_cast at hcard; exact hcard
   have hsum_deg_zero (n : ℕ) :
       have _ := Divisor.finite_degreeClass_eq hK (n : ℤ)
       let _ := Fintype.ofFinite {c : (Place.orderSystem hK).ClassGroup //
         Divisor.degreeClass hK c = (n : ℤ)}
       ∑ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)},
-        ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ) = 0 := by
+        ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ) = 0 := by
     have _ := Divisor.finite_degreeClass_eq hK (n : ℤ)
     let _ := Fintype.ofFinite {c : (Place.orderSystem hK).ClassGroup //
       Divisor.degreeClass hK c = (n : ℤ)}
@@ -714,15 +715,17 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
       simp [c₀, Divisor.degreeClass_divisorClass, hD₁]
     let eShift : (Divisor.degreeClass hK).ker ≃
         {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)} :=
-      { toFun := fun x ↦ ⟨c₀ + x.1, by rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.2, add_zero]⟩
-        invFun := fun c ↦ ⟨c.1 - c₀, by rw [AddMonoidHom.mem_ker, map_sub, c.2, hc₀, sub_self]⟩
-        left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.1)
-        right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.1) }
+      { toFun := fun x ↦ ⟨c₀ +
+          x.val, by rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.property, add_zero]⟩
+        invFun := fun c ↦ ⟨c.val -
+            c₀, by rw [AddMonoidHom.mem_ker, map_sub, c.property, hc₀, sub_self]⟩
+        left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.val)
+        right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.val) }
     rw [← Fintype.sum_equiv eShift _ _ fun _ ↦ rfl]
     have hfac (x : (Divisor.degreeClass hK).ker) :
-        ((ψ (Multiplicative.ofAdd (eShift x).1) : Circle) : ℂ) =
+        ((ψ (Multiplicative.ofAdd (eShift x).val) : Circle) : ℂ) =
           ((ψ (Multiplicative.ofAdd c₀) : Circle) : ℂ) *
-            ((ψ (Multiplicative.ofAdd x.1) : Circle) : ℂ) := by
+            ((ψ (Multiplicative.ofAdd x.val) : Circle) : ℂ) := by
       simp only [eShift, Equiv.coe_fn_mk, ofAdd_add, map_mul, Circle.coe_mul]
     simp_rw [hfac, ← Finset.mul_sum, hsum_ker_zero, mul_zero]
   have hq1_ne : (Nat.card Fq : ℂ) - 1 ≠ 0 := by
@@ -735,10 +738,10 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
       Divisor.degreeClass hK c = (n : ℤ)}
     have hconst (c : {c : (Place.orderSystem hK).ClassGroup //
         Divisor.degreeClass hK c = (n : ℤ)}) :
-        Divisor.classDim hK c.1 = n + 1 - genus Fq K := by
-      obtain ⟨D, hD⟩ := (Place.orderSystem hK).divisorClass_surjective c.1
+        Divisor.classDim hK c.val = n + 1 - genus Fq K := by
+      obtain ⟨D, hD⟩ := (Place.orderSystem hK).divisorClass_surjective c.val
       have hdegD : Divisor.degree D = (n : ℤ) := by
-        rw [← Divisor.degreeClass_divisorClass hK D, hD, c.2]
+        rw [← Divisor.degreeClass_divisorClass hK D, hD, c.property]
       have hRR := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
         (by rw [hdegD]; omega)
       rw [← hD, Divisor.classDim_divisorClass]; omega
@@ -754,10 +757,10 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
       ⟨canonicalClass hK hex, by rw [degreeClass_canonicalClass hK hex]; omega⟩
     have hdim_eq (c : {c : (Place.orderSystem hK).ClassGroup //
         Divisor.degreeClass hK c = (N : ℤ)}) :
-        Divisor.classDim hK c.1 = if c = cW then genus Fq K else genus Fq K - 1 := by
-      obtain ⟨D, hD⟩ := (Place.orderSystem hK).divisorClass_surjective c.1
+        Divisor.classDim hK c.val = if c = cW then genus Fq K else genus Fq K - 1 := by
+      obtain ⟨D, hD⟩ := (Place.orderSystem hK).divisorClass_surjective c.val
       have hdegD : Divisor.degree D = 2 * (genus Fq K : ℤ) - 2 := by
-        rw [← Divisor.degreeClass_divisorClass hK D, hD, c.2]; omega
+        rw [← Divisor.degreeClass_divisorClass hK D, hD, c.property]; omega
       obtain ⟨W, hWclass⟩ := (Place.orderSystem hK).divisorClass_surjective (canonicalClass hK hex)
       have hW := isRiemannRochDivisor_of_divisorClass_eq_canonicalClass hK hex hWclass
       have hRR := Divisor.isRiemannRochDivisor_iff.mp hW D
@@ -774,19 +777,19 @@ theorem heckeLSeriesCoeff_unramified (hK : IsFunctionField Fq K)
         rw [hdim_WD, hdegD] at hRR; omega
     have hsum_eval :
         ∑ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (N : ℤ)},
-          (((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.1 - 1) *
-            ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ)) =
+          (((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.val - 1) *
+            ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ)) =
         ((Nat.card Fq : ℂ) - 1) * (Nat.card Fq : ℂ) ^ (genus Fq K - 1) *
-          ((ψ (Multiplicative.ofAdd cW.1) : Circle) : ℂ) := by
+          ((ψ (Multiplicative.ofAdd cW.val) : Circle) : ℂ) := by
       have hterm (c : {c : (Place.orderSystem hK).ClassGroup //
           Divisor.degreeClass hK c = (N : ℤ)}) :
-          ((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.1 - 1) *
-            ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ) =
+          ((Nat.card Fq : ℂ) ^ Divisor.classDim hK c.val - 1) *
+            ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ) =
           ((Nat.card Fq : ℂ) ^ (genus Fq K - 1) - 1) *
-            ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ) +
+            ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ) +
           if c = cW then
             ((Nat.card Fq : ℂ) - 1) * (Nat.card Fq : ℂ) ^ (genus Fq K - 1) *
-              ((ψ (Multiplicative.ofAdd c.1) : Circle) : ℂ)
+              ((ψ (Multiplicative.ofAdd c.val) : Circle) : ℂ)
           else 0 := by
         rw [hdim_eq c]; split_ifs
         · have hgpow : (Nat.card Fq : ℂ) ^ genus Fq K =
@@ -833,8 +836,8 @@ lemma card_integers_quot_pow (hK : IsFunctionField Fq K) (P : Place Fq K) (n : �
   let φ : ↥(P.filtration 0) ⧸ (P.filtration n).submoduleOf (P.filtration 0) →
       P.integers ⧸ (IsLocalRing.maximalIdeal P.integers ^ n) :=
     Quotient.lift (fun x : P.filtration 0 ↦
-      Ideal.Quotient.mk _ ⟨x.1, P.mem_filtration_zero_iff.mp x.2⟩) (fun x y hxy ↦ by
-      have hmem : (x.1 : K) - (y.1 : K) ∈ P.filtration n := by
+      Ideal.Quotient.mk _ ⟨x.val, P.mem_filtration_zero_iff.mp x.property⟩) (fun x y hxy ↦ by
+      have hmem : (x.val : K) - (y.val : K) ∈ P.filtration n := by
         have h := (Submodule.quotientRel_def _).mp hxy
         simpa [Submodule.submoduleOf] using h
       exact Ideal.Quotient.eq.mpr ((P.mem_maximalIdeal_pow_iff_coe_mem_filtration n _).mpr hmem))
@@ -847,7 +850,7 @@ lemma card_integers_quot_pow (hK : IsFunctionField Fq K) (P : Place Fq K) (n : �
         exact (P.mem_maximalIdeal_pow_iff_coe_mem_filtration n _).mp (Ideal.Quotient.eq.mp hab),
       fun y ↦ by
         obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective y
-        exact ⟨Submodule.Quotient.mk ⟨z.1, P.mem_filtration_zero_iff.mpr z.2⟩, rfl⟩⟩
+        exact ⟨Submodule.Quotient.mk ⟨z.val, P.mem_filtration_zero_iff.mpr z.property⟩, rfl⟩⟩
   let e := Equiv.ofBijective φ hφ_bij
   refine ⟨Finite.of_equiv _ e, ?_⟩
   rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := Fq),
@@ -861,7 +864,7 @@ lemma isUnit_mk_integers_quot_iff (P : Place Fq K) {m : ℕ} (hm : 1 ≤ m) (x :
       P.valuation (x : K) = 1 := by
   constructor
   · rintro ⟨v, hv⟩
-    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (v⁻¹ : _ˣ).1
+    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (v⁻¹ : _ˣ).val
     have hxy : x * y - 1 ∈ IsLocalRing.maximalIdeal P.integers ^ m := by
       rw [← Ideal.Quotient.eq, map_mul, map_one, ← hv, hy]; exact v.mul_inv
     rw [P.mem_maximalIdeal_pow_iff_coe_mem_filtration] at hxy
@@ -872,8 +875,8 @@ lemma isUnit_mk_integers_quot_iff (P : Place Fq K) {m : ℕ} (hm : 1 ≤ m) (x :
         P.valuation.map_one_add_of_lt hvlt]
     rw [map_mul] at hv1
     by_contra hne
-    have hlt : P.valuation (x : K) < 1 := lt_of_le_of_ne (P.mem_integers_iff.mp x.2) hne
-    exact (lt_of_le_of_lt (mul_le_mul_right (P.mem_integers_iff.mp y.2) _)
+    have hlt : P.valuation (x : K) < 1 := lt_of_le_of_ne (P.mem_integers_iff.mp x.property) hne
+    exact (lt_of_le_of_lt (mul_le_mul_right (P.mem_integers_iff.mp y.property) _)
       (by simpa using hlt)).ne hv1
   · intro hv1
     have hx0 : (x : K) ≠ 0 := fun h0 ↦ by rw [h0, map_zero] at hv1; exact zero_ne_one hv1
@@ -920,9 +923,9 @@ noncomputable def localModChar (hK : IsFunctionField Fq K)
     (hm : 1 ≤ localConductorExp hK ξ P) :
     (P.integers ⧸ (IsLocalRing.maximalIdeal P.integers ^ localConductorExp hK ξ P))ˣ →* Circle where
   toFun u :=
-    let x := (Ideal.Quotient.mk_surjective u.1).choose
+    let x := (Ideal.Quotient.mk_surjective u.val).choose
     have hx : P.valuation (x : K) = 1 := (isUnit_mk_integers_quot_iff P hm x).mp <| by
-      rw [(Ideal.Quotient.mk_surjective u.1).choose_spec]; exact u.isUnit
+      rw [(Ideal.Quotient.mk_surjective u.val).choose_spec]; exact u.isUnit
     (localComponent ξ P (Units.map P.completionEmbedding.toMonoidHom
       (Units.mk0 (x : K) (fun h0 ↦ by rw [h0, map_zero] at hx; exact zero_ne_one hx))))⁻¹
   map_one' := by
@@ -938,22 +941,22 @@ noncomputable def localModChar (hK : IsFunctionField Fq K)
       map_one, inv_one]
   map_mul' u v := by
     dsimp only
-    set xu := (Ideal.Quotient.mk_surjective u.1).choose
-    set xv := (Ideal.Quotient.mk_surjective v.1).choose
-    set xuv := (Ideal.Quotient.mk_surjective (u * v).1).choose
+    set xu := (Ideal.Quotient.mk_surjective u.val).choose
+    set xv := (Ideal.Quotient.mk_surjective v.val).choose
+    set xuv := (Ideal.Quotient.mk_surjective (u * v).val).choose
     have hxu : P.valuation (xu : K) = 1 := (isUnit_mk_integers_quot_iff P hm xu).mp <| by
-      rw [(Ideal.Quotient.mk_surjective u.1).choose_spec]; exact u.isUnit
+      rw [(Ideal.Quotient.mk_surjective u.val).choose_spec]; exact u.isUnit
     have hxv : P.valuation (xv : K) = 1 := (isUnit_mk_integers_quot_iff P hm xv).mp <| by
-      rw [(Ideal.Quotient.mk_surjective v.1).choose_spec]; exact v.isUnit
+      rw [(Ideal.Quotient.mk_surjective v.val).choose_spec]; exact v.isUnit
     have hxuv : P.valuation (xuv : K) = 1 := (isUnit_mk_integers_quot_iff P hm xuv).mp <| by
-      rw [(Ideal.Quotient.mk_surjective (u * v).1).choose_spec]; exact (u * v).isUnit
+      rw [(Ideal.Quotient.mk_surjective (u * v).val).choose_spec]; exact (u * v).isUnit
     have hmul_val : P.valuation ((xu * xv : P.integers) : K) = 1 := by
       change P.valuation ((xu : K) * (xv : K)) = 1; rw [map_mul, hxu, hxv, mul_one]
     have hmk : Ideal.Quotient.mk (IsLocalRing.maximalIdeal P.integers ^ localConductorExp hK ξ P)
         xuv = Ideal.Quotient.mk _ (xu * xv) := by
-      rw [map_mul, (Ideal.Quotient.mk_surjective (u * v).1).choose_spec,
-        (Ideal.Quotient.mk_surjective u.1).choose_spec,
-        (Ideal.Quotient.mk_surjective v.1).choose_spec, Units.val_mul]
+      rw [map_mul, (Ideal.Quotient.mk_surjective (u * v).val).choose_spec,
+        (Ideal.Quotient.mk_surjective u.val).choose_spec,
+        (Ideal.Quotient.mk_surjective v.val).choose_spec, Units.val_mul]
     rw [localComponent_eq_of_mk_quot_eq hK hξ P hm xuv (xu * xv) hxuv hmul_val hmk,
       show Units.map P.completionEmbedding.toMonoidHom (Units.mk0 ((xu * xv : P.integers) : K) _) =
         Units.map P.completionEmbedding.toMonoidHom (Units.mk0 (xu : K) _) *
@@ -973,9 +976,9 @@ lemma localModChar_eval (hK : IsFunctionField Fq K) {ξ : FunctionFieldIdeleGrou
     localModChar hK hξ P hm u =
       (localComponent ξ P (Units.map P.completionEmbedding.toMonoidHom
         (Units.mk0 (x : K) (fun h0 ↦ by rw [h0, map_zero] at hx; exact zero_ne_one hx))))⁻¹ := by
-  set y := (Ideal.Quotient.mk_surjective u.1).choose
+  set y := (Ideal.Quotient.mk_surjective u.val).choose
   have hy_spec : Ideal.Quotient.mk (IsLocalRing.maximalIdeal P.integers ^ localConductorExp hK ξ P)
-      y = u.1 := (Ideal.Quotient.mk_surjective u.1).choose_spec
+      y = u.val := (Ideal.Quotient.mk_surjective u.val).choose_spec
   have hy : P.valuation (y : K) = 1 :=
     (isUnit_mk_integers_quot_iff P hm y).mp (by rw [hy_spec]; exact u.isUnit)
   change (localComponent ξ P (Units.map P.completionEmbedding.toMonoidHom
@@ -995,7 +998,7 @@ lemma localModChar_primitive (hK : IsFunctionField Fq K)
     have hle' : m ≤ m - 1 := (localConductorExp_le_iff hK hξ.continuous P (m - 1)).mpr hle
     omega
   let _ := isNonarchimedeanLocalField_completion hK P
-  rw [IsConcreteLE.le_iff] at hnot_le; push Not at hnot_le
+  rw [le_iff_mem_imp_mem] at hnot_le; push Not at hnot_le
   obtain ⟨u_c, hu_mem, hu_ne⟩ := hnot_le
   obtain ⟨z, hz⟩ := P.exists_sub_completionEmbedding_mem_filtration (u_c : P.Completion) m
   have huc_val : P.completionPlace.valuation (u_c : P.Completion) = 1 := by
@@ -1041,7 +1044,7 @@ lemma localModChar_primitive (hK : IsFunctionField Fq K)
   refine ⟨w, ?_, hχw_ne⟩
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
   have hx_lt : P.valuation (x : K) < 1 :=
-    lt_of_le_of_ne (P.mem_integers_iff.mp x.2)
+    lt_of_le_of_ne (P.mem_integers_iff.mp x.property)
       (fun h1 ↦ ha ((isUnit_mk_integers_quot_iff P hm x).mpr h1))
   have hx_f1 : (x : K) ∈ P.filtration 1 := P.mem_filtration_one_iff.mpr hx_lt
   have hsub_eq : (Ideal.Quotient.mk (IsLocalRing.maximalIdeal P.integers ^ m) x) *
@@ -1071,11 +1074,11 @@ lemma prod_localModChar_const (hK : IsFunctionField Fq K)
     {ξ : FunctionFieldIdeleGroup Fq K →* Circle} (hξ : IsIdelicHeckeChar hK ξ)
     (S : Finset (Place Fq K))
     (hS_iff : ∀ P : Place Fq K, P ∈ S ↔ localConductorExp hK ξ P ≠ 0) (c : Fqˣ) :
-    ∏ P : S, localModChar hK hξ P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
-      (((isUnit_mk_integers_quot_iff P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
+    ∏ P : S, localModChar hK hξ P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
+      (((isUnit_mk_integers_quot_iff P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
         ⟨algebraMap Fq K c,
-          P.1.mem_integers_iff.mpr (place_valuation_algebraMap P.1 c.ne_zero).le⟩).mpr
-        (place_valuation_algebraMap P.1 c.ne_zero)).unit) = 1 := by
+          P.val.mem_integers_iff.mpr (place_valuation_algebraMap P.val c.ne_zero).le⟩).mpr
+        (place_valuation_algebraMap P.val c.ne_zero)).unit) = 1 := by
   classical
   let α : Kˣ := Units.map (algebraMap Fq K).toMonoidHom c
   obtain ⟨S', hS'out, hprod⟩ := idelic_eq_prod_localComponent hK hξ.continuous
@@ -1104,17 +1107,17 @@ lemma prod_localModChar_const (hK : IsFunctionField Fq K)
   have h2 : ∏ P ∈ S, localComponent ξ P (ideleCoordUnit P (functionFieldPrincipalIdeleHom hK α)) =
       ∏ P ∈ S ∪ S', localComponent ξ P (ideleCoordUnit P (functionFieldPrincipalIdeleHom hK α)) :=
     Finset.prod_subset Finset.subset_union_left fun P _ hPn ↦ hterm_out P hPn
-  have hprod_S : ∏ P : S, localComponent ξ P.1
-      (ideleCoordUnit P.1 (functionFieldPrincipalIdeleHom hK α)) = 1 := by
+  have hprod_S : ∏ P : S, localComponent ξ P.val
+      (ideleCoordUnit P.val (functionFieldPrincipalIdeleHom hK α)) = 1 := by
     rw [Finset.prod_coe_sort S (fun P ↦ localComponent ξ P
       (ideleCoordUnit P (functionFieldPrincipalIdeleHom hK α))), h2, ← h1, ← hprod]
-  have hmatch (P : S) : localModChar hK hξ P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
-      (((isUnit_mk_integers_quot_iff P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
+  have hmatch (P : S) : localModChar hK hξ P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
+      (((isUnit_mk_integers_quot_iff P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
         ⟨algebraMap Fq K c,
-          P.1.mem_integers_iff.mpr (place_valuation_algebraMap P.1 c.ne_zero).le⟩).mpr
-        (place_valuation_algebraMap P.1 c.ne_zero)).unit) =
-      (localComponent ξ P.1 (ideleCoordUnit P.1 (functionFieldPrincipalIdeleHom hK α)))⁻¹ := by
-    rw [localModChar_eval hK hξ P.1 _ _ (place_valuation_algebraMap P.1 c.ne_zero) _ rfl]
+          P.val.mem_integers_iff.mpr (place_valuation_algebraMap P.val c.ne_zero).le⟩).mpr
+        (place_valuation_algebraMap P.val c.ne_zero)).unit) =
+      (localComponent ξ P.val (ideleCoordUnit P.val (functionFieldPrincipalIdeleHom hK α)))⁻¹ := by
+    rw [localModChar_eval hK hξ P.val _ _ (place_valuation_algebraMap P.val c.ne_zero) _ rfl]
     congr 2; exact Units.ext rfl
   simp_rw [hmatch, Finset.prod_inv_distrib, hprod_S, inv_one]
 

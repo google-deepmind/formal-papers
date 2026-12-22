@@ -34,6 +34,12 @@ crossed-product left braces $I \times_{\beta, f}^{\blackdiamond, \Yleft} H$.
   `LeftBrace.exists_nontrivial_isCrossedProdCocycle`,
   `LeftBrace.exists_nontrivial_not_isCrossedProdCocycle`,
   `LeftBrace.CrossedProd.exists_nontrivial_leftBrace_not_isExtensionAction`: nontrivial witnesses.
+
+## References
+
+* Jorge A. Guccione, Juan J. Guccione, Christian Valqui, *Cohomology of linear cycle sets when
+  the adjoint group is finite abelian*, arXiv:2506.12341 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -559,7 +565,7 @@ end Extension
 def extWithActionsSetoid (H I : Type u) [LeftBrace H] [AddCommGroup I]
     (bd : H → I → I) (yl : I → H → I) :
     Setoid {E : Extension (TrivialLeftBrace I) H // E.InducesActions bd yl} :=
-  ⟨fun E₁ E₂ ↦ E₁.1.Equiv E₂.1, ⟨fun E ↦ Extension.equiv_equivalence.refl E.1,
+  ⟨fun E₁ E₂ ↦ E₁.val.Equiv E₂.val, ⟨fun E ↦ Extension.equiv_equivalence.refl E.val,
     fun h ↦ Extension.equiv_equivalence.symm h,
     fun h₁ h₂ ↦ Extension.equiv_equivalence.trans h₁ h₂⟩⟩
 

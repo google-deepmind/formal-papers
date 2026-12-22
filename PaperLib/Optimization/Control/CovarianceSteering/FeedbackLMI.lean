@@ -60,6 +60,12 @@ via the Moore–Penrose covariance pseudoinverse `Matrix.covariancePseudoInverse
   `PaperLib.Matrix.trace_transpose_mul_self_le_sq_trace_of_posSemidef`.
 * Concrete witnesses: `PaperLib.Matrix.exists_singular_covSteering_lmi_recovery_fin_two`,
   `PaperLib.Matrix.exists_covSteeringAffineStep_stageCost_lt_fin_one`.
+
+## References
+
+* Haruto Nakashima, Siddhartha Ganguly, Kenji Kashima, *Unbalanced Optimal Transport and Density
+  Control for Discrete-Time Linear Systems*, arXiv:2605.06391 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

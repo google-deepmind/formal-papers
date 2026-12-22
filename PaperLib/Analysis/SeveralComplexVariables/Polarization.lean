@@ -43,6 +43,11 @@ bidisc kernel polarization witness and a disconnected-domain sharpness counterex
 * `Complex.bidisc_kernel_polarization`,
   `Complex.exists_analyticOnNhd_conj_diag_eq_zero_ne_zero`: two-variable bidisc kernel
   polarization non-vacuity witness and disconnected-domain sharpness counterexample.
+
+## References
+
+* Jim Agler, Connor Evans, Zinaida Lykova, N. J. Young, *Boundary behavior of functions in the
+  Schur-Agler class of the polydisc*, arXiv:2508.13742 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -699,13 +699,13 @@ private lemma cycle_full_of_isOuterplanar_isVertexConnected {G : SimpleGraph V}
     let pK := hK_reach.some.toPath
     let embK : G.induce Kset ↪g G :=
       { toEmbedding := ⟨Subtype.val, Subtype.val_injective⟩, map_rel_iff' := Iff.rfl }
-    let Q : G.Walk x₁ x₀ := pK.1.map embK.toHom
-    have hQ : Q.IsPath := pK.2.map embK.injective
+    let Q : G.Walk x₁ x₀ := pK.val.map embK.toHom
+    have hQ : Q.IsPath := pK.property.map embK.injective
     have hQ_supp : ∀ z ∈ Q.support, z ∈ Kset := by
       intro z hz
       rw [Walk.support_map, List.mem_map] at hz
       obtain ⟨y, _, rfl⟩ := hz
-      exact y.2
+      exact y.property
     obtain ⟨P, hP, hPlen, hPsupp⟩ := cycle_arc_path c hc r
     have hPQ_disj : P.support.Disjoint Q.support := List.disjoint_left.mpr fun z hzP hzQ ↦ by
       rcases hQ_supp z hzQ with ⟨⟨z', hz'⟩, _, rfl⟩

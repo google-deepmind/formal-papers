@@ -275,7 +275,7 @@ theorem isCoveringWith_of_equiv {w_tilde : V_tilde → V_tilde → ℝ} {w : V �
     exfalso
     apply hz
     ext
-    have hzu : e z.1 = u := z.2
+    have hzu : e z.val = u := z.property
     exact e.injective (by simp [hzu])
 
 /-- Any weight-preserving bijection $e : \tilde{V} \simeq V$ is a covering of weighted graphs. -/
@@ -423,7 +423,7 @@ theorem weight_eq_of_preimage_singleton {w_tilde : V_tilde → V_tilde → ℝ} 
     have : x₀ ∈ π ⁻¹' {u₀} := hx₀ ▸ Set.mem_singleton x₀
     simpa using this
   have hsub : ∀ z : π ⁻¹' {u₀}, z = ⟨x₀, hmem⟩ := fun z ↦ Subtype.ext (by
-    have hz : (z : V_tilde) ∈ ({x₀} : Set V_tilde) := hx₀ ▸ z.2
+    have hz : (z : V_tilde) ∈ ({x₀} : Set V_tilde) := hx₀ ▸ z.property
     simpa using hz)
   rw [← hcov.tsum_fiber_eq u₀ y, tsum_eq_single (⟨x₀, hmem⟩ : π ⁻¹' {u₀})]
   intro z hz
@@ -525,7 +525,7 @@ $\tilde{V}$. -/
 theorem isWeightInvariant_of_le_weightAutSubgroup {w_tilde : V_tilde → V_tilde → ℝ}
     {H : Subgroup (Equiv.Perm V_tilde)} (hH : H ≤ weightAutSubgroup w_tilde) :
     IsWeightInvariant H w_tilde :=
-  fun g x y ↦ hH g.2 x y
+  fun g x y ↦ hH g.property x y
 
 /-- Precomposing a covering $\pi : (\tilde{V}, \tilde{w}) \to (V, w)$ with the action of
 $g \in G$ for a $G$-invariant weight $\tilde{w}$ yields another covering with the same scaling
@@ -536,16 +536,16 @@ theorem IsCoveringWith.comp_smul {G : Type*} [Group G] [MulAction G V_tilde]
     IsCoveringWith w_tilde w (fun x ↦ π (g • x)) lam := by
   refine ⟨hcov.surjective.comp (MulAction.surjective g), hcov.lam_pos, fun u y ↦ ?_⟩
   let e : (fun x ↦ π (g • x)) ⁻¹' {u} ≃ π ⁻¹' {u} :=
-    { toFun := fun z ↦ ⟨g • z.1, z.2⟩
-      invFun := fun z ↦ ⟨g⁻¹ • z.1, by
-        have hz : π z.1 = u := z.2
+    { toFun := fun z ↦ ⟨g • z.val, z.property⟩
+      invFun := fun z ↦ ⟨g⁻¹ • z.val, by
+        have hz : π z.val = u := z.property
         simp [hz]⟩
-      left_inv := fun z ↦ Subtype.ext (inv_smul_smul g z.1)
-      right_inv := fun z ↦ Subtype.ext (smul_inv_smul g z.1) }
+      left_inv := fun z ↦ Subtype.ext (inv_smul_smul g z.val)
+      right_inv := fun z ↦ Subtype.ext (smul_inv_smul g z.val) }
   calc (∑' x : (fun x ↦ π (g • x)) ⁻¹' {u}, w_tilde x y)
-      = ∑' x : (fun x ↦ π (g • x)) ⁻¹' {u}, w_tilde (g • x.1) (g • y) :=
-        tsum_congr fun x ↦ (hinv g x.1 y).symm
-    _ = ∑' z : π ⁻¹' {u}, w_tilde z.1 (g • y) := e.tsum_eq (fun z ↦ w_tilde z.1 (g • y))
+      = ∑' x : (fun x ↦ π (g • x)) ⁻¹' {u}, w_tilde (g • x.val) (g • y) :=
+        tsum_congr fun x ↦ (hinv g x.val y).symm
+    _ = ∑' z : π ⁻¹' {u}, w_tilde z.val (g • y) := e.tsum_eq (fun z ↦ w_tilde z.val (g • y))
     _ = lam (π (g • y)) * w u (π (g • y)) := hcov.tsum_fiber_eq u (g • y)
 
 /-- If a covering $\pi : (\tilde{V}, \tilde{w}) \to (V, w)$ has singleton fiber
@@ -632,7 +632,7 @@ theorem quotientWeight_eq_sum_toFinset (G : Type*) [Group G] [MulAction G V_tild
     Equiv.subtypeEquivRight fun x ↦ hu.mem_toFinset.symm
   let ev : (orbitQuotMk G ⁻¹' {v}) ≃ ↑hv.toFinset :=
     Equiv.subtypeEquivRight fun y ↦ hv.mem_toFinset.symm
-  exact ((eu.prodCongr ev).tsum_eq (fun p ↦ w_tilde p.1.1 p.2.1)).trans
+  exact ((eu.prodCongr ev).tsum_eq (fun p ↦ w_tilde p.1.val p.2.val)).trans
     (by
       rw [Summable.of_finite.tsum_prod]
       simp_rw [Finset.tsum_subtype]

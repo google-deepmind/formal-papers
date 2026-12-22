@@ -58,6 +58,11 @@ retained-energy forms together with their equivalence:
 * `ProbabilityTheory.MallatZeitouniConjecture`,
   `ProbabilityTheory.MallatZeitouniRetainedEnergyConjecture`,
   `ProbabilityTheory.mallatZeitouniConjecture_iff_retainedEnergy`
+
+## References
+
+* Minbo Gao, Zhengfeng Ji, Chenghua Liu, *A Correlation-Gap Bound for Nonlinear Gaussian PCA*,
+  arXiv:2607.15035 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,7 +348,7 @@ theorem topEnergy_eq_sInf_topThresholdObj {p : ℕ} (d : ℕ) {a : Fin p → ℝ
 $a : \mathrm{Fin}\,p \to \mathbb{R}$ and every $d : \mathbb{N}$,
 $\mathrm{Top}_d(a) = \inf_{\tau \ge 0} \bigl\{ d\tau + \sum_{i=1}^p (a_i - \tau)_+ \bigr\}$. -/
 theorem topEnergy_eq_ciInf_topThresholdObj {p : ℕ} (d : ℕ) {a : Fin p → ℝ} (ha : ∀ i, 0 ≤ a i) :
-    topEnergy d a = ⨅ τ : {τ : ℝ // 0 ≤ τ}, topThresholdObj d a τ.1 := by
+    topEnergy d a = ⨅ τ : {τ : ℝ // 0 ≤ τ}, topThresholdObj d a τ.val := by
   rw [topEnergy_eq_sInf_topThresholdObj d ha, iInf]
   congr 1
   ext y

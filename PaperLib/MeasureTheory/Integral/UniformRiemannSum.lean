@@ -35,6 +35,8 @@ unordered compact interval `Set.uIcc a b` converge to the Bochner interval integ
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, New York, 1987, ISBN 0-07-100276-6.
 * V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007, ISBN 978-3-540-34513-8,
   `doi:10.1007/978-3-540-34514-5`.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

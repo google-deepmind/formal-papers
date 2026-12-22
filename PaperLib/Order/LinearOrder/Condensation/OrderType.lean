@@ -96,6 +96,8 @@ lift combinators, and sharpness counterexamples:
   doi:10.1007/bf01451165.
 - T. Jech, *Set Theory*, 3rd millennium ed., Springer Monographs in Mathematics, Springer-Verlag,
   Berlin, 2003, doi:10.1007/3-540-44761-x.
+* Jennifer Brown, Ricardo Suárez, *The countable condensation on linear orders*,
+  arXiv:2509.14614 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

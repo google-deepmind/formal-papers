@@ -165,7 +165,7 @@ theorem IsStationaryPt.isInvariant_singleton {ϕ : Flow τ X} {x : X} (hx : ϕ.I
 the restricted flow `ϕ.restrict hS` if and only if $x$ is a stationary point of $\varphi$ in $X$. -/
 @[grind =]
 theorem isStationaryPt_restrict_iff {ϕ : Flow τ X} {S : Set X} (hS : IsInvariant ϕ S) (x : S) :
-    (ϕ.restrict hS).IsStationaryPt x ↔ ϕ.IsStationaryPt x.1 := by
+    (ϕ.restrict hS).IsStationaryPt x ↔ ϕ.IsStationaryPt x.val := by
   simp [IsStationaryPt, Subtype.ext_iff]
 
 /-- On a Hausdorff ($T_2$) topological space $X$, the stationary set $\mathrm{Fix}(\varphi)$ of any
@@ -330,8 +330,9 @@ theorem exists_isMinimalSet_subset_of_isCompact_isClosed {ϕ : Flow τ X} {K : S
       · exact ⟨⟨s₂, hs₂⟩, h21, Subset.rfl⟩
     have hne_inter : (⋂ s : c, (s : Set X)).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ (s : Set X)) hdir (fun s ↦ (hcS s.2).2.2.1)
-        (fun s ↦ hKcpt.of_isClosed_subset (hcS s.2).2.1 (hcS s.2).1) (fun s ↦ (hcS s.2).2.1)
+        (fun s : c ↦ (s : Set X)) hdir (fun s ↦ (hcS s.property).2.2.1)
+        (fun s ↦ hKcpt.of_isClosed_subset (hcS s.property).2.1 (hcS s.property).1) (fun s ↦
+            (hcS s.property).2.1)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(biInter_subset_of_mem hs₀).trans (hcS hs₀).1,
       isClosed_biInter fun s hs ↦ (hcS hs).2.1, by rwa [biInter_eq_iInter], fun t x hx ↦ ?_⟩,

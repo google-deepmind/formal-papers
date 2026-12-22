@@ -2,9 +2,8 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
+public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.RingTheory.KoszulComplex.Basic
-
-import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # `α`/`β`-Planes, the Rank-`4` Plücker Quadratic Form, and Klein Decomposability
@@ -30,7 +29,7 @@ field-level Plücker–Klein and `β`-plane decomposability.
   `Module.Basis.exists_ιMulti_eq_of_mem_betaPlane`
 -/
 
-@[expose] public section
+public section
 
 namespace ExteriorAlgebra
 
@@ -43,7 +42,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 variable (R) in
 /-- **The `α`-plane** `alphaPlane R v ≤ ⋀[R]^2 M` attached to `v : M`: the range of
 `w ↦ exteriorPower.ιMulti R 2 ![v, w]`. -/
-noncomputable def alphaPlane (v : M) : Submodule R (⋀[R]^2 M) :=
+@[expose] noncomputable def alphaPlane (v : M) : Submodule R (⋀[R]^2 M) :=
   LinearMap.range ((TauCeti.ExteriorAlgebra.wedgeLeft v 1).comp
     (_root_.exteriorPower.oneEquiv R M).symm.toLinearMap)
 
@@ -67,7 +66,7 @@ if and only if `x = v ∧ w` for some `w : M`. -/
 theorem mem_alphaPlane_iff {v : M} {x : ⋀[R]^2 M} :
     x ∈ alphaPlane R v ↔ ∃ w : M, _root_.exteriorPower.ιMulti R 2 ![v, w] = x := by
   rw [alphaPlane_def, LinearMap.mem_range]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, wedgeLeft_oneEquiv_symm]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeLeft_oneEquiv_symm]
 
 /-- Every pure wedge `v ∧ w` belongs to `ExteriorAlgebra.alphaPlane R v`. -/
 theorem ιMulti_mem_alphaPlane (v w : M) :
@@ -85,7 +84,7 @@ theorem alphaPlane_zero : alphaPlane R (0 : M) = ⊥ := by
 variable (R) in
 /-- **The `β`-plane** `betaPlane R φ ≤ ⋀[R]^2 M` attached to `φ : Module.Dual R M`: the kernel of
 `TauCeti.koszulDifferential φ 1 : ⋀[R]^2 M →ₗ[R] ⋀[R]^1 M`. -/
-noncomputable def betaPlane (φ : Module.Dual R M) : Submodule R (⋀[R]^2 M) :=
+@[expose] noncomputable def betaPlane (φ : Module.Dual R M) : Submodule R (⋀[R]^2 M) :=
   LinearMap.ker (TauCeti.koszulDifferential φ 1)
 
 /-- Definitional unfolding of `ExteriorAlgebra.betaPlane`. -/
@@ -130,7 +129,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- **Standard basis bivector** `b.bivector i j = b i ∧ b j ∈ ⋀[R]^2 M` for
 `b : Module.Basis (Fin 4) R M`. -/
-def bivector (b : Module.Basis (Fin 4) R M) (i j : Fin 4) : ⋀[R]^2 M :=
+@[expose] def bivector (b : Module.Basis (Fin 4) R M) (i j : Fin 4) : ⋀[R]^2 M :=
   _root_.exteriorPower.ιMulti R 2 ![b i, b j]
 
 /-- Definitional unfolding of `Module.Basis.bivector`. -/
@@ -169,7 +168,7 @@ theorem bivector_eq_exteriorPower (b : Module.Basis (Fin 4) R M) {i j : Fin 4} (
 
 /-- **Pair coordinate functional** `b.bivectorCoord i j h : ⋀[R]^2 M →ₗ[R] R` along
 `b.exteriorPower 2 ⟨{i, j}, ...⟩`. -/
-def bivectorCoord (b : Module.Basis (Fin 4) R M) (i j : Fin 4) (h : i < j) :
+@[expose] def bivectorCoord (b : Module.Basis (Fin 4) R M) (i j : Fin 4) (h : i < j) :
     ⋀[R]^2 M →ₗ[R] R :=
   (b.exteriorPower 2).coord ⟨{i, j}, Set.powersetCard.mem_iff.mpr (Finset.card_pair h.ne)⟩
 
@@ -246,7 +245,7 @@ theorem eq_sum_bivectorCoord_smul_bivector (b : Module.Basis (Fin 4) R M) (x : �
 
 /-- **The rank-`4` Plücker quadratic form** `Q_b : QuadraticForm R (⋀[R]^2 M)` attached to a
 `4`-element basis `b`, sending `x` to `x₀₁ * x₂₃ - x₀₂ * x₁₃ + x₀₃ * x₁₂`. -/
-def pluckerQuadraticForm (b : Module.Basis (Fin 4) R M) : QuadraticForm R (⋀[R]^2 M) :=
+@[expose] def pluckerQuadraticForm (b : Module.Basis (Fin 4) R M) : QuadraticForm R (⋀[R]^2 M) :=
   QuadraticMap.linMulLin (b.bivectorCoord 0 1 (by decide)) (b.bivectorCoord 2 3 (by decide)) -
     QuadraticMap.linMulLin (b.bivectorCoord 0 2 (by decide)) (b.bivectorCoord 1 3 (by decide)) +
     QuadraticMap.linMulLin (b.bivectorCoord 0 3 (by decide)) (b.bivectorCoord 1 2 (by decide))
@@ -283,7 +282,7 @@ theorem exteriorPowerTopEquiv_wedge (b : Module.Basis (Fin 4) R M) (x y : ⋀[R]
   let f (i j k l : Fin 4) : R :=
     b.exteriorPowerTopEquiv (_root_.exteriorPower.wedge R M 2 2 (b.bivector i j) (b.bivector k l))
   have hbiv : ∀ i j k l : Fin 4,
-      f i j k l = Matrix.det (Matrix.of fun r c : Fin 4 ↦ if ![i, j, k, l] c = r then 1 else 0) :=
+      f i j k l = Matrix.det (Matrix.of fun r c : Fin 4 ↦ if r = ![i, j, k, l] c then 1 else 0) :=
       fun i j k l ↦ by
     dsimp only [f]
     rw [bivector_def, bivector_def, _root_.exteriorPower.wedge_ιMulti,

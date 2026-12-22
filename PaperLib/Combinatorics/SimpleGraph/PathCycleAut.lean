@@ -3,7 +3,10 @@ module
 public import PaperLib.AlgebraicTopology.SimplicialComplex.LocallyInjective
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import Mathlib.Data.Fintype.Perm
 
@@ -55,6 +58,11 @@ fixed-point loci for three fundamental families of simple graphs:
   `SimpleGraph.isEmpty_mulEquiv_dihedral_aut_cycleGraph_two`,
   `SimpleGraph.natCard_aut_starGraph_fin_two`, `SimpleGraph.natCard_perm_ne_zero_fin_two`,
   `SimpleGraph.isEmpty_mulEquiv_aut_starGraph_fin_two`.
+
+## References
+
+* Luc Ta, *Graph quandles: Generalized Cayley graphs of racks and right quasigroups*,
+  arXiv:2506.04437 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -654,39 +662,40 @@ vertices and extending leaf permutations by fixing `r`. -/
 noncomputable def starGraphAutMulEquiv (r : V) [Nontrivial {v : V // v ≠ r}] :
     (starGraph r).Aut ≃* Equiv.Perm {v : V // v ≠ r} where
   toFun φ :=
-    { toFun v := ⟨φ v.1, fun h ↦ v.2 (φ.injective (h.trans (starGraph_aut_apply_center φ).symm))⟩
+    { toFun v := ⟨φ v.val, fun h ↦ v.property (φ.injective (h.trans
+        (starGraph_aut_apply_center φ).symm))⟩
       invFun v :=
-        ⟨φ.symm v.1,
-          fun h ↦ v.2 (φ.symm.injective (h.trans (starGraph_aut_apply_center φ.symm).symm))⟩
-      left_inv v := Subtype.ext (φ.symm_apply_apply v.1)
-      right_inv v := Subtype.ext (φ.apply_symm_apply v.1) }
+        ⟨φ.symm v.val,
+          fun h ↦ v.property (φ.symm.injective (h.trans (starGraph_aut_apply_center φ.symm).symm))⟩
+      left_inv v := Subtype.ext (φ.symm_apply_apply v.val)
+      right_inv v := Subtype.ext (φ.apply_symm_apply v.val) }
   invFun σ :=
     let _ : DecidableEq V := Classical.decEq V
-    { toFun x := if hx : x = r then r else (σ ⟨x, hx⟩).1
-      invFun x := if hx : x = r then r else (σ.symm ⟨x, hx⟩).1
+    { toFun x := if hx : x = r then r else (σ ⟨x, hx⟩).val
+      invFun x := if hx : x = r then r else (σ.symm ⟨x, hx⟩).val
       left_inv x := by
         by_cases hx : x = r
         · simp [hx]
-        · simp [hx, (σ ⟨x, hx⟩).2]
+        · simp [hx, (σ ⟨x, hx⟩).property]
       right_inv x := by
         by_cases hx : x = r
         · simp [hx]
-        · simp [hx, (σ.symm ⟨x, hx⟩).2]
+        · simp [hx, (σ.symm ⟨x, hx⟩).property]
       map_rel_iff' {x y} := by
         dsimp only [Equiv.coe_fn_mk]
-        have heq_r : ∀ z : V, (if hz : z = r then r else (σ ⟨z, hz⟩).1) = r ↔ z = r := by
+        have heq_r : ∀ z : V, (if hz : z = r then r else (σ ⟨z, hz⟩).val) = r ↔ z = r := by
           intro z
           by_cases hz : z = r
           · simp [hz]
-          · simp [hz, (σ ⟨z, hz⟩).2]
+          · simp [hz, (σ ⟨z, hz⟩).property]
         have hinj : ∀ a b : V,
-            (if ha : a = r then r else (σ ⟨a, ha⟩).1) =
-              (if hb : b = r then r else (σ ⟨b, hb⟩).1) ↔ a = b := by
+            (if ha : a = r then r else (σ ⟨a, ha⟩).val) =
+              (if hb : b = r then r else (σ ⟨b, hb⟩).val) ↔ a = b := by
           intro a b
           by_cases ha : a = r <;> by_cases hb : b = r
           · simp [ha, hb]
-          · simp [ha, hb, eq_comm (a := r), (σ ⟨b, hb⟩).2]
-          · simp [ha, hb, (σ ⟨a, ha⟩).2]
+          · simp [ha, hb, eq_comm (a := r), (σ ⟨b, hb⟩).property]
+          · simp [ha, hb, (σ ⟨a, ha⟩).property]
           · simp only [ha, hb, ↓reduceDIte]
             exact ⟨fun h ↦ congrArg Subtype.val (σ.injective (Subtype.ext h)),
               fun h ↦ by subst h; rfl⟩
@@ -712,28 +721,29 @@ element. -/
 theorem starGraphAutMulEquiv_def (r : V) [Nontrivial {v : V // v ≠ r}] (φ : (starGraph r).Aut)
     (v : {v : V // v ≠ r}) :
     starGraphAutMulEquiv r φ v =
-      ⟨φ v.1, fun h ↦ v.2 (φ.injective (h.trans (starGraph_aut_apply_center φ).symm))⟩ := by
+      ⟨φ v.val, fun h ↦ v.property (φ.injective (h.trans
+          (starGraph_aut_apply_center φ).symm))⟩ := by
   rfl
 
 /-- Underlying vertex value of `starGraphAutMulEquiv r φ v`. -/
 @[simp, grind =]
 theorem starGraphAutMulEquiv_apply (r : V) [Nontrivial {v : V // v ≠ r}] (φ : (starGraph r).Aut)
-    (v : {v : V // v ≠ r}) : ((starGraphAutMulEquiv r φ v : {v : V // v ≠ r}) : V) = φ v.1 := by
+    (v : {v : V // v ≠ r}) : ((starGraphAutMulEquiv r φ v : {v : V // v ≠ r}) : V) = φ v.val := by
   rfl
 
 /-- Evaluation of `(starGraphAutMulEquiv r).symm σ` on the subtype coercion of a leaf `v`. -/
 @[simp, grind =]
 theorem starGraphAutMulEquiv_symm_apply_coe (r : V) [Nontrivial {v : V // v ≠ r}]
     (σ : Equiv.Perm {v : V // v ≠ r}) (v : {v : V // v ≠ r}) :
-    (starGraphAutMulEquiv r).symm σ v.1 = (σ v).1 := by
+    (starGraphAutMulEquiv r).symm σ v.val = (σ v).val := by
   classical
-  change (if hx : v.1 = r then r else (σ ⟨v.1, hx⟩).1) = (σ v).1
-  simp [v.2]
+  change (if hx : v.val = r then r else (σ ⟨v.val, hx⟩).val) = (σ v).val
+  simp [v.property]
 
 /-- Evaluation of `(starGraphAutMulEquiv r).symm σ` on any non-center vertex `v ≠ r`. -/
 theorem starGraphAutMulEquiv_symm_apply_of_ne (r : V) [Nontrivial {v : V // v ≠ r}]
     (σ : Equiv.Perm {v : V // v ≠ r}) {v : V} (hv : v ≠ r) :
-    (starGraphAutMulEquiv r).symm σ v = (σ ⟨v, hv⟩).1 :=
+    (starGraphAutMulEquiv r).symm σ v = (σ ⟨v, hv⟩).val :=
   starGraphAutMulEquiv_symm_apply_coe r σ ⟨v, hv⟩
 
 /-- Evaluation of `(starGraphAutMulEquiv r).symm σ` at the center vertex `r`. -/

@@ -53,6 +53,8 @@ axioms.
   better than squareroot cancellation, and critical multiplicative chaos*,
   Forum of Mathematics, Pi **8** (2020), e1, Section 4 (Key Propositions 1–4),
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,7 +229,7 @@ theorem measurable_and_integrable_punctured {Ω : Type*} [MeasurableSpace Ω]
       refine ⟨?_, M, hM, fun ω t ↦ by rw [← steinhausProd_eq_eulerProd hS hy1 t ω]; exact hbd ω t⟩
       have h := ((measurable_steinhausProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
         ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-          (hS.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+          (hS.measurable p.val).comp measurable_fst).prodMk measurable_snd)
       convert h using 1
       ext ⟨ω, t⟩
       simp only [Function.uncurry_apply_pair, Function.comp_apply]
@@ -236,7 +238,7 @@ theorem measurable_and_integrable_punctured {Ω : Type*} [MeasurableSpace Ω]
       refine ⟨?_, M, hM, fun ω t ↦ by rw [← rademacherProd_eq_eulerProd hR hy1 t ω]; exact hbd ω t⟩
       have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
         ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-          (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+          (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
       convert h using 1
       ext ⟨ω, t⟩
       simp only [Function.uncurry_apply_pair, Function.comp_apply]
@@ -323,7 +325,7 @@ theorem exists_mertens_punctured_moment_bound :
             ‖steinhausProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
           have h := ((measurable_steinhausProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
             ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-              (hS.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+              (hS.measurable p.val).comp measurable_fst).prodMk measurable_snd)
           convert h using 1; ext ⟨ω, t⟩; simp [steinhausProd_eq_coord]
         have hswap := setIntegral_integral_Icc_swap (μ := μ) hF_meas
           (fun ω t ↦ by rw [abs_of_nonneg (sq_nonneg _)]; exact hbd ω t) (G := Set.univ)
@@ -350,7 +352,7 @@ theorem exists_mertens_punctured_moment_bound :
             ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
           have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
             ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-              (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+              (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
           convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
         have hswap := setIntegral_integral_Icc_swap (μ := μ) hF_meas
           (fun ω t ↦ by rw [abs_of_nonneg (sq_nonneg _)]; exact hbd ω t) (G := Set.univ)
@@ -378,7 +380,7 @@ theorem exists_mertens_punctured_moment_bound :
             ‖steinhausProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
           have h := ((measurable_steinhausProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
             ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-              (hS.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+              (hS.measurable p.val).comp measurable_fst).prodMk measurable_snd)
           convert h using 1; ext ⟨ω, t⟩; simp [steinhausProd_eq_coord]
         have hml : Measurable (localEulerEnergy f y N) := by
           have heq : localEulerEnergy f y N = fun ω ↦ (1 / Real.log y) *
@@ -416,7 +418,7 @@ theorem exists_mertens_punctured_moment_bound :
             ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
           have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
             ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-              (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+              (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
           convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
         have hml : Measurable (localEulerEnergy f y N) := by
           have heq : localEulerEnergy f y N = fun ω ↦ (1 / Real.log y) *
@@ -530,11 +532,11 @@ theorem rademacher_subinterval_moment_exists :
       ⟨by rw [Measure.restrict_apply_univ, Real.volume_Icc]; exact ENNReal.ofReal_lt_top⟩
     have hF_y_meas : Measurable (fun t ↦ ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
       have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
-        ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.1 ω)).prodMk measurable_id)
+        ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.val ω)).prodMk measurable_id)
       convert h using 1; ext t; simp [rademacherProd_eq_coord]
     have hF_hi_meas : Measurable (fun t ↦ ‖rademacherProd f S_hi t ω‖ ^ 2) := by
       have h := ((measurable_rademacherProd_coord S_hi).norm.pow_const 2).comp
-        ((measurable_const (a := fun p : S_hi ↦ f p.1 ω)).prodMk measurable_id)
+        ((measurable_const (a := fun p : S_hi ↦ f p.val ω)).prodMk measurable_id)
       convert h using 1; ext t; simp [rademacherProd_eq_coord]
     have hint_y : IntegrableOn (fun t ↦ ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2)
         (Set.Icc a b) :=
@@ -565,10 +567,10 @@ theorem rademacher_subinterval_moment_exists :
             Real.mul_rpow hmaj_nn hhi_nn]
   -- Independence factorization of the product of q-th powers
   have hmaj_meas : Measurable (rademacherSobolevMaj f S_lo a b) := by
-    have := hφmaj_meas.comp (Measurable.of_eval fun p : S_lo ↦ hR.measurable p.1)
+    have := hφmaj_meas.comp (Measurable.of_eval fun p : S_lo ↦ hR.measurable p.val)
     convert this using 1; ext ω; exact hφmaj_eq f ω
   have hhi_meas : Measurable (fun ω ↦ ∫ t in Set.Icc a b, ‖rademacherProd f S_hi t ω‖ ^ 2) := by
-    have := hφhi_meas.comp (Measurable.of_eval fun p : S_hi ↦ hR.measurable p.1)
+    have := hφhi_meas.comp (Measurable.of_eval fun p : S_hi ↦ hR.measurable p.val)
     convert this using 1; ext ω; exact hφhi_eq f ω
   have hmul_int : ∫ ω, ((rademacherSobolevMaj f S_lo a b ω) ^ q *
         (∫ t in Set.Icc a b, ‖rademacherProd f S_hi t ω‖ ^ 2) ^ q) ∂μ =
@@ -581,12 +583,12 @@ theorem rademacher_subinterval_moment_exists :
       (hφmaj_meas.pow_const q) (hφhi_meas.pow_const q)
     have h1 : (fun ω ↦ (rademacherSobolevMaj f S_lo a b ω) ^ q *
         (∫ t in Set.Icc a b, ‖rademacherProd f S_hi t ω‖ ^ 2) ^ q) =
-        fun ω ↦ (φ_maj fun p ↦ f p.1 ω) ^ q * (φ_hi fun p ↦ f p.1 ω) ^ q :=
+        fun ω ↦ (φ_maj fun p ↦ f p.val ω) ^ q * (φ_hi fun p ↦ f p.val ω) ^ q :=
       funext fun ω ↦ by rw [hφmaj_eq f ω, hφhi_eq f ω]
     have h2 : (fun ω ↦ (rademacherSobolevMaj f S_lo a b ω) ^ q) =
-        fun ω ↦ (φ_maj fun p ↦ f p.1 ω) ^ q := funext fun ω ↦ by rw [hφmaj_eq f ω]
+        fun ω ↦ (φ_maj fun p ↦ f p.val ω) ^ q := funext fun ω ↦ by rw [hφmaj_eq f ω]
     have h3 : (fun ω ↦ (∫ t in Set.Icc a b, ‖rademacherProd f S_hi t ω‖ ^ 2) ^ q) =
-        fun ω ↦ (φ_hi fun p ↦ f p.1 ω) ^ q := funext fun ω ↦ by rw [hφhi_eq f ω]
+        fun ω ↦ (φ_hi fun p ↦ f p.val ω) ^ q := funext fun ω ↦ by rw [hφhi_eq f ω]
     rw [h1, h2, h3]; exact hfact
   -- First factor bound via Jensen + Sobolev majorant expectation
   obtain ⟨hmaj_int, hmaj_exp⟩ := IsRademacherRandomMult.integral_rademacherSobolevMaj_le hR
@@ -627,7 +629,7 @@ theorem rademacher_subinterval_moment_exists :
         ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
       have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
         ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-          (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+          (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
       convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
     have hm : Measurable (fun ω ↦ ((1 / Real.log y) *
         ∫ t in Set.Icc a b, ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) ^ q) :=
@@ -664,7 +666,7 @@ theorem rademacher_subinterval_moment_exists :
         ‖rademacherProd f S_hi t ω‖ ^ 2) := by
       have h := ((measurable_rademacherProd_coord S_hi).norm.pow_const 2).comp
         ((Measurable.of_eval fun p : S_hi ↦
-          (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+          (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
       convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
     have hhi_bd : ∀ ω, (∫ t in Set.Icc a b, ‖rademacherProd f S_hi t ω‖ ^ 2) ^ q ≤
         ((b - a) * B_hi) ^ q := fun ω ↦ by
@@ -917,11 +919,11 @@ theorem steinhaus_large_regime_moment :
     obtain ⟨B_hi, _, hbd_hi⟩ := norm_steinhausProd_sq_bound hS hShi_p
     have hFy_t : Measurable (fun t ↦ ‖steinhausProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
       have h := ((measurable_steinhausProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
-        ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.1 ω)).prodMk measurable_id)
+        ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.val ω)).prodMk measurable_id)
       convert h using 1; ext t; simp [steinhausProd_eq_coord]
     have hFhi_t : Measurable (fun t ↦ ‖steinhausProd f S_hi t ω‖ ^ 2) := by
       have h := ((measurable_steinhausProd_coord S_hi).norm.pow_const 2).comp
-        ((measurable_const (a := fun p : S_hi ↦ f p.1 ω)).prodMk measurable_id)
+        ((measurable_const (a := fun p : S_hi ↦ f p.val ω)).prodMk measurable_id)
       convert h using 1; ext t; simp [steinhausProd_eq_coord]
     have hint_Icc_y : ∀ u v : ℝ,
         IntegrableOn (fun t ↦ ‖steinhausProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) (Set.Icc u v) :=
@@ -992,7 +994,7 @@ theorem steinhaus_large_regime_moment :
         ‖steinhausProd f S_hi t ω‖ ^ 2) := by
       have h := ((measurable_steinhausProd_coord S_hi).norm.pow_const 2).comp
         ((Measurable.of_eval fun p : S_hi ↦
-          (hS.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+          (hS.measurable p.val).comp measurable_fst).prodMk measurable_snd)
       convert h using 1; ext ⟨ω, t⟩; simp [steinhausProd_eq_coord]
     have hm : Measurable (fun ω ↦ (∫ t in Set.Icc (a_m m) (b_m m),
         ‖steinhausProd f S_hi t ω‖ ^ 2) ^ q) :=

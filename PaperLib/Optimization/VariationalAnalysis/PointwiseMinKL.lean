@@ -51,6 +51,12 @@ from nonsmooth variational analysis (Li–Pong, *Calc. Var.* 2018):
 - `VariationalAnalysis.exists_nontrivial_hasTwoSidedLojasiewiczAt_iInf`,
   `VariationalAnalysis.exists_nontrivial_isTwoSidedKLFun_add_quad_comp_sub`,
   `VariationalAnalysis.exists_nontrivial_not_limitingSubdiff_iInf_subset_without_lsc`.
+
+## References
+
+* Peng Wang, Huikang Liu, Anthony Man-Cho So, *Linear Convergence of a Proximal Alternating
+  Minimization Method with Extrapolation for $\ell_1$-Norm Principal Component Analysis*,
+  arXiv:2107.07107 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

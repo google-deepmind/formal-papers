@@ -35,6 +35,11 @@ characterization and centralizer divisibility theorem for the finite symmetric g
 * **Symmetric group orders and centralizer divisibility**:
   `Equiv.Perm.exists_orderOf_eq_iff_sum_primeFactors_pow_le`,
   `Equiv.Perm.orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow`.
+
+## References
+
+* Janko Bra ci c, Bojan Kuzma, *On the diameter of a super-order-commuting graph*,
+  arXiv:2401.14335 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,14 +152,14 @@ private lemma factorization_prod_prime_pow {T : Finset ℕ} (hT : ∀ p ∈ T, p
     have h1 : p ^ α p ≠ 0 := pow_ne_zero _ hp_prime.ne_zero
     have h2 : ∏ r ∈ S, r ^ α r ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun r hr ↦ pow_ne_zero _ (hS r hr).ne_zero
-    rw [Finset.prod_insert hp, Nat.factorization_mul h1 h2, Finsupp.add_apply,
+    rw [Finset.prod_insert hp, Nat.factorization_mul h1 h2, add_apply,
       hp_prime.factorization_pow, Finsupp.single_apply]
     rcases Finset.mem_insert.mp hq with rfl | hqS
     · have hcop : Nat.Coprime q (∏ r ∈ S, r ^ α r) :=
         Nat.Coprime.prod_right fun r hr ↦
           ((Nat.coprime_primes hp_prime (hS r hr)).mpr (fun hqr ↦ hp (hqr ▸ hr))).pow_right _
       simp [Nat.factorization_eq_zero_of_not_dvd (hp_prime.coprime_iff_not_dvd.mp hcop)]
-    · simp [show p ≠ q from fun hpq ↦ hp (hpq ▸ hqS), ih hS hqS]
+    · simp [show q ≠ p from fun hqp ↦ hp (hqp ▸ hqS), ih hS hqS]
 
 end ArithmeticHelpers
 
@@ -289,7 +294,7 @@ theorem exists_orderOf_eq_iff_sum_primeFactors_pow_le {n m : ℕ} :
     · refine Or.inr ⟨hpos, ?_⟩
       set M := orderOf σ; set l : List ℕ := σ.cycleType.toList
       have hl_sum : l.sum ≤ n := by
-        rw [Multiset.sum_toList, Equiv.Perm.sum_cycleType]; simpa using σ.support.card_le_univ
+        rw [Multiset.sum_toList, Equiv.Perm.sum_cycleType]; simpa using σ.supportFinset.card_le_univ
       have hl_two : ∀ a ∈ l, 2 ≤ a := fun a ha ↦
         Equiv.Perm.two_le_of_mem_cycleType (Multiset.mem_toList.mp ha)
       have hl_ne_zero : ∀ a ∈ l, a ≠ 0 := fun a ha ↦ by have := hl_two a ha; omega
@@ -306,29 +311,30 @@ theorem exists_orderOf_eq_iff_sum_primeFactors_pow_le {n m : ℕ} :
         exact ⟨⟨i, hi_lt⟩, hi_eq ▸ ha_dvd⟩
       choose f hf using hex
       rw [← Finset.sum_attach M.primeFactors (fun p ↦ p ^ M.factorization p),
-        ← Finset.sum_fiberwise_of_maps_to (g := fun p : M.primeFactors ↦ f p.1 p.2)
+        ← Finset.sum_fiberwise_of_maps_to (g := fun p : M.primeFactors ↦ f p.val p.property)
           (fun _ _ ↦ Finset.mem_univ _)]
       calc ∑ i : Fin l.length,
-            ∑ p ∈ M.primeFactors.attach with f p.1 p.2 = i, (p.1 : ℕ) ^ M.factorization p.1
+            ∑ p ∈ M.primeFactors.attach with f p.val p.property =
+              i, (p.val : ℕ) ^ M.factorization p.val
           ≤ ∑ i : Fin l.length, l[i] := by
             refine Finset.sum_le_sum fun i _ ↦ ?_
-            set F := M.primeFactors.attach.filter (fun p ↦ f p.1 p.2 = i)
-            have hF_two : ∀ p ∈ F, 2 ≤ (p.1 : ℕ) ^ M.factorization p.1 := fun p _ ↦ by
-              have hp_prime := Nat.prime_of_mem_primeFactors p.2
-              have hk : 1 ≤ M.factorization p.1 :=
+            set F := M.primeFactors.attach.filter (fun p ↦ f p.val p.property = i)
+            have hF_two : ∀ p ∈ F, 2 ≤ (p.val : ℕ) ^ M.factorization p.val := fun p _ ↦ by
+              have hp_prime := Nat.prime_of_mem_primeFactors p.property
+              have hk : 1 ≤ M.factorization p.val :=
                 (hp_prime.dvd_iff_one_le_factorization (by omega)).mp
-                  (Nat.dvd_of_mem_primeFactors p.2)
-              exact le_trans hp_prime.two_le (Nat.le_self_pow (by omega) p.1)
-            have hF_dvd : (∏ p ∈ F, (p.1 : ℕ) ^ M.factorization p.1) ∣ l[i] :=
+                  (Nat.dvd_of_mem_primeFactors p.property)
+              exact le_trans hp_prime.two_le (Nat.le_self_pow (by omega) p.val)
+            have hF_dvd : (∏ p ∈ F, (p.val : ℕ) ^ M.factorization p.val) ∣ l[i] :=
               prod_dvd_of_pairwise_coprime F
-                (fun p : M.primeFactors ↦ (p.1 : ℕ) ^ M.factorization p.1) l[i]
-                (fun p hp ↦ (Finset.mem_filter.mp hp).2 ▸ hf p.1 p.2) fun p _ q _ hpq ↦
-                  ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors p.2)
-                    (Nat.prime_of_mem_primeFactors q.2)).mpr
+                (fun p : M.primeFactors ↦ (p.val : ℕ) ^ M.factorization p.val) l[i]
+                (fun p hp ↦ (Finset.mem_filter.mp hp).2 ▸ hf p.val p.property) fun p _ q _ hpq ↦
+                  ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors p.property)
+                    (Nat.prime_of_mem_primeFactors q.property)).mpr
                     (fun hval ↦ hpq (Subtype.ext hval))).pow _ _
             have hli_pos : 0 < l[i] := by have := hl_two l[i] (List.getElem_mem i.isLt); omega
             exact (sum_le_prod_of_two_le F
-              (fun p : M.primeFactors ↦ (p.1 : ℕ) ^ M.factorization p.1) hF_two).trans
+              (fun p : M.primeFactors ↦ (p.val : ℕ) ^ M.factorization p.val) hF_two).trans
               (Nat.le_of_dvd hli_pos hF_dvd)
         _ = l.sum := Fin.sum_univ_getElem l
         _ ≤ n := hl_sum
@@ -363,27 +369,29 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
     (hw : orderOf w = ∏ p ∈ T₁, p ^ α p) (hcomm : Commute w v) :
     orderOf v ∣ ∏ p ∈ T₁, p ^ α p := by
   set M := ∏ p ∈ T₁, p ^ α p
-  let S : Equiv.Perm (Fin n) → Finset ℕ := fun c ↦ T₁.filter (fun p ↦ p ^ α p ∣ c.support.card)
-  have hS_le : ∀ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p ≤ c.support.card := by
+  let S : Equiv.Perm (Fin n) → Finset ℕ :=
+    fun c ↦ T₁.filter (fun p ↦ p ^ α p ∣ c.supportFinset.card)
+  have hS_le : ∀ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p ≤ c.supportFinset.card := by
     intro c hc
     have hc_cyc : c.IsCycle := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1
-    have hc_pos : 0 < c.support.card := Nat.lt_of_lt_of_le zero_lt_two hc_cyc.two_le_card_support
+    have hc_pos : 0 < c.supportFinset.card :=
+      Nat.lt_of_lt_of_le zero_lt_two hc_cyc.two_le_card_supportFinset
     have htwo : ∀ p ∈ S c, 2 ≤ p ^ α p := fun p hp ↦ by
       have hpT := (Finset.mem_filter.mp hp).1
       exact le_trans (hT₁ p hpT).two_le (Nat.le_self_pow (by have := hα p hpT; omega) p)
-    have hdvd : (∏ p ∈ S c, p ^ α p) ∣ c.support.card :=
-      prod_dvd_of_pairwise_coprime (S c) (fun p ↦ p ^ α p) c.support.card
+    have hdvd : (∏ p ∈ S c, p ^ α p) ∣ c.supportFinset.card :=
+      prod_dvd_of_pairwise_coprime (S c) (fun p ↦ p ^ α p) c.supportFinset.card
         (fun p hp ↦ (Finset.mem_filter.mp hp).2) fun p hp q hq hpq ↦
           ((Nat.coprime_primes (hT₁ p (Finset.mem_filter.mp hp).1)
             (hT₁ q (Finset.mem_filter.mp hq).1)).mpr hpq).pow _ _
     exact (sum_le_prod_of_two_le (S c) (fun p ↦ p ^ α p) htwo).trans (Nat.le_of_dvd hc_pos hdvd)
-  have hC_sum : ∑ c ∈ w.cycleFactorsFinset, c.support.card = w.support.card := by
-    have hsupp : w.support = w.cycleFactorsFinset.biUnion Equiv.Perm.support := by
+  have hC_sum : ∑ c ∈ w.cycleFactorsFinset, c.supportFinset.card = w.supportFinset.card := by
+    have hsupp : w.supportFinset = w.cycleFactorsFinset.biUnion supportFinset := by
       ext x; rw [Finset.mem_biUnion]
-      exact Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset
+      exact mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset
     rw [hsupp, Finset.card_biUnion fun c₁ hc₁ c₂ hc₂ hne ↦
-      (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint (f := w) hc₁ hc₂ hne).disjoint_support]
-  have hw_card_le : w.support.card ≤ n := by simpa using w.support.card_le_univ
+      (Equiv.Perm.cycleFactorsFinset_pairwise_disjoint (f := w) hc₁ hc₂ hne).disjoint_supportFinset]
+  have hw_card_le : w.supportFinset.card ≤ n := by simpa using w.supportFinset.card_le_univ
   have hex_c : ∀ p ∈ T₁, ∃ c ∈ w.cycleFactorsFinset, p ∈ S c := by
     intro p hp
     have hdvd_lcm : p ^ α p ∣ w.cycleType.toList.foldr Nat.lcm 1 := by
@@ -396,7 +404,8 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
     have ha_ct : a ∈ w.cycleType := Multiset.mem_toList.mp ha_list
     rw [Equiv.Perm.cycleType_def] at ha_ct
     obtain ⟨c, hcC, hc_card⟩ := Multiset.mem_map.mp ha_ct
-    exact ⟨c, hcC, Finset.mem_filter.mpr ⟨hp, (show c.support.card = a from hc_card) ▸ ha_dvd⟩⟩
+    exact ⟨c, hcC, Finset.mem_filter.mpr ⟨hp, (show c.supportFinset.card =
+      a from hc_card) ▸ ha_dvd⟩⟩
   let mult : ℕ → ℕ := fun p ↦ (w.cycleFactorsFinset.filter (fun c ↦ p ∈ S c)).card
   have hswap : ∑ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p = ∑ p ∈ T₁, mult p * p ^ α p := by
     have h1 : ∀ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p =
@@ -413,20 +422,20 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
     rw [hswap]; exact Finset.sum_le_sum fun p hp ↦ Nat.le_mul_of_pos_left _ (hmult_pos p hp)
   have hswap_le_n : ∑ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p ≤ n :=
     (Finset.sum_le_sum hS_le).trans (hC_sum ▸ hw_card_le)
-  have hw_supp_ge : n - 1 ≤ w.support.card := by
-    have : ∑ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p ≤ w.support.card :=
+  have hw_supp_ge : n - 1 ≤ w.supportFinset.card := by
+    have : ∑ c ∈ w.cycleFactorsFinset, ∑ p ∈ S c, p ^ α p ≤ w.supportFinset.card :=
       hC_sum ▸ Finset.sum_le_sum hS_le
     omega
   have hS_nonempty : ∀ c ∈ w.cycleFactorsFinset, (S c).Nonempty := by
-    intro c hc; rw [Finset.nonempty_iff_ne_empty]; intro hS0
-    have h2 : 2 ≤ c.support.card :=
-      (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1.two_le_card_support
+    intro c hc; rw [← Finset.ne_empty_iff_nonempty]; intro hS0
+    have h2 : 2 ≤ c.supportFinset.card :=
+      (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1.two_le_card_supportFinset
     have h_exc : (∑ c' ∈ w.cycleFactorsFinset, ∑ p ∈ S c', p ^ α p) + 2 ≤
-        ∑ c' ∈ w.cycleFactorsFinset, c'.support.card := by
+        ∑ c' ∈ w.cycleFactorsFinset, c'.supportFinset.card := by
       have hsplit1 := Finset.add_sum_erase w.cycleFactorsFinset (fun c' ↦ ∑ p ∈ S c', p ^ α p) hc
-      have hsplit2 := Finset.add_sum_erase w.cycleFactorsFinset (fun c' ↦ c'.support.card) hc
+      have hsplit2 := Finset.add_sum_erase w.cycleFactorsFinset (fun c' ↦ c'.supportFinset.card) hc
       have herase_le : ∑ c' ∈ w.cycleFactorsFinset.erase c, ∑ p ∈ S c', p ^ α p ≤
-          ∑ c' ∈ w.cycleFactorsFinset.erase c, c'.support.card :=
+          ∑ c' ∈ w.cycleFactorsFinset.erase c, c'.supportFinset.card :=
         Finset.sum_le_sum fun c' hc' ↦ hS_le c' (Finset.mem_of_mem_erase hc')
       rw [← hsplit1, ← hsplit2, hS0]; simp only [Finset.sum_empty]; omega
     omega
@@ -444,7 +453,7 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
       omega
     omega
   have hcard_inj : ∀ c₁ ∈ w.cycleFactorsFinset, ∀ c₂ ∈ w.cycleFactorsFinset,
-      c₁.support.card = c₂.support.card → c₁ = c₂ := by
+      c₁.supportFinset.card = c₂.supportFinset.card → c₁ = c₂ := by
     intro c₁ hc₁ c₂ hc₂ hcard
     obtain ⟨p, hp1⟩ := hS_nonempty c₁ hc₁
     obtain ⟨hpT, hp_dvd1⟩ := Finset.mem_filter.mp hp1
@@ -456,20 +465,20 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
     have hconj_w : v * w * v⁻¹ = w := mul_inv_eq_iff_eq_mul.mpr hcomm.symm.eq
     have hconj_mem : v * c * v⁻¹ ∈ w.cycleFactorsFinset := by
       simpa [hconj_w] using (Equiv.Perm.mem_cycleFactorsFinset_conj w v c).mpr hc
-    have hconj_card : (v * c * v⁻¹).support.card = c.support.card := by
-      rw [Equiv.Perm.support_conj, Finset.card_map]
+    have hconj_card : (v * c * v⁻¹).supportFinset.card = c.supportFinset.card := by
+      rw [supportFinset_conj, Finset.card_map]
     exact (mul_inv_eq_iff_eq_mul.mp (hcard_inj _ hconj_mem c hc hconj_card)).symm
   rw [orderOf_dvd_iff_pow_eq_one]
   ext x : 1; simp only [Equiv.Perm.coe_one, id_eq]
-  by_cases hx : x ∈ w.support
-  · obtain ⟨c, hcC, hxc⟩ := Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset.mp hx
+  by_cases hx : x ∈ w.supportFinset
+  · obtain ⟨c, hcC, hxc⟩ := mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset.mp hx
     have hc_cyc : c.IsCycle := (Equiv.Perm.mem_cycleFactorsFinset_iff.mp hcC).1
     have hcv : ∀ y : Fin n, c (v y) = v (c y) := fun y ↦ DFunLike.congr_fun (hcomm_c c hcC).eq y
-    have hvc_mem : v x ∈ c.support := by
-      rw [Equiv.Perm.mem_support] at hxc ⊢
+    have hvc_mem : v x ∈ c.supportFinset := by
+      rw [mem_supportFinset_iff] at hxc ⊢
       exact fun hfix ↦ hxc (v.injective (by rw [← hcv x]; exact hfix))
-    obtain ⟨k, _, hk⟩ := (hc_cyc.sameCycle (Equiv.Perm.mem_support.mp hxc)
-      (Equiv.Perm.mem_support.mp hvc_mem)).exists_pow_eq_of_mem_support hxc
+    obtain ⟨k, _, hk⟩ := (hc_cyc.sameCycle (mem_supportFinset_iff.mp hxc)
+      (mem_supportFinset_iff.mp hvc_mem)).exists_pow_eq_of_mem_supportFinset hxc
     have hv_pow : ∀ t : ℕ, (v ^ t) x = (c ^ (k * t)) x := by
       intro t; induction t with
       | zero => simp
@@ -480,23 +489,23 @@ theorem orderOf_dvd_of_commute_of_sub_one_le_sum_prime_pow {n : ℕ}
           ← pow_add, Nat.mul_succ, Nat.add_comm]
     rw [hv_pow M]
     have hc_dvd : orderOf c ∣ M := by
-      have hc_ord : orderOf c = c.support.card := by
+      have hc_ord : orderOf c = c.supportFinset.card := by
         rw [← Equiv.Perm.lcm_cycleType, hc_cyc.cycleType]; simp
       rw [hc_ord, ← hw, ← Equiv.Perm.lcm_cycleType]
       exact Multiset.dvd_lcm (Equiv.Perm.cycleType_def w ▸ Multiset.mem_map.mpr ⟨c, hcC, rfl⟩)
     rw [Nat.mul_comm, pow_mul, orderOf_dvd_iff_pow_eq_one.mp hc_dvd, one_pow,
       Equiv.Perm.coe_one, id_eq]
-  · have hvx : v x ∉ w.support := by
+  · have hvx : v x ∉ w.supportFinset := by
       intro hvx_mem
       obtain ⟨c, hcC, hvc⟩ :=
-        Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset.mp hvx_mem
+        mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset.mp hvx_mem
       have hcv : ∀ y : Fin n, c (v y) = v (c y) := fun y ↦ DFunLike.congr_fun (hcomm_c c hcC).eq y
       apply hx
-      refine Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset.mpr ⟨c, hcC, ?_⟩
-      rw [Equiv.Perm.mem_support] at hvc ⊢
+      refine mem_supportFinset_iff_mem_supportFinset_of_mem_cycleFactorsFinset.mpr ⟨c, hcC, ?_⟩
+      rw [mem_supportFinset_iff] at hvc ⊢
       exact fun hcx ↦ hvc (by rw [hcv x, hcx])
-    have hcompl_le : w.supportᶜ.card ≤ 1 := by
-      have htot := w.support.card_add_card_compl; simp only [Fintype.card_fin] at htot; omega
+    have hcompl_le : w.supportFinsetᶜ.card ≤ 1 := by
+      have htot := w.supportFinset.card_add_card_compl; simp only [Fintype.card_fin] at htot; omega
     have hvx_eq : v x = x :=
       Finset.card_le_one.mp hcompl_le (v x) (Finset.mem_compl.mpr hvx) x (Finset.mem_compl.mpr hx)
     have hv_fix : ∀ t : ℕ, (v ^ t) x = x := fun t ↦ by

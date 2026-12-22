@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Analysis.Contour.Residue.Cycle
@@ -37,6 +38,11 @@ bounds for `logDeriv riemannZeta`, and the conditional `RiemannHypothesis` verti
 - `RiemannZeta.exists_norm_logDeriv_riemannZeta_le_of_re_ge_three_fourths_of_rh`: conditional
   vertical bound `‖logDeriv riemannZeta z‖ ≤ C log (|Im z| + 2)` for `Re z ≥ 3 / 4` under
   `RiemannHypothesis`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,11 +219,6 @@ theorem norm_smoothedPerronKernel_sub_max_log_le {u c H : ℝ}
     set S0 : Finset ℂ := {0}
     have hF_diff : DifferentiableOn ℂ (smoothedFn u) (U \ (S0 : Set ℂ)) :=
       (differentiableOn_smoothedFn hu).mono fun w hw ↦ by simpa [S0] using hw.2
-    have hF_mero : ∀ p ∈ S0, p ∈ U → MeromorphicAt (smoothedFn u) p := fun p hp _ ↦ by
-      rw [Finset.mem_singleton] at hp; subst hp
-      exact ((differentiable_id.const_cpow
-        (Or.inl (Complex.ofReal_ne_zero.mpr hu.ne'))).analyticAt 0).meromorphicAt.div
-        (analyticAt_id.pow 2).meromorphicAt
     have hfront_off : ∀ w ∈ frontier (Complex.Rectangle z_bl w_tr), w ∉ (S0 : Set ℂ) := by
       intro w hw h0; rw [Finset.coe_singleton, Set.mem_singleton_iff] at h0; subst h0
       rw [Complex.frontier_rectangle, show z_bl.re = -R by simp [z_bl],
@@ -228,8 +229,8 @@ theorem norm_smoothedPerronKernel_sub_max_log_le {u c H : ℝ}
         Set.mem_Icc, zero_re, zero_im] at hw
       rcases hw with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
     have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-      (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff hF_mero
-      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+      (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff
+      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
       (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
       (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -255,7 +256,7 @@ theorem norm_smoothedPerronKernel_sub_max_log_le {u c H : ℝ}
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hw), hfront_off w hw⟩)
     rw [show z_bl.re = -R by simp [z_bl], show w_tr.re = c by simp [w_tr],
       show z_bl.im = -H by simp [z_bl], show w_tr.im = H by simp [w_tr]] at hrect
-    rw [hrect, Finset.sum_singleton, hw0, one_mul, hres0] at hres
+    rw [hrect, Finset.sum_singleton, hw0, one_smul, hres0] at hres
     set I_bot := ∫ σ in (-R)..c, smoothedFn u ((σ : ℂ) + (-H : ℝ) * I)
     set I_top := ∫ σ in (-R)..c, smoothedFn u ((σ : ℂ) + (H : ℂ) * I)
     set I_right := ∫ y in (-H)..H, smoothedFn u ((c : ℂ) + (y : ℂ) * I)
@@ -531,8 +532,8 @@ private lemma norm_tan_add_mul_I_le_two {a b : ℝ} (hb : Real.pi / 2 ≤ |b|) :
     have he2 : (2.7 : ℝ) ^ 2 < Real.exp 1 ^ 2 := by nlinarith
     have he3 : (16 : ℝ) < Real.exp 1 ^ 3 := by nlinarith
     have h3 : (4 : ℝ) ^ 2 < Real.exp (3 / 2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num
-      rwa [show Real.exp 3 = Real.exp 1 ^ 3 by rw [← Real.exp_nat_mul]; norm_num]
+      rw [← Real.exp_natCast_mul]; norm_num
+      rwa [show Real.exp 3 = Real.exp 1 ^ 3 by rw [← Real.exp_natCast_mul]; norm_num]
     have hexp_pos : 0 < Real.exp (3 / 2 : ℝ) := Real.exp_pos _
     have hexp_gt : 4 < Real.exp (Real.pi / 2) :=
       (by nlinarith : (4 : ℝ) < Real.exp (3 / 2 : ℝ)).trans_le

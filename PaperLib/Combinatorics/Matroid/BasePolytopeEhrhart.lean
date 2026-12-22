@@ -53,6 +53,11 @@ loops, coloops, and direct-sum separators.
   `Matroid.isEhrhartPositive_unifOn_one`, `Matroid.isEhrhartPositive_unifOn_sub_one`,
   `Matroid.exists_isEhrhartPositive`: boundary-rank and uniform base cases and `[Nontrivial]`
   positive witness.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -366,22 +371,22 @@ private lemma finrank_groundHyperplane [Fintype α] (E : Set α) :
       zero_mem' := fun _ _ ↦ rfl
       smul_mem' := fun _ _ hx i hi ↦ by simp [hx i hi] }
   let eV : V ≃ₗ[ℝ] (E → ℝ) :=
-    { toFun := fun v x ↦ v.1 x.1
+    { toFun := fun v x ↦ v.val x.val
       invFun := fun f ↦ ⟨fun i ↦ if h : i ∈ E then f ⟨i, h⟩ else 0, fun i hi ↦ by simp [hi]⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      left_inv := fun v ↦ by ext i; by_cases hi : i ∈ E <;> simp [hi, v.2 i]
+      left_inv := fun v ↦ by ext i; by_cases hi : i ∈ E <;> simp [hi, v.property i]
       right_inv := fun f ↦ by ext ⟨i, hi⟩; simp [hi] }
   have hfinV : Module.finrank ℝ V = E.ncard := by
     rw [eV.finrank_eq, Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card,
       Nat.card_coe_set_eq]
   let φ : Module.Dual ℝ V :=
-    { toFun := fun v ↦ ∑ i : α, v.1 i
+    { toFun := fun v ↦ ∑ i : α, v.val i
       map_add' := fun _ _ ↦ Finset.sum_add_distrib
       map_smul' := fun _ _ ↦ by simp [← Finset.mul_sum] }
   let eW : groundHyperplane E ≃ₗ[ℝ] LinearMap.ker φ :=
-    { toFun := fun v ↦ ⟨⟨v.1, v.2.1⟩, v.2.2⟩
-      invFun := fun v ↦ ⟨v.1.1, v.1.2, v.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val, v.property.1⟩, v.property.2⟩
+      invFun := fun v ↦ ⟨v.val.val, v.val.property, v.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -389,7 +394,7 @@ private lemma finrank_groundHyperplane [Fintype α] (E : Set α) :
   rw [eW.finrank_eq]
   rcases E.eq_empty_or_nonempty with rfl | ⟨e₀, he₀⟩
   · have : Subsingleton (LinearMap.ker φ) := ⟨fun u v ↦ Subtype.ext <| Subtype.ext <|
-      funext fun i ↦ by rw [u.1.2 i (by simp), v.1.2 i (by simp)]⟩
+      funext fun i ↦ by rw [u.val.property i (by simp), v.val.property i (by simp)]⟩
     simp [Module.finrank_zero_of_subsingleton]
   · have hφne : φ ≠ 0 := fun h0 ↦ by
       let v₀ : V :=
@@ -792,7 +797,7 @@ theorem IsEhrhartPositive.hasEhrhartRationalSeries (h : M.IsEhrhartPositive) :
 /-! ### 5. Structural Invariance under Isomorphisms, Loops, Coloops, and Separators -/
 
 private def isoLinear (e : M.Iso N) [DecidablePred (· ∈ N.E)] : (α → ℝ) →ₗ[ℝ] (β → ℝ) where
-  toFun x j := if hj : j ∈ N.E then x (e.toEquiv.symm ⟨j, hj⟩).1 else 0
+  toFun x j := if hj : j ∈ N.E then x (e.toEquiv.symm ⟨j, hj⟩).val else 0
   map_add' _ _ := by ext j; by_cases hj : j ∈ N.E <;> simp [hj]
   map_smul' _ _ := by ext j; by_cases hj : j ∈ N.E <;> simp [hj]
 
@@ -805,7 +810,7 @@ private lemma isoLinear_mem (e : M.Iso N) [DecidablePred (· ∈ N.E)] {x : α �
   refine subset_convexHull ℝ _ ⟨e.image B, (e.isBase_image_iff hB.subset_ground).mpr hB, ?_⟩
   ext j; by_cases hj : j ∈ N.E
   · simp only [isoLinear, LinearMap.coe_mk, AddHom.coe_mk, hj, ↓reduceDIte]
-    have hiff : (e.toEquiv.symm ⟨j, hj⟩).1 ∈ B ↔ j ∈ e.image B :=
+    have hiff : (e.toEquiv.symm ⟨j, hj⟩).val ∈ B ↔ j ∈ e.image B :=
       ⟨fun h ↦ ⟨⟨j, hj⟩, ⟨_, h, Equiv.apply_symm_apply _ _⟩, rfl⟩,
         fun ⟨a, ⟨b, hbB, hab⟩, haj⟩ ↦ by
           have ha : a = ⟨j, hj⟩ := Subtype.ext haj
@@ -828,26 +833,28 @@ theorem Iso.ehrhartCount_eq (e : M.Iso N) (t : ℕ) :
   classical
   rw [ehrhartCount_def, ehrhartCount_def]
   let fwd : (α → ℤ) → (β → ℤ) := fun z j ↦
-    if hj : j ∈ N.E then z (e.toEquiv.symm ⟨j, hj⟩).1 else 0
+    if hj : j ∈ N.E then z (e.toEquiv.symm ⟨j, hj⟩).val else 0
   let bwd : (β → ℤ) → (α → ℤ) := fun w i ↦
-    if hi : i ∈ M.E then w (e.toEquiv ⟨i, hi⟩).1 else 0
+    if hi : i ∈ M.E then w (e.toEquiv ⟨i, hi⟩).val else 0
   refine Set.ncard_congr (fun z _ ↦ fwd z) ?_ ?_ ?_
   · rintro z ⟨x, hx, hzx⟩
     refine ⟨isoLinear e x, isoLinear_mem e hx, fun j ↦ ?_⟩
     by_cases hj : j ∈ N.E <;> simp [fwd, isoLinear, hj, hzx]
   · intro z₁ z₂ hz₁ hz₂ hEq
     ext i; by_cases hi : i ∈ M.E
-    · have h := congr_fun hEq (e.toEquiv ⟨i, hi⟩).1
-      simp only [fwd, (e.toEquiv ⟨i, hi⟩).2, ↓reduceDIte] at h
-      rwa [show e.toEquiv.symm ⟨(e.toEquiv ⟨i, hi⟩).1, (e.toEquiv ⟨i, hi⟩).2⟩ = ⟨i, hi⟩ from
+    · have h := congr_fun hEq (e.toEquiv ⟨i, hi⟩).val
+      simp only [fwd, (e.toEquiv ⟨i, hi⟩).property, ↓reduceDIte] at h
+      rwa [show e.toEquiv.symm ⟨(e.toEquiv ⟨i, hi⟩).val, (e.toEquiv ⟨i, hi⟩).property⟩ =
+          ⟨i, hi⟩ from
         e.toEquiv.symm_apply_apply ⟨i, hi⟩] at h
     · rw [ehrhart_mem_eq_zero_of_notMem hz₁ hi, ehrhart_mem_eq_zero_of_notMem hz₂ hi]
   · rintro w ⟨y, hy, hwy⟩
     refine ⟨bwd w, ⟨isoLinear e.symm y, isoLinear_mem e.symm hy, fun i ↦ ?_⟩, ?_⟩
     · by_cases hi : i ∈ M.E <;> simp [bwd, isoLinear, hi, hwy]
     · ext j; by_cases hj : j ∈ N.E
-      · simp only [fwd, bwd, hj, ↓reduceDIte, (e.toEquiv.symm ⟨j, hj⟩).2]
-        rw [show e.toEquiv ⟨(e.toEquiv.symm ⟨j, hj⟩).1, (e.toEquiv.symm ⟨j, hj⟩).2⟩ = ⟨j, hj⟩ from
+      · simp only [fwd, bwd, hj, ↓reduceDIte, (e.toEquiv.symm ⟨j, hj⟩).property]
+        rw [show e.toEquiv ⟨(e.toEquiv.symm ⟨j, hj⟩).val, (e.toEquiv.symm ⟨j, hj⟩).property⟩ =
+            ⟨j, hj⟩ from
           e.toEquiv.apply_symm_apply ⟨j, hj⟩]
       · simp [fwd, hj, (ehrhart_mem_eq_zero_of_notMem ⟨y, hy, hwy⟩ hj).symm]
 
@@ -861,8 +868,9 @@ theorem Iso.basePolytopeDim_eq [Finite α] (e : M.Iso N) :
       ⟨isoLinear e.symm y, isoLinear_mem e.symm hy, ?_⟩⟩
     ext j; by_cases hj : j ∈ N.E
     · simp only [isoLinear, LinearMap.coe_mk, AddHom.coe_mk, hj, ↓reduceDIte,
-        (e.toEquiv.symm ⟨j, hj⟩).2, Iso.symm_toEquiv, Equiv.symm_symm]
-      rw [show e.toEquiv ⟨(e.toEquiv.symm ⟨j, hj⟩).1, (e.toEquiv.symm ⟨j, hj⟩).2⟩ = ⟨j, hj⟩ from
+        (e.toEquiv.symm ⟨j, hj⟩).property, Iso.symm_toEquiv, Equiv.symm_symm]
+      rw [show e.toEquiv ⟨(e.toEquiv.symm ⟨j, hj⟩).val, (e.toEquiv.symm ⟨j, hj⟩).property⟩ =
+          ⟨j, hj⟩ from
         e.toEquiv.apply_symm_apply ⟨j, hj⟩]
     · simp [isoLinear, hj, (mem_basePolytope_eq_zero_of_notMem hy hj).symm]
   have hmap : (vectorSpan ℝ M.basePolytope).map (isoLinear e) = vectorSpan ℝ N.basePolytope := by
@@ -870,10 +878,11 @@ theorem Iso.basePolytopeDim_eq [Finite α] (e : M.Iso N) :
     simpa using AffineMap.map_vectorSpan (f := (isoLinear e).toAffineMap) (s := M.basePolytope)
   have hinj : Set.InjOn (isoLinear e) (vectorSpan ℝ M.basePolytope) := fun u hu v hv hEq ↦ by
     ext i; by_cases hi : i ∈ M.E
-    · have h := congr_fun hEq (e.toEquiv ⟨i, hi⟩).1
-      simp only [isoLinear, LinearMap.coe_mk, AddHom.coe_mk, (e.toEquiv ⟨i, hi⟩).2,
+    · have h := congr_fun hEq (e.toEquiv ⟨i, hi⟩).val
+      simp only [isoLinear, LinearMap.coe_mk, AddHom.coe_mk, (e.toEquiv ⟨i, hi⟩).property,
         ↓reduceDIte] at h
-      rwa [show e.toEquiv.symm ⟨(e.toEquiv ⟨i, hi⟩).1, (e.toEquiv ⟨i, hi⟩).2⟩ = ⟨i, hi⟩ from
+      rwa [show e.toEquiv.symm ⟨(e.toEquiv ⟨i, hi⟩).val, (e.toEquiv ⟨i, hi⟩).property⟩ =
+          ⟨i, hi⟩ from
         e.toEquiv.symm_apply_apply ⟨i, hi⟩] at h
     · rw [(vectorSpan_basePolytope_le_groundHyperplane M hu).1 i hi,
         (vectorSpan_basePolytope_le_groundHyperplane M hv).1 i hi]
@@ -882,7 +891,7 @@ theorem Iso.basePolytopeDim_eq [Finite α] (e : M.Iso N) :
       LinearMap.range ((isoLinear e).domRestrict (vectorSpan ℝ M.basePolytope)) by
         ext y; simp [Submodule.mem_map]]
   exact (LinearEquiv.ofInjective ((isoLinear e).domRestrict (vectorSpan ℝ M.basePolytope))
-    fun u v h ↦ Subtype.ext (hinj u.2 v.2 h)).finrank_eq
+    fun u v h ↦ Subtype.ext (hinj u.property v.property h)).finrank_eq
 
 /-- Isomorphic matroids are simultaneously Ehrhart positive. -/
 theorem Iso.isEhrhartPositive_iff [Finite α] (e : M.Iso N) :
@@ -1159,39 +1168,40 @@ private lemma ehrhartCount_unifOn_one [Finite α] {E : Set α} (hE : E.Nonempty)
       rw [hne, ncard_empty, min_eq_left (Nat.zero_le 1), Nat.cast_zero, mul_zero]
       exact (Finset.sum_eq_zero fun i hiT ↦ hout i fun hiE ↦ notMem_empty i (hne ▸ ⟨hiT, hiE⟩)).le]
   have hsum_restrict : ∀ f : α → ℤ, (∀ i ∉ E, f i = 0) →
-      ∑ i : α, f i = ∑ x : E, f x.1 := fun f hf ↦ by
+      ∑ i : α, f i = ∑ x : E, f x.val := fun f hf ↦ by
     rw [← Finset.sum_subtype (Finset.univ.filter (· ∈ E)) (fun _ ↦ by simp) f]
     exact (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦
       hf i (by simpa using hi)).symm
   let eE : Sym E t ≃ S :=
-    { toFun := fun s ↦ ⟨fun i ↦ if hi : i ∈ E then (Multiset.count ⟨i, hi⟩ s.1 : ℤ) else 0,
+    { toFun := fun s ↦ ⟨fun i ↦ if hi : i ∈ E then (Multiset.count ⟨i, hi⟩ s.val : ℤ) else 0,
         fun i ↦ by by_cases hi : i ∈ E <;> simp [hi], fun i hi ↦ by simp [hi], by
           rw [hsum_restrict _ fun i hi ↦ by simp [hi]]
-          have h1 : ∑ x : E, (if hi : x.1 ∈ E then (Multiset.count ⟨x.1, hi⟩ s.1 : ℤ) else 0) =
-              ∑ x : E, (Multiset.count x s.1 : ℤ) :=
-            Finset.sum_congr rfl fun x _ ↦ by simp [x.2]
+          have h1 : ∑ x : E, (if hi : x.val ∈ E then
+              (Multiset.count ⟨x.val, hi⟩ s.val : ℤ) else 0) =
+              ∑ x : E, (Multiset.count x s.val : ℤ) :=
+            Finset.sum_congr rfl fun x _ ↦ by simp [x.property]
           rw [h1, ← Nat.cast_sum,
-            show ∑ x : E, Multiset.count x s.1 = Multiset.card s.1 by
-              rw [← Multiset.toFinset_sum_count_eq s.1]
+            show ∑ x : E, Multiset.count x s.val = Multiset.card s.val by
+              rw [← Multiset.toFinset_sum_count_eq s.val]
               exact (Finset.sum_subset (Finset.subset_univ _) fun x _ hx ↦
-                Multiset.count_eq_zero.mpr (by simpa using hx)).symm, s.2]⟩
-      invFun := fun z ↦ ⟨Finset.univ.sum fun x : E ↦ Multiset.replicate (z.1 x.1).toNat x, by
+                Multiset.count_eq_zero.mpr (by simpa using hx)).symm, s.property]⟩
+      invFun := fun z ↦ ⟨Finset.univ.sum fun x : E ↦ Multiset.replicate (z.val x.val).toNat x, by
         rw [Multiset.card_sum]; simp only [Multiset.card_replicate]
-        exact_mod_cast (show ((∑ x : E, (z.1 x.1).toNat : ℕ) : ℤ) = (t : ℤ) by
-          rw [Nat.cast_sum, Finset.sum_congr rfl fun x _ ↦ Int.toNat_of_nonneg (z.2.1 x.1),
-            ← hsum_restrict z.1 z.2.2.1, z.2.2.2])⟩
+        exact_mod_cast (show ((∑ x : E, (z.val x.val).toNat : ℕ) : ℤ) = (t : ℤ) by
+          rw [Nat.cast_sum, Finset.sum_congr rfl fun x _ ↦ Int.toNat_of_nonneg (z.property.1 x.val),
+            ← hsum_restrict z.val z.property.2.1, z.property.2.2])⟩
       left_inv := fun s ↦ Subtype.ext <| by
         ext x; simp only [Multiset.count_sum', Multiset.count_replicate]
         rw [Finset.sum_eq_single x (fun _ _ hyx ↦ by simp [hyx])
           (fun hx ↦ absurd (Finset.mem_univ x) hx)]
-        simp [x.2]
+        simp [x.property]
       right_inv := fun z ↦ Subtype.ext <| funext fun i ↦ by
         by_cases hi : i ∈ E
         · simp only [hi, ↓reduceDIte, Multiset.count_sum', Multiset.count_replicate]
           rw [Finset.sum_eq_single (⟨i, hi⟩ : E) (fun _ _ hy ↦ by simp [hy])
             (fun h ↦ absurd (Finset.mem_univ _) h)]
-          simp [Int.toNat_of_nonneg (z.2.1 i)]
-        · simp [hi, (z.2.2.1 i hi).symm] }
+          simp [Int.toNat_of_nonneg (z.property.1 i)]
+        · simp [hi, (z.property.2.1 i hi).symm] }
   rw [← Nat.card_coe_set_eq, Nat.card_congr eE.symm, Nat.card_eq_fintype_card,
     Sym.card_sym_eq_choose, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, add_comm E.ncard t,
     show t + E.ncard - 1 = t + (E.ncard - 1) by omega, Nat.choose_symm_add]

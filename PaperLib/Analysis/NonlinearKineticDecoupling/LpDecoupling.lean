@@ -44,10 +44,10 @@ measure-scaling invariance, Bourgain–Guth broad–narrow decomposition, and fl
 
 ## Source correspondence
 
-* `\label{sec:nkd-lp-decoupling}`: `MeasureTheory.finsetLpMixedNorm`,
+* `MeasureTheory.finsetLpMixedNorm`,
   `MeasureTheory.HasLpDecoupling`, `MeasureTheory.decouplingConst`,
   `MeasureTheory.HasLpDecoupling.biUnion`, `MeasureTheory.eLpNorm_sum_le_of_offDiag_bilinear_bound`
-* `\label{def:nkd-mixed-norm-decoupling}`: `MeasureTheory.finsetLpMixedNorm`,
+* `MeasureTheory.finsetLpMixedNorm`,
   `MeasureTheory.finsetLpMixedNorm_def`, `MeasureTheory.finsetLpMixedNorm_zero_left`,
   `MeasureTheory.finsetLpMixedNorm_top_left`, `MeasureTheory.finsetLpMixedNorm_empty`,
   `MeasureTheory.finsetLpMixedNorm_of_ne_zero_of_ne_top`, `MeasureTheory.HasLpDecoupling`,
@@ -57,34 +57,34 @@ measure-scaling invariance, Bourgain–Guth broad–narrow decomposition, and fl
   `MeasureTheory.decouplingConst_def`, `MeasureTheory.hasLpDecoupling_decouplingConst`,
   `MeasureTheory.decouplingConst_le_iff`, `MeasureTheory.decouplingConst_empty`,
   `MeasureTheory.decouplingConst_singleton_le_one`
-* `\label{prop:nkd-trivial-orthogonality-bounds}`:
+*
   `MeasureTheory.eLpNorm_sum_le_finsetLpMixedNorm_one`,
   `MeasureTheory.eLpNorm_sum_le_card_rpow_mul_finsetLpMixedNorm`,
   `MeasureTheory.eLpNorm_sum_le_card_mul_finsetLpMixedNorm_top`,
   `MeasureTheory.decouplingConst_le_card_rpow`,
   `MeasureTheory.eLpNorm_sum_eq_finsetLpMixedNorm_two_of_inner_eq_zero`,
   `MeasureTheory.eLpNorm_sum_eq_finsetLpMixedNorm_of_ae_disjoint`
-* `\label{prop:nkd-exponent-minkowski}`: `MeasureTheory.finsetLpMixedNorm_anti_left`,
+* `MeasureTheory.finsetLpMixedNorm_anti_left`,
   `MeasureTheory.finsetLpMixedNorm_le_card_rpow_mul`, `MeasureTheory.decouplingConst_mono_left`,
   `MeasureTheory.HasLpDecoupling.of_exponent_le`,
   `MeasureTheory.HasLpDecoupling.card_rpow_mul_of_exponent_le`,
   `MeasureTheory.decouplingConst_le_card_rpow_mul_decouplingConst`,
   `MeasureTheory.lintegral_rpow_sum_rpow_le_finsetLpMixedNorm`,
   `MeasureTheory.eLpNorm_rpow_sum_sq_le_finsetLpMixedNorm_two`
-* `\label{thm:nkd-multiscale-multiplicativity}`: `MeasureTheory.HasLpDecoupling.biUnion`,
+* `MeasureTheory.HasLpDecoupling.biUnion`,
   `MeasureTheory.decouplingConst_biUnion_le`
-* `\label{prop:nkd-measure-scaling-invariance}`:
+*
   `MeasureTheory.eLpNorm_comp_measurableEquiv_of_map_eq_smul`,
   `MeasureTheory.memLp_comp_measurableEquiv_iff_of_map_eq_smul`,
   `MeasureTheory.finsetLpMixedNorm_comp_measurableEquiv_of_map_eq_smul`,
   `MeasureTheory.hasLpDecoupling_comp_measurableEquiv_iff_of_map_eq_smul`,
   `MeasureTheory.decouplingConst_comp_measurableEquiv_of_map_eq_smul`
-* `\label{thm:nkd-broad-narrow-decomposition}`:
+*
   `MeasureTheory.sum_le_sup_add_sum_offDiag_rpow_half`,
   `MeasureTheory.sum_le_sup_add_card_sub_one_mul_sup_offDiag_rpow_half`,
   `MeasureTheory.eLpNorm_sum_le_finsetLpMixedNorm_add_sum_offDiag`,
   `MeasureTheory.eLpNorm_sum_le_of_offDiag_bilinear_bound`
-* `\label{prop:nkd-flat-interference-sharpness}`: `MeasureTheory.unitIntervalIndicator`,
+* `MeasureTheory.unitIntervalIndicator`,
   `MeasureTheory.unitIntervalIndicator_def`, `MeasureTheory.unitIntervalIndicator_apply`,
   `MeasureTheory.memLp_unitIntervalIndicator`, `MeasureTheory.eLpNorm_unitIntervalIndicator`,
   `MeasureTheory.eLpNorm_sum_range_unitIntervalIndicator`, `MeasureTheory.exists_hasLpDecoupling`,
@@ -494,14 +494,14 @@ theorem lintegral_rpow_sum_rpow_le_finsetLpMixedNorm {s : Finset ι} {q p : ℝ�
   have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
   have hr : 1 ≤ p.toReal / q.toReal := (one_le_div hq_pos).2 (ENNReal.toReal_mono hp_top hqp)
-  let G : X → s → ℝ≥0∞ := fun x j ↦ ‖f j.1 x‖ₑ ^ q.toReal
+  let G : X → s → ℝ≥0∞ := fun x j ↦ ‖f j.val x‖ₑ ^ q.toReal
   have hG_meas : AEMeasurable (uncurry G) (μ.prod Measure.count) := by
     classical
     let F : s → X × s → ℝ≥0∞ := fun j z ↦ if z.2 = j then G z.1 j else 0
     rw [show uncurry G = fun z ↦ ∑ j ∈ (univ : Finset s), F j z by ext ⟨x, j⟩; simp [F]]
     refine Finset.aemeasurable_fun_sum (univ : Finset s) fun j _ ↦ ?_
     have hslice : AEMeasurable (fun z : X × s ↦ G z.1 j) (μ.prod Measure.count) :=
-      ((hf j.1 j.2).eNorm.pow_const q.toReal).comp_quasiMeasurePreserving
+      ((hf j.val j.property).eNorm.pow_const q.toReal).comp_quasiMeasurePreserving
         Measure.quasiMeasurePreserving_fst
     exact (hslice.indicator (measurable_snd (measurableSet_singleton j))).congr
       (Eventually.of_forall fun z ↦ by by_cases hz : z.2 = j <;> simp [F, Set.indicator, hz])
@@ -517,8 +517,8 @@ theorem lintegral_rpow_sum_rpow_le_finsetLpMixedNorm {s : Finset ι} {q p : ℝ�
   rw [hlhs, finsetLpMixedNorm_of_ne_zero_of_ne_top _ hq0 hq_top]
   refine ENNReal.rpow_le_rpow (hmink.trans_eq ?_) (one_div_pos.2 hq_pos).le
   rw [lintegral_count, tsum_fintype, ← Finset.sum_attach s]; refine sum_congr rfl fun j _ ↦ ?_
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top (hf j.1 j.2)]
-  simp_rw [show ∀ x, G x j ^ (p.toReal / q.toReal) = ‖f j.1 x‖ₑ ^ p.toReal from fun x ↦ by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top (hf j.val j.property)]
+  simp_rw [show ∀ x, G x j ^ (p.toReal / q.toReal) = ‖f j.val x‖ₑ ^ p.toReal from fun x ↦ by
     dsimp [G]; rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ hq_pos.ne'], one_div_div]
   rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp_pos.ne']
 
@@ -555,8 +555,9 @@ theorem HasLpDecoupling.biUnion [DecidableEq κ] {s : Finset ι} {T : ι → Fin
   intro g hg hW
   let F : ι → X → E := fun i ↦ ∑ j ∈ T i, g j
   have hF_mem : ∀ i ∈ s, MemLp (F i) p μ := fun i hi ↦
-    (eLpNorm_sum_le hp).trans_lt (ENNReal.sum_lt_top.2 fun j hj ↦
-      (hg j (mem_biUnion.2 ⟨i, hi, hj⟩)).eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+      ((eLpNorm_sum_le hp).trans_lt (ENNReal.sum_lt_top.2 fun j hj ↦
+        (hg j (mem_biUnion.2 ⟨i, hi, hj⟩)).eLpNorm_lt_top))
   have hF_V : ∀ i ∈ s, F i ∈ V i := fun i hi ↦
     hsum_mem i hi g (fun j hj ↦ hg j (mem_biUnion.2 ⟨i, hi, hj⟩))
       (fun j hj ↦ hW j (mem_biUnion.2 ⟨i, hi, hj⟩))

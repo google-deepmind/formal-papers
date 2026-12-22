@@ -29,15 +29,16 @@ public noncomputable section
 namespace TauCeti.Manifold
 
 private theorem fin_swap_val {n : ℕ} (a b x : Fin n) :
-    (Equiv.swap a b x).1 = if x.1 = a.1 then b.1 else if x.1 = b.1 then a.1 else x.1 := by
+    (Equiv.swap a b x).val = if x.val = a.val then b.val else if x.val =
+        b.val then a.val else x.val := by
   by_cases h1 : x = a
   · subst h1; simp
   · by_cases h2 : x = b
     · rw [h2, Equiv.swap_apply_right]
-      simp [show b.1 ≠ a.1 from fun e ↦ h1 (h2.trans (Fin.ext e))]
+      simp [show b.val ≠ a.val from fun e ↦ h1 (h2.trans (Fin.ext e))]
     · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
-      simp [show x.1 ≠ a.1 from fun e ↦ h1 (Fin.ext e),
-        show x.1 ≠ b.1 from fun e ↦ h2 (Fin.ext e)]
+      simp [show x.val ≠ a.val from fun e ↦ h1 (Fin.ext e),
+        show x.val ≠ b.val from fun e ↦ h2 (Fin.ext e)]
 
 section ConcreteExpressions
 
@@ -76,16 +77,16 @@ private def swap12Perm (p : ℕ) : Equiv.Perm (Fin (p + 3)) :=
 /-- Permutation for Term 1 of `rmCommExpr`: swaps `0 ↔ 3` and `1 ↔ l + 4`. -/
 private def rmTerm1Perm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + m + 4 + 1)) :=
   (Equiv.swap (0 : Fin (1 + m + 4 + 1)) ⟨3, by omega⟩).trans
-    (Equiv.swap ⟨1, by omega⟩ ⟨l.1 + 4, by omega⟩)
+    (Equiv.swap ⟨1, by omega⟩ ⟨l.val + 4, by omega⟩)
 
 /-- Permutation for Term 2 of `rmCommExpr`: swaps `1 ↔ l + 2`. -/
 private def rmTerm2Perm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + m + 2 + 1)) :=
-  Equiv.swap ⟨1, by omega⟩ ⟨l.1 + 2, by omega⟩
+  Equiv.swap ⟨1, by omega⟩ ⟨l.val + 2, by omega⟩
 
 /-- Permutation for Term 5 of `rmCommExpr`: maps `0 ↦ 1, 1 ↦ l + 2, l + 2 ↦ 0`. -/
 private def rmTerm5Perm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + m + 2 + 1)) :=
   (Equiv.swap (0 : Fin (1 + m + 2 + 1)) ⟨1, by omega⟩).trans
-    (Equiv.swap 0 ⟨l.1 + 2, by omega⟩)
+    (Equiv.swap 0 ⟨l.val + 2, by omega⟩)
 
 private def baseRicExpr (m : ℕ) : RicciStarExpr (1 + m + 2) m :=
   .cast (by omega) (.castWeight (by omega) (.base 0 m))
@@ -116,7 +117,7 @@ def commLapExpr (m : ℕ) : RicciStarExpr (1 + (m + 1)) (m + 1) :=
 /-- Permutation for Term A of `connActExpr`: swaps `0 ↔ 2` and `1 ↔ l + 3`. -/
 private def connTermAPerm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + (m + 1) + 2 + 1)) :=
   (Equiv.swap (0 : Fin (1 + (m + 1) + 2 + 1)) ⟨2, by omega⟩).trans
-    (Equiv.swap ⟨1, by omega⟩ ⟨l.1 + 3, by omega⟩)
+    (Equiv.swap ⟨1, by omega⟩ ⟨l.val + 3, by omega⟩)
 
 /-- Permutation for Term B of `connActExpr`: swaps `0 ↔ 1` then applies `connTermAPerm`. -/
 private def connTermBPerm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + (m + 1) + 2 + 1)) :=
@@ -124,7 +125,7 @@ private def connTermBPerm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + (m 
 
 /-- Permutation for Term C of `connActExpr`: maps `0 ↦ 0, 1 ↦ 2, 2 ↦ l+3, l+3 ↦ 1`. -/
 private def connTermCPerm (m : ℕ) (l : Fin (m + 2)) : Equiv.Perm (Fin (1 + (m + 1) + 2 + 1)) :=
-  (Equiv.swap ⟨2, by omega⟩ ⟨l.1 + 3, by omega⟩).trans
+  (Equiv.swap ⟨2, by omega⟩ ⟨l.val + 3, by omega⟩).trans
     (Equiv.swap ⟨1, by omega⟩ ⟨2, by omega⟩)
 
 private def baseDRicExpr (m : ℕ) : RicciStarExpr (1 + (m + 1) + 2) (m + 1) :=
@@ -174,10 +175,10 @@ private theorem rmTerm2Perm_zero (m : ℕ) (l : Fin (m + 2)) : rmTerm2Perm m l 0
   apply Fin.ext; simp only [rmTerm2Perm, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm2Perm_one (m : ℕ) (l : Fin (m + 2)) :
-    rmTerm2Perm m l ⟨1, by omega⟩ = ⟨l.1 + 2, by omega⟩ := by simp [rmTerm2Perm]
+    rmTerm2Perm m l ⟨1, by omega⟩ = ⟨l.val + 2, by omega⟩ := by simp [rmTerm2Perm]
 
 private theorem rmTerm2Perm_add2_ne (m : ℕ) (l : Fin (m + 2)) {r : ℕ} (hr : r < m + 2)
-    (hne : r ≠ l.1) : rmTerm2Perm m l ⟨r + 2, by omega⟩ = ⟨r + 2, by omega⟩ := by
+    (hne : r ≠ l.val) : rmTerm2Perm m l ⟨r + 2, by omega⟩ = ⟨r + 2, by omega⟩ := by
   apply Fin.ext; simp only [rmTerm2Perm, fin_swap_val]; grind
 
 private theorem rmTerm1Perm_zero (m : ℕ) (l : Fin (m + 2)) :
@@ -185,7 +186,7 @@ private theorem rmTerm1Perm_zero (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [rmTerm1Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm1Perm_one (m : ℕ) (l : Fin (m + 2)) :
-    rmTerm1Perm m l 1 = ⟨l.1 + 4, by omega⟩ := by
+    rmTerm1Perm m l 1 = ⟨l.val + 4, by omega⟩ := by
   apply Fin.ext
   rw [show (1 : Fin (1 + m + 4 + 1)) = ⟨1, by omega⟩ from
     Fin.ext (by simp only [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega))]
@@ -200,11 +201,11 @@ private theorem rmTerm1Perm_three (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [rmTerm1Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm1Perm_add4_self (m : ℕ) (l : Fin (m + 2)) :
-    rmTerm1Perm m l ⟨l.1 + 4, by omega⟩ = ⟨1, by omega⟩ := by
+    rmTerm1Perm m l ⟨l.val + 4, by omega⟩ = ⟨1, by omega⟩ := by
   apply Fin.ext; simp only [rmTerm1Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm1Perm_add4_ne (m : ℕ) (l : Fin (m + 2)) {r : ℕ} (hr : r < m + 2)
-    (hne : r ≠ l.1) : rmTerm1Perm m l ⟨r + 4, by omega⟩ = ⟨r + 4, by omega⟩ := by
+    (hne : r ≠ l.val) : rmTerm1Perm m l ⟨r + 4, by omega⟩ = ⟨r + 4, by omega⟩ := by
   apply Fin.ext; simp only [rmTerm1Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm5Perm_zero (m : ℕ) (l : Fin (m + 2)) :
@@ -212,19 +213,19 @@ private theorem rmTerm5Perm_zero (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [rmTerm5Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm5Perm_one (m : ℕ) (l : Fin (m + 2)) :
-    rmTerm5Perm m l 1 = ⟨l.1 + 2, by omega⟩ := by
+    rmTerm5Perm m l 1 = ⟨l.val + 2, by omega⟩ := by
   apply Fin.ext
   rw [show (1 : Fin (1 + m + 2 + 1)) = ⟨1, by omega⟩ from
     Fin.ext (by simp only [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega))]
   simp only [rmTerm5Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem rmTerm5Perm_succ2_self (m : ℕ) (l : Fin (m + 2)) :
-    rmTerm5Perm m l (⟨l.1, by omega⟩ : Fin (1 + m + 1)).succ.succ = 0 := by
+    rmTerm5Perm m l (⟨l.val, by omega⟩ : Fin (1 + m + 1)).succ.succ = 0 := by
   apply Fin.ext
   simp only [rmTerm5Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero, Fin.val_succ]; grind
 
 private theorem rmTerm5Perm_succ2_ne (m : ℕ) (l : Fin (m + 2)) (r : Fin (1 + m + 1))
-    (hne : r.1 ≠ l.1) : rmTerm5Perm m l r.succ.succ = ⟨r.1 + 2, by omega⟩ := by
+    (hne : r.val ≠ l.val) : rmTerm5Perm m l r.succ.succ = ⟨r.val + 2, by omega⟩ := by
   apply Fin.ext
   simp only [rmTerm5Perm, Equiv.trans_apply, fin_swap_val, Fin.val_zero, Fin.val_succ]; grind
 
@@ -233,7 +234,7 @@ private theorem connTermAPerm_zero (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [connTermAPerm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem connTermAPerm_one (m : ℕ) (l : Fin (m + 2)) :
-    connTermAPerm m l ⟨1, by omega⟩ = ⟨l.1 + 3, by omega⟩ := by
+    connTermAPerm m l ⟨1, by omega⟩ = ⟨l.val + 3, by omega⟩ := by
   apply Fin.ext; simp only [connTermAPerm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem connTermAPerm_two (m : ℕ) (l : Fin (m + 2)) :
@@ -241,15 +242,15 @@ private theorem connTermAPerm_two (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [connTermAPerm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem connTermAPerm_add3_self (m : ℕ) (l : Fin (m + 2)) :
-    connTermAPerm m l ⟨l.1 + 3, by omega⟩ = ⟨1, by omega⟩ := by
+    connTermAPerm m l ⟨l.val + 3, by omega⟩ = ⟨1, by omega⟩ := by
   apply Fin.ext; simp only [connTermAPerm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem connTermAPerm_add3_ne (m : ℕ) (l : Fin (m + 2)) {r : ℕ} (hr : r < m + 2)
-    (hne : r ≠ l.1) : connTermAPerm m l ⟨r + 3, by omega⟩ = ⟨r + 3, by omega⟩ := by
+    (hne : r ≠ l.val) : connTermAPerm m l ⟨r + 3, by omega⟩ = ⟨r + 3, by omega⟩ := by
   apply Fin.ext; simp only [connTermAPerm, Equiv.trans_apply, fin_swap_val, Fin.val_zero]; grind
 
 private theorem connTermBPerm_zero (m : ℕ) (l : Fin (m + 2)) :
-    connTermBPerm m l 0 = ⟨l.1 + 3, by omega⟩ := by
+    connTermBPerm m l 0 = ⟨l.val + 3, by omega⟩ := by
   simp only [connTermBPerm, Equiv.trans_apply, Equiv.swap_apply_left, connTermAPerm_one]
 
 private theorem connTermBPerm_one (m : ℕ) (l : Fin (m + 2)) :
@@ -279,15 +280,15 @@ private theorem connTermCPerm_one (m : ℕ) (l : Fin (m + 2)) :
   apply Fin.ext; simp only [connTermCPerm, Equiv.trans_apply, fin_swap_val]; grind
 
 private theorem connTermCPerm_two (m : ℕ) (l : Fin (m + 2)) :
-    connTermCPerm m l ⟨2, by omega⟩ = ⟨l.1 + 3, by omega⟩ := by
+    connTermCPerm m l ⟨2, by omega⟩ = ⟨l.val + 3, by omega⟩ := by
   apply Fin.ext; simp only [connTermCPerm, Equiv.trans_apply, fin_swap_val]; grind
 
 private theorem connTermCPerm_add3_self (m : ℕ) (l : Fin (m + 2)) :
-    connTermCPerm m l ⟨l.1 + 3, by omega⟩ = ⟨1, by omega⟩ := by
+    connTermCPerm m l ⟨l.val + 3, by omega⟩ = ⟨1, by omega⟩ := by
   apply Fin.ext; simp only [connTermCPerm, Equiv.trans_apply, fin_swap_val]; grind
 
 private theorem connTermCPerm_add3_ne (m : ℕ) (l : Fin (m + 2)) {r : ℕ} (hr : r < m + 2)
-    (hne : r ≠ l.1) : connTermCPerm m l ⟨r + 3, by omega⟩ = ⟨r + 3, by omega⟩ := by
+    (hne : r ≠ l.val) : connTermCPerm m l ⟨r + 3, by omega⟩ = ⟨r + 3, by omega⟩ := by
   apply Fin.ext; simp only [connTermCPerm, Equiv.trans_apply, fin_swap_val]; grind
 
 end ConcreteExpressions
@@ -358,8 +359,8 @@ theorem evalRicciStar_ricciReactionExpr {ι : Type*} [Fintype ι] (x : M)
     have h0 : (Equiv.swap (1 : Fin 4) 2) (Fin.castLE (by omega) (0 : Fin 2)) = 0 := by decide
     have h1' : (Equiv.swap (1 : Fin 4) 2) (Fin.castLE (by omega) (Fin.succ (0 : Fin 1))) = 2 := by
       decide
-    have h2 : (Equiv.swap (1 : Fin 4) 2) ⟨1 + 1 + (0 : Fin 2).1, by omega⟩ = 1 := by decide
-    have h3 : (Equiv.swap (1 : Fin 4) 2) ⟨1 + 1 + (Fin.succ (0 : Fin 1)).1, by omega⟩ = 3 := by
+    have h2 : (Equiv.swap (1 : Fin 4) 2) ⟨1 + 1 + (0 : Fin 2).val, by omega⟩ = 1 := by decide
+    have h3 : (Equiv.swap (1 : Fin 4) 2) ⟨1 + 1 + (Fin.succ (0 : Fin 1)).val, by omega⟩ = 3 := by
       decide
     rw [h0, h1', h2, h3]
     change ricciTensorCLM I M x (b i) a * ricciTensorCLM I M x (b i) c = _
@@ -382,8 +383,8 @@ theorem evalRicciStar_ricciReactionExpr {ι : Type*} [Fintype ι] (x : M)
     have h0 : Fin.castLE (by omega : 1 + 1 ≤ 1 + 1 + 1 + 1) (0 : Fin 2) = 0 := by decide
     have h1' : Fin.castLE (by omega : 1 + 1 ≤ 1 + 1 + 1 + 1) (Fin.succ (0 : Fin 1)) = 1 := by
       decide
-    have h2 : (⟨1 + 1 + (0 : Fin 2).1, by omega⟩ : Fin 4) = 2 := by decide
-    have h3 : (⟨1 + 1 + (Fin.succ (0 : Fin 1)).1, by omega⟩ : Fin 4) = 3 := by decide
+    have h2 : (⟨1 + 1 + (0 : Fin 2).val, by omega⟩ : Fin 4) = 2 := by decide
+    have h3 : (⟨1 + 1 + (Fin.succ (0 : Fin 1)).val, by omega⟩ : Fin 4) = 3 := by decide
     rw [h0, h1', h2, h3]
     change ricciTensorCLM I M x (b i) (b i) * ricciTensorCLM I M x a c = _
     rw [ricciTensorCLM_apply, ricciTensorCLM_apply]
@@ -472,11 +473,11 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
   have hsum_eq :
       ∑ l : Fin (m + 2), evalCov I M (1 + m + 2) (evalRicciStar I M (rmCommSlotExpr m l) x) w =
       - ∑ l : Fin (m + 2),
-          evalCov I M p (T x) (Function.update v ⟨l.1, by omega⟩
-            ((leviCivitaConnection I M).curvatureTensor x a c (v ⟨l.1, by omega⟩))) := by
+          evalCov I M p (T x) (Function.update v ⟨l.val, by omega⟩
+            ((leviCivitaConnection I M).curvatureTensor x a c (v ⟨l.val, by omega⟩))) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    let l' : Fin (p + 1) := ⟨l.1, by omega⟩
+    let l' : Fin (p + 1) := ⟨l.val, by omega⟩
     have hcurv :
         evalCov I M p (T x) (Function.update v l'
             ((leviCivitaConnection I M).curvatureTensor x a c (v l'))) =
@@ -519,7 +520,7 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
     have hbase (z : Fin (1 + m + 2 + 1) → TangentSpace I x) :
         evalCov I M (1 + m + 2) (evalRicciStar I M (baseRicExpr m) x) z =
           ricciTensorCLM I M x (z 0) (z ⟨1, by omega⟩) *
-            evalCov I M p (T x) (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) := by
+            evalCov I M p (T x) (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) := by
       simp only [baseRicExpr, evalRicciStar_cast, evalCov_covFormCast, evalRicciStar_castWeight,
         evalRicciStar_base, evalCov_prodCov]
       congr 1
@@ -529,28 +530,28 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
     have ht2_fn (z : Fin (1 + m + 2 + 1) → TangentSpace I x) :
         evalCov I M (1 + m + 2)
             (evalRicciStar I M (.perm (rmTerm2Perm m l) (baseRicExpr m)) x) z =
-          ricciTensorCLM I M x (z 0) (z ⟨l.1 + 2, by omega⟩) *
+          ricciTensorCLM I M x (z 0) (z ⟨l.val + 2, by omega⟩) *
             evalCov I M p (T x)
-              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l'
+              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l'
                 (z ⟨1, by omega⟩)) := by
       rw [evalRicciStar_perm, evalCov_permCov, hbase]
-      have hr : (fun r : Fin (p + 1) ↦ z (rmTerm2Perm m l ⟨r.1 + 2, by omega⟩)) =
-          Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (z ⟨1, by omega⟩) := by
+      have hr : (fun r : Fin (p + 1) ↦ z (rmTerm2Perm m l ⟨r.val + 2, by omega⟩)) =
+          Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (z ⟨1, by omega⟩) := by
         ext r; by_cases hrl : r = l'
         · subst hrl
-          rw [show (⟨l'.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)) = ⟨l.1 + 2, by omega⟩ from rfl]
+          rw [show (⟨l'.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)) = ⟨l.val + 2, by omega⟩ from rfl]
           simp [rmTerm2Perm]
-        · have hne : r.1 ≠ l.1 := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
+        · have hne : r.val ≠ l.val := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
           rw [rmTerm2Perm_add2_ne m l (by omega) hne, Function.update_of_ne hrl]
       simp only [Function.comp_apply, rmTerm2Perm_zero, rmTerm2Perm_one]; rw [hr]
     have ht1_fn (z : Fin (1 + m + 2 + 1) → TangentSpace I x) :
         evalCov I M (1 + m + 2)
             (evalRicciStar I M (.trace (.perm (rmTerm1Perm m l)
               (.metricProd (baseRicExpr m)))) x) z =
-          ⟪z ⟨1, by omega⟩, z ⟨l.1 + 2, by omega⟩⟫ *
+          ⟪z ⟨1, by omega⟩, z ⟨l.val + 2, by omega⟩⟫ *
             ∑ j, ricciTensorCLM I M x (z 0) (b j) *
               evalCov I M p (T x)
-                (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (b j)) := by
+                (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (b j)) := by
       rw [evalRicciStar_trace, traceCov_eq_sum I M (1 + m + 2) b, evalCov_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       let u : Fin (1 + m + 4 + 1) → TangentSpace I x := Fin.cons (b j) (Fin.cons (b j) z)
@@ -564,26 +565,26 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
       rw [hcons, evalRicciStar_perm, evalCov_permCov, evalRicciStar_metricProd,
         evalCov_metricProdCov I M (1 + m + 2), hbase]
       have hu_r (r : Fin (p + 1)) :
-          u (rmTerm1Perm m l ⟨r.1 + 4, by omega⟩) =
-            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (b j) r := by
+          u (rmTerm1Perm m l ⟨r.val + 4, by omega⟩) =
+            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (b j) r := by
         by_cases hrl : r = l'
         · subst hrl
-          rw [show (⟨l'.1 + 4, by omega⟩ : Fin (1 + m + 4 + 1)) = ⟨l.1 + 4, by omega⟩ from rfl,
+          rw [show (⟨l'.val + 4, by omega⟩ : Fin (1 + m + 4 + 1)) = ⟨l.val + 4, by omega⟩ from rfl,
             rmTerm1Perm_add4_self, Function.update_self,
             show (⟨1, by omega⟩ : Fin (1 + m + 4 + 1)) = (0 : Fin (1 + m + 3 + 1)).succ from rfl]
           simp [u]
-        · have hne : r.1 ≠ l.1 := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
+        · have hne : r.val ≠ l.val := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
           rw [rmTerm1Perm_add4_ne m l (by omega) hne, Function.update_of_ne hrl,
-            show (⟨r.1 + 4, by omega⟩ : Fin (1 + m + 4 + 1)) =
-              (⟨r.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ from Fin.ext (by simp)]
+            show (⟨r.val + 4, by omega⟩ : Fin (1 + m + 4 + 1)) =
+              (⟨r.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ from Fin.ext (by simp)]
           simp only [u, Fin.cons_succ]
       have hu_0 : u (rmTerm1Perm m l 0) = z ⟨1, by omega⟩ := by
         rw [rmTerm1Perm_zero, show (⟨3, by omega⟩ : Fin (1 + m + 4 + 1)) =
           (⟨1, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ from Fin.ext rfl]
         simp only [u, Fin.cons_succ]
-      have hu_1 : u (rmTerm1Perm m l 1) = z ⟨l.1 + 2, by omega⟩ := by
-        rw [rmTerm1Perm_one, show (⟨l.1 + 4, by omega⟩ : Fin (1 + m + 4 + 1)) =
-          (⟨l.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ from Fin.ext (by simp)]
+      have hu_1 : u (rmTerm1Perm m l 1) = z ⟨l.val + 2, by omega⟩ := by
+        rw [rmTerm1Perm_one, show (⟨l.val + 4, by omega⟩ : Fin (1 + m + 4 + 1)) =
+          (⟨l.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ from Fin.ext (by simp)]
         simp only [u, Fin.cons_succ]
       have hu_2 : u (rmTerm1Perm m l (0 : Fin (1 + m + 2 + 1)).succ.succ) = z 0 := by
         rw [show (0 : Fin (1 + m + 2 + 1)).succ.succ = ⟨2, by omega⟩ from Fin.ext rfl,
@@ -594,10 +595,11 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
         rw [show (⟨1, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ = ⟨3, by omega⟩ from Fin.ext rfl,
           rmTerm1Perm_three]; rfl
       have hu_r' : (fun r : Fin (p + 1) ↦
-            u (rmTerm1Perm m l (⟨r.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ)) =
-          Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (b j) := by
+            u (rmTerm1Perm m l (⟨r.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ)) =
+          Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (b j) := by
         ext r
-        rw [show (⟨r.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ = ⟨r.1 + 4, by omega⟩ from
+        rw [show (⟨r.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)).succ.succ =
+            ⟨r.val + 4, by omega⟩ from
           Fin.ext (by simp), hu_r r]
       simp only [Function.comp_apply, hu_0, hu_1, hu_2, hu_3]; rw [hu_r']
     have ht5_fn (z : Fin (1 + m + 2 + 1) → TangentSpace I x) :
@@ -605,25 +607,25 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
             (evalRicciStar I M (.perm (rmTerm5Perm m l)
               (.metricProd (.trace (baseRicExpr m)))) x) z =
           (leviCivitaConnection I M).scalarCurvature x *
-            ⟪z ⟨1, by omega⟩, z ⟨l.1 + 2, by omega⟩⟫ *
+            ⟪z ⟨1, by omega⟩, z ⟨l.val + 2, by omega⟩⟫ *
             evalCov I M p (T x)
-              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (z 0)) := by
+              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (z 0)) := by
       rw [evalRicciStar_perm, evalCov_permCov, evalRicciStar_metricProd,
         evalCov_metricProdCov I M (1 + m), evalRicciStar_trace, traceCov_eq_sum I M (1 + m) b,
         evalCov_sum]
       have hr (r : Fin (p + 1)) :
           z (rmTerm5Perm m l r.succ.succ) =
-            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (z 0) r := by
+            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (z 0) r := by
         by_cases hrl : r = l'
         · subst hrl; rw [rmTerm5Perm_succ2_self, Function.update_self]
-        · have hne : r.1 ≠ l.1 := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
+        · have hne : r.val ≠ l.val := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
           rw [rmTerm5Perm_succ2_ne m l r hne, Function.update_of_ne hrl]
       have htr_eq :
           ∑ j, evalCov I M (1 + m) (evalRicciStar I M (baseRicExpr m) x (b j) (b j))
               (fun i : Fin (1 + m + 1) ↦ z (rmTerm5Perm m l i.succ.succ)) =
           (leviCivitaConnection I M).scalarCurvature x *
             evalCov I M p (T x)
-              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (z 0)) := by
+              (Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (z 0)) := by
         rw [(leviCivitaConnection I M).scalarCurvature_eq_sum x b, Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         let g' : Fin (1 + m + 2 + 1) → TangentSpace I x :=
@@ -634,10 +636,11 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
                 (fun i : Fin (1 + m + 1) ↦ z (rmTerm5Perm m l i.succ.succ)) =
             evalCov I M (1 + m + 2) (evalRicciStar I M (baseRicExpr m) x) g' := by simp [g']
         rw [hc, hbase]
-        have hr' : (fun r : Fin (p + 1) ↦ g' ⟨r.1 + 2, by omega⟩) =
-            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.1 + 2, by omega⟩) l' (z 0) := by
+        have hr' : (fun r : Fin (p + 1) ↦ g' ⟨r.val + 2, by omega⟩) =
+            Function.update (fun r : Fin (p + 1) ↦ z ⟨r.val + 2, by omega⟩) l' (z 0) := by
           ext r
-          rw [show (⟨r.1 + 2, by omega⟩ : Fin (1 + m + 2 + 1)) = r.succ.succ from Fin.ext (by simp)]
+          rw [show (⟨r.val + 2, by omega⟩ : Fin (1 + m + 2 + 1)) =
+              r.succ.succ from Fin.ext (by simp)]
           simp only [g', Fin.cons_succ, hr r]
         have hg0 : g' 0 = b j := rfl
         have hg1 : g' ⟨1, by omega⟩ = b j := by
@@ -646,7 +649,7 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
         rw [hg0, hg1, hr', ricciTensorCLM_apply]
       simp only [Function.comp_apply, rmTerm5Perm_zero, rmTerm5Perm_one]; rw [htr_eq]; ring
     have hsw_w : w ∘ swap01Perm (1 + m + 1) =
-        fun k : Fin (1 + m + 2 + 1) ↦ if k.1 = 0 then c else if k.1 = 1 then a else w k := by
+        fun k : Fin (1 + m + 2 + 1) ↦ if k.val = 0 then c else if k.val = 1 then a else w k := by
       ext k; refine Fin.cases ?_ (fun k' ↦ Fin.cases ?_ (fun k'' ↦ ?_) k') k
       · simp [swap01Perm, c]
       · simp [swap01Perm, a]
@@ -654,11 +657,11 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
     have hsw0 : (w ∘ swap01Perm (1 + m + 1)) 0 = c := by rw [hsw_w]; simp
     have hsw1 : (w ∘ swap01Perm (1 + m + 1)) ⟨1, by omega⟩ = a := by rw [hsw_w]; simp
     have hsw_r (r : Fin (p + 1)) :
-        (w ∘ swap01Perm (1 + m + 1)) ⟨r.1 + 2, by omega⟩ = v r := by
-      rw [hsw_w]; simp only [v, show ¬(r.1 + 2 = 0) by omega, show ¬(r.1 + 2 = 1) by omega,
+        (w ∘ swap01Perm (1 + m + 1)) ⟨r.val + 2, by omega⟩ = v r := by
+      rw [hsw_w]; simp only [v, show ¬(r.val + 2 = 0) by omega, show ¬(r.val + 2 = 1) by omega,
         ↓reduceIte]
       exact congrArg w (Fin.ext (by simp))
-    have hw_r : (fun r : Fin (p + 1) ↦ w ⟨r.1 + 2, by omega⟩) = v := by
+    have hw_r : (fun r : Fin (p + 1) ↦ w ⟨r.val + 2, by omega⟩) = v := by
       ext r; exact congrArg w (Fin.ext (by simp))
     unfold rmCommSlotExpr; dsimp only
     rw [evalRicciStar_smul, evalRicciStar_add, evalRicciStar_add, evalRicciStar_add,
@@ -670,9 +673,9 @@ theorem evalRicciStar_rmCommExpr (hdim : finrank ℝ E = 3) (m : ℕ) (x : M) :
       evalRicciStar_perm, evalCov_permCov, ht1_fn (w ∘ swap01Perm (1 + m + 1)),
       evalRicciStar_perm, evalCov_permCov, ht5_fn (w ∘ swap01Perm (1 + m + 1)),
       show w ⟨1, by omega⟩ = c from rfl,
-      show w ⟨l.1 + 2, by omega⟩ = v l' from congrArg w (Fin.ext (by simp [l'])),
+      show w ⟨l.val + 2, by omega⟩ = v l' from congrArg w (Fin.ext (by simp [l'])),
       hsw0, hsw1, hsw_r l',
-      show (fun r : Fin (p + 1) ↦ (w ∘ swap01Perm (1 + m + 1)) ⟨r.1 + 2, by omega⟩) = v from
+      show (fun r : Fin (p + 1) ↦ (w ∘ swap01Perm (1 + m + 1)) ⟨r.val + 2, by omega⟩) = v from
         funext hsw_r, hw_r, hcurv, hkn]
     ring
   rw [hsum_eq]; congr 1
@@ -880,7 +883,7 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
   have hbase (z : Fin (1 + (m + 1) + 2 + 1) → TangentSpace I x) :
       evalCov I M (1 + (m + 1) + 2) (evalRicciStar I M (baseDRicExpr m) x) z =
         iteratedRicci I M 1 x (z 0) (z ⟨1, by omega⟩) (z ⟨2, by omega⟩) *
-          evalCov I M p (T x) (fun r : Fin (p + 1) ↦ z ⟨r.1 + 3, by omega⟩) := by
+          evalCov I M p (T x) (fun r : Fin (p + 1) ↦ z ⟨r.val + 3, by omega⟩) := by
     simp only [baseDRicExpr, evalRicciStar_cast, evalCov_covFormCast, evalRicciStar_castWeight,
       evalRicciStar_base, evalCov_prodCov]
     congr 1
@@ -893,10 +896,10 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
           evalCov I M (1 + (m + 1)) (evalRicciStar I M (connActSlotExpr m l) x) (Fin.cons u v) =
       - ∑ l : Fin (m + 2),
           evalCov I M p (T x)
-            (Function.update v ⟨l.1, by omega⟩ (connVariation h x u (v ⟨l.1, by omega⟩))) := by
+            (Function.update v ⟨l.val, by omega⟩ (connVariation h x u (v ⟨l.val, by omega⟩))) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    let l' : Fin (p + 1) := ⟨l.1, by omega⟩
+    let l' : Fin (p + 1) := ⟨l.val, by omega⟩
     have hRHS_l :
         - evalCov I M p (T x) (Function.update v l' (connVariation h x u (v l'))) =
         ∑ j, (iteratedRicci I M 1 x u (v l') (b j) +
@@ -918,10 +921,10 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
     have hz0 : z 0 = b j := rfl
     have hz1 : z ⟨1, by omega⟩ = b j := rfl
     have hz2 : z ⟨2, by omega⟩ = u := rfl
-    have hzr (r : Fin (p + 1)) : z ⟨r.1 + 3, by omega⟩ = v r := by
-      rw [show (⟨r.1 + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) = r.succ.succ.succ from
+    have hzr (r : Fin (p + 1)) : z ⟨r.val + 3, by omega⟩ = v r := by
+      rw [show (⟨r.val + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) = r.succ.succ.succ from
         Fin.ext (by simp)]; simp [z]
-    have hzl : z ⟨l.1 + 3, by omega⟩ = v l' := hzr l'
+    have hzl : z ⟨l.val + 3, by omega⟩ = v l' := hzr l'
     have hcons_perm (σ : Equiv.Perm (Fin (1 + (m + 1) + 2 + 1))) :
         evalCov I M (1 + (m + 1))
             (evalRicciStar I M (.perm σ (baseDRicExpr m)) x (b j) (b j)) (Fin.cons u v) =
@@ -931,12 +934,13 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
         evalCov I M (1 + (m + 1) + 2) (evalRicciStar I M (.perm σ (baseDRicExpr m)) x) z by
           simp [z], evalRicciStar_perm, evalCov_permCov]
     have hAr (r : Fin (p + 1)) :
-        z (connTermAPerm m l ⟨r.1 + 3, by omega⟩) = Function.update v l' (b j) r := by
+        z (connTermAPerm m l ⟨r.val + 3, by omega⟩) = Function.update v l' (b j) r := by
       by_cases hrl : r = l'
       · subst hrl
-        rw [show (⟨l'.1 + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) = ⟨l.1 + 3, by omega⟩ from rfl,
+        rw [show (⟨l'.val + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) =
+            ⟨l.val + 3, by omega⟩ from rfl,
           connTermAPerm_add3_self, hz1, Function.update_self]
-      · have hne : r.1 ≠ l.1 := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
+      · have hne : r.val ≠ l.val := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
         rw [connTermAPerm_add3_ne m l (by omega) hne, hzr r, Function.update_of_ne hrl]
     have hA_val :
         evalCov I M (1 + (m + 1) + 2) (evalRicciStar I M (baseDRicExpr m) x)
@@ -952,7 +956,7 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
         iteratedRicci I M 1 x (v l') u (b j) *
           evalCov I M p (T x) (Function.update v l' (b j)) := by
       rw [hbase]
-      have hr : (fun r : Fin (p + 1) ↦ z (connTermBPerm m l ⟨r.1 + 3, by omega⟩)) =
+      have hr : (fun r : Fin (p + 1) ↦ z (connTermBPerm m l ⟨r.val + 3, by omega⟩)) =
           Function.update v l' (b j) := by
         ext r; rw [connTermBPerm_add3 m l (by omega), hAr r]
       simp only [Function.comp_apply, connTermBPerm_zero, connTermBPerm_one, connTermBPerm_two,
@@ -963,14 +967,14 @@ theorem evalRicciStar_connActExpr (m : ℕ) (x : M) (u : TangentSpace I x)
         iteratedRicci I M 1 x (b j) u (v l') *
           evalCov I M p (T x) (Function.update v l' (b j)) := by
       rw [hbase]
-      have hr : (fun r : Fin (p + 1) ↦ z (connTermCPerm m l ⟨r.1 + 3, by omega⟩)) =
+      have hr : (fun r : Fin (p + 1) ↦ z (connTermCPerm m l ⟨r.val + 3, by omega⟩)) =
           Function.update v l' (b j) := by
         ext r; by_cases hrl : r = l'
         · subst hrl
-          rw [show (⟨l'.1 + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) =
-              ⟨l.1 + 3, by omega⟩ from rfl,
+          rw [show (⟨l'.val + 3, by omega⟩ : Fin (1 + (m + 1) + 2 + 1)) =
+              ⟨l.val + 3, by omega⟩ from rfl,
             connTermCPerm_add3_self, hz1, Function.update_self]
-        · have hne : r.1 ≠ l.1 := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
+        · have hne : r.val ≠ l.val := fun h ↦ hrl (Fin.ext (by dsimp [l']; omega))
           rw [connTermCPerm_add3_ne m l (by omega) hne, hzr r, Function.update_of_ne hrl]
       simp only [Function.comp_apply, connTermCPerm_zero, connTermCPerm_one, connTermCPerm_two,
         hz0, hz2, hzl]; rw [hr]

@@ -48,17 +48,17 @@ theorem eventually_mem_of_isOpen_of_isCompact_closure {X : Type*} [TopologicalSp
   by_contra hnot
   rw [eventually_atTop] at hnot
   push Not at hnot
-  let C : {T : ℝ // t₀ ≤ T} → Set X := fun T ↦ closure (γ '' Ici T.1) ∩ Uᶜ
+  let C : {T : ℝ // t₀ ≤ T} → Set X := fun T ↦ closure (γ '' Ici T.val) ∩ Uᶜ
   have hC_closed : ∀ T, IsClosed (C T) := fun _ ↦ isClosed_closure.inter hU.isClosed_compl
   have hC_sub : ∀ T, C T ⊆ closure (γ '' Ici t₀) := fun T ↦
-    inter_subset_left.trans (closure_mono (image_mono (Ici_subset_Ici.mpr T.2)))
+    inter_subset_left.trans (closure_mono (image_mono (Ici_subset_Ici.mpr T.property)))
   have hC_comp : ∀ T, IsCompact (C T) := fun T ↦
     hcomp.of_isClosed_subset (hC_closed T) (hC_sub T)
   have hC_ne : ∀ T, (C T).Nonempty := fun T ↦ by
-    obtain ⟨t, ht, hγt⟩ := hnot T.1
+    obtain ⟨t, ht, hγt⟩ := hnot T.val
     exact ⟨γ t, subset_closure ⟨t, ht, rfl⟩, hγt⟩
   have hC_dir : Directed (· ⊇ ·) C := fun T₁ T₂ ↦ by
-    refine ⟨⟨max T₁.1 T₂.1, le_max_of_le_left T₁.2⟩,
+    refine ⟨⟨max T₁.val T₂.val, le_max_of_le_left T₁.property⟩,
       inter_subset_inter_left _ (closure_mono (image_mono (Ici_subset_Ici.mpr (le_max_left _ _)))),
       inter_subset_inter_left _ (closure_mono (image_mono (Ici_subset_Ici.mpr (le_max_right _ _))))⟩
   have : Nonempty {T : ℝ // t₀ ≤ T} := ⟨⟨t₀, le_rfl⟩⟩

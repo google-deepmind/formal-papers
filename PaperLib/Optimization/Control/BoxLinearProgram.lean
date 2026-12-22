@@ -87,6 +87,9 @@ intervals. All results are proved unconditionally under standard Lean axioms (`p
   `doi:10.1016/c2013-0-11669-8`.
 * R. Bellman, I. Glicksberg, and O. Gross, *On the bang-bang control problem*, Quarterly of
   Applied Mathematics, 1956, `doi:10.1090/qam/78516`.
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Analysis.Normed.Lp.TreeOperators
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
@@ -8,6 +7,7 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 
 import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Normed.Lp.lpSpace
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
@@ -43,10 +43,15 @@ bipartite block operators on sequence spaces `lp (fun _ : α ↦ ℂ) p` (`1 ≤
   `lp.diagonalEquiv_apply`, `lp.diagonalEquiv_symm_apply`.
 - `spectrum.neg_eq_of_unit_anti_comm`, `spectrum.mem_sq_iff_of_unit_anti_comm`,
   `ContinuousLinearMap.spectrum_nonzero_mul_comm`,
-  `ContinuousLinearMap.spectrum_withLpProdMap_tree_haagerup`,
   `ContinuousLinearMap.bipartiteSwapCLM`,
   `ContinuousLinearMap.bipartiteSwapCLM_apply`, `ContinuousLinearMap.bipartiteSwapCLM_sq`,
   `ContinuousLinearMap.mem_spectrum_bipartiteSwapCLM_iff`.
+
+## References
+
+* Enrico Casadio Tarabusi, Massimo A. Picardello, *Spherical functions and spectrum of the
+  Laplacian on semi-homogeneous trees*, arXiv:2208.00910 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -224,7 +229,9 @@ lemma memℓp_and_norm_kernel_le {K : α → β → ℂ} (p : ℝ≥0∞) [Fact 
         mul_right_comm, ← Real.rpow_add_of_nonneg (norm_nonneg _) (by positivity) (by positivity),
         hq_inv, add_sub_cancel, Real.rpow_one]
     have : Fact (1 ≤ q) := ⟨hpq.symm.one_le⟩
-    have hholder := SimpleGraph.tsum_norm_mul_le_mul_norm vLp uLp
+    have hholder : ∑' y, ‖vLp y * uLp y‖ ≤ ‖vLp‖ * ‖uLp‖ :=
+      tsum_le_of_sum_le' (mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun s ↦ by
+        simpa only [norm_mul] using lp.sum_norm_mul_norm_le vLp uLp s
     have hnorm_u : ‖uLp‖ ≤ A ^ (1 / q.toReal) := by
       refine lp.norm_le_of_forall_sum_le hpq_real.symm.pos (by positivity) fun s ↦ ?_
       have h1 : ∑ y ∈ s, ‖uLp y‖ ^ q.toReal = ∑ y ∈ s, ‖K x y‖ := by
@@ -333,11 +340,11 @@ associated with a kernel `K : α → β → ℂ` having uniformly bounded `ℓ¹
     { toFun := fun f ↦ ⟨fun x ↦ ∑' y, K x y * f y,
         (memℓp_and_norm_kernel_le p hA hB hrow hcol f).choose⟩
       map_add' := fun f g ↦ lp.ext <| funext fun x ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [lp.coe_mk, add_apply, mul_add]
         rw [Summable.tsum_add (norm_mul_le_norm_of_le_top (hrow x).1 f).1
           (norm_mul_le_norm_of_le_top (hrow x).1 g).1]
       map_smul' := fun c f ↦ lp.ext <| funext fun x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]
+        simp only [lp.coe_mk, smul_apply, RingHom.id_apply]
         rw [← Summable.tsum_const_smul c (norm_mul_le_norm_of_le_top (hrow x).1 f).1]
         refine tsum_congr fun y ↦ ?_
         simp only [smul_eq_mul]
@@ -408,8 +415,10 @@ theorem norm_boundedKernelCLM_le_dual (K : α → β → ℂ) {p q : ℝ≥0∞}
     Memℓp.mono (Memℓp.norm (lp.memℓp f)) fun y ↦ by simp⟩
   let absg : lp (fun _ : α ↦ ℂ) q := ⟨fun x ↦ ((‖g x‖ : ℝ) : ℂ),
     Memℓp.mono (Memℓp.norm (lp.memℓp g)) fun x ↦ by simp⟩
-  have hholder := SimpleGraph.summable_norm_mul_of_holderConjugate (lp.memℓp absg)
-    (lp.memℓp (absK absf))
+  have : q.HolderConjugate p := hpq.symm
+  have hholder : Summable fun x ↦ ‖absg x * absK absf x‖ :=
+    summable_of_sum_le (fun _ ↦ norm_nonneg _) fun s ↦ by
+      simpa only [norm_mul] using lp.sum_norm_mul_norm_le absg (absK absf) s
   have hprod_norm : Summable fun z : α × β ↦ ‖g z.1‖ * ‖K z.1 z.2‖ * ‖f z.2‖ := by
     rw [summable_prod_of_nonneg fun _ ↦ by positivity]
     refine ⟨hrow_sum, ?_⟩
@@ -424,8 +433,8 @@ theorem norm_boundedKernelCLM_le_dual (K : α → β → ℂ) {p q : ℝ≥0∞}
         = ∑' y, ‖g x‖ * (‖K x y‖ * ‖f y‖) := tsum_congr fun y ↦ mul_assoc _ _ _
       _ = ‖g x‖ * ∑' y, ‖K x y‖ * ‖f y‖ := tsum_mul_left
       _ = ‖absg x * absK absf x‖ := by
-          rw [norm_mul, hK_eq, Complex.norm_real, norm_norm, Complex.norm_real,
-            Real.norm_of_nonneg hsum_nonneg]
+          rw [norm_mul, hK_eq, show absg x = ((‖g x‖ : ℝ) : ℂ) from rfl,
+            Complex.norm_real, norm_norm, Complex.norm_real, Real.norm_of_nonneg hsum_nonneg]
   have hprod_comp : Summable fun z : α × β ↦ g z.1 * (K z.1 z.2 * f z.2) :=
     (hprod_norm.congr fun z ↦ by rw [← norm_mul, ← norm_mul, mul_assoc]).of_norm
   have hrow_comp : ∀ x : α, Summable fun y : β ↦ g x * (K x y * f y) :=
@@ -456,10 +465,12 @@ theorem norm_boundedKernelCLM_le_dual (K : α → β → ℂ) {p q : ℝ≥0∞}
     tsum_congr fun x ↦ mul_comm _ _
   rw [hcomm0, hcomm]
   have hsum_T' : Summable fun y : β ↦ ‖T' g y * f y‖ :=
-    SimpleGraph.summable_norm_mul_of_holderConjugate (lp.memℓp (T' g)) (lp.memℓp f)
+    summable_of_sum_le (fun _ ↦ norm_nonneg _) fun s ↦ by
+      simpa only [norm_mul] using lp.sum_norm_mul_norm_le (T' g) f s
   calc ‖∑' y : β, T' g y * f y‖
       ≤ ∑' y : β, ‖T' g y * f y‖ := norm_tsum_le_tsum_norm hsum_T'
-    _ ≤ ‖T' g‖ * ‖f‖ := SimpleGraph.tsum_norm_mul_le_mul_norm (T' g) f
+    _ ≤ ‖T' g‖ * ‖f‖ := hsum_T'.tsum_le_of_sum_le fun s ↦ by
+        simpa only [norm_mul] using lp.sum_norm_mul_norm_le (T' g) f s
     _ ≤ (‖T'‖ * ‖g‖) * ‖f‖ :=
         mul_le_mul_of_nonneg_right (T'.le_opNorm g) (norm_nonneg f)
     _ = (‖T'‖ * ‖f‖) * ‖g‖ := by ring
@@ -476,7 +487,7 @@ variable {α : Type*}
 @[expose] noncomputable def restrictCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α) :
     lp (fun _ : α ↦ ℂ) p →L[ℂ] lp (fun _ : S ↦ ℂ) p :=
   LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨fun s ↦ f s.1, by
+    { toFun := fun f ↦ ⟨fun s ↦ f s.val, by
         have h1 : Memℓp (Set.univ.indicator (⇑f ∘ Subtype.val)) p :=
           Memℓp.indicator_comp (lp.memℓp f) (s := Set.univ)
             (Subtype.val_injective (p := (· ∈ S))).injOn
@@ -494,7 +505,7 @@ variable {α : Type*}
 @[simp, grind =]
 theorem restrictCLM_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α)
     (f : lp (fun _ : α ↦ ℂ) p) (s : S) :
-    restrictCLM p S f s = f s.1 := by
+    restrictCLM p S f s = f s.val := by
   rw [restrictCLM]
   rfl
 
@@ -515,12 +526,12 @@ lemma memℓp_extend (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α) [DecidablePr
     have hsum : ∑ x ∈ t, ‖if hx : x ∈ S then g ⟨x, hx⟩ else 0‖ ^ p.toReal =
         ∑ s ∈ t.subtype (· ∈ S), ‖g s‖ ^ p.toReal := by
       rw [← Finset.sum_filter_of_ne (p := (· ∈ S))]
-      · refine (Finset.sum_bij (fun (s : S) (_ : s ∈ t.subtype (· ∈ S)) ↦ s.1)
-          (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hs, s.2⟩)
+      · refine (Finset.sum_bij (fun (s : S) (_ : s ∈ t.subtype (· ∈ S)) ↦ s.val)
+          (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hs, s.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩,
             Finset.mem_subtype.mpr (Finset.mem_filter.mp hx).1, rfl⟩)
-          (fun s _ ↦ by simp [s.2])).symm
+          (fun s _ ↦ by simp [s.property])).symm
       · intro x _ hx0
         by_contra hxS
         simp [hxS, Real.zero_rpow hp'.ne'] at hx0
@@ -546,14 +557,14 @@ lemma norm_extend_le (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α) [DecidablePr
           memℓp_extend p S g⟩ : lp (fun _ : α ↦ ℂ) p) x‖ ^ p.toReal =
         ∑ s ∈ t.subtype (· ∈ S), ‖g s‖ ^ p.toReal := by
       rw [← Finset.sum_filter_of_ne (p := (· ∈ S))]
-      · refine (Finset.sum_bij (fun (s : S) (_ : s ∈ t.subtype (· ∈ S)) ↦ s.1)
-          (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hs, s.2⟩)
+      · refine (Finset.sum_bij (fun (s : S) (_ : s ∈ t.subtype (· ∈ S)) ↦ s.val)
+          (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hs, s.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩,
             Finset.mem_subtype.mpr (Finset.mem_filter.mp hx).1, rfl⟩)
           (fun s _ ↦ by
-            change ‖g s‖ ^ p.toReal = ‖if hy : s.1 ∈ S then g ⟨s.1, hy⟩ else 0‖ ^ p.toReal
-            simp [s.2])).symm
+            change ‖g s‖ ^ p.toReal = ‖if hy : s.val ∈ S then g ⟨s.val, hy⟩ else 0‖ ^ p.toReal
+            simp [s.property])).symm
       · intro x _ hx0
         by_contra hxS
         change ‖if hy : x ∈ S then g ⟨x, hy⟩ else 0‖ ^ p.toReal ≠ 0 at hx0
@@ -568,10 +579,10 @@ lemma norm_extend_le (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α) [DecidablePr
   LinearMap.mkContinuous
     { toFun := fun g ↦ ⟨fun x ↦ if hx : x ∈ S then g ⟨x, hx⟩ else 0, memℓp_extend p S g⟩
       map_add' := fun g₁ g₂ ↦ lp.ext <| funext fun x ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply]
+        simp only [FunLike.coe_add, Pi.add_apply]
         by_cases hx : x ∈ S <;> simp [hx]
       map_smul' := fun c g ↦ lp.ext <| funext fun x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         by_cases hx : x ∈ S <;> simp [hx] }
     1
     (norm_extend_le p S)
@@ -610,46 +621,46 @@ theorem extendCLM_apply_notMem (p : ℝ≥0∞) [Fact (1 ≤ p)] (S : Set α)
         (lp (fun _ : {x : α // x ∉ S} ↦ ℂ) p)) +
       (extendCLM p {x : α | x ∉ S} ∘L WithLp.sndL p ℂ (lp (fun _ : S ↦ ℂ) p)
         (lp (fun _ : {x : α // x ∉ S} ↦ ℂ) p))
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun f ↦ lp.ext <| funext fun x ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun u ↦ by
+      have h1 : bwd u = extendCLM p S u.fst + extendCLM p {x : α | x ∉ S} u.snd := rfl
+      have h2 : restrictCLM p S (bwd u) = u.fst := lp.ext <| funext fun s ↦ by
+        have hns : s.val ∉ {y : α | y ∉ S} := not_not.mpr s.property
+        rw [h1]
+        simp [extendCLM_apply_mem _ _ _ s.property, extendCLM_apply_notMem _ _ _ hns]
+      have h3 : restrictCLM p {x : α | x ∉ S} (bwd u) = u.snd := lp.ext <| funext fun s ↦ by
+        have hs : s.val ∈ {y : α | y ∉ S} := s.property
+        rw [h1]
+        simp [extendCLM_apply_notMem _ _ _ s.property, extendCLM_apply_mem _ _ _ hs]
+      change e.symm (restrictCLM p S (bwd u), restrictCLM p {x : α | x ∉ S} (bwd u)) = u
+      rw [h2, h3]
+      exact e.symm_apply_apply u)
+    (ContinuousLinearMap.ext fun f ↦ lp.ext <| funext fun x ↦ by
       by_cases hx : x ∈ S
       · simp [fwd, bwd, e, hx]
       · have hx' : x ∈ {y : α | y ∉ S} := hx
-        simp only [fwd, bwd, add_apply, ContinuousLinearMap.comp_apply,
-          lp.coeFn_add, Pi.add_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.prod_apply,
+        simp only [fwd, bwd, ContinuousLinearMap.comp_apply, add_apply,
+          ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.prod_apply,
           WithLp.fstL_apply, WithLp.sndL_apply, extendCLM_apply_notMem _ _ _ hx,
-          extendCLM_apply_mem _ _ _ hx', zero_add]
+          extendCLM_apply_mem _ _ _ hx', zero_add, ContinuousLinearMap.id_apply]
         have hfst : (e.symm (restrictCLM p S f, restrictCLM p {y : α | y ∉ S} f)).snd =
             restrictCLM p {y : α | y ∉ S} f :=
           congrArg Prod.snd (e.apply_symm_apply _)
         rw [hfst]
         rfl)
-    (fun u ↦ by
-      have h1 : bwd u = extendCLM p S u.fst + extendCLM p {x : α | x ∉ S} u.snd := rfl
-      have h2 : restrictCLM p S (bwd u) = u.fst := lp.ext <| funext fun s ↦ by
-        have hns : s.1 ∉ {y : α | y ∉ S} := not_not.mpr s.2
-        rw [h1]
-        simp [extendCLM_apply_mem _ _ _ s.2, extendCLM_apply_notMem _ _ _ hns]
-      have h3 : restrictCLM p {x : α | x ∉ S} (bwd u) = u.snd := lp.ext <| funext fun s ↦ by
-        have hs : s.1 ∈ {y : α | y ∉ S} := s.2
-        rw [h1]
-        simp [extendCLM_apply_notMem _ _ _ s.2, extendCLM_apply_mem _ _ _ hs]
-      change e.symm (restrictCLM p S (bwd u), restrictCLM p {x : α | x ∉ S} (bwd u)) = u
-      rw [h2, h3]
-      exact e.symm_apply_apply u)
 
 /-- Bounded invertible diagonal multiplication operator on `lp (fun _ : α ↦ ℂ) p`. -/
 @[expose] noncomputable def diagonalEquiv (p : ℝ≥0∞) [Fact (1 ≤ p)] (w wInv : α → ℂ)
     (hw : Memℓp w ⊤) (hwInv : Memℓp wInv ⊤)
     (h1 : ∀ x, w x * wInv x = 1) (h2 : ∀ x, wInv x * w x = 1) :
     lp (fun _ : α ↦ ℂ) p ≃L[ℂ] lp (fun _ : α ↦ ℂ) p :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (lp.diagonalCLM (p := p) (⟨w, hw⟩ : lp (fun _ : α ↦ ℂ) ⊤))
     (lp.diagonalCLM (p := p) (⟨wInv, hwInv⟩ : lp (fun _ : α ↦ ℂ) ⊤))
-    (fun f ↦ lp.ext <| funext fun x ↦ by
-      simp [lp.diagonalCLM_apply, ← mul_assoc, h2 x])
-    (fun f ↦ lp.ext <| funext fun x ↦ by
+    (ContinuousLinearMap.ext fun f ↦ lp.ext <| funext fun x ↦ by
       simp [lp.diagonalCLM_apply, ← mul_assoc, h1 x])
+    (ContinuousLinearMap.ext fun f ↦ lp.ext <| funext fun x ↦ by
+      simp [lp.diagonalCLM_apply, ← mul_assoc, h2 x])
 
 /-- Coordinate evaluation of `lp.diagonalEquiv`. -/
 @[simp]
@@ -804,76 +815,6 @@ theorem spectrum_nonzero_mul_comm {𝕜 E F : Type*} [NontriviallyNormedField �
   exact ⟨fun hn hu ↦ hn (isUnit_sub_comp_of_isUnit B A hγ hu),
     fun hn hu ↦ hn (isUnit_sub_comp_of_isUnit A B hγ hu)⟩
 
-/-- Spectrum of a block-diagonal operator `withLpProdMap p T₁ T₂` on `WithLp p (E × F)`. -/
-theorem spectrum_withLpProdMap_tree_haagerup {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (T₁ : E →L[𝕜] E) (T₂ : F →L[𝕜] F) :
-    spectrum 𝕜 (T₁.withLpProdMap p T₂) = spectrum 𝕜 T₁ ∪ spectrum 𝕜 T₂ := by
-  ext γ
-  simp only [spectrum.mem_iff, Set.mem_union, ← not_and_or]
-  refine not_congr ⟨fun ⟨U, hU⟩ ↦ ?_, fun ⟨⟨U₁, hU₁⟩, ⟨U₂, hU₂⟩⟩ ↦ ?_⟩
-  · let i₁ : E →L[𝕜] WithLp p (E × F) :=
-      (WithLp.prodContinuousLinearEquiv p 𝕜 E F).symm.toContinuousLinearMap ∘L inl 𝕜 E F
-    let i₂ : F →L[𝕜] WithLp p (E × F) :=
-      (WithLp.prodContinuousLinearEquiv p 𝕜 E F).symm.toContinuousLinearMap ∘L inr 𝕜 E F
-    let p₁ : WithLp p (E × F) →L[𝕜] E := WithLp.fstL p 𝕜 E F
-    let p₂ : WithLp p (E × F) →L[𝕜] F := WithLp.sndL p 𝕜 E F
-    let R : WithLp p (E × F) →L[𝕜] WithLp p (E × F) := (U⁻¹ : (WithLp p (E × F) →L[𝕜] _)ˣ)
-    have hUR : (algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) ∘L R =
-        ContinuousLinearMap.id 𝕜 (WithLp p (E × F)) := by rw [← hU]; exact U.mul_inv
-    have hRU : R ∘L (algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) =
-        ContinuousLinearMap.id 𝕜 (WithLp p (E × F)) := by rw [← hU]; exact U.inv_mul
-    refine ⟨⟨⟨algebraMap 𝕜 _ γ - T₁, p₁ ∘L R ∘L i₁, ?_, ?_⟩, rfl⟩,
-      ⟨⟨algebraMap 𝕜 _ γ - T₂, p₂ ∘L R ∘L i₂, ?_, ?_⟩, rfl⟩⟩
-    · ext x
-      have h := ContinuousLinearMap.ext_iff.mp hUR (i₁ x)
-      have hf := congrArg (fun u : WithLp p (E × F) ↦ u.fst) h
-      simpa [i₁, p₁, comp_apply, withLpProdMap_apply] using hf
-    · ext x
-      have h := ContinuousLinearMap.ext_iff.mp hRU (i₁ x)
-      have hf := congrArg (fun u : WithLp p (E × F) ↦ u.fst) h
-      have h0 : (algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) (i₁ x) =
-          i₁ ((algebraMap 𝕜 _ γ - T₁) x) := WithLp.ofLp_injective p <|
-        Prod.ext (by simp [i₁, withLpProdMap_apply]) (by simp [i₁, withLpProdMap_apply])
-      rw [comp_apply, h0] at hf
-      simpa [i₁, p₁, comp_apply] using hf
-    · ext y
-      have h := ContinuousLinearMap.ext_iff.mp hUR (i₂ y)
-      have hf := congrArg (fun u : WithLp p (E × F) ↦ u.snd) h
-      simpa [i₂, p₂, comp_apply, withLpProdMap_apply] using hf
-    · ext y
-      have h := ContinuousLinearMap.ext_iff.mp hRU (i₂ y)
-      have hf := congrArg (fun u : WithLp p (E × F) ↦ u.snd) h
-      have h0 : (algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) (i₂ y) =
-          i₂ ((algebraMap 𝕜 _ γ - T₂) y) := WithLp.ofLp_injective p <|
-        Prod.ext (by simp [i₂, withLpProdMap_apply]) (by simp [i₂, withLpProdMap_apply])
-      rw [comp_apply, h0] at hf
-      simpa [i₂, p₂, comp_apply] using hf
-  · let R : WithLp p (E × F) →L[𝕜] WithLp p (E × F) :=
-      (U₁⁻¹ : (E →L[𝕜] E)ˣ).val.withLpProdMap p (U₂⁻¹ : (F →L[𝕜] F)ˣ).val
-    refine ⟨⟨algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂, R, ?_, ?_⟩, rfl⟩
-    · ext u
-      have h1 : (algebraMap 𝕜 (E →L[𝕜] E) γ - T₁) * (U₁⁻¹ : (E →L[𝕜] E)ˣ).val = 1 := by
-        rw [← hU₁]; exact U₁.mul_inv
-      have h2 : (algebraMap 𝕜 (F →L[𝕜] F) γ - T₂) * (U₂⁻¹ : (F →L[𝕜] F)ˣ).val = 1 := by
-        rw [← hU₂]; exact U₂.mul_inv
-      have hfst : ((algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) (R u)).fst = u.fst := by
-        simpa [R, withLpProdMap_apply] using ContinuousLinearMap.ext_iff.mp h1 u.fst
-      have hsnd : ((algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) (R u)).snd = u.snd := by
-        simpa [R, withLpProdMap_apply] using ContinuousLinearMap.ext_iff.mp h2 u.snd
-      exact WithLp.ofLp_injective p (Prod.ext hfst hsnd)
-    · ext u
-      have h1 : (U₁⁻¹ : (E →L[𝕜] E)ˣ).val * (algebraMap 𝕜 (E →L[𝕜] E) γ - T₁) = 1 := by
-        rw [← hU₁]; exact U₁.inv_mul
-      have h2 : (U₂⁻¹ : (F →L[𝕜] F)ˣ).val * (algebraMap 𝕜 (F →L[𝕜] F) γ - T₂) = 1 := by
-        rw [← hU₂]; exact U₂.inv_mul
-      have hfst : (R ((algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) u)).fst = u.fst := by
-        simpa [R, withLpProdMap_apply] using ContinuousLinearMap.ext_iff.mp h1 u.fst
-      have hsnd : (R ((algebraMap 𝕜 _ γ - T₁.withLpProdMap p T₂) u)).snd = u.snd := by
-        simpa [R, withLpProdMap_apply] using ContinuousLinearMap.ext_iff.mp h2 u.snd
-      exact WithLp.ofLp_injective p (Prod.ext hfst hsnd)
-
 /-- Off-diagonal bipartite block operator `(x, y) ↦ (A y, B x)` on `WithLp p (E × F)`. -/
 @[expose] noncomputable def bipartiteSwapCLM {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -921,6 +862,6 @@ theorem mem_spectrum_bipartiteSwapCLM_iff {E F : Type*}
       (by simp [J, J0, neg_apply, withLpProdMap_apply])
       (by simp [J, J0, neg_apply, withLpProdMap_apply])
   rw [spectrum.mem_sq_iff_of_unit_anti_comm (bipartiteSwapCLM p A B) J hanti γ,
-    bipartiteSwapCLM_sq, spectrum_withLpProdMap_tree_haagerup]
+    bipartiteSwapCLM_sq, spectrum_withLpProdMap]
 
 end ContinuousLinearMap

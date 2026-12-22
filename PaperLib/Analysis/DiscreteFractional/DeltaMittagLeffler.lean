@@ -40,6 +40,12 @@ standard Lean axioms:
 * `Real.discreteDeltaML_one_half_witness`, `Real.not_summable_discreteDeltaML_two_witness`,
   `Real.fwdDiff_fallingPow_pole_ne`, `Real.not_sum_sub_mul_discreteDeltaML_eq_of_lt`:
   positive evaluations and hypothesis-sharpness witnesses.
+
+## References
+
+* Alberto Cabada, Nikolay D. Dimitrov, Jagan Mohan Jonnalagadda, *Green's Functions and
+  Existence of Solutions of Nonlinear Fractional Implicit Difference Equations with Dirichlet
+  Boundary Conditions*, arXiv:2212.08851 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

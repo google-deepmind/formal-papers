@@ -34,6 +34,8 @@ product relation `symEulerSeries Y * symEulerSeries (ℝ × Y) = 1` from
   DOI `10.1007/978-3-662-03718-8`.
 * L. van den Dries, *Tame Topology and o-Minimal Structures*, Cambridge University Press, 1998,
   DOI `10.1017/cbo9780511525919`.
+* Trevor Hyde, *Euler characteristic of the space of real multivariate irreducible polynomials*,
+  arXiv:2011.05572 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +76,8 @@ private theorem coeff_pow_series_no_const (a : ℕ → ℤ) :
     rw [pow_succ, PowerSeries.coeff_mul]
     simp_rw [ih]
     let splitEquiv : SymComp j (s + 1) ≃
-        Σ p : Finset.antidiagonal j, {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p.1.2} ×
-          SymComp p.1.1 s :=
+        Σ p : Finset.antidiagonal j, {k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p.val.2} ×
+          SymComp p.val.1 s :=
       { toFun m :=
           let j' := ∑ i : Fin s, m.val i.castSucc
           let k := m.val (Fin.last s)
@@ -85,13 +87,13 @@ private theorem coeff_pow_series_no_const (a : ℕ → ℤ) :
             ⟨⟨k, Nat.lt_succ_of_le (by omega)⟩, m.pos (Fin.last s), rfl⟩,
             ⟨fun i ↦ m.val i.castSucc, fun i ↦ m.pos i.castSucc, rfl⟩⟩
         invFun q :=
-          ⟨Fin.snoc q.2.2.val q.2.1.1.1,
-            Fin.lastCases (Fin.snoc_last _ _ ▸ q.2.1.2.1)
+          ⟨Fin.snoc q.2.2.val q.2.1.val.val,
+            Fin.lastCases (Fin.snoc_last _ _ ▸ q.2.1.property.1)
               (fun i ↦ Fin.snoc_castSucc _ _ _ ▸ q.2.2.pos i), by
             rw [Fin.sum_univ_castSucc]
             simp only [Fin.snoc_castSucc, Fin.snoc_last]
-            rw [q.2.2.sum_eq, q.2.1.2.2]
-            exact Finset.mem_antidiagonal.mp q.1.2⟩
+            rw [q.2.2.sum_eq, q.2.1.property.2]
+            exact Finset.mem_antidiagonal.mp q.1.property⟩
         left_inv m := SymComp.ext (Fin.snoc_init_self m.val)
         right_inv := by
           rintro ⟨⟨⟨j', k⟩, hp⟩, ⟨⟨k', hklt⟩, hk1, hk2⟩, ⟨m', hm1, hm2⟩⟩
@@ -102,11 +104,12 @@ private theorem coeff_pow_series_no_const (a : ℕ → ℤ) :
             simpa using hm2
           subst hj'
           have hpair : ∀ (p₁ p₂ : Finset.antidiagonal j), p₁ = p₂ →
-              ∀ (x₁ : {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p₁.1.2} × SymComp p₁.1.1 s)
-                (x₂ : {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p₂.1.2} × SymComp p₂.1.1 s),
-                x₁.1.1 = x₂.1.1 → x₁.2.val = x₂.2.val →
+              ∀ (x₁ : {k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p₁.val.2} × SymComp p₁.val.1 s)
+                (x₂ : {k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p₂.val.2} × SymComp p₂.val.1 s),
+                x₁.1.val = x₂.1.val → x₁.2.val = x₂.2.val →
                 (⟨p₁, x₁⟩ : Σ p : Finset.antidiagonal j,
-                  {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p.1.2} × SymComp p.1.1 s) = ⟨p₂, x₂⟩ := by
+                  {k : Fin (j + 1) // 1 ≤ k.val ∧
+                      k.val = p.val.2} × SymComp p.val.1 s) = ⟨p₂, x₂⟩ := by
             rintro p₁ _ rfl x₁ x₂ h1 h2
             exact congrArg (Sigma.mk p₁) (Prod.ext (Subtype.ext h1) (SymComp.ext h2))
           exact hpair _ _
@@ -116,20 +119,20 @@ private theorem coeff_pow_series_no_const (a : ℕ → ℤ) :
             _ _ (by simp) (funext fun i ↦ by simp) }
     rw [← Finset.sum_coe_sort (Finset.antidiagonal j)]
     have hinner : ∀ p : Finset.antidiagonal j,
-        (∑ m : SymComp p.1.1 s, ∏ i : Fin s, a (m.val i)) * PowerSeries.coeff p.1.2 G =
-          ∑ y : {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p.1.2} × SymComp p.1.1 s,
-            (∏ i : Fin s, a (y.2.val i)) * PowerSeries.coeff p.1.2 G := by
+        (∑ m : SymComp p.val.1 s, ∏ i : Fin s, a (m.val i)) * PowerSeries.coeff p.val.2 G =
+          ∑ y : {k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p.val.2} × SymComp p.val.1 s,
+            (∏ i : Fin s, a (y.2.val i)) * PowerSeries.coeff p.val.2 G := by
       intro p
-      by_cases hp0 : p.1.2 = 0
-      · have hcoeff0 : PowerSeries.coeff p.1.2 G = 0 := by simp [G, hp0]
-        have _ : IsEmpty ({k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p.1.2} × SymComp p.1.1 s) :=
-          ⟨fun y ↦ by have := y.1.2.1; have := y.1.2.2; omega⟩
+      by_cases hp0 : p.val.2 = 0
+      · have hcoeff0 : PowerSeries.coeff p.val.2 G = 0 := by simp [G, hp0]
+        have _ : IsEmpty ({k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p.val.2} × SymComp p.val.1 s) :=
+          ⟨fun y ↦ by have := y.1.property.1; have := y.1.property.2; omega⟩
         simp [hcoeff0]
-      · have hp_eq := Finset.mem_antidiagonal.mp p.2
-        have hplt : p.1.2 < j + 1 := by omega
-        have _ : Unique {k : Fin (j + 1) // 1 ≤ k.1 ∧ k.1 = p.1.2} :=
-          { default := ⟨⟨p.1.2, hplt⟩, Nat.pos_of_ne_zero hp0, rfl⟩
-            uniq x := Subtype.ext (Fin.ext x.2.2) }
+      · have hp_eq := Finset.mem_antidiagonal.mp p.property
+        have hplt : p.val.2 < j + 1 := by omega
+        have _ : Unique {k : Fin (j + 1) // 1 ≤ k.val ∧ k.val = p.val.2} :=
+          { default := ⟨⟨p.val.2, hplt⟩, Nat.pos_of_ne_zero hp0, rfl⟩
+            uniq x := Subtype.ext (Fin.ext x.property.2) }
         rw [Fintype.sum_prod_type]
         simp [Finset.sum_mul]
     simp_rw [hinner]
@@ -219,7 +222,7 @@ private theorem powerSeries_sym_prod_real
       ext ⟨x, y⟩; simp only [Set.mem_prod, Set.mem_sdiff, Set.mem_union]; tauto
     rw [hset, Set.image_sdiff hjoin_inj]
   let joinSub : ↥((S₁ \ T₁) ×ˢ (S₀ \ T₀)) → ↥(S \ T) :=
-    fun q ↦ ⟨joinFn q.1.1 q.1.2, hdiff_eq ▸ ⟨q.1, q.2, rfl⟩⟩
+    fun q ↦ ⟨joinFn q.val.1 q.val.2, hdiff_eq ▸ ⟨q.val, q.property, rfl⟩⟩
   have hjoin_comp_id :
       ((fun z : Fin (n₁ + n₀) → ℝ ↦
         (fun i ↦ z (eSum (Sum.inl i)), fun j ↦ z (eSum (Sum.inr j)))) ∘
@@ -234,7 +237,7 @@ private theorem powerSeries_sym_prod_real
       (hjoin_comp_id ▸ Topology.IsEmbedding.id)
   have hjoinSub_emb : Topology.IsEmbedding joinSub :=
     (hjoin_emb_full.comp Topology.IsEmbedding.subtypeVal).codRestrict (S \ T)
-      (fun q ↦ hdiff_eq ▸ ⟨q.1, q.2, rfl⟩)
+      (fun q ↦ hdiff_eq ▸ ⟨q.val, q.property, rfl⟩)
   have hjoinSub_surj : Function.Surjective joinSub := by
     rintro ⟨z, hz⟩
     rw [← hdiff_eq] at hz
@@ -262,11 +265,12 @@ private theorem powerSeries_sym_prod_real
   · have hj0 : j + 1 ≠ 0 := Nat.succ_ne_zero j
     simp only [PowerSeries.coeff_one, hj0, ↓reduceIte]
     have hPhi_inl : ∀ (u : ↥(S \ T)) (l : Fin n₁),
-        u.1 (eSum (Sum.inl l)) = (Φ₁ (Φ.symm u).1).1 l := by
+        u.val (eSum (Sum.inl l)) = (Φ₁ (Φ.symm u).1).val l := by
       intro u l
       let q := joinSubHomeo.symm u
       have huq : joinSub q = u := joinSubHomeo.apply_symm_apply u
-      have hq1 : Φ₁ (Φ.symm u).1 = ⟨q.1.1, q.2.1⟩ := Φ₁.apply_symm_apply ⟨q.1.1, q.2.1⟩
+      have hq1 : Φ₁ (Φ.symm u).1 = ⟨q.val.1, q.property.1⟩ :=
+          Φ₁.apply_symm_apply ⟨q.val.1, q.property.1⟩
       rw [hq1, ← huq]
       simp [joinSub, joinFn]
     have hchi_prod : ∀ q : ℕ, compactSupportEulerChar (Sym (ℝ × Y) (q + 1)) =
@@ -313,7 +317,7 @@ private theorem powerSeries_sym_prod_real
         have himg_eq : (Homeomorph.symCongr Φ (q + 1)) '' fstCardFilter Y (q + 1) r =
             {w : Sym ↥(S \ T) (q + 1) |
               ∃ f : Fin (q + 1) → ↥(S \ T), Sym.ofFn f = w ∧
-                (fun p : Fin (q + 1) × Fin (n₁ + n₀) ↦ (f p.1).1 p.2) ∈ R} := by
+                (fun p : Fin (q + 1) × Fin (n₁ + n₀) ↦ (f p.1).val p.2) ∈ R} := by
           ext w
           obtain ⟨f, rfl⟩ := Sym.ofFn_surjective w
           simp only [mem_image, mem_ofPred_eq]
@@ -377,8 +381,8 @@ private theorem powerSeries_sym_prod_real
         (Homeomorph.setCongr (fstCardFilter_self Y (q + 1))).trans
           (Homeomorph.Set.univ (Sym (ℝ × Y) (q + 1)))
       have hemp0 : IsEmpty ↥(fstCardFilter Y (q + 1) 0) :=
-        ⟨fun x ↦ (fstCardFilter_zero Y (Nat.succ_pos q) ▸ x.2 :
-          x.1 ∈ (∅ : Set (Sym (ℝ × Y) (q + 1))))⟩
+        ⟨fun x ↦ (fstCardFilter_zero Y (Nat.succ_pos q) ▸ x.property :
+          x.val ∈ (∅ : Set (Sym (ℝ × Y) (q + 1))))⟩
       calc compactSupportEulerChar (Sym (ℝ × Y) (q + 1))
           = compactSupportEulerChar ↥(fstCardFilter Y (q + 1) (q + 1)) -
               compactSupportEulerChar ↥(fstCardFilter Y (q + 1) 0) := by

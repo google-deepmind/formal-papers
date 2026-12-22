@@ -36,6 +36,11 @@ NLS.
   `VortexFilament.taniNishiyamaSolution`,
   `VortexFilament.isPeriodicBinormalSolution_taniNishiyamaSolution`,
   `VortexFilament.eq_taniNishiyamaSolution`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Stability of the Shape for Circular Vortex Filaments under
+  Non-Symmetric Perturbations*, arXiv:2602.18155 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ private lemma memℓp_crossC3_h1_h0 (a : CircleSobolev 1 E₃) (b : CircleSobole
     simp_rw [hc_eq]
     calc ∑' n : ℤ, ‖c n‖ₑ ^ 2
         ≤ ∑' n : ℤ, (α ⋆ᵣ₊ β) n ^ 2 :=
-          _root_.tsum_le_tsum fun n ↦ pow_le_pow_left' (hpt n) 2
+          _root_.tsum_le_tsum fun n ↦ pow_le_pow_left (hpt n) 2
       _ ≤ (∑' k : ℤ, α k) ^ 2 * ∑' m : ℤ, β m ^ 2 :=
           DiscreteConvolution.tsum_addRingConvolution_sq_le' α β
       _ ≤ ENNReal.ofReal (crossH1H0Const * ‖a‖) ^ 2 * ENNReal.ofReal (‖b‖ ^ 2) := by
@@ -405,19 +410,19 @@ private lemma abs_re_l2Inner_crossPeriodic_le_right (L : ℝ) [Fact (0 < L)]
       -(crossPeriodic (by norm_num : (1 / 2 : ℝ) < 2) c b) := by
     refine toContinuousMap_injective L (by norm_num : (1 / 2 : ℝ) < 2)
       (ContinuousMap.ext fun θ ↦ ?_)
-    simp only [toContinuousMap_crossPeriodic, map_neg, ContinuousMap.neg_apply]
+    simp only [toContinuousMap_crossPeriodic, map_neg, neg_apply]
     exact crossC3_anticomm _ _
   rw [hanti, map_neg, l2Inner_def, inner_neg_right, mul_neg, Complex.neg_re, abs_neg]
   exact abs_re_l2Inner_crossPeriodic_le_left L a c b hK hb
 
 private lemma l2Norm_derivIter_le_hmNorm (L : ℝ) [Fact (0 < L)] (j : Fin 3)
     (u : CircleSobolev 2 E₃) :
-    l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+    l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) u) ^ 2 ≤
       hmNorm L 2 u ^ 2 := by
   rw [hmNorm_sq_eq_sum]
   exact Finset.single_le_sum (f := fun k : Fin 3 ↦
-    l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L k.1
+    l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L k.val
       (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.isLt)) u) ^ 2)
     (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ j)
 
@@ -489,9 +494,9 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
             (derivIter L 2 (by norm_num : (2 : ℝ) + 2 ≤ 4) y)
       2 * ∑ j : Fin 3,
           (l2Inner L
-            (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+            (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
               (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) w)
-            (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+            (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
               (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) F)).re ≤
         C * (‖x‖ + ‖y‖) * hmNorm L 2 w ^ 2 := by
   have hL0 : 0 ≤ L := hL.out.le
@@ -544,7 +549,7 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   have hw0_sq : l2Norm L (CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) w) ^ 2 ≤
       hmNorm L 2 w ^ 2 := by
     have h0 := l2Norm_derivIter_le_hmNorm L 0 w
-    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt)) w =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) w :=
       CircleSobolev.ext (funext fun n ↦ by simp)
@@ -552,7 +557,7 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   have hw1_sq : l2Norm L (CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) z1) ^ 2 ≤
       hmNorm L 2 w ^ 2 := by
     have h1 := l2Norm_derivIter_le_hmNorm L 1 w
-    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt)) w =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) z1 :=
       CircleSobolev.ext (funext fun n ↦ by simp [w, z1])
@@ -560,7 +565,7 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   have hw2_sq : l2Norm L (CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) z2) ^ 2 ≤
       hmNorm L 2 w ^ 2 := by
     have h2 := l2Norm_derivIter_le_hmNorm L 2 w
-    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) w =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) z2 :=
       CircleSobolev.ext (funext fun n ↦ by simp [w, z2])
@@ -568,14 +573,14 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   -- Term j = 0
   have hj0 :
       (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt))
             F)).re ≤
         (C2 * (2 * π / L) ^ 2 * ‖x‖ + C2 * (2 * π / L) * ‖y‖) * hmNorm L 2 w ^ 2 := by
     have hd0 : ∀ u : CircleSobolev 2 E₃,
-        derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+        derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt)) u =
           CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) u :=
       fun u ↦ CircleSobolev.ext (funext fun n ↦ by simp)
@@ -620,19 +625,19 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   -- Term j = 1
   have hj1 :
       (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt))
             F)).re ≤
         C2 * (2 * π / L) ^ 2 * ‖x‖ * hmNorm L 2 w ^ 2 := by
     let w1_h1 : CircleSobolev 1 E₃ := CircleSobolev.derivative L (by norm_num : (1 : ℝ) + 1 ≤ 2) w
     let F_h1 : CircleSobolev 1 E₃ := CircleSobolev.inclusion (by norm_num : (1 : ℝ) ≤ 2) F
-    have hw1_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+    have hw1_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt)) w =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 1) w1_h1 :=
       CircleSobolev.ext (funext fun n ↦ by simp [w1_h1])
-    have hF1_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+    have hF1_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt)) F =
         CircleSobolev.derivative L (by norm_num : (0 : ℝ) + 1 ≤ 1) F_h1 :=
       CircleSobolev.ext (funext fun n ↦ by simp [F_h1])
@@ -679,9 +684,9 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   -- Term j = 2
   have hj2 :
       (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt))
             F)).re ≤
         Real.sqrt L * crossH1H0Const * (2 * π / L) * Chm * (2 * π / L) ^ 4 * ‖x‖ *
@@ -708,14 +713,14 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
       rw [map_sub, derivative_cross_rhs_h1 L x, derivative_cross_rhs_h1 L y,
         hz1_eq, hz3_eq, map_sub, sub_apply, map_sub]
       abel
-    have hD2_F : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+    have hD2_F : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) F =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 1)
             (crossPeriodic (by norm_num : (1 / 2 : ℝ) < 1) z2_1 x3_1) +
           crossH1H0 z1_1 x4_0 +
           CircleSobolev.derivative L (by norm_num : (0 : ℝ) + 1 ≤ 1)
             (crossPeriodic (by norm_num : (1 / 2 : ℝ) < 1) y1_1 z3_1) := by
-      have hcomp : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+      have hcomp : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) F =
           CircleSobolev.derivative L (by norm_num : (0 : ℝ) + 1 ≤ 1)
             (CircleSobolev.derivative L (by norm_num : (1 : ℝ) + 1 ≤ 2) F) :=
@@ -728,7 +733,7 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
         CircleSobolev.ext (funext fun n ↦ by simp [x3_1, x4_0, pow_succ', mul_smul])
       rw [hcomp, hD1_F, map_add, ← hinc_z1, derivative_crossPeriodic_h2_h1 L z1_2 x3_1,
         hder_z1, hinc_z1, hder_x3, crossH1H0_inclusion_right]
-    have hw2_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+    have hw2_eq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) w =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 1) z2_1 :=
       CircleSobolev.ext (funext fun n ↦ by simp [w, z2_1])
@@ -812,21 +817,21 @@ private lemma energy_deriv_bound (L : ℝ) [hL : Fact (0 < L)] :
   -- Combine j = 0, 1, 2
   have h012 :
       (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt))
             F)).re +
         (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (1 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 3).isLt))
             F)).re +
         (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt)) w)
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (2 : Fin 3).val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (2 : Fin 3).isLt))
             F)).re ≤
       (2 * C2 * (2 * π / L) ^ 2 + C2 * (2 * π / L) +
@@ -898,9 +903,9 @@ theorem IsPeriodicBinormalSolution.eq_of_nonneg {L : ℝ} [hL : Fact (0 < L)]
         (derivIter L 2 (by norm_num : (2 : ℝ) + 2 ≤ 4) (y τ))
   let E' : ℝ → ℝ := fun τ ↦ 2 * ∑ j : Fin 3,
     (l2Inner L
-      (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+      (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (w τ))
-      (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+      (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (F τ))).re
   have hE_deriv : ∀ τ : ℝ, 0 < τ → HasDerivAt E (E' τ) τ := by
     intro τ hτ
@@ -912,16 +917,16 @@ theorem IsPeriodicBinormalSolution.eq_of_nonneg {L : ℝ} [hL : Fact (0 < L)]
       exact hsub.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦
         map_sub (CircleSobolev.inclusion (by norm_num : (2 : ℝ) ≤ 4)) (x s) (y s))
     have hterm (j : Fin 3) : HasDerivAt
-        (fun s ↦ l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+        (fun s ↦ l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (w s)) ^ 2)
         (2 * (l2Inner L
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (w τ))
-          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+          (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
             (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (F τ))).re)
         τ := by
       let Dj : CircleSobolev 2 E₃ →L[ℂ] CircleSobolev 0 E₃ :=
-        derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+        derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt))
       have hDj : HasDerivAt (fun s ↦ Dj (w s)) (Dj (F τ)) τ :=
         ((Dj.restrictScalars ℝ).hasFDerivAt (x := w τ)).comp_hasDerivAt τ hw_deriv
@@ -941,7 +946,7 @@ theorem IsPeriodicBinormalSolution.eq_of_nonneg {L : ℝ} [hL : Fact (0 < L)]
       ring
     have hsum := HasDerivAt.fun_sum fun j (_ : j ∈ (Finset.univ : Finset (Fin 3))) ↦ hterm j
     have hE_eq : (fun s ↦ ∑ j : Fin 3,
-        l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.1
+        l2Norm L (derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L j.val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) (w s)) ^ 2) = E :=
       funext fun s ↦ (hmNorm_sq_eq_sum L 2 (w s)).symm
     rw [hE_eq, ← Finset.mul_sum] at hsum
@@ -984,7 +989,7 @@ theorem IsPeriodicBinormalSolution.eq_of_nonneg {L : ℝ} [hL : Fact (0 < L)]
   have hw0_sq :
       l2Norm L (CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) (w t)) ^ 2 ≤ E t := by
     have h0 := l2Norm_derivIter_le_hmNorm L 0 (w t)
-    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).1
+    have heq : derivIter (s := (0 : ℝ)) (t := (2 : ℝ)) L (0 : Fin 3).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (0 : Fin 3).isLt)) (w t) =
         CircleSobolev.inclusion (by norm_num : (0 : ℝ) ≤ 2) (w t) :=
       CircleSobolev.ext (funext fun n ↦ by simp)

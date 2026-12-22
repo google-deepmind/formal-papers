@@ -65,6 +65,8 @@ established unconditionally under standard Lean axioms.
 * T. Nakagawa and S. Osaki, *Optimum preventive maintenance policies maximizing the mean time to
   the first system failure for a two-unit standby redundant system*, J. Optim. Theory Appl. (1974),
   doi:10.1007/bf00933177.
+* Ye Liang, *Parity-Skeleton First-Passage Dynamics and Optimal Intervention in Two-Sided
+  Discrete Monitoring Systems*, arXiv:2609.13000 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -42,6 +42,11 @@ eigenvector alignment shift theorem, and five-dimensional / two-dimensional witn
   `Matrix.rankOneAdd_finFive_band_shift_witness`,
   `Matrix.rankOneAdd_finTwo_degenerate_sharpness`:
   five-dimensional strict shift (`2 → 1 → 0`) witnesses and two-dimensional degenerate sharpness.
+
+## References
+
+* Marius Saether, Amir Kolic, Tomaso Poggio, Pierfrancesco Beneventano, *Does Weight Decay
+  Enhance Training Stability?*, arXiv:2605.16622 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,11 +106,11 @@ theorem addRationalSecular_strictAntiOn_Ioi {lam w : Fin n → ℝ} (hlam : Stri
 /-- On `(lam j, lam (j - 1))`, `addRationalSecular` is strictly decreasing when `StrictAnti lam`
 and `w > 0`. -/
 theorem addRationalSecular_strictAntiOn_Ioo {lam w : Fin n → ℝ} (hlam : StrictAnti lam)
-    (hw : ∀ k, 0 < w k) {j : Fin n} (hj : 0 < j.1) :
+    (hw : ∀ k, 0 < w k) {j : Fin n} (hj : 0 < j.val) :
     StrictAntiOn (addRationalSecular lam w)
-      (Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩)) := by
+      (Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩)) := by
   have hmono : StrictMonoOn (rationalSecular (-lam) w)
-      (Set.Ioo ((-lam) ⟨j.1 - 1, by omega⟩) ((-lam) j)) :=
+      (Set.Ioo ((-lam) ⟨j.val - 1, by omega⟩) ((-lam) j)) :=
     rationalSecular_strictMonoOn_Ioo hlam.neg hw hj
   intro x hx y hy hxy
   rw [addRationalSecular_eq_rationalSecular_neg, addRationalSecular_eq_rationalSecular_neg]
@@ -147,7 +152,7 @@ theorem existsUnique_rankOneAdd_eig {lam b : Fin n → ℝ} (hlam : StrictAnti l
     (hb : ∀ k, b k ≠ 0) {α : ℝ} (hα : 0 < α) :
     ∃! μ : Fin n → ℝ,
       (∀ j, lam j < μ j) ∧
-      (∀ (j : Fin n) (hj : 0 < j.1), μ j < lam ⟨j.1 - 1, by omega⟩) ∧
+      (∀ (j : Fin n) (hj : 0 < j.val), μ j < lam ⟨j.val - 1, by omega⟩) ∧
       (∀ j, α * addRationalSecular lam (fun k ↦ b k ^ 2) (μ j) = 1) := by
   obtain ⟨ξ, ⟨hξ_lt, hξ_gt, hξ_sec⟩, hξ_uniq⟩ :=
     existsUnique_rankOneSub_eig hlam.neg hb hα
@@ -180,8 +185,8 @@ theorem rankOneAddEig_gt {lam b : Fin n → ℝ} (hlam : StrictAnti lam)
   (existsUnique_rankOneAdd_eig hlam hb hα).exists.choose_spec.1 j
 
 theorem rankOneAddEig_lt {lam b : Fin n → ℝ} (hlam : StrictAnti lam)
-    (hb : ∀ k, b k ≠ 0) {α : ℝ} (hα : 0 < α) {j : Fin n} (hj : 0 < j.1) :
-    rankOneAddEig hlam hb hα j < lam ⟨j.1 - 1, by omega⟩ :=
+    (hb : ∀ k, b k ≠ 0) {α : ℝ} (hα : 0 < α) {j : Fin n} (hj : 0 < j.val) :
+    rankOneAddEig hlam hb hα j < lam ⟨j.val - 1, by omega⟩ :=
   (existsUnique_rankOneAdd_eig hlam hb hα).exists.choose_spec.2.1 j hj
 
 theorem rankOneAddEig_secular {lam b : Fin n → ℝ} (hlam : StrictAnti lam)
@@ -191,7 +196,7 @@ theorem rankOneAddEig_secular {lam b : Fin n → ℝ} (hlam : StrictAnti lam)
 
 theorem rankOneAddEig_eq_of_spec {lam b : Fin n → ℝ} (hlam : StrictAnti lam)
     (hb : ∀ k, b k ≠ 0) {α : ℝ} (hα : 0 < α) {η : Fin n → ℝ}
-    (h1 : ∀ j, lam j < η j) (h2 : ∀ (j : Fin n) (hj : 0 < j.1), η j < lam ⟨j.1 - 1, by omega⟩)
+    (h1 : ∀ j, lam j < η j) (h2 : ∀ (j : Fin n) (hj : 0 < j.val), η j < lam ⟨j.val - 1, by omega⟩)
     (h3 : ∀ j, α * addRationalSecular lam (fun k ↦ b k ^ 2) (η j) = 1) :
     η = rankOneAddEig hlam hb hα :=
   (existsUnique_rankOneAdd_eig hlam hb hα).unique ⟨h1, h2, h3⟩
@@ -226,8 +231,8 @@ theorem strictMono_rankOneAddEig_param {lam b : Fin n → ℝ} (hlam : StrictAnt
   have hinv_lt : addRationalSecular lam w μ₂ < addRationalSecular lam w μ₁ := by
     rw [hsec₁, hsec₂]
     exact inv_strictAnti₀ hα₁ hα₁₂
-  by_cases hj : j.1 = 0
-  · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+  by_cases hj : j.val = 0
+  · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
     have hj0 : j = ⟨0, hn⟩ := Fin.ext hj
     have hanti := addRationalSecular_strictAntiOn_Ioi hlam hw hn
     have hm₁ : μ₁ ∈ Set.Ioi (lam ⟨0, hn⟩) := by
@@ -240,11 +245,11 @@ theorem strictMono_rankOneAddEig_param {lam b : Fin n → ℝ} (hlam : StrictAnt
     · rw [heq] at hinv_lt
       exact lt_irrefl _ hinv_lt
     · exact absurd (hanti hm₂ hm₁ hlt) (not_lt_of_gt hinv_lt)
-  · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+  · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
     have hanti := addRationalSecular_strictAntiOn_Ioo hlam hw hj_pos
-    have hm₁ : μ₁ ∈ Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩) :=
+    have hm₁ : μ₁ ∈ Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩) :=
       ⟨rankOneAddEig_gt hlam hb hα₁ j, rankOneAddEig_lt hlam hb hα₁ hj_pos⟩
-    have hm₂ : μ₂ ∈ Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩) :=
+    have hm₂ : μ₂ ∈ Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩) :=
       ⟨rankOneAddEig_gt hlam hb (hα₁.trans hα₁₂) j,
         rankOneAddEig_lt hlam hb (hα₁.trans hα₁₂) hj_pos⟩
     by_contra! hle
@@ -386,20 +391,20 @@ variable {n : ℕ}
 def IsSpectralGapBand (lam : Fin n → ℝ) (k : ℕ) (hk : k < n) (j : Fin n)
     (ε₁ ε₂ α : ℝ) : Prop :=
   (lam j - lam ⟨k, hk⟩) / (1 - ε₁) < α ∧
-    ∀ hj : 0 < j.1, α < (lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂)
+    ∀ hj : 0 < j.val, α < (lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂)
 
 theorem isSpectralGapBand_def (lam : Fin n → ℝ) (k : ℕ) (hk : k < n) (j : Fin n)
     (ε₁ ε₂ α : ℝ) :
     IsSpectralGapBand lam k hk j ε₁ ε₂ α =
       ((lam j - lam ⟨k, hk⟩) / (1 - ε₁) < α ∧
-        ∀ hj : 0 < j.1, α < (lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂)) := rfl
+        ∀ hj : 0 < j.val, α < (lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂)) := rfl
 
 @[simp, grind =]
 theorem isSpectralGapBand_iff (lam : Fin n → ℝ) (k : ℕ) (hk : k < n) (j : Fin n)
     (ε₁ ε₂ α : ℝ) :
     IsSpectralGapBand lam k hk j ε₁ ε₂ α ↔
       (lam j - lam ⟨k, hk⟩) / (1 - ε₁) < α ∧
-        ∀ hj : 0 < j.1, α < (lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂) :=
+        ∀ hj : 0 < j.val, α < (lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂) :=
   Iff.rfl
 
 private lemma rotated_dotProduct_eq {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
@@ -440,7 +445,7 @@ theorem rankOneAdd_eig_interval_and_dominance
     {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
     (j : Fin n) {x_ x_hi : ℝ} (hxx : x_ < x_hi)
     (hx_lo : lam j < x_)
-    (hx_hi : ∀ hj : 0 < j.1, x_hi < lam ⟨j.1 - 1, by omega⟩)
+    (hx_hi : ∀ hj : 0 < j.val, x_hi < lam ⟨j.val - 1, by omega⟩)
     (hsec_hi : addRationalSecular lam (fun l ↦ b l ^ 2) x_hi < α⁻¹)
     (hsec_lo : α⁻¹ < addRationalSecular lam (fun l ↦ b l ^ 2) x_)
     (hden : α ^ 2 * ((∑ l ∈ Finset.univ.filter (· < j), b l ^ 2 / (lam l - x_hi) ^ 2) +
@@ -459,8 +464,8 @@ theorem rankOneAdd_eig_interval_and_dominance
   have hμ_sec : addRationalSecular lam w (μ j) = α⁻¹ :=
     eq_inv_of_mul_eq_one_right (rankOneAddEig_secular hlam hb hα j)
   have hbr : x_ < μ j ∧ μ j < x_hi := by
-    by_cases hj : j.1 = 0
-    · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+    by_cases hj : j.val = 0
+    · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
       have hj0 : j = ⟨0, hn⟩ := Fin.ext hj
       have hanti := addRationalSecular_strictAntiOn_Ioi hlam hw hn
       have hx_mem : x_ ∈ Set.Ioi (lam ⟨0, hn⟩) := by simpa [hj0] using hx_lo
@@ -477,13 +482,13 @@ theorem rankOneAdd_eig_interval_and_dominance
         rcases eq_or_lt_of_le hle with heq | hlt
         · rw [heq] at hsec_hi; rw [hμ_sec] at hsec_hi; exact lt_irrefl _ hsec_hi
         · exact absurd (hanti hxhi_mem hm_mem hlt) (not_lt_of_gt (hμ_sec ▸ hsec_hi))
-    · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+    · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
       have hanti := addRationalSecular_strictAntiOn_Ioo hlam hw hj_pos
-      have hx_mem : x_ ∈ Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩) :=
+      have hx_mem : x_ ∈ Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩) :=
         ⟨hx_lo, hxx.trans (hx_hi hj_pos)⟩
-      have hxhi_mem : x_hi ∈ Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩) :=
+      have hxhi_mem : x_hi ∈ Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩) :=
         ⟨hx_lo.trans hxx, hx_hi hj_pos⟩
-      have hm_mem : μ j ∈ Set.Ioo (lam j) (lam ⟨j.1 - 1, by omega⟩) :=
+      have hm_mem : μ j ∈ Set.Ioo (lam j) (lam ⟨j.val - 1, by omega⟩) :=
         ⟨rankOneAddEig_gt hlam hb hα j, rankOneAddEig_lt hlam hb hα hj_pos⟩
       refine ⟨?_, ?_⟩
       · by_contra! hle
@@ -503,8 +508,8 @@ theorem rankOneAdd_eig_interval_and_dominance
     refine add_le_add (add_le_add ?_ ?_) ?_
     · refine Finset.sum_le_sum fun l hl ↦ ?_
       have hlj : l < j := (Finset.mem_filter.mp hl).2
-      have hj_pos : 0 < j.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hlj
-      have hlam_le : lam ⟨j.1 - 1, by omega⟩ ≤ lam l :=
+      have hj_pos : 0 < j.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hlj
+      have hlam_le : lam ⟨j.val - 1, by omega⟩ ≤ lam l :=
         hlam.antitone (Fin.mk_le_mk.mpr (by omega))
       have hpos : 0 < lam l - x_hi := by linarith [hx_hi hj_pos]
       have hsq_le : (lam l - x_hi) ^ 2 ≤ (μ j - lam l) ^ 2 := by
@@ -545,18 +550,18 @@ and the interior anchors `x_ < x_hi` witness the secular and denominator bounds,
 is the unique strict maximizer of `i ↦ |qTilde i ⬝ᵥ yHat|`. -/
 theorem rankOneAdd_spectralGapBand_dominance
     {lam b : Fin n → ℝ} (hlam : StrictAnti lam) (hb : ∀ l, b l ≠ 0)
-    (hb_unit : ∑ l, b l ^ 2 = 1) {k : ℕ} (hk : k < n) {j : Fin n} (hjk : j.1 < k)
+    (hb_unit : ∑ l, b l ^ 2 = 1) {k : ℕ} (hk : k < n) {j : Fin n} (hjk : j.val < k)
     {ε₁ ε₂ α : ℝ} (hε₁ : ε₁ ∈ Set.Ioo 0 1) (hε₂ : 0 < ε₂) (hα : 0 < α)
     (hband : IsSpectralGapBand lam k hk j ε₁ ε₂ α)
     {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
     {x_ x_hi : ℝ} (hxx : x_ < x_hi)
     (hx_lo : lam j < x_)
-    (hx_hi : ∀ hj : 0 < j.1, x_hi < lam ⟨j.1 - 1, by omega⟩)
+    (hx_hi : ∀ hj : 0 < j.val, x_hi < lam ⟨j.val - 1, by omega⟩)
     (hsec_lo : (1 - ε₁) / (lam j - lam ⟨k, hk⟩) ≤
       addRationalSecular lam (fun l ↦ b l ^ 2) x_)
-    (hsec_hi : if hj : 0 < j.1 then
+    (hsec_hi : if hj : 0 < j.val then
         addRationalSecular lam (fun l ↦ b l ^ 2) x_hi ≤
-          (1 + ε₂) / (lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩)
+          (1 + ε₂) / (lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩)
       else addRationalSecular lam (fun l ↦ b l ^ 2) x_hi < α⁻¹)
     (hden : α ^ 2 * ((∑ l ∈ Finset.univ.filter (· < j), b l ^ 2 / (lam l - x_hi) ^ 2) +
       b j ^ 2 / (x_ - lam j) ^ 2 +
@@ -577,9 +582,9 @@ theorem rankOneAdd_spectralGapBand_dominance
   have hinv_hi : addRationalSecular lam (fun l ↦ b l ^ 2) x_hi < α⁻¹ := by
     split_ifs at hsec_hi with hj
     · have h1pε : 0 < 1 + ε₂ := by linarith
-      have hΔprev : 0 < lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩ :=
+      have hΔprev : 0 < lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩ :=
         sub_pos.mpr (hlam (Fin.mk_lt_mk.mpr (by omega)))
-      have h1 : ((lam ⟨j.1 - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂))⁻¹ < α⁻¹ :=
+      have h1 : ((lam ⟨j.val - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂))⁻¹ < α⁻¹ :=
         inv_strictAnti₀ hα (hband.2 hj)
       rw [inv_div] at h1
       exact hsec_hi.trans_lt h1
@@ -593,28 +598,28 @@ eigenvector shifts strictly from `j₂` at `α₁` to the more leading index `j�
 theorem rankOneAdd_leading_eigenvector_alignment_shift
     {lam b : Fin n → ℝ} (hlam : StrictAnti lam) (hb : ∀ l, b l ≠ 0)
     (hb_unit : ∑ l, b l ^ 2 = 1) {k : ℕ} (hk : k < n)
-    {j₁ j₂ : Fin n} (hj₁₂ : j₁ < j₂) (hj₂k : j₂.1 < k)
+    {j₁ j₂ : Fin n} (hj₁₂ : j₁ < j₂) (hj₂k : j₂.val < k)
     {ε₁ ε₂ α₁ α₂ : ℝ} (hε₁ : ε₁ ∈ Set.Ioo 0 1) (hε₂ : ε₂ ∈ Set.Ioo 0 1)
     (hα₁ : 0 < α₁) (hα₂ : 0 < α₂)
     (hband₁ : IsSpectralGapBand lam k hk j₂ ε₁ ε₂ α₁)
     (hband₂ : IsSpectralGapBand lam k hk j₁ ε₁ ε₂ α₂)
     {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
     {x₁_ x₁_hi : ℝ} (hx₁ : x₁_ < x₁_hi) (hx₁_lo : lam j₂ < x₁_)
-    (hx₁_hi : ∀ hj : 0 < j₂.1, x₁_hi < lam ⟨j₂.1 - 1, by omega⟩)
+    (hx₁_hi : ∀ hj : 0 < j₂.val, x₁_hi < lam ⟨j₂.val - 1, by omega⟩)
     (hsec₁_lo : (1 - ε₁) / (lam j₂ - lam ⟨k, hk⟩) ≤
       addRationalSecular lam (fun l ↦ b l ^ 2) x₁_)
     (hsec₁_hi : addRationalSecular lam (fun l ↦ b l ^ 2) x₁_hi ≤
-      (1 + ε₂) / (lam ⟨j₂.1 - 1, by omega⟩ - lam ⟨k, hk⟩))
+      (1 + ε₂) / (lam ⟨j₂.val - 1, by omega⟩ - lam ⟨k, hk⟩))
     (hden₁ : α₁ ^ 2 * ((∑ l ∈ Finset.univ.filter (· < j₂), b l ^ 2 / (lam l - x₁_hi) ^ 2) +
       b j₂ ^ 2 / (x₁_ - lam j₂) ^ 2 +
       (∑ l ∈ Finset.univ.filter (j₂ < ·), b l ^ 2 / (x₁_ - lam l) ^ 2)) < 2)
     {x₂_ x₂_hi : ℝ} (hx₂ : x₂_ < x₂_hi) (hx₂_lo : lam j₁ < x₂_)
-    (hx₂_hi : ∀ hj : 0 < j₁.1, x₂_hi < lam ⟨j₁.1 - 1, by omega⟩)
+    (hx₂_hi : ∀ hj : 0 < j₁.val, x₂_hi < lam ⟨j₁.val - 1, by omega⟩)
     (hsec₂_lo : (1 - ε₁) / (lam j₁ - lam ⟨k, hk⟩) ≤
       addRationalSecular lam (fun l ↦ b l ^ 2) x₂_)
-    (hsec₂_hi : if hj : 0 < j₁.1 then
+    (hsec₂_hi : if hj : 0 < j₁.val then
         addRationalSecular lam (fun l ↦ b l ^ 2) x₂_hi ≤
-          (1 + ε₂) / (lam ⟨j₁.1 - 1, by omega⟩ - lam ⟨k, hk⟩)
+          (1 + ε₂) / (lam ⟨j₁.val - 1, by omega⟩ - lam ⟨k, hk⟩)
       else addRationalSecular lam (fun l ↦ b l ^ 2) x₂_hi < α₂⁻¹)
     (hden₂ : α₂ ^ 2 * ((∑ l ∈ Finset.univ.filter (· < j₁), b l ^ 2 / (lam l - x₂_hi) ^ 2) +
       b j₁ ^ 2 / (x₂_ - lam j₁) ^ 2 +
@@ -627,18 +632,18 @@ theorem rankOneAdd_leading_eigenvector_alignment_shift
     α₁ < α₂ ∧
       (∀ i ≠ j₂, |qTilde₁ i ⬝ᵥ yHat| < |qTilde₁ j₂ ⬝ᵥ yHat|) ∧
       (∀ i ≠ j₁, |qTilde₂ i ⬝ᵥ yHat| < |qTilde₂ j₁ ⬝ᵥ yHat|) := by
-  have hj₂_pos : 0 < j₂.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hj₁₂
-  have hj₁k : j₁.1 < k := Nat.lt_trans hj₁₂ hj₂k
-  have hj₁_le_prev : j₁ ≤ ⟨j₂.1 - 1, by omega⟩ :=
+  have hj₂_pos : 0 < j₂.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hj₁₂
+  have hj₁k : j₁.val < k := Nat.lt_trans hj₁₂ hj₂k
+  have hj₁_le_prev : j₁ ≤ ⟨j₂.val - 1, by omega⟩ :=
     Fin.mk_le_mk.mpr (by omega)
-  have hnum_le : lam ⟨j₂.1 - 1, by omega⟩ - lam ⟨k, hk⟩ ≤ lam j₁ - lam ⟨k, hk⟩ :=
+  have hnum_le : lam ⟨j₂.val - 1, by omega⟩ - lam ⟨k, hk⟩ ≤ lam j₁ - lam ⟨k, hk⟩ :=
     sub_le_sub_right (hlam.antitone hj₁_le_prev) _
   have h1mε : 0 < 1 - ε₁ := sub_pos.mpr hε₁.2
   have h1pε : 0 < 1 + ε₂ := by linarith [hε₂.1]
   have hden_le : 1 - ε₁ ≤ 1 + ε₂ := by linarith [hε₁.1, hε₂.1]
   have hnum_pos : 0 ≤ lam j₁ - lam ⟨k, hk⟩ :=
     sub_nonneg.mpr (hlam.antitone (Fin.mk_le_mk.mpr hj₁k.le))
-  have hchain : (lam ⟨j₂.1 - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂) ≤
+  have hchain : (lam ⟨j₂.val - 1, by omega⟩ - lam ⟨k, hk⟩) / (1 + ε₂) ≤
       (lam j₁ - lam ⟨k, hk⟩) / (1 - ε₁) :=
     (div_le_div_of_nonneg_right hnum_le h1pε.le).trans
       (div_le_div_of_nonneg_left hnum_pos h1mε hden_le)
@@ -844,8 +849,8 @@ theorem rankOneAdd_finFive_band_shift_witness :
     have hf2 : (Finset.univ.filter ((0 : Fin 5) < ·)) = {1, 2, 3, 4} := by decide
     rw [hf1, hf2]
     norm_num [hb_sq, lam]
-  have hj1_pos : 0 < (1 : Fin 5).1 := by decide
-  have hj0_not_pos : ¬ 0 < (0 : Fin 5).1 := by decide
+  have hj1_pos : 0 < (1 : Fin 5).val := by decide
+  have hj0_not_pos : ¬ 0 < (0 : Fin 5).val := by decide
   have hshift21 := rankOneAdd_leading_eigenvector_alignment_shift hlam hb hb_unit
     (k := 3) (by decide) (j₁ := 1) (j₂ := 2) (by decide) (by decide)
     hε₁ hε₂ (by norm_num) (by norm_num) hband2 hband1 hQ

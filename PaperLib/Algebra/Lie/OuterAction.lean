@@ -67,6 +67,11 @@ arbitrary commutative ring `R`, built directly on Mathlib's `LieAlgebra.SemiDire
   `LieAlgebra.derivationOuterActionHom_mvPolynomial_nontrivial`,
   `LieAlgebra.outerActionEnd_mvPolynomial_not_map_lie`: positive and negative witnesses on
   `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* Bibhash Mondal, Ripan Saha, *Nijenhuis operators on Leibniz algebras*, arXiv:2306.06428 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,9 +229,9 @@ instance instIsLieAbelianRangeInl : IsLieAbelian (inl ψ).range where
 instance instIsLieAbelianKerProjr : IsLieAbelian (projr ψ).ker where
   trivial x y := by
     apply Subtype.ext
-    have hx : x.1.right = 0 := x.2
-    have hy : y.1.right = 0 := y.2
-    change ⁅x.1, y.1⁆ = 0
+    have hx : x.val.right = 0 := x.property
+    have hy : y.val.right = 0 := y.property
+    change ⁅x.val, y.val⁆ = 0
     rw [lie_eq_mk_of_isLieAbelian, hx, hy]
     ext <;> simp
 

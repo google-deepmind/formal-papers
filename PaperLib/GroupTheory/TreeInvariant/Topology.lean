@@ -120,7 +120,7 @@ theorem range_truncPiHom :
     List.Vector.toList_length _
   have hvec (p : ∀ n : ℕ, TruncatedTreeAut X n) : ∀ {m n : ℕ} (h : m = n) (u : List.Vector X m),
       ((p m).levelPerm le_rfl u).toList =
-        ((p n).levelPerm le_rfl ⟨u.1, u.2.trans h⟩).toList := by
+        ((p n).levelPerm le_rfl ⟨u.val, u.property.trans h⟩).toList := by
     rintro m _ rfl ⟨u, rfl⟩; rfl
   have hcancel (p q : ∀ n : ℕ, TruncatedTreeAut X n) (hpq : ∀ n, p n * q n = 1) (v : List X) :
       act p (act q v) = v := by
@@ -147,7 +147,7 @@ theorem range_truncPiHom :
     hcancel _ f fun n ↦ inv_mul_cancel (f n),
     hcancel f _ fun n ↦ mul_inv_cancel (f n)⟩, hlen f, hpref⟩, funext fun n ↦ ?_⟩
   refine TruncatedTreeAut.ext fun ⟨k, hk⟩ v ↦ List.Vector.eq _ _ ?_
-  have h2 : act f v.toList = ((f k).levelPerm le_rfl ⟨v.1, v.2⟩).toList := by
+  have h2 : act f v.toList = ((f k).levelPerm le_rfl ⟨v.val, v.property⟩).toList := by
     rcases v with ⟨l, hl⟩; exact hvec f hl ⟨l, rfl⟩
   change act f v.toList = (TruncatedTreeAut.levelHom ⟨k, hk⟩ (f n) v).toList
   rw [h2, ← castLE_of_forall_castSucc hf (Nat.le_of_lt_succ hk)]; rfl
@@ -320,13 +320,13 @@ private theorem coe_levelStabilizer_subgroupOf (G : Subgroup (TreeAut X)) (n : �
 theorem isOpen_levelStabilizer (G : Subgroup (TreeAut X)) (n : ℕ) :
     IsOpen (((levelStabilizer G n).subgroupOf G : Subgroup G) : Set G) := by
   rw [coe_levelStabilizer_subgroupOf]
-  exact (isOpen_levelStabilizer_top n).preimage continuous_subtype_val
+  exact (isOpen_levelStabilizer_top n).preimage continuous_subtypeVal
 
 /-- For any subgroup `G ≤ TreeAut X`, `(levelStabilizer G n).subgroupOf G` is closed in `G`. -/
 theorem isClosed_levelStabilizer (G : Subgroup (TreeAut X)) (n : ℕ) :
     IsClosed (((levelStabilizer G n).subgroupOf G : Subgroup G) : Set G) := by
   rw [coe_levelStabilizer_subgroupOf]
-  exact (isClosed_levelStabilizer_top n).preimage continuous_subtype_val
+  exact (isClosed_levelStabilizer_top n).preimage continuous_subtypeVal
 
 /-- If `G ≤ TreeAut X` is closed, then `levelStabilizer G n` is closed in `TreeAut X`. -/
 theorem isClosed_levelStabilizer_of_isClosed {G : Subgroup (TreeAut X)}
@@ -403,7 +403,7 @@ private theorem relIndex_topologicalClosure_ne_zero {A A' B : Subgroup (TreeAut 
     exact closure_minimal hBcov <| (Set.finite_range _).isClosed_biUnion fun b _ ↦
       (Homeomorph.mulLeft (b : TreeAut X)).isClosed_image.mpr hA'closed
   let f : B ⧸ A.subgroupOf B → B.topologicalClosure ⧸ A'.subgroupOf B.topologicalClosure :=
-    Quotient.map' (fun b : B ↦ ⟨b.1, B.le_topologicalClosure b.2⟩) fun _ _ hrel ↦ by
+    Quotient.map' (fun b : B ↦ ⟨b.val, B.le_topologicalClosure b.property⟩) fun _ _ hrel ↦ by
       rw [QuotientGroup.leftRel_apply] at hrel ⊢; exact hAA' hrel
   have hf_surj : Function.Surjective f := fun q ↦ by
     obtain ⟨⟨g, hg⟩, rfl⟩ := Quotient.exists_rep q
@@ -673,7 +673,7 @@ theorem isRegularBranchOver_iteratedWreathSubgroup_levelStabilizer_one [Finite X
       ext k
       rw [MonoidHom.mem_ker, funext_iff, Subgroup.mem_subgroupOf,
         mem_branchingProduct_iff_firstLevelPerm]
-      have hk1 : k.1.firstLevelPerm = 1 := (mem_levelStabilizer_one_iff.mp k.2).2
+      have hk1 : k.val.firstLevelPerm = 1 := (mem_levelStabilizer_one_iff.mp k.property).2
       simp [q, eG, hk1, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
     have : Finite (X → (G ⧸ K.subgroupOf G)) := Pi.finite
     have : Finite (K ⧸ q.ker) := Finite.of_injective _ (QuotientGroup.kerLift_injective q)
@@ -796,13 +796,13 @@ theorem mem_iteratedWreathSubgroup_succ_iff {H : Subgroup (Equiv.Perm X)} {n : �
 
 private def iteratedWreathSetSuccEquiv (X : Type*) (S : Set (Equiv.Perm X)) (n : ℕ) :
     iteratedWreathSet X S (n + 1) ≃ S × (X → iteratedWreathSet X S n) where
-  toFun p := ⟨⟨p.1.firstLevelPerm, (mem_iteratedWreathSet_succ_iff.mp p.2).1⟩,
-    fun x ↦ ⟨p.1.restrictLetter x, (mem_iteratedWreathSet_succ_iff.mp p.2).2 x⟩⟩
-  invFun q := ⟨wreathMk q.1.1 (fun x ↦ (q.2 x).1),
-    wreathMk_mem_iteratedWreathSet_iff.mpr ⟨q.1.2, fun x ↦ (q.2 x).2⟩⟩
-  left_inv p := Subtype.ext (wreathMk_firstLevelPerm_restrictLetter p.1)
-  right_inv q := Prod.ext (Subtype.ext (firstLevelPerm_wreathMk q.1.1 _))
-    (funext fun x ↦ Subtype.ext (restrictLetter_wreathMk q.1.1 (fun y ↦ (q.2 y).1) x))
+  toFun p := ⟨⟨p.val.firstLevelPerm, (mem_iteratedWreathSet_succ_iff.mp p.property).1⟩,
+    fun x ↦ ⟨p.val.restrictLetter x, (mem_iteratedWreathSet_succ_iff.mp p.property).2 x⟩⟩
+  invFun q := ⟨wreathMk q.1.val (fun x ↦ (q.2 x).val),
+    wreathMk_mem_iteratedWreathSet_iff.mpr ⟨q.1.property, fun x ↦ (q.2 x).property⟩⟩
+  left_inv p := Subtype.ext (wreathMk_firstLevelPerm_restrictLetter p.val)
+  right_inv q := Prod.ext (Subtype.ext (firstLevelPerm_wreathMk q.1.val _))
+    (funext fun x ↦ Subtype.ext (restrictLetter_wreathMk q.1.val (fun y ↦ (q.2 y).val) x))
 
 /-- Exact cardinality recurrence for finite-level iterated wreath sets over a finite alphabet $X$,
 valid unconditionally (including $S = \emptyset$):
@@ -850,7 +850,7 @@ theorem card_iteratedWreathSet [Fintype X] (S : Set (Equiv.Perm X)) (n : ℕ) :
   · rw [ite_eq_right_iff.mpr fun h' ↦ absurd h' h]
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · exact card_iteratedWreathSet_of_nonempty
-        (Set.nonempty_iff_ne_empty.mpr fun h0 ↦ h ⟨rfl, h0⟩) 0
+        (Set.ne_empty_iff_nonempty.mp fun h0 ↦ h ⟨rfl, h0⟩) 0
     · exact card_iteratedWreathSet_of_pos S hn
 
 /-- Exact cardinality formula for finite-level iterated wreath subgroups over a finite alphabet $X$:

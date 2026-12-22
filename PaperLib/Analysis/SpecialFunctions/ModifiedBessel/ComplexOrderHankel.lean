@@ -18,6 +18,12 @@ Laplace--Poisson integral representation and leading right-half-plane Hankel ray
   `-1 / 2 < ν.re`.
 * `Complex.tendsto_cpow_half_mul_cexp_neg_mul_besselI_complex`: leading ray asymptotic
   `(2 * π * (r * w))^(1/2) * exp (-(r * w)) * I_ν(r * w) → 1` for all `ν : ℂ` and `0 < w.re`.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -28,13 +34,6 @@ open Filter Set MeasureTheory Asymptotics
 open scoped Nat Topology Real
 
 namespace Complex
-
-private lemma mul_cpow_ofReal_pos_h {w : ℂ} (hw : w ≠ 0) {r : ℝ} (hr : 0 < r) (s : ℂ) :
-    (w * (r : ℂ)) ^ s = w ^ s * (r : ℂ) ^ s := by
-  have hrC : (r : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr.ne'
-  rw [cpow_def_of_ne_zero (mul_ne_zero hw hrC), cpow_def_of_ne_zero hw,
-    cpow_def_of_ne_zero hrC, log_mul_ofReal r hr w hw, ← ofReal_log hr.le,
-    add_mul, exp_add, mul_comm]
 
 private lemma ae_Ioo_of_Ioc {a b : ℝ} : ∀ᵐ x ∂volume.restrict (Ioc a b), x ∈ Ioo a b := by
   rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]; exact ae_restrict_mem measurableSet_Ioo
@@ -315,20 +314,19 @@ private lemma scaled_besselI_eq_laplace_integral_complex {ν : ℂ} {r : ℝ} (h
     rw [← integral_const_mul, intervalIntegral.integral_of_le (by linarith : (0 : ℝ) ≤ 2 * r),
       integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
-    have h1u : 0 ≤ 1 - u / (2 * r) := by rw [sub_nonneg, div_le_one (by positivity)]; exact hu.2.le
     rw [exp_sub, div_eq_mul_inv, show exp ((r : ℂ) * w) * (exp (w * (u : ℂ)))⁻¹ =
         exp ((r : ℂ) * w) * exp (-w * (u : ℂ)) by rw [← exp_neg, neg_mul],
       show 2 * u / r = (2 / r) * u by ring, ofReal_mul,
-      mul_cpow_ofReal_nonneg (mul_nonneg (by positivity) hu.1.le) h1u, ofReal_mul,
-      mul_cpow_ofReal_nonneg (by positivity : (0 : ℝ) ≤ 2 / r) hu.1.le]; ring
+      ofReal_mul_cpow (mul_nonneg (by positivity) hu.1.le), ofReal_mul,
+      ofReal_mul_cpow (by positivity : (0 : ℝ) ≤ 2 / r)]; ring
   have h2pirw : ((2 * (Real.pi : ℂ) * ((r : ℂ) * w)) ^ ((1 / 2 : ℝ) : ℂ)) =
       (((2 * Real.pi * r) ^ (1 / 2 : ℝ) : ℝ) : ℂ) * w ^ ((1 / 2 : ℝ) : ℂ) := by
-    rw [show (2 : ℂ) * (Real.pi : ℂ) * ((r : ℂ) * w) = w * ((2 * Real.pi * r : ℝ) : ℂ) by
+    rw [show (2 : ℂ) * (Real.pi : ℂ) * ((r : ℂ) * w) = ((2 * Real.pi * r : ℝ) : ℂ) * w by
         push_cast; ring,
-      mul_cpow_ofReal_pos_h hw0 (by positivity), ofReal_cpow (by positivity), mul_comm]
+      ofReal_mul_cpow (by positivity), ofReal_cpow (by positivity)]
   have hrw2 : (((r : ℂ) * w / 2) ^ ν) = ((r / 2 : ℝ) : ℂ) ^ ν * w ^ ν := by
-    rw [show (r : ℂ) * w / 2 = w * ((r / 2 : ℝ) : ℂ) by push_cast; ring,
-      mul_cpow_ofReal_pos_h hw0 (by positivity), mul_comm]
+    rw [show (r : ℂ) * w / 2 = ((r / 2 : ℝ) : ℂ) * w by push_cast; ring,
+      ofReal_mul_cpow (by positivity)]
   have hpow_half : ((r / 2 : ℝ) : ℂ) ^ ν * ((2 / r : ℝ) : ℂ) ^ (ν - 1 / 2) =
       (((r / 2) ^ (1 / 2 : ℝ) : ℝ) : ℂ) := by
     have hr2 : 0 < r / 2 := half_pos hr

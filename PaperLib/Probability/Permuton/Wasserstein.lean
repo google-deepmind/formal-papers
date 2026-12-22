@@ -44,6 +44,11 @@ a unique fixed point.
   `ProbabilityTheory.Permuton.existsUnique_fixedPoint_blockGlueLaw`:
   block gluing of permutons, joint continuity, coupling bound, and `(2 / 3)`-contraction of the
   recursive separable permuton distributional operator.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +282,7 @@ theorem tendsto_iff_tendsto_wassersteinDist {ι : Type*} {F : Filter ι}
 (`1`-Wasserstein metric topology). -/
 def homeomorphW1Subspace : Permuton ≃ₜ w1Subspace where
   toFun μ := ⟨μ.toWassersteinSpace, by simp⟩
-  invFun w := ⟨((w.1 : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)), w.2⟩
+  invFun w := ⟨((w.val : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)), w.property⟩
   left_inv μ := Permuton.ext (by simp)
   right_inv w := Subtype.ext (TauCeti.WassersteinSpace.ext
     (ProbabilityMeasure.toMeasure_injective (by simp [toMeasure_toProbMeasure])))
@@ -288,12 +293,12 @@ def homeomorphW1Subspace : Permuton ≃ₜ w1Subspace where
   continuous_invFun := by
     rw [isClosedEmbedding_toProbMeasure.isInducing.continuous_iff]
     have hcomp : (toProbMeasure ∘ fun w : w1Subspace ↦
-        (⟨((w.1 : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)), w.2⟩ : Permuton)) =
-        fun w : w1Subspace ↦ (w.1 : ProbabilityMeasure (ℝ × ℝ)) := by
+        (⟨((w.val : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)), w.property⟩ : Permuton)) =
+        fun w : w1Subspace ↦ (w.val : ProbabilityMeasure (ℝ × ℝ)) := by
       ext1 w
       simp [toProbMeasure_def]
     rw [hcomp]
-    exact TauCeti.WassersteinSpace.continuous_toProbabilityMeasure.comp continuous_subtype_val
+    exact TauCeti.WassersteinSpace.continuous_toProbabilityMeasure.comp continuous_subtypeVal
 
 @[simp]
 theorem coe_homeomorphW1Subspace_apply (μ : Permuton) :
@@ -303,7 +308,7 @@ theorem coe_homeomorphW1Subspace_apply (μ : Permuton) :
 @[simp]
 theorem toMeasure_homeomorphW1Subspace_symm (w : w1Subspace) :
     (homeomorphW1Subspace.symm w).toMeasure =
-      ((w.1 : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)) := by
+      ((w.val : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)) := by
   rfl
 
 /-- `Permuton.w1Subspace` is compact under the `1`-Wasserstein metric. -/
@@ -419,20 +424,20 @@ private lemma measurable_blockSndMap (u : unitInterval) (s : Bool) :
 private lemma lipschitzWith_blockFstMap (u : unitInterval) (s : Bool) :
     LipschitzWith (Real.toNNReal (u : ℝ)) (blockFstMap u s) := by
   refine LipschitzWith.of_dist_le_mul fun p q ↦ ?_
-  rw [Real.coe_toNNReal _ u.2.1]
+  rw [Real.coe_toNNReal _ u.property.1]
   cases s <;> simp only [blockFstMap, Bool.false_eq_true, ↓reduceIte, Prod.dist_eq, Real.dist_eq,
     max_le_iff]
   · refine ⟨?_, ?_⟩
-    · rw [← mul_sub, abs_mul, abs_of_nonneg u.2.1]
-      exact mul_le_mul_of_nonneg_left (le_max_left _ _) u.2.1
+    · rw [← mul_sub, abs_mul, abs_of_nonneg u.property.1]
+      exact mul_le_mul_of_nonneg_left (le_max_left _ _) u.property.1
     · rw [show (1 - (u : ℝ) + (u : ℝ) * p.2) - (1 - (u : ℝ) + (u : ℝ) * q.2) =
-        (u : ℝ) * (p.2 - q.2) by ring, abs_mul, abs_of_nonneg u.2.1]
-      exact mul_le_mul_of_nonneg_left (le_max_right _ _) u.2.1
+        (u : ℝ) * (p.2 - q.2) by ring, abs_mul, abs_of_nonneg u.property.1]
+      exact mul_le_mul_of_nonneg_left (le_max_right _ _) u.property.1
   · refine ⟨?_, ?_⟩
-    · rw [← mul_sub, abs_mul, abs_of_nonneg u.2.1]
-      exact mul_le_mul_of_nonneg_left (le_max_left _ _) u.2.1
-    · rw [← mul_sub, abs_mul, abs_of_nonneg u.2.1]
-      exact mul_le_mul_of_nonneg_left (le_max_right _ _) u.2.1
+    · rw [← mul_sub, abs_mul, abs_of_nonneg u.property.1]
+      exact mul_le_mul_of_nonneg_left (le_max_left _ _) u.property.1
+    · rw [← mul_sub, abs_mul, abs_of_nonneg u.property.1]
+      exact mul_le_mul_of_nonneg_left (le_max_right _ _) u.property.1
 
 private lemma lipschitzWith_blockSndMap (u : unitInterval) (s : Bool) :
     LipschitzWith (Real.toNNReal (1 - (u : ℝ))) (blockSndMap u s) := by
@@ -458,8 +463,8 @@ private lemma lipschitzWith_blockSndMap (u : unitInterval) (s : Bool) :
 private lemma isPermuton_blockGlue (u : unitInterval) (s : Bool) (μ ν : Permuton) :
     IsPermuton (ENNReal.ofReal (u : ℝ) • μ.toMeasure.map (blockFstMap u s) +
       ENNReal.ofReal (1 - (u : ℝ)) • ν.toMeasure.map (blockSndMap u s)) := by
-  have hu0 : 0 ≤ (u : ℝ) := u.2.1
-  have hu1 : (u : ℝ) ≤ 1 := u.2.2
+  have hu0 : 0 ≤ (u : ℝ) := u.property.1
+  have hu1 : (u : ℝ) ≤ 1 := u.property.2
   have h1u : 0 ≤ 1 - (u : ℝ) := unitInterval.one_sub_nonneg u
   have h1u_le : 1 - (u : ℝ) ≤ 1 := by linarith
   rw [isPermuton_iff]
@@ -583,9 +588,10 @@ theorem blockGlue_id_true (u : unitInterval) :
   rw [h1, h2, ← Measure.map_map hm hm1, ← Measure.map_map hm hm2,
     ← Measure.map_smul (ENNReal.ofReal (u : ℝ)) hm.aemeasurable,
     ← Measure.map_smul (ENNReal.ofReal (1 - (u : ℝ))) hm.aemeasurable, ← Measure.map_add _ _ hm,
-    smul_map_unitUniformMeasure_affine u.2.1 0,
+    smul_map_unitUniformMeasure_affine u.property.1 0,
     smul_map_unitUniformMeasure_affine (unitInterval.one_sub_nonneg u) (u : ℝ),
-    zero_add, add_sub_cancel, restrict_Icc_add_restrict_Icc u.2.1 u.2.2, ← unitUniformMeasure_def]
+    zero_add, add_sub_cancel, restrict_Icc_add_restrict_Icc u.property.1 u.property.2, ←
+        unitUniformMeasure_def]
 
 /-- Gluing `Permuton.antiId` with itself under `s = false` ($\ominus$) yields `Permuton.antiId`. -/
 @[simp]
@@ -607,9 +613,10 @@ theorem blockGlue_antiId_false (u : unitInterval) :
   rw [h1, h2, ← Measure.map_map hm hm1, ← Measure.map_map hm hm2,
     ← Measure.map_smul (ENNReal.ofReal (u : ℝ)) hm.aemeasurable,
     ← Measure.map_smul (ENNReal.ofReal (1 - (u : ℝ))) hm.aemeasurable, ← Measure.map_add _ _ hm,
-    smul_map_unitUniformMeasure_affine u.2.1 0,
+    smul_map_unitUniformMeasure_affine u.property.1 0,
     smul_map_unitUniformMeasure_affine (unitInterval.one_sub_nonneg u) (u : ℝ),
-    zero_add, add_sub_cancel, restrict_Icc_add_restrict_Icc u.2.1 u.2.2, ← unitUniformMeasure_def]
+    zero_add, add_sub_cancel, restrict_Icc_add_restrict_Icc u.property.1 u.property.2, ←
+        unitUniformMeasure_def]
 
 /-- Quantitative `W₁` coupling bound for block gluing:
 `d_{W, 1}(μ₀ ⊗_{(u, s)} ν₀, μ₁ ⊗_{(u, s)} ν₁) ≤ u² d_{W, 1}(μ₀, μ₁) + (1 - u)² d_{W, 1}(ν₀, ν₁)`. -/
@@ -647,7 +654,7 @@ theorem wassersteinDist_blockGlue_le (u : unitInterval) (s : Bool) (μ₀ μ₁ 
       ← TauCeti.wassersteinEDist_one_eq_transportCost measurable_edist]
     exact add_le_add (mul_le_mul_right h1 _) (mul_le_mul_right h2 _)
   rw [← ofReal_wassersteinDist, ← ofReal_wassersteinDist, ← ofReal_wassersteinDist,
-    ← ha, ← hb, ← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul u.2.1,
+    ← ha, ← hb, ← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul u.property.1,
     ← ENNReal.ofReal_mul (unitInterval.one_sub_nonneg u), ← sq, ← sq,
     ← ENNReal.ofReal_mul (sq_nonneg _), ← ENNReal.ofReal_mul (sq_nonneg _),
     ← ENNReal.ofReal_add (mul_nonneg (sq_nonneg _) (wassersteinDist_nonneg _ _))
@@ -708,11 +715,12 @@ private lemma blockFstMap_mem_Icc {u : unitInterval} {s : Bool} {p : ℝ × ℝ}
     (blockFstMap u s p).1 ∈ Set.Icc (0 : ℝ) 1 ∧ (blockFstMap u s p).2 ∈ Set.Icc (0 : ℝ) 1 := by
   cases s
   · simp only [blockFstMap, Bool.false_eq_true, ↓reduceIte, mem_Icc]
-    exact ⟨⟨by nlinarith [u.2.1, hp.1.1], by nlinarith [u.2.2, hp.1.1, hp.1.2]⟩,
-      ⟨by nlinarith [u.2.1, u.2.2, hp.2.1], by nlinarith [u.2.1, u.2.2, hp.2.2]⟩⟩
+    exact ⟨⟨by nlinarith [u.property.1, hp.1.1], by nlinarith [u.property.2, hp.1.1, hp.1.2]⟩,
+      ⟨by nlinarith [u.property.1, u.property.2, hp.2.1], by nlinarith [u.property.1,
+          u.property.2, hp.2.2]⟩⟩
   · simp only [blockFstMap, ↓reduceIte, mem_Icc]
-    exact ⟨⟨by nlinarith [u.2.1, hp.1.1], by nlinarith [u.2.2, hp.1.1, hp.1.2]⟩,
-      ⟨by nlinarith [u.2.1, hp.2.1], by nlinarith [u.2.2, hp.2.1, hp.2.2]⟩⟩
+    exact ⟨⟨by nlinarith [u.property.1, hp.1.1], by nlinarith [u.property.2, hp.1.1, hp.1.2]⟩,
+      ⟨by nlinarith [u.property.1, hp.2.1], by nlinarith [u.property.2, hp.2.1, hp.2.2]⟩⟩
 
 private lemma blockSndMap_mem_Icc {u : unitInterval} {s : Bool} {p : ℝ × ℝ}
     (hp : p.1 ∈ Set.Icc (0 : ℝ) 1 ∧ p.2 ∈ Set.Icc (0 : ℝ) 1) :
@@ -721,11 +729,14 @@ private lemma blockSndMap_mem_Icc {u : unitInterval} {s : Bool} {p : ℝ × ℝ}
   have h1u1 := unitInterval.one_sub_le_one u
   cases s
   · simp only [blockSndMap, Bool.false_eq_true, ↓reduceIte, mem_Icc]
-    exact ⟨⟨by nlinarith [u.2.1, u.2.2, hp.1.1], by nlinarith [u.2.1, u.2.2, hp.1.2]⟩,
+    exact ⟨⟨by nlinarith [u.property.1, u.property.2, hp.1.1], by nlinarith [u.property.1,
+        u.property.2, hp.1.2]⟩,
       ⟨by nlinarith [h1u, hp.2.1], by nlinarith [h1u1, hp.2.1, hp.2.2]⟩⟩
   · simp only [blockSndMap, ↓reduceIte, mem_Icc]
-    exact ⟨⟨by nlinarith [u.2.1, u.2.2, hp.1.1], by nlinarith [u.2.1, u.2.2, hp.1.2]⟩,
-      ⟨by nlinarith [u.2.1, u.2.2, hp.2.1], by nlinarith [u.2.1, u.2.2, hp.2.2]⟩⟩
+    exact ⟨⟨by nlinarith [u.property.1, u.property.2, hp.1.1], by nlinarith [u.property.1,
+        u.property.2, hp.1.2]⟩,
+      ⟨by nlinarith [u.property.1, u.property.2, hp.2.1], by nlinarith [u.property.1,
+          u.property.2, hp.2.2]⟩⟩
 
 private lemma wassersteinEDist_map_diagonal_le (μ : Permuton) {f g : ℝ × ℝ → ℝ × ℝ}
     (hf : Measurable f) (hg : Measurable g) {C : ℝ≥0∞}
@@ -763,7 +774,7 @@ private lemma wassersteinEDist_blockGlue_left_le_of_le {u₀ u₁ : unitInterval
     rw [← ENNReal.ofReal_add hδ (unitInterval.one_sub_nonneg u₁)]
     congr 1; dsimp [δ]; ring
   have hsplit2 : ENNReal.ofReal (u₁ : ℝ) = ENNReal.ofReal (u₀ : ℝ) + ENNReal.ofReal δ := by
-    rw [← ENNReal.ofReal_add u₀.2.1 hδ]
+    rw [← ENNReal.ofReal_add u₀.property.1 hδ]
     congr 1; dsimp [δ]; ring
   have hfst : TauCeti.wassersteinEDist 1
       (μ.toMeasure.map (blockFstMap u₀ s)) (μ.toMeasure.map (blockFstMap u₁ s)) ≤
@@ -816,12 +827,13 @@ private lemma wassersteinEDist_blockGlue_left_le_of_le {u₀ u₁ : unitInterval
         ← TauCeti.wassersteinEDist_one_eq_transportCost measurable_edist]
       exact mul_le_mul_right hsnd _
   refine hed.trans ?_
-  rw [mul_one, ← ENNReal.ofReal_mul u₀.2.1, ← ENNReal.ofReal_mul (unitInterval.one_sub_nonneg u₁),
+  rw [mul_one, ← ENNReal.ofReal_mul u₀.property.1, ← ENNReal.ofReal_mul
+      (unitInterval.one_sub_nonneg u₁),
     ← ENNReal.ofReal_add hδ (mul_nonneg (unitInterval.one_sub_nonneg u₁) hδ),
-    ← ENNReal.ofReal_add (mul_nonneg u₀.2.1 hδ)
+    ← ENNReal.ofReal_add (mul_nonneg u₀.property.1 hδ)
       (add_nonneg hδ (mul_nonneg (unitInterval.one_sub_nonneg u₁) hδ))]
   refine ENNReal.ofReal_le_ofReal ?_
-  nlinarith [u₀.2.1, u₁.2.2, hu']
+  nlinarith [u₀.property.1, u₁.property.2, hu']
 
 /-- Lipschitz bound in the split parameter for block gluing:
 `d_{W, 1}(μ ⊗_{(u₀, s)} ν, μ ⊗_{(u₁, s)} ν) ≤ 2 |u₀ - u₁|`. -/
@@ -850,7 +862,7 @@ theorem continuous_blockGlue :
   have h1 : Tendsto (fun q : unitInterval × Bool × Permuton × Permuton ↦ |(q.1 : ℝ) - u|)
       (𝓝 (u, s, μ, ν)) (𝓝 0) := by
     have hcont : Continuous (fun q : unitInterval × Bool × Permuton × Permuton ↦ |(q.1 : ℝ) - u|) :=
-      ((continuous_subtype_val.comp continuous_fst).sub continuous_const).abs
+      ((continuous_subtypeVal.comp continuous_fst).sub continuous_const).abs
     simpa using hcont.tendsto (u, s, μ, ν)
   have h2 : ∀ᶠ q : unitInterval × Bool × Permuton × Permuton in 𝓝 (u, s, μ, ν), q.2.1 = s :=
     ((isOpen_discrete {s}).preimage (continuous_fst.comp continuous_snd)).mem_nhds rfl
@@ -891,7 +903,7 @@ theorem continuous_blockGlue :
     (blockGlue q.1 s μ ν) (blockGlue u s μ ν)
   have hb1 := wassersteinDist_blockGlue_le q.1 s q.2.2.1 μ q.2.2.2 ν
   have hb2 := wassersteinDist_blockGlue_left_le q.1 u s μ ν
-  have hu1 : (q.1 : ℝ) ^ 2 ≤ 1 := by nlinarith [q.1.2.1, q.1.2.2]
+  have hu1 : (q.1 : ℝ) ^ 2 ≤ 1 := by nlinarith [q.1.property.1, q.1.property.2]
   have hu2 : (1 - (q.1 : ℝ)) ^ 2 ≤ 1 := by
     nlinarith [unitInterval.one_sub_nonneg q.1, unitInterval.one_sub_le_one q.1]
   have hb1' : (q.1 : ℝ) ^ 2 * q.2.2.1.wassersteinDist μ +
@@ -965,8 +977,9 @@ private lemma integral_unitInterval_sq_add_one_sub_sq :
     ∫ u : unitInterval, ((u : ℝ) ^ 2 + (1 - (u : ℝ)) ^ 2) ∂volume = 2 / 3 := by
   have heq : ∫ u : unitInterval, ((u : ℝ) ^ 2 + (1 - (u : ℝ)) ^ 2) ∂volume =
       ∫ x : ℝ, (x ^ 2 + (1 - x) ^ 2) ∂unitUniformMeasure := by
-    rw [unitUniformMeasure_def, ← unitInterval.measurePreserving_coe.map_eq,
-      integral_map unitInterval.measurableEmbedding_coe.measurable.aemeasurable (by fun_prop)]
+    rw [unitUniformMeasure_def, ← unitInterval.measurePreserving_subtypeVal.map_eq,
+      integral_map unitInterval.measurableEmbedding_subtypeVal.measurable.aemeasurable
+          (by fun_prop)]
   rw [heq, integral_unitUniformMeasure]
   have hsub : (fun x : ℝ ↦ x ^ 2 + (1 - x) ^ 2) = fun x ↦ 2 * x ^ 2 - 2 * x + 1 := by
     ext x; ring

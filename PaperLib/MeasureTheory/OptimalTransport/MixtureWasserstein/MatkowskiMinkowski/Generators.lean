@@ -42,6 +42,9 @@ generator `φ_{2, x₀}`), and records the negative and boundary-weight sharpnes
   Amer. Math. Soc. **109** (1990), 663–675, `doi:10.1090/s0002-9939-1990-1009994-0`.
 - J. Delon and A. Desolneux, *A Wasserstein-type distance in the space of Gaussian mixture models*,
   SIAM J. Imaging Sci. **13** (2020), 936–970, `doi:10.1137/19m1301047`.
+* Songyan Luo, Yunxin Zhang, *Minkowski-Type Wasserstein Metrics and Barycenters for
+  Location-Scale Mixtures with Application to Domain Adaptation*, arXiv:2606.26482 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

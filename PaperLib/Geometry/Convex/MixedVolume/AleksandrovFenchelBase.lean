@@ -30,7 +30,7 @@ prove the **Classical Aleksandrov–Fenchel Inequality** unconditionally for all
   $$V(K, K, A_1, \dots, A_{n-2}) \cdot V(L, L, A_1, \dots, A_{n-2})
     \le V(K, L, A_1, \dots, A_{n-2})^2$$
   for all convex bodies in `EuclideanSpace ℝ (Fin n)` (`2 ≤ n`).
-- `ConvexBody.mixedVolume_afTuple_unitBall_fin_two_eq` and
+- `ConvexBody.mixedVolume_afTuple_closedUnitBall_fin_two_eq` and
   `ConvexBody.mixedVolume_afTuple_strict_ineq_fin_two`: concrete `[Nontrivial]` equality and
   strict-inequality witnesses in `EuclideanSpace ℝ (Fin 2)`.
 -/
@@ -114,13 +114,13 @@ section AfTuple
 def afTuple {n : ℕ} (K L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun r ↦ if h0 : r.1 = 0 then K else if h1 : r.1 = 1 then L else A ⟨r.1 - 2, by omega⟩
+  fun r ↦ if h0 : r.val = 0 then K else if h1 : r.val = 1 then L else A ⟨r.val - 2, by omega⟩
 
 /-- Definitional unfolding of `ConvexBody.afTuple`. -/
 theorem afTuple_def {n : ℕ} (K L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) :
     afTuple K L A =
-      fun r ↦ if h0 : r.1 = 0 then K else if h1 : r.1 = 1 then L else A ⟨r.1 - 2, by omega⟩ :=
+      fun r ↦ if h0 : r.val = 0 then K else if h1 : r.val = 1 then L else A ⟨r.val - 2, by omega⟩ :=
   (rfl)
 
 @[simp, grind =]
@@ -138,8 +138,8 @@ theorem afTuple_one {n : ℕ} (hn : 2 ≤ n) (K L : ConvexBody (EuclideanSpace �
 @[simp, grind =]
 theorem afTuple_add_two {n : ℕ} (K L : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n))) (i : Fin (n - 2)) :
-    afTuple K L A ⟨i.1 + 2, by omega⟩ = A i := by
-  have h1 : i.1 + 2 ≠ 1 := by omega
+    afTuple K L A ⟨i.val + 2, by omega⟩ = A i := by
+  have h1 : i.val + 2 ≠ 1 := by omega
   simp [afTuple_def, h1]
 
 /-- For `n = m + 2`, `afTuple K L A` coincides with `Fin.cons K (Fin.cons L A)`. -/
@@ -289,7 +289,7 @@ theorem mixedVolume_update_sq_ge_mul {n : ℕ} (hn : 2 ≤ n)
     mixedVolume (Function.update (Function.update C ⟨0, by omega⟩ K) ⟨1, by omega⟩ K) *
         mixedVolume (Function.update (Function.update C ⟨0, by omega⟩ L) ⟨1, by omega⟩ L) ≤
       mixedVolume (Function.update (Function.update C ⟨0, by omega⟩ K) ⟨1, by omega⟩ L) ^ 2 := by
-  let A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) := fun i ↦ C ⟨i.1 + 2, by omega⟩
+  let A : Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) := fun i ↦ C ⟨i.val + 2, by omega⟩
   have hupd (X Y : ConvexBody (EuclideanSpace ℝ (Fin n))) :
       Function.update (Function.update C ⟨0, by omega⟩ X) ⟨1, by omega⟩ Y = afTuple X Y A := by
     funext r
@@ -299,11 +299,12 @@ theorem mixedVolume_update_sq_ge_mul {n : ℕ} (hn : 2 ≤ n)
       by_cases h0 : r = ⟨0, by omega⟩
       · subst h0; simp [afTuple_zero hn]
       · rw [Function.update_of_ne h0]
-        have hr0 : r.1 ≠ 0 := fun h ↦ h0 (Fin.ext h)
-        have hr1 : r.1 ≠ 1 := fun h ↦ h1 (Fin.ext h)
-        have hr_eq : r = ⟨(r.1 - 2) + 2, by omega⟩ := Fin.ext (show r.1 = (r.1 - 2) + 2 by omega)
+        have hr0 : r.val ≠ 0 := fun h ↦ h0 (Fin.ext h)
+        have hr1 : r.val ≠ 1 := fun h ↦ h1 (Fin.ext h)
+        have hr_eq : r = ⟨(r.val - 2) + 2, by omega⟩ :=
+            Fin.ext (show r.val = (r.val - 2) + 2 by omega)
         conv_rhs => rw [hr_eq]
-        rw [afTuple_add_two X Y A ⟨r.1 - 2, by omega⟩]
+        rw [afTuple_add_two X Y A ⟨r.val - 2, by omega⟩]
         exact congrArg C hr_eq
   rw [hupd K K, hupd L L, hupd K L]
   exact mixedVolume_afTuple_sq_ge_mul hn K L A
@@ -314,19 +315,27 @@ end AleksandrovFenchel
 
 section Witnesses
 
-/-- Concrete equality witness in `EuclideanSpace ℝ (Fin 2)`: on `(unitBall 2, unitBall 2)`, both
+/-- Concrete equality witness in `EuclideanSpace ℝ (Fin 2)`: on
+`(closedUnitBall (EuclideanSpace ℝ (Fin 2)), closedUnitBall (EuclideanSpace ℝ (Fin 2)))`, both
 sides of the Aleksandrov–Fenchel inequality equal `Real.pi ^ 2`. -/
-theorem mixedVolume_afTuple_unitBall_fin_two_eq :
-    mixedVolume (afTuple (unitBall 2) (unitBall 2) Fin.elim0) *
-        mixedVolume (afTuple (unitBall 2) (unitBall 2) Fin.elim0) =
-      mixedVolume (afTuple (unitBall 2) (unitBall 2) Fin.elim0) ^ 2 ∧
-      mixedVolume (afTuple (unitBall 2) (unitBall 2) Fin.elim0) ^ 2 = Real.pi ^ 2 := by
-  have hconst : afTuple (unitBall 2) (unitBall 2) Fin.elim0 = fun _ : Fin 2 ↦ unitBall 2 := by
+theorem mixedVolume_afTuple_closedUnitBall_fin_two_eq :
+    mixedVolume (afTuple (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) Fin.elim0) *
+        mixedVolume (afTuple (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+          (closedUnitBall (EuclideanSpace ℝ (Fin 2))) Fin.elim0) =
+      mixedVolume (afTuple (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) Fin.elim0) ^ 2 ∧
+      mixedVolume (afTuple (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) Fin.elim0) ^ 2 = Real.pi ^ 2 := by
+  have hconst :
+      afTuple (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+          (closedUnitBall (EuclideanSpace ℝ (Fin 2))) Fin.elim0 =
+        fun _ : Fin 2 ↦ closedUnitBall (EuclideanSpace ℝ (Fin 2)) := by
     funext r
     fin_cases r
-    · exact afTuple_zero (le_refl 2) (unitBall 2) (unitBall 2) Fin.elim0
-    · exact afTuple_one (le_refl 2) (unitBall 2) (unitBall 2) Fin.elim0
-  rw [hconst, mixedVolume_unitBall_fin_two]
+    · exact afTuple_zero (le_refl 2) _ _ Fin.elim0
+    · exact afTuple_one (le_refl 2) _ _ Fin.elim0
+  rw [hconst, mixedVolume_closedUnitBall_fin_two]
   exact ⟨(sq Real.pi).symm, rfl⟩
 
 /-- Concrete strict-inequality witness in `EuclideanSpace ℝ (Fin 2)`: there exist convex bodies

@@ -63,6 +63,11 @@ function clones:
   `PaperLib.Clone.bot_lt_polRel_false_bool`, `PaperLib.Clone.polRel_false_lt_top_bool`,
   `PaperLib.Clone.not_isConstantive_polRel_false_bool`, `PaperLib.Clone.hasLexFork_bot_bool`,
   `PaperLib.Clone.not_hasLexFork_bot_unary_bool`.
+
+## References
+
+* Erhard Aichinger, Bernardo Rossi, *On the number of universal algebraic geometries*,
+  arXiv:2107.11063 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -211,9 +216,9 @@ theorem countable_isFinitelyRelated (A : Type u) [Finite A] :
     Countable {C : Clone A // C.IsFinitelyRelated} := by
   classical
   let φ : {C : Clone A // C.IsFinitelyRelated} → Σ m : ℕ, Set (Fin m → A) :=
-    fun C ↦ ⟨C.2.choose, C.2.choose_spec.choose⟩
-  have hφ : ∀ C : {C : Clone A // C.IsFinitelyRelated}, polRel (φ C).2 = C.1 :=
-    fun C ↦ C.2.choose_spec.choose_spec.symm
+    fun C ↦ ⟨C.property.choose, C.property.choose_spec.choose⟩
+  have hφ : ∀ C : {C : Clone A // C.IsFinitelyRelated}, polRel (φ C).2 = C.val :=
+    fun C ↦ C.property.choose_spec.choose_spec.symm
   have hinj : Function.Injective φ := fun C₁ C₂ h ↦ Subtype.ext <| by
     rw [← hφ C₁, ← hφ C₂, h]
   exact hinj.countable
@@ -372,8 +377,8 @@ theorem iInf_polRel_opTableRel (C : Clone A) :
 /-- Every clone on a finite carrier is the infimum of its positive-arity operation-table
 polymorphism clones `Clone.polRel (C.opTableRel N)` (`N > 0`). -/
 theorem iInf_pos_polRel_opTableRel (C : Clone A) :
-    (⨅ N : {N : ℕ // 0 < N}, polRel (C.opTableRel N.1)) = C := by
-  refine le_antisymm (fun k f hf ↦ ?_) (le_iInf fun N ↦ le_polRel_opTableRel C N.1)
+    (⨅ N : {N : ℕ // 0 < N}, polRel (C.opTableRel N.val)) = C := by
+  refine le_antisymm (fun k f hf ↦ ?_) (le_iInf fun N ↦ le_polRel_opTableRel C N.val)
   rcases mem_iInf_ops_iff.mp hf with ⟨hk, hmem⟩
   rw [← polRel_opTableRel_ops_self C k]
   exact hmem ⟨k, hk⟩
@@ -447,7 +452,7 @@ theorem ops_eq_of_le_of_hasLexFork [Finite A] {C₁ C₂ : Clone A} (hle : C₂ 
           (s := fun {_} ↦ (· < · : A → A → Prop))).trichotomous u w hnot_lt hwu
       exact hnot_le (heq ▸ le_rfl)
   have hind : ∀ k : ℕ, k ≤ M →
-      ∃ y ∈ C₂.ops n, ∀ r : Fin M, r.1 < k → y (ofLex (enum r)) = x (ofLex (enum r)) := by
+      ∃ y ∈ C₂.ops n, ∀ r : Fin M, r.val < k → y (ofLex (enum r)) = x (ofLex (enum r)) := by
     intro k
     induction k with
     | zero =>
@@ -461,7 +466,7 @@ theorem ops_eq_of_le_of_hasLexFork [Finite A] {C₁ C₂ : Clone A} (hle : C₂ 
         refine ⟨y, hle n hy, x, hx, fun u hlt ↦ ?_, rfl, rfl⟩
         have hnot_le : ¬ (enum ⟨k, hk⟩ ≤ toLex u) := by
           simpa [v] using hlex_not_le hlt
-        have hlt' : (enum.symm (toLex u)).1 < k := by
+        have hlt' : (enum.symm (toLex u)).val < k := by
           by_contra hge
           have hle_fin : (⟨k, hk⟩ : Fin M) ≤ enum.symm (toLex u) :=
             Fin.le_def.mpr (Nat.le_of_not_lt hge)
@@ -688,8 +693,8 @@ theorem countable_constantive_malcev (A : Type u) [Finite A] :
   have _ : Countable {C : Clone A // C.IsFinitelyRelated} := countable_isFinitelyRelated A
   let ι : {C : Clone A // C.IsConstantive ∧ C.IsMalcev} →
       {C : Clone A // C.IsFinitelyRelated} :=
-    fun C ↦ ⟨C.1, C.2.1.isFinitelyRelated_of_isMalcev C.2.2⟩
-  have hinj : Function.Injective ι := fun C₁ C₂ h ↦ Subtype.ext (congrArg (fun x ↦ x.1) h)
+    fun C ↦ ⟨C.val, C.property.1.isFinitelyRelated_of_isMalcev C.property.2⟩
+  have hinj : Function.Injective ι := fun C₁ C₂ h ↦ Subtype.ext (congrArg (fun x ↦ x.val) h)
   exact hinj.countable
 
 /-- **Countability of Constantive Mal'cev Clones**: On any finite carrier `A`, there are at most

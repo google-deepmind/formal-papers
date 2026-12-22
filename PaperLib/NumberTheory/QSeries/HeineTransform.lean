@@ -40,6 +40,11 @@ bridges under `PowerSeries.WithPiTopology` and inverse specializations over fiel
   2004, Sections 1.3 and 1.4.
 * G. E. Andrews, *The Theory of Partitions*, Cambridge University Press, 1998, Chapter 2.
 * G. E. Andrews and B. C. Berndt, *Ramanujan's Lost Notebook, Part I*, Springer, 2005, Chapter 9.
+
+## References
+
+* George E. Andrews, Mohamed El Bachraoui, *On a two-color partition series and its companions*,
+  arXiv:2606.30208 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

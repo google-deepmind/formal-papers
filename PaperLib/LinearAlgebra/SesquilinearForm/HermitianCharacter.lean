@@ -517,18 +517,18 @@ noncomputable def hermitianPointChar {n : Type*} [Fintype n] {σ : E →+* E}
     AddChar (Matrix.hermitianAddSubgroup σ n) ℂ :=
   (AddChar.FiniteField.stdAddChar (σ.eqLocusField (RingHom.id E))).compAddMonoidHom
     { toFun := fun h ↦
-        ⟨Matrix.hermitianFormEval σ h.1 w,
-          Matrix.hermitianFormEval_mem_eqLocusField hσ h.2 w⟩
+        ⟨Matrix.hermitianFormEval σ h.val w,
+          Matrix.hermitianFormEval_mem_eqLocusField hσ h.property w⟩
       map_zero' := Subtype.ext (Matrix.hermitianFormEval_zero_matrix σ w)
-      map_add' := fun h₁ h₂ ↦ Subtype.ext (Matrix.hermitianFormEval_add_matrix σ h₁.1 h₂.1 w) }
+      map_add' := fun h₁ h₂ ↦ Subtype.ext (Matrix.hermitianFormEval_add_matrix σ h₁.val h₂.val w) }
 
 /-- Definitional evaluation of `Matrix.hermitianPointChar`. -/
 @[simp] lemma hermitianPointChar_apply {n : Type*} [Fintype n] {σ : E →+* E}
     (hσ : Function.Involutive σ) (w : n → E) (h : Matrix.hermitianAddSubgroup σ n) :
     hermitianPointChar hσ w h =
       AddChar.FiniteField.stdAddChar (σ.eqLocusField (RingHom.id E))
-        ⟨Matrix.hermitianFormEval σ h.1 w,
-          Matrix.hermitianFormEval_mem_eqLocusField hσ h.2 w⟩ := rfl
+        ⟨Matrix.hermitianFormEval σ h.val w,
+          Matrix.hermitianFormEval_mem_eqLocusField hσ h.property w⟩ := rfl
 
 /-- The total Hermitian character $\chi : H_n(E, \sigma) \to \mathbb{C}$ defined by
 $$\chi(h) = \sum_{w \in E^n} \chi_w(h).$$ -/
@@ -554,7 +554,7 @@ theorem hermitianTotalChar_eq_sum_fiberCount {n : Type*} [Fintype n]
     {σ : E →+* E} (hσ : Function.Involutive σ) (h : Matrix.hermitianAddSubgroup σ n) :
     hermitianTotalChar hσ h =
       ∑ᶠ a : σ.eqLocusField (RingHom.id E),
-        (hermitianFiberCount σ h.1 (a : E) : ℂ) *
+        (hermitianFiberCount σ h.val (a : E) : ℂ) *
           AddChar.FiniteField.stdAddChar (σ.eqLocusField (RingHom.id E)) a := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
@@ -563,10 +563,10 @@ theorem hermitianTotalChar_eq_sum_fiberCount {n : Type*} [Fintype n]
   rw [hermitianTotalChar_def, finsum_eq_sum_of_fintype]
   have hpart : (Finset.univ : Finset (n → E)) =
       Finset.univ.biUnion fun a : F ↦
-        Finset.univ.filter fun w : n → E ↦ Matrix.hermitianFormEval σ h.1 w = (a : E) := by
+        Finset.univ.filter fun w : n → E ↦ Matrix.hermitianFormEval σ h.val w = (a : E) := by
     ext w
     simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_filter, true_and, true_iff]
-    exact ⟨⟨_, Matrix.hermitianFormEval_mem_eqLocusField hσ h.2 w⟩, rfl⟩
+    exact ⟨⟨_, Matrix.hermitianFormEval_mem_eqLocusField hσ h.property w⟩, rfl⟩
   conv_lhs => rw [hpart]
   rw [Finset.sum_biUnion]
   · refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -592,7 +592,7 @@ theorem hermitianTotalChar_eq_neg_one_pow_mul_pow {n : ℕ} {σ : E →+* E}
     (hσ : FiniteField.IsQuadraticInvolution σ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianTotalChar hσ.involutive h =
-      (-1 : ℂ) ^ h.1.rank * (fixedFieldCard σ : ℂ) ^ (2 * n - h.1.rank) := by
+      (-1 : ℂ) ^ h.val.rank * (fixedFieldCard σ : ℂ) ^ (2 * n - h.val.rank) := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
   let F := σ.eqLocusField (RingHom.id E)
@@ -605,28 +605,28 @@ theorem hermitianTotalChar_eq_neg_one_pow_mul_pow {n : ℕ} {σ : E →+* E}
   rw [hermitianTotalChar_eq_sum_fiberCount, finsum_eq_sum_of_fintype, Finset.mul_sum]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : F))]
   have h0 : (fixedFieldCard σ : ℂ) *
-      ((hermitianFiberCount σ h.1 ((0 : F) : E) : ℂ) *
+      ((hermitianFiberCount σ h.val ((0 : F) : E) : ℂ) *
         AddChar.FiniteField.stdAddChar F 0) =
-      (fixedFieldCard σ : ℂ) ^ (2 * n - h.1.rank) *
-        ((fixedFieldCard σ : ℂ) ^ h.1.rank +
-          (-1 : ℂ) ^ h.1.rank * ((fixedFieldCard σ : ℂ) - 1)) := by
+      (fixedFieldCard σ : ℂ) ^ (2 * n - h.val.rank) *
+        ((fixedFieldCard σ : ℂ) ^ h.val.rank +
+          (-1 : ℂ) ^ h.val.rank * ((fixedFieldCard σ : ℂ) - 1)) := by
     rw [AddChar.map_zero_eq_one, mul_one]
-    have hZ := mul_hermitianFiberCount_zero_int hσ h.2
+    have hZ := mul_hermitianFiberCount_zero_int hσ h.property
     exact_mod_cast hZ
   have hne : ∑ a ∈ Finset.univ.erase (0 : F),
       (fixedFieldCard σ : ℂ) *
-        ((hermitianFiberCount σ h.1 (a : E) : ℂ) * AddChar.FiniteField.stdAddChar F a) =
-      -((fixedFieldCard σ : ℂ) ^ (2 * n - h.1.rank) *
-        ((fixedFieldCard σ : ℂ) ^ h.1.rank - (-1 : ℂ) ^ h.1.rank)) := by
+        ((hermitianFiberCount σ h.val (a : E) : ℂ) * AddChar.FiniteField.stdAddChar F a) =
+      -((fixedFieldCard σ : ℂ) ^ (2 * n - h.val.rank) *
+        ((fixedFieldCard σ : ℂ) ^ h.val.rank - (-1 : ℂ) ^ h.val.rank)) := by
     have hconst : ∀ a ∈ Finset.univ.erase (0 : F),
         (fixedFieldCard σ : ℂ) *
-          ((hermitianFiberCount σ h.1 (a : E) : ℂ) * AddChar.FiniteField.stdAddChar F a) =
-        ((fixedFieldCard σ : ℂ) ^ (2 * n - h.1.rank) *
-          ((fixedFieldCard σ : ℂ) ^ h.1.rank - (-1 : ℂ) ^ h.1.rank)) *
+          ((hermitianFiberCount σ h.val (a : E) : ℂ) * AddChar.FiniteField.stdAddChar F a) =
+        ((fixedFieldCard σ : ℂ) ^ (2 * n - h.val.rank) *
+          ((fixedFieldCard σ : ℂ) ^ h.val.rank - (-1 : ℂ) ^ h.val.rank)) *
           AddChar.FiniteField.stdAddChar F a := fun a ha ↦ by
       rw [← mul_assoc]
       congr 1
-      have hZ := mul_hermitianFiberCount_of_ne_zero_int hσ h.2 (Finset.ne_of_mem_erase ha)
+      have hZ := mul_hermitianFiberCount_of_ne_zero_int hσ h.property (Finset.ne_of_mem_erase ha)
       exact_mod_cast hZ
     rw [Finset.sum_congr rfl hconst, ← Finset.mul_sum,
       AddChar.sum_erase_zero_of_ne_one (AddChar.FiniteField.stdAddChar_ne_one F),
@@ -647,7 +647,7 @@ $m = \#\{w \in E^n \mid \forall h \in U,\; \chi_w(h) = 1\}$). -/
 theorem sum_hermitianTotalChar_addSubgroup_eq_mul_card {n : Type*} [Fintype n]
     {σ : E →+* E} (hσ : Function.Involutive σ)
     (U : AddSubgroup (Matrix.hermitianAddSubgroup σ n)) :
-    ∃ m : ℕ, (∑ᶠ h : U, hermitianTotalChar hσ h.1) = (Nat.card U : ℂ) * (m : ℂ) := by
+    ∃ m : ℕ, (∑ᶠ h : U, hermitianTotalChar hσ h.val) = (Nat.card U : ℂ) * (m : ℂ) := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
   let _ : Fintype U := Fintype.ofFinite U
@@ -656,7 +656,7 @@ theorem sum_hermitianTotalChar_addSubgroup_eq_mul_card {n : Type*} [Fintype n]
   simp_rw [hermitianTotalChar_def]
   rw [Finset.sum_comm]
   have hinner : ∀ w : n → E,
-      ∑ h : U, hermitianPointChar hσ w h.1 =
+      ∑ h : U, hermitianPointChar hσ w h.val =
         if (∀ h ∈ U, hermitianPointChar hσ w h = 1) then (Nat.card U : ℂ) else 0 := fun w ↦ by
     rw [AddChar.sum_addSubgroup_eq_ite U (hermitianPointChar hσ w), Nat.card_eq_fintype_card]
   simp_rw [hinner]
@@ -672,7 +672,7 @@ theorem exists_nat_mul_eq_sum_rankCount_hermitianAddSubgroup {n : ℕ}
     ∃ m : ℕ,
       (∑ k ∈ Finset.range (n + 1),
         (-1 : ℤ) ^ k *
-          (Nat.card {h : U // h.1.1.rank = k} : ℤ) *
+          (Nat.card {h : U // h.val.val.rank = k} : ℤ) *
           (fixedFieldCard σ : ℤ) ^ (2 * n - k)) =
       (Nat.card U : ℤ) * (m : ℤ) := by
   classical
@@ -681,7 +681,7 @@ theorem exists_nat_mul_eq_sum_rankCount_hermitianAddSubgroup {n : ℕ}
   obtain ⟨m, hm⟩ := sum_hermitianTotalChar_addSubgroup_eq_mul_card hσ.involutive U
   refine ⟨m, ?_⟩
   have hC : (∑ k ∈ Finset.range (n + 1),
-      ((-1 : ℤ) ^ k * (Nat.card {h : U // h.1.1.rank = k} : ℤ) *
+      ((-1 : ℤ) ^ k * (Nat.card {h : U // h.val.val.rank = k} : ℤ) *
         (fixedFieldCard σ : ℤ) ^ (2 * n - k) : ℤ) : ℂ) =
       ((Nat.card U : ℤ) * (m : ℤ) : ℂ) := by
     push_cast
@@ -689,21 +689,21 @@ theorem exists_nat_mul_eq_sum_rankCount_hermitianAddSubgroup {n : ℕ}
     rw [← hm]
     have hpart : (Finset.univ : Finset U) =
         (Finset.range (n + 1)).biUnion fun k ↦
-          Finset.univ.filter fun h : U ↦ h.1.1.rank = k := by
+          Finset.univ.filter fun h : U ↦ h.val.val.rank = k := by
       ext h
       simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter,
         true_and, true_iff]
-      refine ⟨h.1.1.rank, Nat.lt_succ_of_le ?_, rfl⟩
-      simpa using Matrix.rank_le_width h.1.1
+      refine ⟨h.val.val.rank, Nat.lt_succ_of_le ?_, rfl⟩
+      simpa using Matrix.rank_le_width h.val.val
     conv_rhs => rw [hpart]
     rw [Finset.sum_biUnion]
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hcard : (Nat.card {h : U // h.1.1.rank = k} : ℂ) =
-          ((Finset.univ.filter fun h : U ↦ h.1.1.rank = k).card : ℂ) := by
+      have hcard : (Nat.card {h : U // h.val.val.rank = k} : ℂ) =
+          ((Finset.univ.filter fun h : U ↦ h.val.val.rank = k).card : ℂ) := by
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
       rw [hcard]
-      have hterm : ∀ h ∈ Finset.univ.filter (fun h : U ↦ h.1.1.rank = k),
-          hermitianTotalChar hσ.involutive h.1 =
+      have hterm : ∀ h ∈ Finset.univ.filter (fun h : U ↦ h.val.val.rank = k),
+          hermitianTotalChar hσ.involutive h.val =
             (-1 : ℂ) ^ k * (fixedFieldCard σ : ℂ) ^ (2 * n - k) := fun h hh ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh
         rw [hermitianTotalChar_eq_neg_one_pow_mul_pow hσ, hh]
@@ -726,8 +726,8 @@ theorem natCard_hermitianAddSubgroup {n : ℕ} {σ : E →+* E}
   let Upper := {p : Fin n × Fin n // p.1 < p.2}
   let e : Matrix.hermitianAddSubgroup σ (Fin n) ≃ (Fin n → F) × (Upper → E) :=
     { toFun := fun h ↦
-        (fun i ↦ ⟨h.1 i i, RingHom.mem_eqLocusField.mpr (h.2.apply i i)⟩,
-         fun p ↦ h.1 p.1.1 p.1.2)
+        (fun i ↦ ⟨h.val i i, RingHom.mem_eqLocusField.mpr (h.property.apply i i)⟩,
+         fun p ↦ h.val p.val.1 p.val.2)
       invFun := fun ⟨d, u⟩ ↦
         ⟨Matrix.of fun i j ↦
           if hlt : i < j then u ⟨(i, j), hlt⟩
@@ -741,7 +741,7 @@ theorem natCard_hermitianAddSubgroup {n : ℕ} {σ : E →+* E}
             simp only [hlt, ↓reduceDIte, hnot, hne]
             exact hσ.involutive _
           · simp only [lt_irrefl, ↓reduceDIte]
-            exact RingHom.mem_eqLocusField.mp (d i).2
+            exact RingHom.mem_eqLocusField.mp (d i).property
           · have hnot : ¬ i < j := not_lt.mpr hgt.le
             have hne : i ≠ j := hgt.ne'
             simp only [hgt, ↓reduceDIte, hnot, hne]⟩
@@ -815,7 +815,7 @@ $k \ge 1$, then $|U| \le q^k$. -/
 theorem card_le_pow_of_isConstantRankDistSet_odd {n k : ℕ} (hk_odd : Odd k)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     (U : AddSubgroup (Matrix.hermitianAddSubgroup σ (Fin n)))
-    (hU : ∀ h ∈ U, h ≠ 0 → h.1.rank = k) :
+    (hU : ∀ h ∈ U, h ≠ 0 → h.val.rank = k) :
     Nat.card U ≤ fixedFieldCard σ ^ k := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
@@ -831,42 +831,43 @@ theorem card_le_pow_of_isConstantRankDistSet_odd {n k : ℕ} (hk_odd : Odd k)
     have hnt : Nontrivial U := Fintype.one_lt_card_iff_nontrivial.mp
       (by rwa [← Nat.card_eq_fintype_card])
     obtain ⟨h, hh0⟩ := exists_ne (0 : U)
-    have hr : h.1.1.rank = k := hU h.1 h.2 (fun h0 ↦ hh0 (Subtype.ext h0))
-    rw [← hr]; simpa using Matrix.rank_le_width h.1.1
+    have hr : h.val.val.rank = k := hU h.val h.property (fun h0 ↦ hh0 (Subtype.ext h0))
+    rw [← hr]; simpa using Matrix.rank_le_width h.val.val
   have hk_ne : k ≠ 0 := by rcases hk_odd with ⟨t, rfl⟩; omega
-  have hA0 : Nat.card {h : U // h.1.1.rank = 0} = 1 := by
+  have hA0 : Nat.card {h : U // h.val.val.rank = 0} = 1 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = 0) = {0} := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = 0) = {0} := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       constructor
       · intro hr0
         by_contra hne
-        have := hU h.1 h.2 (fun h0 ↦ hne (Subtype.ext h0))
+        have := hU h.val h.property (fun h0 ↦ hne (Subtype.ext h0))
         omega
       · rintro rfl; simp
     rw [hfilt, Finset.card_singleton]
-  have hAk : Nat.card {h : U // h.1.1.rank = k} = Nat.card U - 1 := by
+  have hAk : Nat.card {h : U // h.val.val.rank = k} = Nat.card U - 1 := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = k) = Finset.univ.erase (0 : U) := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = k) =
+        Finset.univ.erase (0 : U) := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
       constructor
       · intro hr h0; subst h0; simp at hr; exact hk_ne hr.symm
-      · intro hne; exact hU h.1 h.2 (fun h0 ↦ hne (Subtype.ext h0))
+      · intro hne; exact hU h.val h.property (fun h0 ↦ hne (Subtype.ext h0))
     rw [hfilt, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
   have hAother : ∀ j ∈ Finset.range (n + 1), j ≠ 0 → j ≠ k →
-      Nat.card {h : U // h.1.1.rank = j} = 0 := fun j _ hj0 hjk ↦ by
+      Nat.card {h : U // h.val.val.rank = j} = 0 := fun j _ hj0 hjk ↦ by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = j) = ∅ := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = j) = ∅ := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
       by_cases h0 : h = 0
       · subst h0; simp [hj0.symm]
-      · rw [hU h.1 h.2 (fun hh ↦ h0 (Subtype.ext hh))]; exact hjk.symm
+      · rw [hU h.val h.property (fun hh ↦ h0 (Subtype.ext hh))]; exact hjk.symm
     rw [hfilt, Finset.card_empty]
   have hsum_eval : (∑ j ∈ Finset.range (n + 1),
-      (-1 : ℤ) ^ j * (Nat.card {h : U // h.1.1.rank = j} : ℤ) *
+      (-1 : ℤ) ^ j * (Nat.card {h : U // h.val.val.rank = j} : ℤ) *
         (fixedFieldCard σ : ℤ) ^ (2 * n - j)) =
       (fixedFieldCard σ : ℤ) ^ (2 * n - k) *
         ((fixedFieldCard σ : ℤ) ^ k - ((Nat.card U : ℤ) - 1)) := by
@@ -875,7 +876,7 @@ theorem card_le_pow_of_isConstantRankDistSet_odd {n k : ℕ} (hk_odd : Odd k)
       Finset.mem_erase.mpr ⟨hk_ne, Finset.mem_range.mpr (Nat.lt_succ_of_le hkn)⟩
     rw [← Finset.add_sum_erase _ _ hk_mem]
     have hrest : ∑ j ∈ ((Finset.range (n + 1)).erase 0).erase k,
-        (-1 : ℤ) ^ j * (Nat.card {h : U // h.1.1.rank = j} : ℤ) *
+        (-1 : ℤ) ^ j * (Nat.card {h : U // h.val.val.rank = j} : ℤ) *
           (fixedFieldCard σ : ℤ) ^ (2 * n - j) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       rw [Finset.mem_erase, Finset.mem_erase] at hj
@@ -924,7 +925,7 @@ nonzero elements all have even rank $k \ge 1$, then $|U| \le q^{2n - k}$. -/
 theorem card_le_pow_of_isConstantRankDistSet_even {n k : ℕ} (hk_pos : 0 < k) (hk_even : Even k)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     (U : AddSubgroup (Matrix.hermitianAddSubgroup σ (Fin n)))
-    (hU : ∀ h ∈ U, h ≠ 0 → h.1.rank = k) :
+    (hU : ∀ h ∈ U, h ≠ 0 → h.val.rank = k) :
     Nat.card U ≤ fixedFieldCard σ ^ (2 * n - k) := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
@@ -940,42 +941,43 @@ theorem card_le_pow_of_isConstantRankDistSet_even {n k : ℕ} (hk_pos : 0 < k) (
     have hnt : Nontrivial U := Fintype.one_lt_card_iff_nontrivial.mp
       (by rwa [← Nat.card_eq_fintype_card])
     obtain ⟨h, hh0⟩ := exists_ne (0 : U)
-    have hr : h.1.1.rank = k := hU h.1 h.2 (fun h0 ↦ hh0 (Subtype.ext h0))
-    rw [← hr]; simpa using Matrix.rank_le_width h.1.1
+    have hr : h.val.val.rank = k := hU h.val h.property (fun h0 ↦ hh0 (Subtype.ext h0))
+    rw [← hr]; simpa using Matrix.rank_le_width h.val.val
   have hk_ne : k ≠ 0 := hk_pos.ne'
-  have hA0 : Nat.card {h : U // h.1.1.rank = 0} = 1 := by
+  have hA0 : Nat.card {h : U // h.val.val.rank = 0} = 1 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = 0) = {0} := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = 0) = {0} := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       constructor
       · intro hr0
         by_contra hne
-        have := hU h.1 h.2 (fun h0 ↦ hne (Subtype.ext h0))
+        have := hU h.val h.property (fun h0 ↦ hne (Subtype.ext h0))
         omega
       · rintro rfl; simp
     rw [hfilt, Finset.card_singleton]
-  have hAk : Nat.card {h : U // h.1.1.rank = k} = Nat.card U - 1 := by
+  have hAk : Nat.card {h : U // h.val.val.rank = k} = Nat.card U - 1 := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = k) = Finset.univ.erase (0 : U) := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = k) =
+        Finset.univ.erase (0 : U) := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
       constructor
       · intro hr h0; subst h0; simp at hr; exact hk_ne hr.symm
-      · intro hne; exact hU h.1 h.2 (fun h0 ↦ hne (Subtype.ext h0))
+      · intro hne; exact hU h.val h.property (fun h0 ↦ hne (Subtype.ext h0))
     rw [hfilt, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
   have hAother : ∀ j ∈ Finset.range (n + 1), j ≠ 0 → j ≠ k →
-      Nat.card {h : U // h.1.1.rank = j} = 0 := fun j _ hj0 hjk ↦ by
+      Nat.card {h : U // h.val.val.rank = j} = 0 := fun j _ hj0 hjk ↦ by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    have hfilt : (Finset.univ.filter fun h : U ↦ h.1.1.rank = j) = ∅ := by
+    have hfilt : (Finset.univ.filter fun h : U ↦ h.val.val.rank = j) = ∅ := by
       ext h
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
       by_cases h0 : h = 0
       · subst h0; simp [hj0.symm]
-      · rw [hU h.1 h.2 (fun hh ↦ h0 (Subtype.ext hh))]; exact hjk.symm
+      · rw [hU h.val h.property (fun hh ↦ h0 (Subtype.ext hh))]; exact hjk.symm
     rw [hfilt, Finset.card_empty]
   have hsum_eval : (∑ j ∈ Finset.range (n + 1),
-      (-1 : ℤ) ^ j * (Nat.card {h : U // h.1.1.rank = j} : ℤ) *
+      (-1 : ℤ) ^ j * (Nat.card {h : U // h.val.val.rank = j} : ℤ) *
         (fixedFieldCard σ : ℤ) ^ (2 * n - j)) =
       (fixedFieldCard σ : ℤ) ^ (2 * n - k) *
         ((fixedFieldCard σ : ℤ) ^ k + ((Nat.card U : ℤ) - 1)) := by
@@ -984,7 +986,7 @@ theorem card_le_pow_of_isConstantRankDistSet_even {n k : ℕ} (hk_pos : 0 < k) (
       Finset.mem_erase.mpr ⟨hk_ne, Finset.mem_range.mpr (Nat.lt_succ_of_le hkn)⟩
     rw [← Finset.add_sum_erase _ _ hk_mem]
     have hrest : ∑ j ∈ ((Finset.range (n + 1)).erase 0).erase k,
-        (-1 : ℤ) ^ j * (Nat.card {h : U // h.1.1.rank = j} : ℤ) *
+        (-1 : ℤ) ^ j * (Nat.card {h : U // h.val.val.rank = j} : ℤ) *
           (fixedFieldCard σ : ℤ) ^ (2 * n - j) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       rw [Finset.mem_erase, Finset.mem_erase] at hj

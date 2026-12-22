@@ -86,6 +86,11 @@ characteristic by Albert, Frank, Osborn, and Xu. All results are proved under st
   `LeftNovikovRing.AlbertXu.isSimpleRing_of_three_le_pow`,
   `LeftNovikovRing.AlbertXu.isSimpleRing_of_two_lt_prime`,
   `LeftNovikovRing.AlbertXu.isSimpleRing`.
+
+## References
+
+* A. S. Panasenko, *On radicals of Novikov algebras*, arXiv:2212.13358 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

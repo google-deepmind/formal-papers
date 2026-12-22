@@ -52,6 +52,8 @@ axioms:
 
 * L. Lewin, *Polylogarithms and Associated Functions* (1981), North-Holland Publishing Co., New
   York--Amsterdam, Chapters 1, 6, and 7, ISBN 0-444-00550-1.
+* Vincent Nguyen, *On Some Series Involving Harmonic and Skew-Harmonic Numbers*,
+  arXiv:2304.11614 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -328,7 +330,7 @@ private lemma abs_neg_exp_smul_neg_log_pow_mul_pow (q n : ℕ) (u : ℝ) :
     |-Real.exp (-u)| • ((-Real.log (Real.exp (-u))) ^ q * Real.exp (-u) ^ n) =
       u ^ q * Real.exp (-((n + 1 : ℝ) * u)) := by
   simp only [smul_eq_mul, abs_neg, abs_of_pos (Real.exp_pos (-u)), Real.log_exp, neg_neg]
-  rw [← Real.exp_nat_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
+  rw [← Real.exp_natCast_mul, mul_comm (Real.exp (-u)), mul_assoc, ← Real.exp_add]
   congr 2
   ring
 

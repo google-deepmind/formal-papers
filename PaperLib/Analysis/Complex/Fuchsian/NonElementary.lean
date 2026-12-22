@@ -44,6 +44,11 @@ and Katok (*Fuchsian Groups*, §2.4). A subgroup `Γ ≤ PSL(2, ℝ)` is **eleme
   `isElementary_zpowers_rotation_pi_div_three`, `isElementary_zpowers_upperRightHom_one`,
   `isElementary_zpowers_dilation_one`, `exists_discrete_isElementary_not_isMulCommutative`,
   `exists_isElementary_isMulCommutative_not_isVirtuallyCyclic`.
+
+## References
+
+* George Peterzil, Guy Sapire, *Irrationality of the Length Spectrum*, arXiv:2503.03461 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,8 +88,8 @@ theorem not_isNonElementary_iff (Γ : Subgroup PSL(2, ℝ)) : ¬ IsNonElementary
 theorem isElementary_mono {Γ Δ : Subgroup PSL(2, ℝ)} (h : Γ ≤ Δ) (hΔ : IsElementary Δ) :
     IsElementary Γ := by
   rcases hΔ with ⟨z, hz⟩ | ⟨ξ, hξ⟩
-  · exact Or.inl ⟨z, hz.subset <| by rintro _ ⟨g, rfl⟩; exact ⟨⟨g, h g.2⟩, rfl⟩⟩
-  · exact Or.inr ⟨ξ, hξ.subset <| by rintro _ ⟨g, rfl⟩; exact ⟨⟨g, h g.2⟩, rfl⟩⟩
+  · exact Or.inl ⟨z, hz.subset <| by rintro _ ⟨g, rfl⟩; exact ⟨⟨g, h g.property⟩, rfl⟩⟩
+  · exact Or.inr ⟨ξ, hξ.subset <| by rintro _ ⟨g, rfl⟩; exact ⟨⟨g, h g.property⟩, rfl⟩⟩
 
 /-- Any subgroup of `PSL(2, ℝ)` containing a non-elementary subgroup is non-elementary. -/
 theorem isNonElementary_mono {Γ Δ : Subgroup PSL(2, ℝ)} (h : Γ ≤ Δ) (hΓ : IsNonElementary Γ) :
@@ -386,7 +391,7 @@ theorem exists_smul_eq_self_of_finite (Γ : Subgroup PSL(2, ℝ)) [Finite Γ] :
       _ = 0 := by rw [hnum, zero_div]
   refine ⟨z₀, fun g ↦ ?_⟩
   obtain ⟨A, hA⟩ := QuotientGroup.mk_surjective (g : PSL(2, ℝ))
-  have hAinv := hM_inv A ((hmemF A).mpr (hA ▸ g.2))
+  have hAinv := hM_inv A ((hmemF A).mpr (hA ▸ g.property))
   let w : ℍ := A • z₀
   rw [Subgroup.smul_def, show (g : PSL(2, ℝ)) • z₀ = w by rw [← hA]; rfl]
   have hw_coe : (w : ℂ) = (A 0 0 * (z₀ : ℂ) + A 0 1) / (A 1 0 * (z₀ : ℂ) + A 1 1) := by
@@ -486,7 +491,7 @@ private lemma false_of_dilation_mem_of_upperTri {Γ' : Subgroup PSL(2, ℝ)} [Di
   have hM01 : ∀ n, M n 0 1 = (Real.exp (-|s|)) ^ n * w := fun n ↦ by
     simp only [M, Matrix.SpecialLinearGroup.dilation_conj_apply_zero_one, hCeq,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.add_apply,
-      Matrix.one_apply_ne zero_ne_one, zero_add, Matrix.single_apply_same, ← Real.exp_nat_mul]
+      Matrix.one_apply_ne zero_ne_one, zero_add, Matrix.single_apply_same, ← Real.exp_natCast_mul]
     congr 2; push_cast; rw [mul_assoc, hεs]
   have hMtend : Tendsto M atTop (𝓝 (1 : SL(2, ℝ))) := by
     rw [(⟨rfl⟩ : Topology.IsInducing (fun A : SL(2, ℝ) ↦ fun i j ↦
@@ -541,28 +546,29 @@ private lemma isCyclic_of_discrete_le_range_addChar {Γ : Subgroup PSL(2, ℝ)}
     (hφ_cont : Continuous φ) (hmem : ∀ g ∈ Γ, ∃ x : ℝ, φ x = g) : IsCyclic Γ := by
   let A : AddSubgroup ℝ := (Γ.toAddSubgroup).comap φ.toAddMonoidHom
   have hA_disc : DiscreteTopology A := DiscreteTopology.of_continuous_injective
-    (f := fun x : A ↦ (⟨φ x.1, x.2⟩ : Γ))
-    (continuous_induced_rng.mpr (hφ_cont.comp continuous_subtype_val))
+    (f := fun x : A ↦ (⟨φ x.val, x.property⟩ : Γ))
+    (continuous_induced_rng.mpr (hφ_cont.comp continuous_subtypeVal))
     fun _ _ h ↦ Subtype.ext (hφ_inj (congrArg Subtype.val h))
   have hA_cyc : IsAddCyclic A := AddSubgroup.isAddCyclic_iff_discreteTopology.mpr hA_disc
   let e : Multiplicative A ≃* Γ :=
-    { toFun := fun x ↦ ⟨φ (Multiplicative.toAdd x).1, (Multiplicative.toAdd x).2⟩
-      invFun := fun g ↦ Multiplicative.ofAdd ⟨(hmem g.1 g.2).choose, by
-        change φ (hmem g.1 g.2).choose ∈ Γ; rw [(hmem g.1 g.2).choose_spec]; exact g.2⟩
+    { toFun := fun x ↦ ⟨φ (Multiplicative.toAdd x).val, (Multiplicative.toAdd x).property⟩
+      invFun := fun g ↦ Multiplicative.ofAdd ⟨(hmem g.val g.property).choose, by
+        change φ (hmem g.val g.property).choose ∈ Γ; rw
+          [(hmem g.val g.property).choose_spec]; exact g.property⟩
       left_inv := fun x ↦ Multiplicative.toAdd.injective (Subtype.ext
-        (hφ_inj (hmem _ (Multiplicative.toAdd x).2).choose_spec))
-      right_inv := fun g ↦ Subtype.ext (hmem g.1 g.2).choose_spec
+        (hφ_inj (hmem _ (Multiplicative.toAdd x).property).choose_spec))
+      right_inv := fun g ↦ Subtype.ext (hmem g.val g.property).choose_spec
       map_mul' := fun _ _ ↦ Subtype.ext (φ.map_add_eq_mul _ _) }
   exact isCyclic_of_surjective e e.surjective
 
 private noncomputable def conjSubgroupEquiv (σ : PSL(2, ℝ)) (Γ : Subgroup PSL(2, ℝ)) :
     Γ ≃* (ConjAct.toConjAct σ • Γ : Subgroup PSL(2, ℝ)) where
-  toFun g := ⟨σ * g.1 * σ⁻¹, Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mpr (by
-    change (ConjAct.toConjAct σ)⁻¹ • (σ * g.1 * σ⁻¹) ∈ Γ
+  toFun g := ⟨σ * g.val * σ⁻¹, Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mpr (by
+    change (ConjAct.toConjAct σ)⁻¹ • (σ * g.val * σ⁻¹) ∈ Γ
     rw [← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul]; simp [mul_assoc])⟩
-  invFun g := ⟨σ⁻¹ * g.1 * σ, by
-    have hg := Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp g.2
-    change (ConjAct.toConjAct σ)⁻¹ • g.1 ∈ Γ at hg
+  invFun g := ⟨σ⁻¹ * g.val * σ, by
+    have hg := Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp g.property
+    change (ConjAct.toConjAct σ)⁻¹ • g.val ∈ Γ at hg
     rwa [← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, inv_inv] at hg⟩
   left_inv _ := Subtype.ext (by group)
   right_inv _ := Subtype.ext (by group)
@@ -576,7 +582,7 @@ theorem isCyclic_of_discrete_smul_onePoint_eq_self (Γ : Subgroup PSL(2, ℝ))
   let Γ' : Subgroup PSL(2, ℝ) := ConjAct.toConjAct σ • Γ
   have hΓ'_disc : DiscreteTopology Γ' := TauCeti.discreteTopology_of_conjAct_smul_eq rfl
   have hΓ'_fix : ∀ g ∈ Γ', g • (∞ : OnePoint ℝ) = ∞ := fun g hg ↦ by
-    have hg' : (σ⁻¹ * g * σ) • ξ = ξ := hξ _ ((conjSubgroupEquiv σ Γ).symm ⟨g, hg⟩).2
+    have hg' : (σ⁻¹ * g * σ) • ξ = ξ := hξ _ ((conjSubgroupEquiv σ Γ).symm ⟨g, hg⟩).property
     have hconj : g = σ * (σ⁻¹ * g * σ) * σ⁻¹ := by group
     rw [hconj, mul_smul, mul_smul, inv_smul_eq_iff.mpr hσ.symm, hg', hσ]
   suffices hcyc' : IsCyclic Γ' from
@@ -594,11 +600,11 @@ theorem isCyclic_of_discrete_smul_onePoint_eq_self (Γ : Subgroup PSL(2, ℝ))
     have hΓ''_disc : DiscreteTopology Γ'' := TauCeti.discreteTopology_of_conjAct_smul_eq rfl
     have hΓ''_fix_inf : ∀ g ∈ Γ'', g • (∞ : OnePoint ℝ) = ∞ := fun g hg ↦ by
       have hg' : (τ⁻¹ * g * τ) • (∞ : OnePoint ℝ) = ∞ :=
-        hΓ'_fix _ ((conjSubgroupEquiv τ Γ').symm ⟨g, hg⟩).2
+        hΓ'_fix _ ((conjSubgroupEquiv τ Γ').symm ⟨g, hg⟩).property
       have hconj : g = τ * (τ⁻¹ * g * τ) * τ⁻¹ := by group
       rw [hconj, mul_smul, mul_smul, show τ⁻¹ • (∞ : OnePoint ℝ) = ∞ by
         rw [inv_smul_eq_iff]; simp [τ], hg']; simp [τ]
-    have hd''_mem : τ * d * τ⁻¹ ∈ Γ'' := ((conjSubgroupEquiv τ Γ') ⟨d, hd_mem⟩).2
+    have hd''_mem : τ * d * τ⁻¹ ∈ Γ'' := ((conjSubgroupEquiv τ Γ') ⟨d, hd_mem⟩).property
     have hd''_hyp : IsHyperbolic (τ * d * τ⁻¹) :=
       (Matrix.ProjectiveSpecialLinearGroup.isHyperbolic_conj_iff τ d).mpr hd_hyp
     have hd''_fix0 : (τ * d * τ⁻¹) • ((0 : ℝ) : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ) := by
@@ -722,7 +728,7 @@ private lemma virtuallyCyclic_discrete_cases (Γ : Subgroup PSL(2, ℝ)) [Discre
       ((hstab_fin.subset hsub).subset him |>.of_finite_image Subtype.val_injective.injOn)
     exact Or.inl ((Subgroup.finite_iff_finite_and_finiteIndex N).mpr ⟨hfin_N, hNfi⟩)
   · refine Or.inr (Or.inl ⟨parabolicFixedPoint ((g : Γ) : PSL(2, ℝ)), fun γ hγ ↦ ?_⟩)
-    obtain ⟨k, hk⟩ := hg ⟨⟨γ, hγ⟩ * (g : Γ) * ⟨γ, hγ⟩⁻¹, hNnorm.conj_mem (g : Γ) g.2 ⟨γ, hγ⟩⟩
+    obtain ⟨k, hk⟩ := hg ⟨⟨γ, hγ⟩ * (g : Γ) * ⟨γ, hγ⟩⁻¹, hNnorm.conj_mem (g : Γ) g.property ⟨γ, hγ⟩⟩
     have hkeq : γ * ((g : Γ) : PSL(2, ℝ)) * γ⁻¹ = ((g : Γ) : PSL(2, ℝ)) ^ k := by
       simpa using (congrArg (fun x : N ↦ ((x : Γ) : PSL(2, ℝ))) hk).symm
     have hk0 : k ≠ 0 := by
@@ -736,9 +742,9 @@ private lemma virtuallyCyclic_discrete_cases (Γ : Subgroup PSL(2, ℝ)) [Discre
     rw [← hp_conj]; exact ((hpar.zpow hk0).smul_eq_self_iff.mp hfixk).symm
   · obtain ⟨ξ₁, ξ₂, hne, hξ₁, hξ₂⟩ := hhyp.exists_ne_fixedBy
     have hF_eq := fixedBy_eq_pair_of_isHyperbolic hhyp hne hξ₁ hξ₂
-    refine Or.inr (Or.inr ⟨((g : Γ) : PSL(2, ℝ)), ξ₁, ξ₂, hhyp, g.1.2, hne, hξ₁, hξ₂,
+    refine Or.inr (Or.inr ⟨((g : Γ) : PSL(2, ℝ)), ξ₁, ξ₂, hhyp, g.val.property, hne, hξ₁, hξ₂,
       fun γ hγ ↦ ?_⟩)
-    obtain ⟨k, hk⟩ := hg ⟨⟨γ, hγ⟩ * (g : Γ) * ⟨γ, hγ⟩⁻¹, hNnorm.conj_mem (g : Γ) g.2 ⟨γ, hγ⟩⟩
+    obtain ⟨k, hk⟩ := hg ⟨⟨γ, hγ⟩ * (g : Γ) * ⟨γ, hγ⟩⁻¹, hNnorm.conj_mem (g : Γ) g.property ⟨γ, hγ⟩⟩
     have hkeq : γ * ((g : Γ) : PSL(2, ℝ)) * γ⁻¹ = ((g : Γ) : PSL(2, ℝ)) ^ k := by
       simpa using (congrArg (fun x : N ↦ ((x : Γ) : PSL(2, ℝ))) hk).symm
     have hk0 : k ≠ 0 := by
@@ -776,9 +782,10 @@ theorem isElementary_iff_isVirtuallyCyclic (Γ : Subgroup PSL(2, ℝ)) [Discrete
     rcases virtuallyCyclic_discrete_cases Γ hvc with
       hfin | ⟨ξ, hξ⟩ | ⟨_, ξ₁, ξ₂, _, _, _, _, _, hstab⟩
     · exact isElementary_of_finite Γ
-    · exact Or.inr ⟨ξ, (Set.finite_singleton ξ).subset <| by rintro _ ⟨γ, rfl⟩; exact hξ γ.1 γ.2⟩
+    · exact Or.inr ⟨ξ, (Set.finite_singleton ξ).subset <| by
+        rintro _ ⟨γ, rfl⟩; exact hξ γ.val γ.property⟩
     · exact Or.inr ⟨ξ₁, ((Set.finite_singleton ξ₂).insert ξ₁).subset <| by
-        rintro _ ⟨γ, rfl⟩; exact (hstab γ.1 γ.2).1⟩
+        rintro _ ⟨γ, rfl⟩; exact (hstab γ.val γ.property).1⟩
 
 /-- A Fuchsian group `Γ ≤ PSL(2, ℝ)` is non-elementary iff it is not virtually cyclic. -/
 theorem isNonElementary_iff_not_isVirtuallyCyclic (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
@@ -826,7 +833,7 @@ theorem isElementary_iff_isCyclic_of_isMulTorsionFree (Γ : Subgroup PSL(2, ℝ)
     · have hswap₁ : γ • ξ₁ = ξ₂ := Set.mem_singleton_iff.mp hswap
       have hswap₂ : γ • ξ₂ = ξ₁ := (hstab γ hγ).2.elim id fun h22 ↦
         absurd (MulAction.injective γ (hswap₁.trans h22.symm)) hne
-      obtain ⟨σ, hσ0, hσinf⟩ := TauCeti.UpperHalfPlane.exists_smul_zero_eq_and_smul_infty_eq hne
+      obtain ⟨σ, hσ0, hσinf⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
       let γ' : PSL(2, ℝ) := σ⁻¹ * γ * σ
       have hγ'0 : γ' • ((0 : ℝ) : OnePoint ℝ) = ∞ := by
         rw [show γ' = σ⁻¹ * γ * σ from rfl, mul_smul, mul_smul, hσ0, hswap₁, ← hσinf, inv_smul_smul]
@@ -876,7 +883,7 @@ private lemma exists_isHyperbolic_of_isNonElementary {Γ : Subgroup PSL(2, ℝ)}
       obtain ⟨h, hh_mem, hh_ne⟩ : ∃ h ∈ Γ, h • ξ ≠ ξ := by
         by_contra hfix; push Not at hfix
         exact hΓ (Or.inr ⟨ξ, (Set.finite_singleton ξ).subset
-          (by rintro _ ⟨g, rfl⟩; exact hfix g.1 g.2)⟩)
+          (by rintro _ ⟨g, rfl⟩; exact hfix g.val g.property)⟩)
       obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, ℝ) ξ (∞ : OnePoint ℝ)
       let p' : PSL(2, ℝ) := σ * p * σ⁻¹; let h' : PSL(2, ℝ) := σ * h * σ⁻¹
       have hp'_par : IsParabolic p' := (isParabolic_conj_iff σ p).mpr hp_par
@@ -924,7 +931,7 @@ private lemma exists_isHyperbolic_of_isNonElementary {Γ : Subgroup PSL(2, ℝ)}
       obtain ⟨h, hh_mem, hh_ne⟩ : ∃ h ∈ Γ, h • z ≠ z := by
         by_contra hfix; push Not at hfix
         exact hΓ (Or.inl ⟨z, (Set.finite_singleton z).subset
-          (by rintro _ ⟨k, rfl⟩; exact hfix k.1 k.2)⟩)
+          (by rintro _ ⟨k, rfl⟩; exact hfix k.val k.property)⟩)
       obtain ⟨G, rfl⟩ := QuotientGroup.mk_surjective g
       obtain ⟨H, rfl⟩ := QuotientGroup.mk_surjective h
       have hcomm_hyp : IsHyperbolic ((⁅G, H⁆ : SL(2, ℝ)) : PSL(2, ℝ)) := by
@@ -954,7 +961,7 @@ private lemma exists_conj_disjoint_fixedBy {Γ : Subgroup PSL(2, ℝ)} (hΓ : Is
   let S₁ : Set Γ := {g : Γ | g • ξ₁ = ξ₁ ∨ g • ξ₁ = ξ₂}
   let S₂ : Set Γ := {g : Γ | g • ξ₂ = ξ₁ ∨ g • ξ₂ = ξ₂}
   have huniv : S₁ ∪ S₂ = Set.univ := Set.eq_univ_of_forall fun g ↦ by
-    obtain ⟨y, hy₁, hy₂⟩ := Set.not_disjoint_iff.mp (hnot g.1 g.2)
+    obtain ⟨y, hy₁, hy₂⟩ := Set.not_disjoint_iff.mp (hnot g.val g.property)
     rw [hF_eq, Set.mem_smul_set_iff_inv_smul_mem] at hy₁; rw [hF_eq] at hy₂
     rcases hy₁ with h1 | h2
     · left; change (g : PSL(2, ℝ)) • ξ₁ = ξ₁ ∨ (g : PSL(2, ℝ)) • ξ₁ = ξ₂
@@ -1217,7 +1224,7 @@ theorem not_isCofinite_of_isCyclic (Γ : Subgroup PSL(2, ℝ)) [IsCyclic Γ] : �
   have hΓ_eq : Γ = Subgroup.zpowers (g : PSL(2, ℝ)) := by
     ext x; refine ⟨fun hx ↦ let ⟨k, hk⟩ := hg ⟨x, hx⟩; Subgroup.mem_zpowers_iff.mpr
       ⟨k, congrArg Subtype.val hk⟩, fun hx ↦ let ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hx;
-      hk ▸ Γ.zpow_mem g.2 k⟩
+      hk ▸ Γ.zpow_mem g.property k⟩
   rcases classification_trichotomy (g : PSL(2, ℝ)) with h1 | hell | hpar | hhyp
   · have : Finite Γ := Set.finite_univ_iff.mp <| (Set.finite_singleton (1 : Γ)).subset fun x _ ↦ by
       obtain ⟨k, rfl⟩ := hg x; have hg1 : g = 1 := Subtype.ext h1; simp [hg1]
@@ -1335,7 +1342,7 @@ private lemma dihedral_discreteTopology :
   let Γ := Subgroup.closure {(dilation 1 : PSL(2, ℝ)), TauCeti.pslS}
   let W : Set PSL(2, ℝ) := QuotientGroup.mk '' {A : SL(2, ℝ) | |A 0 0 - 1| < 1 / 3}
   have hcont00 : Continuous fun A : SL(2, ℝ) ↦ A 0 0 :=
-    (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtype_val)
+    (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtypeVal)
   have hopen_PSL : IsOpen W := QuotientGroup.isOpenQuotientMap_mk.isOpenMap _
     (isOpen_Iio.preimage ((hcont00.sub continuous_const).abs))
   have hpre : (Subtype.val ⁻¹' W : Set Γ) = {1} := by
@@ -1436,8 +1443,8 @@ theorem exists_isElementary_isMulCommutative_not_isVirtuallyCyclic :
   have helem : IsElementary Γ := Or.inl ⟨UpperHalfPlane.I, (Set.finite_singleton _).subset <| by
     rintro _ ⟨⟨g, hg⟩, rfl⟩; exact hg⟩
   have hcomm : IsMulCommutative Γ := ⟨⟨fun a b ↦ by
-    obtain ⟨θ₁, hθ₁⟩ := exists_rotation_eq_of_smul_I_eq_I a.2
-    obtain ⟨θ₂, hθ₂⟩ := exists_rotation_eq_of_smul_I_eq_I b.2
+    obtain ⟨θ₁, hθ₁⟩ := exists_rotation_eq_of_smul_I_eq_I a.property
+    obtain ⟨θ₂, hθ₂⟩ := exists_rotation_eq_of_smul_I_eq_I b.property
     apply Subtype.ext; change (a : PSL(2, ℝ)) * b = (b : PSL(2, ℝ)) * a
     rw [hθ₁, hθ₂, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
       ← Matrix.SpecialLinearGroup.rotation_add,

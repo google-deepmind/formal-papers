@@ -3,9 +3,10 @@ module
 public import PaperLib.Analysis.Complex.PolarAsymptotics.Basic
 public import Mathlib.Data.List.SignVariations
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Contour.Residue.Quotient
-import TauCeti.Data.List.SignVariations
+import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Power-Series Polar Asymptotics: Pólya–Szegő Sign Variations and Nonvanishing Density
@@ -26,6 +27,11 @@ witnesses.
   `Complex.polarAsymptotics_sharpness_pole_cancel`,
   `List.polarAsymptotics_sharpness_one_add_sq_inv`,
   `List.polarAsymptotics_sharpness_coeff_zero`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +301,7 @@ private lemma tendsto_of_conjugate_oscillation {a : ℕ → ℝ} {r α : ℝ} {C
       simp [Complex.conj_I]
     rw [hsq, mul_div_mul_left _ _ (Complex.ofReal_ne_zero.mpr hr.ne'), ← Complex.exp_sub]; congr 1
     ring
-  rw [hq_div, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul,
+  rw [hq_div, mul_pow, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul,
     show (n : ℂ) * (Complex.I * (α : ℂ)) = Complex.I * (n : ℂ) * (α : ℂ) by ring,
     show (n : ℂ) * (2 * Complex.I * (α : ℂ)) = 2 * Complex.I * (n : ℂ) * (α : ℂ) by ring,
     mul_add, mul_add,
@@ -747,7 +753,7 @@ theorem polarAsymptotics_sharpness_one_add_sq_inv :
       have hexp : Complex.exp (-Complex.I * (n : ℂ) * ((Real.pi / 2 : ℝ) : ℂ)) =
           (-Complex.I) ^ n := by
         rw [show -Complex.I * (n : ℂ) * ((Real.pi / 2 : ℝ) : ℂ) = (n : ℂ) *
-            (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I) by push_cast; ring, Complex.exp_nat_mul,
+            (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I) by push_cast; ring, Complex.exp_natCast_mul,
           Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
           Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp
       rw [one_pow, mul_one, hexp]; rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩

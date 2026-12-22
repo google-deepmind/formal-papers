@@ -81,6 +81,12 @@ implicit-function continuation results:
   `ODE.isOrbitSegment_iff_hasDerivAt_on_Icc`.
 * `ODE.harmonicField`, `ODE.reflectionFstNeg`, `ODE.dampedOscillatorField`,
   `ODE.harmonicField_reversing_witness`, `ODE.dampedOscillatorField_witness`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,7 +386,8 @@ theorem fderiv_reversing_comm {f : E → E} {R : E →L[ℝ] E} {p : E}
 
 private def reversingEquiv {f : E → E} {R : E →L[ℝ] E} (hR : IsReversingSymmetry f R) :
     E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse R R hR.1 hR.1
+  ContinuousLinearEquiv.ofContinuousLinearMap R R
+    (ContinuousLinearMap.ext hR.1) (ContinuousLinearMap.ext hR.1)
 
 private lemma reversingEquiv_conj {f : E → E} {R : E →L[ℝ] E} (hR : IsReversingSymmetry f R) :
     (fun y ↦ reversingEquiv hR (f ((reversingEquiv hR).symm y))) = -f := by
@@ -1168,14 +1175,16 @@ theorem exists_periodicOrbit_family_of_isReversingSymmetry_of_fixed
   have hinv : (fderiv ℝ F (s₀, T / 2) ∘L ContinuousLinearMap.inr ℝ ℝ ℝ).IsInvertible := by
     rw [hder_inr]
     let c := piNeg (f (γ (T / 2)))
-    refine ⟨ContinuousLinearEquiv.equivOfInverse
+    refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) c)
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) c⁻¹)
-      (fun r ↦ by
-        simp only [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul]
+      (ContinuousLinearMap.ext fun r ↦ by
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
+          one_apply_eq_self, ContinuousLinearMap.id_apply, smul_eq_mul]
         dsimp [c]; field_simp [hvel_ne])
-      (fun r ↦ by
-        simp only [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul]
+      (ContinuousLinearMap.ext fun r ↦ by
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
+          one_apply_eq_self, ContinuousLinearMap.id_apply, smul_eq_mul]
         dsimp [c]; field_simp [hvel_ne]), ?_⟩
     ext; simp [c]
   let τ : ℝ → ℝ := hF_at.implicitFunction one_ne_zero hinv

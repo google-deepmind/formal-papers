@@ -247,31 +247,31 @@ theorem branchingProduct_top :
 $g \mapsto (x \mapsto g|_x)$. -/
 def branchingProductMulEquiv (K : Subgroup (TreeAut X)) :
     branchingProduct K ≃* (X → K) where
-  toFun g x := ⟨g.1.restrictLetter x, g.2.2 x⟩
-  invFun f := ⟨wreathMk 1 (fun x ↦ (f x).1),
+  toFun g x := ⟨g.val.restrictLetter x, g.property.2 x⟩
+  invFun f := ⟨wreathMk 1 (fun x ↦ (f x).val),
     mem_branchingProduct_iff_firstLevelPerm.mpr
-      ⟨firstLevelPerm_wreathMk _ _, fun x ↦ by rw [restrictLetter_wreathMk]; exact (f x).2⟩⟩
+      ⟨firstLevelPerm_wreathMk _ _, fun x ↦ by rw [restrictLetter_wreathMk]; exact (f x).property⟩⟩
   left_inv g := Subtype.ext <| by
-    have h1 : g.1.firstLevelPerm = 1 :=
-      (mem_branchingProduct_iff_firstLevelPerm.mp g.2).1
-    conv_rhs => rw [← wreathMk_firstLevelPerm_restrictLetter g.1, h1]
-  right_inv f := funext fun x ↦ Subtype.ext (restrictLetter_wreathMk 1 (fun y ↦ (f y).1) x)
+    have h1 : g.val.firstLevelPerm = 1 :=
+      (mem_branchingProduct_iff_firstLevelPerm.mp g.property).1
+    conv_rhs => rw [← wreathMk_firstLevelPerm_restrictLetter g.val, h1]
+  right_inv f := funext fun x ↦ Subtype.ext (restrictLetter_wreathMk 1 (fun y ↦ (f y).val) x)
   map_mul' g₁ g₂ := funext fun x ↦ Subtype.ext <| by
-    have h2 : g₂.1.firstLevelPerm = 1 :=
-      (mem_branchingProduct_iff_firstLevelPerm.mp g₂.2).1
-    change (g₁.1 * g₂.1).restrictLetter x = g₁.1.restrictLetter x * g₂.1.restrictLetter x
+    have h2 : g₂.val.firstLevelPerm = 1 :=
+      (mem_branchingProduct_iff_firstLevelPerm.mp g₂.property).1
+    change (g₁.val * g₂.val).restrictLetter x = g₁.val.restrictLetter x * g₂.val.restrictLetter x
     rw [restrictLetter_mul, h2, Equiv.Perm.one_apply]
 
 /-- Forward evaluation of `branchingProductMulEquiv K` at coordinate `x`. -/
 @[simp, grind =]
 theorem branchingProductMulEquiv_apply_coe (K : Subgroup (TreeAut X)) (g : branchingProduct K)
-    (x : X) : ((branchingProductMulEquiv K g x : K) : TreeAut X) = g.1.restrictLetter x := rfl
+    (x : X) : ((branchingProductMulEquiv K g x : K) : TreeAut X) = g.val.restrictLetter x := rfl
 
 /-- Inverse evaluation of `branchingProductMulEquiv K` builds a wreath product element with
 trivial first-level permutation. -/
 @[simp, grind =]
 theorem branchingProductMulEquiv_symm_apply_coe (K : Subgroup (TreeAut X)) (f : X → K) :
-    ((branchingProductMulEquiv K).symm f : TreeAut X) = wreathMk 1 (fun x ↦ (f x).1) := rfl
+    ((branchingProductMulEquiv K).symm f : TreeAut X) = wreathMk 1 (fun x ↦ (f x).val) := rfl
 
 /-- A subgroup $G \le \mathrm{Aut}(X^*)$ is a regular branch group over $K \le \mathrm{Aut}(X^*)$
 if $G$ is level-transitive, $K \le G$ is normal inside $G$ of finite relative index
@@ -622,7 +622,7 @@ theorem IsSelfSimilar.finite_or_isLevelTransitive_of_card_eq_two [Finite X] (hX 
   have hinj : Function.Injective f := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     intro x hx
-    have hx_st : x.1 ∈ levelStabilizer G n := ⟨x.2, hx⟩
+    have hx_st : x.val ∈ levelStabilizer G n := ⟨x.property, hx⟩
     rw [hstab_bot, Subgroup.mem_bot] at hx_st
     exact Subtype.ext hx_st
   exact Finite.of_injective f hinj

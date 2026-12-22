@@ -45,7 +45,7 @@ predictor–corrector iterations:
   convergence to `seqTraj`.
 -/
 
-@[expose] public section
+public section
 
 section SequentialPropagators
 
@@ -54,7 +54,7 @@ variable {X Y : Type*}
 /-- Non-autonomous sequential rollout trajectory starting at $y_0 \in X$ and evolving under slice
 propagators $\Phi_n : X \to X$ via $\mathcal{T}_\Phi(y_0)(0) = y_0$ and
 $\mathcal{T}_\Phi(y_0)(n + 1) = \Phi_n(\mathcal{T}_\Phi(y_0)(n))$. -/
-def seqTraj (Φ : ℕ → X → X) (y₀ : X) : ℕ → X
+@[expose] def seqTraj (Φ : ℕ → X → X) (y₀ : X) : ℕ → X
   | 0 => y₀
   | n + 1 => Φ n (seqTraj Φ y₀ n)
 
@@ -79,7 +79,7 @@ lemma seqTraj_succ (Φ : ℕ → X → X) (y₀ : X) (n : ℕ) :
 /-- Finite-horizon sequential trajectory predicate on $\{0, \dots, N\}$: a sequence
 $y : \mathbb{N} \to X$ starts at $y(0) = y_0$ and satisfies $y(n + 1) = \Phi_n(y(n))$ for every
 slice index $n < N$. -/
-def IsSeqTrajOn (Φ : ℕ → X → X) (y₀ : X) (N : ℕ) (y : ℕ → X) : Prop :=
+@[expose] def IsSeqTrajOn (Φ : ℕ → X → X) (y₀ : X) (N : ℕ) (y : ℕ → X) : Prop :=
   y 0 = y₀ ∧ ∀ n < N, y (n + 1) = Φ n (y n)
 
 /-- Definitional unfolding of `IsSeqTrajOn`. -/
@@ -200,7 +200,7 @@ variable {X : Type*} [AddCommMonoid X]
 
 /-- Discrete slicewise Picard prefix-sum operator on a commutative additive monoid $X$, mapping an
 iterate sequence $y : \mathbb{N} \to X$ to $y_0 + \sum_{j=0}^{n-1} \Delta_j(y(j))$. -/
-def discretePicardStep (Δ : ℕ → X → X) (y₀ : X) (y : ℕ → X) (n : ℕ) : X :=
+@[expose] def discretePicardStep (Δ : ℕ → X → X) (y₀ : X) (y : ℕ → X) (n : ℕ) : X :=
   y₀ + ∑ j ∈ Finset.range n, Δ j (y j)
 
 /-- Function-level unfolding of `discretePicardStep`. -/
@@ -270,7 +270,7 @@ theorem add_sum_range_sub_eq_add_sub (y₀ : X) (I : ℕ → X) (n : ℕ) :
 $X$ with coarse slice propagators $G_n : X \to X$, fine slice propagators $F_n : X \to X$, initial
 state $y_0 \in X$, and iterate sequence $y : \mathbb{N} \to X$, defined recursively by
 $z(0) = y_0$ and $z(n + 1) = G_n(z(n)) + (F_n(y(n)) - G_n(y(n)))$. -/
-def pararealStep (G F : ℕ → X → X) (y₀ : X) (y : ℕ → X) : ℕ → X
+@[expose] def pararealStep (G F : ℕ → X → X) (y₀ : X) (y : ℕ → X) : ℕ → X
   | 0 => y₀
   | n + 1 => G n (pararealStep G F y₀ y n) + (F n (y n) - G n (y n))
 
@@ -296,7 +296,7 @@ lemma pararealStep_succ (G F : ℕ → X → X) (y₀ : X) (y : ℕ → X) (n : 
 
 /-- Parareal iterate family $y^k : \mathbb{N} \to X$ starting from an initial guess sequence
 $y^0 = y_{\mathrm{init}}$ and applying `pararealStep` at each outer sweep $k$. -/
-def pararealIter (G F : ℕ → X → X) (y₀ : X) (yInit : ℕ → X) : ℕ → ℕ → X
+@[expose] def pararealIter (G F : ℕ → X → X) (y₀ : X) (yInit : ℕ → X) : ℕ → ℕ → X
   | 0 => yInit
   | k + 1 => pararealStep G F y₀ (pararealIter G F y₀ yInit k)
 
@@ -320,7 +320,7 @@ lemma pararealIter_succ (G F : ℕ → X → X) (y₀ : X) (yInit : ℕ → X) (
 
 /-- Finite-horizon parareal fixed-point predicate on $\{0, \dots, N\}$: `pararealStep` fixes $y$
 at every node $n \le N$. -/
-def IsPararealFixedPointOn (G F : ℕ → X → X) (y₀ : X) (N : ℕ) (y : ℕ → X) : Prop :=
+@[expose] def IsPararealFixedPointOn (G F : ℕ → X → X) (y₀ : X) (N : ℕ) (y : ℕ → X) : Prop :=
   ∀ n ≤ N, pararealStep G F y₀ y n = y n
 
 /-- Definitional unfolding of `IsPararealFixedPointOn`. -/
@@ -495,5 +495,47 @@ theorem pararealIter_succ_eq_seqTraj_of_le (G F : ℕ → X → X) (y₀ : X) (y
     pararealIter G F y₀ yInit (k + 1) n = seqTraj F y₀ n := by
   rw [pararealIter_eq_iterate, Function.iterate_succ_apply, ← pararealIter_eq_iterate]
   exact pararealIter_eq_seqTraj_of_le G F y₀ rfl hn
+
+/-- When $G = F$, every positive parareal iterate $k + 1$ recovers `seqTraj F y₀` identically. -/
+theorem pararealIter_self (F : ℕ → X → X) (y₀ : X) (yInit : ℕ → X) (k n : ℕ) :
+    pararealIter F F y₀ yInit (k + 1) n = seqTraj F y₀ n :=
+  pararealStep_self F y₀ (pararealIter F F y₀ yInit k) n
+
+/-- Starting from `seqTraj G y₀`, every sweep $k \in \mathbb{N}$ satisfies $y^k(0) = y_0$. -/
+@[simp]
+lemma pararealIter_seqTraj_zero_right (G F : ℕ → X → X) (y₀ : X) (k : ℕ) :
+    pararealIter G F y₀ (seqTraj G y₀) k 0 = y₀ := by
+  cases k <;> rfl
+
+/-- Pointwise congruence of `pararealStep` on active slices $m < n$. -/
+theorem pararealStep_congr {G₁ G₂ F₁ F₂ : ℕ → X → X} (y₀ : X) {y₁ y₂ : ℕ → X} :
+    ∀ {n : ℕ},
+      (∀ m < n, ∀ v, G₁ m v = G₂ m v) →
+      (∀ m < n, ∀ v, F₁ m v = F₂ m v) →
+      (∀ m < n, y₁ m = y₂ m) →
+      pararealStep G₁ F₁ y₀ y₁ n = pararealStep G₂ F₂ y₀ y₂ n
+  | 0, _, _, _ => rfl
+  | n + 1, hG, hF, hy => by
+    have hn : n < n + 1 := Nat.lt_succ_self n
+    rw [pararealStep_succ, pararealStep_succ,
+      pararealStep_congr y₀ (fun r hr v ↦ hG r (hr.trans hn) v)
+        (fun r hr v ↦ hF r (hr.trans hn) v) (fun r hr ↦ hy r (hr.trans hn)),
+      hy n hn, hG n hn, hG n hn, hF n hn]
+
+/-- Pointwise congruence of `pararealIter` on active slices $m < n$ under initial-guess
+agreement on $m \le n$. -/
+theorem pararealIter_congr {G₁ G₂ F₁ F₂ : ℕ → X → X} (y₀ : X) {yInit₁ yInit₂ : ℕ → X} :
+    ∀ (k : ℕ) {n : ℕ},
+      (∀ m < n, ∀ v, G₁ m v = G₂ m v) →
+      (∀ m < n, ∀ v, F₁ m v = F₂ m v) →
+      (∀ m ≤ n, yInit₁ m = yInit₂ m) →
+      pararealIter G₁ F₁ y₀ yInit₁ k n = pararealIter G₂ F₂ y₀ yInit₂ k n
+  | 0, _, _, _, hyInit => hyInit _ le_rfl
+  | k + 1, _, hG, hF, hyInit =>
+    pararealStep_congr y₀ hG hF fun _ hm ↦
+      pararealIter_congr y₀ k
+        (fun r hr v ↦ hG r (hr.trans hm) v)
+        (fun r hr v ↦ hF r (hr.trans hm) v)
+        (fun r hr ↦ hyInit r (hr.trans hm.le))
 
 end PararealPredictorCorrector

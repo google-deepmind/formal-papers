@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.ExpLogIntegral.Basic
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -37,6 +37,11 @@ identity and its large-argument limit.
   `Real.deriv_besselK_wronskian_at_one`, `Real.tendsto_besselK_wronskian_deriv_atTop`:
   half-integer Wronskian sum identity `2 / x`, its order derivative at `s = 1` in terms of `E_1`,
   and vanishing of `(x / 2) * ∂_s|_{s=1} W(s, x)` as `x → +∞`.
+
+## References
+
+* James Cogdell, Jay Jorgenson, Lejla Smajlovic, *Kronecker limit functions and an extension of
+  the Rohrlich-Jensen formula*, arXiv:2101.09599 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +182,7 @@ private lemma integrableOn_besselKOrderHalfPow (k : ℕ) {x : ℝ} (hx : 0 < x) 
     linarith [exp_le_exp.mpr (by linarith : -t ≤ t)]
   have hpow : cosh t ^ k ≤ exp (k * t) := by
     calc cosh t ^ k ≤ (exp t) ^ k := pow_le_pow_left₀ (cosh_pos t).le hcosh k
-      _ = exp (k * t) := by rw [← exp_nat_mul]
+      _ = exp (k * t) := by rw [← exp_natCast_mul]
   have hsinh_nn : 0 ≤ sinh (t / 2) := sinh_nonneg_iff.mpr (by linarith)
   have hsinh : sinh (t / 2) ≤ exp (t / 2) := by
     calc sinh (t / 2) ≤ exp |t / 2| :=
@@ -228,7 +233,7 @@ private lemma hasDerivAt_besselKOrderHalfPow (k : ℕ) {x : ℝ} (hx : 0 < x) :
       linarith [exp_le_exp.mpr (by linarith : -t ≤ t)]
     have hpow : cosh t ^ (k + 1) ≤ exp (((k + 1 : ℕ) : ℝ) * t) := by
       calc cosh t ^ (k + 1) ≤ (exp t) ^ (k + 1) := pow_le_pow_left₀ (cosh_pos t).le hcosh (k + 1)
-        _ = exp (((k + 1 : ℕ) : ℝ) * t) := by rw [← exp_nat_mul]
+        _ = exp (((k + 1 : ℕ) : ℝ) * t) := by rw [← exp_natCast_mul]
     have hsinh_nn : 0 ≤ sinh (t / 2) := sinh_nonneg_iff.mpr (by linarith)
     have hsinh : sinh (t / 2) ≤ exp (t / 2) := by
       calc sinh (t / 2) ≤ exp |t / 2| :=

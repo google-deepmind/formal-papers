@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Geometry.Convex.Blaschke
-public import PaperLib.Geometry.Convex.ConicIntrinsicVolume.PolyhedralPartition
 public import PaperLib.Optimization.Conic.FinitelyGenerated
 public import PaperLib.Optimization.Conic.ProperCone
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -55,6 +54,11 @@ approximation theorems:
   `ProperCone.exists_fgSpan_le_conicDist_lt`, `ProperCone.exists_seq_fgSpan_tendsto`
 - `ProperCone.conicDist_bot_top`, `ProperCone.conicDist_planarRay_planarHalfspace`,
   `ProperCone.tendsto_conicDist_planarWedge_planarRay`
+
+## References
+
+* Houshan Fu, Suijie Wang, *Log-Concavity of Conic Intrinsic Volumes*, arXiv:2607.17278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,7 +425,7 @@ private lemma exists_ballBody_eq_of_ballCone {L : ConvexBody E}
     { carrier := K
       add_mem' := fun ha hb ↦ haddK _ _ ha hb
       zero_mem' := h0K
-      smul_mem' := fun c _ ha ↦ hsmulK c.1 _ c.2 ha
+      smul_mem' := fun c _ ha ↦ hsmulK c.val _ c.val_nonneg ha
       isClosed' := hclK }
   refine ⟨C, ?_⟩
   ext x
@@ -539,7 +543,7 @@ any vector `y ∈ K`. -/
 theorem norm_sub_proj_le_norm_sub {K : ProperCone ℝ E} {z y : E} (hy : y ∈ K) :
     ‖z - K.proj z‖ ≤ ‖z - y‖ := by
   rw [K.norm_sub_proj_eq_iInf z]
-  have hbdd : BddBelow (Set.range fun w : ↥(K : Set E) ↦ ‖z - w.1‖) :=
+  have hbdd : BddBelow (Set.range fun w : ↥(K : Set E) ↦ ‖z - w.val‖) :=
     ⟨0, by rintro _ ⟨_, rfl⟩; exact norm_nonneg _⟩
   exact ciInf_le hbdd ⟨y, hy⟩
 
@@ -660,11 +664,11 @@ private lemma tendsto_polar_seq_of_tendsto_conicDist {C : ℕ → ProperCone ℝ
   simpa [φ, hD_eq] using conicDist_tendsto_iff_tendsto_ballBody.mp hCD
 
 private noncomputable def coneOfBall (K : Set.range (ballBody (E := E))) : ProperCone ℝ E :=
-  K.2.choose
+  K.property.choose
 
 private lemma ballBody_coneOfBall (K : Set.range (ballBody (E := E))) :
-    (coneOfBall K).ballBody = K.1 :=
-  K.2.choose_spec
+    (coneOfBall K).ballBody = K.val :=
+  K.property.choose_spec
 
 private lemma coneOfBall_ballBody (C : ProperCone ℝ E) :
     coneOfBall ⟨C.ballBody, C, rfl⟩ = C :=
@@ -680,8 +684,8 @@ theorem tendsto_proj_of_tendsto_conicDist {ι : Type*} {l : Filter ι}
   let K₀ : S := ⟨C₀.ballBody, C₀, rfl⟩
   have hcont : ContinuousAt (fun K : S ↦ (coneOfBall K).proj z) K₀ := by
     refine Filter.tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-    have hns_val : Tendsto (fun m ↦ (ns m).1) atTop (nhds C₀.ballBody) :=
-      (continuous_subtype_val.tendsto K₀).comp hns
+    have hns_val : Tendsto (fun m ↦ (ns m).val) atTop (nhds C₀.ballBody) :=
+      (continuous_subtypeVal.tendsto K₀).comp hns
     have hns_dist : Tendsto (fun m ↦ conicDist (coneOfBall (ns m)) C₀) atTop (nhds 0) := by
       rw [conicDist_tendsto_iff_tendsto_ballBody]
       simpa [ballBody_coneOfBall] using hns_val
@@ -717,8 +721,8 @@ theorem tendsto_polar_of_tendsto_conicDist {ι : Type*} {l : Filter ι}
   let K₀ : S := ⟨C₀.ballBody, C₀, rfl⟩
   have hcont : ContinuousAt (fun K : S ↦ (coneOfBall K).polar.ballBody) K₀ := by
     refine Filter.tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-    have hns_val : Tendsto (fun m ↦ (ns m).1) atTop (nhds C₀.ballBody) :=
-      (continuous_subtype_val.tendsto K₀).comp hns
+    have hns_val : Tendsto (fun m ↦ (ns m).val) atTop (nhds C₀.ballBody) :=
+      (continuous_subtypeVal.tendsto K₀).comp hns
     have hns_dist : Tendsto (fun m ↦ conicDist (coneOfBall (ns m)) C₀) atTop (nhds 0) := by
       rw [conicDist_tendsto_iff_tendsto_ballBody]
       simpa [ballBody_coneOfBall] using hns_val
@@ -776,7 +780,7 @@ theorem exists_fgSpan_le_conicDist_lt (C : ProperCone ℝ E) {ε : ℝ} (hε : 0
   let m : ℕ := Fintype.card S
   let e : Fin m ≃ S := (Fintype.equivFin S).symm
   let g : Fin m → E := fun i ↦ ((e i : (C.ballBody : Set E)) : E)
-  have hg_ball : ∀ i, g i ∈ C.ballBody := fun i ↦ (e i).1.2
+  have hg_ball : ∀ i, g i ∈ C.ballBody := fun i ↦ (e i).val.property
   have hg_mem : ∀ i, g i ∈ C := fun i ↦ mem_cone_of_mem_ballBody (hg_ball i)
   have hle : fgSpan g ≤ C := fgSpan_le_iff.mpr hg_mem
   have hball_le : (fgSpan g).ballBody ≤ C.ballBody := ballBody_mono hle

@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import TauCeti.Geometry.Manifold.DeRham.Circle
 import TauCeti.Geometry.Manifold.DeRham.NormedSpace
@@ -182,7 +184,8 @@ end SphereAndCircleInvariants
 section CircleLefschetz
 attribute [local instance] finrank_real_complex_fact'
 private def circleDiffeomorphSphere : Circle ≃ₘ⟮𝓡 1, 𝓡 1⟯ Metric.sphere (0 : ℂ) 1 where
-  toFun z := ⟨z.1, z.2⟩; invFun z := ⟨z.1, z.2⟩; left_inv _ := rfl; right_inv _ := rfl
+  toFun z := ⟨z.val, z.property⟩; invFun z := ⟨z.val, z.property⟩; left_inv _ := rfl; right_inv _ :=
+    rfl
   contMDiff_toFun := contMDiff_coe_sphere.codRestrict_sphere _
   contMDiff_invFun := contMDiff_coe_sphere.codRestrict_sphere _
 
@@ -247,9 +250,9 @@ end CircleLefschetz
 /-! ### 2. Chern–Gauss–Bonnet Euler density -/
 
 section ChernGaussBonnetAlgebra
-private def pairEven {r : ℕ} (a : Fin r) : Fin (2 * r) := ⟨2 * a.1, by omega⟩
+private def pairEven {r : ℕ} (a : Fin r) : Fin (2 * r) := ⟨2 * a.val, by omega⟩
 
-private def pairOdd {r : ℕ} (a : Fin r) : Fin (2 * r) := ⟨2 * a.1 + 1, by omega⟩
+private def pairOdd {r : ℕ} (a : Fin r) : Fin (2 * r) := ⟨2 * a.val + 1, by omega⟩
 
 private def pairEquiv (r : ℕ) : Fin r × Fin 2 ≃ Fin (2 * r) :=
   finProdFinEquiv.trans (finCongr (Nat.mul_comm r 2))
@@ -363,8 +366,8 @@ def chernGaussBonnetDensity (r : ℕ) (hdim : Module.finrank ℝ E = 2 * r) (x :
   (1 / ((2 : ℝ) ^ (3 * r) * Real.pi ^ r * (r.factorial : ℝ))) *
     ∑ σ : Equiv.Perm (Fin (2 * r)), ∑ τ : Equiv.Perm (Fin (2 * r)), (Equiv.Perm.sign σ : ℝ) *
       (Equiv.Perm.sign τ : ℝ) * ∏ a : Fin r, ⟪(leviCivitaConnection I M).curvatureTensor x
-        (e (τ ⟨2 * a.1, by omega⟩)) (e (τ ⟨2 * a.1 + 1, by omega⟩))
-        (e (σ ⟨2 * a.1 + 1, by omega⟩)), e (σ ⟨2 * a.1, by omega⟩)⟫_ℝ
+        (e (τ ⟨2 * a.val, by omega⟩)) (e (τ ⟨2 * a.val + 1, by omega⟩))
+        (e (σ ⟨2 * a.val + 1, by omega⟩)), e (σ ⟨2 * a.val, by omega⟩)⟫_ℝ
 
 /-- Definitional unfolding of `TauCeti.chernGaussBonnetDensity`. -/
 theorem chernGaussBonnetDensity_def (r : ℕ) (hdim : Module.finrank ℝ E = 2 * r) (x : M) :
@@ -374,8 +377,8 @@ theorem chernGaussBonnetDensity_def (r : ℕ) (hdim : Module.finrank ℝ E = 2 *
       (1 / ((2 : ℝ) ^ (3 * r) * Real.pi ^ r * (r.factorial : ℝ))) *
         ∑ σ : Equiv.Perm (Fin (2 * r)), ∑ τ : Equiv.Perm (Fin (2 * r)), (Equiv.Perm.sign σ : ℝ) *
           (Equiv.Perm.sign τ : ℝ) * ∏ a : Fin r, ⟪(leviCivitaConnection I M).curvatureTensor x
-            (e (τ ⟨2 * a.1, by omega⟩)) (e (τ ⟨2 * a.1 + 1, by omega⟩))
-            (e (σ ⟨2 * a.1 + 1, by omega⟩)), e (σ ⟨2 * a.1, by omega⟩)⟫_ℝ := by rfl
+            (e (τ ⟨2 * a.val, by omega⟩)) (e (τ ⟨2 * a.val + 1, by omega⟩))
+            (e (σ ⟨2 * a.val + 1, by omega⟩)), e (σ ⟨2 * a.val, by omega⟩)⟫_ℝ := by rfl
 
 /-- **`O(2r)`-invariance of `chernGaussBonnetDensity`**: holds in any orthonormal basis `e`. -/
 theorem chernGaussBonnetDensity_eq_of_orthonormalBasis (r : ℕ)
@@ -385,8 +388,8 @@ theorem chernGaussBonnetDensity_eq_of_orthonormalBasis (r : ℕ)
       (1 / ((2 : ℝ) ^ (3 * r) * Real.pi ^ r * (r.factorial : ℝ))) *
         ∑ σ : Equiv.Perm (Fin (2 * r)), ∑ τ : Equiv.Perm (Fin (2 * r)), (Equiv.Perm.sign σ : ℝ) *
           (Equiv.Perm.sign τ : ℝ) * ∏ a : Fin r, ⟪(leviCivitaConnection I M).curvatureTensor x
-            (e (τ ⟨2 * a.1, by omega⟩)) (e (τ ⟨2 * a.1 + 1, by omega⟩))
-            (e (σ ⟨2 * a.1 + 1, by omega⟩)), e (σ ⟨2 * a.1, by omega⟩)⟫_ℝ := by
+            (e (τ ⟨2 * a.val, by omega⟩)) (e (τ ⟨2 * a.val + 1, by omega⟩))
+            (e (σ ⟨2 * a.val + 1, by omega⟩)), e (σ ⟨2 * a.val, by omega⟩)⟫_ℝ := by
   let e₀ := (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex
     (finCongr ((TauCeti.finrank_tangentSpace (I := I) x).trans hdim))
   let R := (leviCivitaConnection I M).curvatureTensor x; let D := e₀.toBasis.det e
@@ -576,7 +579,8 @@ theorem topExteriorCoeff_def (n : ℕ) :
 private theorem topExteriorCoeff_basis (n : ℕ) (s : Finset (Fin n)) :
     topExteriorCoeff n ((Pi.basisFun ℝ (Fin n)).ExteriorAlgebra s) =
       if s = Finset.univ then 1 else 0 := by
-  rw [topExteriorCoeff_def, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, eq_comm]
+  rw [topExteriorCoeff_def, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private theorem topExteriorCoeff_one (n : ℕ) :
     topExteriorCoeff n (1 : ExteriorAlgebra ℝ (Fin n → ℝ)) = if n = 0 then 1 else 0 := by
@@ -595,11 +599,11 @@ private theorem basis_exteriorAlgebra_univ (n : ℕ) :
     ExteriorAlgebra.ιMulti_family]; congr 1; funext i
   let e : Fin n ↪o Fin n :=
     Set.powersetCard.ofFinEmbEquiv.symm (Set.powersetCard.ofCard (s := Finset.univ) (by simp))
-  have hsum : ∑ j : Fin n, j.1 = ∑ j : Fin n, (e j).1 :=
+  have hsum : ∑ j : Fin n, j.val = ∑ j : Fin n, (e j).val :=
     (Fintype.sum_equiv (Equiv.ofBijective e (Finite.injective_iff_bijective.mp e.injective))
-      (fun j ↦ (e j).1) (fun j ↦ j.1) (fun _ ↦ rfl)).symm
+      (fun j ↦ (e j).val) (fun j ↦ j.val) (fun _ ↦ rfl)).symm
   exact congrArg (Pi.basisFun ℝ (Fin n)) (Fin.ext ((Finset.sum_eq_sum_iff_of_le
-    (fun j (_ : j ∈ Finset.univ) ↦ show j.1 ≤ (e j).1 from e.strictMono.id_le j)).mp
+    (fun j (_ : j ∈ Finset.univ) ↦ show j.val ≤ (e j).val from e.strictMono.id_le j)).mp
       hsum i (Finset.mem_univ i)).symm)
 
 private theorem topExteriorCoeff_map {n : ℕ} (f : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ))
@@ -620,12 +624,12 @@ private theorem topExteriorCoeff_map {n : ℕ} (f : (Fin n → ℝ) →ₗ[ℝ] 
         ExteriorAlgebra.map_apply_ιMulti, ← exteriorPower.ιMulti_apply_coe]
       set y := exteriorPower.ιMulti ℝ s.card (f ∘ ⇑b ∘ _)
       rw [show (y : ExteriorAlgebra ℝ (Fin n → ℝ)) = ∑ t : Set.powersetCard (Fin n) s.card,
-          ((b.exteriorPower s.card).repr y t) • b.ExteriorAlgebra t.1 by
+          ((b.exteriorPower s.card).repr y t) • b.ExteriorAlgebra t.val by
         simpa [ExteriorAlgebra.basis_eq_coe_basis] using
           congrArg Subtype.val ((b.exteriorPower s.card).sum_repr y).symm, map_sum]
       exact Finset.sum_eq_zero fun t _ ↦ by
-        have htne : t.1 ≠ Finset.univ := fun h ↦ hs (Finset.eq_univ_of_card s
-          (by simpa [h] using t.2.symm))
+        have htne : t.val ≠ Finset.univ := fun h ↦ hs (Finset.eq_univ_of_card s
+          (by simpa [h] using t.property.symm))
         rw [map_smul, topExteriorCoeff_basis, ite_eq_right htne, smul_zero]
   rw [← b.ExteriorAlgebra.sum_repr x, map_sum, map_sum, map_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun s _ ↦ by
@@ -857,8 +861,7 @@ private theorem topExteriorCoeff_chernWeilGenusForm_changeBasis {k : ℕ} (x : M
       simp only [chernWeilGenusForm_def, map_sum, map_smul, map_pow]
       refine Finset.sum_congr rfl fun _ _ ↦ ?_; congr 2; exact Finset.sum_congr rfl fun j _ ↦ by
         rw [trace_curvatureTwoFormMatrix_pow_changeBasis I M x e f (2 * j)],
-    topExteriorCoeff_map, show Matrix.mulVecLin Aᵀ = Matrix.toLin' Aᵀ from rfl,
-    LinearMap.det_toLin', Matrix.det_transpose]
+    topExteriorCoeff_map, Matrix.det_mulVecLin, Matrix.det_transpose]
 
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 private theorem riemannianVolumeForm_posOrthonormalBasis {k : ℕ} (hk : 1 ≤ k)

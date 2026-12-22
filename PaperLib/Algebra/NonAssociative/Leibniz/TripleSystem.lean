@@ -33,6 +33,11 @@ commutative rings:
   `LeibnizTriple.Algebra.innerRightDeriv`, `LeibnizTriple.Algebra.isDerivation_innerRightDeriv`.
 - `LeibnizTriple.Hom`, `LeibnizTriple.Equiv`, `LeibnizTriple.Subalgebra`.
 - `LeibnizTriple.Algebra.exists_not_isLieTripleSystem`.
+
+## References
+
+* Xueru Wu, Yao Ma, Liangyun Chen, *Deformations of relative Rota-Baxter operators on Leibniz
+  Triple Systems*, arXiv:2210.04589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

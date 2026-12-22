@@ -39,6 +39,12 @@ conditions on `[0, a]` of the form
   `ODE.ThirdOrderBVP.resonantRankThreeBC`,
   `ODE.ThirdOrderBVP.rank_resonantRankThreeBC_and_not_isNonresonant`: non-resonant and
   rank-3 resonant concrete boundary-condition witnesses on `[0, 1]`.
+
+## References
+
+* Dang Quang A, Dang Quang Long, *A unified approach to study the existence and numerical
+  solution of functional differential equation*, arXiv:2101.09519 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -249,7 +249,7 @@ theorem tendsto_polydiscRadialMean_diag {p : ℝ} [Fact (0 < p)] {d : ℕ} (f : 
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hlt : ‖f‖ ^ p - ε < ⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1},
-      polydiscRadialMean p f r.1 := by
+      polydiscRadialMean p f r.val := by
     rw [← norm_rpow_eq_iSup f]; linarith
   have hne : Nonempty {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} :=
     ⟨⟨0, fun _ ↦ ⟨le_rfl, zero_lt_one⟩⟩⟩
@@ -1036,8 +1036,9 @@ theorem norm_dilate_rpow {p : ℝ} {d : ℕ} [Fact (0 < p)] {r : ℝ} (hr0 : 0 �
         have harg : Tendsto (fun t : ℝ ↦ polydiscRadialPoint (fun _ ↦ r * t) θ)
             (𝓝[<] (1 : ℝ)) (𝓝 (polydiscRadialPoint (fun _ ↦ r) θ)) := by
           refine tendsto_pi_nhds.mpr fun i ↦ ?_
-          have h1 : Tendsto (fun t : ℝ ↦ ((r * t : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))
-              (𝓝 (1 : ℝ)) (𝓝 (((r * 1 : ℝ) : ℂ) * fourier (T := 1) (1 : ℤ) (θ i))) :=
+          have h1 : Tendsto (fun t : ℝ ↦ ((r * t : ℝ) : ℂ) * AddCircle.fourier (T :=
+              1) (1 : ℤ) (θ i))
+              (𝓝 (1 : ℝ)) (𝓝 (((r * 1 : ℝ) : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i))) :=
             ((Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)).mul
               continuous_const).tendsto 1
           simpa only [polydiscRadialPoint_apply, mul_one] using h1.mono_left nhdsWithin_le_nhds

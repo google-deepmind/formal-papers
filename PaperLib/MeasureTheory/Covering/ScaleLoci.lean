@@ -38,6 +38,11 @@ upper and lower power-growth loci (`upperPowerLocusLt`, `upperPowerLocusLe`, `lo
   `MeasureTheory.exists_closed_iUnion_eq_setOf_lt_liminf_closedBall_div`,
   `MeasureTheory.isGδ_compl_setOf_lt_liminf_closedBall_div`,
   `MeasureTheory.measurableSet_setOf_lt_liminf_closedBall_div`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,8 +88,9 @@ private lemma isGδ_forall_Ioo_of_isOpen_prod {R : ℝ} {U : Set (X × ℝ)} (hU
   rw [hset_eq]
   refine IsGδ.iInter_of_isOpen fun n ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_
   have hrect : ∀ r : Icc (a n) (b n), ∃ p : Set X × Set ℝ,
-      IsOpen p.1 ∧ IsOpen p.2 ∧ x ∈ p.1 ∧ r.1 ∈ p.2 ∧ p.1 ×ˢ p.2 ⊆ U := fun r ↦ by
-    obtain ⟨V, W, hVo, hxV, hWo, hrW, hsub⟩ := mem_nhds_prod_iff'.mp (hU.mem_nhds (hx r.1 r.2))
+      IsOpen p.1 ∧ IsOpen p.2 ∧ x ∈ p.1 ∧ r.val ∈ p.2 ∧ p.1 ×ˢ p.2 ⊆ U := fun r ↦ by
+    obtain ⟨V, W, hVo, hxV, hWo, hrW, hsub⟩ :=
+      mem_nhds_prod_iff'.mp (hU.mem_nhds (hx r.val r.property))
     exact ⟨(V, W), hVo, hWo, hxV, hrW, hsub⟩
   choose p hp1 hp2 hxp hrp hsub using hrect
   obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun r : Icc (a n) (b n) ↦ (p r).2)
@@ -386,10 +392,10 @@ theorem isClosed_lowerPowerLocusLe (μ : Measure X)
     (hmeas : ∀ (y : X) (t : ℝ), MeasurableSet (closedBall y t)) (M R s : ℝ) :
     IsClosed (lowerPowerLocusLe μ M R s) := by
   have heq : lowerPowerLocusLe μ M R s =
-      ⋂ r : Ioo (0 : ℝ) R, {x : X | ENNReal.ofReal (M * r.1 ^ s) ≤ μ (closedBall x r.1)} := by
+      ⋂ r : Ioo (0 : ℝ) R, {x : X | ENNReal.ofReal (M * r.val ^ s) ≤ μ (closedBall x r.val)} := by
     ext x; simp
   rw [heq]; exact isClosed_iInter fun r ↦
-    (upperSemicontinuous_measure_closedBall μ hfin hmeas r.1).isClosed_preimage _
+    (upperSemicontinuous_measure_closedBall μ hfin hmeas r.val).isClosed_preimage _
 
 /-- Borel measurability of `lowerPowerLocusLe μ M R s` when open sets are measurable. -/
 theorem measurableSet_lowerPowerLocusLe [OpensMeasurableSpace X] (μ : Measure X)
@@ -414,14 +420,14 @@ theorem measurableSet_lowerPowerLocusLt_of_nonpos [OpensMeasurableSpace X] (μ :
         (Real.rpow_le_rpow hq.le hqr (neg_nonneg.mpr hs))
   have heq : lowerPowerLocusLt μ M R s =
       ⋂ q : {q : ℚ // (q : ℝ) ∈ Ioo (0 : ℝ) R},
-        {x : X | ENNReal.ofReal (M * (q.1 : ℝ) ^ s) < μ (closedBall x (q.1 : ℝ))} := by
+        {x : X | ENNReal.ofReal (M * (q.val : ℝ) ^ s) < μ (closedBall x (q.val : ℝ))} := by
     ext x; simp only [mem_lowerPowerLocusLt, mem_iInter, mem_ofPred_eq]
-    refine ⟨fun hx q ↦ hx (q.1 : ℝ) q.2, fun hx r hr ↦ ?_⟩
+    refine ⟨fun hx q ↦ hx (q.val : ℝ) q.property, fun hx r hr ↦ ?_⟩
     obtain ⟨q, hq0, hqr⟩ := exists_rat_btwn hr.1
     exact (h_anti hq0 hqr.le).trans_lt ((hx ⟨q, ⟨hq0, hqr.trans hr.2⟩⟩).trans_le
       (measure_mono (closedBall_subset_closedBall hqr.le)))
   rw [heq]; exact MeasurableSet.iInter fun q ↦
-    measurableSet_lt measurable_const (measurable_measure_closedBall μ hfin (q.1 : ℝ))
+    measurableSet_lt measurable_const (measurable_measure_closedBall μ hfin (q.val : ℝ))
 
 /-- Unconditional `Gδ` property of the open-ball strict lower power-growth locus. -/
 theorem isGδ_setOf_forall_lt_measure_ball (μ : Measure X) (M R s : ℝ) :

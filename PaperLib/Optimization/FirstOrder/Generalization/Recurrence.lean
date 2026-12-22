@@ -54,6 +54,9 @@ first-order iterative optimization methods.
   DOI: 10.1007/978-1-4419-8853-9.
 - A. Beck, *First-Order Methods in Optimization*, SIAM, 2017,
   DOI: 10.1137/1.9781611974997.
+* Konstantinos E. Nikolakakis, Farzin Haddadpour, Dionysios S. Kalogerias, Amin Karbasi,
+  *Black-Box Generalization: Stability of Zeroth-Order Learning*, arXiv:2202.06880 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +277,7 @@ private lemma one_add_mul_pow_le_exp (T : ℕ) {α r : ℝ} (hα : 0 ≤ α) (hr
     simpa [add_comm] using Real.add_one_le_exp (α * r)
   have hpow : (1 + α * r) ^ T ≤ (Real.exp (α * r)) ^ T :=
     pow_le_pow_left₀ hbase_nonneg hbase_le T
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   simpa [mul_assoc] using hpow
 
 /-- Exponential constant-stepsize stability bound for positive expansivity `r > 0` and
@@ -884,7 +887,7 @@ theorem rpow_one_div_add_one_le_three_halves {w : ℝ} (hw : 0 < w) :
         have hinv := inv_anti₀ h_sub_pos h_quarter
         simpa using hinv
       have hexp_pow : Real.exp ((Real.exp 1)⁻¹) = (Real.exp ((Real.exp 1)⁻¹ / 4)) ^ 4 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         norm_num
         ring

@@ -379,7 +379,7 @@ lemma babaiRibbonGraph_def (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : 
 /-- Adjacency in `Group.babaiRibbonGraph` is adjacency in `SimpleGraph.rightCayley S`. -/
 @[simp, grind =] lemma babaiRibbonGraph_adj {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} {u v : babaiRibbon S H hTFin} :
-    (babaiRibbonGraph S H hTFin).Adj u v ↔ (SimpleGraph.rightCayley S).Adj u.1 v.1 := Iff.rfl
+    (babaiRibbonGraph S H hTFin).Adj u v ↔ (SimpleGraph.rightCayley S).Adj u.val v.val := Iff.rfl
 
 /-- Basepoint $w_0 = \langle 1_\Gamma, \dots \rangle$ of `Group.babaiRibbonGraph`. -/
 def babaiRibbonBasepoint (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) :
@@ -392,29 +392,29 @@ def babaiRibbonBasepoint (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.
 /-- Right multiplication by $h \in H$ as a graph automorphism of `Group.babaiRibbonGraph`. -/
 def babaiRibbonMulRightIso (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) (h : H) :
     babaiRibbonGraph S H hTFin ≃g babaiRibbonGraph S H hTFin where
-  toFun u := ⟨u.1 * h.1, mul_mem_babaiRibbon u.2 h.2⟩
-  invFun u := ⟨u.1 * (h.1)⁻¹, mul_mem_babaiRibbon u.2 (H.inv_mem h.2)⟩
-  left_inv u := Subtype.ext (mul_inv_cancel_right u.1 h.1)
-  right_inv u := Subtype.ext (inv_mul_cancel_right u.1 h.1)
-  map_rel_iff' {u v} := SimpleGraph.rightCayley_adj_mul_right S h.1 u.1 v.1
+  toFun u := ⟨u.val * h.val, mul_mem_babaiRibbon u.property h.property⟩
+  invFun u := ⟨u.val * (h.val)⁻¹, mul_mem_babaiRibbon u.property (H.inv_mem h.property)⟩
+  left_inv u := Subtype.ext (mul_inv_cancel_right u.val h.val)
+  right_inv u := Subtype.ext (inv_mul_cancel_right u.val h.val)
+  map_rel_iff' {u v} := SimpleGraph.rightCayley_adj_mul_right S h.val u.val v.val
 
 /-- Underlying element of `babaiRibbonMulRightIso S H hTFin h u` is `u * h`. -/
 @[simp] lemma coe_babaiRibbonMulRightIso_apply (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
     (hTFin : T.Finite) (h : H) (u : babaiRibbon S H hTFin) :
-    ((babaiRibbonMulRightIso S H hTFin h u : babaiRibbon S H hTFin) : Γ) = u.1 * h.1 := rfl
+    ((babaiRibbonMulRightIso S H hTFin h u : babaiRibbon S H hTFin) : Γ) = u.val * h.val := rfl
 
 /-- Set $Q = \{w H : w \in W\} \subseteq \Gamma / H$ of left cosets meeting the ribbon $W$. -/
 def babaiCosetSet (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) : Set (Γ ⧸ H) :=
-  (fun w : babaiRibbon S H hTFin ↦ (w.1 : Γ ⧸ H)) '' Set.univ
+  (fun w : babaiRibbon S H hTFin ↦ (w.val : Γ ⧸ H)) '' Set.univ
 
 /-- Definitional unfolding of `Group.babaiCosetSet`. -/
 lemma babaiCosetSet_def (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) :
-    babaiCosetSet S H hTFin = (fun w : babaiRibbon S H hTFin ↦ (w.1 : Γ ⧸ H)) '' Set.univ := rfl
+    babaiCosetSet S H hTFin = (fun w : babaiRibbon S H hTFin ↦ (w.val : Γ ⧸ H)) '' Set.univ := rfl
 
 /-- Membership characterization for `Group.babaiCosetSet`. -/
 @[simp, grind =] lemma mem_babaiCosetSet_iff {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} {q : Γ ⧸ H} :
-    q ∈ babaiCosetSet S H hTFin ↔ ∃ w : babaiRibbon S H hTFin, (w.1 : Γ ⧸ H) = q := by
+    q ∈ babaiCosetSet S H hTFin ↔ ∃ w : babaiRibbon S H hTFin, (w.val : Γ ⧸ H) = q := by
   simp [babaiCosetSet_def]
 
 /-- Every left coset in $Q$ has a representative inside the core ball $K$. -/
@@ -437,18 +437,18 @@ theorem finite_babaiCosetSet {S : Set Γ} (hS : IsSymmetricGeneratingSet S) (hSF
 w H = q\} \in \mathbb{N}$ for $q \in Q$. -/
 noncomputable def babaiCosetDist {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
     (q : babaiCosetSet S H hTFin) : ℕ :=
-  sInf {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.1 : Γ ⧸ H) = q.1 ∧
+  sInf {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.val : Γ ⧸ H) = q.val ∧
     (babaiRibbonGraph S H hTFin).dist w (babaiRibbonBasepoint S H hTFin) = d}
 
 /-- Definitional unfolding of `Group.babaiCosetDist`. -/
 lemma babaiCosetDist_def {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
     (q : babaiCosetSet S H hTFin) :
-    babaiCosetDist q = sInf {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.1 : Γ ⧸ H) = q.1 ∧
+    babaiCosetDist q = sInf {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.val : Γ ⧸ H) = q.val ∧
       (babaiRibbonGraph S H hTFin).dist w (babaiRibbonBasepoint S H hTFin) = d} := rfl
 
 /-- Lower bound $\delta(q) \le \mathrm{dist}_{\mathcal{G}}(w, w_0)$ whenever $w H = q$. -/
 lemma babaiCosetDist_le {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
-    {q : babaiCosetSet S H hTFin} {w : babaiRibbon S H hTFin} (hw : (w.1 : Γ ⧸ H) = q.1) :
+    {q : babaiCosetSet S H hTFin} {w : babaiRibbon S H hTFin} (hw : (w.val : Γ ⧸ H) = q.val) :
     babaiCosetDist q ≤
       (babaiRibbonGraph S H hTFin).dist w (babaiRibbonBasepoint S H hTFin) :=
   Nat.sInf_le ⟨w, hw, rfl⟩
@@ -456,19 +456,19 @@ lemma babaiCosetDist_le {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.F
 /-- Existence of a ribbon element $w \in W$ attaining $\delta(q)$. -/
 theorem exists_dist_eq_babaiCosetDist {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
     (q : babaiCosetSet S H hTFin) :
-    ∃ w : babaiRibbon S H hTFin, (w.1 : Γ ⧸ H) = q.1 ∧
+    ∃ w : babaiRibbon S H hTFin, (w.val : Γ ⧸ H) = q.val ∧
       (babaiRibbonGraph S H hTFin).dist w (babaiRibbonBasepoint S H hTFin) =
         babaiCosetDist q := by
-  obtain ⟨w₀, hw₀⟩ := mem_babaiCosetSet_iff.mp q.2
-  exact Nat.sInf_mem (s := {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.1 : Γ ⧸ H) = q.1 ∧
+  obtain ⟨w₀, hw₀⟩ := mem_babaiCosetSet_iff.mp q.property
+  exact Nat.sInf_mem (s := {d : ℕ | ∃ w : babaiRibbon S H hTFin, (w.val : Γ ⧸ H) = q.val ∧
     (babaiRibbonGraph S H hTFin).dist w (babaiRibbonBasepoint S H hTFin) = d}) ⟨_, w₀, hw₀, rfl⟩
 
 private lemma reachable_babaiRibbonGraph_of_mem_coreBall {S : Set Γ}
     (hS : IsSymmetricGeneratingSet S) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite)
     {k : Γ} (hk : k ∈ babaiCoreBall S hTFin) (h : H) :
     (babaiRibbonGraph S H hTFin).Reachable
-      ⟨h.1, coe_subset_babaiRibbon S H hTFin h.2⟩
-      ⟨k * h.1, ⟨k, hk, h.1, h.2, rfl⟩⟩ := by
+      ⟨h.val, coe_subset_babaiRibbon S H hTFin h.property⟩
+      ⟨k * h.val, ⟨k, hk, h.val, h.property, rfl⟩⟩ := by
   obtain ⟨p, hp⟩ := (SimpleGraph.connected_rightCayley hS).exists_walk_length_eq_dist 1 k
   have hsupp : ∀ x ∈ p.support, x ∈ babaiCoreBall S hTFin := fun x hx ↦ by
     obtain ⟨p₁, _, hp_eq⟩ := SimpleGraph.Walk.mem_support_iff_exists_append.mp hx
@@ -481,7 +481,7 @@ private lemma reachable_babaiRibbonGraph_of_mem_coreBall {S : Set Γ}
       ⟨k, babaiCoreBall_subset_babaiRibbon S H hTFin hk⟩ :=
     p.induce (babaiRibbon S H hTFin) fun x hx ↦
       babaiCoreBall_subset_babaiRibbon S H hTFin (hsupp x hx)
-  exact ⟨(pW.map (babaiRibbonMulRightIso S H hTFin h).toHom).copy (Subtype.ext (one_mul h.1)) rfl⟩
+  exact ⟨(pW.map (babaiRibbonMulRightIso S H hTFin h).toHom).copy (Subtype.ext (one_mul h.val)) rfl⟩
 
 /-- When $S$ is a symmetric generating set of $\Gamma$ and $\langle T \rangle = H$, the ribbon
 graph `Group.babaiRibbonGraph S H hTFin` is connected. -/
@@ -520,9 +520,9 @@ private lemma exists_pred_coset_step {S : Set Γ} (hS : IsSymmetricGeneratingSet
     {H : Subgroup Γ} {T : Set Γ} (hTFin : T.Finite) (hTGen : Subgroup.closure T = H)
     {q : babaiCosetSet S H hTFin} {n : ℕ} (hd : babaiCosetDist q = n + 1) :
     ∃ q' : babaiCosetSet S H hTFin, babaiCosetDist q' = n ∧
-      ∀ r' : babaiRibbon S H hTFin, (r'.1 : Γ ⧸ H) = q'.1 →
+      ∀ r' : babaiRibbon S H hTFin, (r'.val : Γ ⧸ H) = q'.val →
         (babaiRibbonGraph S H hTFin).dist r' (babaiRibbonBasepoint S H hTFin) ≤ n →
-          ∃ x : babaiRibbon S H hTFin, (x.1 : Γ ⧸ H) = q.1 ∧
+          ∃ x : babaiRibbon S H hTFin, (x.val : Γ ⧸ H) = q.val ∧
             (babaiRibbonGraph S H hTFin).dist x (babaiRibbonBasepoint S H hTFin) = n + 1 ∧
             (babaiRibbonGraph S H hTFin).Adj x r' := by
   have hconn := connected_babaiRibbonGraph hS hTFin hTGen
@@ -537,36 +537,36 @@ private lemma exists_pred_coset_step {S : Set Γ} (hS : IsSymmetricGeneratingSet
       have htri := hconn.dist_triangle (u := y) (v := u) (w := babaiRibbonBasepoint S H hTFin)
       have hyu1 : (babaiRibbonGraph S H hTFin).dist y u ≤ 1 := SimpleGraph.dist_le hadj_yu.toWalk
       omega
-    let q' : babaiCosetSet S H hTFin := ⟨(u.1 : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨u, rfl⟩⟩
+    let q' : babaiCosetSet S H hTFin := ⟨(u.val : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨u, rfl⟩⟩
     have hq'_eq : babaiCosetDist q' = n := by
       apply le_antisymm ((babaiCosetDist_le rfl).trans_eq hu_dist)
       obtain ⟨z, hzq', hzd⟩ := exists_dist_eq_babaiCosetDist q'
-      let h₀ : H := ⟨u.1⁻¹ * z.1, QuotientGroup.eq.mp hzq'.symm⟩
+      let h₀ : H := ⟨u.val⁻¹ * z.val, QuotientGroup.eq.mp hzq'.symm⟩
       let y' := babaiRibbonMulRightIso S H hTFin h₀ y
       have hy'z_adj : (babaiRibbonGraph S H hTFin).Adj y' z := by
         have hmap := (babaiRibbonMulRightIso S H hTFin h₀).map_rel_iff.mpr hadj_yu
         have huz : babaiRibbonMulRightIso S H hTFin h₀ u = z :=
-          Subtype.ext (mul_inv_cancel_left u.1 z.1)
+          Subtype.ext (mul_inv_cancel_left u.val z.val)
         rwa [huz] at hmap
-      have hy'q : (y'.1 : Γ ⧸ H) = q.1 := by
-        rw [← hyq]; apply QuotientGroup.eq.mpr; change (y.1 * h₀.1)⁻¹ * y.1 ∈ H
-        rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact H.inv_mem h₀.2
+      have hy'q : (y'.val : Γ ⧸ H) = q.val := by
+        rw [← hyq]; apply QuotientGroup.eq.mpr; change (y.val * h₀.val)⁻¹ * y.val ∈ H
+        rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact H.inv_mem h₀.property
       have hle_q := hd ▸ babaiCosetDist_le hy'q
       have htri := hconn.dist_triangle (u := y') (v := z) (w := babaiRibbonBasepoint S H hTFin)
       have hy'z1 : (babaiRibbonGraph S H hTFin).dist y' z ≤ 1 :=
         SimpleGraph.dist_le hy'z_adj.toWalk
       omega
     refine ⟨q', hq'_eq, fun r' hr' hr'd ↦ ?_⟩
-    let h₁ : H := ⟨u.1⁻¹ * r'.1, QuotientGroup.eq.mp hr'.symm⟩
+    let h₁ : H := ⟨u.val⁻¹ * r'.val, QuotientGroup.eq.mp hr'.symm⟩
     let x := babaiRibbonMulRightIso S H hTFin h₁ y
     have hxr'_adj : (babaiRibbonGraph S H hTFin).Adj x r' := by
       have hmap := (babaiRibbonMulRightIso S H hTFin h₁).map_rel_iff.mpr hadj_yu
       have hur'_eq : babaiRibbonMulRightIso S H hTFin h₁ u = r' :=
-        Subtype.ext (mul_inv_cancel_left u.1 r'.1)
+        Subtype.ext (mul_inv_cancel_left u.val r'.val)
       rwa [hur'_eq] at hmap
-    have hxq : (x.1 : Γ ⧸ H) = q.1 := by
-      rw [← hyq]; apply QuotientGroup.eq.mpr; change (y.1 * h₁.1)⁻¹ * y.1 ∈ H
-      rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact H.inv_mem h₁.2
+    have hxq : (x.val : Γ ⧸ H) = q.val := by
+      rw [← hyq]; apply QuotientGroup.eq.mpr; change (y.val * h₁.val)⁻¹ * y.val ∈ H
+      rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]; exact H.inv_mem h₁.property
     refine ⟨x, hxq, le_antisymm ?_ (hd ▸ babaiCosetDist_le hxq), hxr'_adj⟩
     have htri := hconn.dist_triangle (u := x) (v := r') (w := babaiRibbonBasepoint S H hTFin)
     have hxr'1 : (babaiRibbonGraph S H hTFin).dist x r' ≤ 1 :=
@@ -580,7 +580,7 @@ variable {Γ : Type*} [Group Γ]
 private def IsBabaiPredStep (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite)
     (n : ℕ) (r : babaiCosetSet S H hTFin → babaiRibbon S H hTFin)
     (q q' : babaiCosetSet S H hTFin) (x : babaiRibbon S H hTFin) : Prop :=
-  babaiCosetDist q' = n ∧ (x.1 : Γ ⧸ H) = q.1 ∧
+  babaiCosetDist q' = n ∧ (x.val : Γ ⧸ H) = q.val ∧
     (babaiRibbonGraph S H hTFin).dist x (babaiRibbonBasepoint S H hTFin) = n + 1 ∧
     (babaiRibbonGraph S H hTFin).Adj x (r q')
 
@@ -588,7 +588,7 @@ private noncomputable def babaiCosetRepAux (S : Set Γ) (H : Subgroup Γ) {T : S
     (hTFin : T.Finite) : ℕ → babaiCosetSet S H hTFin → babaiRibbon S H hTFin
   | 0, q => by
     classical
-    exact if (babaiRibbonBasepoint S H hTFin : Γ ⧸ H) = q.1
+    exact if (babaiRibbonBasepoint S H hTFin : Γ ⧸ H) = q.val
       then babaiRibbonBasepoint S H hTFin
       else (exists_dist_eq_babaiCosetDist q).choose
   | n + 1, q => by
@@ -620,12 +620,12 @@ private lemma babaiCosetRep_def {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTF
 private lemma babaiCosetRepAux_coset_and_dist (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
     (hTFin : T.Finite) :
     ∀ (n : ℕ) (q : babaiCosetSet S H hTFin), babaiCosetDist q = n →
-      ((babaiCosetRepAux S H hTFin n q).1 : Γ ⧸ H) = q.1 ∧
+      ((babaiCosetRepAux S H hTFin n q).val : Γ ⧸ H) = q.val ∧
         (babaiRibbonGraph S H hTFin).dist (babaiCosetRepAux S H hTFin n q)
           (babaiRibbonBasepoint S H hTFin) = n
   | 0, q, hd => by
     classical
-    by_cases h0 : (babaiRibbonBasepoint S H hTFin : Γ ⧸ H) = q.1
+    by_cases h0 : (babaiRibbonBasepoint S H hTFin : Γ ⧸ H) = q.val
     · rw [show babaiCosetRepAux S H hTFin 0 q = _ from ite_eq_left h0]
       exact ⟨h0, SimpleGraph.dist_self⟩
     · rw [show babaiCosetRepAux S H hTFin 0 q = _ from ite_eq_right h0]
@@ -643,7 +643,7 @@ private lemma babaiCosetRepAux_coset_and_dist (S : Set Γ) (H : Subgroup Γ) {T 
 /-- For every $q \in Q$, `Group.babaiCosetRep q` represents the coset $q$. -/
 @[simp, grind =] theorem babaiCosetRep_mk {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} (q : babaiCosetSet S H hTFin) :
-    ((babaiCosetRep q).1 : Γ ⧸ H) = q.1 := by
+    ((babaiCosetRep q).val : Γ ⧸ H) = q.val := by
   rw [babaiCosetRep_def]
   exact (babaiCosetRepAux_coset_and_dist S H hTFin (babaiCosetDist q) q rfl).1
 
@@ -685,23 +685,23 @@ variable {Γ : Type*} [Group Γ]
 /-- Base Voronoi branch $B_1 = \{r(q) : q \in Q\} \subseteq \Gamma$. -/
 noncomputable def babaiBaseBranch (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
     (hTFin : T.Finite) : Set Γ :=
-  Set.range fun q : babaiCosetSet S H hTFin ↦ (babaiCosetRep q).1
+  Set.range fun q : babaiCosetSet S H hTFin ↦ (babaiCosetRep q).val
 
 /-- Definitional unfolding of `Group.babaiBaseBranch`. -/
 lemma babaiBaseBranch_def (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) :
     babaiBaseBranch S H hTFin =
-      Set.range fun q : babaiCosetSet S H hTFin ↦ (babaiCosetRep q).1 := rfl
+      Set.range fun q : babaiCosetSet S H hTFin ↦ (babaiCosetRep q).val := rfl
 
 /-- Membership characterization for `Group.babaiBaseBranch`. -/
 @[simp, grind =] lemma mem_babaiBaseBranch_iff {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} {g : Γ} :
     g ∈ babaiBaseBranch S H hTFin ↔
-      ∃ q : babaiCosetSet S H hTFin, (babaiCosetRep q).1 = g := Iff.rfl
+      ∃ q : babaiCosetSet S H hTFin, (babaiCosetRep q).val = g := Iff.rfl
 
 /-- Every element of `Group.babaiBaseBranch` lies in `Group.babaiRibbon`. -/
 lemma babaiBaseBranch_subset_babaiRibbon (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
     (hTFin : T.Finite) : babaiBaseBranch S H hTFin ⊆ babaiRibbon S H hTFin := by
-  rintro _ ⟨q, rfl⟩; exact (babaiCosetRep q).2
+  rintro _ ⟨q, rfl⟩; exact (babaiCosetRep q).property
 
 /-- When $S \subseteq \Gamma$ is a finite symmetric generating set, `Group.babaiBaseBranch` is
 finite. -/
@@ -725,16 +725,16 @@ theorem one_mem_babaiBaseBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
 /-- Translated Voronoi coset branch set $B_h = B_1 \cdot h \subseteq \Gamma$ for $h \in H$. -/
 noncomputable def babaiBranch (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
     (hTFin : T.Finite) (h : H) : Set Γ :=
-  (· * h.1) '' babaiBaseBranch S H hTFin
+  (· * h.val) '' babaiBaseBranch S H hTFin
 
 /-- Definitional unfolding of `Group.babaiBranch`. -/
 lemma babaiBranch_def (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) (h : H) :
-    babaiBranch S H hTFin h = (· * h.1) '' babaiBaseBranch S H hTFin := rfl
+    babaiBranch S H hTFin h = (· * h.val) '' babaiBaseBranch S H hTFin := rfl
 
 /-- Membership characterization for `Group.babaiBranch`. -/
 @[simp, grind =] lemma mem_babaiBranch_iff {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} {h : H} {g : Γ} :
-    g ∈ babaiBranch S H hTFin h ↔ ∃ u ∈ babaiBaseBranch S H hTFin, u * h.1 = g := Iff.rfl
+    g ∈ babaiBranch S H hTFin h ↔ ∃ u ∈ babaiBaseBranch S H hTFin, u * h.val = g := Iff.rfl
 
 /-- At $h = 1_H$, `Group.babaiBranch S H hTFin 1 = Group.babaiBaseBranch S H hTFin`. -/
 @[simp] lemma babaiBranch_one (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Finite) :
@@ -743,13 +743,13 @@ lemma babaiBranch_def (S : Set Γ) (H : Subgroup Γ) {T : Set Γ} (hTFin : T.Fin
 /-- Every element $h \in H$ lies in its own Voronoi branch $B_h$. -/
 theorem self_mem_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
     {H : Subgroup Γ} {T : Set Γ} (hTFin : T.Finite) (hTGen : Subgroup.closure T = H) (h : H) :
-    h.1 ∈ babaiBranch S H hTFin h :=
-  ⟨1, one_mem_babaiBaseBranch hS hTFin hTGen, one_mul h.1⟩
+    h.val ∈ babaiBranch S H hTFin h :=
+  ⟨1, one_mem_babaiBaseBranch hS hTFin hTGen, one_mul h.val⟩
 
 /-- Every Voronoi branch $B_h$ ($h \in H$) is nonempty. -/
 theorem nonempty_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
     {H : Subgroup Γ} {T : Set Γ} (hTFin : T.Finite) (hTGen : Subgroup.closure T = H) (h : H) :
-    (babaiBranch S H hTFin h).Nonempty := ⟨h.1, self_mem_babaiBranch hS hTFin hTGen h⟩
+    (babaiBranch S H hTFin h).Nonempty := ⟨h.val, self_mem_babaiBranch hS hTFin hTGen h⟩
 
 /-- Every Voronoi branch $B_h$ induces a connected subgraph of `SimpleGraph.rightCayley S`. -/
 theorem connected_induce_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
@@ -760,7 +760,7 @@ theorem connected_induce_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet
     rw [SimpleGraph.connected_iff]; refine ⟨?_, ⟨⟨1, h1_mem⟩⟩⟩
     suffices hreach_n : ∀ (n : ℕ) (q : babaiCosetSet S H hTFin), babaiCosetDist q = n →
         ((SimpleGraph.rightCayley S).induce (babaiBaseBranch S H hTFin)).Reachable
-          ⟨1, h1_mem⟩ ⟨(babaiCosetRep q).1, ⟨q, rfl⟩⟩ by
+          ⟨1, h1_mem⟩ ⟨(babaiCosetRep q).val, ⟨q, rfl⟩⟩ by
       rintro ⟨_, ⟨q₁, rfl⟩⟩ ⟨_, ⟨q₂, rfl⟩⟩
       exact (hreach_n _ q₁ rfl).symm.trans (hreach_n _ q₂ rfl)
     intro n; induction n with
@@ -773,16 +773,17 @@ theorem connected_induce_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet
       intro q hd
       obtain ⟨q', hq'n, hadj⟩ := exists_adj_babaiCosetRep_of_succ hS hTFin hTGen hd
       have hadjB : ((SimpleGraph.rightCayley S).induce (babaiBaseBranch S H hTFin)).Adj
-          ⟨(babaiCosetRep q').1, ⟨q', rfl⟩⟩ ⟨(babaiCosetRep q).1, ⟨q, rfl⟩⟩ := hadj.symm
+          ⟨(babaiCosetRep q').val, ⟨q', rfl⟩⟩ ⟨(babaiCosetRep q).val, ⟨q, rfl⟩⟩ := hadj.symm
       exact (ih q' hq'n).trans hadjB.reachable
   let iso : (SimpleGraph.rightCayley S).induce (babaiBaseBranch S H hTFin) ≃g
       (SimpleGraph.rightCayley S).induce (babaiBranch S H hTFin h) :=
-    { toFun := fun x ↦ ⟨x.1 * h.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨y.1 * (h.1)⁻¹, by
-        rcases mem_babaiBranch_iff.mp y.2 with ⟨u, hu, huy⟩; rwa [← huy, mul_inv_cancel_right]⟩
-      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_right x.1 h.1)
-      right_inv := fun y ↦ Subtype.ext (inv_mul_cancel_right y.1 h.1)
-      map_rel_iff' := fun {a b} ↦ SimpleGraph.rightCayley_adj_mul_right S h.1 a.1 b.1 }
+    { toFun := fun x ↦ ⟨x.val * h.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨y.val * (h.val)⁻¹, by
+        rcases mem_babaiBranch_iff.mp y.property with ⟨u, hu, huy⟩; rwa [← huy,
+            mul_inv_cancel_right]⟩
+      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_right x.val h.val)
+      right_inv := fun y ↦ Subtype.ext (inv_mul_cancel_right y.val h.val)
+      map_rel_iff' := fun {a b} ↦ SimpleGraph.rightCayley_adj_mul_right S h.val a.val b.val }
   rw [SimpleGraph.connected_iff]; refine ⟨fun u v ↦ ?_, ⟨iso ⟨1, h1_mem⟩⟩⟩
   simpa using (hconn1.preconnected (iso.symm u) (iso.symm v)).map iso.toHom
 
@@ -794,28 +795,28 @@ theorem pairwise_disjoint_babaiBranch (S : Set Γ) (H : Subgroup Γ) {T : Set Γ
   rcases mem_babaiBranch_iff.mp hx₂ with ⟨_, ⟨q₂, rfl⟩, heq⟩
   have hcoset : q₁ = q₂ := by
     apply Subtype.ext; rw [← babaiCosetRep_mk q₁, ← babaiCosetRep_mk q₂, QuotientGroup.eq]
-    have hmul : ((babaiCosetRep q₁).1)⁻¹ * (babaiCosetRep q₂).1 = h₁.1 * (h₂.1)⁻¹ := by
-      apply mul_right_cancel (b := h₂.1)
+    have hmul : ((babaiCosetRep q₁).val)⁻¹ * (babaiCosetRep q₂).val = h₁.val * (h₂.val)⁻¹ := by
+      apply mul_right_cancel (b := h₂.val)
       rw [inv_mul_cancel_right, mul_assoc, heq, inv_mul_cancel_left]
-    rw [hmul]; exact H.mul_mem h₁.2 (H.inv_mem h₂.2)
+    rw [hmul]; exact H.mul_mem h₁.property (H.inv_mem h₂.property)
   subst hcoset; exact hne (Subtype.ext (mul_left_cancel heq.symm))
 
 /-- Unique Voronoi branch index $\pi(w) = r(w H)^{-1} w \in H$ for $w \in W$. -/
 noncomputable def babaiRibbonCoord {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
     (w : babaiRibbon S H hTFin) : H :=
-  let q : babaiCosetSet S H hTFin := ⟨(w.1 : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨w, rfl⟩⟩
-  ⟨((babaiCosetRep q).1)⁻¹ * w.1, QuotientGroup.eq.mp (babaiCosetRep_mk q)⟩
+  let q : babaiCosetSet S H hTFin := ⟨(w.val : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨w, rfl⟩⟩
+  ⟨((babaiCosetRep q).val)⁻¹ * w.val, QuotientGroup.eq.mp (babaiCosetRep_mk q)⟩
 
 /-- Every $w \in W$ belongs to `babaiBranch S H hTFin (babaiRibbonCoord w)`. -/
 lemma mem_babaiBranch_babaiRibbonCoord {S : Set Γ} {H : Subgroup Γ} {T : Set Γ}
     {hTFin : T.Finite} (w : babaiRibbon S H hTFin) :
-    w.1 ∈ babaiBranch S H hTFin (babaiRibbonCoord w) :=
-  let q : babaiCosetSet S H hTFin := ⟨(w.1 : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨w, rfl⟩⟩
-  ⟨(babaiCosetRep q).1, ⟨q, rfl⟩, mul_inv_cancel_left (babaiCosetRep q).1 w.1⟩
+    w.val ∈ babaiBranch S H hTFin (babaiRibbonCoord w) :=
+  let q : babaiCosetSet S H hTFin := ⟨(w.val : Γ ⧸ H), mem_babaiCosetSet_iff.mpr ⟨w, rfl⟩⟩
+  ⟨(babaiCosetRep q).val, ⟨q, rfl⟩, mul_inv_cancel_left (babaiCosetRep q).val w.val⟩
 
 /-- If $w \in W$ belongs to $B_h$, then `babaiRibbonCoord w = h`. -/
 lemma babaiRibbonCoord_eq_of_mem {S : Set Γ} {H : Subgroup Γ} {T : Set Γ} {hTFin : T.Finite}
-    (w : babaiRibbon S H hTFin) {h : H} (hw : w.1 ∈ babaiBranch S H hTFin h) :
+    (w : babaiRibbon S H hTFin) {h : H} (hw : w.val ∈ babaiBranch S H hTFin h) :
     babaiRibbonCoord w = h := by
   by_contra hne
   exact Set.disjoint_left.mp (pairwise_disjoint_babaiBranch S H hTFin hne)
@@ -828,7 +829,7 @@ theorem iUnion_babaiBranch_eq_babaiRibbon (S : Set Γ) (H : Subgroup Γ) {T : Se
   refine Set.Subset.antisymm (Set.iUnion_subset fun h x hx ↦ ?_) fun w hw ↦
     Set.mem_iUnion.mpr ⟨babaiRibbonCoord ⟨w, hw⟩, mem_babaiBranch_babaiRibbonCoord ⟨w, hw⟩⟩
   rcases hx with ⟨u, hu, rfl⟩
-  exact mul_mem_babaiRibbon (babaiBaseBranch_subset_babaiRibbon S H hTFin hu) h.2
+  exact mul_mem_babaiRibbon (babaiBaseBranch_subset_babaiRibbon S H hTFin hu) h.property
 
 /-- Induced subgroup generating set $S' \subseteq H \setminus \{1_H\}$. -/
 noncomputable def babaiSubgroupGenSet (S : Set Γ) (H : Subgroup Γ) {T : Set Γ}
@@ -863,8 +864,8 @@ theorem one_notMem_babaiSubgroupGenSet (S : Set Γ) (H : Subgroup Γ) {T : Set �
       fun hs ↦ Set.mem_inv.mpr (hinv_mem hs)⟩
   rintro s ⟨hs1, u, huB1, v, hvBs, hadj⟩
   rcases mem_babaiBranch_iff.mp hvBs with ⟨r, hrB1, rfl⟩
-  refine ⟨inv_ne_one.mpr hs1, r, hrB1, u * (s.1)⁻¹, ⟨u, huB1, rfl⟩, ?_⟩
-  have htr := (SimpleGraph.rightCayley_adj_mul_right S (s.1)⁻¹ u (r * s.1)).mpr hadj
+  refine ⟨inv_ne_one.mpr hs1, r, hrB1, u * (s.val)⁻¹, ⟨u, huB1, rfl⟩, ?_⟩
+  have htr := (SimpleGraph.rightCayley_adj_mul_right S (s.val)⁻¹ u (r * s.val)).mpr hadj
   rw [mul_inv_cancel_right] at htr; exact htr.symm
 
 /-- Finiteness of `Group.babaiSubgroupGenSet` when $S \subseteq \Gamma$ is finite and symmetric. -/
@@ -880,7 +881,7 @@ theorem finite_babaiSubgroupGenSet {S : Set Γ} (hS : IsSymmetricGeneratingSet S
   refine (hprodFin.preimage Subtype.val_injective.injOn).subset fun s hs ↦ ?_
   rcases hs with ⟨_, u, huB1, v, hvBs, hadj⟩
   rcases mem_babaiBranch_iff.mp hvBs with ⟨r, hrB1, rfl⟩
-  exact ⟨(r, r * s.1), ⟨hrB1, Set.mem_biUnion huB1 hadj⟩, inv_mul_cancel_left r s.1⟩
+  exact ⟨(r, r * s.val), ⟨hrB1, Set.mem_biUnion huB1 hadj⟩, inv_mul_cancel_left r s.val⟩
 
 /-- `Group.babaiBranch` forms a connected branch-set minor model of
 `SimpleGraph.rightCayley (babaiSubgroupGenSet S H hTFin)` in `SimpleGraph.rightCayley S`. -/
@@ -893,11 +894,11 @@ theorem isMinorModel_babaiBranch {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
   rw [SimpleGraph.rightCayley_adj_of_symm (inv_babaiSubgroupGenSet S H hTFin)] at hadjH
   rcases hadjH with ⟨_, -, u, huB1, v, hvBs, hadjS⟩
   rcases mem_babaiBranch_iff.mp hvBs with ⟨r, hrB1, rfl⟩
-  refine ⟨u * h₁.1, ⟨u, huB1, rfl⟩, r * h₂.1, ⟨r, hrB1, rfl⟩, ?_⟩
-  have hmul : (r * (h₂ * h₁⁻¹).1) * h₁.1 = r * h₂.1 := by
-    change r * (h₂.1 * (h₁.1)⁻¹) * h₁.1 = r * h₂.1; rw [mul_assoc, inv_mul_cancel_right]
+  refine ⟨u * h₁.val, ⟨u, huB1, rfl⟩, r * h₂.val, ⟨r, hrB1, rfl⟩, ?_⟩
+  have hmul : (r * (h₂ * h₁⁻¹).val) * h₁.val = r * h₂.val := by
+    change r * (h₂.val * (h₁.val)⁻¹) * h₁.val = r * h₂.val; rw [mul_assoc, inv_mul_cancel_right]
   rw [← hmul]
-  exact (SimpleGraph.rightCayley_adj_mul_right S h₁.1 u (r * (h₂ * h₁⁻¹).1)).mpr hadjS
+  exact (SimpleGraph.rightCayley_adj_mul_right S h₁.val u (r * (h₂ * h₁⁻¹).val)).mpr hadjS
 
 /-- The induced subgroup generating set $S'$ generates $H$ (`Subgroup.closure S' = ⊤`). -/
 theorem closure_babaiSubgroupGenSet {S : Set Γ} (hS : IsSymmetricGeneratingSet S)
@@ -912,13 +913,15 @@ theorem closure_babaiSubgroupGenSet {S : Set Γ} (hS : IsSymmetricGeneratingSet 
     · apply Subgroup.subset_closure; refine ⟨mt mul_inv_eq_one.mp heq, ?_⟩
       rcases mem_babaiBranch_babaiRibbonCoord u with ⟨ru, hru, hu_eq⟩
       rcases mem_babaiBranch_babaiRibbonCoord w with ⟨rw', hrw', hw_eq⟩
-      refine ⟨ru, hru, rw' * (babaiRibbonCoord w * (babaiRibbonCoord u)⁻¹).1, ⟨rw', hrw', rfl⟩, ?_⟩
-      have htr := (SimpleGraph.rightCayley_adj_mul_right S ((babaiRibbonCoord u).1)⁻¹ u.1 w.1).mpr
+      refine ⟨ru, hru, rw' * (babaiRibbonCoord w *
+          (babaiRibbonCoord u)⁻¹).val, ⟨rw', hrw', rfl⟩, ?_⟩
+      have htr := (SimpleGraph.rightCayley_adj_mul_right S
+          ((babaiRibbonCoord u).val)⁻¹ u.val w.val).mpr
         hadj
-      have hu_s : u.1 * ((babaiRibbonCoord u).1)⁻¹ = ru := by rw [← hu_eq, mul_inv_cancel_right]
-      have hw_s : w.1 * ((babaiRibbonCoord u).1)⁻¹ =
-          rw' * (babaiRibbonCoord w * (babaiRibbonCoord u)⁻¹).1 := by
-        rw [← hw_eq]; exact mul_assoc rw' (babaiRibbonCoord w).1 ((babaiRibbonCoord u).1)⁻¹
+      have hu_s : u.val * ((babaiRibbonCoord u).val)⁻¹ = ru := by rw [← hu_eq, mul_inv_cancel_right]
+      have hw_s : w.val * ((babaiRibbonCoord u).val)⁻¹ =
+          rw' * (babaiRibbonCoord w * (babaiRibbonCoord u)⁻¹).val := by
+        rw [← hw_eq]; exact mul_assoc rw' (babaiRibbonCoord w).val ((babaiRibbonCoord u).val)⁻¹
       rwa [hu_s, hw_s] at htr
   have hwalk : ∀ {u v : babaiRibbon S H hTFin} (p : (babaiRibbonGraph S H hTFin).Walk u v),
       babaiRibbonCoord v * (babaiRibbonCoord u)⁻¹ ∈
@@ -930,7 +933,7 @@ theorem closure_babaiSubgroupGenSet {S : Set Γ} (hS : IsSymmetricGeneratingSet 
           (babaiRibbonCoord c * (babaiRibbonCoord b)⁻¹) *
             (babaiRibbonCoord b * (babaiRibbonCoord a)⁻¹) := by group
       exact hmul ▸ Subgroup.mul_mem _ ih (hstep hadj)
-  let wh : babaiRibbon S H hTFin := ⟨h.1, coe_subset_babaiRibbon S H hTFin h.2⟩
+  let wh : babaiRibbon S H hTFin := ⟨h.val, coe_subset_babaiRibbon S H hTFin h.property⟩
   obtain ⟨p⟩ := (connected_babaiRibbonGraph hS hTFin hTGen).preconnected
     (babaiRibbonBasepoint S H hTFin) wh
   have hc0 : babaiRibbonCoord (babaiRibbonBasepoint S H hTFin) = 1 :=

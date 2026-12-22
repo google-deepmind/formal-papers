@@ -36,6 +36,11 @@ uniform disk bound, and $L \to \infty$ analytic limit theory.
   $\lVert q \rVert < 1$ and $L \to \infty$ limits to $(q)_j^{-1}$ and $(q; q)_\infty^{-1}$.
 * `QAnalogue.zBinom_neg_witness`, `QAnalogue.zBinom_pos_witness`,
   `QAnalogue.tendsto_zBinom_witness`: concrete non-vacuity and vanishing witnesses.
+
+## References
+
+* Alexander Berkovich, *On the q-binomial identities involving the Legendre symbol modulo 3*,
+  arXiv:2302.06017 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

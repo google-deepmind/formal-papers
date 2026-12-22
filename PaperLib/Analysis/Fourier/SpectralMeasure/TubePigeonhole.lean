@@ -50,6 +50,8 @@ All results are proved under standard Lean axioms.
 * R. Greenfeld and N. Lev, *Fuglede's spectral set conjecture for convex polytopes*,
   Analysis & PDE **10** (2017), no. 6, 1497–1538, DOI: `10.2140/apde.2017.10.1497`.
 * M. Kolountzakis, *Illinois J. Math.* **44** (2000), no. 3, 542–550.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

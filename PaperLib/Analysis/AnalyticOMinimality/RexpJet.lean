@@ -106,7 +106,7 @@ lemma packJet_eta {n m D : ℕ} (w : Fin (((n + 1) + m) + m * D) → ℝ) :
 noncomputable def jetCurvePoly {n m D : ℕ} (w : Fin (((n + 1) + m) + m * D) → ℝ) (j : Fin m) :
     Polynomial ℝ :=
   Polynomial.C (jetC0 w j) +
-    ∑ d : Fin D, Polynomial.C (jetTail w j d) * Polynomial.X ^ (d.1 + 1)
+    ∑ d : Fin D, Polynomial.C (jetTail w j d) * Polynomial.X ^ (d.val + 1)
 
 /-- Evaluation of the degree-`D` Taylor curve encoded by `w` at parameter `t : ℝ`. -/
 noncomputable def jetCurve {n m D : ℕ} (w : Fin (((n + 1) + m) + m * D) → ℝ) (t : ℝ) :
@@ -118,7 +118,7 @@ noncomputable def jetCurve {n m D : ℕ} (w : Fin (((n + 1) + m) + m * D) → �
 
 lemma jetCurvePoly_eval {n m D : ℕ} (w : Fin (((n + 1) + m) + m * D) → ℝ)
     (j : Fin m) (t : ℝ) :
-    (jetCurvePoly w j).eval t = jetC0 w j + ∑ d : Fin D, jetTail w j d * t ^ (d.1 + 1) := by
+    (jetCurvePoly w j).eval t = jetC0 w j + ∑ d : Fin D, jetTail w j d * t ^ (d.val + 1) := by
   simp only [jetCurvePoly, Polynomial.eval_add, Polynomial.eval_C]
   congr 1
   change Polynomial.evalRingHom t _ = _
@@ -158,7 +158,7 @@ private noncomputable def evalJetAlgHom {n m D : ℕ}
     MvPolynomial (Fin (((n + 1) + m) + m * D) ⊕ Fin ((n + 1) + m)) ℝ →ₐ[ℝ] ℝ :=
   MvPolynomial.aeval
     (Sum.elim w fun j : Fin ((n + 1) + m) ↦
-      Real.exp (w ⟨j.1, lt_of_lt_of_le j.2 (Nat.le_add_right _ _)⟩))
+      Real.exp (w ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_add_right _ _)⟩))
 
 private lemma evalJetAlgHom_apply {n m D : ℕ}
     (w : Fin (((n + 1) + m) + m * D) → ℝ)
@@ -184,7 +184,7 @@ noncomputable def jetPolyHom (n m N D : ℕ) (σ : ℝ) :
             (Sum.inl (Fin.castAdd (m * D) (Fin.natAdd (n + 1) j)))) +
         ∑ d : Fin D, Polynomial.C (MvPolynomial.X
           (Sum.inl (Fin.natAdd ((n + 1) + m) (finProdFinEquiv (j, d))))) *
-            Polynomial.X ^ (d.1 + 1)))
+            Polynomial.X ^ (d.val + 1)))
     (Fin.addCases
       (Fin.lastCases
         (Polynomial.C (MvPolynomial.X (Sum.inr (Fin.castAdd m (Fin.last n)))) *
@@ -194,7 +194,7 @@ noncomputable def jetPolyHom (n m N D : ℕ) (σ : ℝ) :
         Polynomial.C (MvPolynomial.X (Sum.inr (Fin.natAdd (n + 1) j))) *
         expTruncPoly D (∑ d : Fin D, Polynomial.C (MvPolynomial.X
           (Sum.inl (Fin.natAdd ((n + 1) + m) (finProdFinEquiv (j, d))))) *
-            Polynomial.X ^ (d.1 + 1)))))
+            Polynomial.X ^ (d.val + 1)))))
 
 /-- The order-`k` Taylor coefficient (`k : Fin (D + 1)`) of `P` along the generic degree-`D`
 Puiseux jet, represented as an exponential polynomial in jet space. -/
@@ -202,11 +202,11 @@ noncomputable def jetCoeffPoly (n m N D : ℕ) (σ : ℝ)
     (P : MvPolynomial (Fin ((n + 1) + m) ⊕ Fin ((n + 1) + m)) ℝ)
     (k : Fin (D + 1)) :
     MvPolynomial (Fin (((n + 1) + m) + m * D) ⊕ Fin ((n + 1) + m)) ℝ :=
-  (jetPolyHom n m N D σ P).coeff k.1
+  (jetPolyHom n m N D σ P).coeff k.val
 
 lemma jetCoeffPoly_def (n m N D : ℕ) (σ : ℝ)
     (P : MvPolynomial (Fin ((n + 1) + m) ⊕ Fin ((n + 1) + m)) ℝ) (k : Fin (D + 1)) :
-    jetCoeffPoly n m N D σ P k = (jetPolyHom n m N D σ P).coeff k.1 := rfl
+    jetCoeffPoly n m N D σ P k = (jetPolyHom n m N D σ P).coeff k.val := rfl
 
 /-- Evaluate the symbolic jet polynomial of `P` at jet vector `w`, yielding a real polynomial in
 `t`. -/
@@ -218,7 +218,7 @@ private noncomputable def evalJetPoly {n m D : ℕ} (N : ℕ) (σ : ℝ)
 private lemma evalJetPoly_coeff {n m D : ℕ} (N : ℕ) (σ : ℝ)
     (P : MvPolynomial (Fin ((n + 1) + m) ⊕ Fin ((n + 1) + m)) ℝ)
     (w : Fin (((n + 1) + m) + m * D) → ℝ) (k : Fin (D + 1)) :
-    (evalJetPoly N σ P w).coeff k.1 =
+    (evalJetPoly N σ P w).coeff k.val =
       evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P k) w := by
   rw [evalJetPoly, Polynomial.coeff_map, jetCoeffPoly_def, ← evalJetAlgHom_apply]
   rfl
@@ -500,7 +500,7 @@ private lemma agreesToOrder_evalExpPoly_evalJetPoly {n m N D : ℕ} (hN : 1 ≤ 
             exact agreesToOrder_const D (Real.exp (jetX w i))
         · have hc0 : (jetCurvePoly w j).coeff 0 = jetC0 w j := jetCurvePoly_coeff_zero w j
           have hδ : jetCurvePoly w j - Polynomial.C ((jetCurvePoly w j).coeff 0) =
-              ∑ d : Fin D, Polynomial.C (jetTail w j d) * Polynomial.X ^ (d.1 + 1) := by
+              ∑ d : Fin D, Polynomial.C (jetTail w j d) * Polynomial.X ^ (d.val + 1) := by
             rw [hc0]; simp [jetCurvePoly]
           have hpol : evalJetPoly N σ (MvPolynomial.X (Sum.inr (Fin.natAdd (n + 1) j))) w =
               Polynomial.C (Real.exp ((jetCurvePoly w j).coeff 0)) *
@@ -522,9 +522,9 @@ private lemma agreesToOrder_evalExpPoly_evalJetPoly {n m N D : ℕ} (hN : 1 ≤ 
 
 /-- Every real polynomial agrees to order `D` at `0` with its degree-`≤ D` truncation. -/
 private lemma agreesToOrder_poly_trunc (D : ℕ) (p : Polynomial ℝ) :
-    (fun t : ℝ ↦ p.eval t - ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1) =O[𝓝 (0 : ℝ)]
+    (fun t : ℝ ↦ p.eval t - ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val) =O[𝓝 (0 : ℝ)]
       (fun t : ℝ ↦ |t| ^ (D + 1)) := by
-  let q : Polynomial ℝ := ∑ k : Fin (D + 1), Polynomial.C (p.coeff k.1) * Polynomial.X ^ k.1
+  let q : Polynomial ℝ := ∑ k : Fin (D + 1), Polynomial.C (p.coeff k.val) * Polynomial.X ^ k.val
   let r : Polynomial ℝ := p - q
   have hrcoeff : ∀ k < D + 1, r.coeff k = 0 := fun k hk ↦ by
     have hqcoeff : q.coeff k = p.coeff k := by
@@ -534,7 +534,7 @@ private lemma agreesToOrder_poly_trunc (D : ℕ) (p : Polynomial ℝ) :
       rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin (D + 1))]
       · simp [Polynomial.lcoeff_apply]
       · intro b _ hne
-        have hval : k ≠ b.1 := fun h ↦ hne (Fin.ext h.symm)
+        have hval : k ≠ b.val := fun h ↦ hne (Fin.ext h.symm)
         simp [Polynomial.lcoeff_apply, hval]
       · intro h; exact (h (Finset.mem_univ _)).elim
     simp [r, hqcoeff]
@@ -555,10 +555,10 @@ private lemma agreesToOrder_poly_trunc (D : ℕ) (p : Polynomial ℝ) :
           exact mul_le_mul_of_nonneg_left
             (pow_le_pow_of_le_one (abs_nonneg t) ht.le hge) (abs_nonneg _)
       _ = (∑ k ∈ r.support, |r.coeff k|) * |t| ^ (D + 1) := (Finset.sum_mul _ _ _).symm
-  have heq : (fun t : ℝ ↦ p.eval t - ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1) =
+  have heq : (fun t : ℝ ↦ p.eval t - ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val) =
       fun t ↦ r.eval t := by
     ext t
-    have hqeval : q.eval t = ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1 := by
+    have hqeval : q.eval t = ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val := by
       change Polynomial.evalRingHom t q = _
       dsimp only [q]
       rw [map_sum]
@@ -570,10 +570,10 @@ private lemma agreesToOrder_poly_trunc (D : ℕ) (p : Polynomial ℝ) :
 O(|t|^(D + 1))`. -/
 private lemma isBigO_sub_trunc_of_agreesToOrder {D : ℕ} {f : ℝ → ℝ} {p : Polynomial ℝ}
     (h : AgreesToOrder D f p) :
-    (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1) =O[𝓝 (0 : ℝ)]
+    (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val) =O[𝓝 (0 : ℝ)]
       (fun t : ℝ ↦ |t| ^ (D + 1)) := by
-  have heq : (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1) =
-      fun t ↦ (f t - p.eval t) + (p.eval t - ∑ k : Fin (D + 1), p.coeff k.1 * t ^ k.1) := by
+  have heq : (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val) =
+      fun t ↦ (f t - p.eval t) + (p.eval t - ∑ k : Fin (D + 1), p.coeff k.val * t ^ k.val) := by
     ext t; ring
   rw [heq]
   exact h.add (agreesToOrder_poly_trunc D p)
@@ -583,15 +583,15 @@ private lemma isBigO_sub_trunc_of_agreesToOrder {D : ℕ} {f : ℝ → ℝ} {p :
 /-- If `f t = ∑_{k ≤ D} a_k t^k + O(|t|^(D + 1))` and `a_j = 0` for `j < k₀`, then for any
 `ε > 0`, eventually `|f t - a_{k₀} t^{k₀}| ≤ ε * t^{k₀}` as `t → 0+`. -/
 private lemma eventually_abs_sub_leading_le {D : ℕ} {a : Fin (D + 1) → ℝ} {f : ℝ → ℝ}
-    (hrem : (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), a k * t ^ k.1) =O[𝓝 (0 : ℝ)]
+    (hrem : (fun t : ℝ ↦ f t - ∑ k : Fin (D + 1), a k * t ^ k.val) =O[𝓝 (0 : ℝ)]
       (fun t : ℝ ↦ |t| ^ (D + 1)))
-    (k₀ : Fin (D + 1)) (hprev : ∀ j : Fin (D + 1), j.1 < k₀.1 → a j = 0)
+    (k₀ : Fin (D + 1)) (hprev : ∀ j : Fin (D + 1), j.val < k₀.val → a j = 0)
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ t in 𝓝[>] (0 : ℝ), |f t - a k₀ * t ^ k₀.1| ≤ ε * t ^ k₀.1 := by
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), |f t - a k₀ * t ^ k₀.val| ≤ ε * t ^ k₀.val := by
   obtain ⟨C, hC⟩ := Asymptotics.isBigO_iff.mp hrem
   let M : ℝ := |C| + ∑ j : Fin (D + 1), |a j|
   have hC' : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      |f t - ∑ j : Fin (D + 1), a j * t ^ j.1| ≤ C * |t| ^ (D + 1) := by
+      |f t - ∑ j : Fin (D + 1), a j * t ^ j.val| ≤ C * |t| ^ (D + 1) := by
     filter_upwards [nhdsWithin_le_nhds hC] with t ht
     simpa [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg (abs_nonneg t) _)] using ht
   have hlt1 : ∀ᶠ t in 𝓝[>] (0 : ℝ), t < 1 := nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one)
@@ -602,43 +602,43 @@ private lemma eventually_abs_sub_leading_le {D : ℕ} {a : Fin (D + 1) → ℝ} 
   filter_upwards [hC', self_mem_nhdsWithin, hlt1, hltM] with t hCt htpos ht1 htM
   have ht0 : (0 : ℝ) < t := htpos
   rw [abs_of_pos ht0] at hCt
-  have hsplit : ∑ j : Fin (D + 1), a j * t ^ j.1 - a k₀ * t ^ k₀.1 =
-      ∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.1 := by
+  have hsplit : ∑ j : Fin (D + 1), a j * t ^ j.val - a k₀ * t ^ k₀.val =
+      ∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.val := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k₀)]; ring
-  have htail : |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.1| ≤
-      (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.1 + 1) := by
-    calc |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.1|
-        ≤ ∑ j ∈ Finset.univ.erase k₀, |a j * t ^ j.1| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ j ∈ Finset.univ.erase k₀, |a j| * t ^ (k₀.1 + 1) := by
+  have htail : |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.val| ≤
+      (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.val + 1) := by
+    calc |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.val|
+        ≤ ∑ j ∈ Finset.univ.erase k₀, |a j * t ^ j.val| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j ∈ Finset.univ.erase k₀, |a j| * t ^ (k₀.val + 1) := by
           refine Finset.sum_le_sum fun j hj ↦ ?_
           rw [abs_mul, abs_of_pos (pow_pos ht0 _)]
-          by_cases hlt : j.1 < k₀.1
+          by_cases hlt : j.val < k₀.val
           · rw [hprev j hlt, abs_zero, zero_mul, zero_mul]
-          · have hne' : j.1 ≠ k₀.1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+          · have hne' : j.val ≠ k₀.val := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
             exact mul_le_mul_of_nonneg_left
               (pow_le_pow_of_le_one ht0.le ht1.le (by omega)) (abs_nonneg _)
-      _ ≤ ∑ j : Fin (D + 1), |a j| * t ^ (k₀.1 + 1) :=
+      _ ≤ ∑ j : Fin (D + 1), |a j| * t ^ (k₀.val + 1) :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
             (fun _ _ _ ↦ by positivity)
-      _ = (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.1 + 1) := (Finset.sum_mul _ _ _).symm
-  have hrem_bd : C * t ^ (D + 1) ≤ |C| * t ^ (k₀.1 + 1) := by
+      _ = (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.val + 1) := (Finset.sum_mul _ _ _).symm
+  have hrem_bd : C * t ^ (D + 1) ≤ |C| * t ^ (k₀.val + 1) := by
     calc C * t ^ (D + 1) ≤ |C| * t ^ (D + 1) :=
           mul_le_mul_of_nonneg_right (le_abs_self C) (pow_nonneg ht0.le _)
-      _ ≤ |C| * t ^ (k₀.1 + 1) :=
+      _ ≤ |C| * t ^ (k₀.val + 1) :=
           mul_le_mul_of_nonneg_left
             (pow_le_pow_of_le_one ht0.le ht1.le (by omega)) (abs_nonneg _)
-  have htri : |f t - a k₀ * t ^ k₀.1| ≤
-      |f t - ∑ j : Fin (D + 1), a j * t ^ j.1| +
-      |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.1| := by
+  have htri : |f t - a k₀ * t ^ k₀.val| ≤
+      |f t - ∑ j : Fin (D + 1), a j * t ^ j.val| +
+      |∑ j ∈ Finset.univ.erase k₀, a j * t ^ j.val| := by
     rw [← hsplit]
     simpa only [sub_add_sub_cancel] using abs_add_le
-      (f t - ∑ j : Fin (D + 1), a j * t ^ j.1)
-      (∑ j : Fin (D + 1), a j * t ^ j.1 - a k₀ * t ^ k₀.1)
-  have hsum_le : |f t - a k₀ * t ^ k₀.1| ≤ M * t ^ (k₀.1 + 1) := by
-    have : |C| * t ^ (k₀.1 + 1) + (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.1 + 1) =
-        M * t ^ (k₀.1 + 1) := by dsimp only [M]; ring
+      (f t - ∑ j : Fin (D + 1), a j * t ^ j.val)
+      (∑ j : Fin (D + 1), a j * t ^ j.val - a k₀ * t ^ k₀.val)
+  have hsum_le : |f t - a k₀ * t ^ k₀.val| ≤ M * t ^ (k₀.val + 1) := by
+    have : |C| * t ^ (k₀.val + 1) + (∑ j : Fin (D + 1), |a j|) * t ^ (k₀.val + 1) =
+        M * t ^ (k₀.val + 1) := by dsimp only [M]; ring
     linarith
-  have hp : M * t ^ (k₀.1 + 1) = (M * t) * t ^ k₀.1 := by rw [pow_succ]; ring
+  have hp : M * t ^ (k₀.val + 1) = (M * t) * t ^ k₀.val := by rw [pow_succ]; ring
   rw [hp] at hsum_le
   exact le_trans hsum_le (mul_le_mul_of_nonneg_right htM.le (pow_nonneg ht0.le _))
 
@@ -654,7 +654,7 @@ theorem exists_jetTail_agreesToOrder_of_analyticAt {n m : ℕ} (D : ℕ)
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).analyticAt
       (γ 0)).comp hγ
   choose p hp using hcoord
-  let cTail : Fin m → Fin D → ℝ := fun j d ↦ p j (d.1 + 1) (fun _ ↦ 1)
+  let cTail : Fin m → Fin D → ℝ := fun j d ↦ p j (d.val + 1) (fun _ ↦ 1)
   refine ⟨cTail, fun j ↦ ?_⟩
   have hsum_eq : ∀ t : ℝ, (p j).partialSum (D + 1) t =
       (jetCurvePoly (packJet x s₀ (γ 0) cTail) j).eval t := fun t ↦ by
@@ -665,8 +665,8 @@ theorem exists_jetTail_agreesToOrder_of_analyticAt {n m : ℕ} (D : ℕ)
     congr 1
     rw [← Fin.sum_univ_eq_sum_range (fun d ↦ p j (d + 1) (fun _ ↦ t)) D]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
-    have hsm : (fun _ : Fin (d.1 + 1) ↦ t) = fun _ ↦ t • (1 : ℝ) := by ext _; simp
-    rw [hsm, (p j (d.1 + 1)).map_smul_univ]
+    have hsm : (fun _ : Fin (d.val + 1) ↦ t) = fun _ ↦ t • (1 : ℝ) := by ext _; simp
+    rw [hsm, (p j (d.val + 1)).map_smul_univ]
     simp [cTail, mul_comm]
   have hbig := (hp j).isBigO_sub_partialSum_pow (D + 1)
   rw [AgreesToOrder]
@@ -685,15 +685,15 @@ theorem jetCoeffPoly_eq_zero_of_eventually_eq_zero {n m N D : ℕ} (hN : 1 ≤ N
       evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P k) w = 0 := by
   have hag := isBigO_sub_trunc_of_agreesToOrder
     (agreesToOrder_evalExpPoly_evalJetPoly hN σ P w hγ)
-  let a : Fin (D + 1) → ℝ := fun k ↦ (evalJetPoly N σ P w).coeff k.1
+  let a : Fin (D + 1) → ℝ := fun k ↦ (evalJetPoly N σ P w).coeff k.val
   intro k
   rw [← evalJetPoly_coeff]
   by_contra hne_k
-  have hex : ∃ idx : ℕ, ∃ hk : idx < D + 1, a ⟨idx, hk⟩ ≠ 0 := ⟨k.1, k.2, hne_k⟩
+  have hex : ∃ idx : ℕ, ∃ hk : idx < D + 1, a ⟨idx, hk⟩ ≠ 0 := ⟨k.val, k.isLt, hne_k⟩
   let k₀ : ℕ := Nat.find hex
   obtain ⟨hk₀, ha₀⟩ := Nat.find_spec hex
-  have hprev : ∀ j : Fin (D + 1), j.1 < k₀ → a j = 0 := fun j hj ↦ by
-    by_contra hja; exact Nat.find_min hex hj ⟨j.2, hja⟩
+  have hprev : ∀ j : Fin (D + 1), j.val < k₀ → a j = 0 := fun j hj ↦ by
+    by_contra hja; exact Nat.find_min hex hj ⟨j.isLt, hja⟩
   have hbd := eventually_abs_sub_leading_le hag ⟨k₀, hk₀⟩ hprev
     (half_pos (abs_pos.mpr ha₀))
   obtain ⟨t, ht0, htle, htpos⟩ := (hzero.and (hbd.and self_mem_nhdsWithin)).exists
@@ -711,17 +711,17 @@ theorem exists_jetCoeffPoly_ne_zero_of_eventually_ge_pow {n m N D E : ℕ} (hN :
     (hge : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ^ E ≤ |evalExpPoly le_rfl P
       (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (γ t))|) :
     ∃ k : Fin (E + 1),
-      (∀ j : Fin (D + 1), j.1 < k.1 →
+      (∀ j : Fin (D + 1), j.val < k.val →
         evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P j) w = 0) ∧
       evalExpPoly (Nat.le_add_right _ _)
-        (jetCoeffPoly n m N D σ P ⟨k.1, by omega⟩) w ≠ 0 := by
+        (jetCoeffPoly n m N D σ P ⟨k.val, by omega⟩) w ≠ 0 := by
   have hag := isBigO_sub_trunc_of_agreesToOrder
     (agreesToOrder_evalExpPoly_evalJetPoly hN σ P w hγ)
-  let a : Fin (D + 1) → ℝ := fun k ↦ (evalJetPoly N σ P w).coeff k.1
+  let a : Fin (D + 1) → ℝ := fun k ↦ (evalJetPoly N σ P w).coeff k.val
   have hex : ∃ k : ℕ, ∃ hk : k < E + 1, a ⟨k, by omega⟩ ≠ 0 := by
     by_contra hall
     push Not at hall
-    have hprev : ∀ j : Fin (D + 1), j.1 < E → a j = 0 := fun j hj ↦ hall j.1 (by omega)
+    have hprev : ∀ j : Fin (D + 1), j.val < E → a j = 0 := fun j hj ↦ hall j.val (by omega)
     have haE : (evalJetPoly N σ P w).coeff E = 0 := hall E (Nat.lt_succ_self E)
     have hbd := eventually_abs_sub_leading_le hag ⟨E, by omega⟩ hprev
       (by norm_num : (0 : ℝ) < 1 / 2)
@@ -749,9 +749,9 @@ theorem exists_jetCoeffPoly_pos_of_eventually_pos_ge_pow {n m N D E : ℕ} (hN :
     (hge : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ^ E ≤ |evalExpPoly le_rfl P
       (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (γ t))|) :
     ∃ k : Fin (E + 1),
-      (∀ j : Fin (D + 1), j.1 < k.1 →
+      (∀ j : Fin (D + 1), j.val < k.val →
         evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P j) w = 0) ∧
-      0 < evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P ⟨k.1, by omega⟩) w := by
+      0 < evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P ⟨k.val, by omega⟩) w := by
   obtain ⟨k, hprev, hne⟩ :=
     exists_jetCoeffPoly_ne_zero_of_eventually_ge_pow hN hED σ P w hγ hge
   refine ⟨k, hprev, ?_⟩
@@ -759,19 +759,19 @@ theorem exists_jetCoeffPoly_pos_of_eventually_pos_ge_pow {n m N D E : ℕ} (hN :
   push Not at hle
   have hneg :
       evalExpPoly (Nat.le_add_right _ _)
-        (jetCoeffPoly n m N D σ P ⟨k.1, by omega⟩) w < 0 :=
+        (jetCoeffPoly n m N D σ P ⟨k.val, by omega⟩) w < 0 :=
     lt_of_le_of_ne hle hne
   have hag := isBigO_sub_trunc_of_agreesToOrder
     (agreesToOrder_evalExpPoly_evalJetPoly hN σ P w hγ)
-  let a : Fin (D + 1) → ℝ := fun j ↦ (evalJetPoly N σ P w).coeff j.1
-  have hak_neg : a ⟨k.1, by omega⟩ < 0 := by simpa [a, evalJetPoly_coeff] using hneg
-  have hbd := eventually_abs_sub_leading_le hag ⟨k.1, by omega⟩
+  let a : Fin (D + 1) → ℝ := fun j ↦ (evalJetPoly N σ P w).coeff j.val
+  have hak_neg : a ⟨k.val, by omega⟩ < 0 := by simpa [a, evalJetPoly_coeff] using hneg
+  have hbd := eventually_abs_sub_leading_le hag ⟨k.val, by omega⟩
     (fun j hj ↦ by simpa [a, evalJetPoly_coeff] using hprev j hj)
     (half_pos (neg_pos.mpr hak_neg))
   obtain ⟨t, htpos_f, htle, htpos⟩ := (hpos.and (hbd.and self_mem_nhdsWithin)).exists
   have hup := (abs_le.mp htle).2
-  have hneg_rhs : (a ⟨k.1, by omega⟩ + (-a ⟨k.1, by omega⟩) / 2) * t ^ k.1 < 0 :=
-    mul_neg_of_neg_of_pos (by linarith) (pow_pos htpos k.1)
+  have hneg_rhs : (a ⟨k.val, by omega⟩ + (-a ⟨k.val, by omega⟩) / 2) * t ^ k.val < 0 :=
+    mul_neg_of_neg_of_pos (by linarith) (pow_pos htpos k.val)
   linarith
 
 /-! ### Section 5: Fiber Derivatives, Lipschitz Bounds, and Newton–Kantorovich Lifting -/
@@ -937,16 +937,16 @@ at order `k₀ ≤ E`. -/
 private lemma eventually_ge_pow_of_leading_jetCoeff {n m N D E : ℕ} (hN : 1 ≤ N) (hED : E ≤ D)
     (σ : ℝ) (P : MvPolynomial (Fin ((n + 1) + m) ⊕ Fin ((n + 1) + m)) ℝ)
     (w : Fin (((n + 1) + m) + m * D) → ℝ) (k₀ : Fin (E + 1))
-    (hprev : ∀ j : Fin (D + 1), j.1 < k₀.1 →
+    (hprev : ∀ j : Fin (D + 1), j.val < k₀.val →
       evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P j) w = 0)
     (hne : evalExpPoly (Nat.le_add_right _ _)
-      (jetCoeffPoly n m N D σ P ⟨k₀.1, by omega⟩) w ≠ 0) :
+      (jetCoeffPoly n m N D σ P ⟨k₀.val, by omega⟩) w ≠ 0) :
     let a0 := evalExpPoly (Nat.le_add_right _ _)
-      (jetCoeffPoly n m N D σ P ⟨k₀.1, by omega⟩) w
+      (jetCoeffPoly n m N D σ P ⟨k₀.val, by omega⟩) w
     ∀ᶠ t in 𝓝[>] (0 : ℝ),
       |evalExpPoly le_rfl P
         (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (jetCurve w t)) -
-        a0 * t ^ k₀.1| ≤ (|a0| / 2) * t ^ k₀.1 := by
+        a0 * t ^ k₀.val| ≤ (|a0| / 2) * t ^ k₀.val := by
   intro a0
   have hγ : ∀ j : Fin m, AgreesToOrder D (fun t ↦ jetCurve w t j) (jetCurvePoly w j) :=
     fun j ↦ by
@@ -955,10 +955,10 @@ private lemma eventually_ge_pow_of_leading_jetCoeff {n m N D E : ℕ} (hN : 1 �
       rw [h0]; exact Asymptotics.isBigO_zero _ _
   have hag := isBigO_sub_trunc_of_agreesToOrder
     (agreesToOrder_evalExpPoly_evalJetPoly hN σ P w hγ)
-  have hbd := eventually_abs_sub_leading_le hag ⟨k₀.1, by omega⟩
+  have hbd := eventually_abs_sub_leading_le hag ⟨k₀.val, by omega⟩
     (fun j hj ↦ by rw [evalJetPoly_coeff]; exact hprev j hj) (half_pos (abs_pos.mpr hne))
-  have ha0 : (evalJetPoly N σ P w).coeff k₀.1 = a0 :=
-    evalJetPoly_coeff N σ P w ⟨k₀.1, by omega⟩
+  have ha0 : (evalJetPoly N σ P w).coeff k₀.val = a0 :=
+    evalJetPoly_coeff N σ P w ⟨k₀.val, by omega⟩
   simpa only [ha0] using hbd
 
 /-- Helper packaging the eventually-in-compact-box conditions for `s₀ + σ t^N`, `jetCurve w t`,
@@ -1004,10 +1004,10 @@ theorem exists_newton_lift_of_jet {n m N D E : ℕ} (hN : 1 ≤ N) (hD : 2 * E +
     (hH : ∀ (i : Fin m) (k : Fin (D + 1)),
       evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ (H i) k) w = 0)
     (hΔ : ∃ k₀ : Fin (E + 1),
-      (∀ j : Fin (D + 1), j.1 < k₀.1 →
+      (∀ j : Fin (D + 1), j.val < k₀.val →
         evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ (fiberJacDet H) j) w = 0) ∧
       evalExpPoly (Nat.le_add_right _ _)
-        (jetCoeffPoly n m N D σ (fiberJacDet H) ⟨k₀.1, by omega⟩) w ≠ 0) :
+        (jetCoeffPoly n m N D σ (fiberJacDet H) ⟨k₀.val, by omega⟩) w ≠ 0) :
     ∃ (yStar : ℝ → Fin m → ℝ) (C : ℝ), 0 ≤ C ∧
       ∀ᶠ t in 𝓝[>] (0 : ℝ),
         ‖yStar t - jetCurve w t‖ ≤ C * t ^ (D + 1 - E) ∧
@@ -1024,7 +1024,7 @@ theorem exists_newton_lift_of_jet {n m N D E : ℕ} (hN : 1 ≤ N) (hD : 2 * E +
   let yTilde : ℝ → Fin m → ℝ := jetCurve w
   -- Step 1: Lower bound on `|Δ(t)|` along `(x, sCurve t, yTilde t)`.
   let a0 : ℝ := evalExpPoly (Nat.le_add_right _ _)
-    (jetCoeffPoly n m N D σ (fiberJacDet H) ⟨k₀.1, by omega⟩) w
+    (jetCoeffPoly n m N D σ (fiberJacDet H) ⟨k₀.val, by omega⟩) w
   let cΔ : ℝ := |a0| / 2
   have hcΔ_pos : 0 < cΔ := half_pos (abs_pos.mpr hΔne)
   have hΔ_approx := eventually_ge_pow_of_leading_jetCoeff hN (by omega : E ≤ D) σ
@@ -1035,10 +1035,10 @@ theorem exists_newton_lift_of_jet {n m N D E : ℕ} (hN : 1 ≤ N) (hD : 2 * E +
     filter_upwards [hΔ_approx, self_mem_nhdsWithin,
       nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one)] with t ht htpos ht1
     have ht0 : (0 : ℝ) < t := htpos
-    have htri := abs_sub_abs_le_abs_sub (a0 * t ^ k₀.1)
+    have htri := abs_sub_abs_le_abs_sub (a0 * t ^ k₀.val)
       (evalExpPoly le_rfl (fiberJacDet H) (Fin.append (Fin.snoc x (sCurve t)) (yTilde t)))
     rw [abs_sub_comm, abs_mul, abs_of_pos (pow_pos ht0 _)] at htri
-    have h1 : cΔ * t ^ k₀.1 ≤ |evalExpPoly le_rfl (fiberJacDet H)
+    have h1 : cΔ * t ^ k₀.val ≤ |evalExpPoly le_rfl (fiberJacDet H)
         (Fin.append (Fin.snoc x (sCurve t)) (yTilde t))| := by
       dsimp only [cΔ, a0, x, sCurve, s₀, yTilde] at ht htri ⊢; linarith
     exact le_trans (mul_le_mul_of_nonneg_left
@@ -1059,7 +1059,7 @@ theorem exists_newton_lift_of_jet {n m N D E : ℕ} (hN : 1 ≤ N) (hD : 2 * E +
     refine ⟨max Ci 0, le_max_right _ _, ?_⟩
     filter_upwards [nhdsWithin_le_nhds hCi, self_mem_nhdsWithin] with t ht htpos
     have ht0 : (0 : ℝ) < t := htpos
-    have hsum0 : ∑ k : Fin (D + 1), (evalJetPoly N σ (H i) w).coeff k.1 * t ^ k.1 = 0 := by
+    have hsum0 : ∑ k : Fin (D + 1), (evalJetPoly N σ (H i) w).coeff k.val * t ^ k.val = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rw [evalJetPoly_coeff, hH i k, zero_mul]
     rw [hsum0, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs,
@@ -1300,7 +1300,7 @@ theorem exists_newton_lift_of_jet {n m N D E : ℕ} (hN : 1 ≤ N) (hD : 2 * E +
       refine ⟨?_, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩
       · exact NNReal.coe_lt_coe.mp (show (1 / 2 : ℝ) < 1 by norm_num)
       · rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-        exact hT_lip a.1 a.2 b.1 b.2
+        exact hT_lip a.val a.property b.val b.property
     obtain ⟨yStar, hyB, hfix, _, _⟩ := hContr.exists_fixedPoint'
       Metric.isClosed_closedBall.isComplete hMaps (Metric.mem_closedBall_self hρ0)
       (edist_ne_top _ _)
@@ -1354,23 +1354,23 @@ theorem eventually_pos_of_lift_jetCoeffPoly_pos {n m N D E : ℕ} (hN : 1 ≤ N)
     (w : Fin (((n + 1) + m) + m * D) → ℝ) {yStar : ℝ → Fin m → ℝ} {C : ℝ}
     (hlift : ∀ᶠ t in 𝓝[>] (0 : ℝ), ‖yStar t - jetCurve w t‖ ≤ C * t ^ (D + 1 - E))
     (k₀ : Fin (E + 1))
-    (hprev : ∀ j : Fin (D + 1), j.1 < k₀.1 →
+    (hprev : ∀ j : Fin (D + 1), j.val < k₀.val →
       evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P j) w = 0)
     (hpos : 0 < evalExpPoly (Nat.le_add_right _ _)
-      (jetCoeffPoly n m N D σ P ⟨k₀.1, by omega⟩) w) :
+      (jetCoeffPoly n m N D σ P ⟨k₀.val, by omega⟩) w) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ),
       0 < evalExpPoly le_rfl P
         (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (yStar t)) := by
-  let a0 := evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P ⟨k₀.1, by omega⟩) w
+  let a0 := evalExpPoly (Nat.le_add_right _ _) (jetCoeffPoly n m N D σ P ⟨k₀.val, by omega⟩) w
   have happrox :=
     eventually_ge_pow_of_leading_jetCoeff hN (by omega : E ≤ D) σ P w k₀ hprev hpos.ne'
   obtain ⟨L, hL0, hL⟩ := exists_lipschitz_evalExpPoly_fiber P (jetX w) (jetS0 w) (jetC0 w)
   have hbox := eventually_curve_in_compact_box hN (by omega : 1 ≤ D + 1 - E) σ w C
-  have hpert : ∀ᶠ t in 𝓝[>] (0 : ℝ), L * max C 0 * t ^ (D + 1 - E - k₀.1) < a0 / 2 := by
-    have hc : ContinuousAt (fun t : ℝ ↦ L * max C 0 * t ^ (D + 1 - E - k₀.1)) 0 :=
+  have hpert : ∀ᶠ t in 𝓝[>] (0 : ℝ), L * max C 0 * t ^ (D + 1 - E - k₀.val) < a0 / 2 := by
+    have hc : ContinuousAt (fun t : ℝ ↦ L * max C 0 * t ^ (D + 1 - E - k₀.val)) 0 :=
       (continuous_const.mul (continuous_pow _)).continuousAt
-    have h0 : L * max C 0 * (0 : ℝ) ^ (D + 1 - E - k₀.1) < a0 / 2 := by
-      rw [zero_pow (by omega : D + 1 - E - k₀.1 ≠ 0), mul_zero]; exact half_pos hpos
+    have h0 : L * max C 0 * (0 : ℝ) ^ (D + 1 - E - k₀.val) < a0 / 2 := by
+      rw [zero_pow (by omega : D + 1 - E - k₀.val ≠ 0), mul_zero]; exact half_pos hpos
     exact nhdsWithin_le_nhds (hc.eventually (Iio_mem_nhds h0))
   filter_upwards [happrox, hlift, hbox, hpert, self_mem_nhdsWithin] with
     t hap hl ⟨hst, hyt, hr1⟩ hpt htpos
@@ -1382,18 +1382,18 @@ theorem eventually_pos_of_lift_jetCoeffPoly_pos {n m N D E : ℕ} (hN : 1 ≤ N)
     have htri := dist_triangle (yStar t) (jetCurve w t) (jetC0 w)
     simp only [dist_eq_norm] at htri; linarith
   have hlip := hL (jetS0 w + σ * t ^ N) hst (yStar t) hys2 (jetCurve w t) hyt2
-  have hbase : (a0 / 2) * t ^ k₀.1 ≤
+  have hbase : (a0 / 2) * t ^ k₀.val ≤
       evalExpPoly le_rfl P
         (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (jetCurve w t)) := by
     rw [abs_of_pos hpos] at hap
     linarith [(abs_le.mp hap).1]
-  have hpow_mul : t ^ (D + 1 - E) = t ^ (D + 1 - E - k₀.1) * t ^ k₀.1 := by
+  have hpow_mul : t ^ (D + 1 - E) = t ^ (D + 1 - E - k₀.val) * t ^ k₀.val := by
     rw [← pow_add]; congr 1; omega
   have hdiff_lt :
       |evalExpPoly le_rfl P (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (yStar t)) -
         evalExpPoly le_rfl P
           (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (jetCurve w t))| <
-      (a0 / 2) * t ^ k₀.1 := by
+      (a0 / 2) * t ^ k₀.val := by
     calc |evalExpPoly le_rfl P (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (yStar t)) -
           evalExpPoly le_rfl P
             (Fin.append (Fin.snoc (jetX w) (jetS0 w + σ * t ^ N)) (jetCurve w t))|
@@ -1401,8 +1401,8 @@ theorem eventually_pos_of_lift_jetCoeffPoly_pos {n m N D E : ℕ} (hN : 1 ≤ N)
       _ ≤ L * (max C 0 * t ^ (D + 1 - E)) :=
           mul_le_mul_of_nonneg_left (le_trans hl (mul_le_mul_of_nonneg_right (le_max_left _ _)
             (pow_nonneg ht0.le _))) hL0
-      _ = (L * max C 0 * t ^ (D + 1 - E - k₀.1)) * t ^ k₀.1 := by rw [hpow_mul]; ring
-      _ < (a0 / 2) * t ^ k₀.1 := mul_lt_mul_of_pos_right hpt (pow_pos ht0 k₀.1)
+      _ = (L * max C 0 * t ^ (D + 1 - E - k₀.val)) * t ^ k₀.val := by rw [hpow_mul]; ring
+      _ < (a0 / 2) * t ^ k₀.val := mul_lt_mul_of_pos_right hpt (pow_pos ht0 k₀.val)
   linarith [(abs_lt.mp hdiff_lt).1]
 
 /-- Residual bound along a Newton-lifted curve: if all order-`≤ D` jet coefficients of `P` vanish
@@ -1431,7 +1431,7 @@ theorem eventually_abs_le_of_lift_jetCoeffPoly_zero {n m N D E : ℕ} (hN : 1 �
   filter_upwards [nhdsWithin_le_nhds hCP, hlift, hbox, self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one)] with t hCPt hl ⟨hst, hyt, hr1⟩ htpos ht1
   have ht0 : (0 : ℝ) < t := htpos
-  have hsum0 : ∑ k : Fin (D + 1), (evalJetPoly N σ P w).coeff k.1 * t ^ k.1 = 0 := by
+  have hsum0 : ∑ k : Fin (D + 1), (evalJetPoly N σ P w).coeff k.val * t ^ k.val = 0 := by
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     rw [evalJetPoly_coeff, hzero k, zero_mul]
   rw [hsum0, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs,

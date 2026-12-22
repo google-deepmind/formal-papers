@@ -48,6 +48,11 @@ indices `ι`, strategy spaces `X : ι → Type*`, and preordered or real-valued 
 - `GameTheory.existsUnique_isMaximalPureReduction_prisonersDilemma`,
   `GameTheory.morganScalzoDomPayoff`,
   `GameTheory.existsUnique_isMaximalPureReduction_morganScalzoDomPayoff`
+
+## References
+
+* Monica Patriche, *On the maximal reduction of games*, arXiv:1303.6991 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -470,11 +475,11 @@ private lemma directed_weaklyDominatesRel_of_chain [Preorder β] {H : ∀ i, Set
     {u : ι → (∀ j, X j) → β} {i : ι} {α Y : Type*} (val : α → X i) (C : Set α)
     (hC : IsChain (fun a b ↦ a = b ∨ StrictDominatesRel H u i (val b) (val a)) C)
     {F : C → Set Y} (hF_mono : ∀ ⦃c₁ c₂ : C⦄,
-      WeaklyDominatesRel H u i (val c₂.1) (val c₁.1) → F c₂ ⊆ F c₁) :
+      WeaklyDominatesRel H u i (val c₂.val) (val c₁.val) → F c₂ ⊆ F c₁) :
     Directed (· ⊇ ·) F := fun c₁ c₂ ↦ by
   by_cases h12 : c₁ = c₂
   · subst h12; exact ⟨c₁, Set.Subset.rfl, Set.Subset.rfl⟩
-  · rcases hC c₁.2 c₂.2 (fun h ↦ h12 (Subtype.ext h)) with (heq | h) | (heq | h)
+  · rcases hC c₁.property c₂.property (fun h ↦ h12 (Subtype.ext h)) with (heq | h) | (heq | h)
     · exact ⟨c₂, hF_mono (heq ▸ WeaklyDominatesRel.refl), Set.Subset.rfl⟩
     · exact ⟨c₂, hF_mono h.weaklyDominatesRel, Set.Subset.rfl⟩
     · exact ⟨c₁, Set.Subset.rfl, hF_mono (heq ▸ WeaklyDominatesRel.refl)⟩
@@ -484,13 +489,13 @@ private lemma exists_maximal_strictDominatesRel_of_chain_inter [Preorder β] {G 
     {u : ι → (∀ j, X j) → β} {i : ι} {y x : X i} (P : X i → Prop)
     (hstep : ∀ m ∈ G i, ∃ z₁ ∈ G i, WeaklyDominatesRel H u i z₁ m ∧ P z₁)
     (hchain : ∀ C : Set {z : X i // z ∈ G i ∧ WeaklyDominatesRel H u i z y ∧ P z},
-      C.Nonempty → IsChain (fun a b ↦ a = b ∨ StrictDominatesRel H u i b.1 a.1) C →
-      ∃ m ∈ G i, ∀ c ∈ C, WeaklyDominatesRel H u i m c.1)
+      C.Nonempty → IsChain (fun a b ↦ a = b ∨ StrictDominatesRel H u i b.val a.val) C →
+      ∃ m ∈ G i, ∀ c ∈ C, WeaklyDominatesRel H u i m c.val)
     (hy : y ∈ G i) (hdom : StrictDominatesRel H u i y x) :
     ∃ zStar ∈ G i, (∀ z ∈ G i, ¬ StrictDominatesRel H u i z zStar) ∧
       StrictDominatesRel H u i zStar x := by
   let S := {z : X i // z ∈ G i ∧ WeaklyDominatesRel H u i z y ∧ P z}
-  let r : S → S → Prop := fun a b ↦ a = b ∨ StrictDominatesRel H u i b.1 a.1
+  let r : S → S → Prop := fun a b ↦ a = b ∨ StrictDominatesRel H u i b.val a.val
   have hr_trans : ∀ {a b c : S}, r a b → r b c → r a c := by
     rintro a b c (rfl | hba) (rfl | hcb)
     · exact Or.inl rfl
@@ -506,19 +511,19 @@ private lemma exists_maximal_strictDominatesRel_of_chain_inter [Preorder β] {G 
       · push Not at hmax
         obtain ⟨m, hmG, hmc⟩ := hchain C hCne hCchain
         obtain ⟨z₁, hz₁G, hz₁m, hPz₁⟩ := hstep m hmG; obtain ⟨c₀, hc₀⟩ := hCne
-        refine ⟨⟨z₁, hz₁G, (hz₁m.trans (hmc c₀ hc₀)).trans c₀.2.2.1, hPz₁⟩, fun c hc ↦ ?_⟩
+        refine ⟨⟨z₁, hz₁G, (hz₁m.trans (hmc c₀ hc₀)).trans c₀.property.2.1, hPz₁⟩, fun c hc ↦ ?_⟩
         obtain ⟨a, haC, hnac⟩ := hmax c hc; have hca_ne : c ≠ a := fun h ↦ hnac (Or.inl h.symm)
-        have hca : StrictDominatesRel H u i a.1 c.1 := by
+        have hca : StrictDominatesRel H u i a.val c.val := by
           rcases hCchain hc haC hca_ne with (rfl | h) | h <;>
             first | exact (hca_ne rfl).elim | exact h | exact (hnac h).elim
         exact Or.inr ((hz₁m.trans (hmc a haC)).trans_strict hca)
   obtain ⟨zStar, hzStar⟩ := exists_maximal_of_chains_bounded hbounded hr_trans
-  refine ⟨zStar.1, zStar.2.1, fun z hzG hzdom ↦ ?_, zStar.2.2.1.trans_strict hdom⟩
+  refine ⟨zStar.val, zStar.property.1, fun z hzG hzdom ↦ ?_, zStar.property.2.1.trans_strict hdom⟩
   obtain ⟨w₀, hw₀G, hw₀z, hPw₀⟩ := hstep z hzG
-  have hw₀Star : StrictDominatesRel H u i w₀ zStar.1 := hw₀z.trans_strict hzdom
-  rcases hzStar ⟨w₀, hw₀G, hw₀Star.weaklyDominatesRel.trans zStar.2.2.1, hPw₀⟩
+  have hw₀Star : StrictDominatesRel H u i w₀ zStar.val := hw₀z.trans_strict hzdom
+  rcases hzStar ⟨w₀, hw₀G, hw₀Star.weaklyDominatesRel.trans zStar.property.2.1, hPw₀⟩
       (Or.inr hw₀Star) with heq | hStarw
-  · have hweq : w₀ = zStar.1 := congrArg Subtype.val heq
+  · have hweq : w₀ = zStar.val := congrArg Subtype.val heq
     rw [hweq] at hw₀Star; exact StrictDominatesRel.irrefl hw₀Star
   · exact hw₀Star.asymm hStarw
 
@@ -547,16 +552,16 @@ private lemma isClosed_weaklyDominatesRel_of_isUpperPseudocontinuousOn
     [∀ j, TopologicalSpace (X j)] {G H : ∀ i, Set (X i)} {u : ι → (∀ j, X j) → ℝ} {i : ι}
     (hupc : ∀ s : ∀ j, X j, (∀ j, j ≠ i → s j ∈ H j) →
       IsUpperPseudocontinuousOn (fun z ↦ u i (Function.update s i z)) (G i))
-    {z : X i} (hz : z ∈ G i) : IsClosed {w : ↥(G i) | WeaklyDominatesRel H u i w.1 z} := by
-  have hEq : {w : ↥(G i) | WeaklyDominatesRel H u i w.1 z} =
+    {z : X i} (hz : z ∈ G i) : IsClosed {w : ↥(G i) | WeaklyDominatesRel H u i w.val z} := by
+  have hEq : {w : ↥(G i) | WeaklyDominatesRel H u i w.val z} =
       ⋂ s : {s : ∀ j, X j // ∀ j, j ≠ i → s j ∈ H j},
-        {w : ↥(G i) | (G i).domRestrict (fun v ↦ u i (Function.update s.1 i v)) ⟨z, hz⟩ ≤
-          (G i).domRestrict (fun v ↦ u i (Function.update s.1 i v)) w} := by
+        {w : ↥(G i) | (G i).domRestrict (fun v ↦ u i (Function.update s.val i v)) ⟨z, hz⟩ ≤
+          (G i).domRestrict (fun v ↦ u i (Function.update s.val i v)) w} := by
     ext w; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.domRestrict_apply,
       weaklyDominatesRel_iff, Subtype.forall]
   rw [hEq]
   exact isClosed_iInter fun s ↦ isUpperPseudocontinuous_iff_isClosed_le.mp
-    (isUpperPseudocontinuous_domRestrict_iff.mpr (hupc s.1 s.2)) ⟨z, hz⟩
+    (isUpperPseudocontinuous_domRestrict_iff.mpr (hupc s.val s.property)) ⟨z, hz⟩
 
 /-- **Dufwenberg–Stegeman Lemma (own-upper-pseudocontinuous form)**: without $T_2$, for $G \to^* H$
 of a compact own-upper-pseudocontinuous game, $y \in G_i$ strictly dominating $x$ yields an
@@ -575,12 +580,13 @@ theorem IsCompact.exists_mem_maximal_strictDominatesRel_of_isUpperPseudocontinuo
     (G := G) (H := H) (u := u) (fun _ ↦ True)
     (fun m hm ↦ ⟨m, hm, WeaklyDominatesRel.refl, trivial⟩) (fun C hCne hCchain ↦ by
       let _ : Nonempty C := hCne.to_subtype
-      let F : C → Set ↥(G i) := fun c ↦ {w : ↥(G i) | WeaklyDominatesRel H u i w.1 c.1.1}
+      let F : C → Set ↥(G i) := fun c ↦ {w : ↥(G i) | WeaklyDominatesRel H u i w.val c.val.val}
       have hF_cl : ∀ c : C, IsClosed (F c) := fun c ↦
-        isClosed_weaklyDominatesRel_of_isUpperPseudocontinuousOn hupc c.1.2.1
+        isClosed_weaklyDominatesRel_of_isUpperPseudocontinuousOn hupc c.val.property.1
       obtain ⟨⟨m, hmG⟩, hm⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed F
         (directed_weaklyDominatesRel_of_chain Subtype.val C hCchain
-          fun _ _ hw _ hx ↦ hx.trans hw) (fun c ↦ ⟨⟨c.1.1, c.1.2.1⟩, WeaklyDominatesRel.refl⟩)
+          fun _ _ hw _ hx ↦ hx.trans hw)
+              (fun c ↦ ⟨⟨c.val.val, c.val.property.1⟩, WeaklyDominatesRel.refl⟩)
         (fun c ↦ (hF_cl c).isCompact) hF_cl
       exact ⟨m, hmG, fun c hc ↦ Set.mem_iInter.mp hm ⟨c, hc⟩⟩) hy hdom
   exact ⟨zStar, mem_of_isIteratedPureReduction_of_not_strictDominatesRel hiter hdom.1 hzG hmax,
@@ -707,27 +713,29 @@ private lemma isClosed_domRestrict_fastPureReduction_of_continuousOn
     [∀ j, TopologicalSpace (X j)] {S : ∀ j, Set (X j)} {u : ι → (∀ j, X j) → ℝ} {i : ι}
     (hcomp : ∀ j, IsCompact (S j)) (hne : ∀ j, (S j).Nonempty)
     (hcont : ContinuousOn (u i) (Set.pi Set.univ S)) :
-    IsClosed {q : ↥(S i) | q.1 ∈ fastPureReduction u S i} := by
+    IsClosed {q : ↥(S i) | q.val ∈ fastPureReduction u S i} := by
   rw [← isOpen_compl_iff]
-  have hcompl : ({q : ↥(S i) | q.1 ∈ fastPureReduction u S i}ᶜ : Set ↥(S i)) =
-      ⋃ y : ↥(S i), {q : ↥(S i) | StrictDominatesRel S u i y.1 q.1} := Set.ext fun q ↦ by
-    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, mem_fastPureReduction_iff, q.2, true_and,
+  have hcompl : ({q : ↥(S i) | q.val ∈ fastPureReduction u S i}ᶜ : Set ↥(S i)) =
+      ⋃ y : ↥(S i), {q : ↥(S i) | StrictDominatesRel S u i y.val q.val} := Set.ext fun q ↦ by
+    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, mem_fastPureReduction_iff, q.property,
+        true_and,
       not_not, Set.mem_iUnion]
     exact ⟨fun ⟨y, hy, hd⟩ ↦ ⟨⟨y, hy⟩, hd⟩, fun ⟨⟨y, hy⟩, hd⟩ ↦ ⟨y, hy, hd⟩⟩
   rw [hcompl]; refine isOpen_iUnion fun ⟨y, hy⟩ ↦ isOpen_iff_mem_nhds.mpr fun q₀ hq₀ ↦ ?_
   let K : Set (∀ j, X j) := Set.pi Set.univ S
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp (isCompact_univ_pi hcomp)
   let U : Set (↥(S i) × ↥K) :=
-    {pq | u i (Function.update pq.2.1 i pq.1.1) < u i (Function.update pq.2.1 i y)}
+    {pq | u i (Function.update pq.2.val i pq.1.val) < u i (Function.update pq.2.val i y)}
   have hU_open : IsOpen U := isOpen_lt
-    (hcont.comp_continuous (continuous_update_fn i (continuous_subtype_val.comp continuous_snd)
-      (continuous_subtype_val.comp continuous_fst))
-      fun pq ↦ update_mem_pi pq.1.2 fun j _ ↦ pq.2.2 j trivial)
-    (hcont.comp_continuous (continuous_update_fn i (continuous_subtype_val.comp continuous_snd)
-      continuous_const) fun pq ↦ update_mem_pi hy fun j _ ↦ pq.2.2 j trivial)
+    (hcont.comp_continuous (continuous_update_fn i (continuous_subtypeVal.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_fst))
+      fun pq ↦ update_mem_pi pq.1.property fun j _ ↦ pq.2.property j trivial)
+    (hcont.comp_continuous (continuous_update_fn i (continuous_subtypeVal.comp continuous_snd)
+      continuous_const) fun pq ↦ update_mem_pi hy fun j _ ↦ pq.2.property j trivial)
   obtain ⟨V, _, hVo, _, hq₀V, hW_univ, hVW⟩ := generalized_tube_lemma isCompact_singleton
     isCompact_univ hU_open (show ({q₀} : Set ↥(S i)) ×ˢ (Set.univ : Set ↥K) ⊆ U by
-      rintro ⟨q, s⟩ ⟨hq, _⟩; obtain rfl : q = q₀ := hq; exact hq₀.lt_of_mem fun j _ ↦ s.2 j trivial)
+      rintro ⟨q, s⟩ ⟨hq, _⟩; obtain rfl : q = q₀ :=
+          hq; exact hq₀.lt_of_mem fun j _ ↦ s.property j trivial)
   refine Filter.mem_of_superset (hVo.mem_nhds (hq₀V (Set.mem_singleton q₀))) fun q hqV ↦
     ⟨fun j _ ↦ hne j, fun s hs ↦ ?_⟩
   simpa only [U, Set.mem_ofPred_eq, Function.update_idem] using
@@ -740,11 +748,11 @@ theorem IsCompact.isCompact_fastPureReduction_of_continuousOn
     (hcomp : ∀ j, IsCompact (G j)) (hne : ∀ j, (G j).Nonempty)
     (hcont : ContinuousOn (u i) (Set.pi Set.univ G)) : IsCompact (fastPureReduction u G i) := by
   have hGc : CompactSpace ↥(G i) := isCompact_iff_compactSpace.mp (hcomp i)
-  have himg : Subtype.val '' {q : ↥(G i) | q.1 ∈ fastPureReduction u G i} =
+  have himg : Subtype.val '' {q : ↥(G i) | q.val ∈ fastPureReduction u G i} =
       fastPureReduction u G i := Set.ext fun x ↦ ⟨fun ⟨⟨_, _⟩, hx, rfl⟩ ↦ hx,
     fun hx ↦ ⟨⟨x, fastPureReduction_subset u G i hx⟩, hx, rfl⟩⟩
   exact himg ▸ (isClosed_domRestrict_fastPureReduction_of_continuousOn hcomp hne
-    hcont).isCompact.image continuous_subtype_val
+    hcont).isCompact.image continuous_subtypeVal
 
 /-- One step of `fastPureReduction` preserves nonemptiness in compact continuous games. -/
 theorem IsCompact.nonempty_fastPureReduction_of_continuousOn
@@ -765,14 +773,15 @@ private lemma fastPureReductionSeq_invariants_of_continuousOn
     [∀ j, TopologicalSpace (X j)] {G : ∀ i, Set (X i)} {u : ι → (∀ j, X j) → ℝ}
     (hcomp : ∀ j, IsCompact (G j)) (hne : ∀ j, (G j).Nonempty)
     (hcont : ∀ i, ContinuousOn (u i) (Set.pi Set.univ G)) :
-    ∀ t i, IsClosed {p : ↥(G i) | p.1 ∈ fastPureReductionSeq u G t i} ∧
+    ∀ t i, IsClosed {p : ↥(G i) | p.val ∈ fastPureReductionSeq u G t i} ∧
       IsCompact (fastPureReductionSeq u G t i) ∧
       (fastPureReductionSeq u G t i).Nonempty := fun t ↦ by
   induction t with
   | zero =>
     intro i; simp only [fastPureReductionSeq_zero]
-    have hcl0 : IsClosed {p : ↥(G i) | p.1 ∈ G i} := by
-      rw [show {p : ↥(G i) | p.1 ∈ G i} = Set.univ from Set.eq_univ_iff_forall.mpr fun p ↦ p.2]
+    have hcl0 : IsClosed {p : ↥(G i) | p.val ∈ G i} := by
+      rw [show {p : ↥(G i) | p.val ∈ G i} =
+          Set.univ from Set.eq_univ_iff_forall.mpr fun p ↦ p.property]
       exact isClosed_univ
     exact ⟨hcl0, hcomp i, hne i⟩
   | succ t ih =>
@@ -784,15 +793,16 @@ private lemma fastPureReductionSeq_invariants_of_continuousOn
     have hcl_sub := isClosed_domRestrict_fastPureReduction_of_continuousOn hcomp_t hne_t hcont_t
     rw [← isOpen_compl_iff, isOpen_induced_iff] at hcl_sub
     obtain ⟨U, hUo, hUeq⟩ := hcl_sub
-    have hEq : {p : ↥(G i) | p.1 ∈ fastPureReductionSeq u G (t + 1) i} =
-        {p : ↥(G i) | p.1 ∈ fastPureReductionSeq u G t i} ∩ (Subtype.val ⁻¹' U)ᶜ := Set.ext fun p ↦
+    have hEq : {p : ↥(G i) | p.val ∈ fastPureReductionSeq u G (t + 1) i} =
+        {p : ↥(G i) | p.val ∈ fastPureReductionSeq u G t i} ∩ (Subtype.val ⁻¹' U)ᶜ :=
+            Set.ext fun p ↦
       ⟨fun hp ↦ ⟨fastPureReduction_subset u _ i hp, fun hpU ↦ by
-        have hm : (⟨p.1, fastPureReduction_subset u _ i hp⟩ :
+        have hm : (⟨p.val, fastPureReduction_subset u _ i hp⟩ :
             ↥(fastPureReductionSeq u G t i)) ∈ Subtype.val ⁻¹' U := hpU
         rw [hUeq] at hm; exact hm hp⟩,
-      fun ⟨hpt, hpU⟩ ↦ by_contra fun hnp ↦ hpU (hUeq ▸ hnp : (⟨p.1, hpt⟩ :
+      fun ⟨hpt, hpU⟩ ↦ by_contra fun hnp ↦ hpU (hUeq ▸ hnp : (⟨p.val, hpt⟩ :
         ↥(fastPureReductionSeq u G t i)) ∈ Subtype.val ⁻¹' U)⟩
-    exact ⟨hEq ▸ (ih i).1.inter (hUo.preimage continuous_subtype_val).isClosed_compl,
+    exact ⟨hEq ▸ (ih i).1.inter (hUo.preimage continuous_subtypeVal).isClosed_compl,
       IsCompact.isCompact_fastPureReduction_of_continuousOn hcomp_t hne_t hcont_t,
       IsCompact.nonempty_fastPureReduction_of_continuousOn hcomp_t hne_t hcont_t⟩
 
@@ -816,14 +826,14 @@ theorem isCompact_iInter_fastPureReductionSeq_of_continuousOn [∀ j, Topologica
     (hne : ∀ j, (G j).Nonempty) (hcont : ∀ i, ContinuousOn (u i) (Set.pi Set.univ G))
     (i : ι) : IsCompact (⋂ t, fastPureReductionSeq u G t i) := by
   have hGc : CompactSpace ↥(G i) := isCompact_iff_compactSpace.mp (hcomp i)
-  have himg : Subtype.val '' (⋂ t, {p : ↥(G i) | p.1 ∈ fastPureReductionSeq u G t i}) =
+  have himg : Subtype.val '' (⋂ t, {p : ↥(G i) | p.val ∈ fastPureReductionSeq u G t i}) =
       ⋂ t, fastPureReductionSeq u G t i := Set.ext fun x ↦
     ⟨fun ⟨⟨_, _⟩, hx, rfl⟩ ↦ by simpa only [Set.mem_iInter, Set.mem_ofPred_eq] using hx,
       fun hx ↦ ⟨⟨x, fastPureReductionSeq_subset u G 0 i (Set.mem_iInter.mp hx 0)⟩,
         Set.mem_iInter.mpr fun t ↦ Set.mem_iInter.mp hx t, rfl⟩⟩
   exact himg ▸ (isClosed_iInter fun t ↦
     (fastPureReductionSeq_invariants_of_continuousOn hcomp hne hcont t i).1).isCompact.image
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- The limit `⋂ t, fastPureReductionSeq u G t i` is nonempty for a compact continuous game. -/
 theorem nonempty_iInter_fastPureReductionSeq_of_continuousOn [∀ j, TopologicalSpace (X j)]
@@ -833,11 +843,11 @@ theorem nonempty_iInter_fastPureReductionSeq_of_continuousOn [∀ j, Topological
   have hGc : CompactSpace ↥(G i) := isCompact_iff_compactSpace.mp (hcomp i)
   have hinv := fastPureReductionSeq_invariants_of_continuousOn hcomp hne hcont
   obtain ⟨p, hp⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    (fun t ↦ {p : ↥(G i) | p.1 ∈ fastPureReductionSeq u G t i})
+    (fun t ↦ {p : ↥(G i) | p.val ∈ fastPureReductionSeq u G t i})
     (fun t _ hp ↦ fastPureReduction_subset u (fastPureReductionSeq u G t) i hp)
     (fun t ↦ let ⟨x, hx⟩ := (hinv t i).2.2; ⟨⟨x, fastPureReductionSeq_subset u G t i hx⟩, hx⟩)
     (hinv 0 i).1.isCompact fun t ↦ (hinv t i).1
-  exact ⟨p.1, Set.mem_iInter.mpr fun t ↦ Set.mem_iInter.mp hp t⟩
+  exact ⟨p.val, Set.mem_iInter.mpr fun t ↦ Set.mem_iInter.mp hp t⟩
 
 /-- The limit of `fastPureReductionSeq u G` is a maximal iterated pure reduction for a compact
 jointly continuous game. -/
@@ -853,21 +863,22 @@ theorem isMaximalPureReduction_iInter_fastPureReductionSeq_of_continuousOn
   let K : Set (∀ j, X j) := Set.pi Set.univ G
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp (isCompact_univ_pi hcomp)
   have hinv := fastPureReductionSeq_invariants_of_continuousOn hcomp hne hcont
-  let C : ℕ → Set ↥K := fun t ↦ ⋂ j : ι, (fun q : ↥K ↦ (⟨q.1 j, q.2 j trivial⟩ : ↥(G j))) ⁻¹'
-    {p : ↥(G j) | p.1 ∈ fastPureReductionSeq u G t j}
-  let W : Set ↥K := {q : ↥K | u i (Function.update q.1 i x) < u i (Function.update q.1 i y)}
+  let C : ℕ → Set ↥K :=
+      fun t ↦ ⋂ j : ι, (fun q : ↥K ↦ (⟨q.val j, q.property j trivial⟩ : ↥(G j))) ⁻¹'
+    {p : ↥(G j) | p.val ∈ fastPureReductionSeq u G t j}
+  let W : Set ↥K := {q : ↥K | u i (Function.update q.val i x) < u i (Function.update q.val i y)}
   have hW_open : IsOpen W := isOpen_lt
-    ((hcont i).comp_continuous (continuous_update_fn i continuous_subtype_val continuous_const)
-      fun q ↦ update_mem_pi (hiter.subset i hxH) fun j _ ↦ q.2 j trivial)
-    ((hcont i).comp_continuous (continuous_update_fn i continuous_subtype_val continuous_const)
-      fun q ↦ update_mem_pi (hiter.subset i hyH) fun j _ ↦ q.2 j trivial)
+    ((hcont i).comp_continuous (continuous_update_fn i continuous_subtypeVal continuous_const)
+      fun q ↦ update_mem_pi (hiter.subset i hxH) fun j _ ↦ q.property j trivial)
+    ((hcont i).comp_continuous (continuous_update_fn i continuous_subtypeVal continuous_const)
+      fun q ↦ update_mem_pi (hiter.subset i hyH) fun j _ ↦ q.property j trivial)
   let F : ℕ → Set ↥K := fun t ↦ C t ∩ Wᶜ
   have hF_empty : (⋂ t, F t) = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun q hq ↦
     (Set.mem_iInter.mp hq 0).2 (hdom.lt_of_mem fun j _ ↦
       Set.mem_iInter.mpr fun t ↦ Set.mem_iInter.mp (Set.mem_iInter.mp hq t).1 j)
   obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subfamily_closed F
     (fun t ↦ (isClosed_iInter fun j ↦ (hinv t j).1.preimage (Continuous.subtype_mk
-      ((continuous_apply j).comp continuous_subtype_val) _)).inter hW_open.isClosed_compl)
+      ((continuous_apply j).comp continuous_subtypeVal) _)).inter hW_open.isClosed_compl)
     (Set.disjoint_left.mpr fun q _ hq ↦ by rw [hF_empty] at hq; exact hq)
   let t₀ : ℕ := T.sup id
   have hF_anti : Antitone F := antitone_nat_of_succ_le fun t q hq ↦

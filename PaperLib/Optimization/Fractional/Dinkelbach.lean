@@ -4,7 +4,9 @@ public import PaperLib.Optimization.Fractional.DinkelbachFractional
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Order.Basic
-public import Mathlib.Analysis.SpecificLimits.Basic
+
+import Mathlib.Analysis.SpecificLimits.Basic
+import PaperLib.Optimization.NonlinearProgramming.Dinkelbach
 
 /-!
 # Dinkelbach Value-Function Analysis and Geometric Convergence
@@ -13,7 +15,9 @@ Extension of `PaperLib.Optimization.Dinkelbach`
 (`PaperLib.Optimization.Fractional.DinkelbachFractional`) with supremum attainment, parametric
 optimality-root characterizations, quantitative value-function convexity, Lipschitz continuity, and
 strict-antitonicity theory, concave-convex subproblem preservation, and geometric convergence of the
-exact Dinkelbach ratio iteration (`λ_{n+1} = f(x_n) / g(x_n)`).
+exact Dinkelbach ratio iteration (`λ_{n+1} = f(x_n) / g(x_n)`). Underlying parametric objective
+and value-function lemmas delegate to `Optimization.dinkelbachObj` and
+`Optimization.dinkelbachVal` from `PaperLib.Optimization.NonlinearProgramming.Dinkelbach`.
 
 ## Main declarations
 
@@ -51,6 +55,12 @@ exact Dinkelbach ratio iteration (`λ_{n+1} = f(x_n) / g(x_n)`).
   `PaperLib.Optimization.Dinkelbach.dinkelbachIter_sub_le_contraction`,
   `PaperLib.Optimization.Dinkelbach.dinkelbachIter_sub_le_pow`,
   `PaperLib.Optimization.Dinkelbach.dinkelbachIter_tendsto`.
+
+## References
+
+* Zhaohui Yang, Mingzhe Chen, Walid Saad, Wei Xu, Mohammad Shikh-Bahaei, et al.,
+  *Energy-Efficient Wireless Communications with Distributed Reconfigurable Intelligent
+  Surfaces*, arXiv:2005.00269 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,42 +71,88 @@ namespace PaperLib.Optimization.Dinkelbach
 
 section SupremumBounds
 
+private lemma dinkelbachValue_eq_neg_dinkelbachVal {α : Type*} (f g : α → ℝ) (S : Set α)
+    (lam : ℝ) :
+    dinkelbachValue f g S lam = -_root_.Optimization.dinkelbachVal (-f) g S (-lam) := by
+  rw [dinkelbachValue_def, _root_.Optimization.dinkelbachVal_def, ← Real.sSup_neg]
+  congr 1; ext y
+  simp only [Set.mem_neg, Set.mem_image, _root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, by ring⟩
+  · rintro ⟨x, hx, h⟩; exact ⟨x, hx, by linarith⟩
+
+private lemma bddAbove_fun_of_dinkelbachGap {α : Type*} {f g : α → ℝ} {S : Set α} {lam : ℝ}
+    (hbdd : BddAbove (dinkelbachGap f g lam '' S)) :
+    BddAbove ((fun x ↦ f x - lam * g x) '' S) := by
+  rwa [← funext (dinkelbachGap_apply f g lam)]
+
+private lemma bddBelow_neg_dinkelbachObj {α : Type*} {f g : α → ℝ} {S : Set α} {lam : ℝ}
+    (hbdd : BddAbove (dinkelbachGap f g lam '' S)) :
+    BddBelow (_root_.Optimization.dinkelbachObj (-f) g (-lam) '' S) := by
+  obtain ⟨M, hM⟩ := hbdd
+  refine ⟨-M, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  have hxM := hM ⟨x, hx, rfl⟩
+  rw [dinkelbachGap_apply] at hxM
+  rw [_root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  linarith
+
 /-- Every feasible point `x ∈ S` yields a lower bound on
 `PaperLib.Optimization.Dinkelbach.dinkelbachValue` whenever `(fun x ↦ f x - lam * g x) '' S` is
 bounded above. -/
 theorem le_dinkelbachValue {α : Type*} {f g : α → ℝ} {S : Set α} {lam : ℝ}
     (hbdd : BddAbove (dinkelbachGap f g lam '' S)) {x : α} (hx : x ∈ S) :
-    dinkelbachGap f g lam x ≤ dinkelbachValue f g S lam :=
-  le_csSup hbdd ⟨x, hx, rfl⟩
+    dinkelbachGap f g lam x ≤ dinkelbachValue f g S lam := by
+  have hle := _root_.Optimization.dinkelbachVal_le_of_mem (bddBelow_neg_dinkelbachObj hbdd) hx
+  rw [_root_.Optimization.dinkelbachObj_apply, Pi.neg_apply] at hle
+  rw [dinkelbachValue_eq_neg_dinkelbachVal, dinkelbachGap_apply]
+  linarith
 
 /-- Any uniform upper bound `c` on `dinkelbachGap f g lam` over a nonempty set `S` bounds
 `PaperLib.Optimization.Dinkelbach.dinkelbachValue f g S lam` above by `c`. -/
 theorem dinkelbachValue_le {α : Type*} {f g : α → ℝ} {S : Set α} {lam c : ℝ}
     (hne : S.Nonempty) (h : ∀ x ∈ S, dinkelbachGap f g lam x ≤ c) :
     dinkelbachValue f g S lam ≤ c := by
-  rw [dinkelbachValue_def]
-  refine csSup_le (hne.image _) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  exact h x hx
+  have hbdd_neg : BddBelow (_root_.Optimization.dinkelbachObj (-f) g (-lam) '' S) := by
+    refine ⟨-c, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    have hxc := h x hx
+    rw [dinkelbachGap_apply] at hxc
+    rw [_root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+    linarith
+  rw [dinkelbachValue_eq_neg_dinkelbachVal, neg_le,
+    _root_.Optimization.le_dinkelbachVal_iff hne hbdd_neg]
+  intro x hx
+  have hxc := h x hx
+  rw [dinkelbachGap_apply] at hxc
+  rw [_root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  linarith
 
 /-- When `xStar ∈ S` maximizes `dinkelbachGap f g lam` on `S`,
 `PaperLib.Optimization.Dinkelbach.dinkelbachValue` equals `dinkelbachGap f g lam xStar`. -/
 theorem dinkelbachValue_eq_of_isMaxOn {α : Type*} {f g : α → ℝ} {S : Set α} {lam : ℝ}
     {xStar : α} (hx : xStar ∈ S) (hmax : IsMaxOn (dinkelbachGap f g lam) S xStar) :
     dinkelbachValue f g S lam = dinkelbachGap f g lam xStar := by
-  have hbdd : BddAbove (dinkelbachGap f g lam '' S) := by
-    refine ⟨dinkelbachGap f g lam xStar, ?_⟩
-    rintro _ ⟨x, hxs, rfl⟩
-    exact hmax hxs
-  exact le_antisymm (dinkelbachValue_le ⟨xStar, hx⟩ fun x hxs ↦ hmax hxs)
-    (le_dinkelbachValue hbdd hx)
+  have hmin : IsMinOn (_root_.Optimization.dinkelbachObj (-f) g (-lam)) S xStar :=
+    isMinOn_iff.mpr fun x hxs ↦ by
+      have hle : dinkelbachGap f g lam x ≤ dinkelbachGap f g lam xStar := hmax hxs
+      rw [dinkelbachGap_apply, dinkelbachGap_apply] at hle
+      rw [_root_.Optimization.dinkelbachObj_apply, _root_.Optimization.dinkelbachObj_apply,
+        Pi.neg_apply, Pi.neg_apply]
+      have he1 : -f xStar - -lam * g xStar = -(f xStar - lam * g xStar) := by ring
+      have he2 : -f x - -lam * g x = -(f x - lam * g x) := by ring
+      linarith
+  rw [dinkelbachValue_eq_neg_dinkelbachVal, _root_.Optimization.IsMinOn.dinkelbachVal_eq hx hmin,
+    dinkelbachGap_apply, _root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  ring
 
 /-- Exact factorization `dinkelbachGap f g lam x = (fractionalRatio f g x - lam) * g x` whenever
 `g x ≠ 0`. -/
 theorem dinkelbachGap_eq_sub_mul {α : Type*} (f g : α → ℝ) (lam : ℝ) {x : α}
     (hg : g x ≠ 0) :
     dinkelbachGap f g lam x = (fractionalRatio f g x - lam) * g x := by
-  rw [dinkelbachGap_apply, fractionalRatio_apply, sub_mul, div_mul_cancel₀ _ hg]
+  rw [dinkelbachGap_apply, ← _root_.Optimization.dinkelbachObj_apply f g lam x,
+    _root_.Optimization.dinkelbachObj_eq_mul_div_sub f lam hg, mul_comm, fractionalRatio_apply]
 
 end SupremumBounds
 
@@ -139,7 +195,7 @@ theorem dinkelbachValue_pos_iff {α : Type*} {f g : α → ℝ} {S : Set α}
     (hne : S.Nonempty) (hg : ∀ x ∈ S, 0 < g x) {lam : ℝ}
     (hbdd : BddAbove (dinkelbachGap f g lam '' S)) :
     0 < dinkelbachValue f g S lam ↔ ∃ x ∈ S, lam < fractionalRatio f g x := by
-  rw [← not_le, dinkelbachValue_nonpos_iff_ratio_le hne hbdd hg]
+  rw [← not_le, dinkelbachValue_nonpos_iff_ratio_le hne (bddAbove_fun_of_dinkelbachGap hbdd) hg]
   push Not
   rfl
 
@@ -169,7 +225,8 @@ theorem dinkelbachValue_antitoneOn {α : Type*} {f g : α → ℝ} {S : Set α} 
     (hne : S.Nonempty) (hg : ∀ x ∈ S, 0 ≤ g x)
     (hbdd : ∀ lam ∈ I, BddAbove (dinkelbachGap f g lam '' S)) :
     AntitoneOn (dinkelbachValue f g S) I :=
-  fun lam₁ h₁ _ _ hle ↦ dinkelbachValue_antitone hne hg (hbdd lam₁ h₁) hle
+  fun lam₁ h₁ _ _ hle ↦
+    dinkelbachValue_antitone hne hg (bddAbove_fun_of_dinkelbachGap (hbdd lam₁ h₁)) hle
 
 /-- `PaperLib.Optimization.Dinkelbach.dinkelbachValue f g S` is globally `Antitone` when
 `S.Nonempty`, `∀ x ∈ S, 0 ≤ g x`, and `dinkelbachGap f g lam '' S` is bounded above for every
@@ -178,7 +235,7 @@ theorem dinkelbachValue_antitone_univ {α : Type*} {f g : α → ℝ} {S : Set �
     (hne : S.Nonempty) (hg : ∀ x ∈ S, 0 ≤ g x)
     (hbdd : ∀ lam, BddAbove (dinkelbachGap f g lam '' S)) :
     Antitone (dinkelbachValue f g S) :=
-  fun _ _ hle ↦ dinkelbachValue_antitone hne hg (hbdd _) hle
+  fun _ _ hle ↦ dinkelbachValue_antitone hne hg (bddAbove_fun_of_dinkelbachGap (hbdd _)) hle
 
 /-- **Quantitative linear decrease**: if `m ≤ g x` for all `x ∈ S` and `lam₁ ≤ lam₂`, then
 `dinkelbachValue f g S lam₂ ≤ dinkelbachValue f g S lam₁ - (lam₂ - lam₁) * m`. -/
@@ -186,11 +243,18 @@ theorem dinkelbachValue_le_sub_mul {α : Type*} {f g : α → ℝ} {S : Set α}
     (hne : S.Nonempty) {m : ℝ} (hm : ∀ x ∈ S, m ≤ g x) {lam₁ lam₂ : ℝ} (hle : lam₁ ≤ lam₂)
     (hbdd : BddAbove (dinkelbachGap f g lam₁ '' S)) :
     dinkelbachValue f g S lam₂ ≤ dinkelbachValue f g S lam₁ - (lam₂ - lam₁) * m := by
-  refine dinkelbachValue_le hne fun x hx ↦ ?_
-  have h1 : dinkelbachGap f g lam₁ x ≤ dinkelbachValue f g S lam₁ := le_dinkelbachValue hbdd hx
-  have h2 : (lam₂ - lam₁) * m ≤ (lam₂ - lam₁) * g x :=
-    mul_le_mul_of_nonneg_left (hm x hx) (sub_nonneg.mpr hle)
-  simp only [dinkelbachGap_apply] at h1 ⊢
+  have hbdd₁ := bddBelow_neg_dinkelbachObj hbdd
+  obtain ⟨M₁, hM₁⟩ := hbdd
+  have hbdd₂ : BddAbove (dinkelbachGap f g lam₂ '' S) := by
+    refine ⟨M₁ - (lam₂ - lam₁) * m, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    have hxM := hM₁ ⟨x, hx, rfl⟩
+    have hm_le := mul_le_mul_of_nonneg_left (hm x hx) (sub_nonneg.mpr hle)
+    rw [dinkelbachGap_apply] at hxM ⊢
+    linarith
+  have hsub := _root_.Optimization.mul_le_dinkelbachVal_sub_of_bddBelow hne hm
+    (bddBelow_neg_dinkelbachObj hbdd₂) hbdd₁ (neg_le_neg hle)
+  rw [dinkelbachValue_eq_neg_dinkelbachVal, dinkelbachValue_eq_neg_dinkelbachVal]
   linarith
 
 /-- If `g` is uniformly bounded below by `m > 0` on `S.Nonempty`, then `dinkelbachValue f g S` is
@@ -234,8 +298,9 @@ continuous on a compact set `S`. -/
 theorem bddAbove_image_dinkelbachGap_of_isCompact {α : Type*} [TopologicalSpace α]
     {f g : α → ℝ} {S : Set α} (hS : IsCompact S) (hf : ContinuousOn f S)
     (hg : ContinuousOn g S) (lam : ℝ) :
-    BddAbove (dinkelbachGap f g lam '' S) :=
-  hS.bddAbove_image (hf.sub (continuousOn_const.mul hg))
+    BddAbove (dinkelbachGap f g lam '' S) := by
+  rw [funext (dinkelbachGap_apply f g lam)]
+  exact hS.bddAbove_image (hf.sub (continuousOn_const.mul hg))
 
 /-- **Convexity of Dinkelbach's value function**: as the pointwise supremum of affine functions
 `lam ↦ f x - lam * g x`, `PaperLib.Optimization.Dinkelbach.dinkelbachValue f g S` is convex on
@@ -244,22 +309,13 @@ theorem bddAbove_image_dinkelbachGap_of_isCompact {α : Type*} [TopologicalSpace
 theorem convexOn_dinkelbachValue {α : Type*} {f g : α → ℝ} {S : Set α}
     (hne : S.Nonempty) (hbdd : ∀ lam, BddAbove (dinkelbachGap f g lam '' S)) :
     ConvexOn ℝ Set.univ (dinkelbachValue f g S) := by
+  have hconc := _root_.Optimization.concaveOn_dinkelbachVal_of_bddBelow (f := -f) (g := g) hne
+    fun r ↦ by simpa only [neg_neg] using bddBelow_neg_dinkelbachObj (hbdd (-r))
   refine ⟨convex_univ, fun lam₁ _ lam₂ _ a b ha hb hab ↦ ?_⟩
-  refine dinkelbachValue_le hne fun x hx ↦ ?_
-  have h1 : dinkelbachGap f g lam₁ x ≤ dinkelbachValue f g S lam₁ :=
-    le_dinkelbachValue (hbdd lam₁) hx
-  have h2 : dinkelbachGap f g lam₂ x ≤ dinkelbachValue f g S lam₂ :=
-    le_dinkelbachValue (hbdd lam₂) hx
-  have hmul1 : a * dinkelbachGap f g lam₁ x ≤ a * dinkelbachValue f g S lam₁ :=
-    mul_le_mul_of_nonneg_left h1 ha
-  have hmul2 : b * dinkelbachGap f g lam₂ x ≤ b * dinkelbachValue f g S lam₂ :=
-    mul_le_mul_of_nonneg_left h2 hb
-  simp only [dinkelbachGap_apply, smul_eq_mul] at hmul1 hmul2 ⊢
-  calc
-    f x - (a * lam₁ + b * lam₂) * g x
-      = (a + b) * f x - (a * lam₁ + b * lam₂) * g x := by rw [hab, one_mul]
-    _ = a * (f x - lam₁ * g x) + b * (f x - lam₂ * g x) := by ring
-    _ ≤ a * dinkelbachValue f g S lam₁ + b * dinkelbachValue f g S lam₂ := add_le_add hmul1 hmul2
+  have hc := hconc.2 (Set.mem_univ (-lam₁)) (Set.mem_univ (-lam₂)) ha hb hab
+  simp only [smul_eq_mul, dinkelbachValue_eq_neg_dinkelbachVal] at hc ⊢
+  rw [show a * (-lam₁) + b * (-lam₂) = -(a * lam₁ + b * lam₂) by ring] at hc
+  linarith
 
 /-- **Global Lipschitz continuity of `dinkelbachValue`**: if `S.Nonempty`, `|g x| ≤ M` on `S`, and
 `dinkelbachGap f g lam '' S` is bounded above for every `lam`, then
@@ -268,25 +324,15 @@ theorem abs_dinkelbachValue_sub_le {α : Type*} {f g : α → ℝ} {S : Set α}
     (hne : S.Nonempty) {M : ℝ} (hg : ∀ x ∈ S, |g x| ≤ M)
     (hbdd : ∀ lam, BddAbove (dinkelbachGap f g lam '' S)) (lam₁ lam₂ : ℝ) :
     |dinkelbachValue f g S lam₁ - dinkelbachValue f g S lam₂| ≤ M * |lam₁ - lam₂| := by
-  have h_one_sided : ∀ u v : ℝ, dinkelbachValue f g S u - dinkelbachValue f g S v ≤
-      M * |u - v| := by
-    intro u v
-    have hle : dinkelbachValue f g S u ≤ dinkelbachValue f g S v + M * |u - v| := by
-      refine dinkelbachValue_le hne fun x hx ↦ ?_
-      have hv : dinkelbachGap f g v x ≤ dinkelbachValue f g S v := le_dinkelbachValue (hbdd v) hx
-      have hdiff : (v - u) * g x ≤ M * |u - v| := by
-        calc
-          (v - u) * g x ≤ |(v - u) * g x| := le_abs_self _
-          _ = |u - v| * |g x| := by rw [abs_mul, abs_sub_comm]
-          _ ≤ |u - v| * M := mul_le_mul_of_nonneg_left (hg x hx) (abs_nonneg _)
-          _ = M * |u - v| := mul_comm _ _
-      simp only [dinkelbachGap_apply] at hv ⊢
-      linarith
-    linarith
-  rw [abs_sub_le_iff]
-  refine ⟨h_one_sided lam₁ lam₂, ?_⟩
-  rw [abs_sub_comm]
-  exact h_one_sided lam₂ lam₁
+  have hM0 : 0 ≤ M := by
+    obtain ⟨x₀, hx₀⟩ := hne
+    exact (abs_nonneg _).trans (hg x₀ hx₀)
+  have hlip := _root_.Optimization.lipschitzWith_abs_dinkelbachVal_of_bddBelow (f := -f) (g := g)
+    hne hg fun r ↦ by simpa only [neg_neg] using bddBelow_neg_dinkelbachObj (hbdd (-r))
+  have hd := hlip.dist_le_mul (-lam₁) (-lam₂)
+  rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal M hM0] at hd
+  rw [dinkelbachValue_eq_neg_dinkelbachVal, dinkelbachValue_eq_neg_dinkelbachVal]
+  simpa only [neg_sub_neg, abs_sub_comm] using hd
 
 /-- **Uniqueness of Dinkelbach root**: if `0 < g x` on `S` and both `(x₁, lam₁)` and `(x₂, lam₂)`
 achieve zero auxiliary maximum on `S`, then `lam₁ = lam₂`. -/
@@ -412,10 +458,26 @@ theorem dinkelbachIter_sub_mul_le {α : Type*} {f g : α → ℝ} {S : Set α}
     {xStar : α} (hxStar : xStar ∈ S) (n : ℕ) :
     (fractionalRatio f g xStar - lam (n + 1)) * g (x n) ≤
       (fractionalRatio f g xStar - lam n) * (g (x n) - g xStar) := by
-  have hstep : dinkelbachGap f g (lam n) xStar ≤ dinkelbachGap f g (lam n) (x n) := hmax n hxStar
-  rw [dinkelbachGap_eq_sub_mul f g (lam n) (hg xStar hxStar).ne',
-    dinkelbachGap_eq_sub_mul f g (lam n) (hg (x n) (hx n)).ne', ← hlam n] at hstep
-  linarith
+  have hmin : IsMinOn (_root_.Optimization.dinkelbachObj (-f) g (-lam n)) S (x n) :=
+    isMinOn_iff.mpr fun y hy ↦ by
+      have hle : dinkelbachGap f g (lam n) y ≤ dinkelbachGap f g (lam n) (x n) := hmax n hy
+      rw [dinkelbachGap_apply, dinkelbachGap_apply] at hle
+      rw [_root_.Optimization.dinkelbachObj_apply, _root_.Optimization.dinkelbachObj_apply,
+        Pi.neg_apply, Pi.neg_apply]
+      have he1 : -f (x n) - -lam n * g (x n) = -(f (x n) - lam n * g (x n)) := by ring
+      have he2 : -f y - -lam n * g y = -(f y - lam n * g y) := by ring
+      linarith
+  have hstep := _root_.Optimization.dinkelbachStep_sub_mul_le hxStar
+    (hg (x n) (hx n)).ne' (hg xStar hxStar).ne' hmin
+  rw [hlam n]
+  simp only [fractionalRatio_apply, Pi.neg_apply] at hstep ⊢
+  have h1 : (-f xStar / g xStar) = -(f xStar / g xStar) := by ring
+  have h2 : (-f (x n) / g (x n)) = -(f (x n) / g (x n)) := by ring
+  rw [h1, h2] at hstep
+  linarith [show (f xStar / g xStar - f (x n) / g (x n)) * g (x n) =
+    (-(f (x n) / g (x n)) - -(f xStar / g xStar)) * g (x n) by ring,
+    show (f xStar / g xStar - lam n) * (g (x n) - g xStar) =
+    (-lam n - -(f xStar / g xStar)) * (g (x n) - g xStar) by ring]
 
 /-- **One-step relative error contraction**: for `lamStar = fractionalRatio f g xStar` and every
 `n : ℕ`, `0 ≤ lamStar - lam (n + 1) ≤ (1 - g xStar / g (x n)) * (lamStar - lam n)`. -/

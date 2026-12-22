@@ -60,6 +60,11 @@ that the converse of
 - `PaperLib.TopologicalSpace.not_isMaximalConnected_fin3_chain`: sharpness counterexample on
   `Fin 3` showing that `IsOpen Y`, `IsConnected Y`, and `IsConnected Yᶜ` do not suffice for
   maximal connectedness.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ theorem simpleExtension_connectedSpace_of_dense {X : Type*} [t : TopologicalSpac
   have hdisj' : (U₁ ∪ V₁) ∩ (U₂ ∪ V₂) = ∅ := by
     by_contra hne
     obtain ⟨x, ⟨hx1, hx2⟩, hxD⟩ := hD.inter_open_nonempty _
-      ((hU₁.union hV₁).inter (hU₂.union hV₂)) (Set.nonempty_iff_ne_empty.mpr hne)
+      ((hU₁.union hV₁).inter (hU₂.union hV₂)) (Set.ne_empty_iff_nonempty.mp hne)
     exact hnot ⟨x, Set.mem_univ x,
       Or.elim hx1 Or.inl (fun hv1 ↦ Or.inr ⟨hv1, hxD⟩),
       Or.elim hx2 Or.inl (fun hv2 ↦ Or.inr ⟨hv2, hxD⟩)⟩
@@ -381,7 +386,7 @@ theorem IsMaximalConnected.subtype_of_isClosed {X : Type*} [t : TopologicalSpace
     simp only [Set.mem_preimage, Set.mem_union, Set.mem_compl_iff, W]
     constructor
     · rintro (hy | ⟨z, hzB, hzy⟩)
-      · exact False.elim (hy y.2)
+      · exact False.elim (hy y.property)
       · exact (Subtype.ext hzy) ▸ hzB
     · exact fun hyB ↦ Or.inr ⟨y, hyB, rfl⟩
   have hnotW : ¬ IsOpen[t] W := by
@@ -456,12 +461,12 @@ theorem IsMaximalConnected.subtype {X : Type*} [TopologicalSpace X]
       exact hYc.isPreconnected
   have hmc_Y' : IsMaximalConnected Y' := hmc_cl.subtype_of_isOpen hY'_open hY'_conn
   let e : Y' ≃ₜ Y :=
-    { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, subset_closure y.2⟩, y.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, subset_closure y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   exact (Homeomorph.isMaximalConnected_iff e).mp hmc_Y'
 
 end MaximalConnectedTheory
@@ -522,9 +527,9 @@ theorem isMaximalConnected_particularPoint {X : Type*} [Nonempty X] (x₀ : X) :
       (@PreconnectedSpace.mk X (particularPoint X x₀) ?_) inferInstance
     rintro U V hU hV - ⟨u, -, huU⟩ ⟨v, -, hvV⟩
     have hxU : x₀ ∈ U := (isOpen_particularPoint_iff.mp hU).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨u, huU⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨u, huU⟩)
     have hxV : x₀ ∈ V := (isOpen_particularPoint_iff.mp hV).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨v, hvV⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨v, hvV⟩)
     exact ⟨x₀, Set.mem_univ x₀, hxU, hxV⟩
   refine ⟨hc, fun t' hlt hc' ↦ ?_⟩
   obtain ⟨W, hWt', hWnot⟩ := exists_isOpen_not_isOpen_of_lt hlt
@@ -533,7 +538,7 @@ theorem isMaximalConnected_particularPoint {X : Type*} [Nonempty X] (x₀ : X) :
   have hWc_open : IsOpen[t'] Wᶜ :=
     hlt.le Wᶜ (isOpen_particularPoint_iff.mpr (Or.inr hx₀W))
   exact false_of_disjoint_open_cover hc' hWt' hWc_open
-    (fun x _ ↦ em (x ∈ W)) (Set.nonempty_iff_ne_empty.mpr hWne) ⟨x₀, hx₀W⟩
+    (fun x _ ↦ em (x ∈ W)) (Set.ne_empty_iff_nonempty.mp hWne) ⟨x₀, hx₀W⟩
     (Set.inter_compl_self W)
 
 /-- The excluded point topology on `X` at `x₀`: a subset is open if and only if it does not

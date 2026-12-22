@@ -1,41 +1,43 @@
 module
 
 public import PaperLib.Computability.Complexity.ConstraintSatisfaction
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Sum
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Finite
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
-import CslibFrontier.Computability.Complexity.Reduction.Guard
+public import PaperLib.Computability.Complexity.KarpReduction.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.FinCases
+import PaperLib.Computability.Complexity.BinaryArith.Basic
+import PaperLib.Computability.Complexity.BinaryArith.PolyTime
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Polynomial-Time Reductions and Disjoint Theory Combinations for CSPs
 
 This module establishes polynomial-time tractability and reduction theorems for infinite-domain
 constraint satisfaction problems (`PaperLib.CSP.StructureCSP` and `PaperLib.CSP.TheoryCSP`) in
-`Cslib.Complexity.P`:
+`Computability.InP`:
 
 1. **Primitive-positive reductions** (`polyTimeReducible_of_ppDef`): if every relation symbol of a
    finite relational signature `L₁` is primitively positively definable in `(L₂, M)`, then
-   `StructureCSP L₁ M` reduces in polynomial time to `StructureCSP L₂ M`.
+   `StructureCSP L₁ M` reduces in polynomial time (`PolyTimeManyOneReducible`) to
+   `StructureCSP L₂ M`.
 2. **Constant endomorphisms** (`structureCSP_mem_P_of_hasConstantEndomorphism`): any
    finite-signature structure admitting a constant endomorphism has `StructureCSP` in
-   `Cslib.Complexity.P`.
+   `Computability.InP`.
 3. **Disjoint theory combinations** (`theoryCSP_union_mem_P`): a strengthened Nelson–Oppen
    combination algorithm showing that if two cardinality-compatible theories over finite, disjoint
-   relational signatures have CSPs in `Cslib.Complexity.P`, disequality independence, and
+   relational signatures have CSPs in `Computability.InP`, disequality independence, and
    existential positive definitions of `≠`, then the CSP of their disjoint union lies in
-   `Cslib.Complexity.P`.
+   `Computability.InP`.
 
 ## Main results
 
 * `PaperLib.CSP.polyTimeReducible_of_ppDef`: primitive-positive definitions yield native
   polynomial-time reductions between `StructureCSP`s.
 * `PaperLib.CSP.structureCSP_mem_P_of_hasConstantEndomorphism`: a constant endomorphism puts
-  `StructureCSP` in `Cslib.Complexity.P`.
+  `StructureCSP` in `Computability.InP`.
 * `PaperLib.CSP.theoryCSP_union_mem_P`: polynomial-time tractability of `TheoryCSP` for disjoint
   cardinality-compatible theory combinations via variable-identification fixed-point iteration.
 
@@ -51,21 +53,407 @@ public section
 
 namespace PaperLib.CSP
 
-open FirstOrder FirstOrder.Language Cslib.Logic Cslib.Logic.PL Cslib.Complexity
-open Turing.MultiTapeTM PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language _root_.Computability
+open PaperLib.Computability PaperLib.Computability.PolyCombinators
+open PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe w
+
+/-! ### Self-contained `MultiTapePolyTime` Combinators and CSP Primitives -/
+
+section CSPPolyToolkit
+private def encOpt {α : Type} (eA : α ↪ List Bool) : Option α ↪ List Bool where
+  toFun | none => [false] | some a => true :: eA a
+  inj' a b h := by
+    cases a with
+    | none => cases b with | none => rfl | some _ => cases h
+    | some x => cases b with
+      | none => cases h | some y => exact congrArg some (eA.injective (List.cons.inj h).2)
+private theorem encOpt_none {α : Type} (eA : α ↪ List Bool) : encOpt eA none = [false] := rfl
+private theorem encOpt_some {α : Type} (eA : α ↪ List Bool) (a : α) :
+    encOpt eA (some a) = true :: eA a := rfl
+private theorem ptFrameBits_raw :
+    ComputableInPolyTime (id : List Bool → List Bool) id frameBits := by
+  have hblk : ComputableInPolyTime (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool) (fun q : List Bool × ℕ => [true, q.1.getD q.2 false]) :=
+    polyTime_list_cons (pconst true) (polyTime_list_cons (pget_d pfst psnd) (pconst []))
+  exact (papp ((plen (computableInPolyTime_id _)).build_flatMap_bool hblk)
+    (pconst [false])).of_eq fun w => by
+      simp only [frameBits, id_eq]; congr 1
+      induction w with
+      | nil => simp
+      | cons b bs ih =>
+        rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map,
+          List.flatMap_cons]; simpa using congrArg ([true, b] ++ ·) ih
+private theorem ptToRaw {α β : Type} {eA : α ↪ List Bool} {eB : β ↪ List Bool} {f : α → β}
+    (hf : MultiTapePolyTime f eA eB) :
+    ComputableInPolyTime eA (id : List Bool → List Bool) (fun x => eB (f x)) :=
+  computableInPolyTime_of_encode_eq hf fun _ => rfl
+private theorem ptFst {α β : Type} (eA : α ↪ List Bool) (eB : β ↪ List Bool) :
+    MultiTapePolyTime (Prod.fst : α × β → α) (encPair eA eB) eA :=
+  (instHasCslibEncodingProd (ea := fun a => eA a) (eb := fun b => eB b)).of_cslib.comp pfst
+private theorem ptSnd {α β : Type} (eA : α ↪ List Bool) (eB : β ↪ List Bool) :
+    MultiTapePolyTime (Prod.snd : α × β → β) (encPair eA eB) eB :=
+  (instHasCslibEncodingProd (ea := fun a => eA a) (eb := fun b => eB b)).of_cslib.comp psnd
+private theorem ptProd {α β γ : Type} {eA : α ↪ List Bool} {eB : β ↪ List Bool}
+    {eC : γ ↪ List Bool} {f : α → β} {g : α → γ}
+    (hf : MultiTapePolyTime f eA eB) (hg : MultiTapePolyTime g eA eC) :
+    MultiTapePolyTime (fun x => (f x, g x)) eA (encPair eB eC) :=
+  (hf.prodMk hg).comp
+    (instHasCslibEncodingProd (ea := fun b => eB b) (eb := fun c => eC c)).to_cslib
+private theorem ptConst {α β : Type} {eA : α ↪ List Bool} {eB : β ↪ List Bool} (b : β) :
+    MultiTapePolyTime (fun _ : α => b) eA eB := pconst b
+private theorem ptIte {α β : Type} {eA : α ↪ List Bool} {eB : β ↪ List Bool}
+    {c : α → Bool} {t e : α → β} (hc : MultiTapePolyTime c eA encBool)
+    (ht : MultiTapePolyTime t eA eB) (he : MultiTapePolyTime e eA eB) :
+    MultiTapePolyTime (fun x => if c x then t x else e x) eA eB :=
+  ComputableInPolyTime.ite (hc.comp instHasCslibEncodingBool.of_cslib) ht he
+private theorem ptBitsEq {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → List Bool}
+    (hf : ComputableInPolyTime ea id f) (hg : ComputableInPolyTime ea id g) :
+    ComputableInPolyTime ea encodeBool (fun x => decide (f x = g x)) := by
+  have hbit : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool
+      (fun q : α × ℕ => (f q.1).getD q.2 false == (g q.1).getD q.2 false) :=
+    (pget_d (pfst.comp hf) psnd).beq_bool (pget_d (pfst.comp hg) psnd)
+  exact ((peq (plen hf) (plen hg)).and ((plen hf).forall_lt hbit)).of_eq fun x => by
+    apply Bool.eq_iff_iff.mpr
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, beq_iff_eq]
+    constructor
+    · rintro ⟨hlen, hb⟩; refine List.ext_getElem hlen fun i hi₁ hi₂ => ?_
+      have h := hb i hi₁; rwa [List.getD_eq_getElem _ _ hi₁, List.getD_eq_getElem _ _ hi₂] at h
+    · intro h; rw [h]; exact ⟨rfl, fun _ _ => rfl⟩
+private theorem ptDecideEq {α β : Type} [DecidableEq β] {eA : α ↪ List Bool} {eB : β ↪ List Bool}
+    {f g : α → β} (hf : MultiTapePolyTime f eA eB) (hg : MultiTapePolyTime g eA eB) :
+    MultiTapePolyTime (fun x => decide (f x = g x)) eA encBool :=
+  ((ptBitsEq (ptToRaw hf) (ptToRaw hg)).of_eq fun x => by
+    simp [eB.injective.eq_iff]).comp instHasCslibEncodingBool.to_cslib
+private theorem ptBeq {α β : Type} [DecidableEq β] {eA : α ↪ List Bool} {eB : β ↪ List Bool}
+    {f g : α → β} (hf : MultiTapePolyTime f eA eB) (hg : MultiTapePolyTime g eA eB) :
+    MultiTapePolyTime (fun x => f x == g x) eA encBool :=
+  (ptDecideEq hf hg).of_eq fun x => by by_cases h : f x = g x <;> simp [h]
+private theorem ptBoolNot : MultiTapePolyTime (fun b : Bool => !b) encBool encBool :=
+  instHasCslibEncodingBool.of_cslib.not.comp instHasCslibEncodingBool.to_cslib
+private theorem ptBoolAnd {α : Type} {eA : α ↪ List Bool} {f g : α → Bool}
+    (hf : MultiTapePolyTime f eA encBool) (hg : MultiTapePolyTime g eA encBool) :
+    MultiTapePolyTime (fun x => f x && g x) eA encBool :=
+  ((hf.comp instHasCslibEncodingBool.of_cslib).and
+    (hg.comp instHasCslibEncodingBool.of_cslib)).comp instHasCslibEncodingBool.to_cslib
+private theorem ptBoolOr {α : Type} {eA : α ↪ List Bool} {f g : α → Bool}
+    (hf : MultiTapePolyTime f eA encBool) (hg : MultiTapePolyTime g eA encBool) :
+    MultiTapePolyTime (fun x => f x || g x) eA encBool :=
+  ((hf.comp instHasCslibEncodingBool.of_cslib).or
+    (hg.comp instHasCslibEncodingBool.of_cslib)).comp instHasCslibEncodingBool.to_cslib
+private theorem ptBinAdd {α : Type} {eA : α ↪ List Bool} {f g : α → ℕ}
+    (hf : MultiTapePolyTime f eA encNat) (hg : MultiTapePolyTime g eA encNat) :
+    MultiTapePolyTime (fun x => f x + g x) eA encNat :=
+  computableInPolyTime_of_encode_eq
+    (((computableInPolyTime_of_encode_eq hf fun _ => (encNat_apply _).symm).prodMk
+      (computableInPolyTime_of_encode_eq hg fun _ => (encNat_apply _).symm)).comp
+      computableInPolyTime_binaryNat_add) fun _ => encNat_apply _
+private theorem ptBinMul {α : Type} {eA : α ↪ List Bool} {f g : α → ℕ}
+    (hf : MultiTapePolyTime f eA encNat) (hg : MultiTapePolyTime g eA encNat) :
+    MultiTapePolyTime (fun x => f x * g x) eA encNat :=
+  computableInPolyTime_of_encode_eq
+    (((computableInPolyTime_of_encode_eq hf fun _ => (encNat_apply _).symm).prodMk
+      (computableInPolyTime_of_encode_eq hg fun _ => (encNat_apply _).symm)).comp
+      computableInPolyTime_binaryNat_mul) fun _ => encNat_apply _
+private theorem ptBinLt {α : Type} {eA : α ↪ List Bool} {f g : α → ℕ}
+    (hf : MultiTapePolyTime f eA encNat) (hg : MultiTapePolyTime g eA encNat) :
+    MultiTapePolyTime (fun x => decide (f x < g x)) eA encBool :=
+  (((computableInPolyTime_of_encode_eq hf fun _ => (encNat_apply _).symm).prodMk
+    (computableInPolyTime_of_encode_eq hg fun _ => (encNat_apply _).symm)).comp
+    computableInPolyTime_binaryNat_lt).comp instHasCslibEncodingBool.to_cslib
+private theorem ptUnaryToBin : MultiTapePolyTime (id : ℕ → ℕ) encUnary encNat :=
+  computableInPolyTime_of_encode_eq
+    (instHasCslibEncodingUnary.of_cslib.comp computableInPolyTime_unaryUnit_to_binaryNat)
+    fun _ => encNat_apply _
+private theorem ptFiniteCases {α β ι : Type} [Finite ι]
+    {eIn : α ↪ List Bool} {eI : ι ↪ List Bool} {eOut : β ↪ List Bool}
+    {tag : α → ι} (htag : MultiTapePolyTime tag eIn eI)
+    (branch : ι → α → β) (dOut : β) (hbr : ∀ s : ι, MultiTapePolyTime (branch s) eIn eOut) :
+    MultiTapePolyTime (fun x => branch (tag x) x) eIn eOut := by
+  classical
+  let _ := Fintype.ofFinite ι
+  have hAux : ∀ l : List ι, ∃ g : α → β, MultiTapePolyTime g eIn eOut ∧
+      ∀ x, tag x ∈ l → g x = branch (tag x) x := fun l => by
+    induction l with
+    | nil => exact ⟨fun _ => dOut, ptConst dOut, fun _ h => nomatch h⟩
+    | cons s ss ih =>
+      obtain ⟨g, hg, hspec⟩ := ih
+      refine ⟨fun x => if decide (tag x = s) then branch s x else g x,
+        ptIte (ptDecideEq htag (ptConst s)) (hbr s) hg, fun x hx => ?_⟩
+      by_cases h : tag x = s
+      · simp [h]
+      · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]
+        exact hspec x ((List.mem_cons.mp hx).resolve_left h)
+  obtain ⟨g, hg, hspec⟩ := hAux (Finset.univ : Finset ι).toList
+  exact hg.of_eq fun x => hspec x (Finset.mem_toList.mpr (Finset.mem_univ _))
+private theorem listBridge {α : Type} (eA : α ↪ List Bool) :
+    HasCslibEncoding (fun xs : List α => encodeFramedBoolLists (xs.map eA)) (encList eA) :=
+  HasCslibEncoding.of_framedList fun xs => by simp [encodeFramedBoolLists_def, List.flatMap_map]
+private theorem ptListLen {α : Type} (eA : α ↪ List Bool) :
+    MultiTapePolyTime (List.length : List α → ℕ) (encList eA) encUnary :=
+  ((listBridge eA).of_cslib.comp
+    (computableInPolyTime_reencode_along computableInPolyTime_framedBoolLists_length
+      (List.map eA) (fun _ => rfl) fun xs => by simp)).comp instHasCslibEncodingUnary.to_cslib
+private theorem ptListGetD {γ α : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {L : γ → List α} {i : γ → ℕ}
+    (hL : MultiTapePolyTime L eIn (encList eA)) (hi : MultiTapePolyTime i eIn encUnary) (d : α) :
+    MultiTapePolyTime (fun x => (L x).getD (i x) d) eIn eA := by
+  have hF : ComputableInPolyTime eIn encodeFramedBoolLists (fun x => (L x).map eA) :=
+    computableInPolyTime_of_encode_eq (hL.comp (listBridge eA).of_cslib) fun _ => rfl
+  exact computableInPolyTime_of_encode_eq
+    (ComputableInPolyTime.ite (plt (hi.comp instHasCslibEncodingUnary.of_cslib)
+        ((hL.comp (ptListLen eA)).comp instHasCslibEncodingUnary.of_cslib))
+      ((hF.prodMk (hi.comp instHasCslibEncodingUnary.of_cslib)).comp
+        computableInPolyTime_framedBoolLists_getD) (pconst (eA d))) fun x => by
+      dsimp only [Function.comp_apply, id_eq]
+      by_cases h : i x < (L x).length <;> simp [h, List.getD_eq_getElem?_getD]
+private theorem ptListIdx {γ α : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {L : γ → List α} (hL : MultiTapePolyTime L eIn (encList eA)) (d : α) :
+    ComputableInPolyTime (encodeProdList eIn unaryUnit) (encPair eIn eA)
+      (fun q : γ × ℕ => (q.1, (L q.1).getD q.2 d)) :=
+  (instHasCslibEncodingProd (ea := fun x => eIn x) (eb := unaryUnit)).to_cslib.comp
+    (ptProd (ptFst eIn encUnary) (ptListGetD ((ptFst eIn encUnary).comp hL) (ptSnd eIn encUnary) d))
+private theorem ptListAppend {α : Type} (eA : α ↪ List Bool) :
+    MultiTapePolyTime (fun p : List α × List α => p.1 ++ p.2)
+      (encPair (encList eA) (encList eA)) (encList eA) :=
+  computableInPolyTime_of_encode_eq
+    (papp (ptToRaw (ptFst (encList eA) (encList eA)))
+      (ptToRaw (ptSnd (encList eA) (encList eA)))) fun ⟨l₁, l₂⟩ => by
+        dsimp only [id_eq]; induction l₁ with
+        | nil => simp [encList_nil] | cons a as ih => simp [encList_cons, ih, List.append_assoc]
+private theorem ptListCons {α : Type} (eA : α ↪ List Bool) :
+    MultiTapePolyTime (fun p : α × List α => p.1 :: p.2)
+      (encPair eA (encList eA)) (encList eA) :=
+  computableInPolyTime_of_encode_eq
+    (papp ((ptToRaw (ptFst eA (encList eA))).comp ptFrameBits_raw)
+      (ptToRaw (ptSnd eA (encList eA)))) fun ⟨a, l⟩ => by simp [encList_cons]
+private theorem ptListZipIdx {α : Type} (eA : α ↪ List Bool) :
+    MultiTapePolyTime (fun l : List α => l.zipIdx)
+      (encList eA) (encList (encPair eA encUnary)) := by
+  have hF : ComputableInPolyTime (encList eA) encodeFramedBoolLists (fun l : List α => l.map eA) :=
+    computableInPolyTime_of_encode_eq (listBridge eA).of_cslib fun _ => rfl
+  have hG := ((pfst.comp hF).prodMk psnd).comp computableInPolyTime_framedBoolLists_getD
+  have hIdx : ComputableInPolyTime (encodeProdList (encList eA) unaryUnit)
+      (id : List Bool → List Bool) (fun q : List α × ℕ => encUnary q.2) :=
+    psnd.comp (computableInPolyTime_of_encode_eq instHasCslibEncodingUnary.to_cslib fun _ => rfl)
+  exact (computableInPolyTime_of_encode_eq
+    (computableInPolyTime_framedBoolLists_build
+      ((ptListLen eA).comp instHasCslibEncodingUnary.of_cslib)
+      (papp (hG.comp ptFrameBits_raw) hIdx))
+    (ec := fun xs : List (α × ℕ) => encodeFramedBoolLists (xs.map (encPair eA encUnary)))
+    fun l => by
+      congr 1; refine List.ext_getElem (by simp) fun i hi₁ _ => ?_
+      simp only [List.length_map, List.length_zipIdx] at hi₁
+      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi₁, encPair_apply]).comp
+    (listBridge (encPair eA encUnary)).to_cslib
+private theorem ptListMap {γ α β : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {eB : β ↪ List Bool} {L : γ → List α} {f : γ × α → β}
+    (hL : MultiTapePolyTime L eIn (encList eA)) (hf : MultiTapePolyTime f (encPair eIn eA) eB) :
+    MultiTapePolyTime (fun x => (L x).map fun a => f (x, a)) eIn (encList eB) := by
+  by_cases hα : Nonempty α
+  · rcases hα with ⟨d⟩
+    exact (computableInPolyTime_of_encode_eq
+      (computableInPolyTime_framedBoolLists_build
+        ((hL.comp (ptListLen eA)).comp instHasCslibEncodingUnary.of_cslib)
+        ((ptListIdx hL d).comp (ptToRaw hf)))
+      (ec := fun xs : List β => encodeFramedBoolLists (xs.map eB)) fun x => by
+        congr 1; refine List.ext_getElem (by simp) fun i hi₁ _ => ?_
+        simp only [List.length_map] at hi₁
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi₁]).comp
+      (listBridge eB).to_cslib
+  · exact (ptConst ([] : List β)).of_eq fun x => by
+      cases L x with | nil => rfl | cons a _ => exact (hα ⟨a⟩).elim
+private theorem ptListFlatMap {γ α β : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {eB : β ↪ List Bool} {L : γ → List α} {f : γ × α → List β}
+    (hL : MultiTapePolyTime L eIn (encList eA))
+    (hf : MultiTapePolyTime f (encPair eIn eA) (encList eB)) :
+    MultiTapePolyTime (fun x => (L x).flatMap fun a => f (x, a)) eIn (encList eB) := by
+  by_cases hα : Nonempty α
+  · rcases hα with ⟨d⟩
+    exact computableInPolyTime_of_encode_eq
+      (((hL.comp (ptListLen eA)).comp instHasCslibEncodingUnary.of_cslib).build_flatMap_bool
+        ((ptListIdx hL d).comp (ptToRaw hf))) fun x => by
+      dsimp only [Function.comp_apply, id_eq]
+      have hApp : ∀ l₁ l₂ : List β, encList eB (l₁ ++ l₂) = encList eB l₁ ++ encList eB l₂ := by
+        intro l₁ l₂; induction l₁ with
+        | nil => simp [encList_nil] | cons b bs ih => simp [encList_cons, ih, List.append_assoc]
+      have hAux : ∀ (l : List α) (g : α → List β), encList eB (l.flatMap g) =
+          (List.range l.length).flatMap fun i => encList eB (g (l.getD i d)) := fun l g => by
+        induction l with
+        | nil => simp [encList_nil]
+        | cons a as ih =>
+          rw [List.length_cons, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_cons,
+            List.flatMap_map, hApp, ih]; rfl
+      exact hAux (L x) (fun a => f (x, a))
+  · exact (ptConst ([] : List β)).of_eq fun x => by
+      cases L x with | nil => rfl | cons a _ => exact (hα ⟨a⟩).elim
+private theorem ptListAll {γ α : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {L : γ → List α} {p : γ × α → Bool}
+    (hL : MultiTapePolyTime L eIn (encList eA))
+    (hp : MultiTapePolyTime p (encPair eIn eA) encBool) :
+    MultiTapePolyTime (fun x => (L x).all fun a => p (x, a)) eIn encBool := by
+  by_cases hα : Nonempty α
+  · rcases hα with ⟨d⟩
+    exact ((((hL.comp (ptListLen eA)).comp instHasCslibEncodingUnary.of_cslib).forall_lt
+        (((ptListIdx hL d).comp hp).comp instHasCslibEncodingBool.of_cslib)).of_eq fun x => by
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.all_eq_true, List.mem_range, Function.comp_apply, id_eq]
+      constructor
+      · intro h a ha; obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
+        have hi' := h i hi; rwa [List.getD_eq_getElem _ _ hi] at hi'
+      · intro h i hi; rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem hi)).comp
+      instHasCslibEncodingBool.to_cslib
+  · exact (ptConst true).of_eq fun x => by
+      cases L x with | nil => rfl | cons a _ => exact (hα ⟨a⟩).elim
+private theorem ptListFind {γ α : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {L : γ → List α} {p : γ × α → Bool}
+    (hL : MultiTapePolyTime L eIn (encList eA))
+    (hp : MultiTapePolyTime p (encPair eIn eA) encBool) :
+    MultiTapePolyTime (fun x => (L x).find? fun a => p (x, a)) eIn (encOpt eA) := by
+  have hFlt : MultiTapePolyTime (fun x => (L x).filter fun a => p (x, a)) eIn (encList eA) :=
+    (ptListFlatMap hL (ptIte hp
+      ((ptProd (ptSnd eIn eA) (ptConst ([] : List α))).comp (ptListCons eA)) (ptConst []))).of_eq
+      fun x => by
+        dsimp only [Function.comp_apply]
+        induction L x with
+        | nil => rfl
+        | cons a as ih =>
+          simp only [List.flatMap_cons, List.filter_cons]; cases p (x, a) <;> simp [ih]
+  have hF : ComputableInPolyTime eIn encodeFramedBoolLists
+      (fun x => ((L x).filter fun a => p (x, a)).map eA) :=
+    computableInPolyTime_of_encode_eq (hFlt.comp (listBridge eA).of_cslib) fun _ => rfl
+  exact computableInPolyTime_of_encode_eq
+    (ComputableInPolyTime.ite
+      (plt (pconst 0) ((hFlt.comp (ptListLen eA)).comp instHasCslibEncodingUnary.of_cslib))
+      (polyTime_list_cons (pconst true)
+        ((hF.prodMk (pconst 0)).comp computableInPolyTime_framedBoolLists_getD))
+      (pconst [false])) fun x => by
+        dsimp only [Function.comp_apply, id_eq]
+        have hAux : ∀ (l : List α) (q : α → Bool), (l.filter q).head? = l.find? q := fun l q => by
+          induction l with | nil => rfl | cons a as ih => cases hq : q a <;> simp [hq, ih]
+        rw [← hAux]
+        have hHead : ∀ ys : List α, encOpt eA ys.head? =
+            if decide (0 < ys.length) = true then true :: (ys.map eA).getD 0 [] else [false] :=
+          fun ys => by cases ys <;> simp [encOpt_none, encOpt_some]
+        exact hHead _
+private theorem ptOptElim {γ α β : Type} {eIn : γ ↪ List Bool} {eA : α ↪ List Bool}
+    {eB : β ↪ List Bool} {o : γ → Option α} {fNone : γ → β} {fSome : γ × α → β}
+    (ho : MultiTapePolyTime o eIn (encOpt eA))
+    (hNone : MultiTapePolyTime fNone eIn eB) (hSome : MultiTapePolyTime fSome (encPair eIn eA) eB) :
+    MultiTapePolyTime (fun x => match o x with | none => fNone x | some a => fSome (x, a))
+      eIn eB := by
+  by_cases hα : Nonempty α
+  · rcases hα with ⟨d⟩
+    have hIsSome := (ptToRaw ho).comp computableInPolyTime_list_headD
+    have hVal : MultiTapePolyTime (fun x => (o x).getD d) eIn eA :=
+      computableInPolyTime_of_encode_eq
+        (ComputableInPolyTime.ite hIsSome ((ptToRaw ho).comp computableInPolyTime_list_tail)
+          (pconst (eA d))) fun x => by
+          dsimp only [Function.comp_apply, id_eq]
+          have hAux : ∀ ov : Option α, eA (ov.getD d) =
+              if (encOpt eA ov).headD false = true then (encOpt eA ov).tail else eA d :=
+            fun ov => by cases ov <;> simp [encOpt_none, encOpt_some]
+          exact hAux (o x)
+    exact (ComputableInPolyTime.ite hIsSome
+      ((ptProd (computableInPolyTime_id _) hVal).comp hSome) hNone).of_eq fun x => by
+        dsimp only [Function.comp_apply, id_eq]
+        have hAux : ∀ ov : Option α,
+            (if (encOpt eA ov).headD false = true then fSome (x, ov.getD d) else fNone x) =
+              match ov with | none => fNone x | some a => fSome (x, a) :=
+          fun ov => by cases ov <;> simp [encOpt_none, encOpt_some]
+        exact hAux (o x)
+  · exact hNone.of_eq fun x => by cases o x with | none => rfl | some a => exact (hα ⟨a⟩).elim
+private theorem ptAnyConst {γ ι : Type} {eIn : γ ↪ List Bool} (l : List ι) {f : ι → γ → Bool}
+    (hf : ∀ a ∈ l, MultiTapePolyTime (f a) eIn encBool) :
+    MultiTapePolyTime (fun x => l.any fun a => f a x) eIn encBool := by
+  induction l with
+  | nil => exact ptConst false
+  | cons a as ih =>
+    exact ptBoolOr (hf a List.mem_cons_self) (ih fun b hb => hf b (List.mem_cons_of_mem _ hb))
+private theorem encConstraint_mk_pt {γ Rel V : Type} {eIn : γ ↪ List Bool}
+    {encRel : Rel ↪ List Bool} {encV : V ↪ List Bool} {r : γ → Rel} {sc : γ → List V}
+    (hr : MultiTapePolyTime r eIn encRel) (hsc : MultiTapePolyTime sc eIn (encList encV)) :
+    MultiTapePolyTime (fun x => (⟨r x, sc x⟩ : Constraint Rel V)) eIn (encConstraint encRel encV) :=
+  computableInPolyTime_of_encode_eq (ptProd hr hsc) fun _ => encConstraint_apply _ _ _
+private theorem encConstraint_rel_pt {γ Rel V : Type} {eIn : γ ↪ List Bool}
+    {encRel : Rel ↪ List Bool} {encV : V ↪ List Bool} {f : γ → Constraint Rel V}
+    (hf : MultiTapePolyTime f eIn (encConstraint encRel encV)) :
+    MultiTapePolyTime (fun x => (f x).rel) eIn encRel :=
+  (computableInPolyTime_of_encode_eq hf (ec := encPair encRel (encList encV))
+    (g := fun x => ((f x).rel, (f x).scope)) fun _ => (encConstraint_apply _ _ _).symm).comp
+    (ptFst encRel (encList encV))
+private theorem encConstraint_scope_pt {γ Rel V : Type} {eIn : γ ↪ List Bool}
+    {encRel : Rel ↪ List Bool} {encV : V ↪ List Bool} {f : γ → Constraint Rel V}
+    (hf : MultiTapePolyTime f eIn (encConstraint encRel encV)) :
+    MultiTapePolyTime (fun x => (f x).scope) eIn (encList encV) :=
+  (computableInPolyTime_of_encode_eq hf (ec := encPair encRel (encList encV))
+    (g := fun x => ((f x).rel, (f x).scope)) fun _ => (encConstraint_apply _ _ _).symm).comp
+    (ptSnd encRel (encList encV))
+private def cspValidArity {Rel V : Type*} (arity : Rel → ℕ) (F : CSP Rel V) : Bool :=
+  F.all fun c => decide (c.scope.length = arity c.rel)
+private theorem cspValidArity_eq_true_iff {Rel V : Type*} (arity : Rel → ℕ) (F : CSP Rel V) :
+    cspValidArity arity F = true ↔ F.WellFormed arity := by simp [cspValidArity, CSP.WellFormed]
+private theorem computableInPolyTime_cspValidArity {Rel : Type} [Finite Rel]
+    (encRel : Rel ↪ List Bool) (arity : Rel → ℕ) :
+    MultiTapePolyTime (cspValidArity arity (V := ℕ)) (encCSP encRel encNat) encBool :=
+  ptListAll (computableInPolyTime_id _)
+    (ptDecideEq ((encConstraint_scope_pt (ptSnd _ _)).comp (ptListLen encNat))
+      (ptFiniteCases (encConstraint_rel_pt (ptSnd _ _)) (fun s _ => arity s) 0
+        fun s => ptConst (arity s)))
+private def rawDecodeList (L : List Bool) : List (List Bool) :=
+  (List.range (rawDelimCount L (L.length / 2))).map (rawExtractBits L)
+private theorem rawDecodeList_encodeFramedBoolLists (ls : List (List Bool)) :
+    rawDecodeList (encodeFramedBoolLists ls) = ls := by
+  have hD : ∀ L k, rawDelimCount L k = framedDelimCount L k := fun L k => by
+    rw [rawDelimCount_def, framedDelimCount_def]
+  have hE : ∀ L idx, rawExtractBits L idx = (List.range (L.length / 2)).flatMap fun p =>
+      if L.getD (2 * p) false && decide (framedDelimCount L p = idx) then
+        [L.getD (2 * p + 1) false] else [] := fun L idx => by
+    simp only [rawExtractBits_def, hD]
+  rw [rawDecodeList, hD, framedDelimCount_encodeFramedBoolLists_half_len]
+  refine List.ext_getElem (by simp) fun i hi₁ _ => ?_
+  simp only [List.length_map, List.length_range] at hi₁
+  rw [List.getElem_map, List.getElem_range, hE, framedGetD_encodeFramedBoolLists,
+    List.getD_eq_getElem _ _ hi₁]
+private theorem computableInPolyTime_rawDecodeList :
+    ComputableInPolyTime (id : List Bool → List Bool) encodeFramedBoolLists rawDecodeList :=
+  computableInPolyTime_of_encode_eq
+    (computableInPolyTime_framedBoolLists_build
+      (((computableInPolyTime_id _).prodMk
+        (pdiv (plen (computableInPolyTime_id _)) (pconst 2))).comp
+        computableInPolyTime_rawDelimCount)
+      computableInPolyTime_rawExtractBits) fun _ => rfl
+private theorem ptRawMap {α : Type} {eA : α ↪ List Bool} {f : List Bool → α}
+    (hf : ComputableInPolyTime (id : List Bool → List Bool) eA f) :
+    ComputableInPolyTime (id : List Bool → List Bool) (encList eA)
+      (fun bs => (rawDecodeList bs).map f) := by
+  have hP := computableInPolyTime_rawDecodeList
+  have hEl : ComputableInPolyTime (encodeProdList (id : List Bool → List Bool) unaryUnit)
+      (id : List Bool → List Bool)
+      (fun q : List Bool × ℕ => eA (f ((rawDecodeList q.1).getD q.2 []))) :=
+    computableInPolyTime_of_encode_eq
+      ((((pfst.comp hP).prodMk psnd).comp computableInPolyTime_framedBoolLists_getD).comp hf)
+      (ec := (id : List Bool → List Bool)) fun _ => rfl
+  exact (computableInPolyTime_of_encode_eq
+    (computableInPolyTime_framedBoolLists_build
+      (hP.comp computableInPolyTime_framedBoolLists_length) hEl)
+    (ec := fun xs : List α => encodeFramedBoolLists (xs.map eA)) fun bs => by
+      congr 1; refine List.ext_getElem (by simp) fun i hi _ => ?_
+      simp only [List.length_map] at hi
+      simp only [List.getElem_map, List.getElem_range, List.getD_eq_getElem _ _ hi]).comp
+    (listBridge eA).to_cslib
+end CSPPolyToolkit
 
 section PPCompilationAndTractability
 
 private theorem computableInPolyTime_singletonConstraint {α Rel : Type}
     {encIn : α ↪ List Bool} (encRel : Rel ↪ List Bool) (r : Rel)
-    {scope : α → List ℕ} (hscope : ComputableInPolyTime scope encIn (encList encNat)) :
-    ComputableInPolyTime (fun x => ([⟨r, scope x⟩] : CSP Rel ℕ)) encIn (encCSP encRel encNat) := by
+    {scope : α → List ℕ} (hscope : MultiTapePolyTime scope encIn (encList encNat)) :
+    MultiTapePolyTime (fun x => ([⟨r, scope x⟩] : CSP Rel ℕ)) encIn (encCSP encRel encNat) := by
   unfold encCSP
-  exact ComputableInPolyTime.cons'
-    (encConstraint_mk_polyTime (ComputableInPolyTime.const (encOut := encRel) r) hscope)
-    (ComputableInPolyTime.const (encOut := encList (encConstraint encRel encNat)) [])
+  exact (ptProd (encConstraint_mk_pt (ptConst r) hscope)
+    (ptConst ([] : List (Constraint Rel ℕ)))).comp (ptListCons (encConstraint encRel encNat))
 
 /-- **Primitive-positive reductions between `StructureCSP`s.** If `L₁` has finite relational
 signature and every relation symbol of `L₁` has a primitive positive definition in `(L₂, M)`, then
@@ -75,7 +463,7 @@ theorem polyTimeReducible_of_ppDef {L₁ L₂ : Language.{0, 0}}
     {M : Type w} [Nonempty M] [Language.Structure L₁ M] [Language.Structure L₂ M]
     (hdef : ∀ (k : ℕ) (r : L₁.Relations k),
       ∃ φ : PPFormula L₂ (Fin k), ∀ x : Fin k → M, Structure.RelMap r x ↔ φ.Realize M x) :
-    PolyTimeReducible (encCSP enc₁ encNat) (encCSP enc₂ encNat)
+    PolyTimeManyOneReducible (encCSP enc₁ encNat) (encCSP enc₂ encNat)
       (StructureCSP L₁ M) (StructureCSP L₂ M) := by
   classical
   let _ : Fintype (AtomSym L₁) := Fintype.ofFinite (AtomSym L₁)
@@ -109,70 +497,55 @@ theorem polyTimeReducible_of_ppDef {L₁ L₂ : Language.{0, 0}}
   let reject : CSP (AtomSym L₂) ℕ := [⟨.falsum, []⟩]
   have hreject : reject ∉ StructureCSP L₂ M := fun ⟨_, σ, hσ⟩ =>
     hσ ⟨.falsum, []⟩ List.mem_cons_self
-  have hcompile_poly : ComputableInPolyTime compile (encCSP enc₁ encNat) (encCSP enc₂ encNat) := by
-    have hB : ComputableInPolyTime (fun F : CSP (AtomSym L₁) ℕ => maxVar F + 1)
+  have hcompile_poly : MultiTapePolyTime compile (encCSP enc₁ encNat) (encCSP enc₂ encNat) := by
+    have hB : MultiTapePolyTime (fun F : CSP (AtomSym L₁) ℕ => maxVar F + 1)
         (encCSP enc₁ encNat) encNat :=
-      ComputableInPolyTime.binary_add' (computableInPolyTime_maxVar enc₁)
-        (ComputableInPolyTime.const 1)
-    have hzip : ComputableInPolyTime (fun F : CSP (AtomSym L₁) ℕ => F.zipIdx)
+      ptBinAdd (computableInPolyTime_maxVar enc₁) (ptConst 1)
+    have hzip : MultiTapePolyTime (fun F : CSP (AtomSym L₁) ℕ => F.zipIdx)
         (encCSP enc₁ encNat) (encList (encPair (encConstraint enc₁ encNat) encUnary)) :=
-      ComputableInPolyTime.zipIdx (encConstraint enc₁ encNat)
-    have hbody : ComputableInPolyTime
+      ptListZipIdx (encConstraint enc₁ encNat)
+    have hbody : MultiTapePolyTime
         (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) =>
           compileOne ((maxVar p.1 + 1) + p.2.2 * stepSize) p.2.1)
         (encPair (encCSP enc₁ encNat) (encPair (encConstraint enc₁ encNat) encUnary))
         (encCSP enc₂ encNat) := by
       let encP := encPair (encCSP enc₁ encNat) (encPair (encConstraint enc₁ encNat) encUnary)
-      have htag : ComputableInPolyTime
-          (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.1.rel)
-          encP enc₁ :=
-        encConstraint_rel_polyTime
-          ((ComputableInPolyTime.fst (encConstraint enc₁ encNat) encUnary).comp
-            (ComputableInPolyTime.snd (encCSP enc₁ encNat) _))
-      have hscope : ComputableInPolyTime
+      have htag : MultiTapePolyTime
+          (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.1.rel) encP enc₁ :=
+        encConstraint_rel_pt ((ptSnd (encCSP enc₁ encNat) _).comp (ptFst _ _))
+      have hscope : MultiTapePolyTime
           (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.1.scope)
           encP (encList encNat) :=
-        encConstraint_scope_polyTime
-          ((ComputableInPolyTime.fst (encConstraint enc₁ encNat) encUnary).comp
-            (ComputableInPolyTime.snd (encCSP enc₁ encNat) _))
-      have hidx_bin : ComputableInPolyTime
-          (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.2)
-          encP encNat := by
-        have hidx_u : ComputableInPolyTime
-            (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.2)
-            encP encUnary :=
-          (ComputableInPolyTime.snd (encConstraint enc₁ encNat) encUnary).comp
-            (ComputableInPolyTime.snd (encCSP enc₁ encNat) _)
-        exact (ComputableInPolyTime.unary_to_binary).comp hidx_u
-      have hbase : ComputableInPolyTime
+        encConstraint_scope_pt ((ptSnd (encCSP enc₁ encNat) _).comp (ptFst _ _))
+      have hidx_bin : MultiTapePolyTime
+          (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) => p.2.2) encP encNat :=
+        ((ptSnd (encCSP enc₁ encNat) _).comp (ptSnd _ _)).comp ptUnaryToBin
+      have hbase : MultiTapePolyTime
           (fun p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ) =>
-            (maxVar p.1 + 1) + p.2.2 * stepSize)
-          encP encNat :=
-        ComputableInPolyTime.binary_add'
-          (hB.comp (ComputableInPolyTime.fst (encCSP enc₁ encNat) _))
-          (ComputableInPolyTime.binary_mul' hidx_bin (ComputableInPolyTime.const stepSize))
-      have hfin := ComputableInPolyTime.finite_cases (output := encCSP enc₂ encNat) htag
-        (branch := fun (s : AtomSym L₁)
-          (p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ)) =>
+            (maxVar p.1 + 1) + p.2.2 * stepSize) encP encNat :=
+        ptBinAdd ((ptFst (encCSP enc₁ encNat) _).comp hB) (ptBinMul hidx_bin (ptConst stepSize))
+      have hfin := ptFiniteCases (eOut := encCSP enc₂ encNat) htag
+        (fun (s : AtomSym L₁) (p : CSP (AtomSym L₁) ℕ × (Constraint (AtomSym L₁) ℕ × ℕ)) =>
           (match s with
           | .falsum => [⟨.falsum, []⟩]
           | .eq => [⟨.eq, p.2.1.scope⟩]
           | .rel k r => instPPFormula (ppDef k r) p.2.1.scope
-              ((maxVar p.1 + 1) + p.2.2 * stepSize) : CSP (AtomSym L₂) ℕ))
-        (fun s => by
+              ((maxVar p.1 + 1) + p.2.2 * stepSize) : CSP (AtomSym L₂) ℕ)) []
+        fun s => by
           cases s with
-          | falsum =>
-            exact ComputableInPolyTime.const (encOut := encCSP enc₂ encNat)
-              ([⟨.falsum, []⟩] : CSP (AtomSym L₂) ℕ)
-          | eq =>
-            exact computableInPolyTime_singletonConstraint enc₂ .eq hscope
-          | rel k r =>
-            exact computableInPolyTime_instPPFormula enc₂ (ppDef k r) hscope hbase)
-      exact hfin.of_enc_eq fun _ => rfl
-    exact ComputableInPolyTime.flatMapWithInput hzip hbody
-  refine PolyTimeReducible.of_guard reject
-    (CSP.computableInPolyTime_validArity enc₁ atomArity) hcompile_poly hreject fun F => ?_
-  rw [CSP.validArity_eq_true_iff]
+          | falsum => exact ptConst ([⟨.falsum, []⟩] : CSP (AtomSym L₂) ℕ)
+          | eq => exact computableInPolyTime_singletonConstraint enc₂ .eq hscope
+          | rel k r => exact computableInPolyTime_instPPFormula enc₂ (ppDef k r) hscope hbase
+      exact hfin.of_eq fun _ => rfl
+    exact ptListFlatMap hzip hbody
+  rw [polyTimeManyOneReducible_iff]
+  refine ⟨fun F => if cspValidArity atomArity F then compile F else reject,
+    ptIte (computableInPolyTime_cspValidArity enc₁ atomArity) hcompile_poly (ptConst reject),
+    fun F => ?_⟩
+  suffices hiff :
+      F ∈ StructureCSP L₁ M ↔ cspValidArity atomArity F = true ∧ compile F ∈ StructureCSP L₂ M by
+    rw [hiff]; cases h : cspValidArity atomArity F <;> simp [h, hreject]
+  rw [cspValidArity_eq_true_iff]
   constructor
   · rintro ⟨hWF, σ, hσ⟩
     refine ⟨hWF, ?_, ?_⟩
@@ -190,22 +563,22 @@ theorem polyTimeReducible_of_ppDef {L₁ L₂ : Language.{0, 0}}
         exact wellFormed_instPPFormula (ppDef k r) c₁.scope _ c hc_in
     · have hex_wit : ∀ idx : Fin F.length,
           ∃ w : ℕ → M,
-            ∀ c ∈ compileOne ((maxVar F + 1) + idx.1 * stepSize) F[idx.1],
+            ∀ c ∈ compileOne ((maxVar F + 1) + idx.val * stepSize) F[idx.val],
               ConstraintHolds (fun v => if v < maxVar F + 1 then σ v
-                else w (v - (maxVar F + 1) - idx.1 * stepSize)) c := by
+                else w (v - (maxVar F + 1) - idx.val * stepSize)) c := by
         intro idx
-        have hcF : F[idx.1] ∈ F := List.getElem_mem idx.2
-        have hsat := hσ F[idx.1] hcF
-        cases hr : F[idx.1].rel with
+        have hcF : F[idx.val] ∈ F := List.getElem_mem idx.isLt
+        have hsat := hσ F[idx.val] hcF
+        cases hr : F[idx.val].rel with
         | falsum => exact False.elim ((constraintHolds_of_rel_falsum hr).mp hsat)
         | eq =>
           obtain ⟨hlen, heq⟩ := (constraintHolds_of_rel_eq hr).mp hsat
           refine ⟨fun _ => Classical.arbitrary M, fun c hc => ?_⟩
           simp only [compileOne, hr, List.mem_singleton] at hc; subst hc
           refine ⟨hlen, ?_⟩
-          have h0 : F[idx.1].scope[0]'(by omega) < maxVar F + 1 :=
+          have h0 : F[idx.val].scope[0]'(by omega) < maxVar F + 1 :=
             lt_maxVar_add_one hcF (List.getElem_mem _)
-          have h1 : F[idx.1].scope[1]'(by omega) < maxVar F + 1 :=
+          have h1 : F[idx.val].scope[1]'(by omega) < maxVar F + 1 :=
             lt_maxVar_add_one hcF (List.getElem_mem _)
           simp only [h0, h1, ↓reduceIte]; exact heq
         | rel k r =>
@@ -216,25 +589,25 @@ theorem polyTimeReducible_of_ppDef {L₁ L₂ : Language.{0, 0}}
           refine ⟨w, ?_⟩
           simp only [compileOne, hr]
           let τ : ℕ → M := fun v => if v < maxVar F + 1 then σ v else
-            w (v - (maxVar F + 1) - idx.1 * stepSize)
-          change InstanceSatisfied τ (instPPFormula (ppDef k r) F[idx.1].scope
-            ((maxVar F + 1) + idx.1 * stepSize))
-          rw [instanceSatisfied_instPPFormula_iff (ppDef k r) F[idx.1].scope hlen]
+            w (v - (maxVar F + 1) - idx.val * stepSize)
+          change InstanceSatisfied τ (instPPFormula (ppDef k r) F[idx.val].scope
+            ((maxVar F + 1) + idx.val * stepSize))
+          rw [instanceSatisfied_instPPFormula_iff (ppDef k r) F[idx.val].scope hlen]
           refine (forall₂_congr fun at_ _ => iff_of_eq (congrArg (PPAtom.Realize M at_) ?_)).mpr hys
           ext x
           cases x with
           | inl i =>
             dsimp only [Sum.elim_inl]
-            have hi : i.1 < F[idx.1].scope.length := by omega
-            have hlt : F[idx.1].scope[i.1]'hi < maxVar F + 1 :=
+            have hi : i.val < F[idx.val].scope.length := by omega
+            have hlt : F[idx.val].scope[i.val]'hi < maxVar F + 1 :=
               lt_maxVar_add_one hcF (List.getElem_mem hi)
             simp only [τ, hlt, ↓reduceIte]
           | inr j =>
             dsimp only [Sum.elim_inr]
-            have hge : ¬((maxVar F + 1) + idx.1 * stepSize + j.1 < maxVar F + 1) := by omega
-            have hsub : (maxVar F + 1) + idx.1 * stepSize + j.1 - (maxVar F + 1) -
-                idx.1 * stepSize = j.1 := by omega
-            simp only [τ, hge, ↓reduceIte, hsub, w, j.2, ↓reduceDIte]
+            have hge : ¬((maxVar F + 1) + idx.val * stepSize + j.val < maxVar F + 1) := by omega
+            have hsub : (maxVar F + 1) + idx.val * stepSize + j.val - (maxVar F + 1) -
+                idx.val * stepSize = j.val := by omega
+            simp only [τ, hge, ↓reduceIte, hsub, w, j.isLt, ↓reduceDIte]
       choose wit hwit using hex_wit
       let B := maxVar F + 1
       let τ : ℕ → M := fun v =>
@@ -319,14 +692,14 @@ theorem polyTimeReducible_of_ppDef {L₁ L₂ : Language.{0, 0}}
       simp only [compileOne, hr] at hpart
       have hall := (instanceSatisfied_instPPFormula_iff (ppDef k r) F[idx].scope hlen
         ((maxVar F + 1) + idx * stepSize) τ).mp hpart
-      exact ⟨fun j => τ ((maxVar F + 1) + idx * stepSize + j.1), hall⟩
+      exact ⟨fun j => τ ((maxVar F + 1) + idx * stepSize + j.val), hall⟩
 
 /-- Every finite-signature relational structure with a constant endomorphism has `StructureCSP` in
-`Cslib.Complexity.P`. -/
+`Computability.InP`. -/
 theorem structureCSP_mem_P_of_hasConstantEndomorphism {L : Language.{0, 0}}
     [Finite (AtomSym L)] (enc : AtomSym L ↪ List Bool)
     {M : Type w} [L.Structure M] (hconst : HasConstantEndomorphism L M) :
-    StructureCSP L M ∈ P (encCSP enc encNat) := by
+    InP (encCSP enc encNat) (StructureCSP L M) := by
   classical
   obtain ⟨c₀, hc₀⟩ := hconst
   let okSym : AtomSym L → Bool
@@ -334,17 +707,11 @@ theorem structureCSP_mem_P_of_hasConstantEndomorphism {L : Language.{0, 0}}
     | .eq => true
     | .rel k r => decide (Structure.RelMap r (fun _ : Fin k => c₀))
   let dec (F : CSP (AtomSym L) ℕ) : Bool :=
-    CSP.validArity atomArity F && F.all fun c => okSym c.rel
-  refine ⟨dec, ?_, fun F => ?_⟩
-  · have hok : ComputableInPolyTime okSym enc encBool := ComputableInPolyTime.of_finite _
-    have hall : ComputableInPolyTime (fun F : CSP (AtomSym L) ℕ => F.all fun c => okSym c.rel)
-        (encCSP enc encNat) encBool :=
-      ComputableInPolyTime.allWithInput ComputableInPolyTime.id'
-        (hok.comp (encConstraint_rel_polyTime
-          (ComputableInPolyTime.snd (encCSP enc encNat) (encConstraint enc encNat))))
-    exact (CSP.computableInPolyTime_validArity enc atomArity).bool_and' hall
+    cspValidArity atomArity F && F.all fun c => okSym c.rel
+  rw [inP_iff]
+  refine ⟨dec, fun F => ?_, ?_⟩
   · rw [mem_structureCSP_iff]
-    simp only [dec, Bool.and_eq_true, CSP.validArity_eq_true_iff, List.all_eq_true]
+    simp only [dec, Bool.and_eq_true, cspValidArity_eq_true_iff, List.all_eq_true]
     refine and_congr_right fun hWF => ⟨?_, ?_⟩
     · rintro ⟨σ, hσ⟩ c hc
       cases hr : c.rel with
@@ -353,7 +720,7 @@ theorem structureCSP_mem_P_of_hasConstantEndomorphism {L : Language.{0, 0}}
       | rel k r =>
         obtain ⟨hlen, hrel⟩ := (constraintHolds_of_rel_rel hr).mp (hσ c hc)
         have hconst_rel : Structure.RelMap r (fun _ : Fin k => c₀) :=
-          hc₀.2 r (fun _ => fun i => σ (c.scope[i.1]'(hlen ▸ i.2))) (fun _ => hrel)
+          hc₀.2 r (fun _ => fun i => σ (c.scope[i.val]'(hlen ▸ i.isLt))) (fun _ => hrel)
         simp only [okSym, decide_eq_true_eq]
         exact hconst_rel
     · intro hall
@@ -368,6 +735,15 @@ theorem structureCSP_mem_P_of_hasConstantEndomorphism {L : Language.{0, 0}}
         simp only [okSym, hr, decide_eq_true_eq] at hcok
         rw [constraintHolds_of_rel_rel hr]
         exact ⟨by simpa [hr] using hlen, hcok⟩
+  · have hok : MultiTapePolyTime (fun p : CSP (AtomSym L) ℕ × Constraint (AtomSym L) ℕ =>
+        okSym p.2.rel) (encPair (encCSP enc encNat) (encConstraint enc encNat)) encBool :=
+      ptFiniteCases (encConstraint_rel_pt (ptSnd _ _)) (fun s _ => okSym s) false
+        fun s => ptConst (okSym s)
+    have hall : MultiTapePolyTime (fun F : CSP (AtomSym L) ℕ => F.all fun c => okSym c.rel)
+        (encCSP enc encNat) encBool :=
+      ptListAll (computableInPolyTime_id _) hok
+    exact (ptBoolAnd (computableInPolyTime_cspValidArity enc atomArity) hall).comp
+      instHasCslibEncodingBool.of_cslib
 
 /-- Helper: given a finite set `V` and two maps `g, h : ℕ → M` that are both injective on `V`,
 there is a permutation `π : Equiv.Perm M` satisfying `∀ v ∈ V, π (g v) = h v`. -/
@@ -394,18 +770,14 @@ theorem exists_perm_agree_on_finset {M : Type*} (V : Finset ℕ) (g h : ℕ → 
       simp only [Equiv.trans_apply]
       rw [Equiv.swap_apply_of_ne_of_ne hne_x hne_y, hπ v hv']
 
-/-- Helper: substituting `v ↦ u` with `u ≤ v` does not increase the binary framed encoding length
-of a CSP instance. -/
-private theorem length_encCSP_relabel_le {Rel : Type} (encRel : Rel ↪ List Bool)
-    (F : CSP Rel ℕ) (f : ℕ → ℕ) (hf : ∀ v, f v ≤ v) :
-    (encCSP encRel encNat (F.relabel f)).length ≤ (encCSP encRel encNat F).length := by
-  unfold CSP.relabel encCSP
-  refine length_encList_map_le (encConstraint encRel encNat) (encConstraint encRel encNat)
-    fun c _ => ?_
-  simp only [encConstraint_apply, Constraint.relabel, length_encPair]
-  refine Nat.add_le_add_left ?_ _
-  refine length_encList_map_le encNat encNat fun v _ => ?_
-  simpa only [encNat_apply, Nat.size_eq_bits_len] using Nat.size_le_size (hf v)
+private theorem length_encodeBinaryNat_mono {a b : ℕ} (h : a ≤ b) :
+    (encodeBinaryNat a).length ≤ (encodeBinaryNat b).length := by
+  by_cases ha : a = 0
+  · subst ha; simp
+  · have ha0 : 0 < a := Nat.pos_of_ne_zero ha
+    have hb0 : 0 < b := lt_of_lt_of_le ha0 h
+    rw [length_encodeBinaryNat_of_pos ha0, length_encodeBinaryNat_of_pos hb0]
+    exact Nat.add_le_add_right (Nat.log_mono_right h) 1
 
 /-- Helper: compiling an ep-definition of `≠` for all pairs in `plist` into an atomic CSP
 extension of `projG` preserves satisfiability and enforces injectivity on `V`. -/
@@ -458,16 +830,16 @@ private theorem ep_diseq_extension {L : Language.{0, 0}} {T : L.Theory}
       · exact hWF c h1
       · obtain ⟨⟨p, idx⟩, _, hc_in⟩ := List.mem_flatMap.mp h2
         exact wellFormed_instPPFormula (pick p) [p.1, p.2] _ c hc_in
-    have hex_y : ∀ idx : Fin plist.length, ∃ ys : Fin (pick plist[idx.1]).numQuant → A,
-        ∀ at_ : PPAtom L (Fin 2 ⊕ Fin (pick plist[idx.1]).numQuant),
-          at_ ∈ (pick plist[idx.1]).atoms →
-          at_.Realize A (Sum.elim ![σA plist[idx.1].1, σA plist[idx.1].2] ys) := by
+    have hex_y : ∀ idx : Fin plist.length, ∃ ys : Fin (pick plist[idx.val]).numQuant → A,
+        ∀ at_ : PPAtom L (Fin 2 ⊕ Fin (pick plist[idx.val]).numQuant),
+          at_ ∈ (pick plist[idx.val]).atoms →
+          at_.Realize A (Sum.elim ![σA plist[idx.val].1, σA plist[idx.val].2] ys) := by
       intro idx
-      have hmem : plist[idx.1] ∈ plist := List.getElem_mem idx.2
-      have hpick : pick plist[idx.1] = (hex_disj plist[idx.1] hmem).choose :=
+      have hmem : plist[idx.val] ∈ plist := List.getElem_mem idx.isLt
+      have hpick : pick plist[idx.val] = (hex_disj plist[idx.val] hmem).choose :=
         dite_eq_left_of_eq_true (eq_true hmem)
       rw [hpick]
-      exact (hex_disj plist[idx.1] hmem).choose_spec.2
+      exact (hex_disj plist[idx.val] hmem).choose_spec.2
     choose y hy using hex_y
     let τ : ℕ → A := fun w =>
       if w < BG then σA w
@@ -510,32 +882,34 @@ private theorem ep_diseq_extension {L : Language.{0, 0}} {T : L.Theory}
       | inl i => fin_cases i <;> simp [τ, hlt1, hlt2]
       | inr j =>
         dsimp only [Sum.elim_inr]
-        have hge : ¬(BG + idx * step + j.1 < BG) := by omega
+        have hge : ¬(BG + idx * step + j.val < BG) := by omega
         have hmul : idx * step = step * idx := Nat.mul_comm _ _
-        have hsub : BG + idx * step + j.1 - BG = j.1 + step * idx := by omega
-        have hj_lt : j.1 < step := lt_trans j.2 hbound_ev
-        have hdiv : (BG + idx * step + j.1 - BG) / step = idx :=
-          calc (BG + idx * step + j.1 - BG) / step
-              = (j.1 + step * idx) / step := by rw [hsub]
-            _ = j.1 / step + idx := Nat.add_mul_div_left _ _ hstep_pos
+        have hsub : BG + idx * step + j.val - BG = j.val + step * idx := by omega
+        have hj_lt : j.val < step := lt_trans j.isLt hbound_ev
+        have hdiv : (BG + idx * step + j.val - BG) / step = idx :=
+          calc (BG + idx * step + j.val - BG) / step
+              = (j.val + step * idx) / step := by rw [hsub]
+            _ = j.val / step + idx := Nat.add_mul_div_left _ _ hstep_pos
             _ = idx := by rw [Nat.div_eq_of_lt hj_lt, zero_add]
-        have hmod : (BG + idx * step + j.1 - BG) % step = j.1 :=
-          calc (BG + idx * step + j.1 - BG) % step
-              = (j.1 + step * idx) % step := by rw [hsub]
-            _ = j.1 % step := Nat.add_mul_mod_self_left _ _ _
-            _ = j.1 := Nat.mod_eq_of_lt hj_lt
+        have hmod : (BG + idx * step + j.val - BG) % step = j.val :=
+          calc (BG + idx * step + j.val - BG) % step
+              = (j.val + step * idx) % step := by rw [hsub]
+            _ = j.val % step := Nat.add_mul_mod_self_left _ _ _
+            _ = j.val := Nat.mod_eq_of_lt hj_lt
         simp only [τ, hge, ↓reduceIte]
-        have hdiv_lt : (BG + idx * step + j.1 - BG) / step < plist.length := hdiv.symm ▸ hidx_lt
+        have hdiv_lt : (BG + idx * step + j.val - BG) / step < plist.length :=
+          hdiv.symm ▸ hidx_lt
         rw [dite_eq_left_of_eq_true (eq_true hdiv_lt)]
-        have hget_eq : plist[(BG + idx * step + j.1 - BG) / step]'hdiv_lt = plist[idx]'hidx_lt := by
+        have hget_eq :
+            plist[(BG + idx * step + j.val - BG) / step]'hdiv_lt = plist[idx]'hidx_lt := by
           congr 1
-        have hr_lt : (BG + idx * step + j.1 - BG) % step <
-            (pick (plist[(BG + idx * step + j.1 - BG) / step]'hdiv_lt)).numQuant := by
-          rw [hget_eq, hmod]; exact j.2
+        have hr_lt : (BG + idx * step + j.val - BG) % step <
+            (pick (plist[(BG + idx * step + j.val - BG) / step]'hdiv_lt)).numQuant := by
+          rw [hget_eq, hmod]; exact j.isLt
         rw [dite_eq_left_of_eq_true (eq_true hr_lt)]
         have hcast : ∀ (k : ℕ) (hk : k < plist.length) (r : ℕ)
             (hr : r < (pick plist[k]).numQuant),
-            k = idx → r = j.1 → y ⟨k, hk⟩ ⟨r, hr⟩ = y ⟨idx, hidx_lt⟩ j := by
+            k = idx → r = j.val → y ⟨k, hk⟩ ⟨r, hr⟩ = y ⟨idx, hidx_lt⟩ j := by
           intro k hk r hr rfl rfl; rfl
         exact hcast _ _ _ _ hdiv hmod
     exact hall c hc_in
@@ -556,7 +930,7 @@ private theorem ep_diseq_extension {L : Language.{0, 0}} {T : L.Theory}
       have hall := (instanceSatisfied_instPPFormula_iff _ _ hlen2 _ s).mp hpart
       apply (hds M hMT (s a) (s b)).mpr
       refine ⟨pick (a, b), by simpa [pick, hp_inL] using (hex_disj (a, b) hp_inL).choose_spec.1,
-        fun j => s (BG + idx * step + j.1), ?_⟩
+        fun j => s (BG + idx * step + j.val), ?_⟩
       refine (forall₂_congr fun at_ _ => iff_of_eq (congrArg (PPAtom.Realize M at_) ?_)).mpr hall
       ext w
       cases w with
@@ -569,175 +943,90 @@ private theorem ep_diseq_extension {L : Language.{0, 0}} {T : L.Theory}
 
 private theorem finite_atomSym_sum {L₁ L₂ : Language.{0, 0}}
     [Finite (AtomSym L₁)] [Finite (AtomSym L₂)] : Finite (AtomSym (L₁.sum L₂)) := by
-  let f : AtomSym (L₁.sum L₂) → AtomSym L₁ ⊕ AtomSym L₂ := fun s =>
-    match s with
-    | .falsum => Sum.inl .falsum
-    | .eq => Sum.inl .eq
-    | .rel k (Sum.inl r) => Sum.inl (.rel k r)
-    | .rel k (Sum.inr r) => Sum.inr (.rel k r)
-  have hf : Function.Injective f := by
-    intro a b hab
-    cases a with
-    | falsum =>
-      cases b with
-      | falsum => rfl
-      | eq => simp [f] at hab
-      | rel k r => rcases r with r | r <;> simp [f] at hab
-    | eq =>
-      cases b with
-      | falsum => simp [f] at hab
-      | eq => rfl
-      | rel k r => rcases r with r | r <;> simp [f] at hab
-    | rel k1 r1 =>
-      cases r1 with
-      | inl r1 =>
-        cases b with
-        | falsum => simp [f] at hab
-        | eq => simp [f] at hab
-        | rel k2 r2 =>
-          cases r2 with
-          | inl r2 =>
-            simp only [f, Sum.inl.injEq, AtomSym.rel.injEq] at hab
-            rcases hab with ⟨rfl, hr⟩; cases eq_of_heq hr; rfl
-          | inr r2 => simp [f] at hab
-      | inr r1 =>
-        cases b with
-        | falsum => simp [f] at hab
-        | eq => simp [f] at hab
-        | rel k2 r2 =>
-          cases r2 with
-          | inl r2 => simp [f] at hab
-          | inr r2 =>
-            simp only [f, Sum.inr.injEq, AtomSym.rel.injEq] at hab
-            rcases hab with ⟨rfl, hr⟩; cases eq_of_heq hr; rfl
-  exact Finite.of_injective f hf
+  let f : AtomSym (L₁.sum L₂) → AtomSym L₁ ⊕ AtomSym L₂
+    | .falsum => Sum.inl .falsum | .eq => Sum.inl .eq
+    | .rel k (Sum.inl r) => Sum.inl (.rel k r) | .rel k (Sum.inr r) => Sum.inr (.rel k r)
+  refine Finite.of_injective f fun a b hab => ?_
+  rcases a with _ | _ | ⟨_, r1 | r1⟩ <;> rcases b with _ | _ | ⟨_, r2 | r2⟩ <;>
+    simp only [f, Sum.inl.injEq, Sum.inr.injEq, AtomSym.rel.injEq, reduceCtorEq] at hab
+  · rfl
+  · rfl
+  · rcases hab with ⟨rfl, hr⟩; cases eq_of_heq hr; rfl
+  · rcases hab with ⟨rfl, hr⟩; cases eq_of_heq hr; rfl
+
+private theorem computableInPolyTime_projectSum {L₁ L₂ L' : Language.{0, 0}}
+    [Finite (AtomSym L₁)] [Finite (AtomSym L₂)]
+    (enc' : AtomSym L' ↪ List Bool) (enc₁₂ : AtomSym (L₁.sum L₂) ↪ List Bool)
+    (proj : CSP (AtomSym (L₁.sum L₂)) ℕ → CSP (AtomSym L') ℕ)
+    (mapSym : AtomSym (L₁.sum L₂) → Option (AtomSym L'))
+    (hnil : proj [] = [])
+    (hcons : ∀ c F, proj (c :: F) = (match mapSym c.rel with
+      | some r => [⟨r, c.scope⟩] | none => []) ++ proj F) :
+    MultiTapePolyTime proj (encCSP enc₁₂ encNat) (encCSP enc' encNat) := by
+  classical
+  let _ : Finite (AtomSym (L₁.sum L₂)) := finite_atomSym_sum
+  have hsc := encConstraint_scope_pt (ptSnd (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
+  have hbody := ptFiniteCases (eOut := encCSP enc' encNat)
+    (encConstraint_rel_pt (ptSnd (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat)))
+    (fun s (p : CSP (AtomSym (L₁.sum L₂)) ℕ × Constraint (AtomSym (L₁.sum L₂)) ℕ) =>
+      match mapSym s with | some r => [⟨r, p.2.scope⟩] | none => ([] : CSP (AtomSym L') ℕ)) []
+    fun s => by
+      cases mapSym s with
+      | none => exact ptConst []
+      | some r => exact computableInPolyTime_singletonConstraint enc' r hsc
+  refine (ptListFlatMap (computableInPolyTime_id _) hbody).of_eq fun F => ?_
+  dsimp only [id_eq]
+  induction F with
+  | nil => exact hnil.symm
+  | cons c F ih => rw [List.flatMap_cons, hcons, ih]
 
 private theorem computableInPolyTime_projectLeft {L₁ L₂ : Language.{0, 0}}
     [Finite (AtomSym L₁)] [Finite (AtomSym L₂)]
     (enc₁ : AtomSym L₁ ↪ List Bool) (enc₁₂ : AtomSym (L₁.sum L₂) ↪ List Bool) :
-    ComputableInPolyTime (projectLeft (L₁ := L₁) (L₂ := L₂))
-      (encCSP enc₁₂ encNat) (encCSP enc₁ encNat) := by
-  let _ : Finite (AtomSym (L₁.sum L₂)) := finite_atomSym_sum
-  let projOne (c : Constraint (AtomSym (L₁.sum L₂)) ℕ) : CSP (AtomSym L₁) ℕ :=
-    match c.rel with
-    | .falsum => [⟨.falsum, c.scope⟩]
-    | .eq => [⟨.eq, c.scope⟩]
-    | .rel k (Sum.inl r) => [⟨.rel k r, c.scope⟩]
-    | .rel _ (Sum.inr _) => []
-  have hbody : ComputableInPolyTime
-      (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × Constraint (AtomSym (L₁.sum L₂)) ℕ =>
-        projOne p.2)
-      (encPair (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-      (encCSP enc₁ encNat) := by
-    have htag := encConstraint_rel_polyTime (ComputableInPolyTime.snd
-      (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-    have hsc := encConstraint_scope_polyTime (ComputableInPolyTime.snd
-      (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-    have hfin := ComputableInPolyTime.finite_cases (output := encCSP enc₁ encNat) htag
-      (branch := fun (s : AtomSym (L₁.sum L₂))
-        (p : CSP (AtomSym (L₁.sum L₂)) ℕ × Constraint (AtomSym (L₁.sum L₂)) ℕ) =>
-        (match s with
-        | .falsum => [⟨.falsum, p.2.scope⟩]
-        | .eq => [⟨.eq, p.2.scope⟩]
-        | .rel k (Sum.inl r) => [⟨.rel k r, p.2.scope⟩]
-        | .rel _ (Sum.inr _) => [] : CSP (AtomSym L₁) ℕ))
-      (fun s => by
-        cases s with
-        | falsum => exact computableInPolyTime_singletonConstraint enc₁ .falsum hsc
-        | eq => exact computableInPolyTime_singletonConstraint enc₁ .eq hsc
-        | rel k r =>
-          rcases r with r | r
-          · exact computableInPolyTime_singletonConstraint enc₁ (.rel k r) hsc
-          · exact ComputableInPolyTime.const (encOut := encCSP enc₁ encNat) [])
-    exact hfin.of_enc_eq fun p => rfl
-  have hflat : ComputableInPolyTime
-      (fun F : CSP (AtomSym (L₁.sum L₂)) ℕ => F.flatMap projOne)
+    MultiTapePolyTime (projectLeft (L₁ := L₁) (L₂ := L₂))
       (encCSP enc₁₂ encNat) (encCSP enc₁ encNat) :=
-    ComputableInPolyTime.flatMapWithInput ComputableInPolyTime.id' hbody
-  refine hflat.of_enc_eq fun F => ?_
-  congr 1
-  induction F with
-  | nil => rfl
-  | cons c F ih =>
-    rw [projectLeft_cons, List.flatMap_cons]
-    cases hr : c.rel with
-    | falsum => simpa [projOne, hr] using ih
-    | eq => simpa [projOne, hr] using ih
-    | rel k r => rcases r with r | r <;> simpa [projOne, hr] using ih
+  computableInPolyTime_projectSum enc₁ enc₁₂ projectLeft
+    (fun | .falsum => some .falsum | .eq => some .eq
+         | .rel k (Sum.inl r) => some (.rel k r) | .rel _ (Sum.inr _) => none)
+    rfl fun c F => by rw [projectLeft_cons]; cases hr : c.rel with
+      | falsum | eq => rfl | rel _ r => rcases r with _ | _ <;> rfl
 
 private theorem computableInPolyTime_projectRight {L₁ L₂ : Language.{0, 0}}
     [Finite (AtomSym L₁)] [Finite (AtomSym L₂)]
     (enc₂ : AtomSym L₂ ↪ List Bool) (enc₁₂ : AtomSym (L₁.sum L₂) ↪ List Bool) :
-    ComputableInPolyTime (projectRight (L₁ := L₁) (L₂ := L₂))
-      (encCSP enc₁₂ encNat) (encCSP enc₂ encNat) := by
-  let _ : Finite (AtomSym (L₁.sum L₂)) := finite_atomSym_sum
-  let projOne (c : Constraint (AtomSym (L₁.sum L₂)) ℕ) : CSP (AtomSym L₂) ℕ :=
-    match c.rel with
-    | .falsum => [⟨.falsum, c.scope⟩]
-    | .eq => [⟨.eq, c.scope⟩]
-    | .rel _ (Sum.inl _) => []
-    | .rel k (Sum.inr r) => [⟨.rel k r, c.scope⟩]
-  have hbody : ComputableInPolyTime
-      (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × Constraint (AtomSym (L₁.sum L₂)) ℕ =>
-        projOne p.2)
-      (encPair (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-      (encCSP enc₂ encNat) := by
-    have htag := encConstraint_rel_polyTime (ComputableInPolyTime.snd
-      (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-    have hsc := encConstraint_scope_polyTime (ComputableInPolyTime.snd
-      (encCSP enc₁₂ encNat) (encConstraint enc₁₂ encNat))
-    have hfin := ComputableInPolyTime.finite_cases (output := encCSP enc₂ encNat) htag
-      (branch := fun (s : AtomSym (L₁.sum L₂))
-        (p : CSP (AtomSym (L₁.sum L₂)) ℕ × Constraint (AtomSym (L₁.sum L₂)) ℕ) =>
-        (match s with
-        | .falsum => [⟨.falsum, p.2.scope⟩]
-        | .eq => [⟨.eq, p.2.scope⟩]
-        | .rel _ (Sum.inl _) => []
-        | .rel k (Sum.inr r) => [⟨.rel k r, p.2.scope⟩] : CSP (AtomSym L₂) ℕ))
-      (fun s => by
-        cases s with
-        | falsum => exact computableInPolyTime_singletonConstraint enc₂ .falsum hsc
-        | eq => exact computableInPolyTime_singletonConstraint enc₂ .eq hsc
-        | rel k r =>
-          rcases r with r | r
-          · exact ComputableInPolyTime.const (encOut := encCSP enc₂ encNat) []
-          · exact computableInPolyTime_singletonConstraint enc₂ (.rel k r) hsc)
-    exact hfin.of_enc_eq fun p => rfl
-  have hflat : ComputableInPolyTime
-      (fun F : CSP (AtomSym (L₁.sum L₂)) ℕ => F.flatMap projOne)
+    MultiTapePolyTime (projectRight (L₁ := L₁) (L₂ := L₂))
       (encCSP enc₁₂ encNat) (encCSP enc₂ encNat) :=
-    ComputableInPolyTime.flatMapWithInput ComputableInPolyTime.id' hbody
-  refine hflat.of_enc_eq fun F => ?_
-  congr 1
-  induction F with
-  | nil => rfl
-  | cons c F ih =>
-    rw [projectRight_cons, List.flatMap_cons]
-    cases hr : c.rel with
-    | falsum => simpa [projOne, hr] using ih
-    | eq => simpa [projOne, hr] using ih
-    | rel k r => rcases r with r | r <;> simpa [projOne, hr] using ih
+  computableInPolyTime_projectSum enc₂ enc₁₂ projectRight
+    (fun | .falsum => some .falsum | .eq => some .eq
+         | .rel _ (Sum.inl _) => none | .rel k (Sum.inr r) => some (.rel k r))
+    rfl fun c F => by rw [projectRight_cons]; cases hr : c.rel with
+      | falsum | eq => rfl | rel _ r => rcases r with _ | _ <;> rfl
 
 /-- **Polynomial-time tractability of disjoint theory combinations (weakened Nelson–Oppen).**
 Let `T₁` and `T₂` be cardinality-compatible theories over finite, disjoint relational signatures
-`L₁` and `L₂` whose CSPs lie in `Cslib.Complexity.P`. If `≠` is independent from both `T₁` and `T₂`
+`L₁` and `L₂` whose CSPs lie in `Computability.InP`. If `≠` is independent from both `T₁` and `T₂`
 and has an existential positive definition in both `T₁` and `T₂`, then `TheoryCSP (L₁.sum L₂)
-(unionOfTheories T₁ T₂)` lies in `Cslib.Complexity.P`. -/
+(unionOfTheories T₁ T₂)` lies in `Computability.InP`. -/
 theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
     [Finite (AtomSym L₁)] [Finite (AtomSym L₂)]
     (enc₁ : AtomSym L₁ ↪ List Bool) (enc₂ : AtomSym L₂ ↪ List Bool)
     (enc₁₂ : AtomSym (L₁.sum L₂) ↪ List Bool)
     {T₁ : L₁.Theory} {T₂ : L₂.Theory}
     (hcompat : AreCardinalityCompatible T₁ T₂)
-    (hP₁ : TheoryCSP L₁ T₁ ∈ P (encCSP enc₁ encNat))
-    (hP₂ : TheoryCSP L₂ T₂ ∈ P (encCSP enc₂ encNat))
+    (hP₁ : InP (encCSP enc₁ encNat) (TheoryCSP L₁ T₁))
+    (hP₂ : InP (encCSP enc₂ encNat) (TheoryCSP L₂ T₂))
     (hind₁ : IsDiseqIndependent L₁ T₁) (hind₂ : IsDiseqIndependent L₂ T₂)
     (hep₁ : HasEPDefOfNe L₁ T₁) (hep₂ : HasEPDefOfNe L₂ T₂) :
-    TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂) ∈ P (encCSP enc₁₂ encNat) := by
+    InP (encCSP enc₁₂ encNat) (TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂)) := by
   classical
   let _ : Finite (AtomSym (L₁.sum L₂)) := finite_atomSym_sum
-  obtain ⟨dec₁, hdec₁_poly, hdec₁_spec⟩ := hP₁
-  obtain ⟨dec₂, hdec₂_poly, hdec₂_spec⟩ := hP₂
+  let _ : Fintype (AtomSym (L₁.sum L₂)) := Fintype.ofFinite _
+  obtain ⟨dec₁, hdec₁_spec, hdec₁_poly0⟩ := inP_iff.mp hP₁
+  obtain ⟨dec₂, hdec₂_spec, hdec₂_poly0⟩ := inP_iff.mp hP₂
+  have hdec₁_poly : MultiTapePolyTime dec₁ (encCSP enc₁ encNat) encBool :=
+    hdec₁_poly0.comp instHasCslibEncodingBool.to_cslib
+  have hdec₂_poly : MultiTapePolyTime dec₂ (encCSP enc₂ encNat) encBool :=
+    hdec₂_poly0.comp instHasCslibEncodingBool.to_cslib
   obtain ⟨ds₁, hds₁⟩ := hep₁
   obtain ⟨ds₂, hds₂⟩ := hep₂
   let canBeNeq₁ (F : CSP (AtomSym (L₁.sum L₂)) ℕ) (u v : ℕ) : Bool :=
@@ -755,145 +1044,208 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
     | none => F
     | some (u, v) => F.relabel fun w => if w == v then u else w
   let dec (F : CSP (AtomSym (L₁.sum L₂)) ℕ) : Bool :=
-    CSP.validArity atomArity F &&
+    cspValidArity atomArity F &&
       let G := mergeStep^[F.vars.length] F
       dec₁ (projectLeft G) && dec₂ (projectRight G)
   have hprojL := computableInPolyTime_projectLeft (L₁ := L₁) (L₂ := L₂) enc₁ enc₁₂
   have hprojR := computableInPolyTime_projectRight (L₁ := L₁) (L₂ := L₂) enc₂ enc₁₂
   have hmerge_poly :
-      ComputableInPolyTime mergeStep (encCSP enc₁₂ encNat) (encCSP enc₁₂ encNat) := by
+      MultiTapePolyTime mergeStep (encCSP enc₁₂ encNat) (encCSP enc₁₂ encNat) := by
     let encF := encCSP enc₁₂ encNat
     let encFP := encPair encF (encPair encNat encNat)
     have hvarsF := computableInPolyTime_cspVars enc₁₂
     have hmaxF := computableInPolyTime_maxVar enc₁₂
-    have hpairList : ComputableInPolyTime
+    have hpairList : MultiTapePolyTime
         (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => [p.2.1, p.2.2])
         encFP (encList encNat) :=
-      (ComputableInPolyTime.cons encNat).comp
-        (((ComputableInPolyTime.fst encNat encNat).comp (ComputableInPolyTime.snd _ _)).prod
-          ((ComputableInPolyTime.cons encNat).comp
-            (((ComputableInPolyTime.snd encNat encNat).comp (ComputableInPolyTime.snd _ _)).prod
-              (ComputableInPolyTime.const []))))
-    have hbaseP : ComputableInPolyTime
+      (ptProd ((ptSnd encF _).comp (ptFst encNat encNat))
+        ((ptProd ((ptSnd encF _).comp (ptSnd encNat encNat)) (ptConst ([] : List ℕ))).comp
+          (ptListCons encNat))).comp (ptListCons encNat)
+    have hbaseP : MultiTapePolyTime
         (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => maxVar p.1 + 1) encFP encNat :=
-      ComputableInPolyTime.binary_add' (hmaxF.comp (ComputableInPolyTime.fst _ _))
-        (ComputableInPolyTime.const 1)
-    have hcan1 : ComputableInPolyTime
+      ptBinAdd ((ptFst encF _).comp hmaxF) (ptConst 1)
+    have hcan1 : MultiTapePolyTime
         (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => canBeNeq₁ p.1 p.2.1 p.2.2)
-        encFP encBool := by
-      refine ComputableInPolyTime.anyConst ds₁ fun φ _ => ?_
-      have happ : ComputableInPolyTime
-          (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) =>
-            projectLeft p.1 ++ instPPFormula φ [p.2.1, p.2.2] (maxVar p.1 + 1))
-          encFP (encCSP enc₁ encNat) :=
-        (ComputableInPolyTime.listAppend (encConstraint enc₁ encNat)).comp
-          ((hprojL.comp (ComputableInPolyTime.fst _ _)).prod
-            (computableInPolyTime_instPPFormula enc₁ φ hpairList hbaseP))
-      exact hdec₁_poly.comp happ
-    have hcan2 : ComputableInPolyTime
+        encFP encBool :=
+      ptAnyConst ds₁ fun φ _ =>
+        ((ptProd ((ptFst encF _).comp hprojL)
+          (computableInPolyTime_instPPFormula enc₁ φ hpairList hbaseP)).comp
+          (ptListAppend (encConstraint enc₁ encNat))).comp hdec₁_poly
+    have hcan2 : MultiTapePolyTime
         (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => canBeNeq₂ p.1 p.2.1 p.2.2)
-        encFP encBool := by
-      refine ComputableInPolyTime.anyConst ds₂ fun φ _ => ?_
-      have happ : ComputableInPolyTime
-          (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) =>
-            projectRight p.1 ++ instPPFormula φ [p.2.1, p.2.2] (maxVar p.1 + 1))
-          encFP (encCSP enc₂ encNat) :=
-        (ComputableInPolyTime.listAppend (encConstraint enc₂ encNat)).comp
-          ((hprojR.comp (ComputableInPolyTime.fst _ _)).prod
-            (computableInPolyTime_instPPFormula enc₂ φ hpairList hbaseP))
-      exact hdec₂_poly.comp happ
-    have hmust : ComputableInPolyTime
-        (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => mustMerge p.1 p.2) encFP encBool := by
-      have hlt : ComputableInPolyTime
-          (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => decide (p.2.1 < p.2.2))
-          encFP encBool :=
-        ComputableInPolyTime.binary_lt'
-          ((ComputableInPolyTime.fst encNat encNat).comp (ComputableInPolyTime.snd _ _))
-          ((ComputableInPolyTime.snd encNat encNat).comp (ComputableInPolyTime.snd _ _))
-      exact hlt.bool_and' ((ComputableInPolyTime.bool_not.comp hcan1).bool_or'
-        (ComputableInPolyTime.bool_not.comp hcan2))
-    have hpairs : ComputableInPolyTime varPairs encF (encList (encPair encNat encNat)) := by
-      unfold varPairs
-      refine ComputableInPolyTime.flatMapWithInput hvarsF ?_
-      refine ComputableInPolyTime.mapWith
-        (par := fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × ℕ => p.2)
-        (list := fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × ℕ => p.1.vars)
-        (f := fun q : ℕ × ℕ => (q.1, q.2)) ComputableInPolyTime.id'
-        (ComputableInPolyTime.snd encF encNat)
-        (hvarsF.comp (ComputableInPolyTime.fst encF encNat))
-    have hfind : ComputableInPolyTime findMerge encF (encOption (encPair encNat encNat)) :=
-      ComputableInPolyTime.findWithInput hpairs hmust
-    have hrelabel : ComputableInPolyTime
+        encFP encBool :=
+      ptAnyConst ds₂ fun φ _ =>
+        ((ptProd ((ptFst encF _).comp hprojR)
+          (computableInPolyTime_instPPFormula enc₂ φ hpairList hbaseP)).comp
+          (ptListAppend (encConstraint enc₂ encNat))).comp hdec₂_poly
+    have hmust : MultiTapePolyTime
+        (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => mustMerge p.1 p.2) encFP encBool :=
+      ptBoolAnd (ptBinLt ((ptSnd encF _).comp (ptFst encNat encNat))
+        ((ptSnd encF _).comp (ptSnd encNat encNat)))
+        (ptBoolOr (hcan1.comp ptBoolNot) (hcan2.comp ptBoolNot))
+    have hpairs : MultiTapePolyTime varPairs encF (encList (encPair encNat encNat)) :=
+      ptListFlatMap hvarsF (ptListMap ((ptFst encF encNat).comp hvarsF)
+        (ptProd ((ptFst (encPair encF encNat) encNat).comp (ptSnd encF encNat))
+          (ptSnd (encPair encF encNat) encNat)))
+    have hfind : MultiTapePolyTime findMerge encF (encOpt (encPair encNat encNat)) :=
+      ptListFind hpairs hmust
+    have hrelabel : MultiTapePolyTime
         (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) =>
-          p.1.relabel fun w => if w == p.2.2 then p.2.1 else w)
-        (encPair encF (encPair encNat encNat)) encF := by
-      have hmap : ComputableInPolyTime
-          (fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) =>
-            p.1.map fun c => (⟨c.rel, c.scope.map fun w => if w == p.2.2 then p.2.1 else w⟩ :
-              Constraint (AtomSym (L₁.sum L₂)) ℕ))
-          (encPair encF (encPair encNat encNat)) encF := by
-        refine ComputableInPolyTime.mapWith
-          (par := fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => p.2)
-          (list := fun p : CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ) => p.1)
-          (f := fun q : (ℕ × ℕ) × Constraint (AtomSym (L₁.sum L₂)) ℕ =>
-            (⟨q.2.rel, q.2.scope.map fun w => if w == q.1.2 then q.1.1 else w⟩ :
-              Constraint (AtomSym (L₁.sum L₂)) ℕ))
-          ?_ (ComputableInPolyTime.snd encF (encPair encNat encNat))
-          (ComputableInPolyTime.fst encF (encPair encNat encNat))
-        refine encConstraint_mk_polyTime
-          (encConstraint_rel_polyTime (ComputableInPolyTime.snd _ _)) ?_
-        refine ComputableInPolyTime.mapWith
-          (par := fun q : (ℕ × ℕ) × Constraint (AtomSym (L₁.sum L₂)) ℕ => q.1)
-          (list := fun q : (ℕ × ℕ) × Constraint (AtomSym (L₁.sum L₂)) ℕ => q.2.scope)
-          (f := fun r : (ℕ × ℕ) × ℕ => if r.2 == r.1.2 then r.1.1 else r.2)
-          ?_ (ComputableInPolyTime.fst _ _)
-          (encConstraint_scope_polyTime (ComputableInPolyTime.snd _ _))
-        have hbeq : ComputableInPolyTime (fun r : (ℕ × ℕ) × ℕ => r.2 == r.1.2)
-            (encPair (encPair encNat encNat) encNat) encBool :=
-          ComputableInPolyTime.beq (ComputableInPolyTime.snd _ _)
-            ((ComputableInPolyTime.snd encNat encNat).comp (ComputableInPolyTime.fst _ _))
-        exact hbeq.ite
-          ((ComputableInPolyTime.fst encNat encNat).comp (ComputableInPolyTime.fst _ _))
-          (ComputableInPolyTime.snd _ _)
-      exact hmap.of_enc_eq fun _ => rfl
-    refine (hfind.optionElimWithInput
-      (body := fun F uv => F.relabel fun w => if w == uv.2 then uv.1 else w)
-      ComputableInPolyTime.id' hrelabel).of_enc_eq fun F => ?_
-    dsimp only [mergeStep]; cases findMerge F <;> rfl
-  have hmerge_len : ∀ F, (encCSP enc₁₂ encNat (mergeStep F)).length ≤
-      (encCSP enc₁₂ encNat F).length := by
-    intro F
-    dsimp only [mergeStep]
+          p.1.relabel fun w => if w == p.2.2 then p.2.1 else w) encFP encF := by
+      let eC := encPair encFP (encConstraint enc₁₂ encNat)
+      have hP := (ptFst eC encNat).comp ((ptFst encFP _).comp (ptSnd encF _))
+      have hSc : MultiTapePolyTime
+          (fun q : (CSP (AtomSym (L₁.sum L₂)) ℕ × (ℕ × ℕ)) × Constraint (AtomSym (L₁.sum L₂)) ℕ =>
+            q.2.scope.map fun w => if w == q.1.2.2 then q.1.2.1 else w) eC (encList encNat) :=
+        ptListMap (encConstraint_scope_pt (ptSnd encFP _))
+          (ptIte (ptBeq (ptSnd eC encNat) (hP.comp (ptSnd encNat encNat)))
+            (hP.comp (ptFst encNat encNat)) (ptSnd eC encNat))
+      exact (ptListMap (ptFst encF _)
+        (encConstraint_mk_pt (encConstraint_rel_pt (ptSnd encFP _)) hSc)).of_eq fun _ => rfl
+    exact (ptOptElim hfind (computableInPolyTime_id _) hrelabel).of_eq fun F => by
+      dsimp only [mergeStep]; cases findMerge F <;> rfl
+  let encCSPRaw : CSP (AtomSym (L₁.sum L₂)) ℕ → List Bool := fun F =>
+    encodeFramedBoolLists (F.map fun c =>
+      encodeFramedBoolLists [enc₁₂ c.rel, encodeBinaryNatList c.scope])
+  let decSymRaw : List Bool → AtomSym (L₁.sum L₂) := fun bs =>
+    match (Finset.univ : Finset (AtomSym (L₁.sum L₂))).toList.find?
+        (fun s => decide (bs = enc₁₂ s)) with
+    | some s => s | none => .falsum
+  have hdecSym_enc : ∀ s, decSymRaw (enc₁₂ s) = s := fun s => by
+    dsimp only [decSymRaw]
+    cases h : (Finset.univ : Finset (AtomSym (L₁.sum L₂))).toList.find?
+        (fun t => decide (enc₁₂ s = enc₁₂ t)) with
+    | none =>
+      exact absurd (List.find?_eq_none.mp h s (Finset.mem_toList.mpr (Finset.mem_univ s))) (by simp)
+    | some t =>
+      have ht := List.find?_some h; simp only [decide_eq_true_eq] at ht
+      exact (enc₁₂.injective ht).symm
+  let decCSPRaw : List Bool → CSP (AtomSym (L₁.sum L₂)) ℕ := fun bs =>
+    (rawDecodeList bs).map fun cbs =>
+      let ps := rawDecodeList cbs
+      ⟨decSymRaw (ps.getD 0 []), decodeBinaryNatList (ps.getD 1 [])⟩
+  have hdecCSP_enc : ∀ F, decCSPRaw (encCSPRaw F) = F := fun F => by
+    dsimp only [decCSPRaw, encCSPRaw]; rw [rawDecodeList_encodeFramedBoolLists, List.map_map]
+    refine List.ext_getElem (by simp) fun i hi _ => ?_
+    simp only [List.length_map] at hi
+    simp only [List.getElem_map, Function.comp_apply, rawDecodeList_encodeFramedBoolLists,
+      List.getD_cons_zero, List.getD_cons_succ, hdecSym_enc,
+      decodeBinaryNatList_encodeBinaryNatList]
+  have hScB : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
+    HasCslibEncoding.of_framedList fun xs => by simp [encodeBinaryNatList_def, encNat_apply]
+  have hEncRaw :
+      ComputableInPolyTime (encCSP enc₁₂ encNat) (id : List Bool → List Bool) encCSPRaw := by
+    have hL := (ptListLen (encConstraint enc₁₂ encNat)).comp instHasCslibEncodingUnary.of_cslib
+    have hIdx := ptListIdx (computableInPolyTime_id (encCSP enc₁₂ encNat))
+      (⟨.falsum, []⟩ : Constraint _ ℕ)
+    have hR := hIdx.comp (ptToRaw (encConstraint_rel_pt (ptSnd _ _)))
+    have hS : ComputableInPolyTime (encodeProdList (encCSP enc₁₂ encNat) unaryUnit)
+        (id : List Bool → List Bool)
+        (fun q : CSP (AtomSym (L₁.sum L₂)) ℕ × ℕ =>
+          encodeBinaryNatList (q.1.getD q.2 ⟨.falsum, []⟩).scope) :=
+      computableInPolyTime_of_encode_eq
+        ((hIdx.comp (encConstraint_scope_pt (ptSnd _ _))).comp hScB.of_cslib) fun _ => rfl
+    have hCell : ComputableInPolyTime (encodeProdList (encCSP enc₁₂ encNat) unaryUnit)
+        (id : List Bool → List Bool)
+        (fun q : CSP (AtomSym (L₁.sum L₂)) ℕ × ℕ =>
+          encodeFramedBoolLists [enc₁₂ (q.1.getD q.2 ⟨.falsum, []⟩).rel,
+            encodeBinaryNatList (q.1.getD q.2 ⟨.falsum, []⟩).scope]) :=
+      computableInPolyTime_of_encode_eq
+        ((hR.prodMk ((hS.prodMk (pconst ([] : List (List Bool)))).comp
+          computableInPolyTime_framedBoolLists_cons)).comp
+          computableInPolyTime_framedBoolLists_cons) fun _ => rfl
+    exact (computableInPolyTime_framedBoolLists_build hL hCell).of_eq fun F => by
+      dsimp only [encCSPRaw]; congr 1; refine List.ext_getElem (by simp) fun i hi _ => ?_
+      simp only [List.length_map, List.length_range, Function.comp_apply, id_eq] at hi
+      simp only [List.getElem_map, List.getElem_range, List.getD_eq_getElem _ _ hi]
+  have hDecRaw :
+      ComputableInPolyTime (id : List Bool → List Bool) (encCSP enc₁₂ encNat) decCSPRaw := by
+    have hParts := computableInPolyTime_rawDecodeList
+    have hDecSym : ComputableInPolyTime (id : List Bool → List Bool) enc₁₂ decSymRaw := by
+      have hAux : ∀ l : List (AtomSym (L₁.sum L₂)),
+          ComputableInPolyTime (id : List Bool → List Bool) enc₁₂
+            (fun bs => match l.find? (fun s => decide (bs = enc₁₂ s)) with
+              | some s => s | none => AtomSym.falsum) := fun l => by
+        induction l with
+        | nil => exact pconst AtomSym.falsum
+        | cons s ss ih =>
+          exact (ComputableInPolyTime.ite (ptBitsEq (computableInPolyTime_id _) (pconst (enc₁₂ s)))
+            (pconst s) ih).of_eq fun bs => by
+              simp only [List.find?_cons]; by_cases h : bs = enc₁₂ s <;> simp [h]
+      exact hAux _
+    exact ptRawMap (encConstraint_mk_pt (eIn := encBits)
+      (((hParts.prodMk (pconst 0)).comp computableInPolyTime_framedBoolLists_getD).comp hDecSym)
+      ((((hParts.prodMk (pconst 1)).comp computableInPolyTime_framedBoolLists_getD).comp
+        computableInPolyTime_decodeBinaryNatList).comp hScB.to_cslib))
+  have hmerge_len : ∀ F, (encCSPRaw (mergeStep F)).length ≤ (encCSPRaw F).length := by
+    intro F; dsimp only [mergeStep]
     cases hf : findMerge F with
     | none => exact le_rfl
     | some uv =>
       rcases uv with ⟨u, v⟩
-      have hmust_uv : mustMerge F (u, v) = true := List.find?_some hf
       have huv_lt : u < v := by
-        simp only [mustMerge, Bool.and_eq_true, decide_eq_true_eq] at hmust_uv
-        exact hmust_uv.1
-      refine length_encCSP_relabel_le enc₁₂ F _ fun w => ?_
-      by_cases hw : w = v
+        have hm := List.find?_some hf; simp only [mustMerge, Bool.and_eq_true,
+          decide_eq_true_eq] at hm; exact hm.1
+      have hRelLen : ∀ (f : ℕ → ℕ), (∀ w, f w ≤ w) →
+          (encCSPRaw (F.relabel f)).length ≤ (encCSPRaw F).length := by
+        intro f hf_le
+        have hScLen : ∀ sc : List ℕ, (encodeBinaryNatList (sc.map f)).length ≤
+            (encodeBinaryNatList sc).length := fun sc => by
+          have hE : ∀ l : List ℕ, encodeBinaryNatList l =
+              encodeFramedBoolLists (l.map encodeBinaryNat) := fun l => by
+            simp [encodeBinaryNatList_def, encodeFramedBoolLists_def, List.flatMap_map]
+          rw [hE, hE]; induction sc with
+          | nil => simp
+          | cons a as ih =>
+            simp only [List.map_cons, length_encodeFramedBoolLists, List.sum_cons,
+              List.length_cons] at ih ⊢
+            have ha := length_encodeBinaryNat_mono (hf_le a); omega
+        have hFL : ∀ xs : CSP (AtomSym (L₁.sum L₂)) ℕ,
+            (encCSPRaw (xs.relabel f)).length ≤ (encCSPRaw xs).length := fun xs => by
+          induction xs with
+          | nil => simp [encCSPRaw, CSP.relabel]
+          | cons c cs ih =>
+            dsimp only [encCSPRaw, CSP.relabel] at ih ⊢
+            simp only [List.map_cons, Constraint.relabel, length_encodeFramedBoolLists,
+              List.sum_cons, List.length_cons, List.map_nil, List.sum_nil, List.length_nil,
+              add_zero] at ih ⊢
+            have hsc := hScLen c.scope; omega
+        exact hFL F
+      refine hRelLen _ fun w => ?_; by_cases hw : w = v
       · subst hw; simp [huv_lt.le]
       · simp [hw]
-  have hiter_len : ∀ F i, (encCSP enc₁₂ encNat (mergeStep^[i] F)).length ≤
-      (encCSP enc₁₂ encNat F).length := by
-    intro F i
-    induction i with
-    | zero => exact le_rfl
-    | succ i ih => rw [Function.iterate_succ_apply']; exact (hmerge_len _).trans ih
-  have hloop_poly : ComputableInPolyTime
+  have hloop_poly : MultiTapePolyTime
       (fun F : CSP (AtomSym (L₁.sum L₂)) ℕ => mergeStep^[F.vars.length] F)
       (encCSP enc₁₂ encNat) (encCSP enc₁₂ encNat) := by
-    have hcount : ComputableInPolyTime (fun F : CSP (AtomSym (L₁.sum L₂)) ℕ => F.vars.length)
-        (encCSP enc₁₂ encNat) encUnary :=
-      (ComputableInPolyTime.length_list encNat).comp (computableInPolyTime_cspVars enc₁₂)
-    exact ComputableInPolyTime.iterate hcount ComputableInPolyTime.id' hmerge_poly
-      (bound := fun F => (encCSP enc₁₂ encNat F).length) .self (fun F i _ => hiter_len F i)
-  refine ⟨dec, ?_, ?_⟩
-  · exact (CSP.computableInPolyTime_validArity enc₁₂ atomArity).bool_and'
-      ((hdec₁_poly.comp (hprojL.comp hloop_poly)).bool_and'
-        (hdec₂_poly.comp (hprojR.comp hloop_poly)))
+    let stepRaw : (CSP (AtomSym (L₁.sum L₂)) ℕ × ℕ) × List Bool → List Bool :=
+      fun q => encCSPRaw (mergeStep (decCSPRaw q.2))
+    have hStepRaw : ComputableInPolyTime
+        (encodeProdList (encodeProdList (encCSP enc₁₂ encNat) unaryUnit)
+          (id : List Bool → List Bool)) (id : List Bool → List Bool) stepRaw :=
+      ((computableInPolyTime_snd (encodeProdList (encCSP enc₁₂ encNat) unaryUnit)
+        (id : List Bool → List Bool)).comp (hDecRaw.comp hmerge_poly)).comp hEncRaw
+    have hIterEq : ∀ F k, iterUnary stepRaw encCSPRaw F k = encCSPRaw (mergeStep^[k] F) := by
+      intro F k; induction k with
+      | zero => simp [iterUnary_zero]
+      | succ k ih =>
+        rw [iterUnary_succ, ih, Function.iterate_succ_apply']; simp [stepRaw, hdecCSP_enc]
+    have hIterLen : ∀ F k, (encCSPRaw (mergeStep^[k] F)).length ≤ (encCSPRaw F).length := by
+      intro F k; induction k with
+      | zero => exact le_rfl
+      | succ k ih => rw [Function.iterate_succ_apply']; exact (hmerge_len _).trans ih
+    rcases hEncRaw.exists_output_length_poly with ⟨S, hS⟩
+    have hCnt : ComputableInPolyTime (encCSP enc₁₂ encNat) unaryUnit
+        (fun F : CSP (AtomSym (L₁.sum L₂)) ℕ => F.vars.length) :=
+      ((computableInPolyTime_cspVars enc₁₂).comp (ptListLen encNat)).comp
+        instHasCslibEncodingUnary.of_cslib
+    have hIter := hCnt.iterate_unary hEncRaw hStepRaw S fun F j _ => by
+      rw [hIterEq F j]; exact (hIterLen F j).trans (hS F)
+    exact (hIter.comp hDecRaw).of_eq fun F => by
+      dsimp only [Function.comp_apply]; rw [hIterEq F F.vars.length, hdecCSP_enc]
+  rw [inP_iff]
+  refine ⟨dec, ?_, (ptBoolAnd (computableInPolyTime_cspValidArity enc₁₂ atomArity)
+    (ptBoolAnd ((hloop_poly.comp hprojL).comp hdec₁_poly)
+      ((hloop_poly.comp hprojR).comp hdec₂_poly))).comp instHasCslibEncodingBool.of_cslib⟩
   have hcan_iff : ∀ {L : Language.{0, 0}} {T : L.Theory} {decL : CSP (AtomSym L) ℕ → Bool}
       {ds : List (PPFormula L (Fin 2))},
       (∀ G, G ∈ TheoryCSP L T ↔ decL G = true) →
@@ -905,16 +1257,14 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
           ∃ (M : Type) (_ : Nonempty M) (_ : L.Structure M),
             M ⊨ T ∧ ∃ σ : ℕ → M, InstanceSatisfied σ projG ∧ σ u ≠ σ v) := by
     intro L T decL ds hdec_spec hds_spec projG B u v hWF hB_proj huB hvB
-    simp only [List.any_eq_true]
-    constructor
+    simp only [List.any_eq_true]; constructor
     · rintro ⟨φ, hφ, ht⟩
       obtain ⟨M, hne, hst, hMT, σ, hσ⟩ := exists_model_of_mem_theoryCSP ((hdec_spec _).mpr ht)
       rw [InstanceSatisfied.append_iff] at hσ
-      refine ⟨M, hne, hst, hMT, σ, hσ.1, ?_⟩
-      apply (hds_spec M hMT (σ u) (σ v)).mpr
-      refine ⟨φ, hφ, fun j => σ (B + j.1), ?_⟩
+      refine ⟨M, hne, hst, hMT, σ, hσ.1,
+        (hds_spec M hMT (σ u) (σ v)).mpr ⟨φ, hφ, fun j => σ (B + j.val), ?_⟩⟩
       have hall := (instanceSatisfied_instPPFormula_iff φ [u, v] rfl B σ).mp hσ.2
-      have heq_vec : (fun i : Fin 2 => σ ([u, v][i.1]'i.2)) = ![σ u, σ v] := by
+      have heq_vec : (fun i : Fin 2 => σ ([u, v][i.val]'i.isLt)) = ![σ u, σ v] := by
         ext i; fin_cases i <;> rfl
       rwa [← heq_vec]
     · rintro ⟨M, hne, hst, hMT, σ, hσ_proj, huv_ne⟩
@@ -922,38 +1272,27 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
       refine ⟨φ, hφ, (hdec_spec _).mp ?_⟩
       let σ' : ℕ → M := fun w =>
         if w < B then σ w else if h : w - B < φ.numQuant then ys ⟨w - B, h⟩ else σ w
-      have hWF' : (projG ++ instPPFormula φ [u, v] B).WellFormed atomArity := by
-        intro c hc
-        rcases List.mem_append.mp hc with h1 | h2
-        · exact hWF c h1
-        · exact wellFormed_instPPFormula φ [u, v] B c h2
-      refine mem_theoryCSP_of_model hWF' σ' ?_
-      rw [InstanceSatisfied.append_iff]
-      refine ⟨(InstanceSatisfied.congr fun w hw => by simp [σ', hB_proj w hw]).mpr hσ_proj, ?_⟩
-      have hlen2 : [u, v].length = 2 := rfl
-      rw [instanceSatisfied_instPPFormula_iff φ [u, v] hlen2 B σ']
+      have hWF' : (projG ++ instPPFormula φ [u, v] B).WellFormed atomArity := fun c hc =>
+        (List.mem_append.mp hc).elim (hWF c) (wellFormed_instPPFormula φ [u, v] B c)
+      refine mem_theoryCSP_of_model hWF' σ' (InstanceSatisfied.append_iff.mpr
+        ⟨(InstanceSatisfied.congr fun w hw => by simp [σ', hB_proj w hw]).mpr hσ_proj, ?_⟩)
+      rw [instanceSatisfied_instPPFormula_iff φ [u, v] rfl B σ']
       refine (forall₂_congr fun at_ _ => iff_of_eq (congrArg (PPAtom.Realize M at_) ?_)).mpr hys
-      ext x
-      cases x with
-      | inl i => fin_cases i <;> simp [σ', huB, hvB]
-      | inr j => simp [σ']
+      ext x; cases x with | inl i => fin_cases i <;> simp [σ', huB, hvB] | inr j => simp [σ']
   have hstep_wf : ∀ F, F.WellFormed atomArity → (mergeStep F).WellFormed atomArity := by
-    intro F hWF; dsimp only [mergeStep]
-    cases findMerge F with
+    intro F hWF; dsimp only [mergeStep]; cases findMerge F with
     | none => exact hWF
     | some uv =>
       intro c hc; obtain ⟨c₀, hc₀, rfl⟩ := List.mem_map.mp hc
       simpa [Constraint.relabel] using hWF c₀ hc₀
   have hstep_sat : ∀ F, F.WellFormed atomArity →
       (F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂) ↔
-        mergeStep F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂)) := by
-    intro F hWF; dsimp only [mergeStep]
-    cases hf : findMerge F with
+        mergeStep F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂)) := fun F hWF => by
+    dsimp only [mergeStep]; cases hf : findMerge F with
     | none => rfl
     | some uv =>
       rcases uv with ⟨u, v⟩
-      have hmem_uv : (u, v) ∈ varPairs F := List.mem_of_find?_eq_some hf
-      obtain ⟨u', hu', hmap⟩ := List.mem_flatMap.mp hmem_uv
+      obtain ⟨u', hu', hmap⟩ := List.mem_flatMap.mp (List.mem_of_find?_eq_some hf)
       obtain ⟨v', hv', heq_uv⟩ := List.mem_map.mp hmap
       have hu : u ∈ F.vars := (Prod.mk.inj heq_uv).1 ▸ hu'
       have hv : v ∈ F.vars := (Prod.mk.inj heq_uv).2 ▸ hv'
@@ -962,99 +1301,71 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
       constructor
       · intro hFmem
         obtain ⟨M, hne, hst, hMT, σ, hσ⟩ := exists_model_of_mem_theoryCSP hFmem
-        have hM1 : @Theory.Model L₁ M (leftReduct L₁ L₂ M) T₁ := by
-          have : @LHom.IsExpansionOn L₁ (L₁.sum L₂) LHom.sumInl M (leftReduct L₁ L₂ M) _ :=
-            LHom.isExpansionOn_reduct LHom.sumInl M
-          exact (@LHom.onTheory_model L₁ (L₁.sum L₂) M (leftReduct L₁ L₂ M) _ LHom.sumInl _
-            T₁).mp (Theory.model_union_iff.mp hMT).1
-        have hM2 : @Theory.Model L₂ M (rightReduct L₁ L₂ M) T₂ := by
-          have : @LHom.IsExpansionOn L₂ (L₁.sum L₂) LHom.sumInr M (rightReduct L₁ L₂ M) _ :=
-            LHom.isExpansionOn_reduct LHom.sumInr M
-          exact (@LHom.onTheory_model L₂ (L₁.sum L₂) M (rightReduct L₁ L₂ M) _ LHom.sumInr _
-            T₂).mp (Theory.model_union_iff.mp hMT).2
+        have hM1 : @Theory.Model L₁ M (leftReduct L₁ L₂ M) T₁ :=
+          (@LHom.onTheory_model L₁ (L₁.sum L₂) M (leftReduct L₁ L₂ M) _ LHom.sumInl
+            (LHom.isExpansionOn_reduct LHom.sumInl M) T₁).mp (Theory.model_union_iff.mp hMT).1
+        have hM2 : @Theory.Model L₂ M (rightReduct L₁ L₂ M) T₂ :=
+          (@LHom.onTheory_model L₂ (L₁.sum L₂) M (rightReduct L₁ L₂ M) _ LHom.sumInr
+            (LHom.isExpansionOn_reduct LHom.sumInr M) T₂).mp (Theory.model_union_iff.mp hMT).2
         rcases (instanceSatisfied_sum_iff σ F).mp hσ with ⟨hsat1, hsat2⟩
         have hσ_eq : σ u = σ v := by
-          by_contra hne_uv
-          rcases hmust_uv.2 with h1 | h2
+          by_contra hne_uv; rcases hmust_uv.2 with h1 | h2
           · have ht := (hcan_iff hdec₁_spec hds₁ (projectLeft F) (maxVar F + 1) u v
               (wellFormed_projectLeft hWF)
-              (fun w hw =>
+              (fun _ hw =>
                 Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectLeft hw)))
               (Nat.lt_succ_of_le (le_maxVar_of_mem_vars hu))
               (Nat.lt_succ_of_le (le_maxVar_of_mem_vars hv))).mpr
                 ⟨M, hne, leftReduct L₁ L₂ M, hM1, σ, hsat1, hne_uv⟩
-            have hc1 :
-                (ds₁.any fun φ =>
-                  dec₁ (projectLeft F ++ instPPFormula φ [u, v] (maxVar F + 1))) =
-                canBeNeq₁ F u v := rfl
-            rw [hc1, h1] at ht
-            exact Bool.false_ne_true ht
+            exact Bool.false_ne_true (h1 ▸ ht)
           · have ht := (hcan_iff hdec₂_spec hds₂ (projectRight F) (maxVar F + 1) u v
               (wellFormed_projectRight hWF)
-              (fun w hw =>
+              (fun _ hw =>
                 Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectRight hw)))
               (Nat.lt_succ_of_le (le_maxVar_of_mem_vars hu))
               (Nat.lt_succ_of_le (le_maxVar_of_mem_vars hv))).mpr
                 ⟨M, hne, rightReduct L₁ L₂ M, hM2, σ, hsat2, hne_uv⟩
-            have hc2 :
-                (ds₂.any fun φ =>
-                  dec₂ (projectRight F ++ instPPFormula φ [u, v] (maxVar F + 1))) =
-                canBeNeq₂ F u v := rfl
-            rw [hc2, h2] at ht
-            exact Bool.false_ne_true ht
+            exact Bool.false_ne_true (h2 ▸ ht)
         have hWF' : (F.relabel fun w => if w == v then u else w).WellFormed atomArity := by
           intro c hc; obtain ⟨c₀, hc₀, rfl⟩ := List.mem_map.mp hc
           simpa [Constraint.relabel] using hWF c₀ hc₀
-        refine mem_theoryCSP_of_model hWF' σ ?_
-        rw [InstanceSatisfied.relabel_iff]
-        refine (InstanceSatisfied.congr fun w _ => ?_).mpr hσ
+        refine mem_theoryCSP_of_model hWF' σ ((InstanceSatisfied.relabel_iff _ _ _).mpr
+          ((InstanceSatisfied.congr fun w _ => ?_).mpr hσ))
         by_cases hw : w = v
         · subst hw; simp [hσ_eq]
         · simp [hw]
       · intro hGmem
         obtain ⟨M, _, _, _, σ, hσ⟩ := exists_model_of_mem_theoryCSP hGmem
-        rw [InstanceSatisfied.relabel_iff] at hσ
-        exact mem_theoryCSP_of_model hWF _ hσ
+        exact mem_theoryCSP_of_model hWF _ ((InstanceSatisfied.relabel_iff _ _ _).mp hσ)
   have hstep_card : ∀ F, (findMerge F).isSome →
-      (mergeStep F).vars.toFinset.card < F.vars.toFinset.card := by
-    intro F hsome; dsimp only [mergeStep]
-    cases hf : findMerge F with
+      (mergeStep F).vars.toFinset.card < F.vars.toFinset.card := fun F hsome => by
+    dsimp only [mergeStep]; cases hf : findMerge F with
     | none => simp [hf] at hsome
     | some uv =>
       rcases uv with ⟨u, v⟩
-      have hmem_uv : (u, v) ∈ varPairs F := List.mem_of_find?_eq_some hf
-      obtain ⟨u', hu', hmap⟩ := List.mem_flatMap.mp hmem_uv
+      obtain ⟨u', hu', hmap⟩ := List.mem_flatMap.mp (List.mem_of_find?_eq_some hf)
       obtain ⟨v', hv', heq_uv⟩ := List.mem_map.mp hmap
       have hu : u ∈ F.vars := (Prod.mk.inj heq_uv).1 ▸ hu'
       have hv : v ∈ F.vars := (Prod.mk.inj heq_uv).2 ▸ hv'
-      have hmust_uv : mustMerge F (u, v) = true := List.find?_some hf
       have huv_ne : u ≠ v := by
-        simp only [mustMerge, Bool.and_eq_true, decide_eq_true_eq] at hmust_uv
-        exact hmust_uv.1.ne
-      have hsub : (F.relabel fun w => if w == v then u else w).vars.toFinset ⊂ F.vars.toFinset := by
-        rw [Finset.ssubset_iff_subset_ne]
-        refine ⟨fun w hw => ?_, fun heq => ?_⟩
-        · have hw' : w ∈ (F.relabel fun x => if x == v then u else x).vars :=
-            List.mem_toFinset.mp hw
-          obtain ⟨c, hc, hwc⟩ := List.mem_flatMap.mp hw'
-          obtain ⟨c₀, hc₀, rfl⟩ := List.mem_map.mp hc
-          obtain ⟨w₀, hw₀, rfl⟩ := List.mem_map.mp hwc
-          by_cases h0 : w₀ = v
-          · simp only [h0, beq_self_eq_true, ↓reduceIte]; exact List.mem_toFinset.mpr hu
-          · simp only [beq_iff_eq, h0, ↓reduceIte]
-            exact List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨c₀, hc₀, hw₀⟩)
-        · have hv_in : v ∈ (F.relabel fun x => if x == v then u else x).vars :=
-            List.mem_toFinset.mp (heq.symm ▸ List.mem_toFinset.mpr hv)
-          obtain ⟨c, hc, hvc⟩ := List.mem_flatMap.mp hv_in
-          obtain ⟨c₀, _, rfl⟩ := List.mem_map.mp hc
-          obtain ⟨w₀, _, hw₀⟩ := List.mem_map.mp hvc
-          by_cases h0 : w₀ = v
-          · simp only [h0, beq_self_eq_true, ↓reduceIte] at hw₀; exact huv_ne hw₀
-          · simp only [beq_iff_eq, h0, ↓reduceIte] at hw₀
-      exact Finset.card_lt_card hsub
+        have hm := List.find?_some hf; simp only [mustMerge, Bool.and_eq_true,
+          decide_eq_true_eq] at hm; exact hm.1.ne
+      refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun w hw => ?_, fun heq => ?_⟩)
+      · obtain ⟨c, hc, hwc⟩ := List.mem_flatMap.mp (List.mem_toFinset.mp hw)
+        obtain ⟨c₀, hc₀, rfl⟩ := List.mem_map.mp hc
+        obtain ⟨w₀, hw₀, rfl⟩ := List.mem_map.mp hwc
+        by_cases h0 : w₀ = v
+        · simp only [h0, beq_self_eq_true, ↓reduceIte]; exact List.mem_toFinset.mpr hu
+        · simp only [beq_iff_eq, h0, ↓reduceIte]
+          exact List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨c₀, hc₀, hw₀⟩)
+      · obtain ⟨c, hc, hvc⟩ := List.mem_flatMap.mp
+          (List.mem_toFinset.mp (heq.symm ▸ List.mem_toFinset.mpr hv))
+        obtain ⟨c₀, _, rfl⟩ := List.mem_map.mp hc; obtain ⟨w₀, _, hw₀⟩ := List.mem_map.mp hvc
+        by_cases h0 : w₀ = v
+        · simp only [h0, beq_self_eq_true, ↓reduceIte] at hw₀; exact huv_ne hw₀
+        · simp only [beq_iff_eq, h0, ↓reduceIte] at hw₀
   have hfix : ∀ (k : ℕ) (G : CSP (AtomSym (L₁.sum L₂)) ℕ), G.vars.toFinset.card ≤ k →
-      findMerge (mergeStep^[k] G) = none := by
-    intro k
+      findMerge (mergeStep^[k] G) = none := fun k => by
     induction k with
     | zero =>
       intro G hk
@@ -1067,46 +1378,34 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
             (hemp ▸ Finset.notMem_empty x)
       simp [findMerge, varPairs, hvars_nil]
     | succ k ih =>
-      intro G hk
-      rw [Function.iterate_succ_apply]
+      intro G hk; rw [Function.iterate_succ_apply]
       cases hf : findMerge G with
       | none =>
         have hm : mergeStep G = G := by simp [mergeStep, hf]
-        have hfix_all : ∀ n, mergeStep^[n] G = G := by
-          intro n; induction n with
-          | zero => rfl
-          | succ n ihn => rw [Function.iterate_succ_apply', ihn, hm]
+        have hfix_all : ∀ n, mergeStep^[n] G = G := fun n => by
+          induction n with | zero => rfl | succ n ihn => rw [Function.iterate_succ_apply', ihn, hm]
         rw [hm, hfix_all k, hf]
-      | some uv =>
-        have hlt := hstep_card G (by simp [hf])
-        exact ih (mergeStep G) (by omega)
-  intro F
-  simp only [dec, Bool.and_eq_true, CSP.validArity_eq_true_iff]
+      | some uv => have hlt := hstep_card G (by simp [hf]); exact ih (mergeStep G) (by omega)
+  intro F; simp only [dec, Bool.and_eq_true, cspValidArity_eq_true_iff]
   have hiter_wf_sat : ∀ n, F.WellFormed atomArity →
       (mergeStep^[n] F).WellFormed atomArity ∧
         (F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂) ↔
-          mergeStep^[n] F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂)) := by
-    intro n hWF
+          mergeStep^[n] F ∈ TheoryCSP (L₁.sum L₂) (unionOfTheories T₁ T₂)) := fun n hWF => by
     induction n with
     | zero => exact ⟨hWF, Iff.rfl⟩
     | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact ⟨hstep_wf _ ih.1, ih.2.trans (hstep_sat _ ih.1)⟩
+      rw [Function.iterate_succ_apply']; exact ⟨hstep_wf _ ih.1, ih.2.trans (hstep_sat _ ih.1)⟩
   constructor
   · intro hFmem
     have hWF := hFmem.1
     have hGmem := (hiter_wf_sat F.vars.length hWF).2.mp hFmem
     obtain ⟨M, hne, hst, hMT, σ, hσ⟩ := exists_model_of_mem_theoryCSP hGmem
-    have hM1 : @Theory.Model L₁ M (leftReduct L₁ L₂ M) T₁ := by
-      have : @LHom.IsExpansionOn L₁ (L₁.sum L₂) LHom.sumInl M (leftReduct L₁ L₂ M) _ :=
-        LHom.isExpansionOn_reduct LHom.sumInl M
-      exact (@LHom.onTheory_model L₁ (L₁.sum L₂) M (leftReduct L₁ L₂ M) _ LHom.sumInl _ T₁).mp
-        (Theory.model_union_iff.mp hMT).1
-    have hM2 : @Theory.Model L₂ M (rightReduct L₁ L₂ M) T₂ := by
-      have : @LHom.IsExpansionOn L₂ (L₁.sum L₂) LHom.sumInr M (rightReduct L₁ L₂ M) _ :=
-        LHom.isExpansionOn_reduct LHom.sumInr M
-      exact (@LHom.onTheory_model L₂ (L₁.sum L₂) M (rightReduct L₁ L₂ M) _ LHom.sumInr _ T₂).mp
-        (Theory.model_union_iff.mp hMT).2
+    have hM1 : @Theory.Model L₁ M (leftReduct L₁ L₂ M) T₁ :=
+      (@LHom.onTheory_model L₁ (L₁.sum L₂) M (leftReduct L₁ L₂ M) _ LHom.sumInl
+        (LHom.isExpansionOn_reduct LHom.sumInl M) T₁).mp (Theory.model_union_iff.mp hMT).1
+    have hM2 : @Theory.Model L₂ M (rightReduct L₁ L₂ M) T₂ :=
+      (@LHom.onTheory_model L₂ (L₁.sum L₂) M (rightReduct L₁ L₂ M) _ LHom.sumInr
+        (LHom.isExpansionOn_reduct LHom.sumInr M) T₂).mp (Theory.model_union_iff.mp hMT).2
     rcases (instanceSatisfied_sum_iff σ _).mp hσ with ⟨hsat1, hsat2⟩
     exact ⟨hWF,
       (hdec₁_spec _).mp (@mem_theoryCSP_of_model L₁ T₁ M hne (leftReduct L₁ L₂ M) hM1 _
@@ -1114,70 +1413,55 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
       (hdec₂_spec _).mp (@mem_theoryCSP_of_model L₂ T₂ M hne (rightReduct L₁ L₂ M) hM2 _
         (wellFormed_projectRight hGmem.1) σ hsat2)⟩
   · rintro ⟨hWF, h1_t, h2_t⟩
-    obtain ⟨hG_WF, hFG_iff⟩ := hiter_wf_sat F.vars.length hWF
-    rw [hFG_iff]
+    obtain ⟨hG_WF, hFG_iff⟩ := hiter_wf_sat F.vars.length hWF; rw [hFG_iff]
     let G := mergeStep^[F.vars.length] F
     have hG_fix : findMerge G = none := hfix F.vars.length F (List.toFinset_card_le F.vars)
-    have hG1_mem : projectLeft G ∈ TheoryCSP L₁ T₁ := (hdec₁_spec _).mpr h1_t
-    have hG2_mem : projectRight G ∈ TheoryCSP L₂ T₂ := (hdec₂_spec _).mpr h2_t
     let V : Finset ℕ := G.vars.toFinset
     let P : Finset (ℕ × ℕ) := (V ×ˢ V).filter fun p => p.1 < p.2
     have hpair_ok : ∀ p ∈ P, canBeNeq₁ G p.1 p.2 = true ∧ canBeNeq₂ G p.1 p.2 = true := by
       intro p hp
-      obtain ⟨hVV, hlt⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hVV
-      have hp_mem : p ∈ varPairs G :=
-        List.mem_flatMap.mpr ⟨p.1, List.mem_toFinset.mp hp1,
-          List.mem_map.mpr ⟨p.2, List.mem_toFinset.mp hp2, rfl⟩⟩
+      obtain ⟨hVV, hlt⟩ := Finset.mem_filter.mp hp; obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hVV
+      have hp_mem : p ∈ varPairs G := List.mem_flatMap.mpr ⟨p.1, List.mem_toFinset.mp hp1,
+        List.mem_map.mpr ⟨p.2, List.mem_toFinset.mp hp2, rfl⟩⟩
       have hfalse : mustMerge G p = false :=
         Bool.eq_false_iff.mpr (List.find?_eq_none.mp hG_fix p hp_mem)
       simp only [mustMerge, hlt, decide_true, Bool.true_and, Bool.or_eq_false_iff,
-        Bool.not_eq_false'] at hfalse
-      exact hfalse
-    obtain ⟨A₁, hneA₁, hstA₁, hTA₁, σA₁, hσA₁_sat, hσA₁_ne⟩ := hind₁ (projectLeft G) hG1_mem P
-      fun p hp => by
-        obtain ⟨hVV, _⟩ := Finset.mem_filter.mp hp
-        obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hVV
+        Bool.not_eq_false'] at hfalse; exact hfalse
+    obtain ⟨A₁, hneA₁, hstA₁, hTA₁, σA₁, hσA₁_sat, hσA₁_ne⟩ :=
+      hind₁ (projectLeft G) ((hdec₁_spec _).mpr h1_t) P fun p hp => by
+        obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp (Finset.mem_filter.mp hp).1
         exact (hcan_iff hdec₁_spec hds₁ (projectLeft G) (maxVar G + 1) p.1 p.2
           (wellFormed_projectLeft hG_WF)
           (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectLeft hw)))
           (Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hp1)))
           (Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hp2)))).mp
             (hpair_ok p hp).1
-    obtain ⟨A₂, hneA₂, hstA₂, hTA₂, σA₂, hσA₂_sat, hσA₂_ne⟩ := hind₂ (projectRight G) hG2_mem P
-      fun p hp => by
-        obtain ⟨hVV, _⟩ := Finset.mem_filter.mp hp
-        obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hVV
+    obtain ⟨A₂, hneA₂, hstA₂, hTA₂, σA₂, hσA₂_sat, hσA₂_ne⟩ :=
+      hind₂ (projectRight G) ((hdec₂_spec _).mpr h2_t) P fun p hp => by
+        obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp (Finset.mem_filter.mp hp).1
         exact (hcan_iff hdec₂_spec hds₂ (projectRight G) (maxVar G + 1) p.1 p.2
           (wellFormed_projectRight hG_WF)
           (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectRight hw)))
           (Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hp1)))
           (Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hp2)))).mp
             (hpair_ok p hp).2
-    have hσA₁_inj : Set.InjOn σA₁ V := fun x hx y hy hxy => by
+    have hInjOfNe : ∀ {A : Type} (σA : ℕ → A),
+        (∀ p ∈ P, σA p.1 ≠ σA p.2) → Set.InjOn σA V := fun σA hne x hx y hy hxy => by
       rcases lt_trichotomy x y with hlt | heq | hgt
-      · exact absurd hxy
-          (hσA₁_ne (x, y) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hlt⟩))
+      · exact absurd hxy (hne (x, y) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hlt⟩))
       · exact heq
       · exact absurd hxy.symm
-          (hσA₁_ne (y, x) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hy, hx⟩, hgt⟩))
-    have hσA₂_inj : Set.InjOn σA₂ V := fun x hx y hy hxy => by
-      rcases lt_trichotomy x y with hlt | heq | hgt
-      · exact absurd hxy
-          (hσA₂_ne (x, y) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hlt⟩))
-      · exact heq
-      · exact absurd hxy.symm
-          (hσA₂_ne (y, x) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hy, hx⟩, hgt⟩))
+          (hne (y, x) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hy, hx⟩, hgt⟩))
     obtain ⟨G₁', hG₁'_mem, hG₁'_spec⟩ := ep_diseq_extension hds₁ (wellFormed_projectLeft hG_WF)
       V (maxVar G + 1)
-      (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectLeft hw)))
-      (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hw)))
-      A₁ hTA₁ σA₁ hσA₁_sat hσA₁_inj
+      (fun _ hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectLeft hw)))
+      (fun _ hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hw)))
+      A₁ hTA₁ σA₁ hσA₁_sat (hInjOfNe σA₁ hσA₁_ne)
     obtain ⟨G₂', hG₂'_mem, hG₂'_spec⟩ := ep_diseq_extension hds₂ (wellFormed_projectRight hG_WF)
       V (maxVar G + 1)
-      (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectRight hw)))
-      (fun w hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hw)))
-      A₂ hTA₂ σA₂ hσA₂_sat hσA₂_inj
+      (fun _ hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (mem_vars_of_mem_projectRight hw)))
+      (fun _ hw => Nat.lt_succ_of_le (le_maxVar_of_mem_vars (List.mem_toFinset.mp hw)))
+      A₂ hTA₂ σA₂ hσA₂_sat (hInjOfNe σA₂ hσA₂_ne)
     obtain ⟨M₁, M₂, hne1, hne2, hst1, hst2, ⟨e⟩, hM1, hM2, ⟨s₁, hs₁⟩, ⟨s₂, hs₂⟩⟩ :=
       hcompat G₁' G₂' hG₁'_mem hG₂'_mem
     obtain ⟨hs₁_sat, hs₁_inj⟩ := hG₁'_spec M₁ hM1 s₁ hs₁
@@ -1189,33 +1473,20 @@ theorem theoryCSP_union_mem_P {L₁ L₂ : Language.{0, 0}}
       { funMap := fun {n} fn xs => f.symm (Structure.funMap fn (f ∘ xs))
         RelMap := fun {n} r xs => Structure.RelMap r (f ∘ xs) }
     let e2 : @FirstOrder.Language.Equiv L₂ M₁ M₂ st2On1 hst2 :=
-      { toEquiv := f
-        map_fun' := fun fn xs => by simp [st2On1]
-        map_rel' := fun r xs => Iff.rfl }
+      { toEquiv := f, map_fun' := fun fn xs => by simp [st2On1], map_rel' := fun _ _ => Iff.rfl }
     let stSum : (L₁.sum L₂).Structure M₁ := @PaperLib.ModelTheory.sumStructure L₁ L₂ M₁ hst1 st2On1
-    have hM1_T1 : @Theory.Model (L₁.sum L₂) M₁ stSum
-        ((LHom.sumInl : L₁ →ᴸ L₁.sum L₂).onTheory T₁) := by
-      have : @LHom.IsExpansionOn L₁ (L₁.sum L₂) LHom.sumInl M₁ hst1 stSum :=
-        { map_onFunction := fun _ _ => rfl, map_onRelation := fun _ _ => rfl }
-      exact (@LHom.onTheory_model L₁ (L₁.sum L₂) M₁ hst1 stSum LHom.sumInl this T₁).mpr hM1
-    have hM1_T2 : @Theory.Model (L₁.sum L₂) M₁ stSum
-        ((LHom.sumInr : L₂ →ᴸ L₁.sum L₂).onTheory T₂) := by
-      have : @LHom.IsExpansionOn L₂ (L₁.sum L₂) LHom.sumInr M₁ st2On1 stSum :=
-        { map_onFunction := fun _ _ => rfl, map_onRelation := fun _ _ => rfl }
-      exact (@LHom.onTheory_model L₂ (L₁.sum L₂) M₁ st2On1 stSum LHom.sumInr this T₂).mpr
-        ((e2.toElementaryEmbedding.elementarilyEquivalent.theory_model_iff).mpr hM2)
     have hM1_union : @Theory.Model (L₁.sum L₂) M₁ stSum (unionOfTheories T₁ T₂) :=
-      model_unionOfTheories_iff.mpr ⟨hM1_T1, hM1_T2⟩
+      model_unionOfTheories_iff.mpr
+        ⟨(@LHom.onTheory_model L₁ (L₁.sum L₂) M₁ hst1 stSum LHom.sumInl
+            { map_onFunction := fun _ _ => rfl, map_onRelation := fun _ _ => rfl } T₁).mpr hM1,
+         (@LHom.onTheory_model L₂ (L₁.sum L₂) M₁ st2On1 stSum LHom.sumInr
+            { map_onFunction := fun _ _ => rfl, map_onRelation := fun _ _ => rfl } T₂).mpr
+            ((e2.toElementaryEmbedding.elementarilyEquivalent.theory_model_iff).mpr hM2)⟩
     refine @mem_theoryCSP_of_model (L₁.sum L₂) (unionOfTheories T₁ T₂) M₁ hne1 stSum hM1_union
-      G hG_WF s₁ ?_
-    rw [instanceSatisfied_sum_iff]
-    refine ⟨hs₁_sat, ?_⟩
+      G hG_WF s₁ ((@instanceSatisfied_sum_iff L₁ L₂ M₁ stSum s₁ G).mpr ⟨hs₁_sat, ?_⟩)
     change @InstanceSatisfied L₂ M₁ st2On1 s₁ (projectRight G)
     rw [← @InstanceSatisfied.map_equiv L₂ M₁ M₂ st2On1 hst2 e2 s₁ (projectRight G)]
-    refine (InstanceSatisfied.congr ?_).mpr hs₂_sat
-    intro v hv
-    exact hπ v (List.mem_toFinset.mpr (mem_vars_of_mem_projectRight hv))
-
+    exact (InstanceSatisfied.congr fun v hv =>
+      hπ v (List.mem_toFinset.mpr (mem_vars_of_mem_projectRight hv))).mpr hs₂_sat
 end PPCompilationAndTractability
-
 end PaperLib.CSP

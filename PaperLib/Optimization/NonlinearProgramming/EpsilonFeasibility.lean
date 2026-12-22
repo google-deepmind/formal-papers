@@ -86,6 +86,12 @@ inequality-constrained nonlinear programs:
   `Optimization.exists_isInfeasible_hasMinimalInfeasibility_witness_real`,
   `Optimization.exists_partition_reform_optimal_subproblem_not_fwd`,
   `Optimization.exists_partition_reform_fwd_witness_prod_real`.
+
+## References
+
+* P. -Y. Bouchet, C. Audet, L. Bourdin, *A derivative-free approach to optimal control problems
+  with piecewise constant Mayer cost function*, arXiv:2112.00413 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

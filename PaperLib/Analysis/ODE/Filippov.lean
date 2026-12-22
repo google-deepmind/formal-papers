@@ -61,6 +61,11 @@ manifold region decompositions, and piecewise-smooth equilibrium taxonomy on rea
   `ODE.not_isVirtualEquilibrium_of_isRegularEquilibrium`.
 * `ODE.filippov_regime_witnesses`, `ODE.filippovSlidingVec_and_pseudoEquilibrium_witnesses`,
   `ODE.piecewiseSmooth_equilibrium_witnesses`.
+
+## References
+
+* Radoslaw Pytlak, Damian Suski, *Numerical procedure for optimal control of hybrid systems with
+  sliding modes, Part I*, arXiv:2101.05829 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

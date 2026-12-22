@@ -44,6 +44,11 @@ convex-mixture threshold crossing in an unobservable $M/M/1$ queue:
   `ProbabilityTheory.mm1SocialWelfare_sub_mm1PriceRevenue_eq`,
   `ProbabilityTheory.mm1SocialWelfare_sub_mm1CutoffRevenue_eq`.
 - `ProbabilityTheory.existsUnique_threshold_sSup_convexComb_eq_mul`.
+
+## References
+
+* Yumeng Liu, Dongyuan Zhan, *Advance versus Spot Selling in Queueing Systems: the Effect of
+  Uncertainty Sources*, arXiv:2610.30156 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

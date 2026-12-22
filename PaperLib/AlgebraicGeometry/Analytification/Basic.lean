@@ -51,6 +51,11 @@ topological embeddings on analytifications.
   `(Spec ℂ).Analytification ℂ`.
 - `AlgebraicGeometry.nontrivial_analytification_spec_prod_complex`: non-vacuity witness showing
   `(Spec (ℂ × ℂ)).Analytification ℂ` is nontrivial.
+
+## References
+
+* Paolo Dolce, Francesco Tropeano, *Relative monodromy of ramified sections on abelian schemes*,
+  arXiv:2407.19476 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,11 +85,11 @@ def mk (hom : Spec (.of K) ⟶ X) (hover : hom ≫ (X ↘ Spec (.of K)) = 𝟙 (
   ⟨hom, hover⟩
 
 /-- The underlying scheme morphism `Spec K ⟶ X` of a point in `X.Analytification K`. -/
-def hom (p : X.Analytification K) : Spec (.of K) ⟶ X := p.1
+def hom (p : X.Analytification K) : Spec (.of K) ⟶ X := p.val
 
 /-- The underlying morphism `p.hom : Spec K ⟶ X` is a section of `X ↘ Spec K`. -/
 @[reassoc (attr := simp)]
-theorem over (p : X.Analytification K) : p.hom ≫ (X ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) := p.2
+theorem over (p : X.Analytification K) : p.hom ≫ (X ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) := p.property
 
 /-- Two `K`-points are equal if their underlying scheme morphisms are equal. -/
 @[ext]
@@ -395,21 +400,21 @@ theorem coe_toClosedPointsEquiv_apply [IsAlgClosed K] [LocallyOfFiniteType (X �
 maps to a closed point. -/
 theorem toScheme_mem_closedPoints [IsAlgClosed K] [LocallyOfFiniteType (X ↘ Spec (.of K))]
     (p : X.Analytification K) :
-    p.toScheme ∈ closedPoints X := p.toClosedPointsEquiv.2
+    p.toScheme ∈ closedPoints X := p.toClosedPointsEquiv.property
 
 /-- The underlying morphism of `toClosedPointsEquiv.symm x` is `pointOfClosedPoint` at `x`. -/
 @[simp, grind =]
 theorem toClosedPointsEquiv_symm_hom [IsAlgClosed K] [LocallyOfFiniteType (X ↘ Spec (.of K))]
     (x : closedPoints X) :
     (toClosedPointsEquiv (K := K) (X := X).symm x).hom =
-      pointOfClosedPoint (X ↘ Spec (.of K)) x.1 x.2 := rfl
+      pointOfClosedPoint (X ↘ Spec (.of K)) x.val x.property := rfl
 
 /-- Applying `toScheme` to `toClosedPointsEquiv.symm x` recovers the underlying point `x.1`. -/
 @[simp, grind =]
 theorem toScheme_toClosedPointsEquiv_symm [IsAlgClosed K] [LocallyOfFiniteType (X ↘ Spec (.of K))]
     (x : closedPoints X) :
-    (toClosedPointsEquiv (K := K) (X := X).symm x).toScheme = x.1 :=
-  pointOfClosedPoint_apply (X ↘ Spec (.of K)) x.1 x.2 (IsLocalRing.closedPoint K)
+    (toClosedPointsEquiv (K := K) (X := X).symm x).toScheme = x.val :=
+  pointOfClosedPoint_apply (X ↘ Spec (.of K)) x.val x.property (IsLocalRing.closedPoint K)
 
 /-- Over an algebraically closed field, `toScheme` is injective on locally of finite type
 `K`-schemes. -/
@@ -723,9 +728,9 @@ theorem nontrivial_analytification_spec_prod_complex :
   let f₁ := Spec.homEquivAlgHom.symm (AlgHom.fst ℂ ℂ ℂ)
   let f₂ := Spec.homEquivAlgHom.symm (AlgHom.snd ℂ ℂ ℂ)
   let p₁ : (Spec (.of (ℂ × ℂ))).Analytification ℂ :=
-    Scheme.Analytification.mk f₁.1 (by simpa only [specOverSpec_over, hK] using f₁.2)
+    Scheme.Analytification.mk f₁.val (by simpa only [specOverSpec_over, hK] using f₁.property)
   let p₂ : (Spec (.of (ℂ × ℂ))).Analytification ℂ :=
-    Scheme.Analytification.mk f₂.1 (by simpa only [specOverSpec_over, hK] using f₂.2)
+    Scheme.Analytification.mk f₂.val (by simpa only [specOverSpec_over, hK] using f₂.property)
   refine ⟨p₁, p₂, fun h ↦ ?_⟩
   have hf : f₁ = f₂ := Subtype.ext (congrArg Scheme.Analytification.hom h)
   have halg : AlgHom.fst ℂ ℂ ℂ = AlgHom.snd ℂ ℂ ℂ := Spec.homEquivAlgHom.symm.injective hf

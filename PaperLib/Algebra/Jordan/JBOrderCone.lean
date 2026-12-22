@@ -43,6 +43,11 @@ Chapter 3, §3.3):
   `CommJordan.JBOrder.instOrderClosedTopologyJBAlgebra`
 - `CommJordan.isJordanInvertible_one_add_quadOp_mul_self_iff`,
   `CommJordan.quadOp_nonneg`, `CommJordan.quadOp_posInvertible`
+
+## References
+
+* Amir Ghasem Ghazanfari, Somayeh Malekinejad, *An extension of the weighted geometric mean in
+  unital $JB$-algebras*, arXiv:2306.06685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,12 +115,13 @@ variable {A : Type*} [JBAlgebra A] [Nontrivial A]
 
 private lemma norm_sub_smul_one_eq_sup (a : A) (c : ℝ) :
     ‖c • (1 : A) - a‖ =
-      ‖(⟨fun t : jbSpectrum a ↦ c - t.1, continuous_const.sub continuous_subtype_val⟩ :
+      ‖(⟨fun t : jbSpectrum a ↦ c - t.val, continuous_const.sub continuous_subtypeVal⟩ :
         C(jbSpectrum a, ℝ))‖ := by
   have heq : c • (1 : A) - a =
-      jbCfcHom a ⟨fun t : jbSpectrum a ↦ c - t.1, continuous_const.sub continuous_subtype_val⟩ := by
-    have hf : (⟨fun t : jbSpectrum a ↦ c - t.1, continuous_const.sub continuous_subtype_val⟩ :
-        C(jbSpectrum a, ℝ)) = c • 1 - ⟨Subtype.val, continuous_subtype_val⟩ := by
+      jbCfcHom a ⟨fun t : jbSpectrum a ↦ c -
+          t.val, continuous_const.sub continuous_subtypeVal⟩ := by
+    have hf : (⟨fun t : jbSpectrum a ↦ c - t.val, continuous_const.sub continuous_subtypeVal⟩ :
+        C(jbSpectrum a, ℝ)) = c • 1 - ⟨Subtype.val, continuous_subtypeVal⟩ := by
       ext t; simp
     rw [hf, map_sub, map_smul, jbCfcHom_one, jbCfcHom_id]
   rw [heq, LinearIsometry.norm_map]
@@ -132,9 +138,9 @@ theorem isJBPositive_iff_jbSpectrum_subset_Ici (a : A) :
     have hsub : ‖a‖ - r ≤ |‖a‖ - r| := le_abs_self _
     change (0 : ℝ) ≤ r
     linarith
-  · have h0 : 0 ≤ t.1 := h t.2
-    have hle : t.1 ≤ ‖a‖ := (le_abs_self t.1).trans (mem_jbSpectrum_norm_le a t.2)
-    change |‖a‖ - t.1| ≤ ‖a‖
+  · have h0 : 0 ≤ t.val := h t.property
+    have hle : t.val ≤ ‖a‖ := (le_abs_self t.val).trans (mem_jbSpectrum_norm_le a t.property)
+    change |‖a‖ - t.val| ≤ ‖a‖
     rw [abs_of_nonneg (by linarith)]
     linarith
 
@@ -172,7 +178,7 @@ theorem isJBPositive_iff_exists_sq (a : A) :
         jbCfc_apply_of_continuousOn a continuousOn_id]
       congr 1
       ext t
-      exact Real.mul_self_sqrt (hsp t.2)
+      exact Real.mul_self_sqrt (hsp t.property)
     rw [hmul, hcongr, jbCfc_id]
   · rintro ⟨x, rfl⟩
     exact isJBPositive_sq x
@@ -200,14 +206,14 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
     nlinarith [norm_nonneg u]
   obtain ⟨ε, hε, hε_bound⟩ := hex
   let f : C(jbSpectrum u, ℝ) :=
-    ⟨fun x ↦ max 0 (1 - |x.1| / ε),
+    ⟨fun x ↦ max 0 (1 - |x.val| / ε),
      continuous_const.max
-       (continuous_const.sub ((continuous_abs.comp continuous_subtype_val).div_const ε))⟩
+       (continuous_const.sub ((continuous_abs.comp continuous_subtypeVal).div_const ε))⟩
   have hf_norm : ‖f‖ = 1 := by
     refine le_antisymm ?_ ?_
     · rw [ContinuousMap.norm_le _ zero_le_one]
       intro x
-      change |max 0 (1 - |x.1| / ε)| ≤ 1
+      change |max 0 (1 - |x.val| / ε)| ≤ 1
       rw [abs_of_nonneg (le_max_left _ _)]
       exact max_le zero_le_one (sub_le_self 1 (by positivity))
     · have hle := ContinuousMap.norm_coe_le_norm f ⟨0, h0⟩
@@ -216,38 +222,38 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
   let x : A := jbCfcHom u f
   have hx_norm : ‖x‖ = 1 := by
     rw [LinearIsometry.norm_map, hf_norm]
-  have hid_mul_f : ∀ t : jbSpectrum u, |t.1 * f t| ≤ ε := by
+  have hid_mul_f : ∀ t : jbSpectrum u, |t.val * f t| ≤ ε := by
     intro t
-    change |t.1 * max 0 (1 - |t.1| / ε)| ≤ ε
+    change |t.val * max 0 (1 - |t.val| / ε)| ≤ ε
     rw [abs_mul, abs_of_nonneg (le_max_left (0 : ℝ) _)]
-    by_cases ht : |t.1| ≤ ε
-    · have hmax : max 0 (1 - |t.1| / ε) ≤ 1 :=
+    by_cases ht : |t.val| ≤ ε
+    · have hmax : max 0 (1 - |t.val| / ε) ≤ 1 :=
         max_le zero_le_one (sub_le_self 1 (by positivity))
       exact (mul_le_of_le_one_right (abs_nonneg _) hmax).trans ht
-    · have ht' : ε < |t.1| := lt_of_not_ge ht
-      have hdiv : 1 ≤ |t.1| / ε := (one_le_div hε).mpr ht'.le
-      have hmax : max 0 (1 - |t.1| / ε) = 0 := max_eq_left (sub_nonpos.mpr hdiv)
+    · have ht' : ε < |t.val| := lt_of_not_ge ht
+      have hdiv : 1 ≤ |t.val| / ε := (one_le_div hε).mpr ht'.le
+      have hmax : max 0 (1 - |t.val| / ε) = 0 := max_eq_left (sub_nonpos.mpr hdiv)
       rw [hmax, mul_zero]; exact hε.le
   have hux : ‖u * x‖ ≤ ε := by
-    have heq : u * x = jbCfcHom u (⟨Subtype.val, continuous_subtype_val⟩ * f) := by
+    have heq : u * x = jbCfcHom u (⟨Subtype.val, continuous_subtypeVal⟩ * f) := by
       rw [jbCfcHom_mul, jbCfcHom_id]
     rw [heq, LinearIsometry.norm_map, ContinuousMap.norm_le _ hε.le]
     exact hid_mul_f
   have huux : ‖(u * u) * x‖ ≤ ε ^ 2 := by
     have heq : (u * u) * x =
-        jbCfcHom u ((⟨Subtype.val, continuous_subtype_val⟩ *
-          ⟨Subtype.val, continuous_subtype_val⟩) * f) := by
+        jbCfcHom u ((⟨Subtype.val, continuous_subtypeVal⟩ *
+          ⟨Subtype.val, continuous_subtypeVal⟩) * f) := by
       rw [jbCfcHom_mul, jbCfcHom_mul, jbCfcHom_id]
     rw [heq, LinearIsometry.norm_map, ContinuousMap.norm_le _ (sq_nonneg ε)]
     intro t
-    have h1 : |(t.1 * t.1) * f t| = |t.1| * |t.1 * f t| := by
+    have h1 : |(t.val * t.val) * f t| = |t.val| * |t.val * f t| := by
       rw [abs_mul, abs_mul, mul_assoc, abs_mul]
-    change |(t.1 * t.1) * f t| ≤ ε ^ 2
+    change |(t.val * t.val) * f t| ≤ ε ^ 2
     rw [h1]
-    by_cases ht : |t.1| ≤ ε
-    · nlinarith [hid_mul_f t, abs_nonneg t.1, abs_nonneg (t.1 * f t)]
-    · have ht' : ε < |t.1| := lt_of_not_ge ht
-      have hdiv : 1 ≤ |t.1| / ε := (one_le_div hε).mpr ht'.le
+    by_cases ht : |t.val| ≤ ε
+    · nlinarith [hid_mul_f t, abs_nonneg t.val, abs_nonneg (t.val * f t)]
+    · have ht' : ε < |t.val| := lt_of_not_ge ht
+      have hdiv : 1 ≤ |t.val| / ε := (one_le_div hε).mpr ht'.le
       have h0f : f t = 0 := max_eq_left (sub_nonpos.mpr hdiv)
       simp [h0f, sq_nonneg]
   have hquad_norm : ‖quadOp ℝ u x‖ ≤ 2 * ‖u‖ * ε + ε ^ 2 := by
@@ -275,17 +281,17 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
 private lemma isJordanInvertible_iff_zero_not_mem_jbSpectrum (u : A) :
     IsJordanInvertible ℝ u ↔ (0 : ℝ) ∉ jbSpectrum u := by
   refine ⟨zero_not_mem_jbSpectrum_of_isJordanInvertible, fun h0 ↦ ?_⟩
-  have hne : ∀ t : jbSpectrum u, t.1 ≠ 0 := fun t ht ↦ h0 (ht ▸ t.2)
+  have hne : ∀ t : jbSpectrum u, t.val ≠ 0 := fun t ht ↦ h0 (ht ▸ t.property)
   let g : C(jbSpectrum u, ℝ) :=
-    ⟨fun t ↦ t.1⁻¹, Continuous.inv₀ continuous_subtype_val hne⟩
-  have hidg : (⟨Subtype.val, continuous_subtype_val⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
+    ⟨fun t ↦ t.val⁻¹, Continuous.inv₀ continuous_subtypeVal hne⟩
+  have hidg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
     ext t; exact mul_inv_cancel₀ (hne t)
   have hmul1 : u * jbCfcHom u g = 1 := by
-    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ := (jbCfcHom_id u).symm
+    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ := (jbCfcHom_id u).symm
     calc
-      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ * jbCfcHom u g := by
+      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ * jbCfcHom u g := by
         rw [← hid]
-      _ = jbCfcHom u (⟨Subtype.val, continuous_subtype_val⟩ * g) := (jbCfcHom_mul u _ _).symm
+      _ = jbCfcHom u (⟨Subtype.val, continuous_subtypeVal⟩ * g) := (jbCfcHom_mul u _ _).symm
       _ = jbCfcHom u 1 := by rw [hidg]
       _ = 1 := jbCfcHom_one u
   have hsq : (u * u) * jbCfcHom u g = u := by
@@ -330,7 +336,7 @@ theorem isJBPosInvertible_iff_exists_isJordanInvertible_sq (a : A) :
         jbCfc_apply_of_continuousOn a continuousOn_id]
       congr 1
       ext t
-      exact Real.mul_self_sqrt (hsp t.2).le
+      exact Real.mul_self_sqrt (hsp t.property).le
     rw [hmul, hcongr, jbCfc_id]
   · rintro ⟨x, hx, rfl⟩
     refine ⟨isJBPositive_sq x, ?_⟩
@@ -402,12 +408,12 @@ theorem isJBPositive_antisymm {a : A} (ha : IsJBPositive a) (hna : IsJBPositive 
     have hm := jbCfc_smul a (-1 : ℝ) (f := id) continuousOn_id
     simpa [jbCfc_id] using hm.symm
   rw [hna_eq, jbSpectrum_jbCfc a continuousOn_neg] at hsp2
-  have hzero : ∀ t : jbSpectrum a, t.1 = 0 := by
+  have hzero : ∀ t : jbSpectrum a, t.val = 0 := by
     intro t
-    have h1 : 0 ≤ t.1 := hsp1 t.2
-    have h2 : 0 ≤ -t.1 := hsp2 ⟨t.1, t.2, rfl⟩
+    have h1 : 0 ≤ t.val := hsp1 t.property
+    have h2 : 0 ≤ -t.val := hsp2 ⟨t.val, t.property, rfl⟩
     linarith
-  have hid0 : (⟨Subtype.val, continuous_subtype_val⟩ : C(jbSpectrum a, ℝ)) = 0 := by
+  have hid0 : (⟨Subtype.val, continuous_subtypeVal⟩ : C(jbSpectrum a, ℝ)) = 0 := by
     ext t; exact hzero t
   have hn : ‖a‖ = 0 := by
     rw [← jbCfcHom_id a, hid0, map_zero, norm_zero]
@@ -724,7 +730,7 @@ theorem quadOp_posInvertible {a b : A} (ha : IsJordanInvertible ℝ a) (hb : IsJ
     have hpre : PreconnectedSpace (Set.Icc (0 : ℝ) 1) :=
       Subtype.preconnectedSpace (isConnected_Icc (zero_le_one : (0 : ℝ) ≤ 1)).isPreconnected
     let S' : Set (Set.Icc (0 : ℝ) 1) := {t : Set.Icc (0 : ℝ) 1 | (t : ℝ) ∈ S}
-    have hS'_closed : IsClosed S' := hS_closed.preimage continuous_subtype_val
+    have hS'_closed : IsClosed S' := hS_closed.preimage continuous_subtypeVal
     have hsub : (Set.univ : Set (Set.Icc (0 : ℝ) 1)) ⊆ S' :=
       isPreconnected_univ.subset_isClopen ⟨hS'_closed, hS_open⟩
         ⟨⟨0, Set.left_mem_Icc.mpr zero_le_one⟩, trivial, h0_mem⟩

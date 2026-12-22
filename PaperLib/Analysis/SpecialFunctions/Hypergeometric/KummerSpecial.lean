@@ -37,6 +37,11 @@ first kind, the Gauss error function, Euler's Gamma function, and generalized La
   `Polynomial.genLaguerre_two`, `Polynomial.eval_genLaguerre_two`: terminating Kummer series and
   generalized Laguerre polynomial bridge and degree-`2` closed forms.
 * `Complex.kummerM_one_two`: elementary exponential witness `M(1, 2, z) = (exp z - 1) / z`.
+
+## References
+
+* O. Mustafa, *PDM Klein-Gordon particles in Gödel-type Som-Raychaudhuri cosmic string spacetime
+  background*, arXiv:2204.13298 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

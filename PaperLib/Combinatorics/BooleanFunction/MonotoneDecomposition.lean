@@ -68,6 +68,11 @@ examples on Boolean hypercubes:
   `BooleanFunction.pivotalCoords_orBool`, `BooleanFunction.pivotalCoords_parity`,
   `BooleanFunction.exists_not_monotone_pivotalCoords_nonempty_eq_endpoints`: dictatorship,
   disjunction, and parity examples.
+
+## References
+
+* Krzysztof J. Szajowski, Małgorzata Średnicka, *Operation comfort vs. the importance of system
+  components*, arXiv:2101.08205 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

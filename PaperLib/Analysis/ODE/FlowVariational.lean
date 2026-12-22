@@ -43,6 +43,12 @@ skew-rotation sharpness witnesses.
   `ODE.driftLogNormSup_planarSkewMatrix`, `ODE.flowSensitivity_planarSkewMatrix`,
   `ODE.planarSkewMatrix_sharpness_witness`: positive contraction and skew-rotation sharpness
   witnesses.
+
+## References
+
+* Tanya Veeravalli, Maxim Raginsky, *Nonlinear controllability and function representation by
+  neural stochastic differential equations*, arXiv:2212.00896 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -348,18 +354,18 @@ private lemma continuous_sSup_norm_sq_fderiv_autFlow {f : E → E} {K : ℝ≥0}
             exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
               (mul_le_mul (norm_fderiv_le_of_lipschitz ℝ hf_lip)
                 ((norm_fderiv_autFlow_le hf_lip s x).trans
-                  (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs_abs K.2)))
-                (norm_nonneg _) K.2))
+                  (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs_abs K.val_nonneg)))
+                (norm_nonneg _) K.val_nonneg))
           hs₂ hs₁
         simpa only [Real.norm_eq_abs] using h
       have hdiff_abs : |‖φ s₁‖ - ‖φ s₂‖| ≤ K * Real.exp (K * R) * |s₁ - s₂| :=
         (abs_norm_sub_norm_le _ _).trans hmvt
       have h1_le : ‖φ s₁‖ ≤ Real.exp (K * R) :=
         (norm_fderiv_autFlow_le hf_lip s₁ x).trans
-          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (abs_le.mpr hs₁) K.2))
+          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (abs_le.mpr hs₁) K.val_nonneg))
       have h2_le : ‖φ s₂‖ ≤ Real.exp (K * R) :=
         (norm_fderiv_autFlow_le hf_lip s₂ x).trans
-          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (abs_le.mpr hs₂) K.2))
+          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (abs_le.mpr hs₂) K.val_nonneg))
       calc |‖φ s₁‖ ^ 2 - ‖φ s₂‖ ^ 2|
         _ = (‖φ s₁‖ + ‖φ s₂‖) * |‖φ s₁‖ - ‖φ s₂‖| := by
             rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
@@ -441,7 +447,7 @@ theorem flowSensitivity_le_exp {T : ℝ} (hT : 0 ≤ T) {f : E → E} {K : ℝ�
     calc ‖fderiv ℝ (autFlow f (T - t)) x‖ ^ 2
       _ ≤ Real.exp (M * (T - t)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
       _ = Real.exp (2 * M * (T - t)) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← exp_natCast_mul]; congr 1; push_cast; ring
   refine hmono.trans_eq ?_
   split_ifs with hM0
   · subst hM0
@@ -585,7 +591,7 @@ theorem sub_autFlow_eq_integral_fderiv {f : E → E} {K : ℝ≥0}
     have hAT : ‖fderiv ℝ (autFlow f (T - t)) (γ t)‖ ≤ Real.exp (K * T) :=
       (norm_fderiv_autFlow_le hf_lip (T - t) (γ t)).trans (Real.exp_le_exp.mpr
         (mul_le_mul_of_nonneg_left (by rw [abs_of_nonneg (sub_nonneg.mpr ht.2)]; linarith [ht.1])
-          K.2))
+          K.val_nonneg))
     exact ((fderiv ℝ (autFlow f (T - t)) (γ t)).le_opNorm _).trans
       (mul_le_mul_of_nonneg_right hAT (norm_nonneg _))
   have hftc := (absolutelyContinuousOnInterval_and_ae_hasDerivAt_iff_eq_add_intervalIntegral
@@ -715,7 +721,7 @@ theorem flowSensitivity_neg_id (T : ℝ) :
         rw [hmap]
         simpa using ((hasDerivAt_id x).const_mul (Real.exp (-(T - t))))
       rw [hd.hasFDerivAt.fderiv, ContinuousLinearMap.norm_toSpanSingleton,
-        Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+        Real.norm_of_nonneg (Real.exp_pos _).le, ← exp_natCast_mul]
       congr 1; push_cast; ring
     have hrng : (Set.range fun x : ℝ ↦ ‖fderiv ℝ (autFlow (fun y : ℝ ↦ -y) (T - t)) x‖ ^ 2) =
         {Real.exp (-2 * (T - t))} := by

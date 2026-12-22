@@ -95,6 +95,11 @@ This module (`PaperLib.RingTheory.LocalRing.Semilocal.Basic`) establishes:
   `PaperLib.isSemilocalRing_and_not_isLocalRing_rat_prod_rat`, `PaperLib.not_isSemilocalRing_int`,
   `PaperLib.exists_nontrivial_isSemilocalRing_and_not_isLocalRing`,
   `PaperLib.exists_nontrivial_not_isSemilocalRing`: nontrivial separation witnesses.
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ variable {R : Type*} [Ring R]
 @[grind =]
 theorem isSemilocalRing_iff :
     IsSemilocalRing R ↔ IsSemisimpleRing (R ⧸ Ring.jacobson R) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isSemisimpleRing_quotient_jacobson, fun h ↦ ⟨h⟩⟩
 
 /-- A ring `R` is semilocal if and only if its radical quotient `R ⧸ Ring.jacobson R` is left
 Artinian. -/

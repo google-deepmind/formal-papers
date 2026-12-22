@@ -50,6 +50,11 @@ Chapter 37, Theorem 37.1, pp. 254–259):
 
 - G. Doetsch (1974), *Introduction to the Theory and Application of the Laplace Transformation*,
   Springer-Verlag, Chapter 37, Theorem 37.1, pp. 254–259.
+
+## References
+
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,7 +319,7 @@ private lemma integral_Ioi_shift (c : ℝ) (g : ℝ → ℂ) :
 
 private lemma arg_exp_div_ofReal {u θ t : ℝ} (hθ : |θ| < Real.pi) (ht : 0 < t) :
     (Complex.exp (ray u θ) / (t : ℂ)).arg = θ := by
-  rw [div_eq_inv_mul, ← Complex.ofReal_inv, Complex.arg_real_mul _ (inv_pos.mpr ht),
+  rw [div_eq_inv_mul, ← Complex.ofReal_inv, Complex.arg_ofReal_mul (inv_pos.mpr ht),
     ray, Complex.exp_add, ← Complex.ofReal_exp, Complex.exp_mul_I]
   exact Complex.arg_mul_cos_add_sin_mul_I (Real.exp_pos u) ⟨(abs_lt.mp hθ).1, (abs_lt.mp hθ).2.le⟩
 

@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -71,6 +72,9 @@ bounded Lipschitz domains `\Omega \subset \mathbb{R} \times E` under standard Le
   electric current computed tomography"*, SIAM J. Appl. Math. 52(4), 1023--1040 (1992).
 * B. Harrach and J. K. Seo, *"Exact shape-reconstruction by one-step linearization in electrical
   impedance tomography"*, SIAM J. Math. Anal. 42(4), 1505--1518 (2010).
+* Yizhuang Song, Yanying Wang, Dong Liu, *A nonlinear weighted anisotropic total variation
+  regularization for electrical impedance tomography*, arXiv:2203.00250 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +112,7 @@ theorem electrodePotential_def (Ipat : EuclideanSpace ℝ ι) :
 
 theorem electrodePotential_mem_meanZeroSubmodule (Ipat : EuclideanSpace ℝ ι) :
     electrodePotential hΩ hb elec z σ hσ_meas hσ_bdd Ipat ∈ meanZeroSubmodule ι :=
-  (cemSolution hΩ hb elec z σ hσ_meas hσ_bdd Ipat).snd.2
+  (cemSolution hΩ hb elec z σ hσ_meas hσ_bdd Ipat).snd.property
 
 @[simp]
 theorem sum_electrodePotential_eq_zero (Ipat : EuclideanSpace ℝ ι) :
@@ -283,8 +287,8 @@ private lemma w1p_const_zero_sens
     [IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E))))] :
     (W1p.const 0 : W1p volume Ω 2) = 0 := by
   refine W1p.ext_value ?_
-  rw [W1p.value_const, ← W1p.valueL_apply, W1p.valueL.map_zero, Lp.ext_iff]
-  exact Filter.EventuallyEq.trans (Lp.coeFn_const 2 _ 0) (Lp.coeFn_zero ℝ 2 _).symm
+  rw [Lp.ext_iff]
+  exact (W1p.value_const_ae 0).trans W1p.value_zero_ae.symm
 
 private lemma cemBilinForm_zero_grad_test_eq
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
@@ -625,7 +629,7 @@ private lemma integral_weighted_inner_gradient_sub_left
     ∫ x in (Ω : Set (WithLp 2 (ℝ × E))),
       w x * ⟪W1p.gradient (u₁ - u₂) x, W1p.gradient v x⟫_ℝ := by
   rw [← integral_sub (integrable_weighted_inner_gradient_sens w hw_meas hw_bdd u₁ v)
-    (integrable_weighted_inner_gradient_sens w hw_meas hw_bdd u₂ v), W1p.gradient_sub]
+    (integrable_weighted_inner_gradient_sens w hw_meas hw_bdd u₂ v), map_sub]
   refine integral_congr_ae ?_
   filter_upwards [Lp.coeFn_sub (W1p.gradient u₁) (W1p.gradient u₂)] with x hx
   rw [hx, Pi.sub_apply, inner_sub_left, mul_sub]
@@ -1088,7 +1092,7 @@ theorem impedancePairing_diff_le_neg_integral
         σ₀ x * ‖W1p.gradient (s - s₀).fst x‖ ^ 2 +
           (σ x - σ₀ x) * ⟪W1p.gradient s.fst x, W1p.gradient s.fst x⟫_ℝ := by
     have hgrad_sub : W1p.gradient (s - s₀).fst = W1p.gradient s.fst - W1p.gradient s₀.fst :=
-      W1p.gradient_sub s.fst s₀.fst
+      map_sub W1p.gradient s.fst s₀.fst
     filter_upwards [hσ_lb, hgrad_sub ▸ Lp.coeFn_sub (W1p.gradient s.fst) (W1p.gradient s₀.fst)]
       with x hlb hgx
     rw [hgx, Pi.sub_apply]

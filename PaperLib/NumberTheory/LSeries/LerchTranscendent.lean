@@ -52,21 +52,21 @@ $0$ elsewhere. -/
   if ‖z‖ < 1 then
     ∑' n : ℕ, (v + (n : ℂ)) ^ (-s) * z ^ n
   else if z = Complex.I ∧ 0 < v.re ∧ v.im = 0 then
-    (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.1 *
+    (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.val *
       (HurwitzZeta.hurwitzZeta
-          (((v.re + (r.1 : ℝ)) / 4 -
-            (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-        ∑ k ∈ Finset.range ⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊,
-          ((((k : ℝ) + ((v.re + (r.1 : ℝ)) / 4 -
-            (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
+          (((v.re + (r.val : ℝ)) / 4 -
+            (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+        ∑ k ∈ Finset.range ⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊,
+          ((((k : ℝ) + ((v.re + (r.val : ℝ)) / 4 -
+            (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
   else if z = -Complex.I ∧ 0 < v.re ∧ v.im = 0 then
-    (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.1 *
+    (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.val *
       (HurwitzZeta.hurwitzZeta
-          (((v.re + (r.1 : ℝ)) / 4 -
-            (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-        ∑ k ∈ Finset.range ⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊,
-          ((((k : ℝ) + ((v.re + (r.1 : ℝ)) / 4 -
-            (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
+          (((v.re + (r.val : ℝ)) / 4 -
+            (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+        ∑ k ∈ Finset.range ⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊,
+          ((((k : ℝ) + ((v.re + (r.val : ℝ)) / 4 -
+            (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
   else
     0
 
@@ -76,26 +76,26 @@ theorem lerchPhi_def (z s v : ℂ) :
       if ‖z‖ < 1 then
         ∑' n : ℕ, (v + (n : ℂ)) ^ (-s) * z ^ n
       else if z = Complex.I ∧ 0 < v.re ∧ v.im = 0 then
-        (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.1 *
+        (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.val *
           (HurwitzZeta.hurwitzZeta
-              (((v.re + (r.1 : ℝ)) / 4 -
-                (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-            ∑ k ∈ Finset.range ⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊,
-              ((((k : ℝ) + ((v.re + (r.1 : ℝ)) / 4 -
-                (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
+              (((v.re + (r.val : ℝ)) / 4 -
+                (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+            ∑ k ∈ Finset.range ⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊,
+              ((((k : ℝ) + ((v.re + (r.val : ℝ)) / 4 -
+                (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
       else if z = -Complex.I ∧ 0 < v.re ∧ v.im = 0 then
-        (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.1 *
+        (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.val *
           (HurwitzZeta.hurwitzZeta
-              (((v.re + (r.1 : ℝ)) / 4 -
-                (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-            ∑ k ∈ Finset.range ⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊,
-              ((((k : ℝ) + ((v.re + (r.1 : ℝ)) / 4 -
-                (⌈(v.re + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
+              (((v.re + (r.val : ℝ)) / 4 -
+                (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+            ∑ k ∈ Finset.range ⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊,
+              ((((k : ℝ) + ((v.re + (r.val : ℝ)) / 4 -
+                (⌈(v.re + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s))
       else
         0 := rfl
 
 private noncomputable def lerchQuarter (x : ℝ) (r : Fin 4) : ℝ :=
-  (x + (r.1 : ℝ)) / 4
+  (x + (r.val : ℝ)) / 4
 
 private noncomputable def lerchTrunc (x : ℝ) (r : Fin 4) : ℕ :=
   ⌈lerchQuarter x r - 1⌉₊
@@ -108,7 +108,7 @@ private noncomputable def lerchPhiUnitTerm (x : ℝ) (s : ℂ) (r : Fin 4) : ℂ
     ∑ k ∈ Finset.range (lerchTrunc x r), (((k : ℝ) + lerchFrac x r : ℝ) : ℂ) ^ (-s)
 
 private noncomputable def lerchPhiUnit (c s : ℂ) (x : ℝ) : ℂ :=
-  (4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm x s r
+  (4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm x s r
 
 private lemma lerchQuarter_pos {x : ℝ} (hx : 0 < x) (r : Fin 4) : 0 < lerchQuarter x r := by
   dsimp [lerchQuarter]; positivity
@@ -132,7 +132,7 @@ private lemma lerchPhiUnitTerm_eq_hurwitzZeta_of_mem_Ioc {x : ℝ} (hx : x ∈ I
     (s : ℂ) (r : Fin 4) :
     lerchPhiUnitTerm x s r = HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) s := by
   have hy1 : lerchQuarter x r ≤ 1 := by
-    have hr : (r.1 : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ r.2
+    have hr : (r.val : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ r.isLt
     dsimp [lerchQuarter]; linarith [hx.2]
   have hceil : lerchTrunc x r = 0 := Nat.ceil_eq_zero.mpr (by linarith)
   simp [lerchPhiUnitTerm, lerchFrac, hceil]
@@ -179,26 +179,26 @@ theorem lerchPhi_of_one_lt_norm {z : ℂ} (hz : 1 < ‖z‖) (s v : ℂ) :
 /-- Explicit Hurwitz-zeta representation of `Complex.lerchPhi Complex.I s (x : ℂ)` for `0 < x`. -/
 theorem lerchPhi_I_eq (s : ℂ) {x : ℝ} (hx : 0 < x) :
     lerchPhi Complex.I s (x : ℂ) =
-      (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.1 *
+      (4 : ℂ) ^ (-s) * ∑ r : Fin 4, Complex.I ^ r.val *
         (HurwitzZeta.hurwitzZeta
-            (((x + (r.1 : ℝ)) / 4 -
-              (⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-          ∑ k ∈ Finset.range ⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊,
-            ((((k : ℝ) + ((x + (r.1 : ℝ)) / 4 -
-              (⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s)) := by
+            (((x + (r.val : ℝ)) / 4 -
+              (⌈(x + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+          ∑ k ∈ Finset.range ⌈(x + (r.val : ℝ)) / 4 - 1⌉₊,
+            ((((k : ℝ) + ((x + (r.val : ℝ)) / 4 -
+              (⌈(x + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s)) := by
   rw [lerchPhi_I_eq_lerchPhiUnit s hx]; rfl
 
 /-- Explicit Hurwitz-zeta representation of `Complex.lerchPhi (-Complex.I) s (x : ℂ)`
 for `0 < x`. -/
 theorem lerchPhi_neg_I_eq (s : ℂ) {x : ℝ} (hx : 0 < x) :
     lerchPhi (-Complex.I) s (x : ℂ) =
-      (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.1 *
+      (4 : ℂ) ^ (-s) * ∑ r : Fin 4, (-Complex.I) ^ r.val *
         (HurwitzZeta.hurwitzZeta
-            (((x + (r.1 : ℝ)) / 4 -
-              (⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
-          ∑ k ∈ Finset.range ⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊,
-            ((((k : ℝ) + ((x + (r.1 : ℝ)) / 4 -
-              (⌈(x + (r.1 : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s)) := by
+            (((x + (r.val : ℝ)) / 4 -
+              (⌈(x + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ) : ℝ) : UnitAddCircle) s -
+          ∑ k ∈ Finset.range ⌈(x + (r.val : ℝ)) / 4 - 1⌉₊,
+            ((((k : ℝ) + ((x + (r.val : ℝ)) / 4 -
+              (⌈(x + (r.val : ℝ)) / 4 - 1⌉₊ : ℝ)) : ℝ) : ℂ)) ^ (-s)) := by
   rw [lerchPhi_neg_I_eq_lerchPhiUnit s hx]; rfl
 
 /-! ### 2. Series convergence and special values on the open unit disc -/
@@ -413,8 +413,8 @@ private lemma lerchPhiUnitTerm_succ_three {x : ℝ} (hx : 0 < x) (s : ℂ) :
 private lemma lerchPhiUnit_succ {c : ℂ} (hc4 : c ^ 4 = 1) (s : ℂ) {x : ℝ} (hx : 0 < x) :
     lerchPhiUnit c s x = c * lerchPhiUnit c s (x + 1) + (x : ℂ) ^ (-s) := by
   have hsum :
-      c * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm (x + 1) s r =
-        (∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm x s r) - ((x / 4 : ℝ) : ℂ) ^ (-s) := by
+      c * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm (x + 1) s r =
+        (∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm x s r) - ((x / 4 : ℝ) : ℂ) ^ (-s) := by
     rw [Fin.sum_univ_four, Fin.sum_univ_four]
     have ht0 : lerchPhiUnitTerm (x + 1) s 0 = lerchPhiUnitTerm x s 1 :=
       lerchPhiUnitTerm_succ_castSucc s 0
@@ -427,7 +427,7 @@ private lemma lerchPhiUnit_succ {c : ℂ} (hc4 : c ^ 4 = 1) (s : ℂ) {x : ℝ} 
       lerchPhiUnitTerm_succ_three hx s
     rw [ht0, ht1, ht2, ht3]
     simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
-    have hval3 : (3 : Fin 4).1 = 3 := rfl
+    have hval3 : (3 : Fin 4).val = 3 := rfl
     rw [hval3]
     calc c * (c ^ 0 * lerchPhiUnitTerm x s 1 + c ^ 1 * lerchPhiUnitTerm x s 2 +
             c ^ 2 * lerchPhiUnitTerm x s 3 +
@@ -439,8 +439,7 @@ private lemma lerchPhiUnit_succ {c : ℂ} (hc4 : c ^ 4 = 1) (s : ℂ) {x : ℝ} 
             c ^ 2 * lerchPhiUnitTerm x s 2 + c ^ 3 * lerchPhiUnitTerm x s 3) -
             ((x / 4 : ℝ) : ℂ) ^ (-s) := by rw [hc4]; ring
   have hfour : (4 : ℂ) ^ (-s) * ((x / 4 : ℝ) : ℂ) ^ (-s) = (x : ℂ) ^ (-s) := by
-    have h := Complex.mul_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 4)
-      (by positivity : 0 ≤ x / 4) (r := -s)
+    have h := Complex.ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 4) ((x / 4 : ℝ) : ℂ) (-s)
     have h4 : (4 : ℂ) = ((4 : ℝ) : ℂ) := by norm_num
     have hx4 : ((4 : ℝ) : ℂ) * ((x / 4 : ℝ) : ℂ) = (x : ℂ) := by
       rw [← Complex.ofReal_mul]
@@ -448,26 +447,27 @@ private lemma lerchPhiUnit_succ {c : ℂ} (hc4 : c ^ 4 = 1) (s : ℂ) {x : ℝ} 
       ring
     rw [h4, ← h, hx4]
   dsimp [lerchPhiUnit]
-  calc (4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm x s r
+  calc (4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm x s r
       = (4 : ℂ) ^ (-s) *
-          (c * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm (x + 1) s r + ((x / 4 : ℝ) : ℂ) ^ (-s)) := by
+          (c * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm (x + 1) s r +
+            ((x / 4 : ℝ) : ℂ) ^ (-s)) := by
         rw [hsum]; ring
-    _ = c * ((4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm (x + 1) s r) +
+    _ = c * ((4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm (x + 1) s r) +
           (4 : ℂ) ^ (-s) * ((x / 4 : ℝ) : ℂ) ^ (-s) := by ring
-    _ = c * ((4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.1 * lerchPhiUnitTerm (x + 1) s r) +
+    _ = c * ((4 : ℂ) ^ (-s) * ∑ r : Fin 4, c ^ r.val * lerchPhiUnitTerm (x + 1) s r) +
           (x : ℂ) ^ (-s) := by rw [hfour]
 
-private lemma sum_I_pow_fin4 : ∑ r : Fin 4, Complex.I ^ r.1 = 0 := by
+private lemma sum_I_pow_fin4 : ∑ r : Fin 4, Complex.I ^ r.val = 0 := by
   rw [Fin.sum_univ_four]
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one]
-  have hval3 : (3 : Fin 4).1 = 3 := rfl
+  have hval3 : (3 : Fin 4).val = 3 := rfl
   rw [hval3, pow_succ Complex.I 2, Complex.I_sq]
   ring
 
-private lemma sum_neg_I_pow_fin4 : ∑ r : Fin 4, (-Complex.I) ^ r.1 = 0 := by
+private lemma sum_neg_I_pow_fin4 : ∑ r : Fin 4, (-Complex.I) ^ r.val = 0 := by
   rw [Fin.sum_univ_four]
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one]
-  have hval3 : (3 : Fin 4).1 = 3 := rfl
+  have hval3 : (3 : Fin 4).val = 3 := rfl
   rw [hval3, neg_sq, pow_succ (-Complex.I) 2, neg_sq, Complex.I_sq]
   ring
 
@@ -493,7 +493,7 @@ theorem lerchPhi_neg_I_succ (s : ℂ) {x : ℝ} (hx : 0 < x) :
 
 /-! ### 4. Analyticity and closed-form $s$-derivatives at $z = \pm \mathrm{i}$ -/
 
-private lemma differentiable_lerchPhiUnit {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.1 = 0)
+private lemma differentiable_lerchPhiUnit {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.val = 0)
     {x : ℝ} (hx : 0 < x) :
     Differentiable ℂ (fun s ↦ lerchPhiUnit c s x) := by
   intro s
@@ -513,7 +513,7 @@ private lemma differentiable_lerchPhiUnit {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.
   · subst hs
     have heq : (fun z : ℂ ↦ lerchPhiUnit c z x) =
         fun z : ℂ ↦
-          (4 : ℂ) ^ (-z) * ∑ r : Fin 4, c ^ r.1 *
+          (4 : ℂ) ^ (-z) * ∑ r : Fin 4, c ^ r.val *
             ((HurwitzZeta.hurwitzZeta (lerchFrac x r : UnitAddCircle) z -
                 1 / (z - 1) / Complex.Gammaℝ z) -
               ∑ k ∈ Finset.range (lerchTrunc x r),
@@ -522,16 +522,16 @@ private lemma differentiable_lerchPhiUnit {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.
       dsimp [lerchPhiUnit, lerchPhiUnitTerm]
       congr 1
       have hsub :
-          (∑ r : Fin 4, c ^ r.1 *
+          (∑ r : Fin 4, c ^ r.val *
               (HurwitzZeta.hurwitzZeta (lerchFrac x r : UnitAddCircle) z -
                 ∑ k ∈ Finset.range (lerchTrunc x r),
                   (((k : ℝ) + lerchFrac x r : ℝ) : ℂ) ^ (-z))) -
-            (∑ r : Fin 4, c ^ r.1 *
+            (∑ r : Fin 4, c ^ r.val *
               ((HurwitzZeta.hurwitzZeta (lerchFrac x r : UnitAddCircle) z -
                   1 / (z - 1) / Complex.Gammaℝ z) -
                 ∑ k ∈ Finset.range (lerchTrunc x r),
                   (((k : ℝ) + lerchFrac x r : ℝ) : ℂ) ^ (-z))) =
-            (∑ r : Fin 4, c ^ r.1) * (1 / (z - 1) / Complex.Gammaℝ z) := by
+            (∑ r : Fin 4, c ^ r.val) * (1 / (z - 1) / Complex.Gammaℝ z) := by
         rw [← Finset.sum_sub_distrib, Finset.sum_mul]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         ring
@@ -567,18 +567,18 @@ theorem differentiable_lerchPhi_neg_I {x : ℝ} (hx : 0 < x) :
 private lemma lerchQuarter_mem_Ioc_of_mem_Ioc {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (r : Fin 4) :
     lerchQuarter x r ∈ Ioc (0 : ℝ) 1 := by
   have hy1 : lerchQuarter x r ≤ 1 := by
-    have hr' : (r.1 : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ r.2
+    have hr' : (r.val : ℝ) ≤ 3 := by exact_mod_cast Nat.le_of_lt_succ r.isLt
     dsimp [lerchQuarter]; linarith [hx.2]
   exact ⟨lerchQuarter_pos hx.1 r, hy1⟩
 
-private lemma hasDerivAt_lerchPhiUnit_zero_of_mem_Ioc {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.1 = 0)
+private lemma hasDerivAt_lerchPhiUnit_zero_of_mem_Ioc {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.val = 0)
     {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
     HasDerivAt (fun s ↦ lerchPhiUnit c s x)
-      (Complex.log 4 * (∑ r : Fin 4, c ^ r.1 * (lerchQuarter x r : ℂ)) +
-        ∑ r : Fin 4, c ^ r.1 * (Real.log (Real.Gamma (lerchQuarter x r)) : ℂ)) 0 := by
+      (Complex.log 4 * (∑ r : Fin 4, c ^ r.val * (lerchQuarter x r : ℂ)) +
+        ∑ r : Fin 4, c ^ r.val * (Real.log (Real.Gamma (lerchQuarter x r)) : ℂ)) 0 := by
   have heq : (fun s ↦ lerchPhiUnit c s x) =
       fun s ↦ (4 : ℂ) ^ (-s) *
-        ∑ r : Fin 4, c ^ r.1 * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) s := by
+        ∑ r : Fin 4, c ^ r.val * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) s := by
     ext s
     dsimp [lerchPhiUnit]
     congr 1
@@ -591,29 +591,29 @@ private lemma hasDerivAt_lerchPhiUnit_zero_of_mem_Ioc {c : ℂ} (hc0 : ∑ r : F
   have hdSum :
       HasDerivAt
         (fun s : ℂ ↦
-          ∑ r : Fin 4, c ^ r.1 * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) s)
+          ∑ r : Fin 4, c ^ r.val * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) s)
         (∑ r : Fin 4,
-          c ^ r.1 *
+          c ^ r.val *
             (((Real.log (Real.Gamma (lerchQuarter x r)) - Real.log (2 * Real.pi) / 2 : ℝ) : ℂ)))
         0 :=
     HasDerivAt.fun_sum fun r _ ↦
       (HurwitzZeta.hasDerivAt_hurwitzZeta_zero_of_mem_Ioc
-        (lerchQuarter_mem_Ioc_of_mem_Ioc hx r)).const_mul (c ^ r.1)
+        (lerchQuarter_mem_Ioc_of_mem_Ioc hx r)).const_mul (c ^ r.val)
   have hvalSum :
-      (∑ r : Fin 4, c ^ r.1 * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) 0) =
-        -(∑ r : Fin 4, c ^ r.1 * (lerchQuarter x r : ℂ)) := by
+      (∑ r : Fin 4, c ^ r.val * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) 0) =
+        -(∑ r : Fin 4, c ^ r.val * (lerchQuarter x r : ℂ)) := by
     have h0 :
-        (∑ r : Fin 4, c ^ r.1 * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) 0) =
-          ∑ r : Fin 4, c ^ r.1 * (1 / 2 - (lerchQuarter x r : ℂ)) :=
+        (∑ r : Fin 4, c ^ r.val * HurwitzZeta.hurwitzZeta (lerchQuarter x r : UnitAddCircle) 0) =
+          ∑ r : Fin 4, c ^ r.val * (1 / 2 - (lerchQuarter x r : ℂ)) :=
       Finset.sum_congr rfl fun r _ ↦ by
         rw [HurwitzZeta.hurwitzZeta_apply_zero_of_mem_Ioc (lerchQuarter_mem_Ioc_of_mem_Ioc hx r)]
     rw [h0]
     simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hc0, zero_mul, zero_sub]
   have hdSum_simpl :
       (∑ r : Fin 4,
-          c ^ r.1 *
+          c ^ r.val *
             (((Real.log (Real.Gamma (lerchQuarter x r)) - Real.log (2 * Real.pi) / 2 : ℝ) : ℂ))) =
-        ∑ r : Fin 4, c ^ r.1 * (Real.log (Real.Gamma (lerchQuarter x r)) : ℂ) := by
+        ∑ r : Fin 4, c ^ r.val * (Real.log (Real.Gamma (lerchQuarter x r)) : ℂ) := by
     push_cast
     simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hc0, zero_mul, sub_zero]
   refine (hd4.mul hdSum).congr_deriv ?_
@@ -639,7 +639,7 @@ private lemma deriv_lerchPhiUnit_zero_Ioc_pair {x : ℝ} (hx : x ∈ Ioc (0 : �
   have hg1 : 0 < Real.Gamma ((x + 1) / 4) := Real.Gamma_pos_of_pos (by linarith [hx.1])
   have hg2 : 0 < Real.Gamma ((x + 2) / 4) := Real.Gamma_pos_of_pos (by linarith [hx.1])
   have hg3 : 0 < Real.Gamma ((x + 3) / 4) := Real.Gamma_pos_of_pos (by linarith [hx.1])
-  have hval3 : (3 : Fin 4).1 = 3 := rfl
+  have hval3 : (3 : Fin 4).val = 3 := rfl
   refine ⟨?_, ?_⟩
   · have hpos : 0 < Real.Gamma (x / 4) / (2 * Real.Gamma ((x + 2) / 4)) := by positivity
     rw [← Complex.ofReal_log hpos.le, Real.log_div hg0.ne' (by positivity),
@@ -658,7 +658,7 @@ private lemma deriv_lerchPhiUnit_zero_Ioc_pair {x : ℝ} (hx : x ∈ Ioc (0 : �
       neg_sq, pow_succ (-Complex.I) 2, pow_succ Complex.I 2, Complex.I_sq]
     push_cast; ring
 
-private lemma deriv_lerchPhiUnit_zero_succ {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.1 = 0)
+private lemma deriv_lerchPhiUnit_zero_succ {c : ℂ} (hc0 : ∑ r : Fin 4, c ^ r.val = 0)
     (hc2 : c ^ 2 = -1) {x : ℝ} (hx : 0 < x) :
     deriv (fun s ↦ lerchPhiUnit c s (x + 1)) 0 =
       (-c) * deriv (fun s ↦ lerchPhiUnit c s x) 0 + (-c) * Complex.log (x : ℂ) := by
@@ -843,7 +843,7 @@ theorem lerchPhi_neg_I_one_sub_lerchPhi_I_one {s : ℂ} (hs : s ≠ 1) :
         ((2 : ℂ) ^ s - 1) * riemannZeta s := by
     linear_combination hdist
   rw [hzeta_half]
-  have hval3 : (3 : Fin 4).1 = 3 := rfl
+  have hval3 : (3 : Fin 4).val = 3 := rfl
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, hval3,
     neg_sq, pow_succ (-Complex.I) 2, pow_succ Complex.I 2, Complex.I_sq]
   ring

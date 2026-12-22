@@ -50,6 +50,11 @@ $t \mapsto \mathbb{P}(|\xi_{u_0}| > t)$ is regularly varying of index $-\alpha <
 Developed for the extreme-value theory of infinite moving averages and linear random fields of
 Cline (1983), Embrechts–Kluppelberg–Mikosch (1997), Mikosch–Samorodnitsky (2000), and
 Resnick (2007).
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,6 +43,12 @@ and concrete positive and negative witnesses on `ℝ`.
 - `Metric.lipPorosityAt_singleton_real`, `Metric.isPorous_singleton_real`,
   `Metric.lipPorosityAt_Icc_mid_real`, `Metric.not_isPorous_Icc_zero_one`: nontrivial positive and
   negative witnesses on `ℝ`.
+
+## References
+
+* Theresa C. Anderson, Juha Lehrbäck, Carlos Mudarra, Antti V. Vähäkangas, *Weakly porous sets
+  and Muckenhoupt $A_p$ distance functions*, arXiv:2209.06284 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

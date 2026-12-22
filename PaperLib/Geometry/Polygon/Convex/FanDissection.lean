@@ -39,6 +39,11 @@ positively convex polygons, and concrete planar separation witnesses in `Euclide
   `Polygon.dartPolygon`, `Polygon.isSimple_dartPolygon`,
   `Polygon.not_isWeaklyPosConvex_dartPolygon`, `Polygon.not_isStrictlyPosConvex_dartPolygon`,
   `Polygon.signedArea_dartPolygon`, `Polygon.measureReal_hull_dartPolygon`.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -68,6 +68,12 @@ conjectures, and Gallai critical-complement lifting for graphs with independence
   `SimpleGraph.strongVergaraChiConjecture_iff_strongVergaraNConjecture`,
   `SimpleGraph.forall_indepNum_le_two_hasCliqueMinor_chromaticNumber_iff`,
   `SimpleGraph.hasImmersion_completeBipartiteGraph_chromaticNumber_of_forall_ceil_half`.
+
+## References
+
+* Rong Chen, Zijian Deng, *A simple proof of the existence of complete bipartite graph immersion
+  in graphs with independence number two*, arXiv:2412.04522 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -225,11 +231,6 @@ lemma splitBicliqueImmersionConjecture_iff_fin :
         G.indepNum ≤ 2 → 1 ≤ ℓ → 2 * ℓ ≤ G.chromaticNumber.toNat →
           G.HasImmersion (splitBiclique ℓ (G.chromaticNumber.toNat - ℓ)) := Iff.rfl
 
-private lemma indepNum_eq_of_iso_local {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.indepNum = H.indepNum := by
-  rw [← cliqueNum_compl, ← cliqueNum_compl]
-  exact cliqueNum_congr e.compl
-
 /-- Universe-polymorphic characterization of `SimpleGraph.SplitBicliqueImmersionConjecture`. -/
 theorem splitBicliqueImmersionConjecture_iff.{u} :
     SplitBicliqueImmersionConjecture ↔
@@ -239,13 +240,13 @@ theorem splitBicliqueImmersionConjecture_iff.{u} :
   refine ⟨fun h V _ G ℓ hα h1 h2 ↦ ?_, fun h n G ℓ hα h1 h2 ↦ ?_⟩
   · let e := Fintype.equivFin V
     let iso : G.comap e.symm ≃g G := Iso.comap e.symm G
-    have hα' : (G.comap e.symm).indepNum ≤ 2 := (indepNum_eq_of_iso_local iso) ▸ hα
+    have hα' : (G.comap e.symm).indepNum ≤ 2 := (indepNum_congr iso) ▸ hα
     have hfin := h (Fintype.card V) (G.comap e.symm) ℓ hα' h1
       (by simpa [chromaticNumber_congr iso] using h2)
     rw [chromaticNumber_congr iso] at hfin
     exact (iso.hasImmersion_iff).mp hfin
   · let iso : G.comap Equiv.ulift.{u} ≃g G := Iso.comap Equiv.ulift.{u} G
-    have hα' : (G.comap Equiv.ulift.{u}).indepNum ≤ 2 := (indepNum_eq_of_iso_local iso) ▸ hα
+    have hα' : (G.comap Equiv.ulift.{u}).indepNum ≤ 2 := (indepNum_congr iso) ▸ hα
     have hu := h (ULift.{u} (Fin n)) (G.comap Equiv.ulift.{u}) ℓ hα' h1
       ((chromaticNumber_congr iso).symm ▸ h2)
     rw [chromaticNumber_congr iso] at hu
@@ -364,10 +365,10 @@ theorem HasStrongTotallyOddCliqueImmersion.hasStrongTotallyOddImmersion_complete
 private abbrev bicliqueJoinBranch {V : Type*} {A B : Set V} {a₁ a₂ b₁ b₂ : ℕ}
     (fA : Fin a₁ ⊕ Fin b₁ → A) (fB : Fin a₂ ⊕ Fin b₂ → B) :
     (Fin a₁ ⊕ Fin a₂) ⊕ (Fin b₁ ⊕ Fin b₂) → V
-  | Sum.inl (Sum.inl i) => (fA (Sum.inl i)).1
-  | Sum.inl (Sum.inr i) => (fB (Sum.inl i)).1
-  | Sum.inr (Sum.inl j) => (fA (Sum.inr j)).1
-  | Sum.inr (Sum.inr j) => (fB (Sum.inr j)).1
+  | Sum.inl (Sum.inl i) => (fA (Sum.inl i)).val
+  | Sum.inl (Sum.inr i) => (fB (Sum.inl i)).val
+  | Sum.inr (Sum.inl j) => (fA (Sum.inr j)).val
+  | Sum.inr (Sum.inr j) => (fB (Sum.inr j)).val
 
 private lemma bicliqueJoinBranch_injective {V : Type*} {A B : Set V} {a₁ a₂ b₁ b₂ : ℕ}
     {fA : Fin a₁ ⊕ Fin b₁ → A} {fB : Fin a₂ ⊕ Fin b₂ → B}
@@ -378,22 +379,30 @@ private lemma bicliqueJoinBranch_injective {V : Type*} {A B : Set V} {a₁ a₂ 
     dsimp [bicliqueJoinBranch] at hxy
   · exact congrArg (Sum.inl ∘ Sum.inl) (by
       have := hfA (Subtype.ext hxy); exact Sum.inl.inj this)
-  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inl i)).2 (hxy ▸ (fB (Sum.inl i')).2)).elim
+  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inl i)).property (hxy ▸ (fB
+      (Sum.inl i')).property)).elim
   · exact absurd (hfA (Subtype.ext hxy)) (by simp)
-  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inl i)).2 (hxy ▸ (fB (Sum.inr j')).2)).elim
-  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inl i')).2) (fB (Sum.inl i)).2).elim
+  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inl i)).property (hxy ▸ (fB
+      (Sum.inr j')).property)).elim
+  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inl i')).property) (fB
+      (Sum.inl i)).property).elim
   · exact congrArg (Sum.inl ∘ Sum.inr) (by
       have := hfB (Subtype.ext hxy); exact Sum.inl.inj this)
-  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inr j')).2) (fB (Sum.inl i)).2).elim
+  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inr j')).property) (fB
+      (Sum.inl i)).property).elim
   · exact absurd (hfB (Subtype.ext hxy)) (by simp)
   · exact absurd (hfA (Subtype.ext hxy)) (by simp)
-  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inr j)).2 (hxy ▸ (fB (Sum.inl i')).2)).elim
+  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inr j)).property (hxy ▸ (fB
+      (Sum.inl i')).property)).elim
   · exact congrArg (Sum.inr ∘ Sum.inl) (by
       have := hfA (Subtype.ext hxy); exact Sum.inr.inj this)
-  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inr j)).2 (hxy ▸ (fB (Sum.inr j')).2)).elim
-  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inl i')).2) (fB (Sum.inr j)).2).elim
+  · exact (Set.disjoint_left.mp hdisj (fA (Sum.inr j)).property (hxy ▸ (fB
+      (Sum.inr j')).property)).elim
+  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inl i')).property) (fB
+      (Sum.inr j)).property).elim
   · exact absurd (hfB (Subtype.ext hxy)) (by simp)
-  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inr j')).2) (fB (Sum.inr j)).2).elim
+  · exact (Set.disjoint_left.mp hdisj (hxy ▸ (fA (Sum.inr j')).property) (fB
+      (Sum.inr j)).property).elim
   · exact congrArg (Sum.inr ∘ Sum.inr) (by
       have := hfB (Subtype.ext hxy); exact Sum.inr.inj this)
 
@@ -426,13 +435,17 @@ private def bicliqueJoinWalk {V : Type*} {G : SimpleGraph V} {A B : Set V}
       (PB (by simp : (completeBipartiteGraph (Fin a₂) (Fin b₂)).Adj (.inr j) (.inl i))).map
         (induceValHomB G B)
   | Sum.inl (Sum.inl i), Sum.inr (Sum.inr j) =>
-      (hcomp (fA (.inl i)).1 (fA (.inl i)).2 (fB (.inr j)).1 (fB (.inr j)).2).toWalk
+      (hcomp (fA (.inl i)).val (fA (.inl i)).property (fB (.inr j)).val (fB
+          (.inr j)).property).toWalk
   | Sum.inr (Sum.inr j), Sum.inl (Sum.inl i) =>
-      (hcomp (fA (.inl i)).1 (fA (.inl i)).2 (fB (.inr j)).1 (fB (.inr j)).2).symm.toWalk
+      (hcomp (fA (.inl i)).val (fA (.inl i)).property (fB (.inr j)).val (fB
+          (.inr j)).property).symm.toWalk
   | Sum.inl (Sum.inr i), Sum.inr (Sum.inl j) =>
-      (hcomp (fA (.inr j)).1 (fA (.inr j)).2 (fB (.inl i)).1 (fB (.inl i)).2).symm.toWalk
+      (hcomp (fA (.inr j)).val (fA (.inr j)).property (fB (.inl i)).val (fB
+          (.inl i)).property).symm.toWalk
   | Sum.inr (Sum.inl j), Sum.inl (Sum.inr i) =>
-      (hcomp (fA (.inr j)).1 (fA (.inr j)).2 (fB (.inl i)).1 (fB (.inl i)).2).toWalk
+      (hcomp (fA (.inr j)).val (fA (.inr j)).property (fB (.inl i)).val (fB
+          (.inl i)).property).toWalk
   | Sum.inl _, Sum.inl _ => False.elim (by simp at h)
   | Sum.inr _, Sum.inr _ => False.elim (by simp at h)
 
@@ -528,19 +541,19 @@ private lemma bicliqueJoinWalk_disj {V : Type*} {G : SimpleGraph V} {A B : Set V
     · exact False.elim (by simp at h)
     · exact False.elim (by simp at h)
     · exact False.elim (by contradiction)
-    · refine ⟨_, (fA (.inl i)).2, _, (fB (.inr j')).2, fun he ↦ ?_⟩
+    · refine ⟨_, (fA (.inl i)).property, _, (fB (.inr j')).property, fun he ↦ ?_⟩
       have he' := hmem_e _ he; exact ⟨he', he'⟩
     · exact False.elim (by simp at h)
     · exact False.elim (by simp at h)
-    · refine ⟨_, (fA (.inr j')).2, _, (fB (.inl i)).2, fun he ↦ ?_⟩
+    · refine ⟨_, (fA (.inr j')).property, _, (fB (.inl i)).property, fun he ↦ ?_⟩
       have he' := hmem_e _ he; exact ⟨he'.trans Sym2.eq_swap, he'⟩
     · exact False.elim (by contradiction)
     · exact False.elim (by contradiction)
-    · refine ⟨_, (fA (.inr j)).2, _, (fB (.inl i')).2, fun he ↦ ?_⟩
+    · refine ⟨_, (fA (.inr j)).property, _, (fB (.inl i')).property, fun he ↦ ?_⟩
       have he' := hmem_e _ he; exact ⟨he', he'⟩
     · exact False.elim (by simp at h)
     · exact False.elim (by simp at h)
-    · refine ⟨_, (fA (.inl i')).2, _, (fB (.inr j)).2, fun he ↦ ?_⟩
+    · refine ⟨_, (fA (.inl i')).property, _, (fB (.inr j)).property, fun he ↦ ?_⟩
       have he' := hmem_e _ he; exact ⟨he'.trans Sym2.eq_swap, he'⟩
     · exact False.elim (by contradiction)
     · exact False.elim (by simp at h)
@@ -740,9 +753,9 @@ theorem hasStrongTotallyOddImmersion_splitBiclique_one_sub_one [Finite V]
     (Fintype.equivFinOfCardEq (by simp [hS_card])).symm
   let f : Fin 1 ⊕ Fin (G.chromaticNumber.toNat - 1) → V
     | Sum.inl _ => v₀
-    | Sum.inr j => (e j).1
-  have hS_adj : ∀ j : Fin (G.chromaticNumber.toNat - 1), G.Adj v₀ (e j).1 := fun j ↦
-    (mem_neighborFinset G v₀ (e j).1).mp (hS_sub (e j).2)
+    | Sum.inr j => (e j).val
+  have hS_adj : ∀ j : Fin (G.chromaticNumber.toNat - 1), G.Adj v₀ (e j).val := fun j ↦
+    (mem_neighborFinset G v₀ (e j).val).mp (hS_sub (e j).property)
   have hf_inj : Function.Injective f := by
     intro u v huv
     cases u with
@@ -794,9 +807,9 @@ theorem hasMinor_completeBipartiteGraph_one_sub_one [Finite V] (G : SimpleGraph 
     (Fintype.equivFinOfCardEq (by simp [hS_card])).symm
   let f : Fin 1 ⊕ Fin (G.chromaticNumber.toNat - 1) → V
     | Sum.inl _ => v₀
-    | Sum.inr j => (e j).1
-  have hS_adj : ∀ j : Fin (G.chromaticNumber.toNat - 1), G.Adj v₀ (e j).1 := fun j ↦
-    (mem_neighborFinset G v₀ (e j).1).mp (hS_sub (e j).2)
+    | Sum.inr j => (e j).val
+  have hS_adj : ∀ j : Fin (G.chromaticNumber.toNat - 1), G.Adj v₀ (e j).val := fun j ↦
+    (mem_neighborFinset G v₀ (e j).val).mp (hS_sub (e j).property)
   have hf_inj : Function.Injective f := by
     intro u v huv
     cases u with
@@ -820,7 +833,7 @@ section CriticalComplementLifting
 
 private lemma indepNum_induce_le_local {V : Type*} [Finite V] (G : SimpleGraph V) (S : Set V) :
     (G.induce S).indepNum ≤ G.indepNum := by
-  rw [← cliqueNum_compl, ← cliqueNum_compl, compl_induce]
+  rw [← cliqueNum_compl, ← cliqueNum_compl, ← induce_compl]
   exact Gᶜ.cliqueNum_induce_le S
 
 private lemma chromaticNumber_toNat_le_of_embedding {V W : Type*} [Finite W]
@@ -1048,12 +1061,13 @@ private lemma hasCliqueMinor_add_of_isCompleteBetween {V : Type*} {G : SimpleGra
           exact Set.disjoint_left.mp (hBA.disjoint hne) hu (Subtype.ext heq ▸ hv))
       | inr k' =>
         simp only [Bsum, hi, hj]
-        exact hdisj.mono (by rintro _ ⟨x, _, rfl⟩; exact x.2) (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+        exact hdisj.mono (by rintro _ ⟨x, _, rfl⟩; exact x.property)
+            (by rintro _ ⟨y, _, rfl⟩; exact y.property)
     | inr k => cases hj : e j with
       | inl k' =>
         simp only [Bsum, hi, hj]
         exact hdisj.symm.mono
-          (by rintro _ ⟨y, _, rfl⟩; exact y.2) (by rintro _ ⟨x, _, rfl⟩; exact x.2)
+          (by rintro _ ⟨y, _, rfl⟩; exact y.property) (by rintro _ ⟨x, _, rfl⟩; exact x.property)
       | inr k' =>
         simp only [Bsum, hi, hj]
         have hne : k ≠ k' := fun hEq ↦ hij (e.injective (by rw [hi, hj, hEq]))
@@ -1067,23 +1081,24 @@ private lemma hasCliqueMinor_add_of_isCompleteBetween {V : Type*} {G : SimpleGra
         simp only [Bsum, hi, hj]
         have hne : k ≠ k' := fun hEq ↦ hij (e.injective (by rw [hi, hj, hEq]))
         obtain ⟨u, hu, v, hv, hadj⟩ := hBA.exists_adj (by simpa using hne)
-        exact ⟨u.1, ⟨u, hu, rfl⟩, v.1, ⟨v, hv, rfl⟩, hadj⟩
+        exact ⟨u.val, ⟨u, hu, rfl⟩, v.val, ⟨v, hv, rfl⟩, hadj⟩
       | inr k' =>
         simp only [Bsum, hi, hj]
         obtain ⟨u, hu⟩ := hBA.nonempty k
         obtain ⟨v, hv⟩ := hBB.nonempty k'
-        exact ⟨u.1, ⟨u, hu, rfl⟩, v.1, ⟨v, hv, rfl⟩, hcomp u.1 u.2 v.1 v.2⟩
+        exact ⟨u.val, ⟨u, hu, rfl⟩, v.val, ⟨v, hv, rfl⟩, hcomp u.val u.property v.val v.property⟩
     | inr k => cases hj : e j with
       | inl k' =>
         simp only [Bsum, hi, hj]
         obtain ⟨u, hu⟩ := hBB.nonempty k
         obtain ⟨v, hv⟩ := hBA.nonempty k'
-        exact ⟨u.1, ⟨u, hu, rfl⟩, v.1, ⟨v, hv, rfl⟩, (hcomp v.1 v.2 u.1 u.2).symm⟩
+        exact ⟨u.val, ⟨u, hu, rfl⟩, v.val, ⟨v, hv, rfl⟩,
+            (hcomp v.val v.property u.val u.property).symm⟩
       | inr k' =>
         simp only [Bsum, hi, hj]
         have hne : k ≠ k' := fun hEq ↦ hij (e.injective (by rw [hi, hj, hEq]))
         obtain ⟨u, hu, v, hv, hadj⟩ := hBB.exists_adj (by simpa using hne)
-        exact ⟨u.1, ⟨u, hu, rfl⟩, v.1, ⟨v, hv, rfl⟩, hadj⟩
+        exact ⟨u.val, ⟨u, hu, rfl⟩, v.val, ⟨v, hv, rfl⟩, hadj⟩
 
 private lemma hasCliqueMinor_anti_le_local {V : Type*} {G : SimpleGraph V} {k₁ k₂ : ℕ}
     (hle : k₁ ≤ k₂) (h : G.HasCliqueMinor k₂) : G.HasCliqueMinor k₁ := by
@@ -1133,7 +1148,7 @@ theorem forall_indepNum_le_two_hasCliqueMinor_chromaticNumber_iff :
         (fun {W} _ H _ hα2 _ _ hle ↦ by
           let e := Fintype.equivFin W
           let iso : H.comap e.symm ≃g H := Iso.comap e.symm H
-          have hα' : (H.comap e.symm).indepNum = 2 := (indepNum_eq_of_iso_local iso).trans hα2
+          have hα' : (H.comap e.symm).indepNum = 2 := (indepNum_congr iso).trans hα2
           have hm := h (Fintype.card W) (H.comap e.symm) hα'
           exact hasCliqueMinor_anti_le_local hle ((iso.isMinor_congr_right).mp hm))
     exact hmain G.chromaticNumber.toNat (Fin n) G rfl hα
@@ -1198,7 +1213,7 @@ theorem hasImmersion_completeBipartiteGraph_chromaticNumber_of_forall_ceil_half.
       (fun {W} _ H _ hα2 _ _ hle a' b' hab' ↦ by
         let e := Fintype.equivFin W
         let iso : H.comap e.symm ≃g H := Iso.comap e.symm H
-        have hα' : (H.comap e.symm).indepNum = 2 := (indepNum_eq_of_iso_local iso).trans hα2
+        have hα' : (H.comap e.symm).indepNum = 2 := (indepNum_congr iso).trans hα2
         exact (iso.hasImmersion_iff).mp (h (Fintype.card W) (H.comap e.symm) a' b' hα'
           (hab'.trans hle)))
   exact hlift G.chromaticNumber.toNat V G rfl hα a b hab

@@ -138,11 +138,11 @@ private lemma contDiffOn_spherical_mode {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
   have hUW : ∀ r ∈ Ioi R₀, ∀ θ : S, (r, (θ : E3)) ∈ W := by
     intro r hr θ
     have hr_pos : 0 < r := hR₀.trans_lt hr
-    have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+    have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
     change R₀ < ‖r • (θ : E3)‖
     rw [norm_smul, Real.norm_of_nonneg hr_pos.le, hθ, mul_one]
     exact hr
-  have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn hg continuous_subtype_val hW hF hUW
+  have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn hg continuous_subtypeVal hW hF hUW
   refine hcd.congr fun r _ ↦ ?_
   refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
   dsimp only [g, F]
@@ -309,7 +309,7 @@ private lemma sphericalHarmonicMode_ode_pointwise
             (Rfun s * s ^ n) * a s := by
           rw [ha_eq, ← integral_const_mul]
           refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
-          have hθ_norm : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+          have hθ_norm : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
           have hst_ne : s • (θ : E3) ≠ 0 := by
             rw [ne_eq, smul_eq_zero]
             exact not_or.mpr ⟨hs_pos.ne', by
@@ -859,9 +859,9 @@ private lemma eq_zero_of_ball_compl_helmholtz_real
       intro r hr
       have hr_pos : 0 < r := hR₀.trans_lt hr
       have hfr_cont : Continuous fun θ : sphere (0 : E3) 1 ↦ u (r • (θ : E3)) := by
-        refine hu_diff.continuousOn.comp_continuous (continuous_subtype_val.const_smul r)
+        refine hu_diff.continuousOn.comp_continuous (continuous_subtypeVal.const_smul r)
           fun θ ↦ ?_
-        have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+        have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
         change R₀ < ‖r • (θ : E3)‖
         rwa [norm_smul, Real.norm_of_nonneg hr_pos.le, hθ, mul_one]
       let fr : C(sphere (0 : E3) 1, ℝ) := ⟨fun θ ↦ u (r • (θ : E3)), hfr_cont⟩
@@ -903,10 +903,10 @@ private lemma eq_zero_of_ball_compl_helmholtz_real
   have hsphere_zero : ∀ r : ℝ, R₀ < r → ∀ θ : sphere (0 : E3) 1, u (r • (θ : E3)) = 0 := by
     intro r hr
     have hfr_cont : Continuous fun θ : sphere (0 : E3) 1 ↦ u (r • (θ : E3)) := by
-      refine hu_diff.continuousOn.comp_continuous (continuous_subtype_val.const_smul r)
+      refine hu_diff.continuousOn.comp_continuous (continuous_subtypeVal.const_smul r)
         fun θ ↦ ?_
       have hr_pos : 0 < r := hR₀.trans_lt hr
-      have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+      have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
       change R₀ < ‖r • (θ : E3)‖
       rwa [norm_smul, Real.norm_of_nonneg hr_pos.le, hθ, mul_one]
     let fr : C(sphere (0 : E3) 1, ℝ) := ⟨fun θ ↦ u (r • (θ : E3)), hfr_cont⟩
@@ -983,8 +983,8 @@ theorem eq_zero_of_ball_compl_helmholtz_of_tendsto_sphere_l2
         have hr_pos : 0 < r := hR₀.trans_lt hr
         have hcw : Continuous fun θ : sphere (0 : E3) 1 ↦ w (r • (θ : E3)) := by
           refine hw_diff.continuousOn.comp_continuous
-            (continuous_subtype_val.const_smul r) fun θ ↦ ?_
-          have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+            (continuous_subtypeVal.const_smul r) fun θ ↦ ?_
+          have hθ : ‖(θ : E3)‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
           change R₀ < ‖r • (θ : E3)‖
           rwa [norm_smul, Real.norm_of_nonneg hr_pos.le, hθ, mul_one]
         have hcont_w : Continuous fun θ : sphere (0 : E3) 1 ↦ ‖w (r • (θ : E3))‖ ^ 2 :=

@@ -146,14 +146,14 @@ def totalEquiv (f : X → D) :
       (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right)) where
   toFun a := ⟨(((a.left : X), (a.right : X)), ⟨f a.left, f a.right, a.hom.hom⟩), rfl⟩
   invFun q :=
-    ⟨q.1.1.1, q.1.1.2,
-      InducedCategory.homMk (F := f) (X := q.1.1.1) (Y := q.1.1.2)
-        (Quiver.homOfEq q.1.2.hom (congrArg _root_.Prod.fst q.2).symm
-          (congrArg _root_.Prod.snd q.2).symm)⟩
+    ⟨q.val.1.1, q.val.1.2,
+      InducedCategory.homMk (F := f) (X := q.val.1.1) (Y := q.val.1.2)
+        (Quiver.homOfEq q.val.2.hom (congrArg _root_.Prod.fst q.property).symm
+          (congrArg _root_.Prod.snd q.property).symm)⟩
   left_inv := by rintro ⟨_, _, _⟩; rfl
-  right_inv q := Subtype.ext <| Prod.ext (Prod.eta q.1.1) <|
-    Quiver.Total.mk_homOfEq q.1.2 (congrArg _root_.Prod.fst q.2).symm
-      (congrArg _root_.Prod.snd q.2).symm
+  right_inv q := Subtype.ext <| Prod.ext (Prod.eta q.val.1) <|
+    Quiver.Total.mk_homOfEq q.val.2 (congrArg _root_.Prod.fst q.property).symm
+      (congrArg _root_.Prod.snd q.property).symm
 
 @[simp, grind =]
 theorem totalEquiv_apply (f : X → D) (a : Quiver.Total (InducedCategory D f)) :
@@ -164,10 +164,10 @@ theorem totalEquiv_apply (f : X → D) (a : Quiver.Total (InducedCategory D f)) 
 theorem totalEquiv_symm_apply (f : X → D)
     (q : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right))) :
     (totalEquiv f).symm q =
-      ⟨q.1.1.1, q.1.1.2,
-        InducedCategory.homMk (F := f) (X := q.1.1.1) (Y := q.1.1.2)
-          (Quiver.homOfEq q.1.2.hom (congrArg _root_.Prod.fst q.2).symm
-            (congrArg _root_.Prod.snd q.2).symm)⟩ := by rfl
+      ⟨q.val.1.1, q.val.1.2,
+        InducedCategory.homMk (F := f) (X := q.val.1.1) (Y := q.val.1.2)
+          (Quiver.homOfEq q.val.2.hom (congrArg _root_.Prod.fst q.property).symm
+            (congrArg _root_.Prod.snd q.property).symm)⟩ := by rfl
 
 end Algebraic
 
@@ -240,9 +240,9 @@ def totalHomeomorph (f : X → D) :
   toEquiv := totalEquiv f
   continuous_toFun := continuous_induced_dom.subtype_mk _
   continuous_invFun := continuous_induced_rng.mpr <|
-    continuous_subtype_val.congr fun q ↦ Prod.ext (Prod.eta q.1.1).symm <|
-      (Quiver.Total.mk_homOfEq q.1.2 (congrArg _root_.Prod.fst q.2).symm
-        (congrArg _root_.Prod.snd q.2).symm).symm
+    continuous_subtypeVal.congr fun q ↦ Prod.ext (Prod.eta q.val.1).symm <|
+      (Quiver.Total.mk_homOfEq q.val.2 (congrArg _root_.Prod.fst q.property).symm
+        (congrArg _root_.Prod.snd q.property).symm).symm
 
 /-- Explicit underlying equivalence of `CategoryTheory.InducedCategory.totalHomeomorph`. -/
 theorem totalHomeomorph_def (f : X → D) : (totalHomeomorph f).toEquiv = totalEquiv f := by rfl
@@ -256,10 +256,10 @@ theorem totalHomeomorph_apply (f : X → D) (a : Quiver.Total (InducedCategory D
 theorem totalHomeomorph_symm_apply (f : X → D)
     (q : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right))) :
     (totalHomeomorph f).symm q =
-      ⟨q.1.1.1, q.1.1.2,
-        InducedCategory.homMk (F := f) (X := q.1.1.1) (Y := q.1.1.2)
-          (Quiver.homOfEq q.1.2.hom (congrArg _root_.Prod.fst q.2).symm
-            (congrArg _root_.Prod.snd q.2).symm)⟩ := by rfl
+      ⟨q.val.1.1, q.val.1.2,
+        InducedCategory.homMk (F := f) (X := q.val.1.1) (Y := q.val.1.2)
+          (Quiver.homOfEq q.val.2.hom (congrArg _root_.Prod.fst q.property).symm
+            (congrArg _root_.Prod.snd q.property).symm)⟩ := by rfl
 
 /-- First fiber-product projection of `totalHomeomorph f a` recovers `(a.left, a.right)`. -/
 theorem fst_totalHomeomorph_apply (f : X → D) (a : Quiver.Total (InducedCategory D f)) :
@@ -376,27 +376,27 @@ variable {X D : Type*} [Category D] [TopologicalSpace X] [TopologicalSpace (Quiv
 `InducedCategory D f` is continuous whenever composition in `D` is continuous. -/
 theorem continuous_comp {f : X → D}
     (hc : Continuous fun p : {p : Quiver.Total D × Quiver.Total D // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2) :
+      p.val.1.comp p.val.2 p.property) :
     Continuous fun p :
         {p : Quiver.Total (InducedCategory D f) × Quiver.Total (InducedCategory D f) //
           p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2 := by
+      p.val.1.comp p.val.2 p.property := by
   let I := (inducedFunctor f).toPrefunctor.mapTotal
   let g :
       {p : Quiver.Total (InducedCategory D f) × Quiver.Total (InducedCategory D f) //
           p.1.right = p.2.left} →
         {q : Quiver.Total D × Quiver.Total D // q.1.right = q.2.left} :=
-    fun p ↦ ⟨(I p.1.1, I p.1.2), congrArg f p.2⟩
+    fun p ↦ ⟨(I p.val.1, I p.val.2), congrArg f p.property⟩
   have hg : Continuous g :=
     (((continuous_mapTotal_inducedFunctor f).comp (_root_.continuous_fst.comp
-      continuous_subtype_val)).prodMk
+      continuous_subtypeVal)).prodMk
       ((continuous_mapTotal_inducedFunctor f).comp (_root_.continuous_snd.comp
-        continuous_subtype_val))).subtype_mk _
+        continuous_subtypeVal))).subtype_mk _
   refine continuous_total_iff.mpr
-    ⟨(continuous_source.comp (_root_.continuous_fst.comp continuous_subtype_val)).congr
-        fun p ↦ (Quiver.Total.comp_left p.1.1 p.1.2 p.2).symm,
-      (continuous_target.comp (_root_.continuous_snd.comp continuous_subtype_val)).congr
-        fun p ↦ (Quiver.Total.comp_right p.1.1 p.1.2 p.2).symm, ?_⟩
+    ⟨(continuous_source.comp (_root_.continuous_fst.comp continuous_subtypeVal)).congr
+        fun p ↦ (Quiver.Total.comp_left p.val.1 p.val.2 p.property).symm,
+      (continuous_target.comp (_root_.continuous_snd.comp continuous_subtypeVal)).congr
+        fun p ↦ (Quiver.Total.comp_right p.val.1 p.val.2 p.property).symm, ?_⟩
   refine (hc.comp hg).congr ?_
   rintro ⟨⟨⟨x, y, φ⟩, ⟨y', z, ψ⟩⟩, h⟩
   dsimp only at h
@@ -451,7 +451,7 @@ theorem isProperMap_source_target {f : X → D} (hf : Continuous f)
   have hcomp :
       (fun a : Quiver.Total (InducedCategory D f) ↦ (a.left, a.right)) =
         ⇑((objectHomeomorph f).symm.prodCongr (objectHomeomorph f).symm) ∘
-          (fun q : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right)) ↦ q.1.1) ∘
+          (fun q : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right)) ↦ q.val.1) ∘
           ⇑(totalHomeomorph f) := by funext a; simp
   rw [hcomp]
   exact ((objectHomeomorph f).symm.prodCongr (objectHomeomorph f).symm).isProperMap.comp
@@ -462,30 +462,31 @@ private lemma isLocalHomeomorph_fst_of_cospan {A B : Type*} [TopologicalSpace A]
     [TopologicalSpace B] {f : X → B} {s t : A → B} (hf : IsLocalHomeomorph f)
     (hs : IsLocalHomeomorph s) (ht : Continuous t) :
     IsLocalHomeomorph
-      (fun r : (Prod.map f f).Pullback (fun b : A ↦ (s b, t b)) ↦ r.1.1.1) := by
+      (fun r : (Prod.map f f).Pullback (fun b : A ↦ (s b, t b)) ↦ r.val.1.1) := by
   let P := s.Pullback f
   let τ : P → B := fun p ↦ t p.fst
   have hτ : Continuous τ := ht.comp Function.Pullback.continuous_fst
   let e : (Prod.map f f).Pullback (fun b : A ↦ (s b, t b)) ≃ₜ f.Pullback τ :=
     { toFun := fun r ↦
-        ⟨(r.1.1.2, ⟨(r.1.2, r.1.1.1), (congrArg _root_.Prod.fst r.2).symm⟩),
-          congrArg _root_.Prod.snd r.2⟩
-      invFun := fun q ↦ ⟨((q.1.2.1.2, q.1.1), q.1.2.1.1), Prod.ext q.1.2.2.symm q.2⟩
-      left_inv := fun r ↦ Function.Pullback.ext (Prod.eta r.1.1) rfl
+        ⟨(r.val.1.2, ⟨(r.val.2, r.val.1.1), (congrArg _root_.Prod.fst r.property).symm⟩),
+          congrArg _root_.Prod.snd r.property⟩
+      invFun := fun q ↦ ⟨((q.val.2.val.2, q.val.1), q.val.2.val.1), Prod.ext q.val.2.property.symm
+          q.property⟩
+      left_inv := fun r ↦ Function.Pullback.ext (Prod.eta r.val.1) rfl
       right_inv := fun _ ↦ Function.Pullback.ext rfl (Function.Pullback.ext rfl rfl)
       continuous_toFun :=
-        ((_root_.continuous_snd.comp (_root_.continuous_fst.comp continuous_subtype_val)).prodMk
-          (((_root_.continuous_snd.comp continuous_subtype_val).prodMk
+        ((_root_.continuous_snd.comp (_root_.continuous_fst.comp continuous_subtypeVal)).prodMk
+          (((_root_.continuous_snd.comp continuous_subtypeVal).prodMk
             (_root_.continuous_fst.comp
-              (_root_.continuous_fst.comp continuous_subtype_val))).subtype_mk _)).subtype_mk _
+              (_root_.continuous_fst.comp continuous_subtypeVal))).subtype_mk _)).subtype_mk _
       continuous_invFun :=
         ((((_root_.continuous_snd.comp
-            (continuous_subtype_val.comp
-              (_root_.continuous_snd.comp continuous_subtype_val))).prodMk
-            (_root_.continuous_fst.comp continuous_subtype_val)).prodMk
+            (continuous_subtypeVal.comp
+              (_root_.continuous_snd.comp continuous_subtypeVal))).prodMk
+            (_root_.continuous_fst.comp continuous_subtypeVal)).prodMk
           (_root_.continuous_fst.comp
-            (continuous_subtype_val.comp
-              (_root_.continuous_snd.comp continuous_subtype_val)))).subtype_mk _) }
+            (continuous_subtypeVal.comp
+              (_root_.continuous_snd.comp continuous_subtypeVal)))).subtype_mk _) }
   exact (hs.pullback_snd hf.continuous).comp ((hf.pullback_snd hτ).comp e.isLocalHomeomorph)
 
 /-- Étale base change for the source map: if `f : X → D` and
@@ -501,7 +502,7 @@ theorem isLocalHomeomorph_source {f : X → D} (hf : IsLocalHomeomorph f)
       (Quiver.Total.left : Quiver.Total (InducedCategory D f) → InducedCategory D f) =
         ⇑(objectHomeomorph f).symm ∘
           (fun r : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right)) ↦
-            r.1.1.1) ∘ ⇑(totalHomeomorph f) := by funext a; simp
+            r.val.1.1) ∘ ⇑(totalHomeomorph f) := by funext a; simp
   rw [hcomp]
   exact (objectHomeomorph f).symm.isLocalHomeomorph.comp
     ((isLocalHomeomorph_fst_of_cospan hf hs ht).comp (totalHomeomorph f).isLocalHomeomorph)
@@ -519,24 +520,24 @@ theorem isLocalHomeomorph_target {f : X → D} (hf : IsLocalHomeomorph f)
       (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.left, b.right)) ≃ₜ
         (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.right, b.left)) :=
     { toFun := fun r ↦
-        ⟨(r.1.1.swap, r.1.2),
-          Prod.ext (congrArg _root_.Prod.snd r.2) (congrArg _root_.Prod.fst r.2)⟩
+        ⟨(r.val.1.swap, r.val.2),
+          Prod.ext (congrArg _root_.Prod.snd r.property) (congrArg _root_.Prod.fst r.property)⟩
       invFun := fun r ↦
-        ⟨(r.1.1.swap, r.1.2),
-          Prod.ext (congrArg _root_.Prod.snd r.2) (congrArg _root_.Prod.fst r.2)⟩
-      left_inv := fun r ↦ Function.Pullback.ext (Prod.swap_swap r.1.1) rfl
-      right_inv := fun r ↦ Function.Pullback.ext (Prod.swap_swap r.1.1) rfl
+        ⟨(r.val.1.swap, r.val.2),
+          Prod.ext (congrArg _root_.Prod.snd r.property) (congrArg _root_.Prod.fst r.property)⟩
+      left_inv := fun r ↦ Function.Pullback.ext (Prod.swap_swap r.val.1) rfl
+      right_inv := fun r ↦ Function.Pullback.ext (Prod.swap_swap r.val.1) rfl
       continuous_toFun :=
-        ((continuous_swap.comp (_root_.continuous_fst.comp continuous_subtype_val)).prodMk
-          (_root_.continuous_snd.comp continuous_subtype_val)).subtype_mk _
+        ((continuous_swap.comp (_root_.continuous_fst.comp continuous_subtypeVal)).prodMk
+          (_root_.continuous_snd.comp continuous_subtypeVal)).subtype_mk _
       continuous_invFun :=
-        ((continuous_swap.comp (_root_.continuous_fst.comp continuous_subtype_val)).prodMk
-          (_root_.continuous_snd.comp continuous_subtype_val)).subtype_mk _ }
+        ((continuous_swap.comp (_root_.continuous_fst.comp continuous_subtypeVal)).prodMk
+          (_root_.continuous_snd.comp continuous_subtypeVal)).subtype_mk _ }
   have hcomp :
       (Quiver.Total.right : Quiver.Total (InducedCategory D f) → InducedCategory D f) =
         ⇑(objectHomeomorph f).symm ∘
           (fun r : (Prod.map f f).Pullback (fun b : Quiver.Total D ↦ (b.right, b.left)) ↦
-            r.1.1.1) ∘ ⇑swap ∘ ⇑(totalHomeomorph f) := by funext a; simp [swap]
+            r.val.1.1) ∘ ⇑swap ∘ ⇑(totalHomeomorph f) := by funext a; simp [swap]
   rw [hcomp]
   exact (objectHomeomorph f).symm.isLocalHomeomorph.comp
     ((isLocalHomeomorph_fst_of_cospan hf ht hs).comp

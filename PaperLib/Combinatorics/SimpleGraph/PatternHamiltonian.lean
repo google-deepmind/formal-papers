@@ -24,6 +24,11 @@ This module develops pattern Hamilton cycles in indexed collections of simple gr
 - Concrete examples on `Fin 3` and `Fin 4`:
   `SimpleGraph.isPatternHamiltonCycle_top_fin_three` and
   `SimpleGraph.not_isPatternHamiltonCycle_fin_four`.
+
+## References
+
+* Candida Bowtell, Patrick Morris, Yanitsa Pehova, Katherine Staden, *Universality for
+  transversal Hamilton cycles*, arXiv:2310.04138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

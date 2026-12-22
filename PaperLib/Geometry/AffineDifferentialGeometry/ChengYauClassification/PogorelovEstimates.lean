@@ -131,22 +131,22 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
     (b : OrthonormalBasis (Fin n) ℝ E) (i₀ : Fin n) {lam : Fin n → ℝ}
     (hlam_pos : ∀ i, 0 < lam i) (hdiag : hessMat b u x₀ = Matrix.diagonal lam) :
     let v : E → ℝ := fun x ↦ -u x - c₀
-    let h11 : E → ℝ := fun x ↦ dirDeriv (b i₀) (dirDeriv (b i₀) u) x
+    let h11 : E → ℝ := fun x ↦ dirFDeriv (b i₀) (dirFDeriv (b i₀) u) x
     let Wfun : E → ℝ := fun x ↦
-      2 * Real.log (v x) + (A / 2) * (∑ k : Fin n, (dirDeriv (b k) u x) ^ 2) + Real.log (h11 x)
+      2 * Real.log (v x) + (A / 2) * (∑ k : Fin n, (dirFDeriv (b k) u x) ^ 2) + Real.log (h11 x)
     ContDiffAt ℝ ∞ Wfun x₀ ∧
     (∀ i : Fin n,
-      dirDeriv (b i) Wfun x₀ =
-        -2 * dirDeriv (b i) u x₀ / v x₀ + A * dirDeriv (b i) u x₀ * lam i +
-          dirDeriv (b i) h11 x₀ / lam i₀) ∧
+      dirFDeriv (b i) Wfun x₀ =
+        -2 * dirFDeriv (b i) u x₀ / v x₀ + A * dirFDeriv (b i) u x₀ * lam i +
+          dirFDeriv (b i) h11 x₀ / lam i₀) ∧
     (∀ i : Fin n,
-      dirDeriv (b i) (dirDeriv (b i) Wfun) x₀ =
-        -2 * lam i / v x₀ - 2 * (dirDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
+      dirFDeriv (b i) (dirFDeriv (b i) Wfun) x₀ =
+        -2 * lam i / v x₀ - 2 * (dirFDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
           A * (lam i) ^ 2 +
-          A * (∑ k : Fin n, dirDeriv (b k) u x₀ *
-            dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) +
-          dirDeriv (b i) (dirDeriv (b i) h11) x₀ / lam i₀ -
-          (dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by
+          A * (∑ k : Fin n, dirFDeriv (b k) u x₀ *
+            dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) +
+          dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ / lam i₀ -
+          (dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by
   intro v h11 Wfun
   have hh11_val : h11 x₀ = lam i₀ := by
     have := congrFun (congrFun hdiag i₀) i₀
@@ -160,37 +160,37 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
       (contDiffAt_const.mul (ContDiffAt.sum fun k _ ↦
         (contDiffAt_dirDeriv_infty hu_cd).pow 2))).add (hcd_h11.log hh11_pos.ne')
   have hu2_diag : ∀ i j : Fin n,
-      dirDeriv (b i) (dirDeriv (b j) u) x₀ = if i = j then lam i else 0 := fun i j ↦ by
+      dirFDeriv (b i) (dirFDeriv (b j) u) x₀ = if i = j then lam i else 0 := fun i j ↦ by
     have := congrFun (congrFun hdiag i) j
     simpa [hessMat_apply, Matrix.diagonal_apply] using this
-  have hdv : ∀ i : Fin n, dirDeriv (b i) v x₀ = -dirDeriv (b i) u x₀ := fun i ↦ by
+  have hdv : ∀ i : Fin n, dirFDeriv (b i) v x₀ = -dirFDeriv (b i) u x₀ := fun i ↦ by
     have hsub := dirDeriv_sub (v := b i) (hu_cd.neg.differentiableAt (by simp))
       (differentiableAt_const c₀)
-    simpa [v, dirDeriv_const, dirDeriv_neg] using hsub
-  have hd2v : ∀ i : Fin n, dirDeriv (b i) (dirDeriv (b i) v) x₀ = -lam i := fun i ↦ by
-    have hev : dirDeriv (b i) v =ᶠ[𝓝 x₀] fun y ↦ -dirDeriv (b i) u y :=
+    simpa [v, dirFDeriv_const, dirDeriv_neg] using hsub
+  have hd2v : ∀ i : Fin n, dirFDeriv (b i) (dirFDeriv (b i) v) x₀ = -lam i := fun i ↦ by
+    have hev : dirFDeriv (b i) v =ᶠ[𝓝 x₀] fun y ↦ -dirFDeriv (b i) u y :=
       (contDiffAt_eventually_nat 1 hu_cd).mono fun y hy ↦ by
         have hsub := dirDeriv_sub (v := b i) (hy.neg.differentiableAt one_ne_zero)
           (differentiableAt_const c₀)
-        simpa [v, dirDeriv_const, dirDeriv_neg] using hsub
+        simpa [v, dirFDeriv_const, dirDeriv_neg] using hsub
     rw [dirDeriv_congr_of_eventuallyEq hev, dirDeriv_neg, hu2_diag i i]
     simp
   have hd1_pt : ∀ (i : Fin n) (y : E), ContDiffAt ℝ 3 u y → 0 < v y → 0 < h11 y →
-      dirDeriv (b i) Wfun y =
-        2 * (dirDeriv (b i) v y * (v y)⁻¹) +
-          A * (∑ k : Fin n, dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) +
-          dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+      dirFDeriv (b i) Wfun y =
+        2 * (dirFDeriv (b i) v y * (v y)⁻¹) +
+          A * (∑ k : Fin n, dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) +
+          dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
     intro i y huy hvy hhy
     have hcd_vy : ContDiffAt ℝ 1 v y := (huy.of_le (by norm_num)).neg.sub contDiffAt_const
     have hcd_hy : ContDiffAt ℝ 1 h11 y :=
       contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2) (huy.of_le (by norm_num)))
-    have hcd_uk : ∀ k : Fin n, DifferentiableAt ℝ (dirDeriv (b k) u) y := fun k ↦
+    have hcd_uk : ∀ k : Fin n, DifferentiableAt ℝ (dirFDeriv (b k) u) y := fun k ↦
       (contDiffAt_dirDeriv (r := 1) (huy.of_le (by norm_num))).differentiableAt one_ne_zero
     have hcd_v_log : ContDiffAt ℝ 1 (fun z ↦ 2 * Real.log (v z)) y :=
       contDiffAt_const.mul (hcd_vy.log hvy.ne')
     have hcd_sum : ContDiffAt ℝ 1
-        (fun z ↦ (A / 2) * ∑ k : Fin n, (dirDeriv (b k) u z) ^ 2) y :=
-      contDiffAt_const.mul (ContDiffAt.sum (f := fun k z ↦ (dirDeriv (b k) u z) ^ 2) fun k _ ↦
+        (fun z ↦ (A / 2) * ∑ k : Fin n, (dirFDeriv (b k) u z) ^ 2) y :=
+      contDiffAt_const.mul (ContDiffAt.sum (f := fun k z ↦ (dirFDeriv (b k) u z) ^ 2) fun k _ ↦
         (contDiffAt_dirDeriv (r := 1) (huy.of_le (by norm_num))).pow 2)
     have h1 := dirDeriv_add (v := b i)
       ((hcd_v_log.add hcd_sum).differentiableAt one_ne_zero)
@@ -198,39 +198,39 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
     have h2 := dirDeriv_add (v := b i)
       (hcd_v_log.differentiableAt one_ne_zero)
       (hcd_sum.differentiableAt one_ne_zero)
-    have h3 : dirDeriv (b i) (fun z ↦ 2 * Real.log (v z)) y =
-        2 * (dirDeriv (b i) v y * (v y)⁻¹) := by
+    have h3 : dirFDeriv (b i) (fun z ↦ 2 * Real.log (v z)) y =
+        2 * (dirFDeriv (b i) v y * (v y)⁻¹) := by
       rw [dirDeriv_const_mul 2 ((hcd_vy.log hvy.ne').differentiableAt one_ne_zero),
         dirDeriv_log (hcd_vy.differentiableAt one_ne_zero) hvy.ne', div_eq_mul_inv]
-    have h4 : dirDeriv (b i) (fun z ↦ (A / 2) * ∑ k : Fin n, (dirDeriv (b k) u z) ^ 2) y =
-        A * ∑ k : Fin n, dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y := by
+    have h4 : dirFDeriv (b i) (fun z ↦ (A / 2) * ∑ k : Fin n, (dirFDeriv (b k) u z) ^ 2) y =
+        A * ∑ k : Fin n, dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y := by
       rw [dirDeriv_const_mul (A / 2) (DifferentiableAt.fun_sum (u := Finset.univ)
-          (A := fun k z ↦ (dirDeriv (b k) u z) ^ 2) fun k _ ↦ (hcd_uk k).pow 2),
-        dirDeriv_sum Finset.univ (F := fun k z ↦ (dirDeriv (b k) u z) ^ 2)
+          (A := fun k z ↦ (dirFDeriv (b k) u z) ^ 2) fun k _ ↦ (hcd_uk k).pow 2),
+        dirDeriv_sum Finset.univ (F := fun k z ↦ (dirFDeriv (b k) u z) ^ 2)
           fun k _ ↦ (hcd_uk k).pow 2]
       simp_rw [dirDeriv_sq (hcd_uk _), Finset.mul_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by ring
-    have h5 : dirDeriv (b i) (fun z ↦ Real.log (h11 z)) y =
-        dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+    have h5 : dirFDeriv (b i) (fun z ↦ Real.log (h11 z)) y =
+        dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
       rw [dirDeriv_log (hcd_hy.differentiableAt one_ne_zero) hhy.ne', div_eq_mul_inv]
     dsimp only [Wfun]
     rw [h1, h2, h3, h4, h5]
   refine ⟨hcd_W, fun i ↦ ?_, fun i ↦ ?_⟩
   · rw [hd1_pt i x₀ (hu_cd.of_le (by norm_num)) hv_pos hh11_pos, hdv i, hh11_val]
-    have hsumk : ∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b i) (dirDeriv (b k) u) x₀ =
-        dirDeriv (b i) u x₀ * lam i := by
-      have ht : ∀ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b i) (dirDeriv (b k) u) x₀ =
-          if i = k then dirDeriv (b i) u x₀ * lam i else 0 := fun k ↦ by
+    have hsumk : ∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b i) (dirFDeriv (b k) u) x₀ =
+        dirFDeriv (b i) u x₀ * lam i := by
+      have ht : ∀ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b i) (dirFDeriv (b k) u) x₀ =
+          if i = k then dirFDeriv (b i) u x₀ * lam i else 0 := fun k ↦ by
         rw [hu2_diag i k]
         split_ifs with hik
         · subst hik; rfl
         · ring
       simp_rw [ht]; simp
     rw [hsumk]; ring
-  · have hev_W : dirDeriv (b i) Wfun =ᶠ[𝓝 x₀] fun y ↦
-        2 * (dirDeriv (b i) v y * (v y)⁻¹) +
-          A * (∑ k : Fin n, dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) +
-          dirDeriv (b i) h11 y * (h11 y)⁻¹ := by
+  · have hev_W : dirFDeriv (b i) Wfun =ᶠ[𝓝 x₀] fun y ↦
+        2 * (dirFDeriv (b i) v y * (v y)⁻¹) +
+          A * (∑ k : Fin n, dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) +
+          dirFDeriv (b i) h11 y * (h11 y)⁻¹ := by
       have hev_v := hcd_v.continuousAt.eventually (Ioi_mem_nhds hv_pos)
       have hev_h := hcd_h11.continuousAt.eventually (Ioi_mem_nhds hh11_pos)
       filter_upwards [contDiffAt_eventually_nat 3 hu_cd, hev_v, hev_h] with y huy hvy hhy
@@ -238,19 +238,19 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
     rw [dirDeriv_congr_of_eventuallyEq hev_W]
     have hcd_vinv : ContDiffAt ℝ ∞ (fun y ↦ (v y)⁻¹) x₀ := hcd_v.inv hv_pos.ne'
     have hcd_hinv : ContDiffAt ℝ ∞ (fun y ↦ (h11 y)⁻¹) x₀ := hcd_h11.inv hh11_pos.ne'
-    have hcd1 : ContDiffAt ℝ ∞ (fun y ↦ 2 * (dirDeriv (b i) v y * (v y)⁻¹)) x₀ :=
+    have hcd1 : ContDiffAt ℝ ∞ (fun y ↦ 2 * (dirFDeriv (b i) v y * (v y)⁻¹)) x₀ :=
       contDiffAt_const.mul ((contDiffAt_dirDeriv_infty hcd_v).mul hcd_vinv)
     have hcd2 : ContDiffAt ℝ ∞ (fun y ↦
-        A * ∑ k : Fin n, dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) x₀ :=
+        A * ∑ k : Fin n, dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) x₀ :=
       contDiffAt_const.mul (ContDiffAt.sum fun k _ ↦
         (contDiffAt_dirDeriv_infty hu_cd).mul
           (contDiffAt_dirDeriv_infty (contDiffAt_dirDeriv_infty hu_cd)))
-    have hcd3 : ContDiffAt ℝ ∞ (fun y ↦ dirDeriv (b i) h11 y * (h11 y)⁻¹) x₀ :=
+    have hcd3 : ContDiffAt ℝ ∞ (fun y ↦ dirFDeriv (b i) h11 y * (h11 y)⁻¹) x₀ :=
       (contDiffAt_dirDeriv_infty hcd_h11).mul hcd_hinv
     rw [dirDeriv_add ((hcd1.add hcd2).differentiableAt (by simp)) (hcd3.differentiableAt (by simp)),
       dirDeriv_add (hcd1.differentiableAt (by simp)) (hcd2.differentiableAt (by simp))]
-    have ht1 : dirDeriv (b i) (fun y ↦ 2 * (dirDeriv (b i) v y * (v y)⁻¹)) x₀ =
-        -2 * lam i / v x₀ - 2 * (dirDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 := by
+    have ht1 : dirFDeriv (b i) (fun y ↦ 2 * (dirFDeriv (b i) v y * (v y)⁻¹)) x₀ =
+        -2 * lam i / v x₀ - 2 * (dirFDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 := by
       rw [dirDeriv_const_mul 2
         (((contDiffAt_dirDeriv_infty hcd_v).differentiableAt (by simp)).fun_mul
           (hcd_vinv.differentiableAt (by simp))),
@@ -258,25 +258,25 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
           (hcd_vinv.differentiableAt (by simp)),
         dirDeriv_inv (hcd_v.differentiableAt (by simp)) hv_pos.ne', hd2v i, hdv i]
       ring
-    have ht2 : dirDeriv (b i) (fun y ↦
-        A * ∑ k : Fin n, dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) x₀ =
+    have ht2 : dirFDeriv (b i) (fun y ↦
+        A * ∑ k : Fin n, dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) x₀ =
         A * (lam i) ^ 2 +
-          A * ∑ k : Fin n, dirDeriv (b k) u x₀ *
-            dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀ := by
+          A * ∑ k : Fin n, dirFDeriv (b k) u x₀ *
+            dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀ := by
       have hd_prod : ∀ k : Fin n, DifferentiableAt ℝ
-          (fun y ↦ dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) x₀ := fun k ↦
+          (fun y ↦ dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) x₀ := fun k ↦
         ((contDiffAt_dirDeriv_infty hu_cd).differentiableAt (by simp)).fun_mul
           ((contDiffAt_dirDeriv_infty (contDiffAt_dirDeriv_infty hu_cd)).differentiableAt (by simp))
       rw [dirDeriv_const_mul A (DifferentiableAt.fun_sum (u := Finset.univ)
-          (A := fun k y ↦ dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y)
+          (A := fun k y ↦ dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y)
           fun k _ ↦ hd_prod k),
         dirDeriv_sum Finset.univ
-          (F := fun k y ↦ dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y)
+          (F := fun k y ↦ dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y)
           fun k _ ↦ hd_prod k]
       have hterm : ∀ k : Fin n,
-          dirDeriv (b i) (fun y ↦ dirDeriv (b k) u y * dirDeriv (b i) (dirDeriv (b k) u) y) x₀ =
+          dirFDeriv (b i) (fun y ↦ dirFDeriv (b k) u y * dirFDeriv (b i) (dirFDeriv (b k) u) y) x₀ =
           (if i = k then (lam i) ^ 2 else 0) +
-            dirDeriv (b k) u x₀ * dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀ :=
+            dirFDeriv (b k) u x₀ * dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀ :=
         fun k ↦ by
           rw [dirDeriv_mul ((contDiffAt_dirDeriv_infty hu_cd).differentiableAt (by simp))
             ((contDiffAt_dirDeriv_infty (contDiffAt_dirDeriv_infty hu_cd)).differentiableAt
@@ -284,9 +284,9 @@ private lemma pogorelov_W_derivs {u : E → ℝ} {c₀ A : ℝ} {x₀ : E}
           split_ifs <;> ring
       simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
         mul_add]
-    have ht3 : dirDeriv (b i) (fun y ↦ dirDeriv (b i) h11 y * (h11 y)⁻¹) x₀ =
-        dirDeriv (b i) (dirDeriv (b i) h11) x₀ / lam i₀ -
-          (dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2 := by
+    have ht3 : dirFDeriv (b i) (fun y ↦ dirFDeriv (b i) h11 y * (h11 y)⁻¹) x₀ =
+        dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ / lam i₀ -
+          (dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2 := by
       rw [dirDeriv_mul ((contDiffAt_dirDeriv_infty hcd_h11).differentiableAt (by simp))
         (hcd_hinv.differentiableAt (by simp)),
         dirDeriv_inv (hcd_h11.differentiableAt (by simp)) hh11_pos.ne', hh11_val]
@@ -317,10 +317,10 @@ private lemma pogorelov_max_point_bound
   set A : ℝ := 1 / (2 * (M₁ ^ 2 + 1))
   have hA_pos : 0 < A := by positivity
   let v : E → ℝ := fun x ↦ -u x - c₀
-  let h11 : E → ℝ := fun x ↦ dirDeriv (b i₀) (dirDeriv (b i₀) u) x
+  let h11 : E → ℝ := fun x ↦ dirFDeriv (b i₀) (dirFDeriv (b i₀) u) x
   let f : E → ℝ := fun x ↦ -((n + 2 : ℕ) : ℝ) * Real.log (-u x) + g x
   let Wfun : E → ℝ := fun x ↦
-    2 * Real.log (v x) + (A / 2) * (∑ k : Fin n, (dirDeriv (b k) u x) ^ 2) + Real.log (h11 x)
+    2 * Real.log (v x) + (A / 2) * (∑ k : Fin n, (dirFDeriv (b k) u x) ^ 2) + Real.log (h11 x)
   have hu_cd : ContDiffAt ℝ ∞ u x₀ := hu.contDiffAt (hW.mem_nhds (hU_sub hx₀))
   have hg_cd : ContDiffAt ℝ ∞ g x₀ := hg.contDiffAt (hW.mem_nhds (hU_sub hx₀))
   have hv_pos : 0 < v x₀ := by simp only [v]; linarith [hu_lt x₀ hx₀]
@@ -340,9 +340,9 @@ private lemma pogorelov_max_point_bound
       hcd_h11.continuousAt.eventually (Ioi_mem_nhds hh11_pos)
     filter_upwards [hmax_loc, contDiffAt_eventually_nat 2 hu_cd, hev_v, hev_h]
       with x hmx hux hvx hhx
-    have hnorm : ∑ k : Fin n, (dirDeriv (b k) u x) ^ 2 = ‖∇ u x‖ ^ 2 :=
+    have hnorm : ∑ k : Fin n, (dirFDeriv (b k) u x) ^ 2 = ‖∇ u x‖ ^ 2 :=
       (norm_sq_gradient_eq_sum_dirDeriv_sq b u x).symm
-    have hnorm₀ : ∑ k : Fin n, (dirDeriv (b k) u x₀) ^ 2 = ‖∇ u x₀‖ ^ 2 :=
+    have hnorm₀ : ∑ k : Fin n, (dirFDeriv (b k) u x₀) ^ 2 = ‖∇ u x₀‖ ^ 2 :=
       (norm_sq_gradient_eq_sum_dirDeriv_sq b u x₀).symm
     have hinner : h11 x = ⟪fderiv ℝ (∇ u) x (b i₀), b i₀⟫_ℝ :=
       dirDeriv_dirDeriv_eq_inner_hessian hux
@@ -358,8 +358,8 @@ private lemma pogorelov_max_point_bound
     rw [hexp_eq x hvx hhx, hexp_eq x₀ hv_pos hh11_pos, hinner, hinner₀]
     exact hmx
   have hd1W_zero : ∀ i : Fin n,
-      dirDeriv (b i) h11 x₀ / lam i₀ =
-        2 * dirDeriv (b i) u x₀ / v x₀ - A * dirDeriv (b i) u x₀ * lam i := fun i ↦ by
+      dirFDeriv (b i) h11 x₀ / lam i₀ =
+        2 * dirFDeriv (b i) u x₀ / v x₀ - A * dirFDeriv (b i) u x₀ * lam i := fun i ↦ by
     have h0 := dirDeriv_eq_zero_of_isLocalMax hW_max (hcd_W.differentiableAt (by simp)) (b i)
     have h1 := hd1W i
     dsimp only [Wfun, v, h11] at h0 h1 ⊢
@@ -377,8 +377,8 @@ private lemma pogorelov_max_point_bound
     rw [← hessMat_det_eq b (hu_cd.of_le (by norm_num)), hdiag, Matrix.det_diagonal]
     exact Finset.prod_pos fun i _ ↦ hlam_pos i
   have hf_first : ∀ k : Fin n,
-      dirDeriv (b k) f x₀ =
-        ((n + 2 : ℕ) : ℝ) * dirDeriv (b k) u x₀ / (-u x₀) + dirDeriv (b k) g x₀ := fun k ↦ by
+      dirFDeriv (b k) f x₀ =
+        ((n + 2 : ℕ) : ℝ) * dirFDeriv (b k) u x₀ / (-u x₀) + dirFDeriv (b k) g x₀ := fun k ↦ by
     have hneg_cd : ContDiffAt ℝ ∞ (fun y ↦ -u y) x₀ := hu_cd.neg
     have hlog_cd : ContDiffAt ℝ ∞ (fun y ↦ Real.log (-u y)) x₀ := hneg_cd.log hneg_u_pos.ne'
     have hmul_cd : ContDiffAt ℝ ∞ (fun y ↦ -((n + 2 : ℕ) : ℝ) * Real.log (-u y)) x₀ :=
@@ -391,9 +391,9 @@ private lemma pogorelov_max_point_bound
     dsimp only [f]
     rw [h1, h2, h3, dirDeriv_neg]
     ring
-  have hf_second_ge : -M_g2 ≤ dirDeriv (b i₀) (dirDeriv (b i₀) f) x₀ := by
-    have hev_f : dirDeriv (b i₀) f =ᶠ[𝓝 x₀]
-        fun y ↦ ((n + 2 : ℕ) : ℝ) * (dirDeriv (b i₀) u y * (-u y)⁻¹) + dirDeriv (b i₀) g y := by
+  have hf_second_ge : -M_g2 ≤ dirFDeriv (b i₀) (dirFDeriv (b i₀) f) x₀ := by
+    have hev_f : dirFDeriv (b i₀) f =ᶠ[𝓝 x₀]
+        fun y ↦ ((n + 2 : ℕ) : ℝ) * (dirFDeriv (b i₀) u y * (-u y)⁻¹) + dirFDeriv (b i₀) g y := by
       have hev_neg : ∀ᶠ y in 𝓝 x₀, 0 < -u y :=
         hu_cd.neg.continuousAt.eventually (Ioi_mem_nhds hneg_u_pos)
       filter_upwards [contDiffAt_eventually_nat 1 hu_cd, contDiffAt_eventually_nat 1 hg_cd,
@@ -412,7 +412,7 @@ private lemma pogorelov_max_point_bound
     rw [dirDeriv_congr_of_eventuallyEq hev_f]
     have hcd_inv : ContDiffAt ℝ ∞ (fun y ↦ (-u y)⁻¹) x₀ := hu_cd.neg.inv hneg_u_pos.ne'
     have hcd_term : ContDiffAt ℝ ∞
-        (fun y ↦ ((n + 2 : ℕ) : ℝ) * (dirDeriv (b i₀) u y * (-u y)⁻¹)) x₀ :=
+        (fun y ↦ ((n + 2 : ℕ) : ℝ) * (dirFDeriv (b i₀) u y * (-u y)⁻¹)) x₀ :=
       contDiffAt_const.mul ((contDiffAt_dirDeriv_infty hu_cd).mul hcd_inv)
     rw [dirDeriv_add (hcd_term.differentiableAt (by simp))
         ((contDiffAt_dirDeriv_infty hg_cd).differentiableAt (by simp)),
@@ -421,23 +421,23 @@ private lemma pogorelov_max_point_bound
       dirDeriv_mul ((contDiffAt_dirDeriv_infty hu_cd).differentiableAt (by simp))
         (hcd_inv.differentiableAt (by simp)),
       dirDeriv_inv (hu_cd.neg.differentiableAt (by simp)) hneg_u_pos.ne', dirDeriv_neg]
-    have hu2_i0 : dirDeriv (b i₀) (dirDeriv (b i₀) u) x₀ = lam i₀ := hh11_val
+    have hu2_i0 : dirFDeriv (b i₀) (dirFDeriv (b i₀) u) x₀ = lam i₀ := hh11_val
     rw [hu2_i0]
     have hpos_part : 0 ≤ ((n + 2 : ℕ) : ℝ) * (lam i₀ * (-u x₀)⁻¹ +
-        dirDeriv (b i₀) u x₀ * (- -dirDeriv (b i₀) u x₀ / (-u x₀) ^ 2)) := by
+        dirFDeriv (b i₀) u x₀ * (- -dirFDeriv (b i₀) u x₀ / (-u x₀) ^ 2)) := by
       have hlam_i0 := hlam_pos i₀
       have heq : lam i₀ * (-u x₀)⁻¹ +
-          dirDeriv (b i₀) u x₀ * (- -dirDeriv (b i₀) u x₀ / (-u x₀) ^ 2) =
-          lam i₀ * (-u x₀)⁻¹ + (dirDeriv (b i₀) u x₀) ^ 2 / (-u x₀) ^ 2 := by ring
+          dirFDeriv (b i₀) u x₀ * (- -dirFDeriv (b i₀) u x₀ / (-u x₀) ^ 2) =
+          lam i₀ * (-u x₀)⁻¹ + (dirFDeriv (b i₀) u x₀) ^ 2 / (-u x₀) ^ 2 := by ring
       rw [heq]; positivity
-    have hg2 : -M_g2 ≤ dirDeriv (b i₀) (dirDeriv (b i₀) g) x₀ := by
+    have hg2 : -M_g2 ≤ dirFDeriv (b i₀) (dirFDeriv (b i₀) g) x₀ := by
       have habs := abs_dirDeriv_dirDeriv_le (v := b i₀) (w := b i₀) (hg_cd.of_le (by norm_num))
       rw [b.orthonormal.1 i₀, mul_one, mul_one] at habs
       exact (abs_le.mp (habs.trans (hbd_g2 x₀ hx₀))).1
     linarith
   have hma1 : ∀ k : Fin n,
-      ∑ i : Fin n, (lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀ =
-        dirDeriv (b k) f x₀ := fun k ↦ by
+      ∑ i : Fin n, (lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀ =
+        dirFDeriv (b k) f x₀ := fun k ↦ by
     have h1 := mongeAmpere_first_deriv b (hu_cd.of_le (by norm_num)) hdet_pos hpde_log (b k)
     have hinv : (hessMat b u x₀)⁻¹ = Matrix.diagonal (fun i ↦ (lam i)⁻¹) := by
       rw [hdiag]
@@ -453,36 +453,36 @@ private lemma pogorelov_max_point_bound
     simp only [Matrix.diagonal_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true]
     congr 1
-    have hcomm1 : (fun y ↦ dirDeriv (b i) (dirDeriv (b k) u) y) =ᶠ[𝓝 x₀]
-        (fun y ↦ dirDeriv (b k) (dirDeriv (b i) u) y) :=
+    have hcomm1 : (fun y ↦ dirFDeriv (b i) (dirFDeriv (b k) u) y) =ᶠ[𝓝 x₀]
+        (fun y ↦ dirFDeriv (b k) (dirFDeriv (b i) u) y) :=
       (contDiffAt_eventually_nat 2 hu_cd).mono fun y hy ↦ dirDeriv_comm hy
     rw [dirDeriv_congr_of_eventuallyEq hcomm1,
       dirDeriv_comm ((contDiffAt_dirDeriv_infty hu_cd).of_le (by norm_num))]
   have hma2 :
-      ∑ i : Fin n, (lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) h11) x₀ =
-        dirDeriv (b i₀) (dirDeriv (b i₀) f) x₀ +
+      ∑ i : Fin n, (lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ =
+        dirFDeriv (b i₀) (dirFDeriv (b i₀) f) x₀ +
           ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-            (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2 := by
+            (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2 := by
     have h2 := mongeAmpere_second_deriv_diag b (hu_cd.of_le (by norm_num)) hlam_pos hdiag
       hpde_log (b i₀) (b i₀)
     have hcomm_lhs : ∀ i : Fin n,
-        dirDeriv (b i) (dirDeriv (b i) h11) x₀ =
-        dirDeriv (b i₀) (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i) u))) x₀ := fun i ↦ by
-      have hstep1 : dirDeriv (b i) h11 =ᶠ[𝓝 x₀]
-          fun y ↦ dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i₀) u)) y :=
+        dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ =
+        dirFDeriv (b i₀) (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i) u))) x₀ := fun i ↦ by
+      have hstep1 : dirFDeriv (b i) h11 =ᶠ[𝓝 x₀]
+          fun y ↦ dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i₀) u)) y :=
         (contDiffAt_eventually_nat 3 hu_cd).mono fun y hy ↦
           dirDeriv_comm (contDiffAt_dirDeriv (r := 2) (hy.of_le (by norm_num)))
-      have hstep2 : (fun y ↦ dirDeriv (b i) (dirDeriv (b i₀) u) y) =ᶠ[𝓝 x₀]
-          (fun y ↦ dirDeriv (b i₀) (dirDeriv (b i) u) y) :=
+      have hstep2 : (fun y ↦ dirFDeriv (b i) (dirFDeriv (b i₀) u) y) =ᶠ[𝓝 x₀]
+          (fun y ↦ dirFDeriv (b i₀) (dirFDeriv (b i) u) y) :=
         (contDiffAt_eventually_nat 2 hu_cd).mono fun y hy ↦ dirDeriv_comm hy
-      have hstep3 : dirDeriv (b i) h11 =ᶠ[𝓝 x₀]
-          fun y ↦ dirDeriv (b i₀) (dirDeriv (b i₀) (dirDeriv (b i) u)) y :=
+      have hstep3 : dirFDeriv (b i) h11 =ᶠ[𝓝 x₀]
+          fun y ↦ dirFDeriv (b i₀) (dirFDeriv (b i₀) (dirFDeriv (b i) u)) y :=
         hstep1.trans (hstep2.eventually_nhds.mono fun y hy ↦ dirDeriv_congr_of_eventuallyEq hy)
       rw [dirDeriv_congr_of_eventuallyEq hstep3,
         dirDeriv_comm ((contDiffAt_dirDeriv_infty (contDiffAt_dirDeriv_infty hu_cd)).of_le
           (by norm_num))]
-      have hstep4 : (fun y ↦ dirDeriv (b i) (dirDeriv (b i₀) (dirDeriv (b i) u)) y) =ᶠ[𝓝 x₀]
-          (fun y ↦ dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i) u)) y) :=
+      have hstep4 : (fun y ↦ dirFDeriv (b i) (dirFDeriv (b i₀) (dirFDeriv (b i) u)) y) =ᶠ[𝓝 x₀]
+          (fun y ↦ dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i) u)) y) :=
         (contDiffAt_eventually_nat 3 hu_cd).mono fun y hy ↦
           dirDeriv_comm (contDiffAt_dirDeriv (r := 2) (hy.of_le (by norm_num)))
       exact dirDeriv_congr_of_eventuallyEq hstep4
@@ -490,131 +490,131 @@ private lemma pogorelov_max_point_bound
     rw [h2]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hsumW_nonpos : ∑ i : Fin n, (lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) Wfun) x₀ ≤ 0 :=
+  have hsumW_nonpos : ∑ i : Fin n, (lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) Wfun) x₀ ≤ 0 :=
     Finset.sum_nonpos fun i _ ↦
       mul_nonpos_of_nonneg_of_nonpos (inv_pos.mpr (hlam_pos i)).le
         (dirDeriv_dirDeriv_nonpos_of_isLocalMax hW_max (hcd_W.of_le (by norm_num)) (b i))
   have hsum_expand :
-      ∑ i : Fin n, (lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) Wfun) x₀ =
+      ∑ i : Fin n, (lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) Wfun) x₀ =
         -(2 * (n : ℝ)) / v x₀ -
-          (2 / (v x₀) ^ 2) * (∑ i : Fin n, (lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) +
+          (2 / (v x₀) ^ 2) * (∑ i : Fin n, (lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) +
           A * (∑ i : Fin n, lam i) +
-          A * (∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b k) f x₀) +
-          dirDeriv (b i₀) (dirDeriv (b i₀) f) x₀ / lam i₀ +
+          A * (∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b k) f x₀) +
+          dirFDeriv (b i₀) (dirFDeriv (b i₀) f) x₀ / lam i₀ +
           ((lam i₀)⁻¹ * ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-            (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2 -
-          ∑ i : Fin n, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by
+            (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2 -
+          ∑ i : Fin n, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by
     have hsplit_i : ∀ i : Fin n,
-        (lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) Wfun) x₀ =
+        (lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) Wfun) x₀ =
           (-2 / v x₀) +
-          (-(2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2)) +
+          (-(2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2)) +
           A * lam i +
-          A * (∑ k : Fin n, dirDeriv (b k) u x₀ *
-            ((lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀)) +
-          (lam i₀)⁻¹ * ((lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) h11) x₀) +
-          (-((lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2)) := fun i ↦ by
+          A * (∑ k : Fin n, dirFDeriv (b k) u x₀ *
+            ((lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀)) +
+          (lam i₀)⁻¹ * ((lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) h11) x₀) +
+          (-((lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2)) := fun i ↦ by
       rw [hd2W i]
       have hli : lam i ≠ 0 := (hlam_pos i).ne'
-      have hsumk : (lam i)⁻¹ * (A * ∑ k : Fin n, dirDeriv (b k) u x₀ *
-            dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) =
-          A * ∑ k : Fin n, dirDeriv (b k) u x₀ *
-            ((lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) := by
+      have hsumk : (lam i)⁻¹ * (A * ∑ k : Fin n, dirFDeriv (b k) u x₀ *
+            dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) =
+          A * ∑ k : Fin n, dirFDeriv (b k) u x₀ *
+            ((lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) := by
         rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun k _ ↦ by ring
       have hrest : (lam i)⁻¹ * (-2 * lam i / v x₀ -
-            2 * (dirDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 + A * (lam i) ^ 2) =
-          -2 / v x₀ + -(2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) +
+            2 * (dirFDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 + A * (lam i) ^ 2) =
+          -2 / v x₀ + -(2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) +
             A * lam i := by
         field_simp [hli, hv_pos.ne']
         ring
-      have hlast : (lam i)⁻¹ * (dirDeriv (b i) (dirDeriv (b i) h11) x₀ / lam i₀ -
-            (dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) =
-          (lam i₀)⁻¹ * ((lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) h11) x₀) +
-            -((lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by ring
-      calc (lam i)⁻¹ * (-2 * lam i / v x₀ - 2 * (dirDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
+      have hlast : (lam i)⁻¹ * (dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ / lam i₀ -
+            (dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) =
+          (lam i₀)⁻¹ * ((lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) h11) x₀) +
+            -((lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2) := by ring
+      calc (lam i)⁻¹ * (-2 * lam i / v x₀ - 2 * (dirFDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
               A * (lam i) ^ 2 +
-              A * (∑ k : Fin n, dirDeriv (b k) u x₀ *
-                dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) +
-              dirDeriv (b i) (dirDeriv (b i) h11) x₀ / lam i₀ -
-              (dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2)
-          = (lam i)⁻¹ * (-2 * lam i / v x₀ - 2 * (dirDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
+              A * (∑ k : Fin n, dirFDeriv (b k) u x₀ *
+                dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) +
+              dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ / lam i₀ -
+              (dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2)
+          = (lam i)⁻¹ * (-2 * lam i / v x₀ - 2 * (dirFDeriv (b i) u x₀) ^ 2 / (v x₀) ^ 2 +
               A * (lam i) ^ 2) +
-            (lam i)⁻¹ * (A * ∑ k : Fin n, dirDeriv (b k) u x₀ *
-              dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) +
-            (lam i)⁻¹ * (dirDeriv (b i) (dirDeriv (b i) h11) x₀ / lam i₀ -
-              (dirDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by ring
+            (lam i)⁻¹ * (A * ∑ k : Fin n, dirFDeriv (b k) u x₀ *
+              dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) +
+            (lam i)⁻¹ * (dirFDeriv (b i) (dirFDeriv (b i) h11) x₀ / lam i₀ -
+              (dirFDeriv (b i) h11 x₀) ^ 2 / (lam i₀) ^ 2) := by ring
         _ = _ := by rw [hrest, hsumk, hlast]; ring
     rw [Finset.sum_congr rfl fun i _ ↦ hsplit_i i]
     simp_rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]
     have hc1 : ∑ _i : Fin n, -2 / v x₀ = -(2 * (n : ℝ)) / v x₀ := by
       simp [Finset.sum_const, nsmul_eq_mul]; ring
-    have hc2 : ∑ i : Fin n, ∑ k : Fin n, dirDeriv (b k) u x₀ *
-          ((lam i)⁻¹ * dirDeriv (b i) (dirDeriv (b i) (dirDeriv (b k) u)) x₀) =
-        ∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b k) f x₀ := by
+    have hc2 : ∑ i : Fin n, ∑ k : Fin n, dirFDeriv (b k) u x₀ *
+          ((lam i)⁻¹ * dirFDeriv (b i) (dirFDeriv (b i) (dirFDeriv (b k) u)) x₀) =
+        ∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b k) f x₀ := by
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [← Finset.mul_sum, hma1 k]
     rw [hc1, hc2, hma2]
     ring
   have hcancel :
-      ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 ≤
+      ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 ≤
         (lam i₀)⁻¹ * ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-          (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2 -
-        ∑ i : Fin n, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+          (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2 -
+        ∑ i : Fin n, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
     have hsym3 : ∀ i : Fin n,
-        dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i₀) u)) x₀ = dirDeriv (b i) h11 x₀ ∧
-        dirDeriv (b i₀) (dirDeriv (b i₀) (dirDeriv (b i) u)) x₀ = dirDeriv (b i) h11 x₀ :=
+        dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i₀) u)) x₀ = dirFDeriv (b i) h11 x₀ ∧
+        dirFDeriv (b i₀) (dirFDeriv (b i₀) (dirFDeriv (b i) u)) x₀ = dirFDeriv (b i) h11 x₀ :=
       fun i ↦ by
-        have h1 : dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i₀) u)) x₀ =
-            dirDeriv (b i) h11 x₀ :=
-          dirDeriv_comm (v := b i₀) (w := b i) (f := dirDeriv (b i₀) u)
+        have h1 : dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i₀) u)) x₀ =
+            dirFDeriv (b i) h11 x₀ :=
+          dirDeriv_comm (v := b i₀) (w := b i) (f := dirFDeriv (b i₀) u)
             ((contDiffAt_dirDeriv_infty hu_cd).of_le (by norm_num))
-        have hev : (fun y ↦ dirDeriv (b i₀) (dirDeriv (b i) u) y) =ᶠ[𝓝 x₀]
-            (fun y ↦ dirDeriv (b i) (dirDeriv (b i₀) u) y) :=
+        have hev : (fun y ↦ dirFDeriv (b i₀) (dirFDeriv (b i) u) y) =ᶠ[𝓝 x₀]
+            (fun y ↦ dirFDeriv (b i) (dirFDeriv (b i₀) u) y) :=
           (contDiffAt_eventually_nat 2 hu_cd).mono fun y hy ↦ dirDeriv_comm hy
         exact ⟨h1, (dirDeriv_congr_of_eventuallyEq hev).trans h1⟩
     have hrow_i0 :
         ∑ j : Fin n, (lam i₀)⁻¹ * (lam j)⁻¹ *
-          (dirDeriv (b i₀) (dirDeriv (b i₀) (dirDeriv (b j) u)) x₀) ^ 2 =
-        (lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirDeriv (b i₀) h11 x₀) ^ 2 +
-          ∑ j ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam j)⁻¹ * (dirDeriv (b j) h11 x₀) ^ 2 := by
+          (dirFDeriv (b i₀) (dirFDeriv (b i₀) (dirFDeriv (b j) u)) x₀) ^ 2 =
+        (lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirFDeriv (b i₀) h11 x₀) ^ 2 +
+          ∑ j ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam j)⁻¹ * (dirFDeriv (b j) h11 x₀) ^ 2 := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
       exact congrArg₂ (· + ·) (by rw [(hsym3 i₀).2])
         (Finset.sum_congr rfl fun j _ ↦ by rw [(hsym3 j).2])
     have hcol_i0 :
         ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (lam i₀)⁻¹ *
-          (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i₀) u)) x₀) ^ 2 ≤
+          (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i₀) u)) x₀) ^ 2 ≤
         ∑ i ∈ Finset.univ.erase i₀, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-          (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2 :=
+          (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2 :=
       Finset.sum_le_sum fun i _ ↦
         Finset.single_le_sum
           (f := fun j ↦ (lam i)⁻¹ * (lam j)⁻¹ *
-            (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2)
+            (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2)
           (fun j _ ↦ by have := hlam_pos i; have := hlam_pos j; positivity)
           (Finset.mem_univ i₀)
     have hdbl :
-        (lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirDeriv (b i₀) h11 x₀) ^ 2 +
-          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirDeriv (b i) h11 x₀) ^ 2 ≤
+        (lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirFDeriv (b i₀) h11 x₀) ^ 2 +
+          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀) ^ 2 ≤
         ∑ i : Fin n, ∑ j : Fin n, (lam i)⁻¹ * (lam j)⁻¹ *
-          (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b j) u)) x₀) ^ 2 := by
+          (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b j) u)) x₀) ^ 2 := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), hrow_i0]
       have hcol_eq :
           ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (lam i₀)⁻¹ *
-            (dirDeriv (b i₀) (dirDeriv (b i) (dirDeriv (b i₀) u)) x₀) ^ 2 =
-          ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirDeriv (b i) h11 x₀) ^ 2 :=
+            (dirFDeriv (b i₀) (dirFDeriv (b i) (dirFDeriv (b i₀) u)) x₀) ^ 2 =
+          ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀) ^ 2 :=
         Finset.sum_congr rfl fun i _ ↦ by rw [(hsym3 i).1]; ring
       linarith
     have hsub_split :
-        ∑ i : Fin n, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 =
-        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirDeriv (b i₀) h11 x₀) ^ 2) +
-          ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+        ∑ i : Fin n, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 =
+        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirFDeriv (b i₀) h11 x₀) ^ 2) +
+          ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
       congr 1; ring
     have hmul := mul_le_mul_of_nonneg_left hdbl (inv_pos.mpr (hlam_pos i₀)).le
     have hmul_eq :
-        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirDeriv (b i₀) h11 x₀) ^ 2 +
-          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirDeriv (b i) h11 x₀) ^ 2) =
-        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirDeriv (b i₀) h11 x₀) ^ 2) +
-          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
+        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirFDeriv (b i₀) h11 x₀) ^ 2 +
+          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i₀)⁻¹ * (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀) ^ 2) =
+        (lam i₀)⁻¹ * ((lam i₀)⁻¹ * (lam i₀)⁻¹ * (dirFDeriv (b i₀) h11 x₀) ^ 2) +
+          2 * ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 := by
       rw [mul_add]
       congr 1
       rw [← mul_assoc, mul_comm (lam i₀)⁻¹ 2, mul_assoc]
@@ -624,55 +624,55 @@ private lemma pogorelov_max_point_bound
     rw [hmul_eq] at hmul
     rw [hsub_split]
     linarith
-  have hu1_sq : ∀ i : Fin n, (dirDeriv (b i) u x₀) ^ 2 ≤ M₁ ^ 2 := fun i ↦ by
-    have h1 : (dirDeriv (b i) u x₀) ^ 2 ≤ ‖∇ u x₀‖ ^ 2 := by
+  have hu1_sq : ∀ i : Fin n, (dirFDeriv (b i) u x₀) ^ 2 ≤ M₁ ^ 2 := fun i ↦ by
+    have h1 : (dirFDeriv (b i) u x₀) ^ 2 ≤ ‖∇ u x₀‖ ^ 2 := by
       rw [norm_sq_gradient_eq_sum_dirDeriv_sq b u x₀]
-      exact Finset.single_le_sum (f := fun k ↦ (dirDeriv (b k) u x₀) ^ 2)
+      exact Finset.single_le_sum (f := fun k ↦ (dirFDeriv (b k) u x₀) ^ 2)
         (fun k _ ↦ sq_nonneg _) (Finset.mem_univ i)
     have h2 : ‖∇ u x₀‖ ^ 2 ≤ M₁ ^ 2 := by
       have := hbd₁ x₀ hx₀; nlinarith [norm_nonneg (∇ u x₀)]
     linarith
   have hoff_diag :
       0 ≤ ∑ i ∈ Finset.univ.erase i₀,
-        ((lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
-          (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) + A * lam i) := by
+        ((lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
+          (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) + A * lam i) := by
     refine Finset.sum_nonneg fun i _ ↦ ?_
     rw [hd1W_zero i]
     have hli : 0 < lam i := hlam_pos i
-    have hsq2 : 2 * (dirDeriv (b i) u x₀ / v x₀) ^ 2 - (A * dirDeriv (b i) u x₀ * lam i) ^ 2 ≤
-        (2 * dirDeriv (b i) u x₀ / v x₀ - A * dirDeriv (b i) u x₀ * lam i) ^ 2 := by
-      have h := sq_nonneg (dirDeriv (b i) u x₀ / v x₀ - A * dirDeriv (b i) u x₀ * lam i)
-      have heq : 2 * dirDeriv (b i) u x₀ / v x₀ = 2 * (dirDeriv (b i) u x₀ / v x₀) := by ring
+    have hsq2 : 2 * (dirFDeriv (b i) u x₀ / v x₀) ^ 2 - (A * dirFDeriv (b i) u x₀ * lam i) ^ 2 ≤
+        (2 * dirFDeriv (b i) u x₀ / v x₀ - A * dirFDeriv (b i) u x₀ * lam i) ^ 2 := by
+      have h := sq_nonneg (dirFDeriv (b i) u x₀ / v x₀ - A * dirFDeriv (b i) u x₀ * lam i)
+      have heq : 2 * dirFDeriv (b i) u x₀ / v x₀ = 2 * (dirFDeriv (b i) u x₀ / v x₀) := by ring
       rw [heq]
       nlinarith
     have h1 := mul_le_mul_of_nonneg_left hsq2 (inv_pos.mpr hli).le
-    have h2 : (lam i)⁻¹ * (2 * (dirDeriv (b i) u x₀ / v x₀) ^ 2 -
-          (A * dirDeriv (b i) u x₀ * lam i) ^ 2) =
-        (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) -
-          A ^ 2 * (dirDeriv (b i) u x₀) ^ 2 * lam i := by
+    have h2 : (lam i)⁻¹ * (2 * (dirFDeriv (b i) u x₀ / v x₀) ^ 2 -
+          (A * dirFDeriv (b i) u x₀ * lam i) ^ 2) =
+        (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) -
+          A ^ 2 * (dirFDeriv (b i) u x₀) ^ 2 * lam i := by
       field_simp [hli.ne']
-    have hA_u : A * (dirDeriv (b i) u x₀) ^ 2 ≤ 1 / 2 := by
-      calc A * (dirDeriv (b i) u x₀) ^ 2
+    have hA_u : A * (dirFDeriv (b i) u x₀) ^ 2 ≤ 1 / 2 := by
+      calc A * (dirFDeriv (b i) u x₀) ^ 2
           ≤ A * M₁ ^ 2 := mul_le_mul_of_nonneg_left (hu1_sq i) hA_pos.le
         _ ≤ A * (M₁ ^ 2 + 1) := by nlinarith
         _ = 1 / 2 := by simp only [A]; field_simp
-    have hA_rem : 0 ≤ A * lam i - A ^ 2 * (dirDeriv (b i) u x₀) ^ 2 * lam i := by
-      have hfac : A * lam i - A ^ 2 * (dirDeriv (b i) u x₀) ^ 2 * lam i =
-          A * lam i * (1 - A * (dirDeriv (b i) u x₀) ^ 2) := by ring
+    have hA_rem : 0 ≤ A * lam i - A ^ 2 * (dirFDeriv (b i) u x₀) ^ 2 * lam i := by
+      have hfac : A * lam i - A ^ 2 * (dirFDeriv (b i) u x₀) ^ 2 * lam i =
+          A * lam i * (1 - A * (dirFDeriv (b i) u x₀) ^ 2) := by ring
       rw [hfac]
       exact mul_nonneg (mul_nonneg hA_pos.le hli.le) (by linarith)
     linarith
   have hgrad_fg :
-      -A * M₁ * M_g1 ≤ A * ∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b k) f x₀ := by
-    have hsum_f : ∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b k) f x₀ =
-        ((n + 2 : ℕ) : ℝ) / (-u x₀) * (∑ k : Fin n, (dirDeriv (b k) u x₀) ^ 2) +
+      -A * M₁ * M_g1 ≤ A * ∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b k) f x₀ := by
+    have hsum_f : ∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b k) f x₀ =
+        ((n + 2 : ℕ) : ℝ) / (-u x₀) * (∑ k : Fin n, (dirFDeriv (b k) u x₀) ^ 2) +
           ⟪∇ u x₀, ∇ g x₀⟫_ℝ := by
       simp_rw [hf_first, mul_add, Finset.sum_add_distrib]
       congr 1
       · rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun k _ ↦ by ring
       · exact (inner_gradient_eq_sum_dirDeriv b u g x₀).symm
-    have hpos_f : 0 ≤ ((n + 2 : ℕ) : ℝ) / (-u x₀) * ∑ k : Fin n, (dirDeriv (b k) u x₀) ^ 2 :=
+    have hpos_f : 0 ≤ ((n + 2 : ℕ) : ℝ) / (-u x₀) * ∑ k : Fin n, (dirFDeriv (b k) u x₀) ^ 2 :=
       mul_nonneg (div_nonneg (Nat.cast_nonneg _) hneg_u_pos.le)
         (Finset.sum_nonneg fun k _ ↦ sq_nonneg _)
     have hcs : -M₁ * M_g1 ≤ ⟪∇ u x₀, ∇ g x₀⟫_ℝ := by
@@ -681,33 +681,33 @@ private lemma pogorelov_max_point_bound
       have h2 : ‖∇ u x₀‖ * ‖fderiv ℝ g x₀‖ ≤ M₁ * M_g1 :=
         mul_le_mul (hbd₁ x₀ hx₀) (hbd_g1 x₀ hx₀) (norm_nonneg _) hM₁
       linarith [(abs_le.mp (h1.trans h2)).1]
-    have h4 : -M₁ * M_g1 ≤ ∑ k : Fin n, dirDeriv (b k) u x₀ * dirDeriv (b k) f x₀ := by linarith
+    have h4 : -M₁ * M_g1 ≤ ∑ k : Fin n, dirFDeriv (b k) u x₀ * dirFDeriv (b k) f x₀ := by linarith
     have h5 := mul_le_mul_of_nonneg_left h4 hA_pos.le
     linarith
   have hcomb :
-      0 ≥ -(2 * (n : ℝ)) / v x₀ - (2 / (v x₀) ^ 2) * (lam i₀)⁻¹ * (dirDeriv (b i₀) u x₀) ^ 2 +
+      0 ≥ -(2 * (n : ℝ)) / v x₀ - (2 / (v x₀) ^ 2) * (lam i₀)⁻¹ * (dirFDeriv (b i₀) u x₀) ^ 2 +
         A * lam i₀ - A * M₁ * M_g1 - M_g2 / lam i₀ := by
     have hsplit_u :
-        ∑ i : Fin n, (lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2 =
-        (lam i₀)⁻¹ * (dirDeriv (b i₀) u x₀) ^ 2 +
-          ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2 :=
+        ∑ i : Fin n, (lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2 =
+        (lam i₀)⁻¹ * (dirFDeriv (b i₀) u x₀) ^ 2 +
+          ∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2 :=
       (Finset.add_sum_erase _ _ (Finset.mem_univ i₀)).symm
     have hsplit_lam : ∑ i : Fin n, lam i = lam i₀ + ∑ i ∈ Finset.univ.erase i₀, lam i :=
       (Finset.add_sum_erase _ _ (Finset.mem_univ i₀)).symm
     have hoff_eq :
         ∑ i ∈ Finset.univ.erase i₀,
-          ((lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
-            (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) + A * lam i) =
-        (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) h11 x₀ / lam i₀) ^ 2) -
+          ((lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2 -
+            (2 / (v x₀) ^ 2) * ((lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) + A * lam i) =
+        (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) h11 x₀ / lam i₀) ^ 2) -
           (2 / (v x₀) ^ 2) *
-            (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirDeriv (b i) u x₀) ^ 2) +
+            (∑ i ∈ Finset.univ.erase i₀, (lam i)⁻¹ * (dirFDeriv (b i) u x₀) ^ 2) +
           A * (∑ i ∈ Finset.univ.erase i₀, lam i) := by
       simp_rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-    have hg2_div : -(M_g2 / lam i₀) ≤ dirDeriv (b i₀) (dirDeriv (b i₀) f) x₀ / lam i₀ := by
+    have hg2_div : -(M_g2 / lam i₀) ≤ dirFDeriv (b i₀) (dirFDeriv (b i₀) f) x₀ / lam i₀ := by
       rw [← neg_div]
       exact div_le_div_of_nonneg_right hf_second_ge (hlam_pos i₀).le
-    have hmul_assoc : 2 / (v x₀) ^ 2 * ((lam i₀)⁻¹ * (dirDeriv (b i₀) u x₀) ^ 2) =
-        2 / (v x₀) ^ 2 * (lam i₀)⁻¹ * (dirDeriv (b i₀) u x₀) ^ 2 := by ring
+    have hmul_assoc : 2 / (v x₀) ^ 2 * ((lam i₀)⁻¹ * (dirFDeriv (b i₀) u x₀) ^ 2) =
+        2 / (v x₀) ^ 2 * (lam i₀)⁻¹ * (dirFDeriv (b i₀) u x₀) ^ 2 := by ring
     rw [hsum_expand, hsplit_u, hsplit_lam, mul_add, mul_add, hmul_assoc] at hsumW_nonpos
     rw [hoff_eq] at hoff_diag
     linarith

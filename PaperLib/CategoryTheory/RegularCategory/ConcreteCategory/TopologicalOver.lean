@@ -37,6 +37,11 @@ instances and non-vacuity / non-tautology witnesses on `Type u` and `MarkedSet`.
   characterization of epimorphisms, monomorphisms, and strong monomorphisms.
 - `PaperLib.CategoryTheory.MarkedSet`: sets with Boolean markings, topological over `Type u` with
   nontrivial fibers.
+
+## References
+
+* Suddhasattwa Das, Tomoharu Suda, *Dynamics, data and reconstruction*, arXiv:2412.19734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ lemma topologicalOver_iff :
         (∀ ⦃ι : Type (max u u')⦄ {X : Type u} {Y : ι → B} (f : ∀ i : ι, X → U.obj (Y i)),
           ∃ (X₀ : B) (e : U.obj X₀ = X) (f₀ : ∀ i : ι, X₀ ⟶ Y i), IsInitialLift U f X₀ e f₀) ∧
         (∀ X : Type u, Small.{u} { A : B // U.obj A = X }) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  ⟨fun h ↦ ⟨h.toFaithful, h.exists_initialLift, h.small_fiber⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 namespace TopologicalOver
 
@@ -95,7 +100,7 @@ lemma exists_initialLift_sort {ι : Sort w} {X : Type u} {Y : ι → B}
   let J : Type (max u u') :=
     { p : Σ A : B, (X → U.obj A) // ∃ i : ι, (⟨Y i, f i⟩ : Σ A : B, (X → U.obj A)) = p }
   obtain ⟨X₀, e, fJ, hJ⟩ :=
-    TopologicalOver.exists_initialLift (U := U) (Y := fun p : J ↦ p.1.1) (fun p : J ↦ p.1.2)
+    TopologicalOver.exists_initialLift (U := U) (Y := fun p : J ↦ p.val.1) (fun p : J ↦ p.val.2)
   refine ⟨X₀, e, fun i ↦ fJ ⟨⟨Y i, f i⟩, ⟨i, rfl⟩⟩, (isInitialLift_iff U f X₀ e _).2
     ⟨fun i x ↦ hJ.map_apply ⟨⟨Y i, f i⟩, ⟨i, rfl⟩⟩ x,
       fun Z g ↦ (hJ.exists_lift_iff g).trans ⟨fun h i ↦ h ⟨⟨Y i, f i⟩, ⟨i, rfl⟩⟩, ?_⟩⟩⟩
@@ -347,14 +352,14 @@ lemma exists_isFinalSinkLift {ι : Sort w} {X : ι → B} {Y : Type u}
     (g : ∀ i : ι, U.obj (X i) → Y) :
     ∃ (Y₀ : B) (e : U.obj Y₀ = Y) (g₀ : ∀ i : ι, X i ⟶ Y₀), IsFinalSinkLift U g Y₀ e g₀ := by
   let src (t : { t : SinkCoconeTarget U Y // SinkCoconeTarget.IsCompatible U g t }) :
-      Y → U.obj t.1.obj := t.1.map
+      Y → U.obj t.val.obj := t.val.map
   let Y₀ : B := initialLiftObj U src
   let e : U.obj Y₀ = Y := initialLiftMapObj U src
   let f₀ := initialLiftHom U src
   have hInit := isInitialLift_initialLift U src
   have hg_lift (i : ι) : ∃ gᵢ : X i ⟶ Y₀, ∀ x : U.obj (X i), U.map gᵢ x = e.symm ▸ g i x := by
-    refine hInit.exists_lift (fun x ↦ e.symm ▸ g i x) fun t ↦ ⟨t.2.liftHom i, fun x ↦ ?_⟩
-    rw [t.2.map_liftHom_apply i x, hInit.map_apply, eqRec_symm_apply]
+    refine hInit.exists_lift (fun x ↦ e.symm ▸ g i x) fun t ↦ ⟨t.property.liftHom i, fun x ↦ ?_⟩
+    rw [t.property.map_liftHom_apply i x, hInit.map_apply, eqRec_symm_apply]
   choose g₀ hg₀ using hg_lift
   refine ⟨Y₀, e, g₀, (isFinalSinkLift_iff U g Y₀ e g₀).2
     ⟨hg₀, fun Z h ↦ ⟨fun ⟨h₀, hh₀⟩ i ↦ ⟨g₀ i ≫ h₀, fun x ↦ by simp [hh₀]⟩, fun hk ↦ ?_⟩⟩⟩
@@ -713,7 +718,7 @@ lemma isInitialLift_id_type {ι : Sort w} {X : Type u} {Y : ι → Type u}
 subsingleton. -/
 scoped instance instSubsingletonFiberIdType (X : Type u) :
     Subsingleton { A : Type u // (𝟭 (Type u)).obj A = X } :=
-  ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
 
 /-- `Type u` is topological over `Type u` via the identity functor `𝟭 (Type u)`. -/
 instance instTopologicalOverId : TopologicalOver (𝟭 (Type u)) where
@@ -739,7 +744,7 @@ structure MarkedSet : Type (u + 1) where
 instance instCategoryMarkedSet : LargeCategory MarkedSet.{u} where
   Hom A B := { f : A.carrier → B.carrier // ∀ x, A.mark x ≤ B.mark (f x) }
   id A := ⟨id, fun _ ↦ le_rfl⟩
-  comp f g := ⟨g.1 ∘ f.1, fun x ↦ (f.2 x).trans (g.2 (f.1 x))⟩
+  comp f g := ⟨g.val ∘ f.val, fun x ↦ (f.property x).trans (g.property (f.val x))⟩
 
 namespace MarkedSet
 
@@ -753,11 +758,11 @@ lemma ext {A B : MarkedSet.{u}} (hcarrier : A.carrier = B.carrier)
 /-- The forgetful functor `MarkedSet.{u} ⥤ Type u` sending `(carrier, mark)` to `carrier`. -/
 @[expose] def forgetFunctor : MarkedSet.{u} ⥤ Type u where
   obj A := A.carrier
-  map f := ↾f.1
+  map f := ↾f.val
 
 /-- Definitional unfolding of `MarkedSet.forgetFunctor`. -/
 lemma forgetFunctor_def :
-    forgetFunctor.{u} = { obj := fun A ↦ A.carrier, map := fun f ↦ ↾f.1 } := rfl
+    forgetFunctor.{u} = { obj := fun A ↦ A.carrier, map := fun f ↦ ↾f.val } := rfl
 
 /-- The object action of `MarkedSet.forgetFunctor` returns the underlying carrier `A.carrier`. -/
 lemma forgetFunctor_obj (A : MarkedSet.{u}) : forgetFunctor.obj A = A.carrier := rfl
@@ -765,7 +770,7 @@ lemma forgetFunctor_obj (A : MarkedSet.{u}) : forgetFunctor.obj A = A.carrier :=
 /-- Evaluating `MarkedSet.forgetFunctor.map f` at `x` returns `f.1 x`. -/
 @[simp, grind =]
 lemma forgetFunctor_map_apply {A B : MarkedSet.{u}} (f : A ⟶ B) (x : A.carrier) :
-    forgetFunctor.map f x = f.1 x := rfl
+    forgetFunctor.map f x = f.val x := rfl
 
 /-- `MarkedSet.forgetFunctor` is faithful. -/
 instance instFaithfulForgetFunctor : (forgetFunctor.{u}).Faithful where
@@ -806,12 +811,12 @@ lemma sourceLiftObj_mark_eq_true_iff {ι : Sort w} {X : Type u} {Y : ι → Mark
 /-- Definitional unfolding of `MarkedSet.sourceLiftHom`. -/
 lemma sourceLiftHom_def {ι : Sort w} {X : Type u} {Y : ι → MarkedSet.{u}}
     (f : ∀ i : ι, X → forgetFunctor.obj (Y i)) (i : ι) :
-    sourceLiftHom f i = ⟨f i, (sourceLiftHom f i).2⟩ := rfl
+    sourceLiftHom f i = ⟨f i, (sourceLiftHom f i).property⟩ := rfl
 
 /-- The underlying function of `MarkedSet.sourceLiftHom f i` is `f i`. -/
 @[simp, defeq, grind =]
 lemma sourceLiftHom_val {ι : Sort w} {X : Type u} {Y : ι → MarkedSet.{u}}
-    (f : ∀ i : ι, X → forgetFunctor.obj (Y i)) (i : ι) : (sourceLiftHom f i).1 = f i := rfl
+    (f : ∀ i : ι, X → forgetFunctor.obj (Y i)) (i : ι) : (sourceLiftHom f i).val = f i := rfl
 
 /-- `(sourceLiftObj f, rfl, sourceLiftHom f)` is an initial lift of `f`. -/
 lemma isInitialLift_source {ι : Sort w} {X : Type u} {Y : ι → MarkedSet.{u}}
@@ -824,14 +829,14 @@ lemma isInitialLift_source {ι : Sort w} {X : Type u} {Y : ι → MarkedSet.{u}}
   · exact Bool.false_le _
   · rw [(sourceLiftObj_mark_eq_true_iff f (g z)).2 fun i ↦ ?_]
     obtain ⟨hᵢ, hhᵢ⟩ := hh i
-    have hle := hᵢ.2 z; have hh' : hᵢ.1 z = f i (g z) := hhᵢ z
+    have hle := hᵢ.property z; have hh' : hᵢ.val z = f i (g z) := hhᵢ z
     rw [hmz, hh'] at hle; exact Bool.eq_true_of_true_le hle
 
 /-- `MarkedSet.{u}` is topological over `Type u` via `MarkedSet.forgetFunctor`. -/
 instance instTopologicalOver : TopologicalOver forgetFunctor.{u} where
   toFaithful := inferInstance
   exists_initialLift _ _ _ f := ⟨sourceLiftObj f, rfl, sourceLiftHom f, isInitialLift_source f⟩
-  small_fiber X := small_of_injective (β := X → Bool) (f := fun A ↦ A.2 ▸ A.1.mark)
+  small_fiber X := small_of_injective (β := X → Bool) (f := fun A ↦ A.property ▸ A.val.mark)
     fun ⟨⟨_, _⟩, rfl⟩ ⟨⟨_, _⟩, rfl⟩ hm ↦ Subtype.ext (congrArg (MarkedSet.mk X) hm)
 
 /-- Over any nonempty carrier `X`, the fiber of `MarkedSet.forgetFunctor` is nontrivial. -/

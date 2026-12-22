@@ -286,7 +286,7 @@ theorem exists_finiteDimensional_disjoint_ker_of_hasFiniteRange_commutator (X T 
       (Submodule.inclusion_injective hW_le_rangeC)
   let b := Module.finBasis ℂ W
   have hlift (i : Fin (Module.finrank ℂ W)) : ∃ v : E, T v = (b i : E) := by
-    obtain ⟨v, hv⟩ := hW_le_rangeT (b i).2; exact ⟨v, hv⟩
+    obtain ⟨v, hv⟩ := hW_le_rangeT (b i).property; exact ⟨v, hv⟩
   choose v hv using hlift
   let F : Submodule ℂ E := Submodule.span ℂ (Set.range v)
   have hF_fin : FiniteDimensional ℂ F := FiniteDimensional.span_of_finite ℂ (Set.finite_range v)
@@ -294,7 +294,7 @@ theorem exists_finiteDimensional_disjoint_ker_of_hasFiniteRange_commutator (X T 
     refine le_antisymm ?_ ?_
     · rintro _ ⟨y, hy, rfl⟩
       induction hy using Submodule.span_induction with
-      | mem _ h => rcases h with ⟨i, rfl⟩; exact hv i ▸ (b i).2
+      | mem _ h => rcases h with ⟨i, rfl⟩; exact hv i ▸ (b i).property
       | zero => simp
       | add _ _ _ _ hx hy => simpa using W.add_mem hx hy
       | smul c _ _ hx => simpa using W.smul_mem c hx
@@ -320,12 +320,14 @@ theorem exists_finiteDimensional_disjoint_ker_of_hasFiniteRange_commutator (X T 
     simp [Fintype.linearIndependent_iff.mp b.linearIndependent c hW0]
   have hrank : Module.finrank ℂ F ≤ Module.finrank ℂ (LinearMap.range C) := by
     let φ : F →ₗ[ℂ] W :=
-      { toFun := fun x ↦ ⟨T x.1, hW_map ▸ ⟨x.1, x.2, rfl⟩⟩
+      { toFun := fun x ↦ ⟨T x.val, hW_map ▸ ⟨x.val, x.property, rfl⟩⟩
         map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
     have hφ_inj : Function.Injective φ := fun x y hxy ↦ Subtype.ext <| by
-      have hTxy : T (x.1 - y.1) = 0 := by rw [map_sub, sub_eq_zero]; exact congrArg Subtype.val hxy
-      have hsub : (x : E) - y ∈ LinearMap.ker (T : E →ₗ[ℂ] E) ⊓ F := ⟨hTxy, F.sub_mem x.2 y.2⟩
+      have hTxy : T (x.val - y.val) = 0 := by
+        rw [map_sub, sub_eq_zero]; exact congrArg Subtype.val hxy
+      have hsub : (x : E) - y ∈ LinearMap.ker (T : E →ₗ[ℂ] E) ⊓ F :=
+        ⟨hTxy, F.sub_mem x.property y.property⟩
       rwa [hdisj.eq_bot, Submodule.mem_bot, sub_eq_zero] at hsub
     exact (LinearMap.finrank_le_finrank_of_injective hφ_inj).trans
       (Submodule.finrank_mono hW_le_rangeC)
@@ -695,7 +697,7 @@ section HardySpaceNearInvariance
 /-- The adjoint of `TauCeti.hardyShift` is the Toeplitz operator of `fourierLp ∞ (-1)`. -/
 theorem adjoint_hardyShift_eq_toeplitz :
     ContinuousLinearMap.adjoint TauCeti.hardyShift =
-      TauCeti.toeplitz (fourierLp (T := 1) ∞ (-1)) := by
+      TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ (-1)) := by
   rw [TauCeti.hardyShift_def, ← TauCeti.toeplitz_fourierLp_neg 1]
 
 /-- Left-invertibility of `TauCeti.hardyShift`: $S^* S = I_{H^2}$. -/
@@ -709,17 +711,20 @@ theorem adjoint_hardyShift_comp_hardyShift :
 theorem coe_adjoint_hardyShift_apply (f : TauCeti.HardySpace) :
     ((ContinuousLinearMap.adjoint TauCeti.hardyShift f : TauCeti.HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
-      TauCeti.hardySubmodule.starProjection (fourierLp (T := 1) ∞ (-1) •
+      TauCeti.hardySubmodule.starProjection (AddCircle.fourierLp (T := 1) ∞ (-1) •
         (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) := by
   rw [adjoint_hardyShift_eq_toeplitz, TauCeti.coe_toeplitz_apply]
 
 /-- Multiplying $f \in H^2(\mathbb{T})$ by $\bar{z} = e_{-1}$ lands in $H^2(\mathbb{T})$ iff
 $F_f(0) = 0$. -/
 theorem fourierLp_neg_one_smul_mem_hardySubmodule_iff (f : TauCeti.HardySpace) :
-    (fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) ∈
+    (AddCircle.fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) ∈
         TauCeti.hardySubmodule ↔ f.diskFunction 0 = 0 := by
   rw [TauCeti.mem_hardySubmodule_iff, TauCeti.HardySpace.diskFunction_apply_zero]
-  refine ⟨fun h ↦ by simpa using h (-1) (by norm_num), fun h0 n hn ↦ ?_⟩
+  refine ⟨fun h ↦ by
+      have h1 := h (-1) (by norm_num)
+      rw [TauCeti.fourierCoeff_fourierLp_smul] at h1
+      simpa using h1, fun h0 n hn ↦ ?_⟩
   rw [TauCeti.fourierCoeff_fourierLp_smul]
   by_cases hneg1 : n = -1
   · subst hneg1; simpa using h0
@@ -727,7 +732,7 @@ theorem fourierLp_neg_one_smul_mem_hardySubmodule_iff (f : TauCeti.HardySpace) :
 
 private lemma multiplicationOperator_fourierLp_neg_one_mem_hardySubmodule_iff
     (f : TauCeti.HardySpace) :
-    Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (-1))
+    Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ (-1))
         (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ∈ TauCeti.hardySubmodule ↔
       f.diskFunction 0 = 0 := by
   rw [Lp.multiplicationOperator_apply]; exact fourierLp_neg_one_smul_mem_hardySubmodule_iff f
@@ -738,13 +743,13 @@ theorem coe_adjoint_hardyShift_eq_of_diskFunction_zero {f : TauCeti.HardySpace}
     (hf : f.diskFunction 0 = 0) :
     ((ContinuousLinearMap.adjoint TauCeti.hardyShift f : TauCeti.HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
-      fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
+      AddCircle.fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
   rw [coe_adjoint_hardyShift_apply, Submodule.starProjection_eq_self_iff.mpr
     ((fourierLp_neg_one_smul_mem_hardySubmodule_iff f).mpr hf)]
 
 private lemma star_toCircle_eq_fourier_neg_one (t : UnitAddCircle) :
-    starRingEnd ℂ (AddCircle.toCircle t : ℂ) = fourier (T := 1) (-1 : ℤ) t := by
-  rw [fourier_apply, neg_one_zsmul, AddCircle.toCircle_neg, Circle.coe_inv]
+    starRingEnd ℂ (AddCircle.toCircle t : ℂ) = AddCircle.fourier (T := 1) (-1 : ℤ) t := by
+  rw [AddCircle.fourier_apply, neg_one_zsmul, AddCircle.toCircle_neg, Circle.coe_inv]
   exact eq_inv_of_mul_eq_one_left (by simp [Complex.conj_mul', Circle.norm_coe])
 
 private lemma ae_conj_z_mul_eq_iff (f g : TauCeti.HardySpace) :
@@ -756,7 +761,7 @@ private lemma ae_conj_z_mul_eq_iff (f g : TauCeti.HardySpace) :
       (∀ᵐ t ∂AddCircle.haarAddCircle (T := 1), starRingEnd ℂ (AddCircle.toCircle t : ℂ) *
           (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t =
             (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t) ↔
-        fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
+        AddCircle.fourierLp (T := 1) ∞ (-1) • (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
           (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
     refine ⟨fun h ↦ Lp.ext ?_, fun h ↦ ?_⟩
     · filter_upwards [TauCeti.coeFn_fourierLp_smul (T := 1) (-1)
@@ -768,7 +773,7 @@ private lemma ae_conj_z_mul_eq_iff (f g : TauCeti.HardySpace) :
   rw [hL2]
   refine ⟨fun h ↦ ?_, fun ⟨hf0, h⟩ ↦ h ▸ (coe_adjoint_hardyShift_eq_of_diskFunction_zero hf0).symm⟩
   have hf0 : f.diskFunction 0 = 0 :=
-    (fourierLp_neg_one_smul_mem_hardySubmodule_iff f).mp (h ▸ g.2)
+    (fourierLp_neg_one_smul_mem_hardySubmodule_iff f).mp (h ▸ g.property)
   exact ⟨hf0, Subtype.ext <| by rw [coe_adjoint_hardyShift_eq_of_diskFunction_zero hf0, h]⟩
 
 /-- A proper subspace $M \subsetneq H^2(\mathbb{T})$ is *nearly backward-shift invariant* if
@@ -978,16 +983,17 @@ theorem isNearlyBackwardShiftInvariant_iff_isNearlyInvariantWrt
     (M : Submodule ℂ TauCeti.HardySpace) :
     IsNearlyBackwardShiftInvariant M ↔
       M ≠ ⊤ ∧ IsNearlyInvariantWrt
-        (Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (-1)))
+        (Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ (-1)))
         (M.map TauCeti.hardySubmodule.subtype) TauCeti.hardySubmodule := by
-  refine and_congr Iff.rfl ⟨fun h ↦ ⟨by rintro _ ⟨f, -, rfl⟩; exact f.2, ?_⟩, fun h f hf hf0 ↦ ?_⟩
+  refine and_congr Iff.rfl ⟨fun h ↦ ⟨by rintro _ ⟨f, -, rfl⟩; exact f.property, ?_⟩,
+    fun h f hf hf0 ↦ ?_⟩
   · rintro _ ⟨f, hf, rfl⟩ hxN
     have hf0 : TauCeti.HardySpace.diskFunction f 0 = 0 :=
       (multiplicationOperator_fourierLp_neg_one_mem_hardySubmodule_iff f).mp hxN
     refine ⟨ContinuousLinearMap.adjoint TauCeti.hardyShift f, h f hf hf0, ?_⟩
     rw [Submodule.coe_subtype, coe_adjoint_hardyShift_eq_of_diskFunction_zero hf0,
       Lp.multiplicationOperator_apply]
-  · have hxN : Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (-1))
+  · have hxN : Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ (-1))
         (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ∈ TauCeti.hardySubmodule :=
       (multiplicationOperator_fourierLp_neg_one_mem_hardySubmodule_iff f).mpr hf0
     obtain ⟨g, hgM, hg_eq⟩ := h.2 (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) ⟨f, hf, rfl⟩ hxN
@@ -1003,11 +1009,11 @@ theorem isNearlyBackwardShiftInvariantWithDefect_iff_isNearlyInvariantWrtWithDef
     (M : Submodule ℂ TauCeti.HardySpace) (m : ℕ) :
     IsNearlyBackwardShiftInvariantWithDefect M m ↔
       M ≠ ⊤ ∧ IsNearlyInvariantWrtWithDefect
-        (Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (-1)))
+        (Lp.multiplicationOperator (E := ℂ) (AddCircle.fourierLp (T := 1) ∞ (-1)))
         (M.map TauCeti.hardySubmodule.subtype) TauCeti.hardySubmodule m := by
-  let X := Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (-1))
+  let X := Lp.multiplicationOperator (E := ℂ) (p := 2) (AddCircle.fourierLp (T := 1) ∞ (-1))
   let M₂ := M.map TauCeti.hardySubmodule.subtype
-  have hM₂_le : M₂ ≤ TauCeti.hardySubmodule := by rintro _ ⟨f, _, rfl⟩; exact f.2
+  have hM₂_le : M₂ ≤ TauCeti.hardySubmodule := by rintro _ ⟨f, _, rfl⟩; exact f.property
   have hlift (F : Submodule ℂ TauCeti.HardySpace) :
       (Disjoint M F ↔ Disjoint M₂ (F.map TauCeti.hardySubmodule.subtype)) ∧
       ((∀ f ∈ M, f.diskFunction 0 = 0 →
@@ -1140,7 +1146,7 @@ private lemma hardyBasis_repr_add (x y : TauCeti.HardySpace) (k : ℕ) :
 
 private lemma hardyBasis_repr_smul (c : ℂ) (x : TauCeti.HardySpace) (k : ℕ) :
     TauCeti.hardyBasis.repr (c • x) k = c * TauCeti.hardyBasis.repr x k := by
-  simp [map_smul, lp.coeFn_smul]
+  simp [map_smul]
 
 private lemma hardyBasis_ne_zero (n : ℕ) : TauCeti.hardyBasis n ≠ 0 := fun h ↦ by
   have h1 := TauCeti.hardyBasis.orthonormal.1 n; rw [h, norm_zero] at h1; exact zero_ne_one h1

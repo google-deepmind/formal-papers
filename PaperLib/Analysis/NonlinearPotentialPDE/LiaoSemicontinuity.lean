@@ -43,6 +43,11 @@ everywhere on open domains.
   `TauCeti.PDE.not_locallyEssBddBelowOn_neg_inv_norm`, `TauCeti.PDE.liaoContinuousWitness`,
   `TauCeti.PDE.liaoStepWitness`, `TauCeti.PDE.liaoNonPropertyDWitness`: general and concrete
   positive and negative witnesses.
+
+## References
+
+* Prashanta Garain, Juha Kinnunen, *On the regularity theory for mixed local and nonlocal
+  quasilinear elliptic equations*, arXiv:2102.13365 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

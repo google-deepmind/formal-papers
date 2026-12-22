@@ -2,7 +2,13 @@ module
 
 public import PaperLib.Analysis.ODE.PlanarSpiral.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Nonlinear Planar Focus Wronskian Bounds, Axis Crossings, and Universal Coordinate Oscillation
@@ -37,6 +43,11 @@ lifts).
 * **Concrete positive & sharpness witnesses**:
   `ODE.stableFocusTrajectory`, `ODE.stableFocusMatrix_trajectory_oscillates`,
   `ODE.stableNodeMatrix`, `ODE.stableNodeMatrix_trajectory_strictAnti`.
+
+## References
+
+* Valentin Pellhammer, *Oscillating Shock Profiles in Relativistic Fluid Dynamics*,
+  arXiv:2301.11743 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

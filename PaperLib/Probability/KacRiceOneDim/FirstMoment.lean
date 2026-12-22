@@ -43,6 +43,11 @@ Gaussian processes on compact intervals:
   `lintegral_ncard_zeroSet_Icc_eq`, `integrable_ncard_zeroSet_Icc`,
   `integral_ncard_zeroSet_Icc_eq`, `isGaussianProcess_inner_stdGaussian`,
   `exists_integral_ncard_zeroSet_cos_witness`
+
+## References
+
+* Louis Gass, *Variance of the number of zeros of dependent Gaussian trigonometric polynomials*,
+  arXiv:2103.08002 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -526,7 +531,7 @@ private lemma hasGaussianLaw_and_covMatrix_pair_deriv_of_isOpen
   let Yχ : ℝ → Ω → ℝ := fun u ω ↦ χ u * Y u ω
   have hYχ_gp : IsGaussianProcess Yχ P := ⟨fun I ↦ by
     let L0 : (I → ℝ) →ₗ[ℝ] (I → ℝ) :=
-      { toFun x u := χ u.1 * x u, map_add' _ _ := by ext u; simp [mul_add]
+      { toFun x u := χ u.val * x u, map_add' _ _ := by ext u; simp [mul_add]
         map_smul' _ _ := by ext u; simp [mul_left_comm] }
     exact (hY.hasGaussianLaw I).map L0.toContinuousLinearMap⟩
   have hYχ_mean : ∀ u, ∫ ω, Yχ u ω ∂P = 0 := fun u ↦ by
@@ -1304,7 +1309,7 @@ theorem isGaussianProcess_inner_stdGaussian {E : Type*} [NormedAddCommGroup E]
       (∀ s t, ⟪φ s, φ t⟫ = ∫ ω, ⟪φ s, ω⟫ * ⟪φ t, ω⟫ ∂stdGaussian E) := by
   have hgp : IsGaussianProcess (fun t ω ↦ ⟪φ t, ω⟫) (stdGaussian E) :=
     ⟨fun I ↦ IsGaussian.hasGaussianLaw_id.map
-      (ContinuousLinearMap.pi fun t : I ↦ innerSL ℝ (φ t.1))⟩
+      (ContinuousLinearMap.pi fun t : I ↦ innerSL ℝ (φ t.val))⟩
   have hmean : ∀ t, ∫ ω, ⟪φ t, ω⟫ ∂stdGaussian E = 0 :=
     fun t ↦ integral_strongDual_stdGaussian (innerSL ℝ (φ t))
   refine ⟨hgp, hmean, fun s t ↦ ?_⟩

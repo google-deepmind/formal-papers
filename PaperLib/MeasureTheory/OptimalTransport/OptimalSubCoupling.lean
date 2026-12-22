@@ -43,6 +43,12 @@ mass-deviation penalty under standard Lean axioms.
   `MeasureTheory.isOptimalSubCoupling_dirac_zero_three_dichotomy`, and
   `MeasureTheory.unbalancedTransportCost_dirac_zero_two_smul_dirac_three`: exact point-mass
   evaluations and sharp `2 * lam = 3` phase transition on `ℝ`.
+
+## References
+
+* Yikun Bai, Ivan Medri, Rocio Diaz Martin, Rana Muhammad Shahroz Khan, Soheil Kolouri, *Linear
+  Optimal Partial Transport Embedding*, arXiv:2302.03232 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -229,7 +229,7 @@ private theorem ofPartition_ones_eq_singleCol (n : ℕ) :
         (YoungDiagram.mem_iff_lt_colLen.mpr (by rw [hcol]; exact hi))
     have := YoungDiagram.rowLen_ofPartition_ones_le_one n i; rw [ite_eq_left hi]; omega
   · have hle : (ofPartition (TauCeti.Nat.Partition.ones n)).colLen 0 ≤ i := by rw [hcol]; omega
-    rw [ite_eq_right hi, YoungDiagram.rowLen_eq_zero_of_colLen_le hle]
+    rw [ite_eq_right hi, YoungDiagram.rowLen_eq_zero_iff.mpr hle]
 
 @[simp, grind =] theorem stableHallLittlewoodP_ones (n : ℕ) (t : R) :
     stableHallLittlewoodP R (TauCeti.Nat.Partition.ones n) t = stableEsymm R n :=
@@ -273,9 +273,9 @@ noncomputable def stableHallLittlewoodPBasis (n : ℕ) (t : R) :
     (stableHallLittlewoodPBasis R n t).repr (stableSchur R lam) μ =
       Polynomial.eval₂ (Int.castRingHom R) t (kostkaFoulkes lam μ) := by
   rw [stableSchur_eq_sum_kostkaFoulkes_smul_stableHallLittlewoodP lam t, map_sum,
-    Finsupp.finsetSum_apply]
+    _root_.sum_apply]
   simp only [map_smul, stableHallLittlewoodPBasis_repr_stableHallLittlewoodP, Finsupp.smul_single,
-    smul_eq_mul, mul_one, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    smul_eq_mul, mul_one, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 private theorem esymm_mul_hallLittlewoodP_ofPartition {n d : ℕ} (ν : n.Partition) (r : ℕ)
     (t : R) [DecidablePred fun μ : (n + r).Partition ↦
@@ -364,9 +364,9 @@ theorem stableTransformedHL_def {n : ℕ} (μ : n.Partition) (t : R) :
     (μ lam : n.Partition) (t : R) :
     (stableSchurBasis R n).repr (stableTransformedHL R μ t) lam =
       Polynomial.eval₂ (Int.castRingHom R) t (kostkaFoulkes lam μ) := by
-  rw [stableTransformedHL_def, map_sum, Finsupp.finsetSum_apply]
+  rw [stableTransformedHL_def, map_sum, _root_.sum_apply]
   simp only [map_smul, ← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.smul_single,
-    smul_eq_mul, mul_one, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    smul_eq_mul, mul_one, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- Pairing $H_\mu(t)$ on the left under `stableHallInner` extracts the $\mu$-coordinate in the
 Hall–Littlewood $P$-basis. -/
@@ -375,7 +375,7 @@ theorem stableHallInner_stableTransformedHL_left {n : ℕ} (μ : n.Partition) (t
     stableHallInner R n (stableTransformedHL R μ t) f =
       (stableHallLittlewoodPBasis R n t).repr f μ := by
   have heq : stableHallInner R n (stableTransformedHL R μ t) =
-      (Finsupp.lapply μ).comp (stableHallLittlewoodPBasis R n t).repr.toLinearMap :=
+      (FunLike.evalLinearMap R _ μ).comp (stableHallLittlewoodPBasis R n t).repr.toLinearMap :=
     (stableSchurBasis R n).ext fun _ ↦ by simp [stableHallInner_stableSchur_right]
   exact LinearMap.congr_fun heq f
 
@@ -387,7 +387,6 @@ theorem stableHallInner_stableTransformedHL_stableHallLittlewoodP {n : ℕ}
       if μ = lam then 1 else 0 := by
   rw [stableHallInner_stableTransformedHL_left,
     stableHallLittlewoodPBasis_repr_stableHallLittlewoodP, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 end StableHallLittlewood
 
@@ -399,18 +398,18 @@ variable (F : Type*) [Field F] [CharZero F]
 $p_\rho \mapsto \bigl(\prod_{k \in \rho} (1 - t^k)\bigr) p_\rho$. -/
 noncomputable def plethysticScale (n : ℕ) (t : F) :
     stableSymmetricSubmodule F n →ₗ[F] stableSymmetricSubmodule F n :=
-  (stablePsumBasis F n).constr F fun ρ ↦ zPartDeformedFactor ρ t • stablePsumPartBases F ρ
+  (stablePsumBasis F n).constr F fun ρ ↦ zPartDeformedFactor ρ t • stablePsumPart F ρ
 
 theorem plethysticScale_def (n : ℕ) (t : F) :
     plethysticScale F n t = (stablePsumBasis F n).constr F fun ρ ↦
-      zPartDeformedFactor ρ t • stablePsumPartBases F ρ := (rfl)
+      zPartDeformedFactor ρ t • stablePsumPart F ρ := (rfl)
 
 @[simp, grind =] theorem plethysticScale_stablePsumPart {n : ℕ} (ρ : n.Partition) (t : F) :
-    plethysticScale F n t (stablePsumPartBases F ρ) =
-      zPartDeformedFactor ρ t • stablePsumPartBases F ρ := by
+    plethysticScale F n t (stablePsumPart F ρ) =
+      zPartDeformedFactor ρ t • stablePsumPart F ρ := by
   rw [plethysticScale_def]
   simpa only [stablePsumBasis_apply] using Module.Basis.constr_basis (stablePsumBasis F n) F
-    (fun ξ ↦ zPartDeformedFactor ξ t • stablePsumPartBases F ξ) ρ
+    (fun ξ ↦ zPartDeformedFactor ξ t • stablePsumPart F ξ) ρ
 
 @[simp] theorem plethysticScale_zero (n : ℕ) : plethysticScale F n (0 : F) = LinearMap.id :=
   (stablePsumBasis F n).ext fun ρ ↦ by simp
@@ -428,7 +427,7 @@ theorem stableHallInnerDeformed_def (n : ℕ) (t : F) :
 
 @[simp, grind =] theorem stableHallInnerDeformed_stablePsumPart {n : ℕ} (ρ ρ' : n.Partition)
     (t : F) :
-    stableHallInnerDeformed F n t (stablePsumPartBases F ρ) (stablePsumPartBases F ρ') =
+    stableHallInnerDeformed F n t (stablePsumPart F ρ) (stablePsumPart F ρ') =
       if ρ = ρ' then zPartDeformed ρ t else 0 := by
   rw [stableHallInnerDeformed_def, ← stablePsumBasis_apply, ← stablePsumBasis_apply,
     Module.Basis.constr_basis, Module.Basis.constr_basis]
@@ -510,7 +509,7 @@ private theorem eval₂_zsmul_int {R : Type*} [CommRing R] (t : R) (k : ℤ) (p 
 $p_\rho = \sum_{\lambda \vdash n} X^\lambda_\rho(t) P_\lambda(t)$ over any commutative ring $R$. -/
 theorem stablePsumPart_eq_sum_greenPoly_smul_stableHallLittlewoodP {R : Type*} [CommRing R]
     {n : ℕ} (ρ : n.Partition) (t : R) :
-    stablePsumPartBases R ρ = ∑ lam : n.Partition,
+    stablePsumPart R ρ = ∑ lam : n.Partition,
       Polynomial.eval₂ (Int.castRingHom R) t (greenPoly lam ρ) •
         stableHallLittlewoodP R lam t := by
   rw [stablePsumPart_eq_sum_spechtCharValue_smul_stableSchur]
@@ -525,11 +524,11 @@ theorem stablePsumPart_eq_sum_greenPoly_smul_stableHallLittlewoodP {R : Type*} [
 theorem stableSchur_eq_sum_spechtCharValue_div_zPart_smul_stablePsumPart {F : Type*} [Field F]
     [CharZero F] {n : ℕ} (μ : n.Partition) :
     stableSchur F μ = ∑ ρ : n.Partition,
-      ((spechtCharValue μ ρ : F) / (zPart ρ : F)) • stablePsumPartBases F ρ := by
+      ((spechtCharValue μ ρ : F) / (zPart ρ : F)) • stablePsumPart F ρ := by
   refine sub_eq_zero.mp ((nondegenerate_stableHallInner (R := F) (n := n)).1 _ fun g ↦ ?_)
   have h0 (τ : n.Partition) : stableHallInner F n (stableSchur F μ - ∑ ρ : n.Partition,
-        ((spechtCharValue μ ρ : F) / (zPart ρ : F)) • stablePsumPartBases F ρ)
-        (stablePsumPartBases F τ) = 0 := by
+        ((spechtCharValue μ ρ : F) / (zPart ρ : F)) • stablePsumPart F ρ)
+        (stablePsumPart F τ) = 0 := by
     rw [map_sub, LinearMap.sub_apply, map_sum, LinearMap.sum_apply,
       stableHallInner_comm (stableSchur F μ), stableHallInner_stablePsumPart_stableSchur]
     simp only [map_smul, LinearMap.smul_apply, stableHallInner_stablePsumPart, smul_eq_mul,
@@ -541,7 +540,7 @@ theorem stableSchur_eq_sum_spechtCharValue_div_zPart_smul_stablePsumPart {F : Ty
 /-- Pairing $H_\lambda(t)$ with $p_\rho$ under `stableHallInner` gives $X^\lambda_\rho(t)$. -/
 theorem stableHallInner_stableTransformedHL_stablePsumPart {R : Type*} [CommRing R] {n : ℕ}
     (lam ρ : n.Partition) (t : R) :
-    stableHallInner R n (stableTransformedHL R lam t) (stablePsumPartBases R ρ) =
+    stableHallInner R n (stableTransformedHL R lam t) (stablePsumPart R ρ) =
       Polynomial.eval₂ (Int.castRingHom R) t (greenPoly lam ρ) := by
   rw [stableTransformedHL_def, map_sum, LinearMap.sum_apply, greenPoly_def,
     ← Polynomial.coe_eval₂RingHom, map_sum]
@@ -555,7 +554,7 @@ theorem stableTransformedHL_eq_sum_greenPoly_smul_stablePsumPart {F : Type*} [Fi
     [CharZero F] {n : ℕ} (lam : n.Partition) (t : F) :
     stableTransformedHL F lam t = ∑ ρ : n.Partition,
       (Polynomial.eval₂ (Int.castRingHom F) t (greenPoly lam ρ) / (zPart ρ : F)) •
-        stablePsumPartBases F ρ := by
+        stablePsumPart F ρ := by
   rw [stableTransformedHL_def]
   simp_rw [stableSchur_eq_sum_spechtCharValue_div_zPart_smul_stablePsumPart, Finset.smul_sum,
     smul_smul]
@@ -572,7 +571,7 @@ theorem plethysticTransformedHL_eq_sum_greenPoly_smul_stablePsumPart {F : Type*}
     (ht : ∀ k ∈ Finset.Icc 1 n, 1 - t ^ k ≠ 0) :
     plethysticScale F n t (stableTransformedHL F lam t) = ∑ ρ : n.Partition,
       (Polynomial.eval₂ (Int.castRingHom F) t (greenPoly lam ρ) / zPartDeformed ρ t) •
-        stablePsumPartBases F ρ := by
+        stablePsumPart F ρ := by
   rw [stableTransformedHL_eq_sum_greenPoly_smul_stablePsumPart, map_sum]
   refine Finset.sum_congr rfl fun ρ _ ↦ ?_
   rw [map_smul, plethysticScale_stablePsumPart, smul_smul, zPartDeformed_def]
@@ -586,7 +585,7 @@ theorem stableHallInnerDeformed_plethysticTransformedHL_stablePsumPart {F : Type
     [CharZero F] {n : ℕ} (lam ρ : n.Partition) {t : F}
     (ht : ∀ k ∈ Finset.Icc 1 n, 1 - t ^ k ≠ 0) :
     stableHallInnerDeformed F n t (plethysticScale F n t (stableTransformedHL F lam t))
-        (stablePsumPartBases F ρ) = Polynomial.eval₂ (Int.castRingHom F) t (greenPoly lam ρ) := by
+        (stablePsumPart F ρ) = Polynomial.eval₂ (Int.castRingHom F) t (greenPoly lam ρ) := by
   rw [stableHallInnerDeformed_plethysticScale_left ht,
     stableHallInner_stableTransformedHL_stablePsumPart]
 end GreenPolynomials
@@ -628,14 +627,14 @@ private noncomputable def principalPsumSpecDeg (F : Type*) [Field F] [CharZero F
   (stablePsumBasis F n).constr F fun ρ ↦ (ρ.parts.map fun m ↦ (q ^ m - 1)⁻¹).prod
 
 private theorem principalPsumSpecDeg_stablePsumPart (F : Type*) [Field F] [CharZero F] (q : F)
-    {n : ℕ} (ρ : n.Partition) : principalPsumSpecDeg F q n (stablePsumPartBases F ρ) =
+    {n : ℕ} (ρ : n.Partition) : principalPsumSpecDeg F q n (stablePsumPart F ρ) =
       (ρ.parts.map fun m ↦ (q ^ m - 1)⁻¹).prod := by
   rw [principalPsumSpecDeg, ← stablePsumBasis_apply, Module.Basis.constr_basis]
 
 private theorem stableSymmetricMul_stablePsumPart (F : Type*) [CommSemiring F] {i j : ℕ}
     (ρ₁ : i.Partition) (ρ₂ : j.Partition) :
-    stableSymmetricMul F i j (stablePsumPartBases F ρ₁) (stablePsumPartBases F ρ₂) =
-      stablePsumPartBases F ⟨ρ₁.parts + ρ₂.parts,
+    stableSymmetricMul F i j (stablePsumPart F ρ₁) (stablePsumPart F ρ₂) =
+      stablePsumPart F ⟨ρ₁.parts + ρ₂.parts,
         fun {k} hk ↦ (Multiset.mem_add.mp hk).elim ρ₁.parts_pos ρ₂.parts_pos,
         by simp [ρ₁.parts_sum, ρ₂.parts_sum]⟩ :=
   stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext <| by
@@ -649,7 +648,7 @@ noncomputable def principalPsumSpec (F : Type*) [Field F] [CharZero F] (q : F) :
   DirectSum.toAlgebra F _ (principalPsumSpecDeg F q)
     (by
       change principalPsumSpecDeg F q 0 (stableSymmetricOne F) = 1
-      rw [← stablePsumPart_zero_bases (_root_.Nat.Partition.indiscrete 0),
+      rw [← stablePsumPart_zero F (_root_.Nat.Partition.indiscrete 0),
         principalPsumSpecDeg_stablePsumPart]; simp)
     (fun {i j} f g ↦ by
       rw [gMul_mul_stableSymmetricSubmodule, ← (stablePsumBasis F i).sum_repr f,
@@ -663,16 +662,16 @@ noncomputable def principalPsumSpec (F : Type*) [Field F] [CharZero F] (q : F) :
 
 @[simp] theorem principalPsumSpec_of_stablePsumPart (F : Type*) [Field F] [CharZero F] (q : F)
     {n : ℕ} (ρ : n.Partition) :
-    principalPsumSpec F q (DirectSum.of _ n (stablePsumPartBases F ρ)) =
+    principalPsumSpec F q (DirectSum.of _ n (stablePsumPart F ρ)) =
       (ρ.parts.map fun m ↦ (q ^ m - 1)⁻¹).prod := by
   rw [principalPsumSpec, DirectSum.toAlgebra_apply]
   exact (DirectSum.toSemiring_of (fun i ↦ (principalPsumSpecDeg F q i).toAddMonoidHom) _ _ n
-    (stablePsumPartBases F ρ)).trans (principalPsumSpecDeg_stablePsumPart F q ρ)
+    (stablePsumPart F ρ)).trans (principalPsumSpecDeg_stablePsumPart F q ρ)
 
 @[simp] theorem principalPsumSpec_of_stablePsum (F : Type*) [Field F] [CharZero F] (q : F)
     {m : ℕ} (hm : m ≠ 0) :
     principalPsumSpec F q (DirectSum.of _ m (stablePsum F hm)) = (q ^ m - 1)⁻¹ := by
-  rw [← stablePsumPart_indiscrete_bases hm, principalPsumSpec_of_stablePsumPart]; simp [hm]
+  rw [← stablePsumPart_indiscrete F hm, principalPsumSpec_of_stablePsumPart]; simp [hm]
 
 private theorem eval_mul_of_isHomogeneous {σ R : Type*} [CommSemiring R] {p : MvPolynomial σ R}
     {n : ℕ} (hp : p.IsHomogeneous n) (c : R) (f : σ → R) :
@@ -942,7 +941,7 @@ theorem kostkaFoulkes_indiscrete_ones_two :
         (TauCeti.Nat.Partition.ones 2)
   have h1 : p.eval 1 = 1 := by
     have hhp : stableHsymmPart ℤ (TauCeti.Nat.Partition.ones 2) =
-        stablePsumPartBases ℤ (TauCeti.Nat.Partition.ones 2) :=
+        stablePsumPart ℤ (TauCeti.Nat.Partition.ones 2) :=
       stableSymmetricSubmodule_ext fun _ ↦ Subtype.ext (by simp [hsymmPart, psumPart])
     have hk := congrArg
       (fun f ↦ (stableSchurBasis ℤ 2).repr f (_root_.Nat.Partition.indiscrete 2)) hhp

@@ -44,6 +44,11 @@ without predictable conditional-variance or conditional Lindeberg hypotheses.
   `ProbabilityTheory.exists_mcleishOptional_nonconst_quadVar_not_gaussianReal_std`: non-degenerate
   Rademacher array witness at `v = 1` and random-scale Bernoulli `{0, 2}` mixture sharpness witness
   showing failure of normal convergence when `rowOptionalQuadVar` does not stabilize to a constant.
+
+## References
+
+* Daniel Ahlberg, Maria Deijfen, Tiffany Y. Y. Lo, *Gaussian and non-Gaussian fluctuations in
+  mean field stable matchings*, arXiv:2510.22701 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ private lemma norm_one_add_I_mul_le_exp_sq_div_two (u : ℝ) :
     rw [← Complex.normSq_eq_norm_sq, show (1 : ℂ) + Complex.I * u = ⟨1, u⟩ by
       apply Complex.ext <;> simp, Complex.normSq_mk]; ring
   have h2 : Real.exp (u ^ 2 / 2) ^ 2 = Real.exp (u ^ 2) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   exact le_of_sq_le_sq (by linarith [Real.add_one_le_exp (u ^ 2)]) (Real.exp_pos _).le
 
 private lemma norm_mcleishProd_le_exp (y : ℕ → ℝ) (p : ℕ) (t : ℝ) :
@@ -1046,8 +1051,8 @@ theorem exists_mcleishOptional_rademacher_witness :
   let ξ : ℕ → ℕ → (ℕ → ℝ) → ℝ := fun n j ω ↦ (√((n : ℝ) + 1))⁻¹ * ω (j + 1)
   obtain ⟨_, habs, hsq, hmda⟩ := rademacherShiftedArray_props
   have hU_ae (n : ℕ) : rowOptionalQuadVar ξ k n =ᵐ[P] fun _ ↦ 1 := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.1 ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦
-      (hsq (j.1 + 1)).mono fun ω hω ↦ by
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ξ n j.val ω ^ 2 = ((n : ℝ) + 1)⁻¹ := fun j ↦
+      (hsq (j.val + 1)).mono fun ω hω ↦ by
         dsimp only [ξ]; rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), hω, mul_one]
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowOptionalQuadVar_def]
@@ -1056,8 +1061,8 @@ theorem exists_mcleishOptional_rademacher_witness :
           Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
       _ = 1 := by simp; field_simp
   have hmax_ae (n : ℕ) : rowMaxAbs ξ k n =ᵐ[P] fun _ ↦ (√((n : ℝ) + 1))⁻¹ := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ξ n j.1 ω| = (√((n : ℝ) + 1))⁻¹ := fun j ↦
-      (habs (j.1 + 1)).mono fun ω hω ↦ by
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ξ n j.val ω| = (√((n : ℝ) + 1))⁻¹ := fun j ↦
+      (habs (j.val + 1)).mono fun ω hω ↦ by
         dsimp only [ξ]
         rw [abs_mul, abs_of_pos (by positivity : 0 < (√((n : ℝ) + 1))⁻¹), hω, mul_one]
     filter_upwards [eventually_all.mpr hall] with ω hω
@@ -1138,7 +1143,7 @@ theorem exists_mcleishOptional_nonconst_quadVar_not_gaussianReal_std :
     hξ₀_mda.bdd_mul (fun _ j _ ↦ hσ_sm0.mono (ℱ.mono (Nat.zero_le j)))
       (fun _ _ _ ↦ ⟨√2, hσ_abs⟩)
   have hmax_le_ae (n : ℕ) : ∀ᵐ ω ∂P, rowMaxAbs ζ k n ω ≤ √2 * (√((n : ℝ) + 1))⁻¹ := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ω (j.1 + 1)| = 1 := fun j ↦ habs (j.1 + 1)
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, |ω (j.val + 1)| = 1 := fun j ↦ habs (j.val + 1)
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowMaxAbs_le_iff]
     refine ⟨by positivity, fun j hj ↦ ?_⟩
@@ -1169,7 +1174,7 @@ theorem exists_mcleishOptional_nonconst_quadVar_not_gaussianReal_std :
     rw [measureReal_congr (t := ∅) ((hmax_le_ae n).mono fun _ hω ↦ by
       simp [not_le_of_gt (hω.trans_lt hn)]), measureReal_empty]
   have hU_ae (n : ℕ) : rowOptionalQuadVar ζ k n =ᵐ[P] fun ω ↦ σ ω ^ 2 := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ω (j.1 + 1) ^ 2 = 1 := fun j ↦ hsq (j.1 + 1)
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P, ω (j.val + 1) ^ 2 = 1 := fun j ↦ hsq (j.val + 1)
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowOptionalQuadVar_def]
     calc ∑ j ∈ Finset.range (k n), ζ n j ω ^ 2

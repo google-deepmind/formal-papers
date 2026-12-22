@@ -723,28 +723,28 @@ theorem coeff_uniformFreeWalk {α : Type*} [Fintype α] [DecidableEq (FreeGroup 
       if ∃ a : α, g = FreeGroup.of a ∨ g = (FreeGroup.of a)⁻¹ then
         (2 * (Fintype.card α : ℝ))⁻¹
       else 0 := by
-  rw [uniformFreeWalk_def, coeff_smul, Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply]
+  rw [uniformFreeWalk_def, coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum, sum_apply]
   have hterm (a : α) : (MonoidAlgebra.single (FreeGroup.of a) (1 : ℝ) +
       MonoidAlgebra.single (FreeGroup.of a)⁻¹ (1 : ℝ)).coeff g =
-        (if FreeGroup.of a = g then (1 : ℝ) else 0) + if (FreeGroup.of a)⁻¹ = g then 1 else 0 := by
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+        (if g = FreeGroup.of a then (1 : ℝ) else 0) + if g = (FreeGroup.of a)⁻¹ then 1 else 0 := by
+    simp [Finsupp.single_apply]
   simp_rw [hterm]
   split_ifs with hex
   · obtain ⟨a₀, ha₀⟩ := hex
     rw [Finset.sum_eq_single a₀]
     · rcases ha₀ with rfl | rfl
-      · simp [(freeGroup_of_ne_inv_of a₀ a₀).symm]
       · simp [freeGroup_of_ne_inv_of a₀ a₀]
+      · simp [(freeGroup_of_ne_inv_of a₀ a₀).symm]
     · intro b _ hb
       rcases ha₀ with rfl | rfl
-      · simp [show FreeGroup.of b ≠ FreeGroup.of a₀ from fun h ↦ hb (FreeGroup.of_injective h),
-          show (FreeGroup.of b)⁻¹ ≠ FreeGroup.of a₀ from fun h ↦ freeGroup_of_ne_inv_of a₀ b h.symm]
-      · simp [freeGroup_of_ne_inv_of b a₀, show (FreeGroup.of b)⁻¹ ≠ (FreeGroup.of a₀)⁻¹ from
-          fun h ↦ hb (FreeGroup.of_injective (inv_inj.mp h))]
+      · simp [show FreeGroup.of a₀ ≠ FreeGroup.of b from fun h ↦ hb (FreeGroup.of_injective h).symm,
+          freeGroup_of_ne_inv_of a₀ b]
+      · simp [(freeGroup_of_ne_inv_of b a₀).symm,
+          show (FreeGroup.of a₀)⁻¹ ≠ (FreeGroup.of b)⁻¹ from
+            fun h ↦ hb (FreeGroup.of_injective (inv_inj.mp h)).symm]
     · intro ha₀_mem; exact False.elim (ha₀_mem (Finset.mem_univ a₀))
   · push Not at hex
-    rw [Finset.sum_eq_zero fun a _ ↦ by simp [(hex a).1.symm, (hex a).2.symm], mul_zero]
+    rw [Finset.sum_eq_zero fun a _ ↦ by simp [(hex a).1, (hex a).2], mul_zero]
 
 /-- Support of `MonoidAlgebra.uniformFreeWalk` equals $\{a, a^{-1} \mid a \in \alpha\}$. -/
 @[grind =]

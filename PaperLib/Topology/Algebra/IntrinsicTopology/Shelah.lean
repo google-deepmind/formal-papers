@@ -39,6 +39,11 @@ Mathematics*, Main Theorem and Lemma 5.11) as the canonical megatheorem
   admits a non-identity common non-root.
 * `Group.exists_shelahGroup_aleph_one`: `@[megatheorem_corollary]` extracting the pure
   group-theoretic existence of a `10120`-Shelah group of cardinality `ℵ₁`.
+
+## References
+
+* S. Bardyla, L. Elliott, J. D. Mitchell, Y. Péresse, *A note on intrinsic topologies of
+  groups*, arXiv:2506.11500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +180,7 @@ theorem not_isShelahGroup_multiplicative_int (n : ℕ) :
     · have hinj : Function.Injective (fun k : ℤ =>
           (⟨Multiplicative.ofAdd (2 * k), ⟨k, by simp⟩⟩ : (E : Set (Multiplicative ℤ)))) := by
         intro a b hab
-        have hval := congrArg (fun z => Multiplicative.toAdd z.1) hab
+        have hval := congrArg (fun z => Multiplicative.toAdd z.val) hab
         simp only [toAdd_ofAdd] at hval
         omega
       have hle : #ℤ ≤ #(E : Set (Multiplicative ℤ)) := Cardinal.mk_le_of_injective hinj
@@ -283,16 +288,16 @@ theorem not_forall_groupPolynomial_nonroot_of_finite
   let S : Finset G := Finset.univ.erase 1
   let e : Fin S.card ≃ S := S.equivFin.symm
   let ps : Fin S.card → GroupPolynomial G :=
-    fun i => GroupPolynomial.mulRight (GroupPolynomial.id G) (e i).1⁻¹
+    fun i => GroupPolynomial.mulRight (GroupPolynomial.id G) (e i).val⁻¹
   have h1 : ∀ i : Fin S.card, (ps i).eval 1 ≠ 1 := by
     intro i heq
     simp only [ps, GroupPolynomial.eval_mulRight, GroupPolynomial.eval_id, one_mul,
       inv_eq_one] at heq
-    exact (Finset.mem_erase.mp (e i).2).1 heq
+    exact (Finset.mem_erase.mp (e i).property).1 heq
   obtain ⟨x, hx1, hxall⟩ := h S.card ps h1
   have hxS : x ∈ S := Finset.mem_erase.mpr ⟨hx1, Finset.mem_univ x⟩
   let i : Fin S.card := S.equivFin ⟨x, hxS⟩
-  have hei : (e i).1 = x := congrArg Subtype.val (S.equivFin.symm_apply_apply ⟨x, hxS⟩)
+  have hei : (e i).val = x := congrArg Subtype.val (S.equivFin.symm_apply_apply ⟨x, hxS⟩)
   exact hxall i (by simp [ps, hei])
 
 private def maxNatAbs : ∀ {n : ℕ}, (Fin n → Multiplicative ℤ) → ℕ

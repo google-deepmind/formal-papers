@@ -47,6 +47,12 @@ inner-dual maximal tensor cone (block-positive operators / entanglement witnesse
 - `QuantumInformation.hermUnitaryConj`, `QuantumInformation.kroneckerUnitary`,
   `QuantumInformation.hermUnitaryConj_kronecker_mem_sepProperCone`,
   `QuantumInformation.hermUnitaryConj_kronecker_mem_maxSepProperCone`.
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,7 +403,7 @@ def sepProperCone (m n : Type*) [Fintype m] [Fintype n] :
   add_mem' hX hY := (sepConvexCone m n).add_mem hX hY
   zero_mem' := zero_mem_sepConvexCone m n
   smul_mem' c {X} hX := by
-    rcases c.2.eq_or_lt with hc | hc
+    rcases c.val_nonneg.eq_or_lt with hc | hc
     · change (c : ℝ) • X ∈ sepConvexCone m n
       rw [← hc, zero_smul]
       exact zero_mem_sepConvexCone m n
@@ -632,7 +638,7 @@ theorem hermUnitaryConj_mem_hermPsdCone {m : Type*} [Fintype m] [DecidableEq m]
 def kroneckerUnitary {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     (U : Matrix.unitaryGroup m ℂ) (V : Matrix.unitaryGroup n ℂ) :
     Matrix.unitaryGroup (m × n) ℂ :=
-  ⟨(U : Matrix m m ℂ) ⊗ₖ (V : Matrix n n ℂ), Matrix.kronecker_mem_unitary U.2 V.2⟩
+  ⟨(U : Matrix m m ℂ) ⊗ₖ (V : Matrix n n ℂ), Matrix.kronecker_mem_unitary U.property V.property⟩
 
 /-- Underlying matrix of `QuantumInformation.kroneckerUnitary U V`. -/
 @[simp]

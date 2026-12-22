@@ -724,7 +724,7 @@ theorem exists_leftInverse_smulLeftCLM_coord {d : ℕ} (j : Fin d) :
         rw [ContinuousLinearMap.fderiv]; simp
       have hderiv : ∂_{EuclideanSpace.single j (1 : ℝ)} ψ x = φ x := by
         have h0 := congrArg (fun f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ) ↦ f x)
-          (SchwartzMap.lineDerivOp_smulLeftCLM hxj φ (EuclideanSpace.single j (1 : ℝ)))
+          (SchwartzMap.lineDerivOp_smulLeftCLM φ hxj (EuclideanSpace.single j (1 : ℝ)))
         rw [hxjd] at h0
         simpa [SchwartzMap.smulLeftCLM_apply_apply hxj,
           SchwartzMap.smulLeftCLM_apply_apply (Function.HasTemperateGrowth.const (1 : ℂ)),
@@ -901,7 +901,7 @@ theorem coordPartialDerivCLM_delta_zero_ne_zero :
   have hderiv : ∂_{EuclideanSpace.single (0 : Fin 1) (1 : ℝ)} (SchwartzMap.smulLeftCLM ℂ x0 g) 0 =
       1 := by
     have he := congrArg (fun ψ : 𝓢(EuclideanSpace ℝ (Fin 1), ℂ) ↦ ψ 0)
-      (SchwartzMap.lineDerivOp_smulLeftCLM hx0 g (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)))
+      (SchwartzMap.lineDerivOp_smulLeftCLM g hx0 (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)))
     rw [hx0d] at he
     simpa [SchwartzMap.smulLeftCLM_apply_apply hx0,
       SchwartzMap.smulLeftCLM_apply_apply (Function.HasTemperateGrowth.const (1 : ℂ)),

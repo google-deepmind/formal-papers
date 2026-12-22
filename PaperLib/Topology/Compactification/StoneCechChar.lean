@@ -520,20 +520,21 @@ variable {X : Type u} [TopologicalSpace X]
 $Y \subseteq X$ into the closure of its Stone--Čech image. -/
 noncomputable def stoneCechSubspaceInclusion (Y : Set X) (y : Y) :
     closure (stoneCechUnit '' Y) :=
-  ⟨stoneCechUnit y.1, subset_closure ⟨y.1, y.2, rfl⟩⟩
+  ⟨stoneCechUnit y.val, subset_closure ⟨y.val, y.property, rfl⟩⟩
 
 theorem stoneCechSubspaceInclusion_def (Y : Set X) (y : Y) :
-    stoneCechSubspaceInclusion Y y = ⟨stoneCechUnit y.1, subset_closure ⟨y.1, y.2, rfl⟩⟩ := rfl
+    stoneCechSubspaceInclusion Y y =
+        ⟨stoneCechUnit y.val, subset_closure ⟨y.val, y.property, rfl⟩⟩ := rfl
 
 @[simp, grind =]
 theorem coe_stoneCechSubspaceInclusion (Y : Set X) (y : Y) :
-    (stoneCechSubspaceInclusion Y y : StoneCech X) = stoneCechUnit y.1 := rfl
+    (stoneCechSubspaceInclusion Y y : StoneCech X) = stoneCechUnit y.val := rfl
 
 /-- The inclusion `stoneCechSubspaceInclusion Y` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_stoneCechSubspaceInclusion (Y : Set X) :
     Continuous (stoneCechSubspaceInclusion Y) :=
-  (continuous_stoneCechUnit.comp continuous_subtype_val).subtype_mk _
+  (continuous_stoneCechUnit.comp continuous_subtypeVal).subtype_mk _
 
 /-- For any Tychonoff space $X$ and any subset $Y \subseteq X$, `stoneCechSubspaceInclusion Y`
 is a Hausdorff compactification of $Y$. -/
@@ -541,7 +542,7 @@ theorem isHausdorffCompactification_stoneCechSubspaceInclusion [T35Space X] (Y :
     IsHausdorffCompactification (stoneCechSubspaceInclusion Y) := by
   refine ⟨isCompact_iff_compactSpace.mp isClosed_closure.isCompact, inferInstance, ?_⟩
   have hemb : IsEmbedding (stoneCechSubspaceInclusion Y) :=
-    IsEmbedding.of_comp (continuous_stoneCechSubspaceInclusion Y) continuous_subtype_val
+    IsEmbedding.of_comp (continuous_stoneCechSubspaceInclusion Y) continuous_subtypeVal
       (isEmbedding_stoneCechUnit.comp IsEmbedding.subtypeVal)
   refine { hemb with dense := fun ⟨z, hz⟩ ↦ ?_ }
   rw [closure_subtype]
@@ -549,7 +550,7 @@ theorem isHausdorffCompactification_stoneCechSubspaceInclusion [T35Space X] (Y :
     ext w
     constructor
     · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
-      exact ⟨y.1, y.2, rfl⟩
+      exact ⟨y.val, y.property, rfl⟩
     · rintro ⟨x, hxY, rfl⟩
       exact ⟨stoneCechSubspaceInclusion Y ⟨x, hxY⟩, ⟨⟨x, hxY⟩, rfl⟩, rfl⟩
   rwa [himg]
@@ -576,17 +577,17 @@ noncomputable def stoneCechClosedSubspaceHomeomorph [T4Space X] {Y : Set X} (hY 
       ext w
       constructor
       · rintro ⟨_, ⟨y, hyZ, rfl⟩, rfl⟩
-        exact ⟨y.1, ⟨y, hyZ, rfl⟩, rfl⟩
+        exact ⟨y.val, ⟨y, hyZ, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨y, hyZ, rfl⟩, rfl⟩
         exact ⟨stoneCechSubspaceInclusion Y y, ⟨y, hyZ, rfl⟩, rfl⟩
     rw [Set.disjoint_iff]
     intro p ⟨hp₁, hp₂⟩
-    have hval₁ : p.1 ∈ closure (stoneCechUnit '' ((Subtype.val : Y → X) '' Z₁)) := by
+    have hval₁ : p.val ∈ closure (stoneCechUnit '' ((Subtype.val : Y → X) '' Z₁)) := by
       rw [← himg Z₁]
-      exact image_closure_subset_closure_image continuous_subtype_val ⟨p, hp₁, rfl⟩
-    have hval₂ : p.1 ∈ closure (stoneCechUnit '' ((Subtype.val : Y → X) '' Z₂)) := by
+      exact image_closure_subset_closure_image continuous_subtypeVal ⟨p, hp₁, rfl⟩
+    have hval₂ : p.val ∈ closure (stoneCechUnit '' ((Subtype.val : Y → X) '' Z₂)) := by
       rw [← himg Z₂]
-      exact image_closure_subset_closure_image continuous_subtype_val ⟨p, hp₂, rfl⟩
+      exact image_closure_subset_closure_image continuous_subtypeVal ⟨p, hp₂, rfl⟩
     exact Set.disjoint_left.mp hdisjβ hval₁ hval₂
   have hbij : Function.Bijective hι.stoneCechExtensionMap :=
     ⟨injective_stoneCechExtensionMap_of_disjoint_closure hι hdisj,
@@ -605,7 +606,8 @@ theorem stoneCechClosedSubspaceHomeomorph_stoneCechUnit [T4Space X] {Y : Set X} 
 @[grind =]
 theorem stoneCechClosedSubspaceHomeomorph_stoneCechUnit_coe [T4Space X] {Y : Set X}
     (hY : IsClosed Y) (y : Y) :
-    (stoneCechClosedSubspaceHomeomorph hY (stoneCechUnit y) : StoneCech X) = stoneCechUnit y.1 := by
+    (stoneCechClosedSubspaceHomeomorph hY (stoneCechUnit y) : StoneCech X) =
+        stoneCechUnit y.val := by
   simp
 
 @[simp]
@@ -626,7 +628,7 @@ section WeaklyLocallyCompactSubspaces
 $s$ of a Hausdorff space $Y$ is locally closed in $Y$. -/
 theorem isLocallyClosed_of_weaklyLocallyCompactSpace {Y : Type u} [TopologicalSpace Y] [T2Space Y]
     {s : Set Y} [WeaklyLocallyCompactSpace s] : IsLocallyClosed s := by
-  have hex : ∀ x : s, ∃ V : Set Y, IsOpen V ∧ x.1 ∈ V ∧ V ∩ closure s ⊆ s := by
+  have hex : ∀ x : s, ∃ V : Set Y, IsOpen V ∧ x.val ∈ V ∧ V ∩ closure s ⊆ s := by
     intro x
     obtain ⟨K, hK_compact, hK_nhds⟩ := exists_compact_mem_nhds x
     rw [nhds_induced, mem_comap] at hK_nhds
@@ -636,7 +638,7 @@ theorem isLocallyClosed_of_weaklyLocallyCompactSpace {Y : Type u} [TopologicalSp
       rintro y ⟨hyV, hys⟩
       exact ⟨⟨y, hys⟩, hW_sub (hVW hyV), rfl⟩
     have hK_closed : IsClosed (Subtype.val '' K) :=
-      (hK_compact.image continuous_subtype_val).isClosed
+      (hK_compact.image continuous_subtypeVal).isClosed
     refine ⟨V, hV_open, hxV, ?_⟩
     calc
       V ∩ closure s ⊆ closure (V ∩ s) := hV_open.inter_closure

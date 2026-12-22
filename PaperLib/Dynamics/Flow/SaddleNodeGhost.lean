@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Dynamics.Flow.HyperbolicSpectrum
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -606,15 +607,15 @@ private lemma iteratedFDeriv_two_planarFoldGhostField
 
 private noncomputable def kerPlanarFoldZeroEquiv (μ : EuclideanSpace ℝ (Fin 1)) :
     LinearMap.ker (fderiv ℝ (fun x ↦ planarFoldGhostField x μ) 0).toLinearMap ≃ₗ[ℝ] ℝ where
-  toFun u := u.1 0
+  toFun u := u.val 0
   invFun c := ⟨WithLp.toLp 2 ![c, 0], by
     change (fderiv ℝ (fun x ↦ planarFoldGhostField x μ) 0) _ = 0
     rw [(hasFDerivAt_planarFoldGhostField 0 μ).fderiv]
     ext i; fin_cases i <;> simp [diagTwoCLM_apply]⟩
   left_inv u := by
-    let v : EuclideanSpace ℝ (Fin 2) := u.1
+    let v : EuclideanSpace ℝ (Fin 2) := u.val
     have hu : diagTwoCLM 0 (-1) v = 0 := by
-      have h : (fderiv ℝ (fun x ↦ planarFoldGhostField x μ) 0) v = 0 := u.2
+      have h : (fderiv ℝ (fun x ↦ planarFoldGhostField x μ) 0) v = 0 := u.property
       rwa [(hasFDerivAt_planarFoldGhostField 0 μ).fderiv, PiLp.zero_apply, mul_zero] at h
     have hu1 : v 1 = 0 := by
       simpa [diagTwoCLM_apply] using congr_arg (fun w : EuclideanSpace ℝ (Fin 2) ↦ w 1) hu

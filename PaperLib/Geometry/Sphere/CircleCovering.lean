@@ -66,6 +66,8 @@ alongside an explicit non-equally-spaced three-point configuration with covering
   Elsevier, 2001, doi:10.1016/s0924-6509(01)x8044-6, Ch. 1–2.
 * K. Böröczky, Jr., *Finite Packing and Covering*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511546587, Ch. 6.
+* Bardia Zadeh, George A. Constantinides, *Direction-Preserving Number Representations*,
+  arXiv:2605.07662 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

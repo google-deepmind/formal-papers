@@ -1,24 +1,24 @@
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Incompressible Fluid Equations, Leray–Helmholtz Orthogonality, and Weak–Strong Stability
 
-This module develops coordinate-free differential operators, classical and distributional
-incompressibility predicates, convective trilinear skew-symmetry, Leray–Helmholtz $L^2$
-orthogonality, Serrin–Leray relative-energy Grönwall stability, and stationary planar shear-flow
-solutions and non-solenoidal witnesses for the incompressible Euler and Navier–Stokes equations on
-real inner product spaces.
+This module develops coordinate-free differential operators, classical incompressibility predicates,
+convective trilinear skew-symmetry, Leray–Helmholtz $L^2$ orthogonality, Serrin–Leray
+relative-energy Grönwall stability, and stationary planar shear-flow solutions and non-solenoidal
+witnesses for the incompressible Euler and Navier–Stokes equations on real inner product spaces,
+building on `TauCeti.IsSolenoidalOn`.
 
 ## Main declarations
 
@@ -28,21 +28,19 @@ real inner product spaces.
   of a vector field $v$ along $u$.
 * `TauCeti.PDE.IsClassicalDivergenceFreeOn`: differentiability and vanishing pointwise divergence on
   a subset $\Omega \subseteq E$.
-* `TauCeti.PDE.IsWeakDivergenceFreeOn`: local integrability and distributional orthogonality against
-  test gradients $\nabla \varphi$ ($\varphi \in \mathcal{D}(\Omega, \mathbb{R})$).
 * `TauCeti.PDE.convectiveTrilinear`: the convective trilinear form
   $b_\Omega(u, v, w) = \int_\Omega \langle (u \cdot \nabla) v(x), w(x) \rangle \, d\mu(x)$.
 * `TauCeti.PDE.IsClassicalNavierStokesOn`: classical solutions $(u, p)$ of the incompressible
   Navier–Stokes (or Euler when $\nu = 0$) equations on $I \times \Omega$.
-* `TauCeti.PDE.IsClassicalDivergenceFreeOn.isWeakDivergenceFreeOn`: classical–weak solenoidal
+* `TauCeti.PDE.IsClassicalDivergenceFreeOn.isSolenoidalOn`: classical–weak solenoidal
   compatibility for $C^1$ vector fields against additive Haar measures.
-* `TauCeti.PDE.IsWeakDivergenceFreeOn.setIntegral_inner_gradient_eq_zero`,
-  `TauCeti.PDE.IsWeakDivergenceFreeOn.setIntegral_norm_add_gradient_sq`: Leray–Helmholtz $L^2$
+* `TauCeti.IsSolenoidalOn.setIntegral_inner_gradient_eq_zero`,
+  `TauCeti.IsSolenoidalOn.setIntegral_norm_add_gradient_sq`: Leray–Helmholtz $L^2$
   orthogonality and Pythagorean norm-square decomposition on $\Omega$.
-* `TauCeti.PDE.IsWeakDivergenceFreeOn.convectiveTrilinear_add_swap_eq_zero`,
-  `TauCeti.PDE.IsWeakDivergenceFreeOn.convectiveTrilinear_self_eq_zero`: skew-symmetry and
+* `TauCeti.IsSolenoidalOn.convectiveTrilinear_add_swap_eq_zero`,
+  `TauCeti.IsSolenoidalOn.convectiveTrilinear_self_eq_zero`: skew-symmetry and
   alternating vanishing of the convective trilinear form on smooth compactly supported fields.
-* `TauCeti.PDE.IsWeakDivergenceFreeOn.convectiveTrilinear_add_right_self`,
+* `TauCeti.IsSolenoidalOn.convectiveTrilinear_add_right_self`,
   `TauCeti.PDE.abs_convectiveTrilinear_self_le_of_isOpen`: convective difference cancellation and
   operator-norm strain bound for weak–strong energy estimates.
 * `TauCeti.PDE.relative_energy_le_mul_exp_of_gronwall`,
@@ -154,50 +152,6 @@ theorem isClassicalDivergenceFreeOn_const (Ω : Set E) (c : E) :
     IsClassicalDivergenceFreeOn Ω (fun _ : E ↦ c) :=
   ⟨differentiableOn_const c, fun x _ ↦ pointwiseDiv_const c x⟩
 
-/-- A vector field $u : E \to E$ is weakly divergence-free on an open set $\Omega \subseteq E$ with
-respect to a measure $\mu$ if $u$ is locally $\mu$-integrable on $\Omega$ and pairs to zero against
-the gradient $\nabla \varphi$ of every scalar test function $\varphi \in \mathcal{D}(\Omega,
-\mathbb{R})$. -/
-def IsWeakDivergenceFreeOn [CompleteSpace E] [MeasurableSpace E]
-    (μ : Measure E) (Ω : Opens E) (u : E → E) : Prop :=
-  LocallyIntegrableOn u Ω μ ∧ ∀ φ : 𝓓(Ω, ℝ), ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = 0
-
-/-- Characterization of weak divergence-freeness on an open set $\Omega \subseteq E$ as local
-$\mu$-integrability together with orthogonality to $\nabla \varphi$ for all
-$\varphi \in \mathcal{D}(\Omega, \mathbb{R})$. -/
-@[grind =]
-theorem isWeakDivergenceFreeOn_iff [CompleteSpace E] [MeasurableSpace E]
-    {μ : Measure E} {Ω : Opens E} {u : E → E} :
-    IsWeakDivergenceFreeOn μ Ω u ↔
-      LocallyIntegrableOn u Ω μ ∧ ∀ φ : 𝓓(Ω, ℝ), ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = 0 := Iff.rfl
-
-/-- A weakly divergence-free vector field on $\Omega$ is locally $\mu$-integrable on
-$\Omega$. -/
-theorem IsWeakDivergenceFreeOn.locallyIntegrableOn [CompleteSpace E] [MeasurableSpace E]
-    {μ : Measure E} {Ω : Opens E} {u : E → E} (hu : IsWeakDivergenceFreeOn μ Ω u) :
-    LocallyIntegrableOn u Ω μ := hu.1
-
-/-- A weakly divergence-free vector field on $\Omega$ integrates to zero against the gradient
-$\nabla \varphi$ of every scalar test function $\varphi \in \mathcal{D}(\Omega, \mathbb{R})$. -/
-theorem IsWeakDivergenceFreeOn.integral_gradient_inner_eq_zero [CompleteSpace E]
-    [MeasurableSpace E] {μ : Measure E} {Ω : Opens E} {u : E → E}
-    (hu : IsWeakDivergenceFreeOn μ Ω u) (φ : 𝓓(Ω, ℝ)) :
-    ∫ x, ⟪∇ (φ : E → ℝ) x, u x⟫_ℝ ∂μ = 0 := hu.2 φ
-
-/-- Domain monotonicity for weakly divergence-free vector fields. -/
-theorem IsWeakDivergenceFreeOn.mono [CompleteSpace E] [MeasurableSpace E]
-    {μ : Measure E} {Ω₁ Ω₂ : Opens E} {u : E → E}
-    (hu : IsWeakDivergenceFreeOn μ Ω₂ u) (hsub : Ω₁ ≤ Ω₂) :
-    IsWeakDivergenceFreeOn μ Ω₁ u :=
-  ⟨hu.1.mono_set hsub, fun φ ↦
-    hu.2 ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hsub⟩⟩
-
-/-- The zero vector field is weakly divergence-free on any open set $\Omega \subseteq E$. -/
-theorem isWeakDivergenceFreeOn_zero [CompleteSpace E] [MeasurableSpace E]
-    (μ : Measure E) (Ω : Opens E) :
-    IsWeakDivergenceFreeOn μ Ω (0 : E → E) :=
-  ⟨locallyIntegrableOn_zero, fun _ ↦ by simp⟩
-
 /-- The convective trilinear form
 $b_\Omega(u, v, w) = \int_\Omega \langle (u \cdot \nabla) v(x), w(x) \rangle \, d\mu(x)$ on a set
 $\Omega \subseteq E$. -/
@@ -272,43 +226,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E]
 
 /-- Every vector field of class $C^1$ on an open set $\Omega$ that is classically divergence-free
-on $\Omega$ is weakly divergence-free on $\Omega$ with respect to any additive Haar measure. -/
-theorem IsClassicalDivergenceFreeOn.isWeakDivergenceFreeOn [BorelSpace E]
+on $\Omega$ is weakly solenoidal on $\Omega$ with respect to any additive Haar measure. -/
+theorem IsClassicalDivergenceFreeOn.isSolenoidalOn [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {u : E → E}
     (hu : ContDiffOn ℝ 1 u Ω) (hdiv : IsClassicalDivergenceFreeOn Ω u) :
-    IsWeakDivergenceFreeOn μ Ω u := by
-  have hweak : TauCeti.HasWeakFDerivOn μ Ω u (fderiv ℝ u) :=
-    TauCeti.hasWeakFDerivOn_of_differentiableOn
-      ((hu.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).locallyIntegrableOn
-        Ω.isOpen.measurableSet)
-      fun x hx ↦ hdiv.differentiableOn.differentiableAt (Ω.isOpen.mem_nhds hx)
-  refine ⟨hweak.locallyIntegrableOn, fun φ ↦ ?_⟩
-  rw [hweak.integral_inner_gradient_eq_neg_integral_smul_trace φ, ← integral_neg]
-  refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ (Ω : Set E)
-  · have htr : LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) = 0 := hdiv.pointwiseDiv_eq_zero hx
-    simp [htr]
-  · simp [φ.zero_on_compl hx]
+    TauCeti.IsSolenoidalOn μ Ω u :=
+  hu.isSolenoidalOn_iff.mpr fun _ hx ↦ hdiv.pointwiseDiv_eq_zero hx
 
-/-- **Leray–Helmholtz orthogonality on $\Omega$.** A weakly divergence-free vector field on $\Omega$
+/-- **Leray–Helmholtz orthogonality on $\Omega$.** A weakly solenoidal vector field on $\Omega$
 is $L^2(\Omega, \mu)$-orthogonal to the gradient of every scalar test function
 $\varphi \in \mathcal{D}(\Omega, \mathbb{R})$. -/
-theorem IsWeakDivergenceFreeOn.setIntegral_inner_gradient_eq_zero
+theorem _root_.TauCeti.IsSolenoidalOn.setIntegral_inner_gradient_eq_zero
     {μ : Measure E} {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (φ : 𝓓(Ω, ℝ)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (φ : 𝓓(Ω, ℝ)) :
     ∫ x in (Ω : Set E), ⟪u x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = 0 := by
   rw [φ.setIntegral_inner_gradient_eq_integral_inner_gradient u φ.tsupport_subset]
-  simpa [real_inner_comm] using hdiv.integral_gradient_inner_eq_zero φ
+  exact (TauCeti.isSolenoidalOn_iff.mp hdiv).2 φ
 
-/-- **Leray–Helmholtz Pythagorean identity on $\Omega$.** If $u$ is weakly divergence-free and
+/-- **Leray–Helmholtz Pythagorean identity on $\Omega$.** If $u$ is weakly solenoidal and
 square-integrable on $\Omega$ against a measure $\mu$ finite on compacts, then for every scalar test
 function $\varphi \in \mathcal{D}(\Omega, \mathbb{R})$ the squared norms $\|u\|^2$,
 $\|\nabla \varphi\|^2$, and $\|u + \nabla \varphi\|^2$ are integrable on $\Omega$ and
 $\int_\Omega \|u + \nabla \varphi\|^2 \, d\mu = \int_\Omega \|u\|^2 \, d\mu +
 \int_\Omega \|\nabla \varphi\|^2 \, d\mu$. -/
-theorem IsWeakDivergenceFreeOn.integrableOn_norm_sq_and_pythagorean [OpensMeasurableSpace E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (hu : MemLp u 2 (μ.restrict Ω)) (φ : 𝓓(Ω, ℝ)) :
+theorem _root_.TauCeti.IsSolenoidalOn.integrableOn_norm_sq_and_pythagorean
+    [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E}
+    {u : E → E} (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (hu : MemLp u 2 (μ.restrict Ω))
+    (φ : 𝓓(Ω, ℝ)) :
     IntegrableOn (fun x ↦ ‖u x‖ ^ 2) Ω μ ∧
     IntegrableOn (fun x ↦ ‖∇ (φ : E → ℝ) x‖ ^ 2) Ω μ ∧
     IntegrableOn (fun x ↦ ‖u x + ∇ (φ : E → ℝ) x‖ ^ 2) Ω μ ∧
@@ -344,9 +288,9 @@ theorem IsWeakDivergenceFreeOn.integrableOn_norm_sq_and_pythagorean [OpensMeasur
         rw [horth, mul_zero, add_zero]
 
 /-- **Leray–Helmholtz Pythagorean identity** (direct equation form). -/
-theorem IsWeakDivergenceFreeOn.setIntegral_norm_add_gradient_sq [OpensMeasurableSpace E]
+theorem _root_.TauCeti.IsSolenoidalOn.setIntegral_norm_add_gradient_sq [OpensMeasurableSpace E]
     {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (hu : MemLp u 2 (μ.restrict Ω)) (φ : 𝓓(Ω, ℝ)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (hu : MemLp u 2 (μ.restrict Ω)) (φ : 𝓓(Ω, ℝ)) :
     ∫ x in (Ω : Set E), ‖u x + ∇ (φ : E → ℝ) x‖ ^ 2 ∂μ =
       (∫ x in (Ω : Set E), ‖u x‖ ^ 2 ∂μ) + ∫ x in (Ω : Set E), ‖∇ (φ : E → ℝ) x‖ ^ 2 ∂μ :=
   (hdiv.integrableOn_norm_sq_and_pythagorean hu φ).2.2.2.2
@@ -389,28 +333,29 @@ theorem integrableOn_inner_directionalConvection_of_locallyIntegrableOn [OpensMe
   exact ((integrableOn_iff_integrable_of_support_subset hsupp).mp honK).integrableOn
 
 /-- Integrability of the convective integrand $\langle (u \cdot \nabla) v, w \rangle$ for a weakly
-divergence-free field $u$, a $C^1$ vector field $v$ on $\Omega$, and a test vector field
+solenoidal field $u$, a $C^1$ vector field $v$ on $\Omega$, and a test vector field
 $w \in \mathcal{D}(\Omega, E)$. -/
-theorem IsWeakDivergenceFreeOn.integrableOn_inner_directionalConvection [OpensMeasurableSpace E]
-    {μ : Measure E} {Ω : Opens E} {u v : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (hv : ContDiffOn ℝ 1 v Ω) (w : 𝓓(Ω, E)) :
+theorem _root_.TauCeti.IsSolenoidalOn.integrableOn_inner_directionalConvection
+    [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E} {u v : E → E}
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (hv : ContDiffOn ℝ 1 v Ω) (w : 𝓓(Ω, E)) :
     IntegrableOn (fun x ↦ ⟪directionalConvection u v x, w x⟫_ℝ) Ω μ :=
-  integrableOn_inner_directionalConvection_of_locallyIntegrableOn hdiv.locallyIntegrableOn hv w
+  integrableOn_inner_directionalConvection_of_locallyIntegrableOn
+    (TauCeti.isSolenoidalOn_iff.mp hdiv).1 hv w
 
 /-- Integrability of the convective integrand $\langle (u \cdot \nabla) v, w \rangle$ for a weakly
-divergence-free field $u$ and test vector fields $v, w \in \mathcal{D}(\Omega, E)$. -/
-theorem IsWeakDivergenceFreeOn.integrableOn_inner_directionalConvection_testFunction
+solenoidal field $u$ and test vector fields $v, w \in \mathcal{D}(\Omega, E)$. -/
+theorem _root_.TauCeti.IsSolenoidalOn.integrableOn_inner_directionalConvection_testFunction
     [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (v w : 𝓓(Ω, E)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (v w : 𝓓(Ω, E)) :
     IntegrableOn (fun x ↦ ⟪directionalConvection u v x, w x⟫_ℝ) Ω μ :=
   hdiv.integrableOn_inner_directionalConvection ((v.contDiff.of_le (by simp)).contDiffOn) w
 
-/-- **Convective trilinear skew-symmetry.** If $u$ is weakly divergence-free on $\Omega$, then
+/-- **Convective trilinear skew-symmetry.** If $u$ is weakly solenoidal on $\Omega$, then
 $b_\Omega(u, v, w) + b_\Omega(u, w, v) = 0$ for all smooth compactly supported vector fields
 $v, w \in \mathcal{D}(\Omega, E)$. -/
-theorem IsWeakDivergenceFreeOn.convectiveTrilinear_add_swap_eq_zero [OpensMeasurableSpace E]
+theorem _root_.TauCeti.IsSolenoidalOn.convectiveTrilinear_add_swap_eq_zero [OpensMeasurableSpace E]
     {μ : Measure E} {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (v w : 𝓓(Ω, E)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (v w : 𝓓(Ω, E)) :
     convectiveTrilinear μ Ω u v w + convectiveTrilinear μ Ω u w v = 0 := by
   have hint1 := hdiv.integrableOn_inner_directionalConvection_testFunction v w
   have hint2 := hdiv.integrableOn_inner_directionalConvection_testFunction w v
@@ -426,31 +371,31 @@ theorem IsWeakDivergenceFreeOn.convectiveTrilinear_add_swap_eq_zero [OpensMeasur
   have hψ_tsupp : tsupport (fun x ↦ ⟪(v : E → E) x, (w : E → E) x⟫_ℝ) ⊆ Ω :=
     (closure_minimal hψ_supp (isClosed_tsupport _)).trans v.tsupport_subset
   let ψ : 𝓓(Ω, ℝ) := ⟨fun x ↦ ⟪(v : E → E) x, (w : E → E) x⟫_ℝ, hψ_cd, hψ_cs, hψ_tsupp⟩
-  have hgrad_eq : ∀ x, ⟪∇ (ψ : E → ℝ) x, u x⟫_ℝ =
+  have hgrad_eq : ∀ x, ⟪u x, ∇ (ψ : E → ℝ) x⟫_ℝ =
       ⟪directionalConvection u v x, w x⟫_ℝ + ⟪directionalConvection u w x, v x⟫_ℝ := by
     intro x
     have hvx : DifferentiableAt ℝ (v : E → E) x := v.contDiff.differentiable (by simp) x
     have hwx : DifferentiableAt ℝ (w : E → E) x := w.contDiff.differentiable (by simp) x
-    rw [inner_gradient_left]
+    rw [real_inner_comm, inner_gradient_left]
     change fderiv ℝ (fun y ↦ ⟪(v : E → E) y, (w : E → E) y⟫_ℝ) x (u x) = _
     rw [fderiv_inner_apply ℝ hvx hwx, real_inner_comm (v x), add_comm, directionalConvection_apply,
       directionalConvection_apply]
   rw [convectiveTrilinear_apply, convectiveTrilinear_apply, ← integral_add hint1 hint2]
   have hset_sum : ∫ x in (Ω : Set E),
       (⟪directionalConvection u v x, w x⟫_ℝ + ⟪directionalConvection u w x, v x⟫_ℝ) ∂μ =
-      ∫ x, ⟪∇ (ψ : E → ℝ) x, u x⟫_ℝ ∂μ := by
+      ∫ x, ⟪u x, ∇ (ψ : E → ℝ) x⟫_ℝ ∂μ := by
     simp_rw [← hgrad_eq]
     refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_
     rw [hgrad_eq, w.zero_on_compl hx, v.zero_on_compl hx]
     simp
   rw [hset_sum]
-  exact hdiv.integral_gradient_inner_eq_zero ψ
+  exact (TauCeti.isSolenoidalOn_iff.mp hdiv).2 ψ
 
-/-- **Self-advection vanishing.** If $u$ is weakly divergence-free on $\Omega$, then
+/-- **Self-advection vanishing.** If $u$ is weakly solenoidal on $\Omega$, then
 $b_\Omega(u, v, v) = 0$ for every test vector field $v \in \mathcal{D}(\Omega, E)$. -/
-theorem IsWeakDivergenceFreeOn.convectiveTrilinear_self_eq_zero [OpensMeasurableSpace E]
+theorem _root_.TauCeti.IsSolenoidalOn.convectiveTrilinear_self_eq_zero [OpensMeasurableSpace E]
     {μ : Measure E} {Ω : Opens E} {u : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (v : 𝓓(Ω, E)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (v : 𝓓(Ω, E)) :
     convectiveTrilinear μ Ω u v v = 0 := by
   have h := hdiv.convectiveTrilinear_add_swap_eq_zero v v
   linarith
@@ -461,14 +406,14 @@ end HelmholtzAndConvection
 
 section StabilityAndWitnesses
 
-/-- **Convective difference cancellation.** If $u$ is weakly divergence-free on $\Omega$, $v$ is of
+/-- **Convective difference cancellation.** If $u$ is weakly solenoidal on $\Omega$, $v$ is of
 class $C^1$ on $\Omega$, and $w \in \mathcal{D}(\Omega, E)$, then
 $b_\Omega(u, v + w, w) = b_\Omega(u, v, w)$. -/
-theorem IsWeakDivergenceFreeOn.convectiveTrilinear_add_right_self
+theorem _root_.TauCeti.IsSolenoidalOn.convectiveTrilinear_add_right_self
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {Ω : Opens E} {u v : E → E}
-    (hdiv : IsWeakDivergenceFreeOn μ Ω u) (hv : ContDiffOn ℝ 1 v Ω) (w : 𝓓(Ω, E)) :
+    (hdiv : TauCeti.IsSolenoidalOn μ Ω u) (hv : ContDiffOn ℝ 1 v Ω) (w : 𝓓(Ω, E)) :
     convectiveTrilinear μ Ω u (fun x ↦ v x + w x) w = convectiveTrilinear μ Ω u v w := by
   have hint_v := hdiv.integrableOn_inner_directionalConvection hv w
   have hint_w := hdiv.integrableOn_inner_directionalConvection_testFunction w w
@@ -666,14 +611,14 @@ theorem isClassicalDivergenceFreeOn_planarShearVelocity {ψ : ℝ → ℝ} (hψ 
   ⟨((contDiff_planarShearVelocity hψ).differentiable (by simp)).differentiableOn,
     fun x _ ↦ pointwiseDiv_planarShearVelocity (hψ.differentiable (by simp) (x 1))⟩
 
-/-- Every smooth profile $\psi \in C^\infty(\mathbb{R})$ yields a weakly divergence-free planar
+/-- Every smooth profile $\psi \in C^\infty(\mathbb{R})$ yields a weakly solenoidal planar
 shear velocity field on any open $\Omega \subseteq \mathbb{R}^2$ against any additive Haar
 measure. -/
-theorem isWeakDivergenceFreeOn_planarShearVelocity
+theorem isSolenoidalOn_planarShearVelocity
     {μ : Measure (EuclideanSpace ℝ (Fin 2))} [μ.IsAddHaarMeasure]
     {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (Ω : Opens (EuclideanSpace ℝ (Fin 2))) :
-    IsWeakDivergenceFreeOn μ Ω (planarShearVelocity ψ) :=
-  (isClassicalDivergenceFreeOn_planarShearVelocity hψ Ω).isWeakDivergenceFreeOn
+    TauCeti.IsSolenoidalOn μ Ω (planarShearVelocity ψ) :=
+  (isClassicalDivergenceFreeOn_planarShearVelocity hψ Ω).isSolenoidalOn
     ((contDiff_planarShearVelocity hψ).of_le (by simp)).contDiffOn
 
 /-- Self-convection $(u_\psi \cdot \nabla) u_\psi$ vanishes identically on $\mathbb{R}^2$ for every
@@ -716,7 +661,7 @@ theorem laplacian_planarShearVelocity_id (x : EuclideanSpace ℝ (Fin 2)) :
     ext y i
     fin_cases i <;> simp [planarShearVelocity_def, L]
   have hf1 : fderiv ℝ (⇑L) = fun _ ↦ L := funext fun _ ↦ L.fderiv
-  rw [hclm, TauCeti.laplacian_eq_traceL, hf1, fderiv_fun_const, Pi.zero_apply, map_zero]
+  rw [hclm, TauCeti.laplacian_eq_traceL, hf1, fderiv_const_apply, map_zero]
 
 /-- For the affine Couette profile $\psi(s) = s$, the stationary planar shear flow
 $(t, x) \mapsto (x_1, 0)$ with zero pressure solves the stationary incompressible Navier–Stokes
@@ -762,44 +707,21 @@ theorem not_isClassicalDivergenceFreeOn_id_euclideanFinTwo
   rw [pointwiseDiv_id_euclideanFinTwo] at h0
   norm_num at h0
 
-private lemma not_isWeakDivergenceFreeOn_of_pointwiseDiv_eq_const
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-    {Ω : Opens E} (hne : (Ω : Set E).Nonempty) {u : E → E} (hu : ContDiffOn ℝ 1 u Ω)
-    {c : ℝ} (hc : c ≠ 0) (htr : ∀ x ∈ (Ω : Set E), pointwiseDiv u x = c) :
-    ¬ IsWeakDivergenceFreeOn μ Ω u := by
-  intro hdiv
-  obtain ⟨φ, -, _, hφ1⟩ :=
-    TestFunction.exists_nonneg_integral_eq_one (μ := μ) (n := ⊤) Ω.isOpen hne Subset.rfl
-  have hu_weak : TauCeti.HasWeakFDerivOn μ Ω u (fderiv ℝ u) :=
-    TauCeti.hasWeakFDerivOn_of_differentiableOn
-      ((hu.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).locallyIntegrableOn
-        Ω.isOpen.measurableSet)
-      fun x hx ↦ (hu.differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx)
-  have hibp := hu_weak.integral_inner_gradient_eq_neg_integral_smul_trace φ
-  rw [hdiv.integral_gradient_inner_eq_zero φ] at hibp
-  have hint_eq : ∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) ∂μ = c := by
-    calc ∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) ∂μ
-        = ∫ x, (φ : E → ℝ) x * c ∂μ := by
-          refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-          by_cases hx : x ∈ (Ω : Set E)
-          · have hx_tr : LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) = c := htr x hx
-            simp [hx_tr]
-          · simp [φ.zero_on_compl hx]
-      _ = (∫ x, (φ : E → ℝ) x ∂μ) * c := integral_mul_const c _
-      _ = c := by rw [hφ1, one_mul]
-  rw [hint_eq, zero_eq_neg] at hibp
-  exact hc hibp
-
-/-- The radial dilation field $\mathrm{id}_{\mathbb{R}^2}$ is not weakly divergence-free (with
+/-- The radial dilation field $\mathrm{id}_{\mathbb{R}^2}$ is not weakly solenoidal (with
 respect to Lebesgue volume, or any additive Haar measure) on any nonempty open set
 $\Omega \subseteq \mathbb{R}^2$. -/
-theorem not_isWeakDivergenceFreeOn_id_euclideanFinTwo
+theorem not_isSolenoidalOn_id_euclideanFinTwo
     {μ : Measure (EuclideanSpace ℝ (Fin 2))} [μ.IsAddHaarMeasure]
     {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hne : (Ω : Set (EuclideanSpace ℝ (Fin 2))).Nonempty) :
-    ¬ IsWeakDivergenceFreeOn μ Ω (id : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) :=
-  not_isWeakDivergenceFreeOn_of_pointwiseDiv_eq_const hne contDiff_id.contDiffOn two_ne_zero
-    fun x _ ↦ pointwiseDiv_id_euclideanFinTwo x
+    ¬ TauCeti.IsSolenoidalOn μ Ω
+        (id : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) := by
+  rw [(contDiff_id (𝕜 := ℝ) (n := 1)).contDiffOn.isSolenoidalOn_iff]
+  intro h
+  obtain ⟨x, hx⟩ := hne
+  have h0 := h x hx
+  have h2 := pointwiseDiv_id_euclideanFinTwo x
+  rw [pointwiseDiv_apply] at h2
+  linarith
 
 end StabilityAndWitnesses
 

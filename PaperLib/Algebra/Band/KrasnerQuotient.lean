@@ -27,6 +27,11 @@ identifying the unit-subgroup quotient band $R / U$ of a commutative ring `R` mo
    the universal null-reflection criterion `KrasnerBand.map_mem_nullSet_iff`, and field
    specializations identifying `QuotientBand K (⊤ : Subgroup Kˣ)` with `KrasnerBand` iff
    `∃ x : K, x ≠ 0 ∧ x ≠ 1`.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -432,7 +437,7 @@ theorem pair_one_addInv_zero_mem_intTop_nullSet :
     rw [heps]
     change (1 ::ₘ 1 ::ₘ (0 ::ₘ 0) : Multiset _) = 0 ::ₘ 1 ::ₘ (1 ::ₘ 0)
     rw [congrArg (1 ::ₘ ·) (Multiset.cons_swap 1 0 0), Multiset.cons_swap]
-  rw [Band.addInv_zero, hperm, Band.zero_cons_mem_nullSet]
+  rw [Band.addInv_eq_eps_mul, mul_zero, hperm, Band.zero_cons_mem_nullSet]
   exact Band.one_add_eps_mem_nullSet
 
 /-- Negative sanity check on `ℤ / ℤˣ`: in `QuotientBand ℤ (⊤ : Subgroup ℤˣ)`, the multiset

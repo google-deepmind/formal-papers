@@ -29,6 +29,11 @@ standard Lean axioms only (requiring no modular forms or Dedekind eta function).
 - `Nat.Partition.card_partition_div_le_two_mul_exp`,
   `Nat.Partition.exists_card_partition_div_le_exp`: global exponential upper bound
   $p(n - s) / p(n) \le C e^{-s \pi / \sqrt{6 n}}$ for all $s \le n$.
+
+## References
+
+* Ljuben Mutafchiev, *Large Parts of Random Plane Partitions: a Poisson Limit Theorem*,
+  arXiv:2003.11577 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ private lemma exp_neg_div_one_sub_pow_le' {u : ℝ} (hu : 0 < u) {m : ℕ} (hm :
     linarith
   have hpow : (u / (m : ℝ)) ^ m ≤ (Real.exp (u / (m : ℝ)) * (1 - Real.exp (-u))) ^ m :=
     pow_le_pow_left₀ (by positivity) h2 m
-  rw [div_pow, mul_pow, ← Real.exp_nat_mul, mul_div_cancel₀ _ hmR.ne',
+  rw [div_pow, mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hmR.ne',
     div_le_iff₀ (pow_pos hmR m)] at hpow
   rw [div_le_div_iff₀ (pow_pos h1 m) (pow_pos hu m)]
   calc Real.exp (-u) * u ^ m
@@ -377,7 +382,7 @@ theorem exists_abs_eulerMean_sub_le :
     rw [eulerMean_def]
     refine tsum_congr fun k ↦ ?_
     have hpow : (Real.exp (-d)) ^ (k + 1) = Real.exp (-((k + 1 : ℝ) * d)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     simp only [eulerMeanKernel, hpow]
   have hz_eq : Real.pi ^ 2 / (6 * d ^ 2) = ∑' k : ℕ, 1 / (((k + 1 : ℝ) * d) ^ 2) := by
     rw [show Real.pi ^ 2 / (6 * d ^ 2) = (d ^ 2)⁻¹ * (Real.pi ^ 2 / 6) by ring,
@@ -404,7 +409,7 @@ private lemma abs_eulerVar_mul_pow_sub_le {d : ℝ} (hd0 : 0 < d) (hd1 : d < 1) 
     rw [eulerVar_def, ← tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
     have hpow : (Real.exp (-d)) ^ (k + 1) = Real.exp (-((k + 1 : ℝ) * d)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     simp only [eulerVarKernel, hpow]; ring
   have h2z : Real.pi ^ 2 / (3 * d ^ 2) = ∑' k : ℕ, 2 / (((k + 1 : ℝ) * d) ^ 2) := by
     rw [show Real.pi ^ 2 / (3 * d ^ 2) = (2 / d ^ 2) * (Real.pi ^ 2 / 6) by ring,
@@ -1401,7 +1406,7 @@ theorem card_partition_div_uniform_cutoff {ε : ℝ} (hε : 0 < ε) :
         ((Fintype.card n.Partition : ℝ) * r ^ n) * Real.exp (-(s : ℝ) * α) := by
     have hrpow : r ^ n = r ^ (n - s) * r ^ s := by rw [← pow_add, Nat.sub_add_cancel hs_le_n]
     have hrs : r ^ s = Real.exp (-(s : ℝ) * α) := by
-      simp only [r, ← Real.exp_nat_mul]; congr 1; ring
+      simp only [r, ← Real.exp_natCast_mul]; congr 1; ring
     have hne : r ^ (n - s) ≠ 0 := pow_ne_zero _ hr0.ne'
     have hne2 : r ^ s ≠ 0 := pow_ne_zero _ hr0.ne'
     rw [hrpow, ← hrs]
@@ -1462,7 +1467,7 @@ theorem card_partition_div_le_two_mul_exp :
         ((Fintype.card n.Partition : ℝ) * r ^ n) * Real.exp (-(s : ℝ) * α) := by
     have hrpow : r ^ n = r ^ (n - s) * r ^ s := by rw [← pow_add, Nat.sub_add_cancel hs]
     have hrs : r ^ s = Real.exp (-(s : ℝ) * α) := by
-      simp only [r, ← Real.exp_nat_mul]; congr 1; ring
+      simp only [r, ← Real.exp_natCast_mul]; congr 1; ring
     have hne : r ^ (n - s) ≠ 0 := pow_ne_zero _ hr0.ne'
     have hne2 : r ^ s ≠ 0 := pow_ne_zero _ hr0.ne'
     rw [hrpow, ← hrs]

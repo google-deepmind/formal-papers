@@ -60,6 +60,11 @@ Cayley--Dickson doubling automorphisms.
   `TauCeti.DivisionOctonionReal.AlgAut.exists_map_pair_eq`,
   `TauCeti.DivisionOctonionReal.AlgAut.exists_map_eq_of_norm_eq`,
   `TauCeti.DivisionOctonionReal.exists_algAut_ne_one`
+
+## References
+
+* Michael Bickford, *$\varrho$: The Self-Referential Fixed Point of the Complex Exponential*,
+  arXiv:2606.01668 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,34 +91,35 @@ theorem associator_mem_imaginary (a b c : CayleyDickson ℍ[R]) :
 
 /-- The associator restricted to `imaginary R`. -/
 def associatorImag (a b c : imaginary R) : imaginary R :=
-  ⟨associator a.1 b.1 c.1, associator_mem_imaginary a.1 b.1 c.1⟩
+  ⟨associator a.val b.val c.val, associator_mem_imaginary a.val b.val c.val⟩
 
 /-- Definitional unfolding of `TauCeti.CayleyDickson.associatorImag`. -/
 theorem associatorImag_def (a b c : imaginary R) :
-    associatorImag a b c = ⟨associator a.1 b.1 c.1, associator_mem_imaginary a.1 b.1 c.1⟩ :=
+    associatorImag a b c =
+      ⟨associator a.val b.val c.val, associator_mem_imaginary a.val b.val c.val⟩ :=
   rfl
 
 @[simp] theorem coe_associatorImag (a b c : imaginary R) :
-    (associatorImag a b c : CayleyDickson ℍ[R]) = associator a.1 b.1 c.1 := rfl
+    (associatorImag a b c : CayleyDickson ℍ[R]) = associator a.val b.val c.val := rfl
 
 @[simp] theorem associatorImag_self_left (a b : imaginary R) : associatorImag a a b = 0 :=
-  Subtype.ext (associator_self_left a.1 b.1)
+  Subtype.ext (associator_self_left a.val b.val)
 
 @[simp] theorem associatorImag_self_right (a b : imaginary R) : associatorImag a b b = 0 :=
-  Subtype.ext (associator_self_right a.1 b.1)
+  Subtype.ext (associator_self_right a.val b.val)
 
 @[simp] theorem associatorImag_self_outer (a b : imaginary R) : associatorImag a b a = 0 :=
-  Subtype.ext (associator_self_outer a.1 b.1)
+  Subtype.ext (associator_self_outer a.val b.val)
 
 /-- Swapping the first two arguments of `associatorImag` negates it. -/
 theorem associatorImag_swap_left (a b c : imaginary R) :
     associatorImag b a c = -associatorImag a b c :=
-  Subtype.ext (associator_swap_left a.1 b.1 c.1)
+  Subtype.ext (associator_swap_left a.val b.val c.val)
 
 /-- Swapping the last two arguments of `associatorImag` negates it. -/
 theorem associatorImag_swap_right (a b c : imaginary R) :
     associatorImag a c b = -associatorImag a b c :=
-  Subtype.ext (associator_swap_right a.1 b.1 c.1)
+  Subtype.ext (associator_swap_right a.val b.val c.val)
 
 /-- Swapping the outer two arguments of `associatorImag` negates it. -/
 theorem associatorImag_swap_outer (a b c : imaginary R) :
@@ -126,22 +132,22 @@ variable [Invertible (2 : R)]
 
 /-- The seven-dimensional cross product on `imaginary R`. -/
 def imaginaryCross (a b : imaginary R) : imaginary R :=
-  ⟨cross a.1 b.1, cross_mem_imaginary a.1 b.1⟩
+  ⟨cross a.val b.val, cross_mem_imaginary a.val b.val⟩
 
 /-- Definitional unfolding of `TauCeti.CayleyDickson.imaginaryCross`. -/
 theorem imaginaryCross_def (a b : imaginary R) :
-    imaginaryCross a b = ⟨cross a.1 b.1, cross_mem_imaginary a.1 b.1⟩ := rfl
+    imaginaryCross a b = ⟨cross a.val b.val, cross_mem_imaginary a.val b.val⟩ := rfl
 
 @[simp] theorem coe_imaginaryCross (a b : imaginary R) :
-    (imaginaryCross a b : CayleyDickson ℍ[R]) = cross a.1 b.1 := rfl
+    (imaginaryCross a b : CayleyDickson ℍ[R]) = cross a.val b.val := rfl
 
 /-- Antisymmetry of the imaginary cross product: `b × a = -(a × b)`. -/
 theorem imaginaryCross_swap (a b : imaginary R) :
     imaginaryCross b a = -imaginaryCross a b :=
-  Subtype.ext (cross_swap a.1 b.1)
+  Subtype.ext (cross_swap a.val b.val)
 
 @[simp] theorem imaginaryCross_self (a : imaginary R) : imaginaryCross a a = 0 :=
-  Subtype.ext (cross_self a.1)
+  Subtype.ext (cross_self a.val)
 
 @[simp] theorem imaginaryCross_zero_left (b : imaginary R) : imaginaryCross 0 b = 0 :=
   Subtype.ext (by rw [coe_imaginaryCross, Submodule.coe_zero, map_zero, LinearMap.zero_apply])
@@ -199,12 +205,12 @@ theorem inner_eq_imaginaryForm_of_mem {x y : DivisionOctonionReal} (hy : y ∈ i
 /-- On `imaginary ℝ`, the ambient real inner product `⟪a.1, b.1⟫_ℝ` equals
 `imaginaryForm a.1 b.1`. -/
 theorem inner_imaginary_eq_imaginaryForm (a b : imaginary ℝ) :
-    ⟪a.1, b.1⟫_ℝ = imaginaryForm a.1 b.1 :=
-  inner_eq_imaginaryForm_of_mem b.2
+    ⟪a.val, b.val⟫_ℝ = imaginaryForm a.val b.val :=
+  inner_eq_imaginaryForm_of_mem b.property
 
 /-- On `imaginary ℝ`, the inner product `⟪a, b⟫_ℝ` equals `imaginaryForm a.1 b.1`. -/
 theorem inner_eq_imaginaryForm (a b : imaginary ℝ) :
-    ⟪a, b⟫_ℝ = imaginaryForm a.1 b.1 := by
+    ⟪a, b⟫_ℝ = imaginaryForm a.val b.val := by
   rw [Submodule.coe_inner, inner_imaginary_eq_imaginaryForm]
 
 /-- An imaginary octonion is orthogonal to `1`. -/
@@ -287,8 +293,9 @@ theorem inner_self_imaginaryCross_right (a b : imaginary ℝ) : ⟪b, imaginaryC
 theorem norm_imaginaryCross_sq (a b : imaginary ℝ) :
     ‖imaginaryCross a b‖ ^ 2 = ‖a‖ ^ 2 * ‖b‖ ^ 2 - ⟪a, b⟫_ℝ ^ 2 := by
   rw [← Submodule.norm_coe (imaginaryCross a b), ← Submodule.norm_coe a, ← Submodule.norm_coe b,
-    coe_imaginaryCross, norm_sq_eq_normSq, normSq_cross a.2 b.2, imaginaryForm_self_of_mem a.2,
-    imaginaryForm_self_of_mem b.2, ← norm_sq_eq_normSq a.1, ← norm_sq_eq_normSq b.1,
+    coe_imaginaryCross, norm_sq_eq_normSq, normSq_cross a.property b.property,
+      imaginaryForm_self_of_mem a.property,
+    imaginaryForm_self_of_mem b.property, ← norm_sq_eq_normSq a.val, ← norm_sq_eq_normSq b.val,
     ← inner_imaginary_eq_imaginaryForm a b, Submodule.coe_inner]
 
 /-- Double cross product formula on `imaginary ℝ`:
@@ -296,8 +303,8 @@ theorem norm_imaginaryCross_sq (a b : imaginary ℝ) :
 theorem imaginaryCross_imaginaryCross_eq_smul_sub_smul (a b : imaginary ℝ) :
     imaginaryCross a (imaginaryCross a b) = ⟪a, b⟫_ℝ • a - ‖a‖ ^ 2 • b := by
   rw [Subtype.ext_iff, coe_imaginaryCross, coe_imaginaryCross, Submodule.coe_sub,
-    SetLike.val_smul, SetLike.val_smul, cross_cross_eq_smul_sub_smul a.2 b.2,
-    ← inner_eq_imaginaryForm a b, imaginaryForm_self_of_mem a.2, ← norm_sq_eq_normSq,
+    SetLike.val_smul, SetLike.val_smul, cross_cross_eq_smul_sub_smul a.property b.property,
+    ← inner_eq_imaginaryForm a b, imaginaryForm_self_of_mem a.property, ← norm_sq_eq_normSq,
     Submodule.norm_coe]
 
 /-- Associator identity on `imaginary ℝ`:
@@ -308,7 +315,7 @@ theorem imaginaryCross_imaginaryCross_sub (a b c : imaginary ℝ) :
   rw [Subtype.ext_iff, Submodule.coe_sub, Submodule.coe_sub, Submodule.coe_add,
     coe_imaginaryCross, coe_imaginaryCross, coe_imaginaryCross, coe_imaginaryCross,
     coe_associatorImag, SetLike.val_smul, SetLike.val_smul,
-    cross_cross_sub_cross_cross a.2 b.2 c.2, ← inner_eq_imaginaryForm a b,
+    cross_cross_sub_cross_cross a.property b.property c.property, ← inner_eq_imaginaryForm a b,
     ← inner_eq_imaginaryForm b c]
 
 /-- Cyclic symmetry of the scalar triple product `⟪imaginaryCross a b, c⟫_ℝ`. -/
@@ -898,20 +905,21 @@ theorem toLinearIsometryEquiv_inv (f : AlgAut) :
 /-- Restriction of an octonion automorphism `f : AlgAut` to `imaginary ℝ` as a linear isometry
 equivalence `imaginary ℝ ≃ₗᵢ[ℝ] imaginary ℝ`. -/
 def restrictImag (f : AlgAut) : imaginary ℝ ≃ₗᵢ[ℝ] imaginary ℝ where
-  toFun a := ⟨f a.1, (f.map_mem_imaginary a.1).mpr a.2⟩
-  invFun a := ⟨f.symm a.1, (f.symm.map_mem_imaginary a.1).mpr a.2⟩
-  left_inv a := Subtype.ext (f.symm_apply_apply a.1)
-  right_inv a := Subtype.ext (f.apply_symm_apply a.1)
-  map_add' a b := Subtype.ext (f.map_add a.1 b.1)
-  map_smul' r a := Subtype.ext (f.map_smul r a.1)
+  toFun a := ⟨f a.val, (f.map_mem_imaginary a.val).mpr a.property⟩
+  invFun a := ⟨f.symm a.val, (f.symm.map_mem_imaginary a.val).mpr a.property⟩
+  left_inv a := Subtype.ext (f.symm_apply_apply a.val)
+  right_inv a := Subtype.ext (f.apply_symm_apply a.val)
+  map_add' a b := Subtype.ext (f.map_add a.val b.val)
+  map_smul' r a := Subtype.ext (f.map_smul r a.val)
   norm_map' a := by
-    change ‖(⟨f a.1, (f.map_mem_imaginary a.1).mpr a.2⟩ : imaginary ℝ)‖ = ‖a‖
-    rw [← Submodule.norm_coe ⟨f a.1, (f.map_mem_imaginary a.1).mpr a.2⟩, ← Submodule.norm_coe a]
-    exact f.norm_map a.1
+    change ‖(⟨f a.val, (f.map_mem_imaginary a.val).mpr a.property⟩ : imaginary ℝ)‖ = ‖a‖
+    rw [← Submodule.norm_coe ⟨f a.val, (f.map_mem_imaginary a.val).mpr a.property⟩,
+      ← Submodule.norm_coe a]
+    exact f.norm_map a.val
 
 @[simp]
 theorem coe_restrictImag_apply (f : AlgAut) (a : imaginary ℝ) :
-    (f.restrictImag a : DivisionOctonionReal) = f a.1 :=
+    (f.restrictImag a : DivisionOctonionReal) = f a.val :=
   rfl
 
 @[simp]
@@ -950,7 +958,7 @@ theorem restrictImag_injective : Function.Injective restrictImag := by
 theorem map_imaginaryCross (f : AlgAut) (a b : imaginary ℝ) :
     f.restrictImag (imaginaryCross a b) = imaginaryCross (f.restrictImag a) (f.restrictImag b) := by
   ext1
-  exact f.map_cross a.1 b.1
+  exact f.map_cross a.val b.val
 
 /-- Every automorphism of `DivisionOctonionReal` maps `quatSubalgebraImag a b` to
 `quatSubalgebraImag (f.restrictImag a) (f.restrictImag b)`. -/
@@ -1044,7 +1052,7 @@ end AlgAut
 section CayleyDoublingAut
 
 private noncomputable def quatExpr (u v : imaginary ℝ) (q : ℍ) : DivisionOctonionReal :=
-  q.re • (1 : DivisionOctonionReal) + q.imI • u.1 + q.imJ • v.1 + q.imK • (u.1 * v.1)
+  q.re • (1 : DivisionOctonionReal) + q.imI • u.val + q.imJ • v.val + q.imK • (u.val * v.val)
 
 private theorem quatExpr_add (u v : imaginary ℝ) (p q : ℍ) :
     quatExpr u v (p + q) = quatExpr u v p + quatExpr u v q := by
@@ -1064,48 +1072,52 @@ private theorem quatExpr_one (u v : imaginary ℝ) : quatExpr u v 1 = 1 := by
   simp [quatExpr]
 
 private theorem quatExpr_mem_span (u v : imaginary ℝ) (q : ℍ) :
-    quatExpr u v q ∈ Submodule.span ℝ ({1, u.1, v.1, u.1 * v.1} : Set DivisionOctonionReal) := by
+    quatExpr u v q ∈ Submodule.span ℝ ({1, u.val, v.val,
+      u.val * v.val} : Set DivisionOctonionReal) := by
   refine add_mem (add_mem (add_mem ?_ ?_) ?_) ?_ <;>
     exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
 
 private theorem quatExpr_star {u v : imaginary ℝ} (huv : ⟪u, v⟫_ℝ = 0) (q : ℍ) :
     quatExpr u v (star q) = star (quatExpr u v q) := by
-  have huv' : ⟪u.1, v.1⟫_ℝ = 0 := by rwa [← Submodule.coe_inner]
-  have huv_mem : u.1 * v.1 ∈ imaginary ℝ := by
-    rw [mul_eq_cross_of_inner_eq_zero u.2 v.2 huv']
-    exact cross_mem_imaginary u.1 v.1
+  have huv' : ⟪u.val, v.val⟫_ℝ = 0 := by rwa [← Submodule.coe_inner]
+  have huv_mem : u.val * v.val ∈ imaginary ℝ := by
+    rw [mul_eq_cross_of_inner_eq_zero u.property v.property huv']
+    exact cross_mem_imaginary u.val v.val
   simp only [quatExpr, Quaternion.re_star, Quaternion.imI_star, Quaternion.imJ_star,
     Quaternion.imK_star, star_add, CayleyDickson.star_smul, star_one,
-    mem_imaginary_iff_star_eq_neg.mp u.2, mem_imaginary_iff_star_eq_neg.mp v.2,
+    mem_imaginary_iff_star_eq_neg.mp u.property, mem_imaginary_iff_star_eq_neg.mp v.property,
     mem_imaginary_iff_star_eq_neg.mp huv_mem, neg_smul, smul_neg]
 
 private theorem quatExpr_mul {u v : imaginary ℝ} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
     (huv : ⟪u, v⟫_ℝ = 0) (p q : ℍ) :
     quatExpr u v (p * q) = quatExpr u v p * quatExpr u v q := by
-  have huv' : ⟪u.1, v.1⟫_ℝ = 0 := by rwa [← Submodule.coe_inner]
-  have hu1 : ‖u.1‖ = 1 := by rwa [Submodule.norm_coe]
-  have hv1 : ‖v.1‖ = 1 := by rwa [Submodule.norm_coe]
-  have hu_sq : u.1 * u.1 = -1 := by
-    rw [mul_self_of_mem_imaginary u.2, hu1, one_pow, neg_smul, one_smul]
-  have hv_sq : v.1 * v.1 = -1 := by
-    rw [mul_self_of_mem_imaginary v.2, hv1, one_pow, neg_smul, one_smul]
-  have huv_mem : u.1 * v.1 ∈ imaginary ℝ := by
-    rw [mul_eq_cross_of_inner_eq_zero u.2 v.2 huv']
-    exact cross_mem_imaginary u.1 v.1
-  have hk_norm : ‖u.1 * v.1‖ = 1 := by rw [norm_mul, hu1, hv1, mul_one]
-  have hk_sq : (u.1 * v.1) * (u.1 * v.1) = -1 := by
+  have huv' : ⟪u.val, v.val⟫_ℝ = 0 := by rwa [← Submodule.coe_inner]
+  have hu1 : ‖u.val‖ = 1 := by rwa [Submodule.norm_coe]
+  have hv1 : ‖v.val‖ = 1 := by rwa [Submodule.norm_coe]
+  have hu_sq : u.val * u.val = -1 := by
+    rw [mul_self_of_mem_imaginary u.property, hu1, one_pow, neg_smul, one_smul]
+  have hv_sq : v.val * v.val = -1 := by
+    rw [mul_self_of_mem_imaginary v.property, hv1, one_pow, neg_smul, one_smul]
+  have huv_mem : u.val * v.val ∈ imaginary ℝ := by
+    rw [mul_eq_cross_of_inner_eq_zero u.property v.property huv']
+    exact cross_mem_imaginary u.val v.val
+  have hk_norm : ‖u.val * v.val‖ = 1 := by rw [norm_mul, hu1, hv1, mul_one]
+  have hk_sq : (u.val * v.val) * (u.val * v.val) = -1 := by
     rw [mul_self_of_mem_imaginary huv_mem, hk_norm, one_pow, neg_smul, one_smul]
-  have hvu : v.1 * u.1 = -(u.1 * v.1) :=
-    mul_eq_neg_mul_swap_of_inner_eq_zero v.2 u.2 (by rwa [real_inner_comm])
-  have huk : u.1 * (u.1 * v.1) = -v.1 := by
+  have hvu : v.val * u.val = -(u.val * v.val) :=
+    mul_eq_neg_mul_swap_of_inner_eq_zero v.property u.property (by rwa [real_inner_comm])
+  have huk : u.val * (u.val * v.val) = -v.val := by
     rw [← left_alternative, hu_sq, neg_mul, one_mul]
-  have hku : (u.1 * v.1) * u.1 = v.1 := by
-    rw [mul_eq_neg_mul_swap_of_inner_eq_zero u.2 v.2 huv', neg_mul, right_alternative, hu_sq,
+  have hku : (u.val * v.val) * u.val = v.val := by
+    rw [mul_eq_neg_mul_swap_of_inner_eq_zero u.property v.property huv', neg_mul, right_alternative,
+      hu_sq,
       mul_neg, mul_one, neg_neg]
-  have hkv : (u.1 * v.1) * v.1 = -u.1 := by
+  have hkv : (u.val * v.val) * v.val = -u.val := by
     rw [right_alternative, hv_sq, mul_neg, mul_one]
-  have hvk : v.1 * (u.1 * v.1) = u.1 := by
-    rw [mul_eq_neg_mul_swap_of_inner_eq_zero u.2 v.2 huv', mul_neg, ← left_alternative, hv_sq,
+  have hvk : v.val * (u.val * v.val) = u.val := by
+    rw [mul_eq_neg_mul_swap_of_inner_eq_zero u.property v.property huv', mul_neg,
+      ← left_alternative,
+      hv_sq,
       neg_mul, one_mul, neg_neg]
   simp only [quatExpr, Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
     Quaternion.imK_mul, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one,
@@ -1116,39 +1128,40 @@ private theorem quatExpr_mul {u v : imaginary ℝ} (hu : ‖u‖ = 1) (hv : ‖v
 private theorem cayleyDoubling_norm {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) (x : DivisionOctonionReal) :
-    ‖quatExpr u v x.fst + quatExpr u v x.snd * ℓ.1‖ = ‖x‖ := by
-  have hℓu : ⟪ℓ.1, u.1⟫_ℝ = 0 := by
+    ‖quatExpr u v x.fst + quatExpr u v x.snd * ℓ.val‖ = ‖x‖ := by
+  have hℓu : ⟪ℓ.val, u.val⟫_ℝ = 0 := by
     rw [← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.1
-  have hℓv : ⟪ℓ.1, v.1⟫_ℝ = 0 := by
+  have hℓv : ⟪ℓ.val, v.val⟫_ℝ = 0 := by
     rw [← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.2.1
-  have hℓuv : ⟪ℓ.1, cross u.1 v.1⟫_ℝ = 0 := by
+  have hℓuv : ⟪ℓ.val, cross u.val v.val⟫_ℝ = 0 := by
     rw [← coe_imaginaryCross u v, ← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.2.2
-  have hℓ1 : ‖ℓ.1‖ = 1 := by rwa [Submodule.norm_coe]
+  have hℓ1 : ‖ℓ.val‖ = 1 := by rwa [Submodule.norm_coe]
   let A := quatExpr u v x.fst
   let B := quatExpr u v x.snd
   have hBA_mem : star B * A ∈
-      Submodule.span ℝ ({1, u.1, v.1, u.1 * v.1} : Set DivisionOctonionReal) :=
+      Submodule.span ℝ ({1, u.val, v.val, u.val * v.val} : Set DivisionOctonionReal) :=
     mem_quatSpan_mul (mem_quatSpan_star (quatExpr_mem_span u v x.snd)) (quatExpr_mem_span u v x.fst)
-  have h_inner_span : ∀ z ∈ Submodule.span ℝ ({1, u.1, v.1, u.1 * v.1} : Set DivisionOctonionReal),
-      ⟪z, ℓ.1⟫_ℝ = 0 := by
+  have h_inner_span : ∀ z ∈ Submodule.span ℝ ({1, u.val, v.val,
+    u.val * v.val} : Set DivisionOctonionReal),
+      ⟪z, ℓ.val⟫_ℝ = 0 := by
     intro z hz
     induction hz using Submodule.span_induction with
     | mem w hw =>
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       rcases hw with rfl | rfl | rfl | rfl
-      · exact one_inner_of_mem_imaginary ℓ.2
+      · exact one_inner_of_mem_imaginary ℓ.property
       · rw [real_inner_comm]; exact hℓu
       · rw [real_inner_comm]; exact hℓv
-      · rw [mul_eq_cross_of_inner_eq_zero u.2 v.2 (by rwa [← Submodule.coe_inner]),
+      · rw [mul_eq_cross_of_inner_eq_zero u.property v.property (by rwa [← Submodule.coe_inner]),
           real_inner_comm]
         exact hℓuv
     | zero => exact inner_zero_left _
     | add y₁ y₂ _ _ hy₁ hy₂ => rw [inner_add_left, hy₁, hy₂, add_zero]
     | smul r y _ hy => rw [inner_smul_left, hy, mul_zero]
-  have horth : ⟪A, B * ℓ.1⟫_ℝ = 0 := by
+  have horth : ⟪A, B * ℓ.val⟫_ℝ = 0 := by
     rw [real_inner_comm, inner_mul_left_adj, real_inner_comm, h_inner_span (star B * A) hBA_mem]
   have hq_norm (q : ℍ) : ‖quatExpr u v q‖ ^ 2 = ‖q‖ ^ 2 := by
     have hq_self : q * star q = Quaternion.normSq q • (1 : ℍ) := by
@@ -1162,27 +1175,28 @@ private theorem cayleyDoubling_norm {u v ℓ : imaginary ℝ}
       simpa using hre
     rw [norm_sq_eq_normSq, hnsq, Quaternion.normSq_eq_norm_mul_self, sq]
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
-  change ‖A + B * ℓ.1‖ ^ 2 = ‖x‖ ^ 2
+  change ‖A + B * ℓ.val‖ ^ 2 = ‖x‖ ^ 2
   rw [norm_add_sq_real, horth, mul_zero, add_zero, norm_mul, mul_pow, hℓ1, one_pow, mul_one,
     hq_norm x.fst, hq_norm x.snd, norm_sq_eq]
 
 private theorem cayleyDoubling_mul {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) (x y : DivisionOctonionReal) :
-    quatExpr u v (x * y).fst + quatExpr u v (x * y).snd * ℓ.1 =
-      (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.1) *
-        (quatExpr u v y.fst + quatExpr u v y.snd * ℓ.1) := by
-  have hℓu : ⟪ℓ.1, u.1⟫_ℝ = 0 := by
+    quatExpr u v (x * y).fst + quatExpr u v (x * y).snd * ℓ.val =
+      (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.val) *
+        (quatExpr u v y.fst + quatExpr u v y.snd * ℓ.val) := by
+  have hℓu : ⟪ℓ.val, u.val⟫_ℝ = 0 := by
     rw [← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.1
-  have hℓv : ⟪ℓ.1, v.1⟫_ℝ = 0 := by
+  have hℓv : ⟪ℓ.val, v.val⟫_ℝ = 0 := by
     rw [← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.2.1
-  have hℓuv : ⟪ℓ.1, cross u.1 v.1⟫_ℝ = 0 := by
+  have hℓuv : ⟪ℓ.val, cross u.val v.val⟫_ℝ = 0 := by
     rw [← coe_imaginaryCross u v, ← Submodule.coe_inner]
     exact (mem_orthogonal_quatSubalgebraImag_iff u v ℓ).mp hℓ_orth |>.2.2
-  have hℓ1 : ‖ℓ.1‖ = 1 := by rwa [Submodule.norm_coe]
-  rw [cayley_doubling_mul u.2 v.2 ℓ.2 (by rwa [← Submodule.coe_inner]) hℓu hℓv hℓuv
+  have hℓ1 : ‖ℓ.val‖ = 1 := by rwa [Submodule.norm_coe]
+  rw [cayley_doubling_mul u.property v.property ℓ.property (by rwa
+    [← Submodule.coe_inner]) hℓu hℓv hℓuv
     (quatExpr_mem_span u v x.fst) (quatExpr_mem_span u v x.snd)
     (quatExpr_mem_span u v y.fst) (quatExpr_mem_span u v y.snd)]
   rw [hℓ1, one_pow, one_smul, mul_fst, mul_snd,
@@ -1202,19 +1216,19 @@ noncomputable def cayleyDoublingAut {u v ℓ : imaginary ℝ}
     AlgAut :=
   let L : DivisionOctonionReal →ₗ[ℝ] DivisionOctonionReal :=
     { toFun := fun x ↦
-        (x.fst.re • (1 : DivisionOctonionReal) + x.fst.imI • u.1 + x.fst.imJ • v.1 +
-          x.fst.imK • (u.1 * v.1)) +
-        (x.snd.re • (1 : DivisionOctonionReal) + x.snd.imI • u.1 + x.snd.imJ • v.1 +
-          x.snd.imK • (u.1 * v.1)) * ℓ.1
+        (x.fst.re • (1 : DivisionOctonionReal) + x.fst.imI • u.val + x.fst.imJ • v.val +
+          x.fst.imK • (u.val * v.val)) +
+        (x.snd.re • (1 : DivisionOctonionReal) + x.snd.imI • u.val + x.snd.imJ • v.val +
+          x.snd.imK • (u.val * v.val)) * ℓ.val
       map_add' := fun x y ↦ by
-        change quatExpr u v (x + y).fst + quatExpr u v (x + y).snd * ℓ.1 =
-          (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.1) +
-            (quatExpr u v y.fst + quatExpr u v y.snd * ℓ.1)
+        change quatExpr u v (x + y).fst + quatExpr u v (x + y).snd * ℓ.val =
+          (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.val) +
+            (quatExpr u v y.fst + quatExpr u v y.snd * ℓ.val)
         rw [add_fst, add_snd, quatExpr_add, quatExpr_add, add_mul]
         abel
       map_smul' := fun r x ↦ by
-        change quatExpr u v (r • x).fst + quatExpr u v (r • x).snd * ℓ.1 =
-          r • (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.1)
+        change quatExpr u v (r • x).fst + quatExpr u v (r • x).snd * ℓ.val =
+          r • (quatExpr u v x.fst + quatExpr u v x.snd * ℓ.val)
         rw [smul_fst, smul_snd, quatExpr_smul, quatExpr_smul, smul_mul_assoc, smul_add] }
   have hinj : Function.Injective L := by
     intro x y hxy
@@ -1225,7 +1239,7 @@ noncomputable def cayleyDoublingAut {u v ℓ : imaginary ℝ}
     exact sub_eq_zero.mp (norm_eq_zero.mp hn)
   { toLinearEquiv := LinearEquiv.ofBijective L ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
     map_one' := by
-      change quatExpr u v 1 + quatExpr u v 0 * ℓ.1 = 1
+      change quatExpr u v 1 + quatExpr u v 0 * ℓ.val = 1
       rw [quatExpr_one, quatExpr_zero, zero_mul]
       exact add_zero 1
     map_mul' := fun x y ↦ by exact cayleyDoubling_mul hu hv huv hℓ hℓ_orth x y }
@@ -1235,33 +1249,34 @@ theorem cayleyDoublingAut_apply {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) (a b : ℍ) :
     cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨a, b⟩ =
-      (a.re • (1 : DivisionOctonionReal) + a.imI • u.1 + a.imJ • v.1 + a.imK • (u.1 * v.1)) +
-        (b.re • (1 : DivisionOctonionReal) + b.imI • u.1 + b.imJ • v.1 +
-          b.imK • (u.1 * v.1)) * ℓ.1 :=
+      (a.re • (1 : DivisionOctonionReal) + a.imI • u.val + a.imJ • v.val +
+        a.imK • (u.val * v.val)) +
+        (b.re • (1 : DivisionOctonionReal) + b.imI • u.val + b.imJ • v.val +
+          b.imK • (u.val * v.val)) * ℓ.val :=
   rfl
 
 @[simp] theorem cayleyDoublingAut_apply_i {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) :
-    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 1, 0, 0⟩, 0⟩ = u.1 := by
+    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 1, 0, 0⟩, 0⟩ = u.val := by
   rw [cayleyDoublingAut_apply]; simp
 
 @[simp] theorem cayleyDoublingAut_apply_j {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) :
-    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 0, 1, 0⟩, 0⟩ = v.1 := by
+    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 0, 1, 0⟩, 0⟩ = v.val := by
   rw [cayleyDoublingAut_apply]; simp
 
 @[simp] theorem cayleyDoublingAut_apply_k {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) :
-    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 0, 0, 1⟩, 0⟩ = u.1 * v.1 := by
+    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨⟨0, 0, 0, 1⟩, 0⟩ = u.val * v.val := by
   rw [cayleyDoublingAut_apply]; simp
 
 @[simp] theorem cayleyDoublingAut_apply_l {u v ℓ : imaginary ℝ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℝ = 0)
     (hℓ : ‖ℓ‖ = 1) (hℓ_orth : ℓ ∈ (quatSubalgebraImag u v)ᗮ) :
-    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨0, 1⟩ = ℓ.1 := by
+    cayleyDoublingAut hu hv huv hℓ hℓ_orth ⟨0, 1⟩ = ℓ.val := by
   rw [cayleyDoublingAut_apply]; simp
 
 end CayleyDoublingAut
@@ -1278,7 +1293,7 @@ private theorem exists_unit_mem_orthogonal_of_finrank_lt {W : Submodule ℝ (ima
   obtain ⟨z, hz⟩ := exists_ne (0 : Wᗮ)
   have hz_ne : (z : imaginary ℝ) ≠ 0 := fun h ↦ hz (Subtype.ext h)
   refine ⟨‖(z : imaginary ℝ)‖⁻¹ • (z : imaginary ℝ), norm_smul_inv_norm hz_ne,
-    Wᗮ.smul_mem _ z.2⟩
+    Wᗮ.smul_mem _ z.property⟩
 
 private theorem exists_cayleyTriple_of_unit (u : imaginary ℝ) :
     ∃ v ℓ : imaginary ℝ, ‖v‖ = 1 ∧ ⟪u, v⟫_ℝ = 0 ∧ ‖ℓ‖ = 1 ∧ ℓ ∈ (quatSubalgebraImag u v)ᗮ := by
@@ -1313,16 +1328,16 @@ theorem exists_map_cayleyTriple {u v ℓ u' v' ℓ' : imaginary ℝ}
   let g₂ := cayleyDoublingAut hu' hv' huv' hℓ' hℓ'_orth
   refine ⟨g₂ * g₁⁻¹, ?_, ?_, ?_⟩
   · ext1
-    have h1 : g₁ ⟨⟨0, 1, 0, 0⟩, 0⟩ = u.1 := cayleyDoublingAut_apply_i hu hv huv hℓ hℓ_orth
-    have h2 : g₂ ⟨⟨0, 1, 0, 0⟩, 0⟩ = u'.1 := cayleyDoublingAut_apply_i hu' hv' huv' hℓ' hℓ'_orth
+    have h1 : g₁ ⟨⟨0, 1, 0, 0⟩, 0⟩ = u.val := cayleyDoublingAut_apply_i hu hv huv hℓ hℓ_orth
+    have h2 : g₂ ⟨⟨0, 1, 0, 0⟩, 0⟩ = u'.val := cayleyDoublingAut_apply_i hu' hv' huv' hℓ' hℓ'_orth
     simp only [coe_restrictImag_apply, mul_apply, inv_apply, ← h1, symm_apply_apply, h2]
   · ext1
-    have h1 : g₁ ⟨⟨0, 0, 1, 0⟩, 0⟩ = v.1 := cayleyDoublingAut_apply_j hu hv huv hℓ hℓ_orth
-    have h2 : g₂ ⟨⟨0, 0, 1, 0⟩, 0⟩ = v'.1 := cayleyDoublingAut_apply_j hu' hv' huv' hℓ' hℓ'_orth
+    have h1 : g₁ ⟨⟨0, 0, 1, 0⟩, 0⟩ = v.val := cayleyDoublingAut_apply_j hu hv huv hℓ hℓ_orth
+    have h2 : g₂ ⟨⟨0, 0, 1, 0⟩, 0⟩ = v'.val := cayleyDoublingAut_apply_j hu' hv' huv' hℓ' hℓ'_orth
     simp only [coe_restrictImag_apply, mul_apply, inv_apply, ← h1, symm_apply_apply, h2]
   · ext1
-    have h1 : g₁ ⟨0, 1⟩ = ℓ.1 := cayleyDoublingAut_apply_l hu hv huv hℓ hℓ_orth
-    have h2 : g₂ ⟨0, 1⟩ = ℓ'.1 := cayleyDoublingAut_apply_l hu' hv' huv' hℓ' hℓ'_orth
+    have h1 : g₁ ⟨0, 1⟩ = ℓ.val := cayleyDoublingAut_apply_l hu hv huv hℓ hℓ_orth
+    have h2 : g₂ ⟨0, 1⟩ = ℓ'.val := cayleyDoublingAut_apply_l hu' hv' huv' hℓ' hℓ'_orth
     simp only [coe_restrictImag_apply, mul_apply, inv_apply, ← h1, symm_apply_apply, h2]
 
 /-- **$G_2$-transitivity on pairs**: any two pairs `(a, b)` and `(a', b')` in `imaginary ℝ` with

@@ -46,6 +46,12 @@ convolution formula.
   `N^N_{Ω₁ × Ω₂}(λ) = {(i, j) : ℕ × ℕ | μ_i(Ω₁) + μ_j(Ω₂) < λ}.ncard`.
 * `TauCeti.PDE.neumannCounting_prodOpen_eq_sum`:
   `N^N_{Ω₁ × Ω₂}(λ) = ∑ j ∈ {j | μ_j(Ω₂) < λ}, N^N_{Ω₁}(λ - μ_j(Ω₂))`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -297,7 +303,8 @@ private theorem exists_w1pProdMul {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))
         (prodOpen Ω₁ Ω₂ : Set _) volume := by
       have hm : MemLp (fun z ↦ (innerSL ℝ (G_prod (Ψ z))) h) 2 μ₁₂ :=
         ((innerSL ℝ h).comp_memLp' hG_memLp).ae_eq (.of_forall fun z ↦ by
-          simp [real_inner_comm])
+          dsimp only [Function.comp_apply]
+          rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm])
       exact (Lp.locallyIntegrableOn (hm.toLp _) (by norm_num)).congr hm.coeFn_toLp
     rw [hasWeakLineDerivOn_iff hloc_val hloc_grad]
     intro φ hφ hφc hφs
@@ -367,7 +374,7 @@ private theorem exists_w1pProdMul {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))
         (W1p.hasWeakFDerivOn u).locallyIntegrableOn
         ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn h₁).locallyIntegrableOn_deriv).mp
         ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn h₁) ψ hψ_cd hψ_cs hψ_sub
-      simpa only [hld, smul_eq_mul, innerSL_apply_apply, real_inner_comm] using hw
+      simpa only [hld, smul_eq_mul, innerSL_apply_apply] using hw
     -- Slice `y ↦ φ (Φ (x, y))` integration by parts in `y` for every `x ∈ Ω₁`.
     have hibp₂ (x : EuclideanSpace ℝ (Fin n₁)) :
         ∫ y, lineDeriv ℝ φ (Φ (x, y)) (Φ (0, h₂)) * W1p.value v y =
@@ -411,7 +418,7 @@ private theorem exists_w1pProdMul {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))
         (W1p.hasWeakFDerivOn v).locallyIntegrableOn
         ((W1p.hasWeakFDerivOn v).hasWeakLineDerivOn h₂).locallyIntegrableOn_deriv).mp
         ((W1p.hasWeakFDerivOn v).hasWeakLineDerivOn h₂) ψ hψ_cd hψ_cs hψ_sub
-      simpa only [hld, smul_eq_mul, innerSL_apply_apply, real_inner_comm] using hw
+      simpa only [hld, smul_eq_mul, innerSL_apply_apply] using hw
     -- Pull integrals to `(Ω₁ × Ω₂)` using `measurePreserving_prodAppendCLE` and apply Fubini.
     have hint_φ : ∀ (v₀ : EuclideanSpace ℝ (Fin (n₁ + n₂))),
         Integrable (fun p : EuclideanSpace ℝ (Fin n₁) × EuclideanSpace ℝ (Fin n₂) ↦
@@ -434,7 +441,8 @@ private theorem exists_w1pProdMul {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))
         ((hφ.continuous.memLp_of_hasCompactSupport hφc).restrict _).comp_measurePreserving hmp_Φ
       have hmem_g1 : MemLp (fun x ↦ ⟪W1p.gradient u x, h₁⟫_ℝ) 2 μ₁ :=
         ((innerSL ℝ h₁).comp_memLp' (Lp.memLp (W1p.gradient u))).ae_eq
-          (.of_forall fun _ ↦ by simp [real_inner_comm])
+          (.of_forall fun x ↦ by
+            rw [Function.comp_apply, innerSL_apply_apply, real_inner_comm])
       have hmem_uv : MemLp (fun p : EuclideanSpace ℝ (Fin n₁) × EuclideanSpace ℝ (Fin n₂) ↦
           ⟪W1p.gradient u p.1, h₁⟫_ℝ * W1p.value v p.2) 2 (μ₁.prod μ₂) :=
         hmem_g1.mul_prod (Lp.memLp (W1p.value v))
@@ -446,7 +454,8 @@ private theorem exists_w1pProdMul {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))
         ((hφ.continuous.memLp_of_hasCompactSupport hφc).restrict _).comp_measurePreserving hmp_Φ
       have hmem_g2 : MemLp (fun y ↦ ⟪W1p.gradient v y, h₂⟫_ℝ) 2 μ₂ :=
         ((innerSL ℝ h₂).comp_memLp' (Lp.memLp (W1p.gradient v))).ae_eq
-          (.of_forall fun _ ↦ by simp [real_inner_comm])
+          (.of_forall fun y ↦ by
+            rw [Function.comp_apply, innerSL_apply_apply, real_inner_comm])
       have hmem_uv : MemLp (fun p : EuclideanSpace ℝ (Fin n₁) × EuclideanSpace ℝ (Fin n₂) ↦
           W1p.value u p.1 * ⟪W1p.gradient v p.2, h₂⟫_ℝ) 2 (μ₁.prod μ₂) :=
         (Lp.memLp (W1p.value u)).mul_prod hmem_g2
@@ -889,11 +898,11 @@ private theorem neumannDirichletBilin_prodMul_eq
     neumannDirichletBilin (prodOpen Ω₁ Ω₂) uv w =
       (μ₁ + μ₂) * neumannL2Bilin (prodOpen Ω₁ Ω₂) uv w := by
   let L : W1p volume (prodOpen Ω₁ Ω₂) 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (W1p.gradient uv)).comp W1p.gradientL -
-      (μ₁ + μ₂) • ((innerSL ℝ (W1p.value uv)).comp W1p.valueL)
+    (innerSL ℝ (W1p.gradient uv)).comp W1p.gradient -
+      (μ₁ + μ₂) • ((innerSL ℝ (W1p.value uv)).comp W1p.value)
   suffices hL0 : L w = 0 by
     simp only [L, sub_apply, smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-      W1p.gradientL_apply, W1p.valueL_apply, smul_eq_mul] at hL0
+      smul_eq_mul] at hL0
     simp only [neumannDirichletBilin_apply, neumannL2Bilin_apply]
     linarith
   have hmem_ker : w ∈ LinearMap.ker (L : W1p volume (prodOpen Ω₁ Ω₂) 2 →ₗ[ℝ] ℝ) :=
@@ -905,8 +914,7 @@ private theorem neumannDirichletBilin_prodMul_eq
         (hf.of_le (by simp)) hwf
       have hLw : L w1 = 0 := by
         simp only [L, sub_apply, smul_apply,
-          ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-          W1p.gradientL_apply, W1p.valueL_apply, smul_eq_mul]
+          ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
         linarith
       exact hLw)
       (ContinuousLinearMap.isClosed_ker L)
@@ -1060,7 +1068,7 @@ private theorem exists_tensor_hilbertBasis {Ω₁ : Opens (EuclideanSpace ℝ (F
       have hh_lp0 : hh_memLp.toLp h = 0 := by
         apply b₂.repr.injective
         ext j
-        rw [map_zero, lp.coeFn_zero, Pi.zero_apply, b₂.repr_apply_apply, hh_ortho j]
+        rw [map_zero, FunLike.coe_zero, Pi.zero_apply, b₂.repr_apply_apply, hh_ortho j]
       filter_upwards [hh_memLp.coeFn_toLp, Lp.coeFn_zero ℝ 2 μ₂] with y hy1 hy2
       dsimp only [h] at hy1
       rw [← hy1, hh_lp0, hy2, Pi.zero_apply]
@@ -1076,7 +1084,7 @@ private theorem exists_tensor_hilbertBasis {Ω₁ : Opens (EuclideanSpace ℝ (F
       have hfy_zero : hf_y.toLp _ = 0 := by
         apply b₁.repr.injective
         ext i
-        rw [map_zero, lp.coeFn_zero, Pi.zero_apply, b₁.repr_apply_apply, L2.inner_def]
+        rw [map_zero, FunLike.coe_zero, Pi.zero_apply, b₁.repr_apply_apply, L2.inner_def]
         have hcongr : ∫ x, ⟪b₁ i x, (hf_y.toLp _) x⟫_ℝ ∂μ₁ = ∫ x, b₁ i x * f (x, y) ∂μ₁ :=
           integral_congr_ae (hf_y.coeFn_toLp.mono fun x hx ↦ by
             dsimp only
@@ -1107,12 +1115,12 @@ private theorem isCompactOperator_valueL_of_hilbertBasis {m : ℕ}
     {eigvec : ℕ → W1p volume Ω 2} (hval : ∀ k, W1p.value (eigvec k) = basis k)
     (heig : ∀ k (w : W1p volume Ω 2),
       neumannDirichletBilin Ω (eigvec k) w = ν k * neumannL2Bilin Ω (eigvec k) w) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
   let H := Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))
   let P : ℕ → H →L[ℝ] H := fun N ↦
     ∑ k ∈ Finset.range N, (innerSL ℝ (basis k)).smulRight (basis k)
   let R : ℕ → W1p volume Ω 2 →L[ℝ] H := fun N ↦
-    (P N).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+    (P N).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2))
   have hR_compact (N : ℕ) : IsCompactOperator (R N) := by
     have hsub : LinearMap.range (R N : W1p volume Ω 2 →ₗ[ℝ] H) ≤
         Submodule.span ℝ (basis '' (Finset.range N : Set ℕ)) := by
@@ -1127,28 +1135,21 @@ private theorem isCompactOperator_valueL_of_hilbertBasis {m : ℕ}
       Module.Finite.of_injective (Submodule.inclusion hsub) (Submodule.inclusion_injective hsub)
     exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp hfin_range)
   have hnorm_le (N : ℕ) (hνN : 0 < ν N) :
-      ‖W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
+      ‖W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
     let sN : W1p volume Ω 2 := ∑ k ∈ Finset.range N, ⟪basis k, W1p.value v⟫_ℝ • eigvec k
     have hval_sN : W1p.value sN = ∑ k ∈ Finset.range N, ⟪basis k, W1p.value v⟫_ℝ • basis k := by
-      rw [← W1p.valueL_apply]
-      simp only [sN, map_sum, map_smul, W1p.valueL_apply, hval]
-    have hval_diff : (W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N) v =
+      simp only [sN, map_sum, map_smul, hval]
+    have hval_diff : (W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N) v =
         W1p.value (v - sN) := by
-      have hvL : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) v = W1p.value v :=
-        W1p.valueL_apply v
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
-        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, hvL]
-      have hsub_val : W1p.value (v - sN) = W1p.value v - W1p.value sN := by
-        rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
-      rw [hsub_val, hval_sN]
+        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+      rw [map_sub, hval_sN]
     have hortho (i : ℕ) (hi : i < N) : ⟪basis i, W1p.value (v - sN)⟫_ℝ = 0 := by
-      have hvL : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) v = W1p.value v :=
-        W1p.valueL_apply v
       rw [← hval_diff]
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
         sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_sub_right,
-        inner_sum, real_inner_smul_right, hvL]
+        inner_sum, real_inner_smul_right]
       have hsum : (∑ k ∈ Finset.range N, ⟪basis k, W1p.value v⟫_ℝ * ⟪basis i, basis k⟫_ℝ) =
           ⟪basis i, W1p.value v⟫_ℝ := by
         rw [Finset.sum_eq_single i
@@ -1202,7 +1203,7 @@ private theorem isCompactOperator_valueL_of_hilbertBasis {m : ℕ}
             rw [mul_pow, inv_pow, Real.sq_sqrt hνN.le, div_eq_inv_mul]
     rw [hval_diff]
     exact le_of_sq_le_sq hsq (by positivity)
-  have htend_R : Tendsto R atTop (𝓝 (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) := by
+  have htend_R : Tendsto R atTop (𝓝 (W1p.value (mu := volume) (Omega := Ω) (p := 2))) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have hinv_tend : Tendsto (fun N : ℕ ↦ (Real.sqrt (ν N))⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp htend)
@@ -1216,8 +1217,8 @@ private theorem finite_setOf_neumannEigenvalue_add_le (hn₁ : 1 ≤ n₁) (hn�
     {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))} {Ω₂ : Opens (EuclideanSpace ℝ (Fin n₂))}
     (hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))).Nonempty)
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
-    (hK₁ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₁) (p := 2)))
-    (hK₂ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₂) (p := 2))) (a : ℝ) :
+    (hK₁ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₁) (p := 2)))
+    (hK₂ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₂) (p := 2))) (a : ℝ) :
     {p : ℕ × ℕ | neumannEigenvalue Ω₁ p.1 + neumannEigenvalue Ω₂ p.2 ≤ a}.Finite := by
   have hfin₁ : {i : ℕ | neumannEigenvalue Ω₁ i ≤ a}.Finite :=
     (finite_setOf_neumannEigenvalue_lt hn₁ hne₁ hK₁ (a + 1)).subset fun i (hi : _ ≤ a) ↦ by
@@ -1312,7 +1313,7 @@ private theorem isCompactOperator_and_counting_prodOpen_of_bases
     (hmono : Monotone (fun k ↦ neumannEigenvalue Ω₁ (e k).1 + neumannEigenvalue Ω₂ (e k).2))
     (htend : Tendsto (fun k ↦ neumannEigenvalue Ω₁ (e k).1 + neumannEigenvalue Ω₂ (e k).2)
       atTop atTop) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) ∧
+    IsCompactOperator (W1p.value (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) ∧
       ∀ lam : ℝ, neumannCounting (prodOpen Ω₁ Ω₂) lam =
         ({p : ℕ × ℕ | neumannEigenvalue Ω₁ p.1 + neumannEigenvalue Ω₂ p.2 < lam}).ncard := by
   obtain ⟨b_nat, eigvec, hval_eig, heig_eig⟩ :=
@@ -1336,9 +1337,9 @@ private theorem isCompactOperator_and_counting_prodOpen (hn₁ : 1 ≤ n₁) (hn
     {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))} {Ω₂ : Opens (EuclideanSpace ℝ (Fin n₂))}
     (hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))).Nonempty)
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
-    (hK₁ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₁) (p := 2)))
-    (hK₂ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₂) (p := 2))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) ∧
+    (hK₁ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₁) (p := 2)))
+    (hK₂ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₂) (p := 2))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) ∧
       ∀ lam : ℝ, neumannCounting (prodOpen Ω₁ Ω₂) lam =
         ({p : ℕ × ℕ | neumannEigenvalue Ω₁ p.1 + neumannEigenvalue Ω₂ p.2 < lam}).ncard := by
   have hfsum_fin := finite_setOf_neumannEigenvalue_add_le hn₁ hn₂ hne₁ hne₂ hK₁ hK₂
@@ -1359,9 +1360,9 @@ theorem isCompactOperator_valueL_prodOpen (hn₁ : 1 ≤ n₁) (hn₂ : 1 ≤ n�
     {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))} {Ω₂ : Opens (EuclideanSpace ℝ (Fin n₂))}
     (hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))).Nonempty)
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
-    (hK₁ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₁) (p := 2)))
-    (hK₂ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₂) (p := 2))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) :=
+    (hK₁ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₁) (p := 2)))
+    (hK₂ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₂) (p := 2))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := prodOpen Ω₁ Ω₂) (p := 2)) :=
   (isCompactOperator_and_counting_prodOpen hn₁ hn₂ hne₁ hne₂ hK₁ hK₂).1
 
 /-- **Product Neumann counting function (pair form)**:
@@ -1370,8 +1371,8 @@ theorem neumannCounting_prodOpen (hn₁ : 1 ≤ n₁) (hn₂ : 1 ≤ n₂)
     {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))} {Ω₂ : Opens (EuclideanSpace ℝ (Fin n₂))}
     (hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))).Nonempty)
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
-    (hK₁ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₁) (p := 2)))
-    (hK₂ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₂) (p := 2))) (lam : ℝ) :
+    (hK₁ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₁) (p := 2)))
+    (hK₂ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₂) (p := 2))) (lam : ℝ) :
     neumannCounting (prodOpen Ω₁ Ω₂) lam =
       ({p : ℕ × ℕ | neumannEigenvalue Ω₁ p.1 + neumannEigenvalue Ω₂ p.2 < lam}).ncard :=
   (isCompactOperator_and_counting_prodOpen hn₁ hn₂ hne₁ hne₂ hK₁ hK₂).2 lam
@@ -1382,8 +1383,8 @@ theorem neumannCounting_prodOpen_eq_sum (hn₁ : 1 ≤ n₁) (hn₂ : 1 ≤ n₂
     {Ω₁ : Opens (EuclideanSpace ℝ (Fin n₁))} {Ω₂ : Opens (EuclideanSpace ℝ (Fin n₂))}
     (hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin n₁))).Nonempty)
     (hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin n₂))).Nonempty)
-    (hK₁ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₁) (p := 2)))
-    (hK₂ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω₂) (p := 2))) (lam : ℝ) :
+    (hK₁ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₁) (p := 2)))
+    (hK₂ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω₂) (p := 2))) (lam : ℝ) :
     neumannCounting (prodOpen Ω₁ Ω₂) lam =
       ∑ j ∈ (finite_setOf_neumannEigenvalue_lt hn₂ hne₂ hK₂ lam).toFinset,
         neumannCounting Ω₁ (lam - neumannEigenvalue Ω₂ j) := by

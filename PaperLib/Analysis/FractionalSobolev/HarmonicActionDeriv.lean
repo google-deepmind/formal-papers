@@ -31,7 +31,10 @@ orbital instability, strictly under standard Lean axioms `[propext, Classical.ch
   (doi:10.1016/0022-1236(87)90044-9).
 
 *:
-  * `\label{thm:had-first-order}`: `realActionPairing_first_order_expansion`.
+  * `realActionPairing_first_order_expansion`.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

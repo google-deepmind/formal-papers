@@ -757,7 +757,7 @@ def exteriorGradedDerivationEquiv :
   toFun D := ⟨D.toExteriorDerivation, isGradedDerivation_toExteriorDerivation D⟩
   map_add' D₁ D₂ := Subtype.ext (toExteriorDerivation_add D₁ D₂)
   map_smul' r D := Subtype.ext (toExteriorDerivation_smul r D)
-  invFun F := ofExteriorGradedDerivation F.1 F.2
+  invFun F := ofExteriorGradedDerivation F.val F.property
   left_inv D := by
     apply AtiyahDerivation.ext
     · intro e
@@ -768,7 +768,7 @@ def exteriorGradedDerivationEquiv :
       change ExteriorAlgebra.algebraMapInv
         (D.toExteriorDerivation (algebraMap A (ExteriorAlgebra A E) a)) = D.symbol a
       rw [toExteriorDerivation_algebraMap, ExteriorAlgebra.algebraMap_leftInverse]
-  right_inv F := Subtype.ext (eq_toExteriorDerivation_of_isGradedDerivation F.2).symm
+  right_inv F := Subtype.ext (eq_toExteriorDerivation_of_isGradedDerivation F.property).symm
 
 variable {R A E}
 
@@ -841,18 +841,18 @@ theorem isGradedTransposedPoisson_exterior_iff_eq_zero_of_neg {k : ℤ} (hk : k 
       apply LinearMap.ext; intro x
       induction x using ExteriorAlgebra.induction with
       | algebraMap a =>
-        have hmem : D.1 (algebraMap A (ExteriorAlgebra A E) a) ∈
+        have hmem : D.val (algebraMap A (ExteriorAlgebra A E) a) ∈
             exteriorIntGradingR R A E (0 + k) :=
-          D.2.map_mem (algebraMap_mem_exteriorIntGradingR_zero a)
+          D.property.map_mem (algebraMap_mem_exteriorIntGradingR_zero a)
         rw [zero_add, exteriorIntGradingR_of_neg hk, Submodule.mem_bot] at hmem; exact hmem
       | ι e =>
-        have hmem : D.1 (ExteriorAlgebra.ι A e) ∈ exteriorIntGradingR R A E (1 + k) :=
-          D.2.map_mem (ι_mem_exteriorIntGradingR_one e)
+        have hmem : D.val (ExteriorAlgebra.ι A e) ∈ exteriorIntGradingR R A E (1 + k) :=
+          D.property.map_mem (ι_mem_exteriorIntGradingR_one e)
         rcases lt_or_eq_of_le (by omega : 1 + k ≤ 0) with hneg | hzero
         · rw [exteriorIntGradingR_of_neg hneg, Submodule.mem_bot] at hmem; exact hmem
         · have hk1 : k = -1 := by omega
           exact absurd (hk1 ▸ heven) (by decide)
-      | mul u v ihu ihv => simp [D.2.mul_of_even heven u v, ihu, ihv]
+      | mul u v ihu ihv => simp [D.property.mul_of_even heven u v, ihu, ihv]
       | add u v ihu ihv => simp [_root_.map_add, ihu, ihv]
     have hBeq : B = evenDerivationBracket (D : ExteriorAlgebra A E →ₗ[R] ExteriorAlgebra A E) :=
       (congrArg Subtype.val

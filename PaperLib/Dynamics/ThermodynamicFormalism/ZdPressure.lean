@@ -47,6 +47,11 @@ $X = A^{\mathbb{Z}^d}$:
   `Dynamics.zdZeroTempAccum`, `Dynamics.zdMaximizingMeasures_nonempty`,
   `Dynamics.isCompact_zdMaximizingMeasures`, `Dynamics.zdResidualEntropy_attained`,
   `Dynamics.zdZeroTempAccum_nonempty`.
+
+## References
+
+* J. -R. Chazottes, T. Kucherenko, A. Quas, *Freezing Phase Transitions for Lattice Systems and
+  Higher-Dimensional Subshifts*, arXiv:2504.20881 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ lemma continuous_integral_of_continuous [Finite A] [TopologicalSpace A] [Discret
     {φ : ((Fin d → ℤ) → A) → ℝ} (hφ : Continuous φ) :
     Continuous (fun μ : ProbabilityMeasure ((Fin d → ℤ) → A) ↦
       ∫ x, φ x ∂(μ : Measure ((Fin d → ℤ) → A))) :=
-  ProbabilityMeasure.continuous_integral_boundedContinuousFunction (toBCF hφ)
+  ProbabilityMeasure.continuous_integral (toBCF hφ)
 
 /-- Every continuous function on `A^(ℤ^d)` is integrable against any finite Borel measure. -/
 lemma integrable_of_continuous_zd [Finite A] [TopologicalSpace A] [DiscreteTopology A]

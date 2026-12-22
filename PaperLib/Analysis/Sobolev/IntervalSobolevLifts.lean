@@ -3,15 +3,16 @@ module
 public import PaperLib.Analysis.Sobolev.IntervalThirdOrder
 public import Mathlib.Analysis.Distribution.TestFunction
 
-import PaperLib.Analysis.Sobolev.OneDimensionalHigher
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Basic.Real.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Classical, Test-Function, and Boundary-Jet Lifts into `IntervalH3`
@@ -25,8 +26,8 @@ compactly supported smooth test functions, and prescribed boundary Hermite jets:
 2. **Classical `C³([a, b])` and `C³(ℝ)` constructors**: lifting `ContDiffOn ℝ 3 f (Icc a b)` and
    `ContDiff ℝ 3 f` to `u ∈ IntervalH3 a b` whose continuous representatives `valRepH3L`,
    `derivRepH3L`, and `secondDerivRepH3L` agree pointwise on `[a, b]` with `f`, `f'`, and `f''`,
-   while `thirdDerivLpL a b u` agrees almost everywhere on `(a, b)` with `f'''`
-   (`exists_intervalH3_of_contDiffOn`, `exists_intervalH3_of_contDiff`).
+   while `Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u` agrees almost everywhere on `(a, b)`
+   with `f'''` (`exists_intervalH3_of_contDiffOn`, `exists_intervalH3_of_contDiff`).
 3. **Test-function lift**: embedding any `φ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)` into
    `H³(a, b) ∩ H¹₀(a, b)` with vanishing boundary first and second derivatives
    (`exists_intervalH3_of_testFunction`).
@@ -41,6 +42,12 @@ compactly supported smooth test functions, and prescribed boundary Hermite jets:
   `IntervalSobolev.exists_intervalH3_of_contDiff`: classical `C³` constructors for `H³`.
 * `IntervalSobolev.exists_intervalH3_of_testFunction`: test-function lift with vanishing 2-jet.
 * `IntervalSobolev.exists_intervalH3_w1p0_boundary_jet`: quintic Hermite boundary-jet lift.
+
+## References
+
+* Victor Hugo Gonzalez Martinez, Juan Ricardo Muñoz, *Feedback boundary stabilization for the
+  Hirota-Satsuma system with time-delay*, arXiv:2408.15705 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -57,16 +64,9 @@ section ThirdOrderLifts
 
 variable {a b : ℝ}
 
-private def smulTwiceCLM : ℝ →L[ℝ] IteratedGradient ℝ 2 :=
-  (ContinuousLinearMap.smulRightL ℝ ℝ (IteratedGradient ℝ 1) (1 : ℝ →L[ℝ] ℝ)).comp
-    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ))
-
-private lemma smulTwiceCLM_apply (c v w : ℝ) : smulTwiceCLM c v w = v * (w * c) := by
-  dsimp only [smulTwiceCLM]
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRightL_apply_apply]
-  change (1 : ℝ →L[ℝ] ℝ) v • (ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1 c w) = v * (w * c)
-  rw [ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply]
-  simp only [one_apply_eq_self, smul_eq_mul]
+private lemma innerSL_one_eq_id_lifts : innerSL ℝ (1 : ℝ) = ContinuousLinearMap.id ℝ ℝ := by
+  refine ContinuousLinearMap.ext fun x ↦ ?_
+  simp [RCLike.inner_apply]
 
 /-- **One-dimensional `IntervalH3 a b` constructor from scalar weak derivatives.**
 Given `f₀, f₁, f₂, f₃ ∈ L²(a, b)` with `f₁ = ∂f₀`, `f₂ = ∂f₁`, and `f₃ = ∂f₂` weakly on `(a, b)`,
@@ -83,67 +83,70 @@ theorem exists_intervalH3_of_hasWeakLineDerivOn {f₀ f₁ f₂ f₃ : ℝ → �
     ∃ u : IntervalH3 a b,
       (Wkp.value 3 u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] f₀ ∧
       (W1p.gradient (Wkp.firstOrder 2 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] f₁ ∧
-      (W1p.value (secondDerivW1pL a b u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] f₂ ∧
-      (thirdDerivLpL a b u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] f₃ := by
-  obtain ⟨w₂, hw₀, hw₁, hw₂⟩ := Wkp.exists_two_of_hasWeakLineDerivOn h₀ h₁ h₂ hd₁ hd₂
-  let D : Lp (IteratedGradient ℝ 2) 2 (volume.restrict (Ioo a b)) :=
-    smulTwiceCLM.compLpL 2 (volume.restrict (Ioo a b)) (h₃.toLp f₃)
-  have hDae : (D : ℝ → IteratedGradient ℝ 2) =ᵐ[volume.restrict (Ioo a b)]
-      fun x ↦ smulTwiceCLM (f₃ x) := by
-    filter_upwards [smulTwiceCLM.coeFn_compLpL (μ := volume.restrict (Ioo a b)) (p := 2)
-      (h₃.toLp f₃), h₃.coeFn_toLp] with x hx1 hx2
-    rw [hx1, hx2]
-  have hig1_ae : Wkp.iteratedGradient 1 w₂ =ᵐ[volume.restrict (Ioo a b)]
-      fun x ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (f₂ x) := by
-    filter_upwards [hw₂] with x hx
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    have hv : Wkp.iteratedGradient 1 w₂ x v = v * Wkp.iteratedGradient 1 w₂ x 1 := by
-      simpa only [smul_eq_mul, mul_one] using map_smul (Wkp.iteratedGradient 1 w₂ x) v (1 : ℝ)
-    rw [hv, hx]
-    simp only [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul]
-  have hF₃ : HasWeakFDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (Wkp.iteratedGradient 1 w₂) D := by
-    refine hasWeakFDerivOn_iff.2 fun v ↦ ?_
-    have hsmul := hd₃.smul_direction v
-    simp only [smul_eq_mul, mul_one] at hsmul
-    have hcomp := hsmul.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ))
-    refine (hcomp.congr_ae hig1_ae.symm).congr_ae_deriv ?_
-    filter_upwards [hDae] with x hx
-    rw [hx]
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [smulTwiceCLM_apply]
-    simp only [ContinuousLinearMap.smulRightL_apply_apply, ContinuousLinearMap.smulRight_apply,
-      one_apply_eq_self, Pi.smul_apply, smul_eq_mul, mul_left_comm]
-  let u : IntervalH3 a b := Wkp.mk 1 w₂ D hF₃
+      (W1p.value (Wkp.iteratedLineDerivL 1 2 (fun _ ↦ (1 : ℝ)) u) : ℝ → ℝ) =ᵐ[volume.restrict
+        (Ioo a b)] f₂ ∧
+      (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) =ᵐ[volume.restrict
+        (Ioo a b)] f₃ := by
+  let e : OrthonormalBasis Unit ℝ ℝ := OrthonormalBasis.singleton Unit ℝ
+  have he : ∀ i : Unit, e i = (1 : ℝ) :=
+    fun i ↦ OrthonormalBasis.singleton_apply (ι := Unit) (𝕜 := ℝ) i
+  let u₃ : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ 2 0 := h₃.toLp f₃
+  obtain ⟨u₂, hu₂_val, hu₂_der⟩ :=
+    Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+      (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) e (h₂.toLp f₂) 0 (fun _ ↦ u₃)
+      fun i ↦ by
+        rw [he i, Wkp.value_zero]
+        exact (hd₃.congr_ae h₂.coeFn_toLp.symm).congr_ae_deriv h₃.coeFn_toLp.symm
+  obtain ⟨u₁, hu₁_val, hu₁_der⟩ :=
+    Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+      (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) e (h₁.toLp f₁) 1 (fun _ ↦ u₂)
+      fun i ↦ by
+        rw [he i, hu₂_val]
+        exact (hd₂.congr_ae h₁.coeFn_toLp.symm).congr_ae_deriv h₂.coeFn_toLp.symm
+  obtain ⟨u, hu_val, hu_der⟩ :=
+    Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+      (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) e (h₀.toLp f₀) 2 (fun _ ↦ u₁)
+      fun i ↦ by
+        rw [he i, hu₁_val]
+        exact (hd₁.congr_ae h₀.coeFn_toLp.symm).congr_ae_deriv h₁.coeFn_toLp.symm
+  have hd_u : Wkp.lineDerivL (1 : ℝ) 2 u = u₁ := by simpa only [he ()] using hu_der ()
+  have hd_u₁ : Wkp.lineDerivL (1 : ℝ) 1 u₁ = u₂ := by simpa only [he ()] using hu₁_der ()
+  have hd_u₂ : Wkp.lineDerivL (1 : ℝ) 0 u₂ = u₃ := by simpa only [he ()] using hu₂_der ()
   refine ⟨u, ?_, ?_, ?_, ?_⟩
-  · rw [Wkp.value_mk 1 w₂ D hF₃]
-    exact hw₀
-  · rw [firstOrder_two_eq_lowerOrder]
-    have hlo : Wkp.lowerOrder 2 u = w₂ := Wkp.lowerOrder_mk 1 w₂ D hF₃
-    rw [hlo]
-    exact hw₁
-  · refine (value_secondDerivW1pL_ae u).trans ?_
-    have hlo : Wkp.lowerOrder 2 u = w₂ := Wkp.lowerOrder_mk 1 w₂ D hF₃
-    rw [hlo]
-    exact hw₂
-  · refine (thirdDerivLpL_ae u).trans ?_
-    have hig : Wkp.iteratedGradient 2 u = D := Wkp.iteratedGradient_mk 1 w₂ D hF₃
-    rw [hig]
-    filter_upwards [hDae] with x hx
-    rw [hx, smulTwiceCLM_apply]
-    ring
+  · rw [hu_val]
+    exact h₀.coeFn_toLp
+  · have hgrad : W1p.gradient (Wkp.firstOrder 2 u) = Wkp.value 2 u₁ := by
+      rw [← hd_u, Wkp.value_lineDerivL, innerSL_one_eq_id_lifts, ContinuousLinearMap.id_compLp]
+    rw [hgrad, hu₁_val]
+    exact h₁.coeFn_toLp
+  · have h2 : Wkp.iteratedLineDerivL 1 2 (fun _ ↦ (1 : ℝ)) u = u₂ := by
+      rw [Wkp.iteratedLineDerivL_succ, ContinuousLinearMap.comp_apply, Wkp.iteratedLineDerivL_one]
+      change Wkp.lineDerivL (1 : ℝ) 1 (Wkp.lineDerivL (1 : ℝ) 2 u) = u₂
+      rw [hd_u, hd_u₁]
+    rw [h2, ← Wkp.value_one, hu₂_val]
+    exact h₂.coeFn_toLp
+  · have h3 : Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u = u₃ := by
+      rw [Wkp.iteratedLineDerivZeroL_succ, ContinuousLinearMap.comp_apply,
+        Wkp.iteratedLineDerivZeroL_succ, ContinuousLinearMap.comp_apply,
+        Wkp.iteratedLineDerivZeroL_one]
+      change Wkp.lineDerivL (1 : ℝ) 0 (Wkp.lineDerivL (1 : ℝ) 1 (Wkp.lineDerivL (1 : ℝ) 2 u)) = u₃
+      rw [hd_u, hd_u₁, hd_u₂]
+    rw [h3]
+    exact h₃.coeFn_toLp
 
 /-- **Classical `ContDiffOn ℝ 3` constructor for `IntervalH3 a b`.**
 If `a < b` and `f : ℝ → ℝ` is `C³` on `[a, b]`, there exists `u ∈ IntervalH3 a b` whose
 continuous representatives `valRepH3L`, `derivRepH3L`, `secondDerivRepH3L` agree pointwise on
 `[a, b]` with `f`, `derivWithin f (Icc a b)`, `iteratedDerivWithin 2 f (Icc a b)`, and whose
-`thirdDerivLpL` agrees almost everywhere on `(a, b)` with `iteratedDerivWithin 3 f (Icc a b)`. -/
+`Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u` agrees almost everywhere on `(a, b)` with
+`iteratedDerivWithin 3 f (Icc a b)`. -/
 theorem exists_intervalH3_of_contDiffOn (hab : a < b) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ 3 f (Icc a b)) :
     ∃ u : IntervalH3 a b,
       (∀ x : Icc a b, valRepH3L hab u x = f x) ∧
       (∀ x : Icc a b, derivRepH3L hab u x = derivWithin f (Icc a b) x) ∧
       (∀ x : Icc a b, secondDerivRepH3L hab u x = iteratedDerivWithin 2 f (Icc a b) x) ∧
-      (thirdDerivLpL a b u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
+      (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
         iteratedDerivWithin 3 f (Icc a b) := by
   have hud : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hab
   let d₀ := iteratedDerivWithin 0 f (Icc a b)
@@ -209,33 +212,39 @@ theorem exists_intervalH3_of_contDiffOn (hab : a < b) {f : ℝ → ℝ}
     simpa only [d₀, iteratedDerivWithin_zero] using h
   · intro x
     rw [derivRepH3L_def]
-    have h := hrep_eq (Wkp.derivW1pL a b 2 (Wkp.lowerOrder 2 u)) d₁ hc₁
-      (by rw [Wkp.value_derivW1pL, ← firstOrder_two_eq_lowerOrder]; exact hu₁) x
+    have hval1 : W1p.value (Wkp.firstOrder 1 (Wkp.lineDerivL (1 : ℝ) 2 u)) =
+        W1p.gradient (Wkp.firstOrder 2 u) := by
+      rw [Wkp.value_firstOrder 1, Wkp.value_lineDerivL, innerSL_one_eq_id_lifts,
+        ContinuousLinearMap.id_compLp]
+    have h := hrep_eq (Wkp.firstOrder 1 (Wkp.lineDerivL (1 : ℝ) 2 u)) d₁ hc₁
+      (by rw [hval1]; exact hu₁) x
     simpa only [d₁, iteratedDerivWithin_one] using h
   · intro x
     rw [secondDerivRepH3L_def]
-    exact hrep_eq (secondDerivW1pL a b u) d₂ hc₂ hu₂ x
+    exact hrep_eq (Wkp.iteratedLineDerivL 1 2 (fun _ ↦ (1 : ℝ)) u) d₂ hc₂ hu₂ x
 
 /-- **Classical `ContDiff ℝ 3` constructor for `IntervalH3 a b`.**
 If `a < b` and `f : ℝ → ℝ` is `C³` on `ℝ`, there exists `u ∈ IntervalH3 a b` whose continuous
 representatives `valRepH3L`, `derivRepH3L`, `secondDerivRepH3L` agree pointwise on `[a, b]` with
-`f`, `deriv f`, `iteratedDeriv 2 f`, and whose `thirdDerivLpL` agrees almost everywhere on
-`(a, b)` with `iteratedDeriv 3 f`. -/
+`f`, `deriv f`, `iteratedDeriv 2 f`, and whose `Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u`
+agrees almost everywhere on `(a, b)` with `iteratedDeriv 3 f`. -/
 theorem exists_intervalH3_of_contDiff (hab : a < b) {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f) :
     ∃ u : IntervalH3 a b,
       (∀ x : Icc a b, valRepH3L hab u x = f x) ∧
       (∀ x : Icc a b, derivRepH3L hab u x = deriv f x) ∧
       (∀ x : Icc a b, secondDerivRepH3L hab u x = iteratedDeriv 2 f x) ∧
-      (thirdDerivLpL a b u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] iteratedDeriv 3 f := by
+      (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
+        iteratedDeriv 3 f := by
   have hud : UniqueDiffOn ℝ (Icc a b) := uniqueDiffOn_Icc hab
   obtain ⟨u, h0, h1, h2, h3⟩ := exists_intervalH3_of_contDiffOn hab hf.contDiffOn
   refine ⟨u, h0, ?_, ?_, ?_⟩
   · intro x
     rw [h1 x, ← iteratedDerivWithin_one,
-      iteratedDerivWithin_eq_iteratedDeriv hud (hf.contDiffAt.of_le (by norm_num)) x.2,
+      iteratedDerivWithin_eq_iteratedDeriv hud (hf.contDiffAt.of_le (by norm_num)) x.property,
       iteratedDeriv_one]
   · intro x
-    rw [h2 x, iteratedDerivWithin_eq_iteratedDeriv hud (hf.contDiffAt.of_le (by norm_num)) x.2]
+    rw [h2 x,
+      iteratedDerivWithin_eq_iteratedDeriv hud (hf.contDiffAt.of_le (by norm_num)) x.property]
   · refine h3.trans ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     exact iteratedDerivWithin_eq_iteratedDeriv hud hf.contDiffAt (Ioo_subset_Icc_self ht)
@@ -252,7 +261,7 @@ theorem exists_intervalH3_of_testFunction (hab : a < b)
       (∀ x : Icc a b, valRepH3L hab u x = φ x) ∧
       (∀ x : Icc a b, derivRepH3L hab u x = deriv (φ : ℝ → ℝ) x) ∧
       (∀ x : Icc a b, secondDerivRepH3L hab u x = iteratedDeriv 2 (φ : ℝ → ℝ) x) ∧
-      (thirdDerivLpL a b u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
+      (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)]
         iteratedDeriv 3 (φ : ℝ → ℝ) ∧
       derivRepH3L hab u ⟨a, left_mem_Icc.2 hab.le⟩ = 0 ∧
       derivRepH3L hab u ⟨b, right_mem_Icc.2 hab.le⟩ = 0 ∧

@@ -36,6 +36,12 @@ and the completely positive rank (`Matrix.completelyPositiveRank`) over `ℝ`:
   `Matrix.isCompletelyPositiveMatrix_diagonal`.
 - `Matrix.completelyPositiveRank`, `Matrix.completelyPositiveRank_spec`,
   `Matrix.completelyPositiveRank_le`, `Matrix.completelyPositiveRank_zero`.
+
+## References
+
+* Yan-Qin Bai, Chuan-Hao Guo, *Doubly nonnegative relaxation method for solving multiple
+  objective quadratic programming problems*, arXiv:1211.4670 (2012) (source licensed under CC BY
+  3.0).
 -/
 
 

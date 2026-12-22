@@ -77,6 +77,11 @@ All declarations in this module are proved under standard Lean axioms.
   `SimpleGraph.monophonicHullNum_diamondGraph`,
   `SimpleGraph.monophonicConvexityNum_cycleGraph_four`,
   `SimpleGraph.monophonicNum_cycleGraph_four`, `SimpleGraph.monophonicHullNum_cycleGraph_four`
+
+## References
+
+* Neethu P. K., Ullas Chandran S. V., Julliano R. Nascimento, *On the monophonic convexity in
+  complementary prisms*, arXiv:2208.10215 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +228,7 @@ theorem exists_finset_isProperMonophonicConvex_card_eq [Finite V] [Nonempty V]
     (G : SimpleGraph V) :
     ∃ S : Finset V, G.IsProperMonophonicConvex (S : Set V) ∧ S.card = G.monophonicConvexityNum := by
   have hne : {n | ∃ S : Finset V, G.IsProperMonophonicConvex (S : Set V) ∧ S.card = n}.Nonempty :=
-    ⟨0, ∅, by simpa using G.isProperMonophonicConvex_empty, Finset.card_empty⟩
+    ⟨0, ∅, by simp, Finset.card_empty⟩
   rw [monophonicConvexityNum_def]
   exact Nat.sSup_mem hne (finite_monophonicConvexityNum_bddAbove G)
 
@@ -429,7 +434,7 @@ theorem IsIndepSet.isMonophonicConvex_of_forall_not_adj_or_adj
       have hlen : 2 ≤ p₀.length := by simp [p₀]
       have hne02 : p₀.getVert 0 ≠ p₀.getVert 2 := fun heq ↦ by
         have := (Walk.IsInducedPath.isPath hp).getVert_injOn
-          (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) heq
+          (Set.mem_Iic.mpr (Nat.zero_le _)) (Set.mem_Iic.mpr (by simp)) heq
         omega
       have hadj02 := hP3 (p₀.adj_getVert_succ (by omega)) (p₀.adj_getVert_succ (by omega)) hne02
       have hcons := (hp.adj_getVert_iff (i := 0) (j := 2) (by omega) hlen).mp hadj02

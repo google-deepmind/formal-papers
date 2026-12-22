@@ -7,7 +7,11 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.Algebra.Polynomial.Homogenize.Roots
+import TauCeti.Algebra.Polynomial.Homogenize.SignVariations
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Algebra.Polynomial.Reverse
 
 /-!

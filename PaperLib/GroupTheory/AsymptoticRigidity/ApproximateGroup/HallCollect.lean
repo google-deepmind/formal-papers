@@ -98,18 +98,18 @@ private lemma signedGen_comm_swap {G : Type*} [Group G] (a b : G) (b₁ b₂ : B
   group
 
 private lemma countP_eq_map_tailIdx {r : ℕ} (j i : Fin r)
-    (w : List (Fin (r - (j.1 + 1)) × Bool)) :
+    (w : List (Fin (r - (j.val + 1)) × Bool)) :
     ((w.map fun p ↦ (tailIdx j p.1, p.2)).countP fun p ↦ p.1 == i) =
-      if h : j.1 < i.1 then
-        w.countP fun p ↦ p.1 == ⟨i.1 - (j.1 + 1), by omega⟩
+      if h : j.val < i.val then
+        w.countP fun p ↦ p.1 == ⟨i.val - (j.val + 1), by omega⟩
       else 0 := by
   induction w with
   | nil => simp
   | cons hd tl ih =>
     rw [List.map_cons, List.countP_cons, ih]
-    by_cases h : j.1 < i.1
+    by_cases h : j.val < i.val
     · simp only [h, ↓reduceDIte, List.countP_cons]
-      have hiff : (tailIdx j hd.1 == i) = (hd.1 == ⟨i.1 - (j.1 + 1), by omega⟩) := by
+      have hiff : (tailIdx j hd.1 == i) = (hd.1 == ⟨i.val - (j.val + 1), by omega⟩) := by
         rw [Bool.eq_iff_iff]
         simp only [beq_iff_eq, Fin.ext_iff, val_tailIdx]
         omega
@@ -125,23 +125,23 @@ private lemma countP_eq_map_tailIdx {r : ℕ} (j i : Fin r)
 
 private lemma push_left_one {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprogression G r)
     {C : ℝ} (hut : P₀.IsUpperTriangular C) (k : Fin r) (b : Bool)
-    (u : List (Fin r × Bool)) (hu : ∀ p ∈ u, k.1 < p.1.1) :
+    (u : List (Fin r × Bool)) (hu : ∀ p ∈ u, k.val < p.1.val) :
     ∃ u' : List (Fin r × Bool),
       evalSignedWord P₀.gen u * signedGen (P₀.gen k) b =
         signedGen (P₀.gen k) b * evalSignedWord P₀.gen u' ∧
-      (∀ p ∈ u', k.1 < p.1.1) ∧
-      ∀ i : Fin r, k.1 < i.1 →
+      (∀ p ∈ u', k.val < p.1.val) ∧
+      ∀ i : Fin r, k.val < i.val →
         ((u'.countP fun p ↦ p.1 == i) : ℝ) ≤
           ((u.countP fun p ↦ p.1 == i) : ℝ) +
-            ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1),
+            ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val),
               ((u.countP fun p ↦ p.1 == j) : ℝ) *
                 (C * P₀.scale i / (P₀.scale k * P₀.scale j)) := by
   induction u with
   | nil =>
     refine ⟨[], by simp, by simp, fun i _ ↦ by simp⟩
   | cons hd tl ih =>
-    have hhd : k.1 < hd.1.1 := hu hd (List.mem_cons_self ..)
-    have htl : ∀ p ∈ tl, k.1 < p.1.1 := fun p hp ↦ hu p (List.mem_cons_of_mem hd hp)
+    have hhd : k.val < hd.1.val := hu hd (List.mem_cons_self ..)
+    have htl : ∀ p ∈ tl, k.val < p.1.val := fun p hp ↦ hu p (List.mem_cons_of_mem hd hp)
     obtain ⟨tl', htl_eval, htl_gt, htl_cnt⟩ := ih htl
     have hcomm_mem : ⁅signedGen (P₀.gen k) (!b), signedGen (P₀.gen hd.1) (!hd.2)⁆⁻¹ ∈
         noncommProgression (tailGen P₀.gen hd.1) (tailScale P₀.scale C k hd.1) := by
@@ -152,7 +152,7 @@ private lemma push_left_one {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprogressi
     have hwlift_eval : evalSignedWord P₀.gen wlift = evalSignedWord (tailGen P₀.gen hd.1) wc := by
       simp only [wlift, evalSignedWord_def, List.map_map]
       congr 1
-    have hwlift_gt : ∀ p ∈ wlift, k.1 < p.1.1 := by
+    have hwlift_gt : ∀ p ∈ wlift, k.val < p.1.val := by
       intro p hp
       rcases List.mem_map.mp hp with ⟨q, -, rfl⟩
       simp only [val_tailIdx]
@@ -171,26 +171,26 @@ private lemma push_left_one {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprogressi
     · intro i hi
       rw [List.countP_cons, List.countP_append, List.countP_cons]
       have hcnt_wlift : ((wlift.countP fun p ↦ p.1 == i) : ℝ) ≤
-          if hd.1.1 < i.1 then C * P₀.scale i / (P₀.scale k * P₀.scale hd.1) else 0 := by
+          if hd.1.val < i.val then C * P₀.scale i / (P₀.scale k * P₀.scale hd.1) else 0 := by
         simp only [wlift, countP_eq_map_tailIdx]
         split_ifs with hlt
-        · have hle_int := hwc_cnt ⟨i.1 - (hd.1.1 + 1), by omega⟩
-          have hle_real : ((wc.countP fun p ↦ p.1 == ⟨i.1 - (hd.1.1 + 1), by omega⟩ : ℕ) : ℝ) ≤
-              tailScale P₀.scale C k hd.1 ⟨i.1 - (hd.1.1 + 1), by omega⟩ := by
+        · have hle_int := hwc_cnt ⟨i.val - (hd.1.val + 1), by omega⟩
+          have hle_real : ((wc.countP fun p ↦ p.1 == ⟨i.val - (hd.1.val + 1), by omega⟩ : ℕ) : ℝ) ≤
+              tailScale P₀.scale C k hd.1 ⟨i.val - (hd.1.val + 1), by omega⟩ := by
             exact_mod_cast le_trans (by exact_mod_cast hle_int)
-              (Int.floor_le (tailScale P₀.scale C k hd.1 ⟨i.1 - (hd.1.1 + 1), by omega⟩))
-          have hidx : tailIdx hd.1 ⟨i.1 - (hd.1.1 + 1), by omega⟩ = i := by
+              (Int.floor_le (tailScale P₀.scale C k hd.1 ⟨i.val - (hd.1.val + 1), by omega⟩))
+          have hidx : tailIdx hd.1 ⟨i.val - (hd.1.val + 1), by omega⟩ = i := by
             ext; simp only [val_tailIdx]; omega
           simpa only [tailScale_apply, hidx] using hle_real
         · simp
       have hsum_split :
-          ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1),
+          ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val),
               (((hd :: tl).countP fun p ↦ p.1 == j) : ℝ) *
                 (C * P₀.scale i / (P₀.scale k * P₀.scale j)) =
-            (∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1),
+            (∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val),
               ((tl.countP fun p ↦ p.1 == j) : ℝ) *
                 (C * P₀.scale i / (P₀.scale k * P₀.scale j))) +
-            (if hd.1.1 < i.1 then C * P₀.scale i / (P₀.scale k * P₀.scale hd.1) else 0) := by
+            (if hd.1.val < i.val then C * P₀.scale i / (P₀.scale k * P₀.scale hd.1) else 0) := by
         have hterm : ∀ j : Fin r,
             (((hd :: tl).countP fun p ↦ p.1 == j) : ℝ) *
               (C * P₀.scale i / (P₀.scale k * P₀.scale j)) =
@@ -203,9 +203,9 @@ private lemma push_left_one {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprogressi
             simp [heq, hbeq]
         simp_rw [hterm, Finset.sum_add_distrib]
         congr 1
-        by_cases hlt : hd.1.1 < i.1
+        by_cases hlt : hd.1.val < i.val
         · rw [ite_eq_left_iff.mpr (fun h' ↦ (h' hlt).elim)]
-          have hmem : hd.1 ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1) :=
+          have hmem : hd.1 ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val) :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hhd, hlt⟩
           rw [Finset.sum_eq_single hd.1]
           · simp
@@ -242,25 +242,25 @@ private lemma split_first_of_countP_pos {α : Type*} (p : α → Bool) (w : List
 private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprogression G r)
     {C : ℝ} (hC : 0 ≤ C) (hscale : ∀ i : Fin r, 0 < P₀.scale i)
     (hut : P₀.IsUpperTriangular C) (k : Fin r) {α : ℝ} (hα : 0 ≤ α)
-    (w : List (Fin r × Bool)) (hw_ge : ∀ p ∈ w, k.1 ≤ p.1.1)
-    (hw_cnt : ∀ i : Fin r, k.1 ≤ i.1 → ((w.countP fun p ↦ p.1 == i) : ℝ) ≤ α * P₀.scale i) :
+    (w : List (Fin r × Bool)) (hw_ge : ∀ p ∈ w, k.val ≤ p.1.val)
+    (hw_cnt : ∀ i : Fin r, k.val ≤ i.val → ((w.countP fun p ↦ p.1 == i) : ℝ) ≤ α * P₀.scale i) :
     ∃ (nk : ℤ) (w' : List (Fin r × Bool)),
       evalSignedWord P₀.gen w = P₀.gen k ^ nk * evalSignedWord P₀.gen w' ∧
       |(nk : ℝ)| ≤ α * P₀.scale k ∧
-      (∀ p ∈ w', k.1 < p.1.1) ∧
-      ∀ i : Fin r, k.1 < i.1 →
+      (∀ p ∈ w', k.val < p.1.val) ∧
+      ∀ i : Fin r, k.val < i.val →
         ((w'.countP fun p ↦ p.1 == i) : ℝ) ≤
           α * Real.exp (α * (r : ℝ) * C) * P₀.scale i := by
   have haux : ∀ (t : ℕ) (B : ℝ), 0 ≤ B →
       ∀ (v : List (Fin r × Bool)),
         (v.countP fun p ↦ p.1 == k) = t →
-        (∀ p ∈ v, k.1 ≤ p.1.1) →
-        (∀ i : Fin r, k.1 < i.1 → ((v.countP fun p ↦ p.1 == i) : ℝ) ≤ B * P₀.scale i) →
+        (∀ p ∈ v, k.val ≤ p.1.val) →
+        (∀ i : Fin r, k.val < i.val → ((v.countP fun p ↦ p.1 == i) : ℝ) ≤ B * P₀.scale i) →
         ∃ (nk : ℤ) (v' : List (Fin r × Bool)),
           evalSignedWord P₀.gen v = P₀.gen k ^ nk * evalSignedWord P₀.gen v' ∧
           |(nk : ℝ)| ≤ (t : ℝ) ∧
-          (∀ p ∈ v', k.1 < p.1.1) ∧
-          ∀ i : Fin r, k.1 < i.1 →
+          (∀ p ∈ v', k.val < p.1.val) ∧
+          ∀ i : Fin r, k.val < i.val →
             ((v'.countP fun p ↦ p.1 == i) : ℝ) ≤
               B * (1 + (r : ℝ) * C / P₀.scale k) ^ t * P₀.scale i := by
     intro t
@@ -274,7 +274,7 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
         have hpos : 0 < v.countP (fun q ↦ q.1 == k) :=
           List.countP_pos_iff.mpr ⟨p, hp, beq_iff_eq.mpr heq⟩
         omega
-      have hne_val : p.1.1 ≠ k.1 := fun h ↦ hne (Fin.ext h)
+      have hne_val : p.1.val ≠ k.val := fun h ↦ hne (Fin.ext h)
       omega
     | succ t ih =>
       intro B hB v hcnt hv_ge hv_cnt
@@ -282,10 +282,10 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
       obtain ⟨u, a, rest, hv_eq, ha_eq, hu_ne⟩ :=
         split_first_of_countP_pos (fun p : Fin r × Bool ↦ p.1 == k) v hpos
       have hak : a.1 = k := beq_iff_eq.mp ha_eq
-      have hu_gt : ∀ p ∈ u, k.1 < p.1.1 := fun p hp ↦ by
+      have hu_gt : ∀ p ∈ u, k.val < p.1.val := fun p hp ↦ by
         have hge := hv_ge p (hv_eq ▸ List.mem_append_left _ hp)
         have hne : p.1 ≠ k := beq_eq_false_iff_ne.mp (hu_ne p hp)
-        have hne_val : p.1.1 ≠ k.1 := fun h ↦ hne (Fin.ext h)
+        have hne_val : p.1.val ≠ k.val := fun h ↦ hne (Fin.ext h)
         omega
       obtain ⟨u', hu'_eval, hu'_gt, hu'_cnt⟩ := push_left_one P₀ hut k a.2 u hu_gt
       let v1 : List (Fin r × Bool) := u' ++ rest
@@ -304,13 +304,13 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
         rw [List.countP_append, hu'_zero, zero_add]
         simp only [ha_eq, ↓reduceIte, hu_zero, zero_add] at hv_split
         omega
-      have hv1_ge : ∀ p ∈ v1, k.1 ≤ p.1.1 := fun p hp ↦ by
+      have hv1_ge : ∀ p ∈ v1, k.val ≤ p.1.val := fun p hp ↦ by
         rcases List.mem_append.mp hp with h1 | h2
         · exact le_of_lt (hu'_gt p h1)
         · exact hv_ge p (hv_eq ▸ List.mem_append_right u (List.mem_cons_of_mem a h2))
       let B1 : ℝ := B * (1 + (r : ℝ) * C / P₀.scale k)
       have hB1 : 0 ≤ B1 := mul_nonneg hB (by have := hscale k; positivity)
-      have hv1_cnt : ∀ i : Fin r, k.1 < i.1 →
+      have hv1_cnt : ∀ i : Fin r, k.val < i.val →
           ((v1.countP fun p ↦ p.1 == i) : ℝ) ≤ B1 * P₀.scale i := by
         intro i hi
         have hne_ai : (a.1 == i) = false := by
@@ -321,11 +321,11 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
           rw [hv_eq, List.countP_append, List.countP_cons, hne_ai]; simp
         have hstep := hu'_cnt i hi
         have hsum_le :
-            ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1),
+            ∑ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val),
               ((u.countP fun p ↦ p.1 == j) : ℝ) *
                 (C * P₀.scale i / (P₀.scale k * P₀.scale j)) ≤
             (r : ℝ) * (B * C / P₀.scale k * P₀.scale i) := by
-          have hterm_le : ∀ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1),
+          have hterm_le : ∀ j ∈ Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val),
               ((u.countP fun p ↦ p.1 == j) : ℝ) *
                 (C * P₀.scale i / (P₀.scale k * P₀.scale j)) ≤
               B * C / P₀.scale k * P₀.scale i := fun j hj ↦ by
@@ -347,10 +347,11 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
             linarith
           have h1 := Finset.sum_le_sum hterm_le
           rw [Finset.sum_const, nsmul_eq_mul] at h1
-          have hcard : ((Finset.univ.filter (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1)).card : ℝ) ≤
+          have hcard : ((Finset.univ.filter (fun j : Fin r ↦ k.val < j.val ∧
+              j.val < i.val)).card : ℝ) ≤
               (r : ℝ) := by
             have hle := Finset.card_filter_le (Finset.univ : Finset (Fin r))
-              (fun j : Fin r ↦ k.1 < j.1 ∧ j.1 < i.1)
+              (fun j : Fin r ↦ k.val < j.val ∧ j.val < i.val)
             rw [Finset.card_univ, Fintype.card_fin] at hle
             exact_mod_cast hle
           have hval_nn : 0 ≤ B * C / P₀.scale k * P₀.scale i := by
@@ -399,7 +400,7 @@ private lemma collect_one_letter {G : Type*} [Group G] {r : ℕ} (P₀ : Nilprog
   have hbase_nn : 0 ≤ 1 + (r : ℝ) * C / P₀.scale k := by have := hscale k; positivity
   have hpow_le : (1 + (r : ℝ) * C / P₀.scale k) ^ t ≤
       Real.exp ((t : ℝ) * ((r : ℝ) * C / P₀.scale k)) := by
-    rw [Real.exp_nat_mul]
+    rw [Real.exp_natCast_mul]
     exact pow_le_pow_left₀ hbase_nn hexp_base t
   have hexp_arg : (t : ℝ) * ((r : ℝ) * C / P₀.scale k) ≤ α * (r : ℝ) * C := by
     have hnn : 0 ≤ (r : ℝ) * C / P₀.scale k := by have := hscale k; positivity
@@ -430,11 +431,11 @@ theorem Nilprogression.exists_evalOrderedBox_of_isUpperTriangular {G : Type*} [G
   have hstep : ∀ (k : ℕ) (hkr : k ≤ r),
       ∃ (n : Fin r → ℤ) (wk : List (Fin r × Bool)),
         evalSignedWord P₀.gen w0 =
-          (List.ofFn fun j : Fin k ↦ P₀.gen ⟨j.1, by omega⟩ ^ n ⟨j.1, by omega⟩).prod *
+          (List.ofFn fun j : Fin k ↦ P₀.gen ⟨j.val, by omega⟩ ^ n ⟨j.val, by omega⟩).prod *
             evalSignedWord P₀.gen wk ∧
-        (∀ i : Fin r, i.1 < k → |(n i : ℝ)| ≤ hallCollectStep r C i.1 * P₀.scale i) ∧
-        (∀ p ∈ wk, k ≤ p.1.1) ∧
-        (∀ i : Fin r, k ≤ i.1 →
+        (∀ i : Fin r, i.val < k → |(n i : ℝ)| ≤ hallCollectStep r C i.val * P₀.scale i) ∧
+        (∀ p ∈ wk, k ≤ p.1.val) ∧
+        (∀ i : Fin r, k ≤ i.val →
           ((wk.countP fun p ↦ p.1 == i) : ℝ) ≤ hallCollectStep r C k * P₀.scale i) := by
     intro k
     induction k with
@@ -456,13 +457,13 @@ theorem Nilprogression.exists_evalOrderedBox_of_isUpperTriangular {G : Type*} [G
       refine ⟨n', wk', ?_, ?_, fun p hp ↦ hwk'_gt p hp, fun i hi ↦ ?_⟩
       · have hprod_succ :
             (List.ofFn fun j : Fin (k + 1) ↦
-                P₀.gen ⟨j.1, by omega⟩ ^ n' ⟨j.1, by omega⟩).prod =
+                P₀.gen ⟨j.val, by omega⟩ ^ n' ⟨j.val, by omega⟩).prod =
               (List.ofFn fun j : Fin k ↦
-                P₀.gen ⟨j.1, by omega⟩ ^ n ⟨j.1, by omega⟩).prod * P₀.gen kf ^ nk := by
+                P₀.gen ⟨j.val, by omega⟩ ^ n ⟨j.val, by omega⟩).prod * P₀.gen kf ^ nk := by
           rw [List.ofFn_succ', List.prod_concat]
           congr 1
           · apply congrArg List.prod; apply congrArg List.ofFn; funext j
-            have hne : (⟨j.1, by omega⟩ : Fin r) ≠ kf := by
+            have hne : (⟨j.val, by omega⟩ : Fin r) ≠ kf := by
               intro heq; have := congrArg Fin.val heq; simp only [kf] at this; omega
             simp [n', Function.update_of_ne hne]
           · have hlast : (⟨k, hkr⟩ : Fin r) = kf := rfl
@@ -472,8 +473,8 @@ theorem Nilprogression.exists_evalOrderedBox_of_isUpperTriangular {G : Type*} [G
         by_cases hik : i = kf
         · subst hik
           simpa [n', kf] using hnk_bd
-        · have hi_lt : i.1 < k := by
-            have hne : i.1 ≠ k := fun h ↦ hik (Fin.ext h)
+        · have hi_lt : i.val < k := by
+            have hne : i.val ≠ k := fun h ↦ hik (Fin.ext h)
             omega
           simpa [n', Function.update_of_ne hik] using hn_bd i hi_lt
       · simpa only [hallCollectStep] using hwk'_cnt i (Nat.lt_of_succ_le hi)
@@ -486,9 +487,9 @@ theorem Nilprogression.exists_evalOrderedBox_of_isUpperTriangular {G : Type*} [G
       omega
   refine ⟨n, ?_, fun i ↦ ?_⟩
   · rw [← hw0_eval, hwr_eval, hwr_nil, evalSignedWord_nil, mul_one, evalOrderedBox_def]
-  · exact le_trans (hn_bd i i.2)
+  · exact le_trans (hn_bd i i.isLt)
       (mul_le_mul_of_nonneg_right
-        (hallCollectStep_mono r hC (le_of_lt i.2)) (le_of_lt (hscale i)))
+        (hallCollectStep_mono r hC (le_of_lt i.isLt)) (le_of_lt (hscale i)))
 
 private lemma ncard_int_abs_le (M : ℝ) (hM : 0 ≤ M) :
     ({z : ℤ | |(z : ℝ)| ≤ M}.ncard : ℝ) ≤ 2 * M + 1 := by

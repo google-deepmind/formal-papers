@@ -15,6 +15,7 @@ import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Trace-Norm Continuity of von Neumann Entropy (Audenaert–Fannes Inequality)
@@ -36,6 +37,11 @@ von Neumann entropy of finite-dimensional quantum density matrices.
   `T = (1 / 2) * ‖ρ - σ‖₁`.
 - `Matrix.IsDensityMatrix.abs_vonNeumannEntropy_sub_le_of_traceDist_le`: monotone form of the
   quantum Audenaert–Fannes bound for any trace-distance upper bound `T ≤ T₀ ≤ 1 - 1 / d`.
+
+## References
+
+* Rabsan Galib Ahmed, Graeme Smith, *No cardinality bound for squashed entanglement*,
+  arXiv:2609.14031 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

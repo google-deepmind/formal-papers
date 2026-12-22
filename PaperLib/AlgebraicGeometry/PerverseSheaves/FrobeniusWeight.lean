@@ -5,7 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 
-import PaperLib.LinearAlgebra.Eigenspace.Dual
+import TauCeti.LinearAlgebra.Charpoly.Dual
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -62,6 +62,12 @@ and operator-theoretic witnesses:
   `AlgebraicGeometry.closedPointDegree_adjoinRoot_quadraticIrreducibleZMod2`,
   `Module.End.unipotentJordanBlock`, `Module.End.isIotaPunctuallyPure_unipotentJordanBlock`,
   `Module.End.not_isSemisimple_unipotentJordanBlock`
+
+## References
+
+* Davesh Maulik, Junliang Shen, *Cohomological $\chi$-independence for moduli of one-dimensional
+  sheaves and moduli of Higgs bundles*, arXiv:2012.06627 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -279,13 +285,14 @@ theorem hasEigenvalue_iff_of_linearEquiv (e : V₁ ≃ₗ[E] V₂) {F₁ : V₁ 
   · rintro ⟨v, hv, hFv⟩
     refine ⟨e v, fun h0 ↦ hv (e.injective (h0.trans (map_zero e).symm)), ?_⟩
     have happ := LinearMap.congr_fun he v
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at happ
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at happ
     rw [← happ, hFv, map_smul]
   · rintro ⟨w, hw, hFw⟩
     refine ⟨e.symm w, fun h0 ↦ hw (e.symm.injective (h0.trans (map_zero e.symm).symm)), ?_⟩
     apply e.injective
     have happ := LinearMap.congr_fun he (e.symm w)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at happ
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply] at happ
     rw [happ, hFw, map_smul, LinearEquiv.apply_symm_apply]
 
 /-- Intertwining linear equivalences preserve $\iota$-punctual purity. -/
@@ -807,7 +814,7 @@ private lemma exists_common_eigenvalue_of_ne_zero {F₁ : V₁ →ₗ[E] V₁} {
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective K q
     apply Subtype.ext
     have h := LinearMap.congr_fun hφ x
-    simp only [LinearMap.comp_apply, FK_quot, Submodule.mapQ_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, FK_quot, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.quotKerEquivRange_apply_mk, FW, LinearMap.restrict_apply] at h ⊢
     exact h
   have hα_quot : HasEigenvalue FK_quot α :=

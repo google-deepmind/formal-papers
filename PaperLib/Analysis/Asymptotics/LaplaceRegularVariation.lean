@@ -41,6 +41,11 @@ index $-\alpha$ with $\alpha \in (0, 1)$.
   $1 - \int \mathrm{e}^{-s \tau}\,\mathrm{d}\mu \sim \Gamma(1 - \alpha)\,\mu\{\tau > s^{-1}\}$
   as $s \to 0^+$ and along sequences $a_n \to +\infty$ for regularly varying tails of
   index $-\alpha$ ($\alpha \in (0, 1)$).
+
+## References
+
+* Andrey Pilipenko, Vadym Tkachenko, *Explosion and implosion of birth-and-death continuous-time
+  random walks*, arXiv:2511.11076 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

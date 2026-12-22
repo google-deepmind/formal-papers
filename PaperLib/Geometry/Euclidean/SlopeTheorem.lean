@@ -29,6 +29,11 @@ lower bound (2008) on the maximum nontrivial parallel cover cardinality.
   maximum is at least `(Q.card + 1) / 2`.
 - Concrete witnesses `EuclideanGeometry.rightTriangle_slope_and_cover` and
   `EuclideanGeometry.unitSquare_slope_and_cover`.
+
+## References
+
+* Mateusz Kula, *Intersections of vertical lines with non-vertical lines*, arXiv:2207.06230
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,15 +154,15 @@ theorem pinchasi_parallel_cover_lower_bound {Q : Finset (ℝ × ℝ)}
   have hI_lt : ∀ k ∈ I, k < Q.card := by
     rintro k ⟨hk_cov, hk_ne⟩
     obtain ⟨G, hpar, _, hne, rfl⟩ := mem_parallelCoverCardinalities_iff.mp hk_cov
-    have hcard_le : (G.attach.image (fun l ↦ (hne l.1 l.2).choose)).card ≤ Q.card :=
+    have hcard_le : (G.attach.image (fun l ↦ (hne l.val l.property).choose)).card ≤ Q.card :=
       Finset.card_le_card fun x hx ↦ by
         obtain ⟨l, _, rfl⟩ := Finset.mem_image.mp hx
-        exact (hne l.1 l.2).choose_spec.2
-    have hcard_eq : (G.attach.image (fun l ↦ (hne l.1 l.2).choose)).card = G.card := by
+        exact (hne l.val l.property).choose_spec.2
+    have hcard_eq : (G.attach.image (fun l ↦ (hne l.val l.property).choose)).card = G.card := by
       refine (Finset.card_image_of_injective G.attach fun l₁ l₂ heq ↦ ?_).trans G.card_attach
-      change (hne l₁.1 l₁.2).choose = (hne l₂.1 l₂.2).choose at heq
-      exact Subtype.ext ((hpar l₁.1 l₁.2 l₂.1 l₂.2).eq_of_mem
-        (hne l₁.1 l₁.2).choose_spec.1 (heq ▸ (hne l₂.1 l₂.2).choose_spec.1))
+      change (hne l₁.val l₁.property).choose = (hne l₂.val l₂.property).choose at heq
+      exact Subtype.ext ((hpar l₁.val l₁.property l₂.val l₂.property).eq_of_mem
+        (hne l₁.val l₁.property).choose_spec.1 (heq ▸ (hne l₂.val l₂.property).choose_spec.1))
     have hne' : G.card ≠ Q.card := hk_ne
     omega
   have hIFin : I.Finite := (Finset.range Q.card).finite_toSet.subset

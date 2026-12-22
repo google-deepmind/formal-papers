@@ -33,12 +33,13 @@ space `ConvergentSeq 𝕜` ($c$) of convergent scalar sequences, reusing `TauCet
   `SequenceSpace.IsTriangleMatrix`, `SequenceSpace.idMatrix`, `SequenceSpace.triMatrixMul`,
   `SequenceSpace.triMatrixInv`, `SequenceSpace.existsUnique_triangle_inverse` (Wilansky's unique
   triangular inverse), and `SequenceSpace.IsLowerTriangularMatrix.matrixDomain_triMatrixMul`.
-* **Banach sequence spaces**: `SequenceSpace.c0ToSeqLM`, `SequenceSpace.c0SchauderBasis`,
-  `SequenceSpace.c0PrefixProjCLM`, `SequenceSpace.norm_id_sub_c0PrefixProjCLM`,
-  `SequenceSpace.lpToSeqLM`, `SequenceSpace.ConvergentSeq`, `SequenceSpace.isClosed_convergentSeq`,
-  `SequenceSpace.instCompleteSpaceConvergentSeq`, `SequenceSpace.cToSeqLM`,
-  `SequenceSpace.cLimCLM`, `SequenceSpace.cConstOne`, `SequenceSpace.cSingle`,
-  `SequenceSpace.c0ToConvergentSeqLI`, `SequenceSpace.cSchauderBasis`,
+* **Banach sequence spaces**: `SequenceSpace.range_coeLinearMap_c0`,
+  `SequenceSpace.c0SchauderBasis`, `SequenceSpace.c0PrefixProjCLM`,
+  `SequenceSpace.norm_id_sub_c0PrefixProjCLM`, `SequenceSpace.range_coeLinearMap_lp_infty`,
+  `SequenceSpace.range_coeLinearMap_lp_one`, `SequenceSpace.ConvergentSeq`,
+  `SequenceSpace.isClosed_convergentSeq`, `SequenceSpace.instCompleteSpaceConvergentSeq`,
+  `SequenceSpace.cToSeqLM`, `SequenceSpace.cLimCLM`, `SequenceSpace.cConstOne`,
+  `SequenceSpace.cSingle`, `SequenceSpace.c0ToConvergentSeqLI`, `SequenceSpace.cSchauderBasis`,
   `SequenceSpace.norm_id_sub_cSchauderBasis_proj_succ`,
   `SequenceSpace.norm_convergentSeq_strongDual_eq`, and `SequenceSpace.finSeqSubmodule`.
 -/
@@ -747,31 +748,18 @@ variable (𝕜 : Type*) [RCLike 𝕜]
 
 /-! #### The space `C₀(ℕ, 𝕜)` (`c₀`) -/
 
-/-- Canonical linear injection embedding `C₀(ℕ, 𝕜)` into the sequence space `ℕ → 𝕜`. -/
-def c0ToSeqLM : C₀(ℕ, 𝕜) →ₗ[𝕜] (ℕ → 𝕜) where
-  toFun f := ⇑f
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem c0ToSeqLM_apply (f : C₀(ℕ, 𝕜)) (n : ℕ) : c0ToSeqLM 𝕜 f n = f n := (rfl)
-
-/-- `c0ToSeqLM 𝕜` is injective. -/
-theorem c0ToSeqLM_injective : Function.Injective (c0ToSeqLM 𝕜) :=
-  fun _ _ h ↦ DFunLike.coe_injective h
-
-/-- The range of `c0ToSeqLM 𝕜` is precisely the set `{x | MemC0Seq x}`. -/
-theorem range_c0ToSeqLM : Set.range (c0ToSeqLM 𝕜) = {x | MemC0Seq x} := by
+/-- The range of `FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)` is precisely the set `{x | MemC0Seq x}`. -/
+theorem range_coeLinearMap_c0 :
+    Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)) = {x | MemC0Seq x} := by
   ext x
   constructor
   · rintro ⟨f, rfl⟩
-    have hfun : c0ToSeqLM 𝕜 f = ⇑f := funext (c0ToSeqLM_apply 𝕜 f)
-    rw [Set.mem_ofPred_eq, MemC0Seq, hfun, ← Nat.cofinite_eq_atTop]
+    rw [Set.mem_ofPred_eq, MemC0Seq, FunLike.coeLinearMap_apply, ← Nat.cofinite_eq_atTop]
     exact f.tendsto_cofinite
   · intro hx
     refine ⟨ZeroAtInftyContinuousMap.mkOfDiscrete x (by rwa [Nat.cofinite_eq_atTop]), ?_⟩
     ext n
-    simp [c0ToSeqLM_apply]
+    simp [FunLike.coeLinearMap_apply]
 
 /-- The canonical classical Schauder basis of `C₀(ℕ, 𝕜)`, obtained from `TauCeti`'s
 unconditional basis `ZeroAtInftyContinuousMap.unconditionalBasis`. -/
@@ -820,36 +808,22 @@ theorem norm_id_sub_c0PrefixProjCLM (n : ℕ) :
 
 /-! #### The `lp` sequence space embeddings -/
 
-/-- Canonical linear injection embedding `lp (fun _ : ℕ ↦ 𝕜) p` into `ℕ → 𝕜`. -/
-def lpToSeqLM (p : ℝ≥0∞) : lp (fun _ : ℕ ↦ 𝕜) p →ₗ[𝕜] (ℕ → 𝕜) where
-  toFun x := ⇑x
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem lpToSeqLM_apply (p : ℝ≥0∞) (x : lp (fun _ : ℕ ↦ 𝕜) p) (n : ℕ) :
-    lpToSeqLM 𝕜 p x n = x n := (rfl)
-
-/-- `lpToSeqLM 𝕜 p` is injective. -/
-theorem lpToSeqLM_injective (p : ℝ≥0∞) : Function.Injective (lpToSeqLM 𝕜 p) :=
-  fun _ _ h ↦ Subtype.ext h
-
-/-- The range of `lpToSeqLM 𝕜 ∞` is precisely `{x | MemLInftySeq x}`. -/
-theorem range_lpToSeqLM_infty : Set.range (lpToSeqLM 𝕜 ∞) = {x | MemLInftySeq x} := by
+/-- The range of `FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)` is precisely
+`{x | MemLInftySeq x}`. -/
+theorem range_coeLinearMap_lp_infty :
+    Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) = {x | MemLInftySeq x} := by
   ext x
-  constructor
-  · rintro ⟨f, rfl⟩; exact memℓp_infty_iff.1 f.2
-  · intro hx; exact ⟨⟨x, memℓp_infty hx⟩, rfl⟩
+  change x ∈ Set.range (DFunLike.coe : lp (fun _ : ℕ ↦ 𝕜) ∞ → ℕ → 𝕜) ↔ MemLInftySeq x
+  rw [lp.mem_range_coe, memℓp_infty_iff, memLInftySeq_def]
 
-/-- The range of `lpToSeqLM 𝕜 1` is precisely `{x | MemL1Seq x}`. -/
-theorem range_lpToSeqLM_one : Set.range (lpToSeqLM 𝕜 1) = {x | MemL1Seq x} := by
+/-- The range of `FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)` is precisely
+`{x | MemL1Seq x}`. -/
+theorem range_coeLinearMap_lp_one :
+    Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) = {x | MemL1Seq x} := by
   ext x
-  constructor
-  · rintro ⟨f, rfl⟩
-    simpa [MemL1Seq] using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 f.2
-  · intro hx
-    rw [Set.mem_ofPred_eq, memL1Seq_def] at hx
-    exact ⟨⟨x, memℓp_gen (by simpa using hx)⟩, rfl⟩
+  change x ∈ Set.range (DFunLike.coe : lp (fun _ : ℕ ↦ 𝕜) 1 → ℕ → 𝕜) ↔ MemL1Seq x
+  rw [lp.mem_range_coe, memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)]
+  simp [MemL1Seq]
 
 /-! #### The Banach space `ConvergentSeq 𝕜` (`c`) and `finSeqSubmodule 𝕜` (`φ`) -/
 
@@ -896,20 +870,20 @@ instance instCompleteSpaceConvergentSeq : CompleteSpace (ConvergentSeq 𝕜) :=
 
 /-- Canonical linear injection embedding `ConvergentSeq 𝕜` into `ℕ → 𝕜`. -/
 noncomputable def cToSeqLM : ConvergentSeq 𝕜 →ₗ[𝕜] (ℕ → 𝕜) :=
-  (lpToSeqLM 𝕜 ∞).comp (ConvergentSeq 𝕜).subtype
+  (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)).comp (ConvergentSeq 𝕜).subtype
 
 @[simp]
-theorem cToSeqLM_apply (x : ConvergentSeq 𝕜) (n : ℕ) : cToSeqLM 𝕜 x n = x.1 n := (rfl)
+theorem cToSeqLM_apply (x : ConvergentSeq 𝕜) (n : ℕ) : cToSeqLM 𝕜 x n = x.val n := (rfl)
 
 /-- `cToSeqLM 𝕜` is injective. -/
 theorem cToSeqLM_injective : Function.Injective (cToSeqLM 𝕜) :=
-  (lpToSeqLM_injective 𝕜 ∞).comp Subtype.val_injective
+  DFunLike.coe_injective.comp Subtype.val_injective
 
 /-- The range of `cToSeqLM 𝕜` is precisely `{x | MemConvergentSeq x}`. -/
 theorem range_cToSeqLM : Set.range (cToSeqLM 𝕜) = {x | MemConvergentSeq x} := by
   ext x
   constructor
-  · rintro ⟨f, rfl⟩; exact f.2
+  · rintro ⟨f, rfl⟩; exact f.property
   · intro hx; exact ⟨⟨⟨x, memℓp_infty hx.memLInftySeq⟩, hx⟩, rfl⟩
 
 /-- The constant-one sequence `e` as an element of `ConvergentSeq 𝕜`. -/
@@ -917,21 +891,21 @@ def cConstOne : ConvergentSeq 𝕜 :=
   ⟨⟨constOneSeq, memℓp_infty memLInftySeq_constOneSeq⟩, memConvergentSeq_constOneSeq⟩
 
 @[simp]
-theorem cConstOne_apply (n : ℕ) : (cConstOne 𝕜).1 n = 1 := (rfl)
+theorem cConstOne_apply (n : ℕ) : (cConstOne 𝕜).val n = 1 := (rfl)
 
 /-- The norm of `cConstOne 𝕜` is `1`. -/
 theorem norm_cConstOne : ‖cConstOne 𝕜‖ = 1 := by
-  change ‖(cConstOne 𝕜).1‖ = 1
+  change ‖(cConstOne 𝕜).val‖ = 1
   apply le_antisymm
   · exact lp.norm_le_of_forall_le zero_le_one fun _ ↦ by simp
-  · simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero (cConstOne 𝕜).1 0
+  · simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero (cConstOne 𝕜).val 0
 
 @[simp]
 theorem norm_coe_cConstOne : ‖(cConstOne 𝕜 : lp (fun _ : ℕ ↦ 𝕜) ∞)‖ = 1 :=
   norm_cConstOne 𝕜
 
 /-- Witness separating `c` from `c₀`: `cConstOne 𝕜` does not belong to `c₀`. -/
-theorem not_memC0Seq_cConstOne : ¬ MemC0Seq ((cConstOne 𝕜).1 : ℕ → 𝕜) :=
+theorem not_memC0Seq_cConstOne : ¬ MemC0Seq ((cConstOne 𝕜).val : ℕ → 𝕜) :=
   not_memC0Seq_constOneSeq
 
 /-- The coordinate vector supported at index `k` with value `a`, as an element of
@@ -943,7 +917,7 @@ noncomputable def cSingle (k : ℕ) (a : 𝕜) : ConvergentSeq 𝕜 :=
 
 @[simp]
 theorem cSingle_apply (k : ℕ) (a : 𝕜) (n : ℕ) :
-    (cSingle 𝕜 k a).1 n = if n = k then a else 0 := by
+    (cSingle 𝕜 k a).val n = if n = k then a else 0 := by
   simp [cSingle, lp.single_apply, Pi.single_apply]
 
 theorem norm_cSingle (k : ℕ) (a : 𝕜) : ‖cSingle 𝕜 k a‖ = ‖a‖ := by
@@ -962,31 +936,32 @@ theorem smul_cSingle_one (k : ℕ) (a : 𝕜) : a • cSingle 𝕜 k 1 = cSingle
 /-- The continuous limit functional `x ↦ lim_{n → ∞} x_n` on `ConvergentSeq 𝕜`. -/
 noncomputable def cLimCLM : ConvergentSeq 𝕜 →L[𝕜] 𝕜 :=
   LinearMap.mkContinuous
-    { toFun x := limUnder atTop (x.1 : ℕ → 𝕜)
+    { toFun x := limUnder atTop (x.val : ℕ → 𝕜)
       map_add' x y := by
-        have hfn : ((x + y).1 : ℕ → 𝕜) = fun n ↦ x.1 n + y.1 n := by
+        have hfn : ((x + y).val : ℕ → 𝕜) = fun n ↦ x.val n + y.val n := by
           ext n; simp
         rw [hfn]
-        exact ((tendsto_nhds_limUnder x.2).add (tendsto_nhds_limUnder y.2)).limUnder_eq
+        exact ((tendsto_nhds_limUnder x.property).add
+          (tendsto_nhds_limUnder y.property)).limUnder_eq
       map_smul' c x := by
-        have hfn : ((c • x).1 : ℕ → 𝕜) = fun n ↦ c * x.1 n := by
+        have hfn : ((c • x).val : ℕ → 𝕜) = fun n ↦ c * x.val n := by
           ext n; simp
         rw [hfn, RingHom.id_apply, smul_eq_mul]
-        exact ((tendsto_nhds_limUnder x.2).const_smul c).limUnder_eq }
+        exact ((tendsto_nhds_limUnder x.property).const_smul c).limUnder_eq }
     1
     fun x ↦ by
       rw [one_mul]
-      exact le_of_tendsto (tendsto_nhds_limUnder x.2).norm
-        (Eventually.of_forall fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 n)
+      exact le_of_tendsto (tendsto_nhds_limUnder x.property).norm
+        (Eventually.of_forall fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero x.val n)
 
 /-- Every `x ∈ ConvergentSeq 𝕜` converges to `cLimCLM 𝕜 x`. -/
 theorem tendsto_cLimCLM (x : ConvergentSeq 𝕜) :
-    Tendsto (x.1 : ℕ → 𝕜) atTop (𝓝 (cLimCLM 𝕜 x)) :=
-  tendsto_nhds_limUnder x.2
+    Tendsto (x.val : ℕ → 𝕜) atTop (𝓝 (cLimCLM 𝕜 x)) :=
+  tendsto_nhds_limUnder x.property
 
 /-- If `x ∈ ConvergentSeq 𝕜` converges to `l`, then `cLimCLM 𝕜 x = l`. -/
 theorem cLimCLM_eq_of_tendsto {x : ConvergentSeq 𝕜} {l : 𝕜}
-    (h : Tendsto (x.1 : ℕ → 𝕜) atTop (𝓝 l)) : cLimCLM 𝕜 x = l :=
+    (h : Tendsto (x.val : ℕ → 𝕜) atTop (𝓝 l)) : cLimCLM 𝕜 x = l :=
   tendsto_nhds_unique (tendsto_cLimCLM 𝕜 x) h
 
 @[simp]
@@ -1021,14 +996,14 @@ def c0ToConvergentSeqLI : C₀(ℕ, 𝕜) →ₗᵢ[𝕜] ConvergentSeq 𝕜 whe
 
 @[simp]
 theorem c0ToConvergentSeqLI_apply (f : C₀(ℕ, 𝕜)) (n : ℕ) :
-    (c0ToConvergentSeqLI 𝕜 f).1 n = f n :=
+    (c0ToConvergentSeqLI 𝕜 f).val n = f n :=
   ZeroAtInftyContinuousMap.toLpInfty_apply (𝕜 := 𝕜) f n
 
 @[simp]
 theorem cLimCLM_c0ToConvergentSeqLI (f : C₀(ℕ, 𝕜)) :
     cLimCLM 𝕜 (c0ToConvergentSeqLI 𝕜 f) = 0 := by
   refine cLimCLM_eq_of_tendsto 𝕜 ?_
-  have hfun : ((c0ToConvergentSeqLI 𝕜 f).1 : ℕ → 𝕜) = ⇑f :=
+  have hfun : ((c0ToConvergentSeqLI 𝕜 f).val : ℕ → 𝕜) = ⇑f :=
     funext (c0ToConvergentSeqLI_apply 𝕜 f)
   rw [hfun, ← Nat.cofinite_eq_atTop]
   exact f.tendsto_cofinite
@@ -1041,7 +1016,7 @@ theorem c0ToConvergentSeqLI_single (k : ℕ) (a : 𝕜) :
 /-- The continuous projection `x ↦ (n ↦ x_n - lim x)` from `ConvergentSeq 𝕜` onto `C₀(ℕ, 𝕜)`. -/
 noncomputable def cToC0CLM : ConvergentSeq 𝕜 →L[𝕜] C₀(ℕ, 𝕜) :=
   let L : ConvergentSeq 𝕜 →ₗ[𝕜] C₀(ℕ, 𝕜) :=
-    { toFun x := ZeroAtInftyContinuousMap.mkOfDiscrete (fun n ↦ x.1 n - cLimCLM 𝕜 x) <| by
+    { toFun x := ZeroAtInftyContinuousMap.mkOfDiscrete (fun n ↦ x.val n - cLimCLM 𝕜 x) <| by
         rw [Nat.cofinite_eq_atTop]
         simpa only [sub_self] using
           (tendsto_cLimCLM 𝕜 x).sub (tendsto_const_nhds (x := cLimCLM 𝕜 x))
@@ -1049,25 +1024,25 @@ noncomputable def cToC0CLM : ConvergentSeq 𝕜 →L[𝕜] C₀(ℕ, 𝕜) :=
         ext n
         have hl := (cLimCLM 𝕜).map_add x y
         simp only [ZeroAtInftyContinuousMap.coe_mkOfDiscrete, FunLike.coe_add,
-          Pi.add_apply, Submodule.coe_add, lp.coeFn_add, hl]
+          Pi.add_apply, Submodule.coe_add, FunLike.coe_add, hl]
         ring
       map_smul' c x := by
         ext n
         have hl := (cLimCLM 𝕜).map_smul c x
         simp only [ZeroAtInftyContinuousMap.coe_mkOfDiscrete, FunLike.coe_smul,
-          Pi.smul_apply, Submodule.coe_smul, lp.coeFn_smul, hl, smul_eq_mul, RingHom.id_apply]
+          Pi.smul_apply, Submodule.coe_smul, FunLike.coe_smul, hl, smul_eq_mul, RingHom.id_apply]
         ring }
   LinearMap.mkContinuous L 2 fun x ↦ by
     have hlim : ‖cLimCLM 𝕜 x‖ ≤ ‖x‖ := by
       simpa [norm_cLimCLM] using (cLimCLM 𝕜).le_opNorm x
     refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).2 fun n ↦ ?_
     simp only [L, LinearMap.coe_mk, AddHom.coe_mk, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
-    have hx_n : ‖x.1 n‖ ≤ ‖x‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 n
-    linarith [norm_sub_le (x.1 n) (cLimCLM 𝕜 x)]
+    have hx_n : ‖x.val n‖ ≤ ‖x‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero x.val n
+    linarith [norm_sub_le (x.val n) (cLimCLM 𝕜 x)]
 
 @[simp]
 theorem cToC0CLM_apply (x : ConvergentSeq 𝕜) (n : ℕ) :
-    cToC0CLM 𝕜 x n = x.1 n - cLimCLM 𝕜 x := by
+    cToC0CLM 𝕜 x n = x.val n - cLimCLM 𝕜 x := by
   simp [cToC0CLM]
 
 /-- Canonical decomposition of every `x ∈ ConvergentSeq 𝕜` into its constant limit part and its
@@ -1075,7 +1050,7 @@ null part in `C₀(ℕ, 𝕜)`. -/
 theorem eq_cLimCLM_smul_add_cToC0CLM (x : ConvergentSeq 𝕜) :
     x = cLimCLM 𝕜 x • cConstOne 𝕜 + c0ToConvergentSeqLI 𝕜 (cToC0CLM 𝕜 x) := by
   ext n
-  simp only [Submodule.coe_add, Submodule.coe_smul, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
+  simp only [Submodule.coe_add, Submodule.coe_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
     Pi.smul_apply, cConstOne_apply, c0ToConvergentSeqLI_apply, cToC0CLM_apply, smul_eq_mul,
     mul_one, add_sub_cancel]
 
@@ -1125,15 +1100,15 @@ theorem cSchauderBasis_coord_zero : (cSchauderBasis 𝕜).coord 0 = cLimCLM 𝕜
 
 @[simp]
 theorem cSchauderBasis_coord_succ (k : ℕ) (x : ConvergentSeq 𝕜) :
-    (cSchauderBasis 𝕜).coord (k + 1) x = x.1 k - cLimCLM 𝕜 x := by
+    (cSchauderBasis 𝕜).coord (k + 1) x = x.val k - cLimCLM 𝕜 x := by
   simp [cSchauderBasis]
 
 private theorem cPrefixSum_apply (N : ℕ) (u₀ : 𝕜) (u : ℕ → 𝕜) (k : ℕ) :
-    (u₀ • cConstOne 𝕜 + ∑ j ∈ Finset.range N, (u j - u₀) • cSingle 𝕜 j 1).1 k =
+    (u₀ • cConstOne 𝕜 + ∑ j ∈ Finset.range N, (u j - u₀) • cSingle 𝕜 j 1).val k =
       if k < N then u k else u₀ := by
-  simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_sum, lp.coeFn_add,
-    lp.coeFn_smul, lp.coeFn_sum, Pi.add_apply, Pi.smul_apply, Finset.sum_apply, cConstOne_apply,
-    cSingle_apply, smul_eq_mul, mul_one, mul_ite, mul_zero]
+  simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_sum, FunLike.coe_add,
+    FunLike.coe_smul, FunLike.coe_sum, Pi.add_apply, Pi.smul_apply, Finset.sum_apply,
+    cConstOne_apply, cSingle_apply, smul_eq_mul, mul_one, mul_ite, mul_zero]
   by_cases hk : k < N
   · rw [ite_eq_left hk, Finset.sum_eq_single k]
     · simp
@@ -1147,15 +1122,15 @@ private theorem cPrefixSum_apply (N : ℕ) (u₀ : 𝕜) (u : ℕ → 𝕜) (k :
 /-- Explicit coordinate formula for the `(n + 1)`-th Schauder projection on `ConvergentSeq 𝕜`:
 it preserves coordinates `k < n` and replaces all coordinates `k ≥ n` by `lim x`. -/
 theorem cSchauderBasis_proj_succ_apply (n : ℕ) (x : ConvergentSeq 𝕜) (k : ℕ) :
-    ((cSchauderBasis 𝕜).proj (n + 1) x).1 k = if k < n then x.1 k else cLimCLM 𝕜 x := by
+    ((cSchauderBasis 𝕜).proj (n + 1) x).val k = if k < n then x.val k else cLimCLM 𝕜 x := by
   have hsum : (cSchauderBasis 𝕜).proj (n + 1) x =
       cLimCLM 𝕜 x • cConstOne 𝕜 +
-        ∑ j ∈ Finset.range n, (x.1 j - cLimCLM 𝕜 x) • cSingle 𝕜 j 1 := by
+        ∑ j ∈ Finset.range n, (x.val j - cLimCLM 𝕜 x) • cSingle 𝕜 j 1 := by
     rw [SchauderBasis.proj_apply, Finset.sum_range_succ', add_comm]
     simp [cSchauderBasis_zero, cSchauderBasis_succ, cSchauderBasis_coord_zero,
       cSchauderBasis_coord_succ]
   rw [hsum]
-  exact cPrefixSum_apply 𝕜 n (cLimCLM 𝕜 x) (fun j ↦ x.1 j) k
+  exact cPrefixSum_apply 𝕜 n (cLimCLM 𝕜 x) (fun j ↦ x.val j) k
 
 /-- Every tail projection `I - P_{n + 1}` of the standard Schauder basis of `ConvergentSeq 𝕜`
 has operator norm equal to `2`. -/
@@ -1167,30 +1142,30 @@ theorem norm_id_sub_cSchauderBasis_proj_succ (n : ℕ) :
   · refine ContinuousLinearMap.opNorm_le_bound Q (by norm_num) fun x ↦ ?_
     have hlim : ‖cLimCLM 𝕜 x‖ ≤ ‖x‖ := by
       simpa [norm_cLimCLM] using (cLimCLM 𝕜).le_opNorm x
-    change ‖(Q x).1‖ ≤ 2 * ‖x‖
+    change ‖(Q x).val‖ ≤ 2 * ‖x‖
     refine lp.norm_le_of_forall_le (by positivity) fun k ↦ ?_
-    have hQk : (Q x).1 k = x.1 k - if k < n then x.1 k else cLimCLM 𝕜 x := by
-      simp only [Q, sub_apply, ContinuousLinearMap.id_apply, Submodule.coe_sub, lp.coeFn_sub,
-        Pi.sub_apply, cSchauderBasis_proj_succ_apply]
+    have hQk : (Q x).val k = x.val k - if k < n then x.val k else cLimCLM 𝕜 x := by
+      simp only [Q, sub_apply, ContinuousLinearMap.id_apply, Submodule.coe_sub,
+        cSchauderBasis_proj_succ_apply]
     rw [hQk]
     split_ifs
     · simp only [sub_self, norm_zero]; positivity
-    · have hx_k : ‖x.1 k‖ ≤ ‖x‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 k
-      linarith [norm_sub_le (x.1 k) (cLimCLM 𝕜 x)]
+    · have hx_k : ‖x.val k‖ ≤ ‖x‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero x.val k
+      linarith [norm_sub_le (x.val k) (cLimCLM 𝕜 x)]
   · let x : ConvergentSeq 𝕜 := cConstOne 𝕜 - (2 : 𝕜) • cSingle 𝕜 n 1
     have hx_norm : ‖x‖ ≤ 1 := by
-      change ‖x.1‖ ≤ 1
+      change ‖x.val‖ ≤ 1
       refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
       by_cases hkn : k = n
       · subst hkn
-        have hval : x.1 k = -1 := by
-          simp only [x, Submodule.coe_sub, Submodule.coe_smul, lp.coeFn_sub, lp.coeFn_smul,
+        have hval : x.val k = -1 := by
+          simp only [x, Submodule.coe_sub, Submodule.coe_smul, FunLike.coe_sub, FunLike.coe_smul,
             Pi.sub_apply, Pi.smul_apply, cConstOne_apply, cSingle_apply, ↓reduceIte,
             smul_eq_mul, mul_one]
           ring
         rw [hval, norm_neg, norm_one]
-      · have hval : x.1 k = 1 := by
-          simp only [x, Submodule.coe_sub, Submodule.coe_smul, lp.coeFn_sub, lp.coeFn_smul,
+      · have hval : x.val k = 1 := by
+          simp only [x, Submodule.coe_sub, Submodule.coe_smul, FunLike.coe_sub, FunLike.coe_smul,
             Pi.sub_apply, Pi.smul_apply, cConstOne_apply, cSingle_apply, ite_eq_right hkn,
             smul_eq_mul, mul_zero, sub_zero]
         rw [hval, norm_one]
@@ -1198,17 +1173,17 @@ theorem norm_id_sub_cSchauderBasis_proj_succ (n : ℕ) :
       rw [show x = cConstOne 𝕜 - (2 : 𝕜) • cSingle 𝕜 n 1 from rfl,
         (cLimCLM 𝕜).map_sub, (cLimCLM 𝕜).map_smul, cLimCLM_cConstOne, cLimCLM_cSingle,
         smul_zero, sub_zero]
-    have hcoord : (Q x).1 n = -(2 : 𝕜) := by
-      have hQn : (Q x).1 n = x.1 n - cLimCLM 𝕜 x := by
-        simp only [Q, sub_apply, ContinuousLinearMap.id_apply, Submodule.coe_sub, lp.coeFn_sub,
-          Pi.sub_apply, cSchauderBasis_proj_succ_apply, lt_irrefl, ↓reduceIte]
+    have hcoord : (Q x).val n = -(2 : 𝕜) := by
+      have hQn : (Q x).val n = x.val n - cLimCLM 𝕜 x := by
+        simp only [Q, sub_apply, ContinuousLinearMap.id_apply, Submodule.coe_sub,
+          cSchauderBasis_proj_succ_apply, lt_irrefl, ↓reduceIte]
       rw [hQn, hx_lim]
-      simp only [x, Submodule.coe_sub, Submodule.coe_smul, lp.coeFn_sub, lp.coeFn_smul,
+      simp only [x, Submodule.coe_sub, Submodule.coe_smul, FunLike.coe_sub, FunLike.coe_smul,
         Pi.sub_apply, Pi.smul_apply, cConstOne_apply, cSingle_apply, ↓reduceIte, smul_eq_mul,
         mul_one]
       ring
     have h2 : (2 : ℝ) ≤ ‖Q x‖ := by
-      have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (Q x).1 n
+      have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (Q x).val n
       rw [hcoord, norm_neg, RCLike.norm_ofNat] at h
       exact h
     calc (2 : ℝ) ≤ ‖Q x‖ := h2
@@ -1227,21 +1202,21 @@ theorem summable_norm_strongDual_cSingle (Λ : StrongDual 𝕜 (ConvergentSeq �
 theorem convergentSeq_strongDual_apply (Λ : StrongDual 𝕜 (ConvergentSeq 𝕜))
     (x : ConvergentSeq 𝕜) :
     Λ x = (Λ (cConstOne 𝕜) - ∑' k, Λ (cSingle 𝕜 k 1)) * cLimCLM 𝕜 x +
-      ∑' k, Λ (cSingle 𝕜 k 1) * x.1 k := by
+      ∑' k, Λ (cSingle 𝕜 k 1) * x.val k := by
   let Λ₀ : StrongDual 𝕜 C₀(ℕ, 𝕜) := Λ.comp (c0ToConvergentSeqLI 𝕜).toContinuousLinearMap
   have hsum_norm : Summable fun k ↦ ‖Λ (cSingle 𝕜 k 1)‖ :=
     summable_norm_strongDual_cSingle 𝕜 Λ
   have hsum : Summable fun k ↦ Λ (cSingle 𝕜 k 1) := hsum_norm.of_norm
-  have hsum_x : Summable fun k ↦ Λ (cSingle 𝕜 k 1) * x.1 k := by
+  have hsum_x : Summable fun k ↦ Λ (cSingle 𝕜 k 1) * x.val k := by
     refine (hsum_norm.mul_right ‖x‖).of_norm_bounded fun k ↦ ?_
     rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 k)
+    exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.val k)
       (norm_nonneg _)
-  have h0 : Λ₀ (cToC0CLM 𝕜 x) = ∑' k, Λ (cSingle 𝕜 k 1) * (x.1 k - cLimCLM 𝕜 x) := by
+  have h0 : Λ₀ (cToC0CLM 𝕜 x) = ∑' k, Λ (cSingle 𝕜 k 1) * (x.val k - cLimCLM 𝕜 x) := by
     simpa [Λ₀] using (ZeroAtInftyContinuousMap.hasSum_apply_single_one_mul Λ₀
       (cToC0CLM 𝕜 x)).tsum_eq.symm
-  have hsplit : (∑' k, Λ (cSingle 𝕜 k 1) * (x.1 k - cLimCLM 𝕜 x)) =
-      (∑' k, Λ (cSingle 𝕜 k 1) * x.1 k) - (∑' k, Λ (cSingle 𝕜 k 1)) * cLimCLM 𝕜 x := by
+  have hsplit : (∑' k, Λ (cSingle 𝕜 k 1) * (x.val k - cLimCLM 𝕜 x)) =
+      (∑' k, Λ (cSingle 𝕜 k 1) * x.val k) - (∑' k, Λ (cSingle 𝕜 k 1)) * cLimCLM 𝕜 x := by
     simp_rw [mul_sub]
     rw [hsum_x.tsum_sub (hsum.mul_right (cLimCLM 𝕜 x)), tsum_mul_right]
   conv_lhs => rw [eq_cLimCLM_smul_add_cToC0CLM 𝕜 x]
@@ -1261,14 +1236,14 @@ theorem norm_convergentSeq_strongDual_eq (Λ : StrongDual 𝕜 (ConvergentSeq �
   apply le_antisymm
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
     rw [convergentSeq_strongDual_apply 𝕜 Λ x]
-    have hsum_x_norm : Summable fun k ↦ ‖Λ (cSingle 𝕜 k 1) * x.1 k‖ := by
+    have hsum_x_norm : Summable fun k ↦ ‖Λ (cSingle 𝕜 k 1) * x.val k‖ := by
       refine (hsum_norm.mul_right ‖x‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ ?_
       rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 k)
+      exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.val k)
         (norm_nonneg _)
-    calc ‖α * cLimCLM 𝕜 x + ∑' k, Λ (cSingle 𝕜 k 1) * x.1 k‖
-        ≤ ‖α * cLimCLM 𝕜 x‖ + ‖∑' k, Λ (cSingle 𝕜 k 1) * x.1 k‖ := norm_add_le _ _
-      _ ≤ ‖α‖ * ‖cLimCLM 𝕜 x‖ + ∑' k, ‖Λ (cSingle 𝕜 k 1) * x.1 k‖ := by
+    calc ‖α * cLimCLM 𝕜 x + ∑' k, Λ (cSingle 𝕜 k 1) * x.val k‖
+        ≤ ‖α * cLimCLM 𝕜 x‖ + ‖∑' k, Λ (cSingle 𝕜 k 1) * x.val k‖ := norm_add_le _ _
+      _ ≤ ‖α‖ * ‖cLimCLM 𝕜 x‖ + ∑' k, ‖Λ (cSingle 𝕜 k 1) * x.val k‖ := by
         rw [norm_mul]
         exact add_le_add le_rfl (norm_tsum_le_tsum_norm hsum_x_norm)
       _ ≤ ‖α‖ * ‖x‖ + ∑' k, ‖Λ (cSingle 𝕜 k 1)‖ * ‖x‖ := by
@@ -1276,7 +1251,7 @@ theorem norm_convergentSeq_strongDual_eq (Λ : StrongDual 𝕜 (ConvergentSeq �
           (by simpa [norm_cLimCLM] using (cLimCLM 𝕜).le_opNorm x) (norm_nonneg _)) ?_
         refine hsum_x_norm.tsum_le_tsum (fun k ↦ ?_) (hsum_norm.mul_right ‖x‖)
         rw [norm_mul]
-        exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 k)
+        exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero x.val k)
           (norm_nonneg _)
       _ = (‖α‖ + ∑' k, ‖Λ (cSingle 𝕜 k 1)‖) * ‖x‖ := by rw [tsum_mul_right, add_mul]
   · let phase : 𝕜 → 𝕜 := fun z ↦ conj z / (‖z‖ : 𝕜)
@@ -1294,10 +1269,10 @@ theorem norm_convergentSeq_strongDual_eq (Λ : StrongDual 𝕜 (ConvergentSeq �
       let u : ℕ → 𝕜 := fun k ↦ phase (Λ (cSingle 𝕜 k 1))
       let x : ConvergentSeq 𝕜 :=
         u₀ • cConstOne 𝕜 + ∑ k ∈ Finset.range N, (u k - u₀) • cSingle 𝕜 k 1
-      have hx_apply (k : ℕ) : x.1 k = if k < N then u k else u₀ :=
+      have hx_apply (k : ℕ) : x.val k = if k < N then u k else u₀ :=
         cPrefixSum_apply 𝕜 N u₀ u k
       have hx_norm : ‖x‖ ≤ 1 := by
-        change ‖x.1‖ ≤ 1
+        change ‖x.val‖ ≤ 1
         refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
         rw [hx_apply]
         split_ifs <;> exact hphase_norm _
@@ -1305,7 +1280,7 @@ theorem norm_convergentSeq_strongDual_eq (Λ : StrongDual 𝕜 (ConvergentSeq �
         refine cLimCLM_eq_of_tendsto 𝕜 (tendsto_const_nhds.congr' ?_)
         filter_upwards [eventually_ge_atTop N] with k hk
         rw [hx_apply, ite_eq_right (not_lt.2 hk)]
-      have hsum_x : Summable fun k ↦ Λ (cSingle 𝕜 k 1) * x.1 k := by
+      have hsum_x : Summable fun k ↦ Λ (cSingle 𝕜 k 1) * x.val k := by
         refine (hsum_norm.mul_right 1).of_norm_bounded fun k ↦ ?_
         rw [norm_mul, mul_one]
         exact mul_le_of_le_one_right (norm_nonneg _)
@@ -1313,13 +1288,13 @@ theorem norm_convergentSeq_strongDual_eq (Λ : StrongDual 𝕜 (ConvergentSeq �
       have hΛx : Λ x = ((‖α‖ + ∑ k ∈ Finset.range N, ‖Λ (cSingle 𝕜 k 1)‖ : ℝ) : 𝕜) +
           (∑' k, Λ (cSingle 𝕜 (k + N) 1)) * u₀ := by
         rw [convergentSeq_strongDual_apply 𝕜 Λ x, hx_lim, ← hsum_x.sum_add_tsum_nat_add N]
-        have hfin : ∑ k ∈ Finset.range N, Λ (cSingle 𝕜 k 1) * x.1 k =
+        have hfin : ∑ k ∈ Finset.range N, Λ (cSingle 𝕜 k 1) * x.val k =
             ((∑ k ∈ Finset.range N, ‖Λ (cSingle 𝕜 k 1)‖ : ℝ) : 𝕜) := by
           push_cast
           refine Finset.sum_congr rfl fun k hk ↦ ?_
           rw [hx_apply k, ite_eq_left (Finset.mem_range.1 hk)]
           exact hphase_mul _
-        have htail : ∑' k, Λ (cSingle 𝕜 (k + N) 1) * x.1 (k + N) =
+        have htail : ∑' k, Λ (cSingle 𝕜 (k + N) 1) * x.val (k + N) =
             (∑' k, Λ (cSingle 𝕜 (k + N) 1)) * u₀ := by
           rw [← tsum_mul_right]
           exact tsum_congr fun k ↦ by rw [hx_apply (k + N), ite_eq_right (by omega)]
@@ -1358,7 +1333,7 @@ def finSeqSubmodule : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) where
   add_mem' {x y} hx hy := (hx.union hy).subset (Function.support_add (x : ℕ → 𝕜) (y : ℕ → 𝕜))
   zero_mem' := by
     change (Function.support ((0 : lp (fun _ : ℕ ↦ 𝕜) ∞) : ℕ → 𝕜)).Finite
-    rw [lp.coeFn_zero, Function.support_zero]
+    rw [FunLike.coe_zero, Function.support_zero]
     exact Set.finite_empty
   smul_mem' c {x} hx := hx.subset (Function.support_const_smul_subset c (x : ℕ → 𝕜))
 

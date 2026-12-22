@@ -32,6 +32,12 @@ columns `{v // v ≠ o}` into no-cycle appendage blocks and super-simple structu
   `Dynamics.irreducible_det_formalStructuralBlock_over`,
   `Dynamics.whag_irreducible_factorization_formalHomeostasisMatrix`,
   `Dynamics.whagFourNodeDigraph`, `Dynamics.whagFourNode_witness`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -120,7 +126,7 @@ private lemma exists_directedPathFromTo_of_chain_induce {D : Digraph V} {S : Set
       (TauCeti.ArrowWalk.isPath_def q).mp hq, Digraph.isChain_vertices q⟩,
       @Quiver.Path.vertices_head? S ⟨(D.induce S).AdjHom⟩ ⟨a, ha⟩ ⟨b, hb⟩ q, q.vertices_getLast?⟩
   exact ⟨q.vertices.map Subtype.val, hP.map_subtypeVal, fun _ hx ↦
-    let ⟨y, _, hy⟩ := List.mem_map.mp hx; hy ▸ y.2⟩
+    let ⟨y, _, hy⟩ := List.mem_map.mp hx; hy ▸ y.property⟩
 private lemma reflTransGen_cycle_of_mem {D : Digraph V} {C : List V} (hC : D.IsDirectedCycle C)
     {u v : V} (hu : u ∈ C) (hv : v ∈ C) : ReflTransGen D.Adj u v := by
   obtain ⟨Lu, _, hEqu⟩ := List.mem_iff_append.mp hu
@@ -195,7 +201,7 @@ lemma appendageBlockMatrix_def {V R : Type*} (J : Matrix V V R) (G : Digraph V) 
 /-- Entry formula for `Dynamics.appendageBlockMatrix`. -/
 @[simp, grind =] theorem appendageBlockMatrix_apply {V R : Type*} (J : Matrix V V R)
     (G : Digraph V) (ι o : V) (K : AppendageComponent G ι o) (u v : K.vertexSet) :
-    appendageBlockMatrix J G ι o K u v = J u.1 v.1 := rfl
+    appendageBlockMatrix J G ι o K u v = J u.val v.val := rfl
 /-- Canonical input super-simple node `ρ_j` in `superSimpleStructuralVertexSet G ι o j`. -/
 @[expose] noncomputable def superSimpleStructuralInput {V : Type*} (G : Digraph V) (ι o : V)
     (j : Fin (superSimpleOrderCount G ι o)) : superSimpleStructuralVertexSet G ι o j :=
@@ -245,14 +251,14 @@ private lemma exists_unique_simpleInterval_of_simple {G : Digraph V} {ι o : V} 
 omit [Finite V] in
 private lemma rowCol_eq_inl_of_mem {G : Digraph V} {ι o : V} {v : V}
     {K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}}
-    (hvK : v ∈ K.1.vertexSet) :
+    (hvK : v ∈ K.val.vertexSet) :
     ∃ (hv_nsimp : ¬ IsSimpleNode G ι o v) (_ : ¬ IsSuperSimpleNode G ι o v)
-      (_ : (appendageSubnetwork G ι o).toSCC ⟨v, isAppendageNode_iff.mpr hv_nsimp⟩ = K.1),
+      (_ : (appendageSubnetwork G ι o).toSCC ⟨v, isAppendageNode_iff.mpr hv_nsimp⟩ = K.val),
       SatisfiesNoCycleCondition G ι o
         ((appendageSubnetwork G ι o).toSCC ⟨v, isAppendageNode_iff.mpr hv_nsimp⟩) :=
-  let h1 := isAppendageNode_iff.mp (K.1.vertexSet_subset hvK)
+  let h1 := isAppendageNode_iff.mp (K.val.vertexSet_subset hvK)
   let h3 := (AppendageComponent.mem_vertexSet_iff.mp hvK).2
-  ⟨h1, fun h ↦ h1 h.1, h3, h3 ▸ K.2⟩
+  ⟨h1, fun h ↦ h1 h.1, h3, h3 ▸ K.property⟩
 
 private noncomputable def commonNonSuperSimpleBlockIdx {G : Digraph V} {ι o : V} (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) (v : V) (hnss : ¬ IsSuperSimpleNode G ι o v) :
@@ -268,7 +274,7 @@ private noncomputable def commonNonSuperSimpleBlockIdx {G : Digraph V} {ι o : V
 private lemma commonNonSuperSimple_eq_inl_iff {G : Digraph V} {ι o : V} (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) {v : V} (hnss : ¬ IsSuperSimpleNode G ι o v)
     (K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}) :
-    commonNonSuperSimpleBlockIdx hne hdown v hnss = Sum.inl K ↔ v ∈ K.1.vertexSet := by
+    commonNonSuperSimpleBlockIdx hne hdown v hnss = Sum.inl K ↔ v ∈ K.val.vertexSet := by
   classical
   refine ⟨fun h ↦ ?_, fun hvK ↦ ?_⟩
   · rw [commonNonSuperSimpleBlockIdx] at h; by_cases hsimp : IsSimpleNode G ι o v
@@ -335,30 +341,30 @@ private lemma common_inr_of_simple_or_attached {G : Digraph V} {ι o : V} (hne :
 noncomputable def homeostasisRowBlockIdx (G : Digraph V) (ι o : V) (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) (r : {v : V // v ≠ ι}) : HomeostasisBlockIdx G ι o := by
   classical
-  exact if hss : IsSuperSimpleNode G ι o r.1 then
+  exact if hss : IsSuperSimpleNode G ι o r.val then
     if hk0 : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose = 0 then
       absurd (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-        ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown))) r.2
-    else Sum.inr ⟨(((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).1 - 1, by
-      have hkpos : 0 < (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).1 :=
+        ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown))) r.property
+    else Sum.inr ⟨(((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).val - 1, by
+      have hkpos : 0 < (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).val :=
         Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
-      have hklt := (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).2; omega⟩
-  else commonNonSuperSimpleBlockIdx hne hdown r.1 hss
+      have hklt := (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).isLt; omega⟩
+  else commonNonSuperSimpleBlockIdx hne hdown r.val hss
 
 /-- Column block assignment on `{v : V // v ≠ o}` for `(G, ι, o)`. -/
 noncomputable def homeostasisColBlockIdx (G : Digraph V) (ι o : V) (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) (c : {v : V // v ≠ o}) : HomeostasisBlockIdx G ι o := by
   classical
-  exact if hss : IsSuperSimpleNode G ι o c.1 then
+  exact if hss : IsSuperSimpleNode G ι o c.val then
     if hk : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose =
         ⟨superSimpleOrderCount G ι o, Nat.lt_succ_self _⟩ then
       absurd (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-        ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown))) c.2
-    else Sum.inr ⟨(((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).1,
+        ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown))) c.property
+    else Sum.inr ⟨(((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).val,
       Nat.lt_of_le_of_ne
-        (Nat.lt_succ_iff.mp (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).2)
+        (Nat.lt_succ_iff.mp (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose).isLt)
         fun h ↦ hk (Fin.ext h)⟩
-  else commonNonSuperSimpleBlockIdx hne hdown c.1 hss
+  else commonNonSuperSimpleBlockIdx hne hdown c.val hss
 
 omit [Finite V] in
 private lemma not_superSimple_of_mem_structural_ne {G : Digraph V} {ι o : V}
@@ -374,14 +380,14 @@ private lemma not_superSimple_of_mem_structural_ne {G : Digraph V} {ι o : V}
 theorem homeostasisRowBlockIdx_eq_inl_iff {G : Digraph V} {ι o : V} (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) (r : {v : V // v ≠ ι})
     (K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}) :
-    homeostasisRowBlockIdx G ι o hne hdown r = Sum.inl K ↔ r.1 ∈ K.1.vertexSet := by
+    homeostasisRowBlockIdx G ι o hne hdown r = Sum.inl K ↔ r.val ∈ K.val.vertexSet := by
   classical
   refine ⟨fun hr ↦ ?_, fun hrK ↦ ?_⟩
-  · rw [homeostasisRowBlockIdx] at hr; by_cases hss : IsSuperSimpleNode G ι o r.1
+  · rw [homeostasisRowBlockIdx] at hr; by_cases hss : IsSuperSimpleNode G ι o r.val
     · rw [dite_eq_left_of_eq_true (eq_true hss)] at hr
       by_cases hk0 : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose = 0
-      · exact False.elim (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-          ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown)) |> r.2)
+      · exact (r.property (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
+          ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown)))).elim
       · rw [dite_eq_right_of_eq_false (eq_false hk0)] at hr; cases hr
     · rw [dite_eq_right_of_eq_false (eq_false hss)] at hr
       exact (commonNonSuperSimple_eq_inl_iff hne hdown hss K).mp hr
@@ -393,15 +399,15 @@ theorem homeostasisRowBlockIdx_eq_inl_iff {G : Digraph V} {ι o : V} (hne : ι �
 theorem homeostasisColBlockIdx_eq_inl_iff {G : Digraph V} {ι o : V} (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) (c : {v : V // v ≠ o})
     (K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}) :
-    homeostasisColBlockIdx G ι o hne hdown c = Sum.inl K ↔ c.1 ∈ K.1.vertexSet := by
+    homeostasisColBlockIdx G ι o hne hdown c = Sum.inl K ↔ c.val ∈ K.val.vertexSet := by
   classical
   refine ⟨fun hc ↦ ?_, fun hcK ↦ ?_⟩
-  · rw [homeostasisColBlockIdx] at hc; by_cases hss : IsSuperSimpleNode G ι o c.1
+  · rw [homeostasisColBlockIdx] at hc; by_cases hss : IsSuperSimpleNode G ι o c.val
     · rw [dite_eq_left_of_eq_true (eq_true hss)] at hc
       by_cases hk : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose =
           ⟨superSimpleOrderCount G ι o, Nat.lt_succ_self _⟩
-      · exact False.elim (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-          ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown)) |> c.2)
+      · exact (c.property (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
+          ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown)))).elim
       · rw [dite_eq_right_of_eq_false (eq_false hk)] at hc; cases hc
     · rw [dite_eq_right_of_eq_false (eq_false hss)] at hc
       exact (commonNonSuperSimple_eq_inl_iff hne hdown hss K).mp hc
@@ -415,20 +421,20 @@ theorem homeostasisRowBlockIdx_eq_inr_iff {G : Digraph V} {ι o : V} (hne : ι �
     (hdown : IsDownstream G ι o) (r : {v : V // v ≠ ι})
     (j : Fin (superSimpleOrderCount G ι o)) :
     homeostasisRowBlockIdx G ι o hne hdown r = Sum.inr j ↔
-      r.1 ∈ superSimpleStructuralVertexSet G ι o j ∧ r.1 ≠ superSimpleSeq G ι o j.castSucc := by
+      r.val ∈ superSimpleStructuralVertexSet G ι o j ∧ r.val ≠ superSimpleSeq G ι o j.castSucc := by
   classical
   refine ⟨fun hr ↦ ?_, fun ⟨hr_mem, hr_ne⟩ ↦ ?_⟩
-  · rw [homeostasisRowBlockIdx] at hr; by_cases hss : IsSuperSimpleNode G ι o r.1
+  · rw [homeostasisRowBlockIdx] at hr; by_cases hss : IsSuperSimpleNode G ι o r.val
     · rw [dite_eq_left_of_eq_true (eq_true hss)] at hr
       by_cases hk0 : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose = 0
-      · exact False.elim (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-          ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown)) |> r.2)
+      · exact (r.property (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
+          ((congrArg (superSimpleSeq G ι o) hk0).trans (superSimpleSeq_zero hne hdown)))).elim
       · rw [dite_eq_right_of_eq_false (eq_false hk0)] at hr
         set k := ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose
         have hkeq := ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec
-        have hkpos : 0 < k.1 := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
+        have hkpos : 0 < k.val := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
         have hj_succ : j.succ = k := Fin.ext (by
-          have : j.1 = k.1 - 1 := (congrArg Fin.val (Sum.inr.inj hr)).symm; simp [this]; omega)
+          have : j.val = k.val - 1 := (congrArg Fin.val (Sum.inr.inj hr)).symm; simp [this]; omega)
         refine ⟨.inr (.inl (hkeq.symm.trans (congrArg (superSimpleSeq G ι o) hj_succ.symm))),
           fun heq ↦ ?_⟩
         have hval := congrArg Fin.val
@@ -438,7 +444,7 @@ theorem homeostasisRowBlockIdx_eq_inr_iff {G : Digraph V} {ι o : V} (hne : ι �
       have h := commonNonSuperSimple_eq_inr_mp hne hdown hss hr; exact ⟨h.1, h.2 j.castSucc⟩
   · rcases hr_mem with heq_cast | heq_succ | hr_rest
     · exact absurd heq_cast hr_ne
-    · have hr_ss : IsSuperSimpleNode G ι o r.1 :=
+    · have hr_ss : IsSuperSimpleNode G ι o r.val :=
         heq_succ ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.succ, rfl⟩
       have hk_eq := superSimpleSeq_injective hne hdown
         (((mem_range_superSimpleSeq_iff hne hdown).mpr hr_ss).choose_spec.trans heq_succ)
@@ -455,15 +461,15 @@ theorem homeostasisColBlockIdx_eq_inr_iff {G : Digraph V} {ι o : V} (hne : ι �
     (hdown : IsDownstream G ι o) (c : {v : V // v ≠ o})
     (j : Fin (superSimpleOrderCount G ι o)) :
     homeostasisColBlockIdx G ι o hne hdown c = Sum.inr j ↔
-      c.1 ∈ superSimpleStructuralVertexSet G ι o j ∧ c.1 ≠ superSimpleSeq G ι o j.succ := by
+      c.val ∈ superSimpleStructuralVertexSet G ι o j ∧ c.val ≠ superSimpleSeq G ι o j.succ := by
   classical
   refine ⟨fun hc ↦ ?_, fun ⟨hc_mem, hc_ne⟩ ↦ ?_⟩
-  · rw [homeostasisColBlockIdx] at hc; by_cases hss : IsSuperSimpleNode G ι o c.1
+  · rw [homeostasisColBlockIdx] at hc; by_cases hss : IsSuperSimpleNode G ι o c.val
     · rw [dite_eq_left_of_eq_true (eq_true hss)] at hc
       by_cases hk : ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose =
           ⟨superSimpleOrderCount G ι o, Nat.lt_succ_self _⟩
-      · exact False.elim (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
-          ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown)) |> c.2)
+      · exact (c.property (((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec.symm.trans
+          ((congrArg (superSimpleSeq G ι o) hk).trans (superSimpleSeq_last hne hdown)))).elim
       · rw [dite_eq_right_of_eq_false (eq_false hk)] at hc
         set k := ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose
         have hkeq := ((mem_range_superSimpleSeq_iff hne hdown).mpr hss).choose_spec
@@ -475,7 +481,7 @@ theorem homeostasisColBlockIdx_eq_inr_iff {G : Digraph V} {ι o : V} (hne : ι �
     · rw [dite_eq_right_of_eq_false (eq_false hss)] at hc
       have h := commonNonSuperSimple_eq_inr_mp hne hdown hss hc; exact ⟨h.1, h.2 j.succ⟩
   · rcases hc_mem with heq_cast | heq_succ | hc_rest
-    · have hc_ss : IsSuperSimpleNode G ι o c.1 :=
+    · have hc_ss : IsSuperSimpleNode G ι o c.val :=
         heq_cast ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.castSucc, rfl⟩
       have hk_eq := superSimpleSeq_injective hne hdown
         (((mem_range_superSimpleSeq_iff hne hdown).mpr hc_ss).choose_spec.trans heq_cast)
@@ -492,25 +498,25 @@ theorem homeostasisColBlockIdx_eq_inr_iff {G : Digraph V} {ι o : V} (hne : ι �
 /-- Every induced appendage component subgraph `G.induce K.vertexSet` is strongly connected. -/
 theorem isStronglyConnected_induce_appendageComponent {W : Type*} {G : Digraph W} {ι o : W}
     (K : AppendageComponent G ι o) : (G.induce K.vertexSet).IsStronglyConnected := fun u v ↦ by
-  obtain ⟨hu_app, hu_car⟩ := AppendageComponent.mem_vertexSet_iff.mp u.2
-  obtain ⟨hv_app, hv_car⟩ := AppendageComponent.mem_vertexSet_iff.mp v.2
+  obtain ⟨hu_app, hu_car⟩ := AppendageComponent.mem_vertexSet_iff.mp u.property
+  obtain ⟨hv_app, hv_car⟩ := AppendageComponent.mem_vertexSet_iff.mp v.property
   have hmap : ∀ {x y : K.carrier},
       ReflTransGen ((appendageSubnetwork G ι o).induce K.carrier).Adj x y →
       ReflTransGen (G.induce K.vertexSet).Adj
-        ⟨x.1.1, AppendageComponent.mem_vertexSet_iff.mpr ⟨x.1.2, x.2⟩⟩
-        ⟨y.1.1, AppendageComponent.mem_vertexSet_iff.mpr ⟨y.1.2, y.2⟩⟩ := by
+        ⟨x.val.val, AppendageComponent.mem_vertexSet_iff.mpr ⟨x.val.property, x.property⟩⟩
+        ⟨y.val.val, AppendageComponent.mem_vertexSet_iff.mpr ⟨y.val.property, y.property⟩⟩ := by
     intro x y hxy; induction hxy with
     | refl => exact .refl
     | @tail b c _ hadj ih =>
-      have h1 : (G.induce (appendageVertexSet G ι o)).Adj b.1 c.1 := Digraph.induce_adj.mp hadj
+      have h1 : (G.induce (appendageVertexSet G ι o)).Adj b.val c.val := Digraph.induce_adj.mp hadj
       exact ih.tail (Digraph.induce_adj.mpr
-        ((@Digraph.induce_adj W G (appendageVertexSet G ι o) b.1 c.1).mp h1))
+        ((@Digraph.induce_adj W G (appendageVertexSet G ι o) b.val c.val).mp h1))
   exact hmap (Digraph.isStronglyConnected_induce_scc K
-    ⟨⟨u.1, hu_app⟩, hu_car⟩ ⟨⟨v.1, hv_app⟩, hv_car⟩)
+    ⟨⟨u.val, hu_app⟩, hu_car⟩ ⟨⟨v.val, hv_app⟩, hv_car⟩)
 
 private lemma reflTransGen_induce_mono_set {W : Type*} {D : Digraph W} {S T : Set W} (hsub : S ⊆ T)
     {u v : S} (h : ReflTransGen (D.induce S).Adj u v) :
-    ReflTransGen (D.induce T).Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩ := by
+    ReflTransGen (D.induce T).Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩ := by
   induction h with
   | refl => exact .refl
   | tail _ hadj ih =>
@@ -521,17 +527,20 @@ private lemma mem_structural_of_cycle_attached {G : Digraph V} {ι o : V} (hne :
     {C : List {x : V // ¬ IsSuperSimpleNode G ι o x}}
     (hC : (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).IsDirectedCycle C)
     {v₀ : {x : V // ¬ IsSuperSimpleNode G ι o x}} (hv₀C : v₀ ∈ C)
-    (hv₀j : v₀.1 ∈ simpleInterval G ι o j) : ∀ z ∈ C, z.1 ∈ superSimpleStructuralVertexSet G ι o j ∧
-      z.1 ≠ superSimpleSeq G ι o j.castSucc ∧ z.1 ≠ superSimpleSeq G ι o j.succ := fun z hzC ↦ by
-  refine ⟨?_, fun heq ↦ z.2 (heq ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.castSucc, rfl⟩),
-    fun heq ↦ z.2 (heq ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.succ, rfl⟩)⟩
-  by_cases hz_simp : IsSimpleNode G ι o z.1
-  · obtain ⟨k, hk⟩ := exists_unique_simpleInterval_of_simple hne hdown hz_simp z.2
+    (hv₀j : v₀.val ∈ simpleInterval G ι o j) :
+    ∀ z ∈ C, z.val ∈ superSimpleStructuralVertexSet G ι o j ∧
+      z.val ≠ superSimpleSeq G ι o j.castSucc ∧ z.val ≠ superSimpleSeq G ι o j.succ := by
+  intro z hzC
+  refine ⟨?_,
+    fun h ↦ z.property (h ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.castSucc, rfl⟩),
+    fun h ↦ z.property (h ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨j.succ, rfl⟩)⟩
+  by_cases hz_simp : IsSimpleNode G ι o z.val
+  · obtain ⟨k, hk⟩ := exists_unique_simpleInterval_of_simple hne hdown hz_simp z.property
     exact .inr (.inr (.inl ((eq_of_cycle_not_superSimple hne hdown hC hzC hv₀C hk hv₀j) ▸ hk)))
   · let K' : AppendageComponent G ι o :=
-      (appendageSubnetwork G ι o).toSCC ⟨z.1, isAppendageNode_iff.mpr hz_simp⟩
-    have hzK' : z.1 ∈ K'.vertexSet := ⟨isAppendageNode_iff.mpr hz_simp, rfl⟩
-    have hv₀_not_K' : v₀.1 ∉ K'.vertexSet := fun hvK' ↦
+      (appendageSubnetwork G ι o).toSCC ⟨z.val, isAppendageNode_iff.mpr hz_simp⟩
+    have hzK' : z.val ∈ K'.vertexSet := ⟨isAppendageNode_iff.mpr hz_simp, rfl⟩
+    have hv₀_not_K' : v₀.val ∉ K'.vertexSet := fun hvK' ↦
       (isAppendageNode_iff.mp (K'.vertexSet_subset hvK')) (isSimpleNode_of_mem_simpleInterval hv₀j)
     exact .inr (.inr (.inr ⟨K', (attachedStructuralIdx_eq_some_iff hne hdown K' j).mpr
       ⟨(not_satisfiesNoCycleCondition_iff hne hdown K').mpr
@@ -540,9 +549,9 @@ private lemma mem_structural_of_cycle_attached {G : Digraph V} {ι o : V} (hne :
 
 omit [Finite V] in
 private lemma reflTransGen_induce_of_cycle_sub {G : Digraph V} {P S_sub : Set V} {C : List P}
-    (hC : (G.induce P).IsDirectedCycle C) (hS : ∀ z ∈ C, z.1 ∈ S_sub) {a b : P}
+    (hC : (G.induce P).IsDirectedCycle C) (hS : ∀ z ∈ C, z.val ∈ S_sub) {a b : P}
     (ha : a ∈ C) (hb : b ∈ C) :
-    ReflTransGen (G.induce S_sub).Adj ⟨a.1, hS a ha⟩ ⟨b.1, hS b hb⟩ := by
+    ReflTransGen (G.induce S_sub).Adj ⟨a.val, hS a ha⟩ ⟨b.val, hS b hb⟩ := by
   have hS' : ∀ v ∈ C.map Subtype.val, v ∈ S_sub := fun _ hv ↦
     let ⟨z, hzC, hzv⟩ := List.mem_map.mp hv; hzv ▸ hS z hzC
   set C_S : List S_sub := List.pmap Subtype.mk (C.map Subtype.val) hS'
@@ -561,8 +570,8 @@ private lemma reflTransGen_induce_of_cycle_sub {G : Digraph V} {P S_sub : Set V}
       List.head?_eq_some_head hC.map_subtypeVal.ne_nil] at hh
     rw [Option.some.inj hl, Option.some.inj hh]; exact hC.map_subtypeVal.adj_getLast_head
   exact reflTransGen_cycle_of_mem ⟨hne, (hmap ▸ hC.map_subtypeVal.nodup).of_map _, hch, hclose⟩
-    (List.mem_pmap.mpr ⟨a.1, List.mem_map.mpr ⟨a, ha, rfl⟩, rfl⟩)
-    (List.mem_pmap.mpr ⟨b.1, List.mem_map.mpr ⟨b, hb, rfl⟩, rfl⟩)
+    (List.mem_pmap.mpr ⟨a.val, List.mem_map.mpr ⟨a, ha, rfl⟩, rfl⟩)
+    (List.mem_pmap.mpr ⟨b.val, List.mem_map.mpr ⟨b, hb, rfl⟩, rfl⟩)
 
 private lemma path_castSucc_to_simple {G : Digraph V} {ι o : V} (hne : ι ≠ o)
     (hdown : IsDownstream G ι o) {j : Fin (superSimpleOrderCount G ι o)} {u : V}
@@ -627,7 +636,7 @@ private lemma exists_path_from_castSucc_to_col_structural {G : Digraph V} {ι o 
         (reflTransGen_induce_of_cycle_sub (S_sub := S_sub) hC
           (fun z hz ↦ ⟨(hC_st z hz).1, (hC_st z hz).2.2⟩) hv₀C hb₀C)).trans
         (reflTransGen_induce_mono_set hK_sub_S
-          (isStronglyConnected_induce_appendageComponent K ⟨b₀.1, hb₀K⟩ ⟨u, huK⟩)))
+          (isStronglyConnected_induce_appendageComponent K ⟨b₀.val, hb₀K⟩ ⟨u, huK⟩)))
 
 private lemma exists_path_from_row_structural_to_succ {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o) {j : Fin (superSimpleOrderCount G ι o)}
@@ -653,7 +662,7 @@ private lemma exists_path_from_row_structural_to_succ {G : Digraph V} {ι o : V}
     exact exists_directedPathFromTo_of_chain_induce (hK_sub_S hvK)
       (hQ₀_mem ρ₂ (List.mem_of_getLast? hQ₀.2.2))
       (((reflTransGen_induce_mono_set hK_sub_S
-        (isStronglyConnected_induce_appendageComponent K ⟨v, hvK⟩ ⟨b₀.1, hb₀K⟩)).trans
+        (isStronglyConnected_induce_appendageComponent K ⟨v, hvK⟩ ⟨b₀.val, hb₀K⟩)).trans
         (reflTransGen_induce_of_cycle_sub (S_sub := S_sub) hC
           (fun z hz ↦ ⟨(hC_st z hz).1, (hC_st z hz).2.1⟩) hb₀C hv₀C)).trans
         (reflTransGen_induce_of_chain hQ₀.1.isChain hQ₀_mem hQ₀.2.1 hQ₀.2.2))
@@ -711,7 +720,7 @@ private lemma not_lt_of_walk_avoiding_succ {G : Digraph V} {ι o : V} (hne : ι 
         ⟨o, hB_avoid o (List.mem_of_getLast? hB_lt)⟩ ↦ hne (congrArg Subtype.val h))
     ((((h1.trans h2).trans huv).trans h4).trans h5)
   obtain ⟨x, _, hxρ⟩ := List.mem_map.mp ((isSuperSimpleNode_iff.mp hρ_ss).2 _
-    ⟨hP'.1.map_subtypeVal, by have := hP'.2; rwa [List.length_map]⟩); exact x.2 hxρ
+    ⟨hP'.1.map_subtypeVal, by have := hP'.2; rwa [List.length_map]⟩); exact x.property hxρ
 
 private lemma idxOf_lt_idxOf_of_append {α : Type*} [DecidableEq α] {P L M R : List α}
     (hnd : P.Nodup) {u v : α} (hEq : P = L ++ u :: M ++ v :: R) : P.idxOf u < P.idxOf v := by
@@ -744,15 +753,15 @@ private lemma not_satisfiesNoCycle_of_walk_through_noCycle {G : Digraph V} {ι o
     {K₁ : AppendageComponent G ι o} (hsat₁ : SatisfiesNoCycleCondition G ι o K₁)
     (hw₂K₁ : w₂ ∈ K₁.vertexSet)
     (hw₁_nc : w₁ ∈ ⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K},
-      K.1.vertexSet)
+      K.val.vertexSet)
     (hadj_in : G.Adj u w₁)
     (hwalk_nc : ReflTransGen
       (G.induce (⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K},
-        K.1.vertexSet)).Adj ⟨w₁, hw₁_nc⟩ ⟨w₂, Set.mem_iUnion.mpr ⟨⟨K₁, hsat₁⟩, hw₂K₁⟩⟩)
+        K.val.vertexSet)).Adj ⟨w₁, hw₁_nc⟩ ⟨w₂, Set.mem_iUnion.mpr ⟨⟨K₁, hsat₁⟩, hw₂K₁⟩⟩)
     (hadj_out : G.Adj w₂ v) : False := by
   classical
   let U_nc : Set V :=
-    ⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.1.vertexSet
+    ⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.val.vertexSet
   have hU_disj : ∀ x ∈ U_nc, x ∉ superSimpleStructuralVertexSet G ι o j := fun x hx ↦
     let ⟨⟨_, hsat⟩, hxK⟩ := Set.mem_iUnion.mp hx; disjoint_noCycle_structural hne hdown hsat hxK
   have hU_app : ∀ x ∈ U_nc, IsAppendageNode G ι o x := fun x hx ↦
@@ -802,18 +811,20 @@ private lemma not_satisfiesNoCycle_of_walk_through_noCycle {G : Digraph V} {ι o
       (List.getLast?_append_of_ne_nil A_out (List.cons_ne_nil z []))
     have hw₁₂ := reflTransGen_induce_of_chain (S := V_nss) hM_nc.1.isChain
       (fun x hx hss ↦ isAppendageNode_iff.mp (hU_app x (hM_nc_mem x hx)) hss.1) hM_nc.2.1 hM_nc.2.2
-    let D_nss := G.induce V_nss; let S_K : Set V_nss := {x : V_nss | x.1 ∈ K₁.vertexSet}
+    let D_nss := G.induce V_nss; let S_K : Set V_nss := {x : V_nss | x.val ∈ K₁.vertexSet}
     have hSC_K : (D_nss.induce S_K).IsStronglyConnected := fun x y ↦ by
+      have hsub : ∀ p : K₁.vertexSet, p.val ∈ V_nss := fun p hss ↦
+        isAppendageNode_iff.mp (K₁.vertexSet_subset p.property) hss.1
       have hmap : ∀ {p q : K₁.vertexSet}, ReflTransGen (G.induce K₁.vertexSet).Adj p q →
           ReflTransGen (D_nss.induce S_K).Adj
-            ⟨⟨p.1, fun hss ↦ isAppendageNode_iff.mp (K₁.vertexSet_subset p.2) hss.1⟩, p.2⟩
-            ⟨⟨q.1, fun hss ↦ isAppendageNode_iff.mp (K₁.vertexSet_subset q.2) hss.1⟩, q.2⟩ := by
+            ⟨⟨p.val, hsub p⟩, p.property⟩ ⟨⟨q.val, hsub q⟩, q.property⟩ := by
         intro p q hpq; induction hpq with
         | refl => exact .refl
         | tail _ hadj ih =>
           exact ih.tail (Digraph.induce_adj.mpr (Digraph.induce_adj.mpr
             ((Digraph.induce_adj (S := K₁.vertexSet)).mp hadj)))
-      exact hmap (isStronglyConnected_induce_appendageComponent K₁ ⟨x.1.1, x.2⟩ ⟨y.1.1, y.2⟩)
+      exact hmap (isStronglyConnected_induce_appendageComponent K₁
+        ⟨x.val.val, x.property⟩ ⟨y.val.val, y.property⟩)
     obtain ⟨C, hC, hxC, hyC⟩ := exists_isDirectedCycle_of_mutually_reachable_set hSC_K hw₂K₁
       (fun hzK₁ ↦ disjoint_noCycle_structural hne hdown hsat₁ hzK₁ (hP_in_mem z hz_in).1 :
         (⟨z, hB_in_nss z List.mem_cons_self⟩ : V_nss) ∉ S_K)
@@ -924,35 +935,35 @@ theorem isAcyclic_blockDependencyDigraph_homeostasis {R : Type*} [Zero R] {G : D
   let A_type := {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}
   let B_type := Fin (superSimpleOrderCount G ι o)
   let InlAdj : A_type → A_type → Prop := fun A B ↦ D_blk.Adj (.inl A) (.inl B)
-  let U_nc : Set V := ⋃ K : A_type, K.1.vertexSet
+  let U_nc : Set V := ⋃ K : A_type, K.val.vertexSet
   have hinl_edge : ∀ {A B : A_type}, InlAdj A B →
-      ∃ r c : V, r ∈ A.1.vertexSet ∧ c ∈ B.1.vertexSet ∧ G.Adj c r ∧ A ≠ B :=
+      ∃ r c : V, r ∈ A.val.vertexSet ∧ c ∈ B.val.vertexSet ∧ G.Adj c r ∧ A ≠ B :=
     fun {A B} ⟨hne_blk, r, c, hr, hc, hJ⟩ ↦ by
       have hAB : A ≠ B := fun h ↦ hne_blk (congrArg Sum.inl h)
-      have hrK : r.1 ∈ A.1.vertexSet := (homeostasisRowBlockIdx_eq_inl_iff hne hdown r A).mp hr
-      have hcK : c.1 ∈ B.1.vertexSet := (homeostasisColBlockIdx_eq_inl_iff hne hdown c B).mp hc
-      have hcr_ne : c.1 ≠ r.1 := fun heq ↦ hAB (Subtype.ext (by_contra fun hneK ↦
+      have hrK : r.val ∈ A.val.vertexSet := (homeostasisRowBlockIdx_eq_inl_iff hne hdown r A).mp hr
+      have hcK : c.val ∈ B.val.vertexSet := (homeostasisColBlockIdx_eq_inl_iff hne hdown c B).mp hc
+      have hcr_ne : c.val ≠ r.val := fun heq ↦ hAB (Subtype.ext (by_contra fun hneK ↦
         (AppendageComponent.pairwise_disjoint_vertexSet G ι o (Ne.symm hneK)).le_bot
           ⟨hcK, heq ▸ hrK⟩))
-      exact ⟨r.1, c.1, hrK, hcK, by_contra fun hnadj ↦ hJ (hComp r.1 c.1 hcr_ne hnadj), hAB⟩
-  have hL1 : ∀ {A B : A_type}, InlAdj A B → B.1 < A.1 := fun {A B} h ↦ by
+      exact ⟨r.val, c.val, hrK, hcK, by_contra fun hnadj ↦ hJ (hComp r.val c.val hcr_ne hnadj), hAB⟩
+  have hL1 : ∀ {A B : A_type}, InlAdj A B → B.val < A.val := fun {A B} h ↦ by
     obtain ⟨r, c, hrK, hcK, hadj, hAB⟩ := hinl_edge h
-    have hle : B.1 ≤ A.1 := by
+    have hle : B.val ≤ A.val := by
       rw [← (AppendageComponent.mem_vertexSet_iff.mp hcK).2,
         ← (AppendageComponent.mem_vertexSet_iff.mp hrK).2]
       exact Digraph.toSCC_le_of_adj (Digraph.induce_adj.mpr hadj)
     exact lt_of_le_of_ne hle fun heq ↦ hAB (Subtype.ext heq.symm)
-  have hL1_trans : ∀ {A B : A_type}, TransGen InlAdj A B → B.1 < A.1 := fun htr ↦ by
+  have hL1_trans : ∀ {A B : A_type}, TransGen InlAdj A B → B.val < A.val := fun htr ↦ by
     induction htr with | single h => exact hL1 h | tail _ h ih => exact lt_trans (hL1 h) ih
   have hU_walk : ∀ {A B : A_type}, ReflTransGen InlAdj A B →
-      ∀ {w₁ w₂ : V} (hw₁ : w₁ ∈ B.1.vertexSet) (hw₂ : w₂ ∈ A.1.vertexSet),
+      ∀ {w₁ w₂ : V} (hw₁ : w₁ ∈ B.val.vertexSet) (hw₂ : w₂ ∈ A.val.vertexSet),
         ReflTransGen (G.induce U_nc).Adj ⟨w₁, Set.mem_iUnion.mpr ⟨B, hw₁⟩⟩
           ⟨w₂, Set.mem_iUnion.mpr ⟨A, hw₂⟩⟩ := by
-    have hin_K : ∀ (C : A_type) {x y : V} (hx : x ∈ C.1.vertexSet) (hy : y ∈ C.1.vertexSet),
+    have hin_K : ∀ (C : A_type) {x y : V} (hx : x ∈ C.val.vertexSet) (hy : y ∈ C.val.vertexSet),
         ReflTransGen (G.induce U_nc).Adj ⟨x, Set.mem_iUnion.mpr ⟨C, hx⟩⟩
           ⟨y, Set.mem_iUnion.mpr ⟨C, hy⟩⟩ := fun C {x y} hx hy ↦
       reflTransGen_induce_mono_set (D := G) (T := U_nc) (fun _ hz ↦ Set.mem_iUnion.mpr ⟨C, hz⟩)
-        (isStronglyConnected_induce_appendageComponent C.1 ⟨x, hx⟩ ⟨y, hy⟩)
+        (isStronglyConnected_induce_appendageComponent C.val ⟨x, hx⟩ ⟨y, hy⟩)
     intro A B hwalk; induction hwalk with
     | refl => exact fun hw₁ hw₂ ↦ hin_K A hw₁ hw₂
     | tail _ hCD ih =>
@@ -963,28 +974,28 @@ theorem isAcyclic_blockDependencyDigraph_homeostasis {R : Type*} [Zero R] {G : D
       have hj_ne : j₁ ≠ j₂ := fun h ↦ hne_blk (congrArg Sum.inr h)
       obtain ⟨hr_mem, hr_ne⟩ := (homeostasisRowBlockIdx_eq_inr_iff hne hdown r j₁).mp hr
       obtain ⟨hc_mem, hc_ne⟩ := (homeostasisColBlockIdx_eq_inr_iff hne hdown c j₂).mp hc
-      by_cases hcr : c.1 = r.1
-      · by_cases hss : IsSuperSimpleNode G ι o r.1
-        · have hr_eq : r.1 = superSimpleSeq G ι o j₁.succ := by_contra fun h2 ↦
+      by_cases hcr : c.val = r.val
+      · by_cases hss : IsSuperSimpleNode G ι o r.val
+        · have hr_eq : r.val = superSimpleSeq G ι o j₁.succ := by_contra fun h2 ↦
             not_superSimple_of_mem_structural_ne hr_mem hr_ne h2 hss
-          have hc_eq : c.1 = superSimpleSeq G ι o j₂.castSucc := by_contra fun h1 ↦
+          have hc_eq : c.val = superSimpleSeq G ι o j₂.castSucc := by_contra fun h1 ↦
             not_superSimple_of_mem_structural_ne hc_mem h1 hc_ne (hcr ▸ hss)
           have hval := congrArg Fin.val
             (superSimpleSeq_injective hne hdown (hr_eq.symm.trans (hcr.symm.trans hc_eq)))
           exact Fin.lt_def.mpr (by simp at hval; omega)
-        · have hmem_u : ∀ (j : B_type) (hm : r.1 ∈ superSimpleStructuralVertexSet G ι o j)
-              (h1 : r.1 ≠ superSimpleSeq G ι o j.castSucc) (h2 : r.1 ≠ superSimpleSeq G ι o j.succ),
-              r.1 ∈ simpleInterval G ι o j ∪
+        · have hmem_u : ∀ (j : B_type), r.val ∈ superSimpleStructuralVertexSet G ι o j →
+              r.val ≠ superSimpleSeq G ι o j.castSucc → r.val ≠ superSimpleSeq G ι o j.succ →
+              r.val ∈ simpleInterval G ι o j ∪
                 ⋃ K : {K : AppendageComponent G ι o // attachedStructuralIdx G ι o K = some j},
-                  K.1.vertexSet := fun j hm h1 h2 ↦
+                  K.val.vertexSet := fun j hm h1 h2 ↦
             hm.elim (fun h ↦ absurd h h1) fun h ↦ h.elim (fun h ↦ absurd h h2) fun h ↦
               h.elim .inl fun ⟨K, hKj, hrK⟩ ↦ .inr (Set.mem_iUnion.mpr ⟨⟨K, hKj⟩, hrK⟩)
-          have hne_s : ∀ k, r.1 ≠ superSimpleSeq G ι o k := fun k heq ↦
+          have hne_s : ∀ k, r.val ≠ superSimpleSeq G ι o k := fun k heq ↦
             hss (heq ▸ (mem_range_superSimpleSeq_iff hne hdown).mp ⟨k, rfl⟩)
           exact False.elim (((union_appendage_structural_compl_superSimple hne hdown).2.2.2
             hj_ne).le_bot ⟨hmem_u j₁ hr_mem hr_ne (hne_s _),
               hmem_u j₂ (hcr ▸ hc_mem) (hne_s _) (hcr ▸ hc_ne)⟩)
-      · have hadj : G.Adj c.1 r.1 := by_contra fun hnadj ↦ hJ (hComp r.1 c.1 hcr hnadj)
+      · have hadj : G.Adj c.val r.val := by_contra fun hnadj ↦ hJ (hComp r.val c.val hcr hnadj)
         by_contra hnot_lt
         exact not_lt_of_walk_avoiding_succ hne hdown
           (lt_of_le_of_ne (le_of_not_gt hnot_lt) hj_ne.symm) hc_mem hc_ne hr_mem hr_ne
@@ -993,18 +1004,18 @@ theorem isAcyclic_blockDependencyDigraph_homeostasis {R : Type*} [Zero R] {G : D
       ReflTransGen InlAdj A B → D_blk.Adj (.inl B) (.inr j₂) → j₁ < j₂ := by
     intro j₁ j₂ A B ⟨_, r₁, c₁, hr₁, hc₁, hJ₁⟩ hAB ⟨_, r₂, c₂, hr₂, hc₂, hJ₂⟩
     obtain ⟨hv_mem, hv_ne⟩ := (homeostasisRowBlockIdx_eq_inr_iff hne hdown r₁ j₁).mp hr₁
-    have hw₂A : c₁.1 ∈ A.1.vertexSet := (homeostasisColBlockIdx_eq_inl_iff hne hdown c₁ A).mp hc₁
-    have hw₁B : r₂.1 ∈ B.1.vertexSet := (homeostasisRowBlockIdx_eq_inl_iff hne hdown r₂ B).mp hr₂
+    have hw₂A := (homeostasisColBlockIdx_eq_inl_iff hne hdown c₁ A).mp hc₁
+    have hw₁B := (homeostasisRowBlockIdx_eq_inl_iff hne hdown r₂ B).mp hr₂
     obtain ⟨hu_mem, hu_ne⟩ := (homeostasisColBlockIdx_eq_inr_iff hne hdown c₂ j₂).mp hc₂
-    have hadj_out : G.Adj c₁.1 r₁.1 := by_contra fun hnadj ↦ hJ₁ (hComp r₁.1 c₁.1
-      (fun heq ↦ disjoint_noCycle_structural hne hdown A.2 hw₂A (heq ▸ hv_mem)) hnadj)
-    have hadj_in : G.Adj c₂.1 r₂.1 := by_contra fun hnadj ↦ hJ₂ (hComp r₂.1 c₂.1
-      (fun heq ↦ disjoint_noCycle_structural hne hdown B.2 hw₁B (heq.symm ▸ hu_mem)) hnadj)
+    have hadj_out : G.Adj c₁.val r₁.val := by_contra fun hnadj ↦ hJ₁ (hComp r₁.val c₁.val
+      (fun heq ↦ disjoint_noCycle_structural hne hdown A.property hw₂A (heq ▸ hv_mem)) hnadj)
+    have hadj_in : G.Adj c₂.val r₂.val := by_contra fun hnadj ↦ hJ₂ (hComp r₂.val c₂.val
+      (fun heq ↦ disjoint_noCycle_structural hne hdown B.property hw₁B (heq.symm ▸ hu_mem)) hnadj)
     have hw_nc := hU_walk hAB hw₁B hw₂A
     rcases lt_trichotomy j₁ j₂ with hlt | rfl | hgt
     · exact hlt
     · exact False.elim (not_satisfiesNoCycle_of_walk_through_noCycle hne hdown hu_mem hu_ne
-        hv_mem hv_ne A.2 hw₂A (Set.mem_iUnion.mpr ⟨B, hw₁B⟩) hadj_in hw_nc hadj_out)
+        hv_mem hv_ne A.property hw₂A (Set.mem_iUnion.mpr ⟨B, hw₁B⟩) hadj_in hw_nc hadj_out)
     · let ρ := superSimpleSeq G ι o j₂.succ
       have hU_avoid : U_nc ⊆ {x : V | x ≠ ρ} := fun x hx hxr ↦
         let ⟨⟨K, _⟩, hxK⟩ := Set.mem_iUnion.mp hx
@@ -1013,10 +1024,10 @@ theorem isAcyclic_blockDependencyDigraph_homeostasis {R : Type*} [Zero R] {G : D
       have hv_avoid := ne_succ_of_mem_structural_gt hne hdown hgt hv_mem hv_ne
       have hw_avoid := reflTransGen_induce_mono_set (D := G) (T := {x : V | x ≠ ρ}) hU_avoid hw_nc
       exact False.elim (not_lt_of_walk_avoiding_succ hne hdown hgt hu_mem hu_ne hv_mem hv_ne
-        ((ReflTransGen.head (show (G.induce {x : V | x ≠ ρ}).Adj ⟨c₂.1, hu_ne⟩
-            ⟨r₂.1, hU_avoid (Set.mem_iUnion.mpr ⟨B, hw₁B⟩)⟩ from Digraph.induce_adj.mpr hadj_in)
+        ((ReflTransGen.head (show (G.induce {x : V | x ≠ ρ}).Adj ⟨c₂.val, hu_ne⟩
+            ⟨r₂.val, hU_avoid (Set.mem_iUnion.mpr ⟨B, hw₁B⟩)⟩ from Digraph.induce_adj.mpr hadj_in)
           hw_avoid).tail (show (G.induce {x : V | x ≠ ρ}).Adj
-            ⟨c₁.1, hU_avoid (Set.mem_iUnion.mpr ⟨A, hw₂A⟩)⟩ ⟨r₁.1, hv_avoid⟩ from
+            ⟨c₁.val, hU_avoid (Set.mem_iUnion.mpr ⟨A, hw₂A⟩)⟩ ⟨r₁.val, hv_avoid⟩ from
             Digraph.induce_adj.mpr hadj_out)))
   let WalkInv : HomeostasisBlockIdx G ι o → HomeostasisBlockIdx G ι o → Prop
     | .inl A, .inl B => TransGen InlAdj A B ∨ ∃ (A' B' : A_type) (j₁ j₂ : B_type),
@@ -1049,7 +1060,7 @@ theorem isAcyclic_blockDependencyDigraph_homeostasis {R : Type*} [Zero R] {G : D
       · exact ⟨j₂, C, ih.le, hadj, .refl⟩
       · exact lt_trans ih (hL2 hadj)
   rw [Digraph.isAcyclic_iff]; intro x hxx; rcases x with A | j
-  · exact (hinv hxx).elim (fun hAA ↦ lt_irrefl A.1 (hL1_trans hAA))
+  · exact (hinv hxx).elim (fun hAA ↦ lt_irrefl A.val (hL1_trans hAA))
       fun ⟨A', B', j₁, j₂, hAA', h1, hj, h2, hB'A⟩ ↦ not_lt_of_ge hj (hL3 h2 (hB'A.trans hAA') h1)
   · exact lt_irrefl j (hinv hxx)
 
@@ -1065,7 +1076,7 @@ theorem det_sisoHomeostasisMatrix_eq_pm_prod_blocks {W R : Type*} [CommRing R]
       (sisoHomeostasisMatrix J ι o).det =
         ε *
           (∏ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K},
-            (appendageBlockMatrix J G ι o K.1).det) *
+            (appendageBlockMatrix J G ι o K.val).det) *
           (∏ j : Fin (superSimpleOrderCount G ι o),
             (structuralBlockMatrix G J ι o j).det) := by
   classical
@@ -1075,48 +1086,50 @@ theorem det_sisoHomeostasisMatrix_eq_pm_prod_blocks {W R : Type*} [CommRing R]
   let A_type := {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}
   let B_type := Fin (superSimpleOrderCount G ι o)
   have hι_ss := isSuperSimpleNode_input hne hdown; have ho_ss := isSuperSimpleNode_output hne hdown
-  let rowInlEquiv : ∀ K : A_type, K.1.vertexSet ≃ {r : RIdx // rowBlk r = .inl K} := fun K ↦
-    { toFun x := ⟨⟨x.1, fun hx ↦ isAppendageNode_iff.mp (K.1.vertexSet_subset x.2)
+  let rowInlEquiv : ∀ K : A_type, K.val.vertexSet ≃ {r : RIdx // rowBlk r = .inl K} := fun K ↦
+    { toFun x := ⟨⟨x.val, fun hx ↦ isAppendageNode_iff.mp (K.val.vertexSet_subset x.property)
           ((congrArg (IsSimpleNode G ι o) hx).mpr hι_ss.1)⟩,
-        (homeostasisRowBlockIdx_eq_inl_iff hne hdown _ K).mpr x.2⟩
-      invFun r := ⟨r.1.1, (homeostasisRowBlockIdx_eq_inl_iff hne hdown r.1 K).mp r.2⟩
+        (homeostasisRowBlockIdx_eq_inl_iff hne hdown _ K).mpr x.property⟩
+      invFun r := ⟨r.val.val, (homeostasisRowBlockIdx_eq_inl_iff hne hdown r.val K).mp r.property⟩
       left_inv _ := Subtype.ext rfl, right_inv _ := Subtype.ext (Subtype.ext rfl) }
-  let colInlEquiv : ∀ K : A_type, K.1.vertexSet ≃ {c : CIdx // colBlk c = .inl K} := fun K ↦
-    { toFun x := ⟨⟨x.1, fun hx ↦ isAppendageNode_iff.mp (K.1.vertexSet_subset x.2)
+  let colInlEquiv : ∀ K : A_type, K.val.vertexSet ≃ {c : CIdx // colBlk c = .inl K} := fun K ↦
+    { toFun x := ⟨⟨x.val, fun hx ↦ isAppendageNode_iff.mp (K.val.vertexSet_subset x.property)
           ((congrArg (IsSimpleNode G ι o) hx).mpr ho_ss.1)⟩,
-        (homeostasisColBlockIdx_eq_inl_iff hne hdown _ K).mpr x.2⟩
-      invFun c := ⟨c.1.1, (homeostasisColBlockIdx_eq_inl_iff hne hdown c.1 K).mp c.2⟩
+        (homeostasisColBlockIdx_eq_inl_iff hne hdown _ K).mpr x.property⟩
+      invFun c := ⟨c.val.val, (homeostasisColBlockIdx_eq_inl_iff hne hdown c.val K).mp c.property⟩
       left_inv _ := Subtype.ext rfl, right_inv _ := Subtype.ext (Subtype.ext rfl) }
   have hS_ne_ι : ∀ (j : B_type)
       (w : {w : superSimpleStructuralVertexSet G ι o j // w ≠ superSimpleStructuralInput G ι o j}),
-      w.1.1 ≠ ι := fun j w hw ↦
-    not_superSimple_of_mem_structural_ne w.1.2 (Subtype.val_injective.ne w.2)
+      w.val.val ≠ ι := fun j w hw ↦
+    not_superSimple_of_mem_structural_ne w.val.property (Subtype.val_injective.ne w.property)
       (fun hs ↦ Fin.succ_ne_zero j (superSimpleSeq_injective hne hdown
         (hs.symm.trans (hw.trans (superSimpleSeq_zero hne hdown).symm))))
       ((congrArg (IsSuperSimpleNode G ι o) hw).mpr hι_ss)
   have hS_ne_o : ∀ (j : B_type)
       (w : {w : superSimpleStructuralVertexSet G ι o j // w ≠ superSimpleStructuralOutput G ι o j}),
-      w.1.1 ≠ o := fun j w hw ↦
-    not_superSimple_of_mem_structural_ne w.1.2 (fun hc ↦ by
+      w.val.val ≠ o := fun j w hw ↦
+    not_superSimple_of_mem_structural_ne w.val.property (fun hc ↦ by
       have hval := congrArg Fin.val (superSimpleSeq_injective hne hdown
         (hc.symm.trans (hw.trans (superSimpleSeq_last hne hdown).symm)))
       simp only [Fin.val_castSucc] at hval; omega)
-      (Subtype.val_injective.ne w.2) ((congrArg (IsSuperSimpleNode G ι o) hw).mpr ho_ss)
+      (Subtype.val_injective.ne w.property) ((congrArg (IsSuperSimpleNode G ι o) hw).mpr ho_ss)
   let rowInrEquiv : ∀ j : B_type,
       {w : superSimpleStructuralVertexSet G ι o j // w ≠ superSimpleStructuralInput G ι o j} ≃
         {r : RIdx // rowBlk r = .inr j} := fun j ↦
-    { toFun w := ⟨⟨w.1.1, hS_ne_ι j w⟩,
-        (homeostasisRowBlockIdx_eq_inr_iff hne hdown _ j).mpr ⟨w.1.2, Subtype.val_injective.ne w.2⟩⟩
-      invFun r := let hm := (homeostasisRowBlockIdx_eq_inr_iff hne hdown r.1 j).mp r.2
-        ⟨⟨r.1.1, hm.1⟩, fun h ↦ hm.2 (congrArg Subtype.val h)⟩
+    { toFun w := ⟨⟨w.val.val, hS_ne_ι j w⟩,
+        (homeostasisRowBlockIdx_eq_inr_iff hne hdown _ j).mpr
+          ⟨w.val.property, Subtype.val_injective.ne w.property⟩⟩
+      invFun r := let hm := (homeostasisRowBlockIdx_eq_inr_iff hne hdown r.val j).mp r.property
+        ⟨⟨r.val.val, hm.1⟩, fun h ↦ hm.2 (congrArg Subtype.val h)⟩
       left_inv _ := Subtype.ext (Subtype.ext rfl), right_inv _ := Subtype.ext (Subtype.ext rfl) }
   let colInrEquiv : ∀ j : B_type,
       {w : superSimpleStructuralVertexSet G ι o j // w ≠ superSimpleStructuralOutput G ι o j} ≃
         {c : CIdx // colBlk c = .inr j} := fun j ↦
-    { toFun w := ⟨⟨w.1.1, hS_ne_o j w⟩,
-        (homeostasisColBlockIdx_eq_inr_iff hne hdown _ j).mpr ⟨w.1.2, Subtype.val_injective.ne w.2⟩⟩
-      invFun c := let hm := (homeostasisColBlockIdx_eq_inr_iff hne hdown c.1 j).mp c.2
-        ⟨⟨c.1.1, hm.1⟩, fun h ↦ hm.2 (congrArg Subtype.val h)⟩
+    { toFun w := ⟨⟨w.val.val, hS_ne_o j w⟩,
+        (homeostasisColBlockIdx_eq_inr_iff hne hdown _ j).mpr
+          ⟨w.val.property, Subtype.val_injective.ne w.property⟩⟩
+      invFun c := let hm := (homeostasisColBlockIdx_eq_inr_iff hne hdown c.val j).mp c.property
+        ⟨⟨c.val.val, hm.1⟩, fun h ↦ hm.2 (congrArg Subtype.val h)⟩
       left_inv _ := Subtype.ext (Subtype.ext rfl), right_inv _ := Subtype.ext (Subtype.ext rfl) }
   let eBlk : ∀ b : HomeostasisBlockIdx G ι o,
       {r : RIdx // rowBlk r = b} ≃ {c : CIdx // colBlk c = b}
@@ -1128,7 +1141,7 @@ theorem det_sisoHomeostasisMatrix_eq_pm_prod_blocks {W R : Type*} [CommRing R]
   rw [Fintype.prod_sum_type,
     show (∏ K : A_type, ((sisoHomeostasisRect J ι o).submatrix
         (Subtype.val : {r : RIdx // rowBlk r = .inl K} → RIdx) (Subtype.val ∘ eBlk (.inl K))).det) =
-        ∏ K : A_type, (appendageBlockMatrix J G ι o K.1).det from
+        ∏ K : A_type, (appendageBlockMatrix J G ι o K.val).det from
       Finset.prod_congr rfl fun K _ ↦ by
         rw [← Matrix.det_submatrix_equiv_self (rowInlEquiv K)]; congr 1,
     show (∏ j : B_type, ((sisoHomeostasisRect J ι o).submatrix
@@ -1147,7 +1160,7 @@ theorem det_sisoHomeostasisMatrix_eq_pm_prod_blocks {W R : Type*} [CommRing R]
       = (((u : ℤ) : R) * ((u : ℤ) : R)) * (sisoHomeostasisMatrix J ι o).det := by rw [hu2, one_mul]
     _ = ((u : ℤ) : R) * ((sisoHomeostasisRect J ι o).submatrix id eAll).det := by
           rw [hsign, mul_assoc]
-    _ = (u : ℤ) * (∏ K : A_type, (appendageBlockMatrix J G ι o K.1).det) *
+    _ = (u : ℤ) * (∏ K : A_type, (appendageBlockMatrix J G ι o K.val).det) *
           (∏ j : B_type, (structuralBlockMatrix G J ι o j).det) := by rw [hprod, mul_assoc]
 
 /-- Specialization of `Dynamics.det_sisoHomeostasisMatrix_eq_pm_prod_blocks` to `formalJacobian G`.
@@ -1162,7 +1175,7 @@ theorem det_formalHomeostasisMatrix_eq_pm_prod_blocks {W : Type*}
       (sisoHomeostasisMatrix (formalJacobian G) ι o).det =
         ε *
           (∏ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K},
-            (appendageBlockMatrix (formalJacobian G) G ι o K.1).det) *
+            (appendageBlockMatrix (formalJacobian G) G ι o K.val).det) *
           (∏ j : Fin (superSimpleOrderCount G ι o),
             (structuralBlockMatrix G (formalJacobian G) ι o j).det) :=
   det_sisoHomeostasisMatrix_eq_pm_prod_blocks G (formalJacobian G) ι o hne hdown
@@ -1178,7 +1191,7 @@ section BlockIrreducibilityAndWHAG
 indecomposable. -/
 theorem isFullyIndecomposable_appendageBlock {V : Type*} [Finite V] {G : Digraph V} {ι o : V}
     (K : AppendageComponent G ι o) :
-    IsFullyIndecomposable (fun u v : K.vertexSet ↦ u.1 = v.1 ∨ G.Adj v.1 u.1) := by
+    IsFullyIndecomposable (fun u v : K.vertexSet ↦ u.val = v.val ∨ G.Adj v.val u.val) := by
   have : Nonempty K.vertexSet := K.vertexSet_nonempty.to_subtype
   exact (isFullyIndecomposable_of_stronglyConnected
     (isStronglyConnected_induce_appendageComponent K)).mono fun _ _ h ↦
@@ -1210,25 +1223,25 @@ private lemma lift_isIOPath_to_structuralSubnetwork {V : Type*} [Finite V]
     ∃ Q : List (superSimpleStructuralVertexSet G ι o j),
       IsIOPath (superSimpleStructuralSubnetwork G ι o j)
         (superSimpleStructuralInput G ι o j) (superSimpleStructuralOutput G ι o j) Q ∧
-        ∀ z ∈ Q, z.1 ∈ P := by
+        ∀ z ∈ Q, z.val ∈ P := by
   let ρ₁ := superSimpleStructuralInput G ι o j; let ρ₂ := superSimpleStructuralOutput G ι o j
   have hρ : ρ₁ ≠ ρ₂ := fun h ↦
     ne_of_lt Fin.castSucc_lt_succ (superSimpleSeq_injective hne hdown (congrArg Subtype.val h))
   obtain ⟨L, M, R, hEq⟩ :=
     isIOPath_superSimpleSeq_precedes hne hdown hP (Fin.castSucc_lt_succ (i := j))
-  let Q₀ := (ρ₁.1 :: M) ++ [ρ₂.1]
+  let Q₀ := (ρ₁.val :: M) ++ [ρ₂.val]
   have hEq' : P = L ++ Q₀ ++ R := by rw [hEq]; simp [Q₀, List.append_assoc, ρ₁, ρ₂]
   have hQ_path := subpath_of_append hP.1.1.nodup hP.1.1.isChain hEq' (by simp [Q₀]) rfl
-    (List.getLast?_append_of_ne_nil (ρ₁.1 :: M) (List.cons_ne_nil ρ₂.1 []))
+    (List.getLast?_append_of_ne_nil (ρ₁.val :: M) (List.cons_ne_nil ρ₂.val []))
   have hEq_std : P = L ++ superSimpleSeq G ι o j.castSucc ::
       (M ++ superSimpleSeq G ι o j.succ :: R) := by rw [hEq]; simp [List.append_assoc]
   have hQ_mem : ∀ w ∈ Q₀, w ∈ superSimpleStructuralVertexSet G ι o j := fun w hw ↦
     (List.mem_append.mp hw).elim
-      (fun hwL ↦ (List.mem_cons.mp hwL).elim (· ▸ ρ₁.2) fun hwM ↦ .inr (.inr (.inl
+      (fun hwL ↦ (List.mem_cons.mp hwL).elim (· ▸ ρ₁.property) fun hwM ↦ .inr (.inr (.inl
         (mem_simpleInterval_of_isIOPath_between hne hdown j hP hEq_std hwM))))
-      fun hw2 ↦ (List.mem_singleton.mp hw2) ▸ ρ₂.2
+      fun hw2 ↦ (List.mem_singleton.mp hw2) ▸ ρ₂.property
   refine ⟨List.pmap Subtype.mk Q₀ hQ_mem, isIOPath_of_isDirectedPathFromTo_ne hρ
-    (isDirectedPathFromTo_pmap_induce hQ_path hQ_mem ρ₁.2 ρ₂.2), fun z hz ↦ ?_⟩
+    (isDirectedPathFromTo_pmap_induce hQ_path hQ_mem ρ₁.property ρ₂.property), fun z hz ↦ ?_⟩
   rw [hEq']; exact List.mem_append_left _ (List.mem_append_right _
     ((map_val_pmap_subtype Q₀ hQ_mem) ▸ List.mem_map.mpr ⟨z, hz, rfl⟩))
 
@@ -1240,11 +1253,11 @@ theorem no_internal_superSimple_structuralSubnetwork {V : Type*} [Finite V]
     (hz : IsSuperSimpleNode (superSimpleStructuralSubnetwork G ι o j)
       (superSimpleStructuralInput G ι o j) (superSimpleStructuralOutput G ι o j) z) :
     z = superSimpleStructuralInput G ι o j ∨ z = superSimpleStructuralOutput G ι o j := by
-  have hall_P : ∀ P : List V, IsIOPath G ι o P → z.1 ∈ P := fun P hP ↦
+  have hall_P : ∀ P : List V, IsIOPath G ι o P → z.val ∈ P := fun P hP ↦
     let ⟨Q, hQ, hsub⟩ := lift_isIOPath_to_structuralSubnetwork hne hdown j hP; hsub z (hz.2 Q hQ)
   obtain ⟨P₀, hP₀⟩ := exists_isIOPath_of_isDownstream hne hdown
   by_contra hnot; push Not at hnot
-  exact not_superSimple_of_mem_structural_ne z.2 (Subtype.val_injective.ne hnot.1)
+  exact not_superSimple_of_mem_structural_ne z.property (Subtype.val_injective.ne hnot.1)
     (Subtype.val_injective.ne hnot.2) ⟨isSimpleNode_iff.mpr ⟨P₀, hP₀, hall_P P₀ hP₀⟩, hall_P⟩
 
 /-- The support pattern of the `j`-th structural homeostasis block is fully indecomposable. -/
@@ -1254,10 +1267,10 @@ theorem isFullyIndecomposable_structuralBlock {V : Type*} [Finite V] [DecidableE
     IsFullyIndecomposable
       (fun r c : {w : superSimpleStructuralVertexSet G ι o j //
           w ≠ superSimpleStructuralInput G ι o j} ↦
-        r.1.1 = (Equiv.swap (superSimpleStructuralInput G ι o j)
-            (superSimpleStructuralOutput G ι o j) c.1).1 ∨
+        r.val.val = (Equiv.swap (superSimpleStructuralInput G ι o j)
+            (superSimpleStructuralOutput G ι o j) c.val).val ∨
           G.Adj (Equiv.swap (superSimpleStructuralInput G ι o j)
-            (superSimpleStructuralOutput G ι o j) c.1).1 r.1.1) := by
+            (superSimpleStructuralOutput G ι o j) c.val).val r.val.val) := by
   let S_j := superSimpleStructuralVertexSet G ι o j
   let D_j := superSimpleStructuralSubnetwork G ι o j
   let ρ₁ := superSimpleStructuralInput G ι o j; let ρ₂ := superSimpleStructuralOutput G ι o j
@@ -1265,19 +1278,21 @@ theorem isFullyIndecomposable_structuralBlock {V : Type*} [Finite V] [DecidableE
     ne_of_lt Fin.castSucc_lt_succ (superSimpleSeq_injective hne hdown (congrArg Subtype.val h))
   have hToOut : ∀ w : S_j, (hw : w ≠ ρ₁) →
       IsDownstream (D_j.induce {x : S_j | x ≠ ρ₁}) ⟨w, hw⟩ ⟨ρ₂, hρ.symm⟩ := fun w hw ↦
-    let ⟨P, hP, hm⟩ := exists_path_from_row_structural_to_succ hne hdown w.2
+    let ⟨P, hP, hm⟩ := exists_path_from_row_structural_to_succ hne hdown w.property
       (Subtype.val_injective.ne hw)
     isDownstream_induce_ne_of_isDirectedPathFromTo
-      (isDirectedPathFromTo_pmap_induce hP (fun x hx ↦ (hm x hx).1) w.2 ρ₂.2) fun u hu heq ↦
-        (hm u.1 ((map_val_pmap_subtype P fun x hx ↦ (hm x hx).1) ▸
+      (isDirectedPathFromTo_pmap_induce hP (fun x hx ↦ (hm x hx).1) w.property ρ₂.property)
+      fun u hu heq ↦
+        (hm u.val ((map_val_pmap_subtype P fun x hx ↦ (hm x hx).1) ▸
           List.mem_map.mpr ⟨u, hu, rfl⟩)).2 (congrArg Subtype.val heq)
   have hFromIn : ∀ w : S_j, (hw : w ≠ ρ₂) →
       IsDownstream (D_j.induce {x : S_j | x ≠ ρ₂}) ⟨ρ₁, hρ⟩ ⟨w, hw⟩ := fun w hw ↦
-    let ⟨P, hP, hm⟩ := exists_path_from_castSucc_to_col_structural hne hdown w.2
+    let ⟨P, hP, hm⟩ := exists_path_from_castSucc_to_col_structural hne hdown w.property
       (Subtype.val_injective.ne hw)
     isDownstream_induce_ne_of_isDirectedPathFromTo
-      (isDirectedPathFromTo_pmap_induce hP (fun x hx ↦ (hm x hx).1) ρ₁.2 w.2) fun u hu heq ↦
-        (hm u.1 ((map_val_pmap_subtype P fun x hx ↦ (hm x hx).1) ▸
+      (isDirectedPathFromTo_pmap_induce hP (fun x hx ↦ (hm x hx).1) ρ₁.property w.property)
+      fun u hu heq ↦
+        (hm u.val ((map_val_pmap_subtype P fun x hx ↦ (hm x hx).1) ▸
           List.mem_map.mpr ⟨u, hu, rfl⟩)).2 (congrArg Subtype.val heq)
   obtain ⟨P₀, hP₀⟩ := exists_isIOPath_of_isDownstream hne hdown
   obtain ⟨Q, hQ, -⟩ := lift_isIOPath_to_structuralSubnetwork hne hdown j hP₀
@@ -1325,7 +1340,7 @@ theorem whag_irreducible_factorization_formalHomeostasisMatrix {V : Type*}
       (sisoHomeostasisMatrix (formalJacobian G) ι o).det =
         ε *
           (∏ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K},
-            (appendageBlockMatrix (formalJacobian G) G ι o K.1).det) *
+            (appendageBlockMatrix (formalJacobian G) G ι o K.val).det) *
           (∏ j : Fin (superSimpleOrderCount G ι o),
             (structuralBlockMatrix G (formalJacobian G) ι o j).det)) ∧
     (∀ K : AppendageComponent G ι o,
@@ -1388,7 +1403,7 @@ theorem whagFourNode_witness :
               (∏ K : {K : AppendageComponent whagFourNodeDigraph 0 3 //
                 SatisfiesNoCycleCondition whagFourNodeDigraph 0 3 K},
                 (appendageBlockMatrix (formalJacobian whagFourNodeDigraph)
-                  whagFourNodeDigraph 0 3 K.1).det) *
+                  whagFourNodeDigraph 0 3 K.val).det) *
               (∏ j : Fin (superSimpleOrderCount whagFourNodeDigraph 0 3),
                 (structuralBlockMatrix whagFourNodeDigraph
                   (formalJacobian whagFourNodeDigraph) 0 3 j).det) ∧

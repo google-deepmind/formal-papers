@@ -40,6 +40,8 @@ transformations from Maddox's variable-exponent null and convergent sequence spa
   Press, 2000, doi:10.1093/oso/9780198501657.001.0001.
 * Albert Wilansky, *Summability through Functional Analysis*, North-Holland, 1984,
   doi:10.1016/s0304-0208(08)x7133-6.
+* D. Jena, S. Dutta, *Fractional ordered Euler Riesz sequence space*, arXiv:2301.05828 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +360,7 @@ private lemma sliding_hump_c0_row_bound {𝕜 : Type*} [RCLike 𝕜] {p q : ℕ 
       have ht := tendsto_sum_nat_add fun k ↦ ‖A m k‖ * (N_next : ℝ) ^ (-(1 / p k))
       obtain ⟨K_m, hK_m⟩ := (ht.eventually (Iio_mem_nhds zero_lt_one)).exists
       exact ⟨K_m, hK_m.le⟩
-    choose K_tail hK_tail using fun m : Fin (n_next + 1) ↦ htail_m m.1
+    choose K_tail hK_tail using fun m : Fin (n_next + 1) ↦ htail_m m.val
     let K_next : ℕ := max (K_mid + 1) (Finset.univ.sup K_tail)
     have hK_next_gt : K_prev < K_next := by
       have : K_mid < K_next := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)

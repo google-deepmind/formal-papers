@@ -68,6 +68,12 @@ arbitrary arity) and develops its invariant descriptive set theory under `Equiv.
   `PaperLib.FirstOrder.Language.unarySuccSpace`,
   `PaperLib.FirstOrder.Language.not_isoSetoid_unaryIdSpace_unarySuccSpace`,
   `PaperLib.FirstOrder.Language.unaryIdSpace_isoClass_ne_unarySuccSpace_isoClass`
+
+## References
+
+* Clinton Conley, Colin Jahel, Aristotelis Panagiotopoulos, *Quasi-invariant measures
+  concentrating on countable structures*, arXiv:2408.07454 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1015,21 +1021,22 @@ theorem toGraphConfiguration_mem_funcGraphSet (S : StructureSpace L V) :
 /-- Reconstruct an element of `StructureSpace L V` from `c : funcGraphSet L V` on any carrier. -/
 noncomputable def ofFuncGraphSet (c : funcGraphSet L V) : StructureSpace L V :=
   @ofStructure L V
-    { funMap := fun f x ↦ Classical.choose (c.2 f x).exists
+    { funMap := fun f x ↦ Classical.choose (c.property f x).exists
       RelMap := fun R x ↦
-        c.1.eval (RelationalConfiguration.atom (L := L.graphLanguage) (GraphRelation.base R) x) =
+        c.val.eval (RelationalConfiguration.atom (L := L.graphLanguage) (GraphRelation.base R) x) =
           true }
 
 /-- Relational evaluation of `ofFuncGraphSet c` reads `GraphRelation.base R` in `c`. -/
 @[simp, grind =] theorem relEval_ofFuncGraphSet (c : funcGraphSet L V) {n : ℕ}
     (R : L.Relations n) (x : Fin n → V) :
     (ofFuncGraphSet c).relEval R x =
-      c.1.eval (RelationalConfiguration.atom (L := L.graphLanguage) (GraphRelation.base R) x) := by
+      c.val.eval (RelationalConfiguration.atom (L :=
+          L.graphLanguage) (GraphRelation.base R) x) := by
   classical
   let _ : L.Structure V :=
-    { funMap := fun f x ↦ Classical.choose (c.2 f x).exists
+    { funMap := fun f x ↦ Classical.choose (c.property f x).exists
       RelMap := fun R x ↦
-        c.1.eval (RelationalConfiguration.atom (L := L.graphLanguage) (GraphRelation.base R) x) =
+        c.val.eval (RelationalConfiguration.atom (L := L.graphLanguage) (GraphRelation.base R) x) =
           true }
   change (ofStructure L V).relEval R x = _; rw [relEval_ofStructure]; exact Bool.decide_eq_true
 
@@ -1037,15 +1044,15 @@ noncomputable def ofFuncGraphSet (c : funcGraphSet L V) : StructureSpace L V :=
 theorem funEval_ofFuncGraphSet_eq_iff (c : funcGraphSet L V) {n : ℕ}
     (f : L.Functions n) (x : Fin n → V) (y : V) :
     (ofFuncGraphSet c).funEval f x = y ↔
-      c.1.eval (RelationalConfiguration.atom (L := L.graphLanguage)
+      c.val.eval (RelationalConfiguration.atom (L := L.graphLanguage)
         (GraphRelation.graph f) (Fin.snoc x y)) = true := by
-  change Classical.choose (c.2 f x).exists = y ↔ _
-  have hspec := Classical.choose_spec (c.2 f x).exists
-  exact ⟨fun h ↦ h ▸ hspec, fun hy ↦ (c.2 f x).unique hspec hy⟩
+  change Classical.choose (c.property f x).exists = y ↔ _
+  have hspec := Classical.choose_spec (c.property f x).exists
+  exact ⟨fun h ↦ h ▸ hspec, fun hy ↦ (c.property f x).unique hspec hy⟩
 
 /-- Encoding `ofFuncGraphSet c` back into `L.graphLanguage` recovers `c.1`. -/
 @[simp, grind =] theorem toGraphConfiguration_ofFuncGraphSet (c : funcGraphSet L V) :
-    (ofFuncGraphSet c).toGraphConfiguration = c.1 := by
+    (ofFuncGraphSet c).toGraphConfiguration = c.val := by
   classical ext a; induction a using RelationalConfiguration.Atom.induction_atom with
   | h rel xs =>
     cases rel with
@@ -1138,7 +1145,7 @@ noncomputable def homeomorphFuncGraphSet [TopologicalSpace V] [DiscreteTopology 
   continuous_invFun := continuous_iff.mpr
     ⟨fun R x ↦ by
         simp_rw [relEval_ofFuncGraphSet]
-        exact (RelationalConfiguration.continuous_eval _).comp continuous_subtype_val,
+        exact (RelationalConfiguration.continuous_eval _).comp continuous_subtypeVal,
       fun f x ↦ continuous_discrete_rng.mpr fun y ↦ by
         have hpre : (fun c : funcGraphSet L V ↦ (ofFuncGraphSet c).funEval f x) ⁻¹' {y} =
             Subtype.val ⁻¹' {d : RelationalConfiguration L.graphLanguage V |
@@ -1148,7 +1155,7 @@ noncomputable def homeomorphFuncGraphSet [TopologicalSpace V] [DiscreteTopology 
           simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq, funEval_ofFuncGraphSet_eq_iff]
         rw [hpre]
         exact (RelationalConfiguration.isClopen_setOf_eval _ true).isOpen.preimage
-          continuous_subtype_val⟩
+          continuous_subtypeVal⟩
 
 /-- Coercing `homeomorphFuncGraphSet S` gives `S.toGraphConfiguration`. -/
 @[simp, grind =] theorem coe_homeomorphFuncGraphSet_apply [TopologicalSpace V]
@@ -1169,13 +1176,13 @@ noncomputable def measurableEquivFuncGraphSet [MeasurableSpace V] [DiscreteMeasu
     ⟨fun R x ↦ by
         dsimp only [Equiv.symm_mk, Equiv.coe_fn_mk]
         simp_rw [relEval_ofFuncGraphSet]
-        exact (RelationalConfiguration.measurable_eval _).comp measurable_subtype_coe,
+        exact (RelationalConfiguration.measurable_eval _).comp measurable_subtypeVal,
       fun f x s _ ↦ by
         dsimp only [Equiv.symm_mk, Equiv.coe_fn_mk]
         have hs : (fun c : funcGraphSet L V ↦ (ofFuncGraphSet c).funEval f x) ⁻¹' s =
             ⋃ y : s, Subtype.val ⁻¹' {d : RelationalConfiguration L.graphLanguage V |
               d.eval (RelationalConfiguration.atom (L := L.graphLanguage)
-                (GraphRelation.graph f) (Fin.snoc x y.1)) = true} := by
+                (GraphRelation.graph f) (Fin.snoc x y.val)) = true} := by
           ext c
           simp only [mem_preimage, mem_iUnion, mem_ofPred_eq, Subtype.exists,
             ← funEval_ofFuncGraphSet_eq_iff]
@@ -1183,7 +1190,7 @@ noncomputable def measurableEquivFuncGraphSet [MeasurableSpace V] [DiscreteMeasu
         rw [hs]
         exact MeasurableSet.iUnion fun y ↦
           (RelationalConfiguration.measurableSet_setOf_eval _ true).preimage
-            measurable_subtype_coe⟩
+            measurable_subtypeVal⟩
 
 /-- Coercing `measurableEquivFuncGraphSet S` gives `S.toGraphConfiguration`. -/
 @[simp, grind =] theorem coe_measurableEquivFuncGraphSet_apply [MeasurableSpace V]

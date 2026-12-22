@@ -91,7 +91,7 @@ instance instEquivLike : EquivLike (DGAlgEquiv hA hB) A B where
 instance instAlgEquivClass : AlgEquivClass (DGAlgEquiv hA hB) R A B where
   map_add e := map_add e.toAlgEquiv
   map_mul e := map_mul e.toAlgEquiv
-  commutes e := e.toAlgEquiv.commutes
+  map_smulₛₗ e := map_smul e.toAlgEquiv
 
 /-- Reinterpret a differential graded algebra equivalence as a graded `R`-algebra homomorphism. -/
 def toGradedAlgHom (e : DGAlgEquiv hA hB) : 𝒜 →ₐᵍ[R] ℬ where
@@ -146,7 +146,7 @@ theorem symm_map_mem (e : DGAlgEquiv hA hB) {p : ℤ} {b : B} (hb : b ∈ ℬ p)
     rw [← coe_toDGAlgHom, DGAlgHom.map_decompose e.toDGAlgHom, coe_toDGAlgHom, ← coe_toAlgEquiv,
       e.toAlgEquiv.apply_symm_apply, DirectSum.decompose_of_mem_same ℬ hb]
   rw [← EquivLike.injective e h]
-  exact (DirectSum.decompose 𝒜 (e.toAlgEquiv.symm b) p).2
+  exact (DirectSum.decompose 𝒜 (e.toAlgEquiv.symm b) p).property
 
 /-- A differential graded algebra equivalence reflects and preserves homogeneous degrees:
 `e a ∈ ℬ p ↔ a ∈ 𝒜 p`. -/

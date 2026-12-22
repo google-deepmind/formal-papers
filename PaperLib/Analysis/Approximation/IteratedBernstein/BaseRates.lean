@@ -33,6 +33,12 @@ Ditzian--Totik convergence bounds $\|(I - B_m) f\|_{C([0, 1])} \le \frac{4}{\sqr
 - `Approximation.intervalSupNorm_bernsteinRemainder_le_of_sobolev_one`,
   `Approximation.intervalSupNorm_bernsteinRemainder_le_of_sobolev_two`: base convergence rates on
   $W_1([0, 1])$ and $W_2([0, 1])$.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -471,7 +477,7 @@ theorem intervalSupNorm_bernsteinRemainder_le_of_sobolev_one {m : ℕ} (hm : 1 �
           (4 * ditzianTotikSeminorm 0 1 1 f / ditzianTotikWeight 0 1 x) *
             (|x - (k : ℝ) / m| * (bernsteinPolynomial ℝ m k).eval x) := by
         refine Finset.sum_le_sum fun k _ ↦ ?_
-        have hk_cc : (k : ℝ) / m ∈ Set.Icc (0 : ℝ) 1 := (bernstein.z k).2
+        have hk_cc : (k : ℝ) / m ∈ Set.Icc (0 : ℝ) 1 := (bernstein.z k).property
         have hb_nn : 0 ≤ (bernsteinPolynomial ℝ m k).eval x :=
           Polynomial.bernsteinPolynomial_eval_nonneg hx.1 hx.2
         rw [abs_mul, abs_of_nonneg hb_nn, abs_sub_comm (f x)]

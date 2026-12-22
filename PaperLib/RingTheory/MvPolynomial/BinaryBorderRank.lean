@@ -11,7 +11,12 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Complex.Conformal.Rouche
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -44,6 +49,11 @@ and real border rank of binary forms in `MvPolynomial (Fin 2) ℝ`:
   `MvPolynomial.borderRank_le_iff_exists_isRealRooted`.
 - `MvPolynomial.waringRank_X_zero_sq_mul_X_one`, `MvPolynomial.borderRank_X_zero_sq_mul_X_one`,
   `MvPolynomial.waringRank_X_zero_cube`, `MvPolynomial.borderRank_X_zero_cube`.
+
+## References
+
+* Hua-Lin Huang, Yiming Liu, Yilun Tang, *On the Real Waring Rank of a Biharmonic Form*,
+  arXiv:2610.17565 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,12 +137,12 @@ noncomputable def binaryEuclideanEquiv (d : ℕ) :
 @[simp, grind =] theorem binaryEuclideanEquiv_apply (d : ℕ)
     (f : homogeneousSubmodule (Fin 2) ℝ d) (j : Fin (d + 1)) :
     binaryEuclideanEquiv d f j =
-      f.1.coeff (Finsupp.single 0 (d - j.1) + Finsupp.single 1 j.1) := rfl
+      f.val.coeff (Finsupp.single 0 (d - j.val) + Finsupp.single 1 j.val) := rfl
 
 @[simp, grind =] theorem binaryEuclideanEquiv_symm_apply_coe (d : ℕ)
     (x : EuclideanSpace ℝ (Fin (d + 1))) :
     ((binaryEuclideanEquiv d).symm x : MvPolynomial (Fin 2) ℝ) =
-      ∑ j : Fin (d + 1), C (x j) * X 0 ^ (d - j.1) * X 1 ^ j.1 := rfl
+      ∑ j : Fin (d + 1), C (x j) * X 0 ^ (d - j.val) * X 1 ^ j.val := rfl
 
 /-- `f : MvPolynomial (Fin 2) ℝ` has real border rank at most `s` in degree `d` if `f` is
 homogeneous of degree `d` and lies in the Euclidean closure of degree-`d` forms of Waring rank at
@@ -140,12 +150,12 @@ most `s`. -/
 def HasBorderRankAtMost (f : MvPolynomial (Fin 2) ℝ) (d s : ℕ) : Prop :=
   ∃ hf : f.IsHomogeneous d,
     binaryEuclideanEquiv d ⟨f, hf⟩ ∈ closure (binaryEuclideanEquiv d ''
-      { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.1 d ≤ s })
+      { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.val d ≤ s })
 
 theorem hasBorderRankAtMost_def (f : MvPolynomial (Fin 2) ℝ) (d s : ℕ) :
     HasBorderRankAtMost f d s = (∃ hf : f.IsHomogeneous d,
       binaryEuclideanEquiv d ⟨f, hf⟩ ∈ closure (binaryEuclideanEquiv d ''
-        { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.1 d ≤ s })) := rfl
+        { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.val d ≤ s })) := rfl
 
 theorem hasBorderRankAtMost_of_waringRank_le {f : MvPolynomial (Fin 2) ℝ} {d s : ℕ}
     (hf : f.IsHomogeneous d) (h : waringRank f d ≤ s) : HasBorderRankAtMost f d s :=
@@ -234,17 +244,17 @@ private lemma waringRank_le_iff_exists_isSquarefreeRealRooted_of_le
       rw [HomogeneousIdeal.mem_iff, mem_projPointsIdeal_iff] at hg ⊢
       exact fun P hP ↦ hg P (hXY hP)
     let e : Fin s ≃ Y := (Fintype.equivFinOfCardEq (by simp [hYcard])).symm
-    let u : Fin s → (Fin 2 → ℝ) := fun i ↦ (e i).1.rep
+    let u : Fin s → (Fin 2 → ℝ) := fun i ↦ (e i).val.rep
     let v : Fin s → (Fin 2 → ℝ) := fun i ↦ ![u i 1, -u i 0]
-    have hv0 : ∀ i, v i ≠ 0 := fun i h ↦ (e i).1.rep_ne_zero (funext fun l ↦ by
+    have hv0 : ∀ i, v i ≠ 0 := fun i h ↦ (e i).val.rep_ne_zero (funext fun l ↦ by
       fin_cases l
       · exact neg_eq_zero.mp (congrFun h 1)
       · exact congrFun h 0)
     have hv_pair : Pairwise (AreNonProportional on v) := fun i j hij ↦ by
       change AreNonProportional ![u i 1, -u i 0] ![u j 1, -u j 0]
       rw [areNonProportional_swap_right_iff,
-        ← projectivization_mk_ne_iff_areNonProportional (e i).1.rep_ne_zero (e j).1.rep_ne_zero,
-        (e i).1.mk_rep, (e j).1.mk_rep]
+        ← projectivization_mk_ne_iff_areNonProportional (e i).val.rep_ne_zero (e j).val.rep_ne_zero,
+        (e i).val.mk_rep, (e j).val.mk_rep]
       exact fun heq ↦ hij (e.injective (Subtype.ext heq))
     let φ : MvPolynomial (Fin 2) ℝ := ∏ i : Fin s, linearForm (v i)
     have hφ_hom : φ.IsHomogeneous s := by
@@ -304,31 +314,31 @@ theorem waringRank_le_deg_of_isHomogeneous {f : MvPolynomial (Fin 2) ℝ} {d : �
     (hf : f.IsHomogeneous d) : waringRank f d ≤ d := by
   obtain ⟨d', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0)
   let u : ℝ → Fin (d' + 1) → (Fin 2 → ℝ) := fun t k ↦
-    ![Real.cos (k.1 * Real.pi / (d' + 1 : ℝ) + t),
-      Real.sin (k.1 * Real.pi / (d' + 1 : ℝ) + t)]
+    ![Real.cos (k.val * Real.pi / (d' + 1 : ℝ) + t),
+      Real.sin (k.val * Real.pi / (d' + 1 : ℝ) + t)]
   have hu0 : ∀ t k, u t k ≠ 0 := fun t k h ↦ by
-    have h0 : Real.cos (k.1 * Real.pi / (d' + 1 : ℝ) + t) = 0 := congrFun h 0
-    have h1 : Real.sin (k.1 * Real.pi / (d' + 1 : ℝ) + t) = 0 := congrFun h 1
-    have hsq := Real.sin_sq_add_cos_sq (k.1 * Real.pi / (d' + 1 : ℝ) + t)
+    have h0 : Real.cos (k.val * Real.pi / (d' + 1 : ℝ) + t) = 0 := congrFun h 0
+    have h1 : Real.sin (k.val * Real.pi / (d' + 1 : ℝ) + t) = 0 := congrFun h 1
+    have hsq := Real.sin_sq_add_cos_sq (k.val * Real.pi / (d' + 1 : ℝ) + t)
     rw [h0, h1] at hsq; norm_num at hsq
   have hu_pair : ∀ t, Pairwise (AreNonProportional on u t) := fun t ↦ by
-    have hlt : ∀ i j : Fin (d' + 1), i.1 < j.1 → AreNonProportional (u t i) (u t j) := by
+    have hlt : ∀ i j : Fin (d' + 1), i.val < j.val → AreNonProportional (u t i) (u t j) := by
       intro i j hij; rw [areNonProportional_iff]
       have hsin : (u t i) 0 * (u t j) 1 - (u t i) 1 * (u t j) 0 =
-          Real.sin (((j.1 : ℝ) - i.1) * Real.pi / (d' + 1 : ℝ)) := by
+          Real.sin (((j.val : ℝ) - i.val) * Real.pi / (d' + 1 : ℝ)) := by
         simp only [u, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-        rw [show ((j.1 : ℝ) - i.1) * Real.pi / (d' + 1 : ℝ) =
-            (j.1 * Real.pi / (d' + 1 : ℝ) + t) - (i.1 * Real.pi / (d' + 1 : ℝ) + t) by ring,
+        rw [show ((j.val : ℝ) - i.val) * Real.pi / (d' + 1 : ℝ) =
+            (j.val * Real.pi / (d' + 1 : ℝ) + t) - (i.val * Real.pi / (d' + 1 : ℝ) + t) by ring,
           Real.sin_sub]
         ring
       rw [hsin]
-      have hpos : 0 < ((j.1 : ℝ) - i.1) * Real.pi / (d' + 1 : ℝ) := by
-        have hijR : (0 : ℝ) < j.1 - i.1 := sub_pos.mpr (Nat.cast_lt.mpr hij)
+      have hpos : 0 < ((j.val : ℝ) - i.val) * Real.pi / (d' + 1 : ℝ) := by
+        have hijR : (0 : ℝ) < j.val - i.val := sub_pos.mpr (Nat.cast_lt.mpr hij)
         positivity [Real.pi_pos]
-      have hlt_pi : ((j.1 : ℝ) - i.1) * Real.pi / (d' + 1 : ℝ) < Real.pi := by
-        have hij_lt : (j.1 : ℝ) - i.1 < d' + 1 := by
-          have : (j.1 : ℝ) < d' + 1 := by exact_mod_cast j.isLt
-          linarith [show (0 : ℝ) ≤ i.1 from Nat.cast_nonneg _]
+      have hlt_pi : ((j.val : ℝ) - i.val) * Real.pi / (d' + 1 : ℝ) < Real.pi := by
+        have hij_lt : (j.val : ℝ) - i.val < d' + 1 := by
+          have : (j.val : ℝ) < d' + 1 := by exact_mod_cast j.isLt
+          linarith [show (0 : ℝ) ≤ i.val from Nat.cast_nonneg _]
         rw [div_lt_iff₀ (by positivity), mul_comm Real.pi]
         exact mul_lt_mul_of_pos_right hij_lt Real.pi_pos
       exact (Real.sin_pos_of_pos_of_lt_pi hpos hlt_pi).ne'
@@ -347,10 +357,10 @@ theorem waringRank_le_deg_of_isHomogeneous {f : MvPolynomial (Fin 2) ℝ} {d : �
         ∏ k : Fin d', linearForm (u 0 k.succ) := by
       refine Finset.prod_congr rfl fun k _ ↦ ?_
       congr 1; simp only [u, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one, add_zero]
-      rw [show (k.1 : ℝ) * Real.pi / (d' + 1 : ℝ) + Real.pi / (d' + 1 : ℝ) =
-        (k.1 + 1 : ℝ) * Real.pi / (d' + 1 : ℝ) by ring]
+      rw [show (k.val : ℝ) * Real.pi / (d' + 1 : ℝ) + Real.pi / (d' + 1 : ℝ) =
+        (k.val + 1 : ℝ) * Real.pi / (d' + 1 : ℝ) by ring]
     have hlast : linearForm (u (Real.pi / (d' + 1 : ℝ)) (Fin.last d')) = -linearForm (u 0 0) := by
-      have hang : ((Fin.last d').1 : ℝ) * Real.pi / (d' + 1 : ℝ) + Real.pi / (d' + 1 : ℝ) =
+      have hang : ((Fin.last d').val : ℝ) * Real.pi / (d' + 1 : ℝ) + Real.pi / (d' + 1 : ℝ) =
           Real.pi := by
         simp only [Fin.val_last]; have hd0 : (d' : ℝ) + 1 ≠ 0 := by positivity
         field_simp
@@ -364,7 +374,7 @@ theorem waringRank_le_deg_of_isHomogeneous {f : MvPolynomial (Fin 2) ℝ} {d : �
   have hg_cont : Continuous g := by
     have hcoeff_lin : ∀ k : Fin (d' + 1), ∀ α : Fin 2 →₀ ℕ,
         Continuous fun t ↦ (linearForm (u t k)).coeff α := fun k α ↦ by
-      simp_rw [linearForm_def, Fin.sum_univ_two, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      simp_rw [linearForm_def, Fin.sum_univ_two, AddMonoidAlgebra.coeff_add, add_apply,
         coeff_C_mul, coeff_X]
       exact (Continuous.mul (Real.continuous_cos.comp (continuous_const.add continuous_id))
           continuous_const).add
@@ -427,7 +437,7 @@ theorem waringRank_le_iff_exists_isSquarefreeRealRooted {f : MvPolynomial (Fin 2
     · exact waringRank_le_iff_exists_isSquarefreeRealRooted_of_le hf (Nat.pos_of_ne_zero hs0) hsd
     · constructor
       · intro _
-        let v : Fin s → (Fin 2 → ℝ) := fun i ↦ ![1, (i.1 : ℝ)]
+        let v : Fin s → (Fin 2 → ℝ) := fun i ↦ ![1, (i.val : ℝ)]
         have hv0 : ∀ i, v i ≠ 0 := fun i h ↦ one_ne_zero (congrFun h 0)
         have hv_pair : Pairwise (AreNonProportional on v) := fun i j hij ↦ by
           simp only [Function.onFun, areNonProportional_iff, v, Matrix.cons_val_zero,
@@ -506,7 +516,7 @@ private lemma homogPoly_dehomog {φ : MvPolynomial (Fin 2) ℝ} {s : ℕ} (hφ :
     homogPoly s (aeval ![Polynomial.X, (1 : Polynomial ℝ)] φ) = φ := by
   let p := aeval ![Polynomial.X, (1 : Polynomial ℝ)] φ
   have hp_eq : p = ∑ j : Fin (s + 1),
-      Polynomial.C (binaryMonomialEquiv ℝ s ⟨φ, hφ⟩ j) * Polynomial.X ^ (s - j.1) := by
+      Polynomial.C (binaryMonomialEquiv ℝ s ⟨φ, hφ⟩ j) * Polynomial.X ^ (s - j.val) := by
     dsimp only [p]; conv_lhs => rw [eq_sum_binaryMonomialEquiv hφ]
     simp [map_sum, map_mul, map_pow]
   have hp_coeff : ∀ k ≤ s, p.coeff k =
@@ -515,14 +525,14 @@ private lemma homogPoly_dehomog {φ : MvPolynomial (Fin 2) ℝ} {s : ℕ} (hφ :
     rw [Finset.sum_eq_single ⟨s - k, by omega⟩]
     · simp [Nat.sub_sub_self hk]
     · intro j _ hj; rw [ite_eq_right]; intro heq; apply hj; ext; dsimp only
-      have hj_le : j.1 ≤ s := Nat.le_of_lt_succ j.isLt; omega
+      have hj_le : j.val ≤ s := Nat.le_of_lt_succ j.isLt; omega
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   rw [homogPoly]
   conv_lhs =>
     rw [← Finset.sum_range_reflect (fun k ↦ C (p.coeff k) * X 0 ^ k * X 1 ^ (s - k)) (s + 1)]
   let b : ℕ → ℝ := fun k ↦
     if hk : k < s + 1 then binaryMonomialEquiv ℝ s ⟨φ, hφ⟩ ⟨k, hk⟩ else 0
-  have hφ_sum : φ = ∑ j : Fin (s + 1), C (b j.1) * X 0 ^ (s - j.1) * X 1 ^ j.1 := by
+  have hφ_sum : φ = ∑ j : Fin (s + 1), C (b j.val) * X 0 ^ (s - j.val) * X 1 ^ j.val := by
     conv_lhs => rw [eq_sum_binaryMonomialEquiv hφ]
     exact Finset.sum_congr rfl fun j _ ↦ by dsimp only [b]; rw [dite_eq_left j.isLt]
   conv_rhs => rw [hφ_sum, Fin.sum_univ_eq_sum_range (fun j ↦ C (b j) * X 0 ^ (s - j) * X 1 ^ j)]
@@ -624,16 +634,16 @@ private lemma isRealRooted_of_splits_dehomog {φ : MvPolynomial (Fin 2) ℝ} {s 
   rw [hφ_eq, mul_assoc, hv_prod]
 
 private lemma isRealRooted_of_tendsto {s : ℕ} (u : ℕ → homogeneousSubmodule (Fin 2) ℝ s)
-    (hu : ∀ k, IsRealRooted (u k).1 s) (ψ : homogeneousSubmodule (Fin 2) ℝ s) (hψ0 : ψ.1 ≠ 0)
+    (hu : ∀ k, IsRealRooted (u k).val s) (ψ : homogeneousSubmodule (Fin 2) ℝ s) (hψ0 : ψ.val ≠ 0)
     (htend : Filter.Tendsto (fun k ↦ binaryEuclideanEquiv s (u k)) Filter.atTop
       (nhds (binaryEuclideanEquiv s ψ))) :
-    IsRealRooted ψ.1 s := by
+    IsRealRooted ψ.val s := by
   by_contra hnot
-  have hψ_hom : ψ.1.IsHomogeneous s := (mem_homogeneousSubmodule s ψ.1).mp ψ.2
-  let p : Polynomial ℝ := aeval ![Polynomial.X, (1 : Polynomial ℝ)] ψ.1
+  have hψ_hom : ψ.val.IsHomogeneous s := (mem_homogeneousSubmodule s ψ.val).mp ψ.property
+  let p : Polynomial ℝ := aeval ![Polynomial.X, (1 : Polynomial ℝ)] ψ.val
   have hp_nspl : ¬ p.Splits := fun hspl ↦ hnot (isRealRooted_of_splits_dehomog hψ0 hψ_hom hspl)
   have hp0 : p ≠ 0 := fun hpz ↦ hψ0 (by
-    have hpz' : aeval ![Polynomial.X, (1 : Polynomial ℝ)] ψ.1 = 0 := hpz
+    have hpz' : aeval ![Polynomial.X, (1 : Polynomial ℝ)] ψ.val = 0 := hpz
     rw [← homogPoly_dehomog hψ_hom, hpz', homogPoly]; simp)
   have hpc_spl : (p.map (algebraMap ℝ ℂ)).Splits := IsAlgClosed.splits _
   have hex_root : ∃ z₀ ∈ p.rootSet ℂ, z₀ ∉ (algebraMap ℝ ℂ).range := by
@@ -691,15 +701,15 @@ private lemma isRealRooted_of_tendsto {s : ℕ} (u : ℕ → homogeneousSubmodul
     simpa [Real.dist_eq] using (Metric.tendsto_atTop.mp htj) (δ / M) (div_pos hδ_pos hM_pos)
   choose N hN using hcoord
   let k₀ := Finset.univ.sup N
-  let pk₀ : Polynomial ℝ := aeval ![Polynomial.X, (1 : Polynomial ℝ)] (u k₀).1
+  let pk₀ : Polynomial ℝ := aeval ![Polynomial.X, (1 : Polynomial ℝ)] (u k₀).val
   have hpk₀_eval : ∀ z : ℂ, Polynomial.aeval z (pk₀ - p) =
       ∑ j : Fin (s + 1),
         ((binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j : ℝ) : ℂ) *
-          z ^ (s - j.1) := fun z ↦ by
+          z ^ (s - j.val) := fun z ↦ by
     have hrep : ∀ q : homogeneousSubmodule (Fin 2) ℝ s,
-        Polynomial.aeval z (aeval ![Polynomial.X, (1 : Polynomial ℝ)] q.1) =
-          ∑ j : Fin (s + 1), (binaryEuclideanEquiv s q j : ℂ) * z ^ (s - j.1) := fun q ↦ by
-      conv_lhs => rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule s q.1).mp q.2)]
+        Polynomial.aeval z (aeval ![Polynomial.X, (1 : Polynomial ℝ)] q.val) =
+          ∑ j : Fin (s + 1), (binaryEuclideanEquiv s q j : ℂ) * z ^ (s - j.val) := fun q ↦ by
+      conv_lhs => rw [eq_sum_binaryMonomialEquiv ((mem_homogeneousSubmodule s q.val).mp q.property)]
       simp [map_sum, map_mul, map_pow, binaryEuclideanEquiv_apply]
     rw [map_sub, hrep (u k₀), hrep ψ, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_; push_cast; ring
@@ -710,10 +720,10 @@ private lemma isRealRooted_of_tendsto {s : ℕ} (u : ℕ → homogeneousSubmodul
       calc ‖z‖ = ‖(z - z₀) + z₀‖ := by ring_nf
         _ ≤ ‖z - z₀‖ + ‖z₀‖ := norm_add_le _ _
         _ ≤ ‖z₀‖ + R + 1 := by linarith
-    have hpow_le : ∀ j : Fin (s + 1), ‖z ^ (s - j.1)‖ ≤ (‖z₀‖ + R + 1) ^ s := fun j ↦ by
+    have hpow_le : ∀ j : Fin (s + 1), ‖z ^ (s - j.val)‖ ≤ (‖z₀‖ + R + 1) ^ s := fun j ↦ by
       rw [norm_pow]
       exact (pow_le_pow_left₀ (norm_nonneg z) hnorm_z _).trans
-        (pow_le_pow_right₀ (by linarith [norm_nonneg z₀, hR_pos]) (Nat.sub_le s j.1))
+        (pow_le_pow_right₀ (by linarith [norm_nonneg z₀, hR_pos]) (Nat.sub_le s j.val))
     have hk₀_le : ∀ j : Fin (s + 1),
         |binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j| < δ / M := fun j ↦
       hN j k₀ (Finset.le_sup (Finset.mem_univ j))
@@ -722,10 +732,10 @@ private lemma isRealRooted_of_tendsto {s : ℕ} (u : ℕ → homogeneousSubmodul
       refine (norm_sum_le _ _).trans_lt ?_
       have hterm : ∀ j : Fin (s + 1),
           ‖((binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j : ℝ) : ℂ) *
-              z ^ (s - j.1)‖ < (δ / M) * (‖z₀‖ + R + 1) ^ s := fun j ↦ by
+              z ^ (s - j.val)‖ < (δ / M) * (‖z₀‖ + R + 1) ^ s := fun j ↦ by
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-        have hp2 : ‖z ^ (s - j.1)‖ ≤ (‖z₀‖ + R + 1) ^ s := hpow_le j
-        calc |binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j| * ‖z ^ (s - j.1)‖
+        have hp2 : ‖z ^ (s - j.val)‖ ≤ (‖z₀‖ + R + 1) ^ s := hpow_le j
+        calc |binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j| * ‖z ^ (s - j.val)‖
             ≤ |binaryEuclideanEquiv s (u k₀) j - binaryEuclideanEquiv s ψ j| *
                 (‖z₀‖ + R + 1) ^ s := mul_le_mul_of_nonneg_left hp2 (abs_nonneg _)
           _ < (δ / M) * (‖z₀‖ + R + 1) ^ s :=
@@ -740,14 +750,14 @@ private lemma isRealRooted_of_tendsto {s : ℕ} (u : ℕ → homogeneousSubmodul
     (analyticOnNhd_id.aeval_polynomial (pk₀ - p) |>.mono (Set.subset_univ _)) hrouche_bd).mp
     ⟨z₀, Metric.mem_ball_self hR_pos, hpz₀⟩
   obtain ⟨z₁, hz₁_ball, hz₁_zero⟩ := hrouche
-  have hpk₀_zero : aeval ![z₁, (1 : ℂ)] (u k₀).1 = 0 := by
+  have hpk₀_zero : aeval ![z₁, (1 : ℂ)] (u k₀).val = 0 := by
     rw [← aeval_complex_dehomog]; simpa [pk₀, map_sub] using hz₁_zero
   exact hball_im z₁ hz₁_ball (im_eq_zero_of_isRealRooted_aeval_eq_zero (hu k₀) hpk₀_zero)
 
 private lemma exists_coeff_linearForm_basis {a b : Fin 2 → ℝ} (hab : AreNonProportional a b)
     {e t : ℕ} (het : e + 1 = t) {g : MvPolynomial (Fin 2) ℝ} (hg : g.IsHomogeneous e) :
     ∃ c : Fin t → ℝ,
-      g = ∑ j : Fin t, C (c j) * linearForm a ^ (e - j.1) * linearForm b ^ j.1 := by
+      g = ∑ j : Fin t, C (c j) * linearForm a ^ (e - j.val) * linearForm b ^ j.val := by
   subst het
   let M : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of ![a, b]
   have hM : IsUnit M.det := isUnit_iff_ne_zero.mpr (by rw [Matrix.det_fin_two]; exact hab)
@@ -772,28 +782,28 @@ private lemma exists_coeff_linearForm_basis {a b : Fin 2 → ℝ} (hab : AreNonP
 
 private lemma vandermonde_approx_identity {d q : ℕ} (hqd : q ≤ d)
     (a b : Fin 2 → ℝ) (c : Fin q → ℝ) {ε : ℝ} (hε : ε ≠ 0) :
-    let V : Matrix (Fin q) (Fin q) ℝ := (Matrix.vandermonde fun r : Fin q ↦ (r.1 : ℝ))ᵀ
-    let A : Fin q → ℝ := fun r ↦ ∑ j : Fin q, (c j / (d.choose j.1 : ℝ)) * ε⁻¹ ^ j.1 * V⁻¹ r j
-    ∑ r : Fin q, C (A r) * linearForm (a + ((r.1 : ℝ) * ε) • b) ^ d =
-      (∑ j : Fin q, C (c j) * linearForm a ^ (d - j.1) * linearForm b ^ j.1) +
-        ∑ l ∈ Finset.Ico q (d + 1), ∑ j : Fin q, (ε ^ (l - j.1)) •
-          (C ((c j / (d.choose j.1 : ℝ)) * (d.choose l : ℝ) *
-            ∑ r : Fin q, (r.1 : ℝ) ^ l * V⁻¹ r j) *
+    let V : Matrix (Fin q) (Fin q) ℝ := (Matrix.vandermonde fun r : Fin q ↦ (r.val : ℝ))ᵀ
+    let A : Fin q → ℝ := fun r ↦ ∑ j : Fin q, (c j / (d.choose j.val : ℝ)) * ε⁻¹ ^ j.val * V⁻¹ r j
+    ∑ r : Fin q, C (A r) * linearForm (a + ((r.val : ℝ) * ε) • b) ^ d =
+      (∑ j : Fin q, C (c j) * linearForm a ^ (d - j.val) * linearForm b ^ j.val) +
+        ∑ l ∈ Finset.Ico q (d + 1), ∑ j : Fin q, (ε ^ (l - j.val)) •
+          (C ((c j / (d.choose j.val : ℝ)) * (d.choose l : ℝ) *
+            ∑ r : Fin q, (r.val : ℝ) ^ l * V⁻¹ r j) *
             linearForm a ^ (d - l) * linearForm b ^ l) := by
   intro V A
   have hV : IsUnit V.det := isUnit_iff_ne_zero.mpr (by
     rw [Matrix.det_transpose, Matrix.det_vandermonde_ne_zero_iff]
     exact fun x y hxy ↦ Fin.ext (Nat.cast_injective hxy))
-  have hVV : ∀ l j : Fin q, ∑ r : Fin q, (r.1 : ℝ) ^ l.1 * V⁻¹ r j = if l = j then 1 else 0 :=
+  have hVV : ∀ l j : Fin q, ∑ r : Fin q, (r.val : ℝ) ^ l.val * V⁻¹ r j = if l = j then 1 else 0 :=
     fun l j ↦ by
       have hmul := congrFun (congrFun (Matrix.mul_nonsing_inv V hV) l) j
       simpa [V, Matrix.mul_apply, Matrix.one_apply] using hmul
-  have hexp : ∀ r : Fin q, linearForm (a + ((r.1 : ℝ) * ε) • b) ^ d =
+  have hexp : ∀ r : Fin q, linearForm (a + ((r.val : ℝ) * ε) • b) ^ d =
       ∑ l ∈ Finset.range (d + 1),
-        C ((d.choose l : ℝ) * (r.1 : ℝ) ^ l * ε ^ l) *
+        C ((d.choose l : ℝ) * (r.val : ℝ) ^ l * ε ^ l) *
           linearForm a ^ (d - l) * linearForm b ^ l := fun r ↦ by
-    have hlin : linearForm (a + ((r.1 : ℝ) * ε) • b) =
-        linearForm a + C ((r.1 : ℝ) * ε) * linearForm b := by
+    have hlin : linearForm (a + ((r.val : ℝ) * ε) • b) =
+        linearForm a + C ((r.val : ℝ) * ε) * linearForm b := by
       simp only [linearForm_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, map_mul,
         add_mul, Finset.sum_add_distrib, Finset.mul_sum]
       congr 1; refine Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -808,16 +818,16 @@ private lemma vandermonde_approx_identity {d q : ℕ} (hqd : q ≤ d)
     Finset.disjoint_left.mpr fun _ h1 h2 ↦ by
       simp only [Finset.mem_range, Finset.mem_Ico] at h1 h2; omega
   have hinner : ∀ l ∈ Finset.range (d + 1),
-      ∑ r : Fin q, C (A r) * (C ((d.choose l : ℝ) * (r.1 : ℝ) ^ l * ε ^ l) *
+      ∑ r : Fin q, C (A r) * (C ((d.choose l : ℝ) * (r.val : ℝ) ^ l * ε ^ l) *
         linearForm a ^ (d - l) * linearForm b ^ l) =
-      ∑ j : Fin q, C ((c j / (d.choose j.1 : ℝ)) * ε⁻¹ ^ j.1 * (d.choose l : ℝ) * ε ^ l *
-        ∑ r : Fin q, (r.1 : ℝ) ^ l * V⁻¹ r j) * linearForm a ^ (d - l) * linearForm b ^ l :=
+      ∑ j : Fin q, C ((c j / (d.choose j.val : ℝ)) * ε⁻¹ ^ j.val * (d.choose l : ℝ) * ε ^ l *
+        ∑ r : Fin q, (r.val : ℝ) ^ l * V⁻¹ r j) * linearForm a ^ (d - l) * linearForm b ^ l :=
     fun l _ ↦ by
       simp only [A, map_sum, Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      trans ∑ r : Fin q, C ((c j / (d.choose j.1 : ℝ)) * ε⁻¹ ^ j.1 * (d.choose l : ℝ) * ε ^ l *
-          ((r.1 : ℝ) ^ l * V⁻¹ r j)) * linearForm a ^ (d - l) * linearForm b ^ l
+      trans ∑ r : Fin q, C ((c j / (d.choose j.val : ℝ)) * ε⁻¹ ^ j.val * (d.choose l : ℝ) * ε ^ l *
+          ((r.val : ℝ) ^ l * V⁻¹ r j)) * linearForm a ^ (d - l) * linearForm b ^ l
       · refine Finset.sum_congr rfl fun r _ ↦ ?_
         rw [← mul_assoc, ← mul_assoc, ← map_mul]
         congr 2; congr 1; ring
@@ -830,25 +840,25 @@ private lemma vandermonde_approx_identity {d q : ℕ} (hqd : q ≤ d)
     simp_rw [hVV l]
     rw [Finset.sum_eq_single l]
     · simp only [↓reduceIte, mul_one]
-      have hch : (d.choose l.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
-      have heps : ε⁻¹ ^ l.1 * ε ^ l.1 = 1 := by
+      have hch : (d.choose l.val : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
+      have heps : ε⁻¹ ^ l.val * ε ^ l.val = 1 := by
         rw [← mul_pow, inv_mul_cancel₀ hε, one_pow]
-      rw [show c l / (d.choose l.1 : ℝ) * ε⁻¹ ^ l.1 * (d.choose l.1 : ℝ) * ε ^ l.1 =
-        c l * ((d.choose l.1 : ℝ) / (d.choose l.1 : ℝ)) * (ε⁻¹ ^ l.1 * ε ^ l.1) by ring,
+      rw [show c l / (d.choose l.val : ℝ) * ε⁻¹ ^ l.val * (d.choose l.val : ℝ) * ε ^ l.val =
+        c l * ((d.choose l.val : ℝ) / (d.choose l.val : ℝ)) * (ε⁻¹ ^ l.val * ε ^ l.val) by ring,
         div_self hch, heps, mul_one, mul_one]
     · intro j _ hjl; simp [hjl.symm]
     · intro hmem; exact absurd (Finset.mem_univ l) hmem
   · refine Finset.sum_congr rfl fun l hl ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hjl : j.1 ≤ l := by have := (Finset.mem_Ico.mp hl).1; omega
-    have heps : ε⁻¹ ^ j.1 * ε ^ l = ε ^ (l - j.1) := by
-      calc ε⁻¹ ^ j.1 * ε ^ l = ε⁻¹ ^ j.1 * ε ^ (l - j.1 + j.1) := by
+    have hjl : j.val ≤ l := by have := (Finset.mem_Ico.mp hl).1; omega
+    have heps : ε⁻¹ ^ j.val * ε ^ l = ε ^ (l - j.val) := by
+      calc ε⁻¹ ^ j.val * ε ^ l = ε⁻¹ ^ j.val * ε ^ (l - j.val + j.val) := by
             rw [Nat.sub_add_cancel hjl]
-        _ = (ε⁻¹ * ε) ^ j.1 * ε ^ (l - j.1) := by rw [pow_add, mul_pow]; ring
-        _ = ε ^ (l - j.1) := by rw [inv_mul_cancel₀ hε, one_pow, one_mul]
-    have hcoeff_eq : ε ^ (l - j.1) * ((c j / (d.choose j.1 : ℝ)) * (d.choose l : ℝ) *
-          ∑ r : Fin q, (r.1 : ℝ) ^ l * V⁻¹ r j) =
-        (c j / (d.choose j.1 : ℝ)) * ε⁻¹ ^ j.1 * (d.choose l : ℝ) * ε ^ l *
-          ∑ r : Fin q, (r.1 : ℝ) ^ l * V⁻¹ r j := by
+        _ = (ε⁻¹ * ε) ^ j.val * ε ^ (l - j.val) := by rw [pow_add, mul_pow]; ring
+        _ = ε ^ (l - j.val) := by rw [inv_mul_cancel₀ hε, one_pow, one_mul]
+    have hcoeff_eq : ε ^ (l - j.val) * ((c j / (d.choose j.val : ℝ)) * (d.choose l : ℝ) *
+          ∑ r : Fin q, (r.val : ℝ) ^ l * V⁻¹ r j) =
+        (c j / (d.choose j.val : ℝ)) * ε⁻¹ ^ j.val * (d.choose l : ℝ) * ε ^ l *
+          ∑ r : Fin q, (r.val : ℝ) ^ l * V⁻¹ r j := by
       rw [← heps]; ring
     rw [smul_eq_C_mul, ← mul_assoc, ← mul_assoc, ← map_mul, hcoeff_eq]
 
@@ -864,17 +874,17 @@ private lemma isRealRooted_dual_grouping {f φ : MvPolynomial (Fin 2) ℝ} {s : 
   let Pset : Finset (Projectivization ℝ (Fin 2 → ℝ)) := Finset.univ.image π
   let m := Pset.card
   let e : Fin m ≃ Pset := (Fintype.equivFinOfCardEq (Fintype.card_coe Pset)).symm
-  let u : Fin m → (Fin 2 → ℝ) := fun k ↦ (e k).1.rep
+  let u : Fin m → (Fin 2 → ℝ) := fun k ↦ (e k).val.rep
   let w : Fin m → (Fin 2 → ℝ) := fun k ↦ ![-(u k 1), u k 0]
-  have hw0 : ∀ k, w k ≠ 0 := fun k h ↦ (e k).1.rep_ne_zero (funext fun l ↦ by
+  have hw0 : ∀ k, w k ≠ 0 := fun k h ↦ (e k).val.rep_ne_zero (funext fun l ↦ by
     fin_cases l
     · exact congrFun h 1
     · exact neg_eq_zero.mp (congrFun h 0))
   have hw_pair : Pairwise (AreNonProportional on w) := fun k₁ k₂ hk ↦ by
     change AreNonProportional ![-(u k₁ 1), u k₁ 0] ![-(u k₂ 1), u k₂ 0]
     rw [areNonProportional_swap_left_iff,
-      ← projectivization_mk_ne_iff_areNonProportional (e k₁).1.rep_ne_zero (e k₂).1.rep_ne_zero,
-      (e k₁).1.mk_rep, (e k₂).1.mk_rep]
+      ← projectivization_mk_ne_iff_areNonProportional (e k₁).val.rep_ne_zero (e k₂).val.rep_ne_zero,
+      (e k₁).val.mk_rep, (e k₂).val.mk_rep]
     exact fun heq ↦ hk (e.injective (Subtype.ext heq))
   let idx : Fin s → Fin m := fun i ↦ e.symm ⟨π i, Finset.mem_image_of_mem π (Finset.mem_univ i)⟩
   let fib : Fin m → Finset (Fin s) := fun k ↦ Finset.univ.filter (fun i ↦ idx i = k)
@@ -883,16 +893,17 @@ private lemma isRealRooted_dual_grouping {f φ : MvPolynomial (Fin 2) ℝ} {s : 
     simpa [t, fib] using (Finset.card_eq_sum_card_fiberwise (f := idx) (s := Finset.univ)
       (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)).symm
   have ht1 : ∀ k, 1 ≤ t k := fun k ↦ by
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e k).2
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e k).property
     refine Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, ?_⟩⟩
     exact e.symm_apply_eq.mpr (Subtype.ext hi)
   have hprod_mem : (∏ k : Fin m, dualBinaryForm (w k) ^ t k) ∈ apolarAnnihilator f := by
     have hcoeff : ∀ i : Fin s, ∃ α : ℝ, α ≠ 0 ∧
         linearForm (v i) = C α * dualBinaryForm (w (idx i)) := fun i ↦ by
-      have hmk : Projectivization.mk ℝ (u (idx i)) (e (idx i)).1.rep_ne_zero = π i := by
-        dsimp only [u]; rw [(e (idx i)).1.mk_rep]; exact congrArg Subtype.val (e.apply_symm_apply _)
+      have hmk : Projectivization.mk ℝ (u (idx i)) (e (idx i)).val.rep_ne_zero = π i := by
+        dsimp only [u]; rw [(e (idx i)).val.mk_rep]
+        exact congrArg Subtype.val (e.apply_symm_apply _)
       obtain ⟨α, hα⟩ := (Projectivization.mk_eq_mk_iff ℝ _ _ _ _).mp hmk.symm
-      refine ⟨α.1, α.ne_zero, ?_⟩
+      refine ⟨α.val, α.ne_zero, ?_⟩
       dsimp only [w]
       rw [← hα, Units.smul_def, linearForm_smul, ← linearForm_eq_dualBinaryForm_swap]
     choose α hα0 hαeq using hcoeff
@@ -925,12 +936,12 @@ private lemma hasBorderRankAtMost_of_exists_isRealRooted {f : MvPolynomial (Fin 
   choose ck hck using fun k ↦
     exists_coeff_linearForm_basis (hwz k) (Nat.sub_add_cancel (ht1 k)) (hg k)
   let V : ∀ k : Fin m, Matrix (Fin (t k)) (Fin (t k)) ℝ :=
-    fun k ↦ (Matrix.vandermonde fun r : Fin (t k) ↦ (r.1 : ℝ))ᵀ
+    fun k ↦ (Matrix.vandermonde fun r : Fin (t k) ↦ (r.val : ℝ))ᵀ
   let A : ∀ k : Fin m, Fin (t k) → ℝ → ℝ := fun k r ε ↦
-    ∑ j : Fin (t k), (ck k j / (d.choose j.1 : ℝ)) * ε⁻¹ ^ j.1 * (V k)⁻¹ r j
+    ∑ j : Fin (t k), (ck k j / (d.choose j.val : ℝ)) * ε⁻¹ ^ j.val * (V k)⁻¹ r j
   let F : ℕ → MvPolynomial (Fin 2) ℝ := fun n ↦
     ∑ k : Fin m, ∑ r : Fin (t k),
-      C (A k r (n + 1 : ℝ)⁻¹) * linearForm (w k + ((r.1 : ℝ) * (n + 1 : ℝ)⁻¹) • z k) ^ d
+      C (A k r (n + 1 : ℝ)⁻¹) * linearForm (w k + ((r.val : ℝ) * (n + 1 : ℝ)⁻¹) • z k) ^ d
   have hF_hom : ∀ n, (F n).IsHomogeneous d := fun n ↦
     IsHomogeneous.sum _ _ _ fun k _ ↦ IsHomogeneous.sum _ _ _ fun r _ ↦ by
       simpa only [zero_add, one_mul] using (isHomogeneous_C (Fin 2) _).mul
@@ -941,20 +952,20 @@ private lemma hasBorderRankAtMost_of_exists_isRealRooted {f : MvPolynomial (Fin 
     let eσ : Fin s ≃ ι := (Fintype.equivFinOfCardEq hcard).symm
     refine waringRank_le_of_hasWaringDecomp
       ⟨fun i ↦ A (eσ i).1 (eσ i).2 (n + 1 : ℝ)⁻¹,
-       fun i ↦ w (eσ i).1 + (((eσ i).2).1 * (n + 1 : ℝ)⁻¹) • z (eσ i).1, ?_, ?_⟩
+       fun i ↦ w (eσ i).1 + (((eσ i).2).val * (n + 1 : ℝ)⁻¹) • z (eσ i).1, ?_, ?_⟩
     · intro i h0
-      have hw_eq : w (eσ i).1 = (-(((eσ i).2).1 * (n + 1 : ℝ)⁻¹)) • z (eσ i).1 := by
+      have hw_eq : w (eσ i).1 = (-(((eσ i).2).val * (n + 1 : ℝ)⁻¹)) • z (eσ i).1 := by
         rw [neg_smul]; exact eq_neg_of_add_eq_zero_left h0
       exact ((areNonProportional_iff_forall_ne_smul (hwz (eσ i).1).right_ne_zero).mp
         (hwz (eσ i).1).symm _) hw_eq
     · dsimp only [F]
       have hsig := Fintype.sum_sigma (fun p : ι ↦
-        C (A p.1 p.2 (n + 1 : ℝ)⁻¹) * linearForm (w p.1 + ((p.2).1 * (n + 1 : ℝ)⁻¹) • z p.1) ^ d)
+        C (A p.1 p.2 (n + 1 : ℝ)⁻¹) * linearForm (w p.1 + ((p.2).val * (n + 1 : ℝ)⁻¹) • z p.1) ^ d)
       rw [← hsig]
       exact (eσ.sum_comp _).symm
   let P : ∀ k : Fin m, ℕ → Fin (t k) → homogeneousSubmodule (Fin 2) ℝ d := fun k l j ↦
-    ⟨C ((ck k j / (d.choose j.1 : ℝ)) * (d.choose l : ℝ) *
-        ∑ r : Fin (t k), (r.1 : ℝ) ^ l * (V k)⁻¹ r j) *
+    ⟨C ((ck k j / (d.choose j.val : ℝ)) * (d.choose l : ℝ) *
+        ∑ r : Fin (t k), (r.val : ℝ) ^ l * (V k)⁻¹ r j) *
         linearForm (w k) ^ (d - l) * linearForm (z k) ^ l, by
       rw [mem_homogeneousSubmodule]
       by_cases hld : l ≤ d
@@ -966,32 +977,33 @@ private lemma hasBorderRankAtMost_of_exists_isRealRooted {f : MvPolynomial (Fin 
         exact isHomogeneous_zero _ _ _⟩
   have hF_diff : ∀ n : ℕ, (⟨F n, hF_hom n⟩ : homogeneousSubmodule (Fin 2) ℝ d) - ⟨f, hf⟩ =
       ∑ k : Fin m, ∑ l ∈ Finset.Ico (t k) (d + 1), ∑ j : Fin (t k),
-        (((n + 1 : ℝ)⁻¹) ^ (l - j.1)) • P k l j := fun n ↦ by
+        (((n + 1 : ℝ)⁻¹) ^ (l - j.val)) • P k l j := fun n ↦ by
     apply Subtype.ext
     rw [Submodule.coe_sub]
     simp only [F, Submodule.coe_sum, SetLike.val_smul, P]
     have hε : (n + 1 : ℝ)⁻¹ ≠ 0 := inv_ne_zero (by positivity)
     have hterm : ∀ k : Fin m,
         (∑ r : Fin (t k), C (A k r (n + 1 : ℝ)⁻¹) *
-            linearForm (w k + ((r.1 : ℝ) * (n + 1 : ℝ)⁻¹) • z k) ^ d) -
+            linearForm (w k + ((r.val : ℝ) * (n + 1 : ℝ)⁻¹) • z k) ^ d) -
           g k * linearForm (w k) ^ (d - t k + 1) =
-        ∑ l ∈ Finset.Ico (t k) (d + 1), ∑ j : Fin (t k), ((n + 1 : ℝ)⁻¹ ^ (l - j.1)) •
-          (C ((ck k j / (d.choose j.1 : ℝ)) * (d.choose l : ℝ) *
-              ∑ r : Fin (t k), (r.1 : ℝ) ^ l * (V k)⁻¹ r j) *
+        ∑ l ∈ Finset.Ico (t k) (d + 1), ∑ j : Fin (t k), ((n + 1 : ℝ)⁻¹ ^ (l - j.val)) •
+          (C ((ck k j / (d.choose j.val : ℝ)) * (d.choose l : ℝ) *
+              ∑ r : Fin (t k), (r.val : ℝ) ^ l * (V k)⁻¹ r j) *
             linearForm (w k) ^ (d - l) * linearForm (z k) ^ l) := fun k ↦ by
       have htk_le : t k ≤ d := (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_univ k)).trans (ht_sum.le.trans hsd)
       rw [vandermonde_approx_identity htk_le (w k) (z k) (ck k) hε]
       have hgk : g k * linearForm (w k) ^ (d - t k + 1) =
-          ∑ j : Fin (t k), C (ck k j) * linearForm (w k) ^ (d - j.1) * linearForm (z k) ^ j.1 := by
+          ∑ j : Fin (t k),
+            C (ck k j) * linearForm (w k) ^ (d - j.val) * linearForm (z k) ^ j.val := by
         rw [hck k, Finset.sum_mul]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj_le : j.1 ≤ t k - 1 := Nat.le_pred_of_lt j.isLt
-        calc C (ck k j) * linearForm (w k) ^ (t k - 1 - j.1) *
-                linearForm (z k) ^ j.1 * linearForm (w k) ^ (d - t k + 1)
-            = C (ck k j) * (linearForm (w k) ^ (t k - 1 - j.1) *
-                linearForm (w k) ^ (d - t k + 1)) * linearForm (z k) ^ j.1 := by ring
-          _ = C (ck k j) * linearForm (w k) ^ (d - j.1) * linearForm (z k) ^ j.1 := by
-                rw [← pow_add, show t k - 1 - j.1 + (d - t k + 1) = d - j.1 by omega]
+        have hj_le : j.val ≤ t k - 1 := Nat.le_pred_of_lt j.isLt
+        calc C (ck k j) * linearForm (w k) ^ (t k - 1 - j.val) *
+                linearForm (z k) ^ j.val * linearForm (w k) ^ (d - t k + 1)
+            = C (ck k j) * (linearForm (w k) ^ (t k - 1 - j.val) *
+                linearForm (w k) ^ (d - t k + 1)) * linearForm (z k) ^ j.val := by ring
+          _ = C (ck k j) * linearForm (w k) ^ (d - j.val) * linearForm (z k) ^ j.val := by
+                rw [← pow_add, show t k - 1 - j.val + (d - t k + 1) = d - j.val by omega]
       rw [hgk, add_sub_cancel_left]
     rw [hf_eq, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ hterm k
@@ -1000,19 +1012,19 @@ private lemma hasBorderRankAtMost_of_exists_isRealRooted {f : MvPolynomial (Fin 
     rw [← tendsto_sub_nhds_zero_iff]
     have hzero : Filter.Tendsto (fun n : ℕ ↦
         ∑ k : Fin m, ∑ l ∈ Finset.Ico (t k) (d + 1), ∑ j : Fin (t k),
-          (((n + 1 : ℝ)⁻¹) ^ (l - j.1)) • binaryEuclideanEquiv d (P k l j))
+          (((n + 1 : ℝ)⁻¹) ^ (l - j.val)) • binaryEuclideanEquiv d (P k l j))
         Filter.atTop (nhds 0) := by
       rw [show (0 : EuclideanSpace ℝ (Fin (d + 1))) =
         ∑ k : Fin m, ∑ l ∈ Finset.Ico (t k) (d + 1), ∑ j : Fin (t k), 0 by simp]
       refine tendsto_finsetSum _ fun k _ ↦ tendsto_finsetSum _ fun l hl ↦
         tendsto_finsetSum _ fun j _ ↦ ?_
-      have hpow_ne : l - j.1 ≠ 0 := by have := (Finset.mem_Ico.mp hl).1; omega
-      have hinv_t : Filter.Tendsto (fun n : ℕ ↦ ((n + 1 : ℝ)⁻¹) ^ (l - j.1)) Filter.atTop
+      have hpow_ne : l - j.val ≠ 0 := by have := (Finset.mem_Ico.mp hl).1; omega
+      have hinv_t : Filter.Tendsto (fun n : ℕ ↦ ((n + 1 : ℝ)⁻¹) ^ (l - j.val)) Filter.atTop
           (nhds 0) := by
         have hnat : Filter.Tendsto (Nat.cast : ℕ → ℝ) Filter.atTop Filter.atTop :=
           tendsto_natCast_atTop_atTop
         have h1 := tendsto_inv_atTop_zero.comp (Filter.tendsto_atTop_add_const_right _ 1 hnat)
-        simpa [zero_pow hpow_ne] using h1.pow (l - j.1)
+        simpa [zero_pow hpow_ne] using h1.pow (l - j.val)
       simpa using hinv_t.smul (tendsto_const_nhds (x := binaryEuclideanEquiv d (P k l j)))
     refine hzero.congr fun n ↦ ?_
     rw [← map_sub, hF_diff n, map_sum]
@@ -1024,17 +1036,18 @@ private noncomputable def binaryEvalCat (d s : ℕ) (hsd : s ≤ d)
     (y : EuclideanSpace ℝ (Fin (s + 1))) (z : EuclideanSpace ℝ (Fin (d + 1))) :
     EuclideanSpace ℝ (Fin (d - s + 1)) :=
   WithLp.toLp 2 fun i ↦
-    ((d.factorial : ℝ) / ((d - s - i.1).factorial * i.1.factorial : ℝ)) *
-      ∑ j : Fin (s + 1), (z ⟨i.1 + j.1, by omega⟩ / (d.choose (i.1 + j.1) : ℝ)) * y j
+    ((d.factorial : ℝ) / ((d - s - i.val).factorial * i.val.factorial : ℝ)) *
+      ∑ j : Fin (s + 1), (z ⟨i.val + j.val, by omega⟩ / (d.choose (i.val + j.val) : ℝ)) * y j
 
 private lemma binaryEuclideanEquiv_catalecticant {d s : ℕ} (hsd : s ≤ d)
     (a : homogeneousSubmodule (Fin 2) ℝ s) (b : homogeneousSubmodule (Fin 2) ℝ d) :
     binaryEuclideanEquiv (d - s)
-        (binaryCatalecticant ((mem_homogeneousSubmodule d b.1).mp b.2) s a) =
+        (binaryCatalecticant ((mem_homogeneousSubmodule d b.val).mp b.property) s a) =
       binaryEvalCat d s hsd (binaryEuclideanEquiv s a) (binaryEuclideanEquiv d b) := by
   ext i
   rw [binaryEuclideanEquiv_apply, catalecticant_apply_coe, binaryEvalCat, PiLp.toLp_apply]
-  have hcat := binaryMonomialEquiv_catalecticant ((mem_homogeneousSubmodule d b.1).mp b.2) hsd a i
+  have hcat := binaryMonomialEquiv_catalecticant
+    ((mem_homogeneousSubmodule d b.val).mp b.property) hsd a i
   simpa [Matrix.mulVec, dotProduct, catalecticantMatrix_apply, binaryNormalizedCoeff_def,
     binaryEuclideanEquiv_apply, binaryMonomialEquiv_apply] using hcat
 
@@ -1044,7 +1057,7 @@ private lemma continuous_binaryEvalCat (d s : ℕ) (hsd : s ≤ d) :
   refine (PiLp.continuous_toLp (p := 2) (fun _ : Fin (d - s + 1) ↦ ℝ)).comp
     (continuous_pi fun i ↦ ?_)
   exact continuous_const.mul (continuous_finsetSum _ fun j _ ↦
-    (((PiLp.continuous_apply 2 (fun _ : Fin (d + 1) ↦ ℝ) ⟨i.1 + j.1, by omega⟩).comp
+    (((PiLp.continuous_apply 2 (fun _ : Fin (d + 1) ↦ ℝ) ⟨i.val + j.val, by omega⟩).comp
       continuous_snd).div_const _).mul ((PiLp.continuous_apply 2 _ j).comp continuous_fst))
 
 /-- **Real apolarity characterization of real border rank**: `borderRank f d ≤ s` iff
@@ -1056,11 +1069,12 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
   rcases eq_or_ne s 0 with rfl | hs0
   · constructor
     · rintro ⟨_, hcl⟩
-      have hset : { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.1 d ≤ 0 } = {0} := by
+      have hset : { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.val d ≤ 0 } = {0} := by
         ext g; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Nat.le_zero]
         refine ⟨fun hg0 ↦ Subtype.ext ?_,
           fun hg0 ↦ by rw [hg0, Submodule.coe_zero, waringRank_zero]⟩
-        obtain ⟨_, _, _, h0⟩ := hasWaringDecomp_waringRank ((mem_homogeneousSubmodule d g.1).mp g.2)
+        obtain ⟨_, _, _, h0⟩ :=
+          hasWaringDecomp_waringRank ((mem_homogeneousSubmodule d g.val).mp g.property)
         simpa [hg0] using h0
       rw [hset, Set.image_singleton, map_zero, isClosed_singleton.closure_eq,
         Set.mem_singleton_iff, (binaryEuclideanEquiv d).map_eq_zero_iff] at hcl
@@ -1080,11 +1094,11 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
     · constructor
       · rintro ⟨_, hcl⟩
         have hg_seq : ∃ g : ℕ → homogeneousSubmodule (Fin 2) ℝ d,
-            (∀ n, waringRank (g n).1 d ≤ s) ∧
+            (∀ n, waringRank (g n).val d ≤ s) ∧
               Filter.Tendsto (fun n ↦ binaryEuclideanEquiv d (g n)) Filter.atTop
                 (nhds (binaryEuclideanEquiv d ⟨f, hf⟩)) := by
           have hex : ∀ n : ℕ, ∃ y ∈ binaryEuclideanEquiv d ''
-              { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.1 d ≤ s },
+              { g : homogeneousSubmodule (Fin 2) ℝ d | waringRank g.val d ≤ s },
               dist (binaryEuclideanEquiv d ⟨f, hf⟩) y < (n + 1 : ℝ)⁻¹ := fun n ↦
             Metric.mem_closure_iff.mp hcl _ (by positivity)
           choose y hy hdist using hex
@@ -1099,9 +1113,9 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
           exact (hdist n).trans (hinv_le.trans_lt hN)
         obtain ⟨g, hg_rk, hg_tend⟩ := hg_seq
         have hφ_seq : ∀ n, ∃ φ : homogeneousSubmodule (Fin 2) ℝ s,
-            φ.1 ∈ apolarAnnihilator (g n).1 ∧ IsRealRooted φ.1 s := fun n ↦ by
+            φ.val ∈ apolarAnnihilator (g n).val ∧ IsRealRooted φ.val s := fun n ↦ by
           obtain ⟨φ, hmem, hsq⟩ := (waringRank_le_iff_exists_isSquarefreeRealRooted
-            ((mem_homogeneousSubmodule d _).mp (g n).2)).mp (hg_rk n)
+            ((mem_homogeneousSubmodule d _).mp (g n).property)).mp (hg_rk n)
           exact ⟨⟨φ, (mem_homogeneousSubmodule s φ).mpr hsq.isHomogeneous⟩, hmem, hsq.isRealRooted⟩
         choose φ hφ_mem hφ_real using hφ_seq
         let x : ℕ → EuclideanSpace ℝ (Fin (s + 1)) := fun n ↦ binaryEuclideanEquiv s (φ n)
@@ -1114,9 +1128,9 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
           (isCompact_sphere 0 1).tendsto_subseq hv_sph
         let ψ : homogeneousSubmodule (Fin 2) ℝ s := (binaryEuclideanEquiv s).symm v₀
         have hv₀0 : v₀ ≠ 0 := fun h0 ↦ by simp [h0] at hv₀_sph
-        have hψ0 : ψ.1 ≠ 0 := fun h0 ↦ hv₀0 ((binaryEuclideanEquiv s).symm.map_eq_zero_iff.mp
+        have hψ0 : ψ.val ≠ 0 := fun h0 ↦ hv₀0 ((binaryEuclideanEquiv s).symm.map_eq_zero_iff.mp
           (Subtype.ext h0))
-        have hψ_real : IsRealRooted ψ.1 s := by
+        have hψ_real : IsRealRooted ψ.val s := by
           refine isRealRooted_of_tendsto (fun k ↦ ‖x (sub k)‖⁻¹ • φ (sub k)) (fun k ↦ ?_) ψ hψ0 ?_
           · simpa using (hφ_real (sub k)).smul (inv_ne_zero (norm_ne_zero_iff.mpr (hx0 (sub k))))
           · have hfun : (fun k ↦ binaryEuclideanEquiv s (‖x (sub k)‖⁻¹ • φ (sub k))) =
@@ -1124,9 +1138,9 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
               ext1 k; simp [v, x]
             have hlim : binaryEuclideanEquiv s ψ = v₀ := by simp [ψ]
             rw [hfun, hlim]; exact hv_tend
-        have hψ_mem : ψ.1 ∈ apolarAnnihilator f := by
+        have hψ_mem : ψ.val ∈ apolarAnnihilator f := by
           rw [mem_apolarAnnihilator_iff]
-          change (binaryCatalecticant hf s ψ).1 = 0
+          change (binaryCatalecticant hf s ψ).val = 0
           rw [← Submodule.coe_zero (R := ℝ), ← Subtype.ext_iff,
             ← (binaryEuclideanEquiv (d - s)).map_eq_zero_iff]
           have hsub_tend : Filter.Tendsto (fun k ↦ (v (sub k), binaryEuclideanEquiv d (g (sub k))))
@@ -1137,11 +1151,13 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
           have hzero_seq : ∀ k,
               binaryEvalCat d s hsd (v (sub k)) (binaryEuclideanEquiv d (g (sub k))) = 0 :=
             fun k ↦ by
-              have hmem_k : (‖x (sub k)‖⁻¹ • φ (sub k)).1 ∈ apolarAnnihilator (g (sub k)).1 := by
-                change ‖x (sub k)‖⁻¹ • (φ (sub k)).1 ∈ _
+              have hmem_k : (‖x (sub k)‖⁻¹ • φ (sub k)).val ∈
+                  apolarAnnihilator (g (sub k)).val := by
+                change ‖x (sub k)‖⁻¹ • (φ (sub k)).val ∈ _
                 rw [smul_eq_C_mul]
                 exact Ideal.mul_mem_left _ _ (hφ_mem (sub k))
-              rw [← mem_ker_catalecticant_iff ((mem_homogeneousSubmodule d _).mp (g (sub k)).2) s,
+              rw [← mem_ker_catalecticant_iff
+                ((mem_homogeneousSubmodule d _).mp (g (sub k)).property) s,
                 LinearMap.mem_ker] at hmem_k
               have heqk := binaryEuclideanEquiv_catalecticant hsd
                 (‖x (sub k)‖⁻¹ • φ (sub k)) (g (sub k))
@@ -1152,7 +1168,7 @@ theorem borderRank_le_iff_exists_isRealRooted {f : MvPolynomial (Fin 2) ℝ} {d 
           have hψ_eq := binaryEuclideanEquiv_catalecticant hsd ψ ⟨f, hf⟩
           rw [show binaryEuclideanEquiv s ψ = v₀ from by simp [ψ], hlim0] at hψ_eq
           exact hψ_eq
-        exact ⟨ψ.1, hψ_mem, hψ_real⟩
+        exact ⟨ψ.val, hψ_mem, hψ_real⟩
       · rintro ⟨φ, hφ_mem, hφ_real⟩
         exact hasBorderRankAtMost_of_exists_isRealRooted hf hsd hφ_mem hφ_real
     · have hrk : waringRank f d ≤ s := by

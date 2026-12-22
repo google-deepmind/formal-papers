@@ -57,6 +57,11 @@ with unconditional base cases and sharpness witnesses proved under standard Lean
   `SimpleGraph.one_le_partiteDist_two_cycleGraph_odd`,
   `SimpleGraph.cycleGraph_five_stability_witness`,
   `SimpleGraph.exists_cycleGraph_five_free_dense_no_blowup_cycleGraph_seven`.
+
+## References
+
+* Dániel Korándi, Alexander Roberts, Alex Scott, *Exact stability for Tur\'an's Theorem*,
+  arXiv:2004.10685 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,13 +305,13 @@ section BipartiteBaseCases
 theorem isBlowup_turanGraph_two_cycleGraph (m n : ℕ) (hm : 2 ≤ m) :
     PaperLib.SimpleGraph.IsBlowup (turanGraph n 2) (cycleGraph m) := by
   rw [PaperLib.SimpleGraph.isBlowup_iff]
-  let f : Fin n → Fin m := fun v ↦ ⟨v.1 % 2, lt_of_lt_of_le (Nat.mod_lt v.1 zero_lt_two) hm⟩
+  let f : Fin n → Fin m := fun v ↦ ⟨v.val % 2, lt_of_lt_of_le (Nat.mod_lt v.val zero_lt_two) hm⟩
   refine ⟨f, PaperLib.SimpleGraph.isBlowupOf_iff.mpr fun u v ↦ ?_⟩
   rw [turanGraph_adj]
   obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, (Nat.sub_add_cancel hm).symm⟩
   rw [cycleGraph_adj]
-  have hu2 : u.1 % 2 = 0 ∨ u.1 % 2 = 1 := Nat.mod_two_eq_zero_or_one u.1
-  have hv2 : v.1 % 2 = 0 ∨ v.1 % 2 = 1 := Nat.mod_two_eq_zero_or_one v.1
+  have hu2 : u.val % 2 = 0 ∨ u.val % 2 = 1 := Nat.mod_two_eq_zero_or_one u.val
+  have hv2 : v.val % 2 = 0 ∨ v.val % 2 = 1 := Nat.mod_two_eq_zero_or_one v.val
   rcases hu2 with hu | hu <;> rcases hv2 with hv | hv
   · have hfu : f u = 0 := Fin.ext hu
     have hfv : f v = 0 := Fin.ext hv
@@ -425,8 +430,8 @@ private lemma colorable_two_cycleGraph_induce_ne (m : ℕ) (hm : 2 ≤ m) (w : F
     ((cycleGraph m).induce {x : Fin m | x ≠ w}).Colorable 2 := by
   obtain ⟨m', rfl⟩ : ∃ m', m = m' + 2 := ⟨m - 2, (Nat.sub_add_cancel hm).symm⟩
   refine ⟨Coloring.mk
-    (fun x ↦ ⟨(x.1 - (w + 1)).val % 2, Nat.mod_lt _ zero_lt_two⟩) fun {u v} huv ↦ ?_⟩
-  change (cycleGraph (m' + 2)).Adj u.1 v.1 at huv
+    (fun x ↦ ⟨(x.val - (w + 1)).val % 2, Nat.mod_lt _ zero_lt_two⟩) fun {u v} huv ↦ ?_⟩
+  change (cycleGraph (m' + 2)).Adj u.val v.val at huv
   rw [cycleGraph_adj] at huv
   have step_ne : ∀ a b : Fin (m' + 2), a ≠ w → b ≠ w → a - b = 1 →
       (a - (w + 1)).val % 2 ≠ (b - (w + 1)).val % 2 := by
@@ -458,9 +463,9 @@ private lemma colorable_two_cycleGraph_induce_ne (m : ℕ) (hm : 2 ≤ m) (w : F
     omega
   rcases huv with huv | hvu
   · intro heq
-    exact step_ne u.1 v.1 u.2 v.2 huv (congrArg Fin.val heq)
+    exact step_ne u.val v.val u.property v.property huv (congrArg Fin.val heq)
   · intro heq
-    exact (step_ne v.1 u.1 v.2 u.2 hvu).symm (congrArg Fin.val heq)
+    exact (step_ne v.val u.val v.property u.property hvu).symm (congrArg Fin.val heq)
 
 private lemma surjective_of_isBlowup_cycleGraph_odd_of_not_colorable_two
     {V : Type*} (G : SimpleGraph V) {k : ℕ} (hk : 1 ≤ k)
@@ -485,8 +490,8 @@ private lemma sum_univ_seven {M : Type*} [AddCommMonoid M] (f : Fin 7 → M) :
 
 private def c6ApexGraph : SimpleGraph (Fin 7) where
   Adj u v :=
-    (u.1 < 6 ∧ v.1 < 6 ∧ ((u.1 + 1) % 6 = v.1 ∨ (v.1 + 1) % 6 = u.1)) ∨
-      (u.1 = 6 ∧ v.1 < 3) ∨ (v.1 = 6 ∧ u.1 < 3)
+    (u.val < 6 ∧ v.val < 6 ∧ ((u.val + 1) % 6 = v.val ∨ (v.val + 1) % 6 = u.val)) ∨
+      (u.val = 6 ∧ v.val < 3) ∨ (v.val = 6 ∧ u.val < 3)
   symm := ⟨by
     rintro u v (⟨hu, hv, h | h⟩ | ⟨hu, hv⟩ | ⟨hv, hu⟩)
     · exact Or.inl ⟨hv, hu, Or.inr h⟩
@@ -572,7 +577,7 @@ private lemma cycleGraph_five_free_blowup_c6ApexSizes (a b : ℕ) :
     by_contra hno
     push Not at hno
     apply not_colorable_two_cycleGraph_odd (by decide : 1 ≤ 2)
-    refine ⟨Coloring.mk (fun i ↦ ⟨(g i).1 % 2, Nat.mod_lt _ zero_lt_two⟩) fun {u v} huv ↦ ?_⟩
+    refine ⟨Coloring.mk (fun i ↦ ⟨(g i).val % 2, Nat.mod_lt _ zero_lt_two⟩) fun {u v} huv ↦ ?_⟩
     have hadj := hhom u v huv
     have hu6 := hno u
     have hv6 := hno v
@@ -623,7 +628,27 @@ private lemma cycleGraph_five_free_blowup_c6ApexSizes (a b : ℕ) :
       (x₂ = x₄ → x₂ = 4 ∨ x₂ = 5) →
       (x₃ = x₄ → x₃ = 4 ∨ x₃ = 5) →
       False := by
-    decide
+    intro x₁ x₂ x₃ x₄ h1 h2 h3 h4 h5 hx1 hx2 hx3 hx4 _ h13 _ _ h24 _
+    have hc6 : ∀ u v : Fin 7, c6ApexGraph.Adj u v → u ≠ 6 → v ≠ 6 →
+        (u.val + 1) % 6 = v.val ∨ (v.val + 1) % 6 = u.val := by
+      rintro u v (⟨_, _, h⟩ | ⟨hu, _⟩ | ⟨hv, _⟩) hu6 hv6
+      · exact h
+      · exact absurd (Fin.ext hu) hu6
+      · exact absurd (Fin.ext hv) hv6
+    have h6 : ∀ u : Fin 7, c6ApexGraph.Adj 6 u → u.val < 3 := by
+      rintro u (⟨h, _, _⟩ | ⟨_, hu⟩ | ⟨_, _⟩) <;> omega
+    have h1' := h6 x₁ h1
+    have h5' := h6 x₄ h5.symm
+    have h2' := hc6 x₁ x₂ h2 hx1 hx2
+    have h3' := hc6 x₂ x₃ h3 hx2 hx3
+    have h4' := hc6 x₃ x₄ h4 hx3 hx4
+    have hx2_lt : x₂.val < 6 := by have := x₂.isLt; omega
+    have hx3_lt : x₃.val < 6 := by have := x₃.isLt; omega
+    have hne13 : x₁.val ≠ x₃.val := fun h ↦ by
+      rcases h13 (Fin.ext h) with heq | heq <;> simp [heq] at h1'
+    have hne24 : x₂.val ≠ x₄.val := fun h ↦ by
+      rcases h24 (Fin.ext h) with heq | heq <;> simp [← h, heq] at h5'
+    omega
   exact hfinite (g (i₀ + 1)) (g (i₀ + 2)) (g (i₀ + 3)) (g (i₀ + 4))
     (hi₀ ▸ hhom i₀ (i₀ + 1) hadj01)
     (hhom (i₀ + 1) (i₀ + 2) hadj12)
@@ -644,7 +669,7 @@ private lemma partiteDist_two_blowup_c6ApexSizes (a b : ℕ) :
   change G.partiteDist 2 = 1
   apply le_antisymm
   · let c : (Σ w : Fin 7, Fin (c6ApexSizes a b w)) → Fin 2 :=
-      fun v ↦ if v.1 = 6 then 1 else ⟨v.1.1 % 2, Nat.mod_lt _ zero_lt_two⟩
+      fun v ↦ if v.1 = 6 then 1 else ⟨v.1.val % 2, Nat.mod_lt _ zero_lt_two⟩
     refine (G.partiteDist_le_card_monoEdges c).trans ?_
     let e₀ : Sym2 (Σ w : Fin 7, Fin (c6ApexSizes a b w)) :=
       s(⟨1, ⟨0, by simp [c6ApexSizes]⟩⟩, ⟨6, ⟨0, by simp [c6ApexSizes]⟩⟩)
@@ -655,8 +680,8 @@ private lemma partiteDist_two_blowup_c6ApexSizes (a b : ℕ) :
       rcases he with ⟨hadj, hcol⟩
       change c6ApexGraph.Adj u.1 v.1 at hadj
       have hc_adj : ∀ x y : Fin 7, c6ApexGraph.Adj x y →
-          (if x = 6 then (1 : Fin 2) else ⟨x.1 % 2, Nat.mod_lt _ zero_lt_two⟩) =
-            (if y = 6 then (1 : Fin 2) else ⟨y.1 % 2, Nat.mod_lt _ zero_lt_two⟩) →
+          (if x = 6 then (1 : Fin 2) else ⟨x.val % 2, Nat.mod_lt _ zero_lt_two⟩) =
+            (if y = 6 then (1 : Fin 2) else ⟨y.val % 2, Nat.mod_lt _ zero_lt_two⟩) →
           (x = 1 ∧ y = 6) ∨ (x = 6 ∧ y = 1) := by
         decide
       have hpair := hc_adj u.1 v.1 hadj hcol
@@ -798,7 +823,7 @@ private lemma card_edgeFinset_blowup_cycleGraph_seven_le {n : ℕ}
     (Equiv.sigmaCongrRight fib_equiv).trans (Equiv.sigmaFiberEquiv f)
   have heqV_fst : ∀ x : (Σ i : Fin 7, Fin (a i)), f (eqV x) = x.1 := fun x ↦ by
     dsimp [eqV]
-    exact (fib_equiv x.1 x.2).2
+    exact (fib_equiv x.1 x.2).property
   let iso : (cycleGraph 7).blowup a ≃g GStar :=
     ⟨eqV, fun {x y} ↦ by
       change GStar.Adj (eqV x) (eqV y) ↔ (cycleGraph 7).Adj x.1 y.1

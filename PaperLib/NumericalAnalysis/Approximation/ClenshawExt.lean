@@ -20,6 +20,7 @@ projections.
 ## Main declarations
 
 * `Polynomial.Chebyshev.clenshawAux`, `Polynomial.Chebyshev.clenshaw`,
+  `Polynomial.Chebyshev.clenshawAux_invariant`,
   `Polynomial.Chebyshev.clenshaw_eq_sum_eval_T`: Clenshaw's backward recurrence and its exactness
   for $\sum_{k=0}^{N-1} c_k T_k(y)$ over any commutative ring.
 * `Polynomial.Chebyshev.halvedChebyshevPoly`, `Polynomial.Chebyshev.clenshawHalvedAux`,
@@ -39,10 +40,9 @@ projections.
   agreement with `Polynomial.Chebyshev.chebyshevZeroProjector`, and exact continuous/discrete
   coefficient extraction.
 * `Polynomial.Chebyshev.exists_deriv_halvedChebyshevPoly`,
-  `Polynomial.Chebyshev.two_mul_sub_one_mul_coeff_eq_sub_deriv_coeff`,
-  `Polynomial.Chebyshev.deriv_halvedChebyshevPoly_T_two_witness`: Chebyshev derivative-coefficient
-  recurrence $2(k - 1)a_k = b_{k-1} - b_{k+1}$ ($k \ge 2$), reflected form
-  $2(k - 1)a_k = b_{|k-2|+1} - b_{k+1}$ ($k \ge 1$), and sharpness witness $P = T_2$.
+  `Polynomial.Chebyshev.two_mul_sub_one_mul_coeff_eq_sub_deriv_coeff`: Chebyshev
+  derivative-coefficient recurrence $2(k - 1)a_k = b_{k-1} - b_{k+1}$ ($k \ge 2$) and reflected
+  form $2(k - 1)a_k = b_{|k-2|+1} - b_{k+1}$ ($k \ge 1$).
 * `Polynomial.Chebyshev.two_mul_T_mul_T`, `Polynomial.Chebyshev.chebyshevTruncatedMulCoeff`,
   `Polynomial.Chebyshev.measureTChebyshevCoeff`, `Polynomial.Chebyshev.measureTChebyshevPoly`,
   `Polynomial.Chebyshev.measureTChebyshevCoeff_mul_halvedChebyshevPoly`,
@@ -54,9 +54,14 @@ projections.
   `Polynomial.Chebyshev.abs_eval_measureTChebyshevPoly_sub_le`: polynomial reproduction, uniform
   $(2N - 1)$ operator-norm bound, and $2N\varepsilon$ near-best approximation bound for
   `Polynomial.Chebyshev.measureTChebyshevPoly`.
+
+## References
+
+* Andrey A. Shoom, *Computation of the Schläfli Function*, arXiv:2401.11517 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Polynomial
 
@@ -80,6 +85,7 @@ variable {R : Type*} [Ring R]
 /-- Auxiliary backward sequence $b_k$ for Clenshaw's Chebyshev evaluation algorithm of order $N$
 with coefficients `c : ℕ → R` at `y : R`, satisfying $b_k = 0$ for $k \ge N$ and
 $b_k = 2 y b_{k+1} - b_{k+2} + c_k$ for $k < N$. -/
+@[expose]
 def clenshawAux (N : ℕ) (c : ℕ → R) (y : R) (k : ℕ) : R :=
   if N ≤ k then 0
   else 2 * y * clenshawAux N c y (k + 1) - clenshawAux N c y (k + 2) + c k
@@ -105,6 +111,7 @@ theorem clenshawAux_self (N : ℕ) (c : ℕ → R) (y : R) : clenshawAux N c y N
 
 /-- Clenshaw's backward evaluation functional for $\sum_{k=0}^{N-1} c_k T_k(y)$, returning $0$ when
 $N = 0$ and $y b_1 - b_2 + c_0$ when $N \ge 1$. -/
+@[expose]
 def clenshaw (N : ℕ) (c : ℕ → R) (y : R) : R :=
   if N = 0 then 0 else y * clenshawAux N c y 1 - clenshawAux N c y 2 + c 0
 
@@ -126,7 +133,9 @@ section ClenshawCommRing
 
 variable {R : Type*} [CommRing R]
 
-private lemma clenshawAux_invariant {N : ℕ} (c : ℕ → R) (y : R) :
+/-- Telescoping invariant for `Polynomial.Chebyshev.clenshawAux`: for every `m < N`,
+`b_{m+1} T_{m+1}(y) - b_{m+2} T_m(y) + ∑ k ∈ Finset.Icc 1 m, c k * T_k(y) = b_1 y - b_2`. -/
+theorem clenshawAux_invariant {N : ℕ} (c : ℕ → R) (y : R) :
     ∀ m : ℕ, m < N →
       clenshawAux N c y (m + 1) * (T R (m + 1)).eval y -
           clenshawAux N c y (m + 2) * (T R m).eval y +
@@ -165,6 +174,7 @@ end ClenshawCommRing
 
 /-- The $1$-indexed halved-constant Chebyshev polynomial
 $P_N(X; a) = \frac{a_1}{2} + \sum_{k=2}^N a_k T_{k-1}(X) \in \mathbb{R}[X]$. -/
+@[expose]
 noncomputable def halvedChebyshevPoly (N : ℕ) (a : ℕ → ℝ) : ℝ[X] :=
   Polynomial.C (a 1 / 2) + ∑ k ∈ Finset.Icc 2 N, Polynomial.C (a k) * T ℝ (k - 1)
 
@@ -214,6 +224,7 @@ theorem halvedChebyshevPoly_mem_degreeLE {N : ℕ} (hN : 1 ≤ N) (a : ℕ → �
 /-- Auxiliary $1$-indexed backward sequence $r_i$ for Clenshaw evaluation of halved-constant
 Chebyshev series, satisfying $r_i = 0$ for $i > N$ and $r_i = 2 y r_{i+1} - r_{i+2} + a_i$ for
 $i \le N$. -/
+@[expose]
 noncomputable def clenshawHalvedAux (N : ℕ) (a : ℕ → ℝ) (y : ℝ) (i : ℕ) : ℝ :=
   if N < i then 0
   else 2 * y * clenshawHalvedAux N a y (i + 1) - clenshawHalvedAux N a y (i + 2) + a i
@@ -231,6 +242,7 @@ theorem clenshawHalvedAux_of_le {N i : ℕ} (hi : i ≤ N) (a : ℕ → ℝ) (y 
 
 /-- Clenshaw's $1$-indexed halved-constant evaluation functional, returning $0$ when $N = 0$ and
 $y r_2 - r_3 + \frac{a_1}{2}$ when $N \ge 1$. -/
+@[expose]
 noncomputable def clenshawHalved (N : ℕ) (a : ℕ → ℝ) (y : ℝ) : ℝ :=
   if N = 0 then 0 else y * clenshawHalvedAux N a y 2 - clenshawHalvedAux N a y 3 + a 1 / 2
 
@@ -284,6 +296,7 @@ theorem clenshawHalved_eq_sum {N : ℕ} (hN : 1 ≤ N) (a : ℕ → ℝ) (y : �
 
 /-- The $1$-indexed first-kind Chebyshev zero nodes
 $y_{N,k} = \cos\bigl(\frac{\pi}{N}(k - \frac{1}{2})\bigr)$ ($1 \le k \le N$). -/
+@[expose]
 noncomputable def chebyshevOneNode (N k : ℕ) : ℝ :=
   Real.cos (Real.pi / (N : ℝ) * ((k : ℝ) - 1 / 2))
 
@@ -294,7 +307,7 @@ theorem chebyshevOneNode_def (N k : ℕ) :
 /-- Compatibility between $1$-indexed `chebyshevOneNode (n + 1)` and $0$-indexed
 `chebyshevZeroNode n`. -/
 theorem chebyshevOneNode_succ_eq_chebyshevZeroNode (n : ℕ) (j : Fin (n + 1)) :
-    chebyshevOneNode (n + 1) (j.1 + 1) = chebyshevZeroNode n j := by
+    chebyshevOneNode (n + 1) (j.val + 1) = chebyshevZeroNode n j := by
   rw [chebyshevOneNode_def, chebyshevZeroNode_def]; congr 1
   have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
   push_cast; field_simp [hn]; ring
@@ -310,13 +323,14 @@ theorem eval_T_chebyshevOneNode {N k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N) :
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le (hk1.trans hkN)
   rw [add_comm 1 n] at hkN ⊢
   let j : Fin (n + 1) := ⟨k - 1, by omega⟩
-  rw [show k = j.1 + 1 from (Nat.sub_add_cancel hk1).symm,
+  rw [show k = j.val + 1 from (Nat.sub_add_cancel hk1).symm,
     chebyshevOneNode_succ_eq_chebyshevZeroNode]
   exact eval_T_chebyshevZeroNode n j
 
 /-- The $i$-th order-$N$ discrete Chebyshev coefficient
 $a_i^{(N)}(f) = \frac{2}{N} \sum_{k=1}^N f(y_{N,k}) T_{i-1}(y_{N,k})$ at the $1$-indexed first-kind
 Chebyshev zeros. -/
+@[expose]
 noncomputable def chebyshevZeroCoeff (N : ℕ) (f : ℝ → ℝ) (i : ℕ) : ℝ :=
   (2 / (N : ℝ)) *
     ∑ k ∈ Finset.Icc 1 N, f (chebyshevOneNode N k) * (T ℝ (i - 1)).eval (chebyshevOneNode N k)
@@ -336,7 +350,7 @@ theorem chebyshevZeroCoeff_zero_fun (N i : ℕ) :
     chebyshevZeroCoeff N (fun _ ↦ 0) i = 0 := by simp [chebyshevZeroCoeff]
 
 private lemma sum_Icc_one_succ_eq_sum_fin (n : ℕ) (g : ℕ → ℝ) :
-    ∑ k ∈ Finset.Icc 1 (n + 1), g k = ∑ j : Fin (n + 1), g (j.1 + 1) := by
+    ∑ k ∈ Finset.Icc 1 (n + 1), g k = ∑ j : Fin (n + 1), g (j.val + 1) := by
   rw [sum_Icc_succ_shift 0 (n + 1), ← Finset.range_eq_Ico,
     ← Fin.sum_univ_eq_sum_range (fun j ↦ g (j + 1)) (n + 1)]
 
@@ -451,7 +465,7 @@ theorem eval_halvedChebyshevPoly_chebyshevZeroCoeff {N k : ℕ} (hk1 : 1 ≤ k) 
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le (hk1.trans hkN)
   rw [add_comm 1 n] at hkN ⊢
   let m : Fin (n + 1) := ⟨k - 1, by omega⟩
-  rw [show k = m.1 + 1 from (Nat.sub_add_cancel hk1).symm,
+  rw [show k = m.val + 1 from (Nat.sub_add_cancel hk1).symm,
     chebyshevOneNode_succ_eq_chebyshevZeroNode, eval_halvedChebyshevPoly]
   simp_rw [chebyshevZeroCoeff_def, sum_Icc_one_succ_eq_sum_fin,
     chebyshevOneNode_succ_eq_chebyshevZeroNode]
@@ -520,7 +534,7 @@ theorem eval_halvedChebyshevPoly_chebyshevZeroCoeff_eq_chebyshevZeroProjector (n
     congr 1
     change P.eval (chebyshevZeroNode n j) = f (chebyshevZeroNode n j)
     rw [← chebyshevOneNode_succ_eq_chebyshevZeroNode]
-    exact eval_halvedChebyshevPoly_chebyshevZeroCoeff (Nat.succ_pos j.1)
+    exact eval_halvedChebyshevPoly_chebyshevZeroCoeff (Nat.succ_pos j.val)
       (Nat.succ_le_succ (Nat.lt_succ_iff.mp j.isLt)) f
   simpa [P] using DFunLike.congr_fun (hrepro.symm.trans hagree) ⟨y, hy⟩
 
@@ -582,8 +596,8 @@ theorem chebyshevZeroCoeff_eval_halvedChebyshevPoly {N i : ℕ} (hi1 : 1 ≤ i) 
   rw [chebyshevZeroCoeff_def, sum_Icc_one_succ_eq_sum_fin]
   have hsum_eq :
       ∑ j : Fin (n + 1),
-          (halvedChebyshevPoly (n + 1) a).eval (chebyshevOneNode (n + 1) (j.1 + 1)) *
-            (T ℝ (i - 1)).eval (chebyshevOneNode (n + 1) (j.1 + 1)) =
+          (halvedChebyshevPoly (n + 1) a).eval (chebyshevOneNode (n + 1) (j.val + 1)) *
+            (T ℝ (i - 1)).eval (chebyshevOneNode (n + 1) (j.val + 1)) =
         ∑ j : Fin (n + 1), Q.eval (chebyshevZeroNode n j) :=
     Finset.sum_congr rfl fun j _ ↦ by simp [Q, hi_cast, chebyshevOneNode_succ_eq_chebyshevZeroNode]
   have hint_eq : ∫ x, Q.eval x ∂measureT =
@@ -603,6 +617,7 @@ theorem two_mul_T_mul_T {R : Type*} [CommRing R] (p q : ℕ) :
 
 /-- The $i$-th continuous $\mu_T$-Chebyshev coefficient
 $\hat{c}_i(f) = \frac{2}{\pi} \int_{-1}^1 f(y) T_{i-1}(y)\,\mathrm{d}\mu_T(y)$. -/
+@[expose]
 noncomputable def measureTChebyshevCoeff (f : ℝ → ℝ) (i : ℕ) : ℝ :=
   (2 / Real.pi) * ∫ y, f y * (T ℝ (i - 1)).eval y ∂measureT
 
@@ -616,6 +631,7 @@ theorem measureTChebyshevCoeff_zero_fun (i : ℕ) :
 
 /-- The order-$N$ (degree at most $N - 1$) $\mu_T$-orthogonal Chebyshev projection polynomial
 $\Pi_{N-1} f = P_N(\cdot; \hat{c}(f))$. -/
+@[expose]
 noncomputable def measureTChebyshevPoly (N : ℕ) (f : ℝ → ℝ) : ℝ[X] :=
   halvedChebyshevPoly N (measureTChebyshevCoeff f)
 
@@ -799,10 +815,10 @@ theorem two_mul_sub_one_mul_coeff_eq_sub_deriv_coeff {N : ℕ} (hN : 1 ≤ N) {a
   rw [← show Int.natAbs ((k : ℤ) - 2) + 1 = k - 1 by omega]
   exact hrefl k (by omega)
 
-/-- **Sharpness witness at $k = 1$**: for $P = T_2 = 2X^2 - 1$ ($N = 3$, $a_3 = 1$), the
-derivative is $P' = 4 T_1$ ($b_2 = 4$), so under zero-extension $b_0 = 0$ one has
-$b_0 - b_2 = -4 \ne 0 = 2(1 - 1)a_1$. -/
-theorem deriv_halvedChebyshevPoly_T_two_witness :
+-- Sharpness witness at $k = 1$: for $P = T_2 = 2X^2 - 1$ ($N = 3$, $a_3 = 1$), the derivative is
+-- $P' = 4 T_1$ ($b_2 = 4$), so under zero-extension $b_0 = 0$ one has
+-- $b_0 - b_2 = -4 \ne 0 = 2(1 - 1)a_1$.
+private theorem deriv_halvedChebyshevPoly_T_two_witness :
     let a : ℕ → ℝ := fun k ↦ if k = 3 then 1 else 0
     let b : ℕ → ℝ := fun k ↦ if k = 2 then 4 else 0
     halvedChebyshevPoly 3 a = T ℝ 2 ∧
@@ -828,6 +844,7 @@ theorem deriv_halvedChebyshevPoly_T_two_witness :
 
 /-- Explicit truncated Chebyshev product coefficients $d_k^{(N)}(c, a)$ for the product
 $P_N(y; c) P_N(y; a)$ projected onto modes $1 \le k \le N$. -/
+@[expose]
 noncomputable def chebyshevTruncatedMulCoeff (N : ℕ) (c a : ℕ → ℝ) (k : ℕ) : ℝ :=
   if k = 1 then (1 / 2) * c 1 * a 1 + ∑ i ∈ Finset.Icc 2 N, c i * a i
   else if k = 2 then (1 / 2) * ∑ i ∈ Finset.Icc 2 N, (c i * a (i - 1) + c (i - 1) * a i)

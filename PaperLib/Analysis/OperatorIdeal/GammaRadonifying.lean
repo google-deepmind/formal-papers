@@ -21,6 +21,11 @@ a real Banach space $Y$, and iterated spaces $\gamma^i(H, Y)$ for all $i \in \ma
   `finiteRankSubmodule`, `compLeft`/`compRight`, and `equivHilbertSchmidt`.
 - `TauCeti.IteratedGammaRadonifying`: recursive Banach spaces $\gamma^i(H, Y)$,
   `toContinuousMultilinearMap`, `pureTensor` with exact cross-norm, density, and witnesses.
+
+## References
+
+* Filippo de Feo, *$L^p_μ$-Normed Spaces of Bounded Multilinear Operator*, arXiv:2610.19151
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -34,29 +39,6 @@ section GaussianSecondMomentAux
 open TauCeti
 variable {ι Y Z : Type*} [Fintype ι]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-
-private lemma gaussianSecondMoment_add_le (x y : ι → Y) :
-    gaussianSecondMoment (x + y) ≤ gaussianSecondMoment x + gaussianSecondMoment y := by
-  let μ := stdGaussian (EuclideanSpace ℝ ι)
-  have hfx := memLp_gaussianSum x 2 (by simp); have hfy := memLp_gaussianSum y 2 (by simp)
-  have htoReal (z : ι → Y) :
-      (eLpNorm (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • z i) 2 μ).toReal =
-        gaussianSecondMoment z := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by simp)
-      (memLp_gaussianSum z 2 (by simp)).aestronglyMeasurable]
-    norm_num; rw [← ENNReal.toReal_rpow, gaussianSecondMoment_def, Real.sqrt_eq_rpow]; congr 1
-    rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun _ ↦ sq_nonneg _)
-      (integrable_norm_sq_gaussianSum z).aestronglyMeasurable]
-    exact congrArg _ <| lintegral_congr fun _ ↦ by
-      rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [← htoReal (x + y), ← htoReal x, ← htoReal y,
-    show (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • (x + y) i) =
-      (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • x i) +
-      (fun g : EuclideanSpace ℝ ι ↦ ∑ i, g i • y i) by
-      ext; simp [Finset.sum_add_distrib, smul_add],
-    ← ENNReal.toReal_add hfx.eLpNorm_ne_top hfy.eLpNorm_ne_top]
-  exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfx.eLpNorm_ne_top, hfy.eLpNorm_ne_top⟩)
-    (eLpNorm_add_le one_le_two)
 
 private lemma gaussianSecondMoment_comp_le (A : Y →L[ℝ] Z) (x : ι → Y) :
     gaussianSecondMoment (fun i ↦ A (x i)) ≤ ‖A‖ * gaussianSecondMoment x := by
@@ -97,7 +79,7 @@ private lemma gaussianSecondMoment_single {n : ℕ} (a : Fin n) (y : Y) :
 
 private lemma gaussianSecondMoment_fin_one (y : Y) :
     gaussianSecondMoment (fun _ : Fin 1 ↦ y) = ‖y‖ := by
-  simpa [Subsingleton.elim _ (0 : Fin 1)] using gaussianSecondMoment_single (0 : Fin 1) y
+  simp
 
 private lemma gaussianSecondMoment_hilbert_sq {n : ℕ} {K : Type*}
     [NormedAddCommGroup K] [InnerProductSpace ℝ K] (y : Fin n → K) :
@@ -369,12 +351,12 @@ theorem gammaENorm_lt_top_of_finiteDimensional_range [CompleteSpace H]
   have : K.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace K
   have : FiniteDimensional ℝ Kᗮ := FiniteDimensional.of_injective
     (LinearMap.codRestrict (LinearMap.range T.toLinearMap) (T.toLinearMap.comp Kᗮ.subtype)
-      fun x ↦ ⟨x.1, rfl⟩)
+      fun x ↦ ⟨x.val, rfl⟩)
     fun x y hxy ↦ Subtype.ext <| sub_eq_zero.1 <| inner_self_eq_zero.1 <|
       Submodule.inner_right_of_mem_orthogonal
         (by rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub,
-          show T x.1 = T y.1 from congrArg Subtype.val hxy, sub_self])
-        (Submodule.sub_mem _ x.2 y.2)
+          show T x.val = T y.val from congrArg Subtype.val hxy, sub_self])
+        (Submodule.sub_mem _ x.property y.property)
   let bV := stdOrthonormalBasis ℝ Kᗮ
   have hspan : Submodule.span ℝ (Set.range fun m ↦ (bV m : H)) = Kᗮ := by
     rw [show (Set.range fun m ↦ (bV m : H)) = Kᗮ.subtype '' Set.range bV.toBasis by ext; simp,
@@ -425,7 +407,7 @@ theorem gammaENorm_eq_hilbertSchmidt (T : H →L[ℝ] K) :
     calc ∑ n : Fin N, ENNReal.ofReal (‖T (e n)‖ ^ 2)
         = ∑ n : Fin N, ∑' j : κ, ‖⟪c j, T (e n)⟫_ℝ‖ₑ ^ 2 :=
             Finset.sum_congr rfl fun n _ ↦ by
-              rw [ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm, c.tsum_enorm_sq_inner]
+              rw [ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm, ← c.tsum_eNorm_inner_sq]
       _ = ∑' j : κ, ∑ n : Fin N, ‖⟪c j, T (e n)⟫_ℝ‖ₑ ^ 2 :=
             (Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable).symm
       _ ≤ ∑' j : κ, ‖T.adjoint (c j)‖ₑ ^ 2 := _root_.tsum_le_tsum fun j ↦ by
@@ -441,17 +423,17 @@ theorem gammaENorm_eq_hilbertSchmidt (T : H →L[ℝ] K) :
       ContinuousLinearMap.hilbertSchmidtEnergy_def, _root_.tsum_eq_iSup_sum]
     refine iSup_le fun s ↦ ?_
     let eqv : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-    let e : Fin s.card → H := fun n ↦ b (eqv n).1
+    let e : Fin s.card → H := fun n ↦ b (eqv n).val
     have he : Orthonormal ℝ e := by
       rw [orthonormal_iff_ite]; intro i j
       simpa [e, ← Subtype.ext_iff, eqv.apply_eq_iff_eq] using
-        orthonormal_iff_ite.1 b.orthonormal (eqv i).1 (eqv j).1
+        orthonormal_iff_ite.1 b.orthonormal (eqv i).val (eqv j).val
     calc ∑ i ∈ s, ‖T (b i)‖ₑ ^ 2
         = ENNReal.ofReal (TauCeti.gaussianSecondMoment (fun n ↦ T (e n))) ^ 2 := by
             rw [← ENNReal.ofReal_pow (TauCeti.gaussianSecondMoment_nonneg _) 2,
               gaussianSecondMoment_hilbert_sq, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _,
               ← Finset.sum_coe_sort s (fun i ↦ ‖T (b i)‖ₑ ^ 2),
-              ← Equiv.sum_comp eqv (fun i : s ↦ ‖T (b i.1)‖ₑ ^ 2)]
+              ← Equiv.sum_comp eqv (fun i : s ↦ ‖T (b i.val)‖ₑ ^ 2)]
             exact Finset.sum_congr rfl fun _ _ ↦ by
               rw [ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm]
       _ ≤ T.gammaENorm ^ 2 :=
@@ -491,16 +473,26 @@ variable {H H' Y Z : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Co
   [NormedAddCommGroup H'] [InnerProductSpace ℝ H'] [CompleteSpace H']
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
+/-- Normed additive commutative group structure on $\gamma(H, Y)$ inherited from the closed
+submodule of `(gammaOperatorGauge H Y).Carrier`. -/
+instance instNormedAddCommGroup : NormedAddCommGroup (GammaRadonifyingOp H Y) :=
+  (gammaFiniteRankSubmodule H Y).topologicalClosure.normedAddCommGroup
+
+/-- Real normed space structure on $\gamma(H, Y)$ inherited from the closed submodule of
+`(gammaOperatorGauge H Y).Carrier`. -/
+instance instNormedSpace : NormedSpace ℝ (GammaRadonifyingOp H Y) :=
+  (gammaFiniteRankSubmodule H Y).topologicalClosure.normedSpace
+
 /-- When $Y$ is a Banach space, $\gamma(H, Y)$ is a Banach space. -/
 instance [CompleteSpace Y] : CompleteSpace (GammaRadonifyingOp H Y) :=
   (gammaFiniteRankSubmodule H Y).isClosed_topologicalClosure.completeSpace_coe
 
 /-- The underlying bounded linear operator $H \to_L Y$ of a $\gamma$-radonifying operator. -/
-def toContinuousLinearMap (T : GammaRadonifyingOp H Y) : H →L[ℝ] Y := T.1.toContinuousLinearMap
+def toContinuousLinearMap (T : GammaRadonifyingOp H Y) : H →L[ℝ] Y := T.val.toContinuousLinearMap
 
 /-- Definitional expansion of `GammaRadonifyingOp.toContinuousLinearMap`. -/
 theorem toContinuousLinearMap_def (T : GammaRadonifyingOp H Y) :
-    T.toContinuousLinearMap = T.1.toContinuousLinearMap := (rfl)
+    T.toContinuousLinearMap = T.val.toContinuousLinearMap := (rfl)
 
 @[ext] theorem ext {S T : GammaRadonifyingOp H Y}
     (h : S.toContinuousLinearMap = T.toContinuousLinearMap) : S = T :=
@@ -528,16 +520,16 @@ theorem toContinuousLinearMap_injective :
 
 /-- The norm on $\gamma(H, Y)$ equals the real value of the extended $\gamma$-gauge. -/
 theorem norm_eq_toReal_gammaENorm (T : GammaRadonifyingOp H Y) :
-    ‖T‖ = T.toContinuousLinearMap.gammaENorm.toReal := OperatorGauge.Carrier.norm_def T.1
+    ‖T‖ = T.toContinuousLinearMap.gammaENorm.toReal := OperatorGauge.Carrier.norm_def T.val
 
 /-- The extended norm on $\gamma(H, Y)$ equals the extended $\gamma$-gauge. -/
 @[simp] theorem enorm_eq_gammaENorm (T : GammaRadonifyingOp H Y) :
-    ‖T‖ₑ = T.toContinuousLinearMap.gammaENorm := OperatorGauge.Carrier.enorm_eq_gauge T.1
+    ‖T‖ₑ = T.toContinuousLinearMap.gammaENorm := OperatorGauge.Carrier.enorm_eq_gauge T.val
 
 /-- The operator norm is dominated by the $\gamma$-radonifying norm. -/
 theorem norm_toContinuousLinearMap_le (T : GammaRadonifyingOp H Y) :
     ‖T.toContinuousLinearMap‖ ≤ ‖T‖ :=
-  OperatorGauge.Carrier.norm_toContinuousLinearMap_le T.1
+  OperatorGauge.Carrier.norm_toContinuousLinearMap_le T.val
 
 variable (H Y) in
 /-- The canonical contractive inclusion $\gamma(H, Y) \hookrightarrow (H \to_L Y)$. -/
@@ -547,7 +539,7 @@ def toContinuousLinearMapL : GammaRadonifyingOp H Y →L[ℝ] H →L[ℝ] Y :=
 
 @[simp] theorem toContinuousLinearMapL_apply (T : GammaRadonifyingOp H Y) :
     toContinuousLinearMapL H Y T = T.toContinuousLinearMap :=
-  OperatorGauge.Carrier.toContinuousLinearMapL_apply T.1
+  OperatorGauge.Carrier.toContinuousLinearMapL_apply T.val
 
 /-- The canonical inclusion $\gamma(H, Y) \hookrightarrow (H \to_L Y)$ is a contraction. -/
 theorem norm_toContinuousLinearMapL_le : ‖toContinuousLinearMapL H Y‖ ≤ 1 :=
@@ -590,11 +582,21 @@ variable (H Y) in
 def finiteRankSubmodule : Submodule ℝ (GammaRadonifyingOp H Y) :=
   Submodule.span ℝ (Set.range fun p : H × Y ↦ rankOne p.1 p.2)
 
+/-- Definitional expansion of `GammaRadonifyingOp.finiteRankSubmodule`. -/
+theorem finiteRankSubmodule_def :
+    finiteRankSubmodule H Y = Submodule.span ℝ (Set.range fun p : H × Y ↦ rankOne p.1 p.2) := by
+  rfl
+
+/-- Every rank-one operator `rankOne h y` belongs to `finiteRankSubmodule H Y`. -/
+theorem rankOne_mem_finiteRankSubmodule (h : H) (y : Y) :
+    rankOne h y ∈ finiteRankSubmodule H Y := by
+  exact Submodule.subset_span ⟨(h, y), rfl⟩
+
 /-- The finite-rank submodule is dense in $\gamma(H, Y)$. -/
 theorem dense_finiteRankSubmodule :
     Dense (finiteRankSubmodule H Y : Set (GammaRadonifyingOp H Y)) := by
   rw [Metric.dense_iff]; intro T ε hε
-  obtain ⟨S, hS, hdist⟩ := Metric.mem_closure_iff.1 T.2 ε hε
+  obtain ⟨S, hS, hdist⟩ := Metric.mem_closure_iff.1 T.property ε hε
   refine ⟨⟨S, Submodule.le_topologicalClosure _ hS⟩,
     by rwa [Metric.mem_ball, dist_comm], ?_⟩
   exact Submodule.span_induction (p := fun x hx ↦
@@ -620,7 +622,7 @@ private def mkIdealComp (f : (H →L[ℝ] Y) →ₗ[ℝ] H' →L[ℝ] Z) (C : �
         rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (norm_nonneg S)), ENNReal.ofReal_mul hC,
           ofReal_norm, ofReal_norm, OperatorGauge.Carrier.enorm_eq_gauge,
           OperatorGauge.Carrier.enorm_eq_gauge]; exact hbound S.toContinuousLinearMap)
-  ⟨L T.1, by
+  ⟨L T.val, by
     have himg : (gammaFiniteRankSubmodule H Y).map L.toLinearMap ≤
         gammaFiniteRankSubmodule H' Z := by
       rw [gammaFiniteRankSubmodule, Submodule.map_span, Submodule.span_le]
@@ -631,7 +633,7 @@ private def mkIdealComp (f : (H →L[ℝ] Y) →ₗ[ℝ] H' →L[ℝ] Z) (C : �
       exact Submodule.subset_span ⟨(h', z), rfl⟩
     exact (closure_minimal (himg.trans subset_closure)
       (gammaFiniteRankSubmodule H' Z).isClosed_topologicalClosure)
-      (image_closure_subset_closure_image L.continuous ⟨T.1, T.2, rfl⟩)⟩
+      (image_closure_subset_closure_image L.continuous ⟨T.val, T.property, rfl⟩)⟩
 
 /-- Left ideal composition $T \mapsto A \circ T$ on $\gamma(H, Y)$. -/
 def compLeft (A : Y →L[ℝ] Z) (T : GammaRadonifyingOp H Y) : GammaRadonifyingOp H Z :=
@@ -721,7 +723,7 @@ def equivHilbertSchmidt :
       ((OperatorIdealFamily.hilbertSchmidt ℝ).operatorGauge H K).Carrier where
   toFun T := ⟨T.toContinuousLinearMap, by
     rw [OperatorGauge.mem_finiteSubmodule, OperatorIdealFamily.operatorGauge_apply,
-      ← ContinuousLinearMap.gammaENorm_eq_hilbertSchmidt]; exact T.1.gauge_lt_top⟩
+      ← ContinuousLinearMap.gammaENorm_eq_hilbertSchmidt]; exact T.val.gauge_lt_top⟩
   invFun S := ⟨⟨S.toContinuousLinearMap, by
     rw [OperatorGauge.mem_finiteSubmodule, ContinuousLinearMap.gammaOperatorGauge_apply,
       ContinuousLinearMap.gammaENorm_eq_hilbertSchmidt, ← OperatorIdealFamily.operatorGauge_apply]
@@ -1006,7 +1008,7 @@ theorem gammaENorm_id_lp_two_eq_top :
   rw [eq_top_iff]; refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
   obtain ⟨r, rfl⟩ : ∃ r : ℝ≥0, ↑r = c := ⟨c.toNNReal, ENNReal.coe_toNNReal hc.ne⟩
   obtain ⟨N, hN⟩ := exists_nat_gt ((r : ℝ) ^ 2)
-  let e : Fin N → lp (fun _ : ℕ ↦ ℝ) 2 := fun n ↦ lp.single 2 n.1 (1 : ℝ)
+  let e : Fin N → lp (fun _ : ℕ ↦ ℝ) 2 := fun n ↦ lp.single 2 n.val (1 : ℝ)
   have he : Orthonormal ℝ e := by
     rw [orthonormal_iff_ite]; intro i j; simp only [e, lp.inner_single_left, lp.single_apply]
     by_cases hij : i = j

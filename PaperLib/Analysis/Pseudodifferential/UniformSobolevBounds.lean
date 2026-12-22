@@ -69,13 +69,13 @@ theorem toDistr_sobolevMap_comp_sobolevMap (s m' m : ℝ)
     (b : Symbol n V V m) (hb : b.IsUniform)
     (u : H^{s}(CoordinateSpace n, V)) :
     (sobolevMap (s - m) a ha (sobolevMap s b hb u)).toDistr =
-      (sobolevMap s (Symbol.uniformSharp a ha b hb)
-        (Symbol.isUniform_uniformSharp a ha b hb) u).toDistr := by
+      (sobolevMap s (Symbol.uniformSharp a b hb)
+        (ha.uniformSharp hb) u).toDistr := by
   let L₁ : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s - m - m'}(CoordinateSpace n, V) :=
     sobolevMap (s - m) a ha ∘L sobolevMap s b hb
   let L₂ : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s - m - m'}(CoordinateSpace n, V) :=
     BesselPotentialSpace.inclusion (by linarith : s - m - m' ≤ s - (m' + m)) ∘L
-      sobolevMap s (Symbol.uniformSharp a ha b hb) (Symbol.isUniform_uniformSharp a ha b hb)
+      sobolevMap s (Symbol.uniformSharp a b hb) (ha.uniformSharp hb)
   have hExt : L₁ = L₂ := by
     refine BesselPotentialSpace.continuousLinearMap_ext (p := 2) ENNReal.ofNat_ne_top fun φ ↦ ?_
     apply BesselPotentialSpace.ext
@@ -87,7 +87,7 @@ theorem toDistr_sobolevMap_comp_sobolevMap (s m' m : ℝ)
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
     rw [Symbol.quantizeUniformCLM_apply, Symbol.quantizeUniformCLM_apply,
-      Symbol.quantizeSchwartzValue_uniformSharp a ha b hb φ x]
+      Symbol.quantizeSchwartzValue_uniformSharp (a := a) hb φ x]
   have hu := congrArg (fun L ↦ (L u).toDistr) hExt
   simpa [L₁, L₂] using hu
 
@@ -115,20 +115,20 @@ end BesselPotentialBridge
 
 section BesselConjSymbol
 
-variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The Bessel-conjugated symbol `Λ^{r₁} #_u (a ∘ Λ^{-r₂})` of order `r₁ + (m + (-r₂))`
 representing the conjugated operator `Λ^{r₁} Op(a) Λ^{-r₂}`. -/
 def besselConjSymbol (r₁ r₂ : ℝ) {m : ℝ} (a : Symbol n V V m) (ha : a.IsUniform) :
     Symbol n V V (r₁ + (m + (-r₂))) :=
-  Symbol.uniformSharp (Symbol.besselPotential r₁) (Symbol.isUniform_besselPotential r₁)
+  Symbol.uniformSharp (Symbol.besselPotential r₁)
     (a.comp (Symbol.besselPotential (-r₂)))
     (ha.comp (Symbol.isUniform_besselPotential (-r₂)))
 
 /-- Definitional unfolding of `PaperLib.PseudodifferentialHyperbolic.besselConjSymbol`. -/
 theorem besselConjSymbol_def (r₁ r₂ : ℝ) {m : ℝ} (a : Symbol n V V m) (ha : a.IsUniform) :
     besselConjSymbol r₁ r₂ a ha =
-      Symbol.uniformSharp (Symbol.besselPotential r₁) (Symbol.isUniform_besselPotential r₁)
+      Symbol.uniformSharp (Symbol.besselPotential r₁)
         (a.comp (Symbol.besselPotential (-r₂)))
         (ha.comp (Symbol.isUniform_besselPotential (-r₂))) := by
   rw [besselConjSymbol]
@@ -136,17 +136,16 @@ theorem besselConjSymbol_def (r₁ r₂ : ℝ) {m : ℝ} (a : Symbol n V V m) (h
 /-- `besselConjSymbol r₁ r₂ a ha` satisfies global uniform symbol estimates. -/
 theorem isUniform_besselConjSymbol (r₁ r₂ : ℝ) {m : ℝ} {a : Symbol n V V m} (ha : a.IsUniform) :
     (besselConjSymbol r₁ r₂ a ha).IsUniform :=
-  Symbol.isUniform_uniformSharp _ _ _ _
+  (Symbol.isUniform_besselPotential r₁).uniformSharp _
 
 /-- `ContinuousOnUniform` is preserved by Bessel-potential conjugation `besselConjSymbol`. -/
-theorem ContinuousOnUniform.besselConjSymbol (r₁ r₂ : ℝ) {m : ℝ} {S : Set ℝ}
+theorem ContinuousOnUniform.besselConjSymbol [CompleteSpace V] (r₁ r₂ : ℝ) {m : ℝ} {S : Set ℝ}
     {a : ℝ → Symbol n V V m} (ha : ContinuousOnUniform S a) (haU : ∀ t, (a t).IsUniform) :
     ContinuousOnUniform S (fun t ↦
       PaperLib.PseudodifferentialHyperbolic.besselConjSymbol r₁ r₂ (a t) (haU t)) := by
   have heq :
       (fun t ↦ PaperLib.PseudodifferentialHyperbolic.besselConjSymbol r₁ r₂ (a t) (haU t)) =
       fun t ↦ Symbol.uniformSharp (Symbol.besselPotential r₁)
-        (Symbol.isUniform_besselPotential r₁)
         ((a t).comp (Symbol.besselPotential (-r₂)))
         ((haU t).comp (Symbol.isUniform_besselPotential (-r₂))) :=
     funext fun t ↦ besselConjSymbol_def r₁ r₂ (a t) (haU t)
@@ -431,7 +430,7 @@ theorem exists_norm_sobolevMap_le (n : ℕ) (V : Type*)
       (fun γ' δ' hγ' hδ' ↦
         hCcomp ha hMa0 hMa γ' δ' (hγ'.trans hL1_le) (hδ'.trans hL2_le))
     calc uniformSeminorm γ δ (Symbol.uniformSharp (Symbol.besselPotential (s - m))
-            (Symbol.isUniform_besselPotential (s - m)) (a.comp (Symbol.besselPotential (-s)))
+            (a.comp (Symbol.besselPotential (-s)))
             (ha.comp (Symbol.isUniform_besselPotential (-s))))
         ≤ D γ δ * M₁ γ δ * (Ccomp * Ma) := hsharp
       _ ≤ Dsum * (Ccomp * Ma) := mul_le_mul_of_nonneg_right hDM_le (mul_nonneg hCcomp0 hMa0)

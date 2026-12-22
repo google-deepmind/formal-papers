@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 public import PaperLib.Optimization.VariationalAnalysis.NormalCone
+public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Analysis.Normed.Module.Dual
 
 import TauCeti.Analysis.Convex.Gauge.Basic
@@ -37,10 +38,6 @@ open Filter Set
 open scoped Pointwise Topology NNReal
 
 namespace VariationalAnalysis
-
-/-- `VariationalAnalysis.evalPairing E` coincides with `(topDualPairing ℝ E).flip`. -/
-theorem evalPairing_eq_topDualPairing_flip (E : Type*) [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] : evalPairing E = (topDualPairing ℝ E).flip := by ext; rfl
 
 section DualNormalCone
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -389,8 +386,8 @@ theorem minimalTime_closedBall_one_eq_infDist (Ω : Set E) (x : E) :
       ⟨Metric.isClosed_closedBall, Metric.isBounded_closedBall, convex_closedBall 0 1,
         by rw [interior_closedBall 0 one_ne_zero]; exact Metric.mem_ball_self zero_lt_one⟩
     have hEq : (fun ω ↦ gauge (Metric.closedBall (0 : E) 1) (ω - x)) '' Ω = (dist x ·) '' Ω := by
-      ext r; simp only [Set.mem_image, gauge_closedBall_one, dist_eq_norm, norm_sub_rev]
-    rw [minimalTime_eq_sInf_gauge hF hΩ, hEq]; exact (Metric.isGLB_infDist hΩ).csInf_eq (hΩ.image _)
+      ext r; simp only [Set.mem_image, dist_eq_norm, gauge_closedBall_one, norm_sub_rev]
+    rw [minimalTime_eq_sInf_gauge hF hΩ, hEq]; exact (Metric.isGLB_infDist hΩ).sInf_eq
 
 /-- On `Ω`, `minimalTime F Ω x = 0` under `IsAdmissibleDynamics F`. -/
 theorem minimalTime_of_mem {F Ω : Set E} (hF : IsAdmissibleDynamics F) {x : E} (hx : x ∈ Ω) :

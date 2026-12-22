@@ -59,6 +59,11 @@ independence quality parameter `d`, and the fundamental equivalence linking the 
   `(t, s)`-sequences yield digital `(t, m, s)`-nets with `m - t ≤ linearIndepParam`.
 - `QMC.digitalNet_zmod2_strictWitness`, `QMC.digitalNet_zmod2_zero_not_isTMSNet`: nontrivial
   positive `(0, 2, 2)`-net and negative zero-matrix witnesses over `ZMod 2`.
+
+## References
+
+* Vishnupriya Anupindi, Peter Kritzer, *Reduced digital nets*, arXiv:2501.13659 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ theorem volume_real_elemInterval {b s : ℕ} (hb : 0 < b) (a d : Fin s → ℕ) 
 theorem mem_elemInterval_iff_realDigit {b s : ℕ} (hb : 1 < b) {a d : Fin s → ℕ}
     (ha : ∀ j, a j < b ^ d j) {x : Fin s → ℝ} (hx : x ∈ halfOpenUnitCube s) :
     x ∈ elemInterval b s a d ↔
-      ∀ j (r : Fin (d j)), realDigit b (x j) r.1 = digit b (a j) (d j - 1 - r.1) := by
+      ∀ j (r : Fin (d j)), realDigit b (x j) r.val = digit b (a j) (d j - 1 - r.val) := by
   rw [halfOpenUnitCube_def, Set.mem_pi] at hx
   rw [mem_elemInterval]
   constructor
@@ -137,7 +142,7 @@ theorem mem_elemInterval_iff_realDigit {b s : ℕ} (hb : 1 < b) {a d : Fin s →
     have hmem := h j
     have hhi : x j < ((a j + 1 : ℕ) : ℝ) / (b : ℝ) ^ (d j) := by
       push_cast; exact hmem.2
-    exact realDigit_of_mem_cell hb r.2 hmem.1 hhi
+    exact realDigit_of_mem_cell hb r.isLt hmem.1 hhi
   · intro h j
     have hxj : x j ∈ Set.Ico (0 : ℝ) 1 := hx j (Set.mem_univ j)
     have hbpos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast (by omega : 0 < b)
@@ -158,8 +163,8 @@ theorem mem_elemInterval_iff_realDigit {b s : ℕ} (hb : 1 < b) {a d : Fin s →
     have hdig : ∀ k < d j, digit b n k = digit b (a j) k := by
       intro k hk
       let r : Fin (d j) := ⟨d j - 1 - k, by omega⟩
-      have hcell := realDigit_of_mem_cell hb r.2 hx1 hx2
-      have hsub : d j - 1 - r.1 = k := by simp [r]; omega
+      have hcell := realDigit_of_mem_cell hb r.isLt hx1 hx2
+      have hsub : d j - 1 - r.val = k := by simp [r]; omega
       rw [hsub] at hcell
       have hr := h j r
       rw [hsub] at hr
@@ -411,10 +416,10 @@ theorem IsTMSNet.projPoints {b t m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
         simp [d, hj]
       rw [h1, h2, add_zero]
-    rw [hsplit, ← Finset.sum_coe_sort u d, ← Equiv.sum_comp e.toEquiv (fun x : u ↦ d x.1)]
-    have hterm : ∀ i : Fin u.card, d (e.toEquiv i).1 = d' i := fun i ↦ by
-      change d (e i).1 = d' i
-      simp only [d, (e i).2, ↓reduceDIte]
+    rw [hsplit, ← Finset.sum_coe_sort u d, ← Equiv.sum_comp e.toEquiv (fun x : u ↦ d x.val)]
+    have hterm : ∀ i : Fin u.card, d (e.toEquiv i).val = d' i := fun i ↦ by
+      change d (e i).val = d' i
+      simp only [d, (e i).property, ↓reduceDIte]
       congr 1
       exact e.symm_apply_apply i
     rw [Finset.sum_congr rfl fun i _ ↦ hterm i, hd']
@@ -435,11 +440,11 @@ theorem IsTMSNet.projPoints {b t m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ}
         rw [halfOpenUnitCube_def, Set.mem_pi] at hpk
         simpa [a, d, hj] using hpk j (Set.mem_univ j)
     · intro hk i
-      have hmem := (e i).2
-      have hki := hk (e i).1
-      have hei : u.orderEmbOfFin rfl i = (e i).1 :=
+      have hmem := (e i).property
+      have hki := hk (e i).val
+      have hei : u.orderEmbOfFin rfl i = (e i).val :=
         (Finset.coe_orderIsoOfFin_apply u rfl i).symm
-      have hesymm : e.symm ⟨(e i).1, hmem⟩ = i := e.symm_apply_apply i
+      have hesymm : e.symm ⟨(e i).val, hmem⟩ = i := e.symm_apply_apply i
       simpa [a, d, hmem, hei, hesymm] using hki
   have hfilter : Finset.univ.filter (fun k ↦ QMC.projPoints P u k ∈ elemInterval b u.card a' d') =
       Finset.univ.filter (fun k ↦ P k ∈ elemInterval b s a d) := by
@@ -500,12 +505,12 @@ theorem isStrictTMSNet_iff_minQualityParam_eq {b t m s : ℕ} (hb : 1 < b) (hs :
 /-- An infinite sequence `S : ℕ → Fin s → ℝ` is a `(t, s)`-sequence in base `b` if `1 ≤ s` and
 every `b ^ m`-block `r ↦ S (k * b ^ m + r)` (`m ≥ t`, `k ∈ ℕ`) is a `(t, m, s)`-net. -/
 def IsTSSequence (b t s : ℕ) (S : ℕ → Fin s → ℝ) : Prop :=
-  1 ≤ s ∧ ∀ m ≥ t, ∀ k : ℕ, IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S (k * b ^ m + r.1))
+  1 ≤ s ∧ ∀ m ≥ t, ∀ k : ℕ, IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S (k * b ^ m + r.val))
 
 /-- Characterization of `IsTSSequence`. -/
 lemma isTSSequence_iff (b t s : ℕ) (S : ℕ → Fin s → ℝ) :
     IsTSSequence b t s S ↔
-      1 ≤ s ∧ ∀ m ≥ t, ∀ k : ℕ, IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S (k * b ^ m + r.1)) :=
+      1 ≤ s ∧ ∀ m ≥ t, ∀ k : ℕ, IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S (k * b ^ m + r.val)) :=
   Iff.rfl
 
 /-- Dimension lower bound `1 ≤ s` for a `(t, s)`-sequence. -/
@@ -515,7 +520,7 @@ lemma IsTSSequence.one_le_dim {b t s : ℕ} {S : ℕ → Fin s → ℝ}
 /-- The first `b ^ m` points (`m ≥ t`) of a `(t, s)`-sequence form a `(t, m, s)`-net. -/
 lemma IsTSSequence.isTMSNet {b t m s : ℕ} {S : ℕ → Fin s → ℝ}
     (hS : IsTSSequence b t s S) (hm : t ≤ m) :
-    IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S r.1) := by
+    IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ S r.val) := by
   simpa using hS.2 m hm 0
 
 /-- Strict `(t, s)`-sequence predicate. -/
@@ -531,16 +536,16 @@ lemma isStrictTSSequence_iff (b t s : ℕ) (S : ℕ → Fin s → ℝ) :
 
 /-- Base-`b` `m`-digit vector of `k` over `ZMod b`. -/
 def digitVec (b m k : ℕ) : Fin m → ZMod b :=
-  fun r ↦ (digit b k r.1 : ZMod b)
+  fun r ↦ (digit b k r.val : ZMod b)
 
 /-- Definitional unfolding of `digitVec`. -/
 lemma digitVec_def (b m k : ℕ) :
-    digitVec b m k = fun r : Fin m ↦ (digit b k r.1 : ZMod b) := rfl
+    digitVec b m k = fun r : Fin m ↦ (digit b k r.val : ZMod b) := rfl
 
 /-- Coordinate evaluation of `digitVec`. -/
 @[simp, grind =]
 lemma digitVec_apply (b m k : ℕ) (r : Fin m) :
-    digitVec b m k r = (digit b k r.1 : ZMod b) := rfl
+    digitVec b m k r = (digit b k r.val : ZMod b) := rfl
 
 /-- Zero index produces the zero digit vector. -/
 @[simp, grind =]
@@ -549,13 +554,13 @@ lemma digitVec_zero (b m : ℕ) : digitVec b m 0 = 0 := by
 
 /-- Bijection between `Fin (b ^ m)` and `Fin m → ZMod b` for `1 < b` via base-`b` digits. -/
 noncomputable def digitVecEquiv (b m : ℕ) (hb : 1 < b) : Fin (b ^ m) ≃ (Fin m → ZMod b) where
-  toFun k := digitVec b m k.1
-  invFun v := ⟨∑ r : Fin m, (v r).val * b ^ r.1, by
+  toFun k := digitVec b m k.val
+  invFun v := ⟨∑ r : Fin m, (v r).val * b ^ r.val, by
     have : NeZero b := ⟨by omega⟩
     let g : ℕ → ℕ := fun r ↦ if hr : r < m then (v ⟨r, hr⟩).val else 0
-    have hsum : ∑ r : Fin m, (v r).val * b ^ r.1 = ∑ r ∈ Finset.range m, g r * b ^ r := by
+    have hsum : ∑ r : Fin m, (v r).val * b ^ r.val = ∑ r ∈ Finset.range m, g r * b ^ r := by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun r _ ↦ by simp [g, r.2]
+      exact Finset.sum_congr rfl fun r _ ↦ by simp [g, r.isLt]
     rw [hsum]
     exact sum_lt_pow_of_digits_lt (by omega) fun r hr ↦ by
       simp only [g, hr, ↓reduceDIte]
@@ -564,42 +569,43 @@ noncomputable def digitVecEquiv (b m : ℕ) (hb : 1 < b) : Fin (b ^ m) ≃ (Fin 
     have : NeZero b := ⟨by omega⟩
     ext
     dsimp only
-    have hterm : ∀ r : Fin m, (digitVec b m k.1 r).val * b ^ r.1 = digit b k.1 r.1 * b ^ r.1 :=
+    have hterm : ∀ r : Fin m, (digitVec b m k.val r).val * b ^ r.val =
+        digit b k.val r.val * b ^ r.val :=
       fun r ↦ by
-        rw [digitVec_apply, ZMod.val_natCast, Nat.mod_eq_of_lt (digit_lt (by omega) k.1 r.1)]
+        rw [digitVec_apply, ZMod.val_natCast, Nat.mod_eq_of_lt (digit_lt (by omega) k.val r.val)]
     simp_rw [hterm]
-    rw [Fin.sum_univ_eq_sum_range (fun r ↦ digit b k.1 r * b ^ r) m]
-    exact sum_digit_mul_pow hb k.2
+    rw [Fin.sum_univ_eq_sum_range (fun r ↦ digit b k.val r * b ^ r) m]
+    exact sum_digit_mul_pow hb k.isLt
   right_inv v := by
     have : NeZero b := ⟨by omega⟩
     ext r
     dsimp only
     rw [digitVec_apply]
     let g : ℕ → ℕ := fun j ↦ if hj : j < m then (v ⟨j, hj⟩).val else 0
-    have hsum : ∑ j : Fin m, (v j).val * b ^ j.1 = ∑ j ∈ Finset.range m, g j * b ^ j := by
+    have hsum : ∑ j : Fin m, (v j).val * b ^ j.val = ∑ j ∈ Finset.range m, g j * b ^ j := by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [g, j.isLt]
     rw [hsum, digit_sum_mul_pow (by omega)
-      (fun j hj ↦ by simp only [g, hj, ↓reduceDIte]; exact ZMod.val_lt _) r.2]
-    simp only [g, r.2, ↓reduceDIte, ZMod.natCast_zmod_val]
+      (fun j hj ↦ by simp only [g, hj, ↓reduceDIte]; exact ZMod.val_lt _) r.isLt]
+    simp only [g, r.isLt, ↓reduceDIte, ZMod.natCast_zmod_val]
 
 /-- Application formula for `digitVecEquiv`. -/
 @[simp, grind =]
 lemma digitVecEquiv_apply (b m : ℕ) (hb : 1 < b) (k : Fin (b ^ m)) :
-    digitVecEquiv b m hb k = digitVec b m k.1 := rfl
+    digitVecEquiv b m hb k = digitVec b m k.val := rfl
 
 /-- Inverse application formula for `digitVecEquiv`. -/
 lemma digitVecEquiv_symm_apply (b m : ℕ) (hb : 1 < b) (v : Fin m → ZMod b) :
-    ((digitVecEquiv b m hb).symm v).1 = ∑ r : Fin m, (v r).val * b ^ r.1 := rfl
+    ((digitVecEquiv b m hb).symm v).val = ∑ r : Fin m, (v r).val * b ^ r.val := rfl
 
 /-- Single coordinate of a digital net point generated by `C : Matrix (Fin m) (Fin m) (ZMod b)`. -/
 noncomputable def digitalNetCoord (b m : ℕ) (C : Matrix (Fin m) (Fin m) (ZMod b)) (k : ℕ) : ℝ :=
-  ∑ i : Fin m, (((C.mulVec (digitVec b m k)) i).val : ℝ) / (b : ℝ) ^ (i.1 + 1)
+  ∑ i : Fin m, (((C.mulVec (digitVec b m k)) i).val : ℝ) / (b : ℝ) ^ (i.val + 1)
 
 /-- Definitional unfolding of `digitalNetCoord`. -/
 lemma digitalNetCoord_def (b m : ℕ) (C : Matrix (Fin m) (Fin m) (ZMod b)) (k : ℕ) :
     digitalNetCoord b m C k =
-      ∑ i : Fin m, (((C.mulVec (digitVec b m k)) i).val : ℝ) / (b : ℝ) ^ (i.1 + 1) := rfl
+      ∑ i : Fin m, (((C.mulVec (digitVec b m k)) i).val : ℝ) / (b : ℝ) ^ (i.val + 1) := rfl
 
 /-- Zero index produces `0` for `digitalNetCoord`. -/
 @[simp, grind =]
@@ -614,7 +620,7 @@ lemma digitalNetCoord_mem_Ico {b m : ℕ} (hb : 1 < b) (C : Matrix (Fin m) (Fin 
   let ξ : ℕ → ℕ := fun i ↦ if hi : i < m then ((C.mulVec (digitVec b m k)) ⟨i, hi⟩).val else 0
   have hsum : digitalNetCoord b m C k = ∑ r ∈ Finset.range m, (ξ r : ℝ) / (b : ℝ) ^ (r + 1) := by
     rw [digitalNetCoord_def, ← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [ξ, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [ξ, i.isLt]
   rw [hsum]
   exact sum_b_adic_mem_Ico hb ξ fun a ha ↦ by
     simp only [ξ, ha, ↓reduceDIte]
@@ -629,7 +635,7 @@ theorem realDigit_digitalNetCoord {b m : ℕ} (hb : 1 < b) (C : Matrix (Fin m) (
   let ξ : ℕ → ℕ := fun i ↦ if hi : i < m then ((C.mulVec (digitVec b m k)) ⟨i, hi⟩).val else 0
   have hsum : digitalNetCoord b m C k = ∑ r ∈ Finset.range m, (ξ r : ℝ) / (b : ℝ) ^ (r + 1) := by
     rw [digitalNetCoord_def, ← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [ξ, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [ξ, i.isLt]
   rw [hsum]
   exact realDigit_sum_b_adic hb ξ
     (fun r hr ↦ by simp only [ξ, hr, ↓reduceDIte]; exact ZMod.val_lt _)
@@ -638,18 +644,18 @@ theorem realDigit_digitalNetCoord {b m : ℕ} (hb : 1 < b) (C : Matrix (Fin m) (
 /-- The `k`-th point in `[0, 1)^s` of the digital net generated by `C`. -/
 noncomputable def digitalNetPoint (b m s : ℕ) (C : Fin s → Matrix (Fin m) (Fin m) (ZMod b))
     (k : Fin (b ^ m)) : Fin s → ℝ :=
-  fun j ↦ digitalNetCoord b m (C j) k.1
+  fun j ↦ digitalNetCoord b m (C j) k.val
 
 /-- Definitional unfolding of `digitalNetPoint`. -/
 lemma digitalNetPoint_def (b m s : ℕ) (C : Fin s → Matrix (Fin m) (Fin m) (ZMod b))
     (k : Fin (b ^ m)) :
-    digitalNetPoint b m s C k = fun j ↦ digitalNetCoord b m (C j) k.1 := rfl
+    digitalNetPoint b m s C k = fun j ↦ digitalNetCoord b m (C j) k.val := rfl
 
 /-- Coordinatewise evaluation of `digitalNetPoint`. -/
 @[simp, grind =]
 lemma digitalNetPoint_apply (b m s : ℕ) (C : Fin s → Matrix (Fin m) (Fin m) (ZMod b))
     (k : Fin (b ^ m)) (j : Fin s) :
-    digitalNetPoint b m s C k j = digitalNetCoord b m (C j) k.1 := rfl
+    digitalNetPoint b m s C k j = digitalNetCoord b m (C j) k.val := rfl
 
 /-- Every digital net point lies in the half-open unit cube `[0, 1)^s`. -/
 lemma digitalNetPoint_mem_halfOpenUnitCube {b m s : ℕ}
@@ -664,13 +670,13 @@ lemma digitalNetPoint_mem_halfOpenUnitCube {b m s : ℕ}
   · have hzero : digitalNetPoint 1 m s C k j = 0 := by
       simp only [digitalNetPoint_apply, digitalNetCoord_def]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hv : ((C j).mulVec (digitVec 1 m k.1) i).val = 0 := by
-        have := ZMod.val_lt ((C j).mulVec (digitVec 1 m k.1) i)
+      have hv : ((C j).mulVec (digitVec 1 m k.val) i).val = 0 := by
+        have := ZMod.val_lt ((C j).mulVec (digitVec 1 m k.val) i)
         omega
       simp [hv]
     rw [hzero]
     simp
-  · exact digitalNetCoord_mem_Ico hb1 (C j) k.1
+  · exact digitalNetCoord_mem_Ico hb1 (C j) k.val
 
 /-- The `i`-th base-`b` digit (in `ZMod b`) of the `k`-th digital sequence point for generator
 matrix `C : ℕ → ℕ → ZMod b`. -/
@@ -898,16 +904,16 @@ lemma digitalSeqPoint_mem_halfOpenUnitCube {b s : ℕ} (hb : 1 < b)
 
 /-- Top-left `m × m` submatrix of an infinite matrix `C : ℕ → ℕ → R`. -/
 def subMatrix {R : Type*} (C : ℕ → ℕ → R) (m : ℕ) : Matrix (Fin m) (Fin m) R :=
-  Matrix.of fun i r ↦ C i.1 r.1
+  Matrix.of fun i r ↦ C i.val r.val
 
 /-- Definitional unfolding of `subMatrix`. -/
 lemma subMatrix_def {R : Type*} (C : ℕ → ℕ → R) (m : ℕ) :
-    subMatrix C m = Matrix.of fun i r ↦ C i.1 r.1 := rfl
+    subMatrix C m = Matrix.of fun i r ↦ C i.val r.val := rfl
 
 /-- Entrywise evaluation of `subMatrix`. -/
 @[simp, grind =]
 lemma subMatrix_apply {R : Type*} (C : ℕ → ℕ → R) (m : ℕ) (i r : Fin m) :
-    subMatrix C m i r = C i.1 r.1 := rfl
+    subMatrix C m i r = C i.val r.val := rfl
 
 /-- A generator family `C` defines a digital `(t, s)`-sequence in base `b` if it is non-degenerate
 and `digitalSeqPoint b s C` is a `(t, s)`-sequence. -/
@@ -930,7 +936,7 @@ def IsLinearIndepRows {m s : ℕ} {R : Type*} [Semiring R]
   ∀ dv : Fin s → ℕ, ∑ j, dv j = d → ∃ hdv : ∀ j, dv j ≤ m,
     LinearIndependent R
       (fun p : (j : Fin s) × Fin (dv j) ↦
-        fun r : Fin m ↦ C p.1 ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hdv p.1)⟩ r)
+        fun r : Fin m ↦ C p.1 ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hdv p.1)⟩ r)
 
 /-- Characterization of `IsLinearIndepRows`. -/
 lemma isLinearIndepRows_iff {m s : ℕ} {R : Type*} [Semiring R]
@@ -939,7 +945,7 @@ lemma isLinearIndepRows_iff {m s : ℕ} {R : Type*} [Semiring R]
       ∀ dv : Fin s → ℕ, ∑ j, dv j = d → ∃ hdv : ∀ j, dv j ≤ m,
         LinearIndependent R
           (fun p : (j : Fin s) × Fin (dv j) ↦
-            fun r : Fin m ↦ C p.1 ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hdv p.1)⟩ r) :=
+            fun r : Fin m ↦ C p.1 ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hdv p.1)⟩ r) :=
   Iff.rfl
 
 /-- Every generating matrix family satisfies `IsLinearIndepRows C 0`. -/
@@ -951,7 +957,7 @@ lemma isLinearIndepRows_zero {m s : ℕ} {R : Type*} [Semiring R]
   refine ⟨h0, ?_⟩
   have : IsEmpty ((j : Fin s) × Fin (dv j)) := ⟨fun p ↦ by
     have hp := hdv p.1 (Finset.mem_univ p.1)
-    exact Nat.not_lt_zero _ (by omega : p.2.1 < 0)⟩
+    exact Nat.not_lt_zero _ (by omega : p.2.val < 0)⟩
   exact linearIndependent_empty_type
 
 /-- If `1 ≤ s`, then `IsLinearIndepRows C d` implies `d ≤ m`. -/
@@ -983,12 +989,12 @@ theorem IsLinearIndepRows.mono {m s : ℕ} {R : Type*} [Semiring R]
     · simp [dv₁, Function.update_of_ne hj]
   refine ⟨fun j ↦ le_trans (hle j) (hdv₁ j), ?_⟩
   let f : ((j : Fin s) × Fin (dv₀ j)) → ((j : Fin s) × Fin (dv₁ j)) :=
-    fun p ↦ ⟨p.1, ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hle p.1)⟩⟩
+    fun p ↦ ⟨p.1, ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hle p.1)⟩⟩
   have hf_inj : Function.Injective f := by
     rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq
     have hj : j₁ = j₂ := congrArg Sigma.fst heq
     subst hj
-    have hi : i₁.1 = i₂.1 := by simpa [f] using congrArg (fun p ↦ p.2.1) heq
+    have hi : i₁.val = i₂.val := by simpa [f] using congrArg (fun p ↦ p.2.val) heq
     exact Sigma.ext rfl (heq_of_eq (Fin.ext hi))
   exact hli₁.comp f hf_inj
 
@@ -1051,8 +1057,8 @@ lemma digitalNetPoint_projMatrices {b m s : ℕ}
 
 private lemma card_filter_digitVec_eq {b m : ℕ} [NeZero b] (hb : 1 < b)
     (P : (Fin m → ZMod b) → Prop) [DecidablePred P]
-    [DecidablePred fun k : Fin (b ^ m) ↦ P (digitVec b m k.1)] :
-    (Finset.univ.filter fun k : Fin (b ^ m) ↦ P (digitVec b m k.1)).card =
+    [DecidablePred fun k : Fin (b ^ m) ↦ P (digitVec b m k.val)] :
+    (Finset.univ.filter fun k : Fin (b ^ m) ↦ P (digitVec b m k.val)).card =
       (Finset.univ.filter P).card := by
   let e := digitVecEquiv b m hb
   refine Finset.card_bij (fun k _ ↦ e k) ?_ ?_ ?_
@@ -1063,7 +1069,7 @@ private lemma card_filter_digitVec_eq {b m : ℕ} [NeZero b] (hb : 1 < b)
   · intro v hv
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
     refine ⟨e.symm v, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, e.apply_symm_apply v⟩
-    have he : digitVec b m (e.symm v).1 = v := e.apply_symm_apply v
+    have he : digitVec b m (e.symm v).val = v := e.apply_symm_apply v
     rw [he]; exact hv
 
 private lemma card_filter_mulVec_eq {b m : ℕ} [Fact b.Prime] {I : Type*} [Fintype I]
@@ -1133,25 +1139,25 @@ private lemma mem_elemInterval_digitalNetPoint_iff {b m s : ℕ} [hp : Fact b.Pr
     (ha : ∀ j, a j < b ^ d j) (hd_le : ∀ j, d j ≤ m) (k : Fin (b ^ m)) :
     digitalNetPoint b m s C k ∈ elemInterval b s a d ↔
       Matrix.mulVec (Matrix.of fun (p : (j : Fin s) × Fin (d j)) (r : Fin m) ↦
-        C p.1 ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hd_le p.1)⟩ r) (digitVec b m k.1) =
-      fun p : (j : Fin s) × Fin (d j) ↦ (digit b (a p.1) (d p.1 - 1 - p.2.1) : ZMod b) := by
+        C p.1 ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hd_le p.1)⟩ r) (digitVec b m k.val) =
+      fun p : (j : Fin s) × Fin (d j) ↦ (digit b (a p.1) (d p.1 - 1 - p.2.val) : ZMod b) := by
   have : NeZero b := ⟨hp.out.ne_zero⟩
   rw [mem_elemInterval_iff_realDigit hp.out.one_lt ha (digitalNetPoint_mem_halfOpenUnitCube C k)]
   constructor
   · intro h
     ext p
-    have hp_lt : p.2.1 < m := Nat.lt_of_lt_of_le p.2.2 (hd_le p.1)
+    have hp_lt : p.2.val < m := Nat.lt_of_lt_of_le p.2.isLt (hd_le p.1)
     have hdig := h p.1 p.2
     rw [digitalNetPoint_apply, realDigit_digitalNetCoord hp.out.one_lt,
       dite_eq_left hp_lt] at hdig
-    have hz : ((C p.1).mulVec (digitVec b m k.1) ⟨p.2.1, hp_lt⟩).val =
-        ((digit b (a p.1) (d p.1 - 1 - p.2.1) : ZMod b)).val := by
+    have hz : ((C p.1).mulVec (digitVec b m k.val) ⟨p.2.val, hp_lt⟩).val =
+        ((digit b (a p.1) (d p.1 - 1 - p.2.val) : ZMod b)).val := by
       rw [ZMod.val_natCast, Nat.mod_eq_of_lt (digit_lt hp.out.pos _ _)]
       exact hdig
     have heq := ZMod.val_injective b hz
     simpa [Matrix.mulVec_apply, dotProduct] using heq
   · intro h j r
-    have hr_lt : r.1 < m := Nat.lt_of_lt_of_le r.2 (hd_le j)
+    have hr_lt : r.val < m := Nat.lt_of_lt_of_le r.isLt (hd_le j)
     have heq := congr_fun h ⟨j, r⟩
     simp only [Matrix.mulVec_apply, dotProduct] at heq
     rw [digitalNetPoint_apply, realDigit_digitalNetCoord hp.out.one_lt, dite_eq_left hr_lt]
@@ -1177,17 +1183,17 @@ theorem isTMSNet_digitalNetPoint_iff {b t m s : ℕ} [hp : Fact b.Prime] (hs : 1
     refine ⟨hd_le, ?_⟩
     let I := (j : Fin s) × Fin (d j)
     let M : Matrix I (Fin m) (ZMod b) :=
-      Matrix.of fun p r ↦ C p.1 ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hd_le p.1)⟩ r
+      Matrix.of fun p r ↦ C p.1 ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hd_le p.1)⟩ r
     have hcard : Fintype.card I = m - t := by simp [I, Fintype.card_sigma, hd]
     have ha0 : ∀ j, ((0 : Fin s → ℕ) j) < b ^ d j := fun j ↦ pow_pos hp.out.pos _
     have hcnt := hnet.pointCount_elemInterval ha0 hd
     have heq_f : Finset.univ.filter (fun k : Fin (b ^ m) ↦
         digitalNetPoint b m s C k ∈ elemInterval b s (0 : Fin s → ℕ) d) =
-        Finset.univ.filter (fun k : Fin (b ^ m) ↦ M.mulVec (digitVec b m k.1) = 0) := by
+        Finset.univ.filter (fun k : Fin (b ^ m) ↦ M.mulVec (digitVec b m k.val) = 0) := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       have hm := mem_elemInterval_digitalNetPoint_iff C ha0 hd_le k
-      have hzero : (fun p : I ↦ (digit b ((0 : Fin s → ℕ) p.1) (d p.1 - 1 - p.2.1) : ZMod b)) =
+      have hzero : (fun p : I ↦ (digit b ((0 : Fin s → ℕ) p.1) (d p.1 - 1 - p.2.val) : ZMod b)) =
           0 := by ext p; simp
       rw [hzero] at hm
       exact hm
@@ -1218,12 +1224,12 @@ theorem isTMSNet_digitalNetPoint_iff {b t m s : ℕ} [hp : Fact b.Prime] (hs : 1
     obtain ⟨hd_le, hli⟩ := hlin d hd
     let I := (j : Fin s) × Fin (d j)
     let M : Matrix I (Fin m) (ZMod b) :=
-      Matrix.of fun p r ↦ C p.1 ⟨p.2.1, Nat.lt_of_lt_of_le p.2.2 (hd_le p.1)⟩ r
-    let y : I → ZMod b := fun p ↦ (digit b (a p.1) (d p.1 - 1 - p.2.1) : ZMod b)
+      Matrix.of fun p r ↦ C p.1 ⟨p.2.val, Nat.lt_of_lt_of_le p.2.isLt (hd_le p.1)⟩ r
+    let y : I → ZMod b := fun p ↦ (digit b (a p.1) (d p.1 - 1 - p.2.val) : ZMod b)
     have hcard : Fintype.card I = m - t := by simp [I, Fintype.card_sigma, hd]
     have heq_f : Finset.univ.filter (fun k : Fin (b ^ m) ↦
         digitalNetPoint b m s C k ∈ elemInterval b s a d) =
-        Finset.univ.filter (fun k : Fin (b ^ m) ↦ M.mulVec (digitVec b m k.1) = y) := by
+        Finset.univ.filter (fun k : Fin (b ^ m) ↦ M.mulVec (digitVec b m k.val) = y) := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact mem_elemInterval_digitalNetPoint_iff C ha hd_le k
@@ -1267,7 +1273,7 @@ theorem isTMSNet_subMatrix_of_isDigitalTSSequence {b t m s : ℕ} [hp : Fact b.P
     IsTMSNet b t m s (digitalNetPoint b m s (fun j ↦ subMatrix (C j) m)) := by
   classical
   have : NeZero b := ⟨hp.out.ne_zero⟩
-  have hnet_seq : IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ digitalSeqPoint b s C r.1) :=
+  have hnet_seq : IsTMSNet b t m s (fun r : Fin (b ^ m) ↦ digitalSeqPoint b s C r.val) :=
     hC.2.isTMSNet hm
   refine ⟨hC.2.one_le_dim, hm, digitalNetPoint_mem_halfOpenUnitCube _, fun a d ha hd ↦ ?_⟩
   have hd_le : ∀ j, d j ≤ m := fun j ↦
@@ -1275,24 +1281,24 @@ theorem isTMSNet_subMatrix_of_isDigitalTSSequence {b t m s : ℕ} [hp : Fact b.P
       (hd.symm ▸ Nat.sub_le m t)
   have hmem_iff : ∀ k : Fin (b ^ m),
       digitalNetPoint b m s (fun j ↦ subMatrix (C j) m) k ∈ elemInterval b s a d ↔
-        digitalSeqPoint b s C k.1 ∈ elemInterval b s a d := by
+        digitalSeqPoint b s C k.val ∈ elemInterval b s a d := by
     intro k
     rw [mem_elemInterval_iff_realDigit hp.out.one_lt ha (digitalNetPoint_mem_halfOpenUnitCube _ k),
       mem_elemInterval_iff_realDigit hp.out.one_lt ha
-        (digitalSeqPoint_mem_halfOpenUnitCube hp.out.one_lt C hC.1 k.1)]
+        (digitalSeqPoint_mem_halfOpenUnitCube hp.out.one_lt C hC.1 k.val)]
     refine forall_congr' fun j ↦ forall_congr' fun r ↦ ?_
-    have hr_lt : r.1 < m := Nat.lt_of_lt_of_le r.2 (hd_le j)
-    have hdig_eq : ((subMatrix (C j) m).mulVec (digitVec b m k.1) ⟨r.1, hr_lt⟩) =
-        digitalSeqDigit b (C j) k.1 r.1 := by
+    have hr_lt : r.val < m := Nat.lt_of_lt_of_le r.isLt (hd_le j)
+    have hdig_eq : ((subMatrix (C j) m).mulVec (digitVec b m k.val) ⟨r.val, hr_lt⟩) =
+        digitalSeqDigit b (C j) k.val r.val := by
       rw [Matrix.mulVec_apply, dotProduct,
-        digitalSeqDigit_eq_sum_range hp.out.one_lt (C j) k.2, ← Fin.sum_univ_eq_sum_range]
+        digitalSeqDigit_eq_sum_range hp.out.one_lt (C j) k.isLt, ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun l _ ↦ by simp [subMatrix_apply, digitVec_apply]
     rw [digitalNetPoint_apply, realDigit_digitalNetCoord hp.out.one_lt, dite_eq_left hr_lt,
-      digitalSeqPoint_apply, realDigit_digitalSeqCoord hp.out.one_lt _ _ (hC.1 j k.1), hdig_eq]
+      digitalSeqPoint_apply, realDigit_digitalSeqCoord hp.out.one_lt _ _ (hC.1 j k.val), hdig_eq]
   have hfilter : Finset.univ.filter (fun k : Fin (b ^ m) ↦
       digitalNetPoint b m s (fun j ↦ subMatrix (C j) m) k ∈ elemInterval b s a d) =
       Finset.univ.filter (fun k : Fin (b ^ m) ↦
-        digitalSeqPoint b s C k.1 ∈ elemInterval b s a d) := by
+        digitalSeqPoint b s C k.val ∈ elemInterval b s a d) := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hmem_iff k
   rw [NumberTheory.Discrepancy.pointCount_eq_card_filter, hfilter,
     ← NumberTheory.Discrepancy.pointCount_eq_card_filter]
@@ -1312,7 +1318,7 @@ theorem le_linearIndepParam_subMatrix_of_isDigitalTSSequence {b t m s : ℕ} [Fa
 and the `2 × 2` anti-diagonal matrix. -/
 def digitalNetZMod2WitnessMatrices : Fin 2 → Matrix (Fin 2) (Fin 2) (ZMod 2)
   | ⟨0, _⟩ => Matrix.of fun i r ↦ if i = r then 1 else 0
-  | ⟨1, _⟩ => Matrix.of fun i r ↦ if i.1 + r.1 = 1 then 1 else 0
+  | ⟨1, _⟩ => Matrix.of fun i r ↦ if i.val + r.val = 1 then 1 else 0
 
 private lemma sum_fin_eq_zero {α : Type*} [AddCommMonoid α] {n : ℕ} (hn : n = 0)
     (f : Fin n → α) : ∑ i : Fin n, f i = 0 := by
@@ -1350,9 +1356,9 @@ theorem digitalNet_zmod2_strictWitness :
       rw [sum_fin_eq_zero h20, sum_fin_eq_two h21, zero_add] at h0 h1
       simp only [digitalNetZMod2WitnessMatrices, Matrix.of_apply] at h0 h1
       fin_cases j
-      · have hi_lt := i.2; dsimp at hi_lt; omega
-      · have hi_lt : i.1 < 2 := by have := i.2; dsimp at this; omega
-        rcases (by omega : i.1 = 0 ∨ i.1 = 1) with hi0 | hi1
+      · have hi_lt := i.isLt; dsimp at hi_lt; omega
+      · have hi_lt : i.val < 2 := by have := i.isLt; dsimp at this; omega
+        rcases (by omega : i.val = 0 ∨ i.val = 1) with hi0 | hi1
         · have hgoal : i = ⟨0, by omega⟩ := Fin.ext hi0
           rw [hgoal]; simpa using h1
         · have hgoal : i = ⟨1, by omega⟩ := Fin.ext hi1
@@ -1362,23 +1368,23 @@ theorem digitalNet_zmod2_strictWitness :
       simp only [digitalNetZMod2WitnessMatrices, Matrix.of_apply] at h0 h1
       rcases (by fin_cases j <;> [exact Or.inl rfl; exact Or.inr rfl] : j = 0 ∨ j = 1)
         with rfl | rfl
-      · have hi_lt : i.1 < 1 := by have := i.2; omega
+      · have hi_lt : i.val < 1 := by have := i.isLt; omega
         have hgoal : i = ⟨0, by omega⟩ := Fin.ext (by omega)
         rw [hgoal]; simpa using h0
-      · have hi_lt : i.1 < 1 := by have := i.2; omega
+      · have hi_lt : i.val < 1 := by have := i.isLt; omega
         have hgoal : i = ⟨0, by omega⟩ := Fin.ext (by omega)
         rw [hgoal]; simpa using h1
     · have h21 : dv 1 = 0 := by omega
       rw [sum_fin_eq_two h20, sum_fin_eq_zero h21, add_zero] at h0 h1
       simp only [digitalNetZMod2WitnessMatrices, Matrix.of_apply] at h0 h1
       fin_cases j
-      · have hi_lt : i.1 < 2 := by have := i.2; dsimp at this; omega
-        rcases (by omega : i.1 = 0 ∨ i.1 = 1) with hi0 | hi1
+      · have hi_lt : i.val < 2 := by have := i.isLt; dsimp at this; omega
+        rcases (by omega : i.val = 0 ∨ i.val = 1) with hi0 | hi1
         · have hgoal : i = ⟨0, by omega⟩ := Fin.ext hi0
           rw [hgoal]; simpa using h0
         · have hgoal : i = ⟨1, by omega⟩ := Fin.ext hi1
           rw [hgoal]; simpa using h1
-      · have hi_lt := i.2; dsimp at hi_lt; omega
+      · have hi_lt := i.isLt; dsimp at hi_lt; omega
   have hparam : linearIndepParam digitalNetZMod2WitnessMatrices = 2 :=
     le_antisymm (linearIndepParam_le _)
       ((isLinearIndepRows_iff_le_linearIndepParam (by omega) _ 2).1 hlin)

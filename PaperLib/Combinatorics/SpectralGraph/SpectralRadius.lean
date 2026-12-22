@@ -85,7 +85,7 @@ theorem realSpectralRadius_zero : (0 : Matrix V V ℝ).realSpectralRadius = 0 :=
 @[simp]
 theorem realSpectralRadius_isEmpty [IsEmpty V] (A : Matrix V V ℝ) :
     A.realSpectralRadius = 0 := by
-  rw [realSpectralRadius_def, spectrum.SpectralRadius.of_subsingleton, ENNReal.toReal_zero]
+  rw [realSpectralRadius_def, spectralRadius_of_subsingleton, ENNReal.toReal_zero]
 
 /-- Any real eigenvalue `r` of a finite real matrix `A` with a nonzero real eigenvector satisfies
 `|r| ≤ A.realSpectralRadius`. -/
@@ -197,7 +197,7 @@ theorem IsSymm.realSpectralRadius_eq_max_abs_eigenvalues [DecidableEq V] [Nonemp
     have hle_M : ‖μ‖ ≤ M := by
       rw [hμ_eq, Complex.norm_real, Real.norm_eq_abs]
       exact Finset.le_sup' (fun j : V ↦ |hH.eigenvalues j|) (Finset.mem_univ i)
-    rw [ENNReal.coe_nnreal_eq, coe_nnNorm]
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hle_M
   exact (ENNReal.ofReal_le_ofReal_iff hM_nonneg).mp hof
 

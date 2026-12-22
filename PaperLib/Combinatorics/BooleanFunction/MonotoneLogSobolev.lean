@@ -29,6 +29,11 @@ inequality on finite Boolean hypercubes $\mathcal{P}(X)$:
 - `BooleanFunction.neg_mul_log_le_neg_log_mul_pBiasedTotalInf`,
   `BooleanFunction.neg_mul_log_eq_neg_log_mul_pBiasedTotalInf_iff`
 - `BooleanFunction.exists_not_neg_mul_log_le_fin_two`
+
+## References
+
+* Yongjiang Wu, Lihua Feng, *Random partition for Tokushige's $r$-wise intersecting conjecture*,
+  arXiv:2606.31075 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,7 +330,7 @@ private lemma pBiasedCoordInf_self_eq_slice {X : Type*} [Fintype X] [DecidableEq
 private lemma map_subtype_insert {X : Type*} [DecidableEq X] (x₀ : X)
     (y : {x : X // x ≠ x₀}) (B : Finset {x : X // x ≠ x₀}) :
     (insert y B).map (Function.Embedding.subtype _) =
-      insert y.1 (B.map (Function.Embedding.subtype _)) := by
+      insert y.val (B.map (Function.Embedding.subtype _)) := by
   classical
   ext x
   simp only [Finset.mem_map, Finset.mem_insert, Function.Embedding.coe_subtype, Subtype.exists]
@@ -334,13 +339,13 @@ private lemma map_subtype_insert {X : Type*} [DecidableEq X] (x₀ : X)
     · exact Or.inl (congrArg Subtype.val hzx)
     · exact Or.inr ⟨z, hz, hzB, rfl⟩
   · rintro (rfl | ⟨z, hz, hzB, rfl⟩)
-    · exact ⟨y.1, y.2, Or.inl rfl, rfl⟩
+    · exact ⟨y.val, y.property, Or.inl rfl, rfl⟩
     · exact ⟨z, hz, Or.inr hzB, rfl⟩
 
 private lemma map_subtype_erase {X : Type*} [DecidableEq X] (x₀ : X)
     (y : {x : X // x ≠ x₀}) (B : Finset {x : X // x ≠ x₀}) :
     (B.erase y).map (Function.Embedding.subtype _) =
-      (B.map (Function.Embedding.subtype _)).erase y.1 := by
+      (B.map (Function.Embedding.subtype _)).erase y.val := by
   classical
   ext x
   simp only [Finset.mem_map, Finset.mem_erase, Function.Embedding.coe_subtype, Subtype.exists]
@@ -357,7 +362,7 @@ private lemma erase_insert_ne {X : Type*} [DecidableEq X] {x₀ y : X} (hy : y �
 
 private lemma pBiasedCoordInf_ne_eq_slice {X : Type*} [Fintype X] [DecidableEq X] (p : ℝ)
     (x₀ : X) (y : {x : X // x ≠ x₀}) (ℱ : Set (Finset X)) :
-    pBiasedCoordInf p y.1 ℱ =
+    pBiasedCoordInf p y.val ℱ =
       (1 - p) * pBiasedCoordInf p y (slice0 x₀ ℱ) +
         p * pBiasedCoordInf p y (slice1 x₀ ℱ) := by
   classical
@@ -369,7 +374,7 @@ private lemma pBiasedCoordInf_ne_eq_slice {X : Type*} [Fintype X] [DecidableEq X
   · congr 1
     ext B
     simp only [slice1, Set.mem_ofPred_eq, map_subtype_insert, map_subtype_erase,
-      Finset.insert_comm y.1 x₀, erase_insert_ne y.2]
+      Finset.insert_comm y.val x₀, erase_insert_ne y.property]
 
 private lemma pBiasedTotalInf_eq_slice {X : Type*} [Fintype X] [DecidableEq X] (p : ℝ) (x₀ : X)
     {ℱ : Set (Finset X)} (hℱ : IsUpperSet ℱ) :
@@ -380,7 +385,7 @@ private lemma pBiasedTotalInf_eq_slice {X : Type*} [Fintype X] [DecidableEq X] (
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x₀),
     pBiasedCoordInf_self_eq_slice p x₀ hℱ]
   have hRest : ∑ x ∈ Finset.univ.erase x₀, pBiasedCoordInf p x ℱ =
-      ∑ y : {x : X // x ≠ x₀}, pBiasedCoordInf p y.1 ℱ :=
+      ∑ y : {x : X // x ≠ x₀}, pBiasedCoordInf p y.val ℱ :=
     Finset.sum_subtype (Finset.univ.erase x₀) (p := (· ≠ x₀))
       (fun x ↦ by simp) (fun x ↦ pBiasedCoordInf p x ℱ)
   rw [hRest, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -601,7 +606,7 @@ theorem exists_not_neg_mul_log_le_fin_two :
     norm_num
   have hCompl : ({∅} : Set (Finset (Fin 2)))ᶜ = hittingFamily (Finset.univ : Finset (Fin 2)) := by
     ext A
-    simp [Finset.nonempty_iff_ne_empty.symm, Finset.Nonempty]
+    simp [Finset.ne_empty_iff_nonempty, Finset.Nonempty]
   have hInf : pBiasedTotalInf (3 / 4) ({∅} : Set (Finset (Fin 2))) = 1 / 2 := by
     rw [← pBiasedTotalInf_compl, hCompl, pBiasedTotalInf_hittingFamily, Finset.card_univ,
       Fintype.card_fin]

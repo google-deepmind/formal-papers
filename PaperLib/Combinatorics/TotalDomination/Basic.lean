@@ -174,6 +174,8 @@ carriers.
   2008, DOI: `10.1007/978-1-84628-970-5`.
 - B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics **184**, Springer, 1998,
   DOI: `10.1007/978-1-4612-0619-4`.
+* Maryam Atapour, Nasrin Soltankhah, *On total dominating sets in graphs*, arXiv:0810.4667
+  (2008) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -722,7 +724,7 @@ theorem HasCouponProperty.comp_surjective {G : SimpleGraph V} {c : V → α} {f 
 theorem HasCouponProperty.card_le_degree {G : SimpleGraph V} [Fintype α] {c : V → α} {v : V}
     [Fintype (G.neighborSet v)] (h : HasCouponProperty G c v) : Fintype.card α ≤ G.degree v := by
   rw [← G.card_neighborSet_eq_degree v]
-  refine Fintype.card_le_of_surjective (fun w : G.neighborSet v ↦ c w.1) fun a ↦ ?_
+  refine Fintype.card_le_of_surjective (fun w : G.neighborSet v ↦ c w.val) fun a ↦ ?_
   obtain ⟨w, hadj, hcw⟩ := h a
   exact ⟨⟨w, hadj⟩, hcw⟩
 
@@ -936,7 +938,7 @@ theorem couponColoringNumber_eq_zero_of_isEmpty [IsEmpty V] (G : SimpleGraph V) 
     couponColoringNumber G = 0 := by
   have hset : {k : ℕ | 0 < k ∧ HasCouponColoring G k} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun k hk ↦ not_hasCouponColoring_of_isEmpty G k hk.2
-  rw [couponColoringNumber_def, hset, csSup_empty]; rfl
+  rw [couponColoringNumber_def, hset, sSup_empty]; rfl
 
 /-- For a locally finite graph `G`, `1 ≤ couponColoringNumber G` iff `V` is nonempty and `G` has
 no isolated vertices. -/
@@ -948,7 +950,7 @@ theorem one_le_couponColoringNumber_iff (G : SimpleGraph V) [G.LocallyFinite] :
     by_contra hempty
     rw [Set.not_nonempty_iff_eq_empty] at hempty
     have h0 : couponColoringNumber G = 0 := by
-      rw [couponColoringNumber_def, hempty, csSup_empty]; rfl
+      rw [couponColoringNumber_def, hempty, sSup_empty]; rfl
     omega
   obtain ⟨hk, hcol⟩ := Nat.sSup_mem hne (bddAbove_hasCouponColoring_set G)
   exact ⟨hcol.nonempty, hcol.hasNoIsolatedVertices hk⟩
@@ -970,7 +972,7 @@ theorem hasCouponColoring_of_le_couponColoringNumber {G : SimpleGraph V} [G.Loca
     by_contra hempty
     rw [Set.not_nonempty_iff_eq_empty] at hempty
     have h0 : couponColoringNumber G = 0 := by
-      rw [couponColoringNumber_def, hempty, csSup_empty]; rfl
+      rw [couponColoringNumber_def, hempty, sSup_empty]; rfl
     omega
   have hmem := Nat.sSup_mem hne (bddAbove_hasCouponColoring_set G)
   exact hmem.2.anti_colors hk hle

@@ -286,7 +286,7 @@ theorem evalPlot_const_of_pos (α : DifferentialForm k X V) (hk : 0 < k) {n : �
   ext v
   rw [hrep, ContinuousAlternatingMap.compContinuousLinearMap_apply, fderiv_const_apply (0 : 𝔼ⁿ)]
   have hzero : ((0 : 𝔼ⁿ →L[ℝ] 𝔼ⁿ) ∘ v) = 0 := rfl
-  rw [hzero, ContinuousAlternatingMap.map_zero, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  rw [hzero, ContinuousAlternatingMap.map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- Every differential `(k + 1)`-form vanishes on constant plots. -/
 @[simp]
@@ -828,7 +828,7 @@ private lemma isSubduction_fst {X Y : Type*} [DiffeologicalSpace X] [Diffeologic
   locallyLifts {_ p} hp := TauCeti.Diffeology.locallyLifts_iff.mpr fun z _ ↦ by
     obtain ⟨y₀⟩ := ‹Nonempty Y›
     exact ⟨univ, isOpen_univ, mem_univ z, Subset.rfl, fun w ↦ (p w, y₀),
-      TauCeti.Diffeology.isPlotOn_of_isPlot (hp.dSmooth.prodMk dSmooth_const).isPlot univ,
+      (hp.dSmooth.prodMk dSmooth_const).isPlot.isPlotOn univ,
       eqOn_refl _ _⟩
 
 /-- Positive subduction descent witness: `pullback dSmooth_fst dx` on `ℝ × ℝ` descends along the

@@ -1,12 +1,10 @@
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.BilinForm
-public import TauCeti.LinearAlgebra.ExteriorPower.Projection
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.KoszulComplex.Basic
 
 import TauCeti.Order.Hom.PowersetCard
-
-import all Mathlib.LinearAlgebra.ExteriorPower.BilinForm
 
 /-!
 # Induced Bilinear Forms, Creation–Contraction Adjointness, and Lagrange–Pythagoras Identities
@@ -54,18 +52,19 @@ theorem ι_mul_contractLeft_add (u : M) (φ : Module.Dual R M) (ω : ExteriorAlg
   rw [CliffordAlgebra.contractLeft_ι_mul, add_sub_cancel]
 
 private theorem proj_coe_eq_zero_of_ne {k l : ℕ} (hkl : k ≠ l) (y : ⋀[R]^l M) :
-    TauCeti.exteriorPower.proj R M k (y : ExteriorAlgebra R M) = 0 :=
-  Subtype.ext <| (TauCeti.exteriorPower.coe_proj_of_mem y.2).trans
-    (ite_eq_right_iff.mpr fun h ↦ (hkl h.symm).elim)
+    TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k (y : ExteriorAlgebra R M) = 0 :=
+  TauCeti.homogeneousProj_apply_of_mem_ne (fun i : ℕ ↦ ⋀[R]^i M) y.property hkl.symm
 
 private theorem sum_coe_proj_finrank [Module.Free R M] [Module.Finite R M]
     (ω : ExteriorAlgebra R M) :
     ∑ k : Fin (Module.finrank R M + 1),
-      (TauCeti.exteriorPower.proj R M k ω : ExteriorAlgebra R M) = ω := by
+      (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k ω : ExteriorAlgebra R M) = ω := by
   let L : ExteriorAlgebra R M →ₗ[R] ExteriorAlgebra R M :=
-    ∑ k : Fin (Module.finrank R M + 1), (⋀[R]^(k : ℕ) M).subtype ∘ₗ TauCeti.exteriorPower.proj R M k
+    ∑ k : Fin (Module.finrank R M + 1),
+      (⋀[R]^(k : ℕ) M).subtype ∘ₗ TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k
   rw [show ∀ z, ∑ k : Fin (Module.finrank R M + 1),
-      (TauCeti.exteriorPower.proj R M k z : ExteriorAlgebra R M) = L z from fun z ↦ by simp [L]]
+      (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k z : ExteriorAlgebra R M) = L z from
+    fun z ↦ by simp [L]]
   induction ω using DirectSum.Decomposition.inductionOn (fun p : ℕ ↦ ⋀[R]^p M) with
   | zero => simp
   | add _ _ iha ihb => rw [map_add, iha, ihb]
@@ -73,8 +72,7 @@ private theorem sum_coe_proj_finrank [Module.Free R M] [Module.Finite R M]
     by_cases hp : p ≤ Module.finrank R M
     · simp only [L, LinearMap.sum_apply, LinearMap.comp_apply, Submodule.coe_subtype]
       rw [Finset.sum_eq_single ⟨p, Nat.lt_succ_of_le hp⟩]
-      · exact (TauCeti.exteriorPower.coe_proj_of_mem x.2).trans
-          (ite_eq_left_iff.mpr fun h ↦ (h rfl).elim)
+      · rw [TauCeti.homogeneousProj_apply_of_mem (fun i : ℕ ↦ ⋀[R]^i M) x.property]
       · exact fun k _ hk ↦ by
           rw [proj_coe_eq_zero_of_ne (fun h ↦ hk (Fin.ext h)) x, ZeroMemClass.coe_zero]
       · exact fun hk₀ ↦ (hk₀ (Finset.mem_univ _)).elim
@@ -94,30 +92,33 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (B : LinearMap
 across `ExteriorAlgebra R M ≃ ⨁ k : ℕ, ⋀[R]^k M` via `B.exteriorPower k` on each degree. -/
 noncomputable def exteriorAlgebra : LinearMap.BilinForm R (_root_.ExteriorAlgebra R M) :=
   DirectSum.toModule R ℕ (Module.Dual R (_root_.ExteriorAlgebra R M))
-    (fun k ↦ (TauCeti.exteriorPower.proj R M k).dualMap ∘ₗ B.exteriorPower k) ∘ₗ
+    (fun k ↦ (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k).dualMap ∘ₗ
+      B.exteriorPower k) ∘ₗ
     (DirectSum.decomposeLinearEquiv (fun k : ℕ ↦ ⋀[R]^k M)).toLinearMap
 
 /-- Definitional unfolding of `LinearMap.BilinForm.exteriorAlgebra`. -/
 theorem exteriorAlgebra_def :
     B.exteriorAlgebra =
       DirectSum.toModule R ℕ (Module.Dual R (_root_.ExteriorAlgebra R M))
-        (fun k ↦ (TauCeti.exteriorPower.proj R M k).dualMap ∘ₗ B.exteriorPower k) ∘ₗ
+        (fun k ↦ (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k).dualMap ∘ₗ
+          B.exteriorPower k) ∘ₗ
         (DirectSum.decomposeLinearEquiv (fun k : ℕ ↦ ⋀[R]^k M)).toLinearMap := rfl
 
 /-- Evaluation of `B.exteriorAlgebra` over the graded `DFinsupp.support` via `proj`. -/
 theorem exteriorAlgebra_apply_proj_support [∀ i (x : ⋀[R]^i M), Decidable (x ≠ 0)]
     (ω η : _root_.ExteriorAlgebra R M) :
     B.exteriorAlgebra ω η = ∑ k ∈ (DirectSum.decompose (fun k : ℕ ↦ ⋀[R]^k M) ω).support,
-      B.exteriorPower k (TauCeti.exteriorPower.proj R M k ω)
-        (TauCeti.exteriorPower.proj R M k η) := by
-  simp only [exteriorAlgebra_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      B.exteriorPower k (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k ω)
+        (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k η) := by
+  simp only [exteriorAlgebra_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply]
-  change (DFinsupp.lsum ℕ (fun k ↦ (TauCeti.exteriorPower.proj R M k).dualMap ∘ₗ B.exteriorPower k)
+  change (DFinsupp.lsum ℕ
+    (fun k ↦ (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k).dualMap ∘ₗ B.exteriorPower k)
     (DirectSum.decompose (fun k : ℕ ↦ ⋀[R]^k M) ω)) η = _
   rw [DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply, DFinsupp.sum, LinearMap.sum_apply]
   exact Finset.sum_congr rfl fun k _ ↦ by
     simp only [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearMap.dualMap_apply,
-      TauCeti.exteriorPower.proj_apply]
+      TauCeti.homogeneousProj_apply]
 
 /-- Evaluation of `B.exteriorAlgebra` directly in terms of `DirectSum.decompose`. -/
 theorem exteriorAlgebra_apply_support [∀ i (x : ⋀[R]^i M), Decidable (x ≠ 0)]
@@ -127,26 +128,28 @@ theorem exteriorAlgebra_apply_support [∀ i (x : ⋀[R]^i M), Decidable (x ≠ 
         (DirectSum.decompose (fun i : ℕ ↦ ⋀[R]^i M) η k) := by
   rw [B.exteriorAlgebra_apply_proj_support]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [TauCeti.exteriorPower.proj_apply, TauCeti.exteriorPower.proj_apply]
+    rw [TauCeti.homogeneousProj_apply, TauCeti.homogeneousProj_apply]
 
-/-- Evaluation of `B.exteriorAlgebra ω η` over any `Finset ℕ` outside which `proj R M k ω = 0`. -/
+/-- Evaluation of `B.exteriorAlgebra ω η` over any `Finset ℕ` outside which `homogeneousProj`
+vanishes. -/
 theorem exteriorAlgebra_eq_sum_of_proj_eq_zero (ω η : _root_.ExteriorAlgebra R M) {S : Finset ℕ}
-    (hS : ∀ k ∉ S, TauCeti.exteriorPower.proj R M k ω = 0) :
+    (hS : ∀ k ∉ S, TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k ω = 0) :
     B.exteriorAlgebra ω η = ∑ k ∈ S,
-      B.exteriorPower k (TauCeti.exteriorPower.proj R M k ω)
-        (TauCeti.exteriorPower.proj R M k η) := by
+      B.exteriorPower k (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k ω)
+        (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k η) := by
   classical
   rw [B.exteriorAlgebra_apply_proj_support]
   refine Finset.sum_subset (fun k hk ↦ by_contra fun hkS ↦ (DFinsupp.mem_support_toFun _ _).mp hk
-    ((TauCeti.exteriorPower.proj_apply k ω).symm.trans (hS k hkS))) fun k _ hk ↦ ?_
-  rw [TauCeti.exteriorPower.proj_apply, DFinsupp.notMem_support_iff.mp hk, map_zero,
+    ((TauCeti.homogeneousProj_apply (fun i : ℕ ↦ ⋀[R]^i M) k ω).symm.trans (hS k hkS)))
+    fun k _ hk ↦ ?_
+  rw [TauCeti.homogeneousProj_apply, DFinsupp.notMem_support_iff.mp hk, map_zero,
     LinearMap.zero_apply]
 
 /-- Pairing `(x : ⋀[R]^k M)` on the left projects the right multivector onto degree `k`. -/
 theorem exteriorAlgebra_coe_left {k : ℕ} (x : ⋀[R]^k M) (η : _root_.ExteriorAlgebra R M) :
     B.exteriorAlgebra (x : _root_.ExteriorAlgebra R M) η =
-      B.exteriorPower k x (TauCeti.exteriorPower.proj R M k η) := by
-  simp only [exteriorAlgebra_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      B.exteriorPower k x (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k η) := by
+  simp only [exteriorAlgebra_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_coe, ← DirectSum.lof_eq_of R,
     DirectSum.toModule_lof, LinearMap.dualMap_apply]
 
@@ -156,7 +159,8 @@ theorem exteriorAlgebra_coe_left {k : ℕ} (x : ⋀[R]^k M) (η : _root_.Exterio
 theorem exteriorAlgebra_coe_same {k : ℕ} (x y : ⋀[R]^k M) :
     B.exteriorAlgebra (x : _root_.ExteriorAlgebra R M) (y : _root_.ExteriorAlgebra R M) =
       B.exteriorPower k x y := by
-  rw [B.exteriorAlgebra_coe_left, TauCeti.exteriorPower.proj_coe]
+  rw [B.exteriorAlgebra_coe_left,
+    TauCeti.homogeneousProj_apply_of_mem (fun i : ℕ ↦ ⋀[R]^i M) y.property]
 
 /-- Membership form of homogeneous block agreement on `⋀[R]^k M`. -/
 theorem exteriorAlgebra_of_mem_same {k : ℕ} {ω η : _root_.ExteriorAlgebra R M}
@@ -177,14 +181,16 @@ theorem exteriorAlgebra_of_mem_ne {k l : ℕ} (hkl : k ≠ l) {ω η : _root_.Ex
 /-- Pairing `(y : ⋀[R]^l M)` on the right projects the left multivector onto degree `l`. -/
 theorem exteriorAlgebra_coe_right {l : ℕ} (ω : _root_.ExteriorAlgebra R M) (y : ⋀[R]^l M) :
     B.exteriorAlgebra ω (y : _root_.ExteriorAlgebra R M) =
-      B.exteriorPower l (TauCeti.exteriorPower.proj R M l ω) y := by
+      B.exteriorPower l (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) l ω) y := by
   induction ω using DirectSum.Decomposition.inductionOn (fun k : ℕ ↦ ⋀[R]^k M) with
   | zero => simp
   | add _ _ iha ihb =>
     rw [map_add, LinearMap.add_apply, iha, ihb, map_add, map_add, LinearMap.add_apply]
   | @homogeneous k x =>
     by_cases hkl : k = l
-    · subst hkl; rw [B.exteriorAlgebra_coe_same, TauCeti.exteriorPower.proj_coe]
+    · subst hkl
+      rw [B.exteriorAlgebra_coe_same,
+        TauCeti.homogeneousProj_apply_of_mem (fun i : ℕ ↦ ⋀[R]^i M) x.property]
     · rw [B.exteriorAlgebra_coe_ne hkl,
         _root_.ExteriorAlgebra.proj_coe_eq_zero_of_ne (Ne.symm hkl), map_zero, LinearMap.zero_apply]
 
@@ -285,7 +291,8 @@ theorem bijective_exteriorAlgebra (hB : Function.Bijective B) :
   · rw [map_sum, LinearMap.sum_apply]
     have hstep' : ∀ k : Fin (Module.finrank R M + 1),
         B.exteriorAlgebra ((e k).symm (Φ ∘ₗ (⋀[R]^(k : ℕ) M).subtype) : _root_.ExteriorAlgebra R M)
-          η = Φ (TauCeti.exteriorPower.proj R M k η : _root_.ExteriorAlgebra R M) := fun k ↦ by
+          η = Φ (TauCeti.homogeneousProj (fun i : ℕ ↦ ⋀[R]^i M) k η :
+            _root_.ExteriorAlgebra R M) := fun k ↦ by
       rw [B.exteriorAlgebra_coe_left]
       exact LinearMap.congr_fun ((e k).apply_symm_apply (Φ ∘ₗ (⋀[R]^(k : ℕ) M).subtype)) _
     simp_rw [hstep', ← map_sum, _root_.ExteriorAlgebra.sum_coe_proj_finrank]

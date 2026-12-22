@@ -438,7 +438,7 @@ theorem mem_unitCubeCouplings_iff {d : ℕ}
     ← ProbabilityMeasure.toMeasure_injective.eq_iff, ProbabilityMeasure.toMeasure_map,
     Measure.coe_toProbabilityMeasure]
   have hm : Measurable (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ)) :=
-    measurable_subtype_coe.comp (measurable_pi_apply i)
+    measurable_subtypeVal.comp (measurable_pi_apply i)
   exact ⟨fun h ↦ ⟨hm.aemeasurable, h⟩, fun h ↦ h.map_eq⟩
 
 /-- Continuous evaluation map sending a probability measure `μ` on `[0, 1]^d` to the `d × d` matrix
@@ -472,9 +472,9 @@ theorem continuous_spearmanEvalMap (d : ℕ) : Continuous (spearmanEvalMap d) :=
   refine continuous_matrix fun i j ↦ ?_
   let f : C(Fin d → Set.Icc (0 : ℝ) 1, ℝ) :=
     ⟨fun x ↦ (x i : ℝ) * (x j : ℝ),
-      (continuous_subtype_val.comp (continuous_apply i)).mul
-        (continuous_subtype_val.comp (continuous_apply j))⟩
-  exact (continuous_const.mul (ProbabilityMeasure.continuous_integral_continuousMap f)).sub
+      (continuous_subtypeVal.comp (continuous_apply i)).mul
+        (continuous_subtypeVal.comp (continuous_apply j))⟩
+  exact (continuous_const.mul (ProbabilityMeasure.continuous_integral_of_compactSpace f)).sub
     continuous_const
 
 /-- The set `ProbabilityTheory.unitCubeCouplings d` is closed in
@@ -488,7 +488,7 @@ theorem isClosed_unitCubeCouplings (d : ℕ) : IsClosed (unitCubeCouplings d) :=
   rw [h_eq]
   exact isClosed_iInter fun i ↦
     isClosed_eq (ProbabilityMeasure.continuous_map
-      (continuous_subtype_val.comp (continuous_apply i))) continuous_const
+      (continuous_subtypeVal.comp (continuous_apply i))) continuous_const
 
 /-- The set `ProbabilityTheory.unitCubeCouplings d` is compact by Prokhorov's theorem. -/
 theorem isCompact_unitCubeCouplings (d : ℕ) : IsCompact (unitCubeCouplings d) :=
@@ -516,7 +516,7 @@ theorem image_spearmanEvalMap_unitCubeCouplings (d : ℕ) :
     let μ : ProbabilityMeasure (Fin d → Set.Icc (0 : ℝ) 1) := ⟨P.map Φ, hP_map⟩
     refine ⟨μ, mem_unitCubeCouplings_iff.mpr fun i ↦ ?_, ?_⟩
     · have hm : Measurable (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ)) :=
-        measurable_subtype_coe.comp (measurable_pi_apply i)
+        measurable_subtypeVal.comp (measurable_pi_apply i)
       refine ⟨hm.aemeasurable, ?_⟩
       have hcomp := AEMeasurable.map_map_of_aemeasurable hm.aemeasurable hΦ_aem
       rw [ProbabilityMeasure.coe_mk, hcomp]
@@ -526,8 +526,8 @@ theorem image_spearmanEvalMap_unitCubeCouplings (d : ℕ) :
       congr 2
       have h_meas : AEStronglyMeasurable
           (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ) * (x j : ℝ)) (P.map Φ) :=
-        ((continuous_subtype_val.comp (continuous_apply i)).mul
-          (continuous_subtype_val.comp (continuous_apply j))).aestronglyMeasurable
+        ((continuous_subtypeVal.comp (continuous_apply i)).mul
+          (continuous_subtypeVal.comp (continuous_apply j))).aestronglyMeasurable
       rw [ProbabilityMeasure.coe_mk, integral_map hΦ_aem h_meas]
       refine integral_congr_ae ?_
       filter_upwards [(hU i).cdf_comp_ae_eq_self_of_Icc_zero_one,
@@ -555,7 +555,7 @@ theorem convex_spearmanMatrices (d : ℕ) : Convex ℝ (spearmanMatrices d) := b
   let νP : ProbabilityMeasure (Fin d → Set.Icc (0 : ℝ) 1) := ⟨ν, hν_prob⟩
   refine ⟨νP, mem_unitCubeCouplings_iff.mpr fun i ↦ ?_, ?_⟩
   · have hm : Measurable (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ)) :=
-      measurable_subtype_coe.comp (measurable_pi_apply i)
+      measurable_subtypeVal.comp (measurable_pi_apply i)
     refine ⟨hm.aemeasurable, ?_⟩
     change ν.map (fun x ↦ (x i : ℝ)) = _
     rw [Measure.map_add _ _ hm, Measure.map_smul _ hm.aemeasurable,
@@ -564,8 +564,8 @@ theorem convex_spearmanMatrices (d : ℕ) : Convex ℝ (spearmanMatrices d) := b
       ENNReal.ofReal_one, one_smul]
   · ext i j
     have hf_cont : Continuous (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ) * (x j : ℝ)) :=
-      (continuous_subtype_val.comp (continuous_apply i)).mul
-        (continuous_subtype_val.comp (continuous_apply j))
+      (continuous_subtypeVal.comp (continuous_apply i)).mul
+        (continuous_subtypeVal.comp (continuous_apply j))
     have hint₁ : Integrable (fun x : Fin d → Set.Icc (0 : ℝ) 1 ↦ (x i : ℝ) * (x j : ℝ))
         (ENNReal.ofReal a • (μ₁ : Measure _)) :=
       (hf_cont.integrable_of_hasCompactSupport (.of_compactSpace _)).smul_measure
@@ -890,8 +890,8 @@ private lemma padCols_succ_hasLatentUniformFactor {d k : ℕ} {A : Matrix (Fin d
         integral_prod_mul (μ := P) (ν := μI) (fun ω ↦ V ω ⟨s, hs⟩) (fun x : ℝ ↦ x),
         hV.2.2.1 ⟨s, hs⟩, zero_mul]
     · simp only [W, hr, hs, ↓reduceDIte]
-      have hrs : r = s := Fin.ext ((Nat.le_antisymm (Nat.le_of_lt_succ r.2) (not_lt.mp hr)).trans
-        (Nat.le_antisymm (Nat.le_of_lt_succ s.2) (not_lt.mp hs)).symm)
+      have hrs : r = s := Fin.ext ((Nat.le_antisymm (Nat.le_of_lt_succ r.isLt) (not_lt.mp hr)).trans
+        (Nat.le_antisymm (Nat.le_of_lt_succ s.isLt) (not_lt.mp hs)).symm)
       have hsnd_int : (∫ p : Ω × ℝ, p.2 * p.2 ∂Q) = ∫ x : ℝ, (id x) ^ 2 ∂μI := by
         have h1 := integral_prod_mul (μ := P) (ν := μI) (fun _ : Ω ↦ (1 : ℝ)) (fun x : ℝ ↦ x ^ 2)
         simpa [sq] using h1
@@ -975,7 +975,7 @@ theorem isLatentUniformFactor_sqrt_three_unitSphere3 {d : ℕ}
     have hcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
         (Real.sqrt 3 • unitSphereCoordVec3 u) s) := by
       simp only [Pi.smul_apply, smul_eq_mul, unitSphereCoordVec3_apply]
-      exact continuous_const.mul ((PiLp.continuous_apply 2 _ s).comp continuous_subtype_val)
+      exact continuous_const.mul ((PiLp.continuous_apply 2 _ s).comp continuous_subtypeVal)
     refine MemLp.of_bound hcont.aestronglyMeasurable (Real.sqrt 3) (.of_forall fun u ↦ ?_)
     have hle : |(u : EuclideanSpace ℝ (Fin 3)) s| ≤ 1 := by
       simpa [norm_eq_of_mem_sphere u] using PiLp.norm_apply_le (u : EuclideanSpace ℝ (Fin 3)) s

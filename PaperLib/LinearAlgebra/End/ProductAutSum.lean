@@ -25,6 +25,11 @@ every endomorphism of `Fin n → G` for `2 ≤ n`) is a sum of three automorphis
   `AddMonoid.End.exists_addAut_add_addAut_add_addAut_pi`: every endomorphism of `G × G` (and
   `Fin n → G` for `2 ≤ n`) is a sum of three additive automorphisms.
 - `AddMonoid.End.fst_eq_addAut_sum_int_prod`: positive witness on `ℤ × ℤ`.
+
+## References
+
+* Andrey R. Chekhlov, Peter V. Danchev, *Solution to the Uniformly Fully Inert Subgroups Problem
+  for Abelian Groups*, arXiv:2307.15932 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

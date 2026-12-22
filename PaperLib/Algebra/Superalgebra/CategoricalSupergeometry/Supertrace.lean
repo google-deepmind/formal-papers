@@ -643,10 +643,12 @@ variable (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ]
     (LinearMap.ext fun ⟨x₀, x₁⟩ ↦ Prod.ext
       (Subtype.ext <| by
         change proj ℳ 0 ((x₀ : M) + (x₁ : M)) = x₀
-        rw [map_add, proj_of_mem_same ℳ x₀.2, proj_of_mem_ne ℳ x₁.2 (by decide), add_zero])
+        rw [map_add, proj_of_mem_same ℳ x₀.property, proj_of_mem_ne ℳ x₁.property
+            (by decide), add_zero])
       (Subtype.ext <| by
         change proj ℳ 1 ((x₀ : M) + (x₁ : M)) = x₁
-        rw [map_add, proj_of_mem_ne ℳ x₀.2 (by decide), proj_of_mem_same ℳ x₁.2, zero_add]))
+        rw [map_add, proj_of_mem_ne ℳ x₀.property
+            (by decide), proj_of_mem_same ℳ x₁.property, zero_add]))
     (LinearMap.ext fun x ↦ proj_zero_add_proj_one ℳ x)
 
 /-- The first coordinate of `toProdLinearEquiv ℳ x` coerces to `proj ℳ 0 x`. -/
@@ -693,7 +695,8 @@ theorem diagEnd_apply (i : ZMod 2) (f : M →ₗ[R] M) (x : ↥(ℳ i)) :
 
 /-- The diagonal restriction of `LinearMap.id` is `LinearMap.id` on `↥(ℳ i)`. -/
 @[simp, grind =] theorem diagEnd_id (i : ZMod 2) :
-    diagEnd ℳ i (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by ext x; exact proj_of_mem_same ℳ x.2
+    diagEnd ℳ i (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
+        ext x; exact proj_of_mem_same ℳ x.property
 
 /-- Additivity of `diagEnd ℳ i`. -/
 @[simp, grind =] theorem diagEnd_add (i : ZMod 2) (f g : M →ₗ[R] M) :
@@ -701,15 +704,15 @@ theorem diagEnd_apply (i : ZMod 2) (f : M →ₗ[R] M) (x : ↥(ℳ i)) :
 
 /-- For an odd homogeneous endomorphism `f` of degree `1`, its even diagonal component vanishes. -/
 theorem diagEnd_zero_eq_zero_of_isHomogeneous_one {f : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) : diagEnd ℳ 0 f = 0 := by
-  ext x; exact proj_of_mem_ne ℳ (by simpa using hf.map_mem x.2) (by decide)
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) : diagEnd ℳ 0 f = 0 := by
+  ext x; exact proj_of_mem_ne ℳ (by simpa using hf.map_mem x.property) (by decide)
 
 /-- For an odd homogeneous endomorphism `f` of degree `1`, its odd diagonal component vanishes. -/
 theorem diagEnd_one_eq_zero_of_isHomogeneous_one {f : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) : diagEnd ℳ 1 f = 0 := by
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) : diagEnd ℳ 1 f = 0 := by
   ext x
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
-  exact proj_of_mem_ne ℳ (by simpa [h11] using hf.map_mem x.2) (by decide)
+  exact proj_of_mem_ne ℳ (by simpa [h11] using hf.map_mem x.property) (by decide)
 
 end DecompositionEquiv
 
@@ -741,7 +744,7 @@ variable (R M₀ M₁ : Type*) [Semiring R] [AddCommMonoid M₀] [Module R M₀]
     ((LinearMap.inl R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 0) fun x ↦ by simp)
     ((LinearMap.fst R M₀ M₁).comp (prodGrading R M₀ M₁ 0).subtype)
     (LinearMap.ext fun y ↦ Subtype.ext <| Prod.ext rfl
-      ((mem_prodGrading_zero_iff R M₀ M₁).mp y.2).symm)
+      ((mem_prodGrading_zero_iff R M₀ M₁).mp y.property).symm)
     (LinearMap.ext fun _ ↦ rfl)
 
 /-- Coercion of `prodGradingZeroEquiv R M₀ M₁ x` to `M₀ × M₁` equals `(x, 0)`. -/
@@ -758,7 +761,7 @@ variable (R M₀ M₁ : Type*) [Semiring R] [AddCommMonoid M₀] [Module R M₀]
     ((LinearMap.inr R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 1) fun x ↦ by simp)
     ((LinearMap.snd R M₀ M₁).comp (prodGrading R M₀ M₁ 1).subtype)
     (LinearMap.ext fun y ↦ Subtype.ext <| Prod.ext
-      ((mem_prodGrading_one_iff R M₀ M₁).mp y.2).symm rfl)
+      ((mem_prodGrading_one_iff R M₀ M₁).mp y.property).symm rfl)
     (LinearMap.ext fun _ ↦ rfl)
 
 /-- Coercion of `prodGradingOneEquiv R M₀ M₁ x` to `M₀ × M₁` equals `(0, x)`. -/
@@ -857,7 +860,7 @@ theorem supertrace_eq_sub_trace_diagEnd [Module.Free R ↥(ℳ 0)] [Module.Finit
       simp [b, g, parityInvolution_apply, proj_proj_self,
         proj_proj_of_ne ℳ (by decide : (1 : ZMod 2) ≠ 0)]
     simp only [LinearMap.toMatrix_apply, b, Module.Basis.prod_repr_inr]
-    rw [hgj, map_neg, Finsupp.coe_neg, Pi.neg_apply]
+    rw [hgj, map_neg, FunLike.coe_neg, Pi.neg_apply]
   rw [h0, h1, sub_eq_add_neg]
 
 /-- When `↥(ℳ 0)` and `↥(ℳ 1)` are finitely generated and free over `R`, the supertrace of the
@@ -921,7 +924,7 @@ variable (ℳ : ZMod 2 → Submodule R M) [DirectSum.Decomposition ℳ]
 free over `R`, every odd homogeneous endomorphism `f` of degree `1` has `supertrace ℳ f = 0`. -/
 theorem supertrace_eq_zero_of_isHomogeneous_one [Module.Free R ↥(ℳ 0)] [Module.Finite R ↥(ℳ 0)]
     [Module.Free R ↥(ℳ 1)] [Module.Finite R ↥(ℳ 1)]
-    {f : M →ₗ[R] M} (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) : supertrace ℳ f = 0 := by
+    {f : M →ₗ[R] M} (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) : supertrace ℳ f = 0 := by
   rw [supertrace_eq_sub_trace_diagEnd, diagEnd_zero_eq_zero_of_isHomogeneous_one ℳ hf,
     diagEnd_one_eq_zero_of_isHomogeneous_one ℳ hf, map_zero, map_zero, sub_self]
 
@@ -929,7 +932,7 @@ theorem supertrace_eq_zero_of_isHomogeneous_one [Module.Free R ↥(ℳ 0)] [Modu
 homogeneous endomorphism `f` of degree `1` satisfies `supertrace ℳ f = 0` without freeness or
 finiteness assumptions. -/
 theorem supertrace_eq_zero_of_isHomogeneous_one_of_invertible_two [Invertible (2 : R)]
-    {f : M →ₗ[R] M} (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) : supertrace ℳ f = 0 := by
+    {f : M →ₗ[R] M} (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) : supertrace ℳ f = 0 := by
   have h1 : supertrace ℳ f = -supertrace ℳ f :=
     calc supertrace ℳ f
         = LinearMap.trace R M ((parityInvolution ℳ).comp f) := rfl
@@ -947,7 +950,7 @@ theorem supertrace_eq_zero_of_isHomogeneous_one_of_invertible_two [Invertible (2
 /-- **Unconditional even supercyclicity**: if `f : M →ₗ[R] M` is homogeneous of degree `0`, then
 `supertrace ℳ (f.comp g) = supertrace ℳ (g.comp f)` for every `g : M →ₗ[R] M`. -/
 theorem supertrace_comp_of_isHomogeneous_zero {f : M →ₗ[R] M} (g : M →ₗ[R] M)
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 0) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 0) :
     supertrace ℳ (f.comp g) = supertrace ℳ (g.comp f) := by
   have hcomm : (parityInvolution ℳ).comp f = f.comp (parityInvolution ℳ) := by
     simpa using parityInvolution_comp_of_isHomogeneous ℳ ℳ hf
@@ -963,7 +966,7 @@ theorem supertrace_comp_of_isHomogeneous_zero {f : M →ₗ[R] M} (g : M →ₗ[
 /-- **Unconditional even-even supercommutator vanishing**: for `f : M →ₗ[R] M` homogeneous of
 degree `0` and any `g : M →ₗ[R] M`, `supertrace ℳ (supercommutator 0 0 f g) = 0`. -/
 theorem supertrace_supercommutator_zero_zero {f : M →ₗ[R] M} (g : M →ₗ[R] M)
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 0) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 0) :
     supertrace ℳ (supercommutator 0 0 f g) = 0 := by
   rw [supercommutator_zero_left, map_sub]
   exact sub_eq_zero.mpr (supertrace_comp_of_isHomogeneous_zero ℳ g hf)
@@ -971,7 +974,7 @@ theorem supertrace_supercommutator_zero_zero {f : M →ₗ[R] M} (g : M →ₗ[R
 /-- **Unconditional odd-odd Koszul supercyclicity**: if `f : M →ₗ[R] M` is homogeneous of degree
 `1`, then `supertrace ℳ (f.comp g) = -supertrace ℳ (g.comp f)` for every `g : M →ₗ[R] M`. -/
 theorem supertrace_comp_of_isHomogeneous_one {f : M →ₗ[R] M} (g : M →ₗ[R] M)
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) :
     supertrace ℳ (f.comp g) = -supertrace ℳ (g.comp f) := by
   have hanti : (parityInvolution ℳ).comp f = -(f.comp (parityInvolution ℳ)) := by
     simpa using parityInvolution_comp_of_isHomogeneous ℳ ℳ hf
@@ -987,7 +990,7 @@ theorem supertrace_comp_of_isHomogeneous_one {f : M →ₗ[R] M} (g : M →ₗ[R
 /-- **Unconditional odd-odd supercommutator vanishing**: for `f : M →ₗ[R] M` homogeneous of
 degree `1` and any `g : M →ₗ[R] M`, `supertrace ℳ (supercommutator 1 1 f g) = 0`. -/
 theorem supertrace_supercommutator_one_one {f : M →ₗ[R] M} (g : M →ₗ[R] M)
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ 1) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ 1) :
     supertrace ℳ (supercommutator 1 1 f g) = 0 := by
   rw [supercommutator_one_one, map_add]
   change supertrace ℳ (f.comp g) + supertrace ℳ (g.comp f) = 0
@@ -997,8 +1000,8 @@ theorem supertrace_supercommutator_one_one {f : M →ₗ[R] M} (g : M →ₗ[R] 
 homogeneous endomorphisms `f` of degree `i` and `g` of degree `j`, `supertrace ℳ (f.comp g) =
 koszulSign i j • supertrace ℳ (g.comp f)`. -/
 theorem supertrace_comp_of_isHomogeneous {i j : ZMod 2} {f g : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ i)
-    (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ j) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ i)
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ j) :
     supertrace ℳ (f.comp g) = koszulSign i j • supertrace ℳ (g.comp f) := by
   rcases eq_zero_or_eq_one i with rfl | rfl <;> rcases eq_zero_or_eq_one j with rfl | rfl
   · rw [koszulSign_zero_left, one_smul]; exact supertrace_comp_of_isHomogeneous_zero ℳ g hf
@@ -1011,8 +1014,8 @@ theorem supertrace_comp_of_isHomogeneous {i j : ZMod 2} {f g : M →ₗ[R] M}
 homogeneous endomorphisms `f` of degree `i` and `g` of degree `j`, `supertrace ℳ (supercommutator
 i j f g) = 0`. -/
 theorem supertrace_supercommutator {i j : ZMod 2} {f g : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ i)
-    (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ j) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ i)
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ j) :
     supertrace ℳ (supercommutator i j f g) = 0 := by
   rw [supercommutator_def, map_sub]
   rcases Int.units_eq_one_or (koszulSign i j) with hsign | hsign
@@ -1035,8 +1038,8 @@ finitely generated and free over `R` and `i ≠ j`, both `f.comp g` and `g.comp 
 supertrace. -/
 theorem supertrace_comp_eq_zero_of_ne [Module.Free R ↥(ℳ 0)] [Module.Finite R ↥(ℳ 0)]
     [Module.Free R ↥(ℳ 1)] [Module.Finite R ↥(ℳ 1)] {i j : ZMod 2} {f g : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ i)
-    (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ j) (hij : i ≠ j) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ i)
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ j) (hij : i ≠ j) :
     supertrace ℳ (f.comp g) = 0 ∧ supertrace ℳ (g.comp f) = 0 := by
   have hji := odd_of_ne_zmod2 hij
   exact ⟨supertrace_eq_zero_of_isHomogeneous_one ℳ (hji ▸ hf.comp hg),
@@ -1046,8 +1049,8 @@ theorem supertrace_comp_eq_zero_of_ne [Module.Free R ↥(ℳ 0)] [Module.Finite 
 invertible in `R` and `i ≠ j`, both `f.comp g` and `g.comp f` have vanishing supertrace. -/
 theorem supertrace_comp_eq_zero_of_ne_of_invertible_two [Invertible (2 : R)]
     {i j : ZMod 2} {f g : M →ₗ[R] M}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ ℳ i)
-    (hg : TauCeti.LinearMap.IsHomogeneous g ℳ ℳ j) (hij : i ≠ j) :
+    (hf : LinearMap.IsHomogeneous f ℳ ℳ i)
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ j) (hij : i ≠ j) :
     supertrace ℳ (f.comp g) = 0 ∧ supertrace ℳ (g.comp f) = 0 := by
   have hji := odd_of_ne_zmod2 hij
   exact ⟨supertrace_eq_zero_of_isHomogeneous_one_of_invertible_two ℳ (hji ▸ hf.comp hg),
@@ -1059,8 +1062,8 @@ theorem supertrace_conj_of_map_mem {N : Type*} [AddCommGroup N] [Module R N]
     {𝒩 : ZMod 2 → Submodule R N} [DirectSum.Decomposition 𝒩]
     (e : M ≃ₗ[R] N) (he : ∀ (i : ZMod 2) {x : M}, x ∈ ℳ i → e x ∈ 𝒩 i) (f : M →ₗ[R] M) :
     supertrace 𝒩 (e.conj f) = supertrace ℳ f := by
-  have he0 : TauCeti.LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0 :=
-    TauCeti.LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by rw [add_zero]; exact he i hx
+  have he0 : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0 :=
+    LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by rw [add_zero]; exact he i hx
   have hpar : (parityInvolution 𝒩).comp e.toLinearMap =
       e.toLinearMap.comp (parityInvolution ℳ) := by
     simpa using parityInvolution_comp_of_isHomogeneous ℳ 𝒩 he0

@@ -33,6 +33,11 @@ inside any model `(V : Type u) [Language.set.Structure V]` of `zfcMinusTheory`:
   `IsExactPicOf`, `IsExactPic`, `isExactPic_isGraphExt`.
 * `FirstOrder.Language.IsGraphExt`, `approxRel`, `isGraphExt_iff_approxExt`, `IsGraphIsoExt`,
   `IsNormalAFA`, `isNormalAFA_iff_canonicalPic_inj`, `isNormalAFASentence`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -81,6 +81,11 @@ finite-dimensional matrix Jacobian specialization (`upgradMatrixAggregator`,
 - `Multiobjective.exists_steepestDescentDir_eq_zero_and_upgradDir_ne_zero`,
   `Multiobjective.upgradDir_conflicting_fin2_witness`,
   `Multiobjective.upgradDir_opposing_eq_zero_fin2`.
+
+## References
+
+* Carmine Delle Femine, *KKT-Informed Neural Network*, arXiv:2409.09087 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

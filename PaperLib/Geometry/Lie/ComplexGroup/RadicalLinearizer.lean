@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.ResiduallyFinite
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Connected.PathConnected
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -27,10 +28,9 @@ dimensional complex analytic Lie groups `[LieGroup 𝓘(ℂ, E) ω G]` under sta
 1. **Complex Integral Subgroups**: `LieGroup.complexIntegralSubgroup`, connectedness via
    one-parameter paths, monotonicity, full-group generation on preconnected groups, and
    pushforward naturality under holomorphic homomorphisms.
-2. **Complex Solvable Radical**: preservation of `LieAlgebra.radical` under Lie algebra
-   equivalences and quotients by solvable Noetherian ideals, `LieGroup.complexSolvableRadical`,
-   its connectedness and normality, and quotient naturality under solvable closed complex Lie
-   subgroups.
+2. **Complex Solvable Radical**: `LieGroup.complexSolvableRadical`, its connectedness and normality,
+   and quotient naturality under solvable closed complex Lie subgroups (via
+   `LieIdeal.radical_map_eq`).
 3. **Abelian Lie Algebras, Subgroup Lifting, and Biholomorphic Inverses**: commutativity implies
    abelian/solvable complex Lie subalgebras and ideals, nested closed complex Lie subgroup lifting
    along inclusions, an inverse-function upgrade
@@ -39,6 +39,11 @@ dimensional complex analytic Lie groups `[LieGroup 𝓘(ℂ, E) ω G]` under sta
 4. **Residually Finite Abelian Groups and Component Quotients**: residual finiteness of finitely
    generated abelian groups, finite generation of discrete compactly generated groups,
    discreteness and closedness of `Λ / Λ₀`, and finite-index quotient bridges.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ theorem connectedSpace_complexIntegralSubgroup
       rw [hfun]
       have hexp := (mdifferentiable_complexLieExp (E := E) (G := G)).continuous
       have harg : Continuous fun t : I ↦ (t : ℂ) • v :=
-        (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const
+        (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const
       exact hexp.comp harg
     exact ⟨{
       toFun := fun t ↦ ⟨complexLieExp ((t : ℂ) • X),
@@ -159,7 +164,7 @@ theorem connectedSpace_complexIntegralSubgroup
     (le_of_eq (complexIntegralSubgroup_def h)).trans
       (Iff.mpr (Subgroup.closure_le (P.map K.subtype)) hsub)
   have hjoined : ∀ k : K, Joined (1 : K) k := fun k ↦ by
-    rcases Subgroup.mem_map.mp (hgen k.2) with ⟨k', hk', hkk'⟩
+    rcases Subgroup.mem_map.mp (hgen k.property) with ⟨k', hk', hkk'⟩
     rwa [← Subtype.ext hkk']
   let _ : PathConnectedSpace K :=
     ⟨⟨1⟩, fun x y ↦ (hjoined x).symm.trans (hjoined y)⟩
@@ -189,128 +194,6 @@ end IntegralSubgroup
 end LieGroup
 
 /-! ### 2. Solvable radical of Lie algebras and complex Lie groups -/
-
-namespace LieAlgebra
-
-section RadicalFunctoriality
-
-variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-  [LieRing L'] [LieAlgebra R L']
-
-private lemma map_lieEquiv_coe_eq (e : L ≃ₗ⁅R⁆ L') (I : LieIdeal R L) :
-    ((I.map (e : L →ₗ⁅R⁆ L') : LieIdeal R L') : Set L') = e '' (I : Set L) := by
-  rw [← LieSubmodule.coe_toSubmodule, LieIdeal.coe_map_of_surjective e.surjective]
-  rfl
-
-private def lieEquivIdealMap (e : L ≃ₗ⁅R⁆ L') (I : LieIdeal R L) :
-    I ≃ₗ⁅R⁆ I.map (e : L →ₗ⁅R⁆ L') where
-  toFun x := ⟨e x.1, LieIdeal.mem_map x.2⟩
-  invFun y := ⟨e.symm y.1, by
-    have hy : y.1 ∈ ((I.map (e : L →ₗ⁅R⁆ L') : LieIdeal R L') : Set L') := y.2
-    rw [map_lieEquiv_coe_eq] at hy
-    rcases hy with ⟨x, hx, hxy⟩
-    simpa [← hxy] using hx⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (e.map_add x.1 y.1)
-  map_smul' r x := Subtype.ext (e.map_smul r x.1)
-  map_lie' {x y} := Subtype.ext (e.map_lie x.1 y.1)
-
-private lemma radical_map_lieEquiv_le (φ : L ≃ₗ⁅R⁆ L') :
-    (radical R L).map (φ : L →ₗ⁅R⁆ L') ≤ radical R L' := by
-  rw [radical, LieIdeal.map_le]
-  intro y hy
-  rcases hy with ⟨x, hx, rfl⟩
-  let S : Set (LieIdeal R L) := {I : LieIdeal R L | IsSolvable I}
-  have hmem : (sSup S).map (φ : L →ₗ⁅R⁆ L') ≤ radical R L' := by
-    have hsup : sSup S ≤ LieIdeal.comap (φ : L →ₗ⁅R⁆ L') (radical R L') := by
-      refine sSup_le fun I hI ↦ ?_
-      have hsol : IsSolvable (I.map (φ : L →ₗ⁅R⁆ L')) :=
-        let _ : IsSolvable I := hI
-        (solvable_iff_equiv_solvable (lieEquivIdealMap φ I)).mp inferInstance
-      exact LieIdeal.map_le_iff_le_comap.mp (le_sSup hsol)
-    exact LieIdeal.map_le_iff_le_comap.mpr hsup
-  exact hmem (LieIdeal.mem_map hx)
-
-variable (R) in
-/-- Lie algebra equivalences map the solvable radical onto the solvable radical. -/
-theorem radical_map_lieEquiv (e : L ≃ₗ⁅R⁆ L') :
-    (radical R L).map (e : L →ₗ⁅R⁆ L') = radical R L' := by
-  refine le_antisymm (radical_map_lieEquiv_le e) ?_
-  have hback := LieIdeal.map_mono (f := (e : L →ₗ⁅R⁆ L')) (radical_map_lieEquiv_le e.symm)
-  refine le_trans ?_ hback
-  intro y hy
-  have hy' : y ∈ ((radical R L').map (e.symm : L' →ₗ⁅R⁆ L)).map (e : L →ₗ⁅R⁆ L') := by
-    rw [← SetLike.mem_coe, map_lieEquiv_coe_eq, map_lieEquiv_coe_eq]
-    exact ⟨e.symm y, ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩
-  exact hy'
-
-/-- For a Noetherian Lie algebra `L` and a solvable ideal `I`, the image of `radical R L` in
-`L ⧸ I` equals `radical R (L ⧸ I)`. -/
-theorem radical_map_mkQ_of_isSolvable [IsNoetherian R L] (I : LieIdeal R L)
-    [LieAlgebra.IsSolvable I] :
-    (radical R L).map I.mkQ = radical R (L ⧸ I) := by
-  have hle : (radical R L).map I.mkQ ≤ radical R (L ⧸ I) := by
-    refine (LieIdeal.solvable_iff_le_radical R (L ⧸ I) _).mp ?_
-    let f : radical R L →ₗ⁅R⁆ (radical R L).map I.mkQ :=
-      { toFun := fun x ↦ ⟨I.mkQ x.1, LieIdeal.mem_map x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add I.mkQ x.1 y.1)
-        map_smul' := fun r x ↦ Subtype.ext (map_smul I.mkQ r x.1)
-        map_lie' := fun {x y} ↦ Subtype.ext (I.mkQ.map_lie x.1 y.1) }
-    have hsurj : Function.Surjective f := fun y ↦ by
-      obtain ⟨x, hx⟩ := LieIdeal.mem_map_of_surjective I.surjective_mkQ y.2
-      exact ⟨x, Subtype.ext hx⟩
-    exact hsurj.lieAlgebra_isSolvable
-  refine le_antisymm hle ?_
-  let J : LieIdeal R L := (radical R (L ⧸ I)).comap I.mkQ
-  have hIJ : I ≤ J := by
-    intro x hx
-    simp only [J, LieIdeal.mem_comap]
-    rw [I.mkQ_eq_zero.mpr hx]
-    exact zero_mem _
-  let I_J : LieIdeal R J := I.comap J.incl
-  have hI_equiv : I ≃ₗ⁅R⁆ I_J :=
-    { toFun := fun x ↦ ⟨⟨x.1, hIJ x.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      map_lie' := fun {_ _} ↦ rfl }
-  have hI_sol : IsSolvable I_J := (solvable_iff_equiv_solvable hI_equiv).mp inferInstance
-  let g : J →ₗ⁅R⁆ radical R (L ⧸ I) :=
-    { toFun := fun x ↦ ⟨I.mkQ x.1, x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add I.mkQ x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul I.mkQ r x.1)
-      map_lie' := fun {x y} ↦ Subtype.ext (I.mkQ.map_lie x.1 y.1) }
-  have hgsurj : Function.Surjective g := fun y ↦ by
-    obtain ⟨x, hx⟩ := I.surjective_mkQ y.1
-    exact ⟨⟨x, by rw [LieIdeal.mem_comap, hx]; exact y.2⟩, Subtype.ext hx⟩
-  have hgker : I_J.toSubmodule = LinearMap.ker g.toLinearMap := by
-    ext x
-    rw [LieSubmodule.mem_toSubmodule, LinearMap.mem_ker, LieHom.coe_toLinearMap,
-      ← ZeroMemClass.coe_eq_zero]
-    exact I.mkQ_eq_zero.symm
-  let eL := (Submodule.quotEquivOfEq _ _ hgker).trans
-    (g.toLinearMap.quotKerEquivOfSurjective hgsurj)
-  let hquot_equiv : (J ⧸ I_J) ≃ₗ⁅R⁆ radical R (L ⧸ I) :=
-    { eL with
-      map_lie' := fun {a b} ↦ by
-        obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-        obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-        exact g.map_lie x y }
-  have hJ_quot_sol : IsSolvable (J ⧸ I_J) :=
-    (solvable_iff_equiv_solvable hquot_equiv).mpr inferInstance
-  have hJ_sol : IsSolvable J :=
-    isSolvable_of_isSolvable_ideal_quotient I_J hI_sol hJ_quot_sol
-  have hJ_le : J ≤ radical R L := (LieIdeal.solvable_iff_le_radical R L J).mp hJ_sol
-  intro y hy
-  obtain ⟨x, rfl⟩ := I.surjective_mkQ y
-  exact LieIdeal.mem_map (hJ_le hy)
-
-end RadicalFunctoriality
-
-end LieAlgebra
 
 namespace LieGroup
 
@@ -350,9 +233,15 @@ theorem normal_complexSolvableRadical : (complexSolvableRadical E G).Normal := b
   change g * complexLieExp X * g⁻¹ ∈ complexSolvableRadical E G
   rw [complexLieExp_conj, ← tangentAd_apply (I := 𝓘(ℂ, E)) g X]
   refine complexLieExp_mem_complexIntegralSubgroup ?_
-  have hrad := LieAlgebra.radical_map_lieEquiv ℂ (tangentAd (I := 𝓘(ℂ, E)) g)
-  change (tangentAd (I := 𝓘(ℂ, E)) g) X ∈
-    LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)
+  let φ : GroupLieAlgebra 𝓘(ℂ, E) G →ₗ⁅ℂ⁆ GroupLieAlgebra 𝓘(ℂ, E) G :=
+    (tangentAd (I := 𝓘(ℂ, E)) g : GroupLieAlgebra 𝓘(ℂ, E) G →ₗ⁅ℂ⁆ GroupLieAlgebra 𝓘(ℂ, E) G)
+  have hker : LieAlgebra.IsSolvable ↥φ.ker := by
+    have hbot : φ.ker = ⊥ :=
+      (LieHom.ker_eq_bot φ).mpr (tangentAd (I := 𝓘(ℂ, E)) g).injective
+    rw [hbot]
+    infer_instance
+  have hrad := LieIdeal.radical_map_eq (f := φ) (tangentAd (I := 𝓘(ℂ, E)) g).surjective hker
+  change φ X ∈ LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)
   rw [← hrad]
   exact LieIdeal.mem_map hX
 
@@ -381,50 +270,33 @@ theorem map_complexSolvableRadical_quotientMk {H : Subgroup G} [H.Normal]
     complexSolvableRadical_def (E := E ⧸ hH.modelSubmodule) (G := G ⧸ H)]
   congr 1
   let dπ := complexLieHomOfHolomorphic (QuotientGroup.mk' H) hH.mdifferentiable_quotientMk
-  have hker : hH.complexLieIdeal.toSubmodule = LinearMap.ker dπ.toLinearMap := by
-    rw [hH.ker_mfderiv_quotientMk_one]
+  have hker_eq : dπ.ker = hH.complexLieIdeal := by
+    rw [← LieSubmodule.toSubmodule_inj, LieHom.ker_toSubmodule, hH.ker_mfderiv_quotientMk_one]
     ext X
-    exact hH.mem_complexLieIdeal_iff
-  have hsurj : Function.Surjective dπ.toLinearMap := fun Z ↦ by
+    exact hH.mem_complexLieIdeal_iff.symm
+  have hsurj : Function.Surjective dπ := fun Z ↦ by
     obtain ⟨X, hX⟩ := hH.surjective_mfderiv_quotientMk_one Z
     refine ⟨X, ?_⟩
-    rw [LieHom.coe_toLinearMap, complexLieHomOfHolomorphic_apply]
+    rw [complexLieHomOfHolomorphic_apply]
     change tangentSpaceCast 𝓘(ℂ, E ⧸ hH.modelSubmodule) 1 1
       (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E ⧸ hH.modelSubmodule) (QuotientGroup.mk' H) 1 X) = Z
     exact hX
-  let eL := (Submodule.quotEquivOfEq _ _ hker).trans
-    (dπ.toLinearMap.quotKerEquivOfSurjective hsurj)
-  let eQuot : (GroupLieAlgebra 𝓘(ℂ, E) G ⧸ hH.complexLieIdeal) ≃ₗ⁅ℂ⁆
-      GroupLieAlgebra 𝓘(ℂ, E ⧸ hH.modelSubmodule) (G ⧸ H) :=
-    { eL with
-      map_lie' := fun {x y} ↦ by
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-        obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-        exact dπ.map_lie a b }
-  have hdπ : ∀ X : GroupLieAlgebra 𝓘(ℂ, E) G, dπ X = eQuot (hH.complexLieIdeal.mkQ X) := by
-    intro X
-    change dπ X = dπ.toLinearMap.quotKerEquivOfSurjective hsurj
-      (Submodule.quotEquivOfEq _ _ hker (Submodule.Quotient.mk X))
-    rw [Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-    rfl
-  let _ : IsNoetherian ℂ (GroupLieAlgebra 𝓘(ℂ, E) G) :=
-    inferInstanceAs (IsNoetherian ℂ E)
+  have hker_sol : LieAlgebra.IsSolvable ↥dπ.ker := by
+    rw [hker_eq]
+    infer_instance
+  have hrad := LieIdeal.radical_map_eq (f := dπ) hsurj hker_sol
   have hmk :
-      ((LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)).toLieSubalgebra.map dπ) =
-        (((LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)).map hH.complexLieIdeal.mkQ).map
-          eQuot.toLieHom).toLieSubalgebra := by
+      (LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)).toLieSubalgebra.map dπ =
+        ((LieAlgebra.radical ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)).map dπ).toLieSubalgebra := by
     ext y
     simp only [LieSubalgebra.mem_map, LieIdeal.mem_toLieSubalgebra]
     constructor
     · rintro ⟨x, hx, rfl⟩
-      rw [hdπ]
-      exact LieIdeal.mem_map (LieIdeal.mem_map hx)
+      exact LieIdeal.mem_map hx
     · intro hy
-      obtain ⟨⟨q, hq⟩, rfl⟩ := LieIdeal.mem_map_of_surjective eQuot.surjective hy
-      obtain ⟨⟨x, hx⟩, hxq⟩ :=
-        LieIdeal.mem_map_of_surjective hH.complexLieIdeal.surjective_mkQ hq
-      exact ⟨x, hx, (hdπ x).trans (congrArg eQuot hxq)⟩
-  rw [hmk, LieAlgebra.radical_map_mkQ_of_isSolvable, LieAlgebra.radical_map_lieEquiv]
+      obtain ⟨⟨x, hx⟩, rfl⟩ := LieIdeal.mem_map_of_surjective hsurj hy
+      exact ⟨x, hx, rfl⟩
+  rw [hmk, hrad]
 
 end SolvableRadical
 
@@ -461,7 +333,17 @@ theorem mfderiv_complexLieExp_smul_zero (X : GroupLieAlgebra 𝓘(ℂ, E) G) :
     rw [hf_eq]
     exact (mdifferentiable_complexLieExp ((0 : ℂ) • v)).comp (0 : ℂ)
       (((ContinuousLinearMap.id ℂ ℂ).differentiable.smul_const v (0 : ℂ)).mdifferentiableAt)
-  have hres := DFunLike.congr_fun (hfC.mfderiv_restrictScalars ℝ) (1 : ℂ)
+  let v₁R : RestrictScalars ℝ ℂ (TangentSpace 𝓘(ℂ, ℂ) (0 : ℂ)) :=
+    (RestrictScalars.addEquiv ℝ ℂ _).symm v₁
+  have hres : tangentSpaceCastModel 𝓘(ℂ, E) (f (0 : ℂ))
+        (mfderiv 𝓘(ℂ, ℂ) 𝓘(ℂ, E) f (0 : ℂ) v₁) =
+      tangentSpaceCastModel 𝓘(ℝ, E) (f (0 : ℂ))
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) f (0 : ℂ)
+          ((tangentSpaceCastModel 𝓘(ℝ, ℂ) (0 : ℂ)).symm (1 : ℂ))) := by
+    have hself := congrArg (tangentSpaceCastModel 𝓘(ℝ, E) (f (0 : ℂ)))
+      (hfC.mfderiv_restrictScalarsSelf_apply ℝ v₁R)
+    simpa [TauCeti.tangentSpaceRestrictScalarsSelfLinearEquiv_apply, v₁R, v₁,
+      NormedSpace.fromTangentSpace] using hself
   let L : ℂ →L[ℝ] E := ((ContinuousLinearMap.id ℂ ℂ).smulRight v).restrictScalars ℝ
   have hf_eqR : f = (fun w : E ↦ complexLieExp (E := E) (G := G)
       ((tangentSpaceCastModel 𝓘(ℂ, E) (1 : G)).symm w)) ∘ L := by
@@ -496,7 +378,7 @@ theorem mfderiv_complexLieExp_smul_zero (X : GroupLieAlgebra 𝓘(ℂ, E) G) :
             ((tangentSpaceCastModel 𝓘(ℝ, ℂ) (0 : ℂ)).symm (1 : ℂ))) := by
       rw [h1]
       rfl
-    exact h2.trans hres
+    exact h2.trans hres.symm
   let h1 := ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, E)) (n := ∞) (by simp) (1 : G)
   let X' : GroupLieAlgebra 𝓘(ℝ, E) G :=
     leftInvariantDerivationLieEquivGroupLieAlgebra (I := 𝓘(ℝ, E)) (G := G) h1
@@ -552,7 +434,7 @@ theorem isLieAbelian_complexLieSubalgebra_of_isMulCommutative
     rw [← map_smul, ← complexLieExp_def]
     simpa [Complex.real_smul] using mem_complexLieSubalgebra_iff.mp hZ t
   have hzero := TauCeti.Lie.lie_eq_zero_of_mem_lieSubalgebraOfSubgroup
-    (hmem X.1 X.2) (hmem Y.1 Y.2)
+    (hmem X.val X.property) (hmem Y.val Y.property)
   rw [← realificationDerivationEquiv_lie] at hzero
   exact (realificationDerivationEquiv (E := E) (G := G)).injective
     (hzero.trans (map_zero _).symm)
@@ -570,8 +452,8 @@ theorem isSolvable_complexLieIdeal_of_isMulCommutative
     LieAlgebra.IsSolvable hH.complexLieIdeal := by
   let _ := isSolvable_complexLieSubalgebra_of_isMulCommutative hH
   let e : hH.complexLieIdeal ≃ₗ⁅ℂ⁆ complexLieSubalgebra E H hH :=
-    { toFun := fun x ↦ ⟨x.1, (hH.mem_complexLieIdeal_iff).mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, (hH.mem_complexLieIdeal_iff).mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, (hH.mem_complexLieIdeal_iff).mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, (hH.mem_complexLieIdeal_iff).mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -662,11 +544,11 @@ def complexLieEquivSubgroupMapSubtype {H : Subgroup G} (hH : IsComplexLieSubgrou
   let _ := hK'.chartedSpace
   let _ := hK.chartedSpace
   have hKle : K.map H.subtype ≤ H := Subgroup.map_subtype_le K
-  { toFun := fun x ↦ ⟨⟨x.1, hKle x.2⟩, by
-      rcases Subgroup.mem_map.mp x.2 with ⟨k, hk, hkx⟩
-      have hk_eq : k = ⟨x.1, hKle x.2⟩ := Subtype.ext hkx
+  { toFun := fun x ↦ ⟨⟨x.val, hKle x.property⟩, by
+      rcases Subgroup.mem_map.mp x.property with ⟨k, hk, hkx⟩
+      have hk_eq : k = ⟨x.val, hKle x.property⟩ := Subtype.ext hkx
       exact hk_eq ▸ hk⟩
-    invFun := fun k ↦ ⟨k.1.1, Subgroup.mem_map_of_mem H.subtype k.2⟩
+    invFun := fun k ↦ ⟨k.val.val, Subgroup.mem_map_of_mem H.subtype k.property⟩
     left_inv := fun _ ↦ Subtype.ext rfl
     right_inv := fun _ ↦ Subtype.ext rfl
     map_mul' := fun _ _ ↦ Subtype.ext (Subtype.ext rfl)
@@ -684,7 +566,7 @@ theorem complexLieEquivSubgroupMapSubtype_apply {H : Subgroup G} (hH : IsComplex
       let _ := hH.lieGroup
       IsComplexLieSubgroup hH.modelSubmodule K)
     (x : K.map H.subtype) :
-    ((complexLieEquivSubgroupMapSubtype hH hK x : H) : G) = x.1 := by
+    ((complexLieEquivSubgroupMapSubtype hH hK x : H) : G) = x.val := by
   rfl
 
 /-- A bijective holomorphic group homomorphism whose complex differential at `1` is bijective is a
@@ -767,10 +649,10 @@ def complexLieEquivQuotientMapOfIsComplexLieSubgroup
   let _ := hIm.chartedSpace
   let _ := hIm.lieGroup
   let f₀ : H →* H.map (QuotientGroup.mk' (K.map H.subtype)) :=
-    { toFun := fun x ↦ ⟨QuotientGroup.mk' (K.map H.subtype) x.1,
-        Subgroup.mem_map_of_mem _ x.2⟩
+    { toFun := fun x ↦ ⟨QuotientGroup.mk' (K.map H.subtype) x.val,
+        Subgroup.mem_map_of_mem _ x.property⟩
       map_one' := Subtype.ext (map_one _)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.val y.val) }
   have hf₀_ker : K ≤ f₀.ker := fun k hk ↦ by
     rw [MonoidHom.mem_ker, Subtype.ext_iff]
     exact (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_map_of_mem _ hk)
@@ -785,7 +667,7 @@ def complexLieEquivQuotientMapOfIsComplexLieSubgroup
       rcases Subgroup.mem_map.mp hx with ⟨k, hk, hkx⟩
       rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
       exact Subtype.ext hkx ▸ hk
-    · rcases Subgroup.mem_map.mp y.2 with ⟨g, hgH, hgy⟩
+    · rcases Subgroup.mem_map.mp y.property with ⟨g, hgH, hgy⟩
       exact ⟨QuotientGroup.mk' K ⟨g, hgH⟩, Subtype.ext (by simpa [f, f₀] using hgy)⟩
   have hf_diff : MDifferentiable 𝓘(ℂ, hH.modelSubmodule ⧸ hK.modelSubmodule)
       𝓘(ℂ, hIm.modelSubmodule) f := by
@@ -928,35 +810,35 @@ def complexLieEquivQuotientMapOfIsComplexLieSubgroup
           hUo.preimage (hIm.mdifferentiable_subtypeVal.continuous.comp hγ_diff.continuous)⟩
       have h0V : (0 : ℂ) ∈ V := by simpa [V, hγ0] using h1U
       have hKle : K.map H.subtype ≤ H := Subgroup.map_subtype_le K
-      have hs₁_in_H : ∀ z : V, s₁ (γ z.1 : G ⧸ K.map H.subtype) ∈ H := fun z ↦ by
-        have hmk : QuotientGroup.mk' (K.map H.subtype) (s₁ (γ z.1 : G ⧸ K.map H.subtype)) ∈
+      have hs₁_in_H : ∀ z : V, s₁ (γ z.val : G ⧸ K.map H.subtype) ∈ H := fun z ↦ by
+        have hmk : QuotientGroup.mk' (K.map H.subtype) (s₁ (γ z.val : G ⧸ K.map H.subtype)) ∈
             H.map (QuotientGroup.mk' (K.map H.subtype)) := by
-          rw [hsec_s₁ _ z.2]
-          exact (γ z.1).2
+          rw [hsec_s₁ _ z.property]
+          exact (γ z.val).property
         rcases Subgroup.mem_map.mp hmk with ⟨h, hhH, hh_eq⟩
-        have hrel : h⁻¹ * s₁ (γ z.1 : G ⧸ K.map H.subtype) ∈ K.map H.subtype := by
+        have hrel : h⁻¹ * s₁ (γ z.val : G ⧸ K.map H.subtype) ∈ K.map H.subtype := by
           rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, map_mul, map_inv, hh_eq,
             inv_mul_cancel]
         simpa using H.mul_mem hhH (hKle hrel)
-      let η : V → H := fun z ↦ ⟨s₁ (γ z.1 : G ⧸ K.map H.subtype), hs₁_in_H z⟩
+      let η : V → H := fun z ↦ ⟨s₁ (γ z.val : G ⧸ K.map H.subtype), hs₁_in_H z⟩
       have hη0 : η ⟨0, h0V⟩ = 1 := Subtype.ext (by simp [η, hγ0, hs₁1])
       have hη_diff : MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, hH.modelSubmodule) η := by
         refine hH.mdifferentiable_into_iff.mpr ?_
         have hcomp_val : (Subtype.val : H → G) ∘ η =
-            s₁ ∘ (fun z : V ↦ (γ z.1 : G ⧸ K.map H.subtype)) := rfl
+            s₁ ∘ (fun z : V ↦ (γ z.val : G ⧸ K.map H.subtype)) := rfl
         rw [hcomp_val]
         intro z
         have hval_diff : MDifferentiableAt 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ) (Subtype.val : V → ℂ) z :=
-          (contMDiff_subtype_val (n := ω)).mdifferentiableAt (by simp)
-        exact ((hs₁_on _ z.2).mdifferentiableAt (hUo.mem_nhds z.2)).comp z
-          ((hIm.mdifferentiable_subtypeVal (γ z.1)).comp z ((hγ_diff z.1).comp z hval_diff))
+          (contMDiff_subtypeVal (n := ω)).mdifferentiableAt (by simp)
+        exact ((hs₁_on _ z.property).mdifferentiableAt (hUo.mem_nhds z.property)).comp z
+          ((hIm.mdifferentiable_subtypeVal (γ z.val)).comp z ((hγ_diff z.val).comp z hval_diff))
       let u : V → H ⧸ K := QuotientGroup.mk' K ∘ η
       have hu_diff : MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, hH.modelSubmodule ⧸ hK.modelSubmodule) u :=
         hK.mdifferentiable_quotientMk.comp hη_diff
       have hu0 : u ⟨0, h0V⟩ = 1 := by simp [u, hη0]
       have hfu_eq : f ∘ u = γ ∘ (Subtype.val : V → ℂ) := by
         ext z
-        exact hsec_s₁ _ z.2
+        exact hsec_s₁ _ z.property
       have hcomp_lhs := mfderiv_comp (⟨0, h0V⟩ : V) (by simpa [hu0] using hf_diff 1)
         (hu_diff ⟨0, h0V⟩)
       let vV : TangentSpace 𝓘(ℂ, ℂ) (⟨0, h0V⟩ : V) :=
@@ -1129,7 +1011,7 @@ theorem discreteTopology_map_quotientMk_of_isOpen {G : Type*} [TopologicalSpace 
         rw [← hU_pre] at h1N
         exact h1N
       exact ⟨1, h1U, by simp [hq1]⟩
-  have h1open : IsOpen ({(1 : D)} : Set D) := hpre ▸ hW_open.preimage continuous_subtype_val
+  have h1open : IsOpen ({(1 : D)} : Set D) := hpre ▸ hW_open.preimage continuous_subtypeVal
   exact discreteTopology_iff_isOpen_singleton_one.mpr h1open
 
 /-- For any closed complex Lie subgroup `Λ ≤ G` with normal identity component `Λ₀`, the quotient
@@ -1183,7 +1065,7 @@ theorem isComplexLieSubgroup_of_subgroup_discrete {E G : Type*}
     simp only [Set.mem_preimage, Set.mem_singleton_iff, ι, Subtype.ext_iff, OneMemClass.coe_one]
     exact Iff.rfl
   have h1open : IsOpen ({(1 : Λ₁)} : Set Λ₁) :=
-    hpre ▸ (isOpen_discrete _).preimage (continuous_subtype_val.subtype_mk _)
+    hpre ▸ (isOpen_discrete _).preimage (continuous_subtypeVal.subtype_mk _)
   let _ : DiscreteTopology Λ₁ := discreteTopology_iff_isOpen_singleton_one.mpr h1open
   have himg : (Λ₁ : Set G) = (Subtype.val : D → G) '' (Λ₁.subgroupOf D : Set D) := by
     ext g
@@ -1242,9 +1124,9 @@ theorem finite_quotient_of_finiteIndex_map {H' : Type*} [Group H']
     rw [heq]
     infer_instance
   let φ : D →* D.map (QuotientGroup.mk' Λ') :=
-    { toFun := fun d ↦ ⟨QuotientGroup.mk' Λ' d.1, Subgroup.mem_map_of_mem _ d.2⟩
+    { toFun := fun d ↦ ⟨QuotientGroup.mk' Λ' d.val, Subgroup.mem_map_of_mem _ d.property⟩
       map_one' := Subtype.ext (map_one _)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x.val y.val) }
   have hker : φ.ker = Λ₁ := by
     ext d
     simp only [φ, MonoidHom.mem_ker, MonoidHom.coe_mk, OneHom.coe_mk, Subtype.ext_iff,
@@ -1256,7 +1138,7 @@ theorem finite_quotient_of_finiteIndex_map {H' : Type*} [Group H']
     · intro hd
       exact ⟨d, hd, rfl⟩
   have hsurj : Function.Surjective φ := fun q ↦ by
-    rcases Subgroup.mem_map.mp q.2 with ⟨x, hxD, hxq⟩
+    rcases Subgroup.mem_map.mp q.property with ⟨x, hxD, hxq⟩
     exact ⟨⟨x, hxD⟩, Subtype.ext hxq⟩
   let e : (D ⧸ Λ₁) ≃* D.map (QuotientGroup.mk' Λ') :=
     (QuotientGroup.quotientMulEquivOfEq hker.symm).trans

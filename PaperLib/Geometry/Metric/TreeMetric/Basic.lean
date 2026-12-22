@@ -40,6 +40,12 @@ median helpers, and concrete positive and negative weighted-tree witnesses.
   `SimpleGraph.not_isTree_cycleGraph_four`,
   `SimpleGraph.not_isGromovHyperbolicWith_zero_weightedMetric_cycleGraph_four`: positive and
   negative witnesses.
+
+## References
+
+* Francisco Arrepol, Mauricio Soto-Gomez, Christopher Thraves Caro, *Robinson spaces and their
+  representation in low-dimensional metric spaces*, arXiv:2602.21023 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

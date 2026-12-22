@@ -62,6 +62,8 @@ $n$-manifolds under standard Lean axioms:
   261, Ch. 5, ISBN 3-540-12546-9.
 * [J. W. S. Cassels, *Local Fields*][cassels1986local] (1986), London Mathematical Society Student
   Texts, Ch. 2–3, doi:10.1017/cbo9781139171885.
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +137,7 @@ private theorem measurableSet_image_chart {n : ℕ} {X : Type v}
     subst h
     exact ⟨hw, hmem⟩
   rw [← heq]
-  exact (MeasurableEmbedding.subtype_coe e.open_target.measurableSet).measurableSet_image.mpr hpre
+  exact (MeasurableEmbedding.subtypeVal e.open_target.measurableSet).measurableSet_image.mpr hpre
 
 private theorem measurableSet_image_chart_symm {n : ℕ} {X : Type v}
     [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -164,7 +166,7 @@ private theorem measurableSet_image_chart_symm {n : ℕ} {X : Type v}
     subst h
     exact ⟨hw, hmem⟩
   rw [← heq]
-  exact (MeasurableEmbedding.subtype_coe e.open_source.measurableSet).measurableSet_image.mpr hpre
+  exact (MeasurableEmbedding.subtypeVal e.open_source.measurableSet).measurableSet_image.mpr hpre
 
 private theorem measurable_chart_extend {n : ℕ} {X : Type v}
     [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -183,7 +185,7 @@ private theorem measurable_chart_extend {n : ℕ} {X : Type v}
       subst h
       exact ⟨hw, hmem⟩
     rw [← heq]
-    exact (MeasurableEmbedding.subtype_coe e.open_source.measurableSet).measurableSet_image.mpr
+    exact (MeasurableEmbedding.subtypeVal e.open_source.measurableSet).measurableSet_image.mpr
       (hcont.measurable hs)
   by_cases h0 : (0 : Fin n → K) ∈ s
   · have hpre : (fun x : X ↦ if x ∈ e.source then e x else 0) ⁻¹' s =
@@ -589,58 +591,59 @@ noncomputable def AnalyticVolumeMeasure.pullback {n : ℕ} {X : Type v} {Y : Typ
     · have hgood : ∀ z : e₁.target,
           ∃ (e₂ : OpenPartialHomeomorph Y (Fin n → K)) (m : ℤ),
           e₂ ∈ atlas (Fin n → K) Y ∧
-          coordBall K n z.1 m ⊆ e₁.target ∩ e₁.symm ⁻¹' (f.toEquiv ⁻¹' e₂.source) ∧
-          InjOn (e₂ ∘ f.toEquiv ∘ e₁.symm) (coordBall K n z.1 m) ∧
-          (∀ a ∈ coordBall K n z.1 m, ∀ m' ≥ m,
+          coordBall K n z.val m ⊆ e₁.target ∩ e₁.symm ⁻¹' (f.toEquiv ⁻¹' e₂.source) ∧
+          InjOn (e₂ ∘ f.toEquiv ∘ e₁.symm) (coordBall K n z.val m) ∧
+          (∀ a ∈ coordBall K n z.val m, ∀ m' ≥ m,
             (let _ : NontriviallyNormedField K := TauCeti.normalizedNontriviallyNormedField K
              haarProd K n ((e₂ ∘ f.toEquiv ∘ e₁.symm) '' coordBall K n a m') =
                ENNReal.ofReal (TauCeti.normalizedAbsoluteValue K
                  (fderiv K (e₂ ∘ f.toEquiv ∘ e₁.symm) a).toMatrix'.det) *
                haarProd K n (coordBall K n a m'))) ∧
-          (∀ w ∈ coordBall K n z.1 m,
+          (∀ w ∈ coordBall K n z.val m,
             TauCeti.normalizedAbsoluteValue K (ωY.coeff e₂ ((e₂ ∘ f.toEquiv ∘ e₁.symm) w)) =
               TauCeti.normalizedAbsoluteValue K
-                (ωY.coeff e₂ ((e₂ ∘ f.toEquiv ∘ e₁.symm) z.1))) ∧
-          (∀ w ∈ coordBall K n z.1 m,
+                (ωY.coeff e₂ ((e₂ ∘ f.toEquiv ∘ e₁.symm) z.val))) ∧
+          (∀ w ∈ coordBall K n z.val m,
             let _ : NontriviallyNormedField K := TauCeti.normalizedNontriviallyNormedField K
             TauCeti.normalizedAbsoluteValue K
                 (fderiv K (e₂ ∘ f.toEquiv ∘ e₁.symm) w).toMatrix'.det =
               TauCeti.normalizedAbsoluteValue K
-                (fderiv K (e₂ ∘ f.toEquiv ∘ e₁.symm) z.1).toMatrix'.det) :=
-        fun z ↦ pullback_good_ball_of_mem K f ωY he₁ z.2
+                (fderiv K (e₂ ∘ f.toEquiv ∘ e₁.symm) z.val).toMatrix'.det) :=
+        fun z ↦ pullback_good_ball_of_mem K f ωY he₁ z.property
       choose e₂ m he₂ hdom _ hscale hω_const hdet_const using hgood
-      have hcover : (⋃ z : e₁.target, coordBall K n z.1 (m z)) = e₁.target := by
+      have hcover : (⋃ z : e₁.target, coordBall K n z.val (m z)) = e₁.target := by
         refine le_antisymm (iUnion_subset fun z ↦ (hdom z).trans inter_subset_left)
           fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, (mem_coordBall_iff K).mpr fun _ ↦ by simp⟩
       obtain ⟨T, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
-        (fun z : e₁.target ↦ coordBall K n z.1 (m z))
-        (fun z ↦ (isClopen_coordBall K n z.1 (m z)).isOpen)
+        (fun z : e₁.target ↦ coordBall K n z.val (m z))
+        (fun z ↦ (isClopen_coordBall K n z.val (m z)).isOpen)
       rw [hcover] at hTU
       have hTne : T.Nonempty := by
         obtain ⟨z, hz⟩ := hne
-        have hmem : z ∈ ⋃ t ∈ T, coordBall K n t.1 (m t) := hTU.symm ▸ hz
+        have hmem : z ∈ ⋃ t ∈ T, coordBall K n t.val (m t) := hTU.symm ▸ hz
         obtain ⟨t, ht, _⟩ := mem_iUnion₂.mp hmem
         exact ⟨t, ht⟩
       have _ : Countable T := hTc.to_subtype
       have _ : Nonempty T := hTne.to_subtype
       obtain ⟨u, hu⟩ := exists_surjective_nat T
-      let Wseq : ℕ → Set (Fin n → K) := fun k ↦ coordBall K n (u k).1.1 (m (u k).1)
+      let Wseq : ℕ → Set (Fin n → K) := fun k ↦ coordBall K n (u k).val.val (m (u k).val)
       have hW_union : (⋃ k : ℕ, Wseq k) = e₁.target := by
         rw [← hTU]
         refine le_antisymm (iUnion_subset fun k ↦
-          subset_biUnion_of_mem (u := fun t : e₁.target ↦ coordBall K n t.1 (m t)) (u k).2) ?_
+          subset_biUnion_of_mem (u :=
+              fun t : e₁.target ↦ coordBall K n t.val (m t)) (u k).property) ?_
         refine iUnion₂_subset fun t ht ↦ ?_
         obtain ⟨k, hk⟩ := hu ⟨t, ht⟩
         exact subset_iUnion_of_subset k (by simp [Wseq, hk])
       let D : ℕ → Set (Fin n → K) := disjointed Wseq
       have hD_disj : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed Wseq
       have hD_meas : ∀ k, MeasurableSet (D k) := MeasurableSet.disjointed fun k ↦
-        (isClopen_coordBall K n (u k).1.1 (m (u k).1)).isOpen.measurableSet
+        (isClopen_coordBall K n (u k).val.val (m (u k).val)).isOpen.measurableSet
       have hD_union : (⋃ k : ℕ, D k) = e₁.target := by
         rw [iUnion_disjointed, hW_union]
       let Ak : ℕ → Set X := fun k ↦ A ∩ (e₁.symm '' D k)
       have hD_sub : ∀ k, D k ⊆ e₁.target := fun k ↦
-        (disjointed_subset Wseq k).trans ((hdom (u k).1).trans inter_subset_left)
+        (disjointed_subset Wseq k).trans ((hdom (u k).val).trans inter_subset_left)
       have hAk_meas : ∀ k, MeasurableSet (Ak k) := fun k ↦
         hA.inter (measurableSet_image_chart_symm K e₁ (hD_meas k) (hD_sub k))
       have hAk_sub : ∀ k, Ak k ⊆ e₁.symm '' Wseq k := fun k ↦
@@ -680,15 +683,15 @@ noncomputable def AnalyticVolumeMeasure.pullback {n : ℕ} {X : Type v} {Y : Typ
         exact (hD_disj hij).mono inter_subset_right inter_subset_right
       have heAk_meas : ∀ k, MeasurableSet (e₁ '' Ak k) := fun k ↦
         measurableSet_image_chart K e₁ (hAk_meas k) ((hAk_sub k).trans
-          (fun x ⟨z, hz, hx⟩ ↦ hx ▸ e₁.map_target ((hdom (u k).1 hz).1)))
+          (fun x ⟨z, hz, hx⟩ ↦ hx ▸ e₁.map_target ((hdom (u k).val hz).1)))
       have heAk_union : (⋃ k : ℕ, e₁ '' Ak k) = e₁ '' A := by
         rw [← image_iUnion, hAk_union]
       rw [← heAk_union, lintegral_iUnion heAk_meas heAk_disj]
       nth_rw 1 [← hAk_union]
       rw [image_iUnion, measure_iUnion hfAk_disj hfAk_meas]
       refine tsum_congr fun k ↦ ?_
-      exact pullback_chart_integral_on_good_ball K f μY he₁ (he₂ (u k).1) (hdom (u k).1)
-        (hscale (u k).1) (hω_const (u k).1) (hdet_const (u k).1) (hAk_meas k) (hAk_sub k)
+      exact pullback_chart_integral_on_good_ball K f μY he₁ (he₂ (u k).val) (hdom (u k).val)
+        (hscale (u k).val) (hω_const (u k).val) (hdet_const (u k).val) (hAk_meas k) (hAk_sub k)
 
 /-- Explicit formula for `(μY.pullback K f).measure`. -/
 theorem AnalyticVolumeMeasure.pullback_measure {n : ℕ} {X : Type v} {Y : Type w}
@@ -799,18 +802,18 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
     exact (chartAt (Fin n → K) y).left_inv (mem_chart_source _ y)⟩
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover V hV_open hcover
   let M := s.card
-  let xs : Fin M → X := fun i ↦ (s.equivFin.symm i).1
+  let xs : Fin M → X := fun i ↦ (s.equivFin.symm i).val
   have hxs_union : (⋃ i : Fin M, V (xs i)) = Set.univ := by
     refine eq_univ_iff_forall.mpr fun y ↦ ?_
     have hy : y ∈ ⋃ x ∈ s, V x := hs (mem_univ y)
     obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.mp hy
     refine mem_iUnion.mpr ⟨s.equivFin ⟨x, hx⟩, ?_⟩
     simpa [xs] using hxy
-  let D : Fin M → Set X := fun i ↦ V (xs i) \ ⋃ j : Fin M, ⋃ (_ : j.1 < i.1), V (xs j)
+  let D : Fin M → Set X := fun i ↦ V (xs i) \ ⋃ j : Fin M, ⋃ (_ : j.val < i.val), V (xs j)
   have hD_disj : Pairwise (Function.onFun Disjoint D) := fun i j hij ↦ by
     rw [Function.onFun, disjoint_left]
     intro y hyi hyj
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hlt
+    rcases lt_trichotomy i.val j.val with hlt | heq | hlt
     · exact hyj.2 (mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hlt, hyi.1⟩⟩)
     · exact absurd (Fin.ext heq) hij
     · exact hyi.2 (mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hlt, hyj.1⟩⟩)
@@ -829,7 +832,7 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
     omega
   have hD_clopen : ∀ i : Fin M, IsClopen (D i) := fun i ↦ by
     have hU := isClopen_iUnion_of_finite fun j : Fin M ↦
-      isClopen_iUnion_of_finite fun _ : j.1 < i.1 ↦ hV_clopen (xs j)
+      isClopen_iUnion_of_finite fun _ : j.val < i.val ↦ hV_clopen (xs j)
     exact ⟨(hV_clopen (xs i)).1.sdiff hU.2, (hV_clopen (xs i)).2.sdiff hU.1⟩
   have hD_sub : ∀ i : Fin M, D i ⊆ (chartAt (Fin n → K) (xs i)).source := fun i y hy ↦ by
     obtain ⟨z, hz, rfl⟩ := hy.1
@@ -861,8 +864,8 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
   let eqv : Fin N ≃ idxType := (Fintype.equivFin idxType).symm
   let e : Fin N → OpenPartialHomeomorph X (Fin n → K) := fun k ↦
     chartAt (Fin n → K) (xs (eqv k).1)
-  let a : Fin N → Fin n → K := fun k ↦ (eqv k).2.1.1
-  let m : Fin N → ℤ := fun k ↦ (eqv k).2.1.2
+  let a : Fin N → Fin n → K := fun k ↦ (eqv k).2.val.1
+  let m : Fin N → ℤ := fun k ↦ (eqv k).2.val.2
   let u : Fin N → Kˣ := fun k ↦
     let x := xs (eqv k).1
     let ex := chartAt (Fin n → K) x
@@ -877,10 +880,10 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
     intro k
     let i := (eqv k).1
     let p := (eqv k).2
-    have hp_sub : coordBall K n p.1.1 p.1.2 ⊆ chartAt (Fin n → K) (xs i) '' D i := by
+    have hp_sub : coordBall K n p.val.1 p.val.2 ⊆ chartAt (Fin n → K) (xs i) '' D i := by
       rw [hSi_union i]
       exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-        (Finset.mem_coe.mpr p.2)
+        (Finset.mem_coe.mpr p.property)
     intro z hz
     obtain ⟨y, hyD, hyz⟩ := hp_sub hz
     obtain ⟨w, hw, hwy⟩ := hyD.1
@@ -897,17 +900,17 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
     have hne : eqv k₁ ≠ eqv k₂ := eqv.injective.ne hk
     by_cases hi : (eqv k₁).1 = (eqv k₂).1
     · let i := (eqv k₁).1
-      have hp_ne : (eqv k₁).2.1 ≠ (eqv k₂).2.1 := fun hp ↦ hne <| by
+      have hp_ne : (eqv k₁).2.val ≠ (eqv k₂).2.val := fun hp ↦ hne <| by
         rcases h₁ : eqv k₁ with ⟨i₁, p₁⟩
         rcases h₂ : eqv k₂ with ⟨i₂, p₂⟩
         rw [h₁, h₂] at hi hp
         dsimp only at hi hp
         subst hi
         exact Sigma.ext rfl (heq_of_eq (Subtype.ext hp))
-      have hmem₂ : (eqv k₂).2.1 ∈ Si i := by
+      have hmem₂ : (eqv k₂).2.val ∈ Si i := by
         rw [show i = (eqv k₂).1 from hi]
-        exact (eqv k₂).2.2
-      have hdisj_b := hSi_disj i (Finset.mem_coe.mpr (eqv k₁).2.2)
+        exact (eqv k₂).2.property
+      have hdisj_b := hSi_disj i (Finset.mem_coe.mpr (eqv k₁).2.property)
         (Finset.mem_coe.mpr hmem₂) hp_ne
       rw [Function.onFun, disjoint_left]
       rintro y ⟨z₁, hz₁, rfl⟩ ⟨z₂, hz₂, heqz⟩
@@ -930,7 +933,7 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
         have hz_im : z ∈ chartAt (Fin n → K) (xs (eqv k₁).1) '' D (eqv k₁).1 := by
           rw [hSi_union (eqv k₁).1]
           exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-            (Finset.mem_coe.mpr (eqv k₁).2.2) hz
+            (Finset.mem_coe.mpr (eqv k₁).2.property) hz
         obtain ⟨y', hy'D, hy'z⟩ := hz_im
         rwa [← hy'z, (chartAt (Fin n → K) (xs (eqv k₁).1)).left_inv (hD_sub (eqv k₁).1 hy'D)]
       have hsub₂ : (e k₂).symm '' coordBall K n (a k₂) (m k₂) ⊆ D (eqv k₂).1 := by
@@ -938,7 +941,7 @@ theorem AnalyticVolumeMeasure.exists_partition_balls [MeasurableSpace K] [BorelS
         have hz_im : z ∈ chartAt (Fin n → K) (xs (eqv k₂).1) '' D (eqv k₂).1 := by
           rw [hSi_union (eqv k₂).1]
           exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-            (Finset.mem_coe.mpr (eqv k₂).2.2) hz
+            (Finset.mem_coe.mpr (eqv k₂).2.property) hz
         obtain ⟨y', hy'D, hy'z⟩ := hz_im
         rwa [← hy'z, (chartAt (Fin n → K) (xs (eqv k₂).1)).left_inv (hD_sub (eqv k₂).1 hy'D)]
       exact (hD_disj hi).mono hsub₁ hsub₂

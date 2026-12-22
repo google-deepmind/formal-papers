@@ -30,6 +30,11 @@ canonical families (`weightedComplete`, `join`, and cocktail party Kronecker str
   and conjugation/cospectrality invariance.
 - **Canonical families**: `RealWeightedGraph.weightedComplete`, `RealWeightedGraph.join`, and
   the Kronecker decomposition `RealWeightedGraph.adjMatrix_cocktailPartyGraph_eq_sub_kronecker`.
+
+## References
+
+* Stephen Kirkland, Hermie Monterde, Sarah Plosker, *Quantum state transfer between twins in
+  weighted graphs*, arXiv:2201.02720 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,13 +328,13 @@ end FiniteOps
 
 /-- Induced subgraph `X \ u` on `{v : V // v ≠ u}` obtained by deleting vertex `u`. -/
 def delVertex (u : V) : RealWeightedGraph {v : V // v ≠ u} where
-  weight a b := X.weight a.1 b.1
-  weight_symm a b := X.weight_symm a.1 b.1
+  weight a b := X.weight a.val b.val
+  weight_symm a b := X.weight_symm a.val b.val
 
 /-- Weight of `X.delVertex u`. -/
 @[simp, grind =]
 theorem delVertex_weight (u : V) (a b : {v : V // v ≠ u}) :
-    (X.delVertex u).weight a b = X.weight a.1 b.1 := rfl
+    (X.delVertex u).weight a b = X.weight a.val b.val := rfl
 
 end Core
 

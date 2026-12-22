@@ -51,6 +51,11 @@ spectrum if and only if `S` belongs to the Boolean subalgebra
   `SimpleGraph.isIntegral_addCayley_iff_mem_subgroupBooleanAlgebra`.
 - **Concrete witnesses**: `SimpleGraph.isIntegral_addCayley_zmod_four`,
   `SimpleGraph.isIntegral_addCayley_zmod_six`, `SimpleGraph.not_isIntegral_addCayley_zmod_five`.
+
+## References
+
+* Monu Kadyan, Bikash Bhattacharjya, *HS-integral and Eisenstein integral mixed Cayley graphs
+  over abelian groups*, arXiv:2112.15438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -436,7 +441,7 @@ theorem isAtom_subgroupBooleanAlgebra_iff [Finite G] (A : subgroupBooleanAlgebra
   constructor
   · intro hA
     have hAne : (A : Set G).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hbot
       apply hA.1
       exact Subtype.ext hbot
@@ -451,7 +456,7 @@ theorem isAtom_subgroupBooleanAlgebra_iff [Finite G] (A : subgroupBooleanAlgebra
       have hxC : x ∈ (C : Set G) := self_mem_cyclicClass x
       rw [hbot_coe] at hxC
       exact hxC
-    have hC_le : C ≤ A := cyclicClass_subset_of_mem_subgroupBooleanAlgebra A.2 hx
+    have hC_le : C ≤ A := cyclicClass_subset_of_mem_subgroupBooleanAlgebra A.property hx
     have hAC : A ≤ C := (isAtom_iff_le_of_ge.mp hA).2 C hC_ne hC_le
     exact congrArg (fun B : subgroupBooleanAlgebra G ↦ (B : Set G)) (le_antisymm hAC hC_le)
   · rintro ⟨x, hAx⟩
@@ -464,7 +469,7 @@ theorem isAtom_subgroupBooleanAlgebra_iff [Finite G] (A : subgroupBooleanAlgebra
       rw [hbot_coe] at hxA
       exact hxA
     · have hBne : (B : Set G).Nonempty := by
-        rw [Set.nonempty_iff_ne_empty]
+        rw [← Set.ne_empty_iff_nonempty]
         intro hbot
         exact hB (Subtype.ext hbot)
       obtain ⟨y, hyB⟩ := hBne
@@ -473,7 +478,7 @@ theorem isAtom_subgroupBooleanAlgebra_iff [Finite G] (A : subgroupBooleanAlgebra
         cyclicClass_eq_iff.mpr (sameCyclicSubgroup_def y x |>.mpr (mem_cyclicClass_iff.mp hyA))
       have hsub : (A : Set G) ⊆ (B : Set G) := by
         rw [hAx, ← hcy]
-        exact cyclicClass_subset_of_mem_subgroupBooleanAlgebra B.2 hyB
+        exact cyclicClass_subset_of_mem_subgroupBooleanAlgebra B.property hyB
       exact hsub
 
 /-- On a finite abelian group `G`, `S ∈ AddCommGroup.subgroupBooleanAlgebra G` if and only if
@@ -729,8 +734,8 @@ theorem exists_addChar_adjEigenvalues_eq [DecidableEq G] {S : Set G} (hS : ∀ s
       (H.isHermitian_adjMatrix_real.eigenvectorBasis.orthonormal.ne_zero (e i))
   have hu_eig : H.adjMatrix ℝ *ᵥ u = H.adjEigenvalues i • u := by
     have h := H.isHermitian_adjMatrix_real.mulVec_eigenvectorBasis (e i)
-    rwa [Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq H.isHermitian_adjMatrix_real,
-      ← adjEigenvalues_def] at h
+    simp only [Matrix.IsHermitian.eigenvalues, e, Equiv.symm_apply_apply] at h
+    rwa [← adjEigenvalues_def] at h
   let uC : G → ℂ := fun x ↦ (u x : ℂ)
   have huC_ne : uC ≠ 0 := fun h ↦ hu_ne <| funext fun x ↦
     Complex.ofReal_eq_zero.mp (congrFun h x)
@@ -902,16 +907,16 @@ theorem isIntegral_addCayley_of_mem_subgroupBooleanAlgebra {G : Type*} [AddCommG
     rcases Finset.mem_image.mp hA with ⟨x, _, rfl⟩
     exact AddChar.sum_cyclicClass_eq_ramanujanSum x ψ
   choose k hk using fun A (hA : A ∈ C) ↦ hclass_int A hA
-  refine ⟨∑ A : C, k A.1 A.2, ?_⟩
+  refine ⟨∑ A : C, k A.val A.property, ?_⟩
   have hC :
-      (addCayleyAdjCharEig S ψ : ℂ) = ((∑ A : C, k A.1 A.2 : ℤ) : ℂ) := by
+      (addCayleyAdjCharEig S ψ : ℂ) = ((∑ A : C, k A.val A.property : ℤ) : ℂ) := by
     calc
       (addCayleyAdjCharEig S ψ : ℂ) = ∑ s ∈ T.toFinset, ψ s :=
         ofReal_addCayleyAdjCharEig hS_symm ψ
       _ = ∑ A ∈ C, ∑ s ∈ A.toFinset, ψ s := hsum_part
-      _ = ∑ A : C, ∑ s ∈ A.1.toFinset, ψ s := (Finset.sum_coe_sort C _).symm
-      _ = ∑ A : C, (k A.1 A.2 : ℂ) := Finset.sum_congr rfl fun A _ ↦ hk A.1 A.2
-      _ = ((∑ A : C, k A.1 A.2 : ℤ) : ℂ) := by push_cast; rfl
+      _ = ∑ A : C, ∑ s ∈ A.val.toFinset, ψ s := (Finset.sum_coe_sort C _).symm
+      _ = ∑ A : C, (k A.val A.property : ℂ) := Finset.sum_congr rfl fun A _ ↦ hk A.val A.property
+      _ = ((∑ A : C, k A.val A.property : ℤ) : ℂ) := by push_cast; rfl
   exact Complex.ofReal_injective (by simpa using hC)
 
 end Sufficiency

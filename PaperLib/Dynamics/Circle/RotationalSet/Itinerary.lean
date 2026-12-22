@@ -15,8 +15,8 @@ points.
 ## Main declarations
 
 - `UnitAddCircle.coord`: fundamental-domain coordinate on $[0, 1)$ with `coord_def`,
-  `coord_nonneg`, `coord_lt_one`, `coe_coord`, `coord_coe`, `coord_coe_of_mem_Ico`,
-  `coord_zero`, `coord_injective`, `coord_eq_zero_iff`, `coord_pos_iff`.
+  `coord_mem_Ico`, `coord_nonneg`, `coord_lt_one`, `coe_coord`, `coord_coe`,
+  `coord_coe_of_mem_Ico`, `coord_zero`, `coord_injective`, `coord_eq_zero_iff`, `coord_pos_iff`.
 - `Dynamics.zsmul_eq_circleMulMap_toNat`, `Dynamics.circleMulMap_eq_zero_iff`,
   `Dynamics.preimage_circleMulMap_zero`, `Dynamics.injective_div_nat_coe`: integer-to-natural
   multiplication bridge and exact $d$-element zero fiber of `circleMulMap d`.
@@ -31,27 +31,37 @@ points.
 - Concrete witnesses: `Dynamics.one_third_mem_baseArc_three_one`,
   `Dynamics.one_third_notMem_baseArc_three_zero`,
   `Dynamics.baseItinerary_five_div_twenty_six_mod_three`.
+
+## References
+
+* John C. Mayer, Michael J. Moorman, Gabriel B. Quijano, Matthew C. Williams, *Counting
+  Rotational Sets for Laminations of the Unit Disk from First Principles*, arXiv:2309.11660
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace UnitAddCircle
 
 /-- Fundamental-domain coordinate in $[0, 1)$ representing a point on `UnitAddCircle`. -/
-noncomputable def coord (z : UnitAddCircle) : ℝ := AddCircle.equivIco (1 : ℝ) 0 z
+@[expose] noncomputable def coord (z : UnitAddCircle) : ℝ := AddCircle.equivIco (1 : ℝ) 0 z
 
 /-- Definitional unfolding of `UnitAddCircle.coord`. -/
 lemma coord_def (z : UnitAddCircle) : coord z = AddCircle.equivIco (1 : ℝ) 0 z := rfl
 
 /-- The fundamental-domain coordinate of every point on `UnitAddCircle` is nonnegative. -/
 @[simp, grind <=] lemma coord_nonneg (z : UnitAddCircle) : 0 ≤ coord z :=
-  (AddCircle.equivIco (1 : ℝ) 0 z).2.1
+  (AddCircle.equivIco (1 : ℝ) 0 z).property.1
 
 /-- The fundamental-domain coordinate of every point on `UnitAddCircle` is strictly less than
 $1$. -/
 @[simp, grind <=] lemma coord_lt_one (z : UnitAddCircle) : coord z < 1 := by
   rw [coord_def]
-  linarith [(AddCircle.equivIco (1 : ℝ) 0 z).2.2]
+  linarith [(AddCircle.equivIco (1 : ℝ) 0 z).property.2]
+
+/-- The fundamental-domain coordinate of every point on `UnitAddCircle` lies in $[0, 1)$. -/
+lemma coord_mem_Ico (z : UnitAddCircle) : coord z ∈ Set.Ico (0 : ℝ) 1 :=
+  ⟨coord_nonneg z, coord_lt_one z⟩
 
 /-- Coercing `UnitAddCircle.coord z` back to `UnitAddCircle` recovers `z`. -/
 @[simp, grind =] lemma coe_coord (z : UnitAddCircle) : (coord z : UnitAddCircle) = z :=
@@ -146,7 +156,7 @@ section BaseIntervalsAndItineraries
 
 /-- The $j$-th half-open base-$d$ circle arc $[j / d, (j + 1) / d)_{\mathbb{S}}$ on
 `UnitAddCircle`. -/
-noncomputable def baseArc (d j : ℕ) : Set UnitAddCircle :=
+@[expose] noncomputable def baseArc (d j : ℕ) : Set UnitAddCircle :=
   circleIco ((j : ℝ) / d) (((j : ℝ) + 1) / d)
 
 /-- Definitional unfolding of `Dynamics.baseArc`. -/
@@ -193,7 +203,7 @@ theorem pairwise_disjoint_baseArc {d : ℕ} (hd : 0 < d) :
 
 /-- Base-$d$ digit $\lfloor d \cdot \mathrm{coord}(z) \rfloor \in \mathbb{N}$ of
 $z \in \mathbb{S}$. -/
-noncomputable def baseDigit (d : ℕ) (z : UnitAddCircle) : ℕ :=
+@[expose] noncomputable def baseDigit (d : ℕ) (z : UnitAddCircle) : ℕ :=
   Nat.floor ((d : ℝ) * UnitAddCircle.coord z)
 
 /-- Definitional unfolding of `Dynamics.baseDigit`. -/
@@ -260,7 +270,7 @@ theorem coord_lt_of_baseDigit_lt {d : ℕ} {s t : UnitAddCircle}
   lt_of_not_ge fun hle ↦ hst.not_ge (baseDigit_mono_of_coord_le hle)
 
 /-- Base-$d$ itinerary `n ↦ baseDigit d ((circleMulMap d)^[n] z)` of $z \in \mathbb{S}$. -/
-noncomputable def baseItinerary (d : ℕ) (z : UnitAddCircle) (n : ℕ) : ℕ :=
+@[expose] noncomputable def baseItinerary (d : ℕ) (z : UnitAddCircle) (n : ℕ) : ℕ :=
   baseDigit d ((circleMulMap d)^[n] z)
 
 /-- Definitional unfolding of `Dynamics.baseItinerary`. -/

@@ -81,7 +81,7 @@ private lemma valuation_le_max_one_valuation_sub {k F : Type*} [Field k] [Field 
       ⟨c', P.mem_integers_iff.mpr (hint c)⟩ i
     have hq' : w ^ i - c' ^ i = (w - c') * q := by simpa using congrArg Subtype.val hq
     rw [hq', map_mul]
-    exact (mul_le_of_le_one_right' (P.mem_integers_iff.mp q.2)).trans_lt hwc
+    exact (mul_le_of_le_one_right' (P.mem_integers_iff.mp q.property)).trans_lt hwc
   have hyinv : v y⁻¹ < 1 := by
     rw [map_inv₀]
     exact inv_lt_one_of_one_lt₀ h1
@@ -103,7 +103,7 @@ private lemma valuation_le_max_one_valuation_sub {k F : Type*} [Field k] [Field 
         have := add_le_totalDegree_of_mem_support hs
         omega
       simp only [t, e, hsn, ↓reduceIte, sub_zero, map_mul, map_pow]
-      exact (mul_le_of_le_one_left' (mul_le_one' (hint _) (pow_le_one' hw _))).trans_lt
+      exact (mul_le_of_le_one_left' (mul_le_one (hint _) (pow_le_one hw _))).trans_lt
         (pow_lt_one₀ zero_le hyinv hpos)
   rw [Finset.sum_sub_distrib, ht, he, zero_sub, Valuation.map_neg,
     Valuation.IsTrivialOn.eq_one _ hc] at hlt1
@@ -333,7 +333,7 @@ private lemma exists_good_coords_of_lt_card {F K k' K' : Type*}
     have hy'_le : Q.valuation y' ≤ max (Q.valuation lam) (Q.valuation w) :=
       (hval_w Q).trans (max_le h1_le le_sup_right)
     have hlam_pos : (0 : WithZero (Multiplicative ℤ)) < Q.valuation lam :=
-      zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hlam0)
+      pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hlam0)
     rw [show v = y' / lam from rfl, show u = w / lam from rfl, map_div₀, map_div₀]
     rcases le_total (Q.valuation lam) (Q.valuation w) with hlw | hwl
     · rw [max_eq_right hlw] at hy'_le
@@ -540,72 +540,72 @@ private lemma two_mul_genus_add_delta_le_of_good_coords {ι k' K' : Type*}
     TauCeti.finiteDimensional_riemannRochSpace hK' D
   have _ : FiniteDimensional k' (TauCeti.riemannRochSpace (D - E)) :=
     TauCeti.finiteDimensional_riemannRochSpace hK' (D - E)
-  have _ : ∀ Q : S, FiniteDimensional k' Q.1.ResidueField := fun Q ↦
-    Q.1.finiteDimensional_residueField hK'
-  have hz_int : ∀ (z : TauCeti.riemannRochSpace D) (Q : S), z.1 ∈ Q.1.integers := by
+  have _ : ∀ Q : S, FiniteDimensional k' Q.val.ResidueField := fun Q ↦
+    Q.val.finiteDimensional_residueField hK'
+  have hz_int : ∀ (z : TauCeti.riemannRochSpace D) (Q : S), z.val ∈ Q.val.integers := by
     intro z Q
-    rw [Q.1.mem_integers_iff]
-    have hmem := (TauCeti.mem_riemannRochSpace_iff.mp z.2) Q.1
-    simpa [hD_coeff_S Q.1 Q.2] using hmem
-  let ev : TauCeti.riemannRochSpace D →ₗ[k'] (∀ Q : S, Q.1.ResidueField) :=
-    { toFun := fun z Q ↦ IsLocalRing.residue Q.1.integers ⟨z.1, hz_int z Q⟩
+    rw [Q.val.mem_integers_iff]
+    have hmem := (TauCeti.mem_riemannRochSpace_iff.mp z.property) Q.val
+    simpa [hD_coeff_S Q.val Q.property] using hmem
+  let ev : TauCeti.riemannRochSpace D →ₗ[k'] (∀ Q : S, Q.val.ResidueField) :=
+    { toFun := fun z Q ↦ IsLocalRing.residue Q.val.integers ⟨z.val, hz_int z Q⟩
       map_add' := fun z₁ z₂ ↦ by
-        ext Q; exact map_add (IsLocalRing.residue Q.1.integers) ⟨z₁.1, _⟩ ⟨z₂.1, _⟩
+        ext Q; exact map_add (IsLocalRing.residue Q.val.integers) ⟨z₁.val, _⟩ ⟨z₂.val, _⟩
       map_smul' := fun c z ↦ by
         ext Q
-        have hsmul : (⟨(c • z).1, hz_int (c • z) Q⟩ : Q.1.integers) =
-            algebraMap k' Q.1.integers c * ⟨z.1, hz_int z Q⟩ := by
+        have hsmul : (⟨(c • z).val, hz_int (c • z) Q⟩ : Q.val.integers) =
+            algebraMap k' Q.val.integers c * ⟨z.val, hz_int z Q⟩ := by
           apply Subtype.ext
           simp [Algebra.smul_def, TauCeti.Place.coe_algebraMap_constants]
-        change IsLocalRing.residue Q.1.integers ⟨(c • z).1, hz_int (c • z) Q⟩ =
-          c • IsLocalRing.residue Q.1.integers ⟨z.1, hz_int z Q⟩
-        rw [hsmul, map_mul, ← Q.1.algebraMap_residueField, Algebra.smul_def] }
+        change IsLocalRing.residue Q.val.integers ⟨(c • z).val, hz_int (c • z) Q⟩ =
+          c • IsLocalRing.residue Q.val.integers ⟨z.val, hz_int z Q⟩
+        rw [hsmul, map_mul, ← Q.val.algebraMap_residueField, Algebra.smul_def] }
   have hker_ev_iff : ∀ z : TauCeti.riemannRochSpace D,
-      z ∈ LinearMap.ker ev ↔ z.1 ∈ TauCeti.riemannRochSpace (D - E) := by
+      z ∈ LinearMap.ker ev ↔ z.val ∈ TauCeti.riemannRochSpace (D - E) := by
     intro z
     rw [LinearMap.mem_ker]
     constructor
     · intro hker_z
-      rcases eq_or_ne z.1 0 with hz0 | hz0
+      rcases eq_or_ne z.val 0 with hz0 | hz0
       · rw [hz0]; exact zero_mem _
       · rw [TauCeti.mem_riemannRochSpace_iff_neg_le_ord hz0]
         intro Q
-        have hDord : -(TauCeti.AlgebraicGeometry.WeilDivisor.coeff D Q) ≤ Q.ord z.1 :=
-          (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hz0).mp z.2 Q
+        have hDord : -(TauCeti.AlgebraicGeometry.WeilDivisor.coeff D Q) ≤ Q.ord z.val :=
+          (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hz0).mp z.property Q
         rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_sub,
           TauCeti.AlgebraicGeometry.WeilDivisor.coeff_ofFinset S Q]
         split_ifs with hQS
         · rw [hD_coeff_S Q hQS]
-          have hres0 : IsLocalRing.residue Q.integers ⟨z.1, hz_int z ⟨Q, hQS⟩⟩ = 0 :=
+          have hres0 : IsLocalRing.residue Q.integers ⟨z.val, hz_int z ⟨Q, hQS⟩⟩ = 0 :=
             congrFun hker_z ⟨Q, hQS⟩
-          have hord_pos : 0 < Q.ord z.1 := (Q.residue_eq_zero_iff_ord_pos hz0).mp hres0
+          have hord_pos : 0 < Q.ord z.val := (Q.residue_eq_zero_iff_ord_pos hz0).mp hres0
           omega
         · omega
     · intro hzDE
       ext Q
-      rcases eq_or_ne z.1 0 with hz0 | hz0
-      · have hzero : (⟨z.1, hz_int z Q⟩ : Q.1.integers) = 0 := Subtype.ext hz0
-        change IsLocalRing.residue Q.1.integers ⟨z.1, hz_int z Q⟩ = 0
+      rcases eq_or_ne z.val 0 with hz0 | hz0
+      · have hzero : (⟨z.val, hz_int z Q⟩ : Q.val.integers) = 0 := Subtype.ext hz0
+        change IsLocalRing.residue Q.val.integers ⟨z.val, hz_int z Q⟩ = 0
         rw [hzero, map_zero]
-      · have hord := (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hz0).mp hzDE Q.1
-        rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_sub, hD_coeff_S Q.1 Q.2,
+      · have hord := (TauCeti.mem_riemannRochSpace_iff_neg_le_ord hz0).mp hzDE Q.val
+        rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff_sub, hD_coeff_S Q.val Q.property,
           TauCeti.AlgebraicGeometry.WeilDivisor.coeff_ofFinset,
-          ite_eq_left_iff.mpr (fun h ↦ absurd Q.2 h)] at hord
-        exact (Q.1.residue_eq_zero_iff_ord_pos hz0).mpr (show 0 < Q.1.ord z.1 by omega)
+          ite_eq_left_iff.mpr (fun h ↦ absurd Q.property h)] at hord
+        exact (Q.val.residue_eq_zero_iff_ord_pos hz0).mpr (show 0 < Q.val.ord z.val by omega)
   have hker_finrank : Module.finrank k' (LinearMap.ker ev) =
       Module.finrank k' (TauCeti.riemannRochSpace (D - E)) := by
     have hDE_le_D : D - E ≤ D :=
       sub_le_self D (TauCeti.AlgebraicGeometry.WeilDivisor.ofFinset_nonneg S)
     let eKer : LinearMap.ker ev ≃ₗ[k'] TauCeti.riemannRochSpace (D - E) :=
-      { toFun := fun z ↦ ⟨z.1.1, (hker_ev_iff z.1).mp z.2⟩
-        invFun := fun w ↦ ⟨⟨w.1, TauCeti.riemannRochSpace_mono hDE_le_D w.2⟩,
-          (hker_ev_iff _).mpr w.2⟩
+      { toFun := fun z ↦ ⟨z.val.val, (hker_ev_iff z.val).mp z.property⟩
+        invFun := fun w ↦ ⟨⟨w.val, TauCeti.riemannRochSpace_mono hDE_le_D w.property⟩,
+          (hker_ev_iff _).mpr w.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     exact eKer.finrank_eq
-  have hpi_finrank : Module.finrank k' (∀ Q : S, Q.1.ResidueField) = ∑ Q ∈ S, Q.degree := by
+  have hpi_finrank : Module.finrank k' (∀ Q : S, Q.val.ResidueField) = ∑ Q ∈ S, Q.degree := by
     rw [Module.finrank_pi_fintype, Finset.univ_eq_attach]
     simp_rw [← TauCeti.Place.degree_eq_finrank]
     exact Finset.sum_attach S fun Q ↦ Q.degree
@@ -623,25 +623,25 @@ private lemma two_mul_genus_add_delta_le_of_good_coords {ι k' K' : Type*}
       rw [hdegE, Nat.cast_sum]
     rw [hpi_finrank]
     omega
-  have haOf_ex : ∀ Q : S, ∃ a : C, Q.1 ∈ Pset' a.1 := fun Q ↦ by
-    obtain ⟨a, ha, hQa⟩ := Finset.mem_biUnion.mp Q.2
+  have haOf_ex : ∀ Q : S, ∃ a : C, Q.val ∈ Pset' a.val := fun Q ↦ by
+    obtain ⟨a, ha, hQa⟩ := Finset.mem_biUnion.mp Q.property
     exact ⟨⟨a, ha⟩, hQa⟩
   let aOf : S → C := fun Q ↦ Classical.choose (haOf_ex Q)
-  have haOf_mem : ∀ Q : S, Q.1 ∈ Pset' (aOf Q).1 := fun Q ↦ Classical.choose_spec (haOf_ex Q)
-  let diag : (C → k') →ₗ[k'] (∀ Q : S, Q.1.ResidueField) :=
-    { toFun := fun g Q ↦ algebraMap k' Q.1.ResidueField (g (aOf Q))
+  have haOf_mem : ∀ Q : S, Q.val ∈ Pset' (aOf Q).val := fun Q ↦ Classical.choose_spec (haOf_ex Q)
+  let diag : (C → k') →ₗ[k'] (∀ Q : S, Q.val.ResidueField) :=
+    { toFun := fun g Q ↦ algebraMap k' Q.val.ResidueField (g (aOf Q))
       map_add' := fun _ _ ↦ by ext Q; exact map_add _ _ _
       map_smul' := fun c g ↦ by
         ext Q
-        change algebraMap k' Q.1.ResidueField (c * g (aOf Q)) =
-          c • algebraMap k' Q.1.ResidueField (g (aOf Q))
+        change algebraMap k' Q.val.ResidueField (c * g (aOf Q)) =
+          c • algebraMap k' Q.val.ResidueField (g (aOf Q))
         rw [map_mul, Algebra.smul_def] }
-  let W : Submodule k' (∀ Q : S, Q.1.ResidueField) := LinearMap.range diag
+  let W : Submodule k' (∀ Q : S, Q.val.ResidueField) := LinearMap.range diag
   have hW_le : Module.finrank k' W ≤ C.card := by
     have h1 := LinearMap.finrank_range_le diag
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at h1
     exact h1
-  let ψ : TauCeti.riemannRochSpace D →ₗ[k'] ((∀ Q : S, Q.1.ResidueField) ⧸ W) :=
+  let ψ : TauCeti.riemannRochSpace D →ₗ[k'] ((∀ Q : S, Q.val.ResidueField) ⧸ W) :=
     W.mkQ.comp ev
   have hψ_range_top : LinearMap.range ψ = ⊤ := by
     rw [LinearMap.range_comp, hev_range_top, Submodule.map_top, Submodule.range_mkQ]
@@ -675,22 +675,22 @@ private lemma two_mul_genus_add_delta_le_of_good_coords {ι k' K' : Type*}
       (⟨sec q, hsec_memD q⟩ : TauCeti.riemannRochSpace D) ∈ LinearMap.ker ψ := by
     intro q
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    refine ⟨fun a ↦ vA a.1 ^ (q.1 : ℕ) * uA a.1 ^ (q.2 : ℕ), ?_⟩
+    refine ⟨fun a ↦ vA a.val ^ (q.1 : ℕ) * uA a.val ^ (q.2 : ℕ), ?_⟩
     ext Q
     have hQa := haOf_mem Q
-    have huvQ := hres_uv (aOf Q).1 (aOf Q).2 Q.1 hQa
-    have hu_int : u ∈ Q.1.integers :=
-      Q.1.mem_integers_iff.mpr (valuation_sub_lt_one_imp_le_one huvQ.1)
-    have hv_int : v ∈ Q.1.integers :=
-      Q.1.mem_integers_iff.mpr (valuation_sub_lt_one_imp_le_one huvQ.2)
+    have huvQ := hres_uv (aOf Q).val (aOf Q).property Q.val hQa
+    have hu_int : u ∈ Q.val.integers :=
+      Q.val.mem_integers_iff.mpr (valuation_sub_lt_one_imp_le_one huvQ.1)
+    have hv_int : v ∈ Q.val.integers :=
+      Q.val.mem_integers_iff.mpr (valuation_sub_lt_one_imp_le_one huvQ.2)
     have hru := residue_eq_algebraMap_of_valuation_sub_lt_one hu_int huvQ.1
     have hrv := residue_eq_algebraMap_of_valuation_sub_lt_one hv_int huvQ.2
-    have hval_eq : (⟨sec q, hz_int ⟨sec q, hsec_memD q⟩ Q⟩ : Q.1.integers) =
+    have hval_eq : (⟨sec q, hz_int ⟨sec q, hsec_memD q⟩ Q⟩ : Q.val.integers) =
         ⟨v, hv_int⟩ ^ (q.1 : ℕ) * ⟨u, hu_int⟩ ^ (q.2 : ℕ) := by
       ext; simp [sec]
-    change algebraMap k' Q.1.ResidueField
-        (vA (aOf Q).1 ^ (q.1 : ℕ) * uA (aOf Q).1 ^ (q.2 : ℕ)) =
-      IsLocalRing.residue Q.1.integers ⟨sec q, hz_int ⟨sec q, hsec_memD q⟩ Q⟩
+    change algebraMap k' Q.val.ResidueField
+        (vA (aOf Q).val ^ (q.1 : ℕ) * uA (aOf Q).val ^ (q.2 : ℕ)) =
+      IsLocalRing.residue Q.val.integers ⟨sec q, hz_int ⟨sec q, hsec_memD q⟩ Q⟩
     simp only [hval_eq, map_mul, map_pow, hrv, hru]
   have hidx_inj : Function.Injective fun q : (Σ j : Fin dmin, Fin (r + 1 - j)) ↦
       (q.1, (q.2 : ℕ)) := by
@@ -868,7 +868,7 @@ theorem abs_affineHypersurfaceCard_sub_card_le_aubryPerret_of_isAbsolutelyIrredu
     set x : K := π (X 0)
     set y : K := π (X 1)
     have hfxy : aeval ![x, y] f = 0 := by
-      have : f ∈ RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) := by
+      have : f ∈ RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom := by
         rw [hker]; exact Ideal.subset_span rfl
       exact this
     set C := projZeroFinset f

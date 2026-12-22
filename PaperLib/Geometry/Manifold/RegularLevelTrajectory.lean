@@ -2,7 +2,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
-public import TauCeti.Geometry.Manifold.RegularValue.Level
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+public import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 public import TauCeti.Geometry.Manifold.Sard.Basic
 
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
@@ -145,7 +148,7 @@ private lemma det_ne_zero_of_linearIndependent_cols {n : ℕ} {M : Matrix (Fin n
     ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
   let e : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) := LinearEquiv.ofBijective (Matrix.mulVecLin M) hbij
   have hunit : IsUnit M := by
-    rw [← Matrix.isUnit_toLin'_iff]
+    rw [← Matrix.isUnit_mulVecLin_iff]
     exact ⟨⟨e.toLinearMap, e.symm.toLinearMap,
       LinearMap.ext e.right_inv, LinearMap.ext e.left_inv⟩, rfl⟩
   exact ((Matrix.isUnit_iff_isUnit_det M).1 hunit).ne_zero
@@ -178,7 +181,7 @@ private lemma cofactorVec_ne_zero_of_surjective_mulVec {n : ℕ}
     have hfr := finrank_span_set_eq_card (R := ℝ) (M := Fin n → ℝ) hs_li
     rw [hs_span, finrank_top, Module.finrank_pi, Fintype.card_fin, Set.toFinset_card] at hfr
     exact hfr.symm
-  choose idx hidx using fun x : s ↦ hs_sub x.2
+  choose idx hidx using fun x : s ↦ hs_sub x.property
   have hidx_inj : Function.Injective idx := by
     intro x y hxy
     apply Subtype.ext
@@ -572,16 +575,16 @@ private lemma cmdiff_tangentSection_opens
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (M₀ : TopologicalSpace.Opens E) {T : E → E} (hT : ContDiffOn ℝ ⊤ T M₀) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1 (fun x : M₀ ↦
-      (⟨x, (T x.1 : TangentSpace 𝓘(ℝ, E) x)⟩ : TangentBundle 𝓘(ℝ, E) M₀)) := by
+      (⟨x, (T x.val : TangentSpace 𝓘(ℝ, E) x)⟩ : TangentBundle 𝓘(ℝ, E) M₀)) := by
   intro x₀
   refine ((Bundle.contMDiffAt_section_iff x₀).2 ?_).of_le le_top
   have heq : (fun x : M₀ ↦
-      (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ ⟨x, (T x.1 : TangentSpace 𝓘(ℝ, E) x)⟩).2) =
-      fun x : M₀ ↦ T x.1 := by
+      (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ ⟨x, (T x.val : TangentSpace 𝓘(ℝ, E) x)⟩).2) =
+      fun x : M₀ ↦ T x.val := by
     ext x
-    let v : TangentSpace 𝓘(ℝ, E) x := T x.1
-    change (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ ⟨x, v⟩).2 = T x.1
-    rw [TangentBundle.trivializationAt_apply_tangentCoordChange]
+    let v : TangentSpace 𝓘(ℝ, E) x := T x.val
+    change (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀ ⟨x, v⟩).2 = T x.val
+    rw [TangentBundle.trivializationAt_snd_eq_tangentCoordChange]
     have hx : x ∈ (chartAt E x₀).source := by simp [TopologicalSpace.Opens.chartAt_eq]
     have hx0 : x₀ ∈ (chartAt E x₀).source := mem_chart_source E x₀
     have hcc : tangentCoordChange 𝓘(ℝ, E) x x₀ x = ContinuousLinearMap.id ℝ E := by
@@ -600,14 +603,15 @@ private lemma cmdiff_tangentSection_opens
     rw [hcc]
     rfl
   rw [heq]
-  exact (hT.contMDiffOn.contMDiffAt (M₀.2.mem_nhds x₀.2)).comp x₀ (contMDiff_subtype_val x₀)
+  exact (hT.contMDiffOn.contMDiffAt (M₀.is_open'.mem_nhds x₀.property)).comp x₀
+    (contMDiff_subtypeVal x₀)
 
 private lemma hasDerivAt_of_isMIntegralCurveOn_opens
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {M₀ : TopologicalSpace.Opens E} {v : (x : M₀) → TangentSpace 𝓘(ℝ, E) x}
     {γ₀ : ℝ → M₀} {I : Set ℝ} (hI : IsOpen I) (hγ : IsMIntegralCurveOn γ₀ v I)
     {t : ℝ} (ht : t ∈ I) :
-    HasDerivAt (fun s ↦ (γ₀ s).1) (v (γ₀ t)) t := by
+    HasDerivAt (fun s ↦ (γ₀ s).val) (v (γ₀ t)) t := by
   have hat : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) γ₀ t
       ((ContinuousLinearMap.id ℝ ℝ).smulRight (v (γ₀ t))) := by
     have h := (isMIntegralCurveOn_iff_isMIntegralCurveAt hI).1 hγ t ht
@@ -615,10 +619,10 @@ private lemma hasDerivAt_of_isMIntegralCurveOn_opens
   have hval : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : M₀ → E) (γ₀ t)
       (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) (γ₀ t)).toContinuousLinearMap := by
     rw [← TauCeti.Manifold.mfderiv_subtype_val]
-    exact (contMDiff_subtype_val.mdifferentiableAt WithTop.top_ne_zero).hasMFDerivAt
+    exact (contMDiff_subtypeVal.mdifferentiableAt WithTop.top_ne_zero).hasMFDerivAt
   have hcomp := hasMFDerivAt_iff_hasFDerivAt.1 (hval.comp t hat)
   let w : E := v (γ₀ t)
-  change HasDerivAt (fun s ↦ (γ₀ s).1) w t
+  change HasDerivAt (fun s ↦ (γ₀ s).val) w t
   rw [hasDerivAt_iff_hasFDerivAt]
   refine hcomp.congr_fderiv (ContinuousLinearMap.ext_ring ?_)
   change TauCeti.Manifold.tangentSpaceOpenEquiv (γ₀ t) ((1 : ℝ) • v (γ₀ t)) = (1 : ℝ) • w
@@ -659,21 +663,21 @@ private lemma injOn_maximalCurve_of_unique_initial {n : ℕ}
     let U₀ := {p ∈ U | Function.Surjective (fderiv ℝ f p)}
     let M₀ : TopologicalSpace.Opens ((Fin n → ℝ) × ℝ) := ⟨U₀, isOpen_surjective_fderiv hU hf⟩
     let v : (x : M₀) → TangentSpace 𝓘(ℝ, (Fin n → ℝ) × ℝ) x :=
-      fun x ↦ cofactorTangentField f (y₀, 1) x.1
+      fun x ↦ cofactorTangentField f (y₀, 1) x.val
     let x₀ : M₀ := ⟨(y₀, 1), ⟨hy₀U, hreg (y₀, 1) hy₀U hy₀f⟩⟩
-    Set.InjOn (fun s ↦ (maximalIntegralCurve v x₀ s).1) (maximalIntegralCurveInterval v x₀) := by
+    Set.InjOn (fun s ↦ (maximalIntegralCurve v x₀ s).val) (maximalIntegralCurveInterval v x₀) := by
   intro U₀ M₀ v x₀
   have hT_smooth : ContDiffOn ℝ ⊤ (cofactorTangentField f (y₀, 1)) M₀ :=
-    contDiffOn_cofactorTangentField M₀.2 (hf.mono fun _ hp ↦ hp.1) (fun _ hp ↦ hp.2) (y₀, 1)
+    contDiffOn_cofactorTangentField M₀.is_open' (hf.mono fun _ hp ↦ hp.1) (fun _ hp ↦ hp.2) (y₀, 1)
   have hv : ContMDiff 𝓘(ℝ, (Fin n → ℝ) × ℝ) 𝓘(ℝ, (Fin n → ℝ) × ℝ).tangent 1
       (fun x : M₀ ↦
-        (⟨x, (cofactorTangentField f (y₀, 1) x.1 :
+        (⟨x, (cofactorTangentField f (y₀, 1) x.val :
           TangentSpace 𝓘(ℝ, (Fin n → ℝ) × ℝ) x)⟩ :
           TangentBundle 𝓘(ℝ, (Fin n → ℝ) × ℝ) M₀)) :=
     cmdiff_tangentSection_opens M₀ hT_smooth
   let I := maximalIntegralCurveInterval v x₀
   let γ₀ := maximalIntegralCurve v x₀
-  let γ : ℝ → (Fin n → ℝ) × ℝ := fun s ↦ (γ₀ s).1
+  let γ : ℝ → (Fin n → ℝ) × ℝ := fun s ↦ (γ₀ s).val
   have hI_open : IsOpen I := isOpen_maximalIntegralCurveInterval
   have hI_conn : IsPreconnected I := isPreconnected_maximalIntegralCurveInterval
   have h0I : (0 : ℝ) ∈ I := zero_mem_maximalIntegralCurveInterval hv.contMDiffAt
@@ -683,7 +687,7 @@ private lemma injOn_maximalCurve_of_unique_initial {n : ℕ}
     fun s hs ↦ hasDerivAt_of_isMIntegralCurveOn_opens hI_open
       (isMIntegralCurveOn_maximalIntegralCurve hv) hs
   have hγf : ∀ s ∈ I, f (γ s) = 0 := by
-    refine f_eq_zero_along_curve hU hf hI_open hI_conn h0I ?_ (fun s _ ↦ (γ₀ s).2.1) ?_
+    refine f_eq_zero_along_curve hU hf hI_open hI_conn h0I ?_ (fun s _ ↦ (γ₀ s).property.1) ?_
     · rw [hγ0]; exact hy₀f
     · intro s hs; rw [hγ0]; exact hγ_deriv s hs
   have hT0_neg : (cofactorTangentField f (y₀, 1) (y₀, 1)).2 < 0 :=
@@ -778,7 +782,7 @@ private lemma injOn_maximalCurve_of_unique_initial {n : ℕ}
     have hs₃_I : s₃ ∈ I := ordConnected_maximalIntegralCurveInterval.out h0I htstar_I
       ⟨hs₃_pos.le, hs₃_lt.le⟩
     have hγs₃ : γ s₃ = (y₀, 1) :=
-      huniq (γ s₃) (γ₀ s₃).2.1 (hγf s₃ hs₃_I) hs₃_eq
+      huniq (γ s₃) (γ₀ s₃).property.1 (hγf s₃ hs₃_I) hs₃_eq
     have htstar_le_s₃ : tstar ≤ s₃ := csInf_le hS_bdd ⟨hs₃_pos, hs₃_I, hγs₃⟩
     linarith
   have hshift_mem : ∀ (x : M₀) (τ : ℝ), τ ∈ maximalIntegralCurveInterval v x →
@@ -947,14 +951,14 @@ theorem exists_smoothCurve_through_regularPoint {n : ℕ}
   let U₀ := {p ∈ U | Function.Surjective (fderiv ℝ f p)}
   let M₀ : TopologicalSpace.Opens ((Fin n → ℝ) × ℝ) := ⟨U₀, isOpen_surjective_fderiv hU hf⟩
   let v : (x : M₀) → TangentSpace 𝓘(ℝ, (Fin n → ℝ) × ℝ) x :=
-    fun x ↦ cofactorTangentField f (y₀, 1) x.1
+    fun x ↦ cofactorTangentField f (y₀, 1) x.val
   let x₀ : M₀ := ⟨(y₀, 1), ⟨hy₀U, hreg (y₀, 1) hy₀U hy₀f⟩⟩
   have hT_smooth : ContDiffOn ℝ ⊤ (cofactorTangentField f (y₀, 1)) M₀ :=
-    contDiffOn_cofactorTangentField M₀.2 (hf.mono fun _ hp ↦ hp.1) (fun _ hp ↦ hp.2) (y₀, 1)
+    contDiffOn_cofactorTangentField M₀.is_open' (hf.mono fun _ hp ↦ hp.1) (fun _ hp ↦ hp.2) (y₀, 1)
   have hv := cmdiff_tangentSection_opens M₀ hT_smooth
   let I := maximalIntegralCurveInterval v x₀
   let γ₀ := maximalIntegralCurve v x₀
-  let γ : ℝ → (Fin n → ℝ) × ℝ := fun s ↦ (γ₀ s).1
+  let γ : ℝ → (Fin n → ℝ) × ℝ := fun s ↦ (γ₀ s).val
   have hI_open : IsOpen I := isOpen_maximalIntegralCurveInterval
   have hI_conn : IsPreconnected I := isPreconnected_maximalIntegralCurveInterval
   have h0I : (0 : ℝ) ∈ I := zero_mem_maximalIntegralCurveInterval hv.contMDiffAt
@@ -963,7 +967,7 @@ theorem exists_smoothCurve_through_regularPoint {n : ℕ}
     fun s hs ↦ hasDerivAt_of_isMIntegralCurveOn_opens hI_open
       (isMIntegralCurveOn_maximalIntegralCurve hv) hs
   have hγf : ∀ s ∈ I, f (γ s) = 0 := by
-    refine f_eq_zero_along_curve hU hf hI_open hI_conn h0I ?_ (fun s _ ↦ (γ₀ s).2.1) ?_
+    refine f_eq_zero_along_curve hU hf hI_open hI_conn h0I ?_ (fun s _ ↦ (γ₀ s).property.1) ?_
     · rw [hγ0]; exact hy₀f
     · intro s hs; rw [hγ0]; exact hγ_deriv s hs
   have hinj : Set.InjOn γ I :=
@@ -979,9 +983,9 @@ theorem exists_smoothCurve_through_regularPoint {n : ℕ}
       Real.sqrt ((∑ i : Fin n, ((deriv γ s).1 i) ^ 2) + (deriv γ s).2 ^ 2) = 1 := by
     intro s hs
     have hd := hγ_deriv s hs
-    refine ⟨(γ₀ s).2.1, hγf s hs, hd, ?_⟩
+    refine ⟨(γ₀ s).property.1, hγf s hs, hd, ?_⟩
     rw [hd.deriv]
-    exact euclideanNorm_cofactorTangentField (γ₀ s).2.2
+    exact euclideanNorm_cofactorTangentField (γ₀ s).property.2
   by_cases hbdd : BddAbove I
   · let b := sSup I
     have hb_lub : IsLUB I b := isLUB_csSup ⟨0, h0I⟩ hbdd

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Metric.MetricCone
 public import PaperLib.Geometry.Sphere.VoronoiComparison
+public import PaperLib.MeasureTheory.OptimalTransport.ConicTransport.HeterogeneousSemiCoupling
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
@@ -16,10 +17,10 @@ $\delta = 1/2$, and the WFR distance `MeasureTheory.wfrDist` on general pseudome
 ## Main declarations
 
 - `MeasureTheory.IsSemiCoupling`: semi-coupling predicate
-  `γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν`, with `isSemiCoupling_iff`, `isSemiCoupling_self`,
-  `isSemiCoupling_diag`, `IsSemiCoupling.swap`, `IsSemiCoupling.isFiniteMeasure_fst`,
-  `IsSemiCoupling.isFiniteMeasure_snd`, `isSemiCoupling_zero`, `IsSemiCoupling.add`, and
-  nontrivial `ℝ` witnesses.
+  `γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν` (specializing `MeasureTheory.IsHeteroSemiCoupling`
+  to `X = Y = N`), with `isSemiCoupling_iff`, `isSemiCoupling_self`, `isSemiCoupling_diag`,
+  `IsSemiCoupling.swap`, `IsSemiCoupling.isFiniteMeasure_fst`,
+  `IsSemiCoupling.isFiniteMeasure_snd`, `isSemiCoupling_zero`, and `IsSemiCoupling.add`.
 - `MeasureTheory.wfrKernel`: cosine transport kernel
   `Real.cos (min (dist u v / (2 * δ)) Real.pi)`, with symmetry, diagonal value `1`, `[-1, 1]`
   bounds, continuity, measurability, and cone-angle identification at `δ = 1 / 2`.
@@ -35,13 +36,18 @@ $\delta = 1/2$, and the WFR distance `MeasureTheory.wfrDist` on general pseudome
   ambient squared-norm identity at `δ = 1 / 2` for unit-vector realizations and geodesic spheres.
 - `MeasureTheory.wfrDist`: Wasserstein–Fisher–Rao distance, with `wfrDist_def`, `wfrDist_nonneg`,
   `wfrDist_sq_eq_sInf`, `wfrDist_le_sqrt_wfrFunctional`, `wfrDist_comm`, `wfrDist_self`,
-  `wfrDist_zero_left`, `wfrDist_zero_right`, `wfrDist_le_two_mul_abs_delta_mul_sqrt_add`, and
-  concrete `ℝ` witnesses.
+  `wfrDist_zero_left`, `wfrDist_zero_right`, and `wfrDist_le_two_mul_abs_delta_mul_sqrt_add`.
 - `MeasureTheory.isSemiCoupling_finset_sum`, `MeasureTheory.wfrFunctional_finset_sum`: row/column
   characterization and explicit finite-matrix formula for discrete semi-couplings.
+
+## References
+
+* Emmanuel Hartman, Martin Bauer, Eric Klassen, *Square Root Normal Fields for Lipschitz
+  surfaces and the Wasserstein Fisher Rao metric*, arXiv:2301.00284 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -57,30 +63,32 @@ section SemiCoupling
 variable {N : Type*} [MeasurableSpace N]
 
 /-- `IsSemiCoupling γ₀ γ₁ μ ν` states that `(γ₀, γ₁)` is a semi-coupling between `μ` and `ν`:
-`γ₀` has first marginal `μ` and `γ₁` has second marginal `ν`. -/
+`γ₀` has first marginal `μ` and `γ₁` has second marginal `ν`. Specializes
+`MeasureTheory.IsHeteroSemiCoupling` to a common ambient space `N`. -/
+@[expose]
 def IsSemiCoupling (γ₀ γ₁ : Measure (N × N)) (μ ν : Measure N) : Prop :=
-  γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν
+  IsHeteroSemiCoupling γ₀ γ₁ μ ν
 
 /-- Definitional unfolding of `MeasureTheory.IsSemiCoupling`. -/
 theorem isSemiCoupling_def (γ₀ γ₁ : Measure (N × N)) (μ ν : Measure N) :
     IsSemiCoupling γ₀ γ₁ μ ν ↔ γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν :=
-  Iff.rfl
+  isHeteroSemiCoupling_def γ₀ γ₁ μ ν
 
 /-- Characterization of `MeasureTheory.IsSemiCoupling` by its first and second marginals. -/
 @[simp, grind =]
 theorem isSemiCoupling_iff {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N} :
     IsSemiCoupling γ₀ γ₁ μ ν ↔ γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν :=
-  Iff.rfl
+  isHeteroSemiCoupling_iff
 
 /-- First-marginal projection of a semi-coupling. -/
 protected theorem IsSemiCoupling.fst_eq {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N}
     (h : IsSemiCoupling γ₀ γ₁ μ ν) : γ₀.map Prod.fst = μ :=
-  h.1
+  IsHeteroSemiCoupling.fst_eq h
 
 /-- Second-marginal projection of a semi-coupling. -/
 protected theorem IsSemiCoupling.snd_eq {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N}
     (h : IsSemiCoupling γ₀ γ₁ μ ν) : γ₁.map Prod.snd = ν :=
-  h.2
+  IsHeteroSemiCoupling.snd_eq h
 
 /-- The diagonal pushforwards of `μ` and `ν` always form a semi-coupling between `μ` and `ν`. -/
 theorem isSemiCoupling_diag (μ ν : Measure N) :
@@ -99,44 +107,32 @@ theorem isSemiCoupling_self (μ : Measure N) :
 semi-coupling of `(ν, μ)`. -/
 protected theorem IsSemiCoupling.swap {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N}
     (h : IsSemiCoupling γ₀ γ₁ μ ν) :
-    IsSemiCoupling (γ₁.map Prod.swap) (γ₀.map Prod.swap) ν μ := by
-  refine ⟨?_, ?_⟩
-  · rw [Measure.map_map measurable_fst measurable_swap]; exact h.2
-  · rw [Measure.map_map measurable_snd measurable_swap]; exact h.1
+    IsSemiCoupling (γ₁.map Prod.swap) (γ₀.map Prod.swap) ν μ :=
+  IsHeteroSemiCoupling.swap h
 
 /-- If `(γ₀, γ₁)` is a semi-coupling of `(μ, ν)` with `μ` finite, then `γ₀` is finite. -/
 protected theorem IsSemiCoupling.isFiniteMeasure_fst {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N}
-    (h : IsSemiCoupling γ₀ γ₁ μ ν) [IsFiniteMeasure μ] : IsFiniteMeasure γ₀ := by
-  refine ⟨?_⟩
-  have huniv : γ₀ univ = μ univ := by
-    rw [← h.1, Measure.map_apply measurable_fst MeasurableSet.univ, preimage_univ]
-  rw [huniv]
-  exact measure_lt_top μ univ
+    (h : IsSemiCoupling γ₀ γ₁ μ ν) [IsFiniteMeasure μ] : IsFiniteMeasure γ₀ :=
+  IsHeteroSemiCoupling.isFiniteMeasure_fst h
 
 /-- If `(γ₀, γ₁)` is a semi-coupling of `(μ, ν)` with `ν` finite, then `γ₁` is finite. -/
 protected theorem IsSemiCoupling.isFiniteMeasure_snd {γ₀ γ₁ : Measure (N × N)} {μ ν : Measure N}
-    (h : IsSemiCoupling γ₀ γ₁ μ ν) [IsFiniteMeasure ν] : IsFiniteMeasure γ₁ := by
-  refine ⟨?_⟩
-  have huniv : γ₁ univ = ν univ := by
-    rw [← h.2, Measure.map_apply measurable_snd MeasurableSet.univ, preimage_univ]
-  rw [huniv]
-  exact measure_lt_top ν univ
+    (h : IsSemiCoupling γ₀ γ₁ μ ν) [IsFiniteMeasure ν] : IsFiniteMeasure γ₁ :=
+  IsHeteroSemiCoupling.isFiniteMeasure_snd h
 
 /-- The zero pair `(0, 0)` is a semi-coupling of `(0, 0)`. -/
-theorem isSemiCoupling_zero : IsSemiCoupling (0 : Measure (N × N)) 0 0 0 := by
-  simp [isSemiCoupling_iff]
+theorem isSemiCoupling_zero : IsSemiCoupling (0 : Measure (N × N)) 0 0 0 :=
+  isHeteroSemiCoupling_zero
 
 /-- Componentwise sums of semi-couplings are semi-couplings of the summed marginals. -/
 protected theorem IsSemiCoupling.add {γ₀ γ₁ σ₀ σ₁ : Measure (N × N)} {μ ν μ' ν' : Measure N}
     (h : IsSemiCoupling γ₀ γ₁ μ ν) (h' : IsSemiCoupling σ₀ σ₁ μ' ν') :
-    IsSemiCoupling (γ₀ + σ₀) (γ₁ + σ₁) (μ + μ') (ν + ν') := by
-  refine ⟨?_, ?_⟩
-  · rw [Measure.map_add _ _ measurable_fst, h.1, h'.1]
-  · rw [Measure.map_add _ _ measurable_snd, h.2, h'.2]
+    IsSemiCoupling (γ₀ + σ₀) (γ₁ + σ₁) (μ + μ') (ν + ν') :=
+  IsHeteroSemiCoupling.add h h'
 
-/-- Positive non-vacuity witness on `ℝ`: unequal-mass Dirac measures admit a nonzero
-semi-coupling supported on `(0, 1)`. -/
-theorem exists_isSemiCoupling_real_witness :
+-- Positive non-vacuity witness on `ℝ`: unequal-mass Dirac measures admit a nonzero
+-- semi-coupling supported on `(0, 1)`.
+example :
     ∃ γ₀ γ₁ : Measure (ℝ × ℝ), γ₀ ≠ 0 ∧ γ₁ ≠ 0 ∧
       IsSemiCoupling γ₀ γ₁ (Measure.dirac (0 : ℝ)) ((2 : ℝ≥0∞) • Measure.dirac (1 : ℝ)) := by
   refine ⟨Measure.dirac ((0 : ℝ), (1 : ℝ)), (2 : ℝ≥0∞) • Measure.dirac ((0 : ℝ), (1 : ℝ)),
@@ -146,9 +142,9 @@ theorem exists_isSemiCoupling_real_witness :
   · rw [Measure.map_smul, Measure.map_dirac' measurable_snd ((0 : ℝ), (1 : ℝ))]
     exact measurable_snd.aemeasurable
 
-/-- Negative non-tautology witness on `ℝ`: scaling a Dirac measure breaks the semi-coupling
-marginal identity. -/
-theorem exists_not_isSemiCoupling_real_witness :
+-- Negative non-tautology witness on `ℝ`: scaling a Dirac measure breaks the semi-coupling
+-- marginal identity.
+example :
     ∃ γ₀ γ₁ : Measure (ℝ × ℝ),
       ¬ IsSemiCoupling γ₀ γ₁ (Measure.dirac (0 : ℝ)) (Measure.dirac (0 : ℝ)) := by
   refine ⟨(2 : ℝ≥0∞) • Measure.dirac ((0 : ℝ), (0 : ℝ)),
@@ -167,6 +163,7 @@ variable {N : Type*} [PseudoMetricSpace N]
 
 /-- The Wasserstein–Fisher–Rao cosine transport kernel
 $\cos(\min(d(u, v) / (2\delta), \pi))$. -/
+@[expose]
 def wfrKernel (δ : ℝ) (u v : N) : ℝ :=
   Real.cos (min (dist u v / (2 * δ)) Real.pi)
 
@@ -224,6 +221,7 @@ variable {N : Type*}
 
 /-- Lift a base point `u : N` and radius `r : ℝ` into `Metric.MetricCone N`, mapping positive
 radii to `MetricCone.ray` and nonpositive radii to `MetricCone.vertex`. -/
+@[expose]
 def wfrConePoint (u : N) (r : ℝ) : Metric.MetricCone N :=
   if h : 0 < r then .ray u r h else .vertex
 
@@ -307,6 +305,7 @@ section Functional
 variable {N : Type*} [PseudoMetricSpace N] [MeasurableSpace N]
 
 /-- Pointwise nonnegative WFR integrand with respect to a dominating measure `γ`. -/
+@[expose]
 def wfrIntegrand (δ : ℝ) (γ₀ γ₁ γ : Measure (N × N)) (z : N × N) : ℝ :=
   (γ₀.rnDeriv γ z).toReal + (γ₁.rnDeriv γ z).toReal -
     2 * Real.sqrt (γ₀.rnDeriv γ z).toReal * Real.sqrt (γ₁.rnDeriv γ z).toReal *
@@ -344,6 +343,7 @@ theorem wfrIntegrand_comm (δ : ℝ) (γ₀ γ₁ γ : Measure (N × N)) (z : N 
   ring
 
 /-- The WFR energy functional computed using an explicit reference measure `γ`. -/
+@[expose]
 def wfrFunctionalWith (δ : ℝ) (γ₀ γ₁ γ : Measure (N × N)) : ℝ :=
   4 * δ ^ 2 * (γ₀.real univ + γ₁.real univ -
     2 * ∫ z, Real.sqrt (γ₀.rnDeriv γ z).toReal * Real.sqrt (γ₁.rnDeriv γ z).toReal *
@@ -358,6 +358,7 @@ theorem wfrFunctionalWith_def (δ : ℝ) (γ₀ γ₁ γ : Measure (N × N)) :
   rfl
 
 /-- Canonical WFR energy functional using the canonical dominating measure `γ₀ + γ₁`. -/
+@[expose]
 def wfrFunctional (δ : ℝ) (γ₀ γ₁ : Measure (N × N)) : ℝ :=
   wfrFunctionalWith δ γ₀ γ₁ (γ₀ + γ₁)
 
@@ -736,14 +737,14 @@ theorem wfrFunctional_half_sphere_three
       (@instTopologicalSpaceProd _ _ m.toUniformSpace.toTopologicalSpace
         m.toUniformSpace.toTopologicalSpace) _]
     (hcos : ∀ u v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      Real.cos (min (@dist _ m.toDist u v) Real.pi) = ⟪u.1, v.1⟫)
+      Real.cos (min (@dist _ m.toDist u v) Real.pi) = ⟪u.val, v.val⟫)
     {γ₀ γ₁ γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
       Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)}
     [IsFiniteMeasure γ₀] [IsFiniteMeasure γ₁] [IsFiniteMeasure γ]
     (h₀ : γ₀ ≪ γ) (h₁ : γ₁ ≪ γ) :
     @wfrFunctional _ m _ (1 / 2) γ₀ γ₁ =
-      ∫ z, ‖Real.sqrt (γ₀.rnDeriv γ z).toReal • z.1.1 -
-        Real.sqrt (γ₁.rnDeriv γ z).toReal • z.2.1‖ ^ 2 ∂γ :=
+      ∫ z, ‖Real.sqrt (γ₀.rnDeriv γ z).toReal • z.1.val -
+        Real.sqrt (γ₁.rnDeriv γ z).toReal • z.2.val‖ ^ 2 ∂γ :=
   @wfrFunctional_half_eq_integral_norm_sq _ _ m _ _ _ _ Subtype.val
     (fun u ↦ norm_eq_of_mem_sphere u) hcos γ₀ γ₁ γ _ _ _ h₀ h₁
 
@@ -757,6 +758,7 @@ variable {N : Type*} [PseudoMetricSpace N] [MeasurableSpace N]
 
 /-- The **Wasserstein–Fisher–Rao (Hellinger–Kantorovich) distance** between measures `μ` and `ν`
 at length-scale parameter `δ`. -/
+@[expose]
 def wfrDist (δ : ℝ) (μ ν : Measure N) : ℝ :=
   Real.sqrt (sInf {r : ℝ | ∃ γ₀ γ₁, IsSemiCoupling γ₀ γ₁ μ ν ∧ wfrFunctional δ γ₀ γ₁ = r})
 
@@ -884,9 +886,7 @@ theorem wfrDist_zero_left (δ : ℝ) (ν : Measure N) [IsFiniteMeasure ν] :
         rwa [Measure.map_apply measurable_fst MeasurableSet.univ, preimage_univ,
           FunLike.coe_zero, Pi.zero_apply] at hu
       have := hsc.isFiniteMeasure_snd
-      have hγ₁ : γ₁.real univ = ν.real univ := by
-        rw [← hsc.2, Measure.real, Measure.real,
-          Measure.map_apply measurable_snd MeasurableSet.univ, preimage_univ]
+      have hγ₁ : γ₁.real univ = ν.real univ := hsc.real_univ_right
       rw [hγ₀, wfrFunctional_zero_left, hγ₁]
       rfl
     · rintro rfl
@@ -972,14 +972,14 @@ theorem wfrDist_le_two_mul_abs_delta_mul_sqrt_add [OpensMeasurableSpace (N × N)
           rw [mul_pow, sq_abs]; ring,
           Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
 
-/-- Concrete nontrivial witness on `ℝ`: `wfrDist 1 0 (Measure.dirac 0) = 2`. -/
-theorem wfrDist_zero_dirac_real_witness :
+-- Concrete nontrivial witness on `ℝ`: `wfrDist 1 0 (Measure.dirac 0) = 2`.
+example :
     wfrDist 1 (0 : Measure ℝ) (Measure.dirac (0 : ℝ)) = 2 := by
   rw [wfrDist_zero_left]
   simp [Measure.real]
 
-/-- Concrete diagonal witness on `ℝ`: `wfrDist 1 (Measure.dirac 0) (Measure.dirac 0) = 0`. -/
-theorem wfrDist_self_dirac_real_witness :
+-- Concrete diagonal witness on `ℝ`: `wfrDist 1 (Measure.dirac 0) (Measure.dirac 0) = 0`.
+example :
     wfrDist 1 (Measure.dirac (0 : ℝ)) (Measure.dirac (0 : ℝ)) = 0 :=
   wfrDist_self 1 (Measure.dirac (0 : ℝ))
 

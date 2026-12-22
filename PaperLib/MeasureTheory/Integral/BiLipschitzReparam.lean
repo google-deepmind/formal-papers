@@ -43,6 +43,11 @@ infrastructure on compact intervals:
   `TauCeti.tendsto_setIntegral_of_dominated_of_tendsto_measure_sdiff`,
   `TauCeti.tendsto_setIntegral_of_nonneg_of_tendsto_integral_of_tendsto_measure_sdiff`,
   `TauCeti.exists_counterexample_undominated_shrinking_complement`.
+
+## References
+
+* Carlo Mariconda, *Non-occurrence of gap for one-dimensional non autonomous functionals*,
+  arXiv:2201.06155 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

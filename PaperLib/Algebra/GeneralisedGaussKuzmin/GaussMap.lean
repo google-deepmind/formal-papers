@@ -39,6 +39,11 @@ generalised Gauss transformations `T_α(x) = Int.fract (α / x)` and their inver
   `GenContFract.Irrational.of_partDens_get?_eq_gaussDigit_iterate`: exact dynamical bridge between
   iterates of `gaussMap`, irrationality preservation, and the continued-fraction expansion
   `GenContFract.of`.
+
+## References
+
+* A. Bakhtawar, C. Carminati, S. Marmi, *Global and local minima of $\alpha$-Brjuno functions*,
+  arXiv:2401.17679 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

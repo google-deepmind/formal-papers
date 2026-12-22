@@ -40,6 +40,11 @@ maps `Approximation.chebyshevAvgPoly` and `Approximation.chebyshevAvgPolyInv` in
   `Approximation.chebyshevAvgPoly`, `Approximation.chebyshevAvgPolyInv`: expansion of real
   polynomials in $\{U_m\}$, degree preservation, intertwining with `Approximation.chebyshevAvg`,
   and left/right inverse identities for `ρ < π / r`.
+
+## References
+
+* Ludovico Bruni Bruno, Wolfgang Erb, *The Fekete problem in segmental polynomial
+  interpolation*, arXiv:2403.09378 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,11 +122,11 @@ def chebyshevAvg (ρ : ℝ) : C(Set.Icc (-1 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (
             ((y : ℝ) * Real.cos ρ + u * Real.sin ρ * Real.sqrt (1 - (y : ℝ) ^ 2))))
             MeasureTheory.volume (-1) 1 :=
           (g.continuous.comp harg).intervalIntegrable _ _
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
+        simp only [ContinuousMap.coe_mk, add_apply]
         rw [intervalIntegral.integral_add hf hg, mul_add]
       map_smul' := fun c f ↦ by
         ext y
-        simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply, smul_eq_mul]
+        simp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply, smul_eq_mul]
         rw [intervalIntegral.integral_const_mul]
         ring }
     1
@@ -165,7 +170,7 @@ theorem chebyshevAvg_apply_eq_of_eqOn (ρ : ℝ) {f : C(Set.Icc (-1 : ℝ) 1, �
   congr 1
   refine intervalIntegral.integral_congr fun u hu ↦ ?_
   rw [Set.uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 1)] at hu
-  have hmem := chebyshevAvg_arg_mem_Icc ρ y.2 hu
+  have hmem := chebyshevAvg_arg_mem_Icc ρ y.property hu
   rw [Set.projIcc_of_mem _ hmem, hg _ hmem]
 
 /-- At `ρ = 0`, `Approximation.chebyshevAvg` is the identity operator. -/
@@ -174,7 +179,8 @@ theorem chebyshevAvg_zero (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) : chebyshevAvg 0 f 
   ext y
   rw [chebyshevAvg_apply]
   simp only [Real.cos_zero, mul_one, Real.sin_zero, mul_zero, zero_mul, add_zero,
-    Set.projIcc_of_mem _ y.2, Subtype.coe_eta, intervalIntegral.integral_const, sub_neg_eq_add,
+    Set.projIcc_of_mem _ y.property, Subtype.coe_eta, intervalIntegral.integral_const,
+      sub_neg_eq_add,
     one_add_one_eq_two, smul_eq_mul]
   ring
 
@@ -183,7 +189,7 @@ theorem chebyshevAvg_zero (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) : chebyshevAvg 0 f 
 theorem chebyshevAvg_one (ρ : ℝ) : chebyshevAvg ρ 1 = 1 := by
   ext y
   rw [chebyshevAvg_apply]
-  simp only [ContinuousMap.one_apply, intervalIntegral.integral_const, sub_neg_eq_add,
+  simp only [one_apply, intervalIntegral.integral_const, sub_neg_eq_add,
     one_add_one_eq_two, smul_eq_mul, mul_one]
   norm_num
 
@@ -308,9 +314,9 @@ private lemma eq_of_eqOn_Ioo {F G : C(Set.Icc (-1 : ℝ) 1, ℝ)}
     rw [← closure_Ioo (by norm_num : (-1 : ℝ) ≠ 1)]
     exact hEq.closure (F.continuous.comp continuous_projIcc) (G.continuous.comp continuous_projIcc)
   ext y
-  have hy := hcl y.2
+  have hy := hcl y.property
   dsimp [F', G'] at hy
-  rwa [Set.projIcc_of_mem _ y.2] at hy
+  rwa [Set.projIcc_of_mem _ y.property] at hy
 
 /-- Spectral eigenfunction identity: for `0 ≤ ρ < π` and `m : ℕ`, `Approximation.chebyshevAvg ρ`
 acts on the second-kind Chebyshev polynomial `U_m` by scalar multiplication by
@@ -370,7 +376,7 @@ theorem chebyshevAvg_toContinuousMapOn_U {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρpi : �
       Real.sin (((m : ℝ) + 1) * t) / Real.sin t :=
     PaperLib.Polynomial.Chebyshev.U_real_cos_eq_div hsin_t_pos.ne' m
   rw [hT_sub, hT_add, hnum, hden]
-  simp only [ContinuousMap.smul_apply, smul_eq_mul, Polynomial.toContinuousMapOn_apply,
+  simp only [smul_apply, smul_eq_mul, Polynomial.toContinuousMapOn_apply,
     Polynomial.toContinuousMap_apply]
   rw [chebyshevAvgEig_eq_div hρpos hρpi m, hU_eval]
   field_simp [hsin_t_pos.ne', hsin_ρ_pos.ne', hm1_ne]

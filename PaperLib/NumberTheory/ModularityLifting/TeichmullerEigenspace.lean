@@ -105,23 +105,24 @@ theorem card_pPrimarySubgroup (p : ℕ) [hp : Fact p.Prime] (M : Type*) [CommGro
   have hpow_n (x : M) : x ^ n = 1 := by
     rw [show n = Fintype.card M from Nat.card_eq_fintype_card]; exact pow_card_eq_one
   let mulHom : P × Q →* M :=
-    { toFun := fun pq ↦ pq.1.1 * pq.2.1
+    { toFun := fun pq ↦ pq.1.val * pq.2.val
       map_one' := by simp
       map_mul' := fun x y ↦ by simp [mul_left_comm, mul_assoc] }
   have hmul_bij : Function.Bijective mulHom := by
     constructor
     · intro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ h
-      have hxy : x₁.1 * x₂.1⁻¹ = y₂.1 * y₁.1⁻¹ := by
-        have h1 : x₁.1 * y₁.1 = x₂.1 * y₂.1 := h
-        calc x₁.1 * x₂.1⁻¹ = (x₁.1 * y₁.1) * (y₁.1⁻¹ * x₂.1⁻¹) := by group
-          _ = (x₂.1 * y₂.1) * (y₁.1⁻¹ * x₂.1⁻¹) := by rw [h1]
-          _ = (x₂.1 * x₂.1⁻¹) * (y₂.1 * y₁.1⁻¹) := by rw [mul_comm y₁.1⁻¹, mul_mul_mul_comm]
-          _ = y₂.1 * y₁.1⁻¹ := by rw [mul_inv_cancel, one_mul]
-      have hP : x₁.1 * x₂.1⁻¹ ∈ P := P.mul_mem x₁.2 (P.inv_mem x₂.2)
-      have hQ : x₁.1 * x₂.1⁻¹ ∈ Q := hxy ▸ Q.mul_mem y₂.2 (Q.inv_mem y₁.2)
+      have hxy : x₁.val * x₂.val⁻¹ = y₂.val * y₁.val⁻¹ := by
+        have h1 : x₁.val * y₁.val = x₂.val * y₂.val := h
+        calc x₁.val * x₂.val⁻¹ = (x₁.val * y₁.val) * (y₁.val⁻¹ * x₂.val⁻¹) := by group
+          _ = (x₂.val * y₂.val) * (y₁.val⁻¹ * x₂.val⁻¹) := by rw [h1]
+          _ = (x₂.val * x₂.val⁻¹) * (y₂.val * y₁.val⁻¹) := by
+              rw [mul_comm y₁.val⁻¹, mul_mul_mul_comm]
+          _ = y₂.val * y₁.val⁻¹ := by rw [mul_inv_cancel, one_mul]
+      have hP : x₁.val * x₂.val⁻¹ ∈ P := P.mul_mem x₁.property (P.inv_mem x₂.property)
+      have hQ : x₁.val * x₂.val⁻¹ ∈ Q := hxy ▸ Q.mul_mem y₂.property (Q.inv_mem y₁.property)
       obtain ⟨k, hk⟩ := hP
       have hcopk : Nat.Coprime (p ^ k) m := Nat.Coprime.pow_left k hcop_pm
-      have hord : orderOf (x₁.1 * x₂.1⁻¹) ∣ Nat.gcd (p ^ k) m :=
+      have hord : orderOf (x₁.val * x₂.val⁻¹) ∣ Nat.gcd (p ^ k) m :=
         Nat.dvd_gcd (orderOf_dvd_of_pow_eq_one hk) (orderOf_dvd_of_pow_eq_one hQ)
       rw [hcopk.gcd_eq_one, Nat.dvd_one, orderOf_eq_one_iff] at hord
       have hx : x₁ = x₂ := Subtype.ext (mul_inv_eq_one.mp hord)
@@ -153,7 +154,7 @@ theorem card_pPrimarySubgroup (p : ℕ) [hp : Fact p.Prime] (M : Type*) [CommGro
       apply Nat.eq_prime_pow_of_unique_prime_dvd (Nat.card_pos (α := P)).ne'
       intro q hq hqdvd
       obtain ⟨g, hord⟩ := exists_prime_orderOf_dvd_card' q hqdvd (hp := ⟨hq⟩)
-      obtain ⟨k, hk⟩ := g.2
+      obtain ⟨k, hk⟩ := g.property
       have hdvd : q ∣ p ^ k := by
         rw [← hord]
         exact orderOf_dvd_of_pow_eq_one (Subtype.ext hk)
@@ -162,13 +163,13 @@ theorem card_pPrimarySubgroup (p : ℕ) [hp : Fact p.Prime] (M : Type*) [CommGro
   have hQ_ndvd : ¬ p ∣ Nat.card Q := by
     intro hdvd
     obtain ⟨g, hord⟩ := exists_prime_orderOf_dvd_card' p hdvd
-    have hgm : g ^ m = 1 := Subtype.ext g.2
+    have hgm : g ^ m = 1 := Subtype.ext g.property
     have hp_dvd_m : p ∣ m := hord ▸ orderOf_dvd_of_pow_eq_one hgm
     exact hp_ndvd_m hp_dvd_m
   have hfac_eq : (Nat.card P).factorization p = e := by
     have h1 := congrArg (fun k ↦ k.factorization p) hcard_prod
     rw [Nat.factorization_mul (Nat.card_pos (α := P)).ne' (Nat.card_pos (α := Q)).ne',
-      Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hQ_ndvd, add_zero] at h1
+      add_apply, Nat.factorization_eq_zero_of_not_dvd hQ_ndvd, add_zero] at h1
     exact h1
   rw [hP_pow, hfac_eq]
 
@@ -308,9 +309,14 @@ lemma teichmullerModPow_compat {p N₁ N₂ : ℕ} [hp : Fact p.Prime] (hN₁ : 
     exact sub_eq_zero.mp (by simpa using hdvd)
   simpa [Int.cast_pow, Int.cast_natCast] using heq
 
+private lemma isCyclotomicExtension_cyclotomicField (p : ℕ) [Fact p.Prime] :
+    IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
+  CyclotomicField.isCyclotomicExtension p ℚ
+
 private lemma galReal_restrict_ker_eq {p : ℕ} [Fact p.Prime]
     [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)]
-    (σ₁ σ₂ : Gal(CyclotomicField p ℚ/ℚ))
+    (σ₁ σ₂ : @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul)
     (h : AlgEquiv.restrictNormalHom (realCyclotomicField p) σ₁ =
       AlgEquiv.restrictNormalHom (realCyclotomicField p) σ₂) :
     galEquivZMod p (CyclotomicField p ℚ) σ₁ = galEquivZMod p (CyclotomicField p ℚ) σ₂ ∨
@@ -345,13 +351,14 @@ private lemma galReal_restrict_ker_eq {p : ℕ} [Fact p.Prime]
 def galRealTeichmullerSq (p N : ℕ) [Fact p.Prime] (hp3 : 3 ≤ p) :
     Gal(realCyclotomicField p/ℚ) →* (ZMod (p ^ N))ˣ :=
   have : IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ) :=
-    CyclotomicField.isCyclotomicExtension p ℚ
+    isCyclotomicExtension_cyclotomicField p
   have : IsAbelianGalois ℚ (CyclotomicField p ℚ) :=
     IsCyclotomicExtension.isAbelianGalois {p} ℚ (CyclotomicField p ℚ)
   let q := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := CyclotomicField p ℚ) (realCyclotomicField p)
   have hsurj : Function.Surjective q :=
     AlgEquiv.restrictNormalHom_surjective (CyclotomicField p ℚ)
-  let sqHom : Gal(CyclotomicField p ℚ/ℚ) →* (ZMod (p ^ N))ˣ :=
+  let sqHom : @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul →* (ZMod (p ^ N))ˣ :=
     { toFun := fun σ ↦ (teichmullerModPow p N (galEquivZMod p (CyclotomicField p ℚ) σ)) ^ 2
       map_one' := by simp
       map_mul' := fun σ τ ↦ by simp [mul_pow] }
@@ -378,7 +385,8 @@ def galRealTeichmullerSq (p N : ℕ) [Fact p.Prime] (hp3 : 3 ≤ p) :
 @[simp]
 lemma galRealTeichmullerSq_restrictNormal {p N : ℕ} [Fact p.Prime]
     [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)] (hp3 : 3 ≤ p)
-    (σ : Gal(CyclotomicField p ℚ/ℚ)) :
+    (σ : @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul) :
     galRealTeichmullerSq p N hp3 (AlgEquiv.restrictNormalHom (realCyclotomicField p) σ) =
       (teichmullerModPow p N (galEquivZMod p (CyclotomicField p ℚ) σ)) ^ 2 := by
   have : IsAbelianGalois ℚ (CyclotomicField p ℚ) :=
@@ -578,12 +586,12 @@ theorem card_pPrimarySubgroup_eq_prod_card_realGalEigenspace {p : ℕ} [hp : Fac
   -- Idempotent projector onto `realGalEigenspace p hp3 act i`.
   let ω : G →* (ZMod (p ^ N))ˣ := galRealTeichmullerSq p N hp3
   let projVal (i : ℕ) (x : pPrimarySubgroup p M) : M :=
-    ∏ σ : G, (act σ x.1) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val
+    ∏ σ : G, (act σ x.val) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val
   have hproj_powN (i : ℕ) (x : pPrimarySubgroup p M) : projVal i x ^ (p ^ N) = 1 := by
     dsimp only [projVal]
     rw [← Finset.prod_pow]
     refine Finset.prod_eq_one fun σ _ ↦ ?_
-    rw [← pow_mul, mul_comm, pow_mul, ← map_pow, show x.1 ^ (p ^ N) = 1 from congrArg Subtype.val
+    rw [← pow_mul, mul_comm, pow_mul, ← map_pow, show x.val ^ (p ^ N) = 1 from congrArg Subtype.val
       (hpowN x), map_one, one_pow]
   have hproj_mem (i : ℕ) (x : pPrimarySubgroup p M) :
       projVal i x ∈ realGalEigenspace p hp3 act i := by
@@ -593,8 +601,8 @@ theorem card_pPrimarySubgroup_eq_prod_card_realGalEigenspace {p : ℕ} [hp : Fac
     rw [map_prod, ← Finset.prod_pow]
     refine Fintype.prod_equiv (Equiv.mulLeft τ) _ _ fun σ ↦ ?_
     simp only [Equiv.coe_mulLeft, map_pow, ← MulAut.mul_apply, ← map_mul]
-    have hact_powN : (act (τ * σ) x.1) ^ (p ^ N) = 1 := by
-      rw [← map_pow, show x.1 ^ (p ^ N) = 1 from congrArg Subtype.val (hpowN x), map_one]
+    have hact_powN : (act (τ * σ) x.val) ^ (p ^ N) = 1 := by
+      rw [← map_pow, show x.val ^ (p ^ N) = 1 from congrArg Subtype.val (hpowN x), map_one]
     rw [hpow_zmod_mul _ hact_powN]
     congr 2
     rw [map_mul, mul_pow, mul_inv, Units.val_mul]
@@ -680,19 +688,20 @@ theorem card_pPrimarySubgroup_eq_prod_card_realGalEigenspace {p : ℕ} [hp : Fac
   -- Evaluate `projVal i` on elements of `realGalEigenspace p hp3 act j`.
   have hproj_on_eig (i j : ℕ) (hi : i < d) (hj : j < d)
       (x : realGalEigenspace p hp3 act j) :
-      projVal i ⟨x.1, realGalEigenspace_le_pPrimarySubgroup hp3 act j x.2⟩ =
-        if i = j then x.1 else 1 := by
-    have hxN : x.1 ^ (p ^ N) = 1 :=
-      congrArg Subtype.val (hpowN ⟨x.1, realGalEigenspace_le_pPrimarySubgroup hp3 act j x.2⟩)
-    have hxact := (mem_realGalEigenspace_iff_of_pow_eq_one hp3 hN hxN).mp x.2
+      projVal i ⟨x.val, realGalEigenspace_le_pPrimarySubgroup hp3 act j x.property⟩ =
+        if i = j then x.val else 1 := by
+    have hxN : x.val ^ (p ^ N) = 1 :=
+      congrArg Subtype.val
+          (hpowN ⟨x.val, realGalEigenspace_le_pPrimarySubgroup hp3 act j x.property⟩)
+    have hxact := (mem_realGalEigenspace_iff_of_pow_eq_one hp3 hN hxN).mp x.property
     dsimp only [projVal]
     have hterm (σ : G) :
-        (act σ x.1) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val =
-          x.1 ^ (dInv * (((ω σ ^ j) * (ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ) : ZMod (p ^ N))).val := by
-      rw [hxact σ, hpow_zmod_mul x.1 hxN]
+        (act σ x.val) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val =
+          x.val ^ (dInv * (((ω σ ^ j) * (ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ) : ZMod (p ^ N))).val := by
+      rw [hxact σ, hpow_zmod_mul x.val hxN]
       congr 2; rw [Units.val_mul]; ring
     simp_rw [hterm]
-    rw [hpow_zmod_sum Finset.univ x.1 hxN, ← Finset.mul_sum]
+    rw [hpow_zmod_sum Finset.univ x.val hxN, ← Finset.mul_sum]
     by_cases hij : i = j
     · subst hij
       simp only [↓reduceIte, mul_inv_cancel, Units.val_one, Finset.sum_const, Finset.card_univ,
@@ -704,15 +713,15 @@ theorem card_pPrimarySubgroup_eq_prod_card_realGalEigenspace {p : ℕ} [hp : Fac
     · simp only [hij, ↓reduceIte, hortho_char i j hi hj hij, mul_zero, ZMod.val_zero, pow_zero]
   -- Evaluate `∏ i ∈ Finset.range d, projVal i x = x`.
   have hprod_proj (x : pPrimarySubgroup p M) :
-      ∏ i ∈ Finset.range d, projVal i x = x.1 := by
+      ∏ i ∈ Finset.range d, projVal i x = x.val := by
     dsimp only [projVal]
     rw [Finset.prod_comm]
     have hsigma (σ : G) :
-        ∏ i ∈ Finset.range d, (act σ x.1) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val =
-          if σ = 1 then x.1 else 1 := by
-      have hactN : (act σ x.1) ^ (p ^ N) = 1 := by
-        rw [← map_pow, show x.1 ^ (p ^ N) = 1 from congrArg Subtype.val (hpowN x), map_one]
-      rw [hpow_zmod_sum (Finset.range d) (act σ x.1) hactN, ← Finset.mul_sum]
+        ∏ i ∈ Finset.range d, (act σ x.val) ^ (dInv * ((ω σ ^ i)⁻¹ : (ZMod (p ^ N))ˣ)).val =
+          if σ = 1 then x.val else 1 := by
+      have hactN : (act σ x.val) ^ (p ^ N) = 1 := by
+        rw [← map_pow, show x.val ^ (p ^ N) = 1 from congrArg Subtype.val (hpowN x), map_one]
+      rw [hpow_zmod_sum (Finset.range d) (act σ x.val) hactN, ← Finset.mul_sum]
       by_cases hσ : σ = 1
       · subst hσ
         simp only [↓reduceIte, map_one, one_pow, inv_one, Units.val_one, Finset.sum_const,
@@ -787,40 +796,42 @@ theorem card_pPrimarySubgroup_eq_prod_card_realGalEigenspace {p : ℕ} [hp : Fac
     simp_rw [hsigma]
     simp
   -- Assemble the bijection `(i : Fin d) → realGalEigenspace p hp3 act i.1 ≃ pPrimarySubgroup p M`.
-  let toFun : ((i : Fin d) → realGalEigenspace p hp3 act i.1) → pPrimarySubgroup p M :=
-    fun v ↦ ⟨∏ i : Fin d, (v i).1,
-      Subgroup.prod_mem _ fun i _ ↦ realGalEigenspace_le_pPrimarySubgroup hp3 act i.1 (v i).2⟩
-  let invFun : pPrimarySubgroup p M → ((i : Fin d) → realGalEigenspace p hp3 act i.1) :=
-    fun x i ↦ ⟨projVal i.1 x, hproj_mem i.1 x⟩
+  let toFun : ((i : Fin d) → realGalEigenspace p hp3 act i.val) → pPrimarySubgroup p M :=
+    fun v ↦ ⟨∏ i : Fin d, (v i).val,
+      Subgroup.prod_mem _ fun i _ ↦ realGalEigenspace_le_pPrimarySubgroup hp3 act i.val
+          (v i).property⟩
+  let invFun : pPrimarySubgroup p M → ((i : Fin d) → realGalEigenspace p hp3 act i.val) :=
+    fun x i ↦ ⟨projVal i.val x, hproj_mem i.val x⟩
   have hleft : Function.LeftInverse invFun toFun := by
     intro v
     ext i
-    change projVal i.1 (toFun v) = (v i).1
+    change projVal i.val (toFun v) = (v i).val
     have hproj_mul : ∀ s : Finset (Fin d),
-        projVal i.1 ⟨∏ j ∈ s, (v j).1,
-          Subgroup.prod_mem _ fun j _ ↦ realGalEigenspace_le_pPrimarySubgroup hp3 act j.1 (v j).2⟩ =
-          ∏ j ∈ s, projVal i.1 ⟨(v j).1,
-            realGalEigenspace_le_pPrimarySubgroup hp3 act j.1 (v j).2⟩ := by
+        projVal i.val ⟨∏ j ∈ s, (v j).val,
+          Subgroup.prod_mem _ fun j _ ↦ realGalEigenspace_le_pPrimarySubgroup hp3 act j.val
+              (v j).property⟩ =
+          ∏ j ∈ s, projVal i.val ⟨(v j).val,
+            realGalEigenspace_le_pPrimarySubgroup hp3 act j.val (v j).property⟩ := by
       intro s
       dsimp only [projVal]
       simp_rw [map_prod, ← Finset.prod_pow]
       rw [Finset.prod_comm]
     rw [hproj_mul Finset.univ]
-    simp_rw [fun j : Fin d ↦ hproj_on_eig i.1 j.1 i.2 j.2 (v j)]
+    simp_rw [fun j : Fin d ↦ hproj_on_eig i.val j.val i.isLt j.isLt (v j)]
     rw [Finset.prod_eq_single i]
     · simp
     · intro j _ hji
-      have hne : i.1 ≠ j.1 := fun h ↦ hji (Fin.ext h.symm)
+      have hne : i.val ≠ j.val := fun h ↦ hji (Fin.ext h.symm)
       simp [hne]
     · intro h; exact absurd (Finset.mem_univ i) h
   have hright : Function.RightInverse invFun toFun := by
     intro x
     apply Subtype.ext
-    change ∏ i : Fin d, projVal i.1 x = x.1
+    change ∏ i : Fin d, projVal i.val x = x.val
     rw [Fin.prod_univ_eq_prod_range (fun i ↦ projVal i x) d]
     exact hprod_proj x
   have heq_card : Nat.card (pPrimarySubgroup p M) =
-      Nat.card ((i : Fin d) → realGalEigenspace p hp3 act i.1) :=
+      Nat.card ((i : Fin d) → realGalEigenspace p hp3 act i.val) :=
     (Nat.card_congr ⟨toFun, invFun, hleft, hright⟩).symm
   rw [heq_card, Nat.card_pi, Fin.prod_univ_eq_prod_range
     (fun i ↦ Nat.card (realGalEigenspace p hp3 act i)) d]
@@ -891,21 +902,21 @@ lemma prod_realClassGroupAction_eq_one {p : ℕ} [Fact p.Prime]
     ext x; rfl
   have hmk0_eq (σ : G) :
       realClassGroupAction p σ (ClassGroup.mk0 I) =
-        ClassGroup.mk0 ⟨σ • I.1,
+        ClassGroup.mk0 ⟨σ • I.val,
           mem_nonZeroDivisors_iff_ne_zero.mpr <| by
             rw [Ideal.zero_eq_bot, Ideal.pointwise_smul_def, ← hmap_eq]
             exact (Ideal.map_eq_bot_iff_of_injective
               (NumberField.RingOfIntegers.mapRingEquiv σ.toRingEquiv).injective).not.mpr
-              (mem_nonZeroDivisors_iff_ne_zero.mp I.2)⟩ := by
+              (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ := by
     rw [realClassGroupAction_apply, RingEquiv.classGroupEquiv_mk0]
     refine congrArg ClassGroup.mk0 (Subtype.ext ?_)
-    change Ideal.map (NumberField.RingOfIntegers.mapRingEquiv σ.toRingEquiv : 𝓞 Kp →+* 𝓞 Kp) I.1 =
-      σ • I.1
+    change Ideal.map (NumberField.RingOfIntegers.mapRingEquiv σ.toRingEquiv : 𝓞 Kp →+* 𝓞 Kp) I.val =
+      σ • I.val
     rw [Ideal.pointwise_smul_def, ← hmap_eq]
   simp_rw [hmk0_eq]
   rw [← map_prod ClassGroup.mk0]
-  let J : Ideal (𝓞 Kp) := ∏ σ : G, σ • I.1
-  have hJ_eq : (Ideal.relNorm ℤ I.1).map (algebraMap ℤ (𝓞 Kp)) = J := by
+  let J : Ideal (𝓞 Kp) := ∏ σ : G, σ • I.val
+  have hJ_eq : (Ideal.relNorm ℤ I.val).map (algebraMap ℤ (𝓞 Kp)) = J := by
     refine Ideal.eq_of_le_of_relNorm_eq (A := ℤ) ?_ ?_
     · rw [Ideal.map_relNorm, Ideal.span_le]
       rintro _ ⟨x, hxI, rfl⟩
@@ -918,33 +929,33 @@ lemma prod_realClassGroupAction_eq_one {p : ℕ} [Fact p.Prime]
         refine Finset.prod_congr rfl fun σ _ ↦ ?_
         exact (integralClosure.coe_smul σ x).symm
       rw [Function.comp_apply, hprod_x]
-      have hmem : ∀ s : Finset G, (∏ σ ∈ s, σ • x) ∈ ∏ σ ∈ s, σ • I.1 := fun s ↦ by
+      have hmem : ∀ s : Finset G, (∏ σ ∈ s, σ • x) ∈ ∏ σ ∈ s, σ • I.val := fun s ↦ by
         induction s using Finset.induction with
         | empty => simp
         | insert σ s hσ ih =>
           rw [Finset.prod_insert hσ, Finset.prod_insert hσ]
-          have hσx : σ • x ∈ σ • I.1 := by
+          have hσx : σ • x ∈ σ • I.val := by
             rw [Ideal.pointwise_smul_def]
             exact Ideal.mem_map_of_mem _ hxI
           exact Ideal.mul_mem_mul hσx ih
       exact hmem Finset.univ
     · rw [Ideal.relNorm_algebraMap, map_prod]
-      have hsmul : ∀ σ : G, Ideal.relNorm ℤ (σ • I.1) = Ideal.relNorm ℤ I.1 := fun σ ↦
-        Ideal.relNorm_smul ℤ σ I.1
+      have hsmul : ∀ σ : G, Ideal.relNorm ℤ (σ • I.val) = Ideal.relNorm ℤ I.val := fun σ ↦
+        Ideal.relNorm_smul ℤ σ I.val
       simp_rw [hsmul]
       rw [Finset.prod_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
         IsGalois.card_aut_eq_finrank, NumberField.RingOfIntegers.rank]
   -- Since `ℤ` is a PID, `Ideal.relNorm ℤ I.1` is principal, so `J` is principal.
-  obtain ⟨d, hd⟩ := IsPrincipalIdealRing.principal (Ideal.relNorm ℤ I.1)
+  obtain ⟨d, hd⟩ := IsPrincipalIdealRing.principal (Ideal.relNorm ℤ I.val)
   have hJ_span : J = Ideal.span {algebraMap ℤ (𝓞 Kp) d} := by
     rw [← hJ_eq, hd, Ideal.map_span, Set.image_singleton]
   have hprod_val :
-      (∏ σ : G, (⟨σ • I.1,
+      (∏ σ : G, (⟨σ • I.val,
         mem_nonZeroDivisors_iff_ne_zero.mpr <| by
           rw [Ideal.zero_eq_bot, Ideal.pointwise_smul_def, ← hmap_eq]
           exact (Ideal.map_eq_bot_iff_of_injective
             (NumberField.RingOfIntegers.mapRingEquiv σ.toRingEquiv).injective).not.mpr
-            (mem_nonZeroDivisors_iff_ne_zero.mp I.2)⟩ : (Ideal (𝓞 Kp))⁰)).1 =
+            (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ : (Ideal (𝓞 Kp))⁰)).val =
       Ideal.span {algebraMap ℤ (𝓞 Kp) d} := by
     rw [Submonoid.coe_finsetProd]
     exact hJ_span

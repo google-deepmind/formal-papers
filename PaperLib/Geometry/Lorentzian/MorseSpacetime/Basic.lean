@@ -65,6 +65,11 @@ smooth Riemannian manifolds (possibly with boundary):
   `Lorentzian.isBoundaryFreeMorse_flatClosedBallQuadraticMorseFun`,
   `Lorentzian.manifoldMorseIndex_flatClosedBallQuadraticMorseFun_zero`,
   `Lorentzian.morseCoindex_flatClosedBallQuadraticMorseFun_zero`
+
+## References
+
+* Lucas Dahinden, Liang Jin, *On the causal discontinuity of Morse spacetimes*, arXiv:2402.16571
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,7 +439,7 @@ theorem IsMorseTimelikeVector.smul {f : M → ℝ} {ζ c : ℝ} (hc : c ≠ 0) {
 
 theorem isMorseTimelikeVector_neg_iff (f : M → ℝ) (ζ : ℝ) (x : M) (v : TangentSpace I x) :
     IsMorseTimelikeVector I f ζ x (-v) ↔ IsMorseTimelikeVector I f ζ x v := by
-  simpa using isMorseTimelikeVector_smul_iff (f := f) (ζ := ζ) (c := (-1 : ℝ)) (by norm_num) v
+  simp
 
 theorem IsMorseFutureTimelikeVector.smul {f : M → ℝ} {ζ c : ℝ} (hc : 0 < c) {x : M}
     {v : TangentSpace I x} (hv : IsMorseFutureTimelikeVector I f ζ x v) :
@@ -862,7 +867,7 @@ def morseRegLorentzMetric (f : M → ℝ) {hf : ContMDiff I 𝓘(ℝ) ∞ f} (ζ
         exact morseLorentzianBilin_comm f ζ x _ _⟩
     exact key
   nondegenerate x := by
-    have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.2).2
+    have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.property).2
     have key : (restrictOpenTangentSpaceBilinear (morseLorentzianBilin I f ζ)
         (MorseRegularLocus I f hf) x).toBilinForm.Nondegenerate := by
       convert (nondegenerate_morseLorentzianBilin hζ hx).congr
@@ -888,7 +893,7 @@ theorem isLorentzianMetric_morseRegLorentzMetric {f : M → ℝ} {hf : ContMDiff
     IsLorentzianMetric (Module.finrank ℝ E - 1) (morseRegLorentzMetric I f (hf := hf) ζ hζ) := by
   rw [isLorentzianMetric_iff]
   intro x
-  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.2).2
+  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.property).2
   set w : TangentSpace I (x : M) := mgradient I f (x : M)
   have hw : w ≠ 0 := mt mgradient_eq_zero_iff.1 hx
   have hnw : 0 < ‖w‖ := norm_pos_iff.mpr hw
@@ -963,10 +968,10 @@ def morseTimeOrientation (f : M → ℝ) {hf : ContMDiff I 𝓘(ℝ) ∞ f} (ζ 
     let _ : IsManifold I ((∞ : ℕ∞ω) + 1) (MorseRegularLocus I f hf) := by
       simpa using (inferInstance : IsManifold I ∞ (MorseRegularLocus I f hf))
     ⟨fun x ↦ mgradient I (f ∘ Subtype.val) x,
-      contMDiff_mgradient (I := I) (n := ∞) (hf.comp contMDiff_subtype_val)⟩
+      contMDiff_mgradient (I := I) (n := ∞) (hf.comp contMDiff_subtypeVal)⟩
   timelike x := by
     let _ := instRiemannianBundleOpen (I := I) (MorseRegularLocus I f hf)
-    have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.2).2
+    have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.property).2
     have hgrad : tangentSpaceOpenEquiv (I := I) x (mgradient I (f ∘ Subtype.val) x) =
         mgradient I f (x : M) := by
       apply ext_inner_right ℝ
@@ -977,14 +982,12 @@ def morseTimeOrientation (f : M → ℝ) {hf : ContMDiff I 𝓘(ℝ) ∞ f} (ζ 
         (inner_tangentSpace_open (I := I) (MorseRegularLocus I f hf) x a b).symm
       have hd_sub : MDifferentiableAt I I
           (Subtype.val : MorseRegularLocus I f hf → M) x :=
-        contMDiff_subtype_val.mdifferentiableAt one_ne_zero
+        contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
       have hd_f : MDifferentiableAt I 𝓘(ℝ) f (x : M) :=
         (hf (x : M)).mdifferentiableAt (by simp)
       rw [← ContinuousLinearEquiv.apply_symm_apply (tangentSpaceOpenEquiv (I := I) x) v,
-        hinner_eq, inner_mgradient, mvfderiv_apply_eq_mfderiv_apply,
-        mfderiv_comp x hd_f hd_sub, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-        ← mvfderiv_apply_eq_mfderiv_apply, inner_mgradient]
+        hinner_eq, inner_mgradient, mvfderiv_comp_apply x hd_f hd_sub, mfderiv_subtype_val,
+        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply, inner_mgradient]
     change morseRegLorentzMetric I f (hf := hf) ζ hζ x (mgradient I (f ∘ Subtype.val) x)
       (mgradient I (f ∘ Subtype.val) x) < 0
     rw [morseRegLorentzMetric_apply, hgrad, morseLorentzianBilin_apply_mgradient_self]
@@ -1005,16 +1008,14 @@ theorem tangentSpaceOpenEquiv_morseTimeOrientation_apply {f : M → ℝ}
     (inner_tangentSpace_open (I := I) (MorseRegularLocus I f hf) x a b).symm
   have hd_sub : MDifferentiableAt I I
       (Subtype.val : MorseRegularLocus I f hf → M) x :=
-    contMDiff_subtype_val.mdifferentiableAt one_ne_zero
+    contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
   have hd_f : MDifferentiableAt I 𝓘(ℝ) f (x : M) :=
     (hf (x : M)).mdifferentiableAt (by simp)
   change inner ℝ (tangentSpaceOpenEquiv (I := I) x (mgradient I (f ∘ Subtype.val) x)) v =
     inner ℝ (mgradient I f (x : M)) v
   rw [← ContinuousLinearEquiv.apply_symm_apply (tangentSpaceOpenEquiv (I := I) x) v,
-    hinner_eq, inner_mgradient, mvfderiv_apply_eq_mfderiv_apply,
-    mfderiv_comp x hd_f hd_sub, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, inner_mgradient]
+    hinner_eq, inner_mgradient, mvfderiv_comp_apply x hd_f hd_sub, mfderiv_subtype_val,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply, inner_mgradient]
 
 /-- On the regular locus, Lorentzian future-pointing timelikeness for `morseTimeOrientation`
 matches `IsMorseFutureTimelikeVector` on the ambient manifold. -/
@@ -1023,7 +1024,7 @@ theorem isFutureTimelikeVector_morseTimeOrientation_iff {f : M → ℝ}
     (v : TangentSpace I x) :
     IsFutureTimelikeVector (morseTimeOrientation I f (hf := hf) ζ hζ) x v ↔
       IsMorseFutureTimelikeVector I f ζ (x : M) (tangentSpaceOpenEquiv (I := I) x v) := by
-  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.2).2
+  have hx : mvfderiv I f (x : M) ≠ 0 := (mem_morseRegularLocus_iff.1 x.property).2
   have hgnz : mgradient I f (x : M) ≠ 0 := mt mgradient_eq_zero_iff.1 hx
   have hng2 : 0 < ‖mgradient I f (x : M)‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hgnz)
   have h1ζ : 1 - ζ < 0 := sub_neg.mpr hζ
@@ -1222,7 +1223,7 @@ private theorem hessianQuadraticForm_quadraticMorseFun_zero {d : ℕ} (a : Fin d
   simp only [hessianQuadraticForm_apply, hf2, ContinuousLinearMap.comp_apply,
     LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk, innerSL_apply_apply,
     PiLp.inner_apply, RCLike.inner_apply, conj_trivial, QuadraticMap.comp_apply,
-    QuadraticMap.weightedSumSquares_apply, LinearEquiv.coe_coe, WithLp.linearEquiv_apply,
+    QuadraticMap.weightedSumSquares_apply, LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_apply,
     smul_eq_mul, D]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   change v i * (a i * v i) = a i * (v i * v i)

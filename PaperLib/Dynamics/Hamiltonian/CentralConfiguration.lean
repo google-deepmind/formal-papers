@@ -59,6 +59,11 @@ geometric and variational theory accompanying McGehee's total-collision blow-up:
   positive masses on any nontrivial real inner-product space.
 - `Dynamics.exists_isOnCollisionManifold_and_eq_zero`: existence of total-collision manifold
   equilibria of `Dynamics.mcgeheeVectorField` for arbitrary $N \ge 2$ and positive masses.
+
+## References
+
+* Chunhua Deng, Shiqing Zhang, *Planar Symmetric Concave Central Configurations in Four-body
+  Problem*, arXiv:1207.2372 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

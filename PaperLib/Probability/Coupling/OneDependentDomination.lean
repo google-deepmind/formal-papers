@@ -41,6 +41,11 @@ product measures:
 ## Formalization notes
 
 None.
+
+## References
+
+* A. M. B. Nascimento, *Multiple Phase Transitions for an Infinite System of Spiking Neurons*,
+  arXiv:2102.03416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,13 +64,13 @@ lag $\ge 2$) under $\mu$ if every $X_j$ is independent under $\mu$ of the prefix
 $(X_i)_{i < j - 1}$. -/
 def IsOneDependentPrefix {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) {n : ℕ}
     (X : Fin n → Ω → Bool) : Prop :=
-  ∀ j : Fin n, IndepFun (X j) (fun ω (i : Fin (j.1 - 1)) ↦ X ⟨i.1, by omega⟩ ω) μ
+  ∀ j : Fin n, IndepFun (X j) (fun ω (i : Fin (j.val - 1)) ↦ X ⟨i.val, by omega⟩ ω) μ
 
 /-- Definitional expansion of `IsOneDependentPrefix`. -/
 theorem isOneDependentPrefix_def {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) {n : ℕ}
     (X : Fin n → Ω → Bool) :
     IsOneDependentPrefix μ X ↔
-      ∀ j : Fin n, IndepFun (X j) (fun ω (i : Fin (j.1 - 1)) ↦ X ⟨i.1, by omega⟩ ω) μ :=
+      ∀ j : Fin n, IndepFun (X j) (fun ω (i : Fin (j.val - 1)) ↦ X ⟨i.val, by omega⟩ ω) μ :=
   Iff.rfl
 
 /-- Characterization of `IsOneDependentPrefix` via the subtype
@@ -74,19 +79,19 @@ theorem isOneDependentPrefix_iff_subtype {Ω : Type*} [MeasurableSpace Ω] (μ :
     {n : ℕ} (X : Fin n → Ω → Bool) :
     IsOneDependentPrefix μ X ↔
       ∀ j : Fin n,
-        IndepFun (X j) (fun ω (i : {i : Fin n // i.1 + 1 < j.1}) ↦ X i.1 ω) μ := by
+        IndepFun (X j) (fun ω (i : {i : Fin n // i.val + 1 < j.val}) ↦ X i.val ω) μ := by
   refine forall_congr' fun j ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hcomp : (fun ω (i : {i : Fin n // i.1 + 1 < j.1}) ↦ X i.1 ω) =
-        (fun (f : Fin (j.1 - 1) → Bool) (i : {i : Fin n // i.1 + 1 < j.1}) ↦
-          f ⟨i.1.1, by have := i.2; omega⟩) ∘
-          (fun ω (i : Fin (j.1 - 1)) ↦ X ⟨i.1, by omega⟩ ω) := rfl
+  · have hcomp : (fun ω (i : {i : Fin n // i.val + 1 < j.val}) ↦ X i.val ω) =
+        (fun (f : Fin (j.val - 1) → Bool) (i : {i : Fin n // i.val + 1 < j.val}) ↦
+          f ⟨i.val.val, by have := i.property; omega⟩) ∘
+          (fun ω (i : Fin (j.val - 1)) ↦ X ⟨i.val, by omega⟩ ω) := rfl
     rw [hcomp]
     exact h.comp measurable_id (measurable_of_countable _)
-  · have hcomp : (fun ω (i : Fin (j.1 - 1)) ↦ X ⟨i.1, by omega⟩ ω) =
-        (fun (f : {i : Fin n // i.1 + 1 < j.1} → Bool) (i : Fin (j.1 - 1)) ↦
-          f ⟨⟨i.1, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.1 1)) j.isLt⟩,
+  · have hcomp : (fun ω (i : Fin (j.val - 1)) ↦ X ⟨i.val, by omega⟩ ω) =
+        (fun (f : {i : Fin n // i.val + 1 < j.val} → Bool) (i : Fin (j.val - 1)) ↦
+          f ⟨⟨i.val, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.val 1)) j.isLt⟩,
             Nat.add_lt_of_lt_sub i.isLt⟩) ∘
-          (fun ω (i : {i : Fin n // i.1 + 1 < j.1}) ↦ X i.1 ω) := rfl
+          (fun ω (i : {i : Fin n // i.val + 1 < j.val}) ↦ X i.val ω) := rfl
     rw [hcomp]
     exact h.comp measurable_id (measurable_of_countable _)
 
@@ -166,30 +171,30 @@ private lemma indepFun_prod_prefix_snd_eval {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {N : ℕ} {ρ : Measure ℝ}
     [IsProbabilityMeasure ρ] {k : Fin (N + 1)} :
     IndepFun
-      (fun p : Ω × (Fin (N + 1) → ℝ) ↦ (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩))
+      (fun p : Ω × (Fin (N + 1) → ℝ) ↦ (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩))
       (fun p : Ω × (Fin (N + 1) → ℝ) ↦ p.2 k)
       (μ.prod (Measure.pi fun _ : Fin (N + 1) ↦ ρ)) := by
   let ν := Measure.pi (fun _ : Fin (N + 1) ↦ ρ)
   have hpi : iIndepFun (fun i (u : Fin (N + 1) → ℝ) ↦ u i) ν :=
     iIndepFun_pi fun _ ↦ aemeasurable_id
-  have hdisj : Disjoint {i : Fin (N + 1) | i.1 < k.1} {k} :=
+  have hdisj : Disjoint {i : Fin (N + 1) | i.val < k.val} {k} :=
     Set.disjoint_singleton_right.mpr (by simp)
-  have hset := hpi.indepFun_set {i : Fin (N + 1) | i.1 < k.1} {k} hdisj
+  have hset := hpi.indepFun_set {i : Fin (N + 1) | i.val < k.val} {k} hdisj
     (fun i ↦ measurable_pi_apply i)
-  have hind_u : IndepFun (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.1 ↦ u ⟨i.1, by omega⟩)
+  have hind_u : IndepFun (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.val ↦ u ⟨i.val, by omega⟩)
       (fun u ↦ u k) ν := by
-    have hc1 : (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.1 ↦ u ⟨i.1, by omega⟩) =
-        (fun z (i : Fin k.1) ↦ z ⟨⟨i.1, by omega⟩, i.isLt⟩) ∘
-          (fun u (i : {i : Fin (N + 1) // i.1 < k.1}) ↦ u i.1) := rfl
+    have hc1 : (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.val ↦ u ⟨i.val, by omega⟩) =
+        (fun z (i : Fin k.val) ↦ z ⟨⟨i.val, by omega⟩, i.isLt⟩) ∘
+          (fun u (i : {i : Fin (N + 1) // i.val < k.val}) ↦ u i.val) := rfl
     have hc2 : (fun u : Fin (N + 1) → ℝ ↦ u k) =
         (fun z ↦ z ⟨k, Set.mem_singleton k⟩) ∘
-          (fun u (i : ({k} : Set (Fin (N + 1)))) ↦ u i.1) := rfl
+          (fun u (i : ({k} : Set (Fin (N + 1)))) ↦ u i.val) := rfl
     rw [hc1, hc2]
     exact hset.comp (Measurable.of_eval fun i ↦ measurable_pi_apply _) (measurable_pi_apply _)
   rw [indepFun_iff_measure_inter_preimage_eq_mul]
   intro s t hs ht
   have hs_m : MeasurableSet ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-      (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s) :=
+      (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s) :=
     hs.preimage (measurable_fst.prodMk
       ((Measurable.of_eval fun i ↦ measurable_pi_apply _).comp measurable_snd))
   have ht_m : MeasurableSet ((fun p : Ω × (Fin (N + 1) → ℝ) ↦ p.2 k) ⁻¹' t) :=
@@ -197,31 +202,31 @@ private lemma indepFun_prod_prefix_snd_eval {Ω : Type*} [MeasurableSpace Ω]
   rw [Measure.prod_apply (hs_m.inter ht_m), Measure.prod_apply hs_m, Measure.prod_apply ht_m]
   have hslice : ∀ ω : Ω,
       ν (Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-          (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s ∩
+          (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s ∩
         (fun p : Ω × (Fin (N + 1) → ℝ) ↦ p.2 k) ⁻¹' t)) =
       ν (Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-          (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s)) *
+          (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s)) *
         ν ((fun u : Fin (N + 1) → ℝ ↦ u k) ⁻¹' t) := by
     intro ω
-    let sω : Set (Fin k.1 → ℝ) := {v | (ω, v) ∈ s}
+    let sω : Set (Fin k.val → ℝ) := {v | (ω, v) ∈ s}
     have hsω : MeasurableSet sω := hs.preimage (measurable_const.prodMk measurable_id)
     have h1 : Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-        (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s ∩
+        (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s ∩
       (fun p : Ω × (Fin (N + 1) → ℝ) ↦ p.2 k) ⁻¹' t) =
-      (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.1 ↦ u ⟨i.1, by omega⟩) ⁻¹' sω ∩
+      (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.val ↦ u ⟨i.val, by omega⟩) ⁻¹' sω ∩
         (fun u : Fin (N + 1) → ℝ ↦ u k) ⁻¹' t := by
       ext u; simp [sω]
     have h2 : Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-        (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s) =
-      (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.1 ↦ u ⟨i.1, by omega⟩) ⁻¹' sω := by
+        (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s) =
+      (fun u : Fin (N + 1) → ℝ ↦ fun i : Fin k.val ↦ u ⟨i.val, by omega⟩) ⁻¹' sω := by
       ext u; simp [sω]
     rw [h1, h2]
     exact hind_u.measure_inter_preimage_eq_mul sω t hsω ht
   have hslice_int : ∫⁻ ω : Ω, ν (Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-      (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s ∩
+      (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s ∩
       (fun p : Ω × (Fin (N + 1) → ℝ) ↦ p.2 k) ⁻¹' t)) ∂μ =
       ∫⁻ ω : Ω, ν (Prod.mk ω ⁻¹' ((fun p : Ω × (Fin (N + 1) → ℝ) ↦
-        (p.1, fun i : Fin k.1 ↦ p.2 ⟨i.1, by omega⟩)) ⁻¹' s)) *
+        (p.1, fun i : Fin k.val ↦ p.2 ⟨i.val, by omega⟩)) ⁻¹' s)) *
         ν ((fun u : Fin (N + 1) → ℝ ↦ u k) ⁻¹' t) ∂μ := by
     refine lintegral_congr fun ω ↦ hslice ω
   rw [hslice_int]
@@ -275,11 +280,11 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
   have hprefix : ∀ (k : ℕ) (hk : k ≤ N + 1),
       ∃ g : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) → Fin k → Bool,
         Measurable g ∧
-        (∀ (i : Fin k) x u, g (x, u) i ≤ x ⟨i.1, by omega⟩) ∧
+        (∀ (i : Fin k) x u, g (x, u) i ≤ x ⟨i.val, by omega⟩) ∧
         (∀ (r : ℕ) (hr : r ≤ k) x x' u u',
-          (∀ i : Fin r, x ⟨i.1, by omega⟩ = x' ⟨i.1, by omega⟩) →
-          (∀ i : Fin r, u ⟨i.1, by omega⟩ = u' ⟨i.1, by omega⟩) →
-          ∀ i : Fin r, g (x, u) ⟨i.1, by omega⟩ = g (x', u') ⟨i.1, by omega⟩) ∧
+          (∀ i : Fin r, x ⟨i.val, by omega⟩ = x' ⟨i.val, by omega⟩) →
+          (∀ i : Fin r, u ⟨i.val, by omega⟩ = u' ⟨i.val, by omega⟩) →
+          ∀ i : Fin r, g (x, u) ⟨i.val, by omega⟩ = g (x', u') ⟨i.val, by omega⟩) ∧
         HasLaw g (bernoulliHomMeasure (Fin k) q) P := by
     intro k
     induction k with
@@ -343,7 +348,7 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
               _ ≤ (1 - (q : ℝ)) ^ 2 := hle jk
               _ = (1 - (q : ℝ)) * (1 - (q : ℝ)) := sq (1 - (q : ℝ))
               _ ≤ (1 - (q : ℝ)) * 1 := mul_le_mul_of_nonneg_left
-                  (by linarith [q.2.1]) h1q_pos.le
+                  (by linarith [q.property.1]) h1q_pos.le
               _ = 1 - (q : ℝ) := mul_one _
           | succ k' =>
             let y' : Fin k' → Bool := Fin.init y
@@ -412,11 +417,11 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
               · simp; linarith
             let projPrev : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) →
                 (Fin k' → Bool) × (Fin k' → ℝ) :=
-              fun p ↦ (fun i ↦ p.1 ⟨i.1, by omega⟩, fun i ↦ p.2 ⟨i.1, by omega⟩)
+              fun p ↦ (fun i ↦ p.1 ⟨i.val, by omega⟩, fun i ↦ p.2 ⟨i.val, by omega⟩)
             let gPrevMap : (Fin k' → Bool) × (Fin k' → ℝ) → Fin k' → Bool := fun z i ↦
-              g (fun j ↦ if hj : j.1 < k' then z.1 ⟨j.1, hj⟩ else false,
-                 fun j ↦ if hj : j.1 < k' then z.2 ⟨j.1, hj⟩ else 0)
-                ⟨i.1, by omega⟩
+              g (fun j ↦ if hj : j.val < k' then z.1 ⟨j.val, hj⟩ else false,
+                 fun j ↦ if hj : j.val < k' then z.2 ⟨j.val, hj⟩ else 0)
+                ⟨i.val, by omega⟩
             have hgPrev_eq : gPrev = gPrevMap ∘ projPrev := by
               ext p i
               exact hg_pref k' (by omega) p.1 _ p.2 _
@@ -424,23 +429,23 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
             have hgPrevMap_meas : Measurable gPrevMap := by
               refine Measurable.of_eval fun i ↦ (measurable_pi_apply _).comp (hg_meas.comp ?_)
               refine (Measurable.of_eval fun j ↦ ?_).prodMk (Measurable.of_eval fun j ↦ ?_)
-              · by_cases hj : j.1 < k'
+              · by_cases hj : j.val < k'
                 · simp only [hj, ↓reduceDIte]
-                  exact (measurable_pi_apply (⟨j.1, hj⟩ : Fin k')).comp measurable_fst
+                  exact (measurable_pi_apply (⟨j.val, hj⟩ : Fin k')).comp measurable_fst
                 · simp only [hj, ↓reduceDIte]; exact measurable_const
-              · by_cases hj : j.1 < k'
+              · by_cases hj : j.val < k'
                 · simp only [hj, ↓reduceDIte]
-                  exact (measurable_pi_apply (⟨j.1, hj⟩ : Fin k')).comp measurable_snd
+                  exact (measurable_pi_apply (⟨j.val, hj⟩ : Fin k')).comp measurable_snd
                 · simp only [hj, ↓reduceDIte]; exact measurable_const
             have hind_ext : IndepFun (fun p : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) ↦ p.1 jk)
-                (fun p ↦ (fun i : Fin k' ↦ p.1 ⟨i.1, by omega⟩, p.2)) P :=
+                (fun p ↦ (fun i : Fin k' ↦ p.1 ⟨i.val, by omega⟩, p.2)) P :=
               indepFun_prod_fst_pair (h_indep jk) (measurable_pi_apply jk)
                 (Measurable.of_eval fun i ↦ measurable_pi_apply _) measurable_id
             have hproj_comp : projPrev =
                 (fun z : (Fin k' → Bool) × (Fin (N + 1) → ℝ) ↦
-                  (z.1, fun i : Fin k' ↦ z.2 ⟨i.1, by omega⟩)) ∘
+                  (z.1, fun i : Fin k' ↦ z.2 ⟨i.val, by omega⟩)) ∘
                   (fun p : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) ↦
-                    (fun i : Fin k' ↦ p.1 ⟨i.1, by omega⟩, p.2)) := rfl
+                    (fun i : Fin k' ↦ p.1 ⟨i.val, by omega⟩, p.2)) := rfl
             have hind_gPrev : IndepFun
                 (fun p : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) ↦ p.1 jk) gPrev P := by
               rw [hgPrev_eq, hproj_comp]
@@ -489,7 +494,7 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
         refine Measurable.of_eval fun i ↦ Fin.lastCases ?_ (fun j ↦ ?_) i
         · simp only [gNext, Fin.snoc_last]; exact hnext_meas
         · simp only [gNext, Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp hg_meas
-      have hgNext_le : ∀ (i : Fin (k + 1)) x u, gNext (x, u) i ≤ x ⟨i.1, by omega⟩ := by
+      have hgNext_le : ∀ (i : Fin (k + 1)) x u, gNext (x, u) i ≤ x ⟨i.val, by omega⟩ := by
         intro i x u
         refine Fin.lastCases ?_ (fun j ↦ ?_) i
         · simp only [gNext, Fin.snoc_last, next, jk, Fin.val_last]
@@ -500,26 +505,26 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
           · exact Bool.le_true _
         · simpa [gNext] using hg_le j x u
       have hgNext_pref : ∀ (r : ℕ) (hr : r ≤ k + 1) x x' u u',
-          (∀ i : Fin r, x ⟨i.1, by omega⟩ = x' ⟨i.1, by omega⟩) →
-          (∀ i : Fin r, u ⟨i.1, by omega⟩ = u' ⟨i.1, by omega⟩) →
-          ∀ i : Fin r, gNext (x, u) ⟨i.1, by omega⟩ = gNext (x', u') ⟨i.1, by omega⟩ := by
+          (∀ i : Fin r, x ⟨i.val, by omega⟩ = x' ⟨i.val, by omega⟩) →
+          (∀ i : Fin r, u ⟨i.val, by omega⟩ = u' ⟨i.val, by omega⟩) →
+          ∀ i : Fin r, gNext (x, u) ⟨i.val, by omega⟩ = gNext (x', u') ⟨i.val, by omega⟩ := by
         intro r hr x x' u u' hx hu i
         by_cases hrk : r ≤ k
-        · have h_eq : (⟨i.1, by omega⟩ : Fin (k + 1)) = Fin.castSucc ⟨i.1, by omega⟩ := rfl
+        · have h_eq : (⟨i.val, by omega⟩ : Fin (k + 1)) = Fin.castSucc ⟨i.val, by omega⟩ := rfl
           rw [h_eq]
           simpa only [gNext, Fin.snoc_castSucc] using hg_pref r hrk x x' u u' hx hu i
         · obtain rfl : r = k + 1 := by omega
-          by_cases hik : i.1 < k
-          · have h_eq : (⟨i.1, by omega⟩ : Fin (k + 1)) = Fin.castSucc ⟨i.1, hik⟩ := rfl
+          by_cases hik : i.val < k
+          · have h_eq : (⟨i.val, by omega⟩ : Fin (k + 1)) = Fin.castSucc ⟨i.val, hik⟩ := rfl
             rw [h_eq]
             simpa only [gNext, Fin.snoc_castSucc] using hg_pref k le_rfl x x' u u'
-              (fun j ↦ hx ⟨j.1, by omega⟩) (fun j ↦ hu ⟨j.1, by omega⟩) ⟨i.1, hik⟩
-          · have hi_eq : (⟨i.1, by omega⟩ : Fin (k + 1)) = Fin.last k := by
+              (fun j ↦ hx ⟨j.val, by omega⟩) (fun j ↦ hu ⟨j.val, by omega⟩) ⟨i.val, hik⟩
+          · have hi_eq : (⟨i.val, by omega⟩ : Fin (k + 1)) = Fin.last k := by
               ext; exact le_antisymm (Nat.lt_succ_iff.mp i.isLt) (Nat.le_of_not_lt hik)
             rw [hi_eq]
             have hg_eq : g (x, u) = g (x', u') := funext fun j ↦
               hg_pref k le_rfl x x' u u'
-                (fun m ↦ hx ⟨m.1, by omega⟩) (fun m ↦ hu ⟨m.1, by omega⟩) j
+                (fun m ↦ hx ⟨m.val, by omega⟩) (fun m ↦ hu ⟨m.val, by omega⟩) j
             have hxk := hx ⟨k, Nat.lt_succ_self k⟩
             have huk := hu ⟨k, Nat.lt_succ_self k⟩
             simp [gNext, next, jk, hg_eq, hxk, huk]
@@ -540,16 +545,16 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
             exact ⟨fun ⟨hpA, hp1, hp2⟩ ↦ ⟨⟨hpA, hp1⟩, by rwa [show g p = y from hpA] at hp2⟩,
               fun ⟨⟨hpA, hp1⟩, hp2⟩ ↦ ⟨hpA, hp1, by rwa [show g p = y from hpA]⟩⟩
           let gMap : (Fin (N + 1) → Bool) × (Fin k → ℝ) → Fin k → Bool := fun z ↦
-            g (z.1, fun j ↦ if hj : j.1 < k then z.2 ⟨j.1, hj⟩ else 0)
+            g (z.1, fun j ↦ if hj : j.val < k then z.2 ⟨j.val, hj⟩ else 0)
           have hgMap_meas : Measurable gMap := by
             refine hg_meas.comp (measurable_fst.prodMk (Measurable.of_eval fun j ↦ ?_))
-            by_cases hj : j.1 < k
+            by_cases hj : j.val < k
             · simp only [hj, ↓reduceDIte]
-              exact (measurable_pi_apply (⟨j.1, hj⟩ : Fin k)).comp measurable_snd
+              exact (measurable_pi_apply (⟨j.val, hj⟩ : Fin k)).comp measurable_snd
             · simp only [hj, ↓reduceDIte]; exact measurable_const
           have hg_factor : g = gMap ∘
               (fun p : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) ↦
-                (p.1, fun i : Fin k ↦ p.2 ⟨i.1, by omega⟩)) := by
+                (p.1, fun i : Fin k ↦ p.2 ⟨i.val, by omega⟩)) := by
             ext p i
             exact hg_pref k le_rfl p.1 p.1 p.2 _ (fun _ ↦ rfl) (fun j ↦ by simp) i
           have h_ind_jk : IndepFun
@@ -557,7 +562,7 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling_lt_one
               (fun p ↦ p.2 jk) P := by
             have hcomp : (fun p : (Fin (N + 1) → Bool) × (Fin (N + 1) → ℝ) ↦ (g p, p.1 jk)) =
                 (fun z : (Fin (N + 1) → Bool) × (Fin k → ℝ) ↦ (gMap z, z.1 jk)) ∘
-                  (fun p ↦ (p.1, fun i : Fin k ↦ p.2 ⟨i.1, by omega⟩)) := by
+                  (fun p ↦ (p.1, fun i : Fin k ↦ p.2 ⟨i.val, by omega⟩)) := by
               ext p
               · exact congrFun (congrFun hg_factor p) _
               · rfl
@@ -670,7 +675,7 @@ private lemma exists_canonical_bernoulliHomMeasure_coupling
         (hnull_j j), Measure.dirac_apply' _ (measurableSet_singleton _),
         Set.indicator_of_notMem (Set.mem_singleton_iff.not.mpr fun h ↦ hx h.symm)]
   · exact exists_canonical_bernoulliHomMeasure_coupling_lt_one ν h_indep hq
-      (lt_of_le_of_ne q.2.2 hq1) hle
+      (lt_of_le_of_ne q.property.2 hq1) hle
 
 /-- **Finite-prefix 1-dependent domination coupling**: given a $1$-dependent finite Boolean
 sequence $X : \mathrm{Fin}\,(N + 1) \to \Omega \to \mathrm{Bool}$ under $\mu$ and $q \in [1/2, 1]$
@@ -866,17 +871,17 @@ theorem exists_bernoulliHomMeasure_rowwise_coupling
             (Set.disjoint_singleton_left.mpr haT') (fun r ↦ measurable_pi_apply r)
           have hc1 : (fun u : Fin R → Fin (L + 1) → ℝ ↦ f a (u a)) =
               (fun z : ({a} : Set (Fin R)) → _ ↦ f a (z ⟨a, Set.mem_singleton a⟩)) ∘
-                (fun u (r : ({a} : Set (Fin R))) ↦ u r.1) := rfl
+                (fun u (r : ({a} : Set (Fin R))) ↦ u r.val) := rfl
           have hc2 : (fun u : Fin R → Fin (L + 1) → ℝ ↦ ∏ r ∈ T', f r (u r)) =
               (fun z : ↥(T' : Set (Fin R)) → (Fin (L + 1) → ℝ) ↦
-                ∏ r : ↥(T' : Set (Fin R)), f r.1 (z r)) ∘
-                (fun u (r : ↥(T' : Set (Fin R))) ↦ u r.1) := by
+                ∏ r : ↥(T' : Set (Fin R)), f r.val (z r)) ∘
+                (fun u (r : ↥(T' : Set (Fin R))) ↦ u r.val) := by
             ext u; simp only [Function.comp_apply]
             exact (Finset.prod_coe_sort T' (fun r ↦ f r (u r))).symm
           rw [hc1, hc2]
           exact hset.comp ((hT a (Finset.mem_insert_self a T')).comp (measurable_pi_apply _))
             (Finset.measurable_prod Finset.univ fun r _ ↦
-              (hT r.1 (Finset.mem_insert_of_mem r.2)).comp (measurable_pi_apply r))
+              (hT r.val (Finset.mem_insert_of_mem r.property)).comp (measurable_pi_apply r))
         have hmul_int :
             ∫⁻ (u : Fin R → Fin (L + 1) → ℝ), f a (u a) * ∏ r ∈ T', f r (u r) ∂νAll =
               (∫⁻ u, f a (u a) ∂νAll) * (∫⁻ u, ∏ r ∈ T', f r (u r) ∂νAll) :=
@@ -996,7 +1001,7 @@ private lemma bernoulliHomMeasure_paired_false {ι : Type*} (p₀ : unitInterval
       rw [Set.mem_singleton_iff] at h
       exact ⟨congrFun h ⟨a, Set.mem_insert a {b}⟩, congrFun h ⟨b, Set.mem_insert_of_mem a rfl⟩⟩
   have hm : Measurable (S.domRestrict (π := fun _ : ι ↦ Bool)) :=
-    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.val
   rw [hpre, measureReal_def, ← Measure.map_apply hm (measurableSet_singleton c₀),
     bernoulliHomMeasure_def, map_domRestrict_bernoulliProdMeasure, ← measureReal_def,
     bernoulliProdMeasure_real_singleton]
@@ -1029,7 +1034,7 @@ private lemma bernoulliHomMeasure_triple_false {ι : Type*} (p₀ : unitInterval
         congrFun h ⟨b, Set.mem_insert_of_mem a (Set.mem_insert b {c})⟩,
         congrFun h ⟨c, Set.mem_insert_of_mem a (Set.mem_insert_of_mem b rfl)⟩⟩
   have hm : Measurable (S.domRestrict (π := fun _ : ι ↦ Bool)) :=
-    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.val
   rw [hpre, measureReal_def, ← Measure.map_apply hm (measurableSet_singleton c₀),
     bernoulliHomMeasure_def, map_domRestrict_bernoulliProdMeasure, ← measureReal_def,
     bernoulliProdMeasure_real_singleton]
@@ -1053,25 +1058,26 @@ theorem exists_nontrivial_oneDependent_witness (N : ℕ) :
       (∀ j, μ.real {ω | X j ω = false} = (1 - (1023 / 1024 : ℝ)) ^ 2) := by
   let p₀ : unitInterval := ⟨1023 / 1024, by constructor <;> norm_num⟩
   let μ : Measure (ℕ → Bool) := bernoulliHomMeasure ℕ p₀
-  let X : Fin (N + 2) → (ℕ → Bool) → Bool := fun j ω ↦ ω j.1 || ω (j.1 + 1)
+  let X : Fin (N + 2) → (ℕ → Bool) → Bool := fun j ω ↦ ω j.val || ω (j.val + 1)
   refine ⟨ℕ → Bool, inferInstance, μ, inferInstance, X, ?_, ?_, ?_, ?_⟩
   · intro j
     exact (measurable_of_countable (fun p : Bool × Bool ↦ p.1 || p.2)).comp
-      (Measurable.prodMk (measurable_pi_apply j.1) (measurable_pi_apply (j.1 + 1)))
+      (Measurable.prodMk (measurable_pi_apply j.val) (measurable_pi_apply (j.val + 1)))
   · intro j
-    have hdisj : Disjoint ({j.1, j.1 + 1} : Set ℕ) {m : ℕ | m < j.1} := by
+    have hdisj : Disjoint ({j.val, j.val + 1} : Set ℕ) {m : ℕ | m < j.val} := by
       rw [Set.disjoint_left]
       intro m hm1 hm2
       rcases hm1 with rfl | rfl <;> simp at hm2
     have hind := indepFun_domRestrict_bernoulliProdMeasure (fun _ : ℕ ↦ p₀) hdisj
-    have hc1 : X j = (fun f : ({j.1, j.1 + 1} : Set ℕ) → Bool ↦
-        f ⟨j.1, by simp⟩ || f ⟨j.1 + 1, by simp⟩) ∘ ({j.1, j.1 + 1} : Set ℕ).domRestrict := rfl
-    have hc2 : (fun ω (i : Fin (j.1 - 1)) ↦
-        X ⟨i.1, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.1 1)) j.isLt⟩ ω) =
-        (fun (f : {m : ℕ | m < j.1} → Bool) (i : Fin (j.1 - 1)) ↦
-          f ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.1 1)⟩ ||
-          f ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.isLt⟩) ∘
-          ({m : ℕ | m < j.1} : Set ℕ).domRestrict := rfl
+    have hc1 : X j = (fun f : ({j.val, j.val + 1} : Set ℕ) → Bool ↦
+        f ⟨j.val, by simp⟩ || f ⟨j.val + 1, by simp⟩) ∘ ({j.val, j.val + 1} : Set ℕ).domRestrict :=
+          rfl
+    have hc2 : (fun ω (i : Fin (j.val - 1)) ↦
+        X ⟨i.val, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.val 1)) j.isLt⟩ ω) =
+        (fun (f : {m : ℕ | m < j.val} → Bool) (i : Fin (j.val - 1)) ↦
+          f ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j.val 1)⟩ ||
+          f ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) ∘
+          ({m : ℕ | m < j.val} : Set ℕ).domRestrict := rfl
     rw [hc1, hc2]
     exact hind.comp (measurable_of_countable _) (measurable_of_countable _)
   · intro hind
@@ -1103,7 +1109,7 @@ theorem exists_nontrivial_oneDependent_witness (N : ℕ) :
     rw [hm01, hm0, hm1] at hmul_real
     norm_num at hmul_real
   · intro j
-    have heq : {ω : ℕ → Bool | X j ω = false} = {ω | ω j.1 = false ∧ ω (j.1 + 1) = false} := by
+    have heq : {ω : ℕ → Bool | X j ω = false} = {ω | ω j.val = false ∧ ω (j.val + 1) = false} := by
       ext ω; simp [X, Bool.or_eq_false_iff]
     rw [heq]
     exact bernoulliHomMeasure_paired_false (ι := ℕ) p₀ (by omega)

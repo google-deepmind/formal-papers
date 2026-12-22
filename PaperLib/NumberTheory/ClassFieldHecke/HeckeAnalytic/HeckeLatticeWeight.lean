@@ -248,8 +248,8 @@ identically `1`. -/
 def finiteCondWeightRing (χ : HeckeCharacter K) (a : 𝓞 K) : ℂ :=
   if h : ∀ v ∈ (finiteConductorModulus χ).support, a ∉ v.asIdeal then
     ((∏ v ∈ (finiteConductorModulus χ).support.attach,
-      χ.finiteComponent v.1 (Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) a)
-        (algebraMap_adicCompletion_ne_zero_of_notMem (h v.1 v.2))))⁻¹ : ℂˣ)
+      χ.finiteComponent v.val (Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) a)
+        (algebraMap_adicCompletion_ne_zero_of_notMem (h v.val v.property))))⁻¹ : ℂˣ)
   else 0
 
 theorem norm_finiteCondWeightRing_le_one {χ : HeckeCharacter K} (hχ : χ.shift = 0) (a : 𝓞 K) :
@@ -258,8 +258,9 @@ theorem norm_finiteCondWeightRing_le_one {χ : HeckeCharacter K} (hχ : χ.shift
   split_ifs with h
   · rw [Units.val_inv_eq_inv_val, norm_inv, Units.coe_prod, norm_prod]
     have h1 : ∀ v ∈ (finiteConductorModulus χ).support.attach,
-        ‖(χ.finiteComponent v.1 (Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) a)
-          (algebraMap_adicCompletion_ne_zero_of_notMem (h v.1 v.2))) : ℂ)‖ = 1 := fun v _ ↦ by
+        ‖(χ.finiteComponent v.val (Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) a)
+          (algebraMap_adicCompletion_ne_zero_of_notMem (h v.val v.property))) : ℂ)‖ = 1 :=
+              fun v _ ↦ by
       rw [HeckeCharacter.finiteComponent_apply, HeckeCharacter.norm_apply_eq_rpow_shift, hχ,
         Real.rpow_zero]
     rw [Finset.prod_eq_one h1, inv_one]
@@ -375,15 +376,15 @@ theorem finiteCondWeightRing_eq_one_of_finiteConductor_eq_top {χ : HeckeCharact
   unfold finiteCondWeightRing
   rw [dite_eq_left hall]
   have hprod : (∏ v ∈ (finiteConductorModulus χ).support.attach,
-      χ.finiteComponent v.1 (Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) a)
-        (algebraMap_adicCompletion_ne_zero_of_notMem (hall v.1 v.2)))) = 1 :=
+      χ.finiteComponent v.val (Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) a)
+        (algebraMap_adicCompletion_ne_zero_of_notMem (hall v.val v.property)))) = 1 :=
     Finset.prod_eq_one fun ⟨v, hv⟩ _ ↦ by simp [hsupp] at hv
   rw [hprod, inv_one, Units.val_one]
 
 private theorem exists_preimage_idealLattice (J : (Ideal (𝓞 K))⁰)
     (x : idealLattice K (FractionalIdeal.mk0 K J)) :
     ∃ a : 𝓞 K, a ∈ (J : Ideal (𝓞 K)) ∧ mixedEmbedding K (a : K) = (x : mixedSpace K) := by
-  obtain ⟨y, hy, hxy⟩ := (mem_idealLattice K (FractionalIdeal.mk0 K J)).mp x.2
+  obtain ⟨y, hy, hxy⟩ := (mem_idealLattice K (FractionalIdeal.mk0 K J)).mp x.property
   have hy' : y ∈ (FractionalIdeal.coeIdeal (J : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K) := by
     simpa using hy
   obtain ⟨a, ha, rfl⟩ := (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mp hy'
@@ -450,14 +451,14 @@ theorem finiteCondLatticeWeight_add_mem (χ : HeckeCharacter K) (J : (Ideal (�
     (x : idealLattice K (FractionalIdeal.mk0 K J))
     (y : idealLattice K (FractionalIdeal.mk0 K (J * ⟨χ.finiteConductor,
       mem_nonZeroDivisors_of_ne_zero χ.finiteConductor_ne_bot⟩))) :
-    finiteCondLatticeWeight χ J (x + ⟨y.1, idealLattice_mul_le J _ y.2⟩) =
+    finiteCondLatticeWeight χ J (x + ⟨y.val, idealLattice_mul_le J _ y.property⟩) =
       finiteCondLatticeWeight χ J x := by
   have hx := idealLatticePreimage_spec J x
   have hy := idealLatticePreimage_spec _ y
   set ax : 𝓞 K := idealLatticePreimage J x
   set ay : 𝓞 K := idealLatticePreimage _ y
   have hsum : mixedEmbedding K (((ax + ay : 𝓞 K) : K)) =
-      ((x + ⟨y.1, idealLattice_mul_le J _ y.2⟩ :
+      ((x + ⟨y.val, idealLattice_mul_le J _ y.property⟩ :
         idealLattice K (FractionalIdeal.mk0 K J)) : mixedSpace K) := by
     change mixedEmbedding K ((ax : K) + (ay : K)) = (x : mixedSpace K) + (y : mixedSpace K)
     rw [map_add, hx.2, hy.2]
@@ -782,11 +783,11 @@ theorem sum_finiteCondLatticeWeight_eq_zero_of_finiteConductor_ne_top (χ : Heck
         unfold finiteCondWeightRing
         rw [dite_eq_left h1cop]
         have heq : (∏ v ∈ (finiteConductorModulus χ).support.attach,
-            χ.finiteComponent v.1 (Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) 1)
-              (algebraMap_adicCompletion_ne_zero_of_notMem (h1cop v.1 v.2)))) = 1 :=
+            χ.finiteComponent v.val (Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) 1)
+              (algebraMap_adicCompletion_ne_zero_of_notMem (h1cop v.val v.property)))) = 1 :=
           Finset.prod_eq_one fun v _ ↦ by
-            have hu1 : Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) 1)
-                (algebraMap_adicCompletion_ne_zero_of_notMem (h1cop v.1 v.2)) = 1 := by
+            have hu1 : Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) 1)
+                (algebraMap_adicCompletion_ne_zero_of_notMem (h1cop v.val v.property)) = 1 := by
               apply Units.ext; simp
             rw [hu1, map_one]
         rw [heq, inv_one, Units.val_one]
@@ -884,8 +885,8 @@ theorem sum_finiteCondLatticeWeight_eq_zero_of_finiteConductor_ne_top (χ : Heck
   unfold finiteCondWeightRing at hFx
   rw [dite_eq_left hx_cop] at hFx
   have hprod_eq : (∏ v ∈ (finiteConductorModulus χ).support.attach,
-      χ.finiteComponent v.1 (Units.mk0 (algebraMap (𝓞 K) (v.1.adicCompletion K) x)
-        (algebraMap_adicCompletion_ne_zero_of_notMem (hx_cop v.1 v.2)))) =
+      χ.finiteComponent v.val (Units.mk0 (algebraMap (𝓞 K) (v.val.adicCompletion K) x)
+        (algebraMap_adicCompletion_ne_zero_of_notMem (hx_cop v.val v.property)))) =
       χ.finiteComponent v₀ u₀ := by
     rw [Finset.prod_eq_single ⟨v₀, hv₀_sup⟩]
     · set ux0 := Units.mk0 (algebraMap (𝓞 K) (v₀.adicCompletion K) x)

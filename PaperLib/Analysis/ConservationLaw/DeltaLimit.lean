@@ -47,6 +47,12 @@ dominated convergence, and specializes all spacetime results to Mathlib's bundle
   `ConservationLaw.tendsto_spacetime_selfSimilar_leftVacuum_delta_witness`,
   `ConservationLaw.tendsto_spacetime_selfSimilar_delta_rightVacuum_witness`: concrete nontrivial
   narrowing top-hat witnesses on `ℝ` with nonzero states and nonzero Dirac weight.
+
+## References
+
+* Daria Bolbot, Dimitrios Mitsotakis, Athanasios E. Tzavaras, *Dispersive shocks in
+  diffusive-dispersive approximations of elasticity and quantum-hydrodynamics*, arXiv:2301.00197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

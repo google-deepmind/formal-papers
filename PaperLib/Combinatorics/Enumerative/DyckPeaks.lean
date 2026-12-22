@@ -43,6 +43,11 @@ via Dyck prefixes and run counts.
   `DyckWord.peakFinset_card_eq_dyckRunCount_take_semilength`, `DyckWord.exists_isSymmetric_three`,
   `DyckWord.exists_not_isSymmetric_three`, `DyckWord.exists_isDyckPrefix_three`,
   `DyckWord.exists_not_isDyckPrefix_three`.
+
+## References
+
+* Hyunsoo Cho, JiSun Huh, Hayan Nam, Jaebum Sohn, *Combinatorics on Bounded Free Motzkin Paths
+  and its Applications*, arXiv:2205.15554 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,16 +248,17 @@ section NarayanaEnumeration
 /-- Peak-count generating polynomial `∑ p, X ^ p.peakFinset.card` over Dyck words of semilength
 `n`. -/
 noncomputable def dyckPeakPoly (n : ℕ) : Polynomial ℚ :=
-  ∑ p : {p : DyckWord // p.semilength = n}, Polynomial.X ^ p.1.peakFinset.card
+  ∑ p : {p : DyckWord // p.semilength = n}, Polynomial.X ^ p.val.peakFinset.card
 
 /-- Definitional expansion of `DyckWord.dyckPeakPoly`. -/
 theorem dyckPeakPoly_def (n : ℕ) :
-    dyckPeakPoly n = ∑ p : {p : DyckWord // p.semilength = n}, Polynomial.X ^ p.1.peakFinset.card :=
+    dyckPeakPoly n = ∑ p : {p : DyckWord // p.semilength =
+        n}, Polynomial.X ^ p.val.peakFinset.card :=
   rfl
 
 private instance instUniqueSemilengthZero : Unique {p : DyckWord // p.semilength = 0} where
   default := ⟨0, semilength_zero⟩
-  uniq p := Subtype.ext ((semilength_eq_zero_iff p.1).mp p.2)
+  uniq p := Subtype.ext ((semilength_eq_zero_iff p.val).mp p.property)
 
 /-- At semilength `0`, the peak generating polynomial is `1`. -/
 @[simp]
@@ -268,28 +274,28 @@ def succSemilengthEquiv (n : ℕ) :
       Σ i : Fin (n + 1), {q : DyckWord // q.semilength = i} ×
         {r : DyckWord // r.semilength = n - i} where
   toFun p :=
-    have hp : p.1 ≠ 0 := fun h ↦ by have := p.2; rw [h, semilength_zero] at this; omega
+    have hp : p.val ≠ 0 := fun h ↦ by have := p.property; rw [h, semilength_zero] at this; omega
     have hsum := semilength_insidePart_add_semilength_outsidePart_add_one hp
-    ⟨⟨p.1.insidePart.semilength, by have := p.2; omega⟩,
-      ⟨p.1.insidePart, rfl⟩,
-      ⟨p.1.outsidePart, by have := p.2; dsimp only; omega⟩⟩
+    ⟨⟨p.val.insidePart.semilength, by have := p.property; omega⟩,
+      ⟨p.val.insidePart, rfl⟩,
+      ⟨p.val.outsidePart, by have := p.property; dsimp only; omega⟩⟩
   invFun s :=
-    ⟨s.2.1.1.nest + s.2.2.1, by
+    ⟨s.2.1.val.nest + s.2.2.val, by
       have hi := s.1.isLt
-      rw [semilength_add, semilength_nest, s.2.1.2, s.2.2.2]; omega⟩
+      rw [semilength_add, semilength_nest, s.2.1.property, s.2.2.property]; omega⟩
   left_inv p := by
     apply Subtype.ext
-    have hp : p.1 ≠ 0 := fun h ↦ by have := p.2; rw [h, semilength_zero] at this; omega
+    have hp : p.val ≠ 0 := fun h ↦ by have := p.property; rw [h, semilength_zero] at this; omega
     exact nest_insidePart_add_outsidePart hp
   right_inv s := by
     have hext : ∀ {s₁ s₂ : Σ i : Fin (n + 1), {q : DyckWord // q.semilength = i} ×
         {r : DyckWord // r.semilength = n - i}},
-        s₁.1 = s₂.1 → s₁.2.1.1 = s₂.2.1.1 → s₁.2.2.1 = s₂.2.2.1 → s₁ = s₂ := by
+        s₁.1 = s₂.1 → s₁.2.1.val = s₂.2.1.val → s₁.2.2.val = s₂.2.2.val → s₁ = s₂ := by
       rintro ⟨i₁, q₁, r₁⟩ ⟨i₂, q₂, r₂⟩ hi hq hr
       dsimp only at hi hq hr; subst hi
       exact congrArg (Sigma.mk i₁) (Prod.ext (Subtype.ext hq) (Subtype.ext hr))
     refine hext (Fin.ext ?_) ?_ ?_
-    · dsimp only; rw [insidePart_add nest_ne_zero, insidePart_nest, s.2.1.2]
+    · dsimp only; rw [insidePart_add nest_ne_zero, insidePart_nest, s.2.1.property]
     · dsimp only; rw [insidePart_add nest_ne_zero, insidePart_nest]
     · dsimp only; rw [outsidePart_add nest_ne_zero, outsidePart_nest, zero_add]
 
@@ -297,7 +303,7 @@ def succSemilengthEquiv (n : ℕ) :
 theorem succSemilengthEquiv_symm_apply (n : ℕ)
     (s : Σ i : Fin (n + 1), {q : DyckWord // q.semilength = i} ×
       {r : DyckWord // r.semilength = n - i}) :
-    ((succSemilengthEquiv n).symm s).1 = s.2.1.1.nest + s.2.2.1 :=
+    ((succSemilengthEquiv n).symm s).val = s.2.1.val.nest + s.2.2.val :=
   rfl
 
 /-- First-return recurrence for the Dyck-word peak generating polynomial. -/
@@ -306,16 +312,16 @@ theorem dyckPeakPoly_succ (n : ℕ) :
       (if (i : ℕ) = 0 then Polynomial.X else dyckPeakPoly i) * dyckPeakPoly (n - i) := by
   rw [dyckPeakPoly_def]
   refine Fintype.sum_equiv (succSemilengthEquiv n) _ (fun s ↦
-    (if (s.1 : ℕ) = 0 then Polynomial.X else Polynomial.X ^ s.2.1.1.peakFinset.card) *
-      Polynomial.X ^ s.2.2.1.peakFinset.card) (fun p ↦ ?_) |>.trans ?_
-  · have hp_eq : p.1 = ((succSemilengthEquiv n p).2.1.1.nest +
-        (succSemilengthEquiv n p).2.2.1) :=
+    (if (s.1 : ℕ) = 0 then Polynomial.X else Polynomial.X ^ s.2.1.val.peakFinset.card) *
+      Polynomial.X ^ s.2.2.val.peakFinset.card) (fun p ↦ ?_) |>.trans ?_
+  · have hp_eq : p.val = ((succSemilengthEquiv n p).2.1.val.nest +
+        (succSemilengthEquiv n p).2.2.val) :=
       (congrArg Subtype.val ((succSemilengthEquiv n).left_inv p)).symm
     conv_lhs => rw [hp_eq]
     rw [card_peakFinset_add, card_peakFinset_nest, pow_add]
     congr 1
-    have hzero : (succSemilengthEquiv n p).2.1.1 = 0 ↔ ((succSemilengthEquiv n p).1 : ℕ) = 0 := by
-      rw [← semilength_eq_zero_iff, (succSemilengthEquiv n p).2.1.2]
+    have hzero : (succSemilengthEquiv n p).2.1.val = 0 ↔ ((succSemilengthEquiv n p).1 : ℕ) = 0 := by
+      rw [← semilength_eq_zero_iff, (succSemilengthEquiv n p).2.1.property]
     split_ifs with h1 h2 h2
     · simp
     · exact absurd (hzero.mp h1) h2
@@ -326,8 +332,8 @@ theorem dyckPeakPoly_succ (n : ℕ) :
     rw [Fintype.sum_prod_type]
     dsimp only
     trans (∑ x : {q : DyckWord // q.semilength = (i : ℕ)},
-          if (i : ℕ) = 0 then Polynomial.X else Polynomial.X ^ x.1.peakFinset.card) *
-        ∑ y : {r : DyckWord // r.semilength = n - (i : ℕ)}, Polynomial.X ^ y.1.peakFinset.card
+          if (i : ℕ) = 0 then Polynomial.X else Polynomial.X ^ x.val.peakFinset.card) *
+        ∑ y : {r : DyckWord // r.semilength = n - (i : ℕ)}, Polynomial.X ^ y.val.peakFinset.card
     · rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun x _ ↦ by rw [Finset.mul_sum]
     · congr 1
@@ -341,11 +347,11 @@ theorem dyckPeakPoly_succ (n : ℕ) :
 /-- Block-count generating polynomial `∑ P ∈ NC(s), X ^ #P.parts` on noncrossing partitions of a
 linearly ordered finite set `s`. -/
 noncomputable def ncPeakPoly {α : Type*} [LinearOrder α] (s : Finset α) : Polynomial ℚ :=
-  ∑ P : TauCeti.NoncrossingPartition s, Polynomial.X ^ #P.1.parts
+  ∑ P : TauCeti.NoncrossingPartition s, Polynomial.X ^ #P.val.parts
 
 /-- Definitional expansion of `DyckWord.ncPeakPoly`. -/
 theorem ncPeakPoly_def {α : Type*} [LinearOrder α] (s : Finset α) :
-    ncPeakPoly s = ∑ P : TauCeti.NoncrossingPartition s, Polynomial.X ^ #P.1.parts :=
+    ncPeakPoly s = ∑ P : TauCeti.NoncrossingPartition s, Polynomial.X ^ #P.val.parts :=
   rfl
 
 private theorem ncPeakPoly_empty {α : Type*} [LinearOrder α] :
@@ -360,14 +366,14 @@ private theorem ncPeakPoly_eq_of_card_eq {α β : Type*} [LinearOrder α] [Linea
 private theorem sum_X_mul_prod_filter_parts {α : Type*} [LinearOrder α]
     (t : Finset α) (m : α) (hm : t.Nonempty → m ∈ t) :
     ∑ P : TauCeti.NoncrossingPartition t,
-        Polynomial.X * ∏ _B ∈ P.1.parts with m ∉ _B, (Polynomial.X : Polynomial ℚ) =
+        Polynomial.X * ∏ _B ∈ P.val.parts with m ∉ _B, (Polynomial.X : Polynomial ℚ) =
       if #t = 0 then Polynomial.X else ncPeakPoly t := by
   by_cases ht : #t = 0
   · obtain rfl := Finset.card_eq_zero.1 ht
     rw [ite_eq_left ht, Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl]; simp
   · rw [ite_eq_right ht, ncPeakPoly_def]
     refine Finset.sum_congr rfl fun P _ ↦ ?_
-    have h := P.1.prod_parts_eq_mul_prod_filter_notMem
+    have h := P.val.prod_parts_eq_mul_prod_filter_notMem
       (hm (Finset.nonempty_of_ne_empty fun h ↦ ht (by simp [h])))
       fun _ ↦ (Polynomial.X : Polynomial ℚ)
     rw [Finset.prod_const] at h; exact h.symm
@@ -424,11 +430,11 @@ theorem ncPeakPoly_eq_dyckPeakPoly (n : ℕ) :
 private theorem coeff_dyckPeakPoly (n k : ℕ) :
     (dyckPeakPoly n).coeff k =
       ((Finset.univ.filter fun p : {p : DyckWord // p.semilength = n} ↦
-        p.1.peakFinset.card = k).card : ℚ) := by
+        p.val.peakFinset.card = k).card : ℚ) := by
   rw [dyckPeakPoly_def, Polynomial.finsetSum_coeff, Finset.card_filter]; push_cast
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [Polynomial.coeff_X_pow]
-  by_cases h : p.1.peakFinset.card = k <;> simp [h, Ne.symm]
+  by_cases h : p.val.peakFinset.card = k <;> simp [h, Ne.symm]
 
 private theorem coeff_ncPeakPoly {α : Type*} [LinearOrder α] (s : Finset α) (k : ℕ) :
     (ncPeakPoly s).coeff k = (PaperLib.Nat.narayanaNumber s.card k : ℚ) := by
@@ -436,13 +442,13 @@ private theorem coeff_ncPeakPoly {α : Type*} [LinearOrder α] (s : Finset α) (
     PaperLib.Nat.narayanaNumber_eq_card_noncrossingPartition, Finset.card_filter]; push_cast
   refine Finset.sum_congr rfl fun P _ ↦ ?_
   rw [Polynomial.coeff_X_pow]
-  by_cases h : #P.1.parts = k <;> simp [h, Ne.symm]
+  by_cases h : #P.val.parts = k <;> simp [h, Ne.symm]
 
 /-- **Narayana peak enumeration (Finset form)**: the number of Dyck words of semilength `n` with
 exactly `k` peaks equals `PaperLib.Nat.narayanaNumber n k`. -/
 theorem card_filter_peakFinset_eq_narayana (n k : ℕ) :
     (Finset.univ.filter fun p : {p : DyckWord // p.semilength = n} ↦
-      p.1.peakFinset.card = k).card = PaperLib.Nat.narayanaNumber n k := by
+      p.val.peakFinset.card = k).card = PaperLib.Nat.narayanaNumber n k := by
   have h := congrArg (fun f : Polynomial ℚ ↦ f.coeff k) (ncPeakPoly_eq_dyckPeakPoly n)
   rw [coeff_ncPeakPoly, coeff_dyckPeakPoly, Finset.card_univ, Fintype.card_fin] at h
   exact_mod_cast h.symm
@@ -450,19 +456,19 @@ theorem card_filter_peakFinset_eq_narayana (n k : ℕ) :
 /-- **Narayana peak enumeration (Fintype form)**: `Fintype.card` of Dyck words of semilength `n`
 with `k` peaks equals `PaperLib.Nat.narayanaNumber n k`. -/
 theorem card_dyckWord_peakFinset_eq_narayana (n k : ℕ) :
-    Fintype.card {p : {p : DyckWord // p.semilength = n} // p.1.peakFinset.card = k} =
+    Fintype.card {p : {p : DyckWord // p.semilength = n} // p.val.peakFinset.card = k} =
       PaperLib.Nat.narayanaNumber n k := by
   rw [Fintype.card_subtype]; exact card_filter_peakFinset_eq_narayana n k
 
 /-- Concrete small evaluation: there are `N(3, 2) = 3` Dyck words of semilength `3` having `2`
 peaks. -/
 theorem card_dyckWord_peakFinset_three_two :
-    Fintype.card {p : {p : DyckWord // p.semilength = 3} // p.1.peakFinset.card = 2} = 3 := by
+    Fintype.card {p : {p : DyckWord // p.semilength = 3} // p.val.peakFinset.card = 2} = 3 := by
   rw [card_dyckWord_peakFinset_eq_narayana, PaperLib.Nat.narayanaNumber_def]; decide
 
 /-- Negative boundary evaluation: no Dyck word of semilength `3` has `0` peaks (`N(3, 0) = 0`). -/
 theorem card_dyckWord_peakFinset_three_zero :
-    Fintype.card {p : {p : DyckWord // p.semilength = 3} // p.1.peakFinset.card = 0} = 0 := by
+    Fintype.card {p : {p : DyckWord // p.semilength = 3} // p.val.peakFinset.card = 0} = 0 := by
   rw [card_dyckWord_peakFinset_eq_narayana, PaperLib.Nat.narayanaNumber_def]; decide
 
 /-- Positive witness for semilength `3` and peak count `2`: `UUDDUD` has semilength `3` and
@@ -639,23 +645,24 @@ def symmetricDyckEquivPrefix (m : ℕ) :
     {p : DyckWord // p.semilength = m ∧ p.IsSymmetric} ≃
       {l : List DyckStep // l.length = m ∧ IsDyckPrefix l} where
   toFun p :=
-    ⟨p.1.toList.take p.1.semilength,
-      by rw [List.length_take, ← p.1.two_mul_semilength_eq_length, p.2.1]; omega,
-      isDyckPrefix_take_semilength p.1⟩
+    ⟨p.val.toList.take p.val.semilength,
+      by rw [List.length_take, ← p.val.two_mul_semilength_eq_length, p.property.1]; omega,
+      isDyckPrefix_take_semilength p.val⟩
   invFun l :=
-    ⟨symmetricOfPrefix l.1 l.2.2,
-      by rw [semilength_symmetricOfPrefix, l.2.1],
-      isSymmetric_symmetricOfPrefix l.1 l.2.2⟩
+    ⟨symmetricOfPrefix l.val l.property.2,
+      by rw [semilength_symmetricOfPrefix, l.property.1],
+      isSymmetric_symmetricOfPrefix l.val l.property.2⟩
   left_inv p := by
     apply Subtype.ext; apply DyckWord.ext
     rw [toList_symmetricOfPrefix]
-    have hrev : p.1.toList.reverse.map PaperLib.DyckStep.flip = p.1.toList :=
-      (isSymmetric_iff_rev_map_flip p.1).mp p.2.2
-    have hlen : p.1.toList.length = 2 * p.1.semilength := p.1.two_mul_semilength_eq_length.symm
-    have hdrop : (p.1.toList.take p.1.semilength).reverse.map PaperLib.DyckStep.flip =
-        p.1.toList.drop p.1.semilength := by
+    have hrev : p.val.toList.reverse.map PaperLib.DyckStep.flip = p.val.toList :=
+      (isSymmetric_iff_rev_map_flip p.val).mp p.property.2
+    have hlen : p.val.toList.length = 2 * p.val.semilength :=
+        p.val.two_mul_semilength_eq_length.symm
+    have hdrop : (p.val.toList.take p.val.semilength).reverse.map PaperLib.DyckStep.flip =
+        p.val.toList.drop p.val.semilength := by
       conv_rhs => rw [← hrev, ← List.map_drop, List.drop_reverse, hlen]
-      rw [show 2 * p.1.semilength - p.1.semilength = p.1.semilength by omega]
+      rw [show 2 * p.val.semilength - p.val.semilength = p.val.semilength by omega]
     rw [hdrop, List.take_append_drop]
   right_inv l := by
     apply Subtype.ext; dsimp only
@@ -664,12 +671,12 @@ def symmetricDyckEquivPrefix (m : ℕ) :
 @[simp, grind =]
 theorem symmetricDyckEquivPrefix_apply (m : ℕ)
     (p : {p : DyckWord // p.semilength = m ∧ p.IsSymmetric}) :
-    (symmetricDyckEquivPrefix m p).1 = p.1.toList.take p.1.semilength := rfl
+    (symmetricDyckEquivPrefix m p).val = p.val.toList.take p.val.semilength := rfl
 
 @[simp, grind =]
 theorem symmetricDyckEquivPrefix_symm_apply (m : ℕ)
     (l : {l : List DyckStep // l.length = m ∧ IsDyckPrefix l}) :
-    ((symmetricDyckEquivPrefix m).symm l).1 = symmetricOfPrefix l.1 l.2.2 := rfl
+    ((symmetricDyckEquivPrefix m).symm l).val = symmetricOfPrefix l.val l.property.2 := rfl
 
 /-- Number of maximal constant runs of `U` or `D` in a list of `DyckStep`s (`0` on `[]`). -/
 def dyckRunCount : List DyckStep → ℕ

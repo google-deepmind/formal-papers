@@ -32,6 +32,11 @@ $|m| \to \infty$ ($m \in \mathbb{Z}$).
   `cocompact ℤ`.
 * `MeasureTheory.tendsto_sSup_norm_intervalIntegral_fourier_cocompact`: `sSup` norm convergence
   to `0` along `cocompact ℤ`.
+
+## References
+
+* Alp Arslan Kıraç, *On the asymptotically simplicity of periodic eigenvalues and Titchmarsh's
+  formula*, arXiv:1407.4994 (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -50,7 +55,7 @@ private lemma intervalIntegrable_fourierChar_smul {f : ℝ → E} {a b : ℝ}
       fun t : ℝ ↦ (Real.fourierChar (-((ω : ℝ) * t)) : ℂ) • f t := rfl
   rw [hcast]
   have hc : Continuous fun t : ℝ ↦ (Real.fourierChar (-((ω : ℝ) * t)) : ℂ) :=
-    (Real.continuous_fourierChar.comp (continuous_const.mul continuous_id).neg).subtype_val
+    (Real.continuous_fourierChar.comp (continuous_const.mul continuous_id).neg).subtypeVal
   exact hf.continuousOn_smul hc.continuousOn
 
 private lemma tendsto_pointwise_fourierChar_cocompact {f : ℝ → E} {a x : ℝ}
@@ -278,7 +283,7 @@ along `cocompact ℤ`. -/
 theorem tendsto_uniform_intervalIntegral_fourier_cocompact {f : ℝ → E} {a b : ℝ} (hab : a < b)
     (hf : IntervalIntegrable f volume a b) :
     ∀ ε > 0, ∀ᶠ m : ℤ in cocompact ℤ, ∀ x ∈ Icc a b,
-      ‖∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t‖ < ε := by
+      ‖∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t‖ < ε := by
   intro ε hε
   have hc : 2 * Real.pi / (b - a) ≠ 0 :=
     div_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) (sub_ne_zero.mpr hab.ne')
@@ -287,11 +292,11 @@ theorem tendsto_uniform_intervalIntegral_fourier_cocompact {f : ℝ → E} {a b 
   have hev := hscale.eventually
     (tendsto_uniform_intervalIntegral_exp_mul_cocompact hab.le hf ε hε)
   filter_upwards [hev] with m hm x hx
-  have heq : (∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t) =
+  have heq : (∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t) =
       ∫ t in a..x, Complex.exp (Complex.I * ((2 * Real.pi / (b - a) * (m : ℝ) : ℝ) : ℂ) *
         (t : ℂ)) • f t := by
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 2
     push_cast
     ring
@@ -305,20 +310,20 @@ along `cocompact ℤ`. -/
 theorem tendsto_sSup_norm_intervalIntegral_fourier_cocompact {f : ℝ → E} {a b : ℝ} (hab : a < b)
     (hf : IntervalIntegrable f volume a b) :
     Tendsto (fun m : ℤ ↦ sSup ((fun x : ℝ ↦
-      ‖∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b))
+      ‖∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b))
       (cocompact ℤ) (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hev := tendsto_uniform_intervalIntegral_fourier_cocompact hab hf (ε / 2) (half_pos hε)
   filter_upwards [hev] with m hm
   have hne : ((fun x : ℝ ↦
-      ‖∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b).Nonempty :=
+      ‖∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b).Nonempty :=
     ⟨_, mem_image_of_mem _ (left_mem_Icc.mpr hab.le)⟩
   have hnn : 0 ≤ sSup ((fun x : ℝ ↦
-      ‖∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b) :=
+      ‖∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b) :=
     Real.sSup_nonneg fun y ⟨_, _, hy⟩ ↦ hy ▸ norm_nonneg _
   have hle : sSup ((fun x : ℝ ↦
-      ‖∫ t in a..x, fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b) ≤ ε / 2 :=
+      ‖∫ t in a..x, AddCircle.fourier m (t : AddCircle (b - a)) • f t‖) '' Icc a b) ≤ ε / 2 :=
     csSup_le hne fun y ⟨x, hx, hy⟩ ↦ hy ▸ (hm x hx).le
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hnn]
   linarith

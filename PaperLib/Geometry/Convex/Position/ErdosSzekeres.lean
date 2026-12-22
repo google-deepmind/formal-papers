@@ -43,6 +43,11 @@ Erdős–Tuza–Valtr (1996) lower-bound sets:
 * `EuclideanSpace.exists_planar_no_cap_no_cup`
 * `EuclideanSpace.exists_planar_no_nGon_cap_cup`
 * `EuclideanSpace.exists_planar_no_nGon`
+
+## References
+
+* Jineon Baek, *On the Erd\H{o}s-Tuza-Valtr Conjecture*, arXiv:2206.04260 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,18 +360,20 @@ private lemma erdos_szekeres_cups_caps_aux :
               fin_cases i <;> fin_cases j
               · rfl
               · exfalso; exact hp_prev_lt.ne (congr_arg (fun z : ({p_prev, q₁, q₂} : Finset _) ↦
-                  (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (z.val : EuclideanSpace ℝ (Fin 2)) 0) hij)
               · exfalso; exact (hp_prev_lt.trans hq₁₂).ne (congr_arg
-                  (fun z : ({p_prev, q₁, q₂} : Finset _) ↦ (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (fun z : ({p_prev, q₁, q₂} : Finset _) ↦ (z.val : EuclideanSpace ℝ
+                      (Fin 2)) 0) hij)
               · exfalso; exact hp_prev_lt.ne' (congr_arg (fun z : ({p_prev, q₁, q₂} : Finset _) ↦
-                  (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (z.val : EuclideanSpace ℝ (Fin 2)) 0) hij)
               · rfl
               · exfalso; exact hq₁₂.ne (congr_arg (fun z : ({p_prev, q₁, q₂} : Finset _) ↦
-                  (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (z.val : EuclideanSpace ℝ (Fin 2)) 0) hij)
               · exfalso; exact (hp_prev_lt.trans hq₁₂).ne' (congr_arg
-                  (fun z : ({p_prev, q₁, q₂} : Finset _) ↦ (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (fun z : ({p_prev, q₁, q₂} : Finset _) ↦ (z.val : EuclideanSpace ℝ
+                      (Fin 2)) 0) hij)
               · exfalso; exact hq₁₂.ne' (congr_arg (fun z : ({p_prev, q₁, q₂} : Finset _) ↦
-                  (z.1 : EuclideanSpace ℝ (Fin 2)) 0) hij)
+                  (z.val : EuclideanSpace ℝ (Fin 2)) 0) hij)
               · rfl⟩
           have haf3 : AffineIndependent ℝ ![p_prev, q₁, q₂] := by
             have hcomp : ((↑) : ({p_prev, q₁, q₂} : Finset _) → EuclideanSpace ℝ (Fin 2)) ∘ emb =
@@ -775,18 +782,18 @@ theorem exists_planarJoin {P₁ P₂ : Finset (EuclideanSpace ℝ (Fin 2))}
         have haf2 : AffineIndependent ℝ ![a, b] := affineIndependent_of_ne ℝ hab
         let e : Fin 2 ≃ ({a, b} : Finset (EuclideanSpace ℝ (Fin 2))) :=
           { toFun := ![⟨a, by simp⟩, ⟨b, by simp⟩]
-            invFun := fun z ↦ if z.1 = a then 0 else 1
+            invFun := fun z ↦ if z.val = a then 0 else 1
             left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm]
             right_inv := fun z ↦ by
-              rcases Finset.mem_insert.mp z.2 with hza | hzb
+              rcases Finset.mem_insert.mp z.property with hza | hzb
               · ext; simp [hza]
-              · have hzb' : z.1 = b := Finset.mem_singleton.mp hzb
+              · have hzb' : z.val = b := Finset.mem_singleton.mp hzb
                 ext; simp [hzb', hab.symm] }
         have hcomp : ((↑) : ({a, b} : Finset _) → EuclideanSpace ℝ (Fin 2)) = ![a, b] ∘ e.symm := by
           ext z k
-          rcases Finset.mem_insert.mp z.2 with hza | hzb
+          rcases Finset.mem_insert.mp z.property with hza | hzb
           · simp [e, hza]
-          · have hzb' : z.1 = b := Finset.mem_singleton.mp hzb
+          · have hzb' : z.val = b := Finset.mem_singleton.mp hzb
             simp [e, hzb', hab.symm]
         rw [hcomp]
         exact haf2.comp_embedding e.symm.toEmbedding
@@ -796,8 +803,8 @@ theorem exists_planarJoin {P₁ P₂ : Finset (EuclideanSpace ℝ (Fin 2))}
       have hXcard : X.card = 3 := by
         rw [Finset.card_image_of_injOn (hinj_union.mono (Finset.coe_subset.mpr hs)), hcard3]
       let eX : Fin 3 ≃o X := X.orderIsoOfFin hXcard
-      have hex : ∀ i : Fin 3, ∃ p ∈ s, p 0 = (eX i).1 := fun i ↦
-        Finset.mem_image.mp (eX i).2
+      have hex : ∀ i : Fin 3, ∃ p ∈ s, p 0 = (eX i).val := fun i ↦
+        Finset.mem_image.mp (eX i).property
       choose pt hpt_mem hpt_x using hex
       have h01 : pt 0 0 < pt 1 0 := by rw [hpt_x 0, hpt_x 1]; exact eX.strictMono (by decide)
       have h12 : pt 1 0 < pt 2 0 := by rw [hpt_x 1, hpt_x 2]; exact eX.strictMono (by decide)
@@ -851,26 +858,26 @@ theorem exists_planarJoin {P₁ P₂ : Finset (EuclideanSpace ℝ (Fin 2))}
       have haf3 := (affineIndependent_three_iff_planarSlope_ne h01 h12).mpr hsl_ne
       let e : Fin 3 ≃ s :=
         { toFun := fun i ↦ ⟨pt i, hpt_mem i⟩
-          invFun := fun z ↦ eX.symm ⟨z.1 0, Finset.mem_image.mpr ⟨z.1, z.2, rfl⟩⟩
+          invFun := fun z ↦ eX.symm ⟨z.val 0, Finset.mem_image.mpr ⟨z.val, z.property, rfl⟩⟩
           left_inv := fun i ↦ by
             apply eX.injective
             ext
-            change (eX (eX.symm ⟨(pt i) 0, _⟩)).1 = (eX i).1
+            change (eX (eX.symm ⟨(pt i) 0, _⟩)).val = (eX i).val
             simp [hpt_x i]
           right_inv := fun z ↦ by
             ext1
-            exact hinj_union (hs (hpt_mem _)) (hs z.2) (by
-              change (pt (eX.symm ⟨z.1 0, _⟩)) 0 = z.1 0
+            exact hinj_union (hs (hpt_mem _)) (hs z.property) (by
+              change (pt (eX.symm ⟨z.val 0, _⟩)) 0 = z.val 0
               rw [hpt_x]
               simp) }
       have hcomp : ((↑) : s → EuclideanSpace ℝ (Fin 2)) = ![pt 0, pt 1, pt 2] ∘ e.symm := by
         ext z k
         have hez : e (e.symm z) = z := e.apply_symm_apply z
-        have hval : pt (e.symm z) = z.1 := congr_arg Subtype.val hez
+        have hval : pt (e.symm z) = z.val := congr_arg Subtype.val hez
         have hmat : ![pt 0, pt 1, pt 2] (e.symm z) = pt (e.symm z) := by
           generalize hi : e.symm z = i
           fin_cases i <;> rfl
-        change (z.1 : EuclideanSpace ℝ (Fin 2)) k = ((![pt 0, pt 1, pt 2] (e.symm z))) k
+        change (z.val : EuclideanSpace ℝ (Fin 2)) k = ((![pt 0, pt 1, pt 2] (e.symm z))) k
         rw [hmat, hval]
       rw [hcomp]
       exact haf3.comp_embedding e.symm.toEmbedding

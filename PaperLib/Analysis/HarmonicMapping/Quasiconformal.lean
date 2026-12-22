@@ -40,6 +40,11 @@ $K$-quasiconformal planar harmonic mappings `f : ℂ → ℂ` on top of
   both $K$-quasiconformal (`k = beltramiEccentricity K < 1`) and general sense-preserving (`k = 1`)
   harmonic mappings, together with decomposed derivative forms and nonlinear sharpness/separation
   witnesses.
+
+## References
+
+* Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon for the class of K-quasiconformal harmonic
+  mappings*, arXiv:2411.03352 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,7 +319,7 @@ theorem isOpenEmbedding_domRestrict_of_harmonicOnNhd_isSensePreservingOn_injOn
       ((hf z hz).1.continuousAt).continuousWithinAt
   have hopen : IsOpenMap (U.domRestrict f) := by
     intro V hV
-    have hW_open : IsOpen ((↑) '' V : Set ℂ) := hU.isOpenMap_subtype_val V hV
+    have hW_open : IsOpen ((↑) '' V : Set ℂ) := hU.isOpenMap_subtypeVal V hV
     have hW_sub : ((↑) '' V : Set ℂ) ⊆ U := Subtype.coe_image_subset U V
     have himg : U.domRestrict f '' V = f '' ((↑) '' V) := by
       ext w
@@ -379,7 +384,7 @@ theorem IsKQuasiconformalHarmonicOn.mono_K {K K' : ℝ} {f : ℂ → ℂ} {U : S
 theorem IsKQuasiconformalHarmonicOn.congr {K : ℝ} {f₁ f₂ : ℂ → ℂ} {U : Set ℂ}
     (h : IsKQuasiconformalHarmonicOn K f₁ U) (hU : IsOpen U) (heq : EqOn f₁ f₂ U) :
     IsKQuasiconformalHarmonicOn K f₂ U := by
-  have hrest : U.domRestrict f₁ = U.domRestrict f₂ := funext fun z ↦ heq z.2
+  have hrest : U.domRestrict f₁ = U.domRestrict f₂ := funext fun z ↦ heq z.property
   refine ⟨fun z hz ↦ ?_, isSensePreservingOn_iff.mpr fun z hz ↦ ?_,
     hrest ▸ h.isEmbedding_domRestrict, h.one_le, fun z hz ↦ ?_⟩
   · exact (harmonicAt_congr_nhds (heq.eventuallyEq_of_mem (hU.mem_nhds hz))).mp

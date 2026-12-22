@@ -29,6 +29,12 @@ orthogonal diagonalization lemmas and establishes convexity of the joint numeric
 - `Matrix.matrix_fin_two_ext`, `Matrix.congr_fin_two_eq`, `Matrix.upperTri_congr_fin_two`,
   `Matrix.exists_orthog_diag_fin_two`.
 - `Matrix.convex_jointQuadRange_of_posDet_fin_two`.
+
+## References
+
+* Huu-Quang Nguyen, Ruey-Lin Sheu, Yong Xia, *Solving a new type of quadratic optimization
+  problem having a joint numerical range constraint*, arXiv:2012.10327 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

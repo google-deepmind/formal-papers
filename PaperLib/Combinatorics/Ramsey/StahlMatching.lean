@@ -273,26 +273,26 @@ private lemma addCases_union_injective {V : Type*} {s t : Set V} {k₁ k₂ : �
     (hdisj : Disjoint s t) {a₁ : Fin k₁ → s} {a₂ : Fin k₂ → t}
     (ha₁ : Function.Injective a₁) (ha₂ : Function.Injective a₂) :
     Function.Injective (Fin.addCases (motive := fun _ ↦ ↑(s ∪ t))
-      (fun i ↦ ⟨(a₁ i).1, Or.inl (a₁ i).2⟩)
-      (fun j ↦ ⟨(a₂ j).1, Or.inr (a₂ j).2⟩)) := by
+      (fun i ↦ ⟨(a₁ i).val, Or.inl (a₁ i).property⟩)
+      (fun j ↦ ⟨(a₂ j).val, Or.inr (a₂ j).property⟩)) := by
   set F : Fin (k₁ + k₂) → ↑(s ∪ t) :=
-    Fin.addCases (fun i ↦ ⟨(a₁ i).1, Or.inl (a₁ i).2⟩)
-      (fun j ↦ ⟨(a₂ j).1, Or.inr (a₂ j).2⟩)
+    Fin.addCases (fun i ↦ ⟨(a₁ i).val, Or.inl (a₁ i).property⟩)
+      (fun j ↦ ⟨(a₂ j).val, Or.inr (a₂ j).property⟩)
   intro x y hxy
   refine Fin.addCases (motive := fun x ↦ F x = F y → x = y) (fun i ↦ ?_) (fun i ↦ ?_) x hxy
   · refine Fin.addCases
       (motive := fun y ↦ F (Fin.castAdd k₂ i) = F y → Fin.castAdd k₂ i = y)
       (fun j h ↦ ?_) (fun j h ↦ ?_) y
-    · have hv : (a₁ i).1 = (a₁ j).1 := by simpa [F] using congrArg Subtype.val h
+    · have hv : (a₁ i).val = (a₁ j).val := by simpa [F] using congrArg Subtype.val h
       exact congrArg (Fin.castAdd k₂) (ha₁ (Subtype.ext hv))
-    · have hv : (a₁ i).1 = (a₂ j).1 := by simpa [F] using congrArg Subtype.val h
-      exact absurd (hv ▸ (a₂ j).2) (Set.disjoint_left.mp hdisj (a₁ i).2)
+    · have hv : (a₁ i).val = (a₂ j).val := by simpa [F] using congrArg Subtype.val h
+      exact absurd (hv ▸ (a₂ j).property) (Set.disjoint_left.mp hdisj (a₁ i).property)
   · refine Fin.addCases
       (motive := fun y ↦ F (Fin.natAdd k₁ i) = F y → Fin.natAdd k₁ i = y)
       (fun j h ↦ ?_) (fun j h ↦ ?_) y
-    · have hv : (a₂ i).1 = (a₁ j).1 := by simpa [F] using congrArg Subtype.val h
-      exact absurd (hv.symm ▸ (a₂ i).2) (Set.disjoint_left.mp hdisj (a₁ j).2)
-    · have hv : (a₂ i).1 = (a₂ j).1 := by simpa [F] using congrArg Subtype.val h
+    · have hv : (a₂ i).val = (a₁ j).val := by simpa [F] using congrArg Subtype.val h
+      exact absurd (hv.symm ▸ (a₂ i).property) (Set.disjoint_left.mp hdisj (a₁ j).property)
+    · have hv : (a₂ i).val = (a₂ j).val := by simpa [F] using congrArg Subtype.val h
       exact congrArg (Fin.natAdd k₁) (ha₂ (Subtype.ext hv))
 
 /-- Disjoint-union additivity of induced matchings: if `s` and `t` are disjoint vertex sets
@@ -307,26 +307,26 @@ theorem cliqueUnion_two_isContained_induce_union {V : Type*} {G : SimpleGraph V}
   rcases h₁ with ⟨f₁, g₁, hf₁, hg₁, hfg₁, hadj₁⟩
   rcases h₂ with ⟨f₂, g₂, hf₂, hg₂, hfg₂, hadj₂⟩
   let f : Fin (k₁ + k₂) → ↑(s ∪ t) :=
-    Fin.addCases (fun i ↦ ⟨(f₁ i).1, Or.inl (f₁ i).2⟩)
-      (fun j ↦ ⟨(f₂ j).1, Or.inr (f₂ j).2⟩)
+    Fin.addCases (fun i ↦ ⟨(f₁ i).val, Or.inl (f₁ i).property⟩)
+      (fun j ↦ ⟨(f₂ j).val, Or.inr (f₂ j).property⟩)
   let g : Fin (k₁ + k₂) → ↑(s ∪ t) :=
-    Fin.addCases (fun i ↦ ⟨(g₁ i).1, Or.inl (g₁ i).2⟩)
-      (fun j ↦ ⟨(g₂ j).1, Or.inr (g₂ j).2⟩)
+    Fin.addCases (fun i ↦ ⟨(g₁ i).val, Or.inl (g₁ i).property⟩)
+      (fun j ↦ ⟨(g₂ j).val, Or.inr (g₂ j).property⟩)
   refine ⟨f, g, addCases_union_injective hdisj hf₁ hf₂,
     addCases_union_injective hdisj hg₁ hg₂, ?_, ?_⟩
   · intro a b
     refine Fin.addCases (motive := fun a ↦ f a ≠ g b) (fun i ↦ ?_) (fun i ↦ ?_) a
     · refine Fin.addCases (motive := fun b ↦ f (Fin.castAdd k₂ i) ≠ g b)
         (fun j h ↦ ?_) (fun j h ↦ ?_) b
-      · have hv : (f₁ i).1 = (g₁ j).1 := by simpa [f, g] using congrArg Subtype.val h
+      · have hv : (f₁ i).val = (g₁ j).val := by simpa [f, g] using congrArg Subtype.val h
         exact hfg₁ i j (Subtype.ext hv)
-      · have hv : (f₁ i).1 = (g₂ j).1 := by simpa [f, g] using congrArg Subtype.val h
-        exact Set.disjoint_left.mp hdisj (f₁ i).2 (hv ▸ (g₂ j).2)
+      · have hv : (f₁ i).val = (g₂ j).val := by simpa [f, g] using congrArg Subtype.val h
+        exact Set.disjoint_left.mp hdisj (f₁ i).property (hv ▸ (g₂ j).property)
     · refine Fin.addCases (motive := fun b ↦ f (Fin.natAdd k₁ i) ≠ g b)
         (fun j h ↦ ?_) (fun j h ↦ ?_) b
-      · have hv : (f₂ i).1 = (g₁ j).1 := by simpa [f, g] using congrArg Subtype.val h
-        exact Set.disjoint_left.mp hdisj (g₁ j).2 (hv.symm ▸ (f₂ i).2)
-      · have hv : (f₂ i).1 = (g₂ j).1 := by simpa [f, g] using congrArg Subtype.val h
+      · have hv : (f₂ i).val = (g₁ j).val := by simpa [f, g] using congrArg Subtype.val h
+        exact Set.disjoint_left.mp hdisj (g₁ j).property (hv.symm ▸ (f₂ i).property)
+      · have hv : (f₂ i).val = (g₂ j).val := by simpa [f, g] using congrArg Subtype.val h
         exact hfg₂ i j (Subtype.ext hv)
   · intro a
     refine Fin.addCases (motive := fun a ↦ (G.induce (s ∪ t)).Adj (f a) (g a))
@@ -354,12 +354,12 @@ theorem exists_matching_and_remainder_of_cliqueUnion_two_isContained {V : Type*}
     ∃ m r : Finset V, m ⊆ s ∧ r = s \ m ∧ m.card = 2 * l ∧ r.card = s.card - 2 * l ∧
       cliqueUnion (fun _ : Fin l ↦ 2) ⊑ G.induce (m : Set V) := by
   rcases h with ⟨c⟩
-  let m : Finset V := Finset.univ.image fun x ↦ (c x).1
+  let m : Finset V := Finset.univ.image fun x ↦ (c x).val
   have hm_sub : m ⊆ s := by
     intro v hv
     rcases Finset.mem_image.mp hv with ⟨x, -, rfl⟩
-    exact (c x).2
-  have hval_inj : Function.Injective (fun x : Σ _ : Fin l, Fin 2 ↦ (c x).1) :=
+    exact (c x).property
+  have hval_inj : Function.Injective (fun x : Σ _ : Fin l, Fin 2 ↦ (c x).val) :=
     Subtype.val_injective.comp c.injective
   have hm_card : m.card = 2 * l := by
     rw [Finset.card_image_of_injective _ hval_inj, Finset.card_univ, card_cliqueUnion_verts]
@@ -368,9 +368,9 @@ theorem exists_matching_and_remainder_of_cliqueUnion_two_isContained {V : Type*}
     rw [Finset.card_sdiff_of_subset hm_sub, hm_card]
   have hm_match : cliqueUnion (fun _ : Fin l ↦ 2) ⊑ G.induce (m : Set V) := by
     let φ : (Σ _ : Fin l, Fin 2) → (m : Set V) :=
-      fun x ↦ ⟨(c x).1, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
+      fun x ↦ ⟨(c x).val, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
     refine ⟨⟨⟨φ, fun {u v} huv ↦ c.toHom.map_adj huv⟩, fun x y hxy ↦ ?_⟩⟩
-    exact hval_inj (congrArg (fun z : (m : Set V) ↦ z.1) hxy)
+    exact hval_inj (congrArg (fun z : (m : Set V) ↦ z.val) hxy)
   exact ⟨m, s \ m, hm_sub, rfl, hm_card, hr_card, hm_match⟩
 
 end MatchingGraph
@@ -437,21 +437,21 @@ theorem cliqueUnion_two_isContained_induce_union_of_forall_card_le {V : Type*} [
   obtain ⟨f, hf_inj, hf_prop⟩ := exists_injOn_mem_adj_of_forall_card_le hdeg
   let e : Fin A.card ≃ A := (Finset.equivFin A).symm
   let u : Fin A.card → ((A ∪ B : Finset V) : Set V) :=
-    fun i ↦ ⟨(e i).1, Finset.mem_union_left B (e i).2⟩
+    fun i ↦ ⟨(e i).val, Finset.mem_union_left B (e i).property⟩
   let v : Fin A.card → ((A ∪ B : Finset V) : Set V) :=
-    fun i ↦ ⟨f (e i).1, Finset.mem_union_right A (hf_prop (e i).1 (e i).2).1⟩
+    fun i ↦ ⟨f (e i).val, Finset.mem_union_right A (hf_prop (e i).val (e i).property).1⟩
   refine cliqueUnion_two_isContained_iff.mpr ⟨u, v, ?_, ?_, ?_, ?_⟩
   · intro i j hij
-    have hEq : (u i).1 = (u j).1 := congrArg Subtype.val hij
+    have hEq : (u i).val = (u j).val := congrArg Subtype.val hij
     exact e.injective (Subtype.ext hEq)
   · intro i j hij
-    have hEq : f (e i).1 = f (e j).1 := congrArg Subtype.val hij
-    exact e.injective (Subtype.ext (hf_inj (e i).2 (e j).2 hEq))
+    have hEq : f (e i).val = f (e j).val := congrArg Subtype.val hij
+    exact e.injective (Subtype.ext (hf_inj (e i).property (e j).property hEq))
   · intro i j hij
-    have hEq : (e i).1 = f (e j).1 := congrArg Subtype.val hij
-    exact Finset.disjoint_left.mp hAB (e i).2 (hEq ▸ (hf_prop (e j).1 (e j).2).1)
+    have hEq : (e i).val = f (e j).val := congrArg Subtype.val hij
+    exact Finset.disjoint_left.mp hAB (e i).property (hEq ▸ (hf_prop (e j).val (e j).property).1)
   · intro i
-    exact (hf_prop (e i).1 (e i).2).2
+    exact (hf_prop (e i).val (e i).property).2
 
 end GreedyBipartiteMatching
 

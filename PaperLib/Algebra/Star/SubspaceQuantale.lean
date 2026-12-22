@@ -64,6 +64,8 @@ under standard Lean axioms.
   Series 234, Longman Scientific & Technical, ISBN 0-582-06423-6, Zbl 0703.06007.
 * P. Resende, *Étale groupoids and their quantales*, Advances in Mathematics 208 (2007), 147--209,
   doi:10.1016/j.aim.2006.02.004.
+* Paolo Santonastaso, *Completely decomposable rank-metric codes*, arXiv:2406.19026 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

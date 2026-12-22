@@ -62,6 +62,12 @@ and hybrid dynamical systems across codimension-one switching manifolds:
 - `Dynamics.exists_finTwo_saltationMatrix_det_ne_one`,
   `Dynamics.exists_finTwo_saltationMatrix_grazing_failure`,
   `Dynamics.exists_finTwo_pwlMonodromy_floquetExponent`
+
+## References
+
+* Stephen Coombes, Mustafa Sayli, Rüdiger Thul, Rachel Nicks, Mason A Porter, et al.,
+  *Oscillatory networks: Insights from piecewise-linear modeling*, arXiv:2308.09655 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

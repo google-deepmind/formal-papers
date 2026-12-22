@@ -16,7 +16,9 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Restrict
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.UnitQuotient
-import TauCeti.NumberTheory.LSeries.Landau
+import TauCeti.NumberTheory.LSeries.Landau.Basic
+import TauCeti.NumberTheory.LSeries.Landau.Laplace
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Basic
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -64,8 +66,8 @@ private theorem exists_rep_coprime (χ : HeckeCharacter K) (c : ClassGroup (𝓞
   obtain ⟨r, rfl⟩ := rayClassToClassGroup_surjective (finiteConductorModulus χ) c
   obtain ⟨J, rfl⟩ := idealClass_surjective (finiteConductorModulus χ) r
   have hcop : (finiteConductorModulus χ).IsCoprimeTo (J : Ideal (𝓞 K)) :=
-    Modulus.mem_integralIdealsPrimeTo.mp J.2
-  refine ⟨⟨J.1, mem_nonZeroDivisors_of_ne_zero (Modulus.isCoprimeTo_iff.mp hcop).1⟩, hcop, ?_⟩
+    Modulus.mem_integralIdealsPrimeTo.mp J.property
+  refine ⟨⟨J.val, mem_nonZeroDivisors_of_ne_zero (Modulus.isCoprimeTo_iff.mp hcop).1⟩, hcop, ?_⟩
   rw [idealClass_apply, rayClassToClassGroup_rayClassMk, ← ClassGroup.mk_mk0 (K := K)]
   congr 1
   apply Units.ext
@@ -92,7 +94,7 @@ private theorem norm_localCosetDualWeight_le (L M : Submodule ℤ (mixedSpace K)
 omit [NumberField K] in
 private theorem localWeighted_bdd {L M : Submodule ℤ (mixedSpace K)}
     (hLM : L ≤ M) [Finite (M ⧸ L.comap M.subtype)]
-    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x) :
+    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x) :
     ∃ B ≥ 0, ∀ x : M, ‖c x‖ ≤ B := by
   let _ : Fintype (M ⧸ L.comap M.subtype) := Fintype.ofFinite _
   refine ⟨∑ q : M ⧸ L.comap M.subtype, ‖c q.out‖,
@@ -101,8 +103,8 @@ private theorem localWeighted_bdd {L M : Submodule ℤ (mixedSpace K)}
   have hdiff : x - q.out ∈ L.comap M.subtype := by
     rw [← Submodule.Quotient.eq]; exact (Submodule.Quotient.mk_out q).symm
   have heq : c x = c q.out := by
-    have hx : x = q.out + ⟨(x - q.out : M).1, hLM hdiff⟩ := Subtype.ext (by simp)
-    conv_lhs => rw [hx]; exact hc_per q.out ⟨(x - q.out : M).1, hdiff⟩
+    have hx : x = q.out + ⟨(x - q.out : M).val, hLM hdiff⟩ := Subtype.ext (by simp)
+    conv_lhs => rw [hx]; exact hc_per q.out ⟨(x - q.out : M).val, hdiff⟩
   rw [heq]
   exact Finset.single_le_sum (fun i _ ↦ norm_nonneg (c i.out)) (Finset.mem_univ q)
 
@@ -143,7 +145,7 @@ private theorem localWeightedLatticeTheta_inv
     (v : InfinitePlace K → ℝ) {L M : Submodule ℤ (mixedSpace K)}
     [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology M]
     (hLM : L ≤ M) [Fintype (M ⧸ L.comap M.subtype)]
-    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x)
+    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x)
     {y : realSpace K} (hy : ∀ w, 0 < y w) :
     weightedLatticeTheta p m v M c y =
       (archNorm y : ℂ) ^ (-(1 / 2 : ℂ)) *
@@ -153,19 +155,19 @@ private theorem localWeightedLatticeTheta_inv
   let Q := M ⧸ L.comap M.subtype
   obtain ⟨B, -, hB⟩ := localWeighted_bdd hLM hc_per
   let e : Q × L ≃ M :=
-    { toFun := fun z ↦ z.1.out + ⟨z.2.1, hLM z.2.2⟩
+    { toFun := fun z ↦ z.1.out + ⟨z.2.val, hLM z.2.property⟩
       invFun := fun x ↦
         (Submodule.Quotient.mk x,
-          ⟨(x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out : M).1, by
+          ⟨(x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out : M).val, by
             have hmem : x - (Submodule.Quotient.mk (p := L.comap M.subtype) x).out ∈
                 L.comap M.subtype := by
               rw [← Submodule.Quotient.eq]; exact (Submodule.Quotient.mk_out _).symm
             exact hmem⟩)
       left_inv := fun ⟨q, ℓ⟩ ↦ by
         have hmk : Submodule.Quotient.mk (p := L.comap M.subtype)
-            (q.out + ⟨ℓ.1, hLM ℓ.2⟩) = q := by
-          have hℓ0 : Submodule.Quotient.mk (p := L.comap M.subtype) ⟨ℓ.1, hLM ℓ.2⟩ = 0 :=
-            (Submodule.Quotient.mk_eq_zero _).mpr ℓ.2
+            (q.out + ⟨ℓ.val, hLM ℓ.property⟩) = q := by
+          have hℓ0 : Submodule.Quotient.mk (p := L.comap M.subtype) ⟨ℓ.val, hLM ℓ.property⟩ = 0 :=
+            (Submodule.Quotient.mk_eq_zero _).mpr ℓ.property
           rw [Submodule.Quotient.mk_add, Submodule.Quotient.mk_out, hℓ0, add_zero]
         exact Prod.ext hmk (Subtype.ext (by simp [hmk]))
       right_inv := fun x ↦ Subtype.ext (by simp) }
@@ -244,7 +246,7 @@ private def localWeightedFEPair
     {L M : Submodule ℤ (mixedSpace K)}
     [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology M]
     (hLM : L ≤ M) [Fintype (M ⧸ L.comap M.subtype)]
-    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.1, hLM ℓ.2⟩) = c x) :
+    {c : M → ℂ} (hc_per : ∀ (x : M) (ℓ : L), c (x + ⟨ℓ.val, hLM ℓ.property⟩) = c x) :
     WeakFEPair ℂ :=
   have hc_bdd : ∃ B ≥ 0, ∀ x : M, ‖c x‖ ≤ B := localWeighted_bdd hLM hc_per
   have hnegv : ∑ w : InfinitePlace K, (mult w : ℝ) * (-v) w = 0 := by
@@ -265,7 +267,7 @@ private def localWeightedFEPair
     hg_int := (continuousOn_const.mul (continuousOn_weightedMellinKernel p m (-v)
       hDinv.measurableSet hDinv.isBounded (mixedDual K L)
       (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-      (fun ξ ↦ norm_localCosetDualWeight_le L M c ξ.1))).locallyIntegrableOn measurableSet_Ioi
+      (fun ξ ↦ norm_localCosetDualWeight_le L M c ξ.val))).locallyIntegrableOn measurableSet_Ioi
     hf_top := fun r ↦ isBigO_weightedMellinKernel_sub_const p m v hv hD.measurableSet
       hD.isBounded hD.subset M hc_bdd.choose_spec.1 hc_bdd.choose_spec.2 r
     hg_top := fun r ↦ by
@@ -295,7 +297,7 @@ private def localWeightedFEPair
       exact (isBigO_weightedMellinKernel_sub_const p m (-v) hnegv hDinv.measurableSet
         hDinv.isBounded hDinv.subset (mixedDual K L)
         (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-        (fun ξ ↦ norm_localCosetDualWeight_le L M c ξ.1) r).const_mul_left _
+        (fun ξ ↦ norm_localCosetDualWeight_le L M c ξ.val) r).const_mul_left _
     h_feq := fun u hu ↦ by
       rw [one_mul, smul_eq_mul, ← one_div]
       have hpre : surfaceInv K ⁻¹' (Subtype.val ⁻¹' D⁻¹) = Subtype.val ⁻¹' D := by
@@ -307,9 +309,9 @@ private def localWeightedFEPair
                 weightedLatticeTheta p m (-v) (mixedDual K L)
                   (fun ξ ↦ localCosetDualWeight L M c (ξ : mixedSpace K))
                   (surfaceScale (surfaceInv K x : realSpace K) u)) := by
-        have hpos := surfaceScale_pos (mem_normOneSurface.mp x.2).1 (one_div_pos.mpr hu)
+        have hpos := surfaceScale_pos (mem_normOneSurface.mp x.property).1 (one_div_pos.mpr hu)
         rw [localWeightedLatticeTheta_inv p m v hLM hc_per hpos,
-          archNorm_surfaceScale_of_mem_normOneSurface x.2 (one_div_pos.mpr hu).le,
+          archNorm_surfaceScale_of_mem_normOneSurface x.property (one_div_pos.mpr hu).le,
           surfaceScale_inv _ (one_div_pos.mpr hu).le, one_div, inv_inv, surfaceInv_apply,
           Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hu.le, ← Complex.cpow_neg,
           neg_neg, Complex.ofReal_cpow hu.le]
@@ -319,7 +321,7 @@ private def localWeightedFEPair
         integral_const_mul, ← hpre,
         measurePreserving_surfaceInv.setIntegral_preimage_emb (surfaceInv K).measurableEmbedding
           (fun x : normOneSurface K ↦ weightedLatticeTheta p m (-v) (mixedDual K L)
-            (fun ξ ↦ localCosetDualWeight L M c (ξ : mixedSpace K)) (surfaceScale x.1 u))]
+            (fun ξ ↦ localCosetDualWeight L M c (ξ : mixedSpace K)) (surfaceScale x.val u))]
       ring }
 
 /-- For a normalized unitary Hecke character `χ` (`χ.shift = 0`, `heckeAvgImShift χ = 0`), the
@@ -434,7 +436,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
         classCoeff c * ((Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ s) *
           mellin (fun u : ℝ ↦ (fePair c).f u - (fePair c).f₀) (s / 2) =
         den s * ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-          (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+          (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
             (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
       have hm_eq := mellin_weightedMellinKernel_sub_const p m v hv_sum hD (J c)
         zero_le_one (norm_finiteCondLatticeWeight_le_one hχ (J c))
@@ -443,19 +445,57 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
           fun u : ℝ ↦ weightedMellinKernel p m v D (M c) (finiteCondLatticeWeight χ (J c)) u -
             weightedMellinConst p m v D (M c) (finiteCondLatticeWeight χ (J c)) := rfl
       rw [hfe_f, hm_eq]
-      have ha_val (a : idealSet K (J c)) :
-          finiteCondLatticeWeight χ (J c) ⟨a.1, a.2.2⟩ * archChar p m v a.1 =
-            (unitaryHeckeWeight χ hχ).1 ((idealSetEquivPrincipal K (J c) a).1 : Ideal (𝓞 K)) := by
-        set x0 : 𝓞 K := idealLatticePreimage (J c) ⟨a.1, a.2.2⟩
-        have hx0 := idealLatticePreimage_spec (J c) ⟨a.1, a.2.2⟩
-        have hI_eq : ((idealSetEquivPrincipal K (J c) a).1 : Ideal (𝓞 K)) = Ideal.span {x0} :=
-          idealSetEquivPrincipal_apply_fst a hx0.2
+      set Ic : (FractionalIdeal (𝓞 K)⁰ K)ˣ := FractionalIdeal.mk0 K (J c)
+      have hcls_inv : (ClassGroup.mk K Ic)⁻¹ = c := by
+        rw [ClassGroup.mk_mk0, hJ_cls c, inv_inv]
+      let e_cls : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} ≃
+          {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = (ClassGroup.mk K Ic)⁻¹} :=
+        Equiv.subtypeEquivRight fun _ ↦ by rw [hcls_inv]
+      let e_cone : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} × torsion K ≃
+          idealSet K (J c) :=
+        (Equiv.prodCongr e_cls (Equiv.refl _)).trans <|
+          (idealLatticeFundamentalConeEquiv Ic).trans
+            (idealSetEquivIdealLatticeFundamentalCone K (J c)).symm
+      have he_cone_val (𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c}) (ζ : torsion K) :
+          ((e_cone (𝔟, ζ) : idealSet K (J c)) : mixedSpace K) =
+            (ζ : (𝓞 K)ˣ) • mixedEmbedding K (coneGen Ic (e_cls 𝔟)) := by
+        have h1 := coe_idealSetEquivIdealLatticeFundamentalCone (K := K) (J := J c) (e_cone (𝔟, ζ))
+        have h2 : idealSetEquivIdealLatticeFundamentalCone K (J c) (e_cone (𝔟, ζ)) =
+            idealLatticeFundamentalConeEquiv Ic (e_cls 𝔟, ζ) := by
+          simp [e_cone]
+        rw [← h1, h2, coe_idealLatticeFundamentalConeEquiv]
+      have ha_val (𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c}) (ζ : torsion K) :
+          let a := e_cone (𝔟, ζ)
+          finiteCondLatticeWeight χ (J c) ⟨a.val, a.property.2⟩ * archChar p m v a.val =
+            (unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) *
+              (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) := by
+        dsimp only
+        set a : idealSet K (J c) := e_cone (𝔟, ζ)
+        set x0 : 𝓞 K := idealLatticePreimage (J c) ⟨a.val, a.property.2⟩
+        have hx0 := idealLatticePreimage_spec (J c) ⟨a.val, a.property.2⟩
+        have hx0K_eq : (x0 : K) = ((ζ.val : 𝓞 K) : K) * coneGen Ic (e_cls 𝔟) := by
+          apply mixedEmbedding_injective K
+          rw [hx0.2, he_cone_val 𝔟 ζ, unitSMul_smul, ← map_mul]
+        have hI_eq : Ideal.span ({x0} : Set (𝓞 K)) =
+            (J c : Ideal (𝓞 K)) * (𝔟 : Ideal (𝓞 K)) := by
+          apply FractionalIdeal.coeIdeal_injective (K := K)
+          dsimp only
+          rw [FractionalIdeal.coeIdeal_span_singleton,
+            show algebraMap (𝓞 K) K x0 = (x0 : K) from rfl, hx0K_eq,
+            map_mul,
+            ← FractionalIdeal.coeIdeal_span_singleton,
+            Ideal.span_singleton_eq_top.mpr ζ.val.isUnit,
+            FractionalIdeal.coeIdeal_top, one_mul,
+            ← mul_eq_spanSingleton_coneGen Ic (e_cls 𝔟),
+            FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_mul, mul_comm]
+          rfl
         have hx0_ne : x0 ≠ 0 := by
           intro h0
-          have hbot : ((idealSetEquivPrincipal K (J c) a).1 : Ideal (𝓞 K)) = ⊥ := by
-            rw [hI_eq, h0, Ideal.span_singleton_eq_bot]
-          exact nonZeroDivisors.ne_zero (idealSetEquivPrincipal K (J c) a).1.1.2 hbot
-        rw [finiteCondLatticeWeight_eq χ (J c) ⟨a.1, a.2.2⟩ hx0.2, hI_eq]
+          have hbot : (J c : Ideal (𝓞 K)) * (𝔟 : Ideal (𝓞 K)) = ⊥ := by
+            rw [← hI_eq, h0, Ideal.span_singleton_eq_bot]
+          exact mul_ne_zero (nonZeroDivisors.coe_ne_zero (J c))
+            (nonZeroDivisors.coe_ne_zero 𝔟.val) hbot
+        rw [finiteCondLatticeWeight_eq χ (J c) ⟨a.val, a.property.2⟩ hx0.2, ← map_mul, ← hI_eq]
         have hcop_iff : (finiteConductorModulus χ).IsCoprimeTo (Ideal.span ({x0} : Set (𝓞 K))) ↔
             ∀ v ∈ (finiteConductorModulus χ).support, x0 ∉ v.asIdeal := by
           rw [Modulus.isCoprimeTo_iff]
@@ -490,60 +530,58 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
             fun h ↦ hcop (hcop_iff.mpr h)
           rw [val_unitaryHeckeWeight, heckeMultiplicativeWeight_apply_of_not_isCoprimeTo χ hcop,
             finiteCondWeightRing_apply_of_not_coprime χ hnot, zero_mul]
-      set F_I : {I : (Ideal (𝓞 K))⁰ // (J c : Ideal (𝓞 K)) ∣ I ∧ IsPrincipal (I : Ideal (𝓞 K))} →
-          ℂ := fun I ↦ (unitaryHeckeWeight χ hχ).1 (I : Ideal (𝓞 K)) *
-            (Ideal.absNorm (I : Ideal (𝓞 K)) : ℂ) ^ (-s)
-      have hFn : Summable fun I ↦ ‖F_I I‖ := by
+      set G_b : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} → ℂ := fun 𝔟 ↦
+        (unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) *
+          (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s) *
+          ((unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
+            (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s))
+      have hGn : Summable fun 𝔟 ↦ ‖G_b 𝔟‖ := by
         have hbase :=
           ((summable_idealTerm_of_unitary_of_one_lt_re (unitaryHeckeWeight χ hχ) hs).norm).subtype
-            (fun I : (Ideal (𝓞 K))⁰ ↦ (J c : Ideal (𝓞 K)) ∣ I ∧ IsPrincipal (I : Ideal (𝓞 K)))
-        refine hbase.congr fun I ↦ ?_
-        simp only [Function.comp_apply, F_I, idealTerm_def,
+            (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ ClassGroup.mk0 𝔟 = c)
+        refine (hbase.mul_left ‖(unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) *
+            (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s)‖).congr fun 𝔟 ↦ ?_
+        simp only [Function.comp_apply, G_b, idealTerm_def,
           UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
           MultiplicativeIdealWeight.toIdealArithmeticFunction_apply, Complex.cpow_neg,
-          div_eq_mul_inv]
+          div_eq_mul_inv, norm_mul]
       have h1_sum : Summable fun _ : torsion K ↦ ‖(1 : ℂ)‖ := Summable.of_finite
       have htsum_idealSet :
           (∑' a : idealSet K (J c),
-            finiteCondLatticeWeight χ (J c) ⟨a.1, a.2.2⟩ * archChar p m v a.1 *
-              ((mixedEmbedding.norm a.1 : ℝ) : ℂ) ^ (-s)) =
-            (torsionOrder K : ℂ) * ∑' I, F_I I := by
-        have hcongr : (∑' a : idealSet K (J c),
-            finiteCondLatticeWeight χ (J c) ⟨a.1, a.2.2⟩ * archChar p m v a.1 *
-              ((mixedEmbedding.norm a.1 : ℝ) : ℂ) ^ (-s)) =
-            ∑' a : idealSet K (J c), F_I (idealSetEquivPrincipal K (J c) a).1 * 1 := by
-          refine tsum_congr fun a ↦ ?_
-          rw [ha_val a, ← absNorm_idealSetEquivPrincipal_fst a, Complex.ofReal_natCast, mul_one]
-        rw [hcongr, (idealSetEquivPrincipal K (J c)).tsum_eq
-          (fun q ↦ F_I q.1 * (1 : ℂ)), ← tsum_mul_tsum_of_summable_norm hFn h1_sum]
-        rw [tsum_const, torsionOrder, nsmul_eq_mul, mul_one, mul_comm]
-      have hclass_iff (𝔟 : (Ideal (𝓞 K))⁰) :
-          ClassGroup.mk0 𝔟 = c ↔ IsPrincipal ((𝔟 : Ideal (𝓞 K)) * (J c : Ideal (𝓞 K))) := by
-        have h1 : ClassGroup.mk0 𝔟 = c ↔ ClassGroup.mk0 (𝔟 * J c) = 1 := by
-          rw [map_mul, hJ_cls c, mul_inv_eq_one]
-        rw [h1, ClassGroup.mk0_eq_one_iff]
-        rfl
-      let e_dvd : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} ≃
-          {I : (Ideal (𝓞 K))⁰ // (J c : Ideal (𝓞 K)) ∣ I ∧ IsPrincipal (I : Ideal (𝓞 K))} :=
-        (Equiv.subtypeEquivRight hclass_iff).trans <|
-          ((Equiv.dvd (J c)).subtypeEquiv (q := fun I ↦ IsPrincipal (I.1 : Ideal (𝓞 K)))
-            fun 𝔟 ↦ by rw [Equiv.dvd_apply, Submonoid.coe_mul, mul_comm]).trans <|
-          (Equiv.subtypeSubtypeEquivSubtypeInter (fun I ↦ J c ∣ I)
-            fun I : (Ideal (𝓞 K))⁰ ↦ IsPrincipal (I : Ideal (𝓞 K))).trans <|
-          Equiv.subtypeEquivRight fun _ ↦ by rw [nonZeroDivisors_dvd_iff_dvd_coe]
-      have htsum_dvd : (∑' I, F_I I) =
-          (unitaryHeckeWeight χ hχ).1 (J c : Ideal (𝓞 K)) *
-            ((Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s)) *
-            ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-              (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
-                (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
-        rw [← e_dvd.tsum_eq, ← tsum_mul_left]
-        refine tsum_congr fun 𝔟 ↦ ?_
-        have he_val : ((e_dvd 𝔟).1 : Ideal (𝓞 K)) = (J c : Ideal (𝓞 K)) * (𝔟 : Ideal (𝓞 K)) := rfl
-        simp only [F_I, he_val, map_mul, Nat.cast_mul, Complex.natCast_mul_natCast_cpow]
-        ring
-      rw [htsum_idealSet, htsum_dvd]
-      have hcoeff_mul : classCoeff c * (unitaryHeckeWeight χ hχ).1 (J c : Ideal (𝓞 K)) = 1 := by
+            finiteCondLatticeWeight χ (J c) ⟨a.val, a.property.2⟩ * archChar p m v a.val *
+              ((mixedEmbedding.norm a.val : ℝ) : ℂ) ^ (-s)) =
+            (torsionOrder K : ℂ) *
+              ((unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) *
+                ((Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s)) *
+                ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
+                  (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
+                    (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s)) := by
+        rw [← e_cone.tsum_eq]
+        have hcongr :
+            (∑' q : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} × torsion K,
+              finiteCondLatticeWeight χ (J c) ⟨(e_cone q).val, (e_cone q).property.2⟩ *
+                archChar p m v (e_cone q).val *
+                ((mixedEmbedding.norm (e_cone q).val : ℝ) : ℂ) ^ (-s)) =
+              ∑' q : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c} × torsion K,
+                G_b q.1 * 1 := by
+          refine tsum_congr fun ⟨𝔟, ζ⟩ ↦ ?_
+          have hnorm : ((mixedEmbedding.norm (e_cone (𝔟, ζ) : mixedSpace K) : ℝ) : ℂ) ^ (-s) =
+              (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) *
+                (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
+            rw [he_cone_val 𝔟 ζ, norm_unit_smul, norm_mixedEmbedding_coneGen,
+              FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm, Rat.cast_natCast,
+              Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_natCast,
+              Complex.natCast_mul_cpow]
+            rfl
+          dsimp only [G_b]
+          rw [ha_val 𝔟 ζ, hnorm]
+          ring
+        rw [hcongr, ← tsum_mul_tsum_of_summable_norm hGn h1_sum, tsum_const, torsionOrder,
+          nsmul_eq_mul, mul_one, mul_comm]
+        dsimp only [G_b]
+        rw [tsum_mul_left]
+      rw [htsum_idealSet]
+      have hcoeff_mul : classCoeff c * (unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) = 1 := by
         rw [val_unitaryHeckeWeight, heckeMultiplicativeWeight_apply_of_isCoprimeTo χ (hJ_cop c)]
         dsimp only [classCoeff]
         rw [← Units.val_mul]
@@ -561,27 +599,27 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
       dsimp only [den]
       calc classCoeff c * (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ s *
             (heckeGammaFactor p m v s * ((torsionOrder K : ℂ) *
-              ((unitaryHeckeWeight χ hχ).1 (J c : Ideal (𝓞 K)) *
+              ((unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K)) *
                 (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s) *
                 ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-                  (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+                  (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
                     (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s))))
-          = (classCoeff c * (unitaryHeckeWeight χ hχ).1 (J c : Ideal (𝓞 K))) *
+          = (classCoeff c * (unitaryHeckeWeight χ hχ).val (J c : Ideal (𝓞 K))) *
             ((Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ s *
               (Ideal.absNorm (J c : Ideal (𝓞 K)) : ℂ) ^ (-s)) *
             ((torsionOrder K : ℂ) * heckeGammaFactor p m v s *
               ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-                (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+                (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
                   (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s)) := by ring
         _ = (torsionOrder K : ℂ) * heckeGammaFactor p m v s *
               ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-                (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+                (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
                   (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
             rw [hcoeff_mul, hN_mul, one_mul, one_mul]
     have hnum_eq : num s = (s - 1) * den s *
         ∑ c : ClassGroup (𝓞 K),
           ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-            (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+            (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
               (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
@@ -592,7 +630,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
     have hL_eq : LSeries (normCoeff K (unitaryHeckeWeight χ hχ).toIdealArithmeticFunction) s =
         ∑ c : ClassGroup (𝓞 K),
           ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = c},
-            (unitaryHeckeWeight χ hχ).1 (𝔟 : Ideal (𝓞 K)) *
+            (unitaryHeckeWeight χ hχ).val (𝔟 : Ideal (𝓞 K)) *
               (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s) := by
       have hsum_all := summable_idealTerm_of_unitary_of_one_lt_re (unitaryHeckeWeight χ hχ) hs
       rw [LSeries_normCoeff K hsum_all]
@@ -695,7 +733,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
                     if p w then ((mixedEmbedding K (uK : K)).1 w : ℂ) else 1) = 1 :=
                   Finset.prod_eq_one fun w _ ↦ by
                     have hpw : p w = false := by
-                      have h := hd0 w.1
+                      have h := hd0 w.val
                       rw [harmonicPlaceDeg_isReal] at h
                       cases hp : p w <;> simp [hp] at h ⊢
                     simp [hpw]
@@ -704,7 +742,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
                     else starRingEnd ℂ ((mixedEmbedding K (uK : K)).2 w) ^ (m w).natAbs) = 1 :=
                   Finset.prod_eq_one fun w _ ↦ by
                     have hmw : (m w).natAbs = 0 := by
-                      have h := hd0 w.1
+                      have h := hd0 w.val
                       rwa [harmonicPlaceDeg_isComplex] at h
                     simp [hmw]
                 rw [h1, h2, mul_one]
@@ -726,7 +764,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
             have hneg_sum : ∑ w : InfinitePlace K, (mult w : ℝ) * (-v) w = 0 := by
               simp [hv_sum]
             have hint0 := integral_archWeight_eq_zero_of_ne_zero hdeg hneg_sum hneg_v
-              (fun u x ↦ hinv_u u x.1 x.2) hD.inv
+              (fun u x ↦ hinv_u u x.val x.property) hD.inv
             rw [hint0, mul_zero]
           rw [hg0, mul_zero]
         · -- Case 4: `harmonicDeg = 0`, `𝔣 = ⊤`, `v = 0` ⇒ unramified nontrivial class character.
@@ -909,7 +947,7 @@ theorem exists_analyticOnNhd_sub_one_mul_LSeries_normalized
             simp only [hsupp_empty, Finset.prod_empty, inv_one, mul_one] at hid
             rw [← hid]
             have hφa := congrFun (congrArg DFunLike.coe hφ1)
-              (ClassGroup.mk K (toIdealsAway K (finiteConductorModulus χ).support a).1)
+              (ClassGroup.mk K (toIdealsAway K (finiteConductorModulus χ).support a).val)
             rw [hφ_mk] at hφa
             exact hφa
           rw [h1, h2, mul_one]; rfl
@@ -984,7 +1022,7 @@ private theorem convolution_one_primePow (w : UnitaryIdealWeight K)
     (v : HeightOneSpectrum (𝓞 K)) (k : ℕ) :
     IdealArithmeticFunction.convolution 1 w.toIdealArithmeticFunction
         ⟨v.asIdeal ^ k, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k v.ne_bot)⟩ =
-      ∑ i ∈ Finset.range (k + 1), w.1 v.asIdeal ^ i := by
+      ∑ i ∈ Finset.range (k + 1), w.val v.asIdeal ^ i := by
   set P : (Ideal (𝓞 K))⁰ := ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩
   have hPk : (⟨v.asIdeal ^ k, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k v.ne_bot)⟩ :
       (Ideal (𝓞 K))⁰) = P ^ k := Subtype.ext rfl
@@ -1037,7 +1075,7 @@ private theorem unitaryHeckeLFunction_one_ne_zero_of_sq_eq_one
     f 1 ≠ 0 := by
   intro hf1
   set w := unitaryHeckeWeight χ hχ
-  have hw_sq (v : HeightOneSpectrum (𝓞 K)) : w.1 v.asIdeal ^ 2 = 1 ∨ w.1 v.asIdeal = 0 := by
+  have hw_sq (v : HeightOneSpectrum (𝓞 K)) : w.val v.asIdeal ^ 2 = 1 ∨ w.val v.asIdeal = 0 := by
     by_cases hv : v.asIdeal ∣ χ.finiteConductor
     · right
       rw [val_unitaryHeckeWeight]
@@ -1050,7 +1088,7 @@ private theorem unitaryHeckeLFunction_one_ne_zero_of_sq_eq_one
       have hsq := congrArg (fun ψ : HeckeCharacter K ↦ (ψ.finiteComponent v u : ℂ)) hχ_sq
       simpa [HeckeCharacter.finiteComponent_pow, Units.val_pow_eq_pow_val] using hsq
   have hw_vals (v : HeightOneSpectrum (𝓞 K)) :
-      w.1 v.asIdeal = 1 ∨ w.1 v.asIdeal = -1 ∨ w.1 v.asIdeal = 0 := by
+      w.val v.asIdeal = 1 ∨ w.val v.asIdeal = -1 ∨ w.val v.asIdeal = 0 := by
     rcases hw_sq v with h | h
     · rcases sq_eq_one_iff.mp h with h1 | h2
       · exact Or.inl h1
@@ -1092,7 +1130,7 @@ private theorem unitaryHeckeLFunction_one_ne_zero_of_sq_eq_one
   have hmult : a_id.IsMultiplicative := by
     have hw_mult : w.toIdealArithmeticFunction.IsMultiplicative := by
       rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
-      exact w.1.isMultiplicative_toIdealArithmeticFunction
+      exact w.val.isMultiplicative_toIdealArithmeticFunction
     exact IdealArithmeticFunction.isMultiplicative_one.convolution hw_mult
   have ha_id_nonneg (I : (Ideal (𝓞 K))⁰) : (0 : ℂ) ≤ a_id I := by
     obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
@@ -1114,7 +1152,7 @@ private theorem unitaryHeckeLFunction_one_ne_zero_of_sq_eq_one
     exact one_le_mul_of_one_le_of_one_le hv1.1 ih.1
   have ha_nonneg : (0 : ℕ → ℂ) ≤ a := fun n ↦ by
     change 0 ≤ normCoeff K a_id n
-    rw [normCoeff_eq_sum_normFiber]
+    rw [normCoeff_eq_sum_absNormFiber]
     exact Finset.sum_nonneg fun I _ ↦ ha_id_nonneg I
   have hsum1 (s : ℂ) (hs : 1 < s.re) :
       Summable (idealTerm K (1 : IdealArithmeticFunction K) s) := by
@@ -1233,9 +1271,9 @@ private theorem unitaryHeckeLFunction_one_ne_zero_of_sq_eq_one
           rw [hNI, ← pow_add, ← two_mul]
         have h1_le : (1 : ℂ) ≤ a (k ^ d) := by
           change (1 : ℂ) ≤ normCoeff K a_id (k ^ d)
-          rw [normCoeff_eq_sum_normFiber]
-          have hmem : I ^ 2 ∈ normFiber K (k ^ d) := by
-            rw [mem_normFiber]; exact hN_I
+          rw [normCoeff_eq_sum_absNormFiber]
+          have hmem : I ^ 2 ∈ Ideal.absNormFiber (𝓞 K) (k ^ d) := by
+            rw [Ideal.mem_absNormFiber]; exact hN_I
           exact (ha_id_sq_ge_one I).trans
             (Finset.single_le_sum (fun J _ ↦ ha_id_nonneg J) hmem)
         exact (Complex.le_def.mp h1_le).1.trans (Complex.re_le_norm _)
@@ -1260,7 +1298,7 @@ theorem unitaryHeckeLFunction_ne_zero_of_one_le_re
   · rw [hf_eq hlt, UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
     have hsum := summable_idealTerm_of_unitary_of_one_lt_re (unitaryHeckeWeight χ hχ) hlt
     rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum
-    exact (unitaryHeckeWeight χ hχ).1.LSeries_ne_zero_of_summable_idealTerm hsum
+    exact (unitaryHeckeWeight χ hχ).val.LSeries_ne_zero_of_summable_idealTerm hsum
   · have hs_re : s.re = 1 := heq.symm
     have hs_pos : 0 < s.re := by linarith
     by_cases hsq : χ ^ 2 = HeckeCharacter.normPow K (Complex.I * (-2 * s.im : ℝ))
@@ -1339,7 +1377,7 @@ theorem unitaryHeckeLFunction_ne_zero_of_one_le_re
       obtain ⟨g₂, hg₂_cont, hg₂_eq⟩ := hg₂
       set S := (finiteConductorModulus χ).support
       let corr : ℂ → ℂ := fun z ↦
-        ∏ v ∈ S, (1 - (unitaryHeckeWeight (χ ^ 2) hχ2_shift).1 v.asIdeal /
+        ∏ v ∈ S, (1 - (unitaryHeckeWeight (χ ^ 2) hχ2_shift).val v.asIdeal /
           (v.asIdeal.absNorm : ℂ) ^ z)
       let f₂ : ℂ → ℂ := fun z ↦ g₂ z * corr z
       have hcorr_cont : ContinuousAt corr (2 * s - 1) := by
@@ -1366,7 +1404,7 @@ theorem unitaryHeckeLFunction_ne_zero_of_one_le_re
         rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] at hsum2
         simp only [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
           UnitaryIdealWeight.val_restrictAway]
-        exact ((unitaryHeckeWeight (χ ^ 2) hχ2_shift).1.LSeries_restrictAway S hsum2).symm
+        exact ((unitaryHeckeWeight (χ ^ 2) hχ2_shift).val.LSeries_restrictAway S hsum2).symm
       exact (unitaryHeckeWeight χ hχ).ne_zero_of_eqOn_LSeries hs_re
         (hf_an s hs_pos).differentiableAt hf_eq (hg₂_cont.mul hcorr_cont) hf₂_eq
 

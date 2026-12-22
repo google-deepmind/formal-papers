@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.Airy
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic

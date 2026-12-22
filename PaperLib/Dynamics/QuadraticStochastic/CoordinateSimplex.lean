@@ -58,6 +58,11 @@ bridging directly to `PaperLib.Dynamics.QuadraticStochastic.Basic`:
 - `Dynamics.constSimplexQSO`, `Dynamics.copositiveNonQSO`,
   `Dynamics.mapsTo_copositiveNonQSO_simplex`,
   `Dynamics.not_isQuadraticStochasticOnSimplex_copositiveNonQSO`
+
+## References
+
+* S. K. Shoyimardonov, *A discrete-time epidemic SISI model*, arXiv:2111.13430 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

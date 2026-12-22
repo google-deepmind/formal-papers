@@ -85,6 +85,11 @@ All results in this module are proved unconditionally from standard Lean axioms.
   `Convex.Plank.two_le_nonDissectiveCoverNum_two_one`,
   `Convex.Plank.permitsNonDissectiveCovering_two_unitHorizPlank2`,
   `Convex.Plank.not_isPreconnected_closedBall_diff_central_unitHorizPlank2`.
+
+## References
+
+* Andrey Kupavskii, János Pach, *Non-dissective coverings by planks*, arXiv:2511.20047 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -648,7 +653,7 @@ theorem eq_empty_of_volume_real_cthickening_lt_unitBallVolume {d : ℕ}
     K = ∅ := by
   by_contra hne
   exact absurd (volume_real_closedBall_le_cthickening_of_nonempty
-    (Set.nonempty_iff_ne_empty.mpr hne) hKb) (not_le_of_gt hlt)
+    (Set.ne_empty_iff_nonempty.mp hne) hKb) (not_le_of_gt hlt)
 
 end OuterParallel
 
@@ -767,7 +772,7 @@ private lemma permitsNonDissectiveCovering_of_capVolume_mul_gt {d : ℕ} (hd : 1
   let K : ℕ → Set E := Nat.rec B fun k prev ↦
     if hk : k < f then prev \ ((P ⟨k, hk⟩).translate (greedySupportVec prev (P ⟨k, hk⟩))).closedSet
     else prev
-  let c : Fin f → E := fun i ↦ greedySupportVec (K i.1) (P i)
+  let c : Fin f → E := fun i ↦ greedySupportVec (K i.val) (P i)
   have hK_step : ∀ k (hk : k < f),
       K (k + 1) = K k \ ((P ⟨k, hk⟩).translate (c ⟨k, hk⟩)).closedSet := by
     intro k hk
@@ -814,7 +819,8 @@ private lemma permitsNonDissectiveCovering_of_capVolume_mul_gt {d : ℕ} (hd : 1
           exact convex_empty
       · dsimp only [K]; split_ifs; exact ih
   have hK_eq : ∀ j : Fin f,
-      B \ ⋃ i : {k : Fin f // k ≤ j}, ((P i.1).translate (c i.1)).closedSet = K (j.1 + 1) := by
+      B \ ⋃ i : {k : Fin f // k ≤ j}, ((P i.val).translate (c i.val)).closedSet =
+          K (j.val + 1) := by
     intro j
     rcases j with ⟨j, hj⟩
     induction j with
@@ -845,7 +851,7 @@ private lemma permitsNonDissectiveCovering_of_capVolume_mul_gt {d : ℕ} (hd : 1
           exact hi' ▸ hnot2
   have hKf_empty : K f = ∅ := by
     refine Classical.byContradiction fun hne ↦ ?_
-    have hKne : (K f).Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+    have hKne : (K f).Nonempty := Set.ne_empty_iff_nonempty.mp hne
     have hK_ne_le : ∀ k ≤ f, (K k).Nonempty := by
       intro k hk
       suffices K f ⊆ K k from hKne.mono this
@@ -897,16 +903,16 @@ private lemma permitsNonDissectiveCovering_of_capVolume_mul_gt {d : ℕ} (hd : 1
   refine ⟨c, Equiv.refl (Fin f), fun j ↦ ?_, ?_⟩
   · dsimp only [Equiv.refl_apply]
     rw [hK_eq j]
-    exact (hK_conv (j.1 + 1)).isPreconnected
+    exact (hK_conv (j.val + 1)).isPreconnected
   · have hcov : B \ ⋃ i : Fin f, ((P i).translate (c i)).closedSet = ∅ := by
       let last : Fin f := ⟨f - 1, Nat.sub_lt hf_pos one_pos⟩
       have hlast := hK_eq last
-      have hlast_eq : last.1 + 1 = f := Nat.sub_add_cancel hf_pos
+      have hlast_eq : last.val + 1 = f := Nat.sub_add_cancel hf_pos
       rw [hlast_eq, hKf_empty] at hlast
       convert hlast using 2
       ext x
       simp only [Set.mem_iUnion]
-      refine ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i, Nat.le_sub_one_of_lt i.isLt⟩, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i.1, hi⟩⟩
+      refine ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i, Nat.le_sub_one_of_lt i.isLt⟩, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩⟩
     exact Set.sdiff_eq_empty.mp hcov
 
 /-- Groemer's theorem (1981): for every dimension `d ≥ 1`, there exists a constant `C > 0`
@@ -1016,7 +1022,7 @@ theorem groemer_exists_nonDissectiveCovering {d : ℕ} (hd : 1 ≤ d) :
             rw [(P 0).norm_unitNormal, mul_one] at hcs
             linarith
           have hemp : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 \
-              ⋃ i : {k : Fin 1 // k ≤ 0}, ((P i.1).translate (c i.1)).closedSet = ∅ := by
+              ⋃ i : {k : Fin 1 // k ≤ 0}, ((P i.val).translate (c i.val)).closedSet = ∅ := by
             rw [Set.sdiff_eq_empty]
             intro y hy
             exact Set.mem_iUnion.mpr ⟨⟨0, le_rfl⟩, hcov1 hy⟩
@@ -1120,7 +1126,7 @@ theorem permitsNonDissectiveCovering_scaleWidth_two_unitHorizPlank2 :
       linarith
     have hemp : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 \
         ⋃ i : {k : Fin 1 // k ≤ 0},
-          ((unitHorizPlank2.scaleWidth 2 (by norm_num)).translate (c i.1)).closedSet = ∅ := by
+          ((unitHorizPlank2.scaleWidth 2 (by norm_num)).translate (c i.val)).closedSet = ∅ := by
       rw [Set.sdiff_eq_empty]
       intro y hy
       exact Set.mem_iUnion.mpr ⟨⟨0, le_rfl⟩, hcov hy⟩
@@ -1191,9 +1197,9 @@ theorem permitsNonDissectiveCovering_two_unitHorizPlank2 :
   · fin_cases j
     · have hconv : Convex ℝ
           (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 \
-            ⋃ i : {k : Fin 2 // k ≤ 0}, (unitHorizPlank2.translate (c i.1)).closedSet) := by
+            ⋃ i : {k : Fin 2 // k ≤ 0}, (unitHorizPlank2.translate (c i.val)).closedSet) := by
         have heq : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 \
-              ⋃ i : {k : Fin 2 // k ≤ 0}, (unitHorizPlank2.translate (c i.1)).closedSet =
+              ⋃ i : {k : Fin 2 // k ≤ 0}, (unitHorizPlank2.translate (c i.val)).closedSet =
             {x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 | x 0 < 0} := by
           ext y
           simp only [Set.mem_sdiff, Set.mem_iUnion, not_exists, Set.mem_ofPred_eq]
@@ -1232,7 +1238,7 @@ theorem permitsNonDissectiveCovering_two_unitHorizPlank2 :
         · nlinarith [mul_lt_mul_of_pos_left hx ha_pos, mul_le_mul_of_nonneg_left hy.le hb]
       simpa [Equiv.refl_apply] using hconv.isPreconnected
     · have hemp : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 \
-          ⋃ i : {k : Fin 2 // k ≤ 1}, (unitHorizPlank2.translate (c i.1)).closedSet = ∅ := by
+          ⋃ i : {k : Fin 2 // k ≤ 1}, (unitHorizPlank2.translate (c i.val)).closedSet = ∅ := by
         rw [Set.sdiff_eq_empty]
         intro y hy
         have hy0_abs : |y 0| ≤ 1 := by

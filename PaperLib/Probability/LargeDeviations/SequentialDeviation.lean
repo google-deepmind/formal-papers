@@ -44,6 +44,11 @@ concentration and exponential supermartingale bounds:
 * `ProbabilityTheory.condExp_exp_mul_sub_condExp_le_of_mem_Icc`,
   `ProbabilityTheory.condExp_exp_mul_le_exp_condExp_add_sq_of_mem_Icc`,
   `ProbabilityTheory.ofReal_exp_neg_mul_condExp_le_condLExp`.
+
+## References
+
+* Patrick Forré, *Type-II Error Bounds for Test Supermartingales from Lower-Tail Hypotheses*,
+  arXiv:2609.27766 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

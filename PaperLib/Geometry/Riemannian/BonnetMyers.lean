@@ -98,7 +98,7 @@ theorem sum_inner_curvatureTensor_orthogonal_eq_ricciTensor
       have hinner : ∀ i : ι, ⟪b i, uOrth⟫_ℝ = ⟪(b i : TangentSpace I x), u⟫_ℝ := fun i ↦ by
         change ⟪(b i : TangentSpace I x), u - (⟪w, u⟫_ℝ / ‖w‖ ^ 2) • w⟫_ℝ = _
         rw [inner_sub_right, real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b i).2, mul_zero, sub_zero]
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b i).property, mul_zero, sub_zero]
       simp_rw [← hinner, hval]; abel
     have hexpand : ∀ j, ⟪bFull j, A (bFull j)⟫_ℝ =
         ∑ i : ι, ⟪(b i : TangentSpace I x), bFull j⟫_ℝ *
@@ -201,7 +201,8 @@ theorem ricciTensor_pos_of_sectionalCurvature_pos
     (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hfin_W))
   let u : TangentSpace I x := bOrth i
   have hu_norm : ‖u‖ = 1 := bOrth.orthonormal.1 i
-  have horth : ⟪u, v⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bOrth i).2
+  have horth : ⟪u, v⟫_ℝ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bOrth i).property
   have hv_norm : 0 < ‖v‖ := norm_pos_iff.mpr hv
   have hdet : 0 < (Matrix.gram ℝ ![u, v]).det := by
     rw [Matrix.real_det_gram_fin_two, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
@@ -250,7 +251,8 @@ private theorem sum_curvatureTensor_geodesicParallelSection_eq_ricciTensor
   have hmap_orth : (ℝ ∙ curveVelocityWithin I γ (Icc a b) a)ᗮ.map (et.toLinearEquiv : _ →ₗ[ℝ] _) =
       (ℝ ∙ curveVelocityWithin I γ (Icc a b) t)ᗮ := by
     rw [Submodule.map_orthogonal_equiv, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
+        LinearIsometryEquiv.coe_toLinearEquiv,
       het_v₀]
   let bt := bOrth.map ((LinearIsometryEquiv.submoduleMap _ et).trans
     (LinearIsometryEquiv.ofEq _ _ hmap_orth))
@@ -504,7 +506,7 @@ theorem pathELength_le_ofReal_pi_div_sqrt_of_isGeodesicCurveOn_of_ricciTensor_ge
           rw [hcomp]
           exact congrArg (fun r : ℝ ↦
             TotalSpace.mk' E (γ r) (c⁻¹ • curveVelocityWithin I γ (Icc a b) r)) hφ0
-        have hnorm := congrArg (fun z : TangentBundle I M ↦ ‖z.2‖) htot
+        have hnorm := congrArg (fun z : TangentBundle I M ↦ ‖z.snd‖) htot
         dsimp only at hnorm
         rw [hnorm, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hc_pos]
         exact inv_mul_cancel₀ hc_pos.ne'
@@ -715,7 +717,6 @@ theorem finite_fundamentalGroup_of_isGeodesicallyCompleteAt_of_ricciTensor_ge
       have htm := tangentMap_curveVelocityLiftWithin (I := I) (J := I) (u := univ)
         (hloc.mdifferentiableAt (γU 0))
         (hγU_smooth.mdifferentiableAt (by simp)).mdifferentiableWithinAt
-        uniqueDiffWithinAt_univ.uniqueMDiffWithinAt
       rw [hγU_proj, hf_coe, curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
         curveVelocityWithin_univ, hγM.initial_eq] at htm
       have htm_v : tangentMap I I TauCeti.UniversalCover.proj (TotalSpace.mk' E x₀ v) =

@@ -48,6 +48,9 @@ established unconditionally under standard Lean axioms (`propext`, `Classical.ch
   doi:10.1109/78.143441.
 * J. Selva, *Computation of spectral and root MUSIC through real polynomial rooting*, IEEE Trans.
   Signal Process. **53** (2005), 1923–1927, doi:10.1109/tsp.2005.845489.
+* Juha Park, Ian P. Roberts, Wonjae Shin, *Beyond Beam Sweeping: One-Shot Satellite Acquisition
+  with Doppler-Aware Rainbow Beamforming*, arXiv:2512.22828 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -152,34 +155,34 @@ theorem noiseSubspace_conjTranspose_mulVec_vandermondeVec_eq_zero_iff {M K N_n :
 /-- The holomorphic root-MUSIC polynomial
 `P(ζ) = ∑_{m, n < M} (P_n)_{m, n} ζ^{(M - 1) - m + n} ∈ ℂ[ζ]`. -/
 @[expose] def rootMusicPoly (M : ℕ) (P_n : _root_.Matrix (Fin M) (Fin M) ℂ) : Polynomial ℂ :=
-  ∑ m : Fin M, ∑ n : Fin M, Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.1 + n.1)
+  ∑ m : Fin M, ∑ n : Fin M, Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.val + n.val)
 
 /-- Definitional equation for `PaperLib.Matrix.rootMusicPoly`. -/
 theorem rootMusicPoly_def (M : ℕ) (P_n : _root_.Matrix (Fin M) (Fin M) ℂ) :
     rootMusicPoly M P_n =
-      ∑ m : Fin M, ∑ n : Fin M, Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.1 + n.1) :=
+      ∑ m : Fin M, ∑ n : Fin M, Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.val + n.val) :=
   rfl
 
 /-- For every nonzero `z : ℂ`,
 `(rootMusicPoly M P_n).eval z = z ^ (M - 1) * ∑ m, ∑ n, P_n m n * (z⁻¹) ^ m.1 * z ^ n.1`. -/
 theorem eval_rootMusicPoly {M : ℕ} (P_n : _root_.Matrix (Fin M) (Fin M) ℂ) {z : ℂ} (hz : z ≠ 0) :
     (rootMusicPoly M P_n).eval z =
-      z ^ (M - 1) * ∑ m : Fin M, ∑ n : Fin M, P_n m n * (z⁻¹) ^ m.1 * z ^ n.1 := by
+      z ^ (M - 1) * ∑ m : Fin M, ∑ n : Fin M, P_n m n * (z⁻¹) ^ m.val * z ^ n.val := by
   rw [rootMusicPoly_def]
   simp_rw [← Polynomial.coe_evalRingHom, map_sum, Polynomial.coe_evalRingHom,
     Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
-  have hm : m.1 ≤ M - 1 := by omega
-  have hpow : z ^ (M - 1) * (z⁻¹) ^ m.1 = z ^ (M - 1 - m.1) := by
-    calc z ^ (M - 1) * (z⁻¹) ^ m.1
-        = z ^ ((M - 1 - m.1) + m.1) * (z⁻¹) ^ m.1 := by rw [Nat.sub_add_cancel hm]
-      _ = z ^ (M - 1 - m.1) * (z ^ m.1 * (z⁻¹) ^ m.1) := by rw [pow_add, mul_assoc]
-      _ = z ^ (M - 1 - m.1) := by rw [← mul_pow, mul_inv_cancel₀ hz, one_pow, mul_one]
-  calc P_n m n * z ^ (M - 1 - m.1 + n.1)
-      = P_n m n * (z ^ (M - 1 - m.1) * z ^ n.1) := by rw [pow_add]
-    _ = P_n m n * ((z ^ (M - 1) * (z⁻¹) ^ m.1) * z ^ n.1) := by rw [hpow]
-    _ = z ^ (M - 1) * (P_n m n * (z⁻¹) ^ m.1 * z ^ n.1) := by ring
+  have hm : m.val ≤ M - 1 := by omega
+  have hpow : z ^ (M - 1) * (z⁻¹) ^ m.val = z ^ (M - 1 - m.val) := by
+    calc z ^ (M - 1) * (z⁻¹) ^ m.val
+        = z ^ ((M - 1 - m.val) + m.val) * (z⁻¹) ^ m.val := by rw [Nat.sub_add_cancel hm]
+      _ = z ^ (M - 1 - m.val) * (z ^ m.val * (z⁻¹) ^ m.val) := by rw [pow_add, mul_assoc]
+      _ = z ^ (M - 1 - m.val) := by rw [← mul_pow, mul_inv_cancel₀ hz, one_pow, mul_one]
+  calc P_n m n * z ^ (M - 1 - m.val + n.val)
+      = P_n m n * (z ^ (M - 1 - m.val) * z ^ n.val) := by rw [pow_add]
+    _ = P_n m n * ((z ^ (M - 1) * (z⁻¹) ^ m.val) * z ^ n.val) := by rw [hpow]
+    _ = z ^ (M - 1) * (P_n m n * (z⁻¹) ^ m.val * z ^ n.val) := by ring
 
 /-- On the unit circle `‖z‖ = 1`, `(rootMusicPoly M P_n).eval z` equals
 `z ^ (M - 1) * (star (vandermondeVec M z) ⬝ᵥ (P_n *ᵥ vandermondeVec M z))`. -/
@@ -205,10 +208,10 @@ theorem natDegree_rootMusicPoly_le (M : ℕ) (P_n : _root_.Matrix (Fin M) (Fin M
     (rootMusicPoly M P_n).natDegree ≤ 2 * (M - 1) := by
   refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun m _ ↦ ?_
   refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun n _ ↦ ?_
-  calc (Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.1 + n.1)).natDegree
-      ≤ (Polynomial.C (P_n m n)).natDegree + (Polynomial.X ^ (M - 1 - m.1 + n.1)).natDegree :=
+  calc (Polynomial.C (P_n m n) * Polynomial.X ^ (M - 1 - m.val + n.val)).natDegree
+      ≤ (Polynomial.C (P_n m n)).natDegree + (Polynomial.X ^ (M - 1 - m.val + n.val)).natDegree :=
         Polynomial.natDegree_mul_le
-    _ ≤ 0 + (M - 1 - m.1 + n.1) := by
+    _ ≤ 0 + (M - 1 - m.val + n.val) := by
         gcongr
         · simp only [Polynomial.natDegree_C, le_refl]
         · exact Polynomial.natDegree_X_pow_le _
@@ -222,7 +225,7 @@ theorem coeff_rootMusicPoly_mid {M : ℕ} (hM : 1 ≤ M) (P_n : _root_.Matrix (F
     Polynomial.coeff_C_mul_X_pow]
   simp only [Matrix.trace, Matrix.diag]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have hiff (n : Fin M) : M - 1 = M - 1 - m.1 + n.1 ↔ m = n := by
+  have hiff (n : Fin M) : M - 1 = M - 1 - m.val + n.val ↔ m = n := by
     rw [Fin.ext_iff]
     omega
   simp_rw [hiff]

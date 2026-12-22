@@ -55,6 +55,11 @@ and hyperconnectedness (`TopologicalSpace.ExcludedPointFin3` and `CofiniteTopolo
   `TopologicalSpace.ExcludedPointFin3.instUltraconnectedSpace`,
   `TopologicalSpace.ExcludedPointFin3.not_preirreducibleSpace`,
   `TopologicalSpace.not_preultraconnectedSpace_cofinite_nat`: canonical independence witnesses.
+
+## References
+
+* Jhixon Macías, *The Macias topology on integral domains*, arXiv:2406.04623 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -374,7 +379,7 @@ theorem Subtype.ultraconnectedSpace (h : IsUltraconnected s) : UltraconnectedSpa
 ambient space $X$. -/
 lemma IsPreultraconnected.of_subtype [PreultraconnectedSpace s] : IsPreultraconnected s := by
   rw [← Subtype.range_coe (s := s), ← image_univ]
-  exact PreultraconnectedSpace.isPreultraconnected_univ.image continuous_subtype_val.continuousOn
+  exact PreultraconnectedSpace.isPreultraconnected_univ.image continuous_subtypeVal.continuousOn
 
 /-- If the subspace $s$ satisfies `UltraconnectedSpace s`, then $s$ is ultraconnected in the
 ambient space $X$. -/

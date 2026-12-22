@@ -99,6 +99,11 @@ coordinates $y \mapsto p(\exp_\iota(y))$ over arbitrary finite index types `ι` 
 - `Optimization.exists_coercive_strictConvex_posynomial_fin2`,
   `Optimization.exists_nonspanning_convex_posynomial_fin2`,
   `Optimization.exists_spanning_noncoercive_posynomial_fin2`.
+
+## References
+
+* Hua Zhou, Kenneth Lange, *Path Following in the Exact Penalty Method of Convex Programming*,
+  arXiv:1201.3593 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

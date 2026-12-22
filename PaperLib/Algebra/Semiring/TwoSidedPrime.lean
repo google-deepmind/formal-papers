@@ -26,6 +26,11 @@ closures `closure {P} = zeroLocus P`, the `T₀` separation axiom
   closures and `T₀` separation for `TwoSidedPrimeSpectrum S`.
 * `TwoSidedPrimeSpectrum.homeomorphPrimeSpectrum`: Zariski homeomorphism with `PrimeSpectrum S`
   for commutative semirings `S`.
+
+## References
+
+* Peyman Nasehpour, *Covering conditions for ideals in semirings*, arXiv:2411.10725 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,8 +218,8 @@ instance instTopologicalSpace : TopologicalSpace (TwoSidedPrimeSpectrum S) :=
     ⟨⊤, inferInstance, by rw [Submodule.top_coe, zeroLocus_univ]⟩
     (fun A hA ↦ by
       let K : Ideal S :=
-        ⨆ (J : {J : Ideal S // J.IsTwoSided}) (_ : zeroLocus (J.1 : Set S) ∈ A), J.1
-      refine ⟨K, isTwoSided_iSup _ fun J ↦ isTwoSided_iSup _ fun _ ↦ J.2, ?_⟩
+        ⨆ (J : {J : Ideal S // J.IsTwoSided}) (_ : zeroLocus (J.val : Set S) ∈ A), J.val
+      refine ⟨K, isTwoSided_iSup _ fun J ↦ isTwoSided_iSup _ fun _ ↦ J.property, ?_⟩
       ext P; rw [Set.mem_sInter, mem_zeroLocus_iff, SetLike.coe_subset_coe, iSup_le_iff]
       refine ⟨fun h J ↦ iSup_le fun hJA ↦ SetLike.coe_subset_coe.mp (h _ hJA),
         fun h Z hZ ↦ ?_⟩

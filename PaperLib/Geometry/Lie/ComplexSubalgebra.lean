@@ -178,22 +178,22 @@ theorem conjugate_toSubmodule (m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L)) :
 
 /-- Conjugation restricts to an `ℝ`-linear equivalence `m ≃ₗ[ℝ] m.conjugate`. -/
 noncomputable def conjugateRealEquiv (m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L)) : m ≃ₗ[ℝ] m.conjugate where
-  toFun u := ⟨TauCeti.tmulConj L u.1, by simp [u.2]⟩
+  toFun u := ⟨TauCeti.tmulConj L u.val, by simp [u.property]⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' r u := Subtype.ext (by
-    change TauCeti.tmulConj L ((r : ℂ) • u.1) = (r : ℂ) • TauCeti.tmulConj L u.1
+    change TauCeti.tmulConj L ((r : ℂ) • u.val) = (r : ℂ) • TauCeti.tmulConj L u.val
     rw [map_smulₛₗ, Complex.conj_ofReal])
-  invFun u := ⟨TauCeti.tmulConj L u.1, u.2⟩
-  left_inv u := Subtype.ext (TauCeti.tmulConj_tmulConj L u.1)
-  right_inv u := Subtype.ext (TauCeti.tmulConj_tmulConj L u.1)
+  invFun u := ⟨TauCeti.tmulConj L u.val, u.property⟩
+  left_inv u := Subtype.ext (TauCeti.tmulConj_tmulConj L u.val)
+  right_inv u := Subtype.ext (TauCeti.tmulConj_tmulConj L u.val)
 
 @[simp, grind =]
 theorem coe_conjugateRealEquiv_apply (m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L)) (u : m) :
-    (m.conjugateRealEquiv u : ℂ ⊗[ℝ] L) = TauCeti.tmulConj L u.1 := rfl
+    (m.conjugateRealEquiv u : ℂ ⊗[ℝ] L) = TauCeti.tmulConj L u.val := rfl
 
 @[simp, grind =]
 theorem coe_conjugateRealEquiv_symm_apply (m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L)) (u : m.conjugate) :
-    (m.conjugateRealEquiv.symm u : ℂ ⊗[ℝ] L) = TauCeti.tmulConj L u.1 := rfl
+    (m.conjugateRealEquiv.symm u : ℂ ⊗[ℝ] L) = TauCeti.tmulConj L u.val := rfl
 
 /-- Complex conjugation preserves the complex dimension of any complex Lie subalgebra of
 `ℂ ⊗[ℝ] L`. -/
@@ -621,26 +621,28 @@ noncomputable def complexLieStructureEquivSplittingSubalgebra (L : Type*) [LieRi
     [LieAlgebra ℝ L] :
     {J : Module.End ℝ L // LinearMap.IsComplexLieStructure (LieAlgebra.lieBracket ℝ L) J} ≃
       {m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L) // m.IsComplexSplitting} where
-  toFun J := ⟨complexLieSubalgebraOfStructure J.2,
-    isComplexSplitting_complexLieSubalgebraOfStructure J.2⟩
-  invFun m := ⟨complexStructureOfSubalgebra m.2,
-    isComplexLieStructure_complexStructureOfSubalgebra m.2⟩
-  left_inv J := Subtype.ext (complexStructureOfSubalgebra_complexLieSubalgebraOfStructure J.2)
-  right_inv m := Subtype.ext (complexLieSubalgebraOfStructure_complexStructureOfSubalgebra m.2)
+  toFun J := ⟨complexLieSubalgebraOfStructure J.property,
+    isComplexSplitting_complexLieSubalgebraOfStructure J.property⟩
+  invFun m := ⟨complexStructureOfSubalgebra m.property,
+    isComplexLieStructure_complexStructureOfSubalgebra m.property⟩
+  left_inv J := Subtype.ext
+      (complexStructureOfSubalgebra_complexLieSubalgebraOfStructure J.property)
+  right_inv m := Subtype.ext
+      (complexLieSubalgebraOfStructure_complexStructureOfSubalgebra m.property)
 
 @[simp, grind =]
 theorem coe_complexLieStructureEquivSplittingSubalgebra_apply {L : Type*} [LieRing L]
     [LieAlgebra ℝ L]
     (J : {J : Module.End ℝ L // LinearMap.IsComplexLieStructure (LieAlgebra.lieBracket ℝ L) J}) :
     (complexLieStructureEquivSplittingSubalgebra L J : LieSubalgebra ℂ (ℂ ⊗[ℝ] L)) =
-      complexLieSubalgebraOfStructure J.2 := rfl
+      complexLieSubalgebraOfStructure J.property := rfl
 
 @[simp, grind =]
 theorem coe_complexLieStructureEquivSplittingSubalgebra_symm_apply {L : Type*} [LieRing L]
     [LieAlgebra ℝ L]
     (m : {m : LieSubalgebra ℂ (ℂ ⊗[ℝ] L) // m.IsComplexSplitting}) :
     ((complexLieStructureEquivSplittingSubalgebra L).symm m : Module.End ℝ L) =
-      complexStructureOfSubalgebra m.2 := rfl
+      complexStructureOfSubalgebra m.property := rfl
 
 end LieAlgebra
 

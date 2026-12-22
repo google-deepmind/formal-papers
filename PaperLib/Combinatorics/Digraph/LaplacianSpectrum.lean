@@ -74,6 +74,11 @@ out-Laplacians `A.outLaplacian` and their positive-diagonally scaled negations
   `Matrix.exists_pos_stationary_and_isHurwitzStable_restrict_neg_diagonal_mul_outLaplacian`.
 * `Matrix.directedCycle3_scaled_laplacian_witness`,
   `Matrix.zero_fin_two_not_isHurwitzStable_restrict_witness`.
+
+## References
+
+* Yemi Ojo, Khaled Laib, Ioannis Lestas, *On the synchronization of the Kuramoto-type model of
+  oscillators with lossy couplings*, arXiv:2212.09634 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -526,7 +531,7 @@ noncomputable def consensusSplitLinearEquiv (π : V → ℝ) (hπ : ∑ i, π i 
     rw [mem_dotProductKer_iff, dotProduct_sub, dotProduct_smul, smul_eq_mul]
     have hdot1 : π ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1 := by simpa [dotProduct] using hπ
     rw [hdot1, mul_one, sub_self]⟩)
-  invFun p := p.1 • (fun _ ↦ (1 : ℝ)) + p.2.1
+  invFun p := p.1 • (fun _ ↦ (1 : ℝ)) + p.2.val
   map_add' x y := by
     ext
     · exact dotProduct_add π x y
@@ -572,7 +577,7 @@ theorem consensusSplitEquiv_apply (π : V → ℝ) (hπ : ∑ i, π i = 1) (x : 
 @[simp]
 theorem consensusSplitEquiv_symm_apply (π : V → ℝ) (hπ : ∑ i, π i = 1)
     (p : ℝ × dotProductKer π) :
-    (consensusSplitEquiv π hπ).symm p = p.1 • (fun _ ↦ (1 : ℝ)) + p.2.1 := rfl
+    (consensusSplitEquiv π hπ).symm p = p.1 • (fun _ ↦ (1 : ℝ)) + p.2.val := rfl
 
 variable [DecidableEq V]
 
@@ -604,9 +609,9 @@ theorem consensusSplitEquiv_conj_neg_diagonal_mul_outLaplacian {A : Matrix V V �
     change (-(Matrix.diagonal d * A.outLaplacian)) *ᵥ (c • (fun _ ↦ (1 : ℝ))) = 0
     rw [mulVec_smul, neg_mulVec, ← mulVec_mulVec, outLaplacian_mulVec_const, mulVec_zero, neg_zero,
       smul_zero]
-  have hTapply : T ((consensusSplitEquiv π hπ_sum).symm (c, w)) = T w.1 := by
+  have hTapply : T ((consensusSplitEquiv π hπ_sum).symm (c, w)) = T w.val := by
     rw [consensusSplitEquiv_symm_apply, map_add, hTc, zero_add]
-  have hdot0 : π ⬝ᵥ T w.1 = 0 := (mem_dotProductKer_iff π (T w.1)).mp (hW w.1 w.2)
+  have hdot0 : π ⬝ᵥ T w.val = 0 := (mem_dotProductKer_iff π (T w.val)).mp (hW w.val w.property)
   rw [hTapply, consensusSplitEquiv_apply]
   ext
   · exact hdot0

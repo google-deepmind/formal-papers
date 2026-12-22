@@ -70,6 +70,8 @@ of the statistical subspaces, and concrete strict-inclusion examples.
   no. 2, 139–150.
 - G. Di Maio and L. D. R. Kočinac, *Statistical convergence in topology*, Topology Appl. **156**
   (2008), no. 1, 28–45, doi:10.1016/j.topol.2008.01.015.
+* AR. Murugan, J. Dianavinnarasi, C. Ganesa Moorthy, *Statistical convergence of nets through
+  directed sets*, arXiv:1907.00777 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

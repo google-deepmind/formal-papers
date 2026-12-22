@@ -49,6 +49,11 @@ and Gross's Gaussian LSI (`PaperLib.Probability.LogSobolev.Gaussian`):
 * `ProbabilityTheory.exists_nontrivial_hilbert_gaussian_qf_witness`,
   `not_exists_isGaussian_centeredCovarianceOperator_id_lp_nat`,
   `hasConvexConcentration_gaussianReal_zero_one_iff`, `not_hasConvexConcentration_gaussianReal_half`
+
+## References
+
+* Jennifer Zvonek, Andrew Horning, Alex Townsend, *ContHutch++: Stochastic trace estimation for
+  implicit integral operators*, arXiv:2311.07035 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,12 +154,12 @@ private lemma exists_nat_finset_exhaustion (s : Type*) [Countable s] :
 
 private lemma tendsto_finset_sum_of_hasSum {s M : Type*} [AddCommMonoid M] [TopologicalSpace M]
     {F : ℕ → Finset s} (hF : Tendsto F atTop atTop) {f : s → M} {a : M} (hf : HasSum f a) :
-    Tendsto (fun n ↦ ∑ i : F n, f i.1) atTop (𝓝 a) :=
+    Tendsto (fun n ↦ ∑ i : F n, f i.val) atTop (𝓝 a) :=
   (hf.comp hF).congr' (.of_forall fun n ↦ (Finset.sum_coe_sort (F n) f).symm)
 
 private lemma tendsto_basisProj_sum {H s : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (e : HilbertBasis s ℝ H) {F : ℕ → Finset s} (hF : Tendsto F atTop atTop)
-    (v : H) : Tendsto (fun n ↦ ∑ i : F n, ⟪e i.1, v⟫_ℝ • e i.1) atTop (𝓝 v) := by
+    (v : H) : Tendsto (fun n ↦ ∑ i : F n, ⟪e i.val, v⟫_ℝ • e i.val) atTop (𝓝 v) := by
   have hsum := e.hasSum_repr v; simp_rw [e.repr_apply_apply] at hsum
   exact tendsto_finset_sum_of_hasSum hF hsum
 
@@ -183,7 +188,7 @@ private lemma exists_spectral_data_of_isPositive_of_nuclearENorm_lt_top {H : Typ
 
 private noncomputable def basisProjCLM {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {s : Type*} (e : HilbertBasis s ℝ H) (A : Finset s) : H →L[ℝ] EuclideanSpace ℝ A :=
-  ({ toFun := fun x ↦ WithLp.toLp 2 (fun i : A ↦ ⟪e i.1, x⟫_ℝ)
+  ({ toFun := fun x ↦ WithLp.toLp 2 (fun i : A ↦ ⟪e i.val, x⟫_ℝ)
      map_add' := fun _ _ ↦ by ext; simp [inner_add_right]
      map_smul' := fun _ _ ↦ by ext; simp [inner_smul_right] } :
       H →ₗ[ℝ] EuclideanSpace ℝ A).mkContinuous 1 fun x ↦ by
@@ -195,7 +200,7 @@ private noncomputable def basisProjCLM {H : Type*} [NormedAddCommGroup H] [Inner
 private lemma basisProjCLM_adjoint_apply {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {s : Type*} (e : HilbertBasis s ℝ H)
     (A : Finset s) (y : EuclideanSpace ℝ A) :
-    (basisProjCLM e A).adjoint y = ∑ i : A, y i • e i.1 := by
+    (basisProjCLM e A).adjoint y = ∑ i : A, y i • e i.val := by
   refine ext_inner_right ℝ fun x ↦ ?_; rw [adjoint_inner_left, sum_inner]
   simp only [real_inner_smul_left, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
     basisProjCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
@@ -206,10 +211,10 @@ private lemma norm_basisProjCLM_adjoint_comp_sqrt_le {H : Type*} [NormedAddCommG
     (e : HilbertBasis s ℝ H) {nu : s → ℝ} (hnu_nn : ∀ i, 0 ≤ nu i) {C : ℝ}
     (hC : ∀ i, nu i ≤ C) (hC_nn : 0 ≤ C) (A : Finset s) :
     ‖(basisProjCLM e A).adjoint ∘L
-        Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt (Matrix.diagonal fun i : A ↦ nu i.1))‖
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt (Matrix.diagonal fun i : A ↦ nu i.val))‖
       ≤ √C := by
-  let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.1
-  have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.1
+  let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.val
+  have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.val
   have hadj : ‖(basisProjCLM e A).adjoint‖ ≤ 1 := by
     rw [adjoint.norm_map]; exact LinearMap.mkContinuous_norm_le _ zero_le_one _
   refine opNorm_le_bound _ (Real.sqrt_nonneg _) fun z ↦ ?_
@@ -225,12 +230,12 @@ private lemma norm_basisProjCLM_adjoint_comp_sqrt_le {H : Type*} [NormedAddCommG
     have h1y : (1 : Matrix A A ℝ).toEuclideanLin y = y := by ext i; simp
     simpa [y, h1y, CFC.sqrt_mul_sqrt_self S (Matrix.PosSemidef.nonneg hS_psd)] using
       Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin S 1 z
-  have hz_S : ⟪z, S.toEuclideanLin z⟫_ℝ = ∑ i : A, nu i.1 * z i ^ 2 := by
+  have hz_S : ⟪z, S.toEuclideanLin z⟫_ℝ = ∑ i : A, nu i.val * z i ^ 2 := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toEuclideanLin,
       Matrix.toLpLin_apply, S, Matrix.mulVec_diagonal]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   refine hy_le.trans ?_; rw [hy_S, hz_S]
-  refine (Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hC i.1)
+  refine (Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hC i.val)
     (sq_nonneg _)).trans_eq ?_
   rw [← Finset.mul_sum, PiLp.norm_sq_eq_of_L2]; simp [sq]
 
@@ -241,12 +246,12 @@ private lemma map_basisProjCLM_sub_mean_eq_multivariateGaussian {H : Type*}
     (hKe : ∀ i : s, centeredCovarianceOperator μ (e i) = nu i • e i)
     (hnu_nn : ∀ i : s, 0 ≤ nu i) (A : Finset s) :
     μ.map (fun g ↦ basisProjCLM e A (g - μ[id])) =
-      multivariateGaussian 0 (Matrix.diagonal fun i : A ↦ nu i.1) := by
-  let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.1
-  have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.1
+      multivariateGaussian 0 (Matrix.diagonal fun i : A ↦ nu i.val) := by
+  let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.val
+  have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.val
   refine Measure.ext_of_charFun (funext fun y ↦ ?_)
   rw [charFun_apply, integral_map (by fun_prop) (by fun_prop), charFun_multivariateGaussian hS_psd]
-  let u : H := ∑ i : A, y i • e i.1
+  let u : H := ∑ i : A, y i • e i.val
   have hinner_u (x : H) : ⟪basisProjCLM e A x, y⟫_ℝ = ⟪x, u⟫_ℝ := by
     simp only [u, inner_sum, real_inner_smul_right, PiLp.inner_apply, RCLike.inner_apply,
       conj_trivial, basisProjCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
@@ -256,16 +261,16 @@ private lemma map_basisProjCLM_sub_mean_eq_multivariateGaussian {H : Type*}
         Complex.exp ((⟪g, u⟫_ℝ : ℂ) * Complex.I) := by
     rw [← Complex.exp_add]; congr 1; simp only [inner_sub_left, Complex.ofReal_sub]; ring
   have hcov_u : ⟪centeredCovarianceOperator μ u, u⟫_ℝ = y.ofLp ⬝ᵥ S.mulVec y.ofLp := by
-    have hKu : centeredCovarianceOperator μ u = ∑ i : A, (nu i.1 * y i) • e i.1 := by
+    have hKu : centeredCovarianceOperator μ u = ∑ i : A, (nu i.val * y i) • e i.val := by
       dsimp only [u]; rw [map_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, hKe i.1, smul_smul, mul_comm]
+      exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, hKe i.val, smul_smul, mul_comm]
     rw [hKu, sum_inner]
     simp only [u, inner_sum, inner_smul_left, inner_smul_right, starRingEnd_apply, star_trivial,
       dotProduct, S, Matrix.mulVec_diagonal]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_eq_single i (fun j _ hji ↦ by
         rw [e.orthonormal.inner_eq_zero (Subtype.coe_injective.ne hji.symm)]; ring)
-      (fun hni ↦ absurd (Finset.mem_univ i) hni), real_inner_self_eq_norm_sq, e.orthonormal.1 i.1]
+      (fun hni ↦ absurd (Finset.mem_univ i) hni), real_inner_self_eq_norm_sq, e.orthonormal.1 i.val]
     ring
   simp_rw [hinner_u, hfactor, integral_const_mul, ← charFun_apply, IsGaussian.charFun_inner_eq,
     hcov_u]
@@ -303,7 +308,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 omit [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H] in
 private lemma inner_toEuclideanLin_basisProjCLM_eq {s : Type*} [DecidableEq s]
     (e : HilbertBasis s ℝ H) (A : Finset s) (B : H →L[ℝ] H) (w z : EuclideanSpace ℝ A) :
-    ⟪w, (Matrix.of fun i j : A ↦ ⟪e i.1, B (e j.1)⟫_ℝ).toEuclideanLin z⟫_ℝ =
+    ⟪w, (Matrix.of fun i j : A ↦ ⟪e i.val, B (e j.val)⟫_ℝ).toEuclideanLin z⟫_ℝ =
       ⟪(basisProjCLM e A).adjoint w, B ((basisProjCLM e A).adjoint z)⟫_ℝ := by
   rw [basisProjCLM_adjoint_apply, basisProjCLM_adjoint_apply, sum_inner]
   simp only [map_sum, map_smul, inner_sum, inner_smul_left, inner_smul_right, starRingEnd_apply,
@@ -319,7 +324,7 @@ private lemma hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace_of_isSymmetri
     (hnu_nn : ∀ i : s, 0 ≤ nu i)
     (hnu_le_K : ∀ i : s, nu i ≤ ‖centeredCovarianceOperator μ‖) {v₀ : ℝ≥0}
     (hv₀ : ∀ A : Finset s,
-      (∑ i : A, ∑ j : A, nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ (v₀ : ℝ)) :
+      (∑ i : A, ∑ j : A, nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ (v₀ : ℝ)) :
     HasTwoSidedSubGammaMGF
       (fun g : H ↦ ⟪g, B g⟫_ℝ - (B ∘L centeredCovarianceOperator μ).operatorTrace)
       (2 * v₀) (2 * ‖B‖₊ * ‖centeredCovarianceOperator μ‖₊) μ := by
@@ -332,16 +337,16 @@ private lemma hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace_of_isSymmetri
   have hcount : Countable s := countable_of_orthonormal e.orthonormal
   obtain ⟨F, hF_tend⟩ := exists_nat_finset_exhaustion s
   have hproj (A : Finset s) : HasTwoSidedSubGammaMGF
-      (fun g : H ↦ ⟪∑ i : A, ⟪e i.1, g⟫_ℝ • e i.1,
-        B (∑ i : A, ⟪e i.1, g⟫_ℝ • e i.1)⟫_ℝ - ∑ i : A, nu i.1 * ⟪e i.1, B (e i.1)⟫_ℝ)
+      (fun g : H ↦ ⟪∑ i : A, ⟪e i.val, g⟫_ℝ • e i.val,
+        B (∑ i : A, ⟪e i.val, g⟫_ℝ • e i.val)⟫_ℝ - ∑ i : A, nu i.val * ⟪e i.val, B (e i.val)⟫_ℝ)
       (2 * v₀) (2 * ‖B‖₊ * ‖K‖₊) μ := by
     let proj := basisProjCLM e A
-    let Θ : Matrix A A ℝ := Matrix.of fun i j ↦ ⟪e i.1, B (e j.1)⟫_ℝ
+    let Θ : Matrix A A ℝ := Matrix.of fun i j ↦ ⟪e i.val, B (e j.val)⟫_ℝ
     have hΘ_herm : Θ.IsHermitian := by
       ext i j; simp only [Matrix.conjTranspose_apply, star_trivial, Θ, Matrix.of_apply]
-      simpa [real_inner_comm] using (hB (e j.1) (e i.1)).symm
-    let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.1
-    have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.1
+      simpa [real_inner_comm] using (hB (e j.val) (e i.val)).symm
+    let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.val
+    have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.val
     have hlaw_π : μ.map proj = multivariateGaussian 0 S := by
       simpa [proj, S, h0] using map_basisProjCLM_sub_mean_eq_multivariateGaussian μ e hKe hnu_nn A
     let M : Matrix A A ℝ := CFC.sqrt S * Θ * CFC.sqrt S
@@ -365,18 +370,18 @@ private lemma hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace_of_isSymmetri
       rw [mgf_map (by fun_prop) (by fun_prop)]
       exact (mgf_congr (.of_forall heq_f)).trans_le (hsg_std.mgf_le hct)
     have hquad_eq (g : H) : ⟪proj g, Θ.toEuclideanLin (proj g)⟫_ℝ = ⟪∑ i : A,
-        ⟪e i.1, g⟫_ℝ • e i.1, B (∑ i : A, ⟪e i.1, g⟫_ℝ • e i.1)⟫_ℝ := by
+        ⟪e i.val, g⟫_ℝ • e i.val, B (∑ i : A, ⟪e i.val, g⟫_ℝ • e i.val)⟫_ℝ := by
       rw [inner_toEuclideanLin_basisProjCLM_eq, basisProjCLM_adjoint_apply]; rfl
-    have htr_ΘS : (Θ * S).trace = ∑ i : A, nu i.1 * ⟪e i.1, B (e i.1)⟫_ℝ := by
+    have htr_ΘS : (Θ * S).trace = ∑ i : A, nu i.val * ⟪e i.val, B (e i.val)⟫_ℝ := by
       simp [Matrix.trace, Matrix.mul_apply, S, Matrix.diagonal_apply, Θ, mul_comm]
     have htr2_ΘS : (Θ * S * Θ * S).trace =
-        ∑ i : A, ∑ j : A, nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2 := by
+        ∑ i : A, ∑ j : A, nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2 := by
       simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, S, Matrix.diagonal_apply,
         mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Θ, Matrix.of_apply]
       refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [show ⟪e j.1, B (e i.1)⟫_ℝ = ⟪e i.1, B (e j.1)⟫_ℝ by
-        simpa [real_inner_comm] using (hB (e j.1) (e i.1)).symm]; ring
+      rw [show ⟪e j.val, B (e i.val)⟫_ℝ = ⟪e i.val, B (e j.val)⟫_ℝ by
+        simpa [real_inner_comm] using (hB (e j.val) (e i.val)).symm]; ring
     have hM_norm : ‖M‖₊ ≤ ‖B‖₊ * ‖K‖₊ := by
       change ‖M‖ ≤ ‖B‖ * ‖K‖; rw [← Matrix.l2_opNorm_toEuclideanCLM (𝕜 := ℝ) M]
       let T_A := proj.adjoint ∘L T
@@ -460,8 +465,8 @@ private lemma hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace_of_bound
     (hKe : ∀ i : s, centeredCovarianceOperator μ (e i) = nu i • e i)
     (hnu_nn : ∀ i : s, 0 ≤ nu i)
     (hnu_le_K : ∀ i : s, nu i ≤ ‖centeredCovarianceOperator μ‖) {v₀ : ℝ≥0}
-    (hv₀ : ∀ C : Finset s, (∑ i : C, ∑ j : C, nu i.1 * nu j.1 *
-      ⟪e i.1, ((1 / 2 : ℝ) • (A + adjoint A)) (e j.1)⟫_ℝ ^ 2) ≤ (v₀ : ℝ)) :
+    (hv₀ : ∀ C : Finset s, (∑ i : C, ∑ j : C, nu i.val * nu j.val *
+      ⟪e i.val, ((1 / 2 : ℝ) • (A + adjoint A)) (e j.val)⟫_ℝ ^ 2) ≤ (v₀ : ℝ)) :
     HasTwoSidedSubGammaMGF
       (fun g : H ↦ ⟪g, A g⟫_ℝ - (A ∘L centeredCovarianceOperator μ).operatorTrace)
       (2 * v₀) (2 * ‖A‖₊ * ‖centeredCovarianceOperator μ‖₊) μ := by
@@ -520,30 +525,30 @@ theorem IsGaussian.hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace
   have hK_tr_nn : 0 ≤ K.operatorTrace := htr_K ▸ tsum_nonneg hnu_nn
   let v₀ : ℝ≥0 := ‖A‖₊ ^ 2 * ‖K‖₊ * Real.toNNReal K.operatorTrace
   have hv₀ (C : Finset s) : (∑ i : C, ∑ j : C,
-      nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ (v₀ : ℝ) := by
+      nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ (v₀ : ℝ) := by
     have hrow (i : C) :
-        (∑ j : C, nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ ‖K‖ * ‖A‖ ^ 2 := by
-      have h1 : (∑ j : C, nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤
-          ‖K‖ * ∑ j ∈ C, ‖⟪e j, B (e i.1)⟫_ℝ‖ ^ 2 := by
-        rw [← Finset.sum_coe_sort C fun j ↦ ‖⟪e j, B (e i.1)⟫_ℝ‖ ^ 2, Finset.mul_sum]
+        (∑ j : C, nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ ‖K‖ * ‖A‖ ^ 2 := by
+      have h1 : (∑ j : C, nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤
+          ‖K‖ * ∑ j ∈ C, ‖⟪e j, B (e i.val)⟫_ℝ‖ ^ 2 := by
+        rw [← Finset.sum_coe_sort C fun j ↦ ‖⟪e j, B (e i.val)⟫_ℝ‖ ^ 2, Finset.mul_sum]
         refine Finset.sum_le_sum fun j _ ↦ ?_
-        have hBij : ⟪e i.1, B (e j.1)⟫_ℝ = ⟪e j.1, B (e i.1)⟫_ℝ := by
+        have hBij : ⟪e i.val, B (e j.val)⟫_ℝ = ⟪e j.val, B (e i.val)⟫_ℝ := by
           dsimp only [B]
-          simpa [real_inner_comm] using (isSymmetric_symmPart A (e i.1) (e j.1)).symm
+          simpa [real_inner_comm] using (isSymmetric_symmPart A (e i.val) (e j.val)).symm
         rw [Real.norm_eq_abs, sq_abs, hBij]
-        exact mul_le_mul_of_nonneg_right (hnu_le_K j.1) (sq_nonneg _)
-      have hB_le : ‖B (e i.1)‖ ≤ ‖A‖ := ((B.le_opNorm (e i.1)).trans_eq
-        (by rw [e.orthonormal.1 i.1, mul_one])).trans
+        exact mul_le_mul_of_nonneg_right (hnu_le_K j.val) (sq_nonneg _)
+      have hB_le : ‖B (e i.val)‖ ≤ ‖A‖ := ((B.le_opNorm (e i.val)).trans_eq
+        (by rw [e.orthonormal.1 i.val, mul_one])).trans
         (show ‖B‖ ≤ ‖A‖ from NNReal.coe_le_coe.mpr (opNorm_symmPart_le A))
       exact h1.trans (mul_le_mul_of_nonneg_left
         ((e.orthonormal.sum_inner_products_le _).trans (pow_le_pow_left₀ (norm_nonneg _) hB_le 2))
         (norm_nonneg K))
-    calc (∑ i : C, ∑ j : C, nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2)
-        = ∑ i : C, nu i.1 * ∑ j : C, nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2 :=
+    calc (∑ i : C, ∑ j : C, nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2)
+        = ∑ i : C, nu i.val * ∑ j : C, nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2 :=
           Finset.sum_congr rfl fun i _ ↦ by rw [Finset.mul_sum]; congr 1; ext j; ring
       _ ≤ (∑ i ∈ C, nu i) * (‖K‖ * ‖A‖ ^ 2) := by
           rw [← Finset.sum_coe_sort C nu, Finset.sum_mul]
-          exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hrow i) (hnu_nn i.1)
+          exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hrow i) (hnu_nn i.val)
       _ ≤ K.operatorTrace * (‖K‖ * ‖A‖ ^ 2) := mul_le_mul_of_nonneg_right
           (htr_K ▸ hnu_sum.sum_le_tsum C fun i _ ↦ hnu_nn i) (by positivity)
       _ = (v₀ : ℝ) := by dsimp only [v₀]; push_cast; rw [Real.coe_toNNReal _ hK_tr_nn]; ring
@@ -580,24 +585,24 @@ theorem IsGaussian.hasTwoSidedSubGammaMGF_inner_apply_sub_operatorTrace_of_hs
       (nuclearENorm_centeredCovarianceOperator_lt_top (IsGaussian.memLp_two_id (μ := μ)))
   let v₀ : ℝ≥0 := Real.toNNReal (A.hilbertSchmidtNorm ^ 2) * ‖K‖₊ ^ 2
   have hv₀ (C : Finset s) : (∑ i : C, ∑ j : C,
-      nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ (v₀ : ℝ) := by
-    have hcol (j : C) : (∑ i : C, ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ ‖B (e j.1)‖ ^ 2 := by
-      have hsq : (∑ i : C, ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) =
-          ∑ i ∈ C, ‖⟪e i, B (e j.1)⟫_ℝ‖ ^ 2 := by
-        rw [← Finset.sum_coe_sort C fun i ↦ ‖⟪e i, B (e j.1)⟫_ℝ‖ ^ 2]
+      nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ (v₀ : ℝ) := by
+    have hcol (j : C) : (∑ i : C, ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ ‖B (e j.val)‖ ^ 2 := by
+      have hsq : (∑ i : C, ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) =
+          ∑ i ∈ C, ‖⟪e i, B (e j.val)⟫_ℝ‖ ^ 2 := by
+        rw [← Finset.sum_coe_sort C fun i ↦ ‖⟪e i, B (e j.val)⟫_ℝ‖ ^ 2]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [Real.norm_eq_abs, sq_abs]
-      exact hsq ▸ e.orthonormal.sum_inner_products_le (B (e j.1))
+      exact hsq ▸ e.orthonormal.sum_inner_products_le (B (e j.val))
     have hsum_le :
-        (∑ j : C, ∑ i : C, ⟪e i.1, B (e j.1)⟫_ℝ ^ 2) ≤ B.hilbertSchmidtNorm ^ 2 := by
+        (∑ j : C, ∑ i : C, ⟪e i.val, B (e j.val)⟫_ℝ ^ 2) ≤ B.hilbertSchmidtNorm ^ 2 := by
       refine (Finset.sum_le_sum fun j _ ↦ hcol j).trans ?_
       rw [Finset.sum_coe_sort C (fun j ↦ ‖B (e j)‖ ^ 2), ← hB_hs.tsum_norm_sq_apply e]
       exact (hB_hs.summable_norm_sq_apply e).sum_le_tsum C fun _ _ ↦ sq_nonneg _
-    calc (∑ i : C, ∑ j : C, nu i.1 * nu j.1 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2)
-        ≤ ∑ i : C, ∑ j : C, ‖K‖ ^ 2 * ⟪e i.1, B (e j.1)⟫_ℝ ^ 2 :=
+    calc (∑ i : C, ∑ j : C, nu i.val * nu j.val * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2)
+        ≤ ∑ i : C, ∑ j : C, ‖K‖ ^ 2 * ⟪e i.val, B (e j.val)⟫_ℝ ^ 2 :=
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right
-            ((mul_le_mul (hnu_le_K i.1) (hnu_le_K j.1) (hnu_nn j.1) (norm_nonneg K)).trans_eq
+            ((mul_le_mul (hnu_le_K i.val) (hnu_le_K j.val) (hnu_nn j.val) (norm_nonneg K)).trans_eq
               (sq _).symm) (sq_nonneg _)
-      _ = ‖K‖ ^ 2 * ∑ j : C, ∑ i : C, ⟪e i.1, B (e j.1)⟫_ℝ ^ 2 := by
+      _ = ‖K‖ ^ 2 * ∑ j : C, ∑ i : C, ⟪e i.val, B (e j.val)⟫_ℝ ^ 2 := by
           rw [Finset.sum_comm]; simp_rw [← Finset.mul_sum]
       _ ≤ ‖K‖ ^ 2 * B.hilbertSchmidtNorm ^ 2 :=
           mul_le_mul_of_nonneg_left hsum_le (sq_nonneg _)
@@ -1034,8 +1039,8 @@ theorem IsGaussian.hasSubgaussianMGF_sub_integral_of_lipschitzWith (μ : Measure
   have hP_sg (A : Finset s) :
       HasSubgaussianMGF (fun g : H ↦ φ (P_map A g) - ∫ x, φ (P_map A x) ∂μ)
         (K_lip ^ 2 * ‖K‖₊) μ := by
-    let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.1
-    have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.1
+    let S : Matrix A A ℝ := Matrix.diagonal fun i : A ↦ nu i.val
+    have hS_psd : S.PosSemidef := Matrix.posSemidef_diagonal_iff.mpr fun i ↦ hnu_nn i.val
     let T_A : EuclideanSpace ℝ A →L[ℝ] H :=
       (basisProjCLM e A).adjoint ∘L Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
     have hTA_norm := norm_basisProjCLM_adjoint_comp_sqrt_le e hnu_nn hnu_le_K (norm_nonneg K) A

@@ -49,6 +49,11 @@ strictly upper-triangular matrices of prescribed Jordan type over a finite field
 * `Matrix.card_strictUpperTriangular_jordanPartition_eq_eval`,
   `Matrix.sum_strictUpperJordanPoly_eq`: Borodin counting formula over finite fields and
   `∑ lam, P_lam = X ^ (n.choose 2)`.
+
+## References
+
+* Dmitry Fuchs, Alexandre Kirillov, *Jordan types of triangular matrices over a finite field*,
+  arXiv:2204.00066 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,18 +65,18 @@ namespace Matrix
 section JordanPartition
 
 /-- The **Jordan partition** of a nilpotent square matrix `A` over a field `F`, defined as the
-Jordan partition of `Matrix.toLin' A` transported along `Module.finrank_fin_fun F`. -/
+Jordan partition of `A.mulVecLin` transported along `Module.finrank_fin_fun F`. -/
 noncomputable def jordanPartition {n : ℕ} {F : Type*} [Field F]
     (A : Matrix (Fin n) (Fin n) F) (hA : IsNilpotent A) : Nat.Partition n :=
   Equiv.cast (congrArg Nat.Partition (Module.finrank_fin_fun F))
-    (Module.End.jordanPartition (Matrix.toLin' A) ((Matrix.isNilpotent_toLin'_iff A).2 hA))
+    (Module.End.jordanPartition A.mulVecLin ((Matrix.isNilpotent_mulVecLin_iff A).2 hA))
 
 /-- Definitional formula for `Matrix.jordanPartition`. -/
 theorem jordanPartition_def {n : ℕ} {F : Type*} [Field F]
     (A : Matrix (Fin n) (Fin n) F) (hA : IsNilpotent A) :
     A.jordanPartition hA =
       Equiv.cast (congrArg Nat.Partition (Module.finrank_fin_fun F))
-        (Module.End.jordanPartition (Matrix.toLin' A) ((Matrix.isNilpotent_toLin'_iff A).2 hA)) :=
+        (Module.End.jordanPartition A.mulVecLin ((Matrix.isNilpotent_mulVecLin_iff A).2 hA)) :=
   rfl
 
 /-- `Matrix.jordanPartition` is independent of the proof that `A` is nilpotent. -/
@@ -80,13 +85,13 @@ theorem jordanPartition_proof_irrel {n : ℕ} {F : Type*} [Field F]
     A.jordanPartition hA₁ = A.jordanPartition hA₂ := rfl
 
 /-- The parts of `A.jordanPartition hA` equal the parts of
-`Module.End.jordanPartition (Matrix.toLin' A)`. -/
+`Module.End.jordanPartition A.mulVecLin`. -/
 @[simp]
 theorem parts_jordanPartition {n : ℕ} {F : Type*} [Field F]
     (A : Matrix (Fin n) (Fin n) F) (hA : IsNilpotent A) :
     (A.jordanPartition hA).parts =
-      (Module.End.jordanPartition (Matrix.toLin' A)
-        ((Matrix.isNilpotent_toLin'_iff A).2 hA)).parts := by
+      (Module.End.jordanPartition A.mulVecLin
+        ((Matrix.isNilpotent_mulVecLin_iff A).2 hA)).parts := by
   rw [jordanPartition_def, TauCeti.parts_equivCast (Module.finrank_fin_fun F)]
 
 /-- The Jordan partition of the zero matrix is the finest partition `(1ⁿ)`. -/
@@ -94,7 +99,7 @@ theorem jordanPartition_zero (n : ℕ) (F : Type*) [Field F] :
     (0 : Matrix (Fin n) (Fin n) F).jordanPartition IsNilpotent.zero =
       TauCeti.Nat.Partition.ones n := by
   apply Nat.Partition.ext
-  rw [parts_jordanPartition]; simp only [map_zero]
+  rw [parts_jordanPartition]; simp only [Matrix.mulVecLin_zero]
   rw [Module.End.jordanPartition_zero, Module.finrank_fin_fun]
 
 private theorem parts_jordanPartition_eq_of_eq {n : ℕ} {F : Type*} [Field F]
@@ -109,22 +114,20 @@ theorem jordanPartition_conjAct {n : ℕ} {F : Type*} [Field F]
     (g • A).jordanPartition hg = A.jordanPartition hA := by
   obtain ⟨e, he⟩ := Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj.1
     (⟨g, rfl⟩ : g • A ∈ MulAction.orbit (ConjAct (GL (Fin n) F)) A)
-  have hnil : IsNilpotent (e.conj (Matrix.toLin' A)) :=
-    he ▸ (Matrix.isNilpotent_toLin'_iff (g • A)).2 hg
+  have he' : e.conj A.mulVecLin = (g • A).mulVecLin := he
+  have hnil : IsNilpotent (e.conj A.mulVecLin) :=
+    he' ▸ (Matrix.isNilpotent_mulVecLin_iff (g • A)).2 hg
   apply Nat.Partition.ext
   rw [parts_jordanPartition, parts_jordanPartition,
-    ← parts_jordanPartition_eq_of_eq he hnil ((Matrix.isNilpotent_toLin'_iff (g • A)).2 hg)]
-  exact congrArg Nat.Partition.parts (Module.End.jordanPartition_conj (Matrix.toLin' A) e hnil)
-
-private theorem toLin'_pow_eq_mulVecLin {n : ℕ} {F : Type*} [CommSemiring F]
-    (A : Matrix (Fin n) (Fin n) F) (m : ℕ) : (Matrix.toLin' A) ^ m = (A ^ m).mulVecLin := by
-  rw [← Matrix.toLin'_pow, Matrix.toLin'_apply']
+    ← parts_jordanPartition_eq_of_eq he' hnil ((Matrix.isNilpotent_mulVecLin_iff (g • A)).2 hg)]
+  exact congrArg Nat.Partition.parts (Module.End.jordanPartition_conj A.mulVecLin e hnil)
 
 private theorem finrank_range_pow_add_finrank_ker_pow {n : ℕ} {F : Type*} [Field F]
     (A : Matrix (Fin n) (Fin n) F) (m : ℕ) :
     (A ^ m).rank + Module.finrank F (LinearMap.ker ((A ^ m).mulVecLin)) = n := by
   have h := LinearMap.finrank_range_add_finrank_ker ((A ^ m).mulVecLin)
-  rw [Module.finrank_fin_fun] at h; simpa [Matrix.rank] using h
+  rw [Module.finrank_fin_fun, Matrix.finrank_range_mulVecLin] at h
+  exact h
 
 /-- The number of parts of `A.jordanPartition hA` strictly greater than `k` equals
 `finrank (ker (A ^ (k + 1)).mulVecLin) - finrank (ker (A ^ k).mulVecLin)`. -/
@@ -134,7 +137,7 @@ theorem card_filter_jordanPartition_parts_eq_finrank_ker {n : ℕ} {F : Type*} [
       Module.finrank F (LinearMap.ker ((A ^ (k + 1)).mulVecLin)) -
         Module.finrank F (LinearMap.ker ((A ^ k).mulVecLin)) := by
   rw [parts_jordanPartition, Module.End.card_filter_jordanPartition_parts,
-    toLin'_pow_eq_mulVecLin, toLin'_pow_eq_mulVecLin]
+    ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow]
 
 /-- The number of parts of `A.jordanPartition hA` strictly greater than `k` equals
 `(A ^ k).rank - (A ^ (k + 1)).rank`. -/
@@ -163,7 +166,7 @@ theorem count_jordanPartition_parts_succ {n : ℕ} {F : Type*} [Field F]
     (A.jordanPartition hA).parts.count (k + 1) =
       ((A ^ k).rank - (A ^ (k + 1)).rank) - ((A ^ (k + 1)).rank - (A ^ (k + 2)).rank) := by
   rw [parts_jordanPartition, Module.End.count_jordanPartition_parts_succ,
-    toLin'_pow_eq_mulVecLin, toLin'_pow_eq_mulVecLin, toLin'_pow_eq_mulVecLin]
+    ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow]
   have h0 := finrank_range_pow_add_finrank_ker_pow A k
   have h1 := finrank_range_pow_add_finrank_ker_pow A (k + 1)
   have h2 := finrank_range_pow_add_finrank_ker_pow A (k + 2)
@@ -177,43 +180,41 @@ private theorem rank_pos_of_ne_zero {m n : ℕ} {F : Type*} [Field F]
     {A : Matrix (Fin m) (Fin n) F} (hA : A ≠ 0) : 0 < A.rank := by
   by_contra h0
   have hrank : A.rank = 0 := Nat.eq_zero_of_not_pos h0
-  rw [Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hrank
+  rw [← Matrix.finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hrank
   exact hA (Matrix.ext fun i j ↦ by
     simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single] using
       congrFun (LinearMap.congr_fun hrank (Pi.single j 1)) i)
 
-/-- The Jordan partition of the `n × n` superdiagonal Jordan shift matrix is `(n)`. -/
-theorem jordanPartition_jordanShift (n : ℕ) (F : Type*) [Field F] :
-    (jordanShift F n).jordanPartition (isStrictlyUpperTriangular_jordanShift F n).isNilpotent =
+/-- The Jordan partition of the `n × n` superdiagonal shift matrix is `(n)`. -/
+theorem jordanPartition_superdiagonalShift (n : ℕ) (F : Type*) [Field F] :
+    (TauCeti.superdiagonalShift (A := F) n).jordanPartition
+        (TauCeti.isNilpotent_superdiagonalShift (A := F) n) =
       Nat.Partition.indiscrete n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact Subsingleton.elim _ _
-  · set A := jordanShift F n
-    have hA : A.IsStrictlyUpperTriangular := isStrictlyUpperTriangular_jordanShift F n
-    have hpow0 : A ^ n = 0 := by simpa [Fintype.card_fin] using hA.pow_card_eq_zero
-    have hpow_ne : A ^ (n - 1) ≠ 0 := fun hzero ↦ by
-      have h0n := congrFun (congrFun hzero ⟨0, hn⟩) ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩
-      have hval : (A ^ (n - 1)) ⟨0, hn⟩ ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩ = 1 := by
-        rw [jordanShift_pow_apply, ite_eq_left (by simp only; omega)]
-      rw [hval, Matrix.zero_apply] at h0n; exact one_ne_zero h0n
-    have hcard : ((A.jordanPartition hA.isNilpotent).parts.filter (n - 1 < ·)).card ≠ 0 := by
+  · set A := TauCeti.superdiagonalShift (A := F) n
+    have hA : IsNilpotent A := TauCeti.isNilpotent_superdiagonalShift (A := F) n
+    have hpow0 : A ^ n = 0 := TauCeti.superdiagonalShift_pow_self n
+    have hpow_ne : A ^ (n - 1) ≠ 0 :=
+      TauCeti.superdiagonalShift_pow_ne_zero (Nat.sub_lt hn Nat.zero_lt_one)
+    have hcard : ((A.jordanPartition hA).parts.filter (n - 1 < ·)).card ≠ 0 := by
       rw [card_filter_jordanPartition_parts, show n - 1 + 1 = n by omega, hpow0, Matrix.rank_zero,
         Nat.sub_zero]
       exact (rank_pos_of_ne_zero hpow_ne).ne'
-    have hne_empty : ((A.jordanPartition hA.isNilpotent).parts.filter (n - 1 < ·)) ≠ 0 :=
+    have hne_empty : ((A.jordanPartition hA).parts.filter (n - 1 < ·)) ≠ 0 :=
       fun h ↦ hcard (by rw [h, Multiset.card_zero])
     obtain ⟨m, hm⟩ := Multiset.exists_mem_of_ne_zero hne_empty
     obtain ⟨hm1, hm2⟩ := Multiset.mem_filter.mp hm
     have hm_le : m ≤ n := Nat.Partition.le_of_mem_parts hm1
     have hm_eq : m = n := by omega
     subst m
-    have htail : (A.jordanPartition hA.isNilpotent).parts.erase n = 0 := by
-      have hsum : (n ::ₘ (A.jordanPartition hA.isNilpotent).parts.erase n).sum = n := by
-        rw [Multiset.cons_erase hm1, (A.jordanPartition hA.isNilpotent).parts_sum]
+    have htail : (A.jordanPartition hA).parts.erase n = 0 := by
+      have hsum : (n ::ₘ (A.jordanPartition hA).parts.erase n).sum = n := by
+        rw [Multiset.cons_erase hm1, (A.jordanPartition hA).parts_sum]
       rw [Multiset.sum_cons] at hsum
-      have hsum0 : ((A.jordanPartition hA.isNilpotent).parts.erase n).sum = 0 := by omega
+      have hsum0 : ((A.jordanPartition hA).parts.erase n).sum = 0 := by omega
       exact Multiset.eq_zero_of_forall_notMem fun x hx ↦
-        ((A.jordanPartition hA.isNilpotent).parts_pos (Multiset.erase_subset _ _ hx)).ne'
+        ((A.jordanPartition hA).parts_pos (Multiset.erase_subset _ _ hx)).ne'
           (Multiset.sum_eq_zero_iff.mp hsum0 _ hx)
     apply Nat.Partition.ext
     rw [Nat.Partition.indiscrete_parts hn.ne', ← Multiset.cons_erase hm1, htail]; rfl
@@ -221,8 +222,8 @@ theorem jordanPartition_jordanShift (n : ℕ) (F : Type*) [Field F] :
 /-- The `3 × 3` single-entry matrix `Matrix.single 0 1 1` has Jordan partition `(2, 1)`. -/
 theorem jordanPartition_single_zero_one_fin_three (F : Type*) [Field F] :
     (Matrix.single (0 : Fin 3) 1 (1 : F)).jordanPartition
-        (isStrictlyBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1)
-          (1 : F)).isNilpotent =
+        (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦
+          strictBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1) (1 : F) h) =
       TauCeti.Nat.Partition.singletonSecondRow 1 := by
   let A : Matrix (Fin 3) (Fin 3) F := Matrix.single 0 1 1
   have hA_ne : A ≠ 0 := fun hz ↦ by
@@ -238,7 +239,7 @@ theorem jordanPartition_single_zero_one_fin_three (F : Type*) [Field F] :
       rw [Finset.coe_singleton, Set.mem_singleton_iff]
       by_contra hne; exact hi (funext fun j ↦ by simp [A, Ne.symm hne])
     simpa using Matrix.rank_le_card_of_support_subset A {0} hsupp
-  apply Nat.Partition.ext; apply Nat.Partition.parts_eq_of_count_succ; intro k
+  apply Nat.Partition.ext; apply Nat.Partition.parts_eq_iff_count_succ.mpr; intro k
   rw [count_jordanPartition_parts_succ, TauCeti.Nat.Partition.singletonSecondRow_parts]
   change (A ^ k).rank - (A ^ (k + 1)).rank - ((A ^ (k + 1)).rank - (A ^ (k + 2)).rank) =
     Multiset.count (k + 1) {2, 1}
@@ -247,15 +248,15 @@ theorem jordanPartition_single_zero_one_fin_three (F : Type*) [Field F] :
   · simp [hrankA, hA2, hA_pow 3 (by decide)]
   · rw [hA_pow (k + 2) (by omega), hA_pow (k + 3) (by omega), hA_pow (k + 4) (by omega)]; simp
 
-/-- On `3 × 3` matrices over any field `F`, `Matrix.single 0 1 1` and `Matrix.jordanShift F 3`
-have distinct Jordan partitions. -/
-theorem jordanPartition_single_zero_one_fin_three_ne_jordanShift (F : Type*) [Field F] :
+/-- On `3 × 3` matrices over any field `F`, `Matrix.single 0 1 1` and
+`TauCeti.superdiagonalShift (A := F) 3` have distinct Jordan partitions. -/
+theorem jordanPartition_single_zero_one_fin_three_ne_superdiagonalShift (F : Type*) [Field F] :
     (Matrix.single (0 : Fin 3) 1 (1 : F)).jordanPartition
-        (isStrictlyBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1)
-          (1 : F)).isNilpotent ≠
-      (jordanShift F 3).jordanPartition
-        (isStrictlyUpperTriangular_jordanShift F 3).isNilpotent := by
-  rw [jordanPartition_single_zero_one_fin_three, jordanPartition_jordanShift]
+        (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦
+          strictBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1) (1 : F) h) ≠
+      (TauCeti.superdiagonalShift (A := F) 3).jordanPartition
+        (TauCeti.isNilpotent_superdiagonalShift (A := F) 3) := by
+  rw [jordanPartition_single_zero_one_fin_three, jordanPartition_superdiagonalShift]
   intro heq
   have hcount := congrArg (fun p : Nat.Partition 3 ↦ p.parts.count 3) heq
   simp [TauCeti.Nat.Partition.singletonSecondRow_parts, Nat.Partition.indiscrete_parts] at hcount
@@ -264,11 +265,12 @@ theorem jordanPartition_single_zero_one_fin_three_ne_jordanShift (F : Type*) [Fi
 theorem exists_isStrictlyUpperTriangular_fin_three_jordanPartition_ne (F : Type*) [Field F] :
     ∃ (A B : Matrix (Fin 3) (Fin 3) F)
       (hA : A.IsStrictlyUpperTriangular) (hB : B.IsStrictlyUpperTriangular),
-      A.jordanPartition hA.isNilpotent ≠ B.jordanPartition hB.isNilpotent :=
-  ⟨Matrix.single 0 1 1, jordanShift F 3,
-    isStrictlyBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1) 1,
-    isStrictlyUpperTriangular_jordanShift F 3,
-    jordanPartition_single_zero_one_fin_three_ne_jordanShift F⟩
+      A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) ≠
+        B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) :=
+  ⟨Matrix.single 0 1 1, TauCeti.superdiagonalShift (A := F) 3,
+    strictBlockTriangular_single (b := id) (by decide : (0 : Fin 3) < 1) 1,
+    isStrictlyUpperTriangular_superdiagonalShift F 3,
+    jordanPartition_single_zero_one_fin_three_ne_superdiagonalShift F⟩
 
 end JordanPartition
 
@@ -292,48 +294,48 @@ def strictUpperEquivProd (n : ℕ) (R : Type*) [Zero R] :
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R // A.IsStrictlyUpperTriangular} ≃
       {B : Matrix (Fin n) (Fin n) R // B.IsStrictlyUpperTriangular} × (Fin n → R) where
   toFun A :=
-    (⟨A.1.submatrix Fin.castSucc Fin.castSucc,
-        A.2.submatrix_of_strictMono Fin.strictMono_castSucc⟩,
-      fun i ↦ A.1 i.castSucc (Fin.last n))
+    (⟨A.val.submatrix Fin.castSucc Fin.castSucc,
+        A.property.submatrix_of_strictMono Fin.strictMono_castSucc⟩,
+      fun i ↦ A.val i.castSucc (Fin.last n))
   invFun Bv :=
-    ⟨Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (Bv.1.1 i) (Bv.2 i)) 0), by
-      rw [isStrictlyUpperTriangular_iff]; intro i j hij
+    ⟨Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (Bv.1.val i) (Bv.2 i)) 0), by
+      intro i j hij
       induction i using Fin.lastCases with
       | last => simp
       | cast i => induction j using Fin.lastCases with
-        | last => exact absurd (Fin.castSucc_lt_last i) hij
-        | cast j => simpa using Bv.1.2 (fun h ↦ hij (Fin.castSucc_lt_castSucc_iff.mpr h))⟩
+        | last => exact absurd (Fin.castSucc_lt_last i) (not_lt.mpr hij)
+        | cast j => simpa using Bv.1.property (Fin.castSucc_le_castSucc_iff.mp hij)⟩
   left_inv A := by
     refine Subtype.ext (ext_fin_succ_matrix (fun _ _ ↦ by simp) (fun _ ↦ by simp) fun j ↦ ?_)
     simp only [Matrix.of_apply, Fin.snoc_last, Pi.zero_apply]
-    exact (A.2 (not_lt.mpr (Fin.le_last j))).symm
+    exact (A.property (Fin.le_last j)).symm
   right_inv _ := Prod.ext (Subtype.ext (Matrix.ext fun _ _ ↦ by simp)) (funext fun _ ↦ by simp)
 
 /-- Explicit description of `Matrix.strictUpperEquivProd`. -/
 theorem strictUpperEquivProd_apply {n : ℕ} {R : Type*} [Zero R]
     (A : {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R // A.IsStrictlyUpperTriangular}) :
     strictUpperEquivProd n R A =
-      (⟨A.1.submatrix Fin.castSucc Fin.castSucc,
-          A.2.submatrix_of_strictMono Fin.strictMono_castSucc⟩,
-        fun i ↦ A.1 i.castSucc (Fin.last n)) := rfl
+      (⟨A.val.submatrix Fin.castSucc Fin.castSucc,
+          A.property.submatrix_of_strictMono Fin.strictMono_castSucc⟩,
+        fun i ↦ A.val i.castSucc (Fin.last n)) := rfl
 
 @[simp]
 theorem strictUpperEquivProd_apply_fst_coe {n : ℕ} {R : Type*} [Zero R]
     (A : {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R // A.IsStrictlyUpperTriangular}) :
     ((strictUpperEquivProd n R A).1 : Matrix (Fin n) (Fin n) R) =
-      A.1.submatrix Fin.castSucc Fin.castSucc := rfl
+      A.val.submatrix Fin.castSucc Fin.castSucc := rfl
 
 @[simp]
 theorem strictUpperEquivProd_apply_snd {n : ℕ} {R : Type*} [Zero R]
     (A : {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R // A.IsStrictlyUpperTriangular}) :
-    (strictUpperEquivProd n R A).2 = fun i ↦ A.1 i.castSucc (Fin.last n) := rfl
+    (strictUpperEquivProd n R A).2 = fun i ↦ A.val i.castSucc (Fin.last n) := rfl
 
 @[simp]
 theorem strictUpperEquivProd_symm_apply_castSucc_castSucc {n : ℕ} {R : Type*} [Zero R]
     (B : {B : Matrix (Fin n) (Fin n) R // B.IsStrictlyUpperTriangular}) (v : Fin n → R)
     (i j : Fin n) :
     ((strictUpperEquivProd n R).symm (B, v) : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
-      i.castSucc j.castSucc = B.1 i j := by simp [strictUpperEquivProd]
+      i.castSucc j.castSucc = B.val i j := by simp [strictUpperEquivProd]
 
 @[simp]
 theorem strictUpperEquivProd_symm_apply_castSucc_last {n : ℕ} {R : Type*} [Zero R]
@@ -363,8 +365,10 @@ theorem card_strictUpperTriangular (n : ℕ) (R : Type*) [Zero R] [Fintype R]
     induction m with
     | zero =>
       intro _
-      rw [Fintype.card_eq_one_iff.mpr ⟨⟨0, isStrictlyUpperTriangular_zero⟩,
-        fun A ↦ Subtype.ext (Matrix.ext fun i ↦ i.elim0)⟩]; simp
+      have h1 : Fintype.card {A : Matrix (Fin 0) (Fin 0) R // A.IsStrictlyUpperTriangular} = 1 :=
+        Fintype.card_eq_one_iff.mpr
+          ⟨⟨0, StrictBlockTriangular.zero⟩, fun A ↦ Subtype.ext (Matrix.ext fun i ↦ i.elim0)⟩
+      rw [h1]; simp
     | succ m ih =>
       intro _
       rw [Fintype.card_congr (strictUpperEquivProd m R), Fintype.card_prod, ih,
@@ -415,16 +419,16 @@ theorem finrank_jordanExtendSubspace {n : ℕ} {F : Type*} [Field F]
   have hφ_surj : Function.Surjective φ := by
     rintro ⟨y, x, hx⟩
     have hx' : (B ^ k) *ᵥ (B *ᵥ x) = y := by
-      rw [Matrix.mulVec_mulVec, ← pow_succ]; simpa [Matrix.mulVecLin_apply] using hx
-    exact ⟨⟨B *ᵥ x, by rw [mem_jordanExtendSubspace, hx']; exact ⟨x, hx⟩⟩,
-      Subtype.ext (by simpa [φ] using hx')⟩
+      rw [Matrix.mulVec_mulVec, ← pow_succ]
+      simpa only [Matrix.mulVecLin_apply] using hx
+    exact ⟨⟨B *ᵥ x, by rw [mem_jordanExtendSubspace, hx']; exact ⟨x, hx⟩⟩, Subtype.ext hx'⟩
   have hker_eq : LinearMap.ker φ ≃ₗ[F] LinearMap.ker ((B ^ k).mulVecLin) :=
-    { toFun := fun x ↦ ⟨x.1.1, by
-        rw [LinearMap.mem_ker]; exact congrArg Subtype.val (LinearMap.mem_ker.1 x.2)⟩
-      invFun := fun x ↦ ⟨⟨x.1, by
-        rw [mem_jordanExtendSubspace, show (B ^ k) *ᵥ x.1 = 0 from LinearMap.mem_ker.1 x.2]
+    { toFun := fun x ↦ ⟨x.val.val, by
+        rw [LinearMap.mem_ker]; exact congrArg Subtype.val (LinearMap.mem_ker.1 x.property)⟩
+      invFun := fun x ↦ ⟨⟨x.val, by
+        rw [mem_jordanExtendSubspace, show (B ^ k) *ᵥ x.val = 0 from LinearMap.mem_ker.1 x.property]
         exact Submodule.zero_mem _⟩, by
-        rw [LinearMap.mem_ker]; exact Subtype.ext (LinearMap.mem_ker.1 x.2)⟩
+        rw [LinearMap.mem_ker]; exact Subtype.ext (LinearMap.mem_ker.1 x.property)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl
@@ -432,7 +436,7 @@ theorem finrank_jordanExtendSubspace {n : ℕ} {F : Type*} [Field F]
   have hrank_null := LinearMap.finrank_range_add_finrank_ker φ
   rw [LinearMap.range_eq_top.2 hφ_surj, finrank_top, hker_eq.finrank_eq] at hrank_null
   have hB := finrank_range_pow_add_finrank_ker_pow B k
-  have hS : Module.finrank F S = (B ^ (k + 1)).rank := by simp [S, Matrix.rank]
+  have hS : Module.finrank F S = (B ^ (k + 1)).rank := Matrix.finrank_range_mulVecLin _
   have hle : (B ^ (k + 1)).rank ≤ (B ^ k).rank := by
     rw [pow_succ]; exact Matrix.rank_mul_le_left _ _
   have hle_n : (B ^ k).rank ≤ n := Matrix.rank_le_width (B ^ k)
@@ -442,8 +446,8 @@ private theorem strictUpperEquivProd_symm_pow_succ_entries {n : ℕ} {R : Type*}
     (B : {B : Matrix (Fin n) (Fin n) R // B.IsStrictlyUpperTriangular}) (v : Fin n → R)
     (k : ℕ) :
     let A := ((strictUpperEquivProd n R).symm (B, v) : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
-    (∀ i j : Fin n, (A ^ (k + 1)) i.castSucc j.castSucc = (B.1 ^ (k + 1)) i j) ∧
-      (∀ i : Fin n, (A ^ (k + 1)) i.castSucc (Fin.last n) = ((B.1 ^ k) *ᵥ v) i) ∧
+    (∀ i j : Fin n, (A ^ (k + 1)) i.castSucc j.castSucc = (B.val ^ (k + 1)) i j) ∧
+      (∀ i : Fin n, (A ^ (k + 1)) i.castSucc (Fin.last n) = ((B.val ^ k) *ᵥ v) i) ∧
       (∀ j : Fin (n + 1), (A ^ (k + 1)) (Fin.last n) j = 0) := by
   intro A
   induction k with
@@ -452,19 +456,19 @@ private theorem strictUpperEquivProd_symm_pow_succ_entries {n : ℕ} {R : Type*}
     obtain ⟨ih_cc, ih_cl, ih_l⟩ := ih
     refine ⟨fun i j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
     · rw [pow_succ' A (k + 1), Matrix.mul_apply, Fin.sum_univ_castSucc,
-        pow_succ' B.1 (k + 1), Matrix.mul_apply]
+        pow_succ' B.val (k + 1), Matrix.mul_apply]
       have hsum :
           ∑ x : Fin n, A i.castSucc x.castSucc * (A ^ (k + 1)) x.castSucc j.castSucc =
-            ∑ x : Fin n, B.1 i x * (B.1 ^ (k + 1)) x j :=
+            ∑ x : Fin n, B.val i x * (B.val ^ (k + 1)) x j :=
         Finset.sum_congr rfl fun x _ ↦ by
           dsimp only [A]; rw [strictUpperEquivProd_symm_apply_castSucc_castSucc, ih_cc]
       rw [hsum]; dsimp only [A]
       rw [strictUpperEquivProd_symm_apply_castSucc_last, ih_l, mul_zero, add_zero]
     · rw [pow_succ' A (k + 1), Matrix.mul_apply, Fin.sum_univ_castSucc,
-        pow_succ' B.1 k, ← Matrix.mulVec_mulVec]
+        pow_succ' B.val k, ← Matrix.mulVec_mulVec]
       have hsum :
           ∑ x : Fin n, A i.castSucc x.castSucc * (A ^ (k + 1)) x.castSucc (Fin.last n) =
-            (B.1 *ᵥ ((B.1 ^ k) *ᵥ v)) i := by
+            (B.val *ᵥ ((B.val ^ k) *ᵥ v)) i := by
         rw [Matrix.mulVec]; exact Finset.sum_congr rfl fun x _ ↦ by
           dsimp only [A]; rw [strictUpperEquivProd_symm_apply_castSucc_castSucc, ih_cl]
       rw [hsum]; dsimp only [A]
@@ -488,16 +492,16 @@ private theorem snocZeroLin_injective (n : ℕ) (F : Type*) [Semiring F] :
 `v ∈ jordanExtendSubspace B.1 k`, and `rank (B ^ (k + 1)) + 1` otherwise. -/
 theorem rank_strictUpperEquivProd_symm_pow_succ {n : ℕ} {F : Type*} [Field F]
     (B : {B : Matrix (Fin n) (Fin n) F // B.IsStrictlyUpperTriangular}) (v : Fin n → F)
-    (k : ℕ) [Decidable (v ∈ jordanExtendSubspace B.1 k)] :
+    (k : ℕ) [Decidable (v ∈ jordanExtendSubspace B.val k)] :
     (((strictUpperEquivProd n F).symm (B, v) : Matrix (Fin (n + 1)) (Fin (n + 1)) F) ^
         (k + 1)).rank =
-      (B.1 ^ (k + 1)).rank + if v ∈ jordanExtendSubspace B.1 k then 0 else 1 := by
+      (B.val ^ (k + 1)).rank + if v ∈ jordanExtendSubspace B.val k then 0 else 1 := by
   set A := ((strictUpperEquivProd n F).symm (B, v) : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
   obtain ⟨hcc, hcl, hl⟩ := strictUpperEquivProd_symm_pow_succ_entries B v k
   have hmulVec (w : Fin (n + 1) → F) :
       (A ^ (k + 1)) *ᵥ w =
         snocZeroLin n F
-          ((B.1 ^ (k + 1)) *ᵥ Fin.init w + w (Fin.last n) • ((B.1 ^ k) *ᵥ v)) := by
+          ((B.val ^ (k + 1)) *ᵥ Fin.init w + w (Fin.last n) • ((B.val ^ k) *ᵥ v)) := by
     ext i
     induction i using Fin.lastCases with
     | last =>
@@ -509,13 +513,13 @@ theorem rank_strictUpperEquivProd_symm_pow_succ {n : ℕ} {F : Type*} [Field F]
         Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc]
       have hsum :
           ∑ j : Fin n, (A ^ (k + 1)) i.castSucc j.castSucc * w j.castSucc =
-            ∑ j : Fin n, (B.1 ^ (k + 1)) i j * Fin.init w j :=
+            ∑ j : Fin n, (B.val ^ (k + 1)) i j * Fin.init w j :=
         Finset.sum_congr rfl fun j _ ↦ by rw [hcc i j, Fin.init_def]
       rw [hsum, hcl i, mul_comm (w (Fin.last n))]; rfl
   have hrange :
       LinearMap.range ((A ^ (k + 1)).mulVecLin) =
         Submodule.map (snocZeroLin n F)
-          (LinearMap.range ((B.1 ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.1 ^ k) *ᵥ v)) := by
+          (LinearMap.range ((B.val ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.val ^ k) *ᵥ v)) := by
     refine le_antisymm ?_ ?_
     · rintro _ ⟨w, rfl⟩
       exact ⟨_, Submodule.add_mem _ (Submodule.mem_sup_left ⟨Fin.init w, rfl⟩)
@@ -524,61 +528,66 @@ theorem rank_strictUpperEquivProd_symm_pow_succ {n : ℕ} {F : Type*} [Field F]
     · rintro _ ⟨z, hz, rfl⟩
       obtain ⟨y₁, ⟨u, rfl⟩, y₂, hy₂, rfl⟩ := Submodule.mem_sup.mp hz
       obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy₂
-      exact ⟨Fin.snoc u c, by simpa [Matrix.mulVecLin_apply] using hmulVec (Fin.snoc u c)⟩
+      exact ⟨Fin.snoc u c, by
+        simpa only [Matrix.mulVecLin_apply, Fin.init_snoc, Fin.snoc_last, map_add, map_smul] using
+          hmulVec (Fin.snoc u c)⟩
   have hfin :
       (A ^ (k + 1)).rank =
         Module.finrank F
-          ↥(LinearMap.range ((B.1 ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.1 ^ k) *ᵥ v)) := by
-    rw [Matrix.rank, hrange]
+          ↥(LinearMap.range ((B.val ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.val ^ k) *ᵥ v)) := by
+    rw [← Matrix.finrank_range_mulVecLin, hrange]
     exact (Submodule.equivMapOfInjective (snocZeroLin n F)
       (snocZeroLin_injective n F) _).finrank_eq.symm
   rw [hfin]
-  by_cases hv : v ∈ jordanExtendSubspace B.1 k
+  by_cases hv : v ∈ jordanExtendSubspace B.val k
   · have hsup :
-        LinearMap.range ((B.1 ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.1 ^ k) *ᵥ v) =
-          LinearMap.range ((B.1 ^ (k + 1)).mulVecLin) :=
+        LinearMap.range ((B.val ^ (k + 1)).mulVecLin) ⊔ F ∙ ((B.val ^ k) *ᵥ v) =
+          LinearMap.range ((B.val ^ (k + 1)).mulVecLin) :=
       sup_eq_left.mpr ((Submodule.span_singleton_le_iff_mem _ _).mpr
-        ((mem_jordanExtendSubspace B.1 k v).mp hv))
-    rw [hsup, ite_eq_left hv, add_zero, Matrix.rank]
-  · have hv' : (B.1 ^ k) *ᵥ v ∉ LinearMap.range ((B.1 ^ (k + 1)).mulVecLin) := by
+        ((mem_jordanExtendSubspace B.val k v).mp hv))
+    rw [hsup, ite_eq_left hv, add_zero, Matrix.finrank_range_mulVecLin]
+  · have hv' : (B.val ^ k) *ᵥ v ∉ LinearMap.range ((B.val ^ (k + 1)).mulVecLin) := by
       simpa [mem_jordanExtendSubspace] using hv
-    rw [Submodule.finrank_sup_span_singleton hv', ite_eq_right hv, Matrix.rank]
+    rw [Submodule.finrank_sup_span_singleton hv', ite_eq_right hv, Matrix.finrank_range_mulVecLin]
 
 /-- **Power-rank transition across the jump index `r`.** -/
 theorem rank_strictUpperEquivProd_symm_pow_of_min {n : ℕ} {F : Type*} [Field F]
     (B : {B : Matrix (Fin n) (Fin n) F // B.IsStrictlyUpperTriangular}) (v : Fin n → F)
-    {r : ℕ} (hr : v ∈ jordanExtendSubspace B.1 r)
-    (hr_min : 0 < r → v ∉ jordanExtendSubspace B.1 (r - 1)) (k : ℕ) :
+    {r : ℕ} (hr : v ∈ jordanExtendSubspace B.val r)
+    (hr_min : 0 < r → v ∉ jordanExtendSubspace B.val (r - 1)) (k : ℕ) :
     (((strictUpperEquivProd n F).symm (B, v) : Matrix (Fin (n + 1)) (Fin (n + 1)) F) ^ k).rank =
-      (B.1 ^ k).rank + if k ≤ r then 1 else 0 := by
+      (B.val ^ k).rank + if k ≤ r then 1 else 0 := by
   classical
   cases k with
   | zero => simp [Matrix.rank_one]
   | succ k =>
     rw [rank_strictUpperEquivProd_symm_pow_succ]
     by_cases hkr : k + 1 ≤ r
-    · have hnot : v ∉ jordanExtendSubspace B.1 k := fun hmem ↦
-        hr_min (by omega) (monotone_jordanExtendSubspace B.1 (by omega) hmem)
+    · have hnot : v ∉ jordanExtendSubspace B.val k := fun hmem ↦
+        hr_min (by omega) (monotone_jordanExtendSubspace B.val (by omega) hmem)
       simp [hkr, hnot]
-    · have hmem : v ∈ jordanExtendSubspace B.1 k :=
-        monotone_jordanExtendSubspace B.1 (by omega) hr
+    · have hmem : v ∈ jordanExtendSubspace B.val k :=
+        monotone_jordanExtendSubspace B.val (by omega) hr
       simp [hkr, hmem]
 
 /-- **Column-length update under upper-left bordering.** -/
 theorem colLen_ofPartition_jordanPartition_strictUpperEquivProd_symm {n : ℕ} {F : Type*} [Field F]
     (B : {B : Matrix (Fin n) (Fin n) F // B.IsStrictlyUpperTriangular}) (v : Fin n → F)
-    {r : ℕ} (hr : v ∈ jordanExtendSubspace B.1 r)
-    (hr_min : 0 < r → v ∉ jordanExtendSubspace B.1 (r - 1)) (k : ℕ) :
+    {r : ℕ} (hr : v ∈ jordanExtendSubspace B.val r)
+    (hr_min : 0 < r → v ∉ jordanExtendSubspace B.val (r - 1)) (k : ℕ) :
     (YoungDiagram.ofPartition
         (((strictUpperEquivProd n F).symm (B, v) :
             Matrix (Fin (n + 1)) (Fin (n + 1)) F).jordanPartition
-          ((strictUpperEquivProd n F).symm (B, v)).2.isNilpotent)).colLen k =
-      (YoungDiagram.ofPartition (B.1.jordanPartition B.2.isNilpotent)).colLen k +
+          (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦
+            ((strictUpperEquivProd n F).symm (B, v)).property h))).colLen k =
+      (YoungDiagram.ofPartition
+        (B.val.jordanPartition
+          (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ B.property h))).colLen k +
         if k = r then 1 else 0 := by
   rw [colLen_ofPartition_jordanPartition, colLen_ofPartition_jordanPartition,
     rank_strictUpperEquivProd_symm_pow_of_min B v hr hr_min k,
     rank_strictUpperEquivProd_symm_pow_of_min B v hr hr_min (k + 1)]
-  have hle : (B.1 ^ (k + 1)).rank ≤ (B.1 ^ k).rank := by
+  have hle : (B.val ^ (k + 1)).rank ≤ (B.val ^ k).rank := by
     rw [pow_succ]; exact Matrix.rank_mul_le_left _ _
   split_ifs <;> omega
 
@@ -590,12 +599,14 @@ private theorem youngDiagram_ext_colLen {μ ν : YoungDiagram}
 theorem jordanPartition_strictUpperEquivProd_symm_eq_iff {n : ℕ} {F : Type*} [Field F]
     {lam : (n + 1).Partition} {c : ℕ × ℕ} (hc : (YoungDiagram.ofPartition lam).IsCorner c)
     (B : {B : Matrix (Fin n) (Fin n) F // B.IsStrictlyUpperTriangular}) (v : Fin n → F)
-    (hc_mem : v ∈ jordanExtendSubspace B.1 c.2)
-    (hc_min : 0 < c.2 → v ∉ jordanExtendSubspace B.1 (c.2 - 1)) :
+    (hc_mem : v ∈ jordanExtendSubspace B.val c.2)
+    (hc_min : 0 < c.2 → v ∉ jordanExtendSubspace B.val (c.2 - 1)) :
     ((strictUpperEquivProd n F).symm (B, v) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) F).jordanPartition
-        ((strictUpperEquivProd n F).symm (B, v)).2.isNilpotent = lam ↔
-      B.1.jordanPartition B.2.isNilpotent =
+        (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦
+          ((strictUpperEquivProd n F).symm (B, v)).property h) = lam ↔
+      B.val.jordanPartition
+          (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ B.property h) =
         ((YoungDiagram.ofPartition lam).erase c).toPartition (n := n) (by
           have h := hc.card_erase; rw [YoungDiagram.card_ofPartition] at h; omega) := by
   have hpos : 0 < (YoungDiagram.ofPartition lam).colLen c.2 :=
@@ -621,24 +632,28 @@ theorem jordanPartition_strictUpperEquivProd_symm_eq_iff {n : ℕ} {F : Type*} [
 theorem existsUnique_corner_of_jordanPartition_strictUpperEquivProd_symm_eq {n : ℕ} {F : Type*}
     [Field F] {lam : (n + 1).Partition}
     (A : {A : Matrix (Fin (n + 1)) (Fin (n + 1)) F // A.IsStrictlyUpperTriangular})
-    (hA : A.1.jordanPartition A.2.isNilpotent = lam) :
+    (hA : A.val.jordanPartition
+      (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ A.property h) = lam) :
     ∃! c : ℕ × ℕ, c ∈ (YoungDiagram.ofPartition lam).corners ∧
       let Bv := strictUpperEquivProd n F A
-      (Bv.2 ∈ jordanExtendSubspace Bv.1.1 c.2 ∧
-        (0 < c.2 → Bv.2 ∉ jordanExtendSubspace Bv.1.1 (c.2 - 1))) ∧
+      (Bv.2 ∈ jordanExtendSubspace Bv.1.val c.2 ∧
+        (0 < c.2 → Bv.2 ∉ jordanExtendSubspace Bv.1.val (c.2 - 1))) ∧
       (∀ hc : (YoungDiagram.ofPartition lam).IsCorner c,
-        Bv.1.1.jordanPartition Bv.1.2.isNilpotent =
+        Bv.1.val.jordanPartition
+            (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ Bv.1.property h) =
           ((YoungDiagram.ofPartition lam).erase c).toPartition (n := n) (by
             have h := hc.card_erase; rw [YoungDiagram.card_ofPartition] at h; omega)) := by
   classical
   set B := (strictUpperEquivProd n F A).1
   set v := (strictUpperEquivProd n F A).2
-  have hBn : B.1 ^ n = 0 := by simpa [Fintype.card_fin] using B.2.pow_card_eq_zero
-  have hex : ∃ k, v ∈ jordanExtendSubspace B.1 k :=
+  have hBn : B.val ^ n = 0 := by
+    simpa [Fintype.card_fin] using
+      pow_card_eq_zero_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ B.property h
+  have hex : ∃ k, v ∈ jordanExtendSubspace B.val k :=
     ⟨n, by rw [jordanExtendSubspace_eq_top_of_pow_eq_zero hBn]; trivial⟩
   set r := Nat.find hex
-  have hr : v ∈ jordanExtendSubspace B.1 r := Nat.find_spec hex
-  have hr_min : 0 < r → v ∉ jordanExtendSubspace B.1 (r - 1) := fun hpos ↦
+  have hr : v ∈ jordanExtendSubspace B.val r := Nat.find_spec hex
+  have hr_min : 0 < r → v ∉ jordanExtendSubspace B.val (r - 1) := fun hpos ↦
     Nat.find_min hex (Nat.sub_lt hpos Nat.zero_lt_one)
   have hsymm : (strictUpperEquivProd n F).symm (B, v) = A :=
     (strictUpperEquivProd n F).symm_apply_apply A
@@ -646,9 +661,12 @@ theorem existsUnique_corner_of_jordanPartition_strictUpperEquivProd_symm_eq {n :
   have hA_eq :
       ((strictUpperEquivProd n F).symm (B, v) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) F).jordanPartition
-          ((strictUpperEquivProd n F).symm (B, v)).2.isNilpotent = lam := by
+          (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦
+            ((strictUpperEquivProd n F).symm (B, v)).property h) = lam := by
     simpa [hsymm] using hA
-  set DB := YoungDiagram.ofPartition (B.1.jordanPartition B.2.isNilpotent)
+  set DB := YoungDiagram.ofPartition
+    (B.val.jordanPartition
+      (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ B.property h))
   set c : ℕ × ℕ := (DB.colLen r, r)
   have hc_corner : (YoungDiagram.ofPartition lam).IsCorner c := by
     rw [YoungDiagram.isCorner_def]
@@ -664,8 +682,8 @@ theorem existsUnique_corner_of_jordanPartition_strictUpperEquivProd_symm_eq {n :
   have hc'_col : c'.2 = r := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact hr_min (by omega) (monotone_jordanExtendSubspace B.1 (by omega) hc'_r)
-    · exact hc'_min (by omega) (monotone_jordanExtendSubspace B.1 (by omega) hr)
+    · exact hr_min (by omega) (monotone_jordanExtendSubspace B.val (by omega) hc'_r)
+    · exact hc'_min (by omega) (monotone_jordanExtendSubspace B.val (by omega) hr)
   have h1 := (YoungDiagram.mem_corners.mp hc'_mem).colLen_eq_fst_add_one
   have h2 := hc_corner.colLen_eq_fst_add_one
   rw [hc'_col] at h1; rw [show c.2 = r from rfl] at h2
@@ -676,35 +694,35 @@ private theorem strictUpperJordanPartitionSigma_ext {n : ℕ} {F : Type*} [Field
     {c₁ c₂ : (YoungDiagram.ofPartition lam).corners} (hc : c₁ = c₂)
     {B₁ : {B : Matrix (Fin n) (Fin n) F //
       ∃ hB : B.IsStrictlyUpperTriangular,
-        B.jordanPartition hB.isNilpotent =
-          ((YoungDiagram.ofPartition lam).erase c₁.1).toPartition (n := n) (by
-            have h := (YoungDiagram.mem_corners.mp c₁.2).card_erase
+        B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+          ((YoungDiagram.ofPartition lam).erase c₁.val).toPartition (n := n) (by
+            have h := (YoungDiagram.mem_corners.mp c₁.property).card_erase
             rw [YoungDiagram.card_ofPartition] at h; omega)}}
     {B₂ : {B : Matrix (Fin n) (Fin n) F //
       ∃ hB : B.IsStrictlyUpperTriangular,
-        B.jordanPartition hB.isNilpotent =
-          ((YoungDiagram.ofPartition lam).erase c₂.1).toPartition (n := n) (by
-            have h := (YoungDiagram.mem_corners.mp c₂.2).card_erase
+        B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+          ((YoungDiagram.ofPartition lam).erase c₂.val).toPartition (n := n) (by
+            have h := (YoungDiagram.mem_corners.mp c₂.property).card_erase
             rw [YoungDiagram.card_ofPartition] at h; omega)}}
-    (hB : B₁.1 = B₂.1)
+    (hB : B₁.val = B₂.val)
     {v₁ : {v : Fin n → F //
-      v ∈ jordanExtendSubspace B₁.1 c₁.1.2 ∧
-        (0 < c₁.1.2 → v ∉ jordanExtendSubspace B₁.1 (c₁.1.2 - 1))}}
+      v ∈ jordanExtendSubspace B₁.val c₁.val.2 ∧
+        (0 < c₁.val.2 → v ∉ jordanExtendSubspace B₁.val (c₁.val.2 - 1))}}
     {v₂ : {v : Fin n → F //
-      v ∈ jordanExtendSubspace B₂.1 c₂.1.2 ∧
-        (0 < c₂.1.2 → v ∉ jordanExtendSubspace B₂.1 (c₂.1.2 - 1))}}
-    (hv : v₁.1 = v₂.1) :
+      v ∈ jordanExtendSubspace B₂.val c₂.val.2 ∧
+        (0 < c₂.val.2 → v ∉ jordanExtendSubspace B₂.val (c₂.val.2 - 1))}}
+    (hv : v₁.val = v₂.val) :
     (⟨c₁, ⟨B₁, v₁⟩⟩ :
       Σ c : (YoungDiagram.ofPartition lam).corners,
         Σ B : {B : Matrix (Fin n) (Fin n) F //
           ∃ hB : B.IsStrictlyUpperTriangular,
-            B.jordanPartition hB.isNilpotent =
-              ((YoungDiagram.ofPartition lam).erase c.1).toPartition (n := n) (by
-                have h := (YoungDiagram.mem_corners.mp c.2).card_erase
+            B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+              ((YoungDiagram.ofPartition lam).erase c.val).toPartition (n := n) (by
+                have h := (YoungDiagram.mem_corners.mp c.property).card_erase
                 rw [YoungDiagram.card_ofPartition] at h; omega)},
           {v : Fin n → F //
-            v ∈ jordanExtendSubspace B.1 c.1.2 ∧
-              (0 < c.1.2 → v ∉ jordanExtendSubspace B.1 (c.1.2 - 1))}) =
+            v ∈ jordanExtendSubspace B.val c.val.2 ∧
+              (0 < c.val.2 → v ∉ jordanExtendSubspace B.val (c.val.2 - 1))}) =
       ⟨c₂, ⟨B₂, v₂⟩⟩ := by
   subst hc; rcases B₁ with ⟨B₁, _⟩; rcases B₂ with ⟨B₂, _⟩
   dsimp only at hB; subst hB; rcases v₁ with ⟨v₁, _⟩; rcases v₂ with ⟨v₂, _⟩
@@ -714,47 +732,50 @@ private theorem strictUpperJordanPartitionSigma_ext {n : ℕ} {F : Type*} [Field
 noncomputable def strictUpperJordanPartitionEquiv {n : ℕ} (F : Type*) [Field F]
     (lam : (n + 1).Partition) :
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) F //
-      ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam} ≃
+      ∃ hA : A.IsStrictlyUpperTriangular,
+        A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+          lam} ≃
       Σ c : (YoungDiagram.ofPartition lam).corners,
         Σ B : {B : Matrix (Fin n) (Fin n) F //
           ∃ hB : B.IsStrictlyUpperTriangular,
-            B.jordanPartition hB.isNilpotent =
-              ((YoungDiagram.ofPartition lam).erase c.1).toPartition (n := n) (by
-                have h := (YoungDiagram.mem_corners.mp c.2).card_erase
+            B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+              ((YoungDiagram.ofPartition lam).erase c.val).toPartition (n := n) (by
+                have h := (YoungDiagram.mem_corners.mp c.property).card_erase
                 rw [YoungDiagram.card_ofPartition] at h; omega)},
           {v : Fin n → F //
-            v ∈ jordanExtendSubspace B.1 c.1.2 ∧
-              (0 < c.1.2 → v ∉ jordanExtendSubspace B.1 (c.1.2 - 1))} where
+            v ∈ jordanExtendSubspace B.val c.val.2 ∧
+              (0 < c.val.2 → v ∉ jordanExtendSubspace B.val (c.val.2 - 1))} where
   toFun A :=
     let A' : {M : Matrix (Fin (n + 1)) (Fin (n + 1)) F // M.IsStrictlyUpperTriangular} :=
-      ⟨A.1, Classical.choose A.2⟩
+      ⟨A.val, Classical.choose A.property⟩
     let hex := existsUnique_corner_of_jordanPartition_strictUpperEquivProd_symm_eq
-      A' (Classical.choose_spec A.2)
+      A' (Classical.choose_spec A.property)
     let c := Classical.choose hex.exists
     let hspec := Classical.choose_spec hex.exists
     ⟨⟨c, hspec.1⟩,
-      ⟨(strictUpperEquivProd n F A').1.1,
-        ⟨(strictUpperEquivProd n F A').1.2, hspec.2.2 (YoungDiagram.mem_corners.mp hspec.1)⟩⟩,
+      ⟨(strictUpperEquivProd n F A').1.val,
+        ⟨(strictUpperEquivProd n F A').1.property, hspec.2.2
+            (YoungDiagram.mem_corners.mp hspec.1)⟩⟩,
       ⟨(strictUpperEquivProd n F A').2, hspec.2.1⟩⟩
   invFun x :=
     let B : {B : Matrix (Fin n) (Fin n) F // B.IsStrictlyUpperTriangular} :=
-      ⟨x.2.1.1, Classical.choose x.2.1.2⟩
-    let A := (strictUpperEquivProd n F).symm (B, x.2.2.1)
-    ⟨A.1, ⟨A.2, (jordanPartition_strictUpperEquivProd_symm_eq_iff
-      (YoungDiagram.mem_corners.mp x.1.2) B x.2.2.1 x.2.2.2.1 x.2.2.2.2).mpr
-      (Classical.choose_spec x.2.1.2)⟩⟩
+      ⟨x.2.1.val, Classical.choose x.2.1.property⟩
+    let A := (strictUpperEquivProd n F).symm (B, x.2.2.val)
+    ⟨A.val, ⟨A.property, (jordanPartition_strictUpperEquivProd_symm_eq_iff
+      (YoungDiagram.mem_corners.mp x.1.property) B x.2.2.val x.2.2.property.1 x.2.2.property.2).mpr
+      (Classical.choose_spec x.2.1.property)⟩⟩
   left_inv A := by
     refine Subtype.ext ?_; dsimp only
     have hpair :
         ∀ (p : {M : Matrix (Fin n) (Fin n) F // M.IsStrictlyUpperTriangular} × (Fin n → F))
-          (h : p.1.1.IsStrictlyUpperTriangular),
-          ((strictUpperEquivProd n F).symm (⟨p.1.1, h⟩, p.2) :
+          (h : p.1.val.IsStrictlyUpperTriangular),
+          ((strictUpperEquivProd n F).symm (⟨p.1.val, h⟩, p.2) :
             Matrix (Fin (n + 1)) (Fin (n + 1)) F) =
             ((strictUpperEquivProd n F).symm p : Matrix (Fin (n + 1)) (Fin (n + 1)) F) :=
       fun _ _ ↦ rfl
-    rw [hpair ((strictUpperEquivProd n F) ⟨A.1, Classical.choose A.2⟩)]
+    rw [hpair ((strictUpperEquivProd n F) ⟨A.val, Classical.choose A.property⟩)]
     exact congrArg Subtype.val
-      ((strictUpperEquivProd n F).symm_apply_apply ⟨A.1, Classical.choose A.2⟩)
+      ((strictUpperEquivProd n F).symm_apply_apply ⟨A.val, Classical.choose A.property⟩)
   right_inv x := by
     obtain ⟨c, ⟨B, hB_ex⟩, ⟨v, hv₁, hv₂⟩⟩ := x
     rcases hB_ex with ⟨hB, hBp⟩
@@ -762,13 +783,16 @@ noncomputable def strictUpperJordanPartitionEquiv {n : ℕ} (F : Type*) [Field F
       ⟨B, Classical.choose (⟨hB, hBp⟩ : ∃ hB' : B.IsStrictlyUpperTriangular, _)⟩
     let A' : {M : Matrix (Fin (n + 1)) (Fin (n + 1)) F // M.IsStrictlyUpperTriangular} :=
       (strictUpperEquivProd n F).symm (B₀, v)
-    have hA' : A'.1.jordanPartition A'.2.isNilpotent = lam :=
+    have hA' : A'.val.jordanPartition
+        (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ A'.property h) = lam :=
       (jordanPartition_strictUpperEquivProd_symm_eq_iff
-        (YoungDiagram.mem_corners.mp c.2) B₀ v hv₁ hv₂).mpr hBp
-    let hA_ex : ∃ hA : A'.1.IsStrictlyUpperTriangular, A'.1.jordanPartition hA.isNilpotent = lam :=
-      ⟨A'.2, hA'⟩
+        (YoungDiagram.mem_corners.mp c.property) B₀ v hv₁ hv₂).mpr hBp
+    let hA_ex : ∃ hA : A'.val.IsStrictlyUpperTriangular,
+        A'.val.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+          lam :=
+      ⟨A'.property, hA'⟩
     let A₀ : {M : Matrix (Fin (n + 1)) (Fin (n + 1)) F // M.IsStrictlyUpperTriangular} :=
-      ⟨A'.1, Classical.choose hA_ex⟩
+      ⟨A'.val, Classical.choose hA_ex⟩
     have hA₀ : A₀ = A' := Subtype.ext rfl
     have hBv : strictUpperEquivProd n F A₀ = (B₀, v) := by
       rw [hA₀]; exact (strictUpperEquivProd n F).apply_symm_apply (B₀, v)
@@ -776,12 +800,12 @@ noncomputable def strictUpperJordanPartitionEquiv {n : ℕ} (F : Type*) [Field F
       A₀ (Classical.choose_spec hA_ex)
     let c₀ := Classical.choose hex.exists
     let hspec := Classical.choose_spec hex.exists
-    have heq_c : c₀ = c.1 := by
-      refine hex.unique hspec ⟨c.2, ?_, fun _ ↦ ?_⟩
+    have heq_c : c₀ = c.val := by
+      refine hex.unique hspec ⟨c.property, ?_, fun _ ↦ ?_⟩
       · rw [hBv]; exact ⟨hv₁, hv₂⟩
       · rw [hBv]; exact hBp
     exact strictUpperJordanPartitionSigma_ext (Subtype.ext heq_c)
-      (congrArg (fun p ↦ p.1.1) hBv) (congrArg Prod.snd hBv)
+      (congrArg (fun p ↦ p.1.val) hBv) (congrArg Prod.snd hBv)
 
 @[simp]
 theorem strictUpperJordanPartitionEquiv_symm_apply_coe {n : ℕ} (F : Type*) [Field F]
@@ -789,15 +813,15 @@ theorem strictUpperJordanPartitionEquiv_symm_apply_coe {n : ℕ} (F : Type*) [Fi
     (x : Σ c : (YoungDiagram.ofPartition lam).corners,
       Σ B : {B : Matrix (Fin n) (Fin n) F //
         ∃ hB : B.IsStrictlyUpperTriangular,
-          B.jordanPartition hB.isNilpotent =
-            ((YoungDiagram.ofPartition lam).erase c.1).toPartition (n := n) (by
-              have h := (YoungDiagram.mem_corners.mp c.2).card_erase
+          B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+            ((YoungDiagram.ofPartition lam).erase c.val).toPartition (n := n) (by
+              have h := (YoungDiagram.mem_corners.mp c.property).card_erase
               rw [YoungDiagram.card_ofPartition] at h; omega)},
         {v : Fin n → F //
-          v ∈ jordanExtendSubspace B.1 c.1.2 ∧
-            (0 < c.1.2 → v ∉ jordanExtendSubspace B.1 (c.1.2 - 1))}) :
+          v ∈ jordanExtendSubspace B.val c.val.2 ∧
+            (0 < c.val.2 → v ∉ jordanExtendSubspace B.val (c.val.2 - 1))}) :
     ((strictUpperJordanPartitionEquiv F lam).symm x : Matrix (Fin (n + 1)) (Fin (n + 1)) F) =
-      ((strictUpperEquivProd n F).symm (⟨x.2.1.1, Classical.choose x.2.1.2⟩, x.2.2.1) :
+      ((strictUpperEquivProd n F).symm (⟨x.2.1.val, Classical.choose x.2.1.property⟩, x.2.2.val) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) F) := rfl
 
 end BorderingAndSubspace
@@ -841,10 +865,10 @@ noncomputable def strictUpperJordanPoly : ∀ {n : ℕ}, n.Partition → Polynom
   | 0, _ => 1
   | n + 1, lam =>
     ∑ c ∈ (YoungDiagram.ofPartition lam).corners.attach,
-      borodinWeight lam c.1 *
+      borodinWeight lam c.val *
         strictUpperJordanPoly
-          (((YoungDiagram.ofPartition lam).erase c.1).toPartition (n := n) (by
-            have h := (YoungDiagram.mem_corners.mp c.2).card_erase
+          (((YoungDiagram.ofPartition lam).erase c.val).toPartition (n := n) (by
+            have h := (YoungDiagram.mem_corners.mp c.property).card_erase
             rw [YoungDiagram.card_ofPartition] at h; omega))
 
 /-- At `n = 0`, `Matrix.strictUpperJordanPoly` is `1`. -/
@@ -855,10 +879,10 @@ theorem strictUpperJordanPoly_zero (lam : Nat.Partition 0) : strictUpperJordanPo
 theorem strictUpperJordanPoly_succ {n : ℕ} (lam : (n + 1).Partition) :
     strictUpperJordanPoly lam =
       ∑ c ∈ (YoungDiagram.ofPartition lam).corners.attach,
-        borodinWeight lam c.1 *
+        borodinWeight lam c.val *
           strictUpperJordanPoly
-            (((YoungDiagram.ofPartition lam).erase c.1).toPartition (n := n) (by
-              have h := (YoungDiagram.mem_corners.mp c.2).card_erase
+            (((YoungDiagram.ofPartition lam).erase c.val).toPartition (n := n) (by
+              have h := (YoungDiagram.mem_corners.mp c.property).card_erase
               rw [YoungDiagram.card_ofPartition] at h; omega)) := rfl
 
 /-- For `(1ⁿ)`, `Matrix.strictUpperJordanPoly` is `1`. -/
@@ -969,7 +993,7 @@ theorem strictUpperJordanPoly_indiscrete_two :
 private theorem card_jordanExtendFiber_eq_eval {m : ℕ} (F : Type*) [Field F] [Fintype F]
     {lam : (m + 1).Partition} {c : ℕ × ℕ} (hc : (YoungDiagram.ofPartition lam).IsCorner c)
     (B : Matrix (Fin m) (Fin m) F) (hB : B.IsStrictlyUpperTriangular)
-    (hBp : B.jordanPartition hB.isNilpotent =
+    (hBp : B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
       ((YoungDiagram.ofPartition lam).erase c).toPartition (n := m) (by
         have h := hc.card_erase; rw [YoungDiagram.card_ofPartition] at h; omega))
     [Fintype {v : Fin m → F //
@@ -982,7 +1006,9 @@ private theorem card_jordanExtendFiber_eq_eval {m : ℕ} (F : Type*) [Field F] [
       Module.finrank F (jordanExtendSubspace B k) =
         m - (if c.2 = k then (YoungDiagram.ofPartition lam).colLen k - 1
           else (YoungDiagram.ofPartition lam).colLen k) := by
-    rw [finrank_jordanExtendSubspace, ← colLen_ofPartition_jordanPartition B hB.isNilpotent k,
+    rw [finrank_jordanExtendSubspace,
+      ← colLen_ofPartition_jordanPartition B
+        (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) k,
       hBp, YoungDiagram.ofPartition_toPartition, hc.colLen_erase]
   have hpos_col : 1 ≤ (YoungDiagram.ofPartition lam).colLen c.2 :=
     Nat.succ_le_of_lt (Nat.zero_lt_of_lt (YoungDiagram.mem_iff_lt_colLen.mp hc.mem))
@@ -997,11 +1023,11 @@ private theorem card_jordanExtendFiber_eq_eval {m : ℕ} (F : Type*) [Field F] [
         {v : Fin m → F //
           v ∈ jordanExtendSubspace B c.2 ∧ (0 < c.2 → v ∉ jordanExtendSubspace B (c.2 - 1))} ≃
           ↥(jordanExtendSubspace B 0) :=
-      { toFun := fun v ↦ ⟨v.1, by
-          let u := v.1; have hv : u ∈ jordanExtendSubspace B c.2 := v.2.1
+      { toFun := fun v ↦ ⟨v.val, by
+          let u := v.val; have hv : u ∈ jordanExtendSubspace B c.2 := v.property.1
           rw [hc0] at hv; exact hv⟩
-        invFun := fun v ↦ ⟨v.1, by
-          let u := v.1; have hv : u ∈ jordanExtendSubspace B 0 := v.2
+        invFun := fun v ↦ ⟨v.val, by
+          let u := v.val; have hv : u ∈ jordanExtendSubspace B 0 := v.property
           rw [← hc0] at hv; exact hv, fun h ↦ absurd h (by omega)⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl }
@@ -1017,8 +1043,8 @@ private theorem card_jordanExtendFiber_eq_eval {m : ℕ} (F : Type*) [Field F] [
           v ∈ jordanExtendSubspace B c.2 ∧ (0 < c.2 → v ∉ jordanExtendSubspace B (c.2 - 1))} ≃
           {v : Fin m → F //
             v ∈ jordanExtendSubspace B c.2 ∧ v ∉ jordanExtendSubspace B (c.2 - 1)} :=
-      { toFun := fun v ↦ ⟨v.1, v.2.1, v.2.2 hlt⟩
-        invFun := fun v ↦ ⟨v.1, v.2.1, fun _ ↦ v.2.2⟩
+      { toFun := fun v ↦ ⟨v.val, v.property.1, v.property.2 hlt⟩
+        invFun := fun v ↦ ⟨v.val, v.property.1, fun _ ↦ v.property.2⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl }
     have hsplit :
@@ -1027,11 +1053,11 @@ private theorem card_jordanExtendFiber_eq_eval {m : ℕ} (F : Type*) [Field F] [
             {v : Fin m → F //
               v ∈ jordanExtendSubspace B c.2 ∧ v ∉ jordanExtendSubspace B (c.2 - 1)} :=
       { toFun := fun v ↦
-          if h : v.1 ∈ jordanExtendSubspace B (c.2 - 1) then Sum.inl ⟨v.1, h⟩
-          else Sum.inr ⟨v.1, v.2, h⟩
+          if h : v.val ∈ jordanExtendSubspace B (c.2 - 1) then Sum.inl ⟨v.val, h⟩
+          else Sum.inr ⟨v.val, v.property, h⟩
         invFun := Sum.elim
-          (fun v ↦ ⟨v.1, monotone_jordanExtendSubspace B (Nat.sub_le _ _) v.2⟩)
-          (fun v ↦ ⟨v.1, v.2.1⟩)
+          (fun v ↦ ⟨v.val, monotone_jordanExtendSubspace B (Nat.sub_le _ _) v.property⟩)
+          (fun v ↦ ⟨v.val, v.property.1⟩)
         left_inv := fun ⟨v, _⟩ ↦ by by_cases h : v ∈ jordanExtendSubspace B (c.2 - 1) <;> simp [h]
         right_inv := fun s ↦ by rcases s with ⟨v, hv⟩ | ⟨v, _, hv₂⟩ <;> simp [*] }
     have hcard_split := Fintype.card_congr hsplit
@@ -1052,23 +1078,31 @@ partition `lam` equals `(strictUpperJordanPoly lam).eval (Fintype.card F : ℤ)`
 theorem card_strictUpperTriangular_jordanPartition_eq_eval {n : ℕ} (F : Type*) [Field F]
     [Fintype F] (lam : n.Partition)
     [Fintype {A : Matrix (Fin n) (Fin n) F //
-      ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam}] :
+      ∃ hA : A.IsStrictlyUpperTriangular,
+        A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+          lam}] :
     (Fintype.card {A : Matrix (Fin n) (Fin n) F //
-      ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam} : ℤ) =
+      ∃ hA : A.IsStrictlyUpperTriangular,
+        A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+          lam} : ℤ) =
       (strictUpperJordanPoly lam).eval (Fintype.card F : ℤ) := by
   classical
   have key :
       ∀ m : ℕ, ∀ (lam' : m.Partition)
         [Fintype {A : Matrix (Fin m) (Fin m) F //
-          ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam'}],
+          ∃ hA : A.IsStrictlyUpperTriangular,
+            A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+              lam'}],
         (Fintype.card {A : Matrix (Fin m) (Fin m) F //
-          ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam'} : ℤ) =
+          ∃ hA : A.IsStrictlyUpperTriangular,
+            A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+              lam'} : ℤ) =
           (strictUpperJordanPoly lam').eval (Fintype.card F : ℤ) := by
     intro m
     induction m with
     | zero =>
       intro lam' _
-      rw [Fintype.card_eq_one_iff.mpr ⟨⟨0, isStrictlyUpperTriangular_zero, Subsingleton.elim _ _⟩,
+      rw [Fintype.card_eq_one_iff.mpr ⟨⟨0, StrictBlockTriangular.zero, Subsingleton.elim _ _⟩,
         fun A ↦ Subtype.ext (Matrix.ext fun i ↦ i.elim0)⟩]; simp
     | succ m ih =>
       intro lam' _
@@ -1077,18 +1111,21 @@ theorem card_strictUpperTriangular_jordanPartition_eq_eval {n : ℕ} (F : Type*)
       rw [hcongr, Nat.cast_sum, strictUpperJordanPoly_succ, Polynomial.eval_finsetSum,
         ← Finset.univ_eq_attach]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      have hc : (YoungDiagram.ofPartition lam').IsCorner c.1 := YoungDiagram.mem_corners.mp c.2
-      set μ : m.Partition := ((YoungDiagram.ofPartition lam').erase c.1).toPartition (n := m) (by
+      have hc : (YoungDiagram.ofPartition lam').IsCorner c.val :=
+          YoungDiagram.mem_corners.mp c.property
+      set μ : m.Partition := ((YoungDiagram.ofPartition lam').erase c.val).toPartition (n := m) (by
         have h := hc.card_erase; rw [YoungDiagram.card_ofPartition] at h; omega)
       have hv_card :
           ∀ B : {B : Matrix (Fin m) (Fin m) F //
-            ∃ hB : B.IsStrictlyUpperTriangular, B.jordanPartition hB.isNilpotent = μ},
+            ∃ hB : B.IsStrictlyUpperTriangular,
+              B.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hB h) =
+                μ},
             (Fintype.card {v : Fin m → F //
-              v ∈ jordanExtendSubspace B.1 c.1.2 ∧
-                (0 < c.1.2 → v ∉ jordanExtendSubspace B.1 (c.1.2 - 1))} : ℤ) =
-              (borodinWeight lam' c.1).eval (Fintype.card F : ℤ) :=
-        fun B ↦ card_jordanExtendFiber_eq_eval F hc B.1
-          (Classical.choose B.2) (Classical.choose_spec B.2)
+              v ∈ jordanExtendSubspace B.val c.val.2 ∧
+                (0 < c.val.2 → v ∉ jordanExtendSubspace B.val (c.val.2 - 1))} : ℤ) =
+              (borodinWeight lam' c.val).eval (Fintype.card F : ℤ) :=
+        fun B ↦ card_jordanExtendFiber_eq_eval F hc B.val
+          (Classical.choose B.property) (Classical.choose_spec B.property)
       rw [Fintype.card_sigma, Nat.cast_sum]
       simp_rw [hv_card]
       rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_comm, ih _, Polynomial.eval_mul]
@@ -1099,22 +1136,27 @@ private theorem sum_strictUpperJordanPoly_eval_prime (n p : ℕ) [Fact p.Prime] 
       (Polynomial.X ^ (n.choose 2)).eval (p : ℤ) := by
   classical
   let f : {A : Matrix (Fin n) (Fin n) (ZMod p) // A.IsStrictlyUpperTriangular} → n.Partition :=
-    fun A ↦ A.1.jordanPartition A.2.isNilpotent
+    fun A ↦ A.val.jordanPartition
+      (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ A.property h)
   have hpart := Fintype.card_congr (Equiv.sigmaFiberEquiv f)
   rw [Fintype.card_sigma] at hpart
   have hfib (lam : n.Partition) :
       {A : {A : Matrix (Fin n) (Fin n) (ZMod p) // A.IsStrictlyUpperTriangular} // f A = lam} ≃
         {A : Matrix (Fin n) (Fin n) (ZMod p) //
-          ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam} :=
+          ∃ hA : A.IsStrictlyUpperTriangular,
+            A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+              lam} :=
     { toFun := fun ⟨⟨A, hA⟩, h⟩ ↦ ⟨A, hA, h⟩
-      invFun := fun x ↦ ⟨⟨x.1, Classical.choose x.2⟩, Classical.choose_spec x.2⟩
+      invFun := fun x ↦ ⟨⟨x.val, Classical.choose x.property⟩, Classical.choose_spec x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsum :
       (Fintype.card {A : Matrix (Fin n) (Fin n) (ZMod p) // A.IsStrictlyUpperTriangular} : ℤ) =
         ∑ lam : n.Partition,
           (Fintype.card {A : Matrix (Fin n) (Fin n) (ZMod p) //
-            ∃ hA : A.IsStrictlyUpperTriangular, A.jordanPartition hA.isNilpotent = lam} : ℤ) := by
+            ∃ hA : A.IsStrictlyUpperTriangular,
+              A.jordanPartition (isNilpotent_of_apply_eq_zero_of_le (b := id) fun _ _ h ↦ hA h) =
+                lam} : ℤ) := by
     rw [← hpart, Nat.cast_sum]
     exact Finset.sum_congr rfl fun lam _ ↦
       congrArg (Nat.cast (R := ℤ)) (Fintype.card_congr (hfib lam))

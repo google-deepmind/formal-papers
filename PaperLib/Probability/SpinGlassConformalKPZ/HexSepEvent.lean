@@ -698,23 +698,23 @@ private theorem fin6_const_between {g : Fin 6 → ZMod 2} {i₁ i₂ : Fin 6}
   have hwalk : ∀ a b : Fin 6,
       (∀ i : Fin 6, i ≠ a - 1 → i ≠ b → g (i + 1) = g i) → g b = g a := by
     intro a b h
-    have hiter : ∀ k : ℕ, (hk : k ≤ (b - a).1) →
-        g (a + ⟨k, lt_of_le_of_lt hk (b - a).2⟩) = g a := by
+    have hiter : ∀ k : ℕ, (hk : k ≤ (b - a).val) →
+        g (a + ⟨k, lt_of_le_of_lt hk (b - a).isLt⟩) = g a := by
       intro k hk
       induction k with
       | zero =>
         change g (a + 0) = g a
         simp
       | succ k ih =>
-        have hlt : k < (b - a).1 := by omega
-        have hk6 : k < 6 := lt_trans hlt (b - a).2
-        have hstep_fin : a + (⟨k + 1, lt_of_le_of_lt hk (b - a).2⟩ : Fin 6) =
+        have hlt : k < (b - a).val := by omega
+        have hk6 : k < 6 := lt_trans hlt (b - a).isLt
+        have hstep_fin : a + (⟨k + 1, lt_of_le_of_lt hk (b - a).isLt⟩ : Fin 6) =
             (a + ⟨k, hk6⟩) + 1 := by
           rw [add_assoc]
           congr 1
           apply Fin.ext
           simp only [Fin.val_add, Fin.val_one]
-          exact (Nat.mod_eq_of_lt (lt_of_le_of_lt hk (b - a).2)).symm
+          exact (Nat.mod_eq_of_lt (lt_of_le_of_lt hk (b - a).isLt)).symm
         have hne1 : a + (⟨k, hk6⟩ : Fin 6) ≠ a - 1 := by
           intro heq
           have h1 : (⟨k, hk6⟩ : Fin 6) = -1 := by
@@ -728,11 +728,11 @@ private theorem fin6_const_between {g : Fin 6 → ZMod 2} {i₁ i₂ : Fin 6}
           have h1 : (⟨k, hk6⟩ : Fin 6) = b - a := by
             have := congrArg (· - a) heq
             simpa [sub_eq_add_neg, add_assoc] using this
-          have h2 : k = (b - a).1 := congrArg Fin.val h1
+          have h2 : k = (b - a).val := congrArg Fin.val h1
           omega
         rw [hstep_fin, h _ hne1 hne2, ih (by omega)]
-    have hfin := hiter (b - a).1 le_rfl
-    have hba : (⟨(b - a).1, (b - a).2⟩ : Fin 6) = b - a := rfl
+    have hfin := hiter (b - a).val le_rfl
+    have hba : (⟨(b - a).val, (b - a).isLt⟩ : Fin 6) = b - a := rfl
     rw [hba, add_sub_cancel] at hfin
     exact hfin
   refine ⟨hwalk (i₁ + 1) i₂ (fun i h1 h2 ↦ hstep i (by simpa using h1) h2),
@@ -1057,8 +1057,8 @@ theorem sepEvent_on_arcB_eq_walkEvent {D : Finset (ℤ × ℤ)} (hD : IsHexJorda
     have heb_m := bdryNext_iterate_mem he₀ q
     have hne : (bdryNext D)^[p] e₀ ≠ (bdryNext D)^[q] e₀ := fun h ↦ by
       have := bdryOrbit_injOn he₀ (lt_trans hpq hq2) hq2 h; omega
-    set wp := w.toPath.1
-    have hwp : wp.IsPath := w.toPath.2
+    set wp := w.toPath.val
+    have hwp : wp.IsPath := w.toPath.property
     have hwpσ : ∀ f ∈ wp.support, f ∈ D ∧ σ f = true :=
       fun f hf ↦ hwσ f (SimpleGraph.Walk.support_toPath_subset_support w hf)
     have hwpD : ∀ f ∈ wp.support, f ∈ D := fun f hf ↦ (hwpσ f hf).1
@@ -1114,8 +1114,8 @@ theorem sepEvent_on_arcC_eq_walkEvent {D : Finset (ℤ × ℤ)} (hD : IsHexJorda
     have heb_m := bdryNext_iterate_mem he₀ q
     have hne : (bdryNext D)^[p] e₀ ≠ (bdryNext D)^[q] e₀ := fun h ↦ by
       have := bdryOrbit_injOn he₀ (lt_trans hpq hq2) hq2 h; omega
-    set wp := w.toPath.1
-    have hwp : wp.IsPath := w.toPath.2
+    set wp := w.toPath.val
+    have hwp : wp.IsPath := w.toPath.property
     have hwpσ : ∀ f ∈ wp.support, f ∈ D ∧ σ f = true :=
       fun f hf ↦ hwσ f (SimpleGraph.Walk.support_toPath_subset_support w hf)
     have hwpD : ∀ f ∈ wp.support, f ∈ D := fun f hf ↦ (hwpσ f hf).1
@@ -1191,10 +1191,10 @@ theorem exists_convex_corner_within_six {D : Finset (ℤ × ℤ)} (hD : IsHexJor
     have hle : S.card ≤ 6 := le_trans Finset.card_image_le (by simp)
     simp only [Finset.card_univ, Fintype.card_fin]
     omega
-  have hmaps : ∀ r ∈ (Finset.univ : Finset (Fin 7)), (bdryNext D)^[r.1] e ∈ S := by
+  have hmaps : ∀ r ∈ (Finset.univ : Finset (Fin 7)), (bdryNext D)^[r.val] e ∈ S := by
     intro r _
-    have hRr : hexRight ((bdryNext D)^[r.1] e) = fR := hright r.1 (by omega)
-    have hLrev : hexLeft (hexRev ((bdryNext D)^[r.1] e)) = fR := by rw [hexLeft_hexRev, hRr]
+    have hRr : hexRight ((bdryNext D)^[r.val] e) = fR := hright r.val (by omega)
+    have hLrev : hexLeft (hexRev ((bdryNext D)^[r.val] e)) = fR := by rw [hexLeft_hexRev, hRr]
     obtain ⟨i, hi⟩ := exists_faceEdge_of_hexLeft hLrev
     exact Finset.mem_image.mpr ⟨i, Finset.mem_univ i, by rw [hi, hexRev_hexRev]⟩
   obtain ⟨r₁, _, r₂, _, hne, heq⟩ :=
@@ -1219,8 +1219,8 @@ theorem exists_convex_corner_within_six {D : Finset (ℤ × ℤ)} (hD : IsHexJor
         rw [heq_sub]
         exact ih (b - 1) (by omega) (by omega) hprev
     rcases lt_or_gt_of_ne (fun h ↦ hne (Fin.ext h)) with hlt | hgt
-    · exact ⟨r₂.1 - r₁.1, by omega, by omega, hdiff r₁.1 r₂.1 hlt (by omega) heq⟩
-    · exact ⟨r₁.1 - r₂.1, by omega, by omega, hdiff r₂.1 r₁.1 hgt (by omega) heq.symm⟩
+    · exact ⟨r₂.val - r₁.val, by omega, by omega, hdiff r₁.val r₂.val hlt (by omega) heq⟩
+    · exact ⟨r₁.val - r₂.val, by omega, by omega, hdiff r₂.val r₁.val hgt (by omega) heq.symm⟩
   obtain ⟨d, hdpos, hd6, hdret⟩ := hret_le
   have hNle : bdryOrbitLen D e ≤ 6 := by
     by_contra hgt

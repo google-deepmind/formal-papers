@@ -68,6 +68,8 @@ representations, and an explicit two-dimensional witness:
   Anal. 45 (1972), 321–351, `doi:10.1007/bf00276493`.
 - J. C. Willems, *Dissipative dynamical systems part II: Linear systems with quadratic supply
   rates*, Arch. Rational Mech. Anal. 45 (1972), 352–393, `doi:10.1007/bf00276494`.
+* Florian Dörfler, Pietro Tesi, Claudio De Persis, *On the Certainty-Equivalence Approach to
+  Direct Data-Driven LQR Design*, arXiv:2109.06643 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -285,7 +287,7 @@ theorem IsSchurStable.hasSum_inv_exp_mul_I_sub {A : Matrix n n ℝ} (hA : A.IsSc
       Complex.exp (-(Complex.I * ((k + 1 : ℕ) : ℂ) * θ)) = z⁻¹ ^ (k + 1) := by
     intro k
     dsimp only [z]
-    rw [← Complex.exp_neg, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_neg, ← Complex.exp_natCast_mul]
     congr 1
     ring
   have htele : ∀ N : ℕ,

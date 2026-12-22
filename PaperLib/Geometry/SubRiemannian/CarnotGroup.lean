@@ -29,6 +29,11 @@ properness, Ball–Box and conjugation `1 / step`-Hölder bounds on bounded sets
   `CarnotGroup.instMultiplicativeEuclideanSpace`, `CarnotGroup.instHeisenbergGroupNOne`,
   `CarnotGroup.homDim_heisenbergGroupNOne`: abelian step-`1` Euclidean `ℝ^n` (`1 ≤ n`) and
   non-abelian step-`2` first Heisenberg group `HeisenbergGroupN 1` Carnot group instances.
+
+## References
+
+* Daniela Di Donato, *Intrinsic Lipschitz sections of no-linear quotient maps*, arXiv:2206.07792
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -44,6 +44,11 @@ zeta series $(1 - N^{-2r}) \zeta(2r)$, following:
   `Bernoulli.pow_sub_one_mul_abs_bernoulli_div_factorial`, `Bernoulli.sievedEvenZeta_sq_lt`,
   `Bernoulli.sievedEvenZeta_div_lt`, `Bernoulli.sievedEvenZeta_mul_lt`: sieved even zeta series,
   Bernoulli bridge, strict log-convexity, and symmetric-product monotonicity
+
+## References
+
+* Bibekananda Maji, Tithi Sarkar, *Zeros of Ramanujan-type Polynomials*, arXiv:2306.10283 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

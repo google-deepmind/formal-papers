@@ -54,6 +54,11 @@ multigraphs `G : Graph α β`.
 * `Graph.isKLTight_two_one_bouquet_singleton`, `Graph.connected_bouquet_singleton`,
   `Graph.isKLTight_two_one_banana_three`, `Graph.not_isKLSparse_two_one_banana_four`: concrete
   examples on `Fin 1`, `Fin 2`, `Fin 3`, and `Fin 4`.
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ theorem IsKLSparse.ncard_edgeSet_add_le_of_two_le (hG : G.IsKLSparse k l) (hl2k 
 theorem IsKLSparse.edgeSet_eq_empty_of_ncard_vertexSet_eq_one (hG : G.IsKLSparse k l) (hkl : k ≤ l)
     (hV : V(G).ncard = 1) : E(G) = ∅ := by
   by_contra hne
-  have hEne : E(G).Nonempty := nonempty_iff_ne_empty.mpr hne
+  have hEne : E(G).Nonempty := ne_empty_iff_nonempty.mp hne
   have hle := hG.ncard_edgeSet_add_le_of_nonempty hEne
   have hpos : 1 ≤ E(G).ncard := (ncard_pos hG.finite_edgeSet).mpr hEne
   rw [hV, mul_one] at hle
@@ -358,77 +363,20 @@ private lemma Iso.finite_edgeSet_iff (Φ : G₁.Iso G₂) : E(G₁).Finite ↔ E
       have _ := h.to_subtype; have _ := Finite.of_equiv _ Φ.edgeEquiv.symm; exact toFinite _⟩
 
 private lemma Iso.ncard_vertexSet_eq (Φ : G₁.Iso G₂) : V(G₁).ncard = V(G₂).ncard := by
-  by_cases hfin : V(G₁).Finite
-  · have _ := hfin.fintype; have _ := (Φ.finite_vertexSet_iff.mp hfin).fintype
-    rw [← Set.fintypeCard_eq_ncard, ← Set.fintypeCard_eq_ncard]
-    exact Fintype.card_congr Φ.vertexEquiv
-  · rw [Set.Infinite.ncard hfin, Set.Infinite.ncard (fun h ↦ hfin (Φ.finite_vertexSet_iff.mpr h))]
+  rw [← Φ.mapVertexSet_vertexSet, Φ.ncard_mapVertexSet Subset.rfl]
 
 private lemma Iso.ncard_edgeSet_eq (Φ : G₁.Iso G₂) : E(G₁).ncard = E(G₂).ncard := by
-  by_cases hfin : E(G₁).Finite
-  · have _ := hfin.fintype; have _ := (Φ.finite_edgeSet_iff.mp hfin).fintype
-    rw [← Set.fintypeCard_eq_ncard, ← Set.fintypeCard_eq_ncard]
-    exact Fintype.card_congr Φ.edgeEquiv
-  · rw [Set.Infinite.ncard hfin, Set.Infinite.ncard (fun h ↦ hfin (Φ.finite_edgeSet_iff.mpr h))]
-
-private def Iso.mapSubgraph (Φ : G₁.Iso G₂) (H₁ : Graph α₁ β₁) : Graph α₂ β₂ :=
-  (G₂.induce (Φ.mapVertexSet V(H₁))).restrict (Φ.mapEdgeSet E(H₁))
-
-private lemma Iso.mapSubgraph_le (Φ : G₁.Iso G₂) (H₁ : Graph α₁ β₁) : Φ.mapSubgraph H₁ ≤ G₂ :=
-  restrict_le.trans (induce_le (Φ.mapVertexSet_subset_vertexSet _))
-
-private lemma Iso.vertexSet_mapSubgraph (Φ : G₁.Iso G₂) (H₁ : Graph α₁ β₁) :
-    V(Φ.mapSubgraph H₁) = Φ.mapVertexSet V(H₁) := rfl
-
-private lemma Iso.edgeSet_mapSubgraph (Φ : G₁.Iso G₂) {H₁ : Graph α₁ β₁} (hH₁ : H₁ ≤ G₁) :
-    E(Φ.mapSubgraph H₁) = Φ.mapEdgeSet E(H₁) := by
-  refine Subset.antisymm (by simp [Iso.mapSubgraph]) fun e₂ he₂ ↦ ?_
-  have he₂G : e₂ ∈ E(G₂) := Φ.mapEdgeSet_subset_edgeSet _ he₂
-  let e₁ := Φ.edgeEquiv.symm ⟨e₂, he₂G⟩
-  obtain ⟨x, y, hxy⟩ := H₁.exists_isLink_of_mem_edgeSet
-    ((Φ.mem_mapEdgeSet_iff E(H₁) ⟨e₂, he₂G⟩).mp he₂)
-  have hxyG : G₁.IsLink e₁.1 x y := hxy.mono hH₁
-  have he₂_eq : (Φ.edgeEquiv ⟨e₁.1, hxyG.edge_mem⟩).1 = e₂ :=
-    congrArg Subtype.val (Equiv.apply_symm_apply Φ.edgeEquiv ⟨e₂, he₂G⟩)
-  refine ⟨⟨(Φ.vertexEquiv ⟨x, hxyG.left_mem⟩).1, (Φ.vertexEquiv ⟨y, hxyG.right_mem⟩).1,
-    by simpa [he₂_eq] using Φ.map_isLink hxyG,
-    by rw [Φ.mem_mapVertexSet_iff]; simp [hxy.left_mem],
-    by rw [Φ.mem_mapVertexSet_iff]; simp [hxy.right_mem]⟩, he₂⟩
-
-private def Iso.restrictSubgraphIso (Φ : G₁.Iso G₂) {H₁ : Graph α₁ β₁} (hH₁ : H₁ ≤ G₁) :
-    H₁.Iso (Φ.mapSubgraph H₁) where
-  vertexEquiv :=
-    { toFun := fun v ↦ ⟨(Φ.vertexEquiv ⟨v.1, hH₁.vertexSet_mono v.2⟩).1, by
-        rw [Φ.vertexSet_mapSubgraph, Φ.mem_mapVertexSet_iff]; simp [v.2]⟩
-      invFun := fun w ↦ ⟨(Φ.vertexEquiv.symm ⟨w.1, (Φ.mapSubgraph_le H₁).vertexSet_mono w.2⟩).1,
-        (Φ.mem_mapVertexSet_iff V(H₁) ⟨w.1, (Φ.mapSubgraph_le H₁).vertexSet_mono w.2⟩).mp w.2⟩
-      left_inv := fun _ ↦ Subtype.ext (by simp)
-      right_inv := fun _ ↦ Subtype.ext (by simp) }
-  edgeEquiv :=
-    { toFun := fun e ↦ ⟨(Φ.edgeEquiv ⟨e.1, hH₁.edgeSet_mono e.2⟩).1, by
-        rw [Φ.edgeSet_mapSubgraph hH₁, Φ.mem_mapEdgeSet_iff]; simp [e.2]⟩
-      invFun := fun e' ↦ ⟨(Φ.edgeEquiv.symm ⟨e'.1, (Φ.mapSubgraph_le H₁).edgeSet_mono e'.2⟩).1,
-        (Φ.mem_mapEdgeSet_iff E(H₁) ⟨e'.1, (Φ.mapSubgraph_le H₁).edgeSet_mono e'.2⟩).mp
-          ((Φ.edgeSet_mapSubgraph hH₁) ▸ e'.2)⟩
-      left_inv := fun _ ↦ Subtype.ext (by simp)
-      right_inv := fun _ ↦ Subtype.ext (by simp) }
-  map_isLink_iff e x y := by
-    let e' : E(G₂) := Φ.edgeEquiv ⟨e.1, hH₁.edgeSet_mono e.2⟩
-    have he₂ : e'.1 ∈ E(Φ.mapSubgraph H₁) := by
-      rw [Φ.edgeSet_mapSubgraph hH₁, Φ.mem_mapEdgeSet_iff]; simp [e', e.2]
-    exact ((Φ.mapSubgraph_le H₁).isLink_iff he₂).trans
-      ((Φ.map_isLink_iff ⟨e.1, hH₁.edgeSet_mono e.2⟩ ⟨x.1, hH₁.vertexSet_mono x.2⟩
-        ⟨y.1, hH₁.vertexSet_mono y.2⟩).trans (hH₁.isLink_iff e.2).symm)
+  rw [← Φ.mapEdgeSet_edgeSet, Φ.ncard_mapEdgeSet Subset.rfl]
 
 private lemma Iso.isKLSparse_imp (Φ : G₁.Iso G₂) {k l : ℕ} (h₁ : G₁.IsKLSparse k l) :
     G₂.IsKLSparse k l := by
   rw [isKLSparse_iff_forall_subgraph (Φ.finite_vertexSet_iff.mp h₁.finite_vertexSet)
     (Φ.finite_edgeSet_iff.mp h₁.finite_edgeSet)]
   intro H₂ hH₂ ⟨e, he⟩
-  let Ψ := Φ.symm.restrictSubgraphIso hH₂
+  let Ψ := Φ.symm.subgraphIso ⟨H₂, hH₂⟩
   rw [Ψ.ncard_edgeSet_eq, Ψ.ncard_vertexSet_eq]
-  exact (h₁.mono_le (Φ.symm.mapSubgraph_le H₂)).ncard_edgeSet_add_le_of_nonempty
-    ⟨(Ψ.edgeEquiv ⟨e, he⟩).1, (Ψ.edgeEquiv ⟨e, he⟩).2⟩
+  exact (h₁.mono_le (Φ.symm.mapSubgraph_le ⟨H₂, hH₂⟩)).ncard_edgeSet_add_le_of_nonempty
+    ⟨(Ψ.edgeEquiv ⟨e, he⟩).val, (Ψ.edgeEquiv ⟨e, he⟩).property⟩
 
 /-- Graph isomorphisms preserve `(k, l)`-sparsity. -/
 theorem Iso.isKLSparse_iff (Φ : G₁.Iso G₂) {k l : ℕ} :
@@ -460,23 +408,23 @@ theorem connected_or_two_isolated_of_isKLSparse_two_three {H : Graph α β}
     have hEfin := hsp.finite_edgeSet
     have hEempty : E(H) = ∅ := by
       by_contra hEne'
-      obtain ⟨e, he⟩ := nonempty_iff_ne_empty.mpr hEne'
+      obtain ⟨e, he⟩ := ne_empty_iff_nonempty.mp hEne'
       obtain ⟨x, _, hxy⟩ := H.exists_isLink_of_mem_edgeSet he
       let C := H.connectedComponentOf x hxy.left_mem
-      have hCclosed : C.1 ≤c H := C.property.isClosedSubgraph
-      have hCneH : C.1 ≠ H := fun hEq ↦ hconn (hEq ▸ C.property.connected)
-      have heC : e ∈ E(C.1) :=
+      have hCclosed : C.val ≤c H := C.property.isClosedSubgraph
+      have hCneH : C.val ≠ H := fun hEq ↦ hconn (hEq ▸ C.property.connected)
+      have heC : e ∈ E(C.val) :=
         hCclosed.closed hxy.inc_left (mem_vertexSet_connectedComponentOf_self hxy.left_mem)
-      let K : Graph α β := H.deleteVerts V(C.1)
+      let K : Graph α β := H.deleteVerts V(C.val)
       have hKne : V(K).Nonempty := by
         rw [vertexSet_deleteVerts, sdiff_nonempty]
         intro hsub
         exact hCneH (hCclosed.isInducedSubgraph.ext_of_vertexSet
           (Subset.antisymm hCclosed.le.vertexSet_mono hsub))
       obtain ⟨hVsum, hEsum⟩ := closedSubgraph_complement_counts hCclosed hVfin hEfin
-      change V(C.1).ncard + V(K).ncard = V(H).ncard at hVsum
-      change E(C.1).ncard + E(K).ncard = E(H).ncard at hEsum
-      have hC_bound : E(C.1).ncard + 3 ≤ 2 * V(C.1).ncard :=
+      change V(C.val).ncard + V(K).ncard = V(H).ncard at hVsum
+      change E(C.val).ncard + E(K).ncard = E(H).ncard at hEsum
+      have hC_bound : E(C.val).ncard + 3 ≤ 2 * V(C.val).ncard :=
         (hsp.mono_le hCclosed.le).ncard_edgeSet_add_le_of_nonempty ⟨e, heC⟩
       have hKVpos : 1 ≤ V(K).ncard :=
         (ncard_pos (hVfin.subset deleteVerts_le.vertexSet_mono)).mpr hKne

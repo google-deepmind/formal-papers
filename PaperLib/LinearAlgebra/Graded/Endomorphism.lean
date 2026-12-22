@@ -5,8 +5,8 @@ public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 
-import PaperLib.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.LinearMap.EqOn
 
 /-!
@@ -28,7 +28,7 @@ from integer-indexed `InternalGrading` carriers to arbitrary degree types and
    finite support and `DirectSum.IsInternal` under source finite generation or finite piece support,
    and exhibit sharpness on `⨁ _ : ℤ, ℤ` via `TauCeti.LinearMap.sumToZeroEnd`.
 3. **Graded endomorphism monoids and algebras**: on `Module.End R M`, the submodules
-   `TauCeti.LinearMap.homogeneousSubmodule 𝒜 𝒜` carry `SetLike.GradedOne`, `SetLike.GradedMul`,
+   `LinearMap.homogeneousSubmodule 𝒜 𝒜` carry `SetLike.GradedOne`, `SetLike.GradedMul`,
    `SetLike.GradedMonoid`, and `SetLike.GradedSMul` instances over commutative degree monoids, and
    `GradedAlgebra` structures under source finite generation or finite piece support.
 
@@ -48,6 +48,11 @@ from integer-indexed `InternalGrading` carriers to arbitrary degree types and
   `TauCeti.LinearMap.instGradedMonoidHomogeneousSubmoduleEnd`,
   `TauCeti.LinearMap.instGradedSMulHomogeneousSubmoduleEnd`,
   `TauCeti.LinearMap.gradedAlgebraEndOfFinite`, `TauCeti.LinearMap.gradedAlgebraEndOfFinitePiece`.
+
+## References
+
+* R. García-Delgado, *Homogeneous quadratic Lie super algebras*, arXiv:2411.08830 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,6 +60,9 @@ public section
 open scoped DirectSum
 
 namespace TauCeti.LinearMap
+
+open _root_.LinearMap (IsHomogeneous isHomogeneous_def isHomogeneous_id homogeneousSubmodule
+  mem_homogeneousSubmodule)
 
 section Add
 
@@ -85,7 +93,7 @@ theorem homogeneousPart_comp_subtype (ℳ : ι → Submodule R M) (𝓝 : ι →
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] (f : M →ₗ[R] N) (r p : ι) :
     (homogeneousPart ℳ 𝓝 f r).comp (ℳ p).subtype =
       (TauCeti.homogeneousComponent 𝓝 (p + r)).comp (f.comp (ℳ p).subtype) :=
-  DirectSum.homogeneousExtend_comp_subtype ℳ _ p
+  _root_.LinearMap.ext fun x ↦ DirectSum.homogeneousExtend_coe ℳ _ x
 
 /-- Evaluating `homogeneousPart ℳ 𝓝 f r` on `x ∈ ℳ p` extracts the degree-`(p + r)` component of
 `f x`. -/
@@ -103,7 +111,7 @@ theorem homogeneousPart_apply_coe (ℳ : ι → Submodule R M) (𝓝 : ι → Su
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] (f : M →ₗ[R] N) (r : ι) {p : ι}
     (x : ℳ p) :
     homogeneousPart ℳ 𝓝 f r x = (DirectSum.decompose 𝓝 (f x) (p + r) : N) :=
-  homogeneousPart_apply_of_mem ℳ 𝓝 f r x.2
+  homogeneousPart_apply_of_mem ℳ 𝓝 f r x.property
 
 /-- Extracting the degree-`r` homogeneous part is idempotent. -/
 @[simp]
@@ -112,16 +120,14 @@ theorem homogeneousPart_homogeneousPart_same (ℳ : ι → Submodule R M) (𝓝 
     homogeneousPart ℳ 𝓝 (homogeneousPart ℳ 𝓝 f r) r = homogeneousPart ℳ 𝓝 f r := by
   refine DirectSum.decompose_lhom_ext ℳ fun p ↦ _root_.LinearMap.ext fun x ↦ ?_
   simp only [_root_.LinearMap.comp_apply, Submodule.coe_subtype, homogeneousPart_apply_coe]
-  exact DirectSum.decompose_of_mem_same 𝓝 (DirectSum.decompose 𝓝 (f x) (p + r)).2
+  exact DirectSum.decompose_of_mem_same 𝓝 (DirectSum.decompose 𝓝 (f x) (p + r)).property
 
 /-- Every homogeneous part of the zero linear map is zero. -/
 @[simp]
 theorem homogeneousPart_zero (ℳ : ι → Submodule R M) (𝓝 : ι → Submodule R N)
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] (r : ι) :
     homogeneousPart ℳ 𝓝 (0 : M →ₗ[R] N) r = 0 := by
-  rw [homogeneousPart_def]
-  convert DirectSum.homogeneousExtend_zero ℳ (M := N) with p
-  ext x
+  refine DirectSum.decompose_lhom_ext ℳ fun p ↦ _root_.LinearMap.ext fun x ↦ ?_
   simp
 
 /-- Taking the degree-`r` homogeneous part preserves addition of linear maps. -/
@@ -183,7 +189,7 @@ theorem isHomogeneous_homogeneousPart (ℳ : ι → Submodule R M) (𝓝 : ι �
   rw [isHomogeneous_def]
   intro p x hx
   rw [homogeneousPart_apply_of_mem ℳ 𝓝 f r hx]
-  exact (DirectSum.decompose 𝓝 (f x) (p + r)).2
+  exact (DirectSum.decompose 𝓝 (f x) (p + r)).property
 
 /-- If `f` is already homogeneous of degree `r`, its degree-`r` homogeneous part equals `f`. -/
 @[simp]
@@ -193,7 +199,7 @@ theorem homogeneousPart_eq_self {ℳ : ι → Submodule R M} {𝓝 : ι → Subm
     homogeneousPart ℳ 𝓝 f r = f := by
   refine DirectSum.decompose_lhom_ext ℳ fun p ↦ _root_.LinearMap.ext fun x ↦ ?_
   simp only [_root_.LinearMap.comp_apply, Submodule.coe_subtype, homogeneousPart_apply_coe]
-  exact DirectSum.decompose_of_mem_same 𝓝 (hf.map_mem x.2)
+  exact DirectSum.decompose_of_mem_same 𝓝 (hf.map_mem x.property)
 
 /-- A linear map equals its degree-`r` homogeneous part if and only if it is homogeneous of degree
 `r`. -/
@@ -212,7 +218,7 @@ theorem homogeneousPart_comp {ℳ : ι → Submodule R M} {𝓝 : ι → Submodu
     homogeneousPart ℳ 𝒞 (f.comp g) (s + r) = (homogeneousPart 𝓝 𝒞 f r).comp g := by
   refine DirectSum.decompose_lhom_ext ℳ fun p ↦ _root_.LinearMap.ext fun x ↦ ?_
   simp only [_root_.LinearMap.comp_apply, Submodule.coe_subtype, homogeneousPart_apply_coe,
-    homogeneousPart_apply_of_mem 𝓝 𝒞 f r (hg.map_mem x.2)]
+    homogeneousPart_apply_of_mem 𝓝 𝒞 f r (hg.map_mem x.property)]
   rw [← add_assoc]
 
 end AddMonoid
@@ -231,7 +237,8 @@ theorem homogeneousPart_eq_zero_of_ne {ℳ : ι → Submodule R M} {𝓝 : ι �
   refine DirectSum.decompose_lhom_ext ℳ fun p ↦ _root_.LinearMap.ext fun x ↦ ?_
   simp only [_root_.LinearMap.comp_apply, Submodule.coe_subtype, homogeneousPart_apply_coe,
     _root_.LinearMap.zero_apply]
-  exact DirectSum.decompose_of_mem_ne 𝓝 (hf.map_mem x.2) fun h ↦ hrs (add_left_cancel h.symm)
+  exact DirectSum.decompose_of_mem_ne 𝓝 (hf.map_mem x.property)
+    fun h ↦ hrs (add_left_cancel h.symm)
 
 /-- Over a left-cancellative degree monoid, distinct homogeneous-part projections are orthogonal. -/
 theorem homogeneousPart_homogeneousPart_of_ne (ℳ : ι → Submodule R M) (𝓝 : ι → Submodule R N)
@@ -253,8 +260,8 @@ private theorem homogeneousPart_coeAddMonoidHom_homogeneousSubmodule
   | of s g =>
     rw [DirectSum.coeAddMonoidHom_of]
     obtain rfl | hrs := eq_or_ne r s
-    · rw [homogeneousPart_eq_self (mem_homogeneousSubmodule.mp g.2), DirectSum.of_eq_same]
-    · rw [homogeneousPart_eq_zero_of_ne (mem_homogeneousSubmodule.mp g.2) hrs,
+    · rw [homogeneousPart_eq_self (mem_homogeneousSubmodule.mp g.property), DirectSum.of_eq_same]
+    · rw [homogeneousPart_eq_zero_of_ne (mem_homogeneousSubmodule.mp g.property) hrs,
         DirectSum.of_eq_of_ne _ _ _ hrs, ZeroMemClass.coe_zero]
   | add _ _ hy hz =>
     rw [map_add, homogeneousPart_add, hy, hz, DirectSum.add_apply, Submodule.coe_add]
@@ -337,7 +344,7 @@ theorem homogeneousPartProj_apply_coe (ℳ : ι → Submodule R M) (𝓝 : ι �
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝓝] (r : ι)
     (f : homogeneousSubmodule (R := R) (S := R) ℳ 𝓝 r) :
     homogeneousPartProj ℳ 𝓝 r (f : M →ₗ[R] N) = f :=
-  Subtype.ext (homogeneousPart_eq_self (mem_homogeneousSubmodule.mp f.2))
+  Subtype.ext (homogeneousPart_eq_self (mem_homogeneousSubmodule.mp f.property))
 
 /-- Restricting `homogeneousPartProj ℳ 𝓝 r` along `(homogeneousSubmodule ℳ 𝓝 r).subtype` yields the
 identity linear map. -/
@@ -507,9 +514,9 @@ theorem exists_finset_homogeneousPart_eq_zero_of_finite_piece
   simp only [_root_.LinearMap.comp_apply, Submodule.coe_subtype, homogeneousPart_apply_coe,
     _root_.LinearMap.zero_apply]
   by_cases hp : ℳ p = ⊥
-  · simp [(Submodule.eq_bot_iff _).mp hp x x.2]
+  · simp [(Submodule.eq_bot_iff _).mp hp x x.property]
   · by_cases hpr : 𝓝 (p + r) = ⊥
-    · exact (Submodule.eq_bot_iff _).mp hpr _ (DirectSum.decompose 𝓝 (f x) (p + r)).2
+    · exact (Submodule.eq_bot_iff _).mp hpr _ (DirectSum.decompose 𝓝 (f x) (p + r)).property
     · exfalso
       exact hr (Finset.mem_biUnion.2 ⟨p, hM.mem_toFinset.2 hp,
         Finset.mem_image.2 ⟨p + r, hN.mem_toFinset.2 hpr, neg_add_cancel_left p r⟩⟩)

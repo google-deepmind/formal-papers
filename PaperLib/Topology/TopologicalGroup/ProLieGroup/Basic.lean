@@ -76,6 +76,8 @@ groups:
   2008, doi:10.2991/978-94-91216-35-0, ISBN 978-94-91216-35-0.
 - N. Bourbaki, *Elements of Mathematics. General Topology. Part 1*, Hermann / Addison-Wesley,
   1966.
+* Wolfgang Herfort, Karl H. Hofmann, Francesco G. Russo, *A short note on coproducts of abelian
+  pro-Lie groups*, arXiv:2304.11544 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,7 +432,7 @@ theorem isProtoLieGroup_iff_of_isMulCommutative {G : Type*} [Group G] [Topologic
 /-- The intersection of all closed Lie quotient kernels of a proto-Lie group is trivial. -/
 theorem IsProtoLieGroup.iInf_isClosedLieKernel_eq_bot {G : Type*} [Group G] [TopologicalSpace G]
     (hG : IsProtoLieGroup G) :
-    (⨅ N : {N : _root_.Subgroup G // PaperLib.Subgroup.IsClosedLieKernel N}, N.1) = ⊥ := by
+    (⨅ N : {N : _root_.Subgroup G // PaperLib.Subgroup.IsClosedLieKernel N}, N.val) = ⊥ := by
   have _ : T2Space G := hG.t2Space
   refine eq_bot_iff.mpr fun g hg ↦ ?_
   by_contra hne
@@ -535,12 +537,12 @@ private theorem isClosedLieKernel_piCylinderSubgroup {ι : Type*} (G : ι → Ty
       (hN i).isClosed.preimage (continuous_apply i)
   have hnorm : (piCylinderSubgroup G s N).Normal :=
     ⟨fun f hf g i hi ↦ (hN i).normal.conj_mem _ (hf i hi) (g i)⟩
-  let φ : (∀ i, G i) →* (∀ i : s, G i.1 ⧸ N i.1) :=
-    { toFun := fun f i ↦ QuotientGroup.mk (f i.1)
+  let φ : (∀ i, G i) →* (∀ i : s, G i.val ⧸ N i.val) :=
+    { toFun := fun f i ↦ QuotientGroup.mk (f i.val)
       map_one' := funext fun _ ↦ rfl
       map_mul' := fun _ _ ↦ funext fun _ ↦ rfl }
   have hφ_cont : Continuous φ :=
-    continuous_pi fun i ↦ QuotientGroup.continuous_mk.comp (continuous_apply i.1)
+    continuous_pi fun i ↦ QuotientGroup.continuous_mk.comp (continuous_apply i.val)
   have hφ_surj : Function.Surjective φ := fun y ↦ by
     choose lift hlift using fun i : s ↦ QuotientGroup.mk_surjective (y i)
     refine ⟨fun i ↦ if hi : i ∈ s then lift ⟨i, hi⟩ else 1, funext fun ⟨i, hi⟩ ↦ ?_⟩
@@ -555,18 +557,18 @@ private theorem isClosedLieKernel_piCylinderSubgroup {ι : Type*} (G : ι → Ty
     rw [isOpen_iff_mem_nhds]
     rintro _ ⟨f, hfU, rfl⟩
     obtain ⟨t, W, hW, htW⟩ := isOpen_pi_iff.mp hU f hfU
-    let ts : Finset s := s.attach.filter fun i : s ↦ i.1 ∈ t
-    let V : Set (∀ i : s, G i.1 ⧸ N i.1) :=
-      (ts : Set s).pi fun i ↦ QuotientGroup.mk '' W i.1
+    let ts : Finset s := s.attach.filter fun i : s ↦ i.val ∈ t
+    let V : Set (∀ i : s, G i.val ⧸ N i.val) :=
+      (ts : Set s).pi fun i ↦ QuotientGroup.mk '' W i.val
     have hV_open : IsOpen V :=
       isOpen_set_pi ts.finite_toSet fun i hi ↦
-        QuotientGroup.isOpenMap_coe _ (hW i.1 (Finset.mem_filter.mp hi).2).1
+        QuotientGroup.isOpenMap_coe _ (hW i.val (Finset.mem_filter.mp hi).2).1
     have hφfV : φ f ∈ V := fun i hi ↦
-      ⟨f i.1, (hW i.1 (Finset.mem_filter.mp hi).2).2, rfl⟩
+      ⟨f i.val, (hW i.val (Finset.mem_filter.mp hi).2).2, rfl⟩
     refine Filter.mem_of_superset (hV_open.mem_nhds hφfV) fun z hz ↦ ?_
-    have hex_i : ∀ i : s, ∃ g : G i.1,
-        (QuotientGroup.mk g : G i.1 ⧸ N i.1) = z i ∧ (i.1 ∈ t → g ∈ W i.1) := fun i ↦ by
-      by_cases hit : i.1 ∈ t
+    have hex_i : ∀ i : s, ∃ g : G i.val,
+        (QuotientGroup.mk g : G i.val ⧸ N i.val) = z i ∧ (i.val ∈ t → g ∈ W i.val) := fun i ↦ by
+      by_cases hit : i.val ∈ t
       · obtain ⟨g, hgW, hgz⟩ := hz i (Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hit⟩)
         exact ⟨g, hgz, fun _ ↦ hgW⟩
       · obtain ⟨g, hgz⟩ := QuotientGroup.mk_surjective (z i)
@@ -578,7 +580,7 @@ private theorem isClosedLieKernel_piCylinderSubgroup {ι : Type*} (G : ι → Ty
       · simpa [liftG, his] using hg_W ⟨i, his⟩ hit
       · simpa [liftG, his] using (hW i hit).2
     · simpa [φ, liftG, hi] using hg_mk ⟨i, hi⟩
-  let eqvKer : ((∀ i, G i) ⧸ φ.ker) ≃ₜ* (∀ i : s, G i.1 ⧸ N i.1) :=
+  let eqvKer : ((∀ i, G i) ⧸ φ.ker) ≃ₜ* (∀ i : s, G i.val ⧸ N i.val) :=
     ContinuousMulEquiv.quotientKerEquivOfSurjective φ (hφ_open.isStrictMap hφ_cont) hφ_surj
   let eqvEq : ((∀ i, G i) ⧸ piCylinderSubgroup G s N) ≃ₜ* ((∀ i, G i) ⧸ φ.ker) :=
     { QuotientGroup.quotientMulEquivOfEq hφ_ker.symm with
@@ -586,9 +588,9 @@ private theorem isClosedLieKernel_piCylinderSubgroup {ι : Type*} (G : ι → Ty
         (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk
       continuous_invFun :=
         (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk }
-  have hLie_fin : IsFiniteDimRealLieGroup (∀ i : s, G i.1 ⧸ N i.1) :=
-    PaperLib.TopologicalGroup.IsFiniteDimRealLieGroup.pi (fun i : s ↦ G i.1 ⧸ N i.1) fun i ↦
-      (hN i.1).isFiniteDimRealLieGroup
+  have hLie_fin : IsFiniteDimRealLieGroup (∀ i : s, G i.val ⧸ N i.val) :=
+    PaperLib.TopologicalGroup.IsFiniteDimRealLieGroup.pi (fun i : s ↦ G i.val ⧸ N i.val) fun i ↦
+      (hN i.val).isFiniteDimRealLieGroup
   exact ⟨hclosed, hnorm, hLie_fin.of_continuousMulEquiv (eqvEq.trans eqvKer)⟩
 
 /-- Arbitrary Cartesian products of proto-Lie groups are proto-Lie groups. -/

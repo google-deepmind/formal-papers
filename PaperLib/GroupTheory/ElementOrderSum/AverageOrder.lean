@@ -35,6 +35,11 @@ groups via Hall--Macdonald subgroup--quotient duality, together with the $S_3$ s
   `Equiv.Perm.averageOrder_perm_fin_three`,
   `Equiv.Perm.exists_subgroup_averageOrder_gt_of_perm_fin_three`: concrete evaluations and
   non-abelian sharpness witness ($o(S_3) = 13 / 6 < 7 / 3 = o(A_3)$).
+
+## References
+
+* Mihai-Silviu Lazorec, *Some density results involving the average order of a finite group*,
+  arXiv:2303.04886 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

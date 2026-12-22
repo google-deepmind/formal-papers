@@ -52,6 +52,11 @@ set-Bernoulli measure `setBer(u, p)` over arbitrary index types $\iota$:
   lower-tail inequalities over arbitrary index types $\iota$.
 - `ProbabilityTheory.exists_nontrivial_janson_lower_tail_witness`: concrete nontrivial witness on
   `Fin 3` at $p = 1/2$.
+
+## References
+
+* Rajko Nenadov, *Simplified dense model theorem for random discrete structures*,
+  arXiv:2610.39176 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -712,7 +717,7 @@ theorem integral_exp_neg_mul_jansonCount_le {ι α : Type*} (u : Set ι) (p : un
       (B' i : Set V) ⊆ Subtype.val ⁻¹' S ↔ (B i : Set ι) ⊆ S := fun i hi S ↦ by
     simp only [B', Finset.coe_preimage, Set.subset_def, Set.mem_preimage]
     exact ⟨fun h x hx ↦ h ⟨x, Finset.mem_biUnion.mpr ⟨i, hi, hx⟩⟩ hx,
-      fun h v hv ↦ h v.1 hv⟩
+      fun h v hv ↦ h v.val hv⟩
   have hdisj_iff : ∀ i ∈ s, ∀ j ∈ s, Disjoint (B' i) (B' j) ↔ Disjoint (B i) (B j) :=
     fun i hi _ _ ↦ by
       simp only [B', Finset.disjoint_left, Finset.mem_preimage]
@@ -757,9 +762,9 @@ theorem integral_exp_neg_mul_jansonCount_le {ι α : Type*} (u : Set ι) (p : un
       exact and_congr (hsub_iff i hi S).symm (hsub_iff j hj S).symm
   let p' : V → ℝ := fun v ↦ if v ∈ uV then (p : ℝ) else 0
   have hp0 : ∀ v : V, 0 ≤ p' v := fun v ↦ by
-    dsimp only [p']; split_ifs <;> [exact p.2.1; exact le_rfl]
+    dsimp only [p']; split_ifs <;> [exact p.property.1; exact le_rfl]
   have hp1 : ∀ v : V, p' v ≤ 1 := fun v ↦ by
-    dsimp only [p']; split_ifs <;> [exact p.2.2; norm_num]
+    dsimp only [p']; split_ifs <;> [exact p.property.2; norm_num]
   have hμ_prod : jansonMean uV p s B' = ∑ i ∈ s, ∏ v ∈ B' i, p' v := by
     rw [jansonMean_def]
     exact Finset.sum_congr rfl fun i _ ↦ setBernoulli_real_subset_eq_prod uV p (B' i)
@@ -899,7 +904,7 @@ theorem exists_nontrivial_janson_lower_tail_witness :
     classical
     rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
     rw [ite_eq_left hnd00, ite_eq_left hnd01, ite_eq_left hnd10, ite_eq_left hnd11,
-      Finset.union_idempotent, Finset.union_idempotent,
+      Finset.union_self, Finset.union_self,
       hB0_card, hB01_card, hB10_card, hB1_card]
     norm_num [half]
   refine ⟨half, B, 1 / 2, by norm_num, hμ, hΔbar, ?_, ?_⟩

@@ -54,27 +54,27 @@ theorem finrank_quotientPiece_mono_of_nonZeroDivisor
   let φ : TauCeti.GradedAlgebra.quotientPiece 𝒜 I m →ₗ[k]
       TauCeti.GradedAlgebra.quotientPiece 𝒜 I (m + 1) :=
     { toFun := fun x ↦
-        ⟨Ideal.Quotient.mk I f * x.1, by
-          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2 with ⟨a, ha, hqa⟩
+        ⟨Ideal.Quotient.mk I f * x.val, by
+          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property with ⟨a, ha, hqa⟩
           rw [← hqa, ← map_mul]
           refine (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mpr ⟨f * a, ?_, rfl⟩
           rw [add_comm]
           exact SetLike.mul_mem_graded hf ha⟩
       map_add' := fun x y ↦ Subtype.ext (mul_add _ _ _)
       map_smul' := fun c x ↦ Subtype.ext (by
-        change Ideal.Quotient.mk I f * (c • x.1) = c • (Ideal.Quotient.mk I f * x.1)
-        exact mul_smul_comm c (Ideal.Quotient.mk I f) x.1) }
+        change Ideal.Quotient.mk I f * (c • x.val) = c • (Ideal.Quotient.mk I f * x.val)
+        exact mul_smul_comm c (Ideal.Quotient.mk I f) x.val) }
   have hinj : Function.Injective φ := by
     intro x y hxy
     apply Subtype.ext
-    have hval : Ideal.Quotient.mk I f * (x.1 - y.1) = 0 := by
+    have hval : Ideal.Quotient.mk I f * (x.val - y.val) = 0 := by
       have h0 := congrArg Subtype.val hxy
-      change Ideal.Quotient.mk I f * x.1 = Ideal.Quotient.mk I f * y.1 at h0
+      change Ideal.Quotient.mk I f * x.val = Ideal.Quotient.mk I f * y.val at h0
       rw [mul_sub, h0, sub_self]
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.1 - y.1)
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.val - y.val)
     rw [← ha, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hval
     have haI : a ∈ I := hreg a hval
-    have hsub0 : x.1 - y.1 = 0 := by
+    have hsub0 : x.val - y.val = 0 := by
       rw [← ha, Ideal.Quotient.eq_zero_iff_mem]
       exact haI
     exact sub_eq_zero.mp hsub0
@@ -89,18 +89,18 @@ private def quotientPieceProj {I J : Ideal R} (hIJ : I ≤ J) (m : ℕ) :
     Ideal.Quotient.liftₐ I (Ideal.Quotient.mkₐ k J) fun a ha ↦
       (Ideal.Quotient.eq_zero_iff_mem).mpr (hIJ ha)
   { toFun := fun x ↦
-      ⟨projRing x.1, by
-        rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2 with ⟨a, ha, hqa⟩
+      ⟨projRing x.val, by
+        rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property with ⟨a, ha, hqa⟩
         refine (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mpr ⟨a, ha, ?_⟩
         rw [← hqa]; rfl⟩
-    map_add' := fun x y ↦ Subtype.ext (map_add projRing x.1 y.1)
-    map_smul' := fun c x ↦ Subtype.ext (map_smul projRing c x.1) }
+    map_add' := fun x y ↦ Subtype.ext (map_add projRing x.val y.val)
+    map_smul' := fun c x ↦ Subtype.ext (map_smul projRing c x.val) }
 
 omit [GradedAlgebra 𝒜] [∀ m, Module.Finite k (𝒜 m)] in
 private theorem quotientPieceProj_surjective {I J : Ideal R} (hIJ : I ≤ J) (m : ℕ) :
     Function.Surjective (quotientPieceProj 𝒜 hIJ m) := by
   intro y
-  rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.2 with ⟨a, ha, hqa⟩
+  rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.property with ⟨a, ha, hqa⟩
   refine ⟨⟨Ideal.Quotient.mk I a,
     (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mpr ⟨a, ha, rfl⟩⟩, Subtype.ext ?_⟩
   exact hqa
@@ -120,21 +120,21 @@ theorem finrank_quotientPiece_add_span_singleton
   let mulF : TauCeti.GradedAlgebra.quotientPiece 𝒜 I m →ₗ[k]
       TauCeti.GradedAlgebra.quotientPiece 𝒜 I (m + 1) :=
     { toFun := fun x ↦
-        ⟨Ideal.Quotient.mk I f * x.1, by
-          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2 with ⟨a, ha, hqa⟩
+        ⟨Ideal.Quotient.mk I f * x.val, by
+          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property with ⟨a, ha, hqa⟩
           rw [← hqa, ← map_mul]
           refine (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mpr ⟨f * a, ?_, rfl⟩
           rw [add_comm]; exact SetLike.mul_mem_graded hf ha⟩
       map_add' := fun x y ↦ Subtype.ext (mul_add _ _ _)
-      map_smul' := fun c x ↦ Subtype.ext (mul_smul_comm c (Ideal.Quotient.mk I f) x.1) }
+      map_smul' := fun c x ↦ Subtype.ext (mul_smul_comm c (Ideal.Quotient.mk I f) x.val) }
   have hmulF_inj : Function.Injective mulF := by
     intro x y hxy
     apply Subtype.ext
-    have h0 : Ideal.Quotient.mk I f * (x.1 - y.1) = 0 := by
+    have h0 : Ideal.Quotient.mk I f * (x.val - y.val) = 0 := by
       have h := congrArg Subtype.val hxy
-      change Ideal.Quotient.mk I f * x.1 = Ideal.Quotient.mk I f * y.1 at h
+      change Ideal.Quotient.mk I f * x.val = Ideal.Quotient.mk I f * y.val at h
       rw [mul_sub, h, sub_self]
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.1 - y.1)
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.val - y.val)
     rw [← ha, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at h0
     exact sub_eq_zero.mp (by rw [← ha, Ideal.Quotient.eq_zero_iff_mem]; exact hreg a h0)
   -- Quotient projection `(R ⧸ I)_{m + 1} → (R ⧸ J)_{m + 1}`.
@@ -148,7 +148,7 @@ theorem finrank_quotientPiece_add_span_singleton
     simp only [LinearMap.mem_ker, LinearMap.mem_range]
     constructor
     · intro hx
-      rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.2 with ⟨a, ha, hqa⟩
+      rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp x.property with ⟨a, ha, hqa⟩
       have haJ : a ∈ J := by
         have h0 : projRing (Ideal.Quotient.mk I a) = 0 := by
           have := congrArg Subtype.val hx
@@ -179,11 +179,11 @@ theorem finrank_quotientPiece_add_span_singleton
           · subst him
             have hmem' : f * (DirectSum.decompose 𝒜 b i : R) ∈ 𝒜 (i + 1) := by
               rw [add_comm]
-              exact SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).2
+              exact SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).property
             rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hmem']
             rfl
           · have hmem : f * (DirectSum.decompose 𝒜 b i : R) ∈ 𝒜 (1 + i) :=
-              SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).2
+              SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).property
             rw [GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 hmem,
               DirectSum.of_eq_of_ne _ _ _ (by omega : m + 1 ≠ 1 + i)]
             rfl
@@ -201,11 +201,11 @@ theorem finrank_quotientPiece_add_span_singleton
       refine ⟨⟨Ideal.Quotient.mk I bₘ,
         (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mpr ⟨bₘ, hbₘ_mem, rfl⟩⟩, ?_⟩
       apply Subtype.ext
-      change Ideal.Quotient.mk I f * Ideal.Quotient.mk I bₘ = x.1
+      change Ideal.Quotient.mk I f * Ideal.Quotient.mk I bₘ = x.val
       rw [← hqa, ha_eq, map_add, map_mul, (Ideal.Quotient.eq_zero_iff_mem).mpr hproj_u, zero_add]
     · rintro ⟨y, rfl⟩
       apply Subtype.ext
-      change projRing (Ideal.Quotient.mk I f * y.1) = 0
+      change projRing (Ideal.Quotient.mk I f * y.val) = 0
       rw [map_mul]
       have hfJ : projRing (Ideal.Quotient.mk I f) = 0 := by
         change Ideal.Quotient.mk J f = 0
@@ -234,9 +234,9 @@ theorem finrank_quotientPiece_add_span_singleton_zero
     refine ⟨?_, quotientPieceProj_surjective 𝒜 hIJ 0⟩
     intro x y hxy
     apply Subtype.ext
-    rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp (x - y).2 with ⟨a, ha, hqa⟩
+    rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I).mp (x - y).property with ⟨a, ha, hqa⟩
     have haJ : a ∈ J := by
-      have hval : projRing (x.1 - y.1) = 0 := by
+      have hval : projRing (x.val - y.val) = 0 := by
         rw [map_sub]
         exact sub_eq_zero.mpr (congrArg Subtype.val hxy)
       have h0 : projRing (Ideal.Quotient.mk I a) = 0 := by
@@ -255,15 +255,15 @@ theorem finrank_quotientPiece_add_span_singleton_zero
       conv_lhs => rw [hb_eq, Finset.mul_sum, map_sum]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       have hmem : f * (DirectSum.decompose 𝒜 b i : R) ∈ 𝒜 (1 + i) :=
-        SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).2
+        SetLike.mul_mem_graded hf (DirectSum.decompose 𝒜 b i).property
       rw [GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 hmem,
         DirectSum.of_eq_of_ne _ _ _ (by omega : 0 ≠ 1 + i)]
       rfl
     have haI : a ∈ I := by
       rw [← hproj_a, ← huv, map_add, hproj_fb, add_zero]
       exact hI.mem_iff.mp huI 0
-    have hsub0 : x.1 - y.1 = 0 := by
-      change (x - y).1 = 0
+    have hsub0 : x.val - y.val = 0 := by
+      change (x - y).val = 0
       rw [← hqa]
       exact (Ideal.Quotient.eq_zero_iff_mem).mpr haI
     exact sub_eq_zero.mp hsub0
@@ -453,7 +453,8 @@ private theorem isPrime_of_homogeneous_mul {q : Ideal R} (hq : q.IsHomogeneous �
     rw [Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hmem : (DirectSum.decompose 𝒜 a i : R) * (DirectSum.decompose 𝒜 b j : R) ∈ 𝒜 (i + j) :=
-      SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a i).2 (DirectSum.decompose 𝒜 b j).2
+      SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a i).property
+        (DirectSum.decompose 𝒜 b j).property
     split_ifs with hij
     · rw [← hij, GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hmem]
     · rw [GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 hmem,
@@ -480,7 +481,7 @@ private theorem isPrime_of_homogeneous_mul {q : Ideal R} (hq : q.IsHomogeneous �
   have hprod_mem : (DirectSum.decompose 𝒜 a i₀ : R) * (DirectSum.decompose 𝒜 b j₀ : R) ∈ q := by
     have := q.sub_mem hcomp_mem hdiff_mem
     simpa using this
-  rcases hmul i₀ j₀ _ _ (DirectSum.decompose 𝒜 a i₀).2 (DirectSum.decompose 𝒜 b j₀).2
+  rcases hmul i₀ j₀ _ _ (DirectSum.decompose 𝒜 a i₀).property (DirectSum.decompose 𝒜 b j₀).property
       hprod_mem with h1 | h2
   · exact ha_i₀ h1
   · exact hb_j₀ h2
@@ -502,7 +503,7 @@ private theorem isHomogeneous_colon_singleton {I : Ideal R} (hI : I.IsHomogeneou
         if j = i then (DirectSum.decompose 𝒜 a i : R) * x else 0 := by
       intro j
       have hjm : (DirectSum.decompose 𝒜 a j : R) * x ∈ 𝒜 (j + d) :=
-        SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a j).2 hx
+        SetLike.mul_mem_graded (DirectSum.decompose 𝒜 a j).property hx
       split_ifs with hji
       · subst hji; rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hjm]
       · rw [GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 hjm,
@@ -536,15 +537,15 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
   let proj : TauCeti.GradedAlgebra.quotientPiece 𝒜 J m →ₗ[k]
       TauCeti.GradedAlgebra.quotientPiece 𝒜 J' m :=
     { toFun := fun y ↦
-        ⟨projRing y.1, by
-          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.2 with ⟨a, ha, hqa⟩
+        ⟨projRing y.val, by
+          rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.property with ⟨a, ha, hqa⟩
           refine (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J').mpr ⟨a, ha, ?_⟩
           rw [← hqa]; rfl⟩
-      map_add' := fun y z ↦ Subtype.ext (map_add projRing y.1 z.1)
-      map_smul' := fun c y ↦ Subtype.ext (map_smul projRing c y.1) }
+      map_add' := fun y z ↦ Subtype.ext (map_add projRing y.val z.val)
+      map_smul' := fun c y ↦ Subtype.ext (map_smul projRing c y.val) }
   have hsurj : Function.Surjective proj := by
     intro y
-    rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J').mp y.2 with ⟨a, ha, hqa⟩
+    rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J').mp y.property with ⟨a, ha, hqa⟩
     refine ⟨⟨Ideal.Quotient.mk J a,
       (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mpr ⟨a, ha, rfl⟩⟩, Subtype.ext ?_⟩
     exact hqa
@@ -564,39 +565,39 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
     let mulRing : R ⧸ q →ₗ[k] R ⧸ J := Submodule.liftQ (q.restrictScalars k) mulBase hker_le
     let mulX : TauCeti.GradedAlgebra.quotientPiece 𝒜 q (m - d) →ₗ[k] LinearMap.ker proj :=
       { toFun := fun y ↦
-          ⟨⟨mulRing y.1, by
-            rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 q).mp y.2 with ⟨a, ha, hqa⟩
+          ⟨⟨mulRing y.val, by
+            rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 q).mp y.property with ⟨a, ha, hqa⟩
             refine (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mpr ⟨x * a, ?_, ?_⟩
             · have hm_eq : d + (m - d) = m := by omega
               exact hm_eq ▸ SetLike.mul_mem_graded hx ha
             · rw [← hqa]; rfl⟩, by
-            rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 q).mp y.2 with ⟨a, _, hqa⟩
+            rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 q).mp y.property with ⟨a, _, hqa⟩
             apply Subtype.ext
-            change projRing (mulRing y.1) = 0
+            change projRing (mulRing y.val) = 0
             rw [← hqa]
             change Ideal.Quotient.mk J' (x * a) = 0
             rw [Ideal.Quotient.eq_zero_iff_mem]
             exact Ideal.mem_sup_right
               (Ideal.mul_mem_right a _ (Ideal.subset_span (Set.mem_singleton x)))⟩
-        map_add' := fun y z ↦ Subtype.ext (Subtype.ext (map_add mulRing y.1 z.1))
-        map_smul' := fun c y ↦ Subtype.ext (Subtype.ext (map_smul mulRing c y.1)) }
+        map_add' := fun y z ↦ Subtype.ext (Subtype.ext (map_add mulRing y.val z.val))
+        map_smul' := fun c y ↦ Subtype.ext (Subtype.ext (map_smul mulRing c y.val)) }
     have hbij : Function.Bijective mulX := by
       refine ⟨?_, ?_⟩
       · intro y₁ y₂ hEq
         apply Subtype.ext
-        have h0 : mulRing (y₁.1 - y₂.1) = 0 := by
-          have := congrArg (fun z : LinearMap.ker proj ↦ z.1.1) hEq
-          change mulRing y₁.1 = mulRing y₂.1 at this
+        have h0 : mulRing (y₁.val - y₂.val) = 0 := by
+          have := congrArg (fun z : LinearMap.ker proj ↦ z.val.val) hEq
+          change mulRing y₁.val = mulRing y₂.val at this
           rw [map_sub, this, sub_self]
-        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (y₁.1 - y₂.1)
+        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (y₁.val - y₂.val)
         rw [← ha] at h0
         change Ideal.Quotient.mk J (x * a) = 0 at h0
         rw [Ideal.Quotient.eq_zero_iff_mem, mul_comm] at h0
         have haq : a ∈ q := Submodule.mem_colon_span_singleton.mpr h0
-        have hsub0 : y₁.1 - y₂.1 = 0 := by rw [← ha, Ideal.Quotient.eq_zero_iff_mem]; exact haq
+        have hsub0 : y₁.val - y₂.val = 0 := by rw [← ha, Ideal.Quotient.eq_zero_iff_mem]; exact haq
         exact sub_eq_zero.mp hsub0
       · rintro ⟨y, hyker⟩
-        rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.2 with ⟨a, ha, hqa⟩
+        rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.property with ⟨a, ha, hqa⟩
         have haJ' : a ∈ J' := by
           have h0 : projRing (Ideal.Quotient.mk J a) = 0 := by
             have := congrArg Subtype.val hyker
@@ -620,7 +621,7 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
                 if i = m - d then x * b₀ else 0 := by
             intro i
             have him : x * (DirectSum.decompose 𝒜 b i : R) ∈ 𝒜 (d + i) :=
-              SetLike.mul_mem_graded hx (DirectSum.decompose 𝒜 b i).2
+              SetLike.mul_mem_graded hx (DirectSum.decompose 𝒜 b i).property
             split_ifs with hid
             · subst hid
               have him' : x * (DirectSum.decompose 𝒜 b (m - d) : R) ∈ 𝒜 m := by
@@ -643,7 +644,7 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
         refine ⟨⟨Ideal.Quotient.mk q b₀,
           (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 q).mpr ⟨b₀, hb₀_mem, rfl⟩⟩, ?_⟩
         apply Subtype.ext; apply Subtype.ext
-        change Ideal.Quotient.mk J (x * b₀) = y.1
+        change Ideal.Quotient.mk J (x * b₀) = y.val
         rw [← hqa, ha_eq, map_add, (Ideal.Quotient.eq_zero_iff_mem).mpr hproj_u, zero_add]
     exact (LinearEquiv.ofBijective mulX hbij).symm.finrank_eq
   · -- When `m < d`, `ker proj = ⊥`.
@@ -652,7 +653,7 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
       intro y hy
       rw [Submodule.mem_bot]
       apply Subtype.ext
-      rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.2 with ⟨a, ha, hqa⟩
+      rcases (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 J).mp y.property with ⟨a, ha, hqa⟩
       have haJ' : a ∈ J' := by
         have h0 : projRing (Ideal.Quotient.mk J a) = 0 := by
           have := congrArg Subtype.val hy
@@ -669,7 +670,7 @@ private theorem finrank_quotientPiece_colon_step {J : Ideal R} (hJ : J.IsHomogen
         conv_lhs => rw [hb_sum, Finset.mul_sum, map_sum]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         have him : x * (DirectSum.decompose 𝒜 b i : R) ∈ 𝒜 (d + i) :=
-          SetLike.mul_mem_graded hx (DirectSum.decompose 𝒜 b i).2
+          SetLike.mul_mem_graded hx (DirectSum.decompose 𝒜 b i).property
         rw [GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 him,
           DirectSum.of_eq_of_ne _ _ _ (by omega : m ≠ d + i)]
         rfl
@@ -725,7 +726,7 @@ private theorem length_localized_quotient_prime (p q : Ideal R) [p.IsPrime] :
         simp only [one_smul, smul_zero, Submonoid.smul_def, Algebra.smul_def] at hu
         change Ideal.Quotient.mk q (u : R) * Ideal.Quotient.mk q a = 0 at hu
         rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hu
-        exact (‹q.IsPrime›.mem_or_mem hu).resolve_left u.2
+        exact (‹q.IsPrime›.mem_or_mem hu).resolve_left u.property
       · intro haq
         refine ⟨1, ?_⟩
         simp only [one_smul, smul_zero]
@@ -745,7 +746,7 @@ private theorem length_localized_quotient_prime (p q : Ideal R) [p.IsPrime] :
     have hsub : Subsingleton (LocalizedModule p.primeCompl (R ⧸ q)) := by
       rw [subsingleton_iff]
       intro w₁ w₂
-      obtain ⟨s, hsq, hsnot⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+      obtain ⟨s, hsq, hsnot⟩ := not_le_iff_exists_mem_notMem.mp hnot
       have h0 : ∀ w : LocalizedModule p.primeCompl (R ⧸ q), w = 0 := fun w ↦ by
         induction w using LocalizedModule.induction_on with
         | h y t =>
@@ -882,7 +883,7 @@ theorem exists_homogeneous_prime_filtration {I : Ideal R} (hI : I.IsHomogeneous 
     rw [eq_top_iff]
     intro a _
     rw [← DirectSum.sum_support_decompose 𝒜 a]
-    exact J.sum_mem fun d _ ↦ hall d _ (DirectSum.decompose 𝒜 a d).2
+    exact J.sum_mem fun d _ ↦ hall d _ (DirectSum.decompose 𝒜 a d).property
   let S : Set (Ideal R) :=
     {q | ∃ (d : ℕ) (x : R), x ∈ 𝒜 d ∧ x ∉ J ∧ q = J.colon (Ideal.span {x})}
   have hSne : S.Nonempty := by
@@ -957,7 +958,7 @@ theorem exists_homogeneous_prime_filtration {I : Ideal R} (hI : I.IsHomogeneous 
           (LocalizedModule p.primeCompl (R ⧸ q)) = 0 :=
         (length_localized_quotient_prime p q).2 hqp
       have hxp : x ∈ p := by
-        obtain ⟨a, haq, hap⟩ := IsConcreteLE.not_le_iff_exists.mp hqp
+        obtain ⟨a, haq, hap⟩ := not_le_iff_exists_mem_notMem.mp hqp
         have hax : a * x ∈ p := hJp (Submodule.mem_colon_span_singleton.mp haq)
         exact (‹p.IsPrime›.mem_or_mem hax).resolve_left hap
       have hJ'p : J' ≤ p := sup_le hJp (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hxp))

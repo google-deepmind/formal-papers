@@ -1,12 +1,11 @@
 module
 
+public import PaperLib.Analysis.FractionalCalculus.PsiHilfer.WeightedSpace
+public import PaperLib.Analysis.FractionalCalculus.PsiCaputo
 public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
-public import PaperLib.Analysis.SpecialFunctions.RiemannLiouville
 
-import PaperLib.Analysis.SpecialFunctions.CaputoLimit
 import PaperLib.Analysis.SpecialFunctions.MittagLefflerDecay
 import PaperLib.Analysis.SpecialFunctions.MittagLefflerSectorial
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
@@ -14,14 +13,25 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 Develops left-sided Riemann–Liouville fractional integrals and Caputo fractional derivatives with
 respect to a strictly increasing scale function $g : \mathbb{R} \to \mathbb{R}$ on normed and
-Banach spaces over $\mathbb{R}$, together with the exact Mittag-Leffler eigenfunction calculus and
-left-half-plane $O(\|z\|^{-3})$ asymptotics of $E_{\alpha, \alpha}(z)$.
+Banach spaces over $\mathbb{R}$ (including scales whose endpoint derivatives may vanish, such as
+$g(t) = t^2$ at $t = 0$), together with the exact Mittag-Leffler eigenfunction calculus and
+left-half-plane $O(\|z\|^{-3})$ asymptotics of $E_{\alpha, \alpha}(z)$. The scale Riemann–Liouville
+integral and integrability predicate are factored directly onto
+`PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral` and
+`PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable` from
+`PaperLib.Analysis.FractionalCalculus.PsiHilfer.WeightedSpace`, with explicit bridges to
+`MeasureTheory.psiCaputoDerivOrder` and `MeasureTheory.psiCaputoDeriv` from
+`PaperLib.Analysis.FractionalCalculus.PsiCaputo`.
 
 ## Main declarations
 
 - `MeasureTheory.scaleRiemannLiouvilleIntegral`, `MeasureTheory.ScaleRiemannLiouvilleIntegrable`,
-  `MeasureTheory.scaleCaputoDeriv`, `MeasureTheory.ScaleCaputoIntegrable`: scale-function
-  Riemann–Liouville integral and Caputo derivative with integrability guards and locality API.
+  `MeasureTheory.scaleCaputoDeriv`, `MeasureTheory.ScaleCaputoIntegrable`, together with canonical
+  bridges `MeasureTheory.scaleRiemannLiouvilleIntegral_eq_psiRiemannLiouvilleIntegral`,
+  `MeasureTheory.scaleRiemannLiouvilleIntegrable_iff_psiRiemannLiouvilleIntegrable`,
+  `MeasureTheory.scaleCaputoIntegrable_iff_psiRiemannLiouvilleIntegrable`,
+  `MeasureTheory.scaleCaputoDeriv_eq_psiCaputoDerivOrder`,
+  `MeasureTheory.scaleCaputoDeriv_eq_psiCaputoDeriv`.
 - `MeasureTheory.scaleRiemannLiouvilleIntegral_comp`, `MeasureTheory.scaleCaputoDeriv_comp`,
   `MeasureTheory.ContinuousOn.scaleRiemannLiouvilleIntegrable`,
   `MeasureTheory.scaleRiemannLiouvilleIntegral_sub_rpow`,
@@ -44,9 +54,14 @@ left-half-plane $O(\|z\|^{-3})$ asymptotics of $E_{\alpha, \alpha}(z)$.
   `Real.exists_abs_mittagLeffler_self_neg_le_div_one_add_sq`,
   `Real.tendsto_sq_mul_mittagLeffler_self_neg_atTop`: left-half-plane $O(\|z\|^{-3})$ remainder
   bound and real negative-axis quadratic decay of $E_{\alpha, \alpha}$.
+
+## References
+
+* L. Angelani, R. Garra, *G-fractional diffusion on bounded domains in $\mathbb{R}^d$*,
+  arXiv:2301.12501 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ContDiff Filter Real Topology
@@ -60,18 +75,36 @@ section NormedDefs
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Left-sided Riemann–Liouville fractional integral with respect to a scale $g : \mathbb{R} \to
-\mathbb{R}$ of order $\alpha$ anchored at $a$. -/
+\mathbb{R}$ of order $\alpha$ anchored at $a$, factored onto
+`PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral`. -/
+@[expose]
 noncomputable def scaleRiemannLiouvilleIntegral (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) : E :=
-  ∫ t in Ioo a x, (deriv g t * (g x - g t) ^ (α - 1) / Real.Gamma α) • f t
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral g α a f x
+
+/-- Definitional bridge from `MeasureTheory.scaleRiemannLiouvilleIntegral` to the canonical
+`PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral`. -/
+theorem scaleRiemannLiouvilleIntegral_eq_psiRiemannLiouvilleIntegral
+    (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) :
+    scaleRiemannLiouvilleIntegral α a g f x =
+      PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral g α a f x := rfl
 
 /-- Definitional unfolding of `MeasureTheory.scaleRiemannLiouvilleIntegral`. -/
 lemma scaleRiemannLiouvilleIntegral_def (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) :
     scaleRiemannLiouvilleIntegral α a g f x =
       ∫ t in Ioo a x, (deriv g t * (g x - g t) ^ (α - 1) / Real.Gamma α) • f t := rfl
 
-/-- Integrability predicate for `MeasureTheory.scaleRiemannLiouvilleIntegral`. -/
+/-- Integrability predicate for `MeasureTheory.scaleRiemannLiouvilleIntegral`, factored onto
+`PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable`. -/
+@[expose]
 def ScaleRiemannLiouvilleIntegrable (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) : Prop :=
-  IntegrableOn (fun t ↦ (deriv g t * (g x - g t) ^ (α - 1) / Real.Gamma α) • f t) (Ioo a x)
+  PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable g α a f x
+
+/-- Definitional bridge from `MeasureTheory.ScaleRiemannLiouvilleIntegrable` to the canonical
+`PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable`. -/
+theorem scaleRiemannLiouvilleIntegrable_iff_psiRiemannLiouvilleIntegrable
+    {α a : ℝ} {g : ℝ → ℝ} {f : ℝ → E} {x : ℝ} :
+    ScaleRiemannLiouvilleIntegrable α a g f x ↔
+      PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable g α a f x := Iff.rfl
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegrable_iff
     {α a : ℝ} {g : ℝ → ℝ} {f : ℝ → E} {x : ℝ} :
@@ -81,6 +114,7 @@ def ScaleRiemannLiouvilleIntegrable (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → 
 
 /-- Left-sided Caputo fractional derivative with respect to a scale $g : \mathbb{R} \to \mathbb{R}$
 of order $\alpha$ anchored at $a$. -/
+@[expose]
 noncomputable def scaleCaputoDeriv (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) : E :=
   ∫ t in Ioo a x, ((g x - g t) ^ (-α) / Real.Gamma (1 - α)) • deriv f t
 
@@ -90,6 +124,7 @@ lemma scaleCaputoDeriv_def (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : �
       ∫ t in Ioo a x, ((g x - g t) ^ (-α) / Real.Gamma (1 - α)) • deriv f t := rfl
 
 /-- Integrability predicate for `MeasureTheory.scaleCaputoDeriv`. -/
+@[expose]
 def ScaleCaputoIntegrable (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) : Prop :=
   IntegrableOn (fun t ↦ ((g x - g t) ^ (-α) / Real.Gamma (1 - α)) • deriv f t) (Ioo a x)
 
@@ -98,10 +133,40 @@ def ScaleCaputoIntegrable (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : �
       IntegrableOn (fun t ↦ ((g x - g t) ^ (-α) / Real.Gamma (1 - α)) • deriv f t) (Ioo a x) :=
   Iff.rfl
 
+/-- Bridge from `ScaleCaputoIntegrable` to `PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable`
+of `psiDeriv g f` whenever $g' \neq 0$ on $(a, x)$. -/
+theorem scaleCaputoIntegrable_iff_psiRiemannLiouvilleIntegrable
+    {α a x : ℝ} {g : ℝ → ℝ} {f : ℝ → E} (hg : ∀ t ∈ Ioo a x, deriv g t ≠ 0) :
+    ScaleCaputoIntegrable α a g f x ↔
+      PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable g (1 - α) a (psiDeriv g f) x := by
+  rw [scaleCaputoIntegrable_iff, PaperLib.MeasureTheory.psiRiemannLiouvilleIntegrable_iff]
+  refine integrableOn_congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
+  rw [psiDeriv_def, smul_smul, show (1 : ℝ) - α - 1 = -α by ring, div_mul_eq_mul_div,
+    mul_right_comm, mul_inv_cancel₀ (hg t ht), one_mul]
+
+/-- Bridge from `scaleCaputoDeriv` to `psiCaputoDerivOrder 1` whenever $g' \neq 0$ on $(a, x)$. -/
+theorem scaleCaputoDeriv_eq_psiCaputoDerivOrder
+    {α a x : ℝ} {g : ℝ → ℝ} {f : ℝ → E} (hg : ∀ t ∈ Ioo a x, deriv g t ≠ 0) :
+    scaleCaputoDeriv α a g f x = psiCaputoDerivOrder 1 α a g f x := by
+  rw [scaleCaputoDeriv_def, psiCaputoDerivOrder_def, iteratedPsiDeriv_one, Nat.cast_one,
+    PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_def]
+  refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
+  rw [psiDeriv_def, smul_smul, show (1 : ℝ) - α - 1 = -α by ring, div_mul_eq_mul_div,
+    mul_right_comm, mul_inv_cancel₀ (hg t ht), one_mul]
+
+/-- Bridge from `scaleCaputoDeriv` to the canonical `psiCaputoDeriv` when $0 < \alpha < 1$ and
+$g' \neq 0$ on $(a, x)$. -/
+theorem scaleCaputoDeriv_eq_psiCaputoDeriv
+    {α a x : ℝ} {g : ℝ → ℝ} {f : ℝ → E} (hα0 : 0 < α) (hα1 : α < 1)
+    (hg : ∀ t ∈ Ioo a x, deriv g t ≠ 0) :
+    scaleCaputoDeriv α a g f x = psiCaputoDeriv α a g f x := by
+  rw [scaleCaputoDeriv_eq_psiCaputoDerivOrder hg,
+    psiCaputoDeriv_of_mem_Ioo (m := 1) (by simpa using hα0) (by simpa using hα1)]
+
 /-- Whenever $x \le a$, every function is vacuously `ScaleRiemannLiouvilleIntegrable`. -/
 theorem scaleRiemannLiouvilleIntegrable_of_le {α a x : ℝ} (h : x ≤ a) (g : ℝ → ℝ) (f : ℝ → E) :
-    ScaleRiemannLiouvilleIntegrable α a g f x := by
-  rw [scaleRiemannLiouvilleIntegrable_iff, Ioo_eq_empty_of_le h]; exact integrableOn_empty
+    ScaleRiemannLiouvilleIntegrable α a g f x :=
+  psiRiemannLiouvilleIntegrable_of_le h g f
 
 /-- At $x = a$, every function is `ScaleRiemannLiouvilleIntegrable`. -/
 theorem scaleRiemannLiouvilleIntegrable_same (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) :
@@ -109,77 +174,74 @@ theorem scaleRiemannLiouvilleIntegrable_same (α a : ℝ) (g : ℝ → ℝ) (f :
 
 /-- The zero function is `ScaleRiemannLiouvilleIntegrable` everywhere. -/
 theorem scaleRiemannLiouvilleIntegrable_zero (α a : ℝ) (g : ℝ → ℝ) (x : ℝ) :
-    ScaleRiemannLiouvilleIntegrable α a g (0 : ℝ → E) x := by
-  simp [scaleRiemannLiouvilleIntegrable_iff]
+    ScaleRiemannLiouvilleIntegrable α a g (0 : ℝ → E) x :=
+  psiRiemannLiouvilleIntegrable_zero α a g x
 
 /-- `ScaleRiemannLiouvilleIntegrable` is closed under negation. -/
 theorem ScaleRiemannLiouvilleIntegrable.neg {α a x : ℝ} {g : ℝ → ℝ} {f : ℝ → E}
     (hf : ScaleRiemannLiouvilleIntegrable α a g f x) :
-    ScaleRiemannLiouvilleIntegrable α a g (-f) x := by
-  rw [scaleRiemannLiouvilleIntegrable_iff] at hf ⊢; simp_rw [Pi.neg_apply, smul_neg]; exact hf.neg
+    ScaleRiemannLiouvilleIntegrable α a g (-f) x :=
+  PsiRiemannLiouvilleIntegrable.neg hf
 
 /-- `ScaleRiemannLiouvilleIntegrable` is closed under real scalar multiplication. -/
 theorem ScaleRiemannLiouvilleIntegrable.const_smul {α a x : ℝ} {g : ℝ → ℝ} {f : ℝ → E} (c : ℝ)
     (hf : ScaleRiemannLiouvilleIntegrable α a g f x) :
-    ScaleRiemannLiouvilleIntegrable α a g (c • f) x := by
-  rw [scaleRiemannLiouvilleIntegrable_iff] at hf ⊢
-  simp_rw [Pi.smul_apply, smul_comm _ c]; exact hf.smul c
+    ScaleRiemannLiouvilleIntegrable α a g (c • f) x :=
+  PsiRiemannLiouvilleIntegrable.smul c hf
 
 /-- `ScaleRiemannLiouvilleIntegrable` is closed under addition. -/
 theorem ScaleRiemannLiouvilleIntegrable.add {α a x : ℝ} {g : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hf₁ : ScaleRiemannLiouvilleIntegrable α a g f₁ x)
     (hf₂ : ScaleRiemannLiouvilleIntegrable α a g f₂ x) :
-    ScaleRiemannLiouvilleIntegrable α a g (f₁ + f₂) x := by
-  rw [scaleRiemannLiouvilleIntegrable_iff] at hf₁ hf₂ ⊢
-  simp_rw [Pi.add_apply, smul_add]; exact hf₁.add hf₂
+    ScaleRiemannLiouvilleIntegrable α a g (f₁ + f₂) x :=
+  PsiRiemannLiouvilleIntegrable.add hf₁ hf₂
 
 /-- `ScaleRiemannLiouvilleIntegrable` is closed under subtraction. -/
 theorem ScaleRiemannLiouvilleIntegrable.sub {α a x : ℝ} {g : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hf₁ : ScaleRiemannLiouvilleIntegrable α a g f₁ x)
     (hf₂ : ScaleRiemannLiouvilleIntegrable α a g f₂ x) :
-    ScaleRiemannLiouvilleIntegrable α a g (f₁ - f₂) x := by
-  rw [scaleRiemannLiouvilleIntegrable_iff] at hf₁ hf₂ ⊢
-  simp_rw [Pi.sub_apply, smul_sub]; exact hf₁.sub hf₂
+    ScaleRiemannLiouvilleIntegrable α a g (f₁ - f₂) x :=
+  PsiRiemannLiouvilleIntegrable.sub hf₁ hf₂
 
 /-- Whenever $x \le a$, `scaleRiemannLiouvilleIntegral α a g f x = 0`. -/
 @[grind =] theorem scaleRiemannLiouvilleIntegral_of_le {α a x : ℝ} (h : x ≤ a)
-    (g : ℝ → ℝ) (f : ℝ → E) : scaleRiemannLiouvilleIntegral α a g f x = 0 := by
-  rw [scaleRiemannLiouvilleIntegral_def, Ioo_eq_empty_of_le h, setIntegral_empty]
+    (g : ℝ → ℝ) (f : ℝ → E) : scaleRiemannLiouvilleIntegral α a g f x = 0 :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_of_le h f
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegral_same (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) :
-    scaleRiemannLiouvilleIntegral α a g f a = 0 := scaleRiemannLiouvilleIntegral_of_le le_rfl g f
+    scaleRiemannLiouvilleIntegral α a g f a = 0 :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_same g α a f
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegral_zero (α a : ℝ) (g : ℝ → ℝ) (x : ℝ) :
-    scaleRiemannLiouvilleIntegral α a g (0 : ℝ → E) x = 0 := by
-  simp [scaleRiemannLiouvilleIntegral_def]
+    scaleRiemannLiouvilleIntegral α a g (0 : ℝ → E) x = 0 :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_zero g α a x
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegral_neg
     (α a : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) :
-    scaleRiemannLiouvilleIntegral α a g (-f) x = -scaleRiemannLiouvilleIntegral α a g f x := by
-  simp [scaleRiemannLiouvilleIntegral_def, integral_neg]
+    scaleRiemannLiouvilleIntegral α a g (-f) x = -scaleRiemannLiouvilleIntegral α a g f x :=
+  psiRiemannLiouvilleIntegral_neg α a g f x
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegral_const_smul
     (α a c : ℝ) (g : ℝ → ℝ) (f : ℝ → E) (x : ℝ) :
     scaleRiemannLiouvilleIntegral α a g (c • f) x =
-      c • scaleRiemannLiouvilleIntegral α a g f x := by
-  rw [scaleRiemannLiouvilleIntegral_def, scaleRiemannLiouvilleIntegral_def, ← integral_smul]
-  exact setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ smul_comm _ c (f t)
+      c • scaleRiemannLiouvilleIntegral α a g f x :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_const_smul g α a c f x
 
 /-- Additivity of `scaleRiemannLiouvilleIntegral` on integrable functions. -/
 theorem scaleRiemannLiouvilleIntegral_add {α a x : ℝ} {g : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hf₁ : ScaleRiemannLiouvilleIntegrable α a g f₁ x)
     (hf₂ : ScaleRiemannLiouvilleIntegrable α a g f₂ x) :
     scaleRiemannLiouvilleIntegral α a g (f₁ + f₂) x =
-      scaleRiemannLiouvilleIntegral α a g f₁ x + scaleRiemannLiouvilleIntegral α a g f₂ x := by
-  simp only [scaleRiemannLiouvilleIntegral_def, Pi.add_apply, smul_add]; exact integral_add hf₁ hf₂
+      scaleRiemannLiouvilleIntegral α a g f₁ x + scaleRiemannLiouvilleIntegral α a g f₂ x :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_add hf₁ hf₂
 
 /-- Subtractivity of `scaleRiemannLiouvilleIntegral` on integrable functions. -/
 theorem scaleRiemannLiouvilleIntegral_sub {α a x : ℝ} {g : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hf₁ : ScaleRiemannLiouvilleIntegrable α a g f₁ x)
     (hf₂ : ScaleRiemannLiouvilleIntegrable α a g f₂ x) :
     scaleRiemannLiouvilleIntegral α a g (f₁ - f₂) x =
-      scaleRiemannLiouvilleIntegral α a g f₁ x - scaleRiemannLiouvilleIntegral α a g f₂ x := by
-  simp only [scaleRiemannLiouvilleIntegral_def, Pi.sub_apply, smul_sub]; exact integral_sub hf₁ hf₂
+      scaleRiemannLiouvilleIntegral α a g f₁ x - scaleRiemannLiouvilleIntegral α a g f₂ x :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_sub hf₁ hf₂
 
 /-- Whenever $x \le a$, every function is vacuously `ScaleCaputoIntegrable`. -/
 theorem scaleCaputoIntegrable_of_le {α a x : ℝ} (h : x ≤ a) (g : ℝ → ℝ) (f : ℝ → E) :
@@ -286,12 +348,12 @@ theorem scaleCaputoDeriv_sub {α a x : ℝ} {g : ℝ → ℝ} {f₁ f₂ : ℝ �
 /-- At $g = \mathrm{id}$, `ScaleRiemannLiouvilleIntegrable` reduces to
 `RiemannLiouvilleIntegrable`. -/
 theorem scaleRiemannLiouvilleIntegrable_id_iff {α a : ℝ} {f : ℝ → E} {x : ℝ} :
-    ScaleRiemannLiouvilleIntegrable α a id f x ↔ RiemannLiouvilleIntegrable α a f x := by
-  simp [scaleRiemannLiouvilleIntegrable_iff, riemannLiouvilleIntegrable_iff]
+    ScaleRiemannLiouvilleIntegrable α a id f x ↔ RiemannLiouvilleIntegrable α a f x :=
+  psiRiemannLiouvilleIntegrable_id
 
 @[simp, grind =] theorem scaleRiemannLiouvilleIntegral_id (α a : ℝ) (f : ℝ → E) (x : ℝ) :
-    scaleRiemannLiouvilleIntegral α a id f x = riemannLiouvilleIntegral α a f x := by
-  simp [scaleRiemannLiouvilleIntegral_def, riemannLiouvilleIntegral_def]
+    scaleRiemannLiouvilleIntegral α a id f x = riemannLiouvilleIntegral α a f x :=
+  psiRiemannLiouvilleIntegral_id α a f x
 
 /-- At $g = \mathrm{id}$, `ScaleCaputoIntegrable` reduces to
 `RiemannLiouvilleIntegrable (1 - α) a (deriv f) x`. -/
@@ -310,26 +372,15 @@ integrands agree on $(a, x)$. -/
 theorem scaleRiemannLiouvilleIntegrable_congr {α a x : ℝ} {g₁ g₂ : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hg : EqOn g₁ g₂ (Icc a x)) (hf : EqOn f₁ f₂ (Ioo a x)) :
     ScaleRiemannLiouvilleIntegrable α a g₁ f₁ x ↔
-      ScaleRiemannLiouvilleIntegrable α a g₂ f₂ x := by
-  rcases le_or_gt x a with hle | hax
-  · exact iff_of_true (scaleRiemannLiouvilleIntegrable_of_le hle _ _)
-      (scaleRiemannLiouvilleIntegrable_of_le hle _ _)
-  · rw [scaleRiemannLiouvilleIntegrable_iff, scaleRiemannLiouvilleIntegrable_iff]
-    refine integrableOn_congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
-    have hg_oo := hg.mono Ioo_subset_Icc_self
-    rw [hg_oo.deriv isOpen_Ioo ht, hg ⟨hax.le, le_rfl⟩, hg_oo ht, hf ht]
+      ScaleRiemannLiouvilleIntegrable α a g₂ f₂ x :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegrable_congr_scale hg hf
 
 /-- Local congruence of `scaleRiemannLiouvilleIntegral` when scales agree on $[a, x]$ and
 integrands agree on $(a, x)$. -/
 theorem scaleRiemannLiouvilleIntegral_congr {α a x : ℝ} {g₁ g₂ : ℝ → ℝ} {f₁ f₂ : ℝ → E}
     (hg : EqOn g₁ g₂ (Icc a x)) (hf : EqOn f₁ f₂ (Ioo a x)) :
-    scaleRiemannLiouvilleIntegral α a g₁ f₁ x = scaleRiemannLiouvilleIntegral α a g₂ f₂ x := by
-  rcases le_or_gt x a with hle | hax
-  · rw [scaleRiemannLiouvilleIntegral_of_le hle, scaleRiemannLiouvilleIntegral_of_le hle]
-  · rw [scaleRiemannLiouvilleIntegral_def, scaleRiemannLiouvilleIntegral_def]
-    refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-    have hg_oo := hg.mono Ioo_subset_Icc_self
-    rw [hg_oo.deriv isOpen_Ioo ht, hg ⟨hax.le, le_rfl⟩, hg_oo ht, hf ht]
+    scaleRiemannLiouvilleIntegral α a g₁ f₁ x = scaleRiemannLiouvilleIntegral α a g₂ f₂ x :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_congr_scale hg hf
 
 /-- Local congruence of `ScaleCaputoIntegrable` when scales agree on $[a, x]$ and functions agree
 on $(a, x)$. -/
@@ -401,15 +452,8 @@ theorem scaleRiemannLiouvilleIntegrable_comp_iff {α a x : ℝ} {g : ℝ → ℝ
     (hab : a ≤ x) (hg_cont : ContinuousOn g (Icc a x))
     (hg_diff : DifferentiableOn ℝ g (Ioo a x)) (hg_pos : ∀ t ∈ Ioo a x, 0 < deriv g t) :
     ScaleRiemannLiouvilleIntegrable α a g (F ∘ g) x ↔
-      RiemannLiouvilleIntegrable α (g a) F (g x) := by
-  have hg_mono := strictMonoOn_Icc_of_deriv_pos hg_cont hg_pos
-  have hder : ∀ t ∈ Ioo a x, HasDerivWithinAt g (deriv g t) (Ioo a x) t := fun t ht ↦
-    (hg_diff.differentiableAt (Ioo_mem_nhds ht.1 ht.2)).hasDerivAt.hasDerivWithinAt
-  rw [riemannLiouvilleIntegrable_iff, ← image_Ioo_eq_of_deriv_pos hab hg_cont hg_pos,
-    integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo hder
-      (hg_mono.mono Ioo_subset_Icc_self).injOn, scaleRiemannLiouvilleIntegrable_iff]
-  refine integrableOn_congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
-  rw [abs_of_pos (hg_pos t ht), smul_smul, Function.comp_apply, mul_div_assoc]
+      RiemannLiouvilleIntegrable α (g a) F (g x) :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegrable_comp_iff hab hg_cont hg_diff hg_pos
 
 /-- **Scale-conjugation theorem for Riemann–Liouville fractional integrals**: for $a \le x$ and an
 admissible scale $g$ on $[a, x]$,
@@ -418,15 +462,8 @@ theorem scaleRiemannLiouvilleIntegral_comp {α a x : ℝ} {g : ℝ → ℝ} {F :
     (hab : a ≤ x) (hg_cont : ContinuousOn g (Icc a x))
     (hg_diff : DifferentiableOn ℝ g (Ioo a x)) (hg_pos : ∀ t ∈ Ioo a x, 0 < deriv g t) :
     scaleRiemannLiouvilleIntegral α a g (F ∘ g) x =
-      riemannLiouvilleIntegral α (g a) F (g x) := by
-  have hg_mono := strictMonoOn_Icc_of_deriv_pos hg_cont hg_pos
-  have hder : ∀ t ∈ Ioo a x, HasDerivWithinAt g (deriv g t) (Ioo a x) t := fun t ht ↦
-    (hg_diff.differentiableAt (Ioo_mem_nhds ht.1 ht.2)).hasDerivAt.hasDerivWithinAt
-  rw [riemannLiouvilleIntegral_def, ← image_Ioo_eq_of_deriv_pos hab hg_cont hg_pos,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hder
-      (hg_mono.mono Ioo_subset_Icc_self).injOn, scaleRiemannLiouvilleIntegral_def]
-  refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-  rw [abs_of_pos (hg_pos t ht), smul_smul, Function.comp_apply, mul_div_assoc]
+      riemannLiouvilleIntegral α (g a) F (g x) :=
+  PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_comp hab hg_cont hg_diff hg_pos
 
 private lemma scaleCaputo_integrand_comp_eq {α a x t : ℝ} {g : ℝ → ℝ} {F : ℝ → E}
     (hab : a ≤ x) (hg_cont : ContinuousOn g (Icc a x))
@@ -592,39 +629,13 @@ theorem scaleRiemannLiouvilleIntegral_scaleCaputoDeriv
   · have hab : a < b := hax.trans_le hx.2
     have hg_diff_at : ∀ t ∈ Icc a b, DifferentiableAt ℝ g t := fun t ht ↦
       of_not_not fun hnd ↦ (hg_pos t ht).ne' (deriv_zero_of_not_differentiableAt hnd)
-    have hg_cont : ContinuousOn g (Icc a b) := fun t ht ↦
-      (hg_diff_at t ht).continuousAt.continuousWithinAt
-    have hg_diff : DifferentiableOn ℝ g (Ioo a b) := fun t ht ↦
-      (hg_diff_at t (Ioo_subset_Icc_self ht)).differentiableWithinAt
-    let ψ : ℝ → E := fun t ↦ (deriv g t)⁻¹ • derivWithin f (Icc a b) t
-    have hψ_cont : ContinuousOn ψ (Icc a b) :=
-      (hg.inv₀ fun t ht ↦ (hg_pos t ht).ne').smul
-        (hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) le_rfl)
-    have hcap_eq : EqOn (scaleCaputoDeriv α a g f)
-        (scaleRiemannLiouvilleIntegral (1 - α) a g ψ) (Ioo a x) := fun t ht ↦ by
-      rw [scaleCaputoDeriv_def, scaleRiemannLiouvilleIntegral_def]
-      refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-      have hs_oo : s ∈ Ioo a b := ⟨hs.1, hs.2.trans (ht.2.trans_le hx.2)⟩
-      dsimp only [ψ]
-      rw [derivWithin_of_mem_nhds (Icc_mem_nhds hs_oo.1 hs_oo.2), smul_smul,
-        show (1 : ℝ) - α - 1 = -α by ring, div_mul_eq_mul_div, mul_right_comm,
-        mul_inv_cancel₀ (hg_pos s (Ioo_subset_Icc_self hs_oo)).ne', one_mul]
-    rw [scaleRiemannLiouvilleIntegral_congr (eqOn_refl g _) hcap_eq,
-      scaleRiemannLiouvilleIntegral_scaleRiemannLiouvilleIntegral hα0 (sub_pos.mpr hα1) hψ_cont
-        hg_cont hg_diff (fun t ht ↦ hg_pos t (Ioo_subset_Icc_self ht)) hx,
-      add_sub_cancel, scaleRiemannLiouvilleIntegral_def]
-    have h1_eq : (∫ t in Ioo a x,
-          (deriv g t * (g x - g t) ^ ((1 : ℝ) - 1) / Real.Gamma 1) • ψ t) =
-        ∫ t in Ioo a x, deriv f t := by
-      refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-      have ht_oo : t ∈ Ioo a b := ⟨ht.1, ht.2.trans_le hx.2⟩
-      dsimp only [ψ]
-      rw [sub_self, Real.rpow_zero, mul_one, Real.Gamma_one, div_one,
-        derivWithin_of_mem_nhds (Icc_mem_nhds ht_oo.1 ht_oo.2), smul_smul,
-        mul_inv_cancel₀ (hg_pos t (Ioo_subset_Icc_self ht_oo)).ne', one_smul]
-    rw [h1_eq, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hax.le]
-    exact intervalIntegral.integral_deriv_of_contDiffOn_Icc
-      (hf.mono (Icc_subset_Icc_right hx.2)) hax.le
+    have hg_scale : PaperLib.MeasureTheory.IsPsiScale g a b :=
+      PaperLib.MeasureTheory.IsPsiScale.of_hasDerivAt hab hg_diff_at hg hg_pos
+    rw [scaleRiemannLiouvilleIntegral_congr (eqOn_refl g _) fun t ht ↦
+      scaleCaputoDeriv_eq_psiCaputoDeriv hα0 hα1 fun s hs ↦
+        (hg_pos s ⟨hs.1.le, (hs.2.trans (ht.2.trans_le hx.2)).le⟩).ne']
+    exact psiRiemannLiouvilleIntegral_psiCaputoDeriv hα0 hα1.le hab
+      (IsIncreasingC1On.of_isPsiScale hg_scale) hf hx
 
 /-- **Order-$1$ scale-Caputo limit theorem**: on a real Banach space $E$, for $a < x$, $f'$
 continuous on $[a, x]$, and $g'$ continuous and strictly positive on $[a, x]$,
@@ -636,39 +647,29 @@ theorem tendsto_scaleCaputoDeriv_nhdsLT_one {a x : ℝ} {g : ℝ → ℝ} {f : �
       (𝓝 ((deriv g x)⁻¹ • deriv f x)) := by
   have hg_diff_at : ∀ t ∈ Icc a x, DifferentiableAt ℝ g t := fun t ht ↦
     of_not_not fun hnd ↦ (hg_pos t ht).ne' (deriv_zero_of_not_differentiableAt hnd)
-  have hg_cont : ContinuousOn g (Icc a x) := fun t ht ↦
-    (hg_diff_at t ht).continuousAt.continuousWithinAt
-  have hg_diff : DifferentiableOn ℝ g (Ioo a x) := fun t ht ↦
-    (hg_diff_at t (Ioo_subset_Icc_self ht)).differentiableWithinAt
-  have hg_pos_oo : ∀ t ∈ Ioo a x, 0 < deriv g t := fun t ht ↦ hg_pos t (Ioo_subset_Icc_self ht)
-  have hg_mono := strictMonoOn_Icc_of_deriv_pos hg_cont hg_pos_oo
-  obtain ⟨e, he⟩ := exists_orderIso_eqOn_Icc hax.le hg_cont hg_mono
-  let φ : ℝ → E := fun t ↦ (deriv g t)⁻¹ • deriv f t
-  have hmaps : MapsTo e.symm (Icc (g a) (g x)) (Icc a x) := fun u hu ↦ by
-    rw [← he ⟨le_rfl, hax.le⟩, ← he ⟨hax.le, le_rfl⟩] at hu
-    exact ⟨e.le_symm_apply.mpr hu.1, e.symm_apply_le.mpr hu.2⟩
-  have hΨ_cont : ContinuousOn (φ ∘ e.symm) (Icc (g a) (g x)) :=
-    ((hg.inv₀ fun t ht ↦ (hg_pos t ht).ne').smul hf).comp e.symm.continuous.continuousOn hmaps
-  have hg_lt : g a < g x := hg_mono ⟨le_rfl, hax.le⟩ ⟨hax.le, le_rfl⟩ hax
+  have hg_scale : PaperLib.MeasureTheory.IsPsiScale g a x :=
+    PaperLib.MeasureTheory.IsPsiScale.of_hasDerivAt hax hg_diff_at hg hg_pos
+  have hΨ_cont : ContinuousOn (psiDeriv g f ∘ PaperLib.MeasureTheory.IsPsiScale.invFun g a x)
+      (Icc (g a) (g x)) :=
+    ((hg.inv₀ fun t ht ↦ (hg_pos t ht).ne').smul hf).comp hg_scale.continuousOn_invFun
+      fun _ hu ↦ hg_scale.invFun_mem_Icc hu
   have hsub : Tendsto (fun γ : ℝ ↦ (1 : ℝ) - γ) (𝓝[<] (1 : ℝ)) (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.mpr ⟨by
       simpa [sub_self] using
         ((tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_id (x := 𝓝 1))).mono_left
           nhdsWithin_le_nhds,
       by filter_upwards [self_mem_nhdsWithin] with γ (hγ : γ < 1); exact sub_pos.mpr hγ⟩
-  have hlim := (tendsto_riemannLiouvilleIntegral_nhdsGT_zero hg_lt hΨ_cont).comp hsub
-  have hx_val : (φ ∘ e.symm) (g x) = (deriv g x)⁻¹ • deriv f x := by
-    simp [φ, ← he ⟨hax.le, le_rfl⟩]
+  have hlim := (tendsto_riemannLiouvilleIntegral_nhdsGT_zero hg_scale.map_lt hΨ_cont).comp hsub
+  have hx_val : (psiDeriv g f ∘ PaperLib.MeasureTheory.IsPsiScale.invFun g a x) (g x) =
+      (deriv g x)⁻¹ • deriv f x := by
+    simp [psiDeriv_def, hg_scale.invFun_right]
   rw [hx_val] at hlim
   refine hlim.congr fun γ ↦ ?_
   dsimp only [Function.comp_apply]
-  rw [← scaleRiemannLiouvilleIntegral_comp hax.le hg_cont hg_diff hg_pos_oo,
-    scaleRiemannLiouvilleIntegral_def, scaleCaputoDeriv_def]
-  refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-  have ht_cc := Ioo_subset_Icc_self ht
-  have he_t : (φ ∘ e.symm) (g t) = (deriv g t)⁻¹ • deriv f t := by simp [φ, ← he ht_cc]
-  rw [Function.comp_apply, he_t, smul_smul, show (1 : ℝ) - γ - 1 = -γ by ring,
-    div_mul_eq_mul_div, mul_right_comm, mul_inv_cancel₀ (hg_pos t ht_cc).ne', one_mul]
+  rw [← PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun
+      hg_scale (right_mem_Icc.mpr hax.le),
+    scaleCaputoDeriv_eq_psiCaputoDerivOrder fun t ht ↦ (hg_pos t (Ioo_subset_Icc_self ht)).ne',
+    psiCaputoDerivOrder_def, iteratedPsiDeriv_one, Nat.cast_one]
 
 end BanachConjugation
 

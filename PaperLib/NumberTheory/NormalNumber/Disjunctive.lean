@@ -89,6 +89,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Oxford Univ. Press, 1998, doi:10.1093/oso/9780198500834.001.0001.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia Math. Appl. **90**,
   Cambridge Univ. Press, 2002, doi:10.1017/cbo9781107326019.
+* C. Evans Hedges, *$x$ Plays Pokemon, for Almost-Every $x$*, arXiv:2512.23143 (2025) (source
+  licensed under CC0 1.0).
 
 ## Tags
 
@@ -184,13 +186,13 @@ theorem isDisjunctiveInBase_iff_isFactorOfInf {b : ℕ} [NeZero b] {x : ℝ} :
       2 ≤ b ∧ ∀ w : List (Fin b), List.IsFactorOfInf w (digits (Int.fract x) b) := by
   rw [isDisjunctiveInBase_iff_digits]
   refine and_congr_right fun _ ↦ ⟨fun h w ↦ ?_, fun h n w ↦ ?_⟩
-  · obtain ⟨i, hi⟩ := h w.length (fun t : Fin w.length ↦ w[t.1])
+  · obtain ⟨i, hi⟩ := h w.length (fun t : Fin w.length ↦ w[t.val])
     refine ⟨i, List.ext_getElem (List.length_infSlice _ _ _) fun j hj1 hj2 ↦ ?_⟩
     rw [List.getElem_infSlice]
     exact hi ⟨j, hj2⟩
   · obtain ⟨i, hi⟩ := h (List.ofFn w)
     refine ⟨i, fun t ↦ ?_⟩
-    have hget := congrArg (fun l : List (Fin b) ↦ l[t.1]?) hi
+    have hget := congrArg (fun l : List (Fin b) ↦ l[t.val]?) hi
     rw [List.length_ofFn, List.getElem?_infSlice, List.getElem?_ofFn] at hget
     simp only [t.isLt, ↓reduceIte, ↓reduceDIte, Option.some.injEq] at hget
     exact hget
@@ -332,7 +334,7 @@ theorem volume_Ico_forall_digits_ne_eq_zero {r : ℕ} [NeZero r] (hr : 1 < r) (d
   have htend : Filter.Tendsto (fun k : ℕ ↦ ENNReal.ofReal (q ^ k)) Filter.atTop (nhds 0) := by
     rw [← ENNReal.ofReal_zero]
     exact ENNReal.tendsto_ofReal (tendsto_pow_atTop_nhds_zero_of_lt_one hq_nonneg hq_lt)
-  exact le_zero_iff.mp (le_of_tendsto_of_tendsto' tendsto_const_nhds htend hle)
+  exact nonpos_iff_eq_zero.mp (le_of_tendsto_of_tendsto' tendsto_const_nhds htend hle)
 
 /-- For every integer base `b ≥ 2`, the set of non-base-`b`-disjunctive reals in `[0, 1)` has
 Lebesgue measure zero. -/

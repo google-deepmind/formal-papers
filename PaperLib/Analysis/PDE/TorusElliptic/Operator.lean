@@ -54,6 +54,8 @@ $A(D) = \sum_{|\alpha| = m} a_\alpha D^\alpha$ with spectral symbol equivalence 
 * F. Trèves, *Introduction to Pseudodifferential and Fourier Integral Operators*, Springer, 1980.
 * A. Bensoussan, J.-L. Lions, and G. Papanicolaou, *Asymptotic Analysis for Periodic
   Structures*, AMS, 2011.
+* O. T. Muhiddinova, *Inverse problem for a subdiffusion equation with the Caputo derivative*,
+  arXiv:2204.00355 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,7 +223,7 @@ theorem coordDeriv_comm {N : ℕ} (i j : Fin N) {u : (Fin N → ℝ) → ℂ} (h
   have hdk (k : Fin N) : DifferentiableAt ℝ (coordDeriv k u) x := by
     rw [h1 k]; exact hd_fd.clm_apply (differentiableAt_const _)
   rw [coordDeriv_eq_fderiv i (hdk j), coordDeriv_eq_fderiv j (hdk i), h1 j, h1 i]
-  simp only [fderiv_clm_apply hd_fd (differentiableAt_const _), fderiv_fun_const, Pi.zero_apply,
+  simp only [fderiv_clm_apply hd_fd (differentiableAt_const _), fderiv_fun_const,
     ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply]
   exact (h2.isSymmSndFDerivAt (by norm_num)).eq (Pi.single i 1) (Pi.single j 1)
 

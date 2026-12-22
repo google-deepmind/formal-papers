@@ -135,25 +135,29 @@ private theorem gelfandNumber_banachSeparationOp_one_le :
     rw [f.quotKerEquivRange.rank_eq]; exact (Submodule.rank_le _).trans (by simp)
   refine (NNReal.coe_le_coe.mpr (banachSeparationOp.gelfandNumber_le hcodim)).trans
     (opNorm_le_bound _ (Real.sqrt_nonneg 2) fun x ↦ ?_)
-  have hsum : x.1 0 + x.1 1 + x.1 2 = 0 := x.2
-  have hBx : ‖banachSeparationOp x.1‖ ^ 2 = (x.1 0) ^ 2 + (x.1 1) ^ 2 + (x.1 2) ^ 2 := by
+  have hsum : x.val 0 + x.val 1 + x.val 2 = 0 := x.property
+  have hBx : ‖banachSeparationOp x.val‖ ^ 2 = (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 := by
     rw [norm_sq_euclidean_three]
-    rw [show banachSeparationOp x.1 0 = -x.1 2 by change x.1 0 + x.1 1 = -x.1 2; linarith,
-        show banachSeparationOp x.1 1 = -x.1 1 by change x.1 0 + x.1 2 = -x.1 1; linarith,
-        show banachSeparationOp x.1 2 = -x.1 0 by change x.1 1 + x.1 2 = -x.1 0; linarith]; ring
-  have hb (i : Fin 3) : (x.1 i) ^ 2 ≤ ‖x‖ ^ 2 :=
+    rw [show banachSeparationOp x.val 0 = -x.val 2 by
+          change x.val 0 + x.val 1 = -x.val 2; linarith,
+        show banachSeparationOp x.val 1 = -x.val 1 by
+          change x.val 0 + x.val 2 = -x.val 1; linarith,
+        show banachSeparationOp x.val 2 = -x.val 0 by
+          change x.val 1 + x.val 2 = -x.val 0; linarith]
+    ring
+  have hb (i : Fin 3) : (x.val i) ^ 2 ≤ ‖x‖ ^ 2 :=
     (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _)
-      ((abs_apply_le_norm_piLp_top_three x.1 i).trans_eq (Submodule.norm_coe x)) 2)
-  have hsq : ‖banachSeparationOp x.1‖ ^ 2 ≤ (Real.sqrt 2 * ‖x‖) ^ 2 := by
+      ((abs_apply_le_norm_piLp_top_three x.val i).trans_eq (Submodule.norm_coe x)) 2)
+  have hsq : ‖banachSeparationOp x.val‖ ^ 2 ≤ (Real.sqrt 2 * ‖x‖) ^ 2 := by
     rw [hBx, mul_pow, Real.sq_sqrt (by positivity)]
     have hb0 := hb 0; have hb1 := hb 1; have hb2 := hb 2
-    rcases exists_nonneg_pair_mul (x.1 0) (x.1 1) (x.1 2) with hp | hp | hp
-    · nlinarith [show (x.1 0 + x.1 1) ^ 2 = (x.1 2) ^ 2 by
-        linear_combination (x.1 0 + x.1 1 - x.1 2) * hsum]
-    · nlinarith [show (x.1 0 + x.1 2) ^ 2 = (x.1 1) ^ 2 by
-        linear_combination (x.1 0 + x.1 2 - x.1 1) * hsum]
-    · nlinarith [show (x.1 1 + x.1 2) ^ 2 = (x.1 0) ^ 2 by
-        linear_combination (x.1 1 + x.1 2 - x.1 0) * hsum]
+    rcases exists_nonneg_pair_mul (x.val 0) (x.val 1) (x.val 2) with hp | hp | hp
+    · nlinarith [show (x.val 0 + x.val 1) ^ 2 = (x.val 2) ^ 2 by
+        linear_combination (x.val 0 + x.val 1 - x.val 2) * hsum]
+    · nlinarith [show (x.val 0 + x.val 2) ^ 2 = (x.val 1) ^ 2 by
+        linear_combination (x.val 0 + x.val 2 - x.val 1) * hsum]
+    · nlinarith [show (x.val 1 + x.val 2) ^ 2 = (x.val 0) ^ 2 by
+        linear_combination (x.val 1 + x.val 2 - x.val 0) * hsum]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp hsq
 
 private theorem le_bernsteinNumber_banachSeparationOp_one :
@@ -231,7 +235,7 @@ private theorem exists_proj_unit_of_finrank_le_one
   · let b := stdOrthonormalBasis ℝ W; let i₀ : Fin (Module.finrank ℝ W) := ⟨0, by omega⟩
     have : Subsingleton (Fin (Module.finrank ℝ W)) :=
       Fintype.card_le_one_iff_subsingleton.mp (by simp [h1])
-    refine ⟨(b i₀).1, (b.norm_eq_one i₀).le, fun z ↦ ?_⟩
+    refine ⟨(b i₀).val, (b.norm_eq_one i₀).le, fun z ↦ ?_⟩
     have hsum := congrArg (fun L : EuclideanSpace ℝ (Fin 3) →L[ℝ] _ ↦ L z)
       (b.starProjection_eq_sum_rankOne (U := W))
     change W.starProjection z = _ at hsum

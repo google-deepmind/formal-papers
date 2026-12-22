@@ -25,7 +25,7 @@ rational Klein four-group Hopf algebra:
    twist `TwistCocycle.invTwist J : TwistCocycle R (TwistDeform J)`, and
    `invTwistBialgEquiv J : TwistDeform J.invTwist ≃ₐc[R] H`.
 4. **Invariance of integrals, unimodularity, and modular character**: invariance of
-   `TauCeti.leftIntegral`, `TauCeti.rightIntegral`, `Bialgebra.IsUnimodular`, and
+   `TauCeti.leftIntegral`, `TauCeti.rightIntegral`, `TauCeti.IsUnimodular`, and
    `HopfAlgebra.modularChar` under Drinfeld twisting.
 5. **Klein four-group witness**: `HopfAlgebra.kleinFourDrinfeldTwist` and
    `HopfAlgebra.exists_nontrivial_drinfeldTwist` on $\mathbb{Q}[\mathbb{Z}/2\mathbb{Z} \times
@@ -50,6 +50,11 @@ rational Klein four-group Hopf algebra:
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,7 +250,7 @@ def algEquiv (J : TwistCocycle R H) : TwistDeform J ≃ₐ[R] H where
   __ := equiv J
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp, grind =] theorem algEquiv_apply {J : TwistCocycle R H} (x : TwistDeform J) :
     algEquiv J x = x.toHopf := rfl
@@ -519,7 +524,8 @@ instance instCoalgebra {J : TwistCocycle R H} : Coalgebra R (TwistDeform J) wher
             (fun p q ↦ by simp [e₃, g])
             fun _ _ h₁ h₂ ↦ by simp only [map_add, tmul_add, h₁, h₂])
         fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hcomul x, hL, hR, coassoc_twistedComul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcomul x, hL, hR,
+        coassoc_twistedComul]
   rTensor_counit_comp_comul := by
     refine LinearMap.ext fun x ↦ ?_
     let g : H →ₗ[R] TwistDeform J := (algEquiv J).symm.toLinearMap
@@ -1036,8 +1042,8 @@ multiplication, and the counit are unchanged. -/
 /-- Canonical $R$-linear equivalence between the left integral submodules of $H^J$ and $H$. -/
 def leftIntegralEquiv (J : TwistCocycle R H) :
     TauCeti.leftIntegral R (TwistDeform J) ≃ₗ[R] TauCeti.leftIntegral R H where
-  toFun x := ⟨x.1.toHopf, (toHopf_mem_leftIntegral_iff x.1).mpr x.2⟩
-  invFun t := ⟨ofHopf J t.1, (ofHopf_mem_leftIntegral_iff J t.1).mpr t.2⟩
+  toFun x := ⟨x.val.toHopf, (toHopf_mem_leftIntegral_iff x.val).mpr x.property⟩
+  invFun t := ⟨ofHopf J t.val, (ofHopf_mem_leftIntegral_iff J t.val).mpr t.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -1046,8 +1052,8 @@ def leftIntegralEquiv (J : TwistCocycle R H) :
 /-- Canonical $R$-linear equivalence between the right integral submodules of $H^J$ and $H$. -/
 def rightIntegralEquiv (J : TwistCocycle R H) :
     TauCeti.rightIntegral R (TwistDeform J) ≃ₗ[R] TauCeti.rightIntegral R H where
-  toFun x := ⟨x.1.toHopf, (toHopf_mem_rightIntegral_iff x.1).mpr x.2⟩
-  invFun t := ⟨ofHopf J t.1, (ofHopf_mem_rightIntegral_iff J t.1).mpr t.2⟩
+  toFun x := ⟨x.val.toHopf, (toHopf_mem_rightIntegral_iff x.val).mpr x.property⟩
+  invFun t := ⟨ofHopf J t.val, (ofHopf_mem_rightIntegral_iff J t.val).mpr t.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -1055,16 +1061,16 @@ def rightIntegralEquiv (J : TwistCocycle R H) :
 
 /-- Unimodularity is invariant under Drinfeld twisting. -/
 @[grind =] theorem isUnimodular_drinfeldTwistDeform_iff (J : TwistCocycle R H) :
-    Bialgebra.IsUnimodular R (TwistDeform J) ↔ Bialgebra.IsUnimodular R H := by
-  rw [Bialgebra.isUnimodular_iff, Bialgebra.isUnimodular_iff]
+    TauCeti.IsUnimodular R (TwistDeform J) ↔ TauCeti.IsUnimodular R H := by
+  rw [TauCeti.isUnimodular_iff, TauCeti.isUnimodular_iff]
   refine ⟨fun h ↦ Submodule.ext fun t ↦ ?_, fun h ↦ Submodule.ext fun x ↦ ?_⟩
   · rw [← ofHopf_mem_leftIntegral_iff J, ← ofHopf_mem_rightIntegral_iff J, h]
   · rw [← ofHopf_toHopf x, ofHopf_mem_leftIntegral_iff J, ofHopf_mem_rightIntegral_iff J, h]
 
 /-- Twisting a unimodular $R$-bialgebra yields a unimodular $R$-bialgebra. -/
-instance instIsUnimodular [Bialgebra.IsUnimodular R H] {J : TwistCocycle R H} :
-    Bialgebra.IsUnimodular R (TwistDeform J) :=
-  (isUnimodular_drinfeldTwistDeform_iff J).mpr ‹_›
+theorem isUnimodular_drinfeldTwistDeform (hH : TauCeti.IsUnimodular R H) (J : TwistCocycle R H) :
+    TauCeti.IsUnimodular R (TwistDeform J) :=
+  (isUnimodular_drinfeldTwistDeform_iff J).mpr hH
 
 end IntegralsAndUnimodularity
 
@@ -1201,14 +1207,16 @@ noncomputable def kleinFourDrinfeldTwist :
         dsimp only [v4TwistElem]
         rw [Algebra.TensorProduct.one_def, map_sub, map_smul, TensorProduct.map_tmul,
           TensorProduct.map_tmul, counit_v4IdempP, Bialgebra.counit_one, zero_tmul, smul_zero,
-          sub_zero, LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul, one_smul]
+          sub_zero, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+              one_smul]
       counit_right := by
         change (TensorProduct.rid ℚ V4Hopf).toLinearMap
           (TensorProduct.map LinearMap.id (Coalgebra.counit (R := ℚ)) v4TwistElem) = 1
         dsimp only [v4TwistElem]
         rw [Algebra.TensorProduct.one_def, map_sub, map_smul, TensorProduct.map_tmul,
           TensorProduct.map_tmul, counit_v4IdempQ, Bialgebra.counit_one, tmul_zero, smul_zero,
-          sub_zero, LinearMap.id_apply, LinearEquiv.coe_coe, TensorProduct.rid_tmul, one_smul]
+          sub_zero, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul,
+              one_smul]
       cocycle := by
         change Algebra.TensorProduct.assoc ℚ ℚ ℚ V4Hopf V4Hopf V4Hopf
             ((Coalgebra.comul (R := ℚ)).rTensor V4Hopf v4TwistElem *

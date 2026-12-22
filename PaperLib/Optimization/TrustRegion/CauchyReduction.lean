@@ -30,6 +30,12 @@ contractive subspace-projection bounds on arbitrary real inner product spaces.
   `Optimization.cauchyPoint_indefinite_negCurv_witness`,
   `Optimization.cauchyReduction_sharpness_witnesses`,
   `Optimization.cauchyReduction_nonsymmetric_and_proj_witness`.
+
+## References
+
+* Yuchen Fang, Sen Na, Michael W. Mahoney, Mladen Kolar, *Fully Stochastic Trust-Region
+  Sequential Quadratic Programming for Equality-Constrained Optimization Problems*,
+  arXiv:2211.15943 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

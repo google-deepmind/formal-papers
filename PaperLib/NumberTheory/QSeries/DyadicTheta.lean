@@ -52,6 +52,11 @@ over arbitrary commutative rings and fields.
   `PowerSeries.tprod_dyadicRamanujanPhiFactor_eq_expand_two_mul_inv`: convergence, infinite
   product evaluation, tail splitting, and pentagonal quotient bridges in
   `PowerSeries.WithPiTopology`.
+
+## References
+
+* James A. Sellers, *An Elementary Proof of a Conjecture of Saikia on Congruences for
+  $t$--Colored Overpartitions*, arXiv:2307.01272 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

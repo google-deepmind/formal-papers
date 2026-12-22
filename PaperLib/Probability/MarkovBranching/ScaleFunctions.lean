@@ -48,6 +48,12 @@ when $f(s) = s + (1 - s)^{\gamma + 1} L((1 - s)^{-1})$.
   `ProbabilityTheory.tendsto_branchingScaleW_atTop`,
   `ProbabilityTheory.isRegularlyVarying_branchingScaleW`.
 - `ProbabilityTheory.criticalBinaryPMF`, `ProbabilityTheory.pgf_criticalBinaryPMF`.
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -314,11 +320,12 @@ theorem tendsto_branchingScaleV_atTop {ν : PMF ℕ} (hmean : offspringMean ν.t
 /-- Inverse scale function $W : [0, \infty) \to [1, \infty)$ of
 `ProbabilityTheory.branchingScaleV`. -/
 @[expose] def branchingScaleW (ν : PMF ℕ) (y : ℝ) : ℝ :=
-  if y ≤ 0 then 1 else (Function.invFun (fun x : Ici (1 : ℝ) ↦ branchingScaleV ν x.1) y).1
+  if y ≤ 0 then 1 else (Function.invFun (fun x : Ici (1 : ℝ) ↦ branchingScaleV ν x.val) y).val
 
 /-- Definitional unfolding of `ProbabilityTheory.branchingScaleW`. -/
 theorem branchingScaleW_def (ν : PMF ℕ) (y : ℝ) : branchingScaleW ν y =
-    if y ≤ 0 then 1 else (Function.invFun (fun x : Ici (1 : ℝ) ↦ branchingScaleV ν x.1) y).1 := rfl
+    if y ≤ 0 then 1 else (Function.invFun (fun x : Ici
+        (1 : ℝ) ↦ branchingScaleV ν x.val) y).val := rfl
 
 /-- Evaluation of `ProbabilityTheory.branchingScaleW` on $(-\infty, 0]$. -/
 @[simp, grind =] theorem branchingScaleW_of_nonpos (ν : PMF ℕ) {y : ℝ} (hy : y ≤ 0) :
@@ -328,7 +335,7 @@ theorem branchingScaleW_def (ν : PMF ℕ) (y : ℝ) : branchingScaleW ν y =
 theorem one_le_branchingScaleW (ν : PMF ℕ) (y : ℝ) : 1 ≤ branchingScaleW ν y := by
   rw [branchingScaleW_def]; split_ifs
   · exact le_rfl
-  · exact (Function.invFun (fun x : Ici (1 : ℝ) ↦ branchingScaleV ν x.1) y).2
+  · exact (Function.invFun (fun x : Ici (1 : ℝ) ↦ branchingScaleV ν x.val) y).property
 
 /-- Left-inverse identity $W(V(x)) = x$ for all $x \ge 1$. -/
 theorem branchingScaleW_branchingScaleV {ν : PMF ℕ} (hmean : offspringMean ν.toMeasure = 1)
@@ -340,7 +347,8 @@ theorem branchingScaleW_branchingScaleV {ν : PMF ℕ} (hmean : offspringMean ν
     rw [branchingScaleW_def, ite_eq_right hV_pos.not_ge]
     exact congrArg Subtype.val (Function.leftInverse_invFun
       (fun z₁ z₂ h ↦
-        Subtype.ext ((strictMonoOn_branchingScaleV hmean h1).injOn z₁.2 z₂.2 h)) ⟨x, hx⟩)
+        Subtype.ext ((strictMonoOn_branchingScaleV hmean h1).injOn z₁.property z₂.property h)) ⟨x,
+            hx⟩)
 
 /-- Right-inverse identity $V(W(y)) = y$ for all $y \ge 0$. -/
 theorem branchingScaleV_branchingScaleW {ν : PMF ℕ} (hmean : offspringMean ν.toMeasure = 1)
@@ -354,7 +362,7 @@ theorem branchingScaleV_branchingScaleW {ν : PMF ℕ} (hmean : offspringMean ν
       ((continuousOn_branchingScaleV hmean h1).mono Icc_subset_Ici_self)
       (by simpa using ⟨hy_pos.le, hMy⟩)
     exact Function.invFun_eq (f := fun z : Ici (1 : ℝ) ↦
-      branchingScaleV ν z.1) ⟨⟨x, hx_mem.1⟩, hx_eq⟩
+      branchingScaleV ν z.val) ⟨⟨x, hx_mem.1⟩, hx_eq⟩
 
 /-- Strict monotonicity of `ProbabilityTheory.branchingScaleW` on $[0, \infty)$. -/
 theorem strictMonoOn_branchingScaleW {ν : PMF ℕ} (hmean : offspringMean ν.toMeasure = 1)

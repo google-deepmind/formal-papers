@@ -39,7 +39,7 @@ variable {V : Type*}
 private lemma mem_support_map_induce_sub {G : SimpleGraph V} {s : Set V}
     {u v : s} {p : (G.induce s).Walk u v} {z : V}
     (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : (p.map (Embedding.induce s).toHom).support =
       p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
   rw [h, List.mem_map] at hz
@@ -704,9 +704,9 @@ theorem mul_le_length_of_branch_cycle_suborder {G : SimpleGraph V}
     (VB : Finset ↥((c.support.toFinset : Set V)ᶜ))
     (τ : ↥(VB : Set ↥((c.support.toFinset : Set V)ᶜ)) → ↥((c.support.toFinset : Set V)ᶜ))
     (T : ∀ v : ↥(VB : Set ↥((c.support.toFinset : Set V)ᶜ)),
-      (G.induce (c.support.toFinset : Set V)ᶜ).Walk v.1 (τ v))
+      (G.induce (c.support.toFinset : Set V)ᶜ).Walk v.val (τ v))
     (hτ_inj : Function.Injective τ)
-    (hT_prop : ∀ v, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.1)
+    (hT_prop : ∀ v, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.val)
     (hT_disj : ∀ u v, u ≠ v → (T u).support.Disjoint (T v).support)
     (hT_deg : ∀ v, ((G.induce (c.support.toFinset : Set V)ᶜ).induce (VB : Set _)).degree v ≤ q →
       (G.induce (c.support.toFinset : Set V)ᶜ).degree (τ v) ≤ q)
@@ -724,18 +724,18 @@ theorem mul_le_length_of_branch_cycle_suborder {G : SimpleGraph V}
   classical
   let H := G.induce (c.support.toFinset : Set V)ᶜ
   let ψ : Fin m ↪ V :=
-    ⟨fun i ↦ (τ (φ i)).1, fun i j hEq ↦ φ.injective (hτ_inj (Subtype.ext hEq))⟩
+    ⟨fun i ↦ (τ (φ i)).val, fun i j hEq ↦ φ.injective (hτ_inj (Subtype.ext hEq))⟩
   have hdegC : ∀ i : Fin m,
       lam ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj (ψ i) (cycleVert c k)).card := by
     intro i
     let uH : ↥((c.support.toFinset : Set V)ᶜ) := τ (φ i)
     have hdegH : H.degree uH ≤ q := hT_deg (φ i) (hφ_deg i)
-    have hdegG : δ ≤ G.degree uH.1 := hdeg uH.1
-    have hsub : G.neighborFinset uH.1 ⊆
-        (Finset.univ.filter fun k : Fin c.length ↦ G.Adj uH.1 (cycleVert c k)).image
+    have hdegG : δ ≤ G.degree uH.val := hdeg uH.val
+    have hsub : G.neighborFinset uH.val ⊆
+        (Finset.univ.filter fun k : Fin c.length ↦ G.Adj uH.val (cycleVert c k)).image
           (cycleVert c) ∪ (H.neighborFinset uH).image Subtype.val := by
       intro w hw
-      have hadj_w : G.Adj uH.1 w := (G.mem_neighborFinset uH.1 w).mp hw
+      have hadj_w : G.Adj uH.val w := (G.mem_neighborFinset uH.val w).mp hw
       by_cases hwC : w ∈ c.support
       · obtain ⟨k, rfl⟩ := exists_cycleVert_eq hc hwC
         exact Finset.mem_union_left _
@@ -749,7 +749,7 @@ theorem mul_le_length_of_branch_cycle_suborder {G : SimpleGraph V}
       Finset.card_image_of_injective _ (cycleVert_injective hc),
       Finset.card_image_of_injective _ Subtype.val_injective,
       card_neighborFinset_eq_degree] at hcard
-    change lam ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj uH.1 (cycleVert c k)).card
+    change lam ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj uH.val (cycleVert c k)).card
     omega
   have hpathG : ∀ i j : Fin m, ∃ P : G.Walk (ψ i) (ψ j),
       P.IsPath ∧ p i j ≤ P.length ∧ ∀ z ∈ P.support, z ∉ c.support := by
@@ -766,15 +766,15 @@ theorem mul_le_length_of_branch_cycle_suborder {G : SimpleGraph V}
           exact (hnd.1 rest.end_mem_support).elim
       refine ⟨.nil, Walk.IsPath.nil, by omega, fun z hz ↦ ?_⟩
       simp only [Walk.support_nil, List.mem_singleton] at hz
-      rw [hz]; exact fun hC ↦ (τ (φ i)).2 (List.mem_toFinset.mpr hC)
+      rw [hz]; exact fun hC ↦ (τ (φ i)).property (List.mem_toFinset.mpr hC)
     · obtain ⟨Q, hQp, hQl⟩ := hpath i j
       let fVB := (Embedding.induce (G := H) (VB : Set ↥((c.support.toFinset : Set V)ᶜ))).toHom
-      let QH : H.Walk (φ i).1 (φ j).1 := Q.map fVB
+      let QH : H.Walk (φ i).val (φ j).val := Q.map fVB
       have hQH_p : QH.IsPath := hQp.map Subtype.val_injective
       have hQH_l : QH.length = Q.length := Walk.length_map _ Q
       have hQH_inVB : ∀ z ∈ QH.support, z ∈ VB := fun z hz ↦ by
-        obtain ⟨w, _, rfl⟩ := mem_support_map_induce_sub hz; exact w.2
-      let P1 : H.Walk (τ (φ i)) (φ j).1 := (T (φ i)).reverse.append QH
+        obtain ⟨w, _, rfl⟩ := mem_support_map_induce_sub hz; exact w.property
+      let P1 : H.Walk (τ (φ i)) (φ j).val := (T (φ i)).reverse.append QH
       have hP1_p : P1.IsPath := walk_append_isPath_sub (hT_prop (φ i)).1.reverse hQH_p
         fun z hz1 hz2 ↦ by
           rw [Walk.support_reverse, List.mem_reverse] at hz1
@@ -793,7 +793,7 @@ theorem mul_le_length_of_branch_cycle_suborder {G : SimpleGraph V}
       · rw [hPG_l]; dsimp only [PH, P1]
         rw [Walk.length_append, Walk.length_append, hQH_l]; omega
       · obtain ⟨w, _, rfl⟩ := mem_support_map_induce_sub hz
-        exact w.2 (List.mem_toFinset.mpr hzC)
+        exact w.property (List.mem_toFinset.mpr hzC)
   have hmain := cycle_order_ge_of_cycle_suborder hc hcmax (t := q + 1) hm h2m hlam ψ hdegC p
     hpathG (fun i ↦ by simpa using hadj i) hall
   have hcomm : lam * (q + 2) = (q + 1 + 1) * lam := by ring

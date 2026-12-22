@@ -50,6 +50,11 @@ measurable maps:
   `Dynamics.Semigroup.HasBoundedKoopmanPullback.eLpNorm_comp_le`,
   `Dynamics.Semigroup.HasBoundedKoopmanPullback.integral_norm_sq_comp_le`,
   `Dynamics.Semigroup.HasBoundedKoopmanPullback.eLpNorm_koopman_residual_le`.
+
+## References
+
+* William T. Redman, *On Koopman Mode Decomposition and Tensor Component Analysis*,
+  arXiv:2101.00555 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -605,7 +610,7 @@ theorem exp_smul_mulVecLin_eq_exp_mulVec (A : Matrix n n ℝ) (t : ℝ) (v : n �
   have hψφ : ∀ M : Matrix n n ℝ, ψ (φ M) = M := Matrix.toLin'.symm_apply_apply
   have hφψ : ∀ L : (n → ℝ) →L[ℝ] (n → ℝ), φ (ψ L) = L := fun L ↦ by
     ext w i; change ((LinearMap.toMatrix' L.toLinearMap).mulVec w) i = L w i
-    rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']; rfl
+    rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']; rfl
   have hsumL : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • (φ (t • A)) ^ k)
       (exp (φ (t • A))) := exp_series_hasSum_exp' (𝕂 := ℝ) (φ (t • A))
   have hsumM : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • (t • A) ^ k)
@@ -780,7 +785,8 @@ theorem HasBoundedKoopmanPullback.eLpNorm_comp_le {E : Type*} [NormedAddCommGrou
 /-- Pullback under a bounded Koopman operator preserves membership in $\mathcal{L}^2(\mu; E)$. -/
 theorem HasBoundedKoopmanPullback.memLp_comp {E : Type*} [NormedAddCommGroup E]
     (h : HasBoundedKoopmanPullback μ T C) {f : X → E} (hf : MemLp f 2 μ) : MemLp (f ∘ T) 2 μ :=
-  (h.eLpNorm_comp_le f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+    (h.eLpNorm_comp_le f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 /-- Bochner integral form of the $L^2(\mu)$ Koopman pullback inequality for $f \in \mathcal{L}^2$,
 guarded by `MemLp f 2 μ` against Bochner totalized-zero defaults. -/
@@ -789,7 +795,7 @@ theorem HasBoundedKoopmanPullback.integral_norm_sq_comp_le {E : Type*} [NormedAd
     ∫ x, ‖f (T x)‖ ^ 2 ∂μ ≤ C ^ 2 * ∫ x, ‖f x‖ ^ 2 ∂μ := by
   have hcomp : MemLp (f ∘ T) 2 μ := h.memLp_comp hf
   have hle_real : (eLpNorm (f ∘ T) 2 μ).toReal ≤ C * (eLpNorm f 2 μ).toReal := by
-    have h1 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.ne)
+    have h1 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_ne_top)
       (h.eLpNorm_comp_le f)
     rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal h.nonneg] at h1
   have hsq_le := pow_le_pow_left₀ ENNReal.toReal_nonneg hle_real 2

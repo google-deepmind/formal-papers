@@ -31,6 +31,12 @@ import TauCeti.Analysis.Normed.Module.Ball.Retraction
 - `HasCoveringDimLT.exists_continuous_sphere_extension`, `HasCoveringDimLT.prod_Icc`,
   `HasCoveringDimLT.nullhomotopic_sphere`, `coveringDim_closedBall_euclideanSpace`,
   `not_exists_continuous_retraction_closedBall_sphere`.
+
+## References
+
+* Dmitry Kerner, Rodrigo Mendes, *Fast vanishing cycles on perturbations of complex
+  weighted-homogeneous complete intersection germs*, arXiv:2311.13423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +63,7 @@ private lemma exists_continuous_ne_zero_norm_sub_lt {r : ℕ} (hX : HasCoveringD
   let E := EuclideanSpace ℝ (Fin r)
   obtain ⟨t, ht_cov⟩ := (isCompact_closedBall (0 : E) 1).elim_finite_subcover (ball · (1 / 8))
     (fun _ ↦ isOpen_ball) fun y _ ↦ mem_iUnion.mpr ⟨y, mem_ball_self (by norm_num)⟩
-  let N := t.card; let et := t.equivFin; let y : Fin N → E := fun j ↦ (et.symm j).1
+  let N := t.card; let et := t.equivFin; let y : Fin N → E := fun j ↦ (et.symm j).val
   let U : Fin N → Set X := fun j ↦ g ⁻¹' ball (y j) (1 / 8)
   have hU_cov : (⋃ j, U j) = univ := eq_univ_of_forall fun x ↦
     let ⟨z, hzt, hxz⟩ := mem_iUnion₂.mp (ht_cov (hg_mem x))
@@ -113,15 +119,15 @@ private lemma exists_continuous_ne_zero_norm_sub_lt {r : ℕ} (hX : HasCoveringD
         (hα_nonneg j x)
     have hsum_J : ∑ j ∈ J, α j x = 1 :=
       (Finset.sum_subset (Finset.subset_univ J) fun j _ hj ↦ hJ_zero j hj).trans (hα_sum x)
-    have hw : ∑ i : S, w₀ i.1 = 0 := by rw [Finset.sum_coe_sort S w₀]; simp [S, w₀, hsum_J]
-    have hcomb : Finset.univ.weightedVSub (fun i : S ↦ q' i.1) (fun i : S ↦ w₀ i.1) = 0 := by
+    have hw : ∑ i : S, w₀ i.val = 0 := by rw [Finset.sum_coe_sort S w₀]; simp [S, w₀, hsum_J]
+    have hcomb : Finset.univ.weightedVSub (fun i : S ↦ q' i.val) (fun i : S ↦ w₀ i.val) = 0 := by
       rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hw (0 : E)]
       simp only [Finset.weightedVSubOfPoint_apply, vsub_eq_sub, sub_zero]
       rw [Finset.sum_coe_sort S (fun i ↦ w₀ i • q' i)]
       have hJ_vec : ∑ j ∈ J, α j x • p j = h₀ x :=
         Finset.sum_subset (Finset.subset_univ J) fun j _ hj ↦ by simp [hJ_zero j hj]
       simp [S, w₀, q', p, hJ_vec, hx0]
-    have hnone := haff (fun i : S ↦ w₀ i.1) hw hcomb ⟨none, Finset.mem_insert_self _ _⟩
+    have hnone := haff (fun i : S ↦ w₀ i.val) hw hcomb ⟨none, Finset.mem_insert_self _ _⟩
     norm_num [w₀] at hnone
   · have hdiff : h₀ x - g x = ∑ j : Fin N, α j x • (p j - g x) := by
       simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hα_sum x, one_smul]; rfl
@@ -146,21 +152,21 @@ continuously to $F : X \to S^{r-1}$. -/
 theorem HasCoveringDimLT.exists_continuous_sphere_extension {r : ℕ} (hX : HasCoveringDimLT X r)
     {s : Set X} (hs : IsClosed s) {f : s → sphere (0 : EuclideanSpace ℝ (Fin r)) 1}
     (hf : Continuous f) :
-    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.1 = f x := by
+    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.val = f x := by
   rcases Nat.eq_zero_or_pos r with rfl | _
   · have : IsEmpty X := hasCoveringDimLT_zero_iff.mp hX
-    exact ⟨isEmptyElim, continuous_iff_continuousAt.mpr isEmptyElim, fun x ↦ isEmptyElim x.1⟩
+    exact ⟨isEmptyElim, continuous_iff_continuousAt.mpr isEmptyElim, fun x ↦ isEmptyElim x.val⟩
   · let E := EuclideanSpace ℝ (Fin r)
     have := TietzeExtension.of_homeo (EuclideanSpace.equiv (Fin r) ℝ).toHomeomorph
     obtain ⟨g₀, hg₀⟩ :=
-      (⟨fun x : s ↦ (f x).1, continuous_subtype_val.comp hf⟩ : C(s, E)).exists_restrict_eq hs
+      (⟨fun x : s ↦ (f x).val, continuous_subtypeVal.comp hf⟩ : C(s, E)).exists_restrict_eq hs
     let g : X → E := TauCeti.radialRetraction 1 ∘ g₀
     have hg_cont : Continuous g :=
-      (TauCeti.lipschitzWith_radialRetraction zero_le_one).continuous.comp g₀.2
+      (TauCeti.lipschitzWith_radialRetraction zero_le_one).continuous.comp g₀.continuous_toFun
     have hg_mem (x : X) : g x ∈ closedBall (0 : E) 1 :=
       TauCeti.radialRetraction_mem_closedBall zero_le_one (g₀ x)
-    have hg_eq (x : s) : g x.1 = (f x).1 := by
-      have hx0 : g₀ x.1 = (f x).1 := congr_arg (fun m : C(s, E) ↦ m x) hg₀
+    have hg_eq (x : s) : g x.val = (f x).val := by
+      have hx0 : g₀ x.val = (f x).val := congr_arg (fun m : C(s, E) ↦ m x) hg₀
       dsimp [g]; rw [hx0, TauCeti.radialRetraction_of_norm_le (norm_eq_of_mem_sphere (f x)).le]
     obtain ⟨h₀, hh₀c, hh₀_ne, hh₀_dist⟩ := exists_continuous_ne_zero_norm_sub_lt hX hg_cont hg_mem
     let h₁ : X → E := fun x ↦ ‖h₀ x‖⁻¹ • h₀ x
@@ -205,10 +211,10 @@ theorem HasCoveringDimLT.exists_continuous_sphere_extension {r : ℕ} (hX : HasC
     refine ⟨fun x ↦ ⟨‖G x‖⁻¹ • G x, mem_sphere_zero_iff_norm.mpr (norm_inv_norm_smul (hG_ne x))⟩,
       ((hG_cont.norm.inv₀ fun x ↦ norm_ne_zero_iff.mpr (hG_ne x)).smul hG_cont).subtype_mk _,
       fun x ↦ Subtype.ext ?_⟩
-    have hfn : ‖(f x).1‖ = 1 := norm_eq_of_mem_sphere (f x)
-    have hg₁_x : g₁ x.1 = (f x).1 := by
+    have hfn : ‖(f x).val‖ = 1 := norm_eq_of_mem_sphere (f x)
+    have hg₁_x : g₁ x.val = (f x).val := by
       dsimp [g₁]; rw [hg_eq x, hfn, max_eq_left (by norm_num), inv_one, one_smul]
-    have hG_x : G x.1 = (f x).1 := by simp [G, hτ_one x.2, hg₁_x]
+    have hG_x : G x.val = (f x).val := by simp [G, hτ_one x.property, hg₁_x]
     simp [hG_x, hfn]
 
 /-- Bundled `ContinuousMap` form of `HasCoveringDimLT.exists_continuous_sphere_extension`. -/
@@ -225,7 +231,7 @@ theorem HasCoveringDimLT.exists_continuous_sphere_extension_of_continuousOn {r :
     ∃ F : X → EuclideanSpace ℝ (Fin r),
       Continuous F ∧ (∀ x, F x ∈ sphere (0 : EuclideanSpace ℝ (Fin r)) 1) ∧ EqOn F f s :=
   let ⟨F, hF_cont, hF_eq⟩ := hX.exists_continuous_sphere_extension hs (hf.mapsToRestrict hfs)
-  ⟨fun x ↦ (F x).1, continuous_subtype_val.comp hF_cont, fun x ↦ (F x).2,
+  ⟨fun x ↦ (F x).val, continuous_subtypeVal.comp hF_cont, fun x ↦ (F x).property,
     fun x hx ↦ congr_arg Subtype.val (hF_eq ⟨x, hx⟩)⟩
 
 /-- Countable-closed-cover sphere extension on a normal space $X$ when $m \le r$. -/
@@ -233,7 +239,7 @@ theorem exists_continuous_sphere_extension_of_countable_isClosed_cover {ι : Typ
     {F : ι → Set X} (hF_closed : ∀ i, IsClosed (F i)) (hF_cov : (⋃ i, F i) = univ) {m r : ℕ}
     (hF_dim : ∀ i, HasCoveringDimLT (F i) m) (hmr : m ≤ r) {s : Set X} (hs : IsClosed s)
     {f : s → sphere (0 : EuclideanSpace ℝ (Fin r)) 1} (hf : Continuous f) :
-    ∃ G : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous G ∧ ∀ x : s, G x.1 = f x :=
+    ∃ G : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous G ∧ ∀ x : s, G x.val = f x :=
   ((hasCoveringDimLT_of_countable_isClosed_cover hF_closed hF_cov hF_dim).mono
     hmr).exists_continuous_sphere_extension hs hf
 end NormalSphereExtension
@@ -280,17 +286,17 @@ nullhomotopic $f : C(s, S^{r-1})$ on closed $s \subseteq X$ extends continuously
 theorem ContinuousMap.Nullhomotopic.exists_continuous_sphere_extension {X : Type*}
     [PseudoMetricSpace X] {r : ℕ} {s : Set X} (hs : IsClosed s)
     {f : C(s, sphere (0 : EuclideanSpace ℝ (Fin r)) 1)} (hf : f.Nullhomotopic) :
-    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.1 = f x := by
+    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.val = f x := by
   obtain ⟨c, ⟨H'⟩⟩ := hf; let H := H'.symm; let E := EuclideanSpace ℝ (Fin r)
   have := TietzeExtension.of_homeo (EuclideanSpace.equiv (Fin r) ℝ).toHomeomorph
-  let ψ : C(I × s, E) := ⟨fun p ↦ (H p).1 - c.1, by fun_prop⟩
+  let ψ : C(I × s, E) := ⟨fun p ↦ (H p).val - c.val, by fun_prop⟩
   obtain ⟨Ψ₀, hΨ₀⟩ := ψ.exists_extension' (.prodMap .id hs.isClosedEmbedding_subtypeVal)
-  let G₀ : I × X → E := fun p ↦ c.1 + Ψ₀ p - Ψ₀ (0, p.2)
+  let G₀ : I × X → E := fun p ↦ c.val + Ψ₀ p - Ψ₀ (0, p.2)
   have hG₀_cont : Continuous G₀ := (continuous_const.add Ψ₀.continuous).sub
     (Ψ₀.continuous.comp (continuous_const.prodMk continuous_snd))
-  have hG₀_mem (t : I) (x : s) : G₀ (t, x.1) = (H (t, x)).1 := by
-    have ht : Ψ₀ (t, x.1) = (H (t, x)).1 - c.1 := congr_fun hΨ₀ (t, x)
-    have h0 : Ψ₀ (0, x.1) = 0 := by simpa [ψ, H.apply_zero] using congr_fun hΨ₀ ((0 : I), x)
+  have hG₀_mem (t : I) (x : s) : G₀ (t, x.val) = (H (t, x)).val := by
+    have ht : Ψ₀ (t, x.val) = (H (t, x)).val - c.val := congr_fun hΨ₀ (t, x)
+    have h0 : Ψ₀ (0, x.val) = 0 := by simpa [ψ, H.apply_zero] using congr_fun hΨ₀ ((0 : I), x)
     dsimp [G₀]; rw [ht, h0]; abel
   let U : Set (I × X) := {p | 1 / 2 < ‖G₀ p‖}
   have hU_open : IsOpen U := isOpen_lt continuous_const hG₀_cont.norm
@@ -319,8 +325,8 @@ theorem ContinuousMap.Nullhomotopic.exists_continuous_sphere_extension {X : Type
   refine ⟨fun x ↦ ⟨‖G x‖⁻¹ • G x, mem_sphere_zero_iff_norm.mpr (norm_inv_norm_smul (hG_ne x))⟩,
     ((hG_cont.norm.inv₀ fun x ↦ norm_ne_zero_iff.mpr (hG_ne x)).smul hG_cont).subtype_mk _,
     fun x ↦ Subtype.ext ?_⟩
-  have hτ1 : (⟨τ x.1, hτ_mem x.1⟩ : I) = 1 := Subtype.ext (hτ_one x.2)
-  have hGx : G x.1 = (f x).1 := by dsimp [G]; rw [hτ1, hG₀_mem 1 x, H.apply_one]
+  have hτ1 : (⟨τ x.val, hτ_mem x.val⟩ : I) = 1 := Subtype.ext (hτ_one x.property)
+  have hGx : G x.val = (f x).val := by dsimp [G]; rw [hτ1, hG₀_mem 1 x, H.apply_one]
   simp [hGx, norm_eq_of_mem_sphere (f x)]
 
 /-- On pseudometric $X$, any continuous $f : s \to S^{r-1}$ on closed compact $s$ with
@@ -329,7 +335,7 @@ theorem HasCoveringDimLT.exists_continuous_sphere_extension_of_isCompact {X : Ty
     [PseudoMetricSpace X] {s : Set X} (hs_closed : IsClosed s) (hs_compact : IsCompact s)
     {m r : ℕ} (hs_dim : HasCoveringDimLT s m) (hmr : m < r)
     {f : s → sphere (0 : EuclideanSpace ℝ (Fin r)) 1} (hf : Continuous f) :
-    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.1 = f x := by
+    ∃ F : X → sphere (0 : EuclideanSpace ℝ (Fin r)) 1, Continuous F ∧ ∀ x : s, F x.val = f x := by
   have : CompactSpace s := isCompact_iff_compactSpace.mp hs_compact
   exact (hs_dim.nullhomotopic_sphere hmr ⟨f, hf⟩).exists_continuous_sphere_extension hs_closed
 end CompactPseudometricNullhomotopy
@@ -339,7 +345,7 @@ section NoRetractionAndSharpness
 theorem not_exists_continuous_sphere_retraction_closedBall (r : ℕ) :
     ¬ ∃ F : closedBall (0 : EuclideanSpace ℝ (Fin r)) 1 → sphere (0 : EuclideanSpace ℝ (Fin r)) 1,
       Continuous F ∧ ∀ x : sphere (0 : EuclideanSpace ℝ (Fin r)) 1,
-        F ⟨x.1, sphere_subset_closedBall x.2⟩ = x := by
+        F ⟨x.val, sphere_subset_closedBall x.property⟩ = x := by
   rintro ⟨F, hF_cont, hF_id⟩
   let eD : TopCat.disk.{0} r ≃ₜ closedBall (0 : EuclideanSpace ℝ (Fin r)) 1 := Homeomorph.ulift
   let eS : TopCat.diskBoundary.{0} r ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin r)) 1 := Homeomorph.ulift
@@ -352,7 +358,8 @@ theorem not_exists_continuous_sphere_retraction_closedBall (r : ℕ) :
 /-- **Brouwer's no-retraction theorem** (`ContinuousOn` form) on $\overline{B}(0, 1)$. -/
 theorem not_exists_continuous_retraction_closedBall_sphere (r : ℕ) :
     ¬ ∃ g : EuclideanSpace ℝ (Fin r) → sphere (0 : EuclideanSpace ℝ (Fin r)) 1,
-      ContinuousOn g (closedBall 0 1) ∧ ∀ x : sphere (0 : EuclideanSpace ℝ (Fin r)) 1, g x.1 = x :=
+      ContinuousOn g (closedBall 0 1) ∧
+          ∀ x : sphere (0 : EuclideanSpace ℝ (Fin r)) 1, g x.val = x :=
   fun ⟨g, hg_cont, hg_id⟩ ↦ not_exists_continuous_sphere_retraction_closedBall r
     ⟨(closedBall 0 1).domRestrict g, hg_cont.domRestrict, hg_id⟩
 
@@ -373,10 +380,10 @@ theorem not_hasCoveringDimLT_closedBall_euclideanSpace (r : ℕ) :
   let s : Set (closedBall (0 : EuclideanSpace ℝ (Fin r)) 1) :=
     Subtype.val ⁻¹' sphere (0 : EuclideanSpace ℝ (Fin r)) 1
   obtain ⟨F, hF_cont, hF_eq⟩ := hdim.exists_continuous_sphere_extension
-    (isClosed_sphere.preimage continuous_subtype_val) (f := fun x : s ↦ ⟨x.1.1, x.2⟩)
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _)
+    (isClosed_sphere.preimage continuous_subtypeVal) (f := fun x : s ↦ ⟨x.val.val, x.property⟩)
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
   exact not_exists_continuous_sphere_retraction_closedBall r
-    ⟨F, hF_cont, fun x ↦ hF_eq ⟨⟨x.1, sphere_subset_closedBall x.2⟩, x.2⟩⟩
+    ⟨F, hF_cont, fun x ↦ hF_eq ⟨⟨x.val, sphere_subset_closedBall x.property⟩, x.property⟩⟩
 
 /-- Exact Lebesgue covering dimension of $\overline{B}(0, 1) \subseteq \mathbb{R}^r$. -/
 @[simp, grind =_] theorem coveringDim_closedBall_euclideanSpace (r : ℕ) :
@@ -387,13 +394,13 @@ theorem not_hasCoveringDimLT_closedBall_euclideanSpace (r : ℕ) :
 private lemma nontrivial_closedBall_fin_one :
     Nontrivial (closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1) :=
   ⟨⟨⟨0, mem_closedBall_self zero_le_one⟩, ⟨EuclideanSpace.single 0 1, by simp⟩, fun h ↦ by
-    have h0 := congr_arg (fun z : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ z.1 0) h
+    have h0 := congr_arg (fun z : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ z.val 0) h
     simp at h0⟩⟩
 
 private lemma nontrivial_sphere_fin_one :
     Nontrivial (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :=
   ⟨⟨⟨EuclideanSpace.single 0 1, by simp⟩, ⟨-EuclideanSpace.single 0 1, by simp⟩, fun h ↦ by
-    have h0 := congr_arg (fun z : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ z.1 0) h
+    have h0 := congr_arg (fun z : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ z.val 0) h
     norm_num at h0⟩⟩
 
 /-- Positive witness on nontrivial $\overline{B}(0, 1) \subseteq \mathbb{R}^1$ into $S^1$. -/
@@ -402,7 +409,7 @@ theorem exists_continuous_sphere_extension_closedBall_fin_one_fin_two :
       ∀ (s : Set (closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1)), IsClosed s →
         ∀ f : s → sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, Continuous f →
           ∃ F : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1 →
-              sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, Continuous F ∧ ∀ x : s, F x.1 = f x :=
+              sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, Continuous F ∧ ∀ x : s, F x.val = f x :=
   ⟨nontrivial_closedBall_fin_one, fun _ hs _ hf ↦
     (hasCoveringDimLE_closedBall_euclideanSpace 1).exists_continuous_sphere_extension hs hf⟩
 
@@ -412,21 +419,21 @@ theorem not_exists_continuous_sphere_retraction_closedBall_fin_one :
       HasCoveringDimLE (closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1) 1 ∧
       ¬ ∃ F : closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1 → sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
         Continuous F ∧ ∀ x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1,
-          F ⟨x.1, sphere_subset_closedBall x.2⟩ = x :=
+          F ⟨x.val, sphere_subset_closedBall x.property⟩ = x :=
   ⟨nontrivial_closedBall_fin_one, hasCoveringDimLE_closedBall_euclideanSpace 1,
     not_exists_continuous_sphere_retraction_closedBall 1⟩
 
 /-- The nontrivial $0$-sphere $S^0 \subseteq \mathbb{R}^1$ satisfies `HasCoveringDimLT S^0 1`. -/
 theorem hasCoveringDimLT_sphere_fin_one :
     HasCoveringDimLT (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) 1 := by
-  have hmem (x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) : x.1 0 ∈ ({1, -1} : Set ℝ) := by
+  have hmem (x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) : x.val 0 ∈ ({1, -1} : Set ℝ) := by
     have h := norm_eq_of_mem_sphere x
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, sq_abs,
       Real.sqrt_sq_eq_abs] at h
     exact abs_eq zero_le_one |>.mp h
   have : Finite ({1, -1} : Set ℝ) := ((finite_singleton (-1)).insert 1).to_subtype
   have hinj : Injective (fun x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦
-      (⟨x.1 0, hmem x⟩ : ({1, -1} : Set ℝ))) := fun _ _ h ↦
+      (⟨x.val 0, hmem x⟩ : ({1, -1} : Set ℝ))) := fun _ _ h ↦
     Subtype.ext (PiLp.ext (Fin.forall_fin_one.mpr (Subtype.mk.inj h)))
   have : Finite (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) := Finite.of_injective _ hinj
   let _ : DiscreteTopology (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) := Finite.instDiscreteTopology

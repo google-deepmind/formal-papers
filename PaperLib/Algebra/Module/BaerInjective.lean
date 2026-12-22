@@ -42,6 +42,11 @@ This module develops three pillars of homological and submodule-lattice module t
   `Module.not_injective_int_zmod_four`, `Submodule.not_isClosedSubmodule_two_smul_top_zmod_four`,
   `Module.not_isExtending_int_prod_zmod_two`, `Module.not_isQuasiInjective_int_prod_zmod_two`,
   `Module.isExtending_int_int`, `Module.not_isQuasiInjective_int_int`.
+
+## References
+
+* Mauricio Medina-Bárcenas, Hugo Rincón Mejía, *$\mathfrak{m}$-Baer and $\mathfrak{m}$-Rickart
+  lattices*, arXiv:2204.11800 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +162,7 @@ theorem IsBaerMultiplier.iff_le_torsionOf_sub {I : Ideal R} {α : I →ₗ[R] M}
   refine ⟨fun h₂ a ha ↦ ?_, fun h a ↦ ?_⟩
   · change a • (σ₁ - σ₂) = 0
     rw [smul_sub, ← h₁ ⟨a, ha⟩, ← h₂ ⟨a, ha⟩, sub_self]
-  · rw [h₁ a]; exact sub_eq_zero.mp (by rw [← smul_sub]; exact h a.2)
+  · rw [h₁ a]; exact sub_eq_zero.mp (by rw [← smul_sub]; exact h a.property)
 
 end Ideal
 end BaerMultiplierAddCommGroup
@@ -171,7 +176,7 @@ theorem IsBaerMultiplier.iff_sub_mem_torsionBySet {I : Ideal R} {α : I →ₗ[R
     (h₁ : I.IsBaerMultiplier α σ₁) :
     I.IsBaerMultiplier α σ₂ ↔ σ₁ - σ₂ ∈ Submodule.torsionBySet R M (I : Set R) := by
   rw [h₁.iff_le_torsionOf_sub, Submodule.mem_torsionBySet_iff]
-  exact ⟨fun h a ↦ h a.2, fun h a ha ↦ h ⟨a, ha⟩⟩
+  exact ⟨fun h a ↦ h a.property, fun h a ha ↦ h ⟨a, ha⟩⟩
 
 /-- When `Submodule.torsionBySet R M (I : Set R) = ⊥`, Baer multipliers on `I` are unique. -/
 theorem IsBaerMultiplier.eq_of_torsionBySet_eq_bot {I : Ideal R} {α : I →ₗ[R] M} {σ₁ σ₂ : M}
@@ -194,7 +199,7 @@ theorem Module.baer_iff_forall_isBaerMultiplier :
       ∀ (I : Ideal R) (α : I →ₗ[R] M), ∃ σ : M, Ideal.IsBaerMultiplier I α σ := by
   refine forall₂_congr fun I α ↦ ?_
   rw [← Ideal.exists_linearMap_comp_subtype_eq_iff_exists_isBaerMultiplier]
-  exact ⟨fun ⟨β, hβ⟩ ↦ ⟨β, LinearMap.ext fun a ↦ hβ a.1 a.2⟩,
+  exact ⟨fun ⟨β, hβ⟩ ↦ ⟨β, LinearMap.ext fun a ↦ hβ a.val a.property⟩,
     fun ⟨β, hβ⟩ ↦ ⟨β, fun x hx ↦ LinearMap.congr_fun hβ ⟨x, hx⟩⟩⟩
 
 /-- **Baer's multiplier criterion for injective modules**: under `[Small.{v} R]`, `M : Type v` is
@@ -229,12 +234,12 @@ theorem Ideal.isBaerMultiplier_subtype_span_two_int :
 private def halfSpanTwoInt : Ideal.span ({(2 : ℤ)} : Set ℤ) →ₗ[ℤ] ℤ where
   toFun x := (x : ℤ) / 2
   map_add' x y := by
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.2
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp y.2
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.property
+    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp y.property
     change ((x : ℤ) + (y : ℤ)) / 2 = (x : ℤ) / 2 + (y : ℤ) / 2
     rw [ha, hb]; omega
   map_smul' r x := by
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.2
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.property
     change (r * (x : ℤ)) / 2 = r * ((x : ℤ) / 2)
     rw [ha, mul_left_comm r 2 a, Int.mul_ediv_cancel_left _ (by decide),
       Int.mul_ediv_cancel_left _ (by decide)]
@@ -275,8 +280,10 @@ theorem Submodule.isClosedSubmodule_bot : (⊥ : Submodule R M).IsClosedSubmodul
   intro L _ hess
   have hcomap : (⊥ : Submodule R M).comap L.subtype = ⊥ := by ext x; simp
   rw [hcomap, TauCeti.isEssential_bot_iff] at hess
+  have htop : (⊤ : Submodule R L) = ⊥ := hess.elim ⊤ ⊥
   exact ((Submodule.eq_bot_iff L).mpr fun x hx ↦
-    congrArg Subtype.val (@Subsingleton.elim L hess ⟨x, hx⟩ 0)).symm
+    congrArg Subtype.val (show (⟨x, hx⟩ : L) = 0 from
+      (Submodule.mem_bot R).mp (htop ▸ (Submodule.mem_top : (⟨x, hx⟩ : L) ∈ ⊤)))).symm
 
 @[simp]
 theorem Submodule.isClosedSubmodule_top : (⊤ : Submodule R M).IsClosedSubmodule :=
@@ -488,7 +495,7 @@ theorem Submodule.IsClosedSubmodule.maximal_disjoint_of_maximal_disjoint {N K : 
     rintro x ⟨hxNK, ⟨y, hyL, rfl⟩⟩
     obtain ⟨n, hnN, k, hkK, hnk⟩ := Submodule.mem_sup.mp hxNK
     have hk0 : k = 0 := Submodule.disjoint_def.mp hKE k hkK
-      ((eq_sub_of_add_eq' hnk) ▸ sub_mem y.2 (hNE hnN))
+      ((eq_sub_of_add_eq' hnk) ▸ sub_mem y.property (hNE hnN))
     rw [hk0, add_zero] at hnk
     have hy0 : y ∈ (N.comap E.subtype) ⊓ L := ⟨Submodule.mem_comap.mpr (hnk ▸ hnN), hyL⟩
     rw [hL, Submodule.mem_bot] at hy0; simp [hy0]
@@ -571,7 +578,7 @@ instance instIsExtending [Module.Injective R M] : Module.IsExtending R M where
       simp only [LinearMap.mem_range, Submodule.mem_comap, Submodule.coe_subtype]
       refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hyN ↦ ⟨⟨y, hyN⟩, rfl⟩⟩
       have hxy : (x : M) = y := congrArg Subtype.val hx
-      exact hxy ▸ x.2
+      exact hxy ▸ x.property
     exact ⟨D, LinearMap.ker r, LinearMap.isCompl_of_proj hr, hND', hrange ▸ hD.isEssential_range⟩
 
 end Module.Injective
@@ -593,7 +600,7 @@ theorem Module.IsExtending.of_isCompl [Module.IsExtending R M] {D K : Submodule 
     eL.symm.toLinearMap ∘ₗ (L.map D.subtype).projectionOnto C hLC ∘ₗ D.subtype
   refine ⟨LinearMap.ker p, LinearMap.isCompl_of_proj fun x ↦ ?_⟩
   change eL.symm (((L.map D.subtype).projectionOnto C hLC) (D.subtype (L.subtype x))) = x
-  rw [Submodule.projectionOnto_apply_of_mem_left hLC ⟨L.subtype x, x.2, rfl⟩]
+  rw [Submodule.projectionOnto_apply_of_mem_left hLC ⟨L.subtype x, x.property, rfl⟩]
   exact eL.symm_apply_apply x
 
 end SandomierskiAndExtendingRing
@@ -717,7 +724,7 @@ theorem Module.IsQuasiInjective.isFullyInvariant_range_of_isEssential_range
   let L : Submodule R M := (LinearMap.range f).comap (φ ∘ₗ f)
   let e : M ≃ₗ[R] LinearMap.range f := LinearEquiv.ofInjective f hf
   let f_res : L →ₗ[R] LinearMap.range f :=
-    (φ ∘ₗ f ∘ₗ L.subtype).codRestrict (LinearMap.range f) fun x ↦ x.2
+    (φ ∘ₗ f ∘ₗ L.subtype).codRestrict (LinearMap.range f) fun x ↦ x.property
   obtain ⟨g, hg⟩ := LinearMap.isRelInjective_iff _ _ |>.mp
     (Module.IsQuasiInjective.isRelInjective_subtype L) (e.symm.toLinearMap ∘ₗ f_res)
   have hdiff_bot : LinearMap.range (φ ∘ₗ f - f ∘ₗ g) = ⊥ := by
@@ -832,7 +839,7 @@ theorem Module.isQuasiInjective_int_zmod_four : Module.IsQuasiInjective ℤ (ZMo
       · refine ⟨0, LinearMap.ext fun x ↦ ?_⟩
         rcases hmem x with hx0 | hx2
         · obtain rfl : x = 0 := Subtype.ext hx0; simp
-        · exact (h2 (hx2 ▸ x.2)).elim
+        · exact (h2 (hx2 ▸ x.property)).elim
 
 /-- Because `ZMod 4` is quasi-injective over `ℤ`, it is an extending (`CS`) `ℤ`-module. -/
 theorem Module.isExtending_int_zmod_four : Module.IsExtending ℤ (ZMod 4) :=

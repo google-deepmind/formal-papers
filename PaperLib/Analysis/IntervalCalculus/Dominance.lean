@@ -44,6 +44,12 @@ Algebraic and order-theoretic foundations for generalized-Hukuhara ($gH$) interv
   `NonemptyInterval.piDotInterval_add_right`, `NonemptyInterval.smulReal_neg_one_piDotInterval`,
   `NonemptyInterval.piDotInterval_smulReal`, `NonemptyInterval.piDotInterval_piSmulReal`,
   `NonemptyInterval.domLe_piDotInterval_of_piDomLe`.
+
+## References
+
+* Anshika, Debdas Ghosh, Ram Surat Chauhan, Radko Mesiar, *Generalized-Hukuhara Subdifferential
+  Analysis and Its Application in Nonconvex Composite Optimization Problems with Interval-valued
+  Functions*, arXiv:2109.14586 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

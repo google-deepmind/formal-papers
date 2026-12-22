@@ -28,6 +28,11 @@ laws, and sharp left permutation invariance (`Matrix.IsPermMatrix`).
   `TubalArray.starM_diagonal_of_sign`, `TubalArray.forall_tubalMul_mul_eq_iff_isPermMatrix`,
   `TubalArray.forall_tubalAlgMatrix_mul_eq_iff_isPermMatrix`,
   `TubalArray.forall_starM_mul_eq_iff_isPermMatrix`.
+
+## References
+
+* Elizabeth Newman, Katherine Keegan, *Optimal Matrix-Mimetic Tensor Algebras via Variable
+  Projection*, arXiv:2406.06942 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -383,12 +388,10 @@ def tubalMatrixSubalgebraAlgEquiv (M : Matrix n₃ n₃ R) (hM : IsUnit M.det) :
   map_add' u v := by
     apply Subtype.ext; change M⁻¹ * Matrix.diagonal (u + v) * M = _ + _
     rw [Pi.add_def, ← Matrix.diagonal_add, Matrix.mul_add, Matrix.add_mul]
-  commutes' r := by
+  map_smul' r u := by
     apply Subtype.ext
-    change M⁻¹ * Matrix.diagonal (algebraMap R (n₃ → R) r) * M = algebraMap R (Matrix n₃ n₃ R) r
-    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, Matrix.diagonal_smul,
-      Pi.one_def, Matrix.diagonal_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-      Matrix.nonsing_inv_mul M hM]
+    change M⁻¹ * Matrix.diagonal (r • u) * M = r • (M⁻¹ * Matrix.diagonal u * M)
+    rw [Matrix.diagonal_smul, Matrix.mul_smul, Matrix.smul_mul]
 
 @[simp, grind =] theorem coe_tubalMatrixSubalgebraAlgEquiv_apply (hM : IsUnit M.det) (u : n₃ → R) :
     ((tubalMatrixSubalgebraAlgEquiv M hM u : tubalMatrixSubalgebra M hM) : Matrix n₃ n₃ R) =

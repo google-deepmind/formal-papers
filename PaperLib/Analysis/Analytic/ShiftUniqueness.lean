@@ -49,8 +49,7 @@ at one point `y₀ ∈ U` and make `x ↦ f (x + g y) - f (x + g' y)` locally co
   `AnalyticOnNhd.not_exists_mul_add_eq_iff_exists_iteratedDeriv_ne_zero`,
   `AnalyticOnNhd.not_exists_mul_eq_iff_not_exists_mul_add_eq`: scalar `a * x + b` and linear
   `a * x` (`f 0 = 0`) characterizations.
-* `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`,
-  `AnalyticAt.coeff_taylorSeries_eq_zero_iff_iteratedDeriv_eq_zero`,
+* `AnalyticAt.coeff_taylorSeries_eq_zero_iff_iteratedDeriv_eq_zero`,
   `AnalyticOnNhd.exists_mul_add_eq_iff_forall_coeff_taylorSeries_eq_zero`,
   `AnalyticOnNhd.not_exists_mul_add_eq_iff_exists_coeff_taylorSeries_ne_zero`,
   `AnalyticOnNhd.not_exists_mul_eq_iff_exists_coeff_taylorSeries_ne_zero`: formal Taylor series
@@ -70,6 +69,12 @@ at one point `y₀ ∈ U` and make `x ↦ f (x + g y) - f (x + g' y)` locally co
   `AnalyticOnNhd.sin_shift_nonunique_without_anchor_witness`,
   `AnalyticOnNhd.sin_shift_nonunique_disconnected_witness`: positive cubic witness and negative
   sharpness witnesses for non-affinity, base-point agreement, and connectedness.
+
+## References
+
+* Renato Vizuete, Julien M. Hendrickx, *Nonlinear identifiability of directed acyclic graphs
+  with partial excitation and measurement*, arXiv:2409.03559 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -329,13 +334,6 @@ section TaylorBridge
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [CharZero 𝕜]
 
-/-- For a scalar function `f : 𝕜 → 𝕜` analytic at `x`, the `n`-th coefficient of its formal
-Taylor series `TauCeti.taylorSeries f x` equals `iteratedDeriv n f x / n.factorial`. -/
-theorem coeff_taylorSeries_eq_iteratedDeriv_div {f : 𝕜 → 𝕜} {x : 𝕜}
-    (hf : AnalyticAt 𝕜 f x) (n : ℕ) :
-    PowerSeries.coeff n (TauCeti.taylorSeries f x) = iteratedDeriv n f x / n.factorial := by
-  rw [hf.hasFPowerSeriesAt.coeff_taylorSeries, FormalMultilinearSeries.coeff_ofScalars]
-
 /-- For a scalar function `f : 𝕜 → 𝕜` analytic at `x`, the `n`-th coefficient of
 `TauCeti.taylorSeries f x` vanishes if and only if `iteratedDeriv n f x = 0`. -/
 theorem coeff_taylorSeries_eq_zero_iff_iteratedDeriv_eq_zero {f : 𝕜 → 𝕜} {x : 𝕜}
@@ -487,7 +485,7 @@ theorem eqOn_of_eventually_shift_sub_const
       hδ_cont.continuousAt.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds hmem0)
     filter_upwards [hnhds] with z hz
     have hnorm : ‖g z - g' z‖ < ε := by simpa [Metric.mem_ball, dist_zero_right] using hz
-    exact hrig (g z) (g' z) hnorm (hconst z z.2)
+    exact hrig (g z) (g' z) hnorm (hconst z z.property)
   have hZ_univ : Z = univ := IsClopen.eq_univ ⟨hZ_closed, hZ_open⟩ ⟨⟨y₀, hy₀⟩, heq₀⟩
   intro y hyU
   have : (⟨y, hyU⟩ : U) ∈ Z := by simp [hZ_univ]

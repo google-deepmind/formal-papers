@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 public import PaperLib.NumberTheory.ModularForms.WeierstrassZeta
 
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import PaperLib.Analysis.QCalculus.QGauss
 
 /-!
@@ -30,6 +31,12 @@ zero locus, and simple-zero derivative formula at $z = 0$.
   quasi-periodicity, exact zero locus, and open-strip nonvanishing.
 - `deriv_jacobiTheta₁_zero`, `deriv_jacobiTheta₁_zero_ne_zero`: exact product evaluation and
   nonvanishing of $\theta_1'(0 \mid \tau)$.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On Ramanujan's Continued Fractions of Orders Five,
+  Ten, and Twenty and Associated Lambert Series Identities*, arXiv:2601.10752 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +154,7 @@ theorem summable_norm_jacobiTheta₁_term {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ)
     norm_exp_two_pi_I_mul_eq]
   have hq : Real.exp (-2 * π * τ.im) ^ (n * (n + 1) / 2) =
       Real.exp (-2 * π * τ.im * ((n * (n + 1) / 2 : ℕ) : ℝ)) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     ring
   have hsin : ‖Complex.sin ((2 * n + 1 : ℂ) * z)‖ ≤ Real.exp ((2 * (n : ℝ) + 1) * |z.im|) := by
@@ -178,7 +185,7 @@ private lemma two_pi_I_tau_div_eight_add_tri (τ : ℂ) (n : ℕ) :
   have heven : 2 ∣ n * (n + 1) := Nat.even_mul_succ_self n |>.two_dvd
   have hmul : (2 : ℂ) * ((n * (n + 1) / 2 : ℕ) : ℂ) = (n : ℂ) * ((n : ℂ) + 1) := by
     exact_mod_cast Nat.mul_div_cancel' heven
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [← exp_natCast_mul, ← Complex.exp_add]
   congr 1
   have hmul' : ((n * (n + 1) / 2 : ℕ) : ℂ) = (n : ℂ) * ((n : ℂ) + 1) / 2 := by
     rw [← hmul]
@@ -304,9 +311,9 @@ private lemma jtp_sin_pair_term (q : ℂ) (z : ℂ) (n : ℕ) :
         (cexp (2 * I * z) ^ (-(n : ℤ)) - cexp (2 * I * z) ^ ((n : ℤ) + 1)) := by ring
   have hsin : -2 * I * cexp (I * z) * Complex.sin ((2 * n + 1 : ℂ) * z) =
       cexp (2 * I * z) ^ (-(n : ℤ)) - cexp (2 * I * z) ^ ((n : ℤ) + 1) := by
-    rw [Complex.sin, zpow_neg, zpow_natCast, ← Complex.exp_nat_mul, ← Complex.exp_neg,
+    rw [Complex.sin, zpow_neg, zpow_natCast, ← exp_natCast_mul, ← Complex.exp_neg,
       show ((n : ℤ) + 1) = ((n + 1 : ℕ) : ℤ) by push_cast; ring, zpow_natCast,
-      ← Complex.exp_nat_mul]
+      ← exp_natCast_mul]
     have ha1 : -(↑n * (2 * I * z)) = I * z + -((2 * (n : ℂ) + 1) * z) * I := by ring
     have ha2 : ↑(n + 1) * (2 * I * z) = I * z + (2 * (n : ℂ) + 1) * z * I := by
       push_cast; ring
@@ -508,7 +515,7 @@ private lemma jacobiOddTheta_pair_term (τ z : ℂ) (n : ℕ) :
   have hpi_n : cexp (2 * π * I * ((n : ℂ) + 1 / 2) * (1 / 2 : ℂ)) = (-1 : ℂ) ^ n * I := by
     have hadd : 2 * π * I * ((n : ℂ) + 1 / 2) * (1 / 2 : ℂ) =
         (n : ℂ) * (π * I) + (π / 2 : ℂ) * I := by ring
-    rw [hadd, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I,
+    rw [hadd, Complex.exp_add, exp_natCast_mul, Complex.exp_pi_mul_I,
       Complex.exp_pi_div_two_mul_I]
   have hpi_neg : cexp (2 * π * I * ((-((n : ℤ) + 1) : ℂ) + 1 / 2) * (1 / 2 : ℂ)) =
       -((-1 : ℂ) ^ n * I) := by

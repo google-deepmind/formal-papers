@@ -589,9 +589,9 @@ theorem isWeightCompatible_iff_forall_weight_le_degree {σ : Type*} (R : Type*) 
   have hne : a ≠ b := fun heq ↦ hab.ne (congrArg (Finsupp.weight w) heq)
   let f : MvPolynomial σ R := MvPolynomial.monomial a 1 + MvPolynomial.monomial b 1
   have ha : a ∈ f.support := by
-    simp [f, MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial, hne.symm]
-  have hb : b ∈ f.support := by
     simp [f, MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial, hne]
+  have hb : b ∈ f.support := by
+    simp [f, MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial, hne.symm]
   have hf : f ≠ 0 := MvPolynomial.ne_zero_iff.2 ⟨a, MvPolynomial.mem_support_iff.1 ha⟩
   have hsupp : m.degree f = a ∨ m.degree f = b := by
     have hd := MvPolynomial.support_add (p := MvPolynomial.monomial a (1 : R))

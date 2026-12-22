@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Probability.Concentration.MultiplicativeChernoff
-public import TauCeti.Probability.Distributions.Uniform.Finite
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+public import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+public import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finset.Powerset
@@ -49,6 +53,11 @@ negatively correlated. All results are proved under standard Lean axioms.
   fixed-size subset sampling.
 - `ProbabilityTheory.exists_nontrivial_negativelyCorrelatedBool_witness`:
   non-vacuity and strict negative-correlation witness on `1`-subsets of `Fin 2`.
+
+## References
+
+* Shi Li, Bundit Laekhanukit, *Polynomial Integrality Gap of Flow LP for Directed Steiner Tree*,
+  arXiv:2110.13350 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,7 +517,7 @@ theorem IsNegativelyCorrelatedBool.mgf_sum_neg_le_exp_neg_mul_one_sub_exp
     _ = Real.exp (-u * (#s : ℝ)) * ∏ i ∈ s, (1 + (Real.exp u - 1) * (1 - P[X i])) := by
         rw [← prod_one_add_mul_eq_sum_powerset]
     _ = (∏ _i ∈ s, Real.exp (-u)) * ∏ i ∈ s, (1 + (Real.exp u - 1) * (1 - P[X i])) := by
-        rw [Finset.prod_const, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, ← exp_natCast_mul]
         congr 2; ring
     _ = ∏ i ∈ s, (Real.exp (-u) * (1 + (Real.exp u - 1) * (1 - P[X i]))) :=
         (Finset.prod_mul_distrib).symm
@@ -978,7 +987,7 @@ theorem integral_uniformOn_powersetCard_indicator
     isProbabilityMeasure_uniformOn (Finset.finite_toSet _) hne
   have hae : AEMeasurable (fun C : Finset α ↦ if i ∈ C then (1 : ℝ) else 0)
       (uniformOn (U.powersetCard q : Set (Finset α))) :=
-    Finset.aemeasurable_uniformOn_finset _ _
+    Set.aemeasurable_uniformOn _ _
   rw [integral_eq_measureReal_eq_one hae (fun C ↦ by by_cases hi : i ∈ C <;> simp [hi])]
   have heq :
       {C : Finset α | (if i ∈ C then (1 : ℝ) else 0) = 1} =
@@ -1017,7 +1026,7 @@ theorem uniformOn_powersetCard_card_inter_ge_one_add_mul_le_exp
   let X : α → Finset α → ℝ := fun i C ↦ if i ∈ C then 1 else 0
   have hnc := isNegativelyCorrelatedBool_uniformOn_powersetCard_indicator (α := α) hqU
   have hX : ∀ i ∈ A, AEMeasurable (X i) (uniformOn (U.powersetCard q : Set (Finset α))) :=
-    fun i _ ↦ Finset.aemeasurable_uniformOn_finset _ _
+    fun i _ ↦ Set.aemeasurable_uniformOn _ _
   have h01 : ∀ i ∈ A, ∀ C, X i C = 0 ∨ X i C = 1 := fun i _ C ↦ by
     by_cases hi : i ∈ C <;> simp [X, hi]
   have hsum_X : ∀ C, ∑ i ∈ A, X i C = (#(C ∩ A) : ℝ) := fun C ↦ by
@@ -1055,7 +1064,7 @@ theorem uniformOn_powersetCard_card_inter_le_one_sub_mul_le_exp
   let X : α → Finset α → ℝ := fun i C ↦ if i ∈ C then 1 else 0
   have hnc := isNegativelyCorrelatedBool_uniformOn_powersetCard_indicator (α := α) hqU
   have hX : ∀ i ∈ A, AEMeasurable (X i) (uniformOn (U.powersetCard q : Set (Finset α))) :=
-    fun i _ ↦ Finset.aemeasurable_uniformOn_finset _ _
+    fun i _ ↦ Set.aemeasurable_uniformOn _ _
   have h01 : ∀ i ∈ A, ∀ C, X i C = 0 ∨ X i C = 1 := fun i _ C ↦ by
     by_cases hi : i ∈ C <;> simp [X, hi]
   have hsum_X : ∀ C, ∑ i ∈ A, X i C = (#(C ∩ A) : ℝ) := fun C ↦ by

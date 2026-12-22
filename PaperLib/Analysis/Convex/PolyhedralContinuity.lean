@@ -74,6 +74,12 @@ continuous at a boundary point, showing that the polyhedrality hypothesis cannot
 ## Formalization notes
 
 None.
+
+## References
+
+* Robert D. McAllister, Peyman Mohajerin Esfahani, *Distributionally Robust Model Predictive
+  Control: Closed-loop Guarantees and Scalable Algorithms*, arXiv:2309.12758 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

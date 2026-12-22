@@ -53,6 +53,11 @@ hierarchy of Krylov's parabolic Hölder spaces under standard Lean axioms.
   `ParabolicHolder.IsParabolicHolderOn.comp_linearIsometryEquiv_fst`,
   `ParabolicHolder.IsParabolicHolderOn.parabolicScale`, and their local counterparts: invariance
   under space-time translations, spatial linear isometries, and parabolic scaling.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,12 @@ separate product-integrability hypotheses.
   `ProbabilityTheory.exists_not_condExp_eq_affine_and_wipm_ne`,
   `ProbabilityTheory.exists_wipm_ne_of_integral_weight_eq_zero`: positive non-vacuity and
   negative/sharpness witnesses on $(\mathbb{R}, \mathrm{Unif}(0, 1))$.
+
+## References
+
+* Jinghui Chen, Edward Furman, X. Sheldon Lin, *Static marginal expected shortfall: Systemic
+  risk measurement under dependence uncertainty*, arXiv:2504.19953 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

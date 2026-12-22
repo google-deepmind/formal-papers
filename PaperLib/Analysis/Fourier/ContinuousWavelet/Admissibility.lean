@@ -134,7 +134,8 @@ theorem eLpNorm_unitaryFourier_two_eq {ψ : ℝ → ℝ} (hψ1 : Integrable ψ)
   let f : ℝ → ℂ := fun x ↦ (ψ x : ℂ)
   have hf1 : Integrable f := hψ1.ofReal
   have hf2 : MemLp f 2 volume := by
-    rw [memLp_iff, eLpNorm_congr_norm_ae hf1.aestronglyMeasurable hψ2.aestronglyMeasurable
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_congr_norm_ae hf1.aestronglyMeasurable hψ2.aestronglyMeasurable
       (.of_forall fun x ↦ by simp [f])]
     exact hψ2.eLpNorm_lt_top
   have hscale : unitaryFourier ψ =
@@ -164,7 +165,7 @@ theorem eLpNorm_unitaryFourier_two_eq {ψ : ℝ → ℝ} (hψ1 : Integrable ψ)
 $L^2(\mathbb{R}, \mathbb{C})$. -/
 theorem memLp_unitaryFourier_two {ψ : ℝ → ℝ} (hψ1 : Integrable ψ) (hψ2 : MemLp ψ 2 volume) :
     MemLp (unitaryFourier ψ) 2 volume := by
-  rw [memLp_iff, eLpNorm_unitaryFourier_two_eq hψ1 hψ2]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_unitaryFourier_two_eq hψ1 hψ2]
   exact hψ2.eLpNorm_lt_top
 
 /-- For $\psi \in L^1(\mathbb{R}) \cap L^2(\mathbb{R})$, the squared modulus

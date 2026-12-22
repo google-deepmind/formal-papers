@@ -56,6 +56,11 @@ Selberg integral evaluation.
   `ProbabilityTheory.laguerreSchurIntegral_witness_two_ones`,
   `Matrix.det_partition_factorial_sharpness_one`,
   `Matrix.det_partition_factorial_witness_two_zero`.
+
+## References
+
+* Marcel Novaes, *Semiclassical approach to $S$ matrix energy correlations and time delay in
+  chaotic systems*, arXiv:2202.08609 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

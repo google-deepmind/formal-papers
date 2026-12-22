@@ -82,6 +82,12 @@ and for `1 ≤ m` the first-derivative seminorm coincides with the sharp Lipschi
     smooth
     witness `x ↦ (1 / 2) * x * (1 - x)` on `[0, 1]` vanishing on `frontier [0, 1]`, nonzero, with
     `derivNorm 1 f = 1 / 2 < 1`.
+
+## References
+
+* Elena Celledoni, Helge Glöckner, Jørgen Riseth, Alexander Schmeding, *Deep neural networks on
+  diffeomorphism groups for optimal shape reparameterization*, arXiv:2207.11141 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -219,20 +225,20 @@ theorem extend_apply_of_mem (f : CompactContDiffMap m Ω F) {x : E} (hx : x ∈ 
     f.extend x = f ⟨x, hx⟩ :=
   Subtype.val_injective.extend_apply f.toFun (0 : E → F) ⟨x, hx⟩
 
-theorem extend_coe (f : CompactContDiffMap m Ω F) (x : Ω) : f.extend x.1 = f x :=
-  f.extend_apply_of_mem x.2
+theorem extend_coe (f : CompactContDiffMap m Ω F) (x : Ω) : f.extend x.val = f x :=
+  f.extend_apply_of_mem x.property
 
 @[simp, grind =]
 theorem extend_apply_of_notMem (f : CompactContDiffMap m Ω F) {x : E} (hx : x ∉ Ω) :
     f.extend x = 0 := by
   refine Function.extend_apply' f.toFun (0 : E → F) x ?_
   rintro ⟨y, rfl⟩
-  exact hx y.2
+  exact hx y.property
 
 /-- If `u : Ω → F` agrees on `Ω` with a `C^m` ambient function `g : E → F`, then the zero-extension
 of `u` is `C^m` on `Ω`. -/
 theorem contDiffOn_extend_of_eqOn {u : Ω → F} {g : E → F} (hg : ContDiffOn ℝ (m : ℕ∞ω) g Ω)
-    (h : ∀ x : Ω, u x = g x.1) :
+    (h : ∀ x : Ω, u x = g x.val) :
     ContDiffOn ℝ (m : ℕ∞ω) (Function.extend Subtype.val u (0 : E → F)) Ω :=
   hg.congr fun x hx ↦ by rw [Subtype.val_injective.extend_apply u (0 : E → F) ⟨x, hx⟩, h ⟨x, hx⟩]
 
@@ -244,8 +250,8 @@ theorem contDiffOn_extend (f : CompactContDiffMap m Ω F) :
 /-- Every map `f : CompactContDiffMap m Ω F` is continuous on `Ω`. -/
 @[continuity, fun_prop]
 protected theorem continuous (f : CompactContDiffMap m Ω F) : Continuous f := by
-  have hcont : Continuous (fun x : Ω ↦ f.extend x.1) :=
-    f.contDiffOn_extend.continuousOn.comp_continuous continuous_subtype_val (fun x ↦ x.2)
+  have hcont : Continuous (fun x : Ω ↦ f.extend x.val) :=
+    f.contDiffOn_extend.continuousOn.comp_continuous continuous_subtypeVal (fun x ↦ x.property)
   exact hcont.congr fun x ↦ f.extend_coe x
 
 /-- `ContinuousMapClass` instance for `CompactContDiffMap m Ω F`. -/
@@ -255,14 +261,14 @@ instance instContinuousMapClass : ContinuousMapClass (CompactContDiffMap m Ω F)
 /-- If an ambient map `g : E → F` agrees with `f : CompactContDiffMap m Ω F` on `Ω`, then their
 iterated Fréchet derivatives within `Ω` agree at every point of `Ω`. -/
 theorem iteratedFDerivWithin_extend_eq_of_eqOn (f : CompactContDiffMap m Ω F) {g : E → F}
-    (hg : ∀ x : Ω, g x.1 = f x) (k : ℕ) {x : E} (hx : x ∈ Ω) :
+    (hg : ∀ x : Ω, g x.val = f x) (k : ℕ) {x : E} (hx : x ∈ Ω) :
     iteratedFDerivWithin ℝ k f.extend Ω x = iteratedFDerivWithin ℝ k g Ω x :=
   iteratedFDerivWithin_congr (fun y hy ↦ by rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩]) hx k
 
 /-- If an ambient map `g : E → F` agrees with `f : CompactContDiffMap m Ω F` on `Ω`, then their
 Fréchet derivatives within `Ω` agree at every point of `Ω`. -/
 theorem fderivWithin_extend_eq_of_eqOn (f : CompactContDiffMap m Ω F) {g : E → F}
-    (hg : ∀ x : Ω, g x.1 = f x) {x : E} (hx : x ∈ Ω) :
+    (hg : ∀ x : Ω, g x.val = f x) {x : E} (hx : x ∈ Ω) :
     fderivWithin ℝ f.extend Ω x = fderivWithin ℝ g Ω x :=
   fderivWithin_congr (fun y hy ↦ by rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩])
     (by rw [f.extend_apply_of_mem hx, hg ⟨x, hx⟩])
@@ -272,12 +278,12 @@ theorem fderivWithin_extend_eq_of_eqOn (f : CompactContDiffMap m Ω F) {g : E �
 /-- Construct a `CompactContDiffMap m Ω F` from an ambient function `g : E → F` that is `C^m` on
 `Ω`. -/
 def ofContDiffOn (g : E → F) (hg : ContDiffOn ℝ (m : ℕ∞ω) g Ω) : CompactContDiffMap m Ω F where
-  toFun x := g x.1
+  toFun x := g x.val
   contDiffOn' := contDiffOn_extend_of_eqOn hg fun _ ↦ rfl
 
 @[simp, grind =]
 theorem ofContDiffOn_apply (g : E → F) (hg : ContDiffOn ℝ (m : ℕ∞ω) g Ω) (x : Ω) :
-    ofContDiffOn g hg x = g x.1 :=
+    ofContDiffOn g hg x = g x.val :=
   rfl
 
 /-- The zero-extension of `ofContDiffOn g hg` agrees with `g` on `Ω`. -/
@@ -292,7 +298,7 @@ def ofContDiff (g : E → F) (hg : ContDiff ℝ (m : ℕ∞ω) g) : CompactContD
 
 @[simp, grind =]
 theorem ofContDiff_apply (g : E → F) (hg : ContDiff ℝ (m : ℕ∞ω) g) (x : Ω) :
-    ofContDiff g hg x = g x.1 :=
+    ofContDiff g hg x = g x.val :=
   rfl
 
 /-- Construct a `CompactContDiffMap m Ω F` from a `C^m` extension `g : E → F` defined on an open
@@ -304,7 +310,7 @@ def ofOpenExtension {U : Set E} (hΩU : Ω ⊆ U) (g : E → F) (hg : ContDiffOn
 @[simp, grind =]
 theorem ofOpenExtension_apply {U : Set E} (hΩU : Ω ⊆ U) (g : E → F)
     (hg : ContDiffOn ℝ (m : ℕ∞ω) g U) (x : Ω) :
-    ofOpenExtension hΩU g hg x = g x.1 :=
+    ofOpenExtension hΩU g hg x = g x.val :=
   rfl
 
 /-- On a set `Ω` with `UniqueDiffOn ℝ Ω`, the iterated Fréchet derivatives within `Ω` of
@@ -522,7 +528,8 @@ theorem derivNorm_zero_eq_sSup_norm (f : CompactContDiffMap m Ω F) :
 theorem norm_apply_le_derivNorm_zero (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω)
     (f : CompactContDiffMap m Ω F) (x : Ω) :
     ‖f x‖ ≤ derivNorm 0 f := by
-  have h := norm_iteratedFDerivWithin_le_derivNorm hΩ hΩu (by simp : ((0 : ℕ) : ℕ∞) ≤ m) f x.2
+  have h := norm_iteratedFDerivWithin_le_derivNorm hΩ hΩu (by simp : ((0 : ℕ) : ℕ∞) ≤
+    m) f x.property
   rwa [norm_iteratedFDerivWithin_zero, f.extend_coe] at h
 
 /-- On a set `Ω` with `UniqueDiffOn ℝ Ω`, the order-one derivative norm is the supremum of
@@ -676,30 +683,30 @@ theorem derivSeminormK_apply (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜
 /-- The family of order-`k` derivative seminorms indexed by `{k : ℕ // (k : ℕ∞) ≤ m}`. -/
 def derivSeminormFamily (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω) :
     SeminormFamily ℝ (CompactContDiffMap m Ω F) {k : ℕ // (k : ℕ∞) ≤ m} :=
-  fun k ↦ derivSeminorm k.1 hΩ hΩu k.2
+  fun k ↦ derivSeminorm k.val hΩ hΩu k.property
 
 @[simp, grind =]
 theorem derivSeminormFamily_apply (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω)
     (k : {k : ℕ // (k : ℕ∞) ≤ m}) :
-    derivSeminormFamily (m := m) (F := F) hΩ hΩu k = derivSeminorm k.1 hΩ hΩu k.2 :=
+    derivSeminormFamily (m := m) (F := F) hΩ hΩu k = derivSeminorm k.val hΩ hΩu k.property :=
   rfl
 
 /-- The family of `C^k` seminorms indexed by `{k : ℕ // (k : ℕ∞) ≤ m}`. -/
 def ckSeminormFamily (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω) :
     SeminormFamily ℝ (CompactContDiffMap m Ω F) {k : ℕ // (k : ℕ∞) ≤ m} :=
-  fun k ↦ ckSeminorm k.1 hΩ hΩu k.2
+  fun k ↦ ckSeminorm k.val hΩ hΩu k.property
 
 @[simp, grind =]
 theorem ckSeminormFamily_apply (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω)
     (k : {k : ℕ // (k : ℕ∞) ≤ m}) :
-    ckSeminormFamily (m := m) (F := F) hΩ hΩu k = ckSeminorm k.1 hΩ hΩu k.2 :=
+    ckSeminormFamily (m := m) (F := F) hΩ hΩu k = ckSeminorm k.val hΩ hΩu k.property :=
   rfl
 
 /-- The family of order-`k` derivative seminorms over any compatible normed field `𝕜`. -/
 def derivSeminormFamilyK (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
     (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω) :
     SeminormFamily 𝕜 (CompactContDiffMap m Ω F) {k : ℕ // (k : ℕ∞) ≤ m} :=
-  fun k ↦ derivSeminormK 𝕜 k.1 hΩ hΩu k.2
+  fun k ↦ derivSeminormK 𝕜 k.val hΩ hΩu k.property
 
 end DerivNorm
 
@@ -825,29 +832,31 @@ theorem withSeminorms_ckSeminormFamily (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn
   rw [hderiv]
   refine le_antisymm ?_ ?_
   · refine le_iInf fun k ↦ ?_
-    have hcont : Continuous (ckSeminorm (m := m) (F := F) k.1 hΩ hΩu k.2) := by
+    have hcont : Continuous (ckSeminorm (m := m) (F := F) k.val hΩ hΩu k.property) := by
       let s : Finset {j : ℕ // (j : ℕ∞) ≤ m} :=
-        (Finset.range (k.1 + 1)).attach.image fun j ↦
-          ⟨j.1, le_trans (by exact_mod_cast (Nat.lt_succ_iff.mp (Finset.mem_range.mp j.2))) k.2⟩
-      have hEq : ckSeminorm (m := m) (F := F) k.1 hΩ hΩu k.2 =
+        (Finset.range (k.val + 1)).attach.image fun j ↦
+          ⟨j.val,
+            le_trans (by exact_mod_cast (Nat.lt_succ_iff.mp
+            (Finset.mem_range.mp j.property))) k.property⟩
+      have hEq : ckSeminorm (m := m) (F := F) k.val hΩ hΩu k.property =
           s.sup (derivSeminormFamily (m := m) (F := F) hΩ hΩu) := by
         ext f
         refine le_antisymm ?_ ?_
         · rw [ckSeminorm_apply, ckNorm_le_iff]
           intro j hjk
-          have hj_mem : ⟨j, le_trans (by exact_mod_cast hjk) k.2⟩ ∈ s := by
+          have hj_mem : ⟨j, le_trans (by exact_mod_cast hjk) k.property⟩ ∈ s := by
             refine Finset.mem_image.mpr ?_
             exact ⟨⟨j, Finset.mem_range.mpr (Nat.lt_succ_of_le hjk)⟩, Finset.mem_attach _ _, rfl⟩
           exact Seminorm.le_finset_sup_apply
             (p := derivSeminormFamily (m := m) (F := F) hΩ hΩu) (x := f) hj_mem
         · rw [ckSeminorm_apply]
-          refine Seminorm.finset_sup_apply_le (ckNorm_nonneg k.1 f) fun i hi ↦ ?_
+          refine Seminorm.finset_sup_apply_le (ckNorm_nonneg k.val f) fun i hi ↦ ?_
           obtain ⟨⟨j, hj⟩, -, rfl⟩ := Finset.mem_image.mp hi
           exact derivNorm_le_ckNorm (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) f
       rw [hEq]
       exact WithSeminorms.continuous_finsetSup_seminorm
         (withSeminorms_derivSeminormFamily (m := m) (F := F) hΩ hΩu) s
-    have htend : Tendsto (ckSeminorm (m := m) (F := F) k.1 hΩ hΩu k.2) (𝓝 0) (𝓝 0) := by
+    have htend : Tendsto (ckSeminorm (m := m) (F := F) k.val hΩ hΩu k.property) (𝓝 0) (𝓝 0) := by
       simpa [map_zero] using hcont.tendsto 0
     rw [hderiv] at htend
     exact tendsto_iff_comap.mp htend
@@ -858,12 +867,12 @@ theorem withSeminorms_ckSeminormFamily (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn
     obtain ⟨V, hV, hVU⟩ := hU
     obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hV
     refine ⟨Metric.ball (0 : ℝ) ε, Metric.ball_mem_nhds 0 hε, fun f hf ↦ hVU (hball ?_)⟩
-    have hle : derivNorm k.1 f ≤ ckNorm k.1 f := derivNorm_le_ckNorm le_rfl f
-    have hck_abs : |ckNorm k.1 f| = ckNorm k.1 f := abs_of_nonneg (ckNorm_nonneg k.1 f)
-    have hf' : ckNorm k.1 f < ε := by
+    have hle : derivNorm k.val f ≤ ckNorm k.val f := derivNorm_le_ckNorm le_rfl f
+    have hck_abs : |ckNorm k.val f| = ckNorm k.val f := abs_of_nonneg (ckNorm_nonneg k.val f)
+    have hf' : ckNorm k.val f < ε := by
       simpa [ckSeminorm_apply, Metric.mem_ball, Real.dist_eq, sub_zero, hck_abs] using hf
     simpa [derivSeminorm_apply, Metric.mem_ball, Real.dist_eq, sub_zero,
-      abs_of_nonneg (derivNorm_nonneg k.1 f)] using hle.trans_lt hf'
+      abs_of_nonneg (derivNorm_nonneg k.val f)] using hle.trans_lt hf'
 
 /-- `CompactContDiffMap m Ω F` with `topology hΩ hΩu` is Hausdorff (`T₂`). -/
 theorem t2Space (hΩ : IsCompact Ω) (hΩu : UniqueDiffOn ℝ Ω) :
@@ -958,7 +967,7 @@ frontier `frontier Ω`. -/
 def boundaryVanishingSubmodule (m : ℕ∞) (Ω : Set E) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace ℝ F] :
     Submodule ℝ (CompactContDiffMap m Ω F) where
-  carrier := {f | ∀ x : Ω, x.1 ∈ frontier Ω → f x = 0}
+  carrier := {f | ∀ x : Ω, x.val ∈ frontier Ω → f x = 0}
   add_mem' hf hg x hx := by simp [hf x hx, hg x hx]
   zero_mem' _ _ := rfl
   smul_mem' c f hf x hx := by simp [hf x hx]
@@ -967,7 +976,7 @@ variable {m : ℕ∞} {Ω : Set E} {F : Type*} [NormedAddCommGroup F] [NormedSpa
 
 @[simp, grind =]
 theorem mem_boundaryVanishingSubmodule_iff {f : CompactContDiffMap m Ω F} :
-    f ∈ boundaryVanishingSubmodule m Ω F ↔ ∀ x : Ω, x.1 ∈ frontier Ω → f x = 0 :=
+    f ∈ boundaryVanishingSubmodule m Ω F ↔ ∀ x : Ω, x.val ∈ frontier Ω → f x = 0 :=
   Iff.rfl
 
 /-- The boundary-vanishing subspace `boundaryVanishingSubmodule m Ω F` is closed in
@@ -977,12 +986,12 @@ theorem isClosed_boundaryVanishingSubmodule (hΩ : IsCompact Ω) (hΩu : UniqueD
       (boundaryVanishingSubmodule m Ω F : Set (CompactContDiffMap m Ω F)) := by
   let _ : TopologicalSpace (CompactContDiffMap m Ω F) := topology hΩ hΩu
   have hEq : (boundaryVanishingSubmodule m Ω F : Set (CompactContDiffMap m Ω F)) =
-      ⋂ x : {x : Ω // (x : E) ∈ frontier Ω}, {f | f x.1 = 0} := by
+      ⋂ x : {x : Ω // (x : E) ∈ frontier Ω}, {f | f x.val = 0} := by
     ext f
     simp only [SetLike.mem_coe, mem_boundaryVanishingSubmodule_iff, mem_iInter, mem_ofPred_eq,
       Subtype.forall]
   rw [hEq]
-  exact isClosed_iInter fun x ↦ isClosed_eq (continuous_eval hΩ hΩu x.1) continuous_const
+  exact isClosed_iInter fun x ↦ isClosed_eq (continuous_eval hΩ hΩu x.val) continuous_const
 
 end BoundaryVanishing
 

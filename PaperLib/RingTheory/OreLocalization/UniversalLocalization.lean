@@ -91,6 +91,8 @@ Bavula's Two-Sided Ore Localization Theorem:
   `doi:10.1017/cbo9781139087193`.
 - V. V. Bavula, *Left localizations of left Artinian rings*, J. Algebra Appl. **15** (2016),
   no. 9, 1650165, `doi:10.1142/s0219498816501656`.
+* Volodymur Bavula, *The minimal primes of localizations of rings*, arXiv:2312.17299 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -119,9 +121,9 @@ inductive UniversalLocalizationRel (R : Type*) [Ring R] (S : Set R) :
       (FreeRing.of (Sum.inl (a * b)))
       (FreeRing.of (Sum.inl a) * FreeRing.of (Sum.inl b))
   | mul_inv (s : S) : UniversalLocalizationRel R S
-      (FreeRing.of (Sum.inl s.1) * FreeRing.of (Sum.inr s)) 1
+      (FreeRing.of (Sum.inl s.val) * FreeRing.of (Sum.inr s)) 1
   | inv_mul (s : S) : UniversalLocalizationRel R S
-      (FreeRing.of (Sum.inr s) * FreeRing.of (Sum.inl s.1)) 1
+      (FreeRing.of (Sum.inr s) * FreeRing.of (Sum.inl s.val)) 1
 
 /-- Universal noncommutative unital ring localization $R\langle S^{-1}\rangle$ of a ring `R` at a
 subset `S : Set R`. -/
@@ -167,36 +169,36 @@ theorem inv_def (s : S) :
 
 /-- Right-inverse relation `mkHom R S s * inv R S s = 1`. -/
 @[simp]
-theorem mul_inv (s : S) : mkHom R S s.1 * inv R S s = 1 := by
+theorem mul_inv (s : S) : mkHom R S s.val * inv R S s = 1 := by
   let mk := RingQuot.mkRingHom (UniversalLocalizationRel R S)
-  change mk (FreeRing.of (Sum.inl s.1)) * mk (FreeRing.of (Sum.inr s)) = 1
+  change mk (FreeRing.of (Sum.inl s.val)) * mk (FreeRing.of (Sum.inr s)) = 1
   rw [← map_mul mk, ← map_one mk]
   exact RingQuot.mkRingHom_rel (UniversalLocalizationRel.mul_inv s)
 
 /-- Left-inverse relation `inv R S s * mkHom R S s = 1`. -/
 @[simp]
-theorem inv_mul (s : S) : inv R S s * mkHom R S s.1 = 1 := by
+theorem inv_mul (s : S) : inv R S s * mkHom R S s.val = 1 := by
   let mk := RingQuot.mkRingHom (UniversalLocalizationRel R S)
-  change mk (FreeRing.of (Sum.inr s)) * mk (FreeRing.of (Sum.inl s.1)) = 1
+  change mk (FreeRing.of (Sum.inr s)) * mk (FreeRing.of (Sum.inl s.val)) = 1
   rw [← map_mul mk, ← map_one mk]
   exact RingQuot.mkRingHom_rel (UniversalLocalizationRel.inv_mul s)
 
 /-- Bundled unit in `(UniversalLocalization R S)ˣ` corresponding to `s : S`. -/
 def unit (s : S) : (UniversalLocalization R S)ˣ where
-  val := mkHom R S s.1
+  val := mkHom R S s.val
   inv := inv R S s
   val_inv := mul_inv R S s
   inv_val := inv_mul R S s
 
 /-- Every `s : S` maps to a unit under `mkHom R S`. -/
-theorem isUnit_mkHom (s : S) : IsUnit (mkHom R S s.1) :=
+theorem isUnit_mkHom (s : S) : IsUnit (mkHom R S s.val) :=
   ⟨unit R S s, rfl⟩
 
 variable {R}
 
 /-- Universal mapping property of $R\langle S^{-1}\rangle$: any ring homomorphism `f : R →+* B`
 mapping every element of `S` to a unit factors uniquely through `mkHom R S`. -/
-noncomputable def lift {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.1)) :
+noncomputable def lift {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) :
     UniversalLocalization R S →+* B :=
   RingQuot.lift
     ⟨FreeRing.lift (Sum.elim f fun s ↦ (↑(hf s).unit⁻¹ : B)), by
@@ -204,7 +206,7 @@ noncomputable def lift {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsU
 
 /-- Factorization identity `lift S f hf (mkHom R S r) = f r`. -/
 @[simp, grind =]
-theorem lift_mkHom {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.1)) (r : R) :
+theorem lift_mkHom {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (r : R) :
     lift S f hf (mkHom R S r) = f r := by
   rw [mkHom_apply]
   exact (RingQuot.lift_mkRingHom_apply _ _ _).trans (by simp)
@@ -219,13 +221,13 @@ theorem ringHom_ext {B : Type*} [Ring B] {S : Set R}
   rintro (r | s)
   · exact h r
   · change f (inv R S s) = g (inv R S s)
-    have hinv₁ : f (inv R S s) * f (mkHom R S s.1) = 1 := by
+    have hinv₁ : f (inv R S s) * f (mkHom R S s.val) = 1 := by
       rw [← map_mul, inv_mul, map_one]
-    have hinv₂ : g (mkHom R S s.1) * g (inv R S s) = 1 := by
+    have hinv₂ : g (mkHom R S s.val) * g (inv R S s) = 1 := by
       rw [← map_mul, mul_inv, map_one]
     calc f (inv R S s)
-        = f (inv R S s) * (g (mkHom R S s.1) * g (inv R S s)) := by rw [hinv₂, mul_one]
-      _ = (f (inv R S s) * f (mkHom R S s.1)) * g (inv R S s) := by rw [← h s.1, mul_assoc]
+        = f (inv R S s) * (g (mkHom R S s.val) * g (inv R S s)) := by rw [hinv₂, mul_one]
+      _ = (f (inv R S s) * f (mkHom R S s.val)) * g (inv R S s) := by rw [← h s.val, mul_assoc]
       _ = g (inv R S s) := by rw [hinv₁, one_mul]
 
 variable (R)
@@ -286,7 +288,7 @@ section LeftDenominatorUniversalComparison
 variable {R : Type*} [Ring R]
 
 private noncomputable def oreLiftOfUnitsU {A B : Type*} [Ring A] [Ring B] {S : Submonoid A}
-    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.1)) : A[S⁻¹] →+* B :=
+    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.val)) : A[S⁻¹] →+* B :=
   universalHom f
     { toFun := fun s ↦ (hf s).unit
       map_one' := Units.ext (by rw [Units.val_one, (hf 1).unit_spec, OneMemClass.coe_one, map_one])
@@ -296,7 +298,7 @@ private noncomputable def oreLiftOfUnitsU {A B : Type*} [Ring A] [Ring B] {S : S
     fun s ↦ (hf s).unit_spec.symm
 
 private lemma oreLiftOfUnitsU_numeratorRingHom {A B : Type*} [Ring A] [Ring B] {S : Submonoid A}
-    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.1)) (a : A) :
+    [OreSet S] (f : A →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (a : A) :
     oreLiftOfUnitsU f hf (numeratorRingHom (S := S) a) = f a :=
   universalHom_commutes _ _ _
 
@@ -321,13 +323,13 @@ noncomputable def IsLeftDenominatorSet.universalLocalizationEquiv {S : Submonoid
     (hS : IsLeftDenominatorSet S) :
     Ring.UniversalLocalization R (S : Set R) ≃+* @OreLocalization R _ S hS.oreSet R _ :=
   let _ : OreSet S := hS.oreSet
-  have hunitS : ∀ s : (S : Set R), IsUnit (numeratorRingHom (S := S) s.1) :=
-    fun s ↦ ⟨numeratorUnit (S := S) ⟨s.1, s.2⟩, rfl⟩
+  have hunitS : ∀ s : (S : Set R), IsUnit (numeratorRingHom (S := S) s.val) :=
+    fun s ↦ ⟨numeratorUnit (S := S) ⟨s.val, s.property⟩, rfl⟩
   let toFun : Ring.UniversalLocalization R (S : Set R) →+* R[S⁻¹] :=
     Ring.UniversalLocalization.lift (S : Set R) (numeratorRingHom (S := S)) hunitS
   let invFun : R[S⁻¹] →+* Ring.UniversalLocalization R (S : Set R) :=
     oreLiftOfUnitsU (Ring.UniversalLocalization.mkHom R (S : Set R))
-      fun s ↦ Ring.UniversalLocalization.isUnit_mkHom R (S : Set R) ⟨s.1, s.2⟩
+      fun s ↦ Ring.UniversalLocalization.isUnit_mkHom R (S : Set R) ⟨s.val, s.property⟩
   { toFun := toFun
     invFun := invFun
     left_inv := DFunLike.congr_fun <| Ring.UniversalLocalization.ringHom_ext
@@ -386,7 +388,8 @@ def twoSidedAssocIdeal {S : Submonoid R} (hS : IsTwoSidedOreSet S) : TwoSidedIde
         (satisfiesLeftOre_iff.mp hS.isLeftOreSet.satisfiesLeftOre) s₁ ⟨s₂, hs₂⟩
       obtain ⟨q', t', ht'_eq⟩ :=
         (satisfiesRightOre_iff.mp hS.isRightOreSet.satisfiesRightOre) t₁ ⟨t₂, ht₂⟩
-      refine ⟨(s' : R) * s₁, S.mul_mem s'.2 hs₁, t₁ * (t' : R), S.mul_mem ht₁ t'.2, ?_⟩
+      refine ⟨(s' : R) * s₁, S.mul_mem s'.property hs₁, t₁ *
+          (t' : R), S.mul_mem ht₁ t'.property, ?_⟩
       have hx' : ((s' : R) * s₁) * x * (t₁ * (t' : R)) = 0 := by
         calc ((s' : R) * s₁) * x * (t₁ * (t' : R))
             = (s' : R) * (s₁ * x * t₁) * (t' : R) := by simp only [mul_assoc]
@@ -401,17 +404,17 @@ def twoSidedAssocIdeal {S : Submonoid R} (hS : IsTwoSidedOreSet S) : TwoSidedIde
     (fun {a x} ⟨s, hs, t, ht, hx⟩ ↦ by
       obtain ⟨a', s', heq⟩ :=
         (satisfiesLeftOre_iff.mp hS.isLeftOreSet.satisfiesLeftOre) a ⟨s, hs⟩
-      refine ⟨s'.1, s'.2, t, ht, ?_⟩
-      calc s'.1 * (a * x) * t
-          = (s'.1 * a) * x * t := by simp only [mul_assoc]
+      refine ⟨s'.val, s'.property, t, ht, ?_⟩
+      calc s'.val * (a * x) * t
+          = (s'.val * a) * x * t := by simp only [mul_assoc]
         _ = a' * (s * x * t) := by rw [heq]; simp only [mul_assoc]
         _ = 0 := by rw [hx, mul_zero])
     (fun {x b} ⟨s, hs, t, ht, hx⟩ ↦ by
       obtain ⟨b', t', heq⟩ :=
         (satisfiesRightOre_iff.mp hS.isRightOreSet.satisfiesRightOre) b ⟨t, ht⟩
-      refine ⟨s, hs, t'.1, t'.2, ?_⟩
-      calc s * (x * b) * t'.1
-          = s * x * (b * t'.1) := by simp only [mul_assoc]
+      refine ⟨s, hs, t'.val, t'.property, ?_⟩
+      calc s * (x * b) * t'.val
+          = s * x * (b * t'.val) := by simp only [mul_assoc]
         _ = (s * x * t) * b' := by rw [heq]; simp only [mul_assoc]
         _ = 0 := by rw [hx, zero_mul])
 
@@ -477,16 +480,16 @@ theorem IsTwoSidedOreSet.map_quotient_isDenominatorSet {S : Submonoid R}
   have hOreR : SatisfiesRightOre (S.map π) := by
     rw [satisfiesRightOre_iff]
     intro q sbar
-    rcases Submonoid.mem_map.mp sbar.2 with ⟨s, hs, hseq⟩
+    rcases Submonoid.mem_map.mp sbar.property with ⟨s, hs, hseq⟩
     obtain ⟨r, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective a q
     obtain ⟨r', s', heq⟩ := (satisfiesRightOre_iff.mp hS.isRightOreSet.satisfiesRightOre) r ⟨s, hs⟩
-    refine ⟨TwoSidedIdeal.Quotient.mk a r', ⟨π s'.1, Submonoid.mem_map_of_mem π s'.2⟩, ?_⟩
-    change TwoSidedIdeal.Quotient.mk a r * π s'.1 = sbar.1 * TwoSidedIdeal.Quotient.mk a r'
+    refine ⟨TwoSidedIdeal.Quotient.mk a r', ⟨π s'.val, Submonoid.mem_map_of_mem π s'.property⟩, ?_⟩
+    change TwoSidedIdeal.Quotient.mk a r * π s'.val = sbar.val * TwoSidedIdeal.Quotient.mk a r'
     rw [← hseq, TwoSidedIdeal.Quotient.coe_mkRingHom, ← map_mul, ← map_mul, heq]
   have hDenR : IsRightDenominatorSet (S.map π) := by
     refine ⟨hDenL.isMultiplicativeSet, hOreR, fun q ⟨t, htq⟩ ↦ ⟨1, ?_⟩⟩
     rw [OneMemClass.coe_one, mul_one]
-    exact (mem_nonZeroDivisors_iff.mp (hreg t.2)).1 q htq
+    exact (mem_nonZeroDivisors_iff.mp (hreg t.property)).1 q htq
   exact ⟨hDenL, hDenR⟩
 
 /-- **Bavula's Two-Sided Ore Localization Theorem (Isomorphism).** For any two-sided Ore set
@@ -505,10 +508,10 @@ noncomputable def IsTwoSidedOreSet.universalLocalizationEquiv {S : Submonoid R}
   let Sbar := S.map π
   let _ : OreSet Sbar := hS.map_quotient_isDenominatorSet.isLeftDenominatorSet.oreSet
   let ρ : R →+* (R ⧸ a)[Sbar⁻¹] := (numeratorRingHom (S := Sbar)).comp π
-  have hunitρ : ∀ s : (S : Set R), IsUnit (ρ s.1) := fun s ↦ by
+  have hunitρ : ∀ s : (S : Set R), IsUnit (ρ s.val) := fun s ↦ by
     dsimp only [ρ]
     rw [RingHom.comp_apply]
-    exact (numeratorUnit (S := Sbar) ⟨π s.1, Submonoid.mem_map_of_mem π s.2⟩).isUnit
+    exact (numeratorUnit (S := Sbar) ⟨π s.val, Submonoid.mem_map_of_mem π s.property⟩).isUnit
   let toFun : Ring.UniversalLocalization R (S : Set R) →+* (R ⧸ a)[Sbar⁻¹] :=
     Ring.UniversalLocalization.lift (S : Set R) ρ hunitρ
   let mkU := Ring.UniversalLocalization.mkHom R (S : Set R)
@@ -528,8 +531,8 @@ noncomputable def IsTwoSidedOreSet.universalLocalizationEquiv {S : Submonoid R}
       map_mul' := ψL.map_mul
       map_zero' := ψL.map_zero
       map_add' := ψL.map_add }
-  have hunitSbar : ∀ sbar : Sbar, IsUnit (ψ₀ sbar.1) := fun sbar ↦ by
-    rcases Submonoid.mem_map.mp sbar.2 with ⟨s, hs, hseq⟩
+  have hunitSbar : ∀ sbar : Sbar, IsUnit (ψ₀ sbar.val) := fun sbar ↦ by
+    rcases Submonoid.mem_map.mp sbar.property with ⟨s, hs, hseq⟩
     rw [← hseq]
     change IsUnit (ψL (π s))
     rw [TwoSidedIdeal.Quotient.coe_mkRingHom,
@@ -598,7 +601,7 @@ theorem IsTwoSidedOreSet.assIdeal_eq_twoSidedAssocIdeal {S : Submonoid R}
   rw [heq, numeratorRingHom_eq_zero_iff]
   refine ⟨fun ⟨sbar, hsbar⟩ ↦ ?_, fun hr ↦ ⟨1, by
     rw [OneMemClass.coe_one, one_mul, TwoSidedIdeal.Quotient.eq_zero_iff_mem]; exact hr⟩⟩
-  have hzero := (mem_nonZeroDivisors_iff.mp (hS.map_quotient_isRegularSubmonoid sbar.2)).1
+  have hzero := (mem_nonZeroDivisors_iff.mp (hS.map_quotient_isRegularSubmonoid sbar.property)).1
     (TwoSidedIdeal.Quotient.mk a r) hsbar
   exact TwoSidedIdeal.Quotient.eq_zero_iff_mem.mp hzero
 
@@ -689,7 +692,7 @@ variable {R : Type*} [Ring R] {S : Set R}
 @[simp, grind =]
 theorem val_unit (s : S) :
     ((unit R S s : (_root_.Ring.UniversalLocalization R S)ˣ) :
-      _root_.Ring.UniversalLocalization R S) = mkHom R S s.1 := by
+      _root_.Ring.UniversalLocalization R S) = mkHom R S s.val := by
   unfold unit; rfl
 
 /-- Coercing the inverse of `Ring.UniversalLocalization.unit R S s` yields `inv R S s`. -/
@@ -701,13 +704,13 @@ theorem val_inv_unit (s : S) :
 
 /-- Universal factorization equation `(lift S f hf).comp (mkHom R S) = f`. -/
 @[simp]
-theorem lift_comp_mkHom {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.1)) :
+theorem lift_comp_mkHom {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) :
     (lift S f hf).comp (mkHom R S) = f := by
   ext r
   simp
 
 /-- Uniqueness of the factorization through `Ring.UniversalLocalization.mkHom`. -/
-theorem lift_unique {B : Type*} [Ring B] {f : R →+* B} (hf : ∀ s : S, IsUnit (f s.1))
+theorem lift_unique {B : Type*} [Ring B] {f : R →+* B} (hf : ∀ s : S, IsUnit (f s.val))
     {g : _root_.Ring.UniversalLocalization R S →+* B} (hg : g.comp (mkHom R S) = f) :
     g = lift S f hf := by
   ext r
@@ -716,12 +719,204 @@ theorem lift_unique {B : Type*} [Ring B] {f : R →+* B} (hf : ∀ s : S, IsUnit
 
 /-- Evaluation of `lift S f hf` on the formal inverse `inv R S s`. -/
 @[simp, grind =]
-theorem lift_inv {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.1)) (s : S) :
+theorem lift_inv {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
     lift S f hf (inv R S s) = ↑(hf s).unit⁻¹ := by
   rw [inv_def, lift]
   exact (RingQuot.lift_mkRingHom_apply _ _ _).trans (by simp)
 
+/-- Left-inverse identity for `Ring.UniversalLocalization.lift` on `inv R S s`. -/
+theorem lift_inv_mul {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
+    lift S f hf (inv R S s) * f s.val = 1 := by
+  rw [← lift_mkHom S f hf s.val, ← map_mul, inv_mul, map_one]
+
+/-- Right-inverse identity for `Ring.UniversalLocalization.lift` on `inv R S s`. -/
+theorem lift_mul_inv {B : Type*} [Ring B] (f : R →+* B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
+    f s.val * lift S f hf (inv R S s) = 1 := by
+  rw [← lift_mkHom S f hf s.val, ← map_mul, mul_inv, map_one]
+
+/-- If `z : Ring.UniversalLocalization R S` commutes with `mkHom R S a` for all `a : R` and with
+`inv R S s` for all `s : S`, then `z` commutes with every element of `UniversalLocalization R S`. -/
+theorem commute_of_commute_generators (z : _root_.Ring.UniversalLocalization R S)
+    (hR : ∀ a : R, Commute z (mkHom R S a)) (hS : ∀ s : S, Commute z (inv R S s)) :
+    ∀ x : _root_.Ring.UniversalLocalization R S, Commute z x := by
+  intro x
+  let mk := RingQuot.mkRingHom (_root_.Ring.UniversalLocalizationRel R S)
+  obtain ⟨y, rfl⟩ := RingQuot.mkRingHom_surjective (_root_.Ring.UniversalLocalizationRel R S) x
+  change Commute z (mk y)
+  refine FreeRing.induction_on y ?_ ?_ ?_ ?_
+  · rw [map_neg, map_one]
+    exact (Commute.one_right z).neg_right
+  · rintro (a | s)
+    · exact hR a
+    · exact hS s
+  · intro x y hx hy
+    rw [map_add]
+    exact hx.add_right hy
+  · intro x y hx hy
+    rw [map_mul]
+    exact hx.mul_right hy
+
+/-- Any central element `z : R` maps to a central element `mkHom R S z` in
+`Ring.UniversalLocalization R S`. -/
+theorem isCentral_mkHom_of_forall_commute (S : Set R) (z : R) (hz : ∀ a : R, Commute z a) :
+    ∀ x : _root_.Ring.UniversalLocalization R S, Commute (mkHom R S z) x := by
+  refine commute_of_commute_generators (mkHom R S z) (fun a ↦ ?_) (fun s ↦ ?_)
+  · rw [commute_iff_eq, ← map_mul, ← map_mul, (hz a).eq]
+  · have hzs : Commute (mkHom R S z) (mkHom R S s.val) := by
+      rw [commute_iff_eq, ← map_mul, ← map_mul, (hz s.val).eq]
+    rw [commute_iff_eq]
+    calc mkHom R S z * inv R S s
+        = (inv R S s * mkHom R S s.val) * (mkHom R S z * inv R S s) := by
+          rw [inv_mul, one_mul]
+      _ = inv R S s * (mkHom R S s.val * mkHom R S z) * inv R S s := by
+          simp only [mul_assoc]
+      _ = inv R S s * (mkHom R S z * mkHom R S s.val) * inv R S s := by
+          rw [hzs.symm.eq]
+      _ = inv R S s * mkHom R S z * (mkHom R S s.val * inv R S s) := by
+          simp only [mul_assoc]
+      _ = inv R S s * mkHom R S z := by rw [mul_inv, mul_one]
+
+/-- Mapping by `mkHom R S` preserves membership in the ring center `Subring.center`. -/
+theorem mem_center_mkHom (S : Set R) {z : R} (hz : z ∈ Subring.center R) :
+    mkHom R S z ∈ Subring.center (_root_.Ring.UniversalLocalization R S) := by
+  rw [Subring.mem_center_iff] at hz ⊢
+  intro x
+  exact (isCentral_mkHom_of_forall_commute S z (fun a ↦ (hz a).symm) x).symm.eq
+
 end
+
+noncomputable section AlgebraLocalization
+
+variable {R₀ A : Type*} [CommRing R₀] [Ring A] [Algebra R₀ A]
+
+/-- Canonical `R₀`-algebra structure on `Ring.UniversalLocalization A S` for an `R₀`-algebra `A`,
+induced by `mkHom A S ∘ algebraMap R₀ A`. -/
+instance instAlgebra (S : Set A) : Algebra R₀ (_root_.Ring.UniversalLocalization A S) :=
+  RingHom.toAlgebra' ((mkHom A S).comp (algebraMap R₀ A)) fun r x ↦
+    (isCentral_mkHom_of_forall_commute S (algebraMap R₀ A r)
+      (fun a ↦ Algebra.commutes r a) x).eq
+
+/-- Formula for `algebraMap R₀ (Ring.UniversalLocalization A S)`. -/
+theorem algebraMap_apply (S : Set A) (r : R₀) :
+    algebraMap R₀ (_root_.Ring.UniversalLocalization A S) r = mkHom A S (algebraMap R₀ A r) := by
+  unfold instAlgebra; rfl
+
+/-- Canonical `R₀`-algebra homomorphism `A →ₐ[R₀] Ring.UniversalLocalization A S`. -/
+def mkAlgHom (R₀ : Type*) {A : Type*} [CommRing R₀] [Ring A] [Algebra R₀ A] (S : Set A) :
+    A →ₐ[R₀] _root_.Ring.UniversalLocalization A S where
+  toRingHom := mkHom A S
+  commutes' _ := rfl
+
+/-- Definitional application of `PaperLib.Ring.UniversalLocalization.mkAlgHom`. -/
+theorem mkAlgHom_apply (S : Set A) (a : A) :
+    mkAlgHom R₀ S a = mkHom A S a := by
+  unfold mkAlgHom; rfl
+
+/-- Underlying `RingHom` of `PaperLib.Ring.UniversalLocalization.mkAlgHom`. -/
+theorem coe_mkAlgHom (S : Set A) :
+    (mkAlgHom R₀ S : A →+* _root_.Ring.UniversalLocalization A S) = mkHom A S := by
+  unfold mkAlgHom; rfl
+
+/-- Universal mapping property for `R₀`-algebra homomorphisms out of
+`Ring.UniversalLocalization A S`: any `R₀`-algebra homomorphism `f : A →ₐ[R₀] B` mapping every
+element of `S` to a unit factors uniquely through `mkAlgHom R₀ S`. -/
+def algLift {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) :
+    _root_.Ring.UniversalLocalization A S →ₐ[R₀] B where
+  toRingHom := lift S f.toRingHom hf
+  commutes' r := by
+    change lift S f.toRingHom hf (mkHom A S (algebraMap R₀ A r)) = algebraMap R₀ B r
+    rw [lift_mkHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f.commutes]
+
+/-- Definitional expansion of `PaperLib.Ring.UniversalLocalization.algLift` to `lift`. -/
+theorem algLift_apply {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val))
+    (x : _root_.Ring.UniversalLocalization A S) :
+    algLift S f hf x = lift S f.toRingHom hf x := by
+  unfold algLift; rfl
+
+/-- Evaluation of `algLift S f hf` on `mkAlgHom R₀ S a`. -/
+@[simp, grind =]
+theorem algLift_mkAlgHom {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) (a : A) :
+    algLift S f hf (mkAlgHom R₀ S a) = f a := by
+  unfold algLift mkAlgHom
+  exact lift_mkHom S f.toRingHom hf a
+
+/-- Evaluation of `algLift S f hf` on `mkHom A S a`. -/
+@[simp]
+theorem algLift_mkHom {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) (a : A) :
+    algLift S f hf (mkHom A S a) = f a := by
+  unfold algLift
+  exact lift_mkHom S f.toRingHom hf a
+
+/-- Underlying `RingHom` of `PaperLib.Ring.UniversalLocalization.algLift`. -/
+theorem toRingHom_algLift {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) :
+    (algLift S f hf : _root_.Ring.UniversalLocalization A S →+* B) = lift S f.toRingHom hf := by
+  unfold algLift; rfl
+
+/-- Composition identity `(algLift S f hf).comp (mkAlgHom R₀ S) = f`. -/
+@[simp]
+theorem algLift_comp_mkAlgHom {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) :
+    (algLift S f hf).comp (mkAlgHom R₀ S) = f := by
+  ext a
+  simp
+
+/-- Uniqueness of the `R₀`-algebra factorization through `mkAlgHom R₀ S`. -/
+theorem algLift_unique {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    {f : A →ₐ[R₀] B} (hf : ∀ s : S, IsUnit (f s.val))
+    {g : _root_.Ring.UniversalLocalization A S →ₐ[R₀] B}
+    (hg : g.comp (mkAlgHom R₀ S) = f) :
+    g = algLift S f hf := by
+  apply AlgHom.toRingHom_injective
+  apply ringHom_ext
+  intro a
+  have ha := DFunLike.congr_fun hg a
+  simpa [mkAlgHom_apply, toRingHom_algLift] using ha
+
+/-- Evaluation of `algLift S f hf` on the formal inverse `inv A S s`. -/
+@[simp, grind =]
+theorem algLift_inv {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
+    algLift S f hf (inv A S s) = ↑(hf s).unit⁻¹ := by
+  unfold algLift
+  exact lift_inv f.toRingHom hf s
+
+/-- Left-inverse identity for `algLift` on `inv A S s`. -/
+theorem algLift_inv_mul {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
+    algLift S f hf (inv A S s) * f s.val = 1 := by
+  unfold algLift
+  exact lift_inv_mul f.toRingHom hf s
+
+/-- Right-inverse identity for `algLift` on `inv A S s`. -/
+theorem algLift_mul_inv {B : Type*} [Ring B] [Algebra R₀ B] (S : Set A)
+    (f : A →ₐ[R₀] B) (hf : ∀ s : S, IsUnit (f s.val)) (s : S) :
+    f s.val * algLift S f hf (inv A S s) = 1 := by
+  unfold algLift
+  exact lift_mul_inv f.toRingHom hf s
+
+/-- Extensionality for `R₀`-algebra homomorphisms out of `Ring.UniversalLocalization A S`. -/
+@[ext]
+theorem algHom_ext {B : Type*} [Ring B] [Algebra R₀ B] {S : Set A}
+    {f g : _root_.Ring.UniversalLocalization A S →ₐ[R₀] B}
+    (h : ∀ a : A, f (mkAlgHom R₀ S a) = g (mkAlgHom R₀ S a)) : f = g := by
+  apply AlgHom.toRingHom_injective
+  exact ringHom_ext fun a ↦ by simpa [mkAlgHom_apply] using h a
+
+/-- Mapping by `mkAlgHom R₀ S` preserves membership in the `R₀`-algebra center
+`Subalgebra.center`. -/
+theorem mem_center_mkAlgHom (S : Set A) {z : A} (hz : z ∈ Subalgebra.center R₀ A) :
+    mkAlgHom R₀ S z ∈ Subalgebra.center R₀ (_root_.Ring.UniversalLocalization A S) := by
+  rw [Subalgebra.mem_center_iff] at hz ⊢
+  intro x
+  rw [mkAlgHom_apply]
+  exact (isCentral_mkHom_of_forall_commute S z (fun a ↦ (hz a).symm) x).symm.eq
+
+end AlgebraLocalization
 
 end PaperLib.Ring.UniversalLocalization
 

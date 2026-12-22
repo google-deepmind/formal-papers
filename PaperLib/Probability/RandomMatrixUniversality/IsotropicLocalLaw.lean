@@ -918,7 +918,7 @@ semicircle rate (having exact `semicircleKolmogorovDist (3 • 1) = 1` for every
 theorem const_three_fails_averaged_local_law_and_ks :
     (∀ N (_ : Fin N × Fin N → ℝ), ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)).IsHermitian) ∧
     (∀ N, iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun _ : Fin N × Fin N → ℝ ↦ ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) p.1.1 p.1.2)
+      fun _ : Fin N × Fin N → ℝ ↦ ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) p.val.1 p.val.2)
       (rademacherWignerMeasure N)) ∧
     (∀ p : ℕ, 1 ≤ p → ∀ N (i j : Fin N),
       MemLp (fun _ : Fin N × Fin N → ℝ ↦ ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) i j) p
@@ -966,7 +966,7 @@ theorem const_three_fails_averaged_local_law_and_ks :
       iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
     exact (hpi.precomp
       (g := Subtype.val (p := fun ij : Fin N × Fin N ↦ ij.1 ≤ ij.2)) Subtype.val_injective).comp
-      (fun p _ ↦ ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) p.1.1 p.1.2)
+      (fun p _ ↦ ((3 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) p.val.1 p.val.2)
       (fun _ ↦ measurable_const)
   · rw [integral_const]; simp only [probReal_univ, one_smul]
     by_cases hij : i = j

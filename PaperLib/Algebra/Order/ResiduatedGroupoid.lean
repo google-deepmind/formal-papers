@@ -67,6 +67,8 @@ hierarchy underlying the Nonassociative Lambek Calculus and its additive and cla
   (2007), ISBN 978-0-444-52141-5.
 * N. Galatos and P. Jipsen, *Distributive residuated frames and generalized bunched implication
   algebras*, Algebra Universalis **78** (2017), 303–336, doi:10.1007/s00012-017-0456-x.
+* Paweł Płaczek, *Complexity of Nonassociative Lambek Calculus with classical logic*,
+  arXiv:2501.00493 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -23,6 +23,11 @@ theorem (*Trees*, Ch. II §1, Theorem 1) for `BruhatTits.vertexGraph` at `n = 2`
 form & `invariantDist`, unique parent and neighbor dichotomy, `SimpleGraph.IsTree` and
 `dist = invariantDist`, `(q + 1)`-regularity via `ℙ¹(𝓀) ≃ Option 𝓀`, isometric `stdApartment`,
 and `p`-adic witnesses over `(ℤ_[p], ℚ_[p])`.
+
+## References
+
+* Malors Espinosa, Zander Karaganis, *Impacted Buildings for GL(2)*, arXiv:2601.08365 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,16 +96,17 @@ variable {𝒪 : Type u} {K : Type v} [CommRing 𝒪] [Field K] [Algebra 𝒪 K]
 
 /-- The diagonal matrix `diag(1, π^m)` in `GL (Fin 2) K` for `m : ℤ`. -/
 noncomputable def diagOneZPow (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) (m : ℤ) :
-    GL (Fin 2) K := TauCeti.diagGL ![(1 : Kˣ), hπ_unit.unit ^ m]
+    GL (Fin 2) K := GeneralLinearGroup.diagonal ![(1 : Kˣ), hπ_unit.unit ^ m]
 
 theorem diagOneZPow_def (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) (m : ℤ) :
-    diagOneZPow π hπ_unit m = TauCeti.diagGL ![(1 : Kˣ), hπ_unit.unit ^ m] := by rfl
+    diagOneZPow π hπ_unit m = GeneralLinearGroup.diagonal ![(1 : Kˣ), hπ_unit.unit ^ m] := by rfl
 
 @[simp]
 theorem diagOneZPow_coe (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) (m : ℤ) :
     (diagOneZPow π hπ_unit m : Matrix (Fin 2) (Fin 2) K) =
       Matrix.diagonal ![(1 : K), (algebraMap 𝒪 K π) ^ m] := by
-  rw [diagOneZPow_def, TauCeti.diagGL_coe]; ext i j; fin_cases i <;> fin_cases j <;> simp
+  rw [diagOneZPow_def, GeneralLinearGroup.coe_diagonal_apply]
+  ext i j; fin_cases i <;> fin_cases j <;> simp
 
 private theorem diagOneZPow_eq_mat2 (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) (m : ℤ) :
     (diagOneZPow π hπ_unit m : Matrix (Fin 2) (Fin 2) K) =
@@ -110,7 +116,8 @@ private theorem diagOneZPow_eq_mat2 (π : 𝒪) (hπ_unit : IsUnit (algebraMap �
 @[simp]
 theorem diagOneZPow_zero (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) :
     diagOneZPow π hπ_unit 0 = 1 := by
-  rw [diagOneZPow_def]; ext i j; fin_cases i <;> fin_cases j <;> simp [TauCeti.diagGL_apply]
+  rw [diagOneZPow_def]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.coe_diagonal_apply_apply]
 
 @[simp]
 theorem diagOneZPow_add (π : 𝒪) (hπ_unit : IsUnit (algebraMap 𝒪 K π)) (i j : ℤ) :
@@ -339,7 +346,7 @@ theorem eq_map_mul_diagOneZPow_of_primitive {π : 𝒪} (hπ : Irreducible π)
         change vec2 (K := K) 0 (r * y) ∈ M; simpa using vec2_basis_mem (L := M) h h r 0 }
   have hI_ne_bot : I ≠ ⊥ := by
     obtain ⟨h, hh⟩ := exists_smul_stdLattice M
-    let w : Fin 2 → K := (h⁻¹ : GL (Fin 2) K).1 *ᵥ ![0, 1]
+    let w : Fin 2 → K := (h⁻¹ : GL (Fin 2) K).val *ᵥ ![0, 1]
     obtain ⟨n₀, d₀, hd₀, h0⟩ := IsFractionRing.div_surjective 𝒪 (w 0)
     obtain ⟨n₁, d₁, hd₁, h1⟩ := IsFractionRing.div_surjective 𝒪 (w 1)
     have hd₀_ne := mem_nonZeroDivisors_iff_ne_zero.1 hd₀
@@ -351,7 +358,7 @@ theorem eq_map_mul_diagOneZPow_of_primitive {π : 𝒪} (hπ : Irreducible π)
     have hdw1 : (algebraMap 𝒪 K (d₀ * d₁) • w) 1 = algebraMap 𝒪 K (n₁ * d₀) := by
       rw [Pi.smul_apply, smul_eq_mul, ← h1]; simp only [map_mul]; field_simp [hd1K]
     have hd_mem : vec2 (𝒪 := 𝒪) (K := K) 0 (d₀ * d₁) ∈ M := by
-      rw [← hh, mem_smul_fullRankLattice_iff, show (h⁻¹ : GL (Fin 2) K).1 *ᵥ
+      rw [← hh, mem_smul_fullRankLattice_iff, show (h⁻¹ : GL (Fin 2) K).val *ᵥ
           vec2 (𝒪 := 𝒪) (K := K) 0 (d₀ * d₁) = algebraMap 𝒪 K (d₀ * d₁) • w from by
         rw [← Matrix.mulVec_smul]; congr 1; ext i; fin_cases i <;> simp [vec2]]
       intro i; fin_cases i <;> [exact ⟨n₀ * d₁, hdw0.symm⟩; exact ⟨n₁ * d₀, hdw1.symm⟩]
@@ -1005,8 +1012,8 @@ private theorem neighborFromOption_bijective (π : 𝒪) (hπ : Irreducible π)
   have hpi_eq : hπ_unit = isUnit_algebraMap_of_irreducible (K := K) hπ := rfl
   subst hpi_eq; have hπu := isUnit_algebraMap_of_irreducible (K := K) hπ; constructor
   · intro x₁ x₂ hx
-    have hmk : (neighborFromOption (K := K) π hπ hπu x₁).1 =
-        (neighborFromOption (K := K) π hπ hπu x₂).1 := congrArg Subtype.val hx
+    have hmk : (neighborFromOption (K := K) π hπ hπu x₁).val =
+        (neighborFromOption (K := K) π hπ hπu x₂).val := congrArg Subtype.val hx
     rcases x₁ with _ | a <;> rcases x₂ with _ | b
     · rfl
     · exact False.elim (affineLineGL_ne_diagOne hπ _ hmk)
@@ -1045,7 +1052,7 @@ private theorem neighborFromOption_bijective (π : 𝒪) (hπ : Irreducible π)
           have ha0 : vec2 (K := K) a 0 ∈ L.toSubmodule := by
             simpa [mul_comm q π] using vec2_basis_mem (L := L) hvL h0π 1 (-q)
           simpa [← vec2_smul, Units.smul_def] using
-            L.toSubmodule.smul_mem (ha_u.unit⁻¹ : 𝒪ˣ).1 ha0
+            L.toSubmodule.smul_mem (ha_u.unit⁻¹ : 𝒪ˣ).val ha0
         intro x hx
         obtain ⟨x₀, x₁, rfl⟩ := vec_eq_vec2 ((diagOneZPow_smul_stdLattice_le π hπu 1) hx)
         rcases (vec2_mem_diagOneZPow_iff hπu 1 x₀ x₁).1 hx with ⟨k, rfl⟩
@@ -1062,7 +1069,7 @@ private theorem neighborFromOption_bijective (π : 𝒪) (hπ : Irreducible π)
       rw [← hL_mk, LatticeVertex.mk_eq_mk_iff]; refine ⟨1, ?_⟩; rw [map_one, one_smul]
       have ha1 : vec2 (K := K) a' 1 ∈ L.toSubmodule := by
         simpa [← vec2_smul, Units.smul_def, a'] using
-          L.toSubmodule.smul_mem (hb_u.unit⁻¹ : 𝒪ˣ).1 hab
+          L.toSubmodule.smul_mem (hb_u.unit⁻¹ : 𝒪ˣ).val hab
       have hπ0 : vec2 (𝒪 := 𝒪) (K := K) π 0 ∈ L.toSubmodule := by
         simpa using pi_smul_vec2_mem hsub1 1 0
       have hdiff : IsLocalRing.residue 𝒪 (a' - a_lift) = 0 := by
@@ -1084,7 +1091,7 @@ private theorem neighborFromOption_bijective (π : 𝒪) (hπ : Irreducible π)
         have hrem : vec2 (K := K) (z₀ - z₁ * a_lift) 0 ∈ L.toSubmodule := by
           simpa [sub_eq_add_neg] using vec2_basis_mem (L := L) hz halift 1 (-z₁)
         have h10 : vec2 (𝒪 := 𝒪) (K := K) 1 0 ∈ L.toSubmodule := by
-          simpa [← vec2_smul, Units.smul_def] using L.toSubmodule.smul_mem (hu.unit⁻¹ : 𝒪ˣ).1 hrem
+          simpa [← vec2_smul, Units.smul_def] using L.toSubmodule.smul_mem (hu.unit⁻¹ : 𝒪ˣ).val hrem
         have h01 : vec2 (𝒪 := 𝒪) (K := K) 0 1 ∈ L.toSubmodule := by
           simpa [sub_eq_add_neg] using vec2_basis_mem (L := L) halift h10 1 (-a_lift)
         refine hL_ne (le_antisymm hsub2 fun y hy ↦ ?_); obtain ⟨y₀, y₁, rfl⟩ := vec_eq_vec2 hy

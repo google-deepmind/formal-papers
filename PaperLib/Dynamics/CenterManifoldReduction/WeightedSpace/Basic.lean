@@ -21,6 +21,11 @@ structural continuous linear maps, and strict scale separation.
 * `Dynamics.ExpWeightedMap.toWeightedBCF`, `Dynamics.ExpWeightedMap.prodLinearIsometryEquiv`,
   `Dynamics.ExpWeightedMap.evalZeroCLM`, `Dynamics.ExpWeightedMap.castLE`,
   `Dynamics.ExpWeightedMap.timeShift`: linear isometric equivalences and structural CLMs.
+
+## References
+
+* Negar Mohammadnejad, Thomas Hillen, *Travelling waves in a mathematical model for oncolytic
+  virotherapy*, arXiv:2601.02568 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

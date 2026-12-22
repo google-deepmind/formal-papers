@@ -34,8 +34,8 @@ arbitrary pairwise admissibility relations on finite markets `(U, V)`:
    `StableMatching.totalRankRight`, `StableMatching.totalRankLeft_eq_matchedRight`,
    `StableMatching.totalRankRight_eq_matchedLeft`, `StableMatching.totalRankLeft_galeShapley_le`,
    and `StableMatching.totalRankRight_le_galeShapley`.
-6. **Concrete witnesses and sharpness**: `StableMatching.stableMatching_witness_partial_fin3` and
-   `StableMatching.stableMatching_witness_multi_fin2`.
+6. **Concrete witnesses and sharpness**: finite `Fin 3 × Fin 3` partial-matching and
+   `Fin 2 × Fin 2` multi-matching examples.
 
 ## Main declarations
 
@@ -52,8 +52,11 @@ arbitrary pairwise admissibility relations on finite markets `(U, V)`:
 - `StableMatching.totalRankLeft`, `StableMatching.totalRankRight`,
   `StableMatching.totalRankLeft_eq_matchedRight`, `StableMatching.totalRankRight_eq_matchedLeft`,
   `StableMatching.totalRankLeft_galeShapley_le`, `StableMatching.totalRankRight_le_galeShapley`
-- `StableMatching.stableMatching_witness_partial_fin3`,
-  `StableMatching.stableMatching_witness_multi_fin2`
+
+## References
+
+* Boris Pittel, *On Constrained Matchings, Stable Under Random Preferences*, arXiv:2406.10319
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1155,7 +1158,7 @@ section Witnesses
 /-- Partial stable matching witness on `Fin 3 × Fin 3`: under admissibility `u = 0 ↔ v ≠ 0` and
 standard `Fin 3` preference orders, every admissible matching has cardinality at most `2` (no
 complete matching exists), `{(0, 1), (1, 0)}` is stable, and `(galeShapley rU rV adm).card = 2`. -/
-theorem stableMatching_witness_partial_fin3 :
+example :
     let rU : Fin 3 → LinearOrder (Fin 3) := fun _ ↦ inferInstance
     let rV : Fin 3 → LinearOrder (Fin 3) := fun _ ↦ inferInstance
     let adm : Fin 3 → Fin 3 → Prop := fun u v ↦ (u = 0 ↔ v ≠ 0)
@@ -1200,7 +1203,7 @@ theorem stableMatching_witness_partial_fin3 :
 /-- Multi-matching witness on `Fin 2 × Fin 2` with two distinct stable matchings illustrating
 score equivalence, strict left-optimality and right-pessimality of `galeShapley`, and Rural
 Hospitals invariance. -/
-theorem stableMatching_witness_multi_fin2 :
+example :
     let adm : Fin 2 → Fin 2 → Prop := fun _ _ ↦ True
     let X : Fin 2 → Fin 2 → ℕ := fun u v ↦ if u = v then 0 else 1
     let Y : Fin 2 → Fin 2 → ℕ := fun u v ↦ if u = v then 1 else 0

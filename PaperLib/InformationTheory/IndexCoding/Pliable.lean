@@ -68,6 +68,11 @@ arbitrary finite alphabets:
   `InformationTheory.pliableAsympRate_singletonReceivers_eq`,
   `InformationTheory.pliableRate_and_vpRate_singletonReceivers_three`,
   `InformationTheory.vpMinSize_and_pliableMinSize_singletonReceivers_two`
+
+## References
+
+* Lawrence Ong, Badri N. Vellambi, *Very Pliable Index Coding*, arXiv:2205.02614 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,7 @@ def IsVPEncoding {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
     (enc : (Fin m → α) → β) : Prop :=
   ∀ H ∈ U, ∃ (idx : β × (H → α) → Fin m) (dec : β × (H → α) → α),
     (∀ b s, idx (b, s) ∉ H) ∧
-      ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.1) = x (idx (enc x, fun j : H ↦ x j.1))
+      ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.val) = x (idx (enc x, fun j : H ↦ x j.val))
 
 /-- Definitional unfolding of `InformationTheory.IsVPEncoding`. -/
 lemma isVPEncoding_def {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
@@ -121,7 +126,7 @@ lemma isVPEncoding_def {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
       ∀ H ∈ U, ∃ (idx : β × (H → α) → Fin m) (dec : β × (H → α) → α),
         (∀ b s, idx (b, s) ∉ H) ∧
           ∀ x : Fin m → α,
-            dec (enc x, fun j : H ↦ x j.1) = x (idx (enc x, fun j : H ↦ x j.1)) := rfl
+            dec (enc x, fun j : H ↦ x j.val) = x (idx (enc x, fun j : H ↦ x j.val)) := rfl
 
 /-- Logical characterization of `InformationTheory.IsVPEncoding`. -/
 @[grind =] theorem isVPEncoding_iff {m : ℕ} {U : Finset (Finset (Fin m))} {α β : Type*}
@@ -130,7 +135,7 @@ lemma isVPEncoding_def {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
       ∀ H ∈ U, ∃ (idx : β × (H → α) → Fin m) (dec : β × (H → α) → α),
         (∀ b s, idx (b, s) ∉ H) ∧
           ∀ x : Fin m → α,
-            dec (enc x, fun j : H ↦ x j.1) = x (idx (enc x, fun j : H ↦ x j.1)) := .rfl
+            dec (enc x, fun j : H ↦ x j.val) = x (idx (enc x, fun j : H ↦ x j.val)) := .rfl
 
 /-- An encoding `enc : (Fin m → α) → β` is a **pliable index encoding** for `U` if every receiver
 `H ∈ U` has a fixed target coordinate `i ∉ H` and a decoder recovering `x i` from `enc x` and
@@ -138,21 +143,21 @@ lemma isVPEncoding_def {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
 def IsPliableEncoding {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
     (enc : (Fin m → α) → β) : Prop :=
   ∀ H ∈ U, ∃ (i : Fin m) (dec : β × (H → α) → α),
-    i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.1) = x i
+    i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.val) = x i
 
 /-- Definitional unfolding of `InformationTheory.IsPliableEncoding`. -/
 lemma isPliableEncoding_def {m : ℕ} (U : Finset (Finset (Fin m))) {α β : Type*}
     (enc : (Fin m → α) → β) :
     IsPliableEncoding U enc =
       ∀ H ∈ U, ∃ (i : Fin m) (dec : β × (H → α) → α),
-        i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.1) = x i := rfl
+        i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.val) = x i := rfl
 
 /-- Logical characterization of `InformationTheory.IsPliableEncoding`. -/
 @[grind =] theorem isPliableEncoding_iff {m : ℕ} {U : Finset (Finset (Fin m))} {α β : Type*}
     {enc : (Fin m → α) → β} :
     IsPliableEncoding U enc ↔
       ∀ H ∈ U, ∃ (i : Fin m) (dec : β × (H → α) → α),
-        i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.1) = x i := .rfl
+        i ∉ H ∧ ∀ x : Fin m → α, dec (enc x, fun j : H ↦ x j.val) = x i := .rfl
 
 /-- Every pliable index encoding is a very-pliable index encoding. -/
 theorem IsPliableEncoding.isVPEncoding {m : ℕ} {U : Finset (Finset (Fin m))} {α β : Type*}
@@ -170,7 +175,7 @@ theorem isPliableEncoding_iff_exists_const_idx_isVPEncoding {m : ℕ}
       ∀ H ∈ U, ∃ (idx : β × (H → α) → Fin m) (dec : β × (H → α) → α),
         (∃ i : Fin m, idx = fun _ ↦ i) ∧ (∀ b s, idx (b, s) ∉ H) ∧
           ∀ x : Fin m → α,
-            dec (enc x, fun j : H ↦ x j.1) = x (idx (enc x, fun j : H ↦ x j.1)) := by
+            dec (enc x, fun j : H ↦ x j.val) = x (idx (enc x, fun j : H ↦ x j.val)) := by
   constructor
   · intro h H hH
     obtain ⟨i, dec, hi, hdec⟩ := h H hH
@@ -205,7 +210,7 @@ theorem isVPEncoding_comp_equiv {m : ℕ} {U : Finset (Finset (Fin m))} {α₁ �
       fun b s ↦ hidx (e₂ b) (fun u ↦ e₁ (s u)), fun x ↦ ?_⟩
     have hx := hdec (e₁ ∘ x)
     have hcomp : e₁.symm ∘ (e₁ ∘ x) = x := by ext v; simp
-    have hres : (fun j : H ↦ (e₁ ∘ x) j.1) = (fun u : H ↦ e₁ (x u.1)) := rfl
+    have hres : (fun j : H ↦ (e₁ ∘ x) j.val) = (fun u : H ↦ e₁ (x u.val)) := rfl
     dsimp only at hx; rw [hcomp, hres] at hx
     dsimp only; rw [hx]; simp
   · intro h H hH
@@ -214,7 +219,7 @@ theorem isVPEncoding_comp_equiv {m : ℕ} {U : Finset (Finset (Fin m))} {α₁ �
       fun p ↦ e₁ (dec (e₂.symm p.1, fun u ↦ e₁.symm (p.2 u))),
       fun b s ↦ hidx (e₂.symm b) (fun u ↦ e₁.symm (s u)), fun y ↦ ?_⟩
     have hx := hdec (e₁.symm ∘ y)
-    have hres : (fun j : H ↦ (e₁.symm ∘ y) j.1) = (fun u : H ↦ e₁.symm (y u.1)) := rfl
+    have hres : (fun j : H ↦ (e₁.symm ∘ y) j.val) = (fun u : H ↦ e₁.symm (y u.val)) := rfl
     dsimp only; simp only [Equiv.symm_apply_apply]
     rw [hres] at hx; rw [hx]; simp
 
@@ -229,14 +234,14 @@ theorem isPliableEncoding_comp_equiv {m : ℕ} {U : Finset (Finset (Fin m))} {α
     refine ⟨i, fun p ↦ e₁.symm (dec (e₂ p.1, fun u ↦ e₁ (p.2 u))), hi, fun x ↦ ?_⟩
     have hx := hdec (e₁ ∘ x)
     have hcomp : e₁.symm ∘ (e₁ ∘ x) = x := by ext v; simp
-    have hres : (fun j : H ↦ (e₁ ∘ x) j.1) = (fun u : H ↦ e₁ (x u.1)) := rfl
+    have hres : (fun j : H ↦ (e₁ ∘ x) j.val) = (fun u : H ↦ e₁ (x u.val)) := rfl
     dsimp only at hx; rw [hcomp, hres] at hx
     dsimp only; rw [hx]; simp
   · intro h H hH
     obtain ⟨i, dec, hi, hdec⟩ := h H hH
     refine ⟨i, fun p ↦ e₁ (dec (e₂.symm p.1, fun u ↦ e₁.symm (p.2 u))), hi, fun y ↦ ?_⟩
     have hx := hdec (e₁.symm ∘ y)
-    have hres : (fun j : H ↦ (e₁.symm ∘ y) j.1) = (fun u : H ↦ e₁.symm (y u.1)) := rfl
+    have hres : (fun j : H ↦ (e₁.symm ∘ y) j.val) = (fun u : H ↦ e₁.symm (y u.val)) := rfl
     dsimp only; simp only [Equiv.symm_apply_apply]
     rw [hres] at hx; rw [hx]; simp
 
@@ -303,13 +308,13 @@ assignment `req : U → Fin m` into a `GenIndexCoding m U.card` instance via `U.
 noncomputable def toGenIndexCoding {m : ℕ} (U : Finset (Finset (Fin m))) (req : U → Fin m) :
     GenIndexCoding m U.card where
   req := fun j ↦ req (U.equivFin.symm j)
-  side := fun j ↦ (U.equivFin.symm j).1
+  side := fun j ↦ (U.equivFin.symm j).val
 
 /-- Definitional unfolding of `InformationTheory.toGenIndexCoding`. -/
 lemma toGenIndexCoding_def {m : ℕ} (U : Finset (Finset (Fin m))) (req : U → Fin m) :
     toGenIndexCoding U req =
       { req := fun j ↦ req (U.equivFin.symm j)
-        side := fun j ↦ (U.equivFin.symm j).1 } := rfl
+        side := fun j ↦ (U.equivFin.symm j).val } := rfl
 
 /-- Request evaluation for `InformationTheory.toGenIndexCoding`. -/
 @[simp, grind =] theorem toGenIndexCoding_req {m : ℕ} (U : Finset (Finset (Fin m)))
@@ -319,13 +324,13 @@ lemma toGenIndexCoding_def {m : ℕ} (U : Finset (Finset (Fin m))) (req : U → 
 /-- Side-information evaluation for `InformationTheory.toGenIndexCoding`. -/
 @[simp, grind =] theorem toGenIndexCoding_side {m : ℕ} (U : Finset (Finset (Fin m)))
     (req : U → Fin m) (j : Fin U.card) :
-    (toGenIndexCoding U req).side j = (U.equivFin.symm j).1 := rfl
+    (toGenIndexCoding U req).side j = (U.equivFin.symm j).val := rfl
 
 /-- `toGenIndexCoding U req` is loopless if and only if every receiver `h : U` requests a symbol
 outside `h.1`. -/
 theorem isLoopless_toGenIndexCoding_iff {m : ℕ} (U : Finset (Finset (Fin m)))
     (req : U → Fin m) :
-    (toGenIndexCoding U req).IsLoopless ↔ ∀ h : U, req h ∉ h.1 := by
+    (toGenIndexCoding U req).IsLoopless ↔ ∀ h : U, req h ∉ h.val := by
   rw [GenIndexCoding.isLoopless_iff]
   constructor
   · intro h ⟨H, hH⟩
@@ -339,20 +344,20 @@ assignment `req : U → Fin m` (`req h ∉ h.1`) making `enc` a generalized inde
 theorem isPliableEncoding_iff_exists_genIndexCoding {m : ℕ} {U : Finset (Finset (Fin m))}
     {α β : Type*} {enc : (Fin m → α) → β} :
     IsPliableEncoding U enc ↔
-      ∃ req : U → Fin m, (∀ h, req h ∉ h.1) ∧ (toGenIndexCoding U req).IsIndexEncoding enc := by
+      ∃ req : U → Fin m, (∀ h, req h ∉ h.val) ∧ (toGenIndexCoding U req).IsIndexEncoding enc := by
   classical
   constructor
   · intro h
-    have hch : ∀ h' : U, ∃ (i : Fin m) (dec : β × (h'.1 → α) → α),
-        i ∉ h'.1 ∧ ∀ x : Fin m → α, dec (enc x, fun j : h'.1 ↦ x j.1) = x i :=
-      fun h' ↦ h h'.1 h'.2
+    have hch : ∀ h' : U, ∃ (i : Fin m) (dec : β × (h'.val → α) → α),
+        i ∉ h'.val ∧ ∀ x : Fin m → α, dec (enc x, fun j : h'.val ↦ x j.val) = x i :=
+      fun h' ↦ h h'.val h'.property
     let req : U → Fin m := fun h' ↦ Classical.choose (hch h')
     refine ⟨req, fun h' ↦ (Classical.choose_spec (hch h')).choose_spec.1, ?_⟩
     rw [GenIndexCoding.isIndexEncoding_iff]
     intro j
     let h' : U := U.equivFin.symm j
     let dec := (Classical.choose_spec (hch h')).choose
-    refine ⟨fun p ↦ dec (p.1, fun u : h'.1 ↦ p.2 ⟨u.1, by simp [h', u.2]⟩), fun x ↦ ?_⟩
+    refine ⟨fun p ↦ dec (p.1, fun u : h'.val ↦ p.2 ⟨u.val, by simp [h', u.property]⟩), fun x ↦ ?_⟩
     exact (Classical.choose_spec (hch h')).choose_spec.2 x
   · rintro ⟨req, hreq, henc⟩ H hH
     rw [GenIndexCoding.isIndexEncoding_iff] at henc
@@ -360,11 +365,11 @@ theorem isPliableEncoding_iff_exists_genIndexCoding {m : ℕ} {U : Finset (Finse
     let j : Fin U.card := U.equivFin h'
     obtain ⟨dec, hdec⟩ := henc j
     have hj : U.equivFin.symm j = h' := U.equivFin.symm_apply_apply h'
-    refine ⟨req h', fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1, by
-        have hu : u.1 ∈ (U.equivFin.symm j).1 := u.2
+    refine ⟨req h', fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val, by
+        have hu : u.val ∈ (U.equivFin.symm j).val := u.property
         simpa [hj, h'] using hu⟩), hreq h', fun x ↦ ?_⟩
     have hx := hdec x
-    change dec (enc x, fun u ↦ x u.1) = x ((toGenIndexCoding U req).req j) at hx
+    change dec (enc x, fun u ↦ x u.val) = x ((toGenIndexCoding U req).req j) at hx
     simpa [hj, h'] using hx
 
 /-- Parallel (`l`-fold product) encoding of a pliable index encoding remains pliable for the same
@@ -391,21 +396,21 @@ messages in `S` consistent with `s` agree. -/
 def IsVPValidFiber {m : ℕ} (U : Finset (Finset (Fin m))) {α : Type*}
     (S : Set (Fin m → α)) : Prop :=
   ∀ H ∈ U, ∀ s : H → α, ∃ i ∉ H,
-    ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.1) = s → (fun j : H ↦ y j.1) = s → x i = y i
+    ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.val) = s → (fun j : H ↦ y j.val) = s → x i = y i
 
 /-- Definitional unfolding of `InformationTheory.IsVPValidFiber`. -/
 lemma isVPValidFiber_def {m : ℕ} (U : Finset (Finset (Fin m))) {α : Type*}
     (S : Set (Fin m → α)) :
     IsVPValidFiber U S =
       ∀ H ∈ U, ∀ s : H → α, ∃ i ∉ H,
-        ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.1) = s → (fun j : H ↦ y j.1) = s → x i = y i := rfl
+        ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.val) = s → (fun j : H ↦ y j.val) = s → x i = y i := rfl
 
 /-- Logical characterization of `InformationTheory.IsVPValidFiber`. -/
 @[grind =] theorem isVPValidFiber_iff {m : ℕ} {U : Finset (Finset (Fin m))} {α : Type*}
     {S : Set (Fin m → α)} :
     IsVPValidFiber U S ↔
       ∀ H ∈ U, ∀ s : H → α, ∃ i ∉ H,
-        ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.1) = s → (fun j : H ↦ y j.1) = s → x i = y i := .rfl
+        ∀ x ∈ S, ∀ y ∈ S, (fun j : H ↦ x j.val) = s → (fun j : H ↦ y j.val) = s → x i = y i := .rfl
 
 /-- Subsets of a VP-valid fiber remain VP-valid. -/
 theorem IsVPValidFiber.anti {m : ℕ} {U : Finset (Finset (Fin m))} {α : Type*}
@@ -434,26 +439,26 @@ theorem isVPEncoding_iff_forall_isVPValidFiber {m : ℕ} {U : Finset (Finset (Fi
     let a₀ : α := Classical.arbitrary α
     have hnot : ∀ b : β, ∀ s : H → α, ∃ i : Fin m, i ∉ H := fun _ _ ↦ hU.exists_notMem hH
     let idx : β × (H → α) → Fin m := fun p ↦
-      if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.1) = p.2
+      if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.val) = p.2
       then Classical.choose (h p.1 H hH p.2)
       else Classical.choose (hnot p.1 p.2)
     let dec : β × (H → α) → α := fun p ↦
-      if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.1) = p.2
+      if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.val) = p.2
       then (Classical.choose hex) (idx p)
       else a₀
     refine ⟨idx, dec, fun b s ↦ ?_, fun x ↦ ?_⟩
     · dsimp only [idx]
-      by_cases hex : ∃ x : Fin m → α, enc x = b ∧ (fun j : H ↦ x j.1) = s
+      by_cases hex : ∃ x : Fin m → α, enc x = b ∧ (fun j : H ↦ x j.val) = s
       · rw [dite_eq_left hex]
         exact (Classical.choose_spec (h b H hH s)).1
       · rw [dite_eq_right hex]
         exact Classical.choose_spec (hnot b s)
     · have hex : ∃ y : Fin m → α, enc y = enc x ∧
-          (fun j : H ↦ y j.1) = (fun j : H ↦ x j.1) := ⟨x, rfl, rfl⟩
+          (fun j : H ↦ y j.val) = (fun j : H ↦ x j.val) := ⟨x, rfl, rfl⟩
       dsimp only [dec, idx]
       rw [dite_eq_left hex, dite_eq_left hex]
       obtain ⟨hyenc, hys⟩ := Classical.choose_spec hex
-      exact (Classical.choose_spec (h (enc x) H hH (fun j : H ↦ x j.1))).2
+      exact (Classical.choose_spec (h (enc x) H hH (fun j : H ↦ x j.val))).2
         (Classical.choose hex) hyenc x rfl hys rfl
 
 /-- **Confusion characterization of pliable encodings** on nonempty alphabets. -/
@@ -467,18 +472,19 @@ theorem isPliableEncoding_iff_forall_eq_of_eq_sideInfo {m : ℕ} {U : Finset (Fi
   · intro h H hH
     obtain ⟨i, dec, hi, hdec⟩ := h H hH
     refine ⟨i, hi, fun x y henc hside ↦ ?_⟩
-    have hres : (fun j : H ↦ x j.1) = (fun j : H ↦ y j.1) := by ext j; exact hside j.1 j.2
+    have hres : (fun j : H ↦ x j.val) = (fun j : H ↦ y j.val) := by
+        ext j; exact hside j.val j.property
     rw [← hdec x, ← hdec y, henc, hres]
   · intro h H hH
     obtain ⟨i, hi, heq⟩ := h H hH
     let a₀ : α := Classical.arbitrary α
     refine ⟨i, fun p ↦
-        if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.1) = p.2
+        if hex : ∃ x : Fin m → α, enc x = p.1 ∧ (fun j : H ↦ x j.val) = p.2
         then (Classical.choose hex) i
         else a₀,
       hi, fun x ↦ ?_⟩
     have hex : ∃ y : Fin m → α, enc y = enc x ∧
-        (fun j : H ↦ y j.1) = (fun j : H ↦ x j.1) := ⟨x, rfl, rfl⟩
+        (fun j : H ↦ y j.val) = (fun j : H ↦ x j.val) := ⟨x, rfl, rfl⟩
     dsimp only
     rw [dite_eq_left hex]
     obtain ⟨hyenc, hyres⟩ := Classical.choose_spec hex
@@ -496,39 +502,39 @@ theorem card_le_pow_sub_one_of_isVPValidFiber {m : ℕ} {U : Finset (Finset (Fin
     have hle := Finset.card_le_card (Finset.subset_univ (insert i₀ H))
     rwa [Finset.card_insert_of_notMem hi₀, Finset.card_univ, Fintype.card_fin] at hle
   have hfiber_card : ∀ s : H → α,
-      (S.filter fun x ↦ (fun j : H ↦ x j.1) = s).card ≤
+      (S.filter fun x ↦ (fun j : H ↦ x j.val) = s).card ≤
         (Fintype.card α) ^ (m - 1 - H.card) := by
     intro s
-    set Sf := S.filter fun x ↦ (fun j : H ↦ x j.1) = s
+    set Sf := S.filter fun x ↦ (fun j : H ↦ x j.val) = s
     rcases Sf.eq_empty_or_nonempty with h_empty | ⟨x₀, hx₀⟩
     · rw [h_empty, Finset.card_empty]; exact Nat.zero_le _
     · obtain ⟨i, hi, heq⟩ := hS H hH s
       let H' := insert i H
       have hx₀_mem : x₀ ∈ S := (Finset.mem_filter.mp hx₀).1
-      have hx₀_s : (fun j : H ↦ x₀ j.1) = s := (Finset.mem_filter.mp hx₀).2
-      let proj : Sf → (↥(H'ᶜ) → α) := fun x j ↦ x.1 j.1
+      have hx₀_s : (fun j : H ↦ x₀ j.val) = s := (Finset.mem_filter.mp hx₀).2
+      let proj : Sf → (↥(H'ᶜ) → α) := fun x j ↦ x.val j.val
       have hproj : Injective proj := by
         intro x y hxy; apply Subtype.ext; ext k
         by_cases hkH : k ∈ H
-        · exact (congrFun (Finset.mem_filter.mp x.2).2 ⟨k, hkH⟩).trans
-            (congrFun (Finset.mem_filter.mp y.2).2 ⟨k, hkH⟩).symm
+        · exact (congrFun (Finset.mem_filter.mp x.property).2 ⟨k, hkH⟩).trans
+            (congrFun (Finset.mem_filter.mp y.property).2 ⟨k, hkH⟩).symm
         · by_cases hki : k = i
           · subst hki
-            exact (heq x.1 (Finset.mem_filter.mp x.2).1 x₀ hx₀_mem
-              (Finset.mem_filter.mp x.2).2 hx₀_s).trans
-              (heq y.1 (Finset.mem_filter.mp y.2).1 x₀ hx₀_mem
-                (Finset.mem_filter.mp y.2).2 hx₀_s).symm
+            exact (heq x.val (Finset.mem_filter.mp x.property).1 x₀ hx₀_mem
+              (Finset.mem_filter.mp x.property).2 hx₀_s).trans
+              (heq y.val (Finset.mem_filter.mp y.property).1 x₀ hx₀_mem
+                (Finset.mem_filter.mp y.property).2 hx₀_s).symm
           · exact congrFun hxy ⟨k, Finset.mem_compl.mpr fun hkH' ↦
               (Finset.mem_insert.mp hkH').elim hki hkH⟩
       have hle := Fintype.card_le_of_injective proj hproj
       rw [Fintype.card_coe, Fintype.card_fun, Fintype.card_coe, Finset.card_compl,
         Fintype.card_fin, Finset.card_insert_of_notMem hi] at hle
       rwa [show m - (H.card + 1) = m - 1 - H.card by omega] at hle
-  have hpart : S.card = ∑ s : H → α, (S.filter fun x ↦ (fun j : H ↦ x j.1) = s).card := by
-    simpa using Finset.card_eq_sum_card_fiberwise (f := fun x (j : H) ↦ x j.1) (s := S)
+  have hpart : S.card = ∑ s : H → α, (S.filter fun x ↦ (fun j : H ↦ x j.val) = s).card := by
+    simpa using Finset.card_eq_sum_card_fiberwise (f := fun x (j : H) ↦ x j.val) (s := S)
       (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)
   calc S.card
-      = ∑ s : H → α, (S.filter fun x ↦ (fun j : H ↦ x j.1) = s).card := hpart
+      = ∑ s : H → α, (S.filter fun x ↦ (fun j : H ↦ x j.val) = s).card := hpart
     _ ≤ ∑ _ : H → α, (Fintype.card α) ^ (m - 1 - H.card) :=
       Finset.sum_le_sum fun s _ ↦ hfiber_card s
     _ = (Fintype.card α) ^ H.card * (Fintype.card α) ^ (m - 1 - H.card) := by
@@ -863,13 +869,13 @@ theorem pliableMinSize_mono {m k₁ k₂ : ℕ} {U : Finset (Finset (Fin m))}
     pliableMinSize U k₁ ≤ pliableMinSize U k₂ := by
   obtain ⟨enc₂, henc₂⟩ := exists_isPliableEncoding_pliableMinSize (hk₁.trans hk) hU
   let ι : Fin k₁ → Fin k₂ := Fin.castLE hk
-  let π : Fin k₂ → Fin k₁ := fun b ↦ if hb : b.1 < k₁ then ⟨b.1, hb⟩ else ⟨0, hk₁⟩
+  let π : Fin k₂ → Fin k₁ := fun b ↦ if hb : b.val < k₁ then ⟨b.val, hb⟩ else ⟨0, hk₁⟩
   have henc₁ : IsPliableEncoding U (fun x : Fin m → Fin k₁ ↦ enc₂ (ι ∘ x)) := by
     intro H hH
     obtain ⟨i, dec₂, hi, hdec₂⟩ := henc₂ H hH
     refine ⟨i, fun p ↦ π (dec₂ (p.1, fun j ↦ ι (p.2 j))), hi, fun x ↦ ?_⟩
     have hx := hdec₂ (ι ∘ x)
-    have hres : (fun j : H ↦ (ι ∘ x) j.1) = (fun j : H ↦ ι (x j.1)) := rfl
+    have hres : (fun j : H ↦ (ι ∘ x) j.val) = (fun j : H ↦ ι (x j.val)) := rfl
     dsimp only at hx ⊢
     rw [hres] at hx
     rw [hx]

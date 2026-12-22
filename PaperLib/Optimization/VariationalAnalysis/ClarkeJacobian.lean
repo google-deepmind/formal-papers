@@ -36,6 +36,11 @@ with Riesz representation and strict hyperplane separation, $L^2$ graph Jacobian
 - `euclideanCLMToMatrix`, `euclideanCLMToMatrix_adjoint`, `frobeniusInner`,
   `exists_frobeniusInner_eq_of_clm_dual`, `exists_frobenius_strict_sep_of_not_mem_closed_convex`.
 - `graphCLM`, `clarkeJacobian_graphLp`, `goldsteinJacobian_graphLp`.
+
+## References
+
+* Yu-Hong Dai, Liwei Zhang, *Stability for Constrained Minimax Optimization*, arXiv:2111.05680
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,11 +154,11 @@ private lemma exists_uniform_lipschitz_ball {G : E → F} {S : Set E} (hS : IsCo
   obtain ⟨t, htS, htfin, hcov⟩ := hS.elim_finite_subcover_image ho fun z hz ↦
     mem_iUnion₂.2 ⟨z, hz, by simp [oU, hz, mem_interior_iff_mem_nhds.2 (hUf z hz)]⟩
   let tf := htfin.toFinset; have htfS (z) (hz : z ∈ tf) := htS (htfin.mem_toFinset.1 hz)
-  refine ⟨tf.attach.sup fun p ↦ Kf p.1 (htfS p.1 p.2), ⋃ z ∈ t, oU z,
+  refine ⟨tf.attach.sup fun p ↦ Kf p.val (htfS p.val p.property), ⋃ z ∈ t, oU z,
     isOpen_biUnion fun z hz ↦ ho z (htS hz), hcov, fun z hz ↦ ?_⟩
   obtain ⟨w, hwt, hzw⟩ := mem_iUnion₂.1 hz; simp only [oU, htS hwt, ↓reduceDIte] at hzw
   exact ⟨Uf w (htS hwt), mem_interior_iff_mem_nhds.1 hzw, (hlipf w (htS hwt)).weaken
-    (Finset.le_sup (f := fun p : tf ↦ Kf p.1 (htfS p.1 p.2))
+    (Finset.le_sup (f := fun p : tf ↦ Kf p.val (htfS p.val p.property))
       (Finset.mem_attach tf ⟨w, htfin.mem_toFinset.2 hwt⟩))⟩
 
 private lemma isCompact_biUnion_of_closed_graph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
@@ -850,7 +855,7 @@ theorem euclideanCLMToMatrix_def (n m : ℕ) : euclideanCLMToMatrix n m =
 @[simp, grind =] theorem ofLp_euclideanCLMToMatrix_symm_apply {n m : ℕ}
     (M : Matrix (Fin m) (Fin n) ℝ) (v : EuclideanSpace ℝ (Fin n)) :
     ((euclideanCLMToMatrix n m).symm M v).ofLp = M *ᵥ v.ofLp := by
-  simp [euclideanCLMToMatrix, Matrix.toLpLin, Matrix.toLin'_apply]
+  simp [euclideanCLMToMatrix, Matrix.toLpLin]
 
 /-- At differentiable `z`, entry `(i, j)` of `fderiv ℝ G z` is the `j`-th partial derivative. -/
 theorem euclideanCLMToMatrix_fderiv_apply {n m : ℕ}
@@ -888,7 +893,7 @@ theorem image_euclideanCLMToMatrix_clarkeJacobian {n m : ℕ}
   let e := (euclideanCLMToMatrix n m).toContinuousLinearEquiv
   change (euclideanCLMToMatrix n m).toLinearMap '' _ = _
   rw [clarkeJacobian_def, LinearMap.image_convexHull]; congr 1; ext M
-  simp only [mem_image, LinearEquiv.coe_coe, mem_bouligandJacobian_iff, mem_ofPred_eq]
+  simp only [mem_image, LinearEquiv.coe_toLinearMap, mem_bouligandJacobian_iff, mem_ofPred_eq]
   exact ⟨fun ⟨L, ⟨u, hux, hud, huf⟩, hLM⟩ ↦ ⟨u, hux, hud, hLM ▸ (e.continuous.tendsto L).comp huf⟩,
     fun ⟨u, hux, hud, huf⟩ ↦ ⟨e.symm M, ⟨u, hux, hud, ((e.symm.continuous.tendsto M).comp huf).congr
       fun k ↦ (euclideanCLMToMatrix n m).symm_apply_apply _⟩, e.apply_symm_apply M⟩⟩

@@ -48,6 +48,11 @@ $\mathrm{SL}(2, \mathbb{Z})$ period 1-cocycle, and straight-line period integral
   `TorsionEisenstein.torsionPeriodIntegral_eq_cocycle`,
   `TorsionEisenstein.unnormalizedTorsionPeriodIntegral`,
   `TorsionEisenstein.unnormalizedTorsionPeriodIntegral_eq_two_pi_sq_mul`.
+
+## References
+
+* Peter Xu, *Classical periods of Eisenstein series and Bernoulli polynomials in the equivariant
+  cohomology of a torus*, arXiv:2408.00962 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ private lemma norm_expTerm (a₀ θ : ℝ) (k : ℕ) (z : ℂ) :
 
 private lemma norm_expTerm_mul (a₀ θ : ℝ) (k : ℕ) (z : ℂ) :
     ‖expTerm a₀ θ k z‖ = Real.exp (-(2 * π * a₀ * z.im)) * Real.exp (-(2 * π * z.im)) ^ k := by
-  rw [norm_expTerm, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+  rw [norm_expTerm, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
 
 private lemma norm_expTerm_lt_one {a₀ : ℝ} (ha₀ : 0 < a₀) (θ : ℝ) (k : ℕ) {z : ℂ}
     (hz : 0 < z.im) : ‖expTerm a₀ θ k z‖ < 1 := by
@@ -476,7 +481,7 @@ private lemma hasDerivAt_tsum_logTerm {a₀ : ℝ} (ha₀ : 0 < a₀) (θ : ℝ)
       (Or.inl (one_sub_expTerm_re_pos ha₀ θ k hzim)) using 1; ring
   · change (τ : ℂ).im / 2 < z.im at hz; have hka : 0 < (k : ℝ) + a₀ := by positivity
     have hnorm_le : ‖expTerm a₀ θ k z‖ ≤ r₀ * r ^ k := by
-      rw [norm_expTerm, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [norm_expTerm, ← Real.exp_natCast_mul, ← Real.exp_add]
       exact Real.exp_le_exp.mpr (by nlinarith [mul_pos Real.pi_pos hka])
     have hdenom_ge : 1 - r₀ ≤ ‖1 - expTerm a₀ θ k z‖ := by
       have htri := norm_sub_norm_le (1 : ℂ) (expTerm a₀ θ k z)
@@ -623,7 +628,7 @@ private lemma weightedG2Row_pos_eq {N : ℕ} [NeZero N] (x : Fin 2 → ZMod N) (
   have hexp_eq : Complex.exp (2 * π * I * (c : ℂ) * (frac (x 0) : ℂ)) *
       Complex.exp (2 * π * I * (z : ℂ) / (N : ℂ)) ^ (k * N + (N - (x 1).val)) =
       expTerm (1 - frac (x 1)) (frac (x 0)) k τ ^ (n + 1) := by
-    rw [expTerm, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1
+    rw [expTerm, ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add]; congr 1
     rw [hm_eq]; simp only [z, c, frac]; push_cast; field_simp [hN]; ring
   have hpref : (-2 * (Real.pi : ℂ) * I) ^ 2 / (N : ℂ) ^ 2 * ((N : ℂ) *
       ((N : ℂ) * (((k : ℝ) + (1 - frac (x 1)) : ℝ) : ℂ))) =
@@ -805,7 +810,7 @@ theorem cexp_pi_I_torsionG2Antideriv {N : ℕ} [NeZero N] {x : Fin 2 → ZMod N}
         ∏' n : ℕ, (1 - Complex.exp (2 * π * I * (τ : ℂ)) ^ (n + 1) *
           Complex.exp (-(2 * π * I * ((β : ℂ) * (τ : ℂ) + ((-α : ℝ) : ℂ))))) from
       tprod_congr fun n ↦ by
-        congr 1; rw [expTerm, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring,
+        congr 1; rw [expTerm, ← exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring,
     show Complex.exp ((Real.pi : ℂ) * I * ((bernoulliFun 2 β : ℂ) * (τ : ℂ))) =
         Complex.exp ((Real.pi : ℂ) * I * (bernoulliFun 2 β : ℂ) * (τ : ℂ)) by congr 1; ring]
   split_ifs with hx1
@@ -822,7 +827,7 @@ theorem cexp_pi_I_torsionG2Antideriv {N : ℕ} [NeZero N] {x : Fin 2 → ZMod N}
           ∏' n : ℕ, (1 - Complex.exp (2 * π * I * (τ : ℂ)) ^ (n + 1) *
             Complex.exp (2 * π * I * ((β : ℂ) * (τ : ℂ) + ((-α : ℝ) : ℂ)))) from
         tprod_congr fun n ↦ by
-          congr 1; rw [expTerm, hβ_eq, ← Complex.exp_nat_mul, ← Complex.exp_add]
+          congr 1; rw [expTerm, hβ_eq, ← exp_natCast_mul, ← Complex.exp_add]
           congr 1; push_cast; ring]
     have hsin_eq : (2 * Real.sin (π * α) : ℂ) =
         I * (-Complex.exp ((Real.pi : ℂ) * I * ((-α : ℝ) : ℂ) * ((β : ℂ) - 1)) *
@@ -853,7 +858,7 @@ theorem cexp_pi_I_torsionG2Antideriv {N : ℕ} [NeZero N] {x : Fin 2 → ZMod N}
       congr 1
       · congr 1; rw [expTerm]; congr 1; push_cast; ring
       · exact tprod_congr fun n ↦ by
-          congr 1; rw [expTerm, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+          congr 1; rw [expTerm, ← exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
     rw [mul_zero, Complex.exp_zero, mul_one, htprod]
     exact mul_phase_cancel _ _ _ _ _ _ (by
       rw [← Complex.exp_add, show (Real.pi : ℂ) * I * (α : ℂ) * ((β : ℂ) - 1) +
@@ -978,7 +983,7 @@ private lemma exp_neg_pi_lt : Real.exp (-π) < 1 / 8 := by
   have h8 : (8 : ℝ) < Real.exp π := calc
     (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
     _ ≤ (Real.exp 1) ^ 3 := by gcongr
-    _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
     _ < Real.exp π := Real.exp_lt_exp.mpr Real.pi_gt_three
   rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos π) (by norm_num : (0 : ℝ) < 1 / 8)]
   norm_num; exact h8
@@ -1344,15 +1349,15 @@ theorem torsionPeriodIntegral_eq_sub {N : ℕ} [NeZero N] {x : Fin 2 → ZMod N}
   have hint : IntervalIntegrable f MeasureTheory.volume 0 1 := by
     refine ContinuousOn.intervalIntegrable ?_; rw [Set.uIcc_of_le zero_le_one]
     refine continuousOn_const.mul (continuousOn_iff_continuous_domRestrict.mpr ?_)
-    have hγc : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ γpath t.1) :=
-      ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).mul
-        continuous_const).add ((Complex.continuous_ofReal.comp continuous_subtype_val).mul
+    have hγc : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ γpath t.val) :=
+      ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).mul
+        continuous_const).add ((Complex.continuous_ofReal.comp continuous_subtypeVal).mul
         continuous_const)
-    have hpath : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ upperHalfSegment τ₀ τ₁ t.1 t.2) :=
+    have hpath : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ upperHalfSegment τ₀ τ₁ t.val t.property) :=
       continuous_induced_rng.mpr (by
-        convert hγc using 1; ext t; exact upperHalfSegment_coe τ₀ τ₁ t.1 t.2)
+        convert hγc using 1; ext t; exact upperHalfSegment_coe τ₀ τ₁ t.val t.property)
     refine ((normalizedTorsionG2 N x).holo'.continuous.comp hpath).congr fun t ↦ ?_
-    simp only [Function.comp_apply, Set.domRestrict_apply, t.2, ↓reduceDIte]; rfl
+    simp only [Function.comp_apply, Set.domRestrict_apply, t.property, ↓reduceDIte]; rfl
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
   simp [extF, γpath, τ₁.im_pos, τ₀.im_pos]
 

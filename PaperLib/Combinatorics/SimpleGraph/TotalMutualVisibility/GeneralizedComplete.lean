@@ -85,6 +85,12 @@ All declarations below live in `namespace PaperLib.SimpleGraph`:
   `PaperLib.SimpleGraph.isUniversal_top_sdiff_edge_zero`,
   `PaperLib.SimpleGraph.isUniversal_top_sdiff_edge_one`,
   `PaperLib.SimpleGraph.not_isGeneralizedCompleteGraph_top_sdiff_edge`
+
+## References
+
+* Jing Tian, Sandi Klavžar, *Graphs with total mutual-visibility number zero and total
+  mutual-visibility in Cartesian products*, arXiv:2212.07193 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -372,7 +378,7 @@ theorem IsStarGraph.isNontrivialGeneralizedCompleteGraph_of_three_le_ncard {G : 
     IsNontrivialGeneralizedCompleteGraph G := by
   have : Finite V := Nat.finite_of_card_ne_zero (by omega)
   let e : V ≃ Fin (Nat.card V) := Finite.equivFin V
-  have hne {i j : Fin (Nat.card V)} (hij : i.1 ≠ j.1) : e.symm i ≠ e.symm j :=
+  have hne {i j : Fin (Nat.card V)} (hij : i.val ≠ j.val) : e.symm i ≠ e.symm j :=
     fun heq ↦ hij (congrArg Fin.val (e.symm.injective heq))
   exact h.isNontrivialGeneralizedCompleteGraph_of_exists_ne
     ⟨e.symm ⟨0, by omega⟩, e.symm ⟨1, by omega⟩, e.symm ⟨2, by omega⟩,
@@ -424,7 +430,7 @@ theorem generalizedCompleteGraph_adj_inr_inl {k : ℕ} (sizes : Fin k → ℕ)
 @[simp, grind =]
 theorem generalizedCompleteGraph_adj_inr_inr {k : ℕ} (sizes : Fin k → ℕ)
     (x y : Σ i : Fin k, Fin (sizes i)) :
-    (generalizedCompleteGraph sizes).Adj (.inr x) (.inr y) ↔ x.1 = y.1 ∧ x.2.1 ≠ y.2.1 :=
+    (generalizedCompleteGraph sizes).Adj (.inr x) (.inr y) ↔ x.1 = y.1 ∧ x.2.val ≠ y.2.val :=
   sigmaDisjointCliques_adj sizes
 
 /-- Full case-split adjacency characterization in
@@ -435,7 +441,7 @@ theorem generalizedCompleteGraph_adj {k : ℕ} {sizes : Fin k → ℕ}
       (∃ u : Unit, ∃ b : Σ i : Fin k, Fin (sizes i), x = .inl u ∧ y = .inr b) ∨
       (∃ a : Σ i : Fin k, Fin (sizes i), ∃ u : Unit, x = .inr a ∧ y = .inl u) ∨
       (∃ a b : Σ i : Fin k, Fin (sizes i),
-        x = .inr a ∧ y = .inr b ∧ a.1 = b.1 ∧ a.2.1 ≠ b.2.1) := by
+        x = .inr a ∧ y = .inr b ∧ a.1 = b.1 ∧ a.2.val ≠ b.2.val) := by
   rcases x with u | a <;> rcases y with v | b <;> simp
 
 /-- Decidability of adjacency in `PaperLib.SimpleGraph.generalizedCompleteGraph`. -/
@@ -514,7 +520,8 @@ private lemma exists_iso_generalizedCompleteGraph_of_universal_trans {V : Type*}
   let V' := {v : V // v ≠ u}
   let H : SimpleGraph V' := G.induce {v : V | v ≠ u}
   have htransH : ∀ ⦃a b c : V'⦄, a ≠ c → H.Adj a b → H.Adj b c → H.Adj a c :=
-    fun a b c hac hab hbc ↦ htrans a.2 b.2 c.2 (fun h ↦ hac (Subtype.ext h)) hab hbc
+    fun a b c hac hab hbc ↦ htrans a.property b.property c.property (fun h ↦ hac
+        (Subtype.ext h)) hab hbc
   let k : ℕ := Nat.card H.ConnectedComponent
   let eComp : H.ConnectedComponent ≃ Fin k := Finite.equivFin H.ConnectedComponent
   let sizes : Fin k → ℕ := fun i ↦ Nat.card (eComp.symm i).supp
@@ -526,7 +533,7 @@ private lemma exists_iso_generalizedCompleteGraph_of_universal_trans {V : Type*}
     Finite.equivFin (eComp.symm i).supp
   let eU : V ≃ Unit ⊕ V' :=
     { toFun := fun v ↦ if hv : v = u then .inl () else .inr ⟨v, hv⟩
-      invFun := fun s ↦ match s with | .inl () => u | .inr v => v.1
+      invFun := fun s ↦ match s with | .inl () => u | .inr v => v.val
       left_inv := fun v ↦ by by_cases hv : v = u <;> simp [hv]
       right_inv := fun s ↦ by
         rcases s with ⟨⟩ | ⟨v, hv⟩
@@ -535,7 +542,7 @@ private lemma exists_iso_generalizedCompleteGraph_of_universal_trans {V : Type*}
   let eSigma : V' ≃ Σ i : Fin k, (eComp.symm i).supp :=
     { toFun := fun v ↦ ⟨eComp (H.connectedComponentMk v),
         ⟨v, by rw [ConnectedComponent.mem_supp_iff, eComp.symm_apply_apply]⟩⟩
-      invFun := fun ⟨_, v⟩ ↦ v.1
+      invFun := fun ⟨_, v⟩ ↦ v.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨i, ⟨v, hv⟩⟩ ↦ by
         have hi : eComp (H.connectedComponentMk v) = i := by
@@ -610,7 +617,8 @@ theorem isNontrivialGeneralizedCompleteGraph_iff_exists_iso_generalizedCompleteG
     intro hreach
     have hadj : H.Adj ⟨x, hxu⟩ ⟨y, hyu⟩ :=
       reachable_adj_of_trans (H := H)
-        (fun a b c hac hab hbc ↦ htrans a.2 b.2 c.2 (fun h ↦ hac (Subtype.ext h)) hab hbc)
+        (fun a b c hac hab hbc ↦ htrans a.property b.property c.property (fun h ↦ hac
+            (Subtype.ext h)) hab hbc)
         ((ConnectedComponent.eq (G := H)).mp hreach) (fun h ↦ hxy (congrArg Subtype.val h))
     exact hnadj hadj
   have hnontriv : Nontrivial H.ConnectedComponent := ⟨⟨_, _, hcomp_ne⟩⟩

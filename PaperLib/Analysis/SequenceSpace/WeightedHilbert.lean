@@ -47,6 +47,11 @@ and when `ι = ℕ` and `w i = 1` for `i < n`, zero-extension gives a linear iso
   `SequenceSpace.WeightedLp.summable_geomHalfWeight_sq`,
   `SequenceSpace.WeightedLp.not_memℓp_constOneWeight_two`: Hilbert-cube inclusion and
   summability-weight sharpness witnesses.
+
+## References
+
+* Soon-Mo Jung, *Extension of isometries in real Hilbert spaces*, arXiv:2112.13563 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

@@ -234,7 +234,7 @@ theorem W1p0.IsContinuousRepresentative.unique {u : W1p0 mu Omega p} {uc₁ uc�
 theorem W1p0.isContinuousRepresentative_zero :
     W1p0.IsContinuousRepresentative (0 : W1p0 mu Omega p) (0 : E → ℝ) := by
   refine ⟨continuousOn_const, fun _ _ ↦ rfl, ?_⟩
-  rw [Submodule.coe_zero, ← W1p.valueL_apply, map_zero]
+  rw [Submodule.coe_zero, map_zero]
   exact (Lp.coeFn_zero ℝ p (mu.restrict Omega)).symm
 
 /-- Closure of continuous zero-boundary representatives under addition. -/

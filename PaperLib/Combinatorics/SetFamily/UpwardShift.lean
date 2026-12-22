@@ -53,6 +53,11 @@ upward-shift-invariant properties.
   `Finset.exists_isUpShifted_isUpperSet`,
   `Finset.exists_isUpperSet_and_isLeftCompressed_of_invariant`: upward shifting, termination into
   `IsUpperSet`, and simultaneous termination into `IsUpperSet ∧ IsLeftCompressed`.
+
+## References
+
+* Kartal Nagy, *A new intersection condition in extremal set theory*, arXiv:2504.14389 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ private lemma sum_weight_coordShift_lt_of_ne {w : α → ℕ} {i j : α} (hw : w
     {ℱ : Finset (Finset α)} (hne : coordShift i j ℱ ≠ ℱ) :
     (∑ A ∈ coordShift i j ℱ, ∑ x ∈ A, w x) < ∑ A ∈ ℱ, ∑ x ∈ A, w x := by
   have hne_mov : {A ∈ ℱ | i ∉ A ∧ j ∈ A ∧ insert i (A.erase j) ∉ ℱ}.Nonempty :=
-    nonempty_iff_ne_empty.mpr (mt (movable_eq_empty_iff_coordShift_eq i j ℱ).mp hne)
+    ne_empty_iff_nonempty.mp (mt (movable_eq_empty_iff_coordShift_eq i j ℱ).mp hne)
   rw [sum_coordShift_eq, ← sum_filter_add_sum_filter_not ℱ
     (fun A ↦ i ∉ A ∧ j ∈ A ∧ insert i (A.erase j) ∉ ℱ)]
   refine Nat.add_lt_add_right (Finset.sum_lt_sum_of_nonempty hne_mov fun A hA ↦ ?_) _
@@ -660,7 +665,7 @@ theorem finInitialSegment_mono {n m₁ m₂ : ℕ} (h : m₁ ≤ m₂) :
 /-- Exact cardinality of `finInitialSegment n m`: `#(finInitialSegment n m) = min n m`. -/
 @[simp] theorem card_finInitialSegment (n m : ℕ) : #(finInitialSegment n m) = min n m := by
   have heq : finInitialSegment n m =
-      (Finset.range (min n m)).attach.image fun x ↦ ⟨x.val, lt_of_lt_of_le (mem_range.mp x.2)
+      (Finset.range (min n m)).attach.image fun x ↦ ⟨x.val, lt_of_lt_of_le (mem_range.mp x.property)
         (min_le_left n m)⟩ := by
     ext y
     simp only [mem_finInitialSegment, mem_image, mem_attach, true_and, Subtype.exists, mem_range]

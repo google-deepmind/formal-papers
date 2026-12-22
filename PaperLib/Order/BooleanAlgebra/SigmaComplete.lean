@@ -49,6 +49,12 @@ witnesses on `Set ℕ` and the finite–cofinite algebra `BooleanAlgebra.FiniteC
   `BooleanAlgebra.nonempty_countablePartition_top_finiteCofiniteNat`,
   `BooleanAlgebra.isEmpty_countableGrid_finiteCofiniteNat`: positive completeness/grid witness on
   `Set ℕ` and sharpness counterexample on the finite–cofinite algebra of `ℕ`.
+
+## References
+
+* Evgeny Kuznetsov, *The Algebra of compact-open subsets in the spectrum of the ring $C(T)$ for
+  an infinite compact Hausdorff space $T$*, arXiv:2608.08251 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -279,7 +285,7 @@ theorem Set.Iic.isLUB_image_coe_iff {B : Type*} [BooleanAlgebra B] {a : B}
   refine ⟨fun h ↦ IsLUB.of_image Subtype.coe_le_coe h, fun ⟨hub, hleast⟩ ↦ ⟨?_, fun b hb ↦ ?_⟩⟩
   · rintro _ ⟨u, hu, rfl⟩; exact hub hu
   · have hba : s ≤ ⟨b ⊓ a, inf_le_right⟩ :=
-      hleast fun u hu ↦ le_inf (hb (Set.mem_image_of_mem Subtype.val hu)) u.2
+      hleast fun u hu ↦ le_inf (hb (Set.mem_image_of_mem Subtype.val hu)) u.property
     exact (Subtype.coe_le_coe.mpr hba).trans inf_le_left
 
 /-- Every principal lower interval `Set.Iic a` in a $\sigma$-complete Boolean algebra is
@@ -290,7 +296,7 @@ instance Set.Iic.instIsSigmaComplete {B : Type*} [BooleanAlgebra B]
   exists_isLUB_of_countable S hS := by
     obtain ⟨s, hs⟩ := BooleanAlgebra.IsSigmaComplete.exists_isLUB_of_countable
       (Subtype.val '' S) (hS.image _)
-    have hsa : s ≤ a := hs.2 fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.2
+    have hsa : s ≤ a := hs.2 fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.property
     exact ⟨⟨s, hsa⟩, Set.Iic.isLUB_image_coe_iff.mp hs⟩
 
 /-- Coercion of `cSup` in `Set.Iic a` agrees with `cSup` in the ambient algebra `B`. -/
@@ -574,11 +580,11 @@ end CountableGrid
 section GridExistence
 private def iicOrderIsoCoe {B : Type*} [BooleanAlgebra B] {a : B} (u : Set.Iic a) :
     Set.Iic u ≃o Set.Iic (u : B) where
-  toFun v := ⟨v.1.1, v.2⟩; invFun w := ⟨⟨w.1, w.2.trans u.2⟩, w.2⟩
+  toFun v := ⟨v.val.val, v.property⟩; invFun w := ⟨⟨w.val, w.property.trans u.property⟩, w.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 private def topIicEquiv (B : Type*) [BooleanAlgebra B] : Set.Iic (⊤ : B) ≃ B where
-  toFun x := x.1; invFun x := ⟨x, OrderTop.le_top x⟩; left_inv _ := rfl; right_inv _ := rfl
+  toFun x := x.val; invFun x := ⟨x, OrderTop.le_top x⟩; left_inv _ := rfl; right_inv _ := rfl
 
 private lemma infinite_peel_of_infinite_iic {B : Type*} [BooleanAlgebra B] {x : B}
     (hx : Infinite (Set.Iic x)) :
@@ -599,21 +605,24 @@ private lemma infinite_peel_of_infinite_iic {B : Type*} [BooleanAlgebra B] {x : 
     exact not_finite (Set.Iic u × Set.Iic uᶜ)
   rcases hor with hinf | hinf
   · exact ⟨((uᶜ : Set.Iic x) : B), (u : B), Subtype.coe_ne_coe.mpr huc_bot, hdisj.symm,
-      (uᶜ : Set.Iic x).2, u.2, (Equiv.infinite_iff (iicOrderIsoCoe u).toEquiv).mp hinf⟩
+      (uᶜ : Set.Iic x).property, u.property, (Equiv.infinite_iff
+          (iicOrderIsoCoe u).toEquiv).mp hinf⟩
   · exact ⟨(u : B), ((uᶜ : Set.Iic x) : B), Subtype.coe_ne_coe.mpr hu_bot, hdisj,
-      u.2, (uᶜ : Set.Iic x).2, (Equiv.infinite_iff (iicOrderIsoCoe uᶜ).toEquiv).mp hinf⟩
+      u.property, (uᶜ : Set.Iic x).property, (Equiv.infinite_iff
+          (iicOrderIsoCoe uᶜ).toEquiv).mp hinf⟩
 
 private noncomputable def peelStep {B : Type*} [BooleanAlgebra B]
     (s : {r : B // Infinite (Set.Iic r)}) : B × {r' : B // Infinite (Set.Iic r')} :=
-  let h := infinite_peel_of_infinite_iic s.2
+  let h := infinite_peel_of_infinite_iic s.property
   (Classical.choose h, ⟨Classical.choose (Classical.choose_spec h),
     (Classical.choose_spec (Classical.choose_spec h)).2.2.2.2⟩)
 
 private lemma peelStep_spec {B : Type*} [BooleanAlgebra B]
     (s : {r : B // Infinite (Set.Iic r)}) :
-    (peelStep s).1 ≠ ⊥ ∧ Disjoint (peelStep s).1 (peelStep s).2.1 ∧
-      (peelStep s).1 ≤ s.1 ∧ (peelStep s).2.1 ≤ s.1 := by
-  have hs := Classical.choose_spec (Classical.choose_spec (infinite_peel_of_infinite_iic s.2))
+    (peelStep s).1 ≠ ⊥ ∧ Disjoint (peelStep s).1 (peelStep s).2.val ∧
+      (peelStep s).1 ≤ s.val ∧ (peelStep s).2.val ≤ s.val := by
+  have hs := Classical.choose_spec (Classical.choose_spec
+      (infinite_peel_of_infinite_iic s.property))
   exact ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1⟩
 
 private noncomputable def peelChain {B : Type*} [BooleanAlgebra B] [Infinite B] :
@@ -622,7 +631,7 @@ private noncomputable def peelChain {B : Type*} [BooleanAlgebra B] [Infinite B] 
   | n + 1 => (peelStep (peelChain n)).2
 
 private lemma peelChain_antitone {B : Type*} [BooleanAlgebra B] [Infinite B] :
-    Antitone (fun n ↦ (peelChain (B := B) n).1) :=
+    Antitone (fun n ↦ (peelChain (B := B) n).val) :=
   antitone_nat_of_succ_le fun n ↦ (peelStep_spec (peelChain n)).2.2.2
 
 /-- Every infinite Boolean algebra `B` contains an infinite sequence of pairwise disjoint nonzero
@@ -673,7 +682,7 @@ private lemma countablePartition_top_of_pairwise_disjoint_infinite_iic
   cases j with
   | zero =>
     exact @Infinite.of_injective _ _ (hinf 0)
-      (fun u : Set.Iic (q 0) ↦ (⟨u.1, u.2.trans le_sup_left⟩ : Set.Iic (piece 0)))
+      (fun u : Set.Iic (q 0) ↦ (⟨u.val, u.property.trans le_sup_left⟩ : Set.Iic (piece 0)))
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   | succ k => exact hinf (k + 1)
 
@@ -682,9 +691,9 @@ private lemma exists_countablePartition_top_infinite_iic_of_infinite_atom
     (hat : Infinite {p : B // IsAtom p}) :
     ∃ P : CountablePartition B ⊤, ∀ j : ℕ, Infinite (Set.Iic (P.piece j)) := by
   let a : ℕ ↪ {p : B // IsAtom p} := @Infinite.natEmbedding _ hat
-  let α : ℕ → B := fun n ↦ (a n).1
+  let α : ℕ → B := fun n ↦ (a n).val
   let q : ℕ → B := fun j ↦ cSup (fun k : ℕ ↦ α (Nat.pair j k))
-  have hne : ∀ j, q j ≠ ⊥ := fun j hbot ↦ (a (Nat.pair j 0)).2.ne_bot
+  have hne : ∀ j, q j ≠ ⊥ := fun j hbot ↦ (a (Nat.pair j 0)).property.ne_bot
     (le_bot_iff.mp ((le_cSup (fun k ↦ α (Nat.pair j k)) 0).trans hbot.le))
   have hdisj : Pairwise (Disjoint on q) := by
     intro j₁ j₂ hj; change Disjoint (q j₁) (q j₂)
@@ -702,18 +711,18 @@ private lemma finite_iic_finset_sup_atom {B : Type*} [BooleanAlgebra B]
     (S : Finset {p : B // IsAtom p}) : Finite (Set.Iic (S.sup Subtype.val)) := by
   classical
   let f : Set.Iic (S.sup Subtype.val) → S.powerset := fun x ↦
-    ⟨S.filter (fun p ↦ p.1 ≤ x.1), Finset.mem_powerset.mpr (Finset.filter_subset _ S)⟩
+    ⟨S.filter (fun p ↦ p.val ≤ x.val), Finset.mem_powerset.mpr (Finset.filter_subset _ S)⟩
   refine Finite.of_injective f fun x y hxy ↦ Subtype.ext ?_
-  have hfilter : S.filter (fun p ↦ p.1 ≤ x.1) = S.filter (fun p ↦ p.1 ≤ y.1) :=
+  have hfilter : S.filter (fun p ↦ p.val ≤ x.val) = S.filter (fun p ↦ p.val ≤ y.val) :=
     congrArg Subtype.val hxy
   have hrec : ∀ z : Set.Iic (S.sup Subtype.val),
-      z.1 = (S.filter (fun p ↦ p.1 ≤ z.1)).sup Subtype.val := fun z ↦ by
+      z.val = (S.filter (fun p ↦ p.val ≤ z.val)).sup Subtype.val := fun z ↦ by
     refine le_antisymm ?_ (Finset.sup_le fun p hp ↦ (Finset.mem_filter.mp hp).2)
-    calc z.1 = z.1 ⊓ S.sup Subtype.val := (inf_eq_left.mpr z.2).symm
-      _ = S.sup (fun p ↦ z.1 ⊓ p.1) := Finset.sup_inf_distrib_left S Subtype.val z.1
-      _ ≤ (S.filter (fun p ↦ p.1 ≤ z.1)).sup Subtype.val := by
+    calc z.val = z.val ⊓ S.sup Subtype.val := (inf_eq_left.mpr z.property).symm
+      _ = S.sup (fun p ↦ z.val ⊓ p.val) := Finset.sup_inf_distrib_left S Subtype.val z.val
+      _ ≤ (S.filter (fun p ↦ p.val ≤ z.val)).sup Subtype.val := by
         refine Finset.sup_le fun p hp ↦ ?_
-        rcases (isAtom_iff_le_or_disjoint.mp p.2).2 z.1 with hle | hd
+        rcases (isAtom_iff_le_or_disjoint.mp p.property).2 z.val with hle | hd
         · rw [inf_eq_right.mpr hle]; exact Finset.le_sup (Finset.mem_filter.mpr ⟨hp, hle⟩)
         · rw [hd.symm.eq_bot]; exact _root_.bot_le
   rw [hrec x, hrec y, hfilter]
@@ -721,8 +730,8 @@ private lemma finite_iic_finset_sup_atom {B : Type*} [BooleanAlgebra B]
 private lemma isAtomless_iic_of_isAtomless {B : Type*} [BooleanAlgebra B] {a : B}
     [IsAtomless (Set.Iic a)] (u : Set.Iic a) : IsAtomless (Set.Iic u) where
   exists_lt_lt v hv := by
-    obtain ⟨b, hb0, hbv⟩ := IsAtomless.exists_lt_lt v.1 (hv : (⊥ : Set.Iic a) < v.1)
-    exact ⟨⟨b, hbv.le.trans v.2⟩, hb0, hbv⟩
+    obtain ⟨b, hb0, hbv⟩ := IsAtomless.exists_lt_lt v.val (hv : (⊥ : Set.Iic a) < v.val)
+    exact ⟨⟨b, hbv.le.trans v.property⟩, hb0, hbv⟩
 
 private noncomputable def atomlessPeel {A : Type*} [BooleanAlgebra A] [hA : IsAtomless A]
     (r : A) (hr : ⊥ < r) : A × A :=
@@ -739,13 +748,14 @@ private lemma atomlessPeel_spec {A : Type*} [BooleanAlgebra A] [hA : IsAtomless 
 private noncomputable def atomlessChain {A : Type*} [BooleanAlgebra A] [Nontrivial A]
     [IsAtomless A] : ℕ → {r : A // ⊥ < r}
   | 0 => ⟨⊤, bot_lt_top⟩
-  | n + 1 => ⟨(atomlessPeel (atomlessChain n).1 (atomlessChain n).2).2,
-      (atomlessPeel_spec (atomlessChain n).1 (atomlessChain n).2).2.2.1⟩
+  | n + 1 => ⟨(atomlessPeel (atomlessChain n).val (atomlessChain n).property).2,
+      (atomlessPeel_spec (atomlessChain n).val (atomlessChain n).property).2.2.1⟩
 
 private lemma atomlessChain_antitone {A : Type*} [BooleanAlgebra A] [Nontrivial A]
-    [IsAtomless A] : Antitone (fun n ↦ (atomlessChain (A := A) n).1) :=
+    [IsAtomless A] : Antitone (fun n ↦ (atomlessChain (A := A) n).val) :=
   antitone_nat_of_succ_le fun n ↦
-    (atomlessPeel_spec (atomlessChain (A := A) n).1 (atomlessChain n).2).2.2.2 ▸ le_sup_right
+    (atomlessPeel_spec (atomlessChain (A :=
+        A) n).val (atomlessChain n).property).2.2.2 ▸ le_sup_right
 
 private lemma exists_countablePartition_top_infinite_iic_of_finite_atom
     {B : Type*} [BooleanAlgebra B] [IsSigmaComplete B] [Infinite B]
@@ -761,19 +771,21 @@ private lemma exists_countablePartition_top_infinite_iic_of_finite_atom
     by_contra hno; rw [not_infinite_iff_finite] at hno; exact not_finite (Set.Iic e × Set.Iic eᶜ)
   have hal : IsAtomless (Set.Iic eᶜ) := by
     rw [isAtomless_iff_isEmpty_atom]; refine ⟨fun u ↦ ?_⟩
-    have hu_atom : IsAtom (u.1 : B) := u.2.of_isAtom_coe_Iic
-    have hu_le_e : (u.1 : B) ≤ e :=
-      Finset.le_sup (f := Subtype.val) (Finset.mem_univ (⟨u.1, hu_atom⟩ : {p : B // IsAtom p}))
-    exact hu_atom.ne_bot (le_bot_iff.mp ((le_inf hu_le_e u.1.2).trans inf_compl_eq_bot.le))
+    have hu_atom : IsAtom (u.val : B) := u.property.of_isAtom_coe_Iic
+    have hu_le_e : (u.val : B) ≤ e :=
+      Finset.le_sup (f := Subtype.val) (Finset.mem_univ (⟨u.val, hu_atom⟩ : {p : B // IsAtom p}))
+    exact hu_atom.ne_bot (le_bot_iff.mp ((le_inf hu_le_e u.val.property).trans inf_compl_eq_bot.le))
   have _ : Infinite (Set.Iic eᶜ) := hinf_ec
   let qA : ℕ → Set.Iic eᶜ :=
-    fun n ↦ (atomlessPeel (atomlessChain (A := Set.Iic eᶜ) n).1 (atomlessChain n).2).1
+    fun n ↦ (atomlessPeel (atomlessChain (A := Set.Iic eᶜ) n).val (atomlessChain n).property).1
   let q : ℕ → B := fun n ↦ (qA n : B)
   have hne : ∀ n, q n ≠ ⊥ := fun n ↦ Subtype.coe_ne_coe.mpr (atomlessPeel_spec _ _).2.1.ne'
   have hdisj : Pairwise (Disjoint on q) := by
     refine (pairwise_disjoint_on q).mpr fun {m n} hmn ↦ ?_
-    have hsp_m := atomlessPeel_spec (atomlessChain (A := Set.Iic eᶜ) m).1 (atomlessChain m).2
-    have hsp_n := atomlessPeel_spec (atomlessChain (A := Set.Iic eᶜ) n).1 (atomlessChain n).2
+    have hsp_m := atomlessPeel_spec (atomlessChain (A :=
+        Set.Iic eᶜ) m).val (atomlessChain m).property
+    have hsp_n := atomlessPeel_spec (atomlessChain (A :=
+        Set.Iic eᶜ) n).val (atomlessChain n).property
     have hdjA : Disjoint (qA m) (qA n) :=
       hsp_m.1.mono_right ((hsp_n.2.2.2 ▸ le_sup_left).trans (atomlessChain_antitone hmn))
     rw [disjoint_iff]; exact congrArg Subtype.val (disjoint_iff.mp hdjA)
@@ -832,7 +844,7 @@ def FiniteCofiniteNat : Type := {S : Set ℕ // S.Finite ∨ Sᶜ.Finite}
 namespace FiniteCofiniteNat
 /-- `SetLike` structure identifying elements of `FiniteCofiniteNat` with subsets of `ℕ`. -/
 instance instSetLike : SetLike FiniteCofiniteNat ℕ where
-  coe A := A.1
+  coe A := A.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Constructor for `FiniteCofiniteNat` from a subset `S : Set ℕ` and a finiteness/cofiniteness
@@ -841,7 +853,7 @@ def mk (S : Set ℕ) (h : S.Finite ∨ Sᶜ.Finite) : FiniteCofiniteNat := ⟨S,
 
 /-- Every element of `FiniteCofiniteNat` is either finite or cofinite as a subset of `ℕ`. -/
 theorem finite_or_compl_finite (A : FiniteCofiniteNat) :
-    (A : Set ℕ).Finite ∨ (A : Set ℕ)ᶜ.Finite := A.2
+    (A : Set ℕ).Finite ∨ (A : Set ℕ)ᶜ.Finite := A.property
 
 /-- Extensionality for `FiniteCofiniteNat`. -/
 @[ext] theorem ext {A B : FiniteCofiniteNat} (h : ∀ n : ℕ, n ∈ A ↔ n ∈ B) : A = B :=
@@ -862,8 +874,8 @@ instance instTop : Top FiniteCofiniteNat where top := ⟨Set.univ, Or.inr (by si
 /-- Union join on `FiniteCofiniteNat`. -/
 instance instMax : Max FiniteCofiniteNat where
   max A B := ⟨(A : Set ℕ) ∪ B, by
-    rcases A.2 with hA | hAc
-    · rcases B.2 with hB | hBc
+    rcases A.property with hA | hAc
+    · rcases B.property with hB | hBc
       · exact Or.inl (hA.union hB)
       · exact Or.inr (by rw [Set.compl_union]; exact hBc.subset Set.inter_subset_right)
     · exact Or.inr (by rw [Set.compl_union]; exact hAc.subset Set.inter_subset_left)⟩
@@ -871,15 +883,15 @@ instance instMax : Max FiniteCofiniteNat where
 /-- Intersection meet on `FiniteCofiniteNat`. -/
 instance instMin : Min FiniteCofiniteNat where
   min A B := ⟨(A : Set ℕ) ∩ B, by
-    rcases A.2 with hA | hAc
+    rcases A.property with hA | hAc
     · exact Or.inl (hA.subset Set.inter_subset_left)
-    · rcases B.2 with hB | hBc
+    · rcases B.property with hB | hBc
       · exact Or.inl (hB.subset Set.inter_subset_right)
       · exact Or.inr (by rw [Set.compl_inter]; exact hAc.union hBc)⟩
 
 /-- Set-complement operation on `FiniteCofiniteNat`. -/
 instance instCompl : Compl FiniteCofiniteNat where
-  compl A := ⟨(A : Set ℕ)ᶜ, by rw [compl_compl]; exact A.2.symm⟩
+  compl A := ⟨(A : Set ℕ)ᶜ, by rw [compl_compl]; exact A.property.symm⟩
 
 /-- Relative difference on `FiniteCofiniteNat`. -/
 instance instSDiff : SDiff FiniteCofiniteNat where sdiff A B := A ⊓ Bᶜ
@@ -934,7 +946,7 @@ theorem singleton_injective : Function.Injective singleton := fun _ _ h ↦
 
 /-- Every singleton `{n}` is an atom in `FiniteCofiniteNat`. -/
 theorem isAtom_singleton (n : ℕ) : IsAtom (singleton n) := by
-  refine ⟨fun h ↦ Set.singleton_ne_empty n (congrArg SetLike.coe h), fun B hB ↦ ?_⟩
+  refine ⟨fun h ↦ (Set.singleton_nonempty n).ne_empty (congrArg SetLike.coe h), fun B hB ↦ ?_⟩
   have hss : (B : Set ℕ) ⊂ {n} := lt_iff_le_and_ne.mpr
     ⟨coe_le_coe.mp hB.le, fun heq ↦ hB.ne (SetLike.coe_injective heq)⟩
   exact SetLike.coe_injective (Set.ssubset_singleton_iff.mp hss)
@@ -992,7 +1004,7 @@ theorem isEmpty_countableGrid_finiteCofiniteNat : IsEmpty (CountableGrid FiniteC
   have hrow_inf : ∀ j : ℕ, (G.row j : Set ℕ).Infinite := by
     intro j hfin
     have hne : ∀ k : ℕ, (G.cell j k : Set ℕ).Nonempty := fun k ↦
-      Set.nonempty_iff_ne_empty.mpr (fun h ↦ G.cell_ne_bot' j k (SetLike.coe_injective h))
+      Set.ne_empty_iff_nonempty.mp (fun h ↦ G.cell_ne_bot' j k (SetLike.coe_injective h))
     choose f hf using hne
     have hf_mem : ∀ k : ℕ, f k ∈ (G.row j : Set ℕ) := fun k ↦
       FiniteCofiniteNat.coe_le_coe.mp (G.cell_le_row j k) (hf k)

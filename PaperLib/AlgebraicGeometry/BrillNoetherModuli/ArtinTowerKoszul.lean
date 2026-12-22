@@ -397,7 +397,7 @@ lemma polyArtinProj_eq_zero_iff (r n : ℕ) (g : PolyArtin k r (n + 1)) :
     simp only [polyMulTop, LinearMap.coe_mk, AddHom.coe_mk, MvPolynomial.coeff_C_mul,
       polyLiftBase, MvPolynomial.mapAlgHom_apply, MvPolynomial.coeff_map, AlgHom.coe_toRingHom,
       Algebra.ofId_apply, f, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-      Finset.sum_ite_eq']
+      Finset.sum_ite_eq]
     by_cases hd : d ∈ g.support
     · simp [hd, hc d]
     · simp only [hd, ↓reduceIte, map_zero, mul_zero]
@@ -423,7 +423,7 @@ lemma polyArtinT_mul_eq_zero_iff (r n : ℕ) (g : PolyArtin k r n) :
     ext d
     simp only [MvPolynomial.coeff_C_mul, polyLiftBase, MvPolynomial.mapAlgHom_apply,
       MvPolynomial.coeff_map, AlgHom.coe_toRingHom, Algebra.ofId_apply, f,
-      MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Finset.sum_ite_eq']
+      MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Finset.sum_ite_eq]
     by_cases hd : d ∈ g.support
     · simp [hd, hc d]
     · simp only [hd, ↓reduceIte, map_zero, mul_zero]
@@ -447,7 +447,7 @@ lemma polyToBase_eq_zero_iff (r n : ℕ) (g : PolyArtin k r n) :
     refine ⟨h, ?_⟩
     ext d
     simp only [MvPolynomial.coeff_C_mul, h, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-      Finset.sum_ite_eq']
+      Finset.sum_ite_eq]
     by_cases hd : d ∈ g.support
     · simp [hd, hb d]
     · simp only [hd, ↓reduceIte, mul_zero]
@@ -761,7 +761,7 @@ theorem mem_koszul_sup_smul_ker_of_isLocallyRegular {P : Type*} [CommRing P]
         v = g b • Pi.single a (1 : A) - g a • Pi.single b (1 : A) :=
       fun v hv => hμ_supp hv
     choose pa pb hpa using hμ_pair
-    obtain ⟨sμ, μ', hμ'⟩ := clear_denom_fin (M := M) (fun v : T => μ v.1)
+    obtain ⟨sμ, μ', hμ'⟩ := clear_denom_fin (M := M) (fun v : T => μ v.val)
     -- In `A`, expand `φ ∘ w` as a Koszul combination of `φ ∘ f` plus `I_M • ker`.
     -- Specifically, define `q : Fin m → Fin m → P` and `K : Fin m → P`:
     let s₀ : M.primeCompl := sU * sV
@@ -820,7 +820,7 @@ theorem mem_koszul_sup_smul_ker_of_isLocallyRegular {P : Type*} [CommRing P]
     -- For each `v ∈ T`, `∑ j l, V'(a, j) * V'(b, l) • (f l • e_j - f j • e_l)`.
     let kosPart : Fin m → P :=
       ∑ v : T, μ' v • ∑ j : Fin m, ∑ l : Fin m,
-        (V' (pa v.1 v.2, j) * V' (pb v.1 v.2, l)) •
+        (V' (pa v.val v.property, j) * V' (pb v.val v.property, l)) •
           (f l • Pi.single j (1 : P) - f j • Pi.single l (1 : P))
     have hkosPart_mem : kosPart ∈ koszulSubmodule f :=
       Submodule.sum_mem _ fun _ _ => Submodule.smul_mem _ _ <|
@@ -888,20 +888,21 @@ theorem mem_koszul_sup_smul_ker_of_isLocallyRegular {P : Type*} [CommRing P]
         -- Now sum over `v : T`.
         calc φ (kosPart j)
             = ∑ v : T, φ (μ' v) * (φ (sV : P) * φ (sV : P) *
-                (g (pb v.1 v.2) * V (pa v.1 v.2) j - g (pa v.1 v.2) * V (pb v.1 v.2) j)) := by
+                (g (pb v.val v.property) * V (pa v.val v.property) j -
+                  g (pa v.val v.property) * V (pb v.val v.property) j)) := by
                 dsimp only [kosPart]
                 rw [Finset.sum_apply, map_sum]
                 refine Finset.sum_congr rfl fun v _ => ?_
                 rw [Pi.smul_apply, smul_eq_mul, map_mul, hinner]
           _ = φ (sμ : P) * φ (sV : P) * φ (sV : P) *
-                ∑ v : T, μ v.1 * (g (pb v.1 v.2) * V (pa v.1 v.2) j -
-                  g (pa v.1 v.2) * V (pb v.1 v.2) j) := by
+                ∑ v : T, μ v.val * (g (pb v.val v.property) * V (pa v.val v.property) j -
+                  g (pa v.val v.property) * V (pb v.val v.property) j) := by
                 rw [Finset.mul_sum]
                 refine Finset.sum_congr rfl fun v _ => by rw [hμ' v]; ring
           _ = φ (sμ : P) * φ (sV : P) * φ (sV : P) * ∑ a : Fin c, wA a * V a j := by
                 congr 1
                 have hwA_expand : ∀ a : Fin c,
-                    wA a = ∑ v : T, μ v.1 * (v.1 a) := fun a => by
+                    wA a = ∑ v : T, μ v.val * (v.val a) := fun a => by
                   have h1 := congrFun hμ_eq.symm a
                   rw [Finsupp.sum, Finset.sum_apply] at h1
                   rw [h1, ← Finset.sum_attach (s := T)]
@@ -912,12 +913,12 @@ theorem mem_koszul_sup_smul_ker_of_isLocallyRegular {P : Type*} [CommRing P]
                 simp_rw [mul_assoc]
                 rw [← Finset.mul_sum]
                 congr 1
-                set a₀ := pa v.1 v.2
-                set b₀ := pb v.1 v.2
-                have hv : ∀ a : Fin c, v.1 a =
+                set a₀ := pa v.val v.property
+                set b₀ := pb v.val v.property
+                have hv : ∀ a : Fin c, v.val a =
                     g b₀ * (Pi.single a₀ (1 : A) : Fin c → A) a -
                     g a₀ * (Pi.single b₀ (1 : A) : Fin c → A) a := fun a => by
-                  simpa [a₀, b₀] using congrFun (hpa v.1 v.2) a
+                  simpa [a₀, b₀] using congrFun (hpa v.val v.property) a
                 simp_rw [hv, sub_mul, Finset.sum_sub_distrib]
                 congr 1
                 · rw [Finset.sum_eq_single a₀]
@@ -988,9 +989,9 @@ theorem mem_koszul_sup_smul_ker_of_isLocallyRegular {P : Type*} [CommRing P]
       exact Submodule.smul_mem S _ (add_mem
         (Submodule.smul_mem S _ (Submodule.mem_sup_left hkosPart_mem))
         (Submodule.smul_mem S _ (Submodule.mem_sup_right hkerPart_mem)))
-    exact (t₂ * sTot).2 (hCM hs_mem_C)
+    exact (t₂ * sTot).property (hCM hs_mem_C)
   · -- `I ≰ M`: pick `s ∈ I \ M`, then `s • w ∈ I • ker ≤ S`, contradicting `C ≤ M`.
-    obtain ⟨s, hsI, hsM⟩ := IsConcreteLE.not_le_iff_exists.mp hIM
+    obtain ⟨s, hsI, hsM⟩ := not_le_iff_exists_mem_notMem.mp hIM
     have hw_in_ker : w ∈ LinearMap.ker (Fintype.linearCombination P f) := by
       rw [LinearMap.mem_ker, Fintype.linearCombination_apply]
       simpa [smul_eq_mul] using hwker
@@ -1063,7 +1064,7 @@ theorem projective_cotangent_of_isLocallyRegular {P : Type*} [CommRing P] [IsNoe
         have hzero : algebraMap P A ((p - q) * s - r) = 0 := by
           rw [map_sub, map_mul, hrs, sub_self]
         obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff M.primeCompl A _).mp hzero
-        refine ⟨⟨Ideal.Quotient.mk I (t * s), M.primeCompl.mul_mem t.2 hs⟩, ?_⟩
+        refine ⟨⟨Ideal.Quotient.mk I (t * s), M.primeCompl.mul_mem t.property hs⟩, ?_⟩
         change Ideal.Quotient.mk I (t * s) * Ideal.Quotient.mk I p =
           Ideal.Quotient.mk I (t * s) * Ideal.Quotient.mk I q
         rw [← map_mul, ← map_mul, Ideal.Quotient.eq]
@@ -1079,29 +1080,29 @@ theorem projective_cotangent_of_isLocallyRegular {P : Type*} [CommRing P] [IsNoe
     let _ : Module P I_M.Cotangent :=
       Module.compHom I_M.Cotangent ((Ideal.Quotient.mk I_M).comp (algebraMap P A))
     let fP : I →ₗ[P] I_M.Cotangent :=
-      { toFun := fun x => I_M.toCotangent ⟨algebraMap P A x.1, Ideal.mem_map_of_mem _ x.2⟩
+      { toFun := fun x => I_M.toCotangent ⟨algebraMap P A x.val, Ideal.mem_map_of_mem _ x.property⟩
         map_add' := fun x y => by
-          have hadd : (⟨algebraMap P A (x.1 + y.1),
-              Ideal.mem_map_of_mem _ (add_mem x.2 y.2)⟩ : I_M) =
-              ⟨algebraMap P A x.1, Ideal.mem_map_of_mem _ x.2⟩ +
-              ⟨algebraMap P A y.1, Ideal.mem_map_of_mem _ y.2⟩ := by
-            ext; exact map_add (algebraMap P A) x.1 y.1
-          change I_M.toCotangent ⟨algebraMap P A (x.1 + y.1), _⟩ = _
+          have hadd : (⟨algebraMap P A (x.val + y.val),
+              Ideal.mem_map_of_mem _ (add_mem x.property y.property)⟩ : I_M) =
+              ⟨algebraMap P A x.val, Ideal.mem_map_of_mem _ x.property⟩ +
+              ⟨algebraMap P A y.val, Ideal.mem_map_of_mem _ y.property⟩ := by
+            ext; exact map_add (algebraMap P A) x.val y.val
+          change I_M.toCotangent ⟨algebraMap P A (x.val + y.val), _⟩ = _
           rw [hadd, map_add]
         map_smul' := fun r x => by
-          have hmul : (⟨algebraMap P A (r * x.1),
-              Ideal.mem_map_of_mem _ (Ideal.mul_mem_left _ _ x.2)⟩ : I_M) =
-              (algebraMap P A r) • ⟨algebraMap P A x.1, Ideal.mem_map_of_mem _ x.2⟩ := by
-            ext; exact map_mul (algebraMap P A) r x.1
-          change I_M.toCotangent ⟨algebraMap P A (r * x.1), _⟩ =
+          have hmul : (⟨algebraMap P A (r * x.val),
+              Ideal.mem_map_of_mem _ (Ideal.mul_mem_left _ _ x.property)⟩ : I_M) =
+              (algebraMap P A r) • ⟨algebraMap P A x.val, Ideal.mem_map_of_mem _ x.property⟩ := by
+            ext; exact map_mul (algebraMap P A) r x.val
+          change I_M.toCotangent ⟨algebraMap P A (r * x.val), _⟩ =
             Ideal.Quotient.mk I_M (algebraMap P A r) •
-              I_M.toCotangent ⟨algebraMap P A x.1, _⟩
+              I_M.toCotangent ⟨algebraMap P A x.val, _⟩
           rw [hmul, map_smul]
           rfl }
     let locMap : I.Cotangent →ₗ[P ⧸ I] I_M.Cotangent :=
       { toFun := Submodule.liftQ (I • (⊤ : Submodule P I)) fP fun x hx => by
           rw [LinearMap.mem_ker]
-          change I_M.toCotangent ⟨algebraMap P A x.1, Ideal.mem_map_of_mem _ x.2⟩ = 0
+          change I_M.toCotangent ⟨algebraMap P A x.val, Ideal.mem_map_of_mem _ x.property⟩ = 0
           rw [I_M.toCotangent_eq_zero]
           have hx2 : (x : P) ∈ I ^ 2 := (I.toCotangent_eq_zero x).mp
             ((Submodule.Quotient.mk_eq_zero _).mpr hx)
@@ -1111,13 +1112,13 @@ theorem projective_cotangent_of_isLocallyRegular {P : Type*} [CommRing P] [IsNoe
         map_smul' := fun r x => by
           obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective r
           obtain ⟨y, rfl⟩ := I.toCotangent_surjective x
-          have hmul : (⟨algebraMap P A (p * y.1),
-              Ideal.mem_map_of_mem _ (Ideal.mul_mem_left _ _ y.2)⟩ : I_M) =
-              (algebraMap P A p) • ⟨algebraMap P A y.1, Ideal.mem_map_of_mem _ y.2⟩ := by
-            ext; exact map_mul (algebraMap P A) p y.1
-          change I_M.toCotangent ⟨algebraMap P A (p * y.1), _⟩ =
+          have hmul : (⟨algebraMap P A (p * y.val),
+              Ideal.mem_map_of_mem _ (Ideal.mul_mem_left _ _ y.property)⟩ : I_M) =
+              (algebraMap P A p) • ⟨algebraMap P A y.val, Ideal.mem_map_of_mem _ y.property⟩ := by
+            ext; exact map_mul (algebraMap P A) p y.val
+          change I_M.toCotangent ⟨algebraMap P A (p * y.val), _⟩ =
             Ideal.Quotient.mk I_M (algebraMap P A p) •
-              I_M.toCotangent ⟨algebraMap P A y.1, _⟩
+              I_M.toCotangent ⟨algebraMap P A y.val, _⟩
           rw [hmul, map_smul]
           rfl }
     have hloc_mod : IsLocalizedModule Q.primeCompl locMap := by
@@ -1163,7 +1164,7 @@ theorem projective_cotangent_of_isLocallyRegular {P : Type*} [CommRing P] [IsNoe
         have hzero : algebraMap P A ((u - v) * s - r) = 0 := by
           rw [map_sub, map_mul, hrs, sub_self]
         obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff M.primeCompl A _).mp hzero
-        refine ⟨⟨Ideal.Quotient.mk I (t * s), M.primeCompl.mul_mem t.2 hs⟩, ?_⟩
+        refine ⟨⟨Ideal.Quotient.mk I (t * s), M.primeCompl.mul_mem t.property hs⟩, ?_⟩
         change ((t : P) * s) • I.toCotangent ⟨u, hu⟩ =
           ((t : P) * s) • I.toCotangent ⟨v, hv⟩
         rw [← map_smul, ← map_smul, I.toCotangent_eq]

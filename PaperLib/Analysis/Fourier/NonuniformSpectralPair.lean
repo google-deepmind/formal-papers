@@ -64,6 +64,11 @@ nonuniform spectral pairs on $\mathbb{R}$ (`EuclideanSpace ℝ (Fin 1)`):
   `MeasureTheory.nonuniformSpectrumHilbertBasis`, `MeasureTheory.nonuniformDomainSetHilbertBasis`,
   `MeasureTheory.orthonormal_expBasisLp_dilated_nonuniformDomain`,
   `MeasureTheory.orthonormal_expFreqLp_dilated_nonuniformDomainSet`
+
+## References
+
+* Hari Krishan Malhotra, Manisha Chhillar, Lalit Kumar Vashisht, *Discrete frames of non-uniform
+  shifts in frequency domain*, arXiv:2508.00389 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -644,18 +649,19 @@ theorem exists_expScaledHilbertBasis_half :
 `L^2([0, 1 / b))`. -/
 theorem not_dense_expScaledLp_drop_zero {b : ℝ} (hb : 0 < b) (c₀ : ℝ) :
     (Submodule.span ℂ
-      (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.1)).topologicalClosure ≠ ⊤ := by
+      (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.val)).topologicalClosure ≠ ⊤ := by
   intro htop
   have hmem : expScaledLp b c₀ 0 ∈ (Submodule.span ℂ
-      (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.1)).topologicalClosure := by
+      (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.val)).topologicalClosure := by
     rw [htop]; trivial
   have horth : expScaledLp b c₀ 0 ∈
-      (Submodule.span ℂ (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.1))ᗮ := by
+      (Submodule.span ℂ (Set.range fun l : {k : ℤ // k ≠ 0} ↦ expScaledLp b c₀ l.val))ᗮ := by
     rw [Submodule.mem_orthogonal]; intro v hv
     induction hv using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨l, rfl⟩ := h
-      exact (orthonormal_iff_ite.mp (orthonormal_expScaledLp hb c₀) l.1 0).trans (by simp [l.2])
+      exact (orthonormal_iff_ite.mp (orthonormal_expScaledLp hb c₀) l.val 0).trans
+          (by simp [l.property])
     | zero => simp
     | add _ _ _ _ h1 h2 => rw [inner_add_left, h1, h2, add_zero]
     | smul a _ _ h1 => rw [inner_smul_left, h1, mul_zero]
@@ -1046,10 +1052,10 @@ theorem spectralSum_nonuniformDomain_eq_one {N : ℕ} (hN : 0 < N) {r : ℤ} (hr
     sumIntEquivIntFinTwo.hasSum_iff.mp (HasSum.sum hs0 hs1)
   let e : (ℤ × Fin 2) ≃ nonuniformSpectrum N r :=
     Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr)
-  have hsum_spec : HasSum (fun y : nonuniformSpectrum N r ↦ ‖fourierMeasure μ (ξ + y.1)‖ ^ 2)
+  have hsum_spec : HasSum (fun y : nonuniformSpectrum N r ↦ ‖fourierMeasure μ (ξ + y.val)‖ ^ 2)
       (‖1 + z‖ ^ 2 * (1 / 4 : ℝ) + ‖1 - z‖ ^ 2 * (1 / 4 : ℝ)) :=
     (e.hasSum_iff (f := fun y : nonuniformSpectrum N r ↦
-      ‖fourierMeasure μ (ξ + y.1)‖ ^ 2)).mp hsum_prod
+      ‖fourierMeasure μ (ξ + y.val)‖ ^ 2)).mp hsum_prod
   have hp := parallelogram_law_with_norm (𝕜 := ℝ) (1 : ℂ) z
   rw [norm_one, hz_norm] at hp
   have hval : ‖1 + z‖ ^ 2 * (1 / 4 : ℝ) + ‖1 - z‖ ^ 2 * (1 / 4 : ℝ) = 1 := by linarith
@@ -1100,9 +1106,9 @@ theorem not_isSpectralPair_nonuniformDomain_of_even {N : ℕ} (hN : 0 < N) {r : 
     norm_num
   have hzero : ∀ l : nonuniformSpectrum N (m + m),
       fourierMeasure (volume.restrict (nonuniformDomain N))
-        (WithLp.toLp 2 (fun _ : Fin 1 ↦ (1 : ℝ) / N) + l.1) = 0 := fun l ↦ by
+        (WithLp.toLp 2 (fun _ : Fin 1 ↦ (1 : ℝ) / N) + l.val) = 0 := fun l ↦ by
     rw [fourierMeasure_restrict_nonuniformDomain hN, PiLp.add_apply]
-    obtain ⟨k, hk | hk⟩ := mem_nonuniformSpectrum_iff.mp l.2
+    obtain ⟨k, hk | hk⟩ := mem_nonuniformSpectrum_iff.mp l.property
     · rw [hk, show (WithLp.toLp 2 (fun _ : Fin 1 ↦ (1 : ℝ) / N) :
           EuclideanSpace ℝ (Fin 1)) 0 = (1 : ℝ) / N from rfl,
         exp_neg_pi_mul_N_add_two_int, hpi, add_neg_cancel, zero_mul]
@@ -1172,7 +1178,7 @@ private lemma orthonormal_and_dense_nonuniformDomain {N : ℕ} (hN : 0 < N) {r :
         expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N)
           (nonuniformFreqVec N r k)) =
       (fun l : nonuniformSpectrum N (-r) ↦
-        expCharLp (volume.restrict (nonuniformDomain N)) l.1) ∘
+        expCharLp (volume.restrict (nonuniformDomain N)) l.val) ∘
           negNonuniformSpectrumEquiv hN hr := by
     ext k; rw [Function.comp_apply, expBasisLp_eq_expCharLp, negNonuniformSpectrumEquiv_apply]
   rw [hfun]
@@ -1229,26 +1235,26 @@ private lemma expBasisLp_nonuniformSpectrum_comp {N : ℕ} (hN : 0 < N) {r : ℤ
     let e : nonuniformSpectrum N r ≃ ℤ × Fin 2 :=
       (Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr)).symm
     (fun l : nonuniformSpectrum N r ↦
-        expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.1) =
+        expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.val) =
       (fun k : ℤ × Fin 2 ↦
         expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N)
           (nonuniformFreqVec N r k)) ∘ e := by
   intro e
   ext1 l
   have hl : (Equiv.ofInjective (nonuniformFreqVec N r)
-      (nonuniformFreqVec_injective hN hr) (e l)).1 = l.1 :=
+      (nonuniformFreqVec_injective hN hr) (e l)).val = l.val :=
     congrArg Subtype.val
       ((Equiv.ofInjective (nonuniformFreqVec N r)
-        (nonuniformFreqVec_injective hN hr)).apply_symm_apply ⟨l.1, l.2⟩)
+        (nonuniformFreqVec_injective hN hr)).apply_symm_apply ⟨l.val, l.property⟩)
   change _ = expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N)
-    (Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr) (e l)).1
+    (Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr) (e l)).val
   rw [hl]
 
 /-- Orthonormality of `{exp (2πi λ x)}_{λ ∈ nonuniformSpectrum N r}` indexed as a subtype. -/
 theorem orthonormal_expBasisLp_nonuniformSpectrum {N : ℕ} (hN : 0 < N) {r : ℤ} (hr : Odd r) :
     Orthonormal ℂ
       (fun l : nonuniformSpectrum N r ↦
-        expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.1) := by
+        expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.val) := by
   rw [expBasisLp_nonuniformSpectrum_comp hN hr]
   let e : nonuniformSpectrum N r ≃ ℤ × Fin 2 :=
     (Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr)).symm
@@ -1259,7 +1265,7 @@ theorem dense_expBasisLp_nonuniformSpectrum {N : ℕ} (hN : 0 < N) {r : ℤ} (hr
     ⊤ ≤ (Submodule.span ℂ
       (Set.range fun l : nonuniformSpectrum N r ↦
         expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N)
-          l.1)).topologicalClosure := by
+          l.val)).topologicalClosure := by
   rw [expBasisLp_nonuniformSpectrum_comp hN hr]
   let e : nonuniformSpectrum N r ≃ ℤ × Fin 2 :=
     (Equiv.ofInjective (nonuniformFreqVec N r) (nonuniformFreqVec_injective hN hr)).symm
@@ -1277,7 +1283,7 @@ def nonuniformSpectrumHilbertBasis {N : ℕ} (hN : 0 < N) {r : ℤ} (hr : Odd r)
 @[simp] theorem nonuniformSpectrumHilbertBasis_apply {N : ℕ} (hN : 0 < N) {r : ℤ} (hr : Odd r)
     (l : nonuniformSpectrum N r) :
     nonuniformSpectrumHilbertBasis hN hr l =
-      expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.1 := by
+      expBasisLp (nonuniformDomain N) (volume_nonuniformDomain_ne_top N) l.val := by
   rw [nonuniformSpectrumHilbertBasis]; exact congrFun (HilbertBasis.coe_mk _ _) l
 
 private lemma lpRealSetEquivE1_expBasisLp (N : ℕ) (u : ℝ) :

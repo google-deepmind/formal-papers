@@ -70,13 +70,13 @@ private theorem sublistForall₂_map_real {Q : Type w} [Preorder Q] {l l' : List
 /-- Laver Thm 4.8 for labels in the universe `Type (max (u + 1) w)`. -/
 private theorem laver_core {Q : Type (max (u + 1) w)} [Preorder Q] (hQ : BetterQuasiOrderedLE Q) :
     BetterQuasiOrderedLE {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier} := by
-  have hfs : ∀ Φ : {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier}, FinSumK Φ.1 := fun Φ ↦
-    finSumK_of_sigmaScattered.{u, w} (fun hR ↦ rcode_bqo hR) hQ Φ.1 Φ.2
+  have hfs : ∀ Φ : {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier}, FinSumK Φ.val := fun Φ ↦
+    finSumK_of_sigmaScattered.{u, w} (fun hR ↦ rcode_bqo hR) hQ Φ.val Φ.property
   choose lst hlst using hfs
   refine IsBQO.of_reflect lst (fun Φ Ψ h ↦ ?_) (bqo_list (rcode_bqo hQ))
   have hm : List.SublistForall₂ (· ≤ ·) ((lst Φ).map RCode.real) ((lst Ψ).map RCode.real) :=
     sublistForall₂_map_real h
-  change Φ.1 ≤ Ψ.1
+  change Φ.val ≤ Ψ.val
   exact le_trans (hlst Φ).1 (le_trans (lsum_le_lsum hm) (hlst Ψ).2)
 
 /-- Laver's theorem in the internal carriers: labels in an arbitrary universe. -/
@@ -90,7 +90,7 @@ private theorem laver {Q : Type v} [Preorder Q] (hQ : BetterQuasiOrderedLE Q) :
 
 /-- Unlabelled σ-scattered orders, in the internal carriers. -/
 private theorem sigmaScattered_bqo :
-    IsBQO (fun A B : {L : LinOrd.{u} // IsSigmaScattered L} ↦ Emb A.1 B.1) :=
+    IsBQO (fun A B : {L : LinOrd.{u} // IsSigmaScattered L} ↦ Emb A.val B.val) :=
   IsBQO.of_reflect
     (fun A ↦ (⟨QLO.ofLO.{u} A.val (fun _ ↦ PUnit.unit.{1}), A.property⟩ :
       {Φ : QLO.{u} PUnit.{1} // IsSigmaScattered Φ.carrier}))
@@ -111,12 +111,12 @@ open _root_.Descriptive Laver BQO
 
 /-- The relation "is labelled-embeddable into" on `Q`-labelled linear orders is transitive. -/
 private theorem isTrans_subtype_le {Q : Type v} [Preorder Q] (p : QLO.{u} Q → Prop) :
-    IsTrans {Φ : QLO.{u} Q // p Φ} (fun Φ Ψ ↦ Φ.1 ≤ Ψ.1) :=
+    IsTrans {Φ : QLO.{u} Q // p Φ} (fun Φ Ψ ↦ Φ.val ≤ Ψ.val) :=
   ⟨fun _ _ _ h₁ h₂ ↦ le_trans h₁ h₂⟩
 
 /-- Embeddability of linear orders is transitive. -/
 private theorem isTrans_subtype_embedding (p : LinOrd.{u} → Prop) :
-    IsTrans {L : LinOrd.{u} // p L} (fun A B ↦ Nonempty (A.1 ↪o B.1)) :=
+    IsTrans {L : LinOrd.{u} // p L} (fun A B ↦ Nonempty (A.val ↪o B.val)) :=
   ⟨fun _ _ _ ⟨f⟩ ⟨g⟩ ↦ ⟨f.trans g⟩⟩
 
 /-- **Laver's theorem** (Laver 1971, Theorem 4.8), labelled form: if `Q` is a better-quasi-order,
@@ -130,8 +130,8 @@ A `Q`-labelled linear order is an element of `PaperLib.Order.Laver.QLO Q`: a lin
 theorem isBetterQuasiOrder_labelled_sigmaScattered {Q : Type v} [Preorder Q]
     (hQ : IsBetterQuasiOrder (A := Q) (· ≤ ·)) :
     IsBetterQuasiOrder
-      (fun Φ Ψ : {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier} ↦ Φ.1 ≤ Ψ.1) := by
-  have : IsTrans {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier} (fun Φ Ψ ↦ Φ.1 ≤ Ψ.1) :=
+      (fun Φ Ψ : {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier} ↦ Φ.val ≤ Ψ.val) := by
+  have : IsTrans {Φ : QLO.{u} Q // IsSigmaScattered Φ.carrier} (fun Φ Ψ ↦ Φ.val ≤ Ψ.val) :=
     isTrans_subtype_le _
   rw [← isBQO_iff_isBetterQuasiOrder]
   exact laver ((betterQuasiOrderedLE_iff_isBetterQuasiOrder Q).2 hQ)
@@ -140,7 +140,7 @@ theorem isBetterQuasiOrder_labelled_sigmaScattered {Q : Type v} [Preorder Q]
 better-quasi-order under embeddability. -/
 theorem isBetterQuasiOrder_sigmaScattered_embedding :
     IsBetterQuasiOrder
-      (fun A B : {L : LinOrd.{u} // IsSigmaScattered L} ↦ Nonempty (A.1 ↪o B.1)) := by
+      (fun A B : {L : LinOrd.{u} // IsSigmaScattered L} ↦ Nonempty (A.val ↪o B.val)) := by
   have := isTrans_subtype_embedding (fun L ↦ IsSigmaScattered L)
   rw [← isBQO_iff_isBetterQuasiOrder]
   exact sigmaScattered_bqo
@@ -149,10 +149,10 @@ theorem isBetterQuasiOrder_sigmaScattered_embedding :
 better-quasi-order under embeddability. -/
 theorem isBetterQuasiOrder_scattered_embedding :
     IsBetterQuasiOrder
-      (fun A B : {L : LinOrd.{u} // IsScattered L} ↦ Nonempty (A.1 ↪o B.1)) := by
+      (fun A B : {L : LinOrd.{u} // IsScattered L} ↦ Nonempty (A.val ↪o B.val)) := by
   have := isTrans_subtype_embedding (fun L ↦ IsScattered L)
   rw [← isBQO_iff_isBetterQuasiOrder]
-  exact IsBQO.of_reflect (fun A ↦ ⟨A.1, @IsSigmaScattered.of_isScattered A.1 _ A.2⟩)
+  exact IsBQO.of_reflect (fun A ↦ ⟨A.val, @IsSigmaScattered.of_isScattered A.val _ A.property⟩)
     (fun _ _ h ↦ h) sigmaScattered_bqo
 
 /-- Every countable linear order is σ-scattered. In particular `ℚ`, which is not scattered
@@ -165,9 +165,9 @@ theorem isSigmaScattered_of_countable (L : Type u) [LinearOrder L] [Countable L]
 /-- **Fraïssé's conjecture** (proved by Laver 1971): the countable linear orders are
 well-quasi-ordered under embeddability. -/
 theorem wellQuasiOrdered_countable_embedding :
-    WellQuasiOrdered (fun A B : {L : LinOrd.{u} // Countable L} ↦ Nonempty (A.1 ↪o B.1)) :=
+    WellQuasiOrdered (fun A B : {L : LinOrd.{u} // Countable L} ↦ Nonempty (A.val ↪o B.val)) :=
   fun f ↦ isBetterQuasiOrder_sigmaScattered_embedding.exists_lt
-    (fun n ↦ ⟨(f n).1, @isSigmaScattered_of_countable (f n).1 _ (f n).2⟩)
+    (fun n ↦ ⟨(f n).val, @isSigmaScattered_of_countable (f n).val _ (f n).property⟩)
 
 /-- **Fraïssé's conjecture** (proved by Laver 1971), sequence form: in every sequence of countable
 linear orders, some term embeds into a later term. -/

@@ -25,7 +25,10 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.L2Space
@@ -37,6 +40,12 @@ import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 This module develops the Dirichlet Sobolev space `DomainH10 I Ω` on open subsets `Ω : Opens M` of
 general (possibly noncompact) smooth boundaryless Riemannian manifolds `(M, g)`, precompact open
 exhaustions, and the Lax–Milgram Dirichlet resolvent `(L_Ω + λ)⁻¹`, under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +85,7 @@ variable {I} {Ω : Opens M}
       HasCompactSupport (u : M → ℝ) ∧ tsupport (u : M → ℝ) ⊆ (Ω : Set M) := Iff.rfl
 
 instance : DFunLike (DomainSmoothCompact I Ω) M (fun _ ↦ ℝ) where
-  coe u := (u.1 : M → ℝ)
+  coe u := (u.val : M → ℝ)
   coe_injective _ _ h := Subtype.ext (DFunLike.ext _ _ (congrFun h))
 
 /-- Construct an element of `DomainSmoothCompact I Ω` from a smooth map and support proofs. -/
@@ -104,16 +113,16 @@ def DomainSmoothCompact.mk (f : C^∞⟮I, M; ℝ⟯) (hsupp : HasCompactSupport
     ⇑(DomainSmoothCompact.mk (I := I) (Ω := Ω) f hsupp htsupp) = (f : M → ℝ) := (rfl)
 
 theorem DomainSmoothCompact.contMDiff (u : DomainSmoothCompact I Ω) :
-    ContMDiff I 𝓘(ℝ) ∞ (u : M → ℝ) := u.1.contMDiff
+    ContMDiff I 𝓘(ℝ) ∞ (u : M → ℝ) := u.val.contMDiff
 
 theorem DomainSmoothCompact.continuous (u : DomainSmoothCompact I Ω) :
     Continuous (u : M → ℝ) := u.contMDiff.continuous
 
 @[simp] theorem DomainSmoothCompact.hasCompactSupport (u : DomainSmoothCompact I Ω) :
-    HasCompactSupport (u : M → ℝ) := u.2.1
+    HasCompactSupport (u : M → ℝ) := u.property.1
 
 @[simp] theorem DomainSmoothCompact.tsupport_subset (u : DomainSmoothCompact I Ω) :
-    tsupport (u : M → ℝ) ⊆ (Ω : Set M) := u.2.2
+    tsupport (u : M → ℝ) ⊆ (Ω : Set M) := u.property.2
 
 theorem DomainSmoothCompact.eq_zero_of_notMem (u : DomainSmoothCompact I Ω) {x : M}
     (hx : x ∉ (Ω : Set M)) : u x = 0 :=
@@ -122,7 +131,7 @@ theorem DomainSmoothCompact.eq_zero_of_notMem (u : DomainSmoothCompact I Ω) {x 
 /-- Monotone inclusion `DomainSmoothCompact I Ω₁ →ₗ[ℝ] DomainSmoothCompact I Ω₂` for `Ω₁ ≤ Ω₂`. -/
 def DomainSmoothCompact.inclusion {Ω₁ Ω₂ : Opens M} (h : Ω₁ ≤ Ω₂) :
     DomainSmoothCompact I Ω₁ →ₗ[ℝ] DomainSmoothCompact I Ω₂ where
-  toFun u := ⟨u.1, u.hasCompactSupport, u.tsupport_subset.trans h⟩
+  toFun u := ⟨u.val, u.hasCompactSupport, u.tsupport_subset.trans h⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -442,7 +451,7 @@ theorem denseRange_toLpRestrict [T2Space M] [SigmaCompactSpace M] [IsManifold I 
     refine Lp.simpleFunc.induction (P := fun g : Lp.simpleFunc ℝ 2 μΩ ↦ ∀ δ > 0,
       ∃ u : DomainSmoothCompact I Ω,
         ‖toLpRestrict I Ω (ofSmoothCompact u) - (g : Lp ℝ 2 μΩ)‖ < δ)
-      two_ne_zero ENNReal.ofNat_ne_top ?_ ?_
+      ENNReal.ofNat_ne_top ?_ ?_
     · intro c t ht hμt δ hδ
       let t' : Set M := t ∩ (Ω : Set M)
       have ht'_meas : MeasurableSet t' := ht.inter Ω.isOpen.measurableSet

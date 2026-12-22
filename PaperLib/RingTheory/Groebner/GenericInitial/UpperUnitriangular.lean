@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.Groebner.GenericInitial.Basic
+public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Coordinate.Bialgebra
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
@@ -17,8 +18,8 @@ unitriangular sufficiency for generic initial ideals over arbitrary (finite or i
 ## Main declarations
 
 - Upper unitriangular matrices & `U * L` decomposition:
-  `Matrix.TriIdx`, `Matrix.upperUnitriangularMat`, `Matrix.genericUpperUnitriangularMat`,
-  `Matrix.trailingPrincipalMinorsProd`, `Matrix.ulDecomposition_of_trailingPrincipalMinorsProd`,
+  `Matrix.upperUnitriangularMat`, `Matrix.trailingPrincipalMinorsProd`,
+  `Matrix.ulDecomposition_of_trailingPrincipalMinorsProd`,
   `Matrix.exists_poly_ulDecomposition`.
 - Lower-triangular invariance & upper unitriangular sufficiency (Bermejo–Gimenez):
   `MonomialOrder.IsAscending`, `MonomialOrder.HasDegreeWeight`,
@@ -72,73 +73,80 @@ end MonomialOrder
 
 namespace Matrix
 
-/-- Strict upper-triangular coordinate index `{p : Fin n × Fin n // p.1 < p.2}` of size `n(n-1)/2`.
--/
-abbrev TriIdx (n : ℕ) : Type := { p : Fin n × Fin n // p.1 < p.2 }
-
 section UpperUnitriangular
 variable {n : ℕ} {R : Type*} [CommSemiring R]
 
-/-- Upper unitriangular `n × n` matrix parameterized by `a : TriIdx n → R`, with `1` on the
-diagonal, `0` strictly below the diagonal, and `a ⟨(i, j), hij⟩` for `i < j`. -/
-def upperUnitriangularMat (a : TriIdx n → R) : Matrix (Fin n) (Fin n) R :=
+/-- Upper unitriangular `n × n` matrix parameterized by
+`a : TauCeti.UpperUnitriangular.Index (Fin n) → R`, with `1` on the diagonal, `0` strictly below
+the diagonal, and `a ⟨(i, j), hij⟩` for `i < j`. Kept computable (upstream
+`TauCeti.unitDiagonalMatrixOfEntries` is noncomputable). -/
+def upperUnitriangularMat (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) :
+    Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
     if hij : i < j then a ⟨(i, j), hij⟩ else if i = j then 1 else 0
 
 /-- Definitional unfolding of `Matrix.upperUnitriangularMat`. -/
-theorem upperUnitriangularMat_def (a : TriIdx n → R) :
+theorem upperUnitriangularMat_def (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) :
     upperUnitriangularMat a =
       Matrix.of fun i j ↦
         if hij : i < j then a ⟨(i, j), hij⟩ else if i = j then 1 else 0 := rfl
 
-@[simp, grind =] theorem upperUnitriangularMat_apply (a : TriIdx n → R) (i j : Fin n) :
+@[simp, grind =] theorem upperUnitriangularMat_apply
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) (i j : Fin n) :
     upperUnitriangularMat a i j =
       if hij : i < j then a ⟨(i, j), hij⟩ else if i = j then 1 else 0 := rfl
 
-@[grind =] theorem upperUnitriangularMat_apply_diag (a : TriIdx n → R) (i : Fin n) :
+@[grind =] theorem upperUnitriangularMat_apply_diag
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) (i : Fin n) :
     upperUnitriangularMat a i i = 1 := by simp
 
-theorem upperUnitriangularMat_apply_of_lt (a : TriIdx n → R) {i j : Fin n} (hij : i < j) :
+theorem upperUnitriangularMat_apply_of_lt (a : TauCeti.UpperUnitriangular.Index (Fin n) → R)
+    {i j : Fin n} (hij : i < j) :
     upperUnitriangularMat a i j = a ⟨(i, j), hij⟩ := by simp [hij]
 
-theorem upperUnitriangularMat_apply_of_gt (a : TriIdx n → R) {i j : Fin n} (hji : j < i) :
+theorem upperUnitriangularMat_apply_of_gt (a : TauCeti.UpperUnitriangular.Index (Fin n) → R)
+    {i j : Fin n} (hji : j < i) :
     upperUnitriangularMat a i j = 0 := by
   simp [not_lt_of_gt hji, ne_of_gt hji]
 
 /-- `upperUnitriangularMat a` is upper triangular. -/
-theorem isUpperTriangular_upperUnitriangularMat (a : TriIdx n → R) :
+theorem isUpperTriangular_upperUnitriangularMat
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) :
     (upperUnitriangularMat a).IsUpperTriangular :=
   fun _ _ hji ↦ upperUnitriangularMat_apply_of_gt a hji
 
+/-- `upperUnitriangularMat a` is upper unitriangular. -/
+theorem isUpperUnitriangular_upperUnitriangularMat
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) :
+    (upperUnitriangularMat a).IsUpperUnitriangular :=
+  (isUpperUnitriangular_def _).mpr
+    ⟨isUpperTriangular_upperUnitriangularMat a, upperUnitriangularMat_apply_diag a⟩
+
 end UpperUnitriangular
 
-/-- Generic upper unitriangular `n × n` matrix over `MvPolynomial (TriIdx n) R`. -/
-noncomputable def genericUpperUnitriangularMat (n : ℕ) (R : Type*) [CommSemiring R] :
-    Matrix (Fin n) (Fin n) (MvPolynomial (TriIdx n) R) :=
-  upperUnitriangularMat X
-
-/-- Definitional unfolding of `Matrix.genericUpperUnitriangularMat`. -/
-theorem genericUpperUnitriangularMat_def (n : ℕ) (R : Type*) [CommSemiring R] :
-    genericUpperUnitriangularMat n R = upperUnitriangularMat X := rfl
-
-@[grind =] theorem genericUpperUnitriangularMat_map_aeval {n : ℕ} {R : Type*}
-    [CommSemiring R] (a : TriIdx n → R) :
-    (genericUpperUnitriangularMat n R).map (aeval a) = upperUnitriangularMat a := by
-  ext i j; simp only [Matrix.map_apply, genericUpperUnitriangularMat_def,
-    upperUnitriangularMat_apply]
-  split_ifs <;> simp
+@[grind =] theorem map_aeval_upperUnitriangular_genericMatrix {n : ℕ} {R A : Type*}
+    [CommSemiring R] [CommSemiring A] [Algebra R A]
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → A) :
+    (TauCeti.UpperUnitriangular.genericMatrix R (Fin n)).map (aeval a) =
+      upperUnitriangularMat a := by
+  have h := TauCeti.UpperUnitriangular.map_aeval_genericMatrix R (Fin n)
+    (upperUnitriangularMat a) (isUpperUnitriangular_upperUnitriangularMat a)
+  have ha : (fun ij : TauCeti.UpperUnitriangular.Index (Fin n) ↦
+      upperUnitriangularMat a ij.val.1 ij.val.2) = a := by
+    funext ij; exact upperUnitriangularMat_apply_of_lt a ij.property
+  rwa [ha] at h
 
 section UpperUnitriangularRing
 variable {n : ℕ} {R : Type*} [CommRing R]
 
-@[simp, grind =] theorem det_upperUnitriangularMat (a : TriIdx n → R) :
-    (upperUnitriangularMat a).det = 1 := by
-  rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_upperUnitriangularMat a)]
-  exact Finset.prod_eq_one fun i _ ↦ upperUnitriangularMat_apply_diag a i
+@[simp, grind =] theorem det_upperUnitriangularMat
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → R) :
+    (upperUnitriangularMat a).det = 1 :=
+  (isUpperUnitriangular_upperUnitriangularMat a).det_eq_one
 
 /-- `upperUnitriangularMat 0` is the identity matrix. -/
 @[simp, grind =] theorem upperUnitriangularMat_zero :
-    upperUnitriangularMat (0 : TriIdx n → R) = 1 := by
+    upperUnitriangularMat (0 : TauCeti.UpperUnitriangular.Index (Fin n) → R) = 1 := by
   ext i j; simp only [upperUnitriangularMat_apply, Pi.zero_apply, Matrix.one_apply]
   split_ifs with hij heq
   · exfalso; exact (ne_of_lt hij) heq
@@ -209,11 +217,11 @@ and lower triangular. -/
 theorem ulDecomposition_of_trailingPrincipalMinorsProd {K L : Type*} [CommRing K] [Field L]
     [Algebra K L] {n : ℕ} {A : Matrix (Fin n) (Fin n) L}
     (hA : aeval (Function.uncurry A) (trailingPrincipalMinorsProd n K) ≠ 0) :
-    ∃ (a : TriIdx n → L) (L_mat : Matrix (Fin n) (Fin n) L),
+    ∃ (a : TauCeti.UpperUnitriangular.Index (Fin n) → L) (L_mat : Matrix (Fin n) (Fin n) L),
       L_mat.IsLowerTriangular ∧ IsUnit L_mat.det ∧ A = upperUnitriangularMat a * L_mat := by
   induction n with
   | zero =>
-    exact ⟨fun x ↦ Fin.elim0 x.1.1, 1, fun i ↦ Fin.elim0 i, by simp,
+    exact ⟨fun x ↦ Fin.elim0 x.val.1, 1, fun i ↦ Fin.elim0 i, by simp,
       Matrix.ext fun i ↦ Fin.elim0 i⟩
   | succ m ih =>
     simp only [trailingPrincipalMinorsProd, map_mul] at hA
@@ -295,7 +303,7 @@ theorem ulDecomposition_of_trailingPrincipalMinorsProd {K L : Type*} [CommRing K
       · have hij' : j' < i' := Fin.succ_lt_succ_iff.mp hji'
         simp only [U, U_blk, Matrix.submatrix_apply, he_succ, fromBlocks_apply₂₂]
         exact upperUnitriangularMat_apply_of_gt a_m hij'
-    let a : TriIdx (m + 1) → L := fun p ↦ U p.1.1 p.1.2
+    let a : TauCeti.UpperUnitriangular.Index (Fin (m + 1)) → L := fun p ↦ U p.val.1 p.val.2
     have hU_eq : U = upperUnitriangularMat a := by
       ext i j; simp only [upperUnitriangularMat_apply, a]
       split_ifs with hij heq
@@ -324,7 +332,7 @@ theorem ulDecomposition_of_trailingPrincipalMinorsProd {K L : Type*} [CommRing K
 theorem exists_poly_ulDecomposition {K : Type*} [Field K] (n : ℕ) :
     ∃ P : MvPolynomial (Fin n × Fin n) K, P ≠ 0 ∧
       ∀ A : Matrix (Fin n) (Fin n) K, aeval (Function.uncurry A) P ≠ 0 →
-        ∃ (a : TriIdx n → K) (L : Matrix (Fin n) (Fin n) K),
+        ∃ (a : TauCeti.UpperUnitriangular.Index (Fin n) → K) (L : Matrix (Fin n) (Fin n) K),
           L.IsLowerTriangular ∧ IsUnit L.det ∧ A = upperUnitriangularMat a * L :=
   ⟨trailingPrincipalMinorsProd n K, fun h0 ↦
       one_ne_zero ((aeval_one_trailingPrincipalMinorsProd n K).symm.trans (by rw [h0, map_zero])),
@@ -377,7 +385,7 @@ private theorem degree_linearSubst_lowerTriangular_X {m : MonomialOrder (Fin n)}
         (monomial (Finsupp.single j 1) (L i j)).coeff (Finsupp.single i 1) = 0 :=
       Finset.sum_eq_zero fun j hj ↦ by
         have hji : j < i := (Finset.mem_filter.mp hj).2
-        rw [coeff_monomial, ite_eq_right fun heq ↦ ne_of_lt hji
+        rw [coeff_monomial, ite_eq_right fun heq ↦ ne_of_gt hji
           (Finsupp.single_left_injective one_ne_zero heq)]
     rw [h0, add_zero]
   have hne0 : linearSubst L (X i) ≠ 0 := fun h0 ↦ hdiag_ne (by rw [← hcoeff_i, h0]; simp)
@@ -420,14 +428,14 @@ private theorem degree_linearSubst_lowerTriangular_monomial {m : MonomialOrder (
   ext k
   have hsum_k : (∑ i ∈ α.support, α i • Finsupp.single i 1) k =
       ∑ i ∈ α.support, (α i • Finsupp.single i 1) k :=
-    map_sum (Finsupp.lapply (R := ℕ) k) _ _
+    map_sum (FunLike.evalLinearMap ℕ (Fin n →₀ ℕ) k) _ _
   rw [hsum_k]
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite,
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite,
     mul_one, mul_zero]
   by_cases hk : k ∈ α.support
-  · rw [Finset.sum_eq_single k (fun j _ hjk ↦ ite_eq_right hjk) (fun h ↦ False.elim (h hk)),
-      ite_eq_left rfl]
-  · rw [Finset.sum_eq_zero fun j hj ↦ ite_eq_right fun hjk : j = k ↦ hk (hjk ▸ hj),
+  · rw [Finset.sum_eq_single k (fun j _ hjk ↦ ite_eq_right (Ne.symm hjk))
+      (fun h ↦ False.elim (h hk)), ite_eq_left rfl]
+  · rw [Finset.sum_eq_zero fun j hj ↦ ite_eq_right fun hkj : k = j ↦ hk (hkj.symm ▸ hj),
       Finsupp.notMem_support_iff.mp hk]
 
 private theorem degree_linearSubst_lowerTriangular {m : MonomialOrder (Fin n)}
@@ -528,57 +536,60 @@ end LowerTriangularInvariance
 section UpperUnitriangularSufficiency
 variable {n : ℕ} {K : Type*} [Field K]
 
-/-- Parametric degree-`q` coefficient matrix for `I` under `Matrix.genericUpperUnitriangularMat n K`
-over `MvPolynomial (Matrix.TriIdx n) K`. -/
+/-- Parametric degree-`q` coefficient matrix for `I` under
+`TauCeti.UpperUnitriangular.genericMatrix K (Fin n)` over
+`MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K`. -/
 noncomputable def upperUnitriangularDegreeMatrix (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
     Matrix (Fin (Module.finrank K (I.homogeneousPiece q)))
-      (degreeMonomials n q) (MvPolynomial (Matrix.TriIdx n) K) :=
+      (degreeMonomials n q) (MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K) :=
   let b := Module.finBasis K (I.homogeneousPiece q)
   Matrix.of fun k α ↦
-    (linearSubst (Matrix.genericUpperUnitriangularMat n K)
-      (MvPolynomial.map C (b k : MvPolynomial (Fin n) K))).coeff α.1
+    (linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+      (MvPolynomial.map C (b k : MvPolynomial (Fin n) K))).coeff α.val
 
 /-- Definitional unfolding of `MonomialOrder.upperUnitriangularDegreeMatrix`. -/
 theorem upperUnitriangularDegreeMatrix_def (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
     upperUnitriangularDegreeMatrix I q =
       Matrix.of fun k α ↦
-        (linearSubst (Matrix.genericUpperUnitriangularMat n K)
+        (linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
           (MvPolynomial.map C
-            (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 :=
+            (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val :=
   rfl
 
 @[simp, grind =] theorem upperUnitriangularDegreeMatrix_apply
     (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ)
     (k : Fin (Module.finrank K (I.homogeneousPiece q))) (α : degreeMonomials n q) :
     upperUnitriangularDegreeMatrix I q k α =
-      (linearSubst (Matrix.genericUpperUnitriangularMat n K)
+      (linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
         (MvPolynomial.map C
-          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 := rfl
+          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val :=
+  rfl
 
-/-- Specialization of `upperUnitriangularDegreeMatrix I q` at `a : Matrix.TriIdx n → K` equals
+/-- Specialization of `upperUnitriangularDegreeMatrix I q` at
+`a : TauCeti.UpperUnitriangular.Index (Fin n) → K` equals
 `evalDegreeMatrix I q id (Matrix.upperUnitriangularMat a)`. -/
 theorem upperUnitriangularDegreeMatrix_map_aeval (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ)
-    (a : Matrix.TriIdx n → K) :
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → K) :
     (upperUnitriangularDegreeMatrix I q).map (aeval a) =
       evalDegreeMatrix I q (RingHom.id K) (Matrix.upperUnitriangularMat a) := by
   ext k α
   simp only [Matrix.map_apply, upperUnitriangularDegreeMatrix_apply, evalDegreeMatrix_apply]
   change (aeval a).toRingHom
-    ((linearSubst (Matrix.genericUpperUnitriangularMat n K)
-      (MvPolynomial.map C _)).coeff α.1) = _
+    ((linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+      (MvPolynomial.map C _)).coeff α.val) = _
   rw [← MvPolynomial.coeff_map, MvPolynomial.map_linearSubst, MvPolynomial.map_map]
   have hcomp : (aeval a).toRingHom.comp C = RingHom.id K := by ext; simp
-  have hmat : (Matrix.genericUpperUnitriangularMat n K).map (aeval a).toRingHom =
-      Matrix.upperUnitriangularMat a := Matrix.genericUpperUnitriangularMat_map_aeval a
+  have hmat : (TauCeti.UpperUnitriangular.genericMatrix K (Fin n)).map (aeval a).toRingHom =
+      Matrix.upperUnitriangularMat a := Matrix.map_aeval_upperUnitriangular_genericMatrix a
   rw [hcomp, hmat]
 
 private theorem upperUnitriangularDegreeMatrix_map_fractionRing
     (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
-    let R_u := MvPolynomial (Matrix.TriIdx n) K
+    let R_u := MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K
     let F_u := FractionRing R_u
     (upperUnitriangularDegreeMatrix I q).map (algebraMap R_u F_u) =
       evalDegreeMatrix I q ((algebraMap R_u F_u).comp C)
-        ((Matrix.genericUpperUnitriangularMat n K).map (algebraMap R_u F_u)) := by
+        ((TauCeti.UpperUnitriangular.genericMatrix K (Fin n)).map (algebraMap R_u F_u)) := by
   intro R_u F_u; ext k α
   simp only [Matrix.map_apply, upperUnitriangularDegreeMatrix_apply, evalDegreeMatrix_apply]
   rw [← MvPolynomial.coeff_map, MvPolynomial.map_linearSubst, MvPolynomial.map_map]
@@ -586,12 +597,13 @@ private theorem upperUnitriangularDegreeMatrix_map_fractionRing
 attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- **Upper unitriangular pivot identity.** Over any field `K` (finite or infinite), for an
 ascending monomial order `m` and homogeneous ideal `I`, the greedy pivot columns of
-`upperUnitriangularDegreeMatrix I q` over `FractionRing (MvPolynomial (Matrix.TriIdx n) K)` coincide
-with `genericPivotCols m I q`. -/
+`upperUnitriangularDegreeMatrix I q` over
+`FractionRing (MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K)` coincide with
+`genericPivotCols m I q`. -/
 theorem greedyPivotCols_upperUnitriangularDegreeMatrix_eq {m : MonomialOrder (Fin n)}
     (hm_asc : m.IsAscending) {I : Ideal (MvPolynomial (Fin n) K)}
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K)) (q : ℕ) :
-    let R_u := MvPolynomial (Matrix.TriIdx n) K
+    let R_u := MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K
     let F_u := FractionRing R_u
     greedyPivotCols m ((upperUnitriangularDegreeMatrix I q).map (algebraMap R_u F_u)) =
       genericPivotCols m I q := by
@@ -604,7 +616,8 @@ theorem greedyPivotCols_upperUnitriangularDegreeMatrix_eq {m : MonomialOrder (Fi
   let B_F := B_gen.map (algebraMap R F)
   let S_u := greedyPivotCols m B_uF
   let S_g := genericPivotCols m I q
-  let emb : R →ₐ[K] R_u := aeval (Function.uncurry (Matrix.genericUpperUnitriangularMat n K))
+  let emb : R →ₐ[K] R_u :=
+    aeval (Function.uncurry (TauCeti.UpperUnitriangular.genericMatrix K (Fin n)))
   have hB_emb : B_gen.map emb.toRingHom = B_u := by
     refine Matrix.ext fun k α ↦ ?_
     simp only [Matrix.map_apply, B_gen, B_u, genericDegreeMatrix_apply,
@@ -614,8 +627,8 @@ theorem greedyPivotCols_upperUnitriangularDegreeMatrix_eq {m : MonomialOrder (Fi
       change emb (C x) = C x
       exact aeval_C _ x
     have hmat : (genericMatrix n K).map emb.toRingHom =
-        Matrix.genericUpperUnitriangularMat n K := Matrix.ext fun i j ↦ by
-      change emb (X (i, j)) = Matrix.genericUpperUnitriangularMat n K i j
+        TauCeti.UpperUnitriangular.genericMatrix K (Fin n) := Matrix.ext fun i j ↦ by
+      change emb (X (i, j)) = TauCeti.UpperUnitriangular.genericMatrix K (Fin n) i j
       exact aeval_X _ (i, j)
     rw [hcomp, hmat]
   obtain ⟨r_u, hr_u⟩ := exists_minor_ne_zero_generic_greedyPivotCols m B_u
@@ -679,21 +692,15 @@ theorem greedyPivotCols_upperUnitriangularDegreeMatrix_eq {m : MonomialOrder (Fi
     refine Matrix.ext fun k α ↦ ?_
     simp only [Matrix.map_apply, B_u, upperUnitriangularDegreeMatrix_apply, evalDegreeMatrix_apply]
     change ev_aF.toRingHom
-      ((linearSubst (Matrix.genericUpperUnitriangularMat n K)
-        (MvPolynomial.map C _)).coeff α.1) = _
+      ((linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+        (MvPolynomial.map C _)).coeff α.val) = _
     rw [← MvPolynomial.coeff_map, MvPolynomial.map_linearSubst, MvPolynomial.map_map]
     have hcomp : ev_aF.toRingHom.comp C = φ := RingHom.ext fun x ↦ by
       change aeval a_F (C x) = algebraMap R F (C x)
       rw [aeval_C]
       exact IsScalarTower.algebraMap_apply K R F x
-    have hmat : (Matrix.genericUpperUnitriangularMat n K).map ev_aF.toRingHom =
-        Matrix.upperUnitriangularMat a_F := Matrix.ext fun i j ↦ by
-      simp only [Matrix.map_apply, Matrix.genericUpperUnitriangularMat_def,
-        Matrix.upperUnitriangularMat_apply]
-      split_ifs with hij heq
-      · exact aeval_X a_F ⟨(i, j), hij⟩
-      · exact map_one _
-      · exact map_zero _
+    have hmat : (TauCeti.UpperUnitriangular.genericMatrix K (Fin n)).map ev_aF.toRingHom =
+        Matrix.upperUnitriangularMat a_F := Matrix.map_aeval_upperUnitriangular_genericMatrix a_F
     rw [hcomp, hmat]
   rw [← hBu_ev] at hsp_UF
   have hpiv_UF : (greedyPivotCols m (B_u.map ev_aF)).image Subtype.val =
@@ -724,12 +731,13 @@ theorem greedyPivotCols_upperUnitriangularDegreeMatrix_eq {m : MonomialOrder (Fi
 attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- **Upper unitriangular generic pivot exponents.** For an ascending monomial order `m` and
 homogeneous ideal `I`, the generic pivot exponents computed from
-`upperUnitriangularDegreeMatrix I q` over `FractionRing (MvPolynomial (Matrix.TriIdx n) K)` equal
+`upperUnitriangularDegreeMatrix I q` over
+`FractionRing (MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K)` equal
 `genericPivotExponents m I q`. -/
 theorem genericPivotExponents_upperUnitriangular_eq {m : MonomialOrder (Fin n)}
     (hm_asc : m.IsAscending) {I : Ideal (MvPolynomial (Fin n) K)}
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K)) (q : ℕ) :
-    let R_u := MvPolynomial (Matrix.TriIdx n) K
+    let R_u := MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K
     let F_u := FractionRing R_u
     (greedyPivotCols m ((upperUnitriangularDegreeMatrix I q).map
       (algebraMap R_u F_u))).image Subtype.val = genericPivotExponents m I q := by
@@ -740,51 +748,55 @@ theorem genericPivotExponents_upperUnitriangular_eq {m : MonomialOrder (Fin n)}
 of homogeneous polynomials of degrees `d : κ → ℕ`: pairs `(k, β)` with `d k ≤ q` and
 `β ∈ degreeMonomials n (q - d k)`. -/
 abbrev GenShiftIdx (n : ℕ) {κ : Type*} (d : κ → ℕ) (q : ℕ) : Type _ :=
-  Σ k : {k : κ // d k ≤ q}, degreeMonomials n (q - d k.1)
+  Σ k : {k : κ // d k ≤ q}, degreeMonomials n (q - d k.val)
 
 /-- Parametric degree-`q` coefficient matrix built directly from a homogeneous generating family
-`g : κ → MvPolynomial (Fin n) K` of degrees `d : κ → ℕ` under `Matrix.genericUpperUnitriangularMat`
-(used in parametric upper-unitriangular generic initial ideal computation). -/
+`g : κ → MvPolynomial (Fin n) K` of degrees `d : κ → ℕ` under
+`TauCeti.UpperUnitriangular.genericMatrix K (Fin n)` (used in parametric upper-unitriangular
+generic initial ideal computation). -/
 noncomputable def upperUnitriangularGenMatrix {κ : Type*}
     (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ) (q : ℕ) :
-    Matrix (GenShiftIdx n d q) (degreeMonomials n q) (MvPolynomial (Matrix.TriIdx n) K) :=
+    Matrix (GenShiftIdx n d q) (degreeMonomials n q)
+      (MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K) :=
   Matrix.of fun idx α ↦
-    (monomial idx.2.1 1 *
-      linearSubst (Matrix.genericUpperUnitriangularMat n K)
-        (MvPolynomial.map C (g idx.1.1))).coeff α.1
+    (monomial idx.2.val 1 *
+      linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+        (MvPolynomial.map C (g idx.1.val))).coeff α.val
 
 /-- Definitional unfolding of `MonomialOrder.upperUnitriangularGenMatrix`. -/
 theorem upperUnitriangularGenMatrix_def {κ : Type*}
     (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ) (q : ℕ) :
     upperUnitriangularGenMatrix g d q =
       Matrix.of fun idx α ↦
-        (monomial idx.2.1 1 *
-          linearSubst (Matrix.genericUpperUnitriangularMat n K)
-            (MvPolynomial.map C (g idx.1.1))).coeff α.1 := rfl
+        (monomial idx.2.val 1 *
+          linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+            (MvPolynomial.map C (g idx.1.val))).coeff α.val := rfl
 
 @[simp, grind =] theorem upperUnitriangularGenMatrix_apply {κ : Type*}
     (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ) (q : ℕ)
     (idx : GenShiftIdx n d q) (α : degreeMonomials n q) :
     upperUnitriangularGenMatrix g d q idx α =
-      (monomial idx.2.1 1 *
-        linearSubst (Matrix.genericUpperUnitriangularMat n K)
-          (MvPolynomial.map C (g idx.1.1))).coeff α.1 := rfl
+      (monomial idx.2.val 1 *
+        linearSubst (TauCeti.UpperUnitriangular.genericMatrix K (Fin n))
+          (MvPolynomial.map C (g idx.1.val))).coeff α.val := rfl
 
-/-- Specialization of `upperUnitriangularGenMatrix g d q` at `a : Matrix.TriIdx n → K`. -/
+/-- Specialization of `upperUnitriangularGenMatrix g d q` at
+`a : TauCeti.UpperUnitriangular.Index (Fin n) → K`. -/
 theorem upperUnitriangularGenMatrix_map_aeval {κ : Type*}
-    (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ) (q : ℕ) (a : Matrix.TriIdx n → K) :
+    (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ) (q : ℕ)
+    (a : TauCeti.UpperUnitriangular.Index (Fin n) → K) :
     (upperUnitriangularGenMatrix g d q).map (aeval a) =
       Matrix.of fun idx α ↦
-        (monomial idx.2.1 1 *
-          linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.1)).coeff α.1 := by
+        (monomial idx.2.val 1 *
+          linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.val)).coeff α.val := by
   ext idx α
   simp only [Matrix.map_apply, upperUnitriangularGenMatrix_apply, Matrix.of_apply]
   change (aeval a).toRingHom _ = _
   rw [← MvPolynomial.coeff_map, map_mul, MvPolynomial.map_monomial, map_one,
     MvPolynomial.map_linearSubst, MvPolynomial.map_map]
   have hcomp : (aeval a).toRingHom.comp C = RingHom.id K := RingHom.ext fun x ↦ aeval_C a x
-  have hmat : (Matrix.genericUpperUnitriangularMat n K).map (aeval a).toRingHom =
-      Matrix.upperUnitriangularMat a := Matrix.genericUpperUnitriangularMat_map_aeval a
+  have hmat : (TauCeti.UpperUnitriangular.genericMatrix K (Fin n)).map (aeval a).toRingHom =
+      Matrix.upperUnitriangularMat a := Matrix.map_aeval_upperUnitriangular_genericMatrix a
   rw [hcomp, hmat, MvPolynomial.map_id]
 
 attribute [local instance] MvPolynomial.gradedAlgebra MvPolynomial.weightedGradedAlgebra in
@@ -798,7 +810,7 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
     {I : Ideal (MvPolynomial (Fin n) K)} (hI_span : Ideal.span (Set.range g) = I)
     {A : Matrix (Fin n) (Fin n) L} (hA : IsUnit A.det) (q : ℕ) :
     Submodule.span L (Set.range fun idx : GenShiftIdx n d q ↦
-      monomial idx.2.1 (1 : L) * linearSubst A (MvPolynomial.map φ (g idx.1.1))) =
+      monomial idx.2.val (1 : L) * linearSubst A (MvPolynomial.map φ (g idx.1.val))) =
       ((I.map (MvPolynomial.map φ)).linearSubstMap A).homogeneousPiece q := by
   classical
   have hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K) := by
@@ -807,15 +819,15 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
   have hsub_base : ∀ (m_deg : ℕ),
       (I.homogeneousPiece m_deg : Set (MvPolynomial (Fin n) K)) ⊆
         (Submodule.span K (Set.range fun idx : GenShiftIdx n d m_deg ↦
-          monomial idx.2.1 (1 : K) * g idx.1.1) : Set (MvPolynomial (Fin n) K)) := by
+          monomial idx.2.val (1 : K) * g idx.1.val) : Set (MvPolynomial (Fin n) K)) := by
     intro m_deg f ⟨hfI, hfhom⟩
     rw [← hI_span] at hfI
     have hgen : ∀ p ∈ Ideal.span (Set.range g), ∀ sdeg : ℕ,
         homogeneousComponent sdeg p ∈ Submodule.span K (Set.range fun idx : GenShiftIdx n d sdeg ↦
-          monomial idx.2.1 (1 : K) * g idx.1.1) := fun p hp ↦
+          monomial idx.2.val (1 : K) * g idx.1.val) := fun p hp ↦
       Submodule.span_induction
         (p := fun p _ ↦ ∀ sdeg : ℕ, homogeneousComponent sdeg p ∈ Submodule.span K
-          (Set.range fun idx : GenShiftIdx n d sdeg ↦ monomial idx.2.1 (1 : K) * g idx.1.1))
+          (Set.range fun idx : GenShiftIdx n d sdeg ↦ monomial idx.2.val (1 : K) * g idx.1.val))
         (by
           rintro _ ⟨k, rfl⟩ sdeg
           rw [homogeneousComponent_of_mem (hg_hom k)]
@@ -825,7 +837,7 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
             let hidx : GenShiftIdx n d (d k) := ⟨⟨k, le_rfl⟩, ⟨0, h0⟩⟩
             have hmem := Submodule.subset_span (R := K)
               (s := Set.range fun idx : GenShiftIdx n d (d k) ↦
-                monomial idx.2.1 (1 : K) * g idx.1.1)
+                monomial idx.2.val (1 : K) * g idx.1.val)
               ⟨hidx, rfl⟩
             simpa [hidx] using hmem
           · exact Submodule.zero_mem _)
@@ -845,7 +857,8 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
           split_ifs with hαd
           · refine Submodule.span_induction
               (p := fun y _ ↦ y * monomial α (1 : K) ∈ Submodule.span K
-                (Set.range fun idx : GenShiftIdx n d sdeg ↦ monomial idx.2.1 (1 : K) * g idx.1.1))
+                (Set.range fun idx : GenShiftIdx n d sdeg ↦ monomial idx.2.val
+                    (1 : K) * g idx.1.val))
               (by
                 rintro _ ⟨⟨⟨k, hk⟩, ⟨β, hβ⟩⟩, rfl⟩
                 have hk' : d k ≤ sdeg := le_trans hk (Nat.sub_le _ _)
@@ -864,26 +877,26 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
     exact hgen f hfI m_deg
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨idx, rfl⟩
-    have hgI : g idx.1.1 ∈ I := hI_span ▸ Ideal.subset_span ⟨idx.1.1, rfl⟩
-    have hmap_g : MvPolynomial.map φ (g idx.1.1) ∈ I.map (MvPolynomial.map φ) :=
+    have hgI : g idx.1.val ∈ I := hI_span ▸ Ideal.subset_span ⟨idx.1.val, rfl⟩
+    have hmap_g : MvPolynomial.map φ (g idx.1.val) ∈ I.map (MvPolynomial.map φ) :=
       Ideal.mem_map_of_mem _ hgI
-    have hlin_g : linearSubst A (MvPolynomial.map φ (g idx.1.1)) ∈
+    have hlin_g : linearSubst A (MvPolynomial.map φ (g idx.1.val)) ∈
         (I.map (MvPolynomial.map φ)).linearSubstMap A :=
       Ideal.mem_map_of_mem _ hmap_g
-    have hhom_g : (linearSubst A (MvPolynomial.map φ (g idx.1.1))).IsHomogeneous (d idx.1.1) :=
+    have hhom_g : (linearSubst A (MvPolynomial.map φ (g idx.1.val))).IsHomogeneous (d idx.1.val) :=
       IsHomogeneous.linearSubst
-        (fun γ hγ ↦ hg_hom idx.1.1 fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) A
-    have hhom_prod : (monomial idx.2.1 (1 : L) *
-        linearSubst A (MvPolynomial.map φ (g idx.1.1))).IsHomogeneous q := by
-      have h := (isHomogeneous_monomial (1 : L) (mem_degreeMonomials.mp idx.2.2)).mul hhom_g
-      rwa [Nat.sub_add_cancel idx.1.2] at h
+        (fun γ hγ ↦ hg_hom idx.1.val fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) A
+    have hhom_prod : (monomial idx.2.val (1 : L) *
+        linearSubst A (MvPolynomial.map φ (g idx.1.val))).IsHomogeneous q := by
+      have h := (isHomogeneous_monomial (1 : L) (mem_degreeMonomials.mp idx.2.property)).mul hhom_g
+      rwa [Nat.sub_add_cancel idx.1.property] at h
     exact ⟨Ideal.mul_mem_left _ _ hlin_g, hhom_prod⟩
   · have hsp := evalDegreeMatrix_span_and_rank hI q φ hA
-    have hrow : ∀ j, ∑ α : degreeMonomials n q, monomial α.1 (evalDegreeMatrix I q φ A j α) =
+    have hrow : ∀ j, ∑ α : degreeMonomials n q, monomial α.val (evalDegreeMatrix I q φ A j α) =
         linearSubst A (MvPolynomial.map φ
           (Module.finBasis K (I.homogeneousPiece q) j : MvPolynomial (Fin n) K)) := fun j ↦
       degreeRowPoly_coeff_eq <| IsHomogeneous.linearSubst
-        (fun β hβ ↦ (Module.finBasis K (I.homogeneousPiece q) j).2.2
+        (fun β hβ ↦ (Module.finBasis K (I.homogeneousPiece q) j).property.2
           fun h0 ↦ hβ (by rw [coeff_map, h0, map_zero])) _
     rw [← hsp.1, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
@@ -891,24 +904,24 @@ theorem span_genShift_linearSubst_eq_homogeneousPiece {L : Type*} [Field L] (φ 
     rw [hrow j]
     let bj := (Module.finBasis K (I.homogeneousPiece q) j : MvPolynomial (Fin n) K)
     have hbj : bj ∈ Submodule.span K (Set.range fun idx : GenShiftIdx n d q ↦
-        monomial idx.2.1 (1 : K) * g idx.1.1) :=
-      hsub_base q (Module.finBasis K (I.homogeneousPiece q) j).2
+        monomial idx.2.val (1 : K) * g idx.1.val) :=
+      hsub_base q (Module.finBasis K (I.homogeneousPiece q) j).property
     refine Submodule.span_induction
       (p := fun y _ ↦ linearSubst A (MvPolynomial.map φ y) ∈ Submodule.span L
         (Set.range fun idx : GenShiftIdx n d q ↦
-          monomial idx.2.1 (1 : L) * linearSubst A (MvPolynomial.map φ (g idx.1.1))))
+          monomial idx.2.val (1 : L) * linearSubst A (MvPolynomial.map φ (g idx.1.val))))
       (by
         rintro _ ⟨idx, rfl⟩
         rw [map_mul, map_mul, MvPolynomial.map_monomial, map_one]
-        have hlin_mon : (linearSubst A (monomial idx.2.1 (1 : L))).IsHomogeneous
-            (q - d idx.1.1) :=
-          (isHomogeneous_monomial 1 (mem_degreeMonomials.mp idx.2.2)).linearSubst A
+        have hlin_mon : (linearSubst A (monomial idx.2.val (1 : L))).IsHomogeneous
+            (q - d idx.1.val) :=
+          (isHomogeneous_monomial 1 (mem_degreeMonomials.mp idx.2.property)).linearSubst A
         rw [← degreeRowPoly_coeff_eq hlin_mon, degreeRowPoly_def, Finset.sum_mul]
         refine Submodule.sum_mem _ fun γ _ ↦ ?_
-        rw [show monomial γ.1 ((linearSubst A (monomial idx.2.1 1)).coeff γ.1) *
-            linearSubst A (MvPolynomial.map φ (g idx.1.1)) =
-            ((linearSubst A (monomial idx.2.1 1)).coeff γ.1) •
-              (monomial γ.1 1 * linearSubst A (MvPolynomial.map φ (g idx.1.1))) by
+        rw [show monomial γ.val ((linearSubst A (monomial idx.2.val 1)).coeff γ.val) *
+            linearSubst A (MvPolynomial.map φ (g idx.1.val)) =
+            ((linearSubst A (monomial idx.2.val 1)).coeff γ.val) •
+              (monomial γ.val 1 * linearSubst A (MvPolynomial.map φ (g idx.1.val))) by
           rw [smul_eq_C_mul, ← mul_assoc, C_mul_monomial, mul_one]]
         exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨idx.1, γ⟩, rfl⟩))
       (by simp)
@@ -922,22 +935,25 @@ attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- **Parametric generic pivot theorem.** For any finite homogeneous generating family
 `g : κ → MvPolynomial (Fin n) K` of `I` (with degrees `d : κ → ℕ`) and ascending monomial order `m`,
 the greedy pivot columns of `upperUnitriangularGenMatrix g d q` over
-`FractionRing (MvPolynomial (Matrix.TriIdx n) K)` equal `genericPivotCols m I q`, and its rank over
-that fraction field equals `Module.finrank K (I.homogeneousPiece q)` (and the specialized matrix at
-any `a : Matrix.TriIdx n → K` has the same rank `Module.finrank K (I.homogeneousPiece q)`). -/
+`FractionRing (MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K)` equal
+`genericPivotCols m I q`, and its rank over that fraction field equals
+`Module.finrank K (I.homogeneousPiece q)` (and the specialized matrix at any
+`a : TauCeti.UpperUnitriangular.Index (Fin n) → K` has the same rank
+`Module.finrank K (I.homogeneousPiece q)`). -/
 theorem greedyPivotCols_upperUnitriangularGenMatrix_eq {κ : Type*} [Finite κ]
     {m : MonomialOrder (Fin n)} (hm_asc : m.IsAscending)
     (g : κ → MvPolynomial (Fin n) K) (d : κ → ℕ)
     (hg_hom : ∀ k, (g k).IsHomogeneous (d k))
     {I : Ideal (MvPolynomial (Fin n) K)} (hI_span : Ideal.span (Set.range g) = I) (q : ℕ) :
-    let R_u := MvPolynomial (Matrix.TriIdx n) K
+    let R_u := MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K
     let F_u := FractionRing R_u
     greedyPivotCols m ((upperUnitriangularGenMatrix g d q).map (algebraMap R_u F_u)) =
       genericPivotCols m I q ∧
     ((upperUnitriangularGenMatrix g d q).map (algebraMap R_u F_u)).rank =
       Module.finrank K (I.homogeneousPiece q) ∧
-    ∀ a : Matrix.TriIdx n → K, ((upperUnitriangularGenMatrix g d q).map (aeval a)).rank =
-      Module.finrank K (I.homogeneousPiece q) := by
+    ∀ a : TauCeti.UpperUnitriangular.Index (Fin n) → K,
+      ((upperUnitriangularGenMatrix g d q).map (aeval a)).rank =
+        Module.finrank K (I.homogeneousPiece q) := by
   classical
   intro R_u F_u
   have _ : Fintype κ := Fintype.ofFinite κ
@@ -945,36 +961,36 @@ theorem greedyPivotCols_upperUnitriangularGenMatrix_eq {κ : Type*} [Finite κ]
     rw [← hI_span]; refine Ideal.homogeneous_span _ _ ?_
     rintro _ ⟨k, rfl⟩; exact ⟨d k, hg_hom k⟩
   let φ_u : K →+* F_u := (algebraMap R_u F_u).comp C
-  let U_F := (Matrix.genericUpperUnitriangularMat n K).map (algebraMap R_u F_u)
+  let U_F := (TauCeti.UpperUnitriangular.genericMatrix K (Fin n)).map (algebraMap R_u F_u)
   have hU_F : IsUnit U_F.det := IsUnit.mk0 _ fun h0 ↦ by
-    have hdet : U_F.det = 1 := by
-      change ((Matrix.genericUpperUnitriangularMat n K).map (algebraMap R_u F_u)).det = 1
-      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det,
-        Matrix.genericUpperUnitriangularMat_def, Matrix.det_upperUnitriangularMat, map_one]
+    have hdet : U_F.det = 1 :=
+      ((TauCeti.UpperUnitriangular.isUpperUnitriangular_genericMatrix K (Fin n)).map
+        (algebraMap R_u F_u)).det_eq_one
     exact one_ne_zero (hdet.symm.trans h0)
   let M_F := (upperUnitriangularGenMatrix g d q).map (algebraMap R_u F_u)
   have hrow_F : ∀ idx : GenShiftIdx n d q,
-      ∑ α : degreeMonomials n q, monomial α.1 (M_F idx α) =
-        monomial idx.2.1 (1 : F_u) * linearSubst U_F (MvPolynomial.map φ_u (g idx.1.1)) :=
+      ∑ α : degreeMonomials n q, monomial α.val (M_F idx α) =
+        monomial idx.2.val (1 : F_u) * linearSubst U_F (MvPolynomial.map φ_u (g idx.1.val)) :=
     fun idx ↦ by
-      have hhom_g : (linearSubst U_F (MvPolynomial.map φ_u (g idx.1.1))).IsHomogeneous
-          (d idx.1.1) :=
+      have hhom_g : (linearSubst U_F (MvPolynomial.map φ_u (g idx.1.val))).IsHomogeneous
+          (d idx.1.val) :=
         IsHomogeneous.linearSubst
-          (fun γ hγ ↦ hg_hom idx.1.1 fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) U_F
-      have hhom : (monomial idx.2.1 (1 : F_u) *
-          linearSubst U_F (MvPolynomial.map φ_u (g idx.1.1))).IsHomogeneous q := by
-        have h := (isHomogeneous_monomial (1 : F_u) (mem_degreeMonomials.mp idx.2.2)).mul hhom_g
-        rwa [Nat.sub_add_cancel idx.1.2] at h
+          (fun γ hγ ↦ hg_hom idx.1.val fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) U_F
+      have hhom : (monomial idx.2.val (1 : F_u) *
+          linearSubst U_F (MvPolynomial.map φ_u (g idx.1.val))).IsHomogeneous q := by
+        have h := (isHomogeneous_monomial (1 : F_u)
+            (mem_degreeMonomials.mp idx.2.property)).mul hhom_g
+        rwa [Nat.sub_add_cancel idx.1.property] at h
       have hentry : ∀ α : degreeMonomials n q, M_F idx α =
-          (monomial idx.2.1 (1 : F_u) *
-            linearSubst U_F (MvPolynomial.map φ_u (g idx.1.1))).coeff α.1 := fun α ↦ by
+          (monomial idx.2.val (1 : F_u) *
+            linearSubst U_F (MvPolynomial.map φ_u (g idx.1.val))).coeff α.val := fun α ↦ by
         simp only [M_F, Matrix.map_apply, upperUnitriangularGenMatrix_apply, U_F, φ_u]
         rw [← MvPolynomial.coeff_map, map_mul, MvPolynomial.map_monomial, map_one,
           MvPolynomial.map_linearSubst, MvPolynomial.map_map]
       simp_rw [hentry]
       exact degreeRowPoly_coeff_eq hhom
   have hspan_F : Submodule.span F_u (Set.range fun idx : GenShiftIdx n d q ↦
-      ∑ α : degreeMonomials n q, monomial α.1 (M_F idx α)) =
+      ∑ α : degreeMonomials n q, monomial α.val (M_F idx α)) =
       ((I.map (MvPolynomial.map φ_u)).linearSubstMap U_F).homogeneousPiece q := by
     simp_rw [hrow_F]
     exact span_genShift_linearSubst_eq_homogeneousPiece φ_u g d hg_hom hI_span hU_F q
@@ -995,21 +1011,22 @@ theorem greedyPivotCols_upperUnitriangularGenMatrix_eq {κ : Type*} [Finite κ]
   have hUa : IsUnit (Matrix.upperUnitriangularMat a).det := by
     rw [Matrix.det_upperUnitriangularMat]; exact isUnit_one
   have hspan_a : Submodule.span K (Set.range fun idx : GenShiftIdx n d q ↦
-      ∑ α : degreeMonomials n q, monomial α.1 (M_a idx α)) =
+      ∑ α : degreeMonomials n q, monomial α.val (M_a idx α)) =
       (I.linearSubstMap (Matrix.upperUnitriangularMat a)).homogeneousPiece q := by
     have hrow_a : ∀ idx : GenShiftIdx n d q,
-        ∑ α : degreeMonomials n q, monomial α.1 (M_a idx α) =
-          monomial idx.2.1 (1 : K) * linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.1) :=
+        ∑ α : degreeMonomials n q, monomial α.val (M_a idx α) =
+          monomial idx.2.val (1 : K) * linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.val) :=
       fun idx ↦ by
-        have hhom_g : (linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.1)).IsHomogeneous
-            (d idx.1.1) := (hg_hom idx.1.1).linearSubst (Matrix.upperUnitriangularMat a)
-        have hhom : (monomial idx.2.1 (1 : K) *
-            linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.1)).IsHomogeneous q := by
-          have h := (isHomogeneous_monomial (1 : K) (mem_degreeMonomials.mp idx.2.2)).mul hhom_g
-          rwa [Nat.sub_add_cancel idx.1.2] at h
+        have hhom_g : (linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.val)).IsHomogeneous
+            (d idx.1.val) := (hg_hom idx.1.val).linearSubst (Matrix.upperUnitriangularMat a)
+        have hhom : (monomial idx.2.val (1 : K) *
+            linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.val)).IsHomogeneous q := by
+          have h := (isHomogeneous_monomial (1 : K)
+              (mem_degreeMonomials.mp idx.2.property)).mul hhom_g
+          rwa [Nat.sub_add_cancel idx.1.property] at h
         have hentry : ∀ α : degreeMonomials n q, M_a idx α =
-            (monomial idx.2.1 (1 : K) *
-              linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.1)).coeff α.1 := fun α ↦ by
+            (monomial idx.2.val (1 : K) *
+              linearSubst (Matrix.upperUnitriangularMat a) (g idx.1.val)).coeff α.val := fun α ↦ by
           change ((upperUnitriangularGenMatrix g d q).map (aeval a)) idx α = _
           rw [upperUnitriangularGenMatrix_map_aeval, Matrix.of_apply]
         simp_rw [hentry]
@@ -1027,21 +1044,21 @@ theorem greedyPivotCols_upperUnitriangularGenMatrix_eq {κ : Type*} [Finite κ]
 attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- **Upper unitriangular Zariski-open sufficiency** (Bermejo–Gimenez). For an ascending monomial
 order `m` on `Fin n` and a homogeneous ideal `I` in `MvPolynomial (Fin n) K` over any field `K`,
-there exists a nonzero polynomial `P ∈ MvPolynomial (Matrix.TriIdx n) K` such that for every
-`a : Matrix.TriIdx n → K` with `aeval a P ≠ 0`,
+there exists a nonzero polynomial `P ∈ MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K`
+such that for every `a : TauCeti.UpperUnitriangular.Index (Fin n) → K` with `aeval a P ≠ 0`,
 `m.initialIdeal (I.linearSubstMap (Matrix.upperUnitriangularMat a)) = m.genericInitialIdeal I`. -/
 theorem exists_poly_upperUnitriangular_initialIdeal_eq_genericInitialIdeal
     {m : MonomialOrder (Fin n)} (hm_asc : m.IsAscending)
     {I : Ideal (MvPolynomial (Fin n) K)}
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K)) :
-    ∃ P : MvPolynomial (Matrix.TriIdx n) K, P ≠ 0 ∧
-      ∀ a : Matrix.TriIdx n → K, aeval a P ≠ 0 →
+    ∃ P : MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K, P ≠ 0 ∧
+      ∀ a : TauCeti.UpperUnitriangular.Index (Fin n) → K, aeval a P ≠ 0 →
         m.initialIdeal (I.linearSubstMap (Matrix.upperUnitriangularMat a)) =
           m.genericInitialIdeal I := by
   classical
   let M : Finset (Fin n →₀ ℕ) := minimalMonomialFinset (m.genericInitialIdeal I)
-  have hminor : ∀ q : ℕ, ∃ P_q : MvPolynomial (Matrix.TriIdx n) K, P_q ≠ 0 ∧
-      ∀ a : Matrix.TriIdx n → K, aeval a P_q ≠ 0 →
+  have hminor : ∀ q : ℕ, ∃ P_q : MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K,
+      P_q ≠ 0 ∧ ∀ a : TauCeti.UpperUnitriangular.Index (Fin n) → K, aeval a P_q ≠ 0 →
         leadingExponentsOfDeg m (I.linearSubstMap (Matrix.upperUnitriangularMat a)) q =
           genericPivotExponents m I q := fun q ↦ by
     obtain ⟨r, hr⟩ := exists_minor_ne_zero_generic_greedyPivotCols m
@@ -1059,7 +1076,8 @@ theorem exists_poly_upperUnitriangular_initialIdeal_eq_genericInitialIdeal
     rw [← image_greedyPivotCols_eq_leadingExponentsOfDeg m hI.linearSubstMap _ hsp.1, hpiv,
       greedyPivotCols_upperUnitriangularDegreeMatrix_eq hm_asc hI q, genericPivotExponents_def]
   choose P_q hP_q_ne hP_q_spec using hminor
-  let P : MvPolynomial (Matrix.TriIdx n) K := ∏ q ∈ M.image Finsupp.degree, P_q q
+  let P : MvPolynomial (TauCeti.UpperUnitriangular.Index (Fin n)) K :=
+    ∏ q ∈ M.image Finsupp.degree, P_q q
   refine ⟨P, Finset.prod_ne_zero_iff.mpr fun q _ ↦ hP_q_ne q, fun a hPa ↦ ?_⟩
   rw [map_prod] at hPa
   have hUa : IsUnit (Matrix.upperUnitriangularMat a).det := by
@@ -1300,8 +1318,8 @@ private theorem initialIdeal_linearSubstMap_X0_mul_X1 {K : Type*} [Field K]
     have hadd_c : ∀ p q : MvPolynomial (Fin 2) K,
         (p + q).coeff e11 = p.coeff e11 + q.coeff e11 :=
       fun p q ↦ map_add (MvPolynomial.coeffAddMonoidHom e11) p q
-    rw [hf_eq, hadd_c, hadd_c, coeff_monomial, ite_eq_left rfl,
-      coeff_monomial, ite_eq_right hne1, coeff_monomial, ite_eq_right hne2, add_zero, add_zero]
+    rw [hf_eq, hadd_c, hadd_c, coeff_monomial, ite_eq_left rfl, coeff_monomial,
+      ite_eq_right hne1.symm, coeff_monomial, ite_eq_right hne2.symm, add_zero, add_zero]
   have hf_deg : (ascDegLex 2).degree f = e11 := by
     apply (ascDegLex 2).toSyn.injective
     refine le_antisymm ((ascDegLex 2).degree_le_iff.mpr fun δ hδ ↦ ?_) ?_
@@ -1347,11 +1365,13 @@ theorem genericInitialIdeal_witness_X0_mul_X1 :
   have h01 : A 0 1 * A 1 1 ≠ 0 := by simpa [Q, Function.uncurry] using hQA
   exact initialIdeal_linearSubstMap_X0_mul_X1 A h01
 
-/-- **Exact Zariski-open witness on `Matrix.TriIdx 2` over `ℚ`.** Under the upper unitriangular
-coordinate change `X_0 ↦ X_0 + a_{0,1} X_1, X_1 ↦ X_1`, the initial ideal of `(X_0 X_1)` with
-respect to `ascDegLex 2` equals `(ascDegLex 2).genericInitialIdeal (X_0 X_1) = (X_1^2)` if and only
-if `a_{0,1} ≠ 0` (at `a_{0,1} = 0` it stays `(X_0 X_1) ≠ (X_1^2)`). -/
-theorem initialIdeal_upperUnitriangular_witness_iff (a : Matrix.TriIdx 2 → ℚ) :
+/-- **Exact Zariski-open witness on `TauCeti.UpperUnitriangular.Index (Fin 2)` over `ℚ`.** Under
+the upper unitriangular coordinate change `X_0 ↦ X_0 + a_{0,1} X_1, X_1 ↦ X_1`, the initial ideal
+of `(X_0 X_1)` with respect to `ascDegLex 2` equals
+`(ascDegLex 2).genericInitialIdeal (X_0 X_1) = (X_1^2)` if and only if `a_{0,1} ≠ 0`
+(at `a_{0,1} = 0` it stays `(X_0 X_1) ≠ (X_1^2)`). -/
+theorem initialIdeal_upperUnitriangular_witness_iff
+    (a : TauCeti.UpperUnitriangular.Index (Fin 2) → ℚ) :
     (ascDegLex 2).initialIdeal
         ((Ideal.span ({X 0 * X 1} : Set (MvPolynomial (Fin 2) ℚ))).linearSubstMap
           (Matrix.upperUnitriangularMat a)) =

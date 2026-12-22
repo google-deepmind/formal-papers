@@ -36,6 +36,11 @@ $A$ equals $E$.
   enumeration identity
   $\sum_{P : A \to E} q^{\mathrm{wt}(P)}
     = q^{(x_1 - x_0) y_0} \binom{x_1 - x_0 + y_1 - y_0}{x_1 - x_0}_q$.
+
+## References
+
+* Duc Tu Dao, Han Mao Kiah, Tuan Thanh Nguyen, *Average Redundancy of Variable-Length Balancing
+  Schemes \`{a} la Knuth*, arXiv:2204.13831 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -605,13 +610,13 @@ increasing sequences `h : Fin (E.1 - A.1).toNat → ℤ` bounded in `[A.2, E.2]`
       {h : Fin (E.1 - A.1).toNat → ℤ // Monotone h ∧ ∀ t, A.2 ≤ h t ∧ h t ≤ E.2} where
   toFun P := ⟨P.eastHeight, P.eastHeight_mono, P.eastHeight_bounds⟩
   invFun f :=
-    ⟨stepsOfEastHeights A.2 E.2 (List.ofFn f.1), by
-      have hpair : (List.ofFn f.1).Pairwise (· ≤ ·) :=
+    ⟨stepsOfEastHeights A.2 E.2 (List.ofFn f.val), by
+      have hpair : (List.ofFn f.val).Pairwise (· ≤ ·) :=
         List.pairwise_iff_getElem.mpr fun i j hi hj hij ↦ by
           simp only [List.length_ofFn] at hi hj; simp only [List.getElem_ofFn]
-          exact f.2.1 (le_of_lt hij)
-      have hb : ∀ x ∈ List.ofFn f.1, A.2 ≤ x ∧ x ≤ E.2 := fun x hx ↦ by
-        rw [List.mem_ofFn] at hx; rcases hx with ⟨t, rfl⟩; exact f.2.2 t
+          exact f.property.1 (le_of_lt hij)
+      have hb : ∀ x ∈ List.ofFn f.val, A.2 ≤ x ∧ x ≤ E.2 := fun x hx ↦ by
+        rw [List.mem_ofFn] at hx; rcases hx with ⟨t, rfl⟩; exact f.property.2 t
       ext
       · simp only [endPoint_def, count_false_stepsOfEastHeights, List.length_ofFn]; omega
       · simp only [endPoint_def, count_true_stepsOfEastHeights hy hpair hb]; omega⟩
@@ -625,18 +630,18 @@ increasing sequences `h : Fin (E.1 - A.1).toNat → ℤ` bounded in `[A.2, E.2]`
     rw [hofFn, ← hct, stepsOfEastHeights_eastHeights]
   right_inv f := by
     apply Subtype.ext; funext t
-    have hpair : (List.ofFn f.1).Pairwise (· ≤ ·) :=
+    have hpair : (List.ofFn f.val).Pairwise (· ≤ ·) :=
       List.pairwise_iff_getElem.mpr fun i j hi hj hij ↦ by
         simp only [List.length_ofFn] at hi hj; simp only [List.getElem_ofFn]
-        exact f.2.1 (le_of_lt hij)
-    have hlo : ∀ x ∈ List.ofFn f.1, A.2 ≤ x := fun x hx ↦ by
-      rw [List.mem_ofFn] at hx; rcases hx with ⟨u, rfl⟩; exact (f.2.2 u).1
+        exact f.property.1 (le_of_lt hij)
+    have hlo : ∀ x ∈ List.ofFn f.val, A.2 ≤ x := fun x hx ↦ by
+      rw [List.mem_ofFn] at hx; rcases hx with ⟨u, rfl⟩; exact (f.property.2 u).1
     simp only [eastHeight_def]
     simp [eastHeights_stepsOfEastHeights (y₁ := E.2) hpair hlo]
 
 @[simp, grind =] theorem equivMonotone_apply {A E : ℤ × ℤ} (hx : A.1 ≤ E.1) (hy : A.2 ≤ E.2)
     (P : LatticePath A E) (t : Fin (E.1 - A.1).toNat) :
-    (equivMonotone hx hy P).1 t = P.eastHeight t := rfl
+    (equivMonotone hx hy P).val t = P.eastHeight t := rfl
 
 /-! ### Column Vertical Intervals and Crossing Criterion -/
 

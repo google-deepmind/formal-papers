@@ -56,6 +56,11 @@ All proofs rely only on standard Lean axioms (`propext`, `Classical.choice`, `Qu
   `NumericalAnalysis.abs_einAmpRichardson_sub_taylor2_le`: rational stability functions in
   $(r, z)$ coordinates, $A_0$-stability, exponential approximation orders $1$ and $2$, and
   uniform cubic truncation bounds.
+
+## References
+
+* Laurent Duchemin, Jens Eggers, *MARS : a Method for the Adaptive Removal of Stiffness in
+  PDEs*, arXiv:2207.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

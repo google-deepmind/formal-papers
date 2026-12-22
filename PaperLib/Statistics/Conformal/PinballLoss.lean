@@ -36,6 +36,11 @@ its regularity, subgradient, and expectation-excess lower bounds on probability 
   `ProbabilityTheory.integral_pinballLoss_sub_ge_of_density_Icc`,
   `ProbabilityTheory.integral_pinballLoss_sub_ge_of_withDensity`,
   `ProbabilityTheory.integral_pinballLoss_sub_ge_of_withDensity_Icc`.
+
+## References
+
+* Simone Cuonzo, Nina Deliu, *Conformal Prediction Intervals with Tail-Specific Guarantees*,
+  arXiv:2606.18199 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

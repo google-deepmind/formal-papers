@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.Instances.ZMod
 
 import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Topology.Algebra.Group.Compact
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -90,6 +91,12 @@ complete the module.
   `TopologicalAddGroup.addHaarProbMeasure_closedBall_quarter_addCircle_one`,
   `TopologicalGroup.exists_compact_t2_not_isNilpotent_nilpotentLawLocus_one_pos`:
   concrete overlap, positivity-sharpness, and non-abelian compact Hausdorff witnesses.
+
+## References
+
+* Alireza Abdollahi, Meisam Soleimani Malekan, *Compact groups with a set of positive Haar
+  measure satisfying a nilpotent law*, arXiv:2101.11507 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

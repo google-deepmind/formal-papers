@@ -67,6 +67,11 @@ over finite label sets:
   `LabeledDyckWord.card_fin_three`, `LabeledDyckWord.juxtaposedFinTwo`,
   `LabeledDyckWord.nestedFinTwo`, `LabeledDyckWord.juxtaposedFinTwo_ne_nestedFinTwo`: small-size
   evaluations and explicit separation witness on `Fin 2`.
+
+## References
+
+* Luz Grisales, Antoine Labelle, Rodrigo Posada, Stoyan Dimitrov, *Digraphs with exactly one
+  Eulerian tour*, arXiv:2104.10734 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ structure LabeledDyckWord (α : Type*) where
   /-- Every `(step, label)` pair in `DyckStep × α` occurs in `toList`. -/
   mem_toList : ∀ (s : DyckStep) (a : α), (s, a) ∈ toList
   /-- For every label `a`, its opening step `(DyckStep.U, a)` strictly precedes `(DyckStep.D, a)`.
-  -/
+-/
   open_before_close :
     ∀ (i j : Fin toList.length) (a : α),
       toList[i] = (DyckStep.U, a) → toList[j] = (DyckStep.D, a) → i < j
@@ -138,7 +143,7 @@ theorem getElem_closePos (w : LabeledDyckWord α) (a : α) :
 theorem eq_openPos_iff {w : LabeledDyckWord α} {i : Fin w.toList.length} {a : α} :
     w.toList[i] = (DyckStep.U, a) ↔ i = w.openPos a := by
   refine ⟨fun h ↦ Fin.ext ?_, fun h ↦ by subst h; exact w.getElem_openPos a⟩
-  have heq : w.toList[i.1] = w.toList[(w.openPos a : ℕ)] :=
+  have heq : w.toList[i.val] = w.toList[(w.openPos a : ℕ)] :=
     h.trans (w.getElem_openPos a).symm
   exact w.nodup.getElem_inj_iff.mp heq
 
@@ -146,7 +151,7 @@ theorem eq_openPos_iff {w : LabeledDyckWord α} {i : Fin w.toList.length} {a : �
 theorem eq_closePos_iff {w : LabeledDyckWord α} {i : Fin w.toList.length} {a : α} :
     w.toList[i] = (DyckStep.D, a) ↔ i = w.closePos a := by
   refine ⟨fun h ↦ Fin.ext ?_, fun h ↦ by subst h; exact w.getElem_closePos a⟩
-  have heq : w.toList[i.1] = w.toList[(w.closePos a : ℕ)] :=
+  have heq : w.toList[i.val] = w.toList[(w.closePos a : ℕ)] :=
     h.trans (w.getElem_closePos a).symm
   exact w.nodup.getElem_inj_iff.mp heq
 
@@ -159,7 +164,7 @@ theorem openPos_lt_closePos (w : LabeledDyckWord α) (a : α) :
 theorem openPos_injective (w : LabeledDyckWord α) : Function.Injective w.openPos := by
   intro a b h
   have heq : w.toList[(w.openPos a : ℕ)] = w.toList[(w.openPos b : ℕ)] :=
-    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.1]) h
+    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.val]) h
   rw [w.getElem_openPos, w.getElem_openPos] at heq
   exact (Prod.mk.inj heq).2
 
@@ -167,7 +172,7 @@ theorem openPos_injective (w : LabeledDyckWord α) : Function.Injective w.openPo
 theorem closePos_injective (w : LabeledDyckWord α) : Function.Injective w.closePos := by
   intro a b h
   have heq : w.toList[(w.closePos a : ℕ)] = w.toList[(w.closePos b : ℕ)] :=
-    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.1]) h
+    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.val]) h
   rw [w.getElem_closePos, w.getElem_closePos] at heq
   exact (Prod.mk.inj heq).2
 
@@ -176,7 +181,7 @@ theorem openPos_ne_closePos (w : LabeledDyckWord α) (a b : α) :
     w.openPos a ≠ w.closePos b := by
   intro h
   have heq : w.toList[(w.openPos a : ℕ)] = w.toList[(w.closePos b : ℕ)] :=
-    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.1]) h
+    congrArg (fun i : Fin w.toList.length ↦ w.toList[i.val]) h
   rw [w.getElem_openPos, w.getElem_closePos] at heq
   exact absurd (Prod.mk.inj heq).1 (by decide)
 
@@ -454,7 +459,7 @@ theorem lt_partnerPos_iff (w : LabeledDyckWord α) (i : Fin w.toList.length) :
         (congrArg w.partnerPos hi).trans (w.partnerPos_openPos _)
       have hlt : (w.openPos (w.toList[i]).2 : ℕ) < (w.closePos (w.toList[i]).2 : ℕ) :=
         w.openPos_lt_closePos _
-      have hval : (w.openPos (w.toList[i]).2 : ℕ) = i.1 := congrArg Fin.val hi.symm
+      have hval : (w.openPos (w.toList[i]).2 : ℕ) = i.val := congrArg Fin.val hi.symm
       have hpval : (w.partnerPos i : ℕ) = (w.closePos (w.toList[i]).2 : ℕ) :=
         congrArg Fin.val hp
       rw [Fin.lt_def]
@@ -465,7 +470,7 @@ theorem lt_partnerPos_iff (w : LabeledDyckWord α) (i : Fin w.toList.length) :
         (congrArg w.partnerPos hi).trans (w.partnerPos_closePos _)
       have hlt' : (w.openPos (w.toList[i]).2 : ℕ) < (w.closePos (w.toList[i]).2 : ℕ) :=
         w.openPos_lt_closePos _
-      have hval : (w.closePos (w.toList[i]).2 : ℕ) = i.1 := congrArg Fin.val hi.symm
+      have hval : (w.closePos (w.toList[i]).2 : ℕ) = i.val := congrArg Fin.val hi.symm
       have hpval : (w.partnerPos i : ℕ) = (w.openPos (w.toList[i]).2 : ℕ) :=
         congrArg Fin.val hp
       have hlt_nat : (i : ℕ) < (w.partnerPos i : ℕ) := Fin.lt_def.mp hlt
@@ -503,7 +508,7 @@ noncomputable def toPlanarMatching (w : LabeledDyckWord α) :
 
 @[simp, grind =]
 theorem toPlanarMatching_val_apply (w : LabeledDyckWord α) (i : Fin w.toList.length) :
-    w.toPlanarMatching.1.val i = w.partnerPos i :=
+    w.toPlanarMatching.val.val i = w.partnerPos i :=
   TauCeti.PerfectMatching.ofInvolutive_apply w.partnerPos_involutive w.partnerPos_ne_self i
 
 private theorem dyckStep_toPlanarMatching (w : LabeledDyckWord α) (i : Fin w.toList.length) :
@@ -603,7 +608,7 @@ private theorem leftEnd_eq_of_planarEntry_snd_eq {α : Type*} {n : ℕ}
 private theorem val_apply_eq_of_planarEntry_U_D {α : Type*} {n : ℕ}
     {x : TauCeti.PlanarMatching (2 * n)} {σ : Fin n ≃ α} {i j : Fin (2 * n)} {a : α}
     (hu : planarEntry x σ i = (DyckStep.U, a)) (hd : planarEntry x σ j = (DyckStep.D, a)) :
-    x.1.val j = i := by
+    x.val.val j = i := by
   have hi : IsOpener x i :=
     isOpener_iff.mpr
       (TauCeti.PlanarMatching.dyckStep_eq_U_iff.mp (congrArg Prod.fst hu))
@@ -627,17 +632,17 @@ def ofPlanarMatching {α : Type*} {n : ℕ} (x : TauCeti.PlanarMatching (2 * n))
     rcases leftEnd_eq_leftEnd_iff.mp hleft with rfl | rfl
     · rfl
     · exfalso
-      have hstep : x.dyckStep i = x.dyckStep (x.1.val i) := congrArg Prod.fst hij
+      have hstep : x.dyckStep i = x.dyckStep (x.val.val i) := congrArg Prod.fst hij
       rcases isOpener_or_isCloser x i with hi | hi
       · have hu : x.dyckStep i = DyckStep.U :=
           TauCeti.PlanarMatching.dyckStep_eq_U_iff.mpr (isOpener_iff.mp hi)
-        have hd : x.dyckStep (x.1.val i) = DyckStep.D :=
+        have hd : x.dyckStep (x.val.val i) = DyckStep.D :=
           TauCeti.PlanarMatching.dyckStep_eq_D_iff.mpr
             (isCloser_iff.mp (isCloser_apply_iff_isOpener.mpr hi))
         exact absurd (hu.symm.trans (hstep.trans hd)) (by decide)
       · have hd : x.dyckStep i = DyckStep.D :=
           TauCeti.PlanarMatching.dyckStep_eq_D_iff.mpr (isCloser_iff.mp hi)
-        have hu : x.dyckStep (x.1.val i) = DyckStep.U :=
+        have hu : x.dyckStep (x.val.val i) = DyckStep.U :=
           TauCeti.PlanarMatching.dyckStep_eq_U_iff.mpr
             (isOpener_iff.mp (isOpener_apply_iff_isCloser.mpr hi))
         exact absurd (hd.symm.trans (hstep.trans hu)) (by decide)
@@ -645,24 +650,25 @@ def ofPlanarMatching {α : Type*} {n : ℕ} (x : TauCeti.PlanarMatching (2 * n))
     rw [List.mem_ofFn]
     let r : Fin n := σ.symm a
     let p : openerFinset x := openerOrderIso x r
-    have hp : IsOpener x p.1 := mem_openerFinset_iff.mp p.2
+    have hp : IsOpener x p.val := mem_openerFinset_iff.mp p.property
     cases s with
     | U =>
-      refine ⟨p.1, Prod.ext ?_ ?_⟩
+      refine ⟨p.val, Prod.ext ?_ ?_⟩
       · exact TauCeti.PlanarMatching.dyckStep_eq_U_iff.mpr
           (isOpener_iff.mp hp)
       · dsimp only [planarEntry]
-        have hsub : (⟨leftEnd x p.1, mem_openerFinset_iff.mpr (isOpener_leftEnd x p.1)⟩ :
+        have hsub : (⟨leftEnd x p.val, mem_openerFinset_iff.mpr (isOpener_leftEnd x p.val)⟩ :
             openerFinset x) = p := Subtype.ext (leftEnd_eq_of_isOpener hp)
         rw [hsub, (openerOrderIso x).symm_apply_apply r, σ.apply_symm_apply]
     | D =>
-      refine ⟨x.1.val p.1, Prod.ext ?_ ?_⟩
+      refine ⟨x.val.val p.val, Prod.ext ?_ ?_⟩
       · exact TauCeti.PlanarMatching.dyckStep_eq_D_iff.mpr
           (isCloser_iff.mp (isCloser_apply_iff_isOpener.mpr hp))
       · dsimp only [planarEntry]
-        have hsub : (⟨leftEnd x (x.1.val p.1),
-            mem_openerFinset_iff.mpr (isOpener_leftEnd x (x.1.val p.1))⟩ : openerFinset x) = p :=
-          Subtype.ext ((leftEnd_apply x p.1).trans (leftEnd_eq_of_isOpener hp))
+        have hsub : (⟨leftEnd x (x.val.val p.val),
+            mem_openerFinset_iff.mpr (isOpener_leftEnd x (x.val.val p.val))⟩ : openerFinset x) =
+                p :=
+          Subtype.ext ((leftEnd_apply x p.val).trans (leftEnd_eq_of_isOpener hp))
         rw [hsub, (openerOrderIso x).symm_apply_apply r, σ.apply_symm_apply]
   open_before_close i j a hu hd := by
     let i' : Fin (2 * n) := Fin.cast List.length_ofFn i
@@ -671,8 +677,8 @@ def ofPlanarMatching {α : Type*} {n : ℕ} (x : TauCeti.PlanarMatching (2 * n))
       simpa only [i', Fin.getElem_fin, List.getElem_ofFn, Fin.cast] using hu
     have hd' : planarEntry x σ j' = (DyckStep.D, a) := by
       simpa only [j', Fin.getElem_fin, List.getElem_ofFn, Fin.cast] using hd
-    have hpartner : x.1.val j' = i' := val_apply_eq_of_planarEntry_U_D hu' hd'
-    have hlt : x.1.val j' < j' :=
+    have hpartner : x.val.val j' = i' := val_apply_eq_of_planarEntry_U_D hu' hd'
+    have hlt : x.val.val j' < j' :=
       TauCeti.PlanarMatching.dyckStep_eq_D_iff.mp (congrArg Prod.fst hd')
     rw [hpartner] at hlt
     exact Fin.lt_def.mpr (Fin.lt_def.mp hlt)
@@ -689,15 +695,15 @@ def ofPlanarMatching {α : Type*} {n : ℕ} (x : TauCeti.PlanarMatching (2 * n))
       simpa only [i₂', Fin.getElem_fin, List.getElem_ofFn, Fin.cast] using hd₁
     have hd₂' : planarEntry x σ j₂' = (DyckStep.D, b) := by
       simpa only [j₂', Fin.getElem_fin, List.getElem_ofFn, Fin.cast] using hd₂
-    have hp₁ : x.1.val i₁' = i₂' := by
-      rw [← val_apply_eq_of_planarEntry_U_D hu₁' hd₁', x.1.apply_apply]
-    have hp₂ : x.1.val j₁' = j₂' := by
-      rw [← val_apply_eq_of_planarEntry_U_D hu₂' hd₂', x.1.apply_apply]
+    have hp₁ : x.val.val i₁' = i₂' := by
+      rw [← val_apply_eq_of_planarEntry_U_D hu₁' hd₁', x.val.apply_apply]
+    have hp₂ : x.val.val j₁' = j₂' := by
+      rw [← val_apply_eq_of_planarEntry_U_D hu₂' hd₂', x.val.apply_apply]
     have h₁' : i₁' < j₁' := Fin.lt_def.mpr (Fin.lt_def.mp h₁)
-    have h₂' : j₁' < x.1.val i₁' := by rw [hp₁]; exact Fin.lt_def.mpr (Fin.lt_def.mp h₂)
-    have h₃' : x.1.val i₁' < x.1.val j₁' := by
+    have h₂' : j₁' < x.val.val i₁' := by rw [hp₁]; exact Fin.lt_def.mpr (Fin.lt_def.mp h₂)
+    have h₃' : x.val.val i₁' < x.val.val j₁' := by
       rw [hp₁, hp₂]; exact Fin.lt_def.mpr (Fin.lt_def.mp h₃)
-    exact Equiv.Perm.isNoncrossingMatching_iff.mp x.2 h₁' h₂' h₃'
+    exact Equiv.Perm.isNoncrossingMatching_iff.mp x.property h₁' h₂' h₃'
 
 @[simp, grind =]
 theorem toDyckWord_ofPlanarMatching {α : Type*} {n : ℕ} (x : TauCeti.PlanarMatching (2 * n))
@@ -727,27 +733,27 @@ private theorem isOpener_castPlanarMatching_iff {α : Type*} [Fintype α] (w : L
   rw [isOpener_iff, hi, castPlanarMatching,
     TauCeti.PlanarMatching.cast_apply_val_apply]
   have hcast :
-      Fin.cast w.length_toList i₀ < Fin.cast w.length_toList (w.toPlanarMatching.1.val i₀) ↔
-        i₀ < w.toPlanarMatching.1.val i₀ := Iff.rfl
+      Fin.cast w.length_toList i₀ < Fin.cast w.length_toList (w.toPlanarMatching.val.val i₀) ↔
+        i₀ < w.toPlanarMatching.val.val i₀ := Iff.rfl
   rw [hcast, w.toPlanarMatching_val_apply, w.lt_partnerPos_iff]
   rfl
 
 /-- Equivalence between the opening positions of `w.castPlanarMatching` and labels in `α`. -/
 private noncomputable def openerEquivLabel {α : Type*} [Fintype α] (w : LabeledDyckWord α) :
     openerFinset w.castPlanarMatching ≃ α where
-  toFun p := (w.toList[Fin.cast w.length_toList.symm p.1]).2
+  toFun p := (w.toList[Fin.cast w.length_toList.symm p.val]).2
   invFun a := ⟨Fin.cast w.length_toList (w.openPos a), mem_openerFinset_iff.mpr <| by
     simp only [w.isOpener_castPlanarMatching_iff, Fin.getElem_fin, Fin.val_cast,
       w.getElem_openPos]⟩
   left_inv p := by
     ext1
-    have hu : (w.toList[Fin.cast w.length_toList.symm p.1]).1 = DyckStep.U :=
-      (w.isOpener_castPlanarMatching_iff p.1).mp (mem_openerFinset_iff.mp p.2)
-    have hopen : w.openPos (w.toList[Fin.cast w.length_toList.symm p.1]).2 =
-        Fin.cast w.length_toList.symm p.1 :=
+    have hu : (w.toList[Fin.cast w.length_toList.symm p.val]).1 = DyckStep.U :=
+      (w.isOpener_castPlanarMatching_iff p.val).mp (mem_openerFinset_iff.mp p.property)
+    have hopen : w.openPos (w.toList[Fin.cast w.length_toList.symm p.val]).2 =
+        Fin.cast w.length_toList.symm p.val :=
       (eq_openPos_iff.mp (Prod.ext hu rfl)).symm
     change Fin.cast w.length_toList
-      (w.openPos (w.toList[Fin.cast w.length_toList.symm p.1]).2) = p.1
+      (w.openPos (w.toList[Fin.cast w.length_toList.symm p.val]).2) = p.val
     rw [hopen]
     ext
     rfl
@@ -764,7 +770,7 @@ noncomputable def openOrderEquiv {α : Type*} [Fintype α] (w : LabeledDyckWord 
 private theorem cast_openPos_openOrderEquiv {α : Type*} [Fintype α] (w : LabeledDyckWord α)
     (r : Fin (Fintype.card α)) :
     Fin.cast w.length_toList (w.openPos (w.openOrderEquiv r)) =
-      (openerOrderIso w.castPlanarMatching r).1 :=
+      (openerOrderIso w.castPlanarMatching r).val :=
   congrArg Subtype.val (w.openerEquivLabel.symm_apply_apply (openerOrderIso w.castPlanarMatching r))
 
 private theorem getElem_ofPlanarMatching {α : Type*} {n : ℕ}
@@ -809,7 +815,7 @@ private theorem ofPlanarMatching_castPlanarMatching_openOrderEquiv {α : Type*} 
         leftEnd w.toPlanarMatching i₀ := by
       ext
       simp only [leftEnd_def, Fin.val_cast, Fin.val_min]
-      have hval : (w.castPlanarMatching.1.val i : ℕ) = (w.toPlanarMatching.1.val i₀ : ℕ) := by
+      have hval : (w.castPlanarMatching.val.val i : ℕ) = (w.toPlanarMatching.val.val i₀ : ℕ) := by
         have hcast := TauCeti.PlanarMatching.cast_apply_val_apply w.length_toList
           w.toPlanarMatching i₀
         have hi : Fin.cast w.length_toList i₀ = i := by ext; rfl
@@ -855,18 +861,18 @@ private theorem openOrderEquiv_ofPlanarMatching {α : Type*} [Fintype α]
   ext r
   let w := ofPlanarMatching x σ
   have hx : w.castPlanarMatching = x := castPlanarMatching_ofPlanarMatching x σ
-  let j : Fin (2 * Fintype.card α) := (openerOrderIso w.castPlanarMatching r).1
-  have hj_eq : j = (openerOrderIso x r).1 := congrArg (fun y ↦ (openerOrderIso y r).1) hx
+  let j : Fin (2 * Fintype.card α) := (openerOrderIso w.castPlanarMatching r).val
+  have hj_eq : j = (openerOrderIso x r).val := congrArg (fun y ↦ (openerOrderIso y r).val) hx
   change (w.toList[Fin.cast w.length_toList.symm j]).2 = σ r
   have hget : w.toList[Fin.cast w.length_toList.symm j] = planarEntry x σ j := by
     change w.toList[(Fin.cast w.length_toList.symm j : ℕ)] = _
     simp only [Fin.val_cast]
-    exact getElem_ofPlanarMatching x σ j.1 (w.length_toList.symm ▸ j.2)
+    exact getElem_ofPlanarMatching x σ j.val (w.length_toList.symm ▸ j.isLt)
   rw [hget, hj_eq]
   dsimp only [planarEntry]
-  have hop : IsOpener x (openerOrderIso x r).1 :=
-    mem_openerFinset_iff.mp (openerOrderIso x r).2
-  have hsub : (⟨leftEnd x (openerOrderIso x r).1,
+  have hop : IsOpener x (openerOrderIso x r).val :=
+    mem_openerFinset_iff.mp (openerOrderIso x r).property
+  have hsub : (⟨leftEnd x (openerOrderIso x r).val,
       mem_openerFinset_iff.mpr (isOpener_leftEnd x _)⟩ : openerFinset x) = openerOrderIso x r :=
     Subtype.ext (leftEnd_eq_of_isOpener hop)
   rw [hsub, (openerOrderIso x).symm_apply_apply]
@@ -896,7 +902,7 @@ noncomputable def equivDyckWordProdEquiv (α : Type*) [Fintype α] :
 /-- First component of `equivDyckWordProdEquiv α w` is the unlabeled projection `w.toDyckWord`. -/
 @[simp, grind =]
 theorem equivDyckWordProdEquiv_fst_coe {α : Type*} [Fintype α] (w : LabeledDyckWord α) :
-    (equivDyckWordProdEquiv α w).1.1 = w.toDyckWord := by
+    (equivDyckWordProdEquiv α w).1.val = w.toDyckWord := by
   change (TauCeti.PlanarMatching.dyckWordEquiv (Fintype.card α) w.castPlanarMatching : DyckWord) =
     w.toDyckWord
   rw [TauCeti.PlanarMatching.coe_dyckWordEquiv_apply, w.toDyckWord_castPlanarMatching]
@@ -905,9 +911,9 @@ theorem equivDyckWordProdEquiv_fst_coe {α : Type*} [Fintype α] (w : LabeledDyc
 @[simp, grind =]
 theorem toDyckWord_equivDyckWordProdEquiv_symm {α : Type*} [Fintype α]
     (p : { d : DyckWord // d.semilength = Fintype.card α } × (Fin (Fintype.card α) ≃ α)) :
-    ((equivDyckWordProdEquiv α).symm p).toDyckWord = p.1.1 := by
+    ((equivDyckWordProdEquiv α).symm p).toDyckWord = p.1.val := by
   change (ofPlanarMatching
-    ((TauCeti.PlanarMatching.dyckWordEquiv (Fintype.card α)).symm p.1) p.2).toDyckWord = p.1.1
+    ((TauCeti.PlanarMatching.dyckWordEquiv (Fintype.card α)).symm p.1) p.2).toDyckWord = p.1.val
   rw [toDyckWord_ofPlanarMatching, TauCeti.PlanarMatching.toDyckWord_dyckWordEquiv_symm_apply]
 
 /-- The opening-order bijection `(equivDyckWordProdEquiv α w).2` enumerates labels in strictly
@@ -916,8 +922,8 @@ theorem strictMono_openPos_comp_equivDyckWordProdEquiv_snd {α : Type*} [Fintype
     (w : LabeledDyckWord α) :
     StrictMono (w.openPos ∘ (equivDyckWordProdEquiv α w).2) := by
   intro r₁ r₂ hr
-  have hlt : (openerOrderIso w.castPlanarMatching r₁).1 <
-      (openerOrderIso w.castPlanarMatching r₂).1 :=
+  have hlt : (openerOrderIso w.castPlanarMatching r₁).val <
+      (openerOrderIso w.castPlanarMatching r₂).val :=
     (openerOrderIso w.castPlanarMatching).strictMono hr
   change w.openPos (w.openOrderEquiv r₁) < w.openPos (w.openOrderEquiv r₂)
   rw [← w.cast_openPos_openOrderEquiv r₁, ← w.cast_openPos_openOrderEquiv r₂] at hlt

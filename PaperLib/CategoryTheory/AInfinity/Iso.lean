@@ -267,7 +267,7 @@ theorem barMap_inverse_mem_composableWords (e : C ≃ D)
     rw [hG.map_eq_of_map_le hG₁ hpres]; exact map_mem_composableWords hLsymm hw
   obtain ⟨z, hz, hGz⟩ := hu
   rw [barMap_inverse, ← (ReducedTensorWords.map_bijective R L.symm).1 hGz,
-    LinearEquiv.coe_coe, f.barEquiv_symm_barMap hf]
+    LinearEquiv.coe_toLinearMap, f.barEquiv_symm_barMap hf]
   exact hz
 
 /-- If `f : ℬ.toAInfinityAlgebra ⟶ 𝒞.toAInfinityAlgebra` has path-compatible Taylor map along an
@@ -297,7 +297,7 @@ theorem barMap_inverse_mem_nonComposableWords (e : C ≃ D)
     rw [hG.map_eq_of_map_le hG₁ hpres]; exact map_mem_nonComposableWords hLsymm e.symm.injective hw
   obtain ⟨z, hz, hGz⟩ := hu
   rw [barMap_inverse, ← (ReducedTensorWords.map_bijective R L.symm).1 hGz,
-    LinearEquiv.coe_coe, f.barEquiv_symm_barMap hf]
+    LinearEquiv.coe_toLinearMap, f.barEquiv_symm_barMap hf]
   exact hz
 
 /-- **Word-path compatibility of inverse `A∞` morphisms**: if
@@ -711,7 +711,7 @@ private theorem invLinearMap_mem (F : AInfinityStrictFunctor ℬ 𝒞)
       (grading (R := R) (F.obj (e.symm U)) (F.obj (e.symm V))).piece 0 :=
     LinearMap.isHomogeneous_def.2 fun q x hx ↦ by rw [add_zero]; exact F.map_mem _ _ hx
   change L.symm (castHomEquiv hU hV g) ∈ (grading (R := R) (e.symm U) (e.symm V)).piece p
-  simpa only [add_zero, LinearEquiv.coe_coe] using
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
     hhom.linearEquiv_symm.map_mem (castHomEquiv_mem hU hV hg)
 
 /-- **The inverse strict `A∞` functor** of a strict `A∞` functor with bijective object and Hom

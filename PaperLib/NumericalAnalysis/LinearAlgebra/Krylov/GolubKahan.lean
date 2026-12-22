@@ -40,6 +40,11 @@ square linear systems:
   `Matrix.transpose_U_mulVec_craigIterate_residual`, `Matrix.IsGolubKahanBidiag.gram_eq`,
   `Matrix.IsGolubKahanBidiag.isUnit_gram`, `Matrix.craigIterate_prefix_residual_pred`,
   `Matrix.craigStep_eq_projected_update`, `Matrix.projected_update_mul_right_of_isUnit`.
+
+## References
+
+* Johannes J. Brust, Michael A. Saunders, *PLSS: A Projected Linear Systems Solver*,
+  arXiv:2207.07615 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,7 +149,7 @@ variable {K : Type*} [Field K]
 `lowerBidiag α β *ᵥ z = β₁ • Pi.single ⟨0, hk⟩ 1`. -/
 def craigCoeff {k : ℕ} (β₁ : K) (α : Fin k → K) (β : Fin (k - 1) → K) : Fin k → K :=
   fun i ↦ (Nat.rec (motive := fun m ↦ m < k → K) (fun hm ↦ β₁ / α ⟨0, hm⟩)
-    (fun m ih hm ↦ -(β ⟨m, by omega⟩ / α ⟨m + 1, hm⟩) * ih (by omega)) i.1) i.2
+    (fun m ih hm ↦ -(β ⟨m, by omega⟩ / α ⟨m + 1, hm⟩) * ih (by omega)) i.val) i.isLt
 
 /-- Definitional formula for `Matrix.craigCoeff` by cases on `i : Fin k`. -/
 theorem craigCoeff_def {k : ℕ} (β₁ : K) (α : Fin k → K) (β : Fin (k - 1) → K) :
@@ -400,7 +405,7 @@ theorem «prefix» {m n j k : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {r₀ : Fin 
     have hfilter : (Finset.univ : Finset (Fin k)).filter (fun x : Fin k ↦ (x : ℕ) < j) =
         Finset.univ.image (Fin.castLE hjk) := by
       ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨r, hr⟩ ↦ by subst hr; exact r.2⟩
+      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨r, hr⟩ ↦ by subst hr; exact r.isLt⟩
     rw [← Finset.sum_filter_of_ne (p := fun x : Fin k ↦ (x : ℕ) < j) (fun x _ hx ↦ by
       by_contra hltj
       exact hx (by rw [transpose_apply, lowerBidiag_apply_ne α β ⟨by dsimp; omega, by dsimp; omega⟩,

@@ -1139,7 +1139,7 @@ private lemma discrete_count_regular {G₁ : Type*} [TopologicalSpace G₁] [Dis
     refine ⟨(Kf : Set G₁), ?_, Kf.finite_toSet.isCompact, ?_⟩
     · intro x hx
       rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨u, _, rfl⟩
-      exact u.2
+      exact u.property
     · rw [Measure.count_apply_finset, Finset.card_map, hKcard]
       exact hN
 
@@ -1230,7 +1230,7 @@ theorem exists_nontrivial_tempered_ergodic_folnerAverage_witness :
     exact measure_mono (Set.subset_univ _)
   let f : Circle → ℝ := fun z ↦ (z : ℂ).re + 1
   have hf_cont : Continuous f :=
-    (Complex.continuous_re.comp continuous_subtype_val).add continuous_const
+    (Complex.continuous_re.comp continuous_subtypeVal).add continuous_const
   have hf : Integrable f m :=
     hf_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hint_pos : 0 < ∫ x, f x ∂m := by
@@ -1454,7 +1454,7 @@ theorem exists_untempered_folnerSeq_witness :
         have := Multiplicative.ofAdd.injective h; omega)]
       simp
     rw [Finset.sum_congr rfl hbc, Finset.sum_const, Nat.card_Ico]
-    simp [n, two_mul, smul_eq_mul]
+    simp [n, two_mul]
   have hm_sq : ((m : ℝ) * m) ≤ (C : ℝ) * (2 * m + 1) := by
     have h1 : (S.card : ℝ) ≤ (((Finset.range n).biUnion fun k ↦ (F k)⁻¹ * F n).card : ℝ) := by
       exact_mod_cast Finset.card_le_card hS_sub

@@ -1,19 +1,20 @@
 module
 
 public import PaperLib.Algebra.NonAssoc.Tortkara
+public import PaperLib.Algebra.NonAssociative.Ideal
 public import PaperLib.Algebra.NonAssociative.Variety
 public import PaperLib.Algebra.TwoDimAlgebra.Basic
 
 /-!
 # Scalar-Invariant Ideals, Power Filtrations, and Free Anticommutative Algebras
 
-This module develops scalar-invariant two-sided ideals and quotients of non-unital
-non-associative algebras (`PaperLib.NonAssocIdeal R A`), the canonical total-degree power
-filtration (`PaperLib.NonAssocAlg.powSubmodule`, `PaperLib.NonAssocAlg.powIdeal`) with
-endomorphism and automorphism descent, and the free anticommutative algebra
-(`PaperLib.FreeAnticommAlgebra R X`) with its characteristic-free homogeneous $\mathbb{N}$-grading
-and exact power-ideal characterization. The metabelian ideal and free metabelian anticommutative
-algebra live in `PaperLib.Algebra.NonAssociative.FreeAnticommutative.Metabelian`.
+This module provides a `PaperLib.NonAssocIdeal R A` compatibility layer unified onto
+`NonAssocAlgebra.Ideal R A`, together with the canonical total-degree power filtration
+(`PaperLib.NonAssocAlg.powSubmodule`, `PaperLib.NonAssocAlg.powIdeal`) with endomorphism and
+automorphism descent, and the free anticommutative algebra (`PaperLib.FreeAnticommAlgebra R X`)
+with its characteristic-free homogeneous $\mathbb{N}$-grading and exact power-ideal
+characterization. The metabelian ideal and free metabelian anticommutative algebra live in
+`PaperLib.Algebra.NonAssociative.FreeAnticommutative.Metabelian`.
 
 ## Main declarations
 
@@ -32,6 +33,11 @@ algebra live in `PaperLib.Algebra.NonAssociative.FreeAnticommutative.Metabelian`
   `PaperLib.FreeAnticommAlgebra.homogeneousProj`,
   `PaperLib.FreeAnticommAlgebra.homogeneousSubmodule`,
   `PaperLib.FreeAnticommAlgebra.mem_powIdeal_iff_homogeneousProj_eq_zero`
+
+## References
+
+* Ruslan Nauryzbaev, Ivan Shestakov, Ualbai Umirbaev, *Chein Automorphisms of Free Metabelian
+  Anticommutative Algebras*, arXiv:2512.11688 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,17 +48,11 @@ open scoped MonoidAlgebra NonUnitalAlgEquiv
 
 /-! ### 1. Scalar-Invariant Two-Sided Ideals and Quotients (`NonAssocIdeal`) -/
 
-/-- A scalar-invariant two-sided ideal of a non-unital non-associative `R`-algebra `A`, bundled as
-an `R`-submodule closed under left and right multiplication by arbitrary elements of `A`. -/
-structure NonAssocIdeal (R A : Type*) [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
-    extends Submodule R A where
-  /-- Closure of the ideal under left multiplication by arbitrary elements of `A`. -/
-  mul_mem_left' : ∀ (a : A) {x : A}, x ∈ carrier → a * x ∈ carrier
-  /-- Closure of the ideal under right multiplication by arbitrary elements of `A`. -/
-  mul_mem_right' : ∀ {x : A} (b : A), x ∈ carrier → x * b ∈ carrier
-
-/-- Reinterpret a `NonAssocIdeal R A` as its underlying `Submodule R A`. -/
-add_decl_doc NonAssocIdeal.toSubmodule
+/-- A scalar-invariant two-sided ideal of a non-unital non-associative `R`-algebra `A`, unified
+onto `_root_.NonAssocAlgebra.Ideal R A`. -/
+abbrev NonAssocIdeal (R A : Type*) [CommRing R] [NonUnitalNonAssocRing A] [Module R A] :
+    Type _ :=
+  _root_.NonAssocAlgebra.Ideal R A
 
 namespace NonAssocIdeal
 
@@ -62,184 +62,107 @@ variable {R A B C : Type*} [CommRing R]
   [NonUnitalNonAssocRing B] [Module R B]
   [NonUnitalNonAssocRing C] [Module R C]
 
-/-- `SetLike` instance viewing `NonAssocIdeal R A` as subsets of `A`. -/
-instance instSetLike : SetLike (NonAssocIdeal R A) A where
-  coe I := I.toSubmodule
-  coe_injective I J h := by cases I; cases J; congr; exact SetLike.coe_injective h
+/-- Reinterpret a `NonAssocIdeal R A` as its underlying `Submodule R A`. -/
+abbrev toSubmodule (I : NonAssocIdeal R A) : Submodule R A :=
+  _root_.NonAssocAlgebra.Ideal.toSubmodule I
 
-/-- Inclusion partial order on `NonAssocIdeal R A`. -/
-instance instPartialOrder : PartialOrder (NonAssocIdeal R A) :=
-  .ofSetLike (NonAssocIdeal R A)
+/-- Non-instance compatibility alias for `NonAssocAlgebra.Ideal.instCoeSubmodule`. -/
+abbrev instCoeSubmodule : CoeOut (NonAssocIdeal R A) (Submodule R A) :=
+  _root_.NonAssocAlgebra.Ideal.instCoeSubmodule
 
 /-- Two ideals are equal if and only if they have the same elements. -/
-@[ext] theorem ext {I J : NonAssocIdeal R A} (h : ∀ x, x ∈ I ↔ x ∈ J) : I = J := SetLike.ext h
+theorem ext {I J : NonAssocIdeal R A} (h : ∀ x, x ∈ I ↔ x ∈ J) : I = J := SetLike.ext h
 
-/-- `AddSubgroupClass` instance on `NonAssocIdeal R A`. -/
-instance instAddSubgroupClass : AddSubgroupClass (NonAssocIdeal R A) A where
-  add_mem {I} := I.toSubmodule.add_mem
-  zero_mem {I} := I.toSubmodule.zero_mem
-  neg_mem {I} := I.toSubmodule.neg_mem
+/-- Two ideals are equal if and only if they have the same elements. -/
+theorem ext_iff {I J : NonAssocIdeal R A} : I = J ↔ ∀ x, x ∈ I ↔ x ∈ J :=
+  _root_.NonAssocAlgebra.Ideal.ext_iff
 
-/-- `SMulMemClass` instance on `NonAssocIdeal R A`. -/
-instance instSMulMemClass : SMulMemClass (NonAssocIdeal R A) R A where
-  smul_mem {I} r _ hx := I.toSubmodule.smul_mem r hx
-
-/-- Coercion from `NonAssocIdeal R A` to `Submodule R A`. -/
-instance instCoeSubmodule : CoeOut (NonAssocIdeal R A) (Submodule R A) :=
-  ⟨NonAssocIdeal.toSubmodule⟩
-
-@[simp, grind =]
+/-- Membership in `I.toSubmodule` agrees with membership in `I`. -/
 theorem mem_toSubmodule (I : NonAssocIdeal R A) {x : A} : x ∈ I.toSubmodule ↔ x ∈ I := Iff.rfl
 
-@[simp] theorem coe_toSubmodule (I : NonAssocIdeal R A) : (I.toSubmodule : Set A) = I := rfl
+/-- Underlying set of `I.toSubmodule` agrees with `I`. -/
+theorem coe_toSubmodule (I : NonAssocIdeal R A) : (I.toSubmodule : Set A) = I := rfl
 
 /-- `NonAssocIdeal.toSubmodule` is injective. -/
 theorem toSubmodule_injective :
     Function.Injective (NonAssocIdeal.toSubmodule : NonAssocIdeal R A → Submodule R A) :=
-  fun _ _ h ↦ SetLike.coe_injective (congrArg (SetLike.coe : Submodule R A → Set A) h)
+  _root_.NonAssocAlgebra.Ideal.toSubmodule_injective
 
-@[simp, grind =]
+/-- Two ideals are equal iff their underlying `Submodule`s are equal. -/
 theorem toSubmodule_inj {I J : NonAssocIdeal R A} : I.toSubmodule = J.toSubmodule ↔ I = J :=
-  toSubmodule_injective.eq_iff
+  _root_.NonAssocAlgebra.Ideal.toSubmodule_inj
 
-@[simp, grind =]
+/-- Inclusion on ideals agrees with inclusion on their underlying `Submodule`s. -/
 theorem toSubmodule_le_toSubmodule {I J : NonAssocIdeal R A} :
     I.toSubmodule ≤ J.toSubmodule ↔ I ≤ J := Iff.rfl
 
+/-- Construct a `NonAssocIdeal R A` from an `R`-submodule closed under left and right
+multiplication by arbitrary elements of `A`. -/
+@[expose] def mk (p : Submodule R A) (hl : ∀ (a : A) {x : A}, x ∈ p → a * x ∈ p)
+    (hr : ∀ {x : A} (b : A), x ∈ p → x * b ∈ p) : NonAssocIdeal R A :=
+  _root_.NonAssocAlgebra.Ideal.ofMulMem p (fun a _ hx ↦ hl a hx) (fun _ hx b ↦ hr b hx)
+
 @[simp, grind =]
-theorem mem_mk (p : Submodule R A) (hl hr) {x : A} :
-    x ∈ (⟨p, hl, hr⟩ : NonAssocIdeal R A) ↔ x ∈ p := Iff.rfl
+theorem mem_mk (p : Submodule R A) (hl hr) {x : A} : x ∈ mk p hl hr ↔ x ∈ p := Iff.rfl
 
 /-- Left multiplication of an element in `I` by any `a : A` remains in `I`. -/
 theorem mul_mem_left (I : NonAssocIdeal R A) (a : A) {x : A} (hx : x ∈ I) : a * x ∈ I :=
-  I.mul_mem_left' a hx
+  _root_.NonAssocAlgebra.Ideal.mul_mem_left I a hx
 
 /-- Right multiplication of an element in `I` by any `b : A` remains in `I`. -/
 theorem mul_mem_right (I : NonAssocIdeal R A) {x : A} (b : A) (hx : x ∈ I) : x * b ∈ I :=
-  I.mul_mem_right' b hx
+  _root_.NonAssocAlgebra.Ideal.mul_mem_right I hx b
 
-/-- Top ideal `⊤` equal to the whole algebra `A`. -/
-instance instTop : Top (NonAssocIdeal R A) :=
-  ⟨⟨⊤, fun _ {_} _ ↦ trivial, fun {_} _ _ ↦ trivial⟩⟩
+/-- Underlying submodule of `⊤`. -/
+theorem toSubmodule_top : (⊤ : NonAssocIdeal R A).toSubmodule = ⊤ := rfl
 
-/-- Bottom ideal `⊥` equal to `{0}`. -/
-instance instBot : Bot (NonAssocIdeal R A) where
-  bot :=
-    ⟨⊥, fun a {x} hx ↦ by
-        change x ∈ (⊥ : Submodule R A) at hx; change a * x ∈ (⊥ : Submodule R A)
-        rw [Submodule.mem_bot] at hx ⊢; rw [hx, mul_zero],
-      fun {x} b hx ↦ by
-        change x ∈ (⊥ : Submodule R A) at hx; change x * b ∈ (⊥ : Submodule R A)
-        rw [Submodule.mem_bot] at hx ⊢; rw [hx, zero_mul]⟩
+/-- Underlying submodule of `⊥`. -/
+theorem toSubmodule_bot : (⊥ : NonAssocIdeal R A).toSubmodule = ⊥ := rfl
 
-/-- Inhabited instance on `NonAssocIdeal R A` defaulting to `⊥`. -/
-instance instInhabited : Inhabited (NonAssocIdeal R A) := ⟨⊥⟩
-
-/-- Binary infimum `I ⊓ J` of two ideals. -/
-instance instMin : Min (NonAssocIdeal R A) where
-  min I J := ⟨I.toSubmodule ⊓ J.toSubmodule,
-    fun a {_} hx ↦ ⟨I.mul_mem_left a hx.1, J.mul_mem_left a hx.2⟩,
-    fun {_} b hx ↦ ⟨I.mul_mem_right b hx.1, J.mul_mem_right b hx.2⟩⟩
-
-/-- Binary supremum `I ⊔ J` of two ideals. -/
-instance instMax : Max (NonAssocIdeal R A) where
-  max I J := ⟨I.toSubmodule ⊔ J.toSubmodule,
-    fun a {_} hx ↦ by
-      rcases Submodule.mem_sup.mp hx with ⟨u, hu, v, hv, rfl⟩; rw [mul_add]
-      exact add_mem (Submodule.mem_sup_left (I.mul_mem_left a hu))
-        (Submodule.mem_sup_right (J.mul_mem_left a hv)),
-    fun {_} b hx ↦ by
-      rcases Submodule.mem_sup.mp hx with ⟨u, hu, v, hv, rfl⟩; rw [add_mul]
-      exact add_mem (Submodule.mem_sup_left (I.mul_mem_right b hu))
-        (Submodule.mem_sup_right (J.mul_mem_right b hv))⟩
-
-/-- Arbitrary infimum `sInf S` of a set of ideals. -/
-instance instInfSet : InfSet (NonAssocIdeal R A) where
-  sInf S := ⟨⨅ I ∈ S, I.toSubmodule,
-    fun a {x} hx ↦ by
-      change x ∈ (⨅ I ∈ S, I.toSubmodule) at hx; change a * x ∈ (⨅ I ∈ S, I.toSubmodule)
-      simp only [Submodule.mem_iInf] at hx ⊢; exact fun I hI ↦ I.mul_mem_left a (hx I hI),
-    fun {x} b hx ↦ by
-      change x ∈ (⨅ I ∈ S, I.toSubmodule) at hx; change x * b ∈ (⨅ I ∈ S, I.toSubmodule)
-      simp only [Submodule.mem_iInf] at hx ⊢; exact fun I hI ↦ I.mul_mem_right b (hx I hI)⟩
-
-/-- Arbitrary supremum `sSup S` of a set of ideals. -/
-instance instSupSet : SupSet (NonAssocIdeal R A) where
-  sSup S := ⟨⨆ I ∈ S, I.toSubmodule,
-    fun a {_} hx ↦ by
-      refine Submodule.iSup_induction (fun I ↦ ⨆ (_ : I ∈ S), I.toSubmodule)
-        (motive := fun y ↦ a * y ∈ ⨆ I ∈ S, I.toSubmodule) hx ?_
-        (by rw [mul_zero]; exact zero_mem _) (fun _ _ hu hv ↦ by rw [mul_add]; exact add_mem hu hv)
-      intro I y hy; by_cases hI : I ∈ S
-      · simp only [hI, iSup_pos] at hy
-        exact Submodule.mem_iSup_of_mem I (by simp [hI, I.mul_mem_left a hy])
-      · simp [hI] at hy; simp [hy],
-    fun {_} b hx ↦ by
-      refine Submodule.iSup_induction (fun I ↦ ⨆ (_ : I ∈ S), I.toSubmodule)
-        (motive := fun y ↦ y * b ∈ ⨆ I ∈ S, I.toSubmodule) hx ?_
-        (by rw [zero_mul]; exact zero_mem _) (fun _ _ hu hv ↦ by rw [add_mul]; exact add_mem hu hv)
-      intro I y hy; by_cases hI : I ∈ S
-      · simp only [hI, iSup_pos] at hy
-        exact Submodule.mem_iSup_of_mem I (by simp [hI, I.mul_mem_right b hy])
-      · simp [hI] at hy; simp [hy]⟩
-
-@[simp, grind =] theorem toSubmodule_top : (⊤ : NonAssocIdeal R A).toSubmodule = ⊤ := rfl
-
-@[simp, grind =] theorem toSubmodule_bot : (⊥ : NonAssocIdeal R A).toSubmodule = ⊥ := rfl
-
-@[simp, grind =] theorem toSubmodule_inf (I J : NonAssocIdeal R A) :
+/-- Underlying submodule of `I ⊓ J`. -/
+theorem toSubmodule_inf (I J : NonAssocIdeal R A) :
     (I ⊓ J).toSubmodule = I.toSubmodule ⊓ J.toSubmodule := rfl
 
-@[simp, grind =] theorem toSubmodule_sup (I J : NonAssocIdeal R A) :
+/-- Underlying submodule of `I ⊔ J`. -/
+theorem toSubmodule_sup (I J : NonAssocIdeal R A) :
     (I ⊔ J).toSubmodule = I.toSubmodule ⊔ J.toSubmodule := rfl
 
-@[simp, grind =] theorem toSubmodule_sInf (S : Set (NonAssocIdeal R A)) :
+/-- Underlying submodule of `sInf S`. -/
+theorem toSubmodule_sInf (S : Set (NonAssocIdeal R A)) :
     (sInf S).toSubmodule = ⨅ I ∈ S, I.toSubmodule := rfl
 
-@[simp, grind =] theorem toSubmodule_sSup (S : Set (NonAssocIdeal R A)) :
+/-- Underlying submodule of `sSup S`. -/
+theorem toSubmodule_sSup (S : Set (NonAssocIdeal R A)) :
     (sSup S).toSubmodule = ⨆ I ∈ S, I.toSubmodule := rfl
 
-@[simp] theorem mem_top {x : A} : x ∈ (⊤ : NonAssocIdeal R A) := trivial
+/-- Every `x : A` belongs to `⊤`. -/
+theorem mem_top {x : A} : x ∈ (⊤ : NonAssocIdeal R A) := trivial
 
-@[simp, grind =] theorem mem_bot {x : A} : x ∈ (⊥ : NonAssocIdeal R A) ↔ x = 0 :=
-  Submodule.mem_bot R
+/-- Membership in `⊥` is equality with `0`. -/
+theorem mem_bot {x : A} : x ∈ (⊥ : NonAssocIdeal R A) ↔ x = 0 := Submodule.mem_bot R
 
-@[simp, grind =] theorem mem_inf {I J : NonAssocIdeal R A} {x : A} :
-    x ∈ I ⊓ J ↔ x ∈ I ∧ x ∈ J := Iff.rfl
+/-- Membership in `I ⊓ J` is membership in both `I` and `J`. -/
+theorem mem_inf {I J : NonAssocIdeal R A} {x : A} : x ∈ I ⊓ J ↔ x ∈ I ∧ x ∈ J := Iff.rfl
 
-@[simp, grind =] theorem mem_sInf {S : Set (NonAssocIdeal R A)} {x : A} :
-    x ∈ sInf S ↔ ∀ I ∈ S, x ∈ I := by
-  change x ∈ (⨅ I ∈ S, I.toSubmodule) ↔ _; simp [Submodule.mem_iInf]
+/-- Membership in `sInf S` is membership in every `I ∈ S`. -/
+theorem mem_sInf {S : Set (NonAssocIdeal R A)} {x : A} :
+    x ∈ sInf S ↔ ∀ I ∈ S, x ∈ I := _root_.NonAssocAlgebra.Ideal.mem_sInf
 
-/-- `CompleteLattice` structure on `NonAssocIdeal R A`, constructed via term-mode `where`. -/
-instance instCompleteLattice : CompleteLattice (NonAssocIdeal R A) where
-  __ := instPartialOrder
-  top := ⊤; bot := ⊥; sup := (· ⊔ ·); inf := (· ⊓ ·); sSup := sSup; sInf := sInf
-  le_sup_left _ _ := toSubmodule_le_toSubmodule.mp le_sup_left
-  le_sup_right _ _ := toSubmodule_le_toSubmodule.mp le_sup_right
-  sup_le _ _ _ hIK hJK := toSubmodule_le_toSubmodule.mp (sup_le hIK hJK)
-  inf_le_left _ _ := toSubmodule_le_toSubmodule.mp inf_le_left
-  inf_le_right _ _ := toSubmodule_le_toSubmodule.mp inf_le_right
-  le_inf _ _ _ hIJ hIK := toSubmodule_le_toSubmodule.mp (le_inf hIJ hIK)
-  isLUB_sSup _ := ⟨fun I hI ↦ toSubmodule_le_toSubmodule.mp
-      (le_iSup₂ (f := fun (I : NonAssocIdeal R A) (_ : I ∈ _) ↦ I.toSubmodule) I hI),
-    fun _ hJ ↦ toSubmodule_le_toSubmodule.mp (iSup₂_le hJ)⟩
-  isGLB_sInf _ := ⟨fun I hI ↦ toSubmodule_le_toSubmodule.mp
-      (iInf₂_le (f := fun (I : NonAssocIdeal R A) (_ : I ∈ _) ↦ I.toSubmodule) I hI),
-    fun _ hI ↦ toSubmodule_le_toSubmodule.mp (le_iInf₂ hI)⟩
-  le_top _ _ _ := trivial
-  bot_le I _ hx := by rw [mem_bot.mp hx]; exact zero_mem I
+/-- Underlying submodule of `⨆ i, f i`. -/
+theorem toSubmodule_iSup {ι : Sort*} (f : ι → NonAssocIdeal R A) :
+    (⨆ i, f i).toSubmodule = ⨆ i, (f i).toSubmodule :=
+  _root_.NonAssocAlgebra.Ideal.toSubmodule_iSup f
 
-@[simp, grind =] theorem toSubmodule_iSup {ι : Sort*} (f : ι → NonAssocIdeal R A) :
-    (⨆ i, f i).toSubmodule = ⨆ i, (f i).toSubmodule := by rw [iSup, toSubmodule_sSup, iSup_range]
-
-@[simp, grind =] theorem toSubmodule_iInf {ι : Sort*} (f : ι → NonAssocIdeal R A) :
-    (⨅ i, f i).toSubmodule = ⨅ i, (f i).toSubmodule := by rw [iInf, toSubmodule_sInf, iInf_range]
+/-- Underlying submodule of `⨅ i, f i`. -/
+theorem toSubmodule_iInf {ι : Sort*} (f : ι → NonAssocIdeal R A) :
+    (⨅ i, f i).toSubmodule = ⨅ i, (f i).toSubmodule :=
+  _root_.NonAssocAlgebra.Ideal.toSubmodule_iInf f
 
 variable (R) in
 /-- The smallest `NonAssocIdeal R A` containing a subset `s : Set A`. -/
-@[expose] def span (s : Set A) : NonAssocIdeal R A := sInf {I : NonAssocIdeal R A | s ⊆ I}
+abbrev span (s : Set A) : NonAssocIdeal R A := _root_.NonAssocAlgebra.Ideal.span R s
 
+/-- Unfolding characterization of `NonAssocIdeal.span`. -/
 theorem span_def (s : Set A) : span R s = sInf {I : NonAssocIdeal R A | s ⊆ I} := rfl
 
 /-- Membership in `NonAssocIdeal.span R s` holds iff the element lies in every ideal containing
@@ -248,11 +171,11 @@ theorem mem_span_iff {s : Set A} {x : A} :
     x ∈ span R s ↔ ∀ I : NonAssocIdeal R A, s ⊆ I → x ∈ I := mem_sInf
 
 /-- Every generating set `s` is contained in `NonAssocIdeal.span R s`. -/
-theorem subset_span {s : Set A} : s ⊆ span R s := fun _ hx ↦ mem_span_iff.mpr fun _ hI ↦ hI hx
+theorem subset_span {s : Set A} : s ⊆ span R s := _root_.NonAssocAlgebra.Ideal.subset_span
 
 /-- Galois property `span R s ≤ I ↔ s ⊆ I`. -/
-@[simp, grind =] theorem span_le {s : Set A} {I : NonAssocIdeal R A} : span R s ≤ I ↔ s ⊆ I :=
-  ⟨fun h ↦ subset_span.trans h, fun h ↦ sInf_le h⟩
+theorem span_le {s : Set A} {I : NonAssocIdeal R A} : span R s ≤ I ↔ s ⊆ I :=
+  _root_.NonAssocAlgebra.Ideal.span_le
 
 /-- Monotonicity of `NonAssocIdeal.span`. -/
 theorem span_mono {s t : Set A} (h : s ⊆ t) : span R s ≤ span R t :=
@@ -270,39 +193,30 @@ theorem span_induction {s : Set A} {p : ∀ x, x ∈ span R s → Prop}
     (add : ∀ x y hx hy, p x hx → p y hy → p (x + y) (add_mem hx hy))
     (smul : ∀ (r : R) x hx, p x hx → p (r • x) (SMulMemClass.smul_mem r hx))
     (mul_left : ∀ (a : A) x hx, p x hx → p (a * x) ((span R s).mul_mem_left a hx))
-    (mul_right : ∀ x (b : A) hx, p x hx → p (x * b) ((span R s).mul_mem_right b hx))
-    {x : A} (hx : x ∈ span R s) : p x hx := by
-  let J : NonAssocIdeal R A :=
-    { carrier := {y | ∃ hy : y ∈ span R s, p y hy}
-      zero_mem' := ⟨zero_mem _, zero⟩
-      add_mem' := fun ⟨hx₁, hp₁⟩ ⟨hx₂, hp₂⟩ ↦ ⟨add_mem hx₁ hx₂, add _ _ hx₁ hx₂ hp₁ hp₂⟩
-      smul_mem' := fun r {_} ⟨hx₁, hp₁⟩ ↦ ⟨SMulMemClass.smul_mem r hx₁, smul r _ hx₁ hp₁⟩
-      mul_mem_left' := fun a {_} ⟨hx₁, hp₁⟩ ↦
-        ⟨(span R s).mul_mem_left a hx₁, mul_left a _ hx₁ hp₁⟩
-      mul_mem_right' := fun {_} b ⟨hx₁, hp₁⟩ ↦
-        ⟨(span R s).mul_mem_right b hx₁, mul_right _ b hx₁ hp₁⟩ }
-  have hle : span R s ≤ J := span_le.mpr fun y hy ↦
-    show ∃ hy' : y ∈ span R s, p y hy' from ⟨subset_span hy, mem y hy⟩
-  exact (show ∃ hx' : x ∈ span R s, p x hx' from hle hx).2
+    (mul_right : ∀ x (b : A) hx, p x hx → p (x * b) (NonAssocIdeal.mul_mem_right (span R s) b hx))
+    {x : A} (hx : x ∈ span R s) : p x hx :=
+  _root_.NonAssocAlgebra.Ideal.span_induction mem zero add smul mul_left mul_right hx
 
 /-- Pullback of a `NonAssocIdeal R B` along a non-unital `R`-algebra homomorphism `f : A →ₙₐ[R] B`.
 -/
-@[expose] def comap (f : A →ₙₐ[R] B) (J : NonAssocIdeal R B) : NonAssocIdeal R A where
-  toSubmodule := J.toSubmodule.comap (f : A →ₗ[R] B)
-  mul_mem_left' a {_} hx := by change f (a * _) ∈ J; rw [map_mul]; exact J.mul_mem_left (f a) hx
-  mul_mem_right' {_} b hx := by change f (_ * b) ∈ J; rw [map_mul]; exact J.mul_mem_right (f b) hx
+abbrev comap (f : A →ₙₐ[R] B) (J : NonAssocIdeal R B) : NonAssocIdeal R A :=
+  _root_.NonAssocAlgebra.Ideal.comap f J
 
+/-- Unfolding characterization of `NonAssocIdeal.comap`. -/
 theorem comap_def (f : A →ₙₐ[R] B) (J : NonAssocIdeal R B) :
-    comap f J = ⟨J.toSubmodule.comap (f : A →ₗ[R] B),
-      fun a {_} hx ↦ by change f (a * _) ∈ J; rw [map_mul]; exact J.mul_mem_left (f a) hx,
-      fun {_} b hx ↦ by change f (_ * b) ∈ J; rw [map_mul]; exact J.mul_mem_right (f b) hx⟩ := rfl
+    comap f J = mk (J.toSubmodule.comap (f : A →ₗ[R] B))
+      (fun a {_} hx ↦ by change f (a * _) ∈ J; rw [map_mul]; exact J.mul_mem_left (f a) hx)
+      (fun {_} b hx ↦ by change f (_ * b) ∈ J; rw [map_mul]; exact J.mul_mem_right (f b) hx) :=
+  rfl
 
-@[simp, grind =] theorem mem_comap {f : A →ₙₐ[R] B} {J : NonAssocIdeal R B} {x : A} :
+/-- Membership in `comap f J` is membership of `f x` in `J`. -/
+theorem mem_comap {f : A →ₙₐ[R] B} {J : NonAssocIdeal R B} {x : A} :
     x ∈ comap f J ↔ f x ∈ J := Iff.rfl
 
 @[simp, grind =] theorem comap_id (I : NonAssocIdeal R A) :
     comap (_root_.NonUnitalAlgHom.id R A) I = I := by ext; rfl
 
+/-- Functoriality of `comap` under homomorphism composition. -/
 theorem comap_comp (g : B →ₙₐ[R] C) (f : A →ₙₐ[R] B) (K : NonAssocIdeal R C) :
     comap (g.comp f) K = comap f (comap g K) := by ext; rfl
 
@@ -311,17 +225,20 @@ theorem comap_mono (f : A →ₙₐ[R] B) {J₁ J₂ : NonAssocIdeal R B} (h : J
     comap f J₁ ≤ comap f J₂ := fun _ hx ↦ mem_comap.mpr (h (mem_comap.mp hx))
 
 /-- Kernel of `f : A →ₙₐ[R] B` as a `NonAssocIdeal R A`. -/
-@[expose] def ker (f : A →ₙₐ[R] B) : NonAssocIdeal R A := comap f ⊥
+abbrev ker (f : A →ₙₐ[R] B) : NonAssocIdeal R A := _root_.NonAssocAlgebra.Ideal.ker f
 
+/-- Unfolding characterization of `NonAssocIdeal.ker`. -/
 theorem ker_def (f : A →ₙₐ[R] B) : ker f = comap f ⊥ := rfl
 
-@[simp, grind =] theorem mem_ker {f : A →ₙₐ[R] B} {x : A} : x ∈ ker f ↔ f x = 0 := by
-  rw [ker_def, mem_comap, mem_bot]
+/-- Membership in `ker f` is `f x = 0`. -/
+theorem mem_ker {f : A →ₙₐ[R] B} {x : A} : x ∈ ker f ↔ f x = 0 :=
+  _root_.NonAssocAlgebra.Ideal.mem_ker
 
 /-- The two-sided ideal generated by all products `x * y` with `x ∈ I` and `y ∈ J`. -/
 @[expose] def mul (I J : NonAssocIdeal R A) : NonAssocIdeal R A :=
   span R {z : A | ∃ x ∈ I, ∃ y ∈ J, z = x * y}
 
+/-- Unfolding characterization of `NonAssocIdeal.mul`. -/
 theorem mul_def (I J : NonAssocIdeal R A) :
     mul I J = span R {z : A | ∃ x ∈ I, ∃ y ∈ J, z = x * y} := rfl
 
@@ -346,20 +263,7 @@ section Quotient
 variable {R A B : Type*} [CommRing R]
   [NonUnitalNonAssocRing A] [Module R A] [NonUnitalNonAssocRing B] [Module R B]
 
-/-- `HasQuotient` instance defining `A ⧸ I` definitionally as `A ⧸ I.toSubmodule`, avoiding any
-`AddCommGroup` or `Module R` diamonds with `Submodule.Quotient`. -/
-instance instHasQuotient : HasQuotient A (NonAssocIdeal R A) where
-  Quotient I := A ⧸ I.toSubmodule
-
 namespace Quotient
-
-/-- `AddCommGroup` structure on `A ⧸ I` inherited directly from `Submodule.Quotient`. -/
-instance instAddCommGroup (I : NonAssocIdeal R A) : AddCommGroup (A ⧸ I) :=
-  inferInstanceAs (AddCommGroup (A ⧸ I.toSubmodule))
-
-/-- `Module R` structure on `A ⧸ I` inherited directly from `Submodule.Quotient`. -/
-instance instModule (I : NonAssocIdeal R A) : Module R (A ⧸ I) :=
-  inferInstanceAs (Module R (A ⧸ I.toSubmodule))
 
 /-- Ring congruence on `A` induced by `I : NonAssocIdeal R A` whose underlying additive congruence
 agrees definitionally with `Submodule.quotientRel I.toSubmodule`. -/
@@ -378,21 +282,10 @@ agrees definitionally with `Submodule.quotientRel I.toSubmodule`. -/
       rw [heq]; exact neg_mem (add_mem (I.mul_mem_left a₁ h₂') (I.mul_mem_right b₂ h₁'))
     change -(a₁ * a₂) + b₁ * b₂ ∈ I; rwa [sub_eq_add_neg, add_comm] at hdiff
 
-/-- `NonUnitalNonAssocRing` structure on `A ⧸ I` sharing the exact `AddCommGroup` of
-`Submodule.Quotient`. -/
-instance instNonUnitalNonAssocRing (I : NonAssocIdeal R A) :
-    NonUnitalNonAssocRing (A ⧸ I) :=
-  inferInstanceAs (NonUnitalNonAssocRing (NonAssocIdeal.Quotient.ringCon I).Quotient)
-
-example (I : NonAssocIdeal R A) :
-    (instNonUnitalNonAssocRing I).toAddCommGroup = instAddCommGroup I := by
-  with_reducible_and_instances rfl
-
 /-- Canonical quotient homomorphism `mk I : A →ₙₐ[R] A ⧸ I`. -/
-@[expose] def mk (I : NonAssocIdeal R A) : A →ₙₐ[R] A ⧸ I where
-  toFun := Submodule.Quotient.mk (p := I.toSubmodule)
-  map_smul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl; map_mul' _ _ := rfl
+abbrev mk (I : NonAssocIdeal R A) : A →ₙₐ[R] A ⧸ I := _root_.NonAssocAlgebra.Ideal.mkQ I
 
+/-- Evaluation of `mk I a` as the submodule quotient projection `Submodule.Quotient.mk a`. -/
 theorem mk_def (I : NonAssocIdeal R A) (a : A) :
     mk I a = (Submodule.Quotient.mk a : A ⧸ I.toSubmodule) := rfl
 
@@ -401,38 +294,24 @@ theorem mk_def (I : NonAssocIdeal R A) (a : A) :
 
 /-- `NonAssocIdeal.Quotient.mk I` is surjective. -/
 theorem mk_surjective (I : NonAssocIdeal R A) : Function.Surjective (mk I) :=
-  Submodule.Quotient.mk_surjective I.toSubmodule
+  _root_.NonAssocAlgebra.Ideal.mkQ_surjective I
 
 /-- Elimination principle along `NonAssocIdeal.Quotient.mk I`. -/
 @[elab_as_elim]
 protected theorem induction_on {I : NonAssocIdeal R A} {p : A ⧸ I → Prop} (x : A ⧸ I)
     (h : ∀ a : A, p (mk I a)) : p x := Submodule.Quotient.induction_on I.toSubmodule x h
 
-/-- Scalar tower compatibility `IsScalarTower R (A ⧸ I) (A ⧸ I)` inherited from `A`. -/
-instance instIsScalarTower [IsScalarTower R A A] (I : NonAssocIdeal R A) :
-    IsScalarTower R (A ⧸ I) (A ⧸ I) where
-  smul_assoc r x y := Quotient.induction_on x fun a ↦ Quotient.induction_on y fun b ↦ by
-    change (r • mk I a) * mk I b = r • (mk I a * mk I b)
-    rw [← map_smul, ← map_mul, ← map_mul, ← map_smul, smul_mul_assoc]
-
-/-- Scalar commutativity `SMulCommClass R (A ⧸ I) (A ⧸ I)` inherited from `A`. -/
-instance instSMulCommClass [SMulCommClass R A A] (I : NonAssocIdeal R A) :
-    SMulCommClass R (A ⧸ I) (A ⧸ I) where
-  smul_comm r x y := Quotient.induction_on x fun a ↦ Quotient.induction_on y fun b ↦ by
-    change r • (mk I a * mk I b) = mk I a * (r • mk I b)
-    rw [← map_mul, ← map_smul, ← map_smul, ← map_mul, mul_smul_comm]
-
 /-- `mk I a = 0` in `A ⧸ I` iff `a ∈ I`. -/
-@[simp, grind =] theorem mk_eq_zero_iff {I : NonAssocIdeal R A} {a : A} : mk I a = 0 ↔ a ∈ I :=
-  Submodule.Quotient.mk_eq_zero I.toSubmodule
+theorem mk_eq_zero_iff {I : NonAssocIdeal R A} {a : A} : mk I a = 0 ↔ a ∈ I :=
+  _root_.NonAssocAlgebra.Ideal.mkQ_eq_zero_iff
 
 /-- `mk I a = mk I b` in `A ⧸ I` iff `a - b ∈ I`. -/
 theorem mk_eq_mk_iff {I : NonAssocIdeal R A} {a b : A} : mk I a = mk I b ↔ a - b ∈ I := by
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
 
 /-- The kernel of `NonAssocIdeal.Quotient.mk I` is `I`. -/
-@[simp, grind =] theorem ker_mk (I : NonAssocIdeal R A) : NonAssocIdeal.ker (mk I) = I := by
-  ext a; exact mk_eq_zero_iff
+theorem ker_mk (I : NonAssocIdeal R A) : NonAssocIdeal.ker (mk I) = I :=
+  _root_.NonAssocAlgebra.Ideal.ker_mkQ I
 
 /-- Two non-unital algebra homomorphisms out of `A ⧸ I` are equal when they agree on `mk I`. -/
 @[ext 1100]
@@ -443,12 +322,8 @@ theorem nonUnitalAlgHom_ext {I : NonAssocIdeal R A} {f g : (A ⧸ I) →ₙₐ[R
 /-- Universal descent of `f : A →ₙₐ[R] B` vanishing on `I` to `(A ⧸ I) →ₙₐ[R] B`. -/
 @[expose] def lift (I : NonAssocIdeal R A) (f : A →ₙₐ[R] B) (hf : ∀ x ∈ I, f x = 0) :
     (A ⧸ I) →ₙₐ[R] B :=
-  let fLin : A →ₗ[R] B := f
-  have hker : I.toSubmodule ≤ LinearMap.ker fLin := fun x hx ↦ LinearMap.mem_ker.mpr (hf x hx)
-  { __ := I.toSubmodule.liftQ fLin hker
-    map_zero' := map_zero (I.toSubmodule.liftQ fLin hker)
-    map_mul' := fun x y ↦
-      Quotient.induction_on x fun a ↦ Quotient.induction_on y fun b ↦ map_mul f a b }
+  _root_.NonAssocAlgebra.Ideal.liftQ I f fun _ hx ↦
+    _root_.NonAssocAlgebra.Ideal.mem_ker.mpr (hf _ hx)
 
 @[simp, grind =]
 theorem lift_mk (I : NonAssocIdeal R A) (f : A →ₙₐ[R] B) (hf : ∀ x ∈ I, f x = 0) (a : A) :
@@ -552,9 +427,11 @@ positive decompositions `i + j = m` (`i, j ≥ 1`) of `_root_.NonAssocAlg.mulSub
   | 1 => ⊤
   | m + 2 =>
       ⨆ p : {p : ℕ × ℕ // 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ p.1 + p.2 = m + 2},
-        have _hlt1 : p.1.1 < m + 2 := by have := p.2.1; have := p.2.2.1; have := p.2.2.2; omega
-        have _hlt2 : p.1.2 < m + 2 := by have := p.2.1; have := p.2.2.1; have := p.2.2.2; omega
-        _root_.NonAssocAlg.mulSubmodule R (powSubmodule p.1.1) (powSubmodule p.1.2)
+        have _hlt1 : p.val.1 < m + 2 := by
+            have := p.property.1; have := p.property.2.1; have := p.property.2.2; omega
+        have _hlt2 : p.val.2 < m + 2 := by
+            have := p.property.1; have := p.property.2.1; have := p.property.2.2; omega
+        _root_.NonAssocAlg.mulSubmodule R (powSubmodule p.val.1) (powSubmodule p.val.2)
 termination_by m => m
 
 @[simp, grind =] theorem powSubmodule_zero : powSubmodule R A 0 = ⊤ := by rw [powSubmodule]
@@ -565,7 +442,8 @@ termination_by m => m
 theorem powSubmodule_of_two_le {m : ℕ} (hm : 2 ≤ m) :
     powSubmodule R A m =
       ⨆ p : {p : ℕ × ℕ // 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ p.1 + p.2 = m},
-        _root_.NonAssocAlg.mulSubmodule R (powSubmodule R A p.1.1) (powSubmodule R A p.1.2) := by
+        _root_.NonAssocAlg.mulSubmodule R (powSubmodule R A p.val.1)
+            (powSubmodule R A p.val.2) := by
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 2 := ⟨m - 2, by omega⟩; conv_lhs => rw [powSubmodule]
 
 /-- The square submodule `powSubmodule R A 2` equals `_root_.NonAssocAlg.mulSubmodule R ⊤ ⊤`. -/
@@ -638,14 +516,16 @@ theorem mul_mem_right_powSubmodule (m : ℕ) {x : A} (b : A) (hx : x ∈ powSubm
 
 /-- The `m`-th total-degree power ideal `powIdeal R A m : NonAssocIdeal R A` with underlying
 submodule `powSubmodule R A m`. -/
-@[expose] def powIdeal (m : ℕ) : NonAssocIdeal R A where
-  toSubmodule := powSubmodule R A m
-  mul_mem_left' a {_} hx := mul_mem_left_powSubmodule R A m a hx
-  mul_mem_right' {_} b hx := mul_mem_right_powSubmodule R A m b hx
+@[expose] def powIdeal (m : ℕ) : NonAssocIdeal R A :=
+  NonAssocIdeal.mk (powSubmodule R A m)
+    (fun a {_} hx ↦ mul_mem_left_powSubmodule R A m a hx)
+    (fun {_} b hx ↦ mul_mem_right_powSubmodule R A m b hx)
 
+/-- Unfolding characterization of `powIdeal`. -/
 theorem powIdeal_def (m : ℕ) :
-    powIdeal R A m = ⟨powSubmodule R A m, fun a {_} hx ↦ mul_mem_left_powSubmodule R A m a hx,
-      fun {_} b hx ↦ mul_mem_right_powSubmodule R A m b hx⟩ := rfl
+    powIdeal R A m = NonAssocIdeal.mk (powSubmodule R A m)
+      (fun a {_} hx ↦ mul_mem_left_powSubmodule R A m a hx)
+      (fun {_} b hx ↦ mul_mem_right_powSubmodule R A m b hx) := rfl
 
 @[simp, grind =]
 theorem toSubmodule_powIdeal (m : ℕ) : (powIdeal R A m).toSubmodule = powSubmodule R A m := rfl
@@ -691,7 +571,8 @@ theorem mem_powIdeal_iff_of_gradedProj (proj : ℕ → A →ₗ[R] A) (h0 : proj
         · intro x hx d hd; rw [powSubmodule_of_two_le R A hk2] at hx
           refine Submodule.iSup_induction
             (fun p : {p : ℕ × ℕ // 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ p.1 + p.2 = k} ↦
-              _root_.NonAssocAlg.mulSubmodule R (powSubmodule R A p.1.1) (powSubmodule R A p.1.2))
+              _root_.NonAssocAlg.mulSubmodule R (powSubmodule R A p.val.1)
+                  (powSubmodule R A p.val.2))
             (motive := fun y ↦ proj d y = 0) hx ?_ (map_zero _)
             (fun _ _ hu hv ↦ by rw [map_add, hu, hv, add_zero])
           rintro ⟨⟨i, j⟩, hi, hj, hij⟩ z hz
@@ -731,8 +612,8 @@ theorem map_mem_powSubmodule (f : A →ₙₐ[R] B) {m : ℕ} {x : A}
     · rw [NonAssocAlg.powSubmodule_of_two_le R A (by omega)] at hx
       refine Submodule.iSup_induction
         (fun p : {p : ℕ × ℕ // 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ p.1 + p.2 = k + 2} ↦
-          _root_.NonAssocAlg.mulSubmodule R (NonAssocAlg.powSubmodule R A p.1.1)
-            (NonAssocAlg.powSubmodule R A p.1.2))
+          _root_.NonAssocAlg.mulSubmodule R (NonAssocAlg.powSubmodule R A p.val.1)
+            (NonAssocAlg.powSubmodule R A p.val.2))
         (motive := fun y ↦ f y ∈ NonAssocAlg.powSubmodule R B (k + 2)) hx ?_
         (by rw [map_zero]; exact zero_mem _) (fun _ _ hu hv ↦ by rw [map_add]; exact add_mem hu hv)
       rintro ⟨⟨i, j⟩, hi, hj, hij⟩ z hz
@@ -991,7 +872,7 @@ theorem sum_homogeneousProj_eq (p : _root_.FreeNonUnitalNonAssocAlgebra R X) :
       (∑ i ∈ s, g i) w = ∑ i ∈ s, g i w := fun s g ↦ by
     induction s using Finset.cons_induction with
     | empty => simp
-    | cons a s ha ih => rw [Finset.sum_cons, Finsupp.add_apply, Finset.sum_cons, ih]
+    | cons a s ha ih => rw [Finset.sum_cons, add_apply, Finset.sum_cons, ih]
   rw [hsum]
   by_cases hw : p.coeff w = 0
   · simp [coeff_homogeneousProj, hw]

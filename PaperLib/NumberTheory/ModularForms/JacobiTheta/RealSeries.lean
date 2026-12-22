@@ -40,6 +40,11 @@ $0 < r < 1$.
 - `Real.jacobiThetaSeries_half_sub_div_cos_sub_pos`: strict positivity of
   $(\vartheta(r, u / 2) - \vartheta(r, v / 2)) / (\cos u - \cos v)$ for $0 < r < 1$ and
   $\cos v < \cos u$.
+
+## References
+
+* Paweł J. Szabłowski, *Stationary, Markov, stochastic processes with polynomial conditional
+  moments and continuous paths*, arXiv:2206.11798 (2022) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -102,7 +107,7 @@ private lemma jacobiTheta₂_term_bridge {r : ℝ} (hr₀ : 0 < r) (n : ℤ) (α
         ((Real.pi : ℂ) / (Real.pi : ℂ)) * (Complex.I * Complex.I) *
           (-(n : ℂ) ^ 2 * (Real.log r : ℂ)) by ring, div_self hpi, Complex.I_mul_I]
     ring
-  rw [h1, h2, add_comm, Complex.exp_add, ← Complex.ofReal_exp, Real.exp_nat_mul, Real.exp_log hr₀]
+  rw [h1, h2, add_comm, Complex.exp_add, ← Complex.ofReal_exp, exp_natCast_mul, Real.exp_log hr₀]
 
 private lemma jacobiTheta₂_term_pair_bridge {r : ℝ} (hr₀ : 0 < r) (n : ℕ) (α : ℝ) :
     jacobiTheta₂_term ((n : ℤ) + 1) ((α : ℂ) / (Real.pi : ℂ))
@@ -223,7 +228,7 @@ private lemma complex_tripleFactor_eq (r α : ℝ) (m : ℕ) :
         (1 + (r : ℂ) ^ (2 * m + 1) / cexp ((α : ℂ) * I) ^ 2) =
       ((tripleFactor r α m : ℝ) : ℂ) := by
   have hy2 : cexp ((α : ℂ) * I) ^ 2 = cexp (((2 * α : ℝ) : ℂ) * I) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hy2_div : (r : ℂ) ^ (2 * m + 1) / cexp ((α : ℂ) * I) ^ 2 =
       (r : ℂ) ^ (2 * m + 1) * cexp (-(((2 * α : ℝ) : ℂ) * I)) := by
     rw [hy2, div_eq_mul_inv, Complex.exp_neg]
@@ -253,10 +258,10 @@ private lemma complex_tripleSum_pair_eq (r α : ℝ) (n : ℕ) :
     rw [Int.natAbs_neg, ← Int.natCast_add_one, Int.natAbs_natCast]
   have he1 : cexp ((α : ℂ) * I) ^ (2 * ((n : ℤ) + 1)) =
       cexp (((2 * ((n + 1 : ℕ) : ℝ) * α : ℝ) : ℂ) * I) := by
-    rw [← Complex.exp_int_mul]; congr 1; push_cast; ring
+    rw [← Complex.exp_intCast_mul]; congr 1; push_cast; ring
   have he2 : cexp ((α : ℂ) * I) ^ (2 * (-((n : ℤ) + 1))) =
       cexp (-(((2 * ((n + 1 : ℕ) : ℝ) * α : ℝ) : ℂ) * I)) := by
-    rw [← Complex.exp_int_mul]; congr 1; push_cast; ring
+    rw [← Complex.exp_intCast_mul]; congr 1; push_cast; ring
   rw [hp1, hp2, he1, he2, ← mul_add, exp_mul_I_add_exp_neg_mul_I]
   push_cast; ring
 

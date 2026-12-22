@@ -19,6 +19,12 @@ $1 \le m \le (2 - \delta)\log\log x$ ($\delta \in (0, 2)$) under standard Lean a
 ## Main declarations
 
 - `SteinhausMultiplicative.uniform_selberg_omega_shell_bounds`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -710,7 +716,7 @@ private lemma card_oddOmegaSet_le {j : ℕ} (hj1 : 1 ≤ j) {z x B C₂ : ℝ}
                 (by linarith [Real.add_one_le_exp ((2 * B + 50) / L)]) _)
               (pow_nonneg hL_pos.le _)
           _ = Real.exp (((j - 1 : ℕ) : ℝ) * ((2 * B + 50) / L)) * L ^ (j - 1) := by
-              rw [← Real.exp_nat_mul]
+              rw [← Real.exp_natCast_mul]
           _ ≤ Real.exp (2 * (2 * B + 50)) * L ^ (j - 1) := by
               refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (pow_nonneg hL_pos.le _)
               calc ((j - 1 : ℕ) : ℝ) * ((2 * B + 50) / L)

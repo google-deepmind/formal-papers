@@ -68,6 +68,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `NumberField.inner_canonicalEuclidean`, `NumberField.inner_canonicalEuclidean_one`,
  * `NumberField.shape`, `NumberField.shape_eq_gramShape_of_basis`,
   `NumberField.shape_eq_of_ringEquiv`
+
+## References
+
+* Sudipa Das, Sushant Kala, Arunabha Mukhopadhyay, Anwesh Ray, *On the distribution of shapes of
+  pure quartic number fields*, arXiv:2506.23766 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -496,10 +501,10 @@ private noncomputable def sqrtGLOfNormPosDef {r : ℕ} (Y : NormPosDefMatrix r) 
   exact ⟨R, hRRt, hdet_abs⟩
 
 private lemma normalizeMatrix_sqrtGL {r : ℕ} (Y : NormPosDefMatrix r) :
-    normalizeMatrix (sqrtGLOfNormPosDef Y).1 = Y := by
+    normalizeMatrix (sqrtGLOfNormPosDef Y).val = Y := by
   by_cases hr : r = 0
   · ext i; exact Fin.elim0 (hr ▸ i)
-  · have hprop := (sqrtGLOfNormPosDef Y).2
+  · have hprop := (sqrtGLOfNormPosDef Y).property
     ext i j
     simp only [normalizeMatrix, hr, ↓reduceDIte, hprop.2, Real.one_rpow, one_smul]
     exact congrFun (congrFun hprop.1 i) j
@@ -554,18 +559,18 @@ noncomputable def shapeSpaceEquivNormPosDefQuotient (r : ℕ) :
     obtain ⟨Uℤ, rfl⟩ := (mem_glIntSubgroupReal_iff U).mp hU
     rw [normalizeMatrix_mul_right _ hO, normalizeMatrix_mul_left]
     exact Quotient.sound ⟨Uℤ⁻¹, by simp [inv_smul_smul]⟩)
-  invFun q := Quotient.liftOn q (fun Y ↦ ShapeSpace.mk (sqrtGLOfNormPosDef Y).1) (by
+  invFun q := Quotient.liftOn q (fun Y ↦ ShapeSpace.mk (sqrtGLOfNormPosDef Y).val) (by
     intro Y₁ Y₂ hY
     obtain ⟨Uℤ, rfl⟩ := hY
     apply Quotient.sound
     change DoubleCoset.setoid (glIntSubgroupReal r : Set (GL (Fin r) ℝ))
       (generalOrthogonalGroup r) _ _
     rw [DoubleCoset.rel_iff]
-    let R₁ := (sqrtGLOfNormPosDef Y₂).1
-    let R₂ := (sqrtGLOfNormPosDef (Uℤ • Y₂)).1
+    let R₁ := (sqrtGLOfNormPosDef Y₂).val
+    let R₂ := (sqrtGLOfNormPosDef (Uℤ • Y₂)).val
     let Ug := Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) Uℤ
-    have hRR₁ := (sqrtGLOfNormPosDef Y₂).2.1
-    have hRR₂ := (sqrtGLOfNormPosDef (Uℤ • Y₂)).2.1
+    have hRR₁ := (sqrtGLOfNormPosDef Y₂).property.1
+    have hRR₂ := (sqrtGLOfNormPosDef (Uℤ • Y₂)).property.1
     have hUR : ((Ug * R₁ : GL (Fin r) ℝ) : Matrix (Fin r) (Fin r) ℝ) *
         ((Ug * R₁ : GL (Fin r) ℝ) : Matrix (Fin r) (Fin r) ℝ)ᵀ =
         (1 : ℝ) • ((R₂ : Matrix (Fin r) (Fin r) ℝ) * (R₂ : Matrix (Fin r) (Fin r) ℝ)ᵀ) := by
@@ -582,14 +587,14 @@ noncomputable def shapeSpaceEquivNormPosDefQuotient (r : ℕ) :
   left_inv q := by
     induction q using Quotient.inductionOn with
     | h A =>
-      change ShapeSpace.mk (sqrtGLOfNormPosDef (normalizeMatrix A)).1 = ShapeSpace.mk A
+      change ShapeSpace.mk (sqrtGLOfNormPosDef (normalizeMatrix A)).val = ShapeSpace.mk A
       rw [ShapeSpace.eq_iff]
       by_cases hr : r = 0
-      · refine ⟨1, Subgroup.one_mem _, (sqrtGLOfNormPosDef (normalizeMatrix A)).1⁻¹ * A, ?_, ?_⟩
+      · refine ⟨1, Subgroup.one_mem _, (sqrtGLOfNormPosDef (normalizeMatrix A)).val⁻¹ * A, ?_, ?_⟩
         · refine ⟨1, one_pos, ?_⟩; ext i; exact Fin.elim0 (hr ▸ i)
         · group
-      · let R := (sqrtGLOfNormPosDef (normalizeMatrix A)).1
-        have hRR := (sqrtGLOfNormPosDef (normalizeMatrix A)).2.1
+      · let R := (sqrtGLOfNormPosDef (normalizeMatrix A)).val
+        have hRR := (sqrtGLOfNormPosDef (normalizeMatrix A)).property.1
         have hdet_pos : 0 < |(A : Matrix (Fin r) (Fin r) ℝ).det| := abs_pos.mpr A.det.ne_zero
         let c : ℝ := |(A : Matrix (Fin r) (Fin r) ℝ).det| ^ ((2 : ℝ) / (r : ℝ))
         have hc_pos : 0 < c := Real.rpow_pos_of_pos hdet_pos _
@@ -608,7 +613,7 @@ noncomputable def shapeSpaceEquivNormPosDefQuotient (r : ℕ) :
   right_inv q := by
     induction q using Quotient.inductionOn with
     | h Y =>
-      change Quotient.mk'' (normalizeMatrix (sqrtGLOfNormPosDef Y).1) = Quotient.mk'' Y
+      change Quotient.mk'' (normalizeMatrix (sqrtGLOfNormPosDef Y).val) = Quotient.mk'' Y
       rw [normalizeMatrix_sqrtGL]
 
 /-! ### Part 3: Gram-matrix shape invariant `NumberField.gramShape` -/
@@ -1134,7 +1139,8 @@ theorem linearIndependent_canonicalEuclidean_of_rat {ι : Type*} [Finite ι] {v 
             simpa using LinearMap.congr_fun hf ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩
       _ = bS.coord i₀ (bS i) := by rw [hvi]
       _ = if i = i₀ then 1 else 0 := by
-            rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+            rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+            simp only [eq_comm (a := i₀)]
   intro i₀
   obtain ⟨f, hf⟩ := hdual i₀
   have hsum_f : ∀ i : ι, (f (v i) : ℝ) = ∑ j, (q i j : ℝ) * (f (integralBasis K j : K) : ℝ) := by
@@ -1373,12 +1379,12 @@ theorem shape_eq_of_ringEquiv {K L : Type*} [Field K] [NumberField K] [Field L] 
       rintro z ⟨w, rfl⟩; refine ⟨eO.symm w, ?_⟩
       apply eO.injective; rw [← htz_map, RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
     let eSub : traceZeroSubmodule K ≃ₗ[ℤ] traceZeroSubmodule L :=
-      { toFun := fun y ↦ ⟨eO y.1, htz_mem y.1 y.2⟩
-        map_add' := fun y₁ y₂ ↦ Subtype.ext (eO.map_add y₁.1 y₂.1)
-        map_smul' := fun m y ↦ Subtype.ext (map_zsmul eO m y.1)
-        invFun := fun z ↦ ⟨eO.symm z.1, hmem_inv z.1 z.2⟩
-        left_inv := fun y ↦ Subtype.ext (eO.symm_apply_apply y.1)
-        right_inv := fun z ↦ Subtype.ext (eO.apply_symm_apply z.1) }
+      { toFun := fun y ↦ ⟨eO y.val, htz_mem y.val y.property⟩
+        map_add' := fun y₁ y₂ ↦ Subtype.ext (eO.map_add y₁.val y₂.val)
+        map_smul' := fun m y ↦ Subtype.ext (map_zsmul eO m y.val)
+        invFun := fun z ↦ ⟨eO.symm z.val, hmem_inv z.val z.property⟩
+        left_inv := fun y ↦ Subtype.ext (eO.symm_apply_apply y.val)
+        right_inv := fun z ↦ Subtype.ext (eO.apply_symm_apply z.val) }
     let bL : Module.Basis (Fin (Module.finrank ℚ L - 1)) ℤ (traceZeroSubmodule L) :=
       (bK.map eSub).reindex (finCongr (congrArg (· - 1) hfin))
     have hbK_shape := shape_eq_gramShape_of_basis K (hr := hrK) bK

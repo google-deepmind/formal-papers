@@ -1,52 +1,27 @@
 module
 
+public import PaperLib.Combinatorics.Enumerative.FelPolynomial.Basic
 public import Mathlib.Combinatorics.Enumerative.Stirling
-public import Mathlib.NumberTheory.Bernoulli
 
-import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 import PaperLib.NumberTheory.BernoulliPolynomial.DilcherConvolution
 
 /-!
 # Generalized (Nörlund) Bernoulli Numbers
 
-This module develops the generalized (Nörlund) Bernoulli numbers $B_n^{(m)} \in \mathbb{Q}$ of
-integer order $m \in \mathbb{Z}$, characterized over any commutative $\mathbb{Q}$-algebra $R$ by
-the formal exponential generating series
-$\bigl(\frac{X}{e^X - 1}\bigr)^m = \sum_{n=0}^{\infty} B_n^{(m)} \frac{X^n}{n!}$.
+This module develops the integer-order generalized (Nörlund) Bernoulli numbers
+$B_n^{(m)} \in \mathbb{Q}$ ($m \in \mathbb{Z}$) and the mutually inverse units
+`PowerSeries.bernoulliPowerSeriesUnit` and `Bernoulli.expDivXUnit` built on the divided exponential
+series `PaperLib.PowerSeries.dividedExp` in `PaperLib.Combinatorics.Enumerative.FelPolynomial.Basic`
+and Euler's differential relation `PowerSeries.bernoulliPowerSeries_sq`.
 
-## Main declarations
+## References
 
-- `Bernoulli.expDivX`, `Bernoulli.expDivX_def`, `Bernoulli.coeff_expDivX`,
-  `Bernoulli.constantCoeff_expDivX`, `Bernoulli.map_expDivX`, `Bernoulli.X_mul_expDivX`,
-  `Bernoulli.expDivX_mul_bernoulliPowerSeries`, `Bernoulli.bernoulliPowerSeries_mul_expDivX`:
-  divided exponential power series $\frac{e^X - 1}{X} = \sum_{n=0}^\infty \frac{X^n}{(n + 1)!}$
-  and its multiplicative inverse relation with `bernoulliPowerSeries`
-- `PowerSeries.bernoulliPowerSeriesUnit`, `PowerSeries.bernoulliPowerSeriesUnit_def`,
-  `PowerSeries.val_bernoulliPowerSeriesUnit`, `Bernoulli.expDivXUnit`, `Bernoulli.expDivXUnit_def`,
-  `Bernoulli.val_expDivXUnit`, `Bernoulli.inv_bernoulliPowerSeriesUnit`,
-  `Bernoulli.inv_expDivXUnit`: unit packaging of `bernoulliPowerSeries` and `Bernoulli.expDivX`
-  in $(R\llbracket X \rrbracket)^\times$
-- `Bernoulli.generalized`, `Bernoulli.generalized_def`,
-  `Bernoulli.coeff_bernoulliPowerSeriesUnit_zpow`, `Bernoulli.coeff_expDivXUnit_neg_zpow`:
-  generalized (Nörlund) Bernoulli numbers $B_n^{(m)} \in \mathbb{Q}$ and generating series bridges
-  over arbitrary commutative $\mathbb{Q}$-algebras
-- `Bernoulli.generalized_zero_right`, `Bernoulli.generalized_zero_left`,
-  `Bernoulli.generalized_one_left`, `Bernoulli.generalized_neg_one_left`,
-  `Bernoulli.generalized_one_right`: basic evaluations $B_0^{(m)} = 1$, $B_n^{(0)} = \delta_{n,0}$,
-  $B_n^{(1)} = B_n$, $B_n^{(-1)} = \frac{1}{n+1}$, and $B_1^{(m)} = -\frac{m}{2}$
-- `Bernoulli.generalized_add_left`: binomial convolution additivity in the order parameter $k + m$
-- `PowerSeries.derivative_units_zpow`,
-  `Bernoulli.intCast_smul_bernoulliPowerSeriesUnit_zpow_add_one`,
-  `Bernoulli.generalized_succ_order`: differential equation for integer powers of
-  `PowerSeries.bernoulliPowerSeriesUnit` and Nörlund's order-shift recurrence
-- `Bernoulli.X_pow_mul_expDivX_pow`, `Bernoulli.choose_mul_generalized_neg_eq_stirlingSecond`:
-  Stirling bridge $\binom{n + k}{k} B_n^{(-k)} = \genfrac{\{}{\}}{0pt}{}{n + k}{k}$
-- `Bernoulli.generalized_two_two`, `Bernoulli.generalized_neg_two_two`,
-  `Bernoulli.generalized_two_four`, `Bernoulli.generalized_two_two_ne_neg_two_two`:
-  explicit rational evaluations and non-vacuity witnesses
+* Said Zriaa, Mohammed Mouçouf, *Explicit, recurrent, determinantal expressions of the $k$th
+  power of formal power series and applications to the generalized Bernoulli numbers*,
+  arXiv:2305.06072 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped PowerSeries
@@ -60,13 +35,14 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 /-- The divided exponential power series
 $\frac{e^X - 1}{X} = \sum_{n=0}^{\infty} \frac{X^n}{(n + 1)!} \in R\llbracket X \rrbracket$
 over a commutative $\mathbb{Q}$-algebra $R$. -/
+@[expose]
 def expDivX : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ algebraMap ℚ R (1 / ((n + 1).factorial : ℚ))
+  PaperLib.PowerSeries.dividedExp R
 
 /-- Definitional formula for `Bernoulli.expDivX`. -/
 theorem expDivX_def :
     expDivX R = PowerSeries.mk fun n ↦ algebraMap ℚ R (1 / ((n + 1).factorial : ℚ)) :=
-  rfl
+  PaperLib.PowerSeries.dividedExp_def
 
 variable {R}
 
@@ -75,45 +51,38 @@ $\frac{1}{(n + 1)!}$ in $R$. -/
 @[simp, grind =]
 theorem coeff_expDivX (n : ℕ) :
     PowerSeries.coeff n (expDivX R) = algebraMap ℚ R (1 / ((n + 1).factorial : ℚ)) :=
-  PowerSeries.coeff_mk _ _
+  PaperLib.PowerSeries.coeff_dividedExp n
 
 variable (R) in
 /-- Constant term of `Bernoulli.expDivX R`: $[X^0] \frac{e^X - 1}{X} = 1$. -/
 @[simp, grind =]
-theorem constantCoeff_expDivX : PowerSeries.constantCoeff (expDivX R) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_expDivX]
-  simp
+theorem constantCoeff_expDivX : PowerSeries.constantCoeff (expDivX R) = 1 :=
+  PaperLib.PowerSeries.constantCoeff_dividedExp
 
 /-- Ring homomorphisms between commutative $\mathbb{Q}$-algebras preserve `Bernoulli.expDivX`. -/
 @[simp]
 theorem map_expDivX {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) :
-    PowerSeries.map f (expDivX R) = expDivX S := by
-  ext n
-  simp [RingHom.map_rat_algebraMap]
+    PowerSeries.map f (expDivX R) = expDivX S :=
+  PaperLib.PowerSeries.map_dividedExp f
 
 variable (R)
 
 /-- Multiplying `Bernoulli.expDivX R` by `PowerSeries.X` recovers `PowerSeries.exp R - 1`. -/
 theorem X_mul_expDivX :
-    (PowerSeries.X : R⟦X⟧) * expDivX R = PowerSeries.exp R - 1 := by
-  ext (_ | n) <;> simp [PowerSeries.coeff_succ_X_mul]
+    (PowerSeries.X : R⟦X⟧) * expDivX R = PowerSeries.exp R - 1 :=
+  PaperLib.PowerSeries.X_mul_dividedExp_eq_exp_sub_one R
 
 /-- The divided exponential series is the left inverse of `bernoulliPowerSeries R` in
 $R\llbracket X \rrbracket$. -/
 theorem expDivX_mul_bernoulliPowerSeries :
-    expDivX R * bernoulliPowerSeries R = 1 := by
-  refine PowerSeries.mul_X_cancel ?_
-  calc
-    (expDivX R * bernoulliPowerSeries R) * PowerSeries.X
-        = bernoulliPowerSeries R * (PowerSeries.X * expDivX R) := by ring
-    _ = bernoulliPowerSeries R * (PowerSeries.exp R - 1) := by rw [X_mul_expDivX]
-    _ = 1 * PowerSeries.X := by rw [bernoulliPowerSeries_mul_exp_sub_one, one_mul]
+    expDivX R * bernoulliPowerSeries R = 1 :=
+  PaperLib.PowerSeries.dividedExp_mul_bernoulliPowerSeries R
 
 /-- The Bernoulli power series is the left inverse of `Bernoulli.expDivX R` in
 $R\llbracket X \rrbracket$. -/
 theorem bernoulliPowerSeries_mul_expDivX :
-    bernoulliPowerSeries R * expDivX R = 1 := by
-  rw [mul_comm, expDivX_mul_bernoulliPowerSeries]
+    bernoulliPowerSeries R * expDivX R = 1 :=
+  PaperLib.PowerSeries.bernoulliPowerSeries_mul_dividedExp R
 
 end ExpDivX
 
@@ -127,6 +96,7 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
 /-- The Bernoulli exponential generating series `bernoulliPowerSeries R` packaged as a unit in
 $(R\llbracket X \rrbracket)^\times$, with inverse `Bernoulli.expDivX R`. -/
+@[expose]
 def bernoulliPowerSeriesUnit : (R⟦X⟧)ˣ where
   val := bernoulliPowerSeries R
   inv := Bernoulli.expDivX R
@@ -159,6 +129,7 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
 /-- The divided exponential power series `Bernoulli.expDivX R` packaged as a unit in
 $(R\llbracket X \rrbracket)^\times$, inverse to `PowerSeries.bernoulliPowerSeriesUnit R`. -/
+@[expose]
 def expDivXUnit : (R⟦X⟧)ˣ where
   val := expDivX R
   inv := bernoulliPowerSeries R
@@ -196,12 +167,12 @@ end Units
 section GeneralizedNumbers
 
 /-- The $n$-th generalized (Nörlund) Bernoulli number $B_n^{(m)} \in \mathbb{Q}$ of integer order
-$m \in \mathbb{Z}$, defined as $n!$ times the coefficient of $X^n$ in
-$\bigl(\frac{X}{e^X - 1}\bigr)^m$. At $m = 1$, this agrees with `bernoulli n`
-(so $B_1^{(1)} = -1/2$). -/
+$m \in \mathbb{Z}$, defined via integer powers of `PowerSeries.bernoulliPowerSeriesUnit ℚ`. -/
+@[expose]
 noncomputable def generalized (m : ℤ) (n : ℕ) : ℚ :=
   (n.factorial : ℚ) *
-    PowerSeries.coeff n (((PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧))
+    PowerSeries.coeff n
+      (((PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧))
 
 /-- Definitional formula for `Bernoulli.generalized`. -/
 theorem generalized_def (m : ℤ) (n : ℕ) :
@@ -211,18 +182,23 @@ theorem generalized_def (m : ℤ) (n : ℕ) :
           (((PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧)) :=
   rfl
 
-private lemma map_bernoulliPowerSeries {R S : Type*} [CommRing R] [Algebra ℚ R]
-    [CommRing S] [Algebra ℚ S] (f : R →+* S) :
-    PowerSeries.map f (bernoulliPowerSeries R) = bernoulliPowerSeries S := by
+private lemma map_bernoulliPowerSeries {R : Type*} [CommRing R] [Algebra ℚ R] :
+    PowerSeries.map (algebraMap ℚ R) (bernoulliPowerSeries ℚ) = bernoulliPowerSeries R := by
   ext n
-  simp [bernoulliPowerSeries, RingHom.map_rat_algebraMap]
+  simp [bernoulliPowerSeries]
 
-private lemma unitsMap_bernoulliPowerSeriesUnit {R S : Type*} [CommRing R] [Algebra ℚ R]
-    [CommRing S] [Algebra ℚ S] (f : R →+* S) :
-    Units.map (PowerSeries.map f).toMonoidHom (PowerSeries.bernoulliPowerSeriesUnit R) =
-      PowerSeries.bernoulliPowerSeriesUnit S := by
-  ext1
-  exact map_bernoulliPowerSeries f
+private lemma map_bernoulliPowerSeriesUnit_zpow {R : Type*} [CommRing R] [Algebra ℚ R] (m : ℤ) :
+    PowerSeries.map (algebraMap ℚ R)
+        (((PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧)) =
+      ((PowerSeries.bernoulliPowerSeriesUnit R ^ m : (R⟦X⟧)ˣ) : R⟦X⟧) := by
+  let φ : (ℚ⟦X⟧)ˣ →* (R⟦X⟧)ˣ := Units.map (PowerSeries.map (algebraMap ℚ R)).toMonoidHom
+  have hφ : φ (PowerSeries.bernoulliPowerSeriesUnit ℚ) =
+      PowerSeries.bernoulliPowerSeriesUnit R :=
+    Units.ext (map_bernoulliPowerSeries (R := R))
+  have hpow : φ (PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m) =
+      PowerSeries.bernoulliPowerSeriesUnit R ^ m := by
+    rw [map_zpow, hφ]
+  exact congrArg Units.val hpow
 
 /-- Generating series bridge over any commutative $\mathbb{Q}$-algebra $R$:
 $[X^n]\bigl(\frac{X}{e^X - 1}\bigr)^m = \frac{B_n^{(m)}}{n!}$ in $R$. -/
@@ -230,24 +206,8 @@ theorem coeff_bernoulliPowerSeriesUnit_zpow {R : Type*} [CommRing R] [Algebra �
     (m : ℤ) (n : ℕ) :
     PowerSeries.coeff n (((PowerSeries.bernoulliPowerSeriesUnit R ^ m : (R⟦X⟧)ˣ) : R⟦X⟧)) =
       algebraMap ℚ R (generalized m n / (n.factorial : ℚ)) := by
-  have hmap :
-      ((PowerSeries.bernoulliPowerSeriesUnit R ^ m : (R⟦X⟧)ˣ) : R⟦X⟧) =
-        PowerSeries.map (algebraMap ℚ R)
-          (((PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧)) := by
-    have hunit :
-        Units.map (PowerSeries.map (algebraMap ℚ R)).toMonoidHom
-            (PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m) =
-          PowerSeries.bernoulliPowerSeriesUnit R ^ m := by
-      rw [map_zpow, unitsMap_bernoulliPowerSeriesUnit]
-    have hval := congrArg Units.val hunit
-    exact hval.symm.trans (Units.coe_map _ _)
-  rw [hmap, PowerSeries.coeff_map, generalized_def]
-  have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [mul_div_cancel_left₀ _ hfac]
-
-private lemma expDivXUnit_neg_zpow {R : Type*} [CommRing R] [Algebra ℚ R] (m : ℤ) :
-    expDivXUnit R ^ (-m) = PowerSeries.bernoulliPowerSeriesUnit R ^ m := by
-  rw [← inv_bernoulliPowerSeriesUnit, zpow_neg, inv_zpow, inv_inv]
+  rw [← map_bernoulliPowerSeriesUnit_zpow, PowerSeries.coeff_map, generalized_def,
+    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 /-- Generating series bridge for negative integer powers of `Bernoulli.expDivXUnit R` over any
 commutative $\mathbb{Q}$-algebra $R$:
@@ -256,29 +216,26 @@ theorem coeff_expDivXUnit_neg_zpow {R : Type*} [CommRing R] [Algebra ℚ R]
     (m : ℤ) (n : ℕ) :
     PowerSeries.coeff n (((expDivXUnit R ^ (-m) : (R⟦X⟧)ˣ) : R⟦X⟧)) =
       algebraMap ℚ R (generalized m n / (n.factorial : ℚ)) := by
-  rw [expDivXUnit_neg_zpow, coeff_bernoulliPowerSeriesUnit_zpow]
-
-private lemma constantCoeff_units_zpow {R : Type*} [CommRing R] (u : (R⟦X⟧)ˣ)
-    (hc : PowerSeries.constantCoeff (u : R⟦X⟧) = 1) (m : ℤ) :
-    PowerSeries.constantCoeff (((u ^ m : (R⟦X⟧)ˣ) : R⟦X⟧)) = 1 := by
-  let ψ : (R⟦X⟧)ˣ →* Rˣ := Units.map (PowerSeries.constantCoeff (R := R)).toMonoidHom
-  have h1 : ψ u = 1 := Units.ext hc
-  have hm : ψ (u ^ m) = 1 := by rw [map_zpow, h1, one_zpow]
-  have hval := congrArg Units.val hm
-  exact (Units.coe_map _ (u ^ m)).symm.trans hval
-
-private lemma constantCoeff_bernoulliPowerSeries (R : Type*) [CommRing R] [Algebra ℚ R] :
-    PowerSeries.constantCoeff (bernoulliPowerSeries R) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  simp [bernoulliPowerSeries]
+  have heq : expDivXUnit R ^ (-m) = PowerSeries.bernoulliPowerSeriesUnit R ^ m := by
+    rw [← inv_bernoulliPowerSeriesUnit, zpow_neg, inv_zpow, inv_inv]
+  rw [heq, coeff_bernoulliPowerSeriesUnit_zpow]
 
 /-- At degree $n = 0$, the generalized Bernoulli number is $B_0^{(m)} = 1$ for every
 $m \in \mathbb{Z}$. -/
 @[simp, grind =]
 theorem generalized_zero_right (m : ℤ) : generalized m 0 = 1 := by
   rw [generalized_def, Nat.factorial_zero, Nat.cast_one, one_mul,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    constantCoeff_units_zpow _ (constantCoeff_bernoulliPowerSeries ℚ) m]
+    PowerSeries.coeff_zero_eq_constantCoeff]
+  let φ : (ℚ⟦X⟧)ˣ →* ℚˣ := Units.map (PowerSeries.constantCoeff (R := ℚ)).toMonoidHom
+  have hφ : φ (PowerSeries.bernoulliPowerSeriesUnit ℚ) = 1 := by
+    ext
+    change PowerSeries.constantCoeff (bernoulliPowerSeries ℚ) = 1
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, bernoulliPowerSeries,
+      PowerSeries.coeff_mk]
+    norm_num
+  have hpow : φ (PowerSeries.bernoulliPowerSeriesUnit ℚ ^ m) = 1 := by
+    rw [map_zpow, hφ, one_zpow]
+  exact congrArg Units.val hpow
 
 /-- At order $m = 0$, $B_n^{(0)} = \delta_{n, 0}$. -/
 @[simp, grind =]
@@ -289,73 +246,64 @@ theorem generalized_zero_left (n : ℕ) : generalized 0 n = if n = 0 then 1 else
 /-- At order $m = 1$, $B_n^{(1)}$ coincides with the classical Bernoulli number `bernoulli n`. -/
 @[simp, grind =]
 theorem generalized_one_left (n : ℕ) : generalized 1 n = bernoulli n := by
-  rw [generalized_def, zpow_one, PowerSeries.val_bernoulliPowerSeriesUnit]
-  have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  simp [bernoulliPowerSeries, mul_div_cancel₀ _ hfac]
+  rw [generalized_def, zpow_one, PowerSeries.val_bernoulliPowerSeriesUnit, bernoulliPowerSeries,
+    PowerSeries.coeff_mk, Algebra.algebraMap_self, RingHom.id_apply,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 /-- At order $m = -1$, $B_n^{(-1)} = \frac{1}{n + 1}$. -/
 @[simp, grind =]
 theorem generalized_neg_one_left (n : ℕ) : generalized (-1) n = 1 / (n + 1 : ℚ) := by
   rw [generalized_def, zpow_neg_one, inv_bernoulliPowerSeriesUnit, val_expDivXUnit,
-    coeff_expDivX, Algebra.algebraMap_self, RingHom.id_apply, Nat.factorial_succ]
+    coeff_expDivX, Algebra.algebraMap_self, RingHom.id_apply, Nat.factorial_succ, Nat.cast_mul]
+  have hn : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   push_cast
-  have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   field_simp
 
-private lemma coeff_one_units_zpow {R : Type*} [CommRing R] (u : (R⟦X⟧)ˣ)
-    (hc : PowerSeries.constantCoeff (u : R⟦X⟧) = 1) (m : ℤ) :
-    PowerSeries.coeff 1 (((u ^ m : (R⟦X⟧)ˣ) : R⟦X⟧)) =
-      (m : R) * PowerSeries.coeff 1 (u : R⟦X⟧) := by
-  refine Int.induction_on m ?_ ?_ ?_
-  · simp
-  · intro i ih
-    let k : ℤ := (i : ℤ)
-    change PowerSeries.coeff 1 (((u ^ (k + 1) : (R⟦X⟧)ˣ) : R⟦X⟧)) =
-      ((k + 1 : ℤ) : R) * PowerSeries.coeff 1 (u : R⟦X⟧)
-    rw [zpow_add, zpow_one, Units.val_mul, PowerSeries.coeff_one_mul, ih,
-      constantCoeff_units_zpow u hc k, hc, mul_one, mul_one, Int.cast_add, Int.cast_one]
-    ring
-  · intro i ih
-    let k : ℤ := -(i : ℤ)
-    change PowerSeries.coeff 1 (((u ^ (k - 1) : (R⟦X⟧)ˣ) : R⟦X⟧)) =
-      ((k - 1 : ℤ) : R) * PowerSeries.coeff 1 (u : R⟦X⟧)
-    have hmul : (((u ^ (k - 1) : (R⟦X⟧)ˣ) : R⟦X⟧)) * (u : R⟦X⟧) =
-        (((u ^ k : (R⟦X⟧)ˣ) : R⟦X⟧)) := by
-      rw [← Units.val_mul, ← zpow_add_one, sub_add_cancel]
-    have h1 := congrArg (PowerSeries.coeff 1) hmul
-    rw [PowerSeries.coeff_one_mul, constantCoeff_units_zpow u hc (k - 1), hc, mul_one, mul_one,
-      ih] at h1
-    rw [Int.cast_sub, Int.cast_one]
-    linear_combination h1
+private lemma generalized_add_left_aux (k m : ℤ) (n : ℕ) :
+    generalized (k + m) n =
+      ∑ i ∈ Finset.range (n + 1), (n.choose i : ℚ) * generalized k i * generalized m (n - i) := by
+  rw [generalized_def, zpow_add, Units.val_mul, PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hle : i ≤ n := Finset.mem_range_succ_iff.mp hi
+  rw [coeff_bernoulliPowerSeriesUnit_zpow, coeff_bernoulliPowerSeriesUnit_zpow,
+    Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply]
+  have hch : (n.choose i : ℚ) * (i.factorial : ℚ) * ((n - i).factorial : ℚ) =
+      (n.factorial : ℚ) := mod_cast Nat.choose_mul_factorial_mul_factorial hle
+  field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i),
+    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - i))]
+  linear_combination -(generalized k i * generalized m (n - i)) * hch
 
 /-- At degree $n = 1$, the generalized Bernoulli number is $B_1^{(m)} = -\frac{m}{2}$ for every
 $m \in \mathbb{Z}$. -/
 @[simp, grind =]
 theorem generalized_one_right (m : ℤ) : generalized m 1 = -(m : ℚ) / 2 := by
-  rw [generalized_def, Nat.factorial_one, Nat.cast_one, one_mul,
-    coeff_one_units_zpow _ (constantCoeff_bernoulliPowerSeries ℚ) m,
-    PowerSeries.val_bernoulliPowerSeriesUnit]
-  simp only [bernoulliPowerSeries, PowerSeries.coeff_mk, Algebra.algebraMap_self,
-    RingHom.id_apply, Nat.factorial_one, Nat.cast_one, div_one, bernoulli_one]
-  ring
+  refine Int.induction_on m ?_ ?_ ?_
+  · simp
+  · intro i ih
+    have h := generalized_add_left_aux (i : ℤ) 1 1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.choose_zero_right,
+      Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_zero, Nat.sub_self, generalized_zero_right,
+      mul_one, generalized_one_left, bernoulli_zero, bernoulli_one] at h
+    rw [h, ih]
+    push_cast
+    ring
+  · intro i ih
+    have h := generalized_add_left_aux (-(i : ℤ)) (-1) 1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.choose_zero_right,
+      Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_zero, Nat.sub_self, generalized_zero_right,
+      mul_one, generalized_neg_one_left] at h
+    rw [sub_eq_add_neg, h, ih]
+    push_cast
+    ring
 
 /-- Binomial convolution additivity in the order parameter:
 $B_n^{(k + m)} = \sum_{i=0}^n \binom{n}{i} B_i^{(k)} B_{n - i}^{(m)}$ for all
 $k, m \in \mathbb{Z}$ and $n \in \mathbb{N}$. -/
 theorem generalized_add_left (k m : ℤ) (n : ℕ) :
     generalized (k + m) n =
-      ∑ i ∈ range (n + 1), (n.choose i : ℚ) * generalized k i * generalized m (n - i) := by
-  rw [generalized_def, zpow_add, Units.val_mul, PowerSeries.coeff_mul,
-    Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  dsimp only
-  have hle : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-  rw [coeff_bernoulliPowerSeriesUnit_zpow, coeff_bernoulliPowerSeriesUnit_zpow,
-    Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply, Nat.cast_choose ℚ hle]
-  have hi0 : (i.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i)
-  have hni0 : ((n - i).factorial : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - i))
-  field_simp
+      ∑ i ∈ Finset.range (n + 1), (n.choose i : ℚ) * generalized k i * generalized m (n - i) :=
+  generalized_add_left_aux k m n
 
 end GeneralizedNumbers
 
@@ -426,8 +374,7 @@ theorem intCast_smul_bernoulliPowerSeriesUnit_zpow_add_one (R : Type*) [CommRing
             ((PowerSeries.bernoulliPowerSeriesUnit R ^ k : (R⟦X⟧)ˣ) : R⟦X⟧) := by
   let u := PowerSeries.bernoulliPowerSeriesUnit R
   have hsq : (u : R⟦X⟧) * (u : R⟦X⟧) =
-      (1 - PowerSeries.X) * (u : R⟦X⟧) -
-        PowerSeries.X * PowerSeries.derivative (u : R⟦X⟧) := by
+      (1 - PowerSeries.X) * (u : R⟦X⟧) - PowerSeries.X * PowerSeries.derivative (u : R⟦X⟧) := by
     simpa [u] using PowerSeries.bernoulliPowerSeries_sq R
   have hmul : PowerSeries.X * PowerSeries.derivative (u : R⟦X⟧) =
       (1 - PowerSeries.X) * (u : R⟦X⟧) - (u : R⟦X⟧) * (u : R⟦X⟧) := by
@@ -438,8 +385,7 @@ theorem intCast_smul_bernoulliPowerSeriesUnit_zpow_add_one (R : Type*) [CommRing
   have h2 : ((u ^ (k - 1) : (R⟦X⟧)ˣ) : R⟦X⟧) * ((u : R⟦X⟧) * (u : R⟦X⟧)) =
       ((u ^ (k + 1) : (R⟦X⟧)ˣ) : R⟦X⟧) := by
     rw [← mul_assoc, h1, ← Units.val_mul, ← zpow_add_one]
-  rw [PowerSeries.derivative_units_zpow u k, PowerSeries.smul_eq_C_mul,
-    PowerSeries.smul_eq_C_mul]
+  rw [PowerSeries.derivative_units_zpow u k, PowerSeries.smul_eq_C_mul, PowerSeries.smul_eq_C_mul]
   calc
     PowerSeries.C (k : R) * ((u ^ (k + 1) : (R⟦X⟧)ˣ) : R⟦X⟧)
         = PowerSeries.C (k : R) * ((u ^ (k - 1) : (R⟦X⟧)ˣ) : R⟦X⟧) *
@@ -487,23 +433,59 @@ theorem X_pow_mul_expDivX_pow (R : Type*) [CommRing R] [Algebra ℚ R] (k : ℕ)
     (PowerSeries.X : R⟦X⟧) ^ k * expDivX R ^ k = (PowerSeries.exp R - 1) ^ k := by
   rw [← mul_pow, X_mul_expDivX]
 
+private lemma coeff_exp_sub_one_pow (n : ℕ) :
+    ∀ k : ℕ, PowerSeries.coeff n ((PowerSeries.exp ℚ - 1) ^ k) =
+      (k.factorial : ℚ) * (Nat.stirlingSecond n k : ℚ) / (n.factorial : ℚ) := by
+  induction n with
+  | zero =>
+    intro k
+    rw [PowerSeries.coeff_zero_eq_constantCoeff, map_pow, map_sub, PowerSeries.constantCoeff_exp,
+      map_one, sub_self, Nat.factorial_zero, Nat.cast_one, div_one]
+    cases k with
+    | zero => simp
+    | succ k => simp [Nat.stirlingSecond_zero_succ]
+  | succ n ih =>
+    intro k
+    cases k with
+    | zero => simp [Nat.stirlingSecond_succ_zero]
+    | succ k =>
+      have hd : PowerSeries.derivative ((PowerSeries.exp ℚ - 1) ^ (k + 1)) =
+          ((k + 1 : ℕ) : ℚ⟦X⟧) * (PowerSeries.exp ℚ - 1) ^ (k + 1) +
+            ((k + 1 : ℕ) : ℚ⟦X⟧) * (PowerSeries.exp ℚ - 1) ^ k := by
+        rw [PowerSeries.derivative_pow, map_sub, PowerSeries.derivative_exp,
+          Derivation.map_one_eq_zero, sub_zero, Nat.add_sub_cancel]
+        ring
+      have hcd := PowerSeries.coeff_derivative ((PowerSeries.exp ℚ - 1) ^ (k + 1)) n
+      rw [hd, map_add, ← map_natCast (PowerSeries.C (R := ℚ)), PowerSeries.coeff_C_mul,
+        PowerSeries.coeff_C_mul, ih (k + 1), ih k] at hcd
+      have hn1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+      have hnf : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+      have hst : (Nat.stirlingSecond (n + 1) (k + 1) : ℚ) =
+          ((k + 1 : ℕ) : ℚ) * (Nat.stirlingSecond n (k + 1) : ℚ) +
+            (Nat.stirlingSecond n k : ℚ) := by
+        exact_mod_cast Nat.stirlingSecond_succ_succ n k
+      have hkfac : ((k + 1).factorial : ℚ) = ((k + 1 : ℕ) : ℚ) * (k.factorial : ℚ) := by
+        exact_mod_cast Nat.factorial_succ k
+      have hnfac : ((n + 1).factorial : ℚ) = ((n + 1 : ℕ) : ℚ) * (n.factorial : ℚ) := by
+        exact_mod_cast Nat.factorial_succ n
+      rw [hnfac, hst]
+      field_simp [hn1, hnf] at hcd ⊢
+      rw [hkfac] at hcd ⊢
+      push_cast at hcd ⊢
+      linarith
+
 /-- Stirling bridge for negative integer orders: for all $k, n \in \mathbb{N}$,
 $\binom{n + k}{k} B_n^{(-k)} = \genfrac{\{}{\}}{0pt}{}{n + k}{k}$. -/
 theorem choose_mul_generalized_neg_eq_stirlingSecond (k n : ℕ) :
     ((n + k).choose k : ℚ) * generalized (-(k : ℤ)) n =
       (Nat.stirlingSecond (n + k) k : ℚ) := by
-  have hps :
-      (PowerSeries.X : ℚ⟦X⟧) ^ k * expDivX ℚ ^ k =
-        (k.factorial : ℚ) • PowerSeries.stirlingSecondPow ℚ k := by
-    rw [X_pow_mul_expDivX_pow, PowerSeries.exp_sub_one_pow_eq_factorial_smul_stirlingSecondPow]
-  have hc := congrArg (PowerSeries.coeff (n + k)) hps
+  have hc := congrArg (PowerSeries.coeff (n + k)) (X_pow_mul_expDivX_pow ℚ k)
   have hexp : expDivX ℚ ^ k = ((expDivXUnit ℚ ^ (k : ℤ) : (ℚ⟦X⟧)ˣ) : ℚ⟦X⟧) := by
     rw [zpow_natCast, Units.val_pow_eq_pow_val, val_expDivXUnit]
   have hneg : expDivXUnit ℚ ^ (k : ℤ) = PowerSeries.bernoulliPowerSeriesUnit ℚ ^ (-(k : ℤ)) := by
-    simpa [neg_neg] using expDivXUnit_neg_zpow (R := ℚ) (-(k : ℤ))
+    rw [← inv_bernoulliPowerSeriesUnit, inv_zpow, zpow_neg]
   rw [PowerSeries.coeff_X_pow_mul, hexp, hneg, coeff_bernoulliPowerSeriesUnit_zpow,
-    PowerSeries.coeff_smul, PowerSeries.coeff_stirlingSecondPow, smul_eq_mul,
-    Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply] at hc
+    Algebra.algebraMap_self, RingHom.id_apply, coeff_exp_sub_one_pow] at hc
   have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   have hk0 : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
   have hnk0 : ((n + k).factorial : ℚ) ≠ 0 :=
@@ -533,11 +515,8 @@ theorem generalized_neg_two_two : generalized (-2) 2 = 7 / 6 := by
 
 /-- Concrete evaluation at order $2$, degree $4$: $B_4^{(2)} = \frac{1}{10}$. -/
 theorem generalized_two_four : generalized 2 4 = 1 / 10 := by
-  have hb3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd (by decide) (by decide)
-  have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
   have h := generalized_succ_order (k := 1) one_ne_zero 4
-  norm_num [hb3, hb4] at h
+  norm_num [bernoulli_three, bernoulli_four] at h
   exact h
 
 /-- Non-vacuity witness distinguishing positive and negative generalized Bernoulli orders:

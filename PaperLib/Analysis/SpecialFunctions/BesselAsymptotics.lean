@@ -14,7 +14,22 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Asymptotics and Quantitative Bounds for Bessel Functions `J_ν` and `K_μ`
@@ -644,7 +659,7 @@ theorem one_sub_mul_besselK_one_bounds {z : ℝ} (hz : 0 < z) (hz_le : z ≤ 1 /
   have hlog2 : 1 / 2 ≤ log (1 / z) := by
     have hlog_ge : log 2 ≤ log (1 / z) := log_le_log two_pos h1z
     have hexp_half : exp (1 / 2 : ℝ) ≤ 2 := by
-      have hsq : (exp (1 / 2 : ℝ)) ^ 2 = exp 1 := by rw [← exp_nat_mul]; norm_num
+      have hsq : (exp (1 / 2 : ℝ)) ^ 2 = exp 1 := by rw [← exp_natCast_mul]; norm_num
       nlinarith [exp_one_lt_d9, exp_pos (1 / 2 : ℝ)]
     have hhalf_le : (1 / 2 : ℝ) ≤ log 2 := (le_log_iff_exp_le two_pos).mpr hexp_half
     linarith

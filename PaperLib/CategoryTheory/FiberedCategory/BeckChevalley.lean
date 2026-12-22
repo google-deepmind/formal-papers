@@ -7,13 +7,13 @@ import TauCeti.CategoryTheory.Adjunction.Mates
 /-!
 # Beck–Chevalley Base-Change Transformations for Slice and Coslice Categories
 
-Given a commutative square `h : CommSq t l r b` (`t ≫ r = l ≫ b`) in a category `C`, postcomposition
+Given a commutative square `h: CommSq t l r b` (`t ≫ r = l ≫ b`) in a category `C`, postcomposition
 on slice categories defines an invertible covariant 2-square
-`PaperLib.CategoryTheory.Over.mapTwoSquare h : Over.map l ⋙ Over.map b ⟶ Over.map t ⋙ Over.map r`.
+`PaperLib.CategoryTheory.Over.mapTwoSquare h: Over.map l ⋙ Over.map b ⟶ Over.map t ⋙ Over.map r`.
 When pullbacks along `t` and `b` exist, passing to the mate across the adjunctions
 `Over.mapPullbackAdj t` (`Over.map t ⊣ Over.pullback t`) and `Over.mapPullbackAdj b`
 (`Over.map b ⊣ Over.pullback b`) yields the Beck–Chevalley base-change natural transformation
-`PaperLib.CategoryTheory.Over.beckChevalley h : Over.pullback t ⋙ Over.map l ⟶`
+`PaperLib.CategoryTheory.Over.beckChevalley h: Over.pullback t ⋙ Over.map l ⟶`
 `Over.map r ⋙ Over.pullback b`.
 
 We establish the componentwise universal-property projection laws of
@@ -103,9 +103,9 @@ witnesses on `Bool` in `Type 0`. All results are proved under standard Lean axio
 
 ## Implementation notes
 
-- `\label{subsec:comma-beck-chevalley}`: section overview of commutative squares and
+- section overview of commutative squares and
   Beck–Chevalley mate transformations.
-- `\label{def:over-beck-chevalley}`:
+-
   `PaperLib.CategoryTheory.Over.mapTwoSquare`,
   `PaperLib.CategoryTheory.Over.mapTwoSquare_def`,
   `PaperLib.CategoryTheory.Over.mapTwoSquare_app_left`,
@@ -115,7 +115,7 @@ witnesses on `Bool` in `Type 0`. All results are proved under standard Lean axio
   `PaperLib.CategoryTheory.Over.beckChevalley_app_left_fst`,
   `PaperLib.CategoryTheory.Over.beckChevalley_app_left_snd`,
   `PaperLib.CategoryTheory.Over.beckChevalley_app_left`.
-- `\label{thm:over-beck-chevalley-iff-ispullback}`:
+-
   `PaperLib.CategoryTheory.Over.isIso_beckChevalley_of_isPullback`,
   `PaperLib.CategoryTheory.Over.beckChevalleyNatIso`,
   `PaperLib.CategoryTheory.Over.beckChevalleyNatIso_hom`,
@@ -124,7 +124,7 @@ witnesses on `Bool` in `Type 0`. All results are proved under standard Lean axio
   `PaperLib.CategoryTheory.Over.isPullback_of_isIso_beckChevalley_app_mk_id`,
   `PaperLib.CategoryTheory.Over.isIso_beckChevalley_iff_isPullback`,
   `PaperLib.CategoryTheory.Over.isIso_beckChevalley_app_mk_id_iff_isPullback`.
-- `\label{prop:over-beck-chevalley-pasting}`:
+-
   `PaperLib.CategoryTheory.Over.isIso_beckChevalley_id_horiz`,
   `PaperLib.CategoryTheory.Over.beckChevalley_id_horiz_app_comp_pullbackId_hom`,
   `PaperLib.CategoryTheory.Over.beckChevalley_id_horiz_app`,
@@ -136,7 +136,7 @@ witnesses on `Bool` in `Type 0`. All results are proved under standard Lean axio
   `PaperLib.CategoryTheory.Over.beckChevalley_vert_comp_app`,
   `PaperLib.CategoryTheory.Over.beckChevalley_horiz_comp_app_comp`,
   `PaperLib.CategoryTheory.Over.beckChevalley_horiz_comp_app`.
-- `\label{prop:under-beck-chevalley-iff-ispushout}`:
+-
   `PaperLib.CategoryTheory.Under.mapTwoSquare`,
   `PaperLib.CategoryTheory.Under.mapTwoSquare_def`,
   `PaperLib.CategoryTheory.Under.mapTwoSquare_app_right`,

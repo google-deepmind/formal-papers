@@ -74,14 +74,14 @@ variable {G H K : Type*} [Group G] [TopologicalSpace G]
 
 /-- Reinterpret a pointwise character as a bundled `ContinuousMonoidHom G Circle`. -/
 def toContinuousMonoidHom (χ : PointwiseCharacterGroup G) : G →ₜ* Circle where
-  toFun := χ.1
-  map_one' := χ.2.1
-  map_mul' := χ.2.2
-  continuous_toFun := χ.1.continuous
+  toFun := χ.val
+  map_one' := χ.property.1
+  map_mul' := χ.property.2
+  continuous_toFun := χ.val.continuous
 
 @[simp, grind =]
 theorem toContinuousMonoidHom_apply (χ : PointwiseCharacterGroup G) (g : G) :
-    toContinuousMonoidHom χ g = χ.1 g := rfl
+    toContinuousMonoidHom χ g = χ.val g := rfl
 
 /-- Bundle a `ContinuousMonoidHom G Circle` as an element of `PointwiseCharacterGroup G`. -/
 def ofContinuousMonoidHom (χ : G →ₜ* Circle) : PointwiseCharacterGroup G :=
@@ -89,7 +89,7 @@ def ofContinuousMonoidHom (χ : G →ₜ* Circle) : PointwiseCharacterGroup G :=
 
 @[simp, grind =]
 theorem ofContinuousMonoidHom_apply (χ : G →ₜ* Circle) (g : G) :
-    (ofContinuousMonoidHom χ).1 g = χ g := rfl
+    (ofContinuousMonoidHom χ).val g = χ g := rfl
 
 @[simp]
 theorem ofContinuousMonoidHom_toContinuousMonoidHom (χ : PointwiseCharacterGroup G) :
@@ -104,17 +104,17 @@ theorem toContinuousMonoidHom_ofContinuousMonoidHom (χ : G →ₜ* Circle) :
 /-- Contravariant functorial action of `f : G →ₜ* H` on pointwise character groups. -/
 def precomp (f : G →ₜ* H) : PointwiseCharacterGroup H →ₜ* PointwiseCharacterGroup G where
   toFun χ :=
-    ⟨PointwiseContinuousMap.precompHom f.toContinuousMap χ.1,
-      ⟨by simp [χ.2.1], fun x y ↦ by simp [map_mul, χ.2.2]⟩⟩
+    ⟨PointwiseContinuousMap.precompHom f.toContinuousMap χ.val,
+      ⟨by simp [χ.property.1], fun x y ↦ by simp [map_mul, χ.property.2]⟩⟩
   map_one' := Subtype.ext (PointwiseContinuousMap.ext fun _ ↦ rfl)
   map_mul' _ _ := Subtype.ext (PointwiseContinuousMap.ext fun _ ↦ rfl)
   continuous_toFun :=
     ((PointwiseContinuousMap.precompHom f.toContinuousMap).continuous_toFun.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem precomp_apply (f : G →ₜ* H) (χ : PointwiseCharacterGroup H) (g : G) :
-    (precomp f χ).1 g = χ.1 (f g) := rfl
+    (precomp f χ).val g = χ.val (f g) := rfl
 
 @[simp]
 theorem precomp_id :
@@ -133,11 +133,11 @@ def congr (e : G ≃ₜ* H) : PointwiseCharacterGroup G ≃ₜ* PointwiseCharact
 
 @[simp, grind =]
 theorem congr_apply (e : G ≃ₜ* H) (χ : PointwiseCharacterGroup G) (h : H) :
-    (congr e χ).1 h = χ.1 (e.symm h) := rfl
+    (congr e χ).val h = χ.val (e.symm h) := rfl
 
 @[simp, grind =]
 theorem congr_symm_apply (e : G ≃ₜ* H) (χ : PointwiseCharacterGroup H) (g : G) :
-    ((congr e).symm χ).1 g = χ.1 (e g) := rfl
+    ((congr e).symm χ).val g = χ.val (e g) := rfl
 
 @[simp]
 theorem congr_refl :
@@ -156,7 +156,7 @@ compact product group $G \to \mathbb{T}$. -/
 instance instIsPrecompactPointwiseCharacterGroup (G : Type*) [Group G] [TopologicalSpace G] :
     IsPrecompact (PointwiseCharacterGroup G) :=
   IsPrecompact.of_isInducing
-    ({ toFun := fun (χ : PointwiseCharacterGroup G) g ↦ χ.1 g
+    ({ toFun := fun (χ : PointwiseCharacterGroup G) g ↦ χ.val g
        map_one' := rfl
        map_mul' := fun _ _ ↦ rfl } : PointwiseCharacterGroup G →* (G → Circle))
     (PointwiseContinuousMap.isInducing_coeFn.comp IsInducing.subtypeVal)
@@ -168,18 +168,18 @@ point evaluation $\chi \mapsto \chi(g)$. -/
 def evalCharacterHom : G →ₜ* PointwiseCharacterGroup (PointwiseCharacterGroup G) where
   toFun g :=
     ⟨PointwiseContinuousMap.ofContinuousMap
-        ⟨fun χ ↦ χ.1 g,
-          (PointwiseContinuousMap.continuous_eval_const g).comp continuous_subtype_val⟩,
+        ⟨fun χ ↦ χ.val g,
+          (PointwiseContinuousMap.continuous_eval_const g).comp continuous_subtypeVal⟩,
       ⟨rfl, fun _ _ ↦ rfl⟩⟩
-  map_one' := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.2.1)
-  map_mul' g₁ g₂ := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.2.2 g₁ g₂)
+  map_one' := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.property.1)
+  map_mul' g₁ g₂ := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.property.2 g₁ g₂)
   continuous_toFun :=
-    (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun χ ↦ χ.1.continuous).subtype_mk _
+    (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun χ ↦ χ.val.continuous).subtype_mk _
 
 @[simp, grind =]
 theorem evalCharacterHom_apply {G : Type*} [Group G] [TopologicalSpace G]
     (g : G) (χ : PointwiseCharacterGroup G) :
-    (evalCharacterHom G g).1 χ = χ.1 g := rfl
+    (evalCharacterHom G g).val χ = χ.val g := rfl
 
 end TopologicalGroup
 
@@ -200,14 +200,14 @@ variable {A B C : Type*} [AddGroup A] [TopologicalSpace A]
 
 /-- Reinterpret an additive pointwise character as a bundled `ContinuousAddMonoidHom`. -/
 def toContinuousAddMonoidHom (χ : PointwiseAddCharacterGroup A) : A →ₜ+ AddCircle (1 : ℝ) where
-  toFun := χ.1
-  map_zero' := χ.2.1
-  map_add' := χ.2.2
-  continuous_toFun := χ.1.continuous
+  toFun := χ.val
+  map_zero' := χ.property.1
+  map_add' := χ.property.2
+  continuous_toFun := χ.val.continuous
 
 @[simp, grind =]
 theorem toContinuousAddMonoidHom_apply (χ : PointwiseAddCharacterGroup A) (a : A) :
-    toContinuousAddMonoidHom χ a = χ.1 a := rfl
+    toContinuousAddMonoidHom χ a = χ.val a := rfl
 
 /-- Bundle a `ContinuousAddMonoidHom A (AddCircle 1)` as a `PointwiseAddCharacterGroup A`. -/
 def ofContinuousAddMonoidHom (χ : A →ₜ+ AddCircle (1 : ℝ)) : PointwiseAddCharacterGroup A :=
@@ -215,7 +215,7 @@ def ofContinuousAddMonoidHom (χ : A →ₜ+ AddCircle (1 : ℝ)) : PointwiseAdd
 
 @[simp, grind =]
 theorem ofContinuousAddMonoidHom_apply (χ : A →ₜ+ AddCircle (1 : ℝ)) (a : A) :
-    (ofContinuousAddMonoidHom χ).1 a = χ a := rfl
+    (ofContinuousAddMonoidHom χ).val a = χ a := rfl
 
 @[simp]
 theorem ofContinuousAddMonoidHom_toContinuousAddMonoidHom (χ : PointwiseAddCharacterGroup A) :
@@ -230,17 +230,17 @@ theorem toContinuousAddMonoidHom_ofContinuousAddMonoidHom (χ : A →ₜ+ AddCir
 /-- Contravariant functorial action of `f : A →ₜ+ B` on additive pointwise character groups. -/
 def precomp (f : A →ₜ+ B) : PointwiseAddCharacterGroup B →ₜ+ PointwiseAddCharacterGroup A where
   toFun χ :=
-    ⟨PointwiseContinuousMap.precompAddHom f.toContinuousMap χ.1,
-      ⟨by simp [χ.2.1], fun x y ↦ by simp [map_add, χ.2.2]⟩⟩
+    ⟨PointwiseContinuousMap.precompAddHom f.toContinuousMap χ.val,
+      ⟨by simp [χ.property.1], fun x y ↦ by simp [map_add, χ.property.2]⟩⟩
   map_zero' := Subtype.ext (PointwiseContinuousMap.ext fun _ ↦ rfl)
   map_add' _ _ := Subtype.ext (PointwiseContinuousMap.ext fun _ ↦ rfl)
   continuous_toFun :=
     ((PointwiseContinuousMap.precompAddHom f.toContinuousMap).continuous_toFun.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem precomp_apply (f : A →ₜ+ B) (χ : PointwiseAddCharacterGroup B) (a : A) :
-    (precomp f χ).1 a = χ.1 (f a) := rfl
+    (precomp f χ).val a = χ.val (f a) := rfl
 
 @[simp]
 theorem precomp_id :
@@ -260,11 +260,11 @@ def congr (e : A ≃ₜ+ B) : PointwiseAddCharacterGroup A ≃ₜ+ PointwiseAddC
 
 @[simp, grind =]
 theorem congr_apply (e : A ≃ₜ+ B) (χ : PointwiseAddCharacterGroup A) (b : B) :
-    (congr e χ).1 b = χ.1 (e.symm b) := rfl
+    (congr e χ).val b = χ.val (e.symm b) := rfl
 
 @[simp, grind =]
 theorem congr_symm_apply (e : A ≃ₜ+ B) (χ : PointwiseAddCharacterGroup B) (a : A) :
-    ((congr e).symm χ).1 a = χ.1 (e a) := rfl
+    ((congr e).symm χ).val a = χ.val (e a) := rfl
 
 @[simp]
 theorem congr_refl :
@@ -284,7 +284,7 @@ of the compact product group $A \to \mathbb{R}/\mathbb{Z}$. -/
 instance instIsPrecompactPointwiseAddCharacterGroup (A : Type*) [AddGroup A] [TopologicalSpace A] :
     IsPrecompact (PointwiseAddCharacterGroup A) :=
   IsPrecompact.of_isInducing
-    ({ toFun := fun (χ : PointwiseAddCharacterGroup A) a ↦ χ.1 a
+    ({ toFun := fun (χ : PointwiseAddCharacterGroup A) a ↦ χ.val a
        map_zero' := rfl
        map_add' := fun _ _ ↦ rfl } : PointwiseAddCharacterGroup A →+ (A → AddCircle (1 : ℝ)))
     (PointwiseContinuousMap.isInducing_coeFn.comp IsInducing.subtypeVal)
@@ -296,18 +296,18 @@ to point evaluation $\chi \mapsto \chi(a)$. -/
 def evalAddCharacterHom : A →ₜ+ PointwiseAddCharacterGroup (PointwiseAddCharacterGroup A) where
   toFun a :=
     ⟨PointwiseContinuousMap.ofContinuousMap
-        ⟨fun χ ↦ χ.1 a,
-          (PointwiseContinuousMap.continuous_eval_const a).comp continuous_subtype_val⟩,
+        ⟨fun χ ↦ χ.val a,
+          (PointwiseContinuousMap.continuous_eval_const a).comp continuous_subtypeVal⟩,
       ⟨rfl, fun _ _ ↦ rfl⟩⟩
-  map_zero' := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.2.1)
-  map_add' a₁ a₂ := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.2.2 a₁ a₂)
+  map_zero' := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.property.1)
+  map_add' a₁ a₂ := Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ χ.property.2 a₁ a₂)
   continuous_toFun :=
-    (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun χ ↦ χ.1.continuous).subtype_mk _
+    (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun χ ↦ χ.val.continuous).subtype_mk _
 
 @[simp, grind =]
 theorem evalAddCharacterHom_apply {A : Type*} [AddGroup A] [TopologicalSpace A]
     (a : A) (χ : PointwiseAddCharacterGroup A) :
-    (evalAddCharacterHom A a).1 χ = χ.1 a := rfl
+    (evalAddCharacterHom A a).val χ = χ.val a := rfl
 
 /-- Canonical topological additive group isomorphism $\mathbb{R}/\mathbb{Z} \simeqₜ+
 \mathrm{Additive}(\mathbb{T})$ induced by $x \mapsto e^{2\pi i x}$. -/
@@ -342,69 +342,70 @@ def pointwiseAddCharacterGroupEquiv :
       Additive (TopologicalGroup.PointwiseCharacterGroup (Multiplicative A)) where
   toFun χ := Additive.ofMul
     ⟨PointwiseContinuousMap.ofContinuousMap
-        ⟨fun x ↦ Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.1 (Multiplicative.toAdd x))),
+        ⟨fun x ↦ Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.val (Multiplicative.toAdd x))),
           (AddCircle.homeomorphCircle one_ne_zero).continuous.comp
-            (χ.1.continuous.comp continuous_toAdd)⟩,
+            (χ.val.continuous.comp continuous_toAdd)⟩,
       ⟨by
-        change Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.1 0)) = 1
-        rw [χ.2.1, unitAddCircleEquivAdditiveCircle_apply, AddCircle.toCircle_zero],
+        change Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.val 0)) = 1
+        rw [χ.property.1, unitAddCircleEquivAdditiveCircle_apply, AddCircle.toCircle_zero],
       fun x y ↦ by
         change Additive.toMul (unitAddCircleEquivAdditiveCircle
-            (χ.1 (Multiplicative.toAdd x + Multiplicative.toAdd y))) =
-          Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.1 (Multiplicative.toAdd x))) *
-            Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.1 (Multiplicative.toAdd y)))
-        rw [χ.2.2, unitAddCircleEquivAdditiveCircle_apply, unitAddCircleEquivAdditiveCircle_apply,
+            (χ.val (Multiplicative.toAdd x + Multiplicative.toAdd y))) =
+          Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.val (Multiplicative.toAdd x))) *
+            Additive.toMul (unitAddCircleEquivAdditiveCircle (χ.val (Multiplicative.toAdd y)))
+        rw [χ.property.2, unitAddCircleEquivAdditiveCircle_apply,
+            unitAddCircleEquivAdditiveCircle_apply,
           unitAddCircleEquivAdditiveCircle_apply, AddCircle.toCircle_add]⟩⟩
   invFun ψ :=
     ⟨PointwiseContinuousMap.ofContinuousMap
         ⟨fun a ↦ unitAddCircleEquivAdditiveCircle.symm
-            (Additive.ofMul ((Additive.toMul ψ).1 (Multiplicative.ofAdd a))),
+            (Additive.ofMul ((Additive.toMul ψ).val (Multiplicative.ofAdd a))),
           (AddCircle.homeomorphCircle one_ne_zero).symm.continuous.comp
-            ((Additive.toMul ψ).1.continuous.comp continuous_ofAdd)⟩,
+            ((Additive.toMul ψ).val.continuous.comp continuous_ofAdd)⟩,
       ⟨by
-        change unitAddCircleEquivAdditiveCircle.symm (Additive.ofMul ((Additive.toMul ψ).1 1)) = 0
-        rw [(Additive.toMul ψ).2.1]
+        change unitAddCircleEquivAdditiveCircle.symm (Additive.ofMul ((Additive.toMul ψ).val 1)) = 0
+        rw [(Additive.toMul ψ).property.1]
         exact map_zero unitAddCircleEquivAdditiveCircle.symm,
       fun a b ↦ by
         change unitAddCircleEquivAdditiveCircle.symm
-          (Additive.ofMul ((Additive.toMul ψ).1
+          (Additive.ofMul ((Additive.toMul ψ).val
             (Multiplicative.ofAdd a * Multiplicative.ofAdd b))) = _
-        rw [(Additive.toMul ψ).2.2]
+        rw [(Additive.toMul ψ).property.2]
         exact map_add unitAddCircleEquivAdditiveCircle.symm _ _⟩⟩
   left_inv χ := Subtype.ext <| PointwiseContinuousMap.ext fun a ↦
-    unitAddCircleEquivAdditiveCircle.symm_apply_apply (χ.1 a)
+    unitAddCircleEquivAdditiveCircle.symm_apply_apply (χ.val a)
   right_inv ψ := Additive.toMul.injective <| Subtype.ext <| PointwiseContinuousMap.ext fun x ↦ by
     change Additive.toMul (unitAddCircleEquivAdditiveCircle
-      (unitAddCircleEquivAdditiveCircle.symm (Additive.ofMul ((Additive.toMul ψ).1 x)))) = _
+      (unitAddCircleEquivAdditiveCircle.symm (Additive.ofMul ((Additive.toMul ψ).val x)))) = _
     rw [unitAddCircleEquivAdditiveCircle.apply_symm_apply]; rfl
   map_add' χ₁ χ₂ := Additive.toMul.injective <| Subtype.ext <| PointwiseContinuousMap.ext fun x ↦ by
     change Additive.toMul (unitAddCircleEquivAdditiveCircle
-      (χ₁.1 (Multiplicative.toAdd x) + χ₂.1 (Multiplicative.toAdd x))) = _
+      (χ₁.val (Multiplicative.toAdd x) + χ₂.val (Multiplicative.toAdd x))) = _
     rw [map_add]; rfl
   continuous_toFun := continuous_ofMul.comp <|
     (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun x ↦
       (AddCircle.homeomorphCircle one_ne_zero).continuous.comp
         ((PointwiseContinuousMap.continuous_eval_const (Multiplicative.toAdd x)).comp
-          continuous_subtype_val)).subtype_mk _
+          continuous_subtypeVal)).subtype_mk _
   continuous_invFun :=
     (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun a ↦
       (AddCircle.homeomorphCircle one_ne_zero).symm.continuous.comp
         ((PointwiseContinuousMap.continuous_eval_const (Multiplicative.ofAdd a)).comp
-          (continuous_subtype_val.comp continuous_toMul))).subtype_mk _
+          (continuous_subtypeVal.comp continuous_toMul))).subtype_mk _
 
 @[simp, grind =]
 theorem pointwiseAddCharacterGroupEquiv_apply {A : Type*} [AddGroup A] [TopologicalSpace A]
     (χ : PointwiseAddCharacterGroup A) (x : Multiplicative A) :
-    (Additive.toMul (pointwiseAddCharacterGroupEquiv A χ)).1 x =
-      AddCircle.toCircle (χ.1 (Multiplicative.toAdd x)) :=
-  AddCircle.homeomorphCircle_apply one_ne_zero (χ.1 (Multiplicative.toAdd x))
+    (Additive.toMul (pointwiseAddCharacterGroupEquiv A χ)).val x =
+      AddCircle.toCircle (χ.val (Multiplicative.toAdd x)) :=
+  AddCircle.homeomorphCircle_apply one_ne_zero (χ.val (Multiplicative.toAdd x))
 
 @[simp, grind =]
 theorem pointwiseAddCharacterGroupEquiv_symm_apply {A : Type*} [AddGroup A] [TopologicalSpace A]
     (ψ : Additive (TopologicalGroup.PointwiseCharacterGroup (Multiplicative A))) (a : A) :
-    ((pointwiseAddCharacterGroupEquiv A).symm ψ).1 a =
+    ((pointwiseAddCharacterGroupEquiv A).symm ψ).val a =
       unitAddCircleEquivAdditiveCircle.symm
-        (Additive.ofMul ((Additive.toMul ψ).1 (Multiplicative.ofAdd a))) := rfl
+        (Additive.ofMul ((Additive.toMul ψ).val (Multiplicative.ofAdd a))) := rfl
 
 end TopologicalAddGroup
 
@@ -489,7 +490,7 @@ theorem exists_character_apply_ne_of_compactSpace {K : Type*} [CommGroup K] [Top
     have hT : m.rep k = c₀ • ContinuousLinearMap.id ℂ _ := ContinuousLinearMap.ext fun z ↦ by
       have hz := congrArg (fun (φ : ContIntertwiningMap m.rep m.rep) ↦ φ z) hc₀
       change T z = (c₀ • ContinuousLinearMap.id ℂ _) z
-      simpa [ContIntertwiningMap.smul_apply, ContIntertwiningMap.one_apply] using hz
+      simpa [smul_apply, one_apply_eq_self] using hz
     have hck : c k = c₀ := by simp [c, hT, inner_smul_right, he₀_norm]
     rwa [hck]
   have hnorm : ∀ k : K, ‖c k‖ = 1 := fun k ↦ by
@@ -527,9 +528,9 @@ theorem isEmbedding_evalCharacterHom_of_isPrecompact (G : Type*) [CommGroup G] [
     [IsTopologicalGroup G] [T2Space G] [IsPrecompact G] :
     IsEmbedding (evalCharacterHom G) := by
   let K := RaikovCompletion G
-  let evalPiK : K → (PointwiseCharacterGroup K → Circle) := fun k χ ↦ χ.1 k
+  let evalPiK : K → (PointwiseCharacterGroup K → Circle) := fun k χ ↦ χ.val k
   have hevalPiK_emb : IsEmbedding evalPiK :=
-    ((continuous_pi fun χ ↦ χ.1.continuous).isClosedEmbedding fun k₁ k₂ h ↦ by
+    ((continuous_pi fun χ ↦ χ.val.continuous).isClosedEmbedding fun k₁ k₂ h ↦ by
       by_contra hne
       obtain ⟨χ, hχ⟩ := exists_character_apply_ne_of_compactSpace hne
       exact hχ (congrFun h (PointwiseCharacterGroup.ofContinuousMonoidHom χ))).isEmbedding
@@ -537,7 +538,7 @@ theorem isEmbedding_evalCharacterHom_of_isPrecompact (G : Type*) [CommGroup G] [
     PointwiseCharacterGroup.precomp (RaikovCompletion.coeHom G)
   have hres_bij : Bijective res :=
     ⟨fun χ₁ χ₂ h ↦ Subtype.ext <| PointwiseContinuousMap.ext <| congrFun <|
-        RaikovCompletion.ext χ₁.1.continuous χ₂.1.continuous fun g ↦
+        RaikovCompletion.ext χ₁.val.continuous χ₂.val.continuous fun g ↦
           DFunLike.congr_fun (congrArg Subtype.val h) g,
      fun χ ↦ ⟨PointwiseCharacterGroup.ofContinuousMonoidHom
         (RaikovCompletion.extend (PointwiseCharacterGroup.toContinuousMonoidHom χ)),
@@ -545,22 +546,22 @@ theorem isEmbedding_evalCharacterHom_of_isPrecompact (G : Type*) [CommGroup G] [
           RaikovCompletion.extend_coeHom (PointwiseCharacterGroup.toContinuousMonoidHom χ) g⟩⟩
   let eRes : PointwiseCharacterGroup K ≃ PointwiseCharacterGroup G := Equiv.ofBijective res hres_bij
   let hPi := Homeomorph.piCongrLeft (Y := fun _ ↦ Circle) eRes
-  let evalPiG : G → (PointwiseCharacterGroup G → Circle) := fun g χ ↦ χ.1 g
+  let evalPiG : G → (PointwiseCharacterGroup G → Circle) := fun g χ ↦ χ.val g
   have hcomp_eq : evalPiG = hPi ∘ evalPiK ∘ RaikovCompletion.coeHom G := by
     funext g χ
-    change χ.1 g = (hPi (evalPiK (RaikovCompletion.coeHom G g))) χ
+    change χ.val g = (hPi (evalPiK (RaikovCompletion.coeHom G g))) χ
     have hspec : eRes (eRes.symm χ) = χ := eRes.apply_symm_apply χ
     have hval := Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ Circle) eRes
       (evalPiK (RaikovCompletion.coeHom G g)) (eRes.symm χ)
     rw [hspec] at hval; rw [hval]
-    change χ.1 g = (res (eRes.symm χ)).1 g
+    change χ.val g = (res (eRes.symm χ)).val g
     rw [show res (eRes.symm χ) = eRes (eRes.symm χ) from rfl, hspec]
   have hevalPiG_emb : IsEmbedding evalPiG :=
     hcomp_eq ▸ hPi.isEmbedding.comp (hevalPiK_emb.comp (RaikovCompletion.isEmbedding_coeHom G))
   let ι : PointwiseCharacterGroup (PointwiseCharacterGroup G) →
-      (PointwiseCharacterGroup G → Circle) := fun Φ χ ↦ Φ.1 χ
+      (PointwiseCharacterGroup G → Circle) := fun Φ χ ↦ Φ.val χ
   have hι_cont : Continuous ι :=
-    PointwiseContinuousMap.continuous_coeFn.comp continuous_subtype_val
+    PointwiseContinuousMap.continuous_coeFn.comp continuous_subtypeVal
   have hfac : ι ∘ evalCharacterHom G = evalPiG := rfl
   refine ⟨IsInducing.of_comp (map_continuous (evalCharacterHom G)) hι_cont
     (hfac.symm ▸ hevalPiG_emb.isInducing), (hfac.symm ▸ hevalPiG_emb.injective).of_comp⟩
@@ -573,17 +574,17 @@ namespace TopologicalGroup
 
 private def finCircleMonomial {n : ℕ} (H : Subgroup (Fin n → Circle)) (k : Fin n → ℤ) :
     C(H, ℂ) where
-  toFun z := ((∏ i : Fin n, (z.1 i) ^ (k i) : Circle) : ℂ)
+  toFun z := ((∏ i : Fin n, (z.val i) ^ (k i) : Circle) : ℂ)
   continuous_toFun := by
-    refine continuous_subtype_val.comp ?_
+    refine continuous_subtypeVal.comp ?_
     classical
-    have hprod : ∀ s : Finset (Fin n), Continuous (fun z : H ↦ ∏ i ∈ s, (z.1 i) ^ (k i)) := by
+    have hprod : ∀ s : Finset (Fin n), Continuous (fun z : H ↦ ∏ i ∈ s, (z.val i) ^ (k i)) := by
       intro s
       induction s using Finset.induction_on with
       | empty => simpa using continuous_const
       | insert a s ha ih =>
         simp_rw [Finset.prod_insert ha]
-        exact ((continuous_zpow (k a)).comp ((continuous_apply a).comp continuous_subtype_val)).mul
+        exact ((continuous_zpow (k a)).comp ((continuous_apply a).comp continuous_subtypeVal)).mul
           ih
     exact hprod Finset.univ
 
@@ -598,12 +599,12 @@ private lemma finCircleMonomial_add {n : ℕ} (H : Subgroup (Fin n → Circle)) 
 private lemma finCircleMonomial_neg {n : ℕ} (H : Subgroup (Fin n → Circle)) (k : Fin n → ℤ) :
     finCircleMonomial H (-k) = star (finCircleMonomial H k) := by
   ext z
-  change ((∏ i : Fin n, (z.1 i) ^ (-k i) : Circle) : ℂ) =
-    star ((∏ i : Fin n, (z.1 i) ^ (k i) : Circle) : ℂ)
+  change ((∏ i : Fin n, (z.val i) ^ (-k i) : Circle) : ℂ) =
+    star ((∏ i : Fin n, (z.val i) ^ (k i) : Circle) : ℂ)
   rw [Complex.star_def, ← Circle.coe_inv_eq_conj]
   exact congrArg (fun u : Circle ↦ (u : ℂ)) <| by
     rw [← Finset.prod_inv_distrib]
-    exact Finset.prod_congr rfl fun i _ ↦ zpow_neg (z.1 i) (k i)
+    exact Finset.prod_congr rfl fun i _ ↦ zpow_neg (z.val i) (k i)
 
 /-- **Character extension for closed subgroups of finite tori**: every continuous character on a
 closed subgroup $H \le \mathbb{T}^n$ is the restriction of a monomial character
@@ -611,7 +612,7 @@ $z \mapsto \prod_i z_i^{k_i}$ for some $k \in \mathbb{Z}^n$. -/
 theorem exists_monomial_eq_of_isClosed_subgroup_fin_circle {n : ℕ}
     (H : Subgroup (Fin n → Circle)) (hH : IsClosed (H : Set (Fin n → Circle)))
     (ψ : H →ₜ* Circle) :
-    ∃ k : Fin n → ℤ, ∀ z : H, ψ z = ∏ i : Fin n, (z.1 i) ^ (k i) := by
+    ∃ k : Fin n → ℤ, ∀ z : H, ψ z = ∏ i : Fin n, (z.val i) ^ (k i) := by
   have _ : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   let mon : (Fin n → ℤ) → C(H, ℂ) := finCircleMonomial H
   let A : StarSubalgebra ℂ C(H, ℂ) :=
@@ -631,13 +632,13 @@ theorem exists_monomial_eq_of_isClosed_subgroup_fin_circle {n : ℕ}
   have hA_sep : A.SeparatesPoints := by
     classical
     intro z₁ z₂ hne
-    have hex : ∃ i : Fin n, z₁.1 i ≠ z₂.1 i := by
+    have hex : ∃ i : Fin n, z₁.val i ≠ z₂.val i := by
       by_contra hall; push Not at hall; exact hne (Subtype.ext (funext hall))
     rcases hex with ⟨i, hi⟩
     let k : Fin n → ℤ := Pi.single i (1 : ℤ)
     refine ⟨_, ⟨mon k, Algebra.subset_adjoin ⟨k, rfl⟩, rfl⟩, ?_⟩
     dsimp only [mon, finCircleMonomial, ContinuousMap.coe_mk]
-    have hprod : ∀ z : H, (∏ j : Fin n, (z.1 j) ^ (k j)) = z.1 i := fun z ↦ by
+    have hprod : ∀ z : H, (∏ j : Fin n, (z.val j) ^ (k j)) = z.val i := fun z ↦ by
       rw [Finset.prod_eq_single i]
       · simp [k]
       · intro j _ hji; simp [k, Pi.single_eq_of_ne hji]
@@ -653,20 +654,20 @@ theorem exists_monomial_eq_of_isClosed_subgroup_fin_circle {n : ℕ}
   let μ : MeasureTheory.Measure H := TauCeti.haarProb H
   have hcont_mul : ∀ g : C(H, ℂ),
       MeasureTheory.Integrable (fun z : H ↦ star (ψ z : ℂ) * g z) μ := fun g ↦
-    ((continuous_star.comp (continuous_subtype_val.comp (map_continuous ψ))).mul
+    ((continuous_star.comp (continuous_subtypeVal.comp (map_continuous ψ))).mul
       g.continuous).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have horth_mon : ∀ k : Fin n → ℤ, ∫ z : H, star (ψ z : ℂ) * mon k z ∂μ = 0 := fun k ↦ by
     rcases hno k with ⟨z₀, hz₀⟩
     let φ : H →* Circle :=
-      { toFun := fun z ↦ (ψ z)⁻¹ * ∏ i : Fin n, (z.1 i) ^ (k i)
+      { toFun := fun z ↦ (ψ z)⁻¹ * ∏ i : Fin n, (z.val i) ^ (k i)
         map_one' := by simp
         map_mul' := fun a b ↦ by
           simp only [map_mul, mul_inv, Subgroup.coe_mul, Pi.mul_apply, mul_zpow,
             Finset.prod_mul_distrib]
           exact mul_mul_mul_comm _ _ _ _ }
     have hφ_eq : ∀ z : H, star (ψ z : ℂ) * mon k z = (φ z : ℂ) := fun z ↦ by
-      change star (ψ z : ℂ) * ((∏ i : Fin n, (z.1 i) ^ (k i) : Circle) : ℂ) =
-        (((ψ z)⁻¹ * ∏ i : Fin n, (z.1 i) ^ (k i) : Circle) : ℂ)
+      change star (ψ z : ℂ) * ((∏ i : Fin n, (z.val i) ^ (k i) : Circle) : ℂ) =
+        (((ψ z)⁻¹ * ∏ i : Fin n, (z.val i) ^ (k i) : Circle) : ℂ)
       rw [Circle.coe_mul, Complex.star_def, ← Circle.coe_inv_eq_conj]
     have hφz₀ : (φ z₀ : ℂ) ≠ 1 := fun h1 ↦ hz₀ (inv_mul_eq_one.mp (Circle.coe_eq_one.mp h1))
     have hinv := MeasureTheory.integral_mul_left_eq_self (fun z : H ↦ (φ z : ℂ)) (μ := μ) z₀
@@ -683,12 +684,12 @@ theorem exists_monomial_eq_of_isClosed_subgroup_fin_circle {n : ℕ}
     | mem x hx => rcases hx with ⟨k, rfl⟩; exact horth_mon k
     | zero => simp
     | add x y _ _ hx hy =>
-      simp_rw [ContinuousMap.add_apply, mul_add]
+      simp_rw [add_apply, mul_add]
       rw [MeasureTheory.integral_add (hcont_mul x) (hcont_mul y), hx, hy, add_zero]
     | smul c x _ hx =>
-      simp_rw [ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm (star (ψ _ : ℂ)) c]
+      simp_rw [smul_apply, smul_eq_mul, mul_left_comm (star (ψ _ : ℂ)) c]
       rw [MeasureTheory.integral_const_mul, hx, mul_zero]
-  let ψC : C(H, ℂ) := ⟨fun z ↦ (ψ z : ℂ), continuous_subtype_val.comp (map_continuous ψ)⟩
+  let ψC : C(H, ℂ) := ⟨fun z ↦ (ψ z : ℂ), continuous_subtypeVal.comp (map_continuous ψ)⟩
   have hmem_cl : ψC ∈ closure (A : Set C(H, ℂ)) := by
     have htop : ψC ∈ A.topologicalClosure := hA_dense ▸ StarSubalgebra.mem_top
     rwa [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe] at htop
@@ -711,7 +712,7 @@ theorem exists_monomial_eq_of_isClosed_subgroup_fin_circle {n : ℕ}
         MeasureTheory.norm_integral_le_integral_norm _
       _ ≤ ∫ _z : H, ‖ψC - f‖ ∂μ := by
         refine MeasureTheory.integral_mono
-          ((((continuous_star.comp (continuous_subtype_val.comp (map_continuous ψ))).mul
+          ((((continuous_star.comp (continuous_subtypeVal.comp (map_continuous ψ))).mul
             (ψC - f).continuous).norm).integrable_of_hasCompactSupport
               (HasCompactSupport.of_compactSpace _))
           (MeasureTheory.integrable_const _) fun z ↦ ?_
@@ -733,10 +734,10 @@ private lemma centeredArc_sq_mem {z : Circle} {s : ℝ} (hz : z ∈ Circle.cente
 private lemma centeredArc_halving {G : Type*} [Group G] [TopologicalSpace G] {n : ℕ}
     {g : Fin n → G} {r : ℝ} (hr : 0 < r) (Φ : PointwiseCharacterGroup (PointwiseCharacterGroup G))
     (hbase : ∀ χ : PointwiseCharacterGroup G,
-      (∀ i : Fin n, χ.1 (g i) ∈ Circle.centeredArc r) → Φ.1 χ ∈ Circle.centeredArc (π / 2)) :
+      (∀ i : Fin n, χ.val (g i) ∈ Circle.centeredArc r) → Φ.val χ ∈ Circle.centeredArc (π / 2)) :
     ∀ (m : ℕ) (χ : PointwiseCharacterGroup G),
-      (∀ i : Fin n, χ.1 (g i) ∈ Circle.centeredArc (r / 2 ^ m)) →
-      Φ.1 χ ∈ Circle.centeredArc (π / 2 ^ (m + 1)) := by
+      (∀ i : Fin n, χ.val (g i) ∈ Circle.centeredArc (r / 2 ^ m)) →
+      Φ.val χ ∈ Circle.centeredArc (π / 2 ^ (m + 1)) := by
   intro m
   induction m with
   | zero => intro χ hχ; simpa using hbase χ (by simpa using hχ)
@@ -745,16 +746,16 @@ private lemma centeredArc_halving {G : Type*} [Group G] [TopologicalSpace G] {n 
     have hhalf_le : r / 2 ^ (m + 1) ≤ r / 2 ^ m :=
       div_le_div_of_nonneg_left hr.le (by positivity)
         (pow_le_pow_right₀ (by norm_num) (Nat.le_succ m))
-    have h1 : Φ.1 χ ∈ Circle.centeredArc (π / 2) :=
+    have h1 : Φ.val χ ∈ Circle.centeredArc (π / 2) :=
       Circle.centeredArc_mono (div_le_div_of_nonneg_left Real.pi_pos.le (by positivity)
         (by simpa using (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2)
           (Nat.succ_le_succ (Nat.zero_le m)))))
         (ih χ fun i ↦ Circle.centeredArc_mono hhalf_le (hχ i))
-    have h2 : (Φ.1 χ) ^ 2 ∈ Circle.centeredArc (π / 2 ^ (m + 1)) := by
-      have hsq : Φ.1 (χ ^ 2) = (Φ.1 χ) ^ 2 := by rw [sq, sq, Φ.2.2]
+    have h2 : (Φ.val χ) ^ 2 ∈ Circle.centeredArc (π / 2 ^ (m + 1)) := by
+      have hsq : Φ.val (χ ^ 2) = (Φ.val χ) ^ 2 := by rw [sq, sq, Φ.property.2]
       rw [← hsq]
       refine ih (χ ^ 2) fun i ↦ ?_
-      have hchi : (χ ^ 2).1 (g i) = (χ.1 (g i)) ^ 2 := by simp [sq]
+      have hchi : (χ ^ 2).val (g i) = (χ.val (g i)) ^ 2 := by simp [sq]
       rw [hchi, show r / 2 ^ m = 2 * (r / 2 ^ (m + 1)) by rw [pow_succ]; ring]
       exact centeredArc_sq_mem (hχ i)
     have hdiv := Circle.mem_centeredArc_div (n := 2) (s := π / 2 ^ (m + 1))
@@ -764,26 +765,26 @@ private lemma centeredArc_halving {G : Type*} [Group G] [TopologicalSpace G] {n 
 private lemma exists_extension_to_topologicalClosure {n : ℕ} (S : Subgroup (Fin n → Circle))
     (ψ : S →ₜ* Circle) :
     ∃ ψExt : S.topologicalClosure →ₜ* Circle,
-      ∀ z : S, ψExt ⟨z.1, Subgroup.le_topologicalClosure _ z.2⟩ = ψ z := by
+      ∀ z : S, ψExt ⟨z.val, Subgroup.le_topologicalClosure _ z.property⟩ = ψ z := by
   let H := S.topologicalClosure
   have _ : CompactSpace H :=
     isCompact_iff_compactSpace.mp (Subgroup.isClosed_topologicalClosure S).isCompact
   let ι : S →ₜ* H :=
-    { toFun := fun z ↦ ⟨z.1, Subgroup.le_topologicalClosure _ z.2⟩
+    { toFun := fun z ↦ ⟨z.val, Subgroup.le_topologicalClosure _ z.property⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
   have hι_ind : IsInducing ι :=
-    IsInducing.of_comp (map_continuous ι) continuous_subtype_val IsInducing.subtypeVal
+    IsInducing.of_comp (map_continuous ι) continuous_subtypeVal IsInducing.subtypeVal
   have hι_dense : DenseRange ι := fun y ↦ by
     rw [mem_closure_iff_nhds]
     intro V hV
     rw [nhds_induced] at hV
     rcases mem_comap.mp hV with ⟨W, hW_nhds, hW_sub⟩
-    rcases mem_closure_iff_nhds.mp y.2 W hW_nhds with ⟨z, hzW, hzS⟩
+    rcases mem_closure_iff_nhds.mp y.property W hW_nhds with ⟨z, hzW, hzS⟩
     exact ⟨⟨z, Subgroup.le_topologicalClosure _ hzS⟩, hW_sub hzW, ⟨⟨z, hzS⟩, rfl⟩⟩
   let eComp : RaikovCompletion S ≃ₜ* H := RaikovCompletion.equivOfDenseInducing ι hι_ind hι_dense
-  refine ⟨(RaikovCompletion.extend ψ).comp (eComp.symm : H →ₜ* RaikovCompletion S), fun z ↦ ?_⟩
+  refine ⟨(RaikovCompletion.extend ψ).comp eComp.symm.toContinuousMonoidHom, fun z ↦ ?_⟩
   change RaikovCompletion.extend ψ (eComp.symm (ι z)) = ψ z
   rw [RaikovCompletion.equivOfDenseInducing_symm_apply, RaikovCompletion.extend_coeHom]
 
@@ -795,10 +796,10 @@ theorem surjective_evalCharacterHom (G : Type*) [Group G] [TopologicalSpace G] :
   intro Φ
   have hU_mem : Circle.centeredArc (π / 2) ∈ 𝓝 (1 : Circle) :=
     (Circle.isOpen_centeredArc (π / 2)).mem_nhds ⟨0, by simp [Real.pi_pos], Circle.exp_zero⟩
-  have hpre : (fun χ : PointwiseCharacterGroup G ↦ Φ.1 χ) ⁻¹' Circle.centeredArc (π / 2) ∈
+  have hpre : (fun χ : PointwiseCharacterGroup G ↦ Φ.val χ) ⁻¹' Circle.centeredArc (π / 2) ∈
       𝓝 (1 : PointwiseCharacterGroup G) :=
-    Φ.1.continuous.continuousAt.preimage_mem_nhds (by simpa [Φ.2.1] using hU_mem)
-  have hind : IsInducing (fun χ : PointwiseCharacterGroup G ↦ (χ.1 : G → Circle)) :=
+    Φ.val.continuous.continuousAt.preimage_mem_nhds (by simpa [Φ.property.1] using hU_mem)
+  have hind : IsInducing (fun χ : PointwiseCharacterGroup G ↦ (χ.val : G → Circle)) :=
     PointwiseContinuousMap.isInducing_coeFn.comp IsInducing.subtypeVal
   rw [hind.nhds_eq_comap] at hpre
   rcases mem_comap.mp hpre with ⟨W, hW_nhds, hW_sub⟩
@@ -810,44 +811,44 @@ theorem surjective_evalCharacterHom (G : Type*) [Group G] [TopologicalSpace G] :
   let r : ℝ := π / 2 ^ (N + 1)
   have hr_pos : 0 < r := by positivity
   let eF : Fin F.card ≃ F := F.equivFin.symm
-  let g : Fin F.card → G := fun i ↦ (eF i).1
+  let g : Fin F.card → G := fun i ↦ (eF i).val
   have hbase : ∀ χ : PointwiseCharacterGroup G,
-      (∀ i : Fin F.card, χ.1 (g i) ∈ Circle.centeredArc r) →
-      Φ.1 χ ∈ Circle.centeredArc (π / 2) := fun χ hχ ↦ hW_sub <| ht_sub fun x hxI ↦ by
+      (∀ i : Fin F.card, χ.val (g i) ∈ Circle.centeredArc r) →
+      Φ.val χ ∈ Circle.centeredArc (π / 2) := fun χ hχ ↦ hW_sub <| ht_sub fun x hxI ↦ by
     have hxF : x ∈ F := hI_fin.mem_toFinset.mpr hxI
     let i : Fin F.card := eF.symm ⟨x, hxF⟩
     have hgi : g i = x := congrArg Subtype.val (eF.apply_symm_apply ⟨x, hxF⟩)
     exact Set.mem_iInter₂.mp (hN_sub (hgi ▸ hχ i)) x hxF
   have hstep := centeredArc_halving hr_pos Φ hbase
   let E : PointwiseCharacterGroup G →* (Fin F.card → Circle) :=
-    { toFun := fun χ i ↦ χ.1 (g i), map_one' := funext fun _ ↦ rfl,
+    { toFun := fun χ i ↦ χ.val (g i), map_one' := funext fun _ ↦ rfl,
       map_mul' := fun _ _ ↦ funext fun _ ↦ rfl }
-  have hker : ∀ χ : PointwiseCharacterGroup G, E χ = 1 → Φ.1 χ = 1 := fun χ hE ↦
+  have hker : ∀ χ : PointwiseCharacterGroup G, E χ = 1 → Φ.val χ = 1 := fun χ hE ↦
     Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun k _ ↦ by
-      have hpow : Φ.1 (χ ^ k) = (Φ.1 χ) ^ k :=
+      have hpow : Φ.val (χ ^ k) = (Φ.val χ) ^ k :=
         map_pow (PointwiseCharacterGroup.toContinuousMonoidHom Φ) χ k
       rw [← hpow]
       refine hbase (χ ^ k) fun i ↦ ?_
-      have hi : (χ ^ k).1 (g i) = 1 := by
-        have := congrFun hE i; change χ.1 (g i) = 1 at this; simp [this]
+      have hi : (χ ^ k).val (g i) = 1 := by
+        have := congrFun hE i; change χ.val (g i) = 1 at this; simp [this]
       exact hi ▸ ⟨0, by simpa using hr_pos, Circle.exp_zero⟩
-  have hwell : ∀ χ₁ χ₂ : PointwiseCharacterGroup G, E χ₁ = E χ₂ → Φ.1 χ₁ = Φ.1 χ₂ :=
+  have hwell : ∀ χ₁ χ₂ : PointwiseCharacterGroup G, E χ₁ = E χ₂ → Φ.val χ₁ = Φ.val χ₂ :=
     fun χ₁ χ₂ hEq ↦ eq_of_mul_inv_eq_one <| by
       have h2 := hker (χ₁ * χ₂⁻¹) (by rw [map_mul, map_inv, hEq, mul_inv_cancel])
       simpa [map_mul, map_inv] using
         (map_mul (PointwiseCharacterGroup.toContinuousMonoidHom Φ) χ₁ χ₂⁻¹).symm.trans h2
-  let ψFun : E.range → Circle := fun z ↦ Φ.1 z.2.choose
-  have hψ_apply : ∀ χ : PointwiseCharacterGroup G, ψFun ⟨E χ, ⟨χ, rfl⟩⟩ = Φ.1 χ := fun χ ↦
+  let ψFun : E.range → Circle := fun z ↦ Φ.val z.property.choose
+  have hψ_apply : ∀ χ : PointwiseCharacterGroup G, ψFun ⟨E χ, ⟨χ, rfl⟩⟩ = Φ.val χ := fun χ ↦
     hwell _ χ (⟨χ, rfl⟩ : E χ ∈ E.range).choose_spec
   let ψHom : E.range →* Circle :=
     { toFun := ψFun
       map_one' := by
         rw [show (1 : E.range) = ⟨E 1, ⟨1, rfl⟩⟩ from Subtype.ext (map_one E).symm,
-          hψ_apply 1, Φ.2.1]
+          hψ_apply 1, Φ.property.1]
       map_mul' := fun ⟨_, ⟨χ₁, rfl⟩⟩ ⟨_, ⟨χ₂, rfl⟩⟩ ↦ by
         rw [show (⟨E χ₁, ⟨χ₁, rfl⟩⟩ : E.range) * ⟨E χ₂, ⟨χ₂, rfl⟩⟩ =
             ⟨E (χ₁ * χ₂), ⟨χ₁ * χ₂, rfl⟩⟩ from Subtype.ext (map_mul E χ₁ χ₂).symm,
-          hψ_apply, hψ_apply, hψ_apply, Φ.2.2] }
+          hψ_apply, hψ_apply, hψ_apply, Φ.property.2] }
   have hψ_cont : Continuous ψHom := continuous_of_continuousAt_one ψHom <| by
     rw [ContinuousAt, map_one, Circle.hasBasis_centeredArc_div_two_pow.tendsto_right_iff]
     intro m _
@@ -855,7 +856,7 @@ theorem surjective_evalCharacterHom (G : Type*) [Group G] [TopologicalSpace G] :
         𝓝 (1 : Fin F.card → Circle) :=
       (isOpen_set_pi Set.finite_univ fun _ _ ↦ Circle.isOpen_centeredArc _).mem_nhds
         fun _ _ ↦ ⟨0, by rw [Set.mem_ofPred_eq, abs_zero]; positivity, Circle.exp_zero⟩
-    refine Filter.mem_of_superset (continuous_subtype_val.continuousAt.preimage_mem_nhds hU_mem) ?_
+    refine Filter.mem_of_superset (continuous_subtypeVal.continuousAt.preimage_mem_nhds hU_mem) ?_
     rintro ⟨_, ⟨χ, rfl⟩⟩ hmem
     change ψFun ⟨E χ, ⟨χ, rfl⟩⟩ ∈ Circle.centeredArc (π / 2 ^ (m + 1))
     rw [hψ_apply]; exact hstep m χ fun i ↦ hmem i trivial
@@ -864,16 +865,16 @@ theorem surjective_evalCharacterHom (G : Type*) [Group G] [TopologicalSpace G] :
     E.range.topologicalClosure (Subgroup.isClosed_topologicalClosure _) ψExt
   refine ⟨(List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod,
     Subtype.ext (PointwiseContinuousMap.ext fun χ ↦ ?_)⟩
-  change χ.1 (List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod = Φ.1 χ
-  have hχx : χ.1 (List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod =
-      ∏ i : Fin F.card, (χ.1 (g i)) ^ (k i) := by
+  change χ.val (List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod = Φ.val χ
+  have hχx : χ.val (List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod =
+      ∏ i : Fin F.card, (χ.val (g i)) ^ (k i) := by
     change PointwiseCharacterGroup.toContinuousMonoidHom χ
       (List.ofFn fun i : Fin F.card ↦ g i ^ k i).prod = _
     rw [map_list_prod, List.map_ofFn]
     simp only [Function.comp_def, map_zpow]
     exact Fin.prod_ofFn _
   rw [hχx, ← hψ_apply χ]
-  change (∏ i : Fin F.card, (χ.1 (g i)) ^ (k i)) = (⟨ψHom, hψ_cont⟩ : E.range →ₜ* Circle)
+  change (∏ i : Fin F.card, (χ.val (g i)) ^ (k i)) = (⟨ψHom, hψ_cont⟩ : E.range →ₜ* Circle)
     ⟨E χ, ⟨χ, rfl⟩⟩
   rw [← hψExt ⟨E χ, ⟨χ, rfl⟩⟩, hk ⟨E χ, Subgroup.le_topologicalClosure _ ⟨χ, rfl⟩⟩]
   rfl
@@ -968,8 +969,8 @@ private lemma doubleDualEquiv_evalAddCharacterHom {A : Type*} [AddGroup A] [Topo
   dsimp [doubleDualEquiv]
   rw [pointwiseAddCharacterGroupEquiv_apply, evalAddCharacterHom_apply]
   change AddCircle.toCircle
-    ((AddCircle.homeomorphCircle one_ne_zero).symm (χ.1 (Multiplicative.ofAdd a))) =
-    χ.1 (Multiplicative.ofAdd a)
+    ((AddCircle.homeomorphCircle one_ne_zero).symm (χ.val (Multiplicative.ofAdd a))) =
+    χ.val (Multiplicative.ofAdd a)
   rw [← AddCircle.homeomorphCircle_apply one_ne_zero]
   exact (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply _
 

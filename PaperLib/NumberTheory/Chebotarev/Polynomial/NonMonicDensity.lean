@@ -253,8 +253,9 @@ section SplittingFieldEquiv
 
 private theorem one_mem_fullCycleType_iff_exists_apply_eq' {α : Type*} [Fintype α] [DecidableEq α]
     (π : Equiv.Perm α) : 1 ∈ π.fullCycleType ↔ ∃ x : α, π x = x := by
-  rw [← Multiset.count_pos, Equiv.Perm.count_one_fullCycleType,
-    ← Equiv.Perm.card_subtype_apply_eq, Fintype.card_pos_iff, nonempty_subtype]
+  rw [← Multiset.count_pos, Equiv.Perm.count_one_fullCycleType_eq_card_filter,
+    Finset.card_pos, Finset.filter_nonempty_iff]
+  simp
 
 private theorem galActionHom_eq_permCongr_toPermHom' {F : Type*} [Field F] (p : F[X])
     (L : Type*) [Field L] [Algebra F L] [Fact ((p.map (algebraMap F L)).Splits)] (σ : p.Gal) :
@@ -313,11 +314,12 @@ theorem mem_rootSet_monicRescale_iff {g : K[X]} (hg : g ≠ 0) {x : E} :
 `g.monicRescale.rootSet E`. -/
 noncomputable def rootSetMonicRescaleEquiv {g : K[X]} (hg : g ≠ 0) :
     g.rootSet E ≃ g.monicRescale.rootSet E where
-  toFun α := ⟨algebraMap K E g.leadingCoeff * α.1, (mem_rootSet_monicRescale_iff hg).mpr α.2⟩
-  invFun β := ⟨algebraMap K E g.leadingCoeff⁻¹ * β.1,
+  toFun α := ⟨algebraMap K E g.leadingCoeff * α.val,
+      (mem_rootSet_monicRescale_iff hg).mpr α.property⟩
+  invFun β := ⟨algebraMap K E g.leadingCoeff⁻¹ * β.val,
     (mem_rootSet_monicRescale_iff hg).mp <| by
       rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ (leadingCoeff_ne_zero.mpr hg), map_one, one_mul]
-      exact β.2⟩
+      exact β.property⟩
   left_inv α := Subtype.ext <| by
     dsimp only
     rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr hg), map_one, one_mul]
@@ -353,7 +355,7 @@ theorem adjoin_rootSet_monicRescale {g : K[X]} (hg : g ≠ 0) :
   · rw [← show algebraMap K E g.leadingCoeff * (algebraMap K E g.leadingCoeff⁻¹ * β) = β by
       rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hlc, map_one, one_mul]]
     exact Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _)
-      (Algebra.subset_adjoin ((rootSetMonicRescaleEquiv (E := E) hg).symm ⟨β, hβ⟩).2)
+      (Algebra.subset_adjoin ((rootSetMonicRescaleEquiv (E := E) hg).symm ⟨β, hβ⟩).property)
   · rw [← show algebraMap K E g.leadingCoeff⁻¹ * (algebraMap K E g.leadingCoeff * α) = α by
       rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hlc, map_one, one_mul]]
     exact Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _)
@@ -422,10 +424,10 @@ theorem galMonicRescaleMulEquiv_apply {g : K[X]} (hg : g ≠ 0) (σ : g.Gal)
 noncomputable def rootSetSplittingFieldMonicRescaleEquiv {g : K[X]} (hg : g ≠ 0) :
     g.rootSet g.SplittingField ≃ g.monicRescale.rootSet g.monicRescale.SplittingField :=
   (rootSetMonicRescaleEquiv (E := g.SplittingField) hg).trans
-    { toFun := fun β ↦ ⟨splittingFieldMonicRescaleAlgEquiv hg β.1,
-        rootSet_mapsTo (splittingFieldMonicRescaleAlgEquiv hg).toAlgHom β.2⟩
-      invFun := fun γ ↦ ⟨(splittingFieldMonicRescaleAlgEquiv hg).symm γ.1,
-        rootSet_mapsTo (splittingFieldMonicRescaleAlgEquiv hg).symm.toAlgHom γ.2⟩
+    { toFun := fun β ↦ ⟨splittingFieldMonicRescaleAlgEquiv hg β.val,
+        rootSet_mapsTo (splittingFieldMonicRescaleAlgEquiv hg).toAlgHom β.property⟩
+      invFun := fun γ ↦ ⟨(splittingFieldMonicRescaleAlgEquiv hg).symm γ.val,
+        rootSet_mapsTo (splittingFieldMonicRescaleAlgEquiv hg).symm.toAlgHom γ.property⟩
       left_inv := fun _ ↦ Subtype.ext (AlgEquiv.symm_apply_apply _ _)
       right_inv := fun _ ↦ Subtype.ext (AlgEquiv.apply_symm_apply _ _) }
 

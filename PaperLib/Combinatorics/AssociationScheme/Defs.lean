@@ -29,6 +29,11 @@ $k_i \in \mathbb{N}$, orthogonality and reciprocity, `SimpleGraph` realizations,
 * `AssociationScheme.completeSchemeAdj`, `AssociationScheme.cycleFourSchemeAdj`,
   `AssociationScheme.directedThreeCycleAdj`: concrete symmetric and non-symmetric commutative
   witnesses.
+
+## References
+
+* Takuya Ikuta, Akihiro Munemasa, *Complex Hadamard matrices attached to even orthogonal schemes
+  of class 4*, arXiv:1612.00926 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,14 +226,14 @@ end RelAdj
 /-- Canonical bijection between relations on $X$ and $\{0, 1\}$-matrices over $R$ ($0 \ne 1$). -/
 noncomputable def relAdjMatrixEquiv (X R : Type*) [Zero R] [One R] [NeZero (1 : R)] :
     Set (X × X) ≃ {M : Matrix X X R // IsZeroOneMatrix M} :=
-  ⟨fun r ↦ ⟨relAdjMatrix R r, isZeroOneMatrix_relAdjMatrix r⟩, fun M ↦ matrixRel M.1,
-    matrixRel_relAdjMatrix, fun M ↦ Subtype.ext M.2.relAdjMatrix_matrixRel⟩
+  ⟨fun r ↦ ⟨relAdjMatrix R r, isZeroOneMatrix_relAdjMatrix r⟩, fun M ↦ matrixRel M.val,
+    matrixRel_relAdjMatrix, fun M ↦ Subtype.ext M.property.relAdjMatrix_matrixRel⟩
 
 /-- Definitional unfolding of `AssociationScheme.relAdjMatrixEquiv`. -/
 lemma relAdjMatrixEquiv_def (X R : Type*) [Zero R] [One R] [NeZero (1 : R)] :
     relAdjMatrixEquiv X R = ⟨fun r ↦ ⟨relAdjMatrix R r, isZeroOneMatrix_relAdjMatrix r⟩,
-      fun M ↦ matrixRel M.1, matrixRel_relAdjMatrix,
-      fun M ↦ Subtype.ext M.2.relAdjMatrix_matrixRel⟩ := rfl
+      fun M ↦ matrixRel M.val, matrixRel_relAdjMatrix,
+      fun M ↦ Subtype.ext M.property.relAdjMatrix_matrixRel⟩ := rfl
 
 /-- Underlying matrix coercion of `AssociationScheme.relAdjMatrixEquiv`. -/
 @[simp, grind =] lemma relAdjMatrixEquiv_apply_coe (X R : Type*) [Zero R] [One R] [NeZero (1 : R)]
@@ -237,7 +242,7 @@ lemma relAdjMatrixEquiv_def (X R : Type*) [Zero R] [One R] [NeZero (1 : R)] :
 /-- Inverse evaluation of `AssociationScheme.relAdjMatrixEquiv` equals `matrixRel`. -/
 @[simp, grind =] lemma relAdjMatrixEquiv_symm_apply (X R : Type*) [Zero R] [One R] [NeZero (1 : R)]
     (M : {M : Matrix X X R // IsZeroOneMatrix M}) :
-    (relAdjMatrixEquiv X R).symm M = matrixRel M.1 := rfl
+    (relAdjMatrixEquiv X R).symm M = matrixRel M.val := rfl
 
 private lemma relAdjMatrix_ne_zero {X : Type*} {r : Set (X × X)} (hr : r.Nonempty) :
     relAdjMatrix ℂ r ≠ 0 := fun h0 ↦ by

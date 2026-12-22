@@ -32,6 +32,11 @@ symmetric matrix inverse.
 - `TauCeti.hsymmNegHankel_mul_esymmSignedHankel`, `TauCeti.esymmSignedHankel_mul_hsymmNegHankel`,
   `TauCeti.esymmSignedHankel_eq_mul`: explicit inverse of `(h_{-1 - i - j})_{i, j}` via signed
   elementary symmetric polynomials and its two-factor suffix/prefix decomposition.
+
+## References
+
+* Darij Grinberg, *The Pelletier-Ressayre hidden symmetry for Littlewood-Richardson
+  coefficients*, arXiv:2008.06128 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -545,7 +550,7 @@ theorem suffixFinset_pred_eq_singleton (hn : 1 ≤ n) :
 theorem card_suffixFinset (r : ℕ) : #(suffixFinset n r) = n - r := by
   have heq : suffixFinset n r =
       (Finset.Ico r n).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_Ico.mp x.2).2⟩, fun a b h ↦ by
+        ⟨fun x ↦ ⟨x.val, (Finset.mem_Ico.mp x.property).2⟩, fun a b h ↦ by
           ext; exact congrArg Fin.val h⟩ := by
     ext j
     simp only [mem_suffixFinset, Finset.mem_map, Finset.mem_attach, true_and,

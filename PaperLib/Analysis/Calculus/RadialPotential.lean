@@ -68,6 +68,12 @@ finite measure spaces:
   `rpow_neg_intervalIntegral_le_intervalIntegral_rpow_neg`,
   `intervalIntegral_rpow_neg_inv_le_intervalIntegral`,
   `rpow_intervalIntegral_le_intervalIntegral_rpow`.
+
+## References
+
+* Florian Seib, Wilhelm Stannat, Jonas M. Tölle, *Stability and moment estimates for the
+  stochastic singular $\Phi$-Laplace equation*, arXiv:2103.03194 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

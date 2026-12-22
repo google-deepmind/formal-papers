@@ -37,6 +37,12 @@ principle for $\Gamma_0(2)$ from $\{1, T, T^{-1}, S T^2 S, (S T^2 S)^{-1}\}$ and
 - **Generation and induction**: `ModularGroup.gamma0Two_eq_closure_three`,
   `ModularGroup.gamma0Two_eq_closure_two`, `ModularGroup.gamma0Two_eq_closure_T_L2`,
   `ModularGroup.gamma0Two_induction`.
+
+## References
+
+* Minoru Wakimoto, *A note on modular properties of non-principal and non-coprincipal admissible
+  $C^{(1)}_2$-modules of integer level*, arXiv:2512.10556 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section

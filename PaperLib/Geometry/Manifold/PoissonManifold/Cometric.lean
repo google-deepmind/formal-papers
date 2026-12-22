@@ -8,6 +8,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Smooth Nondegenerate Cotangent Metrics (Cometrics) and Warped Cometrics
@@ -38,6 +39,11 @@ pseudo-Riemannian metric, and contravariant warped product cometrics
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.cometric_apply`.
 - `TauCeti.Manifold.CotangentNondegenerateMetric.warped`,
   `TauCeti.Manifold.warpedNondegenerateMetric_cometric`.
+
+## References
+
+* B. Pal, P. Kumar, *Characterization of Einstein Poisson warped product space*,
+  arXiv:2201.13134 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +443,7 @@ def ContMDiffNondegenerateMetric.cometric
         (fun _ _ _ ↦ by simp only [ContinuousLinearMap.toLinearMap_smul, map_smul,
           smul_eq_mul])).toContinuousBilinearMap,
       (contMDiff_evalDualHom (fun x ↦ (g x).inverse.comp (ContinuousLinearMap.id ℝ _)) (by
-        have h := g.contMDiff_inverse
+        have h := g.isStrong.contMDiff_inverse
         simpa only [ContinuousLinearMap.comp_id] using h)).congr fun x ↦
         congrArg (TotalSpace.mk' ((E →L[ℝ] ℝ) →L[ℝ] (E →L[ℝ] ℝ) →L[ℝ] ℝ) x)
           (ContinuousLinearMap.ext fun α ↦ ContinuousLinearMap.ext fun β ↦ by

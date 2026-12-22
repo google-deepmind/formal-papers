@@ -26,6 +26,11 @@ volume matching and real Monge-Ampère improper spheres via `TauCeti.bilinFormDe
   `TauCeti.blaschke_volume_matching_iff`, `TauCeti.blaschke_volume_matching_verticalNormal_iff`.
 - `TauCeti.ellipticParaboloidFn`, `TauCeti.hyperbolicParaboloidFn`,
   `TauCeti.upperHyperboloidSheet`.
+
+## References
+
+* Rolf Schneider, *The copolarity of pseudo-cones*, arXiv:2407.17320 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

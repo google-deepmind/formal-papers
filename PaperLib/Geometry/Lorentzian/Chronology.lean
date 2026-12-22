@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Geometry.Lorentzian.CausalGeometry
 public import PaperLib.Geometry.Lorentzian.LipschitzCausal
 public import PaperLib.Geometry.Lorentzian.TimeFunction
 
@@ -30,6 +31,11 @@ Lorentzian manifolds under standard Lean axioms.
 * `Manifold.isOpen_chronoFutureIn`, `Manifold.isOpen_chronoPastIn`, `Manifold.isOpen_chronoFuture`,
   `Manifold.isOpen_chronoPast`, `Manifold.isOpen_chronoFutureSet`, `Manifold.isOpen_chronoPastSet`:
   openness of chronological futures and pasts.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,13 +62,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A curve `γ : ℝ → X` is **piecewise-smooth future-pointing timelike on `[a, b]`** if there is a
 finite strict partition `a = t₀ < t₁ < ... < t_{k+1} = b` such that on every closed subinterval
 `[tᵢ, tᵢ₊₁]`, `γ` is smooth and its within-interval velocity is future-pointing timelike. -/
-def IsFutureTimelikeCurveOn (τ_or : TimeOrientation g) (γ : ℝ → X) (a b : ℝ) : Prop :=
-  ∃ (k : ℕ) (p : Fin (k + 2) → ℝ),
-    p 0 = a ∧ p (Fin.last (k + 1)) = b ∧ (∀ i : Fin (k + 1), p i.castSucc < p i.succ) ∧
-      (∀ i : Fin (k + 1), ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc (p i.castSucc) (p i.succ))) ∧
-      ∀ i : Fin (k + 1), ∀ t ∈ Icc (p i.castSucc) (p i.succ),
-        IsFutureTimelikeVector τ_or (γ t)
-          (curveVelocityWithin I γ (Icc (p i.castSucc) (p i.succ)) t)
+abbrev IsFutureTimelikeCurveOn (τ_or : TimeOrientation g) (γ : ℝ → X) (a b : ℝ) : Prop :=
+  Lorentzian.IsPiecewiseFutureTimelikeOn τ_or γ a b
 
 theorem isFutureTimelikeCurveOn_def (τ_or : TimeOrientation g) (γ : ℝ → X) (a b : ℝ) :
     IsFutureTimelikeCurveOn τ_or γ a b ↔
@@ -71,7 +72,8 @@ theorem isFutureTimelikeCurveOn_def (τ_or : TimeOrientation g) (γ : ℝ → X)
           (∀ i : Fin (k + 1), ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc (p i.castSucc) (p i.succ))) ∧
           ∀ i : Fin (k + 1), ∀ t ∈ Icc (p i.castSucc) (p i.succ),
             IsFutureTimelikeVector τ_or (γ t)
-              (curveVelocityWithin I γ (Icc (p i.castSucc) (p i.succ)) t) := Iff.rfl
+              (curveVelocityWithin I γ (Icc (p i.castSucc) (p i.succ)) t) :=
+  Lorentzian.isPiecewiseFutureTimelikeOn_def τ_or γ a b
 
 theorem isFutureTimelikeCurveOn_iff (τ_or : TimeOrientation g) (γ : ℝ → X) (a b : ℝ) :
     IsFutureTimelikeCurveOn τ_or γ a b ↔
@@ -80,7 +82,8 @@ theorem isFutureTimelikeCurveOn_iff (τ_or : TimeOrientation g) (γ : ℝ → X)
           (∀ i : Fin (k + 1), ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc (p i.castSucc) (p i.succ))) ∧
           ∀ i : Fin (k + 1), ∀ t ∈ Icc (p i.castSucc) (p i.succ),
             IsFutureTimelikeVector τ_or (γ t)
-              (curveVelocityWithin I γ (Icc (p i.castSucc) (p i.succ)) t) := Iff.rfl
+              (curveVelocityWithin I γ (Icc (p i.castSucc) (p i.succ)) t) :=
+  Lorentzian.isPiecewiseFutureTimelikeOn_iff τ_or γ a b
 
 /-- A smooth curve on `[a, b]` (`a < b`) whose within-interval velocity is everywhere
 future-pointing timelike is a one-piece future-pointing timelike curve on `[a, b]`. -/
@@ -89,8 +92,7 @@ theorem IsFutureTimelikeCurveOn.of_contMDiffOn {τ_or : TimeOrientation g} {γ :
     (hvel : ∀ t ∈ Icc a b,
       IsFutureTimelikeVector τ_or (γ t) (curveVelocityWithin I γ (Icc a b) t)) :
     IsFutureTimelikeCurveOn τ_or γ a b :=
-  ⟨0, ![a, b], rfl, rfl, Fin.forall_fin_one.2 (by simpa), Fin.forall_fin_one.2 (by simpa),
-    Fin.forall_fin_one.2 fun t ht ↦ hvel t ht⟩
+  Lorentzian.IsPiecewiseFutureTimelikeOn.of_contMDiffOn hab hγ hvel
 
 /-- Induction over the smooth future-timelike pieces of a piecewise-smooth future-timelike
 curve. -/
@@ -99,157 +101,68 @@ theorem IsFutureTimelikeCurveOn.induction_on {τ_or : TimeOrientation g} {γ : �
     (single : ∀ u v, u < v → ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc u v) →
       (∀ t ∈ Icc u v, IsFutureTimelikeVector τ_or (γ t) (curveVelocityWithin I γ (Icc u v) t)) →
       P u v)
-    (join : ∀ u v w, u < v → v < w → P u v → P v w → P u w) : P a b := by
-  obtain ⟨k, p, rfl, rfl, hp, hsm, hvel⟩ := h
-  induction k with
-  | zero => exact single _ _ (hp 0) (hsm 0) (hvel 0)
-  | succ k ih =>
-    rw [← Fin.succ_last]
-    refine join _ (p (Fin.last (k + 1)).castSucc) _
-      (Fin.strictMono_iff_lt_succ.mpr hp (Fin.castSucc_pos Fin.last_pos'))
-      (hp (Fin.last (k + 1))) ?_
-      (single _ _ (hp (Fin.last (k + 1))) (hsm (Fin.last (k + 1))) (hvel (Fin.last (k + 1))))
-    exact ih (fun i ↦ p i.castSucc)
-      (fun i ↦ by simpa only [Fin.succ_castSucc] using hp i.castSucc)
-      (fun i ↦ by simpa only [Fin.succ_castSucc] using hsm i.castSucc)
-      (fun i ↦ by simpa only [Fin.succ_castSucc] using hvel i.castSucc)
+    (join : ∀ u v w, u < v → v < w → P u v → P v w → P u w) : P a b :=
+  Lorentzian.IsPiecewiseFutureTimelikeOn.induction_on h single join
 
 /-- Every piecewise-smooth future-timelike curve on `[a, b]` is a future-pointing causal curve on
 `[a, b]`. -/
 theorem IsFutureTimelikeCurveOn.isFutureCausalCurveOn {τ_or : TimeOrientation g} {γ : ℝ → X}
     {a b : ℝ} (h : IsFutureTimelikeCurveOn τ_or γ a b) :
     IsFutureCausalCurveOn τ_or γ a b :=
-  h.induction_on
-    (fun _ _ huv hsm hvel ↦ .of_contMDiffOn huv hsm fun t ht ↦ (hvel t ht).isFutureCausalVector)
-    fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂
+  Lorentzian.IsPiecewiseFutureTimelikeOn.isFutureCausalCurveOn h
 
 /-- A piecewise-smooth future-timelike curve on `[a, b]` satisfies `a < b`. -/
 theorem IsFutureTimelikeCurveOn.lt {τ_or : TimeOrientation g} {γ : ℝ → X} {a b : ℝ}
     (h : IsFutureTimelikeCurveOn τ_or γ a b) : a < b :=
-  h.isFutureCausalCurveOn.lt
+  Lorentzian.IsPiecewiseFutureTimelikeOn.lt h
 
 /-- Every piecewise-smooth future-timelike curve on `[a, b]` is continuous on `[a, b]`. -/
 theorem IsFutureTimelikeCurveOn.continuousOn {τ_or : TimeOrientation g} {γ : ℝ → X} {a b : ℝ}
     (h : IsFutureTimelikeCurveOn τ_or γ a b) : ContinuousOn γ (Icc a b) :=
-  h.isFutureCausalCurveOn.continuousOn
+  Lorentzian.IsPiecewiseFutureTimelikeOn.continuousOn h
 
 /-- Every piecewise-smooth future-timelike curve on `[a, b]` is a locally Lipschitz future-pointing
 causal curve on `[a, b]`. -/
 theorem IsFutureTimelikeCurveOn.isLipFutureCausalCurveOn {τ_or : TimeOrientation g} {γ : ℝ → X}
     {a b : ℝ} (h : IsFutureTimelikeCurveOn τ_or γ a b) :
     IsLipFutureCausalCurveOn τ_or γ a b :=
-  h.isFutureCausalCurveOn.isLipFutureCausalCurveOn
+  Lorentzian.IsPiecewiseFutureTimelikeOn.isLipFutureCausalCurveOn h
 
 /-- A globally smooth future-pointing timelike curve restricts to a piecewise-smooth
 future-timelike curve on every nondegenerate compact interval `[a, b]`. -/
 theorem IsFutureTimelikeCurve.isFutureTimelikeCurveOn {τ_or : TimeOrientation g} {γ : ℝ → X}
     (hγ : IsFutureTimelikeCurve τ_or γ) {a b : ℝ} (hab : a < b) :
-    IsFutureTimelikeCurveOn τ_or γ a b := by
-  obtain ⟨hγ_sm, hγ_vel⟩ := (isFutureTimelikeCurve_iff τ_or γ).mp hγ
-  refine .of_contMDiffOn hab hγ_sm.contMDiffOn fun t ht ↦ ?_
-  have hvel : curveVelocityWithin I γ (Icc a b) t = curveVelocity I γ t := by
-    rw [← curveVelocityWithin_univ]
-    exact curveVelocityWithin_subset (subset_univ _) (uniqueDiffOn_Icc hab t ht)
-      (hγ_sm.mdifferentiable (by simp) t).mdifferentiableWithinAt
-  rw [hvel]; exact hγ_vel t
-
-private theorem IsFutureTimelikeCurveOn.trans_contMDiffOn {τ_or : TimeOrientation g} {γ : ℝ → X}
-    {a b c : ℝ} (h : IsFutureTimelikeCurveOn τ_or γ a b) (hbc : b < c)
-    (hsm : ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc b c))
-    (hvel : ∀ t ∈ Icc b c,
-      IsFutureTimelikeVector τ_or (γ t) (curveVelocityWithin I γ (Icc b c) t)) :
-    IsFutureTimelikeCurveOn τ_or γ a c := by
-  obtain ⟨k, p, hpa, hpb, hp, hpieces, hvels⟩ := h
-  refine ⟨k + 1, Fin.snoc p c, ?_, Fin.snoc_last _ _, fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩
-  · simpa only [← Fin.castSucc_zero, Fin.snoc_castSucc] using hpa
-  · refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simpa only [Fin.succ_last, Fin.snoc_castSucc, Fin.snoc_last, hpb] using hbc
-    · simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hp j
-  · refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simpa only [Fin.succ_last, Fin.snoc_castSucc, Fin.snoc_last, hpb] using hsm
-    · simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hpieces j
-  · refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simpa only [Fin.succ_last, Fin.snoc_castSucc, Fin.snoc_last, hpb] using hvel
-    · simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hvels j
+    IsFutureTimelikeCurveOn τ_or γ a b :=
+  Lorentzian.IsFutureTimelikeCurve.isPiecewiseFutureTimelikeOn hγ hab
 
 /-- Concatenation of piecewise-smooth future-timelike curves on `[a, b]` and `[b, c]`. -/
 theorem IsFutureTimelikeCurveOn.trans {τ_or : TimeOrientation g} {γ : ℝ → X} {a b c : ℝ}
     (h : IsFutureTimelikeCurveOn τ_or γ a b) (h' : IsFutureTimelikeCurveOn τ_or γ b c) :
     IsFutureTimelikeCurveOn τ_or γ a c :=
-  h'.induction_on
-    (P := fun u v ↦ IsFutureTimelikeCurveOn τ_or γ a u → IsFutureTimelikeCurveOn τ_or γ a v)
-    (fun _ _ huv hsm hvel h ↦ h.trans_contMDiffOn huv hsm hvel)
-    (fun _ _ _ _ _ ih₁ ih₂ h ↦ ih₂ (ih₁ h)) h
+  Lorentzian.IsPiecewiseFutureTimelikeOn.trans h h'
 
 /-- Restriction of a piecewise-smooth future-timelike curve to a subinterval `[s, t] ⊆ [a, b]`. -/
 theorem IsFutureTimelikeCurveOn.mono {τ_or : TimeOrientation g} {γ : ℝ → X} {a b s t : ℝ}
     (h : IsFutureTimelikeCurveOn τ_or γ a b) (has : a ≤ s) (hst : s < t) (htb : t ≤ b) :
     IsFutureTimelikeCurveOn τ_or γ s t :=
-  h.induction_on
-    (P := fun u v ↦ ∀ s t, u ≤ s → s < t → t ≤ v → IsFutureTimelikeCurveOn τ_or γ s t)
-    (fun u v _ hsm hvel s t hus hst htv ↦
-      .of_contMDiffOn hst (hsm.mono (Icc_subset_Icc hus htv)) fun r hr ↦ by
-        rw [curveVelocityWithin_subset (Icc_subset_Icc hus htv) (uniqueDiffOn_Icc hst r hr)
-          (hsm.mdifferentiableOn (by simp) r (Icc_subset_Icc hus htv hr))]
-        exact hvel r (Icc_subset_Icc hus htv hr))
-    (fun _ v _ _ _ ih₁ ih₂ s t hus hst htw ↦ by
-      rcases le_or_gt t v with htv | hvt
-      · exact ih₁ s t hus hst htv
-      rcases le_or_gt v s with hvs | hsv
-      · exact ih₂ s t hvs hst htw
-      · exact (ih₁ s v hus hsv le_rfl).trans (ih₂ v t le_rfl hvt htw))
-    s t has hst htb
+  Lorentzian.IsPiecewiseFutureTimelikeOn.mono h has hst htb
 
 /-- Congruence of piecewise-smooth future-timelike curves under `EqOn` on `[a, b]`. -/
 theorem IsFutureTimelikeCurveOn.congr {τ_or : TimeOrientation g} {γ δ : ℝ → X} {a b : ℝ}
     (h : IsFutureTimelikeCurveOn τ_or γ a b) (he : EqOn δ γ (Icc a b)) :
     IsFutureTimelikeCurveOn τ_or δ a b :=
-  h.induction_on
-    (P := fun u v ↦ EqOn δ γ (Icc u v) → IsFutureTimelikeCurveOn τ_or δ u v)
-    (fun u v huv hsm hvel he ↦
-      .of_contMDiffOn huv (hsm.congr fun _ ht ↦ he ht) fun r hr ↦ by
-        have hlift : curveVelocityLiftWithin I δ (Icc u v) r =
-            curveVelocityLiftWithin I γ (Icc u v) r :=
-          Filter.EventuallyEq.curveVelocityLiftWithin_eq
-            (Filter.eventuallyEq_of_mem self_mem_nhdsWithin fun t ht ↦ he ht) (he hr)
-        have h2 : HEq (curveVelocityWithin I δ (Icc u v) r)
-            (curveVelocityWithin I γ (Icc u v) r) := by
-          rw [← curveVelocityLiftWithin_snd, ← curveVelocityLiftWithin_snd, hlift]; rfl
-        have hv' : ∀ (y : X) (_ : δ r = y) (w : TangentSpace I y),
-            HEq (curveVelocityWithin I δ (Icc u v) r) w → IsFutureTimelikeVector τ_or y w →
-            IsFutureTimelikeVector τ_or (δ r) (curveVelocityWithin I δ (Icc u v) r) := by
-          rintro _ rfl w hw hft; rwa [eq_of_heq hw]
-        exact hv' (γ r) (he hr) (curveVelocityWithin I γ (Icc u v) r) h2 (hvel r hr))
-    (fun _ _ _ huv hvw ih₁ ih₂ he ↦
-      (ih₁ (he.mono (Icc_subset_Icc le_rfl hvw.le))).trans
-        (ih₂ (he.mono (Icc_subset_Icc huv.le le_rfl)))) he
+  Lorentzian.IsPiecewiseFutureTimelikeOn.congr h he
 
 /-- Parameter translation `t ↦ γ (t + c)` preserves piecewise-smooth future-timelike curves. -/
 theorem IsFutureTimelikeCurveOn.comp_add_const {τ_or : TimeOrientation g} {γ : ℝ → X}
     {a b c : ℝ} (h : IsFutureTimelikeCurveOn τ_or γ a b) :
     IsFutureTimelikeCurveOn τ_or (fun t ↦ γ (t + c)) (a - c) (b - c) :=
-  h.induction_on
-    (P := fun u v ↦ IsFutureTimelikeCurveOn τ_or (fun t ↦ γ (t + c)) (u - c) (v - c))
-    (fun u v huv hsm hvel ↦ by
-      have huv' : u - c < v - c := sub_lt_sub_right huv c
-      have hmaps : MapsTo (fun t : ℝ ↦ t + c) (Icc (u - c) (v - c)) (Icc u v) := fun t ht ↦
-        ⟨by linarith [ht.1], by linarith [ht.2]⟩
-      refine .of_contMDiffOn huv'
-        (hsm.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn hmaps) fun t ht ↦ ?_
-      have hvc := curveVelocityWithin_comp (I := I) (γ := γ) (φ := fun t : ℝ ↦ t + c)
-        (s := Icc u v) (u := Icc (u - c) (v - c)) (t := t) (c := (1 : ℝ))
-        ((hasDerivAt_id t).add_const c).hasDerivWithinAt hmaps
-        (hsm.mdifferentiableOn (by simp) _ (hmaps ht)) (uniqueDiffOn_Icc huv' t ht)
-      rw [one_smul] at hvc
-      change IsFutureTimelikeVector τ_or (γ (t + c))
-        (curveVelocityWithin I (γ ∘ fun t : ℝ ↦ t + c) (Icc (u - c) (v - c)) t)
-      rw [hvc]; exact hvel (t + c) (hmaps ht))
-    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂)
+  Lorentzian.IsPiecewiseFutureTimelikeOn.comp_add_const h
 
 /-- A curve `γ : ℝ → X` is **piecewise-smooth future-timelike on `[a, b]` inside `U`** if it is
 piecewise-smooth future-timelike on `[a, b]` and maps `[a, b]` into `U`. -/
 def IsFutureTimelikeCurveOnIn (τ_or : TimeOrientation g) (U : Set X) (γ : ℝ → X) (a b : ℝ) : Prop :=
-  IsFutureTimelikeCurveOn τ_or γ a b ∧ MapsTo γ (Icc a b) U
+  Lorentzian.IsPiecewiseFutureTimelikeOn τ_or γ a b ∧ MapsTo γ (Icc a b) U
 
 theorem isFutureTimelikeCurveOnIn_def (τ_or : TimeOrientation g) (U : Set X) (γ : ℝ → X)
     (a b : ℝ) : IsFutureTimelikeCurveOnIn τ_or U γ a b ↔
@@ -302,14 +215,16 @@ private theorem exists_isFutureTimelikeCurveOnIn_concat {τ_or : TimeOrientation
 
 /-- The **chronological relation** `ChronoLt τ_or x y` (`x ≪ y`) holds if there is a
 piecewise-smooth future-pointing timelike curve on some `[a, b]` from `x` to `y`. -/
-def ChronoLt (τ_or : TimeOrientation g) (x y : X) : Prop :=
-  ∃ (γ : ℝ → X) (a b : ℝ), IsFutureTimelikeCurveOn τ_or γ a b ∧ γ a = x ∧ γ b = y
+abbrev ChronoLt (τ_or : TimeOrientation g) (x y : X) : Prop :=
+  Lorentzian.ChronoLt τ_or x y
 
 theorem chronoLt_def (τ_or : TimeOrientation g) (x y : X) : ChronoLt τ_or x y ↔
-    ∃ (γ : ℝ → X) (a b : ℝ), IsFutureTimelikeCurveOn τ_or γ a b ∧ γ a = x ∧ γ b = y := Iff.rfl
+    ∃ (γ : ℝ → X) (a b : ℝ), IsFutureTimelikeCurveOn τ_or γ a b ∧ γ a = x ∧ γ b = y :=
+  Lorentzian.chronoLt_def τ_or x y
 
 theorem chronoLt_iff (τ_or : TimeOrientation g) (x y : X) : ChronoLt τ_or x y ↔
-    ∃ (γ : ℝ → X) (a b : ℝ), IsFutureTimelikeCurveOn τ_or γ a b ∧ γ a = x ∧ γ b = y := Iff.rfl
+    ∃ (γ : ℝ → X) (a b : ℝ), IsFutureTimelikeCurveOn τ_or γ a b ∧ γ a = x ∧ γ b = y :=
+  Lorentzian.chronoLt_iff τ_or x y
 
 /-- The **relative chronological relation** `ChronoLtIn τ_or U x y` (`x ≪_U y`) holds if there is a
 piecewise-smooth future-pointing timelike curve in `U` from `x` to `y`. -/
@@ -324,7 +239,7 @@ theorem chronoLtIn_iff (τ_or : TimeOrientation g) (U : Set X) (x y : X) : Chron
 
 theorem ChronoLtIn.chronoLt {τ_or : TimeOrientation g} {U : Set X} {x y : X}
     (h : ChronoLtIn τ_or U x y) : ChronoLt τ_or x y :=
-  let ⟨γ, a, b, hγ, ha, hb⟩ := h; ⟨γ, a, b, hγ.1, ha, hb⟩
+  let ⟨γ, a, b, hγ, ha, hb⟩ := h; (chronoLt_iff τ_or x y).mpr ⟨γ, a, b, hγ.1, ha, hb⟩
 
 theorem ChronoLtIn.mono_set {τ_or : TimeOrientation g} {U V : Set X} {x y : X}
     (h : ChronoLtIn τ_or U x y) (hUV : U ⊆ V) : ChronoLtIn τ_or V x y :=
@@ -333,7 +248,9 @@ theorem ChronoLtIn.mono_set {τ_or : TimeOrientation g} {U V : Set X} {x y : X}
 @[simp, grind =]
 theorem chronoLtIn_univ_iff (τ_or : TimeOrientation g) (x y : X) :
     ChronoLtIn τ_or univ x y ↔ ChronoLt τ_or x y :=
-  ⟨ChronoLtIn.chronoLt, fun ⟨γ, a, b, hγ, ha, hb⟩ ↦ ⟨γ, a, b, ⟨hγ, mapsTo_univ _ _⟩, ha, hb⟩⟩
+  ⟨ChronoLtIn.chronoLt, fun h ↦
+    let ⟨γ, a, b, hγ, ha, hb⟩ := (chronoLt_iff τ_or x y).mp h
+    ⟨γ, a, b, ⟨hγ, mapsTo_univ _ _⟩, ha, hb⟩⟩
 
 /-- Transitivity of the relative chronological relation `ChronoLtIn`. -/
 theorem ChronoLtIn.trans {τ_or : TimeOrientation g} {U : Set X} {x y z : X}
@@ -346,31 +263,32 @@ theorem ChronoLtIn.trans {τ_or : TimeOrientation g} {U : Set X} {x y z : X}
 /-- Transitivity of the chronological relation `ChronoLt`. -/
 theorem ChronoLt.trans {τ_or : TimeOrientation g} {x y z : X}
     (hxy : ChronoLt τ_or x y) (hyz : ChronoLt τ_or y z) : ChronoLt τ_or x z :=
-  (chronoLtIn_univ_iff τ_or x z).mp
-    (((chronoLtIn_univ_iff τ_or x y).mpr hxy).trans ((chronoLtIn_univ_iff τ_or y z).mpr hyz))
+  Lorentzian.ChronoLt.trans hxy hyz
 
 /-- Every chronologically related pair is causally related (`x ≪ y → x ≤ y`). -/
 theorem ChronoLt.causalLe {τ_or : TimeOrientation g} {x y : X} (h : ChronoLt τ_or x y) :
     CausalLe τ_or x y :=
-  let ⟨γ, a, b, hγ, ha, hb⟩ := h
-  (causalLe_iff τ_or x y).mpr (Or.inr ⟨γ, a, b, hγ.isFutureCausalCurveOn, ha, hb⟩)
+  Lorentzian.ChronoLt.causalLe h
 
 /-- Every chronologically related pair is Lipschitz causally related. -/
 theorem ChronoLt.lipCausalLe {τ_or : TimeOrientation g} {x y : X} (h : ChronoLt τ_or x y) :
-    LipCausalLe τ_or x y := h.causalLe.lipCausalLe
+    LipCausalLe τ_or x y :=
+  Lorentzian.ChronoLt.lipCausalLe h
 
 /-- Every time function strictly increases across chronological pairs (`x ≪ y → τ x < τ y`). -/
 theorem IsTimeFunction.lt_of_chronoLt {τ_or : TimeOrientation g} {τ : X → ℝ}
     (hτ : IsTimeFunction τ_or τ) {x y : X} (hxy : ChronoLt τ_or x y) : τ x < τ y := by
-  obtain ⟨γ, a, b, hγ, rfl, rfl⟩ := hxy
-  exact hτ.strictMono_of_isLipFutureCausalCurveOn hγ.isLipFutureCausalCurveOn
+  obtain ⟨γ, a, b, hγ, rfl, rfl⟩ := (chronoLt_iff τ_or x y).mp hxy
+  exact hτ.strictMono_of_isLipFutureCausalCurveOn hγ.isFutureCausalCurveOn.isLipFutureCausalCurveOn
     (left_mem_Icc.mpr hγ.lt.le) (right_mem_Icc.mpr hγ.lt.le) hγ.lt
 
 /-- The **chronological future** `I⁺(x)` of a point `x : X`. -/
-def chronoFuture (τ_or : TimeOrientation g) (x : X) : Set X := {y | ChronoLt τ_or x y}
+abbrev chronoFuture (τ_or : TimeOrientation g) (x : X) : Set X :=
+  Lorentzian.chronoFuture τ_or x
 
 /-- The **chronological past** `I⁻(x)` of a point `x : X`. -/
-def chronoPast (τ_or : TimeOrientation g) (x : X) : Set X := {y | ChronoLt τ_or y x}
+abbrev chronoPast (τ_or : TimeOrientation g) (x : X) : Set X :=
+  Lorentzian.chronoPast τ_or x
 
 /-- The **relative chronological future** `I⁺(x, U)` of `x` inside `U`. -/
 def chronoFutureIn (τ_or : TimeOrientation g) (U : Set X) (x : X) : Set X :=
@@ -381,18 +299,20 @@ def chronoPastIn (τ_or : TimeOrientation g) (U : Set X) (x : X) : Set X :=
   {y | ChronoLtIn τ_or U y x}
 
 /-- The **chronological future** `I⁺(S)` of a subset `S ⊆ X`. -/
-def chronoFutureSet (τ_or : TimeOrientation g) (S : Set X) : Set X :=
-  {y | ∃ x ∈ S, ChronoLt τ_or x y}
+abbrev chronoFutureSet (τ_or : TimeOrientation g) (S : Set X) : Set X :=
+  Lorentzian.chronoFutureSet τ_or S
 
 /-- The **chronological past** `I⁻(S)` of a subset `S ⊆ X`. -/
-def chronoPastSet (τ_or : TimeOrientation g) (S : Set X) : Set X :=
-  {y | ∃ x ∈ S, ChronoLt τ_or y x}
+abbrev chronoPastSet (τ_or : TimeOrientation g) (S : Set X) : Set X :=
+  Lorentzian.chronoPastSet τ_or S
 
 theorem chronoFuture_def (τ_or : TimeOrientation g) (x : X) :
-    chronoFuture τ_or x = {y | ChronoLt τ_or x y} := by rfl
+    chronoFuture τ_or x = {y | ChronoLt τ_or x y} :=
+  Lorentzian.chronoFuture_def τ_or x
 
 theorem chronoPast_def (τ_or : TimeOrientation g) (x : X) :
-    chronoPast τ_or x = {y | ChronoLt τ_or y x} := by rfl
+    chronoPast τ_or x = {y | ChronoLt τ_or y x} :=
+  Lorentzian.chronoPast_def τ_or x
 
 theorem chronoFutureIn_def (τ_or : TimeOrientation g) (U : Set X) (x : X) :
     chronoFutureIn τ_or U x = {y | ChronoLtIn τ_or U x y} := by rfl
@@ -401,18 +321,22 @@ theorem chronoPastIn_def (τ_or : TimeOrientation g) (U : Set X) (x : X) :
     chronoPastIn τ_or U x = {y | ChronoLtIn τ_or U y x} := by rfl
 
 theorem chronoFutureSet_def (τ_or : TimeOrientation g) (S : Set X) :
-    chronoFutureSet τ_or S = {y | ∃ x ∈ S, ChronoLt τ_or x y} := by rfl
+    chronoFutureSet τ_or S = {y | ∃ x ∈ S, ChronoLt τ_or x y} := by
+  ext y; simp only [Lorentzian.mem_chronoFutureSet_iff, mem_ofPred_eq]
 
 theorem chronoPastSet_def (τ_or : TimeOrientation g) (S : Set X) :
-    chronoPastSet τ_or S = {y | ∃ x ∈ S, ChronoLt τ_or y x} := by rfl
+    chronoPastSet τ_or S = {y | ∃ x ∈ S, ChronoLt τ_or y x} := by
+  ext y; simp only [Lorentzian.mem_chronoPastSet_iff, mem_ofPred_eq]
 
-@[simp, grind =]
+@[grind =]
 theorem mem_chronoFuture_iff (τ_or : TimeOrientation g) (x y : X) :
-    y ∈ chronoFuture τ_or x ↔ ChronoLt τ_or x y := Iff.rfl
+    y ∈ chronoFuture τ_or x ↔ ChronoLt τ_or x y :=
+  Lorentzian.mem_chronoFuture_iff τ_or x y
 
-@[simp, grind =]
+@[grind =]
 theorem mem_chronoPast_iff (τ_or : TimeOrientation g) (x y : X) :
-    y ∈ chronoPast τ_or x ↔ ChronoLt τ_or y x := Iff.rfl
+    y ∈ chronoPast τ_or x ↔ ChronoLt τ_or y x :=
+  Lorentzian.mem_chronoPast_iff τ_or x y
 
 @[simp, grind =]
 theorem mem_chronoFutureIn_iff (τ_or : TimeOrientation g) (U : Set X) (x y : X) :
@@ -424,11 +348,13 @@ theorem mem_chronoPastIn_iff (τ_or : TimeOrientation g) (U : Set X) (x y : X) :
 
 @[simp, grind =]
 theorem mem_chronoFutureSet_iff (τ_or : TimeOrientation g) (S : Set X) (y : X) :
-    y ∈ chronoFutureSet τ_or S ↔ ∃ x ∈ S, ChronoLt τ_or x y := Iff.rfl
+    y ∈ chronoFutureSet τ_or S ↔ ∃ x ∈ S, ChronoLt τ_or x y :=
+  Lorentzian.mem_chronoFutureSet_iff τ_or S y
 
 @[simp, grind =]
 theorem mem_chronoPastSet_iff (τ_or : TimeOrientation g) (S : Set X) (y : X) :
-    y ∈ chronoPastSet τ_or S ↔ ∃ x ∈ S, ChronoLt τ_or y x := Iff.rfl
+    y ∈ chronoPastSet τ_or S ↔ ∃ x ∈ S, ChronoLt τ_or y x :=
+  Lorentzian.mem_chronoPastSet_iff τ_or S y
 
 @[simp]
 theorem chronoFutureIn_univ (τ_or : TimeOrientation g) (x : X) :
@@ -445,43 +371,43 @@ theorem chronoPastIn_mono (τ_or : TimeOrientation g) {U V : Set X} (hUV : U ⊆
     chronoPastIn τ_or U x ⊆ chronoPastIn τ_or V x := fun _ hy ↦ hy.mono_set hUV
 
 theorem chronoFutureSet_mono (τ_or : TimeOrientation g) {S T : Set X} (hST : S ⊆ T) :
-    chronoFutureSet τ_or S ⊆ chronoFutureSet τ_or T := fun _ ⟨x, hx, hxy⟩ ↦ ⟨x, hST hx, hxy⟩
+    chronoFutureSet τ_or S ⊆ chronoFutureSet τ_or T :=
+  Lorentzian.chronoFutureSet_mono τ_or hST
 
 theorem chronoPastSet_mono (τ_or : TimeOrientation g) {S T : Set X} (hST : S ⊆ T) :
-    chronoPastSet τ_or S ⊆ chronoPastSet τ_or T := fun _ ⟨x, hx, hyx⟩ ↦ ⟨x, hST hx, hyx⟩
+    chronoPastSet τ_or S ⊆ chronoPastSet τ_or T :=
+  Lorentzian.chronoPastSet_mono τ_or hST
 
 theorem chronoFutureSet_eq_biUnion (τ_or : TimeOrientation g) (S : Set X) :
-    chronoFutureSet τ_or S = ⋃ x ∈ S, chronoFuture τ_or x := by ext y; simp
+    chronoFutureSet τ_or S = ⋃ x ∈ S, chronoFuture τ_or x :=
+  Lorentzian.chronoFutureSet_def τ_or S
 
 theorem chronoPastSet_eq_biUnion (τ_or : TimeOrientation g) (S : Set X) :
-    chronoPastSet τ_or S = ⋃ x ∈ S, chronoPast τ_or x := by ext y; simp
+    chronoPastSet τ_or S = ⋃ x ∈ S, chronoPast τ_or x :=
+  Lorentzian.chronoPastSet_def τ_or S
 
 /-! ### 2. Time-Orientation Reversal Duality -/
 
 /-- The **reversed time orientation** `reverseTimeOrientation τ_or`, obtained by negating the
 smooth timelike vector field `τ_or.timeField`. -/
-def reverseTimeOrientation (τ_or : TimeOrientation g) : TimeOrientation g where
-  timeField := -τ_or.timeField
-  timelike x := by
-    simp only [ContMDiffSection.coe_neg, Pi.neg_apply, map_neg, neg_apply, neg_neg]
-    exact τ_or.timelike x
+abbrev reverseTimeOrientation (τ_or : TimeOrientation g) : TimeOrientation g :=
+  Lorentzian.reverseTimeOrientation τ_or
 
-@[simp]
 theorem reverseTimeOrientation_apply (τ_or : TimeOrientation g) (x : X) :
-    reverseTimeOrientation τ_or x = -τ_or x := by
-  simp [reverseTimeOrientation]
+    reverseTimeOrientation τ_or x = -τ_or x :=
+  Lorentzian.reverseTimeOrientation_apply τ_or x
 
 theorem isFutureTimelikeVector_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (x : X)
     (v : TangentSpace I x) :
     IsFutureTimelikeVector (reverseTimeOrientation τ_or) x v ↔
-      IsFutureTimelikeVector τ_or x (-v) := by
-  simp only [isFutureTimelikeVector_iff, reverseTimeOrientation_apply, map_neg, neg_apply, neg_neg]
+      IsFutureTimelikeVector τ_or x (-v) :=
+  Lorentzian.isFutureTimelikeVector_reverse_iff τ_or x v
 
 theorem isFutureCausalVector_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (x : X)
     (v : TangentSpace I x) :
     IsFutureCausalVector (reverseTimeOrientation τ_or) x v ↔
-      IsFutureCausalVector τ_or x (-v) := by
-  simp only [isFutureCausalVector_iff, reverseTimeOrientation_apply, map_neg, neg_apply, neg_neg]
+      IsFutureCausalVector τ_or x (-v) :=
+  Lorentzian.isFutureCausalVector_reverse_iff τ_or x v
 
 theorem isLipPastCausalCurveOn_iff_reverseTimeOrientation (τ_or : TimeOrientation g)
     (η : ℝ → X) (a b : ℝ) :
@@ -513,52 +439,22 @@ theorem isTimeFunction_reverseTimeOrientation_neg {τ_or : TimeOrientation g} {�
       (lipCausalLe_iff τ_or _ _).mpr (Or.inr ⟨_, a, b, hpast.reverse, by simp, by simp⟩)
     simpa only [Pi.neg_apply, neg_lt_neg_iff] using hτ.lt_of_lipCausalLe_ne hqp hpq_ne.symm
 
-private theorem IsFutureTimelikeCurveOn.reverse_reverseTimeOrientation {τ_or : TimeOrientation g}
-    {γ : ℝ → X} {a b : ℝ} (h : IsFutureTimelikeCurveOn τ_or γ a b) (c : ℝ) :
-    IsFutureTimelikeCurveOn (reverseTimeOrientation τ_or) (fun t ↦ γ (c - t)) (c - b) (c - a) :=
-  h.induction_on
-    (P := fun u v ↦
-      IsFutureTimelikeCurveOn (reverseTimeOrientation τ_or) (fun t ↦ γ (c - t)) (c - v) (c - u))
-    (fun u v huv hsm hvel ↦ by
-      have huv' : c - v < c - u := sub_lt_sub_left huv c
-      have hmaps : MapsTo (fun t : ℝ ↦ c - t) (Icc (c - v) (c - u)) (Icc u v) := fun t ht ↦
-        ⟨by linarith [ht.2], by linarith [ht.1]⟩
-      refine .of_contMDiffOn huv'
-        (hsm.comp (contDiff_const.sub contDiff_id).contMDiff.contMDiffOn hmaps) fun t ht ↦ ?_
-      have hvc := curveVelocityWithin_comp (I := I) (γ := γ) (φ := fun t : ℝ ↦ c - t)
-        (s := Icc u v) (u := Icc (c - v) (c - u)) (t := t) (c := (-1 : ℝ))
-        ((hasDerivAt_id t).const_sub c).hasDerivWithinAt hmaps
-        (hsm.mdifferentiableOn (by simp) _ (hmaps ht)) (uniqueDiffOn_Icc huv' t ht)
-      rw [neg_one_smul] at hvc
-      change IsFutureTimelikeVector (reverseTimeOrientation τ_or) (γ (c - t))
-        (curveVelocityWithin I (γ ∘ fun t : ℝ ↦ c - t) (Icc (c - v) (c - u)) t)
-      rw [hvc, isFutureTimelikeVector_reverseTimeOrientation_iff, neg_neg]
-      exact hvel (c - t) (hmaps ht))
-    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₂.trans ih₁)
-
 @[simp]
 theorem chronoLtIn_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (U : Set X) (x y : X) :
     ChronoLtIn (reverseTimeOrientation τ_or) U x y ↔ ChronoLtIn τ_or U y x := by
   have hfwd : ∀ (τ' : TimeOrientation g) {p q : X},
       ChronoLtIn τ' U p q → ChronoLtIn (reverseTimeOrientation τ') U q p := by
     rintro τ' p q ⟨γ, a, b, ⟨hγ, hmaps⟩, rfl, rfl⟩
-    refine ⟨fun t ↦ γ (a + b - t), a, b, ⟨?_, fun t ht ↦ hmaps ⟨by linarith [ht.2],
+    refine ⟨fun t ↦ γ (a + b - t), a, b, ⟨hγ.reverse, fun t ht ↦ hmaps ⟨by linarith [ht.2],
       by linarith [ht.1]⟩⟩, by simp, by simp⟩
-    have hrev := hγ.reverse_reverseTimeOrientation (a + b)
-    rwa [add_sub_cancel_right, add_sub_cancel_left] at hrev
   refine ⟨fun h ↦ ?_, hfwd τ_or⟩
-  obtain ⟨γ, a, b, ⟨hγ, hmaps⟩, rfl, rfl⟩ := hfwd (reverseTimeOrientation τ_or) h
-  refine ⟨γ, a, b, ⟨hγ.induction_on (fun u v huv hsm hvel ↦ .of_contMDiffOn huv hsm fun t ht ↦ ?_)
-    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂), hmaps⟩, rfl, rfl⟩
-  have h1 := hvel t ht
-  rwa [isFutureTimelikeVector_reverseTimeOrientation_iff,
-    isFutureTimelikeVector_reverseTimeOrientation_iff, neg_neg] at h1
+  have h1 := hfwd (reverseTimeOrientation τ_or) h
+  dsimp only [reverseTimeOrientation] at h1
+  rwa [Lorentzian.reverseTimeOrientation_involutive] at h1
 
-@[simp]
 theorem chronoLt_reverseTimeOrientation_iff (τ_or : TimeOrientation g) (x y : X) :
-    ChronoLt (reverseTimeOrientation τ_or) x y ↔ ChronoLt τ_or y x := by
-  rw [← chronoLtIn_univ_iff, ← chronoLtIn_univ_iff]
-  exact chronoLtIn_reverseTimeOrientation_iff τ_or univ x y
+    ChronoLt (reverseTimeOrientation τ_or) x y ↔ ChronoLt τ_or y x :=
+  Lorentzian.chronoLt_reverse_iff τ_or x y
 
 end ChronologyDefs
 

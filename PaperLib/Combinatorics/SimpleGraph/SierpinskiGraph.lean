@@ -68,6 +68,11 @@ arbitrary base simple graphs `G : SimpleGraph V` and word lengths `r : ℕ`:
 * `SimpleGraph.finFourGrayEquiv`, `SimpleGraph.sierpinskiSquareHypercubeEquiv`,
   `SimpleGraph.sierpinskiSquareToHypercubeHom`,
   `SimpleGraph.map_sierpinskiSquareHypercubeEquiv_le_hypercubeGraph`.
+
+## References
+
+* Savari Prabhu, T. Jenifer Janany, Sandi Klavžar, *Metric dimensions of generalized Sierpiński
+  graphs over squares*, arXiv:2404.00771 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,23 +337,23 @@ theorem sierpinskiPrefixEmb_apply (G : SimpleGraph V) (r : ℕ) (a : V) (u : Fin
 def sierpinskiInducePrefixIso (G : SimpleGraph V) (r : ℕ) (a : V) :
     (G.sierpinskiGraph (r + 1)).induce (sierpinskiPrefixSet V r a) ≃g G.sierpinskiGraph r where
   toEquiv :=
-    { toFun := fun x ↦ Fin.tail x.1
+    { toFun := fun x ↦ Fin.tail x.val
       invFun := fun u ↦
         ⟨Fin.cons (α := fun _ ↦ V) a u,
           mem_sierpinskiPrefixSet.mpr (Fin.cons_zero (α := fun _ ↦ V) a u)⟩
-      left_inv := fun x ↦ Subtype.ext (funext (Fin.cases x.2.symm fun _ ↦ rfl))
+      left_inv := fun x ↦ Subtype.ext (funext (Fin.cases x.property.symm fun _ ↦ rfl))
       right_inv := fun u ↦ Fin.tail_cons (α := fun _ ↦ V) a u }
   map_rel_iff' := by
     intro x y
-    have hx : x.1 0 = a := x.2
-    have hy : y.1 0 = a := y.2
+    have hx : x.val 0 = a := x.property
+    have hy : y.val 0 = a := y.property
     simpa only [Equiv.coe_fn_mk, induce_adj] using
       (sierpinskiGraph_succ_adj_of_head_eq (hx.trans hy.symm)).symm
 
 @[simp, grind =]
 theorem sierpinskiInducePrefixIso_apply (G : SimpleGraph V) (r : ℕ) (a : V)
     (x : sierpinskiPrefixSet V r a) :
-    G.sierpinskiInducePrefixIso r a x = Fin.tail x.1 := rfl
+    G.sierpinskiInducePrefixIso r a x = Fin.tail x.val := rfl
 
 @[simp, grind =]
 theorem sierpinskiInducePrefixIso_symm_apply (G : SimpleGraph V) (r : ℕ) (a : V) (u : Fin r → V) :

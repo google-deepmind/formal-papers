@@ -45,6 +45,11 @@ $\alpha + \beta + 2 \le \delta$ across all $\alpha, \beta > -1$.
   `Polynomial.integral_jacobiCesaroKernel_mul_nonneg`, and
   `Polynomial.integral_jacobiMeasure_mul_jacobiCesaroKernel_nonneg`: standard specializations and
   integral positivity consequences.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

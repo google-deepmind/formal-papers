@@ -32,6 +32,12 @@ membership, midpoint–radius–width representations, the Deif–Rohn modified 
   `NumericalAnalysis.IntervalMatrix.modRad_add_map_abs_diagonal_rad`.
 - `NumericalAnalysis.IntervalMatrix.IsSymmetric`, and symmetry / Hermiticity inheritance for
   `lo`, `hi`, `mid`, `rad`, `wid`, `modMid`, `modRad`, and `hi - lo`.
+
+## References
+
+* Krishan Kumar, Ashutosh Sharma, Gauransh Dingwani, Nikhil Gupta, Vaishnavi Gupta, et al.,
+  *INTHOP: A Second-Order Globally Convergent Method for Nonconvex Optimization*,
+  arXiv:2510.22342 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

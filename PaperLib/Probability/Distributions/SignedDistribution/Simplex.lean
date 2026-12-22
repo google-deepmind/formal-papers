@@ -30,6 +30,11 @@ Develops the chart-independent Lebesgue reference measure
 * `ProbabilityTheory.IsSignedSimplexDensity`, `ProbabilityTheory.signedSimplexMeasure`,
   `ProbabilityTheory.stdSimplexToEuclidean`, `ProbabilityTheory.stdSimplexHomeomorphSimplex`,
   `ProbabilityTheory.continuousBind`, `ProbabilityTheory.continuousBind_bind`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ private lemma preimage_openSimplex_dirichletChart {ι : Type*} [Fintype ι] [Dec
   constructor
   · intro h
     refine ⟨fun j ↦ ?_, sub_pos.mp ?_⟩
-    · simpa [dirichletChart_apply_coe] using h j.1
+    · simpa [dirichletChart_apply_coe] using h j.val
     · simpa [dirichletChart_apply_self] using h i₀
   · intro h i
     exact dirichletChart_pos (mem_dirichletChartRegion_iff.mpr h) i
@@ -374,9 +379,9 @@ def stdSimplexHomeomorphSimplex (ι : Type*) [Fintype ι] :
     StdSimplex ℝ ι ≃ₜ {p : EuclideanSpace ℝ ι // (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1} where
   toFun ω := ⟨stdSimplexToEuclidean ω, ω.weights_nonneg, ω.total_of_fintype⟩
   invFun p :=
-    { weights := Finsupp.equivFunOnFinite.symm fun i ↦ p.1 i
-      nonneg := fun i ↦ p.2.1 i
-      total := by simpa [Finsupp.sum_fintype] using p.2.2 }
+    { weights := Finsupp.equivFunOnFinite.symm fun i ↦ p.val i
+      nonneg := fun i ↦ p.property.1 i
+      total := by simpa [Finsupp.sum_fintype] using p.property.2 }
   left_inv ω := by
     ext i
     simp
@@ -390,7 +395,7 @@ def stdSimplexHomeomorphSimplex (ι : Type*) [Fintype ι] :
   continuous_invFun := by
     rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous_iff]
     refine continuous_pi fun i ↦ ?_
-    exact (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
+    exact (EuclideanSpace.proj i).continuous.comp continuous_subtypeVal
 
 /-- Any continuous function `g : (ι → ℝ) → ℝ` is integrable against `simplexRefMeasure ι`. -/
 theorem integrable_of_continuous_simplexRefMeasure {ι : Type*} [Fintype ι] [Nonempty ι]
@@ -469,7 +474,8 @@ theorem continuousBind_apply_of_continuous {ι κ : Type*} [Fintype ι] [Nonempt
       ι → ℝ) = fun i ↦ p i := by
     ext i
     have hinv := (stdSimplexHomeomorphSimplex ι).right_inv ⟨p, hp⟩
-    exact congrArg (fun q : {q : EuclideanSpace ℝ ι // (∀ i, 0 ≤ q i) ∧ ∑ i, q i = 1} ↦ q.1 i) hinv
+    exact congrArg (fun q : {q : EuclideanSpace ℝ ι // (∀ i, 0 ≤ q i) ∧
+      ∑ i, q i = 1} ↦ q.val i) hinv
   rw [hr_eq]
 
 theorem continuousBind_bind {ι κ μ : Type*} [Fintype ι] [Nonempty ι] [Fintype κ] [Fintype μ]

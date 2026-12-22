@@ -79,6 +79,9 @@ traversal. All results are proved under standard Lean axioms:
   Comput. Chem. Eng. (2019), DOI `10.1016/j.compchemeng.2019.106580`.
 - T. Zaslavsky, *Facing up to arrangements: face-count formulas for partitions of space by
   hyperplanes*, Mem. Amer. Math. Soc. (1975), DOI `10.1090/memo/0154`.
+* Shaojie Xu, Joel Vaughan, Jie Chen, Aijun Zhang, Agus Sudjianto, *Traversing the Local
+  Polytopes of ReLU Neural Networks: A Unified Approach for Network Verification*,
+  arXiv:2111.08922 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Matrix Set
@@ -816,7 +819,7 @@ public theorem card_bfsTraverse_boolFun_le {ι : Type*} [Fintype ι] [DecidableE
     | @tail a b _ hab ih =>
       intro k hkT
       exact (hstep a b hab k hkT).trans (ih k hkT)
-  let restrict : (ι → Bool) → (T → Bool) := fun c k ↦ c k.1
+  let restrict : (ι → Bool) → (T → Bool) := fun c k ↦ c k.val
   have hinj : Set.InjOn restrict (bfsTraverse step c₀) := by
     intro u hu v hv huv
     have hreach_u := mem_bfsTraverse_iff.mp hu

@@ -64,6 +64,9 @@ monomial ideals in `MvPolynomial (Fin 3) K` over a field `K`:
   2011, `doi:10.1007/978-0-85729-106-6`.
 * W. Bruns and J. Herzog, *Cohen-Macaulay Rings*, Cambridge University Press, 1998,
   `doi:10.1017/cbo9780511608681`.
+* Mircea Cimpoeas, Mehrdad Nasernejad, Ayesha Asloob Qureshi, *On the Fluctuations of Associated
+  Primes and Depths of Powers of Monomial Ideals*, arXiv:2610.27916 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -89,7 +92,7 @@ private lemma ringKrullDim_quotient_coordVarIdeal_le {σ K : Type*} [Field K] [F
   have hφ_surj : Function.Surjective φ := fun q ↦ by
     refine MvPolynomial.induction_on (motive := fun q ↦ q ∈ Set.range φ) q
       (fun c ↦ ⟨C c, by simp⟩) (fun p q ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨a + b, by simp [ha, hb]⟩)
-      (fun p i ⟨a, ha⟩ ↦ ⟨a * X i.1, by simp [φ, ha, i.2]⟩)
+      (fun p i ⟨a, ha⟩ ↦ ⟨a * X i.val, by simp [φ, ha, i.property]⟩)
   have hφ_ker : RingHom.ker φ.toRingHom = coordVarIdeal K (S : Set σ) := by
     refine le_antisymm ?_ (by
       rw [coordVarIdeal_def, Ideal.span_le]
@@ -137,16 +140,16 @@ private lemma ringKrullDim_localization_quotient_le {R : Type*} [CommRing R] (�
   let q := P.map f
   rw [ringKrullDim_quotient, ringKrullDim_quotient]
   refine Order.krullDim_le_of_strictMono
-    (fun Q ↦ ⟨⟨Q.1.asIdeal.comap f, Ideal.comap_isPrime f Q.1.asIdeal⟩, ?_⟩) ?_
+    (fun Q ↦ ⟨⟨Q.val.asIdeal.comap f, Ideal.comap_isPrime Q.val.asIdeal f⟩, ?_⟩) ?_
   · rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
     exact Ideal.map_le_iff_le_comap.mp
-      (SetLike.coe_subset_coe.mp ((PrimeSpectrum.mem_zeroLocus Q.1 (q : Set Rm)).mp Q.2))
+      (SetLike.coe_subset_coe.mp ((PrimeSpectrum.mem_zeroLocus Q.val (q : Set Rm)).mp Q.property))
   · intro Q₁ Q₂ hQ
-    change Q₁.1.asIdeal < Q₂.1.asIdeal at hQ
-    change Q₁.1.asIdeal.comap f < Q₂.1.asIdeal.comap f
+    change Q₁.val.asIdeal < Q₂.val.asIdeal at hQ
+    change Q₁.val.asIdeal.comap f < Q₂.val.asIdeal.comap f
     refine lt_of_le_of_ne (Ideal.comap_mono hQ.le) fun heq ↦ hQ.ne ?_
     have hmap := congrArg (Ideal.map f) heq
-    change (Q₁.1.asIdeal.under R).map f = (Q₂.1.asIdeal.under R).map f at hmap
+    change (Q₁.val.asIdeal.under R).map f = (Q₂.val.asIdeal.under R).map f at hmap
     rwa [IsLocalization.map_under 𝔪.primeCompl Rm, IsLocalization.map_under 𝔪.primeCompl Rm] at hmap
 
 private lemma mem_associatedPrimes_localization_map {R : Type*} [CommRing R] (𝔪 P : Ideal R)
@@ -614,7 +617,7 @@ theorem depth_idealOfVars_quotient_eq_one_iff_of_fin_three_decomposition {K : Ty
       exact isMonomialIdeal_span_monomial_image _
   have hJ_mem_min (j : Fin (p + 1)) : (minimalMonomialExponents (J j)).Nonempty := by
     obtain ⟨f, hfJ, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hJ_ne_bot j)
-    obtain ⟨α, hα⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hf0)
+    obtain ⟨α, hα⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hf0)
     obtain ⟨β, hβ, _⟩ := exists_minimalMonomialExponents_le ((hJ_mon j).mem_iff.mp hfJ α hα)
     exact ⟨β, hβ⟩
   -- Step 1: Show `I` is non-principal and characterize monomial membership in `I`.
@@ -677,10 +680,10 @@ theorem depth_idealOfVars_quotient_eq_one_iff_of_fin_three_decomposition {K : Ty
       · have hle : Finsupp.single 0 (i j) + emb2to3 (tail2 γ) ≤ γ := by
           refine forall_fin_three.mpr ⟨?_, ?_, ?_⟩
           · simpa [emb2to3_apply_zero] using hij
-          · rw [Finsupp.add_apply,
+          · rw [add_apply,
               show emb2to3 (tail2 γ) 1 = (tail2 γ) 0 from emb2to3_apply_succ _ 0]
             simp [tail2]
-          · rw [Finsupp.add_apply,
+          · rw [add_apply,
               show emb2to3 (tail2 γ) 2 = (tail2 γ) 1 from emb2to3_apply_succ _ 1]
             simp [tail2]
         have hmem_prod : monomial (Finsupp.single 0 (i j) + emb2to3 (tail2 γ)) (1 : K) ∈
@@ -711,7 +714,7 @@ theorem depth_idealOfVars_quotient_eq_one_iff_of_fin_three_decomposition {K : Ty
       · simp [show emb2to3 β 2 = β 1 from emb2to3_apply_succ β 1,
           show emb2to3 α 2 = α 1 from emb2to3_apply_succ α 1, hβ_le 1]
       · have h0 := congrArg (fun f : Fin 3 →₀ ℕ ↦ f 0) heq
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at h0
+        simp only [add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at h0
         exact (hi_mono hkj).ne h0
     have hmem_k : Finsupp.single 0 (i k) + emb2to3 β ∈ minimalMonomialExponents I := by
       rw [hG]; exact Set.mem_insert_of_mem _ (Set.mem_iUnion.mpr ⟨k, β, hβ_min, rfl⟩)
@@ -761,9 +764,9 @@ theorem depth_idealOfVars_quotient_eq_one_iff_of_fin_three_decomposition {K : Ty
       have hij_in : i j ∈ goodR := by
         refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hij_lt_a, fun hmem ↦ ?_⟩
         rcases (hmem_I_iff _).mp hmem with ha | ⟨k, hik, htail⟩
-        · simp only [Finsupp.add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at ha
+        · simp only [add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at ha
           omega
-        · simp only [Finsupp.add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at hik
+        · simp only [add_apply, Finsupp.single_eq_same, emb2to3_apply_zero, add_zero] at hik
           have hkj : k ≤ j := hi_mono.le_iff_le.mp hik
           simp only [map_add, tail2_single_zero, tail2_emb2to3, zero_add] at htail
           exact hβ_not ((hJpref_mem_iff j β).mpr ⟨k, hkj, htail⟩)
@@ -859,11 +862,11 @@ theorem depth_idealOfVars_quotient_eq_one_iff_of_fin_three_decomposition {K : Ty
     have hy : monomial (γ + Finsupp.single 1 1) (1 : K) ∈ I := hγ_kill 1
     have hz : monomial (γ + Finsupp.single 2 1) (1 : K) ∈ I := hγ_kill 2
     rcases (hmem_I_iff _).mp hy with ha1 | ⟨j₁, hj₁_le, hj₁_mem⟩
-    · simp only [Finsupp.add_apply] at ha1
+    · simp only [add_apply] at ha1
       have h0 : (Finsupp.single (1 : Fin 3) (1 : ℕ)) 0 = 0 := by simp
       omega
     rcases (hmem_I_iff _).mp hz with ha2 | ⟨j₂, hj₂_le, hj₂_mem⟩
-    · simp only [Finsupp.add_apply] at ha2
+    · simp only [add_apply] at ha2
       have h0 : (Finsupp.single (2 : Fin 3) (1 : ℕ)) 0 = 0 := by simp
       omega
     have hj₁_le_k : j₁ ≤ k :=

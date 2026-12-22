@@ -36,6 +36,11 @@ one-dimensional topological manifolds:
   `PaperLib.TopologicalSpace.connected_openArcCover_dichotomy`,
   `PaperLib.TopologicalSpace.connected_finrank_one_dichotomy`,
   `PaperLib.TopologicalSpace.connected_boundaryless_oneManifold_dichotomy`.
+
+## References
+
+* Igor Vlasenko, Sergiy Maksymenko, *One-dimensional non-Hausdorff manifolds and CW complexes*,
+  arXiv:2604.21868 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,18 +54,18 @@ universe u v
 private noncomputable def homeomorphOfOpenCover {ι : Type*} {X M : Type*}
     [TopologicalSpace X] [TopologicalSpace M] (U : ι → Set X) (hUo : ∀ i, IsOpen (U i))
     (hUcov : (⋃ i, U i) = Set.univ) (f : X → M) (hbij : Function.Bijective f)
-    (hf_emb : ∀ i, IsOpenEmbedding (fun x : U i ↦ f x.1)) : X ≃ₜ M := by
+    (hf_emb : ∀ i, IsOpenEmbedding (fun x : U i ↦ f x.val)) : X ≃ₜ M := by
   have hf_cont : Continuous f := continuous_iff_continuousAt.mpr fun x ↦ by
     obtain ⟨i, hxi⟩ := mem_iUnion.mp (hUcov ▸ Set.mem_univ x)
     rw [ContinuousAt, ← (hUo i).isOpenEmbedding_subtypeVal.map_nhds_eq ⟨x, hxi⟩,
       Filter.tendsto_map'_iff]
     exact (hf_emb i).continuous.continuousAt.tendsto
   have hf_open : IsOpenMap f := fun W hW ↦ by
-    rw [show f '' W = ⋃ i : ι, (fun x : U i ↦ f x.1) '' ((Subtype.val : U i → X) ⁻¹' W) from by
+    rw [show f '' W = ⋃ i : ι, (fun x : U i ↦ f x.val) '' ((Subtype.val : U i → X) ⁻¹' W) from by
       ext y; simp only [mem_image, mem_iUnion, mem_preimage]; exact ⟨fun ⟨x, hxW, hx⟩ ↦
         let ⟨i, hxi⟩ := mem_iUnion.mp (hUcov ▸ Set.mem_univ x); ⟨i, ⟨x, hxi⟩, hxW, hx⟩,
         fun ⟨_, ⟨x, _⟩, hxW, hx⟩ ↦ ⟨x, hxW, hx⟩⟩]
-    exact isOpen_iUnion fun i ↦ (hf_emb i).isOpenMap _ (hW.preimage continuous_subtype_val)
+    exact isOpen_iUnion fun i ↦ (hf_emb i).isOpenMap _ (hW.preimage continuous_subtypeVal)
   exact (Equiv.ofBijective f hbij).toHomeomorphOfContinuousOpen hf_cont hf_open
 
 namespace PaperLib.TopologicalSpace
@@ -73,57 +78,47 @@ section IntervalExtension
 `orderIsoIooNegOneOne ℝ`. -/
 def homeomorphIooReal : ℝ ≃ₜ Set.Ioo (0 : ℝ) 1 :=
   (orderIsoIooNegOneOne ℝ).toHomeomorph.trans
-    { toFun := fun t ↦ ⟨(t.1 + 1) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩
-      invFun := fun s ↦ ⟨2 * s.1 - 1, by linarith [s.2.1], by linarith [s.2.2]⟩
+    { toFun := fun t ↦ ⟨(t.val + 1) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩
+      invFun := fun s ↦ ⟨2 * s.val - 1, by linarith [s.property.1], by linarith [s.property.2]⟩
       left_inv := fun _ ↦ Subtype.ext (by ring), right_inv := fun _ ↦ Subtype.ext (by ring)
-      continuous_toFun := ((continuous_subtype_val.add continuous_const).div_const 2).subtype_mk _
+      continuous_toFun := ((continuous_subtypeVal.add continuous_const).div_const 2).subtype_mk _
       continuous_invFun :=
-        ((continuous_const.mul continuous_subtype_val).sub continuous_const).subtype_mk _ }
-
-private def homeomorphIooFlip : Set.Ioo (0 : ℝ) 1 ≃ₜ Set.Ioo (0 : ℝ) 1 where
-  toFun t := ⟨1 - t.1, by linarith [t.2.2], by linarith [t.2.1]⟩
-  invFun t := ⟨1 - t.1, by linarith [t.2.2], by linarith [t.2.1]⟩
-  left_inv _ := Subtype.ext (by ring); right_inv _ := Subtype.ext (by ring)
-  continuous_toFun := (continuous_const.sub continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.sub continuous_subtype_val).subtype_mk _
-
-private lemma coe_homeomorphIooFlip (t : Set.Ioo (0 : ℝ) 1) :
-    (homeomorphIooFlip t : ℝ) = 1 - t.1 := rfl
+        ((continuous_const.mul continuous_subtypeVal).sub continuous_const).subtype_mk _ }
 
 private noncomputable def homeomorphIoiIoo (c : ℝ) : Set.Ioi c ≃ₜ Set.Ioo (0 : ℝ) 1 where
-  toFun x := ⟨(x.1 - c) / (1 + (x.1 - c)),
-    div_pos (sub_pos.mpr x.2) (by linarith [mem_Ioi.mp x.2]),
-    (div_lt_one (by linarith [mem_Ioi.mp x.2])).mpr (by linarith)⟩
-  invFun s := ⟨c + s.1 / (1 - s.1), mem_Ioi.mpr (lt_add_of_pos_right c
-    (div_pos s.2.1 (sub_pos.mpr s.2.2)))⟩
-  left_inv x := Subtype.ext (by have hp : 0 < 1 + (x.1 - c) := by linarith [mem_Ioi.mp x.2]
+  toFun x := ⟨(x.val - c) / (1 + (x.val - c)),
+    div_pos (sub_pos.mpr x.property) (by linarith [mem_Ioi.mp x.property]),
+    (div_lt_one (by linarith [mem_Ioi.mp x.property])).mpr (by linarith)⟩
+  invFun s := ⟨c + s.val / (1 - s.val), mem_Ioi.mpr (lt_add_of_pos_right c
+    (div_pos s.property.1 (sub_pos.mpr s.property.2)))⟩
+  left_inv x := Subtype.ext (by have hp : 0 < 1 + (x.val - c) := by linarith [mem_Ioi.mp x.property]
                                 field_simp [hp.ne']; ring)
-  right_inv s := Subtype.ext (by have hs1 : 0 < 1 - s.1 := sub_pos.mpr s.2.2
+  right_inv s := Subtype.ext (by have hs1 : 0 < 1 - s.val := sub_pos.mpr s.property.2
                                  field_simp [hs1.ne']; ring)
-  continuous_toFun := Continuous.subtype_mk ((continuous_subtype_val.sub continuous_const).div
-    (continuous_const.add (continuous_subtype_val.sub continuous_const))
-    fun x ↦ by dsimp; have hx := mem_Ioi.mp x.2; linarith) _
-  continuous_invFun := Continuous.subtype_mk (continuous_const.add (continuous_subtype_val.div
-    (continuous_const.sub continuous_subtype_val)
-    fun s ↦ by dsimp; have hs := s.2.2; linarith)) _
+  continuous_toFun := Continuous.subtype_mk ((continuous_subtypeVal.sub continuous_const).div
+    (continuous_const.add (continuous_subtypeVal.sub continuous_const))
+    fun x ↦ by dsimp; have hx := mem_Ioi.mp x.property; linarith) _
+  continuous_invFun := Continuous.subtype_mk (continuous_const.add (continuous_subtypeVal.div
+    (continuous_const.sub continuous_subtypeVal)
+    fun s ↦ by dsimp; have hs := s.property.2; linarith)) _
 
 private def homeomorphIioIoi (d : ℝ) : Set.Iio d ≃ₜ Set.Ioi (-d) where
-  toFun x := ⟨-x.1, mem_Ioi.mpr (by linarith [mem_Iio.mp x.2])⟩
-  invFun y := ⟨-y.1, mem_Iio.mpr (by linarith [mem_Ioi.mp y.2])⟩
+  toFun x := ⟨-x.val, mem_Ioi.mpr (by linarith [mem_Iio.mp x.property])⟩
+  invFun y := ⟨-y.val, mem_Iio.mpr (by linarith [mem_Ioi.mp y.property])⟩
   left_inv _ := Subtype.ext (neg_neg _); right_inv _ := Subtype.ext (neg_neg _)
-  continuous_toFun := continuous_subtype_val.neg.subtype_mk _
-  continuous_invFun := continuous_subtype_val.neg.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.neg.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.neg.subtype_mk _
 
 private def homeomorphIooUnit {a b : ℝ} (hab : a < b) : Set.Ioo a b ≃ₜ Set.Ioo (0 : ℝ) 1 where
-  toFun x := ⟨(x.1 - a) / (b - a), div_pos (sub_pos.mpr x.2.1) (sub_pos.mpr hab),
-    (div_lt_one (sub_pos.mpr hab)).mpr (sub_lt_sub_right x.2.2 a)⟩
-  invFun s := ⟨a + s.1 * (b - a), by nlinarith [s.2.1, sub_pos.mpr hab],
-    by nlinarith [s.2.2, sub_pos.mpr hab]⟩
+  toFun x := ⟨(x.val - a) / (b - a), div_pos (sub_pos.mpr x.property.1) (sub_pos.mpr hab),
+    (div_lt_one (sub_pos.mpr hab)).mpr (sub_lt_sub_right x.property.2 a)⟩
+  invFun s := ⟨a + s.val * (b - a), by nlinarith [s.property.1, sub_pos.mpr hab],
+    by nlinarith [s.property.2, sub_pos.mpr hab]⟩
   left_inv _ := Subtype.ext (by have h := (sub_pos.mpr hab).ne'; field_simp [h]; ring)
   right_inv _ := Subtype.ext (by have h := (sub_pos.mpr hab).ne'; field_simp [h]; ring)
-  continuous_toFun := ((continuous_subtype_val.sub continuous_const).div_const (b - a)).subtype_mk _
+  continuous_toFun := ((continuous_subtypeVal.sub continuous_const).div_const (b - a)).subtype_mk _
   continuous_invFun :=
-    (continuous_const.add (continuous_subtype_val.mul_const (b - a))).subtype_mk _
+    (continuous_const.add (continuous_subtypeVal.mul_const (b - a))).subtype_mk _
 
 private lemma csInf_lt_of_isOpen_mem {V : Set ℝ} (hV : IsOpen V) (hbb : BddBelow V)
     {y : ℝ} (hy : y ∈ V) : sInf V < y := by
@@ -187,8 +182,8 @@ private lemma exists_open_extension_of_strictMono {M : Type u} [TopologicalSpace
     (hτ_mono : StrictMono τ) :
     ∃ (a' b' : ℝ) (ha' : a' ≤ a) (hb' : b ≤ b') (e' : Set.Ioo a' b' → M),
       IsOpenEmbedding e' ∧ Set.range e' = Set.range g ∧
-        ∀ t : Set.Ioo a b, e' ⟨t.1, ha'.trans_lt (mem_Ioo.mp t.2).1,
-          (mem_Ioo.mp t.2).2.trans_le hb'⟩ = e t := by
+        ∀ t : Set.Ioo a b, e' ⟨t.val, ha'.trans_lt (mem_Ioo.mp t.property).1,
+          (mem_Ioo.mp t.property).2.trans_le hb'⟩ = e t := by
   classical
   let a' : ℝ := if BddBelow V then a - 1 else a
   let b' : ℝ := if BddAbove V then b + 1 else b
@@ -197,7 +192,7 @@ private lemma exists_open_extension_of_strictMono {M : Type u} [TopologicalSpace
   let c := sInf V; let d := sSup V
   let hfun : ℝ → ℝ := fun t ↦ if ht : t ∈ Set.Ioo a b then τ ⟨t, ht⟩
     else if t ≤ a then c + 1 - 1 / (t - (a - 1)) else d - 1 + 1 / ((b + 1) - t)
-  let h : Set.Ioo a' b' → ℝ := fun t ↦ hfun t.1
+  let h : Set.Ioo a' b' → ℝ := fun t ↦ hfun t.val
   have hbb_le : ∀ {t : ℝ}, a' < t → t ≤ a → BddBelow V := fun hat hta ↦ by
     by_contra hnb; have : a' = a := ite_eq_right hnb; linarith
   have hba_le : ∀ {t : ℝ}, t < b' → b ≤ t → BddAbove V := fun htb hbt ↦ by
@@ -220,33 +215,36 @@ private lemma exists_open_extension_of_strictMono {M : Type u} [TopologicalSpace
     exact ⟨fun hbb ↦ csInf_lt_of_isOpen_mem hV_open hbb hm,
       fun hba ↦ lt_csSup_of_isOpen_mem hV_open hba hm⟩
   have hmono : StrictMono h := fun t₁ t₂ ht₁₂ ↦ by
-    have h12 : t₁.1 < t₂.1 := ht₁₂; change hfun t₁.1 < hfun t₂.1
-    by_cases h2a : t₂.1 ≤ a
-    · have hta' : a' = a - 1 := ite_eq_left (hbb_le t₁.2.1 (h12.le.trans h2a))
-      have h1_gt : a - 1 < t₁.1 := by rw [← hta']; exact t₁.2.1
+    have h12 : t₁.val < t₂.val := ht₁₂; change hfun t₁.val < hfun t₂.val
+    by_cases h2a : t₂.val ≤ a
+    · have hta' : a' = a - 1 := ite_eq_left (hbb_le t₁.property.1 (h12.le.trans h2a))
+      have h1_gt : a - 1 < t₁.val := by rw [← hta']; exact t₁.property.1
       rw [h_left (h12.le.trans h2a), h_left h2a]
-      linarith [one_div_lt_one_div_of_lt (by linarith : 0 < t₁.1 - (a - 1))
-        (by linarith : t₁.1 - (a - 1) < t₂.1 - (a - 1))]
-    · by_cases h1b : b ≤ t₁.1
-      · have htb' : b' = b + 1 := ite_eq_left (hba_le t₂.2.2 (h1b.trans h12.le))
-        have h2_lt : t₂.1 < b + 1 := by rw [← htb']; exact t₂.2.2
+      linarith [one_div_lt_one_div_of_lt (by linarith : 0 < t₁.val - (a - 1))
+        (by linarith : t₁.val - (a - 1) < t₂.val - (a - 1))]
+    · by_cases h1b : b ≤ t₁.val
+      · have htb' : b' = b + 1 := ite_eq_left (hba_le t₂.property.2 (h1b.trans h12.le))
+        have h2_lt : t₂.val < b + 1 := by rw [← htb']; exact t₂.property.2
         rw [h_right h1b, h_right (h1b.trans h12.le)]
-        linarith [one_div_lt_one_div_of_lt (by linarith : 0 < (b + 1) - t₂.1)
-          (by linarith : (b + 1) - t₂.1 < (b + 1) - t₁.1)]
+        linarith [one_div_lt_one_div_of_lt (by linarith : 0 < (b + 1) - t₂.val)
+          (by linarith : (b + 1) - t₂.val < (b + 1) - t₁.val)]
       · have h1b' := lt_of_not_ge h1b; have h2a' := lt_of_not_ge h2a
-        by_cases h1a : t₁.1 ≤ a <;> by_cases h2b : t₂.1 < b
-        · exact (hleft_le t₁.2.1 h1a).trans_lt ((h_bds ⟨h2a', h2b⟩).1 (hbb_le t₁.2.1 h1a))
+        by_cases h1a : t₁.val ≤ a <;> by_cases h2b : t₂.val < b
+        · exact (hleft_le t₁.property.1 h1a).trans_lt ((h_bds ⟨h2a', h2b⟩).1
+            (hbb_le t₁.property.1 h1a))
         · obtain ⟨y, hy⟩ := hV_ne
-          have hcd := (csInf_lt_of_isOpen_mem hV_open (hbb_le t₁.2.1 h1a) hy).trans
-            (lt_csSup_of_isOpen_mem hV_open (hba_le t₂.2.2 (le_of_not_gt h2b)) hy)
-          exact ((hleft_le t₁.2.1 h1a).trans_lt hcd).trans_le (hright_ge t₂.2.2 (le_of_not_gt h2b))
+          have hcd := (csInf_lt_of_isOpen_mem hV_open (hbb_le t₁.property.1 h1a) hy).trans
+            (lt_csSup_of_isOpen_mem hV_open (hba_le t₂.property.2 (le_of_not_gt h2b)) hy)
+          exact ((hleft_le t₁.property.1 h1a).trans_lt hcd).trans_le (hright_ge t₂.property.2
+              (le_of_not_gt h2b))
         · rw [h_Ioo ⟨lt_of_not_ge h1a, h1b'⟩, h_Ioo ⟨h2a', h2b⟩]; exact hτ_mono h12
         · exact ((h_bds ⟨lt_of_not_ge h1a, h1b'⟩).2
-            (hba_le t₂.2.2 (le_of_not_gt h2b))).trans_le (hright_ge t₂.2.2 (le_of_not_gt h2b))
+            (hba_le t₂.property.2 (le_of_not_gt h2b))).trans_le (hright_ge t₂.property.2
+                (le_of_not_gt h2b))
   have hsurj : Function.Surjective h := fun y ↦ by
     by_cases hyV : y ∈ V
     · obtain ⟨t, rfl⟩ := hτ_range ▸ hyV
-      exact ⟨⟨t.1, ha'.trans_lt t.2.1, t.2.2.trans_le hb'⟩, h_Ioo t.2⟩
+      exact ⟨⟨t.val, ha'.trans_lt t.property.1, t.property.2.trans_le hb'⟩, h_Ioo t.property⟩
     · have hor : (BddBelow V ∧ y ≤ c) ∨ (BddAbove V ∧ d ≤ y) := by
         by_cases hbb : BddBelow V <;> by_cases hba : BddAbove V
         · rw [isOpen_ordConnected_eq_Ioo hV_open hV_ne hV_ord hbb hba, Set.mem_Ioo,
@@ -279,7 +277,7 @@ private lemma exists_open_extension_of_strictMono {M : Type u} [TopologicalSpace
   let ψ : Set.Ioo a' b' ≃ₜ ℝ := (hmono.orderIsoOfSurjective h hsurj).toHomeomorph
   refine ⟨a', b', ha', hb', g ∘ ψ, hg.comp ψ.isOpenEmbedding,
     by rw [Set.range_comp, ψ.surjective.range_eq, Set.image_univ], fun t ↦ ?_⟩
-  change g (hfun t.1) = e t; rw [h_Ioo t.2, hτ_eq]
+  change g (hfun t.val) = e t; rw [h_Ioo t.property, hτ_eq]
 
 /-- **Extending open-interval charts**: if `e : Set.Ioo a b → M` and `g : ℝ → M` are open
 embeddings into a topological space `M` with `Set.range e ⊆ Set.range g`, then there exist
@@ -290,7 +288,8 @@ theorem exists_open_extension_of_openEmbedding_Ioo {M : Type u} [TopologicalSpac
     {g : ℝ → M} (hg : IsOpenEmbedding g) (hsub : Set.range e ⊆ Set.range g) :
     ∃ (a' b' : ℝ) (ha' : a' ≤ a) (hb' : b ≤ b') (e' : Set.Ioo a' b' → M),
       IsOpenEmbedding e' ∧ Set.range e' = Set.range g ∧
-        ∀ t : Set.Ioo a b, e' ⟨t.1, ha'.trans_lt t.2.1, t.2.2.trans_le hb'⟩ = e t := by
+        ∀ t : Set.Ioo a b, e' ⟨t.val, ha'.trans_lt t.property.1, t.property.2.trans_le hb'⟩ =
+            e t := by
   let V : Set ℝ := g ⁻¹' Set.range e
   have hV_open : IsOpen V := he.isOpen_range.preimage hg.continuous
   have hV_ne : V.Nonempty :=
@@ -312,15 +311,15 @@ theorem exists_open_extension_of_openEmbedding_Ioo {M : Type u} [TopologicalSpac
   let τ₁ : ℝ → ℝ := fun t ↦ if ht : t ∈ Set.Ioo a b then τ ⟨t, ht⟩ else 0
   have hτ₁_cont : ContinuousOn τ₁ (Set.Ioo a b) := continuousOn_iff_continuous_domRestrict.mpr
     (hτ_cont.congr fun t ↦ by
-      dsimp only [Set.domRestrict, Function.comp_apply, τ₁]; rw [dite_eq_left t.2])
+      dsimp only [Set.domRestrict, Function.comp_apply, τ₁]; rw [dite_eq_left t.property])
   have hτ₁_inj : Set.InjOn τ₁ (Set.Ioo a b) := fun t₁ ht₁ t₂ ht₂ h ↦ by
     dsimp only [τ₁] at h; rw [dite_eq_left ht₁, dite_eq_left ht₂] at h
     exact congrArg Subtype.val (hτ_inj h)
   rcases hτ₁_cont.strictMonoOn_of_injOn_Ioo hab hτ₁_inj with hm | ha_m
   · exact exists_open_extension_of_strictMono hab hg hV_open hV_ne hV_ord τ hτ_range hτ_eq
       fun t₁ t₂ ht ↦ by
-        have h := hm t₁.2 t₂.2 ht; dsimp only [τ₁] at h
-        rwa [dite_eq_left t₁.2, dite_eq_left t₂.2] at h
+        have h := hm t₁.property t₂.property ht; dsimp only [τ₁] at h
+        rwa [dite_eq_left t₁.property, dite_eq_left t₂.property] at h
   · let g' : ℝ → M := g ∘ Neg.neg
     have hg' : IsOpenEmbedding g' := hg.comp (Homeomorph.neg ℝ).isOpenEmbedding
     have hg'_range : Set.range g' = Set.range g :=
@@ -344,8 +343,8 @@ theorem exists_open_extension_of_openEmbedding_Ioo {M : Type u} [TopologicalSpac
       hab hg' (hV_open.preimage continuous_neg)
       (let ⟨s, hs⟩ := hV_ne; ⟨-s, by simpa [V'] using hs⟩) hV'_ord τ' hτ'_range
       (fun t ↦ by simpa [g', τ'] using hτ_eq t) fun t₁ t₂ ht ↦ by
-        have h := ha_m t₁.2 t₂.2 ht; dsimp only [τ₁] at h
-        rw [dite_eq_left t₁.2, dite_eq_left t₂.2] at h; exact neg_lt_neg h
+        have h := ha_m t₁.property t₂.property ht; dsimp only [τ₁] at h
+        rw [dite_eq_left t₁.property, dite_eq_left t₂.property] at h; exact neg_lt_neg h
     exact ⟨a', b', ha', hb', e', he', hrange'.trans hg'_range, hext⟩
 
 end IntervalExtension
@@ -359,7 +358,8 @@ private lemma isOpen_not_compact_circle_sub {M : Type u} [TopologicalSpace M] [T
     (hSc : Nonempty (Circle ≃ₜ S)) : False := by
   obtain ⟨eS⟩ := hSc; have : CompactSpace S := eS.compactSpace
   have hS_univ : S = Set.univ :=
-    IsClopen.eq_univ ⟨(isCompact_iff_compactSpace.mpr inferInstance).isClosed, hSo⟩ ⟨eS 1, (eS 1).2⟩
+    IsClopen.eq_univ ⟨(isCompact_iff_compactSpace.mpr inferInstance).isClosed, hSo⟩ ⟨eS 1,
+        (eS 1).property⟩
   exact hnc ((Homeomorph.Set.univ M).symm.trans (Homeomorph.setCongr hS_univ).symm |>.trans
     eS.symm).symm.compactSpace
 
@@ -375,7 +375,7 @@ private lemma exists_countable_openArc_seq {M : Type u} [TopologicalSpace M] [No
   have : Nonempty ↥B₀ := hB₀_ne.to_subtype
   have : Countable ↥B₀ := (hB_cnt.mono (fun _ (h : _ ∈ B₀) ↦ h.1)).to_subtype
   obtain ⟨u, hu⟩ := exists_surjective_nat ↥B₀
-  choose e_fn he_emb he_sub using fun U : ↥B₀ ↦ U.2.2
+  choose e_fn he_emb he_sub using fun U : ↥B₀ ↦ U.property.2
   refine ⟨fun k ↦ e_fn (u k), fun k ↦ he_emb (u k), eq_univ_iff_forall.mpr fun x ↦ ?_⟩
   obtain ⟨e, he, hx⟩ := hcov x
   obtain ⟨U, hUB, hxU, hU_sub⟩ := hB_basis.exists_subset_of_mem_open hx he.isOpen_range
@@ -392,32 +392,33 @@ private lemma exists_nested_openArc_seq {M : Type u} [TopologicalSpace M] [T2Spa
   let S : (ℝ → M) → Set ℕ := fun φ ↦
     {k : ℕ | ¬ Set.range (F k) ⊆ Set.range φ ∧ (Set.range (F k) ∩ Set.range φ).Nonempty}
   let step : {φ : ℝ → M // IsOpenEmbedding φ} → {φ : ℝ → M // IsOpenEmbedding φ} := fun φ ↦
-    if h : (S φ.1).Nonempty then
+    if h : (S φ.val).Nonempty then
       let k := Nat.find h
-      let h_arc := (two_openArc_union_dichotomy φ.2 (hF k)
+      let h_arc := (two_openArc_union_dichotomy φ.property (hF k)
         (Set.inter_comm _ _ ▸ (Nat.find_spec h).2)).resolve_right fun hC ↦
-        isOpen_not_compact_circle_sub hnc (φ.2.isOpen_range.union (hF k).isOpen_range) hC
+        isOpen_not_compact_circle_sub hnc (φ.property.isOpen_range.union (hF k).isOpen_range) hC
       ⟨Classical.choose h_arc, (Classical.choose_spec h_arc).1⟩
     else φ
-  have hstep_range : ∀ φ (h : (S φ.1).Nonempty),
-      Set.range (step φ).1 = Set.range φ.1 ∪ Set.range (F (Nat.find h)) := fun φ h ↦ by
+  have hstep_range : ∀ φ (h : (S φ.val).Nonempty),
+      Set.range (step φ).val = Set.range φ.val ∪ Set.range (F (Nat.find h)) := fun φ h ↦ by
     dsimp only [step]; rw [dite_eq_left h]
-    exact (Classical.choose_spec ((two_openArc_union_dichotomy φ.2 (hF (Nat.find h))
+    exact (Classical.choose_spec ((two_openArc_union_dichotomy φ.property (hF (Nat.find h))
       (Set.inter_comm _ _ ▸ (Nat.find_spec h).2)).resolve_right fun hC ↦
-      isOpen_not_compact_circle_sub hnc (φ.2.isOpen_range.union (hF (Nat.find h)).isOpen_range)
+      isOpen_not_compact_circle_sub hnc (φ.property.isOpen_range.union (hF
+          (Nat.find h)).isOpen_range)
         hC)).2
   let G : ℕ → {φ : ℝ → M // IsOpenEmbedding φ} := Nat.rec ⟨F 0, hF 0⟩ (fun _ cur ↦ step cur)
-  have hG_sub : ∀ n, Set.range (G n).1 ⊆ Set.range (G (n + 1)).1 := fun n ↦ by
-    change Set.range (G n).1 ⊆ Set.range (step (G n)).1
-    by_cases h : (S (G n).1).Nonempty
+  have hG_sub : ∀ n, Set.range (G n).val ⊆ Set.range (G (n + 1)).val := fun n ↦ by
+    change Set.range (G n).val ⊆ Set.range (step (G n)).val
+    by_cases h : (S (G n).val).Nonempty
     · rw [hstep_range _ h]; exact Set.subset_union_left
     · dsimp only [step]; rw [dite_eq_right h]
-  have hG_mono : ∀ {m n}, m ≤ n → Set.range (G m).1 ⊆ Set.range (G n).1 := fun hmn ↦ by
+  have hG_mono : ∀ {m n}, m ≤ n → Set.range (G m).val ⊆ Set.range (G n).val := fun hmn ↦ by
     induction hmn with | refl => exact Subset.rfl | @step k _ ih => exact ih.trans (hG_sub k)
   have hclopen : ∀ (U : Set M), IsOpen U → U.Nonempty →
       (∀ k, (Set.range (F k) ∩ U).Nonempty → Set.range (F k) ⊆ U) → U = Set.univ := by
     intro U hUo hUne hsub
-    let W := ⋃ k : {k : ℕ // ¬ Set.range (F k) ⊆ U}, Set.range (F k.1)
+    let W := ⋃ k : {k : ℕ // ¬ Set.range (F k) ⊆ U}, Set.range (F k.val)
     have hUW : U ∪ W = Set.univ := eq_univ_iff_forall.mpr fun x ↦ by
       obtain ⟨k, hxk⟩ := mem_iUnion.mp (hF_cov ▸ Set.mem_univ x)
       by_cases hkU : Set.range (F k) ⊆ U
@@ -428,30 +429,32 @@ private lemma exists_nested_openArc_seq {M : Type u} [TopologicalSpace M] [T2Spa
     have hcomp : Uᶜ = W := Set.ext fun x ↦ ⟨fun h ↦ (hUW ▸ Set.mem_univ x).resolve_left h,
       fun hxW hxU ↦ Set.disjoint_right.mp hdisj hxW hxU⟩
     exact IsClopen.eq_univ
-      ⟨isOpen_compl_iff.mp (hcomp ▸ isOpen_iUnion fun k ↦ (hF k.1).isOpen_range), hUo⟩ hUne
-  by_cases hterm : ∃ n, ¬ (S (G n).1).Nonempty
-  · obtain ⟨n₀, hn₀⟩ := hterm; refine ⟨fun _ ↦ (G n₀).1, fun _ ↦ (G n₀).2, fun _ ↦ Subset.rfl, ?_⟩
-    rw [iUnion_const]; exact hclopen _ (G n₀).2.isOpen_range ⟨(G n₀).1 0, 0, rfl⟩ fun k hne ↦ by
+      ⟨isOpen_compl_iff.mp (hcomp ▸ isOpen_iUnion fun k ↦ (hF k.val).isOpen_range), hUo⟩ hUne
+  by_cases hterm : ∃ n, ¬ (S (G n).val).Nonempty
+  · obtain ⟨n₀, hn₀⟩ :=
+      hterm; refine ⟨fun _ ↦ (G n₀).val, fun _ ↦ (G n₀).property, fun _ ↦ Subset.rfl, ?_⟩
+    rw [iUnion_const]; exact hclopen _
+        (G n₀).property.isOpen_range ⟨(G n₀).val 0, 0, rfl⟩ fun k hne ↦ by
       by_contra hnot; exact hn₀ ⟨k, hnot, hne⟩
   · push Not at hterm; let kseq : ℕ → ℕ := fun n ↦ Nat.find (hterm n)
-    have hk_mem : ∀ n, kseq n ∈ S (G n).1 := fun n ↦ Nat.find_spec (hterm n)
+    have hk_mem : ∀ n, kseq n ∈ S (G n).val := fun n ↦ Nat.find_spec (hterm n)
     have hk_inj : Function.Injective kseq := fun m n hmn ↦ by
       wlog hlt : m < n generalizing m n
       · rcases eq_or_lt_of_le (not_lt.mp hlt) with rfl | hgt
         · rfl
         · exact (this n m hmn.symm hgt).symm
-      have hr : Set.range (F (kseq m)) ⊆ Set.range (G (m + 1)).1 := by
-        change Set.range (F (kseq m)) ⊆ Set.range (step (G m)).1
+      have hr : Set.range (F (kseq m)) ⊆ Set.range (G (m + 1)).val := by
+        change Set.range (F (kseq m)) ⊆ Set.range (step (G m)).val
         rw [hstep_range _ (hterm m)]; exact Set.subset_union_right
       exact False.elim ((hk_mem n).1 (hmn ▸ (hr.trans (hG_mono hlt))))
-    refine ⟨fun n ↦ (G n).1, fun n ↦ (G n).2, hG_sub, hclopen _
-      (isOpen_iUnion fun m ↦ (G m).2.isOpen_range) ⟨(G 0).1 0, mem_iUnion.mpr ⟨0, 0, rfl⟩⟩
+    refine ⟨fun n ↦ (G n).val, fun n ↦ (G n).property, hG_sub, hclopen _
+      (isOpen_iUnion fun m ↦ (G m).property.isOpen_range) ⟨(G 0).val 0, mem_iUnion.mpr ⟨0, 0, rfl⟩⟩
       fun k ⟨x, hxk, hxU⟩ ↦ ?_⟩
     obtain ⟨N, hxN⟩ := mem_iUnion.mp hxU
     obtain ⟨_, ⟨n, hnN, rfl⟩, hkn⟩ := ((Set.Ici_infinite N).image hk_inj.injOn).exists_gt k
-    have hk_sub : Set.range (F k) ⊆ Set.range (G n).1 := by
+    have hk_sub : Set.range (F k) ⊆ Set.range (G n).val := by
       by_contra hnot; exact (Nat.find_min (hterm n) hkn) ⟨hnot, x, hxk, hG_mono hnN hxN⟩
-    exact hk_sub.trans (subset_iUnion (fun m ↦ Set.range (G m).1) n)
+    exact hk_sub.trans (subset_iUnion (fun m ↦ Set.range (G m).val) n)
 
 private structure ArcChainState (M : Type u) [TopologicalSpace M] (g : ℕ → (ℝ → M)) where
   n : ℕ
@@ -466,8 +469,8 @@ private noncomputable def arcChainStep {M : Type u} [TopologicalSpace M]
     {g : ℕ → (ℝ → M)} (hg : ∀ n, IsOpenEmbedding (g n))
     (hg_sub : ∀ n, Set.range (g n) ⊆ Set.range (g (n + 1))) (s : ArcChainState M g) :
     {s' : ArcChainState M g // s'.n = s.n + 1 ∧ ∃ (ha' : s'.a ≤ s.a) (hb' : s.b ≤ s'.b),
-      ∀ t : Set.Ioo s.a s.b, s'.e ⟨t.1, ha'.trans_lt (mem_Ioo.mp t.2).1,
-        (mem_Ioo.mp t.2).2.trans_le hb'⟩ = s.e t} :=
+      ∀ t : Set.Ioo s.a s.b, s'.e ⟨t.val, ha'.trans_lt (mem_Ioo.mp t.property).1,
+        (mem_Ioo.mp t.property).2.trans_le hb'⟩ = s.e t} :=
   let hex := exists_open_extension_of_openEmbedding_Ioo s.hab s.he (hg (s.n + 1))
     (s.hrange ▸ hg_sub s.n)
   let a' := Classical.choose hex; let h1 := Classical.choose_spec hex
@@ -493,15 +496,16 @@ theorem homeomorph_real_of_noncompact_connected_openArcCover {M : Type u} [Topol
   let chain : ℕ → ArcChainState M g := Nat.rec
     ⟨0, -1, 1, by norm_num, e₀,
       (hg 0).comp (orderIsoIooNegOneOne ℝ).toHomeomorph.symm.isOpenEmbedding, hrange₀⟩
-    fun _ s ↦ (arcChainStep hg hg_sub s).1
+    fun _ s ↦ (arcChainStep hg hg_sub s).val
   have hchain_n : ∀ k, (chain k).n = k := fun k ↦ by
     induction k with
     | zero => rfl
-    | succ m ih => exact (arcChainStep hg hg_sub (chain m)).2.1.trans (congrArg (· + 1) ih)
+    | succ m ih => exact (arcChainStep hg hg_sub (chain m)).property.1.trans (congrArg (· + 1) ih)
   let a := fun k ↦ (chain k).a; let b := fun k ↦ (chain k).b; let e := fun k ↦ (chain k).e
   have hstep : ∀ k, ∃ (ha' : a (k + 1) ≤ a k) (hb' : b k ≤ b (k + 1)),
-      ∀ t : Set.Ioo (a k) (b k), e (k + 1) ⟨t.1, ha'.trans_lt t.2.1, t.2.2.trans_le hb'⟩ = e k t :=
-    fun k ↦ (arcChainStep hg hg_sub (chain k)).2.2
+      ∀ t : Set.Ioo (a k) (b k), e (k +
+          1) ⟨t.val, ha'.trans_lt t.property.1, t.property.2.trans_le hb'⟩ = e k t :=
+    fun k ↦ (arcChainStep hg hg_sub (chain k)).property.2
   have hmono_a : ∀ {m n}, m ≤ n → a n ≤ a m := fun hmn ↦ by
     induction hmn with | refl => exact le_rfl | @step k _ ih => exact (hstep k).1.trans ih
   have hmono_b : ∀ {m n}, m ≤ n → b m ≤ b n := fun hmn ↦ by
@@ -519,12 +523,14 @@ theorem homeomorph_real_of_noncompact_connected_openArcCover {M : Type u} [Topol
       ⟨(hmono_a (le_max_left m n)).trans_lt hxm.1, hxm.2.trans_le (hmono_b (le_max_left m n))⟩
       ⟨(hmono_a (le_max_right m n)).trans_lt hyn.1, hyn.2.trans_le (hmono_b (le_max_right m n))⟩ hz⟩
   let H : ↥U → M :=
-    fun t ↦ e (Nat.find (mem_iUnion.mp t.2)) ⟨t.1, Nat.find_spec (mem_iUnion.mp t.2)⟩
-  have hH_eq : ∀ (n : ℕ) (t : ↥U) (htn : t.1 ∈ Set.Ioo (a n) (b n)), H t = e n ⟨t.1, htn⟩ :=
-    fun n t htn ↦ (hcompat (le_max_left _ n) t.1 (Nat.find_spec (mem_iUnion.mp t.2))).symm.trans
-      (hcompat (le_max_right _ n) t.1 htn)
+    fun t ↦ e (Nat.find (mem_iUnion.mp t.property)) ⟨t.val, Nat.find_spec
+        (mem_iUnion.mp t.property)⟩
+  have hH_eq : ∀ (n : ℕ) (t : ↥U) (htn : t.val ∈ Set.Ioo (a n) (b n)), H t = e n ⟨t.val, htn⟩ :=
+    fun n t htn ↦ (hcompat (le_max_left _ n) t.val (Nat.find_spec
+        (mem_iUnion.mp t.property))).symm.trans
+      (hcompat (le_max_right _ n) t.val htn)
   have hH_inj : Function.Injective H := fun t₁ t₂ ht ↦ by
-    obtain ⟨m, hm⟩ := mem_iUnion.mp t₁.2; obtain ⟨n, hn⟩ := mem_iUnion.mp t₂.2
+    obtain ⟨m, hm⟩ := mem_iUnion.mp t₁.property; obtain ⟨n, hn⟩ := mem_iUnion.mp t₂.property
     rw [hH_eq (max m n) t₁ ⟨(hmono_a (le_max_left m n)).trans_lt hm.1,
         hm.2.trans_le (hmono_b (le_max_left m n))⟩,
       hH_eq (max m n) t₂ ⟨(hmono_a (le_max_right m n)).trans_lt hn.1,
@@ -534,17 +540,20 @@ theorem homeomorph_real_of_noncompact_connected_openArcCover {M : Type u} [Topol
   have hH_surj : Function.Surjective H := fun y ↦ by
     obtain ⟨n, hyn⟩ := mem_iUnion.mp (hg_cov ▸ Set.mem_univ y)
     obtain ⟨t, ht⟩ := ((hchain_n n ▸ (chain n).hrange) ▸ hyn : y ∈ Set.range (e n))
-    exact ⟨⟨t.1, mem_iUnion.mpr ⟨n, t.2⟩⟩, (hH_eq n _ t.2).trans ht⟩
-  let Vn : ℕ → Set ↥U := fun n ↦ {t : ↥U | t.1 ∈ Set.Ioo (a n) (b n)}
+    exact ⟨⟨t.val, mem_iUnion.mpr ⟨n, t.property⟩⟩, (hH_eq n _ t.property).trans ht⟩
+  let Vn : ℕ → Set ↥U := fun n ↦ {t : ↥U | t.val ∈ Set.Ioo (a n) (b n)}
   let ιn : ∀ n, ↥(Vn n) ≃ₜ Set.Ioo (a n) (b n) := fun n ↦
-    { toFun := fun t ↦ ⟨t.1.1, t.2⟩, invFun := fun s ↦ ⟨⟨s.1, mem_iUnion.mpr ⟨n, s.2⟩⟩, s.2⟩
+    { toFun := fun t ↦ ⟨t.val.val, t.property⟩, invFun :=
+        fun s ↦ ⟨⟨s.val, mem_iUnion.mpr ⟨n, s.property⟩⟩, s.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
-  let eHU : ↥U ≃ₜ M := homeomorphOfOpenCover Vn (fun _ ↦ isOpen_Ioo.preimage continuous_subtype_val)
-    (eq_univ_iff_forall.mpr fun t ↦ let ⟨n, htn⟩ := mem_iUnion.mp t.2; mem_iUnion.mpr ⟨n, htn⟩)
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+  let eHU : ↥U ≃ₜ M := homeomorphOfOpenCover Vn (fun _ ↦ isOpen_Ioo.preimage continuous_subtypeVal)
+    (eq_univ_iff_forall.mpr fun t ↦
+      let ⟨n, htn⟩ := mem_iUnion.mp t.property
+      mem_iUnion.mpr ⟨n, htn⟩)
     H ⟨hH_inj, hH_surj⟩ fun n ↦ by
-      rw [show (fun t : Vn n ↦ H t.1) = e n ∘ ιn n by ext s; exact hH_eq n s.1 s.2]
+      rw [show (fun t : Vn n ↦ H t.val) = e n ∘ ιn n by ext s; exact hH_eq n s.val s.property]
       exact (chain n).he.comp (ιn n).isOpenEmbedding
   obtain ⟨eUR⟩ := nonempty_homeomorph_real_of_isOpen_ordConnected (isOpen_iUnion fun _ ↦ isOpen_Ioo)
     ⟨0, mem_iUnion.mpr ⟨0, by change (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1; norm_num⟩⟩ hU_ord

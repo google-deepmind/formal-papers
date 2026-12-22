@@ -26,6 +26,12 @@ canonical Coutin–Qian / Friz–Victoir geometric rough path lift under standar
 * `RoughPath.IsGaussianRoughProcess.mulVec_orthogonal`,
   `RoughPath.IsGaussianRoughPathLift.mulVec_orthogonal`.
 * `RoughPath.isGaussianRoughProcess_fbm`, `RoughPath.exists_fbmGeometricRoughPathLift`.
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter MeasureTheory ProbabilityTheory Set
@@ -582,29 +588,29 @@ public theorem exists_fbmGeometricRoughPathLift (d : ℕ) {H : ℝ}
           (continuous_apply i).comp (continuous_apply t)
         continuous_invFun := continuous_pi fun t ↦ continuous_pi fun i ↦
           (continuous_apply t).comp (continuous_apply i) }
-    have hgauss_pi : HasGaussianLaw (fun ω : Ω ↦ fun (i : Fin d) (t : I) ↦ B t.1 ω i) P :=
+    have hgauss_pi : HasGaussianLaw (fun ω : Ω ↦ fun (i : Fin d) (t : I) ↦ B t.val ω i) P :=
       iIndepFun.hasGaussianLaw
         (fun i ↦
           { aemeasurable := (measurable_pi_iff.mpr fun (t : I) ↦
-              (hX₁_meas t.1.toNNReal).comp (measurable_pi_apply i)).aemeasurable
+              (hX₁_meas t.val.toNNReal).comp (measurable_pi_apply i)).aemeasurable
             isGaussian_map := by
               let J : Finset ℝ≥0 := I.image Real.toNNReal
               let projJ : (J → ℝ) →L[ℝ] (I → ℝ) :=
                 ContinuousLinearMap.pi fun (t : I) ↦ ContinuousLinearMap.proj (R := ℝ)
-                  (φ := fun _ : J ↦ ℝ) ⟨t.1.toNNReal, Finset.mem_image_of_mem _ t.2⟩
+                  (φ := fun _ : J ↦ ℝ) ⟨t.val.toNNReal, Finset.mem_image_of_mem _ t.property⟩
               have hg := ((hX₁_fbm.isGaussianProcess.hasGaussianLaw J).map projJ).isGaussian_map
-              have hmap : P.map (fun ω : Ω ↦ fun (t : I) ↦ X₁ t.1.toNNReal (ω i)) =
-                  P₀.map (fun x : ℝ≥0 → ℝ ↦ fun (t : I) ↦ X₁ t.1.toNNReal x) := by
-                rw [show (fun ω : Ω ↦ fun (t : I) ↦ X₁ t.1.toNNReal (ω i)) =
-                    (fun x : ℝ≥0 → ℝ ↦ fun (t : I) ↦ X₁ t.1.toNNReal x) ∘ (fun ω : Ω ↦ ω i) from
+              have hmap : P.map (fun ω : Ω ↦ fun (t : I) ↦ X₁ t.val.toNNReal (ω i)) =
+                  P₀.map (fun x : ℝ≥0 → ℝ ↦ fun (t : I) ↦ X₁ t.val.toNNReal x) := by
+                rw [show (fun ω : Ω ↦ fun (t : I) ↦ X₁ t.val.toNNReal (ω i)) =
+                    (fun x : ℝ≥0 → ℝ ↦ fun (t : I) ↦ X₁ t.val.toNNReal x) ∘ (fun ω : Ω ↦ ω i) from
                       rfl,
-                  ← Measure.map_map (measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.1.toNNReal)
+                  ← Measure.map_map (measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.val.toNNReal)
                     (hmp i).measurable, (hmp i).map_eq]
               rwa [hmap] })
-        (hind.comp (fun i x (t : I) ↦ X₁ t.1.toNNReal x) fun i ↦
-          measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.1.toNNReal)
+        (hind.comp (fun i x (t : I) ↦ X₁ t.val.toNNReal x) fun i ↦
+          measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.val.toNNReal)
     have hrew : (fun ω : Ω ↦ I.restrict (B · ω)) =
-        e.symm.toContinuousLinearMap ∘ (fun ω : Ω ↦ fun (i : Fin d) (t : I) ↦ B t.1 ω i) := rfl
+        e.symm.toContinuousLinearMap ∘ (fun ω : Ω ↦ fun (i : Fin d) (t : I) ↦ B t.val ω i) := rfl
     rw [hrew]; exact hgauss_pi.map _⟩
   have hB_mean : ∀ (t : ℝ) (i : Fin d), ∫ ω : Ω, B t ω i ∂P = 0 := fun t i ↦ by
     rw [show (fun ω : Ω ↦ B t ω i) = fun ω ↦ X₁ t.toNNReal (ω i) from rfl,
@@ -645,19 +651,19 @@ public theorem exists_fbmGeometricRoughPathLift (d : ℕ) {H : ℝ}
       IsFractionalBrownianMotion H (fun (t : ℝ≥0) ω ↦ B t ω i) P := fun i ↦ by
     have hGP_i : IsGaussianProcess (fun (t : ℝ≥0) ω ↦ B t ω i) P := ⟨fun I ↦
       { aemeasurable := (measurable_pi_iff.mpr fun (t : I) ↦
-          (hX₁_meas (t.1 : ℝ).toNNReal).comp (measurable_pi_apply i)).aemeasurable
+          (hX₁_meas (t.val : ℝ).toNNReal).comp (measurable_pi_apply i)).aemeasurable
         isGaussian_map := by
           have hrew : (fun ω : Ω ↦ I.restrict (fun (t : ℝ≥0) ↦ B t ω i)) =
               (fun x : ℝ≥0 → ℝ ↦ I.restrict (X₁ · x)) ∘ (fun ω : Ω ↦ ω i) := by
             ext ω t
-            change X₁ (t.1 : ℝ).toNNReal (ω i) = X₁ t.1 (ω i)
+            change X₁ (t.val : ℝ).toNNReal (ω i) = X₁ t.val (ω i)
             rw [Real.toNNReal_coe]
           have hI_meas : Measurable (fun x : ℝ≥0 → ℝ ↦ I.restrict (X₁ · x)) :=
-            measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.1
+            measurable_pi_iff.mpr fun (t : I) ↦ hX₁_meas t.val
           rw [hrew, ← Measure.map_map hI_meas (hmp i).measurable, (hmp i).map_eq]
           exact (hX₁_fbm.isGaussianProcess.hasGaussianLaw I).isGaussian_map }⟩
     refine ⟨hGP_i, fun t ↦ hB_mean (t : ℝ) i, fun s t ↦ ?_,
-      .of_forall fun ω ↦ ((continuous_apply i).comp (hB_cont ω)).comp continuous_subtype_val⟩
+      .of_forall fun ω ↦ ((continuous_apply i).comp (hB_cont ω)).comp NNReal.continuous_coe⟩
     rw [covariance_eq_sub (hGP_i.hasGaussianLaw_eval s).memLp_two
         (hGP_i.hasGaussianLaw_eval t).memLp_two,
       hB_mean (s : ℝ) i, hB_mean (t : ℝ) i, mul_zero, sub_zero]

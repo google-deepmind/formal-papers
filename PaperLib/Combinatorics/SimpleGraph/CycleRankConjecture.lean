@@ -4,7 +4,10 @@ public import PaperLib.Combinatorics.GrundyDomination.ZeroForcing
 public import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 public import PaperLib.Combinatorics.SimpleGraph.MetricDimension
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # The Cycle-Rank Conjecture Connecting Metric Dimension and Zero Forcing
@@ -35,6 +38,9 @@ $$\dim(G) \le Z(G) + c(G).$$
 * L. Eroh, C. X. Kang, and E. Yi, *A comparison between the metric dimension and zero forcing
   number of trees and unicyclic graphs*, Acta Mathematica Sinica, English Series **33** (2017),
   731–747.
+* Nicolas Bousquet, Quentin Deschamps, Aline Parreau, Ignacio M. Pelayo, *Metric dimension on
+  sparse graphs and its applications to zero forcing sets*, arXiv:2111.07845 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

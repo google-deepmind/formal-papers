@@ -51,6 +51,11 @@ Banach space with $N(E) < 1$ is reflexive, while every nontrivial hyperconvex me
   positive hyperconvexity witnesses on $\mathbb{R}$, $\ell^\infty_n$, and $\ell^\infty(\mathbb{N})$,
   separation of `metricNormalCoeff` and `banachNormalCoeff` on $\ell^\infty(\mathbb{N})$, and a
   discrete two-point non-uniformly-normal witness on `Bool`.
+
+## References
+
+* Rafael Espínola, Maria Japón, Daniel Souza, *Orbital Lipschitzian mappings and semigroup
+  actions on metric spaces*, arXiv:2306.14303 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -566,7 +571,7 @@ theorem metricNormalCoeff_subtype_le_banachNormalCoeff {E : Type*} [NormedAddCom
   have hdiam_eq : Metric.diam A' = Metric.diam A := hiso.diam_image A
   have hAcvx : Convex ℝ A' := by
     obtain ⟨_, 𝓑, _, _, hAeq⟩ := hA
-    have hA'_eq : A' = C ∩ ⋂ p ∈ 𝓑, Metric.closedBall p.1.1 p.2 := by
+    have hA'_eq : A' = C ∩ ⋂ p ∈ 𝓑, Metric.closedBall p.1.val p.2 := by
       ext z
       simp only [A', Set.mem_image, Subtype.exists, Set.mem_inter_iff, Set.mem_iInter,
         Metric.mem_closedBall, exists_and_right, exists_eq_right]
@@ -574,9 +579,9 @@ theorem metricNormalCoeff_subtype_le_banachNormalCoeff {E : Type*} [NormedAddCom
       · have hmem : (⟨z, hzC⟩ : C) ∈ A := hz
         rw [hAeq] at hmem; exact Metric.mem_closedBall.mp (Set.mem_iInter₂.mp hmem p hp)
       · rw [hAeq]; exact Set.mem_iInter₂.mpr fun p hp ↦ Metric.mem_closedBall.mpr (hz p hp)
-    rw [hA'_eq]; exact hCcvx.inter (convex_iInter₂ fun p _ ↦ convex_closedBall p.1.1 p.2)
+    rw [hA'_eq]; exact hCcvx.inter (convex_iInter₂ fun p _ ↦ convex_closedBall p.1.val p.2)
   have hcheb_eq : chebRadius A = chebRadius A' := by
-    have hrel : ∀ x : C, relativeRadius x A = relativeRadius x.1 A' := fun x ↦ by
+    have hrel : ∀ x : C, relativeRadius x A = relativeRadius x.val A' := fun x ↦ by
       simp only [relativeRadius_def, A', iSup_image]; rfl
     have hcheb : chebyshevRadius A = chebyshevRadius A' := by
       simp only [chebyshevRadius_def, A', iInf_image]
@@ -673,7 +678,7 @@ private theorem maluta_shrink_step {E : Type*} [NormedAddCommGroup E] [NormedSpa
           rw [← ENNReal.ofReal_add hδ.le (by linarith [chebRadius_nonneg (C := T)]), hadd]
     rw [convexHull_eq_union] at hz'C; simp only [Set.mem_iUnion, exists_prop] at hz'C
     obtain ⟨t, hts, _, hzt⟩ := hz'C
-    have hidx : ∀ e : t, ∃ i : ℕ, k ≤ i ∧ y i = e.1 := fun e ↦ hts e.2
+    have hidx : ∀ e : t, ∃ i : ℕ, k ≤ i ∧ y i = e.val := fun e ↦ hts e.property
     let idx : t → ℕ := fun e ↦ (hidx e).choose; let m : ℕ := max k (Finset.univ.sup idx)
     have htm : (t : Set E) ⊆ y '' Icc k m := fun e he ↦
       ⟨idx ⟨e, he⟩, ⟨(hidx ⟨e, he⟩).choose_spec.1,
@@ -687,31 +692,31 @@ private theorem maluta_shrink_step {E : Type*} [NormedAddCommGroup E] [NormedSpa
     fun k ↦ ⟨(hstep k).choose, (hstep k).choose_spec.choose, (hstep k).choose_spec.choose_spec⟩
   let kseq : ℕ → ℕ := Nat.rec 0 fun _ kn ↦ (stepFn kn).1 + 1
   have hk_strict : StrictMono kseq :=
-    strictMono_nat_of_lt_succ fun n ↦ Nat.lt_succ_of_le (stepFn (kseq n)).2.2.1
-  let y' : ℕ → E := fun n ↦ (stepFn (kseq n)).2.1
+    strictMono_nat_of_lt_succ fun n ↦ Nat.lt_succ_of_le (stepFn (kseq n)).2.property.1
+  let y' : ℕ → E := fun n ↦ (stepFn (kseq n)).2.val
   refine ⟨y', fun n ↦ g (kseq n), fun n ↦ hg_norm (kseq n), ?_, ?_, ?_⟩
   · intro i j hij
     have hsub : y '' Icc (kseq j) (stepFn (kseq j)).1 ⊆ {u : E | g (kseq i) u = θ} := by
       rintro _ ⟨t, ⟨ht₁, _⟩, rfl⟩; exact hdiag (kseq i) t ((hk_strict.monotone hij).trans ht₁)
-    exact convexHull_min hsub (convex_setOf_dual_eq (g (kseq i)) θ) (stepFn (kseq j)).2.2.2.1
+    exact convexHull_min hsub (convex_setOf_dual_eq (g (kseq i)) θ) (stepFn (kseq j)).2.property.2.1
   · intro i j hji
     have hkj : (stepFn (kseq j)).1 < kseq i :=
       lt_of_lt_of_le (Nat.lt_succ_self _) (hk_strict.monotone hji)
     have hsub : y '' Icc (kseq j) (stepFn (kseq j)).1 ⊆ {u : E | g (kseq i) u = 0} := by
       rintro _ ⟨t, ⟨_, ht₂⟩, rfl⟩; exact hzero (kseq i) t (lt_of_le_of_lt ht₂ hkj)
-    exact convexHull_min hsub (convex_setOf_dual_eq (g (kseq i)) 0) (stepFn (kseq j)).2.2.2.1
+    exact convexHull_min hsub (convex_setOf_dual_eq (g (kseq i)) 0) (stepFn (kseq j)).2.property.2.1
   · intro i j
     rcases lt_trichotomy i j with hij | rfl | hij
     · have hsub : Icc (kseq j) (stepFn (kseq j)).1 ⊆ Ici (kseq i) :=
         fun _ ⟨ht₁, _⟩ ↦ (hk_strict.monotone hij.le).trans ht₁
-      exact (stepFn (kseq i)).2.2.2.2 (y' j)
-        (convexHull_mono (Set.image_mono hsub) (stepFn (kseq j)).2.2.2.1)
+      exact (stepFn (kseq i)).2.property.2.2 (y' j)
+        (convexHull_mono (Set.image_mono hsub) (stepFn (kseq j)).2.property.2.1)
     · simpa only [dist_self] using (mul_pos hαpos hDpos).le
     · rw [dist_comm]
       have hsub : Icc (kseq i) (stepFn (kseq i)).1 ⊆ Ici (kseq j) :=
         fun _ ⟨ht₁, _⟩ ↦ (hk_strict.monotone hij.le).trans ht₁
-      exact (stepFn (kseq j)).2.2.2.2 (y' i)
-        (convexHull_mono (Set.image_mono hsub) (stepFn (kseq i)).2.2.2.1)
+      exact (stepFn (kseq j)).2.property.2.2 (y' i)
+        (convexHull_mono (Set.image_mono hsub) (stepFn (kseq i)).2.property.2.1)
 
 /-- **Maluta's Reflexivity Theorem**: every real Banach space `E` with `banachNormalCoeff E < 1`
 is reflexive, i.e., `NormedSpace.inclusionInDoubleDual ℝ E` is surjective. -/
@@ -776,8 +781,8 @@ theorem isHyperconvex_iff_forall_type {X : Type u} [MetricSpace X] :
   · obtain ⟨z, hz⟩ := hX (Set.range fun i ↦ (c i, r i)) (by rintro _ ⟨i, rfl⟩; exact hr i)
       (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩; exact hdist i j)
     exact ⟨z, Set.mem_iInter.mpr fun i ↦ Set.mem_iInter₂.mp hz (c i, r i) ⟨i, rfl⟩⟩
-  · obtain ⟨z, hz⟩ := h S (fun p ↦ p.1.1) (fun p ↦ p.1.2)
-      (fun p ↦ hr p.1 p.2) (fun p q ↦ hdist p.1 p.2 q.1 q.2)
+  · obtain ⟨z, hz⟩ := h S (fun p ↦ p.val.1) (fun p ↦ p.val.2)
+      (fun p ↦ hr p.val p.property) (fun p q ↦ hdist p.val p.property q.val q.property)
     exact ⟨z, Set.mem_iInter₂.mpr fun p hp ↦ Set.mem_iInter.mp hz ⟨p, hp⟩⟩
 
 /-- Every hyperconvex space satisfies the closed-ball intersection property for indexed families in
@@ -889,7 +894,7 @@ theorem isHyperconvex_piLp_top (n : ℕ) : IsHyperconvex (PiLp ⊤ (fun _ : Fin 
   refine ⟨WithLp.toLp ⊤ z, Set.mem_iInter₂.mpr fun p hp ↦ ?_⟩
   rw [Metric.mem_closedBall', PiLp.dist_eq_iSup]
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa [ciSup_of_empty] using hSpos p hp
+  · simpa [iSup_of_empty] using hSpos p hp
   · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
     exact ciSup_le fun i ↦ by simpa only [PiLp.toLp_apply] using hz i p hp
 
@@ -911,7 +916,7 @@ theorem isHyperconvex_lp_top : IsHyperconvex (lp (fun _ : ℕ ↦ ℝ) ⊤) := b
         (by rintro _ ⟨p, hp, rfl⟩; exact hSpos p hp)
         (by rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
             have hle : dist (p.1 i) (q.1 i) ≤ dist p.1 q.1 := by
-              rw [dist_eq_norm, dist_eq_norm, ← Pi.sub_apply, ← lp.coeFn_sub]
+              rw [dist_eq_norm, dist_eq_norm, ← Pi.sub_apply, ← FunLike.coe_sub]
               exact lp.norm_apply_le_norm ENNReal.top_ne_zero (p.1 - q.1) i
             exact hle.trans (hSdist p hp q hq))
       exact ⟨z, fun p hp ↦
@@ -928,7 +933,7 @@ theorem isHyperconvex_lp_top : IsHyperconvex (lp (fun _ : ℕ ↦ ℝ) ⊤) := b
     refine ⟨⟨z, hz_mem⟩, Set.mem_iInter₂.mpr fun p hp ↦ ?_⟩
     rw [Metric.mem_closedBall', dist_eq_norm]
     refine lp.norm_le_of_forall_le (hSpos p hp) fun i ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← Real.dist_eq]; exact hz i p hp
+    rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← Real.dist_eq]; exact hz i p hp
 
 /-- Positive witness: `metricNormalCoeff (lp (fun _ : ℕ ↦ ℝ) ⊤) = 1 / 2`. -/
 theorem metricNormalCoeff_lp_top_eq_half : metricNormalCoeff (lp (fun _ : ℕ ↦ ℝ) ⊤) = 1 / 2 := by
@@ -945,7 +950,7 @@ theorem banachNormalCoeff_lp_top_eq_one : banachNormalCoeff (lp (fun _ : ℕ ↦
   have hCne : C.Nonempty := ⟨e 0, subset_closure (subset_convexHull ℝ _ ⟨0, rfl⟩)⟩
   have he_dist : ∀ m n, dist (e m) (e n) ≤ 1 := fun m n ↦ by
     rw [dist_eq_norm]; refine lp.norm_le_of_forall_le zero_le_one fun i ↦ ?_
-    simp only [lp.coeFn_sub, Pi.sub_apply, e, lp.single_apply, Pi.single_apply]
+    simp only [FunLike.coe_sub, Pi.sub_apply, e, lp.single_apply, Pi.single_apply]
     split_ifs <;> norm_num
   have he_dist_eq : ∀ m n, m ≠ n → dist (e m) (e n) = 1 := fun m n hmn ↦
     le_antisymm (he_dist m n) (by
@@ -974,13 +979,13 @@ theorem banachNormalCoeff_lp_top_eq_one : banachNormalCoeff (lp (fun _ : ℕ ↦
       obtain ⟨v, hvC, hvdist⟩ := Metric.mem_closure_iff.mp hu ε (by dsimp [ε]; linarith)
       rw [convexHull_eq_union] at hvC; simp only [Set.mem_iUnion, exists_prop] at hvC
       obtain ⟨t, hts, _, hvt⟩ := hvC
-      have hidx : ∀ a : t, ∃ i : ℕ, e i = a.1 := fun a ↦ hts a.2
+      have hidx : ∀ a : t, ∃ i : ℕ, e i = a.val := fun a ↦ hts a.property
       let idx : t → ℕ := fun a ↦ (hidx a).choose
       let m : ℕ := Finset.univ.sup idx
       have hv_zero : v (m + 1) = 0 := by
         have hcvx : Convex ℝ {w : lp (fun _ : ℕ ↦ ℝ) ⊤ | w (m + 1) = 0} := by
           intro x hx y hy a b _ _ _
-          simp only [Set.mem_ofPred_eq, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply,
+          simp only [Set.mem_ofPred_eq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
             Pi.smul_apply, smul_eq_mul] at hx hy ⊢
           rw [hx, hy]; ring
         have hsub : (t : Set (lp (fun _ : ℕ ↦ ℝ) ⊤)) ⊆

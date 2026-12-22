@@ -344,7 +344,7 @@ theorem isL2LeastSquaresCoeff_iff_normalEq (hab : a ≤ b) (hf : ContinuousOn f 
 theorem posDef_gramMatrix_iff_linearIndependent (hab : a < b)
     (hφ : ∀ i, ContinuousOn (φ i) (Set.Icc a b)) :
     (gramMatrix a b φ).PosDef ↔
-      LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ φ i x.1) := by
+      LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ φ i x.val) := by
   have hpsd := gramMatrix_posSemidef hab.le hφ
   rw [Matrix.posDef_iff_dotProduct_mulVec, Fintype.linearIndependent_iff]
   refine ⟨fun ⟨_, hpos⟩ d hd ↦ ?_, fun hli ↦ ⟨hpsd.isHermitian, fun d hd ↦ ?_⟩⟩
@@ -359,7 +359,8 @@ theorem posDef_gramMatrix_iff_linearIndependent (hab : a < b)
     rw [star_trivial, dotProduct_gramMatrix_mulVec_self hab.le hφ] at hpos_d; exact hpos_d.ne' h0
   · have hex : ∃ x ∈ Set.Icc a b, l2Approx φ d x ≠ 0 := by
       by_contra hnone; push Not at hnone
-      exact hd (funext (hli d (by ext x; simpa [l2Approx_def, smul_eq_mul] using hnone x.1 x.2)))
+      exact hd (funext (hli d (by
+        ext x; simpa [l2Approx_def, smul_eq_mul] using hnone x.val x.property)))
     obtain ⟨x₀, hx₀, hx₀_ne⟩ := hex
     rw [star_trivial, dotProduct_gramMatrix_mulVec_self hab.le hφ]
     exact intervalIntegral.integral_pos hab ((continuousOn_l2Approx hφ d).pow 2)
@@ -391,7 +392,7 @@ theorem existsUnique_isL2LeastSquaresCoeff_of_posDef (hab : a ≤ b)
 continuous linearly independent basis family on `Set.Icc a b` (`a < b`). -/
 theorem existsUnique_isL2LeastSquaresCoeff (hab : a < b) (hf : ContinuousOn f (Set.Icc a b))
     (hφ : ∀ i, ContinuousOn (φ i) (Set.Icc a b))
-    (hli : LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ φ i x.1)) :
+    (hli : LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ φ i x.val)) :
     ∃! c : Fin m → ℝ, IsL2LeastSquaresCoeff a b f φ c :=
   existsUnique_isL2LeastSquaresCoeff_of_posDef hab.le hf hφ
     ((posDef_gramMatrix_iff_linearIndependent hab hφ).mpr hli)
@@ -416,7 +417,7 @@ theorem continuousOn_monomialBasis (m : ℕ) (i : Fin m) (s : Set ℝ) :
 
 /-- On `Set.Icc a b` (`a < b`), `monomialBasis m` is linearly independent over `ℝ`. -/
 theorem linearIndependent_monomialBasis {a b : ℝ} (hab : a < b) (m : ℕ) :
-    LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ monomialBasis m i x.1) := by
+    LinearIndependent ℝ (fun i (x : Set.Icc a b) ↦ monomialBasis m i x.val) := by
   rw [Fintype.linearIndependent_iff]; intro d hd i
   let p : ℝ[X] := ∑ j : Fin m, Polynomial.C (d j) * Polynomial.X ^ (j : ℕ)
   have hinf : {x : ℝ | p.eval x = (0 : ℝ[X]).eval x}.Infinite :=

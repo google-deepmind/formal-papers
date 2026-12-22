@@ -941,18 +941,18 @@ theorem hasLaw_poissonCountingProcess_sub (r : ℝ≥0) {s t : ℝ≥0} (hst : s
 $(N_u^{(r)})_{u \le s}$ under `unitExpSeqLaw`. -/
 theorem indepFun_poissonCountingProcess_sub_history (r : ℝ≥0) {s t : ℝ≥0} (hst : s ≤ t) :
     IndepFun (fun ω ↦ poissonCountingProcess r t ω - poissonCountingProcess r s ω)
-      (fun ω (u : Set.Iic s) ↦ poissonCountingProcess r u.1 ω) unitExpSeqLaw := by
+      (fun ω (u : Set.Iic s) ↦ poissonCountingProcess r u.val ω) unitExpSeqLaw := by
   have hind := indepFun_renewalCountNat_future_history_of_expMeasure (r := (1 : ℝ≥0))
     (fun n ↦ measurable_pi_apply n) iIndepFun_eval_unitExpSeqLaw hasLaw_coe_eval_unitExpSeqLaw
     (r * s)
   have hφ : Measurable (fun g : ℝ≥0 → ℕ ↦ g (r * (t - s))) := measurable_pi_apply (r * (t - s))
-  have hru (u : Set.Iic s) : r * u.1 ≤ r * s :=
-    mul_le_mul_of_nonneg_left (α := ℝ≥0) u.2 (zero_le (α := ℝ≥0))
+  have hru (u : Set.Iic s) : r * u.val ≤ r * s :=
+    mul_le_mul_of_nonneg_left (α := ℝ≥0) u.property (zero_le (α := ℝ≥0))
   have h0rs : (0 : ℝ≥0) ≤ r * s := zero_le (α := ℝ≥0)
   have hψ : Measurable (fun h : Set.Iic (r * s) → ℕ ↦
-      fun u : Set.Iic s ↦ h ⟨r * u.1, hru u⟩ - h ⟨0, h0rs⟩) :=
+      fun u : Set.Iic s ↦ h ⟨r * u.val, hru u⟩ - h ⟨0, h0rs⟩) :=
     measurable_pi_iff.mpr fun u ↦
-      (measurable_pi_apply (⟨r * u.1, hru u⟩ : Set.Iic (r * s))).sub
+      (measurable_pi_apply (⟨r * u.val, hru u⟩ : Set.Iic (r * s))).sub
         (measurable_pi_apply (⟨0, h0rs⟩ : Set.Iic (r * s)))
   refine (hind.comp hφ hψ).congr (ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun _ ↦ rfl)
   exact (poissonCountingProcess_sub_eq_renewalCountNat_sub r hst ω).symm

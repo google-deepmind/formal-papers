@@ -1,7 +1,6 @@
 module
 
-public import Mathlib.ModelTheory.Semantics
-public import TauCeti.ModelTheory.Term.Symbols
+public import PaperLib.ModelTheory.Semantics.Locality
 
 import Mathlib.Data.Fin.Tuple.Basic
 
@@ -11,8 +10,9 @@ import Mathlib.Data.Fin.Tuple.Basic
 This module provides reusable syntactic and semantic operations on first-order bounded formulas
 (`FirstOrder.Language.BoundedFormula`) under standard Lean axioms: iterated existential block
 quantification over trailing bound variables, simultaneous substitution of terms into bound
-variables, and finite function/relation symbol footprints together with sublanguage preimage
-existence along language homomorphisms.
+variables, and convenience wrappers for finite function/relation symbol footprints together with
+sublanguage preimage existence along language homomorphisms (factored onto the canonical
+definitions and theorems in `PaperLib.ModelTheory.Semantics.Locality`).
 
 ## Main definitions
 
@@ -22,8 +22,8 @@ existence along language homomorphisms.
   `PaperLib.FirstOrder.BoundedFormula.substBound`: simultaneous substitution of a tuple
   `Fin m → L.Term (α ⊕ Fin n)` into the `m` bound variables of `L.BoundedFormula α m`.
 * `PaperLib.FirstOrder.BoundedFormula.functionsIn`,
-  `PaperLib.FirstOrder.BoundedFormula.relationsIn`: sets of function and relation symbols occurring
-  in a bounded formula.
+  `PaperLib.FirstOrder.BoundedFormula.relationsIn`: abbreviations for the canonical symbol
+  footprints from `PaperLib.ModelTheory.Semantics.Locality`.
 
 ## Main results
 
@@ -41,6 +41,8 @@ existence along language homomorphisms.
 
 * H. B. Enderton, *A Mathematical Introduction to Logic*, 2nd ed., Academic Press, 2001, Chapter 2.
 * D. Marker, *Model Theory: An Introduction*, Springer, 2002, Chapter 1.
+* Sohei Ito, Makoto Tatsuta, *Truth Predicate of Inductive Definitions and Logical Complexity of
+  Infinite-Descent Proofs*, arXiv:2603.04015 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,57 +262,28 @@ theorem realize_substBound {L : Language.{u, v}} {M : Type z} [L.Structure M] {�
     rw [ih (liftBoundSubst σ) (Fin.snoc xs a), realize_liftBoundSubst]
 
 /-- The set of function symbols occurring in a bounded formula `φ : L.BoundedFormula α n`. -/
-def functionsIn {L : Language.{u, v}} {α : Type w} :
-    ∀ {n : ℕ}, L.BoundedFormula α n → Set (Σ k, L.Functions k)
-  | _, .falsum => ∅
-  | _, .equal t₁ t₂ => t₁.functionsIn ∪ t₂.functionsIn
-  | _, .rel _ ts => ⋃ i, (ts i).functionsIn
-  | _, .imp φ₁ φ₂ => functionsIn φ₁ ∪ functionsIn φ₂
-  | _, .all φ => functionsIn φ
+abbrev functionsIn {L : Language.{u, v}} {α : Type w} {n : ℕ}
+    (φ : L.BoundedFormula α n) : Set (Σ k, L.Functions k) :=
+  _root_.FirstOrder.Language.BoundedFormula.functionsIn φ
 
 /-- The set of relation symbols occurring in a bounded formula `φ : L.BoundedFormula α n`. -/
-def relationsIn {L : Language.{u, v}} {α : Type w} :
-    ∀ {n : ℕ}, L.BoundedFormula α n → Set (Σ k, L.Relations k)
-  | _, .falsum => ∅
-  | _, .equal _ _ => ∅
-  | _, .rel (l := l) R _ => {⟨l, R⟩}
-  | _, .imp φ₁ φ₂ => relationsIn φ₁ ∪ relationsIn φ₂
-  | _, .all φ => relationsIn φ
+abbrev relationsIn {L : Language.{u, v}} {α : Type w} {n : ℕ}
+    (φ : L.BoundedFormula α n) : Set (Σ k, L.Relations k) :=
+  _root_.FirstOrder.Language.BoundedFormula.relationsIn φ
 
 /-- Every bounded formula contains only finitely many function symbols. -/
 theorem functionsIn_finite {L : Language.{u, v}} {α : Type w} {n : ℕ}
-    (φ : L.BoundedFormula α n) : (functionsIn φ).Finite := by
-  induction φ with
-  | falsum => exact Set.finite_empty
-  | equal t₁ t₂ => exact t₁.functionsIn_finite.union t₂.functionsIn_finite
-  | rel _ ts => exact Set.finite_iUnion fun i ↦ (ts i).functionsIn_finite
-  | imp _ _ ih₁ ih₂ => exact ih₁.union ih₂
-  | all _ ih => exact ih
+    (φ : L.BoundedFormula α n) : (functionsIn φ).Finite :=
+  _root_.FirstOrder.Language.BoundedFormula.finite_functionsIn φ
 
 /-- Every bounded formula contains only finitely many relation symbols. -/
 theorem relationsIn_finite {L : Language.{u, v}} {α : Type w} {n : ℕ}
-    (φ : L.BoundedFormula α n) : (relationsIn φ).Finite := by
-  induction φ with
-  | falsum => exact Set.finite_empty
-  | equal _ _ => exact Set.finite_empty
-  | rel _ _ => exact Set.finite_singleton _
-  | imp _ _ ih₁ ih₂ => exact ih₁.union ih₂
-  | all _ ih => exact ih
+    (φ : L.BoundedFormula α n) : (relationsIn φ).Finite :=
+  _root_.FirstOrder.Language.BoundedFormula.finite_relationsIn φ
 
 end BoundedFormula
 
 namespace LHom
-
-private lemma exists_eq_onTerm_of_subset_range {L₀ : Language.{u, v}} {L : Language.{u', v'}}
-    (ι : L₀ →ᴸ L) {β : Type w} (t : L.Term β)
-    (hF : ∀ s ∈ t.functionsIn,
-      ∃ s₀ : Σ k, L₀.Functions k, (⟨s₀.1, ι.onFunction s₀.2⟩ : Σ k, L.Functions k) = s) :
-    ∃ t₀ : L₀.Term β, ι.onTerm t₀ = t := by
-  obtain ⟨t₀, ht₀, -⟩ :=
-    ι.exists_eq_onTerm_of_functionsIn_subset (F := Set.univ) t fun s hs ↦ by
-      obtain ⟨s₀, hs₀⟩ := hF s hs
-      exact ⟨s₀, Set.mem_univ _, hs₀⟩
-  exact ⟨t₀, ht₀⟩
 
 /-- Any bounded formula `φ : L.BoundedFormula α n` whose function and relation symbols lie in the
 image of `ι : L₀ →ᴸ L` lifts to some `φ₀ : L₀.BoundedFormula α n` with
@@ -321,29 +294,9 @@ theorem exists_eq_onBoundedFormula_of_subset_range {L₀ : Language.{u, v}} {L :
       ∃ s₀ : Σ k, L₀.Functions k, (⟨s₀.1, ι.onFunction s₀.2⟩ : Σ k, L.Functions k) = s)
     (hR : ∀ s ∈ BoundedFormula.relationsIn φ,
       ∃ s₀ : Σ k, L₀.Relations k, (⟨s₀.1, ι.onRelation s₀.2⟩ : Σ k, L.Relations k) = s) :
-    ∃ φ₀ : L₀.BoundedFormula α n, ι.onBoundedFormula φ₀ = φ := by
-  induction φ with
-  | falsum => exact ⟨.falsum, rfl⟩
-  | equal t₁ t₂ =>
-    obtain ⟨t₁₀, rfl⟩ := exists_eq_onTerm_of_subset_range ι t₁ fun s hs ↦ hF s (Or.inl hs)
-    obtain ⟨t₂₀, rfl⟩ := exists_eq_onTerm_of_subset_range ι t₂ fun s hs ↦ hF s (Or.inr hs)
-    exact ⟨.equal t₁₀ t₂₀, rfl⟩
-  | @rel _ l R ts =>
-    obtain ⟨⟨l₀, R₀⟩, hR₀⟩ := hR ⟨l, R⟩ (Set.mem_singleton _)
-    have hl : l₀ = l := congrArg Sigma.fst hR₀
-    subst hl
-    have hR_eq : ι.onRelation R₀ = R := eq_of_heq (Sigma.mk.inj hR₀).2
-    subst hR_eq
-    choose ts₀ hts₀ using fun i : Fin l₀ ↦
-      exists_eq_onTerm_of_subset_range ι (ts i) fun s hs ↦ hF s (Set.mem_iUnion.mpr ⟨i, hs⟩)
-    exact ⟨.rel R₀ ts₀, congrArg (BoundedFormula.rel (ι.onRelation R₀)) (funext hts₀)⟩
-  | imp φ₁ φ₂ ih₁ ih₂ =>
-    obtain ⟨φ₁₀, rfl⟩ := ih₁ (fun s hs ↦ hF s (Or.inl hs)) (fun s hs ↦ hR s (Or.inl hs))
-    obtain ⟨φ₂₀, rfl⟩ := ih₂ (fun s hs ↦ hF s (Or.inr hs)) (fun s hs ↦ hR s (Or.inr hs))
-    exact ⟨.imp φ₁₀ φ₂₀, rfl⟩
-  | all φ ih =>
-    obtain ⟨φ₀, rfl⟩ := ih hF hR
-    exact ⟨.all φ₀, rfl⟩
+    ∃ φ₀ : L₀.BoundedFormula α n, ι.onBoundedFormula φ₀ = φ :=
+  _root_.FirstOrder.Language.LHom.exists_eq_onBoundedFormula_of_subset_range ι φ
+    (fun _ hs ↦ hF _ hs) (fun _ hs ↦ hR _ hs)
 
 /-- Formula specialization of `exists_eq_onBoundedFormula_of_subset_range`. -/
 theorem exists_eq_onFormula_of_subset_range {L₀ : Language.{u, v}} {L : Language.{u', v'}}
@@ -363,7 +316,8 @@ theorem exists_eq_onSentence_of_subset_range {L₀ : Language.{u, v}} {L : Langu
     (hR : ∀ s ∈ BoundedFormula.relationsIn A,
       ∃ s₀ : Σ k, L₀.Relations k, (⟨s₀.1, ι.onRelation s₀.2⟩ : Σ k, L.Relations k) = s) :
     ∃ A₀ : L₀.Sentence, ι.onSentence A₀ = A :=
-  exists_eq_onBoundedFormula_of_subset_range ι A hF hR
+  _root_.FirstOrder.Language.LHom.exists_eq_onSentence_of_subset_range ι A
+    (fun _ hs ↦ hF _ hs) (fun _ hs ↦ hR _ hs)
 
 end LHom
 

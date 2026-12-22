@@ -59,6 +59,8 @@ positive and sharpness witnesses over `GF(9)` and `GF(4)`, proved under standard
 * O. Polverino, *Linear sets in finite projective spaces*, Discrete Math. **310** (2010),
   3096–3107.
 * B. Segre, *Ovals in a finite projective plane*, Canad. J. Math. **7** (1955), 414–416.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,11 +219,11 @@ theorem eq_smul_id_of_qLinearized_quad_rel_of_ne
             intro n hn
             simp only [Q, coeff_sub, coeff_C_mul, coeff_X_pow, coeff_X]
             rcases eq_or_lt_of_le hn with rfl | hlt
-            · simp [a, Nat.ne_of_lt hqh_gt1]
+            · simp [a, show q ≠ 1 by omega, show h ≠ 0 by omega]
             · have hP0 : P.coeff n = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-              have h1n : (1 : ℕ) ≠ n := by omega
+              have hn1 : n ≠ 1 := by omega
               have hnq : n ≠ q ^ h := Nat.ne_of_gt hlt
-              simp [hP0, h1n, hnq]
+              simp [hP0, hn1, hnq]
           omega
         have hP_eq : P = C a * (X ^ (q ^ h) - X) := sub_eq_zero.mp hQ_zero
         have hP₁_c0 : P₁.coeff 0 = 0 := by rw [coeff_zero_eq_eval_zero, hP₁_eval 0, map_zero]
@@ -778,7 +780,7 @@ private lemma eq_zero_of_add_mem_three {F V ι : Type*} [Field F] [AddCommGroup 
   classical
   obtain ⟨hV, hdim, _, hspan⟩ := isPseudoArc_iff.mp hπ
   let S : (π a × π b × π c) →ₗ[F] V :=
-    { toFun := fun x ↦ x.1.1 + x.2.1.1 + x.2.2.1
+    { toFun := fun x ↦ x.1.val + x.2.1.val + x.2.2.val
       map_add' := fun x y ↦ by simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]; abel
       map_smul' := fun r x ↦ by
         simp only [RingHom.id_apply, Prod.smul_fst, Prod.smul_snd, SetLike.val_smul, smul_add] }
@@ -926,7 +928,8 @@ theorem exists_isPseudoArc_proj_conic_galoisField_three_two :
   refine ⟨π, by rw [hcardOpt]; decide, hπ_arc, ⟨none, _, hproj0, ?_⟩,
     ⟨stdDesarguesianSpread F E 3, hS, hπ_sub⟩⟩
   rintro _ ⟨j, rfl⟩
-  refine ⟨π j.1, ⟨hπ_sub ⟨j.1, rfl⟩, fun heq ↦ j.2 ((isPseudoArc_iff.mp hπ_arc).2.2.1 heq)⟩, rfl⟩
+  refine ⟨π j.val, ⟨hπ_sub ⟨j.val, rfl⟩, fun heq ↦ j.property
+      ((isPseudoArc_iff.mp hπ_arc).2.2.1 heq)⟩, rfl⟩
 
 section GF9FinFiveWitness
 

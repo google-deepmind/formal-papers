@@ -3,7 +3,6 @@ module
 public import PaperLib.NumberTheory.Sieve.SemiprimeSieve.Functionals
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
-import CslibFrontier.Tactic.LinarithCast
 import PaperLib.Dynamics.NilfactorGowers.PerronContour
 import PaperLib.NumberTheory.Sieve.CompositeConductorBV
 import PaperLib.NumberTheory.Sieve.FullBombieriVinogradov
@@ -66,7 +65,7 @@ namespace PaperLib.SemiprimeSieve
 private lemma nonpos_bv_bound {θ ε B : ℝ} (hθ : θ ≤ 0) (hε : 0 < ε) {N : ℕ} (hN : 2 ≤ N)
     (f : ℕ → ℝ) :
     ∑ q ∈ Finset.Icc 1 ⌊(N : ℝ) ^ (θ - ε)⌋₊, f q ≤ 1 * (N : ℝ) / (Real.log (N : ℝ)) ^ B := by
-  have hN1 : (1 : ℝ) < N := by cast_linarith only [hN]
+  have hN1 : (1 : ℝ) < N := by exact_mod_cast (by omega : 1 < N)
   rw [Nat.floor_eq_zero.mpr (Real.rpow_lt_one_of_one_lt_of_neg hN1 (by linarith only [hθ, hε])),
     Finset.Icc_eq_empty_of_lt one_pos, Finset.sum_empty]
   have : 0 < Real.log (N : ℝ) := Real.log_pos hN1; positivity
@@ -166,8 +165,10 @@ theorem not_bombieriVinogradovPrimes_of_four_le {θ : ℝ} (hθ : 4 ≤ θ) :
       exact (Finset.card_filter_le _ _).trans_eq (by simp [Nat.card_Ico]; omega)
     have hphi_ge : 4 * p ≤ q.totient := by rw [Nat.totient_prime hq_prime]; omega
     have hquot_le : (piFlat p : ℝ) / (q.totient : ℝ) ≤ 1 / 4 := by
-      rw [div_le_iff₀ (by cast_linarith only [hp32, hphi_ge])]
-      cast_linarith only [hflat_le, hphi_ge]
+      rw [div_le_iff₀ (by exact_mod_cast (by omega : 0 < q.totient))]
+      have h1 : (piFlat p : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hflat_le
+      have h2 : 4 * (p : ℝ) ≤ (q.totient : ℝ) := by exact_mod_cast hphi_ge
+      linarith only [h1, h2]
     rw [hmod_eq, Nat.cast_one] at hdisc
     exact le_trans (by rw [abs_of_nonneg (by linarith only [hquot_le])]; linarith only [hquot_le])
       hdisc
@@ -193,19 +194,22 @@ theorem not_bombieriVinogradovPrimes_of_four_le {θ : ℝ} (hθ : 4 ≤ θ) :
         obtain ⟨hle, hpr⟩ := Finset.mem_filter.mp hq
         exact Finset.mem_Ioc.mpr ⟨hpr.pos, Finset.mem_Iic.mp hle⟩).trans_eq (by simp)
     have hsub_card := Nat.sub_le_iff_le_add.mp (hsplit ▸ Finset.le_card_sdiff _ _)
-    cast_linarith only [hpi_p3, hpi_4p, hsub_card]
+    have hnat : Nat.primeCounting (p ^ 3) ≤ S.card + 4 * p := by omega
+    have hr : (Nat.primeCounting (p ^ 3) : ℝ) ≤ (S.card : ℝ) + 4 * (p : ℝ) := by exact_mod_cast hnat
+    linarith only [hr]
   have hcheb := Chebyshev.pi_ge_of_four_le (n := p ^ 3)
     (le_trans (by decide : 4 ≤ 32 ^ 3) (Nat.pow_le_pow_left hp32 3))
   rw [show Real.log ((p ^ 3 : ℕ) : ℝ) = 3 * Real.log (p : ℝ) by
       rw [Nat.cast_pow, Real.log_pow]; ring,
     Nat.cast_pow] at hcheb
-  have hp_pos : (0 : ℝ) < (p : ℝ) := by cast_linarith only [hp32]
-  have hlogp_pos : 0 < Real.log (p : ℝ) := Real.log_pos (by cast_linarith only [hp32])
+  have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
+  have hlogp_pos : 0 < Real.log (p : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < p))
   have hlogp_le : Real.log (p : ℝ) ≤ (p : ℝ) :=
     (Real.log_le_sub_one_of_pos hp_pos).trans (by linarith)
   have hp_ge_B : ((16 * C + 48) / Real.log 2 : ℝ) < (p : ℝ) := by
-    cast_linarith only [le_trans (le_max_right _ _) hp_ge,
-      Nat.le_ceil ((16 * C + 48) / Real.log 2)]
+    have h := Nat.cast_le (α := ℝ).mpr (le_trans (le_max_right _ _) hp_ge)
+    push_cast at h
+    linarith only [h, Nat.le_ceil ((16 * C + 48) / Real.log 2)]
   have hmul_log : (3 / 4 : ℝ) * ((p : ℝ) ^ 3 * Real.log 2 / 3 - 4 * (p : ℝ) * Real.log (p : ℝ)) ≤
       C * (p : ℝ) := by
     have h1 : (p : ℝ) ^ 3 * Real.log 2 / 3 ≤
@@ -224,7 +228,9 @@ theorem not_bombieriVinogradovPrimes_of_four_le {θ : ℝ} (hθ : 4 ≤ θ) :
     linarith only [hm]
   have hplog : (p : ℝ) * Real.log (p : ℝ) ≤ (p : ℝ) ^ 2 := by nlinarith only [hlogp_le, hp_pos]
   have hcp : C * (p : ℝ) ≤ C * (p : ℝ) ^ 2 :=
-    mul_le_mul_of_nonneg_left (by cast_nlinarith only [hp32]) hC_pos.le
+    mul_le_mul_of_nonneg_left (by
+      have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (by omega : 1 ≤ p)
+      nlinarith only [hp1]) hC_pos.le
   linarith only [hmul_log, hcub, hplog, hcp, mul_nonneg hC_pos.le (sq_nonneg (p : ℝ)),
     sq_nonneg (p : ℝ)]
 
@@ -341,10 +347,11 @@ private lemma maxPiFlatDiscrepancy_le_self (N q : ℕ) :
     rw [piFlatMod_def]; exact (Finset.card_filter_le _ _).trans_eq (by rw [Nat.card_Ico]; omega)
   have hqdiv : (piFlat N : ℝ) / (q.totient : ℝ) ≤ (N : ℝ) :=
     (_root_.div_le_self (Nat.cast_nonneg _)
-      (by cast_linarith only [Nat.totient_pos.mpr hq])).trans (Nat.cast_le.mpr hpi)
+      (by exact_mod_cast Nat.succ_le_of_lt (Nat.totient_pos.mpr hq))).trans (Nat.cast_le.mpr hpi)
   rw [abs_le]
-  constructor <;>
-    cast_linarith only [hmod, hqdiv, show (0 : ℝ) ≤ (piFlat N : ℝ) / (q.totient : ℝ) by positivity]
+  have hmod_r : (piFlatMod N q a : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr hmod
+  have hnn : (0 : ℝ) ≤ (piFlat N : ℝ) / (q.totient : ℝ) := by positivity
+  constructor <;> linarith only [hmod_r, hqdiv, hnn]
 
 private lemma moebius_sq_le_one_real (q : ℕ) : (ArithmeticFunction.moebius q : ℝ) ^ 2 ≤ 1 := by
   have hreal : (ArithmeticFunction.moebius q : ℝ) ^ 2 =
@@ -358,7 +365,7 @@ private lemma small_N_fallback {N₀ N : ℕ} {ε B : ℝ} (hN2 : 2 ≤ N) (hN�
       ((ArithmeticFunction.moebius q : ℝ) ^ 2) * g q) ≤
         (((Real.log (N₀ : ℝ)) ^ B / 2) * ((N₀ : ℝ) ^ 2) + 1) *
           (N : ℝ) / (Real.log (N : ℝ)) ^ B := by
-  have hN1 : (1 : ℝ) < (N : ℝ) := by cast_linarith only [hN2]
+  have hN1 : (1 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 1 < N)
   have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos hN1
   have hN_le_N₀ : (N : ℝ) ≤ (N₀ : ℝ) := Nat.cast_le.mpr hN_le
   have hQ_le_N₀ : (⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊ : ℝ) ≤ (N₀ : ℝ) :=
@@ -378,9 +385,9 @@ private lemma small_N_fallback {N₀ N : ℕ} {ε B : ℝ} (hN2 : 2 ≤ N) (hN�
       _ ≤ (N₀ : ℝ) * (N₀ : ℝ) :=
           mul_le_mul_of_nonneg_right (by simpa using hQ_le_N₀) (Nat.cast_nonneg N₀)
       _ = (N₀ : ℝ) ^ 2 := by ring
-  have hN₀_pos : 0 < Real.log (N₀ : ℝ) := Real.log_pos (by cast_linarith only [hN₀])
+  have hN₀_pos : 0 < Real.log (N₀ : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N₀))
   have hdiv_lb : 2 / (Real.log (N₀ : ℝ)) ^ B ≤ (N : ℝ) / (Real.log (N : ℝ)) ^ B :=
-    div_le_div₀ (by positivity) (by cast_linarith only [hN2]) (Real.rpow_pos_of_pos hlogN_pos B)
+    div_le_div₀ (by positivity) (by exact_mod_cast hN2) (Real.rpow_pos_of_pos hlogN_pos B)
       (Real.rpow_le_rpow hlogN_pos.le (Real.log_le_log (by positivity) hN_le_N₀) hB.le)
   let C_small : ℝ := ((Real.log (N₀ : ℝ)) ^ B / 2) * ((N₀ : ℝ) ^ 2) + 1
   calc (∑ q ∈ Finset.Icc 1 ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊,
@@ -417,7 +424,7 @@ theorem bombieri_vinogradov_primes_half : BombieriVinogradovPrimes (1 / 2) := by
   let C_big : ℝ := 4 * C₁ + 72 * C₂ * K
   let C_small : ℝ := ((Real.log (N₀ : ℝ)) ^ B / 2) * ((N₀ : ℝ) ^ 2) + 1
   refine ⟨max C_big C_small, lt_max_of_lt_left (by positivity), fun N hN ↦ ?_⟩
-  have hN1 : (1 : ℝ) < (N : ℝ) := by cast_linarith only [hN]
+  have hN1 : (1 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 1 < N)
   have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos hN1
   have hsum_drop :
       (∑ q ∈ Finset.Icc 1 ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊,
@@ -427,18 +434,19 @@ theorem bombieri_vinogradov_primes_half : BombieriVinogradovPrimes (1 / 2) := by
       mul_le_of_le_one_left (maxPiFlatDiscrepancy_nonneg N q) (moebius_sq_le_one_real q)
   by_cases hbig : N₀ ≤ N
   · have hN16 : 16 ≤ N := le_trans (le_max_left _ _) hbig
-    have hX₀_le_N : X₀ ≤ (N : ℝ) := by
-      cast_linarith only [Nat.le_ceil X₀, le_trans (le_max_right _ _) hbig]
+    have hN16r : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
+    have hX₀_le_N : X₀ ≤ (N : ℝ) :=
+      (Nat.le_ceil X₀).trans (Nat.cast_le.mpr (le_trans (le_max_right _ _) hbig))
     let x : ℝ := ((2 * N - 1 : ℕ) : ℝ)
     let y : ℝ := ((N - 1 : ℕ) : ℝ)
     have hx_eq : x = 2 * (N : ℝ) - 1 := by
       dsimp [x]; rw [Nat.cast_sub (by omega)]; push_cast; rfl
     have hy_eq : y = (N : ℝ) - 1 := by
       dsimp [y]; rw [Nat.cast_sub (by omega)]; push_cast; rfl
-    have hNx : (N : ℝ) ≤ x := by cast_linarith only [hN16, hx_eq]
+    have hNx : (N : ℝ) ≤ x := by linarith only [hN16r, hx_eq]
     have hx_le_2N : x ≤ 2 * (N : ℝ) := by linarith only [hx_eq]
-    have hy2 : 2 ≤ y := by cast_linarith only [hN16, hy_eq]
-    have hyx : y ≤ x := by cast_linarith only [hN16, hx_eq, hy_eq]
+    have hy2 : 2 ≤ y := by linarith only [hN16r, hy_eq]
+    have hyx : y ≤ x := by linarith only [hN16r, hx_eq, hy_eq]
     have hx2 : 2 ≤ x := hy2.trans hyx
     have hx_X₀ : X₀ ≤ x := hX₀_le_N.trans hNx
     have hx1 : 1 ≤ x := by linarith only [hx2]
@@ -497,10 +505,10 @@ theorem bombieri_vinogradov_primes_half : BombieriVinogradovPrimes (1 / 2) := by
       linarith only [hmul2, show 2 * (C₁ * (2 * (N : ℝ)) / (Real.log (N : ℝ)) ^ B) =
         4 * C₁ * (N : ℝ) / (Real.log (N : ℝ)) ^ B by ring]
     have hsqrtN_le_y : Real.sqrt (N : ℝ) ≤ y :=
-      Real.sqrt_le_iff.mpr ⟨by linarith only [hy2], by cast_nlinarith only [hN16, hy_eq]⟩
+      Real.sqrt_le_iff.mpr ⟨by linarith only [hy2], by nlinarith only [hN16r, hy_eq]⟩
     have hlogy_ge_one : 1 ≤ Real.log y := by
       have h3y : Real.exp 1 ≤ y :=
-        Real.exp_one_lt_three.le.trans (by cast_linarith only [hN16, hy_eq])
+        Real.exp_one_lt_three.le.trans (by linarith only [hN16r, hy_eq])
       simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 1) h3y
     have hlogN_ge_one : 1 ≤ Real.log (N : ℝ) :=
       hlogy_ge_one.trans (Real.log_le_log (by linarith only [hy2]) (by linarith only [hy_eq]))
@@ -552,7 +560,7 @@ theorem bombieri_vinogradov_primes_half : BombieriVinogradovPrimes (1 / 2) := by
           = (Real.log (N : ℝ)) ^ (B + 1) *
               Real.exp (-(c₃ / Real.sqrt 2) * Real.sqrt (Real.log (N : ℝ))) := by
             rw [Real.rpow_add hlogN_pos, Real.rpow_one]; ring
-        _ ≤ K := hK_bd (N : ℝ) (by cast_linarith only [hN16])
+        _ ≤ K := hK_bd (N : ℝ) (by linarith only [hN16r])
     have ht2 : (Sx + Sy) * ∑ q ∈ Finset.Icc 1 ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊, (q.totient : ℝ)⁻¹ ≤
         72 * C₂ * K * (N : ℝ) / (Real.log (N : ℝ)) ^ B := by
       have hS_sum : Sx + Sy ≤
@@ -597,10 +605,11 @@ theorem bombieri_vinogradov_primes_of_le_half {θ : ℝ} (hθ : θ ≤ 1 / 2) :
 private lemma nat_log_two_add_two_le {N n : ℕ} (hN16 : 16 ≤ N) (hn : n ≤ 4 * N) :
     ((Nat.log 2 n + 2 : ℕ) : ℝ) ≤ 5 * Real.log (N : ℝ) := by
   have hexp2 : Real.exp 2 ≤ (N : ℝ) := by
-    have h1 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have h1 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     have h2 : (Real.exp 1) ^ 2 ≤ (3 : ℝ) ^ 2 :=
       pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 2
-    cast_linarith only [hN16, h1, h2]
+    have hN16r : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
+    linarith only [hN16r, h1, h2]
   have hlogN2 : 2 ≤ Real.log (N : ℝ) := by
     simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 2) hexp2
   rcases Nat.eq_zero_or_pos n with rfl | hn_pos
@@ -613,26 +622,28 @@ private lemma nat_log_two_add_two_le {N n : ℕ} (hN16 : 16 ≤ N) (hn : n ≤ 4
   have hmul : (Nat.log 2 n : ℝ) * Real.log 2 ≤ 2 * Real.log (N : ℝ) := by
     have h1 := Real.log_le_log (by positivity) hpow_le
     rwa [Real.log_pow, Real.log_pow, Nat.cast_ofNat] at h1
-  cast_nlinarith only [hmul, hlog2, hlogN2]
+  push_cast; nlinarith only [hmul, hlog2, hlogN2]
 
 private lemma four_le_floor_sqrt {N : ℕ} (hN16 : 16 ≤ N) : 4 ≤ ⌊(N : ℝ) ^ (1 / 2 : ℝ)⌋₊ :=
   Nat.le_floor <| by
     rw [← Real.sqrt_eq_rpow, Real.le_sqrt (by norm_num) (Nat.cast_nonneg _)]
-    cast_linarith only [hN16]
+    have hN16r : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
+    push_cast; linarith only [hN16r]
 
 private lemma log_floor_sqrt_ge {N : ℕ} (hN16 : 16 ≤ N) :
     (1 / 3 : ℝ) * Real.log (N : ℝ) ≤ Real.log (⌊(N : ℝ) ^ (1 / 2 : ℝ)⌋₊ : ℝ) := by
   let L₀ : ℕ := ⌊(N : ℝ) ^ (1 / 2 : ℝ)⌋₊
   have hL₀_4 : 4 ≤ L₀ := four_le_floor_sqrt hN16
+  have hL₀_4r : (4 : ℝ) ≤ (L₀ : ℝ) := by exact_mod_cast hL₀_4
   have hN_le : (N : ℝ) ≤ (L₀ : ℝ) ^ 3 := by
     have h1 : (N : ℝ) ^ (1 / 2 : ℝ) < (L₀ : ℝ) + 1 := Nat.lt_floor_add_one _
     have hsq : ((N : ℝ) ^ (1 / 2 : ℝ)) ^ 2 = (N : ℝ) := by
       rw [← Real.sqrt_eq_rpow, Real.sq_sqrt (Nat.cast_nonneg N)]
     have hcub : (4 : ℝ) * (L₀ : ℝ) ^ 2 ≤ (L₀ : ℝ) ^ 3 := by
-      cast_nlinarith only [hL₀_4, sq_nonneg (L₀ : ℝ)]
-    cast_nlinarith only [hL₀_4, h1, hsq, hcub, Real.rpow_nonneg (Nat.cast_nonneg N) (1 / 2 : ℝ)]
+      nlinarith only [hL₀_4r, sq_nonneg (L₀ : ℝ)]
+    nlinarith only [hL₀_4r, h1, hsq, hcub, Real.rpow_nonneg (Nat.cast_nonneg N) (1 / 2 : ℝ)]
   have hlog_le : Real.log (N : ℝ) ≤ 3 * Real.log (L₀ : ℝ) := by
-    have h := Real.log_le_log (by cast_linarith only [hN16]) hN_le
+    have h := Real.log_le_log (by exact_mod_cast (by omega : 0 < N)) hN_le
     rwa [Real.log_pow, Nat.cast_ofNat] at h
   linarith only [hlog_le]
 
@@ -641,7 +652,7 @@ private lemma exp6_le_bounds {N : ℕ} (hNexp6 : Real.exp 6 ≤ (N : ℝ)) :
   have h16 : (16 : ℝ) ≤ Real.exp 6 := by
     calc (16 : ℝ) ≤ (2 : ℝ) ^ 6 := by norm_num
       _ ≤ (Real.exp 1) ^ 6 := pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_two.le 6
-      _ = Real.exp 6 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 6 := by rw [← Real.exp_natCast_mul]; norm_num
   have hN16 : 16 ≤ N := by exact_mod_cast h16.trans hNexp6
   have hlog6 : 6 ≤ Real.log (N : ℝ) := by
     simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 6) hNexp6
@@ -666,7 +677,7 @@ private lemma sum_Icc_inv_totient_bilinearBetaSum_le
       (128 * C_sw2 * K_sw + 5120000 * 3 ^ (B + 6) + 4480000) *
         (N : ℝ) / (Real.log (N : ℝ)) ^ B := by
   obtain ⟨hN16, hlogN6, hL₀_4⟩ := exp6_le_bounds hNexp6
-  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by cast_linarith only [hN16]
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
   have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
   have hlogN1 : 1 ≤ Real.log (N : ℝ) := by linarith only [hlogN6]
   have hlogN_pos : 0 < Real.log (N : ℝ) := by linarith only [hlogN6]
@@ -674,7 +685,7 @@ private lemma sum_Icc_inv_totient_bilinearBetaSum_le
   have hlogL₀_ge : (1 / 3 : ℝ) * Real.log (N : ℝ) ≤ Real.log (L₀ : ℝ) := log_floor_sqrt_ge hN16
   have hlogL₀_2 : 2 ≤ Real.log (L₀ : ℝ) := by linarith only [hlogN6, hlogL₀_ge]
   have hlogL₀_le_N : Real.log (L₀ : ℝ) ≤ Real.log (N : ℝ) :=
-    Real.log_le_log (by cast_linarith only [hL₀_4]) <|
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < L₀)) <|
       (Nat.floor_le (by positivity)).trans ((Real.rpow_le_rpow_of_exponent_le hN1
         (by norm_num : (1 / 2 : ℝ) ≤ 1)).trans_eq (Real.rpow_one _))
   let prim (d : ℕ) :=
@@ -813,7 +824,7 @@ private lemma sum_Icc_inv_totient_bilinearBetaSum_le
     have h1 : (M_star : ℝ) < 2 * (N : ℝ) ^ (1 - η) + 1 := Nat.ceil_lt_add_one (by positivity)
     have h2 : (N : ℝ) ^ (1 - η) ≤ (N : ℝ) :=
       (Real.rpow_le_rpow_of_exponent_le hN1 (by linarith only [hη₀])).trans_eq (Real.rpow_one _)
-    exact_mod_cast (by cast_linarith only [h1, h2, hN16] : (M_star : ℝ) ≤ 4 * (N : ℝ))
+    exact_mod_cast (by linarith only [h1, h2, hN1] : (M_star : ℝ) ≤ 4 * (N : ℝ))
   have hMstar_le_3rpow : (M_star : ℝ) ≤ 3 * (N : ℝ) ^ (1 - η) := by
     have h1 : (M_star : ℝ) < 2 * (N : ℝ) ^ (1 - η) + 1 := Nat.ceil_lt_add_one (by positivity)
     have h2 : 1 ≤ (N : ℝ) ^ (1 - η) := Real.one_le_rpow hN1 (by linarith only [hη₁])
@@ -841,7 +852,7 @@ private lemma sum_Icc_inv_totient_bilinearBetaSum_le
             40000 * (Real.log (N : ℝ)) ^ 4 :=
         (by gcongr : _ ≤ 64 * (5 * Real.log (N : ℝ)) * ((5 * Real.log (N : ℝ)) ^ 2 *
           (5 * Real.log (N : ℝ)))).trans_eq (by ring)
-      have hX_r : (X : ℝ) ≤ 2 * (N : ℝ) := by cast_linarith only [hX2N]
+      have hX_r : (X : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast hX2N
       have h1_err : (X : ℝ) / (P₀ : ℝ) ≤ 2 * (N : ℝ) / (P₀ : ℝ) := by gcongr
       have h2_err : 2 * Real.sqrt ((X : ℝ) * (M_star : ℝ)) ≤ 5 * (N : ℝ) ^ (1 - δ) := by
         have hprod : (X : ℝ) * (M_star : ℝ) ≤ 6 * (N : ℝ) ^ (2 - η) := by
@@ -988,7 +999,7 @@ private lemma sum_Icc_inv_totient_correction_le
               χ (p₂ : ZMod d)‖) ≤
       (73728 * (C_sw1 + 2 + 3 * (2 ^ 20 : ℝ))) * (N : ℝ) / (Real.log (N : ℝ)) ^ B := by
   obtain ⟨hN16, hlogN6, hL₀_4⟩ := exp6_le_bounds hNexp6
-  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by cast_linarith only [hN16]
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
   have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
   have hlogN1 : 1 ≤ Real.log (N : ℝ) := by linarith only [hlogN6]
   have hlogN_pos : 0 < Real.log (N : ℝ) := by linarith only [hlogN6]
@@ -1088,7 +1099,7 @@ private lemma sum_Icc_inv_totient_correction_le
     have h2 : (x.snd.snd.totient : ℝ)⁻¹ ≤ 2 * (x.snd.snd : ℝ)⁻¹ := by
       rw [inv_le_iff_one_le_mul₀ htp_pos, mul_assoc, mul_comm _ (x.snd.snd.totient : ℝ),
         ← mul_assoc, le_mul_inv_iff₀ (Nat.cast_pos.mpr hp_pr.pos), one_mul]
-      cast_linarith only [hp_tot]
+      exact_mod_cast hp_tot
     dsimp [φ]; exact mul_le_mul_of_nonneg_right (h1.trans (by gcongr)) (hH_nn _ _)
   have hL_to_R :
       (∑ q ∈ Finset.Icc 2 Q, ∑ d ∈ q.divisors.erase 1, ∑ p₁ ∈ P_q q d,
@@ -1132,7 +1143,8 @@ private lemma sum_Icc_inv_totient_correction_le
     have hp₁_pos : 0 < p₁ := lt_of_le_of_lt (Nat.zero_le M₀) hp₁_lo
     have hp₁_2 : 2 ≤ p₁ := by
       have h1 : (N : ℝ) ^ η < (p₁ : ℝ) := (Nat.floor_lt (by positivity)).mp hp₁_lo
-      have h2 : (1 : ℝ) < (N : ℝ) ^ η := Real.one_lt_rpow (by cast_linarith only [hN16]) hη₀
+      have h2 : (1 : ℝ) < (N : ℝ) ^ η :=
+        Real.one_lt_rpow (by exact_mod_cast (by omega : 1 < N)) hη₀
       exact Nat.succ_le_of_lt (Nat.one_lt_cast.mp (h2.trans h1))
     let L := max (N / p₁) L₀
     let U := 2 * N / p₁
@@ -1156,7 +1168,7 @@ private lemma sum_Icc_inv_totient_correction_le
           ((by exact_mod_cast Nat.div_mul_le_self Q p₁ : ((Q / p₁ : ℕ) : ℝ) * (p₁ : ℝ) ≤ Q).trans
             hQ_sq)
       have hD_sq : ((Q / p₁ : ℕ) : ℝ) ^ 2 ≤ (N : ℝ) / (2 * (p₁ : ℝ)) := by
-        have hp₁_2r : (2 : ℝ) ≤ (p₁ : ℝ) := by cast_linarith only [hp₁_2]
+        have hp₁_2r : (2 : ℝ) ≤ (p₁ : ℝ) := by exact_mod_cast hp₁_2
         calc ((Q / p₁ : ℕ) : ℝ) ^ 2 ≤ (Real.sqrt (N : ℝ) / (p₁ : ℝ)) ^ 2 :=
               pow_le_pow_left₀ (by positivity) hD_le 2
           _ = (N : ℝ) / ((p₁ : ℝ) * (p₁ : ℝ)) := by rw [div_pow, Real.sq_sqrt hN_pos.le, sq]
@@ -1164,10 +1176,13 @@ private lemma sum_Icc_inv_totient_correction_le
       have hN_div_ge : (N : ℝ) / (2 * (p₁ : ℝ)) ≤ ((N / p₁ : ℕ) : ℝ) := by
         have hlt : (N : ℝ) / (p₁ : ℝ) - 1 < ((N / p₁ : ℕ) : ℝ) := by
           have h2 : (N : ℝ) < (((N / p₁ : ℕ) : ℝ) + 1) * (p₁ : ℝ) := by
-            have := Nat.lt_mul_div_succ N hp₁_pos; cast_nlinarith only [this]
+            have h := Nat.cast_lt (α := ℝ).mpr (Nat.lt_mul_div_succ N hp₁_pos)
+            push_cast at h; nlinarith only [h]
           linarith only [(div_lt_iff₀ (Nat.cast_pos.mpr hp₁_pos)).mpr h2]
         have h4N : 4 ≤ Real.sqrt (N : ℝ) :=
-          (Real.le_sqrt (by norm_num) (Nat.cast_nonneg _)).mpr (by cast_linarith only [hN16])
+          (Real.le_sqrt (by norm_num) (Nat.cast_nonneg _)).mpr (by
+            have hN16r : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
+            linarith only [hN16r])
         have hp₁_sqrt : (p₁ : ℝ) ≤ Real.sqrt (N : ℝ) := by rwa [Real.sqrt_eq_rpow]
         have hge2 : (2 : ℝ) ≤ (N : ℝ) / (2 * (p₁ : ℝ)) := by
           rw [le_div_iff₀ (by positivity)]
@@ -1181,12 +1196,11 @@ private lemma sum_Icc_inv_totient_correction_le
     have hU_le : (U : ℝ) ≤ 2 * (N : ℝ) * (p₁ : ℝ)⁻¹ := by
       rw [← div_eq_mul_inv, le_div_iff₀ (Nat.cast_pos.mpr hp₁_pos)]
       exact_mod_cast Nat.div_mul_le_self (2 * N) p₁
-    have hU3 : (3 : ℝ) ≤ (U : ℝ) := by cast_linarith only [hL3, hLU]
+    have hU3 : (3 : ℝ) ≤ (U : ℝ) := by exact_mod_cast (by omega : 3 ≤ U)
     have hlogU_le : Real.log (U : ℝ) ≤ 2 * Real.log (N : ℝ) := by
       have hlog2 : Real.log 2 ≤ Real.log (N : ℝ) :=
-        Real.log_le_log zero_lt_two (by cast_linarith only [hN16])
-      have hU2N : (U : ℝ) ≤ 2 * (N : ℝ) := by
-        have := Nat.div_le_self (2 * N) p₁; cast_linarith only [this]
+        Real.log_le_log zero_lt_two (by exact_mod_cast (by omega : 2 ≤ N))
+      have hU2N : (U : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast Nat.div_le_self (2 * N) p₁
       calc Real.log (U : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
             Real.log_le_log (by linarith only [hU3]) hU2N
         _ = Real.log 2 + Real.log (N : ℝ) := Real.log_mul two_ne_zero hN_pos.ne'
@@ -1201,7 +1215,8 @@ private lemma sum_Icc_inv_totient_correction_le
         1536 * C₀ * (N : ℝ) ^ (1 - η) * (Real.log (N : ℝ)) ^ 7 := by
     have hinv_sq : ∑ p₁ ∈ Finset.Ioc M₀ L₀, ((p₁ : ℝ) ^ 2)⁻¹ ≤ 2 * (N : ℝ) ^ (-η) := by
       have hge : (1 / 2 : ℝ) * (N : ℝ) ^ η ≤ (M₀ : ℝ) := by
-        cast_linarith only [Nat.lt_floor_add_one ((N : ℝ) ^ η), hM₀_1]
+        have hM₀_r : (1 : ℝ) ≤ (M₀ : ℝ) := by exact_mod_cast hM₀_1
+        linarith only [Nat.lt_floor_add_one ((N : ℝ) ^ η), hM₀_r]
       calc ∑ p₁ ∈ Finset.Ioc M₀ L₀, ((p₁ : ℝ) ^ 2)⁻¹ ≤ (M₀ : ℝ)⁻¹ := sum_Ioc_inv_sq_le hM₀_1
         _ ≤ ((1 / 2 : ℝ) * (N : ℝ) ^ η)⁻¹ := inv_anti₀ (by positivity) hge
         _ = 2 * (N : ℝ) ^ (-η) := by rw [Real.rpow_neg hN_pos.le, mul_inv]; ring
@@ -1255,7 +1270,7 @@ theorem motohashi_bombieri_vinogradov_semiprime_half : BombieriVinogradovSemipri
   intro η hη₀ hη₁ ε hε B hB
   rcases le_or_gt (1 / 2 : ℝ) ε with hε_big | hε_small
   · refine ⟨1, zero_lt_one, fun N hN ↦ ?_⟩
-    have hN1 : (1 : ℝ) < (N : ℝ) := by cast_linarith only [hN]
+    have hN1 : (1 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 1 < N)
     have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos hN1
     rcases eq_or_lt_of_le hε_big with hε_eq | hε_gt
     · have hfl : ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊ = 1 := by
@@ -1282,7 +1297,7 @@ theorem motohashi_bombieri_vinogradov_semiprime_half : BombieriVinogradovSemipri
       73728 * (C_sw1 + 2 + 3 * (2 ^ 20 : ℝ))
   let C_small : ℝ := ((Real.log (N₀ : ℝ)) ^ B / 2) * ((N₀ : ℝ) ^ 2) + 1
   refine ⟨max C_big C_small, lt_max_of_lt_left (by positivity), fun N hN ↦ ?_⟩
-  have hN1 : (1 : ℝ) < (N : ℝ) := by cast_linarith only [hN]
+  have hN1 : (1 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 1 < N)
   have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos hN1
   have hsum_drop :
       (∑ q ∈ Finset.Icc 1 ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊,
@@ -1291,11 +1306,11 @@ theorem motohashi_bombieri_vinogradov_semiprime_half : BombieriVinogradovSemipri
     Finset.sum_le_sum fun q _ ↦
       mul_le_of_le_one_left (maxPiBetaDiscrepancy_nonneg N η q) (moebius_sq_le_one_real q)
   by_cases hbig : N₀ ≤ N
-  · have hNexp6 : Real.exp 6 ≤ (N : ℝ) := by
-      cast_linarith only [Nat.le_ceil (Real.exp 6),
-        (le_max_right 16 _).trans ((le_max_left _ _).trans hbig)]
-    have hX₀_le : X₀ ≤ (N : ℝ) := by
-      cast_linarith only [Nat.le_ceil X₀, (le_max_right _ _).trans hbig]
+  · have hNexp6 : Real.exp 6 ≤ (N : ℝ) :=
+      (Nat.le_ceil (Real.exp 6)).trans
+        (Nat.cast_le.mpr ((le_max_right 16 _).trans ((le_max_left _ _).trans hbig)))
+    have hX₀_le : X₀ ≤ (N : ℝ) :=
+      (Nat.le_ceil X₀).trans (Nat.cast_le.mpr ((le_max_right _ _).trans hbig))
     let Q := ⌊(N : ℝ) ^ (1 / 2 - ε)⌋₊
     have hQ1 : 1 ≤ Q :=
       Nat.le_floor (by simpa using Real.one_le_rpow hN1.le (by linarith only [hε_small]))
@@ -1312,7 +1327,9 @@ theorem motohashi_bombieri_vinogradov_semiprime_half : BombieriVinogradovSemipri
           ∑ q ∈ Finset.Icc 2 Q, maxPiBetaDiscrepancy N η q := by
       rw [hIcc1, Finset.sum_insert (by simp), maxPiBetaDiscrepancy_one, zero_add]
     obtain ⟨hN16, -, -⟩ := exp6_le_bounds hNexp6
-    have hK_N := hK_sw_bd (N : ℝ) (by cast_linarith only [hN16])
+    have hK_N := hK_sw_bd (N : ℝ) (by
+      have hN16r : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN16
+      linarith only [hN16r])
     have hthr_N := hlog_thr (N : ℝ) hX₀_le
     have hB1 := sum_Icc_inv_totient_bilinearBetaSum_le hNexp6 hQ1 hQN hη₀ hη₁ hε hB hC_sw2 hc₃
       hQ_rpow hSW_pi hK_N hthr_N

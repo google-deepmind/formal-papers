@@ -7,6 +7,7 @@ public import TauCeti.Topology.MetricSpace.Length
 
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Foliation.Horizontal
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.PathELength
 
@@ -35,6 +36,12 @@ duality, foliation/submersion obstructions, and the rank-one plane distribution.
 - `TauCeti.Foliation.mem_leaf_of_carnotCaratheodoryEDist_lt_top`,
   `Manifold.sub_mem_of_carnotCaratheodoryEDist_lt_top`, `Manifold.planeHorizontalDist`,
   `Manifold.carnotCaratheodoryEDist_planeHorizontalDist`.
+
+## References
+
+* Abraham Bobadilla Osses, Mauricio Godoy Molina, *Left-invariant distributions and metric
+  Hamiltonians on ${\rm SL}(n,{\mathbb R})$ induced by its Killing form*, arXiv:2410.15478
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,6 +106,29 @@ lemma isHorizontalCurve_iff_curveVelocity :
     IsHorizontalCurve I D γ ↔ ∀ t, TauCeti.Manifold.curveVelocity I γ t ∈ D (γ t) :=
   isHorizontalCurve_iff.trans <| forall_congr' fun _ ↦ by
     rw [TauCeti.Manifold.curveVelocity_apply]; rfl
+
+/-- On a normed space `E` with `𝓘(ℝ, E)`, horizontality on `s` means
+`derivWithin γ s t ∈ D (γ t)` for all `t ∈ s`. -/
+lemma isHorizontalCurveOn_model_iff_derivWithin {D : E → Submodule ℝ E} {γ : ℝ → E}
+    {s : Set ℝ} :
+    IsHorizontalCurveOn 𝓘(ℝ, E) D γ s ↔ ∀ t ∈ s, derivWithin γ s t ∈ D (γ t) :=
+  isHorizontalCurveOn_iff_curveVelocityWithin.trans <| forall₂_congr fun _ _ ↦ by
+    rw [TauCeti.Manifold.curveVelocityWithin_eq_derivWithin]; rfl
+
+/-- On a `UniqueDiffOn` subset `s ⊆ ℝ`, a differentiable curve `γ : ℝ → E` is horizontal on `s`
+iff `deriv γ t ∈ D (γ t)` for all `t ∈ s`. -/
+lemma isHorizontalCurveOn_model_iff_deriv {D : E → Submodule ℝ E} {γ : ℝ → E}
+    {s : Set ℝ} (hs : UniqueDiffOn ℝ s) (hγ : ∀ t ∈ s, DifferentiableAt ℝ γ t) :
+    IsHorizontalCurveOn 𝓘(ℝ, E) D γ s ↔ ∀ t ∈ s, deriv γ t ∈ D (γ t) :=
+  isHorizontalCurveOn_model_iff_derivWithin.trans <| forall₂_congr fun t ht ↦ by
+    rw [(hγ t ht).hasDerivAt.hasDerivWithinAt.derivWithin (hs t ht)]
+
+/-- On a normed space `E` with `𝓘(ℝ, E)`, `IsHorizontalCurve 𝓘(ℝ, E) D γ` means
+`deriv γ t ∈ D (γ t)` for all `t`. -/
+lemma isHorizontalCurve_model_iff {D : E → Submodule ℝ E} {γ : ℝ → E} :
+    IsHorizontalCurve 𝓘(ℝ, E) D γ ↔ ∀ t, deriv γ t ∈ D (γ t) :=
+  isHorizontalCurve_iff_curveVelocity.trans <| forall_congr' fun _ ↦ by
+    rw [TauCeti.Manifold.curveVelocity_eq_deriv]; rfl
 
 /-- Horizontality on `Set.univ` coincides with global horizontality. -/
 @[simp] lemma isHorizontalCurveOn_univ_iff :
@@ -178,7 +208,7 @@ private lemma curveVelocityWithin_mem_of_eventuallyEq {γ δ : ℝ → M} {t : �
     TauCeti.Manifold.curveVelocityLiftWithin_apply] at hlift
   have hmem : ∀ p : TangentBundle I M,
       p = Bundle.TotalSpace.mk' E (δ t) (TauCeti.Manifold.curveVelocityWithin I δ s t) →
-      p.2 ∈ D p.proj := by rintro _ rfl; exact hδ
+      p.snd ∈ D p.proj := by rintro _ rfl; exact hδ
   exact hmem _ hlift
 
 /-- Congruence of `Manifold.IsHorizontalCurveOn` for curves agreeing on `s`. -/
@@ -612,7 +642,8 @@ theorem continuous_ofCC : Continuous (ofCC : WithCarnotCaratheodory I N D → N)
   lipschitzWith_one_ofCC.continuous
 
 /-- Genuine `MetricSpace` on `WithCarnotCaratheodory I N D` when `carnotCaratheodoryEDist ≠ ⊤`. -/
-@[reducible] def metricSpaceOfNeTop (hfin : ∀ x y : N, carnotCaratheodoryEDist I D x y ≠ ⊤) :
+@[expose, reducible] def metricSpaceOfNeTop
+    (hfin : ∀ x y : N, carnotCaratheodoryEDist I D x y ≠ ⊤) :
     MetricSpace (WithCarnotCaratheodory I N D) :=
   EMetricSpace.toMetricSpace fun x y ↦ hfin x.ofCC y.ofCC
 end EMetric
@@ -663,7 +694,7 @@ instance instIsLengthSpace :
 
 end WithCarnotCaratheodory
 /-- `PseudoMetricSpace` on `WithCarnotCaratheodory I M D` when `carnotCaratheodoryEDist ≠ ⊤`. -/
-@[reducible] def WithCarnotCaratheodory.pseudoMetricSpaceOfNeTop
+@[expose, reducible] def WithCarnotCaratheodory.pseudoMetricSpaceOfNeTop
     (hfin : ∀ x y : M, carnotCaratheodoryEDist I D x y ≠ ⊤) :
     PseudoMetricSpace (WithCarnotCaratheodory I M D) :=
   PseudoEMetricSpace.toPseudoMetricSpace fun x y ↦ hfin x.ofCC y.ofCC
@@ -801,7 +832,7 @@ theorem carnotCaratheodoryEDist_sq_le_subRiemannianEEnergy
     rw [carnotCaratheodoryEDist_def]
     exact iInf_le_of_le γ <| iInf_le_of_le h0 <| iInf_le_of_le h1 <| iInf_le_of_le hγ <|
       iInf_le _ hhor
-  exact (pow_le_pow_left' hle 2).trans
+  exact (pow_le_pow_left hle 2).trans
     ((pathELength_sq_le_mul_pathEEnergy γ zero_le_one).trans_eq (by simp))
 end SubRiemannianEnergy
 section Submersion
@@ -931,9 +962,9 @@ private lemma isHorizontalCurve_plane_line (i : Fin 2) :
   exact isHorizontalCurve_iff_curveVelocity.trans
     ⟨fun h ↦ (hpt 0).mp (h 0), fun h t ↦ (hpt t).mpr h⟩
 
-/-- Non-vacuity witness: the curve `t ↦ (t, 0)` in `EuclideanSpace ℝ (Fin 2)` is globally
-horizontal for `planeHorizontalDist`, whereas the vertical curve `t ↦ (0, t)` is not horizontal. -/
-theorem isHorizontalCurve_planeHorizontalDist_witness :
+-- Non-vacuity witness: the curve `t ↦ (t, 0)` in `EuclideanSpace ℝ (Fin 2)` is globally
+-- horizontal for `planeHorizontalDist`, whereas the vertical curve `t ↦ (0, t)` is not horizontal.
+example :
     IsHorizontalCurve 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) planeHorizontalDist
         (fun t : ℝ ↦ t • EuclideanSpace.single 0 1) ∧
       ¬ IsHorizontalCurve 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) planeHorizontalDist

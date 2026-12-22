@@ -2,12 +2,13 @@ module
 
 public import PaperLib.Combinatorics.Words.InfiniteWord
 public import PaperLib.Combinatorics.Words.SubwordPoset
-public import Mathlib.Data.Finset.Card
+public import PaperLib.Computability.Automata.PiecewiseExcluding
 public import Mathlib.Data.List.Count
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
@@ -39,15 +40,20 @@ fundamental identities of Rigo and Salimov (2015).
   preservation, abelian equivalence characterization at $k = 1$, monotonicity in $k$, and
   concatenation congruence / cancellation (`binomialEquiv_append_right_iff`,
   `binomialEquiv_append_left_iff`, `not_binomialEquiv_append_of_lt`).
-- `List.parikhVector`: Parikh vector $\Psi(u) : \alpha \to \mathbb{N}$ given by letter counts,
-  with `binomialEquiv_one_iff_parikhVector_eq`.
+- `List.parikhVector`: Parikh vector $\Psi(u) : \alpha \to \mathbb{N}$ given by letter counts
+  (`List.countVec`), with `binomialEquiv_one_iff_parikhVector_eq`.
 - `List.extendedParikhVector`: extended Parikh vector $\Psi_k(u)$ assigning $\binom{u}{x}$ to every
   word $x$ of length at most $k$, with `binomialEquiv_iff_extendedParikhVector_eq`.
 - `InfiniteWord.binomialComplexity`: $k$-binomial complexity
   $b_{\mathbf{w}, k}(n) = \#(\mathcal{F}_{\mathbf{w}}(n) / {\sim_k}) = \#\{\Psi_k(u)\}$.
+
+## References
+
+* Xiao-Tao Lü, Jin Chen, Zhi-Xiong Wen, Wen Wu, *On the 2-binomial complexity of the generalized
+  Thue-Morse words*, arXiv:2112.05347 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace List
 
@@ -75,13 +81,14 @@ theorem wordBinom_nil_right (u : List α) : wordBinom u [] = 1 := by
   cases u <;> rfl
 
 @[simp, grind =]
-theorem wordBinom_nil_cons (b : α) (v : List α) : wordBinom [] (b :: v) = 0 := rfl
+theorem wordBinom_nil_cons (b : α) (v : List α) : wordBinom [] (b :: v) = 0 := by rfl
 
 /-- Left Pascal recurrence for binomial coefficients of words:
 $\binom{au}{bv} = \binom{u}{bv} + \delta_{a,b}\binom{u}{v}$. -/
 @[simp, grind =]
 theorem wordBinom_cons_cons (a b : α) (u v : List α) :
-    wordBinom (a :: u) (b :: v) = wordBinom u (b :: v) + if a = b then wordBinom u v else 0 := rfl
+    wordBinom (a :: u) (b :: v) = wordBinom u (b :: v) + if a = b then wordBinom u v else 0 := by
+  rfl
 
 /-- If $|u| < |v|$, then $\binom{u}{v} = 0$. -/
 theorem wordBinom_eq_zero_of_lt {u v : List α} (h : u.length < v.length) : wordBinom u v = 0 := by
@@ -451,17 +458,23 @@ section ParikhAndEquiv
 
 variable {α : Type*} [DecidableEq α]
 
-/-- The Parikh vector $\Psi(u) : \alpha \to \mathbb{N}$ sending each letter $a$ to $|u|_a$. -/
-def parikhVector (u : List α) : α → ℕ := fun a ↦ u.count a
+/-- The Parikh vector $\Psi(u) : \alpha \to \mathbb{N}$ sending each letter $a$ to $|u|_a$,
+defined via `List.countVec`. -/
+def parikhVector (u : List α) : α → ℕ := List.countVec u
 
 /-- Definitional unfolding of `List.parikhVector`. -/
-theorem parikhVector_def (u : List α) : parikhVector u = fun a ↦ u.count a := rfl
+theorem parikhVector_def (u : List α) : parikhVector u = fun a ↦ u.count a := by rfl
+
+/-- `List.parikhVector` coincides with the canonical `List.countVec`. -/
+theorem parikhVector_eq_countVec (u : List α) : parikhVector u = List.countVec u := by rfl
 
 @[simp, grind =]
-theorem parikhVector_apply (u : List α) (a : α) : parikhVector u a = u.count a := rfl
+theorem parikhVector_apply (u : List α) (a : α) : parikhVector u a = u.count a :=
+  List.countVec_apply u a
 
-@[simp, grind =]
-theorem parikhVector_nil (a : α) : parikhVector ([] : List α) a = 0 := rfl
+@[grind =]
+theorem parikhVector_nil (a : α) : parikhVector ([] : List α) a = 0 := by
+  simp [parikhVector_apply]
 
 /-- Additivity of the Parikh vector under word concatenation. -/
 theorem parikhVector_append (u v : List α) (a : α) :
@@ -470,15 +483,15 @@ theorem parikhVector_append (u v : List α) (a : α) :
 /-- The extended $k$-Parikh vector $\Psi_k(u)$, assigning $\binom{u}{x}$ to every word
 $x \in \alpha^{\le k}$. -/
 def extendedParikhVector (k : ℕ) (u : List α) : {x : List α // x.length ≤ k} → ℕ :=
-  fun x ↦ wordBinom u x.1
+  fun x ↦ wordBinom u x.val
 
 /-- Definitional unfolding of `List.extendedParikhVector`. -/
 theorem extendedParikhVector_def (k : ℕ) (u : List α) :
-    extendedParikhVector k u = fun x ↦ wordBinom u x.1 := rfl
+    extendedParikhVector k u = fun x ↦ wordBinom u x.val := by rfl
 
 @[simp, grind =]
 theorem extendedParikhVector_apply (k : ℕ) (u : List α) (x : {x : List α // x.length ≤ k}) :
-    extendedParikhVector k u x = wordBinom u x.1 := rfl
+    extendedParikhVector k u x = wordBinom u x.val := by rfl
 
 /-- Two finite words $u, v \in \alpha^*$ are $k$-binomially equivalent ($u \sim_k v$) if
 $\binom{u}{x} = \binom{v}{x}$ for all words $x \in \alpha^*$ with $|x| \le k$. -/
@@ -487,11 +500,12 @@ def BinomialEquiv (k : ℕ) (u v : List α) : Prop :=
 
 /-- Definitional unfolding of `List.BinomialEquiv`. -/
 theorem binomialEquiv_def (k : ℕ) (u v : List α) :
-    BinomialEquiv k u v = ∀ x : List α, x.length ≤ k → wordBinom u x = wordBinom v x := rfl
+    BinomialEquiv k u v = ∀ x : List α, x.length ≤ k → wordBinom u x = wordBinom v x := by rfl
 
 @[simp, grind =]
 theorem binomialEquiv_iff {k : ℕ} {u v : List α} :
-    BinomialEquiv k u v ↔ ∀ x : List α, x.length ≤ k → wordBinom u x = wordBinom v x := Iff.rfl
+    BinomialEquiv k u v ↔ ∀ x : List α, x.length ≤ k → wordBinom u x = wordBinom v x := by
+  exact Iff.rfl
 
 /-- Reflexivity of $k$-binomial equivalence. -/
 @[refl]
@@ -517,7 +531,7 @@ theorem equivalence_binomialEquiv (k : ℕ) : Equivalence (@BinomialEquiv α _ k
 end ParikhAndEquiv
 
 /-- Setoid of $k$-binomial equivalence on `List α`. -/
-def binomialEquivSetoid (α : Type*) [DecidableEq α] (k : ℕ) : Setoid (List α) where
+@[expose] def binomialEquivSetoid (α : Type*) [DecidableEq α] (k : ℕ) : Setoid (List α) where
   r := BinomialEquiv k
   iseqv := equivalence_binomialEquiv k
 
@@ -534,7 +548,7 @@ theorem BinomialEquiv.of_le {k l : ℕ} {u v : List α} (hlk : l ≤ k) (h : Bin
 theorem binomialEquiv_iff_extendedParikhVector_eq {k : ℕ} {u v : List α} :
     BinomialEquiv k u v ↔ extendedParikhVector k u = extendedParikhVector k v := by
   constructor
-  · intro h; ext x; exact h x.1 x.2
+  · intro h; ext x; exact h x.val x.property
   · intro h x hx; exact congrFun h ⟨x, hx⟩
 
 /-- $1$-binomial equivalence is abelian equivalence: equal letter counts for all $a \in \alpha$. -/
@@ -551,14 +565,14 @@ theorem binomialEquiv_one_iff_count_eq {u v : List α} :
       | nil => simpa only [wordBinom_singleton] using h a
       | cons _ _ => simp at hx
 
-/-- $1$-binomial equivalence is equality of Parikh vectors. -/
-theorem binomialEquiv_one_iff_parikhVector_eq {u v : List α} :
-    BinomialEquiv 1 u v ↔ parikhVector u = parikhVector v := by
-  rw [binomialEquiv_one_iff_count_eq, funext_iff]; rfl
-
 /-- $1$-binomial equivalence is equivalent to `List.Perm`. -/
 theorem binomialEquiv_one_iff_perm {u v : List α} : BinomialEquiv 1 u v ↔ u.Perm v := by
   rw [binomialEquiv_one_iff_count_eq, List.perm_iff_count]
+
+/-- $1$-binomial equivalence is equality of Parikh vectors. -/
+theorem binomialEquiv_one_iff_parikhVector_eq {u v : List α} :
+    BinomialEquiv 1 u v ↔ parikhVector u = parikhVector v :=
+  binomialEquiv_one_iff_perm.trans List.perm_iff_countVec_eq
 
 /-- $2$-binomial equivalence is characterized by equal letter counts and equal pair counts. -/
 theorem binomialEquiv_two_iff {u v : List α} :
@@ -716,7 +730,8 @@ noncomputable def binomialComplexity (w : ℕ → α) (k n : ℕ) : ℕ :=
 /-- Definitional unfolding of `InfiniteWord.binomialComplexity`. -/
 theorem binomialComplexity_def (w : ℕ → α) (k n : ℕ) :
     binomialComplexity w k n =
-      (Quotient.mk (List.binomialEquivSetoid α k) '' oneSidedLanguageOfLength w n).ncard := rfl
+      (Quotient.mk (List.binomialEquivSetoid α k) '' oneSidedLanguageOfLength w n).ncard := by
+  rfl
 
 /-- The $k$-binomial complexity equals the number of distinct extended $k$-Parikh vectors
 $\Psi_k(u)$ over $u \in \mathcal{F}_{\mathbf{w}}(n)$. -/

@@ -139,7 +139,7 @@ theorem isProjectiveArc_iff_projectivization {p : ℕ} [Fact p.Prime]
       obtain ⟨c, hsum, i₀, hi₀⟩ := hnotli
       have hvecmul : Matrix.vecMul c ![P₁.rep, P₂.rep, P₃.rep] = 0 := by
         ext j
-        have hj := congrArg (fun x : H.submodule ↦ x.1 j) hsum
+        have hj := congrArg (fun x : H.submodule ↦ x.val j) hsum
         simpa [Matrix.vecMul, dotProduct, f, Fin.sum_univ_three, Finset.sum_apply] using hj
       have hdet0 : Matrix.det ![P₁.rep, P₂.rep, P₃.rep] = 0 :=
         Matrix.exists_vecMul_eq_zero_iff.mp ⟨c, fun hc ↦ hi₀ (congrFun hc i₀), hvecmul⟩

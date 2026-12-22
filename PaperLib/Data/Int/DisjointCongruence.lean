@@ -83,6 +83,8 @@ bounded pairwise greatest common divisors, proved unconditionally under standard
   (1968), 85–90.
 * Z.-W. Sun, *Finite covers of groups by cosets or subgroups*, *International Journal of
   Mathematics* **17** (2006), no. 9, 1047–1064.
+* Jan Fornal, Yu-Chen Sun, *On the problem of large gcd for disjoint residue classes*,
+  arXiv:2607.24655 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -471,13 +473,13 @@ theorem exists_pairwise_disjoint_gcd_eq {k : ℕ} (hk : 2 ≤ k) :
       (∀ i, 0 < (f i).modulus) ∧
       Pairwise (fun i j ↦ (f i).Disjoint (f j)) ∧
       ∀ i j : Fin k, i < j → Nat.gcd (f i).modulus (f j).modulus = k := by
-  refine ⟨fun i ↦ ⟨(i.1 : ℤ), k⟩, fun _ ↦ by dsimp only; omega, ?_,
+  refine ⟨fun i ↦ ⟨(i.val : ℤ), k⟩, fun _ ↦ by dsimp only; omega, ?_,
     fun _ _ _ ↦ Nat.gcd_self k⟩
   intro i j hij
   rw [disjoint_iff_emod_gcd_ne]
   dsimp only
-  rw [Nat.gcd_self, Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr i.2),
-    Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr j.2)]
+  rw [Nat.gcd_self, Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr i.isLt),
+    Int.emod_eq_of_lt (Nat.cast_nonneg _) (Nat.cast_lt.mpr j.isLt)]
   exact fun h ↦ hij (Fin.ext (Nat.cast_injective h))
 
 end OpenConjectures

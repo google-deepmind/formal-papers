@@ -47,6 +47,8 @@ critical specialization `CircleMethod.vinogradov_mean_value_critical`.
   `doi:10.1112/plms.12204`.
 * R. C. Vaughan, *The Hardy--Littlewood Method*, 2nd ed., Cambridge Tracts in Mathematics
   **125**, Cambridge University Press, 1997, `doi:10.1017/cbo9780511470929`.
+* Ataleshvara Bhargava, *Mean Value Estimates for a Real-Exponent Analogue of Waring's Problem*,
+  arXiv:2608.18356 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

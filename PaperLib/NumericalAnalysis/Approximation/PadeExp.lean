@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 
 import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
@@ -61,6 +62,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * N. J. Higham, *Functions of Matrices: Theory and Computation*, Society for Industrial and
   Applied Mathematics (SIAM), Philadelphia, PA, 2008, `doi:10.1137/1.9780898717778`,
   ISBN 978-0-89871-646-7.
+* Daniel O'Shea, Xiaoran Zhang, Shayan Mohammadian, Chongmin Song, *A high-order implicit time
+  integration method for linear and nonlinear dynamics with efficient computation of
+  accelerations*, arXiv:2409.13397 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

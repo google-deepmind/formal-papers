@@ -33,6 +33,11 @@ maximum modulus principle for the classical Type-$\mathrm{I}$ rectangular matrix
 * `Matrix.norm_le_of_forall_mem_shilovBoundary`,
   `Matrix.norm_le_of_forall_mem_shilovBoundary_of_differentiableOn`: vector-valued Shilov boundary
   maximum modulus principle for `r ≤ s`, together with rank-bound sharpness for `s < r`.
+
+## References
+
+* Yun Gao, *A High-Rank Gap Theorem for Type-I Bounded Symmetric Domains*, arXiv:2609.06348
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section

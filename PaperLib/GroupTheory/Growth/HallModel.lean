@@ -101,11 +101,17 @@ lemma HallGroup.carnotInvPoly_def {G : Type*} [Group G] {r : ℕ} (M : HallGroup
     rw [Equiv.apply_symm_apply, M.sys.evalProd_eq, evalOrdered_zero]
   simpa [h1] using h0
 
-private lemma eval_bind₁_eq {σ τ : Type*} (x : τ → ℚ) (f : σ → MvPolynomial τ ℚ)
+private lemma eval_aeval_eq {σ τ : Type*} (x : τ → ℚ) (f : σ → MvPolynomial τ ℚ)
     (p : MvPolynomial σ ℚ) :
-    MvPolynomial.eval x (MvPolynomial.bind₁ f p) =
-      MvPolynomial.eval (fun s ↦ MvPolynomial.eval x (f s)) p :=
-  MvPolynomial.eval₂Hom_bind₁ (RingHom.id ℚ) x f p
+    MvPolynomial.eval x (MvPolynomial.aeval f p) =
+      MvPolynomial.eval (fun s ↦ MvPolynomial.eval x (f s)) p := by
+  rw [MvPolynomial.map_aeval]
+  have hcomp :
+      (MvPolynomial.eval x).comp (algebraMap ℚ (MvPolynomial τ ℚ)) = RingHom.id ℚ := by
+    ext q
+    simp [MvPolynomial.algebraMap_eq]
+  rw [hcomp]
+  rfl
 
 /-- Every finitely generated torsion-free nilpotent group of class at most `r` admits a
 `HallGroup G r`. -/
@@ -115,36 +121,47 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
     Nonempty (HallGroup G r) := by
   classical
   obtain ⟨sys⟩ := exists_malcevSystem hr htf
+  have hmul_eq (x y : Fin sys.dim → ℤ) :
+      evalOrdered sys.gen (sys.evalProd.symm (sys.evalProd x * sys.evalProd y)) =
+        evalOrdered sys.gen x * evalOrdered sys.gen y := by
+    rw [← sys.evalProd_eq, Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq]
+  have hinv_eq (x : Fin sys.dim → ℤ) :
+      evalOrdered sys.gen (sys.evalProd.symm (sys.evalProd x)⁻¹) =
+        (evalOrdered sys.gen x)⁻¹ := by
+    rw [← sys.evalProd_eq, Equiv.apply_symm_apply, sys.evalProd_eq]
   let T : TailMalcev G sys.dim :=
     { gen := sys.gen
       wt := sys.wt
       wt_pos := sys.wt_pos
       wt_mono := sys.wt_mono
-      eval_inj := fun x y h ↦ sys.evalProd.injective (by simpa [sys.evalProd_eq] using h)
-      mul_closed := fun x y ↦ ⟨sys.evalProd.symm (sys.evalProd x * sys.evalProd y), by
-        rw [← sys.evalProd_eq, Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq]⟩
-      inv_closed := fun x ↦ ⟨sys.evalProd.symm (sys.evalProd x)⁻¹, by
-        rw [← sys.evalProd_eq, Equiv.apply_symm_apply, sys.evalProd_eq]⟩
+      eval_inj := fun x y h ↦ sys.evalProd.injective <| by
+        rw [sys.evalProd_eq, sys.evalProd_eq]
+        exact h
+      mul_closed := fun x y ↦
+        ⟨sys.evalProd.symm (sys.evalProd x * sys.evalProd y), hmul_eq x y⟩
+      inv_closed := fun x ↦ ⟨sys.evalProd.symm (sys.evalProd x)⁻¹, hinv_eq x⟩
       tail_mul_closed := fun k x y z hx hy hz i hi ↦ by
         have hzeq : z = sys.evalProd.symm (sys.evalProd x * sys.evalProd y) := by
           apply sys.evalProd.injective
-          rw [Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq, sys.evalProd_eq, hz]
+          rw [Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq, sys.evalProd_eq]
+          exact hz
         rw [hzeq]
         exact sys.tail_mul_closed k x y hx hy i hi
       tail_inv_closed := fun k x z hx hz i hi ↦ by
         have hzeq : z = sys.evalProd.symm (sys.evalProd x)⁻¹ := by
           apply sys.evalProd.injective
-          rw [Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq, hz]
+          rw [Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq]
+          exact hz
         rw [hzeq]
         exact sys.tail_inv_closed k x hx i hi
-      comm_support := fun i j ↦ ⟨sys.evalProd.symm ⁅sys.gen i, sys.gen j⁆, by
-        rw [← sys.evalProd_eq, Equiv.apply_symm_apply], fun l hl ↦ sys.comm_support i j l hl⟩ }
+      comm_support := fun i j ↦ ⟨sys.evalProd.symm ⁅sys.gen i, sys.gen j⁆,
+        (sys.evalProd_eq _).symm.trans (Equiv.apply_symm_apply _ _),
+        fun l hl ↦ sys.comm_support i j l hl⟩ }
   obtain ⟨H⟩ := exists_hallPoly T
   have hP_eval (x y : Fin sys.dim → ℤ) (l : Fin sys.dim) :
       MvPolynomial.eval (Sum.elim (fun i ↦ (x i : ℚ)) (fun j ↦ (y j : ℚ))) (H.P l) =
         (sys.evalProd.symm (sys.evalProd x * sys.evalProd y) l : ℚ) :=
-    H.eval_mul x y (sys.evalProd.symm (sys.evalProd x * sys.evalProd y))
-      (by rw [← sys.evalProd_eq, Equiv.apply_symm_apply, sys.evalProd_eq, sys.evalProd_eq]) l
+    H.eval_mul x y (sys.evalProd.symm (sys.evalProd x * sys.evalProd y)) (hmul_eq x y) l
   -- Build `polyInv` inductively on `k ≤ sys.dim`.
   have hinv_build : ∀ k ≤ sys.dim, ∃ I : Fin sys.dim → MvPolynomial (Fin sys.dim) ℚ,
       (∀ l : Fin sys.dim, l.val < k → HasWeightedDeg sys.wt (sys.wt l) (I l)) ∧
@@ -163,7 +180,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
       let l₀ : Fin sys.dim := ⟨k, hk⟩
       set Q := H.P l₀ - MvPolynomial.X (Sum.inl l₀) - MvPolynomial.X (Sum.inr l₀)
       let subQ : MvPolynomial (Fin sys.dim) ℚ :=
-        MvPolynomial.bind₁ (Sum.elim MvPolynomial.X I') Q
+        MvPolynomial.aeval (Sum.elim MvPolynomial.X I') Q
       let I_l₀ : MvPolynomial (Fin sys.dim) ℚ := -MvPolynomial.X l₀ - subQ
       have hsubQ_deg : HasWeightedDeg sys.wt (sys.wt l₀) subQ := by
         have hQdeg : HasWeightedDeg (Sum.elim sys.wt sys.wt) (sys.wt l₀) Q :=
@@ -173,7 +190,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
         rw [MvPolynomial.as_sum Q, map_sum]
         refine hasWeightedDeg_sum _ _ fun mon hmon ↦ ?_
         obtain ⟨_, hright, _, _⟩ := H.lower_tri l₀ mon hmon
-        rw [MvPolynomial.bind₁_monomial]
+        rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
         have hprod_deg : HasWeightedDeg sys.wt (monoWeight (Sum.elim sys.wt sys.wt) mon)
             (mon.prod fun s e ↦ Sum.elim MvPolynomial.X I' s ^ e) := by
           rw [Finsupp.prod, monoWeight_def, Finsupp.sum]
@@ -194,7 +211,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
         refine support_subset_of_eval_indep {i : Fin sys.dim | i < l₀} (-subQ) fun v ↦ ?_
         rw [map_neg, map_neg]; congr 1
         dsimp only [subQ]
-        rw [eval_bind₁_eq, eval_bind₁_eq]
+        rw [eval_aeval_eq, eval_aeval_eq]
         rw [MvPolynomial.as_sum Q, map_sum, map_sum]
         refine Finset.sum_congr rfl fun mon hmon ↦ ?_
         obtain ⟨hleft, hright, _, _⟩ := H.lower_tri l₀ mon hmon
@@ -237,7 +254,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
         have hQ_eq : MvPolynomial.eval (fun i ↦ (x i : ℚ)) subQ =
             MvPolynomial.eval (Sum.elim (fun i ↦ (x i : ℚ)) (fun j ↦ (y j : ℚ))) Q := by
           dsimp only [subQ]
-          rw [eval_bind₁_eq]
+          rw [eval_aeval_eq]
           rw [MvPolynomial.as_sum Q, map_sum, map_sum]
           refine Finset.sum_congr rfl fun mon hmon ↦ ?_
           obtain ⟨_, hright, _, _⟩ := H.lower_tri l₀ mon hmon
@@ -446,7 +463,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
       let pL : MvPolynomial (Fin 2) ℚ :=
         (q l).eval₂ MvPolynomial.C (MvPolynomial.X 0 + MvPolynomial.X 1)
       let pR : MvPolynomial (Fin 2) ℚ :=
-        MvPolynomial.bind₁ (Sum.elim (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 0))
+        MvPolynomial.aeval (Sum.elim (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 0))
           (fun i ↦ (q i).eval₂ MvPolynomial.C (MvPolynomial.X 1))) (H.P l)
       have hp_eq : pL = pR := by
         refine mvPoly_eq_of_nat_eval fun ab ↦ ?_
@@ -460,7 +477,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
               (Sum.elim (fun i ↦ (q i).eval (ab 0 : ℚ))
                 (fun i ↦ (q i).eval (ab 1 : ℚ))) (H.P l) := by
           dsimp only [pR]
-          rw [eval_bind₁_eq]
+          rw [eval_aeval_eq]
           congr 2; funext s; cases s with
           | inl i =>
             simp only [Sum.elim_inl]
@@ -488,7 +505,7 @@ theorem exists_hallModel {G : Type*} [Group G] [Group.FG G]
           MvPolynomial.eval
             (Sum.elim (fun i ↦ (q i).eval (z₁ : ℚ)) (fun i ↦ (q i).eval (z₂ : ℚ))) (H.P l) := by
         dsimp only [pR]
-        rw [eval_bind₁_eq]
+        rw [eval_aeval_eq]
         congr 2; funext s; cases s with
         | inl i =>
           simp only [Sum.elim_inl]

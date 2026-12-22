@@ -104,7 +104,7 @@ theorem isHyperbolicDomain_of_omits_two {W : Set ℂ} (hWo : IsOpen W) (hWc : Is
         rw [Set.image_univ, hcov_proj.surjective.range_eq, Set.image_univ, Subtype.range_coe]
         rfl
       rw [← himg]
-      exact (isCompact_univ.image hcov_proj.continuous).image continuous_subtype_val
+      exact (isCompact_univ.image hcov_proj.continuous).image continuous_subtypeVal
     exact hW_ne_univ (IsClopen.eq_univ ⟨hW_comp.isClosed, hWo⟩ hWc.nonempty)
   have hH : Nonempty (U ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ UpperHalfPlane) := by
     rcases Complex.noncompact_uniformization_complex_or_upperHalfPlane U hU_sc hU_nc with hC | hH
@@ -117,7 +117,7 @@ theorem isHyperbolicDomain_of_omits_two {W : Set ℂ} (hWo : IsOpen W) (hWc : Is
         ((TauCeti.UniversalCover.contMDiff_proj (I := 𝓘(ℂ)) (n := ω) x₀).of_le
           (by simp : (1 : ℕ∞ω) ≤ ω)).mdifferentiable one_ne_zero
       have hval_md : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : W_open → ℂ) :=
-        ((contMDiff_subtype_val (n := ω) (U := W_open)).of_le
+        ((contMDiff_subtypeVal (n := ω) (U := W_open)).of_le
           (by simp : (1 : ℕ∞ω) ≤ ω)).mdifferentiable one_ne_zero
       have hg_diff : Differentiable ℂ g := fun z ↦
         mdifferentiableAt_iff_differentiableAt.mp
@@ -143,10 +143,10 @@ theorem isHyperbolicDomain_of_omits_two {W : Set ℂ} (hWo : IsOpen W) (hWc : Is
       have hsub := Complex.subsingleton_compl_range_of_differentiable hg_diff hg_nc
       have ha_c : a ∈ (Set.range g)ᶜ := by
         rintro ⟨w, rfl⟩
-        exact ha (TauCeti.UniversalCover.proj (eC.symm w)).2
+        exact ha (TauCeti.UniversalCover.proj (eC.symm w)).property
       have hb_c : b ∈ (Set.range g)ᶜ := by
         rintro ⟨w, rfl⟩
-        exact hb (TauCeti.UniversalCover.proj (eC.symm w)).2
+        exact hb (TauCeti.UniversalCover.proj (eC.symm w)).property
       exact hab (hsub ha_c hb_c)
     · exact hH
   obtain ⟨eU⟩ := hH
@@ -155,7 +155,7 @@ theorem isHyperbolicDomain_of_omits_two {W : Set ℂ} (hWo : IsOpen W) (hWc : Is
     ((TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩) : W_open) : ℂ) else 0
   have hmaps : MapsTo p (ball (0 : ℂ) 1) W := fun z hz ↦ by
     simp only [p, hz, ↓reduceDIte]
-    exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).2
+    exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).property
   have hdiff : DifferentiableOn ℂ p (ball (0 : ℂ) 1) := by
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
     let hopen := (Metric.isOpen_ball : IsOpen (ball (0 : ℂ) 1)).isOpenEmbedding_subtypeVal
@@ -169,7 +169,7 @@ theorem isHyperbolicDomain_of_omits_two {W : Set ℂ} (hWo : IsOpen W) (hWc : Is
           (hopen.toOpenPartialHomeomorph (Subtype.val : ball (0 : ℂ) 1 → ℂ)).symm)
         (ball (0 : ℂ) 1) :=
       contMDiffOn_iff_contDiffOn.mp
-        ((((contMDiff_subtype_val (n := ω) (U := W_open)).comp
+        ((((contMDiff_subtypeVal (n := ω) (U := W_open)).comp
           (TauCeti.UniversalCover.contMDiff_proj (I := 𝓘(ℂ)) (n := ω) x₀)).comp
             e.symm.contMDiff).comp_contMDiffOn hsymm_cm)
     refine (hcomp_cd.differentiableOn (by simp)).congr fun w hw ↦ ?_
@@ -416,7 +416,7 @@ theorem IsClassK.not_eventuallyEq_iterate_id {E : Set (OnePoint ℂ)} {f : OnePo
   have hfk_D : ∀ x ∈ D, f^[k] x = x := fun x hxD ↦ (hDA hxD).2.self_of_nhds
   have hDc_empty : Dᶜ = ∅ := by
     by_contra hne_c
-    obtain ⟨p₀, hp₀⟩ := nonempty_iff_ne_empty.mpr hne_c
+    obtain ⟨p₀, hp₀⟩ := ne_empty_iff_nonempty.mp hne_c
     have hp₀_ne : p₀ ≠ x₀ := fun heq ↦ hp₀ (heq ▸ hx₀)
     obtain ⟨U_p, U_x, hUp, hUx, hpUp, hxUx, hdisj_px⟩ := t2_separation hp₀_ne
     have hdense := (hf.iterate k).dense_image hp₀ hUp hpUp
@@ -440,7 +440,7 @@ lemma irrational_of_forall_pow_exp_two_pi_ne_one {θ : ℝ}
   rintro ⟨q, rfl⟩
   have hN : 1 ≤ q.den := Nat.succ_le_of_lt q.pos
   refine h q.den hN ?_
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have hden_ne : (q.den : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr q.pos.ne'
   have hmul : (q.den : ℝ) * (q : ℝ) = (q.num : ℝ) := by
     rw [Rat.cast_def, mul_div_cancel₀ _ hden_ne]
@@ -466,10 +466,10 @@ lemma localInverse_covering_ball {Ω : Set ℂ} {p : ℂ → ℂ}
       IsOpen (p '' U₀) ∧ DifferentiableOn ℂ (Function.invFunOn p U₀) (p '' U₀) := by
   obtain ⟨V, hVo, hw₀V, hVinj⟩ := hp_cov.isLocalHomeomorph.isLocallyInjective w₀
   let U₀ : Set ℂ := Subtype.val '' V
-  have hU₀_open : IsOpen U₀ := isOpen_ball.isOpenMap_subtype_val V hVo
+  have hU₀_open : IsOpen U₀ := isOpen_ball.isOpenMap_subtypeVal V hVo
   have hU₀_sub : U₀ ⊆ ball (0 : ℂ) 1 := by
     rintro _ ⟨a, -, rfl⟩
-    exact a.2
+    exact a.property
   have hU₀_inj : InjOn p U₀ := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
     exact congrArg Subtype.val (hVinj ha hb (Subtype.ext hab))
@@ -516,32 +516,33 @@ lemma lift_biholomorph_to_unitDiscAut {Ω : Set ℂ} (hΩ : Complex.IsHyperbolic
       (hFinv_diff.comp hp_diff hmaps) (hFinv_maps.comp hmaps) Subset.rfl
       hmaps hp_diff hp_cov hu₁ h0_mem hpu₁_inv
   let G_c : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) :=
-    ⟨fun z ↦ ⟨G z.1, hG_maps z.2⟩,
-      Continuous.subtype_mk (hG_diff.continuousOn.comp_continuous continuous_subtype_val (·.2)) _⟩
+    ⟨fun z ↦ ⟨G z.val, hG_maps z.property⟩,
+      Continuous.subtype_mk (hG_diff.continuousOn.comp_continuous continuous_subtypeVal
+          (·.property)) _⟩
   let Ginv_c : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) :=
-    ⟨fun z ↦ ⟨G_inv z.1, hGinv_maps z.2⟩, Continuous.subtype_mk
-      (hGinv_diff.continuousOn.comp_continuous continuous_subtype_val (·.2)) _⟩
+    ⟨fun z ↦ ⟨G_inv z.val, hGinv_maps z.property⟩, Continuous.subtype_mk
+      (hGinv_diff.continuousOn.comp_continuous continuous_subtypeVal (·.property)) _⟩
   have hcomp_l : Ginv_c ∘ G_c = id := hp_cov.eq_of_comp_eq
     (Ginv_c.continuous.comp G_c.continuous) continuous_id
     (by
       ext z
-      change p (G_inv (G z.1)) = p z.1
-      rw [hpGinv (G z.1) (hG_maps z.2)]
+      change p (G_inv (G z.val)) = p z.val
+      rw [hpGinv (G z.val) (hG_maps z.property)]
       dsimp only [Function.comp_apply]
-      rw [hpG z.1 z.2]
+      rw [hpG z.val z.property]
       dsimp only [Function.comp_apply]
-      exact hFinv_left (p z.1) (hmaps z.2))
+      exact hFinv_left (p z.val) (hmaps z.property))
     ⟨0, h0_mem⟩ (Subtype.ext (by simp [G_c, Ginv_c, hG0, hGinv_u₁]))
   have hcomp_r : G_c ∘ Ginv_c = id := hp_cov.eq_of_comp_eq
     (G_c.continuous.comp Ginv_c.continuous) continuous_id
     (by
       ext z
-      change p (G (G_inv z.1)) = p z.1
-      rw [hpG (G_inv z.1) (hGinv_maps z.2)]
+      change p (G (G_inv z.val)) = p z.val
+      rw [hpG (G_inv z.val) (hGinv_maps z.property)]
       dsimp only [Function.comp_apply]
-      rw [hpGinv z.1 z.2]
+      rw [hpGinv z.val z.property]
       dsimp only [Function.comp_apply]
-      exact hFinv_right (p z.1) (hmaps z.2))
+      exact hFinv_right (p z.val) (hmaps z.property))
     ⟨u₁, hu₁⟩ (Subtype.ext (by simp [G_c, Ginv_c, hGinv_u₁, hG0]))
   obtain ⟨u, a, -, hua⟩ := TauCeti.exists_forall_unitDisc_eq_unitDiscStandardAutomorphismEquiv
     hG_diff hGinv_diff hG_maps hGinv_maps
@@ -571,7 +572,7 @@ lemma unitDiscAutFormula_deckToUnitDiscAut {Ω : Set ℂ} {p : ℂ → ℂ}
   have happ := Complex.deckToUnitDiscAut_apply hp_diff hp_cov γ z_ud
   have hzc : (z_ud : ℂ) = z := Complex.UnitDisc.coe_mk z (mem_ball_zero_iff.mp hz)
   have hsmul_eq :
-      ((γ • (⟨z_ud.1, mem_ball_zero_iff.mpr z_ud.norm_lt_one⟩ : ball (0 : ℂ) 1) :
+      ((γ • (⟨z_ud.val, mem_ball_zero_iff.mpr z_ud.norm_lt_one⟩ : ball (0 : ℂ) 1) :
         ball (0 : ℂ) 1) : ℂ) =
       ((γ • (⟨z, hz⟩ : ball (0 : ℂ) 1) : ball (0 : ℂ) 1) : ℂ) :=
     congrArg (fun x : ball (0 : ℂ) 1 ↦ ((γ • x : ball (0 : ℂ) 1) : ℂ)) (Subtype.ext hzc)
@@ -593,20 +594,21 @@ lemma mem_deckRange_iff {Ω : Set ℂ} {p : ℂ → ℂ}
     exact congrArg Subtype.val (deck.proj_smul γ ⟨z, hz⟩)
   · intro he
     let γ₀ : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1 :=
-      { toFun w := ⟨unitDiscAutFormula e w.1, mapsTo_unitDiscAutFormula_ball e w.2⟩
-        invFun w := ⟨unitDiscAutFormula e⁻¹ w.1, mapsTo_unitDiscAutFormula_ball e⁻¹ w.2⟩
-        left_inv w := Subtype.ext (unitDiscAutFormula_inv e (ball_subset_closedBall w.2))
-        right_inv w := Subtype.ext (unitDiscAutFormula_apply_inv e (ball_subset_closedBall w.2))
+      { toFun w := ⟨unitDiscAutFormula e w.val, mapsTo_unitDiscAutFormula_ball e w.property⟩
+        invFun w := ⟨unitDiscAutFormula e⁻¹ w.val, mapsTo_unitDiscAutFormula_ball e⁻¹ w.property⟩
+        left_inv w := Subtype.ext (unitDiscAutFormula_inv e (ball_subset_closedBall w.property))
+        right_inv w := Subtype.ext (unitDiscAutFormula_apply_inv e
+            (ball_subset_closedBall w.property))
         continuous_toFun := Continuous.subtype_mk
-          ((continuousOn_unitDiscAutFormula_closedBall e).comp_continuous continuous_subtype_val
-            fun w ↦ ball_subset_closedBall w.2) _
+          ((continuousOn_unitDiscAutFormula_closedBall e).comp_continuous continuous_subtypeVal
+            fun w ↦ ball_subset_closedBall w.property) _
         continuous_invFun := Continuous.subtype_mk
-          ((continuousOn_unitDiscAutFormula_closedBall e⁻¹).comp_continuous continuous_subtype_val
-            fun w ↦ ball_subset_closedBall w.2) _ }
+          ((continuousOn_unitDiscAutFormula_closedBall e⁻¹).comp_continuous continuous_subtypeVal
+            fun w ↦ ball_subset_closedBall w.property) _ }
     have hγ₀_mem : γ₀ ∈ deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω) := by
       rw [deck.mem_iff]
       ext w
-      exact he w.1 w.2
+      exact he w.val w.property
     let γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω) := ⟨γ₀, hγ₀_mem⟩
     refine ⟨γ, Subtype.ext (Equiv.ext fun z ↦ Complex.UnitDisc.coe_injective ?_)⟩
     rw [Complex.deckToUnitDiscAut_apply, coe_apply_eq_unitDiscAutFormula]
@@ -666,13 +668,13 @@ lemma deckRange_eq_one_of_fixed_and_discrete {Ω : Set ℂ} {p : ℂ → ℂ}
   have hfix_one : ∀ e ∈ (Complex.deckToUnitDiscAut hp_diff hp_cov).range,
       ∀ w ∈ ball (0 : ℂ) 1, unitDiscAutFormula e w = w → e = 1 := by
     rintro _ ⟨γ, rfl⟩ w hw hfw
-    have hsmul : γ.1 ⟨w, hw⟩ = id ⟨w, hw⟩ := by
+    have hsmul : γ.val ⟨w, hw⟩ = id ⟨w, hw⟩ := by
       apply Subtype.ext
       change ((γ • (⟨w, hw⟩ : ball (0 : ℂ) 1) : ball (0 : ℂ) 1) : ℂ) = w
       rw [← unitDiscAutFormula_deckToUnitDiscAut hp_diff hp_cov γ hw]
       exact hfw
-    have hγ1_fun : (γ.1 : ball (0 : ℂ) 1 → ball (0 : ℂ) 1) = id :=
-      hp_cov.eq_of_comp_eq γ.1.continuous continuous_id
+    have hγ1_fun : (γ.val : ball (0 : ℂ) 1 → ball (0 : ℂ) 1) = id :=
+      hp_cov.eq_of_comp_eq γ.val.continuous continuous_id
         (by
           ext x
           exact congrArg Subtype.val (deck.proj_smul γ x))
@@ -927,14 +929,14 @@ lemma exists_commuting_approx_seq {Ω : Set ℂ} (hΩ : Complex.IsHyperbolicDoma
             ⟨⟨u, hu⟩, Subtype.ext hpu⟩
         rw [continuousOn_iff_continuous_domRestrict, (hp_cov.isQuotientMap hp_surj).continuous_iff]
         have hcomp_eq : Ω.domRestrict F ∘ hmaps.restrict p (ball (0 : ℂ) 1) Ω =
-            fun w : ball (0 : ℂ) 1 ↦ p (unitDiscAutFormula e_F w.1) := by
+            fun w : ball (0 : ℂ) 1 ↦ p (unitDiscAutFormula e_F w.val) := by
           ext w
-          exact (he_F w.1 w.2).symm
+          exact (he_F w.val w.property).symm
         rw [hcomp_eq]
         exact hp_diff.continuousOn.comp_continuous
           ((continuousOn_unitDiscAutFormula_closedBall e_F).comp_continuous
-            continuous_subtype_val fun w ↦ ball_subset_closedBall w.2)
-          fun w ↦ mapsTo_unitDiscAutFormula_ball e_F w.2
+            continuous_subtypeVal fun w ↦ ball_subset_closedBall w.property)
+          fun w ↦ mapsTo_unitDiscAutFormula_ball e_F w.property
       have hiter_cont : ∀ n : ℕ, ContinuousOn (F^[n]) Ω := by
         intro n
         induction n with
@@ -944,32 +946,32 @@ lemma exists_commuting_approx_seq {Ω : Set ℂ} (hΩ : Complex.IsHyperbolicDoma
           exact hF_cont_Ω.comp ih (hF_bij.mapsTo.iterate n)
       exact hiter_cont (m_seq j) |>.mono hK_sub_Ω
     let lift₁ : ball (0 : ℂ) r₁ → ball (0 : ℂ) 1 := fun z ↦
-      ⟨unitDiscAutFormula (d⁻¹ * e_F ^ m_seq j) z.1,
-        mapsTo_unitDiscAutFormula_ball _ (hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.2)))⟩
+      ⟨unitDiscAutFormula (d⁻¹ * e_F ^ m_seq j) z.val,
+        mapsTo_unitDiscAutFormula_ball _ (hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.property)))⟩
     let lift₂ : ball (0 : ℂ) r₁ → ball (0 : ℂ) 1 := fun z ↦
-      ⟨ψ_seq j z.1, (hψ_mem z.1 (ball_subset_closedBall z.2)).1⟩
+      ⟨ψ_seq j z.val, (hψ_mem z.val (ball_subset_closedBall z.property)).1⟩
     have hlift₁_cont : Continuous lift₁ := Continuous.subtype_mk
-      ((continuousOn_unitDiscAutFormula_closedBall _).comp_continuous continuous_subtype_val
-        fun z ↦ ball_subset_closedBall (hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.2)))) _
+      ((continuousOn_unitDiscAutFormula_closedBall _).comp_continuous continuous_subtypeVal
+        fun z ↦ ball_subset_closedBall (hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.property)))) _
     have hlift₂_cont : Continuous lift₂ := by
       refine Continuous.subtype_mk ?_ _
-      have hp_sub_cont : Continuous (fun z : ball (0 : ℂ) r₁ ↦ p z.1) :=
-        hp_diff.continuousOn.comp_continuous continuous_subtype_val
-          fun z ↦ hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.2))
-      have hFp_cont : Continuous (fun z : ball (0 : ℂ) r₁ ↦ F^[m_seq j] (p z.1)) :=
-        hF_cont.comp_continuous hp_sub_cont fun z ↦ ⟨z.1, ball_subset_closedBall z.2, rfl⟩
+      have hp_sub_cont : Continuous (fun z : ball (0 : ℂ) r₁ ↦ p z.val) :=
+        hp_diff.continuousOn.comp_continuous continuous_subtypeVal
+          fun z ↦ hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.property))
+      have hFp_cont : Continuous (fun z : ball (0 : ℂ) r₁ ↦ F^[m_seq j] (p z.val)) :=
+        hF_cont.comp_continuous hp_sub_cont fun z ↦ ⟨z.val, ball_subset_closedBall z.property, rfl⟩
       exact (hinv_diff.continuousOn.mono hcb_V₀).comp_continuous hFp_cont
-        fun z ↦ hj_cb z.1 (ball_subset_closedBall z.2)
+        fun z ↦ hj_cb z.val (ball_subset_closedBall z.property)
     have hcomp_lifts : hmaps.restrict p (ball (0 : ℂ) 1) Ω ∘ lift₁ =
         hmaps.restrict p (ball (0 : ℂ) 1) Ω ∘ lift₂ := by
       ext z
-      have hz_b1 : z.1 ∈ ball (0 : ℂ) 1 := hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.2))
+      have hz_b1 : z.val ∈ ball (0 : ℂ) 1 := hU₀_sub (hcb_r₁_U₀ (ball_subset_closedBall z.property))
       have hd_inv_H : d⁻¹ ∈ H := H.inv_mem hd_H
-      change p (unitDiscAutFormula (d⁻¹ * e_F ^ m_seq j) z.1) = p (ψ_seq j z.1)
+      change p (unitDiscAutFormula (d⁻¹ * e_F ^ m_seq j) z.val) = p (ψ_seq j z.val)
       rw [unitDiscAutFormula_mul d⁻¹ (e_F ^ m_seq j) (ball_subset_closedBall hz_b1),
         (mem_deckRange_iff hp_diff hp_cov d⁻¹).mp hd_inv_H _
           (mapsTo_unitDiscAutFormula_ball (e_F ^ m_seq j) hz_b1),
-        he_iter (m_seq j) z.1 hz_b1, (hψ_mem z.1 (ball_subset_closedBall z.2)).2]
+        he_iter (m_seq j) z.val hz_b1, (hψ_mem z.val (ball_subset_closedBall z.property)).2]
     have hlifts_eq := hp_cov.eq_of_comp_eq hlift₁_cont hlift₂_cont hcomp_lifts
       ⟨0, mem_ball_self hr₁⟩ (Subtype.ext hhj_0)
     exact ⟨d, hd_H, fun z hz ↦ congrArg Subtype.val (congrFun hlifts_eq ⟨z, hz⟩)⟩
@@ -1272,15 +1274,15 @@ lemma not_bijOn_punctured_ball_fatouComponent_planar {E : Set (OnePoint ℂ)}
       ((hφ_plan_diff w hw).differentiableAt (hpunc_open.mem_nhds hw)))).mdifferentiableWithinAt
   have hJ_inf : (sphereJuliaSet E f).Infinite := hf.infinite_sphereJuliaSet hnm
   let embJ := hJ_inf.natEmbedding (sphereJuliaSet E f)
-  let q₁ : OnePoint ℂ := (embJ 0).1
-  let q₂ : OnePoint ℂ := (embJ 1).1
-  let q₃ : OnePoint ℂ := (embJ 2).1
+  let q₁ : OnePoint ℂ := (embJ 0).val
+  let q₂ : OnePoint ℂ := (embJ 1).val
+  let q₃ : OnePoint ℂ := (embJ 2).val
   have hq12 : q₁ ≠ q₂ := fun h ↦ (by decide : (0 : ℕ) ≠ 1) (embJ.injective (Subtype.ext h))
   have hq13 : q₁ ≠ q₃ := fun h ↦ (by decide : (0 : ℕ) ≠ 2) (embJ.injective (Subtype.ext h))
   have hq23 : q₂ ≠ q₃ := fun h ↦ (by decide : (1 : ℕ) ≠ 2) (embJ.injective (Subtype.ext h))
-  have hq₁_J : q₁ ∈ sphereJuliaSet E f := (embJ 0).2
-  have hq₂_J : q₂ ∈ sphereJuliaSet E f := (embJ 1).2
-  have hq₃_J : q₃ ∈ sphereJuliaSet E f := (embJ 2).2
+  have hq₁_J : q₁ ∈ sphereJuliaSet E f := (embJ 0).property
+  have hq₂_J : q₂ ∈ sphereJuliaSet E f := (embJ 1).property
+  have hq₃_J : q₃ ∈ sphereJuliaSet E f := (embJ 2).property
   have homit : ∀ w ∈ ball (0 : ℂ) 1 \ {0}, φ w ≠ q₁ ∧ φ w ≠ q₂ ∧ φ w ≠ q₃ := fun w hw ↦ by
     have hφU : φ w ∈ sphereFatouSet E f := hU.1.subset_sphereFatouSet (hφ_bij.mapsTo hw)
     exact ⟨fun h ↦ hq₁_J (h ▸ hφU), fun h ↦ hq₂_J (h ▸ hφU), fun h ↦ hq₃_J (h ▸ hφU)⟩

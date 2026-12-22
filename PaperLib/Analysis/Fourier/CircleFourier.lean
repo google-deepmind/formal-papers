@@ -8,10 +8,10 @@ module
 public import PaperLib.Analysis.PDE.PolarHarmonic
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import TauCeti.Geometry.Euclidean.Circle
 
-import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.Geometry.Euclidean.Volume.Sphere
+import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
 /-!
 # Planar Unit-Circle Fourier Analysis and Phase-Modulated Harmonic Bases
@@ -23,18 +23,21 @@ Fourier orthonormal Hilbert bases of `L²(S¹)` under standard Lean axioms.
 
 ## Main declarations
 
-- `InnerProductSpace.planarToComplex`, `InnerProductSpace.planarToComplexLI`,
+- `InnerProductSpace.orthonormalBasisOneI_repr_symm_polarUnitVec`,
   `InnerProductSpace.planarArg`, `InnerProductSpace.polarUnitSphere`,
-  `InnerProductSpace.polarAddCircleHomeomorph`: planar complex coordinates, principal polar angle,
-  angular unit-circle parametrization, and quotient homeomorphism from `AddCircle (2 * Real.pi)`.
+  `InnerProductSpace.circleSphereHomeomorph_coe_eq_polarUnitSphere`,
+  `InnerProductSpace.polarUnitSphere_planarArg`,
+  `InnerProductSpace.circleSphereHomeomorph_symm_apply`: principal polar angle, angular unit-circle
+  parametrization, and bridges with `Complex.orthonormalBasisOneI` and
+  `TauCeti.circleSphereHomeomorph`.
 - `MeasureTheory.unitCircleMeasure`,
-  `MeasureTheory.map_polarUnitSphere_restrict_Ioc_neg_pi_pi`,
-  `MeasureTheory.map_polarAddCircleHomeomorph_haarAddCircle`,
-  `MeasureTheory.measurePreserving_polarAddCircleHomeomorph`,
-  `MeasureTheory.measurePreserving_polarAddCircleHomeomorph_symm`,
-  `MeasureTheory.map_polarUnitSphere_restrict_Ioc`,
-  `MeasureTheory.map_polarUnitSphere_restrict_Ioc_zero_two_pi`,
   `MeasureTheory.unitCircleMeasure_univ`, `MeasureTheory.unitCircleMeasure_real_univ`,
+  `MeasureTheory.map_circleSphereHomeomorph_smul_haarAddCircle`,
+  `MeasureTheory.measurePreserving_circleSphereHomeomorph`,
+  `MeasureTheory.measurePreserving_circleSphereHomeomorph_symm`,
+  `MeasureTheory.map_polarUnitSphere_restrict_Ioc`,
+  `MeasureTheory.map_polarUnitSphere_restrict_Ioc_neg_pi_pi`,
+  `MeasureTheory.map_polarUnitSphere_restrict_Ioc_zero_two_pi`,
   `MeasureTheory.integral_unitCircleMeasure_eq_intervalIntegral`,
   `MeasureTheory.integral_unitCircleMeasure_eq_intervalIntegral_neg_pi_pi`,
   `MeasureTheory.integral_unitCircleMeasure_eq_intervalIntegral_zero_two_pi`,
@@ -59,6 +62,11 @@ Fourier orthonormal Hilbert bases of `L²(S¹)` under standard Lean axioms.
   `MeasureTheory.modulatedCircleFourierBasis_repr_apply`,
   `MeasureTheory.norm_circleFourierBasis_zero`: unitary `L²` pullback, standard and phase-modulated
   Fourier Hilbert bases of `L²(S¹)`, coefficient formulas, and zero-mode benchmark.
+
+## References
+
+* Nuutti Hyvönen, Lisa Schätzle, *Direct reconstruction for acoustic inverse Born scattering*,
+  arXiv:2606.05977 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,91 +76,35 @@ noncomputable section
 open Filter Set Topology
 open scoped ComplexConjugate ENNReal InnerProductSpace NNReal RealInnerProductSpace
 
-/-! ### 1. Planar Complex Identification, Polar Angle, and Unit-Circle Parametrization -/
+/-! ### 1. Polar Angle and Unit-Circle Parametrization -/
 
 namespace InnerProductSpace
 
-/-- Canonical `ℝ`-linear isometric identification `(x₀, x₁) ↦ x₀ + I * x₁` of the Euclidean plane
-`EuclideanSpace ℝ (Fin 2)` with `ℂ`. -/
-def planarToComplex (x : EuclideanSpace ℝ (Fin 2)) : ℂ := (x 0 : ℂ) + Complex.I * (x 1 : ℂ)
+/-- Evaluates `Complex.orthonormalBasisOneI.repr.symm` on the polar unit radial vector
+`polarUnitVec θ`. -/
+@[simp, grind =] theorem orthonormalBasisOneI_repr_symm_polarUnitVec (θ : ℝ) :
+    Complex.orthonormalBasisOneI.repr.symm (polarUnitVec θ) =
+      Complex.exp ((θ : ℂ) * Complex.I) := by
+  rw [Complex.orthonormalBasisOneI_repr_symm_apply, polarUnitVec_apply, polarUnitVec_apply,
+    Complex.exp_mul_I]
+  simp
 
-/-- Definitional unfolding of `InnerProductSpace.planarToComplex`. -/
-theorem planarToComplex_def (x : EuclideanSpace ℝ (Fin 2)) :
-    planarToComplex x = (x 0 : ℂ) + Complex.I * (x 1 : ℂ) := by rfl
-
-@[simp, grind =] theorem re_planarToComplex (x : EuclideanSpace ℝ (Fin 2)) :
-    (planarToComplex x).re = x 0 := by simp [planarToComplex_def]
-
-@[simp, grind =] theorem im_planarToComplex (x : EuclideanSpace ℝ (Fin 2)) :
-    (planarToComplex x).im = x 1 := by simp [planarToComplex_def]
-
-@[simp, grind =] theorem planarToComplex_zero : planarToComplex 0 = 0 := by
-  simp [planarToComplex_def]
-
-/-- Additivity of `planarToComplex`. -/
-theorem planarToComplex_add (x y : EuclideanSpace ℝ (Fin 2)) :
-    planarToComplex (x + y) = planarToComplex x + planarToComplex y := by
-  simp only [planarToComplex_def, PiLp.add_apply, Complex.ofReal_add]; ring
-
-@[simp, grind =] theorem planarToComplex_neg (x : EuclideanSpace ℝ (Fin 2)) :
-    planarToComplex (-x) = -planarToComplex x := by
-  simp only [planarToComplex_def, PiLp.neg_apply, Complex.ofReal_neg]; ring
-
-@[simp, grind =] theorem planarToComplex_smul (r : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
-    planarToComplex (r • x) = (r : ℂ) * planarToComplex x := by
-  simp only [planarToComplex_def, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul]; ring
-
-/-- `planarToComplex` preserves Euclidean norms. -/
-@[simp, grind =] theorem norm_planarToComplex (x : EuclideanSpace ℝ (Fin 2)) :
-    ‖planarToComplex x‖ = ‖x‖ := by
-  rw [Complex.norm_def, Complex.normSq_apply, re_planarToComplex, im_planarToComplex,
-    EuclideanSpace.norm_eq]
-  simp only [Fin.sum_univ_two, Real.norm_eq_abs, sq, abs_mul_abs_self]
-
-/-- `ℝ`-linear isometric equivalence between `EuclideanSpace ℝ (Fin 2)` and `ℂ` induced by
-`planarToComplex`. -/
-def planarToComplexLI : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ where
-  toFun := planarToComplex
-  invFun z := !₂[z.re, z.im]
-  map_add' := planarToComplex_add
-  map_smul' r x := by simp [planarToComplex_smul, Complex.real_smul]
-  left_inv x := by ext i; fin_cases i <;> simp
-  right_inv z := by apply Complex.ext <;> simp
-  norm_map' := norm_planarToComplex
-
-@[simp, grind =] theorem coe_planarToComplexLI : ⇑planarToComplexLI = planarToComplex := by rfl
-
-@[simp, grind =] theorem planarToComplexLI_symm_apply (z : ℂ) (i : Fin 2) :
-    planarToComplexLI.symm z i = ![z.re, z.im] i := by rfl
-
-/-- Continuity of `planarToComplex`. -/
-@[fun_prop] theorem continuous_planarToComplex : Continuous planarToComplex :=
-  planarToComplexLI.continuous
-
-@[simp, grind =] theorem planarToComplex_eq_zero_iff {x : EuclideanSpace ℝ (Fin 2)} :
-    planarToComplex x = 0 ↔ x = 0 := planarToComplexLI.map_eq_zero_iff
-
-/-- Evaluates `planarToComplex` on the polar unit radial vector `polarUnitVec θ`. -/
-@[simp, grind =] theorem planarToComplex_polarUnitVec (θ : ℝ) :
-    planarToComplex (polarUnitVec θ) = Complex.exp ((θ : ℂ) * Complex.I) := by
-  rw [planarToComplex_def, polarUnitVec_apply, polarUnitVec_apply, Complex.exp_mul_I]
-  simp [mul_comm Complex.I]
-
-/-- Principal polar angle `arg (x₀ + I * x₁) ∈ (-π, π]` of `x : EuclideanSpace ℝ (Fin 2)`. -/
-def planarArg (x : EuclideanSpace ℝ (Fin 2)) : ℝ := Complex.arg (planarToComplex x)
+/-- Principal polar angle `arg (x₀ + x₁ * I) ∈ (-π, π]` of `x : EuclideanSpace ℝ (Fin 2)`. -/
+def planarArg (x : EuclideanSpace ℝ (Fin 2)) : ℝ :=
+  Complex.arg (Complex.orthonormalBasisOneI.repr.symm x)
 
 /-- Definitional unfolding of `InnerProductSpace.planarArg`. -/
 theorem planarArg_def (x : EuclideanSpace ℝ (Fin 2)) :
-    planarArg x = Complex.arg (planarToComplex x) := by rfl
+    planarArg x = Complex.arg (Complex.orthonormalBasisOneI.repr.symm x) := by rfl
 
 /-- Borel measurability of `planarArg`. -/
 @[fun_prop] theorem measurable_planarArg : Measurable planarArg :=
-  Complex.measurable_arg.comp continuous_planarToComplex.measurable
+  Complex.measurable_arg.comp Complex.orthonormalBasisOneI.repr.symm.continuous.measurable
 
 /-- Positive radial scaling leaves the planar polar angle unchanged. -/
 theorem planarArg_smul_of_pos {r : ℝ} (hr : 0 < r) (x : EuclideanSpace ℝ (Fin 2)) :
     planarArg (r • x) = planarArg x := by
-  rw [planarArg_def, planarToComplex_smul, Complex.arg_real_mul _ hr, planarArg_def]
+  rw [planarArg_def, map_smul, Complex.real_smul, Complex.arg_ofReal_mul hr, planarArg_def]
 
 /-- Parametrization `θ ↦ (cos θ, sin θ)` of `Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1`. -/
 def polarUnitSphere (θ : ℝ) : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
@@ -182,59 +134,33 @@ theorem polarUnitSphere_add_pi (θ : ℝ) :
 theorem continuous_polarUnitSphere : Continuous polarUnitSphere :=
   (contDiff_polarUnitVec (n := 1)).continuous.subtype_mk _
 
-private def circleHomeomorphUnitSphere :
-    Circle ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 where
-  toFun z := ⟨planarToComplexLI.symm (z : ℂ),
-    mem_sphere_zero_iff_norm.mpr (by rw [LinearIsometryEquiv.norm_map]; exact Circle.norm_coe z)⟩
-  invFun u := ⟨planarToComplex (u : EuclideanSpace ℝ (Fin 2)),
-    mem_sphere_zero_iff_norm.mpr (by simp)⟩
-  left_inv z := by apply Subtype.ext; simp [← coe_planarToComplexLI]
-  right_inv u := by apply Subtype.ext; simp [← coe_planarToComplexLI]
-  continuous_toFun := Continuous.subtype_mk
-    (planarToComplexLI.symm.continuous.comp continuous_subtype_val) fun z ↦
-      mem_sphere_zero_iff_norm.mpr <| by
-        dsimp only [Function.comp_def]; rw [LinearIsometryEquiv.norm_map]; exact Circle.norm_coe z
-  continuous_invFun := Continuous.subtype_mk
-    (continuous_planarToComplex.comp continuous_subtype_val)
-    fun _ ↦ mem_sphere_zero_iff_norm.mpr (by simp)
-
-/-- Canonical homeomorphism from `AddCircle (2 * Real.pi)` onto the planar unit circle
-`Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1` induced by `polarUnitSphere`. -/
-def polarAddCircleHomeomorph :
-    AddCircle (2 * Real.pi) ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
-  (AddCircle.homeomorphCircle (T := 2 * Real.pi) Real.two_pi_pos.ne').trans
-    circleHomeomorphUnitSphere
-
+/-- Evaluates `TauCeti.circleSphereHomeomorph` on a real angle as `polarUnitSphere θ`. -/
 @[simp, grind =]
-theorem polarAddCircleHomeomorph_coe (θ : ℝ) :
-    polarAddCircleHomeomorph (θ : AddCircle (2 * Real.pi)) = polarUnitSphere θ := by
-  apply Subtype.ext; apply planarToComplexLI.injective
-  have h1 : planarToComplexLI (polarAddCircleHomeomorph (θ : AddCircle (2 * Real.pi))) =
-      ((AddCircle.toCircle (θ : AddCircle (2 * Real.pi)) : Circle) : ℂ) := by
-    change planarToComplexLI (planarToComplexLI.symm
-      ((AddCircle.homeomorphCircle Real.two_pi_pos.ne' (θ : AddCircle (2 * Real.pi)) :
-        Circle) : ℂ)) = _
-    rw [planarToComplexLI.apply_symm_apply, AddCircle.homeomorphCircle_apply]
-  rw [h1, AddCircle.toCircle, Function.Periodic.lift_coe, Circle.coe_exp, coe_planarToComplexLI,
-    coe_polarUnitSphere, planarToComplex_polarUnitVec]
-  congr 1; push_cast; field_simp [Real.two_pi_pos.ne']
+theorem circleSphereHomeomorph_coe_eq_polarUnitSphere (θ : ℝ) :
+    TauCeti.circleSphereHomeomorph (θ : AddCircle (2 * Real.pi)) = polarUnitSphere θ := by
+  apply Subtype.ext
+  rw [TauCeti.circleSphereHomeomorph_coe, coe_polarUnitSphere, polarUnitVec_def]
 
 /-- Recovering a unit vector on `S¹` from its principal polar angle `planarArg`. -/
 @[simp, grind =]
 theorem polarUnitSphere_planarArg (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     polarUnitSphere (planarArg (u : EuclideanSpace ℝ (Fin 2))) = u := by
-  apply Subtype.ext; apply planarToComplexLI.injective
-  rw [coe_planarToComplexLI, coe_polarUnitSphere, planarToComplex_polarUnitVec, planarArg_def]
-  have hnorm : ‖planarToComplex (u : EuclideanSpace ℝ (Fin 2))‖ = 1 := by simp
-  have hexp := Complex.norm_mul_exp_arg_mul_I (planarToComplex (u : EuclideanSpace ℝ (Fin 2)))
+  apply Subtype.ext; apply Complex.orthonormalBasisOneI.repr.symm.injective
+  rw [coe_polarUnitSphere, orthonormalBasisOneI_repr_symm_polarUnitVec, planarArg_def]
+  have hnorm : ‖Complex.orthonormalBasisOneI.repr.symm (u : EuclideanSpace ℝ (Fin 2))‖ = 1 := by
+    rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp u.property
+  have hexp := Complex.norm_mul_exp_arg_mul_I
+    (Complex.orthonormalBasisOneI.repr.symm (u : EuclideanSpace ℝ (Fin 2)))
   rwa [hnorm, Complex.ofReal_one, one_mul] at hexp
 
+/-- The inverse of `TauCeti.circleSphereHomeomorph` computes the principal polar angle modulo `2π`.
+-/
 @[simp, grind =]
-theorem polarAddCircleHomeomorph_symm_apply
+theorem circleSphereHomeomorph_symm_apply
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    polarAddCircleHomeomorph.symm u =
+    TauCeti.circleSphereHomeomorph.symm u =
       (planarArg (u : EuclideanSpace ℝ (Fin 2)) : AddCircle (2 * Real.pi)) := by
-  apply polarAddCircleHomeomorph.injective; simp
+  apply TauCeti.circleSphereHomeomorph.injective; simp
 
 end InnerProductSpace
 
@@ -267,149 +193,56 @@ instance instSigmaFiniteUnitCircleMeasure : SigmaFinite unitCircleMeasure := inf
 /-- `unitCircleMeasure` is s-finite. -/
 instance instSFiniteUnitCircleMeasure : SFinite unitCircleMeasure := inferInstance
 
-private def clampUnitSphere (x : E2) : S1 :=
-  if hx : x = 0 then InnerProductSpace.polarUnitSphere 0 else ⟨‖x‖⁻¹ • x, by
-    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx)]⟩
+/-- Total arc-length measure of the planar unit circle `S¹` in `ℝ≥0∞` equals `2π`. -/
+@[simp, grind =]
+theorem unitCircleMeasure_univ :
+    unitCircleMeasure Set.univ = ENNReal.ofReal (2 * Real.pi) := by
+  rw [unitCircleMeasure_def, TauCeti.toSphere_volume_apply_univ]
+  simp [Real.Gamma_one]
 
-private def radialConeExt (φ : C(S1, ℝ)) (x : E2) : ℝ := ‖x‖ * φ (clampUnitSphere x)
+/-- Total real-valued arc-length measure of the planar unit circle `S¹` equals `2π`. -/
+@[simp, grind =]
+theorem unitCircleMeasure_real_univ : unitCircleMeasure.real Set.univ = 2 * Real.pi := by
+  rw [Measure.real, unitCircleMeasure_univ, ENNReal.toReal_ofReal Real.two_pi_pos.le]
 
-private lemma continuous_radialConeExt (φ : C(S1, ℝ)) : Continuous (radialConeExt φ) := by
-  rw [continuous_iff_continuousAt]; intro x
-  by_cases hx : x = 0
-  · subst hx; rw [Metric.continuousAt_iff]; intro ε hε
-    refine ⟨ε / (‖φ‖ + 1), div_pos hε (by positivity), fun y hy ↦ ?_⟩
-    rw [dist_zero_right] at hy
-    have h0 : radialConeExt φ 0 = 0 := by simp [radialConeExt]
-    rw [h0, dist_zero_right]; simp only [radialConeExt, Real.norm_eq_abs, abs_mul, abs_norm]
-    calc ‖y‖ * |φ (clampUnitSphere y)|
-        ≤ ‖y‖ * (‖φ‖ + 1) := mul_le_mul_of_nonneg_left
-            ((φ.norm_coe_le_norm _).trans (by linarith)) (norm_nonneg y)
-      _ < (ε / (‖φ‖ + 1)) * (‖φ‖ + 1) := mul_lt_mul_of_pos_right hy (by positivity)
-      _ = ε := div_mul_cancel₀ ε (by positivity)
-  · have hray : ContinuousAt (fun z : E2 ↦ ‖z‖⁻¹ • z) x :=
-      (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.mpr hx)).smul continuousAt_id
-    have hclamp : ContinuousAt clampUnitSphere x :=
-      Topology.IsInducing.subtypeVal.continuousAt_iff.mpr <| hray.congr <|
-        (eventually_ne_nhds hx).mono fun z hz ↦ by simp [clampUnitSphere, hz]
-    exact continuous_norm.continuousAt.mul (φ.continuous.continuousAt.comp hclamp)
+/-- Pushforward of `(2π) • AddCircle.haarAddCircle` on `AddCircle (2π)` under
+`TauCeti.circleSphereHomeomorph` equals `unitCircleMeasure`. -/
+theorem map_circleSphereHomeomorph_smul_haarAddCircle :
+    Measure.map TauCeti.circleSphereHomeomorph
+      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) = unitCircleMeasure := by
+  rw [Measure.map_smul, TauCeti.Probability.map_circleSphereHomeomorph_haarAddCircle,
+    TauCeti.Probability.uniformSphereMeasure_def, ← unitCircleMeasure_def, unitCircleMeasure_univ,
+    smul_smul, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr Real.two_pi_pos).ne'
+      ENNReal.ofReal_ne_top, one_smul]
+  exact TauCeti.circleSphereHomeomorph.continuous.measurable.aemeasurable
 
-private lemma radialConeExt_smul_sphere (φ : C(S1, ℝ)) {r : ℝ} (hr : 0 ≤ r) (u : S1) :
-    radialConeExt φ (r • (u : E2)) = r * φ u := by
-  rcases eq_or_lt_of_le hr with rfl | hrpos
-  · simp [radialConeExt]
-  · have hu : ‖(u : E2)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-    have hne : r • (u : E2) ≠ 0 := fun h0 ↦ by
-      have := congrArg norm h0; simp [norm_smul, hu, hrpos.ne'] at this
-    have hnorm : ‖r • (u : E2)‖ = r := by
-      rw [norm_smul, hu, mul_one, Real.norm_of_nonneg hrpos.le]
-    have hclamp : clampUnitSphere (r • (u : E2)) = u := by
-      apply Subtype.ext; simp [clampUnitSphere, hne, hnorm, smul_smul, hrpos.ne']
-    rw [radialConeExt, hnorm, hclamp]
-
-/-- Pushforward of Lebesgue measure on `(-π, π]` under `polarUnitSphere` equals
+/-- `TauCeti.circleSphereHomeomorph` is measure-preserving from `(2π) • AddCircle.haarAddCircle` to
 `unitCircleMeasure`. -/
-theorem map_polarUnitSphere_restrict_Ioc_neg_pi_pi :
-    Measure.map InnerProductSpace.polarUnitSphere (volume.restrict (Ioc (-Real.pi) Real.pi)) =
-      unitCircleMeasure := by
-  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun ψ ↦ ?_
-  let φ : C(S1, ℝ) := ψ.toContinuousMap
-  change ∫ u, φ u ∂_ = ∫ u, φ u ∂unitCircleMeasure
-  have hcontF : Continuous (radialConeExt φ) := continuous_radialConeExt φ
-  have hsq_int : ∫ s in (0 : ℝ)..1, s ^ 2 = (1 / 3 : ℝ) := by rw [integral_pow]; norm_num
-  have hball : ∫ x in Metric.ball (0 : E2) 1, radialConeExt φ x =
-      (1 / 3 : ℝ) * ∫ u, φ u ∂unitCircleMeasure := by
-    have hint : IntegrableOn (radialConeExt φ) (Metric.ball (0 : E2) 1) volume :=
-      (hcontF.continuousOn.integrableOn_compact (isCompact_closedBall 0 1)).mono_set
-        Metric.ball_subset_closedBall
-    rw [TauCeti.setIntegral_ball_zero_eq_integral_Ioo hint]
-    have hdim : Module.finrank ℝ E2 - 1 = 1 := by simp
-    rw [hdim, ← unitCircleMeasure_def]
-    have hinner : ∀ s ∈ Ioo (0 : ℝ) 1,
-        s ^ 1 • ∫ u, radialConeExt φ (s • (u : E2)) ∂unitCircleMeasure =
-          s ^ 2 * ∫ u, φ u ∂unitCircleMeasure := fun s hs ↦ by
-      simp_rw [pow_one, radialConeExt_smul_sphere φ hs.1.le, integral_const_mul, smul_eq_mul]; ring
-    rw [setIntegral_congr_fun measurableSet_Ioo hinner, integral_mul_const,
-      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, hsq_int]
-  have hball_complex : ∫ x in Metric.ball (0 : E2) 1, radialConeExt φ x =
-      (1 / 3 : ℝ) * ∫ u, φ u ∂(Measure.map InnerProductSpace.polarUnitSphere
-        (volume.restrict (Ioc (-Real.pi) Real.pi))) := by
-    let fC : ℂ → ℝ := fun z ↦ radialConeExt φ (InnerProductSpace.planarToComplexLI.symm z)
-    have hfC : Continuous fC := hcontF.comp InnerProductSpace.planarToComplexLI.symm.continuous
-    have hmp := InnerProductSpace.planarToComplexLI.symm.measurePreserving
-    have hpre : InnerProductSpace.planarToComplexLI.symm ⁻¹' Metric.ball (0 : E2) 1 =
-        Metric.ball (0 : ℂ) 1 := by ext z; simp
-    have htrans : ∫ x in Metric.ball (0 : E2) 1, radialConeExt φ x =
-        ∫ z in Metric.ball (0 : ℂ) 1, fC z := by
-      rw [← hmp.setIntegral_preimage_emb
-        InnerProductSpace.planarToComplexLI.symm.toMeasurableEquiv.measurableEmbedding, hpre]
-    have hae_ball : (Metric.ball (0 : ℂ) 1 : Set ℂ) =ᵐ[volume] Metric.closedBall (0 : ℂ) 1 :=
-      ae_eq_of_subset_of_measure_ge Metric.ball_subset_closedBall
-        (Measure.addHaar_closedBall_eq_addHaar_ball volume (0 : ℂ) 1).le
-        measurableSet_ball.nullMeasurableSet measure_closedBall_lt_top.ne
-    have hann_set : Metric.closedBall (0 : ℂ) 1 = {z : ℂ | (0 : ℝ) ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ 1} := by
-      ext z; simp [Metric.mem_closedBall, dist_zero_right]
-    have hcircle (r θ : ℝ) :
-        InnerProductSpace.planarToComplexLI.symm (circleMap 0 r θ) =
-          r • (InnerProductSpace.polarUnitSphere θ : E2) := by
-      apply InnerProductSpace.planarToComplexLI.injective
-      rw [InnerProductSpace.planarToComplexLI.apply_symm_apply,
-        InnerProductSpace.coe_planarToComplexLI, InnerProductSpace.planarToComplex_smul,
-        InnerProductSpace.coe_polarUnitSphere, InnerProductSpace.planarToComplex_polarUnitVec,
-        circleMap_zero]
-    rw [htrans, setIntegral_congr_set hae_ball, hann_set,
-      TauCeti.integral_annulus_eq_integral_circleMap le_rfl zero_le_one hfC.continuousOn]
-    have hrad_congr : ∫ r in (0 : ℝ)..1, r • ∫ θ in -Real.pi..Real.pi, fC (circleMap 0 r θ) =
-        ∫ r in (0 : ℝ)..1,
-          r ^ 2 * (∫ θ in -Real.pi..Real.pi, φ (InnerProductSpace.polarUnitSphere θ)) := by
-      refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun r hr ↦ ?_)
-      rw [uIoc_of_le zero_le_one] at hr
-      have hθ_eq (θ : ℝ) : fC (circleMap 0 r θ) =
-          r * φ (InnerProductSpace.polarUnitSphere θ) := by
-        dsimp only [fC]; rw [hcircle, radialConeExt_smul_sphere φ hr.1.le]
-      simp_rw [hθ_eq, intervalIntegral.integral_const_mul, smul_eq_mul]; ring
-    rw [hrad_congr, intervalIntegral.integral_mul_const, hsq_int,
-      intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi),
-      integral_map InnerProductSpace.continuous_polarUnitSphere.aemeasurable
-        φ.continuous.aestronglyMeasurable]
-  linarith
+theorem measurePreserving_circleSphereHomeomorph :
+    MeasurePreserving TauCeti.circleSphereHomeomorph
+      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) unitCircleMeasure :=
+  ⟨TauCeti.circleSphereHomeomorph.continuous.measurable,
+    map_circleSphereHomeomorph_smul_haarAddCircle⟩
+
+/-- `TauCeti.circleSphereHomeomorph.symm` is measure-preserving from `unitCircleMeasure` to
+`(2π) • AddCircle.haarAddCircle`. -/
+theorem measurePreserving_circleSphereHomeomorph_symm :
+    MeasurePreserving TauCeti.circleSphereHomeomorph.symm
+      unitCircleMeasure (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) :=
+  (show MeasurePreserving TauCeti.circleSphereHomeomorph.toMeasurableEquiv
+      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) unitCircleMeasure from
+    ⟨TauCeti.circleSphereHomeomorph.toMeasurableEquiv.measurable,
+      map_circleSphereHomeomorph_smul_haarAddCircle⟩).symm
 
 private theorem map_polarUnitSphere_restrict_Ioc_eq_map_addCircle (a : ℝ) :
     Measure.map InnerProductSpace.polarUnitSphere (volume.restrict (Ioc a (a + 2 * Real.pi))) =
-      Measure.map InnerProductSpace.polarAddCircleHomeomorph
+      Measure.map TauCeti.circleSphereHomeomorph
         (volume : Measure (AddCircle (2 * Real.pi))) := by
   have hcomp : InnerProductSpace.polarUnitSphere =
-      InnerProductSpace.polarAddCircleHomeomorph ∘ ((↑) : ℝ → AddCircle (2 * Real.pi)) :=
-    funext fun θ ↦ (InnerProductSpace.polarAddCircleHomeomorph_coe θ).symm
-  rw [hcomp, ← Measure.map_map InnerProductSpace.polarAddCircleHomeomorph.continuous.measurable
+      TauCeti.circleSphereHomeomorph ∘ ((↑) : ℝ → AddCircle (2 * Real.pi)) :=
+    funext fun θ ↦ (InnerProductSpace.circleSphereHomeomorph_coe_eq_polarUnitSphere θ).symm
+  rw [hcomp, ← Measure.map_map TauCeti.circleSphereHomeomorph.continuous.measurable
     AddCircle.measurable_mk', (AddCircle.measurePreserving_mk (2 * Real.pi) a).map_eq]
-
-/-- Pushforward of `(2π) • AddCircle.haarAddCircle` on `AddCircle (2π)` under
-`polarAddCircleHomeomorph` equals `unitCircleMeasure`. -/
-theorem map_polarAddCircleHomeomorph_haarAddCircle :
-    Measure.map InnerProductSpace.polarAddCircleHomeomorph
-      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) = unitCircleMeasure := by
-  rw [← AddCircle.volume_eq_smul_haarAddCircle,
-    ← map_polarUnitSphere_restrict_Ioc_eq_map_addCircle (-Real.pi),
-    show -Real.pi + 2 * Real.pi = Real.pi by ring, map_polarUnitSphere_restrict_Ioc_neg_pi_pi]
-
-/-- `polarAddCircleHomeomorph` is measure-preserving from `(2π) • AddCircle.haarAddCircle` to
-`unitCircleMeasure`. -/
-theorem measurePreserving_polarAddCircleHomeomorph :
-    MeasurePreserving InnerProductSpace.polarAddCircleHomeomorph
-      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) unitCircleMeasure :=
-  ⟨InnerProductSpace.polarAddCircleHomeomorph.continuous.measurable,
-    map_polarAddCircleHomeomorph_haarAddCircle⟩
-
-/-- `polarAddCircleHomeomorph.symm` is measure-preserving from `unitCircleMeasure` to
-`(2π) • AddCircle.haarAddCircle`. -/
-theorem measurePreserving_polarAddCircleHomeomorph_symm :
-    MeasurePreserving InnerProductSpace.polarAddCircleHomeomorph.symm
-      unitCircleMeasure (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) :=
-  (show MeasurePreserving InnerProductSpace.polarAddCircleHomeomorph.toMeasurableEquiv
-      (ENNReal.ofReal (2 * Real.pi) • AddCircle.haarAddCircle) unitCircleMeasure from
-    ⟨InnerProductSpace.polarAddCircleHomeomorph.toMeasurableEquiv.measurable,
-      map_polarAddCircleHomeomorph_haarAddCircle⟩).symm
 
 /-- Pushforward of Lebesgue measure on `(a, a + 2π]` under `polarUnitSphere` equals
 `unitCircleMeasure` for every `a : ℝ`. -/
@@ -417,7 +250,15 @@ theorem map_polarUnitSphere_restrict_Ioc (a : ℝ) :
     Measure.map InnerProductSpace.polarUnitSphere (volume.restrict (Ioc a (a + 2 * Real.pi))) =
       unitCircleMeasure := by
   rw [map_polarUnitSphere_restrict_Ioc_eq_map_addCircle a,
-    AddCircle.volume_eq_smul_haarAddCircle, map_polarAddCircleHomeomorph_haarAddCircle]
+    AddCircle.volume_eq_smul_haarAddCircle, map_circleSphereHomeomorph_smul_haarAddCircle]
+
+/-- Pushforward of Lebesgue measure on `(-π, π]` under `polarUnitSphere` equals
+`unitCircleMeasure`. -/
+theorem map_polarUnitSphere_restrict_Ioc_neg_pi_pi :
+    Measure.map InnerProductSpace.polarUnitSphere (volume.restrict (Ioc (-Real.pi) Real.pi)) =
+      unitCircleMeasure := by
+  simpa [show -Real.pi + 2 * Real.pi = Real.pi by ring] using
+    map_polarUnitSphere_restrict_Ioc (-Real.pi)
 
 /-- Pushforward of Lebesgue measure on `(0, 2π]` under `polarUnitSphere` equals
 `unitCircleMeasure`. -/
@@ -425,32 +266,20 @@ theorem map_polarUnitSphere_restrict_Ioc_zero_two_pi :
     Measure.map InnerProductSpace.polarUnitSphere (volume.restrict (Ioc 0 (2 * Real.pi))) =
       unitCircleMeasure := by simpa using map_polarUnitSphere_restrict_Ioc 0
 
-/-- Total arc-length measure of the planar unit circle `S¹` in `ℝ≥0∞` equals `2π`. -/
-@[simp, grind =]
-theorem unitCircleMeasure_univ :
-    unitCircleMeasure Set.univ = ENNReal.ofReal (2 * Real.pi) := by
-  rw [← map_polarUnitSphere_restrict_Ioc_zero_two_pi,
-    Measure.map_apply InnerProductSpace.continuous_polarUnitSphere.measurable MeasurableSet.univ,
-    preimage_univ, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero]
-
-/-- Total real-valued arc-length measure of the planar unit circle `S¹` equals `2π`. -/
-@[simp, grind =]
-theorem unitCircleMeasure_real_univ : unitCircleMeasure.real Set.univ = 2 * Real.pi := by
-  rw [Measure.real, unitCircleMeasure_univ, ENNReal.toReal_ofReal Real.two_pi_pos.le]
-
 /-- Integrating any Banach-valued function over `unitCircleMeasure` reduces to the interval
 integral over `a .. a + 2π` along `polarUnitSphere`. -/
 theorem integral_unitCircleMeasure_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (a : ℝ) (f : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → E) :
     ∫ u, f u ∂unitCircleMeasure =
       ∫ θ in a..a + 2 * Real.pi, f (InnerProductSpace.polarUnitSphere θ) := by
-  let e := InnerProductSpace.polarAddCircleHomeomorph.toMeasurableEquiv
+  let e := TauCeti.circleSphereHomeomorph.toMeasurableEquiv
   have hmap : Measure.map e (volume : Measure (AddCircle (2 * Real.pi))) = unitCircleMeasure := by
-    rw [AddCircle.volume_eq_smul_haarAddCircle]; exact map_polarAddCircleHomeomorph_haarAddCircle
+    rw [AddCircle.volume_eq_smul_haarAddCircle]
+    exact map_circleSphereHomeomorph_smul_haarAddCircle
   rw [← hmap, e.measurableEmbedding.integral_map]
-  change ∫ b : AddCircle (2 * Real.pi), f (InnerProductSpace.polarAddCircleHomeomorph b) = _
+  change ∫ b : AddCircle (2 * Real.pi), f (TauCeti.circleSphereHomeomorph b) = _
   rw [← AddCircle.intervalIntegral_preimage (2 * Real.pi) a]
-  simp only [InnerProductSpace.polarAddCircleHomeomorph_coe]
+  simp only [InnerProductSpace.circleSphereHomeomorph_coe_eq_polarUnitSphere]
 
 /-- Integrating over `unitCircleMeasure` equals the interval integral over `-π .. π` along
 `polarUnitSphere`. -/
@@ -481,7 +310,7 @@ theorem integrable_unitCircleMeasure_iff_intervalIntegrable_add_two_pi {E : Type
         (a + 2 * Real.pi) := by
   let eIoc : Ioc a (a + 2 * Real.pi) ≃ᵐ S1 :=
     (AddCircle.measurableEquivIoc (2 * Real.pi) a).symm.trans
-      InnerProductSpace.polarAddCircleHomeomorph.toMeasurableEquiv
+      TauCeti.circleSphereHomeomorph.toMeasurableEquiv
   have hmap_sub : Measure.map (AddCircle.measurableEquivIoc (2 * Real.pi) a).symm
       (Measure.comap Subtype.val volume) = (volume : Measure (AddCircle (2 * Real.pi))) := by
     have heq : ⇑(AddCircle.measurableEquivIoc (2 * Real.pi) a) =
@@ -492,17 +321,17 @@ theorem integrable_unitCircleMeasure_iff_intervalIntegrable_add_two_pi {E : Type
     exact hmp'.symm.map_eq
   have hmap_e : Measure.map eIoc (Measure.comap Subtype.val volume) = unitCircleMeasure := by
     rw [MeasurableEquiv.coe_trans, ← Measure.map_map
-      InnerProductSpace.polarAddCircleHomeomorph.toMeasurableEquiv.measurable
+      TauCeti.circleSphereHomeomorph.toMeasurableEquiv.measurable
       (AddCircle.measurableEquivIoc (2 * Real.pi) a).symm.measurable, hmap_sub,
       AddCircle.volume_eq_smul_haarAddCircle]
-    exact map_polarAddCircleHomeomorph_haarAddCircle
+    exact map_circleSphereHomeomorph_smul_haarAddCircle
   rw [← hmap_e, eIoc.measurableEmbedding.integrable_map_iff,
     intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith [Real.pi_pos]),
     integrableOn_iff_comap_subtypeVal measurableSet_Ioc]
   refine integrable_congr (Eventually.of_forall fun x ↦ ?_)
-  change f (InnerProductSpace.polarAddCircleHomeomorph (x.1 : AddCircle (2 * Real.pi))) =
-    f (InnerProductSpace.polarUnitSphere x.1)
-  rw [InnerProductSpace.polarAddCircleHomeomorph_coe]
+  change f (TauCeti.circleSphereHomeomorph (x.val : AddCircle (2 * Real.pi))) =
+    f (InnerProductSpace.polarUnitSphere x.val)
+  rw [InnerProductSpace.circleSphereHomeomorph_coe_eq_polarUnitSphere]
 
 /-- Integrability with respect to `unitCircleMeasure` is equivalent to `IntervalIntegrable` on
 `-π .. π` along `polarUnitSphere`. -/
@@ -588,26 +417,28 @@ theorem circleFourierFun_def (m : ℤ) (u : Metric.sphere (0 : EuclideanSpace �
     circleFourierFun m u = planarAngularMode m (u : EuclideanSpace ℝ (Fin 2)) := by rfl
 
 /-- On `S¹`, `circleFourierFun m u` agrees everywhere with the integer power
-`(planarToComplex u) ^ m / √(2π)` without any branch-cut discontinuity. -/
+`(Complex.orthonormalBasisOneI.repr.symm u) ^ m / √(2π)` without any branch-cut discontinuity. -/
 theorem circleFourierFun_eq_zpow (m : ℤ) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     circleFourierFun m u =
-      (InnerProductSpace.planarToComplex (u : EuclideanSpace ℝ (Fin 2))) ^ m /
+      (Complex.orthonormalBasisOneI.repr.symm (u : EuclideanSpace ℝ (Fin 2))) ^ m /
         Real.sqrt (2 * Real.pi) := by
   rw [circleFourierFun_def, planarAngularMode_def, InnerProductSpace.planarArg_def]
-  set z : ℂ := InnerProductSpace.planarToComplex (u : E2)
-  have hz_norm : ‖z‖ = 1 := by simp [z]
+  set z : ℂ := Complex.orthonormalBasisOneI.repr.symm (u : E2)
+  have hz_norm : ‖z‖ = 1 := by
+    rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp u.property
   have hexp : Complex.exp ((Complex.arg z : ℂ) * Complex.I) = z := by
     have h := Complex.norm_mul_exp_arg_mul_I z; rwa [hz_norm, Complex.ofReal_one, one_mul] at h
   rw [show Complex.I * (m : ℂ) * (Complex.arg z : ℂ) =
-    (m : ℂ) * ((Complex.arg z : ℂ) * Complex.I) by ring, Complex.exp_int_mul, hexp]
+    (m : ℂ) * ((Complex.arg z : ℂ) * Complex.I) by ring, Complex.exp_intCast_mul, hexp]
 
 /-- Continuity of `circleFourierFun m` on the planar unit circle `S¹`. -/
 @[fun_prop] theorem continuous_circleFourierFun (m : ℤ) : Continuous (circleFourierFun m) := by
   rw [funext (circleFourierFun_eq_zpow m)]
-  have hcont : Continuous (fun u : S1 ↦ InnerProductSpace.planarToComplex (u : E2)) :=
-    InnerProductSpace.continuous_planarToComplex.comp continuous_subtype_val
+  have hcont : Continuous (fun u : S1 ↦ Complex.orthonormalBasisOneI.repr.symm (u : E2)) :=
+    Complex.orthonormalBasisOneI.repr.symm.continuous.comp continuous_subtypeVal
   refine (hcont.zpow₀ m fun u ↦ Or.inl fun hu ↦ ?_).div_const _
-  have h1 : ‖InnerProductSpace.planarToComplex (u : E2)‖ = 1 := by simp
+  have h1 : ‖Complex.orthonormalBasisOneI.repr.symm (u : E2)‖ = 1 := by
+    rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp u.property
   simp [hu] at h1
 
 /-- Evaluates `circleFourierFun m` at `polarUnitSphere θ` for every real angle `θ : ℝ`. -/
@@ -615,7 +446,7 @@ theorem circleFourierFun_eq_zpow (m : ℤ) (u : Metric.sphere (0 : EuclideanSpac
     circleFourierFun m (InnerProductSpace.polarUnitSphere θ) =
       Complex.exp (Complex.I * (m : ℂ) * (θ : ℂ)) / Real.sqrt (2 * Real.pi) := by
   rw [circleFourierFun_eq_zpow, InnerProductSpace.coe_polarUnitSphere,
-    InnerProductSpace.planarToComplex_polarUnitVec, ← Complex.exp_int_mul]
+    InnerProductSpace.orthonormalBasisOneI_repr_symm_polarUnitVec, ← Complex.exp_intCast_mul]
   congr 2; ring
 
 /-- Negating the frequency index `m` conjugates `circleFourierFun m`. -/
@@ -626,8 +457,10 @@ theorem circleFourierFun_neg_mode (m : ℤ) (u : Metric.sphere (0 : EuclideanSpa
 theorem circleFourierFun_antipodal (m : ℤ) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     circleFourierFun m (-u) = (-1 : ℂ) ^ m * circleFourierFun m u := by
   rw [circleFourierFun_eq_zpow, circleFourierFun_eq_zpow]
-  have hneg : InnerProductSpace.planarToComplex ((-u : S1) : E2) =
-      (-1 : ℂ) * InnerProductSpace.planarToComplex (u : E2) := by simp
+  have hneg : Complex.orthonormalBasisOneI.repr.symm ((-u : S1) : E2) =
+      (-1 : ℂ) * Complex.orthonormalBasisOneI.repr.symm (u : E2) := by
+    change Complex.orthonormalBasisOneI.repr.symm (-(u : E2)) = _
+    rw [map_neg, neg_one_mul]
   rw [hneg, mul_zpow, mul_div_assoc]
 
 /-- Pointwise modulus of `circleFourierFun m` on `S¹` equals `(√(2π))⁻¹`. -/
@@ -670,7 +503,7 @@ theorem modulatedCircleFourierFun_def (κ : ℝ) (c : EuclideanSpace ℝ (Fin 2)
     (m : ℤ) : Continuous (modulatedCircleFourierFun κ c m) := by
   rw [funext (modulatedCircleFourierFun_def κ c m)]
   exact (Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
-    (continuous_const.inner continuous_subtype_val)))).mul (continuous_circleFourierFun m)
+    (continuous_const.inner continuous_subtypeVal)))).mul (continuous_circleFourierFun m)
 
 /-- Antipodal transformation of `modulatedCircleFourierFun`: negating the direction `u` flips the
 center `c` to `-c` and multiplies by `(-1)^m`. -/
@@ -711,15 +544,15 @@ private lemma ae_eq_smul_haarAddCircle_iff {α : Type*} {f g : AddCircle (2 * Re
 private lemma memLp_unitCircle_of_haarAddCircle
     {f : AddCircle (2 * Real.pi) → ℂ} (hf : MemLp f 2 AddCircle.haarAddCircle) :
     MemLp (fun u ↦ ((Real.sqrt (2 * Real.pi) : ℂ))⁻¹ *
-      f (InnerProductSpace.polarAddCircleHomeomorph.symm u)) 2 unitCircleMeasure := by
+      f (TauCeti.circleSphereHomeomorph.symm u)) 2 unitCircleMeasure := by
   have hvol : MemLp f 2 (volume : Measure (AddCircle (2 * Real.pi))) := hf.of_haarAddCircle
   rw [AddCircle.volume_eq_smul_haarAddCircle] at hvol
-  exact (hvol.comp_measurePreserving measurePreserving_polarAddCircleHomeomorph_symm).const_mul _
+  exact (hvol.comp_measurePreserving measurePreserving_circleSphereHomeomorph_symm).const_mul _
 
 private lemma memLp_haarAddCircle_of_unitCircle {g : S1 → ℂ} (hg : MemLp g 2 unitCircleMeasure) :
     MemLp (fun θ ↦ (Real.sqrt (2 * Real.pi) : ℂ) *
-      g (InnerProductSpace.polarAddCircleHomeomorph θ)) 2 AddCircle.haarAddCircle := by
-  have hcomp := (hg.comp_measurePreserving measurePreserving_polarAddCircleHomeomorph).const_mul
+      g (TauCeti.circleSphereHomeomorph θ)) 2 AddCircle.haarAddCircle := by
+  have hcomp := (hg.comp_measurePreserving measurePreserving_circleSphereHomeomorph).const_mul
     (Real.sqrt (2 * Real.pi) : ℂ)
   rw [← AddCircle.volume_eq_smul_haarAddCircle] at hcomp
   exact hcomp.haarAddCircle
@@ -730,7 +563,7 @@ private def addCircleL2LinearEquiv :
   invFun g := (memLp_haarAddCircle_of_unitCircle (Lp.memLp g)).toLp _
   map_add' f₁ f₂ := by
     apply Lp.ext
-    have hcomp := measurePreserving_polarAddCircleHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
+    have hcomp := measurePreserving_circleSphereHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
       (ae_eq_smul_haarAddCircle_iff.mpr (Lp.coeFn_add f₁ f₂))
     filter_upwards [(memLp_unitCircle_of_haarAddCircle (Lp.memLp (f₁ + f₂))).coeFn_toLp,
       Lp.coeFn_add (memLp_unitCircle_of_haarAddCircle (Lp.memLp f₁)).toLp
@@ -741,7 +574,7 @@ private def addCircleL2LinearEquiv :
     rw [hs, ha, h₁, h₂, hc, mul_add]
   map_smul' c f := by
     apply Lp.ext
-    have hcomp := measurePreserving_polarAddCircleHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
+    have hcomp := measurePreserving_circleSphereHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
       (ae_eq_smul_haarAddCircle_iff.mpr (Lp.coeFn_smul c f))
     filter_upwards [(memLp_unitCircle_of_haarAddCircle (Lp.memLp (c • f))).coeFn_toLp,
       Lp.coeFn_smul c ((memLp_unitCircle_of_haarAddCircle (Lp.memLp f)).toLp _),
@@ -753,30 +586,30 @@ private def addCircleL2LinearEquiv :
     have h₁ := (memLp_haarAddCircle_of_unitCircle
       (Lp.memLp ((memLp_unitCircle_of_haarAddCircle (Lp.memLp f)).toLp _))).coeFn_toLp
     have h₂ := ae_eq_smul_haarAddCircle_iff.mp
-      (measurePreserving_polarAddCircleHomeomorph.quasiMeasurePreserving.ae_eq_comp
+      (measurePreserving_circleSphereHomeomorph.quasiMeasurePreserving.ae_eq_comp
         (memLp_unitCircle_of_haarAddCircle (Lp.memLp f)).coeFn_toLp)
     have hne : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.two_pi_pos).ne'
     filter_upwards [h₁, h₂] with θ ha hb
     dsimp only [Function.comp_def] at hb
-    rw [InnerProductSpace.polarAddCircleHomeomorph.symm_apply_apply] at hb
+    rw [TauCeti.circleSphereHomeomorph.symm_apply_apply] at hb
     rw [ha, hb, ← mul_assoc, mul_inv_cancel₀ hne, one_mul]
   right_inv g := by
     apply Lp.ext
     have h₁ := (memLp_unitCircle_of_haarAddCircle
       (Lp.memLp ((memLp_haarAddCircle_of_unitCircle (Lp.memLp g)).toLp _))).coeFn_toLp
-    have h₂ := measurePreserving_polarAddCircleHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
+    have h₂ := measurePreserving_circleSphereHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
       (ae_eq_smul_haarAddCircle_iff.mpr
         (memLp_haarAddCircle_of_unitCircle (Lp.memLp g)).coeFn_toLp)
     have hne : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.two_pi_pos).ne'
     filter_upwards [h₁, h₂] with u ha hb
     dsimp only [Function.comp_def] at hb
-    rw [InnerProductSpace.polarAddCircleHomeomorph.apply_symm_apply] at hb
+    rw [TauCeti.circleSphereHomeomorph.apply_symm_apply] at hb
     rw [ha, hb, ← mul_assoc, inv_mul_cancel₀ hne, one_mul]
 
 /-- Unitary `LinearIsometryEquiv` transporting `Lp ℂ 2 (AddCircle.haarAddCircle (T := 2π))` onto
-`Lp ℂ 2 unitCircleMeasure` via pullback along `polarAddCircleHomeomorph.symm` and scaling by
+`Lp ℂ 2 unitCircleMeasure` via pullback along `TauCeti.circleSphereHomeomorph.symm` and scaling by
 `(√(2π))⁻¹`. -/
 def addCircleL2ToUnitCircleL2 :
     Lp ℂ 2 (AddCircle.haarAddCircle (T := 2 * Real.pi)) ≃ₗᵢ[ℂ] Lp ℂ 2 unitCircleMeasure where
@@ -789,29 +622,29 @@ def addCircleL2ToUnitCircleL2 :
     have hcongr : ∫ u, ⟪(addCircleL2LinearEquiv f) u, (addCircleL2LinearEquiv f) u⟫_ℂ
         ∂unitCircleMeasure =
         ∫ u, (2 * Real.pi : ℂ)⁻¹ *
-          ⟪f (InnerProductSpace.polarAddCircleHomeomorph.symm u),
-            f (InnerProductSpace.polarAddCircleHomeomorph.symm u)⟫_ℂ ∂unitCircleMeasure := by
+          ⟪f (TauCeti.circleSphereHomeomorph.symm u),
+            f (TauCeti.circleSphereHomeomorph.symm u)⟫_ℂ ∂unitCircleMeasure := by
       refine integral_congr_ae ?_
       filter_upwards [(memLp_unitCircle_of_haarAddCircle (Lp.memLp f)).coeFn_toLp] with u hu
       have hu' : (addCircleL2LinearEquiv f) u = ((Real.sqrt (2 * Real.pi) : ℂ))⁻¹ *
-          f (InnerProductSpace.polarAddCircleHomeomorph.symm u) := hu
+          f (TauCeti.circleSphereHomeomorph.symm u) := hu
       have hsq : ((Real.sqrt (2 * Real.pi) : ℂ)⁻¹ * (Real.sqrt (2 * Real.pi) : ℂ)⁻¹) =
           (2 * Real.pi : ℂ)⁻¹ := by
         rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt Real.two_pi_pos.le]; push_cast; rfl
       rw [hu']
       simp only [RCLike.inner_apply, map_mul, Complex.conj_inv, Complex.conj_ofReal]
       calc ((Real.sqrt (2 * Real.pi) : ℂ)⁻¹ *
-              f (InnerProductSpace.polarAddCircleHomeomorph.symm u)) *
+              f (TauCeti.circleSphereHomeomorph.symm u)) *
             ((Real.sqrt (2 * Real.pi) : ℂ)⁻¹ *
-              conj (f (InnerProductSpace.polarAddCircleHomeomorph.symm u)))
+              conj (f (TauCeti.circleSphereHomeomorph.symm u)))
           = ((Real.sqrt (2 * Real.pi) : ℂ)⁻¹ * (Real.sqrt (2 * Real.pi) : ℂ)⁻¹) *
-              (f (InnerProductSpace.polarAddCircleHomeomorph.symm u) *
-                conj (f (InnerProductSpace.polarAddCircleHomeomorph.symm u))) := by ring
+              (f (TauCeti.circleSphereHomeomorph.symm u) *
+                conj (f (TauCeti.circleSphereHomeomorph.symm u))) := by ring
         _ = (2 * Real.pi : ℂ)⁻¹ *
-              (f (InnerProductSpace.polarAddCircleHomeomorph.symm u) *
-                conj (f (InnerProductSpace.polarAddCircleHomeomorph.symm u))) := by rw [hsq]
-    have hint_comp := measurePreserving_polarAddCircleHomeomorph_symm.integral_comp
-      InnerProductSpace.polarAddCircleHomeomorph.symm.toMeasurableEquiv.measurableEmbedding
+              (f (TauCeti.circleSphereHomeomorph.symm u) *
+                conj (f (TauCeti.circleSphereHomeomorph.symm u))) := by rw [hsq]
+    have hint_comp := measurePreserving_circleSphereHomeomorph_symm.integral_comp
+      TauCeti.circleSphereHomeomorph.symm.toMeasurableEquiv.measurableEmbedding
       (fun θ ↦ ⟪f θ, f θ⟫_ℂ)
     rw [hcongr, integral_const_mul, hint_comp,
       ← AddCircle.volume_eq_smul_haarAddCircle, AddCircle.integral_haarAddCircle,
@@ -821,31 +654,33 @@ def addCircleL2ToUnitCircleL2 :
 /-- Standard orthonormal Fourier basis `(e_m)_{m ∈ ℤ}` of `L²(S¹)`, transported from
 `fourierBasis` on `AddCircle (2π)` via `addCircleL2ToUnitCircleL2`. -/
 def circleFourierBasis : HilbertBasis ℤ ℂ (Lp ℂ 2 unitCircleMeasure) :=
-  HilbertBasis.ofRepr (addCircleL2ToUnitCircleL2.symm.trans fourierBasis.repr)
+  HilbertBasis.ofRepr (addCircleL2ToUnitCircleL2.symm.trans AddCircle.fourierBasis.repr)
 
 /-- Definitional unfolding of `MeasureTheory.circleFourierBasis`. -/
 theorem circleFourierBasis_def :
     circleFourierBasis =
-      HilbertBasis.ofRepr (addCircleL2ToUnitCircleL2.symm.trans fourierBasis.repr) := by rfl
+      HilbertBasis.ofRepr (addCircleL2ToUnitCircleL2.symm.trans AddCircle.fourierBasis.repr) := by
+        rfl
 
 /-- Almost-everywhere evaluation of `circleFourierBasis m` as `circleFourierFun m`. -/
 theorem coeFn_circleFourierBasis (m : ℤ) :
     ⇑(circleFourierBasis m) =ᵐ[unitCircleMeasure] circleFourierFun m := by
   rw [circleFourierBasis_def, map_hilbertBasis_apply]
   have h₁ := (memLp_unitCircle_of_haarAddCircle
-    (Lp.memLp (fourierBasis (T := 2 * Real.pi) m))).coeFn_toLp
-  have hfb : ⇑(fourierBasis (T := 2 * Real.pi) m) =ᵐ[AddCircle.haarAddCircle]
-      fourier (T := 2 * Real.pi) m := by
-    simpa only [coe_fourierBasis] using coeFn_fourierLp (T := 2 * Real.pi) 2 m
-  have h₂ := measurePreserving_polarAddCircleHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
+    (Lp.memLp (AddCircle.fourierBasis (T := 2 * Real.pi) m))).coeFn_toLp
+  have hfb : ⇑(AddCircle.fourierBasis (T := 2 * Real.pi) m) =ᵐ[AddCircle.haarAddCircle]
+      AddCircle.fourier (T := 2 * Real.pi) m := by
+    simpa only [AddCircle.coe_fourierBasis] using AddCircle.coeFn_fourierLp (T := 2 * Real.pi) 2 m
+  have h₂ := measurePreserving_circleSphereHomeomorph_symm.quasiMeasurePreserving.ae_eq_comp
     (ae_eq_smul_haarAddCircle_iff.mpr hfb)
   filter_upwards [h₁, h₂] with u ha hb
   dsimp only [Function.comp_def] at hb
-  have ha' : (addCircleL2ToUnitCircleL2 (fourierBasis m)) u =
+  have ha' : (addCircleL2ToUnitCircleL2 (AddCircle.fourierBasis m)) u =
       ((Real.sqrt (2 * Real.pi) : ℂ))⁻¹ *
-        (fourierBasis (T := 2 * Real.pi) m) (InnerProductSpace.polarAddCircleHomeomorph.symm u) :=
+        (AddCircle.fourierBasis (T :=
+          2 * Real.pi) m) (TauCeti.circleSphereHomeomorph.symm u) :=
     ha
-  rw [ha', hb, InnerProductSpace.polarAddCircleHomeomorph_symm_apply, fourier_coe_apply,
+  rw [ha', hb, InnerProductSpace.circleSphereHomeomorph_symm_apply, AddCircle.fourier_coe_apply,
     circleFourierFun_def, planarAngularMode_def, div_eq_mul_inv, mul_comm]
   congr 2; push_cast; field_simp [Real.two_pi_pos.ne']
 
@@ -861,7 +696,7 @@ private def phaseModulationFun (κ : ℝ) (c : E2) (u : S1) : ℂ :=
 private lemma continuous_phaseModulationFun (κ : ℝ) (c : E2) :
     Continuous (phaseModulationFun κ c) :=
   Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
-    (continuous_const.inner continuous_subtype_val)))
+    (continuous_const.inner continuous_subtypeVal)))
 
 private lemma norm_phaseModulationFun (κ : ℝ) (c : E2) (u : S1) :
     ‖phaseModulationFun κ c u‖ = 1 := by

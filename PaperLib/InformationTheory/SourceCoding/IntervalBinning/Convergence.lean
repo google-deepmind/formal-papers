@@ -56,6 +56,8 @@ are proved under standard Lean axioms.
   Chapter 5, `doi:10.1002/047174882x`, ISBN 978-0-471-24195-9.
 * B. M. Kurkoski and H. Yagi, *Quantization of Binary-Input Discrete Memoryless Channels* (2014),
   *IEEE Transactions on Information Theory*, `doi:10.1109/tit.2014.2327016`.
+* Martin Loncaric, Niels Jeppesen, Ben Zinberg, *Pcodec: Better Compression for Numerical
+  Sequences*, arXiv:2502.06112 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,27 +80,27 @@ or antitone. -/
 def IsPiecewiseMonotone {T : ℕ} (Q : IntervalPartition T) (p : PMF (Fin T)) : Prop :=
   ∀ j : Fin Q.numBins,
     Monotone (fun x : Fin (Q.length j) ↦
-      (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal) ∨
+      (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal) ∨
     Antitone (fun x : Fin (Q.length j) ↦
-      (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal)
+      (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal)
 
 /-- Definitional unfolding of `IsPiecewiseMonotone`. -/
 lemma isPiecewiseMonotone_def {T : ℕ} (Q : IntervalPartition T) (p : PMF (Fin T)) :
     IsPiecewiseMonotone Q p =
       (∀ j : Fin Q.numBins,
         Monotone (fun x : Fin (Q.length j) ↦
-          (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal) ∨
+          (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal) ∨
         Antitone (fun x : Fin (Q.length j) ↦
-          (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal)) := by rfl
+          (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal)) := by rfl
 
 /-- Equivalence characterization of `IsPiecewiseMonotone`. -/
 lemma isPiecewiseMonotone_iff {T : ℕ} (Q : IntervalPartition T) (p : PMF (Fin T)) :
     IsPiecewiseMonotone Q p ↔
       ∀ j : Fin Q.numBins,
         Monotone (fun x : Fin (Q.length j) ↦
-          (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal) ∨
+          (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal) ∨
         Antitone (fun x : Fin (Q.length j) ↦
-          (p ⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩).toReal) := by
+          (p ⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩).toReal) := by
   exact Iff.rfl
 
 /-- If `p` is piecewise monotonic with respect to `Q`, then every nonzero-weight conditional
@@ -131,8 +133,8 @@ theorem isPiecewiseMonotone_single_iff {T : ℕ} (hT : 0 < T) (p : PMF (Fin T)) 
     IntervalPartition.single_length T hT i0
   let e : Fin ((IntervalPartition.single T hT).length i0) ≃ Fin T := finCongr hQ_len
   have he_apply : ∀ x : Fin ((IntervalPartition.single T hT).length i0),
-      (⟨(IntervalPartition.single T hT).lower i0 + x.1,
-        (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.2⟩ : Fin T) = e x := by
+      (⟨(IntervalPartition.single T hT).lower i0 + x.val,
+        (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.isLt⟩ : Fin T) = e x := by
     intro x
     ext
     simp [IntervalPartition.single_lower, e]
@@ -141,7 +143,7 @@ theorem isPiecewiseMonotone_single_iff {T : ℕ} (hT : 0 < T) (p : PMF (Fin T)) 
     rcases h i0 with hmono | hanti
     · refine Or.inl fun x y hxy ↦ ?_
       have hle : e.symm x ≤ e.symm y := by
-        change (e.symm x).1 ≤ (e.symm y).1
+        change (e.symm x).val ≤ (e.symm y).val
         simpa [e] using hxy
       have h1 := hmono hle
       dsimp only at h1 ⊢
@@ -149,7 +151,7 @@ theorem isPiecewiseMonotone_single_iff {T : ℕ} (hT : 0 < T) (p : PMF (Fin T)) 
       exact h1
     · refine Or.inr fun x y hxy ↦ ?_
       have hle : e.symm x ≤ e.symm y := by
-        change (e.symm x).1 ≤ (e.symm y).1
+        change (e.symm x).val ≤ (e.symm y).val
         simpa [e] using hxy
       have h1 := hanti hle
       dsimp only at h1 ⊢
@@ -158,23 +160,23 @@ theorem isPiecewiseMonotone_single_iff {T : ℕ} (hT : 0 < T) (p : PMF (Fin T)) 
   · intro h j
     have hj0 : j = i0 := by
       ext
-      have hj_lt : j.1 < 1 := (IntervalPartition.single_numBins T hT) ▸ j.2
-      change j.1 = 0
+      have hj_lt : j.val < 1 := (IntervalPartition.single_numBins T hT) ▸ j.isLt
+      change j.val = 0
       omega
     subst hj0
     rcases h with hmono | hanti
     · refine Or.inl fun x y hxy ↦ ?_
-      change (p ⟨(IntervalPartition.single T hT).lower i0 + x.1,
-        (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.2⟩).toReal ≤
-        (p ⟨(IntervalPartition.single T hT).lower i0 + y.1,
-          (IntervalPartition.single T hT).add_lt_of_lt_length i0 y.2⟩).toReal
+      change (p ⟨(IntervalPartition.single T hT).lower i0 + x.val,
+        (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.isLt⟩).toReal ≤
+        (p ⟨(IntervalPartition.single T hT).lower i0 + y.val,
+          (IntervalPartition.single T hT).add_lt_of_lt_length i0 y.isLt⟩).toReal
       rw [he_apply x, he_apply y]
       exact hmono (by simpa [e] using hxy)
     · refine Or.inr fun x y hxy ↦ ?_
-      change (p ⟨(IntervalPartition.single T hT).lower i0 + y.1,
-        (IntervalPartition.single T hT).add_lt_of_lt_length i0 y.2⟩).toReal ≤
-        (p ⟨(IntervalPartition.single T hT).lower i0 + x.1,
-          (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.2⟩).toReal
+      change (p ⟨(IntervalPartition.single T hT).lower i0 + y.val,
+        (IntervalPartition.single T hT).add_lt_of_lt_length i0 y.isLt⟩).toReal ≤
+        (p ⟨(IntervalPartition.single T hT).lower i0 + x.val,
+          (IntervalPartition.single T hT).add_lt_of_lt_length i0 x.isLt⟩).toReal
       rw [he_apply x, he_apply y]
       exact hanti (by simpa [e] using hxy)
 
@@ -187,12 +189,12 @@ def DisjointIntervalMixture (T s : ℕ) (p : PMF (Fin T)) : Prop :=
   ∃ (Q : IntervalPartition T) (hQ : Q.numBins = s) (u : Fin s → ℝ) (comp : Fin s → PMF (Fin T)),
     (∀ j : Fin s, 0 ≤ u j) ∧
     (∑ j : Fin s, u j = 1) ∧
-    (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+    (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
     (∀ j : Fin s,
       MonotoneOn (fun x : Fin T ↦ (comp j x).toReal)
-        (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T)) ∨
+        (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T)) ∨
       AntitoneOn (fun x : Fin T ↦ (comp j x).toReal)
-        (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+        (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
     (∀ x : Fin T, (p x).toReal = ∑ j : Fin s, u j * (comp j x).toReal)
 
 /-- Definitional unfolding of `DisjointIntervalMixture`. -/
@@ -202,12 +204,12 @@ lemma disjointIntervalMixture_def (T s : ℕ) (p : PMF (Fin T)) :
         (comp : Fin s → PMF (Fin T)),
         (∀ j : Fin s, 0 ≤ u j) ∧
         (∑ j : Fin s, u j = 1) ∧
-        (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+        (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
         (∀ j : Fin s,
           MonotoneOn (fun x : Fin T ↦ (comp j x).toReal)
-            (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T)) ∨
+            (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T)) ∨
           AntitoneOn (fun x : Fin T ↦ (comp j x).toReal)
-            (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+            (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
         (∀ x : Fin T, (p x).toReal = ∑ j : Fin s, u j * (comp j x).toReal)) := by rfl
 
 /-- Equivalence characterization of `DisjointIntervalMixture`. -/
@@ -217,20 +219,20 @@ lemma disjointIntervalMixture_iff (T s : ℕ) (p : PMF (Fin T)) :
         (comp : Fin s → PMF (Fin T)),
         (∀ j : Fin s, 0 ≤ u j) ∧
         (∑ j : Fin s, u j = 1) ∧
-        (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+        (∀ j : Fin s, (comp j).support ⊆ (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
         (∀ j : Fin s,
           MonotoneOn (fun x : Fin T ↦ (comp j x).toReal)
-            (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T)) ∨
+            (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T)) ∨
           AntitoneOn (fun x : Fin T ↦ (comp j x).toReal)
-            (Q.binSet ⟨j.1, hQ ▸ j.2⟩ : Set (Fin T))) ∧
+            (Q.binSet ⟨j.val, hQ ▸ j.isLt⟩ : Set (Fin T))) ∧
         (∀ x : Fin T, (p x).toReal = ∑ j : Fin s, u j * (comp j x).toReal) := by
   exact Iff.rfl
 
 private lemma localCoord_mem_binSet {T : ℕ} (Q : IntervalPartition T) (j : Fin Q.numBins)
     (x : Fin (Q.length j)) :
-    (⟨Q.lower j + x.1, Q.add_lt_of_lt_length j x.2⟩ : Fin T) ∈ Q.binSet j := by
+    (⟨Q.lower j + x.val, Q.add_lt_of_lt_length j x.isLt⟩ : Fin T) ∈ Q.binSet j := by
   rw [Q.mem_binSet_iff]
-  have hx : x.1 < Q.upper j - Q.lower j + 1 := Q.length_def j ▸ x.2
+  have hx : x.val < Q.upper j - Q.lower j + 1 := Q.length_def j ▸ x.isLt
   have hle : Q.lower j ≤ Q.upper j := Q.lower_le_upper j
   dsimp only
   omega
@@ -242,20 +244,20 @@ theorem exists_isPiecewiseMonotone_of_disjointIntervalMixture {T s : ℕ} {p : P
     ∃ Q : IntervalPartition T, Q.numBins = s ∧ IsPiecewiseMonotone Q p := by
   obtain ⟨Q, hQ, u, comp, hu_nn, _, hsupp, hmono, hmix⟩ := (disjointIntervalMixture_iff T s p).mp hp
   refine ⟨Q, hQ, (isPiecewiseMonotone_iff Q p).mpr fun j' ↦ ?_⟩
-  let j : Fin s := ⟨j'.1, hQ ▸ j'.2⟩
+  let j : Fin s := ⟨j'.val, hQ ▸ j'.isLt⟩
   have hbin_val : ∀ y ∈ Q.binSet j', (p y).toReal = u j * (comp j y).toReal := by
     intro y hy
     rw [hmix y]
     refine Finset.sum_eq_single j (fun k _ hkj ↦ ?_) (fun hj_not ↦
       False.elim (hj_not (Finset.mem_univ j)))
-    let k' : Fin Q.numBins := ⟨k.1, hQ ▸ k.2⟩
+    let k' : Fin Q.numBins := ⟨k.val, hQ ▸ k.isLt⟩
     have hne' : j' ≠ k' := fun h ↦ hkj (Fin.ext (congrArg Fin.val h).symm)
     have hdisj := Q.pairwiseDisjoint_binSet (Set.mem_univ j') (Set.mem_univ k') hne'
     have hy_not_k : y ∉ Q.binSet k' := Finset.disjoint_left.mp hdisj hy
     have hy_not_supp : y ∉ (comp k).support := fun hmem ↦ hy_not_k (hsupp k hmem)
     rw [PMF.mem_support_iff, not_not] at hy_not_supp
     simp [hy_not_supp]
-  let f : Fin (Q.length j') → Fin T := fun x ↦ ⟨Q.lower j' + x.1, Q.add_lt_of_lt_length j' x.2⟩
+  let f : Fin (Q.length j') → Fin T := fun x ↦ ⟨Q.lower j' + x.val, Q.add_lt_of_lt_length j' x.isLt⟩
   have hf_mem : ∀ x : Fin (Q.length j'), f x ∈ Q.binSet j' := localCoord_mem_binSet Q j'
   have hf_mono : Monotone f := fun x y hxy ↦
     Fin.mk_le_mk.mpr (Nat.add_le_add_left (Fin.mk_le_mk.mp hxy) (Q.lower j'))
@@ -336,11 +338,11 @@ private lemma binComponentPMF_monotoneOn {T : ℕ} (Q : IntervalPartition T) (p 
       exact ENNReal.toReal_nonneg
   · have hw_pos : 0 < Q.weight p j := lt_of_le_of_ne (Q.weight_nonneg p j) (Ne.symm hw)
     have hcoord : ∀ z ∈ Q.binSet j, ∃ xz : Fin (Q.length j),
-        z = ⟨Q.lower j + xz.1, Q.add_lt_of_lt_length j xz.2⟩ := by
+        z = ⟨Q.lower j + xz.val, Q.add_lt_of_lt_length j xz.isLt⟩ := by
       intro z hz
       rw [Q.mem_binSet_iff] at hz
-      have hxz : z.1 - Q.lower j < Q.length j := by rw [Q.length_def]; omega
-      exact ⟨⟨z.1 - Q.lower j, hxz⟩, Fin.ext (by dsimp; omega)⟩
+      have hxz : z.val - Q.lower j < Q.length j := by rw [Q.length_def]; omega
+      exact ⟨⟨z.val - Q.lower j, hxz⟩, Fin.ext (by dsimp; omega)⟩
     rcases (isPiecewiseMonotone_iff Q p).mp hp j with hmono | hanti
     · refine Or.inl fun x hx y hy hxy ↦ ?_
       dsimp only
@@ -349,7 +351,7 @@ private lemma binComponentPMF_monotoneOn {T : ℕ} (Q : IntervalPartition T) (p 
       obtain ⟨xx, rfl⟩ := hcoord x hx
       obtain ⟨yy, rfl⟩ := hcoord y hy
       have hxy' : xx ≤ yy := Fin.mk_le_mk.mpr (by
-        have : Q.lower j + xx.1 ≤ Q.lower j + yy.1 := hxy
+        have : Q.lower j + xx.val ≤ Q.lower j + yy.val := hxy
         omega)
       exact div_le_div_of_nonneg_right (hmono hxy') hw_pos.le
     · refine Or.inr fun x hx y hy hxy ↦ ?_
@@ -359,7 +361,7 @@ private lemma binComponentPMF_monotoneOn {T : ℕ} (Q : IntervalPartition T) (p 
       obtain ⟨xx, rfl⟩ := hcoord x hx
       obtain ⟨yy, rfl⟩ := hcoord y hy
       have hxy' : xx ≤ yy := Fin.mk_le_mk.mpr (by
-        have : Q.lower j + xx.1 ≤ Q.lower j + yy.1 := hxy
+        have : Q.lower j + xx.val ≤ Q.lower j + yy.val := hxy
         omega)
       exact div_le_div_of_nonneg_right (hanti hxy') hw_pos.le
 
@@ -694,9 +696,9 @@ convergence bound for every `k > 4`. -/
 theorem exists_fin_eight_bimodal_piecewiseMonotone :
     ∃ (Q : IntervalPartition 8) (hQ : Q.numBins = 2) (p : PMF (Fin 8)),
       StrictMono (fun x : Fin (Q.length ⟨0, by omega⟩) ↦
-        (p ⟨Q.lower ⟨0, by omega⟩ + x.1, Q.add_lt_of_lt_length ⟨0, by omega⟩ x.2⟩).toReal) ∧
+        (p ⟨Q.lower ⟨0, by omega⟩ + x.val, Q.add_lt_of_lt_length ⟨0, by omega⟩ x.isLt⟩).toReal) ∧
       StrictAnti (fun x : Fin (Q.length ⟨1, by omega⟩) ↦
-        (p ⟨Q.lower ⟨1, by omega⟩ + x.1, Q.add_lt_of_lt_length ⟨1, by omega⟩ x.2⟩).toReal) ∧
+        (p ⟨Q.lower ⟨1, by omega⟩ + x.val, Q.add_lt_of_lt_length ⟨1, by omega⟩ x.isLt⟩).toReal) ∧
       IsPiecewiseMonotone Q p ∧
       ¬ Monotone (fun x : Fin 8 ↦ (p x).toReal) ∧
       ¬ Antitone (fun x : Fin 8 ↦ (p x).toReal) ∧
@@ -731,8 +733,8 @@ theorem exists_fin_eight_bimodal_piecewiseMonotone :
   have hp_toReal : ∀ x : Fin 8, (p x).toReal = f x := fun x ↦ by
     rw [PMF.ofFintype_apply, ENNReal.toReal_ofReal (hf_nn x)]
   have hstrict_mono : StrictMono (fun x : Fin (Q.length ⟨0, by decide⟩) ↦
-      (p ⟨Q.lower ⟨0, by decide⟩ + x.1,
-        Q.add_lt_of_lt_length ⟨0, by decide⟩ x.2⟩).toReal) := by
+      (p ⟨Q.lower ⟨0, by decide⟩ + x.val,
+        Q.add_lt_of_lt_length ⟨0, by decide⟩ x.isLt⟩).toReal) := by
     rintro ⟨xv, hx⟩ ⟨yv, hy⟩ hxy
     rw [Q.length_def] at hx hy
     have hx4 : xv < 4 := hx
@@ -743,8 +745,8 @@ theorem exists_fin_eight_bimodal_piecewiseMonotone :
     have hlt : xv < yv := hxy
     interval_cases xv <;> interval_cases yv <;> first | omega | norm_num [Q, f]
   have hstrict_anti : StrictAnti (fun x : Fin (Q.length ⟨1, by decide⟩) ↦
-      (p ⟨Q.lower ⟨1, by decide⟩ + x.1,
-        Q.add_lt_of_lt_length ⟨1, by decide⟩ x.2⟩).toReal) := by
+      (p ⟨Q.lower ⟨1, by decide⟩ + x.val,
+        Q.add_lt_of_lt_length ⟨1, by decide⟩ x.isLt⟩).toReal) := by
     rintro ⟨xv, hx⟩ ⟨yv, hy⟩ hxy
     rw [Q.length_def] at hx hy
     have hx4 : xv < 4 := hx

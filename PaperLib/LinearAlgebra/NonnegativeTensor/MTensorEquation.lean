@@ -51,6 +51,11 @@ Liu–Li–Vong 2018), extending `PaperLib.LinearAlgebra.NonnegativeTensor.Inver
 * `Hypermatrix.mTensorWitnessFinTwo`,
   `Hypermatrix.exists_isNonsingularMTensor_finTwo_nonunique_nonneg_of_not_pos`,
   `Hypermatrix.exists_isZTensor_not_isNonsingularMTensor_finTwo`.
+
+## References
+
+* Chun-Hua Guo, *Computing the extremal nonnegative solutions of the M-tensor equation with a
+  nonnegative right side vector*, arXiv:2210.15171 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,38 +378,38 @@ theorem IsNonsingularMTensor.subtensor [DecidableEq V] (hm : 2 ≤ m) {A : Hyper
   refine (isNonsingularMTensor_iff_exists_pos_contract_pos hm (hA.isZTensor.subtensor I)).mpr ?_
   obtain ⟨x, hx_pos, hcon⟩ :=
     (isNonsingularMTensor_iff_exists_pos_contract_pos hm hA.isZTensor).mp hA
-  refine ⟨x ∘ Subtype.val, fun i ↦ hx_pos i.1, fun i ↦ ?_⟩
+  refine ⟨x ∘ Subtype.val, fun i ↦ hx_pos i.val, fun i ↦ ?_⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  have hsub_le : contract A x i.1 ≤ contract (A.subtensor I) (x ∘ Subtype.val) i := by
+  have hsub_le : contract A x i.val ≤ contract (A.subtensor I) (x ∘ Subtype.val) i := by
     rw [contract_apply_succ, contract_apply_succ]
-    let f : (Fin (k + 1) → I) → (Fin (k + 1) → V) := fun t l ↦ (t l).1
+    let f : (Fin (k + 1) → I) → (Fin (k + 1) → V) := fun t l ↦ (t l).val
     have hf_inj : Function.Injective f := fun t₁ t₂ h ↦ funext fun l ↦ Subtype.ext (congrFun h l)
     let S : Finset (Fin (k + 1) → V) := Finset.univ.map ⟨f, hf_inj⟩
     have hmap :
         (∑ t : Fin (k + 1) → I,
             (A.subtensor I) (Fin.cons i t) * ∏ l : Fin (k + 1), (x ∘ Subtype.val) (t l)) =
-          ∑ t ∈ S, A (Fin.cons i.1 t) * ∏ l : Fin (k + 1), x (t l) := by
+          ∑ t ∈ S, A (Fin.cons i.val t) * ∏ l : Fin (k + 1), x (t l) := by
       dsimp only [S]
       rw [Finset.sum_map]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      have hcons : Subtype.val ∘ Fin.cons i t = Fin.cons i.1 (f t) := by
+      have hcons : Subtype.val ∘ Fin.cons i t = Fin.cons i.val (f t) := by
         ext l; cases l using Fin.cases <;> rfl
       simp [subtensor_apply, hcons, f]
     rw [hmap, ← Finset.sum_add_sum_compl S]
     have hcompl_nonpos :
-        ∑ t ∈ Sᶜ, A (Fin.cons i.1 t) * ∏ l : Fin (k + 1), x (t l) ≤ 0 := by
+        ∑ t ∈ Sᶜ, A (Fin.cons i.val t) * ∏ l : Fin (k + 1), x (t l) ≤ 0 := by
       refine Finset.sum_nonpos fun t ht ↦ ?_
       have ht_not : t ∉ S := Finset.mem_compl.mp ht
       have hnot_all : ¬ ∀ l : Fin (k + 1), t l ∈ I := fun hall ↦
         ht_not (Finset.mem_map.mpr ⟨fun l ↦ ⟨t l, hall l⟩, Finset.mem_univ _, rfl⟩)
       push Not at hnot_all
       obtain ⟨l, hl⟩ := hnot_all
-      have hne : i.1 ≠ t l := fun heq ↦ hl (heq ▸ i.2)
-      have hoff : A (Fin.cons i.1 t) ≤ 0 :=
+      have hne : i.val ≠ t l := fun heq ↦ hl (heq ▸ i.property)
+      have hoff : A (Fin.cons i.val t) ≤ 0 :=
         hA.isZTensor.offDiag_nonpos (j := 0) (k := l.succ) (by simpa using hne)
       exact mul_nonpos_of_nonpos_of_nonneg hoff (Finset.prod_nonneg fun s _ ↦ (hx_pos (t s)).le)
     linarith
-  exact (hcon i.1).trans_le hsub_le
+  exact (hcon i.val).trans_le hsub_le
 
 /-- If `A` is a nonsingular `M`-tensor and `B` is a `Z`-tensor with `A ≤ B` entrywise (`2 ≤ m`),
 then `B` is also a nonsingular `M`-tensor. -/

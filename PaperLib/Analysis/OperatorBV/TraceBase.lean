@@ -13,7 +13,10 @@ public import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Measurability
 import Mathlib.Analysis.Complex.Norm
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 /-!
@@ -31,6 +34,11 @@ $\bar{\partial}$ trace obstruction on $B(0, 1) \subset \mathbb{R}^2$.
 * `OperatorBV.not_exists_bvaTrace_dbarSymbol_unitBall`:
   sharpness counterexample showing `dbarSymbol` on $B(0, 1) \subset \mathbb{R}^2$ admits no
   continuous linear trace into $L^1(\partial B(0, 1))$.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

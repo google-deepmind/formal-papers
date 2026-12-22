@@ -84,6 +84,8 @@ canonical Mathlib `SimpleGraph` carriers:
 * K. Kawarabayashi, M. D. Plummer, and B. Toft, *Improvements of the theorem of Duchet and
   Meyniel on Hadwiger's conjecture*, Journal of Combinatorial Theory, Series B (2005),
   `doi:10.1016/j.jctb.2005.04.001`.
+* Stijn Cambie, *Hadwiger's conjecture implies a conjecture of F\"uredi-Gy\'arf\'as-Simonyi*,
+  arXiv:2108.10303 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,10 +234,10 @@ theorem IsNClique.hasCliqueMinor {G : SimpleGraph V} {s : Finset V} {k : ℕ}
   classical
   rw [hasCliqueMinor_iff]
   have e : Fin k ≃ s := (Fintype.equivFinOfCardEq (by simp [hs.card_eq])).symm
-  refine IsMinor.of_injective_of_adj (f := fun i ↦ (e i).1)
+  refine IsMinor.of_injective_of_adj (f := fun i ↦ (e i).val)
     (fun i j hij ↦ e.injective (Subtype.ext hij)) ?_
   intro i j hij
-  exact hs.isClique (e i).2 (e j).2 (fun h ↦ hij (e.injective (Subtype.ext h)))
+  exact hs.isClique (e i).property (e j).property (fun h ↦ hij (e.injective (Subtype.ext h)))
 
 /-- The clique number is at most the Hadwiger number on every finite graph:
 $\omega(G) \le \eta(G)$. -/
@@ -313,12 +315,12 @@ theorem hasCliqueMinor_of_isConnectedSubgraphCollection {G : SimpleGraph V}
   classical
   let e : Fin 𝒞.card ≃ 𝒞 := 𝒞.equivFin.symm
   rw [hasCliqueMinor_iff, isMinor_iff]
-  refine ⟨fun i ↦ (e i).1.verts, fun i ↦ (h𝒞.1 _ (e i).2).nonempty,
-    fun i ↦ (h𝒞.1 _ (e i).2).induce_verts, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
-  · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-    exact (h𝒞.2 (e i).2 (e j).2 hne).1
-  · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-    exact (h𝒞.2 (e i).2 (e j).2 hne).2
+  refine ⟨fun i ↦ (e i).val.verts, fun i ↦ (h𝒞.1 _ (e i).property).nonempty,
+    fun i ↦ (h𝒞.1 _ (e i).property).induce_verts, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
+  · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+    exact (h𝒞.2 (e i).property (e j).property hne).1
+  · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+    exact (h𝒞.2 (e i).property (e j).property hne).2
 
 /-- A graph $G$ contains a $K_k$-minor if and only if there exists a finite connected collection
 of $k$ subgraphs of $G$. -/
@@ -417,14 +419,14 @@ theorem hasCliqueMinor_iff_exists_isConnectedBranchCollection {G : SimpleGraph V
   · rintro ⟨𝒞, h𝒞, rfl⟩
     let e : Fin 𝒞.card ≃ 𝒞 := 𝒞.equivFin.symm
     rw [hasCliqueMinor_iff, isMinor_iff]
-    refine ⟨fun i ↦ (e i).1, fun i ↦ ?_, fun i ↦ h𝒞.1 _ (e i).2,
+    refine ⟨fun i ↦ (e i).val, fun i ↦ ?_, fun i ↦ h𝒞.1 _ (e i).property,
       fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
-    · obtain ⟨x⟩ := (h𝒞.1 _ (e i).2).nonempty
-      exact ⟨x.1, x.2⟩
-    · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-      exact (h𝒞.2 (e i).2 (e j).2 hne).1
-    · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-      exact (h𝒞.2 (e i).2 (e j).2 hne).2
+    · obtain ⟨x⟩ := (h𝒞.1 _ (e i).property).nonempty
+      exact ⟨x.val, x.property⟩
+    · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+      exact (h𝒞.2 (e i).property (e j).property hne).1
+    · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+      exact (h𝒞.2 (e i).property (e j).property hne).2
 
 end ConnectedCollections
 
@@ -569,12 +571,12 @@ theorem HasConnectedMatchingOfSize.hasCliqueMinor {G : SimpleGraph V} {k : ℕ}
   obtain ⟨M, hM, rfl⟩ := h
   let e : Fin M.card ≃ M := M.equivFin.symm
   rw [hasCliqueMinor_iff, isMinor_iff]
-  refine ⟨fun i ↦ ((e i).1 : Set V), fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
-  · induction h_edge : (e i).1 using Sym2.ind with | _ u v =>
+  refine ⟨fun i ↦ ((e i).val : Set V), fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
+  · induction h_edge : (e i).val using Sym2.ind with | _ u v =>
     exact ⟨u, by simp [h_edge]⟩
-  · have hed : (e i).1 ∈ G.edgeSet := hM.1.1 (e i).2
-    let x := (e i).1
-    have hx : x = (e i).1 := rfl
+  · have hed : (e i).val ∈ G.edgeSet := hM.1.1 (e i).property
+    let x := (e i).val
+    have hx : x = (e i).val := rfl
     change (G.induce (x : Set V)).Connected
     induction he : x using Sym2.ind with | _ u v =>
     rw [he] at hx
@@ -582,10 +584,10 @@ theorem HasConnectedMatchingOfSize.hasCliqueMinor {G : SimpleGraph V} {k : ℕ}
     have heq : (s(u, v) : Set V) = {u, v} := by ext z; simp
     rw [heq]
     exact induce_pair_connected_of_adj hed
-  · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-    exact hM.1.2 (e i).2 (e j).2 hne
-  · have hne : (e i).1 ≠ (e j).1 := fun heq ↦ hij (e.injective (Subtype.ext heq))
-    exact hM.2 (e i).2 (e j).2 hne
+  · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+    exact hM.1.2 (e i).property (e j).property hne
+  · have hne : (e i).val ≠ (e j).val := fun heq ↦ hij (e.injective (Subtype.ext heq))
+    exact hM.2 (e i).property (e j).property hne
 
 /-- Any connected matching of size $k$ in a finite graph satisfies $2k \le |V|$. -/
 theorem HasConnectedMatchingOfSize.le_natCard [Finite V] {G : SimpleGraph V} {k : ℕ}
@@ -704,11 +706,11 @@ theorem IsClique.half_card_le_connectedMatchingNum [Finite V] {G : SimpleGraph V
   let m : ℕ := S.card / 2
   let e : Fin S.card ≃ S := S.equivFin.symm
   let f : Fin m → Sym2 V := fun i ↦
-    s((e ⟨2 * i.1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).1,
-      (e ⟨2 * i.1 + 1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).1)
+    s((e ⟨2 * i.val, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).val,
+      (e ⟨2 * i.val + 1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).val)
   have hf_inj : Function.Injective f := by
     intro i j hij
-    have hmem : (e ⟨2 * i.1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).1 ∈
+    have hmem : (e ⟨2 * i.val, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).val ∈
         f j := hij ▸ Sym2.mem_mk_left _ _
     simp only [f, Sym2.mem_iff] at hmem
     rcases hmem with heq | heq
@@ -724,7 +726,7 @@ theorem IsClique.half_card_le_connectedMatchingNum [Finite V] {G : SimpleGraph V
     · intro x hx
       rw [Finset.mem_coe, Finset.mem_image] at hx
       obtain ⟨i, -, rfl⟩ := hx
-      refine hS (e _).2 (e _).2 fun h ↦ ?_
+      refine hS (e _).property (e _).property fun h ↦ ?_
       have hval := congrArg Fin.val (e.injective (Subtype.ext h))
       dsimp at hval
       omega
@@ -746,10 +748,10 @@ theorem IsClique.half_card_le_connectedMatchingNum [Finite V] {G : SimpleGraph V
       obtain ⟨i, -, rfl⟩ := hx₁
       obtain ⟨j, -, rfl⟩ := hx₂
       have hij : i ≠ j := fun h ↦ hne (congrArg f h)
-      refine ⟨(e ⟨2 * i.1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).1,
+      refine ⟨(e ⟨2 * i.val, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).val,
         Sym2.mem_mk_left _ _,
-        (e ⟨2 * j.1, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).1,
-        Sym2.mem_mk_left _ _, hS (e _).2 (e _).2 fun h ↦ ?_⟩
+        (e ⟨2 * j.val, Nat.lt_of_lt_of_le (by omega) (Nat.mul_div_le S.card 2)⟩).val,
+        Sym2.mem_mk_left _ _, hS (e _).property (e _).property fun h ↦ ?_⟩
       have hval := congrArg Fin.val (e.injective (Subtype.ext h))
       dsimp at hval
       exact hij (Fin.ext (by omega))
@@ -789,7 +791,7 @@ theorem connectedMatchingNum_sum [Finite V] [Finite W]
     rw [← hcard]
     by_cases hMempty : M = ∅
     · simp [hMempty]
-    · obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hMempty
+    · obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hMempty
       have he₀_edge : e₀ ∈ (G ⊕g H).edgeSet := hM.1.1 he₀
       induction he₀_eq : e₀ using Sym2.ind with | _ u₀ v₀ =>
       rw [he₀_eq] at he₀_edge
@@ -1061,25 +1063,25 @@ theorem IsConnectedVertexEdgeCollection.hasCliqueMinor {G : SimpleGraph V}
   let eSum : Fin (S.card + M.card) ≃ S ⊕ M :=
     (finSumFinEquiv (m := S.card) (n := M.card)).symm.trans (Equiv.sumCongr eS eM)
   let B : Fin (S.card + M.card) → Set V := fun i ↦ match eSum i with
-    | Sum.inl v => {v.1}
-    | Sum.inr e => (e.1 : Set V)
+    | Sum.inl v => {v.val}
+    | Sum.inr e => (e.val : Set V)
   rw [hasCliqueMinor_iff, isMinor_iff]
   refine ⟨B, fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
   · dsimp only [B]
     cases eSum i with
-    | inl v => exact Set.singleton_nonempty v.1
+    | inl v => exact Set.singleton_nonempty v.val
     | inr e =>
-      induction he : e.1 using Sym2.ind with | _ a b =>
+      induction he : e.val using Sym2.ind with | _ a b =>
       exact ⟨a, by simp [he]⟩
   · dsimp only [B]
     cases hsum : eSum i with
     | inl v =>
       rw [connected_iff]
-      exact ⟨Preconnected.of_subsingleton, ⟨⟨v.1, Set.mem_singleton v.1⟩⟩⟩
+      exact ⟨Preconnected.of_subsingleton, ⟨⟨v.val, Set.mem_singleton v.val⟩⟩⟩
     | inr e =>
-      have hed : e.1 ∈ G.edgeSet := h.2.1.1.1 e.2
-      let x := e.1
-      have hx : x = e.1 := rfl
+      have hed : e.val ∈ G.edgeSet := h.2.1.1.1 e.property
+      let x := e.val
+      have hx : x = e.val := rfl
       change (G.induce (x : Set V)).Connected
       induction he : x using Sym2.ind with | _ a b =>
       rw [he] at hx
@@ -1091,30 +1093,31 @@ theorem IsConnectedVertexEdgeCollection.hasCliqueMinor {G : SimpleGraph V}
     dsimp only [B]
     cases hi : eSum i <;> cases hj : eSum j
     · rename_i v₁ v₂
-      have hvne : v₁.1 ≠ v₂.1 := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
+      have hvne : v₁.val ≠ v₂.val := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
       exact Set.disjoint_singleton.mpr hvne
     · rename_i v e
-      exact Set.disjoint_singleton_left.mpr (h.2.2 v.1 v.2 e.1 e.2).1
+      exact Set.disjoint_singleton_left.mpr (h.2.2 v.val v.property e.val e.property).1
     · rename_i e v
-      exact Set.disjoint_singleton_right.mpr (h.2.2 v.1 v.2 e.1 e.2).1
+      exact Set.disjoint_singleton_right.mpr (h.2.2 v.val v.property e.val e.property).1
     · rename_i e₁ e₂
-      have hene : e₁.1 ≠ e₂.1 := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
-      exact h.2.1.1.2 e₁.2 e₂.2 hene
+      have hene : e₁.val ≠ e₂.val := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
+      exact h.2.1.1.2 e₁.property e₂.property hene
   · have hne : eSum i ≠ eSum j := fun heq ↦ hij (eSum.injective heq)
     dsimp only [B]
     cases hi : eSum i <;> cases hj : eSum j
     · rename_i v₁ v₂
-      have hvne : v₁.1 ≠ v₂.1 := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
-      exact ⟨v₁.1, Set.mem_singleton _, v₂.1, Set.mem_singleton _, h.1 v₁.2 v₂.2 hvne⟩
+      have hvne : v₁.val ≠ v₂.val := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
+      exact ⟨v₁.val, Set.mem_singleton _, v₂.val, Set.mem_singleton _, h.1 v₁.property v₂.property
+          hvne⟩
     · rename_i v e
-      obtain ⟨w, hw, hadj⟩ := (h.2.2 v.1 v.2 e.1 e.2).2
-      exact ⟨v.1, Set.mem_singleton _, w, hw, hadj⟩
+      obtain ⟨w, hw, hadj⟩ := (h.2.2 v.val v.property e.val e.property).2
+      exact ⟨v.val, Set.mem_singleton _, w, hw, hadj⟩
     · rename_i e v
-      obtain ⟨w, hw, hadj⟩ := (h.2.2 v.1 v.2 e.1 e.2).2
-      exact ⟨w, hw, v.1, Set.mem_singleton _, hadj.symm⟩
+      obtain ⟨w, hw, hadj⟩ := (h.2.2 v.val v.property e.val e.property).2
+      exact ⟨w, hw, v.val, Set.mem_singleton _, hadj.symm⟩
     · rename_i e₁ e₂
-      have hene : e₁.1 ≠ e₂.1 := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
-      exact h.2.1.2 e₁.2 e₂.2 hene
+      have hene : e₁.val ≠ e₂.val := fun h' ↦ hne (by simp [hi, hj, Subtype.ext h'])
+      exact h.2.1.2 e₁.property e₂.property hene
 
 end ConnectedVertexEdgeCollections
 

@@ -5,10 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.RingTheory.BigCohenMacaulay.MixedSplitting
+public import PaperLib.RingTheory.BigCohenMacaulay.FractionTower
 public import PaperLib.RingTheory.BigCohenMacaulay.MonicSplitting
-public import PaperLib.RingTheory.BigCohenMacaulay.ModificationExtract
 public import PaperLib.RingTheory.BigCohenMacaulay.PerfectoidTower
+public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.MvPowerSeries.Basic
@@ -25,6 +25,11 @@ This module provides the auxiliary lemmas for `MixedBcm`:
 - `p`-adic Cauchy convergence for elements in `Ideal.span {c_B, p ^ M}` for all `M ≥ a + 1`;
 - clearing conductor denominators using `exists_invert_g_perfectoid_with_mod_map` on a single
   fixed perfectoid ring `B₀` already splitting `minpoly A₀ θ`.
+
+## References
+
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,7 +282,7 @@ private lemma projBelowOne_add_sum_quotXOne {k : Type*} [CommRing k] {d : ℕ}
         ext i
         dsimp only [α']
         by_cases hi : i = j₀'
-        · rw [hi, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+        · rw [hi, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
           exact Nat.sub_add_cancel hn₀_le
         · simp [hi]
       rw [hadd]
@@ -341,8 +346,7 @@ private lemma mvPowerSeries_X_regular {k : Type*} [CommRing k] {d : ℕ}
           ne_of_lt j.isLt (congrArg Fin.val h)
         have hcoord : (α + Finsupp.single l (1 : ℕ)) ⟨j.val, lt_trans j.isLt l.isLt⟩ =
             α ⟨j.val, lt_trans j.isLt l.isLt⟩ := by
-          rw [Finsupp.add_apply, Finsupp.single_apply,
-            ite_eq_right_iff.mpr (fun h ↦ absurd h hne.symm), add_zero]
+          rw [add_apply, Finsupp.single_eq_of_ne hne, add_zero]
         rw [hcoord]
         exact ite_eq_right_iff.mpr fun h ↦ absurd h (not_le_of_gt hj_lt)
       have hcoeff := congrArg (MvPowerSeries.coeff (α + Finsupp.single l (1 : ℕ))) hsyz
@@ -353,23 +357,52 @@ private lemma mvPowerSeries_X_regular {k : Type*} [CommRing k] {d : ℕ}
   rw [ha₀_zero, zero_add] at hdecomp
   exact hdecomp
 
+private lemma mem_ofList_take_X_smul_top_iff {k : Type*} [CommRing k] {d : ℕ}
+    (l : ℕ) (hl : l ≤ d) (f : MvPowerSeries (Fin d) k) :
+    f ∈ Ideal.ofList ((List.ofFn (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) k)).take l) •
+        (⊤ : Submodule (MvPowerSeries (Fin d) k) (MvPowerSeries (Fin d) k)) ↔
+      ∃ r : Fin l → MvPowerSeries (Fin d) k,
+        f = ∑ j : Fin l,
+          (MvPowerSeries.X ⟨j.val, lt_of_lt_of_le j.isLt hl⟩ : MvPowerSeries (Fin d) k) * r j := by
+  let v : Fin l → MvPowerSeries (Fin d) k :=
+    fun j ↦ MvPowerSeries.X ⟨j.val, lt_of_lt_of_le j.isLt hl⟩
+  have hset : {r : MvPowerSeries (Fin d) k |
+      r ∈ (List.ofFn (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) k)).take l} =
+      Set.range v := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_range, List.mem_iff_getElem, List.length_take,
+      List.length_ofFn, min_eq_left hl, List.getElem_take, List.getElem_ofFn, v]
+    constructor
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨⟨i, hi⟩, rfl⟩
+    · rintro ⟨⟨i, hi⟩, rfl⟩
+      exact ⟨i, hi, rfl⟩
+  rw [Ideal.smul_top_eq_map, Algebra.algebraMap_self, Ideal.map_id,
+    Submodule.restrictScalars_self, Ideal.ofList, hset, Ideal.mem_span_range_iff_exists_fun]
+  constructor
+  · rintro ⟨c, rfl⟩
+    exact ⟨c, Finset.sum_congr rfl fun j _ ↦ mul_comm _ _⟩
+  · rintro ⟨r, rfl⟩
+    exact ⟨r, Finset.sum_congr rfl fun j _ ↦ mul_comm _ _⟩
+
 /-- Over any commutative ring `k`, `(X₀, …, X_{d-1})` is weakly regular on
 `MvPowerSeries (Fin d) k`. -/
 theorem isWeaklyRegular_mvPowerSeries_X (k : Type*) [CommRing k] (d : ℕ) :
     IsWeaklyRegular (MvPowerSeries (Fin d) k)
       (List.ofFn (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) k)) := by
-  rw [AlgebraModification.isWeaklyRegular_iff_syzygy]
-  intro l a r hrel
+  rw [isWeaklyRegular_iff_fin]
+  intro l
+  rw [isSMulRegular_iff_right_eq_zero_of_smul]
+  intro q hq
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   have hl : l.val < d := by simpa [List.length_ofFn] using l.isLt
-  have hrel' : (MvPowerSeries.X ⟨l.val, hl⟩ : MvPowerSeries (Fin d) k) * a =
-      ∑ j : Fin l.val,
-        (MvPowerSeries.X ⟨j.val, lt_trans j.isLt hl⟩ : MvPowerSeries (Fin d) k) * r j := by
-    simpa only [Algebra.algebraMap_self, RingHom.id_apply, List.get_eq_getElem,
-      Fin.getElem_fin, List.getElem_ofFn] using hrel
-  obtain ⟨q, hq⟩ := mvPowerSeries_X_regular ⟨l.val, hl⟩ a r hrel'
-  refine ⟨q, ?_⟩
-  simpa only [Algebra.algebraMap_self, RingHom.id_apply, List.get_eq_getElem,
-    Fin.getElem_fin, List.getElem_ofFn] using hq
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    mem_ofList_take_X_smul_top_iff l.val (le_of_lt hl), Fin.getElem_fin, List.getElem_ofFn,
+    smul_eq_mul] at hq
+  obtain ⟨r, hr⟩ := hq
+  obtain ⟨q', hq'⟩ := mvPowerSeries_X_regular ⟨l.val, hl⟩ a r hr
+  rw [Submodule.Quotient.mk_eq_zero, mem_ofList_take_X_smul_top_iff l.val (le_of_lt hl)]
+  exact ⟨q', hq'⟩
 
 /-- Quotienting `MvPowerSeries (Fin d) W` by `(p)` yields `MvPowerSeries (Fin d) (W ⧸ (p))`. -/
 noncomputable def mvPowerSeriesModPEquiv (W : Type u) [CommRing W] (d p : ℕ) :
@@ -873,6 +906,130 @@ private lemma ideal_map_mem_of_mod_p_pow {B₀ B₀_m C : Type u}
   rw [heq]
   exact Ideal.add_mem _ hw₀_mem (hpM_le_C hdiff)
 
+private lemma fracLimit_elim_mem_ideal (p : ℕ) {A' : Type u} [CommRing A']
+    (a_seq b_seq : ℕ → A') (ha_pow : ∀ k, a_seq (k + 1) ^ p = a_seq k)
+    (hb_pow : ∀ k, b_seq (k + 1) ^ p = b_seq k)
+    [DirectedSystem (_root_.DirectSummand.FracStage a_seq b_seq)
+      (fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h)]
+    (J' : Ideal A') (y_target : A') (r : ℕ) (hb_r_mem : b_seq r ∈ J')
+    (hmem_Cinf :
+      let ι_C : A' →+* Ring.DirectLimit (_root_.DirectSummand.FracStage a_seq b_seq)
+          (fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h) :=
+        (Ring.DirectLimit.of (_root_.DirectSummand.FracStage a_seq b_seq)
+          (fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h) 0).comp
+          ((Ideal.Quotient.mk _).comp Polynomial.C)
+      ι_C y_target ∈ J'.map ι_C) :
+    a_seq r * y_target ∈ J' := by
+  let C_inf := Ring.DirectLimit (_root_.DirectSummand.FracStage a_seq b_seq)
+    (fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h)
+  let ofC (k : ℕ) : _root_.DirectSummand.FracStage a_seq b_seq k →+* C_inf :=
+    Ring.DirectLimit.of _ _ k
+  let ι_C : A' →+* C_inf := (ofC 0).comp ((Ideal.Quotient.mk _).comp Polynomial.C)
+  have hι_C_stage : ∀ (k : ℕ) (x : A'),
+      ofC k (Ideal.Quotient.mk _ (Polynomial.C x)) = ι_C x := fun k x ↦ by
+    have h0k : (0 : ℕ) ≤ k := Nat.zero_le k
+    dsimp only [ι_C, RingHom.comp_apply, ofC]
+    rw [← Ring.DirectLimit.of_f (G := _root_.DirectSummand.FracStage a_seq b_seq)
+      (f := fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h) h0k,
+      _root_.DirectSummand.fracTrans_mk_C]
+  have hmem_Cinf' : ι_C y_target ∈ J'.map ι_C := hmem_Cinf
+  rw [Ideal.map, Submodule.mem_span_set] at hmem_Cinf'
+  obtain ⟨cC, hcC_supp, hcC_sum⟩ := hmem_Cinf'
+  have hex_stage : ∀ x : cC.support, ∃ (k : ℕ) (y : _root_.DirectSummand.FracStage a_seq b_seq k),
+      ofC k y = cC x.val := fun x ↦ Ring.DirectLimit.exists_of (cC x.val)
+  choose k_x y_x hy_x using hex_stage
+  let k₀ : ℕ := max r (Finset.univ.sup k_x)
+  have hr_k₀ : r ≤ k₀ := le_max_left _ _
+  have hkx_le : ∀ x : cC.support, k_x x ≤ k₀ :=
+    fun x ↦ le_trans (Finset.le_sup (Finset.mem_univ x)) (le_max_right _ _)
+  let y_k₀ (x : cC.support) : _root_.DirectSummand.FracStage a_seq b_seq k₀ :=
+    _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow (hkx_le x) (y_x x)
+  have hy_k₀ : ∀ x : cC.support, ofC k₀ (y_k₀ x) = cC x.val := fun x ↦ by
+    rw [← hy_x x]
+    exact Ring.DirectLimit.of_f (G := _root_.DirectSummand.FracStage a_seq b_seq)
+      (f := fun _ _ h ↦ _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow h)
+      (hkx_le x) (y_x x)
+  choose j_x hj_x hxj using fun x : cC.support ↦ hcC_supp x.property
+  have hzero_Cinf : ofC k₀ (Ideal.Quotient.mk _ (Polynomial.C y_target) -
+      ∑ x : cC.support, y_k₀ x * Ideal.Quotient.mk _ (Polynomial.C (j_x x))) = 0 := by
+    rw [map_sub, hι_C_stage, map_sum]
+    have hsum :
+        (∑ x : cC.support, ofC k₀ (y_k₀ x * Ideal.Quotient.mk _ (Polynomial.C (j_x x)))) =
+        ι_C y_target := by
+      rw [← hcC_sum, Finsupp.sum, ← Finset.sum_coe_sort cC.support]
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [map_mul, hy_k₀ x, hι_C_stage, hxj x, smul_eq_mul]
+    rw [hsum, sub_self]
+  obtain ⟨k, hk₀k, hk_zero⟩ := Ring.DirectLimit.of.zero_exact hzero_Cinf
+  have hrk : r ≤ k := hr_k₀.trans hk₀k
+  let y_k (x : cC.support) : _root_.DirectSummand.FracStage a_seq b_seq k :=
+    _root_.DirectSummand.fracTrans p a_seq b_seq ha_pow hb_pow hk₀k (y_k₀ x)
+  have hk_eq : Ideal.Quotient.mk _ (Polynomial.C y_target) =
+      ∑ x : cC.support, y_k x * Ideal.Quotient.mk _ (Polynomial.C (j_x x)) := by
+    rw [map_sub, _root_.DirectSummand.fracTrans_mk_C, map_sum, sub_eq_zero] at hk_zero
+    rw [hk_zero]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [map_mul, _root_.DirectSummand.fracTrans_mk_C]
+  choose P_x hP_x using fun x : cC.support ↦ Ideal.Quotient.mk_surjective (y_k x)
+  let fPoly : Polynomial A' := ∑ x : cC.support, P_x x * Polynomial.C (j_x x)
+  have hfPoly_coeff : ∀ i : ℕ, fPoly.coeff i ∈ J' := fun i ↦ by
+    dsimp only [fPoly]
+    rw [Polynomial.finsetSum_coeff]
+    refine Submodule.sum_mem _ fun x _ ↦ ?_
+    rw [Polynomial.coeff_mul_C]
+    exact J'.mul_mem_left _ (hj_x x)
+  have hdiff_mem : Polynomial.C y_target - fPoly ∈
+      Ideal.span {Polynomial.C (a_seq k) * Polynomial.X - Polynomial.C (b_seq k)} := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, hk_eq]
+    dsimp only [fPoly]
+    rw [map_sum]
+    have hsum : (∑ x : cC.support,
+        Ideal.Quotient.mk _ (P_x x * Polynomial.C (j_x x))) =
+        ∑ x : cC.support, y_k x * Ideal.Quotient.mk _ (Polynomial.C (j_x x)) := by
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [map_mul, hP_x x]
+    rw [hsum, sub_self]
+  obtain ⟨qPoly, hqPoly⟩ := Ideal.mem_span_singleton.mp hdiff_mem
+  let a_k : A' := a_seq k
+  let b_k : A' := b_seq k
+  have hpoly_eq : Polynomial.C y_target =
+      fPoly + (Polynomial.C a_k * Polynomial.X - Polynomial.C b_k) * qPoly := by
+    linear_combination hqPoly
+  have hind : ∀ n : ℕ, a_k ^ n * y_target + b_k ^ (n + 1) * qPoly.coeff n ∈ J' := by
+    intro n
+    induction n with
+    | zero =>
+      have h0 := congrArg (fun P : Polynomial A' ↦ P.coeff 0) hpoly_eq
+      simp only [Polynomial.coeff_C_zero, Polynomial.coeff_add, sub_mul, Polynomial.coeff_sub,
+        mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul_zero, mul_zero, zero_sub] at h0
+      have hrew : a_k ^ 0 * y_target + b_k ^ 1 * qPoly.coeff 0 = fPoly.coeff 0 := by
+        rw [pow_zero, one_mul, pow_one]; linear_combination h0
+      rw [hrew]
+      exact hfPoly_coeff 0
+    | succ n ih =>
+      have hsucc := congrArg (fun P : Polynomial A' ↦ P.coeff (n + 1)) hpoly_eq
+      have hC0 : (Polynomial.C y_target).coeff (n + 1) = 0 := Polynomial.coeff_C_succ
+      rw [hC0, Polynomial.coeff_add, sub_mul, Polynomial.coeff_sub, mul_assoc,
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_mul, Polynomial.coeff_C_mul] at hsucc
+      have hstep : b_k * qPoly.coeff (n + 1) - a_k * qPoly.coeff n = fPoly.coeff (n + 1) := by
+        linear_combination hsucc
+      have hcomb : a_k ^ (n + 1) * y_target + b_k ^ (n + 2) * qPoly.coeff (n + 1) =
+          a_k * (a_k ^ n * y_target + b_k ^ (n + 1) * qPoly.coeff n) +
+            b_k ^ (n + 1) * (b_k * qPoly.coeff (n + 1) - a_k * qPoly.coeff n) := by ring
+      rw [hcomb, hstep]
+      exact J'.add_mem (J'.mul_mem_left _ ih) (J'.mul_mem_left _ (hfPoly_coeff (n + 1)))
+  have hspec := hind (p ^ (k - r))
+  have ha_pow' : a_k ^ (p ^ (k - r)) = a_seq r :=
+    _root_.DirectSummand.pow_p_iter_eq p a_seq ha_pow r k hrk
+  have hb_pow_mem : b_k ^ (p ^ (k - r)) ∈ J' := by
+    rw [_root_.DirectSummand.pow_p_iter_eq p b_seq hb_pow r k hrk]
+    exact hb_r_mem
+  have hb_succ_mem : b_k ^ (p ^ (k - r) + 1) * qPoly.coeff (p ^ (k - r)) ∈ J' := by
+    rw [pow_succ, mul_assoc]
+    exact J'.mul_mem_right _ hb_pow_mem
+  have hfinal := J'.sub_mem hspec hb_succ_mem
+  rwa [add_sub_cancel_right, ha_pow'] at hfinal
+
 private lemma pi_mul_bs_mem_span_add_p_pow {p : ℕ} [Fact p.Prime]
     {A₀ R₁ B₀ : Type u} [CommRing A₀] [CommRing R₁]
     [Algebra A₀ R₁] [Module.Finite A₀ R₁]
@@ -927,7 +1084,7 @@ private lemma pi_mul_bs_mem_span_add_p_pow {p : ℕ} [Fact p.Prime]
     _root_.DirectSummand.fracTrans_directed p g_r (fun k ↦ (ϖ_k k) ^ m)
       (_root_.DirectSummand.untilt_frob_symm_pow g_tilt)
       (_root_.DirectSummand.untilt_frob_symm_pow_pow (ξ.coeff 0) m)
-  have hres := _root_.DirectSummand.fracLimit_elim_mem_ideal p g_r (fun k ↦ (ϖ_k k) ^ m)
+  have hres := fracLimit_elim_mem_ideal p g_r (fun k ↦ (ϖ_k k) ^ m)
     (_root_.DirectSummand.untilt_frob_symm_pow g_tilt)
     (_root_.DirectSummand.untilt_frob_symm_pow_pow (ξ.coeff 0) m)
     J' (ϖ_k r * b_s) r hb_r_mem hmem_C

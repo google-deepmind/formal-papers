@@ -12,17 +12,16 @@ import TauCeti.RingTheory.PowerSeries.Restricted
 /-!
 # Ramanujan's Partition Congruences Modulo $5$, $7$, and $11$
 
-This module establishes Ramanujan's three classical congruences for the integer partition function
-$p(n) = \mathrm{Fintype.card}\,(\mathrm{Nat.Partition}\ n)$:
+This module establishes Ramanujan's congruence modulo $11$ for the integer partition function
+$p(n) = \mathrm{Fintype.card}\,(\mathrm{Nat.Partition}\ n)$,
 $$
-  p(5n + 4) \equiv 0 \pmod{5}, \qquad
-  p(7n + 5) \equiv 0 \pmod{7}, \qquad
   p(11n + 6) \equiv 0 \pmod{11},
 $$
-together with the formal $q$-expansion identification
-`qExpansion 1 discriminant = X * pentagonalSeries ℂ ^ 24`, the level-one weight-$12$ Eisenstein
-identity $691\,E_{12} = 441\,E_4^3 + 250\,E_6^2$, and sharpness witnesses showing that the
-congruences fail at unshifted indices ($p(0) = 1$, $p(3) = 3$).
+together with the dissection and modular-congruence forms of Ramanujan's congruences modulo $5$
+and $7$ (whose divisibility forms are provided upstream in `TauCeti`), the formal $q$-expansion
+identification `qExpansion 1 discriminant = X * pentagonalSeries ℂ ^ 24`, the level-one
+weight-$12$ Eisenstein identity $691\,E_{12} = 441\,E_4^3 + 250\,E_6^2$, and sharpness witnesses
+showing that the congruences fail at unshifted indices ($p(0) = 1$, $p(3) = 3$).
 
 The proofs modulo $5$ and $7$ use Euler's pentagonal reciprocity
 `partitionSeries * pentagonalSeries = 1` over $\mathbb{F}_5$ and $\mathbb{F}_7$, Frobenius
@@ -42,11 +41,11 @@ $\mathrm{Fin}\ 11 \times \mathrm{Fin}\ 16$.
   `ModularForm.six_nine_one_smul_qExpansion_E_twelve`: modular $q$-expansion bridges for $\Delta$
   and $E_{12}$.
 * `Nat.Partition.dissect_five_four_partitionSeries`,
-  `Nat.Partition.five_dvd_card_partition_five_mul_add_four`,
-  `Nat.Partition.card_partition_five_mul_add_four_modEq_zero`: Ramanujan's mod-$5$ congruence.
+  `Nat.Partition.card_partition_five_mul_add_four_modEq_zero`: dissection and `ModEq` forms of
+  Ramanujan's mod-$5$ congruence.
 * `Nat.Partition.dissect_seven_five_partitionSeries`,
-  `Nat.Partition.seven_dvd_card_partition_seven_mul_add_five`,
-  `Nat.Partition.card_partition_seven_mul_add_five_modEq_zero`: Ramanujan's mod-$7$ congruence.
+  `Nat.Partition.card_partition_seven_mul_add_five_modEq_zero`: dissection and `ModEq` forms of
+  Ramanujan's mod-$7$ congruence.
 * `Nat.Partition.dissect_eleven_six_partitionSeries`,
   `Nat.Partition.eleven_dvd_card_partition_eleven_mul_add_six`,
   `Nat.Partition.card_partition_eleven_mul_add_six_modEq_zero`: Ramanujan's mod-$11$ congruence.
@@ -54,6 +53,11 @@ $\mathrm{Fin}\ 11 \times \mathrm{Fin}\ 16$.
   `Nat.Partition.not_five_dvd_card_partition_three`,
   `Nat.Partition.not_seven_dvd_card_partition_zero`,
   `Nat.Partition.not_eleven_dvd_card_partition_zero`: sharpness witnesses.
+
+## References
+
+* Robson da Silva, James A. Sellers, *Arithmetic Properties Satisfied by a Recent Integer
+  Partition Function of Dombos*, arXiv:2606.17440 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,10 +191,10 @@ theorem qExpansion_discriminant_eq_X_mul_pentagonalSeries_pow :
     have hq : ‖q‖ < 1 := Function.Periodic.norm_qParam_lt_one one_pos τ.im_pos
     have h24 := (hasSum_pentagonalSeries_pow_qParam τ 24).mul_left q
     have hmult : Multipliable fun n : ℕ ↦ 1 - eta_q n (τ : ℂ) :=
-      multipliableLocallyUniformlyOn_eta.multipliable τ.2
+      multipliableLocallyUniformlyOn_eta.multipliable τ.coe_im_pos
     have heta : (∏' n : ℕ, (1 - q ^ (n + 1))) = ∏' n : ℕ, (1 - eta_q n (τ : ℂ)) := by
       refine tprod_congr fun n ↦ ?_
-      simp [eta_q, Function.Periodic.qParam, ← Complex.exp_nat_mul, q]
+      simp [eta_q, Function.Periodic.qParam, ← Complex.exp_natCast_mul, q]
     have hval : q * eulerFunction q ^ 24 = discriminant τ := by
       rw [eulerFunction_eq_tprod hq, heta, ← hmult.tprod_pow 24, ← discriminant_eq_q_prod τ]
     rw [hval] at h24
@@ -203,7 +207,7 @@ theorem qExpansion_discriminant_eq_X_mul_pentagonalSeries_pow :
       simp [PowerSeries.coeff_zero_X_mul]
     exact (hasSum_nat_add_iff' 1).mp (by simpa [Finset.sum_range_one, h0] using hshift)
   ext m
-  exact (TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos hΔan hsum m).symm
+  exact (UpperHalfPlane.qExpansion_coeff_unique one_pos hΔan hsum m).symm
 
 /-- The shifted discriminant series `ModularForm.shiftedDiscriminantPowerSeries` equals
 `PowerSeries.pentagonalSeries ℂ ^ 24`. -/
@@ -228,16 +232,11 @@ theorem six_nine_one_smul_E_twelve :
   let L := TauCeti.ModularForm.qExpansionLinearMap one_pos one_mem_strictPeriods_SL 12
   have hL (f : ModularForm 𝒮ℒ 12) : qExpansion 1 ⇑f = L f :=
     (TauCeti.ModularForm.qExpansionLinearMap_apply one_pos one_mem_strictPeriods_SL f).symm
-  have hE4an : AnalyticAt ℂ (cuspFunction 1 ⇑E₄) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL
-  have hE6an : AnalyticAt ℂ (cuspFunction 1 ⇑E₆) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL
   have hFq : qExpansion 1 ⇑F =
       (691 : ℂ) • qExpansion 1 (E (by norm_num : 3 ≤ 12)) -
         ((441 : ℂ) • qExpansion 1 E₄ ^ 3 + (250 : ℂ) • qExpansion 1 E₆ ^ 2) := by
     rw [hL, map_sub, map_add, map_smul, map_smul, map_smul, ← hL, ← hL, ← hL]
-    simp only [coe_mcast, coe_pow, TauCeti.UpperHalfPlane.qExpansion_pow hE4an 3,
-      TauCeti.UpperHalfPlane.qExpansion_pow hE6an 2]
+    simp only [coe_mcast, ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL]
   have hF0 : (qExpansion 1 F).coeff 0 = 0 := by
     rw [hFq]
     simp only [map_sub, map_add, PowerSeries.coeff_smul, smul_eq_mul,
@@ -280,19 +279,14 @@ theorem six_nine_one_smul_qExpansion_E_twelve :
   let L := TauCeti.ModularForm.qExpansionLinearMap one_pos one_mem_strictPeriods_SL 12
   have hL (f : ModularForm 𝒮ℒ 12) : qExpansion 1 ⇑f = L f :=
     (TauCeti.ModularForm.qExpansionLinearMap_apply one_pos one_mem_strictPeriods_SL f).symm
-  have hE4an : AnalyticAt ℂ (cuspFunction 1 ⇑E₄) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL
-  have hE6an : AnalyticAt ℂ (cuspFunction 1 ⇑E₆) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL
   have hq := congrArg L six_nine_one_smul_E_twelve
   rw [map_add, map_smul, map_smul, map_smul, ← hL, ← hL, ← hL] at hq
-  simp only [coe_mcast, coe_pow, TauCeti.UpperHalfPlane.qExpansion_pow hE4an 3,
-    TauCeti.UpperHalfPlane.qExpansion_pow hE6an 2] at hq
+  simp only [coe_mcast, ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at hq
   simpa only [← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_ofNat] using hq
 
 end ModularForm
 
-/-! ### 3. Ramanujan's Partition Congruences Modulo $5$ and $7$ -/
+/-! ### 3. Dissection and Modular-Congruence Forms Modulo $5$ and $7$ -/
 
 namespace Nat.Partition
 
@@ -348,16 +342,11 @@ theorem dissect_five_four_partitionSeries :
     · rw [mul_zero]
   · rw [PowerSeries.coeff_pentagonalSeries_eq_zero (ZMod 5) ha, zero_mul]
 
-/-- **Ramanujan's partition congruence modulo $5$**: $5 \mid p(5n + 4)$ for every
-$n \in \mathbb{N}$. -/
-theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
-    5 ∣ Fintype.card (Nat.Partition (5 * n + 4)) :=
-  dvd_card_partition_of_dissect_eq_zero dissect_five_four_partitionSeries n
-
 /-- Modular congruence form of Ramanujan's modulo-$5$ theorem: $p(5n + 4) \equiv 0 \pmod{5}$. -/
 theorem card_partition_five_mul_add_four_modEq_zero (n : ℕ) :
     Fintype.card (Nat.Partition (5 * n + 4)) ≡ 0 [MOD 5] :=
-  Nat.modEq_zero_iff_dvd.mpr (five_dvd_card_partition_five_mul_add_four n)
+  Nat.modEq_zero_iff_dvd.mpr
+    (dvd_card_partition_of_dissect_eq_zero dissect_five_four_partitionSeries n)
 
 /-- In $(\mathbb{Z}/7\mathbb{Z})\llbracket X\rrbracket$, the $(7, 5)$-dissection of
 `partitionSeries (ZMod 7)` vanishes identically. -/
@@ -401,16 +390,11 @@ theorem dissect_seven_five_partitionSeries :
   · rw [zero_mul]
   · rw [zero_mul]
 
-/-- **Ramanujan's partition congruence modulo $7$**: $7 \mid p(7n + 5)$ for every
-$n \in \mathbb{N}$. -/
-theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
-    7 ∣ Fintype.card (Nat.Partition (7 * n + 5)) :=
-  dvd_card_partition_of_dissect_eq_zero dissect_seven_five_partitionSeries n
-
 /-- Modular congruence form of Ramanujan's modulo-$7$ theorem: $p(7n + 5) \equiv 0 \pmod{7}$. -/
 theorem card_partition_seven_mul_add_five_modEq_zero (n : ℕ) :
     Fintype.card (Nat.Partition (7 * n + 5)) ≡ 0 [MOD 7] :=
-  Nat.modEq_zero_iff_dvd.mpr (seven_dvd_card_partition_seven_mul_add_five n)
+  Nat.modEq_zero_iff_dvd.mpr
+    (dvd_card_partition_of_dissect_eq_zero dissect_seven_five_partitionSeries n)
 
 end Nat.Partition
 
@@ -745,14 +729,14 @@ private def mod11Row : ℕ → Fin 16 → ZMod 11
   | _ => ![0, 0, 0, 0, 10, 5, 1, 10, 6, 1, 0, 0, 0, 0, 0, 0]
 
 private lemma mod11Row_zero_at_zero :
-    ∀ s : Fin 10, mod11Row s.1 0 = 0 := by decide
+    ∀ s : Fin 10, mod11Row s.val 0 = 0 := by decide
 
 private lemma mod11Row_succ :
-    ∀ s : Fin 10, ∀ i : Fin 16, mod11Row (s.1 + 1) i =
-      9 * (5 * ((i.1 : ZMod 11) - 12) + 3 * (s.1 : ZMod 11)) * mod11Row s.1 i +
-        if h : i.1 + 1 < 16 then
-          2 * (5 * (((i.1 + 1 : ℕ) : ZMod 11) - 12) + 3 * (s.1 : ZMod 11)) *
-            mod11Row s.1 ⟨i.1 + 1, h⟩
+    ∀ s : Fin 10, ∀ i : Fin 16, mod11Row (s.val + 1) i =
+      9 * (5 * ((i.val : ZMod 11) - 12) + 3 * (s.val : ZMod 11)) * mod11Row s.val i +
+        if h : i.val + 1 < 16 then
+          2 * (5 * (((i.val + 1 : ℕ) : ZMod 11) - 12) + 3 * (s.val : ZMod 11)) *
+            mod11Row s.val ⟨i.val + 1, h⟩
         else 0 := by decide
 
 private lemma mod11Row_ten :
@@ -782,7 +766,7 @@ private lemma delta_11_pow_five :
 
 private lemma iterate_theta11_delta_11_pow_five (s : ℕ) (hs : s < 11) :
     theta11^[s] (delta_11 ^ 5) =
-      ∑ i : Fin 16, mod11Row s i • uPow11 (mod11Exp s i.1) := by
+      ∑ i : Fin 16, mod11Row s i • uPow11 (mod11Exp s i.val) := by
   induction s with
   | zero =>
     rw [Function.iterate_zero_apply, delta_11_pow_five,
@@ -797,27 +781,27 @@ private lemma iterate_theta11_delta_11_pow_five (s : ℕ) (hs : s < 11) :
     have hs' : s < 11 := by omega
     rw [Function.iterate_succ_apply', ih hs', map_sum]
     simp_rw [map_smul, theta11_uPow11, smul_add, Finset.sum_add_distrib, smul_smul]
-    have hsplit : ∑ i : Fin 16, (mod11Row s i * (2 * (mod11Exp s i.1 : ZMod 11))) •
-        uPow11 (mod11Exp s i.1 - 2) =
-        ∑ i : Fin 16, (if h : i.1 + 1 < 16 then
-          2 * (5 * (((i.1 + 1 : ℕ) : ZMod 11) - 12) + 3 * (s : ZMod 11)) *
-            mod11Row s ⟨i.1 + 1, h⟩ else 0) • uPow11 (mod11Exp (s + 1) i.1) := by
+    have hsplit : ∑ i : Fin 16, (mod11Row s i * (2 * (mod11Exp s i.val : ZMod 11))) •
+        uPow11 (mod11Exp s i.val - 2) =
+        ∑ i : Fin 16, (if h : i.val + 1 < 16 then
+          2 * (5 * (((i.val + 1 : ℕ) : ZMod 11) - 12) + 3 * (s : ZMod 11)) *
+            mod11Row s ⟨i.val + 1, h⟩ else 0) • uPow11 (mod11Exp (s + 1) i.val) := by
       conv_lhs => rw [Fin.sum_univ_succ]
       conv_rhs => rw [Fin.sum_univ_castSucc]
       have h0 : mod11Row s 0 = 0 := mod11Row_zero_at_zero ⟨s, by omega⟩
       rw [h0, zero_mul, zero_smul, zero_add]
-      have hlast : (if h : (Fin.last 15 : Fin 16).1 + 1 < 16 then
-          2 * (5 * ((((Fin.last 15 : Fin 16).1 + 1 : ℕ) : ZMod 11) - 12) + 3 * (s : ZMod 11)) *
-            mod11Row s ⟨(Fin.last 15 : Fin 16).1 + 1, h⟩ else 0) = 0 := by
+      have hlast : (if h : (Fin.last 15 : Fin 16).val + 1 < 16 then
+          2 * (5 * ((((Fin.last 15 : Fin 16).val + 1 : ℕ) : ZMod 11) - 12) + 3 * (s : ZMod 11)) *
+            mod11Row s ⟨(Fin.last 15 : Fin 16).val + 1, h⟩ else 0) = 0 := by
         simp [Fin.last]
       rw [hlast, zero_smul, add_zero]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj : (j.castSucc : Fin 16).1 + 1 < 16 := by simp only [Fin.val_castSucc]; omega
+      have hj : (j.castSucc : Fin 16).val + 1 < 16 := by simp only [Fin.val_castSucc]; omega
       simp only [hj, ↓reduceDIte]
-      have hidx : (⟨(j.castSucc : Fin 16).1 + 1, hj⟩ : Fin 16) = j.succ := by
+      have hidx : (⟨(j.castSucc : Fin 16).val + 1, hj⟩ : Fin 16) = j.succ := by
         ext; simp
       rw [hidx]
-      have hexp : mod11Exp s j.succ.1 - 2 = mod11Exp (s + 1) j.castSucc.1 := by
+      have hexp : mod11Exp s j.succ.val - 2 = mod11Exp (s + 1) j.castSucc.val := by
         simp only [mod11Exp, Fin.val_succ, Fin.val_castSucc]
         push_cast
         ring
@@ -828,7 +812,7 @@ private lemma iterate_theta11_delta_11_pow_five (s : ℕ) (hs : s < 11) :
       ring
     rw [hsplit, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hexp : mod11Exp s i.1 + 3 = mod11Exp (s + 1) i.1 := by
+    have hexp : mod11Exp s i.val + 3 = mod11Exp (s + 1) i.val := by
       simp only [mod11Exp]
       push_cast
       ring

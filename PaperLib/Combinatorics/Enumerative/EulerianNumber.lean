@@ -33,6 +33,11 @@ combinatorial characterization as the number of permutations in $S_n$ with exact
   $S_n$ and the combinatorial identity
   $\left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle =
   \#\{\sigma \in S_n : \mathrm{asc}(\sigma) = k\}$ for $n > 0$.
+
+## References
+
+* Grzegorz Rządkowski, *Normalized logistic wavelets: Applications to COVID-19 data in Italy*,
+  arXiv:2305.05620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,15 +237,15 @@ theorem sum_eulerian_eq_factorial {n : ℕ} (hn : 0 < n) :
 as the number of indices $i \in \{0, \dots, n - 2\}$ with $\sigma(i) < \sigma(i + 1)$. -/
 @[expose] def permAscents {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
   (Finset.univ.filter fun i : Fin (n - 1) =>
-    σ ⟨i.1, Nat.lt_of_succ_lt (Nat.add_lt_of_lt_sub i.2)⟩ <
-      σ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩).card
+    σ ⟨i.val, Nat.lt_of_succ_lt (Nat.add_lt_of_lt_sub i.isLt)⟩ <
+      σ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩).card
 
 /-- Definitional unfolding of `Nat.permAscents`. -/
 theorem permAscents_def {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     permAscents σ =
       (Finset.univ.filter fun i : Fin (n - 1) =>
-        σ ⟨i.1, Nat.lt_of_succ_lt (Nat.add_lt_of_lt_sub i.2)⟩ <
-          σ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩).card :=
+        σ ⟨i.val, Nat.lt_of_succ_lt (Nat.add_lt_of_lt_sub i.isLt)⟩ <
+          σ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩).card :=
   rfl
 
 /-- Every permutation of `Fin 0` has `0` ascents. -/
@@ -419,7 +424,7 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
   have hrcMem : r.castSucc ∈ S := by
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
     have hc : r.castSucc.castSucc = p.succAbove r.castSucc := by
-      rw [Fin.succAbove_of_castSucc_lt p r.castSucc (Fin.lt_def.mpr (Nat.lt_succ_self r.1))]
+      rw [Fin.succAbove_of_castSucc_lt p r.castSucc (Fin.lt_def.mpr (Nat.lt_succ_self r.val))]
     have hs : r.castSucc.succ = p := rfl
     rw [hc, hs, insertLast_apply_succAbove, insertLast_apply_self]
     exact Fin.castSucc_lt_last _
@@ -441,21 +446,21 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
       rw [Finset.erase_eq_of_notMem hrNot, add_zero]
   have hbij : (S.erase r.castSucc).card = (T.erase r).card := by
     refine Finset.card_bij (fun i hi =>
-        if hlt : i.1 < r.1 then ⟨i.1, Nat.lt_trans hlt r.2⟩
-        else ⟨i.1 - 1, by
+        if hlt : i.val < r.val then ⟨i.val, Nat.lt_trans hlt r.isLt⟩
+        else ⟨i.val - 1, by
           have hne1 : i ≠ r.castSucc := (Finset.mem_erase.mp hi).1
           have hne2 : i ≠ r.succ := fun h => hrsNotMem (h ▸ (Finset.mem_erase.mp hi).2)
-          have hneVal1 : i.1 ≠ r.1 := fun h => hne1 (Fin.ext h)
-          have hneVal2 : i.1 ≠ r.1 + 1 := fun h => hne2 (Fin.ext h)
+          have hneVal1 : i.val ≠ r.val := fun h => hne1 (Fin.ext h)
+          have hneVal2 : i.val ≠ r.val + 1 := fun h => hne2 (Fin.ext h)
           omega⟩) ?_ ?_ ?_
     · intro i hi
       rcases Finset.mem_erase.mp hi with ⟨hne1, hmem⟩
       have hne2 : i ≠ r.succ := fun h => hrsNotMem (h ▸ hmem)
-      have hneVal1 : i.1 ≠ r.1 := fun h => hne1 (Fin.ext h)
-      have hneVal2 : i.1 ≠ r.1 + 1 := fun h => hne2 (Fin.ext h)
+      have hneVal1 : i.val ≠ r.val := fun h => hne1 (Fin.ext h)
+      have hneVal2 : i.val ≠ r.val + 1 := fun h => hne2 (Fin.ext h)
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
       split_ifs with hlt
-      · set j : Fin m := ⟨i.1, Nat.lt_trans hlt r.2⟩
+      · set j : Fin m := ⟨i.val, Nat.lt_trans hlt r.isLt⟩
         have hc : i.castSucc = p.succAbove j.castSucc := by
           rw [Fin.succAbove_of_castSucc_lt p j.castSucc (Fin.lt_def.mpr (by dsimp [p, j]; omega))]
           ext; rfl
@@ -467,7 +472,7 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
         refine Finset.mem_erase.mpr ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩⟩
         intro hjr
         exact Nat.ne_of_lt hlt (congrArg Fin.val hjr)
-      · set j : Fin m := ⟨i.1 - 1, by omega⟩
+      · set j : Fin m := ⟨i.val - 1, by omega⟩
         have hc : i.castSucc = p.succAbove j.castSucc := by
           rw [Fin.succAbove_of_le_castSucc p j.castSucc
             (Fin.le_iff_val_le_val.mpr (by dsimp [p, j]; omega))]
@@ -480,17 +485,17 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
           Fin.castSucc_lt_castSucc_iff] at hmem
         refine Finset.mem_erase.mpr ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩⟩
         intro hjr
-        have : i.1 - 1 = r.1 := congrArg Fin.val hjr
+        have : i.val - 1 = r.val := congrArg Fin.val hjr
         omega
     · intro i₁ hi₁ i₂ hi₂ h
       have hne1 : i₁ ≠ r.castSucc := (Finset.mem_erase.mp hi₁).1
       have hne2 : i₁ ≠ r.succ := fun h0 => hrsNotMem (h0 ▸ (Finset.mem_erase.mp hi₁).2)
       have hne1' : i₂ ≠ r.castSucc := (Finset.mem_erase.mp hi₂).1
       have hne2' : i₂ ≠ r.succ := fun h0 => hrsNotMem (h0 ▸ (Finset.mem_erase.mp hi₂).2)
-      have hv1 : i₁.1 ≠ r.1 := fun h0 => hne1 (Fin.ext h0)
-      have hv2 : i₁.1 ≠ r.1 + 1 := fun h0 => hne2 (Fin.ext h0)
-      have hv1' : i₂.1 ≠ r.1 := fun h0 => hne1' (Fin.ext h0)
-      have hv2' : i₂.1 ≠ r.1 + 1 := fun h0 => hne2' (Fin.ext h0)
+      have hv1 : i₁.val ≠ r.val := fun h0 => hne1 (Fin.ext h0)
+      have hv2 : i₁.val ≠ r.val + 1 := fun h0 => hne2 (Fin.ext h0)
+      have hv1' : i₂.val ≠ r.val := fun h0 => hne1' (Fin.ext h0)
+      have hv2' : i₂.val ≠ r.val + 1 := fun h0 => hne2' (Fin.ext h0)
       split_ifs at h with h1 h2 h2
       · have hv := congrArg Fin.val h
         dsimp at hv
@@ -507,8 +512,8 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
     · intro j hj
       rcases Finset.mem_erase.mp hj with ⟨hjr, hmem⟩
       simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-      have hjrVal : j.1 ≠ r.1 := fun h => hjr (Fin.ext h)
-      by_cases hlt : j.1 < r.1
+      have hjrVal : j.val ≠ r.val := fun h => hjr (Fin.ext h)
+      by_cases hlt : j.val < r.val
       · refine ⟨j.castSucc, ⟨Finset.mem_erase.mpr
           ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩, ?_⟩⟩
         · intro h0
@@ -525,7 +530,7 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
       · refine ⟨j.succ, ⟨Finset.mem_erase.mpr ⟨?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩,
           ?_⟩⟩
         · intro h0
-          have : j.1 + 1 = r.1 := congrArg Fin.val h0
+          have : j.val + 1 = r.val := congrArg Fin.val h0
           omega
         · have hc : j.succ.castSucc = p.succAbove j.castSucc := by
             rw [Fin.castSucc_succ, Fin.succAbove_of_le_castSucc p j.castSucc
@@ -536,7 +541,7 @@ private theorem permAscents_insertLast_succ_castSucc {m : ℕ} (τ : Equiv.Perm 
           rw [hc, hs, insertLast_apply_succAbove, insertLast_apply_succAbove,
             Fin.castSucc_lt_castSucc_iff]
           exact hmem
-        · have hnot : ¬ j.1 + 1 < r.1 := by omega
+        · have hnot : ¬ j.val + 1 < r.val := by omega
           simp [hnot]
   rw [hS_eq, hT_eq, hbij]
   split_ifs <;> omega

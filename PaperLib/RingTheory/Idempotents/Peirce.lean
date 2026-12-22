@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.RingTheory.Idempotents.Corner.Peirce
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Triangular
@@ -12,7 +13,9 @@ import TauCeti.RingTheory.Idempotents.Hom
 
 Let `k` be a semiring and `A` be a semiring or ring with a compatible `k`-module action
 (`[SMulCommClass k A A] [IsScalarTower k A A]`). Building on `TauCeti.cornerSubmodule`,
-`IsIdempotentElem.Corner`, `TauCeti.cornerToSpanSingletonHom`, and
+`TauCeti.mul_mem_cornerSubmodule`, `IsIdempotentElem.Corner`, `TauCeti.cornerToSpanSingletonHom`,
+`CompleteOrthogonalIdempotents.sum_sum_mul_mul`,
+`CompleteOrthogonalIdempotents.isInternal_cornerSubmodule`, and
 `CompleteOrthogonalIdempotents.mul_mul_mul_eq_sum`, this module develops bilinear multiplication of
 Peirce corners, corner bimodules, two-sided Peirce direct-sum decompositions, triangularity and
 centrality criteria, matrix units, and Lam's matrix ring reconstruction theorem.
@@ -20,15 +23,12 @@ centrality criteria, matrix units, and Lam's matrix ring reconstruction theorem.
 ## Main declarations
 
 * `IsIdempotentElem.mul_eq_zero_of_mul_eq_zero`, `OrthogonalIdempotents.mul_eq_zero_of_ne`,
-  `IsIdempotentElem.mul_mem_cornerSubmodule`, `OrthogonalIdempotents.mul_mem_cornerSubmodule`,
   `IsIdempotentElem.cornerSubmoduleMul`, `OrthogonalIdempotents.cornerSubmoduleMul`
 * `IsIdempotentElem.instModuleCornerCornerSubmodule`,
   `IsIdempotentElem.instModuleCornerOpCornerSubmodule`,
   `IsIdempotentElem.instSMulCommClassCornerCornerOp`
-* `CompleteOrthogonalIdempotents.sum_sum_mul_mul`,
-  `CompleteOrthogonalIdempotents.peirceLinearEquiv`,
+* `CompleteOrthogonalIdempotents.peirceLinearEquiv`,
   `CompleteOrthogonalIdempotents.peirceProdLinearEquiv`,
-  `CompleteOrthogonalIdempotents.isInternal_cornerSubmodule`,
   `CompleteOrthogonalIdempotents.finrank_eq_sum_sum_finrank_cornerSubmodule`
 * `IsIdempotentElem.peirceFourLinearEquiv`,
   `IsIdempotentElem.isTwoSided_span_singleton_iff_cornerSubmodule_eq_bot`,
@@ -38,6 +38,11 @@ centrality criteria, matrix units, and Lam's matrix ring reconstruction theorem.
   `Matrix.not_isMatrixUnits_const_one`, `Ring.IsMatrixUnits.ringEquivMatrixCorner`,
   `Ring.IsMatrixUnits.algEquivMatrixCorner`,
   `CompleteOrthogonalIdempotents.exists_isMatrixUnits_iff`
+
+## References
+
+* Vineeth Chintala, *Centrality and Partition of Idempotents*, arXiv:2311.08404 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,17 +69,6 @@ theorem mul_eq_zero_of_mul_eq_zero {e f f' g x y : A} (hf : IsIdempotentElem f)
         TauCeti.mul_eq_self_of_mem_cornerSubmodule hf' hy]
     _ = x * (f * f') * y := by simp only [mul_assoc]
     _ = 0 := by rw [hff', mul_zero, zero_mul]
-
-/-- If `f : A` is idempotent, then `x ∈ e A f` and `y ∈ f A g` satisfy `x * y ∈ e A g`. -/
-theorem mul_mem_cornerSubmodule {e f g x y : A} (hf : IsIdempotentElem f)
-    (hx : x ∈ TauCeti.cornerSubmodule k e f) (hy : y ∈ TauCeti.cornerSubmodule k f g) :
-    x * y ∈ TauCeti.cornerSubmodule k e g := by
-  rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range] at hx hy ⊢
-  rcases hx with ⟨a, rfl⟩; rcases hy with ⟨b, rfl⟩
-  refine ⟨a * f * b, ?_⟩; simp only [LinearMap.mulLeftRight_apply]
-  calc
-    e * (a * f * b) * g = e * a * (f * f) * b * g := by rw [hf.eq]; simp only [mul_assoc]
-    _ = (e * a * f) * (f * b * g) := by simp only [mul_assoc]
 end NonUnitalCornerMul
 
 section BilinearCornerMul
@@ -83,24 +77,26 @@ variable (k : Type*) [CommSemiring k] {A : Type*} [NonUnitalSemiring A] [Module 
 
 /-- Bundled `k`-bilinear corner multiplication `e A f →ₗ[k] f A g →ₗ[k] e A g` for an intermediate
 idempotent `f : A` over a commutative scalar semiring `k`. -/
-def cornerSubmoduleMul {e f g : A} (hf : IsIdempotentElem f) :
+def cornerSubmoduleMul {e f g : A} (_hf : IsIdempotentElem f) :
     TauCeti.cornerSubmodule k e f →ₗ[k]
       TauCeti.cornerSubmodule k f g →ₗ[k] TauCeti.cornerSubmodule k e g :=
-  LinearMap.mk₂ k (fun x y ↦ ⟨x.1 * y.1, hf.mul_mem_cornerSubmodule x.2 y.2⟩)
-    (fun x₁ x₂ y ↦ Subtype.ext (add_mul x₁.1 x₂.1 y.1))
-    (fun c x y ↦ Subtype.ext (smul_mul_assoc c x.1 y.1))
-    (fun x y₁ y₂ ↦ Subtype.ext (mul_add x.1 y₁.1 y₂.1))
-    (fun c x y ↦ Subtype.ext (mul_smul_comm c x.1 y.1))
+  LinearMap.mk₂ k
+    (fun x y ↦ ⟨x.val * y.val, TauCeti.mul_mem_cornerSubmodule x.property y.property⟩)
+    (fun x₁ x₂ y ↦ Subtype.ext (add_mul x₁.val x₂.val y.val))
+    (fun c x y ↦ Subtype.ext (smul_mul_assoc c x.val y.val))
+    (fun x y₁ y₂ ↦ Subtype.ext (mul_add x.val y₁.val y₂.val))
+    (fun c x y ↦ Subtype.ext (mul_smul_comm c x.val y.val))
 
 /-- Definitional unfolding of `IsIdempotentElem.cornerSubmoduleMul`. -/
 theorem cornerSubmoduleMul_def {e f g : A} (hf : IsIdempotentElem f)
     (x : TauCeti.cornerSubmodule k e f) (y : TauCeti.cornerSubmodule k f g) :
-    hf.cornerSubmoduleMul k x y = ⟨x.1 * y.1, hf.mul_mem_cornerSubmodule x.2 y.2⟩ := rfl
+    hf.cornerSubmoduleMul k x y =
+      ⟨x.val * y.val, TauCeti.mul_mem_cornerSubmodule x.property y.property⟩ := rfl
 
 /-- Underlying value of `IsIdempotentElem.cornerSubmoduleMul` in `A`. -/
 @[simp, grind =] theorem coe_cornerSubmoduleMul_apply {e f g : A} (hf : IsIdempotentElem f)
     (x : TauCeti.cornerSubmodule k e f) (y : TauCeti.cornerSubmodule k f g) :
-    (hf.cornerSubmoduleMul k x y : A) = x.1 * y.1 := rfl
+    (hf.cornerSubmoduleMul k x y : A) = x.val * y.val := rfl
 
 /-- Associativity of `IsIdempotentElem.cornerSubmoduleMul` across consecutive idempotent corners. -/
 theorem cornerSubmoduleMul_assoc {e f g h : A} (hf : IsIdempotentElem f) (hg : IsIdempotentElem g)
@@ -108,7 +104,7 @@ theorem cornerSubmoduleMul_assoc {e f g h : A} (hf : IsIdempotentElem f) (hg : I
     (z : TauCeti.cornerSubmodule k g h) :
     hg.cornerSubmoduleMul k (hf.cornerSubmoduleMul k x y) z =
       hf.cornerSubmoduleMul k x (hg.cornerSubmoduleMul k y z) :=
-  Subtype.ext (mul_assoc x.1 y.1 z.1)
+  Subtype.ext (mul_assoc x.val y.val z.val)
 end BilinearCornerMul
 
 section CornerSubmoduleBimodule
@@ -118,73 +114,73 @@ variable {k A : Type*} [Semiring k] [NonUnitalSemiring A] [Module k A]
 /-- Left multiplication by an element of `e A e` preserves any corner submodule `e A f`. -/
 theorem mul_mem_cornerSubmodule_of_mem_left {he : IsIdempotentElem e} (b : he.Corner) {x : A}
     (hx : x ∈ TauCeti.cornerSubmodule k e f) :
-    b.1 * x ∈ TauCeti.cornerSubmodule k e f := by
+    b.val * x ∈ TauCeti.cornerSubmodule k e f := by
   rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range] at hx ⊢
-  rcases hx with ⟨y, hy⟩; refine ⟨b.1 * y, ?_⟩
+  rcases hx with ⟨y, hy⟩; refine ⟨b.val * y, ?_⟩
   simp only [LinearMap.mulLeftRight_apply] at hy ⊢
   calc
-    e * (b.1 * y) * f = (e * b.1) * y * f := by simp only [mul_assoc]
-    _ = (b.1 * e) * y * f := by rw [he.mul_corner_val b, he.corner_val_mul b]
-    _ = b.1 * x := by rw [← hy]; simp only [mul_assoc]
+    e * (b.val * y) * f = (e * b.val) * y * f := by simp only [mul_assoc]
+    _ = (b.val * e) * y * f := by rw [he.mul_corner_val b, he.corner_val_mul b]
+    _ = b.val * x := by rw [← hy]; simp only [mul_assoc]
 
 /-- Left action of the corner ring `e A e` on `e A f` by ambient multiplication. -/
 instance instSMulCornerCornerSubmodule {he : IsIdempotentElem e} :
     SMul he.Corner (TauCeti.cornerSubmodule k e f) :=
-  ⟨fun b x ↦ ⟨b.1 * x.1, mul_mem_cornerSubmodule_of_mem_left b x.2⟩⟩
+  ⟨fun b x ↦ ⟨b.val * x.val, mul_mem_cornerSubmodule_of_mem_left b x.property⟩⟩
 
 /-- Underlying value of the left `he.Corner`-action on `TauCeti.cornerSubmodule k e f`. -/
 @[simp, grind =] theorem coe_corner_smul_cornerSubmodule {he : IsIdempotentElem e} (b : he.Corner)
     (x : TauCeti.cornerSubmodule k e f) :
-    ((b • x : TauCeti.cornerSubmodule k e f) : A) = b.1 * x.1 := rfl
+    ((b • x : TauCeti.cornerSubmodule k e f) : A) = b.val * x.val := rfl
 
 /-- Left `he.Corner`-module structure on `e A f` under ambient multiplication. -/
 instance instModuleCornerCornerSubmodule {he : IsIdempotentElem e} :
     Module he.Corner (TauCeti.cornerSubmodule k e f) where
-  one_smul x := Subtype.ext <| TauCeti.mul_eq_self_of_mem_cornerSubmodule he x.2
-  mul_smul b c x := Subtype.ext <| mul_assoc b.1 c.1 x.1
-  smul_zero b := Subtype.ext <| mul_zero b.1
-  smul_add b x y := Subtype.ext <| mul_add b.1 x.1 y.1
-  add_smul b c x := Subtype.ext <| add_mul b.1 c.1 x.1
-  zero_smul x := Subtype.ext <| zero_mul x.1
+  one_smul x := Subtype.ext <| TauCeti.mul_eq_self_of_mem_cornerSubmodule he x.property
+  mul_smul b c x := Subtype.ext <| mul_assoc b.val c.val x.val
+  smul_zero b := Subtype.ext <| mul_zero b.val
+  smul_add b x y := Subtype.ext <| mul_add b.val x.val y.val
+  add_smul b c x := Subtype.ext <| add_mul b.val c.val x.val
+  zero_smul x := Subtype.ext <| zero_mul x.val
 
 /-- Right multiplication by an element of `(f A f)ᵐᵒᵖ` preserves any corner submodule `e A f`. -/
 theorem mul_mem_cornerSubmodule_of_mem_right {hf : IsIdempotentElem f} {x : A}
     (hx : x ∈ TauCeti.cornerSubmodule k e f) (c : hf.Cornerᵐᵒᵖ) :
-    x * (unop c).1 ∈ TauCeti.cornerSubmodule k e f := by
+    x * (unop c).val ∈ TauCeti.cornerSubmodule k e f := by
   rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range] at hx ⊢
-  rcases hx with ⟨y, hy⟩; refine ⟨y * (unop c).1, ?_⟩
+  rcases hx with ⟨y, hy⟩; refine ⟨y * (unop c).val, ?_⟩
   simp only [LinearMap.mulLeftRight_apply] at hy ⊢
   calc
-    e * (y * (unop c).1) * f = e * y * ((unop c).1 * f) := by simp only [mul_assoc]
-    _ = e * y * (f * (unop c).1) := by
+    e * (y * (unop c).val) * f = e * y * ((unop c).val * f) := by simp only [mul_assoc]
+    _ = e * y * (f * (unop c).val) := by
       rw [hf.corner_val_mul (unop c), hf.mul_corner_val (unop c)]
-    _ = x * (unop c).1 := by rw [← hy]; simp only [mul_assoc]
+    _ = x * (unop c).val := by rw [← hy]; simp only [mul_assoc]
 
 /-- Right action of `f A f` (as `hf.Cornerᵐᵒᵖ`) on `e A f` by ambient right multiplication. -/
 instance instSMulCornerOpCornerSubmodule {hf : IsIdempotentElem f} :
     SMul hf.Cornerᵐᵒᵖ (TauCeti.cornerSubmodule k e f) :=
-  ⟨fun c x ↦ ⟨x.1 * (unop c).1, mul_mem_cornerSubmodule_of_mem_right x.2 c⟩⟩
+  ⟨fun c x ↦ ⟨x.val * (unop c).val, mul_mem_cornerSubmodule_of_mem_right x.property c⟩⟩
 
 /-- Underlying value of the right `hf.Cornerᵐᵒᵖ`-action on `TauCeti.cornerSubmodule k e f`. -/
 @[simp, grind =] theorem coe_corner_op_smul_cornerSubmodule {hf : IsIdempotentElem f}
     (c : hf.Cornerᵐᵒᵖ) (x : TauCeti.cornerSubmodule k e f) :
-    ((c • x : TauCeti.cornerSubmodule k e f) : A) = x.1 * (unop c).1 := rfl
+    ((c • x : TauCeti.cornerSubmodule k e f) : A) = x.val * (unop c).val := rfl
 
 /-- Right `hf.Corner`-module (`hf.Cornerᵐᵒᵖ`-module) structure on `e A f` under ambient right
 multiplication. -/
 instance instModuleCornerOpCornerSubmodule {hf : IsIdempotentElem f} :
     Module hf.Cornerᵐᵒᵖ (TauCeti.cornerSubmodule k e f) where
-  one_smul x := Subtype.ext <| TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf x.2
-  mul_smul b c x := Subtype.ext <| (mul_assoc x.1 (unop c).1 (unop b).1).symm
-  smul_zero b := Subtype.ext <| zero_mul (unop b).1
-  smul_add b x y := Subtype.ext <| add_mul x.1 y.1 (unop b).1
-  add_smul b c x := Subtype.ext <| mul_add x.1 (unop b).1 (unop c).1
-  zero_smul x := Subtype.ext <| mul_zero x.1
+  one_smul x := Subtype.ext <| TauCeti.mul_eq_self_of_mem_cornerSubmodule_right hf x.property
+  mul_smul b c x := Subtype.ext <| (mul_assoc x.val (unop c).val (unop b).val).symm
+  smul_zero b := Subtype.ext <| zero_mul (unop b).val
+  smul_add b x y := Subtype.ext <| add_mul x.val y.val (unop b).val
+  add_smul b c x := Subtype.ext <| mul_add x.val (unop b).val (unop c).val
+  zero_smul x := Subtype.ext <| mul_zero x.val
 
 /-- Left `he.Corner`-action and right `hf.Corner`-action commute on `e A f`. -/
 instance instSMulCommClassCornerCornerOp {he : IsIdempotentElem e} {hf : IsIdempotentElem f} :
     SMulCommClass he.Corner hf.Cornerᵐᵒᵖ (TauCeti.cornerSubmodule k e f) :=
-  ⟨fun b c x ↦ Subtype.ext <| (mul_assoc b.1 x.1 (unop c).1).symm⟩
+  ⟨fun b c x ↦ Subtype.ext <| (mul_assoc b.val x.val (unop c).val).symm⟩
 
 /-- Right `hf.Corner`-action and left `he.Corner`-action commute on `e A f`. -/
 instance instSMulCommClassCornerOpCorner {he : IsIdempotentElem e} {hf : IsIdempotentElem f} :
@@ -194,7 +190,7 @@ instance instSMulCommClassCornerOpCorner {he : IsIdempotentElem e} {hf : IsIdemp
 /-- Ambient `k`-scalar action commutes with the left `he.Corner`-module action on `e A f`. -/
 instance instSMulCommClassScalarCorner {he : IsIdempotentElem e} :
     SMulCommClass k he.Corner (TauCeti.cornerSubmodule k e f) :=
-  ⟨fun r b x ↦ Subtype.ext <| (mul_smul_comm r b.1 x.1).symm⟩
+  ⟨fun r b x ↦ Subtype.ext <| (mul_smul_comm r b.val x.val).symm⟩
 
 /-- Left `he.Corner`-module action commutes with the ambient `k`-scalar action on `e A f`. -/
 instance instSMulCommClassCornerScalar {he : IsIdempotentElem e} :
@@ -204,7 +200,7 @@ instance instSMulCommClassCornerScalar {he : IsIdempotentElem e} :
 /-- Ambient `k`-scalar action commutes with the right `hf.Cornerᵐᵒᵖ`-module action on `e A f`. -/
 instance instSMulCommClassScalarCornerOp {hf : IsIdempotentElem f} :
     SMulCommClass k hf.Cornerᵐᵒᵖ (TauCeti.cornerSubmodule k e f) :=
-  ⟨fun r c x ↦ Subtype.ext <| (smul_mul_assoc r x.1 (unop c).1).symm⟩
+  ⟨fun r c x ↦ Subtype.ext <| (smul_mul_assoc r x.val (unop c).val).symm⟩
 
 /-- Right `hf.Cornerᵐᵒᵖ`-module action commutes with the ambient `k`-scalar action on `e A f`. -/
 instance instSMulCommClassCornerOpScalar {hf : IsIdempotentElem f} :
@@ -219,12 +215,12 @@ variable {k A : Type*} [Semiring k] [Ring A] [Module k A]
 /-- Explicit left `he.Corner`-action formula on the off-diagonal Peirce corner `e A (1 - e)`. -/
 theorem coe_corner_smul_one_sub (he : IsIdempotentElem e) (b : he.Corner)
     (x : TauCeti.cornerSubmodule k e (1 - e)) :
-    ((b • x : TauCeti.cornerSubmodule k e (1 - e)) : A) = b.1 * x.1 := rfl
+    ((b • x : TauCeti.cornerSubmodule k e (1 - e)) : A) = b.val * x.val := rfl
 
 /-- Explicit right `he.one_sub.Cornerᵐᵒᵖ`-action formula on `e A (1 - e)`. -/
 theorem coe_corner_one_sub_op_smul (he : IsIdempotentElem e) (c : he.one_sub.Cornerᵐᵒᵖ)
     (x : TauCeti.cornerSubmodule k e (1 - e)) :
-    ((c • x : TauCeti.cornerSubmodule k e (1 - e)) : A) = x.1 * (unop c).1 := rfl
+    ((c • x : TauCeti.cornerSubmodule k e (1 - e)) : A) = x.val * (unop c).val := rfl
 end OffDiagonalBimodule
 
 end IsIdempotentElem
@@ -241,14 +237,6 @@ theorem mul_eq_zero_of_ne (he : OrthogonalIdempotents e) {i j j' l : I} (hjj' : 
     {x y : A} (hx : x ∈ TauCeti.cornerSubmodule k (e i) (e j))
     (hy : y ∈ TauCeti.cornerSubmodule k (e j') (e l)) : x * y = 0 :=
   (he.idem j).mul_eq_zero_of_mul_eq_zero (he.idem j') (he.ortho hjj') hx hy
-
-/-- Matched corner multiplication for an orthogonal family of idempotents `e : I → A`:
-if `x ∈ e_i A e_j` and `y ∈ e_j A e_l`, then `x * y ∈ e_i A e_l`. -/
-theorem mul_mem_cornerSubmodule (he : OrthogonalIdempotents e) {i j l : I} {x y : A}
-    (hx : x ∈ TauCeti.cornerSubmodule k (e i) (e j))
-    (hy : y ∈ TauCeti.cornerSubmodule k (e j) (e l)) :
-    x * y ∈ TauCeti.cornerSubmodule k (e i) (e l) :=
-  (he.idem j).mul_mem_cornerSubmodule hx hy
 end Semiring
 
 section CommSemiring
@@ -269,7 +257,7 @@ theorem cornerSubmoduleMul_def (he : OrthogonalIdempotents e) (i j l : I) :
 /-- Underlying value of `OrthogonalIdempotents.cornerSubmoduleMul` in `A`. -/
 @[simp, grind =] theorem coe_cornerSubmoduleMul_apply (he : OrthogonalIdempotents e) (i j l : I)
     (x : TauCeti.cornerSubmodule k (e i) (e j)) (y : TauCeti.cornerSubmodule k (e j) (e l)) :
-    (he.cornerSubmoduleMul k i j l x y : A) = x.1 * y.1 := rfl
+    (he.cornerSubmoduleMul k i j l x y : A) = x.val * y.val := rfl
 end CommSemiring
 
 end OrthogonalIdempotents
@@ -277,20 +265,6 @@ end OrthogonalIdempotents
 /-! ### 2. Two-Sided Peirce Direct-Sum Decomposition and Triangularity Criteria -/
 
 namespace CompleteOrthogonalIdempotents
-
-section SumIdentities
-variable {I A : Type*} [Fintype I] [Semiring A] {e : I → A}
-
-/-- Double-sum Peirce identity: for a finite complete orthogonal family of idempotents `e : I → A`,
-every `x : A` expands as `∑ i, ∑ j, e i * x * e j = x`. -/
-theorem sum_sum_mul_mul (he : CompleteOrthogonalIdempotents e) (x : A) :
-    ∑ i, ∑ j, e i * x * e j = x := by
-  calc
-    (∑ i, ∑ j, e i * x * e j)
-      = ∑ i, (e i * x) * (∑ j, e j) := Finset.sum_congr rfl fun i _ ↦ (Finset.mul_sum _ _ _).symm
-    _ = (∑ i, e i) * x := by rw [Finset.sum_mul]; simp only [he.complete, mul_one]
-    _ = x := by rw [he.complete, one_mul]
-end SumIdentities
 
 section PeirceDecomposition
 variable {k I A : Type*} [Semiring k] [Fintype I] [Semiring A] [Module k A]
@@ -316,7 +290,7 @@ def peirceLinearEquiv (he : CompleteOrthogonalIdempotents e) :
       _ = ∑ i, e p * (M i q : A) * e q := by
             refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single q (fun j _ hjq ↦ ?_)
               (fun hq ↦ absurd (Finset.mem_univ q) hq)
-            rw [← TauCeti.mul_eq_self_of_mem_cornerSubmodule_right (he.idem j) (M i j).2]
+            rw [← TauCeti.mul_eq_self_of_mem_cornerSubmodule_right (he.idem j) (M i j).property]
             calc
               e p * ((M i j : A) * e j) * e q
                 = e p * (M i j : A) * (e j * e q) := by simp only [mul_assoc]
@@ -324,12 +298,13 @@ def peirceLinearEquiv (he : CompleteOrthogonalIdempotents e) :
       _ = e p * (M p q : A) * e q := by
             refine Finset.sum_eq_single p (fun i _ hip ↦ ?_)
               (fun hp ↦ absurd (Finset.mem_univ p) hp)
-            rw [← TauCeti.mul_eq_self_of_mem_cornerSubmodule (he.idem i) (M i q).2]
+            rw [← TauCeti.mul_eq_self_of_mem_cornerSubmodule (he.idem i) (M i q).property]
             calc
               e p * (e i * (M i q : A)) * e q
                 = (e p * e i) * (M i q : A) * e q := by simp only [mul_assoc]
               _ = 0 := by rw [he.ortho hip.symm, zero_mul, zero_mul]
-      _ = (M p q : A) := (TauCeti.mem_cornerSubmodule_iff k (he.idem p) (he.idem q)).mp (M p q).2
+      _ = (M p q : A) :=
+        (TauCeti.mem_cornerSubmodule_iff k (he.idem p) (he.idem q)).mp (M p q).property
 
 /-- Definitional unfolding of `CompleteOrthogonalIdempotents.peirceLinearEquiv`. -/
 theorem peirceLinearEquiv_def (he : CompleteOrthogonalIdempotents e) (x : A) (i j : I) :
@@ -379,28 +354,6 @@ theorem peirceProdLinearEquiv_def (he : CompleteOrthogonalIdempotents e) (x : A)
 @[simp, grind =] theorem peirceProdLinearEquiv_symm_apply (he : CompleteOrthogonalIdempotents e)
     (M : ∀ p : I × I, TauCeti.cornerSubmodule k (e p.1) (e p.2)) :
     (he.peirceProdLinearEquiv (k := k)).symm M = ∑ p : I × I, (M p : A) := rfl
-
-/-- Internal `k`-linear direct-sum decomposition of `A` into the `I × I`-indexed family of Peirce
-corner submodules `fun p : I × I ↦ e_{p.1} A e_{p.2}`. -/
-theorem isInternal_cornerSubmodule [DecidableEq I] (he : CompleteOrthogonalIdempotents e) :
-    DirectSum.IsInternal (fun p : I × I ↦ TauCeti.cornerSubmodule k (e p.1) (e p.2)) := by
-  have hcomp :
-      (DirectSum.coeLinearMap fun p : I × I ↦ TauCeti.cornerSubmodule k (e p.1) (e p.2)) =
-        (he.peirceProdLinearEquiv (k := k)).symm.toLinearMap ∘ₗ
-          (DirectSum.linearEquivFunOnFintype k (I × I)
-            (fun p : I × I ↦ TauCeti.cornerSubmodule k (e p.1) (e p.2))).toLinearMap := by
-    ext p x
-    simp only [DirectSum.lof_eq_of, DirectSum.coeLinearMap_of, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, peirceProdLinearEquiv_symm_apply]
-    rw [Finset.sum_eq_single p]
-    · simp
-    · intro q _ hqp; simp [DirectSum.linearEquivFunOnFintype_apply, DirectSum.of_eq_of_ne _ _ _ hqp]
-    · exact fun hp ↦ absurd (Finset.mem_univ p) hp
-  change Function.Bijective
-    (DirectSum.coeLinearMap fun p : I × I ↦ TauCeti.cornerSubmodule k (e p.1) (e p.2))
-  rw [hcomp, LinearMap.coe_comp]
-  exact (he.peirceProdLinearEquiv (k := k)).symm.bijective.comp
-    (DirectSum.linearEquivFunOnFintype k (I × I) _).bijective
 end PeirceDecomposition
 
 section Finrank
@@ -466,31 +419,31 @@ def peirceFourLinearEquiv (he : IsIdempotentElem e) :
       _ = x := by rw [← add_mul, add_sub_cancel, one_mul]
   right_inv := by
     rintro ⟨x11, x12, x21, x22⟩
-    have h11l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he x11.2
-    have h11r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he x11.2
-    have h12l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he x12.2
-    have h12r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he.one_sub x12.2
-    have h21l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he.one_sub x21.2
-    have h21r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he x21.2
-    have h22l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he.one_sub x22.2
-    have h22r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he.one_sub x22.2
+    have h11l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he x11.property
+    have h11r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he x11.property
+    have h12l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he x12.property
+    have h12r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he.one_sub x12.property
+    have h21l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he.one_sub x21.property
+    have h21r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he x21.property
+    have h22l := TauCeti.mul_eq_self_of_mem_cornerSubmodule he.one_sub x22.property
+    have h22r := TauCeti.mul_eq_self_of_mem_cornerSubmodule_right he.one_sub x22.property
     have h12re : (x12 : A) * e = 0 := by rw [← h12r, mul_assoc, he.one_sub_mul_self, mul_zero]
     have h21le : e * (x21 : A) = 0 := by rw [← h21l, ← mul_assoc, he.mul_one_sub_self, zero_mul]
     have h22le : e * (x22 : A) = 0 := by rw [← h22l, ← mul_assoc, he.mul_one_sub_self, zero_mul]
-    have h11l1 : (1 - e) * x11.1 = 0 := by rw [← h11l, ← mul_assoc, he.one_sub_mul_self, zero_mul]
-    have h12l1 : (1 - e) * x12.1 = 0 := by rw [← h12l, ← mul_assoc, he.one_sub_mul_self, zero_mul]
-    have h11r1 : x11.1 * (1 - e) = 0 := by rw [← h11r, mul_assoc, he.mul_one_sub_self, mul_zero]
-    have h21r1 : x21.1 * (1 - e) = 0 := by rw [← h21r, mul_assoc, he.mul_one_sub_self, mul_zero]
+    have h11l1 : (1 - e) * x11.val = 0 := by rw [← h11l, ← mul_assoc, he.one_sub_mul_self, zero_mul]
+    have h12l1 : (1 - e) * x12.val = 0 := by rw [← h12l, ← mul_assoc, he.one_sub_mul_self, zero_mul]
+    have h11r1 : x11.val * (1 - e) = 0 := by rw [← h11r, mul_assoc, he.mul_one_sub_self, mul_zero]
+    have h21r1 : x21.val * (1 - e) = 0 := by rw [← h21r, mul_assoc, he.mul_one_sub_self, mul_zero]
     have h22re : (x22 : A) * e = 0 := by rw [← h22r, mul_assoc, he.one_sub_mul_self, mul_zero]
     refine Prod.ext (Subtype.ext ?_) (Prod.ext (Subtype.ext ?_)
       (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)))
-    · change e * (x11.1 + x12.1 + x21.1 + x22.1) * e = x11.1
+    · change e * (x11.val + x12.val + x21.val + x22.val) * e = x11.val
       simp only [mul_add, add_mul, h11l, h11r, h12l, h12re, h21le, h22le, add_zero]
-    · change e * (x11.1 + x12.1 + x21.1 + x22.1) * (1 - e) = x12.1
+    · change e * (x11.val + x12.val + x21.val + x22.val) * (1 - e) = x12.val
       simp only [mul_add, add_mul, h11l, h11r1, h12l, h12r, h21le, h22le, zero_add, add_zero]
-    · change (1 - e) * (x11.1 + x12.1 + x21.1 + x22.1) * e = x21.1
+    · change (1 - e) * (x11.val + x12.val + x21.val + x22.val) * e = x21.val
       simp only [mul_add, add_mul, h11l1, h12l1, h21l, h21r, h22l, h22re, zero_add, add_zero]
-    · change (1 - e) * (x11.1 + x12.1 + x21.1 + x22.1) * (1 - e) = x22.1
+    · change (1 - e) * (x11.val + x12.val + x21.val + x22.val) * (1 - e) = x22.val
       simp only [mul_add, add_mul, h11l1, h12l1, h21l, h21r1, h22l, h22r, zero_add]
 
 /-- Evaluation formula for `IsIdempotentElem.peirceFourLinearEquiv`. -/
@@ -600,7 +553,7 @@ theorem cornerSubmodule_upperTriFin2DiagSnd_one_sub_eq_bot :
   rw [Submodule.eq_bot_iff]; intro y hy
   rw [TauCeti.cornerSubmodule_def, LinearMap.mem_range] at hy; rcases hy with ⟨x, rfl⟩
   apply Subtype.ext; ext i j
-  have hx10 : (x : Matrix (Fin 2) (Fin 2) ℚ) 1 0 = 0 := x.2 (by decide : (0 : Fin 2) < 1)
+  have hx10 : (x : Matrix (Fin 2) (Fin 2) ℚ) 1 0 = 0 := x.property (by decide : (0 : Fin 2) < 1)
   fin_cases i <;> fin_cases j <;>
     simp [LinearMap.mulLeftRight_apply, Matrix.mul_apply, Fin.sum_univ_two, hx10]
 
@@ -718,11 +671,11 @@ def cornerEntry (hE : IsMatrixUnits E) (i₀ i j : I) (a : A) :
 
 /-- Underlying value of `Ring.IsMatrixUnits.cornerEntry` in `A`. -/
 @[simp, grind =] theorem val_cornerEntry (hE : IsMatrixUnits E) (i₀ i j : I) (a : A) :
-    (hE.cornerEntry i₀ i j a).1 = E i₀ i * a * E j i₀ := rfl
+    (hE.cornerEntry i₀ i j a).val = E i₀ i * a * E j i₀ := rfl
 
 private theorem val_corner_sum {B : Type*} [NonUnitalSemiring B] {e : B} (he : IsIdempotentElem e)
     {α : Type*} (s : Finset α) (f : α → he.Corner) :
-    (∑ x ∈ s, f x).1 = ∑ x ∈ s, (f x).1 := by
+    (∑ x ∈ s, f x).val = ∑ x ∈ s, (f x).val := by
   classical
   induction s using Finset.induction_on with
   | empty => rfl
@@ -735,7 +688,7 @@ private theorem val_corner_sum {B : Type*} [NonUnitalSemiring B] {e : B} (he : I
 def ringEquivMatrixCorner (hE : IsMatrixUnits E) (i₀ : I) :
     A ≃+* Matrix I I (hE.isIdempotentElem_diag i₀).Corner where
   toFun a := Matrix.of fun i j ↦ hE.cornerEntry i₀ i j a
-  invFun M := ∑ i, ∑ j, E i i₀ * (M i j).1 * E i₀ j
+  invFun M := ∑ i, ∑ j, E i i₀ * (M i j).val * E i₀ j
   left_inv a := by
     simp only [Matrix.of_apply, val_cornerEntry]
     calc
@@ -753,21 +706,21 @@ def ringEquivMatrixCorner (hE : IsMatrixUnits E) (i₀ : I) :
   right_inv M := by
     ext p q; apply Subtype.ext; simp only [Matrix.of_apply, val_cornerEntry]
     calc
-      E i₀ p * (∑ i, ∑ j, E i i₀ * (M i j).1 * E i₀ j) * E q i₀
-        = ∑ i, ∑ j, (E i₀ p * E i i₀) * (M i j).1 * (E i₀ j * E q i₀) := by
+      E i₀ p * (∑ i, ∑ j, E i i₀ * (M i j).val * E i₀ j) * E q i₀
+        = ∑ i, ∑ j, (E i₀ p * E i i₀) * (M i j).val * (E i₀ j * E q i₀) := by
             rw [Finset.mul_sum, Finset.sum_mul]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [Finset.mul_sum, Finset.sum_mul]
             refine Finset.sum_congr rfl fun j _ ↦ ?_; simp only [mul_assoc]
-      _ = ∑ i, (E i₀ p * E i i₀) * (M i q).1 * (E i₀ q * E q i₀) := by
+      _ = ∑ i, (E i₀ p * E i i₀) * (M i q).val * (E i₀ q * E q i₀) := by
             refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single q (fun j _ hjq ↦ ?_)
               (fun hq ↦ absurd (Finset.mem_univ q) hq)
             rw [hE.mul_of_ne i₀ i₀ hjq, mul_zero]
-      _ = (E i₀ p * E p i₀) * (M p q).1 * (E i₀ q * E q i₀) := by
+      _ = (E i₀ p * E p i₀) * (M p q).val * (E i₀ q * E q i₀) := by
             refine Finset.sum_eq_single p (fun i _ hip ↦ ?_)
               (fun hp ↦ absurd (Finset.mem_univ p) hp)
             rw [hE.mul_of_ne i₀ i₀ hip.symm, zero_mul, zero_mul]
-      _ = (M p q).1 := by
+      _ = (M p q).val := by
             rw [hE.mul_same i₀ p i₀, hE.mul_same i₀ q i₀,
               (hE.isIdempotentElem_diag i₀).mul_corner_val,
               (hE.isIdempotentElem_diag i₀).corner_val_mul]
@@ -799,24 +752,23 @@ theorem ringEquivMatrixCorner_def (hE : IsMatrixUnits E) (i₀ : I) (a : A) :
 
 /-- Underlying `A`-value of an entry of `Ring.IsMatrixUnits.ringEquivMatrixCorner`. -/
 theorem val_ringEquivMatrixCorner_apply (hE : IsMatrixUnits E) (i₀ : I) (a : A) (i j : I) :
-    (hE.ringEquivMatrixCorner i₀ a i j).1 = E i₀ i * a * E j i₀ := rfl
+    (hE.ringEquivMatrixCorner i₀ a i j).val = E i₀ i * a * E j i₀ := rfl
 
 /-- Inverse formula for `Ring.IsMatrixUnits.ringEquivMatrixCorner`. -/
 @[simp, grind =] theorem ringEquivMatrixCorner_symm_apply (hE : IsMatrixUnits E) (i₀ : I)
     (M : Matrix I I (hE.isIdempotentElem_diag i₀).Corner) :
-    (hE.ringEquivMatrixCorner i₀).symm M = ∑ i, ∑ j, E i i₀ * (M i j).1 * E i₀ j := rfl
+    (hE.ringEquivMatrixCorner i₀).symm M = ∑ i, ∑ j, E i i₀ * (M i j).val * E i₀ j := rfl
 
 /-- `k`-algebra upgrade of Lam's matrix ring reconstruction: when `A` is an algebra over a
 commutative semiring `k`, `Ring.IsMatrixUnits.ringEquivMatrixCorner` promotes to a `k`-algebra
 isomorphism `A ≃ₐ[k] Matrix I I (hE.isIdempotentElem_diag i₀).Corner`. -/
 def algEquivMatrixCorner {k : Type*} [CommSemiring k] [Algebra k A] [DecidableEq I]
     (hE : IsMatrixUnits E) (i₀ : I) :
-    A ≃ₐ[k] Matrix I I (hE.isIdempotentElem_diag i₀).Corner where
-  __ := hE.ringEquivMatrixCorner i₀
-  commutes' r := by
+    A ≃ₐ[k] Matrix I I (hE.isIdempotentElem_diag i₀).Corner :=
+  AlgEquiv.ofCommutes (hE.ringEquivMatrixCorner i₀) fun r ↦ by
     ext i j; apply Subtype.ext
     change E i₀ i * algebraMap k A r * E j i₀ =
-      (algebraMap k (Matrix I I (hE.isIdempotentElem_diag i₀).Corner) r i j).1
+      (algebraMap k (Matrix I I (hE.isIdempotentElem_diag i₀).Corner) r i j).val
     rw [Matrix.algebraMap_matrix_apply, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
       smul_mul_assoc, mul_one]
     split_ifs with hij
@@ -836,13 +788,13 @@ theorem algEquivMatrixCorner_def {k : Type*} [CommSemiring k] [Algebra k A] [Dec
 /-- Underlying `A`-value of an entry of `Ring.IsMatrixUnits.algEquivMatrixCorner`. -/
 theorem val_algEquivMatrixCorner_apply {k : Type*} [CommSemiring k] [Algebra k A] [DecidableEq I]
     (hE : IsMatrixUnits E) (i₀ : I) (a : A) (i j : I) :
-    (hE.algEquivMatrixCorner (k := k) i₀ a i j).1 = E i₀ i * a * E j i₀ := rfl
+    (hE.algEquivMatrixCorner (k := k) i₀ a i j).val = E i₀ i * a * E j i₀ := rfl
 
 /-- Inverse formula for `Ring.IsMatrixUnits.algEquivMatrixCorner`. -/
 @[simp, grind =] theorem algEquivMatrixCorner_symm_apply {k : Type*} [CommSemiring k] [Algebra k A]
     [DecidableEq I] (hE : IsMatrixUnits E) (i₀ : I)
     (M : Matrix I I (hE.isIdempotentElem_diag i₀).Corner) :
-    (hE.algEquivMatrixCorner (k := k) i₀).symm M = ∑ i, ∑ j, E i i₀ * (M i j).1 * E i₀ j := rfl
+    (hE.algEquivMatrixCorner (k := k) i₀).symm M = ∑ i, ∑ j, E i i₀ * (M i j).val * E i₀ j := rfl
 end Semiring
 
 end IsMatrixUnits
@@ -915,10 +867,10 @@ theorem exists_isMatrixUnits_iff (he : CompleteOrthogonalIdempotents e) :
       (TauCeti.cornerToSpanSingletonHom ⟨E j i, hji_mem⟩) ?_ ?_⟩ <;> ext x
     · simp only [LinearMap.comp_apply, TauCeti.coe_cornerToSpanSingletonHom_apply,
         LinearMap.id_apply, mul_assoc, hE.mul_same j i j, hdiag j]
-      exact (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem j)).mp x.2
+      exact (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem j)).mp x.property
     · simp only [LinearMap.comp_apply, TauCeti.coe_cornerToSpanSingletonHom_apply,
         LinearMap.id_apply, mul_assoc, hE.mul_same i j i, hdiag i]
-      exact (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem i)).mp x.2
+      exact (TauCeti.mem_span_singleton_iff_mul_eq_self (he.idem i)).mp x.property
   · intro hiso
     by_cases hI : Nonempty I
     · obtain ⟨i₀⟩ := hI

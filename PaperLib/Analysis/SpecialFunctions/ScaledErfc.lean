@@ -36,6 +36,12 @@ two-sided algebraic bounds, and asymptotic limits at $+\infty$ and $-\infty$.
 - `Real.tendsto_erfcx_atTop`, `Real.tendsto_mul_erfcx_atTop`,
   `Real.tendsto_erfcx_atBot`, `Real.tendsto_erfcx_sub_atTop`,
   `Real.isBigO_erfcx_sub_inv`: asymptotic limits and remainder bound at $\pm\infty$.
+
+## References
+
+* Tsukasa Yoshida, Kazuho Watanabe, *Empirical Bayes Estimation for Lasso-Type Regularizers:
+  Analysis of Automatic Relevance Determination*, arXiv:2501.11280 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

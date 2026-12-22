@@ -6,7 +6,7 @@ public import TauCeti.Combinatorics.DenseGraphLimits.GraphonSpace.Basic
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.SmallGraphs
 
 import TauCeti.Combinatorics.DenseGraphLimits.Kernel.Pullback
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Algebraic and Metric Operations on Graphons
@@ -126,7 +126,7 @@ def convexComb (t : I) (U W : Graphon Ω μ) : Graphon Ω μ where
   symm' x y := by rw [U.symm, W.symm]
   meas' := (U.measurable.const_mul (1 - (t : ℝ))).add (W.measurable.const_mul (t : ℝ))
   bdd' := ⟨1, fun x y ↦ by
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
     have ht1 : 0 ≤ 1 - (t : ℝ) := unitInterval.one_sub_nonneg t
     have hlo : 0 ≤ (1 - (t : ℝ)) * U x y + (t : ℝ) * W x y :=
       add_nonneg (mul_nonneg ht1 (U.nonneg x y)) (mul_nonneg ht0 (W.nonneg x y))
@@ -135,7 +135,7 @@ def convexComb (t : I) (U W : Graphon Ω μ) : Graphon Ω μ where
         (mul_le_mul_of_nonneg_left (W.le_one x y) ht0)).trans_eq (by ring)
     exact abs_le.2 ⟨by linarith, hhi⟩⟩
   mem01' x y := by
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
     have ht1 : 0 ≤ 1 - (t : ℝ) := unitInterval.one_sub_nonneg t
     exact ⟨add_nonneg (mul_nonneg ht1 (U.nonneg x y)) (mul_nonneg ht0 (W.nonneg x y)),
       (add_le_add (mul_le_mul_of_nonneg_left (U.le_one x y) ht1)
@@ -557,7 +557,7 @@ theorem one_fourth_le_homDensity_top_fin_three_add_compl (W : Graphon Ω μ) :
       simpa using integral_mono hslice (integrable_const (1 : ℝ)) fun y ↦ W.le_one x y
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), norm_one]
     exact pow_le_one₀ h0 h1
-  have hcs := TauCeti.MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+  have hcs := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
     (fun x : Ω ↦ ∫ y, W x y ∂μ) Set.univ (measure_ne_top μ Set.univ) (by simpa using hdeg_sq)
   have hcs_univ : homDensity (⊤ : SimpleGraph (Fin 2)) W ^ 2 ≤ ∫ x, (∫ y, W x y ∂μ) ^ 2 ∂μ := by
     rw [homDensity_top_fin_two_eq_integral_integral]
@@ -657,7 +657,7 @@ theorem cutNorm_convexComb_sub_convexComb_le (t : I) (U₁ U₂ W₁ W₂ : Grap
   rw [hlin]
   refine (cutNorm_add_le μ _ _).trans_eq ?_
   rw [cutNorm_smul, cutNorm_smul, abs_of_nonneg (unitInterval.one_sub_nonneg t),
-    abs_of_nonneg t.2.1]
+    abs_of_nonneg t.property.1]
 
 /-- Cut-norm convexity against a single reference graphon `X` on the same carrier. -/
 theorem cutNorm_convexComb_sub_le (t : I) (U W X : Graphon Ω μ) :

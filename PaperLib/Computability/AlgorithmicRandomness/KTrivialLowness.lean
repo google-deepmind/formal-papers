@@ -81,6 +81,8 @@ standard Lean axioms:
 - Rodney G. Downey and Denis R. Hirschfeldt (2010), *Algorithmic Randomness and Complexity*,
   Theory and Applications of Computability, Springer, New York, Theorem 11.4.4,
   ISBN `978-0-387-95567-4`, DOI `10.1007/978-0-387-68441-3`.
+* Antonio Montalban, Theodore A. Slaman, *K-trivials are NCR*, arXiv:0812.1600 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 open PaperLib.Computability

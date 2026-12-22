@@ -56,6 +56,12 @@ Hilbert spaces `H` together with smoothed normalized gradient descent:
 - **Benchmark separation witnesses**:
   `Optimization.isLocalL0L1Smooth_cosh_and_not_lipschitz`,
   `Optimization.isLocalL0L1Smooth_pow_four_and_not_lipschitz`.
+
+## References
+
+* Yanpeng Liang, Luo Luo, *On the Complexity of Finding Stationary Points in Stochastic $(L_0,
+  L_1)$-Smooth Nonconvex Optimization*, arXiv:2610.21692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

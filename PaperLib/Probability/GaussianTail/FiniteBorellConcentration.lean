@@ -27,6 +27,11 @@ vectors and finite-index centered Gaussian processes:
    `measureReal_iSup_sub_integral_ge_le_of_hasGaussianLaw`,
    `measureReal_iSup_sub_integral_ge_le_of_isGaussianProcess_fintype`, and
    `integrable_iSup_of_hasGaussianLaw_fintype`.
+
+## References
+
+* B. L. S. Prakasa Rao, *Maximal inequalities for bifractional Brownian motion*,
+  arXiv:2406.06944 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ private lemma hasDerivAt_logSumExp {ι : Type*} {s : Finset ι} (hs : s.Nonempty
   have hexp := HasDerivAt.sum fun i hi ↦ (hu i hi).exp
   rw [show (∑ i ∈ s, fun t ↦ Real.exp (u t i)) = fun t ↦ ∑ i ∈ s, Real.exp (u t i) from
     funext fun t ↦ Finset.sum_apply t s _] at hexp
-  refine (hexp.log (Finset.sum_exp_pos hs _).ne').congr_deriv ?_
+  refine (hexp.log (Finset.sum_exp_pos s hs _).ne').congr_deriv ?_
   simp_rw [Finset.softmax_apply, div_eq_inv_mul, mul_assoc, Finset.mul_sum]
 
 private lemma hasFDerivAt_logSumExp {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -89,7 +94,7 @@ private lemma hasFDerivAt_logSumExp {E ι : Type*} [NormedAddCommGroup E] [Norme
   have hexp := HasFDerivAt.sum fun i hi ↦ (hu i hi).exp
   rw [show (∑ i ∈ s, fun x ↦ Real.exp (u i x)) = fun x ↦ ∑ i ∈ s, Real.exp (u i x) from
     funext fun x ↦ Finset.sum_apply x s _] at hexp
-  refine (hexp.log (Finset.sum_exp_pos hs _).ne').congr_fderiv ?_
+  refine (hexp.log (Finset.sum_exp_pos s hs _).ne').congr_fderiv ?_
   ext v; simp only [smul_apply, sum_apply, Finset.softmax_apply,
     smul_eq_mul, div_eq_inv_mul, mul_assoc, Finset.mul_sum]
 
@@ -131,7 +136,7 @@ private noncomputable def vitaleFunc {ι κ : Type*} [Fintype ι] [Fintype κ] (
 private lemma contDiff_vitalePsi {ι κ : Type*} [Fintype ι] [Nonempty ι] [Fintype κ]
     (A : Matrix ι κ ℝ) (γ l : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (vitalePsi A γ l) :=
   contDiff_const.mul ((ContDiff.sum fun i _ ↦ (contDiff_vitaleArg A γ l i).exp).log
-    fun _ ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne')
+    fun _ ↦ (Finset.sum_exp_pos Finset.univ Finset.univ_nonempty _).ne')
 
 private lemma contDiff_vitaleFunc {ι κ : Type*} [Fintype ι] [Nonempty ι] [Fintype κ]
     (A : Matrix ι κ ℝ) (γ l : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (vitaleFunc A γ l) :=
@@ -291,7 +296,7 @@ private lemma vitale_log_integral_div_bound {ι κ : Type*} [Fintype ι] [Nonemp
     (Real.continuous_exp.comp (contDiff_vitaleArg A γ l i).continuous).div
       (continuous_finsetSum Finset.univ fun j _ ↦
         Real.continuous_exp.comp (contDiff_vitaleArg A γ l j).continuous)
-      fun _ ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+      fun _ ↦ (Finset.sum_exp_pos Finset.univ Finset.univ_nonempty _).ne'
   have hG_deriv (l : ℝ) : HasDerivAt G (dG l) l := by
     let R : ℝ := |l| + 1
     let C₀ : ℝ := (R / 2) * V + γ⁻¹ * |Real.log (Fintype.card ι)|

@@ -34,6 +34,11 @@ adjacency resolving sets in `K₄`-free and related graphs:
   `SimpleGraph.exists_localAdjGen_of_diamond_badTri_case1`.
 * `SimpleGraph.not_adj_three_of_cliqueFree_four`,
   `SimpleGraph.exists_adj_of_connected_of_nonempty`.
+
+## References
+
+* Ali Ghalavand, Sandi Klavžar, Xueliang Li, *Intertwining local (adjacency) metric dimension
+  with the clique number of a graph*, arXiv:2507.13777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,7 +200,7 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
       ∃ w ∈ SU, (G.Adj w u ↔ ¬ G.Adj w v))
     (h_tri : ∀ c : (G.induce {v : V | v ∉ U}).ConnectedComponent,
       Nat.card c = 3 → c.toSimpleGraph.IsClique Set.univ →
-      ∃ w ∈ SU, ∃ x : c, G.Adj w x.1.1)
+      ∃ w ∈ SU, ∃ x : c, G.Adj w x.val.val)
     (h_budget : 2 * SU.card - U.card ≤
       Nat.card {c : (G.induce {v : V | v ∉ U}).ConnectedComponent // Nat.card c % 2 = 1}) :
     ∃ S : Finset V,
@@ -208,7 +213,7 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
         (Fintype.card c % 2 = 1 → 2 * Sc.card + 1 ≤ Fintype.card c) ∧
         (∀ x y : c, x ∉ Sc → y ∉ Sc → c.toSimpleGraph.Adj x y →
           (∃ w ∈ Sc, (c.toSimpleGraph.Adj w x ↔ ¬ c.toSimpleGraph.Adj w y)) ∨
-          (∃ w ∈ SU, (G.Adj w x.1.1 ↔ ¬ G.Adj w y.1.1))) := by
+          (∃ w ∈ SU, (G.Adj w x.val.val ↔ ¬ G.Adj w y.val.val))) := by
     intro c
     by_cases h1 : Fintype.card c = 1
     · refine ⟨∅, by simp, fun _ ↦ by simp [h1], fun x y _ _ hxy ↦ ?_⟩
@@ -229,9 +234,9 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
               exists_distinct_adj_of_isClique_three h3 hcl
             obtain ⟨w, hwSU, x₀, hwx₀⟩ := h_tri c (Nat.card_eq_fintype_card.trans h3) hcl
             have hnot_all := not_adj_three_of_cliqueFree_four hcf
-              (show G.Adj a.1.1 b.1.1 from adj_ab)
-              (show G.Adj a.1.1 d.1.1 from adj_ad)
-              (show G.Adj b.1.1 d.1.1 from adj_bd) w
+              (show G.Adj a.val.val b.val.val from adj_ab)
+              (show G.Adj a.val.val d.val.val from adj_ad)
+              (show G.Adj b.val.val d.val.val from adj_bd) w
             have huniv3 : (Finset.univ : Finset c) = {a, b, d} :=
               eq_triple_of_card_eq_three (by rw [Finset.card_univ, h3]) hab had hbd
                 (Finset.mem_univ a) (Finset.mem_univ b) (Finset.mem_univ d)
@@ -239,18 +244,18 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
               have hux₀ := Finset.mem_univ x₀
               rw [huniv3] at hux₀
               simpa using hux₀
-            have hex_pair : ∃ p q : c, p ≠ q ∧ G.Adj w p.1.1 ∧ ¬ G.Adj w q.1.1 := by
+            have hex_pair : ∃ p q : c, p ≠ q ∧ G.Adj w p.val.val ∧ ¬ G.Adj w q.val.val := by
               rcases hmem_x₀ with hxa | hxb | hxd
               · rw [hxa] at hwx₀
-                by_cases hwb : G.Adj w b.1.1
+                by_cases hwb : G.Adj w b.val.val
                 · exact ⟨a, d, had, hwx₀, fun hwd ↦ hnot_all ⟨hwx₀, hwb, hwd⟩⟩
                 · exact ⟨a, b, hab, hwx₀, hwb⟩
               · rw [hxb] at hwx₀
-                by_cases hwa : G.Adj w a.1.1
+                by_cases hwa : G.Adj w a.val.val
                 · exact ⟨b, d, hbd, hwx₀, fun hwd ↦ hnot_all ⟨hwa, hwx₀, hwd⟩⟩
                 · exact ⟨b, a, hab.symm, hwx₀, hwa⟩
               · rw [hxd] at hwx₀
-                by_cases hwa : G.Adj w a.1.1
+                by_cases hwa : G.Adj w a.val.val
                 · exact ⟨d, b, hbd.symm, hwx₀, fun hwb ↦ hnot_all ⟨hwa, hwb, hwx₀⟩⟩
                 · exact ⟨d, a, had.symm, hwx₀, hwa⟩
             obtain ⟨p, q, hpq, hwp, hwq⟩ := hex_pair
@@ -289,14 +294,14 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
             have hU_pos : 0 < U.card := hU.card_pos
             omega
           have hcf_c : c.toSimpleGraph.CliqueFree 4 :=
-            hcf.comap ⟨⟨⟨fun z ↦ z.1.1, fun h ↦ h⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩⟩
+            hcf.comap ⟨⟨⟨fun z ↦ z.val.val, fun h ↦ h⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩⟩
           obtain ⟨Sc, hSc_gen, hSc_card⟩ :=
             ih c.toSimpleGraph hlt_V c.connected_toSimpleGraph hc4 hcf_c
           refine ⟨Sc, hSc_card, fun hodd ↦ by omega, fun x y hx hy hxy ↦ ?_⟩
           exact Or.inl (hSc_gen hx hy hxy)
   choose Sc hSc_card hSc_odd hSc_gen using hcomp_prop
   let liftComp : ∀ c : H.ConnectedComponent, c ↪ V :=
-    fun c ↦ ⟨fun x ↦ x.1.1, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
+    fun c ↦ ⟨fun x ↦ x.val.val, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
   let S : Finset V :=
     SU ∪ Finset.univ.biUnion fun c : H.ConnectedComponent ↦ (Sc c).map (liftComp c)
   refine ⟨S, Finset.subset_union_left, ?_, ?_⟩
@@ -322,7 +327,7 @@ theorem component_gluing.{u} {V : Type u} [Fintype V]
       have hv'' : v'' ∉ Sc c := fun h ↦ hv (Finset.mem_union_right _
         (Finset.mem_biUnion.mpr ⟨c, Finset.mem_univ c, Finset.mem_map.mpr ⟨v'', h, rfl⟩⟩))
       rcases hSc_gen c u'' v'' hu'' hv'' huv' with ⟨w, hw, hdiff⟩ | ⟨w, hw, hdiff⟩
-      · exact ⟨w.1.1, Finset.mem_union_right _
+      · exact ⟨w.val.val, Finset.mem_union_right _
           (Finset.mem_biUnion.mpr ⟨c, Finset.mem_univ c, Finset.mem_map.mpr ⟨w, hw, rfl⟩⟩), hdiff⟩
       · exact ⟨w, Finset.mem_union_left _ hw, hdiff⟩
   · have hS_le : S.card ≤ SU.card + ∑ c : H.ConnectedComponent, (Sc c).card := by
@@ -360,11 +365,11 @@ theorem isTriComp_of_component {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) (U : Finset V)
     (c : (G.induce {v : V | v ∉ U}).ConnectedComponent) [Fintype c]
     (hcard : Nat.card c = 3) (hcl : c.toSimpleGraph.IsClique Set.univ) :
-    let T : Finset V := Finset.univ.image (fun z : c ↦ z.1.1)
+    let T : Finset V := Finset.univ.image (fun z : c ↦ z.val.val)
     IsTriComp G U T ∧ ∀ SU : Finset V,
-      ((∃ w ∈ SU, ∃ x ∈ T, G.Adj w x) ↔ (∃ w ∈ SU, ∃ x : c, G.Adj w x.1.1)) := by
+      ((∃ w ∈ SU, ∃ x ∈ T, G.Adj w x) ↔ (∃ w ∈ SU, ∃ x : c, G.Adj w x.val.val)) := by
   intro T
-  have hinj : Function.Injective (fun z : c ↦ z.1.1) :=
+  have hinj : Function.Injective (fun z : c ↦ z.val.val) :=
     fun _ _ h ↦ Subtype.ext (Subtype.ext h)
   have hTcard : T.card = 3 := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, ← Nat.card_eq_fintype_card, hcard]
@@ -372,18 +377,18 @@ theorem isTriComp_of_component {V : Type*} [DecidableEq V]
   · intro x hx
     rw [Finset.mem_image] at hx
     obtain ⟨z, _, rfl⟩ := hx
-    exact z.1.2
+    exact z.val.property
   · intro x hx y hy hxy
     rw [Finset.mem_coe, Finset.mem_image] at hx hy
     obtain ⟨zx, _, rfl⟩ := hx
     obtain ⟨zy, _, rfl⟩ := hy
-    exact hcl (Set.mem_univ zx) (Set.mem_univ zy) (fun h ↦ hxy (congrArg (fun z : c ↦ z.1.1) h))
+    exact hcl (Set.mem_univ zx) (Set.mem_univ zy) (fun h ↦ hxy (congrArg (fun z : c ↦ z.val.val) h))
   · intro x hx y hyU hxy
     rw [Finset.mem_image] at hx
     obtain ⟨zx, _, rfl⟩ := hx
-    have hadjH : (G.induce {v : V | v ∉ U}).Adj zx.1 ⟨y, hyU⟩ := hxy
+    have hadjH : (G.induce {v : V | v ∉ U}).Adj zx.val ⟨y, hyU⟩ := hxy
     have hcomp : (G.induce {v : V | v ∉ U}).connectedComponentMk ⟨y, hyU⟩ = c :=
-      (ConnectedComponent.sound hadjH.reachable).symm.trans zx.2
+      (ConnectedComponent.sound hadjH.reachable).symm.trans zx.property
     exact Finset.mem_image.mpr ⟨⟨⟨y, hyU⟩, hcomp⟩, Finset.mem_univ _, rfl⟩
   · constructor
     · rintro ⟨w, hw, x, hx, hwx⟩
@@ -391,7 +396,7 @@ theorem isTriComp_of_component {V : Type*} [DecidableEq V]
       obtain ⟨zx, _, rfl⟩ := hx
       exact ⟨w, hw, zx, hwx⟩
     · rintro ⟨w, hw, zx, hwx⟩
-      exact ⟨w, hw, zx.1.1, Finset.mem_image.mpr ⟨zx, Finset.mem_univ _, rfl⟩, hwx⟩
+      exact ⟨w, hw, zx.val.val, Finset.mem_image.mpr ⟨zx, Finset.mem_univ _, rfl⟩, hwx⟩
 
 /-- In a connected graph, any `K₃`-component `T'` of `G - (insert u T₀)` where `T₀` is a
 `K₃`-component of `G - W` has a neighbor of `u` provided every vertex of `(W \ {u}) ∩ T'` is

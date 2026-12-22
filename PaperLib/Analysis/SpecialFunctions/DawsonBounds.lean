@@ -41,6 +41,11 @@ $(2(1 + t))^{-1} \le K(t)$ (together with their specializations to $t = z^2$).
 * `Real.one_div_two_mul_one_add_le_dawsonKernel` (and squared form
   `Real.one_div_two_mul_one_add_sq_le_dawsonKernel`): global rational lower bound
   $\frac{1}{2(1 + t)} \le K(t)$ for $t \ge 0$.
+
+## References
+
+* Leighton Barnes, Alex Dytso, *Functional uniqueness and stability of Gaussian priors in
+  optimal L1 estimation*, arXiv:2511.16864 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

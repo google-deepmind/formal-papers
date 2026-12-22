@@ -62,6 +62,11 @@ rings, integral domains, and fields:
   irreducible `K`-linear representation of `Cₘ` over a field with a primitive `m`-th root of unity
   is equivalent to `Representation.ofLinearCharacter (PaperLib.ZMod.cyclicUnitChar _ j)` for a
   unique `j : ZMod m`.
+
+## References
+
+* Chatchawan Panraksa, Pornrat Ruengrot, *Integrality of Averages of Roots of Unity and Perfect
+  Isometries*, arXiv:2605.31161 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +352,7 @@ private lemma eq_sum_single_ofAdd {R : Type*} [Semiring R] {m : ℕ} [NeZero m]
     x = ∑ a : ZMod m,
       MonoidAlgebra.single (Multiplicative.ofAdd a) (x.coeff (Multiplicative.ofAdd a)) := by
   ext g
-  rw [MonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.sum_eq_single (Multiplicative.toAdd g)]
+  rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single (Multiplicative.toAdd g)]
   · simp [MonoidAlgebra.coeff_single]
   · intro a _ ha
     rw [MonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne]
@@ -556,7 +561,7 @@ noncomputable def cyclicRegularEquivPi (hζ : ζ ^ m = 1)
         Representation.ofLinearCharacter (ZMod.cyclicUnitChar hζ j)) :=
   Representation.Equiv.mk (MonoidAlgebra.cyclicFourierEquivPi hζ horth).toLinearEquiv fun g ↦ by
     refine (MonoidAlgebra.basis (Multiplicative (ZMod m)) R).ext fun h ↦ funext fun j ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
       MonoidAlgebra.basis_apply, Representation.ofMulAction_single, smul_eq_mul,
       MonoidAlgebra.cyclicFourierEquivPi_apply, MonoidAlgebra.cyclicFourierToPi_single,
       one_mul, map_mul, Units.val_mul, Representation.pi_apply,
@@ -844,24 +849,24 @@ noncomputable def cyclicEigenspaceEquivPi (ρ : Representation R (Multiplicative
         ⟨cyclicFourierProj ρ hζ j v, by
           rw [toSubmodule_cyclicEigenspaceSubrep, ← range_cyclicFourierProj_eq_eigenspace ρ hζ j]
           exact ⟨v, rfl⟩⟩
-      invFun := fun w ↦ ∑ j : ZMod m, (w j).1
+      invFun := fun w ↦ ∑ j : ZMod m, (w j).val
       left_inv := fun v ↦ sum_cyclicFourierProj_apply ρ hζ horth v
       right_inv := fun w ↦ by
         ext j
         simp only [map_sum]
         have hterm (k : ZMod m) :
-            cyclicFourierProj ρ hζ j (w k).1 = if j = k then (w k).1 else 0 := by
-          have hwk : cyclicFourierProj ρ hζ k (w k).1 = (w k).1 := by
-            have hmem := (forall_apply_eq_smul_cyclicUnitChar_iff ρ hζ k (w k).1).mpr
-              ((mem_cyclicEigenspaceSubrep_iff ρ hζ k (w k).1).mp (w k).2)
+            cyclicFourierProj ρ hζ j (w k).val = if j = k then (w k).val else 0 := by
+          have hwk : cyclicFourierProj ρ hζ k (w k).val = (w k).val := by
+            have hmem := (forall_apply_eq_smul_cyclicUnitChar_iff ρ hζ k (w k).val).mpr
+              ((mem_cyclicEigenspaceSubrep_iff ρ hζ k (w k).val).mp (w k).property)
             simp only [cyclicFourierProj_apply, hmem, smul_smul, ← Units.val_mul,
               inv_mul_cancel, Units.val_one, one_smul, Finset.sum_const, Finset.card_univ,
               ZMod.card, ← Nat.cast_smul_eq_nsmul R, invOf_mul_self]
           calc
-            cyclicFourierProj ρ hζ j (w k).1
-              = ((cyclicFourierProj ρ hζ j).comp (cyclicFourierProj ρ hζ k)) (w k).1 := by
+            cyclicFourierProj ρ hζ j (w k).val
+              = ((cyclicFourierProj ρ hζ j).comp (cyclicFourierProj ρ hζ k)) (w k).val := by
                   rw [Representation.IntertwiningMap.comp_apply, hwk]
-            _ = if j = k then (w k).1 else 0 := by
+            _ = if j = k then (w k).val else 0 := by
                   rw [cyclicFourierProj_comp_cyclicFourierProj ρ hζ horth j k]
                   split_ifs with hjk
                   · subst hjk; exact hwk
@@ -897,7 +902,7 @@ theorem cyclicEigenspaceEquivPi_apply_coe (ρ : Representation R (Multiplicative
     (horth : ∀ a : ZMod m, a ≠ 0 →
       ∑ j : ZMod m, (ZMod.cyclicUnitChar hζ j (Multiplicative.ofAdd a) : R) = 0)
     (v : V) (j : ZMod m) :
-    (cyclicEigenspaceEquivPi ρ hζ horth v j).1 = cyclicFourierProj ρ hζ j v := (rfl)
+    (cyclicEigenspaceEquivPi ρ hζ horth v j).val = cyclicFourierProj ρ hζ j v := (rfl)
 
 /-- The inverse of `PaperLib.Representation.cyclicEigenspaceEquivPi ρ hζ horth` sums the underlying
 vectors of the eigenspace coordinates in `V`. -/
@@ -907,7 +912,7 @@ theorem cyclicEigenspaceEquivPi_symm_apply (ρ : Representation R (Multiplicativ
     (horth : ∀ a : ZMod m, a ≠ 0 →
       ∑ j : ZMod m, (ZMod.cyclicUnitChar hζ j (Multiplicative.ofAdd a) : R) = 0)
     (w : ∀ j : ZMod m, (cyclicEigenspaceSubrep ρ hζ j).toSubmodule) :
-    (cyclicEigenspaceEquivPi ρ hζ horth).symm w = ∑ j : ZMod m, (w j).1 := (rfl)
+    (cyclicEigenspaceEquivPi ρ hζ horth).symm w = ∑ j : ZMod m, (w j).val := (rfl)
 
 end FourierProjectors
 

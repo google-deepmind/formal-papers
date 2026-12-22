@@ -6,6 +6,7 @@ import PaperLib.Analysis.Analytic.Complexification
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Analysis.Analytic.IteratedFDeriv
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -25,7 +26,10 @@ import TauCeti.Analysis.Complex.Weierstrass
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.Polynomial.Puiseux.Monic
 import TauCeti.Analysis.Polynomial.Puiseux.Multiplicity
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -46,6 +50,12 @@ constant ambient order along a `dim`-dimensional real analytic submanifold `S �
   submanifold `S` for a nonzero generalized discriminant `D`, there is a unique real analytic
   branch `θ` through `(x₀, y₀)` capturing all complex common zeros in a neighborhood of `y₀`
   above `S` with constant local complex intersection multiplicity.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -293,10 +303,11 @@ private lemma length_loc_quotient_ne_top_of_pow_mem
   have hmk_surj : Function.Surjective mk := by
     intro q; obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     refine Localization.induction_on r fun ⟨p, s⟩ ↦ ?_
-    have hs0 : MvPolynomial.eval (0 : Fin 2 → ℂ) s.1 ≠ 0 := mem_maximalIdealAt_iff.not.1 s.2
-    let c : ℂ := MvPolynomial.eval (0 : Fin 2 → ℂ) s.1
-    let s₁ : MvPolynomial (Fin 2) ℂ := s.1 - MvPolynomial.C c
-    obtain ⟨p₀, p₁, hp₀₁⟩ := Ideal.mem_span_pair.1 (hker s.1)
+    have hs0 : MvPolynomial.eval (0 : Fin 2 → ℂ) s.val ≠ 0 :=
+        mem_maximalIdealAt_iff.not.1 s.property
+    let c : ℂ := MvPolynomial.eval (0 : Fin 2 → ℂ) s.val
+    let s₁ : MvPolynomial (Fin 2) ℂ := s.val - MvPolynomial.C c
+    obtain ⟨p₀, p₁, hp₀₁⟩ := Ideal.mem_span_pair.1 (hker s.val)
     have hs₁_nilp : mk s₁ ^ (k₀ + k₁) = 0 := by
       dsimp only [s₁, c]; rw [← hp₀₁, map_add, map_mul, map_mul, add_pow]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -312,8 +323,8 @@ private lemma length_loc_quotient_ne_top_of_pow_mem
       dsimp only [u_poly]; rw [map_neg, map_mul, neg_pow, mul_pow, hs₁_nilp, mul_zero, mul_zero]
     let inv_s : MvPolynomial (Fin 2) ℂ :=
       MvPolynomial.C c⁻¹ * ∑ i ∈ Finset.range (k₀ + k₁), u_poly ^ i
-    have hs_inv : mk s.1 * mk inv_s = 1 := by
-      have hs_eq : s.1 = MvPolynomial.C c * (1 - u_poly) := by
+    have hs_inv : mk s.val * mk inv_s = 1 := by
+      have hs_eq : s.val = MvPolynomial.C c * (1 - u_poly) := by
         dsimp only [u_poly, s₁]
         rw [mul_sub, mul_one, mul_neg, sub_neg_eq_add, ← mul_assoc, ← map_mul,
           mul_inv_cancel₀ hs0, map_one, one_mul, add_sub_cancel]
@@ -332,11 +343,11 @@ private lemma length_loc_quotient_ne_top_of_pow_mem
         _ = 1 := by rw [hc_inv, hgeom, hu_nilp, sub_zero, one_mul]
     refine ⟨p * inv_s, ((IsLocalization.map_units Rloc s).map (Ideal.Quotient.mk I)).mul_left_cancel
       ?_⟩
-    have hloc : φ s.1 * Localization.mk p s = φ p := by
+    have hloc : φ s.val * Localization.mk p s = φ p := by
       rw [Localization.mk_eq_mk']; exact IsLocalization.mk'_spec' Rloc p s
     rw [← map_mul (Ideal.Quotient.mk I), hloc]
-    change mk s.1 * mk (p * inv_s) = mk p
-    rw [map_mul, ← mul_assoc, mul_comm (mk s.1), mul_assoc, hs_inv, mul_one]
+    change mk s.val * mk (p * inv_s) = mk p
+    rw [map_mul, ← mul_assoc, mul_comm (mk s.val), mul_assoc, hs_inv, mul_one]
   classical
   have hfin_C : Module.Finite ℂ M := by
     let S_gen : Finset M :=
@@ -801,7 +812,7 @@ private lemma weierstrass_poly_eq_pow_on_submanifold {d dim m : ℕ}
           (hasDerivAt_id' w₀).sub_const (y₀ 0 : ℂ)
         have h2 : HasDerivAt (fun s : ℂ ↦ (P_poly z).eval s)
             ((P_poly z).derivative.eval (w₀ - (y₀ 0 : ℂ))) (w₀ - (y₀ 0 : ℂ)) :=
-          (P_poly z).hasDerivAt (w₀ - (y₀ 0 : ℂ))
+          Polynomial.hasDerivAt (P_poly z) (w₀ - (y₀ 0 : ℂ))
         simpa [w₀, Function.comp_def] using h2.comp w₀ h1
       have hmul_d : HasDerivAt (fun w : ℂ ↦ (P_poly z).eval (w - (y₀ 0 : ℂ)) * u (z, w)) 0 w₀ := by
         convert hP_d.mul hu_d using 1

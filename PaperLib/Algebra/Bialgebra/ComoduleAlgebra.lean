@@ -1,7 +1,27 @@
 module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Localization
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.MvPolynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SmashProduct
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 
 import PaperLib.RingTheory.Noncommutative.QuantumPrincipalBundles.Canonical
 
@@ -16,9 +36,8 @@ and reflection on `Polynomial ℤ`.
 
 ## Main declarations
 
-- `TauCeti.Comodule.injective_coact`, `TauCeti.ComoduleAlgebra.injective_coactAlgHom`: right
-  counitality gives a left inverse `(rid ∘ (id ⊗ ε))` to any right coaction `Comodule.coact`,
-  making both `Comodule.coact` and `ComoduleAlgebra.coactAlgHom` injective.
+- `TauCeti.ComoduleAlgebra.injective_coactAlgHom`: right counitality
+  (`TauCeti.Comodule.coact_injective`) makes `ComoduleAlgebra.coactAlgHom` injective.
 - `TauCeti.ComoduleAlgebra.Hom`, `TauCeti.ComoduleAlgebra.Hom.toComoduleHom`,
   `TauCeti.ComoduleAlgebra.Hom.id`, `TauCeti.ComoduleAlgebra.Hom.comp`,
   `TauCeti.ComoduleAlgebra.Hom.mapsTo_coinvariants`,
@@ -60,23 +79,11 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-/-! ### Injectivity of right coactions and regular fixed vectors -/
+/-! ### Regular fixed vectors -/
 
 section ComoduleFoundations
 
 universe u v w
-
-/-- Every right comodule coaction `ρ : M →ₗ[R] M ⊗[R] C` over an `R`-coalgebra `C` is injective,
-since `(rid ∘ (id_M ⊗ ε))` is a left inverse by right counitality. -/
-theorem Comodule.injective_coact {R : Type u} {C : Type v} {M : Type w}
-    [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid M] [Module R M] [Comodule R C M] :
-    Function.Injective (Comodule.coact (R := R) (C := C) (M := M)) := by
-  intro x y hxy
-  have h := congrArg ((TensorProduct.rid R M).toLinearMap ∘ₗ
-    (Coalgebra.counit (R := R)).lTensor M) hxy
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Comodule.lTensor_counit_coact,
-    TensorProduct.rid_tmul, one_smul] using h
 
 /-- For an `R`-coalgebra `C` equipped with a group-like element `1 : C`, an element `c : C` lies in
 the fixed subcomodule of the regular right `C`-comodule `Comodule.instSelf R C` if and only if
@@ -89,7 +96,7 @@ theorem Comodule.mem_fixedSubcomodule_self_iff {R : Type u} {C : Type v}
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h' := congrArg ((TensorProduct.lid R C).toLinearMap ∘ₗ
       (Coalgebra.counit (R := R)).rTensor C) h
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul,
       TensorProduct.lid_tmul, one_smul, LinearMap.rTensor_tmul] using h'
   · conv_lhs => rw [h]
     rw [map_smul, h1.comul_eq_tmul_self, TensorProduct.smul_tmul', ← h]
@@ -111,7 +118,7 @@ theorem injective_coactAlgHom (R : Type u) (H : Type v) (A : Type w)
     [ComoduleAlgebra R H A] :
     Function.Injective (coactAlgHom R H A) := by
   intro x y hxy
-  apply Comodule.injective_coact (R := R) (C := H) (M := A)
+  apply Comodule.coact_injective (R := R) (C := H) (M := A)
   simpa only [coactAlgHom_apply] using hxy
 
 /-- In any right `H`-comodule algebra `A`, the multiplicative identity `1 : A` is coinvariant. -/
@@ -284,22 +291,21 @@ theorem comp_assoc (h : Hom R H C D) (g : Hom R H B C) (f : Hom R H A B) :
 /-- Every equivariant comodule algebra homomorphism maps `coinvariants R H A` into
 `coinvariants R H B`. -/
 theorem mapsTo_coinvariants (f : Hom R H A B) {a : A} (ha : a ∈ coinvariants R H A) :
-    f a ∈ coinvariants R H B := by
-  rw [mem_coinvariants] at ha ⊢
-  rw [f.coact_apply, ha, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, toAlgHom_apply]
+    f a ∈ coinvariants R H B :=
+  map_mem_coinvariants f.toAlgHom f.coact_apply ha
 
 /-- Induced `R`-algebra homomorphism `coinvariants R H A →ₐ[R] coinvariants R H B` obtained by
 restricting `f : Hom R H A B`. -/
 noncomputable def coinvariantsMap (f : Hom R H A B) :
     coinvariants R H A →ₐ[R] coinvariants R H B :=
   (f.toAlgHom.comp (coinvariants R H A).val).codRestrict (coinvariants R H B)
-    fun x ↦ f.mapsTo_coinvariants x.2
+    fun x ↦ f.mapsTo_coinvariants x.property
 
 /-- Definitional unfolding of `Hom.coinvariantsMap`. -/
 theorem coinvariantsMap_def (f : Hom R H A B) :
     f.coinvariantsMap =
       (f.toAlgHom.comp (coinvariants R H A).val).codRestrict (coinvariants R H B)
-        fun x ↦ f.mapsTo_coinvariants x.2 := (rfl)
+        fun x ↦ f.mapsTo_coinvariants x.property := (rfl)
 
 /-- Coercing `f.coinvariantsMap x` to `B` evaluates `f` at `(x : A)`. -/
 @[simp, grind =]
@@ -364,7 +370,7 @@ instance instRingEquivClass : RingEquivClass (Equiv R H A B) A B where
 
 /-- `AlgEquivClass` instance on `ComoduleAlgebra.Equiv`. -/
 instance instAlgEquivClass : AlgEquivClass (Equiv R H A B) R A B where
-  commutes e := e.toAlgEquiv.commutes'
+  map_smulₛₗ e := e.toAlgEquiv.map_smul'
 
 /-- Coercion of `e.toAlgEquiv` to a function `A → B` equals `⇑e`. -/
 @[simp, grind =]
@@ -688,7 +694,7 @@ noncomputable def zmod2PolyComoduleAlgebra :
       (fun q r hq hr ↦ by simp only [LinearMap.comp_apply, map_add] at hq hr ⊢; rw [hq, hr])
       fun n c ↦ ?_
     simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, zmod2PolyCoactAlgHom_monomial,
-      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
       TensorProduct.assoc_tmul, MonoidAlgebra.comul_single, Bialgebra.comul_one,
       Algebra.TensorProduct.one_def, TensorProduct.map_tmul, MonoidAlgebra.lsingle_apply]
   lTensor_counit_comp_coact := by

@@ -43,6 +43,12 @@ provides universe-lifted standard finite objects `finObj.{u} n`.
   `PaperLib.FintypeCat.from_finObj_zero_ext`, `PaperLib.FintypeCat.to_finObj_one_ext`,
   `PaperLib.FintypeCat.isoFinObj`: universe-lifted standard finite objects and canonical
   initial/terminal morphisms in `FintypeCat.{u}`.
+
+## References
+
+* Benjamin Merlin Bumpus, Sophie Libkind, Jordy Lopez Garcia, Layla Sorkatti, Samuel Tenka,
+  *Additive Invariants of Open Petri Nets*, arXiv:2303.01643 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -399,7 +405,7 @@ noncomputable def pushoutMonicEquiv (f : Y ⟶ X) {g : Y ⟶ Z} (hg : Function.I
         (Sum.elim Sum.inl fun z ↦
           if hz : z ∈ Set.range g then Sum.inl (f (Set.mem_range.mp hz).choose)
           else Sum.inr ⟨z, hz⟩) ?_
-      invFun := Sum.elim (fun x ↦ Quot.mk _ (Sum.inl x)) (fun z ↦ Quot.mk _ (Sum.inr z.1))
+      invFun := Sum.elim (fun x ↦ Quot.mk _ (Sum.inl x)) (fun z ↦ Quot.mk _ (Sum.inr z.val))
       left_inv := ?_
       right_inv := ?_ }
   · rintro _ _ ⟨y, rfl, rfl⟩
@@ -413,7 +419,7 @@ noncomputable def pushoutMonicEquiv (f : Y ⟶ X) {g : Y ⟶ Z} (hg : Function.I
       rcases s with x | z
       · rfl
       · change Sum.elim (fun x ↦ Quot.mk _ (Sum.inl x))
-            (fun z : { z : Z // z ∉ Set.range g } ↦ Quot.mk _ (Sum.inr z.1))
+            (fun z : { z : Z // z ∉ Set.range g } ↦ Quot.mk _ (Sum.inr z.val))
             (if hz' : z ∈ Set.range g then
               Sum.inl (f (Set.mem_range.mp hz').choose) else Sum.inr ⟨z, hz'⟩) = _
         split_ifs with hz'
@@ -450,7 +456,7 @@ noncomputable def pushoutMonicEquiv (f : Y ⟶ X) {g : Y ⟶ Z} (hg : Function.I
 
 @[simp, grind =] theorem pushoutMonicEquiv_symm_inr (f : Y ⟶ X) {g : Y ⟶ Z}
     (hg : Function.Injective g) (z : { z : Z // z ∉ Set.range g }) :
-    (pushoutMonicEquiv f hg).symm (Sum.inr z) = Quot.mk _ (Sum.inr z.1) := (rfl)
+    (pushoutMonicEquiv f hg).symm (Sum.inr z) = Quot.mk _ (Sum.inr z.val) := (rfl)
 
 /-- Injectivity of `g : Y ⟶ Z` implies injectivity of its pushout cobase-change
 `pushoutInl f g`. -/

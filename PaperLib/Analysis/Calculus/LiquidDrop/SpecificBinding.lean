@@ -30,6 +30,11 @@ attains its minimal energy per unit volume `specificBindingEnergyENNReal` at a B
 
 - `PaperLib.LiquidDrop.exists_center_volume_inter_ball_ge`
 - `PaperLib.LiquidDrop.exists_specificBindingEnergy_minimizer`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

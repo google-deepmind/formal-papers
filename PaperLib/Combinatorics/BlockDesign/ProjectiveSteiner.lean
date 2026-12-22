@@ -388,19 +388,20 @@ instance instNonemptyPGPoint (k : ℕ) : Nonempty (PGPoint k) :=
   ⟨⟨fun _ ↦ 1, fun h ↦ by have h0 : (1 : ZMod 2) = 0 := congrFun h 0; revert h0; decide⟩⟩
 
 /-- Sum of two distinct nonzero vectors over `ZMod 2` is nonzero. -/
-lemma pgPoint_add_ne_zero {k : ℕ} {u v : PGPoint k} (h : u ≠ v) : u.1 + v.1 ≠ 0 :=
+lemma pgPoint_add_ne_zero {k : ℕ} {u v : PGPoint k} (h : u ≠ v) : u.val + v.val ≠ 0 :=
   fun h0 ↦ h (Subtype.ext (funext fun i ↦ CharTwo.add_eq_zero.mp (congrFun h0 i)))
 
 /-- Binary operation on `PGPoint k`: `u` when `u = v`, and `u + v` when `u ≠ v`. -/
 def pgOp (k : ℕ) (u v : PGPoint k) : PGPoint k :=
-  if h : u = v then u else ⟨u.1 + v.1, pgPoint_add_ne_zero h⟩
+  if h : u = v then u else ⟨u.val + v.val, pgPoint_add_ne_zero h⟩
 
 /-- Definitional unfolding of `SteinerTriple.pgOp`. -/
 lemma pgOp_def (k : ℕ) (u v : PGPoint k) :
-    pgOp k u v = if h : u = v then u else ⟨u.1 + v.1, pgPoint_add_ne_zero h⟩ := rfl
+    pgOp k u v = if h : u = v then u else ⟨u.val + v.val, pgPoint_add_ne_zero h⟩ := rfl
 
-/-- For distinct `u ≠ v` in `PGPoint k`, `pgOp k u v` acts as vector addition `u.1 + v.1`. -/
-lemma coe_pgOp_of_ne {k : ℕ} {u v : PGPoint k} (h : u ≠ v) : (pgOp k u v).1 = u.1 + v.1 := by
+/-- For distinct `u ≠ v` in `PGPoint k`, `pgOp k u v` acts as vector addition `u.val + v.val`. -/
+lemma coe_pgOp_of_ne {k : ℕ} {u v : PGPoint k} (h : u ≠ v) :
+    (pgOp k u v).val = u.val + v.val := by
   simp [pgOp, h]
 
 /-- `pgOp k` is a Steiner quasigroup operation on `PGPoint k`. -/
@@ -413,14 +414,14 @@ instance instIsSteinerQuasigroupOpPgOp (k : ℕ) : IsSteinerQuasigroupOp (pgOp k
   left_cancel u v := by
     by_cases huv : u = v
     · subst huv; simp [pgOp]
-    · have hne : u ≠ pgOp k u v := fun h ↦ v.2 (funext fun i ↦ by
-        have hi : u.1 i = u.1 i + v.1 i := by
+    · have hne : u ≠ pgOp k u v := fun h ↦ v.property (funext fun i ↦ by
+        have hi : u.val i = u.val i + v.val i := by
           simpa [pgOp, huv] using congrFun (congrArg Subtype.val h) i
         simpa [CharTwo.add_cancel_left, CharTwo.add_self_eq_zero] using
-          (congrArg (u.1 i + ·) hi).symm)
+          (congrArg (u.val i + ·) hi).symm)
       apply Subtype.ext
       rw [coe_pgOp_of_ne hne, coe_pgOp_of_ne huv]
-      exact funext fun i ↦ CharTwo.add_cancel_left (u.1 i) (v.1 i)
+      exact funext fun i ↦ CharTwo.add_cancel_left (u.val i) (v.val i)
 
 /-- Binary projective Steiner triple design `SteinerTriple.projectiveBlocks k` on `PGPoint k`. -/
 def projectiveBlocks (k : ℕ) : Finset (Finset (PGPoint k)) := SteinerQuasigroup.toBlocks (pgOp k)
@@ -448,8 +449,9 @@ private lemma pgOp_pgOp_eq {k : ℕ} {a b c : PGPoint k} (hab : a ≠ b) (hbc : 
   apply Subtype.ext
   rw [coe_pgOp_of_ne hne, coe_pgOp_of_ne hab, coe_pgOp_of_ne hbc, coe_pgOp_of_ne hca]
   ext i
-  calc (a.1 i + b.1 i) + (b.1 i + c.1 i) = a.1 i + (b.1 i + b.1 i) + c.1 i := by ring
-    _ = c.1 i + a.1 i := by rw [CharTwo.add_self_eq_zero, add_zero, add_comm]
+  calc (a.val i + b.val i) + (b.val i + c.val i) = a.val i + (b.val i + b.val i) + c.val i := by
+        ring
+    _ = c.val i + a.val i := by rw [CharTwo.add_self_eq_zero, add_zero, add_comm]
 
 end SteinerTriple
 
@@ -729,11 +731,11 @@ def equivPGPointOfAddEquiv [IsAssociativeSteiner blocks] {k : ℕ}
     (e : SteinerSpace blocks ≃+ (Fin (k + 1) → ZMod 2)) : X ≃ PGPoint k where
   toFun x := ⟨e ⟨some x⟩, fun h0 ↦ Option.some_ne_none x
     (congrArg SteinerSpace.val (e.injective (h0.trans e.map_zero.symm)))⟩
-  invFun v := Option.get _ (Option.isSome_iff_ne_none.mpr fun hnone ↦ v.2 (by
-    rw [← e.apply_symm_apply v.1, (SteinerSpace.ext hnone : e.symm v.1 = 0), e.map_zero]))
+  invFun v := Option.get _ (Option.isSome_iff_ne_none.mpr fun hnone ↦ v.property (by
+    rw [← e.apply_symm_apply v.val, (SteinerSpace.ext hnone : e.symm v.val = 0), e.map_zero]))
   left_inv x := Option.some.inj ((Option.some_get _).trans (by rw [e.symm_apply_apply]))
   right_inv v := Subtype.ext ((congrArg e (SteinerSpace.ext (Option.some_get _) :
-    (⟨some _⟩ : SteinerSpace blocks) = e.symm v.1)).trans (e.apply_symm_apply v.1))
+    (⟨some _⟩ : SteinerSpace blocks) = e.symm v.val)).trans (e.apply_symm_apply v.val))
 
 /-- Isomorphism `Iso blocks (projectiveBlocks k)` from `SteinerSpace blocks ≃+
 (Fin (k + 1) → ZMod 2)`. -/

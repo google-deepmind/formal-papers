@@ -435,7 +435,7 @@ private lemma weightedPerron_sup_mem
     have h1 : u (d m : E) - 1 / ((k : ℝ) + 1) < g (Nat.pair m k) (d m : E) := by
       simpa only [g, Nat.unpair_pair] using hseq_gt m k
     have h2 : g (Nat.pair m k) (d m : E) ≤ w n (d m : E) := (hg_le_w _ _).trans (hw_mono _ hn)
-    have h3 : w n (d m : E) ≤ u (d m : E) := hle_u (w n) (hw_mem n) _ (d m).2
+    have h3 : w n (d m : E) ≤ u (d m : E) := hle_u (w n) (hw_mem n) _ (d m).property
     rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 h3)]
     linarith
   have hw_tendsto : ∀ y ∈ Ω, Tendsto (fun n ↦ w n y) atTop (𝓝 (u y)) := by
@@ -481,7 +481,7 @@ private lemma weightedPerron_sup_mem
         _ = ε / 3 := by field_simp
     have h2 : dist (w n (d m : E)) (u (d m : E)) < ε / 3 := hN₀ n hn
     have h3 : dist (u (d m : E)) (u y) < ε / 3 :=
-      hu_osc (d m).2 (hdm_dist.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
+      hu_osc (d m).property (hdm_dist.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
     linarith [dist_triangle (w n y) (w n (d m : E)) (u y),
       dist_triangle (w n (d m : E)) (u (d m : E)) (u y)]
   have hw_loc : TendstoLocallyUniformlyOn w u atTop Ω :=

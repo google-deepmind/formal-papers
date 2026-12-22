@@ -40,6 +40,12 @@ finite multi-hypergraphs `MultiHypergraph V E`. On the complete `2 × 3` multi-h
   `MultiHypergraph.completeTwoThree_exterior_witness_spec`: explicit `K_{2, 3}` exterior polynomial
   `1 + X + X ^ 2`, separation from `interiorPoly`, and `[Nontrivial]` positive and negative
   valence-transfer and external-activity witnesses.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tianlong Ma, *A direct and elementary proof of the well-definedness
+  of the interior and exterior polynomials of hypergraphs*, arXiv:2201.12496 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -41,6 +41,9 @@ intervals `[a, b]` with `0 ≤ b - a ≤ 2 * π`, proved unconditionally under s
   *Appl. Math. Comput.* 218 (2012), 10630–10638, doi:10.1016/j.amc.2012.04.024.
 * G. Da Fies and M. Vianello, "On the Lebesgue constant of subperiodic trigonometric
   interpolation", *J. Approx. Theory* 167 (2013), 59–64, doi:10.1016/j.jat.2012.11.009.
+* L. Bialas-Ciez, D. J. Kenne, A. Sommariva, M. Vianello, *Evaluating Lebesgue constants by
+  Chebyshev polynomial meshes on cube, simplex and ball*, arXiv:2311.18656 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

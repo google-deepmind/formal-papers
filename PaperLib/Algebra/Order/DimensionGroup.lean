@@ -756,53 +756,55 @@ def DimensionState (u : G) : Type _ := {s : G →+o ℝ // s u = 1}
 namespace DimensionState
 
 /-- Extensionality for normalized states `Order.DimensionState u`. -/
-@[ext] theorem ext {u : G} {s₁ s₂ : DimensionState u} (h : ∀ g : G, s₁.1 g = s₂.1 g) : s₁ = s₂ :=
+@[ext] theorem ext {u : G} {s₁ s₂ : DimensionState u} (h : ∀ g : G, s₁.val g = s₂.val g) : s₁ =
+  s₂ :=
   Subtype.ext (DFunLike.ext _ _ h)
 
 /-- Every `DimensionState u` evaluates to `1` at `u`. -/
-@[simp] theorem apply_unit {u : G} (s : DimensionState u) : s.1 u = 1 := s.2
+@[simp] theorem apply_unit {u : G} (s : DimensionState u) : s.val u = 1 := s.property
 
 /-- Every `DimensionState u` maps nonnegative elements of `G` to nonnegative reals. -/
-theorem map_nonneg {u : G} (s : DimensionState u) {g : G} (hg : 0 ≤ g) : 0 ≤ s.1 g := by
-  simpa using s.1.monotone' hg
+theorem map_nonneg {u : G} (s : DimensionState u) {g : G} (hg : 0 ≤ g) : 0 ≤ s.val g := by
+  simpa using s.val.monotone' hg
 
 /-- Order-unit bound `|s g| ≤ n` whenever `-(n • u) ≤ g ≤ n • u`. -/
 theorem abs_le_of_neg_nsmul_le_and_le_nsmul {u : G} (s : DimensionState u) {g : G} {n : ℕ}
-    (hlo : -(n • u) ≤ g) (hhi : g ≤ n • u) : |s.1 g| ≤ n := by
-  have h1 : s.1.toAddMonoidHom (-(n • u)) ≤ s.1.toAddMonoidHom g := s.1.monotone' hlo
-  have h2 : s.1.toAddMonoidHom g ≤ s.1.toAddMonoidHom (n • u) := s.1.monotone' hhi
+    (hlo : -(n • u) ≤ g) (hhi : g ≤ n • u) : |s.val g| ≤ n := by
+  have h1 : s.val.toAddMonoidHom (-(n • u)) ≤ s.val.toAddMonoidHom g := s.val.monotone' hlo
+  have h2 : s.val.toAddMonoidHom g ≤ s.val.toAddMonoidHom (n • u) := s.val.monotone' hhi
   rw [map_neg, map_nsmul] at h1; rw [map_nsmul] at h2
-  change -(n • s.1 u) ≤ s.1 g at h1; change s.1 g ≤ n • s.1 u at h2
-  rw [s.2, nsmul_eq_mul, mul_one] at h1 h2
+  change -(n • s.val u) ≤ s.val g at h1; change s.val g ≤ n • s.val u at h2
+  rw [s.property, nsmul_eq_mul, mul_one] at h1 h2
   exact abs_le.mpr ⟨h1, h2⟩
 
 /-- Pullback of a normalized state along a unit-preserving monotone additive homomorphism. -/
 def comp {H : Type*} [AddCommGroup H] [Preorder H] {u : G} {v : H} (s : DimensionState v)
     (f : G →+o H) (huv : f u = v) : DimensionState u :=
-  ⟨s.1.comp f, by simp [huv, s.2]⟩
+  ⟨s.val.comp f, by simp [huv, s.property]⟩
 
 /-- Evaluation formula for `Order.DimensionState.comp`. -/
 @[simp] theorem comp_apply {H : Type*} [AddCommGroup H] [Preorder H] {u : G} {v : H}
     (s : DimensionState v) (f : G →+o H) (huv : f u = v) (g : G) :
-    (s.comp f huv).1 g = s.1 (f g) := rfl
+    (s.comp f huv).val g = s.val (f g) := rfl
 
 /-- Bijection of normalized states induced by a unit-preserving ordered group isomorphism. -/
 def congr {H : Type*} [AddCommGroup H] [Preorder H] {u : G} {v : H} (e : G ≃+o H)
     (huv : e u = v) : DimensionState v ≃ DimensionState u where
-  toFun s := s.comp (e : G →+o H) huv
-  invFun s := s.comp (e.symm : H →+o G) (by rw [← huv]; exact e.symm_apply_apply u)
-  left_inv s := by ext h; exact congrArg s.1 (e.apply_symm_apply h)
-  right_inv s := by ext g; exact congrArg s.1 (e.symm_apply_apply g)
+  toFun s := s.comp (OrderAddMonoidHom.ofClass e) huv
+  invFun s :=
+    s.comp (OrderAddMonoidHom.ofClass e.symm) (by rw [← huv]; exact e.symm_apply_apply u)
+  left_inv s := by ext h; exact congrArg s.val (e.apply_symm_apply h)
+  right_inv s := by ext g; exact congrArg s.val (e.symm_apply_apply g)
 
 /-- Evaluation formula for `Order.DimensionState.congr`. -/
 @[simp] theorem congr_apply {H : Type*} [AddCommGroup H] [Preorder H] {u : G} {v : H} (e : G ≃+o H)
     (huv : e u = v) (s : DimensionState v) (g : G) :
-    (congr e huv s).1 g = s.1 (e g) := rfl
+    (congr e huv s).val g = s.val (e g) := rfl
 
 /-- Evaluation formula for the inverse of `Order.DimensionState.congr`. -/
 @[simp] theorem congr_symm_apply {H : Type*} [AddCommGroup H] [Preorder H] {u : G} {v : H}
     (e : G ≃+o H) (huv : e u = v) (s : DimensionState u) (h : H) :
-    ((congr e huv).symm s).1 h = s.1 (e.symm h) := rfl
+    ((congr e huv).symm s).val h = s.val (e.symm h) := rfl
 
 end DimensionState
 
@@ -827,20 +829,20 @@ theorem mem_stateSpace_iff_add_mono_unit {u : G} {f : G → ℝ} :
 
 /-- Canonical bijection between `Order.DimensionState u` and `Order.stateSpace u`. -/
 def dimensionStateEquivStateSpace (u : G) : DimensionState u ≃ stateSpace u where
-  toFun s := ⟨⇑s.1, s.1, s.2, rfl⟩
+  toFun s := ⟨⇑s.val, s.val, s.property, rfl⟩
   invFun f :=
-    let h := mem_stateSpace_iff_add_mono_unit.mp f.2
-    ⟨{ toAddMonoidHom := AddMonoidHom.mk' f.1 h.1, monotone' := h.2.1 }, h.2.2⟩
+    let h := mem_stateSpace_iff_add_mono_unit.mp f.property
+    ⟨{ toAddMonoidHom := AddMonoidHom.mk' f.val h.1, monotone' := h.2.1 }, h.2.2⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
 
 /-- Underlying function of `Order.dimensionStateEquivStateSpace u s`. -/
 @[simp] theorem coe_dimensionStateEquivStateSpace_apply (u : G) (s : DimensionState u) :
-    (dimensionStateEquivStateSpace u s : G → ℝ) = ⇑s.1 := rfl
+    (dimensionStateEquivStateSpace u s : G → ℝ) = ⇑s.val := rfl
 
 /-- Evaluation formula for the inverse of `Order.dimensionStateEquivStateSpace`. -/
 @[simp] theorem dimensionStateEquivStateSpace_symm_apply (u : G) (f : stateSpace u) (g : G) :
-    ((dimensionStateEquivStateSpace u).symm f).1 g = f.1 g := rfl
+    ((dimensionStateEquivStateSpace u).symm f).val g = f.val g := rfl
 
 /-- The normalized state space `Order.stateSpace u` is a convex subset of `G → ℝ`. -/
 theorem convex_stateSpace (u : G) : Convex ℝ (stateSpace u) := by
@@ -858,7 +860,7 @@ theorem convex_stateSpace (u : G) : Convex ℝ (stateSpace u) := by
 theorem isClosed_stateSpace (u : G) : IsClosed (stateSpace u) := by
   have heq : stateSpace u =
       ((⋂ p : G × G, {f : G → ℝ | f (p.1 + p.2) = f p.1 + f p.2}) ∩
-        (⋂ p : {q : G × G // q.1 ≤ q.2}, {f : G → ℝ | f p.1.1 ≤ f p.1.2})) ∩
+        (⋂ p : {q : G × G // q.1 ≤ q.2}, {f : G → ℝ | f p.val.1 ≤ f p.val.2})) ∩
         {f : G → ℝ | f u = 1} := by
     ext f; rw [mem_stateSpace_iff_add_mono_unit]
     simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall, Prod.forall,
@@ -868,7 +870,7 @@ theorem isClosed_stateSpace (u : G) : IsClosed (stateSpace u) := by
   exact IsClosed.inter (IsClosed.inter
     (isClosed_iInter fun p ↦ isClosed_eq (continuous_apply (p.1 + p.2))
       ((continuous_apply p.1).add (continuous_apply p.2)))
-    (isClosed_iInter fun p ↦ isClosed_le (continuous_apply p.1.1) (continuous_apply p.1.2)))
+    (isClosed_iInter fun p ↦ isClosed_le (continuous_apply p.val.1) (continuous_apply p.val.2)))
     (isClosed_eq (continuous_apply u) continuous_const)
 
 /-- Tychonoff compactness of the normalized state space: when `u` is an order unit,
@@ -906,23 +908,23 @@ section ArchimedeanLinearState
 theorem subsingleton_dimensionState_of_linearOrder {G : Type*} [AddCommGroup G] [LinearOrder G]
     (u : G) : Subsingleton (DimensionState u) := by
   refine ⟨fun s₁ s₂ ↦ ?_⟩
-  have hnotlt : ∀ (a b : DimensionState u) (g : G), ¬ a.1 g < b.1 g := by
+  have hnotlt : ∀ (a b : DimensionState u) (g : G), ¬ a.val g < b.val g := by
     intro a b g hlt
     obtain ⟨q, hqa, hqb⟩ := exists_rat_btwn hlt
     have hden_pos : 0 < (q.den : ℝ) := Nat.cast_pos.mpr q.den_pos
     rw [q.cast_def, lt_div_iff₀ hden_pos] at hqa
     rw [q.cast_def, div_lt_iff₀ hden_pos] at hqb
     rcases le_total (q.num • u) (q.den • g) with hle | hle
-    · have h0 : a.1.toAddMonoidHom (q.num • u) ≤ a.1.toAddMonoidHom (q.den • g) :=
-        a.1.monotone' hle
+    · have h0 : a.val.toAddMonoidHom (q.num • u) ≤ a.val.toAddMonoidHom (q.den • g) :=
+        a.val.monotone' hle
       rw [map_zsmul, map_nsmul] at h0
-      change q.num • a.1 u ≤ q.den • a.1 g at h0
-      rw [a.2, zsmul_eq_mul, mul_one, nsmul_eq_mul] at h0; linarith
-    · have h0 : b.1.toAddMonoidHom (q.den • g) ≤ b.1.toAddMonoidHom (q.num • u) :=
-        b.1.monotone' hle
+      change q.num • a.val u ≤ q.den • a.val g at h0
+      rw [a.property, zsmul_eq_mul, mul_one, nsmul_eq_mul] at h0; linarith
+    · have h0 : b.val.toAddMonoidHom (q.den • g) ≤ b.val.toAddMonoidHom (q.num • u) :=
+        b.val.monotone' hle
       rw [map_nsmul, map_zsmul] at h0
-      change q.den • b.1 g ≤ q.num • b.1 u at h0
-      rw [b.2, zsmul_eq_mul, mul_one, nsmul_eq_mul] at h0; linarith
+      change q.den • b.val g ≤ q.num • b.val u at h0
+      rw [b.property, zsmul_eq_mul, mul_one, nsmul_eq_mul] at h0; linarith
   ext g
   exact le_antisymm (not_lt.mp (hnotlt s₂ s₁ g)) (not_lt.mp (hnotlt s₁ s₂ g))
 
@@ -932,7 +934,7 @@ theorem subsingleton_stateSpace_of_linearOrder {G : Type*} [AddCommGroup G] [Lin
   rintro _ ⟨s₁, hu₁, rfl⟩ _ ⟨s₂, hu₂, rfl⟩
   have heq : (⟨s₁, hu₁⟩ : DimensionState u) = ⟨s₂, hu₂⟩ :=
     (subsingleton_dimensionState_of_linearOrder u).elim _ _
-  exact congrArg (fun t : DimensionState u ↦ (t.1 : G → ℝ)) heq
+  exact congrArg (fun t : DimensionState u ↦ (t.val : G → ℝ)) heq
 
 section Archimedean
 

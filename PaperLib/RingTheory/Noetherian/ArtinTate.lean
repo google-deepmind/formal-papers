@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
+public import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 

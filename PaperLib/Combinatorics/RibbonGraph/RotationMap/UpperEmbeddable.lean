@@ -18,6 +18,11 @@ connected-cotree theorem (`SimpleGraph.IsUpperEmbeddable.of_connected_cotree`).
 ## Main declarations
 
 * `SimpleGraph.IsUpperEmbeddable.boxProd`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,7 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
   let E₃ : Finset (Sym2 (V₁ × V₂)) := F₂.edgeFinset.image (Sym2.map fun y ↦ (p₁, y))
   let E₄ : Finset (Sym2 (V₁ × V₂)) := B₂.image (fun y ↦ s((l₁, y), (p₁, y)))
   let E₅ : Finset (Sym2 (V₁ × V₂)) :=
-    (A₁ ×ˢ T₂'.edgeFinset).image (fun q ↦ Sym2.map (fun y ↦ (q.1, y.1)) q.2)
+    (A₁ ×ˢ T₂'.edgeFinset).image (fun q ↦ Sym2.map (fun y ↦ (q.1, y.val)) q.2)
   let E₆ : Finset (Sym2 (V₁ × V₂)) := F₁.edgeFinset.image (Sym2.map fun x ↦ (x, p₂))
   let E₇ : Finset (Sym2 (V₁ × V₂)) := B₁.image (fun x ↦ s((x, l₂), (x, p₂)))
   let E_vert := E₁ ∪ E₃ ∪ E₅ ∪ E₇
@@ -208,8 +213,8 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
         rcases Prod.ext_iff.mp h1 with ⟨rfl, ha⟩ <;>
         rcases Prod.ext_iff.mp h2 with ⟨hx2, hb⟩ <;> subst ha hb hx2
-      · exact ⟨rfl, hx, he, y₁.2, y₂.2⟩
-      · exact ⟨rfl, hx, he.symm, y₂.2, y₁.2⟩
+      · exact ⟨rfl, hx, he, y₁.property, y₂.property⟩
+      · exact ⟨rfl, hx, he.symm, y₂.property, y₁.property⟩
     · rintro ⟨rfl, hx, hadj, ha2, hb2⟩
       exact ⟨(a₁, s(⟨a₂, ha2⟩, ⟨b₂, hb2⟩)), ⟨hx, hadj⟩, rfl⟩
   have hE₆_iff : ∀ a b : V₁ × V₂, s(a, b) ∈ E₆ ↔ a.2 = p₂ ∧ b.2 = p₂ ∧ F₁.Adj a.1 b.1 := by
@@ -362,7 +367,7 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
     omega
   have hE₅_card : E₅.card = (Fintype.card V₁ - 2) * (Fintype.card V₂ - 2) := by
     have hinj : Function.Injective (fun q : V₁ × Sym2 ↥({l₂}ᶜ : Set V₂) ↦
-        Sym2.map (fun y ↦ (q.1, y.1)) q.2) := by
+        Sym2.map (fun y ↦ (q.1, y.val)) q.2) := by
       rintro ⟨x₁, e₁⟩ ⟨x₂, e₂⟩ heq
       induction e₁ using Sym2.ind with | _ a₁ b₁ =>
       induction e₂ using Sym2.ind with | _ a₂ b₂ =>
@@ -386,7 +391,8 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
         convert hT₂'_tree.card_edgeFinset
       have hsub : Fintype.card ↥({l₂}ᶜ : Set V₂) = Fintype.card V₂ - 1 := by
         rw [show Fintype.card ↥({l₂}ᶜ : Set V₂) = Fintype.card {y : V₂ // y ≠ l₂} from
-          Fintype.card_congr ⟨fun y ↦ ⟨y.1, y.2⟩, fun y ↦ ⟨y.1, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+          Fintype.card_congr ⟨fun y ↦ ⟨y.val, y.property⟩, fun y ↦ ⟨y.val, y.property⟩, fun _ ↦
+              rfl, fun _ ↦ rfl⟩,
           Fintype.card_subtype_compl, Fintype.card_subtype_eq]
       rw [hsub] at hc; omega
     rw [hA₁, hT₂'_c]
@@ -457,9 +463,9 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
         · have hxA : x ∈ A₁ := Finset.mem_erase.mpr ⟨hx2, Finset.mem_erase.mpr ⟨hx1,
             Finset.mem_univ _⟩⟩
           let φT₂' : T₂' →g S :=
-            ⟨fun y' ↦ (x, y'.1), fun {y₁' y₂'} hadj ↦ (hS_adj _ _).mpr
+            ⟨fun y' ↦ (x, y'.val), fun {y₁' y₂'} hadj ↦ (hS_adj _ _).mpr
               (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-                ((hE₅_iff _ _).mpr ⟨rfl, hxA, hadj, y₁'.2, y₂'.2⟩))))⟩
+                ((hE₅_iff _ _).mpr ⟨rfl, hxA, hadj, y₁'.property, y₂'.property⟩))))⟩
           have hS_xp2_y : S.Reachable (x, p₂) (x, y) :=
             (hT₂'_tree.connected ⟨p₂, hlp₂_ne.symm⟩ ⟨y, hy⟩).map φT₂'
           let φF₁ : F₁ →g S := ⟨fun x' ↦ (x', p₂), fun hadj ↦ (hS_adj _ _).mpr
@@ -507,7 +513,7 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
   have hR_x_y : ∀ x : V₁, x ≠ l₁ → ∀ y : V₂, y ≠ l₂ → R.Reachable (p₁, l₂) (x, y) := by
     intro x hx y hy
     refine (hR_p₁ y).trans ((hT₁'_tree.connected ⟨p₁, hlp₁_ne.symm⟩ ⟨x, hx⟩).map
-      ⟨fun x' ↦ (x'.1, y), fun {x₁' x₂'} hadj ↦
+      ⟨fun x' ↦ (x'.val, y), fun {x₁' x₂'} hadj ↦
         show R.Adj _ _ from ⟨boxProd_adj.mpr (Or.inl ⟨hT₁G hadj, rfl⟩), fun hS ↦ ?_⟩⟩)
     rcases hS_cases hS with h | h | h | h | h | h | h
     · exact hadj.ne (Subtype.ext (h.1.trans h.2.1.symm))
@@ -515,7 +521,7 @@ theorem IsUpperEmbeddable.boxProd {V₁ : Type u} {V₂ : Type v} [Finite V₁] 
     · exact hadj.ne (Subtype.ext h.1)
     · exact hadj.ne (Subtype.ext h.1)
     · exact hy h.1
-    · rcases h.2.2 with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact x₁'.2 h1; exact x₂'.2 h2]
+    · rcases h.2.2 with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact x₁'.property h1; exact x₂'.property h2]
     · exact (hF₁K₁ h.2.2).2 hadj
   have hR_vert_p₂ : ∀ x : V₁, x ≠ l₁ → x ≠ p₁ → x ∉ B₁ → R.Adj (x, p₂) (x, l₂) := by
     intro x hx1 hx2 hxB

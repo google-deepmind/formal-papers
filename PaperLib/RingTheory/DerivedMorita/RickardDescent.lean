@@ -29,6 +29,11 @@ triangulated equivalence `Perf(A) ≌ Perf(B)` and hence yields `IsDerivedMorita
   Morita equivalence.
 * `TauCeti.isDerivedMoritaEquivalent_of_boundedFg`: bounded finitely generated derived equivalence
   over left Noetherian rings implies derived Morita equivalence.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -748,12 +753,12 @@ private theorem exists_retract_boundedFreeComplex_of_bounded_projective
     ∃ F : BoundedFreeComplex B a b, Nonempty (Retract P F.toComplex) := by
   let I : ℤ → Type u := fun i ↦ { x : P.X i // a ≤ i ∧ i ≤ b }
   let ε (i : ℤ) : ModuleCat.of B (I i →₀ B) ⟶ P.X i :=
-    ModuleCat.ofHom (Finsupp.linearCombination B (fun x : I i ↦ x.1))
+    ModuleCat.ofHom (Finsupp.linearCombination B (fun x : I i ↦ x.val))
   have hσε : ∀ i : ℤ, ∃ σ : P.X i ⟶ ModuleCat.of B (I i →₀ B), σ ≫ ε i = 𝟙 (P.X i) := fun i ↦ by
     by_cases hi : a ≤ i ∧ i ≤ b
     · have hepi : Epi (ε i) := (ModuleCat.epi_iff_surjective (ε i)).mpr fun v ↦
         ⟨Finsupp.single ⟨v, hi⟩ (1 : B), by
-          change Finsupp.linearCombination B (fun x : I i ↦ x.1) (Finsupp.single ⟨v, hi⟩ 1) = v
+          change Finsupp.linearCombination B (fun x : I i ↦ x.val) (Finsupp.single ⟨v, hi⟩ 1) = v
           rw [Finsupp.linearCombination_single, one_smul]⟩
       have : Projective (P.X i) := hPproj i
       exact ⟨Projective.factorThru (𝟙 (P.X i)) (ε i), Projective.factorThru_comp _ _⟩
@@ -817,7 +822,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
     rw [hv, map_sum, hsum_apply] at hj
     obtain ⟨x, _, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hj
-    rw [LinearMap.map_smul, Finsupp.smul_apply] at hx
+    rw [LinearMap.map_smul, smul_apply] at hx
     have hx' : ((F.d (k - 1) k).hom (Finsupp.single x (1 : B))) j ≠ 0 := by
       intro h0; exact hx (by rw [h0, smul_zero])
     exact Finset.mem_biUnion.mpr
@@ -938,7 +943,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
     apply LinearMap.ext
     intro v
     ext x
-    change (Finsupp.mapDomain Subtype.val v) x.1 = v x
+    change (Finsupp.mapDomain Subtype.val v) x.val = v x
     exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective v x
   have hρι_ne : ∀ {i : ℤ}, i ≠ k → ρ_f i ≫ ι_f i = 𝟙 _ := fun {i} hik ↦ by
     apply ModuleCat.hom_ext
@@ -947,7 +952,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
     ext x
     have hx : x ∈ P_sub i := fun h ↦ absurd h hik
     change (Finsupp.mapDomain Subtype.val (Finsupp.subtypeDomain (· ∈ P_sub i) v))
-        ((⟨x, hx⟩ : I' i).1) = v x
+        ((⟨x, hx⟩ : I' i).val) = v x
     rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
     rfl
   have hι_mono : ∀ i : ℤ, Mono (ι_f i) := fun i ↦
@@ -966,7 +971,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
         · have hxP : x ∈ P_sub j := fun h ↦ by cases h; exact hx
           change (Finsupp.mapDomain Subtype.val
               (Finsupp.subtypeDomain (· ∈ P_sub j) ((F.d (j - 1) j).hom v)))
-              ((⟨x, hxP⟩ : I' j).1) = ((F.d (j - 1) j).hom v) x
+              ((⟨x, hxP⟩ : I' j).val) = ((F.d (j - 1) j).hom v) x
           rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
           rfl
         · have h0 : ((F.d (j - 1) j).hom v) x = 0 := by
@@ -990,7 +995,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
           Category.assoc (F.d i j), hd_comm i j, F.d_comp_d' i j l hij hjl, comp_zero]
       empty_out := fun i hi ↦
         have : IsEmpty (F.I i) := F.empty_out i hi
-        ⟨fun x ↦ IsEmpty.false x.1⟩ }
+        ⟨fun x ↦ IsEmpty.false x.val⟩ }
   let ι : F'.toComplex ⟶ F.toComplex :=
     { f := ι_f
       comm' := fun i j _ ↦ by
@@ -1032,7 +1037,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
         by_cases hj : j ∈ Fk
         · have hjP : j ∈ P_sub i := fun h ↦ by cases h; exact hj
           change (Finsupp.mapDomain Subtype.val (Finsupp.subtypeDomain (· ∈ P_sub i) x'))
-              ((⟨j, hjP⟩ : I' i).1) = x' j
+              ((⟨j, hjP⟩ : I' i).val) = x' j
           rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
           rfl
         · have hxj : x' j = 0 := by
@@ -1067,7 +1072,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
         have hepi_pFk : Epi pFk := (ModuleCat.epi_iff_surjective pFk).mpr fun w ↦
           ⟨Finsupp.mapDomain Subtype.val w, by
             ext ⟨j, hj⟩
-            change (Finsupp.mapDomain Subtype.val w) ((⟨j, hj⟩ : ↥((Fk : Set (F.I i))ᶜ)).1) =
+            change (Finsupp.mapDomain Subtype.val w) ((⟨j, hj⟩ : ↥((Fk : Set (F.I i))ᶜ)).val) =
               w ⟨j, hj⟩
             exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective w ⟨j, hj⟩⟩
         rw [hπf]
@@ -1094,7 +1099,7 @@ private theorem shrink_at_degree [HasDerivedCategory.{w₂} (ModuleCat.{u} B)]
   · have : Finite (F.I i) := hfin i hik
     exact Finite.of_injective (Subtype.val : I' i → F.I i) Subtype.val_injective
   · have hFk_fin : Finite ↥(Fk : Set (F.I i)) := Fk.finite_toSet
-    exact Finite.of_injective (fun x : I' i ↦ (⟨x.1, x.2 rfl⟩ : ↥(Fk : Set (F.I i))))
+    exact Finite.of_injective (fun x : I' i ↦ (⟨x.val, x.property rfl⟩ : ↥(Fk : Set (F.I i))))
       fun x y h ↦ Subtype.ext (congrArg (Subtype.val : ↥(Fk : Set (F.I i)) → F.I i) h)
 
 /-- If `T : D(Mod-B)` has `HasConstCoprodCompactness T` and is a retract of `Q(P)` for a bounded

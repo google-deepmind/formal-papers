@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.RigiditySymmetricFrameworks.GainGraph.DerivedCovering
-public import PaperLib.Combinatorics.SpectralGraph.GeneralizedCospectral
 public import PaperLib.GroupTheory.KazhdanConstant.CayleyGap
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
-import PaperLib.FieldTheory.Minpoly.Charpoly
-import PaperLib.LinearAlgebra.Charpoly.Algebraic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!
 # Spectra of Abelian Lifts of Multigraphs and Simple Graphs
@@ -37,13 +38,13 @@ group-labeled lifts of finite multigraphs (`TauCeti.SerreGraph`) and finite simp
 3. **Simple-graph permutation, group, and constant lifts**: ordered-edge signatures on
    `G.OrderedEdge`, general permutation lifts `G.permLift`, group lifts `G.groupLift`, constant
    lifts `G.constGroupLift`, the fiber characteristic-polynomial factorization for `G.groupLift`,
-   the cospectrality criterion `SimpleGraph.groupLift_areCospectral_of_fiberCharpoly_eq`, and the
+   the cospectrality criterion `SimpleGraph.adjSpectrum_groupLift_eq_of_fiberCharpoly_eq`, and the
    Kronecker-product cospectrality theorem for symmetric constant lifts
-   `SimpleGraph.AreCospectral.constGroupLift`.
+   `SimpleGraph.adjSpectrum_constGroupLift_eq`.
 4. **Concrete witnesses**: a `ZMod 2`-lift of `C₄` (`cycleGraph 4`) recovering the `8`-cycle
    characteristic polynomial `(X ^ 2 - 4) * (X ^ 2 - 2) ^ 2 * X ^ 2`, and a sharpness
    counterexample (`K₁,₄` vs `C₄ ⊔ K₁` over `ZMod 3` with non-symmetric `g = 1`) showing that
-   symmetry of `P_g` cannot be omitted from `AreCospectral.constGroupLift`.
+   symmetry of `P_g` cannot be omitted from `adjSpectrum_constGroupLift_eq`.
 
 ## Main declarations
 
@@ -59,11 +60,16 @@ group-labeled lifts of finite multigraphs (`TauCeti.SerreGraph`) and finite simp
 - `SimpleGraph.OrderedEdge`, `SimpleGraph.permLift`, `SimpleGraph.groupLift`,
   `SimpleGraph.constGroupLift`, `SimpleGraph.groupLiftFiberMatrix`,
   `SimpleGraph.charpoly_adjMatrix_groupLift_eq_prod`,
-  `SimpleGraph.spectrumMultiset_groupLift_eq_sum`,
-  `SimpleGraph.groupLift_areCospectral_of_fiberCharpoly_eq`,
+  `SimpleGraph.adjSpectrum_groupLift_eq_sum`,
+  `SimpleGraph.adjSpectrum_groupLift_eq_of_fiberCharpoly_eq`,
   `SimpleGraph.adjMatrix_constGroupLift_eq_kronecker`,
   `SimpleGraph.charpoly_adjMatrix_constGroupLift_of_isSymm`,
-  `SimpleGraph.AreCospectral.constGroupLift`.
+  `SimpleGraph.adjSpectrum_constGroupLift_eq`.
+
+## References
+
+* F. Ramezani, *Cospectral lifts of graphs*, arXiv:1601.02354 (2016) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -341,6 +347,18 @@ private lemma charpoly_conj_of_mul_eq_one {m n R : Type*} [Fintype m] [Decidable
     Polynomial.Monic.isRegular (Polynomial.monic_X_pow _)
   rw [hreg.left.eq_iff.mp hcomm, Matrix.mul_assoc, h2, Matrix.mul_one]
 
+private lemma charpoly_blockDiagonal_eq_prod {m o R : Type*} [Fintype m] [DecidableEq m]
+    [Fintype o] [DecidableEq o] [CommRing R] (M : o → Matrix m m R) :
+    (Matrix.blockDiagonal M).charpoly = ∏ i : o, (M i).charpoly := by
+  let e : (Σ _ : o, m) ≃ m × o :=
+    ⟨fun ⟨i, a⟩ ↦ (a, i), fun ⟨a, i⟩ ↦ ⟨i, a⟩, fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
+  have hre : Matrix.reindex e e (Matrix.blockDiagonal' M) = Matrix.blockDiagonal M := by
+    ext ⟨a, i⟩ ⟨b, j⟩
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.blockDiagonal_apply,
+      Matrix.blockDiagonal'_apply, e, Equiv.coe_fn_symm_mk]
+    split_ifs with h <;> first | (subst h; rfl) | rfl
+  rw [← hre, Matrix.charpoly_reindex, Matrix.charpoly_blockDiagonal']
+
 private lemma basis_toMatrix_conj_eq_diagonal {G ι : Type*} [Fintype G] [Finite ι]
     [DecidableEq ι] (b : Module.Basis ι ℂ (G → ℂ))
     (A : Matrix G G ℂ) (μ : ι → ℂ) (heig : ∀ k : ι, A *ᵥ b k = μ k • b k) :
@@ -566,7 +584,7 @@ theorem charpoly_adjMatrix_derivedGraph_eq_prod (Γ : SerreGraph.{u, v}) {Gr ι 
     · simp
   dsimp only
   rw [← Matrix.charpoly_conj_of_mul_eq_one Qext Q'ext hcard h2, hconj, Matrix.charpoly_reindex,
-    Matrix.charpoly_blockDiagonal]
+    Matrix.charpoly_blockDiagonal_eq_prod]
 
 /-- Complex eigenvalue-multiset decomposition for `Γ.derivedGraph φ hφ`: the multiset of roots of
 the adjacency characteristic polynomial is the multiset sum of the fiber spectra. -/
@@ -768,8 +786,8 @@ private lemma adjMatrix_groupLift_eq_sum_kronecker [Fintype V] {Gr : Type*} [Gro
     [DecidableEq Gr] (G : SimpleGraph V) [DecidableRel G.Adj] (s : G.OrderedEdge → Gr) :
     ((G.groupLift s).adjMatrix ℂ).reindex (Equiv.prodComm V Gr) (Equiv.prodComm V Gr) =
       ∑ e : G.OrderedEdge,
-        (Matrix.rightRegPermMatrix Gr ℂ (s e) ⊗ₖ Matrix.single e.1.1 e.1.2 (1 : ℂ) +
-         Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ ⊗ₖ Matrix.single e.1.2 e.1.1 (1 : ℂ)) := by
+        (Matrix.rightRegPermMatrix Gr ℂ (s e) ⊗ₖ Matrix.single e.val.1 e.val.2 (1 : ℂ) +
+         Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ ⊗ₖ Matrix.single e.val.2 e.val.1 (1 : ℂ)) := by
   ext ⟨a, u⟩ ⟨b, v⟩
   simp only [Matrix.reindex_apply, Equiv.prodComm_symm,
     Matrix.sum_apply, Matrix.add_apply,
@@ -781,27 +799,27 @@ private lemma adjMatrix_groupLift_eq_sum_kronecker [Fintype V] {Gr : Type*} [Gro
       · by_cases hmul : a * s e₀ = b <;>
           simp [e₀, huv, hadj, hmul, huv.ne, huv.not_gt, SimpleGraph.adjMatrix_apply]
       · intro e _ he
-        simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.1 h.2)),
-          show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.2.1)]
+        simp [show ¬(e.val.1 = u ∧ e.val.2 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.1 h.2)),
+          show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.property.1)]
       · intro he; exact absurd (Finset.mem_univ e₀) he
     · have hzero : ∑ e : G.OrderedEdge,
-          ((if a * s e = b then (1 : ℂ) else 0) * (if e.1.1 = u ∧ e.1.2 = v then 1 else 0) +
-           (if a * (s e)⁻¹ = b then 1 else 0) * (if e.1.2 = u ∧ e.1.1 = v then 1 else 0)) = 0 :=
+          ((if a * s e = b then (1 : ℂ) else 0) * (if e.val.1 = u ∧ e.val.2 = v then 1 else 0) +
+           (if a * (s e)⁻¹ = b then 1 else 0) * (if e.val.2 = u ∧ e.val.1 = v then 1 else 0)) = 0 :=
         Finset.sum_eq_zero fun e _ ↦ by
-          simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hadj (h.1 ▸ h.2 ▸ e.2.2),
-            show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.2.1)]
+          simp [show ¬(e.val.1 = u ∧ e.val.2 = v) from fun h ↦ hadj (h.1 ▸ h.2 ▸ e.property.2),
+            show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.property.1)]
       rw [hzero]; simp [SimpleGraph.adjMatrix_apply, hadj, huv.not_gt]
   · have hzero : ∑ e : G.OrderedEdge,
-        ((if a * s e = b then (1 : ℂ) else 0) * (if e.1.1 = u ∧ e.1.2 = u then 1 else 0) +
-         (if a * (s e)⁻¹ = b then 1 else 0) * (if e.1.2 = u ∧ e.1.1 = u then 1 else 0)) = 0 :=
+        ((if a * s e = b then (1 : ℂ) else 0) * (if e.val.1 = u ∧ e.val.2 = u then 1 else 0) +
+         (if a * (s e)⁻¹ = b then 1 else 0) * (if e.val.2 = u ∧ e.val.1 = u then 1 else 0)) = 0 :=
       Finset.sum_eq_zero fun e _ ↦ by
-        simp [show ¬(e.1.1 = u ∧ e.1.2 = u) from fun h ↦ e.2.1.ne (h.1.trans h.2.symm),
-          show ¬(e.1.2 = u ∧ e.1.1 = u) from fun h ↦ e.2.1.ne (h.2.trans h.1.symm)]
+        simp [show ¬(e.val.1 = u ∧ e.val.2 = u) from fun h ↦ e.property.1.ne (h.1.trans h.2.symm),
+          show ¬(e.val.2 = u ∧ e.val.1 = u) from fun h ↦ e.property.1.ne (h.2.trans h.1.symm)]
     rw [hzero]; simp [SimpleGraph.adjMatrix_apply]
   · by_cases hadj : G.Adj v u
     · let e₀ : G.OrderedEdge := ⟨(v, u), hvu, hadj⟩
       rw [Finset.sum_eq_single e₀]
-      · have h1 : ¬(e₀.1.1 = u ∧ e₀.1.2 = v) := fun h ↦ hvu.ne h.1
+      · have h1 : ¬(e₀.val.1 = u ∧ e₀.val.2 = v) := fun h ↦ hvu.ne h.1
         have hinv : a * (s e₀)⁻¹ = b ↔ b * s e₀ = a := by
           constructor <;> intro h <;> rw [← h, mul_assoc] <;> simp
         by_cases hmul : b * s e₀ = a
@@ -809,15 +827,16 @@ private lemma adjMatrix_groupLift_eq_sum_kronecker [Fintype V] {Gr : Type*} [Gro
         · simp [e₀, hvu, hvu.not_gt, hadj, h1, hmul, show ¬a * (s e₀)⁻¹ = b from fun h ↦
             hmul (hinv.mp h), SimpleGraph.adjMatrix_apply]
       · intro e _ he
-        simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.2.1),
-          show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.2 h.1))]
+        simp [show ¬(e.val.1 = u ∧ e.val.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.property.1),
+          show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.2 h.1))]
       · intro he; exact absurd (Finset.mem_univ e₀) he
     · have hzero : ∑ e : G.OrderedEdge,
-          ((if a * s e = b then (1 : ℂ) else 0) * (if e.1.1 = u ∧ e.1.2 = v then 1 else 0) +
-           (if a * (s e)⁻¹ = b then 1 else 0) * (if e.1.2 = u ∧ e.1.1 = v then 1 else 0)) = 0 :=
+          ((if a * s e = b then (1 : ℂ) else 0) * (if e.val.1 = u ∧ e.val.2 = v then 1 else 0) +
+           (if a * (s e)⁻¹ = b then 1 else 0) * (if e.val.2 = u ∧ e.val.1 = v then 1 else 0)) = 0 :=
         Finset.sum_eq_zero fun e _ ↦ by
-          simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.2.1),
-            show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ hadj (h.2 ▸ h.1 ▸ e.2.2)]
+          simp [show ¬(e.val.1 = u ∧
+              e.val.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.property.1),
+            show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ hadj (h.2 ▸ h.1 ▸ e.property.2)]
       rw [hzero]; simp [SimpleGraph.adjMatrix_apply, hadj, hvu.not_gt]
 
 /-- **Spectral decomposition for group lifts of simple graphs**: given a group signature
@@ -878,31 +897,33 @@ theorem charpoly_adjMatrix_groupLift_eq_prod [Fintype V] {Gr ι : Type*} [Group 
           (Matrix.blockDiagonal fun k : ι ↦ G.groupLiftFiberMatrix s (lam k)) := by
     rw [adjMatrix_groupLift_eq_sum_kronecker G s, Matrix.mul_sum, Matrix.sum_mul]
     have hterm : ∀ e : G.OrderedEdge,
-        Q'ext * (Matrix.rightRegPermMatrix Gr ℂ (s e) ⊗ₖ Matrix.single e.1.1 e.1.2 (1 : ℂ) +
-            Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ ⊗ₖ Matrix.single e.1.2 e.1.1 (1 : ℂ)) * Qext =
+        Q'ext * (Matrix.rightRegPermMatrix Gr ℂ (s e) ⊗ₖ Matrix.single e.val.1 e.val.2 (1 : ℂ) +
+            Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ ⊗ₖ Matrix.single e.val.2 e.val.1
+                (1 : ℂ)) * Qext =
           Matrix.reindex (Equiv.prodComm V ι) (Equiv.prodComm V ι)
             (Matrix.blockDiagonal fun k : ι ↦
-              lam k (s e) • Matrix.single e.1.1 e.1.2 (1 : ℂ) +
-              (lam k (s e))⁻¹ • Matrix.single e.1.2 e.1.1 (1 : ℂ)) := by
+              lam k (s e) • Matrix.single e.val.1 e.val.2 (1 : ℂ) +
+              (lam k (s e))⁻¹ • Matrix.single e.val.2 e.val.1 (1 : ℂ)) := by
       intro e
       rw [Matrix.mul_add, Matrix.add_mul]
       have ha : Q'ext * (Matrix.rightRegPermMatrix Gr ℂ (s e) ⊗ₖ
-          Matrix.single e.1.1 e.1.2 (1 : ℂ)) * Qext =
+          Matrix.single e.val.1 e.val.2 (1 : ℂ)) * Qext =
           Matrix.reindex (Equiv.prodComm V ι) (Equiv.prodComm V ι)
-            (Matrix.blockDiagonal fun k : ι ↦ lam k (s e) • Matrix.single e.1.1 e.1.2 (1 : ℂ)) := by
+            (Matrix.blockDiagonal fun k : ι ↦ lam k (s e) • Matrix.single e.val.1 e.val.2
+                (1 : ℂ)) := by
         calc Q'ext * _ * Qext
             = (Q' * Matrix.rightRegPermMatrix Gr ℂ (s e) * Q) ⊗ₖ
-                (1 * Matrix.single e.1.1 e.1.2 (1 : ℂ) * 1) := by
+                (1 * Matrix.single e.val.1 e.val.2 (1 : ℂ) * 1) := by
                 simp only [Qext, Q'ext, ← Matrix.mul_kronecker_mul]
           _ = _ := by rw [hdiag e, Matrix.one_mul, Matrix.mul_one, Matrix.diagonal_kronecker]
       have hb : Q'ext * (Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ ⊗ₖ
-          Matrix.single e.1.2 e.1.1 (1 : ℂ)) * Qext =
+          Matrix.single e.val.2 e.val.1 (1 : ℂ)) * Qext =
           Matrix.reindex (Equiv.prodComm V ι) (Equiv.prodComm V ι)
             (Matrix.blockDiagonal fun k : ι ↦
-              (lam k (s e))⁻¹ • Matrix.single e.1.2 e.1.1 (1 : ℂ)) := by
+              (lam k (s e))⁻¹ • Matrix.single e.val.2 e.val.1 (1 : ℂ)) := by
         calc Q'ext * _ * Qext
             = (Q' * Matrix.rightRegPermMatrix Gr ℂ (s e)⁻¹ * Q) ⊗ₖ
-                (1 * Matrix.single e.1.2 e.1.1 (1 : ℂ) * 1) := by
+                (1 * Matrix.single e.val.2 e.val.1 (1 : ℂ) * 1) := by
                 simp only [Qext, Q'ext, ← Matrix.mul_kronecker_mul]
           _ = _ := by rw [hdiag_inv e, Matrix.one_mul, Matrix.mul_one, Matrix.diagonal_kronecker]
       rw [ha, hb]
@@ -913,12 +934,12 @@ theorem charpoly_adjMatrix_groupLift_eq_prod [Fintype V] {Gr ι : Type*} [Group 
     have hsum_reindex :
         (∑ e : G.OrderedEdge, Matrix.reindex (Equiv.prodComm V ι) (Equiv.prodComm V ι)
           (Matrix.blockDiagonal fun k : ι ↦
-            lam k (s e) • Matrix.single e.1.1 e.1.2 (1 : ℂ) +
-            (lam k (s e))⁻¹ • Matrix.single e.1.2 e.1.1 (1 : ℂ))) =
+            lam k (s e) • Matrix.single e.val.1 e.val.2 (1 : ℂ) +
+            (lam k (s e))⁻¹ • Matrix.single e.val.2 e.val.1 (1 : ℂ))) =
         Matrix.reindex (Equiv.prodComm V ι) (Equiv.prodComm V ι)
           (∑ e : G.OrderedEdge, Matrix.blockDiagonal fun k : ι ↦
-            lam k (s e) • Matrix.single e.1.1 e.1.2 (1 : ℂ) +
-            (lam k (s e))⁻¹ • Matrix.single e.1.2 e.1.1 (1 : ℂ)) := by
+            lam k (s e) • Matrix.single e.val.1 e.val.2 (1 : ℂ) +
+            (lam k (s e))⁻¹ • Matrix.single e.val.2 e.val.1 (1 : ℂ)) := by
       ext ⟨u, k₁⟩ ⟨v, k₂⟩
       simp only [Matrix.sum_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
     rw [Finset.sum_congr rfl fun e _ ↦ hterm e, hsum_reindex]
@@ -932,33 +953,36 @@ theorem charpoly_adjMatrix_groupLift_eq_prod [Fintype V] {Gr ι : Type*} [Group 
           rw [groupLiftFiberMatrix_apply_lt G s (lam k₁) huv hadj, Finset.sum_eq_single e₀]
           · simp [e₀, show ¬(v = u ∧ u = v) from fun h ↦ huv.ne h.2]
           · intro e _ he
-            simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.1 h.2)),
-              show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.2.1)]
+            simp [show ¬(e.val.1 = u ∧
+                e.val.2 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.1 h.2)),
+              show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.property.1)]
           · intro he; exact absurd (Finset.mem_univ e₀) he
         · rw [groupLiftFiberMatrix_apply_of_not_adj G s (lam k₁) hadj]
           exact Finset.sum_eq_zero fun e _ ↦ by
-            simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hadj (h.1 ▸ h.2 ▸ e.2.2),
-              show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.2.1)]
+            simp [show ¬(e.val.1 = u ∧ e.val.2 = v) from fun h ↦ hadj (h.1 ▸ h.2 ▸ e.property.2),
+              show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ huv.not_gt (h.1 ▸ h.2 ▸ e.property.1)]
       · rw [groupLiftFiberMatrix_apply_self]
         exact Finset.sum_eq_zero fun e _ ↦ by
-          simp [show ¬(e.1.1 = u ∧ e.1.2 = u) from fun h ↦ e.2.1.ne (h.1.trans h.2.symm),
-            show ¬(e.1.2 = u ∧ e.1.1 = u) from fun h ↦ e.2.1.ne (h.2.trans h.1.symm)]
+          simp [show ¬(e.val.1 = u ∧ e.val.2 = u) from fun h ↦ e.property.1.ne (h.1.trans h.2.symm),
+            show ¬(e.val.2 = u ∧ e.val.1 = u) from fun h ↦ e.property.1.ne (h.2.trans h.1.symm)]
       · by_cases hadj : G.Adj v u
         · let e₀ : G.OrderedEdge := ⟨(v, u), hvu, hadj⟩
           rw [groupLiftFiberMatrix_apply_gt G s (lam k₁) hvu hadj.symm, Finset.sum_eq_single e₀]
           · simp [e₀, show ¬(v = u ∧ u = v) from fun h ↦ hvu.ne h.1]
           · intro e _ he
-            simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.2.1),
-              show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.2 h.1))]
+            simp [show ¬(e.val.1 = u ∧
+                e.val.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.property.1),
+              show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ he (Subtype.ext (Prod.ext h.2 h.1))]
           · intro he; exact absurd (Finset.mem_univ e₀) he
         · rw [groupLiftFiberMatrix_apply_of_not_adj G s (lam k₁) (fun h ↦ hadj h.symm)]
           exact Finset.sum_eq_zero fun e _ ↦ by
-            simp [show ¬(e.1.1 = u ∧ e.1.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.2.1),
-              show ¬(e.1.2 = u ∧ e.1.1 = v) from fun h ↦ hadj (h.2 ▸ h.1 ▸ e.2.2)]
+            simp [show ¬(e.val.1 = u ∧
+                e.val.2 = v) from fun h ↦ hvu.not_gt (h.1 ▸ h.2 ▸ e.property.1),
+              show ¬(e.val.2 = u ∧ e.val.1 = v) from fun h ↦ hadj (h.2 ▸ h.1 ▸ e.property.2)]
     · simp
   rw [← Matrix.charpoly_reindex (Equiv.prodComm V Gr) ((G.groupLift s).adjMatrix ℂ),
     ← Matrix.charpoly_conj_of_mul_eq_one Qext Q'ext hcard h2, hconj, Matrix.charpoly_reindex,
-    Matrix.charpoly_blockDiagonal]
+    Matrix.charpoly_blockDiagonal_eq_prod]
 
 private lemma charpoly_adjMatrix_map_ofReal {U : Type*} [Fintype U] [DecidableEq U]
     (K : SimpleGraph U) [DecidableRel K.Adj] :
@@ -967,31 +991,31 @@ private lemma charpoly_adjMatrix_map_ofReal {U : Type*} [Fintype U] [DecidableEq
   congr 1; ext x y; simp [SimpleGraph.adjMatrix_apply]
 
 /-- Multiset-union spectral decomposition for `SimpleGraph.groupLift`: the complex-embedded
-spectrum multiset of `G.groupLift s` is the multiset sum of the root multisets of the fiber
+adjacency spectrum of `G.groupLift s` is the multiset sum of the root multisets of the fiber
 matrices `G.groupLiftFiberMatrix s`. -/
-theorem spectrumMultiset_groupLift_eq_sum [Fintype V] {Gr ι : Type*} [Group Gr] [Fintype Gr]
+theorem adjSpectrum_groupLift_eq_sum [Fintype V] {Gr ι : Type*} [Group Gr] [Fintype Gr]
     [DecidableEq Gr] [Fintype ι] (G : SimpleGraph V) [DecidableRel G.Adj]
     (s : G.OrderedEdge → Gr) (b : Module.Basis ι ℂ (Gr → ℂ))
     (heig : ∀ (k : ι) (e : G.OrderedEdge),
       ∃ μ : ℂ, Matrix.rightRegPermMatrix Gr ℂ (s e) *ᵥ b k = μ • b k) :
-    (G.groupLift s).spectrumMultiset.map Complex.ofReal =
+    (G.groupLift s).adjSpectrum.map Complex.ofReal =
       ∑ k : ι, (G.groupLiftFiberMatrix s (fun g ↦
         Matrix.rayleighEigval (Matrix.rightRegPermMatrix Gr ℂ g) (b k))).charpoly.roots := by
   classical
   have hmap := charpoly_adjMatrix_map_ofReal (G.groupLift s)
   have hsplits : (((G.groupLift s).adjMatrix ℝ).charpoly).Splits :=
-    (G.groupLift s).isHermitian_adjMatrix_real.splits_charpoly
+    (SimpleGraph.isHermitian_adjMatrix ℝ (G.groupLift s)).splits_charpoly
   have hcoe : (Complex.ofReal : ℝ → ℂ) = ⇑Complex.ofRealHom := rfl
-  rw [SimpleGraph.spectrumMultiset_def, hcoe, ← hsplits.roots_map Complex.ofRealHom, hmap,
+  rw [SimpleGraph.adjSpectrum_eq_roots_charpoly, hcoe, ← hsplits.roots_map Complex.ofRealHom, hmap,
     charpoly_adjMatrix_groupLift_eq_prod G s b heig, Polynomial.roots_prod]
   · rw [Finset.sum_eq_multiset_sum]; rfl
   · exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ (Matrix.charpoly_monic _).ne_zero
 
 /-- Cospectrality criterion via fiber characteristic polynomials: if two group lifts `G.groupLift s`
 and `H.groupLift s'` admit common eigenbases whose fiber matrices have equal characteristic
-polynomials under a bijection `e : ι ≃ ι'`, then `G.groupLift s` and `H.groupLift s'` are
-cospectral. -/
-theorem groupLift_areCospectral_of_fiberCharpoly_eq [Fintype V] {W Gr Gr' ι ι' : Type*}
+polynomials under a bijection `e : ι ≃ ι'`, then `G.groupLift s` and `H.groupLift s'` have the
+same adjacency spectrum. -/
+theorem adjSpectrum_groupLift_eq_of_fiberCharpoly_eq [Fintype V] {W Gr Gr' ι ι' : Type*}
     [Fintype W] [LinearOrder W]
     [Group Gr] [Fintype Gr] [DecidableEq Gr] [Group Gr'] [Fintype Gr'] [DecidableEq Gr']
     [Finite ι] [Finite ι']
@@ -1008,17 +1032,19 @@ theorem groupLift_areCospectral_of_fiberCharpoly_eq [Fintype V] {W Gr Gr' ι ι'
         (fun g ↦ Matrix.rayleighEigval (Matrix.rightRegPermMatrix Gr ℂ g) (b k))).charpoly =
       (H.groupLiftFiberMatrix s'
         (fun g ↦ Matrix.rayleighEigval (Matrix.rightRegPermMatrix Gr' ℂ g) (b' (e k)))).charpoly) :
-    (G.groupLift s).AreCospectral (H.groupLift s') := by
+    (G.groupLift s).adjSpectrum = (H.groupLift s').adjSpectrum := by
   classical
   cases nonempty_fintype ι
   cases nonempty_fintype ι'
-  rw [SimpleGraph.areCospectral_def]
-  apply Polynomial.map_injective Complex.ofRealHom Complex.ofReal_injective
-  rw [charpoly_adjMatrix_map_ofReal (G.groupLift s),
-    charpoly_adjMatrix_map_ofReal (H.groupLift s'),
-    charpoly_adjMatrix_groupLift_eq_prod G s b heig,
-    charpoly_adjMatrix_groupLift_eq_prod H s' b' heig']
-  exact Fintype.prod_equiv e _ _ fun k ↦ hchar k
+  have hreal : ((G.groupLift s).adjMatrix ℝ).charpoly =
+      ((H.groupLift s').adjMatrix ℝ).charpoly := by
+    apply Polynomial.map_injective Complex.ofRealHom Complex.ofReal_injective
+    rw [charpoly_adjMatrix_map_ofReal (G.groupLift s),
+      charpoly_adjMatrix_map_ofReal (H.groupLift s'),
+      charpoly_adjMatrix_groupLift_eq_prod G s b heig,
+      charpoly_adjMatrix_groupLift_eq_prod H s' b' heig']
+    exact Fintype.prod_equiv e _ _ fun k ↦ hchar k
+  rw [SimpleGraph.adjSpectrum_eq_roots_charpoly, SimpleGraph.adjSpectrum_eq_roots_charpoly, hreal]
 
 end LiftSpectrum
 
@@ -1092,19 +1118,24 @@ theorem charpoly_adjMatrix_constGroupLift_of_isSymm [Fintype V] (G : SimpleGraph
             Matrix.kronecker_diagonal _ _
       _ = Matrix.blockDiagonal fun i : Gr ↦ hPg.eigenvalues i • G.adjMatrix ℝ := by
             congr 1; funext i; ext a b; simp [mul_comm]
-  rw [← Matrix.charpoly_conj_of_mul_eq_one Uext U'ext rfl h2, hconj, Matrix.charpoly_blockDiagonal]
+  rw [← Matrix.charpoly_conj_of_mul_eq_one Uext U'ext rfl h2, hconj,
+    Matrix.charpoly_blockDiagonal_eq_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  exact Matrix.charpoly_smul (hPg.eigenvalues i) (G.adjMatrix ℝ)
+  exact Matrix.charpoly_smul_eq_scaleRoots (G.adjMatrix ℝ) (hPg.eigenvalues i)
 
 /-- Constant lifts `G_g` and `H_g` of cospectral graphs `G` and `H` by an element `g` whose
 permutation matrix `P_g` is symmetric are cospectral. -/
-theorem AreCospectral.constGroupLift {W Gr : Type*} [Fintype V] [Fintype W] [LinearOrder W]
+theorem adjSpectrum_constGroupLift_eq {W Gr : Type*} [Fintype V] [Fintype W] [LinearOrder W]
     [Group Gr] [Fintype Gr] [DecidableEq Gr]
     {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (hGH : G.AreCospectral H) (g : Gr) (hsym : (Matrix.rightRegPermMatrix Gr ℝ g).IsSymm) :
-    (G.constGroupLift g).AreCospectral (H.constGroupLift g) := by
-  rw [areCospectral_def, charpoly_adjMatrix_constGroupLift_of_isSymm G g hsym,
-    charpoly_adjMatrix_constGroupLift_of_isSymm H g hsym, (areCospectral_def G H).mp hGH]
+    (hGH : G.adjSpectrum = H.adjSpectrum) (g : Gr)
+    (hsym : (Matrix.rightRegPermMatrix Gr ℝ g).IsSymm) :
+    (G.constGroupLift g).adjSpectrum = (H.constGroupLift g).adjSpectrum := by
+  have hchar : (G.adjMatrix ℝ).charpoly = (H.adjMatrix ℝ).charpoly := by
+    rw [SimpleGraph.charpoly_adjMatrix_eq_prod, SimpleGraph.charpoly_adjMatrix_eq_prod, hGH]
+  rw [SimpleGraph.adjSpectrum_eq_roots_charpoly, SimpleGraph.adjSpectrum_eq_roots_charpoly,
+    charpoly_adjMatrix_constGroupLift_of_isSymm G g hsym,
+    charpoly_adjMatrix_constGroupLift_of_isSymm H g hsym, hchar]
 
 end ConstantLift
 
@@ -1115,7 +1146,7 @@ section Witnesses
 /-- A non-constant `Multiplicative (ZMod 2)` signature on `cycleGraph 4` giving `0` on
 `(0,1), (1,2), (2,3)` and `1` on `(0,3)`, lifting `C₄` to `C₈`. -/
 def cycleFourZModTwoSig : (cycleGraph 4).OrderedEdge → Multiplicative (ZMod 2) :=
-  fun e ↦ if e.1.1 = 0 ∧ e.1.2 = 3 then Multiplicative.ofAdd (1 : ZMod 2) else 1
+  fun e ↦ if e.val.1 = 0 ∧ e.val.2 = 3 then Multiplicative.ofAdd (1 : ZMod 2) else 1
 
 private lemma zmodTwo_char_cases (ψ : AddChar (Additive (Multiplicative (ZMod 2))) ℂ) :
     ψ (Additive.ofMul (Multiplicative.ofAdd (1 : ZMod 2))) = 1 ∨
@@ -1240,26 +1271,6 @@ instance instDecidableRelC4SumK1Fin5Adj : DecidableRel c4SumK1Fin5.Adj := fun i 
     (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) ∨ (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1) ∨
     (i = 2 ∧ j = 3) ∨ (i = 3 ∧ j = 2) ∨ (i = 0 ∧ j = 3) ∨ (i = 3 ∧ j = 0)))
 
-private def k14Fin5Iso : k14Fin5 ≃g completeBipartiteGraph (Fin 1) (Fin 4) where
-  toEquiv :=
-    { toFun := fun | 0 => .inl 0 | 1 => .inr 0 | 2 => .inr 1 | 3 => .inr 2 | 4 => .inr 3
-      invFun := fun | .inl 0 => 0 | .inr 0 => 1 | .inr 1 => 2 | .inr 2 => 3 | .inr 3 => 4
-      left_inv := fun i ↦ by fin_cases i <;> rfl
-      right_inv := by rintro (i | i) <;> fin_cases i <;> rfl }
-  map_rel_iff' := by
-    intro a b; fin_cases a <;> fin_cases b <;> simp [k14Fin5, completeBipartiteGraph_adj]
-
-private def c4SumK1Fin5Iso : c4SumK1Fin5 ≃g (cycleGraph 4 ⊕g (⊥ : SimpleGraph (Fin 1))) where
-  toEquiv :=
-    { toFun := fun | 0 => .inl 0 | 1 => .inl 1 | 2 => .inl 2 | 3 => .inl 3 | 4 => .inr 0
-      invFun := fun | .inl 0 => 0 | .inl 1 => 1 | .inl 2 => 2 | .inl 3 => 3 | .inr 0 => 4
-      left_inv := fun i ↦ by fin_cases i <;> rfl
-      right_inv := by rintro (i | i) <;> fin_cases i <;> rfl }
-  map_rel_iff' := by
-    intro a b; fin_cases a <;> fin_cases b <;>
-      simp only [c4SumK1Fin5, SimpleGraph.sum_adj, SimpleGraph.cycleGraph_adj,
-        Fin.isValue, Fin.zero_eta, Equiv.coe_fn_mk, Fin.reduceFinMk] <;> decide
-
 private def sub4 : Fin 4 → Fin 3 → Fin 4
   | 0, 0 => 1 | 0, 1 => 2 | 0, 2 => 3 | 1, 0 => 0 | 1, 1 => 2 | 1, 2 => 3
   | 2, 0 => 0 | 2, 1 => 1 | 2, 2 => 3 | 3, 0 => 0 | 3, 1 => 1 | 3, 2 => 2
@@ -1290,6 +1301,39 @@ private lemma det_fin_five_explicit {R : Type*} [CommRing R] (M : Matrix (Fin 5)
       Fin.succAbove 4 = sub5 4 := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (ext i; fin_cases i <;> rfl)
   rcases hs with ⟨hr, h0, h1, h2, h3, h4⟩; simp [hr, h0, h1, h2, h3, h4]; ring
+
+private noncomputable def k14CharMat : Fin 5 → Fin 5 → ℝ[X]
+  | 0, 0 | 1, 1 | 2, 2 | 3, 3 | 4, 4 => Polynomial.X
+  | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 1, 0 | 2, 0 | 3, 0 | 4, 0 => -1
+  | _, _ => 0
+
+private noncomputable def c4CharMat : Fin 5 → Fin 5 → ℝ[X]
+  | 0, 0 | 1, 1 | 2, 2 | 3, 3 | 4, 4 => Polynomial.X
+  | 0, 1 | 1, 0 | 1, 2 | 2, 1 | 2, 3 | 3, 2 | 0, 3 | 3, 0 => -1
+  | _, _ => 0
+
+private lemma adjSpectrum_k14Fin5_eq_c4SumK1Fin5 :
+    k14Fin5.adjSpectrum = c4SumK1Fin5.adjSpectrum := by
+  have hk14 : (k14Fin5.adjMatrix ℝ).charpoly = Polynomial.X ^ 5 - 4 * Polynomial.X ^ 3 := by
+    have hM : Matrix.charmatrix (k14Fin5.adjMatrix ℝ) = Matrix.of k14CharMat := by
+      refine Matrix.ext fun i j ↦ ?_
+      simp only [Matrix.charmatrix_apply, Matrix.diagonal_apply, Matrix.of_apply,
+        SimpleGraph.adjMatrix_apply]
+      fin_cases i <;> fin_cases j <;> simp [k14Fin5, k14CharMat]
+    rw [Matrix.charpoly, hM, det_fin_five_explicit]
+    simp only [det_fin_four_explicit, Matrix.submatrix_apply, Matrix.of_apply,
+      Matrix.det_fin_three, sub4, sub5, k14CharMat]; ring
+  have hc4 : (c4SumK1Fin5.adjMatrix ℝ).charpoly = Polynomial.X ^ 5 - 4 * Polynomial.X ^ 3 := by
+    have hM : Matrix.charmatrix (c4SumK1Fin5.adjMatrix ℝ) = Matrix.of c4CharMat := by
+      refine Matrix.ext fun i j ↦ ?_
+      simp only [Matrix.charmatrix_apply, Matrix.diagonal_apply, Matrix.of_apply,
+        SimpleGraph.adjMatrix_apply]
+      fin_cases i <;> fin_cases j <;> simp [c4SumK1Fin5, c4CharMat]
+    rw [Matrix.charpoly, hM, det_fin_five_explicit]
+    simp only [det_fin_four_explicit, Matrix.submatrix_apply, Matrix.of_apply,
+      Matrix.det_fin_three, sub4, sub5, c4CharMat]; ring
+  rw [SimpleGraph.adjSpectrum_eq_roots_charpoly, SimpleGraph.adjSpectrum_eq_roots_charpoly,
+    hk14, hc4]
 
 private noncomputable def k14Mat (w : ℂ) : Fin 5 → Fin 5 → ℂ
   | 0, 0 | 1, 1 | 2, 2 | 3, 3 | 4, 4 => 1
@@ -1334,25 +1378,25 @@ private lemma det_one_sub_c4SumK1Fiber (w : ℂ) (hw : w ≠ 0) (hw3 : w ^ 3 = 1
   rw [hwinv]
   linear_combination (-1) * hsum + (-w ^ 4 + 2 * w ^ 3 - w ^ 2 - w - 2) * (sub_eq_zero.mpr hw3)
 
-/-- Sharpness counterexample for `AreCospectral.constGroupLift`: `k14Fin5` (`≅ K₁,₄`) and
-`c4SumK1Fin5` (`≅ C₄ ⊕g K₁`) are cospectral, yet for the non-symmetric element
-`g = 1 ∈ Multiplicative (ZMod 3)`, their constant `g`-lifts are not cospectral. -/
-theorem not_areCospectral_constGroupLift_k14_c4_zmod3 :
-    k14Fin5.AreCospectral c4SumK1Fin5 ∧
+/-- Sharpness counterexample for `adjSpectrum_constGroupLift_eq`: `k14Fin5` (`≅ K₁,₄`) and
+`c4SumK1Fin5` (`≅ C₄ ⊕g K₁`) have the same adjacency spectrum, yet for the non-symmetric element
+`g = 1 ∈ Multiplicative (ZMod 3)`, their constant `g`-lifts do not. -/
+theorem not_adjSpectrum_eq_constGroupLift_k14_c4_zmod3 :
+    k14Fin5.adjSpectrum = c4SumK1Fin5.adjSpectrum ∧
       ¬ (Matrix.rightRegPermMatrix (Multiplicative (ZMod 3)) ℝ
           (Multiplicative.ofAdd (1 : ZMod 3))).IsSymm ∧
-      ¬ (k14Fin5.constGroupLift (Multiplicative.ofAdd (1 : ZMod 3))).AreCospectral
-          (c4SumK1Fin5.constGroupLift (Multiplicative.ofAdd (1 : ZMod 3))) := by
+      (k14Fin5.constGroupLift (Multiplicative.ofAdd (1 : ZMod 3))).adjSpectrum ≠
+        (c4SumK1Fin5.constGroupLift (Multiplicative.ofAdd (1 : ZMod 3))).adjSpectrum := by
   let g : Multiplicative (ZMod 3) := Multiplicative.ofAdd (1 : ZMod 3)
-  refine ⟨k14Fin5Iso.areCospectral.trans
-    (areCospectral_completeBipartiteGraph_one_four_cycleGraph_four_sum_bot.trans
-      c4SumK1Fin5Iso.symm.areCospectral),
+  refine ⟨adjSpectrum_k14Fin5_eq_c4SumK1Fin5,
     by rw [Matrix.isSymm_rightRegPermMatrix_iff]; decide, fun hlift ↦ ?_⟩
+  have hcharR : ((k14Fin5.constGroupLift g).adjMatrix ℝ).charpoly =
+      ((c4SumK1Fin5.constGroupLift g).adjMatrix ℝ).charpoly := by
+    rw [SimpleGraph.charpoly_adjMatrix_eq_prod, SimpleGraph.charpoly_adjMatrix_eq_prod, hlift]
   have hcharC : ((k14Fin5.constGroupLift g).adjMatrix ℂ).charpoly =
       ((c4SumK1Fin5.constGroupLift g).adjMatrix ℂ).charpoly := by
     rw [← charpoly_adjMatrix_map_ofReal (k14Fin5.constGroupLift g),
-      ← charpoly_adjMatrix_map_ofReal (c4SumK1Fin5.constGroupLift g),
-      (SimpleGraph.areCospectral_def _ _).mp hlift]
+      ← charpoly_adjMatrix_map_ofReal (c4SumK1Fin5.constGroupLift g), hcharR]
   let Z3 := Multiplicative (ZMod 3)
   let b := Matrix.rightRegCharBasis Z3
   let lam : AddChar (Additive Z3) ℂ → Z3 → ℂ :=

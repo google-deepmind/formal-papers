@@ -317,7 +317,7 @@ theorem integral_markovChainLaw_prefix [DecidableEq V]
         (stochasticMatrixKernel A hA_nonneg hA_row)) =
       ∑ p : Fin (m + 1) → V, (μ (p 0) * ∏ i : Fin m, A (p i.castSucc) (p i.succ)) * G p := by
   have hproj : Measurable (fun (ω : ℕ → V) (i : Fin (m + 1)) ↦ ω i) :=
-    measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val
   rw [← integral_map hproj.aemeasurable (Measurable.of_discrete (f := G)).aestronglyMeasurable,
     integral_fintype Integrable.of_finite]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -341,7 +341,7 @@ theorem measureReal_markovChainLaw_prefix [DecidableEq V]
     (stochasticMatrixKernel A hA_nonneg hA_row)
   let proj : (ℕ → V) → (Fin (m + 1) → V) := fun ω i ↦ ω i
   have hpre : MeasurableSet {ω | proj ω ∈ E} :=
-    (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1) MeasurableSet.of_discrete
+    (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val) MeasurableSet.of_discrete
   have hind : P.real {ω | proj ω ∈ E} = ∫ ω, E.indicator (fun _ ↦ (1 : ℝ)) (proj ω) ∂P := by
     rw [show (fun ω ↦ E.indicator (fun _ ↦ (1 : ℝ)) (proj ω)) =
         {ω | proj ω ∈ E}.indicator (fun _ ↦ (1 : ℝ)) from by
@@ -904,7 +904,7 @@ private lemma path_weight_zero_of_null_step {μ : V → ℝ} {A : Matrix V V ℝ
     μ (p 0) * ∏ i : Fin m, A (p i.castSucc) (p i.succ) = 0 := by
   classical
   have hex : ∃ k : ℕ, ∃ hk : k < m + 1, μ (p ⟨k, hk⟩) = 0 := by
-    obtain ⟨i, hi⟩ := hnull; exact ⟨i.1, i.2, hi⟩
+    obtain ⟨i, hi⟩ := hnull; exact ⟨i.val, i.isLt, hi⟩
   obtain ⟨hk_lt, hk_zero⟩ := Nat.find_spec hex
   generalize hk_eq : Nat.find hex = k at hk_lt hk_zero
   cases k with
@@ -934,10 +934,10 @@ private lemma reversible_markov_mgf_bound
   classical
   have hlam0 : 0 ≤ lam :=
     le_trans (weightedL2OpNorm_nonneg hμ_nonneg (sub_stationaryProj_preserves_null hA_rev)) hlam
-  let S := {v : V // 0 < μ v}; let w : S → ℝ := fun s ↦ Real.sqrt (μ s.1)
-  have hw_pos : ∀ s : S, 0 < w s := fun s ↦ Real.sqrt_pos.mpr s.2
-  have hw_sq : ∀ s : S, (w s) ^ 2 = μ s.1 := fun s ↦ Real.sq_sqrt s.2.le
-  have hsum_S : ∀ h : V → ℝ, (∀ v, μ v = 0 → h v = 0) → (∑ v : V, h v) = ∑ s : S, h s.1 :=
+  let S := {v : V // 0 < μ v}; let w : S → ℝ := fun s ↦ Real.sqrt (μ s.val)
+  have hw_pos : ∀ s : S, 0 < w s := fun s ↦ Real.sqrt_pos.mpr s.property
+  have hw_sq : ∀ s : S, (w s) ^ 2 = μ s.val := fun s ↦ Real.sq_sqrt s.property.le
+  have hsum_S : ∀ h : V → ℝ, (∀ v, μ v = 0 → h v = 0) → (∑ v : V, h v) = ∑ s : S, h s.val :=
     fun h hh ↦ by
       rw [← Finset.sum_subtype (Finset.univ.filter fun v : V ↦ 0 < μ v) (by simp) h]; symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun v _ hv ↦ ?_
@@ -945,17 +945,18 @@ private lemma reversible_markov_mgf_bound
       exact hh v (le_antisymm hv (hμ_nonneg v))
   have hw_norm : ∑ s : S, (w s) ^ 2 = 1 := by
     simp_rw [hw_sq]; rw [← hsum_S μ (fun _ h ↦ h)]; exact hμ_sum
-  let B : Matrix S S ℝ := Matrix.of fun s t ↦ w s * A s.1 t.1 * (w t)⁻¹
+  let B : Matrix S S ℝ := Matrix.of fun s t ↦ w s * A s.val t.val * (w t)⁻¹
   have hB_herm : B.IsHermitian := by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
     ext s t; simp only [B, Matrix.transpose_apply, Matrix.of_apply]
-    have hrev := hA_rev t.1 s.1; rw [← hw_sq t, ← hw_sq s] at hrev
+    have hrev := hA_rev t.val s.val; rw [← hw_sq t, ← hw_sq s] at hrev
     field_simp [(hw_pos s).ne', (hw_pos t).ne']; linarith
   have hB_w : B *ᵥ w = w := by
     ext s; simp only [B, Matrix.mulVec, dotProduct, Matrix.of_apply]
     rw [Finset.sum_congr rfl fun t _ ↦ by rw [mul_assoc, inv_mul_cancel₀ (hw_pos t).ne', mul_one],
       ← Finset.mul_sum,
-      ← hsum_S (fun v ↦ A s.1 v) (fun v hv ↦ A_eq_zero_of_rev_null hA_rev s.2 hv), hA_row, mul_one]
+      ← hsum_S (fun v ↦ A s.val v)
+          (fun v hv ↦ A_eq_zero_of_rev_null hA_rev s.property hv), hA_row, mul_one]
   have hB_gap : ∀ x : S → ℝ, dotProduct w x = 0 →
       dotProduct (B *ᵥ x) (B *ᵥ x) ≤ lam ^ 2 * dotProduct x x := fun x hwx ↦ by
     let φ : V → ℝ := fun v ↦ if h : 0 < μ v then x ⟨v, h⟩ / w ⟨v, h⟩ else 0
@@ -964,27 +965,28 @@ private lemma reversible_markov_mgf_bound
       exact Finset.sum_congr rfl fun ⟨sv, hs⟩ _ ↦ by
         simp only [φ, hs, ↓reduceDIte, div_pow, hw_sq]; field_simp [hs.ne']
     have hφ_mean : ∑ v : V, μ v * φ v = 0 := by
-      have hpt : ∀ s : S, μ s.1 * φ s.1 = w s * x s := fun ⟨sv, hs⟩ ↦ by
+      have hpt : ∀ s : S, μ s.val * φ s.val = w s * x s := fun ⟨sv, hs⟩ ↦ by
         simp only [φ, hs, ↓reduceDIte]
         exact (congrArg (· * (x ⟨sv, hs⟩ / w ⟨sv, hs⟩)) (hw_sq ⟨sv, hs⟩).symm).trans
           (by field_simp [(hw_pos ⟨sv, hs⟩).ne'])
       rw [hsum_S _ (fun v hv ↦ by simp [hv])]; simpa [dotProduct, hpt] using hwx
-    have hAφ : ∀ s : S, ((A - stationaryProj μ) *ᵥ φ) s.1 = (B *ᵥ x) s / w s := fun s ↦ by
+    have hAφ : ∀ s : S, ((A - stationaryProj μ) *ᵥ φ) s.val = (B *ᵥ x) s / w s := fun s ↦ by
       rw [Matrix.sub_mulVec, Pi.sub_apply, stationaryProj_mulVec, hφ_mean, sub_zero]
       simp only [Matrix.mulVec, dotProduct, B, Matrix.of_apply]
-      rw [hsum_S _ (fun v hv ↦ by rw [A_eq_zero_of_rev_null hA_rev s.2 hv, zero_mul]),
+      rw [hsum_S _ (fun v hv ↦ by rw [A_eq_zero_of_rev_null hA_rev s.property hv, zero_mul]),
         Finset.sum_div]
       exact Finset.sum_congr rfl fun ⟨tv, ht⟩ _ ↦ by
         simp only [φ, ht, ↓reduceDIte]; field_simp [(hw_pos s).ne', (hw_pos ⟨tv, ht⟩).ne']
     have hAφ_norm : (weightedL2Norm μ ((A - stationaryProj μ) *ᵥ φ)) ^ 2 =
         dotProduct (B *ᵥ x) (B *ᵥ x) := by
       rw [weightedL2Norm_sq hμ_nonneg, hsum_S _ (fun v hv ↦ by simp [hv])]
-      exact Finset.sum_congr rfl fun s _ ↦ by rw [hAφ s, div_pow, hw_sq]; field_simp [s.2.ne']
+      exact Finset.sum_congr rfl fun s _ ↦ by rw [hAφ s, div_pow, hw_sq]; field_simp
+          [s.property.ne']
     have hsq := pow_le_pow_left₀ (weightedL2Norm_nonneg _ _) (le_trans
       (weightedL2Norm_mulVec_le hμ_nonneg (sub_stationaryProj_preserves_null hA_rev) φ)
       (mul_le_mul_of_nonneg_right hlam (weightedL2Norm_nonneg μ φ))) 2
     rwa [mul_pow, hAφ_norm, hφ_norm] at hsq
-  let g : Fin (m + 1) → S → ℝ := fun i s ↦ f i s.1
+  let g : Fin (m + 1) → S → ℝ := fun i s ↦ f i s.val
   have hg_mean : ∀ i, ∑ s : S, (w s) ^ 2 * g i s = 0 := fun i ↦ by
     simp_rw [hw_sq, g]
     rw [← hsum_S (fun v ↦ μ v * f i v) (fun v hv ↦ by simp [hv])]; exact hmean i
@@ -1009,7 +1011,7 @@ private lemma reversible_markov_mgf_bound
       (μ (p 0) * ∏ i : Fin m, A (p i.castSucc) (p i.succ)) *
         Real.exp (r * ∑ i : Fin (m + 1), f i (p i))
     let emb : (Fin (m + 1) → S) ↪ (Fin (m + 1) → V) :=
-      ⟨fun p i ↦ (p i).1, fun _ _ h ↦ funext fun i ↦ Subtype.ext (congrFun h i)⟩
+      ⟨fun p i ↦ (p i).val, fun _ _ h ↦ funext fun i ↦ Subtype.ext (congrFun h i)⟩
     have hsub : ∑ p : Fin (m + 1) → V, F p = ∑ p : Fin (m + 1) → S, F (emb p) := by
       symm; rw [← Finset.sum_map Finset.univ emb]
       refine Finset.sum_subset (Finset.subset_univ _) fun p _ hp ↦ ?_
@@ -1020,7 +1022,7 @@ private lemma reversible_markov_mgf_bound
         zero_mul]
     have hprod_B : ∀ (k : ℕ) (q : Fin (k + 1) → S),
         (∏ i : Fin k, B (q i.castSucc) (q i.succ)) =
-        (∏ i : Fin k, A (q i.castSucc).1 (q i.succ).1) *
+        (∏ i : Fin k, A (q i.castSucc).val (q i.succ).val) *
           (w (q 0) * (w (q (Fin.last k)))⁻¹) := fun k ↦ by
       induction k with
       | zero => intro q; simp [mul_inv_cancel₀ (hw_pos (q 0)).ne']
@@ -1031,13 +1033,13 @@ private lemma reversible_markov_mgf_bound
           field_simp [(hw_pos (q (Fin.last k).castSucc)).ne']
     change ∑ p : Fin (m + 1) → V, F p = _; rw [hsub]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    change (μ (p 0).1 * ∏ i : Fin m, A (p i.castSucc).1 (p i.succ).1) *
+    change (μ (p 0).val * ∏ i : Fin m, A (p i.castSucc).val (p i.succ).val) *
       Real.exp (r * ∑ i : Fin (m + 1), g i (p i)) = _
     rw [hprod_B m p, Finset.mul_sum, Real.exp_sum, ← hw_sq (p 0)]
     field_simp [(hw_pos (p (Fin.last m))).ne']
   rw [hint, ← hσ_eq]
   exact abstract_mgf_bound hB_herm hB_w hw_norm hlam0 hlam1 hB_gap g hg_mean
-    (fun i s ↦ hbound i s.1) hr hM ht
+    (fun i s ↦ hbound i s.val) hr hM ht
 
 private lemma reversible_markov_bernstein_sharp
     {μ : V → ℝ} (hμ_nonneg : ∀ v, 0 ≤ μ v) (hμ_sum : ∑ v : V, μ v = 1)
@@ -1114,7 +1116,7 @@ private lemma reversible_markov_bernstein_sharp
         intro g hg_mean hg_bound hg_sq
         let S_g : (ℕ → V) → ℝ := fun ω ↦ ∑ i : Fin (m + 1), g i (ω i)
         have hS_meas : Measurable S_g := Finset.measurable_sum Finset.univ fun i _ ↦
-          (Measurable.of_discrete (f := g i)).comp (measurable_pi_apply i.1)
+          (Measurable.of_discrete (f := g i)).comp (measurable_pi_apply i.val)
         have hint_exp : Integrable (fun ω ↦ Real.exp (r * S_g ω)) P := Integrable.of_bound
           (Real.measurable_exp.comp (measurable_const.mul hS_meas)).aestronglyMeasurable
           (Real.exp (r * ((m + 1 : ℝ) * M))) (Filter.Eventually.of_forall fun ω ↦ by
@@ -1235,7 +1237,7 @@ private lemma path_pair_sum_eq_weightedL2Inner {μ : V → ℝ} {A : Matrix V V 
     ∀ (m : ℕ) (i j : Fin (m + 1)), i ≤ j → ∀ (g h : V → ℝ),
       (∑ p : Fin (m + 1) → V,
         (μ (p 0) * ∏ k : Fin m, A (p k.castSucc) (p k.succ)) * (g (p i) * h (p j))) =
-      weightedL2Inner μ g ((A ^ (j.1 - i.1)) *ᵥ h)
+      weightedL2Inner μ g ((A ^ (j.val - i.val)) *ᵥ h)
   | 0, i, j, _, g, h => by
       obtain rfl : i = 0 := Fin.fin_one_eq_zero i; obtain rfl : j = 0 := Fin.fin_one_eq_zero j
       simp only [Fin.val_zero, tsub_self, pow_zero, Matrix.one_mulVec, Finset.univ_eq_empty,
@@ -1325,38 +1327,40 @@ theorem reversible_markov_sum_sq_integral_le
           field_simp [h1.ne', (sub_ne_zero.mpr hlam1.ne)]; ring]
         exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hlam0 k]) h1.le
       have hdist : ∀ i : Fin (m + 1),
-          ∑ j : Fin (m + 1), lam ^ (max i.1 j.1 - min i.1 j.1) ≤ 2 / (1 - lam) := fun i ↦ by
+          ∑ j : Fin (m + 1), lam ^ (max i.val j.val - min i.val j.val) ≤ 2 / (1 - lam) := fun i ↦ by
         have hside : ∀ (S : Finset (Fin (m + 1))) (φ : Fin (m + 1) → ℕ) (k : ℕ), Set.InjOn φ S →
-            (∀ j ∈ S, φ j < k ∧ max i.1 j.1 - min i.1 j.1 = φ j) →
-            ∑ j ∈ S, lam ^ (max i.1 j.1 - min i.1 j.1) ≤ 1 / (1 - lam) := fun S φ k hinj hφ ↦ by
-          rw [show ∑ j ∈ S, lam ^ (max i.1 j.1 - min i.1 j.1) = ∑ d ∈ S.image φ, lam ^ d from by
+            (∀ j ∈ S, φ j < k ∧ max i.val j.val - min i.val j.val = φ j) →
+            ∑ j ∈ S, lam ^ (max i.val j.val - min i.val j.val) ≤ 1 / (1 - lam) :=
+                fun S φ k hinj hφ ↦ by
+          rw [show ∑ j ∈ S, lam ^ (max i.val j.val - min i.val j.val) =
+              ∑ d ∈ S.image φ, lam ^ d from by
             rw [Finset.sum_image hinj]; exact Finset.sum_congr rfl fun j hj ↦ by rw [(hφ j hj).2]]
           refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (fun d hd ↦ ?_)
             fun _ _ _ ↦ pow_nonneg hlam0 _) (hgeom k)
           rcases Finset.mem_image.mp hd with ⟨j, hj, rfl⟩; exact Finset.mem_range.mpr (hφ j hj).1
-        let S_le := Finset.univ.filter fun j : Fin (m + 1) ↦ j.1 ≤ i.1
-        let S_ge := Finset.univ.filter fun j : Fin (m + 1) ↦ i.1 ≤ j.1
-        have hcov : ∑ j : Fin (m + 1), lam ^ (max i.1 j.1 - min i.1 j.1) ≤
-            (∑ j ∈ S_le, lam ^ (max i.1 j.1 - min i.1 j.1)) +
-              ∑ j ∈ S_ge, lam ^ (max i.1 j.1 - min i.1 j.1) := by
+        let S_le := Finset.univ.filter fun j : Fin (m + 1) ↦ j.val ≤ i.val
+        let S_ge := Finset.univ.filter fun j : Fin (m + 1) ↦ i.val ≤ j.val
+        have hcov : ∑ j : Fin (m + 1), lam ^ (max i.val j.val - min i.val j.val) ≤
+            (∑ j ∈ S_le, lam ^ (max i.val j.val - min i.val j.val)) +
+              ∑ j ∈ S_ge, lam ^ (max i.val j.val - min i.val j.val) := by
           rw [show Finset.univ = S_le ∪ S_ge from by ext j; simp [S_le, S_ge, le_total]]
           have := Finset.sum_nonneg (s := S_le ∩ S_ge) fun j _ ↦
-            pow_nonneg hlam0 (max i.1 j.1 - min i.1 j.1)
+            pow_nonneg hlam0 (max i.val j.val - min i.val j.val)
           linarith [Finset.sum_union_inter (s₁ := S_le) (s₂ := S_ge)
-            (f := fun j : Fin (m + 1) ↦ lam ^ (max i.1 j.1 - min i.1 j.1))]
-        have h1 := hside S_le (fun j ↦ i.1 - j.1) (i.1 + 1)
+            (f := fun j : Fin (m + 1) ↦ lam ^ (max i.val j.val - min i.val j.val))]
+        have h1 := hside S_le (fun j ↦ i.val - j.val) (i.val + 1)
           (fun a ha b hb hab ↦ by
             have ha' := (Finset.mem_filter.mp ha).2; have hb' := (Finset.mem_filter.mp hb).2
             dsimp only at hab; exact Fin.ext (by omega))
           (fun j hj ↦ by
-            have hj' : j.1 ≤ i.1 := (Finset.mem_filter.mp hj).2
+            have hj' : j.val ≤ i.val := (Finset.mem_filter.mp hj).2
             exact ⟨by omega, by rw [max_eq_left hj', min_eq_right hj']⟩)
-        have h2 := hside S_ge (fun j ↦ j.1 - i.1) (m + 1 - i.1)
+        have h2 := hside S_ge (fun j ↦ j.val - i.val) (m + 1 - i.val)
           (fun a ha b hb hab ↦ by
             have ha' := (Finset.mem_filter.mp ha).2; have hb' := (Finset.mem_filter.mp hb).2
             dsimp only at hab; exact Fin.ext (by omega))
           (fun j hj ↦ by
-            have hj' : i.1 ≤ j.1 := (Finset.mem_filter.mp hj).2
+            have hj' : i.val ≤ j.val := (Finset.mem_filter.mp hj).2
             exact ⟨by omega, by rw [max_eq_right hj', min_eq_left hj']⟩)
         exact (le_trans hcov (add_le_add h1 h2)).trans_eq (by ring)
       rw [integral_markovChainLaw_prefix hμ_nonneg hμ_sum hA_nonneg hA_row m
@@ -1371,19 +1375,20 @@ theorem reversible_markov_sum_sq_integral_le
       have hord : ∀ (a b : Fin (m + 1)), a ≤ b →
           (∑ p : Fin (m + 1) → V,
             (μ (p 0) * ∏ k : Fin m, A (p k.castSucc) (p k.succ)) * (f a (p a) * f b (p b))) ≤
-          lam ^ (b.1 - a.1) *
+          lam ^ (b.val - a.val) *
             ((weightedL2Norm μ (f a) ^ 2 + weightedL2Norm μ (f b) ^ 2) / 2) := fun a b hab ↦ by
         rw [path_pair_sum_eq_weightedL2Inner hA_row hinv m a b hab]
         exact le_trans ((le_trans (le_trans (le_abs_self _) (abs_weightedL2Inner_le hμ_nonneg _ _))
           (mul_le_mul_of_nonneg_left (hpow _ (hmean b)) (weightedL2Norm_nonneg _ _))).trans_eq
-            (by ring : _ = lam ^ (b.1 - a.1) * (weightedL2Norm μ (f a) * weightedL2Norm μ (f b))))
+            (by ring : _ =
+                lam ^ (b.val - a.val) * (weightedL2Norm μ (f a) * weightedL2Norm μ (f b))))
           (mul_le_mul_of_nonneg_left
             (by nlinarith [sq_nonneg (weightedL2Norm μ (f a) - weightedL2Norm μ (f b))])
             (pow_nonneg hlam0 _))
       have hpair_le : ∀ i j : Fin (m + 1),
           (∑ p : Fin (m + 1) → V,
             (μ (p 0) * ∏ k : Fin m, A (p k.castSucc) (p k.succ)) * (f i (p i) * f j (p j))) ≤
-          lam ^ (max i.1 j.1 - min i.1 j.1) *
+          lam ^ (max i.val j.val - min i.val j.val) *
             ((weightedL2Norm μ (f i) ^ 2 + weightedL2Norm μ (f j) ^ 2) / 2) := fun i j ↦ by
         by_cases hij : i ≤ j
         · rw [max_eq_right (Fin.le_def.mp hij), min_eq_left (Fin.le_def.mp hij)]; exact hord i j hij
@@ -1392,22 +1397,22 @@ theorem reversible_markov_sum_sq_integral_le
             add_comm (weightedL2Norm μ (f i) ^ 2)]
           simpa [mul_comm (f i _)] using hord j i hji
       have hsym_sum :
-          (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), lam ^ (max i.1 j.1 - min i.1 j.1) *
+          (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), lam ^ (max i.val j.val - min i.val j.val) *
             ((weightedL2Norm μ (f i) ^ 2 + weightedL2Norm μ (f j) ^ 2) / 2)) =
           ∑ i : Fin (m + 1), weightedL2Norm μ (f i) ^ 2 *
-            ∑ j : Fin (m + 1), lam ^ (max i.1 j.1 - min i.1 j.1) := by
+            ∑ j : Fin (m + 1), lam ^ (max i.val j.val - min i.val j.val) := by
         simp_rw [← mul_div_assoc, mul_add, add_div, Finset.sum_add_distrib]
         rw [show (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-              lam ^ (max i.1 j.1 - min i.1 j.1) * weightedL2Norm μ (f j) ^ 2 / 2) =
+              lam ^ (max i.val j.val - min i.val j.val) * weightedL2Norm μ (f j) ^ 2 / 2) =
             ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-              lam ^ (max i.1 j.1 - min i.1 j.1) * weightedL2Norm μ (f i) ^ 2 / 2 from by
+              lam ^ (max i.val j.val - min i.val j.val) * weightedL2Norm μ (f i) ^ 2 / 2 from by
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
             rw [max_comm, min_comm], ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [← Finset.sum_add_distrib, Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      calc _ ≤ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), lam ^ (max i.1 j.1 - min i.1 j.1) *
+      calc _ ≤ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), lam ^ (max i.val j.val - min i.val j.val) *
                 ((weightedL2Norm μ (f i) ^ 2 + weightedL2Norm μ (f j) ^ 2) / 2) :=
               Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hpair_le i j
         _ = _ := hsym_sum

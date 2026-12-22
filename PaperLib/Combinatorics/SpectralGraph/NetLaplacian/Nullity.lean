@@ -10,7 +10,6 @@ public import PaperLib.Combinatorics.SpectralGraph.NetLaplacian.Coalescence
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
-import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -70,6 +69,11 @@ witnesses:
   `SignedSimpleGraph.netLapRank_completeHalfNegJoin`,
   `SignedSimpleGraph.netLapNullity_completeHalfNegJoin*`,
   `SignedSimpleGraph.netLapNullity_coalesce_fin_two_eq_one`.
+
+## References
+
+* Zhuang Xiong, *The nullity of the net Laplacian matrix of a signed graph*, arXiv:2310.12784
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,7 +380,7 @@ theorem netLapNullity_eq_finrank_ker [DecidableEq V] (Γ : SignedSimpleGraph V) 
 theorem netLapRank_add_netLapNullity (Γ : SignedSimpleGraph V) :
     Γ.netLapRank + Γ.netLapNullity = Fintype.card V := by
   classical
-  rw [netLapRank_eq_rank, netLapNullity_eq_finrank_ker, Matrix.rank]
+  rw [netLapRank_eq_rank, netLapNullity_eq_finrank_ker, ← Matrix.finrank_range_mulVecLin]
   have hrn := LinearMap.finrank_range_add_finrank_ker (Γ.netLapMatrix ℝ).mulVecLin
   rwa [Module.finrank_fintype_fun_eq_card] at hrn
 
@@ -575,11 +579,12 @@ section Decompositions
 private lemma netLapMatrix_induce_mulVec_of_closed {V : Type*} [Fintype V] (Γ : SignedSimpleGraph V)
     {S : Set V} [Fintype S] [DecidableEq V] [DecidableEq S]
     (hclosed : ∀ x ∈ S, ∀ y, Γ.toSimpleGraph.Adj x y → y ∈ S) (f : V → ℝ) (x : S) :
-    ((Γ.induce S).netLapMatrix ℝ *ᵥ (fun y : S ↦ f y.1)) x = (Γ.netLapMatrix ℝ *ᵥ f) x.1 := by
+    ((Γ.induce S).netLapMatrix ℝ *ᵥ (fun y : S ↦ f y.val)) x = (Γ.netLapMatrix ℝ *ᵥ f) x.val := by
   classical
   have hfilt : (Finset.univ.filter fun u : V ↦ u ∈ S) =
       Finset.univ.image (Subtype.val : S → V) := by ext u; simp
-  have hentry : ∀ y : S, (Γ.induce S).netLapMatrix ℝ x y = Γ.netLapMatrix ℝ x.1 y.1 := fun y ↦ by
+  have hentry : ∀ y : S, (Γ.induce S).netLapMatrix ℝ x y = Γ.netLapMatrix ℝ x.val y.val :=
+      fun y ↦ by
     by_cases hxy : x = y
     · subst hxy
       rw [netLapMatrix_apply_self, netLapMatrix_apply_self, netDegree_eq_sum_adjSign,
@@ -587,10 +592,10 @@ private lemma netLapMatrix_induce_mulVec_of_closed {V : Type*} [Fintype V] (Γ :
       simp_rw [adjSign_def, edgeSign_induce, Sym2.map_mk]
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun u : V ↦ u ∈ S)]
       have hzero : ∑ u ∈ Finset.univ.filter (fun u : V ↦ u ∉ S),
-          (Γ.edgeSign s(u, x.1) : ℝ) = 0 := Finset.sum_eq_zero fun u hu ↦ by
+          (Γ.edgeSign s(u, x.val) : ℝ) = 0 := Finset.sum_eq_zero fun u hu ↦ by
         have huS : u ∉ S := (Finset.mem_filter.mp hu).2
-        have hnot : ¬Γ.toSimpleGraph.Adj u x.1 := fun h ↦ huS (hclosed x.1 x.2 u h.symm)
-        have hmem : s(u, x.1) ∉ Γ.toSimpleGraph.edgeSet := by simpa using hnot
+        have hnot : ¬Γ.toSimpleGraph.Adj u x.val := fun h ↦ huS (hclosed x.val x.property u h.symm)
+        have hmem : s(u, x.val) ∉ Γ.toSimpleGraph.edgeSet := by simpa using hnot
         simp [Γ.edgeSign_eq_zero_iff.mpr hmem]
       rw [hzero, add_zero, hfilt, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
     · rw [netLapMatrix_apply_of_ne (Γ.induce S) ℝ hxy,
@@ -598,11 +603,11 @@ private lemma netLapMatrix_induce_mulVec_of_closed {V : Type*} [Fintype V] (Γ :
         edgeSign_induce, Sym2.map_mk]
   simp only [Matrix.mulVec, dotProduct]; symm
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun u : V ↦ u ∈ S)]
-  have hzero : ∑ u ∈ Finset.univ.filter (fun u : V ↦ u ∉ S), Γ.netLapMatrix ℝ x.1 u * f u = 0 :=
+  have hzero : ∑ u ∈ Finset.univ.filter (fun u : V ↦ u ∉ S), Γ.netLapMatrix ℝ x.val u * f u = 0 :=
     Finset.sum_eq_zero fun u hu ↦ by
       have huS : u ∉ S := (Finset.mem_filter.mp hu).2
-      have hne : x.1 ≠ u := fun h ↦ huS (h ▸ x.2)
-      rw [netLapMatrix_apply_of_not_adj Γ ℝ hne (fun hadj ↦ huS (hclosed x.1 x.2 u hadj)),
+      have hne : x.val ≠ u := fun h ↦ huS (h ▸ x.property)
+      rw [netLapMatrix_apply_of_not_adj Γ ℝ hne (fun hadj ↦ huS (hclosed x.val x.property u hadj)),
         zero_mul]
   rw [hzero, add_zero, hfilt, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
   exact Finset.sum_congr rfl fun y _ ↦ by rw [hentry y]
@@ -622,33 +627,34 @@ private noncomputable def partitionKerEquiv {V : Type*} [Fintype V] [DecidableEq
       hno y hy₁ x hx hadj.symm
   let merge : LinearMap.ker ((Γ.induce V₁).netLapMatrix ℝ).mulVecLin ×
       LinearMap.ker ((Γ.induce V₂).netLapMatrix ℝ).mulVecLin → V → ℝ := fun p v ↦ by
-    classical exact if hv₁ : v ∈ V₁ then p.1.1 ⟨v, hv₁⟩
-      else p.2.1 ⟨v, ((Set.mem_union v V₁ V₂).mp (huniv ▸ Set.mem_univ v)).resolve_left hv₁⟩
+    classical exact if hv₁ : v ∈ V₁ then p.1.val ⟨v, hv₁⟩
+      else p.2.val ⟨v, ((Set.mem_union v V₁ V₂).mp (huniv ▸ Set.mem_univ v)).resolve_left hv₁⟩
   { toFun := fun f ↦
-      (⟨fun x ↦ f.1 x.1, LinearMap.mem_ker.mpr (funext fun x ↦ by
-        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ hc₁ f.1 x,
-          show (Γ.netLapMatrix ℝ *ᵥ f.1) = 0 from LinearMap.mem_ker.mp f.2]; rfl)⟩,
-       ⟨fun y ↦ f.1 y.1, LinearMap.mem_ker.mpr (funext fun y ↦ by
-        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ hc₂ f.1 y,
-          show (Γ.netLapMatrix ℝ *ᵥ f.1) = 0 from LinearMap.mem_ker.mp f.2]; rfl)⟩)
+      (⟨fun x ↦ f.val x.val, LinearMap.mem_ker.mpr (funext fun x ↦ by
+        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ hc₁ f.val x,
+          show (Γ.netLapMatrix ℝ *ᵥ f.val) = 0 from LinearMap.mem_ker.mp f.property]; rfl)⟩,
+       ⟨fun y ↦ f.val y.val, LinearMap.mem_ker.mpr (funext fun y ↦ by
+        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ hc₂ f.val y,
+          show (Γ.netLapMatrix ℝ *ᵥ f.val) = 0 from LinearMap.mem_ker.mp f.property]; rfl)⟩)
     invFun := fun p ↦ ⟨merge p, LinearMap.mem_ker.mpr (funext fun v ↦ by
       classical rw [Matrix.mulVecLin_apply, Pi.zero_apply]
       rcases (Set.mem_union v V₁ V₂).mp (huniv ▸ Set.mem_univ v) with hv₁ | hv₂
       · rw [← netLapMatrix_induce_mulVec_of_closed Γ hc₁ (merge p) ⟨v, hv₁⟩,
-          show (fun y : V₁ ↦ merge p y.1) = p.1.1 from funext fun y ↦ by simp [merge, y.2]]
-        exact congrFun (LinearMap.mem_ker.mp p.1.2) ⟨v, hv₁⟩
+          show (fun y : V₁ ↦ merge p y.val) =
+              p.1.val from funext fun y ↦ by simp [merge, y.property]]
+        exact congrFun (LinearMap.mem_ker.mp p.1.property) ⟨v, hv₁⟩
       · rw [← netLapMatrix_induce_mulVec_of_closed Γ hc₂ (merge p) ⟨v, hv₂⟩,
-          show (fun y : V₂ ↦ merge p y.1) = p.2.1 from
-            funext fun y ↦ by simp [merge, Set.disjoint_right.mp hdisj y.2]]
-        exact congrFun (LinearMap.mem_ker.mp p.2.2) ⟨v, hv₂⟩)⟩
+          show (fun y : V₂ ↦ merge p y.val) = p.2.val from
+            funext fun y ↦ by simp [merge, Set.disjoint_right.mp hdisj y.property]]
+        exact congrFun (LinearMap.mem_ker.mp p.2.property) ⟨v, hv₂⟩)⟩
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
     left_inv := fun f ↦ Subtype.ext (funext fun v ↦ by
       classical dsimp [merge]; by_cases hv₁ : v ∈ V₁ <;> simp [hv₁])
     right_inv := fun p ↦ Prod.ext
-      (Subtype.ext (funext fun x ↦ by classical dsimp [merge]; simp [x.2]))
+      (Subtype.ext (funext fun x ↦ by classical dsimp [merge]; simp [x.property]))
       (Subtype.ext (funext fun y ↦ by
-        classical dsimp [merge]; simp [Set.disjoint_right.mp hdisj y.2])) }
+        classical dsimp [merge]; simp [Set.disjoint_right.mp hdisj y.property])) }
 
 /-- **Partition additivity of net Laplacian nullity**: if `V₁, V₂` partition `V` with no edges of
 `Γ.toSimpleGraph` joining `V₁` and `V₂`, then `η(Γ) = η(Γ[V₁]) + η(Γ[V₂])`. -/
@@ -668,7 +674,7 @@ private lemma comp_val_eq {V : Type*} {Γ : SignedSimpleGraph V}
     (g : (c : Γ.toSimpleGraph.ConnectedComponent) →
       LinearMap.ker ((Γ.induce c.supp).netLapMatrix ℝ).mulVecLin)
     {z : V} (hz₁ : z ∈ c₁.supp) (hz₂ : z ∈ c₂.supp) :
-    (g c₁).1 ⟨z, hz₁⟩ = (g c₂).1 ⟨z, hz₂⟩ := by subst hc; rfl
+    (g c₁).val ⟨z, hz₁⟩ = (g c₂).val ⟨z, hz₂⟩ := by subst hc; rfl
 
 private noncomputable def componentKerEquiv {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SignedSimpleGraph V) [∀ c : Γ.toSimpleGraph.ConnectedComponent, Fintype c.supp]
@@ -681,28 +687,28 @@ private noncomputable def componentKerEquiv {V : Type*} [Fintype V] [DecidableEq
     rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hx ⊢
     exact (SimpleGraph.ConnectedComponent.eq.mpr hadj.reachable.symm).trans hx
   { toFun := fun f c ↦
-      ⟨fun x ↦ f.1 x.1, LinearMap.mem_ker.mpr (funext fun x ↦ by
-        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ (hclosed c) f.1 x,
-          show (Γ.netLapMatrix ℝ *ᵥ f.1) = 0 from LinearMap.mem_ker.mp f.2]; rfl)⟩
+      ⟨fun x ↦ f.val x.val, LinearMap.mem_ker.mpr (funext fun x ↦ by
+        rw [Matrix.mulVecLin_apply, netLapMatrix_induce_mulVec_of_closed Γ (hclosed c) f.val x,
+          show (Γ.netLapMatrix ℝ *ᵥ f.val) = 0 from LinearMap.mem_ker.mp f.property]; rfl)⟩
     invFun := fun g ↦
-      ⟨fun v ↦ (g (Γ.toSimpleGraph.connectedComponentMk v)).1
+      ⟨fun v ↦ (g (Γ.toSimpleGraph.connectedComponentMk v)).val
         ⟨v, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩,
        LinearMap.mem_ker.mpr (funext fun v ↦ by
         rw [Matrix.mulVecLin_apply, Pi.zero_apply]
         let c := Γ.toSimpleGraph.connectedComponentMk v
         have hvc : v ∈ c.supp := (SimpleGraph.ConnectedComponent.mem_supp_iff c v).mpr rfl
         have harg : (fun y : c.supp ↦
-          (g (Γ.toSimpleGraph.connectedComponentMk y.1)).1
-            ⟨y.1, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩) = (g c).1 :=
+          (g (Γ.toSimpleGraph.connectedComponentMk y.val)).val
+            ⟨y.val, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩) = (g c).val :=
           funext fun y ↦ comp_val_eq
-            ((SimpleGraph.ConnectedComponent.mem_supp_iff c y.1).mp y.2) g _ _
+            ((SimpleGraph.ConnectedComponent.mem_supp_iff c y.val).mp y.property) g _ _
         rw [← netLapMatrix_induce_mulVec_of_closed Γ (hclosed c) _ ⟨v, hvc⟩, harg]
-        exact congrFun (LinearMap.mem_ker.mp (g c).2) ⟨v, hvc⟩)⟩
+        exact congrFun (LinearMap.mem_ker.mp (g c).property) ⟨v, hvc⟩)⟩
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
     left_inv := fun _ ↦ rfl
     right_inv := fun g ↦ funext fun c ↦ Subtype.ext (funext fun x ↦
-      comp_val_eq ((SimpleGraph.ConnectedComponent.mem_supp_iff c x.1).mp x.2) g _ _) }
+      comp_val_eq ((SimpleGraph.ConnectedComponent.mem_supp_iff c x.val).mp x.property) g _ _) }
 
 /-- **Component additivity of net Laplacian nullity**. -/
 theorem netLapNullity_eq_sum_connectedComponent {V : Type*} [Fintype V] (Γ : SignedSimpleGraph V)
@@ -718,7 +724,7 @@ private def vertexEquivSigmaSupp {V : Type*} (G : SimpleGraph V) :
     V ≃ Σ c : G.ConnectedComponent, c.supp where
   toFun v :=
     ⟨G.connectedComponentMk v, ⟨v, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv p := by
     rcases p with ⟨c, ⟨v, hv⟩⟩
@@ -747,31 +753,22 @@ theorem netLapRank_eq_zero_iff_toSimpleGraph_eq_bot {V : Type*} [Fintype V]
     (Γ : SignedSimpleGraph V) :
     Γ.netLapRank = 0 ↔ Γ.toSimpleGraph = ⊥ := by
   classical
-  rw [netLapRank_eq_rank]
+  rw [netLapRank_eq_rank, Matrix.rank_eq_zero_iff]
   constructor
-  · intro hr
-    have hbot : LinearMap.range (Γ.netLapMatrix ℝ).mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hr
-    have hmat : Γ.netLapMatrix ℝ = 0 := by
-      ext u v
-      have hmem : (Γ.netLapMatrix ℝ).mulVecLin (Pi.single v 1) ∈
-          LinearMap.range (Γ.netLapMatrix ℝ).mulVecLin := LinearMap.mem_range_self _ _
-      rw [hbot, Submodule.mem_bot] at hmem
-      simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single_one] using congrFun hmem u
+  · intro hmat
     ext u v; simp only [SimpleGraph.bot_adj, iff_false]; intro huv
     have hzero := congrFun (congrFun hmat u) v
     rw [Matrix.zero_apply, netLapMatrix_apply_of_ne Γ ℝ huv.ne, neg_eq_zero,
       Int.cast_eq_zero] at hzero
     exact Γ.adjSign_ne_zero_iff.mpr huv hzero
   · intro hbot
-    have hmat : Γ.netLapMatrix ℝ = 0 := by
-      ext u v; by_cases huv : u = v
-      · subst huv
-        rw [Matrix.zero_apply, netLapMatrix_apply_self, netDegree_eq_sum_adjSign, Int.cast_sum]
-        exact Finset.sum_eq_zero fun k _ ↦ by
-          have hnot : ¬Γ.toSimpleGraph.Adj k u := by simp [hbot]
-          simp [Γ.adjSign_eq_zero_iff.mpr hnot]
-      · exact (netLapMatrix_apply_of_not_adj Γ ℝ huv (by simp [hbot])).trans rfl
-    rw [hmat, Matrix.rank_zero]
+    ext u v; by_cases huv : u = v
+    · subst huv
+      rw [Matrix.zero_apply, netLapMatrix_apply_self, netDegree_eq_sum_adjSign, Int.cast_sum]
+      exact Finset.sum_eq_zero fun k _ ↦ by
+        have hnot : ¬Γ.toSimpleGraph.Adj k u := by simp [hbot]
+        simp [Γ.adjSign_eq_zero_iff.mpr hnot]
+    · exact (netLapMatrix_apply_of_not_adj Γ ℝ huv (by simp [hbot])).trans rfl
 
 /-- **Edgeless criterion for net Laplacian nullity**: `Γ.netLapNullity = |V| ↔ Γ.toSimpleGraph = ⊥`.
 -/
@@ -801,14 +798,14 @@ private def kerZero {V : Type*} [Fintype V] [DecidableEq V] (Γ : SignedSimpleGr
 private noncomputable def kerEquivProdKerZero {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SignedSimpleGraph V) (w : V) :
     LinearMap.ker (Γ.netLapMatrix ℝ).mulVecLin ≃ₗ[ℝ] ℝ × kerZero Γ w where
-  toFun f := (f.1 w, ⟨f.1 - f.1 w • (1 : V → ℝ), by
+  toFun f := (f.val w, ⟨f.val - f.val w • (1 : V → ℝ), by
     refine ⟨?_, by simp⟩
     rw [Matrix.mulVec_sub, Matrix.mulVec_smul, Γ.netLapMatrix_mulVec_one_eq_zero ℝ, smul_zero,
       sub_zero]
-    exact LinearMap.mem_ker.mp f.2⟩)
-  invFun p := ⟨p.1 • (1 : V → ℝ) + p.2.1, LinearMap.mem_ker.mpr (by
+    exact LinearMap.mem_ker.mp f.property⟩)
+  invFun p := ⟨p.1 • (1 : V → ℝ) + p.2.val, LinearMap.mem_ker.mpr (by
     rw [Matrix.mulVecLin_apply, Matrix.mulVec_add, Matrix.mulVec_smul,
-      Γ.netLapMatrix_mulVec_one_eq_zero ℝ, smul_zero, zero_add, p.2.2.1])⟩
+      Γ.netLapMatrix_mulVec_one_eq_zero ℝ, smul_zero, zero_add, p.2.property.1])⟩
   map_add' _ _ := Prod.ext (by simp) (Subtype.ext (by ext v; simp; ring))
   map_smul' _ _ := Prod.ext (by simp) (Subtype.ext (by ext v; simp; ring))
   left_inv f := Subtype.ext (by ext v; simp)
@@ -817,12 +814,12 @@ private noncomputable def kerEquivProdKerZero {V : Type*} [Fintype V] [Decidable
     exact Prod.ext (by simp [hg2]) (Subtype.ext (by ext v; simp [hg2]))
 
 private lemma sum_option_subtype_real {α : Type*} [Fintype α] (w : α) (f : α → ℝ)
-    [Fintype {a : α // a ≠ w}] : f w + ∑ a : {a : α // a ≠ w}, f a.1 = ∑ a : α, f a := by
+    [Fintype {a : α // a ≠ w}] : f w + ∑ a : {a : α // a ≠ w}, f a.val = ∑ a : α, f a := by
   classical
   let e : Option {a : α // a ≠ w} ≃ α :=
-    { toFun := fun o ↦ match o with | none => w | some a => a.1
+    { toFun := fun o ↦ match o with | none => w | some a => a.val
       invFun := fun a ↦ if ha : a = w then none else some ⟨a, ha⟩
-      left_inv := fun o ↦ by rcases o with _ | a <;> [simp; simp [a.2]]
+      left_inv := fun o ↦ by rcases o with _ | a <;> [simp; simp [a.property]]
       right_inv := fun a ↦ by by_cases ha : a = w <;> simp [ha] }
   rw [← Fintype.sum_equiv e (fun o ↦ f (e o)) f (fun _ ↦ rfl), Fintype.sum_option]; rfl
 
@@ -841,10 +838,10 @@ private lemma coalesce_netLapMatrix_inl {V₁ V₂ : Type*} [Fintype V₁] [Deci
     [Fintype (CoalesceVertex u v)] [DecidableEq (CoalesceVertex u v)]
     (x : {x : V₁ // x ≠ u}) (a : V₁) :
     (Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ (some (.inl x)) (coalesceInl u v a) =
-      Γ₁.netLapMatrix ℝ x.1 a := by
-  rw [← coalesceInl_of_ne v x.2]; by_cases hxa : x.1 = a
-  · rw [hxa, netLapMatrix_apply_self, netLapMatrix_apply_self, coalesceInl_of_ne v (hxa ▸ x.2),
-      coalesce_netDegree_some_inl]
+      Γ₁.netLapMatrix ℝ x.val a := by
+  rw [← coalesceInl_of_ne v x.property]; by_cases hxa : x.val = a
+  · rw [hxa, netLapMatrix_apply_self, netLapMatrix_apply_self,
+      coalesceInl_of_ne v (hxa ▸ x.property), coalesce_netDegree_some_inl]
   · rw [netLapMatrix_apply_of_ne _ ℝ (fun h ↦ hxa (coalesceInl_injective u v h)),
       netLapMatrix_apply_of_ne Γ₁ ℝ hxa, coalesce_adjSign_inl]
 
@@ -853,10 +850,10 @@ private lemma coalesce_netLapMatrix_inr {V₁ V₂ : Type*} [Fintype V₂] [Deci
     [Fintype (CoalesceVertex u v)] [DecidableEq (CoalesceVertex u v)]
     (y : {y : V₂ // y ≠ v}) (b : V₂) :
     (Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ (some (.inr y)) (coalesceInr u v b) =
-      Γ₂.netLapMatrix ℝ y.1 b := by
-  rw [← coalesceInr_of_ne u y.2]; by_cases hyb : y.1 = b
-  · rw [hyb, netLapMatrix_apply_self, netLapMatrix_apply_self, coalesceInr_of_ne u (hyb ▸ y.2),
-      coalesce_netDegree_some_inr]
+      Γ₂.netLapMatrix ℝ y.val b := by
+  rw [← coalesceInr_of_ne u y.property]; by_cases hyb : y.val = b
+  · rw [hyb, netLapMatrix_apply_self, netLapMatrix_apply_self,
+      coalesceInr_of_ne u (hyb ▸ y.property), coalesce_netDegree_some_inr]
   · rw [netLapMatrix_apply_of_ne _ ℝ (fun h ↦ hyb (coalesceInr_injective u v h)),
       netLapMatrix_apply_of_ne Γ₂ ℝ hyb, coalesce_adjSign_inr]
 
@@ -865,7 +862,7 @@ private lemma coalesce_netLapMatrix_mulVec_inl {V₁ V₂ : Type*} [Fintype V₁
     [Fintype (CoalesceVertex u v)] [DecidableEq (CoalesceVertex u v)]
     {f : CoalesceVertex u v → ℝ} (hf0 : f none = 0) (x : {x : V₁ // x ≠ u}) :
     ((Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ *ᵥ f) (some (.inl x)) =
-      (Γ₁.netLapMatrix ℝ *ᵥ (fun a ↦ f (coalesceInl u v a))) x.1 := by
+      (Γ₁.netLapMatrix ℝ *ᵥ (fun a ↦ f (coalesceInl u v a))) x.val := by
   classical
   have _ : Finite {b : V₂ // b ≠ v} := Finite.of_injective
     (fun b : {b : V₂ // b ≠ v} ↦ (some (.inr b) : CoalesceVertex u v))
@@ -875,20 +872,21 @@ private lemma coalesce_netLapMatrix_mulVec_inl {V₁ V₂ : Type*} [Fintype V₁
   have hinr : ∑ b : {b : V₂ // b ≠ v}, (Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ (some (.inl x))
       (some (.inr b)) * f (some (.inr b)) = 0 := Finset.sum_eq_zero fun b _ ↦ by
     have hadj0 : (Γ₁.coalesce Γ₂ u v).adjSign (some (.inl x)) (some (.inr b)) = 0 := by
-      simpa [coalesceInl_of_ne v x.2, coalesceInr_of_ne u b.2] using
-        coalesce_adjSign_inl_inr Γ₁ Γ₂ x.2 b.2
+      simpa [coalesceInl_of_ne v x.property, coalesceInr_of_ne u b.property] using
+        coalesce_adjSign_inl_inr Γ₁ Γ₂ x.property b.property
     rw [netLapMatrix_apply_of_ne _ ℝ (by simp), hadj0, Int.cast_zero, neg_zero, zero_mul]
   rw [hinr, add_zero, Matrix.mulVec, dotProduct, ← sum_option_subtype_real u
-    (fun a ↦ Γ₁.netLapMatrix ℝ x.1 a * f (coalesceInl u v a)), coalesceInl_self, hf0, mul_zero,
+    (fun a ↦ Γ₁.netLapMatrix ℝ x.val a * f (coalesceInl u v a)), coalesceInl_self, hf0, mul_zero,
     zero_add]
-  exact Finset.sum_congr rfl fun a _ ↦ by rw [← coalesceInl_of_ne v a.2, coalesce_netLapMatrix_inl]
+  exact Finset.sum_congr rfl fun a _ ↦ by
+    rw [← coalesceInl_of_ne v a.property, coalesce_netLapMatrix_inl]
 
 private lemma coalesce_netLapMatrix_mulVec_inr {V₁ V₂ : Type*} [Fintype V₂] [DecidableEq V₂]
     (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : SignedSimpleGraph V₂) (u : V₁) (v : V₂)
     [Fintype (CoalesceVertex u v)] [DecidableEq (CoalesceVertex u v)]
     {f : CoalesceVertex u v → ℝ} (hf0 : f none = 0) (y : {y : V₂ // y ≠ v}) :
     ((Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ *ᵥ f) (some (.inr y)) =
-      (Γ₂.netLapMatrix ℝ *ᵥ (fun b ↦ f (coalesceInr u v b))) y.1 := by
+      (Γ₂.netLapMatrix ℝ *ᵥ (fun b ↦ f (coalesceInr u v b))) y.val := by
   classical
   have _ : Finite {a : V₁ // a ≠ u} := Finite.of_injective
     (fun a : {a : V₁ // a ≠ u} ↦ (some (.inl a) : CoalesceVertex u v))
@@ -898,13 +896,15 @@ private lemma coalesce_netLapMatrix_mulVec_inr {V₁ V₂ : Type*} [Fintype V₂
   have hinl : ∑ a : {a : V₁ // a ≠ u}, (Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ (some (.inr y))
       (some (.inl a)) * f (some (.inl a)) = 0 := Finset.sum_eq_zero fun a _ ↦ by
     have hadj0 : (Γ₁.coalesce Γ₂ u v).adjSign (some (.inr y)) (some (.inl a)) = 0 := by
-      rw [adjSign_symm]; simpa [coalesceInl_of_ne v a.2, coalesceInr_of_ne u y.2] using
-        coalesce_adjSign_inl_inr Γ₁ Γ₂ a.2 y.2
+      rw [adjSign_symm]
+      simpa [coalesceInl_of_ne v a.property, coalesceInr_of_ne u y.property] using
+        coalesce_adjSign_inl_inr Γ₁ Γ₂ a.property y.property
     rw [netLapMatrix_apply_of_ne _ ℝ (by simp), hadj0, Int.cast_zero, neg_zero, zero_mul]
   rw [hinl, zero_add, Matrix.mulVec, dotProduct, ← sum_option_subtype_real v
-    (fun b ↦ Γ₂.netLapMatrix ℝ y.1 b * f (coalesceInr u v b)), coalesceInr_self, hf0, mul_zero,
+    (fun b ↦ Γ₂.netLapMatrix ℝ y.val b * f (coalesceInr u v b)), coalesceInr_self, hf0, mul_zero,
     zero_add]
-  exact Finset.sum_congr rfl fun b _ ↦ by rw [← coalesceInr_of_ne u b.2, coalesce_netLapMatrix_inr]
+  exact Finset.sum_congr rfl fun b _ ↦ by
+    rw [← coalesceInr_of_ne u b.property, coalesce_netLapMatrix_inr]
 
 private lemma coalesce_netLapMatrix_mulVec_none {V₁ V₂ : Type*} [Fintype V₁] [Fintype V₂]
     [DecidableEq V₁] [DecidableEq V₂] (Γ₁ : SignedSimpleGraph V₁) (Γ₂ : SignedSimpleGraph V₂)
@@ -923,9 +923,9 @@ private lemma coalesce_netLapMatrix_mulVec_none {V₁ V₂ : Type*} [Fintype V�
       (fun a ↦ Γ₁.netLapMatrix ℝ u a * f (coalesceInl u v a)), coalesceInl_self, hf0, mul_zero,
       zero_add]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [coalesceInl_of_ne v a.2, netLapMatrix_apply_of_ne _ ℝ (by simp),
-      netLapMatrix_apply_of_ne Γ₁ ℝ a.2.symm, ← coalesceInl_self u v, ← coalesceInl_of_ne v a.2,
-      coalesce_adjSign_inl]
+    rw [coalesceInl_of_ne v a.property, netLapMatrix_apply_of_ne _ ℝ (by simp),
+      netLapMatrix_apply_of_ne Γ₁ ℝ a.property.symm, ← coalesceInl_self u v,
+      ← coalesceInl_of_ne v a.property, coalesce_adjSign_inl]
   have hinr : ∑ b : {b : V₂ // b ≠ v}, (Γ₁.coalesce Γ₂ u v).netLapMatrix ℝ none
       (some (.inr b)) * f (some (.inr b)) =
       (Γ₂.netLapMatrix ℝ *ᵥ (fun b ↦ f (coalesceInr u v b))) v := by
@@ -933,9 +933,9 @@ private lemma coalesce_netLapMatrix_mulVec_none {V₁ V₂ : Type*} [Fintype V�
       (fun b ↦ Γ₂.netLapMatrix ℝ v b * f (coalesceInr u v b)), coalesceInr_self, hf0, mul_zero,
       zero_add]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [coalesceInr_of_ne u b.2, netLapMatrix_apply_of_ne _ ℝ (by simp),
-      netLapMatrix_apply_of_ne Γ₂ ℝ b.2.symm, ← coalesceInr_self u v, ← coalesceInr_of_ne u b.2,
-      coalesce_adjSign_inr]
+    rw [coalesceInr_of_ne u b.property, netLapMatrix_apply_of_ne _ ℝ (by simp),
+      netLapMatrix_apply_of_ne Γ₂ ℝ b.property.symm, ← coalesceInr_self u v,
+      ← coalesceInr_of_ne u b.property, coalesce_adjSign_inr]
   rw [hinl, hinr]
 
 private lemma netLapMatrix_mulVec_at_of_ne_eq_zero {W : Type*} [Fintype W] [DecidableEq W]
@@ -959,41 +959,47 @@ private noncomputable def coalesceKerZeroEquiv {V₁ V₂ : Type*} [Fintype V₁
     (u : V₁) (v : V₂) [Fintype (CoalesceVertex u v)] [DecidableEq (CoalesceVertex u v)] :
     kerZero (Γ₁.coalesce Γ₂ u v) none ≃ₗ[ℝ] kerZero Γ₁ u × kerZero Γ₂ v where
   toFun f :=
-    (⟨fun x ↦ f.1 (coalesceInl u v x), netLapMatrix_mulVec_at_of_ne_eq_zero Γ₁ u _ fun x hxu ↦ by
-        rw [← coalesce_netLapMatrix_mulVec_inl Γ₁ Γ₂ u v f.2.2 ⟨x, hxu⟩, f.2.1, Pi.zero_apply],
-      by simp [f.2.2]⟩,
-     ⟨fun y ↦ f.1 (coalesceInr u v y), netLapMatrix_mulVec_at_of_ne_eq_zero Γ₂ v _ fun y hyv ↦ by
-        rw [← coalesce_netLapMatrix_mulVec_inr Γ₁ Γ₂ u v f.2.2 ⟨y, hyv⟩, f.2.1, Pi.zero_apply],
-      by simp [f.2.2]⟩)
+    (⟨fun x ↦ f.val (coalesceInl u v x), netLapMatrix_mulVec_at_of_ne_eq_zero Γ₁ u _ fun x hxu ↦ by
+        rw [← coalesce_netLapMatrix_mulVec_inl Γ₁ Γ₂ u v f.property.2 ⟨x, hxu⟩, f.property.1,
+            Pi.zero_apply],
+      by simp [f.property.2]⟩,
+     ⟨fun y ↦ f.val (coalesceInr u v y), netLapMatrix_mulVec_at_of_ne_eq_zero Γ₂ v _ fun y hyv ↦ by
+        rw [← coalesce_netLapMatrix_mulVec_inr Γ₁ Γ₂ u v f.property.2 ⟨y, hyv⟩, f.property.1,
+            Pi.zero_apply],
+      by simp [f.property.2]⟩)
   invFun p :=
-    ⟨fun | none => 0 | some (.inl x) => p.1.1 x.1 | some (.inr y) => p.2.1 y.1,
+    ⟨fun | none => 0 | some (.inl x) => p.1.val x.val | some (.inr y) => p.2.val y.val,
      funext fun a ↦ by
       have h0 : (match (none : CoalesceVertex u v) with
-          | none => (0 : ℝ) | some (.inl x) => p.1.1 x.1 | some (.inr y) => p.2.1 y.1) = 0 := rfl
+          | none => (0 : ℝ) | some (.inl x) => p.1.val x.val | some (.inr y) => p.2.val y.val) =
+              0 := rfl
       have hinl : (fun x : V₁ ↦ match coalesceInl u v x with
-          | none => (0 : ℝ) | some (.inl a) => p.1.1 a.1 | some (.inr b) => p.2.1 b.1) =
-          p.1.1 := by
-        ext x; by_cases hx : x = u <;> [subst hx; skip] <;> simp [p.1.2.2, coalesceInl_of_ne, *]
+          | none => (0 : ℝ) | some (.inl a) => p.1.val a.val | some (.inr b) => p.2.val b.val) =
+          p.1.val := by
+        ext x
+        by_cases hx : x = u <;> [subst hx; skip] <;> simp [p.1.property.2, coalesceInl_of_ne, *]
       have hinr : (fun y : V₂ ↦ match coalesceInr u v y with
-          | none => (0 : ℝ) | some (.inl a) => p.1.1 a.1 | some (.inr b) => p.2.1 b.1) =
-          p.2.1 := by
-        ext y; by_cases hy : y = v <;> [subst hy; skip] <;> simp [p.2.2.2, coalesceInr_of_ne, *]
+          | none => (0 : ℝ) | some (.inl a) => p.1.val a.val | some (.inr b) => p.2.val b.val) =
+          p.2.val := by
+        ext y
+        by_cases hy : y = v <;> [subst hy; skip] <;> simp [p.2.property.2, coalesceInr_of_ne, *]
       rcases a with _ | (x | y)
-      · rw [coalesce_netLapMatrix_mulVec_none Γ₁ Γ₂ u v h0, hinl, hinr, p.1.2.1, p.2.2.1]; simp
-      · rw [coalesce_netLapMatrix_mulVec_inl Γ₁ Γ₂ u v h0 x, hinl, p.1.2.1]; rfl
-      · rw [coalesce_netLapMatrix_mulVec_inr Γ₁ Γ₂ u v h0 y, hinr, p.2.2.1]; rfl, rfl⟩
+      · rw [coalesce_netLapMatrix_mulVec_none Γ₁ Γ₂ u v h0, hinl, hinr, p.1.property.1,
+          p.2.property.1]; simp
+      · rw [coalesce_netLapMatrix_mulVec_inl Γ₁ Γ₂ u v h0 x, hinl, p.1.property.1]; rfl
+      · rw [coalesce_netLapMatrix_mulVec_inr Γ₁ Γ₂ u v h0 y, hinr, p.2.property.1]; rfl, rfl⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv f := Subtype.ext (funext fun a ↦ by
     rcases a with _ | (x | y)
-    · exact f.2.2.symm
-    · simp [← coalesceInl_of_ne v x.2]
-    · simp [← coalesceInr_of_ne u y.2])
+    · exact f.property.2.symm
+    · simp [← coalesceInl_of_ne v x.property]
+    · simp [← coalesceInr_of_ne u y.property])
   right_inv p := Prod.ext
     (Subtype.ext (funext fun x ↦ by
-      by_cases hx : x = u <;> [subst hx; skip] <;> simp [p.1.2.2, coalesceInl_of_ne, *]))
+      by_cases hx : x = u <;> [subst hx; skip] <;> simp [p.1.property.2, coalesceInl_of_ne, *]))
     (Subtype.ext (funext fun y ↦ by
-      by_cases hy : y = v <;> [subst hy; skip] <;> simp [p.2.2.2, coalesceInr_of_ne, *]))
+      by_cases hy : y = v <;> [subst hy; skip] <;> simp [p.2.property.2, coalesceInr_of_ne, *]))
 
 /-- **Coalescence nullity formula**: `(Γ₁.coalesce Γ₂ u v).netLapNullity = Γ₁.netLapNullity +`
 `Γ₂.netLapNullity - 1`. -/

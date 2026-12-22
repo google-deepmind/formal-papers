@@ -49,6 +49,11 @@ This module extends `PaperLib.InformationTheory.Coding.ComplementaryCode` with t
   `PaperLib.InformationTheory.aperiodicCrossCorr_blockModSeq_of_pos_lt`,
   `PaperLib.InformationTheory.aperiodicCrossCorr_blockModSeq_neg_eq`: block-modulated sequence
   aperiodic cross-correlation identities at zero, sub-block, and block-boundary shifts.
+
+## References
+
+* Gobinda Ghosh, Sachin Pathak, *Construction of CCC and ZCCS Through Additive Characters Over
+  Galois Field*, arXiv:2402.09757 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

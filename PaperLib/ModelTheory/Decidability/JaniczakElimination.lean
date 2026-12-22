@@ -38,6 +38,11 @@ quantifier elimination theorem `janicz`.
 - **Extended-signature quantifier elimination**: `FirstOrder.Language.elimExt`,
   `FirstOrder.Language.isQF_elimExt`, `FirstOrder.Language.theoryJExt_models_elimExt`,
   `FirstOrder.Language.exists_isQF_ext_iff`, `FirstOrder.Language.janicz`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,14 +464,15 @@ private lemma exists_config_realize {M : Type*} [langEquiv.Structure M] [hM : M 
     (fun i hlt T hTe hTneq ↦ by
       by_contra hgt
       let e := T.equivFin
-      let f : Fin T.card → M := fun p ↦ xs (e.symm p).1
+      let f : Fin T.card → M := fun p ↦ xs (e.symm p).val
       have hfInj : Function.Injective f := fun a b hab ↦ by
         by_contra hne
-        have hne' : (e.symm a).1 ≠ (e.symm b).1 := fun h ↦ hne (e.symm.injective (Subtype.ext h))
-        have hfalse := hTneq _ (e.symm a).2 _ (e.symm b).2 hne'
+        have hne' : (e.symm a).val ≠ (e.symm b).val :=
+            fun h ↦ hne (e.symm.injective (Subtype.ext h))
+        have hfalse := hTneq _ (e.symm a).property _ (e.symm b).property hne'
         exact (decide_eq_false_iff_not.1 hfalse) hab
       have hge : hasClassGe M (xs i) (sz i + 1) :=
-        hasClassGe_mono (by omega) ⟨f, hfInj, fun p ↦ of_decide_eq_true (hTe _ (e.symm p).2)⟩
+        hasClassGe_mono (by omega) ⟨f, hfInj, fun p ↦ of_decide_eq_true (hTe _ (e.symm p).property)⟩
       exact ((hsz_spec i).2.2.1 hlt).2 hge)
   refine ⟨C, (realize_toFormula_iff C xs).2 ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun m hm ↦ ?_, fun x ↦ ?_⟩⟩
   · simp [C, eqR]
@@ -672,17 +678,19 @@ theorem restrict_iff_ex_models {n k : ℕ} (hk : k < n) (C : JaniczakConfig n (k
               let I : Finset (Fin k) := Finset.univ.filter fun j ↦ C.eRel i.castSucc j.castSucc
               let U : Finset M := I.image xs
               have hchoose : ∀ u ∈ U, ∃ j ∈ I, xs j = u := fun u hu ↦ Finset.mem_image.1 hu
-              let S : Finset (Fin k) := U.attach.image fun u ↦ Classical.choose (hchoose u.1 u.2)
+              let S : Finset (Fin k) :=
+                  U.attach.image fun u ↦ Classical.choose (hchoose u.val u.property)
               have hS_sub : S ⊆ I := fun j hj ↦ by
                 obtain ⟨u, _, rfl⟩ := Finset.mem_image.1 hj
-                exact (Classical.choose_spec (hchoose u.1 u.2)).1
+                exact (Classical.choose_spec (hchoose u.val u.property)).1
               have hS_inj : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → xs a ≠ xs b := fun a ha b hb hab heqx ↦ by
                 obtain ⟨u, _, rfl⟩ := Finset.mem_image.1 ha
                 obtain ⟨w, _, rfl⟩ := Finset.mem_image.1 hb
-                have hu := (Classical.choose_spec (hchoose u.1 u.2)).2
-                have hw := (Classical.choose_spec (hchoose w.1 w.2)).2
+                have hu := (Classical.choose_spec (hchoose u.val u.property)).2
+                have hw := (Classical.choose_spec (hchoose w.val w.property)).2
                 have huw : u = w := Subtype.ext (hu.symm.trans (heqx.trans hw))
-                exact hab (congrArg (fun z : { x // x ∈ U } ↦ Classical.choose (hchoose z.1 z.2))
+                exact hab (congrArg (fun z : { x // x ∈ U } ↦ Classical.choose
+                    (hchoose z.val z.property))
                   huw)
               have hU_sub : U ⊆ S.image xs := fun u hu ↦ Finset.mem_image.2
                 ⟨Classical.choose (hchoose u hu),

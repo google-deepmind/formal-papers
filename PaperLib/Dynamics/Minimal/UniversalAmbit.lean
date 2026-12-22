@@ -53,6 +53,11 @@ Ellis, 1969; Auslander, 1988). It establishes:
   `AddAction.IsUniversalAmbit.isUniversalMinimalFlow_subtype`,
   `AddAction.exists_universalMinimalFlow`, `AddAction.IsUniversalMinimalFlow.exists_equiv`:
   universal minimal $G$-flows, existence, and uniqueness up to equivariant homeomorphism.
+
+## References
+
+* Ankit Vishnubhotla, *Minimal Dynamical System for $\mathbb{R}^n$*, arXiv:2211.16413 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,7 +588,7 @@ structure UniversalAmbit (G : Type u) [AddGroup G] [TopologicalSpace G]
   val : {f : G → unitInterval // RightUniformCont G f} → unitInterval
   /-- Membership in the closure of the image of $G$. -/
   property : val ∈ closure (Set.range fun g : G ↦
-    fun f : {f : G → unitInterval // RightUniformCont G f} ↦ f.1 g)
+    fun f : {f : G → unitInterval // RightUniformCont G f} ↦ f.val g)
 
 namespace UniversalAmbit
 
@@ -603,25 +608,25 @@ instance instT2Space : T2Space (UniversalAmbit G) :=
 
 instance instCompactSpace : CompactSpace (UniversalAmbit G) := by
   have heq : Set.range (UniversalAmbit.val (G := G)) =
-      closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g) := by
+      closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g) := by
     ext y
     exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hy ↦ ⟨UniversalAmbit.mk y hy, rfl⟩⟩
   rw [← isCompact_univ_iff, (isInducing_val G).isCompact_iff, Set.image_univ, heq]
   exact isClosed_closure.isCompact
 
 private lemma shiftAmbient_mem_closure (h : G) {x : RUCFun G → unitInterval}
-    (hx : x ∈ closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g)) :
-    (fun f : RUCFun G ↦ x ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩) ∈
-      closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g) := by
+    (hx : x ∈ closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g)) :
+    (fun f : RUCFun G ↦ x ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩) ∈
+      closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g) := by
   have hcont : Continuous
       (fun y : RUCFun G → unitInterval ↦ fun f : RUCFun G ↦
-        y ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩) :=
+        y ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩) :=
     continuous_pi fun f ↦
-      continuous_apply (⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩ : RUCFun G)
-  have hpre : (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g) ⊆
+      continuous_apply (⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩ : RUCFun G)
+  have hpre : (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g) ⊆
       (fun y : RUCFun G → unitInterval ↦ fun f : RUCFun G ↦
-        y ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩) ⁻¹'
-        closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g) := by
+        y ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩) ⁻¹'
+        closure (Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g) := by
     rintro _ ⟨g, rfl⟩
     refine subset_closure ⟨h + g, ?_⟩
     ext f
@@ -630,54 +635,54 @@ private lemma shiftAmbient_mem_closure (h : G) {x : RUCFun G → unitInterval}
 
 instance instAddAction : AddAction G (UniversalAmbit G) where
   vadd h x :=
-    UniversalAmbit.mk (fun f ↦ x.val ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩)
+    UniversalAmbit.mk (fun f ↦ x.val ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩)
       (by exact shiftAmbient_mem_closure G h x.property)
   zero_vadd x := by
     ext f
-    change (x.val ⟨fun g ↦ f.1 (0 + g), _⟩ : ℝ) = (x.val f : ℝ)
+    change (x.val ⟨fun g ↦ f.val (0 + g), _⟩ : ℝ) = (x.val f : ℝ)
     congr 2
     ext g
     dsimp only
     rw [zero_add]
   add_vadd h₁ h₂ x := by
     ext f
-    change (x.val ⟨fun g ↦ f.1 ((h₁ + h₂) + g), _⟩ : ℝ) =
-      (x.val ⟨fun g ↦ f.1 (h₁ + (h₂ + g)), _⟩ : ℝ)
+    change (x.val ⟨fun g ↦ f.val ((h₁ + h₂) + g), _⟩ : ℝ) =
+      (x.val ⟨fun g ↦ f.val (h₁ + (h₂ + g)), _⟩ : ℝ)
     congr 2
     ext g
     dsimp only
     rw [add_assoc]
 
 private lemma dist_eval_shift_lt {x : UniversalAmbit G} {f : RUCFun G} {h h₀ : G} {ε : ℝ}
-    (hclose : ∀ g : G, dist (f.1 (h + g)) (f.1 (h₀ + g)) < ε) :
-    dist (x.val ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩)
-      (x.val ⟨fun g ↦ f.1 (h₀ + g), f.2.vadd_left h₀⟩) ≤ ε := by
-  let f₁ : RUCFun G := ⟨fun g ↦ f.1 (h + g), f.2.vadd_left h⟩
-  let f₂ : RUCFun G := ⟨fun g ↦ f.1 (h₀ + g), f.2.vadd_left h₀⟩
+    (hclose : ∀ g : G, dist (f.val (h + g)) (f.val (h₀ + g)) < ε) :
+    dist (x.val ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩)
+      (x.val ⟨fun g ↦ f.val (h₀ + g), f.property.vadd_left h₀⟩) ≤ ε := by
+  let f₁ : RUCFun G := ⟨fun g ↦ f.val (h + g), f.property.vadd_left h⟩
+  let f₂ : RUCFun G := ⟨fun g ↦ f.val (h₀ + g), f.property.vadd_left h₀⟩
   change dist (x.val f₁ : ℝ) (x.val f₂ : ℝ) ≤ ε
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   let U₁ : Set (RUCFun G → unitInterval) := {y | dist (y f₁ : ℝ) (x.val f₁ : ℝ) < δ / 2}
   let U₂ : Set (RUCFun G → unitInterval) := {y | dist (y f₂ : ℝ) (x.val f₂ : ℝ) < δ / 2}
   have hU₁ : IsOpen U₁ :=
-    isOpen_lt (Continuous.dist (continuous_subtype_val.comp (continuous_apply f₁)) continuous_const)
+    isOpen_lt (Continuous.dist (continuous_subtypeVal.comp (continuous_apply f₁)) continuous_const)
       continuous_const
   have hU₂ : IsOpen U₂ :=
-    isOpen_lt (Continuous.dist (continuous_subtype_val.comp (continuous_apply f₂)) continuous_const)
+    isOpen_lt (Continuous.dist (continuous_subtypeVal.comp (continuous_apply f₂)) continuous_const)
       continuous_const
   have hxU : x.val ∈ U₁ ∩ U₂ := by
     simp [U₁, U₂, dist_self, half_pos hδ]
   rcases mem_closure_iff.mp x.property (U₁ ∩ U₂) (hU₁.inter hU₂) hxU with
     ⟨_, ⟨hy₁, hy₂⟩, ⟨g, rfl⟩⟩
-  have h1 : dist (x.val f₁ : ℝ) (f₁.1 g : ℝ) < δ / 2 := by
+  have h1 : dist (x.val f₁ : ℝ) (f₁.val g : ℝ) < δ / 2 := by
     rw [dist_comm]
     exact hy₁
-  have h2 : dist (f₂.1 g : ℝ) (x.val f₂ : ℝ) < δ / 2 := hy₂
-  have h3 : dist (f₁.1 g : ℝ) (f₂.1 g : ℝ) ≤ ε := le_of_lt (hclose g)
+  have h2 : dist (f₂.val g : ℝ) (x.val f₂ : ℝ) < δ / 2 := hy₂
+  have h3 : dist (f₁.val g : ℝ) (f₂.val g : ℝ) ≤ ε := le_of_lt (hclose g)
   have ht1 : dist (x.val f₁ : ℝ) (x.val f₂ : ℝ) ≤
-      dist (x.val f₁ : ℝ) (f₁.1 g : ℝ) + dist (f₁.1 g : ℝ) (x.val f₂ : ℝ) :=
+      dist (x.val f₁ : ℝ) (f₁.val g : ℝ) + dist (f₁.val g : ℝ) (x.val f₂ : ℝ) :=
     dist_triangle _ _ _
-  have ht2 : dist (f₁.1 g : ℝ) (x.val f₂ : ℝ) ≤
-      dist (f₁.1 g : ℝ) (f₂.1 g : ℝ) + dist (f₂.1 g : ℝ) (x.val f₂ : ℝ) :=
+  have ht2 : dist (f₁.val g : ℝ) (x.val f₂ : ℝ) ≤
+      dist (f₁.val g : ℝ) (f₂.val g : ℝ) + dist (f₂.val g : ℝ) (x.val f₂ : ℝ) :=
     dist_triangle _ _ _
   linarith
 
@@ -689,16 +694,16 @@ instance instContinuousVAdd : ContinuousVAdd G (UniversalAmbit G) where
     rintro ⟨h₀, x₀⟩
     rw [ContinuousAt, Metric.nhds_basis_ball.tendsto_right_iff]
     intro ε hε
-    obtain ⟨V, hV, hVf⟩ := f.2 (ε / 3) (by linarith)
+    obtain ⟨V, hV, hVf⟩ := f.property (ε / 3) (by linarith)
     have hsub : Continuous (fun h : G ↦ h - h₀) := continuous_id.sub continuous_const
     have hUh_nhds : {h : G | h - h₀ ∈ V} ∈ 𝓝 h₀ :=
       hsub.continuousAt (x := h₀) (by simpa [sub_self] using hV)
-    let f₀ : RUCFun G := ⟨fun g ↦ f.1 (h₀ + g), f.2.vadd_left h₀⟩
+    let f₀ : RUCFun G := ⟨fun g ↦ f.val (h₀ + g), f.property.vadd_left h₀⟩
     let Ux : Set (UniversalAmbit G) := {x | dist (x.val f₀ : ℝ) (x₀.val f₀ : ℝ) < ε / 2}
     have hUx_open : IsOpen Ux :=
       isOpen_lt
         (Continuous.dist
-          (continuous_subtype_val.comp
+          (continuous_subtypeVal.comp
             ((continuous_apply f₀).comp (isInducing_val G).continuous))
           continuous_const)
         continuous_const
@@ -706,7 +711,7 @@ instance instContinuousVAdd : ContinuousVAdd G (UniversalAmbit G) where
     have hUx_nhds : Ux ∈ 𝓝 x₀ := hUx_open.mem_nhds hx₀Ux
     filter_upwards [prod_mem_nhds hUh_nhds hUx_nhds] with p hp
     rcases hp with ⟨hhUh, hxUx⟩
-    have hclose : ∀ g : G, dist (f.1 (p.1 + g)) (f.1 (h₀ + g)) < ε / 3 := by
+    have hclose : ∀ g : G, dist (f.val (p.1 + g)) (f.val (h₀ + g)) < ε / 3 := by
       intro g
       have heq : (p.1 - h₀) + (h₀ + g) = p.1 + g := by
         rw [sub_eq_add_neg, add_assoc, neg_add_cancel_left]
@@ -731,13 +736,13 @@ into its canonical universal ambit. -/
 @[expose]
 def universalAmbitUnit (G : Type u) [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     (g : G) : UniversalAmbit G :=
-  ⟨fun f ↦ f.1 g, subset_closure ⟨g, rfl⟩⟩
+  ⟨fun f ↦ f.val g, subset_closure ⟨g, rfl⟩⟩
 
 /-- Continuity of the canonical map $\iota_G : G \to \mathcal{S}(G)$. -/
 theorem continuous_universalAmbitUnit (G : Type u) [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] : Continuous (universalAmbitUnit G) := by
   rw [(UniversalAmbit.isInducing_val G).continuous_iff]
-  exact continuous_pi fun f ↦ f.2.continuous
+  exact continuous_pi fun f ↦ f.property.continuous
 
 /-- The image of $G$ under $\iota_G : G \to \mathcal{S}(G)$ is dense in $\mathcal{S}(G)$. -/
 theorem denseRange_universalAmbitUnit (G : Type u) [AddGroup G] [TopologicalSpace G]
@@ -745,7 +750,7 @@ theorem denseRange_universalAmbitUnit (G : Type u) [AddGroup G] [TopologicalSpac
   intro x
   rw [(UniversalAmbit.isInducing_val G).closure_eq_preimage_closure_image]
   have hrange : UniversalAmbit.val '' Set.range (universalAmbitUnit G) =
-      Set.range fun g : G ↦ fun f : RUCFun G ↦ f.1 g := by
+      Set.range fun g : G ↦ fun f : RUCFun G ↦ f.val g := by
     ext y
     simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
     rfl
@@ -882,10 +887,10 @@ theorem isUniversalAmbit_universalAmbit (G : Type u) [AddGroup G] [TopologicalSp
     have hleft_cont : Continuous (fun z : UniversalAmbit G ↦
         (z.val ⟨fun g ↦ ψ ((h + g) +ᵥ y₀),
           (rightUniformCont_orbit_eval y₀ ψ).vadd_left h⟩ : ℝ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         ((continuous_apply _).comp (UniversalAmbit.isInducing_val G).continuous)
     have hright_cont : Continuous (fun z : UniversalAmbit G ↦ (ψ (h +ᵥ liftFun z) : ℝ)) :=
-      continuous_subtype_val.comp (ψ.continuous.comp ((continuous_const_vadd h).comp hlift_cont))
+      continuous_subtypeVal.comp (ψ.continuous.comp ((continuous_const_vadd h).comp hlift_cont))
     refine congr_fun (Continuous.ext_on (denseRange_universalAmbitUnit G) hleft_cont
       hright_cont ?_) x
     rintro _ ⟨g, rfl⟩
@@ -970,14 +975,14 @@ theorem IsUniversalMinimalFlow.exists_surjective_equivariant {G : Type u} [AddMo
 @[expose, instance_reducible]
 def subtypeAddAction {G X : Type*} [AddMonoid G] [AddAction G X] {M : Set X}
     (hM : ∀ (g : G) {x : X}, x ∈ M → g +ᵥ x ∈ M) : AddAction G {x : X // x ∈ M} where
-  vadd g x := ⟨g +ᵥ x.1, hM g x.2⟩
-  zero_vadd x := Subtype.ext (zero_vadd G x.1)
-  add_vadd g₁ g₂ x := Subtype.ext (add_vadd g₁ g₂ x.1)
+  vadd g x := ⟨g +ᵥ x.val, hM g x.property⟩
+  zero_vadd x := Subtype.ext (zero_vadd G x.val)
+  add_vadd g₁ g₂ x := Subtype.ext (add_vadd g₁ g₂ x.val)
 
 @[simp]
 theorem subtypeAddAction_vadd {G X : Type*} [AddMonoid G] [AddAction G X] {M : Set X}
     (hM : ∀ (g : G) {x : X}, x ∈ M → g +ᵥ x ∈ M) (g : G) (x : {x : X // x ∈ M}) :
-    (@VAdd.vadd G {x : X // x ∈ M} (subtypeAddAction hM).toVAdd g x).1 = g +ᵥ x.1 := rfl
+    (@VAdd.vadd G {x : X // x ∈ M} (subtypeAddAction hM).toVAdd g x).val = g +ᵥ x.val := rfl
 
 /-- Joint continuity of the induced additive action on a $G$-invariant subset $M \subseteq X$. -/
 theorem subtypeContinuousVAdd {G X : Type*} [AddMonoid G] [TopologicalSpace G]
@@ -986,7 +991,7 @@ theorem subtypeContinuousVAdd {G X : Type*} [AddMonoid G] [TopologicalSpace G]
     @ContinuousVAdd G {x : X // x ∈ M} (subtypeAddAction hM).toVAdd _ _ := by
   let _ : AddAction G {x : X // x ∈ M} := subtypeAddAction hM
   exact ⟨(continuous_vadd.comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _⟩
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _⟩
 
 /-- Every minimal closed $G$-invariant subset $M \subseteq X$ carries a minimal $G$-action on
 the subtype `{x : X // x ∈ M}` when the ambient action is pointwise continuous. -/
@@ -998,9 +1003,9 @@ theorem IsMinimalSet.isMinimal_subtype {G X : Type*} [AddMonoid G] [TopologicalS
   refine ⟨fun x ↦ ?_⟩
   rw [dense_iff_inter_open]
   rintro U ⟨V, hVo, rfl⟩ ⟨y, hyV⟩
-  have hcl : y.1 ∈ closure (AddAction.orbit G x.1) := by
-    rw [hM.closure_orbit_eq x.2]
-    exact y.2
+  have hcl : y.val ∈ closure (AddAction.orbit G x.val) := by
+    rw [hM.closure_orbit_eq x.property]
+    exact y.property
   rcases mem_closure_iff.mp hcl V hVo hyV with ⟨_, hzV, ⟨g, rfl⟩⟩
   exact ⟨g +ᵥ x, hzV, AddAction.mem_orbit x g⟩
 
@@ -1022,10 +1027,10 @@ theorem IsUniversalAmbit.isUniversalMinimalFlow_subtype {G : Type u} [AddMonoid 
     fun Y _ _ _ _ _ _ hY ↦ ?_⟩
   obtain ⟨y₀⟩ := ‹Nonempty Y›
   obtain ⟨Φ, _⟩ := hX.exists_surjective_ambitHom Y y₀ (IsAmbit.of_isMinimal y₀)
-  let φ : {x : X // x ∈ M} → Y := fun x ↦ Φ x.1
-  have hφc : Continuous φ := Φ.continuous.comp continuous_subtype_val
+  let φ : {x : X // x ∈ M} → Y := fun x ↦ Φ x.val
+  have hφc : Continuous φ := Φ.continuous.comp continuous_subtypeVal
   have hφeq : ∀ (g : G) (x : {x : X // x ∈ M}), φ (g +ᵥ x) = g +ᵥ φ x :=
-    fun g x ↦ Φ.map_vadd g x.1
+    fun g x ↦ Φ.map_vadd g x.val
   have hφs : Function.Surjective φ :=
     AddAction.surjective_of_isMinimal hφc hφeq
   exact ⟨φ, hφc, hφeq, hφs⟩
@@ -1092,17 +1097,17 @@ private lemma right_inverse_of_minimal_subtype_universalAmbit {G : Type u} [AddG
   let E := MulAction.EllisSemigroup (Multiplicative G) X
   let L₀ : Set E := {p : E | p x₀ ∈ M}
   have hL₀_ne : L₀.Nonempty := by
-    have hu_cl : u.1 ∈ closure (MulAction.orbit (Multiplicative G) x₀) := by
+    have hu_cl : u.val ∈ closure (MulAction.orbit (Multiplicative G) x₀) := by
       have hbase := isAmbit_universalAmbitBase G
       rw [isAmbit_iff] at hbase
-      exact hbase.closure_eq ▸ Set.mem_univ u.1
+      exact hbase.closure_eq ▸ Set.mem_univ u.val
     rw [MulAction.closure_orbit_eq_range_ellisSemigroup x₀] at hu_cl
     rcases hu_cl with ⟨p, hp⟩
     dsimp only at hp
     refine ⟨p, ?_⟩
     change p x₀ ∈ M
     rw [hp]
-    exact u.2
+    exact u.property
   have hL₀_cl : IsClosed L₀ :=
     hM.isClosed.preimage (MulAction.EllisSemigroup.continuous_eval x₀)
   have hL₀_ideal : Semigroup.IsLeftIdeal E L₀ := by
@@ -1124,7 +1129,7 @@ private lemma right_inverse_of_minimal_subtype_universalAmbit {G : Type u} [AddG
   obtain ⟨e, heL, heidem, _⟩ :=
     MulAction.EllisSemigroup.exists_isIdempotentElem_and_right_id hLmin
   let u₀ : MSub := ⟨e x₀, hLI heL⟩
-  have heu₀ : e u₀.1 = u₀.1 := by
+  have heu₀ : e u₀.val = u₀.val := by
     change e (e x₀) = e x₀
     exact DFunLike.congr_fun heidem.eq x₀
   have hαs : Function.Surjective α := AddAction.surjective_of_isMinimal hαc hαeq
@@ -1136,34 +1141,34 @@ private lemma right_inverse_of_minimal_subtype_universalAmbit {G : Type u} [AddG
   have hcomp_eq : AmbitHom.comp ⟨α, hαc, hαeq, hm₀⟩ ρm₀ = ρu₀ :=
     AmbitHom.ext_of_isAmbit (isAmbit_universalAmbitBase G) _ _
   have he_comm : ∀ (ψ : X → MSub), Continuous ψ → (∀ g : G, ∀ x : X, ψ (g +ᵥ x) = g +ᵥ ψ x) →
-      ∀ x : X, (ψ (e x)).1 = e (ψ x).1 := by
+      ∀ x : X, (ψ (e x)).val = e (ψ x).val := by
     intro ψ hψc hψeq x
-    let S : Set (X → X) := {f : X → X | (ψ (f x)).1 = f (ψ x).1}
+    let S : Set (X → X) := {f : X → X | (ψ (f x)).val = f (ψ x).val}
     have hS_cl : IsClosed S :=
       isClosed_eq
-        (continuous_subtype_val.comp (hψc.comp (continuous_apply x)))
-        (continuous_apply (ψ x).1)
+        (continuous_subtypeVal.comp (hψc.comp (continuous_apply x)))
+        (continuous_apply (ψ x).val)
     have hS_sub : Set.range (fun g : Multiplicative G ↦ (g • · : X → X)) ⊆ S := by
       rintro _ ⟨g, rfl⟩
-      change (ψ (g.toAdd +ᵥ x)).1 = g.toAdd +ᵥ (ψ x).1
+      change (ψ (g.toAdd +ᵥ x)).val = g.toAdd +ᵥ (ψ x).val
       rw [hψeq g.toAdd x]
       rfl
-    exact closure_minimal hS_sub hS_cl e.2
-  let w : MSub := ρm₀ u₀.1
+    exact closure_minimal hS_sub hS_cl e.mem_ellisSemigroupSet'
+  let w : MSub := ρm₀ u₀.val
   have hαw : α w = u₀ := by
-    have h1 : α (ρm₀ u₀.1) = ρu₀ u₀.1 := DFunLike.congr_fun hcomp_eq u₀.1
+    have h1 : α (ρm₀ u₀.val) = ρu₀ u₀.val := DFunLike.congr_fun hcomp_eq u₀.val
     rw [h1]
     apply Subtype.ext
-    have h2 : (ρu₀ (e x₀)).1 = e (ρu₀ x₀).1 :=
+    have h2 : (ρu₀ (e x₀)).val = e (ρu₀ x₀).val :=
       he_comm ρu₀ ρu₀.continuous ρu₀.map_vadd x₀
-    change (ρu₀ u₀.1).1 = u₀.1
-    have hu₀_eq : u₀.1 = e x₀ := rfl
+    change (ρu₀ u₀.val).val = u₀.val
+    have hu₀_eq : u₀.val = e x₀ := rfl
     rw [hu₀_eq, h2, ρu₀.map_base, heu₀]
   obtain ⟨ρw, _⟩ := (isUniversalAmbit_universalAmbit G).exists_surjective_ambitHom
     MSub w (IsAmbit.of_isMinimal w)
-  let β : MSub → MSub := fun m ↦ ρw m.1
-  have hβc : Continuous β := ρw.continuous.comp continuous_subtype_val
-  have hβeq : ∀ (g : G) (m : MSub), β (g +ᵥ m) = g +ᵥ β m := fun g m ↦ ρw.map_vadd g m.1
+  let β : MSub → MSub := fun m ↦ ρw m.val
+  have hβc : Continuous β := ρw.continuous.comp continuous_subtypeVal
+  have hβeq : ∀ (g : G) (m : MSub), β (g +ᵥ m) = g +ᵥ β m := fun g m ↦ ρw.map_vadd g m.val
   have hαβ_u₀ : α (β u₀) = u₀ := by
     apply Subtype.ext
     let αExt : X → MSub := fun x ↦ α (ρw x)
@@ -1172,12 +1177,12 @@ private lemma right_inverse_of_minimal_subtype_universalAmbit {G : Type u} [AddG
       change α (ρw (g +ᵥ x)) = g +ᵥ α (ρw x)
       rw [ρw.map_vadd]
       exact hαeq g (ρw x)
-    have h2 : (αExt (e x₀)).1 = e (αExt x₀).1 :=
+    have h2 : (αExt (e x₀)).val = e (αExt x₀).val :=
       he_comm αExt hαExt_c hαExt_eq x₀
     have hbase : αExt x₀ = u₀ := by
       change α (ρw x₀) = u₀
       rw [ρw.map_base, hαw]
-    change (αExt (e x₀)).1 = u₀.1
+    change (αExt (e x₀)).val = u₀.val
     rw [h2, hbase, heu₀]
   refine ⟨β, hβc, hβeq, fun m ↦ ?_⟩
   refine congr_fun (Continuous.ext_on (hmin.dense_orbit u₀) (hαc.comp hβc) continuous_id ?_) m

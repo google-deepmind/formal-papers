@@ -74,6 +74,9 @@ the Duffin / Bramble–Hubbard / Thomée pointwise convergence theorem as `h →
   Dirichlet problem for Poisson's equation*, Numer. Math. **4** (1962), 313–327.
 * V. Thomée, *Discrete interior Schauder estimates for elliptic difference operators*, J. Soc.
   Indust. Appl. Math. **12** (1964), 650–664.
+* Akif Ibragimov, Ernest Zakirov, Ilya Indrupskiy, Daniil Anikeev, *Fundamentals in Peaceman
+  Model for Well-Block radius For Non-Linear Flows Near Well*, arXiv:2203.10140 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,9 +192,9 @@ private lemma continuousOn_neg_planarNewtonianKernel_frontier {U : Set ℂ}
     (hU : IsOpen U) (h0 : (0 : ℂ) ∈ U) :
     ContinuousOn (fun w : ℂ ↦ -TauCeti.planarNewtonianKernel w) (frontier U) := by
   refine continuousOn_iff_continuous_domRestrict.mpr (continuous_iff_continuousAt.mpr fun ξ ↦ ?_)
-  have hne : (ξ : ℂ) ≠ 0 := fun h ↦ zero_notMem_frontier_of_isOpen hU h0 (h ▸ ξ.2)
+  have hne : (ξ : ℂ) ≠ 0 := fun h ↦ zero_notMem_frontier_of_isOpen hU h0 (h ▸ ξ.property)
   exact ((TauCeti.contDiffAt_planarNewtonianKernel (n := 0) hne).continuousAt.neg).comp
-    continuous_subtype_val.continuousAt
+    continuous_subtypeVal.continuousAt
 
 private lemma exists_isBarrier_of_hasPlanarExteriorSphere {U : Set ℂ}
     (hU_ext : HasPlanarExteriorSphere U) :
@@ -383,11 +386,11 @@ theorem planarDirichletGreen_nonneg {U : Set ℂ} (hU : IsOpen U) (hb : Bornolog
     refine continuousOn_iff_continuous_domRestrict.mpr (continuous_iff_continuousAt.mpr fun x ↦ ?_)
     have hne : (x : ℂ) ≠ 0 := by
       intro hx0
-      have hx_not_ball := (hclV_sub x.2).2
+      have hx_not_ball := (hclV_sub x.property).2
       rw [hx0] at hx_not_ball
       exact hx_not_ball (mem_ball_self hr_pos)
     exact (TauCeti.contDiffAt_planarNewtonianKernel (n := 0) hne).continuousAt.comp
-      continuous_subtype_val.continuousAt
+      continuous_subtypeVal.continuousAt
   have hG_harmV : HarmonicOnNhd G V :=
     (planarDirichletGreen_harmonicOnNhd hU hb h0).mono fun w hw ↦
       ⟨hw.1, fun hw0 ↦ hw.2 (mem_closedBall_zero_iff.mpr (by rw [hw0, norm_zero]; exact hr_pos.le))⟩
@@ -671,7 +674,7 @@ private def discreteExt (S : Finset (ℤ × ℤ)) (u : S → ℝ) (q : ℤ × �
   if hq : q ∈ S then u ⟨q, hq⟩ else 0
 
 private def discreteLaplacian5Op (S : Finset (ℤ × ℤ)) : (S → ℝ) →ₗ[ℝ] (S → ℝ) where
-  toFun u p := discreteLaplacian5 (discreteExt S u) p.1
+  toFun u p := discreteLaplacian5 (discreteExt S u) p.val
   map_add' u v := by
     ext p
     have hext : discreteExt S (u + v) = discreteExt S u + discreteExt S v := by
@@ -698,28 +701,29 @@ private lemma discrete_min_principle (S : Finset (ℤ × ℤ)) {u : S → ℝ}
   have hm_neg : m < 0 := (hm_min p₀ (Finset.mem_univ p₀)).trans_lt hp₀
   let T : Finset S := Finset.univ.filter fun p : S ↦ u p = m
   have hT_ne : T.Nonempty := ⟨m_pt, Finset.mem_filter.mpr ⟨Finset.mem_univ m_pt, rfl⟩⟩
-  obtain ⟨p, hpT, hp_max⟩ := Finset.exists_max_image T (fun q : S ↦ q.1.1) hT_ne
+  obtain ⟨p, hpT, hp_max⟩ := Finset.exists_max_image T (fun q : S ↦ q.val.1) hT_ne
   have hup : u p = m := (Finset.mem_filter.mp hpT).2
-  have hright_gt : m < discreteExt S u (p.1.1 + 1, p.1.2) := by
-    by_cases hr : (p.1.1 + 1, p.1.2) ∈ S
-    · have hnotT : (⟨(p.1.1 + 1, p.1.2), hr⟩ : S) ∉ T := by
+  have hright_gt : m < discreteExt S u (p.val.1 + 1, p.val.2) := by
+    by_cases hr : (p.val.1 + 1, p.val.2) ∈ S
+    · have hnotT : (⟨(p.val.1 + 1, p.val.2), hr⟩ : S) ∉ T := by
         intro hmem
-        have := hp_max ⟨(p.1.1 + 1, p.1.2), hr⟩ hmem
+        have := hp_max ⟨(p.val.1 + 1, p.val.2), hr⟩ hmem
         dsimp only at this
         omega
-      have hne : u ⟨(p.1.1 + 1, p.1.2), hr⟩ ≠ m := fun heq ↦
+      have hne : u ⟨(p.val.1 + 1, p.val.2), hr⟩ ≠ m := fun heq ↦
         hnotT (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩)
-      have hge : m ≤ u ⟨(p.1.1 + 1, p.1.2), hr⟩ := hm_min _ (Finset.mem_univ _)
+      have hge : m ≤ u ⟨(p.val.1 + 1, p.val.2), hr⟩ := hm_min _ (Finset.mem_univ _)
       simpa [discreteExt, hr] using lt_of_le_of_ne hge (Ne.symm hne)
     · simpa [discreteExt, hr] using hm_neg
   have hge_ext : ∀ q : ℤ × ℤ, m ≤ discreteExt S u q := fun q ↦ by
     by_cases hq : q ∈ S
     · simpa [discreteExt, hq] using hm_min ⟨q, hq⟩ (Finset.mem_univ _)
     · simpa [discreteExt, hq] using hm_neg.le
-  have hLp : 0 ≤ discreteLaplacian5 (discreteExt S u) p.1 := hL p
-  have hp_ext : discreteExt S u p.1 = u p := by simp [discreteExt, p.2]
+  have hLp : 0 ≤ discreteLaplacian5 (discreteExt S u) p.val := hL p
+  have hp_ext : discreteExt S u p.val = u p := by simp [discreteExt, p.property]
   rw [discreteLaplacian5_def, hp_ext] at hLp
-  linarith [hge_ext (p.1.1 - 1, p.1.2), hge_ext (p.1.1, p.1.2 + 1), hge_ext (p.1.1, p.1.2 - 1)]
+  linarith [hge_ext (p.val.1 - 1, p.val.2), hge_ext (p.val.1, p.val.2 + 1),
+    hge_ext (p.val.1, p.val.2 - 1)]
 
 private lemma discreteLaplacian5Op_injective (S : Finset (ℤ × ℤ)) :
     Function.Injective (discreteLaplacian5Op S) := by
@@ -754,7 +758,7 @@ def discretePlanarGreen (U : Set ℂ) (h : ℝ) : ℤ × ℤ → ℝ := by
   classical
   exact if hb : Bornology.IsBounded U ∧ 0 < h then
     let S := gridFinset U h hb.1 hb.2
-    discreteExt S ((discreteLaplacian5Equiv S).symm fun p ↦ if p.1 = (0, 0) then 1 else 0)
+    discreteExt S ((discreteLaplacian5Equiv S).symm fun p ↦ if p.val = (0, 0) then 1 else 0)
   else 0
 
 private theorem discretePlanarGreen_eq_dite (U : Set ℂ) (h : ℝ) :
@@ -762,7 +766,7 @@ private theorem discretePlanarGreen_eq_dite (U : Set ℂ) (h : ℝ) :
       classical
       exact if hb : Bornology.IsBounded U ∧ 0 < h then
         let S := gridFinset U h hb.1 hb.2
-        discreteExt S ((discreteLaplacian5Equiv S).symm fun p ↦ if p.1 = (0, 0) then 1 else 0)
+        discreteExt S ((discreteLaplacian5Equiv S).symm fun p ↦ if p.val = (0, 0) then 1 else 0)
       else 0 := rfl
 
 /-- Off `discreteGridSupport U h`, `discretePlanarGreen U h` vanishes. -/
@@ -785,14 +789,14 @@ theorem discretePlanarGreen_eq {U : Set ℂ} (hb : Bornology.IsBounded U) {h : �
   set S := gridFinset U h hb hh
   have hpS : p ∈ S := mem_gridFinset.mpr hp
   have hG : discretePlanarGreen U h =
-      discreteExt S ((discreteLaplacian5Equiv S).symm fun q ↦ if q.1 = (0, 0) then 1 else 0) := by
+      discreteExt S
+        ((discreteLaplacian5Equiv S).symm fun q ↦ if q.val = (0, 0) then 1 else 0) := by
     rw [discretePlanarGreen_eq_dite]
     simp only [hb, hh, and_self, ↓reduceDIte]
     rfl
   rw [hG]
-  have hev := congrFun
-    ((discreteLaplacian5Equiv S).apply_symm_apply fun q : S ↦ if q.1 = (0, 0) then (1 : ℝ) else 0)
-    ⟨p, hpS⟩
+  have hev := congrFun ((discreteLaplacian5Equiv S).apply_symm_apply
+    fun q : S ↦ if q.val = (0, 0) then (1 : ℝ) else 0) ⟨p, hpS⟩
   exact hev
 
 /-- Uniqueness of the five-point discrete Dirichlet Green's function on
@@ -805,23 +809,25 @@ theorem discretePlanarGreen_unique {U : Set ℂ} (hb : Bornology.IsBounded U) {h
     u = discretePlanarGreen U h := by
   classical
   set S := gridFinset U h hb hh
-  let uS : S → ℝ := fun p ↦ u p.1
+  let uS : S → ℝ := fun p ↦ u p.val
   have hu_ext : discreteExt S uS = u := by
     ext q
     by_cases hq : q ∈ S
     · simp [discreteExt, hq, uS]
     · have hqn : q ∉ discreteGridSupport U h := by simpa [S, mem_gridFinset] using hq
       simp [discreteExt, hq, hsupp q hqn]
-  have hop : discreteLaplacian5Equiv S uS = fun p : S ↦ if p.1 = (0, 0) then 1 else 0 := by
+  have hop : discreteLaplacian5Equiv S uS = fun p : S ↦ if p.val = (0, 0) then 1 else 0 := by
     ext p
-    have hpU : p.1 ∈ discreteGridSupport U h := mem_gridFinset.mp p.2
-    change discreteLaplacian5 (discreteExt S uS) p.1 = _
+    have hpU : p.val ∈ discreteGridSupport U h := mem_gridFinset.mp p.property
+    change discreteLaplacian5 (discreteExt S uS) p.val = _
     rw [hu_ext]
-    exact hpde p.1 hpU
-  have huS_eq : uS = (discreteLaplacian5Equiv S).symm fun p : S ↦ if p.1 = (0, 0) then 1 else 0 :=
+    exact hpde p.val hpU
+  have huS_eq :
+      uS = (discreteLaplacian5Equiv S).symm fun p : S ↦ if p.val = (0, 0) then 1 else 0 :=
     (discreteLaplacian5Equiv S).eq_symm_apply.mpr hop
   have hG : discretePlanarGreen U h =
-      discreteExt S ((discreteLaplacian5Equiv S).symm fun q ↦ if q.1 = (0, 0) then 1 else 0) := by
+      discreteExt S
+        ((discreteLaplacian5Equiv S).symm fun q ↦ if q.val = (0, 0) then 1 else 0) := by
     rw [discretePlanarGreen_eq_dite]
     simp only [hb, hh, and_self, ↓reduceDIte]
     rfl
@@ -835,11 +841,11 @@ theorem discretePlanarGreen_nonneg (U : Set ℂ) (h : ℝ) (p : ℤ × ℤ) :
   split_ifs with hb
   · set S := gridFinset U h hb.1 hb.2
     by_cases hpS : p ∈ S
-    · set u := (discreteLaplacian5Equiv S).symm fun q : S ↦ if q.1 = (0, 0) then (1 : ℝ) else 0
+    · set u := (discreteLaplacian5Equiv S).symm fun q : S ↦ if q.val = (0, 0) then (1 : ℝ) else 0
       have hL : ∀ q : S, 0 ≤ discreteLaplacian5Op S u q := fun q ↦ by
         have hev := congrFun ((discreteLaplacian5Equiv S).apply_symm_apply
-          fun r : S ↦ if r.1 = (0, 0) then (1 : ℝ) else 0) q
-        have hq_eq : discreteLaplacian5Op S u q = if q.1 = (0, 0) then 1 else 0 := hev
+          fun r : S ↦ if r.val = (0, 0) then (1 : ℝ) else 0) q
+        have hq_eq : discreteLaplacian5Op S u q = if q.val = (0, 0) then 1 else 0 := hev
         rw [hq_eq]
         split_ifs <;> norm_num
       simpa [discreteExt, hpS] using discrete_min_principle S hL ⟨p, hpS⟩

@@ -4,7 +4,6 @@ public import PaperLib.Analysis.Fourier.LatticeFuglede.Basic
 
 import Mathlib.Analysis.Fourier.AddCircleMulti
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
 # Fuglede's Lattice Theorem and Linear Change-of-Variables Invariance
@@ -66,6 +65,11 @@ lattices $A^{-\mathsf{T}} \mathbb{Z}^d$.
   `MeasureTheory.isExponentialOrthogonalBasis_two_smul_unitCubeIco_finTwo`,
   `MeasureTheory.not_isTranslationalTileWith_unitCubeIco_two_smul_one_finTwo`,
   `MeasureTheory.not_isExponentialOrthogonalBasis_unitCubeIco_dual_two_smul_one_finTwo`
+
+## References
+
+* Mihail N. Kolountzakis, *Fuglede's conjecture on orthogonal bases of exponentials*,
+  arXiv:2509.05782 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,13 +184,13 @@ theorem isTranslationalTileWith_iff_tilesAtLevelAE_indicator
       measure_mono_null (t := {x | ¬ ∃! t, t ∈ T ∧ x ∈ t +ᵥ Ω})
         (fun x ⟨_, hnot⟩ ⟨t, ⟨ht, hxt⟩, _⟩ ↦ hnot (Set.mem_iUnion₂.mpr ⟨t, ht, hxt⟩)) hbad
     have hpa : Pairwise (AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d))) on
-        fun t : T ↦ t.1 +ᵥ Ω) :=
-      fun t₁ t₂ hne ↦ hdisj t₁.1 t₁.2 t₂.1 t₂.2 fun hv ↦ hne (Subtype.ext hv)
+        fun t : T ↦ t.val +ᵥ Ω) :=
+      fun t₁ t₂ hne ↦ hdisj t₁.val t₁.property t₂.val t₂.property fun hv ↦ hne (Subtype.ext hv)
     have hcnt : Countable T := Set.countable_univ_iff.mp <| by
-      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.1 +ᵥ Ω)} by
+      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.val +ᵥ Ω)} by
         ext t; simp [measure_vadd, hpos]]
       exact Measure.countable_meas_pos_of_disjoint_iUnion₀
-        (fun t : T ↦ (hmeas.const_vadd t.1).nullMeasurableSet) hpa
+        (fun t : T ↦ (hmeas.const_vadd t.val).nullMeasurableSet) hpa
     exact ⟨hmeas, hpos, hfin, Set.to_countable T, hdisj, hcov⟩
 
 /-- The empty set does not tile `ℝ^d` along any translation set `T`. -/
@@ -320,7 +324,7 @@ theorem isTranslationalTileWith_of_isAddFundamentalDomain
       fun heq ↦ hne (congrArg Subtype.val heq)), ?_⟩
   refine measure_mono_null ?_ (mem_ae_iff.mp hfund.ae_covers)
   rintro x ⟨_, hnot⟩ ⟨g, hgx⟩
-  apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).2, ?_⟩
+  apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).property, ?_⟩
   change (g : EuclideanSpace ℝ (Fin d)) + x ∈ Ω at hgx
   simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add] using hgx
 
@@ -599,20 +603,21 @@ theorem isExponentialOrthogonal_image_continuousLinearEquiv_iff
       rw [← lt_top_iff_ne_top, ← measure_image_cle_lt_top_iff L]
       exact lt_top_iff_ne_top.mpr hLΩ
     refine ⟨hΩ, fun a b hab ↦ ?_⟩
-    have hne : (⟨M a.1, ⟨a.1, a.2, rfl⟩⟩ : M '' Λ) ≠ ⟨M b.1, ⟨b.1, b.2, rfl⟩⟩ := fun heq ↦
+    have hne : (⟨M a.val, ⟨a.val, a.property, rfl⟩⟩ : M '' Λ) ≠
+        ⟨M b.val, ⟨b.val, b.property, rfl⟩⟩ := fun heq ↦
       hab (Subtype.ext (adjoint_symm_injective L (congrArg Subtype.val heq)))
-    have h0 : ⟪expBasisLp (L '' Ω) hLΩ (M a.1), expBasisLp (L '' Ω) hLΩ (M b.1)⟫_ℂ = 0 :=
+    have h0 : ⟪expBasisLp (L '' Ω) hLΩ (M a.val), expBasisLp (L '' Ω) hLΩ (M b.val)⟫_ℂ = 0 :=
       hpair hne
-    rw [hinner_eq hΩ hLΩ a.1 b.1, mul_eq_zero] at h0
+    rw [hinner_eq hΩ hLΩ a.val b.val, mul_eq_zero] at h0
     exact h0.resolve_left (Complex.ofReal_ne_zero.mpr hc_pos.ne')
   · rintro ⟨hΩ, hpair⟩
     have hLΩ : volume (L '' Ω) ≠ ⊤ := by
       rw [← lt_top_iff_ne_top, measure_image_cle_lt_top_iff L]; exact lt_top_iff_ne_top.mpr hΩ
     refine ⟨hLΩ, fun a b hab ↦ ?_⟩
-    obtain ⟨ξ₁, hξ₁, ha⟩ := a.2; obtain ⟨ξ₂, hξ₂, hb⟩ := b.2
+    obtain ⟨ξ₁, hξ₁, ha⟩ := a.property; obtain ⟨ξ₂, hξ₂, hb⟩ := b.property
     have hne : (⟨ξ₁, hξ₁⟩ : Λ) ≠ ⟨ξ₂, hξ₂⟩ := fun heq ↦ hab (Subtype.ext (by
-      have hξ : ξ₁ = ξ₂ := congrArg (fun z : Λ ↦ z.1) heq; rw [← ha, ← hb, hξ]))
-    change ⟪expBasisLp (L '' Ω) hLΩ a.1, expBasisLp (L '' Ω) hLΩ b.1⟫_ℂ = 0
+      have hξ : ξ₁ = ξ₂ := congrArg (fun z : Λ ↦ z.val) heq; rw [← ha, ← hb, hξ]))
+    change ⟪expBasisLp (L '' Ω) hLΩ a.val, expBasisLp (L '' Ω) hLΩ b.val⟫_ℂ = 0
     rw [← ha, ← hb, hinner_eq hΩ hLΩ ξ₁ ξ₂, hpair hne, mul_zero]
 
 /-- Fourier change of variables for the indicator of `L '' Ω`. -/
@@ -677,18 +682,18 @@ theorem isExponentialOrthogonalBasis_image_continuousLinearEquiv_iff
   let e : Λ ≃ M '' Λ := Equiv.Set.image M Λ (adjoint_symm_injective L)
   simp only [tilesAtLevel_iff]
   have hterm : ∀ (ξ : EuclideanSpace ℝ (Fin d)) (l : Λ),
-      ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (M ξ - (e l).1)‖ ^ 2 =
-        c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2 := fun ξ l ↦ by
-    change ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (M ξ - M l.1)‖ ^ 2 = _
+      ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (M ξ - (e l).val)‖ ^ 2 =
+        c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2 := fun ξ l ↦ by
+    change ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (M ξ - M l.val)‖ ^ 2 = _
     rw [← map_sub, fourier_indicator_image_continuousLinearEquiv L Ω,
-      show M' (M (ξ - l.1)) = ξ - l.1 from adjoint_comp_symm_adjoint L _,
+      show M' (M (ξ - l.val)) = ξ - l.val from adjoint_comp_symm_adjoint L _,
       Complex.real_smul, norm_mul, Complex.norm_real, Real.norm_of_nonneg hc_pos.le, mul_pow]
   rw [hvol_real, mul_pow]
   constructor
   · intro h ξ
     obtain ⟨hsumm, hsum⟩ := h (M ξ)
     have hsumm' := (e.summable_iff.mpr hsumm).congr fun l ↦ hterm ξ l
-    have hsum' : ∑' l : Λ, c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2 =
+    have hsum' : ∑' l : Λ, c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2 =
         c ^ 2 * (volume Ω).toReal ^ 2 := by
       rw [← hsum, ← e.tsum_eq]
       exact tsum_congr fun l ↦ (hterm ξ l).symm
@@ -699,18 +704,18 @@ theorem isExponentialOrthogonalBasis_image_continuousLinearEquiv_iff
     have hMξ : M ξ = η := symm_adjoint_comp_adjoint L η
     obtain ⟨hsumm, hsum⟩ := h ξ
     have hsumm' : Summable fun l : M '' Λ ↦
-        ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.1)‖ ^ 2 :=
+        ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.val)‖ ^ 2 :=
       e.summable_iff.mp <| (hsumm.mul_left (c ^ 2)).congr fun l ↦ by
         simp only [Function.comp_apply, ← hMξ, hterm ξ l]
-    have hsum' : ∑' l : M '' Λ, ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.1)‖ ^ 2 =
+    have hsum' : ∑' l : M '' Λ, ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.val)‖ ^ 2 =
         c ^ 2 * (volume Ω).toReal ^ 2 := by
       rw [← e.tsum_eq]
       have hcongr : ∑' l : Λ,
-          ((fun l : M '' Λ ↦ ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.1)‖ ^ 2) ∘ e) l =
-          ∑' l : Λ, c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2 :=
+          ((fun l : M '' Λ ↦ ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.val)‖ ^ 2) ∘ e) l =
+          ∑' l : Λ, c ^ 2 * ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2 :=
         tsum_congr fun l ↦ by simp only [Function.comp_apply, ← hMξ, hterm ξ l]
       change ∑' l : Λ,
-          ((fun l : M '' Λ ↦ ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.1)‖ ^ 2) ∘ e) l =
+          ((fun l : M '' Λ ↦ ‖𝓕 ((L '' Ω).indicator (fun _ ↦ (1 : ℂ))) (η - l.val)‖ ^ 2) ∘ e) l =
         c ^ 2 * (volume Ω).toReal ^ 2
       rw [hcongr, tsum_mul_left, hsum]
     exact ⟨hsumm', hsum'⟩
@@ -827,7 +832,8 @@ private lemma isAddFundamentalDomain_zLattice_of_isTranslationalTileWith
     obtain ⟨_, ⟨k, rfl⟩, hxk⟩ := Set.mem_iUnion₂.mp hmem
     rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add] at hxk
     exact ⟨⟨zLatticeVec (-k), -k, rfl⟩, by simpa [zLatticeVec_neg] using hxk⟩
-  aedisjoint g₁ g₂ hne := h.measure_inter_eq_zero g₁.2 g₂.2 (fun heq ↦ hne (Subtype.ext heq))
+  aedisjoint g₁ g₂ hne :=
+    h.measure_inter_eq_zero g₁.property g₂.property (fun heq ↦ hne (Subtype.ext heq))
 
 private lemma integral_unitCubeIco_tsum_indicator_sub_zLatticeVec
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hmeas : MeasurableSet Ω)
@@ -957,7 +963,7 @@ private lemma isExponentialOrthogonalBasis_zLattice_of_isTranslationalTileWith
     rw [integral_congr_ae hae_in,
       integral_unitCubeIco_tsum_indicator_sub_zLatticeVec h.measurableSet hint_exp,
       ← fourierMeasure_def]
-  have hpar := (unitCubeIcoExpHilbertBasis d).tsum_norm_sq_inner gLp
+  have hpar := (unitCubeIcoExpHilbertBasis d).tsum_norm_inner_sq gLp
   rw [hg_norm] at hpar
   let e := Equiv.ofInjective (zLatticeVec (d := d)) (zLatticeVec_injective d)
   rw [spectralSum_def, ← e.tsum_eq, ← hpar]
@@ -992,7 +998,7 @@ private lemma setLIntegral_unitCubeIco_tsum_indicator {Ω : Set (EuclideanSpace 
 
 private lemma mFourier_toTorus_eq_expBasisFun (m : Fin d → ℤ) (x : EuclideanSpace ℝ (Fin d)) :
     UnitAddTorus.mFourier m (fun i ↦ (x i : UnitAddCircle)) = expBasisFun (zLatticeVec m) x := by
-  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, _root_.fourier_coe_apply]
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, AddCircle.fourier_coe_apply]
   rw [← Complex.exp_sum, expBasisFun_eq_exp, PiLp.inner_apply]
   congr 1; simp only [Complex.ofReal_one, div_one, RCLike.inner_apply, conj_trivial,
     zLatticeVec_apply, Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_intCast,
@@ -1041,7 +1047,7 @@ private lemma unitCubeIco_withDensity_eq_of_fourier_eq
         g.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
       change ∫ t, f₁ t + f₂ t ∂P₁ = ∫ t, f₁ t + f₂ t ∂P₂
       rw [integral_add (hi P₁ f₁) (hi P₁ f₂), integral_add (hi P₂ f₁) (hi P₂ f₂), ih₁, ih₂]
-    | smul c f _ ih => simp only [ContinuousMap.coe_smul, Pi.smul_apply, integral_smul, ih]
+    | smul c f _ ih => simp only [FunLike.coe_smul, Pi.smul_apply, integral_smul, ih]
   let A : StarSubalgebra ℂ (UnitAddTorus (Fin d) →ᵇ ℂ) :=
     (UnitAddTorus.mFourierSubalgebra (Fin d)).comap
       (BoundedContinuousFunction.toContinuousMapStarₐ ℂ)
@@ -1057,26 +1063,26 @@ private lemma unitCubeIco_withDensity_eq_of_fourier_eq
       rw [UnitAddTorus.mFourierSubalgebra_coe] at hg'
       exact hP_eq_span (BoundedContinuousFunction.toContinuousMapStarₐ ℂ g) hg'
   let ψ : unitCubeIco d ≃ᵐ UnitAddTorus (Fin d) :=
-    { toFun := fun x ↦ toTorus x.1
-      invFun := fun t ↦ ⟨WithLp.toLp 2 fun i ↦ (AddCircle.equivIco 1 0 (t i)).1, fun i ↦ by
-        simpa using (AddCircle.equivIco 1 0 (t i)).2⟩
+    { toFun := fun x ↦ toTorus x.val
+      invFun := fun t ↦ ⟨WithLp.toLp 2 fun i ↦ (AddCircle.equivIco 1 0 (t i)).val, fun i ↦ by
+        simpa using (AddCircle.equivIco 1 0 (t i)).property⟩
       left_inv := fun x ↦ Subtype.ext <| (WithLp.equiv 2 (Fin d → ℝ)).injective <| funext fun i ↦ by
-        have hmem : x.1 i ∈ Set.Ico (0 : ℝ) (0 + 1) := by
-          simpa using (mem_unitCubeIco_iff.mp x.2) i
+        have hmem : x.val i ∈ Set.Ico (0 : ℝ) (0 + 1) := by
+          simpa using (mem_unitCubeIco_iff.mp x.property) i
         have heq := AddCircle.equivIco_coe_eq (p := (1 : ℝ)) (a := (0 : ℝ)) hmem
         exact congrArg Subtype.val heq
       right_inv := fun t ↦ funext fun i ↦ AddCircle.coe_equivIco
-      measurable_toFun := htoTorus_meas.comp measurable_subtype_coe
+      measurable_toFun := htoTorus_meas.comp measurable_subtypeVal
       measurable_invFun :=
         ((MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurable.comp (measurable_pi_iff.mpr fun i ↦
-          measurable_subtype_coe.comp ((AddCircle.measurableEquivIco 1 0).measurable.comp
+          measurable_subtypeVal.comp ((AddCircle.measurableEquivIco 1 0).measurable.comp
             (measurable_pi_apply i)))).subtype_mk }
   have hmap_ψ : ∀ (μ : Measure (EuclideanSpace ℝ (Fin d))),
       μ.restrict (unitCubeIco d) = μ → μ.map toTorus = (μ.comap Subtype.val).map ψ :=
     fun μ hres ↦ by
       have hcomp : toTorus ∘ (Subtype.val : unitCubeIco d → EuclideanSpace ℝ (Fin d)) = ψ := rfl
-      conv_lhs => rw [← hres, ← map_comap_subtype_coe (measurableSet_unitCubeIco d) μ,
-        Measure.map_map htoTorus_meas measurable_subtype_coe, hcomp]
+      conv_lhs => rw [← hres, ← map_comap_subtypeVal (measurableSet_unitCubeIco d) μ,
+        Measure.map_map htoTorus_meas measurable_subtypeVal, hcomp]
   have hν₁_res : ν₁.restrict (unitCubeIco d) = ν₁ := by
     rw [restrict_withDensity (measurableSet_unitCubeIco d),
       Measure.restrict_restrict (measurableSet_unitCubeIco d), Set.inter_self]
@@ -1093,8 +1099,8 @@ private lemma unitCubeIco_withDensity_eq_of_fourier_eq
       ψ.symm_comp_self, Measure.map_id, Measure.map_id] at h1
   have hfinal := congrArg (Measure.map (Subtype.val : unitCubeIco d → EuclideanSpace ℝ (Fin d)))
     hcomap_eq
-  rwa [map_comap_subtype_coe (measurableSet_unitCubeIco d) ν₁,
-    map_comap_subtype_coe (measurableSet_unitCubeIco d) μ₀,
+  rwa [map_comap_subtypeVal (measurableSet_unitCubeIco d) ν₁,
+    map_comap_subtypeVal (measurableSet_unitCubeIco d) μ₀,
     hν₁_res, hμ₀_res] at hfinal
 
 private lemma tsum_ennreal_eq_one_iff_existsUnique {ι : Type*} {f : ι → ℝ≥0∞}

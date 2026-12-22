@@ -285,7 +285,7 @@ variable {G X : Type*} [Group G] [MulAction G X]
 only if `H ≤ MulAction.stabilizer G x`. -/
 theorem mem_fixedPoints_subgroup_iff_le_stabilizer {H : Subgroup G} {x : X} :
     x ∈ MulAction.fixedPoints H X ↔ H ≤ MulAction.stabilizer G x := by
-  rw [MulAction.mem_fixedPoints, IsConcreteLE.le_iff]
+  rw [MulAction.mem_fixedPoints, le_iff_mem_imp_mem]
   exact ⟨fun hx g hg ↦ hx ⟨g, hg⟩, fun hx ⟨g, hg⟩ ↦ hx hg⟩
 
 /-- The fixed-point set of the trivial subgroup `⊥ : Subgroup G` is `Set.univ`. -/
@@ -358,14 +358,14 @@ theorem EquivariantMap.mapsTo_fixedPoints (f : EquivariantMap G X Y) (H : Subgro
 /-- Continuous restriction `f^H : X^H → Y^H` of `f : EquivariantMap G X Y` to `H`-fixed points. -/
 def EquivariantMap.fixedPointMap (f : EquivariantMap G X Y) (H : Subgroup G) :
     C(MulAction.fixedPoints H X, MulAction.fixedPoints H Y) where
-  toFun x := ⟨f x.1, f.mapsTo_fixedPoints H x.2⟩
-  continuous_toFun := (f.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨f x.val, f.mapsTo_fixedPoints H x.property⟩
+  continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Underlying value of `f.fixedPointMap H x` equals `f x.1`. -/
 @[simp, grind =]
 theorem EquivariantMap.coe_fixedPointMap_apply (f : EquivariantMap G X Y) (H : Subgroup G)
     (x : MulAction.fixedPoints H X) :
-    ((f.fixedPointMap H x : MulAction.fixedPoints H Y) : Y) = f x.1 := rfl
+    ((f.fixedPointMap H x : MulAction.fixedPoints H Y) : Y) = f x.val := rfl
 
 /-- Fixed-point restriction of the identity equivariant map is the identity continuous map. -/
 @[simp, grind =]
@@ -385,8 +385,8 @@ def EquivariantHomeomorph.fixedPointHomeomorph (e : EquivariantHomeomorph G X Y)
     (H : Subgroup G) : MulAction.fixedPoints H X ≃ₜ MulAction.fixedPoints H Y where
   toFun := e.toEquivariantMap.fixedPointMap H
   invFun := e.symm.toEquivariantMap.fixedPointMap H
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   continuous_toFun := (e.toEquivariantMap.fixedPointMap H).continuous
   continuous_invFun := (e.symm.toEquivariantMap.fixedPointMap H).continuous
 
@@ -394,13 +394,13 @@ def EquivariantHomeomorph.fixedPointHomeomorph (e : EquivariantHomeomorph G X Y)
 @[simp, grind =]
 theorem EquivariantHomeomorph.coe_fixedPointHomeomorph_apply (e : EquivariantHomeomorph G X Y)
     (H : Subgroup G) (x : MulAction.fixedPoints H X) :
-    ((e.fixedPointHomeomorph H x : MulAction.fixedPoints H Y) : Y) = e x.1 := rfl
+    ((e.fixedPointHomeomorph H x : MulAction.fixedPoints H Y) : Y) = e x.val := rfl
 
 /-- Underlying value of `(e.fixedPointHomeomorph H).symm y` equals `e.symm y.1`. -/
 @[simp, grind =]
 theorem EquivariantHomeomorph.coe_fixedPointHomeomorph_symm_apply (e : EquivariantHomeomorph G X Y)
     (H : Subgroup G) (y : MulAction.fixedPoints H Y) :
-    (((e.fixedPointHomeomorph H).symm y : MulAction.fixedPoints H X) : X) = e.symm y.1 := rfl
+    (((e.fixedPointHomeomorph H).symm y : MulAction.fixedPoints H X) : X) = e.symm y.val := rfl
 
 /-- Fixed-point restriction of the reflexive equivariant homeomorphism is `Homeomorph.refl`. -/
 @[simp, grind =]
@@ -428,20 +428,20 @@ theorem EquivariantHomeomorph.fixedPointHomeomorph_trans (e₁ : EquivariantHome
 def EquivariantHomotopy.fixedPointHomotopy {f₀ f₁ : EquivariantMap G X Y}
     (F : EquivariantHomotopy f₀ f₁) (H : Subgroup G) :
     (f₀.fixedPointMap H).Homotopy (f₁.fixedPointMap H) where
-  toFun p := ⟨F (p.1, p.2.1), fun h ↦ by
-    rw [Subgroup.smul_def, ← F.map_smul p.1 (h : G) p.2.1]
-    exact congrArg (fun z ↦ F (p.1, z)) (p.2.2 h)⟩
+  toFun p := ⟨F (p.1, p.2.val), fun h ↦ by
+    rw [Subgroup.smul_def, ← F.map_smul p.1 (h : G) p.2.val]
+    exact congrArg (fun z ↦ F (p.1, z)) (p.2.property h)⟩
   continuous_toFun :=
     (F.continuous.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-  map_zero_left x := Subtype.ext (F.apply_zero x.1)
-  map_one_left x := Subtype.ext (F.apply_one x.1)
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
+  map_zero_left x := Subtype.ext (F.apply_zero x.val)
+  map_one_left x := Subtype.ext (F.apply_one x.val)
 
 /-- Underlying value of `F.fixedPointHomotopy H (t, x)` equals `F (t, x.1)`. -/
 @[simp, grind =]
 theorem EquivariantHomotopy.coe_fixedPointHomotopy_apply {f₀ f₁ : EquivariantMap G X Y}
     (F : EquivariantHomotopy f₀ f₁) (H : Subgroup G) (t : I) (x : MulAction.fixedPoints H X) :
-    ((F.fixedPointHomotopy H (t, x) : MulAction.fixedPoints H Y) : Y) = F (t, x.1) := rfl
+    ((F.fixedPointHomotopy H (t, x) : MulAction.fixedPoints H Y) : Y) = F (t, x.val) := rfl
 
 /-- `EquivariantHomotopic` maps induce homotopic maps on `H`-fixed-point subspaces. -/
 theorem EquivariantHomotopic.fixedPointMap_homotopic {f₀ f₁ : EquivariantMap G X Y}
@@ -817,21 +817,21 @@ def orbitProdAdjEquiv :
   invFun ψ :=
     { toContinuousMap :=
         { toFun := fun p ↦
-            Quotient.liftOn' p.coset (fun g : G ↦ g • (ψ p.snd).1) fun g₁ g₂ hrel ↦ by
+            Quotient.liftOn' p.coset (fun g : G ↦ g • (ψ p.snd).val) fun g₁ g₂ hrel ↦ by
               have hmem : g₁⁻¹ * g₂ ∈ H := QuotientGroup.leftRel_apply.mp hrel
-              have hfix : (g₁⁻¹ * g₂) • (ψ p.snd).1 = (ψ p.snd).1 :=
-                (ψ p.snd).2 ⟨g₁⁻¹ * g₂, hmem⟩
-              calc g₁ • (ψ p.snd).1
-                  = g₁ • ((g₁⁻¹ * g₂) • (ψ p.snd).1) := by rw [hfix]
-                _ = (g₁ * (g₁⁻¹ * g₂)) • (ψ p.snd).1 := (mul_smul g₁ _ _).symm
-                _ = g₂ • (ψ p.snd).1 := by rw [mul_inv_cancel_left]
+              have hfix : (g₁⁻¹ * g₂) • (ψ p.snd).val = (ψ p.snd).val :=
+                (ψ p.snd).property ⟨g₁⁻¹ * g₂, hmem⟩
+              calc g₁ • (ψ p.snd).val
+                  = g₁ • ((g₁⁻¹ * g₂) • (ψ p.snd).val) := by rw [hfix]
+                _ = (g₁ * (g₁⁻¹ * g₂)) • (ψ p.snd).val := (mul_smul g₁ _ _).symm
+                _ = g₂ • (ψ p.snd).val := by rw [mul_inv_cancel_left]
           continuous_toFun := MulAction.OrbitProd.continuous_iff.mpr fun q ↦
             QuotientGroup.induction_on q fun g ↦
-              (continuous_const_smul g).comp (continuous_subtype_val.comp ψ.continuous) }
+              (continuous_const_smul g).comp (continuous_subtypeVal.comp ψ.continuous) }
       map_smul' := fun g p ↦ by
         rcases p with ⟨q, a⟩
         induction q using QuotientGroup.induction_on with
-        | H k => exact mul_smul g k (ψ a).1 }
+        | H k => exact mul_smul g k (ψ a).val }
   left_inv φ := by
     ext ⟨q, a⟩
     induction q using QuotientGroup.induction_on with
@@ -841,7 +841,7 @@ def orbitProdAdjEquiv :
         mul_one]
   right_inv ψ := by
     ext a
-    exact one_smul G (ψ a).1
+    exact one_smul G (ψ a).val
 
 /-- Underlying value of `orbitProdAdjEquiv φ a` equals `φ ⟨1 H, a⟩`. -/
 @[simp, grind =]
@@ -852,7 +852,7 @@ theorem coe_orbitProdAdjEquiv_apply (φ : EquivariantMap G (MulAction.OrbitProd 
 /-- Evaluation of `orbitProdAdjEquiv.symm ψ` on `⟨g H, a⟩` equals `g • (ψ a).1`. -/
 @[simp, grind =]
 theorem orbitProdAdjEquiv_symm_apply_mk (ψ : C(A, MulAction.fixedPoints H X)) (g : G) (a : A) :
-    orbitProdAdjEquiv.symm ψ ⟨(g : G ⧸ H), a⟩ = g • (ψ a).1 := rfl
+    orbitProdAdjEquiv.symm ψ ⟨(g : G ⧸ H), a⟩ = g • (ψ a).val := rfl
 end ContinuousSMul
 end OrbitProdAdjunction
 end EquivariantMap

@@ -113,23 +113,6 @@ theorem mpullback_perturbedForm (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)�
   rw [SmoothTwoForm.perturbedForm_def, SmoothTwoForm.perturbedForm_def,
     map_add, mpullback_realIDelDelBar]
 
-omit [FiniteDimensional ℂ E] in
-private lemma mpullback_wedgePow (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M)
-    (σ : SmoothTwoForm 𝓘(ℝ, E) M) (k : ℕ) :
-    SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff (σ.wedgePow k) =
-      SmoothForm.wedgePow
-        (SmoothForm.mpullback Φ (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff σ) k := by
-  have hΦ_real : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ Φ :=
-    (Φ.isLocalDiffeomorph.restrictScalars ℝ).contMDiff
-  induction k with
-  | zero =>
-    ext x v
-    simp only [SmoothForm.coe_mpullback, mpullback_apply, SmoothForm.wedgePow_apply]
-    exact (ContinuousAlternatingMap.wedgePow_zero_apply _ _).trans
-      (ContinuousAlternatingMap.wedgePow_zero_apply _ _).symm
-  | succ k ih =>
-    rw [SmoothForm.wedgePow_succ, SmoothForm.wedgePow_succ, SmoothForm.mpullback_wedge, ih]
-
 /-- Pullback naturality of `volumeRatioFun` under any biholomorphism `Φ`. -/
 theorem volumeRatioFun_mpullback (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)⟯ M)
     {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
@@ -145,25 +128,21 @@ theorem volumeRatioFun_mpullback (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(ℂ, E)
   set τ' : SmoothTwoForm 𝓘(ℝ, E) M := SmoothForm.mpullback Φ hΦ_real τ
   have hσ' : σ'.IsKahlerForm E := hσ.mpullback_diffeomorph Φ
   have hvol_pull (ρ : SmoothTwoForm 𝓘(ℝ, E) M) :
-      (SmoothTwoForm.volumeForm (SmoothForm.mpullback Φ hΦ_real ρ) n).1 x =
-        ((ρ.volumeForm n).1 (Φ x)).compContinuousLinearMap (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x) := by
+      (SmoothTwoForm.volumeForm (SmoothForm.mpullback Φ hΦ_real ρ) n).val x =
+        ((ρ.volumeForm n).val (Φ x)).compContinuousLinearMap (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x) := by
+    rw [← congrFun (SmoothTwoForm.mpullback_volumeForm (n := n) (f := Φ)
+      (SmoothForm.coe_mpullback Φ hΦ_real ρ).symm) x]
     ext v
-    have h1 := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n) ↦ α.1 x v)
-      (mpullback_wedgePow Φ ρ n)
-    simp only [SmoothTwoForm.volumeForm_apply,
-      ContinuousAlternatingMap.compContinuousLinearMap_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-    rw [← SmoothForm.wedgePow_apply, ← SmoothForm.wedgePow_apply, ← h1,
-      SmoothForm.coe_mpullback, mpullback_apply]
+    rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply]
     rfl
-  have h1 : (τ'.volumeForm n).1 x = volumeRatioFun σ τ hn (Φ x) • (σ'.volumeForm n).1 x := by
+  have h1 : (τ'.volumeForm n).val x = volumeRatioFun σ τ hn (Φ x) • (σ'.volumeForm n).val x := by
     rw [hvol_pull τ, hvol_pull σ, volumeForm_eq_volumeRatioFun_smul hσ hn (τ := τ) (Φ x)]
     ext v; simp
   have h2 := volumeForm_eq_volumeRatioFun_smul hσ' hn (τ := τ') x
   have hdiff : (volumeRatioFun σ' τ' hn x - volumeRatioFun σ τ hn (Φ x)) •
-      (σ'.volumeForm n).1 x = 0 := by
+      (σ'.volumeForm n).val x = 0 := by
     rw [sub_smul, ← h2, ← h1, sub_self]
-  have hne : (σ'.volumeForm n).1 x ≠ 0 := hσ'.isNondegenerate.volumeForm_apply_ne_zero
+  have hne : (σ'.volumeForm n).val x ≠ 0 := hσ'.isNondegenerate.volumeForm_apply_ne_zero
     ((_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)) x
   exact sub_eq_zero.mp ((smul_eq_zero.mp hdiff).resolve_right hne)
 
@@ -269,7 +248,7 @@ theorem archimedeanAubinJ_zero_add_const [CompactSpace M] [T2Space M]
     σ.archimedeanAubinJ hn 0 (φ + ContMDiffMap.const c) = σ.archimedeanAubinJ hn 0 φ := by
   set o := complexOrientationFin E M hn
   have hvol_eq : (n.factorial : ℝ)⁻¹ *
-      integralTopForm o ((σ.perturbedForm φ).wedgePow n).1 = σ.mongeAmpereTotalVolume hn := by
+      integralTopForm o ((σ.perturbedForm φ).wedgePow n).val = σ.mongeAmpereTotalVolume hn := by
     have h1 := SmoothTwoForm.archimedeanMongeAmpereEnergy_add_const hσ.isClosed hn φ 1
     have h2 := SmoothTwoForm.archimedeanMongeAmpereEnergy_sub_eq hσ.isClosed hσ.invariant hn
       (φ + ContMDiffMap.const 1) φ
@@ -292,22 +271,21 @@ theorem archimedeanAubinJ_zero_add_const [CompactSpace M] [T2Space M]
         (-c) • (σ.perturbedForm φ).wedgePow n := by
     ext x v
     simp only [Submodule.coe_add, SmoothForm.coe_funSMulₗ, SmoothForm.smul_toRoughForm,
-      Pi.add_apply, Pi.smul_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, ContMDiffMap.coe_sub,
+      Pi.add_apply, Pi.smul_apply, add_apply, smul_apply, smul_eq_mul, ContMDiffMap.coe_sub,
       ContMDiffMap.coe_zero, ContMDiffMap.coe_add, Pi.sub_apply, Pi.zero_apply]
-    change (0 - (φ x + c)) * ((σ.perturbedForm φ).wedgePow n).1 x v =
-      (0 - φ x) * ((σ.perturbedForm φ).wedgePow n).1 x v +
-        (-c) * ((σ.perturbedForm φ).wedgePow n).1 x v
+    change (0 - (φ x + c)) * ((σ.perturbedForm φ).wedgePow n).val x v =
+      (0 - φ x) * ((σ.perturbedForm φ).wedgePow n).val x v +
+        (-c) * ((σ.perturbedForm φ).wedgePow n).val x v
     ring
   change (n.factorial : ℝ)⁻¹ *
       integralTopForm o
         (SmoothForm.funSMulₗ (0 - (φ + ContMDiffMap.const c))
-          ((σ.perturbedForm φ).wedgePow n)).1 -
+          ((σ.perturbedForm φ).wedgePow n)).val -
       (σ.archimedeanMongeAmpereEnergy hn 0 -
         (σ.archimedeanMongeAmpereEnergy hn φ + c * σ.mongeAmpereTotalVolume hn)) =
     (n.factorial : ℝ)⁻¹ *
       integralTopForm o
-        (SmoothForm.funSMulₗ (0 - φ) ((σ.perturbedForm φ).wedgePow n)).1 -
+        (SmoothForm.funSMulₗ (0 - φ) ((σ.perturbedForm φ).wedgePow n)).val -
       (σ.archimedeanMongeAmpereEnergy hn 0 - σ.archimedeanMongeAmpereEnergy hn φ)
   rw [hsplit, Submodule.coe_add,
     integralTopForm_add_of_compactSpace o
@@ -328,8 +306,8 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- Interior contraction of `σ` with `(1/2) ∇_σ u` equals `realHalfDC E u`. -/
 theorem interior_half_kahlerGradientSection {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    RoughForm.interior (fun x ↦ (2⁻¹ : ℝ) • kahlerGradientSection hσ u x) σ.1 =
-      (realHalfDC E u).1 := by
+    RoughForm.interior (fun x ↦ (2⁻¹ : ℝ) • kahlerGradientSection hσ u x) σ.val =
+      (realHalfDC E u).val := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     ⟨hσ.toContMDiffRiemannianMetric.toRiemannianMetric⟩
@@ -339,7 +317,7 @@ theorem interior_half_kahlerGradientSection {σ : SmoothTwoForm 𝓘(ℝ, E) M} 
   funext x; ext v
   have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
   rw [hv, RoughForm.interior_apply, realHalfDC_apply]
-  have heval : σ.1 x ![(2⁻¹ : ℝ) • kahlerGradientSection hσ u x, v 0] =
+  have heval : σ.val x ![(2⁻¹ : ℝ) • kahlerGradientSection hσ u x, v 0] =
       σ.eval₂ x ((2⁻¹ : ℝ) • kahlerGradientSection hσ u x) (v 0) :=
     (SmoothBundleForm.eval₂_apply σ x _ _).symm
   rw [heval, SmoothBundleForm.eval₂_smul_left]
@@ -356,8 +334,8 @@ theorem interior_half_kahlerGradientSection {σ : SmoothTwoForm 𝓘(ℝ, E) M} 
 /-- Cartan's formula for the Kähler gradient vector field: `L_{(1/2) ∇_σ u} σ = i ∂ ∂̄ u`. -/
 theorem mlieDerivForm_half_kahlerGradientSection {σ : SmoothTwoForm 𝓘(ℝ, E) M}
     (hσ : σ.IsKahlerForm E) (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    mlieDerivForm (fun x ↦ (2⁻¹ : ℝ) • kahlerGradientSection hσ u x) σ.1 =
-      (realIDelDelBar E u).1 := by
+    mlieDerivForm (fun x ↦ (2⁻¹ : ℝ) • kahlerGradientSection hσ u x) σ.val =
+      (realIDelDelBar E u).val := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   have hX : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
       (fun y : M ↦ (((2⁻¹ : ℝ) • kahlerGradientSection hσ u y : TangentSpace 𝓘(ℝ, E) y) :
@@ -732,15 +710,15 @@ theorem realIDelDelBar_intervalIntegral_eval₂ [T2Space M]
         (2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) f x (J x (mlieBracket 𝓘(ℝ, E) X Y x)) := by
     rw [← hXx, ← hYx, SmoothBundleForm.eval₂_apply, coe_realIDelDelBar,
       SmoothForm.mextDeriv_apply_one (φ := realHalfDC E f) hX_md hY_md]
-    have hsmY : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E f).1 y ![Y y]) x (X x) =
+    have hsmY : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E f).val y ![Y y]) x (X x) =
         -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) (fun y ↦ mvfderiv 𝓘(ℝ, E) f y (J y (Y y))) x (X x) := by
-      have hfn : (fun y ↦ (realHalfDC E f).1 y ![Y y]) =
+      have hfn : (fun y ↦ (realHalfDC E f).val y ![Y y]) =
           (-(2⁻¹ : ℝ)) • fun y ↦ mvfderiv 𝓘(ℝ, E) f y (J y (Y y)) := by
         funext y; exact realHalfDC_apply f y (Y y)
       rw [hfn, mvfderiv_const_smul_field]; rfl
-    have hsmX : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E f).1 y ![X y]) x (Y x) =
+    have hsmX : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E f).val y ![X y]) x (Y x) =
         -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) (fun y ↦ mvfderiv 𝓘(ℝ, E) f y (J y (X y))) x (Y x) := by
-      have hfn : (fun y ↦ (realHalfDC E f).1 y ![X y]) =
+      have hfn : (fun y ↦ (realHalfDC E f).val y ![X y]) =
           (-(2⁻¹ : ℝ)) • fun y ↦ mvfderiv 𝓘(ℝ, E) f y (J y (X y)) := by
         funext y; exact realHalfDC_apply f y (X y)
       rw [hfn, mvfderiv_const_smul_field]; rfl
@@ -861,10 +839,8 @@ theorem mpullback_halfGradFlow_eq_perturbedForm [CompactSpace M] [ConnectedSpace
       σ₁.perturbedForm (flowPotential hσ₂ hKE₂ φ₀ v hv s) := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let X := (2⁻¹ : ℝ) • kahlerGradientSection hσ₂ v
-  have hX_c2 : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 2
-      (fun y : M ↦ (⟨y, X y⟩ : TangentBundle 𝓘(ℝ, E) M)) := X.contMDiff.of_le (by simp)
   have hX_c1 : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun y : M ↦ (⟨y, X y⟩ : TangentBundle 𝓘(ℝ, E) M)) := hX_c2.of_le one_le_two
+      (fun y : M ↦ (⟨y, X y⟩ : TangentBundle 𝓘(ℝ, E) M)) := X.contMDiff.of_le (by simp)
   let hc : IsCompleteVectorField (I := 𝓘(ℝ, E)) ⇑X := isCompleteVectorField_of_compactSpace hX_c1
   let Φ := halfGradFlow hσ₂ hKE₂ v hv
   have hΦ_eq (r : ℝ) : (⇑(Φ r) : M → M) = globalFlow ⇑X hX_c1 hc r :=
@@ -908,40 +884,40 @@ theorem mpullback_halfGradFlow_eq_perturbedForm [CompactSpace M] [ConnectedSpace
         C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) = compBiholomorph v (Φ r) := by
     ext y; rfl
   have hf'_eq : f' = fun r ↦ ev (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E)
-      (globalFlow ⇑X hX_c1 hc r) (realIDelDelBar E v).1 x) := by
+      (globalFlow ⇑X hX_c1 hc r) (realIDelDelBar E v).val x) := by
     funext r
     change (realIDelDelBar E ⟨fun y ↦ g (r, y),
       hg.comp (contMDiff_const.prodMk contMDiff_id)⟩).eval₂ x a b =
-      mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (globalFlow ⇑X hX_c1 hc r) (realIDelDelBar E v).1 x ![a, b]
+      mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (globalFlow ⇑X hX_c1 hc r) (realIDelDelBar E v).val x ![a, b]
     rw [hg_eq r, ← hΦ_eq r]
     have hpull := congrArg (fun α : SmoothTwoForm 𝓘(ℝ, E) M ↦ α.eval₂ x a b)
       (mpullback_realIDelDelBar (Φ r) v)
     simpa only [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback] using hpull.symm
-  have hlie : mlieDerivForm ⇑X σ₂.1 = (realIDelDelBar E v).1 :=
+  have hlie : mlieDerivForm ⇑X σ₂.val = (realIDelDelBar E v).val :=
     mlieDerivForm_half_kahlerGradientSection hσ₂ v
   have hderiv (r : ℝ) : HasDerivAt f (f' r) r := by
-    have h1 := hasDerivAt_mpullback_globalFlow (Z := ⇑X) (α := σ₂.1) hc hX_c2 x r
+    have h1 := hasDerivAt_mpullback_globalFlow (Z := ⇑X) (α := σ₂.val) hc hX_c1 x r
       (σ₂.mdifferentiableAt _)
     have h2 : HasDerivAt (fun t ↦ ev (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E)
-        (globalFlow ⇑X hX_c1 hc t) σ₂.1 x))
+        (globalFlow ⇑X hX_c1 hc t) σ₂.val x))
         (ev (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (globalFlow ⇑X hX_c1 hc r)
-          (mlieDerivForm ⇑X σ₂.1) x)) r :=
+          (mlieDerivForm ⇑X σ₂.val) x)) r :=
       ev.hasFDerivAt.comp_hasDerivAt r h1
     have hfeq : (fun t ↦ ev (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E)
-        (globalFlow ⇑X hX_c1 hc t) σ₂.1 x)) = f := by
+        (globalFlow ⇑X hX_c1 hc t) σ₂.val x)) = f := by
       funext t
       dsimp only [ev, f]
       rw [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback, hΦ_eq t]
       rfl
     have hdeq : ev (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (globalFlow ⇑X hX_c1 hc r)
-        (mlieDerivForm ⇑X σ₂.1) x) = f' r := by
+        (mlieDerivForm ⇑X σ₂.val) x) = f' r := by
       rw [hf'_eq, hlie]
     rwa [hfeq, hdeq] at h2
   have hf'_cont : Continuous f' := by
     rw [hf'_eq]
     exact continuous_iff_continuousAt.mpr fun r ↦
       (ev.hasFDerivAt.comp_hasDerivAt r
-        (hasDerivAt_mpullback_globalFlow (Z := ⇑X) (α := (realIDelDelBar E v).1) hc hX_c2 x r
+        (hasDerivAt_mpullback_globalFlow (Z := ⇑X) (α := (realIDelDelBar E v).val) hc hX_c1 x r
           ((realIDelDelBar E v).mdifferentiableAt _))).continuousAt
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
     (hf'_cont.intervalIntegrable 0 s)

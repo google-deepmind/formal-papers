@@ -76,8 +76,8 @@ theorem le_div_of_neg_le_sum_mul_fderiv_fderiv_add_fderiv_sub_mul
       ext z; simp [ψ]
     rw [hψ_eq, sum_mul_fderiv_fderiv_add_fderiv_add_smul contDiffAt_const
       (contDiff_norm_sq ℝ).contDiffAt, sum_mul_fderiv_fderiv_add_fderiv_norm_sq]
-    simp only [fderiv_fun_const, fderiv_zero, Pi.zero_apply, _root_.zero_apply, mul_zero,
-      Finset.sum_const_zero, zero_add, one_mul]
+    simp only [fderiv_fun_const, _root_.zero_apply, mul_zero, Finset.sum_const_zero, zero_add,
+      one_mul]
     have htr : (a y).trace ≤ |T| := (ha_tr y).trans (le_abs_self T)
     have hin : ⟪y, b y⟫ ≤ β * ‖y‖ := by
       calc ⟪y, b y⟫ ≤ ‖y‖ * ‖b y‖ := real_inner_le_norm y (b y)
@@ -330,8 +330,8 @@ theorem abs_le_add_exp_diam_of_uniformlyEllipticOn_isOpen
           have h1 := sum_mul_fderiv_fderiv_add_fderiv_add_smul (A := a yStar) (x := yStar)
             (f := fun _ ↦ M_bdry + Fε / lam * Real.exp (Metric.diam Ω)) (g := w)
             contDiffAt_const hw_cd.contDiffAt (-r₀) 0
-          simp only [ContinuousLinearMap.map_zero, add_zero, fderiv_fun_const, fderiv_zero,
-            Pi.zero_apply, _root_.zero_apply, mul_zero, Finset.sum_const_zero, zero_add] at h1
+          simp only [ContinuousLinearMap.map_zero, add_zero, fderiv_fun_const, _root_.zero_apply,
+            mul_zero, Finset.sum_const_zero, zero_add] at h1
           rw [h1]
           have hexp_add : Real.exp (-⟪e, y₀⟫) * Real.exp ⟪e, yStar⟫ =
               Real.exp ⟪e, yStar - y₀⟫ := by

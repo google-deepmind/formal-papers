@@ -67,6 +67,12 @@ rank-one coordinate-projection witness on `EuclideanSpace ℝ (Fin 2)`.
   `ContinuousLinearMap.tikhonovMinimizer_fstProjFinTwo_apply`,
   `ContinuousLinearMap.exists_nontrivial_tikhonovMinimizer_finTwo`: concrete rank-one witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Kirill V. Golubnichiy, Tianyang Wang, Andrey V. Nikitin, *An Evaluation of novel method of
+  Ill-Posed Problem for the Black-Scholes Equation solution*, arXiv:2011.09136 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

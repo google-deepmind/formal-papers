@@ -96,6 +96,8 @@ simplicity criterion and its inductive multi-variable characterization:
   (2016), doi:10.1590/0001-3765201620140718.
 - D. Yan, *On Shamsuddin derivations and the isotropy groups*, J. Algebra (2023),
   doi:10.1016/j.jalgebra.2023.09.023.
+* Angelo Bianchi, Adriana Freitas, Marcelo Veloso, *On the tame isotropy group of a derivation*,
+  arXiv:2501.10520 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -127,7 +129,7 @@ private lemma coeff_polyCoeffFun (d : Derivation R A A) (p : A[X]) (k : ℕ) :
   · rw [Finset.sum_eq_single k]
     · simp
     · intro b _ hbk
-      simp [hbk]
+      simp [hbk.symm]
     · intro hnot
       exact absurd hk hnot
   · rw [Finset.sum_eq_zero]

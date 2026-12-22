@@ -50,6 +50,8 @@ results in this module are proved unconditionally under standard Lean axioms.
   DOI `10.1016/j.laa.2014.08.003`.
 * Silvestru Sever Dragomir, *Inequalities for the Numerical Radius of Linear Operators in Hilbert
   Spaces*, Springer, 2013, DOI `10.1007/978-3-319-01448-7`.
+* Mohammad Sababheh, Hamid Reza Moradi, *Numerical Radius Bounds via the Euclidean Operator
+  Radius and Norm*, arXiv:2310.03966 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,12 +308,12 @@ private lemma re_and_im_inner_eq_reApplyInnerSelf (T : H →L[ℂ] H) (x : H) :
       (⟪x, T x⟫_ℂ).im = (ℑ T : H →L[ℂ] H).reApplyInnerSelf x := by
   have hT : T = (ℜ T : H →L[ℂ] H) + Complex.I • (ℑ T : H →L[ℂ] H) :=
     (realPart_add_I_smul_imaginaryPart T).symm
-  have him_re := inner_self_im_eq_zero_of_isSelfAdjoint (ℜ T).2 x
-  have him_im := inner_self_im_eq_zero_of_isSelfAdjoint (ℑ T).2 x
+  have him_re := inner_self_im_eq_zero_of_isSelfAdjoint (ℜ T).property x
+  have him_im := inner_self_im_eq_zero_of_isSelfAdjoint (ℑ T).property x
   have hsym_re : (ℜ T : H →L[ℂ] H).reApplyInnerSelf x = (⟪x, (ℜ T : H →L[ℂ] H) x⟫_ℂ).re := by
-    rw [reApplyInnerSelf_apply, (ℜ T).2.isSymmetric.apply_clm x x, RCLike.re_to_complex]
+    rw [reApplyInnerSelf_apply, (ℜ T).property.isSymmetric.apply_clm x x, RCLike.re_to_complex]
   have hsym_im : (ℑ T : H →L[ℂ] H).reApplyInnerSelf x = (⟪x, (ℑ T : H →L[ℂ] H) x⟫_ℂ).re := by
-    rw [reApplyInnerSelf_apply, (ℑ T).2.isSymmetric.apply_clm x x, RCLike.re_to_complex]
+    rw [reApplyInnerSelf_apply, (ℑ T).property.isSymmetric.apply_clm x x, RCLike.re_to_complex]
   have hquad : ⟪x, T x⟫_ℂ =
       ⟪x, (ℜ T : H →L[ℂ] H) x⟫_ℂ + Complex.I * ⟪x, (ℑ T : H →L[ℂ] H) x⟫_ℂ := by
     conv_lhs => rw [hT]
@@ -337,8 +339,8 @@ Hilbert space, `T` is accretive-dissipative if and only if `0 ≤ ℜ T` and `0 
 order. -/
 theorem isAccretiveDissipative_iff_realPart_imaginaryPart_nonneg {T : H →L[ℂ] H} :
     IsAccretiveDissipative T ↔ 0 ≤ (ℜ T : H →L[ℂ] H) ∧ 0 ≤ (ℑ T : H →L[ℂ] H) := by
-  have hsa_re : IsSelfAdjoint (ℜ T : H →L[ℂ] H) := (ℜ T).2
-  have hsa_im : IsSelfAdjoint (ℑ T : H →L[ℂ] H) := (ℑ T).2
+  have hsa_re : IsSelfAdjoint (ℜ T : H →L[ℂ] H) := (ℜ T).property
+  have hsa_im : IsSelfAdjoint (ℑ T : H →L[ℂ] H) := (ℑ T).property
   rw [nonneg_iff_isPositive, nonneg_iff_isPositive, isPositive_def', isPositive_def',
     and_iff_right hsa_re, and_iff_right hsa_im, ← forall_and, isAccretiveDissipative_iff]
   exact forall_congr' fun x ↦ by

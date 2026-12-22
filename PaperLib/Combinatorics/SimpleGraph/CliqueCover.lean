@@ -45,6 +45,12 @@ hereditary induction to vertex-critical graphs with connected complements:
 - `PaperLib.SimpleGraph.induction_on_critical_connected_compl_of_nonempty`,
   `PaperLib.SimpleGraph.induction_on_critical_connected_compl`: hereditary induction principle
   reducing to vertex-critical induced subgraphs with connected complement.
+
+## References
+
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +210,7 @@ theorem chromaticNumber_eq_add_of_isCompleteBetween {G : SimpleGraph V} {A B : S
       have hcol : ∀ (X : Set V) (SX : Finset (Fin k)),
           (∀ v ∈ X, c v ∈ SX) → (G.induce X).Colorable SX.card := fun X SX hSX ↦ by
         let e := Fintype.equivFinOfCardEq (Fintype.card_coe SX)
-        exact ⟨Coloring.mk (fun x ↦ e ⟨c x.1, hSX x.1 x.2⟩) fun hxy heq ↦
+        exact ⟨Coloring.mk (fun x ↦ e ⟨c x.val, hSX x.val x.property⟩) fun hxy heq ↦
           c.valid hxy (congrArg Subtype.val (e.injective heq))⟩
       have hcolA := hcol A SA fun v hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, hv, rfl⟩
       have hcolB := hcol B SB fun v hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, hv, rfl⟩
@@ -250,10 +256,10 @@ theorem exists_disjoint_union_univ_isCompleteBetween_of_not_connected_compl [Non
 private def isoInduceEraseOfComplSingleton [DecidableEq V] {G : SimpleGraph V}
     (S : Finset V) (v : (S : Set V)) :
     (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-  invFun y := ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-    (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) where
+  toFun x := ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+  invFun y := ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+    (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -276,9 +282,10 @@ theorem exists_finset_induce_isVertexCritical_of_finite [Finite V] (G : SimpleGr
   refine ⟨S, hSch, hSch.trans (ENat.natCast_toNat hne_top).symm, fun v ↦ ?_⟩
   rw [chromaticNumber_congr (isoInduceEraseOfComplSingleton S v), ENat.natCast_toNat hne_top]
   refine lt_of_le_of_ne (chromaticNumber_mono_of_hom (Embedding.induce _).toHom) fun heq ↦ ?_
-  have hlt : (S.erase v.1).card < Nat.find hP := by
-    rw [Finset.card_erase_of_mem v.2, hScard]; have := Finset.card_pos.mpr ⟨v.1, v.2⟩; omega
-  exact Nat.find_min hP hlt ⟨S.erase v.1, rfl, heq⟩
+  have hlt : (S.erase v.val).card < Nat.find hP := by
+    rw [Finset.card_erase_of_mem v.property, hScard]; have :=
+        Finset.card_pos.mpr ⟨v.val, v.property⟩; omega
+  exact Nat.find_min hP hlt ⟨S.erase v.val, rfl, heq⟩
 
 /-- Every finite simple graph `G` contains an induced subgraph `G.induce S` that is
 `G.chromaticNumber.toNat`-vertex-critical. -/
@@ -291,11 +298,11 @@ private def isoInduceImage [DecidableEq V] (G : SimpleGraph V) {T : Finset V}
     (S₀ : Finset (T : Set V)) :
     (G.induce (T : Set V)).induce (S₀ : Set (T : Set V)) ≃g
       G.induce ((S₀.image Subtype.val : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_image_of_mem Subtype.val x.2⟩
+  toFun x := ⟨x.val.val, Finset.mem_image_of_mem Subtype.val x.property⟩
   invFun y :=
-    ⟨⟨y.1, by obtain ⟨x, _, hx⟩ := Finset.mem_image.mp y.2; exact hx ▸ x.2⟩, by
-      obtain ⟨x, hx, hEq⟩ := Finset.mem_image.mp y.2
-      exact (Subtype.ext hEq : x = ⟨y.1, _⟩) ▸ hx⟩
+    ⟨⟨y.val, by obtain ⟨x, _, hx⟩ := Finset.mem_image.mp y.property; exact hx ▸ x.property⟩, by
+      obtain ⟨x, hx, hEq⟩ := Finset.mem_image.mp y.property
+      exact (Subtype.ext hEq : x = ⟨y.val, _⟩) ▸ hx⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -323,7 +330,7 @@ theorem induction_on_critical_connected_compl_of_nonempty [DecidableEq V] (G : S
         exists_finset_induce_isVertexCritical_of_finite (G.induce (T : Set V))
       let S : Finset V := S₀.image Subtype.val
       have hST : S ⊆ T := fun _ hv ↦ by
-        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hv; exact x.2
+        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hv; exact x.property
       let eS := isoInduceImage G S₀
       have hSch : (G.induce (S : Set V)).chromaticNumber =
           (G.induce (T : Set V)).chromaticNumber :=

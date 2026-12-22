@@ -428,7 +428,7 @@ private lemma iteratedIntegral_step_meas_and_ptwise {p : ℝ≥0∞} (hp : 1 < p
       · have h1 : max a b ≤ max |a| |b| := max_le_max (le_abs_self a) (le_abs_self b)
         linarith [ht_mem.2]
     have h_memLp : MemLp (f n) p (volume.restrict (uIoc a b)) :=
-      (eLpNorm_mono_ae h_fn_meas.restrict h_le).trans_lt h_dom
+      h_dom.mono h_fn_meas.restrict h_le
     have : Fact (volume (uIoc a b) < ⊤) := ⟨by rw [uIoc]; exact measure_Ioc_lt_top⟩
     exact h_memLp.integrable hp.le
   have h_cont : Continuous (f (n + 1)) := by
@@ -581,7 +581,7 @@ private lemma memLp_iteratedIntegral_step {p : ℝ≥0∞} (hp : 1 < p) (f : ℕ
     ⟨(measurable_mul_const x).aemeasurable, by
       rw [Real.map_volume_mul_right hx]
       exact Measure.smul_absolutelyContinuous⟩
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)]
   rcases eq_or_ne p ⊤ with rfl | hp_top
   · rw [eLpNorm_exponent_top h_meas_succ]
     have h_bound : ∀ᵐ x ∂volume, ‖f (n + 1) x * (|x| ^ (n + 1))⁻¹‖ₑ ≤ eLpNorm g ⊤ volume := by
@@ -593,7 +593,7 @@ private lemma memLp_iteratedIntegral_step {p : ℝ≥0∞} (hp : 1 < p) (f : ℕ
         exact ae_restrict_of_ae ((qmp_mul_right x hx).ae ae_le_eLpNormEssSup)
       refine (lintegral_mono_ae h_ae_s).trans ?_
       simp
-    exact (essSup_le_of_ae_le _ h_bound).trans_lt ih
+    exact (essSup_le_of_ae_le _ h_bound).trans_lt ih.eLpNorm_lt_top
   · set r : ℝ := p.toReal
     have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
     have hr_pos : 0 < r := ENNReal.toReal_pos hp0 hp_top

@@ -29,6 +29,11 @@ specialization, and the Fubini-swapped outer time-integral versions.
   Fubini-swapped increment $L^p$ moment bound on `Ioc a b`.
 * `ProbabilityTheory.IsCylindricalHSWienerIntegral.integral_norm_rpow_le_setIntegral`:
   Fubini-swapped `[0, t]` $L^p$ moment bound on `Icc 0 t`.
+
+## References
+
+* Georgy Chargaziya, Alexei Daletskii, *Stochastic differential equations in a scale of Hilbert
+  spaces 2. Global solutions*, arXiv:2107.11875 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -169,18 +174,18 @@ private lemma integrable_stopped_norm_rpow_Ioc
         (fun s ω ↦ if s ∈ Ioc a b then ‖X s ω‖ ^ p else 0) := by
       intro t ht
       let mP : MeasurableSpace (Iic t × Ω) := Subtype.instMeasurableSpace.prod (ℱ t)
-      have hset : @MeasurableSet (Iic t × Ω) mP {q : Iic t × Ω | q.1.1 ∈ Ioc a b} :=
-        measurableSet_Ioc.preimage (measurable_subtype_coe.comp (@measurable_fst (Iic t) Ω _ (ℱ t)))
+      have hset : @MeasurableSet (Iic t × Ω) mP {q : Iic t × Ω | q.1.val ∈ Ioc a b} :=
+        measurableSet_Ioc.preimage (measurable_subtypeVal.comp (@measurable_fst (Iic t) Ω _ (ℱ t)))
       have hc : Continuous (fun v : H ↦ ‖v‖ ^ p) :=
         continuous_norm.rpow_const fun _ ↦ Or.inr (by linarith)
       have hfn := (hc.comp_stronglyMeasurable
         (hX.hasContinuousSupMoment.isStronglyProgressiveOn t ht)).indicator hset
-      have heq : (fun q : Iic t × Ω ↦ if q.1.1 ∈ Ioc a b then ‖X q.1 q.2‖ ^ p else 0) =
-          {q : Iic t × Ω | q.1.1 ∈ Ioc a b}.indicator (fun q : Iic t × Ω ↦ ‖X q.1 q.2‖ ^ p) := by
-        funext q; by_cases h : q.1.1 ∈ Ioc a b
-        · rw [Set.indicator_of_mem (show q ∈ {q : Iic t × Ω | q.1.1 ∈ Ioc a b} from h),
+      have heq : (fun q : Iic t × Ω ↦ if q.1.val ∈ Ioc a b then ‖X q.1 q.2‖ ^ p else 0) =
+          {q : Iic t × Ω | q.1.val ∈ Ioc a b}.indicator (fun q : Iic t × Ω ↦ ‖X q.1 q.2‖ ^ p) := by
+        funext q; by_cases h : q.1.val ∈ Ioc a b
+        · rw [Set.indicator_of_mem (show q ∈ {q : Iic t × Ω | q.1.val ∈ Ioc a b} from h),
             ite_eq_left_iff.mpr fun hn ↦ absurd h hn]
-        · rw [Set.indicator_of_notMem (show q ∉ {q : Iic t × Ω | q.1.1 ∈ Ioc a b} from h),
+        · rw [Set.indicator_of_notMem (show q ∉ {q : Iic t × Ω | q.1.val ∈ Ioc a b} from h),
             ite_eq_right_iff.mpr fun hm ↦ absurd hm h]
       rwa [heq]
     exact (hprog.stronglyMeasurable_setIntegral_Icc hbT).mono (ℱ.le b)
@@ -205,7 +210,7 @@ private lemma integrable_stopped_norm_rpow_Ioc
       · rw [Set.indicator_of_mem hmem, ite_eq_left_iff.mpr fun hn ↦ absurd (hiff.mpr hmem) hn]
       · rw [Set.indicator_of_notMem hmem, ite_eq_right_iff.mpr fun h ↦ absurd (hiff.mp h) hmem]
     have hinter : Ioc (0 : ℝ) (b : ℝ) ∩ Ioc (a : ℝ) (b : ℝ) = Ioc (a : ℝ) (b : ℝ) :=
-      inter_eq_self_of_subset_right (Ioc_subset_Ioc_left a.2)
+      inter_eq_self_of_subset_right (Ioc_subset_Ioc_left a.val_nonneg)
     rw [hrew, setIntegral_indicator measurableSet_Ioc, hinter]
   rw [← hcongr]
   refine Integrable.of_bound hsm.aestronglyMeasurable ((b : ℝ) * R ^ p)
@@ -686,12 +691,9 @@ theorem IsCylindricalHSWienerIntegral.memLp_and_integral_norm_sub_rpow_le
   have hp_pos : 0 < p := by linarith
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp_pos).ne'
   have hmem : MemLp (fun ω ↦ I b ω - I a ω) (ENNReal.ofReal p) P := by
-    refine memLp_iff.mpr ?_
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hdiff_asm,
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne0 ENNReal.ofReal_ne_top hdiff_asm,
       ENNReal.toReal_ofReal hp_pos.le]
-    exact lt_of_le_of_lt
-      (ENNReal.rpow_le_rpow hfatou (by positivity))
-      (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
+    exact lt_of_le_of_lt hfatou ENNReal.ofReal_lt_top
   have hint_p : Integrable (fun ω ↦ ‖I b ω - I a ω‖ ^ p) P := by
     have h := hmem.integrable_norm_rpow hp_ne0 ENNReal.ofReal_ne_top
     simpa only [ENNReal.toReal_ofReal hp_pos.le] using h

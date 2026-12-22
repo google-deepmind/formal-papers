@@ -46,6 +46,11 @@ an involuted monoid), and every heap embeds into a group.
   `Semiheap.toUniversalInvMonoid_injective`, `Semiheap.toUniversalInvMonoidHom_injective`.
 - `Semiheap.exists_embedding_biunit`, `Semiheap.exists_embedding_starMonoid`,
   `Heap.exists_embedding_group`.
+
+## References
+
+* Bernard Rybołowicz, Carlos Zapata-Carratalá, *Biunit pairs in semiheaps and associated
+  semigroups*, arXiv:2209.07203 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

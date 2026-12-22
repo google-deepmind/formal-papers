@@ -8,7 +8,8 @@ import PaperLib.Dynamics.Ergodic.KolmogorovSinai.ShannonMcMillan
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Non-Invertible Shapira Formula, Scale–Cover Sandwich, and Disintegration for Romagnoli Entropy
@@ -236,7 +237,8 @@ private lemma katokOpenCoverLowerEntropy_le_div_partitionEntropy_iterate
             mul_le_mul_of_nonneg_right hmul (Real.exp_pos _).le
         _ = Real.exp ((q : ℝ) * (hval + η)) := one_mul _
     choose W hW_mem hW_sub using fun A : 𝒢 ↦
-      dynamicalRefinement_iterate_refines_dynSetCover_mul href q A.1 (Finset.mem_filter.mp A.2).1
+      dynamicalRefinement_iterate_refines_dynSetCover_mul href q A.val
+        (Finset.mem_filter.mp A.property).1
     let ℋ : Finset (Set X) := 𝒢.attach.image W
     have hℋ_sub : (ℋ : Set (Set X)) ⊆ dynSetCover f 𝒰 (q * k) := fun U hU ↦ by
       obtain ⟨A, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hU)
@@ -427,7 +429,7 @@ private lemma measurable_openCoverStaticEntropy_probMeasure {𝒱 : Set (Set X)}
       let φ : Finset 𝒜 → Finset (Set X) := fun s ↦ s.map ⟨Subtype.val, Subtype.val_injective⟩
       refine (Set.countable_range φ).mono fun s hs ↦ ?_
       classical
-      refine ⟨s.attach.image fun x ↦ ⟨x.1, hs x.2⟩, ?_⟩
+      refine ⟨s.attach.image fun x ↦ ⟨x.val, hs x.property⟩, ?_⟩
       ext A; simp only [φ, Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and,
         Function.Embedding.coeFn_mk, Subtype.exists]
       exact ⟨fun ⟨_, _, ⟨a, ha, h⟩, h2⟩ ↦ by subst h2; cases h; exact ha,
@@ -481,7 +483,7 @@ private lemma measurable_openCoverStaticEntropy_probMeasure {𝒱 : Set (Set X)}
   simp_rw [partitionEntropy_def]
   exact Finset.measurable_sum _ fun A hA ↦ Real.continuous_negMulLog.measurable.comp
     (ENNReal.measurable_toReal.comp
-      ((Measure.measurable_coe (h𝒜_meas ((hη_mem k).1 hA))).comp measurable_subtype_coe))
+      ((Measure.measurable_coe (h𝒜_meas ((hη_mem k).1 hA))).comp measurable_subtypeVal))
 
 private lemma measurable_romagnoliOpenCoverEntropy_probMeasure {f : X → X} (hf : Measurable f)
     {𝒰 : Set (Set X)} (h𝒰_fin : 𝒰.Finite) (h𝒰_meas : ∀ U ∈ 𝒰, MeasurableSet U)
@@ -676,11 +678,11 @@ theorem MeasurePreserving.romagnoliOpenCoverEntropy_eq_integral_ergodicComponent
       exact congrArg (Measure.map π₀) (coe_ergodicComponentProbMeasure μHat eHat ωHat).symm
     rw [heq]
     exact (Measure.measurable_map π₀ measurable_natExtProj0).comp
-      (measurable_subtype_coe.comp (measurable_ergodicComponentProbMeasure μHat eHat))
+      (measurable_subtypeVal.comp (measurable_ergodicComponentProbMeasure μHat eHat))
   let πMix : Measure (ProbabilityMeasure X) := μHat.map pushπ
   have hbind : πMix.bind (fun P : ProbabilityMeasure X ↦ (P : Measure X)) = μ := by
     change (μHat.map pushπ).bind (Subtype.val : ProbabilityMeasure X → Measure X) = μ
-    rw [Measure.bind_map hpush_meas.aemeasurable measurable_subtype_coe.aemeasurable]
+    rw [Measure.bind_map hpush_meas.aemeasurable measurable_subtypeVal.aemeasurable]
     change μHat.bind (fun ωHat ↦ (ergodicComponentKernel μHat eHat ωHat).map π₀) = μ
     rw [← Measure.map_bind (ergodicComponentKernel μHat eHat).measurable.aemeasurable
       measurable_natExtProj0.aemeasurable,
@@ -822,18 +824,18 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_romagnoliOpenCoverEn
   let bin : Y → Fin (N + 1) := fun ω ↦ romBinUnit N ((g₀ ω + M) / (2 * M))
   let C : Fin (N + 1) → Set Y := fun r ↦ bin ⁻¹' {r}
   have hC_meas (r : Fin (N + 1)) : MeasurableSet (C r) := by
-    have hpre : C r = (fun ω ↦ min N ⌊(N : ℝ) * ((g₀ ω + M) / (2 * M))⌋₊) ⁻¹' {r.1} := by
+    have hpre : C r = (fun ω ↦ min N ⌊(N : ℝ) * ((g₀ ω + M) / (2 * M))⌋₊) ⁻¹' {r.val} := by
       ext ω; simp only [C, bin, romBinUnit, Set.mem_preimage, Set.mem_singleton_iff, Fin.ext_iff]
     rw [hpre]
     exact ((measurable_from_top (f := fun k : ℕ ↦ min N k)).comp (Nat.measurable_floor.comp
       (measurable_const.mul ((hg₀_meas.add measurable_const).div_const _))))
-      (measurableSet_singleton r.1)
+      (measurableSet_singleton r.val)
   have hC_disj : Pairwise (Disjoint on C) := fun _ _ hne ↦ Set.disjoint_left.mpr fun _ h₁ h₂ ↦
     hne ((Set.mem_singleton_iff.mp h₁).symm.trans (Set.mem_singleton_iff.mp h₂))
   have hC_union : (⋃ r ∈ (Finset.univ : Finset (Fin (N + 1))), C r) = Set.univ := by ext ω; simp [C]
   let S : Finset (Fin (N + 1)) := Finset.univ.filter fun r ↦ 0 < μ.real (C r)
   have hint_pos_cells (u : Y → ℝ) (hu : Integrable u μ) :
-      ∫ ω, u ω ∂μ = ∑ r : S, ∫ ω in C r.1, u ω ∂μ := by
+      ∫ ω, u ω ∂μ = ∑ r : S, ∫ ω in C r.val, u ω ∂μ := by
     conv_lhs => rw [← Measure.restrict_univ (μ := μ), ← hC_union]
     rw [integral_biUnion_finset Finset.univ (fun r _ ↦ hC_meas r) (fun _ _ _ _ hne ↦ hC_disj hne)
         (fun _ _ ↦ hu.integrableOn),
@@ -868,36 +870,36 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_romagnoliOpenCoverEn
     rw [integral_sub (integrable_const avg).integrableOn hh_int.integrableOn,
       setIntegral_const, smul_eq_mul, mul_div_cancel₀ _ hr_pos.ne', sub_self] at hint_pos
     exact lt_irrefl 0 hint_pos
-  choose ωr hωr_mem hωr_erg hωr_g hωr_h using fun r : S ↦ hpick r.1 r.2
+  choose ωr hωr_mem hωr_erg hωr_g hωr_h using fun r : S ↦ hpick r.val r.property
   let j := S.card; let e : Fin j ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let w : Fin j → ℝ := fun i ↦ μ.real (C (e i).1)
+  let w : Fin j → ℝ := fun i ↦ μ.real (C (e i).val)
   let ν : Fin j → ProbabilityMeasure Y := fun i ↦ ergodicComponentProbMeasure μ f (ωr (e i))
-  have hw_pos (i : Fin j) : 0 < w i := (Finset.mem_filter.mp (e i).2).2
-  have hsum_S : ∑ r : S, μ.real (C r.1) = 1 := by
+  have hw_pos (i : Fin j) : 0 < w i := (Finset.mem_filter.mp (e i).property).2
+  have hsum_S : ∑ r : S, μ.real (C r.val) = 1 := by
     simpa [setIntegral_const, integral_const, probReal_univ] using
       (hint_pos_cells (fun _ ↦ (1 : ℝ)) (integrable_const 1)).symm
   have hw_sum : ∑ i : Fin j, w i = 1 := by
-    change ∑ i : Fin j, μ.real (C (e i).1) = 1
-    rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1)), hsum_S]
+    change ∑ i : Fin j, μ.real (C (e i).val) = 1
+    rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val)), hsum_S]
   have hν_erg (i : Fin j) : Ergodic f (ν i : Measure Y) := by
     dsimp only [ν]; rw [coe_ergodicComponentProbMeasure]; exact hωr_erg (e i)
   have hent_le : romagnoliOpenCoverEntropy f μ 𝒰 ≤
       (∑ i : Fin j, w i * romagnoliOpenCoverEntropy f (ν i : Measure Y) 𝒰) + δ := by
     have hrew : ∑ i : Fin j, w i * romagnoliOpenCoverEntropy f (ν i : Measure Y) 𝒰 =
-        ∑ r : S, μ.real (C r.1) * h (ωr r) := by
+        ∑ r : S, μ.real (C r.val) * h (ωr r) := by
       simp_rw [show ∀ i : Fin j, w i * romagnoliOpenCoverEntropy f (ν i : Measure Y) 𝒰 =
-        μ.real (C (e i).1) * h (ωr (e i)) from fun i ↦ by
+        μ.real (C (e i).val) * h (ωr (e i)) from fun i ↦ by
           dsimp only [w, ν, h]; rw [coe_ergodicComponentProbMeasure]]
-      exact Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1) * h (ωr r))
+      exact Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val) * h (ωr r))
     rw [hf.romagnoliOpenCoverEntropy_eq_integral_ergodicComponent h𝒰_fin h𝒰_meas h𝒰_open.isSetCover,
       hint_pos_cells h hh_int, hrew]
     exact (Finset.sum_le_sum fun r _ ↦ by
-      have hrp : 0 < μ.real (C r.1) := (Finset.mem_filter.mp r.2).2
+      have hrp : 0 < μ.real (C r.val) := (Finset.mem_filter.mp r.property).2
       exact ((div_le_iff₀ hrp).mp (hωr_h r)).trans_eq (mul_comm _ _)).trans (by linarith)
-  have hbin_diff (r : S) : ∀ ω ∈ C r.1, |g₀ (ωr r) - g₀ ω| ≤ 2 * M / N := fun ω hω ↦ by
-    have hbounds (x : Y) (hx : x ∈ C r.1) : (r.1.1 : ℝ) / N ≤ (g₀ x + M) / (2 * M) ∧
-        (g₀ x + M) / (2 * M) ≤ ((r.1.1 : ℝ) + 1) / N := by
-      have hmin_eq : min N ⌊(N : ℝ) * ((g₀ x + M) / (2 * M))⌋₊ = r.1.1 := congrArg Fin.val hx
+  have hbin_diff (r : S) : ∀ ω ∈ C r.val, |g₀ (ωr r) - g₀ ω| ≤ 2 * M / N := fun ω hω ↦ by
+    have hbounds (x : Y) (hx : x ∈ C r.val) : (r.val.val : ℝ) / N ≤ (g₀ x + M) / (2 * M) ∧
+        (g₀ x + M) / (2 * M) ≤ ((r.val.val : ℝ) + 1) / N := by
+      have hmin_eq : min N ⌊(N : ℝ) * ((g₀ x + M) / (2 * M))⌋₊ = r.val.val := congrArg Fin.val hx
       have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hN_pos
       have hx0 : 0 ≤ (g₀ x + M) / (2 * M) := div_nonneg (by
         linarith [le_max_left (-M) (min M (μ[φ | MeasurableSpace.invariants f] x))]) (by positivity)
@@ -916,7 +918,7 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_romagnoliOpenCoverEn
     have hq_diff : |(g₀ (ωr r) - g₀ ω) / (2 * M)| ≤ 1 / (N : ℝ) := by
       rw [show (g₀ (ωr r) - g₀ ω) / (2 * M) =
         (g₀ (ωr r) + M) / (2 * M) - (g₀ ω + M) / (2 * M) by ring, abs_le]
-      have hsub : ((r.1.1 : ℝ) + 1) / N - (r.1.1 : ℝ) / N = 1 / (N : ℝ) := by ring
+      have hsub : ((r.val.val : ℝ) + 1) / N - (r.val.val : ℝ) / N = 1 / (N : ℝ) := by ring
       constructor <;> linarith
     rw [abs_div, abs_of_pos (mul_pos two_pos hM_pos),
       div_le_iff₀ (mul_pos two_pos hM_pos)] at hq_diff
@@ -940,22 +942,22 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_romagnoliOpenCoverEn
       |(∫ x, φ x ∂(∑ i : Fin j, ENNReal.ofReal (w i) • (ν i : Measure Y))) - ∫ x, φ x ∂μ| < δ := by
     rw [hint_sum]
     have hsum_lhs : ∑ i : Fin j, w i * ∫ x, φ x ∂(ν i : Measure Y) =
-        ∑ r : S, ∫ _ω in C r.1, g₀ (ωr r) ∂μ := by
+        ∑ r : S, ∫ _ω in C r.val, g₀ (ωr r) ∂μ := by
       simp_rw [show ∀ i : Fin j, w i * ∫ x, φ x ∂(ν i : Measure Y) =
-        μ.real (C (e i).1) * g (ωr (e i)) from fun i ↦ by
+        μ.real (C (e i).val) * g (ωr (e i)) from fun i ↦ by
           dsimp only [w, ν, g]; rw [coe_ergodicComponentProbMeasure]]
-      rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1) * g (ωr r))]
+      rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val) * g (ωr r))]
       exact Finset.sum_congr rfl fun r _ ↦ by rw [setIntegral_const, smul_eq_mul, hωr_g r]
     rw [hsum_lhs, ← hg_integral, ← integral_congr_ae hg₀_ae, hint_pos_cells g₀ hg₀_int,
       ← Finset.sum_sub_distrib]
-    calc |∑ r : S, ((∫ _ω in C r.1, g₀ (ωr r) ∂μ) - ∫ ω in C r.1, g₀ ω ∂μ)|
-        ≤ ∑ r : S, |(∫ _ω in C r.1, g₀ (ωr r) ∂μ) - ∫ ω in C r.1, g₀ ω ∂μ| :=
+    calc |∑ r : S, ((∫ _ω in C r.val, g₀ (ωr r) ∂μ) - ∫ ω in C r.val, g₀ ω ∂μ)|
+        ≤ ∑ r : S, |(∫ _ω in C r.val, g₀ (ωr r) ∂μ) - ∫ ω in C r.val, g₀ ω ∂μ| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ r : S, μ.real (C r.1) * (2 * M / N) := Finset.sum_le_sum fun r _ ↦ by
+      _ ≤ ∑ r : S, μ.real (C r.val) * (2 * M / N) := Finset.sum_le_sum fun r _ ↦ by
           rw [← integral_sub (integrable_const _).integrableOn hg₀_int.integrableOn]
           exact abs_integral_le_integral_abs.trans
             ((setIntegral_mono_on ((integrable_const _).sub hg₀_int).abs.integrableOn
-              (integrable_const _).integrableOn (hC_meas r.1) (hbin_diff r)).trans_eq
+              (integrable_const _).integrableOn (hC_meas r.val) (hbin_diff r)).trans_eq
               (by rw [setIntegral_const, smul_eq_mul]))
       _ = 2 * M / N := by rw [← Finset.sum_mul, hsum_S, one_mul]
       _ < δ := hwidth
@@ -1019,11 +1021,11 @@ theorem exists_nontrivial_romagnoliOpenCoverEntropy_zero_and_pos :
         | succ n' =>
           obtain ⟨A, hA, rfl⟩ := mem_dynSetCover_succ_iff.mp hE
           have hsub : D ⊆ S^[j] ⁻¹' A ⟨j, hj⟩ :=
-            hDE.trans (Set.iInter_subset (fun k : Fin (n' + 1) ↦ S^[k.1] ⁻¹' A k) ⟨j, hj⟩)
+            hDE.trans (Set.iInter_subset (fun k : Fin (n' + 1) ↦ S^[k.val] ⁻¹' A k) ⟨j, hj⟩)
           have hne : (S^[j] ⁻¹' A ⟨j, hj⟩).Nonempty :=
-            (Set.nonempty_iff_ne_empty.mpr (ξ.ne_bot hD)).mono hsub
+            (Set.ne_empty_iff_nonempty.mp (ξ.ne_bot hD)).mono hsub
           exact ⟨S^[j] ⁻¹' A ⟨j, hj⟩, Finpartition.mem_parts_preimage_iff.mpr
-            ⟨Set.nonempty_iff_ne_empty.mp hne, A ⟨j, hj⟩, hA ⟨j, hj⟩, rfl⟩, hsub⟩
+            ⟨Set.ne_empty_iff_nonempty.mpr hne, A ⟨j, hj⟩, hA ⟨j, hj⟩, rfl⟩, hsub⟩
       have hle_n : ∀ m ≤ n, ξ ≤ Q.dynamicalRefinement S m := fun m hm ↦ by
         induction m with
         | zero => exact le_top
@@ -1062,7 +1064,7 @@ theorem exists_nontrivial_romagnoliOpenCoverEntropy_zero_and_pos :
             rw [Function.iterate_succ_apply']; dsimp only [S]
             rw [TauCeti.Probability.shift_apply, ih]; congr 1; omega
         exact MeasurableSpace.measurableSet_generateFrom (Set.mem_iUnion.mpr ⟨j,
-          Finpartition.mem_parts_preimage_iff.mpr ⟨Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ b, rfl⟩,
+          Finpartition.mem_parts_preimage_iff.mpr ⟨Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ b, rfl⟩,
             (fun ω : ℕ → Bool ↦ ω 0) ⁻¹' {b}, Finpartition.mem_ofFibers_parts.mpr ⟨fun _ ↦ b, rfl⟩,
             by ext ω; simp [hshift]⟩⟩)
       rw [hks] at hgen

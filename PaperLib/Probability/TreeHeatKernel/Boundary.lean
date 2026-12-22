@@ -25,6 +25,12 @@ $h_\omega(x)$, and cylinder sets with the harmonic Borel probability measure $\n
 * `SimpleGraph.treeCylinder`, `SimpleGraph.harmonicMeasure`,
   `SimpleGraph.harmonicMeasure_treeCylinder_root`, `SimpleGraph.harmonicMeasure_treeCylinder`,
   `SimpleGraph.integral_treeBusemann_level_sum`.
+
+## References
+
+* Edagardo Álvarez, Marina Murillo-Arcila, Rodrigo Ponce, Juan C. Pozo, *Logarithmic Bramson
+  correction for Fisher--KPP equations on homogeneous trees*, arXiv:2609.33805 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Filter Set
@@ -64,8 +70,9 @@ private lemma card_childrenFinset_root_of_isRegularOfDegree {V : Type*} {T : Sim
 private noncomputable def treeChildEquiv {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o : V) (p : {u : V // u ≠ o}) :
-    Fin q ≃ hTree.children o p.1 :=
-  (Finset.equivFinOfCardEq (card_childrenFinset_of_isRegularOfDegree_ne hTree hReg p.2)).symm.trans
+    Fin q ≃ hTree.children o p.val :=
+  (Finset.equivFinOfCardEq
+      (card_childrenFinset_of_isRegularOfDegree_ne hTree hReg p.property)).symm.trans
     (Equiv.subtypeEquivRight fun _ ↦ hTree.mem_childrenFinset_iff)
 
 private noncomputable def treeRootNeighborEquiv {V : Type*} {T : SimpleGraph V}
@@ -78,27 +85,27 @@ private noncomputable def branchToTreeAux {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o : V) (j : Fin (q + 1)) :
     List (Fin q) → {u : V // u ≠ o}
-  | [] => let w := treeRootNeighborEquiv hTree hReg o j; ⟨w.1, w.2.ne_root⟩
+  | [] => let w := treeRootNeighborEquiv hTree hReg o j; ⟨w.val, w.property.ne_root⟩
   | c :: l => let w := treeChildEquiv hTree hReg o (branchToTreeAux hTree hReg o j l) c
-              ⟨w.1, w.2.ne_root⟩
+              ⟨w.val, w.property.ne_root⟩
 
 private noncomputable def branchToTreeFun {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o : V) : RegularTreeBranch q → V
   | .base => o
-  | .branch j l => (branchToTreeAux hTree hReg o j l).1
+  | .branch j l => (branchToTreeAux hTree hReg o j l).val
 
 private lemma branchToTreeAux_dist {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o : V) (j : Fin (q + 1)) (l : List (Fin q)) :
-    T.dist o (branchToTreeAux hTree hReg o j l).1 = l.length + 1 := by
+    T.dist o (branchToTreeAux hTree hReg o j l).val = l.length + 1 := by
   induction l with
   | nil => simpa [branchToTreeAux] using
-      (hTree.isChild_iff_adj_and_dist_eq.mp (treeRootNeighborEquiv hTree hReg o j).2).2
+      (hTree.isChild_iff_adj_and_dist_eq.mp (treeRootNeighborEquiv hTree hReg o j).property).2
   | cons c l ih =>
     let prev := branchToTreeAux hTree hReg o j l
     simpa [branchToTreeAux, prev, ih] using
-      (hTree.isChild_iff_adj_and_dist_eq.mp (treeChildEquiv hTree hReg o prev c).2).2
+      (hTree.isChild_iff_adj_and_dist_eq.mp (treeChildEquiv hTree hReg o prev c).property).2
 
 private lemma branchToTreeFun_parent_iff {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
@@ -111,10 +118,10 @@ private lemma branchToTreeFun_parent_iff {V : Type*} {T : SimpleGraph V}
     cases l with
     | nil =>
       obtain rfl : .base = u := Option.some.inj h
-      exact (treeRootNeighborEquiv hTree hReg o j).2
+      exact (treeRootNeighborEquiv hTree hReg o j).property
     | cons c l =>
       obtain rfl : .branch j l = u := Option.some.inj h
-      exact (treeChildEquiv hTree hReg o (branchToTreeAux hTree hReg o j l) c).2
+      exact (treeChildEquiv hTree hReg o (branchToTreeAux hTree hReg o j l) c).property
 
 private lemma branchToTreeFun_bijective {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
@@ -164,12 +171,12 @@ private lemma branchToTreeFun_bijective {V : Type*} {T : SimpleGraph V}
       | base =>
         have hc0 : hTree.IsChild o o y := by dsimp [branchToTreeFun] at hu; rwa [← hu] at hp_child
         let j := (treeRootNeighborEquiv hTree hReg o).symm ⟨y, hc0⟩
-        exact ⟨.branch j [], by change (treeRootNeighborEquiv hTree hReg o j).1 = y; simp [j]⟩
+        exact ⟨.branch j [], by change (treeRootNeighborEquiv hTree hReg o j).val = y; simp [j]⟩
       | branch j l =>
-        have hc' : hTree.IsChild o (branchToTreeAux hTree hReg o j l).1 y := by
+        have hc' : hTree.IsChild o (branchToTreeAux hTree hReg o j l).val y := by
           dsimp [branchToTreeFun] at hu; rwa [hu]
         let c := (treeChildEquiv hTree hReg o (branchToTreeAux hTree hReg o j l)).symm ⟨y, hc'⟩
-        exact ⟨.branch j (c :: l), by change (treeChildEquiv hTree hReg o _ c).1 = y; simp [c]⟩
+        exact ⟨.branch j (c :: l), by change (treeChildEquiv hTree hReg o _ c).val = y; simp [c]⟩
 
 private lemma isChild_branchToTreeFun_iff {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] {q : ℕ} (hTree : T.IsTree)
@@ -616,7 +623,7 @@ theorem rayConfluence_le_dist {V : Type*} (T : SimpleGraph V) (o : V) (ω : Tree
   rw [rayConfluence_def]
   by_cases hne : {k : ℕ | k ≤ T.dist o x ∧ T.dist o x = k + T.dist (rayFrom T o ω k) x}.Nonempty
   · exact csSup_le hne fun _ hk ↦ hk.1
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact Nat.zero_le _
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact Nat.zero_le _
 
 /-- In a tree `T`, `rayConfluence T o ω x` attains the geodesic-splitting identity. -/
 theorem mem_rayConfluence {V : Type*} {T : SimpleGraph V} (hTree : T.IsTree) (o : V)
@@ -673,7 +680,7 @@ theorem treeBusemann_rayFrom {V : Type*} {T : SimpleGraph V} (hTree : T.IsTree) 
     (ω : TreeBoundary T) (n : ℕ) : treeBusemann T o ω (rayFrom T o ω n) = (n : ℤ) := by
   rw [treeBusemann_def, rayConfluence_rayFrom hTree, dist_rayFrom hTree]; omega
 
-/-- Sharp Busemann bound (`\label{eq:Busemann_bds}`): `|h_\omega(x)| ≤ d(o, x)`. -/
+/-- Sharp Busemann bound: `|h_\omega(x)| ≤ d(o, x)`. -/
 theorem abs_treeBusemann_le {V : Type*} (T : SimpleGraph V) (o : V) (ω : TreeBoundary T) (x : V) :
     |treeBusemann T o ω x| ≤ (T.dist o x : ℤ) := by
   have hle := rayConfluence_le_dist T o ω x; rw [treeBusemann_def, abs_le]; omega

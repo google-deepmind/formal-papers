@@ -52,6 +52,11 @@ decompositions of double quivers, and Schurian and complete quivers:
   `Quiver.isCompleteOne_iff_isCompleteOfDegree_one`, `Quiver.isCompleteOne_codiscrete`,
   `Quiver.isCompleteOfDegree_tensor`, `Quiver.isCompleteOfDegree_tensor_of_isCompleteOne`,
   `Quiver.StepTwoQuiver`.
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -162,22 +167,23 @@ def equivPrefunctor :
     FixedHom Q₁ Q₂ ≃ { φ : @Prefunctor V Q₁ V Q₂ // @Prefunctor.obj V Q₁ V Q₂ φ = _root_.id } where
   toFun f := ⟨f.toPrefunctor, rfl⟩
   invFun φ := ⟨fun {a b} e ↦ @Quiver.homOfEq V Q₂
-    (@Prefunctor.obj V Q₁ V Q₂ φ.1 a) (@Prefunctor.obj V Q₁ V Q₂ φ.1 b) a b
-    (@Prefunctor.map V Q₁ V Q₂ φ.1 a b e) (congrFun φ.2 a) (congrFun φ.2 b)⟩
+    (@Prefunctor.obj V Q₁ V Q₂ φ.val a) (@Prefunctor.obj V Q₁ V Q₂ φ.val b) a b
+    (@Prefunctor.map V Q₁ V Q₂ φ.val a b e) (congrFun φ.property a) (congrFun φ.property b)⟩
   left_inv f := by ext a b e; exact @Quiver.homOfEq_rfl V Q₂ a b (f e)
   right_inv φ := by
-    refine Subtype.ext (@Prefunctor.ext' V V Q₁ Q₂ _ _ (fun a ↦ (congrFun φ.2 a).symm) ?_)
+    refine Subtype.ext (@Prefunctor.ext' V V Q₁ Q₂ _ _ (fun a ↦ (congrFun φ.property a).symm) ?_)
     intro a b e; rfl
 
 @[simp, grind =] theorem equivPrefunctor_apply (f : FixedHom Q₁ Q₂) :
-    (equivPrefunctor f).1 = f.toPrefunctor := rfl
+    (equivPrefunctor f).val = f.toPrefunctor := rfl
 
 @[simp, grind =] theorem equivPrefunctor_symm_apply
     (φ : { φ : @Prefunctor V Q₁ V Q₂ // @Prefunctor.obj V Q₁ V Q₂ φ = _root_.id }) {a b : V}
     (e : @Quiver.Hom V Q₁ a b) :
     equivPrefunctor.symm φ e =
-      @Quiver.homOfEq V Q₂ (@Prefunctor.obj V Q₁ V Q₂ φ.1 a) (@Prefunctor.obj V Q₁ V Q₂ φ.1 b)
-        a b (@Prefunctor.map V Q₁ V Q₂ φ.1 a b e) (congrFun φ.2 a) (congrFun φ.2 b) := rfl
+      @Quiver.homOfEq V Q₂ (@Prefunctor.obj V Q₁ V Q₂ φ.val a) (@Prefunctor.obj V Q₁ V Q₂ φ.val b)
+        a b (@Prefunctor.map V Q₁ V Q₂ φ.val a b e) (congrFun φ.property a) (congrFun φ.property b)
+          := rfl
 
 /-- Induced total-arrow map of `f.toPrefunctor`. -/
 theorem toPrefunctor_mapTotal (f : FixedHom Q₁ Q₂) {a b : V} (e : @Quiver.Hom V Q₁ a b) :
@@ -193,23 +199,23 @@ def equivTotalMap :
           @Quiver.Total.right V Q₂ (g e) = @Quiver.Total.right V Q₁ e } where
   toFun f := ⟨@Prefunctor.mapTotal V V Q₁ Q₂ f.toPrefunctor, fun _ ↦ ⟨rfl, rfl⟩⟩
   invFun g := ⟨fun {a b} e ↦
-    let ge := g.1 (@Quiver.Total.mk V Q₁ a b e)
-    let h := g.2 (@Quiver.Total.mk V Q₁ a b e)
+    let ge := g.val (@Quiver.Total.mk V Q₁ a b e)
+    let h := g.property (@Quiver.Total.mk V Q₁ a b e)
     @Quiver.homOfEq V Q₂ (@Quiver.Total.left V Q₂ ge) (@Quiver.Total.right V Q₂ ge) a b
       (@Quiver.Total.hom V Q₂ ge) h.1 h.2⟩
   left_inv f := by ext a b e; exact @Quiver.homOfEq_rfl V Q₂ a b (f e)
   right_inv g := by
     refine Subtype.ext (funext fun t ↦ ?_)
     obtain ⟨a, b, e⟩ := t
-    have h1 := (g.2 (@Quiver.Total.mk V Q₁ a b e)).1
-    have h2 := (g.2 (@Quiver.Total.mk V Q₁ a b e)).2
+    have h1 := (g.property (@Quiver.Total.mk V Q₁ a b e)).1
+    have h2 := (g.property (@Quiver.Total.mk V Q₁ a b e)).2
     refine @Quiver.Total.ext V Q₂ _ _ h1.symm h2.symm ?_
-    exact @Quiver.homOfEq_heq V Q₂ (@Quiver.Total.left V Q₂ (g.1 (@Quiver.Total.mk V Q₁ a b e)))
-      (@Quiver.Total.right V Q₂ (g.1 (@Quiver.Total.mk V Q₁ a b e))) a b h1 h2
-      (@Quiver.Total.hom V Q₂ (g.1 (@Quiver.Total.mk V Q₁ a b e)))
+    exact @Quiver.homOfEq_heq V Q₂ (@Quiver.Total.left V Q₂ (g.val (@Quiver.Total.mk V Q₁ a b e)))
+      (@Quiver.Total.right V Q₂ (g.val (@Quiver.Total.mk V Q₁ a b e))) a b h1 h2
+      (@Quiver.Total.hom V Q₂ (g.val (@Quiver.Total.mk V Q₁ a b e)))
 
 @[simp, grind =] theorem equivTotalMap_apply (f : FixedHom Q₁ Q₂) (e : @Quiver.Total V Q₁) :
-    (equivTotalMap f).1 e = @Prefunctor.mapTotal V V Q₁ Q₂ f.toPrefunctor e := rfl
+    (equivTotalMap f).val e = @Prefunctor.mapTotal V V Q₁ Q₂ f.toPrefunctor e := rfl
 
 end
 
@@ -333,22 +339,22 @@ def equivTotalMap (Q : Type u₁) [Quiver.{v₁} Q] (R : Type u₂) [Quiver.{v�
         ∀ e : Quiver.Total Q, (p.2 e).left = p.1 e.left ∧ (p.2 e).right = p.1 e.right } where
   toFun φ := ⟨(φ.obj, φ.mapTotal), fun _ ↦ ⟨rfl, rfl⟩⟩
   invFun p :=
-    { obj := p.1.1
-      map := fun {a b} e ↦ Quiver.homOfEq (p.1.2 ⟨a, b, e⟩).hom
-        (p.2 ⟨a, b, e⟩).1 (p.2 ⟨a, b, e⟩).2 }
+    { obj := p.val.1
+      map := fun {a b} e ↦ Quiver.homOfEq (p.val.2 ⟨a, b, e⟩).hom
+        (p.property ⟨a, b, e⟩).1 (p.property ⟨a, b, e⟩).2 }
   left_inv φ := by cases φ; rfl
   right_inv p := by
     refine Subtype.ext (Prod.ext rfl (funext fun ⟨a, b, e⟩ ↦ ?_))
-    have h1 := (p.2 ⟨a, b, e⟩).1
-    have h2 := (p.2 ⟨a, b, e⟩).2
+    have h1 := (p.property ⟨a, b, e⟩).1
+    have h2 := (p.property ⟨a, b, e⟩).2
     refine @Quiver.Total.ext R _ _ _ h1.symm h2.symm ?_
-    exact Quiver.homOfEq_heq h1 h2 (p.1.2 ⟨a, b, e⟩).hom
+    exact Quiver.homOfEq_heq h1 h2 (p.val.2 ⟨a, b, e⟩).hom
 
 @[simp, grind =] theorem equivTotalMap_apply_fst (φ : Q ⥤q R) :
-    (equivTotalMap Q R φ).1.1 = φ.obj := rfl
+    (equivTotalMap Q R φ).val.1 = φ.obj := rfl
 
 @[simp, grind =] theorem equivTotalMap_apply_snd (φ : Q ⥤q R) :
-    (equivTotalMap Q R φ).1.2 = φ.mapTotal := rfl
+    (equivTotalMap Q R φ).val.2 = φ.mapTotal := rfl
 
 /-- Two prefunctors `φ, ψ : Q ⥤q R` are equal if their vertex maps and total-arrow maps agree. -/
 theorem ext_mapTotal {φ ψ : Q ⥤q R} (hobj : φ.obj = ψ.obj) (htot : φ.mapTotal = ψ.mapTotal) :
@@ -561,7 +567,7 @@ section PathLength
 /-- Equivalence between paths of length `1` from `a` to `b` and arrows `a ⟶ b`. -/
 def pathOneEquivHom {V : Type u} [Q : Quiver.{v} V] (a b : V) :
     { p : Path a b // p.length = 1 } ≃ (a ⟶ b) where
-  toFun p := match p.1, p.2 with
+  toFun p := match p.val, p.property with
     | .nil, hp => absurd hp (by simp)
     | .cons .nil e, _ => e
     | .cons (.cons _ _) _, hp => absurd hp (by simp)
@@ -584,7 +590,7 @@ def pathOneEquivHom {V : Type u} [Q : Quiver.{v} V] (a b : V) :
 /-- Equivalence between paths of length `2` from `a` to `c` and `TensorHom Q Q a c`. -/
 def pathTwoEquivTensorHom {V : Type u} [Q : Quiver.{v} V] (a c : V) :
     { p : Path a c // p.length = 2 } ≃ TensorHom Q Q a c where
-  toFun p := match p.1, p.2 with
+  toFun p := match p.val, p.property with
     | .nil, hp => absurd hp (by simp)
     | .cons .nil _, hp => absurd hp (by simp)
     | .cons (.cons .nil e₁) e₂, _ => ⟨_, e₁, e₂⟩
@@ -621,7 +627,7 @@ theorem lengthQuiver_def (V : Type u) [Q : Quiver.{v} V] (n : ℕ) :
 /-- Length-`0` paths form a quiver equivalent over `V` to `idQuiver V`. -/
 def lengthQuiverZeroEquiv (V : Type u) [Q : Quiver.{v} V] :
     FixedEquiv (lengthQuiver V 0) (idQuiver V) where
-  toHom := ⟨fun {_ _} p ↦ ⟨p.1.eq_of_length_zero p.2⟩⟩
+  toHom := ⟨fun {_ _} p ↦ ⟨p.val.eq_of_length_zero p.property⟩⟩
   invHom := ⟨fun {a _} h ↦ ⟨h.down ▸ (Path.nil : Path a a), by cases h.down; rfl⟩⟩
   left_inv a _ p := by
     rcases p with ⟨p, hp⟩
@@ -640,8 +646,8 @@ def lengthQuiverOneEquiv (V : Type u) [Q : Quiver.{v} V] :
 /-- Appending an arrow identifies `lengthQuiver V n ⊗_V Q` with `lengthQuiver V (n + 1)`. -/
 def tensorLengthQuiverEquiv (V : Type u) [Q : Quiver.{v} V] (n : ℕ) :
     FixedEquiv (tensor (lengthQuiver V n) Q) (lengthQuiver V (n + 1)) where
-  toHom := ⟨fun {_ _} t ↦ ⟨t.fst.1.cons t.snd, by simp [t.fst.2]⟩⟩
-  invHom := ⟨fun {_ _} p ↦ match p.1, p.2 with
+  toHom := ⟨fun {_ _} t ↦ ⟨t.fst.val.cons t.snd, by simp [t.fst.property]⟩⟩
+  invHom := ⟨fun {_ _} p ↦ match p.val, p.property with
     | .nil, hp => absurd hp (by simp)
     | .cons q e, hp => ⟨_, ⟨q, Nat.succ.inj hp⟩, e⟩⟩
   left_inv _ _ t := by rcases t with ⟨m, ⟨p, hp⟩, e⟩; rfl
@@ -860,11 +866,12 @@ class IsCompleteOne (V : Type u) [Quiver.{v} V] : Prop where
 
 lemma isCompleteOne_def (V : Type u) [Quiver.{v} V] :
     IsCompleteOne V ↔ (∀ a b : V, Nonempty (a ⟶ b)) ∧ (∀ a b : V, Subsingleton (a ⟶ b)) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.nonempty_hom, h.subsingleton_hom⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 @[simp, grind =] theorem isCompleteOne_iff (V : Type u) [Quiver.{v} V] :
     IsCompleteOne V ↔ ∀ a b : V, Nonempty (a ⟶ b) ∧ Subsingleton (a ⟶ b) :=
-  ⟨fun h a b ↦ ⟨h.1 a b, h.2 a b⟩, fun h ↦ ⟨fun a b ↦ (h a b).1, fun a b ↦ (h a b).2⟩⟩
+  ⟨fun h a b ↦ ⟨h.nonempty_hom a b, h.subsingleton_hom a b⟩, fun h ↦ ⟨fun a b ↦ (h a b).1,
+    fun a b ↦ (h a b).2⟩⟩
 
 /-- Every 1-complete quiver is Schurian. -/
 instance (priority := 100) IsCompleteOne.toIsSchurian (V : Type u) [Quiver.{v} V]

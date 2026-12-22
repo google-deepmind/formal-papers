@@ -10,6 +10,7 @@ public import PaperLib.Analysis.PDE.DirichletGreen.Defs
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -28,6 +29,12 @@ solves `-div (a ∇ v) = 0` weakly on `U`.
 
 * `PDE.exists_w1p0_divergence_potential_of_isDiniDirichletGreenKernel`: full `H¹₀(Ω)`
   weak representation and off-support `C¹` harmonicity for divergence-form Green potentials.
+
+## References
+
+* Grigori Rozenblum, Nikolai Shirokov, *Approximation of functions on a compact set by solutions
+  of elliptic equations. Quantitative results*, arXiv:2307.11219 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -243,7 +250,7 @@ private def divergenceForcing {m : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin m))
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin m))))) :
     StrongDual ℝ (W1p0 volume Ω 2) :=
   (innerSL ℝ F_lp).comp
-    ((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+    ((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
       (w1p0Submodule volume Ω 2).toSubmodule.subtypeL)
 
 private lemma divergenceForcing_apply {m : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin m))}
@@ -252,7 +259,7 @@ private lemma divergenceForcing_apply {m : ℕ} {Ω : Opens (EuclideanSpace ℝ 
     (w : W1p0 volume Ω 2) :
     divergenceForcing F_lp w = ⟪F_lp, W1p.gradient (w : W1p volume Ω 2)⟫_ℝ := by
   rw [divergenceForcing, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    innerSL_apply_apply, Submodule.subtypeL_apply, W1p.gradientL_apply]
+    innerSL_apply_apply, Submodule.subtypeL_apply]
 
 private lemma divergenceForcing_toLp_apply {m : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin m))}
     {F : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)}

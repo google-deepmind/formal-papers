@@ -41,6 +41,11 @@ $\mathbb{C}$ and on the unit bidisc in $\mathbb{C}^2$.
   `Complex.not_isCompactOperator_dbarNeumannOperator_bidisc`: hypothesis-sharpness witnesses
   refuting boundedness on $\mathbb{C}$ and both Property $(P_1)$ and compactness of $N_1$ on the
   unit bidisc in $\mathbb{C}^2$.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -677,7 +682,7 @@ private lemma hasL2WeakDbar_bidiscV (k : ℕ) :
     ext r; exact Fin.elim0 r
   simp only [Fin.val_zero, pow_zero, one_mul, hrem, v_fn]
   have hI : I 0 = 0 ∨ I 0 = 1 := by
-    rcases Nat.eq_zero_or_pos (I 0).1 with h0 | hpos
+    rcases Nat.eq_zero_or_pos (I 0).val with h0 | hpos
     · exact Or.inl (Fin.ext h0)
     · exact Or.inr (Fin.ext (by omega))
   rcases hI with h0 | h1
@@ -1015,7 +1020,7 @@ private lemma setIntegral_conj_pow_mul_pow_eq_zero {j k : ℕ} (hjk : j ≠ k) :
     have hcu : conj u = Complex.exp (-(θ : ℂ) * Complex.I) := by
       dsimp only [u]
       rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← neg_mul]
-    rw [map_pow, hcu, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [map_pow, hcu, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     have hexp : (j : ℂ) * (-(θ : ℂ) * Complex.I) + (k : ℂ) * ((θ : ℂ) * Complex.I) =
         (Real.pi : ℂ) * Complex.I := by
       have hkj : (k : ℝ) - (j : ℝ) ≠ 0 := sub_ne_zero.2 (Nat.cast_injective.ne hjk.symm)

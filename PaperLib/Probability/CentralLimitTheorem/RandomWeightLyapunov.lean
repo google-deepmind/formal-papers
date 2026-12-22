@@ -254,9 +254,8 @@ theorem tendstoInDistribution_ite_pos_div_sqrt_gaussianReal {Ω' Ω'' : Type*} [
     exact congrArg₂ gaussianReal (zero_div (√v)) (div_self hv_ne) ▸
       gaussianReal_div_const (hv_eq ▸ hZ) (√v)
   exact ⟨hdiv.forall_aemeasurable, hY.aemeasurable,
-    (ProbabilityMeasure.toMeasure_injective (hZ_law.map_eq.trans hY.map_eq.symm) :
-      (⟨P'.map (fun ω' ↦ Z ω' / √v), inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨P''.map Y, inferInstance⟩) ▸ hdiv.tendsto⟩
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hZ_law.map_eq.trans hY.map_eq.symm) ▸
+      hdiv.tendsto⟩
 
 /-- **Gaussian mean-shift Slutsky theorem across varying spaces**: if `W i → Z` in distribution
 along a countably generated filter `l` where `HasLaw Z (gaussianReal 0 v) P'`, each `D i` is
@@ -280,9 +279,8 @@ theorem tendstoInDistribution_add_const_of_tendsto_prob {Ω' Ω'' : Type*} [Meas
   have hZ_shift : HasLaw (fun ω' ↦ Z ω' + μ) (gaussianReal μ v) P' := by
     simpa only [zero_add] using gaussianReal_add_const hZ μ
   exact ⟨hadd.forall_aemeasurable, hY.aemeasurable,
-    (ProbabilityMeasure.toMeasure_injective (hZ_shift.map_eq.trans hY.map_eq.symm) :
-      (⟨P'.map (fun ω' ↦ Z ω' + μ), inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨P''.map Y, inferInstance⟩) ▸ hadd.tendsto⟩
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hZ_shift.map_eq.trans hY.map_eq.symm) ▸
+      hadd.tendsto⟩
 
 end VaryingSpaceProbCalculus
 

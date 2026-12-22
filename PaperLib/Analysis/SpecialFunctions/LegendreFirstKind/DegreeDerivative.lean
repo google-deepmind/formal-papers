@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Degree Derivatives of Associated Legendre Functions: `m ≥ p + 1`, Mixed Partials, and Base Case
@@ -38,6 +39,11 @@ argument on $(1, \infty)$ and the base case $p = m = 0$:
 * `Real.deriv_assocLegendreFirst_degree_zero_zero`,
   `Real.deriv_assocLegendreFirst_degree_zero_zero_eq_ordinaryHypergeometric`: degree-$0$, order-$0$
   derivative evaluations.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -259,7 +265,8 @@ theorem deriv_assocLegendreFirst_degree_natCast_of_lt {p m : ℕ} (hpm : p < m)
     congr 1
     field_simp [hpk_ne, hk_ne, hmk_ne]
   rw [hsum_L]
-  have hsR := hasSum_regularizedGaussHGFun (-(p : ℂ)) (-(p : ℂ) - (-(m : ℂ))) (1 - (-(m : ℂ))) hw
+  have hsR := (Complex.hasSum_regularizedGaussHGFun (-(p : ℂ)) (-(p : ℂ) - (-(m : ℂ)))
+    (1 - (-(m : ℂ))) hw).congr_fun fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]
   have hsum_R :
       regularizedGaussHGFun (-(p : ℂ)) (-(p : ℂ) - (-(m : ℂ))) (1 - (-(m : ℂ))) w =
         ∑ k ∈ range (p + 1),
@@ -453,7 +460,8 @@ private lemma summable_regularizedGaussHGFun_majorant' (R M : ℝ) (hR : 0 ≤ R
     Summable (fun n : ℕ ↦ (ascPochhammer ℝ n).eval R * (ascPochhammer ℝ n).eval (R + M) /
       (n ! * ‖Gamma (c + n)‖) * r ^ n) := by
   have hc : ‖(r : ℂ)‖ < 1 := by simpa [Complex.norm_real, Real.norm_of_nonneg hr0] using hr1
-  have hs := ((hasSum_regularizedGaussHGFun (R : ℂ) (R + M : ℂ) c hc).summable).norm
+  have hs := (((Complex.hasSum_regularizedGaussHGFun (R : ℂ) (R + M : ℂ) c hc).congr_fun
+    fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]).summable).norm
   refine hs.congr fun n ↦ ?_
   have h1 : (ascPochhammer ℂ n).eval (R : ℂ) = (((ascPochhammer ℝ n).eval R : ℝ) : ℂ) :=
     (ascPochhammer_ofReal'' n R).symm
@@ -1049,9 +1057,7 @@ theorem deriv_assocLegendreFirst_degree_zero_zero {x : ℝ} (hx : 1 < x) :
     simp_rw [hterm0]; exact tsum_zero
   have hF0 : Complex.regularizedGaussHGFun (-0) (-0 - 0) (1 - 0)
       (((x : ℂ) - 1) / ((x : ℂ) + 1)) = 1 := by
-    have h0 := Complex.assocLegendreFirst_zero_degree 0 hx0
-    rw [Complex.assocLegendreFirst_def] at h0
-    simpa using h0
+    simp
   rw [hsum0, hF0] at hC
   simp only [Complex.cpow_zero, mul_one, add_zero] at hC
   have hreal := ofReal_deriv_assocLegendreFirst_degree 0 0 hx

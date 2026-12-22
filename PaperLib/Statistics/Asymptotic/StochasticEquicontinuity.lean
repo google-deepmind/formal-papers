@@ -48,6 +48,12 @@ estimation on compact metric parameter spaces:
   equicontinuity and uniform convergence in probability on compact metric sets.
 * `ProbabilityTheory.tendstoInMeasure_argmin_of_isCompact`: consistency in probability of
   approximate minimizers on compact metric sets.
+
+## References
+
+* Takuo Matsubara, Peiwen Jiang, Minh-Ngoc Tran, Wilson Ye Chen, *Wasserstein Exponential
+  Smoothing for Distributional Time Series Forecasting*, arXiv:2606.05560 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,8 +386,8 @@ theorem exists_measurable_envelope_tendstoInMeasure_of_isCompact
   by_cases hK_ne : K.Nonempty
   · obtain ⟨D, hDK, hDc, hDd⟩ := hK.exists_countable_dense_subset
     have : Countable D := hDc.to_subtype
-    let U : ℕ → Ω → ℝ := fun n ω ↦ ⨆ d : D, |L n d.1 ω - L_inf d.1|
-    have hU_bddAbove : ∀ n ω, BddAbove (Set.range fun d : D ↦ |L n d.1 ω - L_inf d.1|) := by
+    let U : ℕ → Ω → ℝ := fun n ω ↦ ⨆ d : D, |L n d.val ω - L_inf d.val|
+    have hU_bddAbove : ∀ n ω, BddAbove (Set.range fun d : D ↦ |L n d.val ω - L_inf d.val|) := by
       intro n ω
       obtain ⟨d₀, hd₀⟩ := hK_ne
       obtain ⟨M_inf, hM_inf⟩ := hK.exists_bound_of_continuousOn hL_cont
@@ -409,7 +415,7 @@ theorem exists_measurable_envelope_tendstoInMeasure_of_isCompact
       exact h3.trans (by linarith)
     have hU_meas : ∀ n, Measurable (U n) := fun n ↦
       Measurable.iSup fun d : D ↦
-        continuous_abs.measurable.comp ((hL_meas n d.1 (hDK d.2)).sub_const _)
+        continuous_abs.measurable.comp ((hL_meas n d.val (hDK d.property)).sub_const _)
     have hU_bound : ∀ n ω, ∀ θ ∈ K, |L n θ ω - L_inf θ| ≤ U n ω := by
       intro n ω θ hθ
       have hcont_diff : ContinuousOn (fun θ' : Θ ↦ |L n θ' ω - L_inf θ'|) K := by
@@ -573,12 +579,12 @@ theorem tendstoInMeasure_argmin_of_isCompact (P : Measure Ω) [IsFiniteMeasure P
     (h_min : ∀ᶠ n in atTop, ∀ ω, θ_hat n ω ∈ K → L n (θ_hat n ω) ω ≤ L n θ₀ ω + η n ω) :
     TendstoInMeasure P θ_hat atTop (fun _ ↦ θ₀) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let M : K → ℝ := fun θ ↦ -L_inf θ.1
+  let M : K → ℝ := fun θ ↦ -L_inf θ.val
   have hM_cont : Continuous M := continuousOn_iff_continuous_domRestrict.mp hL_cont.neg
   have hsep : IsWellSeparatedMaximizer M ⟨θ₀, hθ₀⟩ := by
     refine isWellSeparatedMaximizer_of_compact hM_cont.upperSemicontinuous fun θ hne ↦ ?_
-    have hne' : θ.1 ≠ θ₀ := fun h ↦ hne (Subtype.ext h)
-    simpa [M] using hL_uniq θ.1 θ.2 hne'
+    have hne' : θ.val ≠ θ₀ := fun h ↦ hne (Subtype.ext h)
+    simpa [M] using hL_uniq θ.val θ.property hne'
   rw [tendstoInMeasure_iff_measureReal_dist]
   intro ε hε
   obtain ⟨δ, hδ_pos, hδ⟩ := hsep ε hε

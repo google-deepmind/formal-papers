@@ -30,6 +30,11 @@ pointwise convergence at Lebesgue points of `L¹` densities.
   nontangential and radial Poisson recovery at any Lebesgue point of `θ ↦ f (Circle.exp θ)`.
 * `MeasureTheory.tendsto_integral_poissonKernel_nontangential_ae`: almost everywhere
   nontangential Fatou theorem for finite Borel measures on `Circle`.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +187,7 @@ private lemma radialPoisson_layer_cake (μ : Measure Circle) [IsFiniteMeasure μ
           μ.real ((fun z : Circle ↦ ζ * z) '' (Circle.exp '' Icc (-δ) δ)) ∂volume := by
   let θ : Circle → ℝ := fun ξ ↦ |Complex.arg ((ζ⁻¹ * ξ : Circle) : ℂ)|
   have hθ_meas : Measurable θ :=
-    (Complex.measurable_arg.comp (continuous_subtype_val.measurable.comp
+    (Complex.measurable_arg.comp (continuous_subtypeVal.measurable.comp
       (continuous_const.mul continuous_id).measurable)).norm
   have hθ_range : ∀ ξ : Circle, 0 ≤ θ ξ ∧ θ ξ ≤ π := fun ξ ↦
     ⟨abs_nonneg _, abs_le.mpr ⟨(Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩⟩
@@ -314,21 +319,22 @@ private lemma ae_tendsto_arc_div (μ : Measure Circle) [IsFiniteMeasure μ] :
     rw [show (-π + 2 * π : ℝ) = π by ring]
   let c : Ioc (-π) (-π + 2 * π) ≃ᵐ Ioc (-π) π :=
     { toEquiv := Set.equivOfEq hIoc_eq
-      measurable_toFun := measurable_subtype_coe.subtype_mk
-      measurable_invFun := measurable_subtype_coe.subtype_mk }
+      measurable_toFun := measurable_subtypeVal.subtype_mk
+      measurable_invFun := measurable_subtypeVal.subtype_mk }
   let e : Circle ≃ᵐ Ioc (-π) π := e₀.trans c
-  have he_symm : ∀ t : Ioc (-π) π, e.symm t = Circle.exp t.1 := fun t ↦ by
-    have ht' : t.1 ∈ Ioc (-π) (-π + 2 * π) := ⟨t.2.1, by linarith [t.2.2]⟩
-    have hc : c.symm t = ⟨t.1, ht'⟩ := rfl
+  have he_symm : ∀ t : Ioc (-π) π, e.symm t = Circle.exp t.val := fun t ↦ by
+    have ht' : t.val ∈ Ioc (-π) (-π + 2 * π) := ⟨t.property.1, by linarith [t.property.2]⟩
+    have hc : c.symm t = ⟨t.val, ht'⟩ := rfl
     have he0 : e.symm t = e₀.symm (c.symm t) := rfl
     rw [he0, hc]
-    have hme : e₀.symm ⟨t.1, ht'⟩ =
-        AddCircle.homeomorphCircle' ((AddCircle.measurableEquivIoc (2 * π) (-π)).symm ⟨t.1, ht'⟩) :=
+    have hme : e₀.symm ⟨t.val, ht'⟩ =
+        AddCircle.homeomorphCircle' ((AddCircle.measurableEquivIoc (2 * π)
+            (-π)).symm ⟨t.val, ht'⟩) :=
       rfl
     rw [hme, (MeasurableEquiv.symm_apply_eq _).2 (AddCircle.equivIoc_coe_eq ht').symm,
       AddCircle.homeomorphCircle'_apply_mk]
   let ι : Ioc (-π) π → ℝ := Subtype.val
-  have hι_me : MeasurableEmbedding ι := MeasurableEmbedding.subtype_coe measurableSet_Ioc
+  have hι_me : MeasurableEmbedding ι := MeasurableEmbedding.subtypeVal measurableSet_Ioc
   have hie_me : MeasurableEmbedding (ι ∘ e) := hι_me.comp e.measurableEmbedding
   let ρ : Measure ℝ := μ.map (ι ∘ e)
   let ν : Measure ℝ := circleLebesgueMeasure.map (ι ∘ e)
@@ -345,7 +351,7 @@ private lemma ae_tendsto_arc_div (μ : Measure Circle) [IsFiniteMeasure μ] :
   have h_rn_e : ∀ᵐ ζ ∂circleLebesgueMeasure,
       ρ.rnDeriv ν ((e ζ : Ioc (-π) π) : ℝ) = μ.rnDeriv circleLebesgueMeasure ζ :=
     hie_me.rnDeriv_map μ circleLebesgueMeasure
-  have h_not_pi : ∀ᵐ ζ ∂circleLebesgueMeasure, (e ζ : Ioc (-π) π).1 ≠ π := by
+  have h_not_pi : ∀ᵐ ζ ∂circleLebesgueMeasure, (e ζ : Ioc (-π) π).val ≠ π := by
     have hm_sing : circleLebesgueMeasure {(-1 : Circle)} = 0 := by
       have h0 := circleLebesgueMeasure_exp_image_Icc le_rfl Real.pi_pos.le
       rw [zero_div, ENNReal.ofReal_zero] at h0
@@ -357,7 +363,7 @@ private lemma ae_tendsto_arc_div (μ : Measure Circle) [IsFiniteMeasure μ] :
         (measurableSet_singleton _).nullMeasurableSet, hpre, h0]
     have hexp_pi : Circle.exp π = (-1 : Circle) := by
       ext; simp [Circle.coe_exp, Complex.exp_pi_mul_I]
-    have heq_set : {ζ : Circle | ¬ (e ζ : Ioc (-π) π).1 ≠ π} = {(-1 : Circle)} := by
+    have heq_set : {ζ : Circle | ¬ (e ζ : Ioc (-π) π).val ≠ π} = {(-1 : Circle)} := by
       ext ζ
       simp only [Set.mem_ofPred_eq, not_not, mem_singleton_iff]
       constructor
@@ -376,9 +382,9 @@ private lemma ae_tendsto_arc_div (μ : Measure Circle) [IsFiniteMeasure μ] :
     rw [ae_iff, heq_set, hm_sing]
   filter_upwards [hbes', h_rn_lt, h_rn_e, h_not_pi] with ζ hlim hlt hrn hne
   let t : Ioc (-π) π := e ζ
-  have ht_lo : -π < t.1 := t.2.1
-  have ht_hi : t.1 < π := lt_of_le_of_ne t.2.2 hne
-  let δ₀ : ℝ := min (t.1 + π) (min (π - t.1) π)
+  have ht_lo : -π < t.val := t.property.1
+  have ht_hi : t.val < π := lt_of_le_of_ne t.property.2 hne
+  let δ₀ : ℝ := min (t.val + π) (min (π - t.val) π)
   have hδ₀ : 0 < δ₀ := lt_min (by linarith) (lt_min (by linarith) Real.pi_pos)
   have hlim_real : Tendsto (fun r ↦
         (ρ (Metric.closedBall (t : ℝ) r) / ν (Metric.closedBall (t : ℝ) r)).toReal)
@@ -387,28 +393,28 @@ private lemma ae_tendsto_arc_div (μ : Measure Circle) [IsFiniteMeasure μ] :
     exact (ENNReal.tendsto_toReal hlt).comp hlim
   refine hlim_real.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT hδ₀] with δ hδ
-  have hsub : Icc (t.1 - δ) (t.1 + δ) ⊆ Ioc (-π) π := fun s hs ↦ by
-    have h1 : δ < t.1 + π := lt_of_lt_of_le hδ.2 (min_le_left _ _)
-    have h2 : δ < π - t.1 := lt_of_lt_of_le hδ.2 ((min_le_right _ _).trans (min_le_left _ _))
+  have hsub : Icc (t.val - δ) (t.val + δ) ⊆ Ioc (-π) π := fun s hs ↦ by
+    have h1 : δ < t.val + π := lt_of_lt_of_le hδ.2 (min_le_left _ _)
+    have h2 : δ < π - t.val := lt_of_lt_of_le hδ.2 ((min_le_right _ _).trans (min_le_left _ _))
     exact ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hδπ : δ ≤ π :=
     hδ.2.le.trans ((min_le_right _ _).trans (min_le_right _ _))
-  have himg : e.symm '' (ι ⁻¹' Icc (t.1 - δ) (t.1 + δ)) =
+  have himg : e.symm '' (ι ⁻¹' Icc (t.val - δ) (t.val + δ)) =
       (fun z : Circle ↦ ζ * z) '' (Circle.exp '' Icc (-δ) δ) := by
     ext w
     simp only [mem_image, mem_preimage, mem_Icc, ι]
-    have hζ_eq : Circle.exp t.1 = ζ := by rw [← he_symm t]; exact e.symm_apply_apply ζ
+    have hζ_eq : Circle.exp t.val = ζ := by rw [← he_symm t]; exact e.symm_apply_apply ζ
     constructor
     · rintro ⟨s, hs, rfl⟩
-      refine ⟨Circle.exp (s.1 - t.1),
-        ⟨s.1 - t.1, ⟨by linarith [hs.1], by linarith [hs.2]⟩, rfl⟩, ?_⟩
+      refine ⟨Circle.exp (s.val - t.val),
+        ⟨s.val - t.val, ⟨by linarith [hs.1], by linarith [hs.2]⟩, rfl⟩, ?_⟩
       rw [he_symm s, ← hζ_eq, ← Circle.exp_add]
       congr 1; ring
     · rintro ⟨u, ⟨v, hv, rfl⟩, rfl⟩
-      have hmem : t.1 + v ∈ Ioc (-π) π := hsub ⟨by linarith [hv.1], by linarith [hv.2]⟩
-      refine ⟨⟨t.1 + v, hmem⟩, ⟨by linarith [hv.1], by linarith [hv.2]⟩, ?_⟩
-      rw [he_symm ⟨t.1 + v, hmem⟩, ← hζ_eq, Circle.exp_add]
-  have hpre_eq : (ι ∘ e) ⁻¹' Icc (t.1 - δ) (t.1 + δ) =
+      have hmem : t.val + v ∈ Ioc (-π) π := hsub ⟨by linarith [hv.1], by linarith [hv.2]⟩
+      refine ⟨⟨t.val + v, hmem⟩, ⟨by linarith [hv.1], by linarith [hv.2]⟩, ?_⟩
+      rw [he_symm ⟨t.val + v, hmem⟩, ← hζ_eq, Circle.exp_add]
+  have hpre_eq : (ι ∘ e) ⁻¹' Icc (t.val - δ) (t.val + δ) =
       (fun z : Circle ↦ ζ * z) '' (Circle.exp '' Icc (-δ) δ) := by
     rw [← himg]
     ext w
@@ -814,7 +820,7 @@ theorem tendsto_integral_poissonKernel_nontangential_of_radial_zero
         rw [mem_sphere_zero_iff_norm] at hm; exact hrz1.ne hm
       have hcont : Continuous (fun ξ : Circle ↦
           poissonKernel 0 ((‖z‖ : ℂ) * (ζ : ℂ)) (ξ : ℂ)) :=
-        (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtype_val
+        (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtypeVal
           fun ξ ↦ mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ξ)
       exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     rw [← integral_const_mul]
@@ -823,7 +829,7 @@ theorem tendsto_integral_poissonKernel_nontangential_of_radial_zero
     have hnot : z ∉ sphere (0 : ℂ) 1 := fun hm ↦ by
       rw [mem_sphere_zero_iff_norm] at hm; exact hz1.ne hm
     have hcont : Continuous (fun ξ : Circle ↦ poissonKernel 0 z (ξ : ℂ)) :=
-      (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtype_val
+      (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtypeVal
         fun ξ ↦ mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ξ)
     exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
@@ -1004,7 +1010,7 @@ theorem hasNontangentialLimit_integral_mul_poissonKernel_of_isLebesguePoint
   have hnot : z ∉ sphere (0 : ℂ) 1 := fun hm ↦ by
     rw [mem_sphere_zero_iff_norm] at hm; exact hz1.ne hm
   have hP_cont : Continuous (fun ξ : Circle ↦ poissonKernel 0 z (ξ : ℂ)) :=
-    (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtype_val
+    (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtypeVal
       fun ξ ↦ mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ξ)
   have hP_nn : ∀ ξ : Circle, 0 ≤ poissonKernel 0 z (ξ : ℂ) := fun ξ ↦
     TauCeti.poissonKernel_nonneg (by rw [sub_zero, sub_zero, Circle.norm_coe ξ]; exact hz1.le)
@@ -1140,13 +1146,13 @@ theorem tendsto_integral_poissonKernel_nontangential_ae (μ : Measure Circle) [I
     let e₀ : Circle ≃ᵐ Ioc (-π) (-π + 2 * π) :=
       AddCircle.homeomorphCircle'.symm.toMeasurableEquiv.trans
         (AddCircle.measurableEquivIoc (2 * π) (-π))
-    have he₀_symm : ∀ s : Ioc (-π) (-π + 2 * π), e₀.symm s = Circle.exp s.1 := fun s ↦ by
+    have he₀_symm : ∀ s : Ioc (-π) (-π + 2 * π), e₀.symm s = Circle.exp s.val := fun s ↦ by
       have hme : e₀.symm s =
           AddCircle.homeomorphCircle' ((AddCircle.measurableEquivIoc (2 * π) (-π)).symm s) := rfl
-      rw [hme, (MeasurableEquiv.symm_apply_eq _).2 (AddCircle.equivIoc_coe_eq s.2).symm,
+      rw [hme, (MeasurableEquiv.symm_apply_eq _).2 (AddCircle.equivIoc_coe_eq s.property).symm,
         AddCircle.homeomorphCircle'_apply_mk]
     let ι : Ioc (-π) (-π + 2 * π) → ℝ := Subtype.val
-    have hι_me : MeasurableEmbedding ι := MeasurableEmbedding.subtype_coe measurableSet_Ioc
+    have hι_me : MeasurableEmbedding ι := MeasurableEmbedding.subtypeVal measurableSet_Ioc
     have hie_me : MeasurableEmbedding (ι ∘ e₀) := hι_me.comp e₀.measurableEmbedding
     have hmap_ν : m =
         (ENNReal.ofReal (2 * π)⁻¹ • volume.restrict (Ioc (-π) (-π + 2 * π))).map Circle.exp :=
@@ -1165,7 +1171,7 @@ theorem tendsto_integral_poissonKernel_nontangential_ae (μ : Measure Circle) [I
             rw [e₀.symm_apply_apply, he₀_symm]
           simpa [he] using hθ
         · intro hζ
-          refine ⟨(e₀ ζ).1, hζ, ?_⟩
+          refine ⟨(e₀ ζ).val, hζ, ?_⟩
           have := he₀_symm (e₀ ζ)
           rw [e₀.symm_apply_apply] at this
           exact this.symm
@@ -1202,8 +1208,8 @@ theorem tendsto_integral_poissonKernel_nontangential_ae (μ : Measure Circle) [I
         (fun z : ℂ ↦ ((∫ ξ : Circle, w ξ * poissonKernel 0 z (ξ : ℂ) ∂m : ℝ) : ℂ))
         (ζ : ℂ) (w ζ : ℂ)} = 0 := by
       refine measure_mono_null (fun ζ hζ ↦ ?_) hbad_null
-      refine ⟨(e₀ ζ).1, ⟨fun ⟨hLP, hPR⟩ ↦ hζ ?_, (e₀ ζ).2⟩, ?_⟩
-      · have hexp_eq : Circle.exp (e₀ ζ).1 = ζ := by
+      refine ⟨(e₀ ζ).val, ⟨fun ⟨hLP, hPR⟩ ↦ hζ ?_, (e₀ ζ).property⟩, ?_⟩
+      · have hexp_eq : Circle.exp (e₀ ζ).val = ζ := by
           have := he₀_symm (e₀ ζ)
           rw [e₀.symm_apply_apply] at this
           exact this.symm
@@ -1227,7 +1233,7 @@ theorem tendsto_integral_poissonKernel_nontangential_ae (μ : Measure Circle) [I
     have hnot : z ∉ sphere (0 : ℂ) 1 := fun hm ↦ by
       rw [mem_sphere_zero_iff_norm] at hm; exact hz1.ne hm
     have hP_cont : Continuous (fun ξ : Circle ↦ poissonKernel 0 z (ξ : ℂ)) :=
-      (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtype_val
+      (TauCeti.continuousOn_poissonKernel hnot).comp_continuous continuous_subtypeVal
         fun ξ ↦ mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ξ)
     have hP_int_ac : Integrable (fun ξ : Circle ↦ poissonKernel 0 z (ξ : ℂ))
         (m.withDensity (μ.rnDeriv m)) :=

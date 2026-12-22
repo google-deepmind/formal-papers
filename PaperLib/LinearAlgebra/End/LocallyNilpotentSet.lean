@@ -46,6 +46,11 @@ We also supply explicit separation witnesses showing that:
   `Module.End.not_isLocallyFiniteSet_nilBlockOp`:
   explicit separation witnesses distinguishing local finiteness, weak local finiteness, local
   nilpotency, and uniform local nilpotency.
+
+## References
+
+* Michael Chitayat, Daniel Daigle, Andriy Regeta, *Locally finite sets of derivations*,
+  arXiv:2606.08677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ theorem isUniformlyLocallyNilpotentSet_iff_iSup_wordKer_eq_top {Δ : Set (End R 
     refine ⟨n, (mem_wordKer_iff (Subtype.val : Δ → End R V)).mpr fun w hlen ↦ ?_⟩
     exact hw (w.map Subtype.val) (fun F hF ↦ by
       obtain ⟨a, _, rfl⟩ := List.mem_map.mp hF
-      exact a.2) (by simpa using hlen)
+      exact a.property) (by simpa using hlen)
   · intro h x
     obtain ⟨d, hd⟩ := h x
     have hdpos : x ∈ wordKer (Subtype.val : Δ → End R V) (max d 1) :=
@@ -294,7 +299,7 @@ theorem IsUniformlyLocallyNilpotentSet.isLocallyFiniteSet_of_finite {Δ : Set (E
   intro x
   obtain ⟨n, hn, hw⟩ := huln x
   let G : Finset (End R V) := hfin.toFinset
-  let gen : (Σ i : Fin n, Fin i.1 → G) → V := fun ⟨_, f⟩ ↦
+  let gen : (Σ i : Fin n, Fin i.val → G) → V := fun ⟨_, f⟩ ↦
     (List.ofFn fun j ↦ (f j : End R V)).prod x
   let U : Submodule R V := Submodule.span R (Set.range gen)
   have hUFG : U.FG := Submodule.fg_span (Set.finite_range gen)
@@ -320,7 +325,7 @@ theorem IsUniformlyLocallyNilpotentSet.isLocallyFiniteSet_of_finite {Δ : Set (E
           rcases List.mem_cons.mp hE with rfl | hEf
           · exact hF
           · obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hEf
-            exact hfin.mem_toFinset.mp (f j).2
+            exact hfin.mem_toFinset.mp (f j).property
         have hwlen : w.length = n := by simp [w, hlen]
         have hzero : F ((List.ofFn fun j ↦ (f j : End R V)).prod x) = 0 := by
           simpa [w, mul_apply_eq_comp] using hw w hwmem hwlen
@@ -431,7 +436,7 @@ private theorem finsupp_single_trunc {ι : Type*} (v : ι →₀ ℚ) (s : Finse
     (hs : ∀ k, v k ≠ 0 → k ∈ s) :
     v = ∑ k ∈ s, Finsupp.single k (v k) := by
   ext m
-  simp only [Finset.sum_apply']
+  simp only [sum_apply]
   by_cases hm : m ∈ s
   · rw [Finset.sum_eq_single m (fun k _ hkm ↦ Finsupp.single_eq_of_ne hkm.symm)
       (fun h ↦ (h hm).elim), Finsupp.single_eq_same]
@@ -461,7 +466,7 @@ private theorem add_invOp_pow_single_zero (n : ℕ) :
         if m = n + 1 then v n else 0 := by
       intro m hm
       conv_lhs =>
-        rw [hv_sum, map_sum, map_sum, Finsupp.add_apply, Finset.sum_apply', Finset.sum_apply',
+        rw [hv_sum, map_sum, map_sum, add_apply, sum_apply, sum_apply,
           ← Finset.sum_add_distrib]
       have hterm : ∀ k ∈ Finset.range (n + 1),
           (invOp₁ (Finsupp.single k (v k))) m + (invOp₂ (Finsupp.single k (v k))) m =
@@ -474,26 +479,26 @@ private theorem add_invOp_pow_single_zero (n : ℕ) :
           rcases Nat.eq_zero_or_pos k with rfl | hkpos
           · have ho : oddSwap 0 = 1 := by simp [oddSwap]
             have hp : posSwap 0 = 0 := by simp [posSwap]
-            have hpne : (0 : ℕ) ≠ m := by omega
+            have hpne : m ≠ 0 := by omega
             rw [ho, hp, ite_eq_right hpne, add_zero]
-            by_cases hm1 : m = 1 <;> simp [hm1, eq_comm]
+            by_cases hm1 : m = 1 <;> simp [hm1]
           · rcases Nat.mod_two_eq_zero_or_one k with hmod | hmod
             · have hk1 : k % 2 ≠ 1 := by omega
               have ho : oddSwap k = k + 1 := by simp [oddSwap, hmod]
               have hp : posSwap k = k - 1 := by simp [posSwap, hkpos.ne', hk1]
-              have hpne : k - 1 ≠ m := by omega
+              have hpne : m ≠ k - 1 := by omega
               rw [ho, hp, ite_eq_right hpne, add_zero]
-              by_cases hm1 : m = k + 1 <;> simp [hm1, eq_comm]
+              by_cases hm1 : m = k + 1 <;> simp [hm1]
             · have hk0 : k % 2 ≠ 0 := by omega
               have ho : oddSwap k = k - 1 := by simp [oddSwap, hk0]
               have hp : posSwap k = k + 1 := by simp [posSwap, hkpos.ne', hmod]
-              have hone : k - 1 ≠ m := by omega
+              have hone : m ≠ k - 1 := by omega
               rw [ho, hp, ite_eq_right hone, zero_add]
-              by_cases hm1 : m = k + 1 <;> simp [hm1, eq_comm]
-        · have ho : oddSwap k ≠ m := by
+              by_cases hm1 : m = k + 1 <;> simp [hm1]
+        · have ho : m ≠ oddSwap k := by
             dsimp only [oddSwap]
             rcases Nat.mod_two_eq_zero_or_one k with hmod | hmod <;> simp [hmod] <;> omega
-          have hp : posSwap k ≠ m := by
+          have hp : m ≠ posSwap k := by
             dsimp only [posSwap]
             rcases Nat.eq_zero_or_pos k with rfl | hkpos
             · simp; omega
@@ -560,25 +565,25 @@ private theorem lie_invOp_pow_single_zero (n : ℕ) :
       simp [h0, hmod1]
     have heval : ∀ m ≥ 2 * (n + 1), (C v) m = if m = 2 * (n + 1) then -(v (2 * n)) else 0 := by
       intro m hm
-      conv_lhs => rw [hv_sum, map_sum, Finset.sum_apply']
+      conv_lhs => rw [hv_sum, map_sum, sum_apply]
       have hterm : ∀ k ∈ Finset.range (2 * n + 1),
           (C (Finsupp.single k (v k))) m =
             if k = 2 * n ∧ m = 2 * (n + 1) then -(v (2 * n)) else 0 := by
         intro k hk
         have hklt : k < 2 * n + 1 := Finset.mem_range.mp hk
-        rw [hC_single k, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
-        have h1 : oddSwap (posSwap k) ≠ m := by have := h_odd₁ k hklt; omega
+        rw [hC_single k, sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+        have h1 : m ≠ oddSwap (posSwap k) := by have := h_odd₁ k hklt; omega
         rw [ite_eq_right h1, zero_sub]
         by_cases hk2 : k = 2 * n
         · subst hk2
           rw [h_two_n]
           by_cases hmeq : m = 2 * (n + 1)
           · subst hmeq
-            have h22 : 2 * n + 2 = 2 * (n + 1) := by omega
+            have h22 : 2 * (n + 1) = 2 * n + 2 := by omega
             simp [h22]
-          · have h22 : 2 * n + 2 ≠ m := by omega
+          · have h22 : m ≠ 2 * n + 2 := by omega
             simp [h22, hmeq]
-        · have h2 : posSwap (oddSwap k) ≠ m := by have := h_bound₂ k; omega
+        · have h2 : m ≠ posSwap (oddSwap k) := by have := h_bound₂ k; omega
           rw [ite_eq_right h2, neg_zero, ite_eq_right fun h ↦ hk2 h.1]
       rw [Finset.sum_congr rfl hterm]
       split_ifs with hmeq
@@ -615,29 +620,29 @@ theorem not_isLocallyFiniteSet_involutionsPair :
       | succ n ih =>
         rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp]
         exact hUinv invOp₂ (by simp) _ (hUinv invOp₁ (by simp) _ ih)
-    have hle : U ≤ LinearMap.ker (Finsupp.lapply (R := ℚ) (M := ℚ) (2 * N)) := by
+    have hle : U ≤ LinearMap.ker (FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) (2 * N)) := by
       rw [← hs, Submodule.span_le]
       intro f hf
-      rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.lapply_apply]
+      rw [SetLike.mem_coe, LinearMap.mem_ker, FunLike.evalLinearMap_apply]
       by_contra hne
       have hsup : 2 * N ≤ f.support.sup id :=
         Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr hne)
       have hfs : f.support.sup id ≤ s.sup (fun g ↦ g.support.sup id) :=
         Finset.le_sup (f := fun g : ℕ →₀ ℚ ↦ g.support.sup id) hf
       omega
-    have hzero : Finsupp.lapply (R := ℚ) (M := ℚ) (2 * N)
+    have hzero : FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) (2 * N)
         (((invOp₂ * invOp₁) ^ N) (Finsupp.single 0 (1 : ℚ))) = 0 := hle (hpowU N)
-    rw [invOp_comp_pow_single_zero, Finsupp.lapply_apply, Finsupp.single_eq_same] at hzero
+    rw [invOp_comp_pow_single_zero, FunLike.evalLinearMap_apply, Finsupp.single_eq_same] at hzero
     exact one_ne_zero hzero
   · rw [isLocallyFinite_iff_forall_isEndoFinite]
     intro hfin
     obtain ⟨s, hs⟩ := hfin (Finsupp.single 0 (1 : ℚ))
     let N : ℕ := s.sup (fun f ↦ f.support.sup id) + 1
     have hle : Submodule.span ℚ (s : Set (ℕ →₀ ℚ)) ≤
-        LinearMap.ker (Finsupp.lapply (R := ℚ) (M := ℚ) N) := by
+        LinearMap.ker (FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) N) := by
       rw [Submodule.span_le]
       intro f hf
-      rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.lapply_apply]
+      rw [SetLike.mem_coe, LinearMap.mem_ker, FunLike.evalLinearMap_apply]
       by_contra hne
       have hsup : N ≤ f.support.sup id :=
         Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr hne)
@@ -648,19 +653,19 @@ theorem not_isLocallyFiniteSet_involutionsPair :
         Submodule.span ℚ (s : Set (ℕ →₀ ℚ)) := by
       rw [hs]
       exact Submodule.subset_span ⟨N, rfl⟩
-    have hzero : Finsupp.lapply (R := ℚ) (M := ℚ) N
+    have hzero : FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) N
         (((invOp₁ + invOp₂) ^ N) (Finsupp.single 0 (1 : ℚ))) = 0 := hle hmem
-    rw [Finsupp.lapply_apply, (add_invOp_pow_single_zero N).1] at hzero
+    rw [FunLike.evalLinearMap_apply, (add_invOp_pow_single_zero N).1] at hzero
     exact one_ne_zero hzero
   · rw [isLocallyFinite_iff_forall_isEndoFinite]
     intro hfin
     obtain ⟨s, hs⟩ := hfin (Finsupp.single 0 (1 : ℚ))
     let N : ℕ := s.sup (fun f ↦ f.support.sup id) + 1
     have hle : Submodule.span ℚ (s : Set (ℕ →₀ ℚ)) ≤
-        LinearMap.ker (Finsupp.lapply (R := ℚ) (M := ℚ) (2 * N)) := by
+        LinearMap.ker (FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) (2 * N)) := by
       rw [Submodule.span_le]
       intro f hf
-      rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.lapply_apply]
+      rw [SetLike.mem_coe, LinearMap.mem_ker, FunLike.evalLinearMap_apply]
       by_contra hne
       have hsup : 2 * N ≤ f.support.sup id :=
         Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr hne)
@@ -671,10 +676,10 @@ theorem not_isLocallyFiniteSet_involutionsPair :
         (Finsupp.single 0 (1 : ℚ)) ∈ Submodule.span ℚ (s : Set (ℕ →₀ ℚ)) := by
       rw [hs]
       exact Submodule.subset_span ⟨N, rfl⟩
-    have hzero : Finsupp.lapply (R := ℚ) (M := ℚ) (2 * N)
+    have hzero : FunLike.evalLinearMap ℚ (ℕ →₀ ℚ) (2 * N)
         ((((invOp₁ * invOp₂ - invOp₂ * invOp₁) : End ℚ (ℕ →₀ ℚ)) ^ N)
           (Finsupp.single 0 (1 : ℚ))) = 0 := hle hmem
-    rw [Finsupp.lapply_apply, (lie_invOp_pow_single_zero N).1] at hzero
+    rw [FunLike.evalLinearMap_apply, (lie_invOp_pow_single_zero N).1] at hzero
     exact pow_ne_zero N (neg_ne_zero.mpr one_ne_zero) hzero
 
 /-- Nilpotent block operator `F_n` on `(ℕ × ℕ) →₀ ℚ` sending `(0, 0) ↦ (n + 1, 1)` and
@@ -849,10 +854,10 @@ theorem not_isLocallyFiniteSet_nilBlockOp :
   obtain ⟨U, hUFG, h0U, hUinv⟩ := isLocallyFiniteSet_iff.mp hnot (Finsupp.single (0, 0) (1 : ℚ))
   obtain ⟨s, hs⟩ := hUFG
   let N : ℕ := s.sup (fun f ↦ f.support.sup Prod.fst) + 1
-  have hle : U ≤ LinearMap.ker (Finsupp.lapply (R := ℚ) (M := ℚ) (N, 1)) := by
+  have hle : U ≤ LinearMap.ker (FunLike.evalLinearMap ℚ ((ℕ × ℕ) →₀ ℚ) (N, 1)) := by
     rw [← hs, Submodule.span_le]
     intro f hf
-    rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.lapply_apply]
+    rw [SetLike.mem_coe, LinearMap.mem_ker, FunLike.evalLinearMap_apply]
     by_contra hne
     have hsup : N ≤ f.support.sup Prod.fst :=
       Finset.le_sup (f := Prod.fst) (Finsupp.mem_support_iff.mpr hne)
@@ -863,7 +868,8 @@ theorem not_isLocallyFiniteSet_nilBlockOp :
     have hN : N = (N - 1) + 1 := by omega
     rw [hN, ← nilBlockOp_single_zero (N - 1) 1]
     exact hUinv (nilBlockOp (N - 1)) ⟨N - 1, rfl⟩ _ h0U
-  have hzero : Finsupp.lapply (R := ℚ) (M := ℚ) (N, 1) (Finsupp.single (N, 1) 1) = 0 := hle hmem
+  have hzero : FunLike.evalLinearMap ℚ ((ℕ × ℕ) →₀ ℚ) (N, 1)
+      (Finsupp.single (N, 1) 1) = 0 := hle hmem
   simp at hzero
 
 end Witnesses

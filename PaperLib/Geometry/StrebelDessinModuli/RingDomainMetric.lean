@@ -53,7 +53,7 @@ structure RingAtlas (q : QuadraticDifferential (OnePoint ℂ)) (P : Finset (OneP
   /-- Inverse biholomorphisms from each ring domain onto the open unit disk. -/
   ψ : P → OnePoint ℂ → ℂ
   /-- Each ring domain is open and contains its pole. -/
-  isOpen_mem : ∀ p, IsOpen (U p) ∧ p.1 ∈ U p
+  isOpen_mem : ∀ p, IsOpen (U p) ∧ p.val ∈ U p
   /-- Ring domains are pairwise disjoint. -/
   pairwise_disjoint : Pairwise fun p₁ p₂ ↦ Disjoint (U p₁) (U p₂)
   /-- The union of the ring domains is dense in `OnePoint ℂ`. -/
@@ -67,7 +67,7 @@ structure RingAtlas (q : QuadraticDifferential (OnePoint ℂ)) (P : Finset (OneP
   /-- `ψ p` is a right inverse of `φ p` on `U p`. -/
   rightInvOn : ∀ p, RightInvOn (ψ p) (φ p) (U p)
   /-- `φ p` sends `0` to the pole `p`. -/
-  φ_zero : ∀ p, φ p 0 = p.1
+  φ_zero : ∀ p, φ p 0 = p.val
   /-- `φ p` is holomorphic on `ball 0 1`. -/
   mdiff_φ : ∀ p, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (φ p) (ball 0 1)
   /-- `ψ p` is holomorphic on `U p`. -/
@@ -113,7 +113,7 @@ namespace RingAtlas
 variable {q : QuadraticDifferential (OnePoint ℂ)} {P : Finset (OnePoint ℂ)}
   (D : RingAtlas q P)
 
-lemma ψ_pole (p : P) : D.ψ p p.1 = 0 := by
+lemma ψ_pole (p : P) : D.ψ p p.val = 0 := by
   rw [← D.φ_zero p, D.leftInvOn p (mem_ball_self one_pos)]
 
 lemma φ_injOn (p : P) : InjOn (D.φ p) (ball 0 1) :=
@@ -122,12 +122,12 @@ lemma φ_injOn (p : P) : InjOn (D.φ p) (ball 0 1) :=
 lemma ψ_injOn (p : P) : InjOn (D.ψ p) (D.U p) :=
   (D.rightInvOn p).injOn
 
-lemma φ_eq_pole_iff (p : P) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) : D.φ p w = p.1 ↔ w = 0 := by
+lemma φ_eq_pole_iff (p : P) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) : D.φ p w = p.val ↔ w = 0 := by
   constructor
   · intro h; exact D.φ_injOn p hw (mem_ball_self one_pos) (h.trans (D.φ_zero p).symm)
   · rintro rfl; exact D.φ_zero p
 
-lemma ψ_eq_zero_iff (p : P) {x : OnePoint ℂ} (hx : x ∈ D.U p) : D.ψ p x = 0 ↔ x = p.1 := by
+lemma ψ_eq_zero_iff (p : P) {x : OnePoint ℂ} (hx : x ∈ D.U p) : D.ψ p x = 0 ↔ x = p.val := by
   constructor
   · intro h
     have := congrArg (D.φ p) h
@@ -211,7 +211,7 @@ lemma deriv_ψ_coe_ne_zero (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D.U p)
 /-- Core ODE on `U p`: at every finite point `z ∈ U p \ {p}`,
 `(deriv (ψ p ∘ coe) z) ^ 2 = -4π² * q_aff(z) * (ψ p z) ^ 2`. -/
 lemma deriv_ψ_coe_sq (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D.U p)
-    (hzp : (z : OnePoint ℂ) ≠ p.1) :
+    (hzp : (z : OnePoint ℂ) ≠ p.val) :
     (deriv (fun u : ℂ ↦ D.ψ p (u : OnePoint ℂ)) z) ^ 2 =
       -(4 * (Real.pi : ℂ) ^ 2) * q.coeff affineChart z * (D.ψ p (z : OnePoint ℂ)) ^ 2 := by
   set w := D.ψ p (z : OnePoint ℂ)
@@ -242,7 +242,7 @@ lemma deriv_ψ_coe_sq (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D.U p)
 
 /-- On `U p \ {p}`, the affine coefficient of `q` is nonzero. -/
 lemma coeff_affineChart_ne_zero (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D.U p)
-    (hzp : (z : OnePoint ℂ) ≠ p.1) : q.coeff affineChart z ≠ 0 := by
+    (hzp : (z : OnePoint ℂ) ≠ p.val) : q.coeff affineChart z ≠ 0 := by
   intro h0
   have hsq := D.deriv_ψ_coe_sq p hz hzp
   rw [h0, mul_zero, zero_mul] at hsq
@@ -251,7 +251,7 @@ lemma coeff_affineChart_ne_zero (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D
 /-- Exact identity expressing the pulled-back round spherical density on `U p \ {p}` in terms of
 `4π² ‖q_aff z‖` and `‖ψ p z‖`. -/
 lemma roundSphereDensity_pullback_eq (p : P) {z : ℂ} (hz : (z : OnePoint ℂ) ∈ D.U p)
-    (hzp : (z : OnePoint ℂ) ≠ p.1) :
+    (hzp : (z : OnePoint ℂ) ≠ p.val) :
     roundSphereDensity (D.ψ p (z : OnePoint ℂ)) *
         ‖deriv (fun u : ℂ ↦ D.ψ p (u : OnePoint ℂ)) z‖ ^ 2 =
       4 * Real.pi ^ 2 * ‖q.coeff affineChart z‖ *
@@ -284,9 +284,9 @@ lemma four_mul_exp_div_eq_inv_cosh_sq (s : ℝ) :
 lemma notMem_U_of_order_pos (hq : q.IsStrebelOn P (fun _ ↦ 1)) {x : OnePoint ℂ}
     (hx : (0 : WithTop ℤ) < q.order x) (p : P) : x ∉ D.U p := by
   intro hxU
-  have hxp : x ≠ p.1 := by
+  have hxp : x ≠ p.val := by
     rintro rfl
-    have hp := (hq.isStrebelRingPole p.2).2.2.1
+    have hp := (hq.isStrebelRingPole p.property).2.2.1
     rw [hp] at hx
     exact absurd hx (by decide)
   set w := D.ψ p x
@@ -741,7 +741,7 @@ lemma RingAtlas.deriv_ψ_comp_φ_sq {q : QuadraticDifferential (OnePoint ℂ)}
   have hu : u ∈ ball (0 : ℂ) 1 := D₂.mapsTo_ψ p₂ hmem
   have hu0 : u ≠ 0 := by
     intro h0
-    have heq : D₁.φ p₁ w = p₂.1 := (D₂.ψ_eq_zero_iff p₂ hmem).mp h0
+    have heq : D₁.φ p₁ w = p₂.val := (D₂.ψ_eq_zero_iff p₂ hmem).mp h0
     rcases eq_or_ne p₁ p₂ with rfl | hne
     · exact hw0 ((D₁.φ_eq_pole_iff p₁ hw).mp heq)
     · exact Set.disjoint_left.mp (D₁.pairwise_disjoint hne) (D₁.mapsTo_φ p₁ hw)
@@ -1038,17 +1038,17 @@ theorem ringDomain_unique {q : QuadraticDifferential (OnePoint ℂ)} {P : Finset
         have hW_clopen : IsClopen (A.U p ∪ B.U p₂) :=
           ⟨hK_eq ▸ hK_compact.isClosed, (A.isOpen_mem p).1.union (B.isOpen_mem p₂).1⟩
         have hW_univ : A.U p ∪ B.U p₂ = univ :=
-          hW_clopen.eq_univ ⟨p.1, Or.inl (A.isOpen_mem p).2⟩
-        have hcard3 : 0 < ((P.erase p.1).erase p₂.1).card := by
-          have hp2_mem : p₂.1 ∈ P.erase p.1 :=
-            Finset.mem_erase.mpr ⟨fun h ↦ hp₂_ne (Subtype.ext h), p₂.2⟩
-          rw [Finset.card_erase_of_mem hp2_mem, Finset.card_erase_of_mem p.2]; omega
+          hW_clopen.eq_univ ⟨p.val, Or.inl (A.isOpen_mem p).2⟩
+        have hcard3 : 0 < ((P.erase p.val).erase p₂.val).card := by
+          have hp2_mem : p₂.val ∈ P.erase p.val :=
+            Finset.mem_erase.mpr ⟨fun h ↦ hp₂_ne (Subtype.ext h), p₂.property⟩
+          rw [Finset.card_erase_of_mem hp2_mem, Finset.card_erase_of_mem p.property]; omega
         obtain ⟨q₃, hq₃⟩ := Finset.card_pos.mp hcard3
-        have hq₃_ne2 : q₃ ≠ p₂.1 := (Finset.mem_erase.mp hq₃).1
-        have hq₃_ne1 : q₃ ≠ p.1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).1
+        have hq₃_ne2 : q₃ ≠ p₂.val := (Finset.mem_erase.mp hq₃).1
+        have hq₃_ne1 : q₃ ≠ p.val := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).1
         have hq₃_mem : q₃ ∈ P := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).2
         let p₃ : P := ⟨q₃, hq₃_mem⟩
-        have hmemW : p₃.1 ∈ A.U p ∪ B.U p₂ := hW_univ ▸ mem_univ _
+        have hmemW : p₃.val ∈ A.U p ∪ B.U p₂ := hW_univ ▸ mem_univ _
         rcases hmemW with hA | hB
         · exact Set.disjoint_left.mp
             (A.pairwise_disjoint (fun h ↦ hq₃_ne1 (congrArg Subtype.val h)))
@@ -1177,13 +1177,13 @@ theorem not_holomorphic_extension_past_unitDisk {q : QuadraticDifferential (OneP
     have hu : u ∈ ball (0 : ℂ) 1 := D.mapsTo_ψ p₂ hmem
     have hu0 : u ≠ 0 := by
       intro h0
-      have hpeq : φ₀ w = p₂.1 := (D.ψ_eq_zero_iff p₂ hmem).mp h0
+      have hpeq : φ₀ w = p₂.val := (D.ψ_eq_zero_iff p₂ hmem).mp h0
       rcases eq_or_ne p₂ p with rfl | hne
       · exact hw0 (hinj hw (mem_ball_self (by linarith))
           (hpeq.trans ((heq (mem_ball_self one_pos)).trans (D.φ_zero p₂)).symm))
       · -- `φ₀ w = p₂.1` is a pole of `q`, impossible since `q.pullback φ₀` is finite at `w`.
         have hval := coeff_refl_pullback_eq_zero (q := q) (f := φ₀) (w := w)
-          (hpeq ▸ hq.apply_eq_zero p₂.2)
+          (hpeq ▸ hq.apply_eq_zero p₂.property)
         rw [hpb w ⟨hw, hw0⟩] at hval
         exact div_ne_zero (neg_ne_zero.mpr (pow_ne_zero 2 (div_ne_zero one_ne_zero
           (mul_ne_zero two_ne_zero pi_ne_zero_C)))) (pow_ne_zero 2 hw0) hval
@@ -1303,7 +1303,7 @@ theorem not_holomorphic_extension_past_unitDisk {q : QuadraticDifferential (OneP
   have hg01 : ∀ w ∈ ball w₁ δ, (D.ψ p₂ ∘ φ₀) w ≠ 0 := fun w hw h0 ↦ by
     have hpeq := (D.ψ_eq_zero_iff p₂ (hδsub hw).2).mp h0
     have hval := coeff_refl_pullback_eq_zero (q := q) (f := φ₀) (w := w)
-      (hpeq ▸ hq.apply_eq_zero p₂.2)
+      (hpeq ▸ hq.apply_eq_zero p₂.property)
     have hw0 : w ≠ 0 := fun h ↦ h0not (h ▸ hw)
     rw [hpb w ⟨hAnn_sub (hδsub hw).1, hw0⟩] at hval
     exact div_ne_zero (neg_ne_zero.mpr (pow_ne_zero 2 (div_ne_zero one_ne_zero
@@ -1427,24 +1427,24 @@ theorem not_holomorphic_extension_past_unitDisk {q : QuadraticDifferential (OneP
     have hW_clopen : IsClopen (φ₀ '' ball 0 R ∪ D.U p₂) :=
       ⟨hK_eq ▸ hK_compact.isClosed, (hopen_img isOpen_ball Subset.rfl).union (D.isOpen_mem p₂).1⟩
     have hW_univ : φ₀ '' ball 0 R ∪ D.U p₂ = univ :=
-      hW_clopen.eq_univ ⟨p₂.1, Or.inr (D.isOpen_mem p₂).2⟩
-    have hcard3 : 0 < ((P.erase p.1).erase p₂.1).card := by
-      have hp2_mem : p₂.1 ∈ P.erase p.1 :=
-        Finset.mem_erase.mpr ⟨fun h ↦ hp₂_ne (Subtype.ext h), p₂.2⟩
-      rw [Finset.card_erase_of_mem hp2_mem, Finset.card_erase_of_mem p.2]; omega
+      hW_clopen.eq_univ ⟨p₂.val, Or.inr (D.isOpen_mem p₂).2⟩
+    have hcard3 : 0 < ((P.erase p.val).erase p₂.val).card := by
+      have hp2_mem : p₂.val ∈ P.erase p.val :=
+        Finset.mem_erase.mpr ⟨fun h ↦ hp₂_ne (Subtype.ext h), p₂.property⟩
+      rw [Finset.card_erase_of_mem hp2_mem, Finset.card_erase_of_mem p.property]; omega
     obtain ⟨q₃, hq₃⟩ := Finset.card_pos.mp hcard3
-    have hq₃_ne2 : q₃ ≠ p₂.1 := (Finset.mem_erase.mp hq₃).1
-    have hq₃_ne1 : q₃ ≠ p.1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).1
+    have hq₃_ne2 : q₃ ≠ p₂.val := (Finset.mem_erase.mp hq₃).1
+    have hq₃_ne1 : q₃ ≠ p.val := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).1
     have hq₃_mem : q₃ ∈ P := (Finset.mem_erase.mp (Finset.mem_erase.mp hq₃).2).2
     let p₃ : P := ⟨q₃, hq₃_mem⟩
-    have hmemW : p₃.1 ∈ φ₀ '' ball 0 R ∪ D.U p₂ := hW_univ ▸ mem_univ _
+    have hmemW : p₃.val ∈ φ₀ '' ball 0 R ∪ D.U p₂ := hW_univ ▸ mem_univ _
     rcases hmemW with ⟨w, hw, hφw⟩ | hU₂
     · have hw0 : w ≠ 0 := by
         rintro rfl
         rw [heq (mem_ball_self one_pos), D.φ_zero p] at hφw
         exact hq₃_ne1 hφw.symm
       have hval := coeff_refl_pullback_eq_zero (q := q) (f := φ₀) (w := w)
-        (hφw ▸ hq.apply_eq_zero p₃.2)
+        (hφw ▸ hq.apply_eq_zero p₃.property)
       rw [hpb w ⟨hw, hw0⟩] at hval
       exact div_ne_zero (neg_ne_zero.mpr (pow_ne_zero 2 (div_ne_zero one_ne_zero
         (mul_ne_zero two_ne_zero pi_ne_zero_C)))) (pow_ne_zero 2 hw0) hval

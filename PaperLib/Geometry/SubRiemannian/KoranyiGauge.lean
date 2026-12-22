@@ -1,10 +1,10 @@
 module
 
 public import PaperLib.Topology.MetricSpace.AssouadDimension
-public import PaperLib.Topology.MetricSpace.UniformPorosity
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
+import PaperLib.Topology.MetricSpace.UniformPorosity
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -17,6 +17,8 @@ Heisenberg space from Euclidean spaces up to bi-Lipschitz maps.
 
 ## Main declarations
 
+- `PaperLib.koranyiGauge`, `PaperLib.koranyiGauge_eq_rpow`, `PaperLib.koranyiGauge_pow_four`,
+  `PaperLib.koranyiGauge_mul`: shared Korányi–Cygan gauge function and algebraic identities.
 - `TauCeti.HeisenbergGroup.dilation`, `TauCeti.HeisenbergGroup.dilationMulAut`,
   `TauCeti.HeisenbergGroup.dilationMulAutHom`: Carnot dilation endomorphisms and unit automorphisms.
 - `TauCeti.HeisenbergGroup.balancedZ`, `TauCeti.HeisenbergGroup.balancedZ_mul`: balanced vertical
@@ -39,10 +41,57 @@ Heisenberg space from Euclidean spaces up to bi-Lipschitz maps.
   dimension `4`, metric doubling, and bi-Lipschitz non-embeddability into `ℝ^d` (`d ≤ 3`).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ENNReal NNReal Topology
+
+namespace PaperLib
+
+/-! ### Shared Korányi–Cygan Gauge Helper -/
+
+/-- Canonical Korányi–Cygan homogeneous gauge `√(√(hSq ^ 2 + v ^ 2))` combining a squared
+horizontal norm `hSq` and a vertical norm/coordinate `v`. -/
+@[expose] noncomputable def koranyiGauge (hSq v : ℝ) : ℝ := √(√(hSq ^ 2 + v ^ 2))
+
+/-- Definitional formula for `PaperLib.koranyiGauge`. -/
+theorem koranyiGauge_def (hSq v : ℝ) : koranyiGauge hSq v = √(√(hSq ^ 2 + v ^ 2)) := rfl
+
+/-- Quarter-power formula `koranyiGauge hSq v = (hSq ^ 2 + v ^ 2) ^ (1 / 4 : ℝ)`. -/
+theorem koranyiGauge_eq_rpow (hSq v : ℝ) :
+    koranyiGauge hSq v = (hSq ^ 2 + v ^ 2) ^ (1 / 4 : ℝ) := by
+  rw [koranyiGauge, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]
+  norm_num
+
+/-- Nonnegativity of `PaperLib.koranyiGauge`. -/
+theorem koranyiGauge_nonneg (hSq v : ℝ) : 0 ≤ koranyiGauge hSq v := Real.sqrt_nonneg _
+
+/-- Square formula `koranyiGauge hSq v ^ 2 = √(hSq ^ 2 + v ^ 2)`. -/
+theorem koranyiGauge_sq_eq (hSq v : ℝ) : koranyiGauge hSq v ^ 2 = √(hSq ^ 2 + v ^ 2) :=
+  Real.sq_sqrt (Real.sqrt_nonneg _)
+
+/-- Fourth-power formula `koranyiGauge hSq v ^ 4 = hSq ^ 2 + v ^ 2`. -/
+theorem koranyiGauge_pow_four (hSq v : ℝ) : koranyiGauge hSq v ^ 4 = hSq ^ 2 + v ^ 2 := by
+  rw [show koranyiGauge hSq v ^ 4 = (koranyiGauge hSq v ^ 2) ^ 2 by ring,
+    koranyiGauge_sq_eq, Real.sq_sqrt (by positivity)]
+
+/-- Degree-one parabolic scaling
+`koranyiGauge (c ^ 2 * hSq) (c ^ 2 * v) = |c| * koranyiGauge hSq v`. -/
+theorem koranyiGauge_mul (c hSq v : ℝ) :
+    koranyiGauge (c ^ 2 * hSq) (c ^ 2 * v) = |c| * koranyiGauge hSq v := by
+  have h1 : (c ^ 2 * hSq) ^ 2 + (c ^ 2 * v) ^ 2 = c ^ 4 * (hSq ^ 2 + v ^ 2) := by ring
+  rw [koranyiGauge, h1, Real.sqrt_mul (by positivity),
+    show √(c ^ 4) = c ^ 2 by rw [show c ^ 4 = (c ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg c)],
+    Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs, koranyiGauge]
+
+/-- Definiteness of `koranyiGauge`: `koranyiGauge hSq v = 0 ↔ hSq = 0 ∧ v = 0`. -/
+theorem koranyiGauge_eq_zero_iff (hSq v : ℝ) : koranyiGauge hSq v = 0 ↔ hSq = 0 ∧ v = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨h1, h2⟩ ↦ by simp [koranyiGauge, h1, h2]⟩
+  have h4 : hSq ^ 2 + v ^ 2 = 0 := by rw [← koranyiGauge_pow_four, h]; norm_num
+  exact ⟨sq_eq_zero_iff.mp (by nlinarith [sq_nonneg hSq, sq_nonneg v]),
+    sq_eq_zero_iff.mp (by nlinarith [sq_nonneg hSq, sq_nonneg v])⟩
+
+end PaperLib
 
 /-! ### Multi-Scale Packing Lower Bound for Assouad Dimension -/
 
@@ -118,7 +167,7 @@ variable {R : Type*} [CommRing R]
 
 /-- Over a commutative ring `R`, the anisotropic **Heisenberg Carnot dilation** `δ_r` by `r : R`
 is the group endomorphism `⟨x, y, z⟩ ↦ ⟨r * x, r * y, r ^ 2 * z⟩`. -/
-def dilation (r : R) : HeisenbergGroup R →* HeisenbergGroup R where
+@[expose] def dilation (r : R) : HeisenbergGroup R →* HeisenbergGroup R where
   toFun p := ⟨r * p.x, r * p.y, r ^ 2 * p.z⟩
   map_one' := by ext <;> simp
   map_mul' p q := by ext <;> simp only [mul_x, mul_y, mul_z] <;> ring
@@ -156,7 +205,7 @@ theorem dilation_mul (r s : R) : dilation (r * s) = (dilation r).comp (dilation 
 @[simp] theorem dilation_zero (p : HeisenbergGroup R) : dilation (0 : R) p = 1 := by ext <;> simp
 
 /-- For `r : Rˣ`, the Carnot dilation `δ_r` is a group automorphism with inverse `δ_{r⁻¹}`. -/
-def dilationMulAut (r : Rˣ) : MulAut (HeisenbergGroup R) where
+@[expose] def dilationMulAut (r : Rˣ) : MulAut (HeisenbergGroup R) where
   toFun := dilation (r : R)
   invFun := dilation (↑r⁻¹ : R)
   left_inv p := by simp [dilation_dilation]
@@ -172,7 +221,7 @@ def dilationMulAut (r : Rˣ) : MulAut (HeisenbergGroup R) where
     (dilationMulAut r).symm = dilationMulAut r⁻¹ := rfl
 
 /-- Group homomorphism `Rˣ →* MulAut (HeisenbergGroup R)` induced by Carnot dilations. -/
-def dilationMulAutHom : Rˣ →* MulAut (HeisenbergGroup R) where
+@[expose] def dilationMulAutHom : Rˣ →* MulAut (HeisenbergGroup R) where
   toFun := dilationMulAut
   map_one' := by ext p <;> simp
   map_mul' r s := by ext p <;> simp [mul_pow]
@@ -188,7 +237,7 @@ end Dilation
 section KoranyiNorm
 
 /-- The **balanced vertical coordinate** `ζ(x, y, z) = z - x * y / 2` on `HeisenbergGroup ℝ`. -/
-noncomputable def balancedZ (p : HeisenbergGroup ℝ) : ℝ := p.z - p.x * p.y / 2
+@[expose] noncomputable def balancedZ (p : HeisenbergGroup ℝ) : ℝ := p.z - p.x * p.y / 2
 
 /-- Definitional formula for `HeisenbergGroup.balancedZ`. -/
 theorem balancedZ_def (p : HeisenbergGroup ℝ) : balancedZ p = p.z - p.x * p.y / 2 := rfl
@@ -214,58 +263,57 @@ theorem balancedZ_mul (p q : HeisenbergGroup ℝ) :
 
 /-- The **Korányi–Cygan homogeneous norm** `√(√((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2))`
 on `HeisenbergGroup ℝ`. -/
-noncomputable def koranyiNorm (p : HeisenbergGroup ℝ) : ℝ :=
-  √(√((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2))
+@[expose] noncomputable def koranyiNorm (p : HeisenbergGroup ℝ) : ℝ :=
+  PaperLib.koranyiGauge (p.x ^ 2 + p.y ^ 2) (4 * balancedZ p)
 
 /-- Definitional formula for `HeisenbergGroup.koranyiNorm`. -/
 theorem koranyiNorm_def (p : HeisenbergGroup ℝ) :
-    koranyiNorm p = √(√((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2)) := rfl
+    koranyiNorm p = √(√((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2)) := by
+  rw [koranyiNorm, PaperLib.koranyiGauge_def]; congr 2; ring
 
 /-- Quarter-power formula `koranyiNorm p = ((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2)
 ^ (1 / 4 : ℝ)`. -/
 theorem koranyiNorm_eq_rpow (p : HeisenbergGroup ℝ) :
     koranyiNorm p = ((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2) ^ (1 / 4 : ℝ) := by
-  have h0 : 0 ≤ (p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2 := by positivity
-  rw [koranyiNorm, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul h0]; norm_num
+  rw [koranyiNorm, PaperLib.koranyiGauge_eq_rpow]; congr 1; ring
 
 /-- Nonnegativity of the Korányi–Cygan homogeneous norm. -/
-theorem koranyiNorm_nonneg (p : HeisenbergGroup ℝ) : 0 ≤ koranyiNorm p := Real.sqrt_nonneg _
+theorem koranyiNorm_nonneg (p : HeisenbergGroup ℝ) : 0 ≤ koranyiNorm p :=
+  PaperLib.koranyiGauge_nonneg _ _
 
 /-- The Korányi–Cygan norm of the identity `1` is `0`. -/
-@[simp, grind =] theorem koranyiNorm_one : koranyiNorm 1 = 0 := by simp [koranyiNorm]
+@[simp, grind =] theorem koranyiNorm_one : koranyiNorm 1 = 0 := by
+  simp [koranyiNorm, PaperLib.koranyiGauge_def]
 
 /-- Definiteness of `koranyiNorm`: `koranyiNorm p = 0 ↔ p = 1`. -/
 @[simp, grind =]
 theorem koranyiNorm_eq_zero_iff {p : HeisenbergGroup ℝ} : koranyiNorm p = 0 ↔ p = 1 := by
   refine ⟨fun h ↦ ?_, fun hp ↦ hp ▸ koranyiNorm_one⟩
-  have h2 := (Real.sqrt_eq_zero (by positivity)).mp ((Real.sqrt_eq_zero (Real.sqrt_nonneg _)).mp h)
-  have hxy0 : p.x ^ 2 + p.y ^ 2 = 0 := by nlinarith [sq_nonneg (balancedZ p)]
+  obtain ⟨hxy0, hbz4⟩ := (PaperLib.koranyiGauge_eq_zero_iff _ _).mp h
   have hx : p.x = 0 := by nlinarith [sq_nonneg p.x, sq_nonneg p.y]
   have hy : p.y = 0 := by nlinarith [sq_nonneg p.x, sq_nonneg p.y]
-  have hbz : balancedZ p = 0 := by nlinarith [sq_nonneg (p.x ^ 2 + p.y ^ 2)]
+  have hbz : balancedZ p = 0 := by linarith
   have hz : p.z = 0 := by simpa [balancedZ, hx, hy] using hbz
   ext <;> simp [hx, hy, hz]
 
 /-- Inversion symmetry `koranyiNorm p⁻¹ = koranyiNorm p`. -/
 @[simp, grind =] theorem koranyiNorm_inv (p : HeisenbergGroup ℝ) :
-    koranyiNorm p⁻¹ = koranyiNorm p := by simp [koranyiNorm]
+    koranyiNorm p⁻¹ = koranyiNorm p := by
+  simp [koranyiNorm, PaperLib.koranyiGauge_def]
 
 /-- Degree-one homogeneity `koranyiNorm (dilation r p) = |r| * koranyiNorm p`. -/
 theorem koranyiNorm_dilation (r : ℝ) (p : HeisenbergGroup ℝ) :
     koranyiNorm (dilation r p) = |r| * koranyiNorm p := by
-  have h1 : ((r * p.x) ^ 2 + (r * p.y) ^ 2) ^ 2 + 16 * (r ^ 2 * balancedZ p) ^ 2 =
-      r ^ 4 * ((p.x ^ 2 + p.y ^ 2) ^ 2 + 16 * balancedZ p ^ 2) := by ring
-  have hr4 : √(r ^ 4) = r ^ 2 := by
-    rw [show r ^ 4 = (r ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg r)]
-  rw [koranyiNorm, dilation_x, dilation_y, balancedZ_dilation, h1,
-    Real.sqrt_mul (by positivity), hr4, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq_eq_abs,
-    koranyiNorm]
+  rw [koranyiNorm, dilation_x, dilation_y, balancedZ_dilation,
+    show (r * p.x) ^ 2 + (r * p.y) ^ 2 = r ^ 2 * (p.x ^ 2 + p.y ^ 2) by ring,
+    show 4 * (r ^ 2 * balancedZ p) = r ^ 2 * (4 * balancedZ p) by ring,
+    PaperLib.koranyiGauge_mul, koranyiNorm]
 
 /-- Horizontal quadratic bound `p.x ^ 2 + p.y ^ 2 ≤ koranyiNorm p ^ 2`. -/
 theorem sq_add_sq_le_sq_koranyiNorm (p : HeisenbergGroup ℝ) :
     p.x ^ 2 + p.y ^ 2 ≤ koranyiNorm p ^ 2 := by
-  rw [koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
-  exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (balancedZ p)])
+  rw [koranyiNorm, PaperLib.koranyiGauge_sq_eq]
+  exact Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (4 * balancedZ p)])
 
 /-- First horizontal coordinate bound `|p.x| ≤ koranyiNorm p`. -/
 theorem abs_x_le_koranyiNorm (p : HeisenbergGroup ℝ) : |p.x| ≤ koranyiNorm p :=
@@ -280,10 +328,10 @@ theorem abs_y_le_koranyiNorm (p : HeisenbergGroup ℝ) : |p.y| ≤ koranyiNorm p
 /-- Balanced vertical coordinate bound `4 * |balancedZ p| ≤ koranyiNorm p ^ 2`. -/
 theorem four_mul_abs_balancedZ_le_sq_koranyiNorm (p : HeisenbergGroup ℝ) :
     4 * |balancedZ p| ≤ koranyiNorm p ^ 2 := by
-  rw [koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
+  rw [koranyiNorm, PaperLib.koranyiGauge_sq_eq]
   refine Real.le_sqrt_of_sq_le ?_
-  have h : (4 * |balancedZ p|) ^ 2 = 16 * balancedZ p ^ 2 := by
-    rw [mul_pow, sq_abs]; norm_num
+  have h : (4 * |balancedZ p|) ^ 2 = (4 * balancedZ p) ^ 2 := by
+    rw [mul_pow, sq_abs, mul_pow]
   linarith [sq_nonneg (p.x ^ 2 + p.y ^ 2)]
 
 /-- Vertical evaluation `koranyiNorm ⟨0, 0, z⟩ = 2 * √|z|`. -/
@@ -293,7 +341,7 @@ theorem koranyiNorm_mk_zero_zero (z : ℝ) : koranyiNorm ⟨0, 0, z⟩ = 2 * √
     rw [mul_pow, sq_abs]; ring
   have hsqrt4 : √(4 : ℝ) = 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  rw [koranyiNorm, h16, Real.sqrt_sq (by positivity), Real.sqrt_mul (by norm_num), hsqrt4]
+  rw [koranyiNorm_def, h16, Real.sqrt_sq (by positivity), Real.sqrt_mul (by norm_num), hsqrt4]
 
 /-- **Cygan's exact triangle inequality**: `koranyiNorm (p * q) ≤ koranyiNorm p + koranyiNorm q`. -/
 theorem koranyiNorm_mul_le (p q : HeisenbergGroup ℝ) :
@@ -301,11 +349,10 @@ theorem koranyiNorm_mul_le (p q : HeisenbergGroup ℝ) :
   let Z : HeisenbergGroup ℝ → ℂ := fun a ↦ ⟨a.x, a.y⟩
   let W : HeisenbergGroup ℝ → ℂ := fun a ↦ ⟨a.x ^ 2 + a.y ^ 2, 4 * balancedZ a⟩
   have hW_norm : ∀ a, ‖W a‖ = koranyiNorm a ^ 2 := fun a ↦ by
-    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
-    dsimp [W]; congr 1; ring
+    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm, PaperLib.koranyiGauge_sq_eq]
   have hZ_le : ∀ a, ‖Z a‖ ≤ koranyiNorm a := fun a ↦ by
-    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm]; dsimp [Z]
-    exact Real.sqrt_le_sqrt (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (balancedZ a)]))
+    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm, PaperLib.koranyiGauge_def]; dsimp [Z]
+    exact Real.sqrt_le_sqrt (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (4 * balancedZ a)]))
   have hW_mul : W (p * q) = W p + W q + 2 * star (Z p) * Z q := by
     apply Complex.ext <;> dsimp [Z, W] <;>
       simp only [balancedZ_mul, Complex.mul_re, Complex.mul_im, Complex.re_ofNat,
@@ -328,13 +375,13 @@ section WithKoranyiMetric
 
 /-- Type copy of `HeisenbergGroup ℝ` equipped with the left-invariant Korányi–Cygan metric
 `dist p q = koranyiNorm ((ofKoranyi p)⁻¹ * ofKoranyi q)`. -/
-def WithKoranyiMetric : Type := HeisenbergGroup ℝ
+@[expose] def WithKoranyiMetric : Type := HeisenbergGroup ℝ
 
 /-- Canonical equivalence from `HeisenbergGroup ℝ` to `WithKoranyiMetric`. -/
-def toKoranyi : HeisenbergGroup ℝ ≃ WithKoranyiMetric := Equiv.refl _
+@[expose] def toKoranyi : HeisenbergGroup ℝ ≃ WithKoranyiMetric := Equiv.refl _
 
 /-- Canonical equivalence from `WithKoranyiMetric` to `HeisenbergGroup ℝ`. -/
-def ofKoranyi : WithKoranyiMetric ≃ HeisenbergGroup ℝ := Equiv.refl _
+@[expose] def ofKoranyi : WithKoranyiMetric ≃ HeisenbergGroup ℝ := Equiv.refl _
 
 /-- Inverse of `HeisenbergGroup.toKoranyi` is `ofKoranyi`. -/
 @[simp] theorem toKoranyi_symm : toKoranyi.symm = ofKoranyi := rfl
@@ -457,7 +504,7 @@ private lemma abs_sub_z_le_mul_of_dist_lt_one {p q : WithKoranyiMetric} {A : ℝ
   linarith [mul_le_mul_of_nonneg_right hx hd_nn]
 
 /-- Coordinate homeomorphism `WithKoranyiMetric ≃ₜ ℝ × ℝ × ℝ`. -/
-noncomputable def WithKoranyiMetric.homeomorphProd : WithKoranyiMetric ≃ₜ ℝ × ℝ × ℝ where
+@[expose] noncomputable def WithKoranyiMetric.homeomorphProd : WithKoranyiMetric ≃ₜ ℝ × ℝ × ℝ where
   toFun p := ((ofKoranyi p).x, (ofKoranyi p).y, (ofKoranyi p).z)
   invFun a := toKoranyi ⟨a.1, a.2.1, a.2.2⟩
   left_inv p := by apply ofKoranyi.injective; ext <;> simp
@@ -479,7 +526,7 @@ noncomputable def WithKoranyiMetric.homeomorphProd : WithKoranyiMetric ≃ₜ �
     let f : (ℝ × ℝ × ℝ) → ℝ := fun b ↦
       koranyiNorm ((⟨a.1, a.2.1, a.2.2⟩ : HeisenbergGroup ℝ)⁻¹ * ⟨b.1, b.2.1, b.2.2⟩)
     have hf_cont : Continuous f := by
-      dsimp only [f, koranyiNorm, balancedZ]
+      dsimp only [f, koranyiNorm, PaperLib.koranyiGauge, balancedZ]
       simp only [mul_x, mul_y, mul_z, inv_x, inv_y, inv_z]; fun_prop
     have h_tend : Tendsto f (𝓝 a) (𝓝 0) := (by simp [f] : f a = 0) ▸ hf_cont.continuousAt
     rcases Metric.tendsto_nhds_nhds.mp h_tend ε hε with ⟨δ, hδ, hball⟩
@@ -705,8 +752,9 @@ private lemma externalCoveringNumber_unit_closedBall_le {θ : ℝ≥0} (hθ0 : 0
         have : u.x ^ 2 + u.y ^ 2 ≤ 2 * η ^ 2 := by nlinarith [hux, huy]
         nlinarith [sq_nonneg u.x, sq_nonneg u.y]
       rw [show (3 * η) ^ 4 = 81 * η ^ 4 by ring]; linarith [pow_nonneg hη_pos.le 4]
-    have hnorm_le : koranyiNorm u ≤ 3 * η :=
-      Real.sqrt_le_iff.mpr ⟨by positivity, Real.sqrt_le_iff.mpr ⟨by positivity, by linarith⟩⟩
+    have hnorm_le : koranyiNorm u ≤ 3 * η := by
+      rw [koranyiNorm_def]
+      exact Real.sqrt_le_iff.mpr ⟨by positivity, Real.sqrt_le_iff.mpr ⟨by positivity, by linarith⟩⟩
     dsimp [η] at hnorm_le; linarith
   have hcard_S : S.card ≤ (2 * M₁ + 1) * ((2 * M₁ + 1) * (2 * M₂ + 1)) := by
     have hI₁ : I₁.card = 2 * M₁ + 1 := by dsimp [I₁]; rw [Int.card_Icc]; omega
@@ -811,7 +859,7 @@ private lemma four_le_assouadDim_univ_withKoranyiMetric :
     have hj_le : ((j : ℕ) : ℝ) ≤ N := by exact_mod_cast j.isLt.le
     have hk_le : ((k : ℕ) : ℝ) ≤ (N : ℝ) ^ 2 := by exact_mod_cast k.isLt.le
     have hbz_eq : balancedZ (pt i j k) = 2 * ((k : ℕ) : ℝ) := by dsimp [pt, balancedZ]; ring
-    rw [koranyiNorm, show balancedZ ⟨2 * (i : ℝ), 2 * (j : ℝ),
+    rw [koranyiNorm_def, show balancedZ ⟨2 * (i : ℝ), 2 * (j : ℝ),
       2 * (k : ℝ) + 2 * (i : ℝ) * (j : ℝ)⟩ = 2 * (k : ℝ) from hbz_eq]; push_cast
     have hxy : (2 * ((i : ℕ) : ℝ)) ^ 2 + (2 * ((j : ℕ) : ℝ)) ^ 2 ≤ 8 * (N : ℝ) ^ 2 := by
       nlinarith [Nat.cast_nonneg (α := ℝ) (i : ℕ), Nat.cast_nonneg (α := ℝ) (j : ℕ)]

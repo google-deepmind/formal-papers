@@ -40,6 +40,11 @@ for Frostman measures:
   measurability of the spherical invisibility locus of a compact set.
 - `MeasureTheory.exists_separated_frostman_measures`: extraction of positively separated compact
   Frostman submeasures.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,11 +66,11 @@ theorem toSphere_eq_zero_of_hausdorffMeasure_eq_zero {m : ℕ}
     (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere S = 0 := by
   obtain ⟨B, hSB, _, hB0⟩ := exists_measurable_superset_of_null hS
   have hcoe : μH[(m : ℝ)] ((↑) '' B : Set (EuclideanSpace ℝ (Fin (m + 1)))) = 0 := by
-    rw [isometry_subtype_coe.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg m))]
+    rw [isometry_subtypeVal.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg m))]
     exact hB0
   have heuc : (μHE[m] : Measure (EuclideanSpace ℝ (Fin (m + 1)))) ((↑) '' B) = 0 := by
     rw [Measure.euclideanHausdorffMeasure_def, smul_apply, hcoe, smul_zero]
-  have hemb := MeasurableEmbedding.subtype_coe
+  have hemb := MeasurableEmbedding.subtypeVal
     (Metric.isClosed_sphere (x := (0 : EuclideanSpace ℝ (Fin (m + 1)))) (ε := 1)).measurableSet
   have hBsph : (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere B = 0 := by
     rw [TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure, finrank_euclideanSpace_fin,
@@ -76,12 +81,12 @@ theorem toSphere_eq_zero_of_hausdorffMeasure_eq_zero {m : ℕ}
 def sphereAntipode {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨-u.1, by simp [norm_eq_of_mem_sphere u]⟩
+  ⟨-u.val, by simp [norm_eq_of_mem_sphere u]⟩
 
 /-- Definitional unfolding of `MeasureTheory.sphereAntipode`. -/
 lemma sphereAntipode_def {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    (sphereAntipode u : EuclideanSpace ℝ (Fin n)) = -u.1 := by
+    (sphereAntipode u : EuclideanSpace ℝ (Fin n)) = -u.val := by
   unfold sphereAntipode
   rfl
 
@@ -273,12 +278,12 @@ theorem exists_separated_frostman_measures {n : ℕ} {s t : ℝ} (hs : 0 < s)
   have hex_y₀ : ∃ y₀ ∈ F, ∀ δ : ℝ, 0 < δ → 0 < ν (F ∩ Metric.closedBall y₀ δ) := by
     by_contra hall
     push Not at hall
-    choose r hr_pos hr_null using fun y : F ↦ hall y.1 y.2
-    have hcov : F ⊆ ⋃ y : F, Metric.ball y.1 (r y) := fun x hx ↦
+    choose r hr_pos hr_null using fun y : F ↦ hall y.val y.property
+    have hcov : F ⊆ ⋃ y : F, Metric.ball y.val (r y) := fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos ⟨x, hx⟩)⟩
-    obtain ⟨S, hS_cov⟩ := hF.elim_finite_subcover (fun y : F ↦ Metric.ball y.1 (r y))
+    obtain ⟨S, hS_cov⟩ := hF.elim_finite_subcover (fun y : F ↦ Metric.ball y.val (r y))
       (fun _ ↦ Metric.isOpen_ball) hcov
-    have hF_sub : F ⊆ ⋃ y ∈ S, F ∩ Metric.closedBall y.1 (r y) := fun x hx ↦ by
+    have hF_sub : F ⊆ ⋃ y ∈ S, F ∩ Metric.closedBall y.val (r y) := fun x hx ↦ by
       rcases mem_iUnion₂.mp (hS_cov hx) with ⟨y, hyS, hxy⟩
       exact mem_iUnion₂.mpr ⟨y, hyS, hx, Metric.ball_subset_closedBall hxy⟩
     have hF_zero : ν F = 0 := measure_mono_null hF_sub

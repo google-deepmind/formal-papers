@@ -6,7 +6,9 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Dominated Density Models for Unbiasedness and Bayes Estimation
@@ -118,7 +120,7 @@ theorem integrable_densityKernel_iff {μ : Measure X} [SFinite μ] {p : Θ → X
     (hp : Measurable (Function.uncurry p)) (hp_nonneg : ∀ θ x, 0 ≤ p θ x) (θ : Θ) {f : X → ℝ} :
     Integrable f (densityKernel μ p θ) ↔ Integrable (fun x ↦ f x * p θ x) μ := by
   have hpθ : Measurable (p θ) := hp.comp measurable_prodMk_left
-  rw [densityKernel_apply hp θ, TauCeti.Probability.integrable_withDensity_ofReal_iff
+  rw [densityKernel_apply hp θ, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     hpθ.aemeasurable (ae_of_all _ (hp_nonneg θ))]
   simp_rw [smul_eq_mul, mul_comm (p θ _)]
 
@@ -127,7 +129,7 @@ theorem integral_densityKernel {μ : Measure X} [SFinite μ] {p : Θ → X → �
     (hp : Measurable (Function.uncurry p)) (hp_nonneg : ∀ θ x, 0 ≤ p θ x) (θ : Θ) (f : X → ℝ) :
     ∫ x, f x ∂(densityKernel μ p θ) = ∫ x, f x * p θ x ∂μ := by
   have hpθ : Measurable (p θ) := hp.comp measurable_prodMk_left
-  rw [densityKernel_apply hp θ, TauCeti.Probability.integral_withDensity_ofReal
+  rw [densityKernel_apply hp θ, TauCeti.MeasureTheory.integral_withDensity_ofReal
     hpθ.aemeasurable (ae_of_all _ (hp_nonneg θ))]
   simp_rw [smul_eq_mul, mul_comm (p θ _)]
 
@@ -164,7 +166,7 @@ omit [MeasurableSpace X] in
 theorem integrable_densityPrior_iff {ν : Measure Θ} {π_d : Θ → ℝ} (hπ : Measurable π_d)
     (hπ_nonneg : ∀ θ, 0 ≤ π_d θ) {f : Θ → ℝ} :
     Integrable f (densityPrior ν π_d) ↔ Integrable (fun θ ↦ f θ * π_d θ) ν := by
-  rw [densityPrior_def, TauCeti.Probability.integrable_withDensity_ofReal_iff hπ.aemeasurable
+  rw [densityPrior_def, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hπ.aemeasurable
     (ae_of_all _ hπ_nonneg)]
   simp_rw [smul_eq_mul, mul_comm (π_d _)]
 
@@ -173,7 +175,7 @@ omit [MeasurableSpace X] in
 theorem integral_densityPrior {ν : Measure Θ} {π_d : Θ → ℝ} (hπ : Measurable π_d)
     (hπ_nonneg : ∀ θ, 0 ≤ π_d θ) (f : Θ → ℝ) :
     ∫ θ, f θ ∂(densityPrior ν π_d) = ∫ θ, f θ * π_d θ ∂ν := by
-  rw [densityPrior_def, TauCeti.Probability.integral_withDensity_ofReal hπ.aemeasurable
+  rw [densityPrior_def, TauCeti.MeasureTheory.integral_withDensity_ofReal hπ.aemeasurable
     (ae_of_all _ hπ_nonneg)]
   simp_rw [smul_eq_mul, mul_comm (π_d _)]
 
@@ -407,7 +409,7 @@ include hπ_eq
 theorem integrable_marginalDensity : Integrable (marginalDensity ν p π_d) μ := by
   have hprob := isProbabilityMeasure_densityPrior_of_integral hπ_nonneg hπ_int hπ_eq
   have hmark := isMarkovKernel_densityKernel_of_integral hp hp_nonneg hp_int hp_eq
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (marginalModelMeasure_densityPrior_densityKernel_eq hp hp_nonneg hp_int hp_eq hπ hπ_nonneg
       hπ_int)
     (measurable_marginalDensity hp hπ).aemeasurable
@@ -504,7 +506,7 @@ theorem coeFn_bayesOp_density_ae_eq_integral (γ : Lp ℝ 2 (densityPrior ν π_
     hπ_nonneg ((Lp.memLp γ).integrable one_le_two)
   have hg_memLp : MemLp g 2 m := by
     rw [memLp_two_iff_integrable_sq hg_sm.aestronglyMeasurable, hm_eq,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff hm_d_meas.aemeasurable hm_d_nn]
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm_d_meas.aemeasurable hm_d_nn]
     simp_rw [smul_eq_mul, mul_comm (m_d _)]
     refine hG2_prod.integral_prod_left.mono'
       ((hg_sm.pow 2).mul hm_d_meas.stronglyMeasurable).aestronglyMeasurable ?_
@@ -521,7 +523,7 @@ theorem coeFn_bayesOp_density_ae_eq_integral (γ : Lp ℝ 2 (densityPrior ν π_
     have hδ_meas : Measurable (δ : X → ℝ) := (Lp.stronglyMeasurable δ).measurable
     have hδ2_int : Integrable (fun x ↦ δ x ^ 2 * m_d x) μ := by
       have hsq : Integrable (fun x ↦ δ x ^ 2) m := (Lp.memLp δ).integrable_sq
-      rw [hm_eq, TauCeti.Probability.integrable_withDensity_ofReal_iff hm_d_meas.aemeasurable
+      rw [hm_eq, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hm_d_meas.aemeasurable
         hm_d_nn] at hsq
       simpa only [smul_eq_mul, mul_comm (m_d _)] using hsq
     have hG1_prod :
@@ -577,7 +579,7 @@ theorem coeFn_bayesOp_density_ae_eq_integral (γ : Lp ℝ 2 (densityPrior ν π_
         hg_memLp.coeFn_toLp.mono fun x hx ↦ by
           dsimp only; rw [hx, real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial,
             RCLike.re_to_real, mul_comm]
-      rw [integral_congr_ae hae_m, hm_eq, TauCeti.Probability.integral_withDensity_ofReal
+      rw [integral_congr_ae hae_m, hm_eq, TauCeti.MeasureTheory.integral_withDensity_ofReal
         hm_d_meas.aemeasurable hm_d_nn, integral_prod _ hF_prod]
       refine integral_congr_ae ?_
       filter_upwards [ae_integrable_likelihood_mul_prior hp hp_nonneg hp_int hp_eq

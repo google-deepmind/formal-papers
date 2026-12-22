@@ -37,6 +37,11 @@ boundary tail bound in the critical case $\alpha = 1$.
 * `Complex.HarmonicBlochSpace.norm_id_sub_cesaroRadialDilationCLM_div_neg_log_le_one`,
   `Complex.HarmonicBlochSpace.tendsto_norm_id_sub_cesaro_div_neg_log_le_one`:
   logarithmic boundary tail bound for $\alpha = 1$.
+
+## References
+
+* Y. Estaremi, S. Esmaeili, A. Ebadian, *Essential norm of composition operators Harmonic Bloch
+  spaces*, arXiv:2202.04326 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -152,12 +157,12 @@ private lemma norm_wirtinger_sub_rad_of_ball_subset {α : ℝ} (f : HarmonicBloc
     rw [← Submodule.norm_coe D]
     refine (BoundedContinuousFunction.norm_le hM).mpr fun w ↦ ?_
     rw [BoundedHolomorphicFunctions.of_apply]
-    exact (le_add_of_nonneg_right (norm_nonneg _)).trans (hbd w.1 w.2)
+    exact (le_add_of_nonneg_right (norm_nonneg _)).trans (hbd w.val w.property)
   have hB_norm : ‖B‖ ≤ M := by
     rw [← Submodule.norm_coe B]
     refine (BoundedContinuousFunction.norm_le hM).mpr fun w ↦ ?_
     rw [BoundedHolomorphicFunctions.of_apply, Complex.norm_conj]
-    exact (le_add_of_nonneg_left (norm_nonneg _)).trans (hbd w.1 w.2)
+    exact (le_add_of_nonneg_left (norm_nonneg _)).trans (hbd w.val w.property)
   have hdist_rz : dist (⟨(r : ℂ) * z, hrzU⟩ : U) ⟨z, hzU⟩ = (1 - r) * ‖z‖ := by
     rw [Subtype.dist_eq, dist_eq_norm,
       show (r : ℂ) * z - z = -(((1 - r : ℝ) : ℂ) * z) by push_cast; ring,
@@ -440,7 +445,7 @@ theorem norm_cesaroLittleRadialDilationCLM_le_one {α : ℝ} (hα : 0 < α) (r :
   rw [one_mul, ← Submodule.norm_coe (cesaroLittleRadialDilationCLM hα r hr n f),
     coe_cesaroLittleRadialDilationCLM_apply, ← Submodule.norm_coe f]
   simpa only [one_mul] using (cesaroRadialDilationCLM hα.le r hr n).le_of_opNorm_le
-    (norm_cesaroRadialDilationCLM_le_one hα.le r hr n) f.1
+    (norm_cesaroRadialDilationCLM_le_one hα.le r hr n) f.val
 
 /-- For `α > 0`, every Cesàro radial average `cesaroLittleRadialDilationCLM hα r hr n` is a
 compact operator on `LittleHarmonicBlochSpace α`. -/
@@ -1034,14 +1039,14 @@ theorem exists_cesaroRadialDilation_approx {α : ℝ} (hα : 0 < α) :
       refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦ ?_
       have hcoe : ((ContinuousLinearMap.id ℂ (LittleHarmonicBlochSpace α) - L₀ n) f :
             HarmonicBlochSpace α) =
-          (ContinuousLinearMap.id ℂ (HarmonicBlochSpace α) - L n) f.1 := by
+          (ContinuousLinearMap.id ℂ (HarmonicBlochSpace α) - L n) f.val := by
         rw [_root_.sub_apply, ContinuousLinearMap.id_apply,
           AddSubgroupClass.coe_sub, coe_cesaroLittleRadialDilationCLM_apply]
         rfl
       rw [← Submodule.norm_coe
           ((ContinuousLinearMap.id ℂ (LittleHarmonicBlochSpace α) - L₀ n) f),
         hcoe, ← Submodule.norm_coe f]
-      exact (ContinuousLinearMap.id ℂ (HarmonicBlochSpace α) - L n).le_opNorm f.1
+      exact (ContinuousLinearMap.id ℂ (HarmonicBlochSpace α) - L n).le_opNorm f.val
     have hcob : Filter.IsCoboundedUnder (· ≤ ·) atTop
         (fun n : ℕ ↦ ‖ContinuousLinearMap.id ℂ (LittleHarmonicBlochSpace α) - L₀ n‖) :=
       Filter.isCoboundedUnder_le_of_le atTop fun n ↦
@@ -1205,13 +1210,13 @@ theorem tendsto_norm_id_sub_cesaro_div_neg_log_le_one
       Filter.limsup (fun n : ℕ ↦
         sSup ((fun p : {f : HarmonicBlochSpace 1 // ‖f‖ ≤ 1} ×
             {z : ℂ // z ∈ ball (0 : ℂ) 1 ∧ s < ‖z‖} ↦
-          ‖(p.1.1 - cesaroRadialDilationCLM zero_le_one r hr n p.1.1) p.2.1‖ /
-            (-Real.log (1 - ‖p.2.1‖ ^ 2))) '' Set.univ)) atTop ≤ 1 := by
+          ‖(p.1.val - cesaroRadialDilationCLM zero_le_one r hr n p.1.val) p.2.val‖ /
+            (-Real.log (1 - ‖p.2.val‖ ^ 2))) '' Set.univ)) atTop ≤ 1 := by
   refine ⟨9 / 10, ⟨by norm_num, by norm_num⟩, fun s hs ↦ ?_⟩
   let g : ℕ → {f : HarmonicBlochSpace 1 // ‖f‖ ≤ 1} ×
       {z : ℂ // z ∈ ball (0 : ℂ) 1 ∧ s < ‖z‖} → ℝ := fun n p ↦
-    ‖(p.1.1 - cesaroRadialDilationCLM zero_le_one r hr n p.1.1) p.2.1‖ /
-      (-Real.log (1 - ‖p.2.1‖ ^ 2))
+    ‖(p.1.val - cesaroRadialDilationCLM zero_le_one r hr n p.1.val) p.2.val‖ /
+      (-Real.log (1 - ‖p.2.val‖ ^ 2))
   let z₀ : {z : ℂ // z ∈ ball (0 : ℂ) 1 ∧ s < ‖z‖} :=
     ⟨((s + 1) / 2 : ℂ), by
       have hs0 : 0 ≤ (s + 1) / 2 := by linarith [hs.1]
@@ -1224,8 +1229,8 @@ theorem tendsto_norm_id_sub_cesaro_div_neg_log_le_one
     ⟨g n (⟨0, by simp⟩, z₀), ⟨(⟨0, by simp⟩, z₀), Set.mem_univ _, rfl⟩⟩
   have hmem_le : ∀ n : ℕ, ∀ y ∈ g n '' Set.univ, y ≤ 1 := by
     rintro n _ ⟨p, -, rfl⟩
-    exact norm_id_sub_cesaroRadialDilationCLM_div_neg_log_le_one r hr n p.1.2 p.2.2.1
-      (hs.1.trans p.2.2.2.le)
+    exact norm_id_sub_cesaroRadialDilationCLM_div_neg_log_le_one r hr n p.1.property p.2.property.1
+      (hs.1.trans p.2.property.2.le)
   have hle1 : ∀ n : ℕ, sSup (g n '' Set.univ) ≤ 1 := fun n ↦ csSup_le (hne n) (hmem_le n)
   have hnn : ∀ n : ℕ, 0 ≤ sSup (g n '' Set.univ) := fun n ↦
     le_csSup ⟨1, hmem_le n⟩ ⟨(⟨0, by simp⟩, z₀), Set.mem_univ _, by simp [g]⟩

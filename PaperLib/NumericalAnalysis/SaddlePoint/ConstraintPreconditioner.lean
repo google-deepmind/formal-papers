@@ -38,6 +38,11 @@ matrices under standard Lean axioms:
   `Matrix.constraintPrecond_nonunit_eigenpair_iff_nullspace_genEigenpair`.
 - `Matrix.exists_constraintPrecond_fin_two_witness`,
   `Matrix.exists_constraintPrecond_exact_hessian_witness`.
+
+## References
+
+* Samah Karim, Edgar Solomonik, *Efficient Preconditioners for Interior Point Methods via a New
+  Schur Complement-Based Strategy*, arXiv:2104.12916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,11 +174,9 @@ private lemma range_transpose_eq_ker_transpose_nullspace [Fintype k]
   have hZT : Zᵀ.rank = Fintype.card k := by rw [rank_transpose, hZ]
   have hrn_A := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   have hrn_ZT := LinearMap.finrank_range_add_finrank_ker Zᵀ.mulVecLin
-  rw [← hZ_range] at hrn_A
-  change A.rank + Z.rank = Module.finrank K (n → K) at hrn_A
-  change Zᵀ.rank + Module.finrank K (LinearMap.ker Zᵀ.mulVecLin) = Module.finrank K (n → K)
-    at hrn_ZT
-  change Aᵀ.rank = Module.finrank K (LinearMap.ker Zᵀ.mulVecLin); omega
+  rw [← hZ_range, finrank_range_mulVecLin, finrank_range_mulVecLin] at hrn_A
+  rw [finrank_range_mulVecLin] at hrn_ZT
+  rw [finrank_range_mulVecLin]; omega
 
 omit [DecidableEq n] in
 private lemma fromCols_rightInv_nullspace_bijective [Fintype k] {A : Matrix m n K}
@@ -330,8 +333,8 @@ theorem two_mul_card_le_rootMultiplicity_charpoly_one_constraintPrecond
       ((constraintPrecond E A)⁻¹ * fromBlocks G Aᵀ A 0).charpoly.rootMultiplicity 1 := by
   let b := Module.finBasis K (LinearMap.ker A.mulVecLin)
   let Z : Matrix n (Fin (Module.finrank K (LinearMap.ker A.mulVecLin))) K :=
-    Matrix.of fun i j ↦ (b j).1 i
-  have hZ_mul : ∀ w, Z *ᵥ w = ∑ j, w j • (b j).1 := fun w ↦ by
+    Matrix.of fun i j ↦ (b j).val i
+  have hZ_mul : ∀ w, Z *ᵥ w = ∑ j, w j • (b j).val := fun w ↦ by
     ext i; simp [Z, mulVec, dotProduct, mul_comm]
   have hZ_inj : Function.Injective Z.mulVec := fun w₁ w₂ hw ↦ by
     have hsub : Z *ᵥ (w₁ - w₂) = 0 := by rw [mulVec_sub, hw, sub_self]
@@ -342,7 +345,7 @@ theorem two_mul_card_le_rootMultiplicity_charpoly_one_constraintPrecond
   have hZ_range : LinearMap.range Z.mulVecLin = LinearMap.ker A.mulVecLin := by
     ext v; simp only [LinearMap.mem_range, mulVecLin_apply]; constructor
     · rintro ⟨w, rfl⟩; rw [hZ_mul]
-      exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (b j).2
+      exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (b j).property
     · intro hv; refine ⟨b.repr ⟨v, hv⟩, ?_⟩
       rw [hZ_mul]
       have hsum := congrArg Subtype.val (b.sum_repr ⟨v, hv⟩)

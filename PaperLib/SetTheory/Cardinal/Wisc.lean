@@ -35,6 +35,11 @@ at full universe generality `{u, v}`:
 - `Set.wiscAxiom_of_classical`: classical consequence of the Axiom of Choice (`Function.surjInv`).
 - `Set.not_isWiscFor_of_isEmpty`, `Set.not_isWiscFor_pempty_fiber_of_nonempty`: sharpness
   obstructions for empty index sets and empty cover fibers.
+
+## References
+
+* Andrew M. Pitts, S. C. Steenkamp, *Constructing Initial Algebras Using Inflationary
+  Iteration*, arXiv:2105.03252 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,20 +202,20 @@ induction on `n`. -/
 theorem isWiscFor_fin (n : Nat) :
     IsWiscFor.{u, v} (ULift.{u} (Fin n)) (fun _ : PUnit.{u + 1} ↦ ULift.{u} (Fin n)) := by
   intro Y f hf
-  have hsec : ∀ k ≤ n, ∃ g : ∀ i : Fin n, i.1 < k → Y,
-      ∀ i : Fin n, (hi : i.1 < k) → f (g i hi) = ULift.up i := by
+  have hsec : ∀ k ≤ n, ∃ g : ∀ i : Fin n, i.val < k → Y,
+      ∀ i : Fin n, (hi : i.val < k) → f (g i hi) = ULift.up i := by
     intro k hk
     induction k with
-    | zero => exact ⟨fun i hi ↦ False.elim (Nat.not_lt_zero i.1 hi), fun i hi ↦ by simp at hi⟩
+    | zero => exact ⟨fun i hi ↦ False.elim (Nat.not_lt_zero i.val hi), fun i hi ↦ by simp at hi⟩
     | succ k ih =>
       obtain ⟨g, hg⟩ := ih (Nat.le_of_succ_le hk)
       obtain ⟨yk, hyk⟩ := hf (ULift.up ⟨k, hk⟩)
-      refine ⟨fun i hi ↦ if h : i.1 < k then g i h else yk, fun i hi ↦ ?_⟩
-      by_cases hlt : i.1 < k
+      refine ⟨fun i hi ↦ if h : i.val < k then g i h else yk, fun i hi ↦ ?_⟩
+      by_cases hlt : i.val < k
       · simp only [hlt, ↓reduceDIte]
         exact hg i hlt
       · simp only [hlt, ↓reduceDIte]
-        have heq : i.1 = k := Nat.eq_of_lt_succ_of_not_lt hi hlt
+        have heq : i.val = k := Nat.eq_of_lt_succ_of_not_lt hi hlt
         have hi_eq : i = ⟨k, hk⟩ := Fin.ext heq
         rw [hi_eq]
         exact hyk

@@ -75,26 +75,27 @@ theorem parisiInf_le_integral_cavityPolyMap_add (β h : ℝ) {L : ℝ} (hL : 0 �
   choose δz hδz_pos hδz using hz_all
   choose δy hδy_pos hδy using hy_all
   let δ : ℝ := if hs_ne : s.attach.Nonempty then
-    min (s.attach.inf' hs_ne fun r ↦ δz r.1 r.2) (s.attach.inf' hs_ne fun r ↦ δy r.1 r.2)
+    min (s.attach.inf' hs_ne fun r ↦ δz r.val r.property)
+        (s.attach.inf' hs_ne fun r ↦ δy r.val r.property)
   else 1
   have hδ_pos : 0 < δ := by
     dsimp only [δ]
     split_ifs with hs_ne
-    · exact lt_min ((Finset.lt_inf'_iff _).mpr fun r _ ↦ hδz_pos r.1 r.2)
-        ((Finset.lt_inf'_iff _).mpr fun r _ ↦ hδy_pos r.1 r.2)
+    · exact lt_min ((Finset.lt_inf'_iff _).mpr fun r _ ↦ hδz_pos r.val r.property)
+        ((Finset.lt_inf'_iff _).mpr fun r _ ↦ hδy_pos r.val r.property)
     · exact zero_lt_one
   have hδ_le_z (r : ℕ) (hr : r ∈ s) : δ ≤ δz r hr := by
     dsimp only [δ]
     have hs_ne : s.attach.Nonempty := ⟨⟨r, hr⟩, Finset.mem_attach s ⟨r, hr⟩⟩
     simp only [hs_ne, ↓reduceDIte]
     exact (min_le_left _ _).trans
-      (Finset.inf'_le (fun u : s ↦ δz u.1 u.2) (Finset.mem_attach s ⟨r, hr⟩))
+      (Finset.inf'_le (fun u : s ↦ δz u.val u.property) (Finset.mem_attach s ⟨r, hr⟩))
   have hδ_le_y (r : ℕ) (hr : r ∈ s) : δ ≤ δy r hr := by
     dsimp only [δ]
     have hs_ne : s.attach.Nonempty := ⟨⟨r, hr⟩, Finset.mem_attach s ⟨r, hr⟩⟩
     simp only [hs_ne, ↓reduceDIte]
     exact (min_le_right _ _).trans
-      (Finset.inf'_le (fun u : s ↦ δy u.1 u.2) (Finset.mem_attach s ⟨r, hr⟩))
+      (Finset.inf'_le (fun u : s ↦ δy u.val u.property) (Finset.mem_attach s ⟨r, hr⟩))
   obtain ⟨k₀, hk₀⟩ := exists_nat_gt ((2 * β ^ 2 + 1) / δ)
   let k := max k₀ 1
   have hk : 1 ≤ k := le_max_right k₀ 1
@@ -169,7 +170,7 @@ theorem parisiInf_le_integral_cavityPolyMap_add (β h : ℝ) {L : ℝ} (hL : 0 �
             · rw [hwj, hdiag j]; exact min_le_left _ _
             · by_cases hij : (i : ℕ) = (j : ℕ)
               · rw [hij, hdiag j, overlapCoord_apply]
-                exact (min_le_left _ _).trans (Q (j, w)).2.2
+                exact (min_le_left _ _).trans (Q (j, w)).property.2
               · have hm := (mem_ultrametricCone_iff.mp hQU).2 i j w hij hiw (Ne.symm hwj)
                 rw [hsymm j w] at hm
                 simp only [overlapCoord_apply]
@@ -530,7 +531,7 @@ theorem parisiInf_le_integral_cavityPolyMap_add (β h : ℝ) {L : ℝ} (hL : 0 �
           (𝓝 (crpProb k m₀ Finset.univ d)) :=
     fun r _ d ↦ tendsto_crpProb_perturbWeights hm₀ hm₀_mono d
   have hcrp_ev : ∀ᶠ ε : ℝ in 𝓝[>] 0,
-      ∀ idx : (r : Finset.Ico 1 (D + 1)) × (Fin r.1 → Fin r.1 → Fin (k + 1)),
+      ∀ idx : (r : Finset.Ico 1 (D + 1)) × (Fin r.val → Fin r.val → Fin (k + 1)),
         |crpProb k (perturbWeights m₀ ε) Finset.univ idx.2 - crpProb k m₀ Finset.univ idx.2| <
           η / (8 * K₀) := by
     rw [eventually_all]

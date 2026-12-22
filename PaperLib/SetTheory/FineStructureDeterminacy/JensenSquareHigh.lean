@@ -269,11 +269,11 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
     have hαLtτ : ∀ ξ : Ordinal.{u}, α < τFun ξ := fun ξ ↦
       lt_of_lt_omega0_mul_of_isMultIndec hML.1 (hqτ ξ α hαMemq)
     have hτCont : ∀ lam : Ordinal.{u}, IsSuccLimit lam →
-        τFun lam = ⨆ ξ : Set.Iio lam, τFun ξ.1 := fun lam hLim ↦ by
+        τFun lam = ⨆ ξ : Set.Iio lam, τFun ξ.val := fun lam hLim ↦ by
       change hullSupOrd (StrictHullA ρ An (ordSeg lam ∪ ordListSet q)) = _
       rw [strictHullA_ordSeg_union_eq_iUnion hLim]
       exact @hullSupOrd_iUnion _ ⟨⟨0, hLim.bot_lt⟩⟩ _ ⟨ρ, fun _ _ hy ↦ hy.1⟩
-    have hτSupρ : (⨆ ξ : Set.Iio γ, τFun ξ.1) = ρ :=
+    have hτSupρ : (⨆ ξ : Set.Iio γ, τFun ξ.val) = ρ :=
       (hτCont γ hγLim).symm.trans (peelOrd_mem_cofinal h0 k)
     have hIterLt : ∀ ξ < γ, ∀ m : ℕ, alphaIter α (τFun ξ) An q η₁ m < α := by
       intro ξ hξ m; induction m with
@@ -319,17 +319,17 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
               (((hx.trans (hDeg ξ hξ)).trans (hαLtτ ξ)).trans_le (le_omega0_mul _))))
           (fun o hoα hoH ↦ lt_alphaClosure_of_mem_strictHullA (hτPos ξ) (hαLtτ ξ).le
             (fun m ↦ (hIterLt ξ hξ m).le) hoα hoH)
-      have hfCont : ∀ lam < γ, IsSuccLimit lam → fA lam = ⨆ ξ : Set.Iio lam, fA ξ.1 := by
+      have hfCont : ∀ lam < γ, IsSuccLimit lam → fA lam = ⨆ ξ : Set.Iio lam, fA ξ.val := by
         intro lam hlamγ hlamLim
-        set L := ⨆ ξ : Set.Iio lam, fA ξ.1
-        refine le_antisymm ?_ (ciSup_le' fun ξ ↦ hfMono ξ.1 lam ξ.2.le hlamγ)
+        set L := ⨆ ξ : Set.Iio lam, fA ξ.val
+        refine le_antisymm ?_ (ciSup_le' fun ξ ↦ hfMono ξ.val lam ξ.property.le hlamγ)
         have hIterLe : ∀ m : ℕ, alphaIter α (τFun lam) An q η₁ m ≤ L := by
           intro m; induction m with
           | zero =>
             have h0 : η₁ ≤ fA 0 :=
               le_ciSup (f := alphaIter α (τFun 0) An q η₁) Ordinal.bddAbove_of_small 0
             exact h0.trans
-              (le_ciSup (f := fun ξ : Set.Iio lam ↦ fA ξ.1) Ordinal.bddAbove_of_small
+              (le_ciSup (f := fun ξ : Set.Iio lam ↦ fA ξ.val) Ordinal.bddAbove_of_small
                 ⟨0, hlamLim.bot_lt⟩)
           | succ m ih =>
             refine csSup_le' ?_
@@ -343,17 +343,17 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
             have hoLt : o < fA ξ := lt_alphaClosure_of_mem_strictHullA (hτPos ξ) (hαLtτ ξ).le
               (fun j ↦ (hIterLt ξ (hξlam.trans hlamγ) j).le) hoα hoξ
             exact (Order.succ_eq_add_one o ▸ Order.succ_le_of_lt hoLt).trans
-              (le_ciSup (f := fun ζ : Set.Iio lam ↦ fA ζ.1) Ordinal.bddAbove_of_small ⟨ξ, hξlam⟩)
+              (le_ciSup (f := fun ζ : Set.Iio lam ↦ fA ζ.val) Ordinal.bddAbove_of_small ⟨ξ, hξlam⟩)
         exact ciSup_le' hIterLe
-      have hfSup : (⨆ ξ : Set.Iio γ, fA ξ.1) = α := by
-        set L := ⨆ ξ : Set.Iio γ, fA ξ.1
-        have hLe : L ≤ α := ciSup_le' fun ξ ↦ (hDeg ξ.1 ξ.2).le
+      have hfSup : (⨆ ξ : Set.Iio γ, fA ξ.val) = α := by
+        set L := ⨆ ξ : Set.Iio γ, fA ξ.val
+        have hLe : L ≤ α := ciSup_le' fun ξ ↦ (hDeg ξ.val ξ.property).le
         refine le_antisymm hLe ?_
         by_contra hlt
         have hLα : L < α := lt_of_not_ge hlt
         have hη₁LeL : η₁ ≤ L :=
           (le_ciSup Ordinal.bddAbove_of_small (f := alphaIter α (τFun 0) An q η₁) 0).trans
-            (le_ciSup Ordinal.bddAbove_of_small (f := fun ξ : Set.Iio γ ↦ fA ξ.1)
+            (le_ciSup Ordinal.bddAbove_of_small (f := fun ξ : Set.Iio γ ↦ fA ξ.val)
               ⟨0, hγLim.bot_lt⟩)
         refine hNotFixedOfGe L hη₁LeL hLα ⟨hLα, fun o hoα hoH ↦ ?_⟩
         have hoH' : o.toZFSet ∈ StrictHullA ρ (An ∩ {z | z ∈ jensen ρ})
@@ -364,7 +364,7 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
           (fun a b hab _ ↦ hτMono a b hab) hfMono hτSupρ rfl hoH'
         exact (lt_alphaClosure_of_mem_strictHullA (hτPos ξ) (hαLtτ ξ).le
           (fun m ↦ (hIterLt ξ hξγ m).le) hoα hoξ).trans_le
-          (le_ciSup (f := fun ζ : Set.Iio γ ↦ fA ζ.1) Ordinal.bddAbove_of_small ⟨ξ, hξγ⟩)
+          (le_ciSup (f := fun ζ : Set.Iio γ ↦ fA ζ.val) Ordinal.bddAbove_of_small ⟨ξ, hξγ⟩)
       obtain ⟨hSub, hUnb, hLimPt, hOtp⟩ := mono_cont_image_club hDeg hfMono hfCont hfSup
       -- Build the coherence threshold `τ₀ < α`.
       -- (1) Finite witness `(ζ_α, ξ_α)` for `α ∈ StrictHullA (τFun ξ_α) ... (ordSeg ζ_α ∪ p_α)`.
@@ -404,7 +404,7 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
           exact (Order.succ_eq_add_one γ₀ ▸ Order.lt_succ γ₀).not_ge (hγ₀ ▸ hle)
         have hExξ : ∃ ξi < γ, σi < τFun ξi := by
           by_contra hNo; push Not at hNo
-          exact hσiLt.not_ge (hτSupρ ▸ ciSup_le' fun ξ ↦ hNo ξ.1 ξ.2)
+          exact hσiLt.not_ge (hτSupρ ▸ ciSup_le' fun ξ ↦ hNo ξ.val ξ.property)
         obtain ⟨ξi, hξi, hσlt⟩ := hExξ
         refine ⟨ξi, hξi, fun γi hγi ↦ ?_⟩
         have hEqγ : γi = γ₀ :=
@@ -544,7 +544,7 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
             (toZFSet_mem_jensen_iff.mpr (hqτ lam o ho)), fun μ hμα₀ ↦ ?_⟩
           have hExξ : ∃ ξ < lam, μ < fA ξ := by
             by_contra hNo; push Not at hNo
-            have hle : (⨆ ξ : Set.Iio lam, fA ξ.1) ≤ μ := ciSup_le' fun ξ ↦ hNo ξ.1 ξ.2
+            have hle : (⨆ ξ : Set.Iio lam, fA ξ.val) ≤ μ := ciSup_le' fun ξ ↦ hNo ξ.val ξ.property
             rw [← hfCont lam hlamγ hlamLim] at hle
             change alphaClosure α τLam An q η₁ ≤ μ at hle
             rw [hflamEq] at hle
@@ -554,8 +554,9 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
             hHsingSub hHsingSup (hτξLtLam ξ hξlam)
           have hExζ : ∃ ζ < lam, τ' ≤ τFun ζ := by
             by_contra hNo; push Not at hNo
-            have hτLamSup : (⨆ ζ : Set.Iio lam, τFun ζ.1) = τLam := (hτCont lam hlamLim).symm
-            exact hτ'lt.not_ge (hτLamSup ▸ ciSup_le' fun ζ : Set.Iio lam ↦ (hNo ζ.1 ζ.2).le)
+            have hτLamSup : (⨆ ζ : Set.Iio lam, τFun ζ.val) = τLam := (hτCont lam hlamLim).symm
+            exact hτ'lt.not_ge (hτLamSup ▸ ciSup_le' fun ζ : Set.Iio lam ↦
+                (hNo ζ.val ζ.property).le)
           obtain ⟨ζ, hζlam, hτ'leζ⟩ := hExζ
           set η := alphaClosure α τ' ALam q η₁
           have hAgreeALam : ∀ t ≤ τLam, alphaClosure α t ALam q η₁ = alphaClosure α t An q η₁ := by
@@ -760,7 +761,7 @@ theorem branch2AClub_spec {α : Ordinal.{u}} (hML : IsMultIndecLim α)
               rw [← hflamEq]
               change fA lam ≤ η
               rw [hfCont lam hlamγ hlamLim]
-              exact ciSup_le' fun ξ ↦ hLeη ξ.1 ξ.2
+              exact ciSup_le' fun ξ ↦ hLeη ξ.val ξ.property
             exact hη.1.not_ge hα₀Leη
           · refine csSup_le' fun η hη ↦ ?_
             have hBdd₀ : BddAbove {η' : Ordinal.{u} | IsHullOrdFixed α₀ ρ₀ A₀ q' η'} :=

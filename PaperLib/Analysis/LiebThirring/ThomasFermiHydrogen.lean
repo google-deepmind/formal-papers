@@ -35,6 +35,11 @@ $c_{\mathrm{S}}$ governing the $Z^{5/3}$ exchange--semiclassical atomic energy c
   `LiebThirring.schwingerConst`, `LiebThirring.tendsto_thomasFermiDiracSchwinger_quotient`,
   `LiebThirring.le_schwingerConst_of_isThomasFermiMinimizer`, `LiebThirring.schwingerConst_pos`:
   Dirac exchange constant, perturbed variational problem, and properties of $c_{\mathrm{S}}$.
+
+## References
+
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

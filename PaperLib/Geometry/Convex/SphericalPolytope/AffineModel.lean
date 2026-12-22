@@ -4,9 +4,12 @@ public import PaperLib.Analysis.PolyhedralBanach.Subdivision
 public import PaperLib.Geometry.Convex.SphericalPolytope.Basic
 
 import PaperLib.Geometry.Convex.Polytope.SubdivisionParity
+import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Geometry.Convex.Cone.Face.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Exposed
+import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
 
 /-!
 # Affine Models of Spherical Polytopes and Subdivision Correspondence
@@ -52,6 +55,11 @@ minimum-norm separating hyperplanes:
   `Convex.sphericalSubdivisionOfAffine_affineModelSubdivision`.
 - `Convex.minNormPoint_orthantConeFinTwo`, `Convex.minNormDual_orthantConeFinTwo_apply`,
   `Convex.affinePolytope_orthantConeFinTwo`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,7 +152,7 @@ theorem isPolytope_coneSection {C : PointedCone ℝ E} (hFG : C.FG) (ℓ : Stron
           (Finset.mem_filter.mp hv).2
         rw [smul_smul, mul_assoc, mul_inv_cancel₀ hℓv.ne', mul_one]
     rw [← hy_comb]
-    exact (convex_convexHull ℝ (S' : Set E)).sum_mem (fun v hv ↦ mul_nonneg (c v).2
+    exact (convex_convexHull ℝ (S' : Set E)).sum_mem (fun v hv ↦ mul_nonneg (c v).val_nonneg
       (hℓ v (hS ▸ PointedCone.subset_hull (Finset.mem_filter.mp hv).1)
         (Finset.mem_filter.mp hv).2).le)
       hℓsum fun v hv ↦ subset_convexHull ℝ (S' : Set E)
@@ -350,10 +358,12 @@ section AffineModel
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- For a finitely generated pointed cone `C`, `sphericalConv C` is compact. -/
-theorem isCompact_sphericalConv {C : PointedCone ℝ E} (hFG : C.FG) : IsCompact (sphericalConv C) :=
-  let hc : IsCompact (Metric.sphere (0 : E) 1 ∩ (C : Set E)) :=
-    (isCompact_sphere (0 : E) 1).inter_right (PointedCone.FG.isClosed hFG)
-  IsCompact.convexHull (𝕜 := ℝ) hc
+theorem isCompact_sphericalConv {C : PointedCone ℝ E} (hFG : C.FG) :
+    IsCompact (sphericalConv C) := by
+  obtain ⟨s, hs⟩ := PointedCone.fg_iff_dualFG.mp hFG
+  have hclosed : IsClosed (C : Set E) :=
+    hs ▸ PointedCone.isClosed_dual fun f ↦ f.continuous_of_finiteDimensional
+  exact IsCompact.convexHull (𝕜 := ℝ) ((isCompact_sphere (0 : E) 1).inter_right hclosed)
 
 /-- Existence and uniqueness of the minimum-norm point in `sphericalConv C`. -/
 theorem existsUnique_minNormPoint {C : PointedCone ℝ E} (hCne : C ≠ ⊥)
@@ -372,7 +382,8 @@ theorem existsUnique_minNormPoint {C : PointedCone ℝ E} (hCne : C ≠ ⊥)
   refine ⟨q, ⟨hqmem, hqmin⟩, fun q' ⟨hq'mem, hq'min⟩ ↦ ?_⟩
   have hq_le := (norm_eq_iInf_iff_real_inner_le_zero hconv hqmem).mp hqiInf
   have hq'iInf : ‖0 - q'‖ = ⨅ u : sphericalConv C, ‖0 - (u : E)‖ :=
-    le_antisymm (le_ciInf fun u ↦ by simpa using hq'min u.1 u.2) (ciInf_le hbd ⟨q', hq'mem⟩)
+    le_antisymm (le_ciInf fun u ↦ by simpa using hq'min u.val u.property)
+        (ciInf_le hbd ⟨q', hq'mem⟩)
   have hq'_le := (norm_eq_iInf_iff_real_inner_le_zero hconv hq'mem).mp hq'iInf
   have h1 : ⟪q, q⟫ ≤ ⟪q, q'⟫ := by
     have h := hq_le q' hq'mem
@@ -447,7 +458,7 @@ theorem one_le_minNormDual_of_mem_sphericalConv {C : PointedCone ℝ E} (hCne : 
   have hbd : BddBelow (Set.range fun u : sphericalConv C ↦ ‖0 - (u : E)‖) :=
     ⟨0, Set.forall_mem_range.2 fun u ↦ norm_nonneg (0 - (u : E))⟩
   have hqiInf : ‖0 - q‖ = ⨅ u : sphericalConv C, ‖0 - (u : E)‖ :=
-    le_antisymm (le_ciInf fun u ↦ by simpa using minNormPoint_le_norm hCne hSal hFG u.2)
+    le_antisymm (le_ciInf fun u ↦ by simpa using minNormPoint_le_norm hCne hSal hFG u.property)
       (ciInf_le hbd ⟨q, hqmem⟩)
   have hle := (norm_eq_iInf_iff_real_inner_le_zero (convex_convexHull ℝ _) hqmem).mp hqiInf w hw
   rw [zero_sub, inner_neg_left, inner_sub_right, neg_nonpos] at hle
@@ -526,19 +537,19 @@ noncomputable def sphericalAffineHomeomorph (C : PointedCone ℝ E) (hCne : C �
     (Metric.sphere (0 : E) 1 ∩ (C : Set E) : Set E) ≃ₜ affinePolytope C where
   toFun x := ⟨(minNormDual C (x : E))⁻¹ • (x : E),
     mem_affinePolytope_iff.mpr <| sphere_mem_to_coneSection (minNormDual C)
-      (fun _ hy hy0 ↦ minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG hy hy0) x.2⟩
+      (fun _ hy hy0 ↦ minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG hy hy0) x.property⟩
   invFun y := ⟨‖(y : E)‖⁻¹ • (y : E),
-    coneSection_mem_to_sphere (C := C) (ℓ := minNormDual C) (mem_coneSection_iff.mpr y.2)⟩
+    coneSection_mem_to_sphere (C := C) (ℓ := minNormDual C) (mem_coneSection_iff.mpr y.property)⟩
   left_inv x := Subtype.ext <| by
-    have hnx : ‖(x : E)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using x.2.1
-    have hℓx := minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG x.2.2
+    have hnx : ‖(x : E)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using x.property.1
+    have hℓx := minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG x.property.2
       fun h0 ↦ by rw [h0, norm_zero] at hnx; exact zero_ne_one hnx
     have hnorm : ‖(minNormDual C (x : E))⁻¹ • (x : E)‖ = (minNormDual C (x : E))⁻¹ := by
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hℓx.le), hnx, mul_one]
     change ‖(minNormDual C (x : E))⁻¹ • (x : E)‖⁻¹ • ((minNormDual C (x : E))⁻¹ • (x : E)) = x
     rw [hnorm, inv_inv, smul_smul, mul_inv_cancel₀ hℓx.ne', one_smul]
   right_inv y := Subtype.ext <| by
-    have hy1 : minNormDual C (y : E) = 1 := y.2.2
+    have hy1 : minNormDual C (y : E) = 1 := y.property.2
     have hny : 0 < ‖(y : E)‖ := norm_pos_iff.mpr fun h0 ↦ by
       rw [h0, map_zero] at hy1; exact zero_ne_one hy1
     have hℓ_unit : minNormDual C (‖(y : E)‖⁻¹ • (y : E)) = ‖(y : E)‖⁻¹ := by
@@ -546,15 +557,15 @@ noncomputable def sphericalAffineHomeomorph (C : PointedCone ℝ E) (hCne : C �
     change (minNormDual C (‖(y : E)‖⁻¹ • (y : E)))⁻¹ • (‖(y : E)‖⁻¹ • (y : E)) = y
     rw [hℓ_unit, inv_inv, smul_smul, mul_inv_cancel₀ hny.ne', one_smul]
   continuous_toFun := Continuous.subtype_mk
-    (Continuous.smul (Continuous.inv₀ ((minNormDual C).continuous.comp continuous_subtype_val)
+    (Continuous.smul (Continuous.inv₀ ((minNormDual C).continuous.comp continuous_subtypeVal)
       fun x ↦ by
-        have hnx : ‖(x : E)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using x.2.1
-        exact (minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG x.2.2 fun h0 ↦ by
-          rw [h0, norm_zero] at hnx; exact zero_ne_one hnx).ne') continuous_subtype_val) _
+        have hnx : ‖(x : E)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using x.property.1
+        exact (minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG x.property.2 fun h0 ↦ by
+          rw [h0, norm_zero] at hnx; exact zero_ne_one hnx).ne') continuous_subtypeVal) _
   continuous_invFun := Continuous.subtype_mk
-    (Continuous.smul (Continuous.inv₀ (continuous_norm.comp continuous_subtype_val) fun y h0 ↦ by
-      have hy1 : minNormDual C (y : E) = 1 := y.2.2
-      rw [norm_eq_zero.mp h0, map_zero] at hy1; exact zero_ne_one hy1) continuous_subtype_val) _
+    (Continuous.smul (Continuous.inv₀ (continuous_norm.comp continuous_subtypeVal) fun y h0 ↦ by
+      have hy1 : minNormDual C (y : E) = 1 := y.property.2
+      rw [norm_eq_zero.mp h0, map_zero] at hy1; exact zero_ne_one hy1) continuous_subtypeVal) _
 
 @[simp] theorem sphericalAffineHomeomorph_apply {C : PointedCone ℝ E} (hCne : C ≠ ⊥)
     (hSal : (C : ConvexCone ℝ E).Salient) (hFG : C.FG)
@@ -573,36 +584,37 @@ noncomputable def affineModelFaceOrderIso (C : PointedCone ℝ E) (hCne : C ≠ 
     (hSal : (C : ConvexCone ℝ E).Salient) (hFG : C.FG) :
     {D : PointedCone.Face C // D.toPointedCone ≠ ⊥} ≃o
       {F : Set E // IsFace (affinePolytope C) F ∧ F.Nonempty} where
-  toFun D := ⟨(D.1 : Set E) ∩ affineHyperplane C, by
-    refine ⟨?_, coneSection_nonempty D.2 (minNormDual C) fun x hx hx0 ↦
-      minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.1.isFaceOf.le hx) hx0⟩
-    have hInter := (D.1.isFaceOf.isExposed_of_fg hFG).inter_of_subset
+  toFun D := ⟨(D.val : Set E) ∩ affineHyperplane C, by
+    refine ⟨?_, coneSection_nonempty D.property (minNormDual C) fun x hx hx0 ↦
+      minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.val.isFaceOf.le hx) hx0⟩
+    have hInter := (D.val.isFaceOf.isExposed_of_fg hFG).inter_of_subset
       (inter_subset_left : affinePolytope C ⊆ (C : Set E))
-    have heq : (D.1 : Set E) ∩ affinePolytope C = (D.1 : Set E) ∩ affineHyperplane C := by
+    have heq : (D.val : Set E) ∩ affinePolytope C = (D.val : Set E) ∩ affineHyperplane C := by
       ext x; simp only [mem_inter_iff, SetLike.mem_coe, mem_affinePolytope_iff,
         mem_affineHyperplane_iff]
-      exact ⟨fun ⟨hxD, _, hx1⟩ ↦ ⟨hxD, hx1⟩, fun ⟨hxD, hx1⟩ ↦ ⟨hxD, D.1.isFaceOf.le hxD, hx1⟩⟩
+      exact ⟨fun ⟨hxD, _, hx1⟩ ↦ ⟨hxD, hx1⟩, fun ⟨hxD, hx1⟩ ↦ ⟨hxD, D.val.isFaceOf.le hxD, hx1⟩⟩
     exact isFace_iff.mpr (heq ▸ hInter)⟩
   invFun F := ⟨⟨PointedCone.hull ℝ (F : Set E), isFaceOf_hull_of_isFace_coneSection
     (minNormDual C) (fun _ hx hx0 ↦ minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG hx hx0)
-    (show IsFace (coneSection C (minNormDual C)) (F : Set E) from F.2.1)⟩, fun hbot ↦ by
-      obtain ⟨y, hyF⟩ := F.2.2; have hy1 : minNormDual C y = 1 := (F.2.1.subset hyF).2
+    (show IsFace (coneSection C (minNormDual C)) (F : Set E) from F.property.1)⟩, fun hbot ↦ by
+      obtain ⟨y, hyF⟩ := F.property.2; have hy1 : minNormDual C y = 1 := (F.property.1.subset hyF).2
       have hy0 : y ∈ (⊥ : PointedCone ℝ E) := hbot ▸ PointedCone.subset_hull hyF
       rw [(Submodule.mem_bot ℝ).mp hy0, map_zero] at hy1; exact zero_ne_one hy1⟩
   left_inv D := Subtype.ext <| PointedCone.Face.ext fun x ↦ SetLike.ext_iff.mp
     (hull_coneSection_eq_of_pos (minNormDual C) fun _ hx hx0 ↦
-      minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.1.isFaceOf.le hx) hx0) x
+      minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.val.isFaceOf.le hx) hx0) x
   right_inv F := Subtype.ext <| coneSection_hull_eq (minNormDual C)
-    (fun _ hy ↦ (F.2.1.subset hy).2) (F.2.1.convex (coneSection_convex C (minNormDual C)))
+    (fun _ hy ↦ (F.property.1.subset hy).2) (F.property.1.convex (coneSection_convex C
+        (minNormDual C)))
   map_rel_iff' {D₁ D₂} := by
     refine ⟨fun hle x hx ↦ ?_, fun hle x ⟨hx1, hxℓ⟩ ↦ ⟨hle hx1, hxℓ⟩⟩
     rcases eq_or_ne x 0 with rfl | hx0
     · exact Submodule.zero_mem _
-    · have hℓx := minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D₁.1.isFaceOf.le hx) hx0
-      have hxsec : (minNormDual C x)⁻¹ • x ∈ (D₁.1 : Set E) ∩ affineHyperplane C :=
-        ⟨PointedCone.smul_mem D₁.1.toPointedCone (inv_nonneg.mpr hℓx.le) hx, by
+    · have hℓx := minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D₁.val.isFaceOf.le hx) hx0
+      have hxsec : (minNormDual C x)⁻¹ • x ∈ (D₁.val : Set E) ∩ affineHyperplane C :=
+        ⟨PointedCone.smul_mem D₁.val.toPointedCone (inv_nonneg.mpr hℓx.le) hx, by
           rw [mem_affineHyperplane_iff, map_smul, smul_eq_mul, inv_mul_cancel₀ hℓx.ne']⟩
-      have h2 := PointedCone.smul_mem D₂.1.toPointedCone hℓx.le (hle hxsec).1
+      have h2 := PointedCone.smul_mem D₂.val.toPointedCone hℓx.le (hle hxsec).1
       rwa [smul_inv_smul₀ hℓx.ne'] at h2
 
 @[simp] theorem affineModelFaceOrderIso_apply {C : PointedCone ℝ E} (hCne : C ≠ ⊥)
@@ -610,7 +622,7 @@ noncomputable def affineModelFaceOrderIso (C : PointedCone ℝ E) (hCne : C ≠ 
     (D : {D : PointedCone.Face C // D.toPointedCone ≠ ⊥}) :
     ((affineModelFaceOrderIso C hCne hSal hFG D :
       {F : Set E // IsFace (affinePolytope C) F ∧ F.Nonempty}) : Set E) =
-      (D.1 : Set E) ∩ affineHyperplane C := rfl
+      (D.val : Set E) ∩ affineHyperplane C := rfl
 
 @[simp] theorem affineModelFaceOrderIso_symm_apply {C : PointedCone ℝ E} (hCne : C ≠ ⊥)
     (hSal : (C : ConvexCone ℝ E).Salient) (hFG : C.FG)
@@ -625,10 +637,10 @@ theorem affineDim_affineModelFaceOrderIso {C : PointedCone ℝ E} (hCne : C ≠ 
     (D : {D : PointedCone.Face C // D.toPointedCone ≠ ⊥}) :
     affineDim (((affineModelFaceOrderIso C hCne hSal hFG D :
       {F : Set E // IsFace (affinePolytope C) F ∧ F.Nonempty}) : Set E)) + 1 =
-      Module.finrank ℝ (Submodule.span ℝ (D.1 : Set E)) := by
+      Module.finrank ℝ (Submodule.span ℝ (D.val : Set E)) := by
   rw [affineModelFaceOrderIso_apply]
-  exact affineDim_coneSection D.2 (isFaceOf_fg_of_fg D.1.isFaceOf hFG) (minNormDual C)
-    (fun _ hx hx0 ↦ minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.1.isFaceOf.le hx) hx0)
+  exact affineDim_coneSection D.property (isFaceOf_fg_of_fg D.val.isFaceOf hFG) (minNormDual C)
+    (fun _ hx hx0 ↦ minNormDual_pos_of_mem_cone_ne_zero hCne hSal hFG (D.val.isFaceOf.le hx) hx0)
 
 /-- Order isomorphism between nonempty spherical faces of `Metric.sphere (0 : E) 1 ∩ C` and
 nonzero faces of `C`. -/
@@ -636,22 +648,22 @@ def sphericalFaceConeOrderIso (C : PointedCone ℝ E) :
     {F : Set E // IsSphericalFace (Metric.sphere (0 : E) 1 ∩ (C : Set E)) F} ≃o
       {D : PointedCone.Face C // D.toPointedCone ≠ ⊥} where
   toFun F := ⟨⟨PointedCone.hull ℝ (F : Set E), by
-    have h := F.2.cone_isFaceOf
+    have h := F.property.cone_isFaceOf
     rwa [hull_eq_of_eq_sphere_inter_cone (P := Metric.sphere (0 : E) 1 ∩ (C : Set E)) rfl] at h⟩,
-    F.2.cone_ne_bot⟩
-  invFun D := ⟨Metric.sphere (0 : E) 1 ∩ (D.1 : Set E), ⟨D.1.toPointedCone, by
+    F.property.cone_ne_bot⟩
+  invFun D := ⟨Metric.sphere (0 : E) 1 ∩ (D.val : Set E), ⟨D.val.toPointedCone, by
     rw [hull_eq_of_eq_sphere_inter_cone (P := Metric.sphere (0 : E) 1 ∩ (C : Set E)) rfl]
-    exact D.1.isFaceOf, D.2, rfl⟩⟩
+    exact D.val.isFaceOf, D.property, rfl⟩⟩
   left_inv F := Subtype.ext <| by
-    obtain ⟨D, -, -, hFeq⟩ := F.2
+    obtain ⟨D, -, -, hFeq⟩ := F.property
     change Metric.sphere (0 : E) 1 ∩ (PointedCone.hull ℝ (F : Set E) : Set E) = F
     rw [hull_eq_of_eq_sphere_inter_cone hFeq, ← hFeq]
   right_inv D := Subtype.ext <| PointedCone.Face.ext fun x ↦ by
-    change x ∈ PointedCone.hull ℝ (Metric.sphere (0 : E) 1 ∩ (D.1 : Set E)) ↔ x ∈ D.1
-    rw [hull_eq_of_eq_sphere_inter_cone (P := Metric.sphere (0 : E) 1 ∩ (D.1 : Set E)) rfl]; rfl
+    change x ∈ PointedCone.hull ℝ (Metric.sphere (0 : E) 1 ∩ (D.val : Set E)) ↔ x ∈ D.val
+    rw [hull_eq_of_eq_sphere_inter_cone (P := Metric.sphere (0 : E) 1 ∩ (D.val : Set E)) rfl]; rfl
   map_rel_iff' {F₁ F₂} := by
     refine ⟨fun h x hx ↦ ?_, fun h ↦ Submodule.span_mono h⟩
-    obtain ⟨D₁, -, -, hF₁eq⟩ := F₁.2; obtain ⟨D₂, -, -, hF₂eq⟩ := F₂.2
+    obtain ⟨D₁, -, -, hF₁eq⟩ := F₁.property; obtain ⟨D₂, -, -, hF₂eq⟩ := F₂.property
     have hx1 : x ∈ Metric.sphere (0 : E) 1 := (hF₁eq ▸ hx).1
     have hx2 : x ∈ PointedCone.hull ℝ (F₂ : Set E) := h (PointedCone.subset_hull hx)
     rw [hull_eq_of_eq_sphere_inter_cone hF₂eq] at hx2; exact hF₂eq.symm ▸ ⟨hx1, hx2⟩
@@ -672,10 +684,10 @@ noncomputable def sphericalFaceAffineOrderIso (C : PointedCone ℝ E) (hCne : C 
       (fun x ↦ (minNormDual C x)⁻¹ • x) '' (F : Set E) := by
   ext y
   have hCone : PointedCone.hull ℝ (F : Set E) ≤ C := by
-    have h := F.2.cone_isFaceOf
+    have h := F.property.cone_isFaceOf
     rw [hull_eq_of_eq_sphere_inter_cone (P := Metric.sphere (0 : E) 1 ∩ (C : Set E)) rfl] at h
     exact h.le
-  obtain ⟨D, -, -, hFeq⟩ := F.2
+  obtain ⟨D, -, -, hFeq⟩ := F.property
   have hval : ((sphericalFaceAffineOrderIso C hCne hSal hFG F :
       {G : Set E // IsFace (affinePolytope C) G ∧ G.Nonempty}) : Set E) =
       (PointedCone.hull ℝ (F : Set E) : Set E) ∩ affineHyperplane C := by
@@ -743,7 +755,7 @@ theorem mem_sphericalRelint_iff_mem_intrinsicInterior_affinePolytope {C : Pointe
       sphericalFaceAffineOrderIso_apply hCne hSal hFG F
     rw [hval]
     refine ⟨fun ⟨w, hwF, hwz⟩ ↦ ?_, fun hzF ↦ ⟨z, hzF, rfl⟩⟩
-    have hweq : (⟨w, F.2.subset hP hwF⟩ : P) = ⟨z, hz⟩ :=
+    have hweq : (⟨w, F.property.subset hP hwF⟩ : P) = ⟨z, hz⟩ :=
       (sphericalAffineHomeomorph C hCne hSal hFG).injective (Subtype.ext hwz)
     have hzw : w = z := congrArg Subtype.val hweq
     exact hzw ▸ hwF
@@ -752,19 +764,19 @@ theorem mem_sphericalRelint_iff_mem_intrinsicInterior_affinePolytope {C : Pointe
       (isPolytope_affinePolytope hCne hSal hFG)]
   simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop, not_exists, not_and]
   have hyQ : (minNormDual C x)⁻¹ • x ∈ Q :=
-    ((sphericalAffineHomeomorph C hCne hSal hFG ⟨x, hx⟩) : affinePolytope C).2
+    ((sphericalAffineHomeomorph C hCne hSal hFG ⟨x, hx⟩) : affinePolytope C).property
   refine and_congr ⟨fun _ ↦ hyQ, fun _ ↦ hx⟩
     ⟨fun hnot G hG hGne hGQ hyG ↦ ?_, fun hnot F ⟨hF, hFP⟩ hxF ↦ ?_⟩
   · let D := iso.symm ⟨G, hG, hGne⟩
     have hDP : (D : Set E) ≠ P := fun heq ↦ hGQ <| congrArg Subtype.val <| by
       have h1 : iso D = iso ⟨P, IsSphericalFace.self hP⟩ := congrArg iso (Subtype.ext heq)
       exact (iso.apply_symm_apply ⟨G, hG, hGne⟩).symm.trans (h1.trans hiso_top)
-    exact hnot D.1 ⟨D.2, hDP⟩ ((hiso_mem D hx).mp
+    exact hnot D.val ⟨D.property, hDP⟩ ((hiso_mem D hx).mp
       ((congrArg Subtype.val (iso.apply_symm_apply ⟨G, hG, hGne⟩)).symm ▸ hyG))
   · let G := iso ⟨F, hF⟩
     have hGQ : (G : Set E) ≠ Q := fun heq ↦ hFP <| congrArg Subtype.val <| iso.injective <|
       Subtype.ext (heq.trans (congrArg Subtype.val hiso_top).symm)
-    exact hnot G.1 G.2.1 G.2.2 hGQ ((hiso_mem ⟨F, hF⟩ hx).mpr hxF)
+    exact hnot G.val G.property.1 G.property.2 hGQ ((hiso_mem ⟨F, hF⟩ hx).mpr hxF)
 
 /-- The finite family of affine-model cells induced by `s` relative to `P`: all sections
 `D ∩ affineHyperplane P.cone` of nonzero faces `D` of cones of `Q ∈ s`. -/
@@ -773,9 +785,9 @@ noncomputable def affineModelSubdivision {j : ℕ} (P : SphericalPolytope E j)
   classical
   let S : Set (Set E) := {F : Set E | ∃ Q ∈ s, ∃ D : PointedCone ℝ E,
     D.IsFaceOf Q.cone ∧ D ≠ ⊥ ∧ F = (D : Set E) ∩ affineHyperplane P.cone}
-  have _ : ∀ Q : s, Finite (PointedCone.Face Q.1.cone) :=
-    fun Q ↦ PointedCone.FG.finite_face Q.1.cone_fg
-  let f : (Σ Q : s, PointedCone.Face Q.1.cone) → Set E :=
+  have _ : ∀ Q : s, Finite (PointedCone.Face Q.val.cone) :=
+    fun Q ↦ PointedCone.FG.finite_face Q.val.cone_fg
+  let f : (Σ Q : s, PointedCone.Face Q.val.cone) → Set E :=
     fun p ↦ (p.2 : Set E) ∩ affineHyperplane P.cone
   have hSfin : S.Finite := (Set.finite_univ.image f).subset fun F ⟨Q, hQ, D, hD, _, hFeq⟩ ↦
     ⟨⟨⟨Q, hQ⟩, ⟨D, hD⟩⟩, Set.mem_univ _, hFeq.symm⟩
@@ -944,26 +956,27 @@ noncomputable def sphericalSubdivisionOfAffine {j : ℕ} (P : SphericalPolytope 
   classical
   exact (𝒴.filter fun C ↦ affineDim C = j).attach.image
     fun (C : {C : Set E // C ∈ 𝒴.filter fun C ↦ affineDim C = j}) ↦
-      have hC𝒴 : C.1 ∈ 𝒴 := (Finset.mem_filter.mp C.2).1
-      have hCsub : C.1 ⊆ affinePolytope P.cone := h𝒴.subset_of_mem hC𝒴
-      have hCpoly : IsPolytope C.1 := h𝒴.isPolytope_of_mem hC𝒴
-      have hCle : PointedCone.hull ℝ C.1 ≤ P.cone :=
+      have hC𝒴 : C.val ∈ 𝒴 := (Finset.mem_filter.mp C.property).1
+      have hCsub : C.val ⊆ affinePolytope P.cone := h𝒴.subset_of_mem hC𝒴
+      have hCpoly : IsPolytope C.val := h𝒴.isPolytope_of_mem hC𝒴
+      have hCle : PointedCone.hull ℝ C.val ≤ P.cone :=
         Submodule.span_le.mpr (hCsub.trans inter_subset_left)
-      have hCFG : (PointedCone.hull ℝ C.1).FG := let ⟨S, hS⟩ := hCpoly
+      have hCFG : (PointedCone.hull ℝ C.val).FG := let ⟨S, hS⟩ := hCpoly
         ⟨S, hS ▸ le_antisymm (Submodule.span_mono (subset_convexHull ℝ (S : Set E)))
           (Submodule.span_le.mpr (convexHull_min PointedCone.subset_hull
             (PointedCone.hull ℝ (S : Set E)).convex))⟩
-      have hDne : PointedCone.hull ℝ C.1 ≠ ⊥ := fun hbot ↦ by
+      have hDne : PointedCone.hull ℝ C.val ≠ ⊥ := fun hbot ↦ by
         obtain ⟨y, hy⟩ := h𝒴.nonempty_of_mem hC𝒴
         have hy1 : minNormDual P.cone y = 1 := (hCsub hy).2
         have hy0 : y ∈ (⊥ : PointedCone ℝ E) := hbot ▸ PointedCone.subset_hull hy
         rw [(Submodule.mem_bot ℝ).mp hy0, map_zero] at hy1; exact zero_ne_one hy1
-      have hdim : Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ C.1 : Set E)) = j + 1 := by
+      have hdim : Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ C.val : Set E)) =
+          j + 1 := by
         have h := affineDim_coneSection hDne hCFG (minNormDual P.cone) fun x hx hx0 ↦
           minNormDual_pos_of_mem_cone_ne_zero P.cone_ne_bot P.cone_salient P.cone_fg (hCle hx) hx0
         rw [coneSection_hull_eq (minNormDual P.cone) (fun y hy ↦ (hCsub hy).2) hCpoly.convex,
-          (Finset.mem_filter.mp C.2).2] at h; exact h.symm
-      SphericalPolytope.ofCone (PointedCone.hull ℝ C.1) (P.cone_salient.anti hCle) hCFG hdim
+          (Finset.mem_filter.mp C.property).2] at h; exact h.symm
+      SphericalPolytope.ofCone (PointedCone.hull ℝ C.val) (P.cone_salient.anti hCle) hCFG hdim
 
 /-- Membership characterization for `Convex.sphericalSubdivisionOfAffine`. -/
 @[simp, grind =] theorem mem_sphericalSubdivisionOfAffine_iff {j : ℕ} {P : SphericalPolytope E j}

@@ -61,6 +61,11 @@ standard Lean axioms.
 - Z. Shen, *Lectures on Finsler Geometry*, World Scientific, 2001, Sections 6.1 and 7.3.
 - S. Ohta, *Finsler interpolation inequalities*, Calc. Var. Partial Differential Equations 36
   (2009), 211–249; S. Ohta, *Comparison Finsler Geometry*, Springer, 2021, Chapter 7.
+
+## References
+
+* Xinyue Cheng, Yalu Feng, *Concentration and relevant properties of Finsler metric measure
+  manifolds*, arXiv:2512.00703 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -442,12 +447,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpac
 `tangentSpaceCastModel (𝓡 n) x`. -/
 theorem mvfderiv_extChartAt_self [IsManifold (𝓡 n) 1 M]
     (x : M) (y : TangentSpace (𝓡 n) x) :
-    mvfderiv (𝓡 n) (extChartAt (𝓡 n) x) x y = tangentSpaceCastModel (𝓡 n) x y := by
-  have hx : x ∈ (chartAt (EuclideanSpace ℝ (Fin n)) x).source := mem_chart_source _ x
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  change mfderiv (𝓡 n) (𝓡 n) (extChartAt (𝓡 n) x) x y = tangentSpaceCastModel (𝓡 n) x y
-  rw [← TangentBundle.continuousLinearMapAt_trivializationAt hx]
-  exact TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self x y
+    mvfderiv (𝓡 n) (extChartAt (𝓡 n) x) x y = tangentSpaceCastModel (𝓡 n) x y :=
+  TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt Filter.EventuallyEq.rfl y
 
 /-- At the chart center `x`, `mvfderiv (𝓡 n) (extChartAt (𝓡 n) x) x y = 0 ↔ y = 0`. -/
 theorem mvfderiv_extChartAt_self_eq_zero_iff [IsManifold (𝓡 n) 1 M]

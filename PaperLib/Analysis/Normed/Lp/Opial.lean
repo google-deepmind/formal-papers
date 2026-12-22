@@ -5,7 +5,10 @@ public import PaperLib.Analysis.NormedSpace.Opial
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Opial and Uniform Opial Properties on `ℓ^p` Sequence Spaces
@@ -35,6 +38,11 @@ lemmas, concrete examples, and sharpness counterexamples.
 * `lp.not_hasOpial_lp_top`, `lp.not_hasUniformOpial_lp_top`,
   `lp.not_hasUniformOpialLiminf_lp_top`: failure of Opial's property and both uniform Opial
   properties on `lp (fun _ : ℕ ↦ 𝕜) ∞`, demonstrating sharpness of `p ≠ ∞`.
+
+## References
+
+* Tim Dalby, *$X^*$ with weak* uniform Kadec-Klee property has Property($K^*$)*,
+  arXiv:2005.08493 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -149,7 +157,7 @@ theorem hasUniformOpialLiminf {𝕜 ι : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
   have huF_rpow : Tendsto (fun n ↦ ‖uF n‖ ^ p.toReal) atTop (𝓝 0) := by
     have hcoord (i : ι) : Tendsto (fun n ↦ ‖u n i‖ ^ p.toReal) atTop (𝓝 0) := by
       have h0 : Tendsto (fun n ↦ u n i) atTop (𝓝 (0 : 𝕜)) := by
-        simpa only [lp.coeFn_zero, Pi.zero_apply] using
+        simpa only [FunLike.coe_zero, Pi.zero_apply] using
           tendsto_coord_of_tendsto_toWeakSpace hu_weak i
       simpa [Real.zero_rpow hp_pos.ne'] using
         (h0.norm).rpow_const (Or.inr hp_pos.le)
@@ -175,7 +183,7 @@ theorem hasUniformOpialLiminf {𝕜 ι : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
     refine (huF_ev.and hu_low).mono fun n ⟨hnF, hn_low⟩ ↦ ?_
     let vF : lp (fun _ : ι ↦ 𝕜) p := ∑ i ∈ F, lp.single p i ((u n + y) i)
     have hvF_eq : vF = uF n + yF := by
-      simp only [vF, uF, yF, ← Finset.sum_add_distrib, lp.coeFn_add, Pi.add_apply, lp.single_add]
+      simp only [vF, uF, yF, ← Finset.sum_add_distrib, FunLike.coe_add, Pi.add_apply, lp.single_add]
     have hvF_norm : c - 2 * η ≤ ‖vF‖ := by
       have htri : ‖yF‖ ≤ ‖vF‖ + ‖uF n‖ := by
         have hsub : yF = vF - uF n := by rw [hvF_eq, add_sub_cancel_left]
@@ -396,7 +404,7 @@ theorem hasOpial_of_forall {𝕜 ι : Type*} {E : ι → Type*} [RCLike 𝕜]
       · have hsub_eq : (u (τ k) - ∑ i ∈ F, lp.single p i (u (τ k) i)) -
             ((u (τ k) + y) - ∑ i ∈ F, lp.single p i ((u (τ k) + y) i)) =
             -(y - ∑ i ∈ F, lp.single p i (y i)) := by
-          simp only [lp.coeFn_add, Pi.add_apply, lp.single_add, Finset.sum_add_distrib]
+          simp only [FunLike.coe_add, Pi.add_apply, lp.single_add, Finset.sum_add_distrib]
           abel
         have hdist_lt : dist Rk Sk < η := by
           rw [Real.dist_eq, abs_of_pos (sub_pos.2 hSR)]
@@ -538,8 +546,9 @@ theorem not_hasOpial_lp_top (𝕜 : Type*) [RCLike 𝕜] :
       have hv_norm : ‖v‖ ≤ 1 := by
         refine lp.norm_le_of_forall_le zero_le_one fun m ↦ ?_
         have hvm : v m = if m ∈ s then c m else 0 := by
-          simp only [v, lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-            u, lp.single_apply, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
+          simp only [v, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+            smul_eq_mul, u, lp.single_apply, Pi.single_apply, mul_ite, mul_one, mul_zero,
+            Finset.sum_ite_eq]
         rw [hvm]
         split_ifs
         · exact hc_norm m

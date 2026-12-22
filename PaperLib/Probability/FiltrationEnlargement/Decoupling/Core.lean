@@ -28,7 +28,7 @@ This module develops three core components of filtration enlargement and jump-ma
 2. **Pure-jump and iterated jump brackets**: `MeasureTheory.pureJumpBracket`,
    `MeasureTheory.iteratedJumpBracket`, `MeasureTheory.pureJumpTripleBracket`,
    `MeasureTheory.jointIteratedJumpBracket`, conditional/strong orthogonality of distinct iterated
-   jump brackets, and martingale permanence under `Filtration.joinᵢ`.
+   jump brackets, and martingale permanence under `⨆ i, ℱ i`.
 3. **Continuous-plus-pure-jump covariation decomposition**:
    `ProbabilityTheory.IsCovariationJumpDecomp` (linking `M, N` pathwise as càdlàg processes with
    `ΔM = jumpProcess M`, `ΔN = jumpProcess N`, and continuous part `contCovar`), initial vanishing
@@ -538,13 +538,13 @@ theorem Martingale.initialEnlargement_amendingerDecouplingMeasure {Ω I E F : Ty
     (hpos : ∀ᵐ z ∂(@Measure.prod Ω E (⨆ t, ℱ t) mE (P.trim hJ.1) η), 0 < p z.1 z.2)
     {M : I → Ω → F} (hM : Martingale M ℱ P) :
     Martingale M
-      (ℱ.join₂ ⟨fun _ ↦ MeasurableSpace.comap G mE, fun _ _ _ ↦ le_rfl, fun _ ↦ hJ.2.1.comap_le⟩)
+      (ℱ ⊔ Filtration.const I (MeasurableSpace.comap G mE) hJ.2.1.comap_le)
       (amendingerDecouplingMeasure P G p) := by
   obtain ⟨hprob, _, _, hInd, hleft, _⟩ := indep_and_eq_amendingerDecouplingMeasure hJ hpos
   have : IsProbabilityMeasure (amendingerDecouplingMeasure P G p) := hprob
   have hMQ : Martingale M ℱ (amendingerDecouplingMeasure P G p) :=
     hM.of_measure_eq_on_filtration fun t A hA ↦ hleft A (le_iSup ℱ t A hA)
-  refine hMQ.join₂_left_of_indep ?_
+  refine hMQ.sup_left_of_indep ?_
   exact indep_of_indep_of_le_right hInd (iSup_le fun _ ↦ le_rfl)
 
 end MartingaleTransfer
@@ -676,7 +676,7 @@ private lemma tsum_ite_le_sub {f : ℝ≥0 → ℝ} {u t : ℝ≥0} (hut : u ≤
   · have hlt : u < s := lt_of_not_ge hsu; by_cases hst : s ≤ t <;> simp [hsu, hlt, hst]
 
 private lemma tsum_eq_tsum_subtype_of_support_subset {f : ℝ≥0 → ℝ} {S : Set ℝ≥0}
-    (hsupp : ∀ s, s ∉ S → f s = 0) : (∑' s : ℝ≥0, f s) = ∑' s : S, f s.1 := by
+    (hsupp : ∀ s, s ∉ S → f s = 0) : (∑' s : ℝ≥0, f s) = ∑' s : S, f s.val := by
   rw [tsum_subtype S f]; congr 1 with s; by_cases hs : s ∈ S <;> simp [hs, hsupp s]
 
 private lemma tendsto_partialSum_encodable {α : Type*} (e : Encodable α) {f : α → ℝ}
@@ -768,12 +768,12 @@ private lemma integral_set_mul_prod_eq_zero_of_indep_condExp_zero
     by_cases hi : i ∈ K <;> simp only [g, hi, ↓reduceIte]
     · exact ((hφm i hi).mono (le_iSup (ℱ i) s)).indicator (le_iSup (ℱ i) u _ (hDm i))
     · exact stronglyMeasurable_const.indicator (le_iSup (ℱ i) u _ (hDm i))
-  have hg_ind : iIndepFun (fun i : (K ∪ L : Finset ι) ↦ g i.1) P := by
+  have hg_ind : iIndepFun (fun i : (K ∪ L : Finset ι) ↦ g i.val) P := by
     rw [iIndepFun_iff_iIndep]
     exact iIndep_of_iIndep_of_le (hInd.precomp Subtype.val_injective)
-      fun i ↦ (hgm i.1).measurable.comap_le
+      fun i ↦ (hgm i.val).measurable.comap_le
   have hpt : (⋂ i ∈ L, B i).indicator (fun ω ↦ ∏ i ∈ K, φ i ω) =
-      fun ω ↦ ∏ i : (K ∪ L : Finset ι), g i.1 ω := by
+      fun ω ↦ ∏ i : (K ∪ L : Finset ι), g i.val ω := by
     ext ω; rw [Finset.prod_coe_sort (K ∪ L) (fun i ↦ g i ω)]
     by_cases hω : ω ∈ ⋂ i ∈ L, B i
     · rw [Set.indicator_of_mem hω]
@@ -786,7 +786,7 @@ private lemma integral_set_mul_prod_eq_zero_of_indep_condExp_zero
       exact (Finset.prod_eq_zero (Finset.mem_union_right K hi) (by simp [g, D, hi, hni])).symm
   rw [← integral_indicator (Finset.measurableSet_biInter L fun i hi ↦ (ℱ i).le u _ (hB i hi)), hpt,
     hg_ind.integral_fun_prod_eq_prod_integral fun i ↦
-      ((hgm i.1).mono (iSup_le (ℱ i.1).le)).aestronglyMeasurable]
+      ((hgm i.val).mono (iSup_le (ℱ i.val).le)).aestronglyMeasurable]
   refine Finset.prod_eq_zero
     (Finset.mem_univ (⟨k₀, Finset.mem_union_left L hk₀⟩ : (K ∪ L : Finset ι))) ?_
   have hg_k₀ : ∫ ω, g k₀ ω ∂P = ∫ ω in D k₀, φ k₀ ω ∂P := by
@@ -801,28 +801,31 @@ private lemma condExp_prod_eq_zero_of_indep_condExp_zero
     {k₀ : ι} {φ : ι → Ω → ℝ} {K : Finset ι} (hk₀ : k₀ ∈ K)
     (hφm : ∀ i ∈ K, StronglyMeasurable[ℱ i s] (φ i))
     (hφint : ∀ i ∈ K, Integrable (φ i) P) (hzero : P[φ k₀ | ℱ k₀ u] =ᵐ[P] 0) :
-    P[fun ω ↦ ∏ i ∈ K, φ i ω | Filtration.joinᵢ ℱ u] =ᵐ[P] 0 := by
+    P[fun ω ↦ ∏ i ∈ K, φ i ω | (⨆ i, ℱ i) u] =ᵐ[P] 0 := by
   classical
   have hprod_int : Integrable (fun ω ↦ ∏ i ∈ K, φ i ω) P :=
     integrable_finset_prod_of_iIndep (fun i ↦ iSup_le (ℱ i).le) hInd K
       (fun i hi ↦ (hφm i hi).mono (le_iSup (ℱ i) s)) hφint
-  have hrect : ∀ S, MeasurableSet[Filtration.joinᵢ ℱ u] S → ∫ ω in S, (∏ i ∈ K, φ i ω) ∂P = 0 := by
+  have hrect : ∀ S, MeasurableSet[(⨆ i, ℱ i) u] S → ∫ ω in S, (∏ i ∈ K, φ i ω) ∂P = 0 := by
     have huniv : ∫ ω, (∏ i ∈ K, φ i ω) ∂P = 0 := by
       simpa only [Finset.notMem_empty, Set.iInter_of_empty, Set.iInter_univ, setIntegral_univ]
         using integral_set_mul_prod_eq_zero_of_indep_condExp_zero hInd hk₀ hφm hφint hzero
           (L := ∅) (B := fun _ ↦ Set.univ) (fun _ h ↦ absurd h (Finset.notMem_empty _))
-    refine MeasurableSpace.induction_on_inter (m := Filtration.joinᵢ ℱ u)
+    refine MeasurableSpace.induction_on_inter (m := (⨆ i, ℱ i) u)
       (C := fun S _ ↦ ∫ ω in S, (∏ i ∈ K, φ i ω) ∂P = 0)
-      (Filtration.joinᵢ_eq_generateFrom_measurableRectanglesᵢ ℱ u)
-      (Filtration.isPiSystem_measurableRectanglesᵢ ℱ u) (by simp)
-      (by rintro _ ⟨L, B, hB, rfl⟩
+      (by rw [Filtration.iSup_apply,
+            generateFrom_piiUnionInter_measurableSet (fun i ↦ ℱ i u) Set.univ]
+          simp only [Set.mem_univ, iSup_pos])
+      (isPiSystem_piiUnionInter _ (fun i ↦ @MeasurableSpace.isPiSystem_measurableSet Ω (ℱ i u))
+        Set.univ) (by simp)
+      (by rintro _ ⟨L, _, B, hB, rfl⟩
           exact integral_set_mul_prod_eq_zero_of_indep_condExp_zero hInd hk₀ hφm hφint hzero hB)
-      (fun S hSm hS ↦ by linarith [integral_add_compl ((Filtration.joinᵢ ℱ).le u S hSm) hprod_int])
+      (fun S hSm hS ↦ by linarith [integral_add_compl ((⨆ i, ℱ i).le u S hSm) hprod_int])
       (fun Sseq hdisj hSm hS ↦ by
-        have hsum := hasSum_integral_iUnion (fun n ↦ (Filtration.joinᵢ ℱ).le u (Sseq n) (hSm n))
+        have hsum := hasSum_integral_iUnion (fun n ↦ (⨆ i, ℱ i).le u (Sseq n) (hSm n))
           hdisj hprod_int.integrableOn
         simp only [hS] at hsum; exact (hasSum_zero.unique hsum).symm)
-  refine (ae_eq_condExp_of_forall_setIntegral_eq ((Filtration.joinᵢ ℱ).le u) hprod_int
+  refine (ae_eq_condExp_of_forall_setIntegral_eq ((⨆ i, ℱ i).le u) hprod_int
     (fun _ _ _ ↦ integrableOn_zero) (fun S hS _ ↦ by
       simpa only [Pi.zero_apply, integral_zero] using (hrect S hS).symm)
     aestronglyMeasurable_zero).symm
@@ -830,7 +833,7 @@ private lemma condExp_prod_eq_zero_of_indep_condExp_zero
 /-- **Conditional orthogonality of distinct iterated jump brackets**:
 for mutually independent filtrations `ℱ`, countable jump schedule `S`, and distinct subsets
 `I ≠ J`, the increment of `jointIteratedJumpBracket Δ I J` over `(u, t]` has zero conditional
-expectation given `Filtration.joinᵢ ℱ u`. -/
+expectation given `(⨆ i, ℱ i) u`. -/
 theorem condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne
     {P : Measure Ω} [IsProbabilityMeasure P] {ℱ : ι → Filtration ℝ≥0 mΩ}
     (hInd : iIndep (fun i ↦ ⨆ s, ℱ i s) P) {Δ : ι → ℝ≥0 → Ω → ℝ}
@@ -844,9 +847,10 @@ theorem condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne
     (hsum_pw : ∀ ω, Summable fun s : ℝ≥0 ↦
       if s ≤ t then (∏ i ∈ I, Δ i s ω) * (∏ j ∈ J, Δ j s ω) else 0)
     (hsum_int : Summable fun s : S ↦
-      ∫ ω, ‖if u < s.1 ∧ s.1 ≤ t then (∏ i ∈ I, Δ i s.1 ω) * (∏ j ∈ J, Δ j s.1 ω) else 0‖ ∂P) :
+      ∫ ω, ‖if u < s.val ∧
+          s.val ≤ t then (∏ i ∈ I, Δ i s.val ω) * (∏ j ∈ J, Δ j s.val ω) else 0‖ ∂P) :
     P[fun ω ↦ jointIteratedJumpBracket Δ I J t ω - jointIteratedJumpBracket Δ I J u ω |
-        Filtration.joinᵢ ℱ u] =ᵐ[P] 0 := by
+        (⨆ i, ℱ i) u] =ᵐ[P] 0 := by
   classical
   have : Countable S := hS_count.to_subtype
   let K : Finset ι := I ∪ J
@@ -890,20 +894,20 @@ theorem condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne
     · exact hΔsq_int i hIJ.1 hIJ.2 s
     · exact hΔint i s
   let F : S → Ω → ℝ := fun s ω ↦
-    if u < s.1 ∧ s.1 ≤ t then (∏ i ∈ I, Δ i s.1 ω) * (∏ j ∈ J, Δ j s.1 ω) else 0
+    if u < s.val ∧ s.val ≤ t then (∏ i ∈ I, Δ i s.val ω) * (∏ j ∈ J, Δ j s.val ω) else 0
   have hF_int (s : S) : Integrable (F s) P := by
-    by_cases hs : u < s.1 ∧ s.1 ≤ t
-    · rw [show F s = fun ω ↦ ∏ i ∈ K, φ s.1 i ω from
+    by_cases hs : u < s.val ∧ s.val ≤ t
+    · rw [show F s = fun ω ↦ ∏ i ∈ K, φ s.val i ω from
         funext fun ω ↦ by dsimp only [F]; rw [ite_eq_left hs, hprod_eq]]
       exact integrable_finset_prod_of_iIndep (fun i ↦ iSup_le (ℱ i).le) hInd K
-        (fun i _ ↦ (hφm s.1 i).mono (le_iSup (ℱ i) s.1)) (fun i _ ↦ hφint s.1 i)
+        (fun i _ ↦ (hφm s.val i).mono (le_iSup (ℱ i) s.val)) (fun i _ ↦ hφint s.val i)
     · rw [show F s = 0 from funext fun ω ↦ by simp [F, hs]]; exact integrable_zero _ _ _
-  have hF_ce0 (s : S) : P[F s | Filtration.joinᵢ ℱ u] =ᵐ[P] 0 := by
-    by_cases hs : u < s.1 ∧ s.1 ≤ t
-    · rw [show F s = fun ω ↦ ∏ i ∈ K, φ s.1 i ω from
+  have hF_ce0 (s : S) : P[F s | (⨆ i, ℱ i) u] =ᵐ[P] 0 := by
+    by_cases hs : u < s.val ∧ s.val ≤ t
+    · rw [show F s = fun ω ↦ ∏ i ∈ K, φ s.val i ω from
         funext fun ω ↦ by dsimp only [F]; rw [ite_eq_left hs, hprod_eq]]
-      exact condExp_prod_eq_zero_of_indep_condExp_zero hInd hk₀_K (fun i _ ↦ hφm s.1 i)
-        (fun i _ ↦ hφint s.1 i) (by rw [hφ_k₀ s.1]; exact hjump0 k₀ u s.1 hs.1)
+      exact condExp_prod_eq_zero_of_indep_condExp_zero hInd hk₀_K (fun i _ ↦ hφm s.val i)
+        (fun i _ ↦ hφint s.val i) (by rw [hφ_k₀ s.val]; exact hjump0 k₀ u s.val hs.1)
     · rw [show F s = 0 from funext fun ω ↦ by simp [F, hs], condExp_zero]
   have hF_sum_pw (ω : Ω) : Summable fun s : S ↦ F s ω := by
     have hsub : Summable fun s : ℝ≥0 ↦
@@ -925,7 +929,7 @@ theorem condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne
     exact tsum_eq_tsum_subtype_of_support_subset fun s hs ↦ by
       by_cases h : u < s ∧ s ≤ t <;> simp [h, hsupp s hs ω]
   rw [hdiff_eq]
-  refine (ae_eq_condExp_of_forall_setIntegral_eq ((Filtration.joinᵢ ℱ).le u)
+  refine (ae_eq_condExp_of_forall_setIntegral_eq ((⨆ i, ℱ i).le u)
     (integrable_tsum_of_summable_integral_norm hF_int hF_sum_pw hsum_int)
     (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_) aestronglyMeasurable_zero).symm
   have hF_sum_A : Summable fun s : S ↦ ∫ ω, ‖F s ω‖ ∂(P.restrict A) :=
@@ -934,15 +938,15 @@ theorem condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne
   rw [← integral_tsum_of_summable_integral_norm (fun s ↦ (hF_int s).integrableOn) hF_sum_A]
   simp only [integral_zero]
   rw [show (fun s : S ↦ ∫ ω in A, F s ω ∂P) = fun _ ↦ 0 from funext fun s ↦ by
-    rw [← setIntegral_condExp ((Filtration.joinᵢ ℱ).le u) (hF_int s) hA,
-      setIntegral_congr_ae ((Filtration.joinᵢ ℱ).le u A hA) ((hF_ce0 s).mono fun _ hω _ ↦ hω)]
+    rw [← setIntegral_condExp ((⨆ i, ℱ i).le u) (hF_int s) hA,
+      setIntegral_congr_ae ((⨆ i, ℱ i).le u A hA) ((hF_ce0 s).mono fun _ hω _ ↦ hω)]
     simp]; simp
 
-/-- **Martingale property of `iteratedJumpBracket` under `Filtration.joinᵢ`**:
+/-- **Martingale property of `iteratedJumpBracket` under `⨆ i, ℱ i`**:
 for any nonempty finite `J : Finset ι` of mutually independent filtrations `ℱ`, under countable
 jump support `S` and dominated summability, `iteratedJumpBracket Δ J` is a
-`(Filtration.joinᵢ ℱ, P)`-martingale. -/
-theorem martingale_iteratedJumpBracket_joinᵢ
+`(⨆ i, ℱ i, P)`-martingale. -/
+theorem martingale_iteratedJumpBracket_iSup
     {P : Measure Ω} [IsProbabilityMeasure P] {ℱ : ι → Filtration ℝ≥0 mΩ}
     (hInd : iIndep (fun i ↦ ⨆ s, ℱ i s) P) {Δ : ι → ℝ≥0 → Ω → ℝ}
     {J : Finset ι} (hJ : J.Nonempty) {S : Set ℝ≥0} (hS_count : S.Countable)
@@ -952,41 +956,41 @@ theorem martingale_iteratedJumpBracket_joinᵢ
     (hjump0 : ∀ i u s, u < s → P[Δ i s | ℱ i u] =ᵐ[P] 0)
     (hsum_pw : ∀ t ω, Summable fun s : ℝ≥0 ↦ if s ≤ t then ∏ i ∈ J, Δ i s ω else 0)
     (hsum_int : ∀ t, Summable fun s : S ↦
-      ∫ ω, ‖if s.1 ≤ t then ∏ i ∈ J, Δ i s.1 ω else 0‖ ∂P) :
-    Martingale (iteratedJumpBracket Δ J) (Filtration.joinᵢ ℱ) P := by
+      ∫ ω, ‖if s.val ≤ t then ∏ i ∈ J, Δ i s.val ω else 0‖ ∂P) :
+    Martingale (iteratedJumpBracket Δ J) (⨆ i, ℱ i) P := by
   classical
   have : Countable S := hS_count.to_subtype
   have hsub_eq (t : ℝ≥0) : iteratedJumpBracket Δ J t =
-      fun ω ↦ ∑' s : S, if s.1 ≤ t then ∏ i ∈ J, Δ i s.1 ω else 0 := funext fun ω ↦ by
+      fun ω ↦ ∑' s : S, if s.val ≤ t then ∏ i ∈ J, Δ i s.val ω else 0 := funext fun ω ↦ by
     rw [iteratedJumpBracket_apply]
     exact tsum_eq_tsum_subtype_of_support_subset fun s hs ↦ by
       by_cases h : s ≤ t <;> simp [h, hsupp s hs ω]
-  have hadapt : StronglyAdapted (Filtration.joinᵢ ℱ) (iteratedJumpBracket Δ J) := fun t ↦ by
+  have hadapt : StronglyAdapted (⨆ i, ℱ i) (iteratedJumpBracket Δ J) := fun t ↦ by
     rw [hsub_eq t]
     exact stronglyMeasurable_tsum_countable (fun s ↦ by
-      by_cases hst : s.1 ≤ t <;> simp only [hst, ↓reduceIte]
+      by_cases hst : s.val ≤ t <;> simp only [hst, ↓reduceIte]
       · exact Finset.stronglyMeasurable_fun_prod J fun i _ ↦
-          ((hΔm i s.1).mono ((ℱ i).mono hst)).mono (Filtration.le_joinᵢ ℱ i t)
+          ((hΔm i s.val).mono ((ℱ i).mono hst)).mono (le_iSup ℱ i t)
       · exact stronglyMeasurable_const)
       fun ω ↦ (hsum_pw t ω).comp_injective Subtype.val_injective
   have hterm_int (t : ℝ≥0) (s : S) :
-      Integrable (fun ω ↦ if s.1 ≤ t then ∏ i ∈ J, Δ i s.1 ω else 0) P := by
-    by_cases hst : s.1 ≤ t <;> simp only [hst, ↓reduceIte]
+      Integrable (fun ω ↦ if s.val ≤ t then ∏ i ∈ J, Δ i s.val ω else 0) P := by
+    by_cases hst : s.val ≤ t <;> simp only [hst, ↓reduceIte]
     · exact integrable_finset_prod_of_iIndep (fun i ↦ iSup_le (ℱ i).le) hInd J
-        (fun i _ ↦ (hΔm i s.1).mono (le_iSup (ℱ i) s.1)) (fun i _ ↦ hΔint i s.1)
+        (fun i _ ↦ (hΔm i s.val).mono (le_iSup (ℱ i) s.val)) (fun i _ ↦ hΔint i s.val)
     · exact integrable_zero _ _ _
   have hint (t : ℝ≥0) : Integrable (iteratedJumpBracket Δ J t) P := by
     rw [hsub_eq t]
     exact integrable_tsum_of_summable_integral_norm (hterm_int t)
       (fun ω ↦ (hsum_pw t ω).comp_injective Subtype.val_injective) (hsum_int t)
-  refine ⟨hadapt, fun u t hut ↦ ?_⟩
+  refine ⟨hadapt, fun {u t} hut ↦ ?_⟩
   have hzero : P[iteratedJumpBracket Δ J t - iteratedJumpBracket Δ J u |
-      Filtration.joinᵢ ℱ u] =ᵐ[P] 0 := by
+      (⨆ i, ℱ i) u] =ᵐ[P] 0 := by
     have hEqJ : iteratedJumpBracket Δ J = jointIteratedJumpBracket Δ J ∅ :=
       funext fun _ ↦ funext fun _ ↦ by
         simp [iteratedJumpBracket_apply, jointIteratedJumpBracket_apply]
     change P[fun ω ↦ iteratedJumpBracket Δ J t ω - iteratedJumpBracket Δ J u ω |
-        Filtration.joinᵢ ℱ u] =ᵐ[P] 0
+        (⨆ i, ℱ i) u] =ᵐ[P] 0
     rw [hEqJ]
     refine condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne hInd hJ.ne_empty hS_count
       (fun s hs ω ↦ by simpa using hsupp s hs ω) hΔm hΔint
@@ -995,20 +999,20 @@ theorem martingale_iteratedJumpBracket_joinᵢ
     refine Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
       (fun s ↦ integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hterm_int t s).norm
         (.of_forall fun ω ↦ by
-          by_cases hst : s.1 ≤ t
-          · by_cases hus : u < s.1
+          by_cases hst : s.val ≤ t
+          · by_cases hus : u < s.val
             · simp [hst, hus]
             · simp only [hst, hus, false_and, ↓reduceIte, norm_zero, norm_nonneg]
           · simp [hst])) (hsum_int t)
-  have hsub := condExp_sub (hint t) (hint u) (Filtration.joinᵢ ℱ u)
-  have hself := condExp_of_stronglyMeasurable ((Filtration.joinᵢ ℱ).le u) (hadapt u) (hint u)
+  have hsub := condExp_sub (hint t) (hint u) ((⨆ i, ℱ i) u)
+  have hself := condExp_of_stronglyMeasurable ((⨆ i, ℱ i).le u) (hadapt u) (hint u)
   filter_upwards [hzero, hsub] with ω h0 hs
   simp only [Pi.sub_apply, Pi.zero_apply] at h0 hs; rw [hself] at hs; linarith
 
 /-- **Strong orthogonality of distinct iterated jump brackets**:
 if `I ≠ J` and `jointIteratedJumpBracket Δ I J` is a covariation bracket for the `L²`-martingales
 `iteratedJumpBracket Δ I` and `iteratedJumpBracket Δ J` (at least one vanishing at `0`), then
-they are strongly orthogonal martingales under `Filtration.joinᵢ ℱ`. -/
+they are strongly orthogonal martingales under `⨆ i, ℱ i`. -/
 theorem isStronglyOrthogonalMartingales_iteratedJumpBracket_of_ne
     {P : Measure Ω} [IsProbabilityMeasure P] {ℱ : ι → Filtration ℝ≥0 mΩ}
     (hInd : iIndep (fun i ↦ ⨆ s, ℱ i s) P) {Δ : ι → ℝ≥0 → Ω → ℝ}
@@ -1021,28 +1025,29 @@ theorem isStronglyOrthogonalMartingales_iteratedJumpBracket_of_ne
     (hsum_pw : ∀ t ω, Summable fun s : ℝ≥0 ↦
       if s ≤ t then (∏ i ∈ I, Δ i s ω) * (∏ j ∈ J, Δ j s ω) else 0)
     (hsum_int : ∀ u t, u ≤ t → Summable fun s : S ↦
-      ∫ ω, ‖if u < s.1 ∧ s.1 ≤ t then (∏ i ∈ I, Δ i s.1 ω) * (∏ j ∈ J, Δ j s.1 ω) else 0‖ ∂P)
-    (hMI : IsL2Martingale (Filtration.joinᵢ ℱ) P (iteratedJumpBracket Δ I))
-    (hMJ : IsL2Martingale (Filtration.joinᵢ ℱ) P (iteratedJumpBracket Δ J))
-    (hcov : IsCovariationBracket (Filtration.joinᵢ ℱ) P 0
+      ∫ ω, ‖if u < s.val ∧
+          s.val ≤ t then (∏ i ∈ I, Δ i s.val ω) * (∏ j ∈ J, Δ j s.val ω) else 0‖ ∂P)
+    (hMI : IsL2Martingale (⨆ i, ℱ i) P (iteratedJumpBracket Δ I))
+    (hMJ : IsL2Martingale (⨆ i, ℱ i) P (iteratedJumpBracket Δ J))
+    (hcov : IsCovariationBracket (⨆ i, ℱ i) P 0
       (iteratedJumpBracket Δ I) (iteratedJumpBracket Δ J) (jointIteratedJumpBracket Δ I J))
     (hinit : iteratedJumpBracket Δ I 0 =ᵐ[P] 0 ∨ iteratedJumpBracket Δ J 0 =ᵐ[P] 0) :
-    IsStronglyOrthogonalMartingales (Filtration.joinᵢ ℱ) P 0
+    IsStronglyOrthogonalMartingales (⨆ i, ℱ i) P 0
       (iteratedJumpBracket Δ I) (iteratedJumpBracket Δ J) := by
-  have hJ_mg : Martingale (jointIteratedJumpBracket Δ I J) (Filtration.joinᵢ ℱ) P :=
-    ⟨hcov.1, fun u t hut ↦ by
+  have hJ_mg : Martingale (jointIteratedJumpBracket Δ I J) (⨆ i, ℱ i) P :=
+    ⟨hcov.1, fun {u t} hut ↦ by
       have hzero : P[jointIteratedJumpBracket Δ I J t - jointIteratedJumpBracket Δ I J u |
-          Filtration.joinᵢ ℱ u] =ᵐ[P] 0 :=
+          (⨆ i, ℱ i) u] =ᵐ[P] 0 :=
         condExp_jointIteratedJumpBracket_sub_ae_eq_zero_of_ne hInd hne hS_count hsupp
           hΔm hΔint hΔsq_int hjump0 hut (hsum_pw t) (hsum_int u t hut)
-      have hsub := condExp_sub (hcov.2.1 t) (hcov.2.1 u) (Filtration.joinᵢ ℱ u)
+      have hsub := condExp_sub (hcov.2.1 t) (hcov.2.1 u) ((⨆ i, ℱ i) u)
       have hself :=
-        condExp_of_stronglyMeasurable ((Filtration.joinᵢ ℱ).le u) (hcov.1 u) (hcov.2.1 u)
+        condExp_of_stronglyMeasurable ((⨆ i, ℱ i).le u) (hcov.1 u) (hcov.2.1 u)
       filter_upwards [hzero, hsub] with ω h0 hs
       simp only [Pi.sub_apply, Pi.zero_apply] at h0 hs; rw [hself] at hs; linarith⟩
   have hprod_mg : Martingale
       (fun t ω ↦ iteratedJumpBracket Δ I t ω * iteratedJumpBracket Δ J t ω -
-        (0 : ℝ≥0 → Ω → ℝ) t ω) (Filtration.joinᵢ ℱ) P := by
+        (0 : ℝ≥0 → Ω → ℝ) t ω) (⨆ i, ℱ i) P := by
     rw [show (fun t ω ↦ iteratedJumpBracket Δ I t ω * iteratedJumpBracket Δ J t ω -
           (0 : ℝ≥0 → Ω → ℝ) t ω) =
         (fun t ω ↦ iteratedJumpBracket Δ I t ω * iteratedJumpBracket Δ J t ω -
@@ -1057,8 +1062,8 @@ theorem isStronglyOrthogonalMartingales_iteratedJumpBracket_of_ne
 /-- **Martingale property of the multidimensional pure-jump triple bracket**:
 for independent filtrations `ℱ, ℋ`, `ℱ`-adapted jump processes `Δ₁, Δ₂`, and an `ℋ`-adapted jump
 process `Δ₃` with `P[Δ₃ s | ℋ u] =ᵐ[P] 0` for `u < s` supported on a countable jump schedule `S`
-with dominated summability, `pureJumpTripleBracket Δ₁ Δ₂ Δ₃` is an `(ℱ.join₂ ℋ, P)`-martingale. -/
-theorem martingale_pureJumpTripleBracket_join₂
+with dominated summability, `pureJumpTripleBracket Δ₁ Δ₂ Δ₃` is an `(ℱ ⊔ ℋ, P)`-martingale. -/
+theorem martingale_pureJumpTripleBracket_sup
     {ℱ ℋ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, ℋ s) P)
     {Δ₁ Δ₂ Δ₃ : ℝ≥0 → Ω → ℝ} {S : Set ℝ≥0} (hS_count : S.Countable)
@@ -1071,13 +1076,13 @@ theorem martingale_pureJumpTripleBracket_join₂
     (hjump0 : ∀ u s, u < s → P[Δ₃ s | ℋ u] =ᵐ[P] 0)
     (hsum_pw : ∀ t ω, Summable fun s : ℝ≥0 ↦ if s ≤ t then Δ₁ s ω * Δ₂ s ω * Δ₃ s ω else 0)
     (hsum_int : ∀ t, Summable fun s : S ↦
-      ∫ ω, ‖if s.1 ≤ t then Δ₁ s.1 ω * Δ₂ s.1 ω * Δ₃ s.1 ω else 0‖ ∂P) :
-    Martingale (pureJumpTripleBracket Δ₁ Δ₂ Δ₃) (ℱ.join₂ ℋ) P := by
+      ∫ ω, ‖if s.val ≤ t then Δ₁ s.val ω * Δ₂ s.val ω * Δ₃ s.val ω else 0‖ ∂P) :
+    Martingale (pureJumpTripleBracket Δ₁ Δ₂ Δ₃) (ℱ ⊔ ℋ) P := by
   have : Countable S := hS_count.to_subtype
   let 𝒢 : Fin 2 → Filtration ℝ≥0 mΩ := ![ℱ, ℋ]
-  have h𝒢_join : Filtration.joinᵢ 𝒢 = ℱ.join₂ ℋ := by
+  have h𝒢_join : (⨆ i, 𝒢 i) = ℱ ⊔ ℋ := by
     refine Filtration.ext (funext fun t ↦ ?_)
-    rw [Filtration.joinᵢ_apply, Filtration.join₂_apply]
+    rw [Filtration.iSup_apply, Filtration.sup_apply]
     refine le_antisymm (iSup_le fun i ↦ by fin_cases i; exacts [le_sup_left, le_sup_right])
       (sup_le (le_iSup (fun i : Fin 2 ↦ 𝒢 i t) 0) (le_iSup (fun i : Fin 2 ↦ 𝒢 i t) 1))
   have hiInd : iIndep (fun i : Fin 2 ↦ ⨆ s, 𝒢 i s) P := by
@@ -1102,7 +1107,8 @@ theorem martingale_pureJumpTripleBracket_join₂
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   rw [hproc_eq, ← h𝒢_join]
   have hsub_eq (t : ℝ≥0) : iteratedJumpBracket Δ Finset.univ t =
-      fun ω ↦ ∑' s : S, if s.1 ≤ t then Δ₁ s.1 ω * Δ₂ s.1 ω * Δ₃ s.1 ω else 0 := funext fun ω ↦ by
+      fun ω ↦ ∑' s : S, if s.val ≤ t then Δ₁ s.val ω * Δ₂ s.val ω * Δ₃ s.val ω else 0 :=
+          funext fun ω ↦ by
     rw [← congrFun (congrFun hproc_eq t) ω, pureJumpTripleBracket_apply]
     exact tsum_eq_tsum_subtype_of_support_subset fun s hs ↦ by
       by_cases h : s ≤ t <;> simp [h, hsupp s hs ω]
@@ -1112,48 +1118,48 @@ theorem martingale_pureJumpTripleBracket_join₂
         (((hΔ₁m s).mul (hΔ₂m s)).mono (le_iSup ℱ s)).measurable.comap_le
         ((hΔ₃m s).mono (le_iSup ℋ s)).measurable.comap_le
     exact hIF.integrable_mul (hΔ₁₂_int s) (hΔ₃_int s)
-  have hadapt : StronglyAdapted (Filtration.joinᵢ 𝒢) (iteratedJumpBracket Δ Finset.univ) :=
+  have hadapt : StronglyAdapted (⨆ i, 𝒢 i) (iteratedJumpBracket Δ Finset.univ) :=
     fun t ↦ by
       rw [hsub_eq t, h𝒢_join]
       exact stronglyMeasurable_tsum_countable (fun s ↦ by
-        by_cases hst : s.1 ≤ t <;> simp only [hst, ↓reduceIte]
-        · exact ((((hΔ₁m s.1).mul (hΔ₂m s.1)).mono (ℱ.mono hst)).mono
-              (Filtration.le_join₂_left ℱ ℋ t)).mul
-            (((hΔ₃m s.1).mono (ℋ.mono hst)).mono (Filtration.le_join₂_right ℱ ℋ t))
+        by_cases hst : s.val ≤ t <;> simp only [hst, ↓reduceIte]
+        · exact ((((hΔ₁m s.val).mul (hΔ₂m s.val)).mono (ℱ.mono hst)).mono
+              (le_sup_left (a := ℱ) (b := ℋ) t)).mul
+            (((hΔ₃m s.val).mono (ℋ.mono hst)).mono (le_sup_right (a := ℱ) (b := ℋ) t))
         · exact stronglyMeasurable_const)
         fun ω ↦ (hsum_pw t ω).comp_injective Subtype.val_injective
   have hint (t : ℝ≥0) : Integrable (iteratedJumpBracket Δ Finset.univ t) P := by
     rw [hsub_eq t]
     exact integrable_tsum_of_summable_integral_norm (fun s ↦ by
-      by_cases hst : s.1 ≤ t <;> simp only [hst, ↓reduceIte]
-      · exact hterm_int s.1
+      by_cases hst : s.val ≤ t <;> simp only [hst, ↓reduceIte]
+      · exact hterm_int s.val
       · exact integrable_zero _ _ _)
       (fun ω ↦ (hsum_pw t ω).comp_injective Subtype.val_injective) (hsum_int t)
-  refine ⟨hadapt, fun u t hut ↦ ?_⟩
+  refine ⟨hadapt, fun {u t} hut ↦ ?_⟩
   let F : S → Ω → ℝ := fun s ω ↦
-    if u < s.1 ∧ s.1 ≤ t then Δ₁ s.1 ω * Δ₂ s.1 ω * Δ₃ s.1 ω else 0
+    if u < s.val ∧ s.val ≤ t then Δ₁ s.val ω * Δ₂ s.val ω * Δ₃ s.val ω else 0
   have hF_int (s : S) : Integrable (F s) P := by
-    by_cases hs : u < s.1 ∧ s.1 ≤ t <;> simp only [F, hs, ↓reduceIte]
-    · exact hterm_int s.1
+    by_cases hs : u < s.val ∧ s.val ≤ t <;> simp only [F, hs, ↓reduceIte]
+    · exact hterm_int s.val
     · exact integrable_zero _ _ _
-  have hF_ce0 (s : S) : P[F s | Filtration.joinᵢ 𝒢 u] =ᵐ[P] 0 := by
-    by_cases hs : u < s.1 ∧ s.1 ≤ t
-    · rw [show F s = fun ω ↦ ∏ i ∈ (Finset.univ : Finset (Fin 2)), Δ i s.1 ω from
+  have hF_ce0 (s : S) : P[F s | (⨆ i, 𝒢 i) u] =ᵐ[P] 0 := by
+    by_cases hs : u < s.val ∧ s.val ≤ t
+    · rw [show F s = fun ω ↦ ∏ i ∈ (Finset.univ : Finset (Fin 2)), Δ i s.val ω from
         funext fun ω ↦ by simp [F, hs, Fin.prod_univ_two, Δ]]
       exact condExp_prod_eq_zero_of_indep_condExp_zero hiInd (k₀ := (1 : Fin 2)) (Finset.mem_univ 1)
-        (fun i _ ↦ by fin_cases i; exacts [(hΔ₁m s.1).mul (hΔ₂m s.1), hΔ₃m s.1])
-        (fun i _ ↦ by fin_cases i; exacts [hΔ₁₂_int s.1, hΔ₃_int s.1])
-        (by simpa [Δ, 𝒢] using hjump0 u s.1 hs.1)
+        (fun i _ ↦ by fin_cases i; exacts [(hΔ₁m s.val).mul (hΔ₂m s.val), hΔ₃m s.val])
+        (fun i _ ↦ by fin_cases i; exacts [hΔ₁₂_int s.val, hΔ₃_int s.val])
+        (by simpa [Δ, 𝒢] using hjump0 u s.val hs.1)
     · rw [show F s = 0 from funext fun ω ↦ by simp [F, hs], condExp_zero]
   have hF_sum : Summable fun s : S ↦ ∫ ω, ‖F s ω‖ ∂P := by
     refine Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun s ↦ ?_)
       (hsum_int t)
     refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) ?_ (.of_forall fun ω ↦ ?_)
-    · by_cases hst : s.1 ≤ t <;> simp only [hst, ↓reduceIte]
-      · exact (hterm_int s.1).norm
+    · by_cases hst : s.val ≤ t <;> simp only [hst, ↓reduceIte]
+      · exact (hterm_int s.val).norm
       · exact (integrable_zero _ _ _).norm
-    · by_cases hst : s.1 ≤ t
-      · by_cases hus : u < s.1
+    · by_cases hst : s.val ≤ t
+      · by_cases hus : u < s.val
         · simp [F, hst, hus]
         · simp only [F, hst, hus, false_and, ↓reduceIte, norm_zero, norm_nonneg]
       · simp [F, hst]
@@ -1178,9 +1184,9 @@ theorem martingale_pureJumpTripleBracket_join₂
     exact tsum_eq_tsum_subtype_of_support_subset fun s hs ↦ by
       by_cases h : u < s ∧ s ≤ t <;> simp [h, hsupp s hs ω]
   have hdiff0 : P[iteratedJumpBracket Δ Finset.univ t -
-      iteratedJumpBracket Δ Finset.univ u | Filtration.joinᵢ 𝒢 u] =ᵐ[P] 0 := by
+      iteratedJumpBracket Δ Finset.univ u | (⨆ i, 𝒢 i) u] =ᵐ[P] 0 := by
     rw [hdiff_eq]
-    refine (ae_eq_condExp_of_forall_setIntegral_eq ((Filtration.joinᵢ 𝒢).le u)
+    refine (ae_eq_condExp_of_forall_setIntegral_eq ((⨆ i, 𝒢 i).le u)
       (integrable_tsum_of_summable_integral_norm hF_int hF_sum_pw hF_sum)
       (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_) aestronglyMeasurable_zero).symm
     have hF_sum_A : Summable fun s : S ↦ ∫ ω, ‖F s ω‖ ∂(P.restrict A) :=
@@ -1189,11 +1195,11 @@ theorem martingale_pureJumpTripleBracket_join₂
     rw [← integral_tsum_of_summable_integral_norm (fun s ↦ (hF_int s).integrableOn) hF_sum_A]
     simp only [integral_zero]
     rw [show (fun s : S ↦ ∫ ω in A, F s ω ∂P) = fun _ ↦ 0 from funext fun s ↦ by
-      rw [← setIntegral_condExp ((Filtration.joinᵢ 𝒢).le u) (hF_int s) hA,
-        setIntegral_congr_ae ((Filtration.joinᵢ 𝒢).le u A hA) ((hF_ce0 s).mono fun _ hω _ ↦ hω)]
+      rw [← setIntegral_condExp ((⨆ i, 𝒢 i).le u) (hF_int s) hA,
+        setIntegral_congr_ae ((⨆ i, 𝒢 i).le u A hA) ((hF_ce0 s).mono fun _ hω _ ↦ hω)]
       simp]; simp
-  have hsub := condExp_sub (hint t) (hint u) (Filtration.joinᵢ 𝒢 u)
-  have hu := condExp_of_stronglyMeasurable ((Filtration.joinᵢ 𝒢).le u) (hadapt u) (hint u)
+  have hsub := condExp_sub (hint t) (hint u) ((⨆ i, 𝒢 i) u)
+  have hu := condExp_of_stronglyMeasurable ((⨆ i, 𝒢 i).le u) (hadapt u) (hint u)
   filter_upwards [hsub, hdiff0] with ω hs h0
   rw [Pi.sub_apply, hu] at hs; simp only [Pi.zero_apply] at h0; linarith
 

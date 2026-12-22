@@ -65,6 +65,11 @@ lattice `P.weightLattice`, the fundamental-weight `R`-basis `b.fundamentalWeight
   `TauCeti.DynkinType.not_isMinusculeWeight_highestRoot_A_two`,
   `TauCeti.DynkinType.not_isMinusculeWeight_two_smul_fundamentalWeight_A_two`,
   `TauCeti.DynkinType.relIndex_rootSpan_weightLattice_A_two`: `A₂` witnesses on `Fin 2 → ℚ`.
+
+## References
+
+* Chuanzhong Li, Zhisheng Liu, Bao Shou, *Inner Product in Highest-Weight Representation*,
+  arXiv:1803.02679 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ theorem weylVector_eq_sum_fundamentalWeightBasis [Finite ι] [CharZero R] [IsDom
     TauCeti.weylVector P b = ∑ i : b.support, b.fundamentalWeightBasis i := by
   refine b.fundamentalWeightBasis.ext_elem fun j ↦ ?_
   classical
-  rw [fundamentalWeightBasis_repr, TauCeti.coroot'_weylVector P b j.2, map_sum]
+  rw [fundamentalWeightBasis_repr, TauCeti.coroot'_weylVector P b j.property, map_sum]
   simp [Finsupp.single_apply]
 
 /-- Every simple root `αᵢ` (`i ∈ b.support`) of a crystallographic root system expands in the
@@ -457,7 +462,7 @@ variable {b} in
 theorem IsDominantIntegral.mem_weightLattice {x : M} (hx : b.IsDominantIntegral x) :
     x ∈ P.weightLattice :=
   b.mem_weightLattice_iff.2 fun i ↦
-    let ⟨n, hn⟩ := hx i i.2
+    let ⟨n, hn⟩ := hx i i.property
     ⟨n, by simpa using hn⟩
 
 /-- Every fundamental weight `b.fundamentalWeightBasis i` of a root system is dominant integral. -/
@@ -554,7 +559,7 @@ theorem exists_weylGroup_smul_isDominantIntegral {η : M} (hη : η ∈ P.weight
   classical
   have : Finite P.weylGroup := P.finite_weylGroup
   have : Nonempty P.weylGroup := inferInstance
-  choose z hz using fun (x : P.weightLattice) (k : ι) ↦ P.mem_weightLattice.1 x.2 k
+  choose z hz using fun (x : P.weightLattice) (k : ι) ↦ P.mem_weightLattice.1 x.property k
   have hz_eq : ∀ (x : P.weightLattice) (k : ι) (m : ℤ),
       P.coroot' k (x : M) = (m : R) → z x k = m := fun x k m hm ↦
     Int.cast_injective (α := R) ((hz x k).symm.trans hm)
@@ -716,7 +721,7 @@ theorem isMinusculeWeight_iff_eq_zero_or_coroot'_highestRoot_flip_eq_one
     have hzb := abs_le.mp hz1
     rcases (by omega : nθ = 0 ∨ nθ = 1) with rfl | rfl
     · left
-      choose g hg using fun i : b.support ↦ hlam i i.2
+      choose g hg using fun i : b.support ↦ hlam i i.property
       have hsum_nat : ((∑ i : b.support, f i * g i : ℕ) : R) = 0 := by
         have hval : P.toLinearMap lam (P.coroot b.flip.highestRoot) = 0 := by simpa using hnθ
         have hθ_cor : P.coroot b.flip.highestRoot = ∑ i ∈ b.support, f i • P.coroot i := hθ_sum
@@ -788,7 +793,8 @@ theorem fundamentalWeightBasis_rationalBase_A_two (k : Fin (A 2).rank) :
     rw [LinearMap.flip_apply, toLinearMap_rationalRootSystem]
   rw [hcor, if_congr e.apply_eq_iff_eq rfl rfl, coe_simpleSupportEquiv, single_dotProduct, one_mul,
     coroot_rationalRootSystem, coroot_simpleIndex, Pi.single_apply]
-  split_ifs <;> simp_all
+  rw [apply_ite Int.cast, Int.cast_one, Int.cast_zero]
+  exact if_congr eq_comm rfl rfl
 
 /-- Both fundamental weights `ϖ₀, ϖ₁` of the rational `A₂` root system on `Fin 2 → ℚ` are nonzero
 dominant integral minuscule weights. -/
@@ -836,7 +842,7 @@ theorem not_isDominantIntegral_neg_fundamentalWeight_A_two (k : Fin (A 2).rank) 
   set e := (A 2).simpleSupportEquiv ht
   obtain ⟨hne, -, hmin⟩ := isMinusculeWeight_fundamentalWeight_A_two k
   refine ⟨neg_ne_zero.mpr hne, hmin.neg, fun hdom ↦ ?_⟩
-  obtain ⟨n, hn⟩ := hdom (e k) (e k).2
+  obtain ⟨n, hn⟩ := hdom (e k) (e k).property
   rw [map_neg, LinearMap.flip_apply, b.toLinearMap_fundamentalWeightBasis_coroot] at hn
   simp only [↓reduceIte] at hn
   have hneg : (-1 : ℚ) = (n : ℚ) := hn

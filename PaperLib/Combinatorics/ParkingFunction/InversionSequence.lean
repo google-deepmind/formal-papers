@@ -70,6 +70,11 @@ explicit nontrivial witnesses on $\Delta_3$.
   `Combinatorics.InversionSequence.isUpperSet_nonPrincipalUpperWitness3`,
   `Combinatorics.InversionSequence.not_isPrincipalFilteringSubset_nonPrincipalUpperWitness3`:
   nontrivial positive, negative, and separation witnesses on $\Delta_3$.
+
+## References
+
+* Kyle Celano, Abigail Ollson, Niraj Velankar, Jun Yan, *An Erdős--Szekeres type result for
+  words with repeats*, arXiv:2510.23573 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

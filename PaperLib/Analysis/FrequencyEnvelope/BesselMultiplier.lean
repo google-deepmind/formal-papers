@@ -13,8 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 # Fourier Multipliers, Differentiation, Embeddings, and Real Subspaces on `H^{s}(E, F)`
 
 This module develops bounded `L^∞` Fourier multipliers, unitary dispersive phase propagators,
-directional and 1D differentiation, continuous `C₀` / `L^∞` Sobolev embeddings, log-convexity
-interpolation, and real-valued subspaces on `H^{s}(E, F)`.
+directional and 1D differentiation, continuous `C₀` / `L^∞` Sobolev embeddings, and real-valued
+subspaces on `H^{s}(E, F)`.
 
 ## Main declarations
 
@@ -25,10 +25,9 @@ interpolation, and real-valued subspaces on `H^{s}(E, F)`.
   Fourier-side properties of `BesselPotentialSpace.besselLineDerivCLM` and 1D differentiation
   `H^{s} →L[ℂ] H^{s - 1}` with skew-symmetry in the `H^{s}` inner product.
 * `BesselPotentialSpace.toLinftyCLM`, `BesselPotentialSpace.hasDerivAt_toZeroAtInftyCLM`,
-  `BesselPotentialSpace.norm_inclusion_le_rpow_interpolate`, `BesselPotentialSpace.IsRealValued`:
-  Sobolev `L^∞` embedding (via `BesselPotentialSpace.toZeroAtInftyCLM`), classical derivative
-  compatibility (`s > 3/2`), log-convexity interpolation, and real-valued subspace with
-  positive/negative `[Nontrivial]` witnesses.
+  `BesselPotentialSpace.IsRealValued`: Sobolev `L^∞` embedding (via
+  `BesselPotentialSpace.toZeroAtInftyCLM`), classical derivative compatibility (`s > 3/2`), and
+  real-valued subspace with positive/negative `[Nontrivial]` witnesses.
 -/
 
 public section
@@ -608,88 +607,6 @@ theorem deriv_toZeroAtInftyCLM {s : ℝ} (hs : (Module.finrank ℝ ℝ : ℝ) < 
     deriv (toZeroAtInftyCLM hs u) = toZeroAtInftyCLM hs1 (derivCLM s u) :=
   funext fun x ↦ (hasDerivAt_toZeroAtInftyCLM hs hs1 u x).deriv
 
-/-- **Sobolev log-convexity interpolation**: for `r ≤ s`, `α ∈ [0, 1]`, and
-`θ = (1 - α) * r + α * s`, `‖inclusion hθs u‖ ≤ ‖inclusion hrs u‖ ^ (1 - α) * ‖u‖ ^ α`. -/
-theorem norm_inclusion_le_rpow_interpolate {r θ s α : ℝ} (hrs : r ≤ s) (hα0 : 0 ≤ α)
-    (hα1 : α ≤ 1) (hθ : θ = (1 - α) * r + α * s) (hθs : θ ≤ s) (u : H^{s}(E, F)) :
-    ‖inclusion hθs u‖ ≤ ‖inclusion hrs u‖ ^ (1 - α) * ‖u‖ ^ α := by
-  rcases hα0.eq_or_lt with rfl | hα0_pos
-  · have : θ = r := by linarith
-    subst this; simp
-  rcases hα1.eq_or_lt with rfl | hα1_lt
-  · have : θ = s := by linarith
-    subst this; simp
-  have h1α : 0 < 1 - α := sub_pos.2 hα1_lt
-  have hconj : (1 - α)⁻¹.HolderConjugate α⁻¹ :=
-    Real.holderConjugate_iff.2 ⟨one_lt_inv_iff₀.2 ⟨h1α, by linarith⟩, by simp⟩
-  have hnorm_sq : ∀ {t : ℝ} (ht : t ≤ s),
-      (‖inclusion ht u‖ₑ : ℝ≥0∞) ^ (2 : ℝ) =
-        ∫⁻ ξ : E, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (t - s)) *
-          ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ) := fun {t} ht ↦ by
-    have h1 : ‖inclusion ht u‖ₑ =
-        eLpNorm (𝓕 (inclusion ht u).toLp : Lp F 2 (volume : Measure E)) 2 volume := by
-      rw [← ofReal_norm, ← norm_fourier_toLp_eq, ofReal_norm, MeasureTheory.Lp.eNorm_def]
-    rw [h1, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      (Lp.aestronglyMeasurable _), ENNReal.toReal_ofNat, ← ENNReal.rpow_mul,
-      one_div_mul_cancel two_ne_zero, ENNReal.rpow_one]
-    refine lintegral_congr_ae ?_
-    filter_upwards [fourier_toLp_inclusion ht u] with ξ hξ
-    rw [hξ, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ zero_le_two,
-      ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity),
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) zero_le_two, ← Real.rpow_mul (by positivity),
-      div_mul_cancel₀ _ two_ne_zero]
-  let A : E → ℝ≥0∞ := fun ξ ↦
-    (ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (r - s)) *
-      ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ)) ^ (1 - α)
-  let B : E → ℝ≥0∞ := fun ξ ↦ (‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ)) ^ α
-  have hA_meas : AEMeasurable A volume :=
-    ((((by fun_prop : Continuous fun ξ : E ↦ 1 + ‖ξ‖ ^ 2).rpow_const fun _ ↦
-        Or.inl (by positivity : (0 : ℝ) < 1 + _).ne').aemeasurable.ennreal_ofReal).mul
-      ((Lp.aestronglyMeasurable (𝓕 u.toLp)).eNorm.pow_const 2)).pow_const _
-  have hB_meas : AEMeasurable B volume :=
-    ((Lp.aestronglyMeasurable (𝓕 u.toLp)).eNorm.pow_const 2).pow_const _
-  have hHolder : (‖inclusion hθs u‖ₑ : ℝ≥0∞) ^ (2 : ℝ) ≤
-      ((‖inclusion hrs u‖ₑ : ℝ≥0∞) ^ (2 : ℝ)) ^ (1 - α) *
-        ((‖u‖ₑ : ℝ≥0∞) ^ (2 : ℝ)) ^ α := by
-    rw [hnorm_sq hθs, hnorm_sq hrs,
-      show (‖u‖ₑ : ℝ≥0∞) ^ (2 : ℝ) =
-        ∫⁻ ξ : E, ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ) by
-          simpa using hnorm_sq le_rfl]
-    rw [show (fun ξ : E ↦ ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (θ - s)) *
-        ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ)) = fun ξ ↦ A ξ * B ξ by
-      funext ξ; dsimp only [A, B]
-      rw [ENNReal.mul_rpow_of_nonneg _ _ h1α.le, mul_assoc,
-        ← ENNReal.rpow_add_of_nonneg _ _ h1α.le hα0_pos.le, sub_add_cancel, ENNReal.rpow_one,
-        ENNReal.ofReal_rpow_of_nonneg (by positivity) h1α.le, ← Real.rpow_mul (by positivity)]
-      congr 3; linarith]
-    refine (ENNReal.lintegral_mul_le_Lp_mul_Lq volume hconj hA_meas hB_meas).trans_eq ?_
-    have hA_pow : (∫⁻ a, A a ^ (1 - α)⁻¹) =
-        ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (r - s)) *
-          ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ) :=
-      lintegral_congr fun ξ ↦ by
-        dsimp only [A]; rw [← ENNReal.rpow_mul, mul_inv_cancel₀ h1α.ne', ENNReal.rpow_one]
-    have hB_pow : (∫⁻ a, B a ^ α⁻¹) =
-        ∫⁻ ξ, ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ) :=
-      lintegral_congr fun ξ ↦ by
-        dsimp only [B]; rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hα0_pos.ne', ENNReal.rpow_one]
-    rw [hA_pow, hB_pow, one_div, inv_inv, one_div, inv_inv]
-  have hreal : ‖inclusion hθs u‖ ^ (2 : ℝ) ≤ (‖inclusion hrs u‖ ^ (1 - α) * ‖u‖ ^ α) ^ (2 : ℝ) := by
-    rw [← ENNReal.ofReal_le_ofReal_iff (by positivity)]
-    calc ENNReal.ofReal (‖inclusion hθs u‖ ^ (2 : ℝ))
-        = (‖inclusion hθs u‖ₑ : ℝ≥0∞) ^ (2 : ℝ) := by
-          rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, ofReal_norm]
-      _ ≤ ((‖inclusion hrs u‖ₑ : ℝ≥0∞) ^ (2 : ℝ)) ^ (1 - α) *
-            ((‖u‖ₑ : ℝ≥0∞) ^ (2 : ℝ)) ^ α := hHolder
-      _ = ENNReal.ofReal ((‖inclusion hrs u‖ ^ (1 - α) * ‖u‖ ^ α) ^ (2 : ℝ)) := by
-          rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) zero_le_two,
-            ENNReal.ofReal_mul (by positivity),
-            ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) h1α.le,
-            ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hα0_pos.le,
-            ofReal_norm, ofReal_norm, ENNReal.mul_rpow_of_nonneg _ _ zero_le_two,
-            ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-            mul_comm (2 : ℝ), mul_comm (2 : ℝ)]
-  rw [Real.rpow_two, Real.rpow_two] at hreal; exact le_of_sq_le_sq hreal (by positivity)
-
 end EmbeddingsAndInterpolation
 
 section RealValued
@@ -747,15 +664,18 @@ private theorem fourier_star_ae_eq_star_neg (g : Lp ℂ 2 (volume : Measure E)) 
     have hstar_sch : star ((SchwartzMap.toLpCLM ℝ ℂ 2 volume) φ) =
         (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).toLp 2 (volume : Measure E) :=
       Lp.ext <| by
-        filter_upwards [Lp.coeFn_star (φ.toLp 2 volume), φ.coeFn_toLp 2 volume,
-          (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).coeFn_toLp 2 volume] with x h₁ h₂ h₃
+        filter_upwards [Lp.coeFn_star (φ.toLp 2 volume),
+          φ.coeFn_toLp (p := 2) (by norm_num) volume,
+          (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap).coeFn_toLp
+            (p := 2) (by norm_num) volume] with x h₁ h₂ h₃
         rw [SchwartzMap.toLpCLM_apply, h₁, Pi.star_apply, h₂, h₃]; rfl
     rw [hstar_sch, SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_fourier_eq,
       SchwartzMap.toLp_fourier_eq]
     refine Lp.ext ?_
-    filter_upwards [(𝓕 (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)).coeFn_toLp 2 volume,
+    filter_upwards [(𝓕 (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)).coeFn_toLp
+        (p := 2) (by norm_num) volume,
       Lp.coeFn_star (negL2 ((𝓕 φ).toLp 2 volume)), hneg ((𝓕 φ).toLp 2 volume),
-      ae_comp_neg ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h₁ h₂ h₃ h₄
+      ae_comp_neg ((𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume)] with ξ h₁ h₂ h₃ h₄
     rw [h₁, h₂, Pi.star_apply, h₃, h₄, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe,
       Real.fourier_eq', Real.fourier_eq', Complex.star_def, ← integral_conj]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)

@@ -37,7 +37,7 @@ Hilbert-space operator inequalities built canonically on `ContinuousLinearMap.mo
   `ContinuousLinearMap.norm_rpow_modulus_adjoint_polarFactor_apply_le`,
   `ContinuousLinearMap.norm_rpow_modulus_adjoint_polarFactor_apply_of_pos`,
   `ContinuousLinearMap.polarFactor_comp_rpow_modulus_comp_adjoint_polarFactor_of_pos`,
-  `ContinuousLinearMap.norm_rpow_apply_sq`, `ContinuousLinearMap.norm_rpow_of_pos`,
+  `ContinuousLinearMap.norm_rpow_apply_sq`,
   `ContinuousLinearMap.norm_rpow_le`, `ContinuousLinearMap.rpow_modulus_apply_eq_zero_iff`,
   `ContinuousLinearMap.rpow_add_of_nonneg`, `ContinuousLinearMap.modulus_one`,
   `ContinuousLinearMap.polarFactor_one`.
@@ -374,7 +374,7 @@ private lemma cfc_apply_eq_zero_of_apply_eq_zero {A : E →L[ℂ] E} (hA : IsSel
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
       simp [Algebra.algebraMap_eq_smul_one, pow_succ, mul_def, comp_apply, hx]
   let fS : C((spectrum ℝ A : Set ℝ), ℝ) := ⟨_, continuousOn_iff_continuous_domRestrict.mp hf⟩
-  obtain ⟨g, hg⟩ := fS.exists_restrict_eq (spectrum.isClosed A)
+  obtain ⟨g, hg⟩ := fS.exists_restrict_eq (spectrum.isClosed ℝ A)
   have hg_eq : ∀ r ∈ spectrum ℝ A, g r = f r := fun r hr ↦
     congrFun (congrArg DFunLike.coe hg) ⟨r, hr⟩
   have hg0 : g 0 = 0 := (hg_eq 0 h0_spec).trans hf0
@@ -407,7 +407,7 @@ theorem cfc_comp_eq_comp_cfc {A : E →L[ℂ] E} {B : F →L[ℂ] F} {V : E →L
     V ∘L cfc f A = cfc f B ∘L V := by
   let fK : C((spectrum ℝ A ∪ spectrum ℝ B : Set ℝ), ℝ) :=
     ⟨_, continuousOn_iff_continuous_domRestrict.mp hf⟩
-  obtain ⟨g, hg⟩ := fK.exists_restrict_eq ((spectrum.isClosed A).union (spectrum.isClosed B))
+  obtain ⟨g, hg⟩ := fK.exists_restrict_eq ((spectrum.isClosed ℝ A).union (spectrum.isClosed ℝ B))
   have hg_eq : ∀ x ∈ spectrum ℝ A ∪ spectrum ℝ B, g x = f x := fun x hx ↦
     congrFun (congrArg DFunLike.coe hg) ⟨x, hx⟩
   rw [cfc_congr (g := g) fun x hx ↦ (hg_eq x (Or.inl hx)).symm,
@@ -442,9 +442,8 @@ private lemma spectrum_modulus_union_subset_Ici (T : E →L[ℂ] F) :
     (fun _ hr ↦ spectrum_nonneg_of_nonneg (T†).modulus_nonneg hr)
 
 /-- The polar factor of any bounded operator is a contraction: `‖T.polarFactor‖ ≤ 1`. -/
-theorem norm_polarFactor_le_one (T : E →L[ℂ] F) : ‖T.polarFactor‖ ≤ 1 := by
-  rw [polarFactor_eq_factorThru]
-  exact norm_factorThru_le zero_le_one fun x ↦ by rw [one_mul, norm_modulus_apply]
+theorem norm_polarFactor_le_one (T : E →L[ℂ] F) : ‖T.polarFactor‖ ≤ 1 :=
+  T.isPartialIsometry_polarFactor.opNorm_le_one
 
 /-- Polar-factor intertwining of the continuous functional calculus:
 `T.polarFactor ∘L cfc f T.modulus = cfc f (T†).modulus ∘L T.polarFactor`. -/
@@ -542,10 +541,7 @@ theorem norm_rpow_modulus_adjoint_polarFactor_apply_le (T : E →L[ℂ] F) {t : 
   rcases eq_or_lt_of_le ht with rfl | hpos
   · rw [CFC.rpow_zero _ T.modulus_nonneg, CFC.rpow_zero _ (T†).modulus_nonneg,
       one_apply_eq_self, one_apply_eq_self]
-    have hle : ‖T.polarFactor†‖ ≤ 1 := by
-      rw [LinearIsometryEquiv.norm_map]; exact norm_polarFactor_le_one T
-    exact ((T.polarFactor†).le_opNorm y).trans
-      (by simpa using mul_le_mul_of_nonneg_right hle (norm_nonneg y))
+    exact T.isPartialIsometry_polarFactor.adjoint.norm_apply_le y
   · exact (norm_rpow_modulus_adjoint_polarFactor_apply_of_pos T hpos y).le
 
 /-- Exponent addition for `CFC.rpow` at nonnegative exponents `0 ≤ t`, `0 ≤ s` without requiring
@@ -571,18 +567,13 @@ theorem norm_rpow_apply_sq {A : E →L[ℂ] E} (hA : 0 ≤ A) {t : ℝ} (ht : 0 
   rw [norm_sq_eq_re_inner (𝕜 := ℂ), ← hsa.isSymmetric.apply_clm _ _, ← comp_apply (f := A ^ t),
     ← rpow_add_of_nonneg hA ht ht, two_mul]
 
-/-- Norm of a positive real power of a nonnegative operator: `‖A ^ t‖ = ‖A‖ ^ t` for `0 < t`. -/
-theorem norm_rpow_of_pos {A : E →L[ℂ] E} (hA : 0 ≤ A) {t : ℝ} (ht : 0 < t) :
-    ‖A ^ t‖ = ‖A‖ ^ t :=
-  CFC.norm_rpow A ht hA
-
 /-- Norm upper bound for nonnegative real powers: `‖A ^ t‖ ≤ ‖A‖ ^ t` for `0 ≤ A` and `0 ≤ t`. -/
 theorem norm_rpow_le {A : E →L[ℂ] E} (hA : 0 ≤ A) {t : ℝ} (ht : 0 ≤ t) :
     ‖A ^ t‖ ≤ ‖A‖ ^ t := by
   rcases eq_or_lt_of_le ht with rfl | hpos
   · rw [CFC.rpow_zero A hA, Real.rpow_zero]
     exact opNorm_le_bound _ zero_le_one fun x ↦ by simp
-  · exact (norm_rpow_of_pos hA hpos).le
+  · exact (CFC.norm_rpow A hpos hA).le
 
 /-- For `0 < t`, `(T.modulus ^ t) x = 0 ↔ T x = 0`. -/
 theorem rpow_modulus_apply_eq_zero_iff (T : E →L[ℂ] F) {t : ℝ} (ht : 0 < t) (x : E) :
@@ -666,12 +657,8 @@ theorem norm_inner_le_norm_cfc_modulus_mul (T : E →L[ℂ] F) {f g : ℝ → �
   rw [hinner]
   calc ‖⟪T.polarFactor (cfc f T.modulus x), cfc g (T†).modulus y⟫_ℂ‖
       ≤ ‖T.polarFactor (cfc f T.modulus x)‖ * ‖cfc g (T†).modulus y‖ := norm_inner_le_norm _ _
-    _ ≤ (‖T.polarFactor‖ * ‖cfc f T.modulus x‖) * ‖cfc g (T†).modulus y‖ :=
-        mul_le_mul_of_nonneg_right (T.polarFactor.le_opNorm _) (norm_nonneg _)
-    _ ≤ (1 * ‖cfc f T.modulus x‖) * ‖cfc g (T†).modulus y‖ :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right (norm_polarFactor_le_one T) (norm_nonneg _)) (norm_nonneg _)
-    _ = ‖cfc f T.modulus x‖ * ‖cfc g (T†).modulus y‖ := by rw [one_mul]
+    _ ≤ ‖cfc f T.modulus x‖ * ‖cfc g (T†).modulus y‖ :=
+        mul_le_mul_of_nonneg_right (T.isPartialIsometry_polarFactor.norm_apply_le _) (norm_nonneg _)
 
 /-- Square-root quadratic-form version of Kato's generalized Cauchy–Schwarz inequality. -/
 theorem norm_inner_le_sqrt_re_inner_cfc_modulus (T : E →L[ℂ] F) {f g : ℝ → ℝ}
@@ -750,7 +737,7 @@ theorem numericalRadius_eq_sSup_norm_realPart (T : E →L[ℂ] E) :
     push_cast; ring
   have hle_w : ∀ c : ℂ, ‖c‖ = 1 → ‖(ℜ (c • T) : E →L[ℂ] E)‖ ≤ T.numericalRadius := by
     intro c hc
-    have hsa : IsSelfAdjoint (ℜ (c • T) : E →L[ℂ] E) := (ℜ (c • T)).2
+    have hsa : IsSelfAdjoint (ℜ (c • T) : E →L[ℂ] E) := (ℜ (c • T)).property
     rw [← hsa.numericalRadius_eq_opNorm, numericalRadius_le_iff T.numericalRadius_nonneg]
     intro x hx
     rw [hre_inner c x, Complex.norm_real, Real.norm_eq_abs]

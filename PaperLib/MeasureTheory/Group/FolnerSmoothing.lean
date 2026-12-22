@@ -335,8 +335,8 @@ public theorem measurable_prod_measure_symmDiff_preimage {G : Type*} [Topologica
       rw [this]; exact MeasurableSet.univ
     · have heq : I ⁻¹' Ici c = (Ioi (0 : ℝ) ×ˢ (univ : Set G)) ∩
           ⋂ q : {q : ℚ // 0 < (q : ℝ)},
-            (Iic (q.1 : ℝ) ×ˢ univ) ∪
-              (univ ×ˢ {y : G | c ≤ (μ (E q.1 ∩ (f y) ⁻¹' E q.1)).toReal}) := by
+            (Iic (q.val : ℝ) ×ˢ univ) ∪
+              (univ ×ˢ {y : G | c ≤ (μ (E q.val ∩ (f y) ⁻¹' E q.val)).toReal}) := by
         ext ⟨t, y⟩
         simp only [mem_preimage, mem_Ici, mem_inter_iff, mem_prod, mem_Ioi, mem_univ, and_true,
           mem_iInter, mem_union, mem_Iic, mem_ofPred_eq, true_and, I]
@@ -345,10 +345,10 @@ public theorem measurable_prod_measure_symmDiff_preimage {G : Type*} [Topologica
           have ht : 0 < t := by by_contra ht0; simp [ht0] at hct; linarith
           simp only [ht, ↓reduceIte] at hct
           refine ⟨ht, fun q ↦ ?_⟩
-          rcases le_or_gt t (q.1 : ℝ) with hle | hlt
+          rcases le_or_gt t (q.val : ℝ) with hle | hlt
           · exact Or.inl hle
           · exact Or.inr (hct.trans (ENNReal.toReal_mono
-              (ne_top_of_le_ne_top (hE_fin q.2) (measure_mono inter_subset_left))
+              (ne_top_of_le_ne_top (hE_fin q.property) (measure_mono inter_subset_left))
               (measure_mono (inter_subset_inter (fun _ hx ↦ hlt.le.trans hx)
                 (preimage_mono fun _ hx ↦ hlt.le.trans hx)))))
         · rintro ⟨ht, hq⟩
@@ -407,7 +407,7 @@ public theorem measurable_prod_measure_symmDiff_preimage {G : Type*} [Topologica
       rw [heq]
       refine (measurableSet_Ioi.prod MeasurableSet.univ).inter (MeasurableSet.iInter fun q ↦ ?_)
       refine (measurableSet_Iic.prod MeasurableSet.univ).union (MeasurableSet.univ.prod ?_)
-      exact (isClosed_le continuous_const (hI_cont q.2)).measurableSet
+      exact (isClosed_le continuous_const (hI_cont q.property)).measurableSet
   let J : ℝ → ℝ := fun t ↦ if 0 < t then (μ (E t)).toReal else 0
   have hJ_meas : Measurable J := by
     refine measurable_of_Ici fun c ↦ ?_

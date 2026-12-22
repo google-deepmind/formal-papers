@@ -48,6 +48,8 @@ unit disc, all under standard Lean axioms.
   (1975), 813–817.
 * L. Zalcman, *Normal families: new perspectives*, Bull. Amer. Math. Soc. (N.S.) **35** (1998),
   215–230.
+* Shahar Nevo, Xuecheng Pang, *A Non explicit counterexample to a problem of quasi-normality*,
+  arXiv:1111.0841 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -128,7 +130,7 @@ theorem eqOn_of_mdifferentiableOn_of_eventuallyEq {f g : ℂ → OnePoint ℂ} {
       · exact eventually_not_eventuallyEq_of_ne_infty hD hf hg hwD hnw hfw (hfg ▸ hfw)
     · have hcont_sph : Continuous
           (fun x : OnePoint ℂ ↦ (OnePoint.homeomorphSphere x : EuclideanSpace ℝ (Fin 3))) :=
-        continuous_subtype_val.comp OnePoint.homeomorphSphere.continuous
+        continuous_subtypeVal.comp OnePoint.homeomorphSphere.continuous
       have hinj_sph : Injective
           (fun x : OnePoint ℂ ↦ (OnePoint.homeomorphSphere x : EuclideanSpace ℝ (Fin 3))) :=
         Subtype.val_injective.comp OnePoint.homeomorphSphere.injective

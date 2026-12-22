@@ -43,6 +43,11 @@ and establishes four concrete non-discrete two-dimensional witnesses and axiom-i
   `BoolProperFilter.isCylindricUVMap_comap_negAll_ne_id`,
   `BoolProperFilter.comap_negZero_comm_rel_not_preimage_diag`,
   `BoolProperFilter.comap_swapCoord_preimage_diag_not_comm_rel`.
+
+## References
+
+* Joseph McDonald, *Canonical completion and duality for cylindric ortholattices and cylindric
+  Boolean algebras*, arXiv:2507.17715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -687,10 +692,10 @@ private def p00 : Fin 2 → Bool := fun _ ↦ false
 private def p10 : Fin 2 → Bool := fun i ↦ if i = 0 then true else false
 
 private lemma singleton_p00_ne_bot : ({p00} : Set (Fin 2 → Bool)) ≠ ⊥ :=
-  Set.singleton_ne_empty p00
+  (Set.singleton_nonempty p00).ne_empty
 
 private lemma singleton_p10_ne_bot : ({p10} : Set (Fin 2 → Bool)) ≠ ⊥ :=
-  Set.singleton_ne_empty p10
+  (Set.singleton_nonempty p10).ne_empty
 
 private lemma singleton_p00_ne_top : ({p00} : Set (Fin 2 → Bool)) ≠ ⊤ := fun h ↦ by
   have hp10 : p10 ∈ ({p00} : Set (Fin 2 → Bool)) := by rw [h]; trivial
@@ -788,9 +793,9 @@ theorem exists_noncommuting_isMonadicUVRel_fin3 :
   let m₀ := (SetRel.isMonadicQuantifier_image R₀).monadicBooleanAlgebra
   let m₁ := (SetRel.isMonadicQuantifier_image R₁).monadicBooleanAlgebra
   let S₀ := @monadicFilterRel (Set (Fin 3)) m₀; let S₁ := @monadicFilterRel (Set (Fin 3)) m₁
-  have h0ne : ({(0 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := Set.singleton_ne_empty 0
-  have h1ne : ({(1 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := Set.singleton_ne_empty 1
-  have h2ne : ({(2 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := Set.singleton_ne_empty 2
+  have h0ne : ({(0 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := (Set.singleton_nonempty 0).ne_empty
+  have h1ne : ({(1 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := (Set.singleton_nonempty 1).ne_empty
+  have h2ne : ({(2 : Fin 3)} : Set (Fin 3)) ≠ ⊥ := (Set.singleton_nonempty 2).ne_empty
   have h0nt : ({(0 : Fin 3)} : Set (Fin 3)) ≠ ⊤ := fun h ↦
     (by decide : (1 : Fin 3) ≠ 0) (by rw [← Set.mem_singleton_iff, h]; trivial)
   let F₀ := principal h0ne; let F₁ := principal h1ne; let F₂ := principal h2ne

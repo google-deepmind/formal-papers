@@ -7,7 +7,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.Radon
-import Mathlib.Analysis.Convex.Strong
+import Mathlib.Analysis.Convex.Strong.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.MetricSpace.HausdorffDistance
@@ -58,6 +59,8 @@ Boolean interval partitions and hypergeometric scenario tails in namespace
   levels*, Math. Program. 102, 25–46 (2004), DOI: 10.1007/s10107-003-0499-y.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970),
   DOI: 10.1515/9781400873173.
+* Francesco Micheli, John Lygeros, *Scenario-based Stochastic MPC for systems with uncertain
+  dynamics*, arXiv:2207.12517 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Set
@@ -75,7 +78,7 @@ exists a point `ε : Fin M → I` avoiding all coordinate graphs simultaneously.
 theorem exists_forall_ne_coordGraph
     {I : Type*} [Infinite I] {M : ℕ} {G : Type*} [Finite G]
     (j : G → Fin M) (φ : ∀ γ : G, ({r : Fin M // r ≠ j γ} → I) → I) :
-    ∃ ε : Fin M → I, ∀ γ : G, ε (j γ) ≠ φ γ (fun r ↦ ε r.1) := by
+    ∃ ε : Fin M → I, ∀ γ : G, ε (j γ) ≠ φ γ (fun r ↦ ε r.val) := by
   classical
   have := Fintype.ofFinite G
   rcases Nat.eq_zero_or_pos M with rfl | hM
@@ -83,17 +86,17 @@ theorem exists_forall_ne_coordGraph
   · obtain ⟨F, hF_card⟩ := Infinite.exists_subset_card_eq I (Fintype.card G + 1)
     let K := Fintype.card G
     let bad : G → Finset (Fin M → F) := fun γ ↦
-      Finset.univ.filter fun q ↦ (q (j γ)).1 = φ γ (fun r ↦ (q r.1).1)
+      Finset.univ.filter fun q ↦ (q (j γ)).val = φ γ (fun r ↦ (q r.val).val)
     have hbad_le : ∀ γ : G, #(bad γ) ≤ (K + 1) ^ (M - 1) := by
       intro γ
-      let proj : (Fin M → F) → ({r : Fin M // r ≠ j γ} → F) := fun q r ↦ q r.1
+      let proj : (Fin M → F) → ({r : Fin M // r ≠ j γ} → F) := fun q r ↦ q r.val
       have hinj : Set.InjOn proj (bad γ : Set (Fin M → F)) := by
         intro q₁ hq₁ q₂ hq₂ hproj
         simp only [bad, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hq₁ hq₂
         funext r
         by_cases hr : r = j γ
-        · have harg : (fun s : {s : Fin M // s ≠ j γ} ↦ (q₁ s.1).1) =
-              fun s : {s : Fin M // s ≠ j γ} ↦ (q₂ s.1).1 :=
+        · have harg : (fun s : {s : Fin M // s ≠ j γ} ↦ (q₁ s.val).val) =
+              fun s : {s : Fin M // s ≠ j γ} ↦ (q₂ s.val).val :=
             funext fun s ↦ congr_arg Subtype.val (congr_fun hproj s)
           rw [hr]
           exact Subtype.ext (hq₁.trans ((congr_arg (φ γ) harg).trans hq₂.symm))
@@ -120,7 +123,7 @@ theorem exists_forall_ne_coordGraph
       exact hle.trans_lt (Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self K)
         (pow_pos (Nat.succ_pos K) (M - 1)))
     obtain ⟨q, -, hq_notMem⟩ := Finset.exists_mem_notMem_of_card_lt_card hbadAll_lt
-    exact ⟨fun r ↦ (q r).1, fun γ hEq ↦ hq_notMem (Finset.mem_biUnion.mpr
+    exact ⟨fun r ↦ (q r).val, fun γ hEq ↦ hq_notMem (Finset.mem_biUnion.mpr
       ⟨γ, Finset.mem_univ γ, Finset.mem_filter.mpr ⟨Finset.mem_univ q, hEq⟩⟩)⟩
 
 /-! ### Helly support sets and multisample uniqueness propagation -/
@@ -235,17 +238,17 @@ private lemma existsUnique_isMinOn_of_card_le
     ∃! z, z ∈ Z ∩ (⋂ j ∈ J, K j) ∧ IsMinOn J₀ (Z ∩ ⋂ j ∈ J, K j) z := by
   obtain ⟨j₀, hj₀⟩ := hJ
   let e : Fin #J ≃ J := J.equivFin.symm
-  let f : Fin N₀ → ι := fun r ↦ if hr : r.1 < #J then (e ⟨r.1, hr⟩).1 else j₀
+  let f : Fin N₀ → ι := fun r ↦ if hr : r.val < #J then (e ⟨r.val, hr⟩).val else j₀
   have hf_mem : ∀ r : Fin N₀, f r ∈ J := fun r ↦ by
     dsimp only [f]
     split_ifs with hr
-    · exact (e ⟨r.1, hr⟩).2
+    · exact (e ⟨r.val, hr⟩).property
     · exact hj₀
   have hf_surj : ∀ j ∈ J, ∃ r : Fin N₀, f r = j := fun j hj ↦ by
     let k : Fin #J := e.symm ⟨j, hj⟩
-    have hkN : k.1 < N₀ := lt_of_lt_of_le k.2
+    have hkN : k.val < N₀ := lt_of_lt_of_le k.isLt
       (hJcard.trans_eq (Nat.add_sub_of_le hN₀).symm |>.trans (by omega))
-    exact ⟨⟨k.1, hkN⟩, by simp [f, k.2, k]⟩
+    exact ⟨⟨k.val, hkN⟩, by simp [f, k.isLt, k]⟩
   have hinter : (⋂ r : Fin N₀, K (f r)) = ⋂ j ∈ J, K j := by
     ext x; simp only [Set.mem_iInter]
     exact ⟨fun hx j hj ↦ let ⟨r, hr⟩ := hf_surj j hj; hr ▸ hx r, fun hx r ↦ hx (f r) (hf_mem r)⟩
@@ -311,7 +314,8 @@ theorem exists_finset_card_le_finrank_of_forall_tuple
         ∀ y, y ∈ Z ∩ (⋂ j ∈ I, K j) ∧ IsMinOn J₀ (Z ∩ ⋂ j ∈ I, K j) y → y = zSol I hI :=
       fun I hI ↦ (hS_small I hI).choose_spec
     obtain ⟨⟨Istar, hIstar⟩, -, hIstar_max⟩ :=
-      S.attach.exists_max_image (fun I ↦ J₀ (zSol I.1 I.2)) (Finset.attach_nonempty_iff.mpr hS_ne)
+      S.attach.exists_max_image (fun I ↦ J₀ (zSol I.val I.property))
+        (Finset.attach_nonempty_iff.mpr hS_ne)
     let zstar := zSol Istar hIstar
     have hIstar_props := Finset.mem_filter.mp hIstar
     have hIstar_W : Istar ⊆ W := Finset.mem_powerset.mp hIstar_props.1
@@ -398,7 +402,7 @@ private def simplexWeights {F : Type*} (V : Finset F) : Set (V → ℝ) :=
   {w : V → ℝ | (∀ v : V, 0 ≤ w v) ∧ ∑ v : V, w v = 1}
 
 private def simplexLinearCost {F : Type*} (V : Finset F) (J₀ : F → ℝ) (w : V → ℝ) : ℝ :=
-  ∑ v : V, w v * J₀ v.1
+  ∑ v : V, w v * J₀ v.val
 
 private lemma isCompact_simplexWeights {F : Type*} (V : Finset F) :
     IsCompact (simplexWeights V) := by
@@ -423,7 +427,7 @@ section NormedRoof
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 private def simplexBarycenter (V : Finset F) (w : V → ℝ) : F :=
-  ∑ v : V, w v • v.1
+  ∑ v : V, w v • v.val
 
 private noncomputable def simplexRoof (V : Finset F) (J₀ : F → ℝ) (z : F) : ℝ :=
   sInf (simplexLinearCost V J₀ '' {w ∈ simplexWeights V | simplexBarycenter V w = z})
@@ -439,7 +443,7 @@ private lemma mem_convexHull_iff_exists_simplexWeights {V : Finset F} {z : F} :
   rw [Finset.mem_convexHull']
   constructor
   · rintro ⟨w', hw'₀, hw'₁, hw'z⟩
-    refine ⟨fun v ↦ w' v.1, ⟨fun v ↦ hw'₀ v.1 v.2, ?_⟩, ?_⟩
+    refine ⟨fun v ↦ w' v.val, ⟨fun v ↦ hw'₀ v.val v.property, ?_⟩, ?_⟩
     · simpa only [Finset.univ_eq_attach] using (V.sum_attach w').trans hw'₁
     · simpa only [simplexBarycenter, Finset.univ_eq_attach] using
         (V.sum_attach fun y ↦ w' y • y).trans hw'z
@@ -447,14 +451,14 @@ private lemma mem_convexHull_iff_exists_simplexWeights {V : Finset F} {z : F} :
     let w' : F → ℝ := fun y ↦ if hy : y ∈ V then w ⟨y, hy⟩ else 0
     refine ⟨w', fun y hy ↦ by simp [w', hy, hw₀ ⟨y, hy⟩], ?_, ?_⟩
     · rw [← V.sum_attach]
-      have hsum : ∑ v ∈ V.attach, w' v.1 = ∑ v : V, w v := by
+      have hsum : ∑ v ∈ V.attach, w' v.val = ∑ v : V, w v := by
         rw [← Finset.univ_eq_attach]
-        exact Finset.sum_congr rfl fun v _ ↦ by simp [w', v.2]
+        exact Finset.sum_congr rfl fun v _ ↦ by simp [w', v.property]
       exact hsum.trans hw₁
     · rw [← V.sum_attach]
-      have hsum : ∑ v ∈ V.attach, w' v.1 • v.1 = simplexBarycenter V w := by
+      have hsum : ∑ v ∈ V.attach, w' v.val • v.val = simplexBarycenter V w := by
         rw [simplexBarycenter, ← Finset.univ_eq_attach]
-        exact Finset.sum_congr rfl fun v _ ↦ by simp [w', v.2]
+        exact Finset.sum_congr rfl fun v _ ↦ by simp [w', v.property]
       exact hsum.trans hwz
 
 private lemma exists_simplexWeights_eq_simplexRoof {V : Finset F} {J₀ : F → ℝ} {z : F}
@@ -493,7 +497,7 @@ private lemma convexOn_simplexRoof (V : Finset F) (J₀ : F → ℝ) :
       ← Finset.mul_sum, hwx.2, hwy.2, mul_one, hab]⟩
   have hbary : simplexBarycenter V w = a • x + b • y := by
     calc
-      simplexBarycenter V w = ∑ v : V, (a • wx v • v.1 + b • wy v • v.1) :=
+      simplexBarycenter V w = ∑ v : V, (a • wx v • v.val + b • wy v • v.val) :=
         Finset.sum_congr rfl fun v _ ↦ by
           simp only [w, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul]
       _ = a • simplexBarycenter V wx + b • simplexBarycenter V wy := by
@@ -503,10 +507,10 @@ private lemma convexOn_simplexRoof (V : Finset F) (J₀ : F → ℝ) :
     rw [hEqx, hEqy]
     simp only [w, simplexLinearCost, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     calc
-      ∑ v : V, (a * wx v + b * wy v) * J₀ v.1
-        = ∑ v : V, (a * (wx v * J₀ v.1) + b * (wy v * J₀ v.1)) :=
+      ∑ v : V, (a * wx v + b * wy v) * J₀ v.val
+        = ∑ v : V, (a * (wx v * J₀ v.val) + b * (wy v * J₀ v.val)) :=
           Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = a * (∑ v : V, wx v * J₀ v.1) + b * (∑ v : V, wy v * J₀ v.1) := by
+      _ = a * (∑ v : V, wx v * J₀ v.val) + b * (∑ v : V, wy v * J₀ v.val) := by
           rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
   exact (simplexRoof_le_of_mem_fiber hw hbary).trans_eq hcost
 
@@ -536,10 +540,10 @@ private lemma le_simplexRoof_of_convexOn {V : Finset F} {Z : Set F} {J₀ : F �
     J₀ z ≤ simplexRoof V J₀ z := by
   obtain ⟨w₀, hw₀, hb₀, hEq₀, -⟩ := exists_simplexWeights_eq_simplexRoof (J₀ := J₀) hz
   calc
-    J₀ z = J₀ (∑ v : V, w₀ v • v.1) := by rw [← hb₀, simplexBarycenter]
-    _ ≤ ∑ v : V, w₀ v * J₀ v.1 := by
+    J₀ z = J₀ (∑ v : V, w₀ v • v.val) := by rw [← hb₀, simplexBarycenter]
+    _ ≤ ∑ v : V, w₀ v * J₀ v.val := by
         simpa only [smul_eq_mul] using
-          hJ₀.map_sum_le (t := Finset.univ) (fun v _ ↦ hw₀.1 v) hw₀.2 (fun v _ ↦ hVZ v.2)
+          hJ₀.map_sum_le (t := Finset.univ) (fun v _ ↦ hw₀.1 v) hw₀.2 (fun v _ ↦ hVZ v.property)
     _ = simplexRoof V J₀ z := by rw [hEq₀, simplexLinearCost]
 
 private lemma simplexRoof_eq_of_mem {V : Finset F} {Z : Set F} {J₀ : F → ℝ}
@@ -993,29 +997,31 @@ private lemma ncard_violation_ge_le_of_quadReg_sep
       (fun z hz hle ↦ hz₁_uniq A hA z hz fun _ hy ↦ hle.trans (hz₁_min A hA hy)) hη_pos
   let rfn : ∀ A, A ∈ As → ℝ := fun A hA ↦ (hr_per_A A hA).choose
   let ηbar : ℝ :=
-    min (η / 2) (As.attach.inf' (Finset.attach_nonempty_iff.mpr hAs_nonempty) fun A ↦ rfn A.1 A.2)
+    min (η / 2)
+      (As.attach.inf' (Finset.attach_nonempty_iff.mpr hAs_nonempty) fun A ↦ rfn A.val A.property)
   have hηbar_pos : 0 < ηbar :=
-    lt_min (half_pos hη_pos) ((Finset.lt_inf'_iff _).mpr fun A _ ↦ (hr_per_A A.1 A.2).choose_spec.1)
+    lt_min (half_pos hη_pos)
+      ((Finset.lt_inf'_iff _).mpr fun A _ ↦ (hr_per_A A.val A.property).choose_spec.1)
   have hηbar_lt_η : ηbar < η := (min_le_left _ _).trans_lt (half_lt_self hη_pos)
   let I := Set.Ioo (0 : ℝ) ηbar
   have _ : Infinite I := infinite_Ioo hηbar_pos
   let Ftilde : (Fin M → I) → Finset (Fin M) → Set F :=
-    fun ε W ↦ P ∩ ⋂ i ∈ W, thickenedPolytope P (Pj i) (ε i).1
+    fun ε W ↦ P ∩ ⋂ i ∈ W, thickenedPolytope P (Pj i) (ε i).val
   have hztilde_ex : ∀ (ε : Fin M → I) (W : Finset (Fin M)),
       ∃! z, z ∈ Ftilde ε W ∧ IsMinOn J₁ (Ftilde ε W) z := by
     intro ε W
     have hcomp : IsCompact (Ftilde ε W) :=
-      hP_comp.inter_right (isClosed_biInter fun i _ ↦ isClosed_thickenedPolytope hP_comp (ε i).1)
+      hP_comp.inter_right (isClosed_biInter fun i _ ↦ isClosed_thickenedPolytope hP_comp (ε i).val)
     have hconv : Convex ℝ (Ftilde ε W) :=
       hP_conv.inter (convex_iInter₂ fun i _ ↦
-        convex_thickenedPolytope hP_conv (hPj_comp i) (hPj_conv i) (hPj_ne i) (ε i).1)
+        convex_thickenedPolytope hP_conv (hPj_comp i) (hPj_conv i) (hPj_ne i) (ε i).val)
     have hne : (Ftilde ε W).Nonempty := by
       rcases W.eq_empty_or_nonempty with rfl | hW
       · simpa [Ftilde] using hP_ne
       · obtain ⟨v, hvP, hvW⟩ := hW_feas W hW
         refine ⟨v, hvP, Set.mem_iInter₂.mpr fun i hi ↦ ⟨hvP, ?_⟩⟩
         rw [Metric.infDist_zero_of_mem (hvW i hi)]
-        exact (ε i).2.1.le
+        exact (ε i).property.1.le
     exact existsUnique_isMinOn_quadReg hJhat_conv hJhat_lsc hδ_pos Set.inter_subset_left
       hcomp hconv hne
   let ztilde : (Fin M → I) → Finset (Fin M) → F := fun ε W ↦ (hztilde_ex ε W).choose
@@ -1032,22 +1038,22 @@ private lemma ncard_violation_ge_le_of_quadReg_sep
     exact (hztilde_spec ε₂ B).2 (ztilde ε₁ B) (hF_eq ▸ (hztilde_spec ε₁ B).1)
   let G := {p : Finset (Fin M) × Fin M // #p.1 ≤ d ∧ p.2 ∉ p.1}
   let c₀ : I := ⟨ηbar / 2, half_pos hηbar_pos, half_lt_self hηbar_pos⟩
-  let extEps : ∀ (γ : G), ({r : Fin M // r ≠ γ.1.2} → I) → Fin M → I :=
-    fun γ rest r ↦ if hr : r = γ.1.2 then c₀ else rest ⟨r, hr⟩
-  let φ : ∀ γ : G, ({r : Fin M // r ≠ γ.1.2} → I) → I := fun γ rest ↦
-    let dval := Metric.infDist (ztilde (extEps γ rest) γ.1.1) (Pj γ.1.2)
+  let extEps : ∀ (γ : G), ({r : Fin M // r ≠ γ.val.2} → I) → Fin M → I :=
+    fun γ rest r ↦ if hr : r = γ.val.2 then c₀ else rest ⟨r, hr⟩
+  let φ : ∀ γ : G, ({r : Fin M // r ≠ γ.val.2} → I) → I := fun γ rest ↦
+    let dval := Metric.infDist (ztilde (extEps γ rest) γ.val.1) (Pj γ.val.2)
     if hdval : dval ∈ Set.Ioo (0 : ℝ) ηbar then ⟨dval, hdval⟩ else c₀
-  obtain ⟨ε, hε_avoid⟩ := exists_forall_ne_coordGraph (fun γ : G ↦ γ.1.2) φ
+  obtain ⟨ε, hε_avoid⟩ := exists_forall_ne_coordGraph (fun γ : G ↦ γ.val.2) φ
   have havoid : ∀ (B : Finset (Fin M)) (j : Fin M), #B ≤ d → j ∉ B →
-      Metric.infDist (ztilde ε B) (Pj j) ≠ (ε j).1 := by
+      Metric.infDist (ztilde ε B) (Pj j) ≠ (ε j).val := by
     intro B j hBd hjB hEq
     let γ : G := ⟨(B, j), hBd, hjB⟩
-    have hcongr : ztilde (extEps γ (fun r ↦ ε r.1)) B = ztilde ε B :=
+    have hcongr : ztilde (extEps γ (fun r ↦ ε r.val)) B = ztilde ε B :=
       hztilde_congr fun i hi ↦ by
         have hij : i ≠ j := fun h ↦ hjB (h ▸ hi)
         simp [extEps, γ, hij]
-    have hdval_mem : Metric.infDist (ztilde (extEps γ (fun r ↦ ε r.1)) B) (Pj j) ∈
-        Set.Ioo (0 : ℝ) ηbar := by rw [hcongr, hEq]; exact (ε j).2
+    have hdval_mem : Metric.infDist (ztilde (extEps γ (fun r ↦ ε r.val)) B) (Pj j) ∈
+        Set.Ioo (0 : ℝ) ηbar := by rw [hcongr, hEq]; exact (ε j).property
     refine hε_avoid γ (Subtype.ext ?_)
     simp only [φ, γ, hdval_mem, ↓reduceDIte]; rw [hcongr, hEq]
   refine ncard_violation_ge_le_of_strictConvex_avoidance hd hdN hNM hk hP_conv
@@ -1059,12 +1065,12 @@ private lemma ncard_violation_ge_le_of_quadReg_sep
   have hz₁_F : z₁ A hA ∈ Ftilde ε A := ⟨(hz₁_mem A hA).1, Set.mem_iInter₂.mpr fun i hi ↦
     ⟨(hz₁_mem A hA).1, by
       rw [Metric.infDist_zero_of_mem (Set.mem_iInter₂.mp (hz₁_mem A hA).2 i hi)]
-      exact (ε i).2.1.le⟩⟩
+      exact (ε i).property.1.le⟩⟩
   have hrA_le : ∀ i ∈ A, Metric.infDist (ztilde ε A) (Pj i) ≤ rfn A hA := fun i hi ↦ by
     have hi_mem := Set.mem_iInter₂.mp (hztilde_spec ε A).1.1.2 i hi
     have hηbar_rA : ηbar ≤ rfn A hA := (min_le_right _ _).trans
-      (Finset.inf'_le (fun B : {B // B ∈ As} ↦ rfn B.1 B.2) (Finset.mem_attach As ⟨A, hA⟩))
-    exact hi_mem.2.trans ((ε i).2.2.le.trans hηbar_rA)
+      (Finset.inf'_le (fun B : {B // B ∈ As} ↦ rfn B.val B.property) (Finset.mem_attach As ⟨A, hA⟩))
+    exact hi_mem.2.trans ((ε i).property.2.le.trans hηbar_rA)
   have hdist_zt : dist (ztilde ε A) (z₁ A hA) < η :=
     (hr_per_A A hA).choose_spec.2 (ztilde ε A) (hztilde_spec ε A).1.1.1
       ((hztilde_spec ε A).1.2 hz₁_F) hrA_le
@@ -1072,8 +1078,8 @@ private lemma ncard_violation_ge_le_of_quadReg_sep
       Metric.infDist (ztilde ε A) (Pj j) + dist (ztilde ε A) (z₁ A hA) := by
     simpa only [dist_comm] using
       Metric.infDist_le_infDist_add_dist (x := z₁ A hA) (y := ztilde ε A) (s := Pj j)
-  have hε_lt : (ε j).1 < η := (ε j).2.2.trans hηbar_lt_η
-  have hle_ε : Metric.infDist (ztilde ε A) (Pj j) ≤ (ε j).1 := hmemK'.2
+  have hε_lt : (ε j).val < η := (ε j).property.2.trans hηbar_lt_η
+  have hle_ε : Metric.infDist (ztilde ε A) (Pj j) ≤ (ε j).val := hmemK'.2
   linarith
 
 /-- Euclidean-space core of the finite-sample hypergeometric scenario violation bound. -/
@@ -1179,9 +1185,10 @@ private lemma ncard_violation_ge_le_hypergeomScenarioTail_euclidean
     rw [← Finset.card_pos, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
     exact Nat.choose_pos hNM
   let δfn : ∀ A, A ∈ As → ℝ := fun A hA ↦ (hδ_per_A A hA).choose
-  let δ : ℝ := As.attach.inf' (Finset.attach_nonempty_iff.mpr hAs_nonempty) fun A ↦ δfn A.1 A.2
+  let δ : ℝ :=
+    As.attach.inf' (Finset.attach_nonempty_iff.mpr hAs_nonempty) fun A ↦ δfn A.val A.property
   have hδ_pos : 0 < δ :=
-    (Finset.lt_inf'_iff _).mpr fun A _ ↦ (hδ_per_A A.1 A.2).choose_spec.1
+    (Finset.lt_inf'_iff _).mpr fun A _ ↦ (hδ_per_A A.val A.property).choose_spec.1
   have hz₁_ex : ∀ A ∈ As, ∃! z, z ∈ CP A ∧ IsMinOn (quadReg Jhat δ) (CP A) z := fun A hA ↦
     existsUnique_isMinOn_quadReg hJhat_conv hJhat_lsc hδ_pos Set.inter_subset_left (hCP_comp A)
       (hCP_conv A) ⟨zstar A, hzstar_CP_mem (hAs_ne_mem hA)⟩
@@ -1199,7 +1206,7 @@ private lemma ncard_violation_ge_le_hypergeomScenarioTail_euclidean
     (fun A hA y hy hm ↦ (hz₁_spec A hA).2 y ⟨hy, hm⟩) fun A hA j hnotK ↦ ?_
   have hnotPj : zstar A ∉ Pj j := fun h ↦ hnotK ((hzstar_mem_Pj_iff (hAs_ne_mem hA) j).mp h)
   have hδ_le : δ ≤ δfn A hA :=
-    Finset.inf'_le (fun B : {B // B ∈ As} ↦ δfn B.1 B.2) (Finset.mem_attach As ⟨A, hA⟩)
+    Finset.inf'_le (fun B : {B // B ∈ As} ↦ δfn B.val B.property) (Finset.mem_attach As ⟨A, hA⟩)
   have hdist : dist (z₁ A hA) (zstar A) < η :=
     (hδ_per_A A hA).choose_spec.2 δ hδ_pos hδ_le (z₁ A hA)
       (hz₁_spec A hA).1.1 (hz₁_spec A hA).1.2

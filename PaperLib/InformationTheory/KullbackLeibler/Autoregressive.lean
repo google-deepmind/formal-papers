@@ -67,6 +67,9 @@ axioms.
   2nd ed., Cambridge University Press, 2011, ISBN 978-0-521-19681-9.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Xiaoyu Li, Zheng Gao, Xiaoyan Feng, Jiaojiao Jiang, Yulei Sui, et al., *Watermark Forensics
+  for Generative Models: An Information-Theoretic Perspective*, arXiv:2607.13003 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,17 +83,17 @@ section PrefixAndLaw
 
 /-- The prefix `(x 0, ..., x (t.1 - 1))` of length `t.1` extracted from `x : Fin n → α`. -/
 @[expose]
-def prefixTake {α : Type*} {n : ℕ} (t : Fin n) (x : Fin n → α) : Fin t.1 → α :=
-  fun i ↦ x ⟨i.1, Nat.lt_trans i.2 t.isLt⟩
+def prefixTake {α : Type*} {n : ℕ} (t : Fin n) (x : Fin n → α) : Fin t.val → α :=
+  fun i ↦ x ⟨i.val, Nat.lt_trans i.isLt t.isLt⟩
 
 /-- Definitional unfolding of `prefixTake`. -/
 theorem prefixTake_def {α : Type*} {n : ℕ} (t : Fin n) (x : Fin n → α) :
-    prefixTake t x = fun i ↦ x ⟨i.1, Nat.lt_trans i.2 t.isLt⟩ := rfl
+    prefixTake t x = fun i ↦ x ⟨i.val, Nat.lt_trans i.isLt t.isLt⟩ := rfl
 
 /-- Pointwise evaluation of `prefixTake t x` at index `i : Fin t.1`. -/
 @[simp, grind =]
-theorem prefixTake_apply {α : Type*} {n : ℕ} (t : Fin n) (x : Fin n → α) (i : Fin t.1) :
-    prefixTake t x i = x ⟨i.1, Nat.lt_trans i.2 t.isLt⟩ := rfl
+theorem prefixTake_apply {α : Type*} {n : ℕ} (t : Fin n) (x : Fin n → α) (i : Fin t.val) :
+    prefixTake t x i = x ⟨i.val, Nat.lt_trans i.isLt t.isLt⟩ := rfl
 
 private lemma prefixTake_castSucc {α : Type*} {n : ℕ} (j : Fin n) (x : Fin (n + 1) → α) :
     prefixTake j.castSucc x = prefixTake j (prefixTake (Fin.last n) x) := rfl
@@ -118,7 +121,7 @@ prefix `w : Fin t.1 → α`. -/
 @[ext]
 structure AutoregressiveLaw (n : ℕ) (α : Type*) where
   /-- Conditional next-symbol probability mass function at step `t` given prefix `w`. -/
-  step : (t : Fin n) → (Fin t.1 → α) → PMF α
+  step : (t : Fin n) → (Fin t.val → α) → PMF α
 
 /-- Restriction of a length-`(n + 1)` autoregressive law to its first `n` steps. -/
 @[expose]
@@ -133,7 +136,7 @@ theorem AutoregressiveLaw.init_def {n : ℕ} {α : Type*} (P : AutoregressiveLaw
 /-- Pointwise evaluation of `P.init.step` at step `t` and prefix `w`. -/
 @[simp, grind =]
 theorem AutoregressiveLaw.init_step {n : ℕ} {α : Type*} (P : AutoregressiveLaw (n + 1) α)
-    (t : Fin n) (w : Fin t.1 → α) :
+    (t : Fin n) (w : Fin t.val → α) :
     P.init.step t w = P.step t.castSucc w := rfl
 
 end PrefixAndLaw
@@ -204,32 +207,32 @@ private lemma seqPMF_snoc {n : ℕ} {α : Type*} [Fintype α]
 /-- Marginal prefix probability mass of `w : Fin t.1 → α` under `P : AutoregressiveLaw n α`. -/
 @[expose]
 noncomputable def AutoregressiveLaw.prefixMass {n : ℕ} {α : Type*} (P : AutoregressiveLaw n α)
-    (t : Fin n) (w : Fin t.1 → α) : ℝ≥0∞ :=
-  ∏ j : Fin t.1, P.step ⟨j.1, Nat.lt_trans j.2 t.isLt⟩ (prefixTake j w) (w j)
+    (t : Fin n) (w : Fin t.val → α) : ℝ≥0∞ :=
+  ∏ j : Fin t.val, P.step ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ (prefixTake j w) (w j)
 
 /-- Definitional unfolding of `AutoregressiveLaw.prefixMass`. -/
 theorem AutoregressiveLaw.prefixMass_def {n : ℕ} {α : Type*} (P : AutoregressiveLaw n α)
-    (t : Fin n) (w : Fin t.1 → α) :
+    (t : Fin n) (w : Fin t.val → α) :
     P.prefixMass t w =
-      ∏ j : Fin t.1, P.step ⟨j.1, Nat.lt_trans j.2 t.isLt⟩ (prefixTake j w) (w j) := rfl
+      ∏ j : Fin t.val, P.step ⟨j.val, Nat.lt_trans j.isLt t.isLt⟩ (prefixTake j w) (w j) := rfl
 
 /-- At step `0`, the empty prefix has probability mass `1`. -/
 @[simp, grind =]
 theorem AutoregressiveLaw.prefixMass_zero {n : ℕ} {α : Type*}
-    (P : AutoregressiveLaw (n + 1) α) (w : Fin (0 : Fin (n + 1)).1 → α) :
+    (P : AutoregressiveLaw (n + 1) α) (w : Fin (0 : Fin (n + 1)).val → α) :
     P.prefixMass 0 w = 1 := by
   rw [prefixMass_def]; exact Finset.prod_empty
 
 /-- Step-by-step recurrence for `prefixMass` at successor index `t.succ`. -/
 theorem AutoregressiveLaw.prefixMass_succ {n : ℕ} {α : Type*}
-    (P : AutoregressiveLaw (n + 1) α) (t : Fin n) (w : Fin (t.1 + 1) → α) :
+    (P : AutoregressiveLaw (n + 1) α) (t : Fin n) (w : Fin (t.val + 1) → α) :
     P.prefixMass t.succ w =
       P.prefixMass t.castSucc (Fin.init w) *
-        P.step t.castSucc (Fin.init w) (w (Fin.last t.1)) :=
+        P.step t.castSucc (Fin.init w) (w (Fin.last t.val)) :=
   Fin.prod_univ_castSucc _
 
 private lemma prefixMass_castSucc {n : ℕ} {α : Type*}
-    (P : AutoregressiveLaw (n + 1) α) (t : Fin n) (w : Fin t.1 → α) :
+    (P : AutoregressiveLaw (n + 1) α) (t : Fin n) (w : Fin t.val → α) :
     P.prefixMass t.castSucc w = P.init.prefixMass t w := rfl
 
 private lemma prefixMass_last {n : ℕ} {α : Type*} [Fintype α]
@@ -237,25 +240,25 @@ private lemma prefixMass_last {n : ℕ} {α : Type*} [Fintype α]
     P.prefixMass (Fin.last n) w = P.init.seqPMF w := rfl
 
 private lemma prefixMass_le_one {n : ℕ} {α : Type*}
-    (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.1 → α) :
+    (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.val → α) :
     P.prefixMass t w ≤ 1 := by
   rw [AutoregressiveLaw.prefixMass_def]
   exact Finset.prod_le_one fun j _ ↦ PMF.coe_le_one _ _
 
 private lemma prefixMass_ne_top {n : ℕ} {α : Type*}
-    (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.1 → α) :
+    (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.val → α) :
     P.prefixMass t w ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top (prefixMass_le_one P t w)
 
 /-- Summing `P.seqPMF x` over all sequences `x` extending `w : Fin t.1 → α` recovers
 `P.prefixMass t w`. -/
 theorem AutoregressiveLaw.sum_seqPMF_filter_prefixTake_eq {n : ℕ} {α : Type*} [Fintype α]
-    [DecidableEq α] (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.1 → α) :
+    [DecidableEq α] (P : AutoregressiveLaw n α) (t : Fin n) (w : Fin t.val → α) :
     (∑ x : Fin n → α with prefixTake t x = w, P.seqPMF x) = P.prefixMass t w := by
   induction n with
   | zero => exact Fin.elim0 t
   | succ n ih =>
-    refine Fin.lastCases (motive := fun t : Fin (n + 1) ↦ ∀ w : Fin t.1 → α,
+    refine Fin.lastCases (motive := fun t : Fin (n + 1) ↦ ∀ w : Fin t.val → α,
       (∑ x : Fin (n + 1) → α with prefixTake t x = w, P.seqPMF x) = P.prefixMass t w)
       ?_ ?_ t w
     · intro w
@@ -299,7 +302,7 @@ theorem AutoregressiveLaw.sum_seqPMF_filter_prefixTake_eq {n : ℕ} {α : Type*}
 /-- For every step `t : Fin n`, the prefix marginal masses `P.prefixMass t w` sum to `1`. -/
 theorem AutoregressiveLaw.sum_prefixMass_eq_one {n : ℕ} {α : Type*} [Fintype α]
     (P : AutoregressiveLaw n α) (t : Fin n) :
-    (∑ w : Fin t.1 → α, P.prefixMass t w) = 1 := by
+    (∑ w : Fin t.val → α, P.prefixMass t w) = 1 := by
   classical
   simp_rw [← P.sum_seqPMF_filter_prefixTake_eq t]
   rw [Finset.sum_fiberwise (Finset.univ : Finset (Fin n → α)) (prefixTake t) P.seqPMF]
@@ -318,13 +321,13 @@ def AutoregressiveLaw.const {n : ℕ} {α : Type*} (p : PMF α) : Autoregressive
 /-- Step kernel evaluation for `AutoregressiveLaw.pi`. -/
 @[simp, grind =]
 theorem AutoregressiveLaw.pi_step {n : ℕ} {α : Type*} (p : Fin n → PMF α)
-    (t : Fin n) (w : Fin t.1 → α) :
+    (t : Fin n) (w : Fin t.val → α) :
     (AutoregressiveLaw.pi p).step t w = p t := rfl
 
 /-- Step kernel evaluation for `AutoregressiveLaw.const`. -/
 @[simp, grind =]
 theorem AutoregressiveLaw.const_step {n : ℕ} {α : Type*} (p : PMF α)
-    (t : Fin n) (w : Fin t.1 → α) :
+    (t : Fin n) (w : Fin t.val → α) :
     (AutoregressiveLaw.const p).step t w = p := rfl
 
 /-- The sequence law of `AutoregressiveLaw.pi p` is the independent product `PMF.pi p`. -/
@@ -338,7 +341,7 @@ theorem AutoregressiveLaw.seqPMF_const {n : ℕ} {α : Type*} [Fintype α] (p : 
     (AutoregressiveLaw.const p).seqPMF = PMF.pi (fun _ : Fin n ↦ p) := by ext x; simp
 
 private lemma sum_outerMeasure_prefixTake_and {n : ℕ} {α : Type*} [Fintype α]
-    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.1 → α) :
+    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.val → α) :
     (∑ a : α, μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w ∧ y t = a}) =
       μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w} := by
   classical
@@ -348,7 +351,7 @@ private lemma sum_outerMeasure_prefixTake_and {n : ℕ} {α : Type*} [Fintype α
   by_cases hx : prefixTake t x = w <;> simp [Set.indicator, hx]
 
 private lemma outerMeasure_prefixTake_ne_top {n : ℕ} {α : Type*}
-    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.1 → α) :
+    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.val → α) :
     μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w} ≠ ∞ := by
   have hle : μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w} ≤
       μ.toOuterMeasure Set.univ := OuterMeasure.mono _ (Set.subset_univ _)
@@ -392,7 +395,7 @@ theorem AutoregressiveLaw.ofPMF_def {n : ℕ} {α : Type*} [Fintype α] [Nonempt
   rfl
 
 private lemma mul_ofPMF_step {n : ℕ} {α : Type*} [Fintype α] [Nonempty α]
-    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.1 → α) (a : α) :
+    (μ : PMF (Fin n → α)) (t : Fin n) (w : Fin t.val → α) (a : α) :
     μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w} *
         (AutoregressiveLaw.ofPMF μ).step t w a =
       μ.toOuterMeasure {y : Fin n → α | prefixTake t y = w ∧ y t = a} := by
@@ -405,13 +408,13 @@ private lemma mul_ofPMF_step {n : ℕ} {α : Type*} [Fintype α] [Nonempty α]
       ENNReal.inv_mul_cancel h (outerMeasure_prefixTake_ne_top μ t w), mul_one]
 
 private lemma outerMeasure_prefixTake_init {n : ℕ} {α : Type*}
-    (μ : PMF (Fin (n + 1) → α)) (t : Fin n) (w : Fin t.1 → α) :
+    (μ : PMF (Fin (n + 1) → α)) (t : Fin n) (w : Fin t.val → α) :
     (μ.map (prefixTake (Fin.last n))).toOuterMeasure {y : Fin n → α | prefixTake t y = w} =
       μ.toOuterMeasure {y : Fin (n + 1) → α | prefixTake t.castSucc y = w} := by
   rw [PMF.toOuterMeasure_map_apply]; congr 1
 
 private lemma outerMeasure_prefixTake_and_init {n : ℕ} {α : Type*}
-    (μ : PMF (Fin (n + 1) → α)) (t : Fin n) (w : Fin t.1 → α) (a : α) :
+    (μ : PMF (Fin (n + 1) → α)) (t : Fin n) (w : Fin t.val → α) (a : α) :
     (μ.map (prefixTake (Fin.last n))).toOuterMeasure
         {y : Fin n → α | prefixTake t y = w ∧ y t = a} =
       μ.toOuterMeasure
@@ -478,12 +481,12 @@ private lemma map_prefixTake_last_seqPMF {n : ℕ} {α : Type*} [Fintype α]
 `P.step t w` at every step `t` and prefix `w` of nonzero mass `P.prefixMass t w ≠ 0`. -/
 theorem AutoregressiveLaw.ofPMF_seqPMF_step_eq :
     ∀ {n : ℕ} {α : Type*} [Fintype α] [Nonempty α] (P : AutoregressiveLaw n α)
-      (t : Fin n) (w : Fin t.1 → α),
+      (t : Fin n) (w : Fin t.val → α),
       P.prefixMass t w ≠ 0 → (AutoregressiveLaw.ofPMF P.seqPMF).step t w = P.step t w
   | 0, _, _, _, _, t, _, _ => Fin.elim0 t
   | n + 1, α, _, _, P, t, w, hw => by
     classical
-    refine Fin.lastCases (motive := fun t : Fin (n + 1) ↦ ∀ w : Fin t.1 → α,
+    refine Fin.lastCases (motive := fun t : Fin (n + 1) ↦ ∀ w : Fin t.val → α,
       P.prefixMass t w ≠ 0 → (AutoregressiveLaw.ofPMF P.seqPMF).step t w = P.step t w)
       ?_ ?_ t w hw
     · intro u hu; ext a
@@ -515,7 +518,7 @@ sum over steps `t : Fin n` of the prefix-averaged conditional step entropies. -/
 theorem pmfShannonEntropyReal_seqPMF_eq_sum :
     ∀ {n : ℕ} {α : Type*} [Fintype α] (P : AutoregressiveLaw n α),
       pmfShannonEntropyReal P.seqPMF =
-        ∑ t : Fin n, ∑ w : Fin t.1 → α,
+        ∑ t : Fin n, ∑ w : Fin t.val → α,
           (P.prefixMass t w).toReal * pmfShannonEntropyReal (P.step t w)
   | 0, α, _, P => by
     rw [pmfShannonEntropyReal_def, Finset.univ_unique, Finset.sum_singleton,
@@ -551,16 +554,16 @@ theorem pmfShannonEntropyReal_seqPMF_le_mul_log_card {n : ℕ} {α : Type*} [Fin
     (P : AutoregressiveLaw n α) :
     pmfShannonEntropyReal P.seqPMF ≤ (n : ℝ) * Real.log (Fintype.card α) := by
   rw [pmfShannonEntropyReal_seqPMF_eq_sum]
-  calc ∑ t : Fin n, ∑ w : Fin t.1 → α,
+  calc ∑ t : Fin n, ∑ w : Fin t.val → α,
         (P.prefixMass t w).toReal * pmfShannonEntropyReal (P.step t w)
       ≤ ∑ _t : Fin n, Real.log (Fintype.card α) := by
         refine Finset.sum_le_sum fun t _ ↦ ?_
-        calc ∑ w : Fin t.1 → α,
+        calc ∑ w : Fin t.val → α,
               (P.prefixMass t w).toReal * pmfShannonEntropyReal (P.step t w)
-            ≤ ∑ w : Fin t.1 → α, (P.prefixMass t w).toReal * Real.log (Fintype.card α) :=
+            ≤ ∑ w : Fin t.val → α, (P.prefixMass t w).toReal * Real.log (Fintype.card α) :=
               Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
                 (pmfShannonEntropyReal_le_log_card (P.step t w)) ENNReal.toReal_nonneg
-          _ = (∑ w : Fin t.1 → α, (P.prefixMass t w).toReal) * Real.log (Fintype.card α) :=
+          _ = (∑ w : Fin t.val → α, (P.prefixMass t w).toReal) * Real.log (Fintype.card α) :=
               (Finset.sum_mul _ _ _).symm
           _ = Real.log (Fintype.card α) := by
               rw [← ENNReal.toReal_sum fun w _ ↦ prefixMass_ne_top P t w,
@@ -625,7 +628,7 @@ theorem klDiv_seqPMF_eq_sum :
     ∀ {n : ℕ} {α : Type*} [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
       (P Q : AutoregressiveLaw n α),
       klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure =
-        ∑ t : Fin n, ∑ w : Fin t.1 → α,
+        ∑ t : Fin n, ∑ w : Fin t.val → α,
           P.prefixMass t w * klDiv (P.step t w).toMeasure (Q.step t w).toMeasure
   | 0, α, _, _, _, P, Q => by
     have heq : P.seqPMF.toMeasure = Q.seqPMF.toMeasure := by
@@ -655,20 +658,20 @@ sequence divergence is bounded by `∑ t, Δ t`. -/
 theorem klDiv_seqPMF_le_sum_of_forall {n : ℕ} {α : Type*} [Fintype α]
     [MeasurableSpace α] [MeasurableSingletonClass α] (P Q : AutoregressiveLaw n α)
     {Δ : Fin n → ℝ≥0∞}
-    (hΔ : ∀ (t : Fin n) (w : Fin t.1 → α),
+    (hΔ : ∀ (t : Fin n) (w : Fin t.val → α),
       P.prefixMass t w ≠ 0 →
         klDiv (P.step t w).toMeasure (Q.step t w).toMeasure ≤ Δ t) :
     klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure ≤ ∑ t : Fin n, Δ t := by
   rw [klDiv_seqPMF_eq_sum]
   refine Finset.sum_le_sum fun t _ ↦ ?_
-  calc ∑ w : Fin t.1 → α,
+  calc ∑ w : Fin t.val → α,
         P.prefixMass t w * klDiv (P.step t w).toMeasure (Q.step t w).toMeasure
-      ≤ ∑ w : Fin t.1 → α, P.prefixMass t w * Δ t := by
+      ≤ ∑ w : Fin t.val → α, P.prefixMass t w * Δ t := by
         refine Finset.sum_le_sum fun w _ ↦ ?_
         by_cases hw : P.prefixMass t w = 0
         · simp [hw]
         · exact mul_le_mul_of_nonneg_left (hΔ t w hw) bot_le
-    _ = (∑ w : Fin t.1 → α, P.prefixMass t w) * Δ t := (Finset.sum_mul _ _ _).symm
+    _ = (∑ w : Fin t.val → α, P.prefixMass t w) * Δ t := (Finset.sum_mul _ _ _).symm
     _ = Δ t := by rw [P.sum_prefixMass_eq_one t, one_mul]
 
 /-- If every conditional step Kullback–Leibler divergence `klDiv (P.step t w) (Q.step t w)` is
@@ -676,7 +679,7 @@ finite, then the sequence Kullback–Leibler divergence
 `klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure` is finite. -/
 theorem klDiv_seqPMF_ne_top_of_forall {n : ℕ} {α : Type*} [Fintype α]
     [MeasurableSpace α] [MeasurableSingletonClass α] (P Q : AutoregressiveLaw n α)
-    (hfin : ∀ (t : Fin n) (w : Fin t.1 → α),
+    (hfin : ∀ (t : Fin n) (w : Fin t.val → α),
       klDiv (P.step t w).toMeasure (Q.step t w).toMeasure ≠ ∞) :
     klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure ≠ ∞ := by
   rw [klDiv_seqPMF_eq_sum, ENNReal.sum_ne_top]; intro t _
@@ -689,16 +692,16 @@ theorem toReal_klDiv_seqPMF_eq_sum {n : ℕ} {α : Type*} [Fintype α]
     [MeasurableSpace α] [MeasurableSingletonClass α] (P Q : AutoregressiveLaw n α)
     (hfin : klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure ≠ ∞) :
     (klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure).toReal =
-      ∑ t : Fin n, ∑ w : Fin t.1 → α,
+      ∑ t : Fin n, ∑ w : Fin t.val → α,
         (P.prefixMass t w).toReal *
           (klDiv (P.step t w).toMeasure (Q.step t w).toMeasure).toReal := by
   rw [klDiv_seqPMF_eq_sum] at hfin ⊢
   have ht_ne : ∀ t ∈ (Finset.univ : Finset (Fin n)),
-      (∑ w : Fin t.1 → α,
+      (∑ w : Fin t.val → α,
         P.prefixMass t w * klDiv (P.step t w).toMeasure (Q.step t w).toMeasure) ≠ ∞ :=
     fun t _ ↦ ENNReal.sum_ne_top.1 hfin t (Finset.mem_univ t)
   rw [ENNReal.toReal_sum ht_ne]; refine Finset.sum_congr rfl fun t ht ↦ ?_
-  have hw_ne : ∀ w ∈ (Finset.univ : Finset (Fin t.1 → α)),
+  have hw_ne : ∀ w ∈ (Finset.univ : Finset (Fin t.val → α)),
       P.prefixMass t w * klDiv (P.step t w).toMeasure (Q.step t w).toMeasure ≠ ∞ :=
     fun w _ ↦ ENNReal.sum_ne_top.1 (ht_ne t ht) w (Finset.mem_univ w)
   rw [ENNReal.toReal_sum hw_ne]; exact Finset.sum_congr rfl fun _ _ ↦ ENNReal.toReal_mul
@@ -707,10 +710,10 @@ theorem toReal_klDiv_seqPMF_eq_sum {n : ℕ} {α : Type*} [Fintype α]
 is finite. -/
 theorem toReal_klDiv_seqPMF_eq_sum_of_forall {n : ℕ} {α : Type*} [Fintype α]
     [MeasurableSpace α] [MeasurableSingletonClass α] (P Q : AutoregressiveLaw n α)
-    (hfin : ∀ (t : Fin n) (w : Fin t.1 → α),
+    (hfin : ∀ (t : Fin n) (w : Fin t.val → α),
       klDiv (P.step t w).toMeasure (Q.step t w).toMeasure ≠ ∞) :
     (klDiv P.seqPMF.toMeasure Q.seqPMF.toMeasure).toReal =
-      ∑ t : Fin n, ∑ w : Fin t.1 → α,
+      ∑ t : Fin n, ∑ w : Fin t.val → α,
         (P.prefixMass t w).toReal *
           (klDiv (P.step t w).toMeasure (Q.step t w).toMeasure).toReal :=
   toReal_klDiv_seqPMF_eq_sum P Q (klDiv_seqPMF_ne_top_of_forall P Q hfin)
@@ -753,7 +756,7 @@ theorem uniformBoolLaw_def (n : ℕ) :
 
 /-- Step kernel evaluation for `uniformBoolLaw`. -/
 @[simp, grind =]
-theorem uniformBoolLaw_step (n : ℕ) (t : Fin n) (w : Fin t.1 → Bool) :
+theorem uniformBoolLaw_step (n : ℕ) (t : Fin n) (w : Fin t.val → Bool) :
     (uniformBoolLaw n).step t w = PMF.uniformFintype Bool := rfl
 
 /-- Two-step binary parity Markov autoregressive law with parity bit `b : Bool`: step `0` is
@@ -761,14 +764,14 @@ uniform on `Bool`, and step `1` outputs `xor (w 0) b` deterministically. -/
 @[expose]
 noncomputable def parityBoolLaw (b : Bool) : AutoregressiveLaw 2 Bool where
   step t w :=
-    if h : t.1 = 0 then PMF.uniformFintype Bool
+    if h : t.val = 0 then PMF.uniformFintype Bool
     else PMF.pure (xor (w ⟨0, Nat.pos_of_ne_zero h⟩) b)
 
 /-- Definitional unfolding of `parityBoolLaw`. -/
 theorem parityBoolLaw_def (b : Bool) :
     parityBoolLaw b =
       ⟨fun t w ↦
-        if h : t.1 = 0 then PMF.uniformFintype Bool
+        if h : t.val = 0 then PMF.uniformFintype Bool
         else PMF.pure (xor (w ⟨0, Nat.pos_of_ne_zero h⟩) b)⟩ := rfl
 
 /-- Step-`0` kernel evaluation for `parityBoolLaw`. -/
@@ -801,19 +804,19 @@ theorem klDiv_parityBoolLaw_uniformBoolLaw (b : Bool) :
       ENNReal.ofReal (Real.log 2) := by
   rw [klDiv_seqPMF_eq_sum, Fin.sum_univ_two]
   -- Step 1: Step `0` has identical uniform kernels, so its KL summand vanishes.
-  have h0 : (∑ w : Fin (0 : Fin 2).1 → Bool,
+  have h0 : (∑ w : Fin (0 : Fin 2).val → Bool,
       (parityBoolLaw b).prefixMass 0 w *
         klDiv ((parityBoolLaw b).step 0 w).toMeasure
           ((uniformBoolLaw 2).step 0 w).toMeasure) = 0 := by simp
   -- Step 2: At step `1`, each 1-bit prefix has mass `1/2` and conditional divergence `log 2`.
-  have h1 : (∑ w : Fin (1 : Fin 2).1 → Bool,
+  have h1 : (∑ w : Fin (1 : Fin 2).val → Bool,
       (parityBoolLaw b).prefixMass 1 w *
         klDiv ((parityBoolLaw b).step 1 w).toMeasure
           ((uniformBoolLaw 2).step 1 w).toMeasure) = ENNReal.ofReal (Real.log 2) := by
     have hpref : ∀ w : Fin 1 → Bool, (parityBoolLaw b).prefixMass 1 w = (2 : ℝ≥0∞)⁻¹ := fun w ↦ by
       rw [AutoregressiveLaw.prefixMass_def]
       change (∏ j : Fin 1,
-        (parityBoolLaw b).step ⟨j.1, Nat.lt_trans j.2 (1 : Fin 2).isLt⟩
+        (parityBoolLaw b).step ⟨j.val, Nat.lt_trans j.isLt (1 : Fin 2).isLt⟩
           (prefixTake j w) (w j)) = (2 : ℝ≥0∞)⁻¹
       rw [Fin.prod_univ_one]
       change (parityBoolLaw b).step 0 (prefixTake (0 : Fin 1) w) (w 0) = (2 : ℝ≥0∞)⁻¹
@@ -830,7 +833,7 @@ theorem klDiv_parityBoolLaw_uniformBoolLaw (b : Bool) :
         klDiv ((parityBoolLaw b).step 1 w).toMeasure
           ((uniformBoolLaw 2).step 1 w).toMeasure) = _
     simp_rw [hpref, hstep, ← Finset.sum_mul, hcard, one_mul]
-  change (∑ w : Fin (0 : Fin 2).1 → Bool, _) + (∑ w : Fin (1 : Fin 2).1 → Bool, _) = _
+  change (∑ w : Fin (0 : Fin 2).val → Bool, _) + (∑ w : Fin (1 : Fin 2).val → Bool, _) = _
   rw [h0, h1, zero_add]
 
 /-- Real-valued Kullback–Leibler divergence of `parityBoolLaw b` against `uniformBoolLaw 2`. -/
@@ -843,20 +846,20 @@ theorem toReal_klDiv_parityBoolLaw_uniformBoolLaw (b : Bool) :
 theorem pmfShannonEntropyReal_parityBoolLaw (b : Bool) :
     pmfShannonEntropyReal (parityBoolLaw b).seqPMF = Real.log 2 := by
   rw [pmfShannonEntropyReal_seqPMF_eq_sum, Fin.sum_univ_two]
-  have h0 : (∑ w : Fin (0 : Fin 2).1 → Bool,
+  have h0 : (∑ w : Fin (0 : Fin 2).val → Bool,
       ((parityBoolLaw b).prefixMass 0 w).toReal *
         pmfShannonEntropyReal ((parityBoolLaw b).step 0 w)) = Real.log 2 := by
-    let _ : Unique (Fin (0 : Fin 2).1 → Bool) := inferInstanceAs (Unique (Fin 0 → Bool))
+    let _ : Unique (Fin (0 : Fin 2).val → Bool) := inferInstanceAs (Unique (Fin 0 → Bool))
     rw [Finset.univ_unique, Finset.sum_singleton, AutoregressiveLaw.prefixMass_zero,
       ENNReal.toReal_one, one_mul, parityBoolLaw_step_zero,
       (pmfShannonEntropyReal_eq_log_card_iff _).2 rfl]
     simp
-  have h1 : (∑ w : Fin (1 : Fin 2).1 → Bool,
+  have h1 : (∑ w : Fin (1 : Fin 2).val → Bool,
       ((parityBoolLaw b).prefixMass 1 w).toReal *
         pmfShannonEntropyReal ((parityBoolLaw b).step 1 w)) = 0 :=
     Finset.sum_eq_zero fun w _ ↦ by
       rw [parityBoolLaw_step_one, pmfShannonEntropyReal_pure, mul_zero]
-  change (∑ w : Fin (0 : Fin 2).1 → Bool, _) + (∑ w : Fin (1 : Fin 2).1 → Bool, _) = _
+  change (∑ w : Fin (0 : Fin 2).val → Bool, _) + (∑ w : Fin (1 : Fin 2).val → Bool, _) = _
   rw [h0, h1, add_zero]
 
 /-- Exact Shannon entropy of `uniformBoolLaw n` via the autoregressive chain rule. -/
@@ -864,7 +867,7 @@ theorem pmfShannonEntropyReal_uniformBoolLaw (n : ℕ) :
     pmfShannonEntropyReal (uniformBoolLaw n).seqPMF = (n : ℝ) * Real.log 2 := by
   rw [pmfShannonEntropyReal_seqPMF_eq_sum]
   have hstep : ∀ t : Fin n,
-      (∑ w : Fin t.1 → Bool,
+      (∑ w : Fin t.val → Bool,
         ((uniformBoolLaw n).prefixMass t w).toReal *
           pmfShannonEntropyReal ((uniformBoolLaw n).step t w)) = Real.log 2 := fun t ↦ by
     have hent : pmfShannonEntropyReal (PMF.uniformFintype Bool) = Real.log 2 := by
@@ -883,7 +886,7 @@ theorem mix_parityBoolLaw_eq_uniformBoolLaw :
   ext x; rw [PMF.mix_apply, AutoregressiveLaw.seqPMF_apply, AutoregressiveLaw.seqPMF_apply,
     AutoregressiveLaw.seqPMF_apply, Fin.prod_univ_two, Fin.prod_univ_two, Fin.prod_univ_two]
   have hp0f : prefixTake (0 : Fin 2) x = fun i ↦ Fin.elim0 i := funext fun i ↦ Fin.elim0 i
-  have hp1f : ∀ i : Fin (1 : Fin 2).1, prefixTake (1 : Fin 2) x i = x 0 := fun ⟨k, hk⟩ ↦ by
+  have hp1f : ∀ i : Fin (1 : Fin 2).val, prefixTake (1 : Fin 2) x i = x 0 := fun ⟨k, hk⟩ ↦ by
     obtain rfl : k = 0 := Nat.lt_one_iff.mp hk; rfl
   simp only [hp0f, parityBoolLaw_step_zero]
   change (2⁻¹ : ℝ≥0) * ((PMF.uniformFintype Bool) (x 0) *

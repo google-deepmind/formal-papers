@@ -7,7 +7,8 @@ module
 
 public import PaperLib.Probability.Concentration.MatrixBernstein.Intrinsic
 public import PaperLib.Probability.Moments.OrliczPsiNorm
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Probability.Distributions.Pareto.Basic

@@ -65,6 +65,11 @@ $\log |r_2|$.
   `PaperLib.NumberField.log_abs_simplestCubicRoot₂_lt`,
   `PaperLib.NumberField.log_abs_simplestCubicRoot_sum_eq_zero`: logarithmic enclosures and
   zero-sum identity for $n \ge 2$.
+
+## References
+
+* Tobias Hilgart, Volker Ziegler, *On a conjecture of Levesque and Waldschmidt*,
+  arXiv:2306.11331 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

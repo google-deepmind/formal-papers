@@ -1084,7 +1084,7 @@ theorem card_eigenvalues_abs_sub_le_two_mul_im_trace {N : ℕ} [NeZero N]
   have hspec : (E : ℂ) + (η : ℂ) * Complex.I ∉ spectrum ℂ A :=
     hA.notMem_spectrum_of_im_ne_zero (by simp [hη.ne'])
   have hres := Matrix.resolventTransform_spectralMeasure A hA hspec
-  rw [Fintype.card_fin] at hres
+  rw [Matrix.normalizedResolventTrace_def, Fintype.card_fin] at hres
   rw [hres, show (Fintype.card (Fin N) : ℝ) = (N : ℝ) by exact_mod_cast Fintype.card_fin N,
     div_le_iff₀ (Nat.cast_pos.mpr (NeZero.pos N))] at hcard
   linarith

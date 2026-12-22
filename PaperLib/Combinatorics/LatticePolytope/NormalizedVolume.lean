@@ -40,6 +40,11 @@ witnesses under standard Lean axioms.
   $\mathrm{Vol}_{\mathbb{Z}}(P) = h^*(P; 1)$, and Stanley's order-polytope normalized volume.
 - `LatticePolytope.unitSquare_eval_one_hStarPoly`,
   `LatticePolytope.singleton_zero_fin_one_sharpness`: positive and sharpness witnesses.
+
+## References
+
+* Congyi Luo, *A proof of the Athanasiadis-Chapoton ordinal-sum conjecture*, arXiv:2609.28507
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,20 +301,21 @@ private lemma ehrCount_eq_natCard_inter_inv_smul {ι : Type*} [Finite ι] (P : S
   let L : Set (ι → ℝ) := (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) : Set (ι → ℝ))
   have hq0 : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
   let decode : ∀ y : ↑(P ∩ (q : ℝ)⁻¹ • L), ι → ℤ := fun y ↦
-    (mem_stdLattice_iff_exists_intCast.mp ((Set.mem_inv_smul_set_iff₀ hq0 L y.1).mp y.2.2)).choose
-  have hdecode : ∀ y : ↑(P ∩ (q : ℝ)⁻¹ • L), intCast (decode y) = (q : ℝ) • y.1 := fun y ↦
     (mem_stdLattice_iff_exists_intCast.mp
-      ((Set.mem_inv_smul_set_iff₀ hq0 L y.1).mp y.2.2)).choose_spec
+        ((Set.mem_inv_smul_set_iff₀ hq0 L y.val).mp y.property.2)).choose
+  have hdecode : ∀ y : ↑(P ∩ (q : ℝ)⁻¹ • L), intCast (decode y) = (q : ℝ) • y.val := fun y ↦
+    (mem_stdLattice_iff_exists_intCast.mp
+      ((Set.mem_inv_smul_set_iff₀ hq0 L y.val).mp y.property.2)).choose_spec
   let toSub : latticeSet P q → ↑(P ∩ (q : ℝ)⁻¹ • L) := fun z ↦
-    ⟨(q : ℝ)⁻¹ • intCast z.1, by
-      rcases mem_latticeSet.mp z.2 with ⟨x, hx, hqx⟩
-      have hx_eq : x = (q : ℝ)⁻¹ • intCast z.1 := funext fun i ↦ by
-        have hi : (q : ℝ) * x i = (z.1 i : ℝ) := congrFun hqx i
+    ⟨(q : ℝ)⁻¹ • intCast z.val, by
+      rcases mem_latticeSet.mp z.property with ⟨x, hx, hqx⟩
+      have hx_eq : x = (q : ℝ)⁻¹ • intCast z.val := funext fun i ↦ by
+        have hi : (q : ℝ) * x i = (z.val i : ℝ) := congrFun hqx i
         rw [Pi.smul_apply, smul_eq_mul, intCast_apply, ← hi, inv_mul_cancel_left₀ hq0]
-      exact ⟨hx_eq ▸ hx, intCast z.1, mem_stdLattice_iff_exists_intCast.mpr ⟨z.1, rfl⟩, rfl⟩⟩
+      exact ⟨hx_eq ▸ hx, intCast z.val, mem_stdLattice_iff_exists_intCast.mpr ⟨z.val, rfl⟩, rfl⟩⟩
   have heq : latticeSet P q ≃ ↑(P ∩ (q : ℝ)⁻¹ • L) :=
     { toFun := toSub
-      invFun := fun y ↦ ⟨decode y, mem_latticeSet.mpr ⟨y.1, y.2.1, funext fun i ↦ by
+      invFun := fun y ↦ ⟨decode y, mem_latticeSet.mpr ⟨y.val, y.property.1, funext fun i ↦ by
         simpa only [intCast_apply] using (congrFun (hdecode y) i).symm⟩⟩
       left_inv := fun z ↦ Subtype.ext <| intCast_injective <| by
         simpa only [toSub, smul_inv_smul₀ hq0] using hdecode (toSub z)

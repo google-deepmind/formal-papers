@@ -76,6 +76,11 @@ rationals, and integer intervals:
   `Nat.isSumFree_Icc_schurBound_one_sub_one`,
   `Nat.exists_isSumFree_union_Icc_schurBound_two_sub_one`: Schur's monochromatic sum theorem,
   sum-free covering impossibility, and tightness at `r = 1` and `r = 2`.
+
+## References
+
+* Zhi-Xiong Wen, Wen Wu, Jie-Meng Zhang, *On the regular sum-free sets*, arXiv:1405.6493 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

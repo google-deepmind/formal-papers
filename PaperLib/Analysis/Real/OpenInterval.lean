@@ -70,6 +70,11 @@ This module develops foundational real-analysis infrastructure for nonempty open
   `Real.not_continuousAt_of_forall_openInterval_image_univ`.
 * `Real.cardinalMk_basis_rat_eq_continuum`, `Real.cardinalMk_range_basis_rat_eq_continuum`,
   `Real.exists_hamelBasis_one_mem`.
+
+## References
+
+* Péter Tóth, *Measurable solutions of an alternative functional equation*, arXiv:2508.17118
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -603,7 +608,7 @@ theorem exists_indexed_openIntervals_of_isOpen_nonempty {U : Set ℝ} (hU : IsOp
     have hpos : 0 < s.card := by
       obtain ⟨I, hI⟩ := h𝒞_ne
       exact Finset.card_pos.mpr ⟨I, hfin.mem_toFinset.mpr hI⟩
-    have he_mem : ∀ k, (e k : Set ℝ) ∈ 𝒞 := fun k ↦ hfin.mem_toFinset.mp (e k).2
+    have he_mem : ∀ k, (e k : Set ℝ) ∈ 𝒞 := fun k ↦ hfin.mem_toFinset.mp (e k).property
     refine ⟨s.card, hpos, fun k ↦ (e k : Set ℝ), ?_, fun k ↦ hmem _ (he_mem k), ?_⟩
     · intro i j hij
       exact hdisj (he_mem i) (he_mem j) (fun heq ↦ hij (e.injective (Subtype.ext heq)))
@@ -616,12 +621,12 @@ theorem exists_indexed_openIntervals_of_isOpen_nonempty {U : Set ℝ} (hU : IsOp
       ⟨hcount, hfin⟩
     obtain ⟨d⟩ := hden
     let e : ℕ ≃ 𝒞 := d.eqv.symm
-    refine ⟨fun k ↦ (e k : Set ℝ), ?_, fun k ↦ hmem _ (e k).2, ?_⟩
+    refine ⟨fun k ↦ (e k : Set ℝ), ?_, fun k ↦ hmem _ (e k).property, ?_⟩
     · intro i j hij
-      exact hdisj (e i).2 (e j).2 (fun heq ↦ hij (e.injective (Subtype.ext heq)))
+      exact hdisj (e i).property (e j).property (fun heq ↦ hij (e.injective (Subtype.ext heq)))
     · ext x
       simp only [Set.mem_iUnion, ← hunion, Set.mem_sUnion]
-      exact ⟨fun ⟨k, hk⟩ ↦ ⟨(e k : Set ℝ), (e k).2, hk⟩,
+      exact ⟨fun ⟨k, hk⟩ ↦ ⟨(e k : Set ℝ), (e k).property, hk⟩,
         fun ⟨I, hI, hxI⟩ ↦ ⟨e.symm ⟨I, hI⟩, by simpa using hxI⟩⟩
 
 /-! ### 4. Lebesgue Density-One Points and Positive Right-Interval Measure -/

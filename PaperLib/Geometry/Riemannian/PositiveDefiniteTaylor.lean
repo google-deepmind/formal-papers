@@ -30,6 +30,11 @@ $$d_{\mathrm{AI}}(A, B)^2 = G_C(B - A, B - A) +
   `Matrix.PosDefMatrix.frobNorm_sum_le`: Frobenius norm submultiplicativity and triangle bounds.
 * `Matrix.PosDefMatrix.dist_sq_sub_traceMetric_le`: local third-order Taylor expansion of
   `dist A B ^ 2` around `(C, C)` in terms of `traceMetric C (B - A) (B - A)`.
+
+## References
+
+* Argyn Kuketayev, *Connecting Riemannian Geometry and Statistical Inference for Correlation
+  Matrices*, arXiv:2608.27209 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

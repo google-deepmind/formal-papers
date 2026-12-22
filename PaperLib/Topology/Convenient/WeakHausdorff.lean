@@ -64,6 +64,11 @@ witnesses on `OnePoint ℚ` and `LineWithTwoOrigins`.
   `TopologicalSpace.LineWithTwoOrigins.not_weakHausdorffSpace`,
   `exists_nontrivial_cgwh_compact_not_t2`,
   `exists_nontrivial_cg_locallyHausdorff_not_weakHausdorff`.
+
+## References
+
+* Jeremy Brazas, *Constructing arcs from paths using Zorn's Lemma*, arXiv:2207.07242 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,9 +330,9 @@ theorem UWeakHausdorffSpace.isClosedMap_rangeFactorization {f : K → Y} (hf : C
       Set.rangeFactorization f '' F := by
     ext ⟨y, hy⟩
     simp only [Set.mem_preimage, Set.mem_range, Function.comp_apply, Set.mem_image, Subtype.ext_iff,
-      Set.rangeFactorization_coe, Subtype.exists, exists_prop]
+      subtypeVal_rangeFactorization, Subtype.exists, exists_prop]
   exact heq ▸ (UWeakHausdorffSpace.isClosed_range_of_continuous
-    (hf.comp continuous_subtype_val)).preimage continuous_subtype_val
+    (hf.comp continuous_subtypeVal)).preimage continuous_subtypeVal
 
 /-- `Set.rangeFactorization f` is a quotient map when `K : Type u` is compact Hausdorff. -/
 theorem UWeakHausdorffSpace.isQuotientMap_rangeFactorization {f : K → Y} (hf : Continuous f) :
@@ -439,9 +444,9 @@ instance instUWeakHausdorffSpacePi {α : Type w} {Y : α → Type v} [∀ a, Top
     have _ : ∀ a, T2Space (C a) := fun a ↦
       UWeakHausdorffSpace.t2Space_range ((continuous_apply a).comp f.continuous)
     have _ : T2Space (Set.univ.pi C) := T2Space.of_injective_continuous
-      (f := fun (z : Set.univ.pi C) a ↦ (⟨z.1 a, z.2 a (Set.mem_univ a)⟩ : C a))
+      (f := fun (z : Set.univ.pi C) a ↦ (⟨z.val a, z.property a (Set.mem_univ a)⟩ : C a))
       (fun _ _ hz ↦ Subtype.ext (funext fun a ↦ congrArg Subtype.val (congrFun hz a)))
-      (continuous_pi fun a ↦ ((continuous_apply a).comp continuous_subtype_val).subtype_mk _)
+      (continuous_pi fun a ↦ ((continuous_apply a).comp continuous_subtypeVal).subtype_mk _)
     let fBox : K → Set.univ.pi C := fun x ↦ ⟨f x, fun a _ ↦ ⟨x, rfl⟩⟩
     have himg : Set.range f = Subtype.val '' Set.range fBox := by ext; simp [fBox]
     exact himg ▸ hBox_closed.isClosedEmbedding_subtypeVal.isClosedMap _
@@ -481,9 +486,9 @@ private theorem isClosed_preimage_range_of_isClosedEmbedding {K : CompHaus.{u}} 
   have heq : Set.range (e.symm ∘ g₀) = ι ⁻¹' Set.range f := by
     ext a
     refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ⟨⟨x, a, hx.symm⟩, ?_⟩⟩
-    · subst hx; exact ⟨x.1, (congrArg Subtype.val (e.apply_symm_apply (g₀ x))).symm⟩
+    · subst hx; exact ⟨x.val, (congrArg Subtype.val (e.apply_symm_apply (g₀ x))).symm⟩
     · apply hι.injective
-      change (e (e.symm (g₀ ⟨x, a, hx.symm⟩))).1 = ι a
+      change (e (e.symm (g₀ ⟨x, a, hx.symm⟩))).val = ι a
       rw [e.apply_symm_apply]; exact hx
   exact heq ▸ UWeakHausdorffSpace.isClosed_range_of_continuous
     (e.symm.continuous.comp f.continuous.restrictPreimage)
@@ -726,9 +731,9 @@ theorem isKClosed_weakHausdorffSetoid_rel {Z : Type v} [TopologicalSpace Z] :
     IsKClosed.{u} {p : Z × Z | (weakHausdorffSetoid.{u} Z).r p.1 p.2} := by
   have heq : {p : Z × Z | (weakHausdorffSetoid.{u} Z).r p.1 p.2} =
       ⋂ s : {s : Setoid Z // UWeakHausdorffSpace.{u} (Quotient s)},
-        {p : Z × Z | s.1.r p.1 p.2} := by ext ⟨_, _⟩; simp [weakHausdorffSetoid_rel_iff]
+        {p : Z × Z | s.val.r p.1 p.2} := by ext ⟨_, _⟩; simp [weakHausdorffSetoid_rel_iff]
   exact heq ▸ IsKClosed.iInter fun s ↦
-    @isKClosed_rel_of_uWeakHausdorffSpace_quotient.{u} Z _ s.1 s.2
+    @isKClosed_rel_of_uWeakHausdorffSpace_quotient.{u} Z _ s.val s.property
 
 namespace WeakHausdorffQuotient
 
@@ -1071,7 +1076,7 @@ theorem not_uWeakHausdorffSpace : ¬ UWeakHausdorffSpace.{u} LineWithTwoOrigins 
   let K : CompHaus.{u} := CompHaus.of (ULift.{u} unitInterval)
   let f : C(K, LineWithTwoOrigins) :=
     ⟨fun x ↦ chart false (x.down : ℝ),
-     (continuous_chart false).comp (continuous_subtype_val.comp continuous_uliftDown)⟩
+     (continuous_chart false).comp (continuous_subtypeVal.comp continuous_uliftDown)⟩
   have hrange : Set.range f = Set.range fun x : unitInterval ↦ chart false (x : ℝ) := by
     ext z
     exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.down, hy⟩, fun ⟨x, hx⟩ ↦ ⟨ULift.up x, hx⟩⟩

@@ -1,6 +1,9 @@
 module
 
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.LineSection
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 
 import Mathlib.MeasureTheory.Covering.DensityTheorem
 
@@ -32,6 +35,12 @@ point** (`MeasureTheory.IsClosedBallLebesguePoint μ f x`) when
   `MeasureTheory.IsApproxContinuousAt.isClosedBallLebesguePoint_of_ae_norm_le`,
   `MeasureTheory.dyadicSpikeFun`, `MeasureTheory.isApproxContinuousAt_dyadicSpikeFun_zero`,
   `MeasureTheory.not_isClosedBallLebesguePoint_dyadicSpikeFun_zero`.
+
+## References
+
+* Ritva Hurri-Syrjänen, Javier C. Martínez-Perales, Carlos Pérez, Antti V. Vähäkangas, *On the
+  weighted inequality between the Gagliardo and Sobolev seminorms*, arXiv:2302.14029 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

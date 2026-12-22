@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import PaperLib.Optimization.BigM.IntervalIndicator
@@ -58,9 +63,15 @@ homotopy approximations over finite index sets:
   `Optimization.sum_rashsSigmoid_pos`,
   `Optimization.sum_normalizedSigmoidWeight_rashsSigmoid_smul_mem_convexHull`,
   `Optimization.sum_normalizedSigmoidWeight_cscSigmoid_smul_mem_convexHull`.
+
+## References
+
+* Danylo Malyuta, Yue Yu, Purnanand Elango, Behçet Açıkmeşe, *Advances in Trajectory
+  Optimization for Space Vehicle Control*, arXiv:2108.02335 (2021) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset
 open scoped Topology
@@ -72,6 +83,7 @@ namespace Optimization
 section ScalarSTC
 
 /-- Scalar trigger-implication state-triggered constraint: `q < 0 → c = 0`. -/
+@[expose]
 def IsTriggeredImplies (q c : ℝ) : Prop :=
   q < 0 → c = 0
 
@@ -83,6 +95,7 @@ lemma isTriggeredImplies_iff (q c : ℝ) : IsTriggeredImplies q c ↔ (q < 0 →
 
 /-- Slack formulation of a scalar state-triggered constraint: there exists `σ ≥ 0` such that
 `0 ≤ q + σ` and `σ * c = 0`. -/
+@[expose]
 def IsSlackSTC (q c : ℝ) : Prop :=
   ∃ σ : ℝ, 0 ≤ σ ∧ 0 ≤ q + σ ∧ σ * c = 0
 
@@ -96,6 +109,7 @@ lemma isSlackSTC_iff (q c : ℝ) :
 
 /-- Slack-free minimum formulation of a scalar state-triggered constraint:
 `-min 0 q * c = 0`. -/
+@[expose]
 def IsMinSTC (q c : ℝ) : Prop :=
   -min 0 q * c = 0
 
@@ -107,6 +121,7 @@ lemma isMinSTC_iff (q c : ℝ) : IsMinSTC q c ↔ -min 0 q * c = 0 := Iff.rfl
 
 /-- Bidirectional complementarity constraint `q < 0 ↔ c = 0`, which strictly refines
 `IsTriggeredImplies q c`. -/
+@[expose]
 def BidirectionalLCP (q c : ℝ) : Prop :=
   q < 0 ↔ c = 0
 
@@ -178,6 +193,7 @@ variable {ι γ : Type*}
 
 /-- Conjunctive--conjunctive (`AND--AND`) compound STC:
 `(∀ i, q i < 0) → ∀ j, c j = 0`. -/
+@[expose]
 def IsAndAndSTC (q : ι → ℝ) (c : γ → ℝ) : Prop :=
   (∀ i, q i < 0) → ∀ j, c j = 0
 
@@ -191,6 +207,7 @@ lemma isAndAndSTC_iff (q : ι → ℝ) (c : γ → ℝ) :
 
 /-- Disjunctive--conjunctive (`OR--AND`) compound STC:
 `(∃ i, q i < 0) → ∀ j, c j = 0`. -/
+@[expose]
 def IsOrAndSTC (q : ι → ℝ) (c : γ → ℝ) : Prop :=
   (∃ i, q i < 0) → ∀ j, c j = 0
 
@@ -204,6 +221,7 @@ lemma isOrAndSTC_iff (q : ι → ℝ) (c : γ → ℝ) :
 
 /-- Conjunctive--disjunctive (`AND--OR`) compound STC:
 `(∀ i, q i < 0) → ∃ j, c j = 0`. -/
+@[expose]
 def IsAndOrSTC (q : ι → ℝ) (c : γ → ℝ) : Prop :=
   (∀ i, q i < 0) → ∃ j, c j = 0
 
@@ -217,6 +235,7 @@ lemma isAndOrSTC_iff (q : ι → ℝ) (c : γ → ℝ) :
 
 /-- Disjunctive--disjunctive (`OR--OR`) compound STC:
 `(∃ i, q i < 0) → ∃ j, c j = 0`. -/
+@[expose]
 def IsOrOrSTC (q : ι → ℝ) (c : γ → ℝ) : Prop :=
   (∃ i, q i < 0) → ∃ j, c j = 0
 
@@ -537,6 +556,7 @@ variable {ι γ : Type*}
 /-- Big-$M$ mixed-integer switching predicate for `IsAndAndSTC q c`: each `ζ i` is binary
 (`IsBinary (ζ i)`, i.e. `ζ i = 0 ∨ ζ i = 1`), `-ζ i * M ≤ q i ≤ (1 - ζ i) * M` for all `i`, and
 `-(1 - ∏ i, ζ i) * M ≤ c j ≤ (1 - ∏ i, ζ i) * M` for all `j`. -/
+@[expose]
 def IsMipTriggered [Fintype ι] (M : ℝ) (q : ι → ℝ) (c : γ → ℝ) (ζ : ι → ℝ) : Prop :=
   (∀ i, IsBinary (ζ i)) ∧
     (∀ i, -ζ i * M ≤ q i ∧ q i ≤ (1 - ζ i) * M) ∧
@@ -622,6 +642,7 @@ section SigmoidHomotopy
 variable {ι : Type*}
 
 /-- Smooth RASHS sigmoid homotopy function: `∏ i, (1 + Real.exp (κ * q i))⁻¹`. -/
+@[expose]
 noncomputable def rashsSigmoid [Fintype ι] (q : ι → ℝ) (κ : ℝ) : ℝ :=
   ∏ i : ι, (1 + Real.exp (κ * q i))⁻¹
 
@@ -630,6 +651,7 @@ lemma rashsSigmoid_def [Fintype ι] (q : ι → ℝ) (κ : ℝ) :
     rashsSigmoid q κ = ∏ i : ι, (1 + Real.exp (κ * q i))⁻¹ := rfl
 
 /-- Smooth CSC sigmoid homotopy function: `∏ i, (1 / 2) * (1 - Real.tanh (κ * q i))`. -/
+@[expose]
 noncomputable def cscSigmoid [Fintype ι] (q : ι → ℝ) (κ : ℝ) : ℝ :=
   ∏ i : ι, (1 / 2 : ℝ) * (1 - Real.tanh (κ * q i))
 
@@ -816,6 +838,7 @@ theorem tendsto_cscSigmoid_atTop_zero_of_pos [Fintype ι] {q : ι → ℝ} (hq :
   exact (tendsto_rashsSigmoid_atTop_zero_of_pos hq).comp (tendsto_id.const_mul_atTop zero_lt_two)
 
 /-- Normalized weight `w k / ∑ j, w j` associated with a finite family of weights `w : ι → ℝ`. -/
+@[expose]
 noncomputable def normalizedSigmoidWeight [Fintype ι] (w : ι → ℝ) (k : ι) : ℝ :=
   w k / ∑ j : ι, w j
 
@@ -930,7 +953,7 @@ section Witnesses
 
 /-- Non-vacuity, bidirectional complementarity separation, slack non-uniqueness, and negative
 trigger witnesses for scalar state-triggered constraints. -/
-theorem scalar_stc_and_bidirectionalLCP_witnesses :
+private theorem scalar_stc_and_bidirectionalLCP_witnesses :
     (IsTriggeredImplies 1 0 ∧ IsSlackSTC 1 0 ∧ IsMinSTC 1 0 ∧ ¬ BidirectionalLCP 1 0) ∧
       ((0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ 1 + 0 ∧ (0 : ℝ) * 0 = 0) ∧
       ((0 : ℝ) ≤ 2 ∧ (0 : ℝ) ≤ 1 + 2 ∧ (2 : ℝ) * 0 = 0) ∧
@@ -946,7 +969,7 @@ theorem scalar_stc_and_bidirectionalLCP_witnesses :
 
 /-- Separation witnesses demonstrating that `IsAndAndSTC`, `IsOrAndSTC`, `IsAndOrSTC`, and
 `IsOrOrSTC` are pairwise inequivalent on `Fin 2`. -/
-theorem compound_stc_separation_witnesses :
+private theorem compound_stc_separation_witnesses :
     (IsAndAndSTC ![-1, 1] ![0, 1] ∧ IsAndOrSTC ![-1, 1] ![0, 1] ∧
         IsOrOrSTC ![-1, 1] ![0, 1] ∧ ¬ IsOrAndSTC ![-1, 1] ![0, 1]) ∧
       (IsAndOrSTC ![-1, -1] ![0, 1] ∧ IsOrOrSTC ![-1, -1] ![0, 1] ∧
@@ -969,7 +992,7 @@ theorem compound_stc_separation_witnesses :
 /-- Positive Big-$M$ switching witness on `Fin 2`, boundary ambiguity at `q = 0` (`c = 0`), and
 sharpness counterexamples at `M = 1 > 0` showing that violating `|q i| ≤ M` or `|c j| ≤ M` breaks
 feasibility of `IsMipTriggered`. -/
-theorem mip_triggered_exact_and_sharpness_witnesses :
+private theorem mip_triggered_exact_and_sharpness_witnesses :
     IsMipTriggered (2 : ℝ) ![-1, 1] ![0, 2] ![1, 0] ∧
       (IsMipTriggered (1 : ℝ) ![0] ![0] ![0] ∧ IsMipTriggered (1 : ℝ) ![0] ![0] ![1]) ∧
       (IsAndAndSTC ![2] ![0] ∧ ¬ ∃ ζ : Fin 1 → ℝ, IsMipTriggered (1 : ℝ) ![2] ![0] ζ) ∧
@@ -1004,7 +1027,7 @@ theorem mip_triggered_exact_and_sharpness_witnesses :
 
 /-- Concrete `Fin 2` evaluation and convex-hull witnesses for RASHS/CSC sigmoids and normalized
 weights. -/
-theorem sigmoid_and_convex_combination_witnesses (κ : ℝ) :
+private theorem sigmoid_and_convex_combination_witnesses (κ : ℝ) :
     rashsSigmoid (0 : Fin 2 → ℝ) κ = 1 / 4 ∧
       cscSigmoid (0 : Fin 2 → ℝ) κ = 1 / 4 ∧
       (∑ k : Fin 2, normalizedSigmoidWeight

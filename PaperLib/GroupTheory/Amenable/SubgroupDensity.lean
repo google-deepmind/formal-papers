@@ -8,6 +8,7 @@ module
 public import PaperLib.GroupTheory.Amenable.CompactDensity
 
 import TauCeti.GroupTheory.Amenable.Abelian
+import TauCeti.GroupTheory.Amenable.Extension
 
 /-!
 # Subgroup Mean Extensions, Density Scaling Laws, and Mean–Compact Convolution
@@ -65,6 +66,8 @@ extension). All results are proved unconditionally under standard Lean axioms (`
 * W. Rudin, *Fourier Analysis on Groups* (1962), Interscience Tracts in Pure and Applied
   Mathematics 12, Wiley, New York, Chapter 1.
 * W. Rudin, *Real and Complex Analysis* (3rd ed., McGraw-Hill, 1987), ISBN 0-07-100276-6.
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -132,7 +135,7 @@ theorem exists_pushforwardAddMean_eq {φ : G →+ H} (hφ : Surjective φ)
         (fun x : Multiplicative G ↦ Multiplicative.ofAdd (φ x.toAdd)) f) =
       algebraMap ℝ (UCB N) ((f : Multiplicative H →ᵇ ℝ) q) := UCB.ext fun k ↦ by
     have hval : Multiplicative.ofAdd (φ (s q * N.subtype k).toAdd) = q := by
-      change φM (s q * k.1) = q; rw [map_mul, hs q, k.2, mul_one]
+      change φM (s q * k.val) = q; rw [map_mul, hs q, k.property, mul_one]
     simp only [UCB.compRightAlgHomOfDiscrete_apply, hval]; rfl
   rw [hconst, Mean.map_algebraMap]
 
@@ -179,7 +182,7 @@ private lemma restrictAddSubgroup_extendZeroAddSubgroup (H : AddSubgroup G)
     (f : UCB (Multiplicative H)) :
     UCB.restrictAddSubgroup H (extendZeroAddSubgroup H f) = f := UCB.ext fun x ↦ by
   rw [UCB.restrictAddSubgroup_apply,
-    extendZeroAddSubgroup_apply_mem H f (x := Multiplicative.ofAdd (x.toAdd : G)) x.toAdd.2]
+    extendZeroAddSubgroup_apply_mem H f (x := Multiplicative.ofAdd (x.toAdd : G)) x.toAdd.property]
   rfl
 
 private lemma extendZeroAddSubgroup_restrictAddSubgroup_of_vanish_compl (H : AddSubgroup G)
@@ -258,7 +261,8 @@ theorem extendSubgroupMean_apply_of_vanish_compl (H : AddSubgroup G) [H.FiniteIn
       rw [UCB.compRightAlgHomOfDiscrete_apply]
       exact hf _ fun hmem ↦ hq <| by
         have hsq : (s q).toAdd ∈ H := by
-          have h1 : (s q).toAdd + (k.toAdd : G) ∈ H := hmem; simpa using H.sub_mem h1 k.toAdd.2
+          have h1 : (s q).toAdd + (k.toAdd : G) ∈ H := hmem
+          simpa using H.sub_mem h1 k.toAdd.property
         exact (hs q).symm.trans ((QuotientAddGroup.eq_zero_iff (s q).toAdd).mpr hsq)
     rw [hzero, map_zero]
   · intro hnot; exact (hnot (Finset.mem_univ 1)).elim
@@ -312,7 +316,7 @@ theorem eq_extendSubgroupMean_of_vanish_compl (H : AddSubgroup G) [H.FiniteIndex
             {g : G | quotientHomMul H (Multiplicative.ofAdd g) = q} := by
           change quotientHomMul H (s q * subgroupInclusionMul H k) = q
           have hk : quotientHomMul H (subgroupInclusionMul H k) = 1 :=
-            (QuotientAddGroup.eq_zero_iff (k.toAdd : G)).mpr k.toAdd.2
+            (QuotientAddGroup.eq_zero_iff (k.toAdd : G)).mpr k.toAdd.property
           rw [map_mul, hs q, hk, mul_one]
         rw [UCB.restrictAddSubgroup_apply, UCB.compRightAlgHomOfDiscrete_apply,
           show (gq : Multiplicative G →ᵇ ℝ) (Multiplicative.ofAdd (k.toAdd : G)) =
@@ -410,8 +414,8 @@ private lemma isLeftInvariant_restrictSubgroupMean (H : AddSubgroup G) [H.Finite
       have hiff : ((subgroupInclusionMul H h)⁻¹ * x).toAdd ∈ H ↔ x.toAdd ∈ H := by
         have : ((subgroupInclusionMul H h)⁻¹ * x).toAdd = -(h.toAdd : G) + x.toAdd := rfl
         rw [this]
-        exact ⟨fun hm ↦ by simpa using H.add_mem h.toAdd.2 hm,
-          fun hm ↦ H.add_mem (H.neg_mem h.toAdd.2) hm⟩
+        exact ⟨fun hm ↦ by simpa using H.add_mem h.toAdd.property hm,
+          fun hm ↦ H.add_mem (H.neg_mem h.toAdd.property) hm⟩
       by_cases hx : x.toAdd ∈ H
       · rw [extendZeroAddSubgroup_apply_mem H _ hx, UCB.leftTranslation_apply,
           UCB.leftTranslation_apply, extendZeroAddSubgroup_apply_mem H f (hiff.mpr hx)]; rfl
@@ -507,13 +511,13 @@ variable {G K : Type*} [AddCommGroup G] [TopologicalSpace G] [DiscreteTopology G
 /-- Restriction of `τ : G →ₜ+ K` to `H →ₜ+ closureImageAddSubgroup τ H`. -/
 def restrictClosureImageHom (τ : G →ₜ+ K) (H : AddSubgroup G) :
     H →ₜ+ closureImageAddSubgroup τ H where
-  toFun x := ⟨τ x.1, AddSubgroup.le_topologicalClosure _ ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨τ x.val, AddSubgroup.le_topologicalClosure _ ⟨x.val, x.property, rfl⟩⟩
   map_zero' := Subtype.ext (map_zero τ)
   map_add' _ _ := Subtype.ext (map_add τ _ _)
   continuous_toFun := continuous_of_discreteTopology
 
 @[simp] theorem restrictClosureImageHom_apply (τ : G →ₜ+ K) (H : AddSubgroup G) (x : H) :
-    ((restrictClosureImageHom τ H x : closureImageAddSubgroup τ H) : K) = τ x.1 := (rfl)
+    ((restrictClosureImageHom τ H x : closureImageAddSubgroup τ H) : K) = τ x.val := (rfl)
 
 /-- `restrictClosureImageHom τ H` has dense range in `closureImageAddSubgroup τ H`. -/
 theorem denseRange_restrictClosureImageHom (τ : G →ₜ+ K) (H : AddSubgroup G) :
@@ -570,7 +574,7 @@ theorem integral_indicator_closedAddSubgroup_addHaarProb (L : ClosedAddSubgroup 
   let k : ℕ := L.toAddSubgroup.index
   have hk_ne : k ≠ 0 := AddSubgroup.index_ne_zero (H := L.toAddSubgroup)
   have hL_meas : MeasurableSet (L : Set K) := L.isClosed'.measurableSet
-  have hemb : MeasurableEmbedding (Subtype.val : L → K) := MeasurableEmbedding.subtype_coe hL_meas
+  have hemb : MeasurableEmbedding (Subtype.val : L → K) := MeasurableEmbedding.subtypeVal hL_meas
   let μL : Measure L := (k : ℝ≥0∞) • Measure.comap (Subtype.val : L → K) mK
   -- Step 1: Normalize and verify left-invariance so `μL = addHaarProb L`.
   have _ : IsProbabilityMeasure μL := ⟨by
@@ -587,7 +591,7 @@ theorem integral_indicator_closedAddSubgroup_addHaarProb (L : ClosedAddSubgroup 
       · rintro ⟨y, hy, rfl⟩; exact ⟨a + y, hy, rfl⟩
       · rintro ⟨y, hy, hxy⟩
         have hxL : x ∈ L := by
-          rw [eq_sub_of_add_eq' hxy.symm]; exact L.toAddSubgroup.sub_mem y.2 a.2
+          rw [eq_sub_of_add_eq' hxy.symm]; exact L.toAddSubgroup.sub_mem y.property a.property
         refine ⟨⟨x, hxL⟩, ?_, rfl⟩
         have : a + ⟨x, hxL⟩ = y := Subtype.ext hxy.symm; simpa [this] using hy
     rw [himg, measure_preimage_add]⟩
@@ -668,14 +672,14 @@ theorem setRnDensity_extendSubgroupMean_ae_eq {τ : G →ₜ+ K} (hτ : DenseRan
   -- Step 1: Verify measurability and `MemLp 2` for the piecewise scaled density `ρ_rhs`.
   have hρ_meas : Measurable ρ_rhs := by
     have hemb : MeasurableEmbedding (Subtype.val : K_H → K) :=
-      MeasurableEmbedding.subtype_coe K_H.isClosed'.measurableSet
+      MeasurableEmbedding.subtypeVal K_H.isClosed'.measurableSet
     have hfun : ρ_rhs = Function.extend (Subtype.val : K_H → K) (fun y ↦ c * ρ_H y) 0 := by
       ext x; by_cases hx : x ∈ K_H
       · simpa [ρ_rhs, hx] using
           (Subtype.val_injective.extend_apply (fun y ↦ c * ρ_H y) 0 ⟨x, hx⟩).symm
       · change (if hx : x ∈ K_H then c * ρ_H ⟨x, hx⟩ else 0) = _
         rw [dite_eq_right_iff.mpr fun h ↦ (hx h).elim,
-          Function.extend_apply' _ _ _ (by rintro ⟨y, rfl⟩; exact hx y.2), Pi.zero_apply]
+          Function.extend_apply' _ _ _ (by rintro ⟨y, rfl⟩; exact hx y.property), Pi.zero_apply]
     rw [hfun]
     exact hemb.measurable_extend
       (measurable_const.mul (measurable_setRnDensity _ _ _)) measurable_const
@@ -703,7 +707,7 @@ theorem setRnDensity_extendSubgroupMean_ae_eq {τ : G →ₜ+ K} (hτ : DenseRan
       ((UCB.compAddDenseHom τ h * setIndicatorUCB B : UCB (Multiplicative G)) :
         Multiplicative G →ᵇ ℝ) x = 0 := fun x hx ↦ by
     simp [Set.indicator_of_notMem fun hB ↦ hx (hBH hB)]
-  let hK : C(K_H, ℝ) := h.comp ⟨Subtype.val, continuous_subtype_val⟩
+  let hK : C(K_H, ℝ) := h.comp ⟨Subtype.val, continuous_subtypeVal⟩
   have hrest : UCB.restrictAddSubgroup H (UCB.compAddDenseHom τ h * setIndicatorUCB B) =
       UCB.compAddDenseHom (restrictClosureImageHom τ H) hK * setIndicatorUCB (Subtype.val ⁻¹' B) :=
     UCB.ext fun _ ↦ by simp [hK, Set.indicator, Set.mem_preimage]
@@ -718,7 +722,7 @@ theorem setRnDensity_extendSubgroupMean_ae_eq {τ : G →ₜ+ K} (hτ : DenseRan
           (c * ∫ y : K_H, hK y * ρ_H y ∂(TopologicalAddGroup.addHaarProb K_H)) := by
         congr 1; rw [← integral_const_mul]
         refine integral_congr_ae <| Eventually.of_forall fun y ↦ ?_
-        have hy : (y : K) ∈ K_H := y.2
+        have hy : (y : K) ∈ K_H := y.property
         simp only [hy, ↓reduceDIte, hK, ContinuousMap.comp_apply, ContinuousMap.coe_mk]; ring
     _ = (H.index : ℝ)⁻¹ *
           μ (UCB.compAddDenseHom (restrictClosureImageHom τ H) hK *

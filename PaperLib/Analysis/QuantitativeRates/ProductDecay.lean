@@ -35,6 +35,12 @@ Kohlenbach--Pinto 2022; Dinis--Pinto 2023) over `PaperLib.Analysis.QuantitativeR
 - `QuantitativeRates.isProductDecayModulus_div_add`
 - `QuantitativeRates.isProductDecayModulus_inv_add_two_witness`,
   `QuantitativeRates.not_isProductDecayModulus_geom_quarter`
+
+## References
+
+* Nicoleta Dumitru, Laurentiu Leustean, *Quantitative asymptotic regularity and $T$-asymptotic
+  regularity for the inexact generalized Halpern iteration*, arXiv:2603.17105 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -88,6 +88,11 @@ symmetric subsets), and fiber-counting weight distributions and minimum distance
   `InformationTheory.le_hammingMinDist_genericEvalCode_iff`.
 * `InformationTheory.ternarySimplexUnivEvalCode_parameters`,
   `InformationTheory.ternaryTwoWeightEvalCode_parameters`.
+
+## References
+
+* Rumi Melih Pelen, *Three Weight Ternary Linear Codes from Non-Weakly Regular Bent Functions*,
+  arXiv:2201.07113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,13 +113,13 @@ abbrev nonzeroSubset (S : Set V) : Type _ :=
 
 /-- Every element of `nonzeroSubset S` belongs to `S`. -/
 @[simp]
-theorem nonzeroSubset_mem {S : Set V} (x : nonzeroSubset S) : x.1 ∈ S :=
-  x.2.1
+theorem nonzeroSubset_mem {S : Set V} (x : nonzeroSubset S) : x.val ∈ S :=
+  x.property.1
 
 /-- Every element of `nonzeroSubset S` is nonzero. -/
 @[simp]
-theorem nonzeroSubset_ne_zero {S : Set V} (x : nonzeroSubset S) : x.1 ≠ 0 :=
-  x.2.2
+theorem nonzeroSubset_ne_zero {S : Set V} (x : nonzeroSubset S) : x.val ≠ 0 :=
+  x.property.2
 
 /-- The range of coercion from `nonzeroSubset S` to `V` is `S \ {0}`. -/
 theorem range_val_nonzeroSubset (S : Set V) :
@@ -153,9 +158,10 @@ theorem fintype_card_nonzeroSubset_eq_card_erase [DecidableEq V] (S : Set V)
   rw [← Fintype.card_coe (S.toFinset.erase 0)]
   refine Fintype.card_congr ?_
   exact
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2.2, Set.mem_toFinset.mpr x.2.1⟩⟩
-      invFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mp (Finset.mem_of_mem_erase x.2),
-        Finset.ne_of_mem_erase x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property.2,
+      Set.mem_toFinset.mpr x.property.1⟩⟩
+      invFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mp (Finset.mem_of_mem_erase x.property),
+        Finset.ne_of_mem_erase x.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
 
@@ -184,24 +190,24 @@ variable {F V : Type*} [CommSemiring F] [AddCommMonoid V] [Module F V]
 `B : LinearMap.BilinForm F V` and a subset `S ⊆ V`, sending `u` to `fun x ↦ B u x.1`. -/
 def genericEvalMap (B : LinearMap.BilinForm F V) (S : Set V) :
     V →ₗ[F] (nonzeroSubset S → F) where
-  toFun u x := B u x.1
+  toFun u x := B u x.val
   map_add' u v := by
     ext x
-    exact B.add_left u v x.1
+    exact B.add_left u v x.val
   map_smul' a u := by
     ext x
-    exact B.smul_left a u x.1
+    exact B.smul_left a u x.val
 
 /-- Definitional expansion of `InformationTheory.genericEvalMap`. -/
 theorem genericEvalMap_def (B : LinearMap.BilinForm F V) (S : Set V) (u : V) :
-    genericEvalMap B S u = fun x ↦ B u x.1 :=
+    genericEvalMap B S u = fun x ↦ B u x.val :=
   rfl
 
 /-- Pointwise evaluation of `genericEvalMap B S`. -/
 @[simp, grind =]
 theorem genericEvalMap_apply (B : LinearMap.BilinForm F V) (S : Set V) (u : V)
     (x : nonzeroSubset S) :
-    genericEvalMap B S u x = B u x.1 :=
+    genericEvalMap B S u x = B u x.val :=
   rfl
 
 /-- The second generic construction linear code
@@ -236,8 +242,8 @@ theorem euclideanGenericEvalCode_def {ι : Type*} [Fintype ι] (S : Set (ι → 
 /-- Pointwise evaluation of `genericEvalMap` for the standard Euclidean dot product. -/
 theorem euclideanGenericEvalMap_apply {ι : Type*} [Fintype ι]
     (S : Set (ι → F)) (u : ι → F) (x : nonzeroSubset S) :
-    genericEvalMap (dotProductBilin F F) S u x = u ⬝ᵥ x.1 :=
-  dotProductBilin_apply_apply F F u x.1
+    genericEvalMap (dotProductBilin F F) S u x = u ⬝ᵥ x.val :=
+  dotProductBilin_apply_apply F F u x.val
 
 end GenericEvalDef
 
@@ -252,7 +258,7 @@ theorem ker_genericEvalMap {F V : Type*} [CommSemiring F] [AddCommMonoid V] [Mod
     LinearMap.ker (genericEvalMap B S) = B.orthogonal (Submodule.span F S) := by
   ext u
   rw [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff]
-  change (fun x : nonzeroSubset S ↦ B u x.1) = 0 ↔ u ∈ (Submodule.span F S).orthogonalBilin B
+  change (fun x : nonzeroSubset S ↦ B u x.val) = 0 ↔ u ∈ (Submodule.span F S).orthogonalBilin B
   rw [Submodule.mem_orthogonalBilin_span]
   constructor
   · intro hu x hx
@@ -315,7 +321,7 @@ theorem span_eq_of_subset {F V : Type*} [Field F] [Fintype F] [AddCommGroup V] [
     have := Nat.sub_add_cancel hW
     omega
   have hinj : Function.Injective (fun x : nonzeroSubset S ↦
-      (⟨x.1, Submodule.subset_span x.2.1⟩ : Submodule.span F S)) :=
+      (⟨x.val, Submodule.subset_span x.property.1⟩ : Submodule.span F S)) :=
     fun x y hxy ↦ Subtype.ext (Subtype.mk.inj hxy)
   have hcard_le : Fintype.card (nonzeroSubset S) ≤ Fintype.card (Submodule.span F S) :=
     Fintype.card_le_of_injective _ hinj
@@ -362,11 +368,11 @@ theorem card_bilin_eq_on_submodule_of_not_mem_orthogonal {F V : Type*} [Field F]
     [DecidableEq F] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
     {B : LinearMap.BilinForm F V} (W : Submodule F V) [Fintype W] (hBsym : B.IsRefl)
     (u : V) (hu : u ∉ B.orthogonal W) (c : F) :
-    Fintype.card {x : W // B u x.1 = c} = Fintype.card F ^ (Module.finrank F W - 1) := by
+    Fintype.card {x : W // B u x.val = c} = Fintype.card F ^ (Module.finrank F W - 1) := by
   classical
   let φ : W →ₗ[F] F :=
-    { toFun := fun x ↦ B u x.1
-      map_add' := fun x y ↦ B.add_right u x.1 y.1
+    { toFun := fun x ↦ B u x.val
+      map_add' := fun x y ↦ B.add_right u x.val y.val
       map_smul' := fun a x ↦ by simp [B.smul_right] }
   have hex : ∃ w : W, φ w ≠ 0 := by
     rw [LinearMap.BilinForm.mem_orthogonal_iff] at hu
@@ -377,18 +383,18 @@ theorem card_bilin_eq_on_submodule_of_not_mem_orthogonal {F V : Type*} [Field F]
   have hsurj : Function.Surjective φ := fun a ↦
     ⟨(a * (φ w₀)⁻¹) • w₀, by simp [mul_assoc, inv_mul_cancel₀ hw₀]⟩
   obtain ⟨x_c, hx_c⟩ := hsurj c
-  have hequiv : LinearMap.ker φ ≃ {x : W // B u x.1 = c} :=
-    { toFun := fun y ↦ ⟨x_c + y.1, by
-        have hy : φ y.1 = 0 := LinearMap.mem_ker.mp y.2
-        change φ (x_c + y.1) = c
+  have hequiv : LinearMap.ker φ ≃ {x : W // B u x.val = c} :=
+    { toFun := fun y ↦ ⟨x_c + y.val, by
+        have hy : φ y.val = 0 := LinearMap.mem_ker.mp y.property
+        change φ (x_c + y.val) = c
         rw [map_add, hx_c, hy, add_zero]⟩
-      invFun := fun x ↦ ⟨x.1 - x_c, by
+      invFun := fun x ↦ ⟨x.val - x_c, by
         rw [LinearMap.mem_ker, map_sub]
-        change φ x.1 - φ x_c = 0
+        change φ x.val - φ x_c = 0
         rw [hx_c]
-        exact sub_eq_zero.mpr x.2⟩
-      left_inv := fun y ↦ Subtype.ext (add_sub_cancel_left x_c y.1)
-      right_inv := fun x ↦ Subtype.ext (add_sub_cancel x_c x.1) }
+        exact sub_eq_zero.mpr x.property⟩
+      left_inv := fun y ↦ Subtype.ext (add_sub_cancel_left x_c y.val)
+      right_inv := fun x ↦ Subtype.ext (add_sub_cancel x_c x.val) }
   have hrk := LinearMap.finrank_range_add_finrank_ker φ
   rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_self] at hrk
   have hker_dim : Module.finrank F (LinearMap.ker φ) = Module.finrank F W - 1 := by omega
@@ -401,9 +407,9 @@ theorem sum_addChar_bilin_submodule_eq_zero {p : ℕ} [Fact p.Prime] {V : Type*}
     [Module (ZMod p) V] {B : LinearMap.BilinForm (ZMod p) V} (W : Submodule (ZMod p) V)
     [Fintype W] (hBsym : B.IsRefl) (u : V) (hu : u ∉ B.orthogonal W)
     {ψ : AddChar (ZMod p) ℂ} (hψ : ψ.IsPrimitive) :
-    ∑ x : W, ψ (B u x.1) = 0 := by
+    ∑ x : W, ψ (B u x.val) = 0 := by
   let φ : AddChar W ℂ := ψ.compAddMonoidHom
-    { toFun := fun x ↦ B u x.1
+    { toFun := fun x ↦ B u x.val
       map_zero' := by simp
       map_add' := fun x y ↦ by simp [B.add_right] }
   have hne : φ ≠ 1 := by
@@ -444,26 +450,26 @@ theorem card_mul_hammingNorm_genericEvalMap {p : ℕ} [Fact p.Prime] {V : Type*}
     [Fintype (nonzeroSubset S)] (u : V) {ψ : AddChar (ZMod p) ℂ} (hψ : ψ.IsPrimitive) :
     (p : ℂ) * (hammingNorm (genericEvalMap B S u) : ℂ) =
       (p - 1 : ℂ) * (Fintype.card (nonzeroSubset S) : ℂ) -
-        ∑ y ∈ Finset.univ.erase (0 : ZMod p), ∑ x : nonzeroSubset S, ψ (y * B u x.1) := by
+        ∑ y ∈ Finset.univ.erase (0 : ZMod p), ∑ x : nonzeroSubset S, ψ (y * B u x.val) := by
   have hsum :
       ∑ x : nonzeroSubset S,
-        ((p - 1 : ℂ) - ∑ y ∈ Finset.univ.erase (0 : ZMod p), ψ (y * B u x.1)) =
-      ∑ x : nonzeroSubset S, (if B u x.1 = 0 then (0 : ℂ) else (p : ℂ)) :=
-    Finset.sum_congr rfl fun x _ ↦ sub_sum_erase_zero_addChar hψ (B u x.1)
+        ((p - 1 : ℂ) - ∑ y ∈ Finset.univ.erase (0 : ZMod p), ψ (y * B u x.val)) =
+      ∑ x : nonzeroSubset S, (if B u x.val = 0 then (0 : ℂ) else (p : ℂ)) :=
+    Finset.sum_congr rfl fun x _ ↦ sub_sum_erase_zero_addChar hψ (B u x.val)
   have hlhs :
       ∑ x : nonzeroSubset S,
-        ((p - 1 : ℂ) - ∑ y ∈ Finset.univ.erase (0 : ZMod p), ψ (y * B u x.1)) =
+        ((p - 1 : ℂ) - ∑ y ∈ Finset.univ.erase (0 : ZMod p), ψ (y * B u x.val)) =
       (p - 1 : ℂ) * (Fintype.card (nonzeroSubset S) : ℂ) -
-        ∑ y ∈ Finset.univ.erase (0 : ZMod p), ∑ x : nonzeroSubset S, ψ (y * B u x.1) := by
+        ∑ y ∈ Finset.univ.erase (0 : ZMod p), ∑ x : nonzeroSubset S, ψ (y * B u x.val) := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm,
       Finset.sum_comm]
   have hrhs :
-      ∑ x : nonzeroSubset S, (if B u x.1 = 0 then (0 : ℂ) else (p : ℂ)) =
+      ∑ x : nonzeroSubset S, (if B u x.val = 0 then (0 : ℂ) else (p : ℂ)) =
         (p : ℂ) * (hammingNorm (genericEvalMap B S u) : ℂ) := by
     have hite : ∀ x : nonzeroSubset S,
-        (if B u x.1 = 0 then (0 : ℂ) else (p : ℂ)) =
+        (if B u x.val = 0 then (0 : ℂ) else (p : ℂ)) =
           if genericEvalMap B S u x ≠ 0 then (p : ℂ) else 0 := fun x ↦ by
-      by_cases hx : B u x.1 = 0 <;> simp [hx]
+      by_cases hx : B u x.val = 0 <;> simp [hx]
     simp_rw [hite, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
     rfl
   exact hrhs.symm.trans (hsum.symm.trans hlhs)
@@ -479,7 +485,7 @@ theorem card_mul_hammingNorm_genericEvalMap_toFinset {p : ℕ} [Fact p.Prime] {V
         ∑ y ∈ Finset.univ.erase (0 : ZMod p), ∑ x ∈ S.toFinset, ψ (y * B u x) := by
   classical
   have herase_sum : ∀ y : ZMod p,
-      ∑ x ∈ S.toFinset.erase 0, ψ (y * B u x) = ∑ x : nonzeroSubset S, ψ (y * B u x.1) := by
+      ∑ x ∈ S.toFinset.erase 0, ψ (y * B u x) = ∑ x : nonzeroSubset S, ψ (y * B u x.val) := by
     intro y
     refine Finset.sum_bij (fun x hx ↦ ⟨x, Set.mem_toFinset.mp (Finset.mem_of_mem_erase hx),
       Finset.ne_of_mem_erase hx⟩) ?_ ?_ ?_ ?_
@@ -488,7 +494,8 @@ theorem card_mul_hammingNorm_genericEvalMap_toFinset {p : ℕ} [Fact p.Prime] {V
     · intro x₁ _ x₂ _ h
       exact congrArg Subtype.val h
     · intro x _
-      exact ⟨x.1, Finset.mem_erase.mpr ⟨x.2.2, Set.mem_toFinset.mpr x.2.1⟩, Subtype.ext rfl⟩
+      exact ⟨x.val, Finset.mem_erase.mpr ⟨x.property.2, Set.mem_toFinset.mpr x.property.1⟩,
+        Subtype.ext rfl⟩
     · intro _ _
       rfl
   rw [card_mul_hammingNorm_genericEvalMap B S u hψ]
@@ -500,7 +507,7 @@ theorem card_mul_hammingNorm_genericEvalMap_toFinset {p : ℕ} [Fact p.Prime] {V
       rw [← fintype_card_nonzeroSubset_eq_card_erase S] at h1
       exact_mod_cast h1
     have hsum_S : ∀ y : ZMod p,
-        ∑ x ∈ S.toFinset, ψ (y * B u x) = 1 + ∑ x : nonzeroSubset S, ψ (y * B u x.1) := by
+        ∑ x ∈ S.toFinset, ψ (y * B u x) = 1 + ∑ x : nonzeroSubset S, ψ (y * B u x.val) := by
       intro y
       rw [← Finset.add_sum_erase S.toFinset (fun x ↦ ψ (y * B u x)) h0fin, B.zero_right, mul_zero,
         AddChar.map_zero_eq_one, herase_sum]
@@ -517,7 +524,7 @@ theorem card_mul_hammingNorm_genericEvalMap_toFinset {p : ℕ} [Fact p.Prime] {V
     have hcard_S : S.toFinset.card = Fintype.card (nonzeroSubset S) := by
       rw [fintype_card_nonzeroSubset_eq_card_erase S, herase_eq]
     have hsum_S : ∀ y : ZMod p,
-        ∑ x ∈ S.toFinset, ψ (y * B u x) = ∑ x : nonzeroSubset S, ψ (y * B u x.1) := by
+        ∑ x ∈ S.toFinset, ψ (y * B u x) = ∑ x : nonzeroSubset S, ψ (y * B u x.val) := by
       intro y
       rw [← herase_eq, herase_sum]
     simp_rw [hsum_S]
@@ -548,36 +555,36 @@ theorem exists_int_sum_exp_ternary_of_neg_mem {V : Type*} [AddCommGroup V] [Modu
     (B : LinearMap.BilinForm (ZMod 3) V) {S : Set V} [Fintype (nonzeroSubset S)]
     (hS : ∀ x ∈ S, -x ∈ S) (u : V) :
     ∃ Z : ℤ,
-      ∑ x : nonzeroSubset S, Complex.exp (2 * Real.pi * Complex.I / 3) ^ (B u x.1).val = (Z : ℂ) ∧
+      ∑ x : nonzeroSubset S, Complex.exp (2 * Real.pi * Complex.I / 3) ^ (B u x.val).val = (Z : ℂ) ∧
         (3 : ℤ) * (hammingNorm (genericEvalMap B S u) : ℤ) =
           2 * (Fintype.card (nonzeroSubset S) : ℤ) - 2 * Z := by
   classical
   let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / 3)
   let U : Finset (nonzeroSubset S) := Finset.univ
-  let F0 := U.filter fun x ↦ B u x.1 = 0
-  let F1 := U.filter fun x ↦ B u x.1 = 1
-  let F2 := U.filter fun x ↦ B u x.1 = 2
-  have hneg_mem : ∀ x : nonzeroSubset S, -x.1 ∈ S ∧ -x.1 ≠ 0 := fun x ↦
-    ⟨hS x.1 x.2.1, neg_ne_zero.mpr x.2.2⟩
+  let F0 := U.filter fun x ↦ B u x.val = 0
+  let F1 := U.filter fun x ↦ B u x.val = 1
+  let F2 := U.filter fun x ↦ B u x.val = 2
+  have hneg_mem : ∀ x : nonzeroSubset S, -x.val ∈ S ∧ -x.val ≠ 0 := fun x ↦
+    ⟨hS x.val x.property.1, neg_ne_zero.mpr x.property.2⟩
   have hcard12 : F1.card = F2.card := by
-    refine Finset.card_bij (fun x _ ↦ ⟨-x.1, hneg_mem x⟩) ?_ ?_ ?_
+    refine Finset.card_bij (fun x _ ↦ ⟨-x.val, hneg_mem x⟩) ?_ ?_ ?_
     · intro x hx
-      have hx1 : B u x.1 = 1 := (Finset.mem_filter.mp hx).2
+      have hx1 : B u x.val = 1 := (Finset.mem_filter.mp hx).2
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      change B u (-x.1) = 2
+      change B u (-x.val) = 2
       rw [B.neg_right, hx1]
       decide
     · intro x₁ _ x₂ _ h
       exact Subtype.ext (neg_injective (congrArg Subtype.val h))
     · intro y hy
-      have hy2 : B u y.1 = 2 := (Finset.mem_filter.mp hy).2
-      refine ⟨⟨-y.1, hneg_mem y⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
-        Subtype.ext (neg_neg y.1)⟩
-      change B u (-y.1) = 1
+      have hy2 : B u y.val = 2 := (Finset.mem_filter.mp hy).2
+      refine ⟨⟨-y.val, hneg_mem y⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
+        Subtype.ext (neg_neg y.val)⟩
+      change B u (-y.val) = 1
       rw [B.neg_right, hy2]
       decide
-  have hpart : ∀ x ∈ U, (B u x.1 = 0 ∨ B u x.1 = 1) ∨ B u x.1 = 2 := fun x _ ↦ by
-    rcases zmod_three_cases (B u x.1) with h | h | h
+  have hpart : ∀ x ∈ U, (B u x.val = 0 ∨ B u x.val = 1) ∨ B u x.val = 2 := fun x _ ↦ by
+    rcases zmod_three_cases (B u x.val) with h | h | h
     · exact Or.inl (Or.inl h)
     · exact Or.inl (Or.inr h)
     · exact Or.inr h
@@ -585,7 +592,7 @@ theorem exists_int_sum_exp_ternary_of_neg_mem {V : Type*} [AddCommGroup V] [Modu
     rw [h0] at h1
     exact absurd h1 (by decide)
   have hdisj012 : Disjoint (F0 ∪ F1) F2 := Finset.disjoint_left.mpr fun x hx01 hx2 ↦ by
-    have h2 : B u x.1 = 2 := (Finset.mem_filter.mp hx2).2
+    have h2 : B u x.val = 2 := (Finset.mem_filter.mp hx2).2
     rcases Finset.mem_union.mp hx01 with hx0 | hx1
     · rw [(Finset.mem_filter.mp hx0).2] at h2; exact absurd h2 (by decide)
     · rw [(Finset.mem_filter.mp hx1).2] at h2; exact absurd h2 (by decide)
@@ -613,7 +620,7 @@ theorem exists_int_sum_exp_ternary_of_neg_mem {V : Type*} [AddCommGroup V] [Modu
       rw [Finset.mem_filter, Finset.mem_union, Finset.mem_filter, Finset.mem_filter,
         genericEvalMap_apply]
       simp only [Finset.mem_univ, ne_eq, true_and]
-      rcases zmod_three_cases (B u x.1) with h | h | h <;> rw [h] <;> decide
+      rcases zmod_three_cases (B u x.val) with h | h | h <;> rw [h] <;> decide
     have hdisj12 : Disjoint F1 F2 := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by
       rw [h1] at h2
       exact absurd h2 (by decide)
@@ -621,22 +628,22 @@ theorem exists_int_sum_exp_ternary_of_neg_mem {V : Type*} [AddCommGroup V] [Modu
     rw [hfilt, Finset.card_union_of_disjoint hdisj12, hcard12]
     omega
   have hsum :
-      ∑ x : nonzeroSubset S, ω ^ (B u x.1).val = ((F0.card : ℤ) - (F1.card : ℤ) : ℂ) := by
-    change ∑ x ∈ U, ω ^ (B u x.1).val = _
+      ∑ x : nonzeroSubset S, ω ^ (B u x.val).val = ((F0.card : ℤ) - (F1.card : ℤ) : ℂ) := by
+    change ∑ x ∈ U, ω ^ (B u x.val).val = _
     rw [← hunion, Finset.sum_union hdisj012, Finset.sum_union hdisj01]
-    have hs0 : ∑ x ∈ F0, ω ^ (B u x.1).val = (F0.card : ℂ) := by
-      have hterm : ∀ x ∈ F0, ω ^ (B u x.1).val = 1 := fun x hx ↦ by
+    have hs0 : ∑ x ∈ F0, ω ^ (B u x.val).val = (F0.card : ℂ) := by
+      have hterm : ∀ x ∈ F0, ω ^ (B u x.val).val = 1 := fun x hx ↦ by
         rw [(Finset.mem_filter.mp hx).2]
         simp
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, mul_one]
-    have hs1 : ∑ x ∈ F1, ω ^ (B u x.1).val = (F1.card : ℂ) * ω := by
-      have hterm : ∀ x ∈ F1, ω ^ (B u x.1).val = ω := fun x hx ↦ by
+    have hs1 : ∑ x ∈ F1, ω ^ (B u x.val).val = (F1.card : ℂ) * ω := by
+      have hterm : ∀ x ∈ F1, ω ^ (B u x.val).val = ω := fun x hx ↦ by
         rw [(Finset.mem_filter.mp hx).2]
         have hval : (1 : ZMod 3).val = 1 := rfl
         rw [hval, pow_one]
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
-    have hs2 : ∑ x ∈ F2, ω ^ (B u x.1).val = (F1.card : ℂ) * ω ^ 2 := by
-      have hterm : ∀ x ∈ F2, ω ^ (B u x.1).val = ω ^ 2 := fun x hx ↦ by
+    have hs2 : ∑ x ∈ F2, ω ^ (B u x.val).val = (F1.card : ℂ) * ω ^ 2 := by
+      have hterm : ∀ x ∈ F2, ω ^ (B u x.val).val = ω ^ 2 := fun x hx ↦ by
         rw [(Finset.mem_filter.mp hx).2]
         have hval : (2 : ZMod 3).val = 2 := rfl
         rw [hval]
@@ -647,7 +654,7 @@ theorem exists_int_sum_exp_ternary_of_neg_mem {V : Type*} [AddCommGroup V] [Modu
     linear_combination (F1.card : ℂ) * hω
   dsimp only [ω] at hsum
   have hsum' : ∑ x : nonzeroSubset S,
-      Complex.exp (2 * Real.pi * Complex.I / 3) ^ (B u x.1).val =
+      Complex.exp (2 * Real.pi * Complex.I / 3) ^ (B u x.val).val =
       (((F0.card : ℤ) - (F1.card : ℤ) : ℤ) : ℂ) := by
     simpa using hsum
   refine ⟨(F0.card : ℤ) - (F1.card : ℤ), hsum', ?_⟩
@@ -668,13 +675,14 @@ theorem exists_int_sum_exp_ternary_of_neg_mem_toFinset {V : Type*} [AddCommGroup
   obtain ⟨Z₀, hsum₀, hwt₀⟩ := exists_int_sum_exp_ternary_of_neg_mem B hS u
   let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / 3)
   have herase :
-      ∑ x ∈ S.toFinset.erase 0, ω ^ (B u x).val = ∑ x : nonzeroSubset S, ω ^ (B u x.1).val := by
+      ∑ x ∈ S.toFinset.erase 0, ω ^ (B u x).val = ∑ x : nonzeroSubset S, ω ^ (B u x.val).val := by
     refine Finset.sum_bij (fun x hx ↦ ⟨x, Set.mem_toFinset.mp (Finset.mem_of_mem_erase hx),
       Finset.ne_of_mem_erase hx⟩) ?_ ?_ ?_ ?_
     · intro x _; exact Finset.mem_univ _
     · intro x₁ _ x₂ _ h; exact congrArg Subtype.val h
     · intro x _
-      exact ⟨x.1, Finset.mem_erase.mpr ⟨x.2.2, Set.mem_toFinset.mpr x.2.1⟩, Subtype.ext rfl⟩
+      exact ⟨x.val, Finset.mem_erase.mpr ⟨x.property.2, Set.mem_toFinset.mpr x.property.1⟩,
+        Subtype.ext rfl⟩
     · intro _ _; rfl
   by_cases h0 : (0 : V) ∈ S
   · have h0fin : (0 : V) ∈ S.toFinset := Set.mem_toFinset.mpr h0
@@ -724,7 +732,7 @@ theorem card_fiber_hammingNorm_genericEvalMap {F V : Type*} [CommRing F] [Decida
     obtain ⟨u₀, hu₀, rfl⟩ := Finset.mem_image.mp hc
     have hwc : hammingNorm (f u₀) = w := (Finset.mem_filter.mp hu₀).2
     have heq : Uw.filter (fun u ↦ f u = f u₀) =
-        Finset.univ.image (fun k : LinearMap.ker f ↦ u₀ + k.1) := by
+        Finset.univ.image (fun k : LinearMap.ker f ↦ u₀ + k.val) := by
       ext u
       simp only [Uw, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       constructor
@@ -732,21 +740,21 @@ theorem card_fiber_hammingNorm_genericEvalMap {F V : Type*} [CommRing F] [Decida
         refine ⟨⟨u - u₀, ?_⟩, add_sub_cancel u₀ u⟩
         rw [LinearMap.mem_ker, map_sub, hfu, sub_self]
       · rintro ⟨k, rfl⟩
-        have hk : f k.1 = 0 := LinearMap.mem_ker.mp k.2
-        have hfu : f (u₀ + k.1) = f u₀ := by rw [map_add, hk, add_zero]
+        have hk : f k.val = 0 := LinearMap.mem_ker.mp k.property
+        have hfu : f (u₀ + k.val) = f u₀ := by rw [map_add, hk, add_zero]
         exact ⟨hfu ▸ hwc, hfu⟩
-    have hinj : Function.Injective (fun k : LinearMap.ker f ↦ u₀ + k.1) :=
+    have hinj : Function.Injective (fun k : LinearMap.ker f ↦ u₀ + k.val) :=
       fun k₁ k₂ h ↦ Subtype.ext (add_left_cancel h)
     rw [heq, Finset.card_image_of_injective _ hinj, Finset.card_univ]
   have hTw : Tw.card = Set.weightDistribution C w := by
     rw [Set.weightDistribution_def, ← Fintype.card_coe Tw, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr ?_
     exact
-      { toFun := fun c ↦ ⟨c.1, by
-          obtain ⟨u, hu, hfu⟩ := Finset.mem_image.mp c.2
+      { toFun := fun c ↦ ⟨c.val, by
+          obtain ⟨u, hu, hfu⟩ := Finset.mem_image.mp c.property
           exact ⟨⟨u, hfu⟩, hfu ▸ (Finset.mem_filter.mp hu).2⟩⟩
-        invFun := fun c ↦ ⟨c.1, by
-          obtain ⟨⟨u, hfu⟩, hwc⟩ := c.2
+        invFun := fun c ↦ ⟨c.val, by
+          obtain ⟨⟨u, hfu⟩, hwc⟩ := c.property
           exact Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfu.symm ▸ hwc⟩,
             hfu⟩⟩
         left_inv := fun c ↦ Subtype.ext rfl
@@ -884,7 +892,7 @@ private lemma hammingNorm_euclidean_univ_eq {u : Fin 3 → ZMod 3} (hu : u ≠ 0
   have hzero_all : (Finset.univ.filter fun x : Fin 3 → ZMod 3 ↦ u ⬝ᵥ x = 0).card = 9 := by
     have heq : (Finset.univ.filter fun x : Fin 3 → ZMod 3 ↦ u ⬝ᵥ x = 0).card =
         Fintype.card {x : (⊤ : Submodule (ZMod 3) (Fin 3 → ZMod 3)) //
-          B u x.1 = 0} := by
+          B u x.val = 0} := by
       rw [Fintype.card_subtype]
       refine Finset.card_bij (fun x _ ↦ ⟨x, Submodule.mem_top⟩) ?_ ?_ ?_
       · intro x hx
@@ -893,7 +901,7 @@ private lemma hammingNorm_euclidean_univ_eq {u : Fin 3 → ZMod 3} (hu : u ≠ 0
       · intro x₁ _ x₂ _ h
         exact congrArg Subtype.val h
       · intro x hx
-        exact ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        exact ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           by simpa [B] using (Finset.mem_filter.mp hx).2⟩, Subtype.ext rfl⟩
     rw [heq, hfib]
   have hpart := Finset.card_filter_add_card_filter_not
@@ -903,9 +911,9 @@ private lemma hammingNorm_euclidean_univ_eq {u : Fin 3 → ZMod 3} (hu : u ≠ 0
       (Finset.univ.filter fun x : Fin 3 → ZMod 3 ↦ ¬ u ⬝ᵥ x = 0).card := by
     change (Finset.univ.filter fun x : nonzeroSubset (Set.univ : Set (Fin 3 → ZMod 3)) ↦
       genericEvalMap B Set.univ u x ≠ 0).card = _
-    refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
     · intro x hx
-      have hne : u ⬝ᵥ x.1 ≠ 0 := by simpa [B] using (Finset.mem_filter.mp hx).2
+      have hne : u ⬝ᵥ x.val ≠ 0 := by simpa [B] using (Finset.mem_filter.mp hx).2
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩
     · intro x₁ _ x₂ _ h
       exact Subtype.ext h
@@ -1022,7 +1030,7 @@ private lemma card_nonzeroSubset_ternaryFirstCoordNeZero :
   classical
   have heq : ternaryFirstCoordNeZero.toFinset =
       Finset.univ.image (fun p : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ↦
-        (![p.1.1, p.2.1, p.2.2] : Fin 3 → ZMod 3)) := by
+        (![p.1.val, p.2.1, p.2.2] : Fin 3 → ZMod 3)) := by
     ext x
     simp only [Set.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_image,
       Finset.mem_univ, true_and, Prod.exists, Subtype.exists]
@@ -1034,7 +1042,7 @@ private lemma card_nonzeroSubset_ternaryFirstCoordNeZero :
     · rintro ⟨a, ha, b, c, rfl⟩
       simpa using ha
   have hinj : Function.Injective (fun p : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ↦
-      (![p.1.1, p.2.1, p.2.2] : Fin 3 → ZMod 3)) := by
+      (![p.1.val, p.2.1, p.2.2] : Fin 3 → ZMod 3)) := by
     rintro ⟨⟨a₁, _⟩, b₁, c₁⟩ ⟨⟨a₂, _⟩, b₂, c₂⟩ h
     have ha : a₁ = a₂ := by simpa using congrFun h 0
     have hb : b₁ = b₂ := by simpa using congrFun h 1
@@ -1048,21 +1056,21 @@ private lemma hammingNorm_ternaryFirstCoordNeZero (u : Fin 3 → ZMod 3) :
     hammingNorm (genericEvalMap (dotProductBilin (ZMod 3) (ZMod 3)) ternaryFirstCoordNeZero u) =
       if u = 0 then 0 else if u 1 = 0 ∧ u 2 = 0 then 18 else 12 := by
   let e : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ≃ nonzeroSubset ternaryFirstCoordNeZero :=
-    { toFun := fun p ↦ ⟨![p.1.1, p.2.1, p.2.2],
-        ⟨by simpa using p.1.2, fun h ↦ p.1.2 (by simpa using congrFun h 0)⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1 0, x.2.1⟩, (x.1 1, x.1 2)⟩
+    { toFun := fun p ↦ ⟨![p.1.val, p.2.1, p.2.2],
+        ⟨by simpa using p.1.property, fun h ↦ p.1.property (by simpa using congrFun h 0)⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val 0, x.property.1⟩, (x.val 1, x.val 2)⟩
       left_inv := fun ⟨⟨_, _⟩, _, _⟩ ↦ rfl
       right_inv := fun x ↦ Subtype.ext (by ext i; fin_cases i <;> rfl) }
   have hwt_eq :
       hammingNorm (genericEvalMap (dotProductBilin (ZMod 3) (ZMod 3))
         ternaryFirstCoordNeZero u) =
       (Finset.univ.filter fun p : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ↦
-        u 0 * p.1.1 + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0).card := by
+        u 0 * p.1.val + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0).card := by
     change (Finset.univ.filter fun x : nonzeroSubset ternaryFirstCoordNeZero ↦
       genericEvalMap (dotProductBilin (ZMod 3) (ZMod 3)) ternaryFirstCoordNeZero u x ≠ 0).card = _
     refine Finset.card_bij (fun x _ ↦ e.symm x) ?_ ?_ ?_
     · intro x hx
-      have hne : u ⬝ᵥ x.1 ≠ 0 := by simpa using (Finset.mem_filter.mp hx).2
+      have hne : u ⬝ᵥ x.val ≠ 0 := by simpa using (Finset.mem_filter.mp hx).2
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       rw [dotProduct, Fin.sum_univ_three, add_assoc] at hne
       exact hne
@@ -1070,7 +1078,7 @@ private lemma hammingNorm_ternaryFirstCoordNeZero (u : Fin 3 → ZMod 3) :
       exact e.symm.injective h
     · intro p hp
       refine ⟨e p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, e.symm_apply_apply p⟩
-      have hne : u 0 * p.1.1 + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0 := (Finset.mem_filter.mp hp).2
+      have hne : u 0 * p.1.val + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0 := (Finset.mem_filter.mp hp).2
       rw [genericEvalMap_apply, dotProductBilin_apply_apply, dotProduct, Fin.sum_univ_three,
         add_assoc]
       simpa [e] using hne
@@ -1087,74 +1095,74 @@ private lemma hammingNorm_ternaryFirstCoordNeZero (u : Fin 3 → ZMod 3) :
         ext i
         fin_cases i <;> simp [h0, hu1, hu2]
       have hfilt : (Finset.univ.filter fun p : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ↦
-          u 0 * p.1.1 + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0) = Finset.univ := by
+          u 0 * p.1.val + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0) = Finset.univ := by
         ext p
-        simp [hu1, hu2, hu0_coord, p.1.2]
+        simp [hu1, hu2, hu0_coord, p.1.property]
       rw [hfilt, Finset.card_univ, Fintype.card_prod, Fintype.card_prod,
         card_nonzero_zmod_three, ZMod.card]
       simp [hu1, hu2]
     · simp only [hu12, ite_false]
       have hinner : ∀ a : {a : ZMod 3 // a ≠ 0},
           (Finset.univ.filter fun bc : ZMod 3 × ZMod 3 ↦
-            u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) ≠ 0).card = 6 := by
+            u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) ≠ 0).card = 6 := by
         intro a
         have hzero : (Finset.univ.filter fun bc : ZMod 3 × ZMod 3 ↦
-            u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) = 0).card = 3 := by
+            u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) = 0).card = 3 := by
           by_cases hu1 : u 1 = 0
           · have hu2 : u 2 ≠ 0 := fun h2 ↦ hu12 ⟨hu1, h2⟩
             have heq : (Finset.univ.filter fun bc : ZMod 3 × ZMod 3 ↦
-                u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) = 0) =
-                Finset.univ.image (fun b : ZMod 3 ↦ (b, -(u 0 * a.1) * (u 2)⁻¹)) := by
+                u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) = 0) =
+                Finset.univ.image (fun b : ZMod 3 ↦ (b, -(u 0 * a.val) * (u 2)⁻¹)) := by
               ext ⟨b, c⟩
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, hu1, zero_mul, zero_add,
                 Finset.mem_image, Prod.mk.injEq]
               constructor
               · intro h
                 refine ⟨b, rfl, ?_⟩
-                have hc : u 2 * c = -(u 0 * a.1) := eq_neg_of_add_eq_zero_right h
-                calc -(u 0 * a.1) * (u 2)⁻¹
-                    = (u 2)⁻¹ * -(u 0 * a.1) := mul_comm _ _
+                have hc : u 2 * c = -(u 0 * a.val) := eq_neg_of_add_eq_zero_right h
+                calc -(u 0 * a.val) * (u 2)⁻¹
+                    = (u 2)⁻¹ * -(u 0 * a.val) := mul_comm _ _
                   _ = (u 2)⁻¹ * (u 2 * c) := by rw [hc]
                   _ = c := inv_mul_cancel_left₀ hu2 c
               · rintro ⟨_, rfl, rfl⟩
-                calc u 0 * a.1 + u 2 * (-(u 0 * a.1) * (u 2)⁻¹)
-                    = u 0 * a.1 - u 0 * a.1 * (u 2 * (u 2)⁻¹) := by ring
+                calc u 0 * a.val + u 2 * (-(u 0 * a.val) * (u 2)⁻¹)
+                    = u 0 * a.val - u 0 * a.val * (u 2 * (u 2)⁻¹) := by ring
                   _ = 0 := by rw [mul_inv_cancel₀ hu2]; ring
             rw [heq, Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).1),
               Finset.card_univ, ZMod.card]
           · have heq : (Finset.univ.filter fun bc : ZMod 3 × ZMod 3 ↦
-                u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) = 0) =
-                Finset.univ.image (fun c : ZMod 3 ↦ (-(u 0 * a.1 + u 2 * c) * (u 1)⁻¹, c)) := by
+                u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) = 0) =
+                Finset.univ.image (fun c : ZMod 3 ↦ (-(u 0 * a.val + u 2 * c) * (u 1)⁻¹, c)) := by
               ext ⟨b, c⟩
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
                 Prod.mk.injEq]
               constructor
               · intro h
                 refine ⟨c, ?_, rfl⟩
-                have hb : u 1 * b = -(u 0 * a.1 + u 2 * c) := by
+                have hb : u 1 * b = -(u 0 * a.val + u 2 * c) := by
                   linear_combination h
-                calc -(u 0 * a.1 + u 2 * c) * (u 1)⁻¹
-                    = (u 1)⁻¹ * -(u 0 * a.1 + u 2 * c) := mul_comm _ _
+                calc -(u 0 * a.val + u 2 * c) * (u 1)⁻¹
+                    = (u 1)⁻¹ * -(u 0 * a.val + u 2 * c) := mul_comm _ _
                   _ = (u 1)⁻¹ * (u 1 * b) := by rw [hb]
                   _ = b := inv_mul_cancel_left₀ hu1 b
               · rintro ⟨c', rfl, rfl⟩
-                calc u 0 * a.1 + (u 1 * (-(u 0 * a.1 + u 2 * c') * (u 1)⁻¹) + u 2 * c')
-                    = u 0 * a.1 - (u 0 * a.1 + u 2 * c') * (u 1 * (u 1)⁻¹) + u 2 * c' := by ring
+                calc u 0 * a.val + (u 1 * (-(u 0 * a.val + u 2 * c') * (u 1)⁻¹) + u 2 * c')
+                    = u 0 * a.val - (u 0 * a.val + u 2 * c') * (u 1 * (u 1)⁻¹) + u 2 * c' := by ring
                   _ = 0 := by rw [mul_inv_cancel₀ hu1]; ring
             rw [heq, Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2),
               Finset.card_univ, ZMod.card]
         have hpart := Finset.card_filter_add_card_filter_not
           (s := (Finset.univ : Finset (ZMod 3 × ZMod 3)))
-          (fun bc ↦ u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) = 0)
+          (fun bc ↦ u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) = 0)
         rw [Finset.card_univ, Fintype.card_prod, ZMod.card, hzero] at hpart
         simp only [ne_eq] at *
         omega
       have hprod_filt :
           (Finset.univ.filter fun p : {a : ZMod 3 // a ≠ 0} × (ZMod 3 × ZMod 3) ↦
-            u 0 * p.1.1 + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0) =
+            u 0 * p.1.val + (u 1 * p.2.1 + u 2 * p.2.2) ≠ 0) =
           (Finset.univ : Finset {a : ZMod 3 // a ≠ 0}).biUnion
             (fun a ↦ (Finset.univ.filter fun bc : ZMod 3 × ZMod 3 ↦
-              u 0 * a.1 + (u 1 * bc.1 + u 2 * bc.2) ≠ 0).map
+              u 0 * a.val + (u 1 * bc.1 + u 2 * bc.2) ≠ 0).map
               ⟨fun bc ↦ (a, bc), fun _ _ h ↦ (Prod.mk.inj h).2⟩) := by
         ext ⟨a, bc⟩
         rw [Finset.mem_filter, Finset.mem_biUnion]

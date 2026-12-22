@@ -1,23 +1,31 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Order.CompleteLattice.CompletePrime
-public import PaperLib.Order.Lattice.InvolutionLattice
-public import PaperLib.Order.Lattice.KleeneFixedPoint
+public import PaperLib.Order.Lattice.Nelson.Basic
 public import Mathlib.Order.Heyting.Basic
 
 /-!
 # Quasi-Nelson Algebras, Nelson Algebras, and Kleene Interpolation
 
-This module develops quasi-Nelson algebras, Nelson algebras, complete De Morgan and complete Kleene
+This module develops quasi-Nelson algebras, bridges to the canonical Nelson algebra class
+`PaperLib.NelsonAlgebra` (`WeakImpNelsonAlgebra`), complete De Morgan and complete Kleene
 lattices, Monteiro's dual-irreducible involution $g$ on join-irreducible elements, the three-way
 Kleene partition $J^- / J^0 / J^+$, and the Järvinen–Radeleczki characterization of Nelson
 algebras via Kleene interpolation, together with concrete finite separating witnesses:
 
-1. **Quasi-Nelson algebras (`QuasiNelsonAlgebra`) and Nelson algebras (`WeakImpNelsonAlgebra`)**:
+1. **Quasi-Nelson algebras (`QuasiNelsonAlgebra`) and bridges to `PaperLib.NelsonAlgebra`
+   (`WeakImpNelsonAlgebra`)**:
    - Distributive Kleene lattices equipped with weak implication $b \Rightarrow c$ satisfying the
      residuation law $a \le b \Rightarrow c \iff a \wedge b \le b' \vee c$, together with the
      Nelson import-export axiom $(a \wedge b) \Rightarrow c = a \Rightarrow (b \Rightarrow c)$
-     (`QuasiNelsonAlgebra.IsNelson`), uniqueness of weak implication
+     (`QuasiNelsonAlgebra.IsNelson`), equivalence and round-trip bridges with
+     `PaperLib.NelsonAlgebra` (`PaperLib.NelsonAlgebra.toQuasiNelsonAlgebra`,
+     `PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra`, `QuasiNelsonAlgebra.toNelsonAlgebra`,
+     `WeakImpNelsonAlgebra.toNelsonAlgebra`), uniqueness of weak implication
      (`QuasiNelsonAlgebra.wimp_unique`), and constructors from Heyting implications
      (`QuasiNelsonAlgebra.ofHImp`, `QuasiNelsonAlgebra.ofHeytingAlgebra`).
 2. **Complete De Morgan and Kleene lattices (`CompleteDeMorganAlgebra`, `CompleteKleeneLattice`)**:
@@ -34,17 +42,23 @@ algebras via Kleene interpolation, together with concrete finite separating witn
      `QuasiNelsonAlgebra.isNelson_ofCompletelyDistrib_iff_hasKleeneInterpolation`.
 4. **Separating witnesses**:
    - `KleeneThreeChain` ($\mathcal{L}_3$) upgraded to a complete Kleene lattice and nontrivial
-     `WeakImpNelsonAlgebra` (`QuasiNelsonAlgebra.exists_isNelson`), and Cignoli's $7$-element
-     counterexample `LowerSet CignoliButterfly` which is a nontrivial `QuasiNelsonAlgebra`
-     failing Kleene interpolation and the Nelson law (`QuasiNelsonAlgebra.exists_not_isNelson`).
+     `WeakImpNelsonAlgebra` factored onto `PaperLib.KleeneThreeChain.instNelsonAlgebra`
+     (`QuasiNelsonAlgebra.exists_isNelson`), and Cignoli's $7$-element counterexample
+     `LowerSet CignoliButterfly` which is a nontrivial `QuasiNelsonAlgebra` failing Kleene
+     interpolation and the Nelson law (`QuasiNelsonAlgebra.exists_not_isNelson`).
 
 ## Main declarations
 
 - `QuasiNelsonAlgebra`, `WeakImpNelsonAlgebra`, `QuasiNelsonAlgebra.IsNelson`,
   `QuasiNelsonAlgebra.toWeakImpNelsonAlgebra`,
   `QuasiNelsonAlgebra.IsNelson.of_weakImpNelsonAlgebra`,
-  `QuasiNelsonAlgebra.ofHImp`, `QuasiNelsonAlgebra.ofHeytingAlgebra`: quasi-Nelson and Nelson
-  algebras with residuated weak implication API.
+  `QuasiNelsonAlgebra.toNelsonAlgebra`, `WeakImpNelsonAlgebra.toNelsonAlgebra`,
+  `WeakImpNelsonAlgebra.equivNelsonAlgebra`, `PaperLib.NelsonAlgebra.toQuasiNelsonAlgebra`,
+  `PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra`, `PaperLib.NelsonAlgebra.nImp_eq_wimp`,
+  `QuasiNelsonAlgebra.isNelson_iff_exists_nelsonAlgebra`,
+  `QuasiNelsonAlgebra.ofHImp`, `QuasiNelsonAlgebra.ofHeytingAlgebra`: quasi-Nelson algebras,
+  bridges and canonical equivalence with `PaperLib.NelsonAlgebra`, and residuated weak implication
+  API.
 - `CompleteDeMorganAlgebra`, `CompleteKleeneLattice`, `CompleteKleeneLattice.ofCompleteLattice`,
   `CompleteKleeneLattice.wimp`, `QuasiNelsonAlgebra.ofFrameMinimalAxioms`,
   `QuasiNelsonAlgebra.ofCompletelyDistrib`: diamond-free complete Kleene hierarchy and frame-based
@@ -54,16 +68,25 @@ algebras via Kleene interpolation, together with concrete finite separating witn
   partition, and the Kleene interpolation property.
 - `QuasiNelsonAlgebra.isNelson_ofFrame_iff_hasKleeneInterpolation`,
   `QuasiNelsonAlgebra.isNelson_ofIsCompactlyGenerated_iff_hasKleeneInterpolation`,
-  `QuasiNelsonAlgebra.isNelson_ofCompletelyDistrib_iff_hasKleeneInterpolation`: Järvinen–Radeleczki
-  characterization of Nelson algebras among Kleene frames and algebraic Kleene lattices.
+  `QuasiNelsonAlgebra.isNelson_ofCompletelyDistrib_iff_hasKleeneInterpolation`,
+  `QuasiNelsonAlgebra.exists_nelsonAlgebra_ofFrame_iff_hasKleeneInterpolation`,
+  `QuasiNelsonAlgebra.exists_nelsonAlgebra_ofIsCompactlyGenerated_iff_hasKleeneInterpolation`,
+  `QuasiNelsonAlgebra.exists_nelsonAlgebra_ofCompletelyDistrib_iff_hasKleeneInterpolation`:
+  Järvinen–Radeleczki characterization of Nelson algebras (`PaperLib.NelsonAlgebra`) among Kleene
+  frames and algebraic Kleene lattices.
 - `KleeneThreeChain.instCompleteLattice`, `KleeneThreeChain.instCompleteKleeneLattice`,
   `KleeneThreeChain.instWeakImpNelsonAlgebra`, `CignoliButterfly`,
   `not_hasKleeneInterpolation_lowerSet_cignoliButterfly`,
   `not_isNelson_lowerSet_cignoliButterfly`, `QuasiNelsonAlgebra.exists_isNelson`,
   `QuasiNelsonAlgebra.exists_not_isNelson`: separating witnesses.
+
+## References
+
+* Jouni Järvinen, Sándor Radeleczki, *The structure of rough sets defined by reflexive
+  relations*, arXiv:2412.10863 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section QuasiNelsonAndNelson
 
@@ -208,6 +231,7 @@ theorem wimp_unique {L : Type*} (q₁ q₂ : QuasiNelsonAlgebra L)
 
 /-- Predicate asserting that a quasi-Nelson algebra satisfies the Nelson import-export law
 $(a \wedge b) \Rightarrow c = a \Rightarrow (b \Rightarrow c)$ for all $a, b, c \in L$. -/
+@[expose]
 def IsNelson (L : Type*) [QuasiNelsonAlgebra L] : Prop :=
   ∀ a b c : L, wimp (a ⊓ b) c = wimp a (wimp b c)
 
@@ -216,12 +240,83 @@ lemma isNelson_iff (L : Type*) [QuasiNelsonAlgebra L] :
     IsNelson L ↔ ∀ a b c : L, wimp (a ⊓ b) c = wimp a (wimp b c) :=
   Iff.rfl
 
+/-- Every `WeakImpNelsonAlgebra` satisfies `QuasiNelsonAlgebra.IsNelson`. -/
+theorem IsNelson.of_weakImpNelsonAlgebra {L : Type*} [WeakImpNelsonAlgebra L] : IsNelson L :=
+  WeakImpNelsonAlgebra.wimp_inf_eq
+
+/-- Upgrade a `QuasiNelsonAlgebra` satisfying `QuasiNelsonAlgebra.IsNelson` to the canonical
+`PaperLib.NelsonAlgebra` structure with `nImp := wimp`, sharing the underlying `KleeneLattice`
+definitionally. Marked `@[instance_reducible]` rather than a global instance to prevent
+typeclass diamonds. -/
+@[expose, instance_reducible]
+def toNelsonAlgebra {L : Type*} [QuasiNelsonAlgebra L] (h : IsNelson L) :
+    PaperLib.NelsonAlgebra L where
+  __ := ‹QuasiNelsonAlgebra L›.toKleeneLattice
+  nImp := wimp
+  nImp_self := wimp_self
+  nImp_nImp a b c := (h a b c).symm
+  inf_nImp_self := inf_wimp_eq
+
+/-- Evaluation of `PaperLib.NelsonAlgebra.nImp` in `QuasiNelsonAlgebra.toNelsonAlgebra`. -/
+lemma nImp_toNelsonAlgebra {L : Type*} [QuasiNelsonAlgebra L] (h : IsNelson L) (a b : L) :
+    @PaperLib.NelsonAlgebra.nImp L (toNelsonAlgebra h) a b = wimp a b :=
+  rfl
+
+end QuasiNelsonAlgebra
+
+namespace PaperLib.NelsonAlgebra
+
+/-- Equip any canonical `PaperLib.NelsonAlgebra` with its residuated `QuasiNelsonAlgebra`
+structure taking `wimp := nImp` and sharing the underlying `KleeneLattice` definitionally.
+Marked `@[instance_reducible]` rather than a global instance to prevent typeclass diamonds. -/
+@[expose, instance_reducible]
+def toQuasiNelsonAlgebra (A : Type*) [NelsonAlgebra A] : QuasiNelsonAlgebra A where
+  __ := ‹NelsonAlgebra A›.toKleeneLattice
+  wimp := nImp
+  le_wimp_iff := le_nImp_iff
+
+/-- Evaluation of `QuasiNelsonAlgebra.wimp` in `PaperLib.NelsonAlgebra.toQuasiNelsonAlgebra`. -/
+lemma wimp_toQuasiNelsonAlgebra (A : Type*) [NelsonAlgebra A] (a b : A) :
+    @QuasiNelsonAlgebra.wimp A (toQuasiNelsonAlgebra A) a b = nImp a b :=
+  rfl
+
+/-- Any `PaperLib.NelsonAlgebra` and `QuasiNelsonAlgebra` sharing the same underlying
+`KleeneLattice` have identical implication operations. -/
+theorem nImp_eq_wimp {L : Type*} (N : NelsonAlgebra L) (Q : QuasiNelsonAlgebra L)
+    (h : N.toKleeneLattice = Q.toKleeneLattice) (a b : L) :
+    @nImp L N a b = @QuasiNelsonAlgebra.wimp L Q a b :=
+  QuasiNelsonAlgebra.wimp_unique (@toQuasiNelsonAlgebra L N) Q h a b
+
+/-- Every `PaperLib.NelsonAlgebra` satisfies `QuasiNelsonAlgebra.IsNelson` on its induced
+`QuasiNelsonAlgebra` structure. -/
+theorem isNelson (A : Type*) [NelsonAlgebra A] :
+    @QuasiNelsonAlgebra.IsNelson A (toQuasiNelsonAlgebra A) :=
+  fun a b c ↦ (nImp_nImp a b c).symm
+
+/-- Equip any canonical `PaperLib.NelsonAlgebra` with a `WeakImpNelsonAlgebra` structure taking
+`wimp := nImp` and sharing the underlying `KleeneLattice` definitionally. Marked
+`@[instance_reducible]` rather than a global instance to prevent typeclass diamonds. -/
+@[expose, instance_reducible]
+def toWeakImpNelsonAlgebra (A : Type*) [NelsonAlgebra A] : WeakImpNelsonAlgebra A where
+  __ := toQuasiNelsonAlgebra A
+  wimp_inf_eq := isNelson A
+
+/-- Evaluation of `QuasiNelsonAlgebra.wimp` in
+`PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra`. -/
+lemma wimp_toWeakImpNelsonAlgebra (A : Type*) [NelsonAlgebra A] (a b : A) :
+    @QuasiNelsonAlgebra.wimp A (toWeakImpNelsonAlgebra A).toQuasiNelsonAlgebra a b = nImp a b :=
+  rfl
+
+end PaperLib.NelsonAlgebra
+
+namespace QuasiNelsonAlgebra
+
 /-- Upgrade a `QuasiNelsonAlgebra` satisfying `QuasiNelsonAlgebra.IsNelson` to a
-`WeakImpNelsonAlgebra`. -/
-@[instance_reducible]
+`WeakImpNelsonAlgebra`, factoring through the canonical `PaperLib.NelsonAlgebra`. -/
+@[expose, instance_reducible]
 def toWeakImpNelsonAlgebra {L : Type*} [QuasiNelsonAlgebra L] (h : IsNelson L) :
-    WeakImpNelsonAlgebra L where
-  wimp_inf_eq := (isNelson_iff L).mp h
+    WeakImpNelsonAlgebra L :=
+  @PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra L (toNelsonAlgebra h)
 
 /-- Definitional unfolding of `QuasiNelsonAlgebra.toWeakImpNelsonAlgebra`. -/
 lemma toWeakImpNelsonAlgebra_def {L : Type*} [QuasiNelsonAlgebra L] (h : IsNelson L) :
@@ -229,13 +324,26 @@ lemma toWeakImpNelsonAlgebra_def {L : Type*} [QuasiNelsonAlgebra L] (h : IsNelso
       { ‹QuasiNelsonAlgebra L› with wimp_inf_eq := (isNelson_iff L).mp h } :=
   rfl
 
-/-- Every `WeakImpNelsonAlgebra` satisfies `QuasiNelsonAlgebra.IsNelson`. -/
-theorem IsNelson.of_weakImpNelsonAlgebra {L : Type*} [WeakImpNelsonAlgebra L] : IsNelson L :=
-  WeakImpNelsonAlgebra.wimp_inf_eq
+/-- Characterization of `QuasiNelsonAlgebra.IsNelson` in terms of `PaperLib.NelsonAlgebra`:
+a quasi-Nelson algebra satisfies `IsNelson L` if and only if its underlying `KleeneLattice`
+expands to a `PaperLib.NelsonAlgebra` (whose `nImp` then agrees automatically with `wimp`). -/
+theorem isNelson_iff_exists_nelsonAlgebra {L : Type*} [QuasiNelsonAlgebra L] :
+    IsNelson L ↔ ∃ N : PaperLib.NelsonAlgebra L,
+      N.toKleeneLattice = ‹QuasiNelsonAlgebra L›.toKleeneLattice := by
+  refine ⟨fun h ↦ ⟨toNelsonAlgebra h, rfl⟩, ?_⟩
+  rintro ⟨N, hK⟩ a b c
+  have hImp : ∀ x y : L, @PaperLib.NelsonAlgebra.nImp L N x y = wimp x y :=
+    PaperLib.NelsonAlgebra.nImp_eq_wimp N ‹QuasiNelsonAlgebra L› hK
+  have hmin :
+      @Min.min L N.toKleeneLattice.toMin =
+        @Min.min L ‹QuasiNelsonAlgebra L›.toKleeneLattice.toMin :=
+    congrArg (fun k : KleeneLattice L ↦ @Min.min L k.toMin) hK
+  rw [← hImp (a ⊓ b) c, ← hImp b c, ← hImp a (@PaperLib.NelsonAlgebra.nImp L N b c), ← hmin]
+  exact (@PaperLib.NelsonAlgebra.nImp_nImp L N a b c).symm
 
 /-- Construct a `QuasiNelsonAlgebra` from a `KleeneLattice` equipped with a Heyting implication
 `himp`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofHImp {L : Type*} [KleeneLattice L] (himp : L → L → L)
     (le_himp_iff : ∀ a b c : L, a ≤ himp b c ↔ a ⊓ b ≤ c) : QuasiNelsonAlgebra L where
   wimp a b := himp a (inv a ⊔ b)
@@ -260,7 +368,7 @@ lemma wimp_ofHImp {L : Type*} [KleeneLattice L] (himp : L → L → L)
 /-- Construct a `QuasiNelsonAlgebra` on an existing `HeytingAlgebra` by equipping it with an
 antitone Kleene-regular involution, reusing the `HeytingAlgebra`'s `DistribLattice` and
 `BoundedOrder` instances without creating lattice diamonds. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofHeytingAlgebra {L : Type*} [HeytingAlgebra L] (inv : L → L)
     (inv_antitone : ∀ ⦃a b : L⦄, a ≤ b → inv b ≤ inv a) (inv_inv : ∀ a : L, inv (inv a) = a)
     (kleene_cond : ∀ a b : L, a ⊓ inv a ≤ b ⊔ inv b) : QuasiNelsonAlgebra L where
@@ -305,6 +413,68 @@ lemma wimp_ofHeytingAlgebra {L : Type*} [HeytingAlgebra L] (inv : L → L)
   rfl
 
 end QuasiNelsonAlgebra
+
+namespace WeakImpNelsonAlgebra
+
+/-- Convert any `WeakImpNelsonAlgebra` to the canonical `PaperLib.NelsonAlgebra` structure
+with `nImp := QuasiNelsonAlgebra.wimp`, sharing the underlying `KleeneLattice` definitionally.
+Marked `@[instance_reducible]` rather than a global instance to prevent typeclass diamonds. -/
+@[expose, instance_reducible]
+def toNelsonAlgebra (L : Type*) [WeakImpNelsonAlgebra L] : PaperLib.NelsonAlgebra L :=
+  QuasiNelsonAlgebra.toNelsonAlgebra QuasiNelsonAlgebra.IsNelson.of_weakImpNelsonAlgebra
+
+/-- Evaluation of `PaperLib.NelsonAlgebra.nImp` in `WeakImpNelsonAlgebra.toNelsonAlgebra`. -/
+lemma nImp_toNelsonAlgebra (L : Type*) [WeakImpNelsonAlgebra L] (a b : L) :
+    @PaperLib.NelsonAlgebra.nImp L (toNelsonAlgebra L) a b = QuasiNelsonAlgebra.wimp a b :=
+  rfl
+
+/-- Passing from `WeakImpNelsonAlgebra` to `PaperLib.NelsonAlgebra` and back via
+`PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra` recovers the original `WeakImpNelsonAlgebra`. -/
+theorem toWeakImpNelsonAlgebra_toNelsonAlgebra (L : Type*) [W : WeakImpNelsonAlgebra L] :
+    @PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra L (toNelsonAlgebra L) = W := by
+  cases W with
+  | mk _ =>
+    cases ‹QuasiNelsonAlgebra L›
+    rfl
+
+end WeakImpNelsonAlgebra
+
+namespace PaperLib.NelsonAlgebra
+
+/-- Passing from `PaperLib.NelsonAlgebra` to `WeakImpNelsonAlgebra` and back via
+`WeakImpNelsonAlgebra.toNelsonAlgebra` recovers the original `PaperLib.NelsonAlgebra`. -/
+theorem toNelsonAlgebra_toWeakImpNelsonAlgebra (A : Type*) [N : NelsonAlgebra A] :
+    @WeakImpNelsonAlgebra.toNelsonAlgebra A (toWeakImpNelsonAlgebra A) = N := by
+  cases N
+  rfl
+
+end PaperLib.NelsonAlgebra
+
+namespace WeakImpNelsonAlgebra
+
+/-- Canonical bijection between `WeakImpNelsonAlgebra L` and the canonical carrier
+`PaperLib.NelsonAlgebra L`. -/
+@[expose]
+def equivNelsonAlgebra (L : Type*) :
+    WeakImpNelsonAlgebra L ≃ PaperLib.NelsonAlgebra L where
+  toFun W := @toNelsonAlgebra L W
+  invFun N := @PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra L N
+  left_inv W := @toWeakImpNelsonAlgebra_toNelsonAlgebra L W
+  right_inv N := @PaperLib.NelsonAlgebra.toNelsonAlgebra_toWeakImpNelsonAlgebra L N
+
+/-- Action of `WeakImpNelsonAlgebra.equivNelsonAlgebra`. -/
+@[simp]
+lemma equivNelsonAlgebra_apply (L : Type*) (W : WeakImpNelsonAlgebra L) :
+    equivNelsonAlgebra L W = @toNelsonAlgebra L W :=
+  rfl
+
+/-- Inverse action of `WeakImpNelsonAlgebra.equivNelsonAlgebra`. -/
+@[simp]
+lemma equivNelsonAlgebra_symm_apply (L : Type*) (N : PaperLib.NelsonAlgebra L) :
+    (equivNelsonAlgebra L).symm N = @PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra L N :=
+  rfl
+
+end WeakImpNelsonAlgebra
 
 end QuasiNelsonAndNelson
 
@@ -353,7 +523,7 @@ namespace CompleteKleeneLattice
 /-- Construct a `CompleteKleeneLattice` from an existing `CompleteLattice`, a distributivity proof,
 and an antitone Kleene-regular involution, preserving the given `CompleteLattice` without
 diamonds. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofCompleteLattice {L : Type*} [CompleteLattice L]
     (h_distrib : ∀ x y z : L, (x ⊔ y) ⊓ (x ⊔ z) ≤ x ⊔ (y ⊓ z)) (inv : L → L)
     (inv_antitone : ∀ ⦃a b : L⦄, a ≤ b → inv b ≤ inv a) (inv_inv : ∀ a : L, inv (inv a) = a)
@@ -392,6 +562,7 @@ lemma inv_ofCompleteLattice {L : Type*} [CompleteLattice L]
 
 /-- Canonical frame weak implication on a complete Kleene lattice:
 $a \Rightarrow b = \bigvee \{x \in L \mid x \wedge a \le a' \vee b\}$. -/
+@[expose]
 noncomputable def wimp {L : Type*} [CompleteKleeneLattice L] (a b : L) : L :=
   sSup {x : L | x ⊓ a ≤ inv a ⊔ b}
 
@@ -406,7 +577,7 @@ namespace QuasiNelsonAlgebra
 
 /-- Equip a `CompleteKleeneLattice` satisfying `Order.Frame.MinimalAxioms` with its canonical
 frame-residuated `QuasiNelsonAlgebra` structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def ofFrameMinimalAxioms {L : Type*} [CompleteKleeneLattice L]
     (hF : Order.Frame.MinimalAxioms L) : QuasiNelsonAlgebra L where
   wimp := CompleteKleeneLattice.wimp
@@ -432,7 +603,7 @@ lemma wimp_ofFrameMinimalAxioms {L : Type*} [CompleteKleeneLattice L]
 
 /-- Equip a `CompleteKleeneLattice` satisfying `CompletelyDistribLattice.MinimalAxioms` with its
 canonical `QuasiNelsonAlgebra` structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def ofCompletelyDistrib {L : Type*} [CompleteKleeneLattice L]
     (hCD : CompletelyDistribLattice.MinimalAxioms L) : QuasiNelsonAlgebra L :=
   ofFrameMinimalAxioms hCD.toCompleteDistribLattice.toFrame
@@ -466,6 +637,7 @@ variable {L : Type*} [CompleteDeMorganAlgebra L]
 
 /-- Monteiro's map $g(j) = \bigwedge \{x \in L \mid x \not\le j'\}$ on a complete De Morgan
 algebra. -/
+@[expose]
 def deMorganDualIrred (j : L) : L :=
   sInf {x : L | ¬ x ≤ inv j}
 
@@ -582,16 +754,19 @@ theorem le_deMorganDualIrred_or_deMorganDualIrred_le (hF : Order.Frame.MinimalAx
 
 variable (L) in
 /-- Negative join-irreducibles $J^-(L) = \{j \in J(L) \mid j < g(j)\}$. -/
+@[expose]
 def kleeneIrredNeg : Set L :=
   {j : L | CompleteSupIrred j ∧ j < deMorganDualIrred j}
 
 variable (L) in
 /-- Self-dual join-irreducibles $J^0(L) = \{j \in J(L) \mid j = g(j)\}$. -/
+@[expose]
 def kleeneIrredZero : Set L :=
   {j : L | CompleteSupIrred j ∧ j = deMorganDualIrred j}
 
 variable (L) in
 /-- Positive join-irreducibles $J^+(L) = \{j \in J(L) \mid g(j) < j\}$. -/
+@[expose]
 def kleeneIrredPos : Set L :=
   {j : L | CompleteSupIrred j ∧ deMorganDualIrred j < j}
 
@@ -681,6 +856,7 @@ variable (L) in
 /-- **Kleene interpolation** on a complete Kleene lattice $L$: whenever completely join-irreducible
 elements $p, q$ satisfy $p, q \le g(p)$ and $p, q \le g(q)$, there exists a completely
 join-irreducible element $k$ with $p, q \le k \le g(p), g(q)$. -/
+@[expose]
 def HasKleeneInterpolation : Prop :=
   ∀ ⦃p q : L⦄, CompleteSupIrred p → CompleteSupIrred q →
     p ≤ deMorganDualIrred p → p ≤ deMorganDualIrred q →
@@ -836,6 +1012,42 @@ theorem isNelson_ofCompletelyDistrib_iff_hasKleeneInterpolation {L : Type*}
     @IsNelson L (ofCompletelyDistrib hCD) ↔ Order.HasKleeneInterpolation L :=
   isNelson_ofFrame_iff_hasKleeneInterpolation hCD.toCompleteDistribLattice.toFrame
 
+/-- **Järvinen–Radeleczki interpolation theorem** for `PaperLib.NelsonAlgebra` (frame version):
+a spatial complete Kleene frame expands to a canonical `PaperLib.NelsonAlgebra` if and only if
+it satisfies `Order.HasKleeneInterpolation`. -/
+theorem exists_nelsonAlgebra_ofFrame_iff_hasKleeneInterpolation {L : Type*}
+    [CompleteKleeneLattice L] (hF : Order.Frame.MinimalAxioms L) [Order.IsSupSpatial L] :
+    (∃ N : PaperLib.NelsonAlgebra L,
+      N.toKleeneLattice = ‹CompleteKleeneLattice L›.toKleeneLattice) ↔
+      Order.HasKleeneInterpolation L := by
+  let _ : QuasiNelsonAlgebra L := ofFrameMinimalAxioms hF
+  exact (isNelson_iff_exists_nelsonAlgebra (L := L)).symm.trans
+    (isNelson_ofFrame_iff_hasKleeneInterpolation hF)
+
+/-- **Järvinen–Radeleczki interpolation theorem** for `PaperLib.NelsonAlgebra` (algebraic lattice
+version): an algebraic (`IsCompactlyGenerated`) complete Kleene lattice expands to a canonical
+`PaperLib.NelsonAlgebra` if and only if it satisfies `Order.HasKleeneInterpolation`. -/
+theorem exists_nelsonAlgebra_ofIsCompactlyGenerated_iff_hasKleeneInterpolation {L : Type*}
+    [CompleteKleeneLattice L] [IsCompactlyGenerated L] :
+    (∃ N : PaperLib.NelsonAlgebra L,
+      N.toKleeneLattice = ‹CompleteKleeneLattice L›.toKleeneLattice) ↔
+      Order.HasKleeneInterpolation L := by
+  let _ : QuasiNelsonAlgebra L := ofFrameMinimalAxioms
+    (Order.Frame.minimalAxioms_of_isCompactlyGenerated (fun _ _ _ ↦ inf_sup_left _ _ _))
+  exact (isNelson_iff_exists_nelsonAlgebra (L := L)).symm.trans
+    isNelson_ofIsCompactlyGenerated_iff_hasKleeneInterpolation
+
+/-- **Järvinen–Radeleczki interpolation theorem** for `PaperLib.NelsonAlgebra` (completely
+distributive version): a spatial completely distributive Kleene lattice expands to a canonical
+`PaperLib.NelsonAlgebra` if and only if it satisfies `Order.HasKleeneInterpolation`. -/
+theorem exists_nelsonAlgebra_ofCompletelyDistrib_iff_hasKleeneInterpolation {L : Type*}
+    [CompleteKleeneLattice L] (hCD : CompletelyDistribLattice.MinimalAxioms L)
+    [Order.IsSupSpatial L] :
+    (∃ N : PaperLib.NelsonAlgebra L,
+      N.toKleeneLattice = ‹CompleteKleeneLattice L›.toKleeneLattice) ↔
+      Order.HasKleeneInterpolation L :=
+  exists_nelsonAlgebra_ofFrame_iff_hasKleeneInterpolation hCD.toCompleteDistribLattice.toFrame
+
 end QuasiNelsonAlgebra
 
 end MonteiroGAndInterpolation
@@ -897,10 +1109,16 @@ noncomputable instance instCompleteKleeneLattice : CompleteKleeneLattice KleeneT
   __ := instKleeneLattice
 
 /-- Weak implication on the three-element Kleene chain $\mathcal{L}_3$: $\top \Rightarrow b = b$
-and $a \Rightarrow b = \top$ for $a \in \{\bot, m\}$. -/
-def wimp : KleeneThreeChain → KleeneThreeChain → KleeneThreeChain
-  | .top, b => b
-  | _, _ => .top
+and $a \Rightarrow b = \top$ for $a \in \{\bot, m\}$, reusing
+`PaperLib.KleeneThreeChain.nImp`. -/
+@[expose]
+def wimp : KleeneThreeChain → KleeneThreeChain → KleeneThreeChain :=
+  PaperLib.KleeneThreeChain.nImp
+
+/-- Agreement between `KleeneThreeChain.wimp` and `PaperLib.KleeneThreeChain.nImp`. -/
+theorem wimp_eq_nImp (a b : KleeneThreeChain) :
+    wimp a b = PaperLib.KleeneThreeChain.nImp a b :=
+  rfl
 
 /-- Evaluation of `KleeneThreeChain.wimp` at `KleeneThreeChain.bot`. -/
 @[simp, grind =]
@@ -914,13 +1132,10 @@ lemma wimp_mid_left (b : KleeneThreeChain) : wimp .mid b = .top := rfl
 @[simp, grind =]
 lemma wimp_top_left (b : KleeneThreeChain) : wimp .top b = b := rfl
 
-/-- `KleeneThreeChain` is a `WeakImpNelsonAlgebra`. -/
-instance instWeakImpNelsonAlgebra : WeakImpNelsonAlgebra KleeneThreeChain where
-  wimp := wimp
-  le_wimp_iff a b c := by
-    cases a <;> cases b <;> cases c <;> decide
-  wimp_inf_eq a b c := by
-    cases a <;> cases b <;> cases c <;> rfl
+/-- `KleeneThreeChain` is a `WeakImpNelsonAlgebra`, factored directly onto
+`PaperLib.KleeneThreeChain.instNelsonAlgebra`. -/
+instance instWeakImpNelsonAlgebra : WeakImpNelsonAlgebra KleeneThreeChain :=
+  PaperLib.NelsonAlgebra.toWeakImpNelsonAlgebra KleeneThreeChain
 
 /-- `KleeneThreeChain` satisfies `QuasiNelsonAlgebra.IsNelson`. -/
 theorem isNelson : QuasiNelsonAlgebra.IsNelson KleeneThreeChain :=
@@ -951,6 +1166,7 @@ inductive CignoliButterfly : Type
 namespace CignoliButterfly
 
 /-- Boolean comparison relation for `CignoliButterfly` ($a_1, a_2 < b_1, b_2$). -/
+@[expose]
 def leBool : CignoliButterfly → CignoliButterfly → Bool
   | .a₁, .a₁ => true
   | .a₂, .a₂ => true
@@ -984,6 +1200,7 @@ instance instInhabited : Inhabited CignoliButterfly :=
 
 /-- Order-reversing involution on `CignoliButterfly` swapping $a_1 \leftrightarrow b_1$ and
 $a_2 \leftrightarrow b_2$. -/
+@[expose]
 def swap : CignoliButterfly → CignoliButterfly
   | .a₁ => .b₁
   | .a₂ => .b₂
@@ -1014,6 +1231,7 @@ lemma swap_antitone : ∀ ⦃x y : CignoliButterfly⦄, x ≤ y → swap y ≤ s
 
 /-- Kleene involution on `LowerSet CignoliButterfly` sending $I$ to $\{x \mid \mathrm{swap}(x)
 \notin I\}$. -/
+@[expose]
 def lowerSetInv (I : LowerSet CignoliButterfly) : LowerSet CignoliButterfly where
   carrier := {x : CignoliButterfly | swap x ∉ I}
   lower' _ _ hxy hy hx := hy (I.lower (swap_antitone hxy) hx)

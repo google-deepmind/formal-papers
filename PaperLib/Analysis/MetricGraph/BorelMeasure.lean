@@ -50,6 +50,11 @@ canonical one-dimensional length measure $\mu_{\mathcal{G}}$:
   `MetricGraph.integral_lengthMeasure`
 - `MetricGraph.CombIso.map_lengthMeasure`, `MetricGraph.pointedWedge_lengthMeasure`,
   `MetricGraph.pointedWedgeRayless_lengthMeasure`, `MetricGraph.attachLeafSegment_lengthMeasure`
+
+## References
+
+* Thu-Le Tran, Cao Minh Quang, Nguyen Chi Tam, Kien Trung Nguyen, *A Crawling Metric on the
+  Space of Subtrees of a Tree*, arXiv:2610.24448 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,12 +78,12 @@ private lemma point_ray_injective (G : MetricGraph V BEdge Ray) (r : Ray) :
 
 private lemma min_lt_edgeLen_sub_abs (G : MetricGraph V BEdge Ray) (e : BEdge)
     (s t : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
-    min s.1 (G.edgeLen e - s.1) < G.edgeLen e - |t.1 - s.1| := by
-  rcases le_total s.1 t.1 with hle | hle
+    min s.val (G.edgeLen e - s.val) < G.edgeLen e - |t.val - s.val| := by
+  rcases le_total s.val t.val with hle | hle
   · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-    exact (min_le_left _ _).trans_lt (by linarith [t.2.2])
+    exact (min_le_left _ _).trans_lt (by linarith [t.property.2])
   · rw [abs_of_nonpos (sub_nonpos.mpr hle)]
-    exact (min_le_right _ _).trans_lt (by linarith [t.2.1])
+    exact (min_le_right _ _).trans_lt (by linarith [t.property.1])
 
 section PreconnectedBorel
 
@@ -93,9 +98,10 @@ instance instBorelSpacePoint : BorelSpace G.Point := ⟨rfl⟩
 
 private lemma abs_sub_le_dist_edge_of_lt (e : BEdge)
     {s t : Set.Ioo (0 : ℝ) (G.edgeLen e)}
-    (h : dist (Point.edge e s : G.Point) (.edge e t) < min s.1 (G.edgeLen e - s.1)) :
-    |t.1 - s.1| ≤ dist (Point.edge e s : G.Point) (.edge e t) := by
-  have hmin := G.min_abs_sub_le_dist_edgeMap e ⟨s.2.1.le, s.2.2.le⟩ ⟨t.2.1.le, t.2.2.le⟩
+    (h : dist (Point.edge e s : G.Point) (.edge e t) < min s.val (G.edgeLen e - s.val)) :
+    |t.val - s.val| ≤ dist (Point.edge e s : G.Point) (.edge e t) := by
+  have hmin := G.min_abs_sub_le_dist_edgeMap e ⟨s.property.1.le, s.property.2.le⟩
+      ⟨t.property.1.le, t.property.2.le⟩
   rw [G.edgeMap_coe_Ioo e s, G.edgeMap_coe_Ioo e t] at hmin
   rcases min_le_iff.mp hmin with hle | hle
   · exact hle
@@ -110,15 +116,15 @@ theorem isOpenEmbedding_point_edge (e : BEdge) :
   rw [Metric.isOpen_iff]
   rintro _ ⟨s, hsU, rfl⟩
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU s hsU
-  refine ⟨min ε (min s.1 (G.edgeLen e - s.1)),
-    lt_min hε (lt_min s.2.1 (sub_pos.mpr s.2.2)), fun y hy ↦ ?_⟩
+  refine ⟨min ε (min s.val (G.edgeLen e - s.val)),
+    lt_min hε (lt_min s.property.1 (sub_pos.mpr s.property.2)), fun y hy ↦ ?_⟩
   rw [Metric.mem_ball, dist_comm] at hy
   have hy_mem : y ∈ G.openEdgeSet e := by
     by_contra hnot
     exact (hy.trans_le (min_le_right _ _)).not_ge
       (G.min_le_dist_edge_of_notMem_openEdgeSet e s hnot)
   obtain ⟨t, rfl⟩ := hy_mem
-  have hdist : dist (Point.edge e s : G.Point) (.edge e t) < min s.1 (G.edgeLen e - s.1) :=
+  have hdist : dist (Point.edge e s : G.Point) (.edge e t) < min s.val (G.edgeLen e - s.val) :=
     hy.trans_le (min_le_right _ _)
   have ht_dist : dist t s < ε := by
     rw [Subtype.dist_eq, Real.dist_eq]
@@ -133,7 +139,7 @@ theorem isOpenEmbedding_point_ray (r : Ray) :
   rw [Metric.isOpen_iff]
   rintro _ ⟨s, hsU, rfl⟩
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU s hsU
-  refine ⟨min ε s.1, lt_min hε s.2, fun y hy ↦ ?_⟩
+  refine ⟨min ε s.val, lt_min hε s.property, fun y hy ↦ ?_⟩
   rw [Metric.mem_ball, dist_comm] at hy
   have hy_mem : y ∈ G.openRaySet r := by
     by_contra hnot
@@ -142,7 +148,7 @@ theorem isOpenEmbedding_point_ray (r : Ray) :
   obtain ⟨t, rfl⟩ := hy_mem
   have ht_dist : dist t s < ε := by
     rw [Subtype.dist_eq, Real.dist_eq]
-    have hd := G.dist_rayMap_eq_abs_sub r s.2.le t.2.le
+    have hd := G.dist_rayMap_eq_abs_sub r s.property.le t.property.le
     rw [G.rayMap_coe_Ioi r s, G.rayMap_coe_Ioi r t] at hd
     exact hd ▸ (hy.trans_le (min_le_left _ _))
   exact ⟨t, hball ht_dist, rfl⟩
@@ -200,8 +206,8 @@ theorem edgeMeasure_eq_map_point_edge (e : BEdge) :
     G.edgeMeasure e = Measure.map (Point.edge e) (volume.comap Subtype.val) := by
   have hcomp : (G.edgeMap e ∘ ((↑) : Set.Ioo (0 : ℝ) (G.edgeLen e) → ℝ)) = Point.edge e :=
     funext fun t ↦ G.edgeMap_coe_Ioo e t
-  rw [edgeMeasure_def, ← map_comap_subtype_coe measurableSet_Ioo,
-    Measure.map_map (G.continuous_edgeMap e).measurable measurable_subtype_coe, hcomp]
+  rw [edgeMeasure_def, ← map_comap_subtypeVal measurableSet_Ioo,
+    Measure.map_map (G.continuous_edgeMap e).measurable measurable_subtypeVal, hcomp]
 
 /-- `G.edgeMeasure e` agrees with the pushforward of Lebesgue measure restricted to
 `[0, G.edgeLen e]`. -/
@@ -213,7 +219,7 @@ theorem edgeMeasure_eq_map_Icc (e : BEdge) :
 @[simp, grind =] lemma edgeMeasure_apply (e : BEdge) (s : Set G.Point) :
     G.edgeMeasure e s = volume (G.edgeMap e ⁻¹' s ∩ Set.Ioo 0 (G.edgeLen e)) := by
   rw [edgeMeasure_eq_map_point_edge, (G.measurableEmbedding_point_edge e).map_apply,
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioo).comap_apply,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioo).comap_apply,
     image_subtype_val_preimage_point_edge]
 
 /-- Real-valued evaluation of `G.edgeMeasure e` on any subset `s : Set G.Point`. -/
@@ -236,8 +242,8 @@ theorem rayMeasure_eq_map_point_ray (r : Ray) :
     G.rayMeasure r = Measure.map (Point.ray r) (volume.comap Subtype.val) := by
   have hcomp : (G.rayMap r ∘ ((↑) : Set.Ioi (0 : ℝ) → ℝ)) = Point.ray r :=
     funext fun t ↦ G.rayMap_coe_Ioi r t
-  rw [rayMeasure_def, ← map_comap_subtype_coe measurableSet_Ioi,
-    Measure.map_map (G.continuous_rayMap r).measurable measurable_subtype_coe, hcomp]
+  rw [rayMeasure_def, ← map_comap_subtypeVal measurableSet_Ioi,
+    Measure.map_map (G.continuous_rayMap r).measurable measurable_subtypeVal, hcomp]
 
 /-- `G.rayMeasure r` agrees with the pushforward of Lebesgue measure restricted to `[0, +∞)`. -/
 theorem rayMeasure_eq_map_Ici (r : Ray) :
@@ -248,7 +254,7 @@ theorem rayMeasure_eq_map_Ici (r : Ray) :
 @[simp, grind =] lemma rayMeasure_apply (r : Ray) (s : Set G.Point) :
     G.rayMeasure r s = volume (G.rayMap r ⁻¹' s ∩ Set.Ioi 0) := by
   rw [rayMeasure_eq_map_point_ray, (G.measurableEmbedding_point_ray r).map_apply,
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).comap_apply,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).comap_apply,
     image_subtype_val_preimage_point_ray]
 
 /-- Real-valued evaluation of `G.rayMeasure r` on any subset `s : Set G.Point`. -/
@@ -538,11 +544,11 @@ instance instIsFiniteMeasureEdgeMeasure (e : BEdge) : IsFiniteMeasure (G.edgeMea
 /-- Every ray measure `G.rayMeasure r` is $\sigma$-finite. -/
 instance instSigmaFiniteRayMeasure (r : Ray) : SigmaFinite (G.rayMeasure r) := by
   refine ⟨⟨⟨fun n ↦ (G.openRaySet r)ᶜ ∪
-      Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.1 < (n : ℝ) + 1},
+      Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.val < (n : ℝ) + 1},
     fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
   · rw [rayMeasure_apply]
     have hsub : G.rayMap r ⁻¹' ((G.openRaySet r)ᶜ ∪
-        Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.1 < (n : ℝ) + 1}) ∩ Set.Ioi 0 ⊆
+        Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.val < (n : ℝ) + 1}) ∩ Set.Ioi 0 ⊆
         Set.Ioo 0 ((n : ℝ) + 1) := by
       rintro t ⟨ht, ht0⟩
       rcases ht with hnot | ⟨s, hs, hst⟩
@@ -553,8 +559,8 @@ instance instSigmaFiniteRayMeasure (r : Ray) : SigmaFinite (G.rayMeasure r) := b
     exact (measure_mono hsub).trans_lt (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_lt_top)
   · refine Set.eq_univ_of_forall fun x ↦ ?_
     by_cases hx : x ∈ G.openRaySet r
-    · obtain ⟨t, rfl⟩ := hx; obtain ⟨n, hn⟩ := exists_nat_gt t.1
-      exact Set.mem_iUnion.mpr ⟨n, Or.inr ⟨t, by change t.1 < (n : ℝ) + 1; linarith, rfl⟩⟩
+    · obtain ⟨t, rfl⟩ := hx; obtain ⟨n, hn⟩ := exists_nat_gt t.val
+      exact Set.mem_iUnion.mpr ⟨n, Or.inr ⟨t, by change t.val < (n : ℝ) + 1; linarith, rfl⟩⟩
     · exact Set.mem_iUnion.mpr ⟨0, Or.inl hx⟩
 
 /-- When `BEdge` and `Ray` are countable, `G.lengthMeasure` is $\sigma$-finite. -/
@@ -563,7 +569,7 @@ instance instSigmaFiniteLengthMeasure [Countable BEdge] [Countable Ray] :
   let cover : Option (BEdge ⊕ (Ray × ℕ)) → Set G.Point
     | none => G.vertexSet
     | some (.inl e) => G.openEdgeSet e
-    | some (.inr (r, n)) => Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.1 < (n : ℝ) + 1}
+    | some (.inr (r, n)) => Point.ray r '' {t : Set.Ioi (0 : ℝ) | t.val < (n : ℝ) + 1}
   refine Measure.sigmaFinite_of_countable (Set.countable_range cover) ?_ ?_
   · rintro _ ⟨idx, rfl⟩
     rcases idx with _ | (e | ⟨r, n⟩)
@@ -594,8 +600,8 @@ instance instSigmaFiniteLengthMeasure [Countable BEdge] [Countable Ray] :
     | vertex v => exact Set.mem_iUnion.mpr ⟨none, G.vertex_mem_vertexSet v⟩
     | edge e t => exact Set.mem_iUnion.mpr ⟨some (.inl e), G.edge_mem_openEdgeSet e t⟩
     | ray r t =>
-      obtain ⟨n, hn⟩ := exists_nat_gt t.1
-      exact Set.mem_iUnion.mpr ⟨some (.inr (r, n)), t, by change t.1 < (n : ℝ) + 1; linarith, rfl⟩
+      obtain ⟨n, hn⟩ := exists_nat_gt t.val
+      exact Set.mem_iUnion.mpr ⟨some (.inr (r, n)), t, by change t.val < (n : ℝ) + 1; linarith, rfl⟩
 
 /-- When `BEdge` is finite and `Ray` is empty, `G.lengthMeasure` is a finite measure. -/
 instance instIsFiniteMeasureLengthMeasure [Finite BEdge] [IsEmpty Ray] :
@@ -671,8 +677,8 @@ theorem integrable_edgeMeasure_iff (e : BEdge) (f : G.Point → E) :
     Integrable f (G.edgeMeasure e) ↔
       IntegrableOn (fun t ↦ f (G.edgeMap e t)) (Set.Ioo 0 (G.edgeLen e)) volume := by
   rw [edgeMeasure_eq_map_point_edge, (G.measurableEmbedding_point_edge e).integrable_map_iff,
-    IntegrableOn, ← map_comap_subtype_coe measurableSet_Ioo,
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioo).integrable_map_iff]
+    IntegrableOn, ← map_comap_subtypeVal measurableSet_Ioo,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioo).integrable_map_iff]
   exact integrable_congr (Filter.Eventually.of_forall fun t ↦
     congrArg f (G.edgeMap_coe_Ioo e t).symm)
 
@@ -682,8 +688,8 @@ theorem integrable_rayMeasure_iff (r : Ray) (f : G.Point → E) :
     Integrable f (G.rayMeasure r) ↔
       IntegrableOn (fun t ↦ f (G.rayMap r t)) (Set.Ioi 0) volume := by
   rw [rayMeasure_eq_map_point_ray, (G.measurableEmbedding_point_ray r).integrable_map_iff,
-    IntegrableOn, ← map_comap_subtype_coe measurableSet_Ioi,
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).integrable_map_iff]
+    IntegrableOn, ← map_comap_subtypeVal measurableSet_Ioi,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).integrable_map_iff]
   exact integrable_congr (Filter.Eventually.of_forall fun t ↦
     congrArg f (G.rayMap_coe_Ioi r t).symm)
 

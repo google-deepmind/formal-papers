@@ -78,7 +78,7 @@ noncomputable def dualMapEquiv : (M →ₗ[k] N) ≃ₗ[k] (Module.Dual k N →�
       ext f m
       apply (Module.evalEquiv k N).injective
       ext φ
-      simp only [coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.arrowCongr_symm_apply, LinearEquiv.apply_symm_apply]
       rfl)
 
@@ -396,7 +396,7 @@ theorem dualTranspose_comp_comm {S W T : Type*}
   apply hinj
   refine LinearMap.ext fun z ↦ ?_
   simpa only [LinearMap.comp_apply, dualDistrib_dualTranspose, LinearMap.dualMap_apply,
-    LinearEquiv.coe_coe] using
+    LinearEquiv.coe_toLinearMap] using
     dualDistrib_apply_comm (dualTranspose μ τ) z
 
 end Trifunctoriality
@@ -581,13 +581,13 @@ private theorem mem_range_rTensor_subtype_iff_coord {κ : Type*}
       ∀ j : κ, LinearMap.tensorComponent (b.coord j) z ∈ U₀ := by
   classical
   refine ⟨fun ⟨w, hw⟩ j ↦ hw ▸ (LinearMap.tensorComponent_rTensor (b.coord j) U₀.subtype w).symm ▸
-    (LinearMap.tensorComponent (b.coord j) w).2, fun h ↦ ?_⟩
+    (LinearMap.tensorComponent (b.coord j) w).property, fun h ↦ ?_⟩
   rw [← (equivFinsuppOfBasisRight b).symm_apply_apply z, equivFinsuppOfBasisRight_symm_apply,
     Finsupp.sum]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   have hj : equivFinsuppOfBasisRight b z j ∈ U₀ := by
     simpa only [equivFinsuppOfBasisRight_apply, LinearMap.tensorComponent_def,
-      LinearMap.comp_apply, LinearEquiv.coe_coe] using h j
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using h j
   exact ⟨⟨_, hj⟩ ⊗ₜ[k] b j, rfl⟩
 
 private theorem range_tensorComponent_flip_le_iff (U₀ : Submodule k M) (z : M ⊗[k] V) :
@@ -742,7 +742,7 @@ theorem sliceSubmoduleEquiv_def [Field k] [AddCommGroup M] [AddCommGroup V] [Add
 theorem coe_sliceSubmoduleEquiv_apply [Field k] [AddCommGroup M] [AddCommGroup V] [AddCommGroup P]
     [Module k M] [Module k V] [Module k P] (φ : P →ₗ[k] M ⊗[k] V) {m₀ : M} (hm₀ : m₀ ≠ 0)
     (v : sliceSubmodule φ m₀) :
-    (sliceSubmoduleEquiv φ hm₀ v : M ⊗[k] V) = m₀ ⊗ₜ[k] v.1 := by rfl
+    (sliceSubmoduleEquiv φ hm₀ v : M ⊗[k] V) = m₀ ⊗ₜ[k] v.val := by rfl
 
 /-- Inverse of `TensorProduct.sliceSubmoduleEquiv` sends `m₀ ⊗ₜ v.1` back to `v`. -/
 @[simp, grind =]
@@ -750,8 +750,8 @@ theorem sliceSubmoduleEquiv_symm_apply_tmul [Field k] [AddCommGroup M] [AddCommG
     [AddCommGroup P] [Module k M] [Module k V] [Module k P] (φ : P →ₗ[k] M ⊗[k] V)
     {m₀ : M} (hm₀ : m₀ ≠ 0) (v : sliceSubmodule φ m₀) :
     (sliceSubmoduleEquiv φ hm₀).symm
-        ⟨m₀ ⊗ₜ[k] v.1, ⟨⟨⟨m₀, Submodule.mem_span_singleton_self m₀⟩ ⊗ₜ[k] ⟨v.1, trivial⟩, rfl⟩,
-          mem_sliceSubmodule_iff.mp v.2⟩⟩ = v :=
+        ⟨m₀ ⊗ₜ[k] v.val, ⟨⟨⟨m₀, Submodule.mem_span_singleton_self m₀⟩ ⊗ₜ[k] ⟨v.val, trivial⟩, rfl⟩,
+          mem_sliceSubmodule_iff.mp v.property⟩⟩ = v :=
   (sliceSubmoduleEquiv φ hm₀).symm_apply_apply v
 
 /-- Finite dimension equality for `TensorProduct.sliceSubmodule` over a field `k` when `m₀ ≠ 0`

@@ -97,6 +97,8 @@ All declarations in this module are proved under standard Lean axioms
 - A. Sebő and J. Vygen, *Shorter tours by nicer ears: 7/5-Approximation for the graph-TSP,
   3/2 for the path version, and 4/3 for two-edge-connected subgraphs*, Combinatorica (2014)
   (`doi:10.1007/s00493-014-2960-3`).
+* Aida Abiad, Carme Alvarez, Arnau Messegué, *The Diameter of Sum Basic Equilibria Games*,
+  arXiv:2304.12795 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +150,7 @@ theorem mem_branchComponent_iff :
     refine ⟨p.map (Embedding.induce (insert u Hᶜ)).toHom, fun z hz ↦ ?_⟩
     obtain ⟨y, -, rfl⟩ :=
       List.mem_map.mp (p.support_map (Embedding.induce (insert u Hᶜ)).toHom ▸ hz)
-    exact y.2
+    exact y.property
   · rintro ⟨p, hp⟩
     refine ⟨hp w p.end_mem_support, ⟨p.induce (insert u Hᶜ) hp⟩⟩
 
@@ -276,10 +278,10 @@ theorem IsTwoEdgeComp.hasNoExternalBypass (hH : IsTwoEdgeComp G H) :
     rw [Walk.edges_map, List.mem_map] at hf
     obtain ⟨g, _, rfl⟩ := hf
     induction g using Sym2.ind with | _ c d' =>
-    have hfe' : s(c.1, d'.1) = s(d.fst, d.snd) := Set.mem_singleton_iff.mp hfe
+    have hfe' : s(c.val, d'.val) = s(d.fst, d.snd) := Set.mem_singleton_iff.mp hfe
     rcases Sym2.eq_iff.mp hfe' with ⟨_, hd'⟩ | ⟨hc, _⟩
-    · exact hdy (hd' ▸ d'.2)
-    · exact hdy (hc ▸ c.2)
+    · exact hdy (hd' ▸ d'.property)
+    · exact hdy (hc ▸ c.property)
   have hedge : s(d.fst, d.snd) ∈ p.edges :=
     p.edges_takeUntil_subset_edges hz (List.mem_map.mpr ⟨d, hd, rfl⟩)
   exact hbr.notMem_edges_of_isPath_of_mem_bridgeReachSet hp (toReach hx) (toReach hy) hedge
@@ -301,11 +303,11 @@ theorem IsBlock.hasNoExternalBypass (hH : G.IsBlock H) :
 `edist` isometrically. -/
 theorem HasNoExternalBypass.edist_induce_eq (hH : HasNoExternalBypass G H)
     (hconn : (G.induce H).Connected) (u v : H) :
-    (G.induce H).edist u v = G.edist u.1 v.1 := by
+    (G.induce H).edist u v = G.edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce H).toHom.edist_le u v)
-  have hreach : G.Reachable u.1 v.1 := (hconn u v).map (Embedding.induce H).toHom
+  have hreach : G.Reachable u.val v.val := (hconn u v).map (Embedding.induce H).toHom
   obtain ⟨p, hp, hlen⟩ := hreach.exists_path_of_dist
-  have hsupp : ∀ z ∈ p.support, z ∈ H := fun z hz ↦ hH u.2 v.2 hp z hz
+  have hsupp : ∀ z ∈ p.support, z ∈ H := fun z hz ↦ hH u.property v.property hp z hz
   let p' : (G.induce H).Walk u v := p.induce H hsupp
   have hlen' : p'.length = p.length := by
     rw [← Walk.length_map (Embedding.induce H).toHom]
@@ -313,14 +315,14 @@ theorem HasNoExternalBypass.edist_induce_eq (hH : HasNoExternalBypass G H)
   calc
     (G.induce H).edist u v ≤ p'.length := p'.edist_le
     _ = (p.length : ℕ∞) := congrArg Nat.cast hlen'
-    _ = G.dist u.1 v.1 := by rw [hlen]
-    _ = G.edist u.1 v.1 := hreach.coe_dist_eq_edist
+    _ = G.dist u.val v.val := by rw [hlen]
+    _ = G.edist u.val v.val := hreach.coe_dist_eq_edist
 
 /-- If `H` has no external bypass and induces a connected subgraph, then `G.induce H` preserves
 `dist` isometrically. -/
 theorem HasNoExternalBypass.dist_induce_eq (hH : HasNoExternalBypass G H)
     (hconn : (G.induce H).Connected) (u v : H) :
-    (G.induce H).dist u v = G.dist u.1 v.1 :=
+    (G.induce H).dist u v = G.dist u.val v.val :=
   congrArg ENat.toNat (hH.edist_induce_eq hconn u v)
 
 end HasNoExternalBypass
@@ -506,10 +508,10 @@ theorem HasNoExternalBypass.mem_branchComponent_of_adj (hH : HasNoExternalBypass
 isometric for `edist`. -/
 theorem HasNoExternalBypass.edist_induce_branchComponent (hH : HasNoExternalBypass G H)
     (hu : u ∈ H) (a b : branchComponent G H u) :
-    (G.induce (branchComponent G H u)).edist a b = G.edist a.1 b.1 := by
+    (G.induce (branchComponent G H u)).edist a b = G.edist a.val b.val := by
   classical
   refine le_antisymm ?_ ((Embedding.induce (branchComponent G H u)).toHom.edist_le a b)
-  have hreach : G.Reachable a.1 b.1 :=
+  have hreach : G.Reachable a.val b.val :=
     ((connected_induce_branchComponent G H u) a b).map
       (Embedding.induce (branchComponent G H u)).toHom
   obtain ⟨p, hp, hlen⟩ := hreach.exists_path_of_dist
@@ -517,9 +519,10 @@ theorem HasNoExternalBypass.edist_induce_branchComponent (hH : HasNoExternalBypa
     intro z hz
     by_contra hz_not
     have hsplit_u : u ∈ (p.takeUntil z hz).support :=
-      hH.mem_support_of_branchComponent_of_notMem hu a.2 hz_not (p.takeUntil z hz)
+      hH.mem_support_of_branchComponent_of_notMem hu a.property hz_not (p.takeUntil z hz)
     have hsplit_v : u ∈ (p.dropUntil z hz).support := by
-      have := hH.mem_support_of_branchComponent_of_notMem hu b.2 hz_not (p.dropUntil z hz).reverse
+      have := hH.mem_support_of_branchComponent_of_notMem hu b.property hz_not
+          (p.dropUntil z hz).reverse
       simpa [Walk.support_reverse] using this
     have hz_eq : u = z := by
       by_contra huz
@@ -532,14 +535,14 @@ theorem HasNoExternalBypass.edist_induce_branchComponent (hH : HasNoExternalBypa
   calc
     (G.induce (branchComponent G H u)).edist a b ≤ p'.length := p'.edist_le
     _ = (p.length : ℕ∞) := congrArg Nat.cast hlen'
-    _ = G.dist a.1 b.1 := by rw [hlen]
-    _ = G.edist a.1 b.1 := hreach.coe_dist_eq_edist
+    _ = G.dist a.val b.val := by rw [hlen]
+    _ = G.edist a.val b.val := hreach.coe_dist_eq_edist
 
 /-- Under `HasNoExternalBypass`, the induced subgraph on `branchComponent G H u` (`u ∈ H`) is
 isometric for `dist`. -/
 theorem HasNoExternalBypass.dist_induce_branchComponent (hH : HasNoExternalBypass G H)
     (hu : u ∈ H) (a b : branchComponent G H u) :
-    (G.induce (branchComponent G H u)).dist a b = G.dist a.1 b.1 :=
+    (G.induce (branchComponent G H u)).dist a b = G.dist a.val b.val :=
   congrArg ENat.toNat (hH.edist_induce_branchComponent hu a b)
 
 /-- Additive `edist` decomposition across a branch anchor `u ∈ H`: for `w ∈ branchComponent G H u`

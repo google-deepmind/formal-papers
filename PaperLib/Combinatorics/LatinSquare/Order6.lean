@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.LatinSquare.Basic
 public import Mathlib.Data.Fintype.Card
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fintype.Fin
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.Abel

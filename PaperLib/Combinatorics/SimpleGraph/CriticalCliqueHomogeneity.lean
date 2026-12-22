@@ -49,6 +49,8 @@ homogeneity theorem on `SimpleGraph` under standard Lean axioms:
   `doi:10.1007/s00224-007-9032-7`.
 * S. Bessy, C. Paul, and A. Perez, *Polynomial kernels for 3-leaf power graph modification
   problems*, Discrete Appl. Math. **158** (2010), 1732–1744, `doi:10.1016/j.dam.2010.07.002`.
+* Maël Dumas, Anthony Perez, Ioan Todinca, *A cubic vertex-kernel for Trivially Perfect
+  Editing*, arXiv:2105.08549 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,16 +177,16 @@ theorem Iso.areClosedTwins_iff (e : G ≃g H) {u v : V} :
 
 /-- Closed twins inside a module `M` of `G` are closed twins in `G`. -/
 theorem AreClosedTwins.of_induce_isModule {M : Set V} (hM : G.IsModule M) {u v : M}
-    (huv : AreClosedTwins (G.induce M) u v) : AreClosedTwins G u.1 v.1 := by
+    (huv : AreClosedTwins (G.induce M) u v) : AreClosedTwins G u.val v.val := by
   rw [areClosedTwins_iff_eq_or_adj_forall]
-  by_cases hne : u.1 = v.1
+  by_cases hne : u.val = v.val
   · exact .inl hne
   · have hne' : u ≠ v := fun h ↦ hne (congrArg Subtype.val h)
     refine .inr ⟨huv.adj_of_ne hne', fun w hwu hwv ↦ ?_⟩
     by_cases hwM : w ∈ M
     · exact huv.adj_iff (w := ⟨w, hwM⟩) (fun h ↦ hwu (congrArg Subtype.val h))
         (fun h ↦ hwv (congrArg Subtype.val h))
-    · exact hM.adj_iff_left hwM u.2 v.2
+    · exact hM.adj_iff_left hwM u.property v.property
 
 end ClosedTwins
 
@@ -486,10 +488,11 @@ private lemma mem_homogStepF {V : Type*} [Fintype V] [DecidableEq V] (G : Simple
 private def induceInsertSdiffIso {V : Type*} (H : SimpleGraph V) (S₁ S₂ : Set V) {v : V}
     (hv1 : v ∉ S₁) (hS2 : S₂ = insert v S₁) :
     (H.induce S₂).induce ({(⟨v, hS2 ▸ Set.mem_insert v S₁⟩ : S₂)}ᶜ : Set S₂) ≃g H.induce S₁ where
-  toFun x := ⟨x.1.1, (by simpa [hS2] using x.1.2 : x.1.1 = v ∨ x.1.1 ∈ S₁).resolve_left
-    fun hxv ↦ x.2 (Subtype.ext hxv)⟩
-  invFun x := ⟨⟨x.1, hS2 ▸ Set.mem_insert_of_mem v x.2⟩, fun h ↦ by
-    have h1 : x.1 = v := congrArg Subtype.val h; exact hv1 (h1 ▸ x.2)⟩
+  toFun x := ⟨x.val.val, (by simpa [hS2] using x.val.property : x.val.val = v ∨
+      x.val.val ∈ S₁).resolve_left
+    fun hxv ↦ x.property (Subtype.ext hxv)⟩
+  invFun x := ⟨⟨x.val, hS2 ▸ Set.mem_insert_of_mem v x.property⟩, fun h ↦ by
+    have h1 : x.val = v := congrArg Subtype.val h; exact hv1 (h1 ▸ x.property)⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_rel_iff' := Iff.rfl
@@ -583,11 +586,12 @@ private lemma homogStepF_preserves_P {V : Type u} [Fintype V] [DecidableEq V] (G
             rw [SetLike.mem_coe]; simp [F', mem_homogStepF, hu₀K, hvK]
           exact (symmDiffEdges_adj_of_ne hvu₀.symm).mpr
             (by simp [(Quotient.exact (hu₀K.trans hvK.symm)).adj_of_ne hvu₀.symm, hnF'])
-        · have hzu₀' : z.1 ≠ u₀ := fun h ↦ hzu₀ (Subtype.ext h)
-          have hzv' : z.1 ≠ v := fun h ↦ hzv (Subtype.ext h)
-          have hF'_iff : s(u₀, z.1) ∈ (F' : Set (Sym2 V)) ↔ s(v, z.1) ∈ (F' : Set (Sym2 V)) := by
+        · have hzu₀' : z.val ≠ u₀ := fun h ↦ hzu₀ (Subtype.ext h)
+          have hzv' : z.val ≠ v := fun h ↦ hzv (Subtype.ext h)
+          have hF'_iff : s(u₀, z.val) ∈ (F' : Set (Sym2 V)) ↔
+              s(v, z.val) ∈ (F' : Set (Sym2 V)) := by
             simp only [SetLike.mem_coe, F', mem_homogStepF, hu₀K, hvK]
-            by_cases hzK : Quotient.mk (areClosedTwinsSetoid G) z.1 = c <;> simp [hzK]
+            by_cases hzK : Quotient.mk (areClosedTwinsSetoid G) z.val = c <;> simp [hzK]
           simp only [induce_adj, H', symmDiffEdges_adj_of_ne hzu₀'.symm,
             symmDiffEdges_adj_of_ne hzv'.symm,
             (Quotient.exact (hu₀K.trans hvK.symm)).adj_iff hzu₀' hzv', hF'_iff]

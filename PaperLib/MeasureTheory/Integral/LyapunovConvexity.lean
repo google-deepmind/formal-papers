@@ -8,7 +8,7 @@ import Mathlib.Analysis.LocallyConvex.WeakDual
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 
 /-!
 # Lyapunov Convexity and Simplex Partition Theorems for Atomless Measures
@@ -36,11 +36,15 @@ atomless measure spaces, proved under standard Lean axioms (`propext`, `Classica
   `MeasureTheory.convex_setAumannIntegral_of_isAtomless`: **Richter–Aumann Convexity Theorem**
   (Richter 1963; Aumann 1965, Theorem 1) for arbitrary atomless measure spaces into
   finite-dimensional real normed spaces.
-- `MeasureTheory.exists_measurable_simplex_partition_interval_witness` and
-  `MeasureTheory.convex_intervalAumannIntegral_pair_zero_one`: base-case interval witnesses.
+- `MeasureTheory.convex_intervalAumannIntegral_pair_zero_one`: base-case interval witness.
+
+## References
+
+* Amirmohammad Farzaneh, Osvaldo Simeone, *Risk-Averse Decision Making with Multi-Level
+  Reliability Guarantees*, arXiv:2609.11524 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace MeasureTheory
 
@@ -141,6 +145,19 @@ section SimplexLyapunov
 private noncomputable def simplexInd {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsFiniteMeasure μ] (s : Set Ω) (hs : MeasurableSet s) : Lp ℝ 1 μ :=
   indicatorConstLp 1 hs (measure_ne_top μ s) (1 : ℝ)
+
+private lemma setIntegral_dualEquiv_symm_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] (Λ : StrongDual ℝ (Lp ℝ 1 μ)) {s : Set Ω} (hs : MeasurableSet s) :
+    ∫ ω in s, ((Lp.dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).symm Λ : Ω → ℝ) ω ∂μ =
+      Λ (simplexInd μ s hs) := by
+  rw [← Lp.integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top Λ (simplexInd μ s hs),
+    ← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hs) (hμs := measure_ne_top μ s)
+    (c := (1 : ℝ))] with ω hω
+  change (simplexInd μ s hs : Ω → ℝ) ω = s.indicator (fun _ ↦ (1 : ℝ)) ω at hω
+  rw [hω]
+  by_cases hωs : ω ∈ s <;> simp [hωs]
 
 private lemma ae_nonneg_of_forall_setIntegral_nonneg {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {g : Ω → ℝ} (hg_int : Integrable g μ)
@@ -291,7 +308,7 @@ theorem exists_measurable_simplex_partition_integral_eq
           ext ψ
           simp [Finset.sum_insert hj]
         rw [h_eq]
-        exact (WeakDual.eval_continuous (x j)).add ih
+        exact (WeakDual.continuous_eval continuous_id (x j)).add ih
     let C₁ : Set (WeakDual ℝ X) := ⋂ (j : Fin (m + 1)) (s : Set Ω) (hs : MeasurableSet s),
       {ψ : WeakDual ℝ X | 0 ≤ ψ (sMap j (simplexInd μ s hs))}
     let C₂ : Set (WeakDual ℝ X) := ⋂ (s : Set Ω) (hs : MeasurableSet s),
@@ -300,7 +317,7 @@ theorem exists_measurable_simplex_partition_integral_eq
       {ψ : WeakDual ℝ X | ∑ j : Fin (m + 1), ψ (sMap j (vL1 j i)) = target i}
     have hC₁_closed : IsClosed C₁ :=
       isClosed_iInter fun j ↦ isClosed_iInter fun s ↦ isClosed_iInter fun hs ↦
-        isClosed_Ici.preimage (WeakDual.eval_continuous _)
+        isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id _)
     have hC₂_closed : IsClosed C₂ :=
       isClosed_iInter fun s ↦ isClosed_iInter fun hs ↦
         isClosed_singleton.preimage (hcont_sum fun j ↦ sMap j (simplexInd μ s hs))
@@ -313,6 +330,7 @@ theorem exists_measurable_simplex_partition_integral_eq
       tauto
     rw [hK_eq]
     exact hB_comp.inter_right ((hC₁_closed.inter hC₂_closed).inter hC₃_closed)
+  let eDual : Lp ℝ ∞ μ ≃ₗᵢ[ℝ] StrongDual ℝ L1 := Lp.dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top
   have hK_ne : K.Nonempty := by
     have hlam_bdd : ∀ j : Fin (m + 1), ∀ ω : Ω, ‖lam ω j‖ ≤ 1 := fun j ω ↦ by
       rw [Real.norm_of_nonneg (hlam_nonneg ω j)]
@@ -323,7 +341,7 @@ theorem exists_measurable_simplex_partition_integral_eq
       (memLp_top_of_bound (((measurable_pi_apply j).comp hlam_meas).aestronglyMeasurable) 1
         (Eventually.of_forall (hlam_bdd j))).toLp (fun ω ↦ lam ω j)
     let Φ₀ : StrongDual ℝ X :=
-      ∑ j : Fin (m + 1), (Lp.dualOneEquiv ℝ μ (g₀ j)).comp (ContinuousLinearMap.proj j)
+      ∑ j : Fin (m + 1), (eDual (g₀ j)).comp (ContinuousLinearMap.proj j)
     let ψ₀ : WeakDual ℝ X := StrongDual.toWeakDual Φ₀
     have hg₀_ae : ∀ j, (g₀ j : Ω → ℝ) =ᵐ[μ] fun ω ↦ lam ω j := fun j ↦ MemLp.coeFn_toLp _
     have hg₀_norm : ∀ j, ‖g₀ j‖ ≤ 1 := fun j ↦ by
@@ -338,13 +356,13 @@ theorem exists_measurable_simplex_partition_integral_eq
       change Φ₀ (sMap j x) = _
       have hΦ_eval : Φ₀ (sMap j x) =
           ∑ j' : Fin (m + 1),
-            (Lp.dualOneEquiv ℝ μ (g₀ j')) ((sMap j x : Fin (m + 1) → L1) j') := by
+            (eDual (g₀ j')) ((sMap j x : Fin (m + 1) → L1) j') := by
         dsimp only [Φ₀]
         rw [sum_apply]
         rfl
       have hsingle : ∀ j' : Fin (m + 1),
-          (Lp.dualOneEquiv ℝ μ (g₀ j')) ((sMap j x : Fin (m + 1) → L1) j') =
-            if j' = j then Lp.dualOneEquiv ℝ μ (g₀ j) x else 0 := fun j' ↦ by
+          (eDual (g₀ j')) ((sMap j x : Fin (m + 1) → L1) j') =
+            if j' = j then eDual (g₀ j) x else 0 := fun j' ↦ by
         have hproj : ((sMap j x : Fin (m + 1) → L1) j') = if j' = j then x else 0 := by
           dsimp only [sMap, X]
           rw [ContinuousLinearMap.single_apply, Pi.single_apply]
@@ -354,7 +372,8 @@ theorem exists_measurable_simplex_partition_integral_eq
         · rw [ite_eq_right hj, ite_eq_right hj, map_zero]
       rw [hΦ_eval]
       simp_rw [hsingle, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-      rw [Lp.coe_dualOneEquiv, Lp.toDual_apply]
+      dsimp only [eDual]
+      rw [Lp.dualEquiv_apply ENNReal.one_ne_top]
       refine integral_congr_ae ?_
       filter_upwards [hg₀_ae j] with ω hω
       rw [hω]
@@ -362,19 +381,19 @@ theorem exists_measurable_simplex_partition_integral_eq
     · change Φ₀ ∈ Metric.closedBall (0 : StrongDual ℝ X) ((m : ℝ) + 1)
       rw [Metric.mem_closedBall, dist_zero_right]
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
-      have hΦ₀_f : Φ₀ f = ∑ j : Fin (m + 1), (Lp.dualOneEquiv ℝ μ (g₀ j)) (f j) := by
+      have hΦ₀_f : Φ₀ f = ∑ j : Fin (m + 1), (eDual (g₀ j)) (f j) := by
         dsimp only [Φ₀]
         rw [sum_apply]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rfl
       calc ‖Φ₀ f‖
-          = ‖∑ j : Fin (m + 1), (Lp.dualOneEquiv ℝ μ (g₀ j)) (f j)‖ := by rw [hΦ₀_f]
-        _ ≤ ∑ j : Fin (m + 1), ‖(Lp.dualOneEquiv ℝ μ (g₀ j)) (f j)‖ := norm_sum_le _ _
-        _ ≤ ∑ j : Fin (m + 1), ‖Lp.dualOneEquiv ℝ μ (g₀ j)‖ * ‖f j‖ :=
+          = ‖∑ j : Fin (m + 1), (eDual (g₀ j)) (f j)‖ := by rw [hΦ₀_f]
+        _ ≤ ∑ j : Fin (m + 1), ‖(eDual (g₀ j)) (f j)‖ := norm_sum_le _ _
+        _ ≤ ∑ j : Fin (m + 1), ‖eDual (g₀ j)‖ * ‖f j‖ :=
             Finset.sum_le_sum fun j _ ↦ ContinuousLinearMap.le_opNorm _ _
         _ = ∑ j : Fin (m + 1), ‖g₀ j‖ * ‖f j‖ := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            rw [(Lp.dualOneEquiv ℝ μ).norm_map]
+            rw [eDual.norm_map]
         _ ≤ ∑ _j : Fin (m + 1), 1 * ‖f‖ :=
             Finset.sum_le_sum fun j _ ↦ mul_le_mul (hg₀_norm j) (norm_le_pi_norm f j)
               (norm_nonneg _) zero_le_one
@@ -430,12 +449,12 @@ theorem exists_measurable_simplex_partition_integral_eq
   have hψ_mem : ψ ∈ K := extremePoints_subset hψ_ext
   let Φ : StrongDual ℝ X := WeakDual.toStrongDual ψ
   let slice (Φ' : StrongDual ℝ X) (j : Fin (m + 1)) : StrongDual ℝ L1 := Φ'.comp (sMap j)
-  let g : Fin (m + 1) → Lp ℝ ∞ μ := fun j ↦ (Lp.dualOneEquiv ℝ μ).symm (slice Φ j)
+  let g : Fin (m + 1) → Lp ℝ ∞ μ := fun j ↦ eDual.symm (slice Φ j)
   have hg_nonneg : ∀ j, 0 ≤ᵐ[μ] (g j : Ω → ℝ) := fun j ↦ by
     refine ae_nonneg_of_forall_setIntegral_nonneg
       (integrable_lp_real le_top (g j)) fun s hs ↦ ?_
-    change 0 ≤ ∫ ω in s, ((Lp.dualOneEquiv ℝ μ).symm (slice Φ j) : Ω → ℝ) ω ∂μ
-    rw [Lp.setIntegral_dualOneEquiv_symm (slice Φ j) hs]
+    change 0 ≤ ∫ ω in s, (eDual.symm (slice Φ j) : Ω → ℝ) ω ∂μ
+    rw [setIntegral_dualEquiv_symm_one (slice Φ j) hs]
     exact hψ_mem.2.1 j s hs
   have hg_sum_one : (fun ω ↦ ∑ j : Fin (m + 1), (g j : Ω → ℝ) ω) =ᵐ[μ] fun _ ↦ (1 : ℝ) := by
     refine ae_sum_eq_one_of_forall_setIntegral_sum_eq
@@ -444,8 +463,8 @@ theorem exists_measurable_simplex_partition_integral_eq
       (integrable_lp_real le_top (g j)).integrableOn]
     have hterm : ∀ j : Fin (m + 1),
         ∫ ω in s, (g j : Ω → ℝ) ω ∂μ = ψ (sMap j (simplexInd μ s hs)) := fun j ↦ by
-      change ∫ ω in s, ((Lp.dualOneEquiv ℝ μ).symm (slice Φ j) : Ω → ℝ) ω ∂μ = _
-      rw [Lp.setIntegral_dualOneEquiv_symm (slice Φ j) hs]
+      change ∫ ω in s, (eDual.symm (slice Φ j) : Ω → ℝ) ω ∂μ = _
+      rw [setIntegral_dualEquiv_symm_one (slice Φ j) hs]
       rfl
     simp_rw [hterm]
     exact hψ_mem.2.2.1 s hs
@@ -484,7 +503,7 @@ theorem exists_measurable_simplex_partition_integral_eq
         0 < gtilde j₁ ω ∧ gtilde j₁ ω < 1} ⊆
         ⋃ (j₂ : {j : Fin (m + 1) // j ≠ j₁}) (n : ℕ),
           {ω : Ω | (∀ j, 0 ≤ gtilde j ω) ∧ ∑ j, gtilde j ω = 1 ∧
-            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.1 ω} := by
+            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.val ω} := by
       rintro ω ⟨hnn, hsum, hpos1, hlt1⟩
       have hrem_pos : 0 < ∑ j ∈ Finset.univ.erase j₁, gtilde j ω := by
         have hsplit := Finset.add_sum_erase Finset.univ (fun j ↦ gtilde j ω) (Finset.mem_univ j₁)
@@ -505,16 +524,16 @@ theorem exists_measurable_simplex_partition_integral_eq
         ⟨hnn, hsum, hn2.trans hn.1.le, hn2.trans hn.2.le⟩⟩⟩
     have hex_piece : ∃ (j₂ : {j : Fin (m + 1) // j ≠ j₁}) (n : ℕ),
         0 < μ {ω : Ω | (∀ j, 0 ≤ gtilde j ω) ∧ ∑ j, gtilde j ω = 1 ∧
-          1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.1 ω} := by
+          1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.val ω} := by
       by_contra hno
       push Not at hno
       have hnull_all : ∀ j₂ : {j : Fin (m + 1) // j ≠ j₁}, ∀ n : ℕ,
           μ {ω : Ω | (∀ j, 0 ≤ gtilde j ω) ∧ ∑ j, gtilde j ω = 1 ∧
-            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.1 ω} = 0 :=
+            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.val ω} = 0 :=
         fun j₂ n ↦ nonpos_iff_eq_zero.mp (hno j₂ n)
       have hnull_union : μ (⋃ (j₂ : {j : Fin (m + 1) // j ≠ j₁}) (n : ℕ),
           {ω : Ω | (∀ j, 0 ≤ gtilde j ω) ∧ ∑ j, gtilde j ω = 1 ∧
-            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.1 ω}) = 0 :=
+            1 / ((n : ℝ) + 2) ≤ gtilde j₁ ω ∧ 1 / ((n : ℝ) + 2) ≤ gtilde j₂.val ω}) = 0 :=
         measure_iUnion_null fun j₂ ↦ measure_iUnion_null fun n ↦ hnull_all j₂ n
       exact hbad_pos.ne' (measure_mono_null hcov_bad hnull_union)
     obtain ⟨⟨j₂, hj₂_ne⟩, n₀, hA_pos⟩ := hex_piece
@@ -625,7 +644,7 @@ theorem exists_measurable_simplex_partition_integral_eq
     have hh_memLp : MemLp h ∞ μ := memLp_top_of_bound hh_meas.aestronglyMeasurable ε
       (Eventually.of_forall fun ω ↦ by simpa [Real.norm_eq_abs] using hh_bound ω)
     let hInf : Lp ℝ ∞ μ := hh_memLp.toLp h
-    let H : StrongDual ℝ L1 := Lp.dualOneEquiv ℝ μ hInf
+    let H : StrongDual ℝ L1 := eDual hInf
     let Δ : StrongDual ℝ X :=
       H.comp (ContinuousLinearMap.proj j₁) - H.comp (ContinuousLinearMap.proj j₂)
     let Φ_pos : StrongDual ℝ X := Φ + Δ
@@ -647,8 +666,8 @@ theorem exists_measurable_simplex_partition_integral_eq
         · have h2' : j₂ ≠ j := Ne.symm h2
           simp [h2, h2']
     have hH_mul : ∀ (x : L1), H x = ∫ ω, h ω * (x : Ω → ℝ) ω ∂μ := fun x ↦ by
-      dsimp only [H]
-      rw [Lp.coe_dualOneEquiv, Lp.toDual_apply]
+      dsimp only [H, eDual]
+      rw [Lp.dualEquiv_apply ENNReal.one_ne_top]
       refine integral_congr_ae ?_
       filter_upwards [hh_ae] with ω hω
       rw [hω]
@@ -666,7 +685,7 @@ theorem exists_measurable_simplex_partition_integral_eq
         StrongDual.toWeakDual (Φ + η • Δ) ∈ K := fun η hη ↦ by
       let Φη : StrongDual ℝ X := Φ + η • Δ
       let ψη : WeakDual ℝ X := StrongDual.toWeakDual Φη
-      let gη : Fin (m + 1) → Lp ℝ ∞ μ := fun j ↦ (Lp.dualOneEquiv ℝ μ).symm (slice Φη j)
+      let gη : Fin (m + 1) → Lp ℝ ∞ μ := fun j ↦ eDual.symm (slice Φη j)
       have hsliceη : ∀ j : Fin (m + 1),
           slice Φη j = slice Φ j + (if j = j₁ then η • H else 0) -
             (if j = j₂ then η • H else 0) := fun j ↦ by
@@ -693,19 +712,19 @@ theorem exists_measurable_simplex_partition_integral_eq
             (if j = j₂ then η • hInf else 0) := by
           dsimp only [gη, g]
           rw [hsliceη j, map_sub, map_add]
-          have h1 : (Lp.dualOneEquiv ℝ μ).symm (if j = j₁ then η • H else 0) =
+          have h1 : eDual.symm (if j = j₁ then η • H else 0) =
               if j = j₁ then η • hInf else 0 := by
             split_ifs
             · rw [map_smul]
               congr 1
-              exact (Lp.dualOneEquiv ℝ μ).symm_apply_apply hInf
+              exact eDual.symm_apply_apply hInf
             · simp
-          have h2 : (Lp.dualOneEquiv ℝ μ).symm (if j = j₂ then η • H else 0) =
+          have h2 : eDual.symm (if j = j₂ then η • H else 0) =
               if j = j₂ then η • hInf else 0 := by
             split_ifs
             · rw [map_smul]
               congr 1
-              exact (Lp.dualOneEquiv ℝ μ).symm_apply_apply hInf
+              exact eDual.symm_apply_apply hInf
             · simp
           rw [h1, h2]
         rw [h_eq_Lp]
@@ -790,9 +809,9 @@ theorem exists_measurable_simplex_partition_integral_eq
               Finset.sum_le_sum fun j _ ↦ ContinuousLinearMap.le_opNorm _ _
           _ = ∑ j : Fin (m + 1), ‖gη j‖ * ‖f j‖ := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hiso : slice Φη j = Lp.dualOneEquiv ℝ μ (gη j) :=
-                ((Lp.dualOneEquiv ℝ μ).apply_symm_apply _).symm
-              rw [hiso, (Lp.dualOneEquiv ℝ μ).norm_map]
+              have hiso : slice Φη j = eDual (gη j) :=
+                (eDual.apply_symm_apply _).symm
+              rw [hiso, eDual.norm_map]
           _ ≤ ∑ _j : Fin (m + 1), 1 * ‖f‖ :=
               Finset.sum_le_sum fun j _ ↦ mul_le_mul (hgη_norm j) (norm_le_pi_norm f j)
                 (norm_nonneg _) zero_le_one
@@ -800,8 +819,7 @@ theorem exists_measurable_simplex_partition_integral_eq
       · change 0 ≤ slice Φη j (simplexInd μ s hs)
         have h_eq : slice Φη j (simplexInd μ s hs) = ∫ ω in s, (gη j : Ω → ℝ) ω ∂μ := by
           dsimp only [gη]
-          rw [Lp.setIntegral_dualOneEquiv_symm (slice Φη j) hs]
-          rfl
+          rw [setIntegral_dualEquiv_symm_one (slice Φη j) hs]
         rw [h_eq]
         exact setIntegral_nonneg_of_ae (hgη_nonneg j)
       · change ∑ j : Fin (m + 1), slice Φη j (simplexInd μ s hs) = μ.real s
@@ -1082,8 +1100,8 @@ theorem exists_measurable_simplex_partition_integral_eq
       integral_finsetSum Finset.univ fun j _ ↦ hint_lamv j]
     have hdual : ∀ j : Fin (m + 1),
         ∫ ω, (g j : Ω → ℝ) ω * (vL1 j i : Ω → ℝ) ω ∂μ = ψ (sMap j (vL1 j i)) := fun j ↦ by
-      dsimp only [g]
-      rw [Lp.integral_dualOneEquiv_symm_mul (slice Φ j) (vL1 j i)]
+      dsimp only [g, eDual]
+      rw [Lp.integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top (slice Φ j) (vL1 j i)]
       rfl
     simp_rw [hdual]
     exact hψ_mem.2.2.2 i
@@ -1259,7 +1277,7 @@ section Witnesses
 $v_1 = (0, 1)$ in $\mathbb{R}^2$ and uniform weights $\lambda \equiv (1/2, 1/2)$ on $[0, 1]$, the
 half-interval selector $\iota(t) = 0$ on $[0, 1/2]$ and $\iota(t) = 1$ on $(1/2, 1]$ integrates to
 $(1/2, 1/2) = \int_0^1 (\frac{1}{2} v_0 + \frac{1}{2} v_1)\,dt$. -/
-theorem exists_measurable_simplex_partition_interval_witness :
+private theorem exists_measurable_simplex_partition_interval_witness :
     let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
     let v : Fin 2 → ℝ → ℝ × ℝ := ![fun _ ↦ (1, 0), fun _ ↦ (0, 1)]
     let lam : ℝ → Fin 2 → ℝ := fun _ ↦ ![1 / 2, 1 / 2]

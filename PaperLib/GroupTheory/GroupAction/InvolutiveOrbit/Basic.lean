@@ -250,12 +250,12 @@ elements `{q : Q // IsAchiral τ q}` and achiral orbit classes
 `{c : hτ.OrbitQuotient // hτ.IsAchiralClass c}`. -/
 def achiralEquiv (hτ : Involutive τ) :
     {q : Q // IsAchiral τ q} ≃ {c : hτ.OrbitQuotient // hτ.IsAchiralClass c} where
-  toFun u := ⟨hτ.orbitMk u.1, hτ.isAchiralClass_orbitMk_iff.mpr u.2⟩
+  toFun u := ⟨hτ.orbitMk u.val, hτ.isAchiralClass_orbitMk_iff.mpr u.property⟩
   invFun v :=
-    ⟨Quotient.hrecOn v.1 (fun q (_ : hτ.IsAchiralClass (hτ.orbitMk q)) ↦ q)
+    ⟨Quotient.hrecOn v.val (fun q (_ : hτ.IsAchiralClass (hτ.orbitMk q)) ↦ q)
       (fun q₁ q₂ hrel ↦ Function.hfunext
         (congrArg hτ.IsAchiralClass (Quotient.sound hrel))
-        fun hc₁ _ _ ↦ heq_of_eq (hτ.achiral_eq_of_orbitRel q₁ q₂ hrel hc₁)) v.2,
+        fun hc₁ _ _ ↦ heq_of_eq (hτ.achiral_eq_of_orbitRel q₁ q₂ hrel hc₁)) v.property,
      by
       obtain ⟨c, hc⟩ := v
       induction c using hτ.orbitQuotient_inductionOn with | h q₀ =>
@@ -269,7 +269,7 @@ def achiralEquiv (hτ : Involutive τ) :
 /-- Evaluating `hτ.achiralEquiv` on an achiral element projects it via `hτ.orbitMk`. -/
 @[simp, grind =]
 theorem coe_achiralEquiv_apply (hτ : Involutive τ) (u : {q : Q // IsAchiral τ q}) :
-    (hτ.achiralEquiv u : hτ.OrbitQuotient) = hτ.orbitMk u.1 :=
+    (hτ.achiralEquiv u : hτ.OrbitQuotient) = hτ.orbitMk u.val :=
   by rfl
 
 /-- Evaluating `(hτ.achiralEquiv).symm` on the achiral class of `q` recovers `q`. -/
@@ -283,7 +283,7 @@ theorem coe_achiralEquiv_symm_orbitMk (hτ : Involutive τ) (q : Q)
 @[simp]
 theorem orbitMk_coe_achiralEquiv_symm (hτ : Involutive τ)
     (v : {c : hτ.OrbitQuotient // hτ.IsAchiralClass c}) :
-    hτ.orbitMk (hτ.achiralEquiv.symm v : Q) = v.1 :=
+    hτ.orbitMk (hτ.achiralEquiv.symm v : Q) = v.val :=
   (coe_achiralEquiv_apply hτ (hτ.achiralEquiv.symm v)).symm.trans
     (congrArg Subtype.val (hτ.achiralEquiv.apply_symm_apply v))
 
@@ -358,10 +358,10 @@ theorem card_fiber_eq_two_iff (hτ : Involutive τ) {c : hτ.OrbitQuotient} :
   · rintro ⟨y, hy, _⟩ hfixed
     apply hy
     apply Subtype.ext
-    change y.1 = q₀
-    rcases hτ.orbitMk_eq_iff.mp y.2 with hEq | hEq
+    change y.val = q₀
+    rcases hτ.orbitMk_eq_iff.mp y.property with hEq | hEq
     · exact hEq
-    · rw [← hτ y.1, ← hEq, hfixed]
+    · rw [← hτ y.val, ← hEq, hfixed]
   · intro hne
     refine ⟨⟨τ q₀, hτ.orbitMk_apply_self q₀⟩, fun h ↦ hne (congrArg Subtype.val h), ?_⟩
     rintro ⟨q, hq⟩ hqne
@@ -378,15 +378,16 @@ theorem two_mul_chiralOrbitCount [Finite Q] (hτ : Involutive τ) :
   let _ : Finite hτ.OrbitQuotient := Finite.of_surjective hτ.orbitMk hτ.orbitMk_surjective
   let _ : Fintype {c : hτ.OrbitQuotient // hτ.IsChiralClass c} := Fintype.ofFinite _
   let e : {q : Q // IsChiral τ q} ≃
-      Σ c : {c : hτ.OrbitQuotient // hτ.IsChiralClass c}, {q : Q // hτ.orbitMk q = c.1} :=
-    { toFun := fun u ↦ ⟨⟨hτ.orbitMk u.1, hτ.isChiralClass_orbitMk_iff.mpr u.2⟩, ⟨u.1, rfl⟩⟩
-      invFun := fun s ↦ ⟨s.2.1, s.1.2 s.2.1 s.2.2⟩
+      Σ c : {c : hτ.OrbitQuotient // hτ.IsChiralClass c}, {q : Q // hτ.orbitMk q = c.val} :=
+    { toFun := fun u ↦ ⟨⟨hτ.orbitMk u.val, hτ.isChiralClass_orbitMk_iff.mpr u.property⟩, ⟨u.val,
+      rfl⟩⟩
+      invFun := fun s ↦ ⟨s.2.val, s.1.property s.2.val s.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, ⟨_, rfl⟩⟩ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_sigma]
   have hfib : ∀ c : {c : hτ.OrbitQuotient // hτ.IsChiralClass c},
-      Nat.card {q : Q // hτ.orbitMk q = c.1} = 2 :=
-    fun c ↦ hτ.card_fiber_eq_two_iff.mpr c.2
+      Nat.card {q : Q // hτ.orbitMk q = c.val} = 2 :=
+    fun c ↦ hτ.card_fiber_eq_two_iff.mpr c.property
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.nsmul_eq_mul,
     mul_comm]
   rfl
@@ -459,37 +460,37 @@ variable {Q : Type*} {τ : Q → Q}
 def restrict (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q) :
     {q : Q // P q} → {q : Q // P q} :=
   let _ := hτ
-  fun u ↦ ⟨τ u.1, (hP u.1).mpr u.2⟩
+  fun u ↦ ⟨τ u.val, (hP u.val).mpr u.property⟩
 
 /-- Definitional unfolding of `Function.Involutive.restrict`. -/
 theorem restrict_def (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q) :
-    hτ.restrict hP = fun u ↦ ⟨τ u.1, (hP u.1).mpr u.2⟩ :=
+    hτ.restrict hP = fun u ↦ ⟨τ u.val, (hP u.val).mpr u.property⟩ :=
   by rfl
 
 /-- Underlying value of `hτ.restrict hP u` in `Q`. -/
 @[simp, grind =]
 theorem coe_restrict_apply (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q)
     (u : {q : Q // P q}) :
-    (hτ.restrict hP u : Q) = τ u.1 :=
+    (hτ.restrict hP u : Q) = τ u.val :=
   by rfl
 
 /-- The restricted map `hτ.restrict hP` is an involution on `{q : Q // P q}`. -/
 theorem involutive_restrict (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q) :
     Involutive (hτ.restrict hP) :=
-  fun u ↦ Subtype.ext (hτ u.1)
+  fun u ↦ Subtype.ext (hτ u.val)
 
 /-- Achirality on `{q : Q // P q}` under `hτ.restrict hP` agrees with achirality in `Q`. -/
 @[grind =]
 theorem isAchiral_restrict_iff (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q)
     {u : {q : Q // P q}} :
-    IsAchiral (hτ.restrict hP) u ↔ IsAchiral τ u.1 :=
+    IsAchiral (hτ.restrict hP) u ↔ IsAchiral τ u.val :=
   Subtype.ext_iff
 
 /-- Chirality on `{q : Q // P q}` under `hτ.restrict hP` agrees with chirality in `Q`. -/
 @[grind =]
 theorem isChiral_restrict_iff (hτ : Involutive τ) {P : Q → Prop} (hP : ∀ q : Q, P (τ q) ↔ P q)
     {u : {q : Q // P q}} :
-    IsChiral (hτ.restrict hP) u ↔ IsChiral τ u.1 :=
+    IsChiral (hτ.restrict hP) u ↔ IsChiral τ u.val :=
   Subtype.ext_iff.not
 
 /-- Census identities for the restricted involution `hτ.involutive_restrict hP` on a finite

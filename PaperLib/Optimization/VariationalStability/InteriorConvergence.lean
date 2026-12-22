@@ -5,7 +5,7 @@ public import TauCeti.Topology.Semicontinuity.GammaConvergence
 
 import PaperLib.Optimization.VariationalAnalysis.LojasiewiczExponent
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Interior Continuous Convergence, Dense Pointwise Criteria, and Subgradient Boundedness
@@ -43,6 +43,11 @@ cannot be weakened to membership `x₀ ∈ dom f`.
   finite convex functions.
 - `VariationalAnalysis.exists_boundary_not_tendsto_apply_real_witness`: boundary sharpness witness
   on `ℝ`.
+
+## References
+
+* Johannes O. Royset, *Consistent approximations in composite optimization*, arXiv:2201.05250
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -542,8 +547,8 @@ theorem tendstoUniformlyOn_of_isCompact_subset_interior (h : TendstoGamma F f)
   classical
   refine ⟨?_, ?_⟩
   · choose r _ _ N hr _ hball using fun x : K ↦
-      h.exists_lipschitzOnWith_ball_of_mem_interior hF_bot hf_bot hF_conv (hK_sub x.2)
-    obtain ⟨t, ht_cover⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+      h.exists_lipschitzOnWith_ball_of_mem_interior hF_bot hf_bot hF_conv (hK_sub x.property)
+    obtain ⟨t, ht_cover⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
       (fun _ ↦ isOpen_ball) (fun y hy ↦ mem_iUnion.2 ⟨⟨y, hy⟩, mem_ball_self (hr ⟨y, hy⟩)⟩)
     refine (eventually_ge_atTop (t.sup N)).mono fun n hn y hy ↦ ?_
     obtain ⟨x, hx_mem, hy_ball⟩ := mem_iUnion₂.1 (ht_cover hy)
@@ -570,14 +575,14 @@ theorem tendstoUniformlyOn_of_isCompact_subset_interior (h : TendstoGamma F f)
 /-- Dual subgradient norm boundedness on a finite-dimensional real normed space: if `F` Γ-converges
 to `f`, each `F n` and `f` avoid `⊥`, each `F n` has convex real epigraph,
 `x₀ ∈ interior {x : E | f x < ⊤}`, `u n → x₀`, and eventually
-`ξ n ∈ TauCeti.subdifferential (VariationalAnalysis.evalPairing E) (F n) (u n)`, then there exists
+`ξ n ∈ TauCeti.subdifferential (topDualPairing ℝ E).flip (F n) (u n)`, then there exists
 `B ≥ 0` such that `‖ξ n‖ ≤ B` eventually. -/
 theorem exists_eventually_norm_subdifferential_le_of_mem_interior (h : TendstoGamma F f)
     (hF_bot : ∀ n x, F n x ≠ ⊥) (hf_bot : ∀ x, f x ≠ ⊥)
     (hF_conv : ∀ n, Convex ℝ {p : E × ℝ | F n p.1 ≤ (p.2 : EReal)})
     (hx₀ : x₀ ∈ interior {x : E | f x < ⊤}) {u : ℕ → E} (hu : Tendsto u atTop (𝓝 x₀))
     {ξ : ℕ → E →L[ℝ] ℝ} (hξ : ∀ᶠ n in atTop,
-      ξ n ∈ subdifferential (VariationalAnalysis.evalPairing E) (F n) (u n)) :
+      ξ n ∈ subdifferential (topDualPairing ℝ E).flip (F n) (u n)) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ n in atTop, ‖ξ n‖ ≤ B := by
   obtain ⟨r, _, L, N, hr, -, hball⟩ :=
     h.exists_lipschitzOnWith_ball_of_mem_interior hF_bot hf_bot hF_conv hx₀
@@ -597,9 +602,9 @@ theorem exists_eventually_norm_subdifferential_le_of_mem_interior (h : TendstoGa
       rw [mem_ball, dist_eq_norm, show y - x₀ = (u n - x₀) + t • z by dsimp [y]; abel]
       linarith [norm_add_le (u n - x₀) (t • z)]
     have hsub := toReal_add_le_toReal_of_mem_subdifferential
-      (VariationalAnalysis.evalPairing E) hξn (hfin y hy_r).1
+      (topDualPairing ℝ E).flip hξn (hfin y hy_r).1
     have hy_sub : y - u n = t • z := add_sub_cancel_left (u n) (t • z)
-    rw [hy_sub, VariationalAnalysis.evalPairing_apply, map_smul, smul_eq_mul] at hsub
+    rw [hy_sub, LinearMap.flip_apply, topDualPairing_apply, map_smul, smul_eq_mul] at hsub
     have hd := hLip.dist_le_mul y hy_r (u n) hu_r
     rw [Real.dist_eq, dist_eq_norm, hy_sub, norm_smul, Real.norm_of_nonneg ht_pos.le] at hd
     have hlip_y : (F n y).toReal - (F n (u n)).toReal ≤ (L : ℝ) * (t * ‖z‖) :=
@@ -620,7 +625,7 @@ theorem isBounded_range_subdifferential_of_mem_interior (h : TendstoGamma F f)
     (hF_conv : ∀ n, Convex ℝ {p : E × ℝ | F n p.1 ≤ (p.2 : EReal)})
     (hx₀ : x₀ ∈ interior {x : E | f x < ⊤}) {u : ℕ → E} (hu : Tendsto u atTop (𝓝 x₀))
     {ξ : ℕ → E →L[ℝ] ℝ} (hξ : ∀ᶠ n in atTop,
-      ξ n ∈ subdifferential (VariationalAnalysis.evalPairing E) (F n) (u n)) :
+      ξ n ∈ subdifferential (topDualPairing ℝ E).flip (F n) (u n)) :
     IsBounded (range ξ) := by
   obtain ⟨_, -, hB⟩ :=
     h.exists_eventually_norm_subdifferential_le_of_mem_interior hF_bot hf_bot hF_conv hx₀ hu hξ
@@ -645,7 +650,7 @@ theorem exists_eventually_norm_innerLimitingSubdiff_le_of_mem_interior (h : Tend
     {v : ℕ → H} (hv : ∀ᶠ n in atTop, v n ∈ VariationalAnalysis.innerLimitingSubdiff (F n) (u n)) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ n in atTop, ‖v n‖ ≤ B := by
   have hξ : ∀ᶠ n in atTop,
-      innerSL ℝ (v n) ∈ subdifferential (VariationalAnalysis.evalPairing H) (F n) (u n) :=
+      innerSL ℝ (v n) ∈ subdifferential (topDualPairing ℝ H).flip (F n) (u n) :=
     hv.mono fun n hn ↦ by
       rwa [VariationalAnalysis.mem_innerLimitingSubdiff_iff,
         VariationalAnalysis.limitingSubdiff_eq_subdifferential_of_convex_epigraph (hF_conv n)] at hn
@@ -694,16 +699,6 @@ section DenseFiniteConvex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-omit [FiniteDimensional ℝ E] in
-private lemma convex_epigraph_coe_of_convexOn {g : E → ℝ} (hg : ConvexOn ℝ univ g) :
-    Convex ℝ {pt : E × ℝ | (g pt.1 : EReal) ≤ (pt.2 : EReal)} := by
-  rintro ⟨x₁, r₁⟩ hx₁ ⟨x₂, r₂⟩ hx₂ a b ha hb hab
-  simp only [mem_ofPred_eq, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, EReal.coe_le_coe_iff]
-    at hx₁ hx₂ ⊢
-  have h1 : g (a • x₁ + b • x₂) ≤ a * g x₁ + b * g x₂ := by
-    simpa only [smul_eq_mul] using hg.2 (mem_univ x₁) (mem_univ x₂) ha hb hab
-  exact h1.trans (add_le_add (mul_le_mul_of_nonneg_left hx₁ ha) (mul_le_mul_of_nonneg_left hx₂ hb))
-
 /-- If finite convex functions `g n : E → ℝ` on a finite-dimensional real normed space converge
 pointwise on a dense subset `D ⊆ E`, then around every `x₀ : E` there exist `r > 0`, `M ≥ 0`,
 `L : ℝ≥0`, and `N : ℕ` such that for all `n ≥ N`, `|g n y| ≤ M` on `Metric.ball x₀ r` and `g n` is
@@ -715,7 +710,7 @@ theorem exists_lipschitzOnWith_ball_of_convexOn_of_dense {g : ℕ → E → ℝ}
       ∀ n ≥ N, (∀ y ∈ ball x₀ r, |g n y| ≤ M) ∧ LipschitzOnWith L (g n) (ball x₀ r) := by
   obtain ⟨r, M, L, N, hr, hM, hball⟩ := exists_lipschitzOnWith_ball_of_approx_bounds
     (F := fun n x ↦ (g n x : EReal)) (fun _ _ ↦ EReal.coe_ne_bot _)
-    (fun n ↦ convex_epigraph_coe_of_convexOn (hg n)) (x₀ := x₀) one_pos
+    (fun n ↦ (hg n).convex_epigraph_coe) (x₀ := x₀) one_pos
     (fun q _ η hη ↦ by
       obtain ⟨z, hz_ball, hzD⟩ :=
         hD.inter_open_nonempty (ball q η) isOpen_ball ⟨q, mem_ball_self hη⟩
@@ -800,7 +795,7 @@ theorem tendstoUniformlyOn_of_convexOn_of_dense {g : ℕ → E → ℝ} {h : E �
   have hGamma := tendstoGamma_coe_of_convexOn_of_dense hg hh hD hlim
   have hres := (hGamma.tendstoUniformlyOn_of_isCompact_subset_interior
     (fun _ _ ↦ EReal.coe_ne_bot _) (fun _ ↦ EReal.coe_ne_bot _)
-    (fun n ↦ convex_epigraph_coe_of_convexOn (hg n)) hK (by simp)).2
+    (fun n ↦ (hg n).convex_epigraph_coe) hK (by simp)).2
   simpa only [EReal.toReal_coe] using hres
 
 end DenseFiniteConvex

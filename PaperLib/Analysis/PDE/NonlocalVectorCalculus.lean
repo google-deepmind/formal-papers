@@ -59,6 +59,11 @@ witnesses on $\mathbb{R}$.
 * `PDE.exists_witness_nonlocalVectorCalculus_real`,
   `PDE.not_isAntisymBalanceIntegrand_indicator_square`: active concrete witness and
   sharpness counterexample on $(\mathbb{R}, \mathrm{volume})$.
+
+## References
+
+* Nathanial Burch, Marta D'Elia, R. B. Lehoucq, *The exit-time problem for a Markov jump
+  process*, arXiv:1411.1817 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -959,9 +964,10 @@ theorem balanceLaw_tfae {X : Type*} [TopologicalSpace X] [SecondCountableTopolog
     let B := TopologicalSpace.countableBasis X
     let P := { p : Set X × Set X // p.1 ∈ B ∧ p.2 ∈ B ∧ Disjoint p.1 p.2 }
     have : Countable B := (TopologicalSpace.countable_countableBasis X).to_subtype
-    have : Countable P := Countable.of_equiv { p : B × B // Disjoint p.1.1 p.2.1 }
-      { toFun := fun q ↦ ⟨(q.1.1.1, q.1.2.1), q.1.1.2, q.1.2.2, q.2⟩
-        invFun := fun q ↦ ⟨(⟨q.1.1, q.2.1⟩, ⟨q.1.2, q.2.2.1⟩), q.2.2.2⟩
+    have : Countable P := Countable.of_equiv { p : B × B // Disjoint p.1.val p.2.val }
+      { toFun := fun q ↦ ⟨(q.val.1.val, q.val.2.val), q.val.1.property, q.val.2.property,
+        q.property⟩
+        invFun := fun q ↦ ⟨(⟨q.val.1, q.property.1⟩, ⟨q.val.2, q.property.2.1⟩), q.property.2.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hdiag : (μ.prod μ) (diagonal X) = 0 := by
@@ -972,16 +978,16 @@ theorem balanceLaw_tfae {X : Type*} [TopologicalSpace X] [SecondCountableTopolog
           simp [eq_comm]
         rw [hpre, measure_singleton]
       simp [hsec]
-    have hpair : ∀ p : P, (μ.prod μ) ({z : X × X | F z ≠ 0} ∩ (p.1.1 ×ˢ p.1.2)) = 0 := by
+    have hpair : ∀ p : P, (μ.prod μ) ({z : X × X | F z ≠ 0} ∩ (p.val.1 ×ˢ p.val.2)) = 0 := by
       intro p
-      have hU : IsOpen p.1.1 := TopologicalSpace.isOpen_of_mem_countableBasis p.2.1
-      have hV : IsOpen p.1.2 := TopologicalSpace.isOpen_of_mem_countableBasis p.2.2.1
-      have hae := ae_eq_zero_restrict_prod_of_disjoint_open hψ h3 hU hV p.2.2.2
-      have hzero : ((μ.prod μ).restrict (p.1.1 ×ˢ p.1.2)) {z : X × X | F z ≠ 0} = 0 :=
+      have hU : IsOpen p.val.1 := TopologicalSpace.isOpen_of_mem_countableBasis p.property.1
+      have hV : IsOpen p.val.2 := TopologicalSpace.isOpen_of_mem_countableBasis p.property.2.1
+      have hae := ae_eq_zero_restrict_prod_of_disjoint_open hψ h3 hU hV p.property.2.2
+      have hzero : ((μ.prod μ).restrict (p.val.1 ×ˢ p.val.2)) {z : X × X | F z ≠ 0} = 0 :=
         ae_iff.mp hae
       rwa [Measure.restrict_apply' (hU.measurableSet.prod hV.measurableSet)] at hzero
     have hsub : {z : X × X | F z ≠ 0} ⊆
-        diagonal X ∪ ⋃ p : P, ({z : X × X | F z ≠ 0} ∩ (p.1.1 ×ˢ p.1.2)) := by
+        diagonal X ∪ ⋃ p : P, ({z : X × X | F z ≠ 0} ∩ (p.val.1 ×ˢ p.val.2)) := by
       rintro ⟨x, y⟩ hne
       by_cases hxy : x = y
       · exact Or.inl (by simp [hxy])

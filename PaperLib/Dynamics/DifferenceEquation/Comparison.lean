@@ -31,6 +31,11 @@ This module develops textbook comparison-function theory on `[0, ∞)`, extendin
   `ODE.IsClassL.comp_isClassK`, `ODE.isClassL_exp_neg`, `ODE.isClassL_inv_add_one`,
   `ODE.not_isClassL_const`.
 - `ODE.IsClassKL.exists_isClassKInf_exp_bound` (Sontag 1998, Proposition 7).
+
+## References
+
+* Assalé Adjé, *Extensions of $\mathcal{KL}$ and Lyapunov Functions for Discrete-time Dynamical
+  System Peaks Analysis*, arXiv:2410.04896 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

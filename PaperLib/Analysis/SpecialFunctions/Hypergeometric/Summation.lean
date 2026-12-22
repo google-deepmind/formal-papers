@@ -29,6 +29,11 @@ This module proves Gauss's summation theorem for the ordinary hypergeometric ser
 * `Real.tsum_ordinaryHypergeometricCoefficient`: Gauss's summation formula in `tsum` form.
 * `Real.hasSum_ordinaryHypergeometricCoefficient_of_pos`: positive-parameter specialization
   (`0 < a < c`, `0 < c - a - b`).
+
+## References
+
+* Sameer M. Ikhdair, *Approximated l-states of the Manning-Rosen potential by Nikiforov-Uvarov
+  method*, arXiv:1110.3153 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -9,8 +9,7 @@ public import PaperLib.Analysis.Fourier.WienerMatrixAlgebra.BochnerPhillips
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
-import Mathlib.Analysis.InnerProductSpace.Positive
-import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
@@ -34,7 +33,7 @@ for $A(\mathbb{T}, \mathcal{B}(\ell^2(\mathbb{Z})))$), $\ell^\infty(\mathbb{Z})$
   `WienerMatrix.IsWienerMatrix.toL2CLM_mul`,
   `WienerMatrix.IsWienerMatrix.toL2CLM_conjTranspose`: bounded action on $\ell^2(\mathbb{Z})$
   via Schur's test.
-* `WienerMatrix.isUnit_of_coercive`, `WienerMatrix.IsWienerMatrix.isUnit_toL2CLM_of_coercive`:
+* `WienerMatrix.IsWienerMatrix.isUnit_toL2CLM_of_coercive`:
   invertibility from uniform Hilbert-space coercivity.
 * `WienerMatrix.IsWienerMatrix.inv_of_isUnit`: Baskakov--Sjöstrand inverse-closedness theorem.
 * `WienerMatrix.IsWienerMatrix.eq_zero_of_mul_ellInfty_eq_zero`: $\ell^\infty(\mathbb{Z})$
@@ -42,6 +41,12 @@ for $A(\mathbb{T}, \mathcal{B}(\ell^2(\mathbb{Z})))$), $\ell^\infty(\mathbb{Z})$
 * `WienerMatrix.posTridiagMatrix`, `WienerMatrix.isUnit_posTridiagMatrix`,
   `WienerMatrix.negLaplacianMatrix`, `WienerMatrix.not_isUnit_negLaplacianMatrix`: separating
   tridiagonal witnesses.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,11 +306,11 @@ def IsWienerMatrix.toL2CLM {A : ℤ → ℤ → ℂ} (hA : IsWienerMatrix A) : E
   LinearMap.mkContinuous
     { toFun := fun u ↦ ⟨fun i ↦ ∑' j : ℤ, A i j * u j, hA.memℓp_apply u⟩
       map_add' := fun u v ↦ by
-        ext i; simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        ext i; simp only [FunLike.coe_add, Pi.add_apply, mul_add]
         exact (hA.summable_apply u i).tsum_add (hA.summable_apply v i)
       map_smul' := fun c u ↦ by
         ext i
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm]
         exact (hA.summable_apply u i).tsum_const_smul c }
     (∑' m : ℤ, d m) fun u ↦ by
       have hL : ‖(⟨fun i ↦ ∑' j : ℤ, A i j * u j, hA.memℓp_apply u⟩ : Ell2)‖ ^ 2 =
@@ -387,51 +392,11 @@ theorem IsWienerMatrix.toL2CLM_conjTranspose {A : ℤ → ℤ → ℂ} (hA : IsW
 
 /-! ### Coercivity criterion and Baskakov--Sjöstrand theorem -/
 
-/-- A uniformly coercive bounded operator on a complex Hilbert space is a unit. -/
-theorem isUnit_of_coercive {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (T : H →L[ℂ] H) {c : ℝ} (hc : 0 < c)
-    (hcoer : ∀ u : H, c * ‖u‖ ^ 2 ≤ (⟪u, T u⟫_ℂ).re) : IsUnit T := by
-  have hnorm (u : H) : c * ‖u‖ ≤ ‖T u‖ := by
-    by_cases hu : u = 0
-    · subst hu; simp
-    · have hu_pos : 0 < ‖u‖ := norm_pos_iff.2 hu
-      have h1 : c * ‖u‖ * ‖u‖ ≤ ‖u‖ * ‖T u‖ := calc
-        c * ‖u‖ * ‖u‖ = c * ‖u‖ ^ 2 := by ring
-        _ ≤ (⟪u, T u⟫_ℂ).re := hcoer u
-        _ ≤ ‖⟪u, T u⟫_ℂ‖ := Complex.re_le_norm _
-        _ ≤ ‖u‖ * ‖T u‖ := norm_inner_le_norm u (T u)
-      have h2 : ‖u‖ * (c * ‖u‖) ≤ ‖u‖ * ‖T u‖ := by linarith
-      exact (mul_le_mul_iff_right₀ hu_pos).1 h2
-  have hanti : AntilipschitzWith ⟨c⁻¹, by positivity⟩ T :=
-    AntilipschitzWith.of_le_mul_dist fun x y ↦ by
-      rw [dist_eq_norm, dist_eq_norm, ← map_sub]
-      calc ‖x - y‖ = c⁻¹ * (c * ‖x - y‖) := by field_simp
-        _ ≤ c⁻¹ * ‖T (x - y)‖ := mul_le_mul_of_nonneg_left (hnorm _) (by positivity)
-  have hinj : Function.Injective T := hanti.injective
-  have hclosed : IsClosed (Set.range T) := hanti.isClosed_range T.uniformContinuous
-  have horth : (LinearMap.range (T : H →ₗ[ℂ] H))ᗮ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro w hw
-    have hTw : ⟪T w, w⟫_ℂ = 0 := (Submodule.mem_orthogonal _ _).1 hw (T w) ⟨w, rfl⟩
-    have hwT : ⟪w, T w⟫_ℂ = 0 := by rw [← inner_conj_symm, hTw, map_zero]
-    have h0 : c * ‖w‖ ^ 2 ≤ 0 := (hcoer w).trans_eq (by simp [hwT])
-    have hsq : ‖w‖ ^ 2 ≤ 0 := by
-      rcases mul_nonpos_iff.1 h0 with ⟨_, hw0⟩ | ⟨hc0, _⟩
-      · exact hw0
-      · exact absurd hc (not_lt.2 hc0)
-    exact norm_eq_zero.1 (sq_eq_zero_iff.1 (le_antisymm hsq (sq_nonneg _)))
-  have hrange : LinearMap.range (T : H →ₗ[ℂ] H) = ⊤ := by
-    have hcl : (LinearMap.range (T : H →ₗ[ℂ] H)).topologicalClosure =
-        LinearMap.range (T : H →ₗ[ℂ] H) :=
-      IsClosed.submodule_topologicalClosure_eq hclosed
-    rw [← hcl, ← (LinearMap.range (T : H →ₗ[ℂ] H)).orthogonal_orthogonal_eq_closure, horth]
-    exact Submodule.bot_orthogonal_eq_top
-  exact ContinuousLinearMap.isUnit_iff_bijective.2 ⟨hinj, LinearMap.range_eq_top.1 hrange⟩
-
 theorem IsWienerMatrix.isUnit_toL2CLM_of_coercive {A : ℤ → ℤ → ℂ} (hA : IsWienerMatrix A)
     {c : ℝ} (hc : 0 < c) (hcoer : ∀ u : Ell2, c * ‖u‖ ^ 2 ≤ (⟪u, hA.toL2CLM u⟫_ℂ).re) :
     IsUnit hA.toL2CLM :=
-  isUnit_of_coercive hA.toL2CLM hc hcoer
+  ContinuousLinearMap.isUnit_of_coercive hA.toL2CLM hc fun u ↦ by
+    simpa [inner_re_symm] using hcoer u
 
 private def diagPhaseFun (θ : ℝ) (u : Ell2) : Ell2 :=
   ⟨fun i ↦ Complex.exp (2 * Real.pi * Complex.I * i * θ) * u i, by
@@ -621,7 +586,7 @@ theorem IsWienerMatrix.inv_of_isUnit {A : ℤ → ℤ → ℂ} (hA : IsWienerMat
       ext θc
       induction θc using QuotientAddGroup.induction_on with | _ θ =>
       rw [AddCircle.fourierSynthesis_apply, AddCircle.fourierSynthesis_single,
-        ContinuousMap.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
       have hL_sum : Summable fun m : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * m * θ) • b m :=
         Summable.of_norm <| hb_sum.congr fun m ↦ by
           rw [norm_smul, show (2 * Real.pi * Complex.I * m * θ : ℂ) =
@@ -631,16 +596,17 @@ theorem IsWienerMatrix.inv_of_isUnit {A : ℤ → ℤ → ℂ} (hA : IsWienerMat
         (innerSL ℂ (lp.single (E := fun _ : ℤ ↦ ℂ) 2 i (1 : ℂ))).comp
           (ContinuousLinearMap.apply ℂ Ell2 (lp.single (E := fun _ : ℤ ↦ ℂ) 2 j 1))
       have hΦ_eval : Φ (∑' m : ℤ, Complex.exp (2 * Real.pi * Complex.I * m * θ) • b m) =
-          ∑' m : ℤ, coeff m * fourier m (θ : UnitAddCircle) := by
+          ∑' m : ℤ, coeff m * AddCircle.fourier m (θ : UnitAddCircle) := by
         rw [← (hL_sum.hasSum.mapL Φ).tsum_eq]
         refine tsum_congr fun m ↦ ?_
         change ⟪lp.single (E := fun _ : ℤ ↦ ℂ) 2 i 1,
           (Complex.exp (2 * Real.pi * Complex.I * m * θ) • b m)
             (lp.single (E := fun _ : ℤ ↦ ℂ) 2 j 1)⟫_ℂ = _
-        rw [FunLike.coe_smul, Pi.smul_apply, inner_smul_right, mul_comm, fourier_coe_apply]
+        rw [FunLike.coe_smul, Pi.smul_apply, inner_smul_right, mul_comm,
+          AddCircle.fourier_coe_apply]
         simp [coeff]
       have hR_eval : Φ (diagPhase θ * T_inv * diagPhase (-θ)) =
-          B i j * fourier (i - j) (θ : UnitAddCircle) := by
+          B i j * AddCircle.fourier (i - j) (θ : UnitAddCircle) := by
         have hphase_single : diagPhase (-θ) (lp.single (E := fun _ : ℤ ↦ ℂ) 2 j 1) =
             Complex.exp (2 * Real.pi * Complex.I * j * (-θ)) •
               lp.single (E := fun _ : ℤ ↦ ℂ) 2 j 1 := by
@@ -651,13 +617,13 @@ theorem IsWienerMatrix.inv_of_isUnit {A : ℤ → ℤ → ℂ} (hA : IsWienerMat
         change ⟪lp.single (E := fun _ : ℤ ↦ ℂ) 2 i 1,
           diagPhase θ (T_inv (diagPhase (-θ) (lp.single (E := fun _ : ℤ ↦ ℂ) 2 j 1)))⟫_ℂ = _
         rw [hphase_single, map_smul, map_smul, inner_smul_right, lp.inner_single_left,
-          RCLike.inner_apply, map_one, mul_one, diagPhase_apply, hBi, fourier_coe_apply,
+          RCLike.inner_apply, map_one, mul_one, diagPhase_apply, hBi, AddCircle.fourier_coe_apply,
           ← mul_assoc, ← Complex.exp_add, mul_comm _ (B i j)]
         simp only [Complex.ofReal_one, div_one, Int.cast_sub]; congr 2; ring
       have hβ : β.ofConv = coeff := rfl
       rw [hβ, ← hΦ_eval, hF_inv_eq θ, hR_eval]
     have hfc := congrArg
-      (fun f : C(UnitAddCircle, ℂ) ↦ fourierCoeff (f : UnitAddCircle → ℂ) (i - j)) hsyn_eq
+      (fun f : C(UnitAddCircle, ℂ) ↦ AddCircle.fourierCoeff (f : UnitAddCircle → ℂ) (i - j)) hsyn_eq
     rw [AddCircle.fourierCoeff_fourierSynthesis, AddCircle.fourierCoeff_fourierSynthesis,
       DiscreteConvolution.AddLpOneAlgebra.ofConv_single_self] at hfc
     exact hfc.symm
@@ -870,7 +836,7 @@ theorem not_isUnit_negLaplacianMatrix : ¬ IsUnit isWienerMatrix_negLaplacianMat
   let vN : Ell2 := ∑ k ∈ Finset.Ico (0 : ℤ) Npos, lp.single (E := fun _ : ℤ ↦ ℂ) 2 k 1
   have hvN_apply (i : ℤ) : vN i = if 0 ≤ i ∧ i < Npos then 1 else 0 := by
     dsimp only [vN]
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     by_cases hi : i ∈ Finset.Ico (0 : ℤ) Npos
     · rw [Finset.sum_eq_single i (fun k _ hki ↦ by simp [lp.single_apply, hki.symm])
         (fun h ↦ absurd hi h)]

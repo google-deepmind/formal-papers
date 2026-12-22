@@ -54,6 +54,12 @@ Reusable theory characterizing real-analytic isochronous Liénard oscillators
   `ODE.isIsochronousCenter_eulerPoissonLienard_four`, `ODE.isPhaseCenter_eulerPoissonLienard`,
   `ODE.isPhaseCenter_and_not_isIsochronousCenter_dim_two`,
   `ODE.isPhaseCenter_and_not_isIsochronousCenter_dim_three`
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

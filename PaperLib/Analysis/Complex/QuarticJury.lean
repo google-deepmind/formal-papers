@@ -46,6 +46,8 @@ Extends `PaperLib.Analysis.Complex.UnitDiskStability` to real monic quartic poly
   111–136, DOI `10.1007/bf01187696`.
 * Q. I. Rahman and G. Schmeisser, *Analytic Theory of Polynomials*, Oxford Univ. Press (2002),
   DOI `10.1093/oso/9780198534938.001.0001`.
+* Yogesh Trivedi, Ram Singh, Anushaya Mohapatra, *The evolutionary stability of partial
+  migration with Allee effects*, arXiv:2203.00321 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

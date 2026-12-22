@@ -44,6 +44,11 @@ core neighborhoods, degrees, cross-fiber distances, and diameter formulas for
   `SimpleGraph.natCard_edgeSet_top_fin_two_lexProd_bot`,
   `SimpleGraph.degree_top_fin_three_lexProd_bot`,
   `SimpleGraph.dist_lexProd_subsingleton_vs_nontrivial_witness`
+
+## References
+
+* Zohreh Aliannejadi, Mehdi Alaeiyan, Alireza Gilani, *Generalized T-Edge Distance-Balanced
+  Graphs*, arXiv:2312.14863 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

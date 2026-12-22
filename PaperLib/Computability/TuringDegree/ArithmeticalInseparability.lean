@@ -155,7 +155,7 @@ $\Delta^0_n(Z)$ separator. -/
 theorem isDeltaInseparable_iff {Z : Set ℕ} {n : ℕ} {α : Type*} [Primcodable α] {A B : Set α} :
     IsDeltaInseparable Z n A B ↔
       Disjoint A B ∧ ∀ S : Set α, IsDelta Z n (· ∈ S) → ¬ S.Separates A B :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.disjoint, h.not_separates⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Definitional expansion of `Set.IsDeltaInseparable` as a conjunction. -/
 theorem isDeltaInseparable_def (Z : Set ℕ) (n : ℕ) {α : Type*} [Primcodable α] (A B : Set α) :
@@ -207,7 +207,8 @@ theorem IsDeltaInseparable.not_isDelta_right {Z : Set ℕ} {n : ℕ} {α : Type*
 /-- $\Delta^0_1(Z)$-inseparability coincides with $\Delta^0_0(Z)$-inseparability. -/
 theorem isDeltaInseparable_one_iff_zero {Z : Set ℕ} {α : Type*} [Primcodable α] {A B : Set α} :
     IsDeltaInseparable Z 1 A B ↔ IsDeltaInseparable Z 0 A B := by
-  simp only [isDeltaInseparable_iff, isDelta_one_iff_isSigma_zero, isDelta_zero_iff]
+  simp only [isDeltaInseparable_iff, TauCeti.ArithmeticalHierarchy.isDelta_one_iff_isSigma_zero,
+    isDelta_zero_iff]
 
 /-- Unrelativized $\Delta^0_1$-inseparability coincides with `Set.ComputablyInseparable`. -/
 theorem isDeltaInseparable_empty_one_iff_computablyInseparable {α : Type*} [Primcodable α]
@@ -217,11 +218,13 @@ theorem isDeltaInseparable_empty_one_iff_computablyInseparable {α : Type*} [Pri
     refine ⟨h.disjoint, fun C hC hAC ↦ ?_⟩
     by_contra hCB
     rw [Set.not_nonempty_iff_eq_empty, ← Set.disjoint_iff_inter_eq_empty] at hCB
-    exact h.not_separates C (isDelta_one_empty_iff_computablePred.mpr hC)
+    exact h.not_separates C
+      (TauCeti.ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.mpr hC)
       (Separates.of_subset hAC hCB)
   · intro h
     refine ⟨h.disjoint, fun S hS hsep ↦ ?_⟩
-    obtain ⟨x, hxS, hxB⟩ := h.inter_nonempty S (isDelta_one_empty_iff_computablePred.mp hS) hsep.1
+    obtain ⟨x, hxS, hxB⟩ := h.inter_nonempty S
+      (TauCeti.ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.mp hS) hsep.1
     exact hsep.2 hxS hxB
 
 /-- By Post's theorem, $\Delta^0_{n+1}(Z)$-inseparability reduces to $\Delta^0_1(Z^{(n)})$-
@@ -397,7 +400,8 @@ fibers `diagonalFiberIn W b` and `diagonalFiberIn W b'` are $\Delta^0_1(W)$-inse
 theorem isDeltaInseparable_diagonalFiberIn (W : Set ℕ) {b b' : ℕ} (h : b ≠ b') :
     Set.IsDeltaInseparable W 1 (diagonalFiberIn W b) (diagonalFiberIn W b') := by
   refine ⟨disjoint_diagonalFiberIn W h, fun S hS hsep ↦ ?_⟩
-  obtain ⟨cB, hcB, heq⟩ := isSigma_zero_iff.mp (isDelta_one_iff_isSigma_zero.mp hS)
+  obtain ⟨cB, hcB, heq⟩ :=
+    isSigma_zero_iff.mp (TauCeti.ArithmeticalHierarchy.isDelta_one_iff_isSigma_zero.mp hS)
   have hg : ComputableIn {W.oracle} (fun e ↦ cond (cB e) b' b) :=
     (Primrec.cond Primrec.id (Primrec.const b') (Primrec.const b)).computableIn.comp hcB
   obtain ⟨c, hc⟩ := Code.exists_code_of_recursiveIn (RecursiveIn.iff_nat.mp hg)
@@ -652,7 +656,8 @@ theorem totalize_computableIn_jump {Z : Set ℕ} {α β : Type*} [Primcodable α
       exact Z.turingReducible_jump
   obtain ⟨g, hg_comp, _, hgeq⟩ := (isSigma_one_dom hf).oneOneReducible_jump
   have hJ : IsSigma Z.jump 0 (· ∈ Z.jump) :=
-    isSigma_zero_mem_iff_turingReducible.mpr (TuringReducible.refl Z.jump.oracle)
+    TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.mpr
+      (TuringReducible.refl Z.jump.oracle)
   have hdomS : IsSigma Z.jump 0 (fun a ↦ (f a).Dom) :=
     (hJ.preimage hg_comp.computableIn).of_eq fun a ↦ (hgeq a).symm
   obtain ⟨b, hb, hdom⟩ := isSigma_zero_iff.mp hdomS

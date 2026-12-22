@@ -54,6 +54,12 @@ $U_n(r) = L_n(r, -1)$ (`lucasSeqInt r (-1) n`) under standard Lean axioms:
   `irrational_lucasCharRootNeg`, `lucasCharPoly_dvd_iff_aeval_lucasCharRootPos_eq_zero`,
   `aeval_lucasCharRootNeg_eq_zero_iff`, `exists_int_eq_aeval_mul_aeval_lucasCharRoot`,
   `one_le_abs_aeval_mul_abs_aeval_lucasCharRoot`.
+
+## References
+
+* Mahadi Ddamulira, Florian Luca, Robert Tichy, *On the Shorey-Tijdeman Diophantine equation
+  involving terms of Lucas sequences*, arXiv:2105.01569 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -203,7 +209,7 @@ theorem lucasSeqInt_neg_one_add_two (r : ℤ) (n : ℕ) :
     lucasSeqInt r (-1) (n + 2) = r * lucasSeqInt r (-1) (n + 1) + lucasSeqInt r (-1) n := by
   rw [lucasSeqInt_add_two]; ring
 
-@[simp, grind =]
+@[grind =]
 theorem lucasSeqInt_one_neg_one (n : ℕ) : lucasSeqInt 1 (-1) n = (Nat.fib n : ℤ) := by
   induction n using Nat.twoStepInduction with
   | zero => simp

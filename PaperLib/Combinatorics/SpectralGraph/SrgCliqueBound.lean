@@ -10,6 +10,8 @@ public import PaperLib.Combinatorics.SpectralGraph.StronglyRegular
 
 import PaperLib.Combinatorics.DistanceRegular.EdgeRegular
 import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Complement Spectra, Delsarte's Clique Bound, and Clique-Cover Lower Bounds
@@ -22,9 +24,9 @@ sharpness witnesses:
    For a `k`-regular finite simple graph `G`, `Gᶜ.adjMatrix ℝ = J - 1 - G.adjMatrix ℝ` scales
    `1` by `|V| - 1 - k` and satisfies `Gᶜ.adjEuclideanEigenspace (-1 - θ) ⊓ {1}ᗮ =
    G.adjEuclideanEigenspace θ ⊓ {1}ᗮ`, yielding the exact complement spectrum multiset
-   `Gᶜ.spectrumMultiset = {(|V| - 1 - k : ℝ)} + (G.spectrumMultiset.erase k).map (-1 - ·)` and
+   `Gᶜ.adjSpectrum = {(|V| - 1 - k : ℝ)} + (G.adjSpectrum.erase k).map (-1 - ·)` and
    identifying the least eigenvalue of `Gᶜ` when `k + 1 < |V|`. For a strongly regular graph
-   `G.IsSRGWith n k ℓ μ` (`0 < μ`, `k + 1 < n`), this yields `IsSRGWith.compl_spectrumMultiset_eq`,
+   `G.IsSRGWith n k ℓ μ` (`0 < μ`, `k + 1 < n`), this yields `IsSRGWith.compl_adjSpectrum_eq`,
    `IsSRGWith.eigenvalues₀_last_compl_eq` (showing the least eigenvalue of `Gᶜ` is
    `-1 - srgEigPos k ℓ μ < 0`), and the explicit complement formulas `srgEigPos_compl` and
    `srgEigNeg_compl` when `0 < n - (2 * k - ℓ)`.
@@ -51,13 +53,13 @@ sharpness witnesses:
   `SimpleGraph.mem_adjEuclideanEigenspace_compl_iff_of_mem_orthogonal`,
   `SimpleGraph.adjEuclideanEigenspace_compl_inf_orthogonal_eq`,
   `SimpleGraph.IsRegularOfDegree.adjEuclideanEigenspace_compl_eq_of_ne`,
-  `SimpleGraph.IsRegularOfDegree.compl_spectrumMultiset_eq`,
+  `SimpleGraph.IsRegularOfDegree.compl_adjSpectrum_eq`,
   `SimpleGraph.IsRegularOfDegree.eigenvalues₀_last_compl_eq`,
   `SimpleGraph.IsSRGWith.srgEigNeg_lt_zero`, `SimpleGraph.IsSRGWith.zero_le_srgEigPos`,
-  `SimpleGraph.IsSRGWith.spectrumMultiset_eq`, `SimpleGraph.IsSRGWith.compl_spectrumMultiset_eq`,
+  `SimpleGraph.IsSRGWith.compl_adjSpectrum_eq`,
   `SimpleGraph.IsSRGWith.eigenvalues₀_last_compl_eq`,
   `SimpleGraph.IsSRGWith.srgDiscriminant_compl`, `SimpleGraph.IsSRGWith.srgEigPos_compl`,
-  `SimpleGraph.IsSRGWith.srgEigNeg_compl`, `SimpleGraph.IsSRGWith.compl_hasThreeEigenvalues`.
+  `SimpleGraph.IsSRGWith.srgEigNeg_compl`, `SimpleGraph.IsSRGWith.compl_three_eigenvalues`.
 - **Delsarte clique & clique-cover bounds**: `SimpleGraph.IsSRGWith.hoffman_ratio_compl_eq`,
   `SimpleGraph.IsSRGWith.one_lt_one_sub_div`,
   `SimpleGraph.IsSRGWith.lovaszTheta_compl_le_one_sub_div`,
@@ -65,18 +67,22 @@ sharpness witnesses:
   `SimpleGraph.card_le_cliqueNum_mul_cliqueCoverNumber`,
   `SimpleGraph.card_div_cliqueNum_le_cliqueCoverNumber`,
   `SimpleGraph.IsSRGWith.div_one_sub_div_le_cliqueCoverNumber`.
-- **Witnesses & sharpness**: `SimpleGraph.cliqueNum_cycleGraph_four`,
-  `SimpleGraph.cliqueNum_cycleGraph_four_eq_delsarte`,
+- **Witnesses & sharpness**: `SimpleGraph.cliqueNum_cycleGraph_four_eq_delsarte`,
   `SimpleGraph.cliqueCoverNumber_cycleGraph_four`,
   `SimpleGraph.cliqueNum_cycleGraph_five_lt_delsarte`,
   `SimpleGraph.connected_compl_cycleGraph_six`,
   `SimpleGraph.isRegularOfDegree_compl_cycleGraph_six`,
   `SimpleGraph.not_isSRGWith_compl_cycleGraph_six`,
-  `SimpleGraph.spectrumMultiset_cycleGraph_six`,
-  `SimpleGraph.spectrumMultiset_compl_cycleGraph_six`,
+  `SimpleGraph.adjSpectrum_cycleGraph_six`,
+  `SimpleGraph.adjSpectrum_compl_cycleGraph_six`,
   `SimpleGraph.eigenvalues₀_last_compl_cycleGraph_six`,
   `SimpleGraph.cliqueNum_compl_cycleGraph_six`,
   `SimpleGraph.delsarte_bound_fails_compl_cycleGraph_six`.
+
+## References
+
+* Tom Adamczewski, William F. Klostermeyer, *A Counterexample to an Eternal Domination
+  Conjecture*, arXiv:2609.11500 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,21 +101,13 @@ section ComplementRegular
 
 variable {V : Type*} [Fintype V]
 
-omit [Fintype V] in
-private lemma compl_adjMatrix_eq [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Gᶜ.adjMatrix ℝ = Matrix.of (fun _ _ : V ↦ (1 : ℝ)) - 1 - G.adjMatrix ℝ := by
-  ext u v
-  by_cases huv : u = v
-  · subst huv; simp [adjMatrix_apply]
-  · by_cases hadj : G.Adj u v <;>
-      simp [adjMatrix_apply, compl_adj, Matrix.one_apply_ne huv, huv, hadj]
-
 /-- Action of the complement adjacency matrix `Gᶜ.adjMatrix ℝ` on `v : V → ℝ`:
 `A(Gᶜ) v = (∑ i, v i) • 1 - v - A(G) v`. -/
 theorem compl_adjMatrix_mulVec [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (v : V → ℝ) :
     Gᶜ.adjMatrix ℝ *ᵥ v = ((∑ i : V, v i) • (1 : V → ℝ)) - v - G.adjMatrix ℝ *ᵥ v := by
-  rw [compl_adjMatrix_eq, Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec]
+  rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix, Matrix.sub_mulVec, Matrix.sub_mulVec,
+    Matrix.one_mulVec]
   ext u
   simp [Matrix.mulVec, dotProduct]
 
@@ -259,73 +257,60 @@ private lemma finrank_adjEuclideanEigenspace_eq_one_add_inf_orthogonal [Decidabl
   dsimp only [S₁, ones] at hfin
   exact hfin
 
-private lemma count_spectrumMultiset_eq_finrank_inf_orthogonal [DecidableEq V] [Nonempty V]
+private lemma count_adjSpectrum_eq_finrank_inf_orthogonal [DecidableEq V] [Nonempty V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℝ}
     (h1 : WithLp.toLp 2 (1 : V → ℝ) ∈ G.adjEuclideanEigenspace d) (θ : ℝ) :
-    (G.spectrumMultiset.erase d).count θ =
+    (G.adjSpectrum.erase d).count θ =
       Module.finrank ℝ ↥(G.adjEuclideanEigenspace θ ⊓
         (Submodule.span ℝ {WithLp.toLp 2 (1 : V → ℝ)})ᗮ) := by
   by_cases hθ : θ = d
   · subst hθ
-    rw [Multiset.count_erase_self, count_spectrumMultiset_eq_eigenvalueMultiplicity,
-      ← G.finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity,
+    rw [Multiset.count_erase_self,
+      ← G.finrank_adjEuclideanEigenspace_eq_count_adjSpectrum,
       finrank_adjEuclideanEigenspace_eq_one_add_inf_orthogonal h1]
     omega
-  · rw [Multiset.count_erase_of_ne hθ, count_spectrumMultiset_eq_eigenvalueMultiplicity,
-      ← G.finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity,
+  · rw [Multiset.count_erase_of_ne hθ,
+      ← G.finrank_adjEuclideanEigenspace_eq_count_adjSpectrum,
       inf_of_le_left (adjEuclideanEigenspace_le_orthogonal_span_one h1 hθ)]
 
 /-- **Complement spectrum of a regular graph**: for any `k`-regular graph `G` on a nonempty
 finite vertex set, the adjacency spectrum multiset of `Gᶜ` is
-`{(|V| - 1 - k : ℝ)} + (G.spectrumMultiset.erase k).map (fun θ ↦ -1 - θ)`. -/
-theorem IsRegularOfDegree.compl_spectrumMultiset_eq [DecidableEq V] [Nonempty V]
+`{(|V| - 1 - k : ℝ)} + (G.adjSpectrum.erase k).map (fun θ ↦ -1 - θ)`. -/
+theorem IsRegularOfDegree.compl_adjSpectrum_eq [DecidableEq V] [Nonempty V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hreg : G.IsRegularOfDegree k) :
-    Gᶜ.spectrumMultiset =
+    Gᶜ.adjSpectrum =
       Multiset.replicate 1 ((Fintype.card V : ℝ) - 1 - (k : ℝ)) +
-        (G.spectrumMultiset.erase (k : ℝ)).map (fun θ ↦ -1 - θ) := by
+        (G.adjSpectrum.erase (k : ℝ)).map (fun θ ↦ -1 - θ) := by
   let k' : ℝ := (Fintype.card V : ℝ) - 1 - (k : ℝ)
   have h1G := one_mem_adjEuclideanEigenspace_of_regular hreg
   have h1Gc := hreg.one_mem_adjEuclideanEigenspace_compl
   have hinj : Function.Injective (fun θ : ℝ ↦ -1 - θ) := fun a b h ↦ by linarith
   ext μ
-  have hcount_Gc : Gᶜ.spectrumMultiset.count μ =
-      (if μ = k' then 1 else 0) + (Gᶜ.spectrumMultiset.erase k').count μ := by
+  have hcount_Gc : Gᶜ.adjSpectrum.count μ =
+      (if μ = k' then 1 else 0) + (Gᶜ.adjSpectrum.erase k').count μ := by
     by_cases hμ : μ = k'
     · subst hμ
-      have hk'_mem : k' ∈ Gᶜ.spectrumMultiset := by
-        rw [mem_spectrumMultiset_iff_pos_eigenvalueMultiplicity,
-          ← Gᶜ.finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity,
+      have hpos : 0 < Gᶜ.adjSpectrum.count k' := by
+        rw [← Gᶜ.finrank_adjEuclideanEigenspace_eq_count_adjSpectrum,
           finrank_adjEuclideanEigenspace_eq_one_add_inf_orthogonal h1Gc]
         omega
       have hite : (if k' = k' then 1 else 0) = 1 := by simp
       rw [hite, Multiset.count_erase_self]
-      have hpos : 0 < Gᶜ.spectrumMultiset.count k' := Multiset.count_pos.mpr hk'_mem
       omega
     · have hite : (if μ = k' then 1 else 0) = 0 := by simp [hμ]
       rw [hite, zero_add, Multiset.count_erase_of_ne hμ]
   rw [hcount_Gc, Multiset.count_add, Multiset.count_replicate,
     show (if k' = μ then 1 else 0) = (if μ = k' then 1 else 0) by simp only [eq_comm]]
   congr 1
-  have hmap : ((G.spectrumMultiset.erase (k : ℝ)).map (fun θ ↦ -1 - θ)).count μ =
-      (G.spectrumMultiset.erase (k : ℝ)).count (-1 - μ) := by
+  have hmap : ((G.adjSpectrum.erase (k : ℝ)).map (fun θ ↦ -1 - θ)).count μ =
+      (G.adjSpectrum.erase (k : ℝ)).count (-1 - μ) := by
     simpa [show -1 - (-1 - μ) = μ by ring] using
-      Multiset.count_map_eq_count' (fun θ : ℝ ↦ -1 - θ) (G.spectrumMultiset.erase (k : ℝ))
+      Multiset.count_map_eq_count' (fun θ : ℝ ↦ -1 - θ) (G.adjSpectrum.erase (k : ℝ))
         hinj (-1 - μ)
-  rw [hmap, count_spectrumMultiset_eq_finrank_inf_orthogonal h1Gc μ,
-    count_spectrumMultiset_eq_finrank_inf_orthogonal h1G (-1 - μ),
+  rw [hmap, count_adjSpectrum_eq_finrank_inf_orthogonal h1Gc μ,
+    count_adjSpectrum_eq_finrank_inf_orthogonal h1G (-1 - μ),
     show μ = -1 - (-1 - μ) by ring, adjEuclideanEigenspace_compl_inf_orthogonal_eq G (-1 - μ),
     show -1 - (-1 - μ) = μ by ring]
-
-private lemma adjEigenvalues_zero_eq_of_regular [DecidableEq V] [Nonempty V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} (hreg : G.IsRegularOfDegree k) :
-    G.adjEigenvalues ⟨0, Fintype.card_pos⟩ = (k : ℝ) := by
-  have hnn : ∀ i j : V, 0 ≤ G.adjMatrix ℝ i j := fun i j ↦ by
-    simp only [adjMatrix_apply]; split_ifs <;> norm_num
-  have hAv : G.adjMatrix ℝ *ᵥ (1 : V → ℝ) = (k : ℝ) • (1 : V → ℝ) := by
-    ext v
-    simpa [Pi.one_def] using G.adjMatrix_mulVec_const_apply_of_regular (a := (1 : ℝ)) hreg (v := v)
-  rw [← G.adjSpectralRadius_eq_adjEigenvalues_zero, adjSpectralRadius_def,
-    Matrix.realSpectralRadius_eq_of_mulVec_eq_smul hnn (fun _ ↦ zero_lt_one) hAv]
 
 /-- **Least complement eigenvalue of a regular graph**: if `G` is `k`-regular with `k + 1 < |V|`,
 then the least adjacency eigenvalue of `Gᶜ` equals `-1 - G.adjEigenvalues ⟨1, ...⟩`, and is
@@ -341,15 +326,17 @@ theorem IsRegularOfDegree.eigenvalues₀_last_compl_eq [DecidableEq V] {G : Simp
   let last : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt (by omega) one_pos⟩
   let idx0 : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
   let idx1 : Fin (Fintype.card V) := ⟨1, by omega⟩
-  have h0_eq : G.adjEigenvalues idx0 = (k : ℝ) := adjEigenvalues_zero_eq_of_regular hreg
-  have herase : G.spectrumMultiset.erase (k : ℝ) =
+  have h0_eq : G.adjEigenvalues idx0 = (k : ℝ) := by
+    rw [← G.largestEigenvalue_def]
+    exact hreg.largestEigenvalue_eq
+  have herase : G.adjSpectrum.erase (k : ℝ) =
       Multiset.map G.adjEigenvalues (Finset.univ.erase idx0).val := by
-    rw [G.spectrumMultiset_eq_map_adjEigenvalues]
+    rw [G.adjSpectrum_def]
     have huniv : Finset.univ.val = idx0 ::ₘ (Finset.univ.erase idx0).val := by
       simp
     rw [huniv, Multiset.map_cons, h0_eq, Multiset.erase_cons_head]
-  have hmin_mem : -1 - G.adjEigenvalues idx1 ∈ Gᶜ.spectrumMultiset := by
-    rw [hreg.compl_spectrumMultiset_eq, Multiset.mem_add]
+  have hmin_mem : -1 - G.adjEigenvalues idx1 ∈ Gᶜ.adjSpectrum := by
+    rw [hreg.compl_adjSpectrum_eq, Multiset.mem_add]
     right
     rw [herase, Multiset.mem_map]
     refine ⟨G.adjEigenvalues idx1, Multiset.mem_map.mpr ⟨idx1, ?_, rfl⟩, rfl⟩
@@ -357,7 +344,7 @@ theorem IsRegularOfDegree.eigenvalues₀_last_compl_eq [DecidableEq V] {G : Simp
     exact ⟨by simp [idx0, idx1, Fin.ext_iff], Finset.mem_univ idx1⟩
   have hmin_le : hAc.eigenvalues₀ last ≤ -1 - G.adjEigenvalues idx1 := by
     have hr := hmin_mem
-    rw [spectrumMultiset_def, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map] at hr
+    rw [adjSpectrum_eq_roots_charpoly, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map] at hr
     obtain ⟨j, _, hj⟩ := hr
     rw [← hj]
     exact hAc.eigenvalues₀_antitone (Nat.le_sub_one_of_lt j.is_lt)
@@ -366,10 +353,10 @@ theorem IsRegularOfDegree.eigenvalues₀_last_compl_eq [DecidableEq V] {G : Simp
     exact hreg.compl
   have hlt0 : hAc.eigenvalues₀ last < 0 :=
     Gᶜ.eigenvalues₀_last_adjMatrix_lt_zero hreg_c (by omega)
-  have hlast_mem : hAc.eigenvalues₀ last ∈ Gᶜ.spectrumMultiset := by
-    rw [spectrumMultiset_def, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map]
+  have hlast_mem : hAc.eigenvalues₀ last ∈ Gᶜ.adjSpectrum := by
+    rw [adjSpectrum_eq_roots_charpoly, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map]
     exact ⟨last, Finset.mem_univ last, rfl⟩
-  rw [hreg.compl_spectrumMultiset_eq, Multiset.mem_add] at hlast_mem
+  rw [hreg.compl_adjSpectrum_eq, Multiset.mem_add] at hlast_mem
   have hne_k' : hAc.eigenvalues₀ last ≠ (Fintype.card V : ℝ) - 1 - (k : ℝ) := by
     have hk' : (0 : ℝ) < (Fintype.card V : ℝ) - 1 - (k : ℝ) := by
       have : (k : ℝ) + 1 < (Fintype.card V : ℝ) := by exact_mod_cast hkn
@@ -429,52 +416,26 @@ theorem IsSRGWith.zero_le_srgEigPos (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
   have hsneg := hG.srgEigNeg_lt_zero hμ hkn
   nlinarith
 
-/-- The real adjacency spectrum multiset of a strongly regular graph with `0 < μ` and `k + 1 < n`.
--/
-theorem IsSRGWith.spectrumMultiset_eq [DecidableEq V] (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ)
-    (hkn : k + 1 < n) :
-    G.spectrumMultiset =
-      Multiset.replicate 1 (k : ℝ) +
-        Multiset.replicate (G.eigenvalueMultiplicity (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
-        Multiset.replicate (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ) := by
-  have hthree := hG.hasThreeEigenvalues hμ hkn
-  have hkr : (k : ℝ) ≠ srgEigPos k ℓ μ := hthree.lt_right.ne'
-  have hks : (k : ℝ) ≠ srgEigNeg k ℓ μ := (hthree.lt_left.trans hthree.lt_right).ne'
-  have hrs : srgEigPos k ℓ μ ≠ srgEigNeg k ℓ μ := hthree.lt_left.ne'
-  ext θ
-  simp only [Multiset.count_add, Multiset.count_replicate,
-    count_spectrumMultiset_eq_eigenvalueMultiplicity]
-  by_cases hkθ : θ = (k : ℝ)
-  · subst hkθ; simp [hG.eigenvalueMultiplicity_k hμ hkn, hkr.symm, hks.symm]
-  · by_cases hrθ : θ = srgEigPos k ℓ μ
-    · subst hrθ; simp [hkr, hrs.symm]
-    · by_cases hsθ : θ = srgEigNeg k ℓ μ
-      · subst hsθ; simp [hks, hrs]
-      · have hnot : θ ∉ G.spectrumMultiset := fun hm ↦ by
-          rcases hthree.mem_spectrum_imp θ hm with rfl | rfl | rfl <;> contradiction
-        rw [← count_spectrumMultiset_eq_eigenvalueMultiplicity, Multiset.count_eq_zero.mpr hnot]
-        simp [Ne.symm hkθ, Ne.symm hrθ, Ne.symm hsθ]
-
 /-- **Complement spectrum of a strongly regular graph**: for `hG : G.IsSRGWith n k ℓ μ` with
 `0 < μ` and `k + 1 < n`,
-`Gᶜ.spectrumMultiset = Multiset.replicate 1 (n - 1 - k) + Multiset.replicate g (-1 - s) +`
+`Gᶜ.adjSpectrum = Multiset.replicate 1 (n - 1 - k) + Multiset.replicate g (-1 - s) +`
 `Multiset.replicate f (-1 - r)`. -/
-theorem IsSRGWith.compl_spectrumMultiset_eq [DecidableEq V] (hG : G.IsSRGWith n k ℓ μ)
+theorem IsSRGWith.compl_adjSpectrum_eq [DecidableEq V] (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) :
-    Gᶜ.spectrumMultiset =
+    Gᶜ.adjSpectrum =
       Multiset.replicate 1 ((n : ℝ) - 1 - k) +
-        Multiset.replicate (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ)) (-1 - srgEigNeg k ℓ μ) +
-        Multiset.replicate (G.eigenvalueMultiplicity (srgEigPos k ℓ μ)) (-1 - srgEigPos k ℓ μ) := by
+        Multiset.replicate (G.adjSpectrum.count (srgEigNeg k ℓ μ)) (-1 - srgEigNeg k ℓ μ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigPos k ℓ μ)) (-1 - srgEigPos k ℓ μ) := by
   have : Nonempty V := Fintype.card_pos_iff.mp (hG.card ▸ by omega)
-  rw [hG.regular.compl_spectrumMultiset_eq, hG.card, hG.spectrumMultiset_eq hμ hkn]
   have hcons : Multiset.replicate 1 (k : ℝ) +
-      Multiset.replicate (G.eigenvalueMultiplicity (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
-      Multiset.replicate (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ) =
+      Multiset.replicate (G.adjSpectrum.count (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
+      Multiset.replicate (G.adjSpectrum.count (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ) =
       (k : ℝ) ::ₘ
-        (Multiset.replicate (G.eigenvalueMultiplicity (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
-        Multiset.replicate (G.eigenvalueMultiplicity (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ)) := by
+        (Multiset.replicate (G.adjSpectrum.count (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ)) := by
     rw [add_assoc, Multiset.replicate_one, Multiset.singleton_add]
-  rw [hcons, Multiset.erase_cons_head, Multiset.map_add, Multiset.map_replicate,
+  conv_lhs => rw [hG.regular.compl_adjSpectrum_eq, hG.card, hG.adjSpectrum_eq hμ hkn, hcons]
+  rw [Multiset.erase_cons_head, Multiset.map_add, Multiset.map_replicate,
     Multiset.map_replicate, add_comm (Multiset.replicate _ (-1 - srgEigPos k ℓ μ)), ← add_assoc]
 
 /-- **Least complement eigenvalue of a strongly regular graph**: for `hG : G.IsSRGWith n k ℓ μ`
@@ -491,22 +452,23 @@ theorem IsSRGWith.eigenvalues₀_last_compl_eq [DecidableEq V] (hG : G.IsSRGWith
     ⟨Fintype.card V - 1, Nat.sub_lt (by rw [hG.card]; omega) one_pos⟩
   have hpos_r : 0 ≤ srgEigPos k ℓ μ := hG.zero_le_srgEigPos hμ hkn
   have hneg_lt : -1 - srgEigPos k ℓ μ < 0 := by linarith
-  have hmult_pos : 0 < G.eigenvalueMultiplicity (srgEigPos k ℓ μ) :=
-    (hG.hasThreeEigenvalues hμ hkn).eigenvalueMultiplicity_θ₁_pos
-  have hmem_r : -1 - srgEigPos k ℓ μ ∈ Gᶜ.spectrumMultiset := by
-    rw [hG.compl_spectrumMultiset_eq hμ hkn]
+  have hmult_pos : 0 < G.adjSpectrum.count (srgEigPos k ℓ μ) :=
+    hG.count_adjSpectrum_srgEigPos_pos hμ hkn
+  have hmem_r : -1 - srgEigPos k ℓ μ ∈ Gᶜ.adjSpectrum := by
+    rw [hG.compl_adjSpectrum_eq hμ hkn]
     simp only [Multiset.mem_add, Multiset.mem_replicate]
     right
     exact ⟨hmult_pos.ne', trivial⟩
   have hle : hAc.eigenvalues₀ last ≤ -1 - srgEigPos k ℓ μ := by
-    rw [spectrumMultiset_def, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map] at hmem_r
+    rw [adjSpectrum_eq_roots_charpoly, hAc.roots_charpoly_eq_eigenvalues₀,
+      Multiset.mem_map] at hmem_r
     obtain ⟨j, _, hj⟩ := hmem_r
     rw [← hj]
     exact hAc.eigenvalues₀_antitone (Nat.le_sub_one_of_lt j.is_lt)
-  have hlast_mem : hAc.eigenvalues₀ last ∈ Gᶜ.spectrumMultiset := by
-    rw [spectrumMultiset_def, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map]
+  have hlast_mem : hAc.eigenvalues₀ last ∈ Gᶜ.adjSpectrum := by
+    rw [adjSpectrum_eq_roots_charpoly, hAc.roots_charpoly_eq_eigenvalues₀, Multiset.mem_map]
     exact ⟨last, Finset.mem_univ last, rfl⟩
-  rw [hG.compl_spectrumMultiset_eq hμ hkn] at hlast_mem
+  rw [hG.compl_adjSpectrum_eq hμ hkn] at hlast_mem
   have hge : -1 - srgEigPos k ℓ μ ≤ hAc.eigenvalues₀ last := by
     simp only [Multiset.mem_add, Multiset.mem_replicate] at hlast_mem
     rcases hlast_mem with (⟨_, hk'⟩ | ⟨_, hs'⟩) | ⟨_, hr'⟩
@@ -584,17 +546,26 @@ theorem IsSRGWith.srgEigNeg_compl (hG : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (
   rw [srgEigNeg_def, hG.srgDiscriminant_compl hμ hkn hμ', srgEigPos_def, hℓ', hμ'']
   ring
 
-/-- When `0 < μ`, `k + 1 < n`, and `0 < n - (2 * k - ℓ)`, the complement `Gᶜ` is a connected
-three-eigenvalue graph with eigenvalues `(n - 1 - k, -1 - srgEigNeg k ℓ μ, -1 - srgEigPos k ℓ μ)`.
--/
-theorem IsSRGWith.compl_hasThreeEigenvalues [DecidableEq V] (hG : G.IsSRGWith n k ℓ μ)
+/-- When `0 < μ`, `k + 1 < n`, and `0 < n - (2 * k - ℓ)`, the complement `Gᶜ` is connected with
+three strictly ordered eigenvalues
+`-1 - srgEigPos k ℓ μ < -1 - srgEigNeg k ℓ μ < (n : ℝ) - 1 - k` exhausting `Gᶜ.adjSpectrum`. -/
+theorem IsSRGWith.compl_three_eigenvalues [DecidableEq V] (hG : G.IsSRGWith n k ℓ μ)
     (hμ : 0 < μ) (hkn : k + 1 < n) (hμ' : 0 < n - (2 * k - ℓ)) :
-    Gᶜ.HasThreeEigenvalues ((n : ℝ) - 1 - k) (-1 - srgEigNeg k ℓ μ) (-1 - srgEigPos k ℓ μ) := by
+    Gᶜ.Connected ∧
+      -1 - srgEigPos k ℓ μ < -1 - srgEigNeg k ℓ μ ∧
+      -1 - srgEigNeg k ℓ μ < (n : ℝ) - 1 - k ∧
+      ∀ θ : ℝ, θ ∈ Gᶜ.adjSpectrum ↔
+        θ = (n : ℝ) - 1 - k ∨ θ = -1 - srgEigNeg k ℓ μ ∨ θ = -1 - srgEigPos k ℓ μ := by
   have hk_pos := hG.k_pos hμ hkn
-  have hthree := hG.compl.hasThreeEigenvalues hμ' (by omega)
+  have hkn' : n - k - 1 + 1 < n := by omega
   have hk' : ((n - k - 1 : ℕ) : ℝ) = (n : ℝ) - 1 - (k : ℝ) := by
     rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]; ring
-  rwa [hk', hG.srgEigPos_compl hμ hkn hμ', hG.srgEigNeg_compl hμ hkn hμ'] at hthree
+  refine ⟨hG.compl.connected hμ' hkn', ?_, ?_, fun θ ↦ ?_⟩
+  · linarith [hG.srgEigNeg_lt_srgEigPos hμ hkn]
+  · simpa only [hk', hG.srgEigPos_compl hμ hkn hμ'] using
+      hG.compl.srgEigPos_lt_k hμ' hkn'
+  · simpa only [hk', hG.srgEigPos_compl hμ hkn hμ', hG.srgEigNeg_compl hμ hkn hμ'] using
+      hG.compl.mem_adjSpectrum_iff hμ' hkn' θ
 
 end ComplementSRG
 
@@ -719,26 +690,12 @@ end DelsarteAndCliqueCover
 
 section Witnesses
 
-/-- The `4`-cycle `cycleGraph 4` has clique number `2`. -/
-theorem cliqueNum_cycleGraph_four : (cycleGraph 4).cliqueNum = 2 := by
-  have hge : 2 ≤ (cycleGraph 4).cliqueNum := by
-    have hclq : (cycleGraph 4).IsClique (({0, 1} : Finset (Fin 4)) : Set (Fin 4)) := by
-      intro x hx y hy hne
-      fin_cases x <;> fin_cases y <;> simp at hx hy <;> first | exact absurd rfl hne | decide
-    exact (by decide : ({0, 1} : Finset (Fin 4)).card = 2) ▸ hclq.card_le_cliqueNum
-  have hle : (cycleGraph 4).cliqueNum ≤ 2 := by
-    have h := isSRGWith_cycleGraph_four.cliqueNum_le_one_sub_div (by decide) (by decide)
-    rw [srgEigNeg_two_zero_two] at h
-    have hR : ((cycleGraph 4).cliqueNum : ℝ) ≤ 2 := by linarith
-    exact_mod_cast hR
-  exact le_antisymm hle hge
-
 /-- **Tightness witness on `cycleGraph 4`**: `cycleGraph 4` attains equality in Delsarte's clique
 bound: `ω(C_4) = 2 = 1 - 2 / (-2) = 1 - 2 / srgEigNeg 2 0 2`. -/
 theorem cliqueNum_cycleGraph_four_eq_delsarte :
     ((cycleGraph 4).cliqueNum : ℝ) = 1 - (2 : ℝ) / (-2) ∧
       ((cycleGraph 4).cliqueNum : ℝ) = 1 - (2 : ℝ) / srgEigNeg 2 0 2 := by
-  rw [cliqueNum_cycleGraph_four, srgEigNeg_two_zero_two]
+  rw [TauCeti.cliqueNum_cycleGraph, srgEigNeg_two_zero_two]
   norm_num
 
 /-- The `4`-cycle `cycleGraph 4` has clique cover number `2` (attaining `4 / 2 = 2`). -/
@@ -778,10 +735,12 @@ theorem cliqueNum_cycleGraph_five_lt_delsarte :
     (cycleGraph 5).cliqueNum = 2 ∧
       ((cycleGraph 5).cliqueNum : ℝ) ≤ 1 - (2 : ℝ) / srgEigNeg 2 0 1 ∧
       ((cycleGraph 5).cliqueNum : ℝ) < 1 - (2 : ℝ) / srgEigNeg 2 0 1 := by
+  have h5 : (cycleGraph 5).cliqueNum = 2 := by
+    simpa using TauCeti.cliqueNum_cycleGraph 5
   have hlt : (2 : ℝ) < Real.sqrt 5 := by
     rw [Real.lt_sqrt (by norm_num)]; norm_num
-  refine ⟨cliqueNum_cycleGraph_five, ?_, ?_⟩ <;>
-    rw [cliqueNum_cycleGraph_five, one_sub_two_div_srgEigNeg_two_zero_one]
+  refine ⟨h5, ?_, ?_⟩ <;>
+    rw [h5, one_sub_two_div_srgEigNeg_two_zero_one]
   · exact hlt.le
   · exact hlt
 
@@ -831,23 +790,22 @@ private lemma two_mul_cos_two_pi_div_three_six :
   norm_num
 
 /-- Exact real adjacency spectrum multiset of `cycleGraph 6`: `{2, 1, 1, -1, -1, -2}`. -/
-theorem spectrumMultiset_cycleGraph_six :
-    (cycleGraph 6).spectrumMultiset = {2, 1, 1, -1, -1, -2} := by
-  have hm2 : (cycleGraph 6).eigenvalueMultiplicity 2 = 1 := by
-    rw [← finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity]
+theorem adjSpectrum_cycleGraph_six :
+    (cycleGraph 6).adjSpectrum = {2, 1, 1, -1, -1, -2} := by
+  have hm2 : (cycleGraph 6).adjSpectrum.count 2 = 1 := by
+    rw [← finrank_adjEuclideanEigenspace_eq_count_adjSpectrum]
     exact finrank_adjEuclideanEigenspace_cycleGraph_two (by omega)
-  have hm1 : (cycleGraph 6).eigenvalueMultiplicity 1 = 2 := by
-    rw [← finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity, ← two_mul_cos_pi_div_three]
+  have hm1 : (cycleGraph 6).adjSpectrum.count 1 = 2 := by
+    rw [← finrank_adjEuclideanEigenspace_eq_count_adjSpectrum, ← two_mul_cos_pi_div_three]
     exact finrank_adjEuclideanEigenspace_cycleGraph_cos (by omega) le_rfl (by omega)
-  have hmn1 : (cycleGraph 6).eigenvalueMultiplicity (-1) = 2 := by
-    rw [← finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity,
+  have hmn1 : (cycleGraph 6).adjSpectrum.count (-1) = 2 := by
+    rw [← finrank_adjEuclideanEigenspace_eq_count_adjSpectrum,
       ← two_mul_cos_two_pi_div_three_six]
     exact finrank_adjEuclideanEigenspace_cycleGraph_cos (by omega) (by omega) (by omega)
-  have hmn2 : (cycleGraph 6).eigenvalueMultiplicity (-2) = 1 := by
-    rw [← finrank_adjEuclideanEigenspace_eq_eigenvalueMultiplicity]
+  have hmn2 : (cycleGraph 6).adjSpectrum.count (-2) = 1 := by
+    rw [← finrank_adjEuclideanEigenspace_eq_count_adjSpectrum]
     exact finrank_adjEuclideanEigenspace_cycleGraph_neg_two_of_even (by omega) (by decide)
   ext θ
-  rw [count_spectrumMultiset_eq_eigenvalueMultiplicity]
   by_cases h2 : θ = 2
   · subst h2; rw [hm2]; simp only [Multiset.insert_eq_cons, Multiset.count_cons]; norm_num
   · by_cases h1 : θ = 1
@@ -856,8 +814,8 @@ theorem spectrumMultiset_cycleGraph_six :
       · subst hn1; rw [hmn1]; simp only [Multiset.insert_eq_cons, Multiset.count_cons]; norm_num
       · by_cases hn2 : θ = -2
         · subst hn2; rw [hmn2]; simp only [Multiset.insert_eq_cons, Multiset.count_cons]; norm_num
-        · have hnot : θ ∉ (cycleGraph 6).spectrumMultiset := by
-            rw [spectrumMultiset_def, mem_roots_charpoly_cycleGraph_iff (by omega)]
+        · have hnot : θ ∉ (cycleGraph 6).adjSpectrum := by
+            rw [adjSpectrum_eq_roots_charpoly, mem_roots_charpoly_cycleGraph_iff (by omega)]
             rintro ⟨j, hj, rfl⟩
             have hj3 : j ≤ 3 := by omega
             interval_cases j
@@ -866,16 +824,15 @@ theorem spectrumMultiset_cycleGraph_six :
             · exact hn1 two_mul_cos_two_pi_div_three_six
             · exact hn2 (by rw [show (2 : ℝ) * Real.pi * ((3 : ℕ) : ℝ) / ((6 : ℕ) : ℝ) = Real.pi
                 by norm_num; ring, Real.cos_pi]; norm_num)
-          rw [← count_spectrumMultiset_eq_eigenvalueMultiplicity, Multiset.count_eq_zero.mpr hnot,
-            eq_comm, Multiset.count_eq_zero]
+          rw [Multiset.count_eq_zero.mpr hnot, eq_comm, Multiset.count_eq_zero]
           simp [h2, h1, hn1, hn2]
 
 /-- Exact real adjacency spectrum multiset of the triangular prism `(cycleGraph 6)ᶜ`:
 `{3, 1, 0, 0, -2, -2}`. -/
-theorem spectrumMultiset_compl_cycleGraph_six :
-    (cycleGraph 6)ᶜ.spectrumMultiset = {3, 1, 0, 0, -2, -2} := by
+theorem adjSpectrum_compl_cycleGraph_six :
+    (cycleGraph 6)ᶜ.adjSpectrum = {3, 1, 0, 0, -2, -2} := by
   have hreg : (cycleGraph 6).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le (n := 3)
-  rw [hreg.compl_spectrumMultiset_eq, spectrumMultiset_cycleGraph_six]
+  rw [hreg.compl_adjSpectrum_eq, adjSpectrum_cycleGraph_six]
   simp only [Fintype.card_fin, Nat.cast_ofNat]
   rw [show (6 : ℝ) - 1 - 2 = 3 by norm_num, Multiset.replicate_one]
   simp only [Multiset.insert_eq_cons, Multiset.erase_cons_head, Multiset.map_cons,
@@ -887,9 +844,9 @@ theorem spectrumMultiset_compl_cycleGraph_six :
 
 private lemma adjEigenvalues_cycleGraph_six_one :
     (cycleGraph 6).adjEigenvalues ⟨1, by simp⟩ = 1 := by
-  have hsort : ((cycleGraph 6).spectrumMultiset.map RCLike.re).sort (· ≥ ·) =
+  have hsort : ((cycleGraph 6).adjSpectrum.map RCLike.re).sort (· ≥ ·) =
       [2, 1, 1, -1, -1, -2] := by
-    rw [spectrumMultiset_cycleGraph_six]
+    rw [adjSpectrum_cycleGraph_six]
     have hcoe : (({2, 1, 1, -1, -1, -2} : Multiset ℝ).map RCLike.re) =
         (([2, 1, 1, -1, -1, -2] : List ℝ) : Multiset ℝ) := by
       simp [Multiset.insert_eq_cons]; rfl
@@ -900,8 +857,8 @@ private lemma adjEigenvalues_cycleGraph_six_one :
     norm_num
   have hlist : List.ofFn (cycleGraph 6).adjEigenvalues = [2, 1, 1, -1, -1, -2] := by
     rw [adjEigenvalues_def,
-      ← (cycleGraph 6).isHermitian_adjMatrix_real.sort_roots_charpoly_eq_eigenvalues₀,
-      ← spectrumMultiset_def]
+      ← ((cycleGraph 6).isHermitian_adjMatrix ℝ).sort_roots_charpoly_eq_eigenvalues₀,
+      ← adjSpectrum_eq_roots_charpoly]
     exact hsort
   have hget := congrArg (fun l : List ℝ ↦ l[1]?) hlist
   have hget' : (cycleGraph 6).adjEigenvalues (Fin.cast (Fintype.card_fin 6).symm 1) = 1 := by

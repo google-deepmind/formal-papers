@@ -162,7 +162,7 @@ private lemma det_mem_of_hasEquitableColBicoloring :
         congrArg (fun M ↦ M i 0) (mul_adjugate B)
     let S : Finset (Fin (k + 1)) := Finset.univ.filter (fun j ↦ y j ≠ 0)
     have hS_ne : S.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hS0
       have hy0 : y = 0 := funext fun j ↦ by
         by_contra hj
@@ -224,7 +224,7 @@ private lemma det_mem_of_hasEquitableColBicoloring :
 private lemma exists_equitableBicoloring_finset {m n : Type*} {A : Matrix m n ℤ}
     (hA : A.IsTotallyUnimodular) (S : Finset n) (F : Finset m) :
     ∃ τ : S → Bool, ∀ i ∈ F,
-      (∑ j : S, A i j.1 * (if τ j then (1 : ℤ) else -1)) ∈ ({-1, 0, 1} : Set ℤ) := by
+      (∑ j : S, A i j.val * (if τ j then (1 : ℤ) else -1)) ∈ ({-1, 0, 1} : Set ℤ) := by
   classical
   let B : Matrix F S ℤ := A.submatrix Subtype.val Subtype.val
   have hB_tu : B.IsTotallyUnimodular := hA.submatrix Subtype.val Subtype.val
@@ -256,21 +256,21 @@ private lemma exists_equitableBicoloring_finset {m n : Type*} {A : Matrix m n �
     rcases hz01 j with h | h <;> simp [τ, h]
   refine ⟨τ, fun i hi ↦ ?_⟩
   let i' : F := ⟨i, hi⟩
-  let s_z : ℤ := ∑ j : S, A i j.1 * z_int j
-  let s_all : ℤ := ∑ j : S, A i j.1
-  have hsum_eq : ∑ j : S, A i j.1 * (if τ j then (1 : ℤ) else -1) = 2 * s_z - s_all := by
+  let s_z : ℤ := ∑ j : S, A i j.val * z_int j
+  let s_all : ℤ := ∑ j : S, A i j.val
+  have hsum_eq : ∑ j : S, A i j.val * (if τ j then (1 : ℤ) else -1) = 2 * s_z - s_all := by
     calc
-      ∑ j : S, A i j.1 * (if τ j then (1 : ℤ) else -1) =
-          ∑ j : S, (2 * (A i j.1 * z_int j) - A i j.1) :=
+      ∑ j : S, A i j.val * (if τ j then (1 : ℤ) else -1) =
+          ∑ j : S, (2 * (A i j.val * z_int j) - A i j.val) :=
         Finset.sum_congr rfl fun j _ ↦ by rw [hτ_val j]; ring
       _ = 2 * s_z - s_all := by rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
   have hBz_eq : (B_ℝ *ᵥ z) i' = (s_z : ℝ) := by
     simp [B_ℝ, B, mulVec, dotProduct, ← hz_int_eq, s_z, i']
   have hBx₀_eq : (B_ℝ *ᵥ x₀) i' = (s_all : ℝ) / 2 := by
     calc
-      (B_ℝ *ᵥ x₀) i' = ∑ j : S, (A i j.1 : ℝ) * (1 / 2 : ℝ) := by
+      (B_ℝ *ᵥ x₀) i' = ∑ j : S, (A i j.val : ℝ) * (1 / 2 : ℝ) := by
         simp [B_ℝ, B, x₀, mulVec, dotProduct, i']
-      _ = (∑ j : S, (A i j.1 : ℝ)) * (1 / 2 : ℝ) := (Finset.sum_mul _ _ _).symm
+      _ = (∑ j : S, (A i j.val : ℝ)) * (1 / 2 : ℝ) := (Finset.sum_mul _ _ _).symm
       _ = (s_all : ℝ) / 2 := by push_cast [s_all]; ring
   have hlo_int : -2 < 2 * s_z - s_all := by
     have hr : (-2 : ℝ) < ((2 * s_z - s_all : ℤ) : ℝ) := by
@@ -292,7 +292,7 @@ theorem isTotallyUnimodular_iff_hasEquitableColBicoloring {m n : Type*} (A : Mat
   · intro hA S
     classical
     have hglob : ∃ τ : S → Bool, ∀ i : m,
-        (∑ j : S, A i j.1 * (if τ j then (1 : ℤ) else -1)) ∈ ({-1, 0, 1} : Set ℤ) := by
+        (∑ j : S, A i j.val * (if τ j then (1 : ℤ) else -1)) ∈ ({-1, 0, 1} : Set ℤ) := by
       by_contra! hbad_all
       choose bad hbad using hbad_all
       obtain ⟨τ₀, hτ₀⟩ := exists_equitableBicoloring_finset hA S (Finset.univ.image bad)
@@ -304,9 +304,9 @@ theorem isTotallyUnimodular_iff_hasEquitableColBicoloring {m n : Type*} (A : Mat
       cases τ ⟨j, hj⟩ <;> simp
     · have hsum_coe :
           ∑ j ∈ S, A i j * (if hj : j ∈ S then (if τ ⟨j, hj⟩ then (1 : ℤ) else -1) else 1) =
-            ∑ j : S, A i j.1 * (if τ j then (1 : ℤ) else -1) := by
+            ∑ j : S, A i j.val * (if τ j then (1 : ℤ) else -1) := by
         rw [← Finset.sum_coe_sort S]
-        exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+        exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
       exact hsum_coe ▸ hτ i
   · intro hA k f g _ hg
     rw [mem_range_signType_cast_int_iff]

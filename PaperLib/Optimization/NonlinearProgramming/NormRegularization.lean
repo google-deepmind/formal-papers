@@ -70,6 +70,12 @@ $p, q \to \infty$ recovering hard box constraints $|e_i| \le w_i$, and concrete 
   `Optimization.exists_weightedLpPenalty_exterior_tendsto_atTop_fin2`,
   `Optimization.tendsto_weightedLpPenalty_boundary_sq_fin2`,
   `Optimization.exists_weightedLpPenalty_boundary_sq_fin2`.
+
+## References
+
+* Jakob Harzer, Jochem De Schutter, Moritz Diehl, *Integration Error Regularization in Direct
+  Optimal Control using Embedded Runge Kutta Methods*, arXiv:2503.12621 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

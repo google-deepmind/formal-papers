@@ -61,8 +61,7 @@ public section
 
 open scoped BigOperators
 
-namespace PaperLib
-namespace MatchingField
+namespace PaperLib.MatchingField
 
 /-! ### Finite Tropical Projective Space and Affine Chart -/
 
@@ -90,12 +89,10 @@ theorem TropProjFin.mk_def {d : ℕ} (x : Fin (d + 1) → ℝ) :
     TropProjFin.mk x = Quotient.mk (tropProjSetoid d) x := by rfl
 
 theorem TropProjFin.mk_eq_mk_iff {d : ℕ} {x y : Fin (d + 1) → ℝ} :
-    TropProjFin.mk x = TropProjFin.mk y ↔ ∃ c : ℝ, ∀ i : Fin (d + 1), x i - y i = c := by
-  exact Quotient.eq
+    TropProjFin.mk x = TropProjFin.mk y ↔ ∃ c : ℝ, ∀ i : Fin (d + 1), x i - y i = c := Quotient.eq
 
 theorem TropProjFin.exists_mk {d : ℕ} (q : TropProjFin d) :
-    ∃ x : Fin (d + 1) → ℝ, TropProjFin.mk x = q := by
-  exact Quotient.exists_rep q
+    ∃ x : Fin (d + 1) → ℝ, TropProjFin.mk x = q := Quotient.exists_rep q
 
 /-- Coordinatewise negation on `TropProjFin d`. -/
 def TropProjFin.neg {d : ℕ} : TropProjFin d → TropProjFin d :=
@@ -193,8 +190,7 @@ theorem exists_mem_maxTropSector {d : ℕ} (x u : TropProjFin d) :
 
 /-- Every point lies in at least one closed sector of any min-tropical hyperplane. -/
 theorem exists_mem_minTropSector {d : ℕ} (x u : TropProjFin d) :
-    ∃ i : Fin (d + 1), x ∈ minTropSector i u := by
-  exact exists_mem_maxTropSector u x
+    ∃ i : Fin (d + 1), x ∈ minTropSector i u := exists_mem_maxTropSector u x
 
 /-- The max-tropical hyperplane with apex `u` in `TropProjFin d`. -/
 def maxTropHyperplane {d : ℕ} (u : TropProjFin d) : Set (TropProjFin d) :=
@@ -262,14 +258,14 @@ private theorem isRealizedBy_pointedAugment_row_shift {n r : ℕ} {Λ : Matching
       (∀ i j, M₂ i j = M₁ i j + s i) →
       Λ.IsRealizedBy (Matrix.pointedAugment (M₁.map WithBot.some)) →
       Λ.IsRealizedBy (Matrix.pointedAugment (M₂.map WithBot.some)) := fun M₁ M₂ s hs hM₁ I ↦ by
-    let sh (a : Fin r) : ℝ := Fin.addCases (fun _ ↦ 0) s (I.1.orderEmbOfFin I.2 a)
+    let sh (a : Fin r) : ℝ := Fin.addCases (fun _ ↦ 0) s (I.val.orderEmbOfFin I.property a)
     have hwt : ∀ σ : Equiv.Perm (Fin r),
         matchingWeight (Matrix.pointedAugment (M₂.map WithBot.some)) I σ =
           matchingWeight (Matrix.pointedAugment (M₁.map WithBot.some)) I σ +
             ((∑ a : Fin r, sh a : ℝ) : WithBot ℝ) := fun σ ↦ by
       rw [matchingWeight_def, matchingWeight_def, WithBot.coe_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rcases fin_add_cases_or (I.1.orderEmbOfFin I.2 a) with ⟨j, hj⟩ | ⟨b, hb⟩
+      rcases fin_add_cases_or (I.val.orderEmbOfFin I.property a) with ⟨j, hj⟩ | ⟨b, hb⟩
       · simp [sh, hj, Matrix.pointedAugment_castAdd]
       · simp [sh, hb, Matrix.pointedAugment_natAdd, hs b (σ a), WithBot.coe_add]
     obtain ⟨hfin, hmax⟩ := hM₁ I
@@ -504,19 +500,19 @@ theorem tropCramerPt_mem_maxTropHyperplane {d : ℕ} (u : Fin d → TropProjFin 
   · have := h2 j; simp only [Matrix.neg_apply, U, Matrix.of_apply] at this; linarith
 
 private def cyclicShift (m : ℕ) (hm : 2 ≤ m) : Equiv.Perm (Fin m) where
-  toFun t := ⟨(t.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
-  invFun t := ⟨(t.1 + m - 1) % m, Nat.mod_lt _ (by omega)⟩
+  toFun t := ⟨(t.val + 1) % m, Nat.mod_lt _ (by omega)⟩
+  invFun t := ⟨(t.val + m - 1) % m, Nat.mod_lt _ (by omega)⟩
   left_inv t := Fin.ext (by
-    dsimp only; have := t.isLt; by_cases h : t.1 + 1 = m
+    dsimp only; have := t.isLt; by_cases h : t.val + 1 = m
     · rw [h, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega : m - 1 < m)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega : t.1 + 1 < m), show t.1 + 1 + m - 1 = t.1 + m by omega,
+    · rw [Nat.mod_eq_of_lt (by omega : t.val + 1 < m), show t.val + 1 + m - 1 = t.val + m by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt this])
   right_inv t := Fin.ext (by
-    dsimp only; have := t.isLt; by_cases h : t.1 = 0
+    dsimp only; have := t.isLt; by_cases h : t.val = 0
     · rw [h, zero_add, Nat.mod_eq_of_lt (by omega : m - 1 < m),
         show m - 1 + 1 = m by omega, Nat.mod_self]
-    · rw [show t.1 + m - 1 = (t.1 - 1) + m by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega : t.1 - 1 < m), show t.1 - 1 + 1 = t.1 by omega,
+    · rw [show t.val + m - 1 = (t.val - 1) + m by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega : t.val - 1 < m), show t.val - 1 + 1 = t.val by omega,
         Nat.mod_eq_of_lt this])
 
 private lemma cyclicShift_ne_one {m : ℕ} (hm : 2 ≤ m) : cyclicShift m hm ≠ 1 := fun h ↦ by
@@ -549,9 +545,10 @@ private theorem exists_alt_cycle_of_deg_ge_two {α β : Type*} [Finite α]
         let ha' := Classical.choose_spec (hpickA b hb a)
         let hb' := Classical.choose_spec (hpickB _ ha'.1 b)
         ⟨(_, _), ha'.1, hb'.1, hb'.2.1⟩
-  let A (k : ℕ) := (seq k).1.1; let B (k : ℕ) := (seq k).1.2
-  have hstepA := fun k ↦ Classical.choose_spec (hpickA (seq k).1.2 (seq k).2.2.1 (seq k).1.1)
-  have hE_same : ∀ k, E (A k) (B k) := fun k ↦ (seq k).2.2.2
+  let A (k : ℕ) := (seq k).val.1; let B (k : ℕ) := (seq k).val.2
+  have hstepA := fun k ↦ Classical.choose_spec (hpickA (seq k).val.2 (seq k).property.2.1
+      (seq k).val.1)
+  have hE_same : ∀ k, E (A k) (B k) := fun k ↦ (seq k).property.2.2
   have hE_next : ∀ k, E (A (k + 1)) (B k) := fun k ↦ (hstepA k).2.1
   have hP : ∃ q : ℕ, (∃ p < q, A p = A q) ∨ (∃ p < q, B p = B q) :=
     let ⟨p, q, hne, hpq⟩ := Finite.exists_ne_map_eq_of_infinite A
@@ -569,21 +566,22 @@ private theorem exists_alt_cycle_of_deg_ge_two {α β : Type*} [Finite α]
     have hm : 2 ≤ m := by_contra fun hlt ↦
       (hstepA p).2.2 (show A (p + 1) = A p by rw [← show q = p + 1 by omega, hApq])
     let sh := cyclicShift m hm
-    refine ⟨m, hm, fun t ↦ A (p + t.1), fun t ↦ B (p + (sh.symm t).1),
+    refine ⟨m, hm, fun t ↦ A (p + t.val), fun t ↦ B (p + (sh.symm t).val),
       fun _ _ h ↦ Fin.ext (by have := hA_inj _ _ (by omega) (by omega) h; omega),
       fun _ _ h ↦ sh.symm.injective (Fin.ext (by
         have := hB_inj _ _ (by omega) (by omega) h; omega)),
-      fun t ↦ ⟨?_, by dsimp only; rw [sh.symm_apply_apply]; exact hE_same (p + t.1)⟩⟩
+      fun t ↦ ⟨?_, by dsimp only; rw [sh.symm_apply_apply]; exact hE_same (p + t.val)⟩⟩
     dsimp only [sh, cyclicShift, Equiv.coe_fn_symm_mk]
-    by_cases hz : t.1 = 0
+    by_cases hz : t.val = 0
     · rw [hz, add_zero, zero_add, Nat.mod_eq_of_lt (by omega : m - 1 < m), hApq,
         show q = (p + (m - 1)) + 1 by omega]; exact hE_next (p + (m - 1))
-    · rw [show t.1 + m - 1 = (t.1 - 1) + m by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega : t.1 - 1 < m), show p + t.1 = (p + (t.1 - 1)) + 1 by omega]
-      exact hE_next (p + (t.1 - 1))
+    · rw [show t.val + m - 1 = (t.val - 1) + m by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega : t.val - 1 < m), show p + t.val =
+            (p + (t.val - 1)) + 1 by omega]
+      exact hE_next (p + (t.val - 1))
   · obtain ⟨p, hpq, hBpq⟩ := hq.resolve_left hA; let m := q - p
     have hm : 2 ≤ m := by_contra fun hlt ↦
-      (Classical.choose_spec (hpickB (seq (p + 1)).1.1 (hstepA p).1 (seq p).1.2)).2.2
+      (Classical.choose_spec (hpickB (seq (p + 1)).val.1 (hstepA p).1 (seq p).val.2)).2.2
         (show B (p + 1) = B p by rw [← show q = p + 1 by omega, hBpq])
     have hA_inj' : ∀ i j, i ≤ q → j ≤ q → A i = A j → i = j := fun i j hi hj heq ↦ by
       by_cases hi' : i = q <;> by_cases hj' : j = q
@@ -591,15 +589,17 @@ private theorem exists_alt_cycle_of_deg_ge_two {α β : Type*} [Finite α]
       · exact absurd ⟨j, by omega, heq.symm.trans (by rw [hi'])⟩ hA
       · exact absurd ⟨i, by omega, heq.trans (by rw [hj'])⟩ hA
       · exact hA_inj i j (by omega) (by omega) heq
-    refine ⟨m, hm, fun t ↦ A (p + 1 + t.1), fun t ↦ B (p + t.1),
+    refine ⟨m, hm, fun t ↦ A (p + 1 + t.val), fun t ↦ B (p + t.val),
       fun _ _ h ↦ Fin.ext (by have := hA_inj' _ _ (by omega) (by omega) h; omega),
       fun _ _ h ↦ Fin.ext (by have := hB_inj _ _ (by omega) (by omega) h; omega), fun t ↦
-      ⟨by dsimp only; rw [show p + 1 + t.1 = (p + t.1) + 1 by omega]; exact hE_next (p + t.1), ?_⟩⟩
+      ⟨by dsimp only; rw [show p + 1 + t.val =
+          (p + t.val) + 1 by omega]; exact hE_next (p + t.val), ?_⟩⟩
     dsimp only [cyclicShift, Equiv.coe_fn_mk]
-    by_cases hlast : t.1 + 1 = m
-    · rw [hlast, Nat.mod_self, add_zero, hBpq, show p + 1 + t.1 = q by omega]; exact hE_same q
-    · rw [Nat.mod_eq_of_lt (by omega : t.1 + 1 < m), show p + 1 + t.1 = p + (t.1 + 1) by omega]
-      exact hE_same (p + (t.1 + 1))
+    by_cases hlast : t.val + 1 = m
+    · rw [hlast, Nat.mod_self, add_zero, hBpq, show p + 1 + t.val = q by omega]; exact hE_same q
+    · rw [Nat.mod_eq_of_lt (by omega : t.val + 1 < m), show p + 1 + t.val =
+        p + (t.val + 1) by omega]
+      exact hE_same (p + (t.val + 1))
 
 private theorem card_succ_le_biUnion_of_acyclic {α β : Type*} [Finite α]
     [DecidableEq β] (E : α → β → Prop)
@@ -814,8 +814,7 @@ theorem iInter_minTropHyperplane_eq_singleton {d : ℕ} {u : Fin d → TropProjF
 
 /-- The min-tropical hyperplane spanned by `d` points `u : Fin d → TropProjFin d`. -/
 noncomputable def spannedMinTropHyperplane {d : ℕ} (u : Fin d → TropProjFin d) :
-    Set (TropProjFin d) :=
-  minTropHyperplane (tropCramerPt (fun k ↦ TropProjFin.neg (u k)))
+    Set (TropProjFin d) := minTropHyperplane (tropCramerPt (fun k ↦ TropProjFin.neg (u k)))
 
 theorem spannedMinTropHyperplane_def {d : ℕ} (u : Fin d → TropProjFin d) :
     spannedMinTropHyperplane u =
@@ -823,9 +822,8 @@ theorem spannedMinTropHyperplane_def {d : ℕ} (u : Fin d → TropProjFin d) :
 
 /-- Every point `u i` lies on the min-tropical hyperplane spanned by `u`. -/
 theorem mem_spannedMinTropHyperplane {d : ℕ} (u : Fin d → TropProjFin d) (i : Fin d) :
-    u i ∈ spannedMinTropHyperplane u := by
-  exact (mem_maxTropHyperplane_iff_mem_minTropHyperplane _ _).mp
-    (tropCramerPt_mem_maxTropHyperplane u i)
+    u i ∈ spannedMinTropHyperplane u :=
+  (mem_maxTropHyperplane_iff_mem_minTropHyperplane _ _).mp (tropCramerPt_mem_maxTropHyperplane u i)
 
 /-- If `u` is in max-general position, then `tropCramerPt (-u)` is the unique apex of a min-tropical
 hyperplane containing all `u i`. -/
@@ -839,8 +837,7 @@ theorem eq_tropCramerPt_of_forall_mem_minTropHyperplane {d : ℕ} {u : Fin d →
 
 /-- The max-tropical hyperplane spanned by `d` points `u : Fin d → TropProjFin d`. -/
 noncomputable def spannedMaxTropHyperplane {d : ℕ} (u : Fin d → TropProjFin d) :
-    Set (TropProjFin d) :=
-  maxTropHyperplane (TropProjFin.neg (tropCramerPt u))
+    Set (TropProjFin d) := maxTropHyperplane (TropProjFin.neg (tropCramerPt u))
 
 theorem spannedMaxTropHyperplane_def {d : ℕ} (u : Fin d → TropProjFin d) :
     spannedMaxTropHyperplane u = maxTropHyperplane (TropProjFin.neg (tropCramerPt u)) := by rfl
@@ -941,7 +938,7 @@ private theorem exists_potential_of_nonneg_cycles {V E : Type*} [Finite V] [Fini
     ∃ x : V → ℝ, ∀ a : E, x (dst a) - x (src a) ≤ wt a := by
   classical
   let _ : Fintype V := Fintype.ofFinite V; let _ : Fintype E := Fintype.ofFinite E
-  let N := Fintype.card V; let BWalk := (L : Fin (N + 1)) × (Fin L.1 → E)
+  let N := Fintype.card V; let BWalk := (L : Fin (N + 1)) × (Fin L.val → E)
   have hshorten : ∀ (n : ℕ) (u v : V) (l : List E), l.length = n → IsWalk src dst u v l →
       ∃ l' : List E, l'.length ≤ N ∧ IsWalk src dst u v l' ∧ (l'.map wt).sum ≤ (l.map wt).sum := by
     intro n; induction n using Nat.strong_induction_on with
@@ -987,7 +984,7 @@ private theorem exists_potential_of_cycle_pos {V E : Type*} [Finite V] [Finite E
   let _ : Fintype V := Fintype.ofFinite V; let _ : Fintype E := Fintype.ofFinite E
   let N := Fintype.card V
   let Wset : Finset ℝ :=
-    (Finset.univ.filter fun q : (L : Fin (N + 1)) × (Fin L.1 → E) ↦
+    (Finset.univ.filter fun q : (L : Fin (N + 1)) × (Fin L.val → E) ↦
       ∃ u : V, List.ofFn q.2 ≠ [] ∧ IsWalk src dst u u (List.ofFn q.2) ∧
         ∃ a ∈ List.ofFn q.2, strict a).image fun q ↦ ((List.ofFn q.2).map wt).sum
   let δ : ℝ := if h : Wset.Nonempty then Wset.min' h else 1
@@ -1037,11 +1034,11 @@ private lemma isWalk_get_succ {V E : Type*} {src dst : E → V} :
 private lemma isWalk_get_dst_eq_src {V E : Type*} {src dst : E → V} {u : V} {l : List E}
     (hw : IsWalk src dst u u l) (hl : l ≠ []) (i : Fin l.length) :
     dst (l.get i) =
-      src (l.get ⟨(i.1 + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hl)⟩) := by
-  have h := isWalk_get_succ hw i.1 i.isLt
+      src (l.get ⟨(i.val + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hl)⟩) := by
+  have h := isWalk_get_succ hw i.val i.isLt
   split_ifs at h with hlt
   · exact h.trans (congrArg (fun k ↦ src (l.get k)) (Fin.ext (Nat.mod_eq_of_lt hlt).symm))
-  · have heq : i.1 + 1 = l.length := by have := i.isLt; omega
+  · have heq : i.val + 1 = l.length := by have := i.isLt; omega
     have h0 : src (l.get ⟨0, List.length_pos_of_ne_nil hl⟩) = u := by
       cases l with | nil => exact absurd rfl hl | cons e t => exact hw.1
     rw [h, ← h0]; exact congrArg (fun k ↦ src (l.get k)) (Fin.ext (by simp [heq]))
@@ -1116,7 +1113,7 @@ private theorem exists_mem_maxTropSector_of_isSubMax {n d m : ℕ}
 private lemma pointedAugment_castAdd_fixed {n d : ℕ} {U : Matrix (Fin n) (Fin (d + 1)) ℝ}
     {I : RowSubset ((d + 1) + n) (d + 1)} {σ : Equiv.Perm (Fin (d + 1))}
     (hfin : matchingWeight (Matrix.pointedAugment ((-U).map WithBot.some)) I σ ≠ ⊥)
-    {a j : Fin (d + 1)} (haj : I.1.orderEmbOfFin I.2 a = Fin.castAdd n j) : σ a = j := by
+    {a j : Fin (d + 1)} (haj : I.val.orderEmbOfFin I.property a = Fin.castAdd n j) : σ a = j := by
   by_contra hne; rw [matchingWeight_def] at hfin
   refine hfin (WithBot.sum_eq_bot_iff.mpr ⟨a, Finset.mem_univ a, ?_⟩)
   rw [haj, Matrix.pointedAugment_castAdd, Matrix.tropOne_apply]; exact ite_eq_right (Ne.symm hne)
@@ -1127,23 +1124,23 @@ private theorem isSubMax_iff_edges_pointedAugment {n d m : ℕ}
     {r : Fin m → Fin n} {c : Fin m → Fin (d + 1)}
     (hr : Function.Injective r) (hc : Function.Injective c)
     (I : RowSubset ((d + 1) + n) (d + 1))
-    (hI : I.1 = (Finset.univ.image c)ᶜ.map (Fin.castAddEmb n) ∪
+    (hI : I.val = (Finset.univ.image c)ᶜ.map (Fin.castAddEmb n) ∪
       (Finset.univ.image r).map (Fin.natAddEmb (d + 1))) :
     IsSubMax U r c ↔ ∀ t : Fin m, (Fin.natAdd (d + 1) (r t), c t) ∈ Λ.edges I := by
   classical
-  let e := I.1.orderEmbOfFin I.2
+  let e := I.val.orderEmbOfFin I.property
   have hpos_ex : ∀ t : Fin m, ∃ a : Fin (d + 1), e a = Fin.natAdd (d + 1) (r t) := fun t ↦ by
-    have hm : Fin.natAdd (d + 1) (r t) ∈ (I.1 : Set _) := by
+    have hm : Fin.natAdd (d + 1) (r t) ∈ (I.val : Set _) := by
       rw [hI]; exact Finset.mem_union_right _
         (Finset.mem_map.mpr ⟨r t, Finset.mem_image_of_mem r (Finset.mem_univ t), rfl⟩)
-    rwa [← Finset.range_orderEmbOfFin I.1 I.2] at hm
+    rwa [← Finset.range_orderEmbOfFin I.val I.property] at hm
   let pos (t : Fin m) := Classical.choose (hpos_ex t)
   have hpos : ∀ t, e (pos t) = Fin.natAdd (d + 1) (r t) := fun t ↦ Classical.choose_spec (hpos_ex t)
   have hpos_inj : Function.Injective pos := fun t₁ t₂ h ↦ hr (Fin.ext (by
     have := congrArg Fin.val ((hpos t₁).symm.trans (h ▸ hpos t₂)); simp at this; omega))
   have hpos_compl : ∀ a : Fin (d + 1), (¬ ∃ t : Fin m, pos t = a) →
       ∃ j ∈ (Finset.univ.image c)ᶜ, e a = Fin.castAdd n j := fun a ha ↦ by
-    have hm : e a ∈ I.1 := I.1.orderEmbOfFin_mem I.2 a; rw [hI, Finset.mem_union] at hm
+    have hm : e a ∈ I.val := I.val.orderEmbOfFin_mem I.property a; rw [hI, Finset.mem_union] at hm
     rcases hm with h1 | h2
     · obtain ⟨j, hj, hjeq⟩ := Finset.mem_map.mp h1; exact ⟨j, hj, hjeq.symm⟩
     · obtain ⟨k, hk, hkeq⟩ := Finset.mem_map.mp h2; obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hk
@@ -1155,20 +1152,20 @@ private theorem isSubMax_iff_edges_pointedAugment {n d m : ℕ}
     rw [matchingWeight_def, WithBot.coe_sum,
       ← Finset.sum_subset (Finset.subset_univ (Finset.univ.image pos)) fun a _ ha ↦ by
         obtain ⟨j, _, hj⟩ := hpos_compl a fun ⟨t, ht⟩ ↦ ha (by simp [← ht])
-        rw [show I.1.orderEmbOfFin I.2 a = Fin.castAdd n j from hj,
+        rw [show I.val.orderEmbOfFin I.property a = Fin.castAdd n j from hj,
           Matrix.pointedAugment_castAdd, hσc a j hj, Matrix.tropOne_apply]; simp,
       Finset.sum_image fun _ _ _ _ h ↦ hpos_inj h]
     exact Finset.sum_congr rfl fun t _ ↦ by
-      rw [show I.1.orderEmbOfFin I.2 (pos t) = Fin.natAdd (d + 1) (r t) from hpos t,
+      rw [show I.val.orderEmbOfFin I.property (pos t) = Fin.natAdd (d + 1) (r t) from hpos t,
         Matrix.pointedAugment_natAdd, Matrix.map_apply, hσp t]
   have hΛ_fix : ∀ a j, e a = Fin.castAdd n j → Λ I a = j := fun _ _ hj ↦
     pointedAugment_castAdd_fixed (hΛ I).1 hj
   have hΛ_inJ : ∀ t : Fin m, ∃ s : Fin m, c s = Λ I (pos t) := fun t ↦ by
     by_contra hnot
-    have hm : Fin.castAdd n (Λ I (pos t)) ∈ (I.1 : Set _) := by
+    have hm : Fin.castAdd n (Λ I (pos t)) ∈ (I.val : Set _) := by
       rw [hI]; exact Finset.mem_union_left _ (Finset.mem_map.mpr ⟨Λ I (pos t),
         Finset.mem_compl.mpr fun hm ↦ let ⟨s, _, hs⟩ := Finset.mem_image.mp hm; hnot ⟨s, hs⟩, rfl⟩)
-    rw [← Finset.range_orderEmbOfFin I.1 I.2] at hm; obtain ⟨a, ha⟩ := hm
+    rw [← Finset.range_orderEmbOfFin I.val I.property] at hm; obtain ⟨a, ha⟩ := hm
     rw [← (Λ I).injective (hΛ_fix a (Λ I (pos t)) ha).symm] at ha
     have := congrArg Fin.val ((hpos t).symm.trans ha); simp at this; omega
   let τΛ : Equiv.Perm (Fin m) := Equiv.ofBijective (fun t ↦ Classical.choose (hΛ_inJ t))
@@ -1219,22 +1216,22 @@ theorem eq_of_maxTropArrangementType_eq {n d : ℕ}
           maxTropArrangementType (fun i ↦ TropProjFin.mk (U₂ i))) :
     Λ₁ = Λ₂ := by
   classical
-  funext I; let e := I.1.orderEmbOfFin I.2
+  funext I; let e := I.val.orderEmbOfFin I.property
   let Snat := Finset.univ.filter fun a : Fin (d + 1) ↦ ∃ k : Fin n, e a = Fin.natAdd (d + 1) k
   let eS : Fin Snat.card ≃ Snat := (Fintype.equivFinOfCardEq (Fintype.card_coe Snat)).symm
-  let r (t : Fin Snat.card) := Classical.choose (Finset.mem_filter.mp (eS t).2).2
-  have hr_eq : ∀ t, e (eS t).1 = Fin.natAdd (d + 1) (r t) := fun t ↦
-    Classical.choose_spec (Finset.mem_filter.mp (eS t).2).2
-  let c (t : Fin Snat.card) := Λ₁ I (eS t).1
+  let r (t : Fin Snat.card) := Classical.choose (Finset.mem_filter.mp (eS t).property).2
+  have hr_eq : ∀ t, e (eS t).val = Fin.natAdd (d + 1) (r t) := fun t ↦
+    Classical.choose_spec (Finset.mem_filter.mp (eS t).property).2
+  let c (t : Fin Snat.card) := Λ₁ I (eS t).val
   have hr : Function.Injective r := fun t₁ t₂ h ↦
     eS.injective (Subtype.ext (e.injective ((hr_eq t₁).trans (by rw [h, hr_eq t₂]))))
   have hc : Function.Injective c := fun t₁ t₂ h ↦ eS.injective (Subtype.ext ((Λ₁ I).injective h))
-  have hI : I.1 = (Finset.univ.image c)ᶜ.map (Fin.castAddEmb n) ∪
+  have hI : I.val = (Finset.univ.image c)ᶜ.map (Fin.castAddEmb n) ∪
       (Finset.univ.image r).map (Fin.natAddEmb (d + 1)) := by
     ext x; simp only [Finset.mem_union, Finset.mem_map, Finset.mem_compl, Finset.mem_image,
       Finset.mem_univ, true_and, Fin.castAddEmb_apply, Fin.natAddEmb_apply]
     refine ⟨fun hx ↦ ?_, ?_⟩
-    · obtain ⟨a, ha⟩ : x ∈ Set.range e := Finset.range_orderEmbOfFin I.1 I.2 ▸ hx
+    · obtain ⟨a, ha⟩ : x ∈ Set.range e := Finset.range_orderEmbOfFin I.val I.property ▸ hx
       rcases fin_add_cases_or (e a) with ⟨j, hj⟩ | ⟨k, hk⟩
       · left; refine ⟨j, fun ⟨t, ht⟩ ↦ ?_, hj.symm.trans ha⟩
         have h2 := (Λ₁ I).injective ((pointedAugment_castAdd_fixed (hΛ₁ I).1 hj).trans ht.symm)
@@ -1244,15 +1241,15 @@ theorem eq_of_maxTropArrangementType_eq {n d : ℕ}
         have hv := congrArg Fin.val ((hr_eq (eS.symm ⟨a, haS⟩)).symm.trans (by simpa using hk))
         simp at hv; omega
     · rintro (⟨j, hj, rfl⟩ | ⟨k, ⟨t, rfl⟩, rfl⟩)
-      · let a := (Λ₁ I).symm j; have haI : e a ∈ I.1 := I.1.orderEmbOfFin_mem I.2 a
+      · let a := (Λ₁ I).symm j; have haI : e a ∈ I.val := I.val.orderEmbOfFin_mem I.property a
         rcases fin_add_cases_or (e a) with ⟨j', hj'⟩ | ⟨k, hk⟩
         · exact ((pointedAugment_castAdd_fixed (hΛ₁ I).1 hj').symm.trans
             ((Λ₁ I).apply_symm_apply j)) ▸ hj' ▸ haI
         · exact absurd ⟨eS.symm ⟨a, by simp [Snat, hk]⟩, by simp [c, a]⟩ hj
-      · rw [← hr_eq t]; exact I.1.orderEmbOfFin_mem I.2 (eS t).1
+      · rw [← hr_eq t]; exact I.val.orderEmbOfFin_mem I.property (eS t).val
   obtain ⟨x₁, hx₁⟩ := exists_mem_maxTropSector_of_isSubMax hc
     ((isSubMax_iff_edges_pointedAugment hΛ₁ hr hc I hI).mpr fun t ↦
-      (mem_edges_iff Λ₁ I _ _).mpr ⟨(eS t).1, hr_eq t, rfl⟩)
+      (mem_edges_iff Λ₁ I _ _).mpr ⟨(eS t).val, hr_eq t, rfl⟩)
   obtain ⟨x₂q, hx₂q⟩ := (mem_maxTropArrangementType_iff _ _).mp
     (show maxTropPointType (fun i ↦ TropProjFin.mk (U₁ i)) (TropProjFin.mk x₁) ∈
       maxTropArrangementType (fun i ↦ TropProjFin.mk (U₂ i)) by
@@ -1288,8 +1285,9 @@ private theorem mem_maxTropArrangementType_iff_isSubMax {n d : ℕ}
       fun _ _ _ _ _ hmem ↦ isSubMax_of_mem_maxTropSector fun t ↦
         (mem_maxTropPointType_iff _ _ _ _).mp (hmem t)⟩
   · let E := {p : Fin n × Fin (d + 1) × Fin (d + 1) // p.1 ∈ T p.2.1}
-    let src (p : E) := p.1.2.1; let dst (p : E) := p.1.2.2
-    let wt (p : E) := U p.1.1 p.1.2.2 - U p.1.1 p.1.2.1; let strict (p : E) := p.1.1 ∉ T p.1.2.2
+    let src (p : E) := p.val.2.1; let dst (p : E) := p.val.2.2
+    let wt (p : E) := U p.val.1 p.val.2.2 - U p.val.1 p.val.2.1; let strict (p : E) :=
+        p.val.1 ∉ T p.val.2.2
     have hcyc : ∀ (L : ℕ) (u : Fin (d + 1)) (l : List E), l.length = L → l ≠ [] →
         IsWalk src dst u u l →
         0 ≤ (l.map wt).sum ∧ ((∃ a ∈ l, strict a) → 0 < (l.map wt).sum) := by
@@ -1299,17 +1297,17 @@ private theorem mem_maxTropArrangementType_iff_isSubMax {n d : ℕ}
         by_cases hlen1 : l.length = 1
         · rcases l with _ | ⟨a, _ | ⟨_, _⟩⟩
           · exact absurd rfl hne
-          · have hsd : a.1.2.1 = a.1.2.2 := hw.1.trans hw.2.symm
+          · have hsd : a.val.2.1 = a.val.2.2 := hw.1.trans hw.2.symm
             exact ⟨by simp [wt, hsd], fun ⟨b, hb, hst⟩ ↦
-              absurd (hsd ▸ a.2) (List.mem_singleton.mp hb ▸ hst)⟩
+              absurd (hsd ▸ a.property) (List.mem_singleton.mp hb ▸ hst)⟩
           · simp at hlen1
         · by_cases hndV : (l.map src).Nodup
-          · by_cases hndK : (l.map fun a : E ↦ a.1.1).Nodup
+          · by_cases hndK : (l.map fun a : E ↦ a.val.1).Nodup
             · have hm : 2 ≤ l.length := by have := List.length_pos_of_ne_nil hne; omega
-              let r (i : Fin l.length) := (l.get i).1.1; let c (i : Fin l.length) := src (l.get i)
+              let r (i : Fin l.length) := (l.get i).val.1; let c (i : Fin l.length) := src (l.get i)
               have hr := nodup_map_get_injective hndK; have hc := nodup_map_get_injective hndV
               have hlt := cyclicShift_sum_lt_of_generic hm hgen hr hc fun τ ↦ by
-                have := hsub l.length r c hr hc (fun i ↦ (l.get i).2) τ
+                have := hsub l.length r c hr hc (fun i ↦ (l.get i).property) τ
                 simp only [Matrix.neg_apply, Finset.sum_neg_distrib]; linarith
               have hsum : (l.map wt).sum =
                   (∑ i, U (r i) (c (cyclicShift l.length hm i))) - ∑ i, U (r i) (c i) := by
@@ -1320,8 +1318,8 @@ private theorem mem_maxTropArrangementType_iff_isSubMax {n d : ℕ}
               simp only [Matrix.neg_apply, Finset.sum_neg_distrib] at hlt
               exact ⟨by linarith, fun _ ↦ by linarith⟩
             · obtain ⟨p, q, r, a, b, rfl, hab, hp, haq, hbr⟩ := exists_dup_walk_split hw hndK
-              let a' : E := ⟨(a.1.1, src a, dst b), a.2⟩
-              let b' : E := ⟨(a.1.1, src b, dst a), hab ▸ b.2⟩
+              let a' : E := ⟨(a.val.1, src a, dst b), a.property⟩
+              let b' : E := ⟨(a.val.1, src b, dst a), hab ▸ b.property⟩
               have h1 := ih (b' :: q).length (by simp [← hlen]; omega) (src b) (b' :: q) rfl
                 (List.cons_ne_nil _ _) ⟨rfl, haq.2⟩
               have h2 := ih ((a' :: r) ++ p).length (by simp [← hlen]; omega) (src a)
@@ -1400,21 +1398,21 @@ noncomputable def pointedCoherentMatchingFieldsEquivCombinatorialTypes (n d : �
     Equiv.cast (by rw [Nat.add_comm])
   have hreal : ∀ Λ : {Λ // Λ ∈ pointedCoherentMatchingFields ((d + 1) + n) (d + 1)},
       ∃ U : Matrix (Fin n) (Fin (d + 1)) ℝ,
-        Λ.1.IsRealizedBy (Matrix.pointedAugment ((-U).map WithBot.some)) := fun Λ ↦
+        Λ.val.IsRealizedBy (Matrix.pointedAugment ((-U).map WithBot.some)) := fun Λ ↦
     let ⟨B, hB⟩ := isPointed_add_iff_exists_pointedAugment.mp
-      (mem_pointedCoherentMatchingFields.mp Λ.2)
+      (mem_pointedCoherentMatchingFields.mp Λ.property)
     ⟨-B, by simpa using hB⟩
   let toC : {Λ // Λ ∈ pointedCoherentMatchingFields ((d + 1) + n) (d + 1)} →
       {C // C ∈ combinatorialTypes n d} := fun Λ ↦
     ⟨maxTropArrangementType (fun i ↦ TropProjFin.mk (Classical.choose (hreal Λ) i)),
       (mem_combinatorialTypes_iff _).mpr ⟨_,
         (isMaxGeneralPosition_iff_of_mk fun _ ↦ rfl).mpr
-          ((isTropGeneric_iff_exists_isRealizedBy _).mpr ⟨Λ.1, Classical.choose_spec (hreal Λ)⟩),
+          ((isTropGeneric_iff_exists_isRealizedBy _).mpr ⟨Λ.val, Classical.choose_spec (hreal Λ)⟩),
         rfl⟩⟩
   refine eComm.trans (Equiv.ofBijective toC ⟨fun Λ₁ Λ₂ heq ↦ Subtype.ext ?_, fun C ↦ ?_⟩)
   · exact eq_of_maxTropArrangementType_eq (Classical.choose_spec (hreal Λ₁))
       (Classical.choose_spec (hreal Λ₂)) (congrArg Subtype.val heq)
-  · obtain ⟨u, ⟨U, hU, hgen⟩, hC⟩ := (mem_combinatorialTypes_iff _).mp C.2
+  · obtain ⟨u, ⟨U, hU, hgen⟩, hC⟩ := (mem_combinatorialTypes_iff _).mp C.property
     let Λ := matchingFieldOfGeneric hgen; have hΛreal := matchingFieldOfGeneric_isRealizedBy hgen
     have hΛmem : Λ ∈ pointedCoherentMatchingFields ((d + 1) + n) (d + 1) :=
       mem_pointedCoherentMatchingFields.mpr
@@ -1494,5 +1492,4 @@ theorem one_le_card_combinatorialTypes : 1 ≤ (combinatorialTypes 2 1).card :=
     (mem_combinatorialTypes_iff _).mpr
       ⟨witnessMaxGeneralPosition, isMaxGeneralPosition_witnessMaxGeneralPosition, rfl⟩⟩
 
-end MatchingField
-end PaperLib
+end PaperLib.MatchingField

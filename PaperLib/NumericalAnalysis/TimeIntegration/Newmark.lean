@@ -31,7 +31,8 @@ Chung–Hulbert generalized-$\alpha$ time integration:
 
 ## Main declarations
 
-- `cubicTrajectory`, `cubicVelocity`, `cubicAcceleration`, `discreteMechanicalEnergy`
+- `cubicTrajectory`, `cubicVelocity`, `cubicAcceleration`, `discreteMechanicalEnergy`,
+  `matrixBilinForm`, `bilinearMechanicalEnergy`, `GeneralizedAlphaScheme.bilinearModifiedEnergy`
 - `GeneralizedAlphaScheme.displUpdate_sub_cubicTrajectory`,
   `GeneralizedAlphaScheme.velUpdate_sub_cubicVelocity`,
   `velUpdate_averageAccelerationScheme_cubic_exact`,
@@ -39,7 +40,12 @@ Chung–Hulbert generalized-$\alpha$ time integration:
   `velUpdate_averageAccelerationScheme_sub`, `displUpdate_averageAccelerationScheme_sub`
 - `discreteMechanicalEnergy_averageAccelerationScheme_sub`,
   `discreteMechanicalEnergy_averageAccelerationScheme_eq_of_damping_zero`,
-  `discreteMechanicalEnergy_averageAccelerationScheme_le`
+  `discreteMechanicalEnergy_averageAccelerationScheme_le`,
+  `discreteMechanicalEnergy_eq_bilinearMechanicalEnergy`,
+  `GeneralizedAlphaScheme.bilinearMechanicalEnergy_sub`,
+  `GeneralizedAlphaScheme.bilinearModifiedEnergy_sub`,
+  `bilinearMechanicalEnergy_averageAccelerationScheme_eq`,
+  `GeneralizedAlphaScheme.bilinearModifiedEnergy_le`
 - `timeRevDispl`, `timeRevVel`, `timeRevAccel`, `GeneralizedAlphaScheme.backward`,
   `GeneralizedAlphaScheme.backwardDisplPred`, `GeneralizedAlphaScheme.backwardVelPred`,
   `GeneralizedAlphaScheme.backwardDisplCorr`, `GeneralizedAlphaScheme.backwardVelCorr`,
@@ -54,6 +60,11 @@ Chung–Hulbert generalized-$\alpha$ time integration:
   `GeneralizedAlphaScheme.exists_not_isBackwardNewmarkStep`
 - `coupledMassMatrix`, `coupledDampingMatrix`, `coupledStiffnessMatrix`,
   `posDef_effectiveMassMatrix_coupled`, `posDef_accelEffectiveMatrix_coupled`
+
+## References
+
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,6 +398,344 @@ theorem discreteMechanicalEnergy_averageAccelerationScheme_le {ι : Type*} [Fint
   have hprod : 0 ≤ (dt / 4) * ((v_n1 + v_n) ⬝ᵥ (C *ᵥ (v_n1 + v_n))) :=
     mul_nonneg (div_nonneg hdt (by norm_num)) hdiss
   linarith
+
+/-- Bilinear form $(u, w) \mapsto u \cdot (A w)$ induced by a matrix $A \in R^{\iota \times \iota}$
+over a commutative ring $R$. -/
+@[expose]
+def matrixBilinForm {ι R : Type*} [Fintype ι] [CommRing R] (A : Matrix ι ι R) :
+    (ι → R) →ₗ[R] (ι → R) →ₗ[R] R :=
+  LinearMap.mk₂ R (fun u w ↦ u ⬝ᵥ (A *ᵥ w))
+    (fun _ _ _ ↦ add_dotProduct _ _ _)
+    (fun _ _ _ ↦ smul_dotProduct _ _ _)
+    (fun _ _ _ ↦ by simp [Matrix.mulVec_add, dotProduct_add])
+    (fun _ _ _ ↦ by simp [Matrix.mulVec_smul, dotProduct_smul])
+
+/-- Function-level unfolding of `matrixBilinForm`. -/
+lemma matrixBilinForm_def {ι R : Type*} [Fintype ι] [CommRing R] (A : Matrix ι ι R) :
+    matrixBilinForm A = LinearMap.mk₂ R (fun u w ↦ u ⬝ᵥ (A *ᵥ w))
+      (fun _ _ _ ↦ add_dotProduct _ _ _)
+      (fun _ _ _ ↦ smul_dotProduct _ _ _)
+      (fun _ _ _ ↦ by simp [Matrix.mulVec_add, dotProduct_add])
+      (fun _ _ _ ↦ by simp [Matrix.mulVec_smul, dotProduct_smul]) := rfl
+
+/-- Pointwise evaluation of `matrixBilinForm`. -/
+@[simp, grind =] lemma matrixBilinForm_apply {ι R : Type*} [Fintype ι] [CommRing R]
+    (A : Matrix ι ι R) (u w : ι → R) : matrixBilinForm A u w = u ⬝ᵥ (A *ᵥ w) := rfl
+
+/-- Symmetry of `matrixBilinForm` when $A^\top = A$. -/
+theorem matrixBilinForm_symm {ι R : Type*} [Fintype ι] [CommRing R] {A : Matrix ι ι R}
+    (hA : A.IsSymm) (u w : ι → R) : matrixBilinForm A u w = matrixBilinForm A w u :=
+  hA.dotProduct_mulVec_comm
+
+/-- Positive semidefiniteness of `matrixBilinForm` over $\mathbb{R}$ when $A \succeq 0$. -/
+theorem matrixBilinForm_nonneg {ι : Type*} [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
+    (u : ι → ℝ) : 0 ≤ matrixBilinForm A u u := hA.dotProduct_mulVec_nonneg u
+
+/-- Bilinear discrete mechanical energy $\frac{1}{2} M(v, v) + \frac{1}{2} K(x, x)$ associated with
+bilinear mass and stiffness forms $M, K : E \to_R E \to_R R$. -/
+@[expose]
+def bilinearMechanicalEnergy {R E : Type*} [Field R] [AddCommGroup E] [Module R E]
+    (M K : E →ₗ[R] E →ₗ[R] R) (x v : E) : R :=
+  (1 / 2) * M v v + (1 / 2) * K x x
+
+/-- Function-level unfolding of `bilinearMechanicalEnergy`. -/
+lemma bilinearMechanicalEnergy_def {R E : Type*} [Field R] [AddCommGroup E] [Module R E]
+    (M K : E →ₗ[R] E →ₗ[R] R) :
+    bilinearMechanicalEnergy M K = fun x v ↦ (1 / 2) * M v v + (1 / 2) * K x x := rfl
+
+/-- Pointwise evaluation of `bilinearMechanicalEnergy`. -/
+@[grind =] lemma bilinearMechanicalEnergy_apply {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (M K : E →ₗ[R] E →ₗ[R] R) (x v : E) :
+    bilinearMechanicalEnergy M K x v = (1 / 2) * M v v + (1 / 2) * K x x := rfl
+
+/-- Zero-state evaluation of `bilinearMechanicalEnergy`. -/
+@[simp, grind =] lemma bilinearMechanicalEnergy_zero {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (M K : E →ₗ[R] E →ₗ[R] R) : bilinearMechanicalEnergy M K 0 0 = 0 := by
+  simp [bilinearMechanicalEnergy_apply]
+
+/-- Sign-flip invariance of `bilinearMechanicalEnergy`. -/
+@[simp, grind =] lemma bilinearMechanicalEnergy_neg {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (M K : E →ₗ[R] E →ₗ[R] R) (x v : E) :
+    bilinearMechanicalEnergy M K (-x) (-v) = bilinearMechanicalEnergy M K x v := by
+  simp [bilinearMechanicalEnergy_apply]
+
+/-- Nonnegativity of `bilinearMechanicalEnergy` over $\mathbb{R}$ when $M, K$ are PSD. -/
+theorem bilinearMechanicalEnergy_nonneg {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (hM : ∀ u, 0 ≤ M u u) (hK : ∀ u, 0 ≤ K u u) (x v : E) :
+    0 ≤ bilinearMechanicalEnergy M K x v := by
+  rw [bilinearMechanicalEnergy_apply]
+  linarith [hM v, hK x]
+
+/-- Compatibility between matrix `discreteMechanicalEnergy` and `bilinearMechanicalEnergy`. -/
+theorem discreteMechanicalEnergy_eq_bilinearMechanicalEnergy {ι R : Type*} [Fintype ι] [Field R]
+    (M K : Matrix ι ι R) (u v : ι → R) :
+    discreteMechanicalEnergy M K u v =
+      bilinearMechanicalEnergy (matrixBilinForm M) (matrixBilinForm K) u v := rfl
+
+namespace GeneralizedAlphaScheme
+
+/-- Modified (algorithmic) Newmark energy
+$\frac{1}{2} M(v, v) + \frac{1}{2} K(x, x) +
+\frac{\Delta t^2}{2}\bigl(\beta - \frac{\gamma}{2}\bigr) M(a, a)$ associated with a
+`GeneralizedAlphaScheme`. -/
+@[expose]
+def bilinearModifiedEnergy {R E : Type*} [Field R] [AddCommGroup E] [Module R E]
+    (p : GeneralizedAlphaScheme R) (M K : E →ₗ[R] E →ₗ[R] R) (x v a : E) : R :=
+  bilinearMechanicalEnergy M K x v + (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a a
+
+/-- Function-level unfolding of `GeneralizedAlphaScheme.bilinearModifiedEnergy`. -/
+lemma bilinearModifiedEnergy_def {R E : Type*} [Field R] [AddCommGroup E] [Module R E]
+    (p : GeneralizedAlphaScheme R) (M K : E →ₗ[R] E →ₗ[R] R) :
+    p.bilinearModifiedEnergy M K = fun x v a ↦
+      bilinearMechanicalEnergy M K x v + (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a a := rfl
+
+/-- Pointwise evaluation of `GeneralizedAlphaScheme.bilinearModifiedEnergy`. -/
+@[grind =] lemma bilinearModifiedEnergy_apply {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (p : GeneralizedAlphaScheme R) (M K : E →ₗ[R] E →ₗ[R] R) (x v a : E) :
+    p.bilinearModifiedEnergy M K x v a =
+      bilinearMechanicalEnergy M K x v + (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a a := rfl
+
+/-- Zero-state evaluation of `GeneralizedAlphaScheme.bilinearModifiedEnergy`. -/
+@[simp, grind =] lemma bilinearModifiedEnergy_zero {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (p : GeneralizedAlphaScheme R) (M K : E →ₗ[R] E →ₗ[R] R) :
+    p.bilinearModifiedEnergy M K 0 0 0 = 0 := by
+  simp [bilinearModifiedEnergy_apply]
+
+/-- Sign-flip invariance of `GeneralizedAlphaScheme.bilinearModifiedEnergy`. -/
+@[simp, grind =] lemma bilinearModifiedEnergy_neg {R E : Type*} [Field R] [AddCommGroup E]
+    [Module R E] (p : GeneralizedAlphaScheme R) (M K : E →ₗ[R] E →ₗ[R] R) (x v a : E) :
+    p.bilinearModifiedEnergy M K (-x) (-v) (-a) = p.bilinearModifiedEnergy M K x v a := by
+  simp [bilinearModifiedEnergy_apply]
+
+/-- Along $\beta = \gamma / 2$, `bilinearModifiedEnergy` coincides with `bilinearMechanicalEnergy`.
+-/
+theorem bilinearModifiedEnergy_eq_of_beta_eq {R E : Type*} [Field R] [AddCommGroup E] [Module R E]
+    {p : GeneralizedAlphaScheme R} (hβ : p.beta = p.gamma / 2) (M K : E →ₗ[R] E →ₗ[R] R)
+    (x v a : E) : p.bilinearModifiedEnergy M K x v a = bilinearMechanicalEnergy M K x v := by
+  simp [bilinearModifiedEnergy_apply, hβ]
+
+/-- Nonnegativity of `GeneralizedAlphaScheme.bilinearModifiedEnergy` over $\mathbb{R}$ when
+$\gamma / 2 \le \beta$ and $M, K$ are PSD. -/
+theorem bilinearModifiedEnergy_nonneg {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {p : GeneralizedAlphaScheme ℝ} (hβ : p.gamma / 2 ≤ p.beta) (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ)
+    (hM : ∀ u, 0 ≤ M u u) (hK : ∀ u, 0 ≤ K u u) (x v a : E) :
+    0 ≤ p.bilinearModifiedEnergy M K x v a := by
+  rw [bilinearModifiedEnergy_apply]
+  have h1 := bilinearMechanicalEnergy_nonneg M K hM hK x v
+  have h2 : 0 ≤ (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a a :=
+    mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 hβ)) (hM a)
+  linarith
+
+end GeneralizedAlphaScheme
+
+private lemma bilinear_stiffness_diff_sq_eq {R E : Type*} [CommRing R] [AddCommGroup E]
+    [Module R E] (M K : E →ₗ[R] E →ₗ[R] R) (hKsymm : ∀ u w, K u w = K w u)
+    (x₀ a₀ x₁ a₁ : E) (heom₀ : ∀ w, M a₀ w + K x₀ w = 0)
+    (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    K x₁ x₁ - K x₀ x₀ = -M (a₀ + a₁) (x₁ - x₀) := by
+  have h0 : K x₀ (x₁ - x₀) = -M a₀ (x₁ - x₀) := eq_neg_of_add_eq_zero_right (heom₀ (x₁ - x₀))
+  have h1 : K x₁ (x₁ - x₀) = -M a₁ (x₁ - x₀) := eq_neg_of_add_eq_zero_right (heom₁ (x₁ - x₀))
+  have hpol : K x₁ x₁ - K x₀ x₀ = K x₀ (x₁ - x₀) + K x₁ (x₁ - x₀) := by
+    rw [map_sub, map_sub, hKsymm x₀ x₁]; ring
+  rw [hpol, h0, h1, map_add, LinearMap.add_apply]; ring
+
+private lemma bilinear_stiffness_sub_self_eq {R E : Type*} [CommRing R] [AddCommGroup E]
+    [Module R E] (M K : E →ₗ[R] E →ₗ[R] R) (x₀ a₀ x₁ a₁ : E)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    K (x₁ - x₀) (x₁ - x₀) = -M (a₁ - a₀) (x₁ - x₀) := by
+  have h0 : K x₀ (x₁ - x₀) = -M a₀ (x₁ - x₀) := eq_neg_of_add_eq_zero_right (heom₀ (x₁ - x₀))
+  have h1 : K x₁ (x₁ - x₀) = -M a₁ (x₁ - x₀) := eq_neg_of_add_eq_zero_right (heom₁ (x₁ - x₀))
+  have hK : K (x₁ - x₀) = K x₁ - K x₀ := map_sub K x₁ x₀
+  have hM : M (a₁ - a₀) = M a₁ - M a₀ := map_sub M a₁ a₀
+  rw [hK, hM, LinearMap.sub_apply, LinearMap.sub_apply, h0, h1]; ring
+
+namespace GeneralizedAlphaScheme
+
+/-- **Exact one-step mechanical energy balance** for general Newmark parameters $(\beta, \gamma)$
+in `GeneralizedAlphaScheme` along a second-order linear evolution $M(a, \cdot) + K(x, \cdot) = 0$.
+-/
+theorem bilinearMechanicalEnergy_sub {R E : Type*} [Field R] [NeZero (2 : R)]
+    [AddCommGroup E] [Module R E] (p : GeneralizedAlphaScheme R)
+    (M K : E →ₗ[R] E →ₗ[R] R) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (x₀ v₀ a₀ x₁ v₁ a₁ : E)
+    (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁) (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    bilinearMechanicalEnergy M K x₁ v₁ - bilinearMechanicalEnergy M K x₀ v₀ =
+      -(p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * (M a₁ a₁ - M a₀ a₀) -
+        (p.gamma - 1 / 2) *
+          (K (x₁ - x₀) (x₁ - x₀) +
+            (p.dt ^ 2 * (p.beta - p.gamma / 2)) * M (a₁ - a₀) (a₁ - a₀)) := by
+  have h2 : (2 : R) ≠ 0 := NeZero.ne 2
+  have hKdiff := bilinear_stiffness_diff_sq_eq M K hKsymm x₀ a₀ x₁ a₁ heom₀ heom₁
+  have hKhalf : (1 / 2 : R) * K x₁ x₁ - (1 / 2 : R) * K x₀ x₀ =
+      -(1 / 2 : R) * M (a₀ + a₁) (x₁ - x₀) := by
+    rw [← mul_sub, hKdiff]; ring
+  have hsplit : bilinearMechanicalEnergy M K x₁ v₁ - bilinearMechanicalEnergy M K x₀ v₀ =
+      (1 / 2 : R) * M v₁ v₁ - (1 / 2 : R) * M v₀ v₀ - (1 / 2 : R) * M (a₀ + a₁) (x₁ - x₀) := by
+    rw [bilinearMechanicalEnergy_apply, bilinearMechanicalEnergy_apply]
+    calc
+      (1 / 2 : R) * M v₁ v₁ + (1 / 2 : R) * K x₁ x₁ -
+          ((1 / 2 : R) * M v₀ v₀ + (1 / 2 : R) * K x₀ x₀) =
+          (1 / 2 : R) * M v₁ v₁ - (1 / 2 : R) * M v₀ v₀ +
+            ((1 / 2 : R) * K x₁ x₁ - (1 / 2 : R) * K x₀ x₀) := by ring
+      _ = (1 / 2 : R) * M v₁ v₁ - (1 / 2 : R) * M v₀ v₀ -
+          (1 / 2 : R) * M (a₀ + a₁) (x₁ - x₀) := by rw [hKhalf]; ring
+  have hKsub := bilinear_stiffness_sub_self_eq M K x₀ a₀ x₁ a₁ heom₀ heom₁
+  have hdx : x₁ - x₀ =
+      p.dt • v₀ + (p.dt ^ 2 / 2) • ((1 - 2 * p.beta) • a₀ + (2 * p.beta) • a₁) := by
+    rw [hx₁, displUpdate_apply]; abel
+  rw [hsplit, hKsub, hdx, hv₁, velUpdate_apply]
+  simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
+    LinearMap.smul_apply, smul_eq_mul, hMsymm a₀ v₀, hMsymm a₁ v₀, hMsymm a₁ a₀]
+  field_simp [h2]
+  ring
+
+/-- **Exact one-step modified (algorithmic) Newmark energy balance** for general parameters
+$(\beta, \gamma)$ along a second-order linear evolution $M(a, \cdot) + K(x, \cdot) = 0$. -/
+theorem bilinearModifiedEnergy_sub {R E : Type*} [Field R] [NeZero (2 : R)]
+    [AddCommGroup E] [Module R E] (p : GeneralizedAlphaScheme R)
+    (M K : E →ₗ[R] E →ₗ[R] R) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (x₀ v₀ a₀ x₁ v₁ a₁ : E)
+    (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁) (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    p.bilinearModifiedEnergy M K x₁ v₁ a₁ - p.bilinearModifiedEnergy M K x₀ v₀ a₀ =
+      -(p.gamma - 1 / 2) *
+        (K (x₁ - x₀) (x₁ - x₀) + (p.dt ^ 2 * (p.beta - p.gamma / 2)) * M (a₁ - a₀) (a₁ - a₀)) :=
+  by
+  have hmech := p.bilinearMechanicalEnergy_sub M K hMsymm hKsymm x₀ v₀ a₀ x₁ v₁ a₁ hv₁ hx₁
+    heom₀ heom₁
+  rw [bilinearModifiedEnergy_apply, bilinearModifiedEnergy_apply]
+  calc
+    bilinearMechanicalEnergy M K x₁ v₁ + (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a₁ a₁ -
+        (bilinearMechanicalEnergy M K x₀ v₀ + (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a₀ a₀) =
+        (bilinearMechanicalEnergy M K x₁ v₁ - bilinearMechanicalEnergy M K x₀ v₀) +
+          (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * (M a₁ a₁ - M a₀ a₀) := by ring
+    _ = -(p.gamma - 1 / 2) *
+          (K (x₁ - x₀) (x₁ - x₀) +
+            (p.dt ^ 2 * (p.beta - p.gamma / 2)) * M (a₁ - a₀) (a₁ - a₀)) := by
+      rw [hmech]; ring
+
+/-- Exact one-step mechanical energy balance whenever $\beta = \gamma / 2$. -/
+theorem bilinearMechanicalEnergy_sub_of_beta_eq {R E : Type*} [Field R] [NeZero (2 : R)]
+    [AddCommGroup E] [Module R E] {p : GeneralizedAlphaScheme R} (hβ : p.beta = p.gamma / 2)
+    (M K : E →ₗ[R] E →ₗ[R] R) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (x₀ v₀ a₀ x₁ v₁ a₁ : E)
+    (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁) (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    bilinearMechanicalEnergy M K x₁ v₁ - bilinearMechanicalEnergy M K x₀ v₀ =
+      -(p.gamma - 1 / 2) * K (x₁ - x₀) (x₁ - x₀) := by
+  have hmech := p.bilinearMechanicalEnergy_sub M K hMsymm hKsymm x₀ v₀ a₀ x₁ v₁ a₁ hv₁ hx₁
+    heom₀ heom₁
+  rw [hβ, sub_self, mul_zero, zero_mul] at hmech
+  rw [hmech]; ring
+
+/-- Unconditional monotonicity of `bilinearModifiedEnergy` over $\mathbb{R}$ when
+$1/2 \le \gamma$, $\gamma/2 \le \beta$, and $M, K$ are positive semidefinite. -/
+theorem bilinearModifiedEnergy_le {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {p : GeneralizedAlphaScheme ℝ} (hγ : 1 / 2 ≤ p.gamma) (hβ : p.gamma / 2 ≤ p.beta)
+    (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (hMpos : ∀ u, 0 ≤ M u u) (hKpos : ∀ u, 0 ≤ K u u)
+    (x₀ v₀ a₀ x₁ v₁ a₁ : E) (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁)
+    (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁) (heom₀ : ∀ w, M a₀ w + K x₀ w = 0)
+    (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    p.bilinearModifiedEnergy M K x₁ v₁ a₁ ≤ p.bilinearModifiedEnergy M K x₀ v₀ a₀ := by
+  have hdiff := p.bilinearModifiedEnergy_sub M K hMsymm hKsymm x₀ v₀ a₀ x₁ v₁ a₁ hv₁ hx₁
+    heom₀ heom₁
+  have h2 : 0 ≤ p.dt ^ 2 * (p.beta - p.gamma / 2) := mul_nonneg (sq_nonneg p.dt) (sub_nonneg.2 hβ)
+  have hquad : 0 ≤ K (x₁ - x₀) (x₁ - x₀) +
+      (p.dt ^ 2 * (p.beta - p.gamma / 2)) * M (a₁ - a₀) (a₁ - a₀) :=
+    add_nonneg (hKpos (x₁ - x₀)) (mul_nonneg h2 (hMpos (a₁ - a₀)))
+  linarith [mul_nonneg (sub_nonneg.2 hγ) hquad]
+
+/-- Unconditional mechanical energy dissipation over $\mathbb{R}$ when $1/2 \le \gamma$,
+$\beta = \gamma/2$, and $K$ is positive semidefinite. -/
+theorem bilinearMechanicalEnergy_le_of_beta_eq {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {p : GeneralizedAlphaScheme ℝ} (hγ : 1 / 2 ≤ p.gamma) (hβ : p.beta = p.gamma / 2)
+    (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (hKpos : ∀ u, 0 ≤ K u u) (x₀ v₀ a₀ x₁ v₁ a₁ : E)
+    (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁) (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    bilinearMechanicalEnergy M K x₁ v₁ ≤ bilinearMechanicalEnergy M K x₀ v₀ := by
+  have hdiff := p.bilinearMechanicalEnergy_sub_of_beta_eq hβ M K hMsymm hKsymm x₀ v₀ a₀ x₁ v₁ a₁
+    hv₁ hx₁ heom₀ heom₁
+  linarith [mul_nonneg (sub_nonneg.2 hγ) (hKpos (x₁ - x₀))]
+
+/-- Mechanical energy at step $1$ is bounded above by the initial modified Newmark energy whenever
+$1/2 \le \gamma$, $\gamma/2 \le \beta$, and $M, K$ are positive semidefinite. -/
+theorem bilinearMechanicalEnergy_le_initial_modifiedEnergy {E : Type*} [AddCommGroup E]
+    [Module ℝ E] {p : GeneralizedAlphaScheme ℝ} (hγ : 1 / 2 ≤ p.gamma)
+    (hβ : p.gamma / 2 ≤ p.beta) (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (hMpos : ∀ u, 0 ≤ M u u) (hKpos : ∀ u, 0 ≤ K u u)
+    (x₀ v₀ a₀ x₁ v₁ a₁ : E) (hv₁ : v₁ = p.velUpdate v₀ a₀ a₁)
+    (hx₁ : x₁ = p.displUpdate x₀ v₀ a₀ a₁) (heom₀ : ∀ w, M a₀ w + K x₀ w = 0)
+    (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    bilinearMechanicalEnergy M K x₁ v₁ ≤ p.bilinearModifiedEnergy M K x₀ v₀ a₀ := by
+  have hmod := p.bilinearModifiedEnergy_le hγ hβ M K hMsymm hKsymm hMpos hKpos
+    x₀ v₀ a₀ x₁ v₁ a₁ hv₁ hx₁ heom₀ heom₁
+  have hcorr : 0 ≤ (p.dt ^ 2 / 2) * (p.beta - p.gamma / 2) * M a₁ a₁ :=
+    mul_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 hβ)) (hMpos a₁)
+  rw [bilinearModifiedEnergy_apply] at hmod
+  linarith
+
+/-- Multi-step unconditional modified-energy dissipation along any `GeneralizedAlphaScheme` Newmark
+trajectory $(x, v, a) : \mathbb{N} \to E$ whenever $1/2 \le \gamma$, $\gamma/2 \le \beta$, and
+$M, K$ are PSD. -/
+theorem bilinearModifiedEnergy_trajectory_le {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {p : GeneralizedAlphaScheme ℝ} (hγ : 1 / 2 ≤ p.gamma) (hβ : p.gamma / 2 ≤ p.beta)
+    (M K : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (hMsymm : ∀ u w, M u w = M w u)
+    (hKsymm : ∀ u w, K u w = K w u) (hMpos : ∀ u, 0 ≤ M u u) (hKpos : ∀ u, 0 ≤ K u u)
+    (x v a : ℕ → E) (hv : ∀ n, v (n + 1) = p.velUpdate (v n) (a n) (a (n + 1)))
+    (hx : ∀ n, x (n + 1) = p.displUpdate (x n) (v n) (a n) (a (n + 1)))
+    (heom : ∀ n w, M (a n) w + K (x n) w = 0) (n : ℕ) :
+    p.bilinearModifiedEnergy M K (x n) (v n) (a n) ≤
+      p.bilinearModifiedEnergy M K (x 0) (v 0) (a 0) := by
+  induction n with
+  | zero => exact le_rfl
+  | succ k ih =>
+      exact le_trans (p.bilinearModifiedEnergy_le hγ hβ M K hMsymm hKsymm hMpos hKpos
+        (x k) (v k) (a k) (x (k + 1)) (v (k + 1)) (a (k + 1))
+        (hv k) (hx k) (heom k) (heom (k + 1))) ih
+
+end GeneralizedAlphaScheme
+
+/-- Exact bilinear mechanical energy conservation for `averageAccelerationScheme dt` along a
+second-order linear evolution $M(a, \cdot) + K(x, \cdot) = 0$. -/
+theorem bilinearMechanicalEnergy_averageAccelerationScheme_eq {R E : Type*} [Field R]
+    [NeZero (2 : R)] [AddCommGroup E] [Module R E] (M K : E →ₗ[R] E →ₗ[R] R)
+    (hMsymm : ∀ u w, M u w = M w u) (hKsymm : ∀ u w, K u w = K w u) (dt : R)
+    (x₀ v₀ a₀ x₁ v₁ a₁ : E)
+    (hv₁ : v₁ = (averageAccelerationScheme dt).velUpdate v₀ a₀ a₁)
+    (hx₁ : x₁ = (averageAccelerationScheme dt).displUpdate x₀ v₀ a₀ a₁)
+    (heom₀ : ∀ w, M a₀ w + K x₀ w = 0) (heom₁ : ∀ w, M a₁ w + K x₁ w = 0) :
+    bilinearMechanicalEnergy M K x₁ v₁ = bilinearMechanicalEnergy M K x₀ v₀ := by
+  have h2 : (2 : R) ≠ 0 := NeZero.ne 2
+  have h4 : (4 : R) ≠ 0 := by
+    have h22 : (2 : R) * 2 = 4 := by norm_num
+    rw [← h22]; exact mul_ne_zero h2 h2
+  have hβ : (averageAccelerationScheme dt).beta = (averageAccelerationScheme dt).gamma / 2 := by
+    simp only [averageAccelerationScheme_beta, averageAccelerationScheme_gamma]
+    field_simp [h2, h4]; ring
+  have hdiff := (averageAccelerationScheme dt).bilinearMechanicalEnergy_sub_of_beta_eq hβ M K
+    hMsymm hKsymm x₀ v₀ a₀ x₁ v₁ a₁ hv₁ hx₁ heom₀ heom₁
+  simp only [averageAccelerationScheme_gamma, sub_self, neg_zero, zero_mul] at hdiff
+  exact sub_eq_zero.mp hdiff
+
+/-- Multi-step bilinear mechanical energy conservation along any trajectory $(x, v, a)$ of
+`averageAccelerationScheme dt`. -/
+theorem bilinearMechanicalEnergy_averageAccelerationScheme_trajectory_eq {R E : Type*} [Field R]
+    [NeZero (2 : R)] [AddCommGroup E] [Module R E] (M K : E →ₗ[R] E →ₗ[R] R)
+    (hMsymm : ∀ u w, M u w = M w u) (hKsymm : ∀ u w, K u w = K w u) (dt : R) (x v a : ℕ → E)
+    (hv : ∀ n, v (n + 1) = (averageAccelerationScheme dt).velUpdate (v n) (a n) (a (n + 1)))
+    (hx : ∀ n, x (n + 1) =
+      (averageAccelerationScheme dt).displUpdate (x n) (v n) (a n) (a (n + 1)))
+    (heom : ∀ n w, M (a n) w + K (x n) w = 0) (n : ℕ) :
+    bilinearMechanicalEnergy M K (x n) (v n) = bilinearMechanicalEnergy M K (x 0) (v 0) := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+      rw [bilinearMechanicalEnergy_averageAccelerationScheme_eq M K hMsymm hKsymm dt
+        (x k) (v k) (a k) (x (k + 1)) (v (k + 1)) (a (k + 1)) (hv k) (hx k) (heom k) (heom (k + 1)),
+        ih]
 
 end ConsistencyAndEnergyStability
 

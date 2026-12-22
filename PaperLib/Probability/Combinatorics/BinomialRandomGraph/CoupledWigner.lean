@@ -31,6 +31,11 @@ standard Lean axioms: (1) first absolute moment of `semicircleMeasure` and `semi
   `SimpleGraph.iIndepFun_decide_adj_binomialRandom`.
 - `SimpleGraph.energy_le_card_rpow_three_halves`,
   `SimpleGraph.ae_tendsto_comap_energy_div_rpow_binomialRandom`.
+
+## References
+
+* Alexander Guterman, Shib Sankar Saha, *Characterizing uniform hypergraphs via Seidel matrix
+  and Seidel energy*, arXiv:2606.17817 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -117,12 +122,12 @@ private instance instIsProbabilityMeasureCoupledMeasure (p : unitInterval) :
     IsProbabilityMeasure (coupledMeasure p) := by
   dsimp only [coupledMeasure]; infer_instance
 
-private def strictUpperToSym2 (ij : TauCeti.StrictUpper) : Sym2 ℕ := s(ij.1.1, ij.1.2)
+private def strictUpperToSym2 (ij : TauCeti.StrictUpper) : Sym2 ℕ := s(ij.val.1, ij.val.2)
 
 private lemma strictUpperToSym2_injective : Function.Injective strictUpperToSym2 := fun a b h ↦ by
   rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Subtype.ext (Prod.ext h1 h2)
-  · exact False.elim (lt_asymm a.2 (h1 ▸ h2 ▸ b.2))
+  · exact False.elim (lt_asymm a.property (h1 ▸ h2 ▸ b.property))
 
 private lemma image_strictUpperToSym2_univ :
     strictUpperToSym2 '' (Set.univ : Set TauCeti.StrictUpper) = Sym2.diagSetᶜ := by
@@ -132,8 +137,8 @@ private lemma image_strictUpperToSym2_univ :
   rw [Sym2.mk_isDiag_iff]
   refine ⟨fun ⟨ij, hij⟩ ↦ ?_, fun hne ↦ ?_⟩
   · rcases Sym2.eq_iff.mp hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ij.2.ne
-    · exact ij.2.ne'
+    · exact ij.property.ne
+    · exact ij.property.ne'
   · rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact ⟨⟨(i, j), hlt⟩, rfl⟩
     · exact ⟨⟨(j, i), hgt⟩, Sym2.eq_swap⟩
@@ -156,18 +161,11 @@ private lemma map_toStrictUpperSet_eq_setBernoulli (p : unitInterval) :
       (fun q : TauCeti.StrictUpper → Prop ↦ {ij | q ij}) ∘
         fun (ω : CoupledSpace) ij ↦ ω ij = true := rfl
   rw [ProbabilityTheory.setBernoulli_eq_map, hcomp,
-    ← Measure.map_map measurable_setOfPred measurable_toStrictUpperProp]
-  congr 1
-  refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  rw [Measure.map_apply measurable_toStrictUpperProp
-    (MeasurableSet.pi s.countable_toSet fun ij _ ↦ ht ij)]
-  have hpre : (fun (ω : CoupledSpace) ij ↦ ω ij = true) ⁻¹' (s : Set TauCeti.StrictUpper).pi t =
-      (s : Set TauCeti.StrictUpper).pi (fun ij ↦ (fun b : Bool ↦ b = true) ⁻¹' t ij) := by
-    ext ω; simp [Set.mem_pi]
-  rw [hpre, coupledMeasure, Measure.infinitePi_pi _ (fun ij _ ↦ Measurable.of_discrete (ht ij))]
-  refine Finset.prod_congr rfl fun ij _ ↦ ?_
-  have hf : Measurable (fun b : Bool ↦ b = true) := Measurable.of_discrete
-  rw [← Measure.map_apply hf (ht ij), ProbabilityTheory.map_bernoulliMeasure' true false hf p]
+    ← Measure.map_map measurable_setOfPred measurable_toStrictUpperProp, coupledMeasure,
+    Measure.infinitePi_map_pi _ (f := fun _ (b : Bool) ↦ b = true)
+      (fun _ ↦ Measurable.of_discrete)]
+  congr 2 with ij
+  rw [ProbabilityTheory.map_bernoulliMeasure' true false Measurable.of_discrete p]
   simp
 
 private def coupledGraphNat (ω : CoupledSpace) : SimpleGraph ℕ :=
@@ -211,7 +209,7 @@ private lemma coupledGraph_adj_of_gt {m : ℕ} (ω : CoupledSpace) {i j : Fin m}
   rw [adj_comm, coupledGraph_adj_of_lt ω h]
 
 private def strictUpperFinToStrictUpper (n : ℕ) (q : {q : Fin n × Fin n // q.1 < q.2}) :
-    TauCeti.StrictUpper := ⟨(q.1.1.val, q.1.2.val), q.2⟩
+    TauCeti.StrictUpper := ⟨(q.val.1.val, q.val.2.val), q.property⟩
 
 private lemma strictUpperFinToStrictUpper_injective (n : ℕ) :
     Function.Injective (strictUpperFinToStrictUpper n) := by
@@ -303,12 +301,12 @@ upper-triangular vertex pairs `{q : Fin n × Fin n // q.1 < q.2}` are mutually i
 theorem iIndepFun_decide_adj_binomialRandom (n : ℕ) (p : unitInterval) :
     ProbabilityTheory.iIndepFun
       (fun (q : {q : Fin n × Fin n // q.1 < q.2}) (G : SimpleGraph (Fin n)) ↦
-        @decide (G.Adj q.1.1 q.1.2) (Classical.decRel G.Adj q.1.1 q.1.2))
+        @decide (G.Adj q.val.1 q.val.2) (Classical.decRel G.Adj q.val.1 q.val.2))
       (binomialRandom (Fin n) p) := by
   let f (q : {q : Fin n × Fin n // q.1 < q.2}) (G : SimpleGraph (Fin n)) : Bool :=
-    @decide (G.Adj q.1.1 q.1.2) (Classical.decRel G.Adj q.1.1 q.1.2)
+    @decide (G.Adj q.val.1 q.val.2) (Classical.decRel G.Adj q.val.1 q.val.2)
   have hf (q : {q : Fin n × Fin n // q.1 < q.2}) : Measurable (f q) :=
-    measurable_decide_adj q.1.1 q.1.2
+    measurable_decide_adj q.val.1 q.val.2
   have hcoord : ProbabilityTheory.iIndepFun
       (fun (ij : TauCeti.StrictUpper) (ω : CoupledSpace) ↦ ω ij) (coupledMeasure p) :=
     iIndepFun_infinitePi (X := fun _ (b : Bool) ↦ b) fun _ ↦ measurable_id
@@ -316,7 +314,7 @@ theorem iIndepFun_decide_adj_binomialRandom (n : ℕ) (p : unitInterval) :
       f q (coupledGraph n ω)) = fun q ω ↦ ω (strictUpperFinToStrictUpper n q) := by
     ext q ω; dsimp only [f, strictUpperFinToStrictUpper]
     rw [Bool.eq_iff_iff, @decide_eq_true_eq _ (Classical.decRel _ _ _),
-      coupledGraph_adj_of_lt ω q.2]
+      coupledGraph_adj_of_lt ω q.property]
   have hind_coupled : ProbabilityTheory.iIndepFun
       (fun q ↦ f q ∘ coupledGraph n) (coupledMeasure p) := by
     simpa only [Function.comp_def, hcomp_eq] using
@@ -353,15 +351,16 @@ private lemma pairwise_disjoint_wignerBlock : Pairwise (Disjoint on wignerBlock)
 private lemma norm_centeredEntry_le_one (p : unitInterval) (ij : TauCeti.StrictUpper)
     (ω : CoupledSpace) : ‖centeredEntry p ij ω‖ ≤ 1 := by
   dsimp only [centeredEntry]; split_ifs
-  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr p.2.2)]
-    linarith [p.2.1]
-  · rw [norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg p.2.1]; exact p.2.2
+  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr p.property.2)]
+    linarith [p.property.1]
+  · rw [norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg p.property.1]; exact
+      p.property.2
 
 private lemma wigner_bernoulli_moments (p : unitInterval) :
     let P := coupledMeasure p
     let ξ := centeredEntry p
     let η : ℕ → CoupledSpace → ℝ := 0
-    let v : ℝ≥0 := ⟨(p : ℝ) * (1 - (p : ℝ)), mul_nonneg p.2.1 (sub_nonneg.mpr p.2.2)⟩
+    let v : ℝ≥0 := ⟨(p : ℝ) * (1 - (p : ℝ)), mul_nonneg p.property.1 (sub_nonneg.mpr p.property.2)⟩
     iIndepFun (fun k : TauCeti.StrictUpper ⊕ ℕ ↦ Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k) P ∧
       (∀ ij, MemLp (ξ ij) 4 P) ∧ (∀ ij, ∫ ω, ξ ij ω ∂P = 0) ∧
       (∀ ij, ∫ ω, ‖ξ ij ω‖ ^ 2 ∂P = (v : ℝ)) ∧ (∀ ij, ∫ ω, ‖ξ ij ω‖ ^ 4 ∂P ≤ 1) ∧
@@ -533,7 +532,7 @@ private lemma abs_coupledGraph_energy_sub_sum_abs_wigner_le
           rw [centeredAdjReal, Subsingleton.elim (Classical.decRel (coupledGraph m ω).Adj) _,
             sub_sub_cancel, Matrix.nuclearNorm_smul]
       _ ≤ 2 * (m : ℝ) := by
-          simpa using mul_le_mul (by rw [abs_of_nonneg p.2.1]; exact p.2.2)
+          simpa using mul_le_mul (by rw [abs_of_nonneg p.property.1]; exact p.property.2)
             (nuclearNorm_top_adjMatrix_le m) (Matrix.nuclearNorm_nonneg _) zero_le_one
   rw [show ((n : ℝ) + 1) = (m : ℝ) by simp [m], hsum_eq, hHr_nn, hG_energy, ← sub_div, abs_div,
     hrpow, abs_of_pos (mul_pos hm_pos hsqrt_pos)]
@@ -593,7 +592,7 @@ private lemma abs_sub_min_le_sq_div {M : ℝ} (hM : 0 < M) (x : ℝ) :
     linarith
 
 private lemma integral_truncAbsBCF_semicircleReal (p : unitInterval) {M : ℝ} (hM1 : 1 ≤ M) :
-    let v : ℝ≥0 := ⟨(p : ℝ) * (1 - (p : ℝ)), mul_nonneg p.2.1 (sub_nonneg.mpr p.2.2)⟩
+    let v : ℝ≥0 := ⟨(p : ℝ) * (1 - (p : ℝ)), mul_nonneg p.property.1 (sub_nonneg.mpr p.property.2)⟩
     ∫ x, truncAbsBCF M (by linarith) x ∂TauCeti.Probability.semicircleReal 0 v =
       (8 / (3 * Real.pi)) * Real.sqrt ((p : ℝ) * (1 - (p : ℝ))) := by
   intro v

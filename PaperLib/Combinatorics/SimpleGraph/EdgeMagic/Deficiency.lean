@@ -60,6 +60,12 @@ signatures.
   `SimpleGraph.top_fin2_edgeMagic_witness` ($K_2$),
   `SimpleGraph.top_fin3_edgeMagic_witness` ($K_3$),
   `SimpleGraph.top_fin4_edgeMagic_witness` ($K_4$).
+
+## References
+
+* Yukio Takahashi, Francesc A. Muntaner-Batle, Rikio Ichishima, *Some results concerning the
+  valences of (super) edge-magic graphs*, arXiv:2306.15986 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -555,7 +561,7 @@ private lemma exists_top_fin3_isEdgeMagicLabeling_ten :
   let K3 : SimpleGraph (Fin 3) := ⊤
   have hq : K3.edgeSet.ncard = 3 := by rw [edgeSet_ncard_top_fin]; decide
   let eSum : K3.edgeSet → ℕ := fun e ↦
-    Sym2.lift ⟨fun u v ↦ (2 * u.val + 1) + (2 * v.val + 1), fun _ _ ↦ Nat.add_comm _ _⟩ e.1
+    Sym2.lift ⟨fun u v ↦ (2 * u.val + 1) + (2 * v.val + 1), fun _ _ ↦ Nat.add_comm _ _⟩ e.val
   let edgeVal : Fin 3 ⊕ K3.edgeSet → ℕ :=
     Sum.elim (fun u ↦ 2 * u.val + 1) (fun e ↦ 10 - eSum e)
   have hedge_even : ∀ e : K3.edgeSet, ∃ m ∈ ({1, 2, 3} : Set ℕ), edgeVal (.inr e) = 2 * m := by

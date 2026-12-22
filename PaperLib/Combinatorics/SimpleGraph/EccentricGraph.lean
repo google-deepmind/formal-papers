@@ -60,6 +60,11 @@ tree, girth, bipartiteness, and sharpness results):
   `SimpleGraph.eccentricGraph_completeBipartiteGraph`, `SimpleGraph.natEccent_pathGraph`,
   `SimpleGraph.eccentricGraphPathGraphEvenIso`, `SimpleGraph.natEccent_cycleGraph`,
   `SimpleGraph.eccentricGraph_cycleGraph_even_adj`, `SimpleGraph.eccentricGraphCycleGraphOddIso`
+
+## References
+
+* Anita Arora, Rajiv Mishra, *Eccentric graph of trees and their Cartesian products*,
+  arXiv:2309.06338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -777,34 +782,34 @@ theorem eccentricGraph_completeBipartiteGraph_eq_compl {α β : Type*} [Nontrivi
   ext u v; rcases u with a₁ | b₁ <;> rcases v with a₂ | b₂ <;> simp
 
 private lemma dist_pathGraph_eq_max_sub_min {n : ℕ} (i j : Fin n) :
-    (pathGraph n).dist i j = max i.1 j.1 - min i.1 j.1 := by
+    (pathGraph n).dist i j = max i.val j.val - min i.val j.val := by
   rw [dist_pathGraph]; omega
 
 private lemma eccent_pathGraph {n : ℕ} (i : Fin n) :
-    (pathGraph n).eccent i = (max i.1 (n - 1 - i.1) : ℕ) := by
+    (pathGraph n).eccent i = (max i.val (n - 1 - i.val) : ℕ) := by
   refine le_antisymm ((eccent_le_iff _ _).mpr fun j ↦ ?_) ?_
   · rw [edist_pathGraph, Nat.cast_le]; omega
-  · rcases le_total i.1 (n - 1 - i.1) with h | h
+  · rcases le_total i.val (n - 1 - i.val) with h | h
     · rw [max_eq_right h]
-      have hed : ((n - 1 - i.1 : ℕ) : ℕ∞) = (pathGraph n).edist i ⟨n - 1, by omega⟩ := by
+      have hed : ((n - 1 - i.val : ℕ) : ℕ∞) = (pathGraph n).edist i ⟨n - 1, by omega⟩ := by
         rw [edist_pathGraph, Nat.cast_inj]; dsimp; omega
       exact hed.trans_le (pathGraph n).edist_le_eccent
     · rw [max_eq_left h]
-      have hed : ((i.1 : ℕ) : ℕ∞) = (pathGraph n).edist i ⟨0, by omega⟩ := by
+      have hed : ((i.val : ℕ) : ℕ∞) = (pathGraph n).edist i ⟨0, by omega⟩ := by
         rw [edist_pathGraph, Nat.cast_inj]; dsimp; omega
       exact hed.trans_le (pathGraph n).edist_le_eccent
 
 /-- Natural-number eccentricity of vertex `i : Fin n` in `SimpleGraph.pathGraph n`. -/
 @[simp, grind =]
 theorem natEccent_pathGraph {n : ℕ} (i : Fin n) :
-    (pathGraph n).natEccent i = max i.1 (n - 1 - i.1) := by
+    (pathGraph n).natEccent i = max i.val (n - 1 - i.val) := by
   rw [natEccent_def, eccent_pathGraph, ENat.toNat_natCast]
 
 /-- On `pathGraph n` with `2 ≤ n`, `u` is eccentric to `v` iff either `u = 0` and
 `n - 1 - v.1 ≤ v.1`, or `u = n - 1` and `v.1 ≤ n - 1 - v.1`. -/
 theorem isEccentricTo_pathGraph_iff {n : ℕ} (hn : 2 ≤ n) {u v : Fin n} :
     (pathGraph n).IsEccentricTo u v ↔
-      (u.1 = 0 ∧ n - 1 - v.1 ≤ v.1) ∨ (u.1 = n - 1 ∧ v.1 ≤ n - 1 - v.1) := by
+      (u.val = 0 ∧ n - 1 - v.val ≤ v.val) ∨ (u.val = n - 1 ∧ v.val ≤ n - 1 - v.val) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have : Nontrivial (Fin (m + 1)) := Fin.nontrivial_iff_two_le.mpr hn
   have hconn : (pathGraph (m + 1)).Connected := connected_pathGraph_add_one m
@@ -818,32 +823,32 @@ vertices `k + j` to `.inl (some j)`, and left-half interior vertices `1 + i` to 
 def eccentricGraphPathGraphEvenIso {k : ℕ} (hk : 1 ≤ k) :
     (pathGraph (2 * k)).eccentricGraph ≃g doubleStar (k - 1) (k - 1) where
   toFun x :=
-    if hx0 : x.1 = 0 then .inl none
-    else if hx1 : x.1 < k then .inr (some ⟨x.1 - 1, by omega⟩)
-    else if hx2 : x.1 < 2 * k - 1 then .inl (some ⟨x.1 - k, by omega⟩)
+    if hx0 : x.val = 0 then .inl none
+    else if hx1 : x.val < k then .inr (some ⟨x.val - 1, by omega⟩)
+    else if hx2 : x.val < 2 * k - 1 then .inl (some ⟨x.val - k, by omega⟩)
     else .inr none
   invFun
     | .inl none => ⟨0, by omega⟩
-    | .inl (some j) => ⟨k + j.1, by omega⟩
+    | .inl (some j) => ⟨k + j.val, by omega⟩
     | .inr none => ⟨2 * k - 1, by omega⟩
-    | .inr (some i) => ⟨i.1 + 1, by omega⟩
+    | .inr (some i) => ⟨i.val + 1, by omega⟩
   left_inv x := by
     ext; dsimp
     split_ifs <;> simp <;> omega
   right_inv y := by
     rcases y with (_ | j) | (_ | i)
     · simp
-    · have hj1 : k + j.1 ≠ 0 := by omega
-      have hj2 : ¬ k + j.1 < k := by omega
-      have hj3 : k + j.1 < 2 * k - 1 := by omega
+    · have hj1 : k + j.val ≠ 0 := by omega
+      have hj2 : ¬ k + j.val < k := by omega
+      have hj3 : k + j.val < 2 * k - 1 := by omega
       simp only [hj1, hj2, hj3, ↓reduceDIte]
       congr 2; ext; dsimp; omega
     · have hr1 : 2 * k - 1 ≠ 0 := by omega
       have hr2 : ¬ 2 * k - 1 < k := by omega
       have hr3 : ¬ 2 * k - 1 < 2 * k - 1 := by omega
       simp only [hr1, hr2, hr3, ↓reduceDIte]
-    · have hi1 : i.1 + 1 ≠ 0 := by omega
-      have hi2 : i.1 + 1 < k := by omega
+    · have hi1 : i.val + 1 ≠ 0 := by omega
+      have hi2 : i.val + 1 < k := by omega
       simp only [hi1, hi2, ↓reduceDIte]
       congr 2
   map_rel_iff' {x y} := by

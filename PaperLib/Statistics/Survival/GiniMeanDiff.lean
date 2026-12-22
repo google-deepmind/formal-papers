@@ -33,6 +33,12 @@ continuous survival functionals, and NBU/NWU Gini-index bounds.
   `ℝ` for continuous nonnegative survival functionals vanishing at the endpoints.
 - `ProbabilityTheory.giniMeanDiff_sub_integral`, `ProbabilityTheory.giniIndex_le_half_of_isNBU`,
   `ProbabilityTheory.half_le_giniIndex_of_isNWU`: NBU/NWU Gini-index half-bounds.
+
+## References
+
+* Marco Capaldo, Antonio Di Crescenzo, Franco Pellerey, *Generalized Gini's mean difference
+  through distortions and copulas, and related minimizing problems*, arXiv:2307.14307 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -830,8 +836,8 @@ theorem lintegral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
       ∫⁻ t : ℝ, ENNReal.ofReal (g (survivalFun ν t)) := by
   let gExt : ℝ → ℝ := fun s ↦ g (Set.projIcc 0 1 zero_le_one s)
   have hgExt_cont : Continuous gExt :=
-    hcont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (Set.projIcc 0 1 zero_le_one s).2
+    hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (Set.projIcc 0 1 zero_le_one s).property
   have hmeas_g : ∀ η : Measure ℝ, AEMeasurable (fun t ↦ g (survivalFun η t)) volume := fun η ↦ by
     have heq : (fun t ↦ g (survivalFun η t)) = fun t ↦ gExt (survivalFun η t) := funext fun t ↦ by
       dsimp only [gExt]
@@ -890,7 +896,7 @@ theorem lintegral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
       rw [Real.dist_eq, hg0, sub_zero, abs_lt] at hb; linarith [hu.2]
   let 𝒜 : Set (Set ℝ) := {S : Set ℝ | ∃ u ∈ V, S = connectedComponentIn V u}
   have h𝒜_count : 𝒜.Countable := by
-    let f : {q : ℚ // (q : ℝ) ∈ V} → Set ℝ := fun q ↦ connectedComponentIn V q.1
+    let f : {q : ℚ // (q : ℝ) ∈ V} → Set ℝ := fun q ↦ connectedComponentIn V q.val
     refine (Set.countable_range f).mono fun S hS ↦ ?_
     rcases hS with ⟨u, hu, rfl⟩
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hV_open.connectedComponentIn u
@@ -904,7 +910,7 @@ theorem lintegral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
     dsimp only [Function.onFun, id_eq]
     rw [disjoint_iff_inter_eq_empty]
     by_contra hne_int
-    obtain ⟨z, hz1, hz2⟩ := Set.nonempty_iff_ne_empty.mpr hne_int
+    obtain ⟨z, hz1, hz2⟩ := Set.ne_empty_iff_nonempty.mp hne_int
     exact hne ((connectedComponentIn_eq hz1).trans (connectedComponentIn_eq hz2).symm)
   have h𝒜_union : V = ⋃ S ∈ 𝒜, S := by
     ext u; constructor
@@ -912,7 +918,7 @@ theorem lintegral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
     · intro hu; rcases mem_iUnion₂.mp hu with ⟨S, ⟨v, _, rfl⟩, huv⟩
       exact connectedComponentIn_subset V v huv
   have hvol_sum : ∀ η : Measure ℝ,
-      volume ((cdf η) ⁻¹' V) = ∑' S : 𝒜, volume ((cdf η) ⁻¹' S.1) := fun η ↦ by
+      volume ((cdf η) ⁻¹' V) = ∑' S : 𝒜, volume ((cdf η) ⁻¹' S.val) := fun η ↦ by
     have hmeas_pre : ∀ S ∈ 𝒜, MeasurableSet ((cdf η) ⁻¹' S) := by
       rintro S ⟨u, _, rfl⟩
       exact hV_open.connectedComponentIn.measurableSet.preimage (monotone_cdf η).measurable
@@ -921,16 +927,16 @@ theorem lintegral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
       (fun S₁ h₁ S₂ h₂ hne ↦ (h𝒜_disj h₁ h₂ hne).preimage (cdf η)) hmeas_pre
   rw [hpre μ, hpre ν, hvol_sum μ, hvol_sum ν]
   refine tsum_le_tsum fun S ↦ ?_
-  rcases S.2 with ⟨u, hu, hSu⟩
-  have hS_open : IsOpen S.1 := hSu ▸ hV_open.connectedComponentIn
-  have hS_ne : S.1.Nonempty := ⟨u, hSu ▸ mem_connectedComponentIn hu⟩
-  have hS_ord : S.1.OrdConnected := isPreconnected_iff_ordConnected.mp
+  rcases S.property with ⟨u, hu, hSu⟩
+  have hS_open : IsOpen S.val := hSu ▸ hV_open.connectedComponentIn
+  have hS_ne : S.val.Nonempty := ⟨u, hSu ▸ mem_connectedComponentIn hu⟩
+  have hS_ord : S.val.OrdConnected := isPreconnected_iff_ordConnected.mp
     (hSu ▸ isPreconnected_connectedComponentIn)
-  have hS_sub : S.1 ⊆ Set.Icc δ (1 - δ) := fun v hv ↦ hV_sub
+  have hS_sub : S.val ⊆ Set.Icc δ (1 - δ) := fun v hv ↦ hV_sub
     (connectedComponentIn_subset V u (hSu ▸ hv))
   obtain ⟨ha, hab, hb, hIoo⟩ := open_component_eq_Ioo hS_open hS_ne hS_ord hS_sub
-  have ha0 : 0 < sInf S.1 := hδ_pos.trans_le ha
-  have hb1 : sSup S.1 < 1 := hb.trans_lt (by linarith)
+  have ha0 : 0 < sInf S.val := hδ_pos.trans_le ha
+  have hb1 : sSup S.val < 1 := hb.trans_lt (by linarith)
   rw [hIoo, volume_preimage_cdf_Ioo μ ha0 hab hb1, volume_preimage_cdf_Ioo ν ha0 hab hb1]
   exact ENNReal.ofReal_le_ofReal (upperQuantile_sub_le_of_dispersiveLe_g hdisp ha0 hab hb1)
 
@@ -946,8 +952,8 @@ theorem integral_comp_survivalFun_le_of_dispersiveLe_of_continuousOn
     ∫ t : ℝ, g (survivalFun μ t) ≤ ∫ t : ℝ, g (survivalFun ν t) := by
   let gExt : ℝ → ℝ := fun s ↦ g (Set.projIcc 0 1 zero_le_one s)
   have hgExt_cont : Continuous gExt :=
-    hcont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (Set.projIcc 0 1 zero_le_one s).2
+    hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (Set.projIcc 0 1 zero_le_one s).property
   have hmeas : ∀ η : Measure ℝ, AEStronglyMeasurable (fun t ↦ g (survivalFun η t)) volume :=
     fun η ↦ by
       have heq : (fun t ↦ g (survivalFun η t)) = fun t ↦ gExt (survivalFun η t) := funext fun t ↦ by

@@ -26,7 +26,7 @@ $\Omega \subseteq \mathbb{R}^d$ ($0 < d$), extending `TauCeti.PDE.partialBoundar
    proves closedness, completeness, and $W^{1,2}_0(\Omega) \le H^1(\Omega, \Gamma)$, and introduces
    the symmetric continuous bilinear Dirichlet energy form `TauCeti.PDE.dirichletEnergyForm`.
 2. **Scalar Mixed-Dirichlet Poincaré Inequality**: deduces compactness of
-   `W1p.valueL : W^{1,2}(\Omega) \to L^2(\Omega)` from
+   `W1p.value : W^{1,2}(\Omega) \to L^2(\Omega)` from
    `isCompactOperator_wkpCastLEL_of_isBoundedLipschitzDomain` and applies Peetre's compact-error
    estimate (`ContinuousLinearMap.exists_pos_mul_norm_le_of_compact_estimate`) on connected bounded
    Lipschitz domains with $\sigma_\partial(\Gamma) > 0$ to prove
@@ -141,20 +141,19 @@ omit hd hΩ Γ in
 `a(u, v) = ⟪W1p.gradient u, W1p.gradient v⟫_ℝ` on `W^{1,2}(Ω)`. -/
 def dirichletEnergyForm (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
     W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
-  (innerSL ℝ).bilinearComp W1p.gradientL W1p.gradientL
+  (innerSL ℝ).bilinearComp W1p.gradient W1p.gradient
 
 omit hd hΩ Γ in
 /-- Definitional unfolding of `dirichletEnergyForm`. -/
 theorem dirichletEnergyForm_def (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    dirichletEnergyForm Ω = (innerSL ℝ).bilinearComp W1p.gradientL W1p.gradientL := rfl
+    dirichletEnergyForm Ω = (innerSL ℝ).bilinearComp W1p.gradient W1p.gradient := rfl
 
 omit hd hΩ Γ in
 /-- Pointwise evaluation of `dirichletEnergyForm`. -/
 @[simp, grind =]
 theorem dirichletEnergyForm_apply (Ω : Opens (EuclideanSpace ℝ (Fin d))) (u v : W1p volume Ω 2) :
     dirichletEnergyForm Ω u v = ⟪W1p.gradient u, W1p.gradient v⟫_ℝ := by
-  rw [dirichletEnergyForm_def, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
-    W1p.gradientL_apply, W1p.gradientL_apply]
+  rw [dirichletEnergyForm_def, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
 
 omit hd hΩ Γ in
 /-- Symmetry of `dirichletEnergyForm`. -/
@@ -185,16 +184,16 @@ end MixedDirichletAndEnergy
 section MixedPoincare
 
 /-- **Scalar Rellich--Kondrachov compactness**: on any bounded Lipschitz domain `Ω ⊆ ℝ^d` (`0 < d`),
-the canonical embedding `W1p.valueL : W^{1,2}(Ω) →L[ℝ] L²(Ω)` is compact. -/
+the canonical embedding `W1p.value : W^{1,2}(Ω) →L[ℝ] L²(Ω)` is compact. -/
 theorem isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain {d : ℕ} (hd : 0 < d)
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
-  have heq : (W1p.valueL (mu := volume) (Omega := Ω) (p := 2) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
+  have heq : (W1p.value (mu := volume) (Omega := Ω) (p := 2) :
         W1p volume Ω 2 → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) =
       wkpCastLEL (Ω := Ω) (Nat.zero_le 1) := by
     funext u
-    rw [W1p.valueL_apply, ← Wkp.value_one (u := u),
+    rw [← Wkp.value_one (u := u),
       ← value_wkpCastLEL (Ω := Ω) (Nat.zero_le 1) u, Wkp.value_zero]
   rw [heq]
   exact isCompactOperator_wkpCastLEL_of_isBoundedLipschitzDomain hd hΩ zero_lt_one
@@ -205,11 +204,11 @@ private theorem disjoint_ker_gradientL_scalarMixedDirichletSubmodule {d : ℕ} (
     (hconn : IsPreconnected (Ω : Set (EuclideanSpace ℝ (Fin d))))
     {Γ : Set (EuclideanSpace ℝ (Fin d))}
     (hΓ : 0 < euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))) Γ) :
-    Disjoint (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).ker
+    Disjoint (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).ker
       (scalarMixedDirichletSubmodule hd hΩ Γ) := by
   rw [Submodule.disjoint_def]
   intro u hu_grad hu_dir
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply] at hu_grad
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hu_grad
   obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hu_grad
   have htr : frontierTraceEuclidL hd hΩ u =ᵐ[
       euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))] fun _ ↦ c :=
@@ -230,7 +229,7 @@ private theorem disjoint_ker_gradientL_scalarMixedDirichletSubmodule {d : ℕ} (
     rw [← hx2, ← hx1, hx3, Pi.zero_apply]
   have hc0 : c = 0 := hc_ae.exists.choose_spec
   refine W1p.ext_value ?_
-  rw [← W1p.valueL_apply, ← W1p.valueL_apply, map_zero, W1p.valueL_apply]
+  rw [map_zero]
   refine Lp.eq_zero_iff_ae_eq_zero.mpr ?_
   filter_upwards [hc] with x hx
   rw [hx, hc0]
@@ -249,20 +248,19 @@ theorem exists_poincare_scalarMixedDirichlet {d : ℕ} (hd : 0 < d)
     (hΓ : 0 < euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))) Γ) :
     ∃ C : ℝ, 0 < C ∧ ∀ u ∈ scalarMixedDirichletSubmodule hd hΩ Γ,
       C * ‖u‖ ^ 2 ≤ ‖W1p.gradient u‖ ^ 2 := by
-  have hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain hd hΩ
   have hbound : ∀ u : W1p volume Ω 2,
-      ‖u‖ ≤ 1 * ‖W1p.gradientL (mu := volume) (Omega := Ω) (p := 2) u‖ +
-        ‖W1p.valueL (mu := volume) (Omega := Ω) (p := 2) u‖ := fun u ↦ by
-    rw [one_mul, add_comm, W1p.gradientL_apply, W1p.valueL_apply]
+      ‖u‖ ≤ 1 * ‖W1p.gradient (mu := volume) (Omega := Ω) (p := 2) u‖ +
+        ‖W1p.value (mu := volume) (Omega := Ω) (p := 2) u‖ := fun u ↦ by
+    rw [one_mul, add_comm]
     exact W1p.norm_le_norm_value_add_norm_gradient u
   obtain ⟨c, hc, hlin⟩ := ContinuousLinearMap.exists_pos_mul_norm_le_of_compact_estimate
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)) hK hbound
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)) hK hbound
     (isClosed_scalarMixedDirichletSubmodule hd hΩ Γ)
     (disjoint_ker_gradientL_scalarMixedDirichletSubmodule hd hΩ hconn hΓ)
   refine ⟨c ^ 2, sq_pos_of_pos hc, fun u hu ↦ ?_⟩
-  have h1 : c * ‖u‖ ≤ ‖W1p.gradient u‖ := by
-    simpa only [W1p.gradientL_apply] using hlin u hu
+  have h1 : c * ‖u‖ ≤ ‖W1p.gradient u‖ := hlin u hu
   have h2 := pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg u)) h1 2
   rwa [mul_pow] at h2
 
@@ -274,7 +272,7 @@ private theorem isCoercive_zeroTraceForm_of_forall {E T : Type*}
     IsCoercive (ContinuousLinearMap.zeroTraceForm a γ) := by
   refine ⟨C, hC, fun u₀ ↦ ?_⟩
   rw [ContinuousLinearMap.zeroTraceForm_apply, ← Submodule.norm_coe u₀, mul_assoc, ← sq]
-  exact h u₀ u₀.2
+  exact h u₀ u₀.property
 
 /-- Coercivity of `zeroTraceForm (dirichletEnergyForm Ω) (partialBoundaryTraceL hd hΩ Γ)` on
 preconnected bounded Lipschitz domains when `0 < euclideanSurfaceMeasure Ω Γ`. -/
@@ -425,15 +423,15 @@ theorem isCoercive_meanAugmentedEnergyForm
     IsCoercive (meanAugmentedEnergyForm hd hΩ Γ) := by
   let T : W1p volume Ω 2 →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) × ℝ :=
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).prod (boundaryMeanL hd hΩ Γ)
-  have hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).prod (boundaryMeanL hd hΩ Γ)
+  have hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     isCompactOperator_w1pValueL_of_isBoundedLipschitzDomain hd hΩ
   have hbound : ∀ u : W1p volume Ω 2,
-      ‖u‖ ≤ 1 * ‖T u‖ + ‖W1p.valueL (mu := volume) (Omega := Ω) (p := 2) u‖ := fun u ↦ by
+      ‖u‖ ≤ 1 * ‖T u‖ + ‖W1p.value (mu := volume) (Omega := Ω) (p := 2) u‖ := fun u ↦ by
     have hle : ‖W1p.gradient u‖ ≤ ‖T u‖ := by
-      simpa only [T, ContinuousLinearMap.prod_apply, W1p.gradientL_apply, Prod.norm_def] using
+      simpa only [T, ContinuousLinearMap.prod_apply, Prod.norm_def] using
         le_max_left ‖W1p.gradient u‖ ‖boundaryMeanL hd hΩ Γ u‖
-    rw [one_mul, add_comm, W1p.valueL_apply]
+    rw [one_mul, add_comm]
     exact (W1p.norm_le_norm_value_add_norm_gradient u).trans (by gcongr)
   have hdisj : Disjoint T.ker (⊤ : Submodule ℝ (W1p volume Ω 2)) := by
     rw [Submodule.disjoint_def]
@@ -441,7 +439,7 @@ theorem isCoercive_meanAugmentedEnergyForm
     have hgrad : W1p.gradient u = 0 := by
       have h1 := congrArg Prod.fst (LinearMap.mem_ker.mp hu)
       simpa only [T, ContinuousLinearMap.coe_coe, ContinuousLinearMap.prod_apply,
-        W1p.gradientL_apply, Prod.fst_zero] using h1
+        Prod.fst_zero] using h1
     have hmean : boundaryMeanL hd hΩ Γ u = 0 := by
       have h2 := congrArg Prod.snd (LinearMap.mem_ker.mp hu)
       simpa only [T, ContinuousLinearMap.coe_coe, ContinuousLinearMap.prod_apply,
@@ -457,7 +455,7 @@ theorem isCoercive_meanAugmentedEnergyForm
       rw [← boundaryMeanL_constW1p hd hΩ Γ hΓ hfin c, ← hu_eq, hmean]
     rw [hu_eq, hc0]
     refine W1p.ext_value (Lp.ext ?_)
-    have hval0 : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+    have hval0 : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
     filter_upwards [value_constW1p_ae hfin 0,
       Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))] with x hx1 hx2
     rw [hx1, hval0]
@@ -468,7 +466,7 @@ theorem isCoercive_meanAugmentedEnergyForm
   have h2 : (c * ‖u‖) ^ 2 ≤ ‖T u‖ ^ 2 := pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg u)) h1 2
   have hmax : ‖T u‖ ^ 2 ≤ ‖W1p.gradient u‖ ^ 2 + (boundaryMeanL hd hΩ Γ u) ^ 2 := by
     rw [Prod.norm_def]
-    simp only [T, ContinuousLinearMap.prod_apply, W1p.gradientL_apply, Real.norm_eq_abs]
+    simp only [T, ContinuousLinearMap.prod_apply, Real.norm_eq_abs]
     rcases le_total ‖W1p.gradient u‖ |boundaryMeanL hd hΩ Γ u| with hle | hle
     · rw [max_eq_right hle, sq_abs]; exact le_add_of_nonneg_left (sq_nonneg ‖W1p.gradient u‖)
     · rw [max_eq_left hle]; exact le_add_of_nonneg_right (sq_nonneg (boundaryMeanL hd hΩ Γ u))

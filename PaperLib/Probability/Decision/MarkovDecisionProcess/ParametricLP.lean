@@ -60,6 +60,11 @@ perturbations `c₀ + y • c₁` (`y : ℝ`):
   `ProbabilityTheory.optimalAverageCost_linear_eq_affine_on`.
 * `ProbabilityTheory.absorbentUnichainMDP_param_switch_witness`,
   `ProbabilityTheory.absorbentUnichainMDP_param_infeasible_witness`.
+
+## References
+
+* Li Xia, Shuai Ma, *Global Algorithms for Mean-Variance Optimization in Markov Decision
+  Processes*, arXiv:2302.13710 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -31,6 +31,12 @@ $g$ with decay rate $\kappa_1 > 0$ over an arbitrary complex Hilbert space $H$:
   `MeasureTheory.restrict_Ioc_absolutelyContinuous_pastHistoryMeasure`,
   `MeasureTheory.pastHistoryPrimitive`, `MeasureTheory.pastHistoryPrimitive_coeFn`,
   `MeasureTheory.norm_pastHistoryPrimitive_le`, `MeasureTheory.pastHistoryPrimitive_injective`
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,8 +244,8 @@ theorem restrict_pastHistoryPosSet_absolutelyContinuous_pastHistoryMeasure
     obtain ⟨q, hsq, hqP⟩ := exists_rat_pastHistoryPosSet_gt hg hsP
     exact mem_iUnion.mpr ⟨⟨q, hqP⟩, hsA, (mem_pastHistoryPosSet_iff.mp hsP).1, hsq.le⟩
   refine measure_mono_null hsub (measure_iUnion_null fun q ↦ ?_)
-  have hq' := mem_pastHistoryPosSet_iff.mp q.2
-  have h0 : (volume.restrict (Ioc 0 (q.1 : ℝ))) A = 0 :=
+  have hq' := mem_pastHistoryPosSet_iff.mp q.property
+  have h0 : (volume.restrict (Ioc 0 (q.val : ℝ))) A = 0 :=
     (restrict_Ioc_absolutelyContinuous_pastHistoryMeasure hg hq'.1 hq'.2) hμA
   rwa [Measure.restrict_apply hA] at h0
 
@@ -1045,39 +1051,39 @@ theorem pastHistoryPrimitive_injective (hg : IsExponentialMemoryKernel g g' κ�
   have hζ_pos : ∀ᵐ s ∂volume.restrict (pastHistoryPosSet g), ζ s = 0 := by
     rw [ae_restrict_iff' (isOpen_pastHistoryPosSet hg).measurableSet]
     have h_all : ∀ q : {q : ℚ // (q : ℝ) ∈ pastHistoryPosSet g},
-        ∀ᵐ s ∂volume, s ∈ Ioo 0 (q.1 : ℝ) → ζ s = 0 := by
+        ∀ᵐ s ∂volume, s ∈ Ioo 0 (q.val : ℝ) → ζ s = 0 := by
       intro q
-      have hq' := mem_pastHistoryPosSet_iff.mp q.2
-      have hint_q : IntervalIntegrable ζ volume 0 (q.1 : ℝ) :=
+      have hq' := mem_pastHistoryPosSet_iff.mp q.property
+      have hint_q : IntervalIntegrable ζ volume 0 (q.val : ℝ) :=
         intervalIntegrable_of_pastHistorySpace hg hq'.1 hq'.2 ζ
-      have hf_cont : ContinuousOn (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) (Ioo 0 (q.1 : ℝ)) := by
-        have h_Icc : ContinuousOn (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) (Icc 0 (q.1 : ℝ)) := by
+      have hf_cont : ContinuousOn (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) (Ioo 0 (q.val : ℝ)) := by
+        have h_Icc : ContinuousOn (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) (Icc 0 (q.val : ℝ)) := by
           simpa only [uIcc_of_le hq'.1.le] using
             intervalIntegral.continuousOn_primitive_interval' hint_q
               (by rw [uIcc_of_le hq'.1.le]; exact ⟨le_rfl, hq'.1.le⟩)
         exact h_Icc.mono Ioo_subset_Icc_self
       have hae_q :
-          (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) =ᵐ[volume.restrict (Ioo 0 (q.1 : ℝ))] 0 :=
+          (fun s ↦ ∫ τ in (0 : ℝ)..s, ζ τ) =ᵐ[volume.restrict (Ioo 0 (q.val : ℝ))] 0 :=
         hae_pos.filter_mono (ae_mono (Measure.restrict_mono
-          (fun _ (h : _ ∈ Ioo 0 (q.1 : ℝ)) ↦ pastHistoryPosSet_mem_of_le hg q.2 h.1 h.2.le)
+          (fun _ (h : _ ∈ Ioo 0 (q.val : ℝ)) ↦ pastHistoryPosSet_mem_of_le hg q.property h.1 h.2.le)
           le_rfl))
-      have hzero_q : ∀ s ∈ Ioo 0 (q.1 : ℝ), ∫ τ in (0 : ℝ)..s, ζ τ = 0 := by
+      have hzero_q : ∀ s ∈ Ioo 0 (q.val : ℝ), ∫ τ in (0 : ℝ)..s, ζ τ = 0 := by
         intro s hs
         by_contra hne
-        let U : Set ℝ := Ioo 0 (q.1 : ℝ) ∩ (fun t ↦ ∫ τ in (0 : ℝ)..t, ζ τ) ⁻¹' {0}ᶜ
+        let U : Set ℝ := Ioo 0 (q.val : ℝ) ∩ (fun t ↦ ∫ τ in (0 : ℝ)..t, ζ τ) ⁻¹' {0}ᶜ
         have hU_open : IsOpen U :=
           hf_cont.isOpen_inter_preimage isOpen_Ioo isClosed_singleton.isOpen_compl
         have hU_pos : 0 < volume U := hU_open.measure_pos volume ⟨s, hs, hne⟩
         have hU_zero : volume U = 0 := by
           rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo] at hae_q
-          have hsub_U : U ⊆ {t | ¬ (t ∈ Ioo 0 (q.1 : ℝ) → (∫ τ in (0 : ℝ)..t, ζ τ) = 0)} :=
+          have hsub_U : U ⊆ {t | ¬ (t ∈ Ioo 0 (q.val : ℝ) → (∫ τ in (0 : ℝ)..t, ζ τ) = 0)} :=
             fun t ht h ↦ ht.2 (h ht.1)
           exact measure_mono_null hsub_U (ae_iff.mp hae_q)
         exact hU_pos.ne' hU_zero
       rw [← ae_restrict_iff' measurableSet_Ioo]
       filter_upwards [ae_restrict_mem measurableSet_Ioo,
         ae_restrict_of_ae hint_q.ae_hasDerivAt_integral] with s hs hderiv
-      have hs_u : s ∈ uIcc 0 (q.1 : ℝ) := uIcc_of_le hq'.1.le ▸ Ioo_subset_Icc_self hs
+      have hs_u : s ∈ uIcc 0 (q.val : ℝ) := uIcc_of_le hq'.1.le ▸ Ioo_subset_Icc_self hs
       have hds1 : HasDerivAt (fun t ↦ ∫ τ in (0 : ℝ)..t, ζ τ) (ζ s) s :=
         hderiv hs_u 0 (by rw [uIcc_of_le hq'.1.le]; exact ⟨le_rfl, hq'.1.le⟩)
       have hds0 : HasDerivAt (fun t ↦ ∫ τ in (0 : ℝ)..t, ζ τ) 0 s := by

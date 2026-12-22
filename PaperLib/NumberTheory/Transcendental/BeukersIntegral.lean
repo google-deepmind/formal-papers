@@ -6,41 +6,59 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 
 import PaperLib.NumberTheory.Harmonic.OddHarmonic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Beukers' Triple Integrals and Shifted Legendre Representations
+# Beukers' Triple Integral and Shifted Legendre Representations
 
-This module develops Frits Beukers' (1979) triple-integral machinery for $\zeta(3)$:
+This module develops Frits Beukers' (1979) triple-integral machinery for $\zeta(3)$ under
+standard Lean axioms:
 * `Real.beukersIntegral` ($I_n$ on $(0, 1)^3$) and `Real.beukersMonomialIntegral` ($J_{r, s}$ on
   $(0, 1)^2$);
-* strict positivity $0 < I_n$, base value $I_0 = 2\,\mathrm{Re}\,\zeta(3)$, and exponential decay
-  $I_n \le \frac{1}{4}(\sqrt{2} - 1)^{4(n - 1)}$ for $n \ge 1$;
-* $n$-fold integration by parts and involution substitution establishing the shifted Legendre
-  integral representation and monomial double-sum expansion of $I_n$;
+* strict positivity, base value $I_0 = 2\,\mathrm{Re}\,\zeta(3)$, sharp kernel maximum,
+  exponential upper bounds, and asymptotic lower bound for $I_n$;
+* $n$-fold Rodrigues integration by parts and involution substitution establishing the shifted
+  Legendre triple- and double-integral representations and monomial double-sum expansion of $I_n$;
 * exact closed-form evaluations of the logarithmic monomial integrals $J_{r, s}$.
 
 ## Main declarations
 
 - `Real.beukersIntegral`, `Real.beukersIntegral_def`, `Real.beukersIntegral_zero`,
   `Real.beukersIntegral_pos`: Beukers' triple integral $I_n$, value at $n = 0$, and positivity.
-- `Real.beukersIntegrand_ratio_le`, `Real.beukersIntegrand_base_le`, `Real.beukersIntegral_le`:
-  pointwise integrand inequalities on $(0, 1)^3$ and exponential decay for $n \ge 1$.
+- `Real.beukersIntegrand_ratio_le`, `Real.beukersIntegrand_ratio_attains_max`,
+  `Real.beukersIntegrand_base_le`, `Real.beukersIntegral_le`,
+  `Real.beukersIntegral_le_two_mul_riemannZeta_mul`, `Real.eventually_beukersIntegral_ge_exp`:
+  pointwise integrand bounds, kernel attainment, and two-sided exponential estimates for $I_n$.
 - `Real.beukersMonomialIntegral`, `Real.beukersMonomialIntegral_def`,
   `Real.beukersMonomialIntegral_symm`, `Real.beukersMonomialIntegral_self`,
   `Real.beukersMonomialIntegral_of_lt`, `Real.beukersMonomialIntegral_of_gt`: exact evaluation of
   the logarithmic monomial double integrals $J_{r, s}$.
-- `Real.beukersIntegral_eq_integral_shiftedLegendre`,
-  `Real.beukersIntegral_eq_sum_beukersMonomialIntegral`: shifted Legendre integral representation
+- `Real.integral_unitSq_mul_div_one_sub`, `Real.integral_shiftedLegendre_div_linear`,
+  `Real.integral_unitSq_poly_mul`, `Real.integrableOn_beukersMonomialKernel`: reusable unit-square
+  and Rodrigues integration helpers.
+- `Real.beukersIntegral_eq_integral_shiftedLegendre_triple`,
+  `Real.beukersIntegral_eq_integral_shiftedLegendre`,
+  `Real.beukersIntegral_eq_sum_beukersMonomialIntegral`: shifted Legendre integral representations
   and polynomial-coefficient expansion of $I_n$.
+
+## References
+
+* Wilson J. Chen, Vincent Nguyen, *A series involving a product of four consecutive harmonic
+  numbers*, arXiv:2507.19502 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Polynomial
 open scoped Interval Topology
@@ -53,7 +71,7 @@ namespace Real
 $I_n = \int_0^1 \int_0^1 \int_0^1 \frac{x^n(1-x)^n y^n(1-y)^n w^n(1-w)^n}{(1 - (1 - x y) w)^{n + 1}}
 \,dw\,dy\,dx$
 on $(0, 1)^3$. -/
-noncomputable def beukersIntegral (n : ℕ) : ℝ :=
+@[expose] noncomputable def beukersIntegral (n : ℕ) : ℝ :=
   ∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1, ∫ w in Set.Ioo (0 : ℝ) 1,
     x ^ n * (1 - x) ^ n * y ^ n * (1 - y) ^ n * w ^ n * (1 - w) ^ n /
       (1 - (1 - x * y) * w) ^ (n + 1)
@@ -68,7 +86,7 @@ lemma beukersIntegral_def (n : ℕ) :
 
 /-- Beukers' logarithmic monomial double integral
 $J_{r,s} = \iint_{(0,1)^2} \frac{-\log(x y)}{1 - x y} x^r y^s \,dx\,dy$. -/
-noncomputable def beukersMonomialIntegral (r s : ℕ) : ℝ :=
+@[expose] noncomputable def beukersMonomialIntegral (r s : ℕ) : ℝ :=
   ∫ p in Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1,
     (-Real.log (p.1 * p.2)) / (1 - p.1 * p.2) * p.1 ^ r * p.2 ^ s
 
@@ -819,6 +837,160 @@ theorem beukersIntegral_le {n : ℕ} (hn : 1 ≤ n) :
   exact hmono.trans_eq <| by
     rw [setIntegral_const, smul_eq_mul, Measure.real_def, hvol, ENNReal.toReal_one, one_mul]
 
+/-- Exact attainment of the sharp Beukers triple-integral kernel maximum $(\sqrt{2} - 1)^4$ at
+$(\sqrt{2} - 1, \sqrt{2} - 1, 1/\sqrt{2}) \in (0, 1)^3$. -/
+theorem beukersIntegrand_ratio_attains_max :
+    Real.sqrt 2 - 1 ∈ Set.Ioo (0 : ℝ) 1 ∧
+      1 / Real.sqrt 2 ∈ Set.Ioo (0 : ℝ) 1 ∧
+      let x := Real.sqrt 2 - 1
+      let w := 1 / Real.sqrt 2
+      x * (1 - x) * x * (1 - x) * w * (1 - w) / (1 - (1 - x * x) * w) =
+        (Real.sqrt 2 - 1) ^ 4 := by
+  have hs2 : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr zero_lt_two
+  have hs2_gt1 : (1 : ℝ) < Real.sqrt 2 := by
+    rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt zero_le_one (by norm_num)
+  have hs2_lt2 : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  let x : ℝ := Real.sqrt 2 - 1
+  let w : ℝ := 1 / Real.sqrt 2
+  have hx : x ∈ Set.Ioo (0 : ℝ) 1 := ⟨by dsimp only [x]; linarith, by dsimp only [x]; linarith⟩
+  refine ⟨hx, ⟨by positivity, (div_lt_one hs2).mpr hs2_gt1⟩, ?_⟩
+  change x * (1 - x) * x * (1 - x) * w * (1 - w) / (1 - (1 - x * x) * w) = x ^ 4
+  rw [show 1 - (1 - x * x) * w = x by
+        dsimp only [x, w]; field_simp [hs2.ne']; nlinarith [hsq2],
+    div_eq_iff hx.1.ne', show 1 - x = Real.sqrt 2 * x by dsimp only [x]; nlinarith [hsq2] ]
+  have hw1m : w * (1 - w) = x / 2 := by
+    dsimp only [x, w]; field_simp [hs2.ne']; nlinarith [hsq2]
+  rw [show x * (Real.sqrt 2 * x) * x * (Real.sqrt 2 * x) * w * (1 - w) =
+      x ^ 4 * (Real.sqrt 2 ^ 2 * (w * (1 - w))) by ring, hw1m]
+  calc x ^ 4 * (Real.sqrt 2 ^ 2 * (x / 2))
+      = x ^ 4 * x * (Real.sqrt 2 ^ 2 / 2) := by ring
+    _ = x ^ 4 * x := by rw [hsq2]; ring
+
+private lemma beukersIntegrand_factor_full (n : ℕ) (x y w d : ℝ) :
+    x ^ n * (1 - x) ^ n * y ^ n * (1 - y) ^ n * w ^ n * (1 - w) ^ n / d ^ (n + 1) =
+      (x * (1 - x) * y * (1 - y) * w * (1 - w) / d) ^ n * (1 / d) := by
+  rw [div_pow, mul_pow, mul_pow, mul_pow, mul_pow, mul_pow, div_mul_div_comm, mul_one, pow_succ]
+
+/-- Sharp exponential upper bound on Beukers' triple integral for all $n \in \mathbb{N}$:
+$I_n \le 2\,\mathrm{Re}\,\zeta(3)\,(\sqrt{2} - 1)^{4n}$. -/
+theorem beukersIntegral_le_two_mul_riemannZeta_mul (n : ℕ) :
+    beukersIntegral n ≤ 2 * (riemannZeta 3).re * (Real.sqrt 2 - 1) ^ (4 * n) := by
+  rw [beukersIntegral_eq_setIntegral_prod_left]
+  let s₃ : Set ((ℝ × ℝ) × ℝ) :=
+    (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1
+  have hm_set : MeasurableSet s₃ :=
+    (measurableSet_Ioo.prod measurableSet_Ioo).prod measurableSet_Ioo
+  have h0 : ∫ p in s₃, 1 / (1 - (1 - p.1.1 * p.1.2) * p.2) = 2 * (riemannZeta 3).re := by
+    rw [← beukersIntegral_zero, beukersIntegral_eq_setIntegral_prod_left 0]
+    exact setIntegral_congr_fun hm_set fun _ _ ↦ by simp
+  have hle : ∀ p ∈ s₃,
+      p.1.1 ^ n * (1 - p.1.1) ^ n * p.1.2 ^ n * (1 - p.1.2) ^ n * p.2 ^ n * (1 - p.2) ^ n /
+          (1 - (1 - p.1.1 * p.1.2) * p.2) ^ (n + 1) ≤
+        (Real.sqrt 2 - 1) ^ (4 * n) * (1 / (1 - (1 - p.1.1 * p.1.2) * p.2)) := fun p hp ↦ by
+    have hden := one_sub_one_sub_mul_pos hp.1.1 hp.1.2 hp.2
+    have hnn : 0 ≤ p.1.1 * (1 - p.1.1) * p.1.2 * (1 - p.1.2) * p.2 * (1 - p.2) /
+        (1 - (1 - p.1.1 * p.1.2) * p.2) := by
+      positivity [hp.1.1.1.le, (sub_pos.mpr hp.1.1.2).le, hp.1.2.1.le,
+        (sub_pos.mpr hp.1.2.2).le, hp.2.1.le, (sub_pos.mpr hp.2.2).le]
+    rw [beukersIntegrand_factor_full, pow_mul]
+    exact mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ hnn (beukersIntegrand_ratio_le hp.1.1 hp.1.2 hp.2) n)
+      (div_nonneg zero_le_one hden.le)
+  exact (setIntegral_mono_on (integrableOn_beukersIntegrand_three_left n)
+    (integrableOn_beukersKernel_three_left.const_mul _) hm_set hle).trans_eq
+    (by rw [integral_const_mul, h0]; ring)
+
+/-- Asymptotic exponential lower bound for Beukers' triple integral: for every $\delta > 0$,
+eventually $\exp(-(4\log(1 + \sqrt{2}) + \delta) n) \le I_n$. -/
+theorem eventually_beukersIntegral_ge_exp {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      Real.exp (-(4 * Real.log (1 + Real.sqrt 2) + δ) * (n : ℝ)) ≤ beukersIntegral n := by
+  let x₀ : ℝ := Real.sqrt 2 - 1
+  let w₀ : ℝ := 1 / Real.sqrt 2
+  let p₀ : (ℝ × ℝ) × ℝ := ((x₀, x₀), w₀)
+  let M : ℝ := x₀ ^ 4 * Real.exp (-(δ / 2))
+  let K : (ℝ × ℝ) × ℝ → ℝ := fun p ↦
+    p.1.1 * (1 - p.1.1) * p.1.2 * (1 - p.1.2) * p.2 * (1 - p.2) /
+      (1 - (1 - p.1.1 * p.1.2) * p.2)
+  obtain ⟨hx₀, hw₀, hK_max⟩ := beukersIntegrand_ratio_attains_max
+  have hM_pos : 0 < M := mul_pos (pow_pos hx₀.1 4) (Real.exp_pos _)
+  have hM_lt : M < K p₀ := (mul_lt_mul_of_pos_left
+    (Real.exp_lt_one_iff.mpr (by linarith : -(δ / 2) < 0)) (pow_pos hx₀.1 4)).trans_eq
+    ((mul_one _).trans hK_max.symm)
+  have hK_cont : ContinuousAt K p₀ := by
+    have hd : 1 - (1 - p₀.1.1 * p₀.1.2) * p₀.2 ≠ 0 :=
+      (one_sub_one_sub_mul_pos hx₀ hx₀ hw₀).ne'
+    dsimp only [K]; fun_prop (disch := exact hd)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp <| Filter.inter_mem
+    (((isOpen_Ioo.prod isOpen_Ioo).prod isOpen_Ioo).mem_nhds ⟨⟨hx₀, hx₀⟩, hw₀⟩)
+    (hK_cont.preimage_mem_nhds (Ioi_mem_nhds hM_lt))
+  let B : Set ((ℝ × ℝ) × ℝ) :=
+    (Set.Ioo (x₀ - r) (x₀ + r) ×ˢ Set.Ioo (x₀ - r) (x₀ + r)) ×ˢ Set.Ioo (w₀ - r) (w₀ + r)
+  let s₃ : Set ((ℝ × ℝ) × ℝ) :=
+    (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1
+  have hm_set : MeasurableSet s₃ :=
+    (measurableSet_Ioo.prod measurableSet_Ioo).prod measurableSet_Ioo
+  have hB : ∀ p ∈ B, p ∈ s₃ ∧ M < K p := fun p hp ↦ hball <| by
+    rw [Metric.mem_ball, Prod.dist_eq, Prod.dist_eq, max_lt_iff, max_lt_iff,
+      Real.dist_eq, Real.dist_eq, Real.dist_eq, abs_lt, abs_lt, abs_lt]
+    exact ⟨⟨⟨by linarith [hp.1.1.1], by linarith [hp.1.1.2]⟩,
+      ⟨by linarith [hp.1.2.1], by linarith [hp.1.2.2]⟩⟩,
+      ⟨by linarith [hp.2.1], by linarith [hp.2.2]⟩⟩
+  have hvol : volume B = ENNReal.ofReal (2 * r) ^ 3 := by
+    rw [show B = (Set.Ioo (x₀ - r) (x₀ + r) ×ˢ Set.Ioo (x₀ - r) (x₀ + r)) ×ˢ
+        Set.Ioo (w₀ - r) (w₀ + r) from rfl, Measure.volume_eq_prod, Measure.prod_prod,
+      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioo, Real.volume_Ioo,
+      show x₀ + r - (x₀ - r) = 2 * r by ring, show w₀ + r - (w₀ - r) = 2 * r by ring]; ring
+  have h1p : Real.sqrt 2 - 1 = (1 + Real.sqrt 2)⁻¹ := by
+    have h : 0 < 1 + Real.sqrt 2 := by positivity
+    field_simp [h.ne']; linarith [Real.sq_sqrt zero_le_two]
+  have hM_exp : M = Real.exp (-(4 * Real.log (1 + Real.sqrt 2) + δ / 2)) := by
+    have h1 : x₀ ^ 4 = Real.exp (-(4 * Real.log (1 + Real.sqrt 2))) := by
+      dsimp only [x₀]
+      rw [h1p, show (1 + Real.sqrt 2)⁻¹ = Real.exp (-Real.log (1 + Real.sqrt 2)) by
+        rw [Real.exp_neg, Real.exp_log (by positivity)], ← exp_natCast_mul]
+      congr 1; push_cast; ring
+    dsimp only [M]; rw [h1, ← Real.exp_add]; congr 1; ring
+  filter_upwards [(Real.tendsto_exp_atBot.comp <|
+    tendsto_natCast_atTop_atTop.const_mul_atTop_of_neg
+      (by linarith : -(δ / 2) < 0)).eventually (Iio_mem_nhds (by positivity : 0 < (2 * r) ^ 3))]
+    with n hn
+  have hsub : B ⊆ s₃ := fun p hp ↦ (hB p hp).1
+  have hle_B : (2 * r) ^ 3 * M ^ n ≤ beukersIntegral n := by
+    rw [beukersIntegral_eq_setIntegral_prod_left]
+    calc (2 * r) ^ 3 * M ^ n = ∫ _p in B, M ^ n := by
+            rw [setIntegral_const, smul_eq_mul, Measure.real, hvol, ENNReal.toReal_pow,
+              ENNReal.toReal_ofReal (by linarith)]
+      _ ≤ ∫ p in B,
+            p.1.1 ^ n * (1 - p.1.1) ^ n * p.1.2 ^ n * (1 - p.1.2) ^ n * p.2 ^ n * (1 - p.2) ^ n /
+              (1 - (1 - p.1.1 * p.1.2) * p.2) ^ (n + 1) :=
+          setIntegral_mono_on (integrableOn_const (hs := by
+            rw [hvol]; exact (ENNReal.pow_lt_top ENNReal.ofReal_lt_top).ne))
+          ((integrableOn_beukersIntegrand_three_left n).mono_set hsub)
+          ((measurableSet_Ioo.prod measurableSet_Ioo).prod measurableSet_Ioo) fun p hp ↦ by
+            have hp₃ := (hB p hp).1; have hKp := (hB p hp).2
+            rw [beukersIntegrand_factor_full, ← mul_one (M ^ n)]
+            exact mul_le_mul (pow_le_pow_left₀ hM_pos.le hKp.le n)
+              ((one_le_div (one_sub_one_sub_mul_pos hp₃.1.1 hp₃.1.2 hp₃.2)).mpr <| by
+                linarith [mul_pos (sub_pos.mpr (mul_mem_Ioo hp₃.1.1 hp₃.1.2).2) hp₃.2.1])
+              zero_le_one (pow_nonneg (hM_pos.le.trans hKp.le) n)
+      _ ≤ ∫ p in s₃,
+            p.1.1 ^ n * (1 - p.1.1) ^ n * p.1.2 ^ n * (1 - p.1.2) ^ n * p.2 ^ n * (1 - p.2) ^ n /
+              (1 - (1 - p.1.1 * p.1.2) * p.2) ^ (n + 1) :=
+          setIntegral_mono_set (integrableOn_beukersIntegrand_three_left n)
+            (by filter_upwards [ae_restrict_mem hm_set] with p hp
+                have := one_sub_one_sub_mul_pos hp.1.1 hp.1.2 hp.2
+                positivity [hp.1.1.1.le, (sub_pos.mpr hp.1.1.2).le, hp.1.2.1.le,
+                  (sub_pos.mpr hp.1.2.2).le, hp.2.1.le, (sub_pos.mpr hp.2.2).le])
+            (Eventually.of_forall hsub)
+  refine le_trans ?_ hle_B; rw [hM_exp, ← exp_natCast_mul]
+  exact (show Real.exp (-(4 * Real.log (1 + Real.sqrt 2) + δ) * (n : ℝ)) =
+      Real.exp (-(δ / 2) * (n : ℝ)) *
+        Real.exp ((n : ℝ) * -(4 * Real.log (1 + Real.sqrt 2) + δ / 2)) by
+      rw [← Real.exp_add]; congr 1; ring).trans_le
+    (mul_le_mul_of_nonneg_right hn.le (Real.exp_pos _).le)
+
 end Real
 
 end PointwiseAndUpperBound
@@ -826,6 +998,56 @@ end PointwiseAndUpperBound
 section PolynomialIntegralRepresentation
 
 namespace Real
+
+/-- Term-by-term geometric-series integration of $f(x)g(y)/(1 - x y)$ over $(0, 1)^2$. -/
+theorem integral_unitSq_mul_div_one_sub {f g : ℝ → ℝ}
+    (hf_nn : ∀ x ∈ Set.Ioo (0 : ℝ) 1, 0 ≤ f x) (hg_nn : ∀ y ∈ Set.Ioo (0 : ℝ) 1, 0 ≤ g y)
+    (hint : IntegrableOn (fun p : ℝ × ℝ ↦ f p.1 * g p.2 / (1 - p.1 * p.2))
+      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1))
+    (hf_i : ∀ k : ℕ, IntegrableOn (fun x ↦ f x * x ^ k) (Set.Ioo (0 : ℝ) 1))
+    (hg_i : ∀ k : ℕ, IntegrableOn (fun y ↦ g y * y ^ k) (Set.Ioo (0 : ℝ) 1))
+    (hsum : Summable (fun k : ℕ ↦
+      (∫ x in Set.Ioo (0 : ℝ) 1, f x * x ^ k) * (∫ y in Set.Ioo (0 : ℝ) 1, g y * y ^ k))) :
+    ∫ p in Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1, f p.1 * g p.2 / (1 - p.1 * p.2) =
+      ∑' k : ℕ,
+        (∫ x in Set.Ioo (0 : ℝ) 1, f x * x ^ k) * (∫ y in Set.Ioo (0 : ℝ) 1, g y * y ^ k) := by
+  let S : Set (ℝ × ℝ) := Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1
+  have hS : MeasurableSet S := measurableSet_Ioo.prod measurableSet_Ioo
+  have hk : ∀ k : ℕ, IntegrableOn (fun p : ℝ × ℝ ↦ (f p.1 * p.1 ^ k) * (g p.2 * p.2 ^ k)) S :=
+    fun k ↦ by
+      rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+      exact (hf_i k).mul_prod (hg_i k)
+  have hnn : 0 ≤ᵐ[volume.restrict S] fun p : ℝ × ℝ ↦ f p.1 * g p.2 / (1 - p.1 * p.2) := by
+    filter_upwards [ae_restrict_mem hS] with p hp
+    exact div_nonneg (mul_nonneg (hf_nn _ hp.1) (hg_nn _ hp.2))
+      (sub_pos.mpr (mul_mem_Ioo hp.1 hp.2).2).le
+  have htn : ∀ k : ℕ,
+      0 ≤ (∫ x in Set.Ioo (0 : ℝ) 1, f x * x ^ k) * (∫ y in Set.Ioo (0 : ℝ) 1, g y * y ^ k) :=
+    fun k ↦ mul_nonneg (setIntegral_nonneg measurableSet_Ioo fun _ hx ↦
+        mul_nonneg (hf_nn _ hx) (pow_nonneg hx.1.le k))
+      (setIntegral_nonneg measurableSet_Ioo fun _ hy ↦
+        mul_nonneg (hg_nn _ hy) (pow_nonneg hy.1.le k))
+  refine (ENNReal.ofReal_eq_ofReal_iff (integral_nonneg_of_ae hnn) (tsum_nonneg htn)).mp ?_
+  rw [ofReal_integral_eq_lintegral_ofReal hint hnn, ENNReal.ofReal_tsum_of_nonneg htn hsum,
+    lintegral_congr_ae (by
+      filter_upwards [ae_restrict_mem hS] with p hp
+      have hxy := mul_mem_Ioo hp.1 hp.2
+      have hg := (hasSum_geometric_of_lt_one hxy.1.le hxy.2).mul_left (f p.1 * g p.2)
+      rw [show f p.1 * g p.2 / (1 - p.1 * p.2) =
+          ∑' k : ℕ, (f p.1 * p.1 ^ k) * (g p.2 * p.2 ^ k) by
+            rw [div_eq_mul_inv, ← hg.tsum_eq]; exact tsum_congr fun k ↦ by rw [mul_pow]; ring,
+        ENNReal.ofReal_tsum_of_nonneg (fun k ↦ mul_nonneg (mul_nonneg (hf_nn _ hp.1)
+          (pow_nonneg hp.1.1.le k)) (mul_nonneg (hg_nn _ hp.2) (pow_nonneg hp.2.1.le k)))
+          (hg.summable.congr fun k ↦ by rw [mul_pow]; ring)]),
+    lintegral_tsum fun k ↦ (hk k).aestronglyMeasurable.aemeasurable.ennreal_ofReal]
+  refine tsum_congr fun k ↦ ?_
+  have hknn : 0 ≤ᵐ[volume.restrict S]
+      fun p : ℝ × ℝ ↦ (f p.1 * p.1 ^ k) * (g p.2 * p.2 ^ k) := by
+    filter_upwards [ae_restrict_mem hS] with p hp
+    exact mul_nonneg (mul_nonneg (hf_nn _ hp.1) (pow_nonneg hp.1.1.le k))
+      (mul_nonneg (hg_nn _ hp.2) (pow_nonneg hp.2.1.le k))
+  rw [← ofReal_integral_eq_lintegral_ofReal (hk k) hknn, Measure.volume_eq_prod,
+    MeasureTheory.setIntegral_prod_mul (f := fun x ↦ f x * x ^ k) (g := fun y ↦ g y * y ^ k)]
 
 private lemma map_iterate_derivative_intCast (k : ℕ) (p : ℤ[X]) :
     (Polynomial.derivative^[k] p).map (Int.castRingHom ℝ) =
@@ -847,11 +1069,14 @@ private lemma factorial_mul_aeval_shiftedLegendre (n : ℕ) (t : ℝ) :
     ← algebraMap_int_eq ℝ] at hev
   simpa only [Polynomial.aeval_def] using hev
 
+private noncomputable abbrev rodriguesPoly (n : ℕ) : ℝ[X] :=
+  Polynomial.X ^ n * (1 - Polynomial.X) ^ n
+
 private lemma exists_mul_eq_iterate_derivative_X_pow_one_sub_pow :
     ∀ (k n : ℕ), k ≤ n →
-      ∃ r : ℝ[X], Polynomial.derivative^[k] (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n) =
+      ∃ r : ℝ[X], Polynomial.derivative^[k] (rodriguesPoly n) =
         Polynomial.X ^ (n - k) * (1 - Polynomial.X) ^ (n - k) * r
-  | 0, _, _ => ⟨1, by simp⟩
+  | 0, _, _ => ⟨1, by simp [rodriguesPoly]⟩
   | k + 1, n, hk => by
     obtain ⟨r, hr⟩ := exists_mul_eq_iterate_derivative_X_pow_one_sub_pow k n (Nat.le_of_succ_le hk)
     set u : ℕ := n - (k + 1)
@@ -864,152 +1089,110 @@ private lemma exists_mul_eq_iterate_derivative_X_pow_one_sub_pow :
       Nat.add_sub_cancel, Polynomial.C_eq_natCast]
     ring
 
-private lemma eval_iterate_derivative_endpoints {n k : ℕ} (hk : k < n) :
-    (Polynomial.derivative^[k] (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)).eval 0 = 0 ∧
-      (Polynomial.derivative^[k] (Polynomial.X ^ n *
-        (1 - Polynomial.X : ℝ[X]) ^ n)).eval 1 = 0 := by
-  obtain ⟨r, hr⟩ := exists_mul_eq_iterate_derivative_X_pow_one_sub_pow k n hk.le
-  constructor <;> simp [hr, zero_pow (by omega : n - k ≠ 0)]
-
-private lemma hasDerivAt_neg_one_pow_factorial_inv {a c : ℝ} (ha : 0 < a) (hc : 0 < c)
-    (m : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    HasDerivAt
-      (fun s : ℝ ↦ (-1 : ℝ) ^ m * (m.factorial : ℝ) * a ^ m / (c + a * s) ^ (m + 1))
-      ((-1 : ℝ) ^ (m + 1) * ((m + 1).factorial : ℝ) * a ^ (m + 1) / (c + a * t) ^ (m + 2)) t := by
-  have hlin : HasDerivAt (fun s : ℝ ↦ c + a * s) a t := by
-    simpa using ((hasDerivAt_id t).const_mul a).const_add c
-  have hinv := ((hlin.fun_pow (m + 1)).inv (pow_ne_zero (m + 1) (by positivity))).const_mul
-    ((-1 : ℝ) ^ m * (m.factorial : ℝ) * a ^ m)
-  refine hinv.congr_deriv ?_
-  have hbase : c + a * t ≠ 0 := by positivity
-  rw [Nat.factorial_succ, Nat.cast_mul, pow_succ (-1 : ℝ) m, pow_succ a m]
-  push_cast; field_simp [hbase]; ring
-
-private lemma ibp_rodrigues_step {n : ℕ} {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
-    ∀ m ≤ n,
-      ∫ t in (0 : ℝ)..1,
-          (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n).eval t *
-            ((-1 : ℝ) ^ n * (n.factorial : ℝ) * a ^ n / (c + a * t) ^ (n + 1)) =
-        (-1 : ℝ) ^ m * ∫ t in (0 : ℝ)..1,
-          (Polynomial.derivative^[m] (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)).eval t *
-            ((-1 : ℝ) ^ (n - m) * ((n - m).factorial : ℝ) * a ^ (n - m) /
-              (c + a * t) ^ (n - m + 1))
+private lemma ibp_rodrigues_linear {n : ℕ} {a b : ℝ}
+    (hpos : ∀ t ∈ Set.Icc (0 : ℝ) 1, 0 < a + b * t) : ∀ m ≤ n,
+      ∫ t in (0 : ℝ)..1, (rodriguesPoly n).eval t *
+          ((n.factorial : ℝ) * b ^ n / (a + b * t) ^ (n + 1)) =
+        ∫ t in (0 : ℝ)..1, (Polynomial.derivative^[m] (rodriguesPoly n)).eval t *
+          (((n - m).factorial : ℝ) * b ^ (n - m) / (a + b * t) ^ (n - m + 1))
   | 0, _ => by simp
   | m + 1, hm => by
-    rw [ibp_rodrigues_step ha hc m (Nat.le_of_succ_le hm)]
-    let q : ℝ[X] := Polynomial.derivative^[m] (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)
+    rw [ibp_rodrigues_linear hpos m (Nat.le_of_succ_le hm)]
+    let q : ℝ[X] := Polynomial.derivative^[m] (rodriguesPoly n)
     let k : ℕ := n - (m + 1)
-    let v : ℝ → ℝ := fun t ↦ (-1 : ℝ) ^ k * (k.factorial : ℝ) * a ^ k / (c + a * t) ^ (k + 1)
-    let v' : ℝ → ℝ := fun t ↦
-      (-1 : ℝ) ^ (k + 1) * ((k + 1).factorial : ℝ) * a ^ (k + 1) / (c + a * t) ^ (k + 2)
-    have hv' : IntervalIntegrable v' volume 0 1 := ContinuousOn.intervalIntegrable <|
-      ContinuousOn.div (by fun_prop) (by fun_prop) fun t ht ↦ by
-        rw [Set.uIcc_of_le zero_le_one] at ht
-        exact pow_ne_zero (k + 2) (by nlinarith [ht.1] : c + a * t ≠ 0)
-    have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul
-      (fun t _ ↦ Polynomial.hasDerivAt q t)
-      (fun t ht ↦ by
-        rw [Set.uIcc_of_le zero_le_one] at ht
-        exact hasDerivAt_neg_one_pow_factorial_inv ha hc k ht.1)
-      ((by fun_prop : Continuous fun t : ℝ ↦ q.derivative.eval t).intervalIntegrable 0 1) hv'
-    have hend := eval_iterate_derivative_endpoints (by omega : m < n)
-    rw [hend.1, hend.2, zero_mul, zero_mul, sub_self, zero_sub] at hibp
-    have hv'_eq : (fun t ↦ q.eval t * v' t) =
-        fun t ↦ (Polynomial.derivative^[m]
-            (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)).eval t *
-          ((-1 : ℝ) ^ (n - m) * ((n - m).factorial : ℝ) * a ^ (n - m) /
-            (c + a * t) ^ (n - m + 1)) := by
-      ext t; dsimp only [v', q, k]
-      rw [show n - m = n - (m + 1) + 1 by omega,
-        show n - (m + 1) + 2 = n - (m + 1) + 1 + 1 by omega]
-    have hv_eq : (fun t ↦ q.derivative.eval t * v t) =
-        fun t ↦ (Polynomial.derivative^[m + 1]
-          (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)).eval t *
-            ((-1 : ℝ) ^ (n - (m + 1)) * ((n - (m + 1)).factorial : ℝ) * a ^ (n - (m + 1)) /
-              (c + a * t) ^ (n - (m + 1) + 1)) := by
-      ext t; simp only [v, k, q, Function.iterate_succ_apply']
-    rw [← hv'_eq, hibp, hv_eq, pow_succ (-1 : ℝ) m]; ring
+    let v : ℝ → ℝ := fun t ↦ (k.factorial : ℝ) * b ^ k / (a + b * t) ^ (k + 1)
+    let v' : ℝ → ℝ := fun t ↦ -(((k + 1).factorial : ℝ) * b ^ (k + 1) / (a + b * t) ^ (k + 2))
+    have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul (v := v) (v' := v')
+      (fun t _ ↦ Polynomial.hasDerivAt q t) (fun t ht ↦ by
+        rw [Set.uIcc_of_le zero_le_one] at ht; have hd := (hpos t ht).ne'
+        refine ((((by simpa using ((hasDerivAt_id t).const_mul b).const_add a :
+          HasDerivAt (fun s : ℝ ↦ a + b * s) b t).fun_pow (k + 1)).inv
+            (pow_ne_zero (k + 1) hd)).const_mul ((k.factorial : ℝ) * b ^ k)).congr_deriv ?_
+        dsimp only [v']; rw [Nat.factorial_succ, Nat.cast_mul, pow_succ b k]
+        push_cast; field_simp [hd]; ring)
+      ((by fun_prop : Continuous fun t : ℝ ↦ q.derivative.eval t).intervalIntegrable 0 1)
+      (ContinuousOn.intervalIntegrable <| ContinuousOn.neg <| ContinuousOn.div (by fun_prop)
+        (by fun_prop) fun t ht ↦ by
+          rw [Set.uIcc_of_le zero_le_one] at ht; exact pow_ne_zero (k + 2) (hpos t ht).ne')
+    obtain ⟨r, hr⟩ := exists_mul_eq_iterate_derivative_X_pow_one_sub_pow m n (by omega)
+    rw [show q.eval 0 = 0 by simp [q, hr, zero_pow (by omega : n - m ≠ 0)],
+      show q.eval 1 = 0 by simp [q, hr, zero_pow (by omega : n - m ≠ 0)],
+      zero_mul, zero_mul, sub_self, zero_sub] at hibp
+    rw [show ∫ t in (0 : ℝ)..1, (Polynomial.derivative^[m] (rodriguesPoly n)).eval t *
+          (((n - m).factorial : ℝ) * b ^ (n - m) / (a + b * t) ^ (n - m + 1)) =
+        -(∫ t in (0 : ℝ)..1, q.eval t * v' t) by
+      rw [← intervalIntegral.integral_neg]; refine intervalIntegral.integral_congr fun t _ ↦ ?_
+      dsimp only [v', q, k]; rw [show n - m = n - (m + 1) + 1 by omega]; ring, hibp, neg_neg]
+    exact intervalIntegral.integral_congr fun _ _ ↦ by
+      dsimp only [v, k, q]; rw [Function.iterate_succ_apply']
 
-private lemma integral_pow_mul_one_sub_pow_div_add_mul {n : ℕ} {a c : ℝ}
-    (ha : 0 < a) (hc : 0 < c) :
-    ∫ t in Set.Ioo (0 : ℝ) 1, a ^ n * t ^ n * (1 - t) ^ n / (c + a * t) ^ (n + 1) =
+/-- Rodrigues $n$-fold integration by parts for
+$\int_0^1 \widetilde{P}_n(t)/(a + b t)\,dt$. -/
+theorem integral_shiftedLegendre_div_linear {n : ℕ} {a b : ℝ}
+    (hpos : ∀ t ∈ Set.Icc (0 : ℝ) 1, 0 < a + b * t) :
+    ∫ t in Set.Ioo (0 : ℝ) 1, b ^ n * t ^ n * (1 - t) ^ n / (a + b * t) ^ (n + 1) =
       ∫ t in Set.Ioo (0 : ℝ) 1,
-        Polynomial.aeval t (Polynomial.shiftedLegendre n) / (c + a * t) := by
+        Polynomial.aeval t (Polynomial.shiftedLegendre n) / (a + b * t) := by
   rw [setIntegral_Ioo_eq_intervalIntegral, setIntegral_Ioo_eq_intervalIntegral]
-  have hibp := ibp_rodrigues_step (n := n) ha hc n le_rfl
+  have hibp := ibp_rodrigues_linear (n := n) hpos n le_rfl
   simp only [Nat.sub_self, pow_zero, Nat.factorial_zero, Nat.cast_one, mul_one, zero_add,
     pow_one] at hibp
-  have hlhs :
-      ∫ t in (0 : ℝ)..1,
-          (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n).eval t *
-            ((-1 : ℝ) ^ n * (n.factorial : ℝ) * a ^ n / (c + a * t) ^ (n + 1)) =
-        ((-1 : ℝ) ^ n * (n.factorial : ℝ)) *
-          ∫ t in (0 : ℝ)..1, a ^ n * t ^ n * (1 - t) ^ n / (c + a * t) ^ (n + 1) := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub,
-      Polynomial.eval_one]; ring
-  have hrhs :
-      (-1 : ℝ) ^ n *
-          ∫ t in (0 : ℝ)..1,
-            (Polynomial.derivative^[n] (Polynomial.X ^ n * (1 - Polynomial.X : ℝ[X]) ^ n)).eval t *
-              (1 / (c + a * t)) =
-        ((-1 : ℝ) ^ n * (n.factorial : ℝ)) *
-          ∫ t in (0 : ℝ)..1, Polynomial.aeval t (Polynomial.shiftedLegendre n) / (c + a * t) := by
-    rw [← intervalIntegral.integral_const_mul ((-1 : ℝ) ^ n),
-      ← intervalIntegral.integral_const_mul ((-1 : ℝ) ^ n * (n.factorial : ℝ))]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [← factorial_mul_aeval_shiftedLegendre]; ring
-  rw [hlhs, hrhs] at hibp
-  exact mul_left_cancel₀ (mul_ne_zero (pow_ne_zero n (by norm_num))
-    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))) hibp
+  rw [show ∫ t in (0 : ℝ)..1, (rodriguesPoly n).eval t *
+          ((n.factorial : ℝ) * b ^ n / (a + b * t) ^ (n + 1)) =
+        (n.factorial : ℝ) * ∫ t in (0 : ℝ)..1,
+          b ^ n * t ^ n * (1 - t) ^ n / (a + b * t) ^ (n + 1) by
+      rw [← intervalIntegral.integral_const_mul]
+      exact intervalIntegral.integral_congr fun _ _ ↦ by simp [rodriguesPoly]; ring,
+    show ∫ t in (0 : ℝ)..1, (Polynomial.derivative^[n] (rodriguesPoly n)).eval t *
+          (1 / (a + b * t)) =
+        (n.factorial : ℝ) * ∫ t in (0 : ℝ)..1,
+          Polynomial.aeval t (Polynomial.shiftedLegendre n) / (a + b * t) by
+      rw [← intervalIntegral.integral_const_mul]
+      exact intervalIntegral.integral_congr fun _ _ ↦ by
+        rw [← factorial_mul_aeval_shiftedLegendre]; ring] at hibp
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) hibp
 
-private lemma integral_one_sub_pow_div_eq_subst (n : ℕ) {a : ℝ} (ha : a ∈ Set.Ioo (0 : ℝ) 1) :
-    ∫ w in Set.Ioo (0 : ℝ) 1, (1 - w) ^ n / (1 - (1 - a) * w) =
-      ∫ z in Set.Ioo (0 : ℝ) 1, a ^ n * z ^ n / (1 - (1 - a) * z) ^ (n + 1) := by
-  rw [setIntegral_Ioo_eq_intervalIntegral, setIntegral_Ioo_eq_intervalIntegral]
-  let φ : ℝ → ℝ := fun z ↦ (1 - z) / (1 - (1 - a) * z)
-  let φ' : ℝ → ℝ := fun z ↦ -a / (1 - (1 - a) * z) ^ 2
-  let g : ℝ → ℝ := fun w ↦ (1 - w) ^ n / (1 - (1 - a) * w)
-  have hderiv : ∀ z ∈ [[(0 : ℝ), 1]], HasDerivAt φ (φ' z) z := fun z hz ↦ by
-    rw [Set.uIcc_of_le zero_le_one] at hz
-    have hpos := (one_sub_one_sub_mul_pos_Icc ha hz).ne'
-    have hnum : HasDerivAt (fun t : ℝ ↦ 1 - t) (-1) z := by
-      simpa using (hasDerivAt_id z).const_sub 1
-    have hden : HasDerivAt (fun t : ℝ ↦ 1 - (1 - a) * t) (-(1 - a)) z := by
-      simpa using ((hasDerivAt_id z).const_mul (1 - a)).const_sub 1
-    refine (hnum.div hden hpos).congr_deriv ?_; dsimp only [φ']; field_simp [hpos]; ring
-  have hcont_φ' : ContinuousOn φ' [[(0 : ℝ), 1]] :=
-    ContinuousOn.div (by fun_prop) (by fun_prop) fun z hz ↦ by
-      rw [Set.uIcc_of_le zero_le_one] at hz
-      exact pow_ne_zero 2 (one_sub_one_sub_mul_pos_Icc ha hz).ne'
-  have hcont_g : ContinuousOn g (φ '' [[(0 : ℝ), 1]]) := by
-    refine ContinuousOn.mono (s := Set.Icc (0 : ℝ) 1)
-      (ContinuousOn.div (by fun_prop) (by fun_prop) fun w hw ↦
-        (one_sub_one_sub_mul_pos_Icc ha hw).ne') ?_
-    rintro w ⟨z, hz, rfl⟩
-    rw [Set.uIcc_of_le zero_le_one] at hz
-    have hpos := one_sub_one_sub_mul_pos_Icc ha hz
-    exact ⟨div_nonneg (sub_nonneg.mpr hz.2) hpos.le,
-      (div_le_one hpos).mpr (by nlinarith [ha.1, hz.1])⟩
-  have hsub := intervalIntegral.integral_comp_mul_deriv' hderiv hcont_φ' hcont_g
-  rw [show φ 0 = 1 by simp [φ], show φ 1 = 0 by simp [φ],
-    intervalIntegral.integral_symm 0 1] at hsub
-  have heq : (∫ z in (0 : ℝ)..1, -(g (φ z) * φ' z)) =
-      ∫ z in (0 : ℝ)..1, a ^ n * z ^ n / (1 - (1 - a) * z) ^ (n + 1) := by
-    refine intervalIntegral.integral_congr fun z hz ↦ ?_
-    rw [Set.uIcc_of_le zero_le_one] at hz
-    have hpos := (one_sub_one_sub_mul_pos_Icc ha hz).ne'
-    have h1m : 1 - φ z = a * z / (1 - (1 - a) * z) := by
-      dsimp only [φ]; rw [one_sub_div hpos]; ring
-    have h1ma : 1 - (1 - a) * φ z = a / (1 - (1 - a) * z) := by
-      dsimp only [φ]; rw [mul_div_assoc', one_sub_div hpos]; ring
-    dsimp only [g, φ']
-    rw [h1m, h1ma, div_pow, mul_pow, pow_succ]; field_simp [hpos, ha.1.ne']; ring
-  rw [← heq, intervalIntegral.integral_neg]
-  simp only [Function.comp_apply] at hsub
-  dsimp only [g] at hsub ⊢
-  linarith [hsub]
+/-- Bilinear expansion of $\iint_{(0,1)^2} K(x,y) P(x) Q(y)\,dx\,dy$ for integer polynomials. -/
+theorem integral_unitSq_poly_mul {K : ℝ × ℝ → ℝ} (n : ℕ) (P Q : ℤ[X])
+    (hP : P.natDegree ≤ n) (hQ : Q.natDegree ≤ n)
+    (hint : ∀ r s, IntegrableOn (fun p : ℝ × ℝ ↦ K p * p.1 ^ r * p.2 ^ s)
+      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1)) :
+    (∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1,
+        K (x, y) * Polynomial.aeval x P * Polynomial.aeval y Q) =
+      ∑ r ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (n + 1),
+        ((P.coeff r * Q.coeff s : ℤ) : ℝ) *
+          ∫ p in Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1, K p * p.1 ^ r * p.2 ^ s := by
+  let S : Set (ℝ × ℝ) := Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1
+  have hS : MeasurableSet S := measurableSet_Ioo.prod measurableSet_Ioo
+  let I : Finset (ℕ × ℕ) := Finset.range (n + 1) ×ˢ Finset.range (n + 1)
+  have hae : ∀ (R : ℤ[X]), R.natDegree ≤ n → ∀ (t : ℝ),
+      (aeval t R : ℝ) = ∑ r ∈ Finset.range (n + 1), (R.coeff r : ℝ) * t ^ r := fun R hR t ↦ by
+    rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hR)]
+    exact Finset.sum_congr rfl fun _ _ ↦ by simp [Algebra.smul_def]
+  have hpt : ∀ p ∈ S, K p * aeval p.1 P * aeval p.2 Q =
+      ∑ rs ∈ I, ((P.coeff rs.1 * Q.coeff rs.2 : ℤ) : ℝ) * (K p * p.1 ^ rs.1 * p.2 ^ rs.2) :=
+    fun p _ ↦ by
+      rw [hae P hP p.1, hae Q hQ p.2, Finset.sum_product]; simp_rw [Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by push_cast; ring
+  let g : ℕ × ℕ → ℝ × ℝ → ℝ := fun rs p ↦
+    ((P.coeff rs.1 * Q.coeff rs.2 : ℤ) : ℝ) * (K p * p.1 ^ rs.1 * p.2 ^ rs.2)
+  have hgi : ∀ rs ∈ I, IntegrableOn (g rs) S := fun rs _ ↦ (hint rs.1 rs.2).const_mul _
+  have hsum_int : IntegrableOn (fun p ↦ ∑ rs ∈ I, g rs p) S := integrable_finsetSum I hgi
+  have hprod := setIntegral_prod (fun p : ℝ × ℝ ↦ K p * aeval p.1 P * aeval p.2 Q)
+    (by rw [← Measure.volume_eq_prod]
+        exact hsum_int.congr_fun (fun p hp ↦ (hpt p hp).symm) hS)
+  rw [← hprod, ← Measure.volume_eq_prod, setIntegral_congr_fun hS hpt, integral_finsetSum I hgi,
+    Finset.sum_product]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
+    rw [MeasureTheory.integral_const_mul]
+
+/-- Integrability of the Beukers logarithmic monomial kernel on $(0, 1)^2$. -/
+theorem integrableOn_beukersMonomialKernel (r s : ℕ) :
+    IntegrableOn
+      (fun p : ℝ × ℝ ↦ (-Real.log (p.1 * p.2)) / (1 - p.1 * p.2) * p.1 ^ r * p.2 ^ s)
+      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) :=
+  integrableOn_monomialKernel r s
 
 private lemma shiftedLegendre_bounded_on_Ioo (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Set.Ioo (0 : ℝ) 1,
@@ -1019,78 +1202,239 @@ private lemma shiftedLegendre_bounded_on_Ioo (n : ℕ) :
   exact ⟨|Polynomial.aeval t₀ (Polynomial.shiftedLegendre n)|, abs_nonneg _,
     fun _ ht ↦ ht₀ (Set.Ioo_subset_Icc_self ht)⟩
 
-private lemma abs_H_le_kernel (n : ℕ) {C x y z : ℝ}
-    (hC : |Polynomial.aeval y (Polynomial.shiftedLegendre n)| ≤ C)
-    (hx : x ∈ Set.Ioo (0 : ℝ) 1) (hy : y ∈ Set.Ioo (0 : ℝ) 1) (hz : z ∈ Set.Ioo (0 : ℝ) 1) :
-    |x ^ n * (1 - x) ^ n * y ^ n * z ^ n * Polynomial.aeval y (Polynomial.shiftedLegendre n) /
-        (1 - (1 - x * y) * z) ^ (n + 1)| ≤
-      C / (1 - (1 - x * y) * z) := by
-  have hpos := one_sub_one_sub_mul_pos hx hy hz
-  have hpow : (x * y * z / (1 - (1 - x * y) * z)) ^ n ≤ 1 :=
-    pow_le_one₀ (div_nonneg (mul_nonneg (mul_pos hx.1 hy.1).le hz.1.le) hpos.le)
-      ((div_le_one hpos).mpr (by linarith [hz.2]))
-  have h1mx : |(1 - x) ^ n| ≤ 1 := by
-    rw [abs_of_nonneg (pow_nonneg (sub_pos.mpr hx.2).le n)]
-    exact pow_le_one₀ (sub_pos.mpr hx.2).le (by linarith [hx.1])
-  have hde :
-      |x ^ n * (1 - x) ^ n * y ^ n * z ^ n * Polynomial.aeval y (Polynomial.shiftedLegendre n) /
-          (1 - (1 - x * y) * z) ^ (n + 1)| =
-        (|(1 - x) ^ n| * |Polynomial.aeval y (Polynomial.shiftedLegendre n)| *
-          (x * y * z / (1 - (1 - x * y) * z)) ^ n) / (1 - (1 - x * y) * z) := by
-    rw [abs_div, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos (pow_pos hpos (n + 1)),
-      abs_of_nonneg (pow_nonneg hx.1.le n), abs_of_nonneg (pow_nonneg hy.1.le n),
-      abs_of_nonneg (pow_nonneg hz.1.le n), div_pow, mul_pow, mul_pow, pow_succ]
-    field_simp [hpos.ne']
-  rw [hde]
-  refine div_le_div_of_nonneg_right ?_ hpos.le
-  have h1C : |(1 - x) ^ n| * |Polynomial.aeval y (Polynomial.shiftedLegendre n)| ≤ 1 * C :=
-    mul_le_mul h1mx hC (abs_nonneg _) zero_le_one
-  have hpow_nn : 0 ≤ (x * y * z / (1 - (1 - x * y) * z)) ^ n :=
-    pow_nonneg (div_nonneg (mul_nonneg (mul_pos hx.1 hy.1).le hz.1.le) hpos.le) n
-  calc |(1 - x) ^ n| * |Polynomial.aeval y (Polynomial.shiftedLegendre n)| *
-        (x * y * z / (1 - (1 - x * y) * z)) ^ n
-      ≤ (1 * C) * 1 :=
-        mul_le_mul h1C hpow hpow_nn
-          ((mul_nonneg (abs_nonneg _) (abs_nonneg _)).trans h1C)
-    _ = C := by ring
+private lemma integrableOn_inner_of_cube {C : ℝ} (f : (ℝ × ℝ) × ℝ → ℝ)
+    (hc : ContinuousOn f ((Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1))
+    (h : ∀ p ∈ ((Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1),
+      |f p| ≤ C / (1 - (1 - p.1.1 * p.1.2) * p.2)) :
+    IntegrableOn (fun q : ℝ × ℝ ↦ ∫ w in Set.Ioo (0 : ℝ) 1, f (q, w))
+      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
+  let s₃ : Set ((ℝ × ℝ) × ℝ) :=
+    (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1
+  have hm_set : MeasurableSet s₃ :=
+    (measurableSet_Ioo.prod measurableSet_Ioo).prod measurableSet_Ioo
+  have h3 : IntegrableOn f s₃ (volume.prod volume) := by
+    rw [← Measure.volume_eq_prod]
+    refine (integrableOn_beukersKernel_three_left.const_mul C).mono'
+      (hc.aestronglyMeasurable hm_set) ?_
+    filter_upwards [ae_restrict_mem hm_set] with p hp
+    rw [Real.norm_eq_abs]; exact (h p hp).trans_eq (by ring)
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at h3
+  exact h3.integral_prod_left
 
-private lemma integrableOn_kernel_mul_shiftedLegendre (n : ℕ) :
-    IntegrableOn
-      (fun q : ℝ × ℝ ↦
-        (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) *
-          Polynomial.aeval q.1 (Polynomial.shiftedLegendre n) *
-          Polynomial.aeval q.2 (Polynomial.shiftedLegendre n))
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
-  obtain ⟨C, _, hC⟩ := shiftedLegendre_bounded_on_Ioo n
-  have hm_set : MeasurableSet (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1 : Set (ℝ × ℝ)) :=
-    measurableSet_Ioo.prod measurableSet_Ioo
-  have hk0 : IntegrableOn (fun q : ℝ × ℝ ↦ (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2))
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
-    simpa only [pow_zero, mul_one] using integrableOn_monomialKernel 0 0
-  have hcont : ContinuousOn
-      (fun q : ℝ × ℝ ↦ (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) *
-        Polynomial.aeval q.1 (Polynomial.shiftedLegendre n) *
-        Polynomial.aeval q.2 (Polynomial.shiftedLegendre n))
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := fun q hq ↦ by
-    have hxy := mul_mem_Ioo hq.1 hq.2
-    exact ((((continuousAt_id.fst.mul continuousAt_id.snd).log hxy.1.ne').neg.div
-      (continuousAt_const.sub (continuousAt_id.fst.mul continuousAt_id.snd))
-      (sub_pos.mpr hxy.2).ne').mul
-      ((Polynomial.continuous_aeval _).continuousAt.comp continuousAt_id.fst)).mul
-      ((Polynomial.continuous_aeval _).continuousAt.comp continuousAt_id.snd) |>.continuousWithinAt
-  refine (hk0.const_mul (C * C)).mono' (hcont.aestronglyMeasurable hm_set) ?_
-  filter_upwards [ae_restrict_mem hm_set] with q hq
-  have hxy := mul_mem_Ioo hq.1 hq.2
-  have hlog_nn : 0 ≤ -Real.log (q.1 * q.2) := neg_nonneg.mpr (Real.log_nonpos hxy.1.le hxy.2.le)
-  have hden_pos : 0 < 1 - q.1 * q.2 := sub_pos.mpr hxy.2
-  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (div_nonneg hlog_nn hden_pos.le)]
-  calc (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) *
-        |Polynomial.aeval q.1 (Polynomial.shiftedLegendre n)| *
-        |Polynomial.aeval q.2 (Polynomial.shiftedLegendre n)|
-      ≤ (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) * C * C :=
-        mul_le_mul (mul_le_mul_of_nonneg_left (hC q.1 hq.1) (div_nonneg hlog_nn hden_pos.le))
-          (hC q.2 hq.2) (abs_nonneg _) (by positivity)
-    _ = C * C * ((-Real.log (q.1 * q.2)) / (1 - q.1 * q.2)) := by ring
+private lemma integral_Ioo_Pn_div_den3 (n : ℕ) {a w : ℝ}
+    (ha : a ∈ Set.Ioo (0 : ℝ) 1) (hw : w ∈ Set.Ioo (0 : ℝ) 1) :
+    ∫ t in Set.Ioo (0 : ℝ) 1,
+        Polynomial.aeval t (Polynomial.shiftedLegendre n) / (1 - (1 - a * t) * w) =
+      ∫ t in Set.Ioo (0 : ℝ) 1,
+        (a * w) ^ n * t ^ n * (1 - t) ^ n / (1 - (1 - a * t) * w) ^ (n + 1) := by
+  have hpos : ∀ t ∈ Set.Icc (0 : ℝ) 1, 0 < (1 - w) + (a * w) * t := fun t ht ↦ by
+    have := mul_pos ha.1 hw.1; nlinarith [hw.2, ht.1]
+  simpa only [show ∀ t : ℝ, (1 - w) + a * w * t = 1 - (1 - a * t) * w from fun _ ↦ by ring] using
+    (integral_shiftedLegendre_div_linear (n := n) hpos).symm
+
+private lemma integral_Ioo_w_subst (n : ℕ) {a : ℝ} (ha : a ∈ Set.Ioo (0 : ℝ) 1) :
+    ∫ w in Set.Ioo (0 : ℝ) 1, w ^ n / (1 - (1 - a) * w) ^ (n + 1) =
+      ∫ v in Set.Ioo (0 : ℝ) 1, (1 - v) ^ n / (a ^ n * (1 - (1 - a) * v)) := by
+  rw [setIntegral_Ioo_eq_intervalIntegral, setIntegral_Ioo_eq_intervalIntegral]
+  let φ : ℝ → ℝ := fun v ↦ (1 - v) / (1 - (1 - a) * v)
+  let φ' : ℝ → ℝ := fun v ↦ -a / (1 - (1 - a) * v) ^ 2
+  let g : ℝ → ℝ := fun w ↦ w ^ n / (1 - (1 - a) * w) ^ (n + 1)
+  have hsub := intervalIntegral.integral_comp_mul_deriv' (f := φ) (f' := φ') (g := g)
+    (fun v hv ↦ by
+      rw [Set.uIcc_of_le zero_le_one] at hv
+      have hd := (one_sub_one_sub_mul_pos_Icc ha hv).ne'
+      exact ((by simpa using (hasDerivAt_id v).const_sub 1 :
+          HasDerivAt (fun t : ℝ ↦ 1 - t) (-1) v).div
+        (by simpa using ((hasDerivAt_id v).const_mul (1 - a)).const_sub 1 :
+          HasDerivAt (fun t : ℝ ↦ 1 - (1 - a) * t) (-(1 - a)) v) hd).congr_deriv
+        (by dsimp only [φ']; field_simp [hd]; ring))
+    (ContinuousOn.div (by fun_prop) (by fun_prop) fun v hv ↦ by
+      rw [Set.uIcc_of_le zero_le_one] at hv
+      exact pow_ne_zero 2 (one_sub_one_sub_mul_pos_Icc ha hv).ne')
+    ((ContinuousOn.div (by fun_prop) (by fun_prop) fun w hw ↦
+      pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos_Icc ha hw).ne').mono <| by
+      rintro _ ⟨v, hv, rfl⟩; rw [Set.uIcc_of_le zero_le_one] at hv
+      have hd := one_sub_one_sub_mul_pos_Icc ha hv
+      exact ⟨div_nonneg (by linarith [hv.2]) hd.le,
+        (div_le_one hd).mpr (by nlinarith [ha.1, hv.1])⟩)
+  rw [show φ 0 = 1 by simp [φ], show φ 1 = 0 by simp [φ],
+    intervalIntegral.integral_symm 0 1] at hsub
+  dsimp only [Function.comp_apply] at hsub
+  rw [show (fun w : ℝ ↦ w ^ n / (1 - (1 - a) * w) ^ (n + 1)) = g from rfl,
+    show ∫ w in (0 : ℝ)..1, g w = ∫ v in (0 : ℝ)..1, -(g (φ v) * φ' v) by
+      rw [intervalIntegral.integral_neg]; linarith]
+  refine intervalIntegral.integral_congr fun v hv ↦ ?_
+  rw [Set.uIcc_of_le zero_le_one] at hv; set d : ℝ := 1 - (1 - a) * v
+  have hd : d ≠ 0 := (one_sub_one_sub_mul_pos_Icc ha hv).ne'
+  have h1m : 1 - (1 - a) * φ v = a / d := by
+    change 1 - (1 - a) * ((1 - v) / d) = a / d; field_simp [hd]; dsimp only [d]; ring
+  dsimp only [g, φ']; rw [h1m]
+  change -(((1 - v) / d) ^ n / (a / d) ^ (n + 1) * (-a / d ^ 2)) = _
+  rw [div_pow, div_pow, pow_succ a n, pow_succ d n]; field_simp [ha.1.ne', hd]
+
+private lemma integral_Ioo_mul_eq (c : ℝ) (g : ℝ → ℝ) {f : ℝ → ℝ}
+    (h : ∀ t ∈ Set.Ioo (0 : ℝ) 1, f t = c * g t) :
+    ∫ t in Set.Ioo (0 : ℝ) 1, f t = c * ∫ t in Set.Ioo (0 : ℝ) 1, g t := by
+  rw [← integral_const_mul]; exact setIntegral_congr_fun measurableSet_Ioo h
+
+private lemma abs_Pn_mul_one_sub_le {n : ℕ} {C a b c : ℝ}
+    (hP : ∀ t ∈ Set.Ioo (0 : ℝ) 1, |Polynomial.aeval t (Polynomial.shiftedLegendre n)| ≤ C)
+    (ha : a ∈ Set.Ioo (0 : ℝ) 1) (hb : b ∈ Set.Ioo (0 : ℝ) 1) (hc : c ∈ Set.Ioo (0 : ℝ) 1) :
+    |Polynomial.aeval a (Polynomial.shiftedLegendre n) * (1 - b) ^ n * (1 - c) ^ n /
+        (1 - (1 - a * b) * c)| ≤ C / (1 - (1 - a * b) * c) := by
+  have hd := one_sub_one_sub_mul_pos ha hb hc
+  rw [abs_div, abs_mul, abs_mul, abs_of_nonneg (pow_nonneg (sub_pos.mpr hb.2).le n),
+    abs_of_nonneg (pow_nonneg (sub_pos.mpr hc.2).le n), abs_of_pos hd]
+  exact div_le_div_of_nonneg_right ((mul_le_of_le_one_right (mul_nonneg (abs_nonneg _)
+    (pow_nonneg (sub_pos.mpr hb.2).le n))
+    (pow_le_one₀ (sub_pos.mpr hc.2).le (by linarith [hc.1]))).trans
+    ((mul_le_of_le_one_right (abs_nonneg _)
+      (pow_le_one₀ (sub_pos.mpr hb.2).le (by linarith [hb.1]))).trans (hP _ ha))) hd.le
+
+private lemma mul_pow_div_den3_le (n : ℕ) {x y w : ℝ}
+    (hx : x ∈ Set.Ioo (0 : ℝ) 1) (hy : y ∈ Set.Ioo (0 : ℝ) 1) (hw : w ∈ Set.Ioo (0 : ℝ) 1) :
+    x ^ n * y ^ n * w ^ n / (1 - (1 - x * y) * w) ^ (n + 1) ≤ 1 / (1 - (1 - x * y) * w) := by
+  have hd := one_sub_one_sub_mul_pos hx hy hw
+  rw [show x ^ n * y ^ n * w ^ n / (1 - (1 - x * y) * w) ^ (n + 1) =
+      (x * y * w / (1 - (1 - x * y) * w)) ^ n / (1 - (1 - x * y) * w) by
+    rw [div_pow, mul_pow, mul_pow, pow_succ]; field_simp [hd.ne'] ]
+  exact div_le_div_of_nonneg_right (pow_le_one₀ (div_nonneg (mul_nonneg
+    (mul_nonneg hx.1.le hy.1.le) hw.1.le) hd.le) ((div_le_one hd).mpr (by linarith [hw.2]))) hd.le
+
+private lemma beukers_triple_ibp_x (n : ℕ) {y : ℝ} (hy : y ∈ Set.Ioo (0 : ℝ) 1) :
+    (∫ x in Set.Ioo (0 : ℝ) 1, ∫ w in Set.Ioo (0 : ℝ) 1,
+        Polynomial.aeval x (Polynomial.shiftedLegendre n) *
+          Polynomial.aeval y (Polynomial.shiftedLegendre n) / (1 - (1 - x * y) * w)) =
+      ∫ x in Set.Ioo (0 : ℝ) 1, ∫ v in Set.Ioo (0 : ℝ) 1,
+        Polynomial.aeval y (Polynomial.shiftedLegendre n) * (1 - x) ^ n * (1 - v) ^ n /
+          (1 - (1 - x * y) * v) := by
+  let P : ℝ → ℝ := fun t ↦ Polynomial.aeval t (Polynomial.shiftedLegendre n)
+  let I01 : Set ℝ := Set.Ioo (0 : ℝ) 1
+  obtain ⟨C, hC, hP⟩ := shiftedLegendre_bounded_on_Ioo n
+  have hintA : IntegrableOn (fun q : ℝ × ℝ ↦ P q.1 * P y / (1 - (1 - q.1 * y) * q.2))
+      (I01 ×ˢ I01) :=
+    integrableOn_of_le_kernel_two (C := C * C) hy
+      ((((Polynomial.continuous_aeval _).comp continuous_fst).continuousOn.mul
+        continuousOn_const).div (by fun_prop) fun (q : ℝ × ℝ) (hq : q ∈ I01 ×ˢ I01) ↦
+        (one_sub_one_sub_mul_pos hq.1 hy hq.2).ne') fun q hq ↦ by
+      have hd := one_sub_one_sub_mul_pos hy hq.1 hq.2
+      rw [mul_comm q.1 y, abs_div, abs_mul, abs_of_pos hd]
+      exact div_le_div_of_nonneg_right (mul_le_mul (hP _ hq.1) (hP _ hy) (abs_nonneg _) hC) hd.le
+  have hintB : IntegrableOn (fun q : ℝ × ℝ ↦ P y * q.1 ^ n * (1 - q.1) ^ n * y ^ n * q.2 ^ n /
+      (1 - (1 - q.1 * y) * q.2) ^ (n + 1)) (I01 ×ˢ I01) :=
+    integrableOn_of_le_kernel_two (C := C) hy
+      (ContinuousOn.div (by fun_prop) (by fun_prop) fun (q : ℝ × ℝ) (hq : q ∈ I01 ×ˢ I01) ↦
+        pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos hq.1 hy hq.2).ne') fun q hq ↦ by
+      have hd := one_sub_one_sub_mul_pos hy hq.1 hq.2
+      have hnn : 0 ≤ y ^ n * q.1 ^ n * q.2 ^ n / (1 - (1 - y * q.1) * q.2) ^ (n + 1) := by
+        have := hy.1.le; have := hq.1.1.le; have := hq.2.1.le; positivity
+      rw [show P y * q.1 ^ n * (1 - q.1) ^ n * y ^ n * q.2 ^ n /
+            (1 - (1 - q.1 * y) * q.2) ^ (n + 1) = P y * (1 - q.1) ^ n *
+            (y ^ n * q.1 ^ n * q.2 ^ n / (1 - (1 - y * q.1) * q.2) ^ (n + 1)) by ring,
+        abs_mul, abs_mul, abs_of_nonneg (pow_nonneg (sub_pos.mpr hq.1.2).le n), abs_of_nonneg hnn]
+      exact (mul_le_mul ((mul_le_of_le_one_right (abs_nonneg _)
+        (pow_le_one₀ (sub_pos.mpr hq.1.2).le (by linarith [hq.1.1]))).trans (hP _ hy))
+        (mul_pow_div_den3_le n hy hq.1 hq.2) hnn hC).trans_eq (by ring)
+  rw [setIntegral_Ioo_swap _ hintA,
+    show (∫ w in I01, ∫ x in I01, P x * P y / (1 - (1 - x * y) * w)) =
+      ∫ w in I01, ∫ x in I01,
+        P y * x ^ n * (1 - x) ^ n * y ^ n * w ^ n / (1 - (1 - x * y) * w) ^ (n + 1) from
+      setIntegral_congr_fun measurableSet_Ioo fun w hw ↦ by
+        rw [integral_Ioo_mul_eq (P y) (fun x ↦ P x / (1 - (1 - y * x) * w))
+            (fun _ _ ↦ by ring),
+          integral_Ioo_Pn_div_den3 n hy hw, ← MeasureTheory.integral_const_mul]
+        exact setIntegral_congr_fun measurableSet_Ioo fun _ _ ↦ by rw [mul_pow]; ring,
+    ← setIntegral_Ioo_swap _ hintB]
+  refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
+  have hxy := mul_mem_Ioo hx hy
+  rw [integral_Ioo_mul_eq (P y * (1 - x) ^ n * (x * y) ^ n)
+      (fun w ↦ w ^ n / (1 - (1 - x * y) * w) ^ (n + 1)) (fun _ _ ↦ by rw [mul_pow]; ring),
+    integral_Ioo_w_subst n hxy, ← MeasureTheory.integral_const_mul]
+  exact setIntegral_congr_fun measurableSet_Ioo fun _ _ ↦ by
+    field_simp [(pow_pos hxy.1 n).ne']; dsimp only [P]; ring
+
+private lemma beukers_triple_ibp_y (n : ℕ) {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1) :
+    (∫ y in Set.Ioo (0 : ℝ) 1, ∫ v in Set.Ioo (0 : ℝ) 1,
+        Polynomial.aeval y (Polynomial.shiftedLegendre n) * (1 - x) ^ n * (1 - v) ^ n /
+          (1 - (1 - x * y) * v)) =
+      ∫ y in Set.Ioo (0 : ℝ) 1, ∫ w in Set.Ioo (0 : ℝ) 1,
+        x ^ n * (1 - x) ^ n * y ^ n * (1 - y) ^ n * w ^ n * (1 - w) ^ n /
+          (1 - (1 - x * y) * w) ^ (n + 1) := by
+  let P : ℝ → ℝ := fun t ↦ Polynomial.aeval t (Polynomial.shiftedLegendre n)
+  let I01 : Set ℝ := Set.Ioo (0 : ℝ) 1
+  obtain ⟨C, _, hP⟩ := shiftedLegendre_bounded_on_Ioo n
+  have hintC : IntegrableOn (fun q : ℝ × ℝ ↦
+      P q.1 * (1 - x) ^ n * (1 - q.2) ^ n / (1 - (1 - x * q.1) * q.2)) (I01 ×ˢ I01) :=
+    integrableOn_of_le_kernel_two (C := C) hx
+      (((((Polynomial.continuous_aeval _).comp continuous_fst).continuousOn.mul
+        continuousOn_const).mul (by fun_prop)).div (by fun_prop)
+        fun (q : ℝ × ℝ) (hq : q ∈ I01 ×ˢ I01) ↦ (one_sub_one_sub_mul_pos hx hq.1 hq.2).ne')
+      fun q hq ↦ by rw [mul_comm x q.1]; exact abs_Pn_mul_one_sub_le hP hq.1 hx hq.2
+  have hintD : IntegrableOn (fun q : ℝ × ℝ ↦
+      x ^ n * (1 - x) ^ n * q.1 ^ n * (1 - q.1) ^ n * q.2 ^ n * (1 - q.2) ^ n /
+        (1 - (1 - x * q.1) * q.2) ^ (n + 1)) (I01 ×ˢ I01) :=
+    integrableOn_of_le_kernel_two (C := 1) hx (ContinuousOn.div (by fun_prop) (by fun_prop)
+      fun (q : ℝ × ℝ) (hq : q ∈ I01 ×ˢ I01) ↦
+        pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos hx hq.1 hq.2).ne') fun q hq ↦ by
+      have := one_sub_one_sub_mul_pos hx hq.1 hq.2; have := hx.1.le; have := hq.1.1.le
+      have := hq.2.1.le; have := (sub_pos.mpr hx.2).le; have := (sub_pos.mpr hq.1.2).le
+      have := (sub_pos.mpr hq.2.2).le
+      rw [show x ^ n * (1 - x) ^ n * q.1 ^ n * (1 - q.1) ^ n * q.2 ^ n * (1 - q.2) ^ n /
+            (1 - (1 - x * q.1) * q.2) ^ (n + 1) = ((1 - x) ^ n * (1 - q.1) ^ n * (1 - q.2) ^ n) *
+            (x ^ n * q.1 ^ n * q.2 ^ n / (1 - (1 - x * q.1) * q.2) ^ (n + 1)) by ring,
+        abs_of_nonneg (by positivity)]
+      exact (mul_le_of_le_one_left (by positivity) <|
+        (mul_le_of_le_one_right (by positivity)
+          (pow_le_one₀ (sub_pos.mpr hq.2.2).le (by linarith [hq.2.1]))).trans
+          ((mul_le_of_le_one_right (by positivity)
+            (pow_le_one₀ (sub_pos.mpr hq.1.2).le (by linarith [hq.1.1]))).trans
+            (pow_le_one₀ (sub_pos.mpr hx.2).le (by linarith [hx.1])))).trans
+        (mul_pow_div_den3_le n hx hq.1 hq.2)
+  rw [setIntegral_Ioo_swap _ hintC, setIntegral_Ioo_swap _ hintD]
+  refine setIntegral_congr_fun measurableSet_Ioo fun v hv ↦ ?_
+  rw [integral_Ioo_mul_eq ((1 - x) ^ n * (1 - v) ^ n) (fun y ↦ P y / (1 - (1 - x * y) * v))
+      (fun _ _ ↦ by ring), integral_Ioo_Pn_div_den3 n hx hv, ← MeasureTheory.integral_const_mul]
+  exact setIntegral_congr_fun measurableSet_Ioo fun _ _ ↦ by rw [mul_pow]; ring
+
+/-- Shifted Legendre triple-integral representation of Beukers' triple integral:
+$I_n = \int_0^1 \int_0^1 \int_0^1 \frac{\widetilde{P}_n(x)\widetilde{P}_n(y)}{1 - (1 - xy)w}
+\,dw\,dy\,dx$. -/
+theorem beukersIntegral_eq_integral_shiftedLegendre_triple (n : ℕ) :
+    beukersIntegral n =
+      ∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1, ∫ w in Set.Ioo (0 : ℝ) 1,
+        Polynomial.aeval x (Polynomial.shiftedLegendre n) *
+          Polynomial.aeval y (Polynomial.shiftedLegendre n) / (1 - (1 - x * y) * w) := by
+  let P : ℝ → ℝ := fun t ↦ Polynomial.aeval t (Polynomial.shiftedLegendre n)
+  let I01 : Set ℝ := Set.Ioo (0 : ℝ) 1
+  obtain ⟨C, hC, hP⟩ := shiftedLegendre_bounded_on_Ioo n
+  have hint1 := integrableOn_inner_of_cube (C := C * C)
+    (fun p : (ℝ × ℝ) × ℝ ↦ P p.1.1 * P p.1.2 / (1 - (1 - p.1.1 * p.1.2) * p.2))
+    (((((Polynomial.continuous_aeval _).comp (continuous_fst.comp continuous_fst)).mul
+      ((Polynomial.continuous_aeval _).comp (continuous_snd.comp continuous_fst))).continuousOn).div
+      (by fun_prop) fun p hp ↦ (one_sub_one_sub_mul_pos hp.1.1 hp.1.2 hp.2).ne') fun p hp ↦ by
+    have hd := one_sub_one_sub_mul_pos hp.1.1 hp.1.2 hp.2; rw [abs_div, abs_mul, abs_of_pos hd]
+    exact div_le_div_of_nonneg_right
+      (mul_le_mul (hP _ hp.1.1) (hP _ hp.1.2) (abs_nonneg _) hC) hd.le
+  have hint2 := integrableOn_inner_of_cube (C := C)
+    (fun p : (ℝ × ℝ) × ℝ ↦
+      P p.1.1 * (1 - p.1.2) ^ n * (1 - p.2) ^ n / (1 - (1 - p.1.2 * p.1.1) * p.2))
+    (((((Polynomial.continuous_aeval _).comp (continuous_fst.comp continuous_fst)).continuousOn.mul
+      (by fun_prop)).mul (by fun_prop)).div (by fun_prop)
+      fun p hp ↦ (one_sub_one_sub_mul_pos hp.1.2 hp.1.1 hp.2).ne') fun p hp ↦ by
+    rw [mul_comm p.1.2 p.1.1]; exact abs_Pn_mul_one_sub_le hP hp.1.1 hp.1.2 hp.2
+  symm; calc
+    (∫ x in I01, ∫ y in I01, ∫ w in I01, P x * P y / (1 - (1 - x * y) * w))
+      = ∫ y in I01, ∫ x in I01, ∫ w in I01, P x * P y / (1 - (1 - x * y) * w) :=
+        setIntegral_Ioo_swap _ hint1
+    _ = ∫ y in I01, ∫ x in I01, ∫ v in I01,
+          P y * (1 - x) ^ n * (1 - v) ^ n / (1 - (1 - x * y) * v) :=
+        setIntegral_congr_fun measurableSet_Ioo fun _ hy ↦ beukers_triple_ibp_x n hy
+    _ = ∫ x in I01, ∫ y in I01, ∫ v in I01,
+          P y * (1 - x) ^ n * (1 - v) ^ n / (1 - (1 - x * y) * v) :=
+        setIntegral_Ioo_swap _ hint2
+    _ = beukersIntegral n := by
+        rw [beukersIntegral_def]
+        exact setIntegral_congr_fun measurableSet_Ioo fun _ hx ↦ beukers_triple_ibp_y n hx
 
 /-- Shifted Legendre polynomial-integral representation of Beukers' triple integral:
 $I_n = \int_0^1 \int_0^1 \frac{-\log(x y)}{1 - x y}
@@ -1101,202 +1445,14 @@ theorem beukersIntegral_eq_integral_shiftedLegendre (n : ℕ) :
         (-Real.log (x * y)) / (1 - x * y) *
           Polynomial.aeval x (Polynomial.shiftedLegendre n) *
           Polynomial.aeval y (Polynomial.shiftedLegendre n) := by
-  let P : ℝ → ℝ := fun t ↦ Polynomial.aeval t (Polynomial.shiftedLegendre n)
-  let F : ℝ → ℝ → ℝ → ℝ := fun x y w ↦
-    x ^ n * (1 - x) ^ n * y ^ n * (1 - y) ^ n * w ^ n * (1 - w) ^ n /
-      (1 - (1 - x * y) * w) ^ (n + 1)
-  let H : ℝ → ℝ → ℝ → ℝ := fun x y z ↦
-    x ^ n * (1 - x) ^ n * y ^ n * z ^ n * P y / (1 - (1 - x * y) * z) ^ (n + 1)
-  obtain ⟨C, _, hC⟩ := shiftedLegendre_bounded_on_Ioo n
-  have h1 : beukersIntegral n =
-      ∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1, ∫ z in Set.Ioo (0 : ℝ) 1, H x y z := by
-    rw [beukersIntegral_def]
-    refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    have hF_int : IntegrableOn (fun q : ℝ × ℝ ↦ F x q.1 q.2)
-        (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) :=
-      integrableOn_of_le_kernel_two hx (C := 1)
-        (ContinuousOn.div (by fun_prop) (by fun_prop) fun q hq ↦
-          pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos hx hq.1 hq.2).ne')
-        fun q hq ↦ by
-          have hden := one_sub_one_sub_mul_pos hx hq.1 hq.2
-          have hnn : 0 ≤ F x q.1 q.2 := by
-            positivity [hx.1.le, (sub_pos.mpr hx.2).le, hq.1.1.le, (sub_pos.mpr hq.1.2).le,
-              hq.2.1.le, (sub_pos.mpr hq.2.2).le]
-          rw [abs_of_nonneg hnn]
-          simpa only [one_div] using beukersIntegrand_le_kernel n hx hq.1 hq.2
-    have hswap1 := setIntegral_Ioo_swap (fun q ↦ F x q.1 q.2) hF_int
-    have hibp_y :
-        (∫ w in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1, F x y w) =
-          ∫ w in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1,
-            (1 - x) ^ n * (1 - w) ^ n * P y / (1 - (1 - x * y) * w) := by
-      refine setIntegral_congr_fun measurableSet_Ioo fun w hw ↦ ?_
-      have hsub := integral_pow_mul_one_sub_pow_div_add_mul (n := n)
-        (mul_pos hx.1 hw.1) (sub_pos.mpr hw.2)
-      have hl : (∫ y in Set.Ioo (0 : ℝ) 1, F x y w) = ((1 - x) ^ n * (1 - w) ^ n) *
-          ∫ y in Set.Ioo (0 : ℝ) 1, (x * w) ^ n * y ^ n * (1 - y) ^ n /
-            ((1 - w) + (x * w) * y) ^ (n + 1) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun y _ ↦ by
-          dsimp only [F]
-          rw [show (1 - w) + (x * w) * y = 1 - (1 - x * y) * w by ring, mul_pow]
-          ring
-      have hr : (∫ y in Set.Ioo (0 : ℝ) 1,
-            (1 - x) ^ n * (1 - w) ^ n * P y / (1 - (1 - x * y) * w)) =
-          ((1 - x) ^ n * (1 - w) ^ n) *
-            ∫ y in Set.Ioo (0 : ℝ) 1, P y / ((1 - w) + (x * w) * y) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun y _ ↦ by
-          rw [show (1 - w) + (x * w) * y = 1 - (1 - x * y) * w by ring]; ring
-      rw [hl, hr, hsub]
-    have hL_int : IntegrableOn
-        (fun q : ℝ × ℝ ↦ (1 - x) ^ n * (1 - q.1) ^ n * P q.2 / (1 - (1 - x * q.2) * q.1))
-        (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
-      have h0 : IntegrableOn
-          (fun q : ℝ × ℝ ↦ (1 - x) ^ n * (1 - q.2) ^ n * P q.1 / (1 - (1 - x * q.1) * q.2))
-          (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) (volume.prod volume) := by
-        rw [← Measure.volume_eq_prod]
-        refine integrableOn_of_le_kernel_two hx (C := C)
-          (ContinuousOn.div (by fun_prop) (by fun_prop) fun q hq ↦
-            (one_sub_one_sub_mul_pos hx hq.1 hq.2).ne')
-          fun q hq ↦ ?_
-        have hpos := one_sub_one_sub_mul_pos hx hq.1 hq.2
-        have h1mx : |(1 - x) ^ n| ≤ 1 := by
-          rw [abs_of_nonneg (pow_nonneg (sub_pos.mpr hx.2).le n)]
-          exact pow_le_one₀ (sub_pos.mpr hx.2).le (by linarith [hx.1])
-        have h1mw : |(1 - q.2) ^ n| ≤ 1 := by
-          rw [abs_of_nonneg (pow_nonneg (sub_pos.mpr hq.2.2).le n)]
-          exact pow_le_one₀ (sub_pos.mpr hq.2.2).le (by linarith [hq.2.1])
-        have h1C : |(1 - x) ^ n| * |(1 - q.2) ^ n| * |P q.1| ≤ 1 * 1 * C :=
-          mul_le_mul (mul_le_mul h1mx h1mw (abs_nonneg _) zero_le_one) (hC q.1 hq.1)
-            (abs_nonneg _) (by positivity)
-        rw [abs_div, abs_mul, abs_mul, abs_of_pos hpos]
-        exact div_le_div_of_nonneg_right (h1C.trans_eq (by ring)) hpos.le
-      rw [Measure.volume_eq_prod]
-      exact h0.swap.congr_fun (fun _ _ ↦ rfl) (measurableSet_Ioo.prod measurableSet_Ioo)
-    have hswap2 := setIntegral_Ioo_swap
-      (fun q ↦ (1 - x) ^ n * (1 - q.1) ^ n * P q.2 / (1 - (1 - x * q.2) * q.1)) hL_int
-    have hsubst_w :
-        (∫ y in Set.Ioo (0 : ℝ) 1, ∫ w in Set.Ioo (0 : ℝ) 1,
-            (1 - x) ^ n * (1 - w) ^ n * P y / (1 - (1 - x * y) * w)) =
-          ∫ y in Set.Ioo (0 : ℝ) 1, ∫ z in Set.Ioo (0 : ℝ) 1, H x y z := by
-      refine setIntegral_congr_fun measurableSet_Ioo fun y hy ↦ ?_
-      have hsub := integral_one_sub_pow_div_eq_subst n (mul_mem_Ioo hx hy)
-      have hl : (∫ w in Set.Ioo (0 : ℝ) 1,
-            (1 - x) ^ n * (1 - w) ^ n * P y / (1 - (1 - x * y) * w)) =
-          ((1 - x) ^ n * P y) *
-            ∫ w in Set.Ioo (0 : ℝ) 1, (1 - w) ^ n / (1 - (1 - x * y) * w) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun w _ ↦ by ring
-      have hr : (∫ z in Set.Ioo (0 : ℝ) 1, H x y z) = ((1 - x) ^ n * P y) *
-          ∫ z in Set.Ioo (0 : ℝ) 1, (x * y) ^ n * z ^ n / (1 - (1 - x * y) * z) ^ (n + 1) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun z _ ↦ by
-          dsimp only [H]; rw [mul_pow]; ring
-      rw [hl, hr, hsub]
-    exact hswap1.trans (hibp_y.trans (hswap2.trans hsubst_w))
-  have hK_int : IntegrableOn (fun q : ℝ × ℝ ↦ ∫ z in Set.Ioo (0 : ℝ) 1, H q.1 q.2 z)
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
-    let s₃ : Set ((ℝ × ℝ) × ℝ) := (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) ×ˢ Set.Ioo (0 : ℝ) 1
-    have hm_set : MeasurableSet s₃ :=
-      (measurableSet_Ioo.prod measurableSet_Ioo).prod measurableSet_Ioo
-    have hcont : ContinuousOn (fun p : (ℝ × ℝ) × ℝ ↦ H p.1.1 p.1.2 p.2) s₃ :=
-      ContinuousOn.div (by fun_prop) (by fun_prop) fun p hp ↦
-        pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos hp.1.1 hp.1.2 hp.2).ne'
-    have h3 : IntegrableOn (fun p : (ℝ × ℝ) × ℝ ↦ H p.1.1 p.1.2 p.2) s₃ := by
-      refine (integrableOn_beukersKernel_three_left.const_mul C).mono'
-        (hcont.aestronglyMeasurable hm_set) ?_
-      filter_upwards [ae_restrict_mem hm_set] with p hp
-      rw [Real.norm_eq_abs]
-      exact (abs_H_le_kernel n (hC p.1.2 hp.1.2) hp.1.1 hp.1.2 hp.2).trans_eq (by ring)
-    rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at h3
-    have hl := h3.integral_prod_left
-    dsimp only at hl
-    exact hl
-  have h2 := setIntegral_Ioo_swap (fun q ↦ ∫ z in Set.Ioo (0 : ℝ) 1, H q.1 q.2 z) hK_int
-  have h3 :
-      (∫ y in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1, ∫ z in Set.Ioo (0 : ℝ) 1, H x y z) =
-        ∫ y in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1,
-          (-Real.log (x * y)) / (1 - x * y) * P x * P y := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun y hy ↦ ?_
-    have hHy_int : IntegrableOn (fun q : ℝ × ℝ ↦ H q.1 y q.2)
-        (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) :=
-      integrableOn_of_le_kernel_two hy (C := C)
-        (ContinuousOn.div (by fun_prop) (by fun_prop) fun q hq ↦
-          pow_ne_zero (n + 1) (one_sub_one_sub_mul_pos hq.1 hy hq.2).ne')
-        fun q hq ↦ by
-          rw [mul_comm y q.1]
-          exact abs_H_le_kernel n (hC y hy) hq.1 hy hq.2
-    have hswap3 := setIntegral_Ioo_swap (fun q ↦ H q.1 y q.2) hHy_int
-    have hibp_x :
-        (∫ z in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1, H x y z) =
-          ∫ z in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1,
-            P x * P y / (1 - (1 - x * y) * z) := by
-      refine setIntegral_congr_fun measurableSet_Ioo fun z hz ↦ ?_
-      have hsub := integral_pow_mul_one_sub_pow_div_add_mul (n := n)
-        (mul_pos hy.1 hz.1) (sub_pos.mpr hz.2)
-      have hl : (∫ x in Set.Ioo (0 : ℝ) 1, H x y z) = P y *
-          ∫ x in Set.Ioo (0 : ℝ) 1, (y * z) ^ n * x ^ n * (1 - x) ^ n /
-            ((1 - z) + (y * z) * x) ^ (n + 1) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun x _ ↦ by
-          dsimp only [H]
-          rw [show (1 - z) + (y * z) * x = 1 - (1 - x * y) * z by ring, mul_pow]
-          ring
-      have hr : (∫ x in Set.Ioo (0 : ℝ) 1, P x * P y / (1 - (1 - x * y) * z)) =
-          P y * ∫ x in Set.Ioo (0 : ℝ) 1, P x / ((1 - z) + (y * z) * x) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun x _ ↦ by
-          rw [show (1 - z) + (y * z) * x = 1 - (1 - x * y) * z by ring]; ring
-      rw [hl, hr, hsub]
-    have hPy_int : IntegrableOn
-        (fun q : ℝ × ℝ ↦ P q.2 * P y / (1 - (1 - q.2 * y) * q.1))
-        (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) := by
-      have h0 : IntegrableOn (fun q : ℝ × ℝ ↦ P q.1 * P y / (1 - (1 - q.1 * y) * q.2))
-          (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) (volume.prod volume) := by
-        rw [← Measure.volume_eq_prod]
-        refine integrableOn_of_le_kernel_two hy (C := C * C)
-          (ContinuousOn.div (by fun_prop) (by fun_prop) fun q hq ↦
-            (one_sub_one_sub_mul_pos hq.1 hy hq.2).ne')
-          fun q hq ↦ ?_
-        rw [mul_comm y q.1, abs_div, abs_mul, abs_of_pos (one_sub_one_sub_mul_pos hq.1 hy hq.2)]
-        exact div_le_div_of_nonneg_right
-          (mul_le_mul (hC q.1 hq.1) (hC y hy) (abs_nonneg _) (by positivity))
-          (one_sub_one_sub_mul_pos hq.1 hy hq.2).le
-      rw [Measure.volume_eq_prod]
-      exact h0.swap.congr_fun (fun _ _ ↦ rfl) (measurableSet_Ioo.prod measurableSet_Ioo)
-    have hswap4 := setIntegral_Ioo_swap (fun q ↦ P q.2 * P y / (1 - (1 - q.2 * y) * q.1)) hPy_int
-    have heval_z :
-        (∫ x in Set.Ioo (0 : ℝ) 1, ∫ z in Set.Ioo (0 : ℝ) 1,
-            P x * P y / (1 - (1 - x * y) * z)) =
-          ∫ x in Set.Ioo (0 : ℝ) 1, (-Real.log (x * y)) / (1 - x * y) * P x * P y := by
-      refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-      have hsub := integral_Ioo_one_div_one_sub_mul (mul_mem_Ioo hx hy)
-      have hl : (∫ z in Set.Ioo (0 : ℝ) 1, P x * P y / (1 - (1 - x * y) * z)) =
-          (P x * P y) * ∫ z in Set.Ioo (0 : ℝ) 1, 1 / (1 - (1 - x * y) * z) := by
-        rw [← integral_const_mul]
-        exact setIntegral_congr_fun measurableSet_Ioo fun z _ ↦ by ring
-      rw [hl, hsub]; ring
-    exact hswap3.trans (hibp_x.trans (hswap4.trans heval_z))
-  have hfin_int : IntegrableOn
-      (fun q : ℝ × ℝ ↦ (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) * P q.2 * P q.1)
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) :=
-    (integrableOn_kernel_mul_shiftedLegendre n).congr_fun (fun q _ ↦ by dsimp only [P]; ring)
-      (measurableSet_Ioo.prod measurableSet_Ioo)
-  calc beukersIntegral n
-      = ∫ y in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1,
-          (-Real.log (x * y)) / (1 - x * y) * P x * P y := h1.trans (h2.trans h3)
-    _ = ∫ y in Set.Ioo (0 : ℝ) 1, ∫ x in Set.Ioo (0 : ℝ) 1,
-          (-Real.log (y * x)) / (1 - y * x) * P x * P y :=
-          setIntegral_congr_fun measurableSet_Ioo fun y _ ↦
-            setIntegral_congr_fun measurableSet_Ioo fun x _ ↦ by rw [mul_comm x y]
-    _ = ∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1,
-          (-Real.log (y * x)) / (1 - y * x) * P x * P y :=
-          setIntegral_Ioo_swap (fun q ↦ (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) * P q.2 * P q.1)
-            hfin_int
-    _ = ∫ x in Set.Ioo (0 : ℝ) 1, ∫ y in Set.Ioo (0 : ℝ) 1,
-          (-Real.log (x * y)) / (1 - x * y) * P x * P y :=
-          setIntegral_congr_fun measurableSet_Ioo fun x _ ↦
-            setIntegral_congr_fun measurableSet_Ioo fun y _ ↦ by rw [mul_comm y x]
+  rw [beukersIntegral_eq_integral_shiftedLegendre_triple]
+  refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦
+    setIntegral_congr_fun measurableSet_Ioo fun y hy ↦ ?_
+  rw [integral_Ioo_mul_eq (Polynomial.aeval x (Polynomial.shiftedLegendre n) *
+        Polynomial.aeval y (Polynomial.shiftedLegendre n))
+      (fun w ↦ 1 / (1 - (1 - x * y) * w)) (fun _ _ ↦ by ring),
+    integral_Ioo_one_div_one_sub_mul (mul_mem_Ioo hx hy)]
+  ring
 
 /-- Expansion of Beukers' triple integral $I_n$ in the monomial integrals $J_{r, s}$:
 $I_n = \sum_{r=0}^n \sum_{s=0}^n c_{n, r} c_{n, s} J_{r, s}$, where $c_{n, k}$ is the $k$-th
@@ -1307,40 +1463,14 @@ theorem beukersIntegral_eq_sum_beukersMonomialIntegral (n : ℕ) :
         (((Polynomial.shiftedLegendre n).coeff r *
           (Polynomial.shiftedLegendre n).coeff s : ℤ) : ℝ) *
           beukersMonomialIntegral r s := by
-  let p : ℤ[X] := Polynomial.shiftedLegendre n
-  have haeval_eq : ∀ t : ℝ,
-      Polynomial.aeval t p = ∑ k ∈ Finset.range (n + 1), ((p.coeff k : ℤ) : ℝ) * t ^ k := by
-    intro t
-    rw [Polynomial.aeval_eq_sum_range, Polynomial.natDegree_shiftedLegendre]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [Algebra.smul_def, eq_intCast]
-  have hrep := beukersIntegral_eq_integral_shiftedLegendre n
-  have hprod_int : IntegrableOn
-      (fun q : ℝ × ℝ ↦
-        (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) *
-          Polynomial.aeval q.1 p * Polynomial.aeval q.2 p)
-      (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1) (volume.prod volume) := by
-    rw [← Measure.volume_eq_prod]; exact integrableOn_kernel_mul_shiftedLegendre n
-  rw [← setIntegral_prod _ hprod_int, ← Measure.volume_eq_prod] at hrep
-  have hfn :
-      (fun q : ℝ × ℝ ↦
-        (-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) *
-          Polynomial.aeval q.1 p * Polynomial.aeval q.2 p) =
-        fun q : ℝ × ℝ ↦
-          ∑ r ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (n + 1),
-            ((p.coeff r * p.coeff s : ℤ) : ℝ) *
-              ((-Real.log (q.1 * q.2)) / (1 - q.1 * q.2) * q.1 ^ r * q.2 ^ s) := by
-    ext q
-    rw [haeval_eq q.1, haeval_eq q.2, mul_assoc, Finset.sum_mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [Int.cast_mul]; ring
-  rw [hrep, hfn, integral_finsetSum]
-  · refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [integral_finsetSum _ fun s _ ↦ (integrableOn_monomialKernel r s).const_mul _]
-    exact Finset.sum_congr rfl fun s _ ↦ by rw [integral_const_mul, beukersMonomialIntegral_def]
-  · exact fun r _ ↦ integrable_finsetSum _ fun s _ ↦ (integrableOn_monomialKernel r s).const_mul _
+  rw [beukersIntegral_eq_integral_shiftedLegendre n]
+  exact integral_unitSq_poly_mul (K := fun p ↦ (-Real.log (p.1 * p.2)) / (1 - p.1 * p.2)) n
+    (Polynomial.shiftedLegendre n) (Polynomial.shiftedLegendre n)
+    (by rw [Polynomial.natDegree_shiftedLegendre])
+    (by rw [Polynomial.natDegree_shiftedLegendre])
+    integrableOn_monomialKernel
 
 end Real
 
 end PolynomialIntegralRepresentation
+

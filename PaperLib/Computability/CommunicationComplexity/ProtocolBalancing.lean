@@ -1,7 +1,7 @@
 module
 
-public import CslibFrontier.Computability.Communication.Protocol
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Data.ENat.Lattice
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -40,11 +40,103 @@ public section
 
 namespace PaperLib.Communication
 
-open Cslib.Communication
-
 section Balancing
 
 variable {X Y Z : Type*}
+
+/-- Deterministic two-party binary communication protocol tree on inputs `X × Y` with outputs in
+`Z`. -/
+inductive Protocol (X Y Z : Type*) where
+  /-- Leaf outputting a constant value `z : Z`. -/
+  | output (z : Z) : Protocol X Y Z
+  /-- Alice sends a bit `send x` and branches to `p₀` (on `false`) or `p₁` (on `true`). -/
+  | alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+  /-- Bob sends a bit `send y` and branches to `p₀` (on `false`) or `p₁` (on `true`). -/
+  | bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) : Protocol X Y Z
+
+namespace Protocol
+
+/-- Output computed by a deterministic protocol on input pair `(x, y)`. -/
+@[expose]
+def run : Protocol X Y Z → X → Y → Z
+  | .output z, _, _ => z
+  | .alice send p₀ p₁, x, y => if send x then p₁.run x y else p₀.run x y
+  | .bob send p₀ p₁, x, y => if send y then p₁.run x y else p₀.run x y
+
+@[simp] theorem run_output (z : Z) (x : X) (y : Y) :
+    (Protocol.output z : Protocol X Y Z).run x y = z := rfl
+
+@[simp] theorem run_alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) (x : X) (y : Y) :
+    (Protocol.alice send p₀ p₁).run x y = if send x then p₁.run x y else p₀.run x y := rfl
+
+@[simp] theorem run_bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) (x : X) (y : Y) :
+    (Protocol.bob send p₀ p₁).run x y = if send y then p₁.run x y else p₀.run x y := rfl
+
+/-- Worst-case communication depth (height) of a protocol tree. -/
+@[expose]
+def depth : Protocol X Y Z → ℕ
+  | .output _ => 0
+  | .alice _ p₀ p₁ => max p₀.depth p₁.depth + 1
+  | .bob _ p₀ p₁ => max p₀.depth p₁.depth + 1
+
+@[simp] theorem depth_output (z : Z) : (Protocol.output z : Protocol X Y Z).depth = 0 := rfl
+
+@[simp] theorem depth_alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.alice send p₀ p₁).depth = max p₀.depth p₁.depth + 1 := rfl
+
+@[simp] theorem depth_bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.bob send p₀ p₁).depth = max p₀.depth p₁.depth + 1 := rfl
+
+/-- Number of leaves in a protocol tree. -/
+@[expose]
+def leafCount : Protocol X Y Z → ℕ
+  | .output _ => 1
+  | .alice _ p₀ p₁ => p₀.leafCount + p₁.leafCount
+  | .bob _ p₀ p₁ => p₀.leafCount + p₁.leafCount
+
+@[simp] theorem leafCount_output (z : Z) :
+    (Protocol.output z : Protocol X Y Z).leafCount = 1 := rfl
+
+@[simp] theorem leafCount_alice (send : X → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.alice send p₀ p₁).leafCount = p₀.leafCount + p₁.leafCount := rfl
+
+@[simp] theorem leafCount_bob (send : Y → Bool) (p₀ p₁ : Protocol X Y Z) :
+    (Protocol.bob send p₀ p₁).leafCount = p₀.leafCount + p₁.leafCount := rfl
+
+/-- Every protocol tree has at least one leaf. -/
+theorem leafCount_pos : ∀ p : Protocol X Y Z, 1 ≤ p.leafCount
+  | .output _ => le_rfl
+  | .alice _ p₀ p₁ => by
+    have h0 := p₀.leafCount_pos
+    have h1 := p₁.leafCount_pos
+    simp only [leafCount_alice]
+    omega
+  | .bob _ p₀ p₁ => by
+    have h0 := p₀.leafCount_pos
+    have h1 := p₁.leafCount_pos
+    simp only [leafCount_bob]
+    omega
+
+/-- Deterministic two-party communication complexity of `f : X → Y → Z` in `ℕ∞`. -/
+@[expose]
+noncomputable def ecomplexityFun (f : X → Y → Z) : ENat :=
+  ⨅ (p : Protocol X Y Z) (_ : p.run = f), (p.depth : ENat)
+
+/-- `ecomplexityFun f ≤ k` iff there exists a protocol computing `f` of depth at most `k`. -/
+theorem ecomplexityFun_le_iff {f : X → Y → Z} {k : ℕ} :
+    ecomplexityFun f ≤ (k : ENat) ↔ ∃ p : Protocol X Y Z, p.run = f ∧ p.depth ≤ k := by
+  constructor
+  · intro h
+    by_contra hnone
+    push Not at hnone
+    have hge : ((k + 1 : ℕ) : ENat) ≤ ecomplexityFun f :=
+      le_iInf fun p ↦ le_iInf fun hp ↦ Nat.cast_le.mpr (Nat.succ_le_of_lt (hnone p hp))
+    have hlt : (k : ENat) < ((k + 1 : ℕ) : ENat) := Nat.cast_lt.mpr (Nat.lt_succ_self k)
+    exact (lt_of_lt_of_le hlt (hge.trans h)).false
+  · rintro ⟨p, rfl, hdepth⟩
+    exact (iInf_le _ p).trans ((iInf_le _ rfl).trans (Nat.cast_le.mpr hdepth))
+
+end Protocol
 
 /-- Decomposition of a deterministic protocol tree into a chosen subtree `sub`, the residual
 protocol `rest` obtained by splicing out `sub`, and the rectangular path predicates `alicePred` and

@@ -98,6 +98,8 @@ geometric realization in inner-product spaces at the Euclidean exponent $p = 2$:
   Springer-Verlag, Berlin (1997), doi:10.1007/978-3-642-04295-9.
 * J. H. Wells and L. R. Williams, *Embeddings and Extensions in Analysis*,
   Springer-Verlag, Berlin (1975), doi:10.1007/978-3-642-66037-5.
+* Ian Doust, Anthony Weston, *Beyond trees: the metric geometry of subsets of weighted Hamming
+  cubes*, arXiv:2404.06684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,10 +462,10 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
       linarith
   let ePos : Fin sPos.card ≃ sPos := sPos.equivFin.symm
   let eNeg : Fin sNeg.card ≃ sNeg := sNeg.equivFin.symm
-  let x' : Fin sPos.card → S := fun i ↦ (ePos i).1
-  let y' : Fin sNeg.card → S := fun j ↦ (eNeg j).1
-  let x : Fin sPos.card → X := fun i ↦ (x' i).1
-  let y : Fin sNeg.card → X := fun j ↦ (y' j).1
+  let x' : Fin sPos.card → S := fun i ↦ (ePos i).val
+  let y' : Fin sNeg.card → S := fun j ↦ (eNeg j).val
+  let x : Fin sPos.card → X := fun i ↦ (x' i).val
+  let y : Fin sNeg.card → X := fun j ↦ (y' j).val
   let m : Fin sPos.card → ℝ := fun i ↦ ξ.ofLp (x' i)
   let n : Fin sNeg.card → ℝ := fun j ↦ -ξ.ofLp (y' j)
   have hx'_inj : Function.Injective x' :=
@@ -471,8 +473,8 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
   have hy'_inj : Function.Injective y' :=
     Subtype.val_injective.comp eNeg.injective
   have hxy'_disj : ∀ i j, x' i ≠ y' j := fun i j h ↦ by
-    have hpos : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).2).2
-    have hneg : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).2).2
+    have hpos : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).property).2
+    have hneg : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).property).2
     rw [h] at hpos; linarith
   have hinj : Function.Injective (Sum.elim x y) := by
     rintro (i₁ | j₁) (i₂ | j₂) h
@@ -480,9 +482,9 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
     · exact (hxy'_disj i₁ j₂ (Subtype.ext h)).elim
     · exact (hxy'_disj i₂ j₁ (Subtype.ext h.symm)).elim
     · exact congrArg Sum.inr (hy'_inj (Subtype.ext h))
-  have hm_pos : ∀ i, 0 < m i := fun i ↦ (Finset.mem_filter.mp (ePos i).2).2
+  have hm_pos : ∀ i, 0 < m i := fun i ↦ (Finset.mem_filter.mp (ePos i).property).2
   have hn_pos : ∀ j, 0 < n j := fun j ↦
-    neg_pos.mpr (Finset.mem_filter.mp (eNeg j).2).2
+    neg_pos.mpr (Finset.mem_filter.mp (eNeg j).property).2
   let ξ' : EuclideanSpace ℝ S :=
     (∑ i : Fin sPos.card, m i • basisVec (x' i)) - ∑ j : Fin sNeg.card, n j • basisVec (y' j)
   have hξ'_eq : ξ' = ξ := by
@@ -495,7 +497,7 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
         simpa only [hx'i₀] using sum_ite_eq_of_injective hx'_inj m i₀
       have hy'sum : (∑ j : Fin sNeg.card, if y' j = u then n j else 0) = 0 :=
         sum_ite_eq_zero_of_ne n fun j h ↦ by
-          have hj' : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).2).2
+          have hj' : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).property).2
           have hu' : 0 < ξ.ofLp u := (Finset.mem_filter.mp hpos).2
           rw [h] at hj'; linarith
       rw [hx'sum, hy'sum, sub_zero]
@@ -505,7 +507,7 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
         have hy'j₀ : y' j₀ = u := by simp [j₀, y']
         have hx'sum : (∑ i : Fin sPos.card, if x' i = u then m i else 0) = 0 :=
           sum_ite_eq_zero_of_ne m fun i h ↦ by
-            have hi' : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).2).2
+            have hi' : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).property).2
             have hu' : ξ.ofLp u < 0 := (Finset.mem_filter.mp hneg).2
             rw [h] at hi'; linarith
         have hy'sum : (∑ j : Fin sNeg.card, if y' j = u then n j else 0) = n j₀ := by
@@ -518,11 +520,11 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
           linarith
         have hx'sum : (∑ i : Fin sPos.card, if x' i = u then m i else 0) = 0 :=
           sum_ite_eq_zero_of_ne m fun i h ↦ by
-            have hi' : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).2).2
+            have hi' : 0 < ξ.ofLp (x' i) := (Finset.mem_filter.mp (ePos i).property).2
             rw [h, hu0] at hi'; exact lt_irrefl 0 hi'
         have hy'sum : (∑ j : Fin sNeg.card, if y' j = u then n j else 0) = 0 :=
           sum_ite_eq_zero_of_ne n fun j h ↦ by
-            have hj' : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).2).2
+            have hj' : ξ.ofLp (y' j) < 0 := (Finset.mem_filter.mp (eNeg j).property).2
             rw [h, hu0] at hj'; exact lt_irrefl 0 hj'
         rw [hx'sum, hy'sum, sub_zero, hu0]
   obtain ⟨hbal, hq⟩ := inner_pDistLin_weightedBasisVec_sub p x' y' m n
@@ -534,7 +536,7 @@ private lemma exists_positive_weights_of_zeroSumSubmodule_inner_eq_zero {p : ℝ
           n j₁ * n j₂ * distPow p (y' j₁) (y' j₂)) -
         ∑ i : Fin sPos.card, ∑ j : Fin sNeg.card, m i * n j * distPow p (x' i) (y' j)) := hq
   rw [hξ'_eq] at hbal' hq'
-  have hdist : ∀ u v : S, distPow p u v = distPow p u.1 v.1 := fun u v ↦ by
+  have hdist : ∀ u v : S, distPow p u v = distPow p u.val v.val := fun u v ↦ by
     simp only [distPow_def, Subtype.dist_eq]
   simp_rw [hdist] at hq'
   refine ⟨sPos.card, sNeg.card, x, y, m, n, hsPos_ne.card_pos, hsNeg_ne.card_pos,
@@ -562,7 +564,7 @@ theorem hasNontrivialPolygonalEquality_iff_exists_zeroSumSubmodule_inner_eq_zero
       (∑ i : Fin s, m i • basisVec (x' i)) - ∑ j : Fin t, n j • basisVec (y' j)
     obtain ⟨hbal, hquad⟩ := inner_pDistLin_weightedBasisVec_sub p x' y' m n
     rw [isPolygonalEquality_iff] at hpol
-    have hdist : ∀ u v : S, distPow p u v = distPow p u.1 v.1 := fun u v ↦ by
+    have hdist : ∀ u v : S, distPow p u v = distPow p u.val v.val := fun u v ↦ by
       simp only [distPow_def, Subtype.dist_eq]
     simp_rw [hdist] at hquad
     have hz_mem : z ∈ S := by
@@ -607,7 +609,7 @@ theorem hasNontrivialPolygonalEquality_fintype_iff {p : ℝ} {X : Type*} [Pseudo
       (EuclideanSpace.extendZero_mem_zeroSumSubmodule_iff s ξ).mpr hξ,
       (EuclideanSpace.extendZero_eq_zero_iff s ξ).not.mpr hne, ?_⟩
     rwa [inner_pDistLin_extendZero]
-  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.1
+  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.val
     have hext : EuclideanSpace.extendZero Finset.univ ξ' = ξ := by
       ext x; exact EuclideanSpace.ofLp_extendZero_of_mem ξ' (Finset.mem_univ x)
     have hξ' : ξ' ∈ EuclideanSpace.zeroSumSubmodule (Finset.univ : Finset X) := by
@@ -811,23 +813,24 @@ vector $\xi \in F_0(s)$, $\langle D_2 \xi, \xi \rangle = -2 \lVert \sum_{x \in s
 theorem inner_pDistLin_two_eq_neg_two_mul_norm_sum_sq {Y : Type*} [SeminormedAddCommGroup Y]
     [InnerProductSpace ℝ Y] (s : Finset Y) {ξ : EuclideanSpace ℝ s}
     (hξ : ξ ∈ EuclideanSpace.zeroSumSubmodule s) :
-    ⟪pDistLin 2 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • x.1‖ ^ 2 := by
+    ⟪pDistLin 2 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • x.val‖ ^ 2 := by
   have hsum : ∑ x : s, ξ.ofLp x = 0 := EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ
   rw [inner_pDistLin_self]
-  have hdist : ∀ u v : s, distPow 2 u v = ‖u.1‖ ^ 2 - 2 * ⟪u.1, v.1⟫_ℝ + ‖v.1‖ ^ 2 := fun u v ↦ by
+  have hdist : ∀ u v : s, distPow 2 u v = ‖u.val‖ ^ 2 - 2 * ⟪u.val, v.val⟫_ℝ + ‖v.val‖ ^ 2 :=
+      fun u v ↦ by
     rw [distPow_of_pos two_pos, Subtype.dist_eq, dist_eq_norm, Real.rpow_two, norm_sub_sq_real]
   have hterm : ∀ u v : s, distPow 2 u v * ξ.ofLp u * ξ.ofLp v =
-      (ξ.ofLp u * ‖u.1‖ ^ 2) * ξ.ofLp v + ξ.ofLp u * (ξ.ofLp v * ‖v.1‖ ^ 2) -
-        2 * ⟪ξ.ofLp u • u.1, ξ.ofLp v • v.1⟫_ℝ := fun u v ↦ by
+      (ξ.ofLp u * ‖u.val‖ ^ 2) * ξ.ofLp v + ξ.ofLp u * (ξ.ofLp v * ‖v.val‖ ^ 2) -
+        2 * ⟪ξ.ofLp u • u.val, ξ.ofLp v • v.val⟫_ℝ := fun u v ↦ by
     rw [hdist u v, real_inner_smul_left, real_inner_smul_right]
     ring
   simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-  have h1 : (∑ u : s, ∑ v : s, (ξ.ofLp u * ‖u.1‖ ^ 2) * ξ.ofLp v) = 0 := by
+  have h1 : (∑ u : s, ∑ v : s, (ξ.ofLp u * ‖u.val‖ ^ 2) * ξ.ofLp v) = 0 := by
     simp_rw [← Finset.mul_sum, hsum, mul_zero, Finset.sum_const_zero]
-  have h2 : (∑ u : s, ∑ v : s, ξ.ofLp u * (ξ.ofLp v * ‖v.1‖ ^ 2)) = 0 := by
+  have h2 : (∑ u : s, ∑ v : s, ξ.ofLp u * (ξ.ofLp v * ‖v.val‖ ^ 2)) = 0 := by
     simp_rw [← Finset.mul_sum, ← Finset.sum_mul, hsum, zero_mul]
-  have h3 : (∑ u : s, ∑ v : s, 2 * ⟪ξ.ofLp u • u.1, ξ.ofLp v • v.1⟫_ℝ) =
-      2 * ‖∑ u : s, ξ.ofLp u • u.1‖ ^ 2 := by
+  have h3 : (∑ u : s, ∑ v : s, 2 * ⟪ξ.ofLp u • u.val, ξ.ofLp v • v.val⟫_ℝ) =
+      2 * ‖∑ u : s, ξ.ofLp u • u.val‖ ^ 2 := by
     simp_rw [← Finset.mul_sum, ← inner_sum, ← sum_inner, real_inner_self_eq_norm_sq]
   rw [h1, h2, h3]
   ring
@@ -838,13 +841,13 @@ theorem inner_pDistLin_two_eq_neg_two_mul_norm_sum_sq_of_rclike (𝕜 : Type*) {
     [RCLike 𝕜] [SeminormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [NormedSpace ℝ Y]
     [IsScalarTower ℝ 𝕜 Y] (s : Finset Y) {ξ : EuclideanSpace ℝ s}
     (hξ : ξ ∈ EuclideanSpace.zeroSumSubmodule s) :
-    ⟪pDistLin 2 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • x.1‖ ^ 2 := by
+    ⟪pDistLin 2 s ξ, ξ⟫_ℝ = -2 * ‖∑ x : s, ξ.ofLp x • x.val‖ ^ 2 := by
   let instR : InnerProductSpace ℝ Y := InnerProductSpace.rclikeToReal 𝕜 Y
   have h := @inner_pDistLin_two_eq_neg_two_mul_norm_sum_sq Y _ instR s ξ hξ
   refine h.trans ?_
   congr 3
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  exact algebraMap_smul 𝕜 (ξ.ofLp x) x.1
+  exact algebraMap_smul 𝕜 (ξ.ofLp x) x.val
 
 /-- For a zero-sum vector $\xi \in F_0(s)$ supported on a finite subset $s$ of a real
 inner-product space $Y$, $\xi$ lies in the affine-dependence submodule if and only if
@@ -894,16 +897,16 @@ subset $s$ of a real inner-product space: $\Gamma_2(s)$ is the minimum of
 $4 \lVert \sum_{x \in s} \xi_x x \rVert^2$ on the $\ell^1$-normalized zero-sum sphere. -/
 theorem isLeast_pNegativeTypeGap_two {Y : Type*} [SeminormedAddCommGroup Y]
     [InnerProductSpace ℝ Y] (s : Finset Y) [Nontrivial s] :
-    IsLeast ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.1‖ ^ 2) ''
+    IsLeast ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.val‖ ^ 2) ''
       {ξ ∈ EuclideanSpace.zeroSumSubmodule s | ∑ x : s, |ξ.ofLp x| = 1})
       (pNegativeTypeGap 2 s) := by
   have hp2 : IsPNegativeType 2 s :=
-    isometry_subtype_coe.isPNegativeType (isPNegativeType_two_of_innerProductSpace Y)
+    isometry_subtypeVal.isPNegativeType (isPNegativeType_two_of_innerProductSpace Y)
   have hleast := isLeast_pNegativeTypeGap hp2
   have himg : ((fun ξ : EuclideanSpace ℝ s ↦ -2 * ⟪pDistLin 2 s ξ, ξ⟫_ℝ) ''
       {ξ : EuclideanSpace ℝ s |
         ξ ∈ EuclideanSpace.zeroSumSubmodule s ∧ ∑ x : s, |ξ.ofLp x| = 1}) =
-      ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.1‖ ^ 2) ''
+      ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.val‖ ^ 2) ''
         {ξ ∈ EuclideanSpace.zeroSumSubmodule s | ∑ x : s, |ξ.ofLp x| = 1}) := by
     refine Set.image_congr fun ξ hξ ↦ ?_
     rw [inner_pDistLin_two_eq_neg_two_mul_norm_sum_sq s hξ.1]
@@ -915,7 +918,7 @@ of a real inner-product space. -/
 theorem pNegativeTypeGap_two_eq_sInf {Y : Type*} [SeminormedAddCommGroup Y]
     [InnerProductSpace ℝ Y] (s : Finset Y) [Nontrivial s] :
     pNegativeTypeGap 2 s =
-      sInf ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.1‖ ^ 2) ''
+      sInf ((fun ξ : EuclideanSpace ℝ s ↦ 4 * ‖∑ x : s, ξ.ofLp x • x.val‖ ^ 2) ''
         {ξ ∈ EuclideanSpace.zeroSumSubmodule s | ∑ x : s, |ξ.ofLp x| = 1}) :=
   (isLeast_pNegativeTypeGap_two s).csInf_eq.symm
 

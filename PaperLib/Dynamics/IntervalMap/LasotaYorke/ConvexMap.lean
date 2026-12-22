@@ -42,6 +42,11 @@ convex expanding maps on `[0, 1)`:
   `Dynamics.IsLasotaYorkeMap.exists_fixed_density_and_asymptotic_stability`,
   `Dynamics.IsLasotaYorkeMap.existsUnique_invariant_ac_probMeasure`.
 * `Dynamics.isLasotaYorkeMap_betaMap_two`, `Dynamics.not_isLasotaYorkeMap_id`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -395,9 +400,9 @@ theorem weightedPosVar_lyPerronFrobeniusOp_le (h : IsLasotaYorkeMap T a) {s γ :
   · let n : ℕ := P.card - 1
     have hn : P.card = n + 1 := (Nat.sub_add_cancel (Finset.card_pos.mpr hP_ne)).symm
     let e : Fin (n + 1) ≃o P := P.orderIsoOfFin hn
-    let u : Fin (n + 1) → ℝ := fun i ↦ (e i).1
+    let u : Fin (n + 1) → ℝ := fun i ↦ (e i).val
     have hu_mono : StrictMono u := fun i j hij ↦ e.strictMono hij
-    have hu_mem : ∀ i, u i ∈ Ioo (0 : ℝ) 1 := fun i ↦ hP_Ioo (e i).1 (e i).2
+    have hu_mem : ∀ i, u i ∈ Ioo (0 : ℝ) 1 := fun i ↦ hP_Ioo (e i).val (e i).property
     have hno_btwn_pt : ∀ (k k' : Fin K) (j : Fin r) (i' : Fin (r + 1)),
         t j.succ < lyBranchTop T a k → t i' < lyBranchTop T a k' →
         ¬ (lyBranchInv T a k (t j.castSucc) < lyBranchInv T a k' (t i') ∧
@@ -419,8 +424,8 @@ theorem weightedPosVar_lyPerronFrobeniusOp_le (h : IsLasotaYorkeMap T a) {s γ :
       have ht2 : t i' < t j.succ := by
         by_contra hge; push Not at hge
         exact not_le_of_gt hz2 ((h.strictMonoOn_lyBranchInv k').monotoneOn h2 hi' hge)
-      have hlt1 : j.castSucc.1 < i'.1 := ht_mono.lt_iff_lt.mp ht1
-      have hlt2 : i'.1 < j.succ.1 := ht_mono.lt_iff_lt.mp ht2
+      have hlt1 : j.castSucc.val < i'.val := ht_mono.lt_iff_lt.mp ht1
+      have hlt2 : i'.val < j.succ.val := ht_mono.lt_iff_lt.mp ht2
       simp only [Fin.val_castSucc, Fin.val_succ] at hlt1 hlt2; omega
     have hadj : ∀ (k : Fin K) (j : Fin r) (hj : j ∈ A k),
         ∃ m : Fin n, u m.castSucc = lyBranchInv T a k (t j.castSucc) ∧
@@ -439,11 +444,11 @@ theorem weightedPosVar_lyPerronFrobeniusOp_le (h : IsLasotaYorkeMap T a) {s γ :
       let i2 : Fin (n + 1) := e.symm ⟨lyBranchInv T a k (t j.succ), hx2P⟩
       have hi12 : i1 < i2 := e.symm.strictMono (h.strictMonoOn_lyBranchInv k
         ⟨(ht_mem j.castSucc).1.le, hlt.trans hj_lt⟩ ⟨(ht_mem j.succ).1.le, hj_lt⟩ hlt)
-      have hi_succ : i2.1 = i1.1 + 1 := by
+      have hi_succ : i2.val = i1.val + 1 := by
         by_contra hne
-        have hlt_mid : i1.1 + 1 < i2.1 := by have : i1.1 < i2.1 := hi12; omega
-        let mid : Fin (n + 1) := ⟨i1.1 + 1, hlt_mid.trans i2.2⟩
-        have hmid_mem := (e mid).2
+        have hlt_mid : i1.val + 1 < i2.val := by have : i1.val < i2.val := hi12; omega
+        let mid : Fin (n + 1) := ⟨i1.val + 1, hlt_mid.trans i2.isLt⟩
+        have hmid_mem := (e mid).property
         simp only [P, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton] at hmid_mem
         have hu1 : u i1 = lyBranchInv T a k (t j.castSucc) := by
@@ -451,7 +456,7 @@ theorem weightedPosVar_lyPerronFrobeniusOp_le (h : IsLasotaYorkeMap T a) {s γ :
         have hu2 : u i2 = lyBranchInv T a k (t j.succ) := by
           dsimp only [u, i2]; rw [OrderIso.apply_symm_apply]
         have h1m : lyBranchInv T a k (t j.castSucc) < u mid :=
-          hu1 ▸ hu_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i1.1) : i1 < mid)
+          hu1 ▸ hu_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i1.val) : i1 < mid)
         have hm2 : u mid < lyBranchInv T a k (t j.succ) :=
           hu2 ▸ hu_mono (Fin.mk_lt_mk.mpr hlt_mid : mid < i2)
         rcases hmid_mem with ⟨k', j', hj', hEq | hEq⟩
@@ -460,11 +465,11 @@ theorem weightedPosVar_lyPerronFrobeniusOp_le (h : IsLasotaYorkeMap T a) {s γ :
             ⟨hEq ▸ h1m, hEq ▸ hm2⟩
         · exact hno_btwn_pt k k' j j'.succ hj_lt (Finset.mem_filter.mp hj').2
             ⟨hEq ▸ h1m, hEq ▸ hm2⟩
-      have hi1_lt : i1.1 < n := by have := i2.2; omega
-      refine ⟨⟨i1.1, hi1_lt⟩, ?_, ?_⟩
-      · have hcast : (⟨i1.1, hi1_lt⟩ : Fin n).castSucc = i1 := Fin.ext rfl
+      have hi1_lt : i1.val < n := by have := i2.isLt; omega
+      refine ⟨⟨i1.val, hi1_lt⟩, ?_, ?_⟩
+      · have hcast : (⟨i1.val, hi1_lt⟩ : Fin n).castSucc = i1 := Fin.ext rfl
         rw [hcast]; simp [u, i1]
-      · have hsucc : (⟨i1.1, hi1_lt⟩ : Fin n).succ = i2 := Fin.ext hi_succ.symm
+      · have hsucc : (⟨i1.val, hi1_lt⟩ : Fin n).succ = i2 := Fin.ext hi_succ.symm
         rw [hsucc]; simp [u, i2]
     let g : (k : Fin K) → (j : Fin r) → j ∈ A k → Fin n := fun k j hj ↦ (hadj k j hj).choose
     have hg_spec : ∀ k j hj, u (g k j hj).castSucc = lyBranchInv T a k (t j.castSucc) ∧
@@ -1207,23 +1212,23 @@ theorem existsUnique_invariant_ac_probMeasure (h : IsLasotaYorkeMap T a) :
       ∃ f : ℝ → ℝ, Measurable f ∧ (∀ x ∈ Ico (0 : ℝ) 1, 0 ≤ f x) ∧
         (∃ M, ∀ x ∈ Ico (0 : ℝ) 1, f x ≤ M) ∧ AntitoneOn f (Ico (0 : ℝ) 1) ∧
         μ = (restrictIcoMeasure (volume : Measure ℝ)).withDensity
-          (fun x ↦ ENNReal.ofReal (f x.1)) := by
+          (fun x ↦ ENNReal.ofReal (f x.val)) := by
   obtain ⟨fStar, hfStar_meas, hfStar_nn, ⟨M₀, hfStar_bdd⟩, hfStar_anti, hfStar_one, hfix, hstab,
       -⟩ :=
     h.exists_fixed_density_and_asymptotic_stability
   let leb : Measure (Ico (0 : ℝ) 1) := restrictIcoMeasure (volume : Measure ℝ)
   let emb : MeasurableEmbedding (Subtype.val : Ico (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   have hlift : liftIcoMeasure leb = volume.restrict (Ico (0 : ℝ) 1) := by
     ext A hA
     rw [liftIcoMeasure_apply _ hA,
-      restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+      restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
       Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
   have : IsFiniteMeasure leb :=
     ⟨by rw [restrictIcoMeasure_apply _ MeasurableSet.univ, Subtype.coe_image_univ,
           Real.volume_Ico, sub_zero, ENNReal.ofReal_one]
         exact ENNReal.one_lt_top⟩
-  let fIco : Ico (0 : ℝ) 1 → ℝ := fun x ↦ fStar x.1
+  let fIco : Ico (0 : ℝ) 1 → ℝ := fun x ↦ fStar x.val
   have hfIco_int : Integrable fIco leb := by
     have hfStar_int : Integrable fStar (liftIcoMeasure leb) := by
       rw [hlift]
@@ -1233,7 +1238,7 @@ theorem existsUnique_invariant_ac_probMeasure (h : IsLasotaYorkeMap T a) :
         (ae_restrict_of_forall_mem measurableSet_Ico fun x hx ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (hfStar_nn x hx)]; exact hfStar_bdd x hx)
     rw [liftIcoMeasure_def, emb.integrable_map_iff] at hfStar_int; exact hfStar_int
-  have hfIco_nn : ∀ᵐ x ∂leb, 0 ≤ fIco x := Eventually.of_forall fun x ↦ hfStar_nn x.1 x.2
+  have hfIco_nn : ∀ᵐ x ∂leb, 0 ≤ fIco x := Eventually.of_forall fun x ↦ hfStar_nn x.val x.property
   have hfIco_one : ∫ x, fIco x ∂leb = 1 := by
     have h1 : ∫ x, fStar x ∂(liftIcoMeasure leb) = ∫ x, fIco x ∂leb := by
       rw [liftIcoMeasure_def, emb.integral_map]
@@ -1248,12 +1253,12 @@ theorem existsUnique_invariant_ac_probMeasure (h : IsLasotaYorkeMap T a) :
     fun g ↦ by
       rw [← hlift, liftIcoMeasure_def, emb.integral_map]
       exact integral_congr_ae (Eventually.of_forall fun x ↦ by
-        simp only [extF, dite_eq_left x.2])
+        simp only [extF, dite_eq_left x.property])
   have hint_ext : ∀ g : Ico (0 : ℝ) 1 → ℝ, Integrable g leb →
       IntegrableOn (extF g) (Ico (0 : ℝ) 1) volume := fun g hg ↦ by
     rw [IntegrableOn, ← hlift, liftIcoMeasure_def, emb.integrable_map_iff]
     exact hg.congr (Eventually.of_forall fun x ↦ by
-      simp only [Function.comp_apply, extF, dite_eq_left x.2])
+      simp only [Function.comp_apply, extF, dite_eq_left x.property])
   have hfix_Ico : lyPerronFrobeniusIco T a fIco =ᵐ[leb] fIco := by
     have hzero : ∫ x, |lyPerronFrobeniusIco T a fIco x - fIco x| ∂leb = 0 := by
       rw [hint_eq]
@@ -1322,10 +1327,10 @@ theorem isLasotaYorkeMap_betaMap_two :
       · dsimp only [a]; norm_num
       · dsimp only [a]; norm_num
     have hhd : HasDerivWithinAt (betaMap 2) 2 (Ico (a k.castSucc) (a k.succ)) (a k.castSucc) := by
-      have haff : HasDerivWithinAt (fun x : ℝ ↦ 2 * x - (k.1 : ℝ)) 2
+      have haff : HasDerivWithinAt (fun x : ℝ ↦ 2 * x - (k.val : ℝ)) 2
           (Ico (a k.castSucc) (a k.succ)) (a k.castSucc) := by
         simpa using (((hasDerivAt_id (a k.castSucc)).const_mul (2 : ℝ)).sub_const
-          (k.1 : ℝ)).hasDerivWithinAt
+          (k.val : ℝ)).hasDerivWithinAt
       refine haff.congr (fun x hx ↦ ?_) ?_
       · fin_cases k
         · exact betaMap_eq_on_betaBranch 2 0 (hbranch0 ▸ hx)
@@ -1340,9 +1345,9 @@ theorem isLasotaYorkeMap_betaMap_two :
     fin_cases i <;> fin_cases j <;> simp_all [a]
     norm_num
   · intro k
-    have haff : ConvexOn ℝ (Ico (a k.castSucc) (a k.succ)) (fun x : ℝ ↦ 2 * x - (k.1 : ℝ)) :=
+    have haff : ConvexOn ℝ (Ico (a k.castSucc) (a k.succ)) (fun x : ℝ ↦ 2 * x - (k.val : ℝ)) :=
       ((convexOn_id (convex_Ico _ _)).smul (by norm_num : (0 : ℝ) ≤ 2)).sub
-        (concaveOn_const (k.1 : ℝ) (convex_Ico _ _))
+        (concaveOn_const (k.val : ℝ) (convex_Ico _ _))
     refine haff.congr fun x hx ↦ ?_
     fin_cases k
     · exact (betaMap_eq_on_betaBranch 2 0 (hbranch0 ▸ hx)).symm

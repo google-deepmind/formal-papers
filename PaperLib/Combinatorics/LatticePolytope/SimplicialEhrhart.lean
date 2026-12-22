@@ -44,6 +44,11 @@ inclusion-exclusion across all dilations $q \in \mathbb{N}$.
   nonempty lattice polytopes.
 - `LatticePolytope.nonUnimodularTriangle_hasEhrhartRationalSeries`,
   `LatticePolytope.nonSimplicialQuad_hasEhrhartRationalSeries`: planar witnesses on `Fin 2 → ℝ`.
+
+## References
+
+* Congyi Luo, *A proof of the Athanasiadis-Chapoton ordinal-sum conjecture*, arXiv:2609.28507
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,12 +98,12 @@ theorem latticePolytope_mono {ι : Type*} {S T : Finset (ι → ℤ)} (hST : S �
 /-- Barycentric characterization of membership in `latticePolytope S`. -/
 theorem mem_latticePolytope_iff_exists_weights {ι : Type*} {S : Finset (ι → ℤ)} {x : ι → ℝ} :
     x ∈ latticePolytope S ↔
-      ∃ c : S → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v : S, c v = 1 ∧ x = ∑ v : S, c v • intCast v.1 := by
+      ∃ c : S → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v : S, c v = 1 ∧ x = ∑ v : S, c v • intCast v.val := by
   refine ⟨fun hx ↦ ?_, fun ⟨c, hc0, hcsum, hxeq⟩ ↦ hxeq ▸
     (convex_latticePolytope S).sum_mem (fun v _ ↦ hc0 v) hcsum
-      fun v _ ↦ intCast_mem_latticePolytope v.2⟩
+      fun v _ ↦ intCast_mem_latticePolytope v.property⟩
   have hWconv : Convex ℝ
-      {y | ∃ c : S → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v : S, c v = 1 ∧ y = ∑ v : S, c v • intCast v.1} := by
+      {y | ∃ c : S → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v : S, c v = 1 ∧ y = ∑ v : S, c v • intCast v.val} := by
     rintro _ ⟨c₁, hc₁0, hc₁1, rfl⟩ _ ⟨c₂, hc₂0, hc₂1, rfl⟩ a b ha hb hab
     exact ⟨fun v ↦ a * c₁ v + b * c₂ v,
       fun v ↦ add_nonneg (mul_nonneg ha (hc₁0 v)) (mul_nonneg hb (hc₂0 v)),
@@ -177,16 +182,16 @@ theorem simplexConeVec_def {ι : Type*} (z : ι → ℤ) : simplexConeVec z = Op
 over $S$. -/
 def halfOpenParallelepiped {ι : Type*} (S : Finset (ι → ℤ)) : Set (Option ι → ℤ) :=
   {p | ∃ a : S → ℝ, (∀ v, 0 ≤ a v ∧ a v < 1) ∧
-    intCast p = ∑ v : S, a v • intCast (simplexConeVec v.1)}
+    intCast p = ∑ v : S, a v • intCast (simplexConeVec v.val)}
 
 /-- Definitional characterization of `LatticePolytope.halfOpenParallelepiped`. -/
 theorem halfOpenParallelepiped_def {ι : Type*} (S : Finset (ι → ℤ)) :
     halfOpenParallelepiped S = {p | ∃ a : S → ℝ, (∀ v, 0 ≤ a v ∧ a v < 1) ∧
-      intCast p = ∑ v : S, a v • intCast (simplexConeVec v.1)} := rfl
+      intCast p = ∑ v : S, a v • intCast (simplexConeVec v.val)} := rfl
 
 @[simp, grind =] lemma mem_halfOpenParallelepiped {ι : Type*} {S : Finset (ι → ℤ)}
     {p : Option ι → ℤ} : p ∈ halfOpenParallelepiped S ↔ ∃ a : S → ℝ, (∀ v, 0 ≤ a v ∧ a v < 1) ∧
-      intCast p = ∑ v : S, a v • intCast (simplexConeVec v.1) := Iff.rfl
+      intCast p = ∑ v : S, a v • intCast (simplexConeVec v.val) := Iff.rfl
 
 /-- The zero vector belongs to `halfOpenParallelepiped S` for every $S$. -/
 theorem zero_mem_halfOpenParallelepiped {ι : Type*} (S : Finset (ι → ℤ)) :
@@ -218,7 +223,7 @@ theorem height_lt_card_of_mem_halfOpenParallelepiped {ι : Type*} {S : Finset (�
 /-- When $\iota$ is finite, the half-open fundamental parallelepiped $\Pi(S)$ is finite. -/
 theorem finite_halfOpenParallelepiped {ι : Type*} [Finite ι] (S : Finset (ι → ℤ)) :
     (halfOpenParallelepiped S).Finite := by
-  let M : Option ι → ℤ := fun o ↦ ∑ v : S, |simplexConeVec v.1 o|
+  let M : Option ι → ℤ := fun o ↦ ∑ v : S, |simplexConeVec v.val o|
   refine (Set.Finite.pi fun o : Option ι ↦ Set.finite_Icc (-M o) (M o)).subset fun p hp o _ ↦ ?_
   rcases hp with ⟨a, ha, hpeq⟩; have hpo := congrFun hpeq o
   simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hpo
@@ -231,13 +236,13 @@ theorem finite_halfOpenParallelepiped {ι : Type*} [Finite ι] (S : Finset (ι �
 /-- Affine independence of $S$ in $\mathbb{R}^\iota$ implies linear independence of the lifted
 cone generators $(v, 1)$ in $\mathbb{R}^{\mathrm{Option}\,\iota}$. -/
 theorem linearIndependent_simplexConeVec_of_affineIndependent {ι : Type*} {S : Finset (ι → ℤ)}
-    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
-    LinearIndependent ℝ (fun v : S ↦ intCast (simplexConeVec v.1)) := by
+    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
+    LinearIndependent ℝ (fun v : S ↦ intCast (simplexConeVec v.val)) := by
   rw [Fintype.linearIndependent_iff]; intro c hc v₀
   have hsum : ∑ v : S, c v = 0 := by
     simpa only [Finset.sum_apply, Pi.smul_apply, intCast_apply, simplexConeVec_none, Int.cast_one,
       smul_eq_mul, mul_one, Pi.zero_apply] using congrFun hc none
-  have hvec : ∑ v : S, c v • intCast v.1 = 0 := funext fun i ↦ by
+  have hvec : ∑ v : S, c v • intCast v.val = 0 := funext fun i ↦ by
     simpa only [Finset.sum_apply, Pi.smul_apply, intCast_apply, simplexConeVec_some,
       Pi.zero_apply] using congrFun hc (some i)
   exact hAff.eq_zero_of_sum_eq_zero hsum hvec v₀ (Finset.mem_univ v₀)
@@ -245,17 +250,17 @@ theorem linearIndependent_simplexConeVec_of_affineIndependent {ι : Type*} {S : 
 /-- A nonempty affinely independent integer vertex set $S$ spans a lattice simplex of affine
 dimension $|S| - 1$, i.e. $\dim_{\mathrm{aff}}(\mathrm{conv}(S)) + 1 = |S|$. -/
 theorem affineDim_latticePolytope_of_affineIndependent {ι : Type*} {S : Finset (ι → ℤ)}
-    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
+    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
     affineDim (latticePolytope S) + 1 = S.card := by
   have : Nonempty S := hS.coe_sort
-  have hrange : intCast '' (S : Set (ι → ℤ)) = Set.range (fun v : S ↦ intCast v.1) := by ext; simp
+  have hrange : intCast '' (S : Set (ι → ℤ)) = Set.range (fun v : S ↦ intCast v.val) := by ext; simp
   rw [affineDim_def, vectorSpan_latticePolytope, hrange, hAff.finrank_vectorSpan_add_one,
     Fintype.card_coe]
 
 private lemma mem_latticeSet_latticePolytope_iff_cone {ι : Type*} {S : Finset (ι → ℤ)}
     (hS : S.Nonempty) {q : ℕ} {z : ι → ℤ} :
     z ∈ latticeSet (latticePolytope S) q ↔ ∃ w : S → ℝ, (∀ v, 0 ≤ w v) ∧
-      intCast (Option.elim' (q : ℤ) z) = ∑ v : S, w v • intCast (simplexConeVec v.1) := by
+      intCast (Option.elim' (q : ℤ) z) = ∑ v : S, w v • intCast (simplexConeVec v.val) := by
   by_cases hq : q = 0
   · subst hq
     rw [latticeSet_zero_of_nonempty (latticePolytope_nonempty_iff.mpr hS), Set.mem_singleton_iff]
@@ -288,7 +293,7 @@ private lemma mem_latticeSet_latticePolytope_iff_cone {ι : Type*} {S : Finset (
     · have hnone := congrFun hweq none
       simp only [intCast_apply, Option.elim'_none, Int.cast_natCast, Finset.sum_apply,
         Pi.smul_apply, simplexConeVec_none, Int.cast_one, smul_eq_mul, mul_one] at hnone
-      refine ⟨∑ v : S, (w v / (q : ℝ)) • intCast v.1,
+      refine ⟨∑ v : S, (w v / (q : ℝ)) • intCast v.val,
         mem_latticePolytope_iff_exists_weights.mpr ⟨fun v ↦ w v / (q : ℝ),
           fun v ↦ div_nonneg (hw0 v) hqpos.le,
           by rw [← Finset.sum_div, hnone.symm, div_self hqpos.ne'], rfl⟩, funext fun i ↦ ?_⟩
@@ -300,9 +305,9 @@ private lemma mem_latticeSet_latticePolytope_iff_cone {ι : Type*} {S : Finset (
 
 private lemma intCast_add_sum_simplexConeVec {ι : Type*} {S : Finset (ι → ℤ)}
     {p : Option ι → ℤ} {a : S → ℝ}
-    (hpeq : intCast p = ∑ v : S, a v • intCast (simplexConeVec v.1)) (n : S → ℕ) :
-    intCast (p + ∑ v : S, (n v : ℤ) • simplexConeVec v.1) =
-      ∑ v : S, (a v + (n v : ℝ)) • intCast (simplexConeVec v.1) := by
+    (hpeq : intCast p = ∑ v : S, a v • intCast (simplexConeVec v.val)) (n : S → ℕ) :
+    intCast (p + ∑ v : S, (n v : ℤ) • simplexConeVec v.val) =
+      ∑ v : S, (a v + (n v : ℝ)) • intCast (simplexConeVec v.val) := by
   funext o; have ho := congrFun hpeq o
   simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at ho
   simp [intCast_apply, add_mul, Finset.sum_add_distrib, ho]
@@ -310,9 +315,10 @@ private lemma intCast_add_sum_simplexConeVec {ι : Type*} {S : Finset (ι → �
 /-- Assemble a lattice point in $q\,\mathrm{conv}(S)$ from $(p, n) \in \Pi(S) \times \mathbb{N}^S$.
 -/
 def simplexConeAssemble {ι : Type*} {S : Finset (ι → ℤ)} (hS : S.Nonempty) (q : ℕ)
-    (pn : {pn : halfOpenParallelepiped S × (S → ℕ) // (pn.1.1 none).toNat + ∑ v : S, pn.2 v = q}) :
+    (pn : {pn : halfOpenParallelepiped S × (S →
+        ℕ) // (pn.1.val none).toNat + ∑ v : S, pn.2 v = q}) :
     latticeSet (latticePolytope S) q :=
-  ⟨fun i ↦ pn.1.1.1 (some i) + ∑ v : S, (pn.1.2 v : ℤ) * v.1 i, by
+  ⟨fun i ↦ pn.val.1.val (some i) + ∑ v : S, (pn.val.2 v : ℤ) * v.val i, by
     rcases pn with ⟨⟨⟨p, hp⟩, n⟩, hq⟩; have hp0 := height_nonneg_of_mem_halfOpenParallelepiped hp
     rcases hp with ⟨a, ha, hpeq⟩
     refine (mem_latticeSet_latticePolytope_iff_cone hS).mpr
@@ -330,13 +336,13 @@ private lemma floor_frac_add_nat {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1) (n : �
 
 /-- When $S$ is nonempty and affinely independent, `simplexConeAssemble` is bijective. -/
 theorem simplexConeAssemble_bijective {ι : Type*} {S : Finset (ι → ℤ)}
-    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) (q : ℕ) :
+    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) (q : ℕ) :
     Function.Bijective (simplexConeAssemble hS q) := by
   have hLin := linearIndependent_simplexConeVec_of_affineIndependent hAff
   constructor
   · rintro ⟨⟨⟨p₁, hp₁⟩, n₁⟩, hq₁⟩ ⟨⟨⟨p₂, hp₂⟩, n₂⟩, hq₂⟩ heq
-    have hcone_eq : (p₁ + ∑ v : S, (n₁ v : ℤ) • simplexConeVec v.1 : Option ι → ℤ) =
-        p₂ + ∑ v : S, (n₂ v : ℤ) • simplexConeVec v.1 := by
+    have hcone_eq : (p₁ + ∑ v : S, (n₁ v : ℤ) • simplexConeVec v.val : Option ι → ℤ) =
+        p₂ + ∑ v : S, (n₂ v : ℤ) • simplexConeVec v.val := by
       funext o; cases o with
       | none =>
         have h1 : p₁ none + ∑ v : S, (n₁ v : ℤ) = (q : ℤ) := by
@@ -352,7 +358,7 @@ theorem simplexConeAssemble_bijective {ι : Type*} {S : Finset (ι → ℤ)}
       ((congrArg intCast hcone_eq).trans (intCast_add_sum_simplexConeVec hp₂eq n₂))
     have hn_eq : n₁ = n₂ := funext fun v ↦ by
       have hdiff : ∑ u : S, (a₁ u + (n₁ u : ℝ) - (a₂ u + (n₂ u : ℝ))) •
-          intCast (simplexConeVec u.1) = 0 := by
+          intCast (simplexConeVec u.val) = 0 := by
         simp only [sub_smul, Finset.sum_sub_distrib, hreal_eq, sub_self]
       have hcv := sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hLin _ hdiff v)
       rw [← floor_frac_add_nat (ha₁ v).1 (ha₁ v).2 (n₁ v), hcv,
@@ -361,7 +367,7 @@ theorem simplexConeAssemble_bijective {ι : Type*} {S : Finset (ι → ℤ)}
   · rintro ⟨z, hz⟩
     obtain ⟨w, hw0, hweq⟩ := (mem_latticeSet_latticePolytope_iff_cone hS).mp hz
     let n : S → ℕ := fun v ↦ ⌊w v⌋₊; let a : S → ℝ := fun v ↦ w v - (⌊w v⌋₊ : ℝ)
-    let p : Option ι → ℤ := Option.elim' (q : ℤ) z - ∑ v : S, (n v : ℤ) • simplexConeVec v.1
+    let p : Option ι → ℤ := Option.elim' (q : ℤ) z - ∑ v : S, (n v : ℤ) • simplexConeVec v.val
     have hp_mem : p ∈ halfOpenParallelepiped S := by
       refine ⟨a, fun v ↦ ⟨sub_nonneg.mpr (Nat.floor_le (hw0 v)),
         sub_lt_iff_lt_add'.mpr (Nat.lt_floor_add_one (w v))⟩, funext fun o ↦ ?_⟩
@@ -375,17 +381,17 @@ theorem simplexConeAssemble_bijective {ι : Type*} {S : Finset (ι → ℤ)}
 
 /-- Floor-fractional cone bijection at dilation $q \in \mathbb{N}$ for a lattice simplex. -/
 noncomputable def simplexLatticeEquiv {ι : Type*} {S : Finset (ι → ℤ)}
-    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) (q : ℕ) :
-    {pn : halfOpenParallelepiped S × (S → ℕ) // (pn.1.1 none).toNat + ∑ v : S, pn.2 v = q} ≃
+    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) (q : ℕ) :
+    {pn : halfOpenParallelepiped S × (S → ℕ) // (pn.1.val none).toNat + ∑ v : S, pn.2 v = q} ≃
       latticeSet (latticePolytope S) q :=
   Equiv.ofBijective (simplexConeAssemble hS q) (simplexConeAssemble_bijective hS hAff q)
 
 /-- Coordinate evaluation of `LatticePolytope.simplexLatticeEquiv`. -/
 theorem simplexLatticeEquiv_apply_coe {ι : Type*} {S : Finset (ι → ℤ)}
-    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) (q : ℕ)
-    (pn : {pn : halfOpenParallelepiped S × (S → ℕ) // (pn.1.1 none).toNat + ∑ v : S, pn.2 v = q})
-    (i : ι) : ((simplexLatticeEquiv hS hAff q pn).1 : ι → ℤ) i =
-      pn.1.1.1 (some i) + ∑ v : S, (pn.1.2 v : ℤ) * v.1 i := rfl
+    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) (q : ℕ)
+    (pn : {pn : halfOpenParallelepiped S × (S → ℕ) // (pn.1.val none).toNat + ∑ v : S, pn.2 v = q})
+    (i : ι) : ((simplexLatticeEquiv hS hAff q pn).val : ι → ℤ) i =
+      pn.val.1.val (some i) + ∑ v : S, (pn.val.2 v : ℤ) * v.val i := rfl
 
 private lemma mk_card_antidiagonalTuple_eq_invOneSubPow (k : ℕ) :
     PowerSeries.mk (fun m ↦ ((Finset.Nat.antidiagonalTuple k m).card : ℝ)) =
@@ -399,7 +405,7 @@ private lemma mk_card_antidiagonalTuple_eq_invOneSubPow (k : ℕ) :
       rw [PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]; ext m; simp
     have hcard : ∀ m : ℕ, (Finset.Nat.antidiagonalTuple (k + 1) m).card =
         ∑ uv ∈ Finset.antidiagonal m, (Finset.Nat.antidiagonalTuple k uv.2).card := fun m ↦ by
-      let f : (Σ uv : Finset.antidiagonal m, Finset.Nat.antidiagonalTuple k uv.1.2) ≃
+      let f : (Σ uv : Finset.antidiagonal m, Finset.Nat.antidiagonalTuple k uv.val.2) ≃
           Finset.Nat.antidiagonalTuple (k + 1) m :=
         { toFun := fun ⟨⟨uv, huv⟩, ⟨t, ht⟩⟩ ↦ ⟨Fin.cons uv.1 t,
             Finset.Nat.mem_antidiagonalTuple.mpr <| by
@@ -427,7 +433,7 @@ private lemma mk_card_antidiagonalTuple_eq_invOneSubPow (k : ℕ) :
 $S \subseteq \mathbb{Z}^\iota$ ($\iota$ finite), multiplying $\mathrm{Ehr}_{\mathrm{conv}(S)}(X)$
 by $(1 - X)^{|S|}$ yields $\sum_{p \in \Pi(S)} X^{\mathrm{toNat}(p(\mathrm{none}))}$. -/
 theorem one_sub_X_pow_mul_ehrhartSeries_simplex {ι : Type*} [Finite ι] {S : Finset (ι → ℤ)}
-    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
+    (hS : S.Nonempty) (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
     (1 - PowerSeries.X : PowerSeries ℝ) ^ S.card * ehrhartSeries (latticePolytope S) =
       ((∑ p ∈ (finite_halfOpenParallelepiped S).toFinset,
         Polynomial.X ^ (p none).toNat : ℝ[X]) : PowerSeries ℝ) := by
@@ -452,8 +458,8 @@ theorem one_sub_X_pow_mul_ehrhartSeries_simplex {ι : Type*} [Finite ι] {S : Fi
           ⟨fun ⟨_, _⟩ ↦ by omega⟩
         exact Equiv.equivOfIsEmpty _ _
     let hbij0 : {pn : halfOpenParallelepiped S × (S → ℕ) //
-        (pn.1.1 none).toNat + ∑ v : S, pn.2 v = q} ≃
-        Σ p : Pfin, {x : Fin S.card → ℕ // (p.1 none).toNat + ∑ i, x i = q} :=
+        (pn.1.val none).toNat + ∑ v : S, pn.2 v = q} ≃
+        Σ p : Pfin, {x : Fin S.card → ℕ // (p.val none).toNat + ∑ i, x i = q} :=
       { toFun := fun ⟨⟨⟨p, hp⟩, n⟩, _⟩ ↦
           ⟨⟨p, (finite_halfOpenParallelepiped S).mem_toFinset.mpr hp⟩,
            ⟨n ∘ e.symm, by have hsum := Equiv.sum_comp e.symm n; rwa [Function.comp_def, hsum]⟩⟩
@@ -464,7 +470,7 @@ theorem one_sub_X_pow_mul_ehrhartSeries_simplex {ι : Type*} [Finite ι] {S : Fi
         right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ Sigma.subtype_ext rfl (by ext i; simp) }
     have := finite_latticeSet_of_isBounded (isBounded_latticePolytope S) q
     rw [ehrCount_def, ← Nat.card_coe_set_eq, ← Nat.card_congr (simplexLatticeEquiv hS hAff q),
-      Nat.card_congr (hbij0.trans (Equiv.sigmaCongrRight fun p ↦ hfib_equiv p.1)),
+      Nat.card_congr (hbij0.trans (Equiv.sigmaCongrRight fun p ↦ hfib_equiv p.val)),
       Nat.card_eq_fintype_card, Fintype.card_sigma,
       Finset.sum_coe_sort Pfin (fun p ↦ Fintype.card (Fin (cnt p))), Nat.cast_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -484,7 +490,7 @@ theorem one_sub_X_pow_mul_ehrhartSeries_simplex {ι : Type*} [Finite ι] {S : Fi
 $h^*(\mathrm{conv}(S); X) = \sum_{p \in \Pi(S)} X^{\mathrm{toNat}(p(\mathrm{none}))}$. -/
 theorem hStarPoly_latticePolytope_of_affineIndependent {ι : Type*} [Finite ι]
     {S : Finset (ι → ℤ)} (hS : S.Nonempty)
-    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
+    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
     hStarPoly (latticePolytope S) =
       ∑ p ∈ (finite_halfOpenParallelepiped S).toFinset, Polynomial.X ^ (p none).toNat := by
   have hdim := affineDim_latticePolytope_of_affineIndependent hS hAff
@@ -502,7 +508,7 @@ theorem hStarPoly_latticePolytope_of_affineIndependent {ι : Type*} [Finite ι]
 series. -/
 theorem hasEhrhartRationalSeries_of_affineIndependent {ι : Type*} [Finite ι]
     {S : Finset (ι → ℤ)} (hS : S.Nonempty)
-    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
+    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
     HasEhrhartRationalSeries (latticePolytope S) := by
   rw [hasEhrhartRationalSeries_iff, affineDim_latticePolytope_of_affineIndependent hS hAff,
     hStarPoly_latticePolytope_of_affineIndependent hS hAff]
@@ -511,7 +517,7 @@ theorem hasEhrhartRationalSeries_of_affineIndependent {ι : Type*} [Finite ι]
 /-- Every coefficient of the $h^*$-polynomial of a nonempty lattice simplex is nonnegative. -/
 theorem coeff_hStarPoly_nonneg_of_affineIndependent {ι : Type*} [Finite ι]
     {S : Finset (ι → ℤ)} (hS : S.Nonempty)
-    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)) (j : ℕ) :
+    (hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)) (j : ℕ) :
     0 ≤ (hStarPoly (latticePolytope S)).coeff j := by
   rw [hStarPoly_latticePolytope_of_affineIndependent hS hAff, Polynomial.finsetSum_coeff]
   refine Finset.sum_nonneg fun p _ ↦ ?_; rw [Polynomial.coeff_X_pow]; split_ifs <;> norm_num
@@ -719,41 +725,41 @@ private lemma biInter_latticeSet_of_nonempty {ι α : Type*} {J : Finset α} (hJ
     rwa [← hqy, inv_smul_smul₀ hq0]
 
 private lemma exists_proper_affineBasis_subset {ι : Type*}
-    {S : Finset (ι → ℤ)} (hNotAff : ¬ AffineIndependent ℝ (fun v : S ↦ intCast v.1)) :
+    {S : Finset (ι → ℤ)} (hNotAff : ¬ AffineIndependent ℝ (fun v : S ↦ intCast v.val)) :
     ∃ (B : Finset (ι → ℤ)) (z₀ : ι → ℤ), B ⊆ S ∧ B.Nonempty ∧ z₀ ∈ S ∧ z₀ ∉ B ∧
       affineDim (latticePolytope B) = affineDim (latticePolytope S) := by
   classical
   rw [affineIndependent_iff] at hNotAff; push Not at hNotAff
   obtain ⟨s, w, hw_sum, hw_vec, v₀, hv₀s, hw₀⟩ := hNotAff
   have hadd_sum := Finset.add_sum_erase s w hv₀s
-  have hadd_vec := Finset.add_sum_erase s (fun e : S ↦ w e • intCast e.1) hv₀s
+  have hadd_vec := Finset.add_sum_erase s (fun e : S ↦ w e • intCast e.val) hv₀s
   rw [hw_sum] at hadd_sum; rw [hw_vec] at hadd_vec
   have herase_ne : (s.erase v₀).Nonempty := by
     by_contra he; rw [Finset.not_nonempty_iff_eq_empty] at he
     rw [he, Finset.sum_empty, add_zero] at hadd_sum; exact hw₀ hadd_sum
-  rcases herase_ne with ⟨v₁, hv₁⟩; let z₀ : ι → ℤ := v₀.1; let B : Finset (ι → ℤ) := S.erase z₀
-  have memB_of_erase : ∀ e ∈ s.erase v₀, e.1 ∈ B := fun e he ↦
-    Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp he).1 (Subtype.ext h), e.2⟩
-  have hv₁B : intCast v₁.1 ∈ intCast '' (B : Set (ι → ℤ)) := ⟨v₁.1, memB_of_erase v₁ hv₁, rfl⟩
+  rcases herase_ne with ⟨v₁, hv₁⟩; let z₀ : ι → ℤ := v₀.val; let B : Finset (ι → ℤ) := S.erase z₀
+  have memB_of_erase : ∀ e ∈ s.erase v₀, e.val ∈ B := fun e he ↦
+    Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp he).1 (Subtype.ext h), e.property⟩
+  have hv₁B : intCast v₁.val ∈ intCast '' (B : Set (ι → ℤ)) := ⟨v₁.val, memB_of_erase v₁ hv₁, rfl⟩
   let u : S → ℝ := fun e ↦ -(w e / w v₀)
   have hu_sum : ∑ e ∈ s.erase v₀, u e = 1 := by
     simp only [u, div_eq_mul_inv, ← neg_mul, Finset.sum_neg_distrib, ← Finset.sum_mul]
     rw [eq_neg_of_add_eq_zero_right hadd_sum, neg_neg, mul_inv_cancel₀ hw₀]
-  have hu_vec : ∑ e ∈ s.erase v₀, u e • intCast e.1 = intCast z₀ := by
+  have hu_vec : ∑ e ∈ s.erase v₀, u e • intCast e.val = intCast z₀ := by
     have hvec_eq := eq_neg_of_add_eq_zero_right hadd_vec; funext i; have hi := congrFun hvec_eq i
     simp only [Finset.sum_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, u] at hi ⊢
-    have hmul : ∑ x ∈ s.erase v₀, -(w x / w v₀) * intCast x.1 i =
-        -(w v₀)⁻¹ * ∑ x ∈ s.erase v₀, w x * intCast x.1 i := by
+    have hmul : ∑ x ∈ s.erase v₀, -(w x / w v₀) * intCast x.val i =
+        -(w v₀)⁻¹ * ∑ x ∈ s.erase v₀, w x * intCast x.val i := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun x _ ↦ by ring
     rw [hmul, hi]; field_simp [hw₀]; rfl
-  have hz₀_vsub : intCast z₀ - intCast v₁.1 ∈ vectorSpan ℝ (intCast '' (B : Set (ι → ℤ))) := by
-    have heq : intCast z₀ - intCast v₁.1 =
-        ∑ e ∈ s.erase v₀, u e • (intCast e.1 -ᵥ intCast v₁.1) := by
+  have hz₀_vsub : intCast z₀ - intCast v₁.val ∈ vectorSpan ℝ (intCast '' (B : Set (ι → ℤ))) := by
+    have heq : intCast z₀ - intCast v₁.val =
+        ∑ e ∈ s.erase v₀, u e • (intCast e.val -ᵥ intCast v₁.val) := by
       simp only [vsub_eq_sub, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul,
         hu_vec, hu_sum, one_smul]
     rw [heq]; exact Submodule.sum_mem _ fun e he ↦ Submodule.smul_mem _ _
-      (vsub_mem_vectorSpan ℝ ⟨e.1, memB_of_erase e he, rfl⟩ hv₁B)
-  have hmem_vsub : ∀ z ∈ S, intCast z - intCast v₁.1 ∈
+      (vsub_mem_vectorSpan ℝ ⟨e.val, memB_of_erase e he, rfl⟩ hv₁B)
+  have hmem_vsub : ∀ z ∈ S, intCast z - intCast v₁.val ∈
       vectorSpan ℝ (intCast '' (B : Set (ι → ℤ))) := fun z hzS ↦
     if hz : z = z₀ then hz ▸ hz₀_vsub
     else vsub_mem_vectorSpan ℝ ⟨z, Finset.mem_erase.mpr ⟨hz, hzS⟩, rfl⟩ hv₁B
@@ -764,9 +770,9 @@ private lemma exists_proper_affineBasis_subset {ι : Type*}
     rw [vectorSpan_def, Submodule.span_le]
     rintro _ ⟨_, ⟨z₁, hz₁S, rfl⟩, _, ⟨z₂, hz₂S, rfl⟩, rfl⟩
     dsimp only; rw [SetLike.mem_coe, show intCast z₁ -ᵥ intCast z₂ =
-      (intCast z₁ - intCast v₁.1) - (intCast z₂ - intCast v₁.1) by simp [vsub_eq_sub]]
+      (intCast z₁ - intCast v₁.val) - (intCast z₂ - intCast v₁.val) by simp [vsub_eq_sub]]
     exact Submodule.sub_mem _ (hmem_vsub z₁ hz₁S) (hmem_vsub z₂ hz₂S)
-  refine ⟨B, z₀, Finset.erase_subset z₀ S, ⟨v₁.1, memB_of_erase v₁ hv₁⟩, v₀.2,
+  refine ⟨B, z₀, Finset.erase_subset z₀ S, ⟨v₁.val, memB_of_erase v₁ hv₁⟩, v₀.property,
     Finset.notMem_erase z₀ S, ?_⟩
   rw [affineDim_def, affineDim_def, vectorSpan_latticePolytope, vectorSpan_latticePolytope,
     hspan_eq]
@@ -785,7 +791,7 @@ theorem hasEhrhartRationalSeries_latticePolytope {ι : Type*} [Finite ι]
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro S hcard hS
-    by_cases hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.1)
+    by_cases hAff : AffineIndependent ℝ (fun v : S ↦ intCast v.val)
     · exact hasEhrhartRationalSeries_of_affineIndependent hS hAff
     · obtain ⟨B, z₀, hBsub, hBne, hz₀S, hz₀B, hdimBP⟩ := exists_proper_affineBasis_subset hAff
       let v₀ : ι → ℝ := intCast z₀; let P : Set (ι → ℝ) := latticePolytope S
@@ -829,18 +835,19 @@ theorem hasEhrhartRationalSeries_latticePolytope {ι : Type*} [Finite ι]
             ⟨hSJ_sub, fun heq ↦ hb_not_SJ (heq ▸ hBsub hbB)⟩), hSJ_sub⟩
       let idx := vis.powerset.filter (·.Nonempty)
       have hIH_poly : ∀ t : idx, ∃ p : ℝ[X], p.natDegree ≤ affineDim P ∧
-          ∀ q : ℕ, (ehrCount (latticePolytope (SJ t.1)) q : ℝ) = p.eval (q : ℝ) := fun t ↦ by
-        obtain ⟨-, hne_t, hlt_t, hsub_t⟩ := hSJ_props t.1
-          (Finset.mem_powerset.mp (Finset.mem_filter.mp t.2).1) (Finset.mem_filter.mp t.2).2
+          ∀ q : ℕ, (ehrCount (latticePolytope (SJ t.val)) q : ℝ) = p.eval (q : ℝ) := fun t ↦ by
+        obtain ⟨-, hne_t, hlt_t, hsub_t⟩ := hSJ_props t.val
+          (Finset.mem_powerset.mp (Finset.mem_filter.mp t.property).1)
+              (Finset.mem_filter.mp t.property).2
         obtain ⟨p, hpdeg, hpeval⟩ := hasEhrhartRationalSeries_iff_exists_poly.mp
-          (ih (SJ t.1).card hlt_t (SJ t.1) rfl hne_t)
-        have hdim_mono : affineDim (latticePolytope (SJ t.1)) ≤ affineDim P := by
+          (ih (SJ t.val).card hlt_t (SJ t.val) rfl hne_t)
+        have hdim_mono : affineDim (latticePolytope (SJ t.val)) ≤ affineDim P := by
           rw [affineDim_def, affineDim_def]
           exact Submodule.finrank_mono (vectorSpan_mono ℝ (latticePolytope_mono hsub_t))
         exact ⟨p, hpdeg.trans hdim_mono, hpeval⟩
       choose p_t hp_deg hp_eval using hIH_poly
       refine hasEhrhartRationalSeries_iff_exists_poly.mpr
-        ⟨∑ t : idx, Polynomial.C ((-1 : ℝ) ^ (t.1.card + 1)) * p_t t,
+        ⟨∑ t : idx, Polynomial.C ((-1 : ℝ) ^ (t.val.card + 1)) * p_t t,
          Polynomial.natDegree_sum_le_of_forall_le _ _ fun t _ ↦
            (Polynomial.natDegree_C_mul_le _ _).trans (hp_deg t), fun q ↦ ?_⟩
       have hfinP := finite_latticeSet_of_isBounded (isBounded_latticePolytope S) q
@@ -854,18 +861,18 @@ theorem hasEhrhartRationalSeries_latticePolytope {ι : Type*} [Finite ι]
         change x ∈ P at hxP; rw [hPcover, Set.mem_iUnion₂] at hxP
         rcases hxP with ⟨G, hGvis, hxG⟩; exact ⟨G, hGvis, hzP, ⟨x, hxG, hqx⟩⟩
       have hinf_card : ∀ t : idx,
-          (t.1.inf' (Finset.mem_filter.mp t.2).2 LG).card =
-            ehrCount (latticePolytope (SJ t.1)) q := fun t ↦ by
-        have ht_vis := Finset.mem_powerset.mp (Finset.mem_filter.mp t.2).1
-        have ht_ne := (Finset.mem_filter.mp t.2).2
-        obtain ⟨hInter_eq, hSJ_ne, -, hSJ_sub⟩ := hSJ_props t.1 ht_vis ht_ne
-        have hfin_t := finite_latticeSet_of_isBounded (isBounded_latticePolytope (SJ t.1)) q
-        have hlat_inter : (⋂ G ∈ t.1, latticeSet (convexHull ℝ (insert v₀ G)) q) =
-            latticeSet (latticePolytope (SJ t.1)) q := by
+          (t.val.inf' (Finset.mem_filter.mp t.property).2 LG).card =
+            ehrCount (latticePolytope (SJ t.val)) q := fun t ↦ by
+        have ht_vis := Finset.mem_powerset.mp (Finset.mem_filter.mp t.property).1
+        have ht_ne := (Finset.mem_filter.mp t.property).2
+        obtain ⟨hInter_eq, hSJ_ne, -, hSJ_sub⟩ := hSJ_props t.val ht_vis ht_ne
+        have hfin_t := finite_latticeSet_of_isBounded (isBounded_latticePolytope (SJ t.val)) q
+        have hlat_inter : (⋂ G ∈ t.val, latticeSet (convexHull ℝ (insert v₀ G)) q) =
+            latticeSet (latticePolytope (SJ t.val)) q := by
           rw [biInter_latticeSet_of_nonempty ht_ne (fun G ↦ convexHull ℝ (insert v₀ G))
             (fun G _ ↦ ⟨v₀, subset_convexHull ℝ _ (Set.mem_insert v₀ G)⟩)
             (hInter_eq.symm ▸ latticePolytope_nonempty_iff.mpr hSJ_ne) q, hInter_eq]
-        have hset_eq : t.1.inf' ht_ne LG = hfin_t.toFinset := by
+        have hset_eq : t.val.inf' ht_ne LG = hfin_t.toFinset := by
           ext z; rw [Finset.mem_inf', Set.Finite.mem_toFinset]
           refine ⟨fun hall ↦ ?_, fun hz_t G hGt ↦ Finset.mem_filter.mpr ⟨hfinP.mem_toFinset.mpr
             (Set.smul_set_mono (latticePolytope_mono hSJ_sub) hz_t), ?_⟩⟩
@@ -909,7 +916,7 @@ section Witnesses
 $\mathbb{R}^2$ are affinely independent. -/
 theorem nonUnimodularTriangle_affineIndependent :
     AffineIndependent ℝ
-      (fun v : ({![0, 0], ![1, 2], ![2, 1]} : Finset (Fin 2 → ℤ)) ↦ intCast v.1) := by
+      (fun v : ({![0, 0], ![1, 2], ![2, 1]} : Finset (Fin 2 → ℤ)) ↦ intCast v.val) := by
   let S : Finset (Fin 2 → ℤ) := {![0, 0], ![1, 2], ![2, 1]}
   rw [affineIndependent_iff_of_fintype]; intro w hw_sum hw_vec v
   rw [Finset.univ.weightedVSub_eq_linear_combination hw_sum] at hw_vec
@@ -918,9 +925,9 @@ theorem nonUnimodularTriangle_affineIndependent :
   have huniv : (Finset.univ : Finset S) = {v₀, v₁, v₂} := by
     ext ⟨z, hz⟩; simp only [S, Finset.mem_insert, Finset.mem_singleton] at hz
     rcases hz with rfl | rfl | rfl <;> simp [v₀, v₁, v₂]
-  have hv01 : v₀ ≠ v₁ := fun h ↦ (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 2]) (congrArg (·.1) h)
-  have hv02 : v₀ ≠ v₂ := fun h ↦ (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![2, 1]) (congrArg (·.1) h)
-  have hv12 : v₁ ≠ v₂ := fun h ↦ (by decide : (![1, 2] : Fin 2 → ℤ) ≠ ![2, 1]) (congrArg (·.1) h)
+  have hv01 : v₀ ≠ v₁ := fun h ↦ (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 2]) (congrArg (·.val) h)
+  have hv02 : v₀ ≠ v₂ := fun h ↦ (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![2, 1]) (congrArg (·.val) h)
+  have hv12 : v₁ ≠ v₂ := fun h ↦ (by decide : (![1, 2] : Fin 2 → ℤ) ≠ ![2, 1]) (congrArg (·.val) h)
   rw [huniv, Finset.sum_insert (by simp [hv01, hv02]), Finset.sum_insert (by simp [hv12]),
     Finset.sum_singleton] at hw_sum hw_vec
   have hx0 := congrFun hw_vec 0; have hx1 := congrFun hw_vec 1

@@ -95,6 +95,8 @@ Lean axioms:
   SIAM Journal on Applied Mathematics 16(1), 1–29, doi:10.1137/0116001.
 * [F. K. Hwang, D. S. Richards, and P. Winter, *The Steiner Tree Problem*][HwangRichardsWinter1992]
   (1992), Annals of Discrete Mathematics 53, North-Holland, ISBN 978-0-444-89098-6.
+* Henry Fleischmann, Guillermo A. Gamboa Q., Karthik C. S., Josef Matějka, Jakub Petr, *On
+  Steiner Trees of the Regular Simplex*, arXiv:2312.01252 (2023) (CC BY 4.0).
 
 ## Tags
 
@@ -411,8 +413,8 @@ private lemma exists_steinerTree_of_graph_map {W : Type*} [Fintype W] {P : Finse
   have hH_conn : H.Connected := by
     obtain ⟨w₀⟩ := hG.nonempty
     refine { preconnected := fun a b ↦ ?_, nonempty := ⟨φ w₀⟩ }
-    obtain ⟨u, _, hu⟩ := Finset.mem_image.mp a.2
-    obtain ⟨v, _, hv⟩ := Finset.mem_image.mp b.2
+    obtain ⟨u, _, hu⟩ := Finset.mem_image.mp a.property
+    obtain ⟨v, _, hv⟩ := Finset.mem_image.mp b.property
     have hφu : φ u = a := Subtype.ext hu
     have hφv : φ v = b := Subtype.ext hv
     rw [← hφu, ← hφv]
@@ -430,7 +432,7 @@ private lemma exists_steinerTree_of_graph_map {W : Type*} [Fintype W] {P : Finse
       rcases hrel with ⟨u, v, huv, rfl, rfl⟩ | ⟨u, v, huv, rfl, rfl⟩
       · refine ⟨s(u, v), G.mem_edgeFinset.mpr huv, rfl, rfl⟩
       · refine ⟨s(v, u), G.mem_edgeFinset.mpr huv.symm, rfl, rfl⟩
-  choose ψ hψ_mem hψ_map hψ_len using fun e' : ↥H.edgeFinset ↦ hpre e'.1 e'.2
+  choose ψ hψ_mem hψ_map hψ_len using fun e' : ↥H.edgeFinset ↦ hpre e'.val e'.property
   have hH_sum : ∑ e' ∈ H.edgeFinset, edgeLength (Subtype.val : ↥V → E) e' ≤
       ∑ e ∈ G.edgeFinset, edgeLength f e := by
     obtain ⟨w₀⟩ := hG.nonempty
@@ -483,7 +485,7 @@ private lemma prune_one_low_degree_steiner [DecidableEq E] {P : Finset E} (hP : 
   have hcard2 : 2 ≤ T.vertices.card := by
     have hp₀V : p₀ ∈ T.vertices := T.subset_vertices hp₀
     have hne : (s : E) ≠ p₀ := fun h ↦ hsP (h ▸ hp₀)
-    exact Finset.one_lt_card.mpr ⟨(s : E), s.2, p₀, hp₀V, hne⟩
+    exact Finset.one_lt_card.mpr ⟨(s : E), s.property, p₀, hp₀V, hne⟩
   have h1 : 1 ≤ T.vertexDegree s := T.one_le_vertexDegree_of_two_le_card hcard2 s
   have hdeg12 : T.vertexDegree s = 1 ∨ T.vertexDegree s = 2 := by omega
   have hpos : 0 < (T.graph.neighborFinset s).card := by
@@ -506,7 +508,8 @@ private lemma prune_one_low_degree_steiner [DecidableEq E] {P : Finset E} (hP : 
     by_cases hws : w = s
     · subst hws; exact Finset.mem_erase.mpr ⟨fun h ↦ hus_ne (Subtype.ext (by simpa [f] using h)),
         by simp [f]⟩
-    · simp only [f, hws, ↓reduceIte]; exact Finset.mem_erase.mpr ⟨fun h ↦ hws (Subtype.ext h), w.2⟩
+    · simp only [f, hws, ↓reduceIte]
+      exact Finset.mem_erase.mpr ⟨fun h ↦ hws (Subtype.ext h), w.property⟩
   have hkeep : ∀ {e : Sym2 ↥T.vertices}, e ∈ T.graph.edgeFinset →
       (∀ z ∈ T.graph.neighborFinset s, e ≠ s(s, z)) →
       edgeLength f e = edgeLength (Subtype.val : ↥T.vertices → E) e := by
@@ -599,7 +602,7 @@ theorem exists_pruned_steinerTree_le_cost {P : Finset E} (hP : P.Nonempty) (T : 
       have hcard₁ : T₁.vertices.card ≤ n := by
         have h1 : T₁.vertices.card ≤ (T₀.vertices.erase (s : E)).card := Finset.card_le_card hsub₁
         have h2 : (T₀.vertices.erase (s : E)).card + 1 = T₀.vertices.card :=
-          Finset.card_erase_add_one s.2
+          Finset.card_erase_add_one s.property
         omega
       obtain ⟨T', hsub', hcost', hall'⟩ := ih T₁ hcard₁
       exact ⟨T', hsub'.trans (hsub₁.trans (Finset.erase_subset _ _)), hcost'.trans hcost₁, hall'⟩
@@ -799,11 +802,11 @@ theorem exists_isMinTopology {P : Finset E} (hP : P.Nonempty) {S : Type*} [Finty
         simp only [edgeLength_mk]
         have heq_u : π (evalPlacement P y u) = evalPlacement P (fun s ↦ π (y s)) u := by
           cases u with
-          | inl p => exact hπ_fix (p : E) (subset_convexHull ℝ (P : Set E) p.2)
+          | inl p => exact hπ_fix (p : E) (subset_convexHull ℝ (P : Set E) p.property)
           | inr s => rfl
         have heq_v : π (evalPlacement P y v) = evalPlacement P (fun s ↦ π (y s)) v := by
           cases v with
-          | inl p => exact hπ_fix (p : E) (subset_convexHull ℝ (P : Set E) p.2)
+          | inl p => exact hπ_fix (p : E) (subset_convexHull ℝ (P : Set E) p.property)
           | inr s => rfl
         rw [← heq_u, ← heq_v]
         exact hπ_lip _ _
@@ -882,25 +885,21 @@ theorem exists_isOptimal_steinerTree {P : Finset E} (hP : P.Nonempty) :
       induction e using Sym2.ind with
       | _ u v =>
         rw [SimpleGraph.mem_edgeSet] at he
-        have hu : (u : E) = p₀ := by
-          let x : E := u.1; have h : x ∈ T₀.vertices := u.2
-          rw [hT₀_V, hP_eq] at h; exact Finset.mem_singleton.mp h
-        have hv : (v : E) = p₀ := by
-          let y : E := v.1; have h : y ∈ T₀.vertices := v.2
-          rw [hT₀_V, hP_eq] at h; exact Finset.mem_singleton.mp h
+        have hu : (u : E) = p₀ := by simpa [hT₀_V, hP_eq] using u.property
+        have hv : (v : E) = p₀ := by simpa [hT₀_V, hP_eq] using v.property
         exact (T₀.graph.ne_of_adj he (Subtype.ext (hu.trans hv.symm))).elim
     refine ⟨T₀, ⟨fun T' ↦ h0 ▸ T'.cost_nonneg, fun v hvP ↦ ?_⟩⟩
-    exact (hvP (by let y : E := v.1; have h : y ∈ T₀.vertices := v.2; rwa [hT₀_V] at h)).elim
+    exact (hvP (by simpa [hT₀_V] using v.property)).elim
   · push Not at hcard
     let TopIdx := Σ k : Fin (P.card - 1),
-      {G : SimpleGraph (↥P ⊕ Fin k.1) // G.IsTree}
+      {G : SimpleGraph (↥P ⊕ Fin k.val) // G.IsTree}
     obtain ⟨T_span, hT_span_V⟩ := exists_spanning_steinerTree hP
     let e_span : ↥T_span.vertices ≃ ↥P ⊕ Fin 0 :=
-      { toFun := fun v ↦ .inl ⟨v.1, by
-          let y : E := v.1; have h : y ∈ T_span.vertices := v.2; rwa [hT_span_V] at h⟩
+      { toFun := fun v ↦ .inl ⟨v.val, by
+          let y : E := v.val; have h : y ∈ T_span.vertices := v.property; rwa [hT_span_V] at h⟩
         invFun := fun w ↦ match w with
-          | .inl p => ⟨p.1, by
-              let y : E := p.1; have h : y ∈ P := p.2; rwa [← hT_span_V] at h⟩
+          | .inl p => ⟨p.val, by
+              let y : E := p.val; have h : y ∈ P := p.property; rwa [← hT_span_V] at h⟩
           | .inr i => i.elim0
         left_inv := fun _ ↦ rfl
         right_inv := fun w ↦ by cases w with | inl _ => rfl | inr i => exact i.elim0 }
@@ -914,14 +913,14 @@ theorem exists_isOptimal_steinerTree {P : Finset E} (hP : P.Nonempty) :
     let idx₀ : TopIdx := ⟨⟨0, hpos_bound⟩, ⟨G_span, hG_span_tree⟩⟩
     have _ : Nonempty TopIdx := ⟨idx₀⟩
     let _ : Fintype TopIdx := inferInstance
-    choose x_min hx_min _ using fun idx : TopIdx ↦ exists_isMinTopology hP idx.2.1
+    choose x_min hx_min _ using fun idx : TopIdx ↦ exists_isMinTopology hP idx.2.val
     obtain ⟨idx_opt, _, hidx_le⟩ :=
       (Finset.univ : Finset TopIdx).exists_min_image
-        (fun idx : TopIdx ↦ topologyLength P idx.2.1 (x_min idx)) ⟨idx₀, Finset.mem_univ idx₀⟩
-    have hfP : ∀ p ∈ P, ∃ w : ↥P ⊕ Fin idx_opt.1.1,
+        (fun idx : TopIdx ↦ topologyLength P idx.2.val (x_min idx)) ⟨idx₀, Finset.mem_univ idx₀⟩
+    have hfP : ∀ p ∈ P, ∃ w : ↥P ⊕ Fin idx_opt.1.val,
         evalPlacement P (x_min idx_opt) w = p := fun p hp ↦ ⟨.inl ⟨p, hp⟩, rfl⟩
     obtain ⟨T_raw, _, _, hT_raw_cost⟩ :=
-      exists_steinerTree_of_graph_map idx_opt.2.1 idx_opt.2.2.connected
+      exists_steinerTree_of_graph_map idx_opt.2.val idx_opt.2.property.connected
         (evalPlacement P (x_min idx_opt)) hfP
     obtain ⟨T_opt, _, hT_opt_le, hT_opt_deg⟩ := exists_pruned_steinerTree_le_cost hP T_raw
     refine ⟨T_opt, ⟨fun T' ↦ ?_, fun v hvP ↦ by have := hT_opt_deg v hvP; omega⟩⟩
@@ -934,15 +933,15 @@ theorem exists_isOptimal_steinerTree {P : Finset E} (hP : P.Nonempty) :
     let φV : ↥T''.vertices ≃ ↥P ⊕ Fin T''.steinerPoints.card :=
       { toFun := fun v ↦
           if hv : (v : E) ∈ P then .inl ⟨(v : E), hv⟩
-          else .inr (eS ⟨(v : E), T''.mem_steinerPoints.mpr ⟨v.2, hv⟩⟩)
+          else .inr (eS ⟨(v : E), T''.mem_steinerPoints.mpr ⟨v.property, hv⟩⟩)
         invFun := fun w ↦ match w with
-          | .inl p => ⟨(p : E), T''.subset_vertices p.2⟩
-          | .inr i => ⟨((eS.symm i) : E), (T''.mem_steinerPoints.mp (eS.symm i).2).1⟩
+          | .inl p => ⟨(p : E), T''.subset_vertices p.property⟩
+          | .inr i => ⟨((eS.symm i) : E), (T''.mem_steinerPoints.mp (eS.symm i).property).1⟩
         left_inv := fun v ↦ by dsimp; split_ifs with hv <;> simp
         right_inv := fun w ↦ by
           cases w with
-          | inl p => simp [p.2]
-          | inr i => simp [(T''.mem_steinerPoints.mp (eS.symm i).2).2] }
+          | inl p => simp [p.property]
+          | inr i => simp [(T''.mem_steinerPoints.mp (eS.symm i).property).2] }
     let G_iso : SimpleGraph (↥P ⊕ Fin T''.steinerPoints.card) := T''.graph.comap φV.symm
     have hiso'' : G_iso ≃g T''.graph := { toEquiv := φV.symm, map_rel_iff' := Iff.rfl }
     have hG_iso_tree : G_iso.IsTree := hiso''.isTree_iff.mpr T''.isTree
@@ -963,8 +962,8 @@ theorem exists_isOptimal_steinerTree {P : Finset E} (hP : P.Nonempty) :
           by simp [Sym2.map_map]⟩)
         (fun e _ ↦ by induction e using Sym2.ind with | _ a b => simp [heval_eq])
     calc T_opt.cost ≤ T_raw.cost := hT_opt_le
-      _ ≤ topologyLength P idx_opt.2.1 (x_min idx_opt) := hT_raw_cost
-      _ ≤ topologyLength P idx''.2.1 (x_min idx'') := hidx_le idx'' (Finset.mem_univ idx'')
+      _ ≤ topologyLength P idx_opt.2.val (x_min idx_opt) := hT_raw_cost
+      _ ≤ topologyLength P idx''.2.val (x_min idx'') := hidx_le idx'' (Finset.mem_univ idx'')
       _ ≤ topologyLength P G_iso y'' := hx_min idx'' y''
       _ = T''.cost := hlen_eq
       _ ≤ T'.cost := hT''_le
@@ -1205,9 +1204,9 @@ theorem vertexDegree_le_three_of_angle {P : Finset E} (T : SteinerTree P)
     omega
   obtain ⟨S, hS_sub, hS_card⟩ := Finset.exists_subset_card_eq h4
   let e : Fin 4 ≃ ↥S := (Fintype.equivFinOfCardEq ((Fintype.card_coe S).trans hS_card)).symm
-  let w : Fin 4 → ↥T.vertices := fun i ↦ (e i).1
+  let w : Fin 4 → ↥T.vertices := fun i ↦ (e i).val
   have hw_adj : ∀ i : Fin 4, T.graph.Adj v (w i) := fun i ↦
-    (T.graph.mem_neighborFinset _ _).mp (hS_sub (e i).2)
+    (T.graph.mem_neighborFinset _ _).mp (hS_sub (e i).property)
   have hw_inj : Function.Injective w := fun i j h ↦ e.injective (Subtype.ext h)
   let u : Fin 4 → E := fun i ↦ unitVec (v : E) (w i : E)
   have hu_norm : ∀ i : Fin 4, ‖u i‖ = 1 := fun i ↦
@@ -1249,7 +1248,7 @@ theorem vertexDegree_eq_three_of_notMem {P : Finset E} (hP : P.Nonempty) (T : St
   have ⟨p₀, hp₀⟩ := hP
   have hcard2 : 2 ≤ T.vertices.card := by
     have hne : (s : E) ≠ p₀ := fun h ↦ hsP (h ▸ hp₀)
-    exact Finset.one_lt_card.mpr ⟨(s : E), s.2, p₀, T.subset_vertices hp₀, hne⟩
+    exact Finset.one_lt_card.mpr ⟨(s : E), s.property, p₀, T.subset_vertices hp₀, hne⟩
   have hge1 : 1 ≤ T.vertexDegree s := T.one_le_vertexDegree_of_two_le_card hcard2 s
   have hle3 : T.vertexDegree s ≤ 3 := T.vertexDegree_le_three hopt.1 s
   have hne2 : T.vertexDegree s ≠ 2 := hopt.2 s hsP
@@ -1292,9 +1291,9 @@ theorem sum_unitVec_and_angle_of_isCandidateOptimal {P : Finset E} {T : SteinerT
     exact hcand.2 s hsP
   let e : Fin 3 ≃ ↥(T.graph.neighborFinset s) :=
     (Fintype.equivFinOfCardEq ((Fintype.card_coe _).trans hcard3)).symm
-  let w : Fin 3 → ↥T.vertices := fun i ↦ (e i).1
+  let w : Fin 3 → ↥T.vertices := fun i ↦ (e i).val
   have hw_adj : ∀ i : Fin 3, T.graph.Adj s (w i) := fun i ↦
-    (T.graph.mem_neighborFinset _ _).mp (e i).2
+    (T.graph.mem_neighborFinset _ _).mp (e i).property
   have hw_inj : Function.Injective w := fun i j h ↦ e.injective (Subtype.ext h)
   let u : Fin 3 → E := fun i ↦ unitVec (s : E) (w i : E)
   have hsw_ne : ∀ i : Fin 3, (s : E) ≠ (w i : E) := fun i h ↦
@@ -1325,7 +1324,7 @@ theorem sum_unitVec_and_angle_of_isCandidateOptimal {P : Finset E} {T : SteinerT
       (unitVec (s : E) (z : E) : E) = u 0 + u 1 + u 2 := by
     rw [← Finset.sum_coe_sort (T.graph.neighborFinset s)]
     calc ∑ z : ↥(T.graph.neighborFinset s),
-          (unitVec (s : E) (z.1 : E) : E)
+          (unitVec (s : E) (z.val : E) : E)
         = ∑ i : Fin 3, u i :=
           (Fintype.sum_equiv e _ _ fun _ ↦ rfl).symm
       _ = u 0 + u 1 + u 2 := Fin.sum_univ_three u
@@ -1424,24 +1423,24 @@ theorem coplanar_insert_neighbors_of_isCandidateOptimal {P : Finset E} {T : Stei
     simp
   obtain ⟨α, hα_pos, hα_zero, hα_sum, hα_eq⟩ :=
     T.exists_pos_neighbor_combo_of_isCandidateOptimal hcand hsP
-  have hα_nonneg : ∀ w : ↥(T.graph.neighborFinset s), 0 ≤ α w.1 := fun w ↦
-    (hα_pos w.1 ((T.graph.mem_neighborFinset _ _).mp w.2)).le
-  have hα_sum_N : ∑ w : ↥(T.graph.neighborFinset s), α w.1 = 1 := by
+  have hα_nonneg : ∀ w : ↥(T.graph.neighborFinset s), 0 ≤ α w.val := fun w ↦
+    (hα_pos w.val ((T.graph.mem_neighborFinset _ _).mp w.property)).le
+  have hα_sum_N : ∑ w : ↥(T.graph.neighborFinset s), α w.val = 1 := by
     rw [Finset.sum_coe_sort (T.graph.neighborFinset s), ← hα_sum]
     refine Finset.sum_subset (Finset.subset_univ _) fun w _ hw ↦
       hα_zero w (fun h ↦ hw ((T.graph.mem_neighborFinset _ _).mpr h))
-  have hα_eq_N : ∑ w : ↥(T.graph.neighborFinset s), α w.1 • (w.1 : E) = (s : E) := by
+  have hα_eq_N : ∑ w : ↥(T.graph.neighborFinset s), α w.val • (w.val : E) = (s : E) := by
     rw [Finset.sum_coe_sort (T.graph.neighborFinset s) (fun w : ↥T.vertices ↦ α w • (w : E)),
       ← hα_eq]
     refine Finset.sum_subset (Finset.subset_univ _) fun w _ hw ↦ by
       rw [hα_zero w (fun h ↦ hw ((T.graph.mem_neighborFinset _ _).mpr h)), zero_smul]
   have hconv : (s : E) ∈ convexHull ℝ ({(a : E), (b : E), (c : E)} : Set E) := by
     refine mem_convexHull_of_exists_fintype
-      (fun w : ↥(T.graph.neighborFinset s) ↦ α w.1)
-      (fun w : ↥(T.graph.neighborFinset s) ↦ (w.1 : E))
+      (fun w : ↥(T.graph.neighborFinset s) ↦ α w.val)
+      (fun w : ↥(T.graph.neighborFinset s) ↦ (w.val : E))
       hα_nonneg hα_sum_N (fun w ↦ ?_) hα_eq_N
-    have hw : (w.1 : E) ∈ ((Subtype.val : ↥T.vertices → E) '' T.graph.neighborSet s) :=
-      ⟨w.1, (T.graph.mem_neighborFinset _ _).mp w.2, rfl⟩
+    have hw : (w.val : E) ∈ ((Subtype.val : ↥T.vertices → E) '' T.graph.neighborSet s) :=
+      ⟨w.val, (T.graph.mem_neighborFinset _ _).mp w.property, rfl⟩
     rwa [himg] at hw
   have hs_aff : (s : E) ∈ affineSpan ℝ ({(a : E), (b : E), (c : E)} : Set E) :=
     convexHull_subset_affineSpan _ hconv

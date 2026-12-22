@@ -117,25 +117,25 @@ variable {V : Type*}
 /-- Alternating binary edge labeling induced by a walk `p`: each edge `e` receives the parity
 `(p.edges.idxOf e : ZMod 2)` of its first occurrence in `p.edges`. -/
 def Walk.alternatingEdgeLabeling [DecidableEq V] {G : SimpleGraph V} {u v : V}
-    (p : G.Walk u v) : G.EdgeLabeling (ZMod 2) := fun e ↦ (p.edges.idxOf e.1 : ZMod 2)
+    (p : G.Walk u v) : G.EdgeLabeling (ZMod 2) := fun e ↦ (p.edges.idxOf e.val : ZMod 2)
 
 /-- Definitional expansion of `SimpleGraph.Walk.alternatingEdgeLabeling`. -/
 theorem Walk.alternatingEdgeLabeling_def [DecidableEq V] {G : SimpleGraph V} {u v : V}
     (p : G.Walk u v) :
-    p.alternatingEdgeLabeling = fun e ↦ (p.edges.idxOf e.1 : ZMod 2) := rfl
+    p.alternatingEdgeLabeling = fun e ↦ (p.edges.idxOf e.val : ZMod 2) := rfl
 
 /-- Evaluation of `SimpleGraph.Walk.alternatingEdgeLabeling` at an edge `e : G.edgeSet`. -/
 @[simp] theorem Walk.alternatingEdgeLabeling_apply [DecidableEq V] {G : SimpleGraph V} {u v : V}
     (p : G.Walk u v) (e : G.edgeSet) :
-    p.alternatingEdgeLabeling e = (p.edges.idxOf e.1 : ZMod 2) := rfl
+    p.alternatingEdgeLabeling e = (p.edges.idxOf e.val : ZMod 2) := rfl
 
 private lemma sum_fin_two_mul {k : ℕ} (f : Fin (2 * k) → ℕ) :
     ∑ j : Fin (2 * k), f j =
-      ∑ i : Fin k, (f ⟨2 * i.1, by omega⟩ + f ⟨2 * i.1 + 1, by omega⟩) := by
+      ∑ i : Fin k, (f ⟨2 * i.val, by omega⟩ + f ⟨2 * i.val + 1, by omega⟩) := by
   let e : Fin k ⊕ Fin k ≃ Fin (2 * k) :=
-    { toFun := Sum.elim (fun i ↦ ⟨2 * i.1, by omega⟩) (fun i ↦ ⟨2 * i.1 + 1, by omega⟩)
+    { toFun := Sum.elim (fun i ↦ ⟨2 * i.val, by omega⟩) (fun i ↦ ⟨2 * i.val + 1, by omega⟩)
       invFun := fun j ↦
-        if j.1 % 2 = 0 then .inl ⟨j.1 / 2, by omega⟩ else .inr ⟨j.1 / 2, by omega⟩
+        if j.val % 2 = 0 then .inl ⟨j.val / 2, by omega⟩ else .inr ⟨j.val / 2, by omega⟩
       left_inv := by
         rintro (i | i) <;> dsimp only [Sum.elim_inl, Sum.elim_inr]
         · rw [ite_eq_left_iff.mpr fun _ ↦ by omega]; exact congrArg _ (Fin.ext (by dsimp; omega))
@@ -161,10 +161,10 @@ theorem Walk.IsEulerian.edgeCount_alternatingEdgeLabeling [Fintype V] [Decidable
   have hnd : p.edges.Nodup := hp.isTrail.edges_nodup
   rw [EdgeLabeling.edgeCount_eq_card_filter_edgeSet]
   have hcard : #{e : G.edgeSet | p.alternatingEdgeLabeling e = k} =
-      #(Finset.univ.filter fun i : Fin (2 * m) ↦ (i.1 : ZMod 2) = k) := by
+      #(Finset.univ.filter fun i : Fin (2 * m) ↦ (i.val : ZMod 2) = k) := by
     symm
     refine Finset.card_bij
-      (fun i _ ↦ (⟨p.edges[i.1]'(by rw [Walk.length_edges, hlen]; exact i.2),
+      (fun i _ ↦ (⟨p.edges[i.val]'(by rw [Walk.length_edges, hlen]; exact i.isLt),
         p.edges_subset_edgeSet (List.getElem_mem _)⟩ : G.edgeSet))
       (fun i hi ↦ ?_)
       (fun _ _ _ _ hij ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp (congrArg Subtype.val hij)))
@@ -173,17 +173,18 @@ theorem Walk.IsEulerian.edgeCount_alternatingEdgeLabeling [Fintype V] [Decidable
       exact ⟨Finset.mem_univ _, by
         rw [Walk.alternatingEdgeLabeling_apply, hnd.idxOf_getElem]; exact hi.2⟩
     · rw [Finset.mem_filter] at he
-      exact ⟨⟨p.edges.idxOf e.1, by
+      exact ⟨⟨p.edges.idxOf e.val, by
           rw [← hlen, ← Walk.length_edges]
-          exact List.idxOf_lt_length_of_mem (hp.mem_edges_iff.mpr e.2)⟩,
+          exact List.idxOf_lt_length_of_mem (hp.mem_edges_iff.mpr e.property)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using he.2⟩,
         Subtype.ext (List.getElem_idxOf _)⟩
-  have hhalf : #(Finset.univ.filter fun i : Fin (2 * m) ↦ (i.1 : ZMod 2) = k) = m := by
+  have hhalf : #(Finset.univ.filter fun i : Fin (2 * m) ↦ (i.val : ZMod 2) = k) = m := by
     rw [Finset.card_filter, sum_fin_two_mul]
     trans ∑ _i : Fin m, (1 : ℕ)
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have h0 : ((2 * i.1 : ℕ) : ZMod 2) = 0 := ZMod.natCast_eq_zero_iff_even.mpr ⟨i.1, by omega⟩
-      have h1 : ((2 * i.1 + 1 : ℕ) : ZMod 2) = 1 := ZMod.natCast_eq_one_iff_odd.mpr ⟨i.1, rfl⟩
+      have h0 : ((2 * i.val : ℕ) : ZMod 2) = 0 :=
+          ZMod.natCast_eq_zero_iff_even.mpr ⟨i.val, by omega⟩
+      have h1 : ((2 * i.val + 1 : ℕ) : ZMod 2) = 1 := ZMod.natCast_eq_one_iff_odd.mpr ⟨i.val, rfl⟩
       dsimp only; rw [h0, h1]; rcases zmod_two_cases k with rfl | rfl <;> decide
     · simp
   rw [hcard, hhalf, hm]; omega
@@ -192,36 +193,36 @@ private lemma Walk.IsEulerian.degree_labelGraph_alternatingEdgeLabeling_eq_add [
     [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {v₀ : V} {p : G.Walk v₀ v₀}
     (hp : p.IsEulerian) (v : V) (k : ZMod 2) :
     (p.alternatingEdgeLabeling.labelGraph k).degree v =
-      #(Finset.univ.filter fun i : Fin p.length ↦ p.getVert i.1 = v ∧ (i.1 : ZMod 2) = k) +
+      #(Finset.univ.filter fun i : Fin p.length ↦ p.getVert i.val = v ∧ (i.val : ZMod 2) = k) +
       #(Finset.univ.filter fun i : Fin p.length ↦
-        p.getVert (i.1 + 1) = v ∧ (i.1 : ZMod 2) = k) := by
+        p.getVert (i.val + 1) = v ∧ (i.val : ZMod 2) = k) := by
   classical
   have hnd : p.edges.Nodup := hp.isTrail.edges_nodup
   have hdisj : Disjoint
-      (Finset.univ.filter fun i : Fin p.length ↦ p.getVert i.1 = v ∧ (i.1 : ZMod 2) = k)
+      (Finset.univ.filter fun i : Fin p.length ↦ p.getVert i.val = v ∧ (i.val : ZMod 2) = k)
       (Finset.univ.filter fun i : Fin p.length ↦
-        p.getVert (i.1 + 1) = v ∧ (i.1 : ZMod 2) = k) :=
+        p.getVert (i.val + 1) = v ∧ (i.val : ZMod 2) = k) :=
     Finset.disjoint_left.mpr fun i hiA hiB ↦ by
       rw [Finset.mem_filter] at hiA hiB
-      have hadj := p.adj_getVert_succ i.2; rw [hiA.2.1, hiB.2.1] at hadj
+      have hadj := p.adj_getVert_succ i.isLt; rw [hiA.2.1, hiB.2.1] at hadj
       exact G.loopless.irrefl v hadj
   rw [← Finset.card_union_of_disjoint hdisj, ← card_incidenceFinset_eq_degree]; symm
-  refine Finset.card_bij (fun i _ ↦ p.edges[i.1]'(by rw [Walk.length_edges]; exact i.2))
+  refine Finset.card_bij (fun i _ ↦ p.edges[i.val]'(by rw [Walk.length_edges]; exact i.isLt))
     (fun i hi ↦ ?_) (fun _ _ _ _ hij ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hij))
     fun e he ↦ ?_
   · rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter] at hi
-    have hmem_e : p.edges[i.1]'(by rw [Walk.length_edges]; exact i.2) ∈ G.edgeSet :=
+    have hmem_e : p.edges[i.val]'(by rw [Walk.length_edges]; exact i.isLt) ∈ G.edgeSet :=
       p.edges_subset_edgeSet (List.getElem_mem _)
     have hcol : p.alternatingEdgeLabeling
-        ⟨p.edges[i.1]'(by rw [Walk.length_edges]; exact i.2), hmem_e⟩ = k := by
+        ⟨p.edges[i.val]'(by rw [Walk.length_edges]; exact i.isLt), hmem_e⟩ = k := by
       rw [Walk.alternatingEdgeLabeling_apply, hnd.idxOf_getElem]
       rcases hi with ⟨_, _, hk⟩ | ⟨_, _, hk⟩ <;> exact hk
-    have hv_in : v ∈ p.edges[i.1]'(by rw [Walk.length_edges]; exact i.2) := by
+    have hv_in : v ∈ p.edges[i.val]'(by rw [Walk.length_edges]; exact i.isLt) := by
       rw [Walk.getElem_edges]; rcases hi with ⟨_, h1, _⟩ | ⟨_, h2, _⟩
       exacts [h1 ▸ Sym2.mem_mk_left _ _, h2 ▸ Sym2.mem_mk_right _ _]
     rw [incidenceFinset_eq_filter, Finset.mem_filter, mem_edgeFinset]; refine ⟨?_, hv_in⟩
     generalize_proofs hpf at hmem_e hcol
-    revert hmem_e hcol; generalize p.edges[i.1]'hpf = e'; intro hmem_e hcol
+    revert hmem_e hcol; generalize p.edges[i.val]'hpf = e'; intro hmem_e hcol
     induction e' using Sym2.ind with
     | _ x y => exact (EdgeLabeling.labelGraph_adj x y).mpr ⟨hmem_e, hcol⟩
   · rw [incidenceFinset_eq_filter, Finset.mem_filter, mem_edgeFinset] at he
@@ -231,9 +232,10 @@ private lemma Walk.IsEulerian.degree_labelGraph_alternatingEdgeLabeling_eq_add [
       induction e using Sym2.ind with | _ x y => exact ((EdgeLabeling.labelGraph_adj x y).mp he1).2
     let i : Fin p.length := ⟨p.edges.idxOf e, by
       rw [← Walk.length_edges]; exact List.idxOf_lt_length_of_mem (hp.mem_edges_iff.mpr heG)⟩
-    have he_eq : p.edges[i.1]'(by rw [Walk.length_edges]; exact i.2) = e := List.getElem_idxOf _
-    have hv_mem : v ∈ s(p.getVert i.1, p.getVert (i.1 + 1)) := by
-      rw [← Walk.getElem_edges (by rw [Walk.length_edges]; exact i.2), he_eq]; exact he.2
+    have he_eq : p.edges[i.val]'(by rw [Walk.length_edges]; exact i.isLt) = e :=
+        List.getElem_idxOf _
+    have hv_mem : v ∈ s(p.getVert i.val, p.getVert (i.val + 1)) := by
+      rw [← Walk.getElem_edges (by rw [Walk.length_edges]; exact i.isLt), he_eq]; exact he.2
     refine ⟨i, ?_, he_eq⟩
     rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
     rcases Sym2.mem_iff.mp hv_mem with hv1 | hv2
@@ -242,37 +244,38 @@ private lemma Walk.IsEulerian.degree_labelGraph_alternatingEdgeLabeling_eq_add [
 
 private lemma card_filter_closed_walk_succ_eq [DecidableEq V] {G : SimpleGraph V} {v₀ : V}
     (p : G.Walk v₀ v₀) (hL_even : Even p.length) (hLpos : 0 < p.length) (v : V) (k : ZMod 2) :
-    #(Finset.univ.filter fun i : Fin p.length ↦ p.getVert (i.1 + 1) = v ∧ (i.1 : ZMod 2) = k) =
+    #(Finset.univ.filter fun i : Fin p.length ↦ p.getVert (i.val + 1) = v ∧ (i.val : ZMod 2) = k) =
       #(Finset.univ.filter fun i : Fin p.length ↦
-        p.getVert i.1 = v ∧ (i.1 : ZMod 2) = k + 1) := by
-  have hget : ∀ i : Fin p.length, p.getVert ((i.1 + 1) % p.length) = p.getVert (i.1 + 1) :=
+        p.getVert i.val = v ∧ (i.val : ZMod 2) = k + 1) := by
+  have hget : ∀ i : Fin p.length, p.getVert ((i.val + 1) % p.length) = p.getVert (i.val + 1) :=
     fun i ↦ by
-      by_cases hlt : i.1 + 1 < p.length
+      by_cases hlt : i.val + 1 < p.length
       · rw [Nat.mod_eq_of_lt hlt]
-      · rw [show i.1 + 1 = p.length by omega, Nat.mod_self, Walk.getVert_zero, Walk.getVert_length]
+      · rw [show i.val + 1 =
+          p.length by omega, Nat.mod_self, Walk.getVert_zero, Walk.getVert_length]
   have hcast : ∀ i : Fin p.length,
-      (((i.1 + 1) % p.length : ℕ) : ZMod 2) = (i.1 : ZMod 2) + 1 := fun i ↦ by
-    by_cases hlt : i.1 + 1 < p.length
+      (((i.val + 1) % p.length : ℕ) : ZMod 2) = (i.val : ZMod 2) + 1 := fun i ↦ by
+    by_cases hlt : i.val + 1 < p.length
     · rw [Nat.mod_eq_of_lt hlt, Nat.cast_add, Nat.cast_one]
-    · have heq : i.1 + 1 = p.length := by omega
+    · have heq : i.val + 1 = p.length := by omega
       rw [heq, Nat.mod_self, Nat.cast_zero,
-        show (i.1 : ZMod 2) + 1 = ((i.1 + 1 : ℕ) : ZMod 2) by push_cast; rfl, heq]
+        show (i.val : ZMod 2) + 1 = ((i.val + 1 : ℕ) : ZMod 2) by push_cast; rfl, heq]
       exact (ZMod.natCast_eq_zero_iff_even.mpr hL_even).symm
-  refine Finset.card_bij (fun i _ ↦ (⟨(i.1 + 1) % p.length, Nat.mod_lt _ hLpos⟩ : Fin p.length))
+  refine Finset.card_bij (fun i _ ↦ (⟨(i.val + 1) % p.length, Nat.mod_lt _ hLpos⟩ : Fin p.length))
     (fun i hi ↦ ?_) (fun i _ j _ hij ↦ ?_) fun j hj ↦ ?_
   · rw [Finset.mem_filter] at hi ⊢
     exact ⟨Finset.mem_univ _, by dsimp only; rw [hget i]; exact hi.2.1,
       by dsimp only; rw [hcast i, hi.2.2]⟩
-  · have hval : (i.1 + 1) % p.length = (j.1 + 1) % p.length := congrArg Fin.val hij
+  · have hval : (i.val + 1) % p.length = (j.val + 1) % p.length := congrArg Fin.val hij
     refine Fin.ext ?_
-    by_cases hi : i.1 + 1 < p.length <;> by_cases hj : j.1 + 1 < p.length
+    by_cases hi : i.val + 1 < p.length <;> by_cases hj : j.val + 1 < p.length
     · rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at hval; omega
-    · rw [Nat.mod_eq_of_lt hi, show j.1 + 1 = p.length by omega, Nat.mod_self] at hval; omega
-    · rw [show i.1 + 1 = p.length by omega, Nat.mod_self, Nat.mod_eq_of_lt hj] at hval; omega
+    · rw [Nat.mod_eq_of_lt hi, show j.val + 1 = p.length by omega, Nat.mod_self] at hval; omega
+    · rw [show i.val + 1 = p.length by omega, Nat.mod_self, Nat.mod_eq_of_lt hj] at hval; omega
     · omega
   · rw [Finset.mem_filter] at hj
-    let i : Fin p.length := ⟨if j.1 = 0 then p.length - 1 else j.1 - 1, by split_ifs <;> omega⟩
-    have hstep : (i.1 + 1) % p.length = j.1 := by
+    let i : Fin p.length := ⟨if j.val = 0 then p.length - 1 else j.val - 1, by split_ifs <;> omega⟩
+    have hstep : (i.val + 1) % p.length = j.val := by
       dsimp only [i]; split_ifs with hj0
       · rw [show p.length - 1 + 1 = p.length by omega, Nat.mod_self, hj0]
       · rw [Nat.mod_eq_of_lt (by omega)]; omega
@@ -358,8 +361,8 @@ private def parityAugment {k : ℕ} (G : SimpleGraph V) (u : Fin (2 * k) → V) 
     SimpleGraph (V ⊕ Fin k) where
   Adj
     | .inl x, .inl y => G.Adj x y
-    | .inl x, .inr i => x = u ⟨2 * i.1, by omega⟩ ∨ x = u ⟨2 * i.1 + 1, by omega⟩
-    | .inr i, .inl x => x = u ⟨2 * i.1, by omega⟩ ∨ x = u ⟨2 * i.1 + 1, by omega⟩
+    | .inl x, .inr i => x = u ⟨2 * i.val, by omega⟩ ∨ x = u ⟨2 * i.val + 1, by omega⟩
+    | .inr i, .inl x => x = u ⟨2 * i.val, by omega⟩ ∨ x = u ⟨2 * i.val + 1, by omega⟩
     | .inr _, .inr _ => False
   symm := ⟨by rintro (x | i) (y | j); exacts [G.adj_symm, id, id, id]⟩
   loopless := ⟨by rintro (x | i); exacts [G.loopless.irrefl x, id]⟩
@@ -376,30 +379,30 @@ private def parityAugmentInlHom {k : ℕ} (G : SimpleGraph V) (u : Fin (2 * k) �
 
 private lemma parityAugment_adj_u {k : ℕ} (G : SimpleGraph V) (u : Fin (2 * k) → V)
     (j : Fin (2 * k)) :
-    (parityAugment G u).Adj (.inl (u j)) (.inr ⟨j.1 / 2, by omega⟩) := by
-  change u j = u ⟨2 * (j.1 / 2), _⟩ ∨ u j = u ⟨2 * (j.1 / 2) + 1, _⟩
-  rcases Nat.mod_two_eq_zero_or_one j.1 with h0 | h1
+    (parityAugment G u).Adj (.inl (u j)) (.inr ⟨j.val / 2, by omega⟩) := by
+  change u j = u ⟨2 * (j.val / 2), _⟩ ∨ u j = u ⟨2 * (j.val / 2) + 1, _⟩
+  rcases Nat.mod_two_eq_zero_or_one j.val with h0 | h1
   exacts [Or.inl (congrArg u (Fin.ext (by dsimp; omega))),
     Or.inr (congrArg u (Fin.ext (by dsimp; omega)))]
 
 private lemma parityAugment_adj_inl_inr_iff_exists {k : ℕ} (G : SimpleGraph V)
     (u : Fin (2 * k) → V) (x : V) (i : Fin k) :
     (parityAugment G u).Adj (.inl x) (.inr i) ↔
-      ∃ j : Fin (2 * k), u j = x ∧ i = ⟨j.1 / 2, by omega⟩ :=
-  ⟨fun h ↦ h.elim (fun hx ↦ ⟨⟨2 * i.1, by omega⟩, hx.symm, Fin.ext (by dsimp; omega)⟩)
-      (fun hx ↦ ⟨⟨2 * i.1 + 1, by omega⟩, hx.symm, Fin.ext (by dsimp; omega)⟩),
+      ∃ j : Fin (2 * k), u j = x ∧ i = ⟨j.val / 2, by omega⟩ :=
+  ⟨fun h ↦ h.elim (fun hx ↦ ⟨⟨2 * i.val, by omega⟩, hx.symm, Fin.ext (by dsimp; omega)⟩)
+      (fun hx ↦ ⟨⟨2 * i.val + 1, by omega⟩, hx.symm, Fin.ext (by dsimp; omega)⟩),
     fun ⟨j, hj, hi⟩ ↦ hj ▸ hi ▸ parityAugment_adj_u G u j⟩
 
 private def parityAugmentCol {k : ℕ} {G : SimpleGraph V} {u : Fin (2 * k) → V}
     (Cstar : (parityAugment G u).EdgeLabeling (ZMod 2)) (j : Fin (2 * k)) : ZMod 2 :=
-  Cstar.get (.inl (u j)) (.inr ⟨j.1 / 2, by omega⟩) (parityAugment_adj_u G u j)
+  Cstar.get (.inl (u j)) (.inr ⟨j.val / 2, by omega⟩) (parityAugment_adj_u G u j)
 
 private lemma degree_inl_eq_add_sum [Fintype V] [DecidableEq V] {k : ℕ}
     {H : SimpleGraph (V ⊕ Fin k)} [DecidableRel H.Adj] {G' : SimpleGraph V} [DecidableRel G'.Adj]
     {u : Fin (2 * k) → V} (hu_inj : Function.Injective u) (P : Fin (2 * k) → Prop) [DecidablePred P]
     (hinl : ∀ x y : V, H.Adj (.inl x) (.inl y) ↔ G'.Adj x y)
     (hinr : ∀ (x : V) (i : Fin k), H.Adj (.inl x) (.inr i) ↔
-      ∃ j : Fin (2 * k), u j = x ∧ i = ⟨j.1 / 2, by omega⟩ ∧ P j) (x : V) :
+      ∃ j : Fin (2 * k), u j = x ∧ i = ⟨j.val / 2, by omega⟩ ∧ P j) (x : V) :
     H.degree (.inl x) = G'.degree x + ∑ j : Fin (2 * k), if u j = x ∧ P j then 1 else 0 := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   let S : Finset (V ⊕ Fin k) := (G'.neighborFinset x).map ⟨Sum.inl, Sum.inl_injective⟩
@@ -408,7 +411,7 @@ private lemma degree_inl_eq_add_sum [Fintype V] [DecidableEq V] {k : ℕ}
       exists_eq_right]; exact hinl x y
   by_cases hx : ∃ j : Fin (2 * k), u j = x ∧ P j
   · obtain ⟨j₀, rfl, hp0⟩ := hx
-    have hset : H.neighborFinset (.inl (u j₀)) = insert (.inr ⟨j₀.1 / 2, by omega⟩) S := by
+    have hset : H.neighborFinset (.inl (u j₀)) = insert (.inr ⟨j₀.val / 2, by omega⟩) S := by
       ext (y | i)
       · simp only [Finset.mem_insert, reduceCtorEq, false_or]; exact hmem_inl y
       · simp only [mem_neighborFinset, hinr, Finset.mem_insert, Sum.inr.injEq, Finset.mem_map, S,
@@ -432,7 +435,7 @@ private lemma degree_parityAugment_inr [Fintype V] [DecidableEq V] {k : ℕ} (G 
     (parityAugment G u).degree (.inr i) = 2 := by
   rw [← card_neighborFinset_eq_degree]
   have hset : (parityAugment G u).neighborFinset (.inr i) =
-      {.inl (u ⟨2 * i.1, by omega⟩), .inl (u ⟨2 * i.1 + 1, by omega⟩)} := by
+      {.inl (u ⟨2 * i.val, by omega⟩), .inl (u ⟨2 * i.val + 1, by omega⟩)} := by
     ext (x | j)
     · simp only [mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq]; rfl
     · simp only [mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton, reduceCtorEq,
@@ -479,9 +482,9 @@ private lemma isActiveConnected_parityAugment [Fintype V] {k : ℕ} {G : SimpleG
       rintro (y | i) hadj
       · exact hiso y hadj
       · rcases hadj with rfl | rfl
-        exacts [hu_act ⟨2 * i.1, by omega⟩ hiso, hu_act ⟨2 * i.1 + 1, by omega⟩ hiso]
-    · exact ⟨u ⟨2 * i.1, by omega⟩, hu_act ⟨2 * i.1, by omega⟩,
-        (show (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.1, by omega⟩)) from
+        exacts [hu_act ⟨2 * i.val, by omega⟩ hiso, hu_act ⟨2 * i.val + 1, by omega⟩ hiso]
+    · exact ⟨u ⟨2 * i.val, by omega⟩, hu_act ⟨2 * i.val, by omega⟩,
+        (show (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.val, by omega⟩)) from
           Or.inl rfl).reachable⟩
   intro z₁ z₂ hz₁ hz₂
   obtain ⟨x₁, hx₁, hr₁⟩ := hreach z₁ hz₁; obtain ⟨x₂, hx₂, hr₂⟩ := hreach z₂ hz₂
@@ -534,7 +537,7 @@ private lemma label_ne_of_degree_le_two_of_isVertexUnlabeled [Fintype V]
 
 private lemma parityAugment_get_inr_eq {k : ℕ} {G : SimpleGraph V} {u : Fin (2 * k) → V}
     (Cstar : (parityAugment G u).EdgeLabeling (ZMod 2)) {i : Fin k} {j : Fin (2 * k)}
-    (hij : i = ⟨j.1 / 2, by omega⟩) (hadj : (parityAugment G u).Adj (.inr i) (.inl (u j))) :
+    (hij : i = ⟨j.val / 2, by omega⟩) (hadj : (parityAugment G u).Adj (.inr i) (.inl (u j))) :
     Cstar.get (.inr i) (.inl (u j)) hadj = parityAugmentCol Cstar j := by
   subst hij; exact Cstar.get_comm _ _ _
 
@@ -546,16 +549,16 @@ private lemma parityAugment_col_count [Fintype V] [DecidableEq V] {k : ℕ} {G :
   rw [sum_fin_two_mul]
   trans ∑ _i : Fin k, (1 : ℕ)
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hadj0 : (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.1, by omega⟩)) := Or.inl rfl
+    have hadj0 : (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.val, by omega⟩)) := Or.inl rfl
     have hadj1 :
-        (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.1 + 1, by omega⟩)) := Or.inr rfl
+        (parityAugment G u).Adj (.inr i) (.inl (u ⟨2 * i.val + 1, by omega⟩)) := Or.inr rfl
     have hne := label_ne_of_degree_le_two_of_isVertexUnlabeled
       (degree_parityAugment_inr G hu_inj i).le (hCstar_unl (.inr i)) hadj0 hadj1 (fun h ↦ by
         have := congrArg Fin.val (hu_inj (Sum.inl.inj h)); dsimp at this; omega)
     rw [parityAugment_get_inr_eq Cstar (Fin.ext (by dsimp; omega)) hadj0,
       parityAugment_get_inr_eq Cstar (Fin.ext (by dsimp; omega)) hadj1] at hne
-    rcases zmod_two_cases (parityAugmentCol Cstar ⟨2 * i.1, by omega⟩) with h0 | h0 <;>
-      rcases zmod_two_cases (parityAugmentCol Cstar ⟨2 * i.1 + 1, by omega⟩) with h1 | h1 <;>
+    rcases zmod_two_cases (parityAugmentCol Cstar ⟨2 * i.val, by omega⟩) with h0 | h0 <;>
+      rcases zmod_two_cases (parityAugmentCol Cstar ⟨2 * i.val + 1, by omega⟩) with h1 | h1 <;>
       rcases zmod_two_cases c with rfl | rfl <;> simp_all
   · simp
 
@@ -605,10 +608,10 @@ theorem exists_stronglyEdgeBalanced_of_isActiveConnected_of_even_card_edgeFinset
   obtain ⟨k, hk_add⟩ := G.even_card_oddDegreeFinset
   have hk_card : Fintype.card G.oddDegreeFinset = 2 * k := by rw [Fintype.card_coe]; omega
   let e : Fin (2 * k) ≃ G.oddDegreeFinset := (Fintype.equivFinOfCardEq hk_card).symm
-  let u : Fin (2 * k) → V := fun j ↦ (e j).1
+  let u : Fin (2 * k) → V := fun j ↦ (e j).val
   have hu_inj : Function.Injective u := Subtype.val_injective.comp e.injective
   have hu_odd : ∀ j : Fin (2 * k), Odd (G.degree (u j)) := fun j ↦
-    (mem_oddDegreeFinset G (u j)).mp (e j).2
+    (mem_oddDegreeFinset G (u j)).mp (e j).property
   have hu_iff : ∀ x : V, (∃ j : Fin (2 * k), u j = x) ↔ Odd (G.degree x) := fun x ↦
     ⟨fun ⟨j, hj⟩ ↦ hj ▸ hu_odd j, fun hodd ↦
       ⟨e.symm ⟨x, (mem_oddDegreeFinset G x).mpr hodd⟩, by simp [u]⟩⟩

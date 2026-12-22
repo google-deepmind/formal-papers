@@ -31,6 +31,12 @@ Lean axioms:
 - **Concrete stopping sets and Poisson witness**: `ProbabilityTheory.constBallStoppingSet`,
   `ProbabilityTheory.shellHitBall`, `ProbabilityTheory.firstHitBall` (on locally finite
   measures), and `ProbabilityTheory.exists_poisson_shellHitBall_nontrivial`.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,16 +63,16 @@ private lemma measurable_tsum_dyadicApprox_set {d : ℕ} {β : Type*} [m : Measu
   have : Countable (dyadicFamilyStar d n) := (countable_dyadicFamilyStar d n).to_subtype
   have heq : (fun b ↦ F (dyadicApprox d n W (proj b)) b) = fun b ↦
       ∑' M : dyadicFamilyStar d n,
-        {b | dyadicApprox d n W (proj b) = M.1}.indicator (F M.1) b := by
+        {b | dyadicApprox d n W (proj b) = M.val}.indicator (F M.val) b := by
     ext b; let M₀ : dyadicFamilyStar d n :=
       ⟨dyadicApprox d n W (proj b), dyadicApprox_mem_dyadicFamilyStar hcomp (proj b)⟩
     rw [tsum_eq_single M₀]
     · simp [M₀]
     · intro M hne
-      simp [show dyadicApprox d n W (proj b) ≠ M.1 from fun h ↦ hne (Subtype.ext h.symm)]
+      simp [show dyadicApprox d n W (proj b) ≠ M.val from fun h ↦ hne (Subtype.ext h.symm)]
   rw [heq]; simp_rw [tsum_eq_iSup_sum]
   exact Measurable.iSup fun s ↦ Finset.measurable_fun_sum s fun M _ ↦
-    (hF M.1 M.2).indicator (hlevel M.1 M.2)
+    (hF M.val M.property).indicator (hlevel M.val M.property)
 
 private lemma measurable_expNeg_lintegral_compl_dyadicApprox {d : ℕ}
     {W : Measure (EuclideanSpace ℝ (Fin d)) → Set (EuclideanSpace ℝ (Fin d))}
@@ -723,10 +729,10 @@ theorem IsPoissonRandomMeasure.lintegral_expNeg_lf_fst_of_compactStoppingSet
     have : Countable (dyadicFamilyStar d n) := (countable_dyadicFamilyStar d n).to_subtype
     have hWn := isCountableStoppingSet_dyadicApprox d n hW
     let E_n (K : dyadicFamilyStar d n) : Set Ω :=
-      projLF ⁻¹' A ∩ {ω | dyadicApprox d n W (proj ω) = K.1}
+      projLF ⁻¹' A ∩ {ω | dyadicApprox d n W (proj ω) = K.val}
     have hE_meas (K : dyadicFamilyStar d n) : MeasurableSet (E_n K) :=
-      hPA_meas.inter (hproj_meas (restrictMeasureAlgebra_le (hWn.measurableSet K.2) _
-        (hWn.measurableSet_eq K.2)))
+      hPA_meas.inter (hproj_meas (restrictMeasureAlgebra_le (hWn.measurableSet K.property) _
+        (hWn.measurableSet_eq K.property)))
     have hE_disj : Pairwise (Disjoint on E_n) := fun K₁ K₂ hne ↦ by
       rw [Function.onFun, Set.disjoint_left]
       intro ω hω₁ hω₂; exact hne (Subtype.ext (hω₁.2.symm.trans hω₂.2))
@@ -736,40 +742,41 @@ theorem IsPoissonRandomMeasure.lintegral_expNeg_lf_fst_of_compactStoppingSet
         fun hAω ↦ ⟨⟨dyadicApprox d n W (proj ω), hWn.mem_range (proj ω)⟩, hAω, rfl⟩⟩
     rw [← hE_union, lintegral_iUnion hE_meas hE_disj, lintegral_iUnion hE_meas hE_disj]
     refine tsum_congr fun K ↦ ?_
-    have hK_comp : IsCompact K.1 := isCompact_of_mem_dyadicFamilyStar K.2
-    have hK_meas : MeasurableSet K.1 := hK_comp.isClosed.measurableSet
+    have hK_comp : IsCompact K.val := isCompact_of_mem_dyadicFamilyStar K.property
+    have hK_meas : MeasurableSet K.val := hK_comp.isClosed.measurableSet
     obtain ⟨B_K, hB_K, hB_K_eq⟩ :=
-      hW.measurableSet_stoppedCompactLFMeasureAlgebra_iff.mp hA K.1 hK_comp
+      hW.measurableSet_stoppedCompactLFMeasureAlgebra_iff.mp hA K.val hK_comp
     let A_K' : Set (Measure (EuclideanSpace ℝ (Fin d))) :=
-      ((fun ν : Measure (EuclideanSpace ℝ (Fin d)) ↦ ν.restrict K.1) ⁻¹' B_K) ∩
-        {ν | dyadicApprox d n W ν = K.1}
-    have hA_K' : MeasurableSet[restrictMeasureAlgebra K.1] A_K' :=
+      ((fun ν : Measure (EuclideanSpace ℝ (Fin d)) ↦ ν.restrict K.val) ⁻¹' B_K) ∩
+        {ν | dyadicApprox d n W ν = K.val}
+    have hA_K' : MeasurableSet[restrictMeasureAlgebra K.val] A_K' :=
       (measurableSet_restrictMeasureAlgebra_iff.mpr ⟨B_K, hB_K, rfl⟩).inter
-        (hWn.measurableSet_eq K.2)
+        (hWn.measurableSet_eq K.property)
     have hE_ae : E_n K =ᵐ[P] proj ⁻¹' A_K' := by
       filter_upwards [hLF] with ω hω_lf
-      have hcoe : (projLF ω).1 = proj ω :=
+      have hcoe : (projLF ω).val = proj ω :=
         toLocallyFiniteMeasure_coe_of_isFiniteMeasureOnCompacts hω_lf
       refine ⟨fun ⟨hAω, hdy⟩ ↦ ?_, fun ⟨hBω, hdy⟩ ↦ ?_⟩
-      · have hsub : W (projLF ω).1 ⊆ K.1 := hcoe.symm ▸ (hdy ▸ subset_dyadicApprox d n W (proj ω))
+      · have hsub : W (projLF ω).val ⊆ K.val :=
+          hcoe.symm ▸ (hdy ▸ subset_dyadicApprox d n W (proj ω))
         have hmem : projLF ω ∈
             (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-              ν.1.restrict K.1) ⁻¹' B_K := hB_K_eq.symm ▸ ⟨hAω, hsub⟩
+              ν.val.restrict K.val) ⁻¹' B_K := hB_K_eq.symm ▸ ⟨hAω, hsub⟩
         exact ⟨by simpa [hcoe] using hmem, hdy⟩
       · have hmem : projLF ω ∈
             (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-              ν.1.restrict K.1) ⁻¹' B_K := by simpa [hcoe] using hBω
+              ν.val.restrict K.val) ⁻¹' B_K := by simpa [hcoe] using hBω
         exact ⟨(hB_K_eq.subset hmem).1, hdy⟩
     rw [setLIntegral_congr hE_ae, setLIntegral_congr hE_ae]
     have hAK'_meas : MeasurableSet (proj ⁻¹' A_K') :=
       hproj_meas (restrictMeasureAlgebra_le hK_meas _ hA_K')
-    have hcompl : (K.1 ×ˢ (Set.univ : Set E))ᶜ = K.1ᶜ ×ˢ Set.univ := by ext ⟨x, e⟩; simp
+    have hcompl : (K.val ×ˢ (Set.univ : Set E))ᶜ = K.valᶜ ×ˢ Set.univ := by ext ⟨x, e⟩; simp
     have hLHS_K :
         ∫⁻ ω in proj ⁻¹' A_K',
           (ENNReal.expNeg (∫⁻ z in (dyadicApprox d n W (proj ω))ᶜ ×ˢ Set.univ,
             f z ∂(M ω)) : ℝ≥0∞) ∂P =
         ∫⁻ ω in proj ⁻¹' A_K',
-          (ENNReal.expNeg (∫⁻ z, f z ∂((M ω).restrict (K.1 ×ˢ Set.univ)ᶜ)) : ℝ≥0∞) ∂P := by
+          (ENNReal.expNeg (∫⁻ z, f z ∂((M ω).restrict (K.val ×ˢ Set.univ)ᶜ)) : ℝ≥0∞) ∂P := by
       refine setLIntegral_congr_fun hAK'_meas fun ω hω ↦ ?_
       rw [hω.2, ← hcompl]
     have hRHS_K :
@@ -777,19 +784,19 @@ theorem IsPoissonRandomMeasure.lintegral_expNeg_lf_fst_of_compactStoppingSet
           (ENNReal.expNeg (∫⁻ z in (dyadicApprox d n W (proj ω))ᶜ ×ˢ Set.univ,
             (1 - (ENNReal.expNeg (f z) : ℝ≥0∞)) ∂Λ) : ℝ≥0∞) ∂P =
         ∫⁻ ω in proj ⁻¹' A_K',
-          (ENNReal.expNeg (∫⁻ z in K.1ᶜ ×ˢ Set.univ,
+          (ENNReal.expNeg (∫⁻ z in K.valᶜ ×ˢ Set.univ,
             (1 - (ENNReal.expNeg (f z) : ℝ≥0∞)) ∂Λ) : ℝ≥0∞) ∂P :=
       setLIntegral_congr_fun hAK'_meas fun ω hω ↦ by rw [hω.2]
     let A'' : Set (Measure (EuclideanSpace ℝ (Fin d) × E)) :=
       (fun μ : Measure (EuclideanSpace ℝ (Fin d) × E) ↦ μ.map Prod.fst) ⁻¹' A_K'
-    have hA'' : MeasurableSet[restrictMeasureAlgebra (K.1 ×ˢ (Set.univ : Set E))] A'' :=
-      measurable_map_fst_restrictMeasureAlgebra K.1 hK_meas hA_K'
+    have hA'' : MeasurableSet[restrictMeasureAlgebra (K.val ×ˢ (Set.univ : Set E))] A'' :=
+      measurable_map_fst_restrictMeasureAlgebra K.val hK_meas hA_K'
     have hg : Measurable fun μ : Measure (EuclideanSpace ℝ (Fin d) × E) ↦
         (ENNReal.expNeg (∫⁻ z, f z ∂μ) : ℝ≥0∞) :=
       measurable_coe_nnreal_ennreal.comp
         (ENNReal.measurable_expNeg.comp (Measure.measurable_lintegral hf))
     have hprod_fact := hM.setLIntegral_preimage_restrict_compl
-      (K := K.1 ×ˢ (Set.univ : Set E)) (hK_meas.prod MeasurableSet.univ) hA'' hg
+      (K := K.val ×ˢ (Set.univ : Set E)) (hK_meas.prod MeasurableSet.univ) hA'' hg
     have hLap := (hM.restrict (hK_meas.prod MeasurableSet.univ).compl).laplaceFunctional_eq_expNeg
       hf
     rw [Measure.laplaceFunctional_def] at hLap
@@ -829,7 +836,7 @@ theorem IsPoissonRandomMeasure.condExp_expNeg_lf_fst_of_compactStoppingSet
     ((ENNReal.expNeg (∫⁻ z in (W ν)ᶜ ×ˢ (Set.univ : Set E),
       (1 - (ENNReal.expNeg (f z) : ℝ≥0∞)) ∂Λ) : ℝ≥0) : ℝ)
   let F₂ : Ω → ℝ := fun ω ↦ G₂ (proj ω)
-  let F₂_LF : Ω → ℝ := fun ω ↦ G₂ (projLF ω).1
+  let F₂_LF : Ω → ℝ := fun ω ↦ G₂ (projLF ω).val
   have hF₁_meas : Measurable F₁ := (measurable_expNeg_compl_fst_fun hW hf).comp hM.measurable
   have hF₁_int : Integrable F₁ P :=
     Integrable.of_bound hF₁_meas.aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ by
@@ -837,7 +844,7 @@ theorem IsPoissonRandomMeasure.condExp_expNeg_lf_fst_of_compactStoppingSet
       exact_mod_cast ENNReal.expNeg_le_one _)
   have hG₂_meas : Measurable[stoppedCompactMeasureAlgebra W] G₂ :=
     measurable_expNeg_compl_fst_det hW Λ f
-  have hG₂_LF_meas : Measurable[stoppedCompactLFMeasureAlgebra W] (fun ν ↦ G₂ ν.1) :=
+  have hG₂_LF_meas : Measurable[stoppedCompactLFMeasureAlgebra W] (fun ν ↦ G₂ ν.val) :=
     (hG₂_meas.comp (comap_measurable Subtype.val)).mono
       hW.comap_val_le_stoppedCompactLFMeasureAlgebra le_rfl
   have hF₂_LF_meas :
@@ -969,7 +976,7 @@ theorem isCompactStoppingSet_shellHitBall {d m : ℕ} {r : Fin (m + 1) → ℝ} 
       have hmem : shellHitIndex r c ν ∈ S_K := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsub⟩
       rw [hS_empty] at hmem; exact Finset.notMem_empty _ hmem
     rw [h_eq]; exact @MeasurableSet.empty _ (restrictMeasureAlgebra K)
-  · have hS_ne : S_K.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS_empty
+  · have hS_ne : S_K.Nonempty := Finset.ne_empty_iff_nonempty.mp hS_empty
     by_cases hlast : Fin.last m ∈ S_K
     · have hK_last : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) (r (Fin.last m)) ⊆ K :=
         (Finset.mem_filter.mp hlast).2
@@ -1030,13 +1037,13 @@ private lemma firstHitRadius_le_max {d : ℕ} (R : ℝ) (ν : Measure (Euclidean
 private lemma firstHitRadius_le_iff_of_lt {d : ℕ} (R : ℝ)
     (ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν})
     {t : ℝ} (ht0 : 0 ≤ t) (htR : t < max 0 R) :
-    firstHitRadius R ν.1 ≤ t ↔ 1 ≤ ν.1 (Metric.closedBall 0 t) := by
-  have : IsFiniteMeasureOnCompacts ν.1 := ν.2
+    firstHitRadius R ν.val ≤ t ↔ 1 ≤ ν.val (Metric.closedBall 0 t) := by
+  have : IsFiniteMeasureOnCompacts ν.val := ν.property
   constructor
   · intro hle
     have h_tendsto :
-        Tendsto (fun k : ℕ ↦ ν.1 (Metric.closedBall 0 (t + 1 / ((k : ℝ) + 1)))) atTop
-          (𝓝 (ν.1 (Metric.closedBall 0 t))) := by
+        Tendsto (fun k : ℕ ↦ ν.val (Metric.closedBall 0 (t + 1 / ((k : ℝ) + 1)))) atTop
+          (𝓝 (ν.val (Metric.closedBall 0 t))) := by
       have h_inter :
           (⋂ k : ℕ, Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) (t + 1 / ((k : ℝ) + 1))) =
             Metric.closedBall 0 t := by
@@ -1049,14 +1056,14 @@ private lemma firstHitRadius_le_iff_of_lt {d : ℕ} (R : ℝ)
       refine tendsto_measure_iInter_atTop (fun _ ↦ measurableSet_closedBall.nullMeasurableSet)
         (fun m n hmn ↦ Metric.closedBall_subset_closedBall (by gcongr))
         ⟨0, ((isCompact_closedBall 0
-          (t + 1 / (((0 : ℕ) : ℝ) + 1))).measure_lt_top (μ := ν.1)).ne⟩
-    have h_ev : ∀ᶠ k : ℕ in atTop, 1 ≤ ν.1 (Metric.closedBall 0 (t + 1 / ((k : ℝ) + 1))) := by
+          (t + 1 / (((0 : ℕ) : ℝ) + 1))).measure_lt_top (μ := ν.val)).ne⟩
+    have h_ev : ∀ᶠ k : ℕ in atTop, 1 ≤ ν.val (Metric.closedBall 0 (t + 1 / ((k : ℝ) + 1))) := by
       obtain ⟨k₀, hk₀⟩ := exists_nat_one_div_lt (sub_pos.mpr htR)
       refine eventually_atTop.mpr ⟨k₀, fun k hk ↦ ?_⟩
       have htk_lt : t + 1 / ((k : ℝ) + 1) < max 0 R := by
         have hle_k : 1 / ((k : ℝ) + 1) ≤ 1 / ((k₀ : ℝ) + 1) := by gcongr
         linarith
-      have h_csInf : firstHitRadius R ν.1 < t + 1 / ((k : ℝ) + 1) :=
+      have h_csInf : firstHitRadius R ν.val < t + 1 / ((k : ℝ) + 1) :=
         hle.trans_lt (lt_add_of_pos_right t (by positivity))
       obtain ⟨r, hr_mem, hr_lt⟩ := (csInf_lt_iff
         ⟨0, by rintro r (rfl | ⟨hr, _⟩); exacts [le_max_left 0 R, hr]⟩
@@ -1076,30 +1083,30 @@ theorem isCompactStoppingSetLF_firstHitBall {d : ℕ} (R : ℝ) :
       ∀ K : Set (EuclideanSpace ℝ (Fin d)), IsCompact K →
         MeasurableSet[MeasurableSpace.comap
           (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-            ν.1.restrict K) inferInstance]
+            ν.val.restrict K) inferInstance]
           {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-            firstHitBall R ν.1 ⊆ K} := by
+            firstHitBall R ν.val ⊆ K} := by
   refine ⟨fun ν ↦ isCompact_closedBall 0 _, fun K hK ↦ ?_⟩
   by_cases h0K : (0 : EuclideanSpace ℝ (Fin d)) ∈ K
   swap
   · have h_eq : {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-        firstHitBall R ν.1 ⊆ K} = ∅ := by
+        firstHitBall R ν.val ⊆ K} = ∅ := by
       ext ν; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, firstHitBall]
       intro hsub
-      exact h0K (hsub (Metric.mem_closedBall_self (firstHitRadius_nonneg R ν.1)))
+      exact h0K (hsub (Metric.mem_closedBall_self (firstHitRadius_nonneg R ν.val)))
     rw [h_eq]
     exact @MeasurableSet.empty _ (MeasurableSpace.comap
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict K) inferInstance)
+        ν.val.restrict K) inferInstance)
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · have h_eq : {ν : {ν : Measure (EuclideanSpace ℝ (Fin 0)) // IsFiniteMeasureOnCompacts ν} |
-        firstHitBall R ν.1 ⊆ K} = Set.univ := by
+        firstHitBall R ν.val ⊆ K} = Set.univ := by
       ext ν; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, firstHitBall]
       intro x _; rwa [Subsingleton.elim x 0]
     rw [h_eq]
     exact @MeasurableSet.univ _ (MeasurableSpace.comap
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin 0)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict K) inferInstance)
+        ν.val.restrict K) inferInstance)
   have : NeZero d := ⟨hd.ne'⟩
   let u : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single 0 (1 : ℝ)
   have hu : ‖u‖ = 1 := by simp [u]
@@ -1133,21 +1140,21 @@ theorem isCompactStoppingSetLF_firstHitBall {d : ℕ} (R : ℝ) :
       fun hle ↦ (Metric.closedBall_subset_closedBall hle).trans hrK_sub⟩
   by_cases hRrK : max 0 R ≤ rK
   · have h_eq : {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-        firstHitBall R ν.1 ⊆ K} = Set.univ := by
+        firstHitBall R ν.val ⊆ K} = Set.univ := by
       ext ν; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, firstHitBall]
-      exact (hsub_iff _ (firstHitRadius_nonneg R ν.1)).mpr
-        ((firstHitRadius_le_max R ν.1).trans hRrK)
+      exact (hsub_iff _ (firstHitRadius_nonneg R ν.val)).mpr
+        ((firstHitRadius_le_max R ν.val).trans hRrK)
     rw [h_eq]
     exact @MeasurableSet.univ _ (MeasurableSpace.comap
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict K) inferInstance)
+        ν.val.restrict K) inferInstance)
   · have hrK_lt : rK < max 0 R := lt_of_not_ge hRrK
     have h_eq : {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-        firstHitBall R ν.1 ⊆ K} =
+        firstHitBall R ν.val ⊆ K} =
         {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-          1 ≤ ν.1 (Metric.closedBall 0 rK)} := by
+          1 ≤ ν.val (Metric.closedBall 0 rK)} := by
       ext ν; simp only [Set.mem_ofPred_eq, firstHitBall]
-      rw [hsub_iff _ (firstHitRadius_nonneg R ν.1),
+      rw [hsub_iff _ (firstHitRadius_nonneg R ν.val),
         firstHitRadius_le_iff_of_lt R ν hrK_nonneg hrK_lt]
     rw [h_eq]
     refine ⟨{μ : Measure (EuclideanSpace ℝ (Fin d)) | 1 ≤ μ (Metric.closedBall 0 rK)},

@@ -182,7 +182,7 @@ lemma mFourierCoeff_lp_add {d : Type*} [Fintype d]
     mFourierCoeff ((f + g : Lp ℂ 2 (volume : Measure (UnitAddTorus d))) :
       UnitAddTorus d → ℂ) k =
       mFourierCoeff (f : UnitAddTorus d → ℂ) k + mFourierCoeff (g : UnitAddTorus d → ℂ) k := by
-  rw [← mFourierReprVol_apply, map_add, lp.coeFn_add, Pi.add_apply,
+  rw [← mFourierReprVol_apply, map_add, FunLike.coe_add, Pi.add_apply,
     mFourierReprVol_apply, mFourierReprVol_apply]
 
 /-- Fourier coefficients of a difference in `Lp ℂ 2 volume`. -/
@@ -191,7 +191,7 @@ lemma mFourierCoeff_lp_sub {d : Type*} [Fintype d]
     mFourierCoeff ((f - g : Lp ℂ 2 (volume : Measure (UnitAddTorus d))) :
       UnitAddTorus d → ℂ) k =
       mFourierCoeff (f : UnitAddTorus d → ℂ) k - mFourierCoeff (g : UnitAddTorus d → ℂ) k := by
-  rw [← mFourierReprVol_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+  rw [← mFourierReprVol_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
     mFourierReprVol_apply, mFourierReprVol_apply]
 
 /-- Fourier coefficients of a scalar multiple in `Lp ℂ 2 volume`. -/
@@ -200,13 +200,13 @@ lemma mFourierCoeff_lp_smul {d : Type*} [Fintype d] (c : ℂ)
     mFourierCoeff ((c • f : Lp ℂ 2 (volume : Measure (UnitAddTorus d))) :
       UnitAddTorus d → ℂ) k =
       c * mFourierCoeff (f : UnitAddTorus d → ℂ) k := by
-  rw [← mFourierReprVol_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [← mFourierReprVol_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     mFourierReprVol_apply]
 
 private lemma mFourierCoeff_lp_zero {d : Type*} [Fintype d] (k : d → ℤ) :
     mFourierCoeff ((0 : Lp ℂ 2 (volume : Measure (UnitAddTorus d))) :
       UnitAddTorus d → ℂ) k = 0 := by
-  rw [← mFourierReprVol_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [← mFourierReprVol_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The `0`-th Fourier coefficient equals the integral over `volume`. -/
 lemma mFourierCoeff_zero_eq_integral {d : Type*} [Fintype d] (f : UnitAddTorus d → ℂ) :
@@ -401,35 +401,35 @@ theorem tsum_pow_intL1Norm_eq {d : ℕ} {η : ℝ} (h0 : 0 < η) (h1 : η < 1) :
 /-- Exact evaluation of the punctured higher-dimensional geometric series
 $\sum_{k \in \mathbb{Z}^d \setminus \{0\}} \eta^{|k|_1} = S_{\eta, d}$. -/
 theorem tsum_pow_intL1Norm_ne_zero {d : ℕ} {η : ℝ} (h0 : 0 < η) (h1 : η < 1) :
-    (∑' k : {k : Fin d → ℤ // k ≠ 0}, η ^ intL1Norm k.1) = torusGeomSum η d := by
+    (∑' k : {k : Fin d → ℤ // k ≠ 0}, η ^ intL1Norm k.val) = torusGeomSum η d := by
   have hsum := summable_pow_intL1Norm (d := d) h0 h1
   have hsplit := hsum.sum_add_tsum_subtype_compl ({0} : Finset (Fin d → ℤ))
   have hcompl :
-      (∑' k : {k : Fin d → ℤ // k ∉ ({0} : Finset (Fin d → ℤ))}, η ^ intL1Norm k.1) =
-        ∑' k : {k : Fin d → ℤ // k ≠ 0}, η ^ intL1Norm k.1 := by
+      (∑' k : {k : Fin d → ℤ // k ∉ ({0} : Finset (Fin d → ℤ))}, η ^ intL1Norm k.val) =
+        ∑' k : {k : Fin d → ℤ // k ≠ 0}, η ^ intL1Norm k.val := by
     let e : {k : Fin d → ℤ // k ∉ ({0} : Finset (Fin d → ℤ))} ≃ {k : Fin d → ℤ // k ≠ 0} :=
       Equiv.subtypeEquivRight fun k ↦ Finset.notMem_singleton
-    exact e.tsum_eq (fun k : {k : Fin d → ℤ // k ≠ 0} ↦ η ^ intL1Norm k.1)
+    exact e.tsum_eq (fun k : {k : Fin d → ℤ // k ≠ 0} ↦ η ^ intL1Norm k.val)
   rw [Finset.sum_singleton, intL1Norm_zero, pow_zero, hcompl,
     tsum_pow_intL1Norm_eq h0 h1] at hsplit
   rw [torusGeomSum_def]
   linarith
 
 private lemma tsum_nat_ge_pow_le {η : ℝ} (h0 : 0 < η) (h1 : η < 1) (N : ℕ) :
-    (∑' n : {n : ℕ // N ≤ n}, η ^ n.1) = η ^ N / (1 - η) := by
+    (∑' n : {n : ℕ // N ≤ n}, η ^ n.val) = η ^ N / (1 - η) := by
   let e : ℕ ≃ {n : ℕ // N ≤ n} :=
     { toFun := fun m ↦ ⟨N + m, Nat.le_add_right N m⟩
-      invFun := fun n ↦ n.1 - N
+      invFun := fun n ↦ n.val - N
       left_inv := fun m ↦ Nat.add_sub_cancel_left N m
-      right_inv := fun n ↦ Subtype.ext (Nat.add_sub_of_le n.2) }
+      right_inv := fun n ↦ Subtype.ext (Nat.add_sub_of_le n.property) }
   rw [← e.tsum_eq]
-  have hfun : (fun m : ℕ ↦ η ^ (e m).1) = fun m : ℕ ↦ η ^ N * η ^ m := by
+  have hfun : (fun m : ℕ ↦ η ^ (e m).val) = fun m : ℕ ↦ η ^ N * η ^ m := by
     ext m; simp [e, pow_add]
   rw [hfun, tsum_mul_left, tsum_geometric_of_lt_one h0.le h1, div_eq_mul_inv]
 
 private lemma tsum_coord_ge_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < η) (h1 : η < 1)
     (i₀ : Fin d) (hR : 0 ≤ R) :
-    (∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.1) ≤
+    (∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.val) ≤
       (η ^ (R / (d : ℝ)) / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1) := by
   let N : ℕ := Nat.ceil (R / (d : ℝ))
   have hN_ge : R / (d : ℝ) ≤ (N : ℝ) := Nat.le_ceil _
@@ -445,10 +445,10 @@ private lemma tsum_coord_ge_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < �
     have : (N : ℤ) ≤ ((k i₀).toNat : ℤ) := by exact_mod_cast hceil
     rwa [Int.toNat_of_nonneg hki_nonneg] at this
   have hle_N :
-      (∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.1) ≤
-        ∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.1 := by
+      (∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.val) ≤
+        ∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.val := by
     let ι : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)} →
-        {k : Fin d → ℤ // (N : ℤ) ≤ k i₀} := fun k ↦ ⟨k.1, hsub_le k.1 k.2⟩
+        {k : Fin d → ℤ // (N : ℤ) ≤ k i₀} := fun k ↦ ⟨k.val, hsub_le k.val k.property⟩
     have hinj : Function.Injective ι := fun k₁ k₂ h ↦
       Subtype.ext (by simpa [ι] using congrArg Subtype.val h)
     exact Summable.tsum_le_tsum_of_inj ι hinj (fun _ _ ↦ pow_nonneg h0.le _)
@@ -458,44 +458,44 @@ private lemma tsum_coord_ge_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < �
   let eqRest : {j : Fin d // j ≠ i₀} ≃ Fin (d - 1) := Fintype.equivFinOfCardEq hcard
   let E : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀} ≃ {n : ℕ // N ≤ n} × (Fin (d - 1) → ℤ) :=
     { toFun := fun k ↦
-        (⟨(k.1 i₀).toNat, by
-            have hk0 : 0 ≤ k.1 i₀ := le_trans (Nat.cast_nonneg N) k.2
-            have hle : (N : ℤ) ≤ ((k.1 i₀).toNat : ℤ) := by
-              rw [Int.toNat_of_nonneg hk0]; exact k.2
+        (⟨(k.val i₀).toNat, by
+            have hk0 : 0 ≤ k.val i₀ := le_trans (Nat.cast_nonneg N) k.property
+            have hle : (N : ℤ) ≤ ((k.val i₀).toNat : ℤ) := by
+              rw [Int.toNat_of_nonneg hk0]; exact k.property
             exact_mod_cast hle⟩,
-         fun j ↦ k.1 (eqRest.symm j).1)
+         fun j ↦ k.val (eqRest.symm j).val)
       invFun := fun p ↦
-        ⟨fun j ↦ if hj : j = i₀ then (p.1.1 : ℤ) else p.2 (eqRest ⟨j, hj⟩), by
+        ⟨fun j ↦ if hj : j = i₀ then (p.1.val : ℤ) else p.2 (eqRest ⟨j, hj⟩), by
           simp only [↓reduceDIte]
-          exact_mod_cast p.1.2⟩
+          exact_mod_cast p.1.property⟩
       left_inv := fun k ↦ by
         apply Subtype.ext; ext j
         by_cases hj : j = i₀
         · subst hj
           simp only [↓reduceDIte]
-          exact Int.toNat_of_nonneg (le_trans (Nat.cast_nonneg N) k.2)
+          exact Int.toNat_of_nonneg (le_trans (Nat.cast_nonneg N) k.property)
         · simp [hj]
       right_inv := fun p ↦ by
         apply Prod.ext
         · apply Subtype.ext; simp
         · ext j
-          have hne : (eqRest.symm j).1 ≠ i₀ := (eqRest.symm j).2
+          have hne : (eqRest.symm j).val ≠ i₀ := (eqRest.symm j).property
           simp [hne] }
-  let f1 : {n : ℕ // N ≤ n} → ℝ := fun n ↦ η ^ n.1
+  let f1 : {n : ℕ // N ≤ n} → ℝ := fun n ↦ η ^ n.val
   let f2 : (Fin (d - 1) → ℤ) → ℝ := fun r ↦ η ^ intL1Norm r
   have hf1 : Summable f1 := (summable_geometric_of_lt_one h0.le h1).subtype _
   have hf2 : Summable f2 := summable_pow_intL1Norm h0 h1
   have hprod : Summable (fun p : {n : ℕ // N ≤ n} × (Fin (d - 1) → ℤ) ↦ f1 p.1 * f2 p.2) :=
     hf1.mul_of_nonneg hf2 (fun _ ↦ pow_nonneg h0.le _) (fun _ ↦ pow_nonneg h0.le _)
   have hsplit (k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}) :
-      η ^ intL1Norm k.1 = f1 (E k).1 * f2 (E k).2 := by
+      η ^ intL1Norm k.val = f1 (E k).1 * f2 (E k).2 := by
     dsimp [f1, f2, E]
     rw [← pow_add]
     congr 1
     rw [intL1Norm_def, intL1Norm_def]
-    have hk0 : 0 ≤ k.1 i₀ := le_trans (Nat.cast_nonneg N) k.2
-    have hnatAbs_i0 : (k.1 i₀).natAbs = (k.1 i₀).toNat := by
-      have : ((k.1 i₀).natAbs : ℤ) = ((k.1 i₀).toNat : ℤ) := by
+    have hk0 : 0 ≤ k.val i₀ := le_trans (Nat.cast_nonneg N) k.property
+    have hnatAbs_i0 : (k.val i₀).natAbs = (k.val i₀).toNat := by
+      have : ((k.val i₀).natAbs : ℤ) = ((k.val i₀).toNat : ℤ) := by
         rw [Int.natCast_natAbs, abs_of_nonneg hk0, Int.toNat_of_nonneg hk0]
       exact_mod_cast this
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), hnatAbs_i0]
@@ -506,14 +506,15 @@ private lemma tsum_coord_ge_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < �
       have hsub := eqRest.injective heq
       exact congrArg Subtype.val hsub
     · intro m _
-      exact ⟨(eqRest.symm m).1, Finset.mem_erase.mpr ⟨(eqRest.symm m).2, Finset.mem_univ _⟩,
+      exact ⟨(eqRest.symm m).val, Finset.mem_erase.mpr ⟨(eqRest.symm m).property,
+        Finset.mem_univ _⟩,
         by simp⟩
     · intro j hj
       simp
-  have hcalc : (∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.1) =
+  have hcalc : (∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.val) =
       (η ^ N / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1) := by
     calc
-      (∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.1)
+      (∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, η ^ intL1Norm k.val)
           = ∑' k : {k : Fin d → ℤ // (N : ℤ) ≤ k i₀}, f1 (E k).1 * f2 (E k).2 :=
           tsum_congr hsplit
       _ = ∑' p : {n : ℕ // N ≤ n} × (Fin (d - 1) → ℤ), f1 p.1 * f2 p.2 :=
@@ -532,16 +533,16 @@ private lemma tsum_coord_ge_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < �
 
 private lemma tsum_coord_neg_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < η) (h1 : η < 1)
     (i₀ : Fin d) (hR : 0 ≤ R) :
-    (∑' k : {k : Fin d → ℤ // (k i₀ : ℝ) ≤ -(R / (d : ℝ))}, η ^ intL1Norm k.1) ≤
+    (∑' k : {k : Fin d → ℤ // (k i₀ : ℝ) ≤ -(R / (d : ℝ))}, η ^ intL1Norm k.val) ≤
       (η ^ (R / (d : ℝ)) / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1) := by
   let e : {k : Fin d → ℤ // (k i₀ : ℝ) ≤ -(R / (d : ℝ))} ≃
       {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)} :=
-    { toFun := fun k ↦ ⟨-k.1, by simp only [Pi.neg_apply, Int.cast_neg]; linarith [k.2]⟩
-      invFun := fun k ↦ ⟨-k.1, by simp only [Pi.neg_apply, Int.cast_neg]; linarith [k.2]⟩
-      left_inv := fun k ↦ Subtype.ext (neg_neg k.1)
-      right_inv := fun k ↦ Subtype.ext (neg_neg k.1) }
-  have heq : (∑' k : {k : Fin d → ℤ // (k i₀ : ℝ) ≤ -(R / (d : ℝ))}, η ^ intL1Norm k.1) =
-      ∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.1 := by
+    { toFun := fun k ↦ ⟨-k.val, by simp only [Pi.neg_apply, Int.cast_neg]; linarith [k.property]⟩
+      invFun := fun k ↦ ⟨-k.val, by simp only [Pi.neg_apply, Int.cast_neg]; linarith [k.property]⟩
+      left_inv := fun k ↦ Subtype.ext (neg_neg k.val)
+      right_inv := fun k ↦ Subtype.ext (neg_neg k.val) }
+  have heq : (∑' k : {k : Fin d → ℤ // (k i₀ : ℝ) ≤ -(R / (d : ℝ))}, η ^ intL1Norm k.val) =
+      ∑' k : {k : Fin d → ℤ // R / (d : ℝ) ≤ (k i₀ : ℝ)}, η ^ intL1Norm k.val := by
     rw [← e.tsum_eq]
     refine tsum_congr fun k ↦ ?_
     simp [e]
@@ -552,7 +553,7 @@ private lemma tsum_coord_neg_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < 
 $\sum_{|k|_1 \ge R} \eta^{|k|_1} \le D_{\eta, d} \, \eta^{R / d}$. -/
 theorem tsum_pow_intL1Norm_tail_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0 < η) (h1 : η < 1)
     (hR : 0 ≤ R) :
-    (∑' k : {k : Fin d → ℤ // R ≤ (intL1Norm k : ℝ)}, η ^ intL1Norm k.1) ≤
+    (∑' k : {k : Fin d → ℤ // R ≤ (intL1Norm k : ℝ)}, η ^ intL1Norm k.val) ≤
       torusGeomTailConst η d * η ^ (R / (d : ℝ)) := by
   classical
   have hsum_all := summable_pow_intL1Norm (d := d) h0 h1
@@ -608,8 +609,8 @@ theorem tsum_pow_intL1Norm_tail_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0
   have hsum_rhs : Summable (fun k : Fin d → ℤ ↦
       ∑ i : Fin d, ((A i).indicator f k + (B i).indicator f k)) :=
     summable_sum fun i _ ↦ (hsum_ind (A i)).add (hsum_ind (B i))
-  have htsum_le : (∑' k : S, f k.1) ≤
-      ∑ i : Fin d, ((∑' k : A i, f k.1) + ∑' k : B i, f k.1) := by
+  have htsum_le : (∑' k : S, f k.val) ≤
+      ∑ i : Fin d, ((∑' k : A i, f k.val) + ∑' k : B i, f k.val) := by
     rw [tsum_subtype S f]
     calc
       (∑' k : Fin d → ℤ, S.indicator f k)
@@ -617,22 +618,22 @@ theorem tsum_pow_intL1Norm_tail_le {d : ℕ} (hd : 1 ≤ d) {η R : ℝ} (h0 : 0
           (hsum_ind S).tsum_le_tsum hpt hsum_rhs
       _ = ∑ i : Fin d, ∑' k : Fin d → ℤ, ((A i).indicator f k + (B i).indicator f k) :=
           Summable.tsum_finsetSum fun i _ ↦ (hsum_ind (A i)).add (hsum_ind (B i))
-      _ = ∑ i : Fin d, ((∑' k : A i, f k.1) + ∑' k : B i, f k.1) := by
+      _ = ∑ i : Fin d, ((∑' k : A i, f k.val) + ∑' k : B i, f k.val) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [(hsum_ind (A i)).tsum_add (hsum_ind (B i)), ← tsum_subtype, ← tsum_subtype]
   refine htsum_le.trans ?_
   have hterm (i : Fin d) :
-      (∑' k : A i, f k.1) + ∑' k : B i, f k.1 ≤
+      (∑' k : A i, f k.val) + ∑' k : B i, f k.val ≤
         2 * ((η ^ (R / (d : ℝ)) / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1)) := by
-    have h1i : (∑' k : A i, f k.1) ≤
+    have h1i : (∑' k : A i, f k.val) ≤
         (η ^ (R / (d : ℝ)) / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1) :=
       tsum_coord_ge_le hd h0 h1 i hR
-    have h2i : (∑' k : B i, f k.1) ≤
+    have h2i : (∑' k : B i, f k.val) ≤
         (η ^ (R / (d : ℝ)) / (1 - η)) * ((1 + η) / (1 - η)) ^ (d - 1) :=
       tsum_coord_neg_le hd h0 h1 i hR
     linarith
   calc
-    ∑ i : Fin d, ((∑' k : A i, f k.1) + ∑' k : B i, f k.1)
+    ∑ i : Fin d, ((∑' k : A i, f k.val) + ∑' k : B i, f k.val)
         ≤ ∑ _i : Fin d, (2 * ((η ^ (R / (d : ℝ)) / (1 - η)) *
             ((1 + η) / (1 - η)) ^ (d - 1))) :=
         Finset.sum_le_sum fun i _ ↦ hterm i
@@ -696,10 +697,10 @@ theorem measurePreserving_iff_forall_integral_mFourier {d : ℕ}
               ψ₁.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
             have h4 : Integrable ψ₂ (volume : Measure (UnitAddTorus (Fin d))) :=
               ψ₂.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-            simp only [ContinuousMap.add_apply, integral_add h1 h2, integral_add h3 h4]
+            simp only [add_apply, integral_add h1 h2, integral_add h3 h4]
             ring
           map_smul' := fun c ψ ↦ by
-            simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply,
+            simp only [smul_apply, smul_eq_mul, RingHom.id_apply,
               integral_const_mul]
             ring }
       let Lc : C(UnitAddTorus (Fin d), ℂ) →L[ℂ] ℂ :=

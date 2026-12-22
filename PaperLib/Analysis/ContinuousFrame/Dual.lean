@@ -54,9 +54,14 @@ rigidity, and concrete witnesses on `([0, 2π], volume)`.
 * Concrete non-vacuity witnesses (`InnerProductSpace`):
   `continuousFrameOp_circleContinuousFrame`, `trace_continuousFrameOp_circleContinuousFrame`,
   `canonicalParsevalContinuousFrame_circleContinuousFrame`.
+
+## References
+
+* K. Mahesh Krishna, *Continuous Welch bounds with Applications*, arXiv:2109.09296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open MeasureTheory Set
@@ -74,6 +79,7 @@ variable {𝕜 H Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductS
 variable (𝕜) in
 /-- Two families `τ, ω : Ω → H` form a dual continuous frame pair on `(Ω, μ)` over `𝕜` if both
 are continuous Bessel families and `θ_ω^* ∘L θ_τ = 1`. -/
+@[expose]
 def IsDualContinuousFrame (μ : Measure Ω) (τ ω : Ω → H) : Prop :=
   ∃ (hτ : IsContinuousBesselFamily 𝕜 μ τ) (hω : IsContinuousBesselFamily 𝕜 μ ω),
     (continuousSynthesisCLM 𝕜 μ ω hω).comp (continuousAnalysisCLM 𝕜 μ τ hτ) = 1
@@ -201,6 +207,7 @@ variable [Algebra ℝ (H →L[𝕜] H)] [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)
 variable (𝕜) in
 /-- The canonical Parseval continuous frame `τ̂ α := S_τ⁻¹/² (τ α)` associated to a continuous
 Bessel family `τ`. -/
+@[expose]
 def canonicalParsevalContinuousFrame (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (α : Ω) : H :=
   (continuousFrameOp 𝕜 μ τ hτ).invSqrt (τ α)
@@ -221,6 +228,7 @@ theorem canonicalParsevalContinuousFrame_apply (μ : Measure Ω) (τ : Ω → H)
 variable (𝕜) in
 /-- The canonical dual continuous frame `τ̃ α := S_τ⁻¹ (τ α) = (S_τ⁻¹/² ∘L S_τ⁻¹/²) (τ α)`
 associated to a continuous Bessel family `τ`. -/
+@[expose]
 def canonicalDualContinuousFrame (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (α : Ω) : H :=
   ((continuousFrameOp 𝕜 μ τ hτ).invSqrt ∘L (continuousFrameOp 𝕜 μ τ hτ).invSqrt) (τ α)
@@ -586,10 +594,11 @@ theorem isContinuousBesselWith_pureSymHilbertTensor (μ : Measure Ω) {m : ℕ} 
     (hint : Integrable (fun α ↦ ‖τ α‖ ^ (2 * m)) μ)
     (hle : ∫ α, ‖τ α‖ ^ (2 * m) ∂μ ≤ B) :
     IsContinuousBesselWith 𝕜 μ B (fun α ↦ pureSymHilbertTensor 𝕜 m (τ α)) :=
-  ⟨hB, measurable_inner_pureSymHilbertTensor_right hτ,
-    integrable_norm_inner_pureSymHilbertTensor_sq μ hτ hint,
-    fun W ↦ (integral_norm_inner_pureSymHilbertTensor_sq_le μ hτ hint W).trans
-      (mul_le_mul_of_nonneg_right hle (sq_nonneg ‖W‖))⟩
+  isContinuousBesselWith_iff.mpr
+    ⟨hB, measurable_inner_pureSymHilbertTensor_right hτ,
+      integrable_norm_inner_pureSymHilbertTensor_sq μ hτ hint,
+      fun W ↦ (integral_norm_inner_pureSymHilbertTensor_sq_le μ hτ hint W).trans
+        (mul_le_mul_of_nonneg_right hle (sq_nonneg ‖W‖))⟩
 
 /-- Any weakly measurable family `τ : Ω → H` with `μ`-integrable `‖τ α‖ ^ (2*m)` lifts to a
 continuous Bessel family `α ↦ pureSymHilbertTensor 𝕜 m (τ α)` on `SymmetricHilbertTensor 𝕜 H m`.

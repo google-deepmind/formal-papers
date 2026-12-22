@@ -38,6 +38,11 @@ diffeomorphisms.
 * `PaperLib.holderOnWith_fderiv2_inverse_ball`: propagates `α`-Hölder second-derivative bounds
   to a local `C²` inverse diffeomorphism `Ψ` on any proper real normed space via the second-order
   inverse chain rule.
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,19 +104,8 @@ theorem holderOnWith_comp_of_lipschitzOnWith {X Y Z : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Y] [PseudoMetricSpace Z]
     {g : Y → Z} {P : X → Y} {s : Set X} {t : Set Y} {K_g L_P α : ℝ≥0}
     (hg : HolderOnWith K_g α g t) (hP : LipschitzOnWith L_P P s) (hmaps : MapsTo P s t) :
-    HolderOnWith (K_g * L_P ^ (α : ℝ)) α (fun x ↦ g (P x)) s := by
-  refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
-  have hd := hg.dist_le (hmaps hx) (hmaps hy)
-  have hlp := hP.dist_le_mul x hx y hy
-  have hpow : dist (P x) (P y) ^ (α : ℝ) ≤ ((L_P : ℝ) * dist x y) ^ (α : ℝ) :=
-    Real.rpow_le_rpow dist_nonneg hlp α.coe_nonneg
-  rw [Real.mul_rpow (NNReal.coe_nonneg L_P) dist_nonneg] at hpow
-  calc dist (g (P x)) (g (P y))
-      ≤ (K_g : ℝ) * dist (P x) (P y) ^ (α : ℝ) := hd
-    _ ≤ (K_g : ℝ) * ((L_P : ℝ) ^ (α : ℝ) * dist x y ^ (α : ℝ)) :=
-        mul_le_mul_of_nonneg_left hpow (NNReal.coe_nonneg K_g)
-    _ = ((K_g * L_P ^ (α : ℝ) : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
-        push_cast; ring
+    HolderOnWith (K_g * L_P ^ (α : ℝ)) α (fun x ↦ g (P x)) s :=
+  hg.comp_lipschitzOnWith hP hmaps
 
 private lemma norm_bilin3_sub_le {X E₁ E₂ E₃ F : Type*} [PseudoMetricSpace X]
     [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂]
@@ -352,7 +346,8 @@ private def frameDerivEquiv {n : ℕ} (hn : 2 ≤ n)
       rw [map_add, map_smul, heu, e.linearIsometryEquiv.apply_symm_apply]; simp
     rw [hL_sum, he_snd]
     exact WithLp.ofLp_injective 2 (Prod.ext (by simp [sw]) (by simp [sw]))
-  ContinuousLinearEquiv.equivOfInverse D₀ D_inv hD_left hD_right
+  ContinuousLinearEquiv.ofContinuousLinearMap D₀ D_inv
+    (ContinuousLinearMap.ext hD_right) (ContinuousLinearMap.ext hD_left)
 
 private def c2ChartUnit {n : ℕ} (hn : 2 ≤ n) : EuclideanSpace ℝ (Fin n) :=
   (euclidSplitEquiv hn).symm (WithLp.toLp 2 ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin (n - 1)))))
@@ -413,10 +408,10 @@ private lemma c2ChartPhi_fderiv2 {n : ℕ} (hn : 2 ≤ n)
     {h : EuclideanSpace ℝ (Fin n) → ℝ} {s : Set (EuclideanSpace ℝ (Fin n))} (hs : IsOpen s)
     (hh_cd : ContDiffOn ℝ 2 h s) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ s) :
     fderiv ℝ (fderiv ℝ (c2ChartPhi hn e h)) x =
-      ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
         (EuclideanSpace ℝ (Fin n))).flip (c2ChartUnit hn)).comp
         (fderiv ℝ (fderiv ℝ h) x) := by
-  let S_lin := (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+  let S_lin := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
     (EuclideanSpace ℝ (Fin n))).flip (c2ChartUnit hn)
   have hev : fderiv ℝ (c2ChartPhi hn e h) =ᶠ[𝓝 x]
       fun y ↦ S_lin (fderiv ℝ h y) + frameTangentialCLM hn e :=
@@ -449,7 +444,7 @@ theorem exists_c2_chart_of_defining {n : ℕ} (hn : 2 ≤ n)
       (∀ x, Φ x ⟨0, by omega⟩ = h x) ∧
       (∃ u₀ : EuclideanSpace ℝ (Fin n),
         ∀ x ∈ ball y₀ r₀, fderiv ℝ (fderiv ℝ Φ) x =
-          ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
             (EuclideanSpace ℝ (Fin n))).flip u₀).comp (fderiv ℝ (fderiv ℝ h) x)) := by
   obtain ⟨e, -, heu⟩ := exists_unitNormal_affineIsometryEquiv hn y₀ u hu
   have hΦ_cd := c2ChartPhi_contDiffOn hn e hh_cd
@@ -515,7 +510,7 @@ theorem holderOnWith_fderiv2_inverse_ball {E : Type*}
   obtain ⟨K_DΨ, hDΨ_hol⟩ := holderOnWith_ball_of_lipschitzOnWith hDΨ_lip hα1
   have hD2Φ_comp_hol : HolderOnWith (K_Φ * L_Ψ ^ (α : ℝ)) α
       (fun y ↦ fderiv ℝ (fderiv ℝ Φ) (Ψ y)) (ball (Φ y₀) r₁) :=
-    holderOnWith_comp_of_lipschitzOnWith hD2Φ_hol hΨ_lip
+    hD2Φ_hol.comp_lipschitzOnWith hΨ_lip
       fun _ hy ↦ hΨW (hcl_W (ball_subset_closedBall hy))
   have hneg_hol : HolderOnWith K_DΨ α (fun y ↦ -(fderiv ℝ Ψ y)) (ball (Φ y₀) r₁) := by
     refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_

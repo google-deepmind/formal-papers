@@ -49,6 +49,8 @@ Dirac example and an $\ell^1(\mathbb{N})$ sharpness counterexample:
 
 * J. Diestel and J. J. Uhl, Jr., *Vector Measures*, Mathematical Surveys, No. 15, American
   Mathematical Society, Providence, RI, 1977, Theorem IV.2.1, `doi:10.1090/surv/015`.
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -69,8 +71,8 @@ private lemma tendsto_dual_of_tendsto_toWeakSpace {Z : Type*} [NormedAddCommGrou
     (hu : Tendsto (fun n ↦ toWeakSpace ℝ Z (u n)) atTop (𝓝 (toWeakSpace ℝ Z z)))
     (Λ : StrongDual ℝ Z) :
     Tendsto (fun n ↦ Λ (u n)) atTop (𝓝 (Λ z)) :=
-  (((WeakDual.eval_continuous Λ).comp
-    (NormedSpace.inclusionInDoubleDualWeak ℝ Z).continuous).tendsto (toWeakSpace ℝ Z z)).comp hu
+  ((WeakDual.continuous_eval (NormedSpace.inclusionInDoubleDualWeak ℝ Z).continuous Λ).tendsto
+    (toWeakSpace ℝ Z z)).comp hu
 
 private lemma unifIntegrable_dirac {α E ι : Type*}
     [MeasurableSpace α] [NormedAddCommGroup E] (a : α)
@@ -102,7 +104,7 @@ theorem isCompact_closure_toWeakSpace_of_uniformIntegrable_of_isReflexive
     [IsFiniteMeasure μ]
     (hE : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ E))
     {K : Set (Lp E 1 μ)} (hK_bdd : Bornology.IsBounded K)
-    (hK_ui : UniformIntegrable (fun f : K ↦ (f.1 : Ω → E)) 1 μ) :
+    (hK_ui : UniformIntegrable (fun f : K ↦ (f.val : Ω → E)) 1 μ) :
     IsCompact (closure (toWeakSpace ℝ (Lp E 1 μ) '' K)) := by
   rw [TauCeti.isCompact_closure_toWeakSpace_iff]
   intro u hu
@@ -115,7 +117,7 @@ theorem isCompact_closure_toWeakSpace_of_uniformIntegrable_of_isReflexive
     obtain ⟨h1, hM⟩ := hK_ui
     rw [MeasureTheory.unifIntegrable_iff'] at h1
     refine ⟨MeasureTheory.unifIntegrable_iff'.mpr fun ε hε ↦ ?_,
-      (iSup_le fun n ↦ le_iSup (fun f : K ↦ eLpNorm (f.1 : Ω → E) 1 μ) ⟨u n, hu n⟩).trans_lt hM⟩
+      (iSup_le fun n ↦ le_iSup (fun f : K ↦ eLpNorm (f.val : Ω → E) 1 μ) ⟨u n, hu n⟩).trans_lt hM⟩
     obtain ⟨δ, hδ, h⟩ := h1 ε hε
     exact ⟨δ, hδ, fun n s hs hμs ↦ h ⟨u n, hu n⟩ s hs hμs⟩
   exact exists_tendsto_toWeakSpace_subseq_of_uniformIntegrable hE hu_norm hu_ui
@@ -128,7 +130,7 @@ theorem isCompact_closure_toWeakSpace_iff_of_isReflexive
     (hE : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ E))
     (K : Set (Lp E 1 μ)) :
     IsCompact (closure (toWeakSpace ℝ (Lp E 1 μ) '' K)) ↔
-      Bornology.IsBounded K ∧ UniformIntegrable (fun f : K ↦ (f.1 : Ω → E)) 1 μ :=
+      Bornology.IsBounded K ∧ UniformIntegrable (fun f : K ↦ (f.val : Ω → E)) 1 μ :=
   ⟨isBounded_and_uniformIntegrable_of_isCompact_closure_toWeakSpace,
     fun ⟨hK_bdd, hK_ui⟩ ↦
       isCompact_closure_toWeakSpace_of_uniformIntegrable_of_isReflexive hE hK_bdd hK_ui⟩
@@ -161,12 +163,12 @@ theorem isCompact_closure_toWeakSpace_dirac_witness {K : Set (Lp ℝ 1 (Measure.
   · exact unifIntegrable_dirac ()
   · obtain ⟨R, hR⟩ := hK_bdd.subset_closedBall (0 : Lp ℝ 1 (Measure.dirac ()))
     refine (iSup_le (a := ENNReal.ofReal (max R 0)) fun f ↦ ?_).trans_lt ENNReal.ofReal_lt_top
-    have hf_le : ‖f.1‖ ≤ max R 0 := by
-      have h1 := hR f.2
+    have hf_le : ‖f.val‖ ≤ max R 0 := by
+      have h1 := hR f.property
       rw [Metric.mem_closedBall, dist_zero_right] at h1
       exact h1.trans (le_max_left R 0)
-    calc eLpNorm (f.1 : Unit → ℝ) 1 (Measure.dirac ()) = ENNReal.ofReal ‖f.1‖ := by
-          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f.1)]
+    calc eLpNorm (f.val : Unit → ℝ) 1 (Measure.dirac ()) = ENNReal.ofReal ‖f.val‖ := by
+          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f.val)]
       _ ≤ ENNReal.ofReal (max R 0) := ENNReal.ofReal_le_ofReal hf_le
 
 /-- Sharpness counterexample showing reflexivity cannot be omitted in Dunford's theorem: on a
@@ -178,7 +180,7 @@ theorem not_isCompact_closure_toWeakSpace_l1 :
     let f : ℕ → Lp (lp (fun _ : ℕ ↦ ℝ) 1) 1 μ := fun n ↦
       indicatorConstLp 1 MeasurableSet.univ (measure_ne_top μ _) (lp.single 1 n (1 : ℝ))
     Bornology.IsBounded (Set.range f) ∧
-    UniformIntegrable (fun i : Set.range f ↦ (i.1 : Unit → lp (fun _ : ℕ ↦ ℝ) 1)) 1 μ ∧
+    UniformIntegrable (fun i : Set.range f ↦ (i.val : Unit → lp (fun _ : ℕ ↦ ℝ) 1)) 1 μ ∧
     ¬ IsCompact (closure (toWeakSpace ℝ (Lp (lp (fun _ : ℕ ↦ ℝ) 1) 1 μ) '' Set.range f)) := by
   intro μ f
   let l1 := lp (fun _ : ℕ ↦ ℝ) 1
@@ -191,12 +193,12 @@ theorem not_isCompact_closure_toWeakSpace_l1 :
   have hf_bdd : Bornology.IsBounded (Set.range f) :=
     (Metric.isBounded_closedBall (x := (0 : Lp l1 1 μ)) (r := 1)).subset (by
       rintro _ ⟨n, rfl⟩; simp [Metric.mem_closedBall, hf_norm n])
-  have hf_ui : UniformIntegrable (fun i : Set.range f ↦ (i.1 : Unit → l1)) 1 μ := by
+  have hf_ui : UniformIntegrable (fun i : Set.range f ↦ (i.val : Unit → l1)) 1 μ := by
     refine ⟨unifIntegrable_dirac (), (iSup_le fun i ↦ ?_).trans_lt
       ENNReal.one_lt_top⟩
-    rcases i.2 with ⟨n, hn⟩
-    calc eLpNorm (i.1 : Unit → l1) 1 μ = ENNReal.ofReal ‖i.1‖ := by
-          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top i.1)]
+    rcases i.property with ⟨n, hn⟩
+    calc eLpNorm (i.val : Unit → l1) 1 μ = ENNReal.ofReal ‖i.val‖ := by
+          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top i.val)]
       _ = ENNReal.ofReal ‖f n‖ := by rw [← hn]
       _ = ENNReal.ofReal 1 := by rw [hf_norm n]
       _ ≤ 1 := by simp
@@ -236,7 +238,7 @@ theorem not_isCompact_closure_toWeakSpace_l1 :
       rw [Filter.EventuallyEq, ae_dirac_eq ()] at hae
       simpa using hae
   have hg_zero : g () = 0 := by
-    ext k; simp only [lp.coeFn_zero, Pi.zero_apply]
+    ext k; simp only [FunLike.coe_zero, Pi.zero_apply]
     let e_k : lp (fun _ : ℕ ↦ ℝ) ⊤ := lp.single (E := fun _ : ℕ ↦ ℝ) ⊤ k (1 : ℝ)
     have hlim_k : Tendsto (fun n ↦ pair e_k (f (σ n))) atTop (𝓝 (pair e_k g)) :=
       tendsto_dual_of_tendsto_toWeakSpace hσ_tendsto (pair e_k)

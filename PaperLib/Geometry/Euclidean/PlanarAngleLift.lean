@@ -36,6 +36,11 @@ non-cusp corners in `(-π, π)`, and `±π` cusps, under standard Lean axioms.
   `EuclideanGeometry.eventually_noncusp_corner_angle_bound`,
   `EuclideanGeometry.eventually_cusp_corner_angle_bound`: uniform small-step secant-angle bounds
   along smooth arcs, non-cusp corners, and cusps.
+
+## References
+
+* Gábor Domokos, Ákos G. Horváth, Krisztina Regős, *A two-vertex theorem for normal tilings*,
+  arXiv:2110.02323 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

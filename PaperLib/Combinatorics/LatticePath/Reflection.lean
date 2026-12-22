@@ -45,6 +45,11 @@ identities, and concrete non-vacuity and sharpness witnesses.
   `Combinatorics.card_stepPath_four_zero_neg_one_le_minPrefixHeight`,
   `Combinatorics.exists_stepPath_four_two_minPrefixHeight_le_neg_one`,
   `Combinatorics.isEmpty_stepPath_four_one`.
+
+## References
+
+* Mark Shattuck, *Combinatorial proofs of totals of some statistics on Catalan words*,
+  arXiv:2512.07008 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,14 +262,16 @@ abbrev StepPath (a : ℕ) (b : ℤ) : Type :=
 /-- Computable `Fintype` instance on `StepPath a b`. -/
 instance instFintypeStepPath (a : ℕ) (b : ℤ) : Fintype (StepPath a b) :=
   Fintype.ofEquiv {v : Fin a → Bool // dyckHeight ((List.ofFn v).map staircaseToDyckStep) = b}
-    { toFun := fun v ↦ ⟨(List.ofFn v.1).map staircaseToDyckStep, by simp, v.2⟩
-      invFun := fun p ↦ ⟨fun i ↦ dyckToStaircaseStep (p.1[i.val]'(by have := p.2.1; omega)), by
+    { toFun := fun v ↦ ⟨(List.ofFn v.val).map staircaseToDyckStep, by simp, v.property⟩
+      invFun := fun p ↦
+        ⟨fun i ↦ dyckToStaircaseStep (p.val[i.val]'(by have := p.property.1; omega)), by
         have hl : (List.ofFn fun i : Fin a ↦ dyckToStaircaseStep
-            (p.1[i.val]'(by have := p.2.1; omega))).map staircaseToDyckStep = p.1 :=
-          List.ext_getElem (by simp [p.2.1]) fun j _ _ ↦ by simp
-        rw [hl, p.2.2]⟩
+            (p.val[i.val]'(by have := p.property.1; omega))).map staircaseToDyckStep = p.val :=
+          List.ext_getElem (by simp [p.property.1]) fun j _ _ ↦ by simp
+        rw [hl, p.property.2]⟩
       left_inv := fun v ↦ Subtype.ext (funext fun i ↦ by simp)
-      right_inv := fun p ↦ Subtype.ext (List.ext_getElem (by simp [p.2.1]) fun j _ _ ↦ by simp) }
+      right_inv := fun p ↦
+        Subtype.ext (List.ext_getElem (by simp [p.property.1]) fun j _ _ ↦ by simp) }
 
 private theorem dyckHeight_take_succ_sub_step (l : List DyckStep) {j : ℕ} (hj : j < l.length) :
     dyckHeight (l.take (j + 1)) - dyckHeight (l.take j) = if l[j] = U then 1 else -1 := by
@@ -282,20 +289,20 @@ private theorem mountain_stepVec_eq_step (l : List DyckStep) {i : ℕ} (hi : i <
 private theorem mountainLattice_vertex_eq {a : ℕ} {b : ℤ}
     (γ : {γ : LatticeStepPath mountainStepSet a //
       γ.vertex 0 = ![0, 0] ∧ γ.vertex (Fin.last a) = ![(a : ℤ), b]}) :
-    let l := List.ofFn fun i : Fin a ↦ if γ.1.stepVec i 1 = 1 then U else D
-    ∀ j (hj : j ≤ a), γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = (j : ℤ) ∧
-      γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = dyckHeight (l.take j) := by
-  intro l j; induction j with | zero => exact fun _ ↦ by simp [γ.2.1] | succ j ih =>
+    let l := List.ofFn fun i : Fin a ↦ if γ.val.stepVec i 1 = 1 then U else D
+    ∀ j (hj : j ≤ a), γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = (j : ℤ) ∧
+      γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = dyckHeight (l.take j) := by
+  intro l j; induction j with | zero => exact fun _ ↦ by simp [γ.property.1] | succ j ih =>
     intro hj; obtain ⟨h0, h1⟩ := ih (Nat.le_of_succ_le hj); let i : Fin a := ⟨j, hj⟩
     have hjlt : j < l.length := by simp only [l, List.length_ofFn]; omega
-    have hv0 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 0
-    have hv1 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 1
+    have hv0 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 0
+    have hv1 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 1
     simp only [Pi.add_apply] at hv0 hv1
     rw [show i.castSucc = ⟨j, Nat.lt_succ_of_le (Nat.le_of_succ_le hj)⟩ from rfl,
       show i.succ = ⟨j + 1, Nat.lt_succ_of_le hj⟩ from rfl] at hv0 hv1
-    have hs1 : γ.1.stepVec i 0 = 1 ∧
-        (if l[j]'hjlt = U then (1 : ℤ) else -1) = γ.1.stepVec i 1 := by
-      rcases (mem_mountainStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;> simp [l, hs, i]
+    have hs1 : γ.val.stepVec i 0 = 1 ∧
+        (if l[j]'hjlt = U then (1 : ℤ) else -1) = γ.val.stepVec i 1 := by
+      rcases (mem_mountainStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;> simp [l, hs, i]
     rw [hv0, hv1, hs1.1, ← hs1.2, ← dyckHeight_take_succ_sub_step l hjlt]
     exact ⟨by omega, by omega⟩
 
@@ -304,51 +311,51 @@ private theorem mountainLattice_vertex_eq {a : ℕ} {b : ℤ}
 def stepPathEquivMountainLatticePath (a : ℕ) (b : ℤ) :
     StepPath a b ≃ {γ : LatticeStepPath mountainStepSet a //
       γ.vertex 0 = ![0, 0] ∧ γ.vertex (Fin.last a) = ![(a : ℤ), b]} where
-  toFun p := ⟨⟨fun t ↦ ![(t.val : ℤ), dyckHeight (p.1.take t.val)], fun i ↦ by
-      have hlen := p.2.1
+  toFun p := ⟨⟨fun t ↦ ![(t.val : ℤ), dyckHeight (p.val.take t.val)], fun i ↦ by
+      have hlen := p.property.1
       change ![((i.succ.val : ℕ) : ℤ), _] - ![(i.castSucc.val : ℤ), _] ∈ mountainStepSet
       simp only [Fin.val_succ, Fin.val_castSucc]
-      rw [mountain_stepVec_eq_step p.1 (by omega), mem_mountainStepSet_iff]; split_ifs <;> simp⟩,
-    by simp, by simp [Fin.val_last, List.take_of_length_le p.2.1.le, p.2.2]⟩
-  invFun γ := ⟨List.ofFn fun i : Fin a ↦ if γ.1.stepVec i 1 = 1 then U else D,
+      rw [mountain_stepVec_eq_step p.val (by omega), mem_mountainStepSet_iff]; split_ifs <;> simp⟩,
+    by simp, by simp [Fin.val_last, List.take_of_length_le p.property.1.le, p.property.2]⟩
+  invFun γ := ⟨List.ofFn fun i : Fin a ↦ if γ.val.stepVec i 1 = 1 then U else D,
     List.length_ofFn, by
       have hlast := mountainLattice_vertex_eq γ a le_rfl
       rw [List.take_of_length_le List.length_ofFn.le,
-        show (⟨a, _⟩ : Fin (a + 1)) = Fin.last a from rfl, γ.2.2] at hlast
+        show (⟨a, _⟩ : Fin (a + 1)) = Fin.last a from rfl, γ.property.2] at hlast
       simpa using hlast.2.symm⟩
-  left_inv p := Subtype.ext (List.ext_getElem (by simp [p.2.1]) fun j _ hj₂ ↦ by
+  left_inv p := Subtype.ext (List.ext_getElem (by simp [p.property.1]) fun j _ hj₂ ↦ by
     dsimp only; rw [List.getElem_ofFn, LatticeStepPath.stepVec_def]; dsimp only
-    simp only [Fin.val_succ, Fin.val_castSucc]; simp_rw [mountain_stepVec_eq_step p.1 hj₂]
-    cases p.1[j]'hj₂ <;> simp)
-  right_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec (by simp [γ.2.1]) fun i ↦ by
+    simp only [Fin.val_succ, Fin.val_castSucc]; simp_rw [mountain_stepVec_eq_step p.val hj₂]
+    cases p.val[j]'hj₂ <;> simp)
+  right_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec (by simp [γ.property.1]) fun i ↦ by
     rw [LatticeStepPath.stepVec_def]; dsimp only; simp only [Fin.val_succ, Fin.val_castSucc]
     rw [mountain_stepVec_eq_step _ (by simp)]; simp only [List.getElem_ofFn, Fin.eta]
-    rcases (mem_mountainStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;> simp [hs])
+    rcases (mem_mountainStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;> simp [hs])
 
 /-- Forward vertex formula for `stepPathEquivMountainLatticePath`. -/
 @[simp, grind =] theorem stepPathEquivMountainLatticePath_apply_vertex (a : ℕ) (b : ℤ)
     (p : StepPath a b) (t : Fin (a + 1)) :
-    (stepPathEquivMountainLatticePath a b p).1.vertex t =
-      ![(t.val : ℤ), dyckHeight (p.1.take t.val)] := rfl
+    (stepPathEquivMountainLatticePath a b p).val.vertex t =
+      ![(t.val : ℤ), dyckHeight (p.val.take t.val)] := rfl
 
 /-- Inverse step-list formula for `stepPathEquivMountainLatticePath`. -/
 @[simp, grind =] theorem stepPathEquivMountainLatticePath_symm_apply_val (a : ℕ) (b : ℤ)
     (γ : {γ : LatticeStepPath mountainStepSet a //
       γ.vertex 0 = ![0, 0] ∧ γ.vertex (Fin.last a) = ![(a : ℤ), b]}) :
-    ((stepPathEquivMountainLatticePath a b).symm γ).1 =
-      List.ofFn fun i : Fin a ↦ if γ.1.stepVec i 1 = 1 then U else D := rfl
+    ((stepPathEquivMountainLatticePath a b).symm γ).val =
+      List.ofFn fun i : Fin a ↦ if γ.val.stepVec i 1 = 1 then U else D := rfl
 
 /-- Twice the `U`-step count of `p : StepPath a b` equals `(a : ℤ) + b`. -/
 theorem two_mul_count_U_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) :
-    (2 : ℤ) * (p.1.count U : ℤ) = (a : ℤ) + b := by
-  have h1 := count_U_add_count_D p.1; have h2 := p.2.2; rw [p.2.1] at h1; rw [dyckHeight_def] at h2
-  omega
+    (2 : ℤ) * (p.val.count U : ℤ) = (a : ℤ) + b := by
+  have h1 := count_U_add_count_D p.val; have h2 := p.property.2
+  rw [p.property.1] at h1; rw [dyckHeight_def] at h2; omega
 
 /-- Twice the `D`-step count of `p : StepPath a b` equals `(a : ℤ) - b`. -/
 theorem two_mul_count_D_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) :
-    (2 : ℤ) * (p.1.count D : ℤ) = (a : ℤ) - b := by
-  have h1 := count_U_add_count_D p.1; have h2 := p.2.2; rw [p.2.1] at h1; rw [dyckHeight_def] at h2
-  omega
+    (2 : ℤ) * (p.val.count D : ℤ) = (a : ℤ) - b := by
+  have h1 := count_U_add_count_D p.val; have h2 := p.property.2
+  rw [p.property.1] at h1; rw [dyckHeight_def] at h2; omega
 
 /-- Endpoint height bound `|b| ≤ a` for any `p : StepPath a b`. -/
 theorem abs_le_of_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) : |b| ≤ (a : ℤ) := by
@@ -357,11 +364,11 @@ theorem abs_le_of_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) : |b| ≤ (a :
 
 /-- Parity conservation `Even ((a : ℤ) - b)` for any `p : StepPath a b`. -/
 theorem even_sub_of_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) : Even ((a : ℤ) - b) :=
-  ⟨(p.1.count D : ℤ), by have := two_mul_count_D_stepPath p; omega⟩
+  ⟨(p.val.count D : ℤ), by have := two_mul_count_D_stepPath p; omega⟩
 
 /-- Parity conservation `Even ((a : ℤ) + b)` for any `p : StepPath a b`. -/
 theorem even_add_of_stepPath {a : ℕ} {b : ℤ} (p : StepPath a b) : Even ((a : ℤ) + b) :=
-  ⟨(p.1.count U : ℤ), by have := two_mul_count_U_stepPath p; omega⟩
+  ⟨(p.val.count U : ℤ), by have := two_mul_count_U_stepPath p; omega⟩
 
 /-- `StepPath a b` is empty whenever `|b| ≤ a ∧ Even ((a : ℤ) - b)` fails. -/
 theorem isEmpty_stepPath_of_not {a : ℕ} {b : ℤ} (h : ¬(|b| ≤ (a : ℤ) ∧ Even ((a : ℤ) - b))) :
@@ -374,9 +381,9 @@ private def latticePathEquivStepPathOfAdd {a u d : ℕ} (had : u + d = a) :
     by rw [List.length_map]; have := P.length_eq; omega,
     by rw [dyckHeight_def, count_U_map_staircaseToDyckStep, count_D_map_staircaseToDyckStep]
        have := P.count_true; have := P.count_false; omega⟩
-  invFun p := ⟨p.1.map dyckToStaircaseStep, by
-    have hsum := count_U_add_count_D p.1; have hdiff := p.2.2
-    rw [p.2.1] at hsum; rw [dyckHeight_def] at hdiff
+  invFun p := ⟨p.val.map dyckToStaircaseStep, by
+    have hsum := count_U_add_count_D p.val; have hdiff := p.property.2
+    rw [p.property.1] at hsum; rw [dyckHeight_def] at hdiff
     rw [PaperLib.CylindricPartition.endPoint_def, count_false_map_dyckToStaircaseStep,
       count_true_map_dyckToStaircaseStep]
     ext <;> dsimp only <;> omega⟩
@@ -429,66 +436,68 @@ theorem card_stepPath (a : ℕ) (b : ℤ) :
 
 /-- Mirror-reversal equivalence `StepPath a b ≃ StepPath a (-b)` induced by `mirrorList`. -/
 def mirrorStepPathEquiv (a : ℕ) (b : ℤ) : StepPath a b ≃ StepPath a (-b) where
-  toFun p := ⟨mirrorList p.1, by rw [mirrorList_length, p.2.1],
-    by rw [dyckHeight_mirrorList, p.2.2]⟩
-  invFun p := ⟨mirrorList p.1, by rw [mirrorList_length, p.2.1],
-    by rw [dyckHeight_mirrorList, p.2.2, neg_neg]⟩
-  left_inv p := Subtype.ext (mirrorList_mirrorList p.1)
-  right_inv p := Subtype.ext (mirrorList_mirrorList p.1)
+  toFun p := ⟨mirrorList p.val, by rw [mirrorList_length, p.property.1],
+    by rw [dyckHeight_mirrorList, p.property.2]⟩
+  invFun p := ⟨mirrorList p.val, by rw [mirrorList_length, p.property.1],
+    by rw [dyckHeight_mirrorList, p.property.2, neg_neg]⟩
+  left_inv p := Subtype.ext (mirrorList_mirrorList p.val)
+  right_inv p := Subtype.ext (mirrorList_mirrorList p.val)
 
 /-- Forward underlying-list formula for `mirrorStepPathEquiv`. -/
 @[simp, grind =] theorem coe_mirrorStepPathEquiv_apply (a : ℕ) (b : ℤ) (p : StepPath a b) :
-    (mirrorStepPathEquiv a b p).1 = mirrorList p.1 := rfl
+    (mirrorStepPathEquiv a b p).val = mirrorList p.val := rfl
 
 /-- Inverse underlying-list formula for `mirrorStepPathEquiv`. -/
 @[simp, grind =] theorem coe_mirrorStepPathEquiv_symm_apply (a : ℕ) (b : ℤ)
-    (p : StepPath a (-b)) : ((mirrorStepPathEquiv a b).symm p).1 = mirrorList p.1 := rfl
+    (p : StepPath a (-b)) : ((mirrorStepPathEquiv a b).symm p).val = mirrorList p.val := rfl
 
 /-- Step-flip equivalence `StepPath a b ≃ StepPath a (-b)` induced by
 `List.map PaperLib.DyckStep.flip`. -/
 def flipStepPathEquiv (a : ℕ) (b : ℤ) : StepPath a b ≃ StepPath a (-b) where
-  toFun p := ⟨p.1.map PaperLib.DyckStep.flip, by rw [List.length_map, p.2.1],
-    by rw [dyckHeight_map_flip, p.2.2]⟩
-  invFun p := ⟨p.1.map PaperLib.DyckStep.flip, by rw [List.length_map, p.2.1],
-    by rw [dyckHeight_map_flip, p.2.2, neg_neg]⟩
-  left_inv p := Subtype.ext (by exact map_flip_involutive p.1)
-  right_inv p := Subtype.ext (by exact map_flip_involutive p.1)
+  toFun p := ⟨p.val.map PaperLib.DyckStep.flip, by rw [List.length_map, p.property.1],
+    by rw [dyckHeight_map_flip, p.property.2]⟩
+  invFun p := ⟨p.val.map PaperLib.DyckStep.flip, by rw [List.length_map, p.property.1],
+    by rw [dyckHeight_map_flip, p.property.2, neg_neg]⟩
+  left_inv p := Subtype.ext (by exact map_flip_involutive p.val)
+  right_inv p := Subtype.ext (by exact map_flip_involutive p.val)
 
 /-- Forward underlying-list formula for `flipStepPathEquiv`. -/
 @[simp, grind =] theorem coe_flipStepPathEquiv_apply (a : ℕ) (b : ℤ) (p : StepPath a b) :
-    (flipStepPathEquiv a b p).1 = p.1.map PaperLib.DyckStep.flip := rfl
+    (flipStepPathEquiv a b p).val = p.val.map PaperLib.DyckStep.flip := rfl
 
 /-- Inverse underlying-list formula for `flipStepPathEquiv`. -/
 @[simp, grind =] theorem coe_flipStepPathEquiv_symm_apply (a : ℕ) (b : ℤ) (p : StepPath a (-b)) :
-    ((flipStepPathEquiv a b).symm p).1 = p.1.map PaperLib.DyckStep.flip := rfl
+    ((flipStepPathEquiv a b).symm p).val = p.val.map PaperLib.DyckStep.flip := rfl
 
 /-- Canonical equivalence between Mathlib `DyckWord`s of semilength `n` and balanced step paths of
 length `2 * n` staying in `{y ≥ 0}`. -/
 def dyckWordSemilengthEquivStepPath (n : ℕ) :
-    {p : DyckWord // p.semilength = n} ≃ {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.1} where
-  toFun p := ⟨⟨p.1.toList, by rw [← p.1.two_mul_semilength_eq_length, p.2],
-    ((isDyckList_def _).mp (isDyckList_toList p.1)).1⟩,
-    by dsimp only; have := (isDyckList_iff_minPrefixHeight.mp (isDyckList_toList p.1)).2; omega⟩
-  invFun q := ⟨⟨q.1.1, by have := q.1.2.2; rw [dyckHeight_def] at this; omega,
-    fun i ↦ by have := le_minPrefixHeight_iff.mp q.2 i; rw [dyckHeight_def] at this; omega⟩,
-    by change q.1.1.count U = n; have h1 := count_U_add_count_D q.1.1; have h2 := q.1.2.2
-       rw [q.1.2.1] at h1; rw [dyckHeight_def] at h2; omega⟩
+    {p : DyckWord // p.semilength = n} ≃ {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.val} where
+  toFun p := ⟨⟨p.val.toList, by rw [← p.val.two_mul_semilength_eq_length, p.property],
+    ((isDyckList_def _).mp (isDyckList_toList p.val)).1⟩,
+    by dsimp only
+       have := (isDyckList_iff_minPrefixHeight.mp (isDyckList_toList p.val)).2; omega⟩
+  invFun q := ⟨⟨q.val.val, by have := q.val.property.2; rw [dyckHeight_def] at this; omega,
+    fun i ↦ by have := le_minPrefixHeight_iff.mp q.property i; rw [dyckHeight_def] at this; omega⟩,
+    by change q.val.val.count U = n
+       have h1 := count_U_add_count_D q.val.val; have h2 := q.val.property.2
+       rw [q.val.property.1] at h1; rw [dyckHeight_def] at h2; omega⟩
   left_inv p := Subtype.ext (DyckWord.ext rfl)
   right_inv q := Subtype.ext (Subtype.ext rfl)
 
 /-- Forward step-list formula for `dyckWordSemilengthEquivStepPath`. -/
 @[simp, grind =] theorem dyckWordSemilengthEquivStepPath_apply_val (n : ℕ)
     (p : {p : DyckWord // p.semilength = n}) :
-    (dyckWordSemilengthEquivStepPath n p).1.1 = p.1.toList := rfl
+    (dyckWordSemilengthEquivStepPath n p).val.val = p.val.toList := rfl
 
 /-- Inverse `toList` formula for `dyckWordSemilengthEquivStepPath`. -/
 @[simp, grind =] theorem dyckWordSemilengthEquivStepPath_symm_apply_toList (n : ℕ)
-    (q : {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.1}) :
-    ((dyckWordSemilengthEquivStepPath n).symm q).1.toList = q.1.1 := rfl
+    (q : {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.val}) :
+    ((dyckWordSemilengthEquivStepPath n).symm q).val.toList = q.val.val := rfl
 
 /-- Number of step paths in `StepPath (2 * n) 0` with `0 ≤ minPrefixHeight` equals `catalan n`. -/
 theorem card_stepPath_zero_minPrefixHeight_nonneg (n : ℕ) :
-    Fintype.card {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.1} = catalan n := by
+    Fintype.card {p : StepPath (2 * n) 0 // 0 ≤ minPrefixHeight p.val} = catalan n := by
   rw [← Fintype.card_congr (dyckWordSemilengthEquivStepPath n),
     DyckWord.card_dyckWord_semilength_eq_catalan]
 
@@ -784,63 +793,67 @@ def markedFactorLeftmostMinEquiv (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ) :
     {p : List DyckStep × List DyckStep //
       p.1.length + p.2.length = m ∧ IsDyckList (p.1 ++ τ ++ p.2) ∧ (h₀ : ℤ) ≤ dyckHeight p.1} ≃
-      {w : StepPath (m + 1) (dyckHeight τ - 1) // minPrefixHeight w.1 ≤ -(h₀ : ℤ) - 1} where
-  toFun p := ⟨⟨mirrorList p.1.1 ++ [D] ++ mirrorList p.1.2,
-    by have := p.2.1; simp only [List.length_append, List.length_singleton, mirrorList_length]
+      {w : StepPath (m + 1) (dyckHeight τ - 1) // minPrefixHeight w.val ≤ -(h₀ : ℤ) - 1} where
+  toFun p := ⟨⟨mirrorList p.val.1 ++ [D] ++ mirrorList p.val.2,
+    by have := p.property.1
+       simp only [List.length_append, List.length_singleton, mirrorList_length]
        omega,
-    by obtain ⟨_, _, hsum⟩ := markedFactor_dyck_props p.2.2.1
+    by obtain ⟨_, _, hsum⟩ := markedFactor_dyck_props p.property.2.1
        simp only [dyckHeight_append, dyckHeight_mirrorList, dyckHeight_cons_D, dyckHeight_nil]
        omega⟩,
     by dsimp only
-       obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.2.2.1
+       obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.property.2.1
        simp only [minPrefixHeight_append, minPrefixHeight_mirrorList, minPrefixHeight_cons_D,
          minPrefixHeight_nil, dyckHeight_append, dyckHeight_mirrorList, dyckHeight_cons_D,
          dyckHeight_nil]
-       have := p.2.2.2; omega⟩
-  invFun w := ⟨(mirrorList (splitLeftmostMin w.1.1).1.dropLast,
-      mirrorList (splitLeftmostMin w.1.1).2), by
+       have := p.property.2.2; omega⟩
+  invFun w := ⟨(mirrorList (splitLeftmostMin w.val.val).1.dropLast,
+      mirrorList (splitLeftmostMin w.val.val).2), by
     dsimp only
-    obtain ⟨u, hu⟩ := exists_eq_append_D_of_minPrefixHeight_lt_zero (l := w.1.1)
-      (by have := w.2; omega)
-    have hdrop : (splitLeftmostMin w.1.1).1.dropLast = u := by rw [hu, List.dropLast_concat]
-    have happ : u ++ [D] ++ (splitLeftmostMin w.1.1).2 = w.1.1 := by
-      have := splitLeftmostMin_append_eq w.1.1; simpa [hu, List.append_assoc] using this
-    have hfst : dyckHeight u - 1 = minPrefixHeight w.1.1 := by
-      have := dyckHeight_splitLeftmostMin_fst w.1.1
+    obtain ⟨u, hu⟩ := exists_eq_append_D_of_minPrefixHeight_lt_zero (l := w.val.val)
+      (by have := w.property; omega)
+    have hdrop : (splitLeftmostMin w.val.val).1.dropLast = u := by rw [hu, List.dropLast_concat]
+    have happ : u ++ [D] ++ (splitLeftmostMin w.val.val).2 = w.val.val := by
+      have := splitLeftmostMin_append_eq w.val.val; simpa [hu, List.append_assoc] using this
+    have hfst : dyckHeight u - 1 = minPrefixHeight w.val.val := by
+      have := dyckHeight_splitLeftmostMin_fst w.val.val
       rw [hu, dyckHeight_append] at this; simp at this; omega
     have hu_min : minPrefixHeight u = dyckHeight u := by
       refine le_antisymm (minPrefixHeight_le_dyckHeight u) (le_minPrefixHeight_iff.mpr fun i ↦ ?_)
       by_cases hi : i ≤ u.length
-      · have hlt := lt_dyckHeight_take_splitLeftmostMin_fst w.1.1 (i := i) (by simp [hu]; omega)
+      · have hlt := lt_dyckHeight_take_splitLeftmostMin_fst w.val.val (i := i)
+          (by simp [hu]; omega)
         rw [hu, List.take_append_of_le_length hi] at hlt; omega
       · rw [List.take_of_length_le (by omega)]
-    have hv_min : minPrefixHeight (splitLeftmostMin w.1.1).2 = 0 :=
-      le_antisymm (minPrefixHeight_le_zero _) (zero_le_minPrefixHeight_splitLeftmostMin_snd w.1.1)
-    have htot : dyckHeight u + dyckHeight (splitLeftmostMin w.1.1).2 = dyckHeight τ := by
-      have := w.1.2.2; rw [← happ] at this
+    have hv_min : minPrefixHeight (splitLeftmostMin w.val.val).2 = 0 :=
+      le_antisymm (minPrefixHeight_le_zero _)
+        (zero_le_minPrefixHeight_splitLeftmostMin_snd w.val.val)
+    have htot : dyckHeight u + dyckHeight (splitLeftmostMin w.val.val).2 = dyckHeight τ := by
+      have := w.val.property.2; rw [← happ] at this
       simp only [dyckHeight_append, dyckHeight_cons_D, dyckHeight_nil] at this; omega
-    have hlen : (mirrorList u).length + (mirrorList (splitLeftmostMin w.1.1).2).length = m := by
-      have := w.1.2.1; rw [← happ] at this
+    have hlen : (mirrorList u).length + (mirrorList (splitLeftmostMin w.val.val).2).length = m := by
+      have := w.val.property.1; rw [← happ] at this
       simp only [mirrorList_length, List.length_append, List.length_singleton] at this ⊢; omega
     rw [hdrop]
-    exact ⟨hlen, markedFactor_isDyckList_of_mirror hτ hu_min hv_min htot (by have := w.2; omega)⟩⟩
+    exact ⟨hlen, markedFactor_isDyckList_of_mirror hτ hu_min hv_min htot
+      (by have := w.property; omega)⟩⟩
   left_inv p := by
-    obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.2.2.1
-    have hspec : splitLeftmostMin (mirrorList p.1.1 ++ [D] ++ mirrorList p.1.2) =
-        (mirrorList p.1.1 ++ [D], mirrorList p.1.2) := by
+    obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.property.2.1
+    have hspec : splitLeftmostMin (mirrorList p.val.1 ++ [D] ++ mirrorList p.val.2) =
+        (mirrorList p.val.1 ++ [D], mirrorList p.val.2) := by
       refine splitLeftmostMin_eq_of_spec rfl (fun i hi ↦ ?_) ?_
       · simp only [List.length_append, List.length_singleton] at hi
         rw [List.take_append_of_le_length (by omega), dyckHeight_append, dyckHeight_mirrorList]
-        have hle := minPrefixHeight_le_dyckHeight_take (mirrorList p.1.1) i
+        have hle := minPrefixHeight_le_dyckHeight_take (mirrorList p.val.1) i
         rw [minPrefixHeight_mirrorList, hm1] at hle
         simp only [dyckHeight_cons_D, dyckHeight_nil]; omega
       · rw [minPrefixHeight_mirrorList, hm2, sub_self]
     apply Subtype.ext; dsimp only; rw [hspec]; simp
   right_inv w := by
-    obtain ⟨u, hu⟩ := exists_eq_append_D_of_minPrefixHeight_lt_zero (l := w.1.1)
-      (by have := w.2; omega)
+    obtain ⟨u, hu⟩ := exists_eq_append_D_of_minPrefixHeight_lt_zero (l := w.val.val)
+      (by have := w.property; omega)
     apply Subtype.ext; apply Subtype.ext; dsimp only
-    have happ := splitLeftmostMin_append_eq w.1.1
+    have happ := splitLeftmostMin_append_eq w.val.val
     rw [hu, List.dropLast_concat, mirrorList_mirrorList, mirrorList_mirrorList]
     simpa [hu, List.append_assoc] using happ
 
@@ -849,16 +862,16 @@ def markedFactorLeftmostMinEquiv (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ)
     (p : {p : List DyckStep × List DyckStep //
       p.1.length + p.2.length = m ∧ IsDyckList (p.1 ++ τ ++ p.2) ∧ (h₀ : ℤ) ≤ dyckHeight p.1}) :
-    (markedFactorLeftmostMinEquiv m h₀ τ hτ p).1.1 =
-      mirrorList p.1.1 ++ [D] ++ mirrorList p.1.2 := rfl
+    (markedFactorLeftmostMinEquiv m h₀ τ hτ p).val.val =
+      mirrorList p.val.1 ++ [D] ++ mirrorList p.val.2 := rfl
 
 /-- Inverse pair formula for `markedFactorLeftmostMinEquiv`. -/
 @[simp, grind =] theorem markedFactorLeftmostMinEquiv_symm_apply_val (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ)
-    (w : {w : StepPath (m + 1) (dyckHeight τ - 1) // minPrefixHeight w.1 ≤ -(h₀ : ℤ) - 1}) :
-    ((markedFactorLeftmostMinEquiv m h₀ τ hτ).symm w).1 =
-      (mirrorList (splitLeftmostMin w.1.1).1.dropLast,
-        mirrorList (splitLeftmostMin w.1.1).2) := rfl
+    (w : {w : StepPath (m + 1) (dyckHeight τ - 1) // minPrefixHeight w.val ≤ -(h₀ : ℤ) - 1}) :
+    ((markedFactorLeftmostMinEquiv m h₀ τ hτ).symm w).val =
+      (mirrorList (splitLeftmostMin w.val.val).1.dropLast,
+        mirrorList (splitLeftmostMin w.val.val).2) := rfl
 
 /-- Master rightmost-minimum mirror-factor equivalence: pairs `(α', α'')` of total length `m` such
 that `α' ++ τ ++ α''` is a Dyck list with `(h₀ : ℤ) ≤ dyckHeight α'` correspond bijectively via
@@ -868,70 +881,72 @@ def markedFactorRightmostMinEquiv (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ) :
     {p : List DyckStep × List DyckStep //
       p.1.length + p.2.length = m ∧ IsDyckList (p.1 ++ τ ++ p.2) ∧ (h₀ : ℤ) ≤ dyckHeight p.1} ≃
-      {w : StepPath (m + 1) (dyckHeight τ + 1) // minPrefixHeight w.1 ≤ -(h₀ : ℤ)} where
-  toFun p := ⟨⟨mirrorList p.1.1 ++ [U] ++ mirrorList p.1.2,
-    by have := p.2.1; simp only [List.length_append, List.length_singleton, mirrorList_length]
+      {w : StepPath (m + 1) (dyckHeight τ + 1) // minPrefixHeight w.val ≤ -(h₀ : ℤ)} where
+  toFun p := ⟨⟨mirrorList p.val.1 ++ [U] ++ mirrorList p.val.2,
+    by have := p.property.1
+       simp only [List.length_append, List.length_singleton, mirrorList_length]
        omega,
-    by obtain ⟨_, _, hsum⟩ := markedFactor_dyck_props p.2.2.1
+    by obtain ⟨_, _, hsum⟩ := markedFactor_dyck_props p.property.2.1
        simp only [dyckHeight_append, dyckHeight_mirrorList, dyckHeight_cons_U, dyckHeight_nil]
        omega⟩,
     by dsimp only
-       obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.2.2.1
+       obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.property.2.1
        simp only [minPrefixHeight_append, minPrefixHeight_mirrorList, minPrefixHeight_cons_U,
          minPrefixHeight_nil, dyckHeight_append, dyckHeight_mirrorList, dyckHeight_cons_U,
          dyckHeight_nil]
-       have := p.2.2.2; omega⟩
-  invFun w := ⟨(mirrorList (splitRightmostMin w.1.1).1,
-      mirrorList (splitRightmostMin w.1.1).2.tail), by
+       have := p.property.2.2; omega⟩
+  invFun w := ⟨(mirrorList (splitRightmostMin w.val.val).1,
+      mirrorList (splitRightmostMin w.val.val).2.tail), by
     dsimp only
-    have hlt_h : minPrefixHeight w.1.1 < dyckHeight w.1.1 := by
-      have := minPrefixHeight_le_dyckHeight τ; have := w.2; have := w.1.2.2; omega
+    have hlt_h : minPrefixHeight w.val.val < dyckHeight w.val.val := by
+      have := minPrefixHeight_le_dyckHeight τ; have := w.property; have := w.val.property.2; omega
     obtain ⟨v, hv⟩ := exists_splitRightmostMin_snd_eq_cons_U
       (splitRightmostMin_snd_ne_nil_of_lt hlt_h)
-    have htail : (splitRightmostMin w.1.1).2.tail = v := by rw [hv, List.tail_cons]
-    have happ : (splitRightmostMin w.1.1).1 ++ [U] ++ v = w.1.1 := by
-      have := splitRightmostMin_append_eq w.1.1; simpa [hv, List.append_assoc] using this
-    have hu_min : minPrefixHeight (splitRightmostMin w.1.1).1 =
-        dyckHeight (splitRightmostMin w.1.1).1 :=
+    have htail : (splitRightmostMin w.val.val).2.tail = v := by rw [hv, List.tail_cons]
+    have happ : (splitRightmostMin w.val.val).1 ++ [U] ++ v = w.val.val := by
+      have := splitRightmostMin_append_eq w.val.val; simpa [hv, List.append_assoc] using this
+    have hu_min : minPrefixHeight (splitRightmostMin w.val.val).1 =
+        dyckHeight (splitRightmostMin w.val.val).1 :=
       le_antisymm (minPrefixHeight_le_dyckHeight _)
-        (dyckHeight_le_minPrefixHeight_splitRightmostMin_fst w.1.1)
+        (dyckHeight_le_minPrefixHeight_splitRightmostMin_fst w.val.val)
     have hv_min : minPrefixHeight v = 0 := by
       refine le_antisymm (minPrefixHeight_le_zero v) (le_minPrefixHeight_iff.mpr fun j ↦ ?_)
       by_cases hj : j ≤ v.length
-      · have hpos := pos_dyckHeight_take_splitRightmostMin_snd w.1.1 (i := j + 1) (by omega)
+      · have hpos := pos_dyckHeight_take_splitRightmostMin_snd w.val.val (i := j + 1) (by omega)
           (by simp [hv]; omega)
         rw [hv, List.take_succ_cons, dyckHeight_cons_U] at hpos; omega
       · rw [List.take_of_length_le (by omega)]
-        have hpos := pos_dyckHeight_take_splitRightmostMin_snd w.1.1 (i := v.length + 1)
+        have hpos := pos_dyckHeight_take_splitRightmostMin_snd w.val.val (i := v.length + 1)
           (by omega) (by simp [hv])
         rw [hv, List.take_succ_cons, List.take_length, dyckHeight_cons_U] at hpos; omega
-    have htot : dyckHeight (splitRightmostMin w.1.1).1 + dyckHeight v = dyckHeight τ := by
-      have := w.1.2.2; rw [← happ] at this
+    have htot : dyckHeight (splitRightmostMin w.val.val).1 + dyckHeight v = dyckHeight τ := by
+      have := w.val.property.2; rw [← happ] at this
       simp only [dyckHeight_append, dyckHeight_cons_U, dyckHeight_nil] at this; omega
-    have hlen : (mirrorList (splitRightmostMin w.1.1).1).length + (mirrorList v).length = m := by
-      have := w.1.2.1; rw [← happ] at this
+    have hlen :
+        (mirrorList (splitRightmostMin w.val.val).1).length + (mirrorList v).length = m := by
+      have := w.val.property.1; rw [← happ] at this
       simp only [mirrorList_length, List.length_append, List.length_singleton] at this ⊢; omega
     rw [htail]
     exact ⟨hlen, markedFactor_isDyckList_of_mirror hτ hu_min hv_min htot (by
-      have := dyckHeight_splitRightmostMin_fst w.1.1; have := w.2; omega)⟩⟩
+      have := dyckHeight_splitRightmostMin_fst w.val.val; have := w.property; omega)⟩⟩
   left_inv p := by
-    obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.2.2.1
-    have hspec : splitRightmostMin (mirrorList p.1.1 ++ [U] ++ mirrorList p.1.2) =
-        (mirrorList p.1.1, U :: mirrorList p.1.2) := by
+    obtain ⟨hm1, hm2, _⟩ := markedFactor_dyck_props p.property.2.1
+    have hspec : splitRightmostMin (mirrorList p.val.1 ++ [U] ++ mirrorList p.val.2) =
+        (mirrorList p.val.1, U :: mirrorList p.val.2) := by
       refine splitRightmostMin_eq_of_spec (by simp [List.append_assoc]) ?_ fun i hi1 hi2 ↦ ?_
       · rw [minPrefixHeight_mirrorList, dyckHeight_mirrorList, hm1]; omega
       · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
-        have hle := minPrefixHeight_le_dyckHeight_take (mirrorList p.1.2) j
+        have hle := minPrefixHeight_le_dyckHeight_take (mirrorList p.val.2) j
         rw [minPrefixHeight_mirrorList, hm2, sub_self] at hle
         simp only [List.take_succ_cons, dyckHeight_cons_U]; omega
     apply Subtype.ext; dsimp only; rw [hspec]; simp
   right_inv w := by
-    have hlt_h : minPrefixHeight w.1.1 < dyckHeight w.1.1 := by
-      have := minPrefixHeight_le_dyckHeight τ; have := w.2; have := w.1.2.2; omega
+    have hlt_h : minPrefixHeight w.val.val < dyckHeight w.val.val := by
+      have := minPrefixHeight_le_dyckHeight τ; have := w.property; have := w.val.property.2; omega
     obtain ⟨v, hv⟩ := exists_splitRightmostMin_snd_eq_cons_U
       (splitRightmostMin_snd_ne_nil_of_lt hlt_h)
     apply Subtype.ext; apply Subtype.ext; dsimp only
-    have happ := splitRightmostMin_append_eq w.1.1
+    have happ := splitRightmostMin_append_eq w.val.val
     rw [hv, List.tail_cons, mirrorList_mirrorList, mirrorList_mirrorList]
     simpa [hv, List.append_assoc] using happ
 
@@ -940,16 +955,16 @@ def markedFactorRightmostMinEquiv (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ)
     (p : {p : List DyckStep × List DyckStep //
       p.1.length + p.2.length = m ∧ IsDyckList (p.1 ++ τ ++ p.2) ∧ (h₀ : ℤ) ≤ dyckHeight p.1}) :
-    (markedFactorRightmostMinEquiv m h₀ τ hτ p).1.1 =
-      mirrorList p.1.1 ++ [U] ++ mirrorList p.1.2 := rfl
+    (markedFactorRightmostMinEquiv m h₀ τ hτ p).val.val =
+      mirrorList p.val.1 ++ [U] ++ mirrorList p.val.2 := rfl
 
 /-- Inverse pair formula for `markedFactorRightmostMinEquiv`. -/
 @[simp, grind =] theorem markedFactorRightmostMinEquiv_symm_apply_val (m h₀ : ℕ) (τ : List DyckStep)
     (hτ : 0 ≤ (h₀ : ℤ) + minPrefixHeight τ)
-    (w : {w : StepPath (m + 1) (dyckHeight τ + 1) // minPrefixHeight w.1 ≤ -(h₀ : ℤ)}) :
-    ((markedFactorRightmostMinEquiv m h₀ τ hτ).symm w).1 =
-      (mirrorList (splitRightmostMin w.1.1).1,
-        mirrorList (splitRightmostMin w.1.1).2.tail) := rfl
+    (w : {w : StepPath (m + 1) (dyckHeight τ + 1) // minPrefixHeight w.val ≤ -(h₀ : ℤ)}) :
+    ((markedFactorRightmostMinEquiv m h₀ τ hτ).symm w).val =
+      (mirrorList (splitRightmostMin w.val.val).1,
+        mirrorList (splitRightmostMin w.val.val).2.tail) := rfl
 
 /-! ### André's Reflection Principle -/
 
@@ -1099,58 +1114,58 @@ theorem le_maxPrefixHeight_reflectAfterHit {c : ℤ} {l : List DyckStep} (hc : 0
 ending at `b` that visit `{y ≤ c}` correspond bijectively via `reflectAfterHit c` to unrestricted
 step paths in `StepPath a (2 * c - b)`. -/
 def reflectBelowEquiv (a : ℕ) (b c : ℤ) (hc : c ≤ 0) (hcb : c ≤ b) :
-    {p : StepPath a b // minPrefixHeight p.1 ≤ c} ≃ StepPath a (2 * c - b) where
-  toFun p := ⟨reflectAfterHit c p.1.1, by rw [reflectAfterHit_length, p.1.2.1],
-    by rw [dyckHeight_reflectAfterHit_of_minPrefixHeight_le hc p.2, p.1.2.2]⟩
-  invFun q := ⟨⟨reflectAfterHit c q.1, by rw [reflectAfterHit_length, q.2.1], by
-      have hq : minPrefixHeight q.1 ≤ c := by
-        have := minPrefixHeight_le_dyckHeight q.1; rw [q.2.2] at this; omega
-      rw [dyckHeight_reflectAfterHit_of_minPrefixHeight_le hc hq, q.2.2]; omega⟩, by
+    {p : StepPath a b // minPrefixHeight p.val ≤ c} ≃ StepPath a (2 * c - b) where
+  toFun p := ⟨reflectAfterHit c p.val.val, by rw [reflectAfterHit_length, p.val.property.1],
+    by rw [dyckHeight_reflectAfterHit_of_minPrefixHeight_le hc p.property, p.val.property.2]⟩
+  invFun q := ⟨⟨reflectAfterHit c q.val, by rw [reflectAfterHit_length, q.property.1], by
+      have hq : minPrefixHeight q.val ≤ c := by
+        have := minPrefixHeight_le_dyckHeight q.val; rw [q.property.2] at this; omega
+      rw [dyckHeight_reflectAfterHit_of_minPrefixHeight_le hc hq, q.property.2]; omega⟩, by
     dsimp only; refine minPrefixHeight_reflectAfterHit_le hc ?_
-    have := minPrefixHeight_le_dyckHeight q.1; rw [q.2.2] at this; omega⟩
-  left_inv p := Subtype.ext (Subtype.ext (reflectAfterHit_involutive c p.1.1))
-  right_inv q := Subtype.ext (reflectAfterHit_involutive c q.1)
+    have := minPrefixHeight_le_dyckHeight q.val; rw [q.property.2] at this; omega⟩
+  left_inv p := Subtype.ext (Subtype.ext (reflectAfterHit_involutive c p.val.val))
+  right_inv q := Subtype.ext (reflectAfterHit_involutive c q.val)
 
 /-- Forward underlying-list formula for `reflectBelowEquiv`. -/
 @[simp, grind =] theorem coe_reflectBelowEquiv_apply (a : ℕ) (b c : ℤ) (hc : c ≤ 0) (hcb : c ≤ b)
-    (p : {p : StepPath a b // minPrefixHeight p.1 ≤ c}) :
-    (reflectBelowEquiv a b c hc hcb p).1 = reflectAfterHit c p.1.1 := rfl
+    (p : {p : StepPath a b // minPrefixHeight p.val ≤ c}) :
+    (reflectBelowEquiv a b c hc hcb p).val = reflectAfterHit c p.val.val := rfl
 
 /-- Inverse underlying-list formula for `reflectBelowEquiv`. -/
 @[simp, grind =] theorem coe_reflectBelowEquiv_symm_apply (a : ℕ) (b c : ℤ) (hc : c ≤ 0)
     (hcb : c ≤ b) (q : StepPath a (2 * c - b)) :
-    ((reflectBelowEquiv a b c hc hcb).symm q).1.1 = reflectAfterHit c q.1 := rfl
+    ((reflectBelowEquiv a b c hc hcb).symm q).val.val = reflectAfterHit c q.val := rfl
 
 /-- **André's Upper Reflection Equivalence**: for `0 ≤ c` and `b ≤ c`, step paths of length `a`
 ending at `b` that visit `{y ≥ c}` correspond bijectively via `reflectAfterHit c` to unrestricted
 step paths in `StepPath a (2 * c - b)`. -/
 def reflectAboveEquiv (a : ℕ) (b c : ℤ) (hc : 0 ≤ c) (hbc : b ≤ c) :
-    {p : StepPath a b // c ≤ maxPrefixHeight p.1} ≃ StepPath a (2 * c - b) where
-  toFun p := ⟨reflectAfterHit c p.1.1, by rw [reflectAfterHit_length, p.1.2.1],
-    by rw [dyckHeight_reflectAfterHit_of_le_maxPrefixHeight hc p.2, p.1.2.2]⟩
-  invFun q := ⟨⟨reflectAfterHit c q.1, by rw [reflectAfterHit_length, q.2.1], by
-      have hq : c ≤ maxPrefixHeight q.1 := by
-        have := dyckHeight_le_maxPrefixHeight q.1; rw [q.2.2] at this; omega
-      rw [dyckHeight_reflectAfterHit_of_le_maxPrefixHeight hc hq, q.2.2]; omega⟩, by
+    {p : StepPath a b // c ≤ maxPrefixHeight p.val} ≃ StepPath a (2 * c - b) where
+  toFun p := ⟨reflectAfterHit c p.val.val, by rw [reflectAfterHit_length, p.val.property.1],
+    by rw [dyckHeight_reflectAfterHit_of_le_maxPrefixHeight hc p.property, p.val.property.2]⟩
+  invFun q := ⟨⟨reflectAfterHit c q.val, by rw [reflectAfterHit_length, q.property.1], by
+      have hq : c ≤ maxPrefixHeight q.val := by
+        have := dyckHeight_le_maxPrefixHeight q.val; rw [q.property.2] at this; omega
+      rw [dyckHeight_reflectAfterHit_of_le_maxPrefixHeight hc hq, q.property.2]; omega⟩, by
     dsimp only; refine le_maxPrefixHeight_reflectAfterHit hc ?_
-    have := dyckHeight_le_maxPrefixHeight q.1; rw [q.2.2] at this; omega⟩
-  left_inv p := Subtype.ext (Subtype.ext (reflectAfterHit_involutive c p.1.1))
-  right_inv q := Subtype.ext (reflectAfterHit_involutive c q.1)
+    have := dyckHeight_le_maxPrefixHeight q.val; rw [q.property.2] at this; omega⟩
+  left_inv p := Subtype.ext (Subtype.ext (reflectAfterHit_involutive c p.val.val))
+  right_inv q := Subtype.ext (reflectAfterHit_involutive c q.val)
 
 /-- Forward underlying-list formula for `reflectAboveEquiv`. -/
 @[simp, grind =] theorem coe_reflectAboveEquiv_apply (a : ℕ) (b c : ℤ) (hc : 0 ≤ c) (hbc : b ≤ c)
-    (p : {p : StepPath a b // c ≤ maxPrefixHeight p.1}) :
-    (reflectAboveEquiv a b c hc hbc p).1 = reflectAfterHit c p.1.1 := rfl
+    (p : {p : StepPath a b // c ≤ maxPrefixHeight p.val}) :
+    (reflectAboveEquiv a b c hc hbc p).val = reflectAfterHit c p.val.val := rfl
 
 /-- Inverse underlying-list formula for `reflectAboveEquiv`. -/
 @[simp, grind =] theorem coe_reflectAboveEquiv_symm_apply (a : ℕ) (b c : ℤ) (hc : 0 ≤ c)
     (hbc : b ≤ c) (q : StepPath a (2 * c - b)) :
-    ((reflectAboveEquiv a b c hc hbc).symm q).1.1 = reflectAfterHit c q.1 := rfl
+    ((reflectAboveEquiv a b c hc hbc).symm q).val.val = reflectAfterHit c q.val := rfl
 
 /-- Number of step paths in `StepPath a b` visiting `{y ≤ c}` (`c ≤ 0`, `c ≤ b`) equals
 `Fintype.card (StepPath a (2 * c - b))`. -/
 theorem card_stepPath_minPrefixHeight_le {a : ℕ} {b c : ℤ} (hc : c ≤ 0) (hcb : c ≤ b) :
-    Fintype.card {p : StepPath a b // minPrefixHeight p.1 ≤ c} =
+    Fintype.card {p : StepPath a b // minPrefixHeight p.val ≤ c} =
       Fintype.card (StepPath a (2 * c - b)) :=
   Fintype.card_congr (reflectBelowEquiv a b c hc hcb)
 
@@ -1164,10 +1179,10 @@ theorem card_stepPath_le_of_reflectBelow {a : ℕ} {b c : ℤ} (hc : c ≤ 0) (h
 `StepPath a b` staying strictly above `y = c` equals
 `Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - b))`. -/
 theorem card_stepPath_lt_minPrefixHeight {a : ℕ} {b c : ℤ} (hc : c < 0) (hcb : c < b) :
-    Fintype.card {p : StepPath a b // c < minPrefixHeight p.1} =
+    Fintype.card {p : StepPath a b // c < minPrefixHeight p.val} =
       Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - b)) := by
-  have heq : Fintype.card {p : StepPath a b // c < minPrefixHeight p.1} =
-      Fintype.card {p : StepPath a b // ¬ minPrefixHeight p.1 ≤ c} :=
+  have heq : Fintype.card {p : StepPath a b // c < minPrefixHeight p.val} =
+      Fintype.card {p : StepPath a b // ¬ minPrefixHeight p.val ≤ c} :=
     Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ not_le.symm)
   rw [heq, Fintype.card_subtype_compl, card_stepPath_minPrefixHeight_le hc.le hcb.le]
 
@@ -1175,10 +1190,10 @@ theorem card_stepPath_lt_minPrefixHeight {a : ℕ} {b c : ℤ} (hc : c < 0) (hcb
 staying weakly above `y = c` equals
 `Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - 2 - b))`. -/
 theorem card_stepPath_le_minPrefixHeight {a : ℕ} {b c : ℤ} (hc : c ≤ 0) (hcb : c ≤ b) :
-    Fintype.card {p : StepPath a b // c ≤ minPrefixHeight p.1} =
+    Fintype.card {p : StepPath a b // c ≤ minPrefixHeight p.val} =
       Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - 2 - b)) := by
-  have heq : Fintype.card {p : StepPath a b // c ≤ minPrefixHeight p.1} =
-      Fintype.card {p : StepPath a b // c - 1 < minPrefixHeight p.1} :=
+  have heq : Fintype.card {p : StepPath a b // c ≤ minPrefixHeight p.val} =
+      Fintype.card {p : StepPath a b // c - 1 < minPrefixHeight p.val} :=
     Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ by omega, fun h ↦ by omega⟩)
   rw [heq, card_stepPath_lt_minPrefixHeight (by omega) (by omega),
     show 2 * (c - 1) - b = 2 * c - 2 - b by omega]
@@ -1186,7 +1201,7 @@ theorem card_stepPath_le_minPrefixHeight {a : ℕ} {b c : ℤ} (hc : c ≤ 0) (h
 /-- Number of step paths in `StepPath a b` visiting `{y ≥ c}` (`0 ≤ c`, `b ≤ c`) equals
 `Fintype.card (StepPath a (2 * c - b))`. -/
 theorem card_stepPath_le_maxPrefixHeight {a : ℕ} {b c : ℤ} (hc : 0 ≤ c) (hbc : b ≤ c) :
-    Fintype.card {p : StepPath a b // c ≤ maxPrefixHeight p.1} =
+    Fintype.card {p : StepPath a b // c ≤ maxPrefixHeight p.val} =
       Fintype.card (StepPath a (2 * c - b)) :=
   Fintype.card_congr (reflectAboveEquiv a b c hc hbc)
 
@@ -1200,10 +1215,10 @@ theorem card_stepPath_le_of_reflectAbove {a : ℕ} {b c : ℤ} (hc : 0 ≤ c) (h
 `StepPath a b` staying strictly below `y = c` equals
 `Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - b))`. -/
 theorem card_stepPath_maxPrefixHeight_lt {a : ℕ} {b c : ℤ} (hc : 0 < c) (hbc : b < c) :
-    Fintype.card {p : StepPath a b // maxPrefixHeight p.1 < c} =
+    Fintype.card {p : StepPath a b // maxPrefixHeight p.val < c} =
       Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c - b)) := by
-  have heq : Fintype.card {p : StepPath a b // maxPrefixHeight p.1 < c} =
-      Fintype.card {p : StepPath a b // ¬ c ≤ maxPrefixHeight p.1} :=
+  have heq : Fintype.card {p : StepPath a b // maxPrefixHeight p.val < c} =
+      Fintype.card {p : StepPath a b // ¬ c ≤ maxPrefixHeight p.val} :=
     Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ not_le.symm)
   rw [heq, Fintype.card_subtype_compl, card_stepPath_le_maxPrefixHeight hc.le hbc.le]
 
@@ -1211,10 +1226,10 @@ theorem card_stepPath_maxPrefixHeight_lt {a : ℕ} {b c : ℤ} (hc : 0 < c) (hbc
 staying weakly below `y = c` equals
 `Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c + 2 - b))`. -/
 theorem card_stepPath_maxPrefixHeight_le {a : ℕ} {b c : ℤ} (hc : 0 ≤ c) (hbc : b ≤ c) :
-    Fintype.card {p : StepPath a b // maxPrefixHeight p.1 ≤ c} =
+    Fintype.card {p : StepPath a b // maxPrefixHeight p.val ≤ c} =
       Fintype.card (StepPath a b) - Fintype.card (StepPath a (2 * c + 2 - b)) := by
-  have heq : Fintype.card {p : StepPath a b // maxPrefixHeight p.1 ≤ c} =
-      Fintype.card {p : StepPath a b // maxPrefixHeight p.1 < c + 1} :=
+  have heq : Fintype.card {p : StepPath a b // maxPrefixHeight p.val ≤ c} =
+      Fintype.card {p : StepPath a b // maxPrefixHeight p.val < c + 1} :=
     Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ by omega, fun h ↦ by omega⟩)
   rw [heq, card_stepPath_maxPrefixHeight_lt (by omega) (by omega),
     show 2 * (c + 1) - b = 2 * c + 2 - b by omega]
@@ -1224,7 +1239,7 @@ theorem card_stepPath_maxPrefixHeight_le {a : ℕ} {b c : ℤ} (hc : 0 ≤ c) (h
 /-- Among the `4` step paths in `StepPath 4 2`, exactly `1` visits `{y ≤ -1}` (matching
 `Fintype.card (StepPath 4 (-4)) = 4.choose 4 = 1` via `reflectBelowEquiv`). -/
 theorem card_stepPath_four_two_minPrefixHeight_le_neg_one :
-    Fintype.card {p : StepPath 4 2 // minPrefixHeight p.1 ≤ -1} = 1 := by
+    Fintype.card {p : StepPath 4 2 // minPrefixHeight p.val ≤ -1} = 1 := by
   rw [card_stepPath_minPrefixHeight_le (by omega) (by omega),
     show (2 : ℤ) * (-1) - 2 = -4 by omega,
     card_stepPath_eq_choose_down (by decide) ⟨4, by omega⟩]
@@ -1233,7 +1248,7 @@ theorem card_stepPath_four_two_minPrefixHeight_le_neg_one :
 /-- Among the `6` balanced step paths in `StepPath 4 0`, exactly `5` stay in `{y ≥ -1}`
 (`6 - 1 = 5` by subtracting `StepPath 4 (-4)`). -/
 theorem card_stepPath_four_zero_neg_one_le_minPrefixHeight :
-    Fintype.card {p : StepPath 4 0 // -1 ≤ minPrefixHeight p.1} = 5 := by
+    Fintype.card {p : StepPath 4 0 // -1 ≤ minPrefixHeight p.val} = 5 := by
   rw [card_stepPath_le_minPrefixHeight (by omega) (by omega),
     show (2 : ℤ) * (-1) - 2 - 0 = -4 by omega,
     card_stepPath_eq_choose_down (by decide) ⟨2, by omega⟩,
@@ -1243,8 +1258,8 @@ theorem card_stepPath_four_zero_neg_one_le_minPrefixHeight :
 /-- Explicit reflection witness on `StepPath 4 2`: `[D, U, U, U]` hits `-1` and reflects under
 `reflectAfterHit (-1)` to `[D, D, D, D]`. -/
 theorem exists_stepPath_four_two_minPrefixHeight_le_neg_one :
-    ∃ p : {p : StepPath 4 2 // minPrefixHeight p.1 ≤ -1},
-      p.1.1 = [D, U, U, U] ∧ (reflectBelowEquiv 4 2 (-1) (by omega) (by omega) p).1 =
+    ∃ p : {p : StepPath 4 2 // minPrefixHeight p.val ≤ -1},
+      p.val.val = [D, U, U, U] ∧ (reflectBelowEquiv 4 2 (-1) (by omega) (by omega) p).val =
         [D, D, D, D] :=
   ⟨⟨⟨[D, U, U, U], rfl, by rw [dyckHeight_def]; decide⟩, by decide⟩, rfl,
     by simp [reflectAfterHit_def]⟩

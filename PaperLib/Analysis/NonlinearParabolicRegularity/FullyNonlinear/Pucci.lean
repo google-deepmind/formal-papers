@@ -67,10 +67,6 @@ theorem isHermitian_coefficientSymmetricPart (M : Matrix ι ι ℝ) :
     (coefficientSymmetricPart M).IsHermitian :=
   isHermitian_iff_isSymm.2 (coefficientSymmetricPart_isSymm M)
 
-private lemma coefficientSymmetricPart_zero :
-    coefficientSymmetricPart (0 : Matrix ι ι ℝ) = 0 := by
-  ext i j; simp [coefficientSymmetricPart_apply]
-
 private lemma coefficientSymmetricPart_idempotent (M : Matrix ι ι ℝ) :
     coefficientSymmetricPart (coefficientSymmetricPart M) = coefficientSymmetricPart M :=
   coefficientSymmetricPart_eq_self_of_isSymm (coefficientSymmetricPart_isSymm M)

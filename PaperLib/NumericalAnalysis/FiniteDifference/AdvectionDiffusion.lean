@@ -42,6 +42,11 @@ bottom) and Neumann (outflow/right/top) boundary conditions:
   `Matrix.advDiff2D_apply_interior`, `Matrix.isRowDiagDominant_advDiff2D`,
   `Matrix.isUnit_advDiff2D`, `Matrix.spectrum_jacobiMatrix_advDiff2D_real_and_lt_one`.
 - `Matrix.advDiff1D_two_witness`, `Matrix.advDiff2D_two_by_two_witness`.
+
+## References
+
+* Mohammad Shafaet Islam, Qiqi Wang, *Scheduled Relaxation Jacobi schemes for non-elliptic
+  partial differential equations*, arXiv:2112.06854 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,11 +73,11 @@ noncomputable def advDiff1D (N : ℕ) (ν a h : ℝ) : Matrix (Fin N) (Fin N) �
   let diff := ν / h ^ 2
   let adv := |a| / h
   Matrix.of fun i j ↦
-    if i.1 = j.1 then
-      if i.1 + 1 = N then (if 0 ≤ a then diff + adv else diff) else 2 * diff + adv
-    else if i.1 = j.1 + 1 then
+    if i.val = j.val then
+      if i.val + 1 = N then (if 0 ≤ a then diff + adv else diff) else 2 * diff + adv
+    else if i.val = j.val + 1 then
       if 0 ≤ a then -(diff + adv) else -diff
-    else if i.1 + 1 = j.1 then
+    else if i.val + 1 = j.val then
       if 0 ≤ a then -diff else -(diff + adv)
     else 0
 
@@ -80,24 +85,24 @@ noncomputable def advDiff1D (N : ℕ) (ν a h : ℝ) : Matrix (Fin N) (Fin N) �
 theorem advDiff1D_def (N : ℕ) (ν a h : ℝ) :
     advDiff1D N ν a h =
       Matrix.of fun i j ↦
-        if i.1 = j.1 then
-          if i.1 + 1 = N then (if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2)
+        if i.val = j.val then
+          if i.val + 1 = N then (if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2)
           else 2 * (ν / h ^ 2) + |a| / h
-        else if i.1 = j.1 + 1 then
+        else if i.val = j.val + 1 then
           if 0 ≤ a then -(ν / h ^ 2 + |a| / h) else -(ν / h ^ 2)
-        else if i.1 + 1 = j.1 then
+        else if i.val + 1 = j.val then
           if 0 ≤ a then -(ν / h ^ 2) else -(ν / h ^ 2 + |a| / h)
         else 0 := by rfl
 
 @[simp, grind =]
 theorem advDiff1D_apply (N : ℕ) (ν a h : ℝ) (i j : Fin N) :
     advDiff1D N ν a h i j =
-      if i.1 = j.1 then
-        if i.1 + 1 = N then (if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2)
+      if i.val = j.val then
+        if i.val + 1 = N then (if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2)
         else 2 * (ν / h ^ 2) + |a| / h
-      else if i.1 = j.1 + 1 then
+      else if i.val = j.val + 1 then
         if 0 ≤ a then -(ν / h ^ 2 + |a| / h) else -(ν / h ^ 2)
-      else if i.1 + 1 = j.1 then
+      else if i.val + 1 = j.val then
         if 0 ≤ a then -(ν / h ^ 2) else -(ν / h ^ 2 + |a| / h)
       else 0 := by rfl
 
@@ -116,79 +121,81 @@ theorem diag_advDiff1D_ne_zero (N : ℕ) {ν a h : ℝ} (hν : 0 < ν) (hh : 0 <
 /-- Explicit off-diagonal row sum of `advDiff1D N ν a h` for `ν ≥ 0`, `h > 0`. -/
 theorem offDiagRowSum_advDiff1D (N : ℕ) {ν a h : ℝ} (hν : 0 ≤ ν) (hh : 0 < h) (i : Fin N) :
     (advDiff1D N ν a h).offDiagRowSum i =
-      (if i.1 = 0 then 0 else if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2) +
-      (if i.1 + 1 = N then 0 else if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h) := by
+      (if i.val = 0 then 0 else if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2) +
+      (if i.val + 1 = N then 0 else if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h) := by
   rw [offDiagRowSum_def]
   have hd_nn : 0 ≤ ν / h ^ 2 := div_nonneg hν (sq_nonneg h)
   have ha_nn : 0 ≤ |a| / h := div_nonneg (abs_nonneg a) hh.le
   have hsub : ∀ j ∈ Finset.univ.erase i,
       ‖advDiff1D N ν a h i j‖ =
-        (if j.1 + 1 = i.1 then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) +
-        (if i.1 + 1 = j.1 then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) := by
+        (if j.val + 1 = i.val then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) +
+        (if i.val + 1 = j.val then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) := by
     intro j hj
     have hne : j ≠ i := (Finset.mem_erase.mp hj).1
-    have hne_val : i.1 ≠ j.1 := Fin.val_ne_iff.mpr hne.symm
+    have hne_val : i.val ≠ j.val := Fin.val_ne_iff.mpr hne.symm
     rw [advDiff1D_apply]
     simp only [hne_val, ↓reduceIte]
-    by_cases h1 : i.1 = j.1 + 1
-    · have h2 : ¬ (j.1 + 1 + 1 = j.1) := by omega
+    by_cases h1 : i.val = j.val + 1
+    · have h2 : ¬ (j.val + 1 + 1 = j.val) := by omega
       simp only [h1, h2, ↓reduceIte, add_zero]
       split_ifs
       · rw [Real.norm_eq_abs, abs_neg, abs_of_nonneg (add_nonneg hd_nn ha_nn)]
       · rw [Real.norm_eq_abs, abs_neg, abs_of_nonneg hd_nn]
-    · by_cases h2 : i.1 + 1 = j.1
-      · have h1' : ¬ (j.1 + 1 = i.1) := by omega
+    · by_cases h2 : i.val + 1 = j.val
+      · have h1' : ¬ (j.val + 1 = i.val) := by omega
         simp only [h1, h2, h1', ↓reduceIte, zero_add]
         split_ifs
         · rw [Real.norm_eq_abs, abs_neg, abs_of_nonneg hd_nn]
         · rw [Real.norm_eq_abs, abs_neg, abs_of_nonneg (add_nonneg hd_nn ha_nn)]
-      · have h1' : ¬ (j.1 + 1 = i.1) := fun h ↦ h1 h.symm
+      · have h1' : ¬ (j.val + 1 = i.val) := fun h ↦ h1 h.symm
         simp only [h1, h2, h1', ↓reduceIte, norm_zero, zero_add]
   rw [Finset.sum_congr rfl hsub, Finset.sum_add_distrib]
   have hi_zero :
       (∑ j ∈ Finset.univ.erase i,
-        if j.1 + 1 = i.1 then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) =
-      if i.1 = 0 then 0 else if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 := by
-    by_cases h0 : i.1 = 0
+        if j.val + 1 = i.val then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) =
+      if i.val = 0 then 0 else if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 := by
+    by_cases h0 : i.val = 0
     · simp only [h0, ↓reduceIte]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hj_ne : ¬ (j.1 + 1 = 0) := by omega
+      have hj_ne : ¬ (j.val + 1 = 0) := by omega
       simp only [hj_ne, ↓reduceIte]
     · simp only [h0, ↓reduceIte]
-      let j₀ : Fin N := ⟨i.1 - 1, by omega⟩
+      let j₀ : Fin N := ⟨i.val - 1, by omega⟩
       have hj₀_mem : j₀ ∈ Finset.univ.erase i :=
         Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (by dsimp [j₀]; omega), Finset.mem_univ _⟩
       rw [← Finset.add_sum_erase (Finset.univ.erase i) _ hj₀_mem]
       have hother : ∑ j ∈ (Finset.univ.erase i).erase j₀,
-          (if j.1 + 1 = i.1 then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) = 0 := by
+          (if j.val + 1 = i.val then if 0 ≤ a then ν / h ^ 2 + |a| / h else ν / h ^ 2 else 0) =
+              0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
         have hj_ne : j ≠ j₀ := (Finset.mem_erase.mp hj).1
-        have hnot : ¬ (j.1 + 1 = i.1) := fun heq ↦ hj_ne (Fin.ext (by dsimp [j₀]; omega))
+        have hnot : ¬ (j.val + 1 = i.val) := fun heq ↦ hj_ne (Fin.ext (by dsimp [j₀]; omega))
         simp only [hnot, ↓reduceIte]
-      have hj₀_eq : j₀.1 + 1 = i.1 := by dsimp [j₀]; omega
+      have hj₀_eq : j₀.val + 1 = i.val := by dsimp [j₀]; omega
       rw [hother, add_zero]
       simp only [hj₀_eq, ↓reduceIte]
   have hi_last :
       (∑ j ∈ Finset.univ.erase i,
-        if i.1 + 1 = j.1 then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) =
-      if i.1 + 1 = N then 0 else if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h := by
-    by_cases hN : i.1 + 1 = N
+        if i.val + 1 = j.val then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) =
+      if i.val + 1 = N then 0 else if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h := by
+    by_cases hN : i.val + 1 = N
     · simp only [hN, ↓reduceIte]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hj_ne : ¬ (N = j.1) := by omega
+      have hj_ne : ¬ (N = j.val) := by omega
       simp only [hj_ne, ↓reduceIte]
     · simp only [hN, ↓reduceIte]
-      let j₁ : Fin N := ⟨i.1 + 1, by omega⟩
+      let j₁ : Fin N := ⟨i.val + 1, by omega⟩
       have hj₁_mem : j₁ ∈ Finset.univ.erase i :=
         Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (by dsimp [j₁]; omega), Finset.mem_univ _⟩
       rw [← Finset.add_sum_erase (Finset.univ.erase i) _ hj₁_mem]
       have hother : ∑ j ∈ (Finset.univ.erase i).erase j₁,
-          (if i.1 + 1 = j.1 then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) = 0 := by
+          (if i.val + 1 = j.val then if 0 ≤ a then ν / h ^ 2 else ν / h ^ 2 + |a| / h else 0) =
+              0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
         have hj_ne : j ≠ j₁ := (Finset.mem_erase.mp hj).1
-        have hnot : ¬ (i.1 + 1 = j.1) := fun heq ↦ hj_ne (Fin.ext (by dsimp [j₁]; omega))
+        have hnot : ¬ (i.val + 1 = j.val) := fun heq ↦ hj_ne (Fin.ext (by dsimp [j₁]; omega))
         simp only [hnot, ↓reduceIte]
-      have hj₁_eq : i.1 + 1 = j₁.1 := rfl
+      have hj₁_eq : i.val + 1 = j₁.val := rfl
       rw [hother, add_zero]
       simp only [hj₁_eq, ↓reduceIte]
   rw [hi_zero, hi_last]
@@ -214,9 +221,9 @@ theorem offDiagRowSum_lt_diag_advDiff1D_zero {N : ℕ} [NeZero N] {ν a h : ℝ}
   split_ifs <;> linarith [div_pos hν (sq_pos_of_pos hh), div_nonneg (abs_nonneg a) hh.le]
 
 private lemma advDiff1D_subdiag_ne_zero {N : ℕ} {ν a h : ℝ} (hν : 0 < ν) (hh : 0 < h)
-    {i j : Fin N} (hij : i.1 = j.1 + 1) :
+    {i j : Fin N} (hij : i.val = j.val + 1) :
     advDiff1D N ν a h i j ≠ 0 := by
-  have hne : j.1 + 1 ≠ j.1 := by omega
+  have hne : j.val + 1 ≠ j.val := by omega
   rw [advDiff1D_apply]
   simp only [hij, hne, ↓reduceIte]
   have hd_pos : 0 < ν / h ^ 2 := div_pos hν (sq_pos_of_pos hh)
@@ -241,7 +248,7 @@ theorem isUnit_advDiff1D (N : ℕ) {ν a h : ℝ} (hν : 0 < ν) (hh : 0 < h) :
         intro hk
         refine Relation.ReflTransGen.head ?_ (ih (by omega))
         exact ⟨Fin.ne_of_val_ne (by simp), advDiff1D_subdiag_ne_zero hν hh rfl⟩
-    exact ⟨0, hstep i.1 i.isLt, offDiagRowSum_lt_diag_advDiff1D_zero hν hh⟩
+    exact ⟨0, hstep i.val i.isLt, offDiagRowSum_lt_diag_advDiff1D_zero hν hh⟩
 
 end AdvDiff1D
 
@@ -279,32 +286,33 @@ theorem advDiff1DSymWeight_pos {ν a h : ℝ} (hν : 0 < ν) (hh : 0 < h) (i : �
 /-- Diagonally symmetrized Jacobi scaling weight `w_i = √(A i i)⁻¹ * advDiff1DSymWeight ν a h i`
 so that `D_J⁻¹ * B_J * D_J = 1 - S_J` is real symmetric. -/
 noncomputable def advDiff1DJacobiWeight (N : ℕ) (ν a h : ℝ) (i : Fin N) : ℝ :=
-  (Real.sqrt (advDiff1D N ν a h i i))⁻¹ * advDiff1DSymWeight ν a h i.1
+  (Real.sqrt (advDiff1D N ν a h i i))⁻¹ * advDiff1DSymWeight ν a h i.val
 
 theorem advDiff1DJacobiWeight_def (N : ℕ) (ν a h : ℝ) (i : Fin N) :
     advDiff1DJacobiWeight N ν a h i =
-      (Real.sqrt (advDiff1D N ν a h i i))⁻¹ * advDiff1DSymWeight ν a h i.1 := by rfl
+      (Real.sqrt (advDiff1D N ν a h i i))⁻¹ * advDiff1DSymWeight ν a h i.val := by rfl
 
 theorem advDiff1DJacobiWeight_pos (N : ℕ) {ν a h : ℝ} (hν : 0 < ν) (hh : 0 < h) (i : Fin N) :
     0 < advDiff1DJacobiWeight N ν a h i :=
   mul_pos (inv_pos.mpr (Real.sqrt_pos.mpr (diag_advDiff1D_pos N hν hh i)))
-    (advDiff1DSymWeight_pos hν hh i.1)
+    (advDiff1DSymWeight_pos hν hh i.val)
 
 /-- Symmetric tridiagonal matrix obtained by conjugating `advDiff1D N ν a h` by
 `diagonal (advDiff1DSymWeight ν a h ·)`. -/
 noncomputable def advDiff1DSymMatrix (N : ℕ) (ν a h : ℝ) : Matrix (Fin N) (Fin N) ℝ :=
-  (diagonal fun i : Fin N ↦ (advDiff1DSymWeight ν a h i.1)⁻¹) *
-    advDiff1D N ν a h * diagonal (fun i : Fin N ↦ advDiff1DSymWeight ν a h i.1)
+  (diagonal fun i : Fin N ↦ (advDiff1DSymWeight ν a h i.val)⁻¹) *
+    advDiff1D N ν a h * diagonal (fun i : Fin N ↦ advDiff1DSymWeight ν a h i.val)
 
 theorem advDiff1DSymMatrix_def (N : ℕ) (ν a h : ℝ) :
     advDiff1DSymMatrix N ν a h =
-      (diagonal fun i : Fin N ↦ (advDiff1DSymWeight ν a h i.1)⁻¹) *
-        advDiff1D N ν a h * diagonal (fun i : Fin N ↦ advDiff1DSymWeight ν a h i.1) := by rfl
+      (diagonal fun i : Fin N ↦ (advDiff1DSymWeight ν a h i.val)⁻¹) *
+        advDiff1D N ν a h * diagonal (fun i : Fin N ↦ advDiff1DSymWeight ν a h i.val) := by rfl
 
 private lemma advDiff1D_offdiag_ratio {N : ℕ} {ν h : ℝ} (a : ℝ) (hν : 0 < ν) (hh : 0 < h)
-    {i j : Fin N} (hij : i.1 + 1 = j.1) :
-    (advDiff1DSymWeight ν a h i.1)⁻¹ * advDiff1D N ν a h i j * advDiff1DSymWeight ν a h j.1 =
-      (advDiff1DSymWeight ν a h j.1)⁻¹ * advDiff1D N ν a h j i * advDiff1DSymWeight ν a h i.1 := by
+    {i j : Fin N} (hij : i.val + 1 = j.val) :
+    (advDiff1DSymWeight ν a h i.val)⁻¹ * advDiff1D N ν a h i j * advDiff1DSymWeight ν a h j.val =
+      (advDiff1DSymWeight ν a h j.val)⁻¹ * advDiff1D N ν a h j i *
+        advDiff1DSymWeight ν a h i.val := by
   have hr_nn : 0 ≤ 1 + advDiff1DPeclet ν a h := by rw [advDiff1DPeclet]; positivity
   have hr_pos : 0 < Real.sqrt (1 + advDiff1DPeclet ν a h) := by
     refine Real.sqrt_pos.mpr ?_; rw [advDiff1DPeclet]; positivity
@@ -314,13 +322,13 @@ private lemma advDiff1D_offdiag_ratio {N : ℕ} {ν h : ℝ} (a : ℝ) (hν : 0 
     rw [advDiff1DPeclet]
     field_simp [hν.ne', hh.ne']
   have h1 : advDiff1D N ν a h i j = if 0 ≤ a then -(ν / h ^ 2) else -(ν / h ^ 2 + |a| / h) := by
-    have hne1 : i.1 ≠ j.1 := by omega
-    have hnot1 : ¬ (i.1 = j.1 + 1) := by omega
+    have hne1 : i.val ≠ j.val := by omega
+    have hnot1 : ¬ (i.val = j.val + 1) := by omega
     rw [advDiff1D_apply]
     simp only [hne1, hnot1, hij, ↓reduceIte]
   have h2 : advDiff1D N ν a h j i = if 0 ≤ a then -(ν / h ^ 2 + |a| / h) else -(ν / h ^ 2) := by
-    have hne2 : j.1 ≠ i.1 := by omega
-    have heq2 : j.1 = i.1 + 1 := hij.symm
+    have hne2 : j.val ≠ i.val := by omega
+    have heq2 : j.val = i.val + 1 := hij.symm
     rw [advDiff1D_apply]
     simp only [hne2, ↓reduceIte]
     simp only [heq2, ↓reduceIte]
@@ -328,19 +336,19 @@ private lemma advDiff1D_offdiag_ratio {N : ℕ} {ν h : ℝ} (a : ℝ) (hν : 0 
   simp only [advDiff1DSymWeight]
   by_cases ha : 0 ≤ a
   · simp only [ha, ↓reduceIte]
-    have hpow : Real.sqrt (1 + advDiff1DPeclet ν a h) ^ j.1 =
-        Real.sqrt (1 + advDiff1DPeclet ν a h) ^ i.1 * Real.sqrt (1 + advDiff1DPeclet ν a h) := by
+    have hpow : Real.sqrt (1 + advDiff1DPeclet ν a h) ^ j.val =
+        Real.sqrt (1 + advDiff1DPeclet ν a h) ^ i.val * Real.sqrt (1 + advDiff1DPeclet ν a h) := by
       rw [← hij, pow_succ]
     rw [hpow, hratio]
-    field_simp [pow_ne_zero i.1 hr_pos.ne', hr_pos.ne']
+    field_simp [pow_ne_zero i.val hr_pos.ne', hr_pos.ne']
     rw [hsq]
   · simp only [ha, ↓reduceIte]
-    have hpow : (Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹ ^ j.1 =
-        (Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹ ^ i.1 *
+    have hpow : (Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹ ^ j.val =
+        (Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹ ^ i.val *
           (Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹ := by
       rw [← hij, pow_succ]
-    have hr_inv_ne : ((Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹) ^ i.1 ≠ 0 :=
-      pow_ne_zero i.1 (inv_ne_zero hr_pos.ne')
+    have hr_inv_ne : ((Real.sqrt (1 + advDiff1DPeclet ν a h))⁻¹) ^ i.val ≠ 0 :=
+      pow_ne_zero i.val (inv_ne_zero hr_pos.ne')
     rw [hpow, hratio]
     field_simp [hr_inv_ne, hr_pos.ne']
     rw [hsq]
@@ -351,31 +359,31 @@ theorem isSymm_advDiff1DSymMatrix (N : ℕ) {ν a h : ℝ} (hν : 0 < ν) (hh : 
   refine IsSymm.ext fun i j ↦ ?_
   have hentry : ∀ u v : Fin N,
       advDiff1DSymMatrix N ν a h u v =
-        (advDiff1DSymWeight ν a h u.1)⁻¹ * advDiff1D N ν a h u v *
-          advDiff1DSymWeight ν a h v.1 := fun u v ↦ by
+        (advDiff1DSymWeight ν a h u.val)⁻¹ * advDiff1D N ν a h u v *
+          advDiff1DSymWeight ν a h v.val := fun u v ↦ by
     simp only [advDiff1DSymMatrix, diagonal_mul, mul_diagonal, mul_assoc]
   rw [hentry, hentry]
-  rcases lt_trichotomy i.1 j.1 with hij | heq | hji
-  · by_cases hadj : i.1 + 1 = j.1
+  rcases lt_trichotomy i.val j.val with hij | heq | hji
+  · by_cases hadj : i.val + 1 = j.val
     · exact (advDiff1D_offdiag_ratio a hν hh hadj).symm
-    · have h1 : i.1 ≠ j.1 := by omega
-      have h2 : ¬ (i.1 = j.1 + 1) := by omega
-      have h3 : j.1 ≠ i.1 := by omega
-      have h4 : ¬ (j.1 = i.1 + 1) := by omega
-      have h5 : ¬ (j.1 + 1 = i.1) := by omega
+    · have h1 : i.val ≠ j.val := by omega
+      have h2 : ¬ (i.val = j.val + 1) := by omega
+      have h3 : j.val ≠ i.val := by omega
+      have h4 : ¬ (j.val = i.val + 1) := by omega
+      have h5 : ¬ (j.val + 1 = i.val) := by omega
       have h01 : advDiff1D N ν a h i j = 0 := by
         rw [advDiff1D_apply]; simp only [h1, h2, hadj, ↓reduceIte]
       have h02 : advDiff1D N ν a h j i = 0 := by
         rw [advDiff1D_apply]; simp only [h3, h4, h5, ↓reduceIte]
       rw [h01, h02]; ring
   · obtain rfl : i = j := Fin.ext heq; rfl
-  · by_cases hadj : j.1 + 1 = i.1
+  · by_cases hadj : j.val + 1 = i.val
     · exact advDiff1D_offdiag_ratio a hν hh hadj
-    · have h1 : i.1 ≠ j.1 := by omega
-      have h2 : ¬ (i.1 = j.1 + 1) := by omega
-      have h3 : ¬ (i.1 + 1 = j.1) := by omega
-      have h4 : j.1 ≠ i.1 := by omega
-      have h5 : ¬ (j.1 = i.1 + 1) := by omega
+    · have h1 : i.val ≠ j.val := by omega
+      have h2 : ¬ (i.val = j.val + 1) := by omega
+      have h3 : ¬ (i.val + 1 = j.val) := by omega
+      have h4 : j.val ≠ i.val := by omega
+      have h5 : ¬ (j.val = i.val + 1) := by omega
       have h01 : advDiff1D N ν a h i j = 0 := by
         rw [advDiff1D_apply]; simp only [h1, h2, h3, ↓reduceIte]
       have h02 : advDiff1D N ν a h j i = 0 := by
@@ -392,7 +400,7 @@ theorem jacobiMatrix_advDiff1D_conj_symm (N : ℕ) {ν h : ℝ} (a : ℝ) (hν :
     DJ⁻¹ * (advDiff1D N ν a h).jacobiMatrix * DJ = SJ ∧ SJ.IsSymm := by
   dsimp only
   let w := advDiff1DJacobiWeight N ν a h
-  let s : Fin N → ℝ := fun i ↦ advDiff1DSymWeight ν a h i.1
+  let s : Fin N → ℝ := fun i ↦ advDiff1DSymWeight ν a h i.val
   let q : Fin N → ℝ := fun i ↦ (Real.sqrt (advDiff1D N ν a h i i))⁻¹
   have hw_pos : ∀ i : Fin N, 0 < w i := advDiff1DJacobiWeight_pos N hν hh
   have hq_pos : ∀ i : Fin N, 0 < q i :=
@@ -586,7 +594,7 @@ theorem spectrum_jacobiMatrix_advDiff1D_real_and_lt_one (N : ℕ) {ν a h : ℝ}
           intro hk
           refine Relation.ReflTransGen.head ?_ (ih (by omega))
           exact ⟨Fin.ne_of_val_ne (by simp), advDiff1D_subdiag_ne_zero hν hh rfl⟩
-      exact hstep i.1 i.isLt
+      exact hstep i.val i.isLt
     exact norm_lt_one_of_mem_spectrum_jacobiMatrix_of_reachable (diag_advDiff1D_pos (m + 1) hν hh)
       (isRowDiagDominant_advDiff1D (m + 1) hν.le hh) (offDiagRowSum_lt_diag_advDiff1D_zero hν hh)
       hreach hμ
@@ -630,16 +638,16 @@ theorem diag_advDiff2D_ne_zero (Nx Ny : ℕ) {ν ax ay hx hy : ℝ} (hν : 0 < �
 `2 ν / hx² + 2 ν / hy² + |ax| / hx + |ay| / hy`, horizontal coupling uses `hx`, and vertical
 coupling uses `hy`. -/
 theorem advDiff2D_apply_interior {Nx Ny : ℕ} {ν ax ay hx hy : ℝ}
-    {i : Fin Nx} {j : Fin Ny} (_hi0 : 0 < i.1) (hiN : i.1 + 1 < Nx)
-    (hj0 : 0 < j.1) (hjN : j.1 + 1 < Ny) :
+    {i : Fin Nx} {j : Fin Ny} (_hi0 : 0 < i.val) (hiN : i.val + 1 < Nx)
+    (hj0 : 0 < j.val) (hjN : j.val + 1 < Ny) :
     advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, j) =
       2 * (ν / hx ^ 2) + 2 * (ν / hy ^ 2) + |ax| / hx + |ay| / hy ∧
     (0 ≤ ay →
-      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 + 1, hjN⟩) = -(ν / hy ^ 2) ∧
-      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 - 1, by omega⟩) = -(ν / hy ^ 2 + |ay| / hy)) ∧
+      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val + 1, hjN⟩) = -(ν / hy ^ 2) ∧
+      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val - 1, by omega⟩) = -(ν / hy ^ 2 + |ay| / hy)) ∧
     (ay < 0 →
-      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 + 1, hjN⟩) = -(ν / hy ^ 2 + |ay| / hy) ∧
-      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 - 1, by omega⟩) = -(ν / hy ^ 2)) := by
+      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val + 1, hjN⟩) = -(ν / hy ^ 2 + |ay| / hy) ∧
+      advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val - 1, by omega⟩) = -(ν / hy ^ 2)) := by
   refine ⟨?_, fun hay ↦ ⟨?_, ?_⟩, fun hay ↦ ⟨?_, ?_⟩⟩
   · have hd : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, j) =
         advDiff1D Nx ν ax hx i i + advDiff1D Ny ν ay hy j j := by
@@ -648,42 +656,42 @@ theorem advDiff2D_apply_interior {Nx Ny : ℕ} {ν ax ay hx hy : ℝ}
     rw [hd, advDiff1D_apply, advDiff1D_apply]
     simp only [hiN.ne, hjN.ne, ↓reduceIte]
     ring
-  · have hne1 : j ≠ ⟨j.1 + 1, hjN⟩ := Fin.ne_of_val_ne (by simp)
-    have hne2 : j.1 ≠ j.1 + 1 := by omega
-    have hnot : ¬ (j.1 = j.1 + 1 + 1) := by omega
-    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 + 1, hjN⟩) =
-        advDiff1D Ny ν ay hy j ⟨j.1 + 1, hjN⟩ := by
+  · have hne1 : j ≠ ⟨j.val + 1, hjN⟩ := Fin.ne_of_val_ne (by simp)
+    have hne2 : j.val ≠ j.val + 1 := by omega
+    have hnot : ¬ (j.val = j.val + 1 + 1) := by omega
+    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val + 1, hjN⟩) =
+        advDiff1D Ny ν ay hy j ⟨j.val + 1, hjN⟩ := by
       rw [advDiff2D_def, kroneckerSum_apply]
       simp only [hne1, ↓reduceIte, zero_add]
     rw [hstep, advDiff1D_apply]
     simp only [hne2, hnot, hay, ↓reduceIte]
-  · have hne1 : j ≠ ⟨j.1 - 1, by omega⟩ := Fin.ne_of_val_ne (by simp; omega)
-    have hne2 : j.1 ≠ j.1 - 1 := by omega
-    have heq : j.1 = (j.1 - 1) + 1 := by omega
-    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 - 1, by omega⟩) =
-        advDiff1D Ny ν ay hy j ⟨j.1 - 1, by omega⟩ := by
+  · have hne1 : j ≠ ⟨j.val - 1, by omega⟩ := Fin.ne_of_val_ne (by simp; omega)
+    have hne2 : j.val ≠ j.val - 1 := by omega
+    have heq : j.val = (j.val - 1) + 1 := by omega
+    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val - 1, by omega⟩) =
+        advDiff1D Ny ν ay hy j ⟨j.val - 1, by omega⟩ := by
       rw [advDiff2D_def, kroneckerSum_apply]
       simp only [hne1, ↓reduceIte, zero_add]
     rw [hstep, advDiff1D_apply]
     dsimp only
     simp only [hne2, hay, ↓reduceIte]
     split_ifs; rfl
-  · have hne1 : j ≠ ⟨j.1 + 1, hjN⟩ := Fin.ne_of_val_ne (by simp)
-    have hne2 : j.1 ≠ j.1 + 1 := by omega
-    have hnot : ¬ (j.1 = j.1 + 1 + 1) := by omega
+  · have hne1 : j ≠ ⟨j.val + 1, hjN⟩ := Fin.ne_of_val_ne (by simp)
+    have hne2 : j.val ≠ j.val + 1 := by omega
+    have hnot : ¬ (j.val = j.val + 1 + 1) := by omega
     have hnot_ay : ¬ (0 ≤ ay) := not_le_of_gt hay
-    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 + 1, hjN⟩) =
-        advDiff1D Ny ν ay hy j ⟨j.1 + 1, hjN⟩ := by
+    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val + 1, hjN⟩) =
+        advDiff1D Ny ν ay hy j ⟨j.val + 1, hjN⟩ := by
       rw [advDiff2D_def, kroneckerSum_apply]
       simp only [hne1, ↓reduceIte, zero_add]
     rw [hstep, advDiff1D_apply]
     simp only [hne2, hnot, hnot_ay, ↓reduceIte]
-  · have hne1 : j ≠ ⟨j.1 - 1, by omega⟩ := Fin.ne_of_val_ne (by simp; omega)
-    have hne2 : j.1 ≠ j.1 - 1 := by omega
-    have heq : j.1 = (j.1 - 1) + 1 := by omega
+  · have hne1 : j ≠ ⟨j.val - 1, by omega⟩ := Fin.ne_of_val_ne (by simp; omega)
+    have hne2 : j.val ≠ j.val - 1 := by omega
+    have heq : j.val = (j.val - 1) + 1 := by omega
     have hnot_ay : ¬ (0 ≤ ay) := not_le_of_gt hay
-    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.1 - 1, by omega⟩) =
-        advDiff1D Ny ν ay hy j ⟨j.1 - 1, by omega⟩ := by
+    have hstep : advDiff2D Nx Ny ν ax ay hx hy (i, j) (i, ⟨j.val - 1, by omega⟩) =
+        advDiff1D Ny ν ay hy j ⟨j.val - 1, by omega⟩ := by
       rw [advDiff2D_def, kroneckerSum_apply]
       simp only [hne1, ↓reduceIte, zero_add]
     rw [hstep, advDiff1D_apply]
@@ -831,7 +839,7 @@ private lemma reach_advDiff2D_zero (mx my : ℕ) {ν ax ay hx hy : ℝ} (hν : 0
       rw [advDiff2D_def, kroneckerSum_apply]
       simp only [hne_y, ↓reduceIte, zero_add]
       exact advDiff1D_subdiag_ne_zero hν hhy rfl
-  exact (hstep_x i.1 i.isLt).trans (hstep_y j.1 j.isLt)
+  exact (hstep_x i.val i.isLt).trans (hstep_y j.val j.isLt)
 
 /-- **Taussky invertibility of `advDiff2D`**: for all `Nx, Ny ≥ 1`, `ν > 0`, `hx, hy > 0`, and
 `ax, ay : ℝ`, `advDiff2D` is nonsingular (`IsUnit`). -/
@@ -856,12 +864,12 @@ theorem spectrum_jacobiMatrix_advDiff2D_real_and_lt_one (Nx Ny : ℕ) {ν ax ay 
     (hμ : μ ∈ spectrum ℂ ((advDiff2D Nx Ny ν ax ay hx hy).jacobiMatrix.map Complex.ofReal)) :
     μ.im = 0 ∧ ‖μ‖ < 1 := by
   let s2 : Fin Nx × Fin Ny → ℝ := fun ij ↦
-    advDiff1DSymWeight ν ax hx ij.1.1 * advDiff1DSymWeight ν ay hy ij.2.1
+    advDiff1DSymWeight ν ax hx ij.1.val * advDiff1DSymWeight ν ay hy ij.2.val
   let q2 : Fin Nx × Fin Ny → ℝ := fun ij ↦
     (Real.sqrt (advDiff2D Nx Ny ν ax ay hx hy ij ij))⁻¹
   let w2 : Fin Nx × Fin Ny → ℝ := fun ij ↦ q2 ij * s2 ij
   have hs2_pos : ∀ ij, 0 < s2 ij := fun ij ↦
-    mul_pos (advDiff1DSymWeight_pos hν hhx ij.1.1) (advDiff1DSymWeight_pos hν hhy ij.2.1)
+    mul_pos (advDiff1DSymWeight_pos hν hhx ij.1.val) (advDiff1DSymWeight_pos hν hhy ij.2.val)
   have hq2_pos : ∀ ij, 0 < q2 ij := fun ij ↦
     inv_pos.mpr (Real.sqrt_pos.mpr (diag_advDiff2D_pos Nx Ny hν hhx hhy ij))
   have hw2_pos : ∀ ij, 0 < w2 ij := fun ij ↦ mul_pos (hq2_pos ij) (hs2_pos ij)
@@ -873,16 +881,16 @@ theorem spectrum_jacobiMatrix_advDiff2D_real_and_lt_one (Nx Ny : ℕ) {ν ax ay 
         (s2 (i₁, j₁))⁻¹ * advDiff2D Nx Ny ν ax ay hx hy (i₁, j₁) (i₂, j₂) * s2 (i₂, j₂) := by
       simp only [SA, diagonal_mul, mul_diagonal, mul_assoc]
     have hx_entry : advDiff1DSymMatrix Nx ν ax hx i₁ i₂ =
-        (advDiff1DSymWeight ν ax hx i₁.1)⁻¹ * advDiff1D Nx ν ax hx i₁ i₂ *
-          advDiff1DSymWeight ν ax hx i₂.1 := by
+        (advDiff1DSymWeight ν ax hx i₁.val)⁻¹ * advDiff1D Nx ν ax hx i₁ i₂ *
+          advDiff1DSymWeight ν ax hx i₂.val := by
       simp only [advDiff1DSymMatrix, diagonal_mul, mul_diagonal, mul_assoc]
     have hy_entry : advDiff1DSymMatrix Ny ν ay hy j₁ j₂ =
-        (advDiff1DSymWeight ν ay hy j₁.1)⁻¹ * advDiff1D Ny ν ay hy j₁ j₂ *
-          advDiff1DSymWeight ν ay hy j₂.1 := by
+        (advDiff1DSymWeight ν ay hy j₁.val)⁻¹ * advDiff1D Ny ν ay hy j₁ j₂ *
+          advDiff1DSymWeight ν ay hy j₂.val := by
       simp only [advDiff1DSymMatrix, diagonal_mul, mul_diagonal, mul_assoc]
     rw [hlhs, kroneckerSum_apply, advDiff2D_def, kroneckerSum_apply]
-    have hs1x : advDiff1DSymWeight ν ax hx i₁.1 ≠ 0 := (advDiff1DSymWeight_pos hν hhx i₁.1).ne'
-    have hs1y : advDiff1DSymWeight ν ay hy j₁.1 ≠ 0 := (advDiff1DSymWeight_pos hν hhy j₁.1).ne'
+    have hs1x : advDiff1DSymWeight ν ax hx i₁.val ≠ 0 := (advDiff1DSymWeight_pos hν hhx i₁.val).ne'
+    have hs1y : advDiff1DSymWeight ν ay hy j₁.val ≠ 0 := (advDiff1DSymWeight_pos hν hhy j₁.val).ne'
     dsimp only [s2]
     by_cases hj : j₁ = j₂
     · subst hj

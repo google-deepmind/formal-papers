@@ -15,7 +15,10 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak Sequential Compactness in Bochner $L^1$ for Reflexive Banach Spaces
@@ -37,6 +40,11 @@ $(\Omega, \Sigma, \mu)$ (Diestel–Uhl, *Vector Measures*, Theorem IV.2.1):
 ## Main declarations
 
 * `MeasureTheory.Lp.exists_tendsto_toWeakSpace_subseq_of_uniformIntegrable`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -81,21 +89,21 @@ private lemma tendsto_finset_sum_nhds {ι Z : Type*} [AddCommMonoid Z] [Topologi
 
 private lemma exists_nat_strongRec_seq {α : Type*} (P : ∀ n : ℕ, (Fin n → α) → α → Prop)
     (hstep : ∀ (n : ℕ) (prev : Fin n → α),
-      (∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ prev ⟨j.1, lt_trans j.2 i.2⟩) (prev i)) →
+      (∀ i : Fin n, P i.val (fun j : Fin i.val ↦ prev ⟨j.val, lt_trans j.isLt i.isLt⟩) (prev i)) →
       ∃ a : α, P n prev a) :
-    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.1) (u n) := by
+    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.val) (u n) := by
   classical
   let a₀ : α := Classical.choose (hstep 0 Fin.elim0 fun i ↦ Fin.elim0 i)
   let u : ℕ → α := Nat.strongRec fun n ih ↦
     if h : ∀ i : Fin n,
-        P i.1 (fun j : Fin i.1 ↦ ih j.1 (lt_trans j.2 i.2)) (ih i.1 i.2) then
-      Classical.choose (hstep n (fun i : Fin n ↦ ih i.1 i.2) h)
+        P i.val (fun j : Fin i.val ↦ ih j.val (lt_trans j.isLt i.isLt)) (ih i.val i.isLt) then
+      Classical.choose (hstep n (fun i : Fin n ↦ ih i.val i.isLt) h)
     else a₀
   refine ⟨u, fun n ↦ Nat.strong_induction_on n fun n ih ↦ ?_⟩
-  have hp : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ u j.1) (u i.1) := fun i ↦ ih i.1 i.2
-  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.1) hp) := by
+  have hp : ∀ i : Fin n, P i.val (fun j : Fin i.val ↦ u j.val) (u i.val) := fun i ↦ ih i.val i.isLt
+  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.val) hp) := by
     unfold u; rw [Nat.strongRec_eq]; exact dite_eq_left hp
-  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.1) hp)
+  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.val) hp)
 
 private lemma tendsto_toWeakSpace_of_cauchy_dual {Z : Type*} [NormedAddCommGroup Z]
     [NormedSpace ℝ Z] (hZ : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ Z))
@@ -197,7 +205,7 @@ theorem exists_tendsto_toWeakSpace_subseq_of_uniformIntegrable
     dsimp [f_trunc, trunc]; split_ifs <;> simp
   have hf_trunc_tail : ∀ r : ℝ, 0 < r → ∃ M₀ : ℕ, ∀ M ≥ M₀, ∀ n,
       ∫ ω, ‖f n ω - f_trunc M n ω‖ ∂μ ≤ r := fun r hr ↦ by
-    obtain ⟨δ, hδ_pos, hδ⟩ := MeasureTheory.unifIntegrable_iff'.mp hu_ui.1
+    obtain ⟨δ, hδ_pos, hδ⟩ := MeasureTheory.unifIntegrable_iff'.mp hu_ui.unifIntegrable
       (ENNReal.ofReal r) (ENNReal.ofReal_pos.mpr hr)
     by_cases hδ_top : δ = ∞
     · refine ⟨0, fun M _ n ↦ ?_⟩
@@ -310,7 +318,7 @@ theorem exists_tendsto_toWeakSpace_subseq_of_uniformIntegrable
         have hlast_mono : StrictMono last := (ih ⟨k, Nat.lt_succ_self k⟩).1
         obtain ⟨ρ, z, hρ_mono, hρ_lim⟩ := h_ball_seq (k + 1) last hlast_mono
         refine ⟨last ∘ ρ, hlast_mono.comp hρ_mono, fun j ↦ ?_, z, ?_⟩
-        · by_cases hjk : j.1 = k
+        · by_cases hjk : j.val = k
           · have hj_eq : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext hjk
             exact hj_eq ▸ ⟨ρ, hρ_mono, rfl⟩
           · rcases j with ⟨jv, hjv⟩; simp only at hjk

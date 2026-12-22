@@ -28,6 +28,12 @@ stability, and positive scaling invariance for two-player zero-sum matrix games
 `GameTheory.maximinValue_matrixBilinearPayoff_smul`).
 
 All theorems are proved constructively or under standard Lean axioms.
+
+## References
+
+* Jayanth Bhargav, Mahsa Ghasemi, Shreyas Sundaram, *A Unified Framework for Joint Sensor
+  Placement and Scheduling for Intrusion Detection*, arXiv:2606.19695 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

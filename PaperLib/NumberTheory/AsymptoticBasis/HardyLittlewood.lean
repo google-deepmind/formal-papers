@@ -50,6 +50,11 @@ identities.
   $\varepsilon$-asymptotic characterizations.
 - `Nat.div_totient_le_div_totient_mul`, `Nat.div_totient_two_mul_of_odd`: multiplicative
   monotonicity and odd-doubling identity for Euler's totient ratio $n / \varphi(n)$.
+
+## References
+
+* JinHua Fei, *Hardy-Littlewood Conjecture and Exceptional real Zero*, arXiv:1407.7289 (2014)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,10 +305,10 @@ theorem goldbachCoprimeEulerProd_zero : goldbachCoprimeEulerProd 0 = 1 := by
 theorem goldbachCoprimeEulerProd_two : goldbachCoprimeEulerProd 2 = Real.twinPrimeConstant := by
   rw [goldbachCoprimeEulerProd_def, Real.twinPrimeConstant_def]
   refine tprod_congr fun p ↦ ?_
-  have hp2 : 2 ≤ (p : ℕ) := p.2.two_le
+  have hp2 : 2 ≤ (p : ℕ) := p.property.two_le
   have hdvd : ¬ (p : ℕ) ∣ 2 ↔ 3 ≤ (p : ℕ) := by
     rw [Nat.dvd_prime Nat.prime_two]
-    have hne1 : (p : ℕ) ≠ 1 := p.2.ne_one
+    have hne1 : (p : ℕ) ≠ 1 := p.property.ne_one
     omega
   simp [hdvd]
 
@@ -336,7 +341,7 @@ theorem multipliable_goldbachCoprimeEulerFactor {N : ℕ} (hN : Even N) :
   · simp only [hdvd, not_true_eq_false, ↓reduceIte, abs_zero]
     exact abs_nonneg _
   · have hne2 : (p : ℕ) ≠ 2 := fun h ↦ hdvd (h ▸ even_iff_two_dvd.mp hN)
-    have hp3 : 3 ≤ (p : ℕ) := by have := p.2.two_le; omega
+    have hp3 : 3 ≤ (p : ℕ) := by have := p.property.two_le; omega
     simp only [hdvd, not_false_eq_true, ↓reduceIte, hp3]
     exact le_rfl
 
@@ -352,7 +357,7 @@ theorem twinPrimeConstant_le_goldbachCoprimeEulerProd {N : ℕ} (hN : Even N) :
   · simp only [hdvd, not_true_eq_false, ↓reduceIte]
     exact twinPrimeFactor_le_one p
   · have hne2 : (p : ℕ) ≠ 2 := fun h ↦ hdvd (h ▸ even_iff_two_dvd.mp hN)
-    have hp3 : 3 ≤ (p : ℕ) := by have := p.2.two_le; omega
+    have hp3 : 3 ≤ (p : ℕ) := by have := p.property.two_le; omega
     simp only [hdvd, not_false_eq_true, ↓reduceIte, hp3]
     exact le_rfl
 
@@ -375,7 +380,7 @@ theorem goldbachCoprimeEulerProd_le_one (N : ℕ) :
         by_cases hdvd : (p : ℕ) ∣ N
         · simp [hdvd]
         · have hne2 : (p : ℕ) ≠ 2 := fun h ↦ hdvd (h ▸ even_iff_two_dvd.mp hN)
-          have hp3 : 3 ≤ (p : ℕ) := by have := p.2.two_le; omega
+          have hp3 : 3 ≤ (p : ℕ) := by have := p.property.two_le; omega
           have hpos := twinPrimeFactor_pos p
           simp only [hp3, ↓reduceIte] at hpos
           simp only [hdvd, not_false_eq_true, ↓reduceIte]

@@ -49,6 +49,11 @@ Hasse–Davenport–Weil evaluations, odd-polynomial real-valuedness, and monomi
   conjugation invariance and real-valuedness of exponential sums of odd polynomials.
 - `Polynomial.linearIndependent_X_pow_of_injective`, `Polynomial.linearIndependent_X_pow_fin`:
   linear independence of monomial families `i ↦ X ^ d i` and `Fin k ↦ X ^ i.val` over `[Ring R]`.
+
+## References
+
+* Mehdi Makhul, Arne Winterhof, *Normality of the Thue-Morse function for finite fields along
+  polynomial values*, arXiv:2106.12218 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

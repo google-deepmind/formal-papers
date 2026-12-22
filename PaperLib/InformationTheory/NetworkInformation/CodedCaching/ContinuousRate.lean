@@ -58,6 +58,8 @@ Gamma-binomial quotient on $(1, K - 1)$.
 * Q. Yu, M. A. Maddah-Ali, and A. S. Avestimehr, "The Exact Rate-Memory Tradeoff for Caching With
   Uncoded Prefetching," *IEEE Transactions on Information Theory*, 2018
   (DOI: 10.1109/tit.2017.2785237).
+* Ciyuan Zhang, Su Wang, Vaneet Aggarwal, Borja Peleato, *Coded Caching with Heterogeneous User
+  Profiles*, arXiv:2201.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

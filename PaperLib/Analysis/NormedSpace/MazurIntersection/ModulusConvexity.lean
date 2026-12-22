@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.MazurIntersection.Slices
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Analysis.Convex.Uniform.Modulus
 
 import Mathlib.Analysis.Normed.Module.Convex
@@ -32,6 +33,11 @@ variational norm attainment on real normed and Banach spaces:
 * `NormedSpace.exists_unitSupportSet_norm_sub_lt` and
   `NormedSpace.exists_unitSupportSet_norm_sub_lt_of_norm_le_one`: quantitative
   Bishop–Phelps–Bollobás approximation theorems on real Banach spaces.
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

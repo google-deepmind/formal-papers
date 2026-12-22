@@ -61,6 +61,12 @@ least one eigenvalue with strictly positive real part, this module proves:
 * `Dynamics.measure_stableSet_eq_zero_of_lyapunovForm`
 * `Dynamics.planarSaddle_stableSet_volume_zero_witness`
 * `Dynamics.scalarSink_stableSet_volume_top_witness`
+
+## References
+
+* Ali Tayyebi, Florian Dörfler, *Hybrid Angle Control and Almost Global Stability of
+  Non-synchronous Hybrid AC/DC Power Grids*, arXiv:2203.12256 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -134,7 +140,8 @@ theorem range_ne_top_of_dichotomy_of_charpoly_re_pos {A P : E →L[ℝ] E} {K α
     have hten : (A.toLinearMap.baseChange ℂ) w_ten = z • w_ten :=
       Module.End.mem_eigenspace_iff.mp hw_mem
     have := congrArg (TauCeti.tensorEquivComplexification E) hten
-    rw [TauCeti.tensorEquivComplexification_baseChange, map_smul] at this
+    rw [LinearMap.tensorEquivComplexification_baseChange, ← ContinuousLinearMap.coe_complexify,
+      map_smul] at this
     exact this
   let +nondep : NormedAlgebra ℚ (E →L[ℝ] E) := .restrictScalars ℚ ℝ _
   let +nondep : NormedAlgebra ℚ (TauCeti.Complexification E →L[ℂ] TauCeti.Complexification E) :=
@@ -219,9 +226,9 @@ theorem measure_localStableSet_eq_zero_of_hyperbolic_unstable
   obtain ⟨z₀, hz₀, hz₀_re⟩ := hunstable
   have hP_ne_top : LinearMap.range (P : E →ₗ[ℝ] E) ≠ ⊤ :=
     range_ne_top_of_dichotomy_of_charpoly_re_pos hα hs hz₀ hz₀_re
-  obtain ⟨r, hr, ρ, hρ, g, C, hg, _, _, _, _, _, hgraph, _⟩ :=
+  obtain ⟨r, hr, _, ρ, hρ, g, C, hg, _, _, _, _, _, hgraph, _⟩ :=
     ContinuousLinearMap.exists_localStableGraph_of_contDiffAt A P hs hu hα hP hAP
-      le_rfl hV hx₀ hA
+      le_rfl hV hx₀ hA zero_lt_one
   let r' : ℝ := min r (ρ / (‖P‖ + 1))
   have hr' : 0 < r' := lt_min hr (div_pos hρ (by positivity))
   refine ⟨r', hr', ?_⟩
@@ -404,7 +411,8 @@ theorem hyperbolic_and_unstable_of_lyapunovForm {A S : E →L[ℝ] E} {c : ℝ}
       have hten : (A.toLinearMap.baseChange ℂ) w_ten = z • w_ten :=
         Module.End.mem_eigenspace_iff.mp hw_mem
       have := congrArg (TauCeti.tensorEquivComplexification E) hten
-      rwa [TauCeti.tensorEquivComplexification_baseChange, map_smul] at this
+      rwa [LinearMap.tensorEquivComplexification_baseChange, ← ContinuousLinearMap.coe_complexify,
+        map_smul] at this
     have hre' : A w.re = -z.im • w.im := by
       simpa [hre] using congrArg TauCeti.Complexification.re hAw
     have him' : A w.im = z.im • w.re := by

@@ -56,7 +56,7 @@ variable {S : Type w} [TopologicalSpace S]
 private theorem ends_mem_of_isLineWithEnds {L : Set S} {a b : S} (h : IsLineWithEnds L a b) :
     a ∈ L ∧ b ∈ L := by
   obtain ⟨f, hf0, hf1⟩ := h
-  exact ⟨hf0 ▸ (f 0).2, hf1 ▸ (f 1).2⟩
+  exact ⟨hf0 ▸ (f 0).property, hf1 ▸ (f 1).property⟩
 
 @[nolint unusedArguments] private theorem exists_edge_of_mem_walk_support [T1Space S]
     {P : Drawing S} {a b : S}
@@ -466,23 +466,23 @@ and `Disjoint (D \ frontier D) Y`, then `regionalDistance H D Y + 1 ≤ regional
     omega
 
 /-- In a disc nest `C : Fin s → Drawing S` (`0 < s`), for every `h : Fin s`, the regional distance
-between `(C 0).U` and `(C h).U` is at least `h.1`. -/
+between `(C 0).U` and `(C h).U` is at least `h.val`. -/
 theorem nest_regionalDistance_ge [T2Space S] [ConnectedSpace S] (hS : IsClosedSurface S)
     {s : ℕ} {H C_in C_out : Drawing S} {Δ_out : Set S} {C : Fin s → Drawing S}
     (hs : 0 < s) (hΔ_out : IsClosedDisc Δ_out) (hC : IsDiscNest H Δ_out C_in C_out C)
     (h : Fin s) :
-    h.1 ≤ regionalDistance H (C ⟨0, hs⟩).U (C h).U := by
+    h.val ≤ regionalDistance H (C ⟨0, hs⟩).U (C h).U := by
   have hYne : (C h).U.Nonempty := IsOArc.nonempty (isOArc_of_isCircuit (hC.1 h).2.1)
-  have hstep : ∀ k : ℕ, (hk : k ≤ h.1) →
-      k ≤ regionalDistance H (discIns Δ_out (C ⟨h.1 - k, by omega⟩)) (C h).U := by
+  have hstep : ∀ k : ℕ, (hk : k ≤ h.val) →
+      k ≤ regionalDistance H (discIns Δ_out (C ⟨h.val - k, by omega⟩)) (C h).U := by
     intro k
     induction k with
     | zero => intro _; exact Nat.zero_le _
     | succ k ih =>
       intro hk
-      let j₀ : Fin s := ⟨h.1 - (k + 1), by omega⟩
-      let j₁ : Fin s := ⟨h.1 - k, by omega⟩
-      have hj₀₁ : j₀ < j₁ := by change h.1 - (k + 1) < h.1 - k; omega
+      let j₀ : Fin s := ⟨h.val - (k + 1), by omega⟩
+      let j₁ : Fin s := ⟨h.val - k, by omega⟩
+      have hj₀₁ : j₀ < j₁ := by change h.val - (k + 1) < h.val - k; omega
       have hp₀ := hC.disc_props hS hΔ_out j₀
       have hp₁ := hC.disc_props hS hΔ_out j₁
       have hsub_diff : discIns Δ_out (C j₀) ⊆ discIns Δ_out (C j₁) \ frontier
@@ -494,8 +494,8 @@ theorem nest_regionalDistance_ge [T2Space S] [ConnectedSpace S] (hS : IsClosedSu
         by_cases hj₁h : j₁ = h
         · rw [hj₁h]
           exact disjoint_sdiff_left
-        · have hj₁_ne : h.1 - k ≠ h.1 := fun heq => hj₁h (Fin.ext heq)
-          have hj₁_lt_h : j₁ < h := by change h.1 - k < h.1; omega
+        · have hj₁_ne : h.val - k ≠ h.val := fun heq => hj₁h (Fin.ext heq)
+          have hj₁_lt_h : j₁ < h := by change h.val - k < h.val; omega
           exact disjoint_of_subset_left sdiff_subset (hC.discIns_subset_diff hS hΔ_out hj₁_lt_h).1
       have hXne : (discIns Δ_out (C j₀)).Nonempty := IsClosedDisc.nonempty hp₀.2.1
       have hfr_U : frontier (discIns Δ_out (C j₁)) ⊆ H.U :=
@@ -506,9 +506,9 @@ theorem nest_regionalDistance_ge [T2Space S] [ConnectedSpace S] (hS : IsClosedSu
       have hih : k ≤ regionalDistance H (discIns Δ_out (C j₁)) (C h).U := ih (by omega)
       change k + 1 ≤ regionalDistance H (discIns Δ_out (C j₀)) (C h).U
       omega
-  have h0_eq : (⟨h.1 - h.1, by omega⟩ : Fin s) = ⟨0, hs⟩ := by ext; simp
-  have hle_D0 : h.1 ≤ regionalDistance H (discIns Δ_out (C ⟨0, hs⟩)) (C h).U := by
-    have := hstep h.1 le_rfl
+  have h0_eq : (⟨h.val - h.val, by omega⟩ : Fin s) = ⟨0, hs⟩ := by ext; simp
+  have hle_D0 : h.val ≤ regionalDistance H (discIns Δ_out (C ⟨0, hs⟩)) (C h).U := by
+    have := hstep h.val le_rfl
     rwa [h0_eq] at this
   have hp0 := hC.disc_props hS hΔ_out ⟨0, hs⟩
   have hC0ne : (C ⟨0, hs⟩).U.Nonempty := IsOArc.nonempty (isOArc_of_isCircuit (hC.1 ⟨0, hs⟩).2.1)
@@ -718,16 +718,16 @@ in their closures, the same `v` belongs to `closure r₁ ∩ closure r₂`). -/
       (IsClosedDisc.isPreconnected hZone₂.isClosedDisc_closure) hdist_ge'
   -- Assemble `C₀ : Fin (beta + 1) → Drawing S` and `Δ₀ : Fin (beta + 1) → Set S`.
   let C₀ : Fin (beta + 1) → Drawing S := fun j =>
-    if hj0 : j.1 = 0 then C_in
-    else if hjb : j.1 - 1 < beta - 1 then C_mid ⟨j.1 - 1, hjb⟩
+    if hj0 : j.val = 0 then C_in
+    else if hjb : j.val - 1 < beta - 1 then C_mid ⟨j.val - 1, hjb⟩
     else C_out
   let Δ_seq : Fin (beta + 1) → Set S := fun j =>
-    if hj0 : j.1 = 0 then closure Λ₂
-    else if hjb : j.1 - 1 < beta - 1 then closure (Λ_mid ⟨j.1 - 1, hjb⟩)
+    if hj0 : j.val = 0 then closure Λ₂
+    else if hjb : j.val - 1 < beta - 1 then closure (Λ_mid ⟨j.val - 1, hjb⟩)
     else closure Λ₁
   let Λ_seq : Fin (beta + 1) → Set S := fun j =>
-    if hj0 : j.1 = 0 then Λ₂
-    else if hjb : j.1 - 1 < beta - 1 then Λ_mid ⟨j.1 - 1, hjb⟩
+    if hj0 : j.val = 0 then Λ₂
+    else if hjb : j.val - 1 < beta - 1 then Λ_mid ⟨j.val - 1, hjb⟩
     else Λ₁
   have hCinU_sub : C_in.U ⊆ closure Λ₂ := by
     rw [← hbd_cl₂, subBd_eq_frontier]
@@ -748,7 +748,7 @@ in their closures, the same `v` belongs to `closure r₁ ∩ closure r₂`). -/
       split_ifs with hj0 hjb
       · exact ⟨hCinH, hCin, hCinU_sub.trans (hcl₂_sub_int₁.trans sdiff_subset),
           hZone₂.isClosedDisc_closure, hcl₂_sub_int₁.trans sdiff_subset, hbd_cl₂, hdiff₂⟩
-      · obtain ⟨h1, h2, h3, _, h5, h6, _, h8, h9, _⟩ := hmid_props ⟨j.1 - 1, hjb⟩
+      · obtain ⟨h1, h2, h3, _, h5, h6, _, h8, h9, _⟩ := hmid_props ⟨j.val - 1, hjb⟩
         exact ⟨h1, h2, h3.trans sdiff_subset, h6, h5.trans sdiff_subset, h8, h9⟩
       · exact ⟨hCoutH, hCout, hCoutU_sub, hZone₁.isClosedDisc_closure, Subset.rfl, hbd_cl₁, hdiff₁⟩
     obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hmain
@@ -761,12 +761,13 @@ in their closures, the same `v` belongs to `closure r₁ ∩ closure r₂`). -/
     dsimp only [Δ_seq, Λ_seq]
     split_ifs with h10 h20 h2b h1b h20' h2b'
     · omega
-    · exact (hmid_props ⟨j₂.1 - 1, h2b⟩).2.2.2.2.2.2.2.2.2
+    · exact (hmid_props ⟨j₂.val - 1, h2b⟩).2.2.2.2.2.2.2.2.2
     · exact hcl₂_sub_Λ₁
     · omega
-    · exact hmid_nest ⟨j₁.1 - 1, h1b⟩ ⟨j₂.1 - 1, h2b'⟩ (by change j₁.1 - 1 < j₂.1 - 1; omega)
+    · exact hmid_nest ⟨j₁.val - 1, h1b⟩ ⟨j₂.val - 1, h2b'⟩
+        (by change j₁.val - 1 < j₂.val - 1; omega)
     · rw [← hdiff₁, ← hbd_cl₁]
-      exact (hmid_props ⟨j₁.1 - 1, h1b⟩).2.2.2.2.1
+      exact (hmid_props ⟨j₁.val - 1, h1b⟩).2.2.2.2.1
     · omega
     · omega
     · omega

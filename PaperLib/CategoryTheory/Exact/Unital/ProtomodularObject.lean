@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.CategoryTheory.Exact.Unital.Basic
+public import TauCeti.CategoryTheory.Category.Pointed.Limits
 
 import Mathlib.Algebra.Category.Grp.Zero
 
@@ -63,13 +64,11 @@ instantiates these concepts on `GrpCat` and `Pointed`:
   `PaperLib.CategoryTheory.GrpCat.isUnitalCategory`: positive group-theoretic witnesses.
 - `PaperLib.CategoryTheory.Pointed.isZero_punit`,
   `PaperLib.CategoryTheory.Pointed.hasZeroObject`,
-  `PaperLib.CategoryTheory.Pointed.hasBinaryProducts`,
-  `PaperLib.CategoryTheory.Pointed.hasEqualizers`,
-  `PaperLib.CategoryTheory.Pointed.hasPullbacks`,
   `PaperLib.CategoryTheory.Pointed.isWeaklyProtomodularObj_basepoint`,
   `PaperLib.CategoryTheory.Pointed.not_isProtomodularObj_basepoint`,
-  `PaperLib.CategoryTheory.Pointed.not_isUnitalCategory`: pointed-set limit structures and
-  separation witnesses.
+  `PaperLib.CategoryTheory.Pointed.not_isUnitalCategory`: pointed-set zero-object structure and
+  separation witnesses (using `Pointed.hasLimitsOfSize` from
+  `TauCeti.CategoryTheory.Category.Pointed.Limits`).
 
 ## References
 
@@ -82,6 +81,9 @@ instantiates these concepts on `GrpCat` and `Pointed`:
 * Francis Borceux and Dominique Bourn, *Mal'cev, Protomodular, Homological and Semi-Abelian
   Categories*, Mathematics and its Applications **566**, Springer, 2004,
   doi:10.1007/978-1-4020-1962-3.
+* Xabier García-Martínez, Andrea Montoli, Diana Rodelo, Tim Van der Linden, *A comparison
+  between weakly protomodular and protomodular objects in unital categories*, arXiv:2409.19076
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -474,43 +476,8 @@ lemma isZero_punit : IsZero (_root_.Pointed.of (PUnit.unit : PUnit.{u + 1})) whe
 theorem hasZeroObject : HasZeroObject _root_.Pointed.{u} :=
   ⟨⟨_root_.Pointed.of (PUnit.unit : PUnit.{u + 1}), isZero_punit⟩⟩
 
-/-- The category `Pointed.{u}` has all binary products. -/
-theorem hasBinaryProducts : HasBinaryProducts _root_.Pointed.{u} := by
-  have h : ∀ (X Y : _root_.Pointed.{u}), HasLimit (pair X Y) :=
-    fun X Y ↦
-      let P : _root_.Pointed.{u} := ⟨X.X × Y.X, (X.point, Y.point)⟩
-      HasLimit.mk ⟨BinaryFan.mk (⟨Prod.fst, rfl⟩ : P ⟶ X) (⟨Prod.snd, rfl⟩ : P ⟶ Y),
-        BinaryFan.IsLimit.mk _
-          (fun f g ↦ ⟨fun w ↦ (f.toFun w, g.toFun w), Prod.ext f.map_point g.map_point⟩)
-          (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-          (fun _ _ m hm₁ hm₂ ↦ Hom.ext (funext fun w ↦
-            Prod.ext (congr_fun (congr_arg Hom.toFun hm₁) w)
-              (congr_fun (congr_arg Hom.toFun hm₂) w)))⟩
-  exact hasBinaryProducts_of_hasLimit_pair _root_.Pointed.{u}
-
-/-- The category `Pointed.{u}` has all equalizers (and hence all kernels). -/
-theorem hasEqualizers : HasEqualizers _root_.Pointed.{u} := by
-  have h : ∀ {X Y : _root_.Pointed.{u}} (f g : X ⟶ Y), HasLimit (parallelPair f g) :=
-    fun {X Y} f g ↦
-      let E : _root_.Pointed.{u} :=
-        ⟨{ x : X.X // f.toFun x = g.toFun x }, ⟨X.point, f.map_point.trans g.map_point.symm⟩⟩
-      let ι : E ⟶ X := ⟨Subtype.val, rfl⟩
-      have w : ι ≫ f = ι ≫ g := Hom.ext (funext fun x ↦ x.2)
-      HasLimit.mk ⟨Fork.ofι ι w, Fork.IsLimit.mk (Fork.ofι ι w)
-        (fun s ↦ ⟨fun w ↦ ⟨s.ι.toFun w, congr_fun (congr_arg Hom.toFun s.condition) w⟩,
-          Subtype.ext s.ι.map_point⟩)
-        (fun _ ↦ Hom.ext rfl)
-        (fun _ _ hm ↦ Hom.ext (funext fun w ↦
-          Subtype.ext (congr_fun (congr_arg Hom.toFun hm) w)))⟩
-  exact hasEqualizers_of_hasLimit_parallelPair _root_.Pointed.{u}
-
-/-- The category `Pointed.{u}` has all pullbacks. -/
-theorem hasPullbacks : HasPullbacks _root_.Pointed.{u} :=
-  @hasPullbacks_of_hasBinaryProducts_of_hasEqualizers _root_.Pointed.{u} _
-    hasBinaryProducts hasEqualizers
-
 section PointedWitnesses
-attribute [local instance] hasZeroObject hasBinaryProducts hasEqualizers hasPullbacks
+attribute [local instance] hasZeroObject
 
 /-- Positive witness: in `Pointed.{u}`, the zero object `Pointed.of (PUnit.unit : PUnit.{u + 1})`
 is weakly protomodular. -/

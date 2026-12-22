@@ -55,11 +55,11 @@ section ModelQuadraticAlgebra
 /-- Diagonal signature entries $\sigma_i \in \{+1, -1\}$ with $s$ positive and $m - s$ negative
 eigenvalues. -/
 def modelQuadSign (m s : ℕ) (i : Fin m) : ℝ :=
-  if i.1 < s then 1 else -1
+  if i.val < s then 1 else -1
 
 /-- Definitional unfolding lemma for `modelQuadSign`. -/
 lemma modelQuadSign_def (m s : ℕ) (i : Fin m) :
-    modelQuadSign m s i = if i.1 < s then 1 else -1 := rfl
+    modelQuadSign m s i = if i.val < s then 1 else -1 := rfl
 
 /-- Every signature entry satisfies $\sigma_i^2 = 1$. -/
 lemma modelQuadSign_sq (m s : ℕ) (i : Fin m) : modelQuadSign m s i ^ 2 = 1 := by
@@ -999,7 +999,7 @@ lemma mem_gridCube_gridIdx {m M : ℕ} (hM : 0 < M) {x : EuclideanSpace ℝ (Fin
 /-- Unique level-`M₁` parent of a level-`q * M₁` grid index via exact integer division. -/
 def gridParent (m M₁ q : ℕ) (b : Fin m → Fin (2 * (q * M₁))) :
     Fin m → Fin (2 * M₁) :=
-  fun i ↦ ⟨(b i).1 / q, Nat.div_lt_of_lt_mul (by
+  fun i ↦ ⟨(b i).val / q, Nat.div_lt_of_lt_mul (by
     have h := (b i).isLt
     have hmul : 2 * (q * M₁) = q * (2 * M₁) := by ring
     omega)⟩
@@ -1076,31 +1076,32 @@ lemma mem_gridChildren_iff {m M₁ q : ℕ} {a : Fin m → Fin (2 * M₁)}
 lemma card_gridChildren {m M₁ q : ℕ} (hq : 0 < q) (a : Fin m → Fin (2 * M₁)) :
     (gridChildren m M₁ q a).card = q ^ m := by
   let emb : (Fin m → Fin q) ↪ (Fin m → Fin (2 * (q * M₁))) :=
-    { toFun := fun r i ↦ ⟨q * (a i).1 + (r i).1, by
+    { toFun := fun r i ↦ ⟨q * (a i).val + (r i).val, by
         have hr := (r i).isLt
-        have h1 : q * (a i).1 + q ≤ q * (2 * M₁) := by
+        have h1 : q * (a i).val + q ≤ q * (2 * M₁) := by
           simpa [mul_add, mul_one] using Nat.mul_le_mul_left q (a i).isLt
         have h2 : q * (2 * M₁) = 2 * (q * M₁) := by ring
         omega⟩
       inj' := by
         intro r₁ r₂ h
         ext i
-        have hi : q * (a i).1 + (r₁ i).1 = q * (a i).1 + (r₂ i).1 :=
-          congrArg (fun f : Fin m → Fin (2 * (q * M₁)) ↦ (f i).1) h
+        have hi : q * (a i).val + (r₁ i).val = q * (a i).val + (r₂ i).val :=
+          congrArg (fun f : Fin m → Fin (2 * (q * M₁)) ↦ (f i).val) h
         omega }
   have himg : gridChildren m M₁ q a = Finset.univ.map emb := by
     ext b
     simp only [mem_gridChildren_iff, Finset.mem_map, Finset.mem_univ, true_and]
     constructor
     · intro hb
-      refine ⟨fun i ↦ ⟨(b i).1 % q, Nat.mod_lt _ hq⟩, ?_⟩
+      refine ⟨fun i ↦ ⟨(b i).val % q, Nat.mod_lt _ hq⟩, ?_⟩
       ext i
-      have hdiv : (b i).1 / q = (a i).1 := congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).1) hb
-      change q * (a i).1 + (b i).1 % q = (b i).1
+      have hdiv : (b i).val / q = (a i).val :=
+          congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).val) hb
+      change q * (a i).val + (b i).val % q = (b i).val
       rw [← hdiv, Nat.div_add_mod]
     · rintro ⟨r, rfl⟩
       ext i
-      change (q * (a i).1 + (r i).1) / q = (a i).1
+      change (q * (a i).val + (r i).val) / q = (a i).val
       rw [Nat.mul_add_div hq, Nat.div_eq_of_lt (r i).isLt, add_zero]
   rw [himg, Finset.card_map, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
 
@@ -1109,11 +1110,11 @@ lemma gridCenter_child_dist_le {m M₁ q : ℕ} (hM₁ : 0 < M₁) (hq : 0 < q)
     {a : Fin m → Fin (2 * M₁)} {b : Fin m → Fin (2 * (q * M₁))}
     (hb : b ∈ gridChildren m M₁ q a) (i : Fin m) :
     |gridCenter m (q * M₁) b i - gridCenter m M₁ a i| ≤ (M₁ : ℝ)⁻¹ / 2 := by
-  have hdiv : (b i).1 / q = (a i).1 :=
-    congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).1) (mem_gridChildren_iff.mp hb)
-  set rem : ℕ := (b i).1 % q
+  have hdiv : (b i).val / q = (a i).val :=
+    congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).val) (mem_gridChildren_iff.mp hb)
+  set rem : ℕ := (b i).val % q
   have hrem_lt : rem < q := Nat.mod_lt _ hq
-  have hb_eq : (b i).1 = q * (a i).1 + rem := by
+  have hb_eq : (b i).val = q * (a i).val + rem := by
     dsimp [rem]; rw [← hdiv, Nat.div_add_mod]
   have hMr : (0 : ℝ) < (M₁ : ℝ) := Nat.cast_pos.mpr hM₁
   have hqr : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
@@ -1350,12 +1351,12 @@ lemma gridPiece_thickened_overlap {m s M : ℕ} (hM : 0 < M) {δ A : ℝ}
   · -- Inject `t` into `Fin m → Fin 7` via `a ↦ fun i ↦ (a i : ℤ)`.
     have hcard : t.card ≤ (Fintype.piFinset fun i : Fin m ↦
         Finset.Icc (center i - 3) (center i + 3)).card := by
-      refine Finset.card_le_card_of_injOn (fun a i ↦ ((a i).1 : ℤ))
+      refine Finset.card_le_card_of_injOn (fun a i ↦ ((a i).val : ℤ))
         (fun a ha ↦ ?_) (fun a₁ _ a₂ _ h ↦ ?_)
       · rw [Finset.mem_coe, Fintype.mem_piFinset]
         exact (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
       · ext i
-        have hi : ((a₁ i).1 : ℤ) = ((a₂ i).1 : ℤ) := congrFun h i
+        have hi : ((a₁ i).val : ℤ) = ((a₂ i).val : ℤ) := congrFun h i
         exact_mod_cast hi
     refine hcard.trans (le_of_eq ?_)
     rw [Fintype.card_piFinset]

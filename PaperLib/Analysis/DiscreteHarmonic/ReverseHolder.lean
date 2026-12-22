@@ -27,6 +27,11 @@ Calderón–Zygmund stopping-time decomposition, and open-endedness of discrete 
   (`ω ∈ A_∞(ℤ) → ∃ r > 1, ω ∈ RH_r(ℤ)`).
 * `MeasureTheory.IsDiscreteAp.exists_lt`: open-endedness of discrete Muckenhoupt classes
   (`1 < p → ω ∈ Aₚ(ℤ) → ∃ ε > 0, 1 < p - ε ∧ ω ∈ A_{p - ε}(ℤ)`).
+
+## References
+
+* Xuebing Hao, Shuai Yang, Baode Li, *The Hardy-Littlewood Maximal Operator on Discrete Weighted
+  Morrey Spaces*, arXiv:2309.00804 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

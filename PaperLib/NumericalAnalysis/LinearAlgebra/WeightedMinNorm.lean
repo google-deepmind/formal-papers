@@ -47,6 +47,11 @@ block KKT saddle-point characterization.
   `Matrix.kkt_primal_eq_weightedMinNormSol_fin_two_witness`,
   `Matrix.kkt_primal_ne_weightedMinNormSol_fin_two_witness`,
   `Matrix.weightedMinNormSolPinv_rank_deficient_fin_two_witness`.
+
+## References
+
+* Mohamed A. Shabara, Ossama Abdelkhalik, *On The Dynamics Of Variable-Shape Wave Energy
+  Converters*, arXiv:2201.08942 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

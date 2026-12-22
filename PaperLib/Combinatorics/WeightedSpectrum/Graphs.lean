@@ -89,6 +89,11 @@ and `SimpleGraph.starGraph` carriers.
     `SimpleGraph.degree_starPlusEdgeGraph_of_three_le`,
     `SimpleGraph.card_edgeFinset_starPlusEdgeGraph`,
     `SimpleGraph.not_isAcyclic_starPlusEdgeGraph`.
+
+## References
+
+* Armen R. Davtyan, Gevorg M. Minasyan, Petros A. Petrosyan, *On the deficiency of complete
+  multipartite graphs*, arXiv:1912.01546 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

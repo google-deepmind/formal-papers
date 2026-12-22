@@ -41,6 +41,11 @@ $\int_A^B e^{-s t}\,d\mu(t)$, and connects it to Lebesgue–Stieltjes measures v
   `BilateralLaplace.riemannStieltjesCExp_stieltjesFunction_eq`,
   `BilateralLaplace.stieltjesOfMeasure`, `BilateralLaplace.measure_stieltjesOfMeasure`: complex
   exponential Riemann–Stieltjes integrals and Lebesgue–Stieltjes measure correspondence.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ private lemma boundedVariationOn_iccExtend {E : Type*} [NormedAddCommGroup E]
     BoundedVariationOn (Set.IccExtend hab (μ ∘ Subtype.val)) univ := by
   have hIcc : BoundedVariationOn μ (Icc a b) := by
     simpa only [univ_inter] using hμ a b (mem_univ a) (mem_univ b)
-  exact hIcc.IccExtend hab
+  exact (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hIcc
 
 private lemma iccExtend_eventuallyEq_nhds {E : Type*} {μ : ℝ → E} {a b t : ℝ}
     (hab : a ≤ b) (ht : t ∈ Ioo a b) :

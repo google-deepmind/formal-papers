@@ -252,13 +252,13 @@ private lemma tsum_le_measure_inter_of_pairwiseDisjoint {X : Type*} [MeasurableS
   rw [tsum_eq_iSup_sum]; refine iSup_le fun F ↦ ?_
   let F' : Finset X := F.map ⟨Subtype.val, Subtype.val_injective⟩
   have hF'u : (F' : Set X) ⊆ u := fun x hx ↦ by
-    rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.2
+    rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.property
   have hmu : MeasurableSet (⋃ x ∈ F', B x) :=
     MeasurableSet.biUnion F'.countable_toSet fun x hx ↦ hmeas x (hF'u hx)
   calc ∑ x ∈ F, w x ≤ ∑ x ∈ F, μ (E ∩ B x) := Finset.sum_le_sum fun x _ ↦ hw x
     _ = ∑ x ∈ F', (μ.restrict E) (B x) := by
       rw [Finset.sum_map]; exact Finset.sum_congr rfl fun x _ ↦ by
-        dsimp; rw [Measure.restrict_apply (hmeas x x.2), inter_comm]
+        dsimp; rw [Measure.restrict_apply (hmeas x x.property), inter_comm]
     _ = (μ.restrict E) (⋃ x ∈ F', B x) :=
       (measure_biUnion_finset (hdisj.subset hF'u) fun x hx ↦ hmeas x (hF'u hx)).symm
     _ = μ (E ∩ ⋃ x ∈ F', B x) := by rw [Measure.restrict_apply hmu, inter_comm]
@@ -303,7 +303,7 @@ private lemma packingNumber_le_of_inter_closedBall_subset
     fun C hCA hCsep ↦ (ENNReal.tsum_set_const C K).symm.trans_le
       (tsum_le_measure_inter_of_pairwiseDisjoint (pairwiseDisjoint_closedBall_of_isSeparated hCsep)
         (fun _ _ ↦ measurableSet_closedBall) (fun y hy ↦ hsub y (hCA hy)) fun y ↦
-        h.le_measure_inter_closedBall (hAE (hCA y.2)) hr_real hrR)
+        h.le_measure_inter_closedBall (hAE (hCA y.property)) hr_real hrR)
   let B : ℕ := ⌊(μ (E ∩ S) / K).toReal⌋₊
   have hpack_ne : Metric.packingNumber (2 * r) A ≠ ⊤ :=
     (lt_of_le_of_lt (a := Metric.packingNumber (2 * r) A) (b := (B : ℕ∞))
@@ -501,7 +501,7 @@ private lemma iInf_hausdorff_cover_le_tsum {X : Type*} [MetricSpace X] {d : ℝ}
       simp only [t, Encodable.decode₂_encode]; exact hzy⟩
   have ht : ∀ n, Metric.ediam (t n) ≤ δ := fun n ↦ by
     dsimp only [t]; split
-    · next y _ => exact (ediam_closedBall_le _ _).trans (hδ y y.2)
+    · next y _ => exact (ediam_closedBall_le _ _).trans (hδ y y.property)
     · simp
   refine iInf₂_le_of_le t hst (iInf_le_of_le ht ?_)
   let f : ℕ → ℝ≥0∞ := fun n ↦ ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ d
@@ -512,7 +512,7 @@ private lemma iInf_hausdorff_cover_le_tsum {X : Type*} [MetricSpace X] {d : ℝ}
   rw [← Encodable.encode_injective.tsum_eq hsupp]; refine tsum_le_tsum fun y ↦ ?_
   dsimp only [f]; rw [(by simp [t] : t (Encodable.encode y) = Metric.closedBall (y : X) (rad y))]
   exact iSup_le fun _ ↦ (ENNReal.rpow_le_rpow (ediam_closedBall_le _ _) hd).trans_eq
-    (ENNReal.ofReal_rpow_of_nonneg (mul_nonneg zero_le_two (hrad y y.2)) hd)
+    (ENNReal.ofReal_rpow_of_nonneg (mul_nonneg zero_le_two (hrad y y.property)) hd)
 
 private lemma measure_inter_singleton_eq_zero_of_pos {X : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] {μ : Measure X} {s c₁ c₂ : ℝ} {R₀ : ℝ≥0∞} {E : Set X}
@@ -637,13 +637,15 @@ theorem IsAhlforsRegularUpTo.hausdorffMeasure_le_measure_inter_of_isOpen
   have htsum_le : ∑' b : u, ENNReal.ofReal (c₁ * (r_fn b) ^ s) ≤ μ (E ∩ U) :=
     tsum_le_measure_inter_of_pairwiseDisjoint hu_disj (fun _ _ ↦ measurableSet_closedBall)
       (fun b hb ↦ (hr_fn b (huA hb)).2.2) fun b ↦
-      h.le_measure_inter_closedBall (hAE (huA b.2)) (hr_pos b b.2) (hr_R₀ b b.2)
+      h.le_measure_inter_closedBall (hAE (huA b.property)) (hr_pos b b.property)
+          (hr_R₀ b b.property)
   have : Countable u := by
     have hsupp_cnt :=
       Summable.countable_support_ennreal (htsum_le.trans_lt (lt_top_iff_ne_top.mpr hfin)).ne
     have hsupp_univ : (Function.support fun b : u ↦ ENNReal.ofReal (c₁ * (r_fn b) ^ s)) = univ :=
       eq_univ_iff_forall.mpr fun b ↦
-        (ENNReal.ofReal_pos.mpr (mul_pos h.c₁_pos (Real.rpow_pos_of_pos (hr_pos b b.2) s))).ne'
+        (ENNReal.ofReal_pos.mpr (mul_pos h.c₁_pos (Real.rpow_pos_of_pos
+            (hr_pos b b.property) s))).ne'
     exact countable_univ_iff.mp (hsupp_univ ▸ hsupp_cnt)
   have hcov : A ⊆ ⋃ b ∈ u, Metric.closedBall b (5 * r_fn b) := fun a ha ↦ by
     obtain ⟨b, hbu, hab⟩ := hu_cov a ha
@@ -657,7 +659,7 @@ theorem IsAhlforsRegularUpTo.hausdorffMeasure_le_measure_inter_of_isOpen
   have h_term : ∀ b : u, ENNReal.ofReal ((2 * (5 * r_fn b)) ^ s) =
       ENNReal.ofReal (10 ^ s / c₁) * ENNReal.ofReal (c₁ * (r_fn b) ^ s) := fun b ↦ by
     rw [← ENNReal.ofReal_mul hK_pos.le, (by ring : 2 * (5 * r_fn b) = 10 * r_fn b),
-      Real.mul_rpow (by positivity) (hr_pos b b.2).le]
+      Real.mul_rpow (by positivity) (hr_pos b b.property).le]
     congr 1; have hc₁ := h.c₁_pos.ne'; field_simp [hc₁]
   simp_rw [h_term]; rw [ENNReal.tsum_mul_left]; exact mul_le_mul_of_nonneg_left htsum_le zero_le
 

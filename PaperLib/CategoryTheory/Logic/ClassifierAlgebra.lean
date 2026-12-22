@@ -14,28 +14,32 @@ This module develops the internal truth-value calculus, generalized Heyting subo
 Lawvere–Tierney modalities, categorical Glivenko Booleanization, and the `Type u` classifier on
 categories with finite limits and a subobject classifier (`Subobject.Classifier C`):
 
-- **Connectives & Heyting calculus**: `Classifier.trueConst`, `Classifier.predEquiv`,
-  `Classifier.eqPred`, `Classifier.conjHom`, `Classifier.orderEqualizer`, `Classifier.impHom`,
-  `Classifier.falseHom`, `Classifier.falseConst`, `Classifier.negHom`, Heyting implication
-  `Classifier.subobjectHimp`, `Classifier.generalizedHeytingAlgebraSubobject`, and internal
-  equality, inclusion, commutativity, associativity, idempotence, unit, and modus ponens laws.
+- **Connectives & Heyting calculus**: `Classifier.trueConst`, `Classifier.χ_truth`,
+  `Classifier.predEquiv`, `Classifier.eqPred`, `Classifier.conjHom`, `Classifier.orderEqualizer`,
+  `Classifier.impHom`, `Classifier.falseHom`, `Classifier.falseConst`, `Classifier.negHom`,
+  Heyting implication `Classifier.subobjectHimp`, `Classifier.generalizedHeytingAlgebraSubobject`,
+  and internal equality, inclusion, commutativity, associativity, idempotence, unit, and modus
+  ponens laws.
 - **Modalities, Glivenko Booleanization & `Type u` classifier**: bundled
   `Subobject.LawvereTierneyModality`, `Subobject.UniversalSubobjectClosure`,
-  `LawvereTierneyModality.orderIsoUniversalClosure`, `LawvereTierneyModality.doubleNeg`,
+  `LawvereTierneyModality.orderIsoUniversalClosure`, `LawvereTierneyModality.IsDenseSubobject`,
+  `LawvereTierneyModality.IsClosedSubobject`, `LawvereTierneyModality.doubleNeg`,
   coproduct-free `LawvereTierneyModality.booleanAlgebraDoubleNegClosed`, and `Types.classifier`
   with `[Nontrivial]` separation (`⊥ < ⊤`) and classical collapse `doubleNeg = ⊥`.
 
 ## Main declarations
 
-- `CategoryTheory.Subobject.Classifier.trueConst`, `CategoryTheory.Subobject.Classifier.predEquiv`,
-  `CategoryTheory.Subobject.Classifier.eqPred`, `CategoryTheory.Subobject.Classifier.conjHom`,
-  `Classifier.orderEqualizer`, `Classifier.impHom`,
+- `CategoryTheory.Subobject.Classifier.trueConst`, `CategoryTheory.Subobject.Classifier.χ_truth`,
+  `CategoryTheory.Subobject.Classifier.predEquiv`, `CategoryTheory.Subobject.Classifier.eqPred`,
+  `CategoryTheory.Subobject.Classifier.conjHom`, `Classifier.orderEqualizer`, `Classifier.impHom`,
   `CategoryTheory.Subobject.Classifier.falseHom`, `CategoryTheory.Subobject.Classifier.falseConst`,
   `CategoryTheory.Subobject.Classifier.negHom`, `CategoryTheory.Subobject.Classifier.subobjectHimp`,
   `CategoryTheory.Subobject.Classifier.generalizedHeytingAlgebraSubobject`,
   `CategoryTheory.Subobject.Classifier.heytingAlgebraSubobject`
 - `Subobject.LawvereTierneyModality`, `Subobject.UniversalSubobjectClosure`,
   `CategoryTheory.Subobject.LawvereTierneyModality.orderIsoUniversalClosure`,
+  `CategoryTheory.Subobject.LawvereTierneyModality.IsDenseSubobject`,
+  `CategoryTheory.Subobject.LawvereTierneyModality.IsClosedSubobject`,
   `CategoryTheory.Subobject.LawvereTierneyModality.doubleNeg`,
   `CategoryTheory.Subobject.LawvereTierneyModality.booleanAlgebraDoubleNegClosed`,
   `CategoryTheory.Types.classifier`, `CategoryTheory.Types.instHasSubobjectClassifier`,
@@ -43,7 +47,7 @@ categories with finite limits and a subobject classifier (`Subobject.Classifier 
   `CategoryTheory.Types.doubleNeg_classifier_eq_bot`
 -/
 
-@[expose] public section
+public section
 
 universe v u
 namespace CategoryTheory
@@ -55,10 +59,17 @@ namespace Classifier
 section Base
 variable {C : Type u} [Category.{v} C]
 /-- The truth constant `X ⟶ 𝒞.Ω` on an object `X`, defined as `𝒞.χ₀ X ≫ 𝒞.truth`. -/
+@[expose]
 def trueConst (𝒞 : Classifier C) (X : C) : X ⟶ 𝒞.Ω := 𝒞.χ₀ X ≫ 𝒞.truth
 
 /-- Definitional unfolding of `𝒞.trueConst X` as `𝒞.χ₀ X ≫ 𝒞.truth`. -/
 theorem trueConst_def (𝒞 : Classifier C) (X : C) : 𝒞.trueConst X = 𝒞.χ₀ X ≫ 𝒞.truth := rfl
+
+/-- The characteristic morphism of `𝒞.truth : 𝒞.Ω₀ ⟶ 𝒞.Ω` is `𝟙 𝒞.Ω`. -/
+theorem χ_truth (𝒞 : Classifier C) : 𝒞.χ 𝒞.truth = 𝟙 𝒞.Ω := by
+  symm
+  refine 𝒞.uniq 𝒞.truth (χ₀' := 𝟙 𝒞.Ω₀) ?_
+  simpa only [Category.id_comp, Category.comp_id] using IsPullback.of_id_snd
 
 /-- Precomposing `𝒞.trueConst X` with any morphism `f : W ⟶ X` yields `𝒞.trueConst W`. -/
 @[reassoc (attr := simp), grind =]
@@ -83,12 +94,14 @@ variable {C : Type u} [Category.{v} C] [HasInitial C]
 section MonoInitial
 variable [InitialMonoClass C]
 /-- The falsehood constant `𝒞.Ω₀ ⟶ 𝒞.Ω` classifying `initial.to 𝒞.Ω₀ : ⊥_ C ⟶ 𝒞.Ω₀`. -/
+@[expose]
 noncomputable def falseHom (𝒞 : Classifier C) : 𝒞.Ω₀ ⟶ 𝒞.Ω := 𝒞.χ (initial.to 𝒞.Ω₀)
 
 /-- Definitional unfolding of `𝒞.falseHom` as `𝒞.χ (initial.to 𝒞.Ω₀)`. -/
 theorem falseHom_def (𝒞 : Classifier C) : 𝒞.falseHom = 𝒞.χ (initial.to 𝒞.Ω₀) := rfl
 
 /-- The falsehood constant `X ⟶ 𝒞.Ω` on an object `X`, defined as `𝒞.χ₀ X ≫ 𝒞.falseHom`. -/
+@[expose]
 noncomputable def falseConst (𝒞 : Classifier C) (X : C) : X ⟶ 𝒞.Ω := 𝒞.χ₀ X ≫ 𝒞.falseHom
 
 /-- Definitional unfolding of `𝒞.falseConst X` as `𝒞.χ₀ X ≫ 𝒞.falseHom`. -/
@@ -127,6 +140,7 @@ section Pullbacks
 variable {C : Type u} [Category.{v} C] [HasPullbacks C]
 /-- Canonical classification bijection `(X ⟶ 𝒞.Ω) ≃ Subobject X` sending `φ` to the pullback of
 `𝒞.truth_as_subobject` along `φ` and `P` to `𝒞.χ P.arrow`. -/
+@[expose]
 noncomputable def predEquiv (𝒞 : Classifier C) (X : C) : (X ⟶ 𝒞.Ω) ≃ Subobject X :=
   𝒞.representableBy.homEquiv
 
@@ -213,6 +227,7 @@ end Pullbacks
 section FiniteLimits
 variable {C : Type u} [Category.{v} C] [HasFiniteLimits C]
 /-- The internal equality predicate `X ⨯ X ⟶ 𝒞.Ω` classifying `Limits.diag X : X ⟶ X ⨯ X`. -/
+@[expose]
 noncomputable def eqPred (𝒞 : Classifier C) (X : C) : Limits.prod X X ⟶ 𝒞.Ω := 𝒞.χ (Limits.diag X)
 
 /-- Definitional unfolding of `𝒞.eqPred X` as `𝒞.χ (Limits.diag X)`. -/
@@ -220,6 +235,7 @@ theorem eqPred_def (𝒞 : Classifier C) (X : C) : 𝒞.eqPred X = 𝒞.χ (Limi
 
 /-- The internal conjunction morphism `𝒞.Ω ⨯ 𝒞.Ω ⟶ 𝒞.Ω` classifying
 `Limits.prod.lift 𝒞.truth 𝒞.truth : 𝒞.Ω₀ ⟶ 𝒞.Ω ⨯ 𝒞.Ω`. -/
+@[expose]
 noncomputable def conjHom (𝒞 : Classifier C) : Limits.prod 𝒞.Ω 𝒞.Ω ⟶ 𝒞.Ω :=
   𝒞.χ (Limits.prod.lift 𝒞.truth 𝒞.truth)
 
@@ -227,6 +243,7 @@ noncomputable def conjHom (𝒞 : Classifier C) : Limits.prod 𝒞.Ω 𝒞.Ω �
 theorem conjHom_def (𝒞 : Classifier C) : 𝒞.conjHom = 𝒞.χ (Limits.prod.lift 𝒞.truth 𝒞.truth) := rfl
 
 /-- The internal order equalizer object `equalizer 𝒞.conjHom Limits.prod.fst`. -/
+@[expose]
 noncomputable def orderEqualizer (𝒞 : Classifier C) : C := equalizer 𝒞.conjHom Limits.prod.fst
 
 /-- Definitional unfolding of `𝒞.orderEqualizer`. -/
@@ -235,6 +252,7 @@ theorem orderEqualizer_def (𝒞 : Classifier C) :
 
 /-- The internal implication morphism `𝒞.Ω ⨯ 𝒞.Ω ⟶ 𝒞.Ω` classifying the equalizer monomorphism
 `equalizer.ι 𝒞.conjHom Limits.prod.fst`. -/
+@[expose]
 noncomputable def impHom (𝒞 : Classifier C) : Limits.prod 𝒞.Ω 𝒞.Ω ⟶ 𝒞.Ω :=
   𝒞.χ (equalizer.ι 𝒞.conjHom Limits.prod.fst)
 
@@ -288,6 +306,7 @@ theorem inf_le_iff_le_predEquiv_impHom (𝒞 : Classifier C) {X : C}
   exact ⟨fun h ↦ ⟨_root_.inf_le_left, h⟩, fun h ↦ h.2⟩
 
 /-- Heyting implication on `Subobject X` transported from `𝒞.impHom` along `𝒞.predEquiv X`. -/
+@[expose]
 noncomputable def subobjectHimp (𝒞 : Classifier C) {X : C} (P Q : Subobject X) : Subobject X :=
   𝒞.predEquiv X (Limits.prod.lift ((𝒞.predEquiv X).symm P) ((𝒞.predEquiv X).symm Q) ≫ 𝒞.impHom)
 
@@ -323,7 +342,7 @@ theorem pullback_subobjectHimp (𝒞 : Classifier C) {W X : C} (f : W ⟶ X) (P 
 
 /-- Explicit `GeneralizedHeytingAlgebra (Subobject X)` induced by `𝒞` when `Subobject X` has
 binary joins (`[HasImages C] [HasBinaryCoproducts C]`), kept as a `def` to avoid diamonds. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 noncomputable def generalizedHeytingAlgebraSubobject [HasImages C] [HasBinaryCoproducts C]
     (𝒞 : Classifier C) (X : C) : GeneralizedHeytingAlgebra (Subobject X) where
   __ := (inferInstance : Lattice (Subobject X))
@@ -390,6 +409,7 @@ section MonoInitial
 variable [InitialMonoClass C]
 /-- The internal negation morphism `𝒞.Ω ⟶ 𝒞.Ω`, defined as
 `Limits.prod.lift (𝟙 𝒞.Ω) (𝒞.falseConst 𝒞.Ω) ≫ 𝒞.impHom`. -/
+@[expose]
 noncomputable def negHom (𝒞 : Classifier C) : 𝒞.Ω ⟶ 𝒞.Ω :=
   Limits.prod.lift (𝟙 𝒞.Ω) (𝒞.falseConst 𝒞.Ω) ≫ 𝒞.impHom
 
@@ -398,6 +418,7 @@ theorem negHom_def (𝒞 : Classifier C) :
     𝒞.negHom = Limits.prod.lift (𝟙 𝒞.Ω) (𝒞.falseConst 𝒞.Ω) ≫ 𝒞.impHom := rfl
 
 /-- Heyting pseudocomplement `P ⇨ ⊥` on `Subobject X` induced by `𝒞`. -/
+@[expose]
 noncomputable def subobjectCompl (𝒞 : Classifier C) {X : C} (P : Subobject X) : Subobject X :=
   𝒞.subobjectHimp P ⊥
 
@@ -413,7 +434,7 @@ theorem le_subobjectCompl_iff (𝒞 : Classifier C) {X : C} (R P : Subobject X) 
 
 /-- Explicit bounded `HeytingAlgebra (Subobject X)` induced by `𝒞` when `Subobject X` has binary
 joins (`[HasImages C] [HasBinaryCoproducts C]`), even without strictness of `⊥_ C`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 noncomputable def heytingAlgebraSubobject [HasImages C] [HasBinaryCoproducts C]
     (𝒞 : Classifier C) (X : C) : HeytingAlgebra (Subobject X) where
   __ := 𝒞.generalizedHeytingAlgebraSubobject X
@@ -572,6 +593,7 @@ theorem prod_lift_conjHom_comp {𝒞 : Classifier C} (j : LawvereTierneyModality
   rw [j.conjHom_comp, ← Category.assoc, Limits.prod.lift_map]
 
 /-- Action of a Lawvere–Tierney modality `j` on `Subobject X` via `𝒞.predEquiv X`. -/
+@[expose]
 noncomputable def eval {𝒞 : Classifier C} (j : LawvereTierneyModality 𝒞)
     (X : C) (P : Subobject X) : Subobject X :=
   𝒞.predEquiv X ((𝒞.predEquiv X).symm P ≫ j.hom)
@@ -626,6 +648,7 @@ theorem pullback_eval {𝒞 : Classifier C} (j : LawvereTierneyModality 𝒞)
   rw [eval, eval, hsymm, Category.assoc, ← 𝒞.predEquiv_comp, ← Category.assoc]
 
 /-- The universal subobject closure operator induced by a Lawvere–Tierney modality `j`. -/
+@[expose]
 noncomputable def toUniversalClosure {𝒞 : Classifier C} (j : LawvereTierneyModality 𝒞) :
     UniversalSubobjectClosure C where
   cl X :=
@@ -647,6 +670,7 @@ theorem toUniversalClosure_cl_apply {𝒞 : Classifier C} (j : LawvereTierneyMod
 
 /-- The Lawvere–Tierney modality on `𝒞` reconstructed from a universal subobject closure operator
 `c` by classifying `c.cl 𝒞.Ω 𝒞.truth_as_subobject`. -/
+@[expose]
 noncomputable def ofUniversalClosure (𝒞 : Classifier C) (c : UniversalSubobjectClosure C) :
     LawvereTierneyModality 𝒞 where
   hom := (𝒞.predEquiv 𝒞.Ω).symm (c.cl 𝒞.Ω 𝒞.truth_as_subobject)
@@ -728,6 +752,7 @@ theorem top_hom {𝒞 : Classifier C} : (⊤ : LawvereTierneyModality 𝒞).hom 
 
 /-- Canonical order isomorphism between internal Lawvere–Tierney modalities on `𝒞` and universal
 subobject closure operators on `C`. -/
+@[expose]
 noncomputable def orderIsoUniversalClosure (𝒞 : Classifier C) :
     LawvereTierneyModality 𝒞 ≃o UniversalSubobjectClosure C where
   toFun := toUniversalClosure
@@ -764,6 +789,124 @@ theorem orderIsoUniversalClosure_apply (𝒞 : Classifier C) (j : LawvereTierney
 @[simp, grind =]
 theorem orderIsoUniversalClosure_symm_apply (𝒞 : Classifier C) (c : UniversalSubobjectClosure C) :
     (orderIsoUniversalClosure 𝒞).symm c = ofUniversalClosure 𝒞 c := rfl
+
+section DenseAndClosed
+
+variable {𝒞 : Classifier C}
+
+/-- A subobject `P : Subobject X` is `j`-dense for a Lawvere–Tierney modality `j` if its
+`j`-closure `j.eval X P` is `⊤ : Subobject X`. -/
+@[expose]
+def IsDenseSubobject (j : LawvereTierneyModality 𝒞) {X : C} (P : Subobject X) : Prop :=
+  j.eval X P = ⊤
+
+/-- Definitional characterization of `j.IsDenseSubobject P` as `j.eval X P = ⊤`. -/
+theorem isDenseSubobject_def (j : LawvereTierneyModality 𝒞) {X : C} (P : Subobject X) :
+    j.IsDenseSubobject P ↔ j.eval X P = ⊤ :=
+  Iff.rfl
+
+/-- The top subobject `⊤ : Subobject X` is `j`-dense for every Lawvere–Tierney modality `j`. -/
+@[simp]
+theorem isDenseSubobject_top (j : LawvereTierneyModality 𝒞) (X : C) :
+    j.IsDenseSubobject (⊤ : Subobject X) :=
+  j.eval_top X
+
+/-- Binary meets of `j`-dense subobjects are `j`-dense. -/
+theorem isDenseSubobject_inf (j : LawvereTierneyModality 𝒞) {X : C} {P Q : Subobject X}
+    (hP : j.IsDenseSubobject P) (hQ : j.IsDenseSubobject Q) :
+    j.IsDenseSubobject (P ⊓ Q) := by
+  rw [IsDenseSubobject, j.eval_inf, hP, hQ, top_inf_eq]
+
+/-- Pullbacks of `j`-dense subobjects along any morphism `f : W ⟶ X` are `j`-dense. -/
+theorem isDenseSubobject_pullback (j : LawvereTierneyModality 𝒞) {W X : C} (f : W ⟶ X)
+    {P : Subobject X} (hP : j.IsDenseSubobject P) :
+    j.IsDenseSubobject ((Subobject.pullback f).obj P) := by
+  rw [IsDenseSubobject, ← j.pullback_eval, hP, Subobject.pullback_top]
+
+/-- Upward closure of `j`-density: if `P ≤ Q` and `P` is `j`-dense, then `Q` is `j`-dense. -/
+theorem isDenseSubobject_of_le (j : LawvereTierneyModality 𝒞) {X : C} {P Q : Subobject X}
+    (hPQ : P ≤ Q) (hP : j.IsDenseSubobject P) :
+    j.IsDenseSubobject Q :=
+  top_unique (hP ▸ j.monotone_eval X hPQ)
+
+/-- Characteristic-morphism criterion for `j`-density: `P : Subobject X` is `j`-dense if and only
+if `𝒞.χ P.arrow ≫ j.hom = 𝒞.trueConst X`. -/
+theorem isDenseSubobject_iff_comp_eq_trueConst (j : LawvereTierneyModality 𝒞) {X : C}
+    (P : Subobject X) :
+    j.IsDenseSubobject P ↔ 𝒞.χ P.arrow ≫ j.hom = 𝒞.trueConst X := by
+  rw [IsDenseSubobject, j.eval_def, 𝒞.predEquiv_symm_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, 𝒞.predEquiv_trueConst]⟩
+  have h1 := congrArg (𝒞.predEquiv X).symm h
+  rwa [Equiv.symm_apply_apply, 𝒞.predEquiv_symm_top] at h1
+
+/-- A subobject `P : Subobject X` is `j`-closed for a Lawvere–Tierney modality `j` if it is fixed
+by `j.eval X`, i.e., `j.eval X P = P`. -/
+@[expose]
+def IsClosedSubobject (j : LawvereTierneyModality 𝒞) {X : C} (P : Subobject X) : Prop :=
+  j.eval X P = P
+
+/-- Definitional characterization of `j.IsClosedSubobject P` as `j.eval X P = P`. -/
+theorem isClosedSubobject_def (j : LawvereTierneyModality 𝒞) {X : C} (P : Subobject X) :
+    j.IsClosedSubobject P ↔ j.eval X P = P :=
+  Iff.rfl
+
+/-- The top subobject `⊤ : Subobject X` is `j`-closed for every Lawvere–Tierney modality `j`. -/
+@[simp]
+theorem isClosedSubobject_top (j : LawvereTierneyModality 𝒞) (X : C) :
+    j.IsClosedSubobject (⊤ : Subobject X) :=
+  j.eval_top X
+
+/-- Binary meets of `j`-closed subobjects are `j`-closed. -/
+theorem isClosedSubobject_inf (j : LawvereTierneyModality 𝒞) {X : C} {P Q : Subobject X}
+    (hP : j.IsClosedSubobject P) (hQ : j.IsClosedSubobject Q) :
+    j.IsClosedSubobject (P ⊓ Q) := by
+  rw [IsClosedSubobject, j.eval_inf, hP, hQ]
+
+/-- Pullbacks of `j`-closed subobjects along any morphism `f : W ⟶ X` are `j`-closed. -/
+theorem isClosedSubobject_pullback (j : LawvereTierneyModality 𝒞) {W X : C} (f : W ⟶ X)
+    {P : Subobject X} (hP : j.IsClosedSubobject P) :
+    j.IsClosedSubobject ((Subobject.pullback f).obj P) := by
+  rw [IsClosedSubobject, ← j.pullback_eval, hP]
+
+/-- For every subobject `P : Subobject X`, its closure `j.eval X P` is `j`-closed. -/
+@[simp]
+theorem isClosedSubobject_eval (j : LawvereTierneyModality 𝒞) (X : C) (P : Subobject X) :
+    j.IsClosedSubobject (j.eval X P) :=
+  j.eval_idem X P
+
+/-- Heyting implication into a `j`-closed subobject is `j`-closed: if `Q` is `j`-closed, then
+`𝒞.subobjectHimp P Q` is `j`-closed for every `P : Subobject X`. -/
+theorem isClosedSubobject_subobjectHimp (j : LawvereTierneyModality 𝒞) {X : C}
+    (P : Subobject X) {Q : Subobject X} (hQ : j.IsClosedSubobject Q) :
+    j.IsClosedSubobject (𝒞.subobjectHimp P Q) := by
+  refine le_antisymm ?_ (j.le_eval X _)
+  rw [𝒞.le_subobjectHimp_iff]
+  calc
+    j.eval X (𝒞.subobjectHimp P Q) ⊓ P
+      ≤ j.eval X (𝒞.subobjectHimp P Q) ⊓ j.eval X P :=
+        _root_.inf_le_inf_left _ (j.le_eval X P)
+    _ = j.eval X (𝒞.subobjectHimp P Q ⊓ P) := (j.eval_inf X _ _).symm
+    _ ≤ j.eval X Q := j.monotone_eval X ((𝒞.le_subobjectHimp_iff _ P Q).mp le_rfl)
+    _ = Q := hQ
+
+/-- Characteristic-morphism criterion for `j`-closedness: `P : Subobject X` is `j`-closed if and
+only if `𝒞.χ P.arrow ≫ j.hom = 𝒞.χ P.arrow`. -/
+theorem isClosedSubobject_iff_comp_eq_chi (j : LawvereTierneyModality 𝒞) {X : C}
+    (P : Subobject X) :
+    j.IsClosedSubobject P ↔ 𝒞.χ P.arrow ≫ j.hom = 𝒞.χ P.arrow := by
+  rw [IsClosedSubobject, j.eval_def, 𝒞.predEquiv_symm_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, 𝒞.predEquiv_χ, Subobject.mk_arrow]⟩
+  have h1 := congrArg (𝒞.predEquiv X).symm h
+  rwa [Equiv.symm_apply_apply, 𝒞.predEquiv_symm_apply] at h1
+
+/-- A subobject is simultaneously `j`-dense and `j`-closed if and only if it equals `⊤`. -/
+theorem isDenseSubobject_and_isClosedSubobject_iff (j : LawvereTierneyModality 𝒞) {X : C}
+    (P : Subobject X) :
+    j.IsDenseSubobject P ∧ j.IsClosedSubobject P ↔ P = ⊤ :=
+  ⟨fun ⟨hd, hc⟩ ↦ hc.symm.trans hd,
+    fun h ↦ h ▸ ⟨j.isDenseSubobject_top X, j.isClosedSubobject_top X⟩⟩
+
+end DenseAndClosed
 
 /-! ### 4. Double-Negation Modality and Categorical Glivenko Booleanization -/
 section Glivenko
@@ -857,6 +1000,7 @@ variable [HasInitial C] [HasStrictInitialObjects C]
 
 /-- The double-negation Lawvere–Tierney modality `𝒞.negHom ≫ 𝒞.negHom : 𝒞.Ω ⟶ 𝒞.Ω` in a category
 with finite limits, a subobject classifier `𝒞`, an initial object, and strict initial objects. -/
+@[expose]
 noncomputable def doubleNeg (𝒞 : Classifier C) : LawvereTierneyModality 𝒞 where
   hom := 𝒞.negHom ≫ 𝒞.negHom
   truth_comp := (𝒞.predEquiv 𝒞.Ω₀).injective <| by
@@ -902,24 +1046,24 @@ theorem orderIsoUniversalClosure_doubleNeg_cl_apply (𝒞 : Classifier C)
 
 /-- Explicit `HeytingAlgebra` structure on double-negation-closed subobjects of `X : C`, defined
 without assuming binary coproducts in `C`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 noncomputable def heytingAlgebraDoubleNegClosed (𝒞 : Classifier C) (X : C) :
     HeytingAlgebra {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P} :=
   { PartialOrder.lift Subtype.val Subtype.val_injective with
-    sup P Q := ⟨𝒞.subobjectCompl (𝒞.subobjectCompl P.1 ⊓ 𝒞.subobjectCompl Q.1), by
+    sup P Q := ⟨𝒞.subobjectCompl (𝒞.subobjectCompl P.val ⊓ 𝒞.subobjectCompl Q.val), by
       rw [orderIsoUniversalClosure_doubleNeg_cl_apply,
         subobjectCompl_subobjectCompl_subobjectCompl]⟩
     le_sup_left P Q := Subtype.mk_le_mk.mpr <|
-      (le_subobjectCompl_subobjectCompl 𝒞 P.1).trans (subobjectCompl_anti 𝒞 _root_.inf_le_left)
+      (le_subobjectCompl_subobjectCompl 𝒞 P.val).trans (subobjectCompl_anti 𝒞 _root_.inf_le_left)
     le_sup_right P Q := Subtype.mk_le_mk.mpr <|
-      (le_subobjectCompl_subobjectCompl 𝒞 Q.1).trans (subobjectCompl_anti 𝒞 _root_.inf_le_right)
+      (le_subobjectCompl_subobjectCompl 𝒞 Q.val).trans (subobjectCompl_anti 𝒞 _root_.inf_le_right)
     sup_le P Q R hPR hQR := Subtype.mk_le_mk.mpr <|
       (subobjectCompl_anti 𝒞 (_root_.le_inf (subobjectCompl_anti 𝒞 hPR)
         (subobjectCompl_anti 𝒞 hQR))).trans_eq
-        ((orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X R.1).symm.trans R.2)
-    inf P Q := ⟨P.1 ⊓ Q.1, by
-      have hP := (orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X P.1).symm.trans P.2
-      have hQ := (orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X Q.1).symm.trans Q.2
+        ((orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X R.val).symm.trans R.property)
+    inf P Q := ⟨P.val ⊓ Q.val, by
+      have hP := (orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X P.val).symm.trans P.property
+      have hQ := (orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X Q.val).symm.trans Q.property
       rw [orderIsoUniversalClosure_doubleNeg_cl_apply, subobjectCompl_subobjectCompl_inf, hP, hQ]⟩
     inf_le_left _ _ := Subtype.mk_le_mk.mpr _root_.inf_le_left
     inf_le_right _ _ := Subtype.mk_le_mk.mpr _root_.inf_le_right
@@ -930,27 +1074,28 @@ noncomputable def heytingAlgebraDoubleNegClosed (𝒞 : Classifier C) (X : C) :
     bot := ⟨⊥, by
       rw [orderIsoUniversalClosure_doubleNeg_cl_apply, subobjectCompl_bot, subobjectCompl_top]⟩
     bot_le _ := Subtype.mk_le_mk.mpr bot_le
-    himp P Q := ⟨𝒞.subobjectHimp P.1 Q.1, by
+    himp P Q := ⟨𝒞.subobjectHimp P.val Q.val, by
       rw [orderIsoUniversalClosure_doubleNeg_cl_apply]
-      exact subobjectCompl_subobjectCompl_subobjectHimp_of_closed 𝒞 P.1
-        ((orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X Q.1).symm.trans Q.2)⟩
-    compl P := ⟨𝒞.subobjectCompl P.1, by
+      exact subobjectCompl_subobjectCompl_subobjectHimp_of_closed 𝒞 P.val
+        ((orderIsoUniversalClosure_doubleNeg_cl_apply 𝒞 X Q.val).symm.trans Q.property)⟩
+    compl P := ⟨𝒞.subobjectCompl P.val, by
       rw [orderIsoUniversalClosure_doubleNeg_cl_apply,
         subobjectCompl_subobjectCompl_subobjectCompl]⟩
-    le_himp_iff R P Q := 𝒞.le_subobjectHimp_iff R.1 P.1 Q.1
+    le_himp_iff R P Q := 𝒞.le_subobjectHimp_iff R.val P.val Q.val
     himp_bot _ := rfl }
 
 /-- **Categorical Glivenko Booleanization**: without assuming binary coproducts in `C`, the subtype
 of double-negation-closed subobjects of any `X : C` forms a `BooleanAlgebra` with meet `P ⊓ Q`,
 join `¬(¬P ⊓ ¬Q)`, implication `𝒞.subobjectHimp P Q`, and complement `𝒞.subobjectCompl P`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 noncomputable def booleanAlgebraDoubleNegClosed (𝒞 : Classifier C) (X : C) :
     BooleanAlgebra {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P} :=
   @BooleanAlgebra.ofRegular _ (heytingAlgebraDoubleNegClosed 𝒞 X) fun P ↦ by
     let _ := heytingAlgebraDoubleNegClosed 𝒞 X
     change (P ⊔ Pᶜ)ᶜᶜ = P ⊔ Pᶜ
     have htop : P ⊔ Pᶜ = ⊤ := Subtype.ext <| top_unique <| by
-      change ⊤ ≤ 𝒞.subobjectCompl (𝒞.subobjectCompl P.1 ⊓ 𝒞.subobjectCompl (𝒞.subobjectCompl P.1))
+      change ⊤ ≤ 𝒞.subobjectCompl (𝒞.subobjectCompl P.val ⊓ 𝒞.subobjectCompl
+        (𝒞.subobjectCompl P.val))
       rw [inf_subobjectCompl_self, subobjectCompl_bot]
     rw [htop, compl_top, compl_bot]
 
@@ -958,28 +1103,28 @@ noncomputable def booleanAlgebraDoubleNegClosed (𝒞 : Classifier C) (X : C) :
 @[simp, grind =]
 theorem coe_booleanAlgebraDoubleNegClosed_inf (𝒞 : Classifier C) {X : C}
     (P Q : {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P}) :
-    (@Min.min _ (booleanAlgebraDoubleNegClosed 𝒞 X).toMin P Q).1 = P.1 ⊓ Q.1 := rfl
+    (@Min.min _ (booleanAlgebraDoubleNegClosed 𝒞 X).toMin P Q).val = P.val ⊓ Q.val := rfl
 
 /-- Underlying subobject of the binary join in `booleanAlgebraDoubleNegClosed 𝒞 X`. -/
 @[simp, grind =]
 theorem coe_booleanAlgebraDoubleNegClosed_sup (𝒞 : Classifier C) {X : C}
     (P Q : {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P}) :
-    (@Max.max _ (booleanAlgebraDoubleNegClosed 𝒞 X).toMax P Q).1 =
-      𝒞.subobjectCompl (𝒞.subobjectCompl P.1 ⊓ 𝒞.subobjectCompl Q.1) := rfl
+    (@Max.max _ (booleanAlgebraDoubleNegClosed 𝒞 X).toMax P Q).val =
+      𝒞.subobjectCompl (𝒞.subobjectCompl P.val ⊓ 𝒞.subobjectCompl Q.val) := rfl
 
 /-- Underlying subobject of the complement in `booleanAlgebraDoubleNegClosed 𝒞 X`. -/
 @[simp, grind =]
 theorem coe_booleanAlgebraDoubleNegClosed_compl (𝒞 : Classifier C) {X : C}
     (P : {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P}) :
-    (@Compl.compl _ (booleanAlgebraDoubleNegClosed 𝒞 X).toCompl P).1 =
-      𝒞.subobjectCompl P.1 := rfl
+    (@Compl.compl _ (booleanAlgebraDoubleNegClosed 𝒞 X).toCompl P).val =
+      𝒞.subobjectCompl P.val := rfl
 
 /-- Underlying subobject of the Heyting implication in `booleanAlgebraDoubleNegClosed 𝒞 X`. -/
 @[simp, grind =]
 theorem coe_booleanAlgebraDoubleNegClosed_himp (𝒞 : Classifier C) {X : C}
     (P Q : {P : Subobject X // (orderIsoUniversalClosure 𝒞 (doubleNeg 𝒞)).cl X P = P}) :
-    (@HImp.himp _ (booleanAlgebraDoubleNegClosed 𝒞 X).toHImp P Q).1 =
-      𝒞.subobjectHimp P.1 Q.1 := rfl
+    (@HImp.himp _ (booleanAlgebraDoubleNegClosed 𝒞 X).toHImp P Q).val =
+      𝒞.subobjectHimp P.val Q.val := rfl
 end StrictGlivenko
 end LawvereTierneyModality
 end LawvereTierneyModality
@@ -990,7 +1135,7 @@ namespace Types
 
 /-- Explicit subobject classifier on `Type u` with `Ω₀ = PUnit.{u + 1}`, `Ω = ULift.{u} Prop`,
 `truth _ = ULift.up True`, and characteristic map `χ m x = ULift.up (∃ u, m u = x)`. -/
-@[simps! Ω₀ Ω truth χ₀ χ]
+@[simps! Ω₀ Ω truth χ₀ χ, expose]
 noncomputable def classifier : Subobject.Classifier (Type u) :=
   Subobject.Classifier.mkOfTerminalΩ₀ PUnit.{u + 1}
     (IsTerminal.ofUniqueHom (fun _ ↦ ↾fun _ ↦ PUnit.unit)

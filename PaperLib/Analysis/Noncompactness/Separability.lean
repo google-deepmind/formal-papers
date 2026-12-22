@@ -61,6 +61,11 @@ This module develops countable closed `ε`-nets and the measure of non-separabil
   `lp.nonseparability_unitSphereCoord_eq_one`, `lp.nonseparability_closedBall_infty_nat`,
   `lp.not_separableSpace_infty_nat`, `Metric.nonseparability_closedBall_lp_one_eq_zero`,
   `Metric.nonseparability_lt_hausdorffNoncompactness_lp_one_witness`.
+
+## References
+
+* Dongyang Chen, Tomasz Kania, Yingbin Ruan, *Quantifying shrinking and boundedly complete
+  bases*, arXiv:2104.06497 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

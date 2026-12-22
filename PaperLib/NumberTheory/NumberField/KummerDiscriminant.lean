@@ -109,6 +109,11 @@ and concrete number-field witnesses.
   `NumberField.exists_sqrt_two_kummer_witness`,
   `NumberField.irreducible_X_cube_sub_two_cyclotomicThree`,
   `NumberField.exists_cyclotomicThree_cbrtTwo_kummer_witness`
+
+## References
+
+* Diana Savin, *About split quaternion algebras over quadratic fields and symbol algebras of
+  degree $n$*, arXiv:1511.07509 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,16 +413,16 @@ private noncomputable def kummerRatioInvFun
     (hord : orderOf (QuotientGroup.mk a : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) = n)
     (u : rootsOfUnity n K) : L ≃ₐ[K] L :=
   Classical.choose
-    (kummerRatioHom_surjective_rootsOfUnity_of_orderOf hn hζ hα hgen hord u.1 u.2)
+    (kummerRatioHom_surjective_rootsOfUnity_of_orderOf hn hζ hα hgen hord u.val u.property)
 
 private lemma kummerRatioHom_kummerRatioInvFun
     (hn : 1 ≤ n) (hζ : IsPrimitiveRoot ζ n) (hα : α ^ n = algebraMap K L (a : K))
     (hgen : IntermediateField.adjoin K {α} = ⊤)
     (hord : orderOf (QuotientGroup.mk a : Kˣ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range) = n)
     (u : rootsOfUnity n K) :
-    kummerRatioHom hn hζ hα (kummerRatioInvFun hn hζ hα hgen hord u) = u.1 :=
+    kummerRatioHom hn hζ hα (kummerRatioInvFun hn hζ hα hgen hord u) = u.val :=
   Classical.choose_spec
-    (kummerRatioHom_surjective_rootsOfUnity_of_orderOf hn hζ hα hgen hord u.1 u.2)
+    (kummerRatioHom_surjective_rootsOfUnity_of_orderOf hn hζ hα hgen hord u.val u.property)
 
 /-- Under the order-`n` Kummer hypothesis, `kummerRatioHom` induces a group isomorphism
 `(L ≃ₐ[K] L) ≃* rootsOfUnity n K`. -/
@@ -678,7 +683,7 @@ theorem not_dvd_relDiscr_iff_isUnramifiedIn {K L : Type*} [Field K] [NumberField
   · intro h Q hQ hlo
     exact not_not.mp (h ⟨Q, hQ, hlo⟩)
   · intro h P hP
-    exact hP (h P.1 P.2.1 P.2.2)
+    exact hP (h P.val P.property.1 P.property.2)
 
 /-- If `L = K(α)` with `α ^ n = a` (`1 ≤ n`, `α : 𝓞 L`, `a : 𝓞 K`) and `p` is a prime ideal of
 `𝓞 K` not containing `(n : 𝓞 K) * a`, then `p` does not divide `TauCeti.relDiscr (𝓞 K) (𝓞 L)`. -/
@@ -892,7 +897,9 @@ theorem cyclotomicField_four_kummer_witness :
   have heq : TauCeti.relDiscr ℤ (𝓞 K) = Ideal.span {(-4 : ℤ)} := by
     rw [TauCeti.NumberField.relDiscr_int_ringOfIntegers,
       NumberField.WorkedExamples.discr_cyclotomicField_four]
-  refine ⟨hord, hfin, ⟨α, hα_pow, hgen, g, hgp, by simpa using hgα, ?_⟩, hdvd, heq, ?_⟩
+  have hgα' : g (α : K) = -(α : K) := by
+    rw [hgα, map_neg, map_one, neg_one_mul]
+  refine ⟨hord, hfin, ⟨α, hα_pow, hgen, g, hgp, hgα', ?_⟩, hdvd, heq, ?_⟩
   · rintro ζ hζ rfl
     rw [kummerRatioHom_eq_iff, Units.val_neg, Units.val_one, map_neg, map_one, hgα,
       map_neg, map_one, neg_mul, one_mul,

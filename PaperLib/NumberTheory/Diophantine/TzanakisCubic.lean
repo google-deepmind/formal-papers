@@ -39,6 +39,11 @@ quadratic-cubic corollaries $x^2 + 3 = 4 y^3$ and $u^2 \pm u + 1 = v^3$:
   $u^2 + u + 1 = v^3$.
 - `Int.sq_sub_self_add_one_eq_cube_iff`: complete classification of integer solutions to
   $u^2 - u + 1 = v^3$.
+
+## References
+
+* Jialai She, *Nonexistence of Consecutive Powerful Triplets Around Cubes with Prime-Square
+  Factors*, arXiv:2507.16828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ private def mu : TzanakisCubicInt := ⟨-1, -1, 1⟩
 
 private abbrev RelQuadRing := QuadraticAlgebra TzanakisCubicInt mu 0
 
-private lemma mu_eq_neg_t2_inv : mu = -(t2Unit⁻¹ : TzanakisCubicIntˣ).1 := by ext <;> decide
+private lemma mu_eq_neg_t2_inv : mu = -(t2Unit⁻¹ : TzanakisCubicIntˣ).val := by ext <;> decide
 
 private def eta1 : RelQuadRing := ⟨⟨1, 0, -1⟩, ⟨1, 1, 0⟩⟩
 
@@ -110,7 +115,7 @@ private lemma omega2_bounds : (1695 : ℝ) / 1000 ≤ omega2 ∧ omega2 ≤ 1698
 
 private lemma sigma_mu_eq (σ : TzanakisCubicInt →+* ℝ) (r : ℝ) (hr : σ t2Elem = r) :
     σ mu = -r⁻¹ := by
-  have hinv := congrArg σ (show (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * t2Elem = 1 from
+  have hinv := congrArg σ (show (t2Unit⁻¹ : TzanakisCubicIntˣ).val * t2Elem = 1 from
     by rw [← t2Unit_val, ← Units.val_mul, inv_mul_cancel, Units.val_one])
   rw [map_mul, map_one, hr] at hinv
   rw [mu_eq_neg_t2_inv, map_neg, eq_inv_of_mul_eq_one_left hinv]
@@ -193,8 +198,8 @@ private lemma mem_of_mem_map_toTriple {L : List TzanakisCubicInt} {a₀ a₁ a�
   rwa [← toTriple_inj hy2]
 
 private lemma ringHom_units_zpow {A B : Type*} [Semiring A] [DivisionRing B]
-    (φ : A →+* B) (u : Aˣ) (k : ℤ) : φ ((u ^ k : Aˣ).1) = (φ u.1) ^ k := by
-  have hu : (Units.map φ.toMonoidHom u : Bˣ).1 = φ u.1 := rfl
+    (φ : A →+* B) (u : Aˣ) (k : ℤ) : φ ((u ^ k : Aˣ).val) = (φ u.val) ^ k := by
+  have hu : (Units.map φ.toMonoidHom u : Bˣ).val = φ u.val := rfl
   rw [← hu, ← Units.val_zpow_eq_zpow_val, ← map_zpow (Units.map φ.toMonoidHom) u k]; rfl
 
 private lemma solve_two_by_two_round {A₁₁ A₁₂ A₂₁ A₂₂ b₁ b₂ : ℝ}
@@ -342,7 +347,7 @@ private lemma rel_eta_M_bounds :
 
 private lemma exists_pm1_mul_etaPow_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : ξ.norm = 1) :
     ∃ (s₀ a b : ℤ), (s₀ = 1 ∨ s₀ = -1) ∧
-      ξ = s₀ • (eta1Unit ^ a * eta2Unit ^ b : RelQuadRingˣ).1 := by
+      ξ = s₀ • (eta1Unit ^ a * eta2Unit ^ b : RelQuadRingˣ).val := by
   have h11 : Real.log |psi1 eta1| < 0 := by
     have hb := psi1_eta1_bounds
     exact Real.log_neg (abs_pos.mpr (by linarith)) (abs_lt.mpr ⟨by linarith, by linarith⟩)
@@ -366,17 +371,17 @@ private lemma exists_pm1_mul_etaPow_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : 
   have hp2_ne : psi2 ξ ≠ 0 := hξ_unit sigma2 omega2 _ hξ
   obtain ⟨a, b, r₁, r₂, hr₁, hr₂, heq1, heq2⟩ :=
     solve_two_by_two_round (b₁ := Real.log |psi1 ξ|) (b₂ := Real.log |psi2 ξ|) hdet
-  let ξ' : RelQuadRing := ξ * (eta1Unit ^ a * eta2Unit ^ b : RelQuadRingˣ).1
+  let ξ' : RelQuadRing := ξ * (eta1Unit ^ a * eta2Unit ^ b : RelQuadRingˣ).val
   have hξ'_norm : ξ'.norm = 1 := by
-    have hhom : ∀ u : RelQuadRingˣ, u.1.norm = 1 → ∀ k : ℤ,
-        (u ^ k : RelQuadRingˣ).1.norm = 1 := by
+    have hhom : ∀ u : RelQuadRingˣ, u.val.norm = 1 → ∀ k : ℤ,
+        (u ^ k : RelQuadRingˣ).val.norm = 1 := by
       intro u hu k
       have hmap : Units.map (QuadraticAlgebra.norm : RelQuadRing →* TzanakisCubicInt) u = 1 :=
         Units.ext hu
-      exact congrArg (fun w : TzanakisCubicIntˣ ↦ w.1)
+      exact congrArg (fun w : TzanakisCubicIntˣ ↦ w.val)
         (show Units.map (QuadraticAlgebra.norm : RelQuadRing →* TzanakisCubicInt) (u ^ k) = 1 from
           by rw [map_zpow, hmap, one_zpow])
-    have hhom_mul : ((eta1Unit ^ a : RelQuadRingˣ).1 * (eta2Unit ^ b : RelQuadRingˣ).1).norm =
+    have hhom_mul : ((eta1Unit ^ a : RelQuadRingˣ).val * (eta2Unit ^ b : RelQuadRingˣ).val).norm =
         1 := by
       rw [map_mul, hhom eta1Unit norm_eta1 a, hhom eta2Unit norm_eta2 b, mul_one]
     dsimp [ξ']; rw [map_mul, hξ, hhom_mul, mul_one]
@@ -402,7 +407,7 @@ private lemma exists_pm1_mul_etaPow_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : 
     have hlog_p : Real.log |ψ ξ'| = r₁ * Real.log |ψ eta1| + r₂ * Real.log |ψ eta2| := by
       have habs : |ψ ξ'| = |ψ ξ| * |ψ eta1| ^ a * |ψ eta2| ^ b := by
         simp only [ξ', ψ, map_mul, Units.val_mul, ringHom_units_zpow]
-        have h1 : eta1Unit.1 = eta1 := rfl; have h2 : eta2Unit.1 = eta2 := rfl
+        have h1 : eta1Unit.val = eta1 := rfl; have h2 : eta2Unit.val = eta2 := rfl
         rw [h1, h2, abs_mul, abs_mul, abs_zpow, abs_zpow]; ring
       rw [habs, Real.log_mul (mul_ne_zero (abs_ne_zero.mpr hx_ne)
         (zpow_ne_zero _ (abs_ne_zero.mpr h1_ne))) (zpow_ne_zero _ (abs_ne_zero.mpr h2_ne)),
@@ -502,7 +507,7 @@ private lemma exists_pm1_mul_etaPow_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : 
     rcases hAB with ⟨hre | hre, him⟩
     · left; ext <;> simp [hre, him, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
     · right; ext <;> simp [hre, him, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-  have hinv : ξ = ξ' * (eta1Unit ^ (-a) * eta2Unit ^ (-b) : RelQuadRingˣ).1 := by
+  have hinv : ξ = ξ' * (eta1Unit ^ (-a) * eta2Unit ^ (-b) : RelQuadRingˣ).val := by
     dsimp [ξ']
     have hid := commGroup_zpow_mul_neg eta1Unit eta2Unit a b
     rw [← Units.val_mul (eta1Unit ^ a), ← Units.val_mul (eta1Unit ^ (-a)), mul_assoc,
@@ -513,12 +518,12 @@ private lemma exists_pm1_mul_etaPow_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : 
 
 private lemma exists_fPow_repr_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : ξ.norm = 1) :
     ∃ (s a b : ℤ), (s = 1 ∨ s = -1) ∧
-      ξ = s • (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).1 := by
+      ξ = s • (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).val := by
   obtain ⟨s₀, a, b, hs₀, hξ_eq⟩ := exists_pm1_mul_etaPow_of_relNorm_eq_one hξ
   have heta1 : eta1Unit = (-1 : RelQuadRingˣ) * f1Unit := by ext <;> decide
   have heta2 : eta2Unit = f1Unit⁻¹ * f2Unit := by ext <;> decide
-  have hneg1 : ∀ k : ℤ, ((-1 : RelQuadRingˣ) ^ k : RelQuadRingˣ).1 = 1 ∨
-      ((-1 : RelQuadRingˣ) ^ k : RelQuadRingˣ).1 = -1 := by
+  have hneg1 : ∀ k : ℤ, ((-1 : RelQuadRingˣ) ^ k : RelQuadRingˣ).val = 1 ∨
+      ((-1 : RelQuadRingˣ) ^ k : RelQuadRingˣ).val = -1 := by
     intro k
     have hsq : ((-1 : RelQuadRingˣ) ^ (2 : ℤ)) = 1 := by ext <;> decide
     rcases Int.even_or_odd k with ⟨c, rfl⟩ | ⟨c, rfl⟩
@@ -537,50 +542,51 @@ private lemma exists_fPow_repr_of_relNorm_eq_one {ξ : RelQuadRing} (hξ : ξ.no
       QuadraticAlgebra.re_smul, QuadraticAlgebra.im_smul] <;> ring
 
 private lemma yz_relQuad_repr {X₁ : TzanakisCubicIntˣ}
-    (h1 : (tauUnit (tauUnit X₁) * X₁⁻¹).1 ^ 2 +
-      (t2Unit⁻¹ : TzanakisCubicIntˣ).1 * (tauUnit X₁ * X₁⁻¹).1 ^ 2 =
-        1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).1) :
+    (h1 : (tauUnit (tauUnit X₁) * X₁⁻¹).val ^ 2 +
+      (t2Unit⁻¹ : TzanakisCubicIntˣ).val * (tauUnit X₁ * X₁⁻¹).val ^ 2 =
+        1 + (t2Unit⁻¹ : TzanakisCubicIntˣ).val) :
     let Y := tauUnit (tauUnit X₁) * X₁⁻¹
     let Z := tauUnit X₁ * X₁⁻¹
     ∃ (s a b : ℤ), (s = 1 ∨ s = -1) ∧
-      (⟨Y.1, Z.1⟩ : RelQuadRing) = s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).1) := by
+      (⟨Y.val, Z.val⟩ : RelQuadRing) =
+          s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).val) := by
   intro Y Z
-  let inv1w : RelQuadRing := (-(t3Unit⁻¹ : TzanakisCubicIntˣ).1) • ⟨1, -1⟩
+  let inv1w : RelQuadRing := (-(t3Unit⁻¹ : TzanakisCubicIntˣ).val) • ⟨1, -1⟩
   have hinv_mul : inv1w * ⟨1, 1⟩ = 1 := by
-    have h : -(t3Unit⁻¹ : TzanakisCubicIntˣ).1 * (1 - mu) = 1 := by
-      have hm : (1 : TzanakisCubicInt) - mu = -(t3Unit : TzanakisCubicIntˣ).1 := by ext <;> decide
-      have hmul : (t3Unit⁻¹ : TzanakisCubicIntˣ).1 * (t3Unit : TzanakisCubicIntˣ).1 = 1 := by
+    have h : -(t3Unit⁻¹ : TzanakisCubicIntˣ).val * (1 - mu) = 1 := by
+      have hm : (1 : TzanakisCubicInt) - mu = -(t3Unit : TzanakisCubicIntˣ).val := by ext <;> decide
+      have hmul : (t3Unit⁻¹ : TzanakisCubicIntˣ).val * (t3Unit : TzanakisCubicIntˣ).val = 1 := by
         rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
       rw [hm]; linear_combination hmul
-    have heq : inv1w * ⟨1, 1⟩ = ⟨-(t3Unit⁻¹ : TzanakisCubicIntˣ).1 * (1 - mu), 0⟩ := by
+    have heq : inv1w * ⟨1, 1⟩ = ⟨-(t3Unit⁻¹ : TzanakisCubicIntˣ).val * (1 - mu), 0⟩ := by
       dsimp [inv1w]
       ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one] <;> ring
     rw [heq, h]; ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-  let ξ : RelQuadRing := ⟨Y.1, Z.1⟩ * inv1w
+  let ξ : RelQuadRing := ⟨Y.val, Z.val⟩ * inv1w
   have hξ_norm : ξ.norm = 1 := by
-    have hadd : (1 : TzanakisCubicInt) + (t2Unit⁻¹ : TzanakisCubicIntˣ).1 =
-        -(t3Unit : TzanakisCubicIntˣ).1 := by ext <;> decide
-    have hn1 : (⟨Y.1, Z.1⟩ : RelQuadRing).norm = -(t3Unit : TzanakisCubicIntˣ).1 := by
+    have hadd : (1 : TzanakisCubicInt) + (t2Unit⁻¹ : TzanakisCubicIntˣ).val =
+        -(t3Unit : TzanakisCubicIntˣ).val := by ext <;> decide
+    have hn1 : (⟨Y.val, Z.val⟩ : RelQuadRing).norm = -(t3Unit : TzanakisCubicIntˣ).val := by
       rw [QuadraticAlgebra.norm_def, mu_eq_neg_t2_inv]; simp only [zero_mul, add_zero]
       linear_combination h1 + hadd
-    have hn2 : inv1w.norm = -(t3Unit⁻¹ : TzanakisCubicIntˣ).1 := by
+    have hn2 : inv1w.norm = -(t3Unit⁻¹ : TzanakisCubicIntˣ).val := by
       dsimp [inv1w]
       rw [QuadraticAlgebra.norm_def, mu_eq_neg_t2_inv]
       simp only [mul_one, mul_neg, zero_mul]
-      have hmul : (t3Unit⁻¹ : TzanakisCubicIntˣ).1 * (t3Unit : TzanakisCubicIntˣ).1 = 1 := by
+      have hmul : (t3Unit⁻¹ : TzanakisCubicIntˣ).val * (t3Unit : TzanakisCubicIntˣ).val = 1 := by
         rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-      linear_combination (t3Unit⁻¹ : TzanakisCubicIntˣ).1 ^ 2 * hadd -
-        (t3Unit⁻¹ : TzanakisCubicIntˣ).1 * hmul
-    have hmul : (t3Unit : TzanakisCubicIntˣ).1 * (t3Unit⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
+      linear_combination (t3Unit⁻¹ : TzanakisCubicIntˣ).val ^ 2 * hadd -
+        (t3Unit⁻¹ : TzanakisCubicIntˣ).val * hmul
+    have hmul : (t3Unit : TzanakisCubicIntˣ).val * (t3Unit⁻¹ : TzanakisCubicIntˣ).val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     dsimp [ξ]; rw [map_mul, hn1, hn2]; linear_combination hmul
   obtain ⟨s, a, b, hs, hξ_eq⟩ := exists_fPow_repr_of_relNorm_eq_one hξ_norm
   refine ⟨s, a, b, hs, ?_⟩
-  calc (⟨Y.1, Z.1⟩ : RelQuadRing) = (⟨Y.1, Z.1⟩ : RelQuadRing) * (inv1w * ⟨1, 1⟩) := by
+  calc (⟨Y.val, Z.val⟩ : RelQuadRing) = (⟨Y.val, Z.val⟩ : RelQuadRing) * (inv1w * ⟨1, 1⟩) := by
         rw [hinv_mul, mul_one]
     _ = ξ * ⟨1, 1⟩ := by dsimp [ξ]; ring
-    _ = (s • (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).1) * ⟨1, 1⟩ := by rw [hξ_eq]
-    _ = s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).1) := by ext <;> simp <;> ring
+    _ = (s • (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).val) * ⟨1, 1⟩ := by rw [hξ_eq]
+    _ = s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).val) := by ext <;> simp <;> ring
 
 /-! ### Step 4: Modular reductions (`mod 3, 4, 8`) and `2`-adic Skolem descent -/
 
@@ -601,21 +607,21 @@ private def modRelUnit (n : ℕ) (u : RelQuadRingˣ) : (RelQuadMod n)ˣ :=
   Units.map (modRelHom n).toMonoidHom u
 
 private lemma modRelHom_zpow (n : ℕ) (u : RelQuadRingˣ) (k : ℤ) :
-    modRelHom n (u ^ k : RelQuadRingˣ).1 = ((modRelUnit n u ^ k : (RelQuadMod n)ˣ).1) :=
-  congrArg (fun z : (RelQuadMod n)ˣ ↦ z.1) (map_zpow (Units.map (modRelHom n).toMonoidHom) u k)
+    modRelHom n (u ^ k : RelQuadRingˣ).val = ((modRelUnit n u ^ k : (RelQuadMod n)ˣ).val) :=
+  congrArg (fun z : (RelQuadMod n)ˣ ↦ z.val) (map_zpow (Units.map (modRelHom n).toMonoidHom) u k)
 
 private def f1ZMod (n : ℕ) : RelQuadMod n := ⟨⟨-1, 0, 1⟩, ⟨-1, -1, 0⟩⟩
 
 private def f2ZMod (n : ℕ) : RelQuadMod n := ⟨⟨1, 2, 0⟩, ⟨-2, -2, 0⟩⟩
 
-private def f1Mod (n : ℕ) : RelQuadMod n := modRelHom n f1Unit.1
+private def f1Mod (n : ℕ) : RelQuadMod n := modRelHom n f1Unit.val
 
-private def f2Mod (n : ℕ) : RelQuadMod n := modRelHom n f2Unit.1
+private def f2Mod (n : ℕ) : RelQuadMod n := modRelHom n f2Unit.val
 
-private lemma f1Unit_val_eq : f1Unit.1 = (⟨⟨-1, 0, 1⟩, ⟨-1, -1, 0⟩⟩ : RelQuadRing) := by
+private lemma f1Unit_val_eq : f1Unit.val = (⟨⟨-1, 0, 1⟩, ⟨-1, -1, 0⟩⟩ : RelQuadRing) := by
   ext <;> decide
 
-private lemma f2Unit_val_eq : f2Unit.1 = (⟨⟨1, 2, 0⟩, ⟨-2, -2, 0⟩⟩ : RelQuadRing) := by
+private lemma f2Unit_val_eq : f2Unit.val = (⟨⟨1, 2, 0⟩, ⟨-2, -2, 0⟩⟩ : RelQuadRing) := by
   ext <;> decide
 
 private lemma f1Mod_eq (n : ℕ) : f1Mod n = f1ZMod n := by
@@ -625,10 +631,10 @@ private lemma f2Mod_eq (n : ℕ) : f2Mod n = f2ZMod n := by
   dsimp [f2Mod]; rw [f2Unit_val_eq]; ext <;> simp [modRelHom, f2ZMod]
 
 private lemma relQuadUnit_pow_eq_one {n d : ℕ} (u : RelQuadRingˣ) (v : RelQuadMod n)
-    (huv : modRelHom n u.1 = v) (hv : v ^ d = 1) : modRelUnit n u ^ d = 1 := by
+    (huv : modRelHom n u.val = v) (hv : v ^ d = 1) : modRelUnit n u ^ d = 1 := by
   apply Units.ext
   rw [Units.val_pow_eq_pow_val]
-  have h1 : (modRelUnit n u).1 = v := huv
+  have h1 : (modRelUnit n u).val = v := huv
   rw [h1, hv, Units.val_one]
 
 private lemma f1ZMod3_pow6 : f1ZMod 3 ^ 6 = ⟨⟨2, 0, 0⟩, ⟨0, 0, 0⟩⟩ := by ext <;> decide
@@ -656,43 +662,43 @@ private lemma f2Mod8_pow4 : modRelUnit 8 f2Unit ^ 4 = 1 :=
   relQuadUnit_pow_eq_one f2Unit (f2ZMod 8) (f2Mod_eq 8) (by ext <;> decide)
 
 private lemma mod3_pos_check : ∀ a b : Fin 12,
-    let r : RelQuadMod 3 := ⟨1, 1⟩ * f1Mod 3 ^ a.1 * f2Mod 3 ^ b.1
+    let r : RelQuadMod 3 := ⟨1, 1⟩ * f1Mod 3 ^ a.val * f2Mod 3 ^ b.val
     r.re = r.im * tau r.im → r.re * r.im = 1 → b = a := by
   rw [f1Mod_eq 3, f2Mod_eq 3]
-  have hdec : ∀ a b : Fin 12, let r : RelQuadMod 3 := ⟨1, 1⟩ * f1ZMod 3 ^ a.1 * f2ZMod 3 ^ b.1
+  have hdec : ∀ a b : Fin 12, let r : RelQuadMod 3 := ⟨1, 1⟩ * f1ZMod 3 ^ a.val * f2ZMod 3 ^ b.val
       toTriple r.re = toTriple (r.im * tau r.im) →
         toTriple (r.re * r.im) = (1, 0, 0) → b = a := by decide
   intro a b; dsimp only; intro hr h1; exact hdec a b (congrArg toTriple hr) (congrArg toTriple h1)
 
 private lemma mod3_neg_check : ∀ a b : Fin 12,
-    let r : RelQuadMod 3 := -(⟨1, 1⟩ * f1Mod 3 ^ a.1 * f2Mod 3 ^ b.1)
-    r.re = r.im * tau r.im → r.re * r.im = 1 → b.1 = (a.1 + 6) % 12 := by
+    let r : RelQuadMod 3 := -(⟨1, 1⟩ * f1Mod 3 ^ a.val * f2Mod 3 ^ b.val)
+    r.re = r.im * tau r.im → r.re * r.im = 1 → b.val = (a.val + 6) % 12 := by
   rw [f1Mod_eq 3, f2Mod_eq 3]
   have hdec : ∀ a b : Fin 12,
-      let r : RelQuadMod 3 := -(⟨1, 1⟩ * f1ZMod 3 ^ a.1 * f2ZMod 3 ^ b.1)
+      let r : RelQuadMod 3 := -(⟨1, 1⟩ * f1ZMod 3 ^ a.val * f2ZMod 3 ^ b.val)
       toTriple r.re = toTriple (r.im * tau r.im) →
-        toTriple (r.re * r.im) = (1, 0, 0) → b.1 = (a.1 + 6) % 12 := by decide
+        toTriple (r.re * r.im) = (1, 0, 0) → b.val = (a.val + 6) % 12 := by decide
   intro a b; dsimp only; intro hr h1; exact hdec a b (congrArg toTriple hr) (congrArg toTriple h1)
 
 private lemma mod4_pos_check : ∀ (a : Fin 4) (b : Fin 2),
-    let r : RelQuadMod 4 := ⟨1, 1⟩ * f1Mod 4 ^ a.1 * f2Mod 4 ^ b.1
-    a.1 % 2 = b.1 % 2 → r.re = r.im * tau r.im →
-      (a.1 = 0 ∧ b.1 = 0) ∨ (a.1 = 1 ∧ b.1 = 1) := by
+    let r : RelQuadMod 4 := ⟨1, 1⟩ * f1Mod 4 ^ a.val * f2Mod 4 ^ b.val
+    a.val % 2 = b.val % 2 → r.re = r.im * tau r.im →
+      (a.val = 0 ∧ b.val = 0) ∨ (a.val = 1 ∧ b.val = 1) := by
   rw [f1Mod_eq 4, f2Mod_eq 4]
   have hdec : ∀ (a : Fin 4) (b : Fin 2),
-      let r : RelQuadMod 4 := ⟨1, 1⟩ * f1ZMod 4 ^ a.1 * f2ZMod 4 ^ b.1
-      a.1 % 2 = b.1 % 2 → toTriple r.re = toTriple (r.im * tau r.im) →
-        (a.1 = 0 ∧ b.1 = 0) ∨ (a.1 = 1 ∧ b.1 = 1) := by decide
+      let r : RelQuadMod 4 := ⟨1, 1⟩ * f1ZMod 4 ^ a.val * f2ZMod 4 ^ b.val
+      a.val % 2 = b.val % 2 → toTriple r.re = toTriple (r.im * tau r.im) →
+        (a.val = 0 ∧ b.val = 0) ∨ (a.val = 1 ∧ b.val = 1) := by decide
   intro a b; dsimp only; intro hpar hr; exact hdec a b hpar (congrArg toTriple hr)
 
 private lemma mod8_neg_check : ∀ (a : Fin 8) (b : Fin 4),
-    let r : RelQuadMod 8 := -(⟨1, 1⟩ * f1Mod 8 ^ a.1 * f2Mod 8 ^ b.1)
-    (b.1 + 4 - a.1 % 4) % 4 = 2 → r.re = r.im * tau r.im → a.1 = 7 ∧ b.1 = 1 := by
+    let r : RelQuadMod 8 := -(⟨1, 1⟩ * f1Mod 8 ^ a.val * f2Mod 8 ^ b.val)
+    (b.val + 4 - a.val % 4) % 4 = 2 → r.re = r.im * tau r.im → a.val = 7 ∧ b.val = 1 := by
   rw [f1Mod_eq 8, f2Mod_eq 8]
   have hdec : ∀ (a : Fin 8) (b : Fin 4),
-      let r : RelQuadMod 8 := -(⟨1, 1⟩ * f1ZMod 8 ^ a.1 * f2ZMod 8 ^ b.1)
-      (b.1 + 4 - a.1 % 4) % 4 = 2 → toTriple r.re = toTriple (r.im * tau r.im) →
-        a.1 = 7 ∧ b.1 = 1 := by decide
+      let r : RelQuadMod 8 := -(⟨1, 1⟩ * f1ZMod 8 ^ a.val * f2ZMod 8 ^ b.val)
+      (b.val + 4 - a.val % 4) % 4 = 2 → toTriple r.re = toTriple (r.im * tau r.im) →
+        a.val = 7 ∧ b.val = 1 := by decide
   intro a b; dsimp only; intro hd hr; exact hdec a b hd (congrArg toTriple hr)
 
 private lemma cubicNorm_eq_one_mod3_sum {W : TzanakisCubicInt} (hW : cubicNorm W = 1) :
@@ -728,24 +734,24 @@ private lemma emod_eq_of_toNat_eq (x : ℤ) {m : ℤ} (hm : 0 < m) {k : ℕ}
   rwa [Int.toNat_of_nonneg (Int.emod_nonneg _ hm.ne')] at hk
 
 private lemma mod_reduction_base_cases {X₁ : TzanakisCubicIntˣ} {s a b : ℤ}
-    (hXnorm : cubicNorm X₁.1 = 1) (hs : s = 1 ∨ s = -1)
+    (hXnorm : cubicNorm X₁.val = 1) (hs : s = 1 ∨ s = -1)
     (hYZ_mul : (tauUnit (tauUnit X₁) * X₁⁻¹) * (tauUnit X₁ * X₁⁻¹) = X₁⁻¹ ^ 3)
     (hYZ_tau : (tauUnit (tauUnit X₁) * X₁⁻¹) = (tauUnit X₁ * X₁⁻¹) *
       tauUnit (tauUnit X₁ * X₁⁻¹))
-    (hrep : (⟨(tauUnit (tauUnit X₁) * X₁⁻¹).1, (tauUnit X₁ * X₁⁻¹).1⟩ : RelQuadRing) =
-      s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).1)) :
+    (hrep : (⟨(tauUnit (tauUnit X₁) * X₁⁻¹).val, (tauUnit X₁ * X₁⁻¹).val⟩ : RelQuadRing) =
+      s • (⟨1, 1⟩ * (f1Unit ^ a * f2Unit ^ b : RelQuadRingˣ).val)) :
     ∃ a₀ b₀ M N : ℤ,
       ((s = 1 ∧ a₀ = 0 ∧ b₀ = 0) ∨ (s = 1 ∧ a₀ = 1 ∧ b₀ = 1) ∨
         (s = -1 ∧ a₀ = -1 ∧ b₀ = 1)) ∧ a = a₀ + 4 * M ∧ b = b₀ + 2 * N := by
   let Y := tauUnit (tauUnit X₁) * X₁⁻¹
   let Z := tauUnit X₁ * X₁⁻¹
-  have hY_eq : Y.1 = Z.1 * tau Z.1 := congrArg Units.val hYZ_tau
-  have hYZ_eq : Y.1 * Z.1 = (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 3 := by
-    calc Y.1 * Z.1 = (Y * Z).1 := rfl
-      _ = (X₁⁻¹ ^ 3 : TzanakisCubicIntˣ).1 := congrArg Units.val hYZ_mul
-      _ = (X₁⁻¹ : TzanakisCubicIntˣ).1 ^ 3 := Units.val_pow_eq_pow_val _ 3
-  have hXinv_norm : cubicNorm (X₁⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
-    have hm : X₁.1 * (X₁⁻¹ : TzanakisCubicIntˣ).1 = 1 := by
+  have hY_eq : Y.val = Z.val * tau Z.val := congrArg Units.val hYZ_tau
+  have hYZ_eq : Y.val * Z.val = (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 3 := by
+    calc Y.val * Z.val = (Y * Z).val := rfl
+      _ = (X₁⁻¹ ^ 3 : TzanakisCubicIntˣ).val := congrArg Units.val hYZ_mul
+      _ = (X₁⁻¹ : TzanakisCubicIntˣ).val ^ 3 := Units.val_pow_eq_pow_val _ 3
+  have hXinv_norm : cubicNorm (X₁⁻¹ : TzanakisCubicIntˣ).val = 1 := by
+    have hm : X₁.val * (X₁⁻¹ : TzanakisCubicIntˣ).val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     have hc := congrArg cubicNorm hm
     rw [cubicNorm_mul, hXnorm, one_mul] at hc
@@ -754,17 +760,17 @@ private lemma mod_reduction_base_cases {X₁ : TzanakisCubicIntˣ} {s a b : ℤ}
       modRelUnit n f1Unit ^ da = 1 → modRelUnit n f2Unit ^ db = 1 →
       let r : RelQuadMod n := (s : TzanakisCubicZMod n) •
         (⟨1, 1⟩ * f1Mod n ^ (a % da).toNat * f2Mod n ^ (b % db).toNat)
-      r.re = toZMod n Y.1 ∧ r.im = toZMod n Z.1 ∧ r.re = r.im * tau r.im := by
+      r.re = toZMod n Y.val ∧ r.im = toZMod n Z.val ∧ r.re = r.im * tau r.im := by
     intro n da db hda hdb hf1d hf2d
     have hunit_pow : ∀ u : RelQuadRingˣ, ∀ d : ℕ, 0 < d → modRelUnit n u ^ d = 1 → ∀ k : ℤ,
-        ((modRelUnit n u ^ k : (RelQuadMod n)ˣ).1) = (modRelHom n u.1) ^ (k % d).toNat := by
+        ((modRelUnit n u ^ k : (RelQuadMod n)ˣ).val) = (modRelHom n u.val) ^ (k % d).toNat := by
       intro u d hd hud k
       have hdiv : k = (d : ℤ) * (k / d) + k % d := (Int.mul_ediv_add_emod k d).symm
       have hnn : 0 ≤ k % d := Int.emod_nonneg k (by omega)
       conv_lhs => rw [hdiv, zpow_add, zpow_mul, zpow_natCast, hud, one_zpow, one_mul,
         ← Int.toNat_of_nonneg hnn, zpow_natCast]
       rfl
-    have h1 : modRelHom n (⟨Y.1, Z.1⟩ : RelQuadRing) = (s : TzanakisCubicZMod n) •
+    have h1 : modRelHom n (⟨Y.val, Z.val⟩ : RelQuadRing) = (s : TzanakisCubicZMod n) •
         (⟨1, 1⟩ * f1Mod n ^ (a % da).toNat * f2Mod n ^ (b % db).toNat) := by
       rw [hrep]
       have hsm : ∀ (c : ℤ) (w : RelQuadRing),
@@ -779,15 +785,15 @@ private lemma mod_reduction_base_cases {X₁ : TzanakisCubicIntˣ} {s a b : ℤ}
       rw [hsm, map_mul, h11, Units.val_mul, map_mul, modRelHom_zpow, modRelHom_zpow,
         hunit_pow f1Unit da hda hf1d a, hunit_pow f2Unit db hdb hf2d b, mul_assoc]
       rfl
-    have hre : (modRelHom n (⟨Y.1, Z.1⟩ : RelQuadRing)).re = toZMod n Y.1 := rfl
-    have him : (modRelHom n (⟨Y.1, Z.1⟩ : RelQuadRing)).im = toZMod n Z.1 := rfl
-    have htau : toZMod n Y.1 = toZMod n Z.1 * tau (toZMod n Z.1) := by
+    have hre : (modRelHom n (⟨Y.val, Z.val⟩ : RelQuadRing)).re = toZMod n Y.val := rfl
+    have him : (modRelHom n (⟨Y.val, Z.val⟩ : RelQuadRing)).im = toZMod n Z.val := rfl
+    have htau : toZMod n Y.val = toZMod n Z.val * tau (toZMod n Z.val) := by
       rw [hY_eq, map_mul, toZMod_tau]
     exact ⟨by rw [← h1, hre], by rw [← h1, him], by rw [← h1, hre, him]; exact htau⟩
-  have hYZ_mod3 : toZMod 3 Y.1 * toZMod 3 Z.1 = 1 := by
+  have hYZ_mod3 : toZMod 3 Y.val * toZMod 3 Z.val = 1 := by
     rw [← map_mul, hYZ_eq, map_pow]
-    have h3 := mod3_cube_eq_sum ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).1).a₀)
-      ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).1).a₁) ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).1).a₂)
+    have h3 := mod3_cube_eq_sum ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).val).a₀)
+      ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).val).a₁) ((toZMod 3 (X₁⁻¹ : TzanakisCubicIntˣ).val).a₂)
     rw [h3]
     have hsum3 := cubicNorm_eq_one_mod3_sum hXinv_norm
     ext
@@ -800,9 +806,9 @@ private lemma mod_reduction_base_cases {X₁ : TzanakisCubicIntˣ} {s a b : ℤ}
     have h12 : (b % 12).toNat = (a % 12).toNat := by
       have hm := mod3_pos_check ⟨(a % 12).toNat, by omega⟩ ⟨(b % 12).toNat, by omega⟩
       have hre' : ((⟨1, 1⟩ * f1Mod 3 ^ (a % 12).toNat * f2Mod 3 ^ (b % 12).toNat :
-          RelQuadMod 3).re) = toZMod 3 Y.1 := by simpa using hre3
+          RelQuadMod 3).re) = toZMod 3 Y.val := by simpa using hre3
       have him' : ((⟨1, 1⟩ * f1Mod 3 ^ (a % 12).toNat * f2Mod 3 ^ (b % 12).toNat :
-          RelQuadMod 3).im) = toZMod 3 Z.1 := by simpa using him3
+          RelQuadMod 3).im) = toZMod 3 Z.val := by simpa using him3
       exact congrArg Fin.val (hm (by simpa using htau3) (by rw [hre', him']; exact hYZ_mod3))
     have ha4 :=
       toNat_emod_of_dvd a 4 12 (rfl : (4 : ℤ) = (4 : ℕ)) (by omega) (by omega) (by decide)
@@ -823,9 +829,9 @@ private lemma mod_reduction_base_cases {X₁ : TzanakisCubicIntˣ} {s a b : ℤ}
     have h12 : (b % 12).toNat = ((a % 12).toNat + 6) % 12 := by
       have hm := mod3_neg_check ⟨(a % 12).toNat, by omega⟩ ⟨(b % 12).toNat, by omega⟩
       have hre' : (-(⟨1, 1⟩ * f1Mod 3 ^ (a % 12).toNat * f2Mod 3 ^ (b % 12).toNat :
-          RelQuadMod 3)).re = toZMod 3 Y.1 := by simpa [neg_one_smul] using hre3
+          RelQuadMod 3)).re = toZMod 3 Y.val := by simpa [neg_one_smul] using hre3
       have him' : (-(⟨1, 1⟩ * f1Mod 3 ^ (a % 12).toNat * f2Mod 3 ^ (b % 12).toNat :
-          RelQuadMod 3)).im = toZMod 3 Z.1 := by simpa [neg_one_smul] using him3
+          RelQuadMod 3)).im = toZMod 3 Z.val := by simpa [neg_one_smul] using him3
       exact hm (by simpa [neg_one_smul] using htau3) (by rw [hre', him']; exact hYZ_mod3)
     have ha4_12 : (a % 8).toNat % 4 = (a % 12).toNat % 4 := by
       rw [← toNat_emod_of_dvd a 4 8 (rfl : (4 : ℤ) = (4 : ℕ)) (by omega) (by omega) (by decide),
@@ -856,10 +862,10 @@ private def u1Elem : RelQuadRing := ⟨⟨4, 16, 10⟩, ⟨-6, -22, -11⟩⟩
 
 private def u2Elem : RelQuadRing := ⟨⟨0, 2, 2⟩, ⟨-1, -3, -2⟩⟩
 
-private lemma f1_pow_four_eq : (f1Unit ^ 4 : RelQuadRingˣ).1 = 1 + (4 : ℤ) • u1Elem := by
+private lemma f1_pow_four_eq : (f1Unit ^ 4 : RelQuadRingˣ).val = 1 + (4 : ℤ) • u1Elem := by
   ext <;> decide
 
-private lemma f2_pow_two_eq : (f2Unit ^ 2 : RelQuadRingˣ).1 = 1 + (4 : ℤ) • u2Elem := by
+private lemma f2_pow_two_eq : (f2Unit ^ 2 : RelQuadRingˣ).val = 1 + (4 : ℤ) • u2Elem := by
   ext <;> decide
 
 private lemma two_adic_prod_expand {R : Type*} [CommRing R] (A₀ A₁ A₂ B₀ B₁ B₂ : R) (k : ℕ) :
@@ -892,8 +898,8 @@ private lemma one_add_four_star_pow_aux {R : Type*} [CommRing R] (uinv U U0 W : 
   rw [hinv, h]; simp only [zsmul_eq_mul, nsmul_eq_mul]; push_cast; ring
 
 private lemma relQuad_unit_two_pow_mul_mod {u : RelQuadRingˣ} {U : RelQuadRing}
-    (hnorm : u.1.norm = 1) (hu : u.1 = 1 + (4 : ℤ) • U) (k : ℕ) (m' : ℤ) :
-    ∃ W : RelQuadRing, (u ^ ((2 : ℤ) ^ k * m') : RelQuadRingˣ).1 =
+    (hnorm : u.val.norm = 1) (hu : u.val = 1 + (4 : ℤ) • U) (k : ℕ) (m' : ℤ) :
+    ∃ W : RelQuadRing, (u ^ ((2 : ℤ) ^ k * m') : RelQuadRingˣ).val =
       1 + ((2 : ℤ) ^ (k + 2)) • (m' • U) + ((2 : ℤ) ^ (k + 3)) • W := by
   induction k with
   | zero =>
@@ -905,13 +911,13 @@ private lemma relQuad_unit_two_pow_mul_mod {u : RelQuadRingˣ} {U : RelQuadRing}
       rw [zpow_natCast, Units.val_pow_eq_pow_val, hu, hW]
       simp only [zsmul_eq_mul]; push_cast; ring
     · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -m')
-      have hinv : (u⁻¹ : RelQuadRingˣ).1 = 1 + (4 : ℤ) • star U := by
-        have hst : u.1 * star u.1 = 1 := by
+      have hinv : (u⁻¹ : RelQuadRingˣ).val = 1 + (4 : ℤ) • star U := by
+        have hst : u.val * star u.val = 1 := by
           rw [← QuadraticAlgebra.algebraMap_norm_eq_mul_star, hnorm, map_one]
-        have hmul : (u⁻¹ : RelQuadRingˣ).1 * u.1 = 1 := by
+        have hmul : (u⁻¹ : RelQuadRingˣ).val * u.val = 1 := by
           rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-        have h1 : (u⁻¹ : RelQuadRingˣ).1 = star u.1 := by
-          linear_combination star u.1 * hmul - (u⁻¹ : RelQuadRingˣ).1 * hst
+        have h1 : (u⁻¹ : RelQuadRingˣ).val = star u.val := by
+          linear_combination star u.val * hmul - (u⁻¹ : RelQuadRingˣ).val * hst
         rw [h1, hu]
         ext <;> simp only [QuadraticAlgebra.re_add, QuadraticAlgebra.im_add,
           QuadraticAlgebra.re_star, QuadraticAlgebra.im_star, QuadraticAlgebra.re_smul,
@@ -921,14 +927,15 @@ private lemma relQuad_unit_two_pow_mul_mod {u : RelQuadRingˣ} {U : RelQuadRing}
         ext <;> simp only [QuadraticAlgebra.re_sub, QuadraticAlgebra.im_sub,
           QuadraticAlgebra.re_smul, QuadraticAlgebra.im_smul,
           QuadraticAlgebra.re_star, QuadraticAlgebra.im_star] <;> ring
-      have hinv' : (u⁻¹ : RelQuadRingˣ).1 = 1 + (4 : ℤ) • (2 • (⟨U.re, 0⟩ : RelQuadRing) - U) := by
+      have hinv' : (u⁻¹ : RelQuadRingˣ).val =
+          1 + (4 : ℤ) • (2 • (⟨U.re, 0⟩ : RelQuadRing) - U) := by
         rw [hinv, hstar]
       have hW' : (1 + (4 : ℤ) • (2 • (⟨U.re, 0⟩ : RelQuadRing) - U)) ^ n =
           1 + (4 * (n : ℤ)) • (2 • (⟨U.re, 0⟩ : RelQuadRing) - U) + (16 : ℤ) • W := by
         rw [← hstar]; exact hW
       refine ⟨(n : ℤ) • ⟨U.re, 0⟩ + (2 : ℤ) • W, ?_⟩
       rw [show m' = -(n : ℤ) by omega, zpow_neg, zpow_natCast, Units.inv_pow_eq_pow_inv]
-      exact one_add_four_star_pow_aux (u⁻¹ : RelQuadRingˣ).1 U ⟨U.re, 0⟩ W n hinv' hW'
+      exact one_add_four_star_pow_aux (u⁻¹ : RelQuadRingˣ).val U ⟨U.re, 0⟩ W n hinv' hW'
   | succ r ih =>
     rcases ih with ⟨W, hW⟩
     refine ⟨W + ((2 : ℤ) ^ r) • ((m' • U) * (m' • U)) +
@@ -973,20 +980,20 @@ private lemma skolem_two_adic_descent {s a₀ b₀ M N : ℤ}
       (s = -1 ∧ a₀ = -1 ∧ b₀ = 1))
     {Y Z : TzanakisCubicInt} (hYZ : Y = Z * tau Z)
     (hrep : (⟨Y, Z⟩ : RelQuadRing) =
-      s • (⟨1, 1⟩ * (f1Unit ^ (a₀ + 4 * M) * f2Unit ^ (b₀ + 2 * N) : RelQuadRingˣ).1)) :
+      s • (⟨1, 1⟩ * (f1Unit ^ (a₀ + 4 * M) * f2Unit ^ (b₀ + 2 * N) : RelQuadRingˣ).val)) :
     M = 0 ∧ N = 0 := by
   by_contra hMN
   obtain ⟨k, m', n', rfl, rfl, hodd⟩ := exists_odd_of_pair_ne_zero (by tauto)
-  have hf1_norm : (f1Unit ^ 4 : RelQuadRingˣ).1.norm = 1 := by
-    have : f1Unit.1.norm = 1 := by simp [f1Unit, eta1Unit, unitOfRelNormOne, norm_eta1]
+  have hf1_norm : (f1Unit ^ 4 : RelQuadRingˣ).val.norm = 1 := by
+    have : f1Unit.val.norm = 1 := by simp [f1Unit, eta1Unit, unitOfRelNormOne, norm_eta1]
     rw [Units.val_pow_eq_pow_val, map_pow, this, one_pow]
-  have hf2_norm : (f2Unit ^ 2 : RelQuadRingˣ).1.norm = 1 := by
-    have : f2Unit.1.norm = 1 := by
+  have hf2_norm : (f2Unit ^ 2 : RelQuadRingˣ).val.norm = 1 := by
+    have : f2Unit.val.norm = 1 := by
       simp [f2Unit, Units.val_mul, eta1Unit, unitOfRelNormOne, norm_eta1, eta2Unit, norm_eta2]
     rw [Units.val_pow_eq_pow_val, map_pow, this, one_pow]
   obtain ⟨W₁, hW₁⟩ := relQuad_unit_two_pow_mul_mod hf1_norm f1_pow_four_eq k m'
   obtain ⟨W₂, hW₂⟩ := relQuad_unit_two_pow_mul_mod hf2_norm f2_pow_two_eq k n'
-  let base : RelQuadRing := s • (⟨1, 1⟩ * (f1Unit ^ a₀ * f2Unit ^ b₀ : RelQuadRingˣ).1)
+  let base : RelQuadRing := s • (⟨1, 1⟩ * (f1Unit ^ a₀ * f2Unit ^ b₀ : RelQuadRingˣ).val)
   have hm1 : f1Unit ^ (4 * ((2 : ℤ) ^ k * m')) = (f1Unit ^ 4) ^ ((2 : ℤ) ^ k * m') := by
     have h4 : ((4 : ℕ) : ℤ) = 4 := rfl
     rw [← h4, ← zpow_natCast, ← zpow_mul]
@@ -1001,7 +1008,7 @@ private lemma skolem_two_adic_descent {s a₀ b₀ M N : ℤ}
       ((2 : ℤ) ^ (k + 3)) • (base * W₃) := by
     rw [hrep, commGroup_zpow_split, hm1, hm2, Units.val_mul (f1Unit ^ a₀ * f2Unit ^ b₀),
       Units.val_mul ((f1Unit ^ 4) ^ ((2 : ℤ) ^ k * m')), hW₁, hW₂]
-    have hsm : s • (⟨1, 1⟩ * ((f1Unit ^ a₀ * f2Unit ^ b₀ : RelQuadRingˣ).1 *
+    have hsm : s • (⟨1, 1⟩ * ((f1Unit ^ a₀ * f2Unit ^ b₀ : RelQuadRingˣ).val *
         ((1 + ((2 : ℤ) ^ (k + 2)) • (m' • u1Elem) + ((2 : ℤ) ^ (k + 3)) • W₁) *
           (1 + ((2 : ℤ) ^ (k + 2)) • (n' • u2Elem) + ((2 : ℤ) ^ (k + 3)) • W₂)))) =
         base * ((1 + ((2 : ℤ) ^ (k + 2)) • (m' • u1Elem) + ((2 : ℤ) ^ (k + 3)) • W₁) *
@@ -1134,15 +1141,15 @@ theorem cube_sub_three_mul_mul_sq_sub_cube_eq_one_iff {x y : ℤ} :
       norm_num⟩
   obtain ⟨x₀, y₀, c, d, horbit, hu₀⟩ := exists_orbit_even_rep h
   let X₁ : TzanakisCubicIntˣ := t1Unit ^ c * t2Unit ^ d
-  have hX₁_sq : (X₁.1) ^ 2 = ⟨x₀, -y₀, 0⟩ := by
+  have hX₁_sq : (X₁.val) ^ 2 = ⟨x₀, -y₀, 0⟩ := by
     rw [← Units.val_pow_eq_pow_val, hu₀]
-  have hXnorm : cubicNorm X₁.1 = 1 := cubicNorm_tPow c d
+  have hXnorm : cubicNorm X₁.val = 1 := cubicNorm_tPow c d
   obtain ⟨hrel1, hYZ_tau, hYZ_mul⟩ := t2_mul_yz_eq_one_add_t2_inv X₁ hX₁_sq hXnorm
   obtain ⟨s, a, b, hs, hrep⟩ := yz_relQuad_repr hrel1
   obtain ⟨a₀, b₀, M, N, hbase, ha, hb⟩ :=
     mod_reduction_base_cases hXnorm hs hYZ_mul hYZ_tau hrep
-  have hYZ_re : (tauUnit (tauUnit X₁) * X₁⁻¹).1 =
-      (tauUnit X₁ * X₁⁻¹).1 * tau (tauUnit X₁ * X₁⁻¹).1 := congrArg Units.val hYZ_tau
+  have hYZ_re : (tauUnit (tauUnit X₁) * X₁⁻¹).val =
+      (tauUnit X₁ * X₁⁻¹).val * tau (tauUnit X₁ * X₁⁻¹).val := congrArg Units.val hYZ_tau
   rw [ha, hb] at hrep
   obtain ⟨rfl, rfl⟩ := skolem_two_adic_descent hbase hYZ_re hrep
   rw [mul_zero, add_zero, mul_zero, add_zero] at hrep
@@ -1156,9 +1163,9 @@ theorem cube_sub_three_mul_mul_sq_sub_cube_eq_one_iff {x y : ℤ} :
     · have hYZ1 : (tauUnit (tauUnit X₁) * X₁⁻¹) * (tauUnit X₁ * X₁⁻¹) = 1 := by
         apply Units.ext
         rw [Units.val_mul]
-        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).1 = 1 := by
+        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).val = 1 := by
           simpa using congrArg QuadraticAlgebra.re hrep
-        have him : (tauUnit X₁ * X₁⁻¹).1 = 1 := by
+        have him : (tauUnit X₁ * X₁⁻¹).val = 1 := by
           simpa using congrArg QuadraticAlgebra.im hrep
         rw [hre, him, mul_one, Units.val_one]
       rw [hYZ1, eq_comm, hXinv3] at hYZ_mul
@@ -1169,15 +1176,15 @@ theorem cube_sub_three_mul_mul_sq_sub_cube_eq_one_iff {x y : ℤ} :
       have h1 : (⟨x₀, -y₀, 0⟩ : TzanakisCubicInt) = 1 := by simpa [X₁] using hX₁_sq.symm
       exact Or.inl ⟨congrArg TzanakisCubic.a₀ h1,
         by have := congrArg TzanakisCubic.a₁ h1; simp at this; omega⟩
-    · have hYZ_prod : (tauUnit (tauUnit X₁) * X₁⁻¹).1 * (tauUnit X₁ * X₁⁻¹).1 =
-          ((t1Unit * t2Unit) ^ 3 : TzanakisCubicIntˣ).1 := by
-        have hval : ((1 : ℤ) • (⟨1, 1⟩ * (f1Unit ^ (1 : ℤ) * f2Unit ^ (1 : ℤ) : RelQuadRingˣ).1) :
+    · have hYZ_prod : (tauUnit (tauUnit X₁) * X₁⁻¹).val * (tauUnit X₁ * X₁⁻¹).val =
+          ((t1Unit * t2Unit) ^ 3 : TzanakisCubicIntˣ).val := by
+        have hval : ((1 : ℤ) • (⟨1, 1⟩ * (f1Unit ^ (1 : ℤ) * f2Unit ^ (1 : ℤ) : RelQuadRingˣ).val) :
             RelQuadRing) = ⟨⟨-1, 1, 1⟩, ⟨0, -1, -1⟩⟩ := by
           ext <;> decide
         rw [hval] at hrep
-        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).1 = ⟨-1, 1, 1⟩ :=
+        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).val = ⟨-1, 1, 1⟩ :=
           congrArg QuadraticAlgebra.re hrep
-        have him : (tauUnit X₁ * X₁⁻¹).1 = ⟨0, -1, -1⟩ :=
+        have him : (tauUnit X₁ * X₁⁻¹).val = ⟨0, -1, -1⟩ :=
           congrArg QuadraticAlgebra.im hrep
         rw [hre, him]; ext <;> decide
       have hprod_unit : X₁⁻¹ ^ 3 = (t1Unit * t2Unit) ^ 3 := by
@@ -1197,16 +1204,16 @@ theorem cube_sub_three_mul_mul_sq_sub_cube_eq_one_iff {x y : ℤ} :
         rw [← hX₁_sq]; dsimp [X₁]; ext <;> decide
       exact Or.inr ⟨congrArg TzanakisCubic.a₀ hval2,
         by have := congrArg TzanakisCubic.a₁ hval2; simp at this; omega⟩
-    · have hYZ_prod : (tauUnit (tauUnit X₁) * X₁⁻¹).1 * (tauUnit X₁ * X₁⁻¹).1 =
-          (t1Unit⁻¹ * t2Unit⁻¹ ^ 2 : TzanakisCubicIntˣ).1 := by
+    · have hYZ_prod : (tauUnit (tauUnit X₁) * X₁⁻¹).val * (tauUnit X₁ * X₁⁻¹).val =
+          (t1Unit⁻¹ * t2Unit⁻¹ ^ 2 : TzanakisCubicIntˣ).val := by
         have hval : ((-1 : ℤ) • (⟨1, 1⟩ *
-            (f1Unit ^ (-1 : ℤ) * f2Unit ^ (1 : ℤ) : RelQuadRingˣ).1) : RelQuadRing) =
+            (f1Unit ^ (-1 : ℤ) * f2Unit ^ (1 : ℤ) : RelQuadRingˣ).val) : RelQuadRing) =
             ⟨⟨1, 1, -1⟩, ⟨-2, -1, 1⟩⟩ := by
           ext <;> decide
         rw [hval] at hrep
-        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).1 = ⟨1, 1, -1⟩ :=
+        have hre : (tauUnit (tauUnit X₁) * X₁⁻¹).val = ⟨1, 1, -1⟩ :=
           congrArg QuadraticAlgebra.re hrep
-        have him : (tauUnit X₁ * X₁⁻¹).1 = ⟨-2, -1, 1⟩ :=
+        have him : (tauUnit X₁ * X₁⁻¹).val = ⟨-2, -1, 1⟩ :=
           congrArg QuadraticAlgebra.im hrep
         rw [hre, him]; ext <;> decide
       have hprod_unit : X₁⁻¹ ^ 3 = t1Unit⁻¹ * t2Unit⁻¹ ^ 2 := by
@@ -1275,31 +1282,33 @@ theorem sq_add_self_add_one_eq_cube_iff {u v : ℤ} :
       (by decide)).mp (QuadraticAlgebra.classNumber_eq_one_of_mod_four_eq_one_of_natAbs_le_nine
         (by decide) (by decide))
   obtain ⟨δ, uUnit, hu⟩ := exists_associated_pow_of_mul_eq_pow' hcop hprod
-  have hunorm : uUnit.1.norm = 1 := by
+  have hunorm : uUnit.val.norm = 1 := by
     have h1 := Int.isUnit_iff.mp (QuadraticAlgebra.isUnit_iff_norm_isUnit.mp uUnit.isUnit)
-    have hnn : 0 ≤ uUnit.1.norm := by
+    have hnn : 0 ≤ uUnit.val.norm := by
       rw [QuadraticAlgebra.norm_def]
-      nlinarith [sq_nonneg (2 * uUnit.1.re + uUnit.1.im), sq_nonneg uUnit.1.im]
+      nlinarith [sq_nonneg (2 * uUnit.val.re + uUnit.val.im), sq_nonneg uUnit.val.im]
     omega
-  have hu_cases : uUnit.1 = ⟨1, 0⟩ ∨ uUnit.1 = ⟨-1, 0⟩ ∨ uUnit.1 = ⟨0, 1⟩ ∨
-      uUnit.1 = ⟨0, -1⟩ ∨ uUnit.1 = ⟨-1, 1⟩ ∨ uUnit.1 = ⟨1, -1⟩ := by
+  have hu_cases : uUnit.val = ⟨1, 0⟩ ∨ uUnit.val = ⟨-1, 0⟩ ∨ uUnit.val = ⟨0, 1⟩ ∨
+      uUnit.val = ⟨0, -1⟩ ∨ uUnit.val = ⟨-1, 1⟩ ∨ uUnit.val = ⟨1, -1⟩ := by
     rw [QuadraticAlgebra.norm_def] at hunorm
-    have h4 : (2 * uUnit.1.re + uUnit.1.im) ^ 2 + 3 * uUnit.1.im ^ 2 = 4 := by linarith
-    have him1 : -1 ≤ uUnit.1.im := by
-      nlinarith [sq_nonneg (2 * uUnit.1.re + uUnit.1.im), sq_nonneg uUnit.1.im]
-    have him2 : uUnit.1.im ≤ 1 := by
-      nlinarith [sq_nonneg (2 * uUnit.1.re + uUnit.1.im), sq_nonneg uUnit.1.im]
-    interval_cases hm : uUnit.1.im
-    · have hre : uUnit.1.re = 0 ∨ uUnit.1.re = 1 := by
-        rcases sq_eq_one_iff.mp (by linarith : (2 * uUnit.1.re - 1) ^ 2 = 1) with h' | h' <;> omega
+    have h4 : (2 * uUnit.val.re + uUnit.val.im) ^ 2 + 3 * uUnit.val.im ^ 2 = 4 := by linarith
+    have him1 : -1 ≤ uUnit.val.im := by
+      nlinarith [sq_nonneg (2 * uUnit.val.re + uUnit.val.im), sq_nonneg uUnit.val.im]
+    have him2 : uUnit.val.im ≤ 1 := by
+      nlinarith [sq_nonneg (2 * uUnit.val.re + uUnit.val.im), sq_nonneg uUnit.val.im]
+    interval_cases hm : uUnit.val.im
+    · have hre : uUnit.val.re = 0 ∨ uUnit.val.re = 1 := by
+        rcases sq_eq_one_iff.mp (by linarith : (2 * uUnit.val.re - 1) ^ 2 =
+            1) with h' | h' <;> omega
       rcases hre with hr | hr
       · exact Or.inr (Or.inr (Or.inr (Or.inl (QuadraticAlgebra.ext hr hm))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (QuadraticAlgebra.ext hr hm)))))
-    · rcases sq_eq_one_iff.mp (by linarith : uUnit.1.re ^ 2 = 1) with hr | hr
+    · rcases sq_eq_one_iff.mp (by linarith : uUnit.val.re ^ 2 = 1) with hr | hr
       · exact Or.inl (QuadraticAlgebra.ext hr hm)
       · exact Or.inr (Or.inl (QuadraticAlgebra.ext hr hm))
-    · have hre : uUnit.1.re = 0 ∨ uUnit.1.re = -1 := by
-        rcases sq_eq_one_iff.mp (by linarith : (2 * uUnit.1.re + 1) ^ 2 = 1) with h' | h' <;> omega
+    · have hre : uUnit.val.re = 0 ∨ uUnit.val.re = -1 := by
+        rcases sq_eq_one_iff.mp (by linarith : (2 * uUnit.val.re + 1) ^ 2 =
+            1) with h' | h' <;> omega
       rcases hre with hr | hr
       · exact Or.inr (Or.inr (Or.inl (QuadraticAlgebra.ext hr hm)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (QuadraticAlgebra.ext hr hm)))))

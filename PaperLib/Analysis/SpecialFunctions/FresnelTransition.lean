@@ -33,6 +33,11 @@ transition function `Real.fresnelTransition` with its high-frequency limit `1` a
   `Real.half_le_fresnelTransition_of_two_le`, `Real.exists_pos_fresnelTransition_pos`:
   Kouyoumjian–Pathak Fresnel transition function, improper-integral limit, high-frequency
   asymptotics, and non-degeneracy witnesses.
+
+## References
+
+* Davide Pradovera, Monica Nonino, Ilaria Perugia, *Geometry-based approximation of waves in
+  complex domains*, arXiv:2301.13613 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -86,6 +86,9 @@ structures and varieties over `FirstOrder.Language`, under standard Lean axioms:
 - A. Ursini, *On subtractive varieties, I*, Algebra Universalis, 1994.
 - P. M. Idziak, K. Słomczyńska, and A. Wroński, *Equivalential Algebras: A Study of Fregean
   Varieties*, Memoirs of the American Mathematical Society, 2009.
+* Tomasz Kowalski, Katarzyna Słomczyńska, *A generic construction of free algebras in varieties
+  of Hilbert algebras and Brouwerian semilattices*, arXiv:2607.18852 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -666,25 +669,25 @@ IsCompletelyMeetIrred μ})` sending `a` to `{μ | μ (oneVal one M) a}`. -/
 @[expose] def heytingEmbeddingFromCm {L : Language.{u, v}} (one : L.Term Empty) (M : Type w)
     [L.Structure M] :
     M → OrderDual (UpperSet {μ : L.Congruence M // IsCompletelyMeetIrred μ}) :=
-  fun a ↦ OrderDual.toDual ⟨{μ | μ.1 (oneVal one M) a}, fun _ _ hle ha ↦ hle ha⟩
+  fun a ↦ OrderDual.toDual ⟨{μ | μ.val (oneVal one M) a}, fun _ _ hle ha ↦ hle ha⟩
 
 /-- Definitional unfolding of `heytingEmbeddingFromCm one M a`. -/
 theorem heytingEmbeddingFromCm_def {L : Language.{u, v}} (one : L.Term Empty) (M : Type w)
     [L.Structure M] (a : M) : heytingEmbeddingFromCm one M a =
-      OrderDual.toDual ⟨{μ | μ.1 (oneVal one M) a}, fun _ _ hle ha ↦ hle ha⟩ := rfl
+      OrderDual.toDual ⟨{μ | μ.val (oneVal one M) a}, fun _ _ hle ha ↦ hle ha⟩ := rfl
 
 @[simp, grind =] theorem mem_ofDual_heytingEmbeddingFromCm {L : Language.{u, v}}
     {one : L.Term Empty} {M : Type w} [L.Structure M] {a : M}
     {μ : {μ : L.Congruence M // IsCompletelyMeetIrred μ}} :
     μ ∈ (OrderDual.ofDual (heytingEmbeddingFromCm one M a) :
-      UpperSet {μ : L.Congruence M // IsCompletelyMeetIrred μ}) ↔ μ.1 (oneVal one M) a := Iff.rfl
+      UpperSet {μ : L.Congruence M // IsCompletelyMeetIrred μ}) ↔ μ.val (oneVal one M) a := Iff.rfl
 
 /-- `heytingEmbeddingFromCm` maps `oneVal one M` to `⊤`. -/
 @[simp] theorem heytingEmbeddingFromCm_oneVal {L : Language.{u, v}} (one : L.Term Empty)
     (M : Type w) [L.Structure M] : heytingEmbeddingFromCm one M (oneVal one M) = ⊤ := by
   apply OrderDual.ofDual.injective
   ext μ
-  simp [(μ.1).refl (oneVal one M)]
+  simp [(μ.val).refl (oneVal one M)]
 
 /-- `heytingEmbeddingFromCm one M a ≤ heytingEmbeddingFromCm one M b ↔ congLe L one a b`. -/
 theorem heytingEmbeddingFromCm_le_iff {L : Language.{u, v}} (one : L.Term Empty) (M : Type w)
@@ -795,10 +798,10 @@ theorem not_isCongrPermutableClass_classHSP_boolAnd :
     Congruence.principal_le_iff.mpr rfl
   have hβ : β ≤ Congruence.ker ((Hom.snd binLanguage BoolAnd BoolAnd).comp S.subtype.toHom) :=
     Congruence.principal_le_iff.mpr rfl
-  have hw1 : w.1.1.toBool = true := congrArg BoolAnd.toBool ((Congruence.ker_rel _).mp (hα hwb))
-  have hw2 : w.1.2.toBool = false :=
+  have hw1 : w.val.1.toBool = true := congrArg BoolAnd.toBool ((Congruence.ker_rel _).mp (hα hwb))
+  have hw2 : w.val.2.toBool = false :=
     congrArg BoolAnd.toBool ((Congruence.ker_rel _).mp (hβ hwa)).symm
-  have hle : w.1.1.toBool ≤ w.1.2.toBool := w.2
+  have hle : w.val.1.toBool ≤ w.val.2.toBool := w.property
   rw [hw1, hw2] at hle
   revert hle
   decide

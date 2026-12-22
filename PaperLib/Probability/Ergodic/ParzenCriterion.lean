@@ -55,6 +55,12 @@ for stationary centered Gaussian sequences, and applies it to canonical fraction
   noise for `0 < H < 1`.
 - `ProbabilityTheory.exists_nontrivial_isErgodicProcess_gaussian`,
   `ProbabilityTheory.not_isErgodicProcess_parzen_constReal`: separation witnesses.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wyłomańska, Aleksei Chechkin, *Riemann-Liouville fractional
+  Brownian motion with random Hurst exponent*, arXiv:2410.11546 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

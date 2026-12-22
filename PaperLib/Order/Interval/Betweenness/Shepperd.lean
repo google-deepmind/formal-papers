@@ -50,6 +50,9 @@ unique lines **B'**.
   Math. Soc. **18** (1917), 301–325, doi:10.1090/s0002-9947-1917-1501071-5.
 * E. V. Huntington, *A New Set of Postulates for Betweenness, with Proof of Complete Independence*,
   Trans. Amer. Math. Soc. **26** (1924), 257–282, doi:10.1090/s0002-9947-1924-1501278-0.
+* Guillermo Gamboa Quintero, Martín Matamala, Juan Pablo Peña, *A characterization of locally
+  ordered ternary relations in terms of digraphs*, arXiv:2509.11956 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -89,6 +89,8 @@ sequential convergence theory of Silva spaces:
   Generalized Functions*, Academic Press, 1968.
 - H. Komatsu, *Projective and injective limits of weakly compact sequences of locally convex
   spaces*, J. Math. Soc. Japan 19 (1967), 366–383.
+* D. Alpay, P. Cerejeiras, U. Kähler, *Generalized Grassmann algebras and applications to
+  stochastic processes*, arXiv:2103.11449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,23 +110,11 @@ private noncomputable def homeoImageOfCompact {Y Z : Type*}
     {K' : Set Y} (hK' : IsCompact K') : K' ≃ₜ (φ '' K') := by
   have : CompactSpace K' := isCompact_iff_compactSpace.mp hK'
   let e : K' ≃ (φ '' K') :=
-    Equiv.ofBijective (fun y : K' ↦ ⟨φ y.1, mem_image_of_mem φ y.2⟩)
+    Equiv.ofBijective (fun y : K' ↦ ⟨φ y.val, mem_image_of_mem φ y.property⟩)
       ⟨fun a b hab ↦ Subtype.ext (hφ_inj (congr_arg Subtype.val hab)),
        fun ⟨_, y, hy, rfl⟩ ↦ ⟨⟨y, hy⟩, rfl⟩⟩
   exact Continuous.homeoOfEquivCompactToT2 (f := e)
-    ((hφ_cont.comp continuous_subtype_val).subtype_mk _)
-
-/-- If the continuous dual of $L$ separates points of $L$, then the continuous dual of the weak
-space $(L, \sigma(L, L'))$ also separates points. -/
-private lemma separatingDual_weakSpace {𝕜 L : Type*} [RCLike 𝕜]
-    [AddCommGroup L] [Module 𝕜 L] [TopologicalSpace L]
-    [SeparatingDual 𝕜 L] : SeparatingDual 𝕜 (WeakSpace 𝕜 L) :=
-  ⟨fun {x} hx ↦ by
-    have hx' : (toWeakSpace 𝕜 L).symm x ≠ 0 := fun h ↦
-      hx (by simpa using congr_arg (toWeakSpace 𝕜 L) h)
-    obtain ⟨f, hf⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hx'
-    refine ⟨{ toLinearMap := f.toLinearMap.comp (toWeakSpace 𝕜 L).symm.toLinearMap
-              cont := WeakBilin.eval_continuous (topDualPairing 𝕜 L).flip f }, hf⟩⟩
+    ((hφ_cont.comp continuous_subtypeVal).subtype_mk _)
 
 end InternalHelpers
 
@@ -150,7 +140,6 @@ theorem isVonNBounded_weakSpace_iff_exists_subset_image_closedBall
     {A : Set L} :
     Bornology.IsVonNBounded 𝕜 (toWeakSpace 𝕜 L '' A) ↔
       ∃ j : ℕ, ∃ R : ℝ, A ⊆ ι j '' closedBall 0 R := by
-  have : SeparatingDual 𝕜 (WeakSpace 𝕜 L) := separatingDual_weakSpace
   let ιw : ∀ n, B n →L[𝕜] WeakSpace 𝕜 L := fun n ↦ (toWeakSpaceCLM 𝕜 L).comp (ι n)
   have hιw : ∀ n, (ιw (n + 1)).comp (T n) = ιw n := fun n ↦ by
     ext x
@@ -160,24 +149,24 @@ theorem isVonNBounded_weakSpace_iff_exists_subset_image_closedBall
     (toWeakSpaceCLM_bijective (𝕜 := 𝕜) (E := L)).1.comp (hinj n)
   have hcoverw : ∀ x : WeakSpace 𝕜 L, ∃ n, ∃ y, ιw n y = x := fun x ↦ by
     obtain ⟨n, y, hy⟩ := hcover ((toWeakSpace 𝕜 L).symm x)
-    exact ⟨n, y, by simpa [ιw, toWeakSpaceCLM_eq_toWeakSpace] using congr_arg (toWeakSpace 𝕜 L) hy⟩
+    exact ⟨n, y, by simpa [ιw, toWeakSpaceCLM_apply] using congr_arg (toWeakSpace 𝕜 L) hy⟩
   have hfinalw : ∀ ψ : WeakSpace 𝕜 L →ₗ[𝕜] 𝕜, (∀ n, Continuous (ψ ∘ ιw n)) → Continuous ψ := by
     intro ψ hψ
     let ψ₀ : L →ₗ[𝕜] 𝕜 := ψ.comp (toWeakSpace 𝕜 L).toLinearMap
     have hψ₀ : Continuous ψ₀ := hfinal ψ₀ fun n ↦ by
-      simpa [ψ₀, ιw, Function.comp_def, toWeakSpaceCLM_eq_toWeakSpace] using hψ n
+      simpa [ψ₀, ιw, Function.comp_def, toWeakSpaceCLM_apply] using hψ n
     let φ : StrongDual 𝕜 L := ⟨ψ₀, hψ₀⟩
-    have hEq : (ψ : WeakSpace 𝕜 L → 𝕜) = fun x : WeakSpace 𝕜 L ↦ (topDualPairing 𝕜 L).flip x φ := by
+    have hEq : (ψ : WeakSpace 𝕜 L → 𝕜) = fun x : WeakSpace 𝕜 L ↦ WeakSpace.pairing 𝕜 L x φ := by
       ext x
-      change ψ x = φ ((toWeakSpace 𝕜 L).symm x)
-      simp [φ, ψ₀]
+      rw [← WeakSpace.pairing_apply_apply]
+      exact (congrArg ψ ((toWeakSpace 𝕜 L).apply_symm_apply x)).symm
     rw [hEq]
-    exact WeakBilin.eval_continuous (topDualPairing 𝕜 L).flip φ
+    exact LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 L) φ
   rw [TauCeti.isVonNBounded_iff_exists_subset_image_closedBall hT hιw hinjw hcoverw hfinalw]
   refine exists_congr fun j ↦ exists_congr fun R ↦ ?_
   have himg : ιw j '' closedBall 0 R = toWeakSpace 𝕜 L '' (ι j '' closedBall 0 R) := by
     ext x
-    simp [ιw, toWeakSpaceCLM_eq_toWeakSpace]
+    simp [ιw, toWeakSpaceCLM_apply]
   rw [himg, image_subset_image_iff (toWeakSpace 𝕜 L).injective]
 
 /-- In a weakly compact inductive limit $L$ with separating continuous dual and final functional
@@ -231,7 +220,7 @@ theorem isCompact_weakSpace_iff_exists_isCompact_step
     let ιw : B (j + 1) →L[𝕜] WeakSpace 𝕜 L := (toWeakSpaceCLM 𝕜 L).comp (ι (j + 1))
     have hpre_eq : ι (j + 1) ⁻¹' K = ιw ⁻¹' (toWeakSpace 𝕜 L '' K) := by
       ext z
-      simp only [mem_preimage, ιw, ContinuousLinearMap.comp_apply, toWeakSpaceCLM_eq_toWeakSpace,
+      simp only [mem_preimage, ιw, ContinuousLinearMap.comp_apply, toWeakSpaceCLM_apply,
         mem_image, (toWeakSpace 𝕜 L).injective.eq_iff, exists_eq_right]
     have hpre_closed : IsClosed (ι (j + 1) ⁻¹' K) := by
       rw [hpre_eq]
@@ -245,7 +234,7 @@ theorem isCompact_weakSpace_iff_exists_isCompact_step
   · rintro ⟨j, K', hK', rfl⟩
     have himg : toWeakSpace 𝕜 L '' (ι j '' K') = ((toWeakSpaceCLM 𝕜 L).comp (ι j)) '' K' := by
       ext x
-      simp [toWeakSpaceCLM_eq_toWeakSpace]
+      simp [toWeakSpaceCLM_apply]
     rw [himg]
     exact hK'.image ((toWeakSpaceCLM 𝕜 L).comp (ι j)).continuous
 
@@ -261,8 +250,7 @@ theorem isCompact_iff_exists_isCompact_step
     {K : Set L} :
     IsCompact K ↔ ∃ j : ℕ, ∃ K' : Set (B j), IsCompact K' ∧ ι j '' K' = K := by
   refine ⟨fun hK ↦ ?_, fun ⟨j, K', hK', hK'_eq⟩ ↦ hK'_eq ▸ hK'.image (ι j).continuous⟩
-  have hKw : IsCompact (toWeakSpace 𝕜 L '' K) := by
-    simpa [toWeakSpaceCLM_eq_toWeakSpace] using hK.image (toWeakSpaceCLM 𝕜 L).continuous
+  have hKw : IsCompact (toWeakSpace 𝕜 L '' K) := hK.image WeakSpace.continuous_toWeakSpace
   exact (isCompact_weakSpace_iff_exists_isCompact_step hT hι hinj hcover hfinal).mp hKw
 
 /-- **Coincidence of weak and strong compactness in a Silva space.** A subset $K \subseteq L$ of a
@@ -303,22 +291,22 @@ theorem continuousOn_weakSpace_of_isCompact_factors
   have hmem : ∀ x ∈ s, toWeakSpace 𝕜 L (f x) ∈ φ '' K' := fun x hx ↦ by
     have hfx : f x ∈ ι j '' K' := hK'_eq.symm ▸ mem_image_of_mem f hx
     rcases hfx with ⟨y, hy, hyx⟩
-    exact ⟨y, hy, by simp [φ, toWeakSpaceCLM_eq_toWeakSpace, hyx]⟩
-  let fsub : s → φ '' K' := fun x ↦ ⟨toWeakSpace 𝕜 L (f x.1), hmem x.1 x.2⟩
+    exact ⟨y, hy, by simp [φ, toWeakSpaceCLM_apply, hyx]⟩
+  let fsub : s → φ '' K' := fun x ↦ ⟨toWeakSpace 𝕜 L (f x.val), hmem x.val x.property⟩
   have hfsub : Continuous fsub := (continuousOn_iff_continuous_domRestrict.mp hf).subtype_mk _
-  let g : X → B j := fun x ↦ if hx : x ∈ s then (h.symm (fsub ⟨x, hx⟩)).1 else 0
+  let g : X → B j := fun x ↦ if hx : x ∈ s then (h.symm (fsub ⟨x, hx⟩)).val else 0
   refine ⟨j, g, ?_, fun x hx ↦ ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
-    have hres : s.domRestrict g = fun x : s ↦ (h.symm (fsub x)).1 := by
+    have hres : s.domRestrict g = fun x : s ↦ (h.symm (fsub x)).val := by
       ext x
       simp [g]
     rw [hres]
-    exact continuous_subtype_val.comp (h.symm.continuous.comp hfsub)
+    exact continuous_subtypeVal.comp (h.symm.continuous.comp hfsub)
   · apply (toWeakSpace 𝕜 L).injective
-    have hval : φ (g x) = (h (h.symm (fsub ⟨x, hx⟩))).1 := by
+    have hval : φ (g x) = (h (h.symm (fsub ⟨x, hx⟩))).val := by
       simp only [g, hx, ↓reduceDIte]
       rfl
-    simpa [φ, toWeakSpaceCLM_eq_toWeakSpace, fsub] using hval
+    simpa [φ, toWeakSpaceCLM_apply, fsub] using hval
 
 /-- **Factoring of continuous maps on compact sets.** Every continuous map $f \colon X \to L$ on a
 compact subset $s \subseteq X$ into a Silva space factors through a single step $B_j$ as a
@@ -430,17 +418,17 @@ theorem tendsto_weakSpace_iff_exists_tendsto_step
       ⟨toWeakSpace 𝕜 L (u k), hmem (u k) (mem_insert_of_mem x ⟨k, rfl⟩)⟩
     let xsub : φ '' K' := ⟨toWeakSpace 𝕜 L x, hmem x (mem_insert x _)⟩
     have husub : Tendsto usub atTop (𝓝 xsub) := tendsto_subtype_rng.mpr hu
-    refine ⟨j, fun k ↦ (h.symm (usub k)).1, (h.symm xsub).1, ?_, fun k ↦ ?_, ?_⟩
-    · exact ((continuous_subtype_val.comp h.symm.continuous).tendsto xsub).comp husub
+    refine ⟨j, fun k ↦ (h.symm (usub k)).val, (h.symm xsub).val, ?_, fun k ↦ ?_, ?_⟩
+    · exact ((continuous_subtypeVal.comp h.symm.continuous).tendsto xsub).comp husub
     · apply (toWeakSpace 𝕜 L).injective
-      have hval : φ (h.symm (usub k)).1 = (h (h.symm (usub k))).1 := rfl
-      simpa [φ, toWeakSpaceCLM_eq_toWeakSpace, usub] using hval
+      have hval : φ (h.symm (usub k)).val = (h (h.symm (usub k))).val := rfl
+      simpa [φ, toWeakSpaceCLM_apply, usub] using hval
     · apply (toWeakSpace 𝕜 L).injective
-      have hval : φ (h.symm xsub).1 = (h (h.symm xsub)).1 := rfl
-      simpa [φ, toWeakSpaceCLM_eq_toWeakSpace, xsub] using hval
+      have hval : φ (h.symm xsub).val = (h (h.symm xsub)).val := rfl
+      simpa [φ, toWeakSpaceCLM_apply, xsub] using hval
   · rintro ⟨j, v, y, hv, hvu, hy⟩
     have hcont := ((toWeakSpaceCLM 𝕜 L).comp (ι j)).continuous.tendsto y
-    simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, toWeakSpaceCLM_eq_toWeakSpace,
+    simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, toWeakSpaceCLM_apply,
       hvu, hy] using hcont.comp hv
 
 /-- **Step lifting of convergent sequences in a Silva space.** A sequence $(u_k)$ in a compact
@@ -543,7 +531,7 @@ theorem exists_infiniteDimensional_compactInductiveLimit (𝕜 : Type*) [RCLike 
         rintro f₁ f₂ ⟨n₁, x₁, hf₁⟩ ⟨n₂, x₂, hf₂⟩
         let N := max n₁ n₂
         refine ⟨N, (D ^ (N - n₁)) x₁ + (D ^ (N - n₂)) x₂, fun m ↦ ?_⟩
-        simp only [Pi.add_apply, lp.coeFn_add, hf₁ m, hf₂ m, mul_add]
+        simp only [Pi.add_apply, FunLike.coe_add, hf₁ m, hf₂ m, mul_add]
         have hstep (k n : ℕ) (hkn : n ≤ k) (x : lp (fun _ : ℕ ↦ 𝕜) 2) :
             (((2 : ℝ) ^ (k * m) : ℝ) : 𝕜) * ((D ^ (k - n)) x m) =
               (((2 : ℝ) ^ (n * m) : ℝ) : 𝕜) * x m := by
@@ -557,7 +545,7 @@ theorem exists_infiniteDimensional_compactInductiveLimit (𝕜 : Type*) [RCLike 
       smul_mem' := by
         rintro c f ⟨n, x, hf⟩
         refine ⟨n, c • x, fun m ↦ ?_⟩
-        simp only [Pi.smul_apply, smul_eq_mul, lp.coeFn_smul, hf m]
+        simp only [Pi.smul_apply, smul_eq_mul, FunLike.coe_smul, hf m]
         ring }
   let j : ∀ _ : ℕ, lp (fun _ : ℕ ↦ 𝕜) 2 →ₗ[𝕜] L := fun n ↦
     { toFun x := ⟨fun m ↦ (((2 : ℝ) ^ (n * m) : ℝ) : 𝕜) * x m, ⟨n, x, fun _ ↦ rfl⟩⟩
@@ -568,7 +556,8 @@ theorem exists_infiniteDimensional_compactInductiveLimit (𝕜 : Type*) [RCLike 
   let _ : TopologicalSpace L := tL
   have htadd : IsTopologicalAddGroup L := inferInstance
   have htsmul : ContinuousSMul 𝕜 L :=
-    TauCeti.FinalLocallyConvexTopology.continuousSMul j
+    TauCeti.FinalLocallyConvexTopology.continuousSMul
+      (fun n ↦ (j n).restrictScalars ℝ) fun n c x ↦ (j n).map_smul c x
   have htlc : LocallyConvexSpace ℝ L := inferInstance
   let ι : ∀ _ : ℕ, lp (fun _ : ℕ ↦ 𝕜) 2 →L[𝕜] L := fun n ↦
     { toLinearMap := j n
@@ -578,13 +567,13 @@ theorem exists_infiniteDimensional_compactInductiveLimit (𝕜 : Type*) [RCLike 
       (fun k ↦ (j k).restrictScalars ℝ) ψ).mpr hψ
   have htsep : SeparatingDual 𝕜 L := by
     refine ⟨fun {f} hf ↦ ?_⟩
-    have hex : ∃ m : ℕ, f.1 m ≠ 0 := by
+    have hex : ∃ m : ℕ, f.val m ≠ 0 := by
       by_contra h
       push Not at h
       exact hf (Subtype.ext (funext h))
     obtain ⟨m, hm⟩ := hex
     let ev : L →ₗ[𝕜] 𝕜 :=
-      { toFun g := g.1 m
+      { toFun g := g.val m
         map_add' _ _ := rfl
         map_smul' _ _ := rfl }
     have hev_cont : Continuous ev := hfinal ev fun n ↦ by
@@ -620,7 +609,7 @@ theorem exists_infiniteDimensional_compactInductiveLimit (𝕜 : Type*) [RCLike 
     congr 2
     rw [one_div, inv_pow, mul_inv_eq_iff_eq_mul₀ (by positivity), ← pow_add,
       Nat.add_mul, one_mul, add_comm]
-  · obtain ⟨n, x, hx⟩ := f.2
+  · obtain ⟨n, x, hx⟩ := f.property
     exact ⟨n, x, Subtype.ext (funext fun m ↦ (hx m).symm)⟩
 
 /-- **Sharpness witness without compact bonding maps.** On the constant inductive spectrum
@@ -650,9 +639,10 @@ theorem sharpness_noncompact_lp_two (𝕜 : Type*) [RCLike 𝕜] :
     have hid : IsCompactOperator (_root_.id : lp (fun _ : ℕ ↦ 𝕜) 2 → lp (fun _ : ℕ ↦ 𝕜) 2) := hcomp
     exact hnot_fin ((isCompactOperator_id_iff_finiteDimensional (𝕜 := 𝕜)).mp hid)
   have hweak_tendsto : Tendsto (fun k ↦ toWeakSpace 𝕜 E (e k)) atTop (𝓝 (toWeakSpace 𝕜 E 0)) := by
-    refine (WeakBilin.tendsto_iff_forall_eval_tendsto (B := (topDualPairing 𝕜 E).flip)
-      (fun x y h ↦ (SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)).mpr
-        fun φ ↦ DFunLike.congr_fun h φ)).mpr fun φ ↦ ?_
+    refine (LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto (B := WeakSpace.pairing 𝕜 E)
+      fun x y h ↦ (toWeakSpace 𝕜 E).symm.injective <|
+        (SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)).mpr fun φ ↦ by
+          simpa [WeakSpace.pairing_apply_apply] using DFunLike.congr_fun h φ).mpr fun φ ↦ ?_
     let y : E := (InnerProductSpace.toDual 𝕜 E).symm φ
     have hφ_eq (z : E) : φ z = @inner 𝕜 E _ y z := by
       simp [y]
@@ -662,11 +652,11 @@ theorem sharpness_noncompact_lp_two (𝕜 : Type*) [RCLike 𝕜] :
       have hsq : Tendsto (fun k : ℕ ↦ ‖y k‖ ^ 2) atTop (𝓝 0) := hnorm_sq.tendsto_atTop_zero
       simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using
         (Real.continuous_sqrt.tendsto 0).comp hsq
-    rw [show (topDualPairing 𝕜 E).flip (toWeakSpace 𝕜 E 0) φ = (0 : 𝕜) from map_zero φ]
+    rw [WeakSpace.pairing_apply_toWeakSpace_apply, map_zero φ]
     refine tendsto_zero_iff_norm_tendsto_zero.mpr ?_
     refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ ?_) hy_zero
-    change ‖φ (e k)‖ ≤ ‖y k‖
-    rw [hφ_eq (e k), lp.inner_single_right (𝕜 := 𝕜) k (1 : 𝕜) y]
+    rw [WeakSpace.pairing_apply_toWeakSpace_apply, hφ_eq (e k),
+      lp.inner_single_right (𝕜 := 𝕜) k (1 : 𝕜) y]
     simp
   have hnot_tendsto : ¬ Tendsto e atTop (𝓝 0) := by
     intro h

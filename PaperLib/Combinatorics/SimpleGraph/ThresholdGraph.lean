@@ -68,6 +68,11 @@ separation witnesses on `Fin 4`:
   `SimpleGraph.weightedThresholdGraph.chromaticNumber_eq_card_of_le`
 - `SimpleGraph.isThresholdGraph_diamondGraph`, `SimpleGraph.not_isThresholdGraph_pathGraph_four`,
   `SimpleGraph.not_isThresholdGraph_cycleGraph_four`
+
+## References
+
+* Xuanlong Ma, Samir Zahirović, Yubo Lv, Yanhong She, *Forbidden subgraphs in enhanced power
+  graphs of finite groups*, arXiv:2104.04754 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

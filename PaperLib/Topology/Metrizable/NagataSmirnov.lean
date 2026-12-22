@@ -62,6 +62,11 @@ space `(Bool, ⊤)`.
   `TopologicalSpace.isSigmaLocallyFiniteCollection_range_singleton_int`,
   `TopologicalSpace.metrizableSpace_int`:
   positive witnesses on Euclidean $\mathbb{R}$, general discrete spaces, and discrete $\mathbb{Z}$.
+
+## References
+
+* Tom Richmond, Eliza Wajch, *A quasi-metrization theorem for hybrid topologies on the real
+  line*, arXiv:2307.16056 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,7 @@ theorem IsSigmaLocallyFinite.isSigmaLocallyFiniteCollection_range
   refine TopologicalSpace.isSigmaLocallyFiniteCollection_iff.mpr
     ⟨fun n ↦ b '' S n, ?_, fun n ↦ ⟨image_subset_range b (S n), ?_⟩⟩
   · rw [← image_iUnion, hScov, image_univ]
-  · let ψ : S n → b '' S n := fun i ↦ ⟨b i.1, mem_image_of_mem b i.2⟩
+  · let ψ : S n → b '' S n := fun i ↦ ⟨b i.val, mem_image_of_mem b i.property⟩
     have hψ : Surjective ψ := by
       rintro ⟨_, i, hi, rfl⟩
       exact ⟨⟨i, hi⟩, rfl⟩
@@ -249,7 +254,7 @@ end PrivatePseudometricHelpers
 
 section Sufficiency
 
-/-! ### Nagata–Smirnov sufficiency (`\label{thm:nagata_smirnov_sufficiency}`) -/
+/-! ### Nagata–Smirnov sufficiency -/
 
 /-- **Nagata–Smirnov Metrization Theorem (sufficiency on regular spaces)**: every regular
 topological space $X$ admitting a $\sigma$-locally finite topological basis collection
@@ -263,17 +268,17 @@ theorem pseudoMetrizableSpace_of_regularSpace_isSigmaLocallyFiniteCollection_bas
   have hFm_sub : ∀ m, F m ⊆ B := fun m ↦ (hF m).1
   have hFm_lf : ∀ m, LocallyFinite (fun U : F m ↦ (U : Set X)) := fun m ↦ (hF m).2
   let V : ∀ (m : ℕ), ℕ → F m → Set X := fun m n U ↦
-    ⋃ (W : {W : F n // closure (W : Set X) ⊆ (U : Set X)}), (W.1 : Set X)
+    ⋃ (W : {W : F n // closure (W : Set X) ⊆ (U : Set X)}), (W.val : Set X)
   have hV_cl_sub : ∀ m n (U : F m), closure (V m n U) ⊆ (U : Set X) := fun m n U ↦ by
     have hlf : LocallyFinite
-        (fun W : {W : F n // closure (W : Set X) ⊆ (U : Set X)} ↦ (W.1 : Set X)) :=
+        (fun W : {W : F n // closure (W : Set X) ⊆ (U : Set X)} ↦ (W.val : Set X)) :=
       (hFm_lf n).comp_injective Subtype.val_injective
     rw [hlf.closure_iUnion]
-    exact iUnion_subset fun W ↦ W.2
+    exact iUnion_subset fun W ↦ W.property
   have hex_f : ∀ (m n : ℕ) (U : F m), ∃ φ : C(X, ℝ),
       EqOn φ 0 (U : Set X)ᶜ ∧ EqOn φ 1 (closure (V m n U)) ∧ ∀ x, φ x ∈ Icc (0 : ℝ) 1 := by
     intro m n U
-    refine exists_continuous_zero_one_of_isClosed (hB.isOpen (hFm_sub m U.2)).isClosed_compl
+    refine exists_continuous_zero_one_of_isClosed (hB.isOpen (hFm_sub m U.property)).isClosed_compl
       isClosed_closure ?_
     exact disjoint_left.mpr fun x hxc hxcl ↦ hxc (hV_cl_sub m n U hxcl)
   choose f hf0 hf1 hfIcc using hex_f
@@ -360,7 +365,7 @@ end Sufficiency
 
 section Characterizations
 
-/-! ### Full Nagata–Smirnov characterizations (`\label{thm:nagata_smirnov_characterization}`) -/
+/-! ### Full Nagata–Smirnov characterizations -/
 
 /-- **Nagata–Smirnov Characterization of Pseudometrizability**: a topological space $X$ is
 pseudometrizable if and only if $X$ is regular and admits a $\sigma$-locally finite topological
@@ -408,7 +413,7 @@ end Characterizations
 section Witnesses
 
 /-! ### Domain-authentic positive, negative, and sharpness witnesses
-(`\label{prop:nagata_smirnov_witnesses}`) -/
+-/
 
 /-- The Sorgenfrey line `TopologicalSpace.SorgenfreyLine` is a $T_3$ space. -/
 theorem t3Space_sorgenfreyLine : T3Space SorgenfreyLine :=

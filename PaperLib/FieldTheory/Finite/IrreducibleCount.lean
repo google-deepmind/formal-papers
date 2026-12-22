@@ -51,6 +51,12 @@ finite.
   `FiniteField.natCard_adjoin_simple_eq_top_pos`: exact enumeration of primitive field generators
   `{x : L // K⟮x⟯ = ⊤}` of a field extension `L / K` with `L` finite, without redundant finiteness
   assumptions on `K`.
+
+## References
+
+* Emerson León, Julián Pulido, *Combinatorial Relationship Between Finite Fields and Fixed
+  Points of Functions Going Up and Down*, arXiv:2111.13745 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -75,21 +81,10 @@ theorem monicIrreducibleCount_def (d : ℕ) :
     monicIrreducibleCount R d = Nat.card (monicIrreduciblesOfDegree R d) := by
   rfl
 
-/-- Over any semiring `R`, there are no monic irreducible polynomials of degree `0`, because a
-monic polynomial of natural degree `0` equals `1`, which is a unit. -/
-@[simp]
-theorem monicIrreduciblesOfDegree_zero : monicIrreduciblesOfDegree R 0 = ∅ := by
-  ext f
-  simp only [mem_monicIrreduciblesOfDegree_iff, Set.mem_empty_iff_false, iff_false, not_and]
-  rintro hmon hirr hdeg
-  have hf1 : f = 1 := by
-    rw [eq_C_of_natDegree_eq_zero hdeg, ← hdeg, ← leadingCoeff, hmon.leadingCoeff, map_one]
-  exact hirr.not_isUnit (hf1 ▸ isUnit_one)
-
 /-- Over any semiring `R`, the count of monic irreducible polynomials of degree `0` vanishes. -/
 @[simp]
 theorem monicIrreducibleCount_zero : monicIrreducibleCount R 0 = 0 := by
-  simp [monicIrreducibleCount]
+  simp [monicIrreducibleCount, monicIrreduciblesOfDegree_zero]
 
 variable {R} in
 /-- The sets `monicIrreduciblesOfDegree R d` for distinct degrees `d` are pairwise disjoint. -/
@@ -458,6 +453,54 @@ theorem two_mul_monicIrreducibleCount_eq_natCard_pow_iff {n : ℕ} (hn : 0 < n) 
     omega
 
 end GaussFormula
+
+/-! ### Specializations to Prime Fields `ZMod p` -/
+
+section ZMod
+
+/-- For every prime `p` and positive degree `d`, there is at least one monic irreducible
+polynomial of degree `d` over `ZMod p`. -/
+theorem one_le_ncard_monicIrreduciblesOfDegree (p : ℕ) [Fact p.Prime] {d : ℕ} (hd : 0 < d) :
+    1 ≤ (monicIrreduciblesOfDegree (ZMod p) d).ncard := by
+  have hpos : 0 < monicIrreducibleCount (ZMod p) d := monicIrreducibleCount_pos (ZMod p) hd
+  rw [monicIrreducibleCount_def, Nat.card_coe_set_eq] at hpos
+  exact hpos
+
+/-- The number of monic irreducible quadratic polynomials over `ZMod p` equals `p * (p - 1) / 2`. -/
+theorem ncard_monicIrreduciblesOfDegree_two_zmod (p : ℕ) [Fact p.Prime] :
+    (monicIrreduciblesOfDegree (ZMod p) 2).ncard = p * (p - 1) / 2 := by
+  have h := monicIrreducibleCount_two (ZMod p)
+  rw [monicIrreducibleCount_def, Nat.card_coe_set_eq, Nat.card_zmod] at h
+  rw [h]
+  have hsq : p ^ 2 - p = p * (p - 1) := by
+    rw [Nat.mul_sub_left_distrib, mul_one, sq]
+  rw [hsq]
+
+/-- The number of monic irreducible cubic polynomials over `ZMod p` equals
+`p * (p ^ 2 - 1) / 3`. -/
+theorem ncard_monicIrreduciblesOfDegree_three_zmod (p : ℕ) [Fact p.Prime] :
+    (monicIrreduciblesOfDegree (ZMod p) 3).ncard = p * (p ^ 2 - 1) / 3 := by
+  have h := monicIrreducibleCount_prime (ZMod p) Nat.prime_three
+  rw [monicIrreducibleCount_def, Nat.card_coe_set_eq, Nat.card_zmod] at h
+  rw [h]
+  have hcb : p ^ 3 - p = p * (p ^ 2 - 1) := by
+    rw [Nat.mul_sub_left_distrib, mul_one, ← pow_succ']
+  rw [hcb]
+
+/-- For every prime `p`, there are at least `2` monic irreducible cubic polynomials over
+`ZMod p`. -/
+theorem two_le_ncard_monicIrreduciblesOfDegree_three_zmod (p : ℕ) [Fact p.Prime] :
+    2 ≤ (monicIrreduciblesOfDegree (ZMod p) 3).ncard := by
+  rw [ncard_monicIrreduciblesOfDegree_three_zmod]
+  have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
+  have hnum : 6 ≤ p * (p ^ 2 - 1) := by
+    have hsq : 3 ≤ p ^ 2 - 1 := by
+      have : 4 ≤ p ^ 2 := by nlinarith
+      omega
+    nlinarith
+  omega
+
+end ZMod
 
 end Polynomial
 

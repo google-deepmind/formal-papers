@@ -28,6 +28,12 @@ Hilbert-space projection-sum families.
   `CStarAlgebra.isProjectionSumFamily_conjProjFamily`, `CStarAlgebra.isProjectionSumFamily_zero`:
   Hilbert-space projection-sum families, unitary conjugation invariance, and the zero-level
   concrete witness.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section

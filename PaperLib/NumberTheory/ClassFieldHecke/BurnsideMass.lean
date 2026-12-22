@@ -46,7 +46,7 @@ public abbrev EllipticCurveF (F : Type*) [Field F] :=
 /-- Admissible variable-change equivalence on elliptic Weierstrass curves over `F`. -/
 @[expose]
 public def isoSetoid (F : Type*) [Field F] : Setoid (EllipticCurveF F) where
-  r E₁ E₂ := ∃ C : VariableChange F, C • E₁.1 = E₂.1
+  r E₁ E₂ := ∃ C : VariableChange F, C • E₁.val = E₂.val
   iseqv :=
     ⟨fun _ ↦ ⟨1, one_smul _ _⟩,
      fun ⟨C, hC⟩ ↦ ⟨C⁻¹, by rw [← hC, inv_smul_smul]⟩,
@@ -68,7 +68,7 @@ public theorem finite_isoClass (F : Type*) [Field F] [Finite F] : Finite (IsoCla
 
 /-- The `j`-invariant of an isomorphism class. -/
 public noncomputable def IsoClass.j {F : Type*} [Field F] : IsoClass F → F :=
-  Quotient.lift (fun E : EllipticCurveF F ↦ let _ := E.2; E.1.j) fun E₁ E₂ ⟨C, hC⟩ ↦ by
+  Quotient.lift (fun E : EllipticCurveF F ↦ let _ := E.property; E.val.j) fun E₁ E₂ ⟨C, hC⟩ ↦ by
     rcases E₁ with ⟨W₁, h₁⟩; rcases E₂ with ⟨W₂, h₂⟩
     dsimp only at hC ⊢
     subst hC
@@ -76,24 +76,24 @@ public noncomputable def IsoClass.j {F : Type*} [Field F] : IsoClass F → F :=
 
 @[simp]
 public theorem IsoClass.j_mk {F : Type*} [Field F] (E : EllipticCurveF F) :
-    let _ := E.2
-    IsoClass.j (Quotient.mk (isoSetoid F) E) = E.1.j := by
+    let _ := E.property
+    IsoClass.j (Quotient.mk (isoSetoid F) E) = E.val.j := by
   simp only [IsoClass.j, Quotient.lift_mk]
 
 /-- The Frobenius trace of an isomorphism class over a finite field. -/
 public noncomputable def IsoClass.frobeniusTrace {F : Type*} [Field F] [Finite F] :
     IsoClass F → ℤ :=
-  Quotient.lift (fun E : EllipticCurveF F ↦ E.1.frobeniusTrace) fun _ _ ⟨C, hC⟩ ↦ by
+  Quotient.lift (fun E : EllipticCurveF F ↦ E.val.frobeniusTrace) fun _ _ ⟨C, hC⟩ ↦ by
     rw [← hC, variableChange_frobeniusTrace]
 
 @[simp]
 public theorem IsoClass.frobeniusTrace_mk {F : Type*} [Field F] [Finite F] (E : EllipticCurveF F) :
-    IsoClass.frobeniusTrace (Quotient.mk (isoSetoid F) E) = E.1.frobeniusTrace := by
+    IsoClass.frobeniusTrace (Quotient.mk (isoSetoid F) E) = E.val.frobeniusTrace := by
   simp only [IsoClass.frobeniusTrace, Quotient.lift_mk]
 
 /-- The size `|Aut_F(E)|` of the `F`-automorphism group of an isomorphism class. -/
 public noncomputable def IsoClass.autCard {F : Type*} [Field F] : IsoClass F → ℕ :=
-  Quotient.lift (fun E : EllipticCurveF F ↦ Nat.card E.1.autGroup) fun _ _ ⟨C, hC⟩ ↦ by
+  Quotient.lift (fun E : EllipticCurveF F ↦ Nat.card E.val.autGroup) fun _ _ ⟨C, hC⟩ ↦ by
     rw [← hC]
     refine Nat.card_congr
       { toFun := fun ⟨A, hA⟩ ↦ ⟨C * A * C⁻¹, by
@@ -107,23 +107,23 @@ public noncomputable def IsoClass.autCard {F : Type*} [Field F] : IsoClass F →
 
 @[simp]
 public theorem IsoClass.autCard_mk {F : Type*} [Field F] (E : EllipticCurveF F) :
-    IsoClass.autCard (Quotient.mk (isoSetoid F) E) = Nat.card E.1.autGroup := by
+    IsoClass.autCard (Quotient.mk (isoSetoid F) E) = Nat.card E.val.autGroup := by
   simp only [IsoClass.autCard, Quotient.lift_mk]
 
 public theorem IsoClass.autCard_pos {F : Type*} [Field F] (c : IsoClass F) : 0 < c.autCard := by
   refine Quotient.inductionOn c fun E ↦ ?_
-  have := E.2
+  have := E.property
   rw [IsoClass.autCard_mk]
   exact Nat.card_pos
 
 /-- Supersingularity at `p` descended to `IsoClass F`. -/
 public def IsoClass.IsSupersingular {F : Type*} [Field F] (p : ℕ) : IsoClass F → Prop :=
-  Quotient.lift (fun E : EllipticCurveF F ↦ E.1.IsSupersingular p) fun _ _ ⟨C, hC⟩ ↦ by
+  Quotient.lift (fun E : EllipticCurveF F ↦ E.val.IsSupersingular p) fun _ _ ⟨C, hC⟩ ↦ by
     exact propext (by rw [← hC, isSupersingular_variableChange_iff])
 
 @[simp]
 public theorem IsoClass.isSupersingular_mk {F : Type*} [Field F] (p : ℕ) (E : EllipticCurveF F) :
-    IsoClass.IsSupersingular p (Quotient.mk (isoSetoid F) E) ↔ E.1.IsSupersingular p := Iff.rfl
+    IsoClass.IsSupersingular p (Quotient.mk (isoSetoid F) E) ↔ E.val.IsSupersingular p := Iff.rfl
 
 /-- Every element `j₀` of a field `F` is the `j`-invariant of an elliptic curve over `F`. -/
 public theorem exists_curve_with_j {F : Type*} [Field F] (j₀ : F) :
@@ -325,7 +325,7 @@ private lemma isGalois_finiteSubfield (F : Type*) [Field F] [Fintype F] (d : ℕ
         rw [Multiset.mem_toFinset, Polynomial.mem_roots hQ0, hQ]
         simp only [Polynomial.IsRoot.def, Polynomial.eval_sub, Polynomial.eval_pow,
           Polynomial.eval_X, sub_eq_zero]
-        exact Subtype.ext (by simpa using mem_finiteSubfield_iff.mp x.2)
+        exact Subtype.ext (by simpa using mem_finiteSubfield_iff.mp x.property)
       have hle : q ^ d ≤ Q.roots.card := by
         calc q ^ d = Fintype.card L := by rw [← Nat.card_eq_fintype_card, hcard]
           _ = (Finset.univ : Finset L).card := rfl
@@ -337,7 +337,7 @@ private lemma isGalois_finiteSubfield (F : Type*) [Field F] [Fintype F] (d : ℕ
       apply Algebra.subset_adjoin
       rw [Polynomial.mem_rootSet_of_ne hF0]
       simp only [map_sub, map_pow, Polynomial.aeval_X, sub_eq_zero]
-      exact Subtype.ext (by simpa using mem_finiteSubfield_iff.mp x.2)
+      exact Subtype.ext (by simpa using mem_finiteSubfield_iff.mp x.property)
   have hnorm : Normal F L := Normal.of_isSplittingField (X ^ (q ^ d) - X : F[X])
   exact { to_isSeparable := hsep, to_normal := hnorm }
 
@@ -394,7 +394,7 @@ private lemma orderOf_frobAut (F : Type*) [Field F] [Fintype F] (d : ℕ) (hd : 
   have hpowd : (frobAut F d hd) ^ d = 1 := by
     ext x
     rw [frobAut_pow_apply]
-    simpa using mem_finiteSubfield_iff.mp x.2
+    simpa using mem_finiteSubfield_iff.mp x.property
   refine orderOf_eq_of_pow_and_pow_div_prime hpowd fun l hl hldvd ↦ ?_
   intro h1
   set k := d / l
@@ -631,8 +631,8 @@ private lemma card_autGroup_eq_card_twistedStab {F L : Type*} [Field F] [Field L
         apply AutCoeff.ext
         change ((W₀.autCoeffEquiv L).symm
             (W₀.autCoeffEquiv L ⟨C' * B.baseChange L * C'⁻¹, _⟩ * a *
-              (φ • W₀.autCoeffEquiv L ⟨C' * B.baseChange L * C'⁻¹, _⟩)⁻¹)).1 =
-          ((W₀.autCoeffEquiv L).symm a).1
+              (φ • W₀.autCoeffEquiv L ⟨C' * B.baseChange L * C'⁻¹, _⟩)⁻¹)).val =
+          ((W₀.autCoeffEquiv L).symm a).val
         simp only [_root_.map_mul, _root_.map_inv, Subgroup.coe_mul, Subgroup.coe_inv,
           MulEquiv.symm_apply_apply, autCoeffEquiv_symm_smul,
           VariableChange.autCoeffEquiv_symm_twistCocycle, a, VariableChange.map_mul,
@@ -642,14 +642,14 @@ private lemma card_autGroup_eq_card_twistedStab {F L : Type*} [Field F] [Field L
         rw [hBfix]; group⟩
   have hfix_of_stab : ∀ (b : W₀.AutCoeff L),
       b ∈ MulAction.stabilizer (W₀.AutCoeff L) (TwistedObj.mk a) →
-      (C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).1 * C').map (φ : L →+* L) =
-        C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).1 * C' := by
+      (C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).val * C').map (φ : L →+* L) =
+        C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).val * C' := by
     intro b hb
-    set bV := ((W₀.autCoeffEquiv L).symm b).1
+    set bV := ((W₀.autCoeffEquiv L).symm b).val
     have hb' : b * a * (φ • b)⁻¹ = a := congrArg TwistedObj.val hb
     have hstab : bV * (C' * (C'.map (φ : L →+* L))⁻¹) * (bV.map (φ : L →+* L))⁻¹ =
         C' * (C'.map (φ : L →+* L))⁻¹ := by
-      have h := congrArg (fun u ↦ ((W₀.autCoeffEquiv L).symm u).1) hb'
+      have h := congrArg (fun u ↦ ((W₀.autCoeffEquiv L).symm u).val) hb'
       simp only [_root_.map_mul, _root_.map_inv, Subgroup.coe_mul, Subgroup.coe_inv,
         autCoeffEquiv_symm_smul, VariableChange.autCoeffEquiv_symm_twistCocycle, a] at h
       exact h
@@ -665,15 +665,15 @@ private lemma card_autGroup_eq_card_twistedStab {F L : Type*} [Field F] [Field L
     hdescendFix (hD := hD)
   let fromStab : MulAction.stabilizer (W₀.AutCoeff L) (TwistedObj.mk a) → V.autGroup :=
     fun ⟨b, hb⟩ ↦
-      ⟨descendFix (C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).1 * C') (hfix_of_stab b hb), by
+      ⟨descendFix (C'⁻¹ * ((W₀.autCoeffEquiv L).symm b).val * C') (hfix_of_stab b hb), by
         rw [MulAction.mem_stabilizer_iff]
         apply WeierstrassCurve.map_injective (FaithfulSMul.algebraMap_injective F L)
         dsimp only
         rw [← WeierstrassCurve.map_variableChange,
           hdescendFix_map (hD := hfix_of_stab b hb), mul_smul, mul_smul]
         have htriv' : C' • V.map (algebraMap F L) = W₀.map (algebraMap F L) := htriv
-        have hb2 : ((W₀.autCoeffEquiv L).symm b).1 • W₀.map (algebraMap F L) =
-            W₀.map (algebraMap F L) := ((W₀.autCoeffEquiv L).symm b).2
+        have hb2 : ((W₀.autCoeffEquiv L).symm b).val • W₀.map (algebraMap F L) =
+            W₀.map (algebraMap F L) := ((W₀.autCoeffEquiv L).symm b).property
         rw [htriv', hb2, inv_smul_eq_iff.mpr htriv'.symm]⟩
   refine Nat.card_congr
     { toFun := toStab
@@ -681,7 +681,7 @@ private lemma card_autGroup_eq_card_twistedStab {F L : Type*} [Field F] [Field L
       left_inv := fun ⟨B, hB⟩ ↦ Subtype.ext <| by
         apply VariableChange.map_injective (FaithfulSMul.algebraMap_injective F L)
         dsimp only [toStab, fromStab]
-        rw [hdescendFix_map (hD := hfix_of_stab _ (toStab ⟨B, hB⟩).2),
+        rw [hdescendFix_map (hD := hfix_of_stab _ (toStab ⟨B, hB⟩).property),
           MulEquiv.symm_apply_apply]
         dsimp only [VariableChange.baseChange]
         group
@@ -713,28 +713,28 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
   let _ : Fintype fiber := Fintype.ofFinite fiber
   let _ : Fintype (W₀.baseChange Ω).autGroup := Fintype.ofFinite (W₀.baseChange Ω).autGroup
   have hrep : ∀ x : fiber, ∃ E : EllipticCurveF F,
-      Quotient.mk (isoSetoid F) E = x.1 ∧
-      ∃ C : VariableChange Ω, C • E.1.baseChange Ω = W₀.baseChange Ω := by
+      Quotient.mk (isoSetoid F) E = x.val ∧
+      ∃ C : VariableChange Ω, C • E.val.baseChange Ω = W₀.baseChange Ω := by
     intro x
-    obtain ⟨E, hE⟩ := Quotient.exists_rep x.1
-    have hE_ell : E.1.IsElliptic := E.2
-    have hEj : E.1.j = W₀.j := by rw [hjW₀, ← x.2, ← hE]; rfl
-    have hEΩ : (E.1.baseChange Ω).IsElliptic := inferInstanceAs (E.1.map _).IsElliptic
-    have hjΩ : (E.1.baseChange Ω).j = (W₀.baseChange Ω).j := by
-      change (E.1.map (algebraMap F Ω)).j = (W₀.map (algebraMap F Ω)).j
+    obtain ⟨E, hE⟩ := Quotient.exists_rep x.val
+    have hE_ell : E.val.IsElliptic := E.property
+    have hEj : E.val.j = W₀.j := by rw [hjW₀, ← x.property, ← hE]; rfl
+    have hEΩ : (E.val.baseChange Ω).IsElliptic := inferInstanceAs (E.val.map _).IsElliptic
+    have hjΩ : (E.val.baseChange Ω).j = (W₀.baseChange Ω).j := by
+      change (E.val.map (algebraMap F Ω)).j = (W₀.map (algebraMap F Ω)).j
       rw [WeierstrassCurve.map_j, WeierstrassCurve.map_j, hEj]
     obtain ⟨C, hC⟩ := WeierstrassCurve.exists_variableChange_of_j_eq
-      (E.1.baseChange Ω) (W₀.baseChange Ω) hjΩ
+      (E.val.baseChange Ω) (W₀.baseChange Ω) hjΩ
     exact ⟨E, hE, C, hC⟩
   let repE (x : fiber) : EllipticCurveF F := (hrep x).choose
   let repC (x : fiber) : VariableChange Ω := (hrep x).choose_spec.2.choose
-  have hrepE (x : fiber) : Quotient.mk (isoSetoid F) (repE x) = x.1 := (hrep x).choose_spec.1
-  have hrepC (x : fiber) : repC x • (repE x).1.baseChange Ω = W₀.baseChange Ω :=
+  have hrepE (x : fiber) : Quotient.mk (isoSetoid F) (repE x) = x.val := (hrep x).choose_spec.1
+  have hrepC (x : fiber) : repC x • (repE x).val.baseChange Ω = W₀.baseChange Ω :=
     (hrep x).choose_spec.2.choose_spec
   let coords (C : VariableChange Ω) : Finset Ω := {C.u.val, C.u⁻¹.val, C.r, C.s, C.t}
   let S : Finset Ω :=
     (Finset.univ.biUnion fun x : fiber ↦ coords (repC x)) ∪
-    (Finset.univ.biUnion fun A : (W₀.baseChange Ω).autGroup ↦ coords A.1)
+    (Finset.univ.biUnion fun A : (W₀.baseChange Ω).autGroup ↦ coords A.val)
   have hdeg_ex : ∀ x : Ω, ∃ dx : ℕ, 1 ≤ dx ∧ x ^ (Fintype.card F) ^ dx = x := by
     intro x
     have hint : IsIntegral F x := Algebra.IsIntegral.isIntegral x
@@ -792,23 +792,23 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
     have hmapW : (W₀.baseChange L).map ι = W₀.baseChange Ω := by
       simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_map]; rfl
     let toΩ : A → (W₀.baseChange Ω).autGroup := fun a ↦
-      ⟨((W₀.autCoeffEquiv L).symm a).1.map ι, by
+      ⟨((W₀.autCoeffEquiv L).symm a).val.map ι, by
         rw [MulAction.mem_stabilizer_iff, ← hmapW, WeierstrassCurve.map_variableChange,
-          ((W₀.autCoeffEquiv L).symm a).2]⟩
+          ((W₀.autCoeffEquiv L).symm a).property]⟩
     have hbij : Function.Bijective toΩ := by
       refine ⟨fun a₁ a₂ h ↦ ?_, fun B ↦ ?_⟩
       · apply AutCoeff.ext
         exact VariableChange.map_injective hι (congrArg Subtype.val h)
-      · have hBS : coords B.1 ⊆ S :=
-          (Finset.subset_biUnion_of_mem (fun B : (W₀.baseChange Ω).autGroup ↦ coords B.1)
+      · have hBS : coords B.val ⊆ S :=
+          (Finset.subset_biUnion_of_mem (fun B : (W₀.baseChange Ω).autGroup ↦ coords B.val)
             (Finset.mem_univ B)).trans Finset.subset_union_right
-        obtain ⟨C', hC'⟩ := descendVC B.1 hBS
+        obtain ⟨C', hC'⟩ := descendVC B.val hBS
         have hC'mem : C' ∈ (W₀.baseChange L).autGroup := by
           rw [MulAction.mem_stabilizer_iff]
           apply WeierstrassCurve.map_injective hι
           dsimp only
           rw [← WeierstrassCurve.map_variableChange, hC', hmapW]
-          exact B.2
+          exact B.property
         exact ⟨W₀.autCoeffEquiv L ⟨C', hC'mem⟩,
           Subtype.ext (by simp only [toΩ, MulEquiv.symm_apply_apply]; exact hC')⟩
     exact Nat.card_congr (Equiv.ofBijective toΩ hbij)
@@ -821,19 +821,19 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
     have hmapW : (W₀.baseChange L).map ι = W₀.baseChange Ω := by
       simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_map]; rfl
     let B : (W₀.baseChange Ω).autGroup :=
-      ⟨((W₀.autCoeffEquiv L).symm a).1.map ι, by
+      ⟨((W₀.autCoeffEquiv L).symm a).val.map ι, by
         rw [MulAction.mem_stabilizer_iff, ← hmapW, WeierstrassCurve.map_variableChange,
-          ((W₀.autCoeffEquiv L).symm a).2]⟩
-    have hBS : coords B.1 ⊆ S :=
-      (Finset.subset_biUnion_of_mem (fun B : (W₀.baseChange Ω).autGroup ↦ coords B.1)
+          ((W₀.autCoeffEquiv L).symm a).property]⟩
+    have hBS : coords B.val ⊆ S :=
+      (Finset.subset_biUnion_of_mem (fun B : (W₀.baseChange Ω).autGroup ↦ coords B.val)
         (Finset.mem_univ B)).trans Finset.subset_union_right
     have hfix_el : ∀ z : L, (z : Ω) ∈ S → (φ ^ m) z = z := fun z hz ↦ by
       rw [frobAut_pow_apply]
-      exact Subtype.ext (by simpa using hm_fix z.1 hz)
+      exact Subtype.ext (by simpa using hm_fix z.val hz)
     apply AutCoeff.ext
     rw [autCoeffEquiv_symm_smul]
-    set C := ((W₀.autCoeffEquiv L).symm a).1
-    have hB_eq : B.1 = C.map ι := rfl
+    set C := ((W₀.autCoeffEquiv L).symm a).val
+    have hB_eq : B.val = C.map ι := rfl
     apply VariableChange.ext
     · exact Units.ext (hfix_el C.u.val (hBS (by simp [coords, hB_eq, ι])))
     · exact hfix_el C.r (hBS (by simp [coords, hB_eq, ι]))
@@ -927,7 +927,7 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
         (Finset.mem_univ x)).trans Finset.subset_union_left
     let C' := (descendVC (repC x) hCS).choose
     have hC' : C'.map L.val.toRingHom = repC x := (descendVC (repC x) hCS).choose_spec
-    have htriv : C' • (repE x).1.baseChange L = W₀.baseChange L := by
+    have htriv : C' • (repE x).val.baseChange L = W₀.baseChange L := by
       apply WeierstrassCurve.map_injective L.val.injective
       dsimp only
       have hcomp : L.val.toRingHom.comp (algebraMap F L) = algebraMap F Ω :=
@@ -935,7 +935,7 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
       rw [← WeierstrassCurve.map_variableChange, hC', WeierstrassCurve.baseChange,
         WeierstrassCurve.baseChange, WeierstrassCurve.map_map, WeierstrassCurve.map_map, hcomp]
       exact hrepC x
-    exact PointedTwist.mk W₀ L (repE x).1 C' htriv
+    exact PointedTwist.mk W₀ L (repE x).val C' htriv
   have htoPT_bij : Function.Bijective toPT := by
     refine ⟨fun x₁ x₂ h ↦ Subtype.ext ?_, fun T ↦ ?_⟩
     · dsimp only [toPT] at h
@@ -1005,7 +1005,7 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
     · intro hall; exact hall φ
   -- For every `x : fiber`, `x.1.autCard` equals the stabilizer cardinality of `eFib x`.
   have hstab_eq : ∀ x : fiber,
-      (x.1.autCard : ℚ) =
+      (x.val.autCard : ℚ) =
       Quotient.liftOn (eFib x) (fun y ↦ (Nat.card (MulAction.stabilizer A y) : ℚ))
         (fun _ _ h ↦ card_stabilizer_eq_of_orbitRel h) := by
     intro x
@@ -1014,7 +1014,7 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
         (Finset.mem_univ x)).trans Finset.subset_union_left
     set C' := (descendVC (repC x) hCS).choose
     have hC' : C'.map L.val.toRingHom = repC x := (descendVC (repC x) hCS).choose_spec
-    have htriv : C' • (repE x).1.baseChange L = W₀.baseChange L := by
+    have htriv : C' • (repE x).val.baseChange L = W₀.baseChange L := by
       apply WeierstrassCurve.map_injective L.val.injective
       dsimp only
       have hcomp : L.val.toRingHom.comp (algebraMap F L) = algebraMap F Ω :=
@@ -1033,18 +1033,18 @@ public theorem sum_two_div_autCard_j_eq {F : Type*} [Field F] [Finite F] [Decida
         hcocycle_recover]
     rw [heval, ← hrepE x, IsoClass.autCard_mk]
     exact congrArg (Nat.cast : ℕ → ℚ)
-      (card_autGroup_eq_card_twistedStab W₀ (repE x).1 φ C' htriv hfix_iff)
+      (card_autGroup_eq_card_twistedStab W₀ (repE x).val φ C' htriv hfix_iff)
   -- Combine with `sum_inv_card_stabilizer_eq_one`.
   have hcardTw : Fintype.card (TwistedObj A) = Fintype.card A := Fintype.card_congr eTw.symm
   have hsum1 := sum_inv_card_stabilizer_eq_one (G := A) (X := TwistedObj A) hcardTw
   have hrewrite :
       ∑ c ∈ (Finset.univ : Finset (IsoClass F)).filter (fun c ↦ c.j = j₀),
         (2 : ℚ) / (c.autCard : ℚ) =
-      2 * ∑ x : fiber, (1 : ℚ) / (x.1.autCard : ℚ) := by
+      2 * ∑ x : fiber, (1 : ℚ) / (x.val.autCard : ℚ) := by
     rw [Finset.mul_sum]
     refine Finset.sum_bij (fun c hc ↦ (⟨c, (Finset.mem_filter.mp hc).2⟩ : fiber))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun x _ ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩, Subtype.ext rfl⟩)
+      (fun x _ ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩, Subtype.ext rfl⟩)
       (fun _ _ ↦ by ring)
   let gOrb : MulAction.orbitRel.Quotient A (TwistedObj A) → ℚ := fun q ↦
     (1 : ℚ) / Quotient.liftOn q (fun y ↦ (Nat.card (MulAction.stabilizer A y) : ℚ))

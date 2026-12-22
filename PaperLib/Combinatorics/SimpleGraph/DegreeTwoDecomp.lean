@@ -14,7 +14,10 @@ public import Mathlib.Basic.Finite.Sum
 import PaperLib.Combinatorics.SimpleGraph.GraphicalBell.Structure
 import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
@@ -52,6 +55,8 @@ paths of order `≥ 2`.
   doi:10.1007/978-3-662-53622-3.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics, vol. 244,
   Springer, 2008, doi:10.1007/978-1-84628-970-5.
+* Henning Fernau, Kshitij Gajjar, *Sum Labelling Graphs of Maximum Degree Two*, arXiv:2301.02178
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -326,15 +331,15 @@ variable {V : Type*}
 
 private lemma induce_isCompClosed_degree {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     {S : Set V} [Fintype S] (hS : G.IsCompClosed S) (v : S) :
-    (G.induce S).degree v = G.degree v.1 := by
+    (G.induce S).degree v = G.degree v.val := by
   classical
   rw [← G.card_neighborFinset_eq_degree, ← (G.induce S).card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · rw [mem_neighborFinset] at hw ⊢
     exact hw
   · intro u hu
     rw [mem_neighborFinset] at hu
-    refine ⟨⟨u, hS v.2 hu⟩, ?_, rfl⟩
+    refine ⟨⟨u, hS v.property hu⟩, ?_, rfl⟩
     rw [mem_neighborFinset]
     exact hu
 
@@ -350,11 +355,11 @@ private lemma induce_biUnion_component_iso {G : SimpleGraph V} (hnoiso : G.HasNo
     refine ⟨[], [], by simp, by simp, ⟨?_⟩⟩
     exact
       { toEquiv :=
-          { toFun := fun v ↦ False.elim (by simpa [heq] using v.2)
+          { toFun := fun v ↦ False.elim (by simpa [heq] using v.property)
             invFun := fun x ↦ by rcases x with e | e <;> exact e.elim
-            left_inv := fun v ↦ False.elim (by simpa [heq] using v.2)
+            left_inv := fun v ↦ False.elim (by simpa [heq] using v.property)
             right_inv := fun x ↦ by rcases x with e | e <;> exact e.elim }
-        map_rel_iff' := fun {a _} ↦ False.elim (by simpa [heq] using a.2) }
+        map_rel_iff' := fun {a _} ↦ False.elim (by simpa [heq] using a.property) }
   | @insert c s hcs ih =>
     obtain ⟨cs, ps, hcs_ge, hps_ge, ⟨ih_iso⟩⟩ := ih
     set U : Set V := ⋃ c' ∈ insert c s, c'.supp
@@ -385,18 +390,20 @@ private lemma induce_biUnion_component_iso {G : SimpleGraph V} (hnoiso : G.HasNo
       ((G.induce U).induceComplSumIso (Subtype.val ⁻¹' c.supp)
         (fun _ _ hu hw hadj ↦ hcut _ hu _ hw hadj)).symm
     let isoLeft : (G.induce U).induce (Subtype.val ⁻¹' c.supp) ≃g G.induce c.supp :=
-      ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, hsub_c x.2⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+      ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun x ↦ ⟨⟨x.val, hsub_c x.property⟩, x.property⟩, fun _ ↦
+          rfl, fun _ ↦ rfl⟩,
         Iff.rfl⟩
     let isoRight : (G.induce U).induce (Subtype.val ⁻¹' c.supp)ᶜ ≃g G.induce U' :=
-      ⟨⟨fun x ↦ ⟨x.1.1, (Set.ext_iff.mp hcompl x.1).mp x.2⟩,
-        fun x ↦ ⟨⟨x.1, hsub_s x.2⟩, (Set.ext_iff.mp hcompl ⟨x.1, hsub_s x.2⟩).mpr x.2⟩,
+      ⟨⟨fun x ↦ ⟨x.val.val, (Set.ext_iff.mp hcompl x.val).mp x.property⟩,
+        fun x ↦ ⟨⟨x.val, hsub_s x.property⟩,
+            (Set.ext_iff.mp hcompl ⟨x.val, hsub_s x.property⟩).mpr x.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
     let isoU : G.induce U ≃g (G.induce c.supp ⊕g G.induce U') :=
       isoSplit.trans (Iso.sumCongr isoLeft isoRight)
     have hconn : (G.induce c.supp).Connected := c.connected_toSimpleGraph
     have hdeg_c : ∀ u : c.supp, (G.induce c.supp).degree u ≤ 2 := fun u ↦ by
       rw [induce_isCompClosed_degree (isCompClosed_supp c) u]
-      exact hdeg u.1
+      exact hdeg u.val
     have hcard_c : 2 ≤ Fintype.card c.supp := by
       obtain ⟨v, hv⟩ := c.nonempty_supp
       obtain ⟨w, hvw⟩ := hnoiso v

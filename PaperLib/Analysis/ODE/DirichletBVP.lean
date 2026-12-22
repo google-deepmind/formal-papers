@@ -597,9 +597,9 @@ theorem exists_contDiffOn_dirichletBVP_of_apriori {L R : ℝ} (hL : 0 < L) (hR :
       ((continuous_const.max (continuous_id.min continuous_const)).subtype_mk _)).continuousOn)
       fun _ hs ↦ ⟨hs, trivial⟩
   let V : C(Icc (-L) L, E) → C(Icc (-L) L, E) := fun v ↦
-    ⟨fun t ↦ dirichletGreenOp L (rhs v) t.1,
+    ⟨fun t ↦ dirichletGreenOp L (rhs v) t.val,
       ((contDiffOn_two_dirichletGreenOp hL (hrhs v)).continuousOn).comp_continuous
-        continuous_subtype_val fun t ↦ t.2⟩
+        continuous_subtypeVal fun t ↦ t.property⟩
   have hS : SchaeferBounded V R := fun v θ hθ0 hθ1 hv ↦ by
     have hhθ : ContinuousOn (fun s ↦ θ • rhs v s) (Icc (-L) L) := continuousOn_const.smul (hrhs v)
     let u : ℝ → E := dirichletGreenOp L (fun s ↦ θ • rhs v s)
@@ -609,7 +609,8 @@ theorem exists_contDiffOn_dirichletBVP_of_apriori {L R : ℝ} (hL : 0 < L) (hR :
       (dirichletGreenOp_neg L _) (dirichletGreenOp_self L _) fun t ht ↦ by
         rw [deriv_deriv_dirichletGreenOp hL hhθ ht]
         simp [rhs, hcl (Ioo_subset_Icc_self ht), hu_eq (Ioo_subset_Icc_self ht)]
-    exact (ContinuousMap.norm_le _ hR).mpr fun t ↦ by rw [← hu_eq t.2]; exact hb t.1 t.2
+    exact (ContinuousMap.norm_le _ hR).mpr fun t ↦
+      by rw [← hu_eq t.property]; exact hb t.val t.property
   have hV_cont : Continuous V := by
     rw [Metric.continuous_iff]; intro v₀ ε hε
     let c : ℝ := L ^ 2 / 2 + 1; have hc_pos : 0 < c := by positivity
@@ -634,9 +635,9 @@ theorem exists_contDiffOn_dirichletBVP_of_apriori {L R : ℝ} (hL : 0 < L) (hR :
     rw [dist_eq_norm]
     have hnorm : ‖V v - V v₀‖ ≤ (L ^ 2 / 2) * (ε / c) :=
       (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ by
-        have heq : (V v - V v₀) t = dirichletGreenOp L (fun s ↦ rhs v s - rhs v₀ s) t.1 :=
-          (dirichletGreenOp_sub (hrhs v) (hrhs v₀) t.2).symm
-        rw [heq]; exact norm_dirichletGreenOp_le hL hdiff t.2
+        have heq : (V v - V v₀) t = dirichletGreenOp L (fun s ↦ rhs v s - rhs v₀ s) t.val :=
+          (dirichletGreenOp_sub (hrhs v) (hrhs v₀) t.property).symm
+        rw [heq]; exact norm_dirichletGreenOp_le hL hdiff t.property
     exact hnorm.trans_lt (by
       rw [← mul_div_assoc, mul_comm (L ^ 2 / 2) ε, mul_div_assoc]
       exact mul_lt_of_lt_one_right hε ((div_lt_one hc_pos).mpr (by dsimp [c]; linarith)))
@@ -646,20 +647,22 @@ theorem exists_contDiffOn_dirichletBVP_of_apriori {L R : ℝ} (hL : 0 < L) (hR :
     simpa [rhs, hcl hs] using hM' s hs (v ⟨s, hs⟩) (mem_closedBall_zero_iff.mpr
       ((ContinuousMap.norm_coe_le_norm v ⟨s, hs⟩).trans (mem_closedBall_zero_iff.mp hv)))
   let Kl : NNReal := ⟨L * M', by positivity⟩
-  have hLip : ∀ v : B, LipschitzWith Kl (V v.1) := fun v ↦
+  have hLip : ∀ v : B, LipschitzWith Kl (V v.val) := fun v ↦
     LipschitzWith.of_dist_le_mul fun t₁ t₂ ↦ by
       rw [dist_eq_norm, Subtype.dist_eq, Real.dist_eq]
       have hmv := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-        (f := dirichletGreenOp L (rhs v.1)) (f' := dirichletGreenOpDeriv L (rhs v.1)) (C := L * M')
-        (fun _ hs ↦ hasDerivWithinAt_dirichletGreenOp (hrhs v.1) hs)
-        (fun _ hs ↦ norm_dirichletGreenOpDeriv_le hL (hF_M' v.1 v.2) hs)
-        (convex_Icc (-L) L) t₂.2 t₁.2
+        (f := dirichletGreenOp L (rhs v.val)) (f' := dirichletGreenOpDeriv L (rhs v.val)) (C :=
+          L * M')
+        (fun _ hs ↦ hasDerivWithinAt_dirichletGreenOp (hrhs v.val) hs)
+        (fun _ hs ↦ norm_dirichletGreenOpDeriv_le hL (hF_M' v.val v.property) hs)
+        (convex_Icc (-L) L) t₂.property t₁.property
       rw [Real.norm_eq_abs] at hmv; exact hmv
-  have hK : IsCompact (closure (range fun v : B ↦ V v.1)) :=
+  have hK : IsCompact (closure (range fun v : B ↦ V v.val)) :=
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous
-      (LipschitzWith.uniformEquicontinuous (fun v : B ↦ ⇑(V v.1)) Kl hLip).equicontinuous
+      (LipschitzWith.uniformEquicontinuous (fun v : B ↦ ⇑(V v.val)) Kl hLip).equicontinuous
       fun t ↦ ⟨closedBall 0 ((L ^ 2 / 2) * M'), isCompact_closedBall 0 _, fun v ↦
-        mem_closedBall_zero_iff.mpr (norm_dirichletGreenOp_le hL (hF_M' v.1 v.2) t.2)⟩
+        mem_closedBall_zero_iff.mpr (norm_dirichletGreenOp_le hL
+          (hF_M' v.val v.property) t.property)⟩
   obtain ⟨v, hv_mem, hv_fp⟩ := exists_fixed_point_of_schaeferBounded hR hS hV_cont hK
     fun v hv ↦ subset_closure ⟨⟨v, hv⟩, rfl⟩
   let u : ℝ → E := dirichletGreenOp L (rhs v)

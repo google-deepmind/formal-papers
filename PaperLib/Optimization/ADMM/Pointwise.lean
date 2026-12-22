@@ -852,7 +852,11 @@ theorem quadIci_exact_admm_pointwise_witness :
       Filter.Tendsto (fun k ↦ (x k) ^ 2 + (g (z k)).toReal) Filter.atTop (nhds 1) ∧
       Filter.Tendsto lam Filter.atTop (nhds (-2)) := by
   dsimp only
-  obtain ⟨x, z, lam, hz0, hlam0, htraj, _, _⟩ := quadIci_exact_admm_witness
+  have hfun : (fun t : ℝ ↦ t ^ 2) = fun u : ℝ ↦ ‖u‖ ^ 2 := by
+    ext t; simp [Real.norm_eq_abs]
+  obtain ⟨x, z, lam, hz0, hlam0, htraj⟩ := exists_hilbert_exact_admm_traj ℝ
+    ⟨1, Set.mem_Ici.mpr le_rfl⟩ isClosed_Ici (convex_Ici 1) 0 0
+  rw [← hfun] at htraj
   have hconv_f : ConvexOn ℝ Set.univ (fun t : ℝ ↦ t ^ 2) :=
     ⟨convex_univ, fun u _ v _ a b ha hb hab ↦ by
       simp only [smul_eq_mul]

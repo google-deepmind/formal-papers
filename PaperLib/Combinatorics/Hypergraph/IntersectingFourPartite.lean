@@ -37,6 +37,11 @@ every two-part projection. All results are proved under standard Lean axioms.
   `Hypergraph.vertexCoverNum_truncatedProjPlaneThree`,
   `Hypergraph.twoPartProj_matchingNum_truncatedProjPlaneThree`: truncated `PG(2, 3)` sharpness
   witness.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,16 +457,16 @@ theorem IsPartite.vertexCoverNum_le_three_of_intersecting {H : Hypergraph V} (hV
       exact Nat.cast_lt.mp hlt
     have hM4' : 4 ≤ Fintype.card M := by simpa using hM4
     let eM := Fintype.equivFin M
-    let b : Fin 4 → Set V := fun t ↦ (eM.symm (Fin.castLE hM4' t)).1
+    let b : Fin 4 → Set V := fun t ↦ (eM.symm (Fin.castLE hM4' t)).val
     have hb_mem : ∀ t : Fin 4, b t ∈ E(B) := fun t ↦
-      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM4' t)).2)
+      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM4' t)).property)
     have hb_disj : ∀ {s t : Fin 4}, s ≠ t → Disjoint (b s) (b t) := by
       intro s t hst
       have hne : b s ≠ b t := fun heq ↦ by
         have hsub : eM.symm (Fin.castLE hM4' s) = eM.symm (Fin.castLE hM4' t) := Subtype.ext heq
         exact hst (Fin.ext (by
           simpa [Fin.castLE] using congrArg Fin.val (eM.symm.injective hsub)))
-      exact hM.2 (eM.symm (Fin.castLE hM4' s)).2 (eM.symm (Fin.castLE hM4' t)).2 hne
+      exact hM.2 (eM.symm (Fin.castLE hM4' s)).property (eM.symm (Fin.castLE hM4' t)).property hne
     choose f hf hfb using fun t ↦ (mem_twoPartProj_edgeSet_iff).mp (hb_mem t)
     have hx₀ : Function.Injective (fun t ↦ hP.partVertex (hf t) 0) := by
       intro s t heq
@@ -528,7 +533,7 @@ theorem ryserConjectureFor_four_of_matchingNum_le_one (n : ℕ) (H : Hypergraph 
   · have hemp : E(H) = ∅ := by
       by_contra hne
       have hpos :=
-        (H.matchingNum_pos_iff_edgeSet_nonempty).mpr (Set.nonempty_iff_ne_empty.mpr hne)
+        (H.matchingNum_pos_iff_edgeSet_nonempty).mpr (Set.ne_empty_iff_nonempty.mp hne)
       rw [h0] at hpos
       simp at hpos
     have hcov0 : H.IsVertexCover ∅ := by simp [isVertexCover_iff, hemp]

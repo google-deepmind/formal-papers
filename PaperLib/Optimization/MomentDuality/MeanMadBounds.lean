@@ -80,6 +80,12 @@ deviation (MAD) `σ = ∫ y, |y - μ| ∂Q`:
   `Optimization.sSup_integral_meanMADAmbiguity_eq_of_convexOn`.
 - `Optimization.meanMAD_concave_extremal_witness`,
   `Optimization.meanMAD_infeasible_excess_mad_witness`.
+
+## References
+
+* Panayotis P. Papavassilopoulos, Grani A. Hanasusanto, Yijie Wang, *A Distributionally Robust
+  Optimization Approach to Quick Response Models under Demand Uncertainty*, arXiv:2508.00541
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

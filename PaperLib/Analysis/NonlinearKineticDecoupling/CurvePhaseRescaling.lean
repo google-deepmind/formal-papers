@@ -1120,7 +1120,7 @@ theorem IsCurvePacket.rescalePacket {η : ℝ → ℝ} {δ : ℝ} {I : Set ℝ}
         (Continuous.inner B.continuous continuous_const))
     exact hchar.smul (hg.1.comp B.continuous)
   have hint : Integrable (MeasureTheory.rescalePacket ξ₀ (deriv η m) σ hσ.ne' g) volume := by
-    rw [← memLp_one_iff_integrable, memLp_iff, eLpNorm_rescalePacket]
+    rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_rescalePacket]
     exact ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
       (memLp_one_iff_integrable.mpr hg.2.1).eLpNorm_lt_top

@@ -231,8 +231,7 @@ private theorem exists_rigidMotion_of_sobolevSymmStrainL_eq_zero {d : ℕ}
       W1p.value_mk _ _ hwf_v
     have hv_grad : W1p.gradient v = gLp := W1p.gradient_mk _ _ hwf_v
     have hgrad_eq : W1p.gradient (u i - v) = 0 := by
-      rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply, sub_eq_zero,
-        hv_grad]
+      rw [map_sub, sub_eq_zero, hv_grad]
       refine Lp.ext ?_
       have hcoord : ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
           ∀ j : Fin d, W1p.gradient (u i) x j = g_i j := by
@@ -445,7 +444,7 @@ private theorem disjoint_ker_sobolevSymmStrainL_mixedDirichletSubmodule {d : ℕ
     rwa [hB_zero, zero_apply, add_zero] at hx₀'
   refine PiLp.ext fun i ↦ W1p.ext_value ?_
   have hv0 : W1p.value ((0 : SobolevH1Vec Ω) i) = 0 := by
-    rw [PiLp.zero_apply, ← W1p.valueL_apply, map_zero]
+    rw [PiLp.zero_apply, map_zero]
   rw [hv0]
   refine Lp.eq_zero_iff_ae_eq_zero.mpr ?_
   filter_upwards [hu_rigid i] with x hx

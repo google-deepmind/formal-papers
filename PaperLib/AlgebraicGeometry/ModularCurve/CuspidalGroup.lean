@@ -64,6 +64,11 @@ are trivial.
 * `CongruenceSubgroup.cuspidalGroup_Gamma1_three_trivial`,
   `CongruenceSubgroup.cuspidalGroup_Gamma1_five_trivial`: unconditional triviality of
   $\mathcal{C}(\Gamma_1(3))$ and $\mathcal{C}(\Gamma_1(5))$ via explicit Siegel products.
+
+## References
+
+* Elvira Lupoian, *Modular Units on $X_{1}( p)$ and Quotients of the Cuspidal Group*,
+  arXiv:2502.04084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -110,7 +115,7 @@ private theorem coe_modularUnitDivisorHom_eq_principalDivisor (H : Subgroup SL(2
         WeilDivisor (H.map sl2zToPSL2R).CompactifiedQuotient) =
       (MeromorphicFunction.orderSystem
         (H.map sl2zToPSL2R).CompactifiedQuotient).principalDivisor
-        (Additive.ofMul u.1) := by
+        (Additive.ofMul u.val) := by
   apply WeilDivisor.ext
   intro x
   apply WithTop.coe_injective
@@ -126,7 +131,7 @@ private def cuspidalDivisorsToPicZeroHom (H : Subgroup SL(2, ℤ)) [H.FiniteInde
     ⟨(MeromorphicFunction.orderSystem _).divisorClass (D : WeilDivisor _),
       (WeilDivisor.OrderSystem.divisorClass_mem_picZero _ _).mpr <| by
         rw [WeilDivisor.weightedDegree_one_eq_degree]
-        exact (ModularForm.mem_cuspidalDivisors.mp D.2).1⟩
+        exact (ModularForm.mem_cuspidalDivisors.mp D.property).1⟩
   map_zero' := Subtype.ext (by simp)
   map_add' D E := Subtype.ext (by simp)
 
@@ -173,7 +178,7 @@ theorem cuspidalGroupToPicZero_injective (H : Subgroup SL(2, ℤ)) [H.FiniteInde
     rw [WeilDivisor.OrderSystem.divisorClass_eq_zero_iff,
       WeilDivisor.OrderSystem.mem_principalSubgroup] at hcls
     obtain ⟨g, hg⟩ := hcls
-    have hsupp := (ModularForm.mem_cuspidalDivisors.mp D.2).2
+    have hsupp := (ModularForm.mem_cuspidalDivisors.mp D.property).2
     have hu_mem : g.toMul ∈ ModularForm.modularUnitSubgroup H := by
       rw [ModularForm.mem_modularUnitSubgroup]
       intro z
@@ -237,7 +242,7 @@ theorem cuspDatum_width_Gamma1_eq {N : ℕ} [NeZero N] (hN : N = 3 ∨ 5 ≤ N) 
   have hn_pos : 0 < n := by
     have h0 : (0 : ℝ) < (n : ℝ) * D.width := hnw ▸ (by exact_mod_cast hw₀_pos)
     exact_mod_cast pos_of_mul_pos_left h0 D.width_pos.le
-  obtain ⟨h, hh, hgen⟩ := Subgroup.mem_map.mp D.generator.2
+  obtain ⟨h, hh, hgen⟩ := Subgroup.mem_map.mp D.generator.property
   have hconj_gen : sl2zToPSL2R (γ⁻¹ * h * γ) =
       Matrix.ProjectiveSpecialLinearGroup.upperRightHom D.width := by
     have h1 := D.scaling_mul_generator_mul_inv; rw [hσ, ← hgen] at h1
@@ -313,7 +318,7 @@ private theorem basisDivisor_mem_cuspidalDivisors (H : Subgroup SL(2, ℤ))
       ModularForm.cuspidalDivisors H := by
   classical
   rw [ModularForm.mem_cuspidalDivisors]
-  refine ⟨by simp [WeilDivisor.degree_sub, WeilDivisor.degree_ofPoint], fun x hx ↦ ?_⟩
+  refine ⟨by simp [WeilDivisor.degree_ofPoint], fun x hx ↦ ?_⟩
   rw [SetLike.mem_coe, sub_eq_add_neg] at hx
   have hx' := Finsupp.support_add hx
   rw [Finset.mem_union, Finsupp.support_neg, WeilDivisor.support_ofPoint,
@@ -331,8 +336,8 @@ private theorem coeff_sum_basisDivisor {H : Subgroup SL(2, ℤ)} {ι : Type*} [F
         WeilDivisor (H.map sl2zToPSL2R).CompactifiedQuotient) (ofCusp (c i)) = v i := by
   classical
   rw [coe_sum_cuspidalDivisors]
-  simp only [WeilDivisor.coeff, Finsupp.finsetSum_apply, AddSubgroup.coe_zsmul,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.coe_sub, Pi.sub_apply]
+  simp only [WeilDivisor.coeff, sum_apply, AddSubgroup.coe_zsmul,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_sub, Pi.sub_apply]
   have hc_ne : ofCusp c₀ ≠ ofCusp (c i) := fun h ↦ by
     have h' : (Sum.inl () : Unit ⊕ ι) = Sum.inr i := hc_inj (by simpa using (ofCusp_injective h))
     cases h'
@@ -379,7 +384,7 @@ def cuspidalDivisorsEquivFun {H : Subgroup SL(2, ℤ)} {ι : Type*} [Fintype ι]
       let S : Finset (H.map sl2zToPSL2R).CompactifiedQuotient :=
         Finset.image (ofCusp ∘ Sum.elim (fun _ : Unit ↦ c₀) c) Finset.univ
       have hsub : (F : WeilDivisor ((H.map sl2zToPSL2R).CompactifiedQuotient)).support ⊆ S := by
-        intro x hx; obtain ⟨C, rfl⟩ := (ModularForm.mem_cuspidalDivisors.mp F.2).2 hx
+        intro x hx; obtain ⟨C, rfl⟩ := (ModularForm.mem_cuspidalDivisors.mp F.property).2 hx
         obtain ⟨a, rfl⟩ := hc_surj C; exact Finset.mem_image.mpr ⟨a, Finset.mem_univ a, rfl⟩
       have hsum : WeilDivisor.degree (F : WeilDivisor ((H.map sl2zToPSL2R).CompactifiedQuotient)) =
           ∑ x ∈ S, WeilDivisor.coeff
@@ -389,14 +394,14 @@ def cuspidalDivisorsEquivFun {H : Subgroup SL(2, ℤ)} {ι : Type*} [Fintype ι]
       have hinj : Function.Injective (ofCusp ∘ Sum.elim (fun _ : Unit ↦ c₀) c) :=
         ofCusp_injective.comp hc_inj
       rw [Finset.sum_image (fun a _ b _ h ↦ hinj h), Fintype.sum_sum_type, Fintype.sum_unique,
-        (ModularForm.mem_cuspidalDivisors.mp F.2).1] at hsum
+        (ModularForm.mem_cuspidalDivisors.mp F.property).1] at hsum
       exact hsum.symm
     intro x; cases x with
     | ofQuotient p =>
       have hx_not (F : ModularForm.cuspidalDivisors H) :
           WeilDivisor.coeff (F : WeilDivisor _) (ofQuotient p) = 0 :=
         Finsupp.notMem_support_iff.mp fun hmem ↦ by
-          obtain ⟨C, hC⟩ := (ModularForm.mem_cuspidalDivisors.mp F.2).2 hmem; cases hC
+          obtain ⟨C, hC⟩ := (ModularForm.mem_cuspidalDivisors.mp F.property).2 hmem; cases hC
       change WeilDivisor.coeff (E : WeilDivisor _) (ofQuotient p) = _; rw [hx_not E, hx_not D]
     | ofCusp C =>
       obtain ⟨a, rfl⟩ := hc_surj C; rcases a with ⟨⟩ | i
@@ -533,7 +538,7 @@ theorem cuspidalDivisorsMap_injective_of_det_ne_zero {H : Subgroup SL(2, ℤ)} [
         (M *ᵥ v) i := by
       rw [coe_sum_cuspidalDivisors]
       simp only [M, Matrix.mulVec, dotProduct, Matrix.of_apply, WeilDivisor.coeff,
-        Finsupp.finsetSum_apply, AddSubgroup.coe_zsmul, Finsupp.coe_smul, Pi.smul_apply,
+        sum_apply, AddSubgroup.coe_zsmul, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, mul_comm]
     rw [hsum] at hcoeff
     exact hcoeff
@@ -754,13 +759,13 @@ namespace CongruenceSubgroup
 /-- The Takagi cuspidal-order formula expression at level `p`. -/
 def takagiCuspidalFormula (p : ℕ) [NeZero p] : ℂ :=
   ((p : ℂ) * ∏ᶠ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-    (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2
+    (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2
 
 /-- Unfolding definition of `CongruenceSubgroup.takagiCuspidalFormula`. -/
 theorem takagiCuspidalFormula_def (p : ℕ) [NeZero p] :
     takagiCuspidalFormula p =
       ((p : ℂ) * ∏ᶠ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-        (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2 := by
+        (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2 := by
   rfl
 
 /-- For every prime `p`, the Takagi cuspidal-order formula `takagiCuspidalFormula p` is nonzero. -/
@@ -772,7 +777,7 @@ theorem takagiCuspidalFormula_ne_zero_of_prime {p : ℕ} (hp : p.Prime) [NeZero 
   rw [finprod_eq_prod_of_fintype]
   refine pow_ne_zero 2 (mul_ne_zero (Nat.cast_ne_zero.mpr (NeZero.ne p)) ?_)
   refine Finset.prod_ne_zero_iff.mpr fun χ _ ↦ mul_ne_zero (by norm_num) ?_
-  exact DirichletCharacter.generalizedBernoulli_two_ne_zero_of_prime hp χ.2.2 χ.2.1
+  exact DirichletCharacter.generalizedBernoulli_two_ne_zero_of_prime hp χ.property.2 χ.property.1
 
 /-- Evaluation of the Takagi cuspidal-order formula at `p = 3`: `takagiCuspidalFormula 3 = 9`. -/
 theorem takagiCuspidalFormula_three : takagiCuspidalFormula 3 = 9 := by
@@ -872,7 +877,7 @@ theorem takagiCuspidalFormula_five : takagiCuspidalFormula 5 = 1 := by
       show (2 : ZMod 5).val = 2 by decide, show (3 : ZMod 5).val = 3 by decide,
       show (4 : ZMod 5).val = 4 by decide, hb, hb, hb, hb, hb]
     norm_num
-  have hdef : (default : {χ : DirichletCharacter ℂ 5 // χ.Even ∧ χ ≠ 1}).1 = quadCharFive :=
+  have hdef : (default : {χ : DirichletCharacter ℂ 5 // χ.Even ∧ χ ≠ 1}).val = quadCharFive :=
     congrArg Subtype.val
       (Subsingleton.elim _ ⟨quadCharFive, quadCharFive_even, quadCharFive_ne_one⟩)
   rw [takagiCuspidalFormula_def, finprod_unique, hdef, hB]; norm_num
@@ -939,7 +944,7 @@ theorem cuspidalGroup_Gamma1_three_trivial :
       TauCeti.ModularForm.siegelFunction_third_two_thirds_apply_add_one τ.im_pos,
       TauCeti.ModularForm.siegelFunction_zero_third_apply_add_one]
     have h6 : cexp (Real.pi * Complex.I / 6) ^ (6 : ℤ) = -1 := by
-      rw [show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← Complex.exp_nat_mul,
+      rw [show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← exp_natCast_mul,
         show ((6 : ℕ) : ℂ) * (Real.pi * Complex.I / 6) = Real.pi * Complex.I by push_cast; ring,
         Complex.exp_pi_mul_I]
     have h6neg : cexp (Real.pi * Complex.I / 6) ^ (-6 : ℤ) = -1 := by
@@ -1066,7 +1071,7 @@ private theorem siegelFive_E1_add_one (τ : ℂ) (hτ : 0 < τ.im) :
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_zero,
     Int.cast_one, zero_mul, zero_sub, one_mul, mul_neg, neg_neg]
   have h5 : cexp (Real.pi * Complex.I / 6) ^ 5 = cexp (5 * (Real.pi * Complex.I / 6)) := by
-    rw [← Complex.exp_nat_mul]; norm_num
+    rw [← exp_natCast_mul]; norm_num
   have h15 : cexp (Real.pi * Complex.I * ((1 / 5 : ℝ) : ℂ)) =
       cexp (Real.pi * Complex.I / 5) := by congr 1; push_cast; ring
   rw [h15]; norm_num [← h5]; ring
@@ -1094,11 +1099,11 @@ private theorem siegelFive_E2_add_one (τ : ℂ) (hτ : 0 < τ.im) :
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_zero,
     Int.cast_one, zero_mul, zero_sub, one_mul, mul_neg, neg_neg]
   have h5 : cexp (Real.pi * Complex.I / 6) ^ 5 = cexp (5 * (Real.pi * Complex.I / 6)) := by
-    rw [← Complex.exp_nat_mul]; norm_num
+    rw [← exp_natCast_mul]; norm_num
   have h25 : cexp (Real.pi * Complex.I * ((2 / 5 : ℝ) : ℂ)) =
       cexp (2 * Real.pi * Complex.I / 5) := by congr 1; push_cast; ring
   have h45 : cexp (2 * Real.pi * Complex.I / 5) ^ 2 = cexp (4 * Real.pi * Complex.I / 5) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [h25]; norm_num [← h5, ← h45]; ring
 
 private theorem siegelFive_F1_add_one (τ : ℂ) :
@@ -1349,33 +1354,33 @@ theorem cuspidalGroup_Gamma1_five_trivial :
         (cexp (5 * (Real.pi * Complex.I / 6)) ^ (-4 : ℤ) *
           cexp (4 * Real.pi * Complex.I / 5) ^ (-4 : ℤ)) *
         cexp (Real.pi * Complex.I / 6) ^ (15 : ℤ) = -1 := by
-      rw [← Complex.exp_int_mul, ← Complex.exp_int_mul, ← Complex.exp_int_mul, ← Complex.exp_add,
+      rw [← exp_intCast_mul, ← exp_intCast_mul, ← exp_intCast_mul, ← Complex.exp_add,
         ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add,
         show 5 * (Real.pi * Complex.I / 6) + Real.pi * Complex.I / 5 +
             (((-4 : ℤ) : ℂ) * (5 * (Real.pi * Complex.I / 6)) +
               ((-4 : ℤ) : ℂ) * (4 * Real.pi * Complex.I / 5)) +
             ((15 : ℤ) : ℂ) * (Real.pi * Complex.I / 6) =
           ((-3 : ℤ) : ℂ) * (Real.pi * Complex.I) by push_cast; ring,
-        Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        exp_intCast_mul, Complex.exp_pi_mul_I]
       norm_num
     simp only [mul_zpow, zpow_one]; linear_combination -hexp
   have hmul1 :
       (cexp (5 * (Real.pi * Complex.I / 6)) * (-cexp (Real.pi * Complex.I / 5))) ^ (0 : ℤ) *
         (cexp (5 * (Real.pi * Complex.I / 6)) * cexp (4 * Real.pi * Complex.I / 5)) ^ (5 : ℤ) *
         cexp (Real.pi * Complex.I / 6) ^ (-25 : ℤ) = 1 := by
-    simp only [zpow_zero, one_mul, ← Complex.exp_add, ← Complex.exp_int_mul]
+    simp only [zpow_zero, one_mul, ← Complex.exp_add, ← exp_intCast_mul]
     rw [show ((5 : ℤ) : ℂ) * (5 * (Real.pi * Complex.I / 6) +
           4 * Real.pi * Complex.I / 5) + ((-25 : ℤ) : ℂ) * (Real.pi * Complex.I / 6) =
         ((2 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
-      Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
+      exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
   have hmul2 :
       (cexp (5 * (Real.pi * Complex.I / 6)) * (-cexp (Real.pi * Complex.I / 5))) ^ (0 : ℤ) *
         (cexp (5 * (Real.pi * Complex.I / 6)) * cexp (4 * Real.pi * Complex.I / 5)) ^ (0 : ℤ) *
         cexp (Real.pi * Complex.I / 6) ^ (60 : ℤ) = 1 := by
-    simp only [zpow_zero, one_mul, ← Complex.exp_int_mul]
+    simp only [zpow_zero, one_mul, ← exp_intCast_mul]
     rw [show ((60 : ℤ) : ℂ) * (Real.pi * Complex.I / 6) =
         ((5 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
-      Complex.exp_int_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
+      exp_intCast_mul, Complex.exp_two_pi_mul_I, _root_.one_zpow]
   obtain ⟨u₀, hu₀_mem, hu₀_eq⟩ := siegelFiveProd_unit 1 (-4) 15
     (by decide) (by decide) (by decide) (by decide) hmul0
   obtain ⟨u₁, hu₁_mem, hu₁_eq⟩ := siegelFiveProd_unit 0 5 (-25)

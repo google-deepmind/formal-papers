@@ -42,6 +42,11 @@ this module establishes:
   `DrinfeldModular.TModule.IsShortExact`, `DrinfeldModular.TModule.baseChange`.
 * `DrinfeldModular.DrinfeldModule`, `DrinfeldModular.carlitzTModule`,
   `DrinfeldModular.trivialTModule`, `DrinfeldModular.triangularTModule`.
+
+## References
+
+* Dawid E. Kędzierski., Piotr Krasoń, *Duality for t- modules: The Difficult Cases*,
+  arXiv:2606.14399 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

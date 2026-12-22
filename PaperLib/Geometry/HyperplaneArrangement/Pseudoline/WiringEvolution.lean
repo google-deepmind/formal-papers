@@ -48,6 +48,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   (1980), 27–35, DOI `10.1016/0012-365x(80)90096-5`.
 - A. Björner, M. Las Vergnas, B. Sturmfels, N. White, and G. M. Ziegler, *Oriented Matroids*,
   2nd ed., Cambridge University Press, 1999, DOI `10.1017/cbo9780511586507`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 open LineArrangement

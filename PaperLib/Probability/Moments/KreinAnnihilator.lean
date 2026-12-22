@@ -24,7 +24,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Tactic.Linarith
 import TauCeti.MeasureTheory.Function.Lp.Translation
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Weak Boundary Limits and Krein Moment-Indeterminacy Annihilators
@@ -46,6 +46,11 @@ measurable moment-annihilating functions `g : ℝ → ℝ` satisfying `|g t| ≤
   everywhere and `0 < ∫ t, g t / (1 + t ^ 2)`.
 * `ProbabilityTheory.exists_even_real_annihilator_of_even_weight`:
   even real-valued measurable moment annihilator when `w` is an even weight.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +82,7 @@ private lemma norm_halfPlaneOuter_le_poissonKernelRight {w : ℝ → ℝ}
     simp [ρ, integral_sub_right_eq_self (Real.poissonKernelRight y) x,
       Real.integral_poissonKernelRight hy]⟩
   have hlog_int : Integrable (fun t : ℝ ↦ Real.log (w t)) μ := by
-    rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hρ_meas.aemeasurable
+    rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hρ_meas.aemeasurable
       (Filter.Eventually.of_forall hρ_nn)]
     simpa only [smul_eq_mul] using integrable_poissonKernelRight_mul_log hw_log hy
   have hexp_int : Integrable (fun t : ℝ ↦ Real.exp (Real.log (w t))) μ :=
@@ -90,9 +95,9 @@ private lemma norm_halfPlaneOuter_le_poissonKernelRight {w : ℝ → ℝ}
   have hjensen := convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
     (Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _) hlog_int hexp_int
   dsimp only [μ] at hjensen
-  rw [TauCeti.Probability.integral_withDensity_ofReal hρ_meas.aemeasurable
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_meas.aemeasurable
       (Filter.Eventually.of_forall hρ_nn),
-    TauCeti.Probability.integral_withDensity_ofReal hρ_meas.aemeasurable
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hρ_meas.aemeasurable
       (Filter.Eventually.of_forall hρ_nn)] at hjensen
   refine hjensen.trans_eq (integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_))
   simp only [Real.exp_log (hw_pos t), smul_eq_mul, ρ]
@@ -429,7 +434,7 @@ theorem exists_boundary_halfPlaneOuter {w : ℝ → ℝ}
   have hsq_le : ∀ k t, ‖g k t‖ ^ 2 ≤ Real.exp (-(2 * c) * Real.sqrt |t|) := fun k t ↦ by
     calc ‖g k t‖ ^ 2 ≤ (Real.exp (-c * Real.sqrt |t|)) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) (hg_bd k t) 2
-      _ = Real.exp (-(2 * c) * Real.sqrt |t|) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp (-(2 * c) * Real.sqrt |t|) := by rw [← Real.exp_natCast_mul]; congr 1; ring
   have hg_mem : ∀ k : ℕ, MemLp (g k) 2 volume := fun k ↦ by
     rw [memLp_two_iff_integrable_sq_norm (hg_cont k).aestronglyMeasurable]
     exact h2c_int.mono' ((hg_cont k).norm.pow 2).aestronglyMeasurable

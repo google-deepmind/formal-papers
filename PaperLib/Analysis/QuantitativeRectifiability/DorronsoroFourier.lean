@@ -88,7 +88,7 @@ theorem norm_le_of_mem_closedBox {n : ℕ} {t : ℝ} (ht : 0 ≤ t)
     _ = (Real.sqrt n * t) ^ 2 := by simp [mul_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
 
 private lemma continuous_fourierChar_coe : Continuous fun t : ℝ ↦ (Real.fourierChar t : ℂ) :=
-  continuous_subtype_val.comp Real.continuous_fourierChar
+  continuous_subtypeVal.comp Real.continuous_fourierChar
 
 private lemma coeFn_fourierInv_toLp {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℂ}
     (hf : Integrable f) (hf₂ : MemLp f 2) :

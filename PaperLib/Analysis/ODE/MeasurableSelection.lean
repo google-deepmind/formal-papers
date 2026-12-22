@@ -47,6 +47,11 @@ compact real intervals:
   on compact metric Borel spaces.
 - `SetValued.exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn`: strongly measurable
   selection on compact real intervals `[a, b]`.
+
+## References
+
+* Biagio Ricceri, *A constrained approximation theorem for integral functionals on $L^p$*,
+  arXiv:2512.08347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ private lemma exists_stepApprox_zero {K F : Type*} [MetricSpace K] [CompactSpace
     fun t _ ↦ mem_iUnion.mpr ⟨t, Metric.mem_ball_self (hr t)⟩
   let e := T.equivFin
   let m := T.card
-  let pt : Fin m → K := fun i ↦ (e.symm i).1
+  let pt : Fin m → K := fun i ↦ (e.symm i).val
   let B : Fin m → Set K := fun i ↦ Metric.ball (pt i) (r (pt i))
   let sets : Fin m → Set K := fun i ↦ B i \ ⋃ j ∈ Finset.univ.filter (· < i), B j
   have hmeas : ∀ i, MeasurableSet (sets i) := fun i ↦
@@ -297,13 +302,13 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
       exact ⟨y, hyΨ, ρ, hρ, fun h ↦ absurd h ht, hsub⟩
   choose y _ ρ hρ hdist_lt hsub using hlocal
   have hcov_i : ∀ i : Fin S.m, ∃ T : Finset (S.compacts i),
-      S.compacts i ⊆ ⋃ t ∈ T, Metric.ball t.1 (ρ i t.1) := by
+      S.compacts i ⊆ ⋃ t ∈ T, Metric.ball t.val (ρ i t.val) := by
     intro i
     have : CompactSpace (S.compacts i) := isCompact_iff_compactSpace.mp (S.isCompact i)
     obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover
-      (fun t : S.compacts i ↦ Subtype.val ⁻¹' Metric.ball t.1 (ρ i t.1))
-      (fun _ ↦ Metric.isOpen_ball.preimage continuous_subtype_val)
-      (fun t _ ↦ mem_iUnion.mpr ⟨t, Metric.mem_ball_self (hρ i t.1)⟩)
+      (fun t : S.compacts i ↦ Subtype.val ⁻¹' Metric.ball t.val (ρ i t.val))
+      (fun _ ↦ Metric.isOpen_ball.preimage continuous_subtypeVal)
+      (fun t _ ↦ mem_iUnion.mpr ⟨t, Metric.mem_ball_self (hρ i t.val)⟩)
     refine ⟨T, fun x hx ↦ ?_⟩
     obtain ⟨t, htT, hxt⟩ := mem_iUnion₂.mp (hT (mem_univ (⟨x, hx⟩ : S.compacts i)))
     exact mem_iUnion₂.mpr ⟨t, htT, hxt⟩
@@ -311,17 +316,17 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
   let Pair := Σ i : Fin S.m, T i
   let e := Fintype.equivFin Pair
   let m' := Fintype.card Pair
-  let W : ∀ i : Fin S.m, T i → Set K := fun i k ↦ Metric.ball k.1.1 (ρ i k.1.1)
+  let W : ∀ i : Fin S.m, T i → Set K := fun i k ↦ Metric.ball k.val.val (ρ i k.val.val)
   let sets' : Fin m' → Set K := fun idx ↦
     let ⟨i, k⟩ := e.symm idx
     (S.sets i ∩ W i k) \
       ⋃ l ∈ Finset.univ.filter (· < (T i).equivFin k), W i ((T i).equivFin.symm l)
   let compacts' : Fin m' → Set K := fun idx ↦
     let ⟨i, k⟩ := e.symm idx
-    Metric.closedBall k.1.1 (ρ i k.1.1)
+    Metric.closedBall k.val.val (ρ i k.val.val)
   let vals' : Fin m' → F := fun idx ↦
     let ⟨i, k⟩ := e.symm idx
-    y i k.1.1
+    y i k.val.val
   have hmeas' : ∀ idx, MeasurableSet (sets' idx) := by
     intro idx
     rcases hidx : e.symm idx with ⟨i, k⟩
@@ -355,7 +360,7 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
     simp only [mem_iUnion, mem_univ, iff_true]
     have ht_cov : t ∈ ⋃ i, S.sets i := S.cover.symm ▸ mem_univ t
     obtain ⟨i, hti⟩ := mem_iUnion.mp ht_cov
-    have htc : t ∈ ⋃ k ∈ T i, Metric.ball k.1 (ρ i k.1) := hT i (S.sub_compact i hti)
+    have htc : t ∈ ⋃ k ∈ T i, Metric.ball k.val (ρ i k.val) := hT i (S.sub_compact i hti)
     obtain ⟨k, hkT, htk⟩ := mem_iUnion₂.mp htc
     let F_t : Finset (Fin (T i).card) :=
       Finset.univ.filter (fun l ↦ t ∈ W i ((T i).equivFin.symm l))
@@ -386,7 +391,7 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
   refine ⟨S', fun idx t ht ↦ ?_, fun t ↦ ?_⟩
   · rcases hidx : e.symm idx with ⟨i, k⟩
     simp only [S', compacts', vals', hidx] at ht ⊢
-    obtain ⟨z, hzΨ, hzball⟩ := hsub i k.1.1 t ht
+    obtain ⟨z, hzΨ, hzball⟩ := hsub i k.val.val t ht
     exact ⟨z, hzΨ, by simpa [dist_comm] using hzball⟩
   · have ht_cov : t ∈ ⋃ idx, S'.sets idx := S'.cover.symm ▸ mem_univ t
     obtain ⟨idx, htidx⟩ := mem_iUnion.mp ht_cov
@@ -398,7 +403,7 @@ private lemma exists_stepApprox_succ {K F : Type*} [MetricSpace K] [CompactSpace
     rw [S.toFun_eq_of_mem hti]
     simp only [S', vals', hidx]
     rw [dist_comm]
-    exact hdist_lt i k.1.1 k.1.2
+    exact hdist_lt i k.val.val k.val.property
 
 /-- **Measurable selection on compact metric spaces**: if `Ψ : K → Set F` is lower hemicontinuous
 on a compact metric Borel space `K` with nonempty closed values in a complete normed additive
@@ -430,8 +435,8 @@ theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuous
     choose next hnext_P hnext_dist using hPsucc
     let SPair : ∀ n : ℕ, {S : StepApprox K F // P n S} :=
       Nat.rec ⟨S₀, hP0⟩ fun n ⟨S, hS⟩ ↦ ⟨next n S hS, hnext_P n S hS⟩
-    let S : ℕ → StepApprox K F := fun n ↦ (SPair n).1
-    have hSP : ∀ n, P n (S n) := fun n ↦ (SPair n).2
+    let S : ℕ → StepApprox K F := fun n ↦ (SPair n).val
+    have hSP : ∀ n, P n (S n) := fun n ↦ (SPair n).property
     exact ⟨S, hSP, fun n t ↦ hnext_dist n (S n) (hSP n) t⟩
   obtain ⟨S, hSP, hSdist⟩ := hseq
   let uSeq : ℕ → K → F := fun n ↦ (S n).toFun
@@ -471,14 +476,14 @@ theorem exists_stronglyMeasurable_mem_of_lowerHemicontinuousOn
     {F : Type*} [NormedAddCommGroup F] [CompleteSpace F]
     {a b : ℝ} {Ψ : ℝ → Set F}
     (hΨ : ∀ t ∈ Set.Icc a b, (Ψ t).Nonempty ∧ IsClosed (Ψ t))
-    (hΨ_lhc : LowerHemicontinuous (fun t : Set.Icc a b ↦ Ψ t.1)) :
+    (hΨ_lhc : LowerHemicontinuous (fun t : Set.Icc a b ↦ Ψ t.val)) :
     ∃ u : ℝ → F, StronglyMeasurable u ∧ ∀ t ∈ Set.Icc a b, u t ∈ Ψ t := by
   have : CompactSpace (Set.Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   obtain ⟨uK, huK_meas, huK_mem⟩ :=
     exists_stronglyMeasurable_mem_of_lowerHemicontinuous
-      (K := Set.Icc a b) (Ψ := fun t : Set.Icc a b ↦ Ψ t.1) (fun t ↦ hΨ t.1 t.2) hΨ_lhc
+      (K := Set.Icc a b) (Ψ := fun t : Set.Icc a b ↦ Ψ t.val) (fun t ↦ hΨ t.val t.property) hΨ_lhc
   refine ⟨Function.extend Subtype.val uK (fun _ ↦ 0),
-    (MeasurableEmbedding.subtype_coe measurableSet_Icc).stronglyMeasurable_extend
+    (MeasurableEmbedding.subtypeVal measurableSet_Icc).stronglyMeasurable_extend
       huK_meas stronglyMeasurable_const,
     fun t ht ↦ ?_⟩
   rw [Subtype.val_injective.extend_apply uK (fun _ ↦ 0) ⟨t, ht⟩]

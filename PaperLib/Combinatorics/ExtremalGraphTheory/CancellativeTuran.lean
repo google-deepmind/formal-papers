@@ -40,6 +40,8 @@ radius ($k \ge 7$), and deduces uniqueness from backward rigidity.
   third*, Discrete Math. **8** (1974), 21–24.
 - P. Keevash and D. Mubayi, *Stability theorems for cancellative hypergraphs*, J. Combin.
   Theory Ser. B **92** (2004), no. 1, 163–175.
+* Zhenyu Ni, Lele Liu, Liying Kang, *Spectral Tur\'an Type Problems on Cancellative
+  Hypergraphs*, arXiv:2207.03271 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1117,20 +1119,22 @@ private lemma sat_cancellative_bound {H : UniformHypergraph 3 V} (hcan : H.IsCan
             exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨by simpa using R.edge_card _ h, h⟩⟩
           have hR'_pair : ∀ a b : S, a ≠ b → ∃! c : S, ({a, b, c} : Finset S) ∈ R'.edges := by
             intro a b hab
-            have hab' : a.1 ≠ b.1 := Subtype.coe_ne_coe.mpr hab
-            obtain ⟨c₀, hc₀S, he_abc⟩ := hS_closed a.1 a.2 b.1 b.2 hab'
+            have hab' : a.val ≠ b.val := Subtype.coe_ne_coe.mpr hab
+            obtain ⟨c₀, hc₀S, he_abc⟩ := hS_closed a.val a.property b.val b.property hab'
             let c : S := ⟨c₀, hc₀S⟩
             have hac : a ≠ c := fun h ↦ by
-              have : #({a.1, b.1, c₀} : Finset Q) ≤ 2 := by
-                have : a.1 = c₀ := congrArg Subtype.val h
+              have : #({a.val, b.val, c₀} : Finset Q) ≤ 2 := by
+                have : a.val = c₀ := congrArg Subtype.val h
                 subst this
-                have : ({a.1, b.1, a.1} : Finset Q) = {a.1, b.1} := by ext x; simp; tauto
+                have : ({a.val, b.val, a.val} : Finset Q) = {a.val, b.val} := by
+                  ext x; simp; tauto
                 rw [this]; exact (card_pair hab').le
               have := R.edge_card _ he_abc; omega
             have hbc : b ≠ c := fun h ↦ by
-              have : #({a.1, b.1, c₀} : Finset Q) ≤ 2 := by
-                have : b.1 = c₀ := congrArg Subtype.val h
-                subst this; have : ({a.1, b.1, b.1} : Finset Q) = {a.1, b.1} := by ext x; simp
+              have : #({a.val, b.val, c₀} : Finset Q) ≤ 2 := by
+                have : b.val = c₀ := congrArg Subtype.val h
+                subst this
+                have : ({a.val, b.val, b.val} : Finset Q) = {a.val, b.val} := by ext x; simp
                 rw [this]; exact (card_pair hab').le
               have := R.edge_card _ he_abc; omega
             refine ⟨c, ?_, fun c' hc' ↦ ?_⟩
@@ -1140,8 +1144,8 @@ private lemma sat_cancellative_bound {H : UniformHypergraph 3 V} (hcan : H.IsCan
             · dsimp only at hc'
               rw [hmem_R', map_insert, map_insert, map_singleton] at hc'
               exact Subtype.ext (hR_uniq hab' hc' he_abc)
-          have hu'_sum : ∑ a : S, u a.1 = Fintype.card V := by
-            have hsum_S : ∑ a : S, u a.1 = ∑ q ∈ S, u q := sum_coe_sort S u
+          have hu'_sum : ∑ a : S, u a.val = Fintype.card V := by
+            have hsum_S : ∑ a : S, u a.val = ∑ q ∈ S, u q := sum_coe_sort S u
             have hsum_out : ∑ q ∈ univ \ S, u q = 0 := sum_eq_zero fun q hq ↦ by
               have hnot : q ∉ S := (mem_sdiff.mp hq).2
               simp only [S, supp, mem_filter, mem_univ, true_and, not_lt] at hnot
@@ -1149,28 +1153,32 @@ private lemma sat_cancellative_bound {H : UniformHypergraph 3 V} (hcan : H.IsCan
             have huniv_split : ∑ q ∈ univ \ S, u q + ∑ q ∈ S, u q = ∑ q : Q, u q :=
               sum_sdiff (subset_univ S)
             omega
-          have hval_R' : val u = ∑ e ∈ R'.edges, ∏ a ∈ e, u a.1 := by
+          have hval_R' : val u = ∑ e ∈ R'.edges, ∏ a ∈ e, u a.val := by
             rw [hval_S]
-            refine sum_bij (fun E hE ↦ E.attach.image fun q ↦ ⟨q.1, (mem_filter.mp hE).2 q.2⟩)
+            refine sum_bij
+              (fun E hE ↦ E.attach.image fun q ↦ ⟨q.val, (mem_filter.mp hE).2 q.property⟩)
               ?_ ?_ ?_ ?_
             · intro E hE
               rw [hmem_R']
-              have hmap : (E.attach.image fun q ↦ (⟨q.1, (mem_filter.mp hE).2 q.2⟩ : S)).map
-                  (Function.Embedding.subtype _) = E := by
+              have hmap :
+                  (E.attach.image fun q ↦ (⟨q.val, (mem_filter.mp hE).2 q.property⟩ : S)).map
+                    (Function.Embedding.subtype _) = E := by
                 ext q; simp only [mem_map, mem_image, mem_attach, true_and, Subtype.exists,
                   Function.Embedding.coe_subtype]
                 refine ⟨?_, fun hq ↦ ⟨q, (mem_filter.mp hE).2 hq, ⟨q, hq, rfl⟩, rfl⟩⟩
                 rintro ⟨x, _, ⟨y, hy, hEq⟩, rfl⟩; exact (Subtype.mk.inj hEq) ▸ hy
               rw [hmap]; exact (mem_filter.mp hE).1
             · intro E₁ hE₁ E₂ hE₂ hEq
-              have h1 : (E₁.attach.image fun q ↦ (⟨q.1, (mem_filter.mp hE₁).2 q.2⟩ : S)).map
-                  (Function.Embedding.subtype _) = E₁ := by
+              have h1 :
+                  (E₁.attach.image fun q ↦ (⟨q.val, (mem_filter.mp hE₁).2 q.property⟩ : S)).map
+                    (Function.Embedding.subtype _) = E₁ := by
                 ext q; simp only [mem_map, mem_image, mem_attach, true_and, Subtype.exists,
                   Function.Embedding.coe_subtype]
                 refine ⟨?_, fun hq ↦ ⟨q, (mem_filter.mp hE₁).2 hq, ⟨q, hq, rfl⟩, rfl⟩⟩
                 rintro ⟨x, _, ⟨y, hy, hEq'⟩, rfl⟩; exact (Subtype.mk.inj hEq') ▸ hy
-              have h2 : (E₂.attach.image fun q ↦ (⟨q.1, (mem_filter.mp hE₂).2 q.2⟩ : S)).map
-                  (Function.Embedding.subtype _) = E₂ := by
+              have h2 :
+                  (E₂.attach.image fun q ↦ (⟨q.val, (mem_filter.mp hE₂).2 q.property⟩ : S)).map
+                    (Function.Embedding.subtype _) = E₂ := by
                 ext q; simp only [mem_map, mem_image, mem_attach, true_and, Subtype.exists,
                   Function.Embedding.coe_subtype]
                 refine ⟨?_, fun hq ↦ ⟨q, (mem_filter.mp hE₂).2 hq, ⟨q, hq, rfl⟩, rfl⟩⟩
@@ -1180,16 +1188,17 @@ private lemma sat_cancellative_bound {H : UniformHypergraph 3 V} (hcan : H.IsCan
               rw [hmem_R'] at he
               refine ⟨e.map (Function.Embedding.subtype _),
                 mem_filter.mpr ⟨he, fun q hq ↦ by
-                  rcases mem_map.mp hq with ⟨a, _, rfl⟩; exact a.2⟩, ?_⟩
+                  rcases mem_map.mp hq with ⟨a, _, rfl⟩; exact a.property⟩, ?_⟩
               ext a
               simp only [mem_image, mem_attach, true_and]
               refine ⟨fun ⟨q, hEq⟩ ↦ ?_,
-                fun ha ↦ ⟨⟨a.1, mem_map.mpr ⟨a, ha, rfl⟩⟩, Subtype.ext rfl⟩⟩
-              rcases mem_map.mp q.2 with ⟨b, hb, hb_eq⟩
+                fun ha ↦ ⟨⟨a.val, mem_map.mpr ⟨a, ha, rfl⟩⟩, Subtype.ext rfl⟩⟩
+              rcases mem_map.mp q.property with ⟨b, hb, hb_eq⟩
               have hab_eq : b = a := Subtype.ext (hb_eq.trans (congrArg Subtype.val hEq))
               exact hab_eq ▸ hb
             · intro E hE
-              have hinj : Set.InjOn (fun q : {x // x ∈ E} ↦ (⟨q.1, (mem_filter.mp hE).2 q.2⟩ : S))
+              have hinj : Set.InjOn
+                  (fun q : {x // x ∈ E} ↦ (⟨q.val, (mem_filter.mp hE).2 q.property⟩ : S))
                   (E.attach : Finset {x // x ∈ E}) := fun _ _ _ _ h ↦
                 Subtype.ext (Subtype.mk.inj h)
               rw [prod_image hinj]
@@ -1198,7 +1207,7 @@ private lemma sat_cancellative_bound {H : UniformHypergraph 3 V} (hcan : H.IsCan
             rw [hval_R']
             exact steiner_weighted_lt_balancedTripartiteCount
               (by rw [Fintype.card_coe]; exact hk ▸ hk_gt3) hR'_pair
-              (fun a ↦ (mem_filter.mp a.2).2) hu'_sum
+              (fun a ↦ (mem_filter.mp a.property).2) hu'_sum
           exact ⟨hlt_nat.le, fun _ hEq ↦ absurd hEq hlt_nat.ne⟩
   have hsupp_w : #(supp w) = Fintype.card Q := by
     have hw_univ : supp w = univ := by

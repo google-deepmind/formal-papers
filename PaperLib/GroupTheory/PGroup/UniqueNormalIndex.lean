@@ -44,6 +44,8 @@ standalone structural criteria used in its proof:
   doi:10.1515/9783110208221, Theorem 12.9.
 * Y. Berkovich, *Counting theorems for finite $p$-groups*, Arch. Math. (1992),
   doi:10.1007/bf01197318.
+* Noureddine Snanou, *On p-groups of maximal class*, arXiv:2006.15737 (2020) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -188,7 +190,7 @@ private lemma false_of_isCyclic_of_natCard_eq_prime_sq_of_pow_prime_eq_one {p : 
     rw [← Nat.card_zpowers, (Subgroup.eq_top_iff' _).mpr hgen, Subgroup.card_top, hL_card]
   have hdvd : p ^ 2 ∣ p ^ 1 := by
     rw [pow_one, ← hord_gen]
-    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hpow gen.1 gen.2) : gen ^ p = 1)
+    exact orderOf_dvd_of_pow_eq_one (Subtype.ext (hpow gen.val gen.property) : gen ^ p = 1)
   have := (Nat.pow_dvd_pow_iff_le_right hp.one_lt).mp hdvd
   omega
 
@@ -218,7 +220,7 @@ private lemma false_of_quotient_maximalClass_sixteen_of_sq_mem {G : Type*} [Grou
       rw [_root_.commutator_def, _root_.commutator_def, Subgroup.map_commutator,
         Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective N)]
     rw [hmap_c]
-    exact gen.2
+    exact gen.property
   obtain ⟨x, hxG', hxq⟩ := Subgroup.mem_map.mp hmem_map
   have hgen_sq : gen ^ 2 = 1 := Subtype.ext <| Subtype.ext <| by
     change ((gen : ↥(Group.firstTwoStepCentralizer (G ⧸ N))) : G ⧸ N) ^ 2 = 1
@@ -291,7 +293,7 @@ theorem isMaximalClassPGroup_of_card_pow_four_index_commutator {p : ℕ} [Fact p
     rw [map_pow, ← hexp]
     exact Monoid.pow_exponent_eq_one (q x)
   -- Step 3: Pick two independent coset generators `a, b` so `H = ⟨Z(H), a, b⟩`.
-  obtain ⟨a, -, haZ⟩ := IsConcreteLE.exists_of_lt hZ_lt_top
+  obtain ⟨a, -, haZ⟩ := exists_mem_notMem_of_lt hZ_lt_top
   let A := Subgroup.center H ⊔ Subgroup.zpowers a
   have hZ_lt_A : Subgroup.center H < A := lt_of_le_of_ne le_sup_left fun heq ↦
     haZ (heq ▸ Subgroup.mem_sup_right (Subgroup.mem_zpowers a))
@@ -305,7 +307,7 @@ theorem isMaximalClassPGroup_of_card_pow_four_index_commutator {p : ℕ} [Fact p
     have hz₀_1 : q z₀ = 1 := (QuotientGroup.eq_one_iff z₀).mpr hz₀
     rw [map_mul, hz₀_1, one_mul, map_zpow]
     exact Subgroup.zpow_mem_zpowers (q a) k
-  obtain ⟨b, -, hbA⟩ := IsConcreteLE.exists_of_lt hA_lt
+  obtain ⟨b, -, hbA⟩ := exists_mem_notMem_of_lt hA_lt
   let B := A ⊔ Subgroup.zpowers b
   have hA_lt_B : A < B := lt_of_le_of_ne le_sup_left fun heq ↦
     hbA (heq ▸ Subgroup.mem_sup_right (Subgroup.mem_zpowers b))
@@ -455,7 +457,7 @@ theorem isMaximalClassPGroup_of_quotient_prime_max_five {p : ℕ} [Fact p.Prime]
       have hmul := Subgroup.card_eq_card_quotient_mul_card_subgroup (L.subgroupOf K)
       rwa [hK_card, Nat.card_congr (Subgroup.subgroupOfEquivOfLe hLK).toEquiv, hL_card,
         show p ^ 3 = p * p ^ 2 by ring, eq_comm] at hmul
-  obtain ⟨u, huK, hu_not_L⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hLK fun heq ↦ by
+  obtain ⟨u, huK, hu_not_L⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hLK fun heq ↦ by
     rw [heq] at hL_card
     exact (Nat.pow_lt_pow_right hp.one_lt (by decide : 2 < 3)).ne (hL_card.symm.trans hK_card))
   have hup_L : u ^ p ∈ L := by
@@ -913,7 +915,7 @@ private lemma subsingleton_normal_card_prime_of_six_le {p : ℕ} [Fact p.Prime] 
     rw [heq, hK_card] at hE_card
     have := Nat.pow_right_injective hp.two_le hE_card
     omega
-  obtain ⟨y, hyK, hyE⟩ := IsConcreteLE.exists_of_lt hE_lt_K
+  obtain ⟨y, hyK, hyE⟩ := exists_mem_notMem_of_lt hE_lt_K
   have hy_comm_E : ∀ g : G, ⁅y, g⁆ ∈ E := fun g ↦ by
     rw [← hL_eq_E]
     change ⁅y, g⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (n - 3)

@@ -40,6 +40,12 @@ arbitrary universes `Type v`.
   `CStarAlgebra.UniversalCStarAlgebra.nontrivial_of_exists_rep`,
   `CStarAlgebra.UniversalCStarAlgebra.instNontrivialUnit`: canonical generators, universal lifting
   property, extensionality, and `[Nontrivial]` witness.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section

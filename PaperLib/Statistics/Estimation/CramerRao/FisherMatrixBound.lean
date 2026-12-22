@@ -52,6 +52,12 @@ Dominated parametric estimation theory under standard Lean axioms:
    `van_trees_bayes_bound`, `van_trees_bayes_bound_mul`).
 5. **Non-vacuity witnesses**: 2-parameter Bernoulli product attaining multivariate Cramér–Rao
    equality and Bartlett's identity, and scalar Bernoulli with quartic prior on `[1/4, 3/4]`.
+
+## References
+
+* Mingyao Cui, Qunsong Zeng, Minze Chen, Zhanwei Wang, Tianqi Mao, et al., *Rydberg Atomic
+  Receivers for Multi-Band Communications and Sensing*, arXiv:2505.24168 (2025) (source licensed
+  under CC0 1.0).
 -/
 
 public section

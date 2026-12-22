@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneCurveBound
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneIntersection
 
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.MvPolynomial.Units
 
@@ -140,7 +141,7 @@ private lemma exists_map_eq_of_frob_fixed {F : Type*} [Field F] [Fintype F]
   refine ⟨∑ s ∈ h.support, monomial s (c s), ?_⟩
   ext s
   rw [coeff_map, coeff_sum]
-  simp only [coeff_monomial, Finset.sum_ite_eq']
+  simp only [coeff_monomial, Finset.sum_ite_eq]
   split_ifs with hs
   · exact hc s
   · rw [map_zero]
@@ -239,18 +240,18 @@ private lemma affineHypersurfaceCard_le_sq_of_irreducible_not_abs {F : Type*} [F
       exact hnot_assoc (ha₁.symm.trans ha₂)
     have hbez := IsRelPrime.natCard_commonAffineZeros_le K hrel
     have hinj : Function.Injective (fun x : {x : Fin 2 → F // eval (algebraMap F K ∘ x) h = 0} ↦
-        (⟨algebraMap F K ∘ x.1, by
-          have hx1 : eval (algebraMap F K ∘ x.1) h₁ = 0 := by
-            simp [h₁, x.2]
-          have hx2 : eval (algebraMap F K ∘ x.1) h₂ = 0 := by
-            have hcomp : frobAlgEquiv F ∘ (algebraMap F K ∘ x.1) = algebraMap F K ∘ x.1 :=
-              _root_.funext fun i ↦ (frobAlgEquiv F).commutes (x.1 i)
-            change eval (algebraMap F K ∘ x.1) (h₁.map (frobAlgEquiv F).toRingHom) = 0
+        (⟨algebraMap F K ∘ x.val, by
+          have hx1 : eval (algebraMap F K ∘ x.val) h₁ = 0 := by
+            simp [h₁, x.property]
+          have hx2 : eval (algebraMap F K ∘ x.val) h₂ = 0 := by
+            have hcomp : frobAlgEquiv F ∘ (algebraMap F K ∘ x.val) = algebraMap F K ∘ x.val :=
+              _root_.funext fun i ↦ (frobAlgEquiv F).commutes (x.val i)
+            change eval (algebraMap F K ∘ x.val) (h₁.map (frobAlgEquiv F).toRingHom) = 0
             rw [eval_map]
-            have h2 : eval₂ (frobAlgEquiv F).toRingHom (algebraMap F K ∘ x.1) h₁ =
-                frobAlgEquiv F (eval (algebraMap F K ∘ x.1) h₁) := by
-              change eval₂ (frobAlgEquiv F).toRingHom (algebraMap F K ∘ x.1) h₁ =
-                (frobAlgEquiv F).toRingHom (eval₂ (RingHom.id K) (algebraMap F K ∘ x.1) h₁)
+            have h2 : eval₂ (frobAlgEquiv F).toRingHom (algebraMap F K ∘ x.val) h₁ =
+                frobAlgEquiv F (eval (algebraMap F K ∘ x.val) h₁) := by
+              change eval₂ (frobAlgEquiv F).toRingHom (algebraMap F K ∘ x.val) h₁ =
+                (frobAlgEquiv F).toRingHom (eval₂ (RingHom.id K) (algebraMap F K ∘ x.val) h₁)
               rw [hom_eval₂]
               congr 1
               exact hcomp.symm

@@ -17,8 +17,8 @@ the **Graham--Rothschild theorem**
 (`Combinatorics.TrailingParamWord.exists_mono_in_high_dimension`) under standard Lean axioms:
 
 1. **Rigid parameter words (`Combinatorics.TrailingParamWord`)**: An element
-   `w : TrailingParamWord α m n` is a word
-   `w.idxFun : Fin n → α ⊕ Fin m` in which every parameter `e : Fin m` occurs at least once
+   `w: TrailingParamWord α m n` is a word
+   `w.idxFun: Fin n → α ⊕ Fin m` in which every parameter `e: Fin m` occurs at least once
    (`proper`) and every occurrence of `e₁` strictly precedes some occurrence of `e₂` whenever
    `e₁ < e₂` (`rigid`) — equivalently, the last occurrence `w.lastOcc` is strictly monotone. We
    develop evaluation (`TrailingParamWord.toFun`, `CoeFun`), composition (`TrailingParamWord.comp`),
@@ -34,7 +34,7 @@ the **Graham--Rothschild theorem**
    dimension-`m` theorem over `Option Unit`. Separate handling of `Empty` and universe transport
    yields `Combinatorics.TrailingParamWord.exists_mono_in_high_dimension` for every finite
    alphabet `α`,
-   every `m, M : ℕ`, and every finite color palette `κ`, together with the threshold-monotonicity
+   every `m, M: ℕ`, and every finite color palette `κ`, together with the threshold-monotonicity
    version `Combinatorics.TrailingParamWord.exists_mono_in_high_dimension_ge`.
 4. **Sharpness and concrete witnesses**:
    `Combinatorics.TrailingParamWord.exists_rigid_and_not_rigid_witness` exhibits a
@@ -67,9 +67,14 @@ the **Graham--Rothschild theorem**
 
 Formalizes the Graham--Rothschild theorem for rigid last-occurrence parameter words
 (Graham--Rothschild 1971, *Trans. Amer. Math. Soc.* 159, 257--292) for
-(`\label{sec:combinatorics-ramsey-trailing-param-word}`, `\label{def:tpw-param-word}`,
-`\label{def:tpw-eval-comp-mono}`, `\label{prop:tpw-bridges-functoriality}`,
-`\label{thm:tpw-exists-mono}`, `\label{prop:tpw-rigidity-witnesses}`).
+(
+
+  ).
+
+## References
+
+* Panna Gehér, Arsenii Sagdeev, Géza Tóth, *Canonical theorems in geometric Ramsey theory*,
+  arXiv:2404.11454 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -721,7 +726,7 @@ private lemma fin_eq_last_or_castSucc {n : ℕ} (j : Fin (n + 1)) :
     j = Fin.last n ∨ ∃ j₀ : Fin n, j = j₀.castSucc := by
   by_cases h : j = Fin.last n
   · exact Or.inl h
-  · refine Or.inr ⟨⟨j.1, Nat.lt_of_le_of_ne (Fin.is_le j) ?_⟩, Fin.ext rfl⟩
+  · refine Or.inr ⟨⟨j.val, Nat.lt_of_le_of_ne (Fin.is_le j) ?_⟩, Fin.ext rfl⟩
     intro heq
     exact h (Fin.ext heq)
 
@@ -731,13 +736,13 @@ private def constWord {α : Type*} (a : α) (n : ℕ) : TrailingParamWord α 0 n
   rigid {e₁} _ _ _ := Fin.elim0 e₁
 
 private def padPrefix {α : Type*} (a : α) (m N : ℕ) (hm : m ≤ N) : TrailingParamWord α m N where
-  idxFun i := if hi : i.1 < m then Sum.inr ⟨i.1, hi⟩ else Sum.inl a
-  proper e := ⟨⟨e.1, lt_of_lt_of_le e.2 hm⟩, by simp [e.2]⟩
+  idxFun i := if hi : i.val < m then Sum.inr ⟨i.val, hi⟩ else Sum.inl a
+  proper e := ⟨⟨e.val, lt_of_lt_of_le e.isLt hm⟩, by simp [e.isLt]⟩
   rigid {e₁ e₂} _ i hi := by
-    have hi_lt : i.1 < m := by by_contra hnot; simp [hnot] at hi
+    have hi_lt : i.val < m := by by_contra hnot; simp [hnot] at hi
     simp only [hi_lt, ↓reduceDIte, Sum.inr.injEq] at hi
-    have h1 : i.1 = e₁.1 := congrArg Fin.val hi
-    exact ⟨⟨e₂.1, lt_of_lt_of_le e₂.2 hm⟩, by change i.1 < e₂.1; omega, by simp [e₂.2]⟩
+    have h1 : i.val = e₁.val := congrArg Fin.val hi
+    exact ⟨⟨e₂.val, lt_of_lt_of_le e₂.isLt hm⟩, by change i.val < e₂.val; omega, by simp [e₂.isLt]⟩
 
 private lemma gr_unit_zero (M : ℕ) (κ : Type) :
     ∃ N : ℕ, ∀ c : TrailingParamWord Unit 0 N → κ,
@@ -749,58 +754,58 @@ private def truncUnit {M N : ℕ} (W₀ : TrailingParamWord Unit (M + 1) N) (K :
     TrailingParamWord Unit K N where
   idxFun p := match W₀.idxFun p with
     | Sum.inl () => Sum.inl ()
-    | Sum.inr j => if hj : j.1 < K then Sum.inr ⟨j.1, hj⟩ else Sum.inl ()
+    | Sum.inr j => if hj : j.val < K then Sum.inr ⟨j.val, hj⟩ else Sum.inl ()
   proper e := by
-    obtain ⟨p, hp⟩ := W₀.proper ⟨e.1, lt_of_lt_of_le e.2 hK⟩
-    exact ⟨p, by simp [hp, e.2]⟩
+    obtain ⟨p, hp⟩ := W₀.proper ⟨e.val, lt_of_lt_of_le e.isLt hK⟩
+    exact ⟨p, by simp [hp, e.isLt]⟩
   rigid {e₁ e₂} he p hp := by
     cases hW : W₀.idxFun p with
     | inl _ => simp [hW] at hp
     | inr j =>
       simp only [hW] at hp
       split_ifs at hp with hj
-      · obtain rfl : e₁ = ⟨j.1, hj⟩ := (Sum.inr.inj hp).symm
-        obtain ⟨q, hq_lt, hq⟩ := W₀.rigid (show (⟨j.1, lt_of_lt_of_le hj hK⟩ : Fin (M + 1)) <
-          ⟨e₂.1, lt_of_lt_of_le e₂.2 hK⟩ from he) p hW
-        exact ⟨q, hq_lt, by simp [hq, e₂.2]⟩
+      · obtain rfl : e₁ = ⟨j.val, hj⟩ := (Sum.inr.inj hp).symm
+        obtain ⟨q, hq_lt, hq⟩ := W₀.rigid (show (⟨j.val, lt_of_lt_of_le hj hK⟩ : Fin (M + 1)) <
+          ⟨e₂.val, lt_of_lt_of_le e₂.isLt hK⟩ from he) p hW
+        exact ⟨q, hq_lt, by simp [hq, e₂.isLt]⟩
 
 private def extendLastUnit {k0 N0 M : ℕ} (hN0 : N0 ≤ M)
     (D' : TrailingParamWord Unit k0 N0) : TrailingParamWord Unit (k0 + 1) (M + 1) where
   idxFun j :=
-    if hj : j.1 < N0 then (D'.idxFun ⟨j.1, hj⟩).map _root_.id Fin.castSucc
-    else if j.1 < M then Sum.inl ()
+    if hj : j.val < N0 then (D'.idxFun ⟨j.val, hj⟩).map _root_.id Fin.castSucc
+    else if j.val < M then Sum.inl ()
     else Sum.inr (Fin.last k0)
   proper e := by
     refine Fin.lastCases ⟨Fin.last M, ?_⟩ (fun e₀ ↦ ?_) e
     · have h1 : ¬ M < N0 := by omega
       simp [h1]
     · obtain ⟨j0, hj0⟩ := D'.proper e₀
-      exact ⟨⟨j0.1, by omega⟩, by simp [j0.2, hj0]⟩
+      exact ⟨⟨j0.val, by omega⟩, by simp [j0.isLt, hj0]⟩
   rigid {e₁ e₂} he j hj := by
-    have hjN0 : j.1 < N0 := by
+    have hjN0 : j.val < N0 := by
       by_contra hnot
       simp only [hnot, ↓reduceDIte] at hj
       split_ifs at hj
-      have hlt_k0 : e₁.1 < k0 := Nat.lt_of_lt_of_le he (Fin.is_le e₂)
+      have hlt_k0 : e₁.val < k0 := Nat.lt_of_lt_of_le he (Fin.is_le e₂)
       have hlast : (Fin.last k0 : Fin (k0 + 1)) = e₁ := Sum.inr.inj hj
       rw [← hlast] at hlt_k0
       simp at hlt_k0
     simp only [hjN0, ↓reduceDIte] at hj
-    cases hD : D'.idxFun ⟨j.1, hjN0⟩ with
+    cases hD : D'.idxFun ⟨j.val, hjN0⟩ with
     | inl _ => simp [hD] at hj
     | inr d₁ =>
       simp only [hD, Sum.map_inr, Sum.inr.injEq] at hj
       rcases fin_eq_last_or_castSucc e₂ with rfl | ⟨d₂, rfl⟩
-      · refine ⟨Fin.last M, by change j.1 < M; omega, ?_⟩
+      · refine ⟨Fin.last M, by change j.val < M; omega, ?_⟩
         have h1 : ¬ M < N0 := by omega
         simp [h1]
       · have hd12 : d₁ < d₂ := by
-          change d₁.1 < d₂.1
-          have h1 : e₁.1 < d₂.1 := by simpa [Fin.val_castSucc] using Fin.lt_def.mp he
-          have h2 : d₁.1 = e₁.1 := congrArg Fin.val hj
+          change d₁.val < d₂.val
+          have h1 : e₁.val < d₂.val := by simpa [Fin.val_castSucc] using Fin.lt_def.mp he
+          have h2 : d₁.val = e₁.val := congrArg Fin.val hj
           omega
-        obtain ⟨j0', hj0'_lt, hj0'⟩ := D'.rigid hd12 ⟨j.1, hjN0⟩ hD
-        exact ⟨⟨j0'.1, by omega⟩, hj0'_lt, by simp [j0'.2, hj0']⟩
+        obtain ⟨j0', hj0'_lt, hj0'⟩ := D'.rigid hd12 ⟨j.val, hjN0⟩ hD
+        exact ⟨⟨j0'.val, by omega⟩, hj0'_lt, by simp [j0'.isLt, hj0']⟩
 
 private def dropLastUnit {m k0 : ℕ} (σ : TrailingParamWord Unit (m + 1) (k0 + 1))
     (hlast : σ.idxFun (Fin.last k0) = Sum.inl ()) : TrailingParamWord Unit (m + 1) k0 where
@@ -1013,15 +1018,15 @@ private lemma gr_unit_succ_aux (m r : ℕ)
               | inl _ => simp [hW, E', truncUnit]
               | inr j =>
                 simp only [comp_idxFun, hW, Sum.elim_inr, E', truncUnit]
-                by_cases hj : j.1 < N_rec i
+                by_cases hj : j.val < N_rec i
                 · simp only [hj, ↓reduceDIte, D_ext, extendLastUnit, comp_idxFun, Sum.elim_inr]
-                  cases D'.idxFun ⟨j.1, hj⟩ with
+                  cases D'.idxFun ⟨j.val, hj⟩ with
                   | inl _ => simp
                   | inr d => simp [σ_pre, dropLastUnit]
                 · simp only [hj, ↓reduceDIte, D_ext, extendLastUnit]
-                  by_cases hjM : j.1 < M
+                  by_cases hjM : j.val < M
                   · simp [hjM]
-                  · have hj2 : j.1 < M + 1 := j.2
+                  · have hj2 : j.val < M + 1 := j.isLt
                     have hj_last : j = Fin.last M := Fin.ext (by simp; omega)
                     rw [hj_last]
                     simp [hσlast]
@@ -1218,54 +1223,54 @@ theorem exists_mono_in_high_dimension (α : Type*) [Finite α] (m M : ℕ) (κ :
 
 private def padLeft {α : Type*} {r N₀ N : ℕ} (a : α) (h : N₀ ≤ N)
     (w : TrailingParamWord α r N₀) : TrailingParamWord α r N where
-  idxFun i := if hi : i.1 < N - N₀ then Sum.inl a else w.idxFun ⟨i.1 - (N - N₀), by omega⟩
+  idxFun i := if hi : i.val < N - N₀ then Sum.inl a else w.idxFun ⟨i.val - (N - N₀), by omega⟩
   proper e := by
     obtain ⟨j, hj⟩ := w.proper e
-    refine ⟨⟨N - N₀ + j.1, by omega⟩, ?_⟩
-    have hnot : ¬ N - N₀ + j.1 < N - N₀ := by omega
+    refine ⟨⟨N - N₀ + j.val, by omega⟩, ?_⟩
+    have hnot : ¬ N - N₀ + j.val < N - N₀ := by omega
     simp [hnot, hj]
   rigid {e₁ e₂} he i hi := by
-    have hnot : ¬ i.1 < N - N₀ := by by_contra hlt; simp [hlt] at hi
+    have hnot : ¬ i.val < N - N₀ := by by_contra hlt; simp [hlt] at hi
     simp only [hnot, ↓reduceDIte] at hi
-    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨i.1 - (N - N₀), by omega⟩ hi
-    refine ⟨⟨N - N₀ + j₀.1, by omega⟩, ?_, ?_⟩
-    · change i.1 < N - N₀ + j₀.1
-      change i.1 - (N - N₀) < j₀.1 at hj₀_lt
+    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨i.val - (N - N₀), by omega⟩ hi
+    refine ⟨⟨N - N₀ + j₀.val, by omega⟩, ?_, ?_⟩
+    · change i.val < N - N₀ + j₀.val
+      change i.val - (N - N₀) < j₀.val at hj₀_lt
       omega
-    · have hnot2 : ¬ N - N₀ + j₀.1 < N - N₀ := by omega
+    · have hnot2 : ¬ N - N₀ + j₀.val < N - N₀ := by omega
       simp [hnot2, hj₀]
 
 private lemma padLeft_comp {α : Type*} {m M N₀ N : ℕ} (a : α) (h : N₀ ≤ N)
     (W : TrailingParamWord α M N₀) (σ : TrailingParamWord α m M) :
     (padLeft a h W).comp σ = padLeft a h (W.comp σ) := by
   ext i
-  by_cases hi : i.1 < N - N₀ <;> simp [padLeft, hi]
+  by_cases hi : i.val < N - N₀ <;> simp [padLeft, hi]
 
 private def stretchTail {α : Type*} {r N₀ N : ℕ} (h1 : 1 ≤ N₀) (h : N₀ ≤ N)
     (w : TrailingParamWord α r N₀) : TrailingParamWord α r N where
-  idxFun i := w.idxFun ⟨min i.1 (N₀ - 1), by omega⟩
+  idxFun i := w.idxFun ⟨min i.val (N₀ - 1), by omega⟩
   proper e := by
     obtain ⟨j, hj⟩ := w.proper e
     refine ⟨Fin.castLE h j, ?_⟩
-    have hmin : min j.1 (N₀ - 1) = j.1 := min_eq_left (by omega)
+    have hmin : min j.val (N₀ - 1) = j.val := min_eq_left (by omega)
     simpa [hmin] using hj
   rigid {e₁ e₂} he i hi := by
-    have hmin_lt : min i.1 (N₀ - 1) < N₀ - 1 := by
+    have hmin_lt : min i.val (N₀ - 1) < N₀ - 1 := by
       by_contra hnot
-      have hmin_eq : min i.1 (N₀ - 1) = N₀ - 1 := by omega
-      have hilast : (⟨min i.1 (N₀ - 1), by omega⟩ : Fin N₀) = ⟨N₀ - 1, by omega⟩ :=
+      have hmin_eq : min i.val (N₀ - 1) = N₀ - 1 := by omega
+      have hilast : (⟨min i.val (N₀ - 1), by omega⟩ : Fin N₀) = ⟨N₀ - 1, by omega⟩ :=
         Fin.ext hmin_eq
       rw [hilast] at hi
       obtain ⟨j, hj, _⟩ := w.rigid he ⟨N₀ - 1, by omega⟩ hi
-      have hjl : j.1 < N₀ := j.2
-      have hij : N₀ - 1 < j.1 := hj
+      have hjl : j.val < N₀ := j.isLt
+      have hij : N₀ - 1 < j.val := hj
       omega
-    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨min i.1 (N₀ - 1), by omega⟩ hi
+    obtain ⟨j₀, hj₀_lt, hj₀⟩ := w.rigid he ⟨min i.val (N₀ - 1), by omega⟩ hi
     refine ⟨Fin.castLE h j₀, ?_, ?_⟩
-    · change i.1 < j₀.1
-      change min i.1 (N₀ - 1) < j₀.1 at hj₀_lt
+    · change i.val < j₀.val
+      change min i.val (N₀ - 1) < j₀.val at hj₀_lt
       omega
-    · have hmin_j : min j₀.1 (N₀ - 1) = j₀.1 := min_eq_left (by omega)
+    · have hmin_j : min j₀.val (N₀ - 1) = j₀.val := min_eq_left (by omega)
       simpa [hmin_j] using hj₀
 
 private lemma stretchTail_comp {α : Type*} {m M N₀ N : ℕ} (h1 : 1 ≤ N₀) (h : N₀ ≤ N)
@@ -1292,18 +1297,18 @@ theorem exists_mono_in_high_dimension_ge (α : Type*) [Finite α] (m M : ℕ) (�
     · by_cases hκ : IsEmpty κ
       · rcases hm_or_κ with hm | hne
         · refine ⟨m, fun N hle c ↦ ?_⟩
-          exact isEmptyElim (c ⟨fun i ↦ if hi : i.1 < m then Sum.inr ⟨i.1, hi⟩
+          exact isEmptyElim (c ⟨fun i ↦ if hi : i.val < m then Sum.inr ⟨i.val, hi⟩
             else Sum.inr ⟨m - 1, Nat.sub_lt hm Nat.zero_lt_one⟩,
-            fun e ↦ ⟨⟨e.1, lt_of_lt_of_le e.2 hle⟩, by simp [e.2]⟩,
+            fun e ↦ ⟨⟨e.val, lt_of_lt_of_le e.isLt hle⟩, by simp [e.isLt]⟩,
             fun {e₁ e₂} he i hi ↦ by
-              by_cases hi_lt : i.1 < m
+              by_cases hi_lt : i.val < m
               · simp only [hi_lt, ↓reduceDIte, Sum.inr.injEq] at hi
-                have h1 : i.1 = e₁.1 := congrArg Fin.val hi
-                exact ⟨⟨e₂.1, lt_of_lt_of_le e₂.2 hle⟩, by change i.1 < e₂.1; omega,
-                  by simp [e₂.2]⟩
+                have h1 : i.val = e₁.val := congrArg Fin.val hi
+                exact ⟨⟨e₂.val, lt_of_lt_of_le e₂.isLt hle⟩, by change i.val < e₂.val; omega,
+                  by simp [e₂.isLt]⟩
               · simp only [hi_lt, ↓reduceDIte, Sum.inr.injEq] at hi
-                have h1 : e₁.1 = m - 1 := congrArg Fin.val hi.symm
-                have hlt : e₁.1 < e₂.1 := he
+                have h1 : e₁.val = m - 1 := congrArg Fin.val hi.symm
+                have hlt : e₁.val < e₂.val := he
                 omega⟩)
         · obtain ⟨k₀⟩ := hne
           exact isEmptyElim k₀

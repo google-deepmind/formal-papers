@@ -64,7 +64,7 @@ private lemma jacobiOperator_single (a b : lp (fun _ : ℤ ↦ ℝ) ⊤) (n : �
     jacobiOperator a b (lp.single 2 n c) = lp.single 2 (n - 1) ((a (n - 1) : ℂ) * c) +
         lp.single 2 n ((b n : ℂ) * c) + lp.single 2 (n + 1) ((a n : ℂ) * c) := by
   ext m
-  simp only [jacobiOperator_apply, lp.coeFn_add, Pi.add_apply, lp.single_apply, Pi.single_apply]
+  simp only [jacobiOperator_apply, FunLike.coe_add, Pi.add_apply, lp.single_apply, Pi.single_apply]
   by_cases h1 : m + 1 = n
   · obtain rfl : m = n - 1 := by omega
     have ha1 : n - 1 ≠ n := by omega
@@ -277,7 +277,7 @@ private lemma hasSum_exp_abs_int {γ : ℝ} (hγ : 0 < γ) :
   have hr1 : r < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hr_ne : 1 - r ≠ 0 := sub_ne_zero.mpr hr1.ne'
   have hpow : ∀ n : ℕ, Real.exp (-γ * ((n : ℝ) + 1)) = r * r ^ n := fun n ↦ by
-    simp only [r, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    simp only [r, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   have hpos_eq : (fun n : ℕ ↦ Real.exp (-γ * |(((n + 1 : ℕ) : ℤ) : ℝ)|)) = fun n ↦ r * r ^ n := by
     ext n
     have habs : |(((n + 1 : ℕ) : ℤ) : ℝ)| = (n : ℝ) + 1 := by
@@ -327,7 +327,7 @@ theorem norm_sq_le_of_exp_decay {u : ℤ → ℂ} {C γ : ℝ} (hγ : 0 < γ)
   have hexp_sum := (hasSum_exp_abs_int (by positivity : 0 < 2 * γ)).const_smul (C ^ 2)
   have hterm : ∀ n : ℤ, ‖u n‖ ^ 2 ≤ C ^ 2 * Real.exp (-(2 * γ) * |(n : ℝ)|) := fun n ↦
     (pow_le_pow_left₀ (norm_nonneg _) (hu n) 2).trans_eq
-      (by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring)
+      (by rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring)
   have hsum_u : Summable (fun n : ℤ ↦ ‖u n‖ ^ 2) :=
     Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hterm hexp_sum.summable
   rw [hnorm_sq, show -2 * γ = -(2 * γ) by ring]
@@ -339,7 +339,8 @@ theorem jacobiOperator_sub_apply_eq_zero_of_formalDiff_eq (a b : lp (fun _ : ℤ
     {u : ℤ → ℂ} {E : ℂ} (h2 : Memℓp u 2) (hsol : ∀ n : ℤ, formalDiff a b u n = E * u n) :
     (jacobiOperator a b - E • ContinuousLinearMap.id ℂ (lp (fun _ : ℤ ↦ ℂ) 2)) ⟨u, h2⟩ = 0 := by
   ext n; change jacobiOperator a b ⟨u, h2⟩ n - E * u n = 0
-  rw [jacobiOperator_def, hsol n, sub_self]
+  rw [jacobiOperator_def]
+  exact sub_eq_zero.mpr (hsol n)
 
 /-- Every nonzero exponentially decaying formal solution $u : \mathbb{Z} \to \mathbb{C}$ of
 $\tau_{a,b} u = E u$ ($\|u_n\| \le C e^{-\gamma |n|}$, $\gamma > 0$) has real eigenvalue $E$ in the

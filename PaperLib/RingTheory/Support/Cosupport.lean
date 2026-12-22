@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Support
 
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Finiteness.Nakayama
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -64,6 +65,11 @@ attached primes over commutative rings, dual to module support and associated pr
   `Module.attachedPrimes_quotientSMulTop_singleton`,
   `Module.attachedPrimes_quotient_ideal_tensorProduct`,
   `Module.attachedPrimeSpectrum_eq_support_inter_maximal`
+
+## References
+
+* Ali Fathi, Alireza Hajikarimi, *On the finiteness of local homology modules*, arXiv:2111.15337
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +252,7 @@ theorem cosupport_eq_empty_iff : cosupport R M = ∅ ↔ Subsingleton M := by
 
 /-- The cosupport $\mathrm{Cosupp}_R(M)$ is nonempty if and only if $M$ is nontrivial. -/
 theorem nonempty_cosupport_iff : (cosupport R M).Nonempty ↔ Nontrivial M := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, cosupport_eq_empty_iff, not_subsingleton_iff_nontrivial]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, cosupport_eq_empty_iff, not_subsingleton_iff_nontrivial]
 
 /-- Every subsingleton $R$-module has empty cosupport. -/
 @[simp]
@@ -362,7 +368,7 @@ theorem cosupport_of_exact {f : M →ₗ[R] N} {g : N →ₗ[R] P} (hfg : Functi
         exact ⟨m, rfl⟩
       exact cosupport_subset_of_surjective ψ hψ_surj hmemA
     · right
-      obtain ⟨a, haA, ha_not⟩ := IsConcreteLE.not_le_iff_exists.mp hA_ann
+      obtain ⟨a, haA, ha_not⟩ := not_le_iff_exists_mem_notMem.mp hA_ann
       let L : Submodule R (N ⧸ K) := a • (⊤ : Submodule R (N ⧸ K))
       have hL_ne : L ≠ ⊥ := by
         intro hbot
@@ -442,7 +448,7 @@ theorem cosupport_pi {ι : Type*} [Finite ι] (F : ι → Type*)
   suffices ∀ s : Finset ι,
       cosupport R (∀ i : s, F i) = ⋃ i : s, cosupport R (F i) by
     let e : (∀ i, F i) ≃ₗ[R] (∀ i : (Finset.univ : Finset ι), F i) :=
-      { toFun := fun f i ↦ f i.1
+      { toFun := fun f i ↦ f i.val
         invFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
@@ -459,10 +465,11 @@ theorem cosupport_pi {ι : Type*} [Finite ι] (F : ι → Type*)
   | @insert a s ha ih =>
     let e : (∀ i : ↥(insert a s), F i) ≃ₗ[R] F a × (∀ i : s, F i) :=
       { toFun := fun f ↦
-          (f ⟨a, Finset.mem_insert_self a s⟩, fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+          (f ⟨a, Finset.mem_insert_self a s⟩, fun i ↦ f ⟨i.val,
+            Finset.mem_insert_of_mem i.property⟩)
         invFun := fun p i ↦
-          if h : i.1 = a then h.symm ▸ p.1
-          else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+          if h : i.val = a then h.symm ▸ p.1
+          else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
         left_inv := fun f ↦ by
           funext ⟨i, hi⟩
           by_cases h : i = a
@@ -558,9 +565,9 @@ private lemma isMaximal_of_annihilator_le_of_finite_isArtinian
     (hle : Module.annihilator R M ≤ p) : p.IsMaximal := by
   obtain ⟨s, hs⟩ := ‹Module.Finite R M›
   let φ : R →ₗ[R] (↥s → M) :=
-    { toFun := fun r x ↦ r • x.1
-      map_add' := fun a b ↦ funext fun x ↦ add_smul a b x.1
-      map_smul' := fun a r ↦ funext fun x ↦ mul_smul a r x.1 }
+    { toFun := fun r x ↦ r • x.val
+      map_add' := fun a b ↦ funext fun x ↦ add_smul a b x.val
+      map_smul' := fun a r ↦ funext fun x ↦ mul_smul a r x.val }
   have hker : LinearMap.ker φ = Module.annihilator R M := by
     ext r
     rw [LinearMap.mem_ker, Module.mem_annihilator, funext_iff, Subtype.forall]
@@ -842,8 +849,8 @@ theorem mem_attachedPrimes_iff {p : Ideal R} {M : Type*} [AddCommGroup M] [Modul
     p ∈ attachedPrimes R M ↔ IsAttachedPrime p M := Iff.rfl
 
 instance instIsPrimeAttachedPrimes {M : Type*} [AddCommGroup M] [Module R M]
-    (p : attachedPrimes R M) : p.1.IsPrime :=
-  IsAttachedPrime.isPrime (mem_attachedPrimes_iff.mp p.2)
+    (p : attachedPrimes R M) : p.val.IsPrime :=
+  IsAttachedPrime.isPrime (mem_attachedPrimes_iff.mp p.property)
 
 variable (R) in
 /-- The prime-spectrum locus of attached primes of an $R$-module $M$. -/

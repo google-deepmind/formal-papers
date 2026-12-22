@@ -25,6 +25,12 @@ uniform B-spline curves in an arbitrary real normed vector space `E`.
 * `BSpline.iteratedDerivWithin_clampedUniformCurve_mem_of_convex`,
   `BSpline.iteratedDerivWithin_clampedUniformCurve_mem_of_convex_local`
 * `BSpline.exists_quartic_planar_clampedUniformCurve_witness`
+
+## References
+
+* Victor Freire, Xiangru Xu, *Optimal Control for Kinematic Bicycle Model with Continuous-time
+  Safety Guarantees: A Sequential Second-order Cone Programming Approach*, arXiv:2204.08980
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

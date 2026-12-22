@@ -6,13 +6,37 @@ public import PaperLib.Geometry.MinimalSurface.SubmanifoldMeanCurvature
 public import PaperLib.Geometry.Riemannian.SecondFundamentalForm
 public import PaperLib.Geometry.Riemannian.SubmersionCurvature
 public import PaperLib.Geometry.Riemannian.SubmersionGeodesic
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Contact.Pullback
 public import TauCeti.Geometry.Contact.Sphere
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Submersion
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Clutching
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Conjugation
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Principal
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Basic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Contracted
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Map
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.SphereModuli
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Tangent
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.ThreePointed
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
+public import TauCeti.Geometry.Symplectic.CompatibleMetric
+public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Immersion
 
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -26,17 +50,16 @@ import TauCeti.Geometry.Manifold.Topology
 # The Hopf Riemannian Submersion onto `ℂPⁿ(4)` and Horizontal Lift Geometry
 
 Canonical Fubini–Study Kähler and Riemannian structure on `ComplexProjectiveSpace n` of constant
-holomorphic sectional curvature `4` (`ℂPⁿ(4)`), smoothness and Riemannian submersion structure of
-the Hopf fibration `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` (plus real-model `hopfProjReal`), and horizontal lift
-geometry: smooth horizontal lifts of isometric or Lagrangian immersions along `mk n` are isometric
-or Legendrian immersions, respectively, with horizontal-lift formulas and norm preservation for the
+holomorphic sectional curvature `4` (`ℂPⁿ(4)`), Riemannian submersion structure of the Hopf
+fibration `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` (plus real-model `hopfProjReal`), and horizontal lift geometry:
+smooth horizontal lifts of isometric or Lagrangian immersions along `mk n` are isometric or
+Legendrian immersions, respectively, with horizontal-lift formulas and norm preservation for the
 second fundamental form and mean curvature.
 
 ## Main declarations
 
-- `TauCeti.ComplexProjectiveSpace.complexSphereLinearSymplecticForm`,
-  `TauCeti.ComplexProjectiveSpace.complexSphereContactForm`,
-  `TauCeti.ComplexProjectiveSpace.isSubmersion_mk`.
+- `TauCeti.ComplexProjectiveSpace.complexSphereContactForm`,
+  `TauCeti.ComplexProjectiveSpace.complexSphereSasakianStructure`.
 - `TauCeti.ComplexProjectiveSpace.fubiniStudyKahlerFormFour`,
   `TauCeti.ComplexProjectiveSpace.isKahler_fubiniStudyKahlerFormFour`,
   `TauCeti.ComplexProjectiveSpace.mextDeriv_fubiniStudyKahlerFormFour`,
@@ -46,8 +69,7 @@ second fundamental form and mean curvature.
   `TauCeti.ComplexProjectiveSpace.instIsContMDiffRiemannianBundle`.
 - `TauCeti.ComplexProjectiveSpace.isRiemannianSubmersion_mk`,
   `TauCeti.ComplexProjectiveSpace.holomorphicSectionalCurvature_eq_four`.
-- `TauCeti.ComplexProjectiveSpace.complexToRealEuclideanEquiv`,
-  `TauCeti.ComplexProjectiveSpace.complexToRealSphereIsometry`,
+- `TauCeti.ComplexProjectiveSpace.complexToRealSphereIsometry`,
   `TauCeti.ComplexProjectiveSpace.hopfProjReal`,
   `TauCeti.ComplexProjectiveSpace.isRiemannianSubmersion_hopfProjReal`.
 - `TauCeti.ComplexProjectiveSpace.isIsometricImmersion_of_horizontalLift`,
@@ -104,64 +126,52 @@ theorem complexSphereSasakianStructure_def (n : ℕ) :
     complexSphereSasakianStructure n =
       Manifold.sphereSasakianStructure (n := n) (complexMulI n) (complexMulI_sq n) := by rfl
 
-private def symplecticFormOfOrthComplex {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (J : F →ₗᵢ[ℝ] F) (hJ : ∀ v, J (J v) = -v) : SymplecticForm F :=
-  let B : LinearMap.BilinForm ℝ F :=
-    { toFun u := { toFun v := inner ℝ (J u) v, map_add' v w := inner_add_right _ v w
-                   map_smul' r v := by simp [real_inner_smul_right] }
-      map_add' u₁ u₂ := by ext v; simp [map_add, inner_add_left]
-      map_smul' r u := by ext v; simp [map_smul, real_inner_smul_left] }
-  have halt : B.IsAlt := fun u ↦ by
-    change inner ℝ (J u) u = 0
-    have h := J.inner_map_map (J u) u; rw [hJ, inner_neg_left, real_inner_comm] at h; linarith
-  { toBilinForm := B, isAlt := halt, nondegenerate :=
-      halt.isRefl.nondegenerate_iff_separatingLeft.mpr fun u hu ↦ by
-        have h0 : inner ℝ (J u) (-(J u)) = 0 := hu (-(J u))
-        rwa [inner_neg_right, real_inner_self_eq_norm_sq, neg_eq_zero, sq_eq_zero_iff, J.norm_map,
-          norm_eq_zero] at h0 }
-
-private theorem sphereContactForm_of_orthComplex_eq_neg_half_η {F : Type*} [NormedAddCommGroup F]
+private theorem sphereContactForm_eq_neg_half_η {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {n : ℕ} [Fact (finrank ℝ F = 2 * n + 2)]
-    (J : F →ₗᵢ[ℝ] F) (hJ : ∀ v, J (J v) = -v)
+    (J : F →ₗᵢ[ℝ] F) (hJ : ∀ v, J (J v) = -v) (σ : SymplecticForm F)
+    (hσ : ∀ u v, σ u v = inner ℝ (J u) v)
     (p : sphere (0 : F) 1) (u : TangentSpace (𝓡 (2 * n + 1)) p) :
-    ((symplecticFormOfOrthComplex J hJ).sphereContactForm (2 * n + 1)).1 p ![u] =
+    (σ.sphereContactForm (2 * n + 1)).val p ![u] =
       -(2⁻¹ : ℝ) * (Manifold.sphereSasakianStructure (n := n) J hJ).η p u := by
   let U : F := mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : F) 1 → F) p u
-  rw [SymplecticForm.sphereContactForm_apply, Manifold.sphereSasakianStructure_η_apply]
+  rw [SymplecticForm.sphereContactForm_apply, hσ, Manifold.sphereSasakianStructure_η_apply]
   have h := J.inner_map_map (J (p : F)) U
   rw [hJ, inner_neg_left, real_inner_comm (J U) (p : F)] at h
   change 2⁻¹ * inner ℝ (J (p : F)) U = -(2⁻¹ : ℝ) * inner ℝ (J U) (p : F); linarith
 
-/-- Linear symplectic form `ω₀(u, v) = ⟪i • u, v⟫_ℝ` on `EuclideanSpace ℂ (Fin (n + 1))`. -/
-def complexSphereLinearSymplecticForm (n : ℕ) : SymplecticForm (EuclideanSpace ℂ (Fin (n + 1))) :=
-  symplecticFormOfOrthComplex (complexMulI n) (complexMulI_sq n)
-
-/-- Evaluation of `complexSphereLinearSymplecticForm`. -/
-@[simp, grind =]
-theorem complexSphereLinearSymplecticForm_apply (n : ℕ) (u v : EuclideanSpace ℂ (Fin (n + 1))) :
-    complexSphereLinearSymplecticForm n u v = inner ℝ (Complex.I • u) v := by rfl
+private theorem imInnerSymplecticForm_euclideanSpace_eq_real_inner (n : ℕ)
+    (u v : EuclideanSpace ℂ (Fin (n + 1))) :
+    imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1))) u v = inner ℝ (Complex.I • u) v := by
+  rw [imInnerSymplecticForm_apply, PiLp.inner_apply, PiLp.inner_apply, Complex.im_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [RCLike.inner_apply, Complex.mul_re, Complex.mul_im]
+  ring
 
 /-- Standard contact `1`-form `α = -(1 / 2) η` on `S²ⁿ⁺¹ ⊂ EuclideanSpace ℂ (Fin (n + 1))`. -/
 def complexSphereContactForm (n : ℕ) :
     SmoothForm (𝓡 (2 * n + 1)) (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) ℝ 1 :=
-  (complexSphereLinearSymplecticForm n).sphereContactForm (2 * n + 1)
+  (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).sphereContactForm (2 * n + 1)
 
 /-- Unfolding lemma for `complexSphereContactForm`. -/
 theorem complexSphereContactForm_def (n : ℕ) :
     complexSphereContactForm n =
-      (complexSphereLinearSymplecticForm n).sphereContactForm (2 * n + 1) := by rfl
+      (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).sphereContactForm (2 * n + 1) := by
+  rfl
 
 /-- `complexSphereContactForm n` is a contact form on `S²ⁿ⁺¹`. -/
 theorem isContactForm_complexSphereContactForm (n : ℕ) :
     (complexSphereContactForm n).IsContactForm :=
-  (complexSphereLinearSymplecticForm n).isContactForm_sphereContactForm (n := 2 * n + 1)
+  (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).isContactForm_sphereContactForm
+    (n := 2 * n + 1)
 
 /-- Pointwise comparison `α_p(u) = -(1 / 2) * η_p(u)`. -/
 theorem complexSphereContactForm_apply_eq_neg_half_η (n : ℕ)
     (p : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) (u : TangentSpace (𝓡 (2 * n + 1)) p) :
-    (complexSphereContactForm n).1 p ![u] =
+    (complexSphereContactForm n).val p ![u] =
       -(2⁻¹ : ℝ) * (complexSphereSasakianStructure n).η p u :=
-  sphereContactForm_of_orthComplex_eq_neg_half_η (complexMulI n) (complexMulI_sq n) p u
+  sphereContactForm_eq_neg_half_η (complexMulI n) (complexMulI_sq n)
+    (imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1))))
+    (imInnerSymplecticForm_euclideanSpace_eq_real_inner n) p u
 
 /-- Scalar multiplication by a unit complex number on `ℂⁿ⁺¹` as a real linear isometry
 equivalence. -/
@@ -186,59 +196,6 @@ theorem circleMulEquiv_apply (n : ℕ) (c : sphere (0 : ℂ) 1)
     (v : EuclideanSpace ℂ (Fin (n + 1))) :
     circleMulEquiv n c v = (c : ℂ) • v := by
   rfl
-
-private def affineUnitVec (n : ℕ) (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    EuclideanSpace ℂ (Fin (n + 1)) :=
-  (‖WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)‖⁻¹ : ℝ) •
-    WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)
-
-private theorem affineUnitVec_ne_zero (n : ℕ) (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z) ≠ 0 := fun h ↦ by
-  have hk := congrArg (fun v : EuclideanSpace ℂ (Fin (n + 1)) ↦ v k) h; simp at hk
-
-private theorem affineUnitVec_mem_sphere (n : ℕ) (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    affineUnitVec n k z ∈ sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 := by
-  rw [mem_sphere_zero_iff_norm, affineUnitVec, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
-    inv_mul_cancel₀ (norm_ne_zero_iff.mpr (affineUnitVec_ne_zero n k z))]
-
-/-- Smooth local unit-sphere section over the `k`-th affine chart of `ℂPⁿ`. -/
-def affineSphereSection (n : ℕ) (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-  ⟨affineUnitVec n k z, affineUnitVec_mem_sphere n k z⟩
-
-/-- Smoothness of the affine unit-sphere section `affineSphereSection`. -/
-theorem contMDiff_affineSphereSection (n : ℕ) (k : Fin (n + 1)) :
-    ContMDiff 𝓘(ℝ, Fin n → ℂ) (𝓡 (2 * n + 1)) ∞ (affineSphereSection n k) := by
-  let V : (Fin n → ℂ) → EuclideanSpace ℂ (Fin (n + 1)) :=
-    fun z ↦ WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)
-  have hV : ContDiff ℝ ∞ V :=
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin (n + 1) ↦ ℂ)).symm.contDiff.comp <|
-      contDiff_pi.mpr fun j ↦ by
-        induction j using k.succAboveCases with
-        | x => simpa using contDiff_const (c := (1 : ℂ))
-        | p m => simpa using contDiff_apply ℝ (fun _ : Fin n ↦ ℂ) m
-  have hnorm : ContDiff ℝ ∞ (fun z : Fin n → ℂ ↦ ‖V z‖⁻¹) := contDiff_iff_contDiffAt.mpr fun z ↦
-    (hV.contDiffAt.norm ℝ (affineUnitVec_ne_zero n k z)).inv
-      (norm_ne_zero_iff.mpr (affineUnitVec_ne_zero n k z))
-  exact (hnorm.smul hV).contMDiff.codRestrict_sphere (affineUnitVec_mem_sphere n k)
-
-/-- The Hopf projection of `affineSphereSection` recovers `(affineChart k).symm`. -/
-theorem mk_affineSphereSection (n : ℕ) (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    mk n (affineSphereSection n k z) = (affineChart k).symm z := by
-  have hn := norm_ne_zero_iff.mpr (affineUnitVec_ne_zero n k z)
-  have hrat : (fun j ↦ ratio k (k.succAbove j) (mk n (affineSphereSection n k z))) = z := by
-    ext j
-    simp only [ratio_mk, affineSphereSection, affineUnitVec, PiLp.smul_apply, Complex.real_smul]
-    change (((‖WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)‖⁻¹ : ℝ) : ℂ) *
-        Fin.insertNth (α := fun _ ↦ ℂ) k 1 z (k.succAbove j)) /
-      (((‖WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)‖⁻¹ : ℝ) : ℂ) *
-        Fin.insertNth (α := fun _ ↦ ℂ) k 1 z k) = z j
-    rw [mul_div_mul_left _ _ (Complex.ofReal_ne_zero.mpr (inv_ne_zero hn)),
-      Fin.insertNth_apply_succAbove, Fin.insertNth_apply_same, div_one]
-  have hmem : mk n (affineSphereSection n k z) ∈ affineOpen k := by
-    rw [mk_mem_affineOpen_iff]; simp [affineSphereSection, affineUnitVec, hn]
-  rw [affineChart_symm_apply]; conv_rhs => rw [← hrat]
-  exact (affineParam_ratio k hmem).symm
 
 private def projNonzero (n : ℕ) (v : EuclideanSpace ℂ (Fin (n + 1))) : ComplexProjectiveSpace n :=
   if hv : v = 0 then mk n ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -275,54 +232,6 @@ private theorem contMDiffAt_projNonzero_complex (n : ℕ)
   change mk n u = (affineChart k).symm (g w)
   rw [affineChart_symm_apply, hgw,
     affineParam_ratio k (by rw [mk_mem_affineOpen_iff]; simp [u, hwn, hwk])]
-
-/-- The Hopf fibration `mk n : S²ⁿ⁺¹ → ComplexProjectiveSpace n` is `C^∞`-smooth. -/
-theorem contMDiff_mk (n : ℕ) : ContMDiff (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) ∞ (mk n) := fun x ↦ by
-  have hℝ : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1))) 𝓘(ℝ, Fin n → ℂ) ∞
-      (projNonzero n) (x : EuclideanSpace ℂ (Fin (n + 1))) := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (contMDiffAt_projNonzero_complex n (ne_zero_of_mem_unit_sphere x)).restrictScalars ℝ
-  exact (hℝ.comp x ((contMDiff_coe_sphere.of_le le_top) x)).congr_of_eventuallyEq
-    (Eventually.of_forall fun y ↦ (projNonzero_coe_sphere n y).symm)
-
-/-- At every `x ∈ S²ⁿ⁺¹`, `mfderiv (mk n) x` is surjective onto `T_{[x]} ℂPⁿ`. -/
-theorem surjective_mfderiv_mk (n : ℕ) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    Surjective (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x) := fun v ↦ by
-  obtain ⟨k, hk⟩ := exists_mem_affineOpen (mk n x)
-  have hchart_at : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ (affineChart k) (mk n x) := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      ((contMDiffOn_affineChart k ∞).contMDiffAt
-        ((isOpen_affineOpen k).mem_nhds hk)).restrictScalars ℝ
-  obtain ⟨c, hcy⟩ := (mk_eq_mk_iff n x _).mp
-    ((mk_affineSphereSection n k (affineChart k (mk n x))).trans
-      ((affineChart k).left_inv (by rwa [affineChart_source]))).symm
-  let R := (circleMulEquiv n c).unitSphereRiemannianIsometry (n := 2 * n + 1) (k := 2 * n + 1)
-  let σ := R ∘ affineSphereSection n k ∘ affineChart k
-  have hσ_at : ContMDiffAt 𝓘(ℝ, Fin n → ℂ) (𝓡 (2 * n + 1)) ∞ σ (mk n x) :=
-    R.contMDiff.contMDiffAt.comp _
-      ((contMDiff_affineSphereSection n k).contMDiffAt.comp _ hchart_at)
-  have hR_eq : ∀ w, R w = c • w := fun w ↦ Subtype.ext (by simp [R, circleMulEquiv])
-  have hσ_pt : σ (mk n x) = x := by simpa only [σ, Function.comp_apply, hR_eq] using hcy
-  have hright : (mk n) ∘ σ =ᶠ[𝓝 (mk n x)] id := by
-    filter_upwards [(isOpen_affineOpen k).mem_nhds hk] with p hp
-    simp only [σ, Function.comp_apply, hR_eq, mk_smul, mk_affineSphereSection, id_eq]
-    exact (affineChart k).left_inv (by rwa [affineChart_source])
-  have hcomp := mfderiv_comp (mk n x)
-    (by rw [hσ_pt]; exact (contMDiff_mk n x).mdifferentiableAt (by simp))
-    (hσ_at.mdifferentiableAt (by simp))
-  rw [hright.mfderiv_eq, mfderiv_id] at hcomp
-  have hcast : ∀ q, q = x → ∀ u : TangentSpace (𝓡 (2 * n + 1)) q,
-      mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) q u =
-        tangentSpaceCast _ (mk n x) (mk n q) v →
-      ∃ w, mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x w = v := by
-    rintro q rfl u hu; exact ⟨u, by simpa [tangentSpaceCast] using hu⟩
-  exact hcast (σ (mk n x)) hσ_pt (mfderiv _ _ σ (mk n x) v)
-    (by simpa using DFunLike.congr_fun hcomp.symm v)
-
-/-- The Hopf fibration `mk n : S²ⁿ⁺¹ → ComplexProjectiveSpace n` is a smooth submersion. -/
-theorem isSubmersion_mk (n : ℕ) : IsSubmersion (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) ∞ (mk n) :=
-  ((contMDiff_mk n).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
-    (surjective_mfderiv_mk n)).isSubmersion
 
 private theorem mfderiv_projNonzero_self (n : ℕ)
     (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
@@ -398,7 +307,11 @@ private theorem mfderiv_mk_eq_mfderiv_projNonzero (n : ℕ)
         ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin n → ℂ) ∞ (projNonzero n) (x : E)).mdifferentiableAt (by simp)
   have hcomp := mfderiv_comp_apply x hproj_diff
     ((contMDiff_coe_sphere (m := 1) x).mdifferentiableAt one_ne_zero) u
-  rw [← mvfderiv_apply_eq_mfderiv_apply] at hcomp
+  have hmv : mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, E) (Subtype.val : sphere (0 : E) 1 → E) x u =
+      mvfderiv (𝓡 (2 * n + 1)) (Subtype.val : sphere (0 : E) 1 → E) x u :=
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡 (2 * n + 1))
+      (Subtype.val : sphere (0 : E) 1 → E) x u).trans (NormedSpace.fromTangentSpace_apply _ _)).symm
+  rw [hmv] at hcomp
   have hcast : ∀ (f g : sphere (0 : E) 1 → ComplexProjectiveSpace n), f = g →
       mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) f x u =
         tangentSpaceCast 𝓘(ℝ, Fin n → ℂ) (g x) (f x) (mfderiv _ _ g x u) := by
@@ -410,18 +323,11 @@ private theorem mfderiv_mk_eq_mfderiv_projNonzero (n : ℕ)
 theorem mfderiv_mk_ξ_eq_zero (n : ℕ) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x
       ((complexSphereSasakianStructure n).ξ x) = 0 := by
-  let E := EuclideanSpace ℂ (Fin (n + 1))
-  let dp := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin n → ℂ) (projNonzero n) (x : E)
-  let J := SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) (ComplexProjectiveSpace n)
-  let v : TangentSpace 𝓘(ℝ, E) (x : E) := (Complex.I • (x : E) : E)
-  rw [mfderiv_mk_eq_mfderiv_projNonzero, complexSphereSasakianStructure_def,
-    mvfderiv_coe_sphereSasakianStructure_ξ, complexMulI_apply]
-  change tangentSpaceCast 𝓘(ℝ, Fin n → ℂ) (projNonzero n (x : E)) (mk n x) (dp (-v)) = 0
-  rw [dp.map_neg v]
-  change tangentSpaceCast _ _ _ (-dp ((Complex.I • (x : E) : E) : TangentSpace 𝓘(ℝ, E) (x : E))) = 0
-  rw [mfderiv_projNonzero_complexMulI, mfderiv_projNonzero_self]
-  change tangentSpaceCast _ _ _ (-(J.toEndomorphism (projNonzero n (x : E)) 0)) = 0
-  rw [map_zero, neg_zero, map_zero]
+  change (complexSphereSasakianStructure n).ξ x ∈
+    (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x).ker
+  rw [ker_mfderiv_mk, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    complexSphereSasakianStructure_def, mvfderiv_coe_sphereSasakianStructure_ξ, complexMulI_apply]
+  exact Submodule.neg_mem _ (Submodule.mem_span_singleton_self _)
 
 /-- `mfderiv (mk n) x` intertwines `(complexSphereSasakianStructure n).φ x` with
 `ofComplexManifold`. -/
@@ -452,21 +358,18 @@ theorem mfderiv_mk_φ (n : ℕ) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1)
 theorem ker_mfderiv_mk_eq_span_ξ (n : ℕ) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x).ker =
       ℝ ∙ (complexSphereSasakianStructure n).ξ x := by
-  set L := mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x
-  have hle : (ℝ ∙ (complexSphereSasakianStructure n).ξ x) ≤ L.ker := by
-    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; exact mfderiv_mk_ξ_eq_zero n x
-  have hξ_ne : (complexSphereSasakianStructure n).ξ x ≠ 0 := fun h0 ↦ by
-    have h1 := (complexSphereSasakianStructure n).toAlmostContact x |>.η_ξ
-    rw [← (complexSphereSasakianStructure n).ξ_def x, h0, map_zero] at h1; exact zero_ne_one h1
-  have hdim_ker : finrank ℝ L.ker = 1 := by
-    have hnull := LinearMap.finrank_range_add_finrank_ker L.toLinearMap
-    rw [LinearMap.range_eq_top.mpr (surjective_mfderiv_mk n x), finrank_top,
-      TauCeti.finrank_tangentSpace, TauCeti.finrank_tangentSpace, finrank_euclideanSpace_fin,
-      finrank_real_of_complex, finrank_pi] at hnull
-    change 2 * Fintype.card (Fin n) + finrank ℝ L.ker = 2 * n + 1 at hnull
-    rw [Fintype.card_fin] at hnull; omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle
-    ((finrank_span_singleton hξ_ne).trans hdim_ker.symm)).symm
+  rw [ker_mfderiv_mk]
+  ext v
+  simp only [Submodule.mem_comap, Submodule.mem_span_singleton, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨r, hr⟩
+    refine ⟨-r, injective_mvfderiv_subtypeVal_sphere x ?_⟩
+    rw [map_smul, complexSphereSasakianStructure_def, mvfderiv_coe_sphereSasakianStructure_ξ,
+      complexMulI_apply, smul_neg, neg_smul, neg_neg, hr]
+  · rintro ⟨r, rfl⟩
+    refine ⟨-r, ?_⟩
+    rw [map_smul, complexSphereSasakianStructure_def, mvfderiv_coe_sphereSasakianStructure_ξ,
+      complexMulI_apply, smul_neg, neg_smul]
 
 /-- `(ker (mfderiv (mk n) x))ᗮ = (complexSphereContactForm n).kerDistribution x`. -/
 theorem orthogonal_ker_mfderiv_mk_eq_kerDistribution (n : ℕ)
@@ -480,113 +383,46 @@ theorem orthogonal_ker_mfderiv_mk_eq_kerDistribution (n : ℕ)
 
 /-! ### 2. Fubini–Study `ℂPⁿ(4)` Kähler Structure, Hopf Submersion, and Curvature `4` -/
 
-private theorem mextDeriv_complexSphereContactForm_ker_left (n : ℕ)
-    (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) {u : TangentSpace (𝓡 (2 * n + 1)) x}
-    (hu : u ∈ (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x).ker)
-    (w : TangentSpace (𝓡 (2 * n + 1)) x) :
-    mextDeriv (complexSphereContactForm n).1 x ![u, w] = 0 := by
-  let E := EuclideanSpace ℂ (Fin (n + 1))
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp (ker_mfderiv_mk_eq_span_ξ n x ▸ hu)
-  rw [complexSphereContactForm_def, SymplecticForm.mextDeriv_sphereContactForm_apply,
-    complexSphereLinearSymplecticForm_apply, map_smul, complexSphereSasakianStructure_def,
-    mvfderiv_coe_sphereSasakianStructure_ξ, complexMulI_apply]
-  have hsmul : Complex.I • (r • -(Complex.I • (x : E))) = r • (x : E) := by
-    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_neg, smul_neg, smul_smul, smul_smul,
-      show Complex.I * (r : ℂ) * Complex.I = -(r : ℂ) by
-        rw [show Complex.I * (r : ℂ) * Complex.I = (r : ℂ) * (Complex.I * Complex.I) by ring,
-          Complex.I_mul_I, mul_neg_one],
-      neg_smul, neg_neg]
-  rw [hsmul, real_inner_smul_left, inner_coe_mvfderiv_subtypeVal_sphere, mul_zero]
-
-/-- `d(complexSphereContactForm n)` is basic for the Hopf projection `mk n`. -/
-theorem isBasic_mextDeriv_complexSphereContactForm (n : ℕ) :
-    RoughForm.IsBasic (V := ℝ) 𝓘(ℝ, Fin n → ℂ) (mk n)
-      (mextDerivₗ (𝓡 (2 * n + 1)) 1 (complexSphereContactForm n)).1 := by
-  let E := EuclideanSpace ℂ (Fin (n + 1))
-  refine RoughForm.isBasic_iff.mpr fun x y hxy v w hvw ↦ ?_
-  obtain ⟨c, rfl⟩ := (mk_eq_mk_iff n y x).mp hxy.symm
-  let R := LinearIsometryEquiv.unitSphereEquiv (circleMulEquiv n c)
-  have hR_smooth := LinearIsometryEquiv.contMDiff_unitSphereEquiv (m := ∞)
-    (n := 2 * n + 1) (k := 2 * n + 1) (circleMulEquiv n c)
-  have hR_eq : ∀ z, R z = c • z := fun z ↦ Subtype.ext <| by
-    rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply, Sphere.coe_sphere_smul]; rfl
-  have hmk_R : (mk n) ∘ R = mk n := funext fun z ↦ by rw [Function.comp_apply, hR_eq, mk_smul]
-  have hker (i : Fin 2) : mfderiv (𝓡 (2 * n + 1)) (𝓡 (2 * n + 1)) R x (v i) -
-      tangentSpaceCast (𝓡 (2 * n + 1)) (c • x) (R x) (w i) ∈
-      (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) (R x)).ker := by
-    rw [LinearMap.mem_ker, map_sub]
-    change mfderiv _ _ (mk n) (R x) (mfderiv _ _ R x (v i)) -
-      mfderiv _ _ (mk n) (R x) (tangentSpaceCast _ (c • x) (R x) (w i)) = 0
-    have hcomp := mfderiv_comp_apply x ((contMDiff_mk n (R x)).mdifferentiableAt (by simp))
-      ((hR_smooth x).mdifferentiableAt (by simp)) (v i)
-    have hcast_mk : ∀ (f g : sphere (0 : E) 1 → ComplexProjectiveSpace n), f = g →
-        mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) f x (v i) =
-          tangentSpaceCast _ (g x) (f x) (mfderiv _ _ g x (v i)) := by
-      rintro f g rfl; simp [tangentSpaceCast]
-    have hcast_R : ∀ (z₁ z₂ : sphere (0 : E) 1), z₁ = z₂ → ∀ u : TangentSpace (𝓡 (2 * n + 1)) z₁,
-        mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) z₂ (tangentSpaceCast _ z₁ z₂ u) =
-          tangentSpaceCast _ (mk n z₁) (mk n z₂) (mfderiv _ _ (mk n) z₁ u) := by
-      rintro z₁ z₂ rfl u; simp [tangentSpaceCast]
-    rw [← hcomp, hcast_R (c • x) (R x) (hR_eq x).symm (w i)]
-    have h2 := hcast_mk ((mk n) ∘ R) (mk n) hmk_R
-    dsimp only [Function.comp_apply] at h2; rw [h2, hvw i]; exact sub_self _
-  have hdR (u : TangentSpace (𝓡 (2 * n + 1)) x) :
-      mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) (R x) (mfderiv _ _ R x u) =
-        (c : ℂ) • mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) x u :=
-    LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv
-      (n := 2 * n + 1) (k := 2 * n + 1) (circleMulEquiv n c) x u
-  rw [show v = ![v 0, v 1] by ext i; fin_cases i <;> rfl,
-    show w = ![w 0, w 1] by ext i; fin_cases i <;> rfl, mextDerivₗ_apply]
-  let w' : Fin 2 → TangentSpace (𝓡 (2 * n + 1)) (R x) :=
-    fun i ↦ tangentSpaceCast (𝓡 (2 * n + 1)) (c • x) (R x) (w i)
-  have hcast_eval : mextDeriv (complexSphereContactForm n).1 (c • x) ![w 0, w 1] =
-      mextDeriv (complexSphereContactForm n).1 (R x) ![w' 0, w' 1] := by
-    have haux : ∀ (z₁ z₂ : sphere (0 : E) 1), z₁ = z₂ → ∀ a b : TangentSpace (𝓡 (2 * n + 1)) z₁,
-        mextDeriv (complexSphereContactForm n).1 z₁ ![a, b] =
-          mextDeriv (complexSphereContactForm n).1 z₂
-            ![tangentSpaceCast _ z₁ z₂ a, tangentSpaceCast _ z₁ z₂ b] := by
-      rintro z₁ z₂ rfl a b; simp [tangentSpaceCast]
-    exact haux (c • x) (R x) (hR_eq x).symm (w 0) (w 1)
-  rw [hcast_eval]
-  let Rv : Fin 2 → TangentSpace (𝓡 (2 * n + 1)) (R x) := fun i ↦ mfderiv _ _ R x (v i)
-  have hdiff0 := mextDeriv_complexSphereContactForm_ker_left n (R x) (hker 0) (Rv 1)
-  have hdiff1 := mextDeriv_complexSphereContactForm_ker_left n (R x) (hker 1) (w' 0)
-  have heq_Rw : mextDeriv (complexSphereContactForm n).1 (R x) ![Rv 0, Rv 1] =
-      mextDeriv (complexSphereContactForm n).1 (R x) ![w' 0, w' 1] := by
-    simp only [complexSphereContactForm_def, SymplecticForm.mextDeriv_sphereContactForm_apply,
-      map_sub, LinearMap.sub_apply] at hdiff0 hdiff1 ⊢
-    have hskew := (complexSphereLinearSymplecticForm n).neg_eq
-      (mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) (R x) (w' 0))
-      (mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) (R x) (Rv 1) -
-        mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) (R x) (w' 1))
-    simp only [map_sub, LinearMap.sub_apply] at hskew; linarith [hdiff0, hdiff1, hskew]
-  rw [← heq_Rw, complexSphereContactForm_def, SymplecticForm.mextDeriv_sphereContactForm_apply,
-    SymplecticForm.mextDeriv_sphereContactForm_apply, complexSphereLinearSymplecticForm_apply,
-    complexSphereLinearSymplecticForm_apply, hdR (v 0), hdR (v 1),
-    show Complex.I • ((c : ℂ) • mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) x (v 0)) =
-      (c : ℂ) • (Complex.I • mvfderiv (𝓡 (2 * n + 1)) ((↑) : sphere (0 : E) 1 → E) x (v 0)) by
-      rw [smul_smul, mul_comm, ← smul_smul]]
-  exact ((circleMulEquiv n c).inner_map_map _ _).symm
-
-/-- Canonical Fubini–Study Kähler `2`-form `ω_FS(4)` on `ComplexProjectiveSpace n`. -/
+/-- Canonical Fubini–Study Kähler `2`-form `ω_FS(4) = π • ω_FS` on `ComplexProjectiveSpace n`,
+normalized to constant holomorphic sectional curvature `4` so that `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` is a
+Riemannian submersion. -/
 def fubiniStudyKahlerFormFour (n : ℕ) : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) :=
-  SmoothForm.descendedForm (isSubmersion_mk n) (mk_surjective n)
-    (mextDerivₗ (𝓡 (2 * n + 1)) 1 (complexSphereContactForm n))
-    (isBasic_mextDeriv_complexSphereContactForm n)
+  Real.pi • fubiniStudyForm n
 
 /-- Unfolding lemma for `fubiniStudyKahlerFormFour`. -/
 theorem fubiniStudyKahlerFormFour_def (n : ℕ) :
-    fubiniStudyKahlerFormFour n =
-      SmoothForm.descendedForm (isSubmersion_mk n) (mk_surjective n)
-        (mextDerivₗ (𝓡 (2 * n + 1)) 1 (complexSphereContactForm n))
-        (isBasic_mextDeriv_complexSphereContactForm n) := by rfl
+    fubiniStudyKahlerFormFour n = Real.pi • fubiniStudyForm n := by rfl
 
 /-- `mk n^* (fubiniStudyKahlerFormFour n) = d(complexSphereContactForm n)`. -/
 @[simp]
 theorem mpullback_mk_fubiniStudyKahlerFormFour (n : ℕ) :
-    SmoothForm.mpullback (mk n) (contMDiff_mk n) (fubiniStudyKahlerFormFour n) =
+    SmoothForm.mpullback (mk n) (contMDiff_mk ∞) (fubiniStudyKahlerFormFour n) =
       mextDerivₗ (𝓡 (2 * n + 1)) 1 (complexSphereContactForm n) := by
-  rw [fubiniStudyKahlerFormFour_def]; exact SmoothForm.mpullback_descendedForm
+  rw [fubiniStudyKahlerFormFour_def, SmoothForm.mpullback_smul, mpullback_mk_fubiniStudyForm,
+    smul_inv_smul₀ Real.pi_ne_zero]
+  ext x v
+  rw [show v = ![v 0, v 1] by ext i; fin_cases i <;> rfl, SmoothForm.mpullback_apply,
+    mextDerivₗ_apply, complexSphereContactForm_def,
+    SymplecticForm.mextDeriv_sphereContactForm_apply,
+    show (fun i ↦ mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1))) Subtype.val x
+      (![v 0, v 1] i)) =
+      ![mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1))) Subtype.val x (v 0),
+        mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1))) Subtype.val x (v 1)] by
+      ext i; fin_cases i <;> rfl,
+    ← SmoothBundleForm.eval₂_apply]
+  exact ((imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1)))).constSmooth_apply _ _ _).trans
+    (congrArg₂ (fun a b ↦ imInnerSymplecticForm (EuclideanSpace ℂ (Fin (n + 1))) a b)
+      ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).symm
+      ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).symm)
+
+/-- `d(complexSphereContactForm n)` is basic for the Hopf projection `mk n`. -/
+theorem isBasic_mextDeriv_complexSphereContactForm (n : ℕ) :
+    RoughForm.IsBasic (V := ℝ) 𝓘(ℝ, Fin n → ℂ) (mk n)
+      (mextDerivₗ (𝓡 (2 * n + 1)) 1 (complexSphereContactForm n)).val := by
+  rw [← mpullback_mk_fubiniStudyKahlerFormFour n, SmoothForm.coe_mpullback]
+  exact RoughForm.isBasic_mpullback _
 
 /-- Evaluation of `fubiniStudyKahlerFormFour n` on pushed-forward tangent vectors from `S²ⁿ⁺¹`. -/
 theorem eval₂_fubiniStudyKahlerFormFour_mfderiv_mk (n : ℕ)
@@ -600,53 +436,19 @@ theorem eval₂_fubiniStudyKahlerFormFour_mfderiv_mk (n : ℕ)
         (mvfderiv (𝓡 (2 * n + 1))
           (Subtype.val : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 →
             EuclideanSpace ℂ (Fin (n + 1))) x v) := by
-  rw [SmoothBundleForm.eval₂_apply, fubiniStudyKahlerFormFour_def,
-    show ![mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x u,
-      mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x v] =
-      fun i ↦ mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x (![u, v] i) by
-      ext i; fin_cases i <;> rfl,
-    SmoothForm.descendedForm_apply_mfderiv, mextDerivₗ_apply, complexSphereContactForm_def,
-    SymplecticForm.mextDeriv_sphereContactForm_apply, complexSphereLinearSymplecticForm_apply]
+  rw [fubiniStudyKahlerFormFour_def, SmoothForm.eval₂_smul, eval₂_fubiniStudyForm_mfderiv_mk,
+    smul_eq_mul, mul_div_cancel₀ _ Real.pi_ne_zero, ← imInnerSymplecticForm_apply,
+    imInnerSymplecticForm_euclideanSpace_eq_real_inner]
 
 /-- `fubiniStudyKahlerFormFour n` is a Kähler form on `ComplexProjectiveSpace n`. -/
 theorem isKahler_fubiniStudyKahlerFormFour (n : ℕ) :
-    (fubiniStudyKahlerFormFour n).IsKahlerForm (Fin n → ℂ) := by
-  let E := EuclideanSpace ℂ (Fin (n + 1))
-  have hhoriz (x : sphere (0 : E) 1) (u : TangentSpace 𝓘(ℝ, Fin n → ℂ) (mk n x)) :
-      ∃ u' : TangentSpace (𝓡 (2 * n + 1)) x,
-        mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) x u' = u ∧
-          (complexSphereSasakianStructure n).η x u' = 0 := by
-    obtain ⟨w, rfl⟩ := surjective_mfderiv_mk n x u
-    refine ⟨w - (complexSphereSasakianStructure n).η x w • (complexSphereSasakianStructure n).ξ x,
-      by rw [map_sub, map_smul, mfderiv_mk_ξ_eq_zero, smul_zero, sub_zero], ?_⟩
-    have h1 := (complexSphereSasakianStructure n).toAlmostContact x |>.η_ξ
-    change (complexSphereSasakianStructure n).η x ((complexSphereSasakianStructure n).ξ x) = 1 at h1
-    rw [map_sub, map_smul, h1, smul_eq_mul, mul_one, sub_self]
-  rw [SmoothTwoForm.isKahlerForm_iff]
-  refine ⟨by rw [fubiniStudyKahlerFormFour_def, SmoothForm.isClosed_descendedForm_iff]
-             exact SmoothForm.isClosed_mextDerivₗ (complexSphereContactForm n),
-    ⟨SmoothTwoForm.invariant_iff.mpr fun p u v ↦ ?_, SmoothTwoForm.tames_iff.mpr fun p u hu ↦ ?_⟩⟩
-  · obtain ⟨x, rfl⟩ := mk_surjective n p
-    obtain ⟨u', rfl, hu'⟩ := hhoriz x u; obtain ⟨v', rfl, hv'⟩ := hhoriz x v
-    rw [← mfderiv_mk_φ, ← mfderiv_mk_φ, eval₂_fubiniStudyKahlerFormFour_mfderiv_mk,
-      eval₂_fubiniStudyKahlerFormFour_mfderiv_mk, complexSphereSasakianStructure_def,
-      mvfderiv_coe_sphereSasakianStructure_φ, mvfderiv_coe_sphereSasakianStructure_φ]
-    change inner ℝ (Complex.I • (complexMulI n _ - (complexSphereSasakianStructure n).η x u' • _))
-      (complexMulI n _ - (complexSphereSasakianStructure n).η x v' • _) = _
-    rw [hu', hv', zero_smul, sub_zero, sub_zero, complexMulI_apply, complexMulI_apply]
-    exact (complexMulI n).inner_map_map _ _
-  · obtain ⟨x, rfl⟩ := mk_surjective n p; obtain ⟨u', rfl, hu'⟩ := hhoriz x u
-    rw [← mfderiv_mk_φ, eval₂_fubiniStudyKahlerFormFour_mfderiv_mk,
-      complexSphereSasakianStructure_def, mvfderiv_coe_sphereSasakianStructure_φ]
-    change 0 < inner ℝ _ (complexMulI n _ - (complexSphereSasakianStructure n).η x u' • _)
-    rw [hu', zero_smul, sub_zero, complexMulI_apply, real_inner_self_eq_norm_sq, norm_smul,
-      Complex.norm_I, one_mul, ← norm_tangentSpace_sphere]
-    have hu'_ne : u' ≠ 0 := fun h0 ↦ hu (by simp [h0]); positivity
+    (fubiniStudyKahlerFormFour n).IsKahlerForm (Fin n → ℂ) :=
+  (isKahler_fubiniStudyForm n).smul_of_pos Real.pi_pos
 
 /-- `fubiniStudyKahlerFormFour n` is `d`-closed (`mextDeriv = 0`). -/
 @[simp]
 theorem mextDeriv_fubiniStudyKahlerFormFour (n : ℕ) :
-    mextDeriv (I := 𝓘(ℝ, Fin n → ℂ)) (fubiniStudyKahlerFormFour n).1 = 0 :=
+    mextDeriv (I := 𝓘(ℝ, Fin n → ℂ)) (fubiniStudyKahlerFormFour n).val = 0 :=
   (SmoothForm.isClosed_def _).mp (isKahler_fubiniStudyKahlerFormFour n).isClosed
 
 /-- `fubiniStudyKahlerFormFour n` is fiberwise nondegenerate. -/
@@ -693,7 +495,7 @@ theorem isRiemannianHermitian_ofComplexManifold (n : ℕ) :
 /-- **Hopf Riemannian Submersion Theorem.** `mk n : S²ⁿ⁺¹ → ℂPⁿ(4)` is a Riemannian submersion. -/
 theorem isRiemannianSubmersion_mk (n : ℕ) :
     IsRiemannianSubmersion (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) where
-  isSubmersion := isSubmersion_mk n
+  isSubmersion := isSubmersion_mk ∞
   norm_mfderiv x v hv := by
     have hη : (complexSphereSasakianStructure n).η x v = 0 := by
       rw [orthogonal_ker_mfderiv_mk_eq_kerDistribution, SmoothForm.mem_kerDistribution,
@@ -847,86 +649,54 @@ section RealModelBridge
 
 attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
 
-private def finProdTwoEquiv (n : ℕ) : Fin (n + 1) × Fin 2 ≃ Fin (2 * n + 2) where
-  toFun p := ⟨2 * p.1.1 + p.2.1, by omega⟩
-  invFun i := (⟨i.1 / 2, by omega⟩, ⟨i.1 % 2, Nat.mod_lt _ (by omega)⟩)
-  left_inv p := by rcases p with ⟨⟨k, hk⟩, ⟨b, hb⟩⟩; ext <;> dsimp only <;> omega
-  right_inv i := by ext; dsimp only; omega
-
-/-- Canonical `ℝ`-linear isometry equivalence `ℂⁿ⁺¹ ≃ₗᵢ[ℝ] ℝ²ⁿ⁺²`. -/
-def complexToRealEuclideanEquiv (n : ℕ) :
-    EuclideanSpace ℂ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (2 * n + 2)) where
-  toFun v := WithLp.toLp 2 fun i : Fin (2 * n + 2) ↦
-    if i.1 % 2 = 0 then (v ⟨i.1 / 2, by omega⟩).re else (v ⟨i.1 / 2, by omega⟩).im
-  map_add' u v := by ext i; dsimp only [WithLp.ofLp_toLp, PiLp.add_apply]; split_ifs <;> simp
-  map_smul' r v := by
-    ext i; dsimp only [WithLp.ofLp_toLp, PiLp.smul_apply, RingHom.id_apply, smul_eq_mul]
-    split_ifs <;> simp
-  invFun w := WithLp.toLp 2 fun k : Fin (n + 1) ↦
-    ⟨w ⟨2 * k.1, by omega⟩, w ⟨2 * k.1 + 1, by omega⟩⟩
-  left_inv v := by
-    ext k; apply Complex.ext <;> dsimp only [WithLp.ofLp_toLp]
-    · simp only [Nat.mul_mod_right, ↓reduceIte]
-      rw [show (⟨2 * k.1 / 2, by omega⟩ : Fin (n + 1)) = k from Fin.ext (by dsimp only; omega)]
-    · simp only [show (2 * k.1 + 1) % 2 ≠ 0 by omega, ↓reduceIte]
-      rw [show (⟨(2 * k.1 + 1) / 2, by omega⟩ : Fin (n + 1)) = k from
-        Fin.ext (by dsimp only; omega)]
-  right_inv w := by
-    ext i; dsimp only [WithLp.ofLp_toLp]
-    by_cases hi : i.1 % 2 = 0 <;> simp only [hi, ↓reduceIte] <;>
-      exact congrArg (fun j : Fin (2 * n + 2) ↦ w j) (Fin.ext (by dsimp only; omega))
-  norm_map' v := by
-    rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]; congr 1
-    rw [← Equiv.sum_comp (finProdTwoEquiv n), Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Fin.sum_univ_two]
-    have h0 : (⟨2 * k.1 / 2, by omega⟩ : Fin (n + 1)) = k := Fin.ext (by dsimp only; omega)
-    have h1 : (⟨(2 * k.1 + 1) / 2, by omega⟩ : Fin (n + 1)) = k := Fin.ext (by dsimp only; omega)
-    change ‖if (2 * k.1 + 0) % 2 = 0 then (v ⟨(2 * k.1 + 0) / 2, by omega⟩).re
-        else (v ⟨(2 * k.1 + 0) / 2, by omega⟩).im‖ ^ 2 +
-      ‖if (2 * k.1 + 1) % 2 = 0 then (v ⟨(2 * k.1 + 1) / 2, by omega⟩).re
-        else (v ⟨(2 * k.1 + 1) / 2, by omega⟩).im‖ ^ 2 = ‖v k‖ ^ 2
-    simp only [add_zero, Nat.mul_mod_right, ↓reduceIte, show (2 * k.1 + 1) % 2 ≠ 0 by omega,
-      h0, h1, Real.norm_eq_abs, sq_abs]
-    rw [Complex.sq_norm, Complex.normSq_apply]; ring
-
-/-- Coordinate formula for `complexToRealEuclideanEquiv`. -/
-@[simp]
-theorem complexToRealEuclideanEquiv_apply (n : ℕ) (v : EuclideanSpace ℂ (Fin (n + 1)))
-    (i : Fin (2 * n + 2)) :
-    complexToRealEuclideanEquiv n v i =
-      if i.1 % 2 = 0 then (v ⟨i.1 / 2, by omega⟩).re else (v ⟨i.1 / 2, by omega⟩).im := by rfl
-
-/-- `complexToRealEuclideanEquiv n` intertwines `complexMulI n` with
+/-- `complexEuclideanRealLinearIsometryEquiv (n + 1)` intertwines `complexMulI n` with
 `standardComplexStructure n`. -/
-theorem complexToRealEuclideanEquiv_complexMulI (n : ℕ) (v : EuclideanSpace ℂ (Fin (n + 1))) :
-    complexToRealEuclideanEquiv n (complexMulI n v) =
-      Manifold.standardComplexStructure n (complexToRealEuclideanEquiv n v) := by
-  ext i; rw [complexToRealEuclideanEquiv_apply, Manifold.standardComplexStructure_apply]
-  by_cases hi : i.1 % 2 = 0
-  · simp only [hi, ↓reduceDIte, ↓reduceIte, complexMulI_apply, PiLp.smul_apply, smul_eq_mul,
-      Complex.I_mul, complexToRealEuclideanEquiv_apply, show ¬ (i.1 + 1) % 2 = 0 by omega]
-    rw [show (⟨i.1 / 2, by omega⟩ : Fin (n + 1)) = ⟨(i.1 + 1) / 2, by omega⟩ from
-      Fin.ext (by dsimp only; omega)]
-  · simp only [hi, ↓reduceDIte, ↓reduceIte, complexMulI_apply, PiLp.smul_apply, smul_eq_mul,
-      Complex.I_mul, complexToRealEuclideanEquiv_apply, show (i.1 - 1) % 2 = 0 by omega]
-    rw [show (⟨i.1 / 2, by omega⟩ : Fin (n + 1)) = ⟨(i.1 - 1) / 2, by omega⟩ from
-      Fin.ext (by dsimp only; omega)]
+theorem complexEuclideanRealLinearIsometryEquiv_complexMulI (n : ℕ)
+    (v : EuclideanSpace ℂ (Fin (n + 1))) :
+    complexEuclideanRealLinearIsometryEquiv (n + 1) (complexMulI n v) =
+      Manifold.standardComplexStructure n
+        (complexEuclideanRealLinearIsometryEquiv (n + 1) v) := by
+  ext i
+  rw [complexEuclideanRealLinearIsometryEquiv_apply, Manifold.standardComplexStructure_apply]
+  by_cases hi : i.val % 2 = 0
+  · simp only [hi, ↓reduceDIte, complexEuclideanRealLinearIsometryEquiv_apply, complexMulI_apply,
+      PiLp.smul_apply, smul_eq_mul, Complex.I_mul]
+    have hmod0 : (Fin.cast (Nat.mul_comm 2 (n + 1)) i).modNat = 0 :=
+      Fin.ext (by simp [Fin.modNat, hi])
+    have hmod1 : (Fin.cast (Nat.mul_comm 2 (n + 1))
+        (⟨i.val + 1, by omega⟩ : Fin (2 * n + 2))).modNat = 1 :=
+      Fin.ext (by simp [Fin.modNat]; omega)
+    have hdiv : (Fin.cast (Nat.mul_comm 2 (n + 1)) i).divNat =
+        (Fin.cast (Nat.mul_comm 2 (n + 1)) (⟨i.val + 1, by omega⟩ : Fin (2 * n + 2))).divNat :=
+      Fin.ext (by simp [Fin.divNat]; omega)
+    rw [hmod0, hmod1, hdiv]; rfl
+  · simp only [hi, ↓reduceDIte, complexEuclideanRealLinearIsometryEquiv_apply, complexMulI_apply,
+      PiLp.smul_apply, smul_eq_mul, Complex.I_mul]
+    have hmod1 : (Fin.cast (Nat.mul_comm 2 (n + 1)) i).modNat = 1 :=
+      Fin.ext (by simp [Fin.modNat]; omega)
+    have hmod0 : (Fin.cast (Nat.mul_comm 2 (n + 1))
+        (⟨i.val - 1, by omega⟩ : Fin (2 * n + 2))).modNat = 0 :=
+      Fin.ext (by simp [Fin.modNat]; omega)
+    have hdiv : (Fin.cast (Nat.mul_comm 2 (n + 1)) i).divNat =
+        (Fin.cast (Nat.mul_comm 2 (n + 1)) (⟨i.val - 1, by omega⟩ : Fin (2 * n + 2))).divNat :=
+      Fin.ext (by simp [Fin.divNat]; omega)
+    rw [hmod1, hmod0, hdiv]; rfl
 
 /-- Riemannian isometry between the complex and real models of the unit sphere `S²ⁿ⁺¹`. -/
 def complexToRealSphereIsometry (n : ℕ) :
     RiemannianIsometry (𝓡 (2 * n + 1)) (𝓡 (2 * n + 1))
       (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
       (sphere (0 : EuclideanSpace ℝ (Fin (2 * n + 2))) 1) :=
-  (complexToRealEuclideanEquiv n).unitSphereRiemannianIsometry
+  (complexEuclideanRealLinearIsometryEquiv (n + 1)).unitSphereRiemannianIsometry
 
 /-- Ambient action of `complexToRealSphereIsometry`. -/
 @[simp]
 theorem coe_complexToRealSphereIsometry_apply (n : ℕ)
     (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     ((complexToRealSphereIsometry n x : sphere (0 : EuclideanSpace ℝ (Fin (2 * n + 2))) 1) :
-        EuclideanSpace ℝ (Fin (2 * n + 2))) = complexToRealEuclideanEquiv n x :=
-  (complexToRealEuclideanEquiv n).coe_unitSphereRiemannianIsometry_apply x
+        EuclideanSpace ℝ (Fin (2 * n + 2))) =
+      complexEuclideanRealLinearIsometryEquiv (n + 1) x :=
+  (complexEuclideanRealLinearIsometryEquiv (n + 1)).coe_unitSphereRiemannianIsometry_apply x
 
 /-- Ambient differential of `complexToRealSphereIsometry`. -/
 theorem mvfderiv_coe_complexToRealSphereIsometry (n : ℕ)
@@ -936,7 +706,7 @@ theorem mvfderiv_coe_complexToRealSphereIsometry (n : ℕ)
           EuclideanSpace ℝ (Fin (2 * n + 2)))
         (complexToRealSphereIsometry n x)
         (mfderiv (𝓡 (2 * n + 1)) (𝓡 (2 * n + 1)) (complexToRealSphereIsometry n) x v) =
-      complexToRealEuclideanEquiv n
+      complexEuclideanRealLinearIsometryEquiv (n + 1)
         (mvfderiv (𝓡 (2 * n + 1))
           (Subtype.val : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 →
             EuclideanSpace ℂ (Fin (n + 1))) x v) := by
@@ -947,20 +717,22 @@ theorem mvfderiv_coe_complexToRealSphereIsometry (n : ℕ)
       mvfderiv (𝓡 (2 * n + 1)) ι (f x) (mfderiv _ _ f x v) =
       mvfderiv (𝓡 (2 * n + 1)) ι (g x) (mfderiv _ _ g x v) := by rintro f g rfl; rfl
   rw [complexToRealSphereIsometry,
-    haux _ _ (complexToRealEuclideanEquiv n).coe_unitSphereRiemannianIsometry]
+    haux _ _ (complexEuclideanRealLinearIsometryEquiv (n + 1)).coe_unitSphereRiemannianIsometry]
   exact LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv
-    (n := 2 * n + 1) (k := 2 * n + 1) (complexToRealEuclideanEquiv n) x v
+    (n := 2 * n + 1) (k := 2 * n + 1) (complexEuclideanRealLinearIsometryEquiv (n + 1)) x v
 
 /-- Standard linear symplectic form `ω_ℝ(u, v) = ⟪J₀ u, v⟫_ℝ` on `ℝ²ⁿ⁺²`. -/
 def stdSphereLinearSymplecticForm (n : ℕ) : SymplecticForm (EuclideanSpace ℝ (Fin (2 * n + 2))) :=
-  symplecticFormOfOrthComplex (Manifold.standardComplexStructure n)
-    (Manifold.standardComplexStructure_sq n)
+  AlmostComplexStructure.symplecticForm
+    (J := ⟨(Manifold.standardComplexStructure n).toLinearMap,
+      LinearMap.ext (Manifold.standardComplexStructure_sq n)⟩)
+    (Manifold.standardComplexStructure n).inner_map_map
 
 /-- Evaluation of `stdSphereLinearSymplecticForm`. -/
 @[simp]
 theorem stdSphereLinearSymplecticForm_apply (n : ℕ) (u v : EuclideanSpace ℝ (Fin (2 * n + 2))) :
-    stdSphereLinearSymplecticForm n u v = inner ℝ (Manifold.standardComplexStructure n u) v := by
-  rfl
+    stdSphereLinearSymplecticForm n u v = inner ℝ (Manifold.standardComplexStructure n u) v :=
+  AlmostComplexStructure.symplecticForm_apply _ u v
 
 /-- Standard contact `1`-form on `S²ⁿ⁺¹ ⊂ EuclideanSpace ℝ (Fin (2 * n + 2))`. -/
 def stdSphereContactForm (n : ℕ) :
@@ -974,11 +746,12 @@ theorem isContactForm_stdSphereContactForm (n : ℕ) : (stdSphereContactForm n).
 /-- Pointwise comparison `stdSphereContactForm = -(1/2) * (stdSphereSasakianStructure n).η`. -/
 theorem stdSphereContactForm_apply_eq_neg_half_η (n : ℕ)
     (p : sphere (0 : EuclideanSpace ℝ (Fin (2 * n + 2))) 1) (u : TangentSpace (𝓡 (2 * n + 1)) p) :
-    (stdSphereContactForm n).1 p ![u] =
+    (stdSphereContactForm n).val p ![u] =
       -(2⁻¹ : ℝ) * (Manifold.stdSphereSasakianStructure n).η p u := by
-  rw [stdSphereContactForm, stdSphereLinearSymplecticForm, Manifold.stdSphereSasakianStructure_def]
-  exact sphereContactForm_of_orthComplex_eq_neg_half_η (Manifold.standardComplexStructure n)
-    (Manifold.standardComplexStructure_sq n) p u
+  rw [stdSphereContactForm, Manifold.stdSphereSasakianStructure_def]
+  exact sphereContactForm_eq_neg_half_η (Manifold.standardComplexStructure n)
+    (Manifold.standardComplexStructure_sq n) (stdSphereLinearSymplecticForm n)
+    (stdSphereLinearSymplecticForm_apply n) p u
 
 /-- `complexToRealSphereIsometry n` pulls `stdSphereContactForm n` back to
 `complexSphereContactForm n`. -/
@@ -995,9 +768,9 @@ theorem mpullback_complexToRealSphereIsometry_stdSphereContactForm (n : ℕ) :
       ext i; fin_cases i; rfl,
     stdSphereContactForm, complexSphereContactForm_def, SymplecticForm.sphereContactForm_apply,
     SymplecticForm.sphereContactForm_apply, stdSphereLinearSymplecticForm_apply,
-    complexSphereLinearSymplecticForm_apply, coe_complexToRealSphereIsometry_apply,
-    mvfderiv_coe_complexToRealSphereIsometry, ← complexToRealEuclideanEquiv_complexMulI,
-    (complexToRealEuclideanEquiv n).inner_map_map, complexMulI_apply]
+    imInnerSymplecticForm_euclideanSpace_eq_real_inner, coe_complexToRealSphereIsometry_apply,
+    mvfderiv_coe_complexToRealSphereIsometry, ← complexEuclideanRealLinearIsometryEquiv_complexMulI,
+    (complexEuclideanRealLinearIsometryEquiv (n + 1)).inner_map_map, complexMulI_apply]
 
 /-- `complexToRealSphereIsometry n` intertwines the Sasakian Reeb vector fields. -/
 @[simp]
@@ -1010,7 +783,7 @@ theorem mfderiv_complexToRealSphereIsometry_ξ (n : ℕ)
   rw [mvfderiv_coe_complexToRealSphereIsometry, complexSphereSasakianStructure_def,
     Manifold.stdSphereSasakianStructure_def, Manifold.mvfderiv_coe_sphereSasakianStructure_ξ,
     Manifold.mvfderiv_coe_sphereSasakianStructure_ξ, map_neg,
-    complexToRealEuclideanEquiv_complexMulI, coe_complexToRealSphereIsometry_apply]
+    complexEuclideanRealLinearIsometryEquiv_complexMulI, coe_complexToRealSphereIsometry_apply]
 
 /-- The Hopf projection `S²ⁿ⁺¹ ⊂ ℝ²ⁿ⁺² → ℂPⁿ(4)` from the real Euclidean model sphere. -/
 def hopfProjReal (n : ℕ) :
@@ -1025,7 +798,7 @@ theorem hopfProjReal_def (n : ℕ) :
 /-- `hopfProjReal n` is smooth. -/
 theorem contMDiff_hopfProjReal (n : ℕ) :
     ContMDiff (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) ∞ (hopfProjReal n) :=
-  (contMDiff_mk n).comp (complexToRealSphereIsometry n).symm.contMDiff
+  (contMDiff_mk ∞).comp (complexToRealSphereIsometry n).symm.contMDiff
 
 /-- `hopfProjReal n` is a smooth Riemannian submersion onto `ℂPⁿ(4)`. -/
 theorem isRiemannianSubmersion_hopfProjReal (n : ℕ) :
@@ -1033,13 +806,13 @@ theorem isRiemannianSubmersion_hopfProjReal (n : ℕ) :
   let Φ := (complexToRealSphereIsometry n).symm; have hsub_mk := isRiemannianSubmersion_mk n
   refine ⟨((contMDiff_hopfProjReal n).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
     fun x v ↦ ?_).isSubmersion, fun x v hv ↦ ?_⟩
-  · obtain ⟨w, hw⟩ := surjective_mfderiv_mk n (Φ x) v
+  · obtain ⟨w, hw⟩ := surjective_mfderiv_mk (Φ x) v
     obtain ⟨u, hu⟩ := Φ.isLocalRiemannianIsometry.mfderiv_surjective x w
     exact ⟨u, by rw [hopfProjReal, mfderiv_comp_apply x
-      ((contMDiff_mk n (Φ x)).mdifferentiableAt (by simp))
+      ((contMDiff_mk ∞ (Φ x)).mdifferentiableAt (by simp))
       (Φ.contMDiff.mdifferentiableAt (by simp)), hu, hw]⟩
   · have hcomp (w : TangentSpace (𝓡 (2 * n + 1)) x) := mfderiv_comp_apply x
-      ((contMDiff_mk n (Φ x)).mdifferentiableAt (by simp))
+      ((contMDiff_mk ∞ (Φ x)).mdifferentiableAt (by simp))
       (Φ.contMDiff.mdifferentiableAt (by simp)) w
     have hv' : mfderiv (𝓡 (2 * n + 1)) (𝓡 (2 * n + 1)) Φ x v ∈
         (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) (Φ x)).kerᗮ := fun w hw ↦ by
@@ -1069,7 +842,7 @@ theorem mpullback_hopfProjReal_fubiniStudyKahlerFormFour (n : ℕ) :
         SmoothForm.mpullback f hf (fubiniStudyKahlerFormFour n) =
           SmoothForm.mpullback g hg (fubiniStudyKahlerFormFour n) := by
       rintro f g hf hg rfl; rfl
-    rw [haux (hopfProjReal n ∘ Φ) (mk n) _ (contMDiff_mk n)
+    rw [haux (hopfProjReal n ∘ Φ) (mk n) _ (contMDiff_mk ∞)
         (funext fun x ↦ congrArg (mk n) (Φ.symm_apply_apply x)),
       mpullback_mk_fubiniStudyKahlerFormFour,
       ← mpullback_complexToRealSphereIsometry_stdSphereContactForm, SmoothForm.mextDerivₗ_mpullback]
@@ -1102,7 +875,7 @@ theorem isIsometricImmersion_of_horizontalLift
     have hv_orth : mfderiv I_M (𝓡 (2 * n + 1)) F x v ∈
         (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) (F x)).kerᗮ := by
       rw [orthogonal_ker_mfderiv_mk_eq_kerDistribution]; exact hhor.mfderiv_mem x v
-    have hcomp := mfderiv_comp_apply x ((contMDiff_mk n (F x)).mdifferentiableAt (by simp))
+    have hcomp := mfderiv_comp_apply x ((contMDiff_mk ∞ (F x)).mdifferentiableAt (by simp))
       ((hF x).mdifferentiableAt (by simp)) v
     have hcast : ∀ (f g : M → ComplexProjectiveSpace n), f = g →
         mfderiv I_M 𝓘(ℝ, Fin n → ℂ) f x v =
@@ -1132,7 +905,7 @@ theorem isLegendrianImmersion_of_horizontalLift {n : ℕ} {φ : M → ComplexPro
     (isContactForm_complexSphereContactForm n).isContactDistribution_kerDistribution (n := 1)
   isImmersion := hF.isImmersion_of_injective_mfderiv (by simp) fun x v w hvw ↦ by
     have h0 : mfderiv I_M (𝓡 (2 * n + 1)) F x (v - w) = 0 := by rw [map_sub, hvw, sub_self]
-    have hcomp := mfderiv_comp_apply x ((contMDiff_mk n (F x)).mdifferentiableAt (by simp))
+    have hcomp := mfderiv_comp_apply x ((contMDiff_mk ∞ (F x)).mdifferentiableAt (by simp))
       ((hF x).mdifferentiableAt (by simp)) (v - w)
     rw [h0, map_zero] at hcomp
     have hcast : ∀ (f g : M → ComplexProjectiveSpace n), f = g →
@@ -1229,7 +1002,7 @@ theorem immersionSecondFundamentalFormDiag_horizontalLift_mk
         mfderiv I_M (𝓡 (2 * n + 1)) F x w :=
     ((hsub.eq_horizontalLift_iff (F x) _ _).mpr
       ⟨(orthogonal_ker_mfderiv_mk_eq_kerDistribution n (F x)).symm ▸ hhor.mfderiv_mem x w,
-        (mfderiv_comp_apply x ((contMDiff_mk n (F x)).mdifferentiableAt (by simp))
+        (mfderiv_comp_apply x ((contMDiff_mk ∞ (F x)).mdifferentiableAt (by simp))
           ((hF x).mdifferentiableAt (by simp)) w).symm⟩).symm
   rw [immersionSecondFundamentalFormDiag_def, immersionSecondFundamentalFormDiag_def, hacc0]
   refine starProjection_orthogonal_linearIsometry_eq (hsub.horizontalLift (F x))
@@ -1254,7 +1027,7 @@ theorem manifoldSecondFundamentalForm_horizontalLift_mk
   dsimp only
   rw [manifoldSecondFundamentalForm_two_smul I_M (𝓡 (2 * n + 1)) ((hF x).of_le (by simp)),
     ← map_smul, manifoldSecondFundamentalForm_two_smul I_M 𝓘(ℝ, Fin n → ℂ)
-      ((((contMDiff_mk n).comp hF) x).of_le (by simp)),
+      ((((contMDiff_mk ∞).comp hF) x).of_le (by simp)),
     map_sub, map_sub,
     immersionSecondFundamentalFormDiag_horizontalLift_mk I_M hF hhor x (u + v),
     immersionSecondFundamentalFormDiag_horizontalLift_mk I_M hF hhor x u,

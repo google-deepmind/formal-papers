@@ -44,6 +44,11 @@ its permutation-matrix trace representations:
 - `QuadraticAssignment.exists_nontrivial_isQuadAssignmentMin`,
   `QuadraticAssignment.exists_nontrivial_not_isQuadAssignmentMin`: `[Nontrivial]` positive and
   negative witnesses for `QuadraticAssignment.IsQuadAssignmentMin`.
+
+## References
+
+* Dennis Adelhütte, Frauke Liers, *Gamma counterparts for robust nonlinear combinatorial and
+  discrete optimization*, arXiv:2304.01688 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

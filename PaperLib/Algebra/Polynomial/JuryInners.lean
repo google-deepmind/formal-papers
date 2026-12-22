@@ -13,7 +13,7 @@ public import PaperLib.NumberTheory.AlgebraicIntegers.PowerSum
 import Mathlib.FieldTheory.SplittingField.Construction
 import Mathlib.RingTheory.Polynomial.Quotient
 import PaperLib.RingTheory.AdjoinRoot.Localization
-import TauCeti.Data.List.SignVariations
+import TauCeti.Data.List.SignVariations.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -74,6 +74,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1090/surv/003`.
 * Q. I. Rahman and G. Schmeisser, *Analytic Theory of Polynomials*, Oxford University Press (2002),
   `doi:10.1093/oso/9780198534938.001.0001`.
+* Li Ye, Yisheng Song, *Positive Definiteness of $4$th Order $3$-Dimensional Symmetric Tensors
+  with entries $-1$, $0$, $1$*, arXiv:2503.03127 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -381,9 +383,10 @@ private lemma juryBeta_zero {b : K[X]} {m : ℕ} (hmon : b.Monic) (hdeg : b.natD
 
 private noncomputable def juryInvSeq (b : K[X]) (m : ℕ) : ℕ → K
   | 0 => 1
-  | n + 1 => -∑ j ∈ (Finset.Icc 1 (n + 1)).attach, juryBeta b m j.1 * juryInvSeq b m (n + 1 - j.1)
+  | n + 1 => -∑ j ∈ (Finset.Icc 1 (n + 1)).attach, juryBeta b m j.val * juryInvSeq b m (n +
+      1 - j.val)
 termination_by n => n
-decreasing_by have := Finset.mem_Icc.mp j.2; omega
+decreasing_by have := Finset.mem_Icc.mp j.property; omega
 
 private lemma juryInvSeq_zero (b : K[X]) (m : ℕ) : juryInvSeq b m 0 = 1 := by rw [juryInvSeq]
 
@@ -730,25 +733,27 @@ private lemma blockTriangular_both_eq_diagonal {m R : Type*} [LinearOrder m]
   · rw [diagonal_apply_eq]
   · rw [diagonal_apply_ne _ hij.ne']; exact hU hij
 
-private lemma det_toSquareBlockProp_lt_eq_leadingPrincipalMinor {m : ℕ} {R : Type*} [CommRing R]
+private lemma det_toBlock_lt_eq_leadingPrincipalMinor {m : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin m) (Fin m) R) (i : Fin m) :
-    (A.toSquareBlockProp fun j ↦ j < i).det = A.leadingPrincipalMinor i.isLt.le := by
+    (A.toBlock (fun j ↦ j < i) (fun j ↦ j < i)).det = A.leadingPrincipalMinor i.isLt.le := by
   let e : Fin i.val ≃ {j : Fin m // j < i} :=
     ⟨fun j ↦ ⟨Fin.castLE i.isLt.le j, Fin.lt_def.mpr j.isLt⟩,
-      fun j ↦ ⟨j.1.val, Fin.lt_def.mp j.2⟩, fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
-  rw [← det_submatrix_equiv_self e (A.toSquareBlockProp fun j ↦ j < i), leadingPrincipalMinor_def]
+      fun j ↦ ⟨j.val.val, Fin.lt_def.mp j.property⟩, fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
+  rw [← det_submatrix_equiv_self e (A.toBlock (fun j ↦ j < i) (fun j ↦ j < i)),
+    leadingPrincipalMinor_def]
   congr 1
 
-private lemma det_toSquareBlockProp_le_eq_leadingPrincipalMinor {m : ℕ} {R : Type*} [CommRing R]
+private lemma det_toBlock_le_eq_leadingPrincipalMinor {m : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin m) (Fin m) R) (i : Fin m) :
-    (A.toSquareBlockProp fun j ↦ j ≤ i).det =
+    (A.toBlock (fun j ↦ j ≤ i) (fun j ↦ j ≤ i)).det =
       A.leadingPrincipalMinor (Nat.succ_le_of_lt i.isLt) := by
   let e : Fin (i.val + 1) ≃ {j : Fin m // j ≤ i} :=
     ⟨fun j ↦ ⟨Fin.castLE (Nat.succ_le_of_lt i.isLt) j,
         Fin.le_def.mpr (Nat.lt_succ_iff.mp j.isLt)⟩,
-      fun j ↦ ⟨j.1.val, Nat.lt_succ_of_le (Fin.le_def.mp j.2)⟩,
+      fun j ↦ ⟨j.val.val, Nat.lt_succ_of_le (Fin.le_def.mp j.property)⟩,
       fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩
-  rw [← det_submatrix_equiv_self e (A.toSquareBlockProp fun j ↦ j ≤ i), leadingPrincipalMinor_def]
+  rw [← det_submatrix_equiv_self e (A.toBlock (fun j ↦ j ≤ i) (fun j ↦ j ≤ i)),
+    leadingPrincipalMinor_def]
   congr 1
 
 /-- **Jacobi signature formula**: for a symmetric matrix `H : Matrix (Fin m) (Fin m) K` over a
@@ -761,9 +766,10 @@ theorem signature_eq_sum_sign_leadingPrincipalMinor {m : ℕ} {K : Type*} [Field
       ∑ k : Fin m, (SignType.sign (H.leadingPrincipalMinor (Nat.succ_le_of_lt k.isLt) /
         (if 0 < k.val then H.leadingPrincipalMinor k.isLt.le else 1)) : ℤ) := by
   -- Step 1: Verify unitness of strict-prefix minors and extract a block `L D U` factorization.
-  have hlt_unit : ∀ i : Fin m, IsUnit (H.toSquareBlockProp fun j ↦ (id j : Fin m) < id i).det := by
-    intro i; change IsUnit (H.toSquareBlockProp fun j ↦ j < i).det
-    rw [det_toSquareBlockProp_lt_eq_leadingPrincipalMinor]
+  have hlt_unit : ∀ i : Fin m,
+      IsUnit (H.toBlock (fun j ↦ (id j : Fin m) < id i) (fun j ↦ (id j : Fin m) < id i)).det := by
+    intro i; change IsUnit (H.toBlock (fun j ↦ j < i) (fun j ↦ j < i)).det
+    rw [det_toBlock_lt_eq_leadingPrincipalMinor]
     rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · have h0 : H.leadingPrincipalMinor i.isLt.le = 1 := by
         simp [hi0]
@@ -779,10 +785,10 @@ theorem signature_eq_sum_sign_leadingPrincipalMinor {m : ℕ} {K : Type*} [Field
       H.leadingPrincipalMinor (Nat.succ_le_of_lt k.isLt) =
         ∏ j : Fin (k.val + 1), D (Fin.castLE (Nat.succ_le_of_lt k.isLt) j)
           (Fin.castLE (Nat.succ_le_of_lt k.isLt) j) := by
-    rw [← det_toSquareBlockProp_le_eq_leadingPrincipalMinor, hH_eq,
+    rw [← det_toBlock_le_eq_leadingPrincipalMinor, hH_eq,
       det_toSquareBlockProp_blockLDU hL hU (b := id) (p := fun j ↦ j ≤ k)
         (fun _ _ h₁ h₂ ↦ h₁.trans h₂),
-      det_toSquareBlockProp_le_eq_leadingPrincipalMinor]
+      det_toBlock_le_eq_leadingPrincipalMinor]
     conv_lhs => rw [hD_diag]
     exact leadingPrincipalMinor_diagonal (fun j ↦ D j j) (Nat.succ_le_of_lt k.isLt)
   have hD_ne (k : Fin m) : D k k ≠ 0 := by

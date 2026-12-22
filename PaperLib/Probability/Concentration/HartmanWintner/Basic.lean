@@ -54,10 +54,14 @@ positive and infinite-variance sharpness witnesses:
   `ProbabilityTheory.iIndepFun.ae_hartman_wintner`: empirical-average specializations and bundled
   Hartman–Wintner theorem.
 - `ProbabilityTheory.ae_hartman_wintner_rademacher_infinitePi`,
-  `ProbabilityTheory.exists_nontrivial_hartman_wintner_witness`,
   `ProbabilityTheory.ae_frequently_abs_sum_range_pareto_three_halves_gt`,
   `ProbabilityTheory.exists_nontrivial_hartman_wintner_infinite_variance_sharpness`: Rademacher
   positive witnesses and heavy-tailed `Pareto(1, 3 / 2)` sharpness witnesses.
+
+## References
+
+* Ashwin Ram, Aaditya Ramdas, *An Asymptotic Law of the Iterated Logarithm for
+  $\mathrm{KL}_{\inf}$*, arXiv:2602.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -517,7 +521,7 @@ theorem ae_hartman_wintner_rademacher_infinitePi :
 /-- **Nontrivial positive Hartman–Wintner witness**: there exists a `[Nontrivial]` probability
 space carrying mutually independent and identically distributed measurable coordinates `(X i)`
 with `∫ X 0 ∂μ = 0`, `Var[X 0; μ] = 1`, and almost-sure `limsup = 1` and `liminf = -1` in `ℝ`. -/
-theorem exists_nontrivial_hartman_wintner_witness :
+private theorem exists_nontrivial_hartman_wintner_witness :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
       (X : ℕ → Ω → ℝ) (_ : Nontrivial Ω),
       iIndepFun X μ ∧ (∀ i, IdentDistrib (X i) (X 0) μ μ) ∧ (∀ i, Measurable (X i)) ∧

@@ -102,7 +102,7 @@ private lemma exists_submodule_le_finrank_eq_local (U : Submodule ℝ (V → ℝ
     (hk : k ≤ Module.finrank ℝ U) : ∃ W : Submodule ℝ (V → ℝ), W ≤ U ∧ Module.finrank ℝ W = k := by
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank hk
   exact ⟨Submodule.span ℝ (Set.range (U.subtype ∘ v)),
-    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).2),
+    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).property),
     by rw [finrank_span_eq_card (hv.map' U.subtype (Submodule.ker_subtype _)), Fintype.card_fin]⟩
 
 private lemma exists_mem_ne_zero_of_finrank_pos {W : Submodule ℝ (V → ℝ)}
@@ -820,33 +820,34 @@ theorem steklovEigenvalue_eq_induce_component [DecidableEq V]
   let S : Set V := {v : V | G.Reachable u₀ v}
   let B_S : Finset S := Finset.univ.filter (fun x : S ↦ (x : V) ∈ B)
   let res : (V → ℝ) →ₗ[ℝ] (S → ℝ) :=
-    { toFun f x := f x.1, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    { toFun f x := f x.val, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let ext0 : (S → ℝ) →ₗ[ℝ] (V → ℝ) :=
     { toFun g x := if hx : G.Reachable u₀ x then g ⟨x, hx⟩ else 0
       map_add' _ _ := by ext x; by_cases hx : G.Reachable u₀ x <;> simp [hx]
       map_smul' _ _ := by ext x; by_cases hx : G.Reachable u₀ x <;> simp [hx] }
   have hres_ext0 : ∀ g : S → ℝ, res (ext0 g) = g := fun g ↦ by
     ext ⟨x, hx⟩; have hx' : G.Reachable u₀ x := hx; simp [res, ext0, hx']
-  have h1 : ∀ h : V → ℝ, ∑ x : S, h x.1 = ∑ x : V, if G.Reachable u₀ x then h x else 0 := fun h ↦
-    (Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+  have h1 : ∀ h : V → ℝ, ∑ x : S, h x.val = ∑ x : V, if G.Reachable u₀ x then h x else 0 := fun h ↦
+    (Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).trans
       (Finset.sum_filter _ _)
   have hadj : ∀ f : V → ℝ,
-      ∑ x : S, ∑ y : S, (if (G.induce S).Adj x y then (f x.1 - f y.1) ^ 2 else 0) =
+      ∑ x : S, ∑ y : S, (if (G.induce S).Adj x y then (f x.val - f y.val) ^ 2 else 0) =
       ∑ x : V, ∑ y : V,
         if G.Reachable u₀ x ∧ G.Reachable u₀ y ∧ G.Adj x y then (f x - f y) ^ 2 else 0 := fun f ↦ by
     simp_rw [show ∀ x : S,
-        ∑ y : S, (if (G.induce S).Adj x y then (f x.1 - f y.1) ^ 2 else 0) =
-        ∑ y : V, if G.Reachable u₀ y ∧ G.Adj x.1 y then (f x.1 - f y) ^ 2 else 0 from fun x ↦ by
+        ∑ y : S, (if (G.induce S).Adj x y then (f x.val - f y.val) ^ 2 else 0) =
+        ∑ y : V, if G.Reachable u₀ y ∧ G.Adj x.val y then (f x.val - f y) ^ 2 else 0 from fun x ↦ by
       simpa only [SimpleGraph.induce_adj] using
-        (h1 (fun y ↦ if G.Adj x.1 y then (f x.1 - f y) ^ 2 else 0)).trans
+        (h1 (fun y ↦ if G.Adj x.val y then (f x.val - f y) ^ 2 else 0)).trans
           (Finset.sum_congr rfl fun y _ ↦ by by_cases hy : G.Reachable u₀ y <;> simp [hy])]
     exact (h1 (fun x ↦ ∑ y : V,
       if G.Reachable u₀ y ∧ G.Adj x y then (f x - f y) ^ 2 else 0)).trans
       (Finset.sum_congr rfl fun x _ ↦ by by_cases hx : G.Reachable u₀ x <;> simp [hx])
   have hnorm_res : ∀ f : V → ℝ, boundaryNormSq B_S (res f) = boundaryNormSq B f := fun f ↦
-    Finset.sum_bij (fun (x : S) _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+    Finset.sum_bij (fun (x : S) _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, hreach v hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -860,13 +861,13 @@ theorem steklovEigenvalue_eq_induce_component [DecidableEq V]
     · have h := LinearMap.finrank_range_add_finrank_ker (res.comp W.subtype)
       rw [hker, finrank_bot, add_zero, hWdim,
         show LinearMap.range (res.comp W.subtype) = W.map res by
-          ext g; simp [LinearMap.mem_range, Submodule.mem_map]] at h; exact h
+          ext g; simp [Submodule.mem_map]] at h; exact h
     · obtain ⟨f, hfW, rfl⟩ := Submodule.mem_map.mp hg
       simp [hWinj f hfW fun x hxB ↦
         h0 ⟨x, hreach x hxB⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxB⟩)]
     · obtain ⟨f, hfW, rfl⟩ := Submodule.mem_map.mp hg
       rw [hnorm_res f]; refine (mul_le_mul_of_nonneg_left ?_ (by positivity)).trans (hWbd f hfW)
-      change ∑ x : S, ∑ y : S, (if (G.induce S).Adj x y then (f x.1 - f y.1) ^ 2 else 0) ≤ _
+      change ∑ x : S, ∑ y : S, (if (G.induce S).Adj x y then (f x.val - f y.val) ^ 2 else 0) ≤ _
       rw [hadj f]; exact Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ by
         split_ifs with h1 h2 <;> [exact le_rfl; exact (h2 h1.2.2).elim; positivity; exact le_rfl]
   · rintro ⟨U, hUdim, hUinj, hUbd⟩
@@ -875,8 +876,8 @@ theorem steklovEigenvalue_eq_induce_component [DecidableEq V]
       fun f hf ↦ ?_⟩
     · obtain ⟨g, hgU, rfl⟩ := Submodule.mem_map.mp hf
       simp [hUinj g hgU fun x hxB ↦ by
-        have hx : G.Reachable u₀ x.1 := x.2
-        simpa [ext0, hx] using h0 x.1 (Finset.mem_filter.mp hxB).2]
+        have hx : G.Reachable u₀ x.val := x.property
+        simpa [ext0, hx] using h0 x.val (Finset.mem_filter.mp hxB).2]
     · obtain ⟨g, hgU, rfl⟩ := Submodule.mem_map.mp hf
       have he : G.edgeDirichletEnergy (ext0 g) = (G.induce S).edgeDirichletEnergy g := by
         rw [edgeDirichletEnergy_def, edgeDirichletEnergy_def]; congr 1
@@ -891,7 +892,7 @@ theorem steklovEigenvalue_eq_induce_component [DecidableEq V]
           · simp [hadj']]
         rw [← hadj (ext0 g)]
         exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by
-          have hx : G.Reachable u₀ x.1 := x.2; have hy : G.Reachable u₀ y.1 := y.2
+          have hx : G.Reachable u₀ x.val := x.property; have hy : G.Reachable u₀ y.val := y.property
           simp [ext0, hx, hy]
       rw [he, ← hnorm_res (ext0 g), hres_ext0]; exact hUbd g hgU
 

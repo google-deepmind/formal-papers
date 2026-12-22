@@ -34,6 +34,8 @@ numerical semigroups of embedding dimension three, following García-Sánchez–
 
 * P. A. García-Sánchez, D. Llena, and A. Moscariello, *Delta sets for nonsymmetric numerical
   semigroups with embedding dimension three*, Forum Math. 30 (2018), 15–30.
+* Baian Liu, JiaYan Yap, *Longest and Shortest Factorizations in Embedding Dimension Three*,
+  arXiv:2209.12113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +67,7 @@ theorem minRelMult_def (i : Fin S.embeddingDimension) :
 theorem nonempty_minRelMult_set (h2 : 2 ≤ S.embeddingDimension) (i : Fin S.embeddingDimension) :
     {k : ℕ | 0 < k ∧ ∃ a ∈ S.orderedFactorizations (k * S.orderedMinGen i), a i = 0}.Nonempty := by
   have hex : ∃ j : Fin S.embeddingDimension, j ≠ i := by
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · exact ⟨⟨1, by omega⟩, fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
     · exact ⟨⟨0, by omega⟩, fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
   obtain ⟨j, hji⟩ := hex
@@ -193,7 +195,7 @@ theorem minRelMult_mul_orderedMinGen_mem_factBettiElements (h2 : 2 ≤ S.embeddi
     ⟨S.minRelFactorization i, minRelFactorization_mem S h2 i⟩
   have hci_pos : 0 < S.minRelMult i := (minRelMult_spec S h2 i).1
   have huv : u ≠ v := fun h ↦ by
-    have h0 := congrArg (fun z : S.orderedFactorizations _ ↦ z.1 i) h
+    have h0 := congrArg (fun z : S.orderedFactorizations _ ↦ z.val i) h
     simp [u, v] at h0
     omega
   have hno_adj : ∀ w : S.orderedFactorizations (S.minRelMult i * S.orderedMinGen i),
@@ -260,12 +262,12 @@ private lemma fin3_sum_eq {S : AddSubmonoid ℕ} (h3 : S.embeddingDimension = 3)
 
 private lemma fin3_cases {n : ℕ} (h3 : n = 3) (i : Fin n) :
     i = ⟨0, by omega⟩ ∨ i = ⟨1, by omega⟩ ∨ i = ⟨2, by omega⟩ := by
-  have hi : i.1 < 3 := h3 ▸ i.2
-  by_cases h0 : i.1 = 0
+  have hi : i.val < 3 := h3 ▸ i.isLt
+  by_cases h0 : i.val = 0
   · exact Or.inl (Fin.ext h0)
-  · by_cases h1 : i.1 = 1
+  · by_cases h1 : i.val = 1
     · exact Or.inr (Or.inl (Fin.ext h1))
-    · exact Or.inr (Or.inr (Fin.ext (show i.1 = 2 by omega)))
+    · exact Or.inr (Or.inr (Fin.ext (show i.val = 2 by omega)))
 
 private lemma fin3_other_two {n : ℕ} (h3 : n = 3) (i : Fin n) :
     ∃ j k : Fin n, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
@@ -295,14 +297,14 @@ private lemma fin3_sum_perm {n : ℕ} (h3 : n = 3) {i j k : Fin n}
   have huniv : (Finset.univ : Finset (Fin n)) = {i, j, k} := by
     ext l
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    have hlt : ∀ x : Fin n, x.1 < 3 := fun x ↦ h3 ▸ x.2
+    have hlt : ∀ x : Fin n, x.val < 3 := fun x ↦ h3 ▸ x.isLt
     have hli := hlt l; have hii := hlt i; have hji := hlt j; have hki := hlt k
-    have hij' : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-    have hik' : i.1 ≠ k.1 := fun h ↦ hik (Fin.ext h)
-    have hjk' : j.1 ≠ k.1 := fun h ↦ hjk (Fin.ext h)
-    by_cases h1 : l.1 = i.1
+    have hij' : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    have hik' : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
+    have hjk' : j.val ≠ k.val := fun h ↦ hjk (Fin.ext h)
+    by_cases h1 : l.val = i.val
     · exact Or.inl (Fin.ext h1)
-    · by_cases h2 : l.1 = j.1
+    · by_cases h2 : l.val = j.val
       · exact Or.inr (Or.inl (Fin.ext h2))
       · exact Or.inr (Or.inr (Fin.ext (by omega)))
   rw [huniv, Finset.sum_insert (by simp [hij, hik]), Finset.sum_insert (by simp [hjk]),
@@ -310,8 +312,8 @@ private lemma fin3_sum_perm {n : ℕ} (h3 : n = 3) {i j k : Fin n}
   omega
 
 private lemma reachable_of_share_coord {S : AddSubmonoid ℕ} {x : ℕ}
-    {u v : S.orderedFactorizations x} (i : Fin S.embeddingDimension) (hu : u.1 i ≠ 0) (hv : v.1 i ≠
-      0) :
+    {u v : S.orderedFactorizations x} (i : Fin S.embeddingDimension)
+    (hu : u.val i ≠ 0) (hv : v.val i ≠ 0) :
     (S.orderedFactGraph x).Reachable u v := by
   by_cases huv : u = v
   · subst huv; exact SimpleGraph.Reachable.refl _
@@ -339,21 +341,22 @@ theorem factBettiElements_eq_of_embeddingDimension_eq_three {S : AddSubmonoid �
     have hnotpre : ¬ (S.orderedFactGraph x).Preconnected := fun hpre ↦ hnotconn ⟨hpre⟩
     simp only [SimpleGraph.Preconnected, not_forall] at hnotpre
     obtain ⟨u, v, hnotreach⟩ := hnotpre
-    have hdisj : ∀ l : Fin S.embeddingDimension, u.1 l = 0 ∨ v.1 l = 0 := by
+    have hdisj : ∀ l : Fin S.embeddingDimension, u.val l = 0 ∨ v.val l = 0 := by
       intro l
       by_contra h
       push Not at h
       exact hnotreach (reachable_of_share_coord l h.1 h.2)
-    have hsupp_ne : ∀ w : S.orderedFactorizations x, ∃ l : Fin S.embeddingDimension, w.1 l ≠ 0 := by
+    have hsupp_ne : ∀ w : S.orderedFactorizations x,
+        ∃ l : Fin S.embeddingDimension, w.val l ≠ 0 := by
       intro w
       by_contra h
       push Not at h
-      have h0 := (mem_orderedFactorizations_iff S).mp w.2
-      have hzero : (∑ l : Fin S.embeddingDimension, w.1 l * S.orderedMinGen l) = 0 :=
+      have h0 := (mem_orderedFactorizations_iff S).mp w.property
+      have hzero : (∑ l : Fin S.embeddingDimension, w.val l * S.orderedMinGen l) = 0 :=
         Finset.sum_eq_zero fun l _ ↦ by simp [h l]
       omega
-    have hsingle_or : (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → u.1 l = 0) ∨
-        (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → v.1 l = 0) := by
+    have hsingle_or : (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → u.val l = 0) ∨
+        (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → v.val l = 0) := by
       let e0 : Fin S.embeddingDimension := ⟨0, by omega⟩
       let e1 : Fin S.embeddingDimension := ⟨1, by omega⟩
       let e2 : Fin S.embeddingDimension := ⟨2, by omega⟩
@@ -383,37 +386,37 @@ theorem factBettiElements_eq_of_embeddingDimension_eq_three {S : AddSubmonoid �
         rcases fin3_cases h3 l with rfl | rfl | rfl <;> contradiction
     have hcase : ∀ u₁ v₁ : S.orderedFactorizations x,
         ¬ (S.orderedFactGraph x).Reachable u₁ v₁ →
-        (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → u₁.1 l = 0) →
+        (∃ i : Fin S.embeddingDimension, ∀ l, l ≠ i → u₁.val l = 0) →
         ∃ m : Fin S.embeddingDimension, x = S.minRelMult m * S.orderedMinGen m := by
       intro u₁ v₁ hnr ⟨i, hsupp⟩
-      have hui_pos : 0 < u₁.1 i := by
+      have hui_pos : 0 < u₁.val i := by
         obtain ⟨l, hl⟩ := hsupp_ne u₁
         by_cases hli : l = i
         · subst hli; exact Nat.pos_of_ne_zero hl
         · exact absurd (hsupp l hli) hl
-      have hx_eq : x = u₁.1 i * S.orderedMinGen i := by
-        have hsum := (mem_orderedFactorizations_iff S).mp u₁.2
+      have hx_eq : x = u₁.val i * S.orderedMinGen i := by
+        have hsum := (mem_orderedFactorizations_iff S).mp u₁.property
         rw [Finset.sum_eq_single i] at hsum
         · exact hsum.symm
         · intro l _ hli; simp [hsupp l hli]
         · intro hi; exact absurd (Finset.mem_univ i) hi
-      have hvi0 : v₁.1 i = 0 := by
+      have hvi0 : v₁.val i = 0 := by
         by_contra h
         exact hnr (reachable_of_share_coord i hui_pos.ne' h)
-      have hge_ci : S.minRelMult i ≤ u₁.1 i :=
-        minRelMult_le S hui_pos (hx_eq ▸ v₁.2) hvi0
-      by_cases hci_eq : u₁.1 i = S.minRelMult i
+      have hge_ci : S.minRelMult i ≤ u₁.val i :=
+        minRelMult_le S hui_pos (hx_eq ▸ v₁.property) hvi0
+      by_cases hci_eq : u₁.val i = S.minRelMult i
       · exact ⟨i, by rw [hx_eq, hci_eq]⟩
-      · have hgt : S.minRelMult i < u₁.1 i := by omega
+      · have hgt : S.minRelMult i < u₁.val i := by omega
         obtain ⟨j, k, hij, hik, hjk, hcov⟩ := fin3_other_two h3 i
         let u' : Fin S.embeddingDimension → ℕ :=
-          Pi.single i (u₁.1 i - S.minRelMult i) + S.minRelFactorization i
+          Pi.single i (u₁.val i - S.minRelMult i) + S.minRelFactorization i
         have hu'_mem : u' ∈ S.orderedFactorizations x := by
           rw [mem_orderedFactorizations_iff]
           have h1 : (∑ l : Fin S.embeddingDimension,
-              (Pi.single i (u₁.1 i - S.minRelMult i) :
+              (Pi.single i (u₁.val i - S.minRelMult i) :
                 Fin S.embeddingDimension → ℕ) l * S.orderedMinGen l) =
-              (u₁.1 i - S.minRelMult i) * S.orderedMinGen i := by
+              (u₁.val i - S.minRelMult i) * S.orderedMinGen i := by
             rw [Finset.sum_eq_single i]
             · simp
             · intro l _ hli; simp [Pi.single_eq_of_ne hli]
@@ -424,7 +427,7 @@ theorem factBettiElements_eq_of_embeddingDimension_eq_three {S : AddSubmonoid �
         have hu'_i : u' i ≠ 0 := by simp [u']; omega
         have hreach_uu' : (S.orderedFactGraph x).Reachable u₁ ⟨u', hu'_mem⟩ :=
           reachable_of_share_coord i hui_pos.ne' hu'_i
-        have hvj_or_vk : v₁.1 j ≠ 0 ∨ v₁.1 k ≠ 0 := by
+        have hvj_or_vk : v₁.val j ≠ 0 ∨ v₁.val k ≠ 0 := by
           obtain ⟨l, hl⟩ := hsupp_ne v₁
           rcases hcov l with rfl | rfl | rfl
           · exact (hl hvi0).elim
@@ -439,23 +442,23 @@ theorem factBettiElements_eq_of_embeddingDimension_eq_three {S : AddSubmonoid �
           have hpos := Nat.mul_pos (minRelMult_spec S h2 i).1 (orderedMinGen_pos S i)
           omega
         have hno_share : ∀ l : Fin S.embeddingDimension, l ≠ i →
-            ¬ (S.minRelCoeff i l ≠ 0 ∧ v₁.1 l ≠ 0) := by
+            ¬ (S.minRelCoeff i l ≠ 0 ∧ v₁.val l ≠ 0) := by
           rintro l hli ⟨h1, h2'⟩
           have hu'l : u' l ≠ 0 := by
             simp only [u', Pi.add_apply, Pi.single_eq_of_ne hli, zero_add]
             exact h1
           exact hnr (hreach_uu'.trans (reachable_of_share_coord l hu'l h2'))
         have hsingle_v : ∃ m : Fin S.embeddingDimension, m ≠ i ∧
-            (∀ l, l ≠ m → v₁.1 l = 0) := by
+            (∀ l, l ≠ m → v₁.val l = 0) := by
           rcases hrel_nz with hrj | hrk
-          · have hvj0 : v₁.1 j = 0 := by
+          · have hvj0 : v₁.val j = 0 := by
               by_contra h; exact hno_share j hij.symm ⟨hrj, h⟩
             exact ⟨k, hik.symm, fun l hlk ↦ by
               rcases hcov l with rfl | rfl | rfl
               · exact hvi0
               · exact hvj0
               · exact (hlk rfl).elim⟩
-          · have hvk0 : v₁.1 k = 0 := by
+          · have hvk0 : v₁.val k = 0 := by
               by_contra h; exact hno_share k hik.symm ⟨hrk, h⟩
             exact ⟨j, hij.symm, fun l hlj ↦ by
               rcases hcov l with rfl | rfl | rfl
@@ -463,30 +466,30 @@ theorem factBettiElements_eq_of_embeddingDimension_eq_three {S : AddSubmonoid �
               · exact (hlj rfl).elim
               · exact hvk0⟩
         obtain ⟨m, hmi, hsupp_v⟩ := hsingle_v
-        have hvm_pos : 0 < v₁.1 m := by
+        have hvm_pos : 0 < v₁.val m := by
           obtain ⟨l, hl⟩ := hsupp_ne v₁
           by_cases hlm : l = m
           · subst hlm; exact Nat.pos_of_ne_zero hl
           · exact absurd (hsupp_v l hlm) hl
-        have hx_eq_v : x = v₁.1 m * S.orderedMinGen m := by
-          have hsum := (mem_orderedFactorizations_iff S).mp v₁.2
+        have hx_eq_v : x = v₁.val m * S.orderedMinGen m := by
+          have hsum := (mem_orderedFactorizations_iff S).mp v₁.property
           rw [Finset.sum_eq_single m] at hsum
           · exact hsum.symm
           · intro l _ hlm; simp [hsupp_v l hlm]
           · intro hm; exact absurd (Finset.mem_univ m) hm
-        have hge_cm : S.minRelMult m ≤ v₁.1 m :=
-          minRelMult_le S hvm_pos (hx_eq_v ▸ u₁.2) (hsupp m hmi)
-        by_cases hcm_eq : v₁.1 m = S.minRelMult m
+        have hge_cm : S.minRelMult m ≤ v₁.val m :=
+          minRelMult_le S hvm_pos (hx_eq_v ▸ u₁.property) (hsupp m hmi)
+        by_cases hcm_eq : v₁.val m = S.minRelMult m
         · exact ⟨m, by rw [hx_eq_v, hcm_eq]⟩
         · exfalso
           let v' : Fin S.embeddingDimension → ℕ :=
-            Pi.single m (v₁.1 m - S.minRelMult m) + S.minRelFactorization m
+            Pi.single m (v₁.val m - S.minRelMult m) + S.minRelFactorization m
           have hv'_mem : v' ∈ S.orderedFactorizations x := by
             rw [mem_orderedFactorizations_iff]
             have h1 : (∑ l : Fin S.embeddingDimension,
-                (Pi.single m (v₁.1 m - S.minRelMult m) :
+                (Pi.single m (v₁.val m - S.minRelMult m) :
                   Fin S.embeddingDimension → ℕ) l * S.orderedMinGen l) =
-                (v₁.1 m - S.minRelMult m) * S.orderedMinGen m := by
+                (v₁.val m - S.minRelMult m) * S.orderedMinGen m := by
               rw [Finset.sum_eq_single m]
               · simp
               · intro l _ hlm; simp [Pi.single_eq_of_ne hlm]

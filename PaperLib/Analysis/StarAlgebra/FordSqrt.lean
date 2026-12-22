@@ -247,12 +247,14 @@ section NormedNonUnitalPtak
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- In a complete non-unital normed complex algebra, the norms of elements in the quasispectrum of
 `x` are bounded above (by `‖x‖`). -/
 theorem bddAbove_norm_image_quasispectrum (x : A) :
     BddAbove ((‖·‖) '' quasispectrum ℂ x) :=
   ⟨‖x‖, by rintro _ ⟨k, hk, rfl⟩; exact quasispectrum.norm_le_norm_of_mem hk⟩
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 private lemma sSup_norm_image_quasispectrum_nonneg (x : A) :
     0 ≤ sSup ((‖·‖) '' quasispectrum ℂ x) :=
   le_csSup_of_le (bddAbove_norm_image_quasispectrum x)
@@ -260,18 +262,19 @@ private lemma sSup_norm_image_quasispectrum_nonneg (x : A) :
 
 private lemma ennreal_ofReal_sSup_norm_image_quasispectrum (x : A) :
     ENNReal.ofReal (sSup ((‖·‖) '' quasispectrum ℂ x)) = spectralRadius ℂ x := by
-  obtain ⟨k, hk, hkr⟩ := exists_nnNorm_quasispectrum_eq_spectralRadius (𝕜 := ℂ) x
-  have hk_norm : ENNReal.ofReal ‖k‖ = (‖k‖₊ : ℝ≥0∞) := ENNReal.ofReal_eq_coe_nnreal (norm_nonneg k)
-  rw [← hkr, ← hk_norm]
+  obtain ⟨k, hk, hkr⟩ := exists_eNorm_quasispectrum_eq_spectralRadius (𝕜 := ℂ) x
+  rw [← hkr, ← ofReal_norm]
   refine congrArg ENNReal.ofReal (le_antisymm
     (csSup_le ⟨0, ⟨0, quasispectrum.zero_mem ℂ x, norm_zero⟩⟩ ?_)
     (le_csSup (bddAbove_norm_image_quasispectrum x) ⟨k, hk, rfl⟩))
   rintro _ ⟨z, hz, rfl⟩
-  have hle : (‖z‖₊ : ℝ≥0∞) ≤ (‖k‖₊ : ℝ≥0∞) := hkr ▸ le_iSup₂ (f := fun z _ ↦ (‖z‖₊ : ℝ≥0∞)) z hz
+  have hle : ‖z‖ₑ ≤ ‖k‖ₑ := hkr ▸ le_iSup₂ (f := fun z _ ↦ ‖z‖ₑ) z hz
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm] at hle
   exact_mod_cast ENNReal.coe_le_coe.mp hle
 
 variable [StarRing A]
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- In a complete normed complex `⋆`-algebra, `ptakRadius a ^ 2` equals the supremum of norms over
 `quasispectrum ℂ (star a * a)`. -/
 theorem sq_ptakRadius (a : A) :
@@ -296,6 +299,7 @@ theorem ptakRadius_lt_one_iff {a : A} :
     ptakRadius a < 1 ↔ spectralRadius ℂ (star a * a) < 1 := by
   simpa using ptakRadius_lt_iff_spectralRadius_lt (a := a) zero_lt_one
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- Spectral norm bound `ptakRadius a ^ 2 ≤ ‖star a * a‖` on any complete normed complex
 `⋆`-algebra (without assuming continuity of `star`). -/
 theorem sq_ptakRadius_le_norm_star_mul_self (a : A) :
@@ -305,12 +309,14 @@ theorem sq_ptakRadius_le_norm_star_mul_self (a : A) :
   rintro _ ⟨z, hz, rfl⟩
   exact quasispectrum.norm_le_norm_of_mem hz
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- Submultiplicative bound `ptakRadius a ^ 2 ≤ ‖star a‖ * ‖a‖` on any complete normed complex
 `⋆`-algebra. -/
 theorem sq_ptakRadius_le_norm_star_mul_norm (a : A) :
     ptakRadius a ^ 2 ≤ ‖star a‖ * ‖a‖ :=
   (sq_ptakRadius_le_norm_star_mul_self a).trans (norm_mul_le (star a) a)
 
+omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 /-- When the `⋆`-involution on `A` is isometric (`[NormedStarGroup A]`), `ptakRadius a ≤ ‖a‖` for
 every `a : A`. -/
 theorem ptakRadius_le_norm [NormedStarGroup A] (a : A) :
@@ -405,12 +411,12 @@ noncomputable def fordCoeff : ℕ → ℝ
   | 0 => 1
   | 1 => -(1 / 2)
   | n + 2 => -(1 / 2) * ∑ k ∈ (Finset.range (n + 1)).attach,
-      fordCoeff (k.1 + 1) * fordCoeff (n - k.1 + 1)
+      fordCoeff (k.val + 1) * fordCoeff (n - k.val + 1)
 termination_by n => n
 decreasing_by
-  · have hk := Finset.mem_range.mp k.2
+  · have hk := Finset.mem_range.mp k.property
     omega
-  · have hk := Finset.mem_range.mp k.2
+  · have hk := Finset.mem_range.mp k.property
     omega
 
 /-- Base value `fordCoeff 0 = 1`. -/
@@ -684,7 +690,7 @@ two-sided unit in `A`. -/
 theorem isUnit_fordSqrt {x : A} (hx : spectralRadius ℂ x < 1) :
     IsUnit (fordSqrt x) := by
   have hu : IsUnit (1 - x) := by
-    simpa using spectrum.isUnit_one_sub_smul_of_lt_inv_radius (𝕜 := ℂ) (a := x) (z := 1) (by simpa)
+    simpa using isUnit_one_sub_smul_of_lt_inv_spectralRadius (𝕜 := ℂ) (a := x) (z := 1) (by simpa)
   rw [← fordSqrt_mul_self hx] at hu
   exact ((Commute.refl (fordSqrt x)).isUnit_mul_iff.mp hu).1
 
@@ -751,7 +757,8 @@ theorem exists_isUnit_isSelfAdjoint_sq_eq_of_spectrum_pos {H : A} (hH : IsSelfAd
         have hdiv_pos : 0 < C⁻¹ * z.re := mul_pos (inv_pos.mpr hC_pos) hz_re_pos
         have hdiv_lt : C⁻¹ * z.re < 1 := (inv_mul_lt_one₀ hC_pos).mpr (by linarith)
         constructor <;> linarith
-      simpa using spectrum.spectralRadius_lt_of_forall_lt h hspec_lt
+      simpa using spectrum.spectralRadius_lt_of_forall_lt (r := 1) h fun μ hμ ↦
+        ENNReal.coe_lt_coe.mpr (hspec_lt μ hμ)
     set w : A := √C • fordSqrt h
     have hw_sa : IsSelfAdjoint w := by
       rw [IsSelfAdjoint, star_smul, star_trivial, (isSelfAdjoint_fordSqrt hh_sa).star_eq]

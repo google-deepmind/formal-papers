@@ -454,10 +454,10 @@ theorem IsLevyProcess.measurable_firstUpCrossing (h : IsLevyProcess P L) (a : �
       MeasurableSet {ω | firstUpCrossing (L · ω) a < ENNReal.ofReal t} := by
     let Q := {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) < t}
     have hset : {ω | firstUpCrossing (L · ω) a < ENNReal.ofReal t} =
-        ⋃ q : Q, {ω | a < L (q.1 : ℝ) ω} := by
+        ⋃ q : Q, {ω | a < L (q.val : ℝ) ω} := by
       ext ω; simp only [mem_ofPred_eq, mem_iUnion]
       rw [firstUpCrossing_lt_ofReal_iff (L · ω) a ht.le]
-      refine ⟨fun ⟨s, hs, hLs⟩ ↦ ?_, fun ⟨q, hLq⟩ ↦ ⟨(q.1 : ℝ), q.2, hLq⟩⟩
+      refine ⟨fun ⟨s, hs, hLs⟩ ↦ ?_, fun ⟨q, hLq⟩ ↦ ⟨(q.val : ℝ), q.property, hLq⟩⟩
       obtain ⟨δ, hδ, hc⟩ := Metric.continuousWithinAt_iff.mp
         (continuousWithinAt_Ici_of_cadlag (f := fun r ↦ L r ω) (h.isCadlag ω) hs.1)
         (L s ω - a) (sub_pos.mpr hLs)
@@ -468,7 +468,8 @@ theorem IsLevyProcess.measurable_firstUpCrossing (h : IsLevyProcess P L) (a : �
         linarith [lt_of_lt_of_le hqlt (min_le_right _ _)])
       rw [Real.dist_eq] at hd; linarith [(abs_lt.mp hd).1]
     rw [hset]
-    exact MeasurableSet.iUnion fun q ↦ measurableSet_lt measurable_const (h.measurable_eval q.2.1)
+    exact MeasurableSet.iUnion fun q ↦ measurableSet_lt measurable_const
+        (h.measurable_eval q.property.1)
   refine measurable_of_Iio fun c ↦ ?_
   change MeasurableSet {ω | firstUpCrossing (L · ω) a < c}
   rcases eq_or_ne c 0 with rfl | hc0
@@ -557,30 +558,30 @@ private theorem integral_exp_dyadicStop_eq_one (h : HasLaplaceExponent P L ψ) {
     intro hmN
     obtain ⟨hEm_int, hEm_eq⟩ := ih (Nat.le_of_succ_le hmN)
     have hm_lt : m < N := Nat.lt_of_succ_le hmN
-    let τ : Fin (m + 2) → ℝ≥0 := fun j ↦ ⟨(j.1 : ℝ) * dt, by positivity⟩
+    let τ : Fin (m + 2) → ℝ≥0 := fun j ↦ ⟨(j.val : ℝ) * dt, by positivity⟩
     have hτ : Monotone τ := fun i j hij ↦ by
-      change (i.1 : ℝ) * dt ≤ (j.1 : ℝ) * dt
+      change (i.val : ℝ) * dt ≤ (j.val : ℝ) * dt
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) hdt.le
-    let Δ (i : Fin (m + 1)) (ω : Ω) : ℝ := S (i.1 + 1) ω - S i.1 ω
+    let Δ (i : Fin (m + 1)) (ω : Ω) : ℝ := S (i.val + 1) ω - S i.val ω
     have hΔ_ind : iIndepFun Δ P := by
       convert h.isLevyProcess.hasIndepIncrements (m + 1) τ hτ using 2 with i
       ext ω; simp only [Δ, S, τ, Fin.val_succ, Nat.cast_add, Nat.cast_one]; rfl
     have hΔ_meas (i : Fin (m + 1)) : Measurable (Δ i) :=
       (h.isLevyProcess.measurable_eval (by positivity)).sub
         (h.isLevyProcess.measurable_eval (by positivity))
-    let B₁ : Finset (Fin (m + 1)) := Finset.univ.filter fun i ↦ i.1 < m
+    let B₁ : Finset (Fin (m + 1)) := Finset.univ.filter fun i ↦ i.val < m
     let B₂ : Finset (Fin (m + 1)) := {Fin.last m}
     have hdisj : Disjoint B₁ B₂ := Finset.disjoint_singleton_right.mpr (by simp [B₁])
     have hind_B := hΔ_ind.indepFun_finset B₁ B₂ hdisj hΔ_meas
     let pref (v : B₁ → ℝ) (k : ℕ) : ℝ :=
-      ∑ i : B₁ with i.1.1 < k, v i
+      ∑ i : B₁ with i.val.val < k, v i
     have hpref_meas (k : ℕ) : Measurable (fun v : B₁ → ℝ ↦ pref v k) :=
       Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
     have hpref_eq (ω : Ω) (k : ℕ) (hk : k ≤ m) :
-        pref (fun i : B₁ ↦ Δ i.1 ω) k = S k ω := by
-      have hsum : pref (fun i : B₁ ↦ Δ i.1 ω) k =
+        pref (fun i : B₁ ↦ Δ i.val ω) k = S k ω := by
+      have hsum : pref (fun i : B₁ ↦ Δ i.val ω) k =
           ∑ r ∈ Finset.range k, (S (r + 1) ω - S r ω) := by
-        refine Finset.sum_nbij (fun i ↦ i.1.1)
+        refine Finset.sum_nbij (fun i ↦ i.val.val)
           (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
           (fun i₁ _ i₂ _ h12 ↦ Subtype.ext (Fin.ext h12))
           (fun r hr ↦ ?_) (fun _ _ ↦ rfl)
@@ -606,19 +607,19 @@ private theorem integral_exp_dyadicStop_eq_one (h : HasLaplaceExponent P L ψ) {
     have hφ₂_meas : Measurable φ₂ :=
       (Real.continuous_exp.measurable.comp
         ((measurable_const.mul (measurable_pi_apply _)).sub measurable_const)).sub measurable_const
-    let U (ω : Ω) : ℝ := φ₁ (fun i : B₁ ↦ Δ i.1 ω)
-    let V (ω : Ω) : ℝ := φ₂ (fun i : B₂ ↦ Δ i.1 ω)
+    let U (ω : Ω) : ℝ := φ₁ (fun i : B₁ ↦ Δ i.val ω)
+    let V (ω : Ω) : ℝ := φ₂ (fun i : B₂ ↦ Δ i.val ω)
     have hUV_ind : IndepFun U V P := hind_B.comp hφ₁_meas hφ₂_meas
-    have hU_meas : Measurable U := hφ₁_meas.comp (Measurable.of_eval fun i ↦ hΔ_meas i.1)
-    have hV_meas : Measurable V := hφ₂_meas.comp (Measurable.of_eval fun i ↦ hΔ_meas i.1)
+    have hU_meas : Measurable U := hφ₁_meas.comp (Measurable.of_eval fun i ↦ hΔ_meas i.val)
+    have hV_meas : Measurable V := hφ₂_meas.comp (Measurable.of_eval fun i ↦ hΔ_meas i.val)
     have hU_eq (ω : Ω) : U ω = ({ω | m < σ ω}).indicator
         (fun ω ↦ Real.exp (w * S m ω - ψ w * ((m : ℝ) * dt))) ω := by
       dsimp only [U, φ₁]
       by_cases hω : m < σ ω
-      · have hmem : (fun i : B₁ ↦ Δ i.1 ω) ∈ {v : B₁ → ℝ | ∀ k ≤ m, pref v k ≤ a} := fun k hk ↦ by
+      · have hmem : (fun i : B₁ ↦ Δ i.val ω) ∈ {v : B₁ → ℝ | ∀ k ≤ m, pref v k ≤ a} := fun k hk ↦ by
           rw [hpref_eq ω k hk]; exact (lt_dyadicStop_iff hm_lt ω).mp hω k hk
         rw [indicator_of_mem hmem, indicator_of_mem hω, hpref_eq ω m le_rfl]
-      · have hnot : (fun i : B₁ ↦ Δ i.1 ω) ∉ {v : B₁ → ℝ | ∀ k ≤ m, pref v k ≤ a} := fun hmem ↦
+      · have hnot : (fun i : B₁ ↦ Δ i.val ω) ∉ {v : B₁ → ℝ | ∀ k ≤ m, pref v k ≤ a} := fun hmem ↦
           hω ((lt_dyadicStop_iff hm_lt ω).mpr fun k hk ↦ by
             have hk' := hmem k hk; rwa [hpref_eq ω k hk] at hk')
         rw [indicator_of_notMem hnot, indicator_of_notMem hω]
@@ -1082,7 +1083,7 @@ private lemma bddAbove_image_Icc_of_cadlag (h : IsLevyProcess P L) {t : ℝ} (ht
   have hbdd := (isBounded_image_of_isCadlag_of_isCompact (h.isCadlag ω)
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))).bddAbove
   rwa [show (fun s : ℝ≥0 ↦ L (s : ℝ) ω) '' Icc 0 ⟨t, ht⟩ = (L · ω) '' Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
 
 private theorem isCadlag_sSup_nonneg (h : IsLevyProcess P L) {t : ℝ} (ht : 0 ≤ t) (ω : Ω) :

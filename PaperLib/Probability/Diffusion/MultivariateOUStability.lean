@@ -45,6 +45,12 @@ isotropic product-Gaussian specializations under standard Lean axioms.
   `ProbabilityTheory.map_slices_multivariateOUStationaryMeasure_smul_one`: closed-form isotropic
   scalar-drift stationary laws, product factorization of diagonal multivariate Gaussians, and
   row-slice independence under $M = \alpha I$.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,7 +414,7 @@ private lemma exists_unstable_pair_of_not_isHurwitzStable {M : Matrix ι ι ℝ}
   congr 1
   rw [Complex.normSq_eq_norm_sq, Complex.norm_exp]
   have hre_mul : (z * (s : ℂ)).re = z.re * s := by simp
-  rw [hre_mul, ← Real.exp_nat_mul, show (2 : ℕ) * (z.re * s) = 2 * z.re * s by
+  rw [hre_mul, ← Real.exp_natCast_mul, show (2 : ℕ) * (z.re * s) = 2 * z.re * s by
     push_cast; ring]
 
 private lemma dotProduct_mulVec_eq_sum_eigenvalues {S : Matrix ι ι ℝ} (hS : S.PosSemidef)

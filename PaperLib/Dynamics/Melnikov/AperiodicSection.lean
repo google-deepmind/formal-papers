@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
@@ -43,6 +43,9 @@ crossings into global perturbed homoclinic orbits.
   8 (1998), 401–456.
 * S. Wiggins, *Introduction to Applied Nonlinear Dynamical Systems and Chaos*, 2nd ed., Springer,
   2003, Ch. 28.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -119,7 +119,7 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
     StarSubalgebra ℂ (H →L[ℂ] H) where
   toSubalgebra :=
     { carrier := (Submodule.span ℂ
-        (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).1) : Set (H →L[ℂ] H))
+        (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).val) : Set (H →L[ℂ] H))
       mul_mem' := fun {x y} hx hy ↦ by
         rw [SetLike.mem_coe] at hx hy ⊢
         induction hx using Submodule.span_induction with
@@ -128,7 +128,7 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
             induction hy using Submodule.span_induction with
             | mem _ h' =>
                 rcases h' with ⟨⟨k, l⟩, rfl⟩
-                change (mu.e i j * mu.e k l).1 ∈ _
+                change (mu.e i j * mu.e k l).val ∈ _
                 rw [mu.he_mul]
                 split_ifs
                 · exact Submodule.subset_span ⟨(i, l), rfl⟩
@@ -141,7 +141,7 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
         | smul c _ _ h1 => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c h1
       one_mem' := by
         rw [SetLike.mem_coe]
-        have h1 : (1 : H →L[ℂ] H) = ∑ i : Fin mu.d, (mu.e i i).1 := by
+        have h1 : (1 : H →L[ℂ] H) = ∑ i : Fin mu.d, (mu.e i i).val := by
           have := congrArg Subtype.val mu.he_sum
           simpa using this.symm
         rw [h1]
@@ -150,7 +150,7 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
       zero_mem' := Submodule.zero_mem _
       algebraMap_mem' := fun c ↦ by
         rw [SetLike.mem_coe, Algebra.algebraMap_eq_smul_one]
-        have h1 : (1 : H →L[ℂ] H) = ∑ i : Fin mu.d, (mu.e i i).1 := by
+        have h1 : (1 : H →L[ℂ] H) = ∑ i : Fin mu.d, (mu.e i i).val := by
           have := congrArg Subtype.val mu.he_sum
           simpa using this.symm
         rw [h1]
@@ -161,7 +161,7 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
     induction hx using Submodule.span_induction with
     | mem _ h =>
         rcases h with ⟨⟨i, j⟩, rfl⟩
-        change (star (mu.e i j)).1 ∈ _
+        change (star (mu.e i j)).val ∈ _
         rw [mu.he_star]
         exact Submodule.subset_span ⟨(j, i), rfl⟩
     | zero => rw [star_zero]; exact Submodule.zero_mem _
@@ -170,11 +170,11 @@ private noncomputable def MatrixUnits.subalg {M : VonNeumannAlgebra H} (mu : Mat
 
 private lemma MatrixUnits.finiteDimensional_subalg {M : VonNeumannAlgebra H}
     (mu : MatrixUnits M) : FiniteDimensional ℂ mu.subalg := by
-  let S := Submodule.span ℂ (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).1)
+  let S := Submodule.span ℂ (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).val)
   have _ : FiniteDimensional ℂ S := FiniteDimensional.span_of_finite ℂ (Set.finite_range _)
   let e : S ≃ₗ[ℂ] mu.subalg :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -185,9 +185,9 @@ private lemma MatrixUnits.subalg_le_M {M : VonNeumannAlgebra H} (mu : MatrixUnit
     mu.subalg ≤ M.toStarSubalgebra := by
   intro x hx
   change x ∈
-    Submodule.span ℂ (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).1) at hx
+    Submodule.span ℂ (Set.range fun p : Fin mu.d × Fin mu.d ↦ (mu.e p.1 p.2).val) at hx
   induction hx using Submodule.span_induction with
-  | mem _ h => rcases h with ⟨⟨i, j⟩, rfl⟩; exact (mu.e i j).2
+  | mem _ h => rcases h with ⟨⟨i, j⟩, rfl⟩; exact (mu.e i j).property
   | zero => exact M.zero_mem
   | add _ _ _ _ h1 h2 => exact M.add_mem h1 h2
   | smul c _ _ h1 => exact M.smul_mem h1 c
@@ -237,7 +237,7 @@ private lemma liftMatrixUnits {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
     {k : ℕ} (hk : 0 < k) (θ : CStarMatrix (Fin k) (Fin k) ℂ →⋆ₐ[ℂ] Mp) :
     ∃ mu' : M.MatrixUnits, mu.subalg ≤ mu'.subalg ∧
       ∀ i j : Fin mu.d, ∀ a b : Fin k,
-        (mu.e i z0 * ι (θ (matUnit' a b)) * mu.e z0 j).1 ∈ mu'.subalg := by
+        (mu.e i z0 * ι (θ (matUnit' a b)) * mu.e z0 j).val ∈ mu'.subalg := by
   let eIdx : Fin mu.d × Fin k ≃ Fin (mu.d * k) := finProdFinEquiv
   let d' := mu.d * k
   have hd' : 0 < d' := Nat.mul_pos mu.hd hk
@@ -305,16 +305,16 @@ private lemma liftMatrixUnits {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
   have hsub_le : mu.subalg ≤ mu'.subalg := by
     intro x hx
     change x ∈
-      Submodule.span ℂ (Set.range fun q : Fin mu.d × Fin mu.d ↦ (mu.e q.1 q.2).1) at hx
-    change x ∈ Submodule.span ℂ (Set.range fun q : Fin d' × Fin d' ↦ (e' q.1 q.2).1)
+      Submodule.span ℂ (Set.range fun q : Fin mu.d × Fin mu.d ↦ (mu.e q.1 q.2).val) at hx
+    change x ∈ Submodule.span ℂ (Set.range fun q : Fin d' × Fin d' ↦ (e' q.1 q.2).val)
     induction hx using Submodule.span_induction with
     | mem _ h =>
         rcases h with ⟨⟨i, j⟩, rfl⟩
-        have he_sum_ij : (mu.e i j).1 = ∑ a : Fin k, (e' (eIdx (i, a)) (eIdx (j, a))).1 := by
+        have he_sum_ij : (mu.e i j).val = ∑ a : Fin k, (e' (eIdx (i, a)) (eIdx (j, a))).val := by
           rw [← hrow_sum i j]; push_cast
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           dsimp only [e']; simp
-        change (mu.e i j).1 ∈ _
+        change (mu.e i j).val ∈ _
         rw [he_sum_ij]
         exact Submodule.sum_mem _ fun a _ ↦
           Submodule.subset_span ⟨(eIdx (i, a), eIdx (j, a)), rfl⟩
@@ -446,13 +446,13 @@ private noncomputable def liftCP {M : VonNeumannAlgebra H} (mu : M.MatrixUnits) 
       rw [star_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum]
-    rw [hΦ_eq]
+    rw [LinearMap.toFun_eq_coe, hΦ_eq]
     exact Finset.sum_nonneg fun w _ ↦
       cstarMatrix_rankOne_nonneg
         (fun α ↦ ∑ i : Fin mu.d, ι (U w (idxQD (α, i))) * mu.e z0 i)
 
 private lemma val_finset_sum {M : VonNeumannAlgebra H} {ι : Type*} (s : Finset ι) (f : ι → M) :
-    (∑ i ∈ s, f i : M).1 = ∑ i ∈ s, (f i).1 := by
+    (∑ i ∈ s, f i : M).val = ∑ i ∈ s, (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -470,20 +470,20 @@ private lemma liftCP_apply {M : VonNeumannAlgebra H} (mu : M.MatrixUnits) (z0 : 
       ∑ i : Fin mu.d, ∑ j : Fin mu.d, mu.e i z0 * ι (θφ (c i j x)) * mu.e z0 j := rfl
 
 private noncomputable def cornerCompress {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
-    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).1)
+    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).val)
     (i j : Fin mu.d) (x : M) :
-    cornerVonNeumannAlgebra M (mu.e z0 z0).2 hp' :=
-  ⟨compressOp (mu.e z0 z0).1 (mu.e z0 i * x * mu.e j z0).1,
-    compressOp_mem_cornerVonNeumannAlgebra (mu.e z0 z0).2 hp'
-      (M.mul_mem (M.mul_mem (mu.e z0 i).2 x.2) (mu.e j z0).2)⟩
+    cornerVonNeumannAlgebra M (mu.e z0 z0).property hp' :=
+  ⟨compressOp (mu.e z0 z0).val (mu.e z0 i * x * mu.e j z0).val,
+    compressOp_mem_cornerVonNeumannAlgebra (mu.e z0 z0).property hp'
+      (M.mul_mem (M.mul_mem (mu.e z0 i).property x.property) (mu.e j z0).property)⟩
 
 private lemma cornerCompress_lift {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
-    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).1)
+    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).val)
     (i j : Fin mu.d) (x : M) :
-    cornerEmbed M (mu.e z0 z0).2 hp' (cornerCompress mu z0 hp' i j x) =
+    cornerEmbed M (mu.e z0 z0).property hp' (cornerCompress mu z0 hp' i j x) =
       mu.e z0 i * x * mu.e j z0 := Subtype.ext <| by
-  change liftCornerOp (mu.e z0 z0).1
-      (compressOp (mu.e z0 z0).1 (mu.e z0 i * x * mu.e j z0).1) = _
+  change liftCornerOp (mu.e z0 z0).val
+      (compressOp (mu.e z0 z0).val (mu.e z0 i * x * mu.e j z0).val) = _
   rw [liftCornerOp_compressOp hp']
   have hl : mu.e z0 z0 * (mu.e z0 i * x * mu.e j z0) = mu.e z0 i * x * mu.e j z0 := by
     simp only [← mul_assoc, mu.he_mul, ↓reduceIte]
@@ -495,44 +495,44 @@ private lemma cornerCompress_lift {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
       _ = mu.e z0 i * x * mu.e j z0 := hr)
 
 private lemma cornerCompress_add {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
-    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).1)
+    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).val)
     (i j : Fin mu.d) (x y : M) :
     cornerCompress mu z0 hp' i j (x + y) =
       cornerCompress mu z0 hp' i j x + cornerCompress mu z0 hp' i j y :=
-  cornerEmbed_injective M (mu.e z0 z0).2 hp' <| by
+  cornerEmbed_injective M (mu.e z0 z0).property hp' <| by
     rw [map_add, cornerCompress_lift, cornerCompress_lift, cornerCompress_lift,
       mul_add, add_mul]
 
 private lemma cornerCompress_smul {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
-    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).1)
+    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).val)
     (i j : Fin mu.d) (s : ℂ) (x : M) :
     cornerCompress mu z0 hp' i j (s • x) =
       s • cornerCompress mu z0 hp' i j x :=
-  cornerEmbed_injective M (mu.e z0 z0).2 hp' <| by
+  cornerEmbed_injective M (mu.e z0 z0).property hp' <| by
     rw [map_smul, cornerCompress_lift, cornerCompress_lift,
       mul_smul_comm, smul_mul_assoc]
 
 private lemma cornerCompress_one {M : VonNeumannAlgebra H} (mu : M.MatrixUnits)
-    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).1)
+    (z0 : Fin mu.d) (hp' : IsStarProjection (mu.e z0 z0).val)
     (i j : Fin mu.d) :
     cornerCompress mu z0 hp' i j 1 = if i = j then 1 else 0 := by
-  apply cornerEmbed_injective M (mu.e z0 z0).2 hp'
+  apply cornerEmbed_injective M (mu.e z0 z0).property hp'
   rw [cornerCompress_lift, mul_one, mu.he_mul]
   split_ifs with hij
   · subst hij
     exact Subtype.ext (by
-      change (mu.e z0 z0).1 = liftCornerOp (mu.e z0 z0).1 1
+      change (mu.e z0 z0).val = liftCornerOp (mu.e z0 z0).val 1
       rw [liftCornerOp_one hp'])
-  · exact (map_zero (cornerEmbed M (mu.e z0 z0).2 hp')).symm
+  · exact (map_zero (cornerEmbed M (mu.e z0 z0).property hp')).symm
 
 private lemma liftCP_mem_subalg {M : VonNeumannAlgebra H} (mu : M.MatrixUnits) (z0 : Fin mu.d)
     {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     {Mp : VonNeumannAlgebra K} (ι : Mp →⋆ₙₐ[ℂ] M) {k : ℕ}
     (θ : CStarMatrix (Fin k) (Fin k) ℂ →⋆ₐ[ℂ] Mp) (mu' : M.MatrixUnits)
     (hmu'_mem : ∀ i j : Fin mu.d, ∀ a b : Fin k,
-      (mu.e i z0 * ι (θ (matUnit' a b)) * mu.e z0 j).1 ∈ mu'.subalg)
+      (mu.e i z0 * ι (θ (matUnit' a b)) * mu.e z0 j).val ∈ mu'.subalg)
     (Z : Fin mu.d → Fin mu.d → CStarMatrix (Fin k) (Fin k) ℂ) :
-    (∑ i : Fin mu.d, ∑ j : Fin mu.d, mu.e i z0 * ι (θ (Z i j)) * mu.e z0 j).1 ∈
+    (∑ i : Fin mu.d, ∑ j : Fin mu.d, mu.e i z0 * ι (θ (Z i j)) * mu.e z0 j).val ∈
       mu'.subalg := by
   have hθ_sum : ∀ W : CStarMatrix (Fin k) (Fin k) ℂ,
       θ W = ∑ a' : Fin k, ∑ b' : Fin k, W a' b' • θ (matUnit' a' b') := fun W ↦ by
@@ -556,35 +556,35 @@ private lemma liftCP_mem_subalg {M : VonNeumannAlgebra H} (mu : M.MatrixUnits) (
   refine Submodule.sum_mem _ fun b' _ ↦ Submodule.smul_mem _ _ (hmu'_mem i j a' b')
 
 private lemma step_diff_inner {M : VonNeumannAlgebra H} (mu : M.MatrixUnits) (z0 : Fin mu.d)
-    (hp' : IsStarProjection (mu.e z0 z0).1)
-    (u : ℕ → H) (ξ : Fin mu.d → ℕ → cornerSubspace (mu.e z0 z0).1)
+    (hp' : IsStarProjection (mu.e z0 z0).val)
+    (u : ℕ → H) (ξ : Fin mu.d → ℕ → cornerSubspace (mu.e z0 z0).val)
     (hinner_decomp : ∀ (i j : Fin mu.d)
-      (y : cornerVonNeumannAlgebra M (mu.e z0 z0).2 hp') (r s : ℕ),
-      ⟪u r, (mu.e i z0 * cornerEmbed M (mu.e z0 z0).2 hp' y * mu.e z0 j).1 (u s)⟫_ℂ =
-        ⟪ξ i r, y.1 (ξ j s)⟫_ℂ)
+      (y : cornerVonNeumannAlgebra M (mu.e z0 z0).property hp') (r s : ℕ),
+      ⟪u r, (mu.e i z0 * cornerEmbed M (mu.e z0 z0).property hp' y * mu.e z0 j).val (u s)⟫_ℂ =
+        ⟪ξ i r, y.val (ξ j s)⟫_ℂ)
     (x am : M)
-    (y₁ y₂ y₃ : Fin mu.d → Fin mu.d → cornerVonNeumannAlgebra M (mu.e z0 z0).2 hp')
+    (y₁ y₂ y₃ : Fin mu.d → Fin mu.d → cornerVonNeumannAlgebra M (mu.e z0 z0).property hp')
     (hx_eq : x = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-      mu.e i z0 * cornerEmbed M (mu.e z0 z0).2 hp' (y₁ i j) * mu.e z0 j)
+      mu.e i z0 * cornerEmbed M (mu.e z0 z0).property hp' (y₁ i j) * mu.e z0 j)
     (ham_eq : am = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-      mu.e i z0 * cornerEmbed M (mu.e z0 z0).2 hp' (y₃ i j) * mu.e z0 j)
+      mu.e i z0 * cornerEmbed M (mu.e z0 z0).property hp' (y₃ i j) * mu.e z0 j)
     (r s : ℕ) :
-    ⟪u r, (x.1 - am.1) (u s)⟫_ℂ =
+    ⟪u r, (x.val - am.val) (u s)⟫_ℂ =
       ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-        (⟪ξ i r, ((y₁ i j : cornerSubspace (mu.e z0 z0).1 →L[ℂ]
-              cornerSubspace (mu.e z0 z0).1) -
-            (y₂ i j : cornerSubspace (mu.e z0 z0).1 →L[ℂ]
-              cornerSubspace (mu.e z0 z0).1)) (ξ j s)⟫_ℂ +
-          ⟪ξ i r, ((y₂ i j : cornerSubspace (mu.e z0 z0).1 →L[ℂ]
-              cornerSubspace (mu.e z0 z0).1) -
-            (y₃ i j : cornerSubspace (mu.e z0 z0).1 →L[ℂ]
-              cornerSubspace (mu.e z0 z0).1)) (ξ j s)⟫_ℂ) := by
-  have hx_val : x.1 = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-      (mu.e i z0 * cornerEmbed M (mu.e z0 z0).2 hp' (y₁ i j) * mu.e z0 j).1 := by
+        (⟪ξ i r, ((y₁ i j : cornerSubspace (mu.e z0 z0).val →L[ℂ]
+              cornerSubspace (mu.e z0 z0).val) -
+            (y₂ i j : cornerSubspace (mu.e z0 z0).val →L[ℂ]
+              cornerSubspace (mu.e z0 z0).val)) (ξ j s)⟫_ℂ +
+          ⟪ξ i r, ((y₂ i j : cornerSubspace (mu.e z0 z0).val →L[ℂ]
+              cornerSubspace (mu.e z0 z0).val) -
+            (y₃ i j : cornerSubspace (mu.e z0 z0).val →L[ℂ]
+              cornerSubspace (mu.e z0 z0).val)) (ξ j s)⟫_ℂ) := by
+  have hx_val : x.val = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
+      (mu.e i z0 * cornerEmbed M (mu.e z0 z0).property hp' (y₁ i j) * mu.e z0 j).val := by
     rw [hx_eq, val_finset_sum]
     refine Finset.sum_congr rfl fun i _ ↦ val_finset_sum _ _
-  have ham_val : am.1 = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-      (mu.e i z0 * cornerEmbed M (mu.e z0 z0).2 hp' (y₃ i j) * mu.e z0 j).1 := by
+  have ham_val : am.val = ∑ i : Fin mu.d, ∑ j : Fin mu.d,
+      (mu.e i z0 * cornerEmbed M (mu.e z0 z0).property hp' (y₃ i j) * mu.e z0 j).val := by
     rw [ham_eq, val_finset_sum]
     refine Finset.sum_congr rfl fun i _ ↦ val_finset_sum _ _
   rw [sub_apply, inner_sub_right, hx_val, ham_val]
@@ -604,15 +604,15 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
     (hM : M.IsInjective) (hPC : StarProjection.IsProjectionCentral M) (hnt : NoTracialCorner M)
     (mu : MatrixUnits M) (a : ℕ → M) (u : ℕ → H) (n : ℕ) :
     ∃ mu' : MatrixUnits M, mu.subalg ≤ mu'.subalg ∧
-      ∀ m ≤ n, ∃ x : M, x.1 ∈ mu'.subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
+      ∀ m ≤ n, ∃ x : M, x.val ∈ mu'.subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
         ∀ r ≤ n, ∀ s ≤ n,
-          ‖⟪u r, (x.1 - (a m).1) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ := by
+          ‖⟪u r, (x.val - (a m).val) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ := by
   classical
   let z0 : Fin mu.d := ⟨0, mu.hd⟩
   let p : M := mu.e z0 z0
   have hp : IsStarProjection p :=
     ⟨by change p * p = p; simpa [p] using mu.he_mul z0 z0 z0 z0, mu.he_star z0 z0⟩
-  have hp' : IsStarProjection p.1 := isStarProjection_coe hp
+  have hp' : IsStarProjection p.val := isStarProjection_coe hp
   have hp0 : p ≠ 0 := fun hpz ↦ by
     have hall : ∀ i : Fin mu.d, mu.e i i = 0 := fun i ↦ by
       calc mu.e i i = mu.e i z0 * p * mu.e z0 i := by
@@ -620,39 +620,39 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
         _ = 0 := by rw [hpz, mul_zero, zero_mul]
     have h10 : (1 : M) = 0 := by rw [← mu.he_sum]; simp [hall]
     exact hPC.one_ne_zero h10
-  let Mp := cornerVonNeumannAlgebra M p.2 hp'
-  let _ : SeparableSpace (cornerSubspace p.1) := separableSpace_cornerSubspace p.1
-  have hMp_inj : Mp.IsInjective := hM.cornerVonNeumannAlgebra p.2 hp'
+  let Mp := cornerVonNeumannAlgebra M p.property hp'
+  let _ : SeparableSpace (cornerSubspace p.val) := separableSpace_cornerSubspace p.val
+  have hMp_inj : Mp.IsInjective := hM.cornerVonNeumannAlgebra p.property hp'
   have hMp_pc : StarProjection.IsProjectionCentral Mp :=
     isProjectionCentral_cornerVonNeumannAlgebra hPC hp hp0
   have hMp_nt : NoTracialCorner Mp := noTracialCorner_corner hnt hp
-  let ι := cornerEmbed M p.2 hp'
+  let ι := cornerEmbed M p.property hp'
   let c := cornerCompress mu z0 hp'
   have hc_lift := cornerCompress_lift mu z0 hp'
   have hc_one := cornerCompress_one mu z0 hp'
-  let ξ (i : Fin mu.d) (r : ℕ) : cornerSubspace p.1 :=
-    ⟨(mu.e z0 i).1 (u r), by
+  let ξ (i : Fin mu.d) (r : ℕ) : cornerSubspace p.val :=
+    ⟨(mu.e z0 i).val (u r), by
       rw [mem_cornerSubspace_iff]
-      change (p * mu.e z0 i).1 (u r) = (mu.e z0 i).1 (u r)
+      change (p * mu.e z0 i).val (u r) = (mu.e z0 i).val (u r)
       have hmul : p * mu.e z0 i = mu.e z0 i := by simp [p, mu.he_mul]
       rw [hmul]⟩
   have hinner_decomp (i j : Fin mu.d) (y : Mp) (r s : ℕ) :
-      ⟪u r, (mu.e i z0 * ι y * mu.e z0 j).1 (u s)⟫_ℂ = ⟪ξ i r, y.1 (ξ j s)⟫_ℂ := by
-    have h1 : ((mu.e i z0 * ι y * mu.e z0 j).1 (u s)) =
-        (mu.e i z0).1 ((ι y).1 ((ξ j s).1)) := rfl
+      ⟪u r, (mu.e i z0 * ι y * mu.e z0 j).val (u s)⟫_ℂ = ⟪ξ i r, y.val (ξ j s)⟫_ℂ := by
+    have h1 : ((mu.e i z0 * ι y * mu.e z0 j).val (u s)) =
+        (mu.e i z0).val ((ι y).val ((ξ j s).val)) := rfl
     rw [h1]
-    have hadj : ContinuousLinearMap.adjoint (mu.e i z0).1 = (mu.e z0 i).1 := by
+    have hadj : ContinuousLinearMap.adjoint (mu.e i z0).val = (mu.e z0 i).val := by
       rw [← ContinuousLinearMap.star_eq_adjoint]
       exact congrArg Subtype.val (mu.he_star i z0)
     rw [← ContinuousLinearMap.adjoint_inner_left, hadj]
-    have h2 : (ι y).1 (ξ j s).1 = (y.1 (ξ j s)).1 := by
-      change liftCornerOp p.1 y.1 (ξ j s).1 = _
+    have h2 : (ι y).val (ξ j s).val = (y.val (ξ j s)).val := by
+      change liftCornerOp p.val y.val (ξ j s).val = _
       rw [liftCornerOp_apply, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
     rw [h2]; rfl
   let F_mp : Finset Mp :=
     ((Finset.range (n + 1)).product (Finset.univ.product Finset.univ)).image
       fun t ↦ c t.2.1 t.2.2 (a t.1)
-  let G_mp : Finset (Hlp (cornerSubspace p.1) × Hlp (cornerSubspace p.1)) :=
+  let G_mp : Finset (Hlp (cornerSubspace p.val) × Hlp (cornerSubspace p.val)) :=
     (((Finset.range (n + 1)).product (Finset.range (n + 1))).product
       (Finset.univ.product Finset.univ)).image
       fun t ↦ (lpIncl 0 (ξ t.2.2 t.1.2), lpIncl 0 (ξ t.2.1 t.1.1))
@@ -661,7 +661,7 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
   have hε₀_pos : 0 < ε₀ := by positivity
   obtain ⟨k, φ, ψ, hφc, hψc, hφ1, hψ1, hcp⟩ :=
     (isInjective_iff_hasUltraweakCPAP Mp).mp hMp_inj F_mp G_mp hε₀_pos
-  let V_mp : Finset (cornerSubspace p.1 × cornerSubspace p.1) :=
+  let V_mp : Finset (cornerSubspace p.val × cornerSubspace p.val) :=
     (((Finset.range (n + 1)).product (Finset.range (n + 1))).product
       (Finset.univ.product Finset.univ)).image
       fun t ↦ (ξ t.2.1 t.1.1, ξ t.2.2 t.1.2)
@@ -678,9 +678,10 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
   obtain ⟨mu', hsub_le, hmu'_mem⟩ :=
     liftMatrixUnits mu z0 ι (Subtype.ext (liftCornerOp_one hp')) hk_pos θ
   let θφ : Mp →CP Mp :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp φ
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) φ
   let Φ : M →CP M :=
-    liftCP mu z0 ι (cornerEmbed_injective M p.2 hp') c
+    liftCP mu z0 ι (cornerEmbed_injective M p.property hp') c
       (cornerCompress_add mu z0 hp') (cornerCompress_smul mu z0 hp') hc_lift θφ
   have hΦ_one : Φ 1 = 1 := by
     rw [liftCP_apply]
@@ -706,9 +707,9 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
   let x : M := Φ (a m)
   have hx_eq : x =
       ∑ i : Fin mu.d, ∑ j : Fin mu.d, mu.e i z0 * ι (θ (φ (c i j (a m)))) * mu.e z0 j :=
-    liftCP_apply mu z0 ι (cornerEmbed_injective M p.2 hp') c
+    liftCP_apply mu z0 ι (cornerEmbed_injective M p.property hp') c
       (cornerCompress_add mu z0 hp') (cornerCompress_smul mu z0 hp') hc_lift θφ (a m)
-  have hx_mem : x.1 ∈ mu'.subalg := by
+  have hx_mem : x.val ∈ mu'.subalg := by
     rw [hx_eq]
     exact liftCP_mem_subalg mu z0 ι θ mu' hmu'_mem (fun i j ↦ φ (c i j (a m)))
   have hx_norm : ‖x‖ ≤ ‖a m‖ := hΦc (a m)
@@ -732,11 +733,11 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
   have hr_mem : r ∈ Finset.range (n + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hr)
   have hs_mem : s ∈ Finset.range (n + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hs)
   have hterm_lt : ∀ i j : Fin mu.d,
-      ‖⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
+      ‖⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
           (ψ (φ (c i j (a m))) :
-            cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ +
-        ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
-          (c i j (a m) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ‖ <
+            cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ +
+        ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
+          (c i j (a m) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ‖ <
         2 * ε₀ := fun i j ↦ by
     have hc_mem : c i j (a m) ∈ F_mp := Finset.mem_image.mpr
       ⟨(m, i, j), Finset.mem_product.mpr ⟨hm_mem, Finset.mem_product.mpr
@@ -753,27 +754,27 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
       (ξ i r, ξ j s) hV_mem
     have h2_raw := hcp (c i j (a m)) hc_mem (lpIncl 0 (ξ j s), lpIncl 0 (ξ i r)) hG_mem
     have heq := inner_lpIncl_ampliation_zero
-      ((ψ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
-        (c i j (a m) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1))
+      ((ψ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
+        (c i j (a m) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val))
       (ξ i r) (ξ j s)
     have h2 :
-        ‖⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
-          (c i j (a m) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ‖ <
+        ‖⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
+          (c i j (a m) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ‖ <
           ε₀ := by
       rw [← heq]; exact h2_raw
     exact (norm_add_le _ _).trans_lt (by linarith)
   calc ‖∑ i : Fin mu.d, ∑ j : Fin mu.d,
-          (⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
+          (⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
               (ψ (φ (c i j (a m))) :
-                cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ +
-            ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
-              (c i j (a m) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ)‖
+                cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ +
+            ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
+              (c i j (a m) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ)‖
       ≤ ∑ i : Fin mu.d, ∑ j : Fin mu.d,
-          ‖⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
+          ‖⟪ξ i r, ((θ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
               (ψ (φ (c i j (a m))) :
-                cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ +
-            ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1) -
-              (c i j (a m) : cornerSubspace p.1 →L[ℂ] cornerSubspace p.1)) (ξ j s)⟫_ℂ‖ :=
+                cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ +
+            ⟪ξ i r, ((ψ (φ (c i j (a m))) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val) -
+              (c i j (a m) : cornerSubspace p.val →L[ℂ] cornerSubspace p.val)) (ξ j s)⟫_ℂ‖ :=
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦ norm_sum_le _ _)
     _ < ∑ _i : Fin mu.d, ∑ _j : Fin mu.d, (2 * ε₀) := by
         have hne_d : (Finset.univ : Finset (Fin mu.d)).Nonempty := ⟨z0, Finset.mem_univ _⟩
@@ -795,9 +796,9 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
   let u : ℕ → H := TopologicalSpace.denseSeq H
   have hstep : ∀ (n : ℕ) (mu : MatrixUnits M),
       ∃ mu' : MatrixUnits M, mu.subalg ≤ mu'.subalg ∧
-        ∀ m ≤ n, ∃ x : M, x.1 ∈ mu'.subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
+        ∀ m ≤ n, ∃ x : M, x.val ∈ mu'.subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
           ∀ r ≤ n, ∀ s ≤ n,
-            ‖⟪u r, (x.1 - (a m).1) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ :=
+            ‖⟪u r, (x.val - (a m).val) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ :=
     fun n mu ↦ step_matrixUnits hM hPC hnt mu a u n
   let seq : ℕ → MatrixUnits M :=
     Nat.rec (initMatrixUnits M) fun n mu ↦ (hstep n mu).choose
@@ -820,16 +821,16 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
           Set.centralizer_subset (Set.centralizer_subset hsub)
       _ = (M : Set (H →L[ℂ] H)) := M.centralizer_centralizer
   · intro y hy T hT
-    have hcomm_a : ∀ m : ℕ, T * (a m).1 = (a m).1 * T := fun m ↦ by
-      have happ : ∀ n ≥ m, ∃ x : M, x.1 ∈ (seq (n + 1)).subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
+    have hcomm_a : ∀ m : ℕ, T * (a m).val = (a m).val * T := fun m ↦ by
+      have happ : ∀ n ≥ m, ∃ x : M, x.val ∈ (seq (n + 1)).subalg ∧ ‖x‖ ≤ ‖a m‖ ∧
           ∀ r ≤ n, ∀ s ≤ n,
-            ‖⟪u r, (x.1 - (a m).1) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ :=
+            ‖⟪u r, (x.val - (a m).val) (u s)⟫_ℂ‖ < (n + 1 : ℝ)⁻¹ :=
         fun n hn ↦ (hstep n (seq n)).choose_spec.2 m hn
       choose xn hxn_mem hxn_norm hxn_inner using happ
-      have hcomm_xn : ∀ n (hn : m ≤ n), T * (xn n hn).1 = (xn n hn).1 * T := fun n hn ↦
-        (hT (xn n hn).1 (Set.mem_iUnion.mpr ⟨n + 1, hxn_mem n hn⟩)).symm
+      have hcomm_xn : ∀ n (hn : m ≤ n), T * (xn n hn).val = (xn n hn).val * T := fun n hn ↦
+        (hT (xn n hn).val (Set.mem_iUnion.mpr ⟨n + 1, hxn_mem n hn⟩)).symm
       have hinner_lim : ∀ v w : H,
-          Tendsto (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).1 - (a m).1) w⟫_ℂ)
+          Tendsto (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).val - (a m).val) w⟫_ℂ)
             atTop (𝓝 0) := fun v w ↦ by
         rw [Metric.tendsto_atTop]
         intro ε hε
@@ -848,10 +849,10 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
         have hmN : m ≤ N := by omega
         have hrN : r ≤ N := by omega
         have hsN : s ≤ N := by omega
-        let X : H →L[ℂ] H := (xn N hmN).1
-        have hXa : ‖X - (a m).1‖ ≤ 2 * M_bd := by
+        let X : H →L[ℂ] H := (xn N hmN).val
+        have hXa : ‖X - (a m).val‖ ≤ 2 * M_bd := by
           have h1 : ‖X‖ ≤ M_bd := (hxn_norm N hmN).trans (by dsimp [M_bd]; linarith)
-          have h2 : ‖(a m).1‖ ≤ M_bd := by dsimp [M_bd]; linarith
+          have h2 : ‖(a m).val‖ ≤ M_bd := by dsimp [M_bd]; linarith
           exact (norm_sub_le _ _).trans (by linarith)
         have hd_r : ‖v - u r‖ < δ := by simpa [dist_eq_norm, u] using hr
         have hd_s : ‖w - u s‖ < δ := by simpa [dist_eq_norm, u] using hs
@@ -860,28 +861,28 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
             calc ‖u r‖ = ‖v - (v - u r)‖ := by rw [sub_sub_cancel]
               _ ≤ ‖v - u r‖ + ‖v‖ := by rw [add_comm]; exact norm_sub_le v (v - u r)
           linarith [hd_r.le, min_le_left 1 (ε / (6 * M_bd * (‖v‖ + ‖w‖ + 2)))]
-        have ht1 : ‖⟪v - u r, (X - (a m).1) w⟫_ℂ‖ ≤ δ * (2 * M_bd * ‖w‖) := by
-          have h := norm_inner_le_norm (𝕜 := ℂ) (v - u r) ((X - (a m).1) w)
-          have hXw : ‖(X - (a m).1) w‖ ≤ 2 * M_bd * ‖w‖ :=
-            ((X - (a m).1).le_opNorm w).trans (mul_le_mul_of_nonneg_right hXa (norm_nonneg w))
+        have ht1 : ‖⟪v - u r, (X - (a m).val) w⟫_ℂ‖ ≤ δ * (2 * M_bd * ‖w‖) := by
+          have h := norm_inner_le_norm (𝕜 := ℂ) (v - u r) ((X - (a m).val) w)
+          have hXw : ‖(X - (a m).val) w‖ ≤ 2 * M_bd * ‖w‖ :=
+            ((X - (a m).val).le_opNorm w).trans (mul_le_mul_of_nonneg_right hXa (norm_nonneg w))
           exact h.trans (mul_le_mul hd_r.le hXw (norm_nonneg _) hδ_pos.le)
         have ht2 :
-            ‖⟪u r, (X - (a m).1) (w - u s)⟫_ℂ‖ ≤ (‖v‖ + 1) * (2 * M_bd * δ) := by
-          have h := norm_inner_le_norm (𝕜 := ℂ) (u r) ((X - (a m).1) (w - u s))
-          have hXs : ‖(X - (a m).1) (w - u s)‖ ≤ 2 * M_bd * δ :=
-            ((X - (a m).1).le_opNorm _).trans
+            ‖⟪u r, (X - (a m).val) (w - u s)⟫_ℂ‖ ≤ (‖v‖ + 1) * (2 * M_bd * δ) := by
+          have h := norm_inner_le_norm (𝕜 := ℂ) (u r) ((X - (a m).val) (w - u s))
+          have hXs : ‖(X - (a m).val) (w - u s)‖ ≤ 2 * M_bd * δ :=
+            ((X - (a m).val).le_opNorm _).trans
               (mul_le_mul hXa hd_s.le (norm_nonneg _) (by positivity))
           exact h.trans (mul_le_mul hur_bd hXs (norm_nonneg _) (by positivity))
-        have ht3 : ‖⟪u r, (X - (a m).1) (u s)⟫_ℂ‖ < ε / 3 := by
+        have ht3 : ‖⟪u r, (X - (a m).val) (u s)⟫_ℂ‖ < ε / 3 := by
           have hraw := hxn_inner N hmN r hrN s hsN
           have hinv : (N + 1 : ℝ)⁻¹ < ε / 3 := by
             have hle : (K0 + 1 : ℝ) ≤ (N + 1 : ℝ) := by
               exact_mod_cast (by omega : K0 + 1 ≤ N + 1)
             exact (inv_anti₀ (by positivity) hle).trans_lt (by simpa [one_div] using hK0)
           exact hraw.trans hinv
-        have hsplit : ⟪v, (X - (a m).1) w⟫_ℂ =
-            ⟪v - u r, (X - (a m).1) w⟫_ℂ + ⟪u r, (X - (a m).1) (w - u s)⟫_ℂ +
-              ⟪u r, (X - (a m).1) (u s)⟫_ℂ := by
+        have hsplit : ⟪v, (X - (a m).val) w⟫_ℂ =
+            ⟪v - u r, (X - (a m).val) w⟫_ℂ + ⟪u r, (X - (a m).val) (w - u s)⟫_ℂ +
+              ⟪u r, (X - (a m).val) (u s)⟫_ℂ := by
           simp only [inner_sub_left, map_sub, inner_sub_right]; ring
         have hδ_le : δ ≤ ε / (6 * M_bd * (‖v‖ + ‖w‖ + 2)) := min_le_right _ _
         have h1_lt : δ * (2 * M_bd * ‖w‖) ≤ ε / 3 := by
@@ -902,41 +903,41 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
                 mul_le_mul hvw hδ_le hδ_pos.le (by positivity)
             _ = ε / 3 := by field_simp; norm_num
         rw [dist_zero_right]
-        change ‖⟪v, (X - (a m).1) w⟫_ℂ‖ < ε
+        change ‖⟪v, (X - (a m).val) w⟫_ℂ‖ < ε
         rw [hsplit]
-        calc ‖⟪v - u r, (X - (a m).1) w⟫_ℂ + ⟪u r, (X - (a m).1) (w - u s)⟫_ℂ +
-                ⟪u r, (X - (a m).1) (u s)⟫_ℂ‖
-            ≤ ‖⟪v - u r, (X - (a m).1) w⟫_ℂ‖ +
-                ‖⟪u r, (X - (a m).1) (w - u s)⟫_ℂ‖ +
-                ‖⟪u r, (X - (a m).1) (u s)⟫_ℂ‖ :=
+        calc ‖⟪v - u r, (X - (a m).val) w⟫_ℂ + ⟪u r, (X - (a m).val) (w - u s)⟫_ℂ +
+                ⟪u r, (X - (a m).val) (u s)⟫_ℂ‖
+            ≤ ‖⟪v - u r, (X - (a m).val) w⟫_ℂ‖ +
+                ‖⟪u r, (X - (a m).val) (w - u s)⟫_ℂ‖ +
+                ‖⟪u r, (X - (a m).val) (u s)⟫_ℂ‖ :=
               (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
           _ < ε / 3 + ε / 3 + ε / 3 := by linarith
           _ = ε := by ring
       refine ContinuousLinearMap.ext fun w ↦ ext_inner_left ℂ fun v ↦ ?_
-      have ht_L : Tendsto (fun n : ℕ ↦ ⟪v, (T * (xn (m + n) (by omega)).1) w⟫_ℂ)
-          atTop (𝓝 ⟪v, (T * (a m).1) w⟫_ℂ) := by
+      have ht_L : Tendsto (fun n : ℕ ↦ ⟪v, (T * (xn (m + n) (by omega)).val) w⟫_ℂ)
+          atTop (𝓝 ⟪v, (T * (a m).val) w⟫_ℂ) := by
         have h0 := hinner_lim (ContinuousLinearMap.adjoint T v) w
         have h1 : Tendsto (fun n : ℕ ↦
             ⟪ContinuousLinearMap.adjoint T v,
-              ((xn (m + n) (by omega)).1 - (a m).1) w⟫_ℂ + ⟪v, (T * (a m).1) w⟫_ℂ)
-            atTop (𝓝 (0 + ⟪v, (T * (a m).1) w⟫_ℂ)) := h0.add tendsto_const_nhds
+              ((xn (m + n) (by omega)).val - (a m).val) w⟫_ℂ + ⟪v, (T * (a m).val) w⟫_ℂ)
+            atTop (𝓝 (0 + ⟪v, (T * (a m).val) w⟫_ℂ)) := h0.add tendsto_const_nhds
         rw [zero_add] at h1
         refine h1.congr fun n ↦ ?_
         simp only [sub_apply, inner_sub_right, mul_apply_eq_comp,
           ← ContinuousLinearMap.adjoint_inner_left]
         ring
-      have ht_R : Tendsto (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).1 * T) w⟫_ℂ)
-          atTop (𝓝 ⟪v, ((a m).1 * T) w⟫_ℂ) := by
+      have ht_R : Tendsto (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).val * T) w⟫_ℂ)
+          atTop (𝓝 ⟪v, ((a m).val * T) w⟫_ℂ) := by
         have h0 := hinner_lim v (T w)
         have h1 : Tendsto (fun n : ℕ ↦
-            ⟪v, ((xn (m + n) (by omega)).1 - (a m).1) (T w)⟫_ℂ + ⟪v, ((a m).1 * T) w⟫_ℂ)
-            atTop (𝓝 (0 + ⟪v, ((a m).1 * T) w⟫_ℂ)) := h0.add tendsto_const_nhds
+            ⟪v, ((xn (m + n) (by omega)).val - (a m).val) (T w)⟫_ℂ + ⟪v, ((a m).val * T) w⟫_ℂ)
+            atTop (𝓝 (0 + ⟪v, ((a m).val * T) w⟫_ℂ)) := h0.add tendsto_const_nhds
         rw [zero_add] at h1
         refine h1.congr fun n ↦ ?_
         simp only [sub_apply, inner_sub_right, mul_apply_eq_comp]
         ring
-      have ht_eq : (fun n : ℕ ↦ ⟪v, (T * (xn (m + n) (by omega)).1) w⟫_ℂ) =
-          (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).1 * T) w⟫_ℂ) := by
+      have ht_eq : (fun n : ℕ ↦ ⟪v, (T * (xn (m + n) (by omega)).val) w⟫_ℂ) =
+          (fun n : ℕ ↦ ⟪v, ((xn (m + n) (by omega)).val * T) w⟫_ℂ) := by
         funext n; rw [hcomm_xn (m + n) (by omega)]
       rw [ht_eq] at ht_L
       exact tendsto_nhds_unique ht_L ht_R
@@ -968,19 +969,20 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
     rw [hy_eq, mul_smul_comm, smul_mul_assoc, hcomm_y0]
 
 private lemma isProjectionCentral_of_isFactor_aux [Nontrivial H] {M : VonNeumannAlgebra H}
-    (hM : M.IsFactor) : StarProjection.IsProjectionCentral M := by
+    (hM : M.IsFactor) : StarProjection.IsProjectionCentral M
+      := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   rw [StarProjection.isProjectionCentral_iff]
   refine ⟨fun h10 ↦ hv ?_, fun z hz ↦ ?_⟩
   · have hval : (1 : H →L[ℂ] H) = 0 := congrArg Subtype.val h10
     simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hval
-  · have hz_center : z.1 ∈ M.center :=
-      mem_center_iff.mpr ⟨z.2, mem_commutant_iff.mpr fun x hx ↦
+  · have hz_center : z.val ∈ M.center :=
+      mem_center_iff.mpr ⟨z.property, mem_commutant_iff.mpr fun x hx ↦
         congrArg Subtype.val (hz.mul_comm ⟨x, hx⟩)⟩
     rw [isFactor_iff.mp hM, mem_bot] at hz_center
     obtain ⟨c, hc⟩ := hz_center
     have hidem : (c * c) • v = c • v := by
-      have hsq : z.1 * z.1 = z.1 := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
+      have hsq : z.val * z.val = z.val := congrArg Subtype.val hz.isStarProjection.isIdempotentElem
       rw [← hc, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, mul_smul_comm, one_mul,
         smul_smul] at hsq
       simpa using congrArg (fun T : H →L[ℂ] H ↦ T v) hsq
@@ -994,7 +996,9 @@ private lemma isProjectionCentral_of_isFactor_aux [Nontrivial H] {M : VonNeumann
 
 /-- Every injective factor with `NoTracialCorner` on a separable complex Hilbert space is AFD. -/
 theorem isAFD_of_isInjective_isFactor_noTracialCorner [SeparableSpace H]
-    {M : VonNeumannAlgebra H} (hM : M.IsInjective) (hfac : M.IsFactor)
+    {M :
+      VonNeumannAlgebra
+      H} (hM : M.IsInjective) (hfac : M.IsFactor)
     (hnt : NoTracialCorner M) : M.IsAFD := by
   by_cases hH : Subsingleton H
   · exact IsAFD.of_subsingleton M

@@ -53,8 +53,8 @@ theorem exists_perm_of_edges (H : Hypergraph α' β') (hH : H.IsGraph) :
   have hm_eq : H.edgeSet.ncard = m := by
     rw [← Nat.card_coe_set_eq, Nat.card_congr Eq, Nat.card_fin]
   rw [hm_eq]
-  let e : Fin m → β' := fun j ↦ (Eq.symm j).1
-  have hem : ∀ j, e j ∈ H.edgeSet := fun j ↦ (Eq.symm j).2
+  let e : Fin m → β' := fun j ↦ (Eq.symm j).val
+  have hem : ∀ j, e j ∈ H.edgeSet := fun j ↦ (Eq.symm j).property
   choose s t hst using fun j ↦ exists_ends H hH (hem j)
   have hsm : ∀ j, s j ∈ H.ends (e j) := fun j ↦ by rw [hst]; exact Or.inl rfl
   have htm : ∀ j, t j ∈ H.ends (e j) := fun j ↦ by rw [hst]; exact Or.inr rfl

@@ -8,7 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 
 /-!
 # Large-Argument Asymptotics and Global Sectorial Bounds for Mittag-Leffler Functions
@@ -145,7 +145,7 @@ private lemma ml_term_tsum_eq_of_lt_exp {α R : ℝ} (hα : 0 < α) (β z w : �
       z ^ n * Complex.exp (Complex.exp w + (1 - ((α : ℂ) * n + β)) * w) =
         Complex.exp (Complex.exp w + (1 - β) * w) * q ^ n := by
     intro n; dsimp only [q]
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← exp_natCast_mul]
     have hr : Complex.exp (Complex.exp w + (1 - β) * w) *
         (z ^ n * Complex.exp (n * -((α : ℂ) * w))) =
         z ^ n * (Complex.exp (Complex.exp w + (1 - β) * w) *
@@ -189,7 +189,7 @@ private lemma tsum_integral_ml_piece_of_lt_exp {s : Set ℝ} (hs : MeasurableSet
     rw [norm_mul, norm_pow, hfac, norm_mul, Complex.norm_exp (-((α : ℂ) * n * γ t)), mul_pow]
     have hre : (-((α : ℂ) * (n : ℂ) * γ t)).re = -(α * (n : ℝ) * (γ t).re) := by
       simp [Complex.mul_re]
-    rw [hre, ← Real.exp_nat_mul]
+    rw [hre, ← Real.exp_natCast_mul]
     have hmul_le : α * (n : ℝ) * R ≤ α * (n : ℝ) * (γ t).re :=
       mul_le_mul_of_nonneg_left (hγ_re t ht) (mul_nonneg hα.le (Nat.cast_nonneg n))
     have hexp_le : Real.exp (-(α * (n : ℝ) * (γ t).re)) ≤ Real.exp ((n : ℝ) * -(α * R)) :=
@@ -691,7 +691,7 @@ private lemma norm_exp_alpha_sub_ge_of_cos_le {α δ : ℝ} (hα : 0 < α) (z w 
     nlinarith [norm_nonneg z]
   have hc_nn : 0 ≤ c := by dsimp only [c]; linarith [Real.cos_le_one δ]
   have hc_le1 : c ≤ 1 := by dsimp only [c]; linarith [Real.neg_one_le_cos δ]
-  have hbd := Complex.mul_norm_add_le_norm_add_ofReal hc_nn hc_le1 ht_nn hs_re
+  have hbd := Complex.mul_norm_add_le_norm_add_ofReal (t := t) hc_nn hc_le1 hs_re
   rw [hnorm_eq]
   calc c * (1 + ‖z‖)
       ≤ c * (‖z‖ + t) := mul_le_mul_of_nonneg_left (by linarith) hc_nn

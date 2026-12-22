@@ -28,6 +28,8 @@ clique-partitions of finite simple graphs:
 * M. Ciucu, *Enumeration of perfect matchings in graphs with reflective symmetry*,
   J. Combin. Theory Ser. A 77 (1997), 67–97.
 * J. Propp, *Generalized domino-shuffling*, Theoret. Comput. Sci. 303 (2003), 267–301.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,13 +43,13 @@ section CellStarSplitting
 /-- Adjacency relation for `splitCellGraph G cells`. -/
 @[reducible]
 def splitCellAdj {V : Type*} (cells : Finset (Finset V)) :
-    ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) →
-    ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) → Prop
-  | .inl p, .inl q => p.1.1 = q.1.1 ∧ p.1.2 ≠ q.1.2
+    ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) →
+    ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) → Prop
+  | .inl p, .inl q => p.val.1 = q.val.1 ∧ p.val.2 ≠ q.val.2
   | .inl p, .inr (.inl q) => p = q
   | .inr (.inl q), .inl p => q = p
-  | .inr (.inl p), .inr (.inr v) => p.1.2 = v
-  | .inr (.inr v), .inr (.inl p) => v = p.1.2
+  | .inr (.inl p), .inr (.inr v) => p.val.2 = v
+  | .inr (.inr v), .inr (.inl p) => v = p.val.2
   | _, _ => False
 
 /-- The split unweighted simple graph `splitCellGraph G cells` on
@@ -55,7 +57,7 @@ def splitCellAdj {V : Type*} (cells : Finset (Finset V)) :
 cell vertices `(c, v)` form cliques inside each cell `c`, each `(c, v)` is adjacent to its
 subdivision vertex `s_{c, v}`, and each `s_{c, v}` is adjacent to the center vertex `g_v`. -/
 def splitCellGraph {V : Type*} (_G : SimpleGraph V) (cells : Finset (Finset V)) :
-    SimpleGraph ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) where
+    SimpleGraph ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) where
   Adj := splitCellAdj cells
   symm := ⟨fun x y h ↦ by
     rcases x with p | (p | u) <;> rcases y with q | (q | v) <;>
@@ -65,42 +67,43 @@ def splitCellGraph {V : Type*} (_G : SimpleGraph V) (cells : Finset (Finset V)) 
 
 @[simp]
 theorem splitCellGraph_adj_inl_inl {V : Type*} (G : SimpleGraph V) (cells : Finset (Finset V))
-    (p q : {p : cells × V // p.2 ∈ p.1.1}) :
-    (splitCellGraph G cells).Adj (.inl p) (.inl q) ↔ p.1.1 = q.1.1 ∧ p.1.2 ≠ q.1.2 := Iff.rfl
+    (p q : {p : cells × V // p.2 ∈ p.1.val}) :
+    (splitCellGraph G cells).Adj (.inl p) (.inl q) ↔ p.val.1 = q.val.1 ∧ p.val.2 ≠ q.val.2 :=
+        Iff.rfl
 
 @[simp]
 theorem splitCellGraph_adj_inl_sub {V : Type*} (G : SimpleGraph V) (cells : Finset (Finset V))
-    (p q : {p : cells × V // p.2 ∈ p.1.1}) :
+    (p q : {p : cells × V // p.2 ∈ p.1.val}) :
     (splitCellGraph G cells).Adj (.inl p) (.inr (.inl q)) ↔ p = q := Iff.rfl
 
 @[simp]
 theorem splitCellGraph_adj_sub_inl {V : Type*} (G : SimpleGraph V) (cells : Finset (Finset V))
-    (q p : {p : cells × V // p.2 ∈ p.1.1}) :
+    (q p : {p : cells × V // p.2 ∈ p.1.val}) :
     (splitCellGraph G cells).Adj (.inr (.inl q)) (.inl p) ↔ q = p := Iff.rfl
 
 @[simp]
 theorem splitCellGraph_adj_sub_center {V : Type*} (G : SimpleGraph V) (cells : Finset (Finset V))
-    (p : {p : cells × V // p.2 ∈ p.1.1}) (v : V) :
-    (splitCellGraph G cells).Adj (.inr (.inl p)) (.inr (.inr v)) ↔ p.1.2 = v := Iff.rfl
+    (p : {p : cells × V // p.2 ∈ p.1.val}) (v : V) :
+    (splitCellGraph G cells).Adj (.inr (.inl p)) (.inr (.inr v)) ↔ p.val.2 = v := Iff.rfl
 
 @[simp]
 theorem splitCellGraph_adj_center_sub {V : Type*} (G : SimpleGraph V) (cells : Finset (Finset V))
-    (v : V) (p : {p : cells × V // p.2 ∈ p.1.1}) :
-    (splitCellGraph G cells).Adj (.inr (.inr v)) (.inr (.inl p)) ↔ v = p.1.2 := Iff.rfl
+    (v : V) (p : {p : cells × V // p.2 ∈ p.1.val}) :
+    (splitCellGraph G cells).Adj (.inr (.inr v)) (.inr (.inl p)) ↔ v = p.val.2 := Iff.rfl
 
 @[simp]
 theorem not_splitCellGraph_adj_inl_center {V : Type*} (G : SimpleGraph V)
-    (cells : Finset (Finset V)) (p : {p : cells × V // p.2 ∈ p.1.1}) (v : V) :
+    (cells : Finset (Finset V)) (p : {p : cells × V // p.2 ∈ p.1.val}) (v : V) :
     ¬ (splitCellGraph G cells).Adj (.inl p) (.inr (.inr v)) := id
 
 @[simp]
 theorem not_splitCellGraph_adj_center_inl {V : Type*} (G : SimpleGraph V)
-    (cells : Finset (Finset V)) (v : V) (p : {p : cells × V // p.2 ∈ p.1.1}) :
+    (cells : Finset (Finset V)) (v : V) (p : {p : cells × V // p.2 ∈ p.1.val}) :
     ¬ (splitCellGraph G cells).Adj (.inr (.inr v)) (.inl p) := id
 
 @[simp]
 theorem not_splitCellGraph_adj_sub_sub {V : Type*} (G : SimpleGraph V)
-    (cells : Finset (Finset V)) (p q : {p : cells × V // p.2 ∈ p.1.1}) :
+    (cells : Finset (Finset V)) (p q : {p : cells × V // p.2 ∈ p.1.val}) :
     ¬ (splitCellGraph G cells).Adj (.inr (.inl p)) (.inr (.inl q)) := id
 
 @[simp]
@@ -112,19 +115,19 @@ private noncomputable def splitCellPhi {V : Type*} {G : SimpleGraph V}
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    (v : V) : {p : cells × V // p.2 ∈ p.1.1} :=
+    (v : V) : {p : cells × V // p.2 ∈ p.1.val} :=
   ⟨(⟨(huniq v (μ.val v) (hμ v)).choose, (huniq v (μ.val v) (hμ v)).choose_spec.1.1⟩, v),
     (huniq v (μ.val v) (hμ v)).choose_spec.1.2.1⟩
 
 private lemma splitCellPhi_snd {V : Type*} {G : SimpleGraph V} {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v)) (v : V) :
-    (splitCellPhi huniq μ hμ v).1.2 = v := rfl
+    (splitCellPhi huniq μ hμ v).val.2 = v := rfl
 
 private lemma splitCellPhi_cell_symm {V : Type*} {G : SimpleGraph V} {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v)) (v : V) :
-    (splitCellPhi huniq μ hμ (μ.val v)).1.1 = (splitCellPhi huniq μ hμ v).1.1 := by
+    (splitCellPhi huniq μ hμ (μ.val v)).val.1 = (splitCellPhi huniq μ hμ v).val.1 := by
   have hmv_spec := (huniq (μ.val v) (μ.val (μ.val v)) (hμ (μ.val v))).choose_spec.1
   have hv_mem : v ∈ (huniq (μ.val v) (μ.val (μ.val v)) (hμ (μ.val v))).choose :=
     Eq.subst (motive := fun z ↦ z ∈ (huniq (μ.val v) (μ.val (μ.val v)) (hμ (μ.val v))).choose)
@@ -138,14 +141,14 @@ private noncomputable def splitCellForwardFun {V : Type*} [DecidableEq V] {G : S
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v)) :
-    ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) →
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)
+    ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) →
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)
   | .inr (.inr v) => .inr (.inl (splitCellPhi huniq μ hμ v))
   | .inr (.inl p) =>
-      if p = splitCellPhi huniq μ hμ p.1.2 then .inr (.inr p.1.2) else .inl p
+      if p = splitCellPhi huniq μ hμ p.val.2 then .inr (.inr p.val.2) else .inl p
   | .inl p =>
-      if p = splitCellPhi huniq μ hμ p.1.2 then
-        .inl (splitCellPhi huniq μ hμ (μ.val p.1.2))
+      if p = splitCellPhi huniq μ hμ p.val.2 then
+        .inl (splitCellPhi huniq μ hμ (μ.val p.val.2))
       else .inr (.inl p)
 
 private lemma splitCellForwardFun_center {V : Type*} [DecidableEq V] {G : SimpleGraph V}
@@ -159,8 +162,8 @@ private lemma splitCellForwardFun_sub_of_eq {V : Type*} [DecidableEq V] {G : Sim
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    {p : {p : cells × V // p.2 ∈ p.1.1}} (hp : p = splitCellPhi huniq μ hμ p.1.2) :
-    splitCellForwardFun huniq μ hμ (.inr (.inl p)) = .inr (.inr p.1.2) := by
+    {p : {p : cells × V // p.2 ∈ p.1.val}} (hp : p = splitCellPhi huniq μ hμ p.val.2) :
+    splitCellForwardFun huniq μ hμ (.inr (.inl p)) = .inr (.inr p.val.2) := by
   dsimp [splitCellForwardFun]
   split_ifs
   rfl
@@ -169,7 +172,7 @@ private lemma splitCellForwardFun_sub_of_ne {V : Type*} [DecidableEq V] {G : Sim
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    {p : {p : cells × V // p.2 ∈ p.1.1}} (hp : p ≠ splitCellPhi huniq μ hμ p.1.2) :
+    {p : {p : cells × V // p.2 ∈ p.1.val}} (hp : p ≠ splitCellPhi huniq μ hμ p.val.2) :
     splitCellForwardFun huniq μ hμ (.inr (.inl p)) = .inl p := by
   dsimp [splitCellForwardFun]
   split_ifs with h
@@ -180,9 +183,9 @@ private lemma splitCellForwardFun_inl_of_eq {V : Type*} [DecidableEq V] {G : Sim
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    {p : {p : cells × V // p.2 ∈ p.1.1}} (hp : p = splitCellPhi huniq μ hμ p.1.2) :
+    {p : {p : cells × V // p.2 ∈ p.1.val}} (hp : p = splitCellPhi huniq μ hμ p.val.2) :
     splitCellForwardFun huniq μ hμ (.inl p) =
-      .inl (splitCellPhi huniq μ hμ (μ.val p.1.2)) := by
+      .inl (splitCellPhi huniq μ hμ (μ.val p.val.2)) := by
   dsimp [splitCellForwardFun]
   split_ifs
   rfl
@@ -191,7 +194,7 @@ private lemma splitCellForwardFun_inl_of_ne {V : Type*} [DecidableEq V] {G : Sim
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    {p : {p : cells × V // p.2 ∈ p.1.1}} (hp : p ≠ splitCellPhi huniq μ hμ p.1.2) :
+    {p : {p : cells × V // p.2 ∈ p.1.val}} (hp : p ≠ splitCellPhi huniq μ hμ p.val.2) :
     splitCellForwardFun huniq μ hμ (.inl p) = .inr (.inl p) := by
   dsimp [splitCellForwardFun]
   split_ifs with h
@@ -201,10 +204,10 @@ private lemma splitCellForwardFun_inl_of_ne {V : Type*} [DecidableEq V] {G : Sim
 private lemma splitCell_center_partner {V : Type*} {G : SimpleGraph V}
     {cells : Finset (Finset V)}
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)}
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)}
     (hμ' : ∀ x, (splitCellGraph G cells).Adj x (μ'.val x)) (v : V) :
-    ∃ p : {p : cells × V // p.2 ∈ p.1.1},
-      μ'.val (.inr (.inr v)) = .inr (.inl p) ∧ p.1.2 = v := by
+    ∃ p : {p : cells × V // p.2 ∈ p.1.val},
+      μ'.val (.inr (.inr v)) = .inr (.inl p) ∧ p.val.2 = v := by
   have hadj := hμ' (.inr (.inr v))
   rcases hx : μ'.val (.inr (.inr v)) with p | (p | v')
   · simp [hx] at hadj
@@ -213,43 +216,43 @@ private lemma splitCell_center_partner {V : Type*} {G : SimpleGraph V}
 
 private lemma splitCell_sub_ne {V : Type*} {G : SimpleGraph V} {cells : Finset (Finset V)}
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)}
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)}
     (hμ' : ∀ x, (splitCellGraph G cells).Adj x (μ'.val x))
-    (φ : V → {p : cells × V // p.2 ∈ p.1.1})
+    (φ : V → {p : cells × V // p.2 ∈ p.1.val})
     (hφ : ∀ v, μ'.val (.inr (.inr v)) = .inr (.inl (φ v)))
-    (p : {p : cells × V // p.2 ∈ p.1.1}) (hp : p ≠ φ p.1.2) :
+    (p : {p : cells × V // p.2 ∈ p.1.val}) (hp : p ≠ φ p.val.2) :
     μ'.val (.inr (.inl p)) = .inl p := by
   have hadj := hμ' (.inr (.inl p))
   rcases hx : μ'.val (.inr (.inl p)) with q | (q | v)
   · have hpq : p = q := by simpa [hx] using hadj
     exact hpq ▸ rfl
   · simp [hx] at hadj
-  · have hpv : p.1.2 = v := by simpa [hx] using hadj
+  · have hpv : p.val.2 = v := by simpa [hx] using hadj
     subst hpv
-    have hback := (μ'.apply_eq_of_apply_eq hx).symm.trans (hφ p.1.2)
+    have hback := (μ'.apply_eq_of_apply_eq hx).symm.trans (hφ p.val.2)
     exact False.elim (hp (Sum.inl.inj (Sum.inr.inj hback)))
 
 private lemma splitCell_cell_partner {V : Type*} {G : SimpleGraph V}
     {cells : Finset (Finset V)}
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)}
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)}
     (hμ' : ∀ x, (splitCellGraph G cells).Adj x (μ'.val x))
-    (φ : V → {p : cells × V // p.2 ∈ p.1.1})
+    (φ : V → {p : cells × V // p.2 ∈ p.1.val})
     (hφ : ∀ v, μ'.val (.inr (.inr v)) = .inr (.inl (φ v)))
-    (hφ2 : ∀ v, (φ v).1.2 = v) (v : V) :
-    ∃ w : V, μ'.val (.inl (φ v)) = .inl (φ w) ∧ (φ v).1.1 = (φ w).1.1 ∧ w ≠ v := by
+    (hφ2 : ∀ v, (φ v).val.2 = v) (v : V) :
+    ∃ w : V, μ'.val (.inl (φ v)) = .inl (φ w) ∧ (φ v).val.1 = (φ w).val.1 ∧ w ≠ v := by
   have hadj := hμ' (.inl (φ v))
   rcases hx : μ'.val (.inl (φ v)) with q | (q | v')
-  · have hq1 : (φ v).1.1 = q.1.1 ∧ (φ v).1.2 ≠ q.1.2 := by simpa [hx] using hadj
-    have hqφ : q = φ q.1.2 := by
+  · have hq1 : (φ v).val.1 = q.val.1 ∧ (φ v).val.2 ≠ q.val.2 := by simpa [hx] using hadj
+    have hqφ : q = φ q.val.2 := by
       by_contra hnot
       have hsub := splitCell_sub_ne hμ' φ hφ q hnot
       have hback := (μ'.apply_eq_of_apply_eq hx).symm.trans
         (μ'.apply_eq_of_apply_eq (x := .inr (.inl q)) hsub)
       exact Sum.inl_ne_inr hback
-    refine ⟨q.1.2, ?_, ?_, ?_⟩
+    refine ⟨q.val.2, ?_, ?_, ?_⟩
     · exact congrArg Sum.inl hqφ
-    · exact hq1.1.trans (congrArg (fun x : {p : cells × V // p.2 ∈ p.1.1} ↦ x.1.1) hqφ)
+    · exact hq1.1.trans (congrArg (fun x : {p : cells × V // p.2 ∈ p.1.val} ↦ x.val.1) hqφ)
     · rw [hφ2 v] at hq1
       exact hq1.2.symm
   · have hqp : φ v = q := by simpa [hx] using hadj
@@ -262,44 +265,44 @@ private noncomputable def splitCellBackward {V : Type*}
     {G : SimpleGraph V} {cells : Finset (Finset V)}
     (hcells : ∀ T ∈ cells, (T : Set V).Pairwise G.Adj)
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)}
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)}
     (hμ' : ∀ x, (splitCellGraph G cells).Adj x (μ'.val x)) :
     {μ : TauCeti.PerfectMatching V // ∀ v, G.Adj v (μ.val v)} :=
-  let φ : V → {p : cells × V // p.2 ∈ p.1.1} := fun v ↦ (splitCell_center_partner hμ' v).choose
+  let φ : V → {p : cells × V // p.2 ∈ p.1.val} := fun v ↦ (splitCell_center_partner hμ' v).choose
   have hφ_eq : ∀ v, μ'.val (.inr (.inr v)) = .inr (.inl (φ v)) :=
     fun v ↦ (splitCell_center_partner hμ' v).choose_spec.1
-  have hφ2 : ∀ v, (φ v).1.2 = v :=
+  have hφ2 : ∀ v, (φ v).val.2 = v :=
     fun v ↦ (splitCell_center_partner hμ' v).choose_spec.2
   let f : V → V := fun v ↦ (splitCell_cell_partner hμ' φ hφ_eq hφ2 v).choose
   have hf_eq : ∀ v, μ'.val (.inl (φ v)) = .inl (φ (f v)) :=
     fun v ↦ (splitCell_cell_partner hμ' φ hφ_eq hφ2 v).choose_spec.1
-  have hf_cell : ∀ v, (φ v).1.1 = (φ (f v)).1.1 :=
+  have hf_cell : ∀ v, (φ v).val.1 = (φ (f v)).val.1 :=
     fun v ↦ (splitCell_cell_partner hμ' φ hφ_eq hφ2 v).choose_spec.2.1
   have hf_ne : ∀ v, f v ≠ v :=
     fun v ↦ (splitCell_cell_partner hμ' φ hφ_eq hφ2 v).choose_spec.2.2
   have hf_inv : Function.Involutive f := fun v ↦ by
     have hback := μ'.apply_eq_of_apply_eq (hf_eq v)
     have heq := Sum.inl.inj (hback.symm.trans (hf_eq (f v)))
-    have h2 := congrArg (fun p : {p : cells × V // p.2 ∈ p.1.1} ↦ p.1.2) heq
+    have h2 := congrArg (fun p : {p : cells × V // p.2 ∈ p.1.val} ↦ p.val.2) heq
     rw [hφ2, hφ2] at h2
     exact h2.symm
   ⟨TauCeti.PerfectMatching.ofInvolutive hf_inv hf_ne, fun v ↦ by
     rw [TauCeti.PerfectMatching.ofInvolutive_apply]
-    have hv_mem : v ∈ (φ v).1.1.1 := by
-      have hm := (φ v).2
+    have hv_mem : v ∈ (φ v).val.1.val := by
+      have hm := (φ v).property
       rwa [hφ2 v] at hm
-    have hfv_mem : f v ∈ (φ v).1.1.1 := by
-      have hm := (φ (f v)).2
+    have hfv_mem : f v ∈ (φ v).val.1.val := by
+      have hm := (φ (f v)).property
       rwa [← hf_cell v, hφ2 (f v)] at hm
-    exact hcells (φ v).1.1.1 (φ v).1.1.2 hv_mem hfv_mem (hf_ne v).symm⟩
+    exact hcells (φ v).val.1.val (φ v).val.1.property hv_mem hfv_mem (hf_ne v).symm⟩
 
 private lemma splitCellBackward_val {V : Type*}
     {G : SimpleGraph V} {cells : Finset (Finset V)}
     (hcells : ∀ T ∈ cells, (T : Set V).Pairwise G.Adj)
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V)}
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V)}
     (hμ' : ∀ x, (splitCellGraph G cells).Adj x (μ'.val x)) (v : V) :
-    (splitCellBackward hcells hμ').1.val v =
+    (splitCellBackward hcells hμ').val.val v =
       (splitCell_cell_partner hμ'
         (fun u ↦ (splitCell_center_partner hμ' u).choose)
         (fun u ↦ (splitCell_center_partner hμ' u).choose_spec.1)
@@ -313,21 +316,21 @@ private lemma splitCellForwardFun_involutive {V : Type*} [DecidableEq V] {G : Si
     Function.Involutive (splitCellForwardFun huniq μ hμ) := by
   intro x
   rcases x with p | (p | v)
-  · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
-    · have hp2 : splitCellPhi huniq μ hμ (μ.val p.1.2) =
-          splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ (μ.val p.1.2)).1.2 := rfl
+  · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
+    · have hp2 : splitCellPhi huniq μ hμ (μ.val p.val.2) =
+          splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ (μ.val p.val.2)).val.2 := rfl
       rw [splitCellForwardFun_inl_of_eq huniq μ hμ hp,
         splitCellForwardFun_inl_of_eq huniq μ hμ hp2, splitCellPhi_snd, μ.apply_apply]
       exact congrArg Sum.inl hp.symm
     · rw [splitCellForwardFun_inl_of_ne huniq μ hμ hp,
         splitCellForwardFun_sub_of_ne huniq μ hμ hp]
-  · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
+  · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
     · rw [splitCellForwardFun_sub_of_eq huniq μ hμ hp, splitCellForwardFun_center]
       exact congrArg (Sum.inr ∘ Sum.inl) hp.symm
     · rw [splitCellForwardFun_sub_of_ne huniq μ hμ hp,
         splitCellForwardFun_inl_of_ne huniq μ hμ hp]
   · have hp3 : splitCellPhi huniq μ hμ v =
-        splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ v).1.2 := rfl
+        splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ v).val.2 := rfl
     rw [splitCellForwardFun_center, splitCellForwardFun_sub_of_eq huniq μ hμ hp3,
       splitCellPhi_snd]
 
@@ -335,17 +338,17 @@ private lemma splitCellForwardFun_ne {V : Type*} [DecidableEq V] {G : SimpleGrap
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    (x : {p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) :
+    (x : {p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) :
     splitCellForwardFun huniq μ hμ x ≠ x := by
   rcases x with p | (p | v)
-  · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
+  · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
     · rw [splitCellForwardFun_inl_of_eq huniq μ hμ hp]
       intro heq
-      exact μ.apply_ne p.1.2
-        (congrArg (fun q : {p : cells × V // p.2 ∈ p.1.1} ↦ q.1.2) (Sum.inl.inj heq))
+      exact μ.apply_ne p.val.2
+        (congrArg (fun q : {p : cells × V // p.2 ∈ p.1.val} ↦ q.val.2) (Sum.inl.inj heq))
     · rw [splitCellForwardFun_inl_of_ne huniq μ hμ hp]
       exact Sum.inr_ne_inl
-  · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
+  · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
     · rw [splitCellForwardFun_sub_of_eq huniq μ hμ hp]
       exact fun heq ↦ Sum.inr_ne_inl (Sum.inr.inj heq)
     · rw [splitCellForwardFun_sub_of_ne huniq μ hμ hp]
@@ -358,19 +361,19 @@ private noncomputable def splitCellForward {V : Type*} [DecidableEq V] {G : Simp
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v)) :
     {μ' : TauCeti.PerfectMatching
-      ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) //
+      ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) //
       ∀ x, (splitCellGraph G cells).Adj x (μ'.val x)} :=
   ⟨TauCeti.PerfectMatching.ofInvolutive (splitCellForwardFun_involutive huniq μ hμ)
     (splitCellForwardFun_ne huniq μ hμ), fun x ↦ by
     rw [TauCeti.PerfectMatching.ofInvolutive_apply]
     rcases x with p | (p | v)
-    · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
+    · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
       · rw [splitCellForwardFun_inl_of_eq huniq μ hμ hp, splitCellGraph_adj_inl_inl,
           splitCellPhi_snd]
-        exact ⟨(congrArg (fun q : {p : cells × V // p.2 ∈ p.1.1} ↦ q.1.1) hp).trans
-          (splitCellPhi_cell_symm huniq μ hμ p.1.2).symm, (μ.apply_ne p.1.2).symm⟩
+        exact ⟨(congrArg (fun q : {p : cells × V // p.2 ∈ p.1.val} ↦ q.val.1) hp).trans
+          (splitCellPhi_cell_symm huniq μ hμ p.val.2).symm, (μ.apply_ne p.val.2).symm⟩
       · rw [splitCellForwardFun_inl_of_ne huniq μ hμ hp, splitCellGraph_adj_inl_sub]
-    · by_cases hp : p = splitCellPhi huniq μ hμ p.1.2
+    · by_cases hp : p = splitCellPhi huniq μ hμ p.val.2
       · rw [splitCellForwardFun_sub_of_eq huniq μ hμ hp, splitCellGraph_adj_sub_center]
       · rw [splitCellForwardFun_sub_of_ne huniq μ hμ hp, splitCellGraph_adj_sub_inl]
     · rw [splitCellForwardFun_center, splitCellGraph_adj_center_sub, splitCellPhi_snd]⟩
@@ -379,8 +382,8 @@ private lemma splitCellForward_val {V : Type*} [DecidableEq V] {G : SimpleGraph 
     {cells : Finset (Finset V)}
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T)
     (μ : TauCeti.PerfectMatching V) (hμ : ∀ v, G.Adj v (μ.val v))
-    (x : {p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) :
-    (splitCellForward huniq μ hμ).1.val x = splitCellForwardFun huniq μ hμ x :=
+    (x : {p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) :
+    (splitCellForward huniq μ hμ).val.val x = splitCellForwardFun huniq μ hμ x :=
   TauCeti.PerfectMatching.ofInvolutive_apply _ _ x
 
 private noncomputable def splitCellPerfectMatchingEquiv {V : Type*} [DecidableEq V]
@@ -389,88 +392,88 @@ private noncomputable def splitCellPerfectMatchingEquiv {V : Type*} [DecidableEq
     (huniq : ∀ u v, G.Adj u v → ∃! T, T ∈ cells ∧ u ∈ T ∧ v ∈ T) :
     {μ : TauCeti.PerfectMatching V // ∀ v, G.Adj v (μ.val v)} ≃
       {μ' : TauCeti.PerfectMatching
-        ({p : cells × V // p.2 ∈ p.1.1} ⊕ {p : cells × V // p.2 ∈ p.1.1} ⊕ V) //
+        ({p : cells × V // p.2 ∈ p.1.val} ⊕ {p : cells × V // p.2 ∈ p.1.val} ⊕ V) //
         ∀ x, (splitCellGraph G cells).Adj x (μ'.val x)} where
   toFun := fun ⟨μ, hμ⟩ ↦ splitCellForward huniq μ hμ
   invFun := fun ⟨_, hμ'⟩ ↦ splitCellBackward hcells hμ'
   left_inv := fun ⟨μ, hμ⟩ ↦ by
     refine Subtype.ext (Subtype.ext (Equiv.ext fun v ↦ ?_))
     set res := splitCellForward huniq μ hμ
-    let φ0 : V → {p : cells × V // p.2 ∈ p.1.1} :=
-      fun x ↦ (splitCell_center_partner res.2 x).choose
-    have hφ0_eq : ∀ x : V, res.1.val (.inr (.inr x)) = .inr (.inl (φ0 x)) :=
-      fun x ↦ (splitCell_center_partner res.2 x).choose_spec.1
-    have hφ0_snd : ∀ x : V, (φ0 x).1.2 = x :=
-      fun x ↦ (splitCell_center_partner res.2 x).choose_spec.2
+    let φ0 : V → {p : cells × V // p.2 ∈ p.1.val} :=
+      fun x ↦ (splitCell_center_partner res.property x).choose
+    have hφ0_eq : ∀ x : V, res.val.val (.inr (.inr x)) = .inr (.inl (φ0 x)) :=
+      fun x ↦ (splitCell_center_partner res.property x).choose_spec.1
+    have hφ0_snd : ∀ x : V, (φ0 x).val.2 = x :=
+      fun x ↦ (splitCell_center_partner res.property x).choose_spec.2
     have hcenter_eq : ∀ x : V, φ0 x = splitCellPhi huniq μ hμ x := by
       intro x
-      have hres : res.1.val (.inr (.inr x)) = .inr (.inl (splitCellPhi huniq μ hμ x)) :=
+      have hres : res.val.val (.inr (.inr x)) = .inr (.inl (splitCellPhi huniq μ hμ x)) :=
         (splitCellForward_val huniq μ hμ (.inr (.inr x))).trans
           (splitCellForwardFun_center huniq μ hμ x)
       exact Sum.inl.inj (Sum.inr.inj ((hφ0_eq x).symm.trans hres))
-    set w := (splitCell_cell_partner res.2 φ0 hφ0_eq hφ0_snd v).choose
-    have hcell_spec : res.1.val (.inl (φ0 v)) = .inl (φ0 w) :=
-      (splitCell_cell_partner res.2 φ0 hφ0_eq hφ0_snd v).choose_spec.1
+    set w := (splitCell_cell_partner res.property φ0 hφ0_eq hφ0_snd v).choose
+    have hcell_spec : res.val.val (.inl (φ0 v)) = .inl (φ0 w) :=
+      (splitCell_cell_partner res.property φ0 hφ0_eq hφ0_snd v).choose_spec.1
     rw [hcenter_eq v] at hcell_spec
     have hp1 : splitCellPhi huniq μ hμ v =
-        splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ v).1.2 := rfl
-    have hres_inl : res.1.val (.inl (splitCellPhi huniq μ hμ v)) =
+        splitCellPhi huniq μ hμ (splitCellPhi huniq μ hμ v).val.2 := rfl
+    have hres_inl : res.val.val (.inl (splitCellPhi huniq μ hμ v)) =
         .inl (splitCellPhi huniq μ hμ (μ.val v)) :=
       (splitCellForward_val huniq μ hμ (.inl (splitCellPhi huniq μ hμ v))).trans
         (splitCellForwardFun_inl_of_eq huniq μ hμ hp1)
     have hφ_eq : φ0 w = splitCellPhi huniq μ hμ (μ.val v) :=
       Sum.inl.inj (hcell_spec.symm.trans hres_inl)
-    have h2 := congrArg (fun p : {p : cells × V // p.2 ∈ p.1.1} ↦ p.1.2) hφ_eq
+    have h2 := congrArg (fun p : {p : cells × V // p.2 ∈ p.1.val} ↦ p.val.2) hφ_eq
     rw [hφ0_snd w, splitCellPhi_snd] at h2
-    exact (splitCellBackward_val hcells res.2 v).trans h2
+    exact (splitCellBackward_val hcells res.property v).trans h2
   right_inv := fun ⟨μ', hμ'⟩ ↦ by
     refine Subtype.ext (Subtype.ext (Equiv.ext fun x ↦ ?_))
-    let φ' : V → {p : cells × V // p.2 ∈ p.1.1} :=
+    let φ' : V → {p : cells × V // p.2 ∈ p.1.val} :=
       fun v ↦ (splitCell_center_partner hμ' v).choose
     have hφ'_eq : ∀ v, μ'.val (.inr (.inr v)) = .inr (.inl (φ' v)) :=
       fun v ↦ (splitCell_center_partner hμ' v).choose_spec.1
-    have hφ'2 : ∀ v, (φ' v).1.2 = v :=
+    have hφ'2 : ∀ v, (φ' v).val.2 = v :=
       fun v ↦ (splitCell_center_partner hμ' v).choose_spec.2
     let f : V → V := fun v ↦ (splitCell_cell_partner hμ' φ' hφ'_eq hφ'2 v).choose
     have hf_eq : ∀ v, μ'.val (.inl (φ' v)) = .inl (φ' (f v)) :=
       fun v ↦ (splitCell_cell_partner hμ' φ' hφ'_eq hφ'2 v).choose_spec.1
-    have hf_cell : ∀ v, (φ' v).1.1 = (φ' (f v)).1.1 :=
+    have hf_cell : ∀ v, (φ' v).val.1 = (φ' (f v)).val.1 :=
       fun v ↦ (splitCell_cell_partner hμ' φ' hφ'_eq hφ'2 v).choose_spec.2.1
-    have hμ_adj : ∀ v : V, G.Adj v ((splitCellBackward hcells hμ').1.val v) :=
-      (splitCellBackward hcells hμ').2
-    have hμ_val : ∀ v : V, (splitCellBackward hcells hμ').1.val v = f v :=
+    have hμ_adj : ∀ v : V, G.Adj v ((splitCellBackward hcells hμ').val.val v) :=
+      (splitCellBackward hcells hμ').property
+    have hμ_val : ∀ v : V, (splitCellBackward hcells hμ').val.val v = f v :=
       fun v ↦ splitCellBackward_val hcells hμ' v
     have hφ_eq : ∀ v : V,
-        splitCellPhi huniq (splitCellBackward hcells hμ').1 hμ_adj v = φ' v := by
+        splitCellPhi huniq (splitCellBackward hcells hμ').val hμ_adj v = φ' v := by
       intro v
-      have hu_uniq := (huniq v ((splitCellBackward hcells hμ').1.val v) (hμ_adj v)).choose_spec.2
-      have hv_mem : v ∈ (φ' v).1.1.1 := by
-        have hm := (φ' v).2
+      have hu_uniq := (huniq v ((splitCellBackward hcells hμ').val.val v) (hμ_adj v)).choose_spec.2
+      have hv_mem : v ∈ (φ' v).val.1.val := by
+        have hm := (φ' v).property
         rwa [hφ'2 v] at hm
-      have hfv_mem : (splitCellBackward hcells hμ').1.val v ∈ (φ' v).1.1.1 := by
-        have hm := (φ' (f v)).2
+      have hfv_mem : (splitCellBackward hcells hμ').val.val v ∈ (φ' v).val.1.val := by
+        have hm := (φ' (f v)).property
         rw [← hf_cell v, hφ'2 (f v), ← hμ_val v] at hm
         exact hm
-      have hT : (φ' v).1.1.1 =
-          (huniq v ((splitCellBackward hcells hμ').1.val v) (hμ_adj v)).choose :=
-        hu_uniq (φ' v).1.1.1 ⟨(φ' v).1.1.2, hv_mem, hfv_mem⟩
+      have hT : (φ' v).val.1.val =
+          (huniq v ((splitCellBackward hcells hμ').val.val v) (hμ_adj v)).choose :=
+        hu_uniq (φ' v).val.1.val ⟨(φ' v).val.1.property, hv_mem, hfv_mem⟩
       exact Subtype.ext (Prod.ext (Subtype.ext hT.symm) (hφ'2 v).symm)
     rw [splitCellForward_val]
     rcases x with p | (p | v)
-    · by_cases hp : p = splitCellPhi huniq (splitCellBackward hcells hμ').1 hμ_adj p.1.2
-      · have hp' : p = φ' p.1.2 := hp.trans (hφ_eq p.1.2)
-        rw [splitCellForwardFun_inl_of_eq huniq _ hμ_adj hp, hμ_val p.1.2, hφ_eq (f p.1.2),
-          ← hf_eq p.1.2, ← hp']
-      · have hp' : p ≠ φ' p.1.2 := fun h ↦ hp (h.trans (hφ_eq p.1.2).symm)
+    · by_cases hp : p = splitCellPhi huniq (splitCellBackward hcells hμ').val hμ_adj p.val.2
+      · have hp' : p = φ' p.val.2 := hp.trans (hφ_eq p.val.2)
+        rw [splitCellForwardFun_inl_of_eq huniq _ hμ_adj hp, hμ_val p.val.2, hφ_eq (f p.val.2),
+          ← hf_eq p.val.2, ← hp']
+      · have hp' : p ≠ φ' p.val.2 := fun h ↦ hp (h.trans (hφ_eq p.val.2).symm)
         rw [splitCellForwardFun_inl_of_ne huniq _ hμ_adj hp]
         exact (μ'.apply_eq_of_apply_eq (splitCell_sub_ne hμ' φ' hφ'_eq p hp')).symm
-    · by_cases hp : p = splitCellPhi huniq (splitCellBackward hcells hμ').1 hμ_adj p.1.2
-      · have hp' : p = φ' p.1.2 := hp.trans (hφ_eq p.1.2)
+    · by_cases hp : p = splitCellPhi huniq (splitCellBackward hcells hμ').val hμ_adj p.val.2
+      · have hp' : p = φ' p.val.2 := hp.trans (hφ_eq p.val.2)
         rw [splitCellForwardFun_sub_of_eq huniq _ hμ_adj hp, hp']
-        have hback := (μ'.apply_eq_of_apply_eq (hφ'_eq p.1.2)).symm
-        rw [hφ'2 p.1.2]
+        have hback := (μ'.apply_eq_of_apply_eq (hφ'_eq p.val.2)).symm
+        rw [hφ'2 p.val.2]
         exact hback
-      · have hp' : p ≠ φ' p.1.2 := fun h ↦ hp (h.trans (hφ_eq p.1.2).symm)
+      · have hp' : p ≠ φ' p.val.2 := fun h ↦ hp (h.trans (hφ_eq p.val.2).symm)
         rw [splitCellForwardFun_sub_of_ne huniq _ hμ_adj hp]
         exact (splitCell_sub_ne hμ' φ' hφ'_eq p hp').symm
     · rw [splitCellForwardFun_center, hφ_eq v, ← hφ'_eq v]

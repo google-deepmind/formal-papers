@@ -61,6 +61,11 @@ preorder-general version as `Order.Ideal.isCompactElement_principal_of_preorder`
   `Order.isAlgebraicPreorder_set_nat`,
   `Order.exists_isDirectedComplete_isContinuousPreorder_not_isAlgebraicPreorder`: `[Nontrivial]`
   positive and negative witnesses separating algebraic from continuous dcpos.
+
+## References
+
+* Xiaodong Jia, Qingguo Li, Wei Luan, *Separating domains from algebraic domains*,
+  arXiv:2504.04189 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,26 +248,26 @@ theorem isAlgebraicPreorder_of_wellFoundedGT {P : Type*} [Preorder P] [WellFound
 /-- A preorder `Q` is a *Scott-continuous retract* of a preorder `P` if there exist Scott-continuous
 maps `f : P → Q` and `g : Q → P` satisfying `f ∘ g = id`. -/
 def IsScottRetract (Q : Type u) (P : Type v) [Preorder Q] [Preorder P] : Prop :=
-  ∃ (f : P → Q) (g : Q → P), ScottContinuous f ∧ ScottContinuous g ∧ f ∘ g = id
+  ∃ (f : P → Q) (g : Q → P), UpperScottContinuous f ∧ UpperScottContinuous g ∧ f ∘ g = id
 
 /-- Unfolding equation for `Order.IsScottRetract`. -/
 theorem isScottRetract_def (Q : Type u) (P : Type v) [Preorder Q] [Preorder P] :
     IsScottRetract Q P =
-      (∃ (f : P → Q) (g : Q → P), ScottContinuous f ∧ ScottContinuous g ∧ f ∘ g = id) :=
+      (∃ (f : P → Q) (g : Q → P), UpperScottContinuous f ∧ UpperScottContinuous g ∧ f ∘ g = id) :=
   rfl
 
 /-- Characterization of `Order.IsScottRetract`. -/
 @[simp, grind =]
 theorem isScottRetract_iff {Q : Type u} {P : Type v} [Preorder Q] [Preorder P] :
     IsScottRetract Q P ↔
-      ∃ (f : P → Q) (g : Q → P), ScottContinuous f ∧ ScottContinuous g ∧ f ∘ g = id :=
+      ∃ (f : P → Q) (g : Q → P), UpperScottContinuous f ∧ UpperScottContinuous g ∧ f ∘ g = id :=
   Iff.rfl
 
 namespace IsScottRetract
 
 /-- Reflexivity of `Order.IsScottRetract`. -/
 theorem refl (P : Type u) [Preorder P] : IsScottRetract P P :=
-  ⟨id, id, ScottContinuous.id, ScottContinuous.id, rfl⟩
+  ⟨id, id, UpperScottContinuous.id, UpperScottContinuous.id, rfl⟩
 
 /-- Transitivity of `Order.IsScottRetract`. -/
 theorem trans {Q : Type u} {P : Type v} {R : Type w} [Preorder Q] [Preorder P] [Preorder R]
@@ -330,20 +335,20 @@ theorem isScottRetract_iff_exists_continuousMap {Q : Type u} {P : Type v}
   constructor
   · rintro ⟨f, g, hf, hg, hfg⟩
     have hfc : Continuous f :=
-      (scottContinuousOn_iff_continuous (α := P) (β := Q) (fun _ _ _ ↦ mem_univ _)).mp
-        (scottContinuousOn_univ.mpr hf)
+      (upperScottContinuousOn_iff_continuous (α := P) (β := Q) (fun _ _ _ ↦ mem_univ _)).mp
+        (upperScottContinuousOn_univ.mpr hf)
     have hgc : Continuous g :=
-      (scottContinuousOn_iff_continuous (α := Q) (β := P) (fun _ _ _ ↦ mem_univ _)).mp
-        (scottContinuousOn_univ.mpr hg)
+      (upperScottContinuousOn_iff_continuous (α := Q) (β := P) (fun _ _ _ ↦ mem_univ _)).mp
+        (upperScottContinuousOn_univ.mpr hg)
     exact ⟨⟨f, hfc⟩, ⟨g, hgc⟩, ContinuousMap.ext fun q ↦ congrFun hfg q⟩
   · rintro ⟨f, g, hfg⟩
-    have hf : ScottContinuous f :=
-      scottContinuousOn_univ.mp
-        ((scottContinuousOn_iff_continuous (α := P) (β := Q) (fun _ _ _ ↦ mem_univ _)).mpr
+    have hf : UpperScottContinuous f :=
+      upperScottContinuousOn_univ.mp
+        ((upperScottContinuousOn_iff_continuous (α := P) (β := Q) (fun _ _ _ ↦ mem_univ _)).mpr
           f.continuous)
-    have hg : ScottContinuous g :=
-      scottContinuousOn_univ.mp
-        ((scottContinuousOn_iff_continuous (α := Q) (β := P) (fun _ _ _ ↦ mem_univ _)).mpr
+    have hg : UpperScottContinuous g :=
+      upperScottContinuousOn_univ.mp
+        ((upperScottContinuousOn_iff_continuous (α := Q) (β := P) (fun _ _ _ ↦ mem_univ _)).mpr
           g.continuous)
     exact ⟨f, g, hf, hg, funext fun q ↦ congrArg (fun φ : C(Q, Q) ↦ φ q) hfg⟩
 
@@ -442,7 +447,7 @@ theorem isScottRetract_of_isContinuousPreorder (P : Type*) [PartialOrder P]
       lower' := fun _ _ hxy hy ↦ hy.mono hxy le_rfl
       nonempty' := IsContinuousPreorder.nonempty_wayBelow a
       directed' := IsContinuousPreorder.directedOn_wayBelow a }
-  have hf : ScottContinuous f := by
+  have hf : UpperScottContinuous f := by
     intro D hDne hDdir U hDlub
     have hflub_I : ∀ I : Ideal P, IsLUB (I : Set P) (f I) :=
       fun I ↦ isLUB_directedSup I.nonempty I.directed
@@ -452,7 +457,7 @@ theorem isScottRetract_of_isContinuousPreorder (P : Type*) [PartialOrder P]
     · refine (hflub_I U).2 fun x hxU ↦ ?_
       obtain ⟨I, hID, hxI⟩ := (mem_iff_exists_mem_of_isLUB hDne hDdir hDlub x).mp hxU
       exact ((hflub_I I).1 hxI).trans (hb ⟨I, hID, rfl⟩)
-  have hg : ScottContinuous g := by
+  have hg : UpperScottContinuous g := by
     intro D hDne hDdir a hDlub
     refine ⟨?_, fun B hB x hxa ↦ ?_⟩
     · rintro _ ⟨d, hdD, rfl⟩ x hxd
@@ -489,8 +494,8 @@ theorem wayBelow_iff {x y : unitInterval} : Order.WayBelow x y ↔ x < y ∨ x =
         have hn2 : (0 : ℝ) < (n + 2 : ℝ) := by positivity
         have hfrac_nonneg : (0 : ℝ) ≤ (n + 1 : ℝ) / (n + 2 : ℝ) := by positivity
         have hfrac_le : (n + 1 : ℝ) / (n + 2 : ℝ) ≤ 1 := (div_le_one hn2).mpr (by linarith)
-        exact ⟨mul_nonneg hfrac_nonneg x.2.1,
-          (mul_le_of_le_one_left x.2.1 hfrac_le).trans x.2.2⟩⟩
+        exact ⟨mul_nonneg hfrac_nonneg x.property.1,
+          (mul_le_of_le_one_left x.property.1 hfrac_le).trans x.property.2⟩⟩
     have hd_lt : ∀ n : ℕ, d n < x := fun n ↦ by
       rw [← Subtype.coe_lt_coe]
       have hn2 : (0 : ℝ) < (n + 2 : ℝ) := by positivity
@@ -505,7 +510,7 @@ theorem wayBelow_iff {x y : unitInterval} : Order.WayBelow x y ↔ x < y ∨ x =
       have hfrac : (m + 1 : ℝ) / (m + 2 : ℝ) ≤ (n + 1 : ℝ) / (n + 2 : ℝ) := by
         rw [div_le_div_iff₀ hm2 hn2]
         nlinarith
-      exact mul_le_mul_of_nonneg_right hfrac x.2.1
+      exact mul_le_mul_of_nonneg_right hfrac x.property.1
     let D : Set unitInterval := Set.range d
     have hDne : D.Nonempty := ⟨d 0, 0, rfl⟩
     have hDdir : DirectedOn (· ≤ ·) D := hd_mono.isChain_range.directedOn

@@ -37,6 +37,8 @@ measures on $[-L, L]^D$, and the $L^2$ Fisher-information total-variation shift 
 ## References
 
 * Smirnov, G. and Vershynin, R. (2026), *Discrepancy and Fisher information*.
+* Gleb Smirnov, Roman Vershynin, *Random sets are close to low-discrepancy sets*,
+  arXiv:2607.12263 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

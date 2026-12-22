@@ -25,6 +25,11 @@ functions, building on `AlmostAutomorphic`:
    `IsAsymptoticallyCompactAlmostAutomorphic`, `IsParamAsymptoticallyAlmostAutomorphic`), unique
    decomposition, range compactness, `asymptoticallyAlmostAutomorphicSubmodule`, `aaDecompEquiv`,
    and `aaaSumNorm`.
+
+## References
+
+* Alan Chávez, Lenin Quiñones Huatangari, *Vector valued piecewise continuous almost automorphic
+  functions and some consequences*, arXiv:2406.08088 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,25 +51,26 @@ variable (Q : ℕ → (ℕ → ℕ) → Prop)
 private noncomputable def diagChain : ℕ → { φ : ℕ → ℕ // StrictMono φ }
   | 0 => let h := hstep 0 id strictMono_id; ⟨Classical.choose h, (Classical.choose_spec h).1⟩
   | k + 1 =>
-      let prev := diagChain k; let h := hstep (k + 1) prev.1 prev.2
-      ⟨prev.1 ∘ Classical.choose h, prev.2.comp (Classical.choose_spec h).1⟩
+      let prev := diagChain k; let h := hstep (k + 1) prev.val prev.property
+      ⟨prev.val ∘ Classical.choose h, prev.property.comp (Classical.choose_spec h).1⟩
 
 private lemma diagStepAlpha_strictMono (k : ℕ) :
-    StrictMono (Classical.choose (hstep (k + 1) (diagChain Q hstep k).1 (diagChain Q hstep k).2)) :=
-  (Classical.choose_spec (hstep (k + 1) (diagChain Q hstep k).1 (diagChain Q hstep k).2)).1
+    StrictMono (Classical.choose (hstep (k +
+      1) (diagChain Q hstep k).val (diagChain Q hstep k).property)) :=
+  (Classical.choose_spec (hstep (k + 1) (diagChain Q hstep k).val (diagChain Q hstep k).property)).1
 
 private noncomputable def diagTailComp (k : ℕ) : ℕ → ℕ → ℕ
   | 0 => id
   | j + 1 => diagTailComp k j ∘
-      Classical.choose (hstep (k + j + 1) (diagChain Q hstep (k + j)).1
-        (diagChain Q hstep (k + j)).2)
+      Classical.choose (hstep (k + j + 1) (diagChain Q hstep (k + j)).val
+        (diagChain Q hstep (k + j)).property)
 
 private lemma diagTailComp_strictMono (k : ℕ) : ∀ j : ℕ, StrictMono (diagTailComp Q hstep k j)
   | 0 => strictMono_id
   | j + 1 => (diagTailComp_strictMono k j).comp (diagStepAlpha_strictMono Q hstep (k + j))
 
 private lemma diagChain_add_eq (k : ℕ) :
-    ∀ j : ℕ, (diagChain Q hstep (k + j)).1 = (diagChain Q hstep k).1 ∘ diagTailComp Q hstep k j
+    ∀ j : ℕ, (diagChain Q hstep (k + j)).val = (diagChain Q hstep k).val ∘ diagTailComp Q hstep k j
   | 0 => rfl
   | j + 1 => by rw [← add_assoc]; exact congrArg (· ∘ _) (diagChain_add_eq k j)
 
@@ -72,21 +78,21 @@ private lemma exists_strictMono_diagonal (Q : ℕ → (ℕ → ℕ) → Prop)
     (hstep : ∀ k (φ : ℕ → ℕ), StrictMono φ → ∃ α : ℕ → ℕ, StrictMono α ∧ Q k (φ ∘ α))
     (hsub : ∀ k (φ β : ℕ → ℕ), Q k φ → StrictMono β → Q k (φ ∘ β)) :
     ∃ d : ℕ → ℕ, StrictMono d ∧ ∀ k : ℕ, Q k (fun j ↦ d (k + j)) := by
-  let d : ℕ → ℕ := fun n ↦ (diagChain Q hstep n).1 n
+  let d : ℕ → ℕ := fun n ↦ (diagChain Q hstep n).val n
   refine ⟨d, strictMono_nat_of_lt_succ fun k ↦ ?_, fun k ↦ ?_⟩
-  · exact (diagChain Q hstep k).2 <| lt_of_lt_of_le (Nat.lt_succ_self k)
+  · exact (diagChain Q hstep k).property <| lt_of_lt_of_le (Nat.lt_succ_self k)
       ((diagStepAlpha_strictMono Q hstep k).id_le (k + 1))
   · let tail : ℕ → ℕ := fun j ↦ diagTailComp Q hstep k j (k + j)
     have htail : StrictMono tail := strictMono_nat_of_lt_succ fun j ↦
       (diagTailComp_strictMono Q hstep k j) <| lt_of_lt_of_le (Nat.lt_succ_self (k + j))
         ((diagStepAlpha_strictMono Q hstep (k + j)).id_le (k + j + 1))
-    have heq : (fun j ↦ d (k + j)) = (diagChain Q hstep k).1 ∘ tail := by
+    have heq : (fun j ↦ d (k + j)) = (diagChain Q hstep k).val ∘ tail := by
       ext j; simp [d, tail, diagChain_add_eq Q hstep k j]
-    have hspec : Q k (diagChain Q hstep k).1 := by
+    have hspec : Q k (diagChain Q hstep k).val := by
       cases k with
       | zero => exact (Classical.choose_spec (hstep 0 id strictMono_id)).2
-      | succ m => exact (Classical.choose_spec (hstep (m + 1) _ (diagChain Q hstep m).2)).2
-    rw [heq]; exact hsub k (diagChain Q hstep k).1 tail hspec htail
+      | succ m => exact (Classical.choose_spec (hstep (m + 1) _ (diagChain Q hstep m).property)).2
+    rw [heq]; exact hsub k (diagChain Q hstep k).val tail hspec htail
 
 end Diagonal
 
@@ -322,7 +328,7 @@ private def mkSubalgebra (P : (ℝ → E) → Prop) (h0 : P (fun _ ↦ 0)) (h1 :
   mul_mem' hf hg := hmul hf hg
   algebraMap_mem' r := by
     change P fun t : ℝ ↦ algebraMap 𝕜 (ℝ →ᵇ E) r t
-    simpa [BoundedContinuousFunction.algebraMap_apply] using hconst (r • (1 : E))
+    simpa only [algebraMap_apply] using hconst (algebraMap 𝕜 E r)
 
 /-- Unital `𝕜`-subalgebra of `ℝ →ᵇ E` consisting of almost automorphic functions. -/
 def almostAutomorphicSubalgebra : Subalgebra 𝕜 (ℝ →ᵇ E) :=
@@ -419,12 +425,12 @@ end Subalgebras
 section VanishingAtTop
 
 private lemma tendsto_Ici_zero_atTop_iff {α : Type*} {f : ℝ → α} {l : Filter α} :
-    Tendsto (fun t : Set.Ici (0 : ℝ) ↦ f t.1) atTop l ↔ Tendsto f atTop l :=
+    Tendsto (fun t : Set.Ici (0 : ℝ) ↦ f t.val) atTop l ↔ Tendsto f atTop l :=
   ⟨fun hf _ hs ↦ let ⟨t₀, ht₀⟩ := Filter.eventually_atTop.mp (hf hs)
-    Filter.eventually_atTop.mpr ⟨t₀.1, fun x hx ↦ ht₀ ⟨x, t₀.2.trans hx⟩ hx⟩,
+    Filter.eventually_atTop.mpr ⟨t₀.val, fun x hx ↦ ht₀ ⟨x, t₀.property.trans hx⟩ hx⟩,
    fun hf _ hs ↦ let ⟨T, hT⟩ := Filter.eventually_atTop.mp (hf hs)
     Filter.eventually_atTop.mpr ⟨⟨max T 0, le_max_right T 0⟩, fun t ht ↦
-      hT t.1 ((le_max_left T 0).trans ht)⟩⟩
+      hT t.val ((le_max_left T 0).trans ht)⟩⟩
 
 section BasicVanishing
 
@@ -488,13 +494,13 @@ theorem IsVanishingAtTop.isBounded_image_nonneg {h : ℝ → E} (hh : IsVanishin
 /-- Canonical bounded continuous function on `Set.Ici (0 : ℝ)` associated to `h ∈ C₀(ℝ⁺; E)`. -/
 noncomputable def IsVanishingAtTop.toBCF {h : ℝ → E} (hh : IsVanishingAtTop h) :
     Set.Ici (0 : ℝ) →ᵇ E :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (fun t : Set.Ici (0 : ℝ) ↦ h t.1)
-    (hh.1.comp_continuous continuous_subtype_val Subtype.coe_prop)
+  BoundedContinuousFunction.ofNormedAddCommGroup (fun t : Set.Ici (0 : ℝ) ↦ h t.val)
+    (hh.1.comp_continuous continuous_subtypeVal Subtype.coe_prop)
     (Classical.choose hh.exists_norm_le_nonneg)
-    (fun t ↦ (Classical.choose_spec hh.exists_norm_le_nonneg).2 t.1 t.2)
+    (fun t ↦ (Classical.choose_spec hh.exists_norm_le_nonneg).2 t.val t.property)
 
 @[simp] theorem IsVanishingAtTop.toBCF_apply {h : ℝ → E} (hh : IsVanishingAtTop h)
-    (t : Set.Ici (0 : ℝ)) : hh.toBCF t = h t.1 := by
+    (t : Set.Ici (0 : ℝ)) : hh.toBCF t = h t.val := by
   rw [IsVanishingAtTop.toBCF, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 /-- Closedness of the subspace `C₀(ℝ⁺; E)` in `Set.Ici (0 : ℝ) →ᵇ E`. -/
@@ -530,7 +536,7 @@ theorem IsVanishingAtTop.toBCF_mem_vanishingAtTopSubmodule {𝕜 E : Type*} [Nor
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {h : ℝ → E} (hh : IsVanishingAtTop h) :
     hh.toBCF ∈ vanishingAtTopSubmodule 𝕜 E := by
   rw [mem_vanishingAtTopSubmodule]
-  have hcoe : (hh.toBCF : Set.Ici (0 : ℝ) → E) = fun t ↦ h t.1 := funext hh.toBCF_apply
+  have hcoe : (hh.toBCF : Set.Ici (0 : ℝ) → E) = fun t ↦ h t.val := funext hh.toBCF_apply
   rw [hcoe]; exact tendsto_Ici_zero_atTop_iff.mpr hh.2
 
 /-- Extending an element of `vanishingAtTopSubmodule` constantly on `(-∞, 0)` yields `C₀(ℝ⁺; E)`. -/
@@ -540,7 +546,7 @@ theorem isVanishingAtTop_of_mem_vanishingAtTopSubmodule {𝕜 E : Type*} [Normed
     IsVanishingAtTop (fun t : ℝ ↦ h ⟨max t 0, le_max_right t 0⟩) :=
   ⟨(h.continuous.comp (Continuous.subtype_mk (continuous_id.max continuous_const) _)).continuousOn,
     tendsto_Ici_zero_atTop_iff.mp
-      ((mem_vanishingAtTopSubmodule h).mp hh |>.congr fun t ↦ by simp [max_eq_left t.2])⟩
+      ((mem_vanishingAtTopSubmodule h).mp hh |>.congr fun t ↦ by simp [max_eq_left t.property])⟩
 
 /-- Product of two `C₀(ℝ⁺; E)` functions belongs to `C₀(ℝ⁺; E)`. -/
 theorem IsVanishingAtTop.mul {E : Type*} [NonUnitalNormedRing E] {h₁ h₂ : ℝ → E}
@@ -748,13 +754,13 @@ theorem IsAsymptoticallyAlmostAutomorphic.isBounded_image_nonneg {f : ℝ → E}
 /-- Canonical bounded continuous function on `Set.Ici (0 : ℝ)` associated to `f ∈ AAA(ℝ⁺; E)`. -/
 noncomputable def IsAsymptoticallyAlmostAutomorphic.toBCF {f : ℝ → E}
     (hf : IsAsymptoticallyAlmostAutomorphic f) : Set.Ici (0 : ℝ) →ᵇ E :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (fun t : Set.Ici (0 : ℝ) ↦ f t.1)
-    (hf.continuousOn_nonneg.comp_continuous continuous_subtype_val Subtype.coe_prop)
+  BoundedContinuousFunction.ofNormedAddCommGroup (fun t : Set.Ici (0 : ℝ) ↦ f t.val)
+    (hf.continuousOn_nonneg.comp_continuous continuous_subtypeVal Subtype.coe_prop)
     (Classical.choose hf.exists_norm_le_nonneg)
-    (fun t ↦ (Classical.choose_spec hf.exists_norm_le_nonneg).2 t.1 t.2)
+    (fun t ↦ (Classical.choose_spec hf.exists_norm_le_nonneg).2 t.val t.property)
 
 @[simp] theorem IsAsymptoticallyAlmostAutomorphic.toBCF_apply {f : ℝ → E}
-    (hf : IsAsymptoticallyAlmostAutomorphic f) (t : Set.Ici (0 : ℝ)) : hf.toBCF t = f t.1 := by
+    (hf : IsAsymptoticallyAlmostAutomorphic f) (t : Set.Ici (0 : ℝ)) : hf.toBCF t = f t.val := by
   rw [IsAsymptoticallyAlmostAutomorphic.toBCF, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 /-- Pointwise sum of two `AAA(ℝ⁺; E)` functions belongs to `AAA(ℝ⁺; E)`. -/
@@ -962,7 +968,7 @@ section BanachStructureAAA
 section NormBounds
 
 /-- Canonical topological embedding `Set.Ici (0 : ℝ) → ℝ`. -/
-def nonnegInclusion : C(Set.Ici (0 : ℝ), ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+def nonnegInclusion : C(Set.Ici (0 : ℝ), ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
 
 private lemma norm_le_norm_compContinuous_add {E : Type*} [NormedAddCommGroup E]
     {g : ℝ →ᵇ E} (hg : IsAlmostAutomorphic (g : ℝ → E)) {h : Set.Ici (0 : ℝ) →ᵇ E}
@@ -974,7 +980,7 @@ private lemma norm_le_norm_compContinuous_add {E : Type*} [NormedAddCommGroup E]
     ⟨(h.continuous.comp
       (Continuous.subtype_mk (continuous_id.max continuous_const) _)).continuousOn,
       tendsto_Ici_zero_atTop_iff.mp
-        (hh.congr fun t ↦ congrArg h (Subtype.ext (max_eq_left t.2).symm))⟩
+        (hh.congr fun t ↦ congrArg h (Subtype.ext (max_eq_left t.property).symm))⟩
   have hsub := range_subset_closure_image_nonneg_of_isAsymptoticallyAlmostAutomorphic
     (f := (g : ℝ → E) + hExt) (g := (g : ℝ → E)) (h := hExt) hg hhExt fun _ _ ↦ rfl
   have him : ((g : ℝ → E) + hExt) '' Set.Ici 0 ⊆ Metric.closedBall (0 : E) ‖f'‖ := by
@@ -997,7 +1003,7 @@ section RestrictAPI
 variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 @[simp] theorem restrictNonneg_apply (g : ℝ →ᵇ E) (t : Set.Ici (0 : ℝ)) :
-    restrictNonneg 𝕜 E g t = g t.1 := by rfl
+    restrictNonneg 𝕜 E g t = g t.val := by rfl
 
 /-- Restriction from `ℝ →ᵇ E` to `Set.Ici (0 : ℝ) →ᵇ E` is norm-nonincreasing. -/
 theorem norm_restrictNonneg_le (g : ℝ →ᵇ E) : ‖restrictNonneg 𝕜 E g‖ ≤ ‖g‖ :=
@@ -1042,18 +1048,18 @@ end RestrictAPI
 /-- Supremum-norm bounds for `f = g + h` on `[0, ∞)` with `g ∈ AA(ℝ; E)` and `h ∈ C₀(ℝ⁺; E)`. -/
 theorem iSup_norm_decomposition_bounds {E : Type*} [NormedAddCommGroup E] {f g h : ℝ → E}
     (hg : IsAlmostAutomorphic g) (hh : IsVanishingAtTop h) (hfg : ∀ t ≥ 0, f t = g t + h t) :
-    (⨆ t : ℝ, ‖g t‖) ≤ (⨆ t : Set.Ici (0 : ℝ), ‖f t.1‖) ∧
-      (⨆ t : Set.Ici (0 : ℝ), ‖h t.1‖) ≤ 2 * (⨆ t : Set.Ici (0 : ℝ), ‖f t.1‖) ∧
-      (⨆ t : ℝ, ‖g t‖) + (⨆ t : Set.Ici (0 : ℝ), ‖h t.1‖) ≤
-        3 * (⨆ t : Set.Ici (0 : ℝ), ‖f t.1‖) := by
+    (⨆ t : ℝ, ‖g t‖) ≤ (⨆ t : Set.Ici (0 : ℝ), ‖f t.val‖) ∧
+      (⨆ t : Set.Ici (0 : ℝ), ‖h t.val‖) ≤ 2 * (⨆ t : Set.Ici (0 : ℝ), ‖f t.val‖) ∧
+      (⨆ t : ℝ, ‖g t‖) + (⨆ t : Set.Ici (0 : ℝ), ‖h t.val‖) ≤
+        3 * (⨆ t : Set.Ici (0 : ℝ), ‖f t.val‖) := by
   have hf : IsAsymptoticallyAlmostAutomorphic f := ⟨g, h, hg, hh, hfg⟩
   have hgaa : IsAlmostAutomorphic (hg.toBCF : ℝ → E) := by
     have hcoe : (hg.toBCF : ℝ → E) = g := funext hg.toBCF_apply; rwa [hcoe]
   have hhc0 : Tendsto (hh.toBCF : Set.Ici (0 : ℝ) → E) atTop (𝓝 0) := by
-    have hcoe : (hh.toBCF : Set.Ici (0 : ℝ) → E) = fun t ↦ h t.1 := funext hh.toBCF_apply
+    have hcoe : (hh.toBCF : Set.Ici (0 : ℝ) → E) = fun t ↦ h t.val := funext hh.toBCF_apply
     rw [hcoe]; exact tendsto_Ici_zero_atTop_iff.mpr hh.2
   have hfeq : hg.toBCF.compContinuous nonnegInclusion + hh.toBCF = hf.toBCF := by
-    ext t; simp [nonnegInclusion, hfg t.1 t.2]
+    ext t; simp [nonnegInclusion, hfg t.val t.property]
   have h1 : ‖hg.toBCF‖ ≤ ‖hf.toBCF‖ := by
     rw [← hfeq]; exact norm_le_norm_compContinuous_add hgaa hhc0
   have hcomp := BoundedContinuousFunction.norm_compContinuous_le hg.toBCF nonnegInclusion
@@ -1202,7 +1208,7 @@ theorem mem_asymptoticallyAlmostAutomorphicSubmodule_iff (f : Set.Ici (0 : ℝ) 
       have hcoe : (hg.toBCF : ℝ → E) = g := funext hg.toBCF_apply; rwa [hcoe]
     refine ⟨hg.toBCF, (mem_almostAutomorphicSubmodule _).mpr hgaa,
       hh.toBCF, hh.toBCF_mem_vanishingAtTopSubmodule, ?_⟩
-    ext t; simpa [max_eq_left t.2] using hfg t.1 t.2
+    ext t; simpa [max_eq_left t.property] using hfg t.val t.property
 
 /-- Canonical representative `hf.toBCF` lies in `asymptoticallyAlmostAutomorphicSubmodule`. -/
 theorem IsAsymptoticallyAlmostAutomorphic.toBCF_mem_asymptoticallyAlmostAutomorphicSubmodule
@@ -1215,7 +1221,7 @@ theorem IsAsymptoticallyAlmostAutomorphic.toBCF_mem_asymptoticallyAlmostAutomorp
   refine ⟨hg.toBCF, (mem_almostAutomorphicSubmodule _).mpr hgaa,
     hh.toBCF, hh.toBCF_mem_vanishingAtTopSubmodule, ?_⟩
   ext t; rw [FunLike.coe_add, Pi.add_apply, restrictNonneg_apply, hf.toBCF_apply,
-    hg.toBCF_apply, hh.toBCF_apply]; exact hfg t.1 t.2
+    hg.toBCF_apply, hh.toBCF_apply]; exact hfg t.val t.property
 
 /-- Membership characterization for `asymptoticallyCompactAlmostAutomorphicSubmodule`. -/
 theorem mem_asymptoticallyCompactAlmostAutomorphicSubmodule (f : Set.Ici (0 : ℝ) →ᵇ E) :
@@ -1255,7 +1261,8 @@ noncomputable def aaDecompEquiv :
   let lm : (almostAutomorphicSubmodule 𝕜 E × vanishingAtTopSubmodule 𝕜 E) →ₗ[𝕜]
       asymptoticallyAlmostAutomorphicSubmodule 𝕜 E :=
     { toFun := fun p ↦ ⟨restrictNonneg 𝕜 E (p.1 : ℝ →ᵇ E) + (p.2 : Set.Ici (0 : ℝ) →ᵇ E),
-        (mem_asymptoticallyAlmostAutomorphicSubmodule _).mpr ⟨p.1, p.1.2, p.2, p.2.2, rfl⟩⟩
+        (mem_asymptoticallyAlmostAutomorphicSubmodule _).mpr ⟨p.1, p.1.property, p.2, p.2.property,
+          rfl⟩⟩
       map_add' := fun _ _ ↦ by ext t; simp; abel
       map_smul' := fun _ _ ↦ by ext t; simp [smul_add] }
   let e : (almostAutomorphicSubmodule 𝕜 E × vanishingAtTopSubmodule 𝕜 E) ≃ₗ[𝕜]
@@ -1265,15 +1272,16 @@ noncomputable def aaDecompEquiv :
           restrictNonneg 𝕜 E (q.1 : ℝ →ᵇ E) + (q.2 : Set.Ici (0 : ℝ) →ᵇ E) :=
         congrArg Subtype.val hpq
       obtain ⟨hg, hh⟩ := eq_of_isAlmostAutomorphic_add_isVanishingAtTop
-        ((mem_almostAutomorphicSubmodule _).mp p.1.2)
-        ((mem_almostAutomorphicSubmodule _).mp q.1.2)
-        (isVanishingAtTop_of_mem_vanishingAtTopSubmodule p.2.2)
-        (isVanishingAtTop_of_mem_vanishingAtTopSubmodule q.2.2) fun t ht ↦ by
+        ((mem_almostAutomorphicSubmodule _).mp p.1.property)
+        ((mem_almostAutomorphicSubmodule _).mp q.1.property)
+        (isVanishingAtTop_of_mem_vanishingAtTopSubmodule p.2.property)
+        (isVanishingAtTop_of_mem_vanishingAtTopSubmodule q.2.property) fun t ht ↦ by
           simpa [max_eq_left ht] using BoundedContinuousFunction.ext_iff.mp hsum ⟨t, ht⟩
       ext x
       · exact congrFun hg x
-      · simpa [max_eq_left x.2] using hh x.1 x.2,
-      fun f ↦ let ⟨g, hg, h, hh, hfg⟩ := (mem_asymptoticallyAlmostAutomorphicSubmodule _).mp f.2
+      · simpa [max_eq_left x.property] using hh x.val x.property,
+      fun f ↦ let ⟨g, hg, h, hh, hfg⟩ :=
+        (mem_asymptoticallyAlmostAutomorphicSubmodule _).mp f.property
         ⟨(⟨g, hg⟩, ⟨h, hh⟩), Subtype.ext hfg.symm⟩⟩
   { toLinearEquiv := e
     continuous_toFun := AddMonoidHomClass.continuous_of_bound e.toLinearMap 2 fun p ↦
@@ -1287,13 +1295,14 @@ noncomputable def aaDecompEquiv :
       have hsum : (f : Set.Ici (0 : ℝ) →ᵇ E) =
           restrictNonneg 𝕜 E ((e.symm f).1 : ℝ →ᵇ E) + ((e.symm f).2 : Set.Ici (0 : ℝ) →ᵇ E) :=
         congrArg Subtype.val (e.apply_symm_apply f).symm
-      have hg_aa := (mem_almostAutomorphicSubmodule _).mp (e.symm f).1.2
+      have hg_aa := (mem_almostAutomorphicSubmodule _).mp (e.symm f).1.property
       have h1 : ‖(e.symm f).1‖ ≤ ‖f‖ := by
         change ‖((e.symm f).1 : ℝ →ᵇ E)‖ ≤ ‖(f : Set.Ici (0 : ℝ) →ᵇ E)‖
-        rw [hsum]; exact norm_le_norm_restrictNonneg_add hg_aa (e.symm f).2.2
+        rw [hsum]; exact norm_le_norm_restrictNonneg_add hg_aa (e.symm f).2.property
       have h2 : ‖(e.symm f).2‖ ≤ 2 * ‖f‖ := by
         change ‖((e.symm f).2 : Set.Ici (0 : ℝ) →ᵇ E)‖ ≤ 2 * ‖(f : Set.Ici (0 : ℝ) →ᵇ E)‖
-        rw [hsum]; exact norm_vanishing_le_two_mul_norm_restrictNonneg_add hg_aa (e.symm f).2.2
+        rw [hsum]; exact norm_vanishing_le_two_mul_norm_restrictNonneg_add hg_aa
+          (e.symm f).2.property
       exact max_le (h1.trans (le_mul_of_one_le_left (norm_nonneg f) one_le_two)) h2 }
 
 @[simp] theorem aaDecompEquiv_apply
@@ -1334,8 +1343,9 @@ theorem norm_aaPart_le (f : asymptoticallyAlmostAutomorphicSubmodule 𝕜 E) :
     ‖aaPart 𝕜 E f‖ ≤ ‖f‖ := by
   change ‖(aaPart 𝕜 E f : ℝ →ᵇ E)‖ ≤ ‖(f : Set.Ici (0 : ℝ) →ᵇ E)‖
   rw [← restrictNonneg_aaPart_add_vanishingPart 𝕜 E f]
-  exact norm_le_norm_restrictNonneg_add ((mem_almostAutomorphicSubmodule _).mp (aaPart 𝕜 E f).2)
-    (vanishingPart 𝕜 E f).2
+  exact norm_le_norm_restrictNonneg_add ((mem_almostAutomorphicSubmodule _).mp
+    (aaPart 𝕜 E f).property)
+    (vanishingPart 𝕜 E f).property
 
 /-- Supremum-norm bound `‖vanishingPart f‖ ≤ 2 ‖f‖` on the vanishing component. -/
 theorem norm_vanishingPart_le (f : asymptoticallyAlmostAutomorphicSubmodule 𝕜 E) :
@@ -1343,7 +1353,7 @@ theorem norm_vanishingPart_le (f : asymptoticallyAlmostAutomorphicSubmodule 𝕜
   change ‖(vanishingPart 𝕜 E f : Set.Ici (0 : ℝ) →ᵇ E)‖ ≤ 2 * ‖(f : Set.Ici (0 : ℝ) →ᵇ E)‖
   rw [← restrictNonneg_aaPart_add_vanishingPart 𝕜 E f]
   exact norm_vanishing_le_two_mul_norm_restrictNonneg_add
-    ((mem_almostAutomorphicSubmodule _).mp (aaPart 𝕜 E f).2) (vanishingPart 𝕜 E f).2
+    ((mem_almostAutomorphicSubmodule _).mp (aaPart 𝕜 E f).property) (vanishingPart 𝕜 E f).property
 
 /-- The classical split norm `‖f‖_{AAA} = ‖g‖_∞ + ‖h‖_∞` on `AAA(ℝ⁺; E)`. -/
 noncomputable def aaaSumNorm (f : asymptoticallyAlmostAutomorphicSubmodule 𝕜 E) : ℝ :=

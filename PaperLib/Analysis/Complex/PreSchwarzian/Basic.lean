@@ -67,6 +67,8 @@ Bloch-contraction bounds for nonvanishing holomorphic maps.
 - Bappaditya Bhowmik, Saminathan Ponnusamy, and Karl-Joachim Wirths, *Characterization and the
   pre-Schwarzian norm estimate for concave univalent functions*, Monatsh. Math. **161** (2010),
   59–75, `doi:10.1007/s00605-009-0146-7`.
+* Rahim Kargar, *Notes on the norm of pre-Schwarzian derivatives of certain analytic functions*,
+  arXiv:1901.07619 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +259,8 @@ theorem hasFinitePreSchwarzianNorm_iff_exists_isPreSchwarzianBoundedBy {f : ℂ 
 theorem hasFinitePreSchwarzianNorm_iff_preSchwarzianNormENNReal_lt_top {f : ℂ → ℂ} :
     HasFinitePreSchwarzianNorm f ↔ preSchwarzianNormENNReal f < ⊤ := by
   rw [hasFinitePreSchwarzianNorm_iff_exists_isPreSchwarzianBoundedBy, preSchwarzianNormENNReal_def]
-  refine ⟨fun ⟨A, hA⟩ ↦ lt_of_le_of_lt (iSup_le fun z ↦ ENNReal.ofReal_le_ofReal (hA z.1 z.2))
+  refine ⟨fun ⟨A, hA⟩ ↦ lt_of_le_of_lt (iSup_le fun z ↦ ENNReal.ofReal_le_ofReal
+      (hA z.val z.property))
     (ENNReal.ofReal_lt_top (r := A)), fun hlt ↦ ⟨_, fun z hz ↦ (ENNReal.ofReal_le_iff_le_toReal
       hlt.ne).mp (le_iSup (fun w : Metric.ball (0 : ℂ) 1 ↦
         ENNReal.ofReal ((1 - ‖(w : ℂ)‖ ^ 2) * ‖preSchwarzian f w‖)) ⟨z, hz⟩)⟩⟩

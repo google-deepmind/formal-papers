@@ -17,6 +17,11 @@ locally convex Hausdorff real topological vector spaces:
   Theorem 5.8): If $K$ is a compact convex set, $E_0 \subseteq K$ is a nonempty extreme subset,
   and $(C_n)_{n \in \mathbb{N}}$ is a sequence of closed convex sets disjoint from $E_0$ whose
   union covers $K \setminus E_0$, then $E_0$ contains an extreme point of $K$.
+
+## References
+
+* Taduri Srinivasa Siva Rama Krishna Rao, *Orthogonality for biadjoints of operators*,
+  arXiv:2212.05109 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,10 +195,10 @@ theorem Convex.choquet_slice_of_mem_extremePoints {E : Type*}
   let D : Set E := L \ U
   have hD_comp : IsCompact D := hL_comp.diff hU_open
   have he_not_D : e ∉ D := fun h ↦ h.2 heU
-  have hsep : ∀ d : D, ∃ l : StrongDual ℝ E, l d.1 < l e := fun ⟨d, hd⟩ ↦
+  have hsep : ∀ d : D, ∃ l : StrongDual ℝ E, l d.val < l e := fun ⟨d, hd⟩ ↦
     geometric_hahn_banach_point_point (fun h ↦ he_not_D (h ▸ hd))
   choose l hl using hsep
-  let u : D → ℝ := fun d ↦ (l d d.1 + l d e) / 2
+  let u : D → ℝ := fun d ↦ (l d d.val + l d e) / 2
   have hcover : D ⊆ ⋃ d : D, { w : E | l d w < u d } := fun w hw ↦
     mem_iUnion.mpr ⟨⟨w, hw⟩, by dsimp [u]; linarith [hl ⟨w, hw⟩]⟩
   obtain ⟨t, ht⟩ := hD_comp.elim_finite_subcover (fun d : D ↦ { w : E | l d w < u d })
@@ -239,10 +244,10 @@ private lemma dense_extremePoints_sdiff_closed_convex {E : Type*}
   have hM_comp : IsCompact M := hG_comp.of_isClosed_subset isClosed_closure hM_sub
   have hMU_comp : IsCompact (M \ U) := hM_comp.diff hU_open
   have he_not_MU : e ∉ M \ U := fun h ↦ h.2 heU
-  have hsep : ∀ d : ↑(M \ U), ∃ l : StrongDual ℝ E, l d.1 < l e := fun d ↦
-    geometric_hahn_banach_point_point (fun h ↦ he_not_MU (h ▸ d.2))
+  have hsep : ∀ d : ↑(M \ U), ∃ l : StrongDual ℝ E, l d.val < l e := fun d ↦
+    geometric_hahn_banach_point_point (fun h ↦ he_not_MU (h ▸ d.property))
   choose l hl using hsep
-  let u : ↑(M \ U) → ℝ := fun d ↦ (l d d.1 + l d e) / 2
+  let u : ↑(M \ U) → ℝ := fun d ↦ (l d d.val + l d e) / 2
   have hcover : M \ U ⊆ ⋃ d : ↑(M \ U), { w : E | l d w < u d } := fun w hw ↦
     mem_iUnion.mpr ⟨⟨w, hw⟩, by dsimp [u]; linarith [hl ⟨w, hw⟩]⟩
   obtain ⟨t, ht⟩ := hMU_comp.elim_finite_subcover (fun d : ↑(M \ U) ↦ { w : E | l d w < u d })
@@ -284,7 +289,7 @@ private lemma dense_extremePoints_sdiff_closed_convex {E : Type*}
     obtain ⟨x₀, hx₀⟩ := hE₀_ne
     have hx₀_C : x₀ ∈ C := by
       have hmem : x₀ ∈ G ∩ C := by
-        simpa [hB_emp, hclGC] using hG_sub_union (hE₀_ext.1 hx₀)
+        simpa [hB_emp, hclGC] using hG_sub_union (hE₀_ext.subset hx₀)
       exact hmem.2
     exact Set.disjoint_left.mp hdisj hx₀ hx₀_C
   · obtain ⟨J, hJ_comp, hJ_conv, hGC_J, hB_J, hJ_mem⟩ :=
@@ -294,7 +299,7 @@ private lemma dense_extremePoints_sdiff_closed_convex {E : Type*}
       hG_sub_union.trans (hJ_comp.isClosed.closure_subset_iff.mpr (convexHull_min hsub_J hJ_conv))
     have hE₀_B : E₀ ⊆ B := by
       intro x hx
-      obtain ⟨a, ha, b, hb, r, hr, hx_eq⟩ := hJ_mem x (hG_J (hE₀_ext.1 hx))
+      obtain ⟨a, ha, b, hb, r, hr, hx_eq⟩ := hJ_mem x (hG_J (hE₀_ext.subset hx))
       rcases eq_or_lt_of_le hr.1 with rfl | hr_pos
       · simp only [zero_smul, sub_zero, one_smul, zero_add] at hx_eq
         exact hx_eq ▸ hb
@@ -303,7 +308,7 @@ private lemma dense_extremePoints_sdiff_closed_convex {E : Type*}
           exact False.elim (Set.disjoint_left.mp hdisj (hx_eq ▸ hx) ha.2)
         · have hopen : x ∈ openSegment ℝ a b :=
             ⟨r, 1 - r, hr_pos, sub_pos.mpr hr_lt1, add_sub_cancel r 1, hx_eq.symm⟩
-          have ha_E₀ : a ∈ E₀ := hE₀_ext.2 ha.1 (hB_sub hb) hx hopen
+          have ha_E₀ : a ∈ E₀ := hE₀_ext.left_mem_of_mem_openSegment ha.1 (hB_sub hb) hx hopen
           exact False.elim (Set.disjoint_left.mp hdisj ha_E₀ ha.2)
     have hGB : G ⊆ B := by
       rw [hG_eq]
@@ -318,7 +323,8 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
     (hdiff : K \ E₀ ⊆ ⋃ n, C n) (hdisj : ∀ n, Disjoint E₀ (C n)) :
     ∃ z ∈ K.extremePoints ℝ, ∀ n, z ∉ C n := by
   let G : Set (ℕ → ℝ) := closure (convexHull ℝ E₀)
-  have hG_sub : G ⊆ K := hK_comp.isClosed.closure_subset_iff.mpr (convexHull_min hE₀_ext.1 hK_conv)
+  have hG_sub : G ⊆ K :=
+    hK_comp.isClosed.closure_subset_iff.mpr (convexHull_min hE₀_ext.subset hK_conv)
   have hG_comp : IsCompact G := hK_comp.of_isClosed_subset isClosed_closure hG_sub
   have hG_conv : Convex ℝ G := (convex_convexHull ℝ E₀).closure
   have hE₀_G : E₀ ⊆ G := (subset_convexHull ℝ E₀).trans subset_closure
@@ -356,7 +362,7 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
     exact ⟨⟨(e₀, g₀, α₀), he₀, hα₀, fun x ⟨hxG, hgx⟩ ↦ hslice₀ x hxG hgx⟩⟩
   have hstep_full : ∀ n (s : Step n),
       ∃ s' : Step (n + 1),
-        { x ∈ G | s'.1.2.2 ≤ s'.1.2.1 x } ⊆ { x ∈ G | s.1.2.2 ≤ s.1.2.1 x } := by
+        { x ∈ G | s'.val.2.2 ≤ s'.val.2.1 x } ⊆ { x ∈ G | s.val.2.2 ≤ s.val.2.1 x } := by
     intro n ⟨(eₙ, gₙ, αₙ), heₙ, hαₙ, _⟩
     let Vₙ : Set (ℕ → ℝ) := { x : ℕ → ℝ | αₙ < gₙ x }
     have hVₙ_open : IsOpen Vₙ := isOpen_lt continuous_const gₙ.continuous
@@ -373,11 +379,11 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
     exact ⟨hxG, le_of_lt (hslice' x hxG hgx).1⟩
   let seq' : ∀ n, Step n :=
     Nat.rec (Classical.choice hstep0) fun n s ↦ Classical.choose (hstep_full n s)
-  let S' : ℕ → Set (ℕ → ℝ) := fun n ↦ { x ∈ G | (seq' n).1.2.2 ≤ (seq' n).1.2.1 x }
+  let S' : ℕ → Set (ℕ → ℝ) := fun n ↦ { x ∈ G | (seq' n).val.2.2 ≤ (seq' n).val.2.1 x }
   have hS'_ne : ∀ n, (S' n).Nonempty := fun n ↦
-    ⟨(seq' n).1.1, (seq' n).2.1.1, le_of_lt (seq' n).2.2.1⟩
+    ⟨(seq' n).val.1, (seq' n).property.1.1, le_of_lt (seq' n).property.2.1⟩
   have hS'_comp : ∀ n, IsCompact (S' n) := fun n ↦
-    hG_comp.inter_right (isClosed_le continuous_const (seq' n).1.2.1.continuous)
+    hG_comp.inter_right (isClosed_le continuous_const (seq' n).val.2.1.continuous)
   obtain ⟨z, hz_mem⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
     S' (fun n ↦ Classical.choose_spec (hstep_full n (seq' n))) hS'_ne (hS'_comp 0)
     (fun n ↦ (hS'_comp n).isClosed)
@@ -387,15 +393,15 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
     refine ⟨hzG, fun y hy w hw ⟨a, b, ha, hb, hab, hyw⟩ ↦ ?_⟩
     have h_or : ∀ n, y ∈ S' n ∨ w ∈ S' n := by
       intro n
-      have hα : (seq' n).1.2.2 ≤ (seq' n).1.2.1 z := (hz_mem n).2
+      have hα : (seq' n).val.2.2 ≤ (seq' n).val.2.1 z := (hz_mem n).2
       rw [← hyw, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hα
       by_contra! hnot
-      have hy_lt : (seq' n).1.2.1 y < (seq' n).1.2.2 := lt_of_not_ge fun h ↦ hnot.1 ⟨hy, h⟩
-      have hw_lt : (seq' n).1.2.1 w < (seq' n).1.2.2 := lt_of_not_ge fun h ↦ hnot.2 ⟨hw, h⟩
-      have h1 : a * (seq' n).1.2.1 y < a * (seq' n).1.2.2 := mul_lt_mul_of_pos_left hy_lt ha
-      have h2 : b * (seq' n).1.2.1 w < b * (seq' n).1.2.2 := mul_lt_mul_of_pos_left hw_lt hb
-      have hsum_eq : a * (seq' n).1.2.2 + b * (seq' n).1.2.2 = (seq' n).1.2.2 := by
-        linear_combination (seq' n).1.2.2 * hab
+      have hy_lt : (seq' n).val.2.1 y < (seq' n).val.2.2 := lt_of_not_ge fun h ↦ hnot.1 ⟨hy, h⟩
+      have hw_lt : (seq' n).val.2.1 w < (seq' n).val.2.2 := lt_of_not_ge fun h ↦ hnot.2 ⟨hw, h⟩
+      have h1 : a * (seq' n).val.2.1 y < a * (seq' n).val.2.2 := mul_lt_mul_of_pos_left hy_lt ha
+      have h2 : b * (seq' n).val.2.1 w < b * (seq' n).val.2.2 := mul_lt_mul_of_pos_left hw_lt hb
+      have hsum_eq : a * (seq' n).val.2.2 + b * (seq' n).val.2.2 = (seq' n).val.2.2 := by
+        linear_combination (seq' n).val.2.2 * hab
       linarith
     have h_eq_of_inf : ∀ u ∈ G, (∀ N : ℕ, ∃ n ≥ N, u ∈ S' n) → u = z := by
       intro u _ hinf
@@ -406,15 +412,16 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
         obtain ⟨n, hnN, hun⟩ := hinf (max N k)
         have hnk : k ≤ n := le_trans (le_max_right N k) hnN
         have hnN' : N ≤ n := le_trans (le_max_left N k) hnN
-        have huB := ((seq' n).2.2.2 hun).1 k hnk
-        have hzB := ((seq' n).2.2.2 (hz_mem n)).1 k hnk
+        have huB := ((seq' n).property.2.2 hun).1 k hnk
+        have hzB := ((seq' n).property.2.2 (hz_mem n)).1 k hnk
         have h1div : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := by gcongr
         have hhalf : 1 / (2 * ((n : ℝ) + 1)) + 1 / (2 * ((n : ℝ) + 1)) = 1 / ((n : ℝ) + 1) := by
           field_simp
           ring
-        have htri : |u k - z k| ≤ |u k - (seq' n).1.1 k| + |(seq' n).1.1 k - z k| := by
-          simpa [sub_add_sub_cancel] using abs_add_le (u k - (seq' n).1.1 k) ((seq' n).1.1 k - z k)
-        have hsymm : |(seq' n).1.1 k - z k| = |z k - (seq' n).1.1 k| := abs_sub_comm _ _
+        have htri : |u k - z k| ≤ |u k - (seq' n).val.1 k| + |(seq' n).val.1 k - z k| := by
+          simpa [sub_add_sub_cancel] using abs_add_le (u k - (seq' n).val.1 k) ((seq' n).val.1 k -
+            z k)
+        have hsymm : |(seq' n).val.1 k - z k| = |z k - (seq' n).val.1 k| := abs_sub_comm _ _
         rw [hsymm] at htri
         linarith
       have habs0 : |u k - z k| = 0 := le_antisymm hdiff (abs_nonneg _)
@@ -434,7 +441,7 @@ private lemma exists_extremePoint_natFun_of_extreme {K : Set (ℕ → ℝ)}
         rw [add_smul] at h1
         exact add_right_cancel h1
       exact smul_right_injective (ℕ → ℝ) ha.ne' ha_eq
-  have hz_not_C : ∀ n, z ∉ C n := fun n ↦ ((seq' n).2.2.2 (hz_mem n)).2.2
+  have hz_not_C : ∀ n, z ∉ C n := fun n ↦ ((seq' n).property.2.2 (hz_mem n)).2.2
   have hz_E₀ : z ∈ E₀ := by
     by_contra hz_not_E₀
     obtain ⟨n, hzn⟩ := mem_iUnion.mp (hdiff ⟨hG_sub hzG, hz_not_E₀⟩)
@@ -479,7 +486,7 @@ theorem IsExtreme.exists_mem_extremePoints_of_diff_subset_iUnion {E : Type*}
     (hK_conv.inter (hC_conv n)).linear_image Φ
   let E' : Set (ℕ → ℝ) := { z ∈ K' | ∀ x ∈ K, Φ x = z → x ∈ E₀ }
   have hE'_ne : E'.Nonempty := by
-    refine ⟨Φ x₀, mem_image_of_mem Φ (hE₀_ext.1 hx₀), fun x hxK hΦx ↦ ?_⟩
+    refine ⟨Φ x₀, mem_image_of_mem Φ (hE₀_ext.subset hx₀), fun x hxK hΦx ↦ ?_⟩
     by_contra hx_not_E₀
     obtain ⟨n, hxn⟩ := mem_iUnion.mp (hdiff ⟨hxK, hx_not_E₀⟩)
     have hfn_eq : f n x = f n x₀ := congrFun hΦx n
@@ -492,7 +499,7 @@ theorem IsExtreme.exists_mem_extremePoints_of_diff_subset_iUnion {E : Type*}
     have hyK : y ∈ K := hK_conv hy₁K hx₂K ha.le hb.le hab
     have hΦy : Φ y = z := by simp only [y, map_add, map_smul, hΦy₁, hz_eq]
     have hyE₀ : y ∈ E₀ := hzE'.2 y hyK hΦy
-    exact hE₀_ext.2 hy₁K hx₂K hyE₀ ⟨a, b, ha, hb, hab, rfl⟩
+    exact hE₀_ext.left_mem_of_mem_openSegment hy₁K hx₂K hyE₀ ⟨a, b, ha, hb, hab, rfl⟩
   have hdiff' : K' \ E' ⊆ ⋃ n, C' n := by
     rintro z ⟨⟨x, hxK, rfl⟩, hz_not_E'⟩
     have hall : ¬ ∀ y ∈ K, Φ y = Φ x → y ∈ E₀ := fun h ↦

@@ -25,6 +25,11 @@ Ahlswede–Daykin four-functions inequality (`PaperLib.Statistics.Dependence.Ahl
   `ProbabilityTheory.IsPairwiseTP2.kernelMixture`: conditional-independence mixtures
   $\int \prod_i q_i(x_i, y)\,d\nu(y)$ of measurable bivariate $\mathrm{TP}_2$ kernels are
   $\mathrm{MTP}_2$ and pairwise $\mathrm{TP}_2$.
+
+## References
+
+* Enrique de Amo, José Juan Quesada-Molina, Manuel Úbeda-Flores, *Total positivity and
+  dependence of order statistics*, arXiv:2501.08939 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

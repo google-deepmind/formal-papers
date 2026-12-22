@@ -6,7 +6,7 @@ public import PaperLib.Topology.CWComplex.SubcomplexLattice
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
-public import TauCeti.Topology.CWComplex.Classical.WedgeCircles
+public import TauCeti.Topology.CWComplex.Classical.WedgeSum.Circles
 
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Topology.Order.ProjIcc
@@ -77,6 +77,11 @@ The proof proceeds in four geometric steps under standard Lean axioms:
 - `Topology.CWComplex.wedgeCircles_fin_two_onedim_witness`,
   `Topology.CWComplex.sphere_two_cellDim_two_not_isAspherical`: positive non-abelian `1`-dimensional
   witness and `2`-dimensional sharpness counterexample (`S²`).
+
+## References
+
+* Jerzy Dydak, *Splitting of homotopy idempotents revisited*, arXiv:2408.02785 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,10 +134,10 @@ private def clamp01 (s : ℝ) : ℝ :=
   (Set.projIcc (0 : ℝ) 1 zero_le_one s : ℝ)
 
 private lemma continuous_clamp01 : Continuous clamp01 :=
-  continuous_subtype_val.comp continuous_projIcc
+  continuous_subtypeVal.comp continuous_projIcc
 
 private lemma clamp01_mem_Icc (s : ℝ) : clamp01 s ∈ Icc (0 : ℝ) 1 :=
-  (Set.projIcc (0 : ℝ) 1 zero_le_one s).2
+  (Set.projIcc (0 : ℝ) 1 zero_le_one s).property
 
 private lemma clamp01_of_nonpos {s : ℝ} (hs : s ≤ 0) : clamp01 s = 0 :=
   congrArg Subtype.val (projIcc_of_le_left zero_le_one hs)
@@ -163,7 +168,7 @@ private def zeroCellGraph : SimpleGraph (cell C 0) where
 private def zeroCellGraphIso :
     zeroCellGraph (C := C) ≃g (OneSkeletonGraph C).toSimpleGraph where
   toFun u := ⟨u, trivial⟩
-  invFun u := u.1
+  invFun u := u.val
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by
@@ -205,8 +210,8 @@ private lemma continuous_edgeParam (j : cell C 1) (u : cell C 0) : Continuous (e
 
 /-- Oriented continuous edge curve `ℝ → C` along `j` starting at `u`. -/
 private def edgeCurve (j : cell C 1) (u : cell C 0) : C(ℝ, C) :=
-  ⟨fun s ↦ ⟨map (C := C) 1 j (edgeParam j u s).1,
-      closedCell_subset_complex 1 j ⟨_, (edgeParam j u s).2, rfl⟩⟩,
+  ⟨fun s ↦ ⟨map (C := C) 1 j (edgeParam j u s).val,
+      closedCell_subset_complex 1 j ⟨_, (edgeParam j u s).property, rfl⟩⟩,
     ((RelCWComplex.continuousOn 1 j).domRestrict.comp (continuous_edgeParam j u)).subtype_mk _⟩
 
 private lemma map_one_endpoints_of_isLink {j : cell C 1} {u v : cell C 0}
@@ -259,14 +264,14 @@ private lemma edgeCurve_of_one_le {j : cell C 1} {u v : cell C 0} (huv : u ≠ v
 
 /-- Normalized coordinate `s ∈ [0, 1]` of `y ∈ closedBall 0 1` along `j` oriented from `u`. -/
 private def edgeCoord (j : cell C 1) (u : cell C 0) (y : closedBall (0 : Fin 1 → ℝ) 1) : ℝ :=
-  (orientSign j u * y.1 0 + 1) / 2
+  (orientSign j u * y.val 0 + 1) / 2
 
 private lemma edgeCoord_mem_Icc (j : cell C 1) (u : cell C 0)
     (y : closedBall (0 : Fin 1 → ℝ) 1) : edgeCoord j u y ∈ Icc (0 : ℝ) 1 := by
-  have hy : |y.1 0| ≤ 1 := by
-    have := Pi.mem_closedBall_unique.1 y.2
+  have hy : |y.val 0| ≤ 1 := by
+    have := Pi.mem_closedBall_unique.1 y.property
     simpa [dist_zero_right, Real.norm_eq_abs] using this
-  have hprod : |orientSign j u * y.1 0| ≤ 1 := by
+  have hprod : |orientSign j u * y.val 0| ≤ 1 := by
     rw [abs_mul, abs_orientSign, one_mul]; exact hy
   rw [abs_le] at hprod
   exact ⟨by dsimp [edgeCoord]; linarith, by dsimp [edgeCoord]; linarith⟩
@@ -274,33 +279,33 @@ private lemma edgeCoord_mem_Icc (j : cell C 1) (u : cell C 0)
 private lemma edgeCurve_edgeCoord (j : cell C 1) (u : cell C 0)
     (y : closedBall (0 : Fin 1 → ℝ) 1) :
     edgeCurve j u (edgeCoord j u y) =
-      ⟨map (C := C) 1 j y.1, closedCell_subset_complex 1 j ⟨y.1, y.2, rfl⟩⟩ := by
+      ⟨map (C := C) 1 j y.val, closedCell_subset_complex 1 j ⟨y.val, y.property, rfl⟩⟩ := by
   apply Subtype.ext
   change map (C := C) 1 j (fun _ ↦ orientSign j u * (2 * clamp01 (edgeCoord j u y) - 1)) =
-    map (C := C) 1 j y.1
+    map (C := C) 1 j y.val
   rw [clamp01_of_mem (edgeCoord_mem_Icc j u y)]
   congr 1; ext i; rw [Subsingleton.elim i 0]
   have hsq := orientSign_sq j u
-  dsimp [edgeCoord]; linear_combination y.1 0 * hsq
+  dsimp [edgeCoord]; linear_combination y.val 0 * hsq
 
 private lemma mem_sphere_of_map_one_eq_map_zero {j : cell C 1} {w : cell C 0}
-    {y : closedBall (0 : Fin 1 → ℝ) 1} (hy : map (C := C) 1 j y.1 = map (C := C) 0 w ![]) :
-    y.1 ∈ sphere (0 : Fin 1 → ℝ) 1 := by
-  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 y.2) with hlt | heq
+    {y : closedBall (0 : Fin 1 → ℝ) 1} (hy : map (C := C) 1 j y.val = map (C := C) 0 w ![]) :
+    y.val ∈ sphere (0 : Fin 1 → ℝ) 1 := by
+  rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 y.property) with hlt | heq
   · exfalso
     have hdisj : Disjoint (openCell (C := C) 1 j) (openCell (C := C) 0 w) :=
       disjoint_openCell_of_ne (by simp)
-    exact hdisj.notMem_of_mem_left ⟨y.1, mem_ball_zero_iff.2 hlt, rfl⟩
+    exact hdisj.notMem_of_mem_left ⟨y.val, mem_ball_zero_iff.2 hlt, rfl⟩
       (by rw [openCell_zero_eq_singleton]; exact hy)
   · exact mem_sphere_zero_iff_norm.2 heq
 
 private lemma edgeCoord_eq_zero_of_map_eq_left {j : cell C 1} {u v : cell C 0} (huv : u ≠ v)
     (hlink : (OneSkeletonGraph C).IsLink j u v) {y : closedBall (0 : Fin 1 → ℝ) 1}
-    (hy : map (C := C) 1 j y.1 = map (C := C) 0 u ![]) :
+    (hy : map (C := C) 1 j y.val = map (C := C) 0 u ![]) :
     edgeCoord j u y = 0 := by
   have hne0 : map (C := C) 0 u ![] ≠ map (C := C) 0 v ![] := fun h ↦
     huv (RelCWComplex.injective_map_zero C h)
-  rcases (mem_sphere_fin_one_iff y.1).1 (mem_sphere_of_map_one_eq_map_zero hy) with hy1 | hym1
+  rcases (mem_sphere_fin_one_iff y.val).1 (mem_sphere_of_map_one_eq_map_zero hy) with hy1 | hym1
   · rw [hy1] at hy
     rcases map_one_endpoints_of_isLink hlink with ⟨_, h1⟩ | ⟨hm1, _⟩
     · exact False.elim (hne0 (hy.symm.trans h1))
@@ -318,11 +323,11 @@ private lemma edgeCoord_eq_zero_of_map_eq_left {j : cell C 1} {u v : cell C 0} (
 
 private lemma edgeCoord_eq_one_of_map_eq_right {j : cell C 1} {u v : cell C 0} (huv : u ≠ v)
     (hlink : (OneSkeletonGraph C).IsLink j u v) {y : closedBall (0 : Fin 1 → ℝ) 1}
-    (hy : map (C := C) 1 j y.1 = map (C := C) 0 v ![]) :
+    (hy : map (C := C) 1 j y.val = map (C := C) 0 v ![]) :
     edgeCoord j u y = 1 := by
   have hne0 : map (C := C) 0 u ![] ≠ map (C := C) 0 v ![] := fun h ↦
     huv (RelCWComplex.injective_map_zero C h)
-  rcases (mem_sphere_fin_one_iff y.1).1 (mem_sphere_of_map_one_eq_map_zero hy) with hy1 | hym1
+  rcases (mem_sphere_fin_one_iff y.val).1 (mem_sphere_of_map_one_eq_map_zero hy) with hy1 | hym1
   · rw [hy1] at hy
     rcases map_one_endpoints_of_isLink hlink with ⟨hm1, _⟩ | ⟨_, h1⟩
     · dsimp only [edgeCoord]
@@ -486,7 +491,7 @@ theorem contractibleSpace_of_isTree_oneSkeletonGraph (hSimple : (OneSkeletonGrap
   have hmem_open (x : C) :
       Nonempty (Σ n : ℕ, {j : cell C n // (x : X) ∈ openCell (C := C) n j}) := by
     have hx : (x : X) ∈ ⋃ (n : ℕ) (j : cell C n), openCell (C := C) n j := by
-      rw [CWComplex.iUnion_openCell_eq_complex]; exact x.2
+      rw [CWComplex.iUnion_openCell_eq_complex]; exact x.property
     obtain ⟨n, j, hxj⟩ : ∃ (n : ℕ) (j : cell C n), (x : X) ∈ openCell (C := C) n j := by
       simpa only [mem_iUnion] using hx
     exact ⟨⟨n, ⟨j, hxj⟩⟩⟩
@@ -496,7 +501,7 @@ theorem contractibleSpace_of_isTree_oneSkeletonGraph (hSimple : (OneSkeletonGrap
       openCellOf x = ⟨n, ⟨j, hx⟩⟩ := by
     rcases hc : openCellOf x with ⟨n', ⟨j', hx'⟩⟩
     have heq : (⟨n', j'⟩ : Σ m, cell C m) = ⟨n, j⟩ :=
-      RelCWComplex.eq_of_not_disjoint_openCell (not_disjoint_iff.mpr ⟨x.1, hx', hx⟩)
+      RelCWComplex.eq_of_not_disjoint_openCell (not_disjoint_iff.mpr ⟨x.val, hx', hx⟩)
     obtain ⟨rfl, hj⟩ := Sigma.mk.inj heq
     obtain rfl : j' = j := eq_of_heq hj
     rfl
@@ -504,11 +509,11 @@ theorem contractibleSpace_of_isTree_oneSkeletonGraph (hSimple : (OneSkeletonGrap
     match openCellOf x with
     | ⟨0, ⟨v, _⟩⟩ => H₀ t v
     | ⟨1, ⟨j, hx⟩⟩ =>
-        H₁ t j ⟨(map (C := C) 1 j).symm x.1, by
+        H₁ t j ⟨(map (C := C) 1 j).symm x.val, by
           obtain ⟨z, hz, hzx⟩ := hx
           have hzt : (x : X) ∈ (map (C := C) 1 j).target :=
             hzx ▸ (map (C := C) 1 j).map_source (by rwa [source_eq])
-          have hys : (map (C := C) 1 j).symm x.1 ∈ ball 0 1 := by
+          have hys : (map (C := C) 1 j).symm x.val ∈ ball 0 1 := by
             rw [← source_eq (C := C) 1 j]
             exact (map (C := C) 1 j).map_target hzt
           exact ball_subset_closedBall hys⟩
@@ -530,26 +535,28 @@ theorem contractibleSpace_of_isTree_oneSkeletonGraph (hSimple : (OneSkeletonGrap
     congr 1
     exact Subtype.ext ((map (C := C) 1 j).left_inv (by rwa [source_eq]))
   have hH_cell0 (t : I) (v : cell C 0) (y : closedBall (0 : Fin 0 → ℝ) 1) :
-      H (t, ⟨map (C := C) 0 v y.1, closedCell_subset_complex 0 v ⟨y.1, y.2, rfl⟩⟩) = H₀ t v := by
+      H (t, ⟨map (C :=
+          C) 0 v y.val, closedCell_subset_complex 0 v ⟨y.val, y.property, rfl⟩⟩) = H₀ t v := by
     refine hH_open0 t v _ ?_
-    rw [Subsingleton.elim y.1 (![] : Fin 0 → ℝ), openCell_zero_eq_singleton]
+    rw [Subsingleton.elim y.val (![] : Fin 0 → ℝ), openCell_zero_eq_singleton]
     rfl
   have hH_cell1 (t : I) (j : cell C 1) (y : closedBall (0 : Fin 1 → ℝ) 1) :
-      H (t, ⟨map (C := C) 1 j y.1, closedCell_subset_complex 1 j ⟨y.1, y.2, rfl⟩⟩) = H₁ t j y := by
-    rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 y.2) with hlt | heq
-    · exact hH_open1 t j y.1 (mem_ball_zero_iff.2 hlt)
-    · have hys : y.1 ∈ sphere (0 : Fin 1 → ℝ) 1 := mem_sphere_zero_iff_norm.2 heq
+      H (t, ⟨map (C :=
+          C) 1 j y.val, closedCell_subset_complex 1 j ⟨y.val, y.property, rfl⟩⟩) = H₁ t j y := by
+    rcases lt_or_eq_of_le (mem_closedBall_zero_iff.1 y.property) with hlt | heq
+    · exact hH_open1 t j y.val (mem_ball_zero_iff.2 hlt)
+    · have hys : y.val ∈ sphere (0 : Fin 1 → ℝ) 1 := mem_sphere_zero_iff_norm.2 heq
       have hlink : (OneSkeletonGraph C).IsLink j (parent j) (child j) := by
         have h := adjCell_isLink (pcAdj j)
         rwa [hpc_cell j] at h
-      have hmem_front : map (C := C) 1 j y.1 ∈ cellFrontier (C := C) 1 j := ⟨y.1, hys, rfl⟩
+      have hmem_front : map (C := C) 1 j y.val ∈ cellFrontier (C := C) 1 j := ⟨y.val, hys, rfl⟩
       rw [(OneSkeletonGraph.isLink_iff_pair j (parent j) (child j)).mp hlink] at hmem_front
       rcases hmem_front with hpar | hch
       · rw [hH_open0 t (parent j) _ (by rw [openCell_zero_eq_singleton]; exact hpar)]
         dsimp only [H₀, H₁]
         rw [edgeCoord_eq_zero_of_map_eq_left (pcAdj j).1 hlink hpar, add_zero, hpc_path j]
         refine (walkCurveFun_concat_of_le (treePath (parent j)) (pcAdj j) ?_).symm
-        have ht1 : 1 - (t : ℝ) ≤ 1 := by linarith [t.2.1]
+        have ht1 : 1 - (t : ℝ) ≤ 1 := by linarith [t.property.1]
         nlinarith [Nat.cast_nonneg (α := ℝ) (depth (parent j))]
       · rw [hH_open0 t (child j) _ (by rw [openCell_zero_eq_singleton]; exact hch)]
         dsimp only [H₀, H₁]
@@ -558,26 +565,26 @@ theorem contractibleSpace_of_isTree_oneSkeletonGraph (hSimple : (OneSkeletonGrap
   have hH_cont : Continuous H := by
     rw [TauCeti.continuous_prod_complex_iff (C := C) (D := ∅)]
     refine ⟨fun n j ↦ ?_, continuous_def.mpr fun _ _ ↦
-      isOpen_iff_forall_mem_open.mpr fun p _ ↦ p.2.2.elim⟩
+      isOpen_iff_forall_mem_open.mpr fun p _ ↦ p.2.property.elim⟩
     match n with
     | 0 =>
       refine Continuous.congr ?_ fun p ↦ (hH_cell0 p.1 j p.2).symm
       exact (continuous_walkCurveFun (treePath j)).comp
-        ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul continuous_const)
+        ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul continuous_const)
     | 1 =>
       refine Continuous.congr ?_ fun p ↦ (hH_cell1 p.1 j p.2).symm
       have hcoord : Continuous (edgeCoord j (parent j)) :=
-        ((continuous_const.mul ((continuous_apply 0).comp continuous_subtype_val)).add
+        ((continuous_const.mul ((continuous_apply 0).comp continuous_subtypeVal)).add
           continuous_const).div_const 2
       exact (continuous_walkCurveFun (treePath (child j))).comp
-        ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+        ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
           (continuous_const.add (hcoord.comp continuous_snd)))
     | n + 2 => exact (hempty (n + 2) (by omega)).elim j
   have hex_closed (x : C) :
       ∃ (n : ℕ) (j : cell C n) (y : Fin n → ℝ),
-        y ∈ closedBall 0 1 ∧ map (C := C) n j y = x.1 := by
+        y ∈ closedBall 0 1 ∧ map (C := C) n j y = x.val := by
     have hx : (x : X) ∈ ⋃ (n : ℕ) (j : cell C n), closedCell (C := C) n j := by
-      rw [CWComplex.union]; exact x.2
+      rw [CWComplex.union]; exact x.property
     simpa only [mem_iUnion, closedCell, mem_image] using hx
   refine (contractible_iff_id_nullhomotopic C).mpr ⟨zeroCellPt r₀, ⟨{
     toContinuousMap := ⟨H, hH_cont⟩
@@ -650,8 +657,8 @@ theorem exists_spanningTreeSubcomplex (hconn : IsConnected C) :
   obtain ⟨T, hTG, hT⟩ := hG.exists_isTree_le
   have hex_cell (e : T.edgeSet) :
       ∃ (j : cell C 1) (u v : V₀),
-        e.1 = s(u, v) ∧ u ≠ v ∧
-        cellFrontier (C := C) 1 j = closedCell (C := C) 0 u.1 ∪ closedCell (C := C) 0 v.1 := by
+        e.val = s(u, v) ∧ u ≠ v ∧
+        cellFrontier (C := C) 1 j = closedCell (C := C) 0 u.val ∪ closedCell (C := C) 0 v.val := by
     rcases e with ⟨e₀, he₀⟩
     induction e₀ using Sym2.ind with
     | _ u v =>
@@ -661,9 +668,9 @@ theorem exists_spanningTreeSubcomplex (hconn : IsConnected C) :
   let treeCell (e : T.edgeSet) : cell C 1 := (hex_cell e).choose
   have htreeCell_spec (e : T.edgeSet) :
       ∃ u v : V₀,
-        e.1 = s(u, v) ∧ u ≠ v ∧
+        e.val = s(u, v) ∧ u ≠ v ∧
         cellFrontier (C := C) 1 (treeCell e) =
-          closedCell (C := C) 0 u.1 ∪ closedCell (C := C) 0 v.1 :=
+          closedCell (C := C) 0 u.val ∪ closedCell (C := C) 0 v.val :=
     (hex_cell e).choose_spec
   have hI_closed : IsCellularClosed C
       (fun n ↦ match n with | 0 => univ | 1 => range treeCell | _ + 2 => ∅) := by
@@ -699,10 +706,10 @@ theorem exists_spanningTreeSubcomplex (hconn : IsConnected C) :
   have hlink_sym2 (e : T.edgeSet) (x y : cell C 0)
       (hxy : cellFrontier (C := C) 1 (treeCell e) =
         closedCell (C := C) 0 x ∪ closedCell (C := C) 0 y) :
-      s((⟨x, trivial⟩ : V₀), ⟨y, trivial⟩) = e.1 := by
+      s((⟨x, trivial⟩ : V₀), ⟨y, trivial⟩) = e.val := by
     obtain ⟨u, v, he_eq, _, huv⟩ := htreeCell_spec e
     have hpair : ({map (C := C) 0 x ![], map (C := C) 0 y ![]} : Set X) =
-        {map (C := C) 0 u.1 ![], map (C := C) 0 v.1 ![]} := by
+        {map (C := C) 0 u.val ![], map (C := C) 0 v.val ![]} := by
       simp only [closedCell_zero_eq_singleton, singleton_union] at hxy huv
       exact hxy.symm.trans huv
     rw [pair_eq_pair_iff] at hpair
@@ -714,36 +721,36 @@ theorem exists_spanningTreeSubcomplex (hconn : IsConnected C) :
         Subtype.ext (RelCWComplex.injective_map_zero C hy)⟩
   have hsimpleE : (OneSkeletonGraph (E : Set X)).Simple := by
     refine { not_isLoopAt := fun j x hx ↦ ?_, eq_of_isLink := fun j₁ j₂ x y h₁ h₂ ↦ ?_ }
-    · obtain ⟨e, hej⟩ : j.1 ∈ range treeCell := hEI1 ▸ j.2
+    · obtain ⟨e, hej⟩ : j.val ∈ range treeCell := hEI1 ▸ j.property
       have hfront : cellFrontier (C := C) 1 (treeCell e) =
-          closedCell (C := C) 0 x.1 ∪ closedCell (C := C) 0 x.1 := by
+          closedCell (C := C) 0 x.val ∪ closedCell (C := C) 0 x.val := by
         have hx' : cellFrontier (C := (E : Set X)) 1 j =
             closedCell (C := (E : Set X)) 0 x ∪ closedCell (C := (E : Set X)) 0 x := hx
         simpa only [Subcomplex.cellFrontier_eq, Subcomplex.closedCell_eq, ← hej] using hx'
-      have hsym := hlink_sym2 e x.1 x.1 hfront
+      have hsym := hlink_sym2 e x.val x.val hfront
       obtain ⟨u, v, he_eq, huv_ne, _⟩ := htreeCell_spec e
       rw [he_eq, Sym2.eq_iff] at hsym
       rcases hsym with ⟨hu, hv⟩ | ⟨hu, hv⟩
       · exact huv_ne (hu.symm.trans hv)
       · exact huv_ne (hv.symm.trans hu)
-    · obtain ⟨e₁, he₁⟩ : j₁.1 ∈ range treeCell := hEI1 ▸ j₁.2
-      obtain ⟨e₂, he₂⟩ : j₂.1 ∈ range treeCell := hEI1 ▸ j₂.2
+    · obtain ⟨e₁, he₁⟩ : j₁.val ∈ range treeCell := hEI1 ▸ j₁.property
+      obtain ⟨e₂, he₂⟩ : j₂.val ∈ range treeCell := hEI1 ▸ j₂.property
       have hf₁ : cellFrontier (C := C) 1 (treeCell e₁) =
-          closedCell (C := C) 0 x.1 ∪ closedCell (C := C) 0 y.1 := by
+          closedCell (C := C) 0 x.val ∪ closedCell (C := C) 0 y.val := by
         have h₁' : cellFrontier (C := (E : Set X)) 1 j₁ =
             closedCell (C := (E : Set X)) 0 x ∪ closedCell (C := (E : Set X)) 0 y := h₁
         simpa only [Subcomplex.cellFrontier_eq, Subcomplex.closedCell_eq, ← he₁] using h₁'
       have hf₂ : cellFrontier (C := C) 1 (treeCell e₂) =
-          closedCell (C := C) 0 x.1 ∪ closedCell (C := C) 0 y.1 := by
+          closedCell (C := C) 0 x.val ∪ closedCell (C := C) 0 y.val := by
         have h₂' : cellFrontier (C := (E : Set X)) 1 j₂ =
             closedCell (C := (E : Set X)) 0 x ∪ closedCell (C := (E : Set X)) 0 y := h₂
         simpa only [Subcomplex.cellFrontier_eq, Subcomplex.closedCell_eq, ← he₂] using h₂'
-      have he_eq : e₁ = e₂ := Subtype.ext ((hlink_sym2 e₁ x.1 y.1 hf₁).symm.trans
-        (hlink_sym2 e₂ x.1 y.1 hf₂))
+      have he_eq : e₁ = e₂ := Subtype.ext ((hlink_sym2 e₁ x.val y.val hf₁).symm.trans
+        (hlink_sym2 e₂ x.val y.val hf₂))
       exact Subtype.ext (he₁.symm.trans ((congrArg treeCell he_eq).trans he₂))
   let isoET : (OneSkeletonGraph (E : Set X)).toSimpleGraph ≃g T :=
-    { toFun := fun v ↦ ⟨v.1.1, trivial⟩
-      invFun := fun u ↦ ⟨⟨u.1, hEI0.symm ▸ mem_univ u.1⟩, trivial⟩
+    { toFun := fun v ↦ ⟨v.val.val, trivial⟩
+      invFun := fun u ↦ ⟨⟨u.val, hEI0.symm ▸ mem_univ u.val⟩, trivial⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := fun {v w} ↦ by
@@ -751,21 +758,22 @@ theorem exists_spanningTreeSubcomplex (hconn : IsConnected C) :
         constructor
         · intro hadjT
           refine ⟨fun hvw ↦ hadjT.ne (by subst hvw; rfl), ?_⟩
-          let e : T.edgeSet := ⟨s(⟨v.1.1, trivial⟩, ⟨w.1.1, trivial⟩), T.mem_edgeSet.mpr hadjT⟩
+          let e : T.edgeSet :=
+              ⟨s(⟨v.val.val, trivial⟩, ⟨w.val.val, trivial⟩), T.mem_edgeSet.mpr hadjT⟩
           refine ⟨⟨treeCell e, hEI1.symm ▸ mem_range_self e⟩, ?_⟩
           simp only [Subcomplex.cellFrontier_eq, Subcomplex.closedCell_eq]
           obtain ⟨u₀, v₀, he_eq, _, huv⟩ := htreeCell_spec e
-          have hsym : s((⟨v.1.1, trivial⟩ : V₀), ⟨w.1.1, trivial⟩) = s(u₀, v₀) := he_eq
+          have hsym : s((⟨v.val.val, trivial⟩ : V₀), ⟨w.val.val, trivial⟩) = s(u₀, v₀) := he_eq
           rw [Sym2.eq_iff] at hsym
           rcases hsym with ⟨hu, hv⟩ | ⟨hu, hv⟩
           · rw [congrArg Subtype.val hu, congrArg Subtype.val hv, huv]
           · rw [congrArg Subtype.val hu, congrArg Subtype.val hv, union_comm, huv]
         · rintro ⟨_, j, hj⟩
-          obtain ⟨e, hej⟩ : j.1 ∈ range treeCell := hEI1 ▸ j.2
+          obtain ⟨e, hej⟩ : j.val ∈ range treeCell := hEI1 ▸ j.property
           have hf : cellFrontier (C := C) 1 (treeCell e) =
-              closedCell (C := C) 0 v.1.1 ∪ closedCell (C := C) 0 w.1.1 := by
+              closedCell (C := C) 0 v.val.val ∪ closedCell (C := C) 0 w.val.val := by
             simpa only [Subcomplex.cellFrontier_eq, Subcomplex.closedCell_eq, ← hej] using hj
-          exact T.mem_edgeSet.mp (hlink_sym2 e v.1.1 w.1.1 hf ▸ e.2) }
+          exact T.mem_edgeSet.mp (hlink_sym2 e v.val.val w.val.val hf ▸ e.property) }
   have htreeE : (OneSkeletonGraph (E : Set X)).toSimpleGraph.IsTree := isoET.isTree_iff.mpr hT
   have hcontrE : ContractibleSpace (E : Set X) :=
     @contractibleSpace_of_isTree_oneSkeletonGraph X _ (E : Set X) _ _ hsimpleE htreeE hdimE
@@ -780,11 +788,11 @@ section UniqueZeroCellWedge
 /-- Wrapping quotient map `closedBall (0 : Fin 1 → ℝ) 1 → Circle`, `y ↦ exp (i (π y_0 + π))`,
 matching `TauCeti.WedgeSum.circleCellMap` on each summand. -/
 private def circleWrapBall (y : closedBall (0 : Fin 1 → ℝ) 1) : Circle :=
-  Circle.exp (π * y.1 0 + π)
+  Circle.exp (π * y.val 0 + π)
 
 private lemma continuous_circleWrapBall : Continuous circleWrapBall :=
   Circle.exp.continuous.comp ((continuous_const.mul
-    ((continuous_apply 0).comp continuous_subtype_val)).add continuous_const)
+    ((continuous_apply 0).comp continuous_subtypeVal)).add continuous_const)
 
 private lemma surjective_circleWrapBall : Function.Surjective circleWrapBall := fun z ↦ by
   obtain ⟨r, ⟨hr0, hr1⟩, rfl⟩ : z ∈ Circle.exp '' Icc 0 (0 + 2 * π) := by
@@ -802,14 +810,14 @@ private lemma surjective_circleWrapBall : Function.Surjective circleWrapBall := 
     rw [hr]
 
 private lemma circleWrapBall_of_mem_sphere {y : closedBall (0 : Fin 1 → ℝ) 1}
-    (hy : y.1 ∈ sphere (0 : Fin 1 → ℝ) 1) : circleWrapBall y = 1 := by
-  rcases (mem_sphere_fin_one_iff y.1).mp hy with h1 | hm1
+    (hy : y.val ∈ sphere (0 : Fin 1 → ℝ) 1) : circleWrapBall y = 1 := by
+  rcases (mem_sphere_fin_one_iff y.val).mp hy with h1 | hm1
   · simp [circleWrapBall, congrFun h1 0, ← two_mul, Circle.exp_two_pi]
   · simp [circleWrapBall, congrFun hm1 0, Circle.exp_zero]
 
 private lemma circleWrapBall_ne_one_of_mem_ball {y : closedBall (0 : Fin 1 → ℝ) 1}
-    (hy : y.1 ∈ ball (0 : Fin 1 → ℝ) 1) : circleWrapBall y ≠ 1 := by
-  have hy' : -1 < y.1 0 ∧ y.1 0 < 1 := by
+    (hy : y.val ∈ ball (0 : Fin 1 → ℝ) 1) : circleWrapBall y ≠ 1 := by
+  have hy' : -1 < y.val 0 ∧ y.val 0 < 1 := by
     have := Pi.mem_ball_unique.1 hy
     simpa [dist_zero_right, Real.norm_eq_abs, abs_lt] using this
   intro h
@@ -820,10 +828,10 @@ private lemma circleWrapBall_ne_one_of_mem_ball {y : closedBall (0 : Fin 1 → �
 
 private lemma circleWrapBall_eq_iff {y₁ y₂ : closedBall (0 : Fin 1 → ℝ) 1} :
     circleWrapBall y₁ = circleWrapBall y₂ ↔
-      y₁ = y₂ ∨ (y₁.1 ∈ sphere 0 1 ∧ y₂.1 ∈ sphere 0 1) := by
+      y₁ = y₂ ∨ (y₁.val ∈ sphere 0 1 ∧ y₂.val ∈ sphere 0 1) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp y₁.2) with h₁ | h₁ <;>
-      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp y₂.2) with h₂ | h₂
+  · rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp y₁.property) with h₁ | h₁ <;>
+      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp y₂.property) with h₂ | h₂
     · left
       have hmem {z : Fin 1 → ℝ} (hz : z ∈ ball 0 1) : π * z 0 + π ∈ Ico 0 (2 * π) := by
         have hz' : -1 < z 0 ∧ z 0 < 1 := by
@@ -866,15 +874,15 @@ private lemma map_one_of_mem_sphere_unique_zeroCell (s : cell (univ : Set Q) 1)
   exact hzj
 
 private def cellLoopFun (s : cell (univ : Set Q) 1) (z : Circle) : Q :=
-  map (C := (univ : Set Q)) 1 s (Function.surjInv surjective_circleWrapBall z).1
+  map (C := (univ : Set Q)) 1 s (Function.surjInv surjective_circleWrapBall z).val
 
 private lemma cellLoopFun_circleWrapBall (s : cell (univ : Set Q) 1)
     (y : closedBall (0 : Fin 1 → ℝ) 1) :
-    cellLoopFun s (circleWrapBall y) = map (C := (univ : Set Q)) 1 s y.1 := by
+    cellLoopFun s (circleWrapBall y) = map (C := (univ : Set Q)) 1 s y.val := by
   have heq : circleWrapBall (Function.surjInv surjective_circleWrapBall (circleWrapBall y)) =
       circleWrapBall y := Function.surjInv_eq surjective_circleWrapBall (circleWrapBall y)
   rcases circleWrapBall_eq_iff.mp heq with h | ⟨h₁, h₂⟩
-  · exact congrArg (fun w : closedBall (0 : Fin 1 → ℝ) 1 ↦ map (C := (univ : Set Q)) 1 s w.1) h
+  · exact congrArg (fun w : closedBall (0 : Fin 1 → ℝ) 1 ↦ map (C := (univ : Set Q)) 1 s w.val) h
   · dsimp only [cellLoopFun]
     rw [map_one_of_mem_sphere_unique_zeroCell s h₁, map_one_of_mem_sphere_unique_zeroCell s h₂]
 
@@ -886,14 +894,14 @@ private def cellLoopMap (s : cell (univ : Set Q) 1) : C(Circle, Q) :=
 
 private lemma cellLoopMap_circleWrapBall (s : cell (univ : Set Q) 1)
     (y : closedBall (0 : Fin 1 → ℝ) 1) :
-    cellLoopMap s (circleWrapBall y) = map (C := (univ : Set Q)) 1 s y.1 :=
+    cellLoopMap s (circleWrapBall y) = map (C := (univ : Set Q)) 1 s y.val :=
   cellLoopFun_circleWrapBall s y
 
 private lemma cellLoopMap_one (s : cell (univ : Set Q) 1) :
     cellLoopMap s (1 : Circle) = map (C := (univ : Set Q)) 0 default ![] := by
   let y₀ : closedBall (0 : Fin 1 → ℝ) 1 :=
     ⟨fun _ ↦ (-1 : ℝ), Pi.mem_closedBall_unique.2 (by simp)⟩
-  have hy₀ : y₀.1 ∈ sphere 0 1 := (mem_sphere_fin_one_iff y₀.1).mpr (.inr rfl)
+  have hy₀ : y₀.val ∈ sphere 0 1 := (mem_sphere_fin_one_iff y₀.val).mpr (.inr rfl)
   rw [← circleWrapBall_of_mem_sphere hy₀, cellLoopMap_circleWrapBall,
     map_one_of_mem_sphere_unique_zeroCell s hy₀]
 
@@ -987,29 +995,29 @@ def homeomorphWedgeCirclesOfUniqueZeroCell (hdim : ∀ n ≥ 2, IsEmpty (cell (u
     rw [← (Homeomorph.Set.univ Q).comp_continuous_iff']
     rw [TauCeti.continuous_complex_iff (C := (univ : Set Q)) (D := ∅)]
     refine ⟨fun n j ↦ ?_, continuous_def.mpr fun _ _ ↦
-      isOpen_iff_forall_mem_open.mpr fun d _ ↦ d.2.elim⟩
+      isOpen_iff_forall_mem_open.mpr fun d _ ↦ d.property.elim⟩
     match n with
     | 0 =>
       refine Continuous.congr (continuous_const (y := WedgeSum.base (fun _ : S ↦ (1 : Circle))))
         fun y ↦ ?_
       apply e.injective
       have hval : (⇑e.symm ∘ ⇑(Homeomorph.Set.univ Q))
-          ⟨map (C := (univ : Set Q)) 0 j y.1,
-            closedCell_subset_complex 0 j ⟨y.1, y.2, rfl⟩⟩ =
-          e.symm (map (C := (univ : Set Q)) 0 j y.1) := rfl
+          ⟨map (C := (univ : Set Q)) 0 j y.val,
+            closedCell_subset_complex 0 j ⟨y.val, y.property, rfl⟩⟩ =
+          e.symm (map (C := (univ : Set Q)) 0 j y.val) := rfl
       rw [hval, Equiv.apply_symm_apply, Subsingleton.elim j default,
-        Subsingleton.elim y.1 (![] : Fin 0 → ℝ)]
+        Subsingleton.elim y.val (![] : Fin 0 → ℝ)]
       exact wedgeToUniqueZeroCell_base
     | 1 =>
-      refine Continuous.congr ((WedgeSum.continuous_circleCellMap j).comp continuous_subtype_val)
+      refine Continuous.congr ((WedgeSum.continuous_circleCellMap j).comp continuous_subtypeVal)
         fun y ↦ ?_
       apply e.injective
       have hval : (⇑e.symm ∘ ⇑(Homeomorph.Set.univ Q))
-          ⟨map (C := (univ : Set Q)) 1 j y.1,
-            closedCell_subset_complex 1 j ⟨y.1, y.2, rfl⟩⟩ =
-          e.symm (map (C := (univ : Set Q)) 1 j y.1) := rfl
+          ⟨map (C := (univ : Set Q)) 1 j y.val,
+            closedCell_subset_complex 1 j ⟨y.val, y.property, rfl⟩⟩ =
+          e.symm (map (C := (univ : Set Q)) 1 j y.val) := rfl
       rw [hval, Equiv.apply_symm_apply]
-      exact wedgeToUniqueZeroCell_circleCellMap j y.2
+      exact wedgeToUniqueZeroCell_circleCellMap j y.property
     | n + 2 => exact (hdim (n + 2) (by omega)).elim j
   exact
     { toEquiv := e.symm

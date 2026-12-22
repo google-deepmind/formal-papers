@@ -35,6 +35,11 @@ Borel measurability, and the 1-Lipschitz supremum functional criterion refuting 
   `ProbabilityTheory.not_tendsto_probabilityMeasure_skorokhodD01_of_supFunctional`,
   `ProbabilityTheory.not_tendstoInDistribution_skorokhodD01_of_supFunctional`: the 1-Lipschitz
   supremum functional and weak non-convergence criterion
+
+## References
+
+* Andrey Pilipenko, Ben Povar, *On a limit behaviour of a random walk penalised in the lower
+  half-plane*, arXiv:2106.09941 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,33 +143,34 @@ lemma IsCadlagOnIcc.abs {f : I → ℝ} (hf : IsCadlagOnIcc f) :
 
 /-- Positive non-vacuity witness: the indicator of $[1/2, 1]$ on $[0, 1]$ is càdlàg. -/
 theorem isCadlagOnIcc_indicator_Ici_half :
-    IsCadlagOnIcc (fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then (1 : ℝ) else 0) := by
+    IsCadlagOnIcc (fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then (1 : ℝ) else 0) := by
   refine ⟨fun t _ ↦ ?_, fun t _ ↦ ?_⟩
-  · by_cases ht : (1 / 2 : ℝ) ≤ t.1
+  · by_cases ht : (1 / 2 : ℝ) ≤ t.val
     · simp only [ht, ↓reduceIte]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [self_mem_nhdsWithin] with s hs
-      simp only [le_trans ht (show t.1 < s.1 from hs).le, ↓reduceIte]
+      simp only [le_trans ht (show t.val < s.val from hs).le, ↓reduceIte]
     · simp only [ht, ↓reduceIte]
-      have hopen : IsOpen {s : I | s.1 < (1 / 2 : ℝ)} :=
-        isOpen_lt continuous_subtype_val continuous_const
+      have hopen : IsOpen {s : I | s.val < (1 / 2 : ℝ)} :=
+        isOpen_lt continuous_subtypeVal continuous_const
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (not_le.mp ht))] with s hs
       simp only [not_le_of_gt hs, ↓reduceIte]
-  · by_cases ht : (1 / 2 : ℝ) < t.1
+  · by_cases ht : (1 / 2 : ℝ) < t.val
     · refine ⟨1, tendsto_const_nhds.congr' ?_⟩
-      have hopen : IsOpen {s : I | (1 / 2 : ℝ) < s.1} :=
-        isOpen_lt continuous_const continuous_subtype_val
+      have hopen : IsOpen {s : I | (1 / 2 : ℝ) < s.val} :=
+        isOpen_lt continuous_const continuous_subtypeVal
       filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds ht)] with s hs
       simp only [le_of_lt hs, ↓reduceIte]
     · refine ⟨0, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
-      simp only [not_le_of_gt (lt_of_lt_of_le (show s.1 < t.1 from hs) (not_lt.mp ht)), ↓reduceIte]
+      simp only [not_le_of_gt (lt_of_lt_of_le (show s.val < t.val from hs) (not_lt.mp ht)),
+        ↓reduceIte]
 
 /-- Negative non-tautology witness: the indicator of $(1/2, 1]$ on $[0, 1]$ is not càdlàg because
 it fails right-continuity at $1/2$. -/
 theorem not_isCadlagOnIcc_indicator_Ioi_half :
-    ¬ IsCadlagOnIcc (fun t : I ↦ if (1 / 2 : ℝ) < t.1 then (1 : ℝ) else 0) := by
+    ¬ IsCadlagOnIcc (fun t : I ↦ if (1 / 2 : ℝ) < t.val then (1 : ℝ) else 0) := by
   intro h
   let t0 : I := ⟨1 / 2, by norm_num, by norm_num⟩
   have ht0_lt : t0 < 1 := by rw [← unitInterval.coe_lt_one]; norm_num [t0]
@@ -180,7 +186,7 @@ theorem not_isCadlagOnIcc_indicator_Ioi_half :
     rw [hsub, abs_of_pos hpos]
     exact (min_le_left (δ / 2) (1 / 4)).trans_lt (half_lt_self hδ)
   have hval := hδ_lt hts hds
-  have hs_gt : (1 / 2 : ℝ) < s.1 := hts
+  have hs_gt : (1 / 2 : ℝ) < s.val := hts
   simp only [Real.dist_eq, t0, hs_gt, ↓reduceIte, lt_self_iff_false, sub_zero, abs_one] at hval
   norm_num at hval
 
@@ -222,10 +228,10 @@ lemma isCadlagOnIcc_flatRight (f : ℕ → ℝ) (n : ℕ) :
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [hmem, self_mem_nhdsWithin] with s hs1 hs2
     have hk_le : (k : ℝ) ≤ (n : ℝ) * (s : ℝ) :=
-      (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.2.1)).trans
+      (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) t.property.1)).trans
         (mul_le_mul_of_nonneg_left (le_of_lt hs2) (Nat.cast_nonneg n))
     have hfl : ⌊(n : ℝ) * (s : ℝ)⌋₊ = k :=
-      (Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) s.2.1)).mpr ⟨hk_le, hs1⟩
+      (Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) s.property.1)).mpr ⟨hk_le, hs1⟩
     simp [hfl, k]
   · rcases Nat.eq_zero_or_pos n with rfl | hn
     · exact ⟨f 0, by simpa using tendsto_const_nhds (x := f 0) (f := 𝓝[<] t)⟩
@@ -241,7 +247,7 @@ lemma isCadlagOnIcc_flatRight (f : ℕ → ℝ) (n : ℕ) :
       have hlt : (n : ℝ) * (s : ℝ) < (m : ℝ) + 1 :=
         (mul_lt_mul_of_pos_left hs2 hn_pos).trans_le hm2
       have hfl : ⌊(n : ℝ) * (s : ℝ)⌋₊ = m :=
-        (Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) s.2.1)).mpr ⟨hs1.le, hlt⟩
+        (Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) s.property.1)).mpr ⟨hs1.le, hlt⟩
       simp [hfl]
 
 end Cadlag
@@ -395,7 +401,8 @@ lemma bddAbove_range_abs_sub (lam : TimeChange01) :
     BddAbove (Set.range fun t : I ↦ |(lam t : ℝ) - (t : ℝ)|) := by
   refine ⟨1, ?_⟩
   rintro _ ⟨t, rfl⟩
-  exact abs_sub_le_iff.mpr ⟨by linarith [(lam t).2.2, t.2.1], by linarith [(lam t).2.1, t.2.2]⟩
+  exact abs_sub_le_iff.mpr ⟨by linarith [(lam t).property.2, t.property.1],
+    by linarith [(lam t).property.1, t.property.2]⟩
 
 end TimeChange01
 
@@ -444,7 +451,7 @@ instance instNontrivial : Nontrivial SkorokhodD01 :=
 /-- Non-surjectivity witness: `SkorokhodD01` strictly contains `C(I, ℝ)` via the indicator
 $\mathbf{1}_{[1/2, 1]}$. -/
 theorem exists_not_continuous_skorokhodD01 : ∃ f : SkorokhodD01, ¬ Continuous f := by
-  refine ⟨⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩,
+  refine ⟨⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici_half⟩,
     fun hc ↦ ?_⟩
   let t0 : I := ⟨1 / 2, by norm_num, by norm_num⟩
   rcases Metric.continuousAt_iff.mp (hc.continuousAt (x := t0)) (1 / 2) (by norm_num) with
@@ -458,7 +465,7 @@ theorem exists_not_continuous_skorokhodD01 : ∃ f : SkorokhodD01, ¬ Continuous
     rw [hsub, abs_neg, abs_of_pos hpos]
     exact (min_le_left (δ / 2) (1 / 4)).trans_lt (half_lt_self hδ)
   have hval := hδ_lt hds
-  have hs_lt : ¬ (1 / 2 : ℝ) ≤ s.1 := not_le.mpr (sub_lt_self (1 / 2 : ℝ) hpos)
+  have hs_lt : ¬ (1 / 2 : ℝ) ≤ s.val := not_le.mpr (sub_lt_self (1 / 2 : ℝ) hpos)
   simp only [mk_apply, Real.dist_eq, t0, hs_lt, le_refl, ↓reduceIte, zero_sub, abs_neg,
     abs_one] at hval
   norm_num at hval
@@ -719,7 +726,7 @@ private lemma dist_apply_le_of_skorokhodJ1Dist_eq_zero {f g : SkorokhodD01}
   set δ := min (min δ₁ δ₂) (1 - (t : ℝ))
   have hδ_pos : 0 < δ := lt_min (lt_min hδ₁ hδ₂) (sub_pos.mpr ht1)
   let s : I := ⟨(t : ℝ) + δ / 2,
-    ⟨by linarith [t.2.1, hδ_pos], by linarith [min_le_right (min δ₁ δ₂) (1 - (t : ℝ))]⟩⟩
+    ⟨by linarith [t.property.1, hδ_pos], by linarith [min_le_right (min δ₁ δ₂) (1 - (t : ℝ))]⟩⟩
   have hts : t < s := by rw [← Subtype.coe_lt_coe]; change (t : ℝ) < (t : ℝ) + δ / 2; linarith
   have hinf_lt : skorokhodJ1Dist f g < min (δ / 2) (ε / 3) := by
     rw [h]; exact lt_min (half_pos hδ_pos) (by linarith)
@@ -850,7 +857,7 @@ lemma flatRightInterpD01_grid (f : ℕ → ℝ) {n k : ℕ} (hn : 0 < n) (hk : (
   simp [mul_div_cancel₀ (k : ℝ) (Nat.cast_ne_zero.mpr hn.ne')]
 
 private lemma floor_mul_le_of_unitInterval (n : ℕ) (t : I) : ⌊(n : ℝ) * (t : ℝ)⌋₊ ≤ n :=
-  Nat.floor_le_of_le (by simpa using mul_le_mul_of_nonneg_left t.2.2 (Nat.cast_nonneg n))
+  Nat.floor_le_of_le (by simpa using mul_le_mul_of_nonneg_left t.property.2 (Nat.cast_nonneg n))
 
 /-- The $J_1$ distance between two flat-right interpolations at scale $n$ is bounded by the
 maximum coordinatewise difference over $k \le n$. -/
@@ -891,8 +898,8 @@ interpolation `ω ↦ flatRightInterpD01 (X · ω) n` is Borel measurable into `
 theorem measurable_flatRightInterpD01 {Ω : Type*} [MeasurableSpace Ω]
     {X : ℕ → Ω → ℝ} {n : ℕ} (hX : ∀ k ≤ n, Measurable (X k)) :
     Measurable (fun ω ↦ flatRightInterpD01 (fun k ↦ X k ω) n) := by
-  have htuple : Measurable (fun ω (i : Fin (n + 1)) ↦ X i.1 ω) :=
-    Measurable.of_eval fun i ↦ hX i.1 (Nat.le_of_lt_succ i.2)
+  have htuple : Measurable (fun ω (i : Fin (n + 1)) ↦ X i.val ω) :=
+    Measurable.of_eval fun i ↦ hX i.val (Nat.le_of_lt_succ i.isLt)
   simpa only [Function.comp_def, flatRightInterpD01_trunc_eq] using
     (continuous_flatRightInterpD01_fin n).measurable.comp htuple
 
@@ -902,8 +909,8 @@ then the flat-right interpolation `ω ↦ flatRightInterpD01 (X · ω) n` is a.e
 theorem aemeasurable_flatRightInterpD01 {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℕ → Ω → ℝ} {n : ℕ} (hX : ∀ k ≤ n, AEMeasurable (X k) P) :
     AEMeasurable (fun ω ↦ flatRightInterpD01 (fun k ↦ X k ω) n) P := by
-  have htuple : AEMeasurable (fun ω (i : Fin (n + 1)) ↦ X i.1 ω) P :=
-    AEMeasurable.of_eval fun i ↦ hX i.1 (Nat.le_of_lt_succ i.2)
+  have htuple : AEMeasurable (fun ω (i : Fin (n + 1)) ↦ X i.val ω) P :=
+    AEMeasurable.of_eval fun i ↦ hX i.val (Nat.le_of_lt_succ i.isLt)
   simpa only [Function.comp_def, flatRightInterpD01_trunc_eq] using
     (continuous_flatRightInterpD01_fin n).measurable.comp_aemeasurable htuple
 

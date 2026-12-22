@@ -48,6 +48,12 @@ convex strategy sets in finite-dimensional real normed spaces (Hofbauer–Sorin 
   `GameTheory.harmonic_dampedBilinearTraj_converges`,
   `GameTheory.undamped_dampedBilinearTraj_cycle`,
   `GameTheory.summable_dampedBilinearTraj_not_converge`
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,23 +124,23 @@ theorem isCompact_bestResponseSet {E₁ E₂ : Type*} [TopologicalSpace E₁] [T
     IsCompact (bestResponseSet X Y J z) := by
   have : CompactSpace ↥X := isCompact_iff_compactSpace.mp hX_comp
   have : CompactSpace ↥Y := isCompact_iff_compactSpace.mp hY_comp
-  have h1_closed : IsClosed (⋂ x' : ↥X, {u : ↥X | J u.1 z.2 ≤ J x'.1 z.2}) :=
+  have h1_closed : IsClosed (⋂ x' : ↥X, {u : ↥X | J u.val z.2 ≤ J x'.val z.2}) :=
     isClosed_iInter fun x' ↦ isClosed_le (continuousOn_iff_continuous_domRestrict.mp hJ₁)
       continuous_const
-  have h2_closed : IsClosed (⋂ y' : ↥Y, {v : ↥Y | J z.1 y'.1 ≤ J z.1 v.1}) :=
+  have h2_closed : IsClosed (⋂ y' : ↥Y, {v : ↥Y | J z.1 y'.val ≤ J z.1 v.val}) :=
     isClosed_iInter fun y' ↦ isClosed_le continuous_const
       (continuousOn_iff_continuous_domRestrict.mp hJ₂)
-  have h1_eq : ((↑) : ↥X → E₁) '' (⋂ x' : ↥X, {u : ↥X | J u.1 z.2 ≤ J x'.1 z.2}) =
+  have h1_eq : ((↑) : ↥X → E₁) '' (⋂ x' : ↥X, {u : ↥X | J u.val z.2 ≤ J x'.val z.2}) =
       {u ∈ X | ∀ x' ∈ X, J u z.2 ≤ J x' z.2} := by
     ext u; simp only [Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.exists,
       Subtype.forall, exists_and_right, exists_eq_right, exists_prop]
-  have h2_eq : ((↑) : ↥Y → E₂) '' (⋂ y' : ↥Y, {v : ↥Y | J z.1 y'.1 ≤ J z.1 v.1}) =
+  have h2_eq : ((↑) : ↥Y → E₂) '' (⋂ y' : ↥Y, {v : ↥Y | J z.1 y'.val ≤ J z.1 v.val}) =
       {v ∈ Y | ∀ y' ∈ Y, J z.1 y' ≤ J z.1 v} := by
     ext v; simp only [Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.exists,
       Subtype.forall, exists_and_right, exists_eq_right, exists_prop]
   rw [bestResponseSet_def, ← h1_eq, ← h2_eq]
-  exact (h1_closed.isCompact.image continuous_subtype_val).prod
-    (h2_closed.isCompact.image continuous_subtype_val)
+  exact (h1_closed.isCompact.image continuous_subtypeVal).prod
+    (h2_closed.isCompact.image continuous_subtypeVal)
 
 /-- Convexity of `bestResponseSet X Y J z` when `J · z.2` is quasiconvex on `X` and `J z.1 ·` is
 quasiconcave on `Y`. -/
@@ -591,19 +597,19 @@ theorem isCompact_saddleSet {E₁ E₂ : Type*} [TopologicalSpace E₁] [Topolog
   have hrest : Continuous ((X ×ˢ Y).domRestrict (Function.uncurry J)) :=
     continuousOn_iff_continuous_domRestrict.mp hJ_cont
   have hclosed : IsClosed (⋂ x : ↥X, ⋂ y : ↥Y,
-      {z : ↥(X ×ˢ Y) | J z.1.1 y.1 ≤ J x.1 z.1.2}) :=
+      {z : ↥(X ×ˢ Y) | J z.val.1 y.val ≤ J x.val z.val.2}) :=
     isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_le
-      (hrest.comp (((continuous_fst.comp continuous_subtype_val).prodMk continuous_const).subtype_mk
-        fun z ↦ ⟨z.2.1, y.2⟩))
-      (hrest.comp ((continuous_const.prodMk (continuous_snd.comp continuous_subtype_val)).subtype_mk
-        fun z ↦ ⟨x.2, z.2.2⟩))
+      (hrest.comp (((continuous_fst.comp continuous_subtypeVal).prodMk continuous_const).subtype_mk
+        fun z ↦ ⟨z.property.1, y.property⟩))
+      (hrest.comp ((continuous_const.prodMk (continuous_snd.comp continuous_subtypeVal)).subtype_mk
+        fun z ↦ ⟨x.property, z.property.2⟩))
   have himg : ((↑) : ↥(X ×ˢ Y) → E₁ × E₂) '' (⋂ x : ↥X, ⋂ y : ↥Y,
-      {z : ↥(X ×ˢ Y) | J z.1.1 y.1 ≤ J x.1 z.1.2}) = saddleSet X Y J := by
+      {z : ↥(X ×ˢ Y) | J z.val.1 y.val ≤ J x.val z.val.2}) = saddleSet X Y J := by
     ext z
     simp only [Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.exists, Subtype.forall,
       exists_and_right, exists_eq_right, exists_prop, mem_saddleSet_iff, IsSaddlePointOn]
   rw [← himg]
-  exact hclosed.isCompact.image continuous_subtype_val
+  exact hclosed.isCompact.image continuous_subtypeVal
 
 /-- Closedness of `saddleSet X Y J` in `T2Space` spaces when `X, Y` are compact and `J` is jointly
 continuous on `X ×ˢ Y`. -/
@@ -994,15 +1000,15 @@ theorem tendsto_saddleGap_zero_of_infDist_zero
   refine squeeze_zero (g := fun k ↦ ((2 * L : ℝ≥0) : ℝ) * Metric.infDist (u k) (saddleSet X Y J))
     (fun k ↦ saddleGap_nonneg hX_comp hY_comp hJL.continuousOn (hmem k)) (fun k ↦ ?_) ?_
   · rw [Metric.infDist_eq_iInf, mul_comm, ← smul_eq_mul]
-    have hci : (⨅ w : ↥(saddleSet X Y J), dist (u k) w.1) * ((2 * L : ℝ≥0) : ℝ) =
-        ⨅ w : ↥(saddleSet X Y J), dist (u k) w.1 * ((2 * L : ℝ≥0) : ℝ) := by
+    have hci : (⨅ w : ↥(saddleSet X Y J), dist (u k) w.val) * ((2 * L : ℝ≥0) : ℝ) =
+        ⨅ w : ↥(saddleSet X Y J), dist (u k) w.val * ((2 * L : ℝ≥0) : ℝ) := by
       simpa only [smul_eq_mul, mul_comm] using
-        Real.mul_iInf_of_nonneg (2 * L).coe_nonneg (fun w : ↥(saddleSet X Y J) ↦ dist (u k) w.1)
+        Real.mul_iInf_of_nonneg (2 * L).coe_nonneg (fun w : ↥(saddleSet X Y J) ↦ dist (u k) w.val)
     rw [smul_eq_mul, hci]
     refine le_ciInf fun w ↦ ?_
-    have hgap_w : saddleGap X Y J w.1 = 0 :=
-      saddleGap_eq_zero_of_mem_saddleSet hX_comp hY_comp hJL.continuousOn w.2
-    have hd := (lipschitzOnWith_iff_dist_le_mul.mp hlip) (u k) (hmem k) w.1 w.2.1
+    have hgap_w : saddleGap X Y J w.val = 0 :=
+      saddleGap_eq_zero_of_mem_saddleSet hX_comp hY_comp hJL.continuousOn w.property
+    have hd := (lipschitzOnWith_iff_dist_le_mul.mp hlip) (u k) (hmem k) w.val w.property.1
     rw [hgap_w, Real.dist_eq, sub_zero, abs_of_nonneg
       (saddleGap_nonneg hX_comp hY_comp hJL.continuousOn (hmem k))] at hd
     linarith

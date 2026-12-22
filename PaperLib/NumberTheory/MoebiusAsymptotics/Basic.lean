@@ -20,8 +20,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
-import TauCeti.NumberTheory.LSeries.RiemannZeta
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Mertens Asymptotics and Euler's Conditional Reciprocal Möbius Series
@@ -74,6 +75,11 @@ $\sum_{n=1}^{\infty} \mu(n)/n = 0$ with arbitrary polylogarithmic tail decay:
   `ArithmeticFunction.tendsto_moebiusRecipPartialSum`,
   `ArithmeticFunction.tendsto_sum_Icc_moebius_div`: Euler's conditional series limit
   $\sum_{n=1}^{\infty} \mu(n) / n = 0$ and polylogarithmic tail decay.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,7 +472,7 @@ private lemma hasDerivAt_half_log_normSq_riemannZeta₁ {t u : ℝ}
 
 private lemma log_seventyTwo_le_five : Real.log 72 ≤ 5 := by
   have h5 : (2.7 : ℝ) ^ 5 ≤ Real.exp 5 := by
-    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 5
   exact (Real.log_le_iff_le_exp (by norm_num)).mpr
     (by linarith [show (72 : ℝ) ≤ (2.7 : ℝ) ^ 5 by norm_num])
@@ -528,7 +534,7 @@ private lemma norm_inv_riemannZeta₁_zeroFree_strip_le {c_zf : ℝ} (hc_zf : 0 
       dsimp only [M]
       rw [show (2 : ℝ) * Real.log (72 * (|t| + 4)) =
           ((2 : ℕ) : ℝ) * Real.log (72 * (|t| + 4)) by norm_num,
-        Real.exp_nat_mul, Real.exp_log (by linarith [abs_nonneg t])]
+        Real.exp_natCast_mul, Real.exp_log (by linarith [abs_nonneg t])]
     rw [hM_exp, ← div_le_iff₀ (norm_pos_iff.mpr hζ₁_s₀_ne), div_eq_mul_inv, ← norm_inv]
     exact (mul_le_mul (norm_riemannZeta₁_ball_le hw) hinv_s₀ (norm_nonneg _)
       (by positivity)).trans_eq (by ring)

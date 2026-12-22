@@ -61,6 +61,12 @@ Conjecture:
 * `Finset.exists_nontrivial_hasForbiddenSubset_witnesses_fin_four`,
   `Finset.exists_nontrivial_franklPach_sharpness_fin_three`,
   `Finset.exists_nontrivial_claim_li_equality_fin_four`.
+
+## References
+
+* Gennian Ge, Zixiang Xu, Chi Hoi Yip, Shengtong Zhang, Xiaochen Zhao, *The Frankl-Pach upper
+  bound is not tight for any uniformity*, arXiv:2412.11901 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -420,13 +426,13 @@ private lemma linearIndependent_multilinearInsertion {d s : ℕ}
     (h1 : ∀ i, ∀ F ∈ ℱ, Z i ≠ B F) (h2 : ∀ i j, i ≠ j → ¬ (Z i ⊆ Y j))
     (h3 : ∀ i j : Fin s, i < j → ∀ F ∈ ℱ, ¬ (F ∩ Y i = Z i ∧ F ∩ Y j = B F)) :
     LinearIndependent ℚ (Sum.elim (fun i : Fin s ↦ - subsetMonomial ℚ (Z i))
-      (Sum.elim (fun F : ↥ℱ ↦ forbiddenPoly F.1 (B F.1))
+      (Sum.elim (fun F : ↥ℱ ↦ forbiddenPoly F.val (B F.val))
         (fun H : ↥({H : Finset α | #H ≤ d - 1} : Finset (Finset α)) ↦
-          degDropPoly d H.1))) := by
+          degDropPoly d H.val))) := by
   let ℐ : Finset (Finset α) := {H : Finset α | #H ≤ d - 1}
   let y : Fin s → Finset α → ℚ := fun i ↦ - subsetMonomial ℚ (Z i)
-  let f : ↥ℱ → Finset α → ℚ := fun F ↦ forbiddenPoly F.1 (B F.1)
-  let h : ↥ℐ → Finset α → ℚ := fun H ↦ degDropPoly d H.1
+  let f : ↥ℱ → Finset α → ℚ := fun F ↦ forbiddenPoly F.val (B F.val)
+  let h : ↥ℐ → Finset α → ℚ := fun H ↦ degDropPoly d H.val
   rw [Fintype.linearIndependent_iff]
   intro c hc
   let αc : Fin s → ℚ := fun i ↦ c (Sum.inl i)
@@ -442,21 +448,21 @@ private lemma linearIndependent_multilinearInsertion {d s : ℕ}
     exact hS
   have hdeg_zero : ∀ H : ↥ℐ, ∀ S : Finset α, #S = d + 1 → h H S = 0 := fun H S hS ↦ by
     simp [h, degDropPoly, hS]
-  have hβ_eq : ∀ F : ↥ℱ, βc F = ∑ i : Fin s, αc i * y i F.1 := fun F ↦ by
-    have hev := heval_all F.1
-    have hH0 : ∑ H : ↥ℐ, γc H * h H F.1 = 0 :=
-      Finset.sum_eq_zero fun H _ ↦ by rw [hdeg_zero H F.1 (hℱ F.2), mul_zero]
+  have hβ_eq : ∀ F : ↥ℱ, βc F = ∑ i : Fin s, αc i * y i F.val := fun F ↦ by
+    have hev := heval_all F.val
+    have hH0 : ∑ H : ↥ℐ, γc H * h H F.val = 0 :=
+      Finset.sum_eq_zero fun H _ ↦ by rw [hdeg_zero H F.val (hℱ F.property), mul_zero]
     rw [hH0, add_zero, Finset.sum_eq_single F] at hev
-    · have hfFF : f F F.1 = -1 := forbiddenPoly_apply_self (hB F.1 F.2).ssubset
+    · have hfFF : f F F.val = -1 := forbiddenPoly_apply_self (hB F.val F.property).ssubset
       rw [hfFF] at hev
       linarith
     · intro F' _ hne
-      have hFne : F.1 ≠ F'.1 := fun hEq ↦ hne (Subtype.ext hEq.symm)
-      have hfF'F : f F' F.1 = 0 := by
-        rw [show f F' F.1 = forbiddenPoly F'.1 (B F'.1) F.1 from rfl,
-          forbiddenPoly_apply_of_card_eq_of_ne (hB F'.1 F'.2).ssubset
-            ((hℱ F.2).trans (hℱ F'.2).symm) hFne]
-        simp [(hB F'.1 F'.2).inter_ne_right F.2]
+      have hFne : F.val ≠ F'.val := fun hEq ↦ hne (Subtype.ext hEq.symm)
+      have hfF'F : f F' F.val = 0 := by
+        rw [show f F' F.val = forbiddenPoly F'.val (B F'.val) F.val from rfl,
+          forbiddenPoly_apply_of_card_eq_of_ne (hB F'.val F'.property).ssubset
+            ((hℱ F.property).trans (hℱ F'.property).symm) hFne]
+        simp [(hB F'.val F'.property).inter_ne_right F.property]
       rw [hfF'F, mul_zero]
     · exact fun hm ↦ absurd (Finset.mem_univ F) hm
   have hα_rev : ∀ k : ℕ, ∀ j : Fin s, s - 1 - j.val = k → αc j = 0 := by
@@ -478,32 +484,32 @@ private lemma linearIndependent_multilinearInsertion {d s : ℕ}
         refine Finset.sum_eq_zero fun F _ ↦ ?_
         by_cases hf0 : f F (Y j) = 0
         · rw [hf0, mul_zero]
-        · have hFYj : F.1 ∩ Y j = B F.1 := by
-            have hne : Y j ≠ F.1 := fun hEq ↦ hY_notMem j (hEq ▸ F.2)
-            have hval := forbiddenPoly_apply_of_card_eq_of_ne (hB F.1 F.2).ssubset
-              ((hY_card j).trans (hℱ F.2).symm) hne
-            rw [show f F (Y j) = forbiddenPoly F.1 (B F.1) (Y j) from rfl, hval] at hf0
+        · have hFYj : F.val ∩ Y j = B F.val := by
+            have hne : Y j ≠ F.val := fun hEq ↦ hY_notMem j (hEq ▸ F.property)
+            have hval := forbiddenPoly_apply_of_card_eq_of_ne (hB F.val F.property).ssubset
+              ((hY_card j).trans (hℱ F.property).symm) hne
+            rw [show f F (Y j) = forbiddenPoly F.val (B F.val) (Y j) from rfl, hval] at hf0
             split_ifs at hf0 with hEq
             · exact hEq
             · exact absurd rfl hf0
           have hβ0 : βc F = 0 := by
             rw [hβ_eq F]
             refine Finset.sum_eq_zero fun i _ ↦ ?_
-            by_cases hy0 : y i F.1 = 0
+            by_cases hy0 : y i F.val = 0
             · rw [hy0, mul_zero]
-            · have hZF : Z i ⊆ F.1 := by
+            · have hZF : Z i ⊆ F.val := by
                 simp only [y, Pi.neg_apply, subsetMonomial_apply] at hy0
                 split_ifs at hy0 with hsub
                 · exact hsub
                 · simp at hy0
-              have hFYi : F.1 ∩ Y i = Z i :=
-                (subset_iff_inter_eq_of_card (hℱ F.2) (hY_card i) (hZ_sub i) (hZ_card i)
-                  fun hEq ↦ hY_notMem i (hEq.symm ▸ F.2)).mp hZF
+              have hFYi : F.val ∩ Y i = Z i :=
+                (subset_iff_inter_eq_of_card (hℱ F.property) (hY_card i) (hZ_sub i) (hZ_card i)
+                  fun hEq ↦ hY_notMem i (hEq.symm ▸ F.property)).mp hZF
               have hgt : j < i := by
                 by_contra hle
                 rcases lt_or_eq_of_le (not_lt.mp hle) with hij | rfl
-                · exact h3 i j hij F.1 F.2 ⟨hFYi, hFYj⟩
-                · exact h1 i F.1 F.2 (hFYi.symm.trans hFYj)
+                · exact h3 i j hij F.val F.property ⟨hFYi, hFYj⟩
+                · exact h1 i F.val F.property (hFYi.symm.trans hFYj)
               have hαi : αc i = 0 := ih (s - 1 - i.val) (by omega) i rfl
               rw [hαi, zero_mul]
           rw [hβ0, zero_mul]
@@ -513,34 +519,34 @@ private lemma linearIndependent_multilinearInsertion {d s : ℕ}
   have hβ_zero : ∀ F : ↥ℱ, βc F = 0 := fun F ↦ by
     rw [hβ_eq F]
     exact Finset.sum_eq_zero fun i _ ↦ by rw [hα_zero i, zero_mul]
-  have hγ_zero : ∀ n : ℕ, ∀ H : ↥ℐ, #H.1 = n → γc H = 0 := by
+  have hγ_zero : ∀ n : ℕ, ∀ H : ↥ℐ, #H.val = n → γc H = 0 := by
     intro n
     induction n using Nat.strong_induction_on with
     | ind n ih =>
       intro H₀ hH₀
-      have hev := heval_all H₀.1
-      have hα0 : ∑ i : Fin s, αc i * y i H₀.1 = 0 :=
+      have hev := heval_all H₀.val
+      have hα0 : ∑ i : Fin s, αc i * y i H₀.val = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by rw [hα_zero i, zero_mul]
-      have hβ0 : ∑ F : ↥ℱ, βc F * f F H₀.1 = 0 :=
+      have hβ0 : ∑ F : ↥ℱ, βc F * f F H₀.val = 0 :=
         Finset.sum_eq_zero fun F _ ↦ by rw [hβ_zero F, zero_mul]
       rw [hα0, hβ0, zero_add, zero_add, Finset.sum_eq_single H₀] at hev
-      · have hH₀_le : #H₀.1 ≤ d - 1 := (mem_filter.mp H₀.2).2
-        have hne : (#H₀.1 : ℚ) - (d + 1 : ℚ) ≠ 0 := by
+      · have hH₀_le : #H₀.val ≤ d - 1 := (mem_filter.mp H₀.property).2
+        have hne : (#H₀.val : ℚ) - (d + 1 : ℚ) ≠ 0 := by
           refine sub_ne_zero.mpr ?_
-          exact_mod_cast (by omega : #H₀.1 ≠ d + 1)
-        have hhH₀ : h H₀ H₀.1 = (#H₀.1 : ℚ) - (d + 1 : ℚ) := by simp [h, degDropPoly]
+          exact_mod_cast (by omega : #H₀.val ≠ d + 1)
+        have hhH₀ : h H₀ H₀.val = (#H₀.val : ℚ) - (d + 1 : ℚ) := by simp [h, degDropPoly]
         exact (mul_eq_zero.mp (hhH₀ ▸ hev)).resolve_right hne
       · intro H _ hHH₀
-        by_cases hsub : H.1 ⊆ H₀.1
-        · have hssub : H.1 ⊂ H₀.1 :=
+        by_cases hsub : H.val ⊆ H₀.val
+        · have hssub : H.val ⊂ H₀.val :=
             Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun hEq ↦ hHH₀ (Subtype.ext hEq)⟩
-          rw [ih #H.1 (hH₀ ▸ card_lt_card hssub) H rfl, zero_mul]
+          rw [ih #H.val (hH₀ ▸ card_lt_card hssub) H rfl, zero_mul]
         · simp [h, degDropPoly, hsub]
       · exact fun hm ↦ absurd (Finset.mem_univ H₀) hm
   rintro (i | F | H)
   · exact hα_zero i
   · exact hβ_zero F
-  · exact hγ_zero #H.1 H rfl
+  · exact hγ_zero #H.val H rfl
 
 /-- **Chao–Xu–Yip–Zhang Multilinear Linear-Independence Inequality**: given a `(d + 1)`-uniform
 family `ℱ` with forbidden subsets `B F ⊂ F` and `s` extra pairs `(Y i, Z i)` outside `ℱ`
@@ -560,12 +566,12 @@ theorem card_add_le_choose_of_sized_hasForbiddenSubset {d s : ℕ} {ℱ : Finset
   let ℐ : Finset (Finset α) := {H : Finset α | #H ≤ d - 1}
   let v : Fin s ⊕ ↥ℱ ⊕ ↥ℐ → Finset α → ℚ :=
     Sum.elim (fun i ↦ - subsetMonomial ℚ (Z i))
-      (Sum.elim (fun F ↦ forbiddenPoly F.1 (B F.1)) (fun H ↦ degDropPoly d H.1))
+      (Sum.elim (fun F ↦ forbiddenPoly F.val (B F.val)) (fun H ↦ degDropPoly d H.val))
   have hv_mem : ∀ x, v x ∈ multilinearSubmodule ℚ α d := by
     rintro (i | F | H)
     · exact neg_mem (subsetMonomial_mem_multilinearSubmodule (hZ_card i).le)
-    · exact forbiddenPoly_mem_multilinearSubmodule (hℱ F.2) (hB F.1 F.2).ssubset
-    · exact degDropPoly_mem_multilinearSubmodule hd (mem_filter.mp H.2).2
+    · exact forbiddenPoly_mem_multilinearSubmodule (hℱ F.property) (hB F.val F.property).ssubset
+    · exact degDropPoly_mem_multilinearSubmodule hd (mem_filter.mp H.property).2
   have hv_li : LinearIndependent ℚ v :=
     linearIndependent_multilinearInsertion hℱ hB hY_notMem hY_card hZ_sub hZ_card h1 h2 h3
   let g : Fin s ⊕ ↥ℱ ⊕ ↥ℐ → multilinearSubmodule ℚ α d := fun x ↦ ⟨v x, hv_mem x⟩

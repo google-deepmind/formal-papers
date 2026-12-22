@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.Approximation.UnitaryRational.Compactne
 
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -25,6 +26,11 @@ rational approximants to `x ↦ exp (i ω x)` on `[-1, 1]`, including:
   (`RatFunc.isUnitaryPhaseEquioscillating_of_alternating_maxPhaseError`) and double-root
   multiplicity counting uniqueness
   (`RatFunc.IsUnitaryPhaseEquioscillating.eq_of_imagUniformError_le`).
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,8 +453,8 @@ private lemma poly_phaseDeriv_spec {n : ℕ} {ω : ℝ} (hω : 0 < ω) {r : RatF
       (fun hnot ↦ absurd (Finset.mem_antidiagonal.mpr (by omega)) hnot)]
     ring
   have hD_coeff_pos : 0 < D.coeff (2 * d) := by
-    dsimp [D]
-    rw [hsq_coeff A hA_deg, hsq_coeff B hB_deg]
+    dsimp only [D]
+    rw [Polynomial.coeff_add, hsq_coeff A hA_deg, hsq_coeff B hB_deg]
     by_cases hd0 : d = 0
     · rw [hd0]
       have hA0 : A.natDegree = 0 := Nat.eq_zero_of_le_zero (hd0 ▸ hA_deg)
@@ -527,8 +533,8 @@ private lemma poly_phaseDeriv_spec {n : ℕ} {ω : ℝ} (hω : 0 < ω) {r : RatF
             (max_le ((Polynomial.natDegree_mul_le).trans (by omega))
               ((Polynomial.natDegree_mul_le).trans (by omega)))
         exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-    dsimp [P]
-    rw [hN_coeff, zero_sub, Polynomial.coeff_C_mul]
+    dsimp only [P]
+    rw [Polynomial.coeff_sub, hN_coeff, zero_sub, Polynomial.coeff_C_mul]
     ring
   have hP_lc : P.leadingCoeff < 0 := by
     rw [Polynomial.leadingCoeff, hP_deg, hP_coeff]

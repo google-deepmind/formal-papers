@@ -49,6 +49,11 @@ profunctors:
   `CategoryTheory.PromonoidalCategory.representableToSections`,
   `CategoryTheory.PartiallyMonoidalCategory.ofMonoidalCategory`,
   `CategoryTheory.PartiallyMonoidalCategory.exists_strictly_partial_cosieve`.
+
+## References
+
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of Spacetime*,
+  arXiv:2206.09678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,19 +84,6 @@ lemma isOpisofibration_iff (F : S ⥤ C) :
     F.IsOpisofibration ↔
       ∀ ⦃s : S⦄ ⦃c : C⦄ (e : F.obj s ≅ c), ∃ (s' : S) (e' : s ≅ s'), F.IsHomLift e.hom e'.hom :=
   ⟨fun h ↦ h.exists_iso_lift, fun h ↦ ⟨h⟩⟩
-
-/-- If `e' : s ≅ s'` lifts `e.hom` for an isomorphism `e : F.obj s ≅ c`, then `e'.inv` lifts
-`e.inv`. -/
-lemma IsHomLift.inv_of_iso (F : S ⥤ C) {s s' : S} {c : C} (e : F.obj s ≅ c) (e' : s ≅ s')
-    [F.IsHomLift e.hom e'.hom] : F.IsHomLift e.inv e'.inv := by
-  have hc : F.obj s' = c := CategoryTheory.IsHomLift.codomain_eq F e.hom e'.hom
-  refine CategoryTheory.IsHomLift.of_commsq F e.inv e'.inv hc rfl ?_
-  have hfac : F.map e'.hom ≫ eqToHom hc = e.hom := by
-    simp [CategoryTheory.IsHomLift.fac' F e.hom e'.hom]
-  rw [eqToHom_refl, Category.comp_id, ← cancel_epi (F.map e'.hom)]
-  calc F.map e'.hom ≫ F.map e'.inv = 𝟙 (F.obj s) := by rw [← F.map_comp, e'.hom_inv_id, F.map_id]
-    _ = e.hom ≫ e.inv := e.hom_inv_id.symm
-    _ = F.map e'.hom ≫ eqToHom hc ≫ e.inv := by rw [← hfac, Category.assoc]
 
 /-- Every full discrete opfibration is strictly injective on objects. -/
 theorem IsDiscreteOpfibration.obj_injective_of_full (F : S ⥤ C) [F.IsDiscreteOpfibration]
@@ -181,7 +173,7 @@ private lemma prod_isHomLift_fst {S₂ : Type u₃} [Category.{v₃} S₂] {C₂
   CategoryTheory.IsHomLift.of_commsq F u.1 φ.1 rfl
     (congrArg _root_.Prod.fst (CategoryTheory.IsHomLift.codomain_eq (F.prod G) u φ)) (by
       have hf := congrArg _root_.Prod.fst (CategoryTheory.IsHomLift.fac' (F.prod G) u φ)
-      rw [prod_comp_fst, prod_comp_fst, eqToHom_prod_fst, eqToHom_prod_fst] at hf
+      simp only [prod_comp, eqToHom_prod_fst] at hf
       change F.map φ.1 = _ at hf; rw [hf]; simp [Category.assoc])
 
 private lemma prod_isHomLift_snd {S₂ : Type u₃} [Category.{v₃} S₂] {C₂ : Type u₄} [Category.{v₄} C₂]
@@ -190,7 +182,7 @@ private lemma prod_isHomLift_snd {S₂ : Type u₃} [Category.{v₃} S₂] {C₂
   CategoryTheory.IsHomLift.of_commsq G u.2 φ.2 rfl
     (congrArg _root_.Prod.snd (CategoryTheory.IsHomLift.codomain_eq (F.prod G) u φ)) (by
       have hf := congrArg _root_.Prod.snd (CategoryTheory.IsHomLift.fac' (F.prod G) u φ)
-      rw [prod_comp_snd, prod_comp_snd, eqToHom_prod_snd, eqToHom_prod_snd] at hf
+      simp only [prod_comp, eqToHom_prod_snd] at hf
       change G.map φ.2 = _ at hf; rw [hf]; simp [Category.assoc])
 
 private lemma isHomLift_prod_mk {S₂ : Type u₃} [Category.{v₃} S₂] {C₂ : Type u₄} [Category.{v₄} C₂]
@@ -203,8 +195,8 @@ private lemma isHomLift_prod_mk {S₂ : Type u₃} [Category.{v₃} S₂] {C₂ 
   have hf₂ := CategoryTheory.IsHomLift.fac' G u.2 φ.2
   simp only [eqToHom_refl, Category.id_comp] at hf₁ hf₂ ⊢
   refine Prod.ext ?_ ?_
-  · rw [prod_comp_fst, eqToHom_prod_fst]; change F.map φ.1 ≫ _ = _; simp [hf₁]
-  · rw [prod_comp_snd, eqToHom_prod_snd]; change G.map φ.2 ≫ _ = _; simp [hf₂]
+  · simp only [prod_comp, eqToHom_prod_fst]; change F.map φ.1 ≫ _ = _; simp [hf₁]
+  · simp only [prod_comp, eqToHom_prod_snd]; change G.map φ.2 ≫ _ = _; simp [hf₂]
 
 /-- Product of two opisofibrations is an opisofibration. -/
 instance instIsOpisofibrationProd {S₂ : Type u₃} [Category.{v₃} S₂] {C₂ : Type u₄}
@@ -249,7 +241,7 @@ instance instIsOpisofibrationPullbackSnd (p : S ⥤ C) [p.IsOpisofibration] (F :
   have hx' : p.IsHomLift (F.map e'.hom) ex.hom :=
     CategoryTheory.IsHomLift.of_commsq p (F.map e'.hom) ex.hom a.eq hcod
       (by simp [CategoryTheory.IsHomLift.fac' p eC.hom ex.hom, eC, Category.assoc])
-  have _ : p.IsHomLift eC.inv ex.inv := IsHomLift.inv_of_iso p eC ex
+  have _ : p.IsHomLift eC.inv ex.inv := CategoryTheory.IsHomLift.inv_lift_inv p eC ex
   have hxinv : p.IsHomLift (F.map e'.inv) ex.inv :=
     CategoryTheory.IsHomLift.of_commsq p (F.map e'.inv) ex.inv hcod a.eq
       (by simp [CategoryTheory.IsHomLift.fac' p eC.inv ex.inv, eC, Category.assoc])
@@ -1026,16 +1018,6 @@ def leftUnitFunctor {C : Type u} [Category.{v} C] (I : C) : C ⥤ C × C where
 def rightUnitFunctor {C : Type u} [Category.{v} C] (I : C) : C ⥤ C × C where
   obj c := (c, I); map f := (f, 𝟙 I)
 
-lemma inverseAssociator_full (C : Type u) [Category.{v} C] :
-    (prod.inverseAssociator C C C).Full where
-  map_surjective {_ _} f := ⟨(f.1.1, (f.1.2, f.2)), rfl⟩
-
-lemma inverseAssociator_faithful (C : Type u) [Category.{v} C] :
-    (prod.inverseAssociator C C C).Faithful where
-  map_injective {_ _ _ _} h :=
-    Prod.ext (congrArg (fun p ↦ p.1.1) h)
-      (Prod.ext (congrArg (fun p ↦ p.1.2) h) (congrArg (fun p ↦ p.2) h))
-
 lemma inverseAssociator_isDiscreteOpfibration (C : Type u) [Category.{v} C] :
     (prod.inverseAssociator C C C).IsDiscreteOpfibration := by
   refine Functor.IsDiscreteOpfibration.of_exists_unique ?_ ?_
@@ -1051,7 +1033,7 @@ lemma inverseAssociator_isDiscreteOpfibration (C : Type u) [Category.{v} C] :
     have heq : (prod.inverseAssociator C C C).map φ₁ = (prod.inverseAssociator C C C).map φ₂ := by
       simpa using (CategoryTheory.IsHomLift.fac' (prod.inverseAssociator C C C) u φ₁).trans
         (CategoryTheory.IsHomLift.fac' (prod.inverseAssociator C C C) u φ₂).symm
-    simpa using (inverseAssociator_faithful C).map_injective heq
+    simpa using (prod.inverseAssociator C C C).map_injective heq
 
 namespace PartialFunctor
 
@@ -1071,11 +1053,8 @@ abbrev tensorAssocRightReindexed (T : PartialFunctor.{u, v} (C × C) C) :
   Apex := (tensorAssocRight T).Apex
   dom := (tensorAssocRight T).dom ⋙ prod.inverseAssociator C C C
   toFun := (tensorAssocRight T).toFun
-  domFull := let _ := inverseAssociator_full C; inferInstance
-  domFaithful := let _ := inverseAssociator_faithful C; inferInstance
   domOpisofib :=
     let _ := inverseAssociator_isDiscreteOpfibration C
-    let _ := Functor.IsDiscreteOpfibration.isOpisofibration (prod.inverseAssociator C C C)
     inferInstance
 
 instance instIsCosieveTensorAssocRightReindexed (T : PartialFunctor.{u, v} (C × C) C)

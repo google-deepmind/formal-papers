@@ -31,6 +31,11 @@ paraboloid witnesses over $\mathbb{F}_3$. Publicly re-exports
   `FiniteFieldRestriction.extensionBestConst_paraboloidFinset_zmod3_two_four_ge`,
   `FiniteFieldRestriction.paraboloidExt_zmod3_two_four_le`: concrete witnesses on the
   3-dimensional paraboloid over $\mathbb{F}_3$.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -566,18 +571,18 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
         (2 * (Fintype.card F : ℝ) ^ n / (V.card : ℝ) ^ 2) := by
   let Ω := {x : Fin n → F // x ∈ V} → Fin 4
   have hV_pos : (0 : ℝ) < V.card := Nat.cast_pos.mpr hV.card_pos
-  have hVsum : ∀ g : (Fin n → F) → ℂ, ∑ x ∈ V, g x = ∑ x : {x // x ∈ V}, g x.1 :=
+  have hVsum : ∀ g : (Fin n → F) → ℂ, ∑ x ∈ V, g x = ∑ x : {x // x ∈ V}, g x.val :=
     fun g ↦ Finset.sum_subtype V (fun _ ↦ Iff.rfl) g
   have hsum_eq : ∀ ω : Ω, ∑ m : Fin n → F, ((‖varietyExt e V (mu4Witness V ω) m‖ ^ 4 : ℝ) : ℂ) =
       (V.card : ℂ)⁻¹ ^ 4 * ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V},
         ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
           (mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-            ∑ m : Fin n → F, e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1)) := fun ω ↦ by
+            ∑ m : Fin n → F, e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val)) := fun ω ↦ by
     have h4m : ∀ m : Fin n → F, ((‖varietyExt e V (mu4Witness V ω) m‖ ^ 4 : ℝ) : ℂ) =
         (V.card : ℂ)⁻¹ ^ 4 * ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V},
           ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
             (mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-              e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1)) := fun m ↦ by
+              e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val)) := fun m ↦ by
       have hpow : ((‖varietyExt e V (mu4Witness V ω) m‖ ^ 4 : ℝ) : ℂ) =
           (varietyExt e V (mu4Witness V ω) m * varietyExt e V (mu4Witness V ω) m) *
             (star (varietyExt e V (mu4Witness V ω) m) *
@@ -593,46 +598,46 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
               rw [this]
           _ = _ := by ring
       have hμ : ∑ x ∈ V, mu4Witness V ω x * e (dotProd m x) =
-          ∑ x : {x // x ∈ V}, mu4 (ω x) * e (dotProd m x.1) := by
+          ∑ x : {x // x ∈ V}, mu4 (ω x) * e (dotProd m x.val) := by
         rw [hVsum]; refine Finset.sum_congr rfl fun x _ ↦ ?_
-        simp only [mu4Witness, x.2, ↓reduceDIte]
+        simp only [mu4Witness, x.property, ↓reduceDIte]
       have hμs : ∑ x ∈ V, star (mu4Witness V ω x) * e (-dotProd m x) =
-          ∑ x : {x // x ∈ V}, star (mu4 (ω x)) * e (-dotProd m x.1) := by
+          ∑ x : {x // x ∈ V}, star (mu4 (ω x)) * e (-dotProd m x.val) := by
         rw [hVsum]; refine Finset.sum_congr rfl fun x _ ↦ ?_
-        simp only [mu4Witness, x.2, ↓reduceDIte]
+        simp only [mu4Witness, x.property, ↓reduceDIte]
       have hVext_s : star (varietyExt e V (mu4Witness V ω) m) =
-          (V.card : ℂ)⁻¹ * ∑ x : {x // x ∈ V}, star (mu4 (ω x)) * e (-dotProd m x.1) := by
+          (V.card : ℂ)⁻¹ * ∑ x : {x // x ∈ V}, star (mu4 (ω x)) * e (-dotProd m x.val) := by
         rw [varietyExt_def, star_mul', star_sum]
         have hinv : star (V.card : ℂ)⁻¹ = (V.card : ℂ)⁻¹ := by simp
         rw [hinv, ← hμs]
         refine congrArg ((V.card : ℂ)⁻¹ * ·) (Finset.sum_congr rfl fun x _ ↦ ?_)
         rw [star_mul', star_addChar_eq_neg, mul_comm]
       have hVext : varietyExt e V (mu4Witness V ω) m =
-          (V.card : ℂ)⁻¹ * ∑ x : {x // x ∈ V}, mu4 (ω x) * e (dotProd m x.1) := by
+          (V.card : ℂ)⁻¹ * ∑ x : {x // x ∈ V}, mu4 (ω x) * e (dotProd m x.val) := by
         rw [varietyExt_def, hμ]
       rw [hpow, hVext_s, hVext]
       have hpull :
-          ((V.card : ℂ)⁻¹ * ∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.1)) *
-              ((V.card : ℂ)⁻¹ * ∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.1)) *
-            (((V.card : ℂ)⁻¹ * ∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.1)) *
-              ((V.card : ℂ)⁻¹ * ∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.1))) =
+          ((V.card : ℂ)⁻¹ * ∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.val)) *
+              ((V.card : ℂ)⁻¹ * ∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.val)) *
+            (((V.card : ℂ)⁻¹ * ∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.val)) *
+              ((V.card : ℂ)⁻¹ * ∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.val))) =
             (V.card : ℂ)⁻¹ ^ 4 *
-              ((∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.1)) *
-                (∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.1)) *
-                ((∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.1)) *
-                  (∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.1)))) := by ring
+              ((∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.val)) *
+                (∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.val)) *
+                ((∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.val)) *
+                  (∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.val)))) := by ring
       rw [hpull]
       refine congrArg ((V.card : ℂ)⁻¹ ^ 4 * ·) ?_
-      have h12 : (∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.1)) *
-            (∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.1)) =
+      have h12 : (∑ x₁ : {x // x ∈ V}, mu4 (ω x₁) * e (dotProd m x₁.val)) *
+            (∑ x₂ : {x // x ∈ V}, mu4 (ω x₂) * e (dotProd m x₂.val)) =
           ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V},
-            (mu4 (ω x₁) * e (dotProd m x₁.1)) * (mu4 (ω x₂) * e (dotProd m x₂.1)) := by
+            (mu4 (ω x₁) * e (dotProd m x₁.val)) * (mu4 (ω x₂) * e (dotProd m x₂.val)) := by
         rw [Finset.sum_mul]; simp_rw [Finset.mul_sum]
-      have h34 : (∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.1)) *
-            (∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.1)) =
+      have h34 : (∑ y₁ : {x // x ∈ V}, star (mu4 (ω y₁)) * e (-dotProd m y₁.val)) *
+            (∑ y₂ : {x // x ∈ V}, star (mu4 (ω y₂)) * e (-dotProd m y₂.val)) =
           ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
-            (star (mu4 (ω y₁)) * e (-dotProd m y₁.1)) *
-              (star (mu4 (ω y₂)) * e (-dotProd m y₂.1)) := by
+            (star (mu4 (ω y₁)) * e (-dotProd m y₁.val)) *
+              (star (mu4 (ω y₂)) * e (-dotProd m y₂.val)) := by
         rw [Finset.sum_mul]; simp_rw [Finset.mul_sum]
       rw [h12, h34, Finset.sum_mul]
       refine Finset.sum_congr rfl fun x₁ _ ↦ ?_
@@ -642,8 +647,8 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
       refine Finset.sum_congr rfl fun y₁ _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun y₂ _ ↦ ?_
-      have hdot : dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1) =
-          dotProd m x₁.1 + dotProd m x₂.1 + -dotProd m y₁.1 + -dotProd m y₂.1 := by
+      have hdot : dotProd m (x₁.val + x₂.val - y₁.val - y₂.val) =
+          dotProd m x₁.val + dotProd m x₂.val + -dotProd m y₁.val + -dotProd m y₂.val := by
         simp only [dotProd_add_right, dotProd_sub_right]; ring
       rw [hdot, e.map_add_eq_mul, e.map_add_eq_mul, e.map_add_eq_mul]; ring
     rw [Finset.sum_congr rfl fun m _ ↦ h4m m, ← Finset.mul_sum]
@@ -661,7 +666,7 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
       (V.card : ℂ)⁻¹ ^ 4 * ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V},
         ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
           (∑ ω : Ω, mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-            ∑ m : Fin n → F, e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1)) := by
+            ∑ m : Fin n → F, e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val)) := by
     rw [Complex.ofReal_sum]
     simp_rw [Complex.ofReal_sum, hsum_eq, ← Finset.mul_sum]
     congr 1
@@ -678,11 +683,11 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
   have hcΩ : 0 ≤ cΩ := mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (Nat.cast_nonneg _) _)
   have hterm_re : ∀ x₁ x₂ y₁ y₂ : {x // x ∈ V},
       ((∑ ω : Ω, mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-          ∑ m : Fin n → F, e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1))).re ≤
+          ∑ m : Fin n → F, e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val))).re ≤
         (if x₁ = y₁ ∧ x₂ = y₂ then cΩ else 0) + (if x₁ = y₂ ∧ x₂ = y₁ then cΩ else 0) := by
     intro x₁ x₂ y₁ y₂
     by_cases hmatch : (x₁ = y₁ ∧ x₂ = y₂) ∨ (x₁ = y₂ ∧ x₂ = y₁)
-    · have hzero : x₁.1 + x₂.1 - y₁.1 - y₂.1 = 0 := by
+    · have hzero : x₁.val + x₂.val - y₁.val - y₂.val = 0 := by
         rcases hmatch with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> abel
       have h1 : ∀ ω : Ω,
           mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂)) = 1 := fun ω ↦ by
@@ -698,7 +703,7 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
               = (mu4 (ω x₁) * star (mu4 (ω x₁))) * (mu4 (ω x₂) * star (mu4 (ω x₂))) := by ring
             _ = 1 := by rw [hm, hm, mul_one]
       have hval : ((∑ ω : Ω, mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-          ∑ m : Fin n → F, e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1))).re = cΩ := by
+          ∑ m : Fin n → F, e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val))).re = cΩ := by
         simp only [hzero, dotProd_zero_right, AddChar.map_zero_eq_one, Finset.sum_const,
           Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, mul_one,
           Nat.cast_pow, Finset.sum_congr rfl fun ω _ ↦ h1 ω]
@@ -718,7 +723,7 @@ private lemma fourth_moment_mu4_avg_le {F : Type*} [CommRing F] [Fintype F] [Dec
   have hsum_re :
       ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V}, ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
         ((∑ ω : Ω, mu4 (ω x₁) * mu4 (ω x₂) * star (mu4 (ω y₁)) * star (mu4 (ω y₂))) *
-            ∑ m : Fin n → F, e (dotProd m (x₁.1 + x₂.1 - y₁.1 - y₂.1))).re ≤
+            ∑ m : Fin n → F, e (dotProd m (x₁.val + x₂.val - y₁.val - y₂.val))).re ≤
       2 * (V.card : ℝ) ^ 2 * cΩ := by
     calc
       _ ≤ ∑ x₁ : {x // x ∈ V}, ∑ x₂ : {x // x ∈ V}, ∑ y₁ : {x // x ∈ V}, ∑ y₂ : {x // x ∈ V},
@@ -946,8 +951,8 @@ theorem extensionBestConst_ge_affineSubspace {F : Type*} [Field F] [Fintype F]
   have hH_pos : (0 : ℝ) < H.card := Nat.cast_pos.mpr hH_ne.card_pos
   have hV_pos : (0 : ℝ) < V.card := Nat.cast_pos.mpr hV.card_pos
   let Φ : (Fin n → F) →ₗ[F] Module.Dual F W :=
-    { toFun := fun m ↦ { toFun := fun w ↦ dotProd m w.1
-                         map_add' := fun a b ↦ dotProd_add_right m a.1 b.1
+    { toFun := fun m ↦ { toFun := fun w ↦ dotProd m w.val
+                         map_add' := fun a b ↦ dotProd_add_right m a.val b.val
                          map_smul' := fun c a ↦ by simp [dotProd_smul_right] }
       map_add' := fun m₁ m₂ ↦ by ext ⟨w, _⟩; exact dotProd_add_left m₁ m₂ w
       map_smul' := fun c m ↦ by ext ⟨w, _⟩; simp [dotProd_smul_left] }
@@ -974,8 +979,8 @@ theorem extensionBestConst_ge_affineSubspace {F : Type*} [Field F] [Fintype F]
   have hW_card : Fintype.card W = H.card := by
     rw [← Fintype.card_coe H]
     refine Fintype.card_congr ?_
-    exact { toFun := fun w ↦ ⟨v₀ + w.1, (hH_eq _).mpr (by simp [w.2])⟩
-            invFun := fun x ↦ ⟨x.1 - v₀, (hH_eq x.1).mp x.2⟩
+    exact { toFun := fun w ↦ ⟨v₀ + w.val, (hH_eq _).mpr (by simp [w.property])⟩
+            invFun := fun x ↦ ⟨x.val - v₀, (hH_eq x.val).mp x.property⟩
             left_inv := fun w ↦ by ext; simp
             right_inv := fun x ↦ by ext; simp }
   have hWperp_card : (Wperp.card : ℝ) = (Fintype.card F : ℝ) ^ n / (H.card : ℝ) := by

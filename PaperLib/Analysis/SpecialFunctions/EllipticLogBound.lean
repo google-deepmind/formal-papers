@@ -41,6 +41,12 @@ biquadratic inverse-square-root integrals, and complex quadratic resolvent norms
   `Real.integral_Ioi_zero_inv_norm_add_sq_le`: exact evaluation of
   `∫ t in Set.Ioi 0, (‖(t : ℂ) ^ 2 + lam ^ 2‖)⁻¹` in terms of `TauCeti.Real.legendreK` and its
   explicit logarithmic upper bound for `lam.re ≠ 0`.
+
+## References
+
+* Tomoya Miyashita, Shuhei Kudo, Yusaku Yamamoto, *Roundoff error analysis of the double
+  exponential formula-based method for the matrix sign function*, arXiv:2309.17228 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,10 +255,10 @@ private lemma hasDerivAt_pi_sub_two_mul_arctan_div {a : ℝ} (ha : a ≠ 0) (x :
   convert ((hasDerivAt_arctan_div ha x).const_mul 2).const_sub π using 1
   ring
 
-private lemma legendreK_eq_half_integral_zero_pi {k : ℝ} (hk : k ^ 2 < 1) :
+private lemma legendreK_eq_half_integral_zero_pi {k : ℝ} :
     TauCeti.Real.legendreK k =
       (1 / 2 : ℝ) * ∫ θ in (0 : ℝ)..π, (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) := by
-  have h := TauCeti.Real.legendreF_int_mul_pi hk 1
+  have h := TauCeti.Real.legendreF_int_mul_pi k 1
   rw [TauCeti.Real.legendreF_def, Int.cast_one, one_mul, mul_one] at h
   linarith
 
@@ -349,7 +355,7 @@ private lemma integrableOn_and_integral_Ioi_zero_inv_sqrt_biquadratic_of_gt {a c
     have hlim := (hG_cont.continuousAt.tendsto.comp hθ_lim).const_mul (2 * a)⁻¹
     have hval : (2 * a)⁻¹ * ∫ u in (0 : ℝ)..π, g u = a⁻¹ * TauCeti.Real.legendreK k := by
       dsimp [g]
-      rw [legendreK_eq_half_integral_zero_pi hk_lt]
+      rw [legendreK_eq_half_integral_zero_pi]
       have ha_ne : a ≠ 0 := ha.ne'
       field_simp [ha_ne]
     rwa [hval] at hlim

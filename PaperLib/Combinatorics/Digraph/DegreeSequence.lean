@@ -46,6 +46,11 @@ directed graphs (`Digraph V`) on finite vertex types:
   `Digraph.isBergerIndex_iff`, `Digraph.isDigraphic_iff_berger`,
   `Digraph.isDigraphic_iff_berger_all`, `Digraph.bergerLHS_antitone_le`
 - `Digraph.isDigraphic_fin3_witness`, `Digraph.not_isDigraphic_fin3_witness`
+
+## References
+
+* Péter L. Erdős, Gábor Lippner, Na'ama Nevo, Lajos Soukup, *P-stable degree sequence regions
+  for bipartite and directed graphs*, arXiv:2610.35777 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -529,14 +534,14 @@ section Berger
 /-- The right-hand threshold sum in Berger's criterion for indegree sequence `d : Fin n → ℕ` at
 prefix index `k : ℕ`: `∑_{i < k} min(d i, k - 1) + ∑_{k ≤ i} min(d i, k)`. -/
 def bergerLHS {n : ℕ} (d : Fin n → ℕ) (k : ℕ) : ℕ :=
-  (∑ i : Fin n with i.1 < k, min (d i) (k - 1)) +
-    ∑ i : Fin n with k ≤ i.1, min (d i) k
+  (∑ i : Fin n with i.val < k, min (d i) (k - 1)) +
+    ∑ i : Fin n with k ≤ i.val, min (d i) k
 
 /-- Definitional unfolding of `Digraph.bergerLHS`. -/
 lemma bergerLHS_def {n : ℕ} (d : Fin n → ℕ) (k : ℕ) :
     bergerLHS d k =
-      (∑ i : Fin n with i.1 < k, min (d i) (k - 1)) +
-        ∑ i : Fin n with k ≤ i.1, min (d i) k :=
+      (∑ i : Fin n with i.val < k, min (d i) (k - 1)) +
+        ∑ i : Fin n with k ≤ i.val, min (d i) k :=
   rfl
 
 /-- At threshold `k = 0`, `bergerLHS d 0` vanishes. -/
@@ -564,26 +569,26 @@ private lemma fcaRHS_add_card_eq_sum_min {V : Type*} [Fintype V] [DecidableEq V]
     rw [hS_eq, Finset.sum_add_sum_compl S]
 
 private lemma bergerLHS_add_card_eq_sum_min {n : ℕ} (d : Fin n → ℕ) {k : ℕ} (hk : 1 ≤ k) :
-    bergerLHS d k + (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d i).card =
+    bergerLHS d k + (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d i).card =
       ∑ i : Fin n, min (d i) k := by
   rw [bergerLHS_def]
-  have hfilt : (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d i).card =
-      ∑ i : Fin n with i.1 < k, if k ≤ d i then 1 else 0 := by
+  have hfilt : (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d i).card =
+      ∑ i : Fin n with i.val < k, if k ≤ d i then 1 else 0 := by
     rw [Finset.card_filter, Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> simp_all
-  rw [hfilt, add_assoc, add_comm (∑ i : Fin n with k ≤ i.1, min (d i) k), ← add_assoc,
+  rw [hfilt, add_assoc, add_comm (∑ i : Fin n with k ≤ i.val, min (d i) k), ← add_assoc,
     ← Finset.sum_add_distrib]
-  have h1 : ∑ i : Fin n with i.1 < k, (min (d i) (k - 1) + if k ≤ d i then 1 else 0) =
-      ∑ i : Fin n with i.1 < k, min (d i) k := by
+  have h1 : ∑ i : Fin n with i.val < k, (min (d i) (k - 1) + if k ≤ d i then 1 else 0) =
+      ∑ i : Fin n with i.val < k, min (d i) k := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> omega
   rw [h1]
-  have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ i.1 < k)
-      (Finset.univ.filter fun i : Fin n ↦ k ≤ i.1) := by
+  have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ i.val < k)
+      (Finset.univ.filter fun i : Fin n ↦ k ≤ i.val) := by
     rw [Finset.disjoint_filter]; intro i _ h1 h2; omega
-  have hunion : (Finset.univ.filter fun i : Fin n ↦ i.1 < k) ∪
-      (Finset.univ.filter fun i : Fin n ↦ k ≤ i.1) = Finset.univ := by
+  have hunion : (Finset.univ.filter fun i : Fin n ↦ i.val < k) ∪
+      (Finset.univ.filter fun i : Fin n ↦ k ≤ i.val) = Finset.univ := by
     ext i; simp only [mem_union, mem_filter, mem_univ, true_and, iff_true]; omega
   rw [← Finset.sum_union hdisj, hunion]
 
@@ -592,7 +597,7 @@ private lemma bergerLHS_add_card_eq_sum_min {n : ℕ} (d : Fin n → ℕ) {k : �
 theorem bergerLHS_eq_sum_min_sub_card {n : ℕ} (d : Fin n → ℕ) {k : ℕ} (hk : 1 ≤ k) :
     bergerLHS d k =
       (∑ i : Fin n, min (d i) k) -
-        (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d i).card :=
+        (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d i).card :=
   Nat.eq_sub_of_add_eq (bergerLHS_add_card_eq_sum_min d hk)
 
 /-- `k : ℕ` is a *Berger index* of `c : Fin n → ℕ` if `1 ≤ k ≤ n` and either `k = n` or
@@ -614,19 +619,19 @@ theorem isBergerIndex_iff {n : ℕ} (c : Fin n → ℕ) (k : ℕ) :
   Iff.rfl
 
 private def prefixFinset (n k : ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun i : Fin n ↦ i.1 < k
+  Finset.univ.filter fun i : Fin n ↦ i.val < k
 
 private lemma prefixFinset_card {n k : ℕ} (hk : k ≤ n) : (prefixFinset n k).card = k := by
   have hbij : prefixFinset n k =
       (Finset.univ : Finset (Fin k)).map
-        ⟨fun i : Fin k ↦ ⟨i.1, i.2.trans_le hk⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
+        ⟨fun i : Fin k ↦ ⟨i.val, i.isLt.trans_le hk⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
     ext i
     simp only [prefixFinset, mem_filter, mem_univ, true_and, mem_map]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hbij, Finset.card_map, Finset.card_fin]
 
 private lemma prefixFinset_compl {n k : ℕ} :
-    (prefixFinset n k)ᶜ = Finset.univ.filter fun i : Fin n ↦ k ≤ i.1 := by
+    (prefixFinset n k)ᶜ = Finset.univ.filter fun i : Fin n ↦ k ≤ i.val := by
   ext i; simp [prefixFinset]
 
 private lemma downward_closed_eq_prefixFinset {n : ℕ} {P : Finset (Fin n)}
@@ -637,7 +642,7 @@ private lemma downward_closed_eq_prefixFinset {n : ℕ} {P : Finset (Fin n)}
     simp only [prefixFinset, mem_filter, mem_univ, true_and]
     by_contra hge
     rw [not_lt] at hge
-    have hpref : prefixFinset n (j.1 + 1) ⊆ P := fun i hi ↦ by
+    have hpref : prefixFinset n (j.val + 1) ⊆ P := fun i hi ↦ by
       simp only [prefixFinset, mem_filter, mem_univ, true_and] at hi
       exact hdown i j (Fin.le_iff_val_le_val.mpr (by omega)) hj
     have hcard := Finset.card_le_card hpref
@@ -1063,7 +1068,7 @@ antitone (nonincreasing), `(c, d)` is digraphic if and only if `∑ i, c i = ∑
 theorem isDigraphic_iff_berger {n : ℕ} {c : Fin n → ℕ} (hc : Antitone c) (d : Fin n → ℕ) :
     IsDigraphic c d ↔
       (∑ i, c i = ∑ i, d i) ∧
-      ∀ k, IsBergerIndex c k → ∑ i : Fin n with i.1 < k, c i ≤ bergerLHS d k := by
+      ∀ k, IsBergerIndex c k → ∑ i : Fin n with i.val < k, c i ≤ bergerLHS d k := by
   rw [isDigraphic_iff_forall_subset]
   refine and_congr_right fun _ ↦ ⟨fun hsub k hk ↦ ?_, fun hberg S ↦ ?_⟩
   · have hkn : k ≤ n := hk.2.1
@@ -1167,7 +1172,7 @@ for all `1 ≤ k ≤ n`. -/
 theorem isDigraphic_iff_berger_all {n : ℕ} {c : Fin n → ℕ} (hc : Antitone c) (d : Fin n → ℕ) :
     IsDigraphic c d ↔
       (∑ i, c i = ∑ i, d i) ∧
-      ∀ k, 1 ≤ k → k ≤ n → ∑ i : Fin n with i.1 < k, c i ≤ bergerLHS d k := by
+      ∀ k, 1 ≤ k → k ≤ n → ∑ i : Fin n with i.val < k, c i ≤ bergerLHS d k := by
   constructor
   · intro h
     refine ⟨h.sum_eq, fun k _ hkn ↦ ?_⟩
@@ -1185,23 +1190,23 @@ theorem bergerLHS_antitone_le {n : ℕ} (d : Fin n → ℕ) (k : ℕ)
   rcases Nat.eq_zero_or_pos k with rfl | hkpos
   · simp
   by_cases hkn : n ≤ k
-  · have hlt : ∀ i : Fin n, i.1 < k := fun i ↦ lt_of_lt_of_le i.2 hkn
-    have hnot : ∀ i : Fin n, ¬ k ≤ i.1 := fun i hki ↦ Nat.not_lt_of_le hki (hlt i)
+  · have hlt : ∀ i : Fin n, i.val < k := fun i ↦ lt_of_lt_of_le i.isLt hkn
+    have hnot : ∀ i : Fin n, ¬ k ≤ i.val := fun i hki ↦ Nat.not_lt_of_le hki (hlt i)
     rw [bergerLHS_def, bergerLHS_def]
-    have h1 : (∑ i : Fin n with i.1 < k, min (d (σ i)) (k - 1)) =
+    have h1 : (∑ i : Fin n with i.val < k, min (d (σ i)) (k - 1)) =
         ∑ i : Fin n, min (d (σ i)) (k - 1) :=
       Finset.sum_congr (by ext i; simp [hlt i]) fun _ _ ↦ rfl
-    have h2 : (∑ i : Fin n with k ≤ i.1, min (d (σ i)) k) = 0 :=
+    have h2 : (∑ i : Fin n with k ≤ i.val, min (d (σ i)) k) = 0 :=
       Finset.sum_eq_zero fun i hi ↦ False.elim (hnot i (mem_filter.mp hi).2)
-    have h3 : (∑ i : Fin n with i.1 < k, min (d i) (k - 1)) =
+    have h3 : (∑ i : Fin n with i.val < k, min (d i) (k - 1)) =
         ∑ i : Fin n, min (d i) (k - 1) :=
       Finset.sum_congr (by ext i; simp [hlt i]) fun _ _ ↦ rfl
-    have h4 : (∑ i : Fin n with k ≤ i.1, min (d i) k) = 0 :=
+    have h4 : (∑ i : Fin n with k ≤ i.val, min (d i) k) = 0 :=
       Finset.sum_eq_zero fun i hi ↦ False.elim (hnot i (mem_filter.mp hi).2)
-    change (∑ i : Fin n with i.1 < k, min (d (σ i)) (k - 1)) +
-        ∑ i : Fin n with k ≤ i.1, min (d (σ i)) k ≤
-      (∑ i : Fin n with i.1 < k, min (d i) (k - 1)) +
-        ∑ i : Fin n with k ≤ i.1, min (d i) k
+    change (∑ i : Fin n with i.val < k, min (d (σ i)) (k - 1)) +
+        ∑ i : Fin n with k ≤ i.val, min (d (σ i)) k ≤
+      (∑ i : Fin n with i.val < k, min (d i) (k - 1)) +
+        ∑ i : Fin n with k ≤ i.val, min (d i) k
     rw [h1, h2, h3, h4, add_zero, add_zero, Equiv.sum_comp σ (fun i ↦ min (d i) (k - 1))]
   · rw [not_le] at hkn
     have hsum1 := bergerLHS_add_card_eq_sum_min (d ∘ σ) hkpos
@@ -1222,9 +1227,9 @@ theorem bergerLHS_antitone_le {n : ℕ} (d : Fin n → ℕ) (k : ℕ)
       downward_closed_eq_prefixFinset fun i j hij hj ↦ by
         simp only [B', mem_filter, mem_univ, true_and] at hj ⊢
         exact le_trans hj (hσ hij)
-    have hinter_eq : (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d (σ i)).card =
+    have hinter_eq : (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d (σ i)).card =
         min k B.card := by
-      have hf : (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d (σ i)) =
+      have hf : (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d (σ i)) =
           prefixFinset n k ∩ B' := by
         ext i; simp [prefixFinset, B']
       have hf2 : prefixFinset n k ∩ B' = prefixFinset n (min k B.card) := by
@@ -1232,9 +1237,9 @@ theorem bergerLHS_antitone_le {n : ℕ} (d : Fin n → ℕ) (k : ℕ)
         ext i
         simp only [mem_inter, prefixFinset, mem_filter, mem_univ, true_and, lt_min_iff]
       rw [hf, hf2, prefixFinset_card (min_le_of_left_le hkn.le)]
-    have hinter_le : (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d i).card ≤
+    have hinter_le : (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d i).card ≤
         min k B.card := by
-      have hf : (Finset.univ.filter fun i : Fin n ↦ i.1 < k ∧ k ≤ d i) =
+      have hf : (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ k ≤ d i) =
           prefixFinset n k ∩ B := by
         ext i; simp [prefixFinset, B]
       rw [hf]

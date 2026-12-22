@@ -62,6 +62,11 @@ over integer lattices `E → ℤ` and finite set families `Finset α`:
 - `DiscreteConvex.isMConvexSet_basis_fin_two`,
   `DiscreteConvex.exists_isMNatConvex_not_isMConvex_fin_two`,
   `DiscreteConvex.exists_not_isMNatConvex_fin_two`.
+
+## References
+
+* Ellen H. Fukuda, Satoru Iwata, Itsuki Nakagawa, *Biobjective optimization with M-convex
+  functions*, arXiv:2507.23423 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

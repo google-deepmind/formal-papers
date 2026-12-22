@@ -418,10 +418,10 @@ theorem reachable_symm_of_mem_noExitCycleVertices {u w : V}
 variable (V) in
 /-- Mutual reachability equivalence relation on `noExitCycleVertices V`. -/
 def noExitCycleSetoid : Setoid (noExitCycleVertices V) where
-  r x y := Reachable x.1 y.1
+  r x y := Reachable x.val y.val
   iseqv :=
-    { refl := fun x ↦ Reachable.refl x.1
-      symm := fun {x _} h ↦ reachable_symm_of_mem_noExitCycleVertices x.2 h
+    { refl := fun x ↦ Reachable.refl x.val
+      symm := fun {x _} h ↦ reachable_symm_of_mem_noExitCycleVertices x.property h
       trans := fun h₁ h₂ ↦ h₁.trans h₂ }
 
 variable (V) in
@@ -445,14 +445,14 @@ theorem mk_eq_mk_iff {u w : V} (hu : u ∈ noExitCycleVertices V) (hw : w ∈ no
     mk hu = mk hw ↔ Reachable u w := Quotient.eq (r := noExitCycleSetoid V)
 
 /-- Canonical base vertex chosen for each no-exit cycle class `γ`. -/
-noncomputable def baseVertex (γ : NoExitCycleClass V) : V := (Quotient.out γ).1
+noncomputable def baseVertex (γ : NoExitCycleClass V) : V := (Quotient.out γ).val
 
 /-- Definitional unfolding of `NoExitCycleClass.baseVertex`. -/
-theorem baseVertex_def (γ : NoExitCycleClass V) : baseVertex γ = (Quotient.out γ).1 := rfl
+theorem baseVertex_def (γ : NoExitCycleClass V) : baseVertex γ = (Quotient.out γ).val := rfl
 
 /-- The canonical base vertex of `γ` belongs to `noExitCycleVertices V`. -/
 theorem baseVertex_mem (γ : NoExitCycleClass V) : baseVertex γ ∈ noExitCycleVertices V :=
-  (Quotient.out γ).2
+  (Quotient.out γ).property
 
 /-- The class of `baseVertex γ` is `γ`. -/
 @[simp, grind =] theorem mk_baseVertex (γ : NoExitCycleClass V) :
@@ -943,7 +943,7 @@ private noncomputable def freeRepS ⦃a b : V⦄ (e : a ⟶ b) :
     classical
     exact if ha : IsRegularVertex a then
       if x.1 = b then
-        Finsupp.single (a, x.2.1, starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).1) 1 else 0
+        Finsupp.single (a, x.2.1, starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).val) 1 else 0
     else if x.1 = b then Finsupp.single (a, ⟨a, b, e⟩ :: x.2.1, x.2.2) 1 else 0
 
 variable (k) in
@@ -952,7 +952,7 @@ private noncomputable def freeRepT ⦃a b : V⦄ (e : a ⟶ b) :
   Finsupp.linearCombination k fun x ↦ by
     classical
     exact if ha : IsRegularVertex a then
-      if x.1 = a ∧ x.2.2 % starCard ha = (starFinEquiv ha ⟨b, e⟩).1 then
+      if x.1 = a ∧ x.2.2 % starCard ha = (starFinEquiv ha ⟨b, e⟩).val then
         Finsupp.single (b, x.2.1, x.2.2 / starCard ha) 1 else 0
     else match x.2.1 with
       | [] => 0
@@ -971,7 +971,7 @@ private noncomputable def freeRepHom :
     simp only [freeRepP, Finsupp.linearCombination_single, one_smul]
   have hS_reg : ∀ {a b : V} (ha : IsRegularVertex a) (e : a ⟶ b) (x : FreeRepBasis V),
       freeRepS k e (Finsupp.single x 1) = if x.1 = b then
-        Finsupp.single (a, x.2.1, starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).1) 1 else 0 :=
+        Finsupp.single (a, x.2.1, starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).val) 1 else 0 :=
     fun ha e x ↦ by
       simp only [freeRepS, Finsupp.linearCombination_single, one_smul, dite_eq_left ha]
   have hS_sing : ∀ {a b : V} (ha : ¬ IsRegularVertex a) (e : a ⟶ b) (x : FreeRepBasis V),
@@ -981,7 +981,7 @@ private noncomputable def freeRepHom :
       simp only [freeRepS, Finsupp.linearCombination_single, one_smul, dite_eq_right ha]
   have hT_reg : ∀ {a b : V} (ha : IsRegularVertex a) (e : a ⟶ b) (x : FreeRepBasis V),
       freeRepT k e (Finsupp.single x 1) =
-        if x.1 = a ∧ x.2.2 % starCard ha = (starFinEquiv ha ⟨b, e⟩).1 then
+        if x.1 = a ∧ x.2.2 % starCard ha = (starFinEquiv ha ⟨b, e⟩).val then
           Finsupp.single (b, x.2.1, x.2.2 / starCard ha) 1 else 0 :=
     fun ha e x ↦ by
       simp only [freeRepT, Finsupp.linearCombination_single, one_smul, dite_eq_left ha]
@@ -1039,10 +1039,10 @@ private noncomputable def freeRepHom :
     rw [hP]; by_cases ha : IsRegularVertex a
     · rw [hS_reg ha]; split_ifs with hx
       · rw [hT_reg ha]
-        have hj := (starFinEquiv ha ⟨b, e⟩).2
-        have hmod : (starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).1) % starCard ha =
-            (starFinEquiv ha ⟨b, e⟩).1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-        have hdiv : (starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).1) / starCard ha = x.2.2 := by
+        have hj := (starFinEquiv ha ⟨b, e⟩).isLt
+        have hmod : (starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).val) % starCard ha =
+            (starFinEquiv ha ⟨b, e⟩).val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+        have hdiv : (starCard ha * x.2.2 + (starFinEquiv ha ⟨b, e⟩).val) / starCard ha = x.2.2 := by
           rw [Nat.mul_add_div (starCard_pos ha), Nat.div_eq_of_lt hj, add_zero]
         rw [ite_eq_left ⟨rfl, hmod⟩, hdiv]; rcases x with ⟨v, l, n⟩; subst hx; rfl
       · exact map_zero _
@@ -1055,9 +1055,9 @@ private noncomputable def freeRepHom :
     by_cases ha : IsRegularVertex a
     · rw [hS_reg ha]; split_ifs with hx
       · rw [hT_reg ha]
-        have hj := (starFinEquiv ha s₂).2
-        have hmod : (starCard ha * x.2.2 + (starFinEquiv ha s₂).1) % starCard ha =
-            (starFinEquiv ha s₂).1 := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+        have hj := (starFinEquiv ha s₂).isLt
+        have hmod : (starCard ha * x.2.2 + (starFinEquiv ha s₂).val) % starCard ha =
+            (starFinEquiv ha s₂).val := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
         refine ite_eq_right fun ⟨_, heq⟩ ↦ ?_
         rw [hmod] at heq
         exact hne ((starFinEquiv ha).injective (Fin.ext heq.symm))
@@ -1078,7 +1078,7 @@ private noncomputable def freeRepHom :
         ⟨x.2.2 % starCard hu, Nat.mod_lt _ (starCard_pos hu)⟩
       rw [Finset.sum_eq_single y₀]
       · change freeRepS k y₀.2 (freeRepT k y₀.2 (Finsupp.single x 1)) = _
-        have hy₀ : (starFinEquiv hu y₀).1 = x.2.2 % starCard hu := by
+        have hy₀ : (starFinEquiv hu y₀).val = x.2.2 % starCard hu := by
           simp only [y₀, Equiv.apply_symm_apply]
         rw [hT_reg hu, ite_eq_left ⟨hx, hy₀.symm⟩, hS_reg hu, ite_eq_left rfl, hy₀, Nat.div_add_mod]
         rcases x with ⟨v, l, n⟩; subst hx; rfl

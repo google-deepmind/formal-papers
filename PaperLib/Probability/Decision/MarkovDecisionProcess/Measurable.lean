@@ -4,6 +4,7 @@ public import PaperLib.MeasureTheory.Function.BoundedBorelKernel
 public import PaperLib.Probability.Decision.MarkovDecisionProcess.Basic
 public import PaperLib.Probability.Decision.MarkovDecisionProcess.ActionValue
 public import Mathlib.Probability.Kernel.Composition.Prod
+public import TauCeti.Probability.Kernel.PMF
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Prod
@@ -18,6 +19,11 @@ Operator-theoretic foundations for infinite-horizon discounted Markov decision p
 Markov transition kernel `transition : Kernel (S × A) S` and uniformly bounded Borel reward
 `reward : BoundedBorelMap (S × A) ℝ`, developed on `MeasureTheory.BoundedBorelMap` and
 `Mathlib.Probability.Kernel` under standard Lean axioms.
+
+## References
+
+* Jongmin Lee, Ernest K. Ryu, *Accelerating Value Iteration with Anchoring*, arXiv:2305.16569
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +122,7 @@ private lemma iInf_add_const {α : Type*} [Nonempty α] {f : α → ℝ}
 private lemma contractingWith_of_sub_le {X : Type*} [MeasurableSpace X]
     {T : BoundedBorelMap X ℝ → BoundedBorelMap X ℝ} {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (hle : ∀ f g, ‖T f - T g‖ ≤ |γ| * ‖f - g‖) : ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun f g ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun f g ↦ ?_⟩
   change dist (T f) (T g) ≤ γ * dist f g
   rw [dist_eq_norm, dist_eq_norm]
   exact (hle f g).trans_eq (by rw [abs_of_nonneg hγ₀])
@@ -1081,20 +1087,6 @@ private lemma ofFiniteMap_apply {X : Type*} [Fintype X] [MeasurableSpace X]
     [DiscreteMeasurableSpace X] (f : X → ℝ) (x : X) : ofFiniteMap f x = f x :=
   BoundedBorelMap.ofPointwiseBdd_apply f Measurable.of_discrete _ x
 
-/-- Canonical embedding of a randomized policy `π : S → PMF A` into `Kernel S A`. -/
-def ofFinitePolicy {S A : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
-    [MeasurableSpace A] (π : S → PMF A) : Kernel S A :=
-  ⟨fun s ↦ (π s).toMeasure, Measurable.of_discrete⟩
-
-theorem isMarkovKernel_ofFinitePolicy {S A : Type*} [MeasurableSpace S]
-    [DiscreteMeasurableSpace S] [MeasurableSpace A] (π : S → PMF A) :
-    IsMarkovKernel (ofFinitePolicy π) :=
-  ⟨fun s ↦ by change IsProbabilityMeasure (π s).toMeasure; infer_instance⟩
-
-@[simp]
-theorem ofFinitePolicy_apply {S A : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
-    [MeasurableSpace A] (π : S → PMF A) (s : S) : ofFinitePolicy π s = (π s).toMeasure := by rfl
-
 section FiniteMDPBridge
 
 variable {S A : Type*} [Fintype S] [Fintype A] [MeasurableSpace S] [DiscreteMeasurableSpace S]
@@ -1102,36 +1094,32 @@ variable {S A : Type*} [Fintype S] [Fintype A] [MeasurableSpace S] [DiscreteMeas
 
 /-- Canonical embedding of a finite-state `PMF`-based MDP `(P, r)` into `MeasurableMDP S A`. -/
 def ofFinite : MeasurableMDP S A where
-  transition := ⟨fun sa ↦ (P sa.1 sa.2).toMeasure, Measurable.of_discrete⟩
-  transition_markov :=
-    ⟨fun sa ↦ by change IsProbabilityMeasure (P sa.1 sa.2).toMeasure; infer_instance⟩
+  transition := Kernel.ofPMF (fun sa ↦ P sa.1 sa.2)
+  transition_markov := inferInstance
   reward := ofFiniteMap (fun sa ↦ r sa.1 sa.2)
 
 @[simp]
 theorem ofFinite_transition_apply (sa : S × A) :
-    (ofFinite P r).transition sa = (P sa.1 sa.2).toMeasure := by rfl
+    (ofFinite P r).transition sa = (P sa.1 sa.2).toMeasure :=
+  Kernel.ofPMF_apply _ sa
 
 @[simp]
 theorem ofFinite_reward_apply (sa : S × A) : (ofFinite P r).reward sa = r sa.1 sa.2 :=
   ofFiniteMap_apply _ sa
 
 theorem ofFinite_policyVBellmanOp (γ : ℝ) (π : S → PMF A) (V : BoundedBorelMap S ℝ) (s : S) :
-    let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
-    (ofFinite P r).policyVBellmanOp γ (ofFinitePolicy π) V s =
+    (ofFinite P r).policyVBellmanOp γ (Kernel.ofPMF π) V s =
       randPolicyBellmanOp P r γ π V s := by
-  dsimp only; let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
   rw [policyVBellmanOp_apply, randPolicyBellmanOp_apply]
-  simp only [ofFinite_transition_apply, ofFinite_reward_apply, ofFinitePolicy_apply,
+  simp only [ofFinite_transition_apply, ofFinite_reward_apply, Kernel.ofPMF_apply,
     PMF.integral_eq_sum, smul_eq_mul, bellmanActionVal_def]
 
 theorem ofFinite_policyQBellmanOp (γ : ℝ) (π : S → PMF A) (Q : BoundedBorelMap (S × A) ℝ)
     (s : S) (a : A) :
-    let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
-    (ofFinite P r).policyQBellmanOp γ (ofFinitePolicy π) Q (s, a) =
+    (ofFinite P r).policyQBellmanOp γ (Kernel.ofPMF π) Q (s, a) =
       randPolicyQBellmanOp P r γ π Q (s, a) := by
-  dsimp only; let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
   rw [policyQBellmanOp_apply, randPolicyQBellmanOp_apply]
-  simp only [ofFinite_transition_apply, ofFinite_reward_apply, ofFinitePolicy_apply,
+  simp only [ofFinite_transition_apply, ofFinite_reward_apply, Kernel.ofPMF_apply,
     PMF.integral_eq_sum, smul_eq_mul, bellmanActionVal_def]
 
 theorem ofFinite_optBellmanVFun [Nonempty A] (γ : ℝ) (V : BoundedBorelMap S ℝ) (s : S) :
@@ -1148,32 +1136,28 @@ theorem ofFinite_optBellmanQFun [Nonempty A] (γ : ℝ) (Q : BoundedBorelMap (S 
     bellmanActionVal_def, iSup_eq_sup'_univ]
 
 theorem ofFinite_policyVValue {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A) (s : S) :
-    let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
-    (ofFinite P r).policyVValue hγ₀ hγ₁ (ofFinitePolicy π) s =
+    (ofFinite P r).policyVValue hγ₀ hγ₁ (Kernel.ofPMF π) s =
       randPolicyValue P r hγ₀ hγ₁ π s := by
-  dsimp only; let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
   let V := ofFiniteMap (randPolicyValue P r hγ₀ hγ₁ π)
-  have hfix : (ofFinite P r).policyVBellmanOp γ (ofFinitePolicy π) V = V := by
+  have hfix : (ofFinite P r).policyVBellmanOp γ (Kernel.ofPMF π) V = V := by
     ext x; rw [ofFinite_policyVBellmanOp]
     have hcoe : (⇑V : S → ℝ) = randPolicyValue P r hγ₀ hγ₁ π := funext (ofFiniteMap_apply _)
     rw [hcoe]; exact congr_fun (randPolicyBellmanOp_randPolicyValue P r hγ₀ hγ₁ π) x
   simpa [V, ofFiniteMap_apply] using
-    (DFunLike.congr_fun ((ofFinite P r).policyVValue_unique hγ₀ hγ₁ (ofFinitePolicy π) hfix) s).symm
+    (DFunLike.congr_fun ((ofFinite P r).policyVValue_unique hγ₀ hγ₁ (Kernel.ofPMF π) hfix) s).symm
 
 theorem ofFinite_policyQValue {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (π : S → PMF A)
     (s : S) (a : A) :
-    let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
-    (ofFinite P r).policyQValue hγ₀ hγ₁ (ofFinitePolicy π) (s, a) =
+    (ofFinite P r).policyQValue hγ₀ hγ₁ (Kernel.ofPMF π) (s, a) =
       randPolicyQValue P r hγ₀ hγ₁ π (s, a) := by
-  dsimp only; let : IsMarkovKernel (ofFinitePolicy π) := isMarkovKernel_ofFinitePolicy π
   let Q := ofFiniteMap (randPolicyQValue P r hγ₀ hγ₁ π)
-  have hfix : (ofFinite P r).policyQBellmanOp γ (ofFinitePolicy π) Q = Q := by
+  have hfix : (ofFinite P r).policyQBellmanOp γ (Kernel.ofPMF π) Q = Q := by
     ext ⟨x, b⟩; rw [ofFinite_policyQBellmanOp]
     have hcoe : (⇑Q : S × A → ℝ) = randPolicyQValue P r hγ₀ hγ₁ π := funext (ofFiniteMap_apply _)
     rw [hcoe]; exact congr_fun (randPolicyQBellmanOp_randPolicyQValue P r hγ₀ hγ₁ π) (x, b)
   simpa [Q, ofFiniteMap_apply] using
     (DFunLike.congr_fun
-      ((ofFinite P r).policyQValue_unique hγ₀ hγ₁ (ofFinitePolicy π) hfix) (s, a)).symm
+      ((ofFinite P r).policyQValue_unique hγ₀ hγ₁ (Kernel.ofPMF π) hfix) (s, a)).symm
 
 theorem ofFinite_optVValue [Nonempty A] {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (s : S) :
     (ofFinite P r).optVValue hγ₀ hγ₁ (fun _ ↦ Measurable.of_discrete) s =

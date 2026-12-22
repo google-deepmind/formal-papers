@@ -56,6 +56,11 @@ sharp contrast between characteristic zero and prime characteristic `p` for Novi
   `TauCeti.NovikovSeries.instNontriviallyNormedFieldMinNovikovField`,
   `TauCeti.NovikovSeries.instIsUltrametricDistMinNovikovField`,
   `TauCeti.NovikovSeries.not_completeSpace_algebraicClosure_minNovikovField_of_charP`
+
+## References
+
+* Mohammed Abouzaid, Yohsuke Imagi, *Nearby Special Lagrangians*, arXiv:2112.10385 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ of characteristic zero and an abelian group `H` with injective period homomorphi
 theorem isAlgClosed_novikovSeries_iff {K H : Type*} [Field K] [CharZero K] [AddCommGroup H]
     {N : H →+ ℝ} (hN : Function.Injective N) :
     @IsAlgClosed (NovikovSeries K H N) (fieldOfInjective hN) ↔
-      IsAlgClosed K ∧ Nonempty (DivisibleBy H ℕ) := by
+      IsAlgClosed K ∧ IsDivisibleBy H ℕ := by
   classical
   let _ : Field (NovikovSeries K H N) := fieldOfInjective hN
   let ordH : LinearOrder H := LinearOrder.lift' N hN
@@ -150,14 +155,14 @@ theorem isAlgClosed_novikovSeries_iff {K H : Type*} [Field K] [CharZero K] [AddC
   have hle : ∀ g h : H, g ≤ h ↔ N g ≤ N h := fun _ _ ↦ Iff.rfl
   have hker : ∀ h : H, N h = 0 → h = 0 := fun _ hh ↦ (map_eq_zero_iff N hN).mp hh
   have : NoZeroDivisors (AddMonoidAlgebra K H) := noZeroDivisors_addMonoidAlgebra_of_injective hN
-  refine ⟨fun halg ↦ ⟨?_, ?_⟩, fun ⟨hK, ⟨hdiv⟩⟩ ↦ ?_⟩
+  refine ⟨fun halg ↦ ⟨?_, ?_⟩, fun ⟨hK, hdiv⟩ ↦ ?_⟩
   · refine IsAlgClosed.of_exists_root K fun f hfmon hfirr ↦ ?_
     have hdeg_ne : (f.map (algebraMap K (NovikovSeries K H N))).degree ≠ 0 := by
       rw [degree_map_eq_of_injective (algebraMap K (NovikovSeries K H N)).injective]
       exact hfirr.degree_pos.ne'
     obtain ⟨a, ha⟩ := IsAlgClosed.exists_root (f.map (algebraMap K (NovikovSeries K H N))) hdeg_ne
     exact isRoot_constantTerm_of_mem_nonneg hN hfmon hfirr.degree_pos ha
-  · refine ⟨divisibleByOfSMulRightSurj H ℕ fun {n} hn g ↦ ?_⟩
+  · refine (isDivisibleBy_iff_smul_surjective H ℕ).mpr fun {n} hn g ↦ ?_
     let P : (NovikovSeries K H N)[X] := X ^ n - C (single g 1)
     have hPdeg : P.degree ≠ 0 := by
       rw [degree_X_pow_sub_C (Nat.pos_of_ne_zero hn), Nat.cast_ne_zero]; exact hn
@@ -202,9 +207,7 @@ theorem isAlgClosed_novikovSeries_iff {K H : Type*} [Field K] [CharZero K] [AddC
         obtain ⟨hj₀m, hj₀ne⟩ := Finset.mem_filter.mp hj₀mem
         rw [Finset.mem_range] at hj₀m
         obtain ⟨h₀, -, hNh₀⟩ := exists_coeff_ne_zero_and_period_eq_order hj₀ne
-        let s : H := DivisibleBy.div h₀ (m - j₀)
-        have hms_j₀ : (m - j₀) • s = h₀ :=
-          DivisibleBy.div_cancel h₀ (Nat.sub_pos_of_lt hj₀m).ne'
+        obtain ⟨s, hms_j₀⟩ := hdiv.exists_div h₀ (Nat.sub_pos_of_lt hj₀m).ne'
         have hNs : N s = (P₁.coeff j₀).order / ((m - j₀ : ℕ) : ℝ) :=
           eq_div_of_mul_eq (Nat.cast_ne_zero.mpr (Nat.sub_pos_of_lt hj₀m).ne')
             (by have h1 := congrArg N hms_j₀; rw [map_nsmul, nsmul_eq_mul, hNh₀] at h1; linarith)
@@ -301,7 +304,7 @@ algebraically closed. -/
 theorem isAlgClosed_minNovikovField_iff (K : Type*) [Field K] [CharZero K] :
     IsAlgClosed (minNovikovField K) ↔ IsAlgClosed K :=
   (isAlgClosed_novikovSeries_iff (K := K) Function.injective_id).trans
-    (and_iff_left ⟨realDivisibleByNat⟩)
+    (and_iff_left inferInstance)
 
 /-- Nontrivial witness: `minNovikovField (AlgebraicClosure ℚ)` is algebraically closed. -/
 theorem isAlgClosed_minNovikovField_algClosure_rat :
@@ -579,7 +582,7 @@ theorem not_finiteDimensional_algebraicClosure_minNovikovField_of_charP {K : Typ
   let F := minNovikovField K
   let m := Module.finrank F (AlgebraicClosure F) + 1
   have hli : LinearIndependent (ZMod p) fun i : Fin m ↦
-      Field.artinSchreierCokerMk F p (single (artinSchreierNegExp p i.1) (1 : K)) :=
+      Field.artinSchreierCokerMk F p (single (artinSchreierNegExp p i.val) (1 : K)) :=
     (linearIndependent_artinSchreierCokerMk_single_of_mem_Ioo (K := K) p
       (injective_artinSchreierNegExp hp.out.pos)
       (artinSchreierNegExp_mem_Ioo hp.out.one_lt)).comp Fin.val Fin.val_injective
@@ -763,7 +766,8 @@ private theorem norm_artinSchreier_root_le_exp_one {K : Type*} [Field K] (p : �
   let F := minNovikovField K
   let an : F := single (artinSchreierNegExp p n) (1 : K)
   refine (norm_root_le_spectralValue (L := C)
-    (f := (NormedAlgebra.toMulAlgebraNorm F C).toAlgebraNorm) (MulRingNorm.isPowMul _)
+    (f := (NormedAlgebra.toMulAlgebraNorm F C).toAlgebraNorm)
+    (IsPowMul.ofHom (NormedAlgebra.toMulAlgebraNorm F C))
     (fun x y ↦ IsUltrametricDist.norm_add_le_max x y)
     (monic_artinSchreier hp.out.one_lt an) hθ).trans (ciSup_le fun j ↦ ?_)
   by_cases hj : j < (artinSchreier p an).natDegree
@@ -773,13 +777,13 @@ private theorem norm_artinSchreier_root_le_exp_one {K : Type*} [Field K] (p : �
       rw [artinSchreier_def, Polynomial.coeff_sub, Polynomial.coeff_sub, coeff_X_pow, coeff_X,
         coeff_C, ite_eq_right hj_p.ne]
       rcases eq_or_ne j 0 with rfl | hj0
-      · simp only [one_ne_zero, ↓reduceIte, sub_self, zero_sub, norm_neg]
+      · simp only [zero_ne_one, ↓reduceIte, sub_self, zero_sub, norm_neg]
         rw [norm_minNovikovField_eq, minNovikovNorm_single _ one_ne_zero, Real.exp_le_exp]
         linarith [(artinSchreierNegExp_mem_Ioo hp.out.one_lt n).1]
       · rcases eq_or_ne j 1 with rfl | hj1
         · simp only [↓reduceIte, zero_sub, one_ne_zero, sub_zero, norm_neg, norm_one]
           exact Real.one_le_exp zero_le_one
-        · simp only [ite_eq_right hj1.symm, ite_eq_right hj0, sub_self, norm_zero]
+        · simp only [ite_eq_right hj1, ite_eq_right hj0, sub_self, norm_zero]
           exact (Real.exp_pos 1).le
     have hjp1 : (1 : ℝ) ≤ (p : ℝ) - j := by
       have : (j : ℝ) + 1 ≤ p := by exact_mod_cast hj_p
@@ -805,7 +809,7 @@ private theorem cauchySeq_and_tail_of_ultrametric_exp {C : Type*} [NormedAddComm
       (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) ?_
     · calc ‖term n‖ ≤ Real.exp (1 - 2 * (n : ℝ)) := hterm n
         _ = Real.exp 1 * (Real.exp (-2)) ^ n := by
-            rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_nat_mul]; ring_nf
+            rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_natCast_mul]; ring_nf
     · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_pos (-2)).le
         (Real.exp_lt_one_iff.mpr (by norm_num))).const_mul (Real.exp 1)
   have hcauchy : CauchySeq (fun N : ℕ ↦ ∑ n ∈ Finset.range N, term n) := by
@@ -924,7 +928,7 @@ theorem not_completeSpace_algebraicClosure_minNovikovField_of_charP {K : Type*} 
     IntermediateField.adjoin.finiteDimensional (Algebra.IsAlgebraic.isAlgebraic y).isIntegral
   let m := Module.finrank F F⟮y⟯ + 1
   have hli_m : LinearIndependent (ZMod p) fun i : Fin m ↦
-      Field.artinSchreierCokerMk F p (a i.1) :=
+      Field.artinSchreierCokerMk F p (a i.val) :=
     (linearIndependent_artinSchreierCokerMk_single_of_mem_Ioo (K := K) p
       (injective_artinSchreierNegExp hp.out.pos)
       (artinSchreierNegExp_mem_Ioo hp.out.one_lt)).comp Fin.val Fin.val_injective
@@ -933,9 +937,9 @@ theorem not_completeSpace_algebraicClosure_minNovikovField_of_charP {K : Type*} 
   have hE_le : E ≤ F⟮y⟯ := by
     rw [hE_eq]
     refine iSup_le fun i ↦ IntermediateField.adjoin_simple_le_iff.mpr ?_
-    obtain ⟨z, hz⟩ := (aeval_artinSchreier_eq_zero_iff_exists_zmod p (hθ i.1) (θ' i)).mp (hθ' i)
+    obtain ⟨z, hz⟩ := (aeval_artinSchreier_eq_zero_iff_exists_zmod p (hθ i.val) (θ' i)).mp (hθ' i)
     rw [hz]
-    exact add_mem (hθ_mem i.1) (by
+    exact add_mem (hθ_mem i.val) (by
       rw [← RingHom.map_zmodCast (algebraMap F C) z]
       exact F⟮y⟯.algebraMap_mem _)
   have hle : Module.finrank F E ≤ Module.finrank F F⟮y⟯ :=

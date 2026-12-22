@@ -13,8 +13,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Hardy–Ramanujan–Odlyzko Asymptotic Formula for Integer Partitions
@@ -66,7 +66,7 @@ private lemma real_exp_neg_two_le_quarter : Real.exp (-2) ≤ 1 / 4 := by
     have h1 : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_two
     calc (4 : ℝ) = 2 ^ 2 := by norm_num
       _ ≤ Real.exp 1 ^ 2 := by gcongr
-      _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [Real.exp_neg, one_div]
   exact inv_anti₀ (by norm_num) hexp
 
@@ -268,7 +268,7 @@ private lemma hrCircleIntegrand_central_eq {n : ℕ} (hn : 1 ≤ n) (x : ℝ) :
       ((Real.sqrt (t / (2 * Real.pi)) : ℝ) : ℂ) * (1 - Complex.I * (x : ℂ)) ^ ((1 : ℂ) / 2) := by
     rw [show z / (2 * (Real.pi : ℂ)) = ((t / (2 * Real.pi) : ℝ) : ℂ) * (1 - Complex.I * (x : ℂ))
         by dsimp only [z]; push_cast; ring,
-      TauCeti.ofReal_mul_cpow (by positivity),
+      Complex.ofReal_mul_cpow (by positivity),
       show ((1 : ℂ) / 2) = ((1 / 2 : ℝ) : ℂ) by norm_num,
       ← Complex.ofReal_cpow (by positivity), ← Real.sqrt_eq_rpow]
   have h1ix_ne : (1 : ℂ) - Complex.I * (x : ℂ) ≠ 0 := by

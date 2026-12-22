@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.UniformSpace.Premetric
+public import PaperLib.Topology.MetricSpace.WeakPrecompact
 public import Mathlib.Topology.MetricSpace.Completion
 
 /-!
@@ -66,6 +67,8 @@ $\mathbb{R} \times \mathbb{R}$, and $\mathrm{Fin}\,n \to \mathbb{R}$.
   DOI: `10.1007/978-3-0348-0478-3`.
 - J. Goubault-Larrecq, *Non-Hausdorff Topology and Domain Theory*, Cambridge Univ. Press, 2013,
   DOI: `10.1017/cbo9781139524438`.
+* Collins Amburo Agyingi, *Nonexpansive Bijections in $T_0$-Quasi-Metric Spaces and Their
+  $q$-Hyperconvex Hulls*, arXiv:2610.10077 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,33 +188,34 @@ theorem abs_sub_le_symmetrizeDist_add {d : X → X → ℝ} (hd : QuasiUniformit
     by linarith [hd.triangle x' x y', hd.triangle x y y',
       le_symmetrizeDist_right d x x', le_symmetrizeDist_left d y y']⟩
 
-/-- Additive symmetrization $d^+(x, y) = d(x, y) + d(y, x)$ of $d : X \to X \to \mathbb{R}$. -/
+/-- Additive symmetrization $d^+(x, y) = d(x, y) + d(y, x)$ of $d : X \to X \to \mathbb{R}$,
+defined via the canonical `Metric.symmetrizeSumDist`. -/
 @[expose]
-def sumSymmetrizeDist (d : X → X → ℝ) (x y : X) : ℝ := d x y + d y x
+def sumSymmetrizeDist (d : X → X → ℝ) (x y : X) : ℝ := symmetrizeSumDist d x y
 
 lemma sumSymmetrizeDist_def (d : X → X → ℝ) : sumSymmetrizeDist d = fun x y ↦ d x y + d y x := rfl
 
 @[simp, grind =] lemma sumSymmetrizeDist_apply (d : X → X → ℝ) (x y : X) :
     sumSymmetrizeDist d x y = d x y + d y x := rfl
 
-/-- Symmetry of `Metric.sumSymmetrizeDist`: $d^+(x, y) = d^+(y, x)$. -/
+/-- Symmetry of `PaperLib.Metric.sumSymmetrizeDist`: $d^+(x, y) = d^+(y, x)$. -/
 theorem sumSymmetrizeDist_comm (d : X → X → ℝ) (x y : X) :
-    sumSymmetrizeDist d x y = sumSymmetrizeDist d y x := add_comm (d x y) (d y x)
+    sumSymmetrizeDist d x y = sumSymmetrizeDist d y x := symmetrizeSumDist_comm d x y
 
 /-- Lower comparison $d^s(x, y) \le d^+(x, y)$ between maximum and additive symmetrizations of a
 premetric $d$. -/
 theorem symmetrizeDist_le_sumSymmetrizeDist {d : X → X → ℝ} (hd : QuasiUniformity.IsPremetric d)
     (x y : X) : symmetrizeDist d x y ≤ sumSymmetrizeDist d x y :=
-  max_le (le_add_of_nonneg_right (hd.nonneg y x)) (le_add_of_nonneg_left (hd.nonneg x y))
+  symmetrizeDist_le_symmetrizeSumDist hd x y
 
 /-- Upper comparison $d^+(x, y) \le 2 \, d^s(x, y)$ between additive and maximum symmetrizations. -/
 theorem sumSymmetrizeDist_le_two_mul_symmetrizeDist (d : X → X → ℝ) (x y : X) :
-    sumSymmetrizeDist d x y ≤ 2 * symmetrizeDist d x y := by
-  rw [sumSymmetrizeDist_apply]
-  linarith [le_symmetrizeDist_left d x y, le_symmetrizeDist_right d x y]
+    sumSymmetrizeDist d x y ≤ 2 * symmetrizeDist d x y :=
+  symmetrizeSumDist_le_two_mul_symmetrizeDist d x y
 
-/-- For any $T_0$-quasi-metric $d$, the additive symmetrization `Metric.sumSymmetrizeDist d` is a
-metric distance function (`QuasiUniformity.IsMetricDist`). -/
+/-- For any $T_0$-quasi-metric $d$, the additive symmetrization
+`PaperLib.Metric.sumSymmetrizeDist d` is a metric distance function
+(`QuasiUniformity.IsMetricDist`). -/
 theorem isMetricDist_sumSymmetrizeDist (d : X → X → ℝ) [IsT0QuasiMetric d] :
     QuasiUniformity.IsMetricDist (sumSymmetrizeDist d) := by
   refine ⟨⟨⟨⟨fun x y ↦ add_nonneg (IsT0QuasiMetric.nonneg d x y) (IsT0QuasiMetric.nonneg d y x),
@@ -313,7 +317,7 @@ def isometryEquivSymmetrized [MetricSpace X] (d : X → X → ℝ) [IsT0QuasiMet
 $d^+(x, y) = d(x, y) + d(y, x)$ of a $T_0$-quasi-metric $d$. -/
 @[expose, instance_reducible]
 def sumSymmetrizeMetricSpace {X : Type u} (d : X → X → ℝ) [IsT0QuasiMetric d] : MetricSpace X where
-  dist := sumSymmetrizeDist d
+  dist := symmetrizeSumDist d
   dist_self x := by simp [IsT0QuasiMetric.self d x]
   dist_comm x y := sumSymmetrizeDist_comm d x y
   dist_triangle x y z :=
@@ -431,7 +435,8 @@ theorem IsQuasiNonexpansive.lipschitzWith_symmetrized {dX : X → X → ℝ} {dY
       dist_symmetrized_def]
     exact hF.symmetrizeDist (ofSymm dX p) (ofSymm dX q)
 
-/-- Every quasi-nonexpansive map is nonexpansive with respect to `Metric.sumSymmetrizeDist`. -/
+/-- Every quasi-nonexpansive map is nonexpansive with respect to
+`PaperLib.Metric.sumSymmetrizeDist`. -/
 theorem IsQuasiNonexpansive.sumSymmetrizeDist {dX : X → X → ℝ} {dY : Y → Y → ℝ} {F : X → Y}
     (hF : IsQuasiNonexpansive dX dY F) :
     IsQuasiNonexpansive (sumSymmetrizeDist dX) (sumSymmetrizeDist dY) F :=
@@ -690,13 +695,13 @@ variable {X : Type*}
 
 /-- Subspace restriction of $d : X \to X \to \mathbb{R}$ to a subset $A \subseteq X$. -/
 @[expose]
-def restrictQuasiMetric (d : X → X → ℝ) (A : Set X) (x y : A) : ℝ := d x.1 y.1
+def restrictQuasiMetric (d : X → X → ℝ) (A : Set X) (x y : A) : ℝ := d x.val y.val
 
 lemma restrictQuasiMetric_def (d : X → X → ℝ) (A : Set X) :
-    restrictQuasiMetric d A = fun x y : A ↦ d x.1 y.1 := rfl
+    restrictQuasiMetric d A = fun x y : A ↦ d x.val y.val := rfl
 
 @[simp, grind =] lemma restrictQuasiMetric_apply (d : X → X → ℝ) (A : Set X) (x y : A) :
-    restrictQuasiMetric d A x y = d x.1 y.1 := rfl
+    restrictQuasiMetric d A x y = d x.val y.val := rfl
 
 /-- Restricting a $T_0$-quasi-metric to any subset $A \subseteq X$ yields a $T_0$-quasi-metric on
 $A$. -/
@@ -715,11 +720,11 @@ identifying the symmetrized metric of a restricted $T_0$-quasi-metric with the m
 def restrictSymmIsometryEquiv {d : X → X → ℝ} [IsT0QuasiMetric d] (A : Set X) :
     Symmetrized (restrictQuasiMetric d A) ≃ᵢ (toSymm d '' A) where
   toFun p :=
-    ⟨toSymm d (ofSymm (restrictQuasiMetric d A) p).1,
-      (ofSymm (restrictQuasiMetric d A) p).1, (ofSymm (restrictQuasiMetric d A) p).2, rfl⟩
+    ⟨toSymm d (ofSymm (restrictQuasiMetric d A) p).val,
+      (ofSymm (restrictQuasiMetric d A) p).val, (ofSymm (restrictQuasiMetric d A) p).property, rfl⟩
   invFun q :=
     toSymm (restrictQuasiMetric d A)
-      ⟨ofSymm d q.1, by obtain ⟨x, hx, hxq⟩ := q.2; simpa [← hxq] using hx⟩
+      ⟨ofSymm d q.val, by obtain ⟨x, hx, hxq⟩ := q.property; simpa [← hxq] using hx⟩
   left_inv p := by simp
   right_inv q := Subtype.ext (by simp)
   isometry_toFun := Isometry.of_dist_eq fun _ _ ↦ rfl
@@ -727,7 +732,7 @@ def restrictSymmIsometryEquiv {d : X → X → ℝ} [IsT0QuasiMetric d] (A : Set
 @[simp] lemma restrictSymmIsometryEquiv_coe_apply {d : X → X → ℝ} [IsT0QuasiMetric d] (A : Set X)
     (p : Symmetrized (restrictQuasiMetric d A)) :
     ((restrictSymmIsometryEquiv A p : toSymm d '' A) : Symmetrized d) =
-      toSymm d (ofSymm (restrictQuasiMetric d A) p).1 := rfl
+      toSymm d (ofSymm (restrictQuasiMetric d A) p).val := rfl
 
 end Restriction
 
@@ -912,21 +917,21 @@ theorem existsUnique_quasiNonexpansive_extension {dX : X → X → ℝ} {dY : Y 
     [IsT0QuasiMetric dX] [IsT0QuasiMetric dY] {A : Set X} {f : A → Y} (hY : IsBicomplete dY)
     (hA : Dense (toSymm dX '' A))
     (hf : IsQuasiNonexpansive (restrictQuasiMetric dX A) dY f) :
-    ∃! F : X → Y, IsQuasiNonexpansive dX dY F ∧ ∀ a : A, F a.1 = f a := by
+    ∃! F : X → Y, IsQuasiNonexpansive dX dY F ∧ ∀ a : A, F a.val = f a := by
   have _ : CompleteSpace (Symmetrized dY) := hY
   let S : Set (Symmetrized dX) := toSymm dX '' A
-  have hmem : ∀ s : S, ofSymm dX s.1 ∈ A := fun s ↦ by
-    obtain ⟨x, hx, hxs⟩ := s.2; simpa [← hxs] using hx
-  let g : S → Symmetrized dY := fun s ↦ toSymm dY (f ⟨ofSymm dX s.1, hmem s⟩)
+  have hmem : ∀ s : S, ofSymm dX s.val ∈ A := fun s ↦ by
+    obtain ⟨x, hx, hxs⟩ := s.property; simpa [← hxs] using hx
+  let g : S → Symmetrized dY := fun s ↦ toSymm dY (f ⟨ofSymm dX s.val, hmem s⟩)
   have hg_lip : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun s₁ s₂ ↦ by
     rw [NNReal.coe_one, one_mul, Subtype.dist_eq, dist_symmetrized_def]
-    exact hf.symmetrizeDist ⟨ofSymm dX s₁.1, hmem s₁⟩ ⟨ofSymm dX s₂.1, hmem s₂⟩
+    exact hf.symmetrizeDist ⟨ofSymm dX s₁.val, hmem s₁⟩ ⟨ofSymm dX s₂.val, hmem s₂⟩
   have hui : IsUniformInducing ((↑) : S → Symmetrized dX) := isUniformInducing_val S
-  have hdense : DenseRange ((↑) : S → Symmetrized dX) := Dense.denseRange_val hA
+  have hdense : DenseRange ((↑) : S → Symmetrized dX) := Dense.denseRange_subtypeVal hA
   let G : Symmetrized dX → Symmetrized dY := (hui.isDenseInducing hdense).extend g
   have hG_cont : Continuous G :=
     (uniformContinuous_uniformly_extend hui hdense hg_lip.uniformContinuous).continuous
-  have hG_eq : ∀ s : S, G s.1 = g s :=
+  have hG_eq : ∀ s : S, G s.val = g s :=
     uniformly_extend_of_ind hui hdense hg_lip.uniformContinuous
   refine ⟨fun x ↦ ofSymm dY (G (toSymm dX x)), ⟨fun x x' ↦ ?_, fun a ↦ ?_⟩, ?_⟩
   · have hclosed : IsClosed {p : Symmetrized dX × Symmetrized dX |
@@ -937,7 +942,7 @@ theorem existsUnique_quasiNonexpansive_extension {dX : X → X → ℝ} {dY : Y 
     have hsub : S ×ˢ S ⊆ {p : Symmetrized dX × Symmetrized dX |
         dY (ofSymm dY (G p.1)) (ofSymm dY (G p.2)) ≤ dX (ofSymm dX p.1) (ofSymm dX p.2)} := by
       rintro ⟨p₁, p₂⟩ ⟨hp₁, hp₂⟩
-      change dY (ofSymm dY (G (⟨p₁, hp₁⟩ : S).1)) (ofSymm dY (G (⟨p₂, hp₂⟩ : S).1)) ≤ _
+      change dY (ofSymm dY (G (⟨p₁, hp₁⟩ : S).val)) (ofSymm dY (G (⟨p₂, hp₂⟩ : S).val)) ≤ _
       rw [hG_eq ⟨p₁, hp₁⟩, hG_eq ⟨p₂, hp₂⟩]
       simpa only [g, ofSymm_toSymm, restrictQuasiMetric_apply] using
         hf ⟨ofSymm dX p₁, hmem ⟨p₁, hp₁⟩⟩ ⟨ofSymm dX p₂, hmem ⟨p₂, hp₂⟩⟩
@@ -945,13 +950,13 @@ theorem existsUnique_quasiNonexpansive_extension {dX : X → X → ℝ} {dY : Y 
         dY (ofSymm dY (G p.1)) (ofSymm dY (G p.2)) ≤ dX (ofSymm dX p.1) (ofSymm dX p.2)} :=
       ((hA.prod hA).closure_eq ▸ closure_minimal hsub hclosed) (mem_univ _)
     simpa only [Set.mem_ofPred_eq, ofSymm_toSymm] using huniv
-  · have haS : toSymm dX a.1 ∈ S := ⟨a.1, a.2, rfl⟩
-    have hval := hG_eq ⟨toSymm dX a.1, haS⟩
+  · have haS : toSymm dX a.val ∈ S := ⟨a.val, a.property, rfl⟩
+    have hval := hG_eq ⟨toSymm dX a.val, haS⟩
     simp only [hval, g, ofSymm_toSymm]
   · rintro F' ⟨hF'ne, hF'eq⟩
     have hG' : G = toSymm dY ∘ F' ∘ ofSymm dX :=
       uniformly_extend_unique hui hdense
-        (fun s ↦ by simp only [comp_apply, g, hF'eq ⟨ofSymm dX s.1, hmem s⟩])
+        (fun s ↦ by simp only [comp_apply, g, hF'eq ⟨ofSymm dX s.val, hmem s⟩])
         hF'ne.lipschitzWith_symmetrized.continuous
     ext x
     simpa only [comp_apply, ofSymm_toSymm] using
@@ -1420,7 +1425,7 @@ theorem not_isBicomplete_restrictQuasiMetric_Ioi :
     { toEquiv := Equiv.Set.image (toSymm upperQuasiMetric) (Ioi (0 : ℝ))
         (toSymm upperQuasiMetric).injective
       isometry_toFun := Isometry.of_dist_eq fun a b ↦
-        symmetrizeDist_upperQuasiMetric_eq_dist a.1 b.1 }
+        symmetrizeDist_upperQuasiMetric_eq_dist a.val b.val }
   have hclosed : IsClosed (Ioi (0 : ℝ)) :=
     (completeSpace_coe_iff_isComplete.mp (eSub.completeSpace_iff.mpr hcomp_img)).isClosed
   have h0mem : (0 : ℝ) ∈ Ioi (0 : ℝ) := by

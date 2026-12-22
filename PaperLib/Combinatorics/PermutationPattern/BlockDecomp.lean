@@ -32,6 +32,11 @@ length `n - 1 - k`.
   bijection for `S_n(231, 321)` (`0 < n`).
 - `Equiv.Perm.headLastPerm_and_decomp_fin4_witnesses`: concrete `Fin 4` `by decide` witnesses
   for `headLastPerm` and `avoids231And321DecompEquiv`.
+
+## References
+
+* Yujie Du, Philip B. Zhang, *Enumerations of some pattern-avoiding Fishburn permutations*,
+  arXiv:2302.13767 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,12 +466,12 @@ private lemma sigma_perm_eq {n : ℕ} {k₁ k₂ : Fin n}
       τ.AvoidsPattern PatternPerm.perm231 ∧ τ.AvoidsPattern PatternPerm.perm321}}
     {τ₂ : {τ : Perm (Fin (n - 1 - k₂.val)) //
       τ.AvoidsPattern PatternPerm.perm231 ∧ τ.AvoidsPattern PatternPerm.perm321}}
-    (hk : k₁ = k₂) (hτ : castPerm (by rw [hk]) τ₁.1 = τ₂.1) :
+    (hk : k₁ = k₂) (hτ : castPerm (by rw [hk]) τ₁.val = τ₂.val) :
     (⟨k₁, τ₁⟩ : Σ k : Fin n, {τ : Perm (Fin (n - 1 - k.val)) //
       τ.AvoidsPattern PatternPerm.perm231 ∧ τ.AvoidsPattern PatternPerm.perm321}) = ⟨k₂, τ₂⟩ := by
   subst hk
   congr 1
-  exact Subtype.ext ((castPerm_refl rfl τ₁.1).symm.trans hτ)
+  exact Subtype.ext ((castPerm_refl rfl τ₁.val).symm.trans hτ)
 
 /-- Uniqueness of the upper-block tail permutation under casted `headLastPerm` direct sums. -/
 theorem castPerm_eq_of_directSum_headLastPerm {n k₁ k₂ m : ℕ} (hk : k₁ = k₂)
@@ -497,16 +502,17 @@ theorem head_castPerm_directSum_headLastPerm {n k m : ℕ} (hn : 0 < n)
       Σ k : Fin n, {τ : Perm (Fin (n - 1 - k.val)) //
         τ.AvoidsPattern PatternPerm.perm231 ∧ τ.AvoidsPattern PatternPerm.perm321} where
   toFun ω :=
-    ⟨ω.1 ⟨0, hn⟩, ⟨tailPermOfAvoids hn ω.1 ω.2.1 ω.2.2,
-      tailPermOfAvoids_avoids hn ω.2.1 ω.2.2⟩⟩
+    ⟨ω.val ⟨0, hn⟩, ⟨tailPermOfAvoids hn ω.val ω.property.1 ω.property.2,
+      tailPermOfAvoids_avoids hn ω.property.1 ω.property.2⟩⟩
   invFun p :=
     have hkn : p.1.val + 1 + (n - 1 - p.1.val) = n := by have := p.1.isLt; omega
-    ⟨castPerm hkn (directSum (headLastPerm p.1.val) p.2.1), by
+    ⟨castPerm hkn (directSum (headLastPerm p.1.val) p.2.val), by
       rw [avoidsPattern_castPerm_iff, avoidsPattern_castPerm_iff,
         avoidsPattern_directSum_perm231_iff, avoidsPattern_directSum_perm321_iff]
-      exact ⟨⟨headLastPerm_avoidsPattern_perm231 p.1.val, p.2.2.1⟩,
-        ⟨headLastPerm_avoidsPattern_perm321 p.1.val, p.2.2.2⟩⟩⟩
-  left_inv ω := Subtype.ext (eq_castPerm_directSum_tailPermOfAvoids hn ω.2.1 ω.2.2).symm
+      exact ⟨⟨headLastPerm_avoidsPattern_perm231 p.1.val, p.2.property.1⟩,
+        ⟨headLastPerm_avoidsPattern_perm321 p.1.val, p.2.property.2⟩⟩⟩
+  left_inv ω := Subtype.ext
+      (eq_castPerm_directSum_tailPermOfAvoids hn ω.property.1 ω.property.2).symm
   right_inv p := by
     rcases p with ⟨k, ⟨τ, h231, h321⟩⟩
     have hkn : k.val + 1 + (n - 1 - k.val) = n := by have := k.isLt; omega
@@ -526,7 +532,7 @@ theorem head_castPerm_directSum_headLastPerm {n k m : ℕ} (hn : 0 < n)
 @[simp, grind =] theorem fst_avoids231And321DecompEquiv (n : ℕ) (hn : 0 < n)
     (ω : {ω : Perm (Fin n) //
       ω.AvoidsPattern PatternPerm.perm231 ∧ ω.AvoidsPattern PatternPerm.perm321}) :
-    (avoids231And321DecompEquiv n hn ω).1 = ω.1 ⟨0, hn⟩ :=
+    (avoids231And321DecompEquiv n hn ω).1 = ω.val ⟨0, hn⟩ :=
   rfl
 
 @[simp, grind =] theorem coe_avoids231And321DecompEquiv_symm (n : ℕ) (hn : 0 < n)
@@ -534,7 +540,7 @@ theorem head_castPerm_directSum_headLastPerm {n k m : ℕ} (hn : 0 < n)
       τ.AvoidsPattern PatternPerm.perm231 ∧ τ.AvoidsPattern PatternPerm.perm321}) :
     ((avoids231And321DecompEquiv n hn).symm p : Perm (Fin n)) =
       castPerm (by have := p.1.isLt; omega : p.1.val + 1 + (n - 1 - p.1.val) = n)
-        (directSum (headLastPerm p.1.val) p.2.1) :=
+        (directSum (headLastPerm p.1.val) p.2.val) :=
   rfl
 
 /-- Block-decomposition recovery identity for `avoids231And321DecompEquiv`. -/
@@ -547,7 +553,7 @@ theorem decomp_eq_of_avoids {n : ℕ} (hn : 0 < n) {ω : Perm (Fin n)}
           (n - 1 - (avoids231And321DecompEquiv n hn ⟨ω, h231, h321⟩).1.val) = n)
       (directSum
         (headLastPerm (avoids231And321DecompEquiv n hn ⟨ω, h231, h321⟩).1.val)
-        (avoids231And321DecompEquiv n hn ⟨ω, h231, h321⟩).2.1) = ω := by
+        (avoids231And321DecompEquiv n hn ⟨ω, h231, h321⟩).2.val) = ω := by
   have h := congrArg Subtype.val
     ((avoids231And321DecompEquiv n hn).symm_apply_apply ⟨ω, h231, h321⟩)
   rw [coe_avoids231And321DecompEquiv_symm] at h

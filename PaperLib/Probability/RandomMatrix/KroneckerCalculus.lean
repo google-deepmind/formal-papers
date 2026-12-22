@@ -19,6 +19,12 @@ Third-order resolvent parameters, uniform a priori bounds, strict contraction es
 perturbation stability, right-hand limits at zero, exact derivative formulas, and the
 integral representation of the deterministic log-determinant equivalent for Kronecker
 canonical fixed-point systems, proved unconditionally from standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

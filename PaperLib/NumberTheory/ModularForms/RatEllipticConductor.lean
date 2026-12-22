@@ -275,23 +275,23 @@ private lemma localCompletionHom (v : IsDedekindDomain.HeightOneSpectrum (𝓞 �
       intro ha
       have hlt_a : v.valuation ℚ (algebraMap (𝓞 ℚ) ℚ a) < 1 := by
         rw [v.valuation_of_algebraMap, v.intValuation_lt_one_iff_mem]; exact ha
-      have hval_s : v.valuation ℚ (algebraMap (𝓞 ℚ) ℚ s.1) = 1 := by
-        rw [v.valuation_of_algebraMap]; exact v.intValuation_eq_one_iff.mpr s.2
+      have hval_s : v.valuation ℚ (algebraMap (𝓞 ℚ) ℚ s.val) = 1 := by
+        rw [v.valuation_of_algebraMap]; exact v.intValuation_eq_one_iff.mpr s.property
       have hval_fR : Valued.v ((fR (IsLocalization.mk' R a s) : Rv) : Kv) < 1 := by
         have hspec := congrArg (fun z : Rv ↦ (z : Kv))
           (congrArg fR (IsLocalization.mk'_spec' R a s))
-        have hfs : ((fR (algebraMap (𝓞 ℚ) R s.1) : Rv) : Kv) =
-            algebraMap ℚ Kv (algebraMap (𝓞 ℚ) ℚ s.1) := by
-          change (algebraMap Rv Kv) (fR (algebraMap (𝓞 ℚ) R s.1)) = _
+        have hfs : ((fR (algebraMap (𝓞 ℚ) R s.val) : Rv) : Kv) =
+            algebraMap ℚ Kv (algebraMap (𝓞 ℚ) ℚ s.val) := by
+          change (algebraMap Rv Kv) (fR (algebraMap (𝓞 ℚ) R s.val)) = _
           rw [IsLocalization.lift_eq]
-          exact halg_int s.1
+          exact halg_int s.val
         have hfa : ((fR (algebraMap (𝓞 ℚ) R a) : Rv) : Kv) =
             algebraMap ℚ Kv (algebraMap (𝓞 ℚ) ℚ a) := by
           change (algebraMap Rv Kv) (fR (algebraMap (𝓞 ℚ) R a)) = _
           rw [IsLocalization.lift_eq]
           exact halg_int a
         rw [map_mul] at hspec
-        change ((fR (algebraMap (𝓞 ℚ) R s.1) : Rv) : Kv) *
+        change ((fR (algebraMap (𝓞 ℚ) R s.val) : Rv) : Kv) *
             ((fR (IsLocalization.mk' R a s) : Rv) : Kv) =
             ((fR (algebraMap (𝓞 ℚ) R a) : Rv) : Kv) at hspec
         rw [hfs, hfa] at hspec
@@ -307,7 +307,7 @@ private lemma localCompletionHom (v : IsDedekindDomain.HeightOneSpectrum (𝓞 �
             have := congrArg (fun z : Rv ↦ (z : Kv)) (Units.mul_inv u)
             exact this
           rw [hmul1, map_one]
-        have hle : Valued.v (((u⁻¹ : Rvˣ) : Kv)) ≤ 1 := u⁻¹.1.2
+        have hle : Valued.v (((u⁻¹ : Rvˣ) : Kv)) ≤ 1 := u⁻¹.val.property
         rw [hu'] at h1
         have hlt1 : Valued.v ((fR (IsLocalization.mk' R a s) : Rv) : Kv) *
             Valued.v (((u⁻¹ : Rvˣ) : Kv)) < 1 :=
@@ -315,8 +315,8 @@ private lemma localCompletionHom (v : IsDedekindDomain.HeightOneSpectrum (𝓞 �
         exact ne_of_lt hlt1 h1
       exact hnu hx
     refine isUnit_iff_exists_inv.mpr
-      ⟨IsLocalization.mk' R s.1 ⟨a, Ideal.mem_primeCompl_iff.mpr ha_not⟩, ?_⟩
-    rw [← IsLocalization.mk'_mul, mul_comm a s.1]
+      ⟨IsLocalization.mk' R s.val ⟨a, Ideal.mem_primeCompl_iff.mpr ha_not⟩, ?_⟩
+    rw [← IsLocalization.mk'_mul, mul_comm a s.val]
     exact IsLocalization.mk'_self' R
   let eRv : Rv ≃+* S := RingEquiv.subringCongr (v.integer_eq_adicCompletionIntegers).symm
   let fR' : R →+* S := eRv.toRingHom.comp fR
@@ -359,18 +359,18 @@ private lemma localCompletionHom (v : IsDedekindDomain.HeightOneSpectrum (𝓞 �
           rw [← ha, ← Localization.AtPrime.map_eq_maximalIdeal]
           exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ hamem)
         exact IsLocalRing.notMem_maximalIdeal.mpr u.isUnit hmem_max
-      have hs0 : algebraMap (𝓞 ℚ) ℚ s.1 ≠ 0 := by
+      have hs0 : algebraMap (𝓞 ℚ) ℚ s.val ≠ 0 := by
         intro h0
-        have : s.1 = 0 := (FaithfulSMul.algebraMap_injective (𝓞 ℚ) ℚ) (by simpa using h0)
-        exact s.2 (this ▸ v.asIdeal.zero_mem)
-      have hq : algebraMap R ℚ (u : R) = algebraMap (𝓞 ℚ) ℚ a / algebraMap (𝓞 ℚ) ℚ s.1 := by
+        have : s.val = 0 := (FaithfulSMul.algebraMap_injective (𝓞 ℚ) ℚ) (by simpa using h0)
+        exact s.property (this ▸ v.asIdeal.zero_mem)
+      have hq : algebraMap R ℚ (u : R) = algebraMap (𝓞 ℚ) ℚ a / algebraMap (𝓞 ℚ) ℚ s.val := by
         rw [eq_div_iff hs0]
         have hspec := congrArg (algebraMap R ℚ) (ha ▸ IsLocalization.mk'_spec' R a s)
         rw [map_mul, ← IsScalarTower.algebraMap_apply (𝓞 ℚ) R ℚ,
           ← IsScalarTower.algebraMap_apply (𝓞 ℚ) R ℚ, mul_comm] at hspec
         exact hspec
       rw [hq, map_div₀, v.valuation_of_algebraMap, v.valuation_of_algebraMap,
-        v.intValuation_eq_one_iff.mpr ha_not, v.intValuation_eq_one_iff.mpr s.2, div_one]
+        v.intValuation_eq_one_iff.mpr ha_not, v.intValuation_eq_one_iff.mpr s.property, div_one]
     have hmul : algebraMap R ℚ ϖ = algebraMap (𝓞 ℚ) ℚ (p : 𝓞 ℚ) * algebraMap R ℚ (u : R) := by
       rw [← hu, map_mul, ← IsScalarTower.algebraMap_apply (𝓞 ℚ) R ℚ]
     rw [hmul, map_mul, hu_val, mul_one]

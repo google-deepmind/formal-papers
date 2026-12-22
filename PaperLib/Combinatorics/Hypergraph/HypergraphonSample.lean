@@ -29,6 +29,11 @@ embedding union bound:
 * `UniformHypergraphon.measurableSet_sampleHypergraph`
 * `UniformHypergraphon.prob_edges_subset_sampleHypergraph`
 * `UniformHypergraphon.prob_embeds_sampleHypergraph_le`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,14 +80,14 @@ noncomputable def sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 1 ≤ k)
   edges :=
     Finset.univ.filter fun e : Finset (Fin n) ↦
       ∃ he : #e = k, ω ⟨e, by omega, by omega⟩ <
-        W.edgeEval e he (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩)
+        W.edgeEval e he (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩)
   edge_card e he := (Finset.mem_filter.mp he).2.choose
 
 /-- Characterization of edge membership in `sampleHypergraph W hk n ω`. -/
 lemma mem_edges_sampleHypergraph_iff {k : ℕ} (W : Hypergraphon k) (hk : 1 ≤ k) (n : ℕ)
     (ω : SampleSpace k n) (e : Finset (Fin n)) (he : #e = k) :
     e ∈ (sampleHypergraph W hk n ω).edges ↔
-      ω ⟨e, by omega, by omega⟩ < W.edgeEval e he (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩) := by
+      ω ⟨e, by omega, by omega⟩ < W.edgeEval e he (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩) := by
   simp only [sampleHypergraph, Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨he, h⟩⟩
 
@@ -98,14 +103,15 @@ lemma measurableSet_sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 1 ≤ 
     by_cases he : #e = k
     · have heq : {ω : SampleSpace k n | e ∈ (sampleHypergraph W hk n ω).edges} =
           {ω : SampleSpace k n |
-            ω ⟨e, by omega, by omega⟩ < W.edgeEval e he (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩)} := by
+            ω ⟨e, by omega, by omega⟩ <
+              W.edgeEval e he (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩)} := by
         ext ω
         exact mem_edges_sampleHypergraph_iff W hk n ω e he
       rw [heq]
       have hm1 : Measurable (fun ω : SampleSpace k n ↦ ω ⟨e, by omega, by omega⟩) :=
         measurable_pi_apply _
       have hm2 : Measurable (fun ω : SampleSpace k n ↦
-          W.edgeEval e he (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩)) :=
+          W.edgeEval e he (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩)) :=
         (W.measurable_edgeEval e he).comp (measurable_pi_iff.mpr fun B ↦ measurable_pi_apply _)
       exact measurableSet_lt hm1 hm2
     · have hemp : {ω : SampleSpace k n | e ∈ (sampleHypergraph W hk n ω).edges} = ∅ := by
@@ -151,23 +157,24 @@ end SampleDef
 section SubgraphProb
 
 private abbrev TopEdgeIdx (k n : ℕ) : Type :=
-  {S : BoundedSubIdx (Fin n) k // #S.1 = k}
+  {S : BoundedSubIdx (Fin n) k // #S.val = k}
 
 private def splitSample {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
     SampleSpace k n ≃ (BoundedSubIdx (Fin n) (k - 1) → ℝ) × (TopEdgeIdx k n → ℝ) where
-  toFun ω := (fun B ↦ ω ⟨B.1, B.2.1, by omega⟩, fun E ↦ ω E.1)
+  toFun ω := (fun B ↦ ω ⟨B.val, B.property.1, by omega⟩, fun E ↦ ω E.val)
   invFun p S :=
-    if hS : #S.1 = k then p.2 ⟨S, hS⟩ else p.1 ⟨S.1, S.2.1, by have := S.2.2; omega⟩
+    if hS : #S.val = k then p.2 ⟨S, hS⟩
+    else p.1 ⟨S.val, S.property.1, by have := S.property.2; omega⟩
   left_inv ω := by
     funext S
-    by_cases hS : #S.1 = k
+    by_cases hS : #S.val = k
     · simp [hS]
     · simp [hS]
   right_inv p := by
     refine Prod.ext (funext fun B ↦ ?_) (funext fun E ↦ ?_)
-    · have hne : #B.1 ≠ k := by have := B.2.2; omega
+    · have hne : #B.val ≠ k := by have := B.property.2; omega
       simp [hne]
-    · simp [E.2]
+    · simp [E.property]
 
 private lemma measurePreserving_splitSample {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
     MeasurePreserving (splitSample hk n) (sampleMeasure k n)
@@ -182,26 +189,27 @@ private lemma measurePreserving_splitSample {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       measurable_toFun := (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).prodMk
         (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
       measurable_invFun := measurable_pi_iff.mpr fun S ↦ by
-        by_cases hS : #S.1 = k
+        by_cases hS : #S.val = k
         · have heq : (fun p : (BoundedSubIdx (Fin n) (k - 1) → ℝ) × (TopEdgeIdx k n → ℝ) ↦
               (splitSample hk n).symm p S) = fun p ↦ p.2 ⟨S, hS⟩ := by
             ext p; simp [splitSample, hS]
           rw [heq]
           exact (measurable_pi_apply (⟨S, hS⟩ : TopEdgeIdx k n)).comp measurable_snd
-        · have hle : #S.1 ≤ k - 1 := by have := S.2.2; omega
+        · have hle : #S.val ≤ k - 1 := by have := S.property.2; omega
           have heq : (fun p : (BoundedSubIdx (Fin n) (k - 1) → ℝ) × (TopEdgeIdx k n → ℝ) ↦
-              (splitSample hk n).symm p S) = fun p ↦ p.1 ⟨S.1, S.2.1, hle⟩ := by
+              (splitSample hk n).symm p S) = fun p ↦ p.1 ⟨S.val, S.property.1, hle⟩ := by
             ext p; simp [splitSample, hS]
           rw [heq]
-          exact (measurable_pi_apply (⟨S.1, S.2.1, hle⟩ : BoundedSubIdx (Fin n) (k - 1))).comp
+          exact (measurable_pi_apply
+            (⟨S.val, S.property.1, hle⟩ : BoundedSubIdx (Fin n) (k - 1))).comp
             measurable_fst }
   have hsymm : MeasurePreserving e.symm (μX.prod μY) (sampleMeasure k n) := by
     refine ⟨e.symm.measurable, ?_⟩
     symm
     refine Measure.pi_eq fun s hs ↦ ?_
     rw [Measure.map_apply e.symm.measurable (MeasurableSet.univ_pi hs)]
-    let s₁ : BoundedSubIdx (Fin n) (k - 1) → Set ℝ := fun B ↦ s ⟨B.1, B.2.1, by omega⟩
-    let s₂ : TopEdgeIdx k n → Set ℝ := fun E ↦ s E.1
+    let s₁ : BoundedSubIdx (Fin n) (k - 1) → Set ℝ := fun B ↦ s ⟨B.val, B.property.1, by omega⟩
+    let s₂ : TopEdgeIdx k n → Set ℝ := fun E ↦ s E.val
     have hpre : e.symm ⁻¹' Set.univ.pi s = (Set.univ.pi s₁) ×ˢ (Set.univ.pi s₂) := by
       ext ⟨x, y⟩
       change (splitSample hk n).symm (x, y) ∈ Set.univ.pi s ↔
@@ -210,39 +218,39 @@ private lemma measurePreserving_splitSample {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       constructor
       · intro h
         refine ⟨fun B ↦ ?_, fun E ↦ ?_⟩
-        · have hne : #B.1 ≠ k := by have := B.2.2; omega
-          have hB := h ⟨B.1, B.2.1, by omega⟩
+        · have hne : #B.val ≠ k := by have := B.property.2; omega
+          have hB := h ⟨B.val, B.property.1, by omega⟩
           dsimp only [splitSample, Equiv.coe_fn_symm_mk] at hB
           split_ifs at hB with hc
           · exact (hne hc).elim
           · exact hB
-        · have hE := h E.1
+        · have hE := h E.val
           dsimp only [splitSample, Equiv.coe_fn_symm_mk] at hE
           split_ifs at hE with hc
           · exact hE
-          · exact (hc E.2).elim
+          · exact (hc E.property).elim
       · rintro ⟨hx, hy⟩ S
         dsimp only [splitSample, Equiv.coe_fn_symm_mk]
         split_ifs with hS
         · exact hy ⟨S, hS⟩
-        · exact hx ⟨S.1, S.2.1, by have := S.2.2; omega⟩
+        · exact hx ⟨S.val, S.property.1, by have := S.property.2; omega⟩
     rw [hpre, Measure.prod_prod, Measure.pi_pi _ s₁, Measure.pi_pi _ s₂]
     conv_rhs =>
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-        (fun S : BoundedSubIdx (Fin n) k ↦ #S.1 = k), mul_comm]
+        (fun S : BoundedSubIdx (Fin n) k ↦ #S.val = k), mul_comm]
     congr 1
-    · refine Finset.prod_bij (fun B _ ↦ (⟨B.1, B.2.1, by omega⟩ : BoundedSubIdx (Fin n) k))
+    · refine Finset.prod_bij (fun B _ ↦ (⟨B.val, B.property.1, by omega⟩ : BoundedSubIdx (Fin n) k))
         (fun B _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          change #B.1 ≠ k
-          have := B.2.2; omega⟩)
-        (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun u : BoundedSubIdx (Fin n) k ↦ u.1) h))
+          change #B.val ≠ k
+          have := B.property.2; omega⟩)
+        (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun u : BoundedSubIdx (Fin n) k ↦ u.val) h))
         (fun S hS ↦ by
-          have hne : #S.1 ≠ k := (Finset.mem_filter.mp hS).2
-          have hle : #S.1 ≤ k - 1 := by have := S.2.2; omega
-          exact ⟨⟨S.1, S.2.1, hle⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+          have hne : #S.val ≠ k := (Finset.mem_filter.mp hS).2
+          have hle : #S.val ≤ k - 1 := by have := S.property.2; omega
+          exact ⟨⟨S.val, S.property.1, hle⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
         (fun _ _ ↦ rfl)
-    · refine Finset.prod_bij (fun E _ ↦ E.1)
-        (fun E _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, E.2⟩)
+    · refine Finset.prod_bij (fun E _ ↦ E.val)
+        (fun E _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, E.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun S hS ↦ ⟨⟨S, (Finset.mem_filter.mp hS).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -259,9 +267,9 @@ theorem prob_edges_subset_sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 
   let μY := Measure.pi fun _ : TopEdgeIdx k n ↦ unitIntervalMeasure
   have hmp := measurePreserving_splitSample hk n
   let event : Set ((BoundedSubIdx (Fin n) (k - 1) → ℝ) × (TopEdgeIdx k n → ℝ)) :=
-    {p | ∀ e : F.edges, p.2 ⟨⟨e.1, by have := F.edge_card e.1 e.2; omega,
-      by have := F.edge_card e.1 e.2; omega⟩, F.edge_card e.1 e.2⟩ <
-      W.edgeEval e.1 (F.edge_card e.1 e.2) p.1}
+    {p | ∀ e : F.edges, p.2 ⟨⟨e.val, by have := F.edge_card e.val e.property; omega,
+      by have := F.edge_card e.val e.property; omega⟩, F.edge_card e.val e.property⟩ <
+      W.edgeEval e.val (F.edge_card e.val e.property) p.1}
   have hpre : splitSample hk n ⁻¹' event = {ω | F.edges ⊆ (sampleHypergraph W hk n ω).edges} := by
     ext ω
     simp only [Set.mem_preimage, event, Set.mem_ofPred_eq, splitSample, Equiv.coe_fn_mk]
@@ -273,14 +281,14 @@ theorem prob_edges_subset_sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 
   have hevent_meas : MeasurableSet event := by
     have heq : event = ⋂ e : F.edges,
         {p : (BoundedSubIdx (Fin n) (k - 1) → ℝ) × (TopEdgeIdx k n → ℝ) |
-          p.2 ⟨⟨e.1, by have := F.edge_card e.1 e.2; omega,
-            by have := F.edge_card e.1 e.2; omega⟩, F.edge_card e.1 e.2⟩ <
-          W.edgeEval e.1 (F.edge_card e.1 e.2) p.1} := by
+          p.2 ⟨⟨e.val, by have := F.edge_card e.val e.property; omega,
+            by have := F.edge_card e.val e.property; omega⟩, F.edge_card e.val e.property⟩ <
+          W.edgeEval e.val (F.edge_card e.val e.property) p.1} := by
       ext p; simp [event]
     rw [heq]
     refine MeasurableSet.iInter fun e ↦ measurableSet_lt ?_ ?_
     · exact (measurable_pi_apply _).comp measurable_snd
-    · exact (W.measurable_edgeEval e.1 (F.edge_card e.1 e.2)).comp measurable_fst
+    · exact (W.measurable_edgeEval e.val (F.edge_card e.val e.property)).comp measurable_fst
   have hreal_eq : (sampleMeasure k n).real {ω | F.edges ⊆ (sampleHypergraph W hk n ω).edges} =
       (μX.prod μY).real event := by
     rw [← hpre, Measure.real_def, ← Measure.map_apply hmp.measurable hevent_meas, hmp.map_eq,
@@ -288,17 +296,18 @@ theorem prob_edges_subset_sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 
   rw [hreal_eq, Measure.real_def, Measure.prod_apply hevent_meas]
   have hslice : ∀ x : BoundedSubIdx (Fin n) (k - 1) → ℝ,
       μY (Prod.mk x ⁻¹' event) =
-        ENNReal.ofReal (∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x) := by
+        ENNReal.ofReal
+          (∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x) := by
     intro x
     let idxOf (e : F.edges) : TopEdgeIdx k n :=
-      ⟨⟨e.1, by have := F.edge_card e.1 e.2; omega,
-        by have := F.edge_card e.1 e.2; omega⟩, F.edge_card e.1 e.2⟩
+      ⟨⟨e.val, by have := F.edge_card e.val e.property; omega,
+        by have := F.edge_card e.val e.property; omega⟩, F.edge_card e.val e.property⟩
     have hidx_inj : Function.Injective idxOf := fun e₁ e₂ h ↦
-      Subtype.ext (congrArg (fun u : TopEdgeIdx k n ↦ u.1.1) h)
+      Subtype.ext (congrArg (fun u : TopEdgeIdx k n ↦ u.val.val) h)
     let s : TopEdgeIdx k n → Set ℝ := fun E ↦
       if h : ∃ e : F.edges, idxOf e = E then
-        Set.Iio (W.edgeEval (Classical.choose h).1 (F.edge_card (Classical.choose h).1
-          (Classical.choose h).2) x)
+        Set.Iio (W.edgeEval (Classical.choose h).val (F.edge_card (Classical.choose h).val
+          (Classical.choose h).property) x)
       else Set.univ
     have hpre_x : Prod.mk x ⁻¹' event = Set.univ.pi s := by
       ext y
@@ -331,41 +340,43 @@ theorem prob_edges_subset_sampleHypergraph {k : ℕ} (W : Hypergraphon k) (hk : 
     rw [hprod_sub]
     have hfac : ∀ e : F.edges,
         unitIntervalMeasure (s (idxOf e)) =
-          ENNReal.ofReal (W.edgeEval e.1 (F.edge_card e.1 e.2) x) := fun e ↦ by
+          ENNReal.ofReal (W.edgeEval e.val (F.edge_card e.val e.property) x) := fun e ↦ by
       have hex : ∃ e', idxOf e' = idxOf e := ⟨e, rfl⟩
       have hch : Classical.choose hex = e := hidx_inj (Classical.choose_spec hex)
       simp only [s, hex, ↓reduceDIte, hch]
-      exact unitIntervalMeasure_Iio (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).2
+      exact unitIntervalMeasure_Iio (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).2
     simp_rw [hfac]
     rw [ENNReal.ofReal_prod_of_nonneg fun e _ ↦
-      (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1]
+      (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1]
   simp_rw [hslice]
-  have hint_nn : 0 ≤ ∫ x, ∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x ∂μX :=
+  have hint_nn : 0 ≤ ∫ x,
+      ∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x ∂μX :=
     integral_nonneg fun x ↦ Finset.prod_nonneg fun e _ ↦
-      (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1
+      (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1
   have hint_int : Integrable (fun x : BoundedSubIdx (Fin n) (k - 1) → ℝ ↦
-      ∏ e ∈ F.edges.attach, W.edgeEval e.1 (F.edge_card e.1 e.2) x) μX := by
+      ∏ e ∈ F.edges.attach, W.edgeEval e.val (F.edge_card e.val e.property) x) μX := by
     refine Integrable.of_bound
       (Finset.aestronglyMeasurable_fun_prod Finset.univ fun e _ ↦
-        (W.measurable_edgeEval e.1 (F.edge_card e.1 e.2)).aestronglyMeasurable)
+        (W.measurable_edgeEval e.val (F.edge_card e.val e.property)).aestronglyMeasurable)
       1 (Eventually.of_forall fun x ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun e _ ↦
-      (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1)]
+      (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1)]
     induction F.edges.attach using Finset.induction_on with
     | empty => simp
     | insert a t ha ih =>
       rw [Finset.prod_insert ha]
-      have hprod_nn : 0 ≤ ∏ e ∈ t, W.edgeEval e.1 (F.edge_card e.1 e.2) x :=
-        Finset.prod_nonneg fun e _ ↦ (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1
-      calc W.edgeEval a.1 (F.edge_card a.1 a.2) x *
-              ∏ e ∈ t, W.edgeEval e.1 (F.edge_card e.1 e.2) x
-          ≤ 1 * ∏ e ∈ t, W.edgeEval e.1 (F.edge_card e.1 e.2) x :=
-            mul_le_mul_of_nonneg_right (W.edgeEval_mem_Icc a.1 (F.edge_card a.1 a.2) x).2 hprod_nn
-        _ = ∏ e ∈ t, W.edgeEval e.1 (F.edge_card e.1 e.2) x := one_mul _
+      have hprod_nn : 0 ≤ ∏ e ∈ t, W.edgeEval e.val (F.edge_card e.val e.property) x :=
+        Finset.prod_nonneg fun e _ ↦ (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1
+      calc W.edgeEval a.val (F.edge_card a.val a.property) x *
+              ∏ e ∈ t, W.edgeEval e.val (F.edge_card e.val e.property) x
+          ≤ 1 * ∏ e ∈ t, W.edgeEval e.val (F.edge_card e.val e.property) x :=
+            mul_le_mul_of_nonneg_right
+              (W.edgeEval_mem_Icc a.val (F.edge_card a.val a.property) x).2 hprod_nn
+        _ = ∏ e ∈ t, W.edgeEval e.val (F.edge_card e.val e.property) x := one_mul _
         _ ≤ 1 := ih
   rw [← ofReal_integral_eq_lintegral_ofReal hint_int
     (Eventually.of_forall fun x ↦ Finset.prod_nonneg fun e _ ↦
-      (W.edgeEval_mem_Icc e.1 (F.edge_card e.1 e.2) x).1),
+      (W.edgeEval_mem_Icc e.val (F.edge_card e.val e.property) x).1),
     ENNReal.toReal_ofReal hint_nn, Hypergraphon.homDensity_def]
 
 private def embedHypergraph {k r n : ℕ} (F : UniformHypergraph k (Fin r)) (φ : Fin r ↪ Fin n) :
@@ -405,7 +416,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
   let μN := Measure.pi fun _ : BoundedSubIdx (Fin n) (k - 1) ↦ unitIntervalMeasure
   let μR := Measure.pi fun _ : BoundedSubIdx (Set.range φ) (k - 1) ↦ unitIntervalMeasure
   let proj : (BoundedSubIdx (Fin n) (k - 1) → ℝ) → (BoundedSubIdx (Set.range φ) (k - 1) → ℝ) :=
-    fun x S ↦ x ⟨S.1.map ⟨inc, hinc_inj⟩, by simp [S.2.1], by simp [S.2.2]⟩
+    fun x S ↦ x ⟨S.val.map ⟨inc, hinc_inj⟩, by simp [S.property.1], by simp [S.property.2]⟩
   have hproj_meas : Measurable proj := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   have hproj_mp : MeasurePreserving proj μN μR := by
     refine ⟨hproj_meas, ?_⟩
@@ -413,7 +424,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
     refine Measure.pi_eq fun s hs ↦ ?_
     rw [Measure.map_apply hproj_meas (MeasurableSet.univ_pi hs)]
     let liftIdx (S : BoundedSubIdx (Set.range φ) (k - 1)) : BoundedSubIdx (Fin n) (k - 1) :=
-      ⟨S.1.map ⟨inc, hinc_inj⟩, by simp [S.2.1], by simp [S.2.2]⟩
+      ⟨S.val.map ⟨inc, hinc_inj⟩, by simp [S.property.1], by simp [S.property.2]⟩
     have hlift_inj : Function.Injective liftIdx := fun S₁ S₂ h ↦
       Subtype.ext (Finset.map_injective ⟨inc, hinc_inj⟩ (congrArg Subtype.val h))
     let sN : BoundedSubIdx (Fin n) (k - 1) → Set ℝ := fun T ↦
@@ -453,18 +464,19 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
       simp
   let gR : (BoundedSubIdx (Set.range φ) (k - 1) → ℝ) → ℝ := fun y ↦
     ∏ e ∈ (embedRangeHypergraph F φ).edges.attach,
-      W.edgeEval e.1 ((embedRangeHypergraph F φ).edge_card e.1 e.2) y
+      W.edgeEval e.val ((embedRangeHypergraph F φ).edge_card e.val e.property) y
   have hgR_meas : AEStronglyMeasurable gR μR :=
     (Finset.measurable_fun_prod Finset.univ fun e _ ↦
-      W.measurable_edgeEval e.1 ((embedRangeHypergraph F φ).edge_card e.1 e.2)).aestronglyMeasurable
+      W.measurable_edgeEval e.val
+        ((embedRangeHypergraph F φ).edge_card e.val e.property)).aestronglyMeasurable
   change (∫ x, ∏ e ∈ (embedHypergraph F φ).edges.attach,
-      W.edgeEval e.1 ((embedHypergraph F φ).edge_card e.1 e.2) x ∂μN) = ∫ y, gR y ∂μR
+      W.edgeEval e.val ((embedHypergraph F φ).edge_card e.val e.property) x ∂μN) = ∫ y, gR y ∂μR
   rw [← hproj_mp.map_eq, integral_map hproj_meas.aemeasurable (hproj_mp.map_eq.symm ▸ hgR_meas)]
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   dsimp only [gR, proj]
   let mapEdge (e : (embedRangeHypergraph F φ).edges) : (embedHypergraph F φ).edges :=
-    ⟨e.1.map ⟨inc, hinc_inj⟩, by
-      rcases Finset.mem_map.mp e.2 with ⟨e₀, he₀, heq⟩
+    ⟨e.val.map ⟨inc, hinc_inj⟩, by
+      rcases Finset.mem_map.mp e.property with ⟨e₀, he₀, heq⟩
       refine Finset.mem_map.mpr ⟨e₀, he₀, ?_⟩
       rw [← heq]
       ext v
@@ -484,7 +496,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ Subtype.ext (Finset.map_injective ⟨inc, hinc_inj⟩ (congrArg Subtype.val h)))
     (fun e₂ _ ↦ by
-      rcases Finset.mem_map.mp e₂.2 with ⟨e₀, he₀, heq⟩
+      rcases Finset.mem_map.mp e₂.property with ⟨e₀, he₀, heq⟩
       let e₁ : (embedRangeHypergraph F φ).edges :=
         ⟨e₀.map (Equiv.ofInjective φ φ.injective).toEmbedding,
           Finset.mem_map.mpr ⟨e₀, he₀, rfl⟩⟩
@@ -502,17 +514,18 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
       · rintro ⟨a, ha, rfl⟩
         exact ⟨⟨φ a, ⟨a, rfl⟩⟩, ⟨a, ha, rfl⟩, rfl⟩)
     (fun e _ ↦ ?_)
-  let φ₁ : Fin k ≃ e.1 :=
-    (Fintype.equivFinOfCardEq ((Fintype.card_coe e.1).trans
-      ((embedRangeHypergraph F φ).edge_card e.1 e.2))).symm
-  let φ₂ : Fin k ≃ (mapEdge e).1 := φ₁.trans
-    { toFun := fun u ↦ ⟨inc u.1, Finset.mem_map_of_mem _ u.2⟩
-      invFun := fun v ↦ ⟨(Finset.mem_map.mp v.2).choose, (Finset.mem_map.mp v.2).choose_spec.1⟩
+  let φ₁ : Fin k ≃ e.val :=
+    (Fintype.equivFinOfCardEq ((Fintype.card_coe e.val).trans
+      ((embedRangeHypergraph F φ).edge_card e.val e.property))).symm
+  let φ₂ : Fin k ≃ (mapEdge e).val := φ₁.trans
+    { toFun := fun u ↦ ⟨inc u.val, Finset.mem_map_of_mem _ u.property⟩
+      invFun := fun v ↦
+        ⟨(Finset.mem_map.mp v.property).choose, (Finset.mem_map.mp v.property).choose_spec.1⟩
       left_inv := fun u ↦ Subtype.ext (hinc_inj (Finset.mem_map.mp
-        (Finset.mem_map_of_mem ⟨inc, hinc_inj⟩ u.2)).choose_spec.2)
-      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.2).choose_spec.2 }
-  rw [W.edgeEval_eq_of_equiv (mapEdge e).1
-    ((embedHypergraph F φ).edge_card (mapEdge e).1 (mapEdge e).2) φ₂ x]
+        (Finset.mem_map_of_mem ⟨inc, hinc_inj⟩ u.property)).choose_spec.2)
+      right_inv := fun v ↦ Subtype.ext (Finset.mem_map.mp v.property).choose_spec.2 }
+  rw [W.edgeEval_eq_of_equiv (mapEdge e).val
+    ((embedHypergraph F φ).edge_card (mapEdge e).val (mapEdge e).property) φ₂ x]
   rw [Hypergraphon.edgeEval_def]
   congr 1
   ext S
@@ -522,7 +535,7 @@ private lemma homDensity_embedHypergraph {k r n : ℕ} (W : Hypergraphon k)
   simp only [Finset.mem_map, Function.Embedding.trans_apply,
     Function.Embedding.coe_subtype, Function.Embedding.coeFn_mk]
   exact ⟨fun ⟨_, ⟨a, ha, rfl⟩, hEq⟩ ↦ ⟨a, ha, hEq⟩,
-    fun ⟨a, ha, hEq⟩ ↦ ⟨(φ₁ a).1, ⟨a, ha, rfl⟩, hEq⟩⟩
+    fun ⟨a, ha, hEq⟩ ↦ ⟨(φ₁ a).val, ⟨a, ha, rfl⟩, hEq⟩⟩
 
 /-- Union bound over injective embeddings: for any `F : UniformHypergraph k (Fin r)`, the
 probability that `sampleHypergraph W hk n ω` contains a copy of `F` is at most `n! * t(F, W)`. -/

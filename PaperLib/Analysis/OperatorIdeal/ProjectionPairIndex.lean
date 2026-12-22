@@ -45,6 +45,11 @@ odd power `(P - Q) ^ (2 * m + 1)`, together with the conjugated-projection speci
   for `P U P : ran P →L[ℂ] ran P`.
 - `IsStarProjection.exists_l2Int_projPair_projConj_index_eq_neg_one`: bilateral shift witness
   on `ℓ²(ℤ, ℂ)` achieving Fredholm index `-1`.
+
+## References
+
+* Alexis Drouot, Xiaowen Zhu, *Topological Edge Spectrum Along Curved Interfaces*,
+  arXiv:2311.00918 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,26 +178,26 @@ theorem coe_projPairMap_apply (P Q : E →L[ℂ] E) (y : LinearMap.range (Q : E 
 def projConjMap (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E) :
     LinearMap.range (P : E →ₗ[ℂ] E) →L[ℂ] LinearMap.range (P : E →ₗ[ℂ] E) :=
   ((P.comp (U : E →L[ℂ] E)).comp (LinearMap.range (P : E →ₗ[ℂ] E)).subtypeL).codRestrict
-    (LinearMap.range (P : E →ₗ[ℂ] E)) fun x ↦ ⟨U x.1, rfl⟩
+    (LinearMap.range (P : E →ₗ[ℂ] E)) fun x ↦ ⟨U x.val, rfl⟩
 
 /-- Definitional formula for `ContinuousLinearMap.projConjMap`. -/
 theorem projConjMap_def (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E) :
     projConjMap P U =
       ((P.comp (U : E →L[ℂ] E)).comp (LinearMap.range (P : E →ₗ[ℂ] E)).subtypeL).codRestrict
-        (LinearMap.range (P : E →ₗ[ℂ] E)) fun x ↦ ⟨U x.1, rfl⟩ :=
+        (LinearMap.range (P : E →ₗ[ℂ] E)) fun x ↦ ⟨U x.val, rfl⟩ :=
   (rfl)
 
 /-- Pointwise evaluation formula for `ContinuousLinearMap.projConjMap`. -/
 theorem projConjMap_apply (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E)
     (x : LinearMap.range (P : E →ₗ[ℂ] E)) :
-    projConjMap P U x = ⟨P (U x.1), ⟨U x.1, rfl⟩⟩ :=
+    projConjMap P U x = ⟨P (U x.val), ⟨U x.val, rfl⟩⟩ :=
   (rfl)
 
 /-- Coercion to the ambient space of `ContinuousLinearMap.projConjMap` applies `P (U ·)`. -/
 @[simp]
 theorem coe_projConjMap_apply (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E)
     (x : LinearMap.range (P : E →ₗ[ℂ] E)) :
-    ((projConjMap P U x : LinearMap.range (P : E →ₗ[ℂ] E)) : E) = P (U x.1) :=
+    ((projConjMap P U x : LinearMap.range (P : E →ₗ[ℂ] E)) : E) = P (U x.val) :=
   (rfl)
 
 end ProjectionPairMap
@@ -393,15 +398,15 @@ private noncomputable def eigenspaceOneEquivKer {P Q : E →L[ℂ] E}
       LinearMap.ker ((ContinuousLinearMap.projPairMap Q P :
         LinearMap.range (P : E →ₗ[ℂ] E) →L[ℂ] LinearMap.range (Q : E →ₗ[ℂ] E)) :
         LinearMap.range (P : E →ₗ[ℂ] E) →ₗ[ℂ] LinearMap.range (Q : E →ₗ[ℂ] E)) where
-  toFun v := ⟨⟨v.1, ⟨v.1, ((mem_eigenspace_sub_one_iff hP hQ v.1).1 v.2).1⟩⟩, by
+  toFun v := ⟨⟨v.val, ⟨v.val, ((mem_eigenspace_sub_one_iff hP hQ v.val).1 v.property).1⟩⟩, by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     ext
-    simp [((mem_eigenspace_sub_one_iff hP hQ v.1).1 v.2).2]⟩
+    simp [((mem_eigenspace_sub_one_iff hP hQ v.val).1 v.property).2]⟩
   map_add' _ _ := Subtype.ext (Subtype.ext rfl)
   map_smul' _ _ := Subtype.ext (Subtype.ext rfl)
-  invFun w := ⟨(w.1 : E), (mem_eigenspace_sub_one_iff hP hQ (w.1 : E)).2
-    ⟨ContinuousLinearMap.IsIdempotentElem.apply_coe_range hP.isIdempotentElem w.1, by
-      have hw : ContinuousLinearMap.projPairMap Q P w.1 = 0 := w.2
+  invFun w := ⟨(w.val : E), (mem_eigenspace_sub_one_iff hP hQ (w.val : E)).2
+    ⟨ContinuousLinearMap.IsIdempotentElem.apply_coe_range hP.isIdempotentElem w.val, by
+      have hw : ContinuousLinearMap.projPairMap Q P w.val = 0 := w.property
       have hw' := congrArg (fun z : LinearMap.range (Q : E →ₗ[ℂ] E) ↦ (z : E)) hw
       rwa [ContinuousLinearMap.coe_projPairMap_apply, ZeroMemClass.coe_zero] at hw'⟩⟩
   left_inv _ := Subtype.ext rfl
@@ -410,19 +415,19 @@ private noncomputable def eigenspaceOneEquivKer {P Q : E →L[ℂ] E}
 private noncomputable def eigenspaceNegOneEquivEigenspaceOne (P Q : E →L[ℂ] E) :
     Module.End.eigenspace ((P - Q : E →L[ℂ] E) : Module.End ℂ E) (-1) ≃ₗ[ℂ]
       Module.End.eigenspace ((Q - P : E →L[ℂ] E) : Module.End ℂ E) 1 where
-  toFun v := ⟨v.1, by
-    have hv := Module.End.mem_eigenspace_iff.1 v.2
+  toFun v := ⟨v.val, by
+    have hv := Module.End.mem_eigenspace_iff.1 v.property
     rw [Module.End.mem_eigenspace_iff, one_smul]
-    change (Q - P) v.1 = v.1
-    change (P - Q) v.1 = (-1 : ℂ) • v.1 at hv
+    change (Q - P) v.val = v.val
+    change (P - Q) v.val = (-1 : ℂ) • v.val at hv
     rw [← neg_sub, neg_apply, hv, neg_one_smul, neg_neg]⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
-  invFun w := ⟨w.1, by
-    have hw := Module.End.mem_eigenspace_iff.1 w.2
+  invFun w := ⟨w.val, by
+    have hw := Module.End.mem_eigenspace_iff.1 w.property
     rw [Module.End.mem_eigenspace_iff, neg_one_smul]
-    change (P - Q) w.1 = -w.1
-    change (Q - P) w.1 = (1 : ℂ) • w.1 at hw
+    change (P - Q) w.val = -w.val
+    change (Q - P) w.val = (1 : ℂ) • w.val at hw
     rw [one_smul] at hw
     rw [← neg_sub, neg_apply, hw]⟩
   left_inv _ := Subtype.ext rfl
@@ -432,54 +437,54 @@ private noncomputable def eigenspaceEquivNegOfIoo {P Q : E →L[ℂ] E}
     (hP : IsStarProjection P) (hQ : IsStarProjection Q) {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 1) :
     Module.End.eigenspace ((P - Q : E →L[ℂ] E) : Module.End ℂ E) (r : ℂ) ≃ₗ[ℂ]
       Module.End.eigenspace ((P - Q : E →L[ℂ] E) : Module.End ℂ E) (-(r : ℂ)) where
-  toFun v := ⟨(P + Q - 1) v.1, by
+  toFun v := ⟨(P + Q - 1) v.val, by
     rw [Module.End.mem_eigenspace_iff]
-    have hv : (P - Q) v.1 = (r : ℂ) • v.1 := Module.End.mem_eigenspace_iff.1 v.2
-    have hAB := DFunLike.congr_fun (sub_mul_add_sub_one_add hP hQ) v.1
+    have hv : (P - Q) v.val = (r : ℂ) • v.val := Module.End.mem_eigenspace_iff.1 v.property
+    have hAB := DFunLike.congr_fun (sub_mul_add_sub_one_add hP hQ) v.val
     simp only [add_apply, mul_apply_eq_comp, zero_apply] at hAB
-    have hAB' : (P - Q) ((P + Q - 1) v.1) = -((P + Q - 1) ((P - Q) v.1)) :=
+    have hAB' : (P - Q) ((P + Q - 1) v.val) = -((P + Q - 1) ((P - Q) v.val)) :=
       eq_neg_of_add_eq_zero_left hAB
-    change (P - Q) ((P + Q - 1) v.1) = -(r : ℂ) • (P + Q - 1) v.1
+    change (P - Q) ((P + Q - 1) v.val) = -(r : ℂ) • (P + Q - 1) v.val
     rw [hAB', hv, map_smul, ← neg_smul]⟩
-  map_add' x y := Subtype.ext ((P + Q - 1).map_add x.1 y.1)
-  map_smul' c x := Subtype.ext ((P + Q - 1).map_smul c x.1)
-  invFun w := ⟨(1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.1, by
+  map_add' x y := Subtype.ext ((P + Q - 1).map_add x.val y.val)
+  map_smul' c x := Subtype.ext ((P + Q - 1).map_smul c x.val)
+  invFun w := ⟨(1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.val, by
     rw [Module.End.mem_eigenspace_iff]
-    have hw : (P - Q) w.1 = -(r : ℂ) • w.1 := Module.End.mem_eigenspace_iff.1 w.2
-    have hAB := DFunLike.congr_fun (sub_mul_add_sub_one_add hP hQ) w.1
+    have hw : (P - Q) w.val = -(r : ℂ) • w.val := Module.End.mem_eigenspace_iff.1 w.property
+    have hAB := DFunLike.congr_fun (sub_mul_add_sub_one_add hP hQ) w.val
     simp only [add_apply, mul_apply_eq_comp, zero_apply] at hAB
-    have hAB' : (P - Q) ((P + Q - 1) w.1) = -((P + Q - 1) ((P - Q) w.1)) :=
+    have hAB' : (P - Q) ((P + Q - 1) w.val) = -((P + Q - 1) ((P - Q) w.val)) :=
       eq_neg_of_add_eq_zero_left hAB
-    change (P - Q) ((1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.1) =
-      (r : ℂ) • ((1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.1)
+    change (P - Q) ((1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.val) =
+      (r : ℂ) • ((1 - (r : ℂ) ^ 2)⁻¹ • (P + Q - 1) w.val)
     rw [map_smul, hAB', hw, map_smul, ← neg_smul, neg_neg, smul_comm]⟩
   left_inv v := Subtype.ext <| by
-    have hv : (P - Q) v.1 = (r : ℂ) • v.1 := Module.End.mem_eigenspace_iff.1 v.2
-    have hsq := DFunLike.congr_fun (sq_sub_add_sq_add_sub_one hP hQ) v.1
+    have hv : (P - Q) v.val = (r : ℂ) • v.val := Module.End.mem_eigenspace_iff.1 v.property
+    have hsq := DFunLike.congr_fun (sq_sub_add_sq_add_sub_one hP hQ) v.val
     simp only [add_apply, sq, mul_apply_eq_comp, one_apply_eq_self] at hsq
-    have hBB : (P + Q - 1) ((P + Q - 1) v.1) = (1 - (r : ℂ) ^ 2) • v.1 := by
-      have hAA : (P - Q) ((P - Q) v.1) = ((r : ℂ) ^ 2) • v.1 := by
+    have hBB : (P + Q - 1) ((P + Q - 1) v.val) = (1 - (r : ℂ) ^ 2) • v.val := by
+      have hAA : (P - Q) ((P - Q) v.val) = ((r : ℂ) ^ 2) • v.val := by
         rw [hv, map_smul, hv, smul_smul, sq]
-      calc (P + Q - 1) ((P + Q - 1) v.1)
-          = v.1 - (P - Q) ((P - Q) v.1) := eq_sub_of_add_eq' hsq
-        _ = (1 : ℂ) • v.1 - ((r : ℂ) ^ 2) • v.1 := by rw [hAA, one_smul]
-        _ = (1 - (r : ℂ) ^ 2) • v.1 := (sub_smul 1 ((r : ℂ) ^ 2) v.1).symm
+      calc (P + Q - 1) ((P + Q - 1) v.val)
+          = v.val - (P - Q) ((P - Q) v.val) := eq_sub_of_add_eq' hsq
+        _ = (1 : ℂ) • v.val - ((r : ℂ) ^ 2) • v.val := by rw [hAA, one_smul]
+        _ = (1 - (r : ℂ) ^ 2) • v.val := (sub_smul 1 ((r : ℂ) ^ 2) v.val).symm
     have hc : (1 - (r : ℂ) ^ 2) ≠ 0 := by
       have hr' : 1 - r ^ 2 ≠ 0 := by nlinarith [hr.1, hr.2]
       exact_mod_cast hr'
     dsimp
     rw [hBB, inv_smul_smul₀ hc]
   right_inv w := Subtype.ext <| by
-    have hw : (P - Q) w.1 = -(r : ℂ) • w.1 := Module.End.mem_eigenspace_iff.1 w.2
-    have hsq := DFunLike.congr_fun (sq_sub_add_sq_add_sub_one hP hQ) w.1
+    have hw : (P - Q) w.val = -(r : ℂ) • w.val := Module.End.mem_eigenspace_iff.1 w.property
+    have hsq := DFunLike.congr_fun (sq_sub_add_sq_add_sub_one hP hQ) w.val
     simp only [add_apply, sq, mul_apply_eq_comp, one_apply_eq_self] at hsq
-    have hBB : (P + Q - 1) ((P + Q - 1) w.1) = (1 - (r : ℂ) ^ 2) • w.1 := by
-      have hAA : (P - Q) ((P - Q) w.1) = ((r : ℂ) ^ 2) • w.1 := by
+    have hBB : (P + Q - 1) ((P + Q - 1) w.val) = (1 - (r : ℂ) ^ 2) • w.val := by
+      have hAA : (P - Q) ((P - Q) w.val) = ((r : ℂ) ^ 2) • w.val := by
         rw [hw, map_smul, hw, smul_smul, neg_mul_neg, sq]
-      calc (P + Q - 1) ((P + Q - 1) w.1)
-          = w.1 - (P - Q) ((P - Q) w.1) := eq_sub_of_add_eq' hsq
-        _ = (1 : ℂ) • w.1 - ((r : ℂ) ^ 2) • w.1 := by rw [hAA, one_smul]
-        _ = (1 - (r : ℂ) ^ 2) • w.1 := (sub_smul 1 ((r : ℂ) ^ 2) w.1).symm
+      calc (P + Q - 1) ((P + Q - 1) w.val)
+          = w.val - (P - Q) ((P - Q) w.val) := eq_sub_of_add_eq' hsq
+        _ = (1 : ℂ) • w.val - ((r : ℂ) ^ 2) • w.val := by rw [hAA, one_smul]
+        _ = (1 - (r : ℂ) ^ 2) • w.val := (sub_smul 1 ((r : ℂ) ^ 2) w.val).symm
     have hc : (1 - (r : ℂ) ^ 2) ≠ 0 := by
       have hr' : 1 - r ^ 2 ≠ 0 := by nlinarith [hr.1, hr.2]
       exact_mod_cast hr'
@@ -506,14 +511,14 @@ private lemma finrank_eigenspace_eq_card {A : E →L[ℂ] E} (hA_symm : (A : E �
   have hfin : {x : s | nu x = μ}.Finite := finite_eigenFiber nu hs_summ hμ
   let _ : Fintype {x : s // nu x = μ} := hfin.fintype
   let v : {x : s // nu x = μ} → Module.End.eigenspace (A : Module.End ℂ E) μ :=
-    fun x ↦ ⟨(x.1 : E), by
-      have hx := Module.End.mem_eigenspace_iff.1 (hev x.1).1
-      exact Module.End.mem_eigenspace_iff.2 (hx.trans (congrArg (· • (x.1 : E)) x.2))⟩
+    fun x ↦ ⟨(x.val : E), by
+      have hx := Module.End.mem_eigenspace_iff.1 (hev x.val).1
+      exact Module.End.mem_eigenspace_iff.2 (hx.trans (congrArg (· • (x.val : E)) x.property))⟩
   have hv_orth : Orthonormal ℂ v := by
     refine ⟨fun x ↦ ?_, fun _ _ hxy ↦ ?_⟩
     · dsimp [v]
       rw [← hb_coe]
-      exact b.orthonormal.1 x.1
+      exact b.orthonormal.1 x.val
     · simp only [Submodule.coe_inner, v]
       rw [← hb_coe]
       exact b.orthonormal.2 (fun h ↦ hxy (Subtype.ext h))
@@ -525,7 +530,7 @@ private lemma finrank_eigenspace_eq_card {A : E →L[ℂ] E} (hA_symm : (A : E �
       have hbi : (A : E →ₗ[ℂ] E) (b i) = nu i • b i := by
         rw [hb_coe]
         exact Module.End.mem_eigenspace_iff.1 (hev i).1
-      have hy : (A : E →ₗ[ℂ] E) (y : E) = μ • (y : E) := Module.End.mem_eigenspace_iff.1 y.2
+      have hy : (A : E →ₗ[ℂ] E) (y : E) = μ • (y : E) := Module.End.mem_eigenspace_iff.1 y.property
       have hinner := hA_symm.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul hbi hy
       simp only [sub_self, LinearMap.zero_apply, inner_zero_right] at hinner
       have hzero : ⟪b i, (y : E)⟫_ℂ = 0 :=
@@ -540,9 +545,9 @@ private lemma finrank_eigenspace_eq_card {A : E →L[ℂ] E} (hA_symm : (A : E �
       simp [hcoeff i hi']
     let e : {x : s // nu x = μ} ≃ ↥hfin.toFinset :=
       Equiv.subtypeEquivRight fun _ ↦ hfin.mem_toFinset.symm
-    have hy_eq : y = ∑ x : {x : s // nu x = μ}, b.repr (y : E) x.1 • v x := by
+    have hy_eq : y = ∑ x : {x : s // nu x = μ}, b.repr (y : E) x.val • v x := by
       apply Subtype.ext
-      have hy_coe : (y : E) = ∑ x : {x : s // nu x = μ}, b.repr (y : E) x.1 • (v x : E) := by
+      have hy_coe : (y : E) = ∑ x : {x : s // nu x = μ}, b.repr (y : E) x.val • (v x : E) := by
         conv_lhs => rw [hy_sum]
         rw [← Finset.sum_coe_sort hfin.toFinset (fun i ↦ b.repr (y : E) i • b i),
           ← e.sum_comp]
@@ -556,7 +561,7 @@ private lemma finrank_eigenspace_eq_card {A : E →L[ℂ] E} (hA_symm : (A : E �
 
 private lemma tsum_fiber_abs_eq {s : Type*} (lam : s → ℝ) (m : ℕ) {r : ℝ} (hr : 0 < r)
     (hfin_pos : {x : s | lam x = r}.Finite) (hfin_neg : {x : s | lam x = -r}.Finite) :
-    (∑' b : (fun x ↦ |lam x|) ⁻¹' {r}, (lam b.1) ^ (2 * m + 1)) =
+    (∑' b : (fun x ↦ |lam x|) ⁻¹' {r}, (lam b.val) ^ (2 * m + 1)) =
       ((Nat.card {x : s // lam x = r} : ℝ) - (Nat.card {x : s // lam x = -r} : ℝ)) *
         r ^ (2 * m + 1) := by
   classical
@@ -564,31 +569,31 @@ private lemma tsum_fiber_abs_eq {s : Type*} (lam : s → ℝ) (m : ℕ) {r : ℝ
   let _ : Fintype {x : s // lam x = -r} := hfin_neg.fintype
   let e : ({x : s // lam x = r} ⊕ {x : s // lam x = -r}) ≃ (fun x ↦ |lam x|) ⁻¹' {r} :=
     { toFun := Sum.elim
-        (fun x ↦ ⟨x.1, by simp [Set.mem_preimage, x.2, abs_of_pos hr]⟩)
-        (fun x ↦ ⟨x.1, by simp [Set.mem_preimage, x.2, abs_neg, abs_of_pos hr]⟩)
+        (fun x ↦ ⟨x.val, by simp [Set.mem_preimage, x.property, abs_of_pos hr]⟩)
+        (fun x ↦ ⟨x.val, by simp [Set.mem_preimage, x.property, abs_neg, abs_of_pos hr]⟩)
       invFun := fun b ↦
-        if h : lam b.1 = r then Sum.inl ⟨b.1, h⟩
-        else Sum.inr ⟨b.1, (eq_or_eq_neg_of_abs_eq b.2).resolve_left h⟩
+        if h : lam b.val = r then Sum.inl ⟨b.val, h⟩
+        else Sum.inr ⟨b.val, (eq_or_eq_neg_of_abs_eq b.property).resolve_left h⟩
       left_inv := by
         rintro (x | x)
-        · simp [x.2]
-        · have hne : lam x.1 ≠ r := by rw [x.2]; linarith
+        · simp [x.property]
+        · have hne : lam x.val ≠ r := by rw [x.property]; linarith
           simp [hne]
       right_inv := fun b ↦ Subtype.ext (by dsimp only; split_ifs <;> rfl) }
   rw [← e.tsum_eq, tsum_fintype, Fintype.sum_sum_type]
-  have h1 : (∑ x : {x : s // lam x = r}, (lam x.1) ^ (2 * m + 1)) =
+  have h1 : (∑ x : {x : s // lam x = r}, (lam x.val) ^ (2 * m + 1)) =
       (Nat.card {x : s // lam x = r} : ℝ) * r ^ (2 * m + 1) := by
-    have hval : ∑ x : {x : s // lam x = r}, (lam x.1) ^ (2 * m + 1) =
+    have hval : ∑ x : {x : s // lam x = r}, (lam x.val) ^ (2 * m + 1) =
         ∑ _x : {x : s // lam x = r}, r ^ (2 * m + 1) :=
-      Finset.sum_congr rfl fun x _ ↦ congrArg (· ^ (2 * m + 1)) x.2
+      Finset.sum_congr rfl fun x _ ↦ congrArg (· ^ (2 * m + 1)) x.property
     rw [hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.card_eq_fintype_card]
-  have h2 : (∑ x : {x : s // lam x = -r}, (lam x.1) ^ (2 * m + 1)) =
+  have h2 : (∑ x : {x : s // lam x = -r}, (lam x.val) ^ (2 * m + 1)) =
       -((Nat.card {x : s // lam x = -r} : ℝ) * r ^ (2 * m + 1)) := by
     have hodd : Odd (2 * m + 1) := ⟨m, rfl⟩
-    have hval : ∑ x : {x : s // lam x = -r}, (lam x.1) ^ (2 * m + 1) =
+    have hval : ∑ x : {x : s // lam x = -r}, (lam x.val) ^ (2 * m + 1) =
         ∑ _x : {x : s // lam x = -r}, -(r ^ (2 * m + 1)) :=
       Finset.sum_congr rfl fun x _ ↦ by
-        rw [congrArg (· ^ (2 * m + 1)) x.2, hodd.neg_pow]
+        rw [congrArg (· ^ (2 * m + 1)) x.property, hodd.neg_pow]
     rw [hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_neg,
       Nat.card_eq_fintype_card]
   dsimp [e]
@@ -662,17 +667,17 @@ theorem index_projPairMap_eq_neg_operatorTrace_pow_odd {P Q : E →L[ℂ] E}
     refine tsum_congr fun x ↦ ?_
     rw [← hnu_re x, ← Complex.ofReal_pow]
   have hfib_zero : ∀ r : ℝ, r ≠ 1 →
-      (∑' b : (fun x ↦ |lam x|) ⁻¹' {r}, (lam b.1) ^ (2 * m + 1)) = 0 := by
+      (∑' b : (fun x ↦ |lam x|) ⁻¹' {r}, (lam b.val) ^ (2 * m + 1)) = 0 := by
     intro r hr_ne
     rcases le_or_gt r 0 with hr0 | hr0
     · rcases eq_or_lt_of_le hr0 with rfl | hr_neg
-      · have h0 : ∀ y : (fun x ↦ |lam x|) ⁻¹' {0}, (lam y.1) ^ (2 * m + 1) = 0 := fun y ↦ by
-          have hlam0 : lam y.1 = 0 := abs_eq_zero.1 y.2
+      · have h0 : ∀ y : (fun x ↦ |lam x|) ⁻¹' {0}, (lam y.val) ^ (2 * m + 1) = 0 := fun y ↦ by
+          have hlam0 : lam y.val = 0 := abs_eq_zero.1 y.property
           simp [hlam0]
         simp_rw [h0]
         exact tsum_zero
       · have : IsEmpty ((fun x ↦ |lam x|) ⁻¹' {r}) :=
-          ⟨fun y ↦ absurd (y.2 ▸ abs_nonneg (lam y.1)) (not_le_of_gt hr_neg)⟩
+          ⟨fun y ↦ absurd (y.property ▸ abs_nonneg (lam y.val)) (not_le_of_gt hr_neg)⟩
         exact tsum_empty
     · rcases lt_or_gt_of_ne hr_ne with hr_lt | hr_gt
       · have hIoo : r ∈ Set.Ioo (0 : ℝ) 1 := ⟨hr0, hr_lt⟩
@@ -710,7 +715,7 @@ theorem index_projPairMap_eq_neg_operatorTrace_pow_odd {P Q : E →L[ℂ] E}
           exact (eigenspaceEquivNegOfIoo hP hQ hIoo).finrank_eq
         rw [hcard_eq, sub_self, zero_mul]
       · have : IsEmpty ((fun x ↦ |lam x|) ⁻¹' {r}) :=
-          ⟨fun y ↦ absurd (y.2 ▸ habs y.1) (not_le_of_gt hr_gt)⟩
+          ⟨fun y ↦ absurd (y.property ▸ habs y.val) (not_le_of_gt hr_gt)⟩
         exact tsum_empty
   have hfin_one : {x : s | lam x = 1}.Finite := by
     have : {x : s | lam x = 1} = {x : s | nu x = (1 : ℂ)} := by
@@ -784,23 +789,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteS
 private noncomputable def rangeConjEquiv (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E) :
     LinearMap.range (P : E →ₗ[ℂ] E) ≃L[ℂ]
       LinearMap.range ((U.conjStarAlgEquiv P : E →L[ℂ] E) : E →ₗ[ℂ] E) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (((U : E →L[ℂ] E).comp (LinearMap.range (P : E →ₗ[ℂ] E)).subtypeL).codRestrict _
       fun x ↦ by
-        obtain ⟨z, hz⟩ := x.2
+        obtain ⟨z, hz⟩ := x.property
         refine ⟨U z, ?_⟩
-        change U (P (U.symm (U z))) = U x.1
+        change U (P (U.symm (U z))) = U x.val
         rw [U.symm_apply_apply]
         exact congrArg U hz)
     ((((U.symm : E →L[ℂ] E)).comp
       (LinearMap.range ((U.conjStarAlgEquiv P : E →L[ℂ] E) : E →ₗ[ℂ] E)).subtypeL).codRestrict _
       fun y ↦ by
-        obtain ⟨w, hw⟩ := y.2
+        obtain ⟨w, hw⟩ := y.property
         refine ⟨U.symm w, ?_⟩
-        have hw' : U (P (U.symm w)) = y.1 := hw
+        have hw' : U (P (U.symm w)) = y.val := hw
         simpa using congrArg U.symm hw')
-    (fun x ↦ Subtype.ext (U.symm_apply_apply x.1))
-    (fun y ↦ Subtype.ext (U.apply_symm_apply y.1))
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (U.apply_symm_apply y.val))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (U.symm_apply_apply x.val))
 
 private lemma projConjMap_eq_projPairMap_comp (P : E →L[ℂ] E) (U : E ≃ₗᵢ[ℂ] E) :
     ContinuousLinearMap.projConjMap P U =
@@ -859,12 +864,12 @@ private noncomputable def l2IntIciProj : ℓ^2(ℤ, ℂ) →L[ℂ] ℓ^2(ℤ, �
         ⟨(Set.Ici (0 : ℤ)).indicator x, (lp.memℓp x).indicator_comp (Set.injOn_id _)⟩
       map_add' := fun x y ↦ by
         ext k
-        simp only [lp.coeFn_add, Pi.add_apply, Set.indicator_apply, Set.mem_Ici]
+        simp only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, Set.indicator_apply, Set.mem_Ici]
         split_ifs <;> simp
       map_smul' := fun c x ↦ by
         ext k
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, Set.indicator_apply, Set.mem_Ici,
-          RingHom.id_apply]
+        simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Set.indicator_apply,
+          Set.mem_Ici, RingHom.id_apply]
         split_ifs <;> simp }
     1 fun x ↦ by
       rw [one_mul]
@@ -888,12 +893,12 @@ private lemma isStarProjection_l2IntIciProj : IsStarProjection l2IntIciProj wher
     split_ifs <;> simp
 
 private lemma memℓp_sub_one (x : ℓ^2(ℤ, ℂ)) :
-    (fun k : ℤ ↦ x (k - 1)) ∈ lp (fun _ : ℤ ↦ ℂ) 2 :=
+    Memℓp (fun k : ℤ ↦ x (k - 1)) 2 :=
   memℓp_gen ((Equiv.subRight (1 : ℤ)).summable_iff.2
     ((lp.memℓp x).summable (by norm_num)))
 
 private lemma memℓp_add_one (x : ℓ^2(ℤ, ℂ)) :
-    (fun k : ℤ ↦ x (k + 1)) ∈ lp (fun _ : ℤ ↦ ℂ) 2 :=
+    Memℓp (fun k : ℤ ↦ x (k + 1)) 2 :=
   memℓp_gen ((Equiv.addRight (1 : ℤ)).summable_iff.2
     ((lp.memℓp x).summable (by norm_num)))
 
@@ -947,10 +952,10 @@ theorem exists_l2Int_projPair_projConj_index_eq_neg_one :
       exact propext ⟨fun h ↦ by omega, fun h ↦ by omega⟩
     have hrk : rankOne ℂ e0 e0 x k = if k = 0 then x 0 else 0 := by
       dsimp only [e0]
-      rw [rankOne_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+      rw [rankOne_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         lp.inner_single_left, lp.single_apply, Pi.single_apply]
       simp
-    rw [sub_apply, lp.coeFn_sub, Pi.sub_apply, l2IntIciProj_apply, hQx, hrk]
+    rw [sub_apply, FunLike.coe_sub, Pi.sub_apply, l2IntIciProj_apply, hQx, hrk]
     by_cases hk0 : k = 0
     · simp [hk0]
     · have hiff : (0 ≤ k) ↔ (1 ≤ k) := ⟨fun h ↦ by omega, fun h ↦ by omega⟩

@@ -65,6 +65,8 @@ asymptotics, weak-tiling polytopality, and Minkowski uniqueness:
 * R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, 2nd expanded ed., Encyclopedia of
   Mathematics and its Applications 151, Cambridge University Press, 2014,
   doi:10.1017/CBO9781139003858.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -235,7 +237,7 @@ private lemma facet_preimage_data {E : Type*} [NormedAddCommGroup E] [InnerProdu
     · intro hwF
       refine ⟨c₀ • u + (w : E), hwF, Subtype.ext ?_⟩
       have hwu : ⟪(w : E), u⟫_ℝ = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property
       rw [coe_projOntoOrth_apply, inner_add_left, real_inner_smul_left,
         real_inner_self_eq_norm_sq, hu_norm, hwu]
       module
@@ -1000,7 +1002,7 @@ theorem greenfeld_lev_facets_centrallySymmetric_of_isSpectralSet
         (hF₀_poly.normalCone_eq_ray_and_supportFaceSet_of_isFacet hint_F₀ hG hv_W hv_mem).1
       let v : E := (v_W : E)
       have hv_norm : ‖v‖ = 1 := hv_W
-      have hv_orth : v ∈ (ℝ ∙ u)ᗮ := v_W.2
+      have hv_orth : v ∈ (ℝ ∙ u)ᗮ := v_W.property
       have hv_orth_neg : -v ∈ (ℝ ∙ u)ᗮ := (ℝ ∙ u)ᗮ.neg_mem hv_orth
       have himg_pos : φ '' _root_.Convex.supportFaceSet F₀ v_W =
         _root_.Convex.supportFaceSet F' v :=

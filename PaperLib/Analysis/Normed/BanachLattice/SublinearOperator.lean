@@ -69,6 +69,11 @@ Crandall–Tartar nonexpansiveness:
 - `isWeaklyNonlinear_max_fin2`, `monotone_max_fin2`, `isSublinearOperator_abs_real`,
   `not_monotone_abs_real`, `isSublinearOperator_posPart_real`, `monotone_posPart_real`,
   `not_isTranslatable_posPart_real`: concrete positive and negative separating examples.
+
+## References
+
+* Sorin G. Gal, Constantin P. Niculescu, *Korovkin type theorems for weakly nonlinear and
+  monotone operators*, arXiv:2206.14102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

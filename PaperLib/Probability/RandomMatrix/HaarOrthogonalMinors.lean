@@ -57,6 +57,11 @@ supplies concrete `Fin 2` non-vacuity witnesses.
   `ProbabilityTheory.haarOrthogonalMeasure_fin_two_minors_witness`,
   `ProbabilityTheory.newton_inequality_fin_two_witness`,
   `ProbabilityTheory.elemSymmSumRatio_fin_two_witness`.
+
+## References
+
+* Or Ordentlich, Yury Polyanskiy, *High-Rate Quantized Matrix Multiplication II*,
+  arXiv:2605.13768 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +180,7 @@ theorem elemSymmSum_eq_zero_of_lt {n k : ℕ} (hk : n < k) (d : Fin n → ℝ) :
 
 /-- Reindexing `elemSymmSum d k` as a sum over `Set.powersetCard (Fin n) k`. -/
 theorem elemSymmSum_eq_sum_powersetCard {n : ℕ} (d : Fin n → ℝ) (k : ℕ) :
-    elemSymmSum d k = ∑ s : Set.powersetCard (Fin n) k, ∏ i ∈ s.1, d i := by
+    elemSymmSum d k = ∑ s : Set.powersetCard (Fin n) k, ∏ i ∈ s.val, d i := by
   rw [elemSymmSum_def]
   refine Finset.sum_subtype (Finset.univ.powersetCard k) (fun s ↦ ?_) (fun s ↦ ∏ i ∈ s, d i)
   rw [Finset.mem_powersetCard, Set.powersetCard.mem_iff, and_iff_right (Finset.subset_univ s)]
@@ -194,7 +199,7 @@ theorem det_submatrix_transpose_mul_diagonal_mul {n k : ℕ} (hk : k ≤ n)
     (d : Fin n → ℝ) (V : Matrix (Fin n) (Fin n) ℝ) :
     ((Vᵀ * Matrix.diagonal d * V).submatrix (Fin.castLE hk) (Fin.castLE hk)).det =
       ∑ s : Set.powersetCard (Fin n) k,
-        (∏ i ∈ s.1, d i) *
+        (∏ i ∈ s.val, d i) *
           TauCeti.plucker (fun (r : Fin k) (j : Fin n) ↦ V j (Fin.castLE hk r)) s ^ 2 := by
   let x : Fin k → Fin n → ℝ := fun r j ↦ V j (Fin.castLE hk r)
   let y : Fin k → Fin n → ℝ := fun r j ↦ d j * V j (Fin.castLE hk r)
@@ -217,7 +222,7 @@ theorem det_submatrix_transpose_mul_diagonal_mul {n k : ℕ} (hk : k ≤ n)
     congr 1
     ext r a
     simp [Matrix.mul_apply, Matrix.diagonal_apply, x, y, e, mul_comm]
-  have hprod : ∏ a : Fin k, d (e a) = ∏ i ∈ s.1, d i :=
+  have hprod : ∏ a : Fin k, d (e a) = ∏ i ∈ s.val, d i :=
     Set.powersetCard.prod_comp_ofFinEmbEquiv_symm s d
   rw [hpy, hprod]
   ring
@@ -236,7 +241,7 @@ private lemma continuous_plucker_sq {n k : ℕ} (hk : k ≤ n) (s : Set.powerset
   simp_rw [TauCeti.plucker_apply]
   refine (Continuous.matrix_det ?_).pow 2
   refine continuous_matrix fun r a ↦ ?_
-  exact continuous_subtype_val.matrix_elem _ _
+  exact continuous_subtypeVal.matrix_elem _ _
 
 private lemma integrable_plucker_sq {n k : ℕ} (hk : k ≤ n) (s : Set.powersetCard (Fin n) k) :
     Integrable
@@ -353,7 +358,7 @@ theorem integral_plucker_sq_haarOrthogonalMeasure {n k : ℕ} (hk : k ≤ n)
         (V : Matrix (Fin n) (Fin n) ℝ)
       simp only [Matrix.diagonal_one, Matrix.mul_one, Finset.prod_const_one, one_mul] at hcb
       have hVV : (V : Matrix (Fin n) (Fin n) ℝ)ᵀ * (V : Matrix (Fin n) (Fin n) ℝ) = 1 :=
-        (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 V.2
+        (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 V.property
       rw [hVV] at hcb
       have hsub :
           ((1 : Matrix (Fin n) (Fin n) ℝ).submatrix (Fin.castLE hk) (Fin.castLE hk)).det = 1 := by

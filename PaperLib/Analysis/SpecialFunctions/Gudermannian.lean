@@ -44,6 +44,11 @@ which bridge circular and hyperbolic trigonometric functions without complexific
 * `Real.hasDerivAt_gudermannian`, `Real.deriv_gudermannian`,
   `Real.gudermannian_eq_integral_inv_cosh`, `Real.hasDerivAt_invGudermannian`,
   `Real.invGudermannian_eq_integral_inv_cos`: derivatives and definite-integral formulas.
+
+## References
+
+* Mikhail A. Akhukov, Vasiliy A. Es'kin, Mikhail E. Smorkalov, *Catenary and Mercator
+  projection*, arXiv:2401.12991 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,9 +313,9 @@ theorem tendsto_gudermannian_atBot : Tendsto gudermannian atBot (𝓝[>] (-(π /
 /-- Bundled order isomorphism `ℝ ≃o Ioo (-(π / 2)) (π / 2)` induced by `Real.gudermannian`. -/
 def gudermannianOrderIso : ℝ ≃o Ioo (-(π / 2)) (π / 2) where
   toFun ψ := ⟨gudermannian ψ, gudermannian_mem_Ioo ψ⟩
-  invFun φ := invGudermannian φ.1
+  invFun φ := invGudermannian φ.val
   left_inv ψ := invGudermannian_gudermannian ψ
-  right_inv φ := Subtype.ext (gudermannian_invGudermannian φ.2)
+  right_inv φ := Subtype.ext (gudermannian_invGudermannian φ.property)
   map_rel_iff' := strictMono_gudermannian.le_iff_le
 
 /-- Evaluation of `gudermannianOrderIso`. -/
@@ -322,7 +327,7 @@ theorem gudermannianOrderIso_apply (ψ : ℝ) :
 /-- Evaluation of `gudermannianOrderIso.symm`. -/
 @[simp, grind =]
 theorem gudermannianOrderIso_symm_apply (φ : Ioo (-(π / 2)) (π / 2)) :
-    gudermannianOrderIso.symm φ = invGudermannian φ.1 :=
+    gudermannianOrderIso.symm φ = invGudermannian φ.val :=
   rfl
 
 /-- Bundled homeomorphism `ℝ ≃ₜ Ioo (-(π / 2)) (π / 2)` induced by `Real.gudermannian`. -/

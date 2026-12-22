@@ -37,6 +37,11 @@ cover-preserving order-embeddings out of finite upper semimodular lattices.
 - `PaperLib.Greedoid.coverPreserving_orderEmbedding_map_sup`: Wild (1993), Lemma 1 — every
   cover-preserving order-embedding from a finite upper semimodular lattice into a lattice
   preserves binary joins.
+
+## References
+
+* Robert P. Streit, Vijay K. Garg, *The Polymatroid Representation of a Greedoid, and Associated
+  Galois Connections*, arXiv:2411.15363 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,8 +101,8 @@ theorem FlatEquiv.append_right {G : LanguageGreedoid α} {u v : List α}
 
 /-- The setoid of flat equivalence on feasible words of `G`. -/
 def flatSetoid (G : LanguageGreedoid α) : Setoid {w : List α // w ∈ G.words} where
-  r u v := G.FlatEquiv u.1 v.1
-  iseqv := ⟨fun u ↦ FlatEquiv.refl G u.1, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
+  r u v := G.FlatEquiv u.val v.val
+  iseqv := ⟨fun u ↦ FlatEquiv.refl G u.val, fun h ↦ h.symm, fun h1 h2 ↦ h1.trans h2⟩
 
 /-- The type of flats `Λ / ~` of a language greedoid `G`. -/
 @[expose]
@@ -115,13 +120,13 @@ theorem toFlat_eq_iff (G : LanguageGreedoid α) {u v : List α} (hu : u ∈ G.wo
 theorem exists_rep_toFlat (G : LanguageGreedoid α) (F : G.Flat) :
     ∃ (u : List α) (hu : u ∈ G.words), G.toFlat u hu = F := by
   induction F using Quotient.ind with
-  | _ x => exact ⟨x.1, x.2, rfl⟩
+  | _ x => exact ⟨x.val, x.property, rfl⟩
 
 /-- Canonical `PartialOrder` on the flats of a finite-alphabet language greedoid. -/
 instance instPartialOrderFlat [Finite α] (G : LanguageGreedoid α) : PartialOrder G.Flat where
   le := Quotient.lift₂ (s₁ := G.flatSetoid) (s₂ := G.flatSetoid)
     (fun (u v : {w : List α // w ∈ G.words}) ↦
-      ∃ s : List α, u.1 ++ s ∈ G.words ∧ G.FlatEquiv (u.1 ++ s) v.1)
+      ∃ s : List α, u.val ++ s ∈ G.words ∧ G.FlatEquiv (u.val ++ s) v.val)
     (by
       intro u₁ v₁ u₂ v₂ hu hv
       apply propext
@@ -208,7 +213,7 @@ theorem top_eq_toFlat_of_isBasic [Finite α] (G : LanguageGreedoid α) {w : List
 
 /-- The rank `r(F)` of a flat `F`: the common length of words spanning `F`. -/
 def flatRank [Finite α] (G : LanguageGreedoid α) : G.Flat → ℕ :=
-  Quotient.lift (fun u ↦ u.1.length) (fun u v h ↦ h.length_eq u.2 v.2)
+  Quotient.lift (fun u ↦ u.val.length) (fun u v h ↦ h.length_eq u.property v.property)
 
 @[simp]
 theorem flatRank_toFlat [Finite α] (G : LanguageGreedoid α) {u : List α} (hu : u ∈ G.words) :
@@ -305,7 +310,7 @@ theorem covBy_iff_le_and_flatRank_eq [Finite α] (G : LanguageGreedoid α) {F₁
 
 /-- The set of continuations `Γ(F)` of a flat `F`. -/
 noncomputable def flatCont [Fintype α] (G : LanguageGreedoid α) : G.Flat → Finset α :=
-  Quotient.lift (fun u ↦ G.cont u.1) (fun _ _ h ↦ h.cont_eq)
+  Quotient.lift (fun u ↦ G.cont u.val) (fun _ _ h ↦ h.cont_eq)
 
 @[simp]
 theorem flatCont_toFlat [Fintype α] (G : LanguageGreedoid α) {u : List α} (hu : u ∈ G.words) :
@@ -899,7 +904,7 @@ theorem flatRank_submodular [Fintype α] {G : LanguageGreedoid α} (hI : G.IsInt
 noncomputable def flatKappaOrderIso [Fintype α] {G : LanguageGreedoid α} (hI : G.IsInterval) :
     G.Flat ≃o {S : Finset α // ∃ F : G.Flat, G.flatKappa F = S} where
   toFun F := ⟨G.flatKappa F, ⟨F, rfl⟩⟩
-  invFun S := hI.kappaInv S.1
+  invFun S := hI.kappaInv S.val
   left_inv F := hI.kappaInv_flatKappa F
   right_inv S := by
     obtain ⟨S, F, rfl⟩ := S
@@ -1001,17 +1006,17 @@ theorem coverPreserving_orderEmbedding_map_sup {L₁ L₂ : Type*}
         rwa [h0] at hs0
       have ha₁_le_x : a₁ ≤ x := by
         rw [← hlast]
-        have hmono : ∀ (k : ℕ) (i j : Fin (s.length + 1)), i.1 + k = j.1 → s i ≤ s j := by
+        have hmono : ∀ (k : ℕ) (i j : Fin (s.length + 1)), i.val + k = j.val → s i ≤ s j := by
           intro k
           induction k with
           | zero => intro i j h; exact (Fin.ext (by omega) : i = j) ▸ le_rfl
           | succ k ihk =>
             intro i j h
-            let m : Fin (s.length + 1) := ⟨i.1 + k, by omega⟩
+            let m : Fin (s.length + 1) := ⟨i.val + k, by omega⟩
             have hm : s i ≤ s m := ihk i m rfl
             have hstep : s m ≤ s j := by
-              have hs := (s.step ⟨i.1 + k, by omega⟩).le
-              have hj : (⟨i.1 + k + 1, by omega⟩ : Fin (s.length + 1)) = j := Fin.ext (by omega)
+              have hs := (s.step ⟨i.val + k, by omega⟩).le
+              have hj : (⟨i.val + k + 1, by omega⟩ : Fin (s.length + 1)) = j := Fin.ext (by omega)
               simpa [m, hj] using hs
             exact hm.trans hstep
         exact hmono (s.length - 1) ⟨1, Nat.succ_lt_succ hslen⟩ (Fin.last s.length) (by simp; omega)

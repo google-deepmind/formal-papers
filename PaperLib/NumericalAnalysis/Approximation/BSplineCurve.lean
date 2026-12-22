@@ -29,6 +29,12 @@ curves in an arbitrary real vector space `E`:
   `BSpline.derivMatrix`, `BSpline.vcp_eq_sum_derivMatrix`
 * `BSpline.vcpCurve`, `BSpline.clampedVcpCurve`, `BSpline.vcpCurve_mem_of_convex`,
   `BSpline.clampedVcpCurve_mem_of_convex`, `BSpline.vcpCurve_mem_of_convex_local`
+
+## References
+
+* Victor Freire, Xiangru Xu, *Optimal Control for Kinematic Bicycle Model with Continuous-time
+  Safety Guarantees: A Sequential Second-order Cone Programming Approach*, arXiv:2204.08980
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

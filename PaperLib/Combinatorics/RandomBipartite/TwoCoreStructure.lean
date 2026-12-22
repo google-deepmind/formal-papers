@@ -8,7 +8,6 @@ import Mathlib.Data.Fintype.Perm
 
 /-!
 # Structural Theory of the Bipartite 2-Core and Simple-to-Tuple Transfer
-
 Combinatorial and probabilistic structure of the 2-core of $k$-left-regular bipartite graphs on
 `Fin m ⊕ Fin n`, developed under standard Lean axioms.
 
@@ -57,7 +56,8 @@ The union of all 2-core pairs defines the unique maximal 2-core
 - Alan Frieze and Páll Melsted, "Maximum matchings in random bipartite graphs and the space
   utilization of Cuckoo Hash tables", *Random Structures & Algorithms* 41 (2012), 334–364,
   DOI `10.1002/rsa.20427`.
--/
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (CC BY 4.0). -/
 
 public section
 
@@ -193,25 +193,25 @@ private theorem exists_inj_of_hall_twoCore_aux {m n k : ℕ} (ω : KLeftRegularC
     ∀ N : ℕ, ∀ (U : Finset (Fin m)) (W : Finset (Fin n)),
       U.card + W.card ≤ N → twoCoreLeft ω ⊆ U → twoCoreRight ω ⊆ W →
       (∀ u ∈ U, (ω u).val ⊆ W) →
-      ∃ f : U → Fin n, Function.Injective f ∧ ∀ u : U, f u ∈ (ω u.1).val := by
+      ∃ f : U → Fin n, Function.Injective f ∧ ∀ u : U, f u ∈ (ω u.val).val := by
   intro N
   induction N with
   | zero =>
     intro U W hN _ _ _
     have hU0 : U = ∅ := Finset.card_eq_zero.mp (by omega)
-    exact ⟨fun u ↦ (Finset.notMem_empty u.1 (hU0 ▸ u.2)).elim,
-      fun u ↦ (Finset.notMem_empty u.1 (hU0 ▸ u.2)).elim,
-      fun u ↦ (Finset.notMem_empty u.1 (hU0 ▸ u.2)).elim⟩
+    exact ⟨fun u ↦ (Finset.notMem_empty u.val (hU0 ▸ u.property)).elim,
+      fun u ↦ (Finset.notMem_empty u.val (hU0 ▸ u.property)).elim,
+      fun u ↦ (Finset.notMem_empty u.val (hU0 ▸ u.property)).elim⟩
   | succ N ih =>
     intro U W hN hU hW hsub
     by_cases hpair : IsTwoCorePair ω U W
     · have hUeq : U = twoCoreLeft ω := Finset.Subset.antisymm (subset_twoCoreLeft hpair) hU
-      have hcond : ∀ A : Finset U, A.card ≤ (A.biUnion fun u : U ↦ (ω u.1).val).card := by
+      have hcond : ∀ A : Finset U, A.card ≤ (A.biUnion fun u : U ↦ (ω u.val).val).card := by
         intro A
         let S : Finset (Fin m) := A.map (Function.Embedding.subtype _)
         have hSsub : S ⊆ twoCoreLeft ω := fun u hu ↦ by
-          rw [← hUeq]; rcases Finset.mem_map.mp hu with ⟨x, _, rfl⟩; exact x.2
-        have hSbi : S.biUnion (fun u ↦ (ω u).val) = A.biUnion (fun u : U ↦ (ω u.1).val) := by
+          rw [← hUeq]; rcases Finset.mem_map.mp hu with ⟨x, _, rfl⟩; exact x.property
+        have hSbi : S.biUnion (fun u ↦ (ω u).val) = A.biUnion (fun u : U ↦ (ω u.val).val) := by
           ext v; simp [S]
         rw [← Finset.card_map (Function.Embedding.subtype _), ← hSbi]
         exact hhall S hSsub
@@ -252,20 +252,20 @@ private theorem exists_inj_of_hall_twoCore_aux {m n k : ℕ} (ω : KLeftRegularC
         have hUer : (U.erase u₀).card = U.card - 1 := Finset.card_erase_of_mem hu₀U
         obtain ⟨f', hf'_inj, hf'_mem⟩ := ih (U.erase u₀) (W.erase v) (by omega) hU' hW' hsub'
         let f : U → Fin n := fun u ↦
-          if h : u.1 = u₀ then v else f' ⟨u.1, Finset.mem_erase.mpr ⟨h, u.2⟩⟩
+          if h : u.val = u₀ then v else f' ⟨u.val, Finset.mem_erase.mpr ⟨h, u.property⟩⟩
         have hf'_ne_v : ∀ x : (U.erase u₀), f' x ≠ v := fun x ↦
-          (Finset.mem_erase.mp (hsub' x.1 x.2 (hf'_mem x))).1
+          (Finset.mem_erase.mp (hsub' x.val x.property (hf'_mem x))).1
         refine ⟨f, fun x y hxy ↦ ?_, fun x ↦ ?_⟩
         · dsimp only [f] at hxy
           split_ifs at hxy with hx hy hy
           · exact Subtype.ext (hx.trans hy.symm)
-          · exact (hf'_ne_v ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩ hxy.symm).elim
-          · exact (hf'_ne_v ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩ hxy).elim
-          · exact Subtype.ext (congrArg (fun z : (U.erase u₀) ↦ z.1) (hf'_inj hxy))
+          · exact (hf'_ne_v ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩ hxy.symm).elim
+          · exact (hf'_ne_v ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩ hxy).elim
+          · exact Subtype.ext (congrArg (fun z : (U.erase u₀) ↦ z.val) (hf'_inj hxy))
         · dsimp only [f]
           split_ifs with hx
           · exact hx ▸ hv_in_u₀
-          · exact hf'_mem ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩
+          · exact hf'_mem ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩
 
 /-- Peeling reduction for left-perfect matchings: `ω.toGraph` admits a left-perfect matching if
 and only if Hall's condition holds on subsets of the 2-core left set `twoCoreLeft ω`. -/
@@ -1369,13 +1369,13 @@ private theorem card_injective_image_eq {n k : ℕ} (S : KSubset n k) :
           by rw [Fintype.card_fin, Fintype.card_coe, S.card_eq]⟩)).trans e₀.symm
     · intro _ _ _ _ heq; funext r
       simpa only [Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.ofBijective_apply] using
-        congrArg (fun σ : Equiv.Perm (Fin k) ↦ (e₀ (σ r)).1) heq
+        congrArg (fun σ : Equiv.Perm (Fin k) ↦ (e₀ (σ r)).val) heq
     · intro σ _
-      let f : Fin k → Fin n := fun r ↦ (e₀ (σ r)).1
+      let f : Fin k → Fin n := fun r ↦ (e₀ (σ r)).val
       have hfinj : Function.Injective f := fun _ _ h ↦ σ.injective (e₀.injective (Subtype.ext h))
       have hfimg : Finset.univ.image f = S.val := by
         ext v; simp only [Finset.mem_image, Finset.mem_univ, true_and, f]
-        exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (e₀ (σ r)).2,
+        exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (e₀ (σ r)).property,
           fun hv ↦ ⟨σ.symm (e₀.symm ⟨v, hv⟩), by simp⟩⟩
       exact ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfinj, hfimg⟩, by ext r; simp [f]⟩
   rw [hbij, Fintype.card_perm, Fintype.card_fin]
@@ -1466,7 +1466,7 @@ theorem kLeftRegularMeasure_le_exp_mul_tuple_prob {m n k : ℕ}
   have hpow_le : Real.exp (-2 * (k : ℝ) ^ 2) ≤ (1 - (k : ℝ) / (n : ℝ)) ^ (m * k) := by
     have h1 : Real.exp (-2 * (k : ℝ) ^ 2) =
         (Real.exp (-2 * ((k : ℝ) / (n : ℝ)))) ^ (n * k) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; field_simp [hn_pos.ne']
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; field_simp [hn_pos.ne']
     exact h1.le.trans ((pow_le_pow_left₀ (Real.exp_nonneg _)
       (exp_neg_two_mul_le_one_sub hx0 hx1) (n * k)).trans
       (pow_le_pow_of_le_one h1sub (by linarith) (Nat.mul_le_mul_right k hmn)))

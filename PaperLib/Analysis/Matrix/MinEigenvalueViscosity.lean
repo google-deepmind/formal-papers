@@ -58,6 +58,11 @@ Schur-complement attainment witnesses.
 * `Matrix.posDef_witness_fin_two`, `Matrix.not_posSemidef_witness_fin_two`,
   `Matrix.schurComplement_sharpness_witness_fin_two`: non-vacuity and exact Schur-complement
   attainment witnesses on `Fin 2`.
+
+## References
+
+* Coralia Cartis, Sadok Jerad, Karl Welzel, *On Global Rates for Regularization Methods based on
+  Secant Derivative Approximations*, arXiv:2509.07580 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,12 +81,12 @@ variable {d : ℕ}
 /-- The smallest Rayleigh quotient (and, for symmetric matrices, smallest eigenvalue) of a real
 `d × d` matrix. -/
 noncomputable def minEigenvalue (A : Matrix (Fin d) (Fin d) ℝ) : ℝ :=
-  sInf (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.1 ⬝ᵥ (A *ᵥ v.1))
+  sInf (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.val ⬝ᵥ (A *ᵥ v.val))
 
 /-- Definitional unfolding of `Matrix.minEigenvalue`. -/
 theorem minEigenvalue_def (A : Matrix (Fin d) (Fin d) ℝ) :
     minEigenvalue A =
-      sInf (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.1 ⬝ᵥ (A *ᵥ v.1)) := by
+      sInf (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.val ⬝ᵥ (A *ᵥ v.val)) := by
   rw [minEigenvalue]
 
 private lemma unitDotProduct_nonempty [NeZero d] : Nonempty {v : Fin d → ℝ // v ⬝ᵥ v = 1} :=
@@ -114,10 +119,10 @@ private lemma abs_dotProduct_mulVec_le_of_unit (A : Matrix (Fin d) (Fin d) ℝ)
     _ = |A i j| := by ring
 
 private lemma bddBelow_rayleighRange (A : Matrix (Fin d) (Fin d) ℝ) :
-    BddBelow (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.1 ⬝ᵥ (A *ᵥ v.1)) := by
+    BddBelow (Set.range fun v : {v : Fin d → ℝ // v ⬝ᵥ v = 1} ↦ v.val ⬝ᵥ (A *ᵥ v.val)) := by
   refine ⟨-(∑ i, ∑ j, |A i j|), ?_⟩
   rintro _ ⟨v, rfl⟩
-  exact (abs_le.mp (abs_dotProduct_mulVec_le_of_unit A v.2)).1
+  exact (abs_le.mp (abs_dotProduct_mulVec_le_of_unit A v.property)).1
 
 /-- For any unit vector `v` (`v ⬝ᵥ v = 1`), `minEigenvalue A ≤ v ⬝ᵥ (A *ᵥ v)`. -/
 theorem minEigenvalue_le_dotProduct (A : Matrix (Fin d) (Fin d) ℝ)
@@ -184,7 +189,7 @@ theorem exists_unit_dotProduct_eq_minEigenvalue (A : Matrix (Fin d) (Fin d) ℝ)
   have : Nonempty {w : Fin d → ℝ // w ⬝ᵥ w = 1} := unitDotProduct_nonempty
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨w, rfl⟩
-  exact hvMin w.2
+  exact hvMin w.property
 
 /-- For a real symmetric (Hermitian) matrix `A`, `minEigenvalue A` equals the infimum of its
 eigenvalues `hA.eigenvalues`. -/
@@ -207,7 +212,7 @@ theorem minEigenvalue_eq_inf'_eigenvalues {A : Matrix (Fin d) (Fin d) ℝ} (hA :
     rintro _ ⟨⟨v, hv⟩, rfl⟩
     let U : Matrix (Fin d) (Fin d) ℝ := hA.eigenvectorUnitary
     let lam : Fin d → ℝ := hA.eigenvalues
-    have hU : U * Uᵀ = 1 := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
+    have hU : U * Uᵀ = 1 := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.property
     have hspec : A = U * Matrix.diagonal lam * Uᵀ := hA.spectral_theorem
     let w : Fin d → ℝ := Uᵀ *ᵥ v
     have hw_unit : w ⬝ᵥ w = 1 := by
@@ -456,7 +461,7 @@ theorem PosSemidef.sum_sq_le_trace_sq {ι : Type*} [Fintype ι] {A : Matrix ι �
   let U : Matrix ι ι ℝ := hA.isHermitian.eigenvectorUnitary
   let lam : ι → ℝ := hA.isHermitian.eigenvalues
   have hU : Uᵀ * U = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hA.isHermitian.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff'.mp hA.isHermitian.eigenvectorUnitary.property
   have hspec : A = U * Matrix.diagonal lam * Uᵀ := hA.isHermitian.spectral_theorem
   have hAA : (A * A).trace = ∑ i, (lam i) ^ 2 := by
     calc (A * A).trace
@@ -1033,17 +1038,17 @@ theorem fderiv_fderiv_le_of_le_minEigenvalue_ordered {d : ℕ} [NeZero d]
     (hφ : ContDiffAt ℝ 2 φ x₀)
     (hle : ∀ᶠ x in 𝓝 x₀, φ x ≤ minEigenvalue (A x))
     (heq : φ x₀ = minEigenvalue (A x₀))
-    {μ : ℕ} (hμ_eq : ∀ m : Fin d, m.1 < μ → lam m = minEigenvalue (A x₀))
-    (hμ_gt : ∀ m : Fin d, μ ≤ m.1 → minEigenvalue (A x₀) < lam m)
-    {i : Fin d} (hi_lt : i.1 < μ) (k : Fin d) :
+    {μ : ℕ} (hμ_eq : ∀ m : Fin d, m.val < μ → lam m = minEigenvalue (A x₀))
+    (hμ_gt : ∀ m : Fin d, μ ≤ m.val → minEigenvalue (A x₀) < lam m)
+    {i : Fin d} (hi_lt : i.val < μ) (k : Fin d) :
     fderiv ℝ (fderiv ℝ φ) x₀ (EuclideanSpace.single k 1) (EuclideanSpace.single k 1) ≤
       fderiv ℝ (fderiv ℝ (fun x ↦ A x i i)) x₀ (EuclideanSpace.single k 1)
           (EuclideanSpace.single k 1) +
-        2 * ∑ m ∈ Finset.univ.filter (fun m : Fin d ↦ μ ≤ m.1),
+        2 * ∑ m ∈ Finset.univ.filter (fun m : Fin d ↦ μ ≤ m.val),
           (fderiv ℝ (fun x ↦ A x m i) x₀ (EuclideanSpace.single k 1)) ^ 2 / (lam i - lam m) := by
   have hi : lam i = minEigenvalue (A x₀) := hμ_eq i hi_lt
   have hfilter : Finset.univ.filter (fun m : Fin d ↦ lam i < lam m) =
-      Finset.univ.filter (fun m : Fin d ↦ μ ≤ m.1) := by
+      Finset.univ.filter (fun m : Fin d ↦ μ ≤ m.val) := by
     ext m
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, hi]
     constructor

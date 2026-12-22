@@ -58,6 +58,11 @@ structures over finite alphabets:
 * `FirstOrder.Language.isDecidable_completeTheory_of_automatic_punit`,
   `FirstOrder.Language.isDecidable_completeTheory_of_automatic_fin_two`: concrete positive
   non-vacuity witnesses.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,36 +317,36 @@ theorem accepts_termDFA [Fintype α] (P : L.AutomaticPresentation α M) {k : ℕ
             (Sum.elim Empty.elim fun i : Fin k ↦ P.evalWord ⟨w i.castSucc, hw i.castSucc⟩) :=
         fun j ↦ P.surjective_evalWord _
       choose us hus using hex
-      let hzApp : ∀ i : Fin (k + 1 + m), Fin.append w (fun r ↦ (us r).1) i ∈ P.domain :=
+      let hzApp : ∀ i : Fin (k + 1 + m), Fin.append w (fun r ↦ (us r).val) i ∈ P.domain :=
         fun i ↦ Fin.addCases (fun a ↦ by simp only [Fin.append_left]; exact hw a)
-          (fun b ↦ by simp only [Fin.append_right]; exact (us b).2) i
-      refine ⟨fun j ↦ (us j).1, ⟨hzApp, ?_, fun j ↦ ?_⟩⟩
+          (fun b ↦ by simp only [Fin.append_right]; exact (us b).property) i
+      refine ⟨fun j ↦ (us j).val, ⟨hzApp, ?_, fun j ↦ ?_⟩⟩
       · have harg : (fun j : Fin m ↦ P.evalWord
-              ⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd (k + 1) j),
+              ⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd (k + 1) j),
                 hzApp (Fin.natAdd (k + 1) j)⟩) =
             (fun j : Fin m ↦ (ts j).realize
               (Sum.elim Empty.elim fun i : Fin k ↦ P.evalWord ⟨w i.castSucc, hw i.castSucc⟩)) := by
           ext j
-          have hsub' : (⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd (k + 1) j),
+          have hsub' : (⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd (k + 1) j),
               hzApp (Fin.natAdd (k + 1) j)⟩ : {x : List α // x ∈ P.domain}) = us j :=
-            Subtype.ext (Fin.append_right w (fun r ↦ (us r).1) j)
+            Subtype.ext (Fin.append_right w (fun r ↦ (us r).val) j)
           rw [hsub', hus j]
-        have hlast : (⟨Fin.append w (fun r ↦ (us r).1) (Fin.castAdd m (Fin.last k)),
+        have hlast : (⟨Fin.append w (fun r ↦ (us r).val) (Fin.castAdd m (Fin.last k)),
             hzApp (Fin.castAdd m (Fin.last k))⟩ : {x : List α // x ∈ P.domain}) =
               ⟨w (Fin.last k), hw (Fin.last k)⟩ :=
-          Subtype.ext (Fin.append_left w (fun r ↦ (us r).1) (Fin.last k))
+          Subtype.ext (Fin.append_left w (fun r ↦ (us r).val) (Fin.last k))
         rw [harg, hlast]
         exact hEq
       · have hleft : (fun i : Fin k ↦ P.evalWord
-              ⟨Fin.append w (fun r ↦ (us r).1) (Fin.castAdd m i.castSucc),
+              ⟨Fin.append w (fun r ↦ (us r).val) (Fin.castAdd m i.castSucc),
                 hzApp (Fin.castAdd m i.castSucc)⟩) =
             (fun i : Fin k ↦ P.evalWord ⟨w i.castSucc, hw i.castSucc⟩) := by
           ext i
           refine congrArg P.evalWord (Subtype.ext ?_)
-          exact Fin.append_left w (fun r ↦ (us r).1) i.castSucc
-        have hright : (⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd (k + 1) j),
+          exact Fin.append_left w (fun r ↦ (us r).val) i.castSucc
+        have hright : (⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd (k + 1) j),
             hzApp (Fin.natAdd (k + 1) j)⟩ : {x : List α // x ∈ P.domain}) = us j :=
-          Subtype.ext (Fin.append_right w (fun r ↦ (us r).1) j)
+          Subtype.ext (Fin.append_right w (fun r ↦ (us r).val) j)
         rw [hleft, hright, hus j]
 
 private noncomputable def relApplyJoinDFA (P : L.AutomaticPresentation α M) {k m : ℕ}
@@ -539,32 +544,32 @@ theorem accepts_boundedFormulaDFA [Fintype α] (P : L.AutomaticPresentation α M
             (Sum.elim Empty.elim fun i : Fin k ↦ P.evalWord ⟨w i, hw i⟩) :=
         fun j ↦ P.surjective_evalWord _
       choose us hus using hex
-      let hzApp : ∀ i : Fin (k + m), Fin.append w (fun r ↦ (us r).1) i ∈ P.domain :=
+      let hzApp : ∀ i : Fin (k + m), Fin.append w (fun r ↦ (us r).val) i ∈ P.domain :=
         fun i ↦ Fin.addCases (fun a ↦ by simp only [Fin.append_left]; exact hw a)
-          (fun b ↦ by simp only [Fin.append_right]; exact (us b).2) i
-      refine ⟨fun j ↦ (us j).1, ⟨hzApp, ?_, fun j ↦ ?_⟩⟩
+          (fun b ↦ by simp only [Fin.append_right]; exact (us b).property) i
+      refine ⟨fun j ↦ (us j).val, ⟨hzApp, ?_, fun j ↦ ?_⟩⟩
       · have harg : (fun j : Fin m ↦ P.evalWord
-              ⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd k j),
+              ⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd k j),
                 hzApp (Fin.natAdd k j)⟩) =
             (fun j : Fin m ↦ (ts j).realize
               (Sum.elim Empty.elim fun i : Fin k ↦ P.evalWord ⟨w i, hw i⟩)) := by
           ext j
-          have hsub' : (⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd k j),
+          have hsub' : (⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd k j),
               hzApp (Fin.natAdd k j)⟩ : {x : List α // x ∈ P.domain}) = us j :=
-            Subtype.ext (Fin.append_right w (fun r ↦ (us r).1) j)
+            Subtype.ext (Fin.append_right w (fun r ↦ (us r).val) j)
           rw [hsub', hus j]
         rw [harg]
         exact hRel
       · have hleft : (fun i : Fin k ↦ P.evalWord
-              ⟨Fin.append w (fun r ↦ (us r).1) (Fin.castAdd m i),
+              ⟨Fin.append w (fun r ↦ (us r).val) (Fin.castAdd m i),
                 hzApp (Fin.castAdd m i)⟩) =
             (fun i : Fin k ↦ P.evalWord ⟨w i, hw i⟩) := by
           ext i
           refine congrArg P.evalWord (Subtype.ext ?_)
-          exact Fin.append_left w (fun r ↦ (us r).1) i
-        have hright : (⟨Fin.append w (fun r ↦ (us r).1) (Fin.natAdd k j),
+          exact Fin.append_left w (fun r ↦ (us r).val) i
+        have hright : (⟨Fin.append w (fun r ↦ (us r).val) (Fin.natAdd k j),
             hzApp (Fin.natAdd k j)⟩ : {x : List α // x ∈ P.domain}) = us j :=
-          Subtype.ext (Fin.append_right w (fun r ↦ (us r).1) j)
+          Subtype.ext (Fin.append_right w (fun r ↦ (us r).val) j)
         rw [hleft, hright, hus j]
   | k, .imp φ₁ φ₂ => by
     dsimp only [boundedFormulaDFA]

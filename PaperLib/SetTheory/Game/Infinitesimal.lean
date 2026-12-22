@@ -65,6 +65,11 @@ inside the partially ordered abelian group `SetTheory.Game`:
   `SetTheory.Game.ofLists_zero_nsmul_up_add_star`, `SetTheory.Game.ofLists_nsmul_down_zero`,
   `SetTheory.Game.ofLists_nsmul_down_add_star_zero`: Conway infinitesimals and Siegel's multiplicity
   identities.
+
+## References
+
+* João Marcos Brito, Edileudo M. Moreira Filho, Jefter G. M. Paz, Rudini Sampaio, *The Normal
+  Domination Partizan Game in Stars*, arXiv:2605.01259 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -108,8 +113,9 @@ theorem toPGame_natCast_succ_equiv (n : ℕ) :
   · refine SetTheory.PGame.le_of_forall_lf (fun i ↦ ?_)
       (SetTheory.PGame.forall_rightMoves_add.mpr ⟨isEmptyElim, isEmptyElim⟩)
     rw [toPGame_moveLeft']
-    have hi : (toLeftMovesToPGame ((k + 1 : ℕ) : Ordinal.{u}) i).1 < ((k + 1 : ℕ) : Ordinal.{u}) :=
-      (toLeftMovesToPGame ((k + 1 : ℕ) : Ordinal.{u}) i).2
+    have hi : (toLeftMovesToPGame ((k + 1 : ℕ) : Ordinal.{u}) i).val < ((k +
+        1 : ℕ) : Ordinal.{u}) :=
+      (toLeftMovesToPGame ((k + 1 : ℕ) : Ordinal.{u}) i).property
     obtain ⟨m, hm⟩ := Ordinal.eq_natCast_of_le_natCast hi.le
     have hmk : m ≤ k := Nat.lt_succ_iff.mp (Nat.cast_lt.mp (hm ▸ hi))
     have hle : (m : Ordinal.{u}).toPGame ≤ (k : Ordinal.{u}).toPGame + 0 :=
@@ -121,8 +127,8 @@ theorem toPGame_natCast_succ_equiv (n : ℕ) :
   · refine SetTheory.PGame.le_of_forall_lf
       (SetTheory.PGame.forall_leftMoves_add.mpr ⟨fun i ↦ ?_, fun i' ↦ ?_⟩) isEmptyElim
     · rw [SetTheory.PGame.add_moveLeft_inl, toPGame_moveLeft']
-      have hi : (toLeftMovesToPGame (k : Ordinal.{u}) i).1 < (k : Ordinal.{u}) :=
-        (toLeftMovesToPGame (k : Ordinal.{u}) i).2
+      have hi : (toLeftMovesToPGame (k : Ordinal.{u}) i).val < (k : Ordinal.{u}) :=
+        (toLeftMovesToPGame (k : Ordinal.{u}) i).property
       obtain ⟨m, hm⟩ := Ordinal.eq_natCast_of_le_natCast hi.le
       have hmk : m < k := Nat.cast_lt.mp (hm ▸ hi)
       have hm1 : ((m + 1 : ℕ) : Ordinal.{u}) < ((k + 1 : ℕ) : Ordinal.{u}) :=
@@ -353,17 +359,17 @@ theorem neg_ofLists (L R : List Game.{u}) :
     -Game.ofLists L R = Game.ofLists (R.map (- ·)) (L.map (- ·)) := by
   rw [ofLists_def, ← mk_neg, PGame.neg_mk]
   refine mk_eq_ofLists (fun j ↦ ?_) (fun g hg ↦ ?_) (fun i ↦ ?_) (fun g hg ↦ ?_)
-  · change -Game.mk (Quotient.out R[j.down.1]) ∈ R.map (- ·)
+  · change -Game.mk (Quotient.out R[j.down.val]) ∈ R.map (- ·)
     rw [mk_out]
-    exact List.mem_map_of_mem (List.getElem_mem j.down.2)
+    exact List.mem_map_of_mem (List.getElem_mem j.down.isLt)
   · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hg
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hr
     refine ⟨ULift.up ⟨k, hk⟩, ?_⟩
     change -Game.mk (Quotient.out R[k]) = -R[k]
     rw [mk_out]
-  · change -Game.mk (Quotient.out L[i.down.1]) ∈ L.map (- ·)
+  · change -Game.mk (Quotient.out L[i.down.val]) ∈ L.map (- ·)
     rw [mk_out]
-    exact List.mem_map_of_mem (List.getElem_mem i.down.2)
+    exact List.mem_map_of_mem (List.getElem_mem i.down.isLt)
   · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hg
     obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hl
     refine ⟨ULift.up ⟨k, hk⟩, ?_⟩
@@ -461,9 +467,11 @@ theorem ofLists_zero_star_zero_star :
     simpa only [Nat.cast_one, Nat.cast_ofNat] using
       (Nat.cast_lt (α := Ordinal.{u}) (m := 1) (n := 2)).mpr (by decide)
   refine (mk_eq_ofLists (x := PGame.nim 2)
-    (fun i ↦ by rw [PGame.nim_moveLeft', mk_nim]; exact hmem _ (PGame.toLeftMovesNim 2 i).2)
+    (fun i ↦ by rw [PGame.nim_moveLeft', mk_nim]; exact hmem _ (PGame.toLeftMovesNim 2 i).property)
     (fun g hg ↦ ?_)
-    (fun j ↦ by rw [PGame.nim_moveRight', mk_nim]; exact hmem _ (PGame.toRightMovesNim 2 j).2)
+    (fun j ↦ by
+      rw [PGame.nim_moveRight', mk_nim]
+      exact hmem _ (PGame.toRightMovesNim 2 j).property)
     (fun g hg ↦ ?_)).symm
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl
@@ -504,9 +512,9 @@ theorem ofLists_natCast_nil (n : ℕ) :
       natCast_le_natCast_iff]
     omega
   · rw [Ordinal.toPGame_moveLeft', Ordinal.mk_toPGame]
-    have hi : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).1 <
+    have hi : (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).val <
         ((n + 1 : ℕ) : Ordinal.{u}) :=
-      (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).2
+      (Ordinal.toLeftMovesToPGame ((n + 1 : ℕ) : Ordinal.{u}) i).property
     obtain ⟨m, hm⟩ := Ordinal.eq_natCast_of_le_natCast hi.le
     have hmn : (m : Game.{u}) ≤ (n : Game.{u}) :=
       natCast_le_natCast_iff.mpr (Nat.lt_succ_iff.mp (Nat.cast_lt.mp (hm ▸ hi)))

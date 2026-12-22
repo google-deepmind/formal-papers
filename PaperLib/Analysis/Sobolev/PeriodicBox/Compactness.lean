@@ -48,6 +48,11 @@ This module extends the periodic box Sobolev space infrastructure (`PeriodicBox.
   `PeriodicBox.continuous_oddPower`, `PeriodicBox.inclusion_oddPower`,
   `PeriodicBox.toL2_inclusion_oddPower_ae_eq`, `PeriodicBox.re_inner_I_oddPower_eq_zero`.
 * `L¹`-weighted Volterra Grönwall: `PeriodicBox.norm_le_exp_integral_of_volterra_ineq`.
+
+## References
+
+* Alessandro Duca, Vahagn Nersesyan, *Bilinear control and growth of Sobolev norms for the
+  nonlinear Schr\"odinger equation*, arXiv:2101.12103 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

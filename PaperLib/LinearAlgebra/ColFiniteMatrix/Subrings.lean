@@ -29,6 +29,11 @@ characterizations, and commutator normalizer identities in `Matrix.ColFinite I R
 * `Matrix.ColFinite.commutator_mem_finSupport_of_mem_rowColFinite`,
   `Matrix.ColFinite.image_commutator_finSupport_subset_finSupport`,
   `Matrix.ColFinite.commutator_finSupport_subset_rowColFinite_iff`.
+
+## References
+
+* O. Bezushchak, *Derivations of rings of infinite matrices*, arXiv:2310.11509 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,8 +184,8 @@ noncomputable def finSupportTwoSidedIdeal : TwoSidedIdeal (rowColFiniteSubring I
     (finSupportNonUnitalSubring I R).zero_mem
     (fun {_ _} hx hy ↦ (finSupportNonUnitalSubring I R).add_mem hx hy)
     (fun {_} hx ↦ (finSupportNonUnitalSubring I R).neg_mem hx)
-    (fun {x y} hy ↦ ColFinite.mul_isFinSupport_of_right x.1 y.1 hy)
-    (fun {x y} hx ↦ ColFinite.mul_isFinSupport_of_left_of_isRowFinite x.1 y.1 hx y.2.2)
+    (fun {x y} hy ↦ ColFinite.mul_isFinSupport_of_right x.val y.val hy)
+    (fun {x y} hx ↦ ColFinite.mul_isFinSupport_of_left_of_isRowFinite x.val y.val hx y.property.2)
 
 theorem finSupportTwoSidedIdeal_def :
     (finSupportTwoSidedIdeal I R : Set (rowColFiniteSubring I R)) =

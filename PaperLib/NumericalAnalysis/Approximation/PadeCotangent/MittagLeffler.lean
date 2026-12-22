@@ -5,7 +5,9 @@ public import PaperLib.Geometry.Sphere.TriangleScaling
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 
 /-!
 # Mittag-Leffler Partial-Fraction Expansions of Cotangent and Tangent Symbols
@@ -39,6 +41,12 @@ hyperbolic tangent symbols $z \tan(a z)$ and $z \tanh(a z)$.
 * `Complex.mulCot_pi_div_two`, `Complex.tsum_one_div_four_sq_sub_one`,
   `Real.mul_tan_pi_div_four`, `Complex.tsum_tan_pi_div_four`, `Complex.mulCot_pole_denom_pi`,
   `Complex.tendsto_norm_mulCot_pi`: exact special-value evaluations and pole sharpness at $\pi$.
+
+## References
+
+* Nicolas Marsic, Christophe Geuzaine, Herbert De Gersem, *Transmission operators for the
+  non-overlapping Schwarz method for solving Helmholtz problems in rectangular cavities*,
+  arXiv:2205.06518 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +109,7 @@ theorem mulCot_mul_I (z : ℂ) : mulCot (I * z) = mulCoth z := by
   by_cases hz : z = 0
   · subst hz; simp
   · have hIz : I * z ≠ 0 := mul_ne_zero I_ne_zero hz
-    rw [mulCot_of_ne_zero hIz, mulCoth_of_ne_zero hz, cot_eq_cos_div_sin, coth_def]
+    rw [mulCot_of_ne_zero hIz, mulCoth_of_ne_zero hz, cot_eq_cos_div_sin, coth_eq_cosh_div_sinh]
     have hcos : cos (I * z) = cosh z := by rw [mul_comm, cos_mul_I]
     have hsin : sin (I * z) = sinh z * I := by rw [mul_comm, sin_mul_I]
     rw [hcos, hsin]

@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.KnotTheory.JonesPolynomial.TorusLinks
-public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Polynomial
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Positive
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Symmetrizer
 public import TauCeti.KnotTheory.Hecke.Trace
 public import TauCeti.KnotTheory.Markov.Conway
 
@@ -13,23 +17,20 @@ import TauCeti.KnotTheory.Markov.Alexander
 # Ocneanu–Hecke Realization, Symmetries, and Multiplicativity of HOMFLY
 
 Shared-strand factorization of Markov traces on $\mathcal{H}_\infty(R, q)$, closed-braid skein
-uniqueness, rank-one specialization, universal nonvanishing, and Jones–Ocneanu Hecke realization of
-HOMFLY, total-degree parity and mirror $R$-algebra involutions on two-variable Laurent polynomials,
-and parity, mirror, reversal, connected-sum, disjoint-union, and classical-knot formulas for HOMFLY
-and the Seifert-matrix Conway polynomial.
+uniqueness, rank-one specialization, and universal nonvanishing of HOMFLY, total-degree parity and
+mirror $R$-algebra involutions on two-variable Laurent polynomials, and parity, mirror, reversal,
+connected-sum, disjoint-union, and classical-knot formulas for HOMFLY and the Seifert-matrix Conway
+polynomial.
 
 ## Main declarations
 
-- `PaperLib.LaurentPolynomial.coeff_rescale`.
 - `PaperLib.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_mul_shift_of_mem_stage_succ`,
   `PaperLib.InfiniteTypeAHeckeAlgebra.braidHom_castAdd`,
   `PaperLib.InfiniteTypeAHeckeAlgebra.coe_braidHom_natAdd`,
   `PaperLib.MarkovBraid.heckeTrace_connectedSum`, `PaperLib.MarkovBraid.heckeTrace_disjointUnion`.
 - `PaperLib.MarkovBraid.eq_reducedHomfly_of_skein`, `PaperLib.MarkovBraid.eq_homfly_of_skein`,
   `PaperLib.MarkovBraid.homflySpecialization_one_reducedHomfly`,
-  `PaperLib.MarkovBraid.reducedHomfly_ne_zero`, `PaperLib.MarkovBraid.homfly_ne_zero`,
-  `PaperLib.MarkovBraid.eval₂_reducedHomfly_eq_heckeTrace_ocneanuTrace`,
-  `PaperLib.MarkovBraid.eval₂_homfly_eq_mul_heckeTrace_ocneanuTrace`.
+  `PaperLib.MarkovBraid.reducedHomfly_ne_zero`, `PaperLib.MarkovBraid.homfly_ne_zero`.
 - `PaperLib.KnotTheory.homflyParityEquiv`, `PaperLib.KnotTheory.homflyMirrorEquiv`.
 - `PaperLib.MarkovBraid.homflyParityEquiv_reducedHomfly`,
   `PaperLib.MarkovBraid.coeff_reducedHomfly_eq_zero_of_odd`,
@@ -44,28 +45,6 @@ and the Seifert-matrix Conway polynomial.
 public noncomputable section
 
 open scoped LaurentPolynomial Polynomial
-
-namespace PaperLib.LaurentPolynomial
-
-open _root_.LaurentPolynomial
-
-/-- Extracting the `k`-th coefficient after rescaling a Laurent polynomial by a unit `u`. -/
-@[simp]
-theorem coeff_rescale {A : Type*} [CommSemiring A] (u : Aˣ) (p : A[T;T⁻¹]) (k : ℤ) :
-    (rescale A u p).coeff k = ((u ^ k : Aˣ) : A) * p.coeff k := by
-  induction p using _root_.LaurentPolynomial.induction_on' with
-  | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, hp, hq, ← mul_add]
-  | C_mul_T n a =>
-    rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul, ← single_eq_C_mul_T,
-      ← single_eq_C_mul_T]
-    simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases h : n = k
-    · subst k; simp [mul_comm]
-    · simp [h]
-
-end PaperLib.LaurentPolynomial
 
 namespace PaperLib
 
@@ -273,63 +252,13 @@ theorem homfly_ne_zero (K : Type*) [Field K] (β : MarkovBraid) : β.homfly K �
   homflyUnknot_mul_reducedHomfly K β ▸
     mul_ne_zero (homflyUnknot_ne_zero K) (reducedHomfly_ne_zero K β)
 
-/-- **Jones–Ocneanu Hecke realization of reduced HOMFLY**: for any field $K$, commutative ring $R$,
-ring homomorphism $\varphi : K \to R$, and units $q, a, u, v \in R^\times$ satisfying
-$u = q - q^{-1}$ and $v = a - a^{-1}$, evaluating $P_K(\beta)$ at $a \mapsto a$ and $z \mapsto u$
-equals the normalized Hecke trace of Ocneanu's Markov trace with parameter $a u v^{-1}$, strand
-factor $v u^{-1}$, and writhe parameter $a^{-1}$. -/
-theorem eval₂_reducedHomfly_eq_heckeTrace_ocneanuTrace {K R : Type*} [Field K] [CommRing R]
-    (β : MarkovBraid) (φ : K →+* R) (q a u v : Rˣ) (hu : (u : R) = (q : R) - ↑q⁻¹)
-    (hv : (v : R) = (a : R) - ↑a⁻¹) :
-    eval₂ (eval₂ φ u) a (β.reducedHomfly K) =
-      β.heckeTrace
-        (TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace R q ((a : R) * (u : R) * ↑v⁻¹))
-        ((v : R) * ↑u⁻¹) a⁻¹ := by
-  let zOc : R := (a : R) * (u : R) * ↑v⁻¹
-  let C : R := (v : R) * ↑u⁻¹
-  let ev : LaurentPolynomial (LaurentPolynomial K) →+* R := eval₂ (eval₂ φ u) a
-  have hpos : C * (↑(a⁻¹) : R) * zOc = 1 := by
-    dsimp only [C, zOc]
-    linear_combination
-      ((v : R) * ↑v⁻¹) * ((u : R) * ↑u⁻¹) * a.mul_inv +
-        ((v : R) * ↑v⁻¹) * u.mul_inv + v.mul_inv
-  have hneg : C * (↑(a⁻¹)⁻¹ : R) * (zOc - ((q : R) - ↑q⁻¹)) = 1 := by
-    rw [inv_inv, ← hu]; dsimp only [C, zOc]
-    have hv' : (a : R) - (v : R) = ↑a⁻¹ := by linear_combination -hv
-    linear_combination (a : R) * (a : R) * ((v : R) * ↑v⁻¹) * u.mul_inv +
-      (a : R) * (a : R) * v.mul_inv - (a : R) * (v : R) * u.mul_inv + (a : R) * hv' + a.mul_inv
-  have hevU : ev (homflyUnknot K) = C := by
-    simp only [ev, C, homflyUnknot_def, map_mul, map_sub, eval₂_T, eval₂_C, zpow_one, zpow_neg_one,
-      ← hv]
-  refine congrFun (eq_heckeTrace_of_skein
-    (TauCeti.InfiniteTypeAHeckeAlgebra.isMarkovTrace_ocneanuTrace zOc) hpos hneg
-    (F := fun γ ↦ ev (γ.reducedHomfly K)) (fun _ _ h ↦ congrArg ev (h.reducedHomfly_eq K))
-    (fun n c i ↦ ?_) (fun n b ↦ by simp only [reducedHomfly_strandIncl, map_mul, hevU])
-    (by simp [ev])) β
-  simpa only [ev, one_mul, inv_inv, ← hu, map_sub, map_mul, eval₂_T, eval₂_C, zpow_one,
-    zpow_neg_one] using congrArg ev (reducedHomfly_skein K 1 c i)
-
-/-- **Jones–Ocneanu Hecke realization of unreduced HOMFLY**: evaluating $\widetilde{P}_K(\beta)$ at
-$a \mapsto a$ and $z \mapsto u$ equals $(v u^{-1})$ times the normalized Ocneanu Hecke trace. -/
-theorem eval₂_homfly_eq_mul_heckeTrace_ocneanuTrace {K R : Type*} [Field K] [CommRing R]
-    (β : MarkovBraid) (φ : K →+* R) (q a u v : Rˣ) (hu : (u : R) = (q : R) - ↑q⁻¹)
-    (hv : (v : R) = (a : R) - ↑a⁻¹) :
-    eval₂ (eval₂ φ u) a (β.homfly K) =
-      ((v : R) * ↑u⁻¹) *
-        β.heckeTrace
-          (TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace R q ((a : R) * (u : R) * ↑v⁻¹))
-          ((v : R) * ↑u⁻¹) a⁻¹ := by
-  rw [← homflyUnknot_mul_reducedHomfly, map_mul,
-    eval₂_reducedHomfly_eq_heckeTrace_ocneanuTrace β φ q a u v hu hv]
-  simp [homflyUnknot_def, ← hv]
-
 end HomflyOcneanu
 
 end MarkovBraid
 
 namespace KnotTheory
 
-open _root_.LaurentPolynomial PaperLib.LaurentPolynomial TauCeti.KnotTheory
+open _root_.LaurentPolynomial TauCeti.KnotTheory
 
 section Involutions
 
@@ -714,30 +643,42 @@ section Multiplicativity
 
 open TauCeti.InfiniteTypeAHeckeAlgebra
 
-private theorem ratFunc_X_pow_succ_sub_inv_ne_zero (K : Type*) [Field K] (N : ℕ) :
-    (((Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero ^ (N + 1) : (RatFunc K)ˣ) :
-        RatFunc K) -
-      ↑(Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero ^ (N + 1))⁻¹) ≠ 0 := by
-  let q : (RatFunc K)ˣ := Units.mk0 RatFunc.X RatFunc.X_ne_zero
-  have hsum := jimboWeight_sum (N := N + 1) q
-  rw [inv_pow] at hsum; rw [← hsum]
-  exact mul_ne_zero (by simpa [q] using (transcendental_ratFunc_X_sub_inv K).ne_zero)
-    (jimboWeight_sum_X_ne_zero N)
-
 private theorem homflySpecialization_reducedHomfly_eq_heckeTrace (K : Type*) [Field K] (N : ℕ)
     (β : MarkovBraid) :
     let q : (RatFunc K)ˣ := Units.mk0 RatFunc.X RatFunc.X_ne_zero
-    let a : (RatFunc K)ˣ := q ^ (N + 1)
-    let u : (RatFunc K)ˣ :=
-      Units.mk0 (RatFunc.X - RatFunc.X⁻¹) (transcendental_ratFunc_X_sub_inv K).ne_zero
-    let v : (RatFunc K)ˣ := Units.mk0 ((a : RatFunc K) - ↑a⁻¹)
-      (ratFunc_X_pow_succ_sub_inv_ne_zero K N)
+    let δ : RatFunc K := ∑ a : Fin (N + 1), jimboWeight q a
     homflySpecialization K (N + 1) (β.reducedHomfly K) =
-      β.heckeTrace (ocneanuTrace (RatFunc K) q ((a : RatFunc K) * (u : RatFunc K) * ↑v⁻¹))
-        ((v : RatFunc K) * ↑u⁻¹) a⁻¹ := by
-  intro q a u v; rw [homflySpecialization_def]
-  exact eval₂_reducedHomfly_eq_heckeTrace_ocneanuTrace β (algebraMap K (RatFunc K)) q a u v
-    (by simp [q, u]) rfl
+      β.heckeTrace (ocneanuTrace (RatFunc K) q (δ⁻¹ * ↑(q ^ (N + 1)))) δ (q ^ (N + 1))⁻¹ := by
+  intro q δ
+  let a : (RatFunc K)ˣ := q ^ (N + 1)
+  let ev := homflySpecialization K (N + 1)
+  have hδ : δ ≠ 0 := jimboWeight_sum_X_ne_zero N
+  have hpos : δ * (↑a⁻¹ : RatFunc K) * (δ⁻¹ * (a : RatFunc K)) = 1 := by
+    calc δ * (↑a⁻¹ : RatFunc K) * (δ⁻¹ * (a : RatFunc K))
+        = (δ * δ⁻¹) * ((↑a⁻¹ : RatFunc K) * (a : RatFunc K)) := by ring
+      _ = 1 := by rw [mul_inv_cancel₀ hδ, a.inv_mul, mul_one]
+  have hneg : δ * (↑(a⁻¹)⁻¹ : RatFunc K) *
+      (δ⁻¹ * (a : RatFunc K) - ((q : RatFunc K) - ↑q⁻¹)) = 1 := by
+    have hsum : ((q : RatFunc K) - ↑q⁻¹) * δ = (a : RatFunc K) - ↑a⁻¹ := by
+      simpa only [a, Units.val_pow_eq_pow_val, inv_pow] using jimboWeight_sum (N := N + 1) q
+    rw [inv_inv]
+    calc δ * (a : RatFunc K) * (δ⁻¹ * (a : RatFunc K) - ((q : RatFunc K) - ↑q⁻¹))
+        = (δ * δ⁻¹) * ((a : RatFunc K) * (a : RatFunc K)) -
+            (a : RatFunc K) * (((q : RatFunc K) - ↑q⁻¹) * δ) := by ring
+      _ = (a : RatFunc K) * (↑a⁻¹ : RatFunc K) := by rw [mul_inv_cancel₀ hδ, hsum]; ring
+      _ = 1 := a.mul_inv
+  refine congrFun (eq_heckeTrace_of_skein
+    (isMarkovTrace_ocneanuTrace (δ⁻¹ * (a : RatFunc K))) hpos hneg
+    (F := fun γ ↦ ev (γ.reducedHomfly K)) (fun _ _ h ↦ congrArg ev (h.reducedHomfly_eq K))
+    (fun n c i ↦ ?_)
+    (fun n b ↦ by
+      simp only [ev, reducedHomfly_strandIncl, map_mul, homflySpecialization_homflyUnknot, δ, q])
+    (by simp [ev])) β
+  have hsk := congrArg ev (reducedHomfly_skein K 1 c i)
+  simpa only [ev, one_mul, inv_inv, map_sub, map_mul, homflySpecialization_T,
+    homflySpecialization_C, eval₂_T, zpow_one, zpow_neg_one, mul_one, mul_neg, a, q,
+    Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_inv_eq_inv_val, zpow_natCast,
+    zpow_neg] using hsk
 
 /-- **Multiplicativity of the reduced HOMFLY polynomial under connected sum**:
 $P_K(\beta_1 \# \beta_2) = P_K(\beta_1) \cdot P_K(\beta_2)$. -/
@@ -768,12 +709,8 @@ theorem reducedHomfly_disjointUnion (K : Type*) [Field K] (β₁ β₂ : MarkovB
   apply homflySpecialization_jointly_injective K; funext N
   change homflySpecialization K (N + 1) ((β₁.disjointUnion β₂).reducedHomfly K) =
     homflySpecialization K (N + 1) (homflyUnknot K * β₁.reducedHomfly K * β₂.reducedHomfly K)
-  have hU : homflySpecialization K (N + 1) (homflyUnknot K) =
-      ((Units.mk0 _ (ratFunc_X_pow_succ_sub_inv_ne_zero K N) : (RatFunc K)ˣ) : RatFunc K) *
-        ↑(Units.mk0 (RatFunc.X - RatFunc.X⁻¹) (transcendental_ratFunc_X_sub_inv K).ne_zero)⁻¹ := by
-    rw [homflySpecialization_def, homflyUnknot_def, map_mul, map_sub, eval₂_T, eval₂_T, eval₂_C,
-      eval₂_T, zpow_one, zpow_neg_one, zpow_neg_one]; rfl
-  rw [map_mul, map_mul, hU, homflySpecialization_reducedHomfly_eq_heckeTrace,
+  rw [map_mul, map_mul, homflySpecialization_homflyUnknot,
+    homflySpecialization_reducedHomfly_eq_heckeTrace,
     homflySpecialization_reducedHomfly_eq_heckeTrace,
     homflySpecialization_reducedHomfly_eq_heckeTrace]
   exact heckeTrace_disjointUnion (isMarkovTrace_ocneanuTrace _) _ _ β₁ β₂

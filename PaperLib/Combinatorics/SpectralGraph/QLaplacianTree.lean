@@ -33,6 +33,12 @@ nonnegativity of the bivariate rooted-tree matching polynomials associated with
    `SimpleGraph.IsTree.coeff_rootedTreeSPoly_nonneg`)**: recursive decomposition
    $F(T, r) = \prod_{c \in \mathrm{ch}(r)} S(T_c, c)$ and $S(T, r) = F(T, r) + t y \, G(T, r)$
    yielding nonnegative integer coefficients in $(t, y)$ for $F(T, r)$, $G(T, r)$, and $S(T, r)$.
+
+## References
+
+* Arbind Kumar Lal, Mukesh Kumar Nagar, Sivaramakrishnan Sivasubramanian, *Inequalities among
+  two rowed immanants of the $q$-Laplacian of Trees and Odd height peaks in generalized Dyck
+  paths*, arXiv:2307.15985 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,15 +131,15 @@ private lemma ne_root_of_mem_sector_ne {V : Type*} {T : SimpleGraph V} (hT : T.I
 
 private lemma degree_induce_sectorFinset_ne {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) {r c : V} (hrc : hT.IsChild r r c)
-    (x : (hT.sectorFinset r c : Set V)) (hxc : x.1 ≠ c)
+    (x : (hT.sectorFinset r c : Set V)) (hxc : x.val ≠ c)
     [DecidableRel (T.induce (hT.sectorFinset r c : Set V)).Adj] :
-    (T.induce (hT.sectorFinset r c : Set V)).degree x = T.degree x.1 := by
+    (T.induce (hT.sectorFinset r c : Set V)).degree x = T.degree x.val := by
   classical
-  refine Finset.card_bij (fun y _ ↦ y.1)
+  refine Finset.card_bij (fun y _ ↦ y.val)
     (fun y hy ↦ by rw [mem_neighborFinset] at hy ⊢; exact hy)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦ ?_)
   rw [mem_neighborFinset] at hy
-  have hx : x.1 ∈ hT.sector r c := (hT.mem_sectorFinset_iff).mp x.2
+  have hx : x.val ∈ hT.sector r c := (hT.mem_sectorFinset_iff).mp x.property
   have hyr : y ≠ r := fun h ↦ ne_root_of_mem_sector_ne hT hrc hx hxc (h ▸ hy)
   exact ⟨⟨y, (hT.mem_sectorFinset_iff).mpr (mem_sector_of_adj hT hrc hx hy hyr)⟩,
     by simp [mem_neighborFinset, hy], rfl⟩
@@ -204,7 +210,7 @@ theorem rootedTreeFPoly_subsingleton [Subsingleton V] (G : SimpleGraph V) [Decid
     constructor
     · intro ⟨hM, _⟩
       by_contra hne
-      obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hne
       induction e using Sym2.ind with | _ a b =>
       exact G.ne_of_adj (hM.1 he) (Subsingleton.elim a b)
     · rintro rfl; simp
@@ -245,7 +251,7 @@ theorem rootedTreeSPoly_subsingleton [Subsingleton V] (G : SimpleGraph V) [Decid
     constructor
     · intro hM
       by_contra hne
-      obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hne
       induction e using Sym2.ind with | _ a b =>
       exact G.ne_of_adj (hM.1 he) (Subsingleton.elim a b)
     · rintro rfl; simp
@@ -398,18 +404,18 @@ private def sectorSubEmb {V : Type*} (s : Set V) : s ↪ V :=
   ⟨Subtype.val, Subtype.val_injective⟩
 
 private lemma sectorSubEmb_apply {V : Type*} (s : Set V) (x : s) :
-    sectorSubEmb s x = x.1 := rfl
+    sectorSubEmb s x = x.val := rfl
 
 private noncomputable def sectorUnmatchedToFun {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
-    (M : {M : T.matchingFinsets // r ∉ M.1.biUnion Sym2.toFinset})
+    (M : {M : T.matchingFinsets // r ∉ M.val.biUnion Sym2.toFinset})
     (c : hT.childrenFinset r r) :
-    (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets :=
-  ⟨M.1.1.preimage (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map
-      (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map.injective.injOn, by
+    (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets :=
+  ⟨M.val.val.preimage (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map
+      (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map.injective.injOn, by
     rw [mem_matchingFinsets, isMatchingSet_iff]
-    have hM := (T.mem_matchingFinsets M.1.1).mp M.1.2
-    let emb := (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map
+    have hM := (T.mem_matchingFinsets M.val.val).mp M.val.property
+    let emb := (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map
     refine ⟨fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne ↦ ?_⟩
     · rw [Finset.mem_coe, Finset.mem_preimage] at he
       induction e using Sym2.ind with | _ a b => exact hM.1 he
@@ -423,18 +429,18 @@ private noncomputable def sectorUnmatchedToFun {V : Type*} [Fintype V] [Decidabl
 private noncomputable def sectorUnmatchedInvFun {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (f : (c : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets) :
-    {M : T.matchingFinsets // r ∉ M.1.biUnion Sym2.toFinset} :=
+      (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets) :
+    {M : T.matchingFinsets // r ∉ M.val.biUnion Sym2.toFinset} :=
   ⟨⟨(hT.childrenFinset r r).attach.biUnion fun c ↦
-      (f c).1.map (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map, by
+      (f c).val.map (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map, by
     classical
     rw [mem_matchingFinsets, isMatchingSet_iff]
     refine ⟨fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne ↦ ?_⟩
     · simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_attach, true_and,
         Finset.mem_map] at he
       obtain ⟨c, e', he', rfl⟩ := he
-      have hf := ((T.induce (hT.sectorFinset r c.1 : Set V)).mem_matchingFinsets (f c).1).mp
-        (f c).2
+      have hf := ((T.induce (hT.sectorFinset r c.val : Set V)).mem_matchingFinsets (f c).val).mp
+        (f c).property
       induction e' using Sym2.ind with | _ a b => exact hf.1 he'
     · simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_attach, true_and,
         Finset.mem_map] at he₁ he₂
@@ -442,8 +448,8 @@ private noncomputable def sectorUnmatchedInvFun {V : Type*} [Fintype V] [Decidab
       obtain ⟨c₂, e₂', he₂', rfl⟩ := he₂
       by_cases hc : c₁ = c₂
       · subst hc
-        have hf := ((T.induce (hT.sectorFinset r c₁.1 : Set V)).mem_matchingFinsets (f c₁).1).mp
-          (f c₁).2
+        have hf := ((T.induce (hT.sectorFinset r c₁.val : Set V)).mem_matchingFinsets (f c₁).val).mp
+          (f c₁).property
         have hdisj := hf.2 he₁' he₂' (fun h ↦ hne (congrArg _ h))
         dsimp only at hdisj
         rw [Set.disjoint_left] at hdisj ⊢
@@ -456,11 +462,12 @@ private noncomputable def sectorUnmatchedInvFun {V : Type*} [Fintype V] [Decidab
         obtain ⟨a, _, rfl⟩ := Sym2.mem_map.mp hx₁
         obtain ⟨b, _, hab⟩ := Sym2.mem_map.mp hx₂
         rw [sectorSubEmb_apply, sectorSubEmb_apply] at hab
-        have h1 := (hT.mem_childrenFinset_iff).mp c₁.2
-        have h2 := (hT.mem_childrenFinset_iff).mp c₂.2
+        have h1 := (hT.mem_childrenFinset_iff).mp c₁.property
+        have h2 := (hT.mem_childrenFinset_iff).mp c₂.property
         exact Set.disjoint_left.mp (hT.disjoint_sector_of_isChild_ne h1 h2
           (fun h ↦ hc (Subtype.ext h)))
-          ((hT.mem_sectorFinset_iff).mp a.2) (hab ▸ (hT.mem_sectorFinset_iff).mp b.2)⟩,
+          ((hT.mem_sectorFinset_iff).mp a.property) (hab ▸
+              (hT.mem_sectorFinset_iff).mp b.property)⟩,
   fun hre ↦ by
     obtain ⟨e, he, hre⟩ := Finset.mem_biUnion.mp hre
     simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_map] at he
@@ -468,15 +475,15 @@ private noncomputable def sectorUnmatchedInvFun {V : Type*} [Fintype V] [Decidab
     rw [← heeq, Sym2.mem_toFinset, Function.Embedding.sym2Map_apply, Sym2.mem_map] at hre
     obtain ⟨a, _, ha⟩ := hre
     rw [sectorSubEmb_apply] at ha
-    have har : r ∈ hT.sectorFinset r c.1 := by simpa [ha] using a.2
-    exact hT.notMem_sector_of_isChild ((hT.mem_childrenFinset_iff).mp c.2)
+    have har : r ∈ hT.sectorFinset r c.val := by simpa [ha] using a.property
+    exact hT.notMem_sector_of_isChild ((hT.mem_childrenFinset_iff).mp c.property)
       ((hT.mem_sectorFinset_iff (o := r)).mp har)⟩
 
 private noncomputable def sectorUnmatchedEquiv {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V) :
-    {M : T.matchingFinsets // r ∉ M.1.biUnion Sym2.toFinset} ≃
+    {M : T.matchingFinsets // r ∉ M.val.biUnion Sym2.toFinset} ≃
       ((c : hT.childrenFinset r r) →
-        (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets) where
+        (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets) where
   toFun := sectorUnmatchedToFun hT r
   invFun := sectorUnmatchedInvFun hT r
   left_inv M := by
@@ -489,7 +496,7 @@ private noncomputable def sectorUnmatchedEquiv {V : Type*} [Fintype V] [Decidabl
     · rintro ⟨c, e', he', rfl⟩; exact he'
     · intro he
       obtain ⟨c, ⟨hrc, hsec⟩, -⟩ :=
-        matchingFinsets_subset_sector_of_notMem hT r M.1.2 M.2 he
+        matchingFinsets_subset_sector_of_notMem hT r M.val.property M.property he
       induction e using Sym2.ind with | _ a b =>
       refine ⟨⟨c, (hT.mem_childrenFinset_iff).mpr hrc⟩,
         s(⟨a, (hT.mem_sectorFinset_iff).mpr (hsec a (by simp))⟩,
@@ -505,35 +512,36 @@ private noncomputable def sectorUnmatchedEquiv {V : Type*} [Fintype V] [Decidabl
     · rintro ⟨c', e', he', heq⟩
       by_cases hc : c' = c
       · subst hc
-        exact (sectorSubEmb (hT.sectorFinset r c'.1 : Set V)).sym2Map.injective heq ▸ he'
+        exact (sectorSubEmb (hT.sectorFinset r c'.val : Set V)).sym2Map.injective heq ▸ he'
       · exfalso
         induction e' using Sym2.ind with | _ a b =>
-        have ha : a.1 ∈ (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map e := by
+        have ha : a.val ∈ (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map e := by
           rw [← heq, Function.Embedding.sym2Map_apply, Sym2.mem_map]
           exact ⟨a, by simp, rfl⟩
         rw [Function.Embedding.sym2Map_apply, Sym2.mem_map] at ha
         obtain ⟨a', _, ha'⟩ := ha
         rw [sectorSubEmb_apply] at ha'
         exact Set.disjoint_left.mp (hT.disjoint_sector_of_isChild_ne
-          ((hT.mem_childrenFinset_iff).mp c'.2) ((hT.mem_childrenFinset_iff).mp c.2)
+          ((hT.mem_childrenFinset_iff).mp c'.property) ((hT.mem_childrenFinset_iff).mp c.property)
           (fun h ↦ hc (Subtype.ext h)))
-          ((hT.mem_sectorFinset_iff).mp a.2) (ha' ▸ (hT.mem_sectorFinset_iff).mp a'.2)
+          ((hT.mem_sectorFinset_iff).mp a.property) (ha' ▸ (hT.mem_sectorFinset_iff).mp a'.property)
     · intro he; exact ⟨c, e, he, rfl⟩
 
 private lemma sectorUnmatchedEquiv_symm_val {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (f : (c : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets) :
-    ((sectorUnmatchedEquiv hT r).symm f).1.1 =
+      (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets) :
+    ((sectorUnmatchedEquiv hT r).symm f).val.val =
       (hT.childrenFinset r r).attach.biUnion fun c ↦
-        (f c).1.map (sectorSubEmb (hT.sectorFinset r c.1 : Set V)).sym2Map :=
+        (f c).val.map (sectorSubEmb (hT.sectorFinset r c.val : Set V)).sym2Map :=
   rfl
 
 private lemma card_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (f : (c : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets) :
-    ((sectorUnmatchedEquiv hT r).symm f).1.1.card = ∑ c : hT.childrenFinset r r, (f c).1.card := by
+      (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets) :
+    ((sectorUnmatchedEquiv hT r).symm f).val.val.card =
+        ∑ c : hT.childrenFinset r r, (f c).val.card := by
   classical
   rw [sectorUnmatchedEquiv_symm_val, Finset.card_biUnion]
   · simp
@@ -545,24 +553,24 @@ private lemma card_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [DecidableE
     obtain ⟨e₁, _, rfl⟩ := he₁
     obtain ⟨e₂, _, heq⟩ := he₂
     induction e₁ using Sym2.ind with | _ a b =>
-    have ha : a.1 ∈ (sectorSubEmb (hT.sectorFinset r c₂.1 : Set V)).sym2Map e₂ := by
+    have ha : a.val ∈ (sectorSubEmb (hT.sectorFinset r c₂.val : Set V)).sym2Map e₂ := by
       rw [heq, Function.Embedding.sym2Map_apply, Sym2.mem_map]
       exact ⟨a, by simp, rfl⟩
     rw [Function.Embedding.sym2Map_apply, Sym2.mem_map] at ha
     obtain ⟨a', _, ha'⟩ := ha
     rw [sectorSubEmb_apply] at ha'
     exact Set.disjoint_left.mp (hT.disjoint_sector_of_isChild_ne
-      ((hT.mem_childrenFinset_iff).mp c₁.2) ((hT.mem_childrenFinset_iff).mp c₂.2)
+      ((hT.mem_childrenFinset_iff).mp c₁.property) ((hT.mem_childrenFinset_iff).mp c₂.property)
       (fun h ↦ hc (Subtype.ext h)))
-      ((hT.mem_sectorFinset_iff).mp a.2) (ha' ▸ (hT.mem_sectorFinset_iff).mp a'.2)
+      ((hT.mem_sectorFinset_iff).mp a.property) (ha' ▸ (hT.mem_sectorFinset_iff).mp a'.property)
 
 private lemma mem_biUnion_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (f : (c : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets)
-    {c : hT.childrenFinset r r} {v : (hT.sectorFinset r c.1 : Set V)} :
-    v.1 ∈ ((sectorUnmatchedEquiv hT r).symm f).1.1.biUnion Sym2.toFinset ↔
-      v ∈ (f c).1.biUnion Sym2.toFinset := by
+      (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets)
+    {c : hT.childrenFinset r r} {v : (hT.sectorFinset r c.val : Set V)} :
+    v.val ∈ ((sectorUnmatchedEquiv hT r).symm f).val.val.biUnion Sym2.toFinset ↔
+      v ∈ (f c).val.biUnion Sym2.toFinset := by
   classical
   rw [sectorUnmatchedEquiv_symm_val]
   simp only [Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_map,
@@ -573,9 +581,11 @@ private lemma mem_biUnion_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [Dec
     have hc : c' = c := Subtype.ext (by
       by_contra hne
       exact Set.disjoint_left.mp (hT.disjoint_sector_of_isChild_ne
-        ((hT.mem_childrenFinset_iff).mp c'.2) ((hT.mem_childrenFinset_iff).mp c.2) hne)
-        ((hT.mem_sectorFinset_iff).mp a.2)
-        (by rw [sectorSubEmb_apply] at ha_eq; exact ha_eq ▸ (hT.mem_sectorFinset_iff).mp v.2))
+        ((hT.mem_childrenFinset_iff).mp c'.property)
+            ((hT.mem_childrenFinset_iff).mp c.property) hne)
+        ((hT.mem_sectorFinset_iff).mp a.property)
+        (by rw [sectorSubEmb_apply] at ha_eq; exact ha_eq ▸
+            (hT.mem_sectorFinset_iff).mp v.property))
     subst hc
     exact ⟨e', he', Subtype.ext ha_eq ▸ ha⟩
   · rintro ⟨e, he, hv⟩
@@ -591,36 +601,37 @@ private noncomputable def childOf {V : Type*} [Fintype V]
 
 private lemma childOf_isChild {V : Type*} [Fintype V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r v : V) (hv : v ≠ r) :
-    hT.IsChild r r (childOf hT r v hv).1 :=
-  (hT.mem_childrenFinset_iff).mp (childOf hT r v hv).2
+    hT.IsChild r r (childOf hT r v hv).val :=
+  (hT.mem_childrenFinset_iff).mp (childOf hT r v hv).property
 
 private lemma mem_sectorFinset_childOf {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r v : V) (hv : v ≠ r) :
-    v ∈ hT.sectorFinset r (childOf hT r v hv).1 :=
+    v ∈ hT.sectorFinset r (childOf hT r v hv).val :=
   let h := (hT.mem_sector_ne_iff_existsUnique_child (o := r) (u := r) (v := v)).mp
     ⟨hT.isAncestor_root r v, hv⟩
   (hT.mem_sectorFinset_iff (o := r)).mpr (Classical.choose_spec h).1.2
 
 private lemma childOf_eq_of_mem {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r v : V) (hv : v ≠ r)
-    {c : hT.childrenFinset r r} (hvc : v ∈ hT.sectorFinset r c.1) :
+    {c : hT.childrenFinset r r} (hvc : v ∈ hT.sectorFinset r c.val) :
     childOf hT r v hv = c := by
   let h := (hT.mem_sector_ne_iff_existsUnique_child (o := r) (u := r) (v := v)).mp
     ⟨hT.isAncestor_root r v, hv⟩
-  exact Subtype.ext ((Classical.choose_spec h).2 c.1
-    ⟨(hT.mem_childrenFinset_iff).mp c.2, (hT.mem_sectorFinset_iff (o := r)).mp hvc⟩).symm
+  exact Subtype.ext ((Classical.choose_spec h).2 c.val
+    ⟨(hT.mem_childrenFinset_iff).mp c.property, (hT.mem_sectorFinset_iff (o := r)).mp hvc⟩).symm
 
 private lemma prod_sdiff_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (f : (c : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets) :
-    (∏ v ∈ (Finset.univ \ ((sectorUnmatchedEquiv hT r).symm f).1.1.biUnion Sym2.toFinset).erase r,
+      (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets) :
+    (∏ v ∈ (Finset.univ \
+        ((sectorUnmatchedEquiv hT r).symm f).val.val.biUnion Sym2.toFinset).erase r,
         Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X)) =
       ∏ c : hT.childrenFinset r r,
-        ∏ v ∈ Finset.univ \ (f c).1.biUnion Sym2.toFinset,
-          Polynomial.C (1 + Polynomial.C (if v.1 = c.1 then
-            ((T.induce (hT.sectorFinset r c.1 : Set V)).degree v : ℤ)
-            else ((T.induce (hT.sectorFinset r c.1 : Set V)).degree v : ℤ) - 1) *
+        ∏ v ∈ Finset.univ \ (f c).val.biUnion Sym2.toFinset,
+          Polynomial.C (1 + Polynomial.C (if v.val = c.val then
+            ((T.induce (hT.sectorFinset r c.val : Set V)).degree v : ℤ)
+            else ((T.induce (hT.sectorFinset r c.val : Set V)).degree v : ℤ) - 1) *
               Polynomial.X) := by
   classical
   symm
@@ -637,16 +648,16 @@ private lemma prod_sdiff_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [Deci
       exact hv1.2 ((mem_biUnion_sectorUnmatchedEquiv_symm hT r f).mpr hmem))
     (fun _ _ _ _ h ↦ by
       exact congrArg
-        (fun p : Σ c : hT.childrenFinset r r, (hT.sectorFinset r c.1 : Set V) ↦ p.2.1) h)
+        (fun p : Σ c : hT.childrenFinset r r, (hT.sectorFinset r c.val : Set V) ↦ p.2.val) h)
     (fun p hp ↦ by
       simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_sdiff, true_and] at hp
-      have hne : p.2.1 ≠ r := fun h ↦ by
-        have hrp : r ∈ hT.sectorFinset r p.1.1 := by simpa [h] using p.2.2
-        exact hT.notMem_sector_of_isChild ((hT.mem_childrenFinset_iff).mp p.1.2)
+      have hne : p.2.val ≠ r := fun h ↦ by
+        have hrp : r ∈ hT.sectorFinset r p.1.val := by simpa [h] using p.2.property
+        exact hT.notMem_sector_of_isChild ((hT.mem_childrenFinset_iff).mp p.1.property)
           ((hT.mem_sectorFinset_iff (o := r)).mp hrp)
-      refine ⟨p.2.1, Finset.mem_erase.mpr ⟨hne, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
+      refine ⟨p.2.val, Finset.mem_erase.mpr ⟨hne, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
         fun hmem ↦ hp ((mem_biUnion_sectorUnmatchedEquiv_symm hT r f).mp hmem)⟩⟩, ?_⟩
-      have hceq := childOf_eq_of_mem hT r p.2.1 hne p.2.2
+      have hceq := childOf_eq_of_mem hT r p.2.val hne p.2.property
       rw [Sigma.ext_iff]
       refine ⟨hceq, ?_⟩
       rcases p with ⟨c0, ⟨x0, hx0⟩⟩
@@ -658,13 +669,13 @@ private lemma prod_sdiff_sectorUnmatchedEquiv_symm {V : Type*} [Fintype V] [Deci
       dsimp only
       set c := childOf hT r v (Finset.mem_erase.mp hv).1
       have hrc := childOf_isChild hT r v (Finset.mem_erase.mp hv).1
-      by_cases hvc : v = c.1
+      by_cases hvc : v = c.val
       · rw [ite_eq_left hvc]
         have hdeg := degree_induce_sectorFinset_root hT hrc
         have hvc' : (⟨v, mem_sectorFinset_childOf hT r v (Finset.mem_erase.mp hv).1⟩ :
-            (hT.sectorFinset r c.1 : Set V)) = ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ :=
+            (hT.sectorFinset r c.val : Set V)) = ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ :=
           Subtype.ext hvc
-        have hdv : T.degree v = T.degree c.1 := by rw [hvc]
+        have hdv : T.degree v = T.degree c.val := by rw [hvc]
         rw [hvc', hdv, ← hdeg]; simp [c]
       · rw [ite_eq_right hvc, degree_induce_sectorFinset_ne hT hrc
           ⟨v, mem_sectorFinset_childOf hT r v (Finset.mem_erase.mp hv).1⟩ hvc])
@@ -682,27 +693,28 @@ theorem IsTree.rootedTreeFPoly_eq_prod {V : Type*} [Fintype V] [DecidableEq V]
   simp_rw [rootedTreeSPoly_def, ← Finset.sum_coe_sort (T.induce _).matchingFinsets]
   rw [Fintype.prod_sum, ← Finset.sum_coe_sort
     (T.matchingFinsets.filter (fun M ↦ r ∉ M.biUnion Sym2.toFinset))]
-  let eSub : {M : T.matchingFinsets // r ∉ M.1.biUnion Sym2.toFinset} ≃
+  let eSub : {M : T.matchingFinsets // r ∉ M.val.biUnion Sym2.toFinset} ≃
       ↑(T.matchingFinsets.filter (fun M ↦ r ∉ M.biUnion Sym2.toFinset)) :=
-    ⟨fun x ↦ ⟨x.1.1, Finset.mem_filter.mpr ⟨x.1.2, x.2⟩⟩,
-     fun x ↦ ⟨⟨x.1, (Finset.mem_filter.mp x.2).1⟩, (Finset.mem_filter.mp x.2).2⟩,
+    ⟨fun x ↦ ⟨x.val.val, Finset.mem_filter.mpr ⟨x.val.property, x.property⟩⟩,
+     fun x ↦ ⟨⟨x.val, (Finset.mem_filter.mp x.property).1⟩, (Finset.mem_filter.mp x.property).2⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hsum := Equiv.sum_comp eSub
     (fun x : ↑(T.matchingFinsets.filter (fun M ↦ r ∉ M.biUnion Sym2.toFinset)) ↦
-      (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^ x.1.card *
-        ∏ v ∈ (Finset.univ \ x.1.biUnion Sym2.toFinset).erase r,
+      (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^ x.val.card *
+        ∏ v ∈ (Finset.univ \ x.val.biUnion Sym2.toFinset).erase r,
           Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X))
   rw [← hsum, ← Equiv.sum_comp (sectorUnmatchedEquiv hT r).symm]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   change (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^
-      ((sectorUnmatchedEquiv hT r).symm f).1.1.card *
-      ∏ v ∈ (Finset.univ \ ((sectorUnmatchedEquiv hT r).symm f).1.1.biUnion Sym2.toFinset).erase r,
+      ((sectorUnmatchedEquiv hT r).symm f).val.val.card *
+      ∏ v ∈ (Finset.univ \
+          ((sectorUnmatchedEquiv hT r).symm f).val.val.biUnion Sym2.toFinset).erase r,
         Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) = _
   rw [card_sectorUnmatchedEquiv_symm, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     prod_sdiff_sectorUnmatchedEquiv_symm]
   congr 1
   refine Finset.prod_congr rfl fun c _ ↦ Finset.prod_congr rfl fun v _ ↦ ?_
-  by_cases hvc : v.1 = c.1
+  by_cases hvc : v.val = c.val
   · rw [ite_eq_left hvc, ite_eq_left (Subtype.ext hvc)]
   · rw [ite_eq_right hvc, ite_eq_right (fun h ↦ hvc (congrArg Subtype.val h))]
 
@@ -712,28 +724,28 @@ noncomputable def IsTree.rootedTreeGPoly {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V) :
     Polynomial (Polynomial ℤ) :=
   ∑ c ∈ (hT.childrenFinset r r).attach,
-    let Tc := T.induce (hT.sectorFinset r c.1 : Set V)
-    let hTc : Tc.IsTree := hT.isTree_induce_sectorFinset r c.1
-    let c0 : (hT.sectorFinset r c.1 : Set V) := ⟨c.1, hT.self_mem_sectorFinset r c.1⟩
+    let Tc := T.induce (hT.sectorFinset r c.val : Set V)
+    let hTc : Tc.IsTree := hT.isTree_induce_sectorFinset r c.val
+    let c0 : (hT.sectorFinset r c.val : Set V) := ⟨c.val, hT.self_mem_sectorFinset r c.val⟩
     (Tc.rootedTreeFPoly c0 + Polynomial.C (Polynomial.X : Polynomial ℤ) * hTc.rootedTreeGPoly c0) *
-      ∏ c' ∈ (hT.childrenFinset r r).erase c.1,
+      ∏ c' ∈ (hT.childrenFinset r r).erase c.val,
         (T.induce (hT.sectorFinset r c' : Set V)).rootedTreeSPoly
           ⟨c', hT.self_mem_sectorFinset r c'⟩
 termination_by Fintype.card V
 decreasing_by
-  exact hT.card_sectorFinset_lt (hT.mem_childrenFinset_iff.mp c.2)
+  exact hT.card_sectorFinset_lt (hT.mem_childrenFinset_iff.mp c.property)
 
 /-- Recursive unfolding of `SimpleGraph.IsTree.rootedTreeGPoly`. -/
 theorem IsTree.rootedTreeGPoly_def {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V) :
     hT.rootedTreeGPoly r =
       ∑ c ∈ (hT.childrenFinset r r).attach,
-        let Tc := T.induce (hT.sectorFinset r c.1 : Set V)
-        let hTc : Tc.IsTree := hT.isTree_induce_sectorFinset r c.1
-        let c0 : (hT.sectorFinset r c.1 : Set V) := ⟨c.1, hT.self_mem_sectorFinset r c.1⟩
+        let Tc := T.induce (hT.sectorFinset r c.val : Set V)
+        let hTc : Tc.IsTree := hT.isTree_induce_sectorFinset r c.val
+        let c0 : (hT.sectorFinset r c.val : Set V) := ⟨c.val, hT.self_mem_sectorFinset r c.val⟩
         (Tc.rootedTreeFPoly c0 +
             Polynomial.C (Polynomial.X : Polynomial ℤ) * hTc.rootedTreeGPoly c0) *
-          ∏ c' ∈ (hT.childrenFinset r r).erase c.1,
+          ∏ c' ∈ (hT.childrenFinset r r).erase c.val,
             (T.induce (hT.sectorFinset r c' : Set V)).rootedTreeSPoly
               ⟨c', hT.self_mem_sectorFinset r c'⟩ := by
   conv_lhs => rw [IsTree.rootedTreeGPoly]
@@ -746,69 +758,71 @@ theorem IsTree.rootedTreeGPoly_subsingleton {V : Type*} [Fintype V] [DecidableEq
   rw [IsTree.rootedTreeGPoly_def]
   have hem : ∀ c, c ∉ hT.childrenFinset r r := fun c hc ↦
     ((hT.mem_childrenFinset_iff).mp hc).ne (Subsingleton.elim r c)
-  exact Finset.sum_eq_zero fun x _ ↦ absurd x.2 (hem x.1)
+  exact Finset.sum_eq_zero fun x _ ↦ absurd x.property (hem x.val)
 
 private noncomputable def sectorAvoidChildEquiv {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree) (r : V)
     (c : hT.childrenFinset r r) :
-    {M : T.matchingFinsets // r ∉ M.1.biUnion Sym2.toFinset ∧ c.1 ∉ M.1.biUnion Sym2.toFinset} ≃
-      ({M : (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets //
-          ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ ∉ M.1.biUnion Sym2.toFinset} ×
-        ((c' : (hT.childrenFinset r r).erase c.1) →
-          (T.induce (hT.sectorFinset r c'.1 : Set V)).matchingFinsets)) where
+    {M : T.matchingFinsets // r ∉ M.val.biUnion Sym2.toFinset ∧
+        c.val ∉ M.val.biUnion Sym2.toFinset} ≃
+      ({M : (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets //
+          ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ ∉ M.val.biUnion Sym2.toFinset} ×
+        ((c' : (hT.childrenFinset r r).erase c.val) →
+          (T.induce (hT.sectorFinset r c'.val : Set V)).matchingFinsets)) where
   toFun M :=
-    let f := sectorUnmatchedEquiv hT r ⟨M.1, M.2.1⟩
-    ⟨⟨f c, fun hmem ↦ M.2.2 <| by
+    let f := sectorUnmatchedEquiv hT r ⟨M.val, M.property.1⟩
+    ⟨⟨f c, fun hmem ↦ M.property.2 <| by
       have hmem' := (mem_biUnion_sectorUnmatchedEquiv_symm hT r f (c := c)
-        (v := ⟨c.1, hT.self_mem_sectorFinset r c.1⟩)).mpr hmem
-      have hinv : (sectorUnmatchedEquiv hT r).symm f = ⟨M.1, M.2.1⟩ :=
-        (sectorUnmatchedEquiv hT r).left_inv ⟨M.1, M.2.1⟩
-      change c.1 ∈ ((sectorUnmatchedEquiv hT r).symm f).1.1.biUnion Sym2.toFinset at hmem'
+        (v := ⟨c.val, hT.self_mem_sectorFinset r c.val⟩)).mpr hmem
+      have hinv : (sectorUnmatchedEquiv hT r).symm f = ⟨M.val, M.property.1⟩ :=
+        (sectorUnmatchedEquiv hT r).left_inv ⟨M.val, M.property.1⟩
+      change c.val ∈ ((sectorUnmatchedEquiv hT r).symm f).val.val.biUnion Sym2.toFinset at hmem'
       rw [hinv] at hmem'
       exact hmem'⟩,
-      fun c' ↦ f ⟨c'.1, Finset.mem_of_mem_erase c'.2⟩⟩
+      fun c' ↦ f ⟨c'.val, Finset.mem_of_mem_erase c'.property⟩⟩
   invFun p :=
     let g : (c' : hT.childrenFinset r r) →
-        (T.induce (hT.sectorFinset r c'.1 : Set V)).matchingFinsets :=
-      fun c' ↦ if h : c' = c then h ▸ p.1.1 else p.2 ⟨c'.1, Finset.mem_erase.mpr
-        ⟨fun h' ↦ h (Subtype.ext h'), c'.2⟩⟩
-    ⟨((sectorUnmatchedEquiv hT r).symm g).1,
-      ((sectorUnmatchedEquiv hT r).symm g).2,
-      fun hmem ↦ p.1.2 (by
+        (T.induce (hT.sectorFinset r c'.val : Set V)).matchingFinsets :=
+      fun c' ↦ if h : c' = c then h ▸ p.1.val else p.2 ⟨c'.val, Finset.mem_erase.mpr
+        ⟨fun h' ↦ h (Subtype.ext h'), c'.property⟩⟩
+    ⟨((sectorUnmatchedEquiv hT r).symm g).val,
+      ((sectorUnmatchedEquiv hT r).symm g).property,
+      fun hmem ↦ p.1.property (by
         have h := (mem_biUnion_sectorUnmatchedEquiv_symm hT r g (c := c)
-          (v := ⟨c.1, hT.self_mem_sectorFinset r c.1⟩)).mp hmem
-        have hg : g c = p.1.1 := dite_eq_left rfl
+          (v := ⟨c.val, hT.self_mem_sectorFinset r c.val⟩)).mp hmem
+        have hg : g c = p.1.val := dite_eq_left rfl
         rwa [hg] at h)⟩
   left_inv M := Subtype.ext <| by
-    have hinv := congrArg (fun x ↦ x.1) ((sectorUnmatchedEquiv hT r).left_inv ⟨M.1, M.2.1⟩)
-    refine Eq.trans (congrArg (fun fn ↦ ((sectorUnmatchedEquiv hT r).symm fn).1)
+    have hinv := congrArg (fun x ↦ x.val)
+        ((sectorUnmatchedEquiv hT r).left_inv ⟨M.val, M.property.1⟩)
+    refine Eq.trans (congrArg (fun fn ↦ ((sectorUnmatchedEquiv hT r).symm fn).val)
       (funext fun c' ↦ ?_)) hinv
     by_cases h : c' = c
     · subst h; exact dite_eq_left rfl
     · exact dite_eq_right h
   right_inv p := by
     let g : (c' : hT.childrenFinset r r) →
-        (T.induce (hT.sectorFinset r c'.1 : Set V)).matchingFinsets :=
-      fun c' ↦ if h : c' = c then h ▸ p.1.1 else p.2 ⟨c'.1, Finset.mem_erase.mpr
-        ⟨fun h' ↦ h (Subtype.ext h'), c'.2⟩⟩
+        (T.induce (hT.sectorFinset r c'.val : Set V)).matchingFinsets :=
+      fun c' ↦ if h : c' = c then h ▸ p.1.val else p.2 ⟨c'.val, Finset.mem_erase.mpr
+        ⟨fun h' ↦ h (Subtype.ext h'), c'.property⟩⟩
     refine Prod.ext (Subtype.ext ?_) (funext fun c' ↦ ?_)
     · have hr := congrFun ((sectorUnmatchedEquiv hT r).right_inv g) c
       exact hr.trans (dite_eq_left rfl)
     · have hr := congrFun ((sectorUnmatchedEquiv hT r).right_inv g)
-        ⟨c'.1, Finset.mem_of_mem_erase c'.2⟩
-      have hne : (⟨c'.1, Finset.mem_of_mem_erase c'.2⟩ : hT.childrenFinset r r) ≠ c :=
-        fun h ↦ (Finset.ne_of_mem_erase c'.2) (congrArg Subtype.val h)
+        ⟨c'.val, Finset.mem_of_mem_erase c'.property⟩
+      have hne : (⟨c'.val, Finset.mem_of_mem_erase c'.property⟩ : hT.childrenFinset r r) ≠ c :=
+        fun h ↦ (Finset.ne_of_mem_erase c'.property) (congrArg Subtype.val h)
       exact hr.trans (dite_eq_right hne)
 
 private def eraseChildEquiv {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V}
     [DecidableRel T.Adj] (hT : T.IsTree) (r : V) (c : hT.childrenFinset r r) :
-    ↥((hT.childrenFinset r r).erase c.1) ≃
+    ↥((hT.childrenFinset r r).erase c.val) ≃
       ↑(Finset.univ.erase c : Finset ↥(hT.childrenFinset r r)) where
-  toFun c' := ⟨⟨c'.1, Finset.mem_of_mem_erase c'.2⟩,
+  toFun c' := ⟨⟨c'.val, Finset.mem_of_mem_erase c'.property⟩,
     Finset.mem_erase.mpr
-      ⟨fun h ↦ Finset.ne_of_mem_erase c'.2 (congrArg Subtype.val h), Finset.mem_univ _⟩⟩
-  invFun c' := ⟨c'.1.1, Finset.mem_erase.mpr
-    ⟨fun h ↦ (Finset.ne_of_mem_erase c'.2) (Subtype.ext h), c'.1.2⟩⟩
+      ⟨fun h ↦ Finset.ne_of_mem_erase c'.property (congrArg Subtype.val h), Finset.mem_univ _⟩⟩
+  invFun c' := ⟨c'.val.val, Finset.mem_erase.mpr
+    ⟨fun h ↦ (Finset.ne_of_mem_erase c'.property) (Subtype.ext h), c'.val.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
 
@@ -891,19 +905,19 @@ private lemma sum_matchedRoot_eq {V : Type*} [Fintype V] [DecidableEq V]
   rw [heq1]
   simp_rw [← Finset.sum_coe_sort (hT.childrenFinset r r)]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  have hrc : hT.IsChild r r c.1 := (hT.mem_childrenFinset_iff).mp c.2
+  have hrc : hT.IsChild r r c.val := (hT.mem_childrenFinset_iff).mp c.property
   have hbij :
-      (∑ M ∈ T.matchingFinsets.filter (fun M ↦ s(r, c.1) ∈ M),
+      (∑ M ∈ T.matchingFinsets.filter (fun M ↦ s(r, c.val) ∈ M),
           (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^ M.card *
             ∏ v ∈ Finset.univ \ M.biUnion Sym2.toFinset,
               Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X)) =
         ∑ M ∈ T.matchingFinsets.filter (fun M ↦ r ∉ M.biUnion Sym2.toFinset ∧
-            c.1 ∉ M.biUnion Sym2.toFinset),
+            c.val ∉ M.biUnion Sym2.toFinset),
           (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) *
             ((Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^ M.card *
-              ∏ v ∈ (Finset.univ \ M.biUnion Sym2.toFinset).erase r |>.erase c.1,
+              ∏ v ∈ (Finset.univ \ M.biUnion Sym2.toFinset).erase r |>.erase c.val,
                 Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X)) := by
-    refine Finset.sum_bij (fun M _ ↦ M.erase s(r, c.1)) (fun M hM ↦ ?_)
+    refine Finset.sum_bij (fun M _ ↦ M.erase s(r, c.val)) (fun M hM ↦ ?_)
       (fun M₁ hM₁ M₂ hM₂ h ↦ by
         rw [Finset.mem_filter] at hM₁ hM₂
         rw [← Finset.insert_erase hM₁.2, ← Finset.insert_erase hM₂.2, h])
@@ -923,12 +937,12 @@ private lemma sum_matchedRoot_eq {V : Type*} [Fintype V] [DecidableEq V]
         obtain ⟨e, he, hmem⟩ := Finset.mem_biUnion.mp hce
         have hdisj := hMset.2 (Finset.mem_of_mem_erase he) hM.2 (Finset.ne_of_mem_erase he)
         dsimp only at hdisj
-        have hce' : c.1 ∈ (e : Set V) := Sym2.mem_toFinset.mp hmem
+        have hce' : c.val ∈ (e : Set V) := Sym2.mem_toFinset.mp hmem
         exact Set.disjoint_left.mp hdisj hce' (by simp)
     · rw [Finset.mem_filter] at hM'
       have hM'set := (T.mem_matchingFinsets M').mp hM'.1
-      have hnot : s(r, c.1) ∉ M' := fun h ↦ hM'.2.1 (Finset.mem_biUnion.mpr ⟨_, h, by simp⟩)
-      refine ⟨insert s(r, c.1) M', Finset.mem_filter.mpr ⟨(T.mem_matchingFinsets _).mpr ⟨?_, ?_⟩,
+      have hnot : s(r, c.val) ∉ M' := fun h ↦ hM'.2.1 (Finset.mem_biUnion.mpr ⟨_, h, by simp⟩)
+      refine ⟨insert s(r, c.val) M', Finset.mem_filter.mpr ⟨(T.mem_matchingFinsets _).mpr ⟨?_, ?_⟩,
           Finset.mem_insert_self _ _⟩, Finset.erase_insert hnot⟩
       · intro e he
         rcases Finset.mem_insert.mp he with rfl | he
@@ -936,108 +950,109 @@ private lemma sum_matchedRoot_eq {V : Type*} [Fintype V] [DecidableEq V]
         · exact hM'set.1 he
       · rw [Finset.coe_insert, Set.pairwise_insert]
         refine ⟨hM'set.2, fun e he _ ↦ ?_⟩
-        have hdisj : Disjoint (s(r, c.1) : Set V) (e : Set V) :=
+        have hdisj : Disjoint (s(r, c.val) : Set V) (e : Set V) :=
           Set.disjoint_left.mpr fun x hx hxe ↦ by
             rcases Sym2.mem_iff.mp hx with rfl | rfl
             · exact hM'.2.1 (Finset.mem_biUnion.mpr ⟨e, he, Sym2.mem_toFinset.mpr hxe⟩)
             · exact hM'.2.2 (Finset.mem_biUnion.mpr ⟨e, he, Sym2.mem_toFinset.mpr hxe⟩)
         exact ⟨hdisj, hdisj.symm⟩
     · rw [Finset.mem_filter] at hM
-      have hcard : M.card = (M.erase s(r, c.1)).card + 1 :=
+      have hcard : M.card = (M.erase s(r, c.val)).card + 1 :=
         (Finset.card_erase_add_one hM.2).symm
       have hsdiff : Finset.univ \ M.biUnion Sym2.toFinset =
-          ((Finset.univ \ (M.erase s(r, c.1)).biUnion Sym2.toFinset).erase r).erase c.1 := by
+          ((Finset.univ \ (M.erase s(r, c.val)).biUnion Sym2.toFinset).erase r).erase c.val := by
         ext v
         simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_erase, Finset.mem_biUnion,
           Sym2.mem_toFinset, true_and, not_exists, not_and, ne_eq]
         constructor
         · intro hv
-          refine ⟨fun h ↦ hv s(r, c.1) hM.2 (by simp [h]),
-            ⟨fun h ↦ hv s(r, c.1) hM.2 (by simp [h]), fun e he hve ↦
+          refine ⟨fun h ↦ hv s(r, c.val) hM.2 (by simp [h]),
+            ⟨fun h ↦ hv s(r, c.val) hM.2 (by simp [h]), fun e he hve ↦
               hv e he.2 hve⟩⟩
         · rintro ⟨hvc, hvr, hv⟩ e he hve
-          rcases eq_or_ne e s(r, c.1) with rfl | hne
+          rcases eq_or_ne e s(r, c.val) with rfl | hne
           · rcases Sym2.mem_iff.mp hve with h | h <;> [exact hvr h; exact hvc h]
           · exact hv e ⟨hne, he⟩ hve
       rw [hcard, pow_succ', hsdiff, mul_assoc]
   rw [hbij, ← Finset.mul_sum]
   conv_rhs => rw [mul_assoc]
   congr 1
-  rw [rootedTreeFPoly_def, ← Finset.prod_coe_sort ((hT.childrenFinset r r).erase c.1)]
+  rw [rootedTreeFPoly_def, ← Finset.prod_coe_sort ((hT.childrenFinset r r).erase c.val)]
   simp_rw [rootedTreeSPoly_def]
-  rw [← Finset.sum_coe_sort ((T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets.filter
-    (fun M ↦ ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ ∉ M.biUnion Sym2.toFinset))]
-  let E1 : {M : (T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets //
-        ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ ∉ M.1.biUnion Sym2.toFinset} ≃
-      ↑((T.induce (hT.sectorFinset r c.1 : Set V)).matchingFinsets.filter fun M ↦
-        ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ ∉ M.biUnion Sym2.toFinset) :=
-    ⟨fun M ↦ ⟨M.1.1, Finset.mem_filter.mpr ⟨M.1.2, M.2⟩⟩,
-     fun M ↦ ⟨⟨M.1, (Finset.mem_filter.mp M.2).1⟩, (Finset.mem_filter.mp M.2).2⟩,
+  rw [← Finset.sum_coe_sort ((T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets.filter
+    (fun M ↦ ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ ∉ M.biUnion Sym2.toFinset))]
+  let E1 : {M : (T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets //
+        ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ ∉ M.val.biUnion Sym2.toFinset} ≃
+      ↑((T.induce (hT.sectorFinset r c.val : Set V)).matchingFinsets.filter fun M ↦
+        ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ ∉ M.biUnion Sym2.toFinset) :=
+    ⟨fun M ↦ ⟨M.val.val, Finset.mem_filter.mpr ⟨M.val.property, M.property⟩⟩,
+     fun M ↦ ⟨⟨M.val, (Finset.mem_filter.mp M.property).1⟩, (Finset.mem_filter.mp M.property).2⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Equiv.sum_comp E1]
   simp_rw [← Finset.sum_coe_sort
     (T.induce (hT.sectorFinset r _ : Set V)).matchingFinsets]
   rw [Fintype.prod_sum, Finset.sum_mul_sum]
   rw [← Finset.sum_coe_sort (T.matchingFinsets.filter (fun M ↦ r ∉ M.biUnion Sym2.toFinset ∧
-    c.1 ∉ M.biUnion Sym2.toFinset))]
+    c.val ∉ M.biUnion Sym2.toFinset))]
   let E0 : {M : T.matchingFinsets //
-        r ∉ M.1.biUnion Sym2.toFinset ∧ c.1 ∉ M.1.biUnion Sym2.toFinset} ≃
+        r ∉ M.val.biUnion Sym2.toFinset ∧ c.val ∉ M.val.biUnion Sym2.toFinset} ≃
       ↑(T.matchingFinsets.filter fun M ↦
-        r ∉ M.biUnion Sym2.toFinset ∧ c.1 ∉ M.biUnion Sym2.toFinset) :=
-    ⟨fun M ↦ ⟨M.1.1, Finset.mem_filter.mpr ⟨M.1.2, M.2⟩⟩,
-     fun M ↦ ⟨⟨M.1, (Finset.mem_filter.mp M.2).1⟩, (Finset.mem_filter.mp M.2).2⟩,
+        r ∉ M.biUnion Sym2.toFinset ∧ c.val ∉ M.biUnion Sym2.toFinset) :=
+    ⟨fun M ↦ ⟨M.val.val, Finset.mem_filter.mpr ⟨M.val.property, M.property⟩⟩,
+     fun M ↦ ⟨⟨M.val, (Finset.mem_filter.mp M.property).1⟩, (Finset.mem_filter.mp M.property).2⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Equiv.sum_comp E0, ← Equiv.sum_comp (sectorAvoidChildEquiv hT r c).symm,
     Fintype.sum_prod_type]
   refine Fintype.sum_congr _ _ fun M_c ↦ Fintype.sum_congr _ _ fun f' ↦ ?_
   let g : (c' : hT.childrenFinset r r) →
-      (T.induce (hT.sectorFinset r c'.1 : Set V)).matchingFinsets :=
-    fun c' ↦ if h : c' = c then h ▸ M_c.1 else f' ⟨c'.1, Finset.mem_erase.mpr
-      ⟨fun h' ↦ h (Subtype.ext h'), c'.2⟩⟩
-  have hEsym_val : ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).1.1 =
-      ((sectorUnmatchedEquiv hT r).symm g).1.1 := rfl
-  have hcard_g : ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).1.1.card =
-      M_c.1.1.card + ∑ c' : (hT.childrenFinset r r).erase c.1, (f' c').1.card := by
+      (T.induce (hT.sectorFinset r c'.val : Set V)).matchingFinsets :=
+    fun c' ↦ if h : c' = c then h ▸ M_c.val else f' ⟨c'.val, Finset.mem_erase.mpr
+      ⟨fun h' ↦ h (Subtype.ext h'), c'.property⟩⟩
+  have hEsym_val : ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).val.val =
+      ((sectorUnmatchedEquiv hT r).symm g).val.val := rfl
+  have hcard_g : ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).val.val.card =
+      M_c.val.val.card + ∑ c' : (hT.childrenFinset r r).erase c.val, (f' c').val.card := by
     rw [hEsym_val, card_sectorUnmatchedEquiv_symm]
-    change (∑ c' ∈ Finset.univ, (g c').1.card) = _
-    rw [← Finset.add_sum_erase Finset.univ (fun c' ↦ (g c').1.card) (Finset.mem_univ c)]
+    change (∑ c' ∈ Finset.univ, (g c').val.card) = _
+    rw [← Finset.add_sum_erase Finset.univ (fun c' ↦ (g c').val.card) (Finset.mem_univ c)]
     congr 1
-    · exact congrArg (fun m ↦ m.1.card) (dite_eq_left rfl : g c = M_c.1)
+    · exact congrArg (fun m ↦ m.val.card) (dite_eq_left rfl : g c = M_c.val)
     · rw [← Finset.sum_coe_sort (Finset.univ.erase c),
         ← Equiv.sum_comp (eraseChildEquiv hT r c).symm]
       refine Fintype.sum_congr _ _ fun c' ↦ ?_
-      have hne : c'.1 ≠ c := Finset.ne_of_mem_erase c'.2
-      have hg : g c'.1 = f' ((eraseChildEquiv hT r c).symm c') := dite_eq_right hne
+      have hne : c'.val ≠ c := Finset.ne_of_mem_erase c'.property
+      have hg : g c'.val = f' ((eraseChildEquiv hT r c).symm c') := dite_eq_right hne
       rw [hg]; rfl
   have hprod_g := prod_sdiff_sectorUnmatchedEquiv_symm hT r g
   have hfactor_c :
-      ∏ v ∈ (Finset.univ \ ((sectorUnmatchedEquiv hT r).symm g).1.1.biUnion Sym2.toFinset).erase r,
+      ∏ v ∈ (Finset.univ \
+          ((sectorUnmatchedEquiv hT r).symm g).val.val.biUnion Sym2.toFinset).erase r,
           Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) =
-        Polynomial.C (1 + Polynomial.C ((T.degree c.1 : ℤ) - 1) * Polynomial.X) *
-          ∏ v ∈ ((Finset.univ \ ((sectorUnmatchedEquiv hT r).symm g).1.1.biUnion
-            Sym2.toFinset).erase r).erase c.1,
+        Polynomial.C (1 + Polynomial.C ((T.degree c.val : ℤ) - 1) * Polynomial.X) *
+          ∏ v ∈ ((Finset.univ \ ((sectorUnmatchedEquiv hT r).symm g).val.val.biUnion
+            Sym2.toFinset).erase r).erase c.val,
             Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) := by
     refine (Finset.mul_prod_erase _ _ ?_).symm
     exact Finset.mem_erase.mpr ⟨hrc.ne.symm, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
-      fun hmem ↦ M_c.2 (by
+      fun hmem ↦ M_c.property (by
         have h := (mem_biUnion_sectorUnmatchedEquiv_symm hT r g (c := c)
-          (v := ⟨c.1, hT.self_mem_sectorFinset r c.1⟩)).mp hmem
-        have hg : g c = M_c.1 := dite_eq_left rfl
+          (v := ⟨c.val, hT.self_mem_sectorFinset r c.val⟩)).mp hmem
+        have hg : g c = M_c.val := dite_eq_left rfl
         rwa [hg] at h)⟩⟩
   have hprod_rhs :
-      (∏ v ∈ Finset.univ \ M_c.1.1.biUnion Sym2.toFinset,
-          Polynomial.C (1 + Polynomial.C (if v.1 = c.1 then
-            ((T.induce (hT.sectorFinset r c.1 : Set V)).degree v : ℤ)
-            else ((T.induce (hT.sectorFinset r c.1 : Set V)).degree v : ℤ) - 1) *
+      (∏ v ∈ Finset.univ \ M_c.val.val.biUnion Sym2.toFinset,
+          Polynomial.C (1 + Polynomial.C (if v.val = c.val then
+            ((T.induce (hT.sectorFinset r c.val : Set V)).degree v : ℤ)
+            else ((T.induce (hT.sectorFinset r c.val : Set V)).degree v : ℤ) - 1) *
               Polynomial.X)) =
-        Polynomial.C (1 + Polynomial.C ((T.degree c.1 : ℤ) - 1) * Polynomial.X) *
-          ∏ v ∈ (Finset.univ \ M_c.1.1.biUnion Sym2.toFinset).erase
-              ⟨c.1, hT.self_mem_sectorFinset r c.1⟩,
-            Polynomial.C (1 + Polynomial.C (((T.induce (hT.sectorFinset r c.1 : Set V)).degree v :
+        Polynomial.C (1 + Polynomial.C ((T.degree c.val : ℤ) - 1) * Polynomial.X) *
+          ∏ v ∈ (Finset.univ \ M_c.val.val.biUnion Sym2.toFinset).erase
+              ⟨c.val, hT.self_mem_sectorFinset r c.val⟩,
+            Polynomial.C (1 + Polynomial.C (((T.induce (hT.sectorFinset r c.val : Set V)).degree v :
               ℤ) - 1) * Polynomial.X) := by
-    have hc0 : ⟨c.1, hT.self_mem_sectorFinset r c.1⟩ ∈
-        Finset.univ \ M_c.1.1.biUnion Sym2.toFinset :=
-      Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, M_c.2⟩
+    have hc0 : ⟨c.val, hT.self_mem_sectorFinset r c.val⟩ ∈
+        Finset.univ \ M_c.val.val.biUnion Sym2.toFinset :=
+      Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, M_c.property⟩
     rw [← Finset.mul_prod_erase _ _ hc0, ite_eq_left rfl,
       ← degree_induce_sectorFinset_root hT hrc]
     congr 1
@@ -1045,77 +1060,81 @@ private lemma sum_matchedRoot_eq {V : Type*} [Fintype V] [DecidableEq V]
     · refine Finset.prod_congr rfl fun v hv ↦ ?_
       rw [ite_eq_right (fun h ↦ Finset.ne_of_mem_erase hv (Subtype.ext h))]
   have hc_domain :
-      Polynomial.C (1 + Polynomial.C ((T.degree c.1 : ℤ) - 1) * Polynomial.X) ≠ 0 :=
+      Polynomial.C (1 + Polynomial.C ((T.degree c.val : ℤ) - 1) * Polynomial.X) ≠ 0 :=
     Polynomial.C_ne_zero.mpr (fun h ↦ by
       have := congrArg (fun p : Polynomial ℤ ↦ p.coeff 0) h; simp at this)
   have hprod_g' :
-      Polynomial.C (1 + Polynomial.C ((T.degree c.1 : ℤ) - 1) * Polynomial.X) *
-          ∏ v ∈ ((Finset.univ \ ((sectorUnmatchedEquiv hT r).symm g).1.1.biUnion
-            Sym2.toFinset).erase r).erase c.1,
+      Polynomial.C (1 + Polynomial.C ((T.degree c.val : ℤ) - 1) * Polynomial.X) *
+          ∏ v ∈ ((Finset.univ \ ((sectorUnmatchedEquiv hT r).symm g).val.val.biUnion
+            Sym2.toFinset).erase r).erase c.val,
             Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) =
-        Polynomial.C (1 + Polynomial.C ((T.degree c.1 : ℤ) - 1) * Polynomial.X) *
-          ((∏ v ∈ (Finset.univ \ M_c.1.1.biUnion Sym2.toFinset).erase
-              ⟨c.1, hT.self_mem_sectorFinset r c.1⟩,
-              Polynomial.C (1 + Polynomial.C (((T.induce (hT.sectorFinset r c.1 : Set V)).degree v :
+        Polynomial.C (1 + Polynomial.C ((T.degree c.val : ℤ) - 1) * Polynomial.X) *
+          ((∏ v ∈ (Finset.univ \ M_c.val.val.biUnion Sym2.toFinset).erase
+              ⟨c.val, hT.self_mem_sectorFinset r c.val⟩,
+              Polynomial.C (1 +
+                  Polynomial.C (((T.induce (hT.sectorFinset r c.val : Set V)).degree v :
                 ℤ) - 1) * Polynomial.X)) *
-            ∏ c' : (hT.childrenFinset r r).erase c.1,
-              ∏ v ∈ Finset.univ \ (f' c').1.biUnion Sym2.toFinset,
-                Polynomial.C (1 + Polynomial.C (if v = ⟨c'.1, hT.self_mem_sectorFinset r c'.1⟩ then
-                  ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ)
-                  else ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ) - 1) *
+            ∏ c' : (hT.childrenFinset r r).erase c.val,
+              ∏ v ∈ Finset.univ \ (f' c').val.biUnion Sym2.toFinset,
+                Polynomial.C (1 + Polynomial.C (if v =
+                    ⟨c'.val, hT.self_mem_sectorFinset r c'.val⟩ then
+                  ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ)
+                  else ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ) - 1) *
                     Polynomial.X)) := by
     rw [← hfactor_c, hprod_g]
     change (∏ c' ∈ Finset.univ, _) = _
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ c)]
-    have hg0 : g c = M_c.1 := dite_eq_left rfl
+    have hg0 : g c = M_c.val := dite_eq_left rfl
     rw [hg0, hprod_rhs, mul_assoc]
     congr 2
     rw [← Finset.prod_coe_sort (Finset.univ.erase c),
       ← Equiv.prod_comp (eraseChildEquiv hT r c)]
     refine Fintype.prod_congr _ _ fun c' ↦ ?_
-    have hne : (⟨c'.1, Finset.mem_of_mem_erase c'.2⟩ : hT.childrenFinset r r) ≠ c :=
-      fun h ↦ (Finset.ne_of_mem_erase c'.2) (congrArg Subtype.val h)
-    have hg : g ⟨c'.1, Finset.mem_of_mem_erase c'.2⟩ = f' c' := dite_eq_right hne
+    have hne : (⟨c'.val, Finset.mem_of_mem_erase c'.property⟩ : hT.childrenFinset r r) ≠ c :=
+      fun h ↦ (Finset.ne_of_mem_erase c'.property) (congrArg Subtype.val h)
+    have hg : g ⟨c'.val, Finset.mem_of_mem_erase c'.property⟩ = f' c' := dite_eq_right hne
     have hsub :
-        (∏ v ∈ Finset.univ \ (g ⟨c'.1, Finset.mem_of_mem_erase c'.2⟩).1.biUnion Sym2.toFinset,
-            Polynomial.C (1 + Polynomial.C (if v.1 = c'.1 then
-              ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ)
-              else ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ) - 1) *
+        (∏ v ∈ Finset.univ \
+            (g ⟨c'.val, Finset.mem_of_mem_erase c'.property⟩).val.biUnion Sym2.toFinset,
+            Polynomial.C (1 + Polynomial.C (if v.val = c'.val then
+              ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ)
+              else ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ) - 1) *
                 Polynomial.X)) =
-          ∏ v ∈ Finset.univ \ (f' c').1.biUnion Sym2.toFinset,
-            Polynomial.C (1 + Polynomial.C (if v.1 = c'.1 then
-              ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ)
-              else ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ) - 1) *
+          ∏ v ∈ Finset.univ \ (f' c').val.biUnion Sym2.toFinset,
+            Polynomial.C (1 + Polynomial.C (if v.val = c'.val then
+              ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ)
+              else ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ) - 1) *
                 Polynomial.X) :=
-      congrArg (fun m : (T.induce (hT.sectorFinset r c'.1 : Set V)).matchingFinsets ↦
-        ∏ v ∈ Finset.univ \ m.1.biUnion Sym2.toFinset,
-          Polynomial.C (1 + Polynomial.C (if v.1 = c'.1 then
-            ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ)
-            else ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ) - 1) *
+      congrArg (fun m : (T.induce (hT.sectorFinset r c'.val : Set V)).matchingFinsets ↦
+        ∏ v ∈ Finset.univ \ m.val.biUnion Sym2.toFinset,
+          Polynomial.C (1 + Polynomial.C (if v.val = c'.val then
+            ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ)
+            else ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ) - 1) *
               Polynomial.X)) hg
     refine hsub.trans (Finset.prod_congr rfl fun v _ ↦ ?_)
-    by_cases hv : v.1 = c'.1
+    by_cases hv : v.val = c'.val
     · rw [ite_eq_left hv, ite_eq_left (Subtype.ext hv)]
     · rw [ite_eq_right hv, ite_eq_right (fun h ↦ hv (congrArg Subtype.val h))]
   have hsdiff_eq :
-      ∏ v ∈ ((Finset.univ \ ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).1.1.biUnion
-          Sym2.toFinset).erase r).erase c.1,
+      ∏ v ∈ ((Finset.univ \ ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).val.val.biUnion
+          Sym2.toFinset).erase r).erase c.val,
           Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) =
-        (∏ v ∈ (Finset.univ \ M_c.1.1.biUnion Sym2.toFinset).erase
-              ⟨c.1, hT.self_mem_sectorFinset r c.1⟩,
-            Polynomial.C (1 + Polynomial.C (((T.induce (hT.sectorFinset r c.1 : Set V)).degree v :
+        (∏ v ∈ (Finset.univ \ M_c.val.val.biUnion Sym2.toFinset).erase
+              ⟨c.val, hT.self_mem_sectorFinset r c.val⟩,
+            Polynomial.C (1 + Polynomial.C (((T.induce (hT.sectorFinset r c.val : Set V)).degree v :
               ℤ) - 1) * Polynomial.X)) *
-          ∏ c' : (hT.childrenFinset r r).erase c.1,
-            ∏ v ∈ Finset.univ \ (f' c').1.biUnion Sym2.toFinset,
-              Polynomial.C (1 + Polynomial.C (if v = ⟨c'.1, hT.self_mem_sectorFinset r c'.1⟩ then
-                ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ)
-                else ((T.induce (hT.sectorFinset r c'.1 : Set V)).degree v : ℤ) - 1) *
+          ∏ c' : (hT.childrenFinset r r).erase c.val,
+            ∏ v ∈ Finset.univ \ (f' c').val.biUnion Sym2.toFinset,
+              Polynomial.C (1 + Polynomial.C (if v =
+                  ⟨c'.val, hT.self_mem_sectorFinset r c'.val⟩ then
+                ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ)
+                else ((T.induce (hT.sectorFinset r c'.val : Set V)).degree v : ℤ) - 1) *
                   Polynomial.X) :=
     mul_left_cancel₀ hc_domain (hEsym_val ▸ hprod_g')
   change (Polynomial.C (Polynomial.X : Polynomial ℤ) * (Polynomial.X - 1)) ^
-      ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).1.1.card *
-    ∏ v ∈ ((Finset.univ \ ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).1.1.biUnion
-        Sym2.toFinset).erase r).erase c.1,
+      ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).val.val.card *
+    ∏ v ∈ ((Finset.univ \ ((sectorAvoidChildEquiv hT r c).symm (M_c, f')).val.val.biUnion
+        Sym2.toFinset).erase r).erase c.val,
       Polynomial.C (1 + Polynomial.C ((T.degree v : ℤ) - 1) * Polynomial.X) = _
   dsimp only [E1, Equiv.coe_fn_mk]
   rw [hcard_g, pow_add, ← Finset.prod_pow_eq_pow_sum, hsdiff_eq, Finset.prod_mul_distrib]
@@ -1156,8 +1175,8 @@ private lemma rootedTree_dp_strong {n : ℕ} :
   have hG_nonneg : GenPolyNonneg (hT.rootedTreeGPoly r) := by
     rw [IsTree.rootedTreeGPoly_def]
     refine genPolyNonneg_sum _ _ fun c _ ↦ genPolyNonneg_mul
-      (genPolyNonneg_add (hih c.1 c.2).2.1
-        (genPolyNonneg_mul genPolyNonneg_C_X (hih c.1 c.2).2.2.1))
+      (genPolyNonneg_add (hih c.val c.property).2.1
+        (genPolyNonneg_mul genPolyNonneg_C_X (hih c.val c.property).2.2.1))
       (genPolyNonneg_prod _ _ fun c' hc' ↦ (hih c' (Finset.mem_of_mem_erase hc')).2.2.2)
   have hS_eq : T.rootedTreeSPoly r = T.rootedTreeFPoly r +
       (Polynomial.C (Polynomial.X : Polynomial ℤ) * Polynomial.X) * hT.rootedTreeGPoly r := by
@@ -1214,7 +1233,7 @@ private lemma rootedTree_dp_strong {n : ℕ} :
     rw [hdeg_split, IsTree.rootedTreeGPoly_def, ← Finset.sum_attach (hT.childrenFinset r r),
       ← Finset.sum_attach (hT.childrenFinset r r), Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hS_c := (hih c.1 c.2).1
+    have hS_c := (hih c.val c.property).1
     rw [hS_c]; ring
   have hS_nonneg : GenPolyNonneg (T.rootedTreeSPoly r) := by
     rw [hS_eq]

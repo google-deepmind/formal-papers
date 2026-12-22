@@ -37,6 +37,11 @@ solution `PDE.IsOnePhaseStefanSolution 1 1 1 0 s₀ u₀ q u s` (under standard 
   `PaperLib.PDE.abs_v_le_of_volterraPair`.
 - `PaperLib.PDE.exists_isOnePhaseStefanSolution_of_volterraFamily`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

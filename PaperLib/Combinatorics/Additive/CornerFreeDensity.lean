@@ -57,6 +57,11 @@ $\{1, \dots, N\}^2$ under standard Lean axioms:
 * `Finset.CornerFreeSubSqrtLogConjecture`, `Finset.cornerFreeSubSqrtLogConjecture_iff_tendsto`,
   `Finset.CornerFreePolyLogLogConjecture`, `Finset.cornerFreePolyLogLogConjecture_iff_exists_nat`,
   `Finset.CornerFreePolyLogLogConjecture.to_subSqrtLog`.
+
+## References
+
+* Nati Linial, Adi Shraibman, *Larger Corner-Free Sets from Better NOF Exactly-$N$ Protocols*,
+  arXiv:2102.00421 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,7 +492,7 @@ private lemma two_thirds_le_log_two : (2 / 3 : ℝ) ≤ Real.log 2 := by
       (1 / 2 : ℝ) ≤ (23 / 24 : ℝ) ^ 16 := by norm_num
       _ ≤ (Real.exp (-1 / 24)) ^ 16 := pow_le_pow_left₀ (by norm_num) h1 16
       _ = Real.exp (-2 / 3) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
   have h3 : Real.exp (2 / 3) ≤ 2 := by
     have hmul : Real.exp (2 / 3) * Real.exp (-2 / 3) = 1 := by
@@ -534,7 +539,7 @@ private lemma behrend_u_ge_two_mul {L s r : ℝ} {n : ℕ}
     calc
       (1 + y) ^ 16 ≤ (Real.exp y) ^ 16 := pow_le_pow_left₀ (by positivity) h2 16
       _ = Real.exp (16 * y) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
   have hu_exp : (2 : ℝ) ^ (L / (n : ℝ) - 1) = Real.exp (16 * y) := by
     rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]

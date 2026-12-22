@@ -47,6 +47,12 @@ inner-product forms and on real inner-product spaces.
   `AndersonAcceleration.andersonResidual_affine_contraction_eq_zero`,
   `AndersonAcceleration.andersonGain_euclid_pair_strict_between`,
   `AndersonAcceleration.depthOneGainBound_pos`.
+
+## References
+
+* Sara Pollock, Leo Rebholz, Xuemin Tu, Mengying Xiao, *Analysis of the Picard-Newton iteration
+  for the Navier-Stokes equations: global stability and quadratic convergence*, arXiv:2402.12304
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

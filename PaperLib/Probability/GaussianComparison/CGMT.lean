@@ -39,6 +39,11 @@ $1 \times 1$ nonconvex counterexample to upper-tail CGMT.
 * `ProbabilityTheory.cgmt_nonconvex_upper_tail_counterexample`: $1 \times 1$ nonconvex
   sharpness counterexample showing failure of the upper-tail CGMT bound when `Convex ℝ S_x` is
   dropped.
+
+## References
+
+* Mihailo Stojnic, *Exact objectives of random linear programs and mean widths of random
+  polyhedrons*, arXiv:2403.03637 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,11 +60,11 @@ namespace ProbabilityTheory
 section MinimaxDuality
 
 private lemma iSup_subtype_eq_sSup_image {β : Type*} (S_y : Set β) (f : β → ℝ) :
-    (⨆ y : S_y, f y.1) = sSup (f '' S_y) := by
+    (⨆ y : S_y, f y.val) = sSup (f '' S_y) := by
   rw [iSup]; congr 1; ext r; simp
 
 private lemma iInf_subtype_eq_sInf_image {α : Type*} (S_x : Set α) (g : α → ℝ) :
-    (⨅ x : S_x, g x.1) = sInf (g '' S_x) := by
+    (⨅ x : S_x, g x.val) = sInf (g '' S_x) := by
   rw [iInf]; congr 1; ext r; simp
 
 /-- `gordonMinMax S_x S_y L` coincides unconditionally with `GameTheory.minimaxValue S_x S_y L`. -/
@@ -74,7 +79,7 @@ theorem gordonMinMax_eq_minimaxValue {α β : Type*} (S_x : Set α) (S_y : Set �
 
 private lemma maximinValue_eq_iSup_iInf {α β : Type*} (S_x : Set α) (S_y : Set β)
     (L : α → β → ℝ) :
-    GameTheory.maximinValue S_x S_y L = ⨆ y : S_y, ⨅ x : S_x, L x.1 y.1 := by
+    GameTheory.maximinValue S_x S_y L = ⨆ y : S_y, ⨅ x : S_x, L x.val y.val := by
   rw [GameTheory.maximinValue_def, iSup]
   congr 1; ext r
   simp only [Set.mem_image, Set.mem_range, Subtype.exists, exists_prop]
@@ -241,7 +246,7 @@ theorem gordonMinMax_eq_iSup_iInf_of_convexOn_concaveOn
     (hconv : ∀ y ∈ S_y, ConvexOn ℝ S_x (fun x ↦ L x y))
     (hcont_y : ∀ x ∈ S_x, ContinuousOn (fun y ↦ L x y) S_y)
     (hconc : ∀ x ∈ S_x, ConcaveOn ℝ S_y (fun y ↦ L x y)) :
-    gordonMinMax S_x S_y L = ⨆ y : S_y, ⨅ x : S_x, L x.1 y.1 :=
+    gordonMinMax S_x S_y L = ⨆ y : S_y, ⨅ x : S_x, L x.val y.val :=
   (gordonMinMax_eq_maximinValue_of_convexOn_concaveOn
     hSx_ne hSx hSy_ne hSy hcont_x hconv hcont_y hconc).trans
     (maximinValue_eq_iSup_iInf S_x S_y L)
@@ -279,10 +284,10 @@ private lemma bdd_of_abs_le' {α β : Type*} {S_x : Set α} {S_y : Set β}
     (∀ x ∈ S_x, BddAbove (Set.range fun y : S_y ↦ L x y)) ∧
       BddBelow (Set.range fun x : S_x ↦ ⨆ y : S_y, L x y) := by
   have hb : ∀ x ∈ S_x, BddAbove (Set.range fun y : S_y ↦ L x y) := fun x hx ↦
-    ⟨M, Set.forall_mem_range.mpr fun y ↦ (abs_le.mp (hM x hx y.1 y.2)).2⟩
+    ⟨M, Set.forall_mem_range.mpr fun y ↦ (abs_le.mp (hM x hx y.val y.property)).2⟩
   obtain ⟨y₀, hy₀⟩ := hSy
   refine ⟨hb, ⟨-M, Set.forall_mem_range.mpr fun x ↦ ?_⟩⟩
-  exact (abs_le.mp (hM x.1 x.2 y₀ hy₀)).1.trans (le_ciSup (hb x.1 x.2) ⟨y₀, hy₀⟩)
+  exact (abs_le.mp (hM x.val x.property y₀ hy₀)).1.trans (le_ciSup (hb x.val x.property) ⟨y₀, hy₀⟩)
 
 private lemma abs_gordonMinMax_sub_le' {α β : Type*} {S_x : Set α} {S_y : Set β}
     (hSx : S_x.Nonempty) (hSy : S_y.Nonempty) {L₁ L₂ : α → β → ℝ}
@@ -300,8 +305,8 @@ private lemma abs_gordonMinMax_sub_le' {α β : Type*} {S_x : Set α} {S_y : Set
     intro A B hB hlA hAB
     have hlow : gordonMinMax S_x S_y A - δ ≤ gordonMinMax S_x S_y B :=
       le_ciInf fun x ↦ sub_le_iff_le_add.mpr <| (ciInf_le hlA x).trans <|
-        ciSup_le fun y ↦ (hAB x.1 x.2 y.1 y.2).trans <| by
-          have := le_ciSup (hB x.1 x.2) y; linarith
+        ciSup_le fun y ↦ (hAB x.val x.property y.val y.property).trans <| by
+          have := le_ciSup (hB x.val x.property) y; linarith
     linarith
   refine abs_sub_le_iff.mpr ⟨hle hb2 hl1 fun x hx y hy ↦ ?_, hle hb1 hl2 fun x hx y hy ↦ ?_⟩
   · linarith [(abs_le.mp (hδ x hx y hy)).2]
@@ -1050,41 +1055,41 @@ private lemma witness_primal_eq_abs (G : Matrix (Fin 1) (Fin 1) ℝ) :
   let ψ : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1) → ℝ := fun _ _ ↦ 0
   have he₀_0 : e₀ 0 = 1 := by simp [e₀]
   have hsup_x (x : S_x) :
-      (⨆ y : S_y, gordonPrimalKernel ψ G x.1 y.1) = |G 0 0| := by
-    have hx_abs : |x.1 0| = 1 := by
-      rcases x.2 with h | h
+      (⨆ y : S_y, gordonPrimalKernel ψ G x.val y.val) = |G 0 0| := by
+    have hx_abs : |x.val 0| = 1 := by
+      rcases x.property with h | h
       · simp [h, e₀]
       · simp [Set.mem_singleton_iff.mp h, e₀]
     have hkern (y : EuclideanSpace ℝ (Fin 1)) :
-        gordonPrimalKernel ψ G x.1 y = y 0 * (G 0 0 * x.1 0) := by
+        gordonPrimalKernel ψ G x.val y = y 0 * (G 0 0 * x.val 0) := by
       simp only [gordonPrimalKernel_def, ψ, add_zero, PiLp.inner_apply, RCLike.inner_apply,
         starRingEnd_apply, star_trivial, Fin.sum_univ_one, Matrix.mulVec, dotProduct]
       ring
-    have hub : ∀ y : S_y, gordonPrimalKernel ψ G x.1 y.1 ≤ |G 0 0| := fun y ↦ by
-      rw [hkern y.1]
-      calc y.1 0 * (G 0 0 * x.1 0) ≤ |y.1 0 * (G 0 0 * x.1 0)| := le_abs_self _
-        _ = |y.1 0| * |G 0 0| * |x.1 0| := by rw [abs_mul, abs_mul, mul_assoc]
+    have hub : ∀ y : S_y, gordonPrimalKernel ψ G x.val y.val ≤ |G 0 0| := fun y ↦ by
+      rw [hkern y.val]
+      calc y.val 0 * (G 0 0 * x.val 0) ≤ |y.val 0 * (G 0 0 * x.val 0)| := le_abs_self _
+        _ = |y.val 0| * |G 0 0| * |x.val 0| := by rw [abs_mul, abs_mul, mul_assoc]
         _ ≤ 1 * |G 0 0| * 1 := by
             rw [hx_abs]; exact mul_le_mul_of_nonneg_right
-              (mul_le_mul_of_nonneg_right ((closedBall_finOne_mem_iff y.1 1).mp y.2)
+              (mul_le_mul_of_nonneg_right ((closedBall_finOne_mem_iff y.val 1).mp y.property)
                 (abs_nonneg _)) zero_le_one
         _ = |G 0 0| := by ring
-    let s : ℝ := if 0 ≤ G 0 0 * x.1 0 then 1 else -1
-    have hs_abs : |s| = 1 := by by_cases h : 0 ≤ G 0 0 * x.1 0 <;> simp [s, h]
-    have hs_mul : s * (G 0 0 * x.1 0) = |G 0 0| := by
-      have habs : |G 0 0| = |G 0 0 * x.1 0| := by rw [abs_mul, hx_abs, mul_one]
+    let s : ℝ := if 0 ≤ G 0 0 * x.val 0 then 1 else -1
+    have hs_abs : |s| = 1 := by by_cases h : 0 ≤ G 0 0 * x.val 0 <;> simp [s, h]
+    have hs_mul : s * (G 0 0 * x.val 0) = |G 0 0| := by
+      have habs : |G 0 0| = |G 0 0 * x.val 0| := by rw [abs_mul, hx_abs, mul_one]
       rw [habs]
-      by_cases h : 0 ≤ G 0 0 * x.1 0
+      by_cases h : 0 ≤ G 0 0 * x.val 0
       · simp [s, h, abs_of_nonneg h]
       · simp [s, h, abs_of_neg (lt_of_not_ge h)]
     have hy₀ : s • e₀ ∈ S_y := (closedBall_finOne_mem_iff _ 1).mpr (by simp [he₀_0, hs_abs])
-    have hval : gordonPrimalKernel ψ G x.1 (s • e₀) = |G 0 0| := by
+    have hval : gordonPrimalKernel ψ G x.val (s • e₀) = |G 0 0| := by
       rw [hkern]; simp [he₀_0, hs_mul]
     refine le_antisymm (ciSup_le hub) ?_
     rw [← hval]
     exact le_ciSup ⟨|G 0 0|, Set.forall_mem_range.mpr hub⟩ ⟨s • e₀, hy₀⟩
   have : Nonempty S_x := ⟨e₀, Set.mem_insert_of_mem _ rfl⟩
-  have hfun : (fun x : S_x ↦ ⨆ y : S_y, gordonPrimalKernel ψ G x.1 y.1) = fun _ ↦ |G 0 0| :=
+  have hfun : (fun x : S_x ↦ ⨆ y : S_y, gordonPrimalKernel ψ G x.val y.val) = fun _ ↦ |G 0 0| :=
     funext hsup_x
   rw [gordonPrimalVal_def, gordonMinMax_def]
   exact (congrArg iInf hfun).trans ciInf_const
@@ -1111,12 +1116,12 @@ private lemma witness_aux_eq_max (p : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
       simp [gordonAuxKernel_def, ψ, PiLp.inner_apply, hx_norm, hy_norm, mul_comm]
     have hub :
         ∀ y : S_y, gordonAuxKernel ψ p.1 p.2 x y ≤ max 0 (|p.1 0| + p.2 0 * x 0) := fun y ↦ by
-      rw [hkern y.1]
-      have hy1 := (closedBall_finOne_mem_iff y.1 1).mp y.2
-      calc p.1 0 * y.1 0 + |y.1 0| * (p.2 0 * x 0)
-          ≤ |p.1 0 * y.1 0| + |y.1 0| * (p.2 0 * x 0) := add_le_add (le_abs_self _) le_rfl
-        _ = |y.1 0| * (|p.1 0| + p.2 0 * x 0) := by rw [abs_mul]; ring
-        _ ≤ |y.1 0| * max 0 (|p.1 0| + p.2 0 * x 0) :=
+      rw [hkern y.val]
+      have hy1 := (closedBall_finOne_mem_iff y.val 1).mp y.property
+      calc p.1 0 * y.val 0 + |y.val 0| * (p.2 0 * x 0)
+          ≤ |p.1 0 * y.val 0| + |y.val 0| * (p.2 0 * x 0) := add_le_add (le_abs_self _) le_rfl
+        _ = |y.val 0| * (|p.1 0| + p.2 0 * x 0) := by rw [abs_mul]; ring
+        _ ≤ |y.val 0| * max 0 (|p.1 0| + p.2 0 * x 0) :=
             mul_le_mul_of_nonneg_left (le_max_right _ _) (abs_nonneg _)
         _ ≤ 1 * max 0 (|p.1 0| + p.2 0 * x 0) :=
             mul_le_mul_of_nonneg_right hy1 (le_max_left _ _)
@@ -1156,8 +1161,8 @@ private lemma witness_aux_eq_max (p : (Fin 1 → ℝ) × (Fin 1 → ℝ)) :
         (by rw [hsup_x e₀ (Set.mem_insert_of_mem _ rfl), he₀_0, mul_one])
     · exact (ciInf_le (Finite.bddBelow_range _) ⟨-e₀, Set.mem_insert _ _⟩).trans_eq
         (by rw [hsup_x (-e₀) (Set.mem_insert _ _)]; simp [he₀_0, sub_eq_add_neg])
-  · rw [hsup_x x.1 x.2, ← hmin_eq]
-    rcases x.2 with h1 | h1
+  · rw [hsup_x x.val x.property, ← hmin_eq]
+    rcases x.property with h1 | h1
     · rw [h1]; simp [he₀_0, sub_eq_add_neg]
     · rw [h1]; simp [he₀_0]
 
@@ -1271,7 +1276,7 @@ private lemma witness_gaussianQ_strict :
       pow_lt_pow_left₀ hQ2_ub (gaussianQ_nonneg _) two_ne_zero
     have hrhs : 4 * (Real.exp (-4) / (2 * √2 * √(2 * Real.pi))) ^ 2 =
         Real.exp (-8) / (4 * Real.pi) := by
-      rw [div_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-4 : ℝ) = -8 by norm_num,
+      rw [div_pow, ← exp_natCast_mul, show (2 : ℕ) * (-4 : ℝ) = -8 by norm_num,
         mul_pow, mul_pow, Real.sq_sqrt two_pos.le, Real.sq_sqrt (by positivity)]
       ring
     linarith

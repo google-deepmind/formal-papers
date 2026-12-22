@@ -56,6 +56,11 @@ cell families, top-down maximal-cardinality possible edges, and subcomplex trimm
   `MvPolynomial.isHomogeneousAcyclicMatching_iUnion_cellLcm_fiber`,
   `MvPolynomial.cellBridges_eq_empty_of_isCriticalCell_of_isBridgeFriendlyOrder`
 - `MvPolynomial.bmWitnessIdeal`, `MvPolynomial.bmWitnessIdeal_properties`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,7 +232,7 @@ lemma smallestBridge?_def (ord : LinearOrder (minimalMonomialGenFinset I)) (σ :
     (ord : LinearOrder (minimalMonomialGenFinset I)) {σ : TaylorCell I} :
     smallestBridge? ord σ = none ↔ cellBridges I σ = ∅ := by
   rw [smallestBridge?_def]; split_ifs with h
-  · simp [Finset.nonempty_iff_ne_empty.mp h]
+  · simp [Finset.ne_empty_iff_nonempty.mpr h]
   · simp [Finset.not_nonempty_iff_eq_empty.mp h]
 @[simp, grind =] theorem smallestBridge?_eq_some_iff
     (ord : LinearOrder (minimalMonomialGenFinset I)) {σ : TaylorCell I}

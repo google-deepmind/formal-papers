@@ -4,9 +4,9 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Projection
 import TauCeti.InformationTheory.KullbackLeibler.Variational
@@ -50,15 +50,14 @@ observables, and derives Marton's bounded-diameter inequality, the standard and 
   `InformationTheory.wassersteinEDist_sq_le_of_measure_diff_eq_zero_of_dist_le_real`:
   bounded-diameter Marton transportation–entropy inequality `T₁(D² / 4)`.
 * `InformationTheory.hasFiniteMoment_stdGaussian`,
-  `InformationTheory.hasSubgaussianMGF_stdGaussian_of_lipschitzWith`,
   `InformationTheory.hasTransportEntropy_stdGaussian`,
-  `InformationTheory.hasTransportEntropy_gaussianReal`: sub-Gaussian concentration of `K`-Lipschitz
-  functions under `ProbabilityTheory.stdGaussian E` and the `T₁(π² / 4)` and `T₁(π² v / 4)` bounds.
-* `InformationTheory.rademacherMeasure`, `InformationTheory.hasTransportEntropy_rademacherMeasure`,
+  `InformationTheory.hasTransportEntropy_gaussianReal`: finite moments and the `T₁(π² / 4)` and
+  `T₁(π² v / 4)` bounds for standard and univariate Gaussian measures.
+* `InformationTheory.hasTransportEntropy_rademacherMeasure`,
   `InformationTheory.not_hasTransportEntropy_rademacherMeasure_half`,
   `InformationTheory.exists_hasTransportEntropy`,
-  `InformationTheory.exists_not_hasTransportEntropy`: symmetric Rademacher probability measure on
-  `ℝ`, sharp `T₁(1)` vs `¬ T₁(1 / 2)` calibration, and nontriviality witnesses.
+  `InformationTheory.exists_not_hasTransportEntropy`: sharp `T₁(1)` vs `¬ T₁(1 / 2)` calibration
+  on `TauCeti.Probability.rademacherMeasure` and nontriviality witnesses.
 -/
 
 public section
@@ -178,7 +177,7 @@ theorem HasTransportEntropy.map {ν : Measure X} [IsProbabilityMeasure ν]
     rw [← hmap]
     exact TauCeti.wassersteinEDist_map_le_mul hdY hg hLip μ ν
   calc TauCeti.wassersteinEDist 1 μ' (ν.map g) ^ 2
-      ≤ ((L : ℝ≥0∞) * TauCeti.wassersteinEDist 1 μ ν) ^ 2 := pow_le_pow_left' hw 2
+      ≤ ((L : ℝ≥0∞) * TauCeti.wassersteinEDist 1 μ ν) ^ 2 := pow_le_pow_left hw 2
     _ = (L : ℝ≥0∞) ^ 2 * TauCeti.wassersteinEDist 1 μ ν ^ 2 := mul_pow _ _ 2
     _ ≤ (L : ℝ≥0∞) ^ 2 * (2 * (c : ℝ≥0∞) * klDiv μ ν) :=
         mul_le_mul_right (hν μ hμprob hkl) _
@@ -319,7 +318,7 @@ private lemma hasSubgaussianMGF_of_hasTransportEntropy {ν : Measure X} [IsProba
     have hw_sq : u ^ 2 ≤ 2 * (c : ℝ) * (klDiv μn ν).toReal := by
       have hsq : ENNReal.ofReal (|u| ^ 2) ≤ 2 * (c : ℝ≥0∞) * klDiv μn ν := by
         rw [ENNReal.ofReal_pow (abs_nonneg u) 2]
-        exact (pow_le_pow_left' hw1 2).trans (hT μn hμn_prob hkl_fin)
+        exact (pow_le_pow_left hw1 2).trans (hT μn hμn_prob hkl_fin)
       have htop : 2 * (c : ℝ≥0∞) * klDiv μn ν ≠ ∞ :=
         ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top) hkl_fin
       have hreal := (ENNReal.ofReal_le_iff_le_toReal htop).mp hsq
@@ -499,7 +498,7 @@ private lemma hasTransportEntropy_of_forall_lipschitzWith_hasSubgaussianMGF {ν 
         linarith [show 2 * (c : ℝ) * (klDiv μ ν).toReal = K from rfl]
       exact Real.le_sqrt_of_sq_le hsq
     calc TauCeti.wassersteinEDist 1 μ ν ^ 2
-        ≤ ENNReal.ofReal √K ^ 2 := pow_le_pow_left' hw_le 2
+        ≤ ENNReal.ofReal √K ^ 2 := pow_le_pow_left hw_le 2
       _ = ENNReal.ofReal (√K ^ 2) := (ENNReal.ofReal_pow (sqrt_nonneg K) 2).symm
       _ = ENNReal.ofReal K := by rw [sq_sqrt hK0]
       _ = 2 * (c : ℝ≥0∞) * klDiv μ ν := by
@@ -662,45 +661,6 @@ theorem hasFiniteMoment_stdGaussian (p : ℝ≥0∞) (hp : p ≠ ∞) :
   exact (memLp_congr_eNorm hid.aestronglyMeasurable measurable_edist_right.aestronglyMeasurable
     (.of_forall fun y ↦ by simp [eDist_eq_eNorm_sub])).mp hid
 
-/-- Every `K`-Lipschitz function `f : E → ℝ` on a finite-dimensional real inner product space `E`
-has `(π² K² / 4)`-sub-Gaussian centered moment-generating function under `stdGaussian E`. -/
-theorem hasSubgaussianMGF_stdGaussian_of_lipschitzWith {K : ℝ≥0} {f : E → ℝ}
-    (hf : LipschitzWith K f) :
-    HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂stdGaussian E)
-      (NNReal.pi ^ 2 / 4 * K ^ 2) (stdGaussian E) := by
-  have hmom := hasFiniteMoment_stdGaussian (E := E) 1 ENNReal.one_ne_top
-  have hex (n : ℕ) : ∃ g : E → ℝ, ContDiff ℝ 1 g ∧ LipschitzWith K g ∧
-      ∀ x, dist (g x) (f x) < 1 / ((n : ℝ) + 1) := by
-    open scoped ContDiff in
-    obtain ⟨g, hgs, hgl, hgd⟩ := hf.exists_contDiff_lipschitzWith_dist_lt
-      (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1))
-    exact ⟨g, hgs.of_le (by simp), hgl, hgd⟩
-  choose fn hfn_diff hfn_lip hfn_dist using hex
-  let gn : ℕ → E → ℝ := fun n x ↦ fn n x - ∫ y, fn n y ∂stdGaussian E
-  have hgn_sub (n : ℕ) : HasSubgaussianMGF (gn n) (NNReal.pi ^ 2 / 4 * K ^ 2) (stdGaussian E) :=
-    TauCeti.Probability.hasSubgaussianMGF_stdGaussian_sub_integral (hfn_diff n)
-      (fun x ↦ norm_fderiv_le_of_lipschitz ℝ (hfn_lip n))
-  have hinv : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hfn_tend (x : E) : Tendsto (fun n ↦ fn n x) atTop (𝓝 (f x)) :=
-    tendsto_iff_dist_tendsto_zero.mpr <| squeeze_zero (fun _ ↦ dist_nonneg)
-      (fun n ↦ (hfn_dist n x).le) hinv
-  have hint_tend : Tendsto (fun n ↦ ∫ y, fn n y ∂stdGaussian E) atTop
-      (𝓝 (∫ y, f y ∂stdGaussian E)) := by
-    refine tendsto_iff_dist_tendsto_zero.mpr <| squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hinv
-    rw [Real.dist_eq, ← integral_sub (hmom.integrable_of_lipschitzWith (hfn_lip n))
-      (hmom.integrable_of_lipschitzWith hf)]
-    calc |∫ y, (fn n y - f y) ∂stdGaussian E|
-        ≤ ∫ y, |fn n y - f y| ∂stdGaussian E := abs_integral_le_integral_abs
-      _ ≤ ∫ _, (1 / ((n : ℝ) + 1)) ∂stdGaussian E :=
-          integral_mono (((hmom.integrable_of_lipschitzWith (hfn_lip n)).sub
-            (hmom.integrable_of_lipschitzWith hf)).abs) (integrable_const _)
-            (fun y ↦ by rw [← Real.dist_eq]; exact (hfn_dist n y).le)
-      _ = 1 / ((n : ℝ) + 1) := by simp
-  exact hasSubgaussianMGF_of_tendsto (hf.continuous.measurable.sub measurable_const)
-    (fun n ↦ (hfn_lip n).continuous.measurable.sub measurable_const) hgn_sub
-    (fun x ↦ (hfn_tend x).sub hint_tend)
-
 /-- **Standard Gaussian `L¹` transportation–entropy inequality**: on a finite-dimensional real inner
 product space `E`, `ProbabilityTheory.stdGaussian E` satisfies
 `HasTransportEntropy (stdGaussian E) (NNReal.pi ^ 2 / 4)`. -/
@@ -708,7 +668,7 @@ theorem hasTransportEntropy_stdGaussian :
     HasTransportEntropy (stdGaussian E) (NNReal.pi ^ 2 / 4) :=
   (hasTransportEntropy_iff_forall_lipschitzWith_hasSubgaussianMGF
     (hasFiniteMoment_stdGaussian 1 ENNReal.one_ne_top)).mpr fun _ hf ↦ by
-    simpa using hasSubgaussianMGF_stdGaussian_of_lipschitzWith hf
+    simpa using hf.hasSubgaussianMGF_stdGaussian_sub_integral
 
 private lemma stdGaussian_real_eq_gaussianReal : stdGaussian ℝ = gaussianReal 0 1 := by
   apply Measure.ext_of_charFun
@@ -753,7 +713,7 @@ private lemma isProbabilityMeasure_twoPoint {X : Type*} [MeasurableSpace X] (x y
 private lemma hasTransportEntropy_twoPoint {X : Type*} [MetricSpace X] [SecondCountableTopology X]
     [MeasurableSpace X] [BorelSpace X] [StandardBorelSpace X] (x y : X) :
     HasTransportEntropy ((2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y)
-      (nndist x y ^ 2 / 4) := by
+      (nnDist x y ^ 2 / 4) := by
   let ν : Measure X := (2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y
   have : IsProbabilityMeasure ν := isProbabilityMeasure_twoPoint x y
   have hS : ν (univ \ ({x, y} : Set X)) = 0 := by
@@ -809,26 +769,26 @@ private lemma wassersteinEDist_one_dirac_twoPoint {X : Type*} [MetricSpace X]
 private lemma not_hasTransportEntropy_twoPoint {X : Type*} [MetricSpace X]
     [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X] {x y : X} (hxy : x ≠ y) :
     ¬ HasTransportEntropy ((2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y)
-        (nndist x y ^ 2 / 8) := by
+        (nnDist x y ^ 2 / 8) := by
   have hkl_eq := klDiv_dirac_twoPoint hxy
   have hw_eq := wassersteinEDist_one_dirac_twoPoint x y
   intro hT
   have hle := hT (Measure.dirac x) inferInstance (by rw [hkl_eq]; exact ENNReal.ofReal_ne_top)
-  rw [hw_eq, hkl_eq, edist_nndist] at hle
+  rw [hw_eq, hkl_eq, eDist_nnDist] at hle
   have hd_pos : 0 < dist x y := dist_pos.mpr hxy
-  have hlhs : ((2⁻¹ : ℝ≥0∞) * (nndist x y : ℝ≥0∞)) ^ 2 =
+  have hlhs : ((2⁻¹ : ℝ≥0∞) * (nnDist x y : ℝ≥0∞)) ^ 2 =
       ENNReal.ofReal (dist x y ^ 2 / 4) := by
     have hcoe : (2⁻¹ : ℝ≥0∞) = ((2⁻¹ : ℝ≥0) : ℝ≥0∞) := by simp
     rw [hcoe, ← ENNReal.coe_mul, ← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal]
     congr 1
-    push_cast [coe_nndist]
+    push_cast [coe_nnDist]
     ring
-  have hrhs : 2 * ((nndist x y ^ 2 / 8 : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (log 2) =
+  have hrhs : 2 * ((nnDist x y ^ 2 / 8 : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (log 2) =
       ENNReal.ofReal (dist x y ^ 2 / 4 * log 2) := by
-    have h2 : (2 : ℝ≥0∞) * ((nndist x y ^ 2 / 8 : ℝ≥0) : ℝ≥0∞) =
+    have h2 : (2 : ℝ≥0∞) * ((nnDist x y ^ 2 / 8 : ℝ≥0) : ℝ≥0∞) =
         ENNReal.ofReal (dist x y ^ 2 / 4) := by
-      change ((2 * (nndist x y ^ 2 / 8) : ℝ≥0) : ℝ≥0∞) = _
-      rw [← ENNReal.ofReal_coe_nnreal]; congr 1; push_cast [coe_nndist]; ring
+      change ((2 * (nnDist x y ^ 2 / 8) : ℝ≥0) : ℝ≥0∞) = _
+      rw [← ENNReal.ofReal_coe_nnreal]; congr 1; push_cast [coe_nnDist]; ring
     rw [h2, ← ENNReal.ofReal_mul (by positivity)]
   rw [hlhs, hrhs] at hle
   have hreal : dist x y ^ 2 / 4 ≤ dist x y ^ 2 / 4 * log 2 :=
@@ -838,64 +798,43 @@ private lemma not_hasTransportEntropy_twoPoint {X : Type*} [MetricSpace X]
     linarith [add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
   nlinarith [sq_pos_of_pos hd_pos]
 
-/-- The symmetric Rademacher probability measure `(1 / 2) • δ₁ + (1 / 2) • δ₋₁` on `ℝ`. -/
-noncomputable def rademacherMeasure : Measure ℝ :=
-  (2⁻¹ : ℝ≥0) • Measure.dirac 1 + (2⁻¹ : ℝ≥0) • Measure.dirac (-1)
+private lemma rademacherMeasure_eq_twoPoint :
+    TauCeti.Probability.rademacherMeasure =
+      (2⁻¹ : ℝ≥0) • Measure.dirac (1 : ℝ) + (2⁻¹ : ℝ≥0) • Measure.dirac (-1 : ℝ) := by
+  rw [TauCeti.Probability.rademacherMeasure_eq, add_comm]
+  simp [ENNReal.smul_def, one_div]
 
-/-- Definitional unfolding of `InformationTheory.rademacherMeasure`. -/
-theorem rademacherMeasure_def :
-    rademacherMeasure =
-      (2⁻¹ : ℝ≥0) • Measure.dirac 1 + (2⁻¹ : ℝ≥0) • Measure.dirac (-1) := by rfl
-
-/-- `InformationTheory.rademacherMeasure` is a probability measure on `ℝ`. -/
-instance instIsProbabilityMeasureRademacherMeasure :
-    IsProbabilityMeasure rademacherMeasure :=
-  isProbabilityMeasure_twoPoint 1 (-1)
-
-/-- Evaluation of `rademacherMeasure` on a measurable set `s ⊆ ℝ`. -/
-@[simp, grind =]
-theorem rademacherMeasure_apply {s : Set ℝ} (hs : MeasurableSet s) :
-    rademacherMeasure s =
-      (2⁻¹ : ℝ≥0∞) * s.indicator 1 1 + (2⁻¹ : ℝ≥0∞) * s.indicator 1 (-1) := by
-  rw [rademacherMeasure_def, add_apply, smul_apply, smul_apply, Measure.dirac_apply' _ hs,
-    Measure.dirac_apply' _ hs, ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul,
-    ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat]
-
-/-- `rademacherMeasure` assigns mass `2⁻¹` to `{1}`. -/
-theorem rademacherMeasure_singleton_one : rademacherMeasure {1} = 2⁻¹ := by
-  simp [show (1 : ℝ) ≠ -1 by norm_num]
-
-/-- `rademacherMeasure` assigns mass `2⁻¹` to `{-1}`. -/
-theorem rademacherMeasure_singleton_neg_one : rademacherMeasure {-1} = 2⁻¹ := by
-  simp [show (-1 : ℝ) ≠ 1 by norm_num]
-
-/-- The `1`-Wasserstein distance between `δ₁` and `rademacherMeasure` equals `1`. -/
+/-- The `1`-Wasserstein distance between `δ₁` and `TauCeti.Probability.rademacherMeasure` equals
+`1`. -/
 theorem wassersteinEDist_one_dirac_one_rademacherMeasure :
-    TauCeti.wassersteinEDist 1 (Measure.dirac 1) rademacherMeasure = 1 := by
-  rw [rademacherMeasure_def, wassersteinEDist_one_dirac_twoPoint, edist_dist, Real.dist_eq,
+    TauCeti.wassersteinEDist 1 (Measure.dirac 1) TauCeti.Probability.rademacherMeasure = 1 := by
+  rw [rademacherMeasure_eq_twoPoint, wassersteinEDist_one_dirac_twoPoint, edist_dist, Real.dist_eq,
     show |(1 : ℝ) - -1| = 2 by norm_num, ENNReal.ofReal_ofNat]
   exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
 
-/-- The relative entropy of `δ₁` with respect to `rademacherMeasure` equals `log 2`. -/
+/-- The relative entropy of `δ₁` with respect to `TauCeti.Probability.rademacherMeasure` equals
+`log 2`. -/
 theorem klDiv_dirac_one_rademacherMeasure :
-    klDiv (Measure.dirac 1) rademacherMeasure = ENNReal.ofReal (log 2) :=
-  klDiv_dirac_twoPoint (by norm_num)
+    klDiv (Measure.dirac 1) TauCeti.Probability.rademacherMeasure = ENNReal.ofReal (log 2) := by
+  rw [rademacherMeasure_eq_twoPoint]
+  exact klDiv_dirac_twoPoint (by norm_num)
 
 /-- The symmetric Rademacher probability measure on `ℝ` satisfies `T₁(1)`. -/
 theorem hasTransportEntropy_rademacherMeasure :
-    HasTransportEntropy rademacherMeasure 1 := by
+    HasTransportEntropy TauCeti.Probability.rademacherMeasure 1 := by
   have h := hasTransportEntropy_twoPoint (1 : ℝ) (-1)
-  have hd : nndist (1 : ℝ) (-1) ^ 2 / 4 = 1 := by
-    ext; simp only [NNReal.coe_div, NNReal.coe_pow, coe_nndist, Real.dist_eq]; norm_num
-  rwa [← rademacherMeasure_def, hd] at h
+  have hd : nnDist (1 : ℝ) (-1) ^ 2 / 4 = 1 := by
+    ext; simp only [NNReal.coe_div, NNReal.coe_pow, coe_nnDist, Real.dist_eq]; norm_num
+  rwa [← rademacherMeasure_eq_twoPoint, hd] at h
 
-/-- Sharpness of the Rademacher constant: `rademacherMeasure` does not satisfy `T₁(1 / 2)`. -/
+/-- Sharpness of the Rademacher constant: `TauCeti.Probability.rademacherMeasure` does not satisfy
+`T₁(1 / 2)`. -/
 theorem not_hasTransportEntropy_rademacherMeasure_half :
-    ¬ HasTransportEntropy rademacherMeasure (2⁻¹ : ℝ≥0) := by
+    ¬ HasTransportEntropy TauCeti.Probability.rademacherMeasure (2⁻¹ : ℝ≥0) := by
   have h := not_hasTransportEntropy_twoPoint (show (1 : ℝ) ≠ -1 by norm_num)
-  have hd : nndist (1 : ℝ) (-1) ^ 2 / 8 = (2⁻¹ : ℝ≥0) := by
-    ext; simp only [NNReal.coe_div, NNReal.coe_pow, coe_nndist, Real.dist_eq]; norm_num
-  rwa [← rademacherMeasure_def, hd] at h
+  have hd : nnDist (1 : ℝ) (-1) ^ 2 / 8 = (2⁻¹ : ℝ≥0) := by
+    ext; simp only [NNReal.coe_div, NNReal.coe_pow, coe_nnDist, Real.dist_eq]; norm_num
+  rwa [← rademacherMeasure_eq_twoPoint, hd] at h
 
 /-- On every nontrivial second-countable metric space equipped with a standard Borel `σ`-algebra,
 there exists a non-Dirac probability measure satisfying `HasTransportEntropy` with a positive
@@ -906,7 +845,7 @@ theorem exists_hasTransportEntropy {X : Type*} [MetricSpace X] [SecondCountableT
       IsProbabilityMeasure ν ∧ (∀ z : X, ν ≠ Measure.dirac z) ∧ HasTransportEntropy ν c := by
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
   let ν : Measure X := (2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y
-  refine ⟨ν, nndist x y ^ 2 / 4, isProbabilityMeasure_twoPoint x y, fun z hz ↦ ?_,
+  refine ⟨ν, nnDist x y ^ 2 / 4, isProbabilityMeasure_twoPoint x y, fun z hz ↦ ?_,
     hasTransportEntropy_twoPoint x y⟩
   have heq_of_pos {u : X} (hu : ν {u} ≠ 0) : u = z := by
     by_contra huz
@@ -925,10 +864,10 @@ theorem exists_not_hasTransportEntropy {X : Type*} [MetricSpace X] [SecondCounta
     ∃ (ν : Measure X) (c : ℝ≥0),
       IsProbabilityMeasure ν ∧ 0 < c ∧ ¬ HasTransportEntropy ν c := by
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
-  have hd : 0 < nndist x y := by
-    rw [← NNReal.coe_pos, coe_nndist]
+  have hd : 0 < nnDist x y := by
+    rw [← NNReal.coe_pos, coe_nnDist]
     exact dist_pos.mpr hxy
-  exact ⟨(2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y, nndist x y ^ 2 / 8,
+  exact ⟨(2⁻¹ : ℝ≥0) • Measure.dirac x + (2⁻¹ : ℝ≥0) • Measure.dirac y, nnDist x y ^ 2 / 8,
     isProbabilityMeasure_twoPoint x y, by positivity, not_hasTransportEntropy_twoPoint hxy⟩
 
 end Rademacher

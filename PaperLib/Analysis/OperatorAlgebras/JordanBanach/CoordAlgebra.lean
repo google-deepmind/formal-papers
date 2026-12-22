@@ -45,9 +45,9 @@ structure CoordAlg.{u} {M : Type u} [JBAlgebra M] (fr : CoordFrame M) : Type u w
   /-- Underlying element of `M`. -/
   val : M
   /-- `e₀ * val = (1 / 2) • val`. -/
-  mul_e0 : fr.e₀.1 * val = (1 / 2 : ℝ) • val
+  mul_e0 : fr.e₀.val * val = (1 / 2 : ℝ) • val
   /-- `e₁ * val = (1 / 2) • val`. -/
-  mul_e1 : fr.e₁.1 * val = (1 / 2 : ℝ) • val
+  mul_e1 : fr.e₁.val * val = (1 / 2 : ℝ) • val
 
 namespace CoordAlg
 
@@ -57,24 +57,24 @@ variable {M : Type*} [JBAlgebra M] {fr : CoordFrame M}
 theorem ext {u v : CoordAlg fr} (h : u.val = v.val) : u = v := by
   cases u; cases v; cases h; rfl
 
-theorem minCoeff_e0_e0 : minCoeff (fr.min_of fr.e₀) fr.e₀.1 = 1 := by
-  have h := quadOp_eq_minCoeff (fr.min_of fr.e₀) fr.e₀.1
-  have h1 : CommJordan.quadOp ℝ fr.e₀.1 fr.e₀.1 = fr.e₀.1 := by
+theorem minCoeff_e0_e0 : minCoeff (fr.min_of fr.e₀) fr.e₀.val = 1 := by
+  have h := quadOp_eq_minCoeff (fr.min_of fr.e₀) fr.e₀.val
+  have h1 : CommJordan.quadOp ℝ fr.e₀.val fr.e₀.val = fr.e₀.val := by
     rw [CommJordan.quadOp_apply, fr.idem_of fr.e₀, fr.idem_of fr.e₀, two_smul]; abel
   rw [h1] at h
-  have hsub : (minCoeff (fr.min_of fr.e₀) fr.e₀.1 - 1) • fr.e₀.1 = 0 := by
+  have hsub : (minCoeff (fr.min_of fr.e₀) fr.e₀.val - 1) • fr.e₀.val = 0 := by
     rw [sub_smul, one_smul, ← h, sub_self]
   exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right (fr.min_of fr.e₀).2.1)
 
-theorem minCoeff_e0_e1 : minCoeff (fr.min_of fr.e₀) fr.e₁.1 = 0 := by
-  have h := quadOp_eq_minCoeff (fr.min_of fr.e₀) fr.e₁.1
-  have h0 : CommJordan.quadOp ℝ fr.e₀.1 fr.e₁.1 = 0 := by
+theorem minCoeff_e0_e1 : minCoeff (fr.min_of fr.e₀) fr.e₁.val = 0 := by
+  have h := quadOp_eq_minCoeff (fr.min_of fr.e₀) fr.e₁.val
+  have h0 : CommJordan.quadOp ℝ fr.e₀.val fr.e₁.val = 0 := by
     rw [CommJordan.quadOp_apply, fr.idem_of fr.e₀, fr.orth_of fr.h01, mul_zero, smul_zero, sub_self]
   rw [h0] at h
   exact (smul_eq_zero.mp h.symm).resolve_right (fr.min_of fr.e₀).2.1
 
 theorem mul_self_val (u : CoordAlg fr) :
-    u.val * u.val = (‖u.val‖ ^ 2) • (fr.e₀.1 + fr.e₁.1) :=
+    u.val * u.val = (‖u.val‖ ^ 2) • (fr.e₀.val + fr.e₁.val) :=
   mul_self_of_peirceHalf_minimal_pair (fr.min_of fr.e₀) (fr.min_of fr.e₁)
     (fr.orth_of fr.h01) u.mul_e0 u.mul_e1
 
@@ -171,7 +171,7 @@ theorem inner_def (u v : CoordAlg fr) :
     inner ℝ u v = minCoeff (fr.min_of fr.e₀) (u.val * v.val) := by rfl
 
 theorem mul_val_eq_inner (u v : CoordAlg fr) :
-    u.val * v.val = (inner ℝ u v) • (fr.e₀.1 + fr.e₁.1) := by
+    u.val * v.val = (inner ℝ u v) • (fr.e₀.val + fr.e₁.val) := by
   have hpol : (2 : ℝ) • (u.val * v.val) =
       (u + v).val * (u + v).val - u.val * u.val - v.val * v.val := by
     rw [val_add, add_mul, mul_add, mul_add, mul_comm v.val u.val, two_smul]; abel
@@ -189,9 +189,9 @@ theorem mul_val_eq_inner (u v : CoordAlg fr) :
   rwa [h1', one_smul, h2'] at hfin
 
 instance instCompleteSpace : CompleteSpace (CoordAlg fr) := by
-  have hcl0 : IsClosed {x : M | fr.e₀.1 * x = (1 / 2 : ℝ) • x} :=
+  have hcl0 : IsClosed {x : M | fr.e₀.val * x = (1 / 2 : ℝ) • x} :=
     isClosed_eq (continuous_const.mul continuous_id) (continuous_const.smul continuous_id)
-  have hcl1 : IsClosed {x : M | fr.e₁.1 * x = (1 / 2 : ℝ) • x} :=
+  have hcl1 : IsClosed {x : M | fr.e₁.val * x = (1 / 2 : ℝ) • x} :=
     isClosed_eq (continuous_const.mul continuous_id) (continuous_const.smul continuous_id)
   have hisom : Isometry (CoordAlg.val : CoordAlg fr → M) :=
     AddMonoidHomClass.isometry_of_norm
@@ -200,7 +200,7 @@ instance instCompleteSpace : CompleteSpace (CoordAlg fr) := by
          map_add' := val_add } : CoordAlg fr →+ M)
       (fun u ↦ (norm_def u).symm)
   have hrange : Set.range (CoordAlg.val : CoordAlg fr → M) =
-      {x : M | fr.e₀.1 * x = (1 / 2 : ℝ) • x} ∩ {x : M | fr.e₁.1 * x = (1 / 2 : ℝ) • x} := by
+      {x : M | fr.e₀.val * x = (1 / 2 : ℝ) • x} ∩ {x : M | fr.e₁.val * x = (1 / 2 : ℝ) • x} := by
     ext x
     exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ ⟨u.mul_e0, u.mul_e1⟩, fun ⟨h0, h1⟩ ↦ ⟨⟨x, h0, h1⟩, rfl⟩⟩
   exact (completeSpace_iff_isComplete_range hisom.isUniformInducing).mpr
@@ -224,11 +224,11 @@ variable [DecidableEq ↥fr.F]
 def conj (u : CoordAlg fr) : CoordAlg fr :=
   ⟨fr.swapQuad fr.e₀ fr.e₁ u.val,
     by
-      have := fr.swapQuad_mul fr.e₀ fr.e₁ fr.e₁.1 u.val
+      have := fr.swapQuad_mul fr.e₀ fr.e₁ fr.e₁.val u.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_right, u.mul_e1, map_smul] at this
       exact this.symm,
     by
-      have := fr.swapQuad_mul fr.e₀ fr.e₁ fr.e₀.1 u.val
+      have := fr.swapQuad_mul fr.e₀ fr.e₁ fr.e₀.val u.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_left, u.mul_e0, map_smul] at this
       exact this.symm⟩
 
@@ -257,22 +257,23 @@ theorem conj_eq_reflect (u : CoordAlg fr) :
     ((2 : ℝ) * inner ℝ (one fr) u) • fr.symmFrame fr.e₀ fr.e₁ - u.val
   rw [fr.swapQuad_apply, fr.swapSymm_of_ne fr.h01]
   set s := fr.symmFrame fr.e₀ fr.e₁
-  set t := (1 - fr.e₀.1 - fr.e₁.1) + s
+  set t := (1 - fr.e₀.val - fr.e₁.val) + s
   obtain ⟨hs0, hs1, hss⟩ := fr.symmFrame_props fr.h01
   obtain ⟨htt, _, _, _, _⟩ :=
     exchangeSymm_props (fr.idem_of fr.e₀) (fr.idem_of fr.e₁) (fr.orth_of fr.h01) hs0 hs1 hss
-  have h1 : t * u.val = (inner ℝ (one fr) u) • (fr.e₀.1 + fr.e₁.1) := by
-    have hr : (1 - fr.e₀.1 - fr.e₁.1) * u.val = 0 := by
+  have h1 : t * u.val = (inner ℝ (one fr) u) • (fr.e₀.val + fr.e₁.val) := by
+    have hr : (1 - fr.e₀.val - fr.e₁.val) * u.val = 0 := by
       rw [sub_mul, sub_mul, one_mul, u.mul_e0, u.mul_e1]; module
     dsimp only [t]
     rw [add_mul, hr, zero_add]
     exact mul_val_eq_inner (one fr) u
-  have h2 : t * (fr.e₀.1 + fr.e₁.1) = s := by
-    have hr : (1 - fr.e₀.1 - fr.e₁.1) * (fr.e₀.1 + fr.e₁.1) = 0 := by
+  have h2 : t * (fr.e₀.val + fr.e₁.val) = s := by
+    have hr : (1 - fr.e₀.val - fr.e₁.val) * (fr.e₀.val + fr.e₁.val) = 0 := by
       rw [sub_mul, sub_mul, one_mul, mul_add, mul_add, fr.idem_of fr.e₀, fr.idem_of fr.e₁,
-        fr.orth_of fr.h01, mul_comm fr.e₁.1 fr.e₀.1, fr.orth_of fr.h01]; abel
+        fr.orth_of fr.h01, mul_comm fr.e₁.val fr.e₀.val, fr.orth_of fr.h01]; abel
     dsimp only [t]
-    rw [add_mul, hr, zero_add, mul_add, mul_comm s fr.e₀.1, hs0, mul_comm s fr.e₁.1, hs1]; module
+    rw [add_mul, hr, zero_add, mul_add, mul_comm s fr.e₀.val, hs0, mul_comm s fr.e₁.val, hs1];
+        module
   rw [CommJordan.quadOp_apply, htt, one_mul, h1, mul_smul_comm, h2, smul_smul]
 
 theorem inner_conj_conj (u v : CoordAlg fr) : inner ℝ (conj u) (conj v) = inner ℝ u v := by
@@ -291,24 +292,24 @@ theorem inner_conj_left (u v : CoordAlg fr) : inner ℝ (conj u) v = inner ℝ u
 def cmul (a b : CoordAlg fr) : CoordAlg fr :=
   ⟨(2 : ℝ) • (fr.swapQuad fr.e₁ fr.e₂ a.val * fr.swapQuad fr.e₀ fr.e₂ b.val),
     by
-      have ha0 : fr.e₀.1 * fr.swapQuad fr.e₁ fr.e₂ a.val =
+      have ha0 : fr.e₀.val * fr.swapQuad fr.e₁ fr.e₂ a.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₁ fr.e₂ a.val := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 a.val
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val a.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           a.mul_e0, map_smul] at this
         exact this.symm
-      have hb2 : fr.e₂.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+      have hb2 : fr.e₂.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.1 b.val
+        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.val b.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_left, b.mul_e0, map_smul] at this
         exact this.symm
-      have hb1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+      have hb1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.1 b.val
+        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.val b.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h12, b.mul_e1,
           map_smul] at this
         exact this.symm
-      have hb0 : fr.e₀.1 * fr.swapQuad fr.e₀ fr.e₂ b.val = 0 :=
+      have hb0 : fr.e₀.val * fr.swapQuad fr.e₀ fr.e₂ b.val = 0 :=
         fr.mul_eq_zero_of_peirceHalf_pair fr.h12.symm fr.h02.symm fr.h01.symm hb2 hb1
       have h := (CommJordan.mem_peirceHalf_iff ℝ).mp
         (CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of fr.e₀)
@@ -317,22 +318,22 @@ def cmul (a b : CoordAlg fr) : CoordAlg fr :=
       rw [invOf_eq_inv, ← one_div] at h
       rw [mul_smul_comm, h, smul_comm],
     by
-      have ha0 : fr.e₀.1 * fr.swapQuad fr.e₁ fr.e₂ a.val =
+      have ha0 : fr.e₀.val * fr.swapQuad fr.e₁ fr.e₂ a.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₁ fr.e₂ a.val := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 a.val
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val a.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           a.mul_e0, map_smul] at this
         exact this.symm
-      have ha2 : fr.e₂.1 * fr.swapQuad fr.e₁ fr.e₂ a.val =
+      have ha2 : fr.e₂.val * fr.swapQuad fr.e₁ fr.e₂ a.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₁ fr.e₂ a.val := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.1 a.val
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.val a.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_left, a.mul_e1, map_smul] at this
         exact this.symm
-      have ha1 : fr.e₁.1 * fr.swapQuad fr.e₁ fr.e₂ a.val = 0 :=
+      have ha1 : fr.e₁.val * fr.swapQuad fr.e₁ fr.e₂ a.val = 0 :=
         fr.mul_eq_zero_of_peirceHalf_pair fr.h02 fr.h01 fr.h12.symm ha0 ha2
-      have hb1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+      have hb1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.1 b.val
+        have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.val b.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h12, b.mul_e1,
           map_smul] at this
         exact this.symm
@@ -371,13 +372,13 @@ theorem one_cmul (b : CoordAlg fr) : cmul (one fr) b = b := by
   apply ext
   rw [val_cmul, val_one, fr.swapQuad_symmFrame,
     Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02, Equiv.swap_apply_left]
-  have hb2 : fr.e₂.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+  have hb2 : fr.e₂.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
       (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.1 b.val
+    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.val b.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, b.mul_e0, map_smul] at this; exact this.symm
-  have hb1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+  have hb1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
       (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.1 b.val
+    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.val b.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h12,
       b.mul_e1, map_smul] at this
     exact this.symm
@@ -401,28 +402,28 @@ theorem cmul_one (a : CoordAlg fr) : cmul a (one fr) = a := by
 Jordan automorphism `U_{t_a} ∘ swapQuad e₀ e₂`, where `t_a = (1 - e₀ - e₂) + swapQuad e₁ e₂ a`. -/
 private theorem cmul_eq_quadOp_of_norm_one {a : CoordAlg fr} (ha : ‖a‖ = 1) (b : CoordAlg fr) :
     (cmul a b).val =
-      CommJordan.quadOp ℝ ((1 - fr.e₀.1 - fr.e₂.1) + fr.swapQuad fr.e₁ fr.e₂ a.val)
+      CommJordan.quadOp ℝ ((1 - fr.e₀.val - fr.e₂.val) + fr.swapQuad fr.e₁ fr.e₂ a.val)
         (fr.swapQuad fr.e₀ fr.e₂ b.val) := by
   set a02 := fr.swapQuad fr.e₁ fr.e₂ a.val
-  have ha0 : fr.e₀.1 * a02 = (1 / 2 : ℝ) • a02 := by
-    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 a.val
+  have ha0 : fr.e₀.val * a02 = (1 / 2 : ℝ) • a02 := by
+    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val a.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02, a.mul_e0, map_smul] at this
     exact this.symm
-  have ha2 : fr.e₂.1 * a02 = (1 / 2 : ℝ) • a02 := by
-    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.1 a.val
+  have ha2 : fr.e₂.val * a02 = (1 / 2 : ℝ) • a02 := by
+    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.val a.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, a.mul_e1, map_smul] at this
     exact this.symm
-  have ha_sq : a02 * a02 = fr.e₀.1 + fr.e₂.1 := by
+  have ha_sq : a02 * a02 = fr.e₀.val + fr.e₂.val := by
     rw [← fr.swapQuad_mul, mul_self_val a, ← norm_def, ha, one_pow, one_smul, map_add,
       fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
       Equiv.swap_apply_left]
-  have hb2 : fr.e₂.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+  have hb2 : fr.e₂.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
       (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.1 b.val
+    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.val b.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, b.mul_e0, map_smul] at this; exact this.symm
-  have hb1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₂ b.val =
+  have hb1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₂ b.val =
       (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ b.val := by
-    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.1 b.val
+    have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.val b.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h12,
       b.mul_e1, map_smul] at this
     exact this.symm
@@ -431,23 +432,24 @@ private theorem cmul_eq_quadOp_of_norm_one {a : CoordAlg fr} (ha : ‖a‖ = 1) 
 private theorem conj_cmul_eq_quadOp_of_norm_one {a : CoordAlg fr} (ha : ‖a‖ = 1) (b : CoordAlg fr) :
     (cmul (conj a) b).val =
       fr.swapQuad fr.e₀ fr.e₂
-        (CommJordan.quadOp ℝ ((1 - fr.e₀.1 - fr.e₂.1) + fr.swapQuad fr.e₁ fr.e₂ a.val) b.val) := by
+        (CommJordan.quadOp ℝ ((1 - fr.e₀.val - fr.e₂.val) +
+            fr.swapQuad fr.e₁ fr.e₂ a.val) b.val) := by
   set a02 := fr.swapQuad fr.e₁ fr.e₂ a.val
-  have ha0 : fr.e₀.1 * a02 = (1 / 2 : ℝ) • a02 := by
-    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 a.val
+  have ha0 : fr.e₀.val * a02 = (1 / 2 : ℝ) • a02 := by
+    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val a.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02, a.mul_e0, map_smul] at this
     exact this.symm
-  have ha2 : fr.e₂.1 * a02 = (1 / 2 : ℝ) • a02 := by
-    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.1 a.val
+  have ha2 : fr.e₂.val * a02 = (1 / 2 : ℝ) • a02 := by
+    have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.val a.val
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, a.mul_e1, map_smul] at this
     exact this.symm
-  have ha_sq : a02 * a02 = fr.e₀.1 + fr.e₂.1 := by
+  have ha_sq : a02 * a02 = fr.e₀.val + fr.e₂.val := by
     rw [← fr.swapQuad_mul, mul_self_val a, ← norm_def, ha, one_pow, one_smul, map_add,
       fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
       Equiv.swap_apply_left]
   have hact := (fr.exchangeSymm_action_peirceHalf fr.h02.symm fr.h12.symm fr.h01
     ha2 ha0 (by rwa [add_comm]) b.mul_e0 b.mul_e1).1
-  rw [sub_sub, add_comm fr.e₂.1 fr.e₀.1, ← sub_sub] at hact
+  rw [sub_sub, add_comm fr.e₂.val fr.e₀.val, ← sub_sub] at hact
   rw [hact, map_smul, fr.swapQuad_mul]
   -- Show `swapQuad e₀ e₂ (swapQuad e₁ e₂ a) = swapQuad e₁ e₂ (swapQuad e₀ e₁ a)` via Weyl group!
   have hperm_eq : fr.swapQuad fr.e₀ fr.e₂ (fr.swapQuad fr.e₁ fr.e₂ a.val) =
@@ -485,16 +487,16 @@ theorem conj_cmul_cmul (a b : CoordAlg fr) :
       apply ext
       rw [conj_cmul_eq_quadOp_of_norm_one hnu, cmul_eq_quadOp_of_norm_one hnu]
       set u02 := fr.swapQuad fr.e₁ fr.e₂ u.val
-      have hu0 : fr.e₀.1 * u02 = (1 / 2 : ℝ) • u02 := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 u.val
+      have hu0 : fr.e₀.val * u02 = (1 / 2 : ℝ) • u02 := by
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val u.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           u.mul_e0, map_smul] at this
         exact this.symm
-      have hu2 : fr.e₂.1 * u02 = (1 / 2 : ℝ) • u02 := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.1 u.val
+      have hu2 : fr.e₂.val * u02 = (1 / 2 : ℝ) • u02 := by
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.val u.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_left, u.mul_e1, map_smul] at this
         exact this.symm
-      have hu_sq : u02 * u02 = fr.e₀.1 + fr.e₂.1 := by
+      have hu_sq : u02 * u02 = fr.e₀.val + fr.e₂.val := by
         rw [← fr.swapQuad_mul, mul_self_val u, ← norm_def, hnu, one_pow, one_smul, map_add,
           fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           Equiv.swap_apply_left]
@@ -513,25 +515,25 @@ theorem inner_cmul_cmul_left (a b c : CoordAlg fr) :
   · obtain ⟨u, hnu, ha_eq⟩ := eq_norm_smul_unit ha0
     have hu_inner : inner ℝ (cmul u b) (cmul u c) = inner ℝ b c := by
       set u02 := fr.swapQuad fr.e₁ fr.e₂ u.val
-      have hu0 : fr.e₀.1 * u02 = (1 / 2 : ℝ) • u02 := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.1 u.val
+      have hu0 : fr.e₀.val * u02 = (1 / 2 : ℝ) • u02 := by
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₀.val u.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           u.mul_e0, map_smul] at this
         exact this.symm
-      have hu2 : fr.e₂.1 * u02 = (1 / 2 : ℝ) • u02 := by
-        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.1 u.val
+      have hu2 : fr.e₂.val * u02 = (1 / 2 : ℝ) • u02 := by
+        have := fr.swapQuad_mul fr.e₁ fr.e₂ fr.e₁.val u.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_left, u.mul_e1, map_smul] at this
         exact this.symm
-      have hu_sq : u02 * u02 = fr.e₀.1 + fr.e₂.1 := by
+      have hu_sq : u02 * u02 = fr.e₀.val + fr.e₂.val := by
         rw [← fr.swapQuad_mul, mul_self_val u, ← norm_def, hnu, one_pow, one_smul, map_add,
           fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h02,
           Equiv.swap_apply_left]
       obtain ⟨htt, _, hte2, _, htx⟩ :=
         exchangeSymm_props (fr.idem_of fr.e₀) (fr.idem_of fr.e₂) (fr.orth_of fr.h02) hu0 hu2 hu_sq
-      set t := (1 - fr.e₀.1 - fr.e₂.1) + u02
-      have hte1 : CommJordan.quadOp ℝ t fr.e₁.1 = fr.e₁.1 :=
-        htx fr.e₁.1 (fr.orth_of fr.h01) (fr.orth_of fr.h12.symm)
-      have hprod : (cmul u b).val * (cmul u c).val = inner ℝ b c • (fr.e₀.1 + fr.e₁.1) := by
+      set t := (1 - fr.e₀.val - fr.e₂.val) + u02
+      have hte1 : CommJordan.quadOp ℝ t fr.e₁.val = fr.e₁.val :=
+        htx fr.e₁.val (fr.orth_of fr.h01) (fr.orth_of fr.h12.symm)
+      have hprod : (cmul u b).val * (cmul u c).val = inner ℝ b c • (fr.e₀.val + fr.e₁.val) := by
         rw [cmul_eq_quadOp_of_norm_one hnu b, cmul_eq_quadOp_of_norm_one hnu c,
           ← quadOp_symm_mul htt, ← fr.swapQuad_mul, mul_val_eq_inner b c, map_smul, map_smul,
           map_add, fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_left,
@@ -584,23 +586,23 @@ theorem cmul_assoc (a b c : CoordAlg fr) :
         _ = cmul a (cmul b c) := by rw [← ha_eq]
     -- Symmetry `s = (1 - e₀ - e₃) + swapQuad e₁ e₃ u` exchanges `e₀ ↔ e₃` and fixes `e₁, e₂`.
     set u03 := fr.swapQuad fr.e₁ fr.e₃ u.val
-    have hu0 : fr.e₀.1 * u03 = (1 / 2 : ℝ) • u03 := by
-      have := fr.swapQuad_mul fr.e₁ fr.e₃ fr.e₀.1 u.val
+    have hu0 : fr.e₀.val * u03 = (1 / 2 : ℝ) • u03 := by
+      have := fr.swapQuad_mul fr.e₁ fr.e₃ fr.e₀.val u.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h03, u.mul_e0, map_smul] at this
       exact this.symm
-    have hu3 : fr.e₃.1 * u03 = (1 / 2 : ℝ) • u03 := by
-      have := fr.swapQuad_mul fr.e₁ fr.e₃ fr.e₁.1 u.val
+    have hu3 : fr.e₃.val * u03 = (1 / 2 : ℝ) • u03 := by
+      have := fr.swapQuad_mul fr.e₁ fr.e₃ fr.e₁.val u.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_left, u.mul_e1, map_smul] at this
       exact this.symm
-    have hu_sq : u03 * u03 = fr.e₀.1 + fr.e₃.1 := by
+    have hu_sq : u03 * u03 = fr.e₀.val + fr.e₃.val := by
       rw [← fr.swapQuad_mul, mul_self_val u, ← norm_def, hnu, one_pow, one_smul, map_add,
         fr.swapQuad_proj, fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01 fr.h03,
         Equiv.swap_apply_left]
-    set s := (1 - fr.e₀.1 - fr.e₃.1) + u03
+    set s := (1 - fr.e₀.val - fr.e₃.val) + u03
     obtain ⟨hss, _, _, _, hsx⟩ :=
       exchangeSymm_props (fr.idem_of fr.e₀) (fr.idem_of fr.e₃) (fr.orth_of fr.h03) hu0 hu3 hu_sq
     -- `U_s` fixes `e₁, e₂, s_{12}`, hence `swapSymm e₁ e₂`, commuting with `swapQuad e₁ e₂`.
-    have hs_fix_12 : ∀ w : M, fr.e₁.1 * w = (1 / 2 : ℝ) • w → fr.e₂.1 * w = (1 / 2 : ℝ) • w →
+    have hs_fix_12 : ∀ w : M, fr.e₁.val * w = (1 / 2 : ℝ) • w → fr.e₂.val * w = (1 / 2 : ℝ) • w →
         CommJordan.quadOp ℝ s w = w := fun w hw1 hw2 ↦
       hsx w (fr.mul_eq_zero_of_peirceHalf_pair fr.h12 fr.h01.symm fr.h02.symm hw1 hw2)
         (fr.mul_eq_zero_of_peirceHalf_pair fr.h12 fr.h13 fr.h23 hw1 hw2)
@@ -608,8 +610,8 @@ theorem cmul_assoc (a b c : CoordAlg fr) :
       rw [fr.swapSymm_of_ne fr.h12]
       obtain ⟨h1, h2, _⟩ := fr.symmFrame_props fr.h12
       rw [map_add, map_sub, map_sub, quadOp_one_apply, hss,
-        hsx fr.e₁.1 (fr.orth_of fr.h01) (fr.orth_of fr.h13.symm),
-        hsx fr.e₂.1 (fr.orth_of fr.h02) (fr.orth_of fr.h23.symm),
+        hsx fr.e₁.val (fr.orth_of fr.h01) (fr.orth_of fr.h13.symm),
+        hsx fr.e₂.val (fr.orth_of fr.h02) (fr.orth_of fr.h23.symm),
         hs_fix_12 _ h1 h2]
     have hs_comm_12 : ∀ x : M, CommJordan.quadOp ℝ s (fr.swapQuad fr.e₁ fr.e₂ x) =
         fr.swapQuad fr.e₁ fr.e₂ (CommJordan.quadOp ℝ s x) := fun x ↦ by
@@ -621,13 +623,13 @@ theorem cmul_assoc (a b c : CoordAlg fr) :
     -- For every `x : CoordAlg fr`, `U_s (swapQuad e₀ e₃ x) = cmul u x`!
     have hs_act : ∀ x : CoordAlg fr,
         CommJordan.quadOp ℝ s (fr.swapQuad fr.e₀ fr.e₃ x.val) = (cmul u x).val := fun x ↦ by
-      have hx3 : fr.e₃.1 * fr.swapQuad fr.e₀ fr.e₃ x.val =
+      have hx3 : fr.e₃.val * fr.swapQuad fr.e₀ fr.e₃ x.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₃ x.val := by
-        have := fr.swapQuad_mul fr.e₀ fr.e₃ fr.e₀.1 x.val
+        have := fr.swapQuad_mul fr.e₀ fr.e₃ fr.e₀.val x.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_left, x.mul_e0, map_smul] at this; exact this.symm
-      have hx1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₃ x.val =
+      have hx1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₃ x.val =
           (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₃ x.val := by
-        have := fr.swapQuad_mul fr.e₀ fr.e₃ fr.e₁.1 x.val
+        have := fr.swapQuad_mul fr.e₀ fr.e₃ fr.e₁.val x.val
         rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h13, x.mul_e1,
           map_smul] at this
         exact this.symm
@@ -655,13 +657,13 @@ theorem cmul_assoc (a b c : CoordAlg fr) :
         Equiv.swap_apply_of_ne_of_ne fr.h02 fr.h03, Equiv.swap_apply_left, hu23, hx23]
     -- Apply `U_s` to `swapQuad e₀ e₃ (cmul b c)`!
     apply ext
-    have hc2 : fr.e₂.1 * fr.swapQuad fr.e₀ fr.e₂ c.val =
+    have hc2 : fr.e₂.val * fr.swapQuad fr.e₀ fr.e₂ c.val =
         (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ c.val := by
-      have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.1 c.val
+      have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₀.val c.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_left, c.mul_e0, map_smul] at this; exact this.symm
-    have hc1 : fr.e₁.1 * fr.swapQuad fr.e₀ fr.e₂ c.val =
+    have hc1 : fr.e₁.val * fr.swapQuad fr.e₀ fr.e₂ c.val =
         (1 / 2 : ℝ) • fr.swapQuad fr.e₀ fr.e₂ c.val := by
-      have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.1 c.val
+      have := fr.swapQuad_mul fr.e₀ fr.e₂ fr.e₁.val c.val
       rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne fr.h01.symm fr.h12, c.mul_e1,
         map_smul] at this
       exact this.symm
@@ -690,44 +692,44 @@ theorem cmul_assoc (a b c : CoordAlg fr) :
 
 /-- Pack `fr.transport f g w` as an element of `CoordAlg fr` when `w ∈ M_{f, g}`. -/
 def ofTransport {f g : ↥fr.F} (hfg : f ≠ g) {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) : CoordAlg fr :=
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) : CoordAlg fr :=
   ⟨fr.transport f g w, (fr.transport_mem_e0_e1 hfg hfw hgw).1,
     (fr.transport_mem_e0_e1 hfg hfw hgw).2⟩
 
 @[simp] theorem val_ofTransport {f g : ↥fr.F} (hfg : f ≠ g) {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
     (ofTransport hfg hfw hgw).val = fr.transport f g w := by rfl
 
 /-- **Product transport law**: for pairwise distinct `f, g, h ∈ F`, `w ∈ M_{f, g}`, and
 `z ∈ M_{g, h}`, `Φ f h (2 • (w * z)) = Φ f g w ⋆ Φ g h z`. -/
 theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh : f ≠ h)
     {w z : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w)
-    (hgz : g.1 * z = (1 / 2 : ℝ) • z) (hhz : h.1 * z = (1 / 2 : ℝ) • z) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w)
+    (hgz : g.val * z = (1 / 2 : ℝ) • z) (hhz : h.val * z = (1 / 2 : ℝ) • z) :
     fr.transport f h ((2 : ℝ) • (w * z)) =
       (cmul (ofTransport hfg hfw hgw) (ofTransport hgh hgz hhz)).val := by
   have hstep : ∀ (f' g' h' : ↥fr.F) (hf'g' : f' ≠ g') (hg'h' : g' ≠ h') (hf'h' : f' ≠ h')
       (w' z' : M)
-      (hfw' : f'.1 * w' = (1 / 2 : ℝ) • w') (hgw' : g'.1 * w' = (1 / 2 : ℝ) • w')
-      (hgz' : g'.1 * z' = (1 / 2 : ℝ) • z') (hhz' : h'.1 * z' = (1 / 2 : ℝ) • z')
+      (hfw' : f'.val * w' = (1 / 2 : ℝ) • w') (hgw' : g'.val * w' = (1 / 2 : ℝ) • w')
+      (hgz' : g'.val * z' = (1 / 2 : ℝ) • z') (hhz' : h'.val * z' = (1 / 2 : ℝ) • z')
       (p q : ↥fr.F),
       let τ := Equiv.swap p q
       (fr.transport (τ f') (τ h') ((2 : ℝ) • (fr.swapQuad p q w' * fr.swapQuad p q z')) =
         (cmul (ofTransport (fun he ↦ hf'g' (τ.injective he))
-          (by have := fr.swapQuad_mul p q f'.1 w'; rw [fr.swapQuad_proj, hfw', map_smul] at this
+          (by have := fr.swapQuad_mul p q f'.val w'; rw [fr.swapQuad_proj, hfw', map_smul] at this
               exact this.symm)
-          (by have := fr.swapQuad_mul p q g'.1 w'; rw [fr.swapQuad_proj, hgw', map_smul] at this
+          (by have := fr.swapQuad_mul p q g'.val w'; rw [fr.swapQuad_proj, hgw', map_smul] at this
               exact this.symm))
           (ofTransport (fun he ↦ hg'h' (τ.injective he))
-          (by have := fr.swapQuad_mul p q g'.1 z'; rw [fr.swapQuad_proj, hgz', map_smul] at this
+          (by have := fr.swapQuad_mul p q g'.val z'; rw [fr.swapQuad_proj, hgz', map_smul] at this
               exact this.symm)
-          (by have := fr.swapQuad_mul p q h'.1 z'; rw [fr.swapQuad_proj, hhz', map_smul] at this
+          (by have := fr.swapQuad_mul p q h'.val z'; rw [fr.swapQuad_proj, hhz', map_smul] at this
               exact this.symm))).val) →
       fr.transport f' h' ((2 : ℝ) • (w' * z')) =
         (cmul (ofTransport hf'g' hfw' hgw') (ofTransport hg'h' hgz' hhz')).val := by
     intro f' g' h' hf'g' hg'h' hf'h' w' z' hfw' hgw' hgz' hhz' p q τ hrec
-    have hwz_f : f'.1 * ((2 : ℝ) • (w' * z')) = (1 / 2 : ℝ) • ((2 : ℝ) • (w' * z')) := by
-      have hf'z : f'.1 * z' = 0 :=
+    have hwz_f : f'.val * ((2 : ℝ) • (w' * z')) = (1 / 2 : ℝ) • ((2 : ℝ) • (w' * z')) := by
+      have hf'z : f'.val * z' = 0 :=
         fr.mul_eq_zero_of_peirceHalf_pair hg'h' hf'g'.symm hf'h'.symm hgz' hhz'
       have h1 := (CommJordan.mem_peirceHalf_iff ℝ).mp
         (CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of f')
@@ -735,8 +737,8 @@ theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh
           ((CommJordan.mem_peirceZero_iff ℝ).mpr hf'z))
       rw [invOf_eq_inv, ← one_div] at h1
       rw [mul_smul_comm, h1, smul_comm]
-    have hwz_h : h'.1 * ((2 : ℝ) • (w' * z')) = (1 / 2 : ℝ) • ((2 : ℝ) • (w' * z')) := by
-      have hh'w : h'.1 * w' = 0 :=
+    have hwz_h : h'.val * ((2 : ℝ) • (w' * z')) = (1 / 2 : ℝ) • ((2 : ℝ) • (w' * z')) := by
+      have hh'w : h'.val * w' = 0 :=
         fr.mul_eq_zero_of_peirceHalf_pair hf'g' hf'h' hg'h' hfw' hgw'
       have h1 := (CommJordan.mem_peirceHalf_iff ℝ).mp
         (CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of h')
@@ -747,15 +749,15 @@ theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh
     have hL := fr.transport_equivariant p q hf'h' hwz_f hwz_h
     rw [map_smul, fr.swapQuad_mul] at hL
     have hA : ofTransport (fun he ↦ hf'g' (τ.injective he))
-        (by have := fr.swapQuad_mul p q f'.1 w'; rw [fr.swapQuad_proj, hfw', map_smul] at this
+        (by have := fr.swapQuad_mul p q f'.val w'; rw [fr.swapQuad_proj, hfw', map_smul] at this
             exact this.symm)
-        (by have := fr.swapQuad_mul p q g'.1 w'; rw [fr.swapQuad_proj, hgw', map_smul] at this
+        (by have := fr.swapQuad_mul p q g'.val w'; rw [fr.swapQuad_proj, hgw', map_smul] at this
             exact this.symm) = ofTransport hf'g' hfw' hgw' :=
       ext (fr.transport_equivariant p q hf'g' hfw' hgw')
     have hB : ofTransport (fun he ↦ hg'h' (τ.injective he))
-        (by have := fr.swapQuad_mul p q g'.1 z'; rw [fr.swapQuad_proj, hgz', map_smul] at this
+        (by have := fr.swapQuad_mul p q g'.val z'; rw [fr.swapQuad_proj, hgz', map_smul] at this
             exact this.symm)
-        (by have := fr.swapQuad_mul p q h'.1 z'; rw [fr.swapQuad_proj, hhz', map_smul] at this
+        (by have := fr.swapQuad_mul p q h'.val z'; rw [fr.swapQuad_proj, hhz', map_smul] at this
             exact this.symm) = ofTransport hg'h' hgz' hhz' :=
       ext (fr.transport_equivariant p q hg'h' hgz' hhz')
     rw [hA, hB] at hrec
@@ -771,17 +773,17 @@ theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh
   have hg₁h₁ : g₁ ≠ h₁ := fun he ↦ hgh ((Equiv.swap f fr.e₀).injective he)
   have hh₁0 : fr.e₀ ≠ h₁ := fun he ↦ hfh (by
     have := congrArg (Equiv.swap f fr.e₀) he; simpa [h₁] using this)
-  have hw1_0 : fr.e₀.1 * w₁ = (1 / 2 : ℝ) • w₁ := by
-    have := fr.swapQuad_mul f fr.e₀ f.1 w
+  have hw1_0 : fr.e₀.val * w₁ = (1 / 2 : ℝ) • w₁ := by
+    have := fr.swapQuad_mul f fr.e₀ f.val w
     rw [fr.swapQuad_proj, hf1_eq, hfw, map_smul] at this; exact this.symm
-  have hw1_g : g₁.1 * w₁ = (1 / 2 : ℝ) • w₁ := by
-    have := fr.swapQuad_mul f fr.e₀ g.1 w
+  have hw1_g : g₁.val * w₁ = (1 / 2 : ℝ) • w₁ := by
+    have := fr.swapQuad_mul f fr.e₀ g.val w
     rw [fr.swapQuad_proj, hgw, map_smul] at this; exact this.symm
-  have hz1_g : g₁.1 * z₁ = (1 / 2 : ℝ) • z₁ := by
-    have := fr.swapQuad_mul f fr.e₀ g.1 z
+  have hz1_g : g₁.val * z₁ = (1 / 2 : ℝ) • z₁ := by
+    have := fr.swapQuad_mul f fr.e₀ g.val z
     rw [fr.swapQuad_proj, hgz, map_smul] at this; exact this.symm
-  have hz1_h : h₁.1 * z₁ = (1 / 2 : ℝ) • z₁ := by
-    have := fr.swapQuad_mul f fr.e₀ h.1 z
+  have hz1_h : h₁.val * z₁ = (1 / 2 : ℝ) • z₁ := by
+    have := fr.swapQuad_mul f fr.e₀ h.val z
     rw [fr.swapQuad_proj, hhz, map_smul] at this; exact this.symm
   simp only [hf1_eq]
   apply hstep fr.e₀ g₁ h₁ hg₁0 hg₁h₁ hh₁0 w₁ z₁ hw1_0 hw1_g hz1_g hz1_h g₁ fr.e₂
@@ -797,17 +799,17 @@ theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh
   have hh₂2 : fr.e₂ ≠ h₂ := fun he ↦ hg₁h₁ (by
     have := congrArg (Equiv.swap g₁ fr.e₂) he
     simpa [h₂, hg2_eq] using this)
-  have hw2_0 : fr.e₀.1 * w₂ = (1 / 2 : ℝ) • w₂ := by
-    have := fr.swapQuad_mul g₁ fr.e₂ fr.e₀.1 w₁
+  have hw2_0 : fr.e₀.val * w₂ = (1 / 2 : ℝ) • w₂ := by
+    have := fr.swapQuad_mul g₁ fr.e₂ fr.e₀.val w₁
     rw [fr.swapQuad_proj, he0_eq, hw1_0, map_smul] at this; exact this.symm
-  have hw2_2 : fr.e₂.1 * w₂ = (1 / 2 : ℝ) • w₂ := by
-    have := fr.swapQuad_mul g₁ fr.e₂ g₁.1 w₁
+  have hw2_2 : fr.e₂.val * w₂ = (1 / 2 : ℝ) • w₂ := by
+    have := fr.swapQuad_mul g₁ fr.e₂ g₁.val w₁
     rw [fr.swapQuad_proj, hg2_eq, hw1_g, map_smul] at this; exact this.symm
-  have hz2_2 : fr.e₂.1 * z₂ = (1 / 2 : ℝ) • z₂ := by
-    have := fr.swapQuad_mul g₁ fr.e₂ g₁.1 z₁
+  have hz2_2 : fr.e₂.val * z₂ = (1 / 2 : ℝ) • z₂ := by
+    have := fr.swapQuad_mul g₁ fr.e₂ g₁.val z₁
     rw [fr.swapQuad_proj, hg2_eq, hz1_g, map_smul] at this; exact this.symm
-  have hz2_h : h₂.1 * z₂ = (1 / 2 : ℝ) • z₂ := by
-    have := fr.swapQuad_mul g₁ fr.e₂ h₁.1 z₁
+  have hz2_h : h₂.val * z₂ = (1 / 2 : ℝ) • z₂ := by
+    have := fr.swapQuad_mul g₁ fr.e₂ h₁.val z₁
     rw [fr.swapQuad_proj, hz1_h, map_smul] at this; exact this.symm
   simp only [he0_eq, hg2_eq]
   apply hstep fr.e₀ fr.e₂ h₂ fr.h02 hh₂2 hh₂0 w₂ z₂ hw2_0 hw2_2 hz2_2 hz2_h h₂ fr.e₁
@@ -826,13 +828,13 @@ theorem transport_two_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h) (hfh
 
 /-- Inner product of transported off-diagonal elements equals `minCoeff hf (w * z)`. -/
 theorem inner_ofTransport {f g : ↥fr.F} (hfg : f ≠ g) {w z : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w)
-    (hfz : f.1 * z = (1 / 2 : ℝ) • z) (hgz : g.1 * z = (1 / 2 : ℝ) • z) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w)
+    (hfz : f.val * z = (1 / 2 : ℝ) • z) (hgz : g.val * z = (1 / 2 : ℝ) • z) :
     inner ℝ (ofTransport hfg hfw hgw) (ofTransport hfg hfz hgz) =
       minCoeff (fr.min_of f) (w * z) := by
-  have h1 : CommJordan.quadOp ℝ fr.e₀.1
+  have h1 : CommJordan.quadOp ℝ fr.e₀.val
       (fr.transport f g w * fr.transport f g z) =
-      minCoeff (fr.min_of f) (w * z) • fr.e₀.1 := by
+      minCoeff (fr.min_of f) (w * z) • fr.e₀.val := by
     have hq := quadOp_eq_minCoeff (fr.min_of f) (w * z)
     have htr := congrArg (fr.transport f g) hq
     rw [fr.transport_apply, fr.transport_apply] at htr
@@ -843,14 +845,14 @@ theorem inner_ofTransport {f g : ↥fr.F} (hfg : f ≠ g) {w z : M}
           fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁ (fr.swapQuad f fr.e₀ y) := fun x y ↦ by
       rw [fr.swapQuad_mul, fr.swapQuad_mul]
     have hcomp_f :
-        fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁ (fr.swapQuad f fr.e₀ f.1) = fr.e₀.1 := by
+        fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁ (fr.swapQuad f fr.e₀ f.val) = fr.e₀.val := by
       have hg'0 : Equiv.swap f fr.e₀ g ≠ fr.e₀ := fun h ↦ hfg (by
         have := congrArg (Equiv.swap f fr.e₀) h; simpa using this.symm)
       rw [fr.swapQuad_proj, Equiv.swap_apply_left, fr.swapQuad_proj,
         Equiv.swap_apply_of_ne_of_ne hg'0.symm fr.h01]
     have hcomp_quad : fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁
-        (fr.swapQuad f fr.e₀ (CommJordan.quadOp ℝ f.1 (w * z))) =
-        CommJordan.quadOp ℝ fr.e₀.1
+        (fr.swapQuad f fr.e₀ (CommJordan.quadOp ℝ f.val (w * z))) =
+        CommJordan.quadOp ℝ fr.e₀.val
           (fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁ (fr.swapQuad f fr.e₀ w) *
             fr.swapQuad (Equiv.swap f fr.e₀ g) fr.e₁ (fr.swapQuad f fr.e₀ z)) := by
       rw [CommJordan.quadOp_apply, map_sub, map_smul, map_sub, map_smul,
@@ -861,12 +863,12 @@ theorem inner_ofTransport {f g : ↥fr.F} (hfg : f ≠ g) {w z : M}
   rw [inner_def]
   have h2 := quadOp_eq_minCoeff (fr.min_of fr.e₀)
     ((ofTransport hfg hfw hgw).val * (ofTransport hfg hfz hgz).val)
-  change CommJordan.quadOp ℝ fr.e₀.1 (fr.transport f g w * fr.transport f g z) =
-    minCoeff (fr.min_of fr.e₀) _ • fr.e₀.1 at h2
+  change CommJordan.quadOp ℝ fr.e₀.val (fr.transport f g w * fr.transport f g z) =
+    minCoeff (fr.min_of fr.e₀) _ • fr.e₀.val at h2
   rw [h1] at h2
   have hsub : (minCoeff (fr.min_of fr.e₀)
       ((ofTransport hfg hfw hgw).val * (ofTransport hfg hfz hgz).val) -
-      minCoeff (fr.min_of f) (w * z)) • fr.e₀.1 = 0 := by
+      minCoeff (fr.min_of f) (w * z)) • fr.e₀.val = 0 := by
     rw [sub_smul, ← h2, sub_self]
   exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right (fr.min_of fr.e₀).2.1)
 

@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.PositiveTypeOperator.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.MeasureTheory.Function.L1Space.Dual
+public import TauCeti.MeasureTheory.Function.Lp.Dual
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
@@ -50,6 +50,12 @@ see also R. Plato, *Fractional Powers of Operators and Their Approximations* (19
 and S. Vessella, *Abel Integral Equations* (Lecture Notes in Math. 1461, Springer, 1991), and
 H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations* (Springer,
 2011).
+
+## References
+
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -230,7 +236,7 @@ def volterraLinf :
         rw [RingHom.id_apply, h1, h2, Pi.smul_apply, smul_eq_mul, h3, volterraFun_smul c u hx] }
     1 fun u ↦ by
       change ‖(memLp_volterraFun u).toLp (volterraFun u)‖ ≤ 1 * ‖u‖
-      rw [one_mul]; refine Lp.norm_top_le_of_ae_bound (norm_nonneg u) ?_
+      rw [one_mul]; refine Lp.norm_le_of_ae_bound_top (norm_nonneg u) ?_
       filter_upwards [(memLp_volterraFun u).coeFn_toLp, ae_restrict_mem measurableSet_Icc]
         with x hx hm
       rw [hx, Real.norm_eq_abs]; exact abs_volterraFun_le u hm
@@ -281,7 +287,7 @@ theorem norm_volterraLinf_eq_sSup (u : Lp ℝ ∞ (volume.restrict (Icc (0 : ℝ
   have h0S : (0 : ℝ) ∈ S := ⟨0, ⟨le_rfl, zero_le_one⟩, by simp⟩
   refine le_antisymm ?_ (csSup_le ⟨0, h0S⟩ fun _ ⟨x, hx, hy⟩ ↦
     hy ▸ abs_volterraFun_le_norm_volterraLinf u hx)
-  refine Lp.norm_top_le_of_ae_bound (le_csSup hcomp.bddAbove h0S) ?_
+  refine Lp.norm_le_of_ae_bound_top (le_csSup hcomp.bddAbove h0S) ?_
   filter_upwards [volterraLinf_coeFn_ae u, ae_restrict_mem measurableSet_Icc] with x hx hmem
   rw [hx, Real.norm_eq_abs]; exact le_csSup hcomp.bddAbove ⟨x, hmem, rfl⟩
 
@@ -324,7 +330,7 @@ theorem not_boundedBelow_volterraLinf :
     simpa using norm_indicatorConstLp_top (μ := μ01) (hs := measurableSet_Icc)
       (hμs := measure_ne_top _ _) (c := (1 : ℝ)) hmeas_pos
   have hu_Gu : ‖volterraLinf u‖ ≤ δ := by
-    refine Lp.norm_top_le_of_ae_bound hδ0.le ?_
+    refine Lp.norm_le_of_ae_bound_top hδ0.le ?_
     filter_upwards [volterraLinf_coeFn_ae u, ae_restrict_mem measurableSet_Icc] with x hx hmem
     rw [hx, Real.norm_eq_abs]
     rcases le_or_gt x δ with hxδ | hδx
@@ -477,7 +483,7 @@ private def mulExpOp (a : ℝ) : Lp ℝ ∞ μ01 →L[ℝ] Lp ℝ ∞ μ01 :=
           smul_eq_mul, mul_left_comm] }
     (Real.exp |a|) fun f ↦ by
       change ‖(memLp_mulExp a f).toLp _‖ ≤ Real.exp |a| * ‖f‖
-      refine Lp.norm_top_le_of_ae_bound (by positivity) ?_
+      refine Lp.norm_le_of_ae_bound_top (by positivity) ?_
       filter_upwards [(memLp_mulExp a f).coeFn_toLp, Lp.ae_norm_le_norm_top f,
         ae_restrict_mem measurableSet_Icc] with x hx hf hm
       rw [hx, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -506,7 +512,7 @@ private theorem volterraExpOp_coeFn_ae (s : ℝ) (f : Lp ℝ ∞ μ01) :
 
 private theorem norm_volterraExpOp_le {s : ℝ} (hs : 0 < s) : ‖volterraExpOp s‖ ≤ s := by
   refine ContinuousLinearMap.opNorm_le_bound _ hs.le fun f ↦ ?_
-  refine Lp.norm_top_le_of_ae_bound (mul_nonneg hs.le (norm_nonneg f)) ?_
+  refine Lp.norm_le_of_ae_bound_top (mul_nonneg hs.le (norm_nonneg f)) ?_
   filter_upwards [volterraExpOp_coeFn_ae s f, ae_restrict_mem measurableSet_Icc] with x hx hmem
   rw [hx]
   have hae : ∀ᵐ ξ ∂volume, ξ ∈ Ioc 0 x →
@@ -693,10 +699,10 @@ theorem isPositiveType_volterraLinf : volterraLinf.IsPositiveType 2 := by
   rw [ContinuousLinearMap.isPositiveType_iff]
   refine ⟨by norm_num, fun s hs ↦ ?_⟩
   let e : Lp ℝ ∞ μ01 ≃L[ℝ] Lp ℝ ∞ μ01 :=
-    ContinuousLinearEquiv.equivOfInverse (volterraLinf + s • ContinuousLinearMap.id ℝ _)
+    ContinuousLinearEquiv.ofContinuousLinearMap (volterraLinf + s • ContinuousLinearMap.id ℝ _)
       (volterraResolvent s)
-      (fun f ↦ DFunLike.congr_fun (volterraResolvent_comp_volterraLinf_add_smul_id hs) f)
-      (fun f ↦ DFunLike.congr_fun (volterraLinf_add_smul_id_comp_volterraResolvent hs) f)
+      (volterraLinf_add_smul_id_comp_volterraResolvent hs)
+      (volterraResolvent_comp_volterraLinf_add_smul_id hs)
   exact ⟨e, rfl, norm_volterraResolvent_le hs⟩
 
 /-- Identification of `volterraLinf.posResolvent s` with `volterraResolvent s` for `s > 0`. -/
@@ -796,12 +802,13 @@ theorem norm_volterraPreadjoint_le_one : ‖volterraPreadjoint‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-- Pre-adjoint duality identity between `volterraLinf` on `L^∞(0, 1)` and `volterraPreadjoint`
-on `L^1(0, 1)` under `MeasureTheory.Lp.dualOneEquiv`. -/
+on `L^1(0, 1)` under `MeasureTheory.Lp.dualEquiv`. -/
 theorem volterraLinf_preadjoint (u : Lp ℝ ∞ (volume.restrict (Icc (0 : ℝ) 1)))
     (v : Lp ℝ 1 (volume.restrict (Icc (0 : ℝ) 1))) :
-    Lp.dualOneEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) (volterraLinf u) v =
-      Lp.dualOneEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) u (volterraPreadjoint v) := by
-  simp only [Lp.coe_dualOneEquiv, Lp.toDual_apply]
+    Lp.dualEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) ∞ 1 ENNReal.one_ne_top (volterraLinf u) v =
+      Lp.dualEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) ∞ 1 ENNReal.one_ne_top u
+        (volterraPreadjoint v) := by
+  simp only [Lp.dualEquiv_apply]
   have hlhs : ∫ x, (volterraLinf u : ℝ → ℝ) x * (v : ℝ → ℝ) x ∂μ01 =
       ∫ x in Ioc (0 : ℝ) 1, (v : ℝ → ℝ) x * ∫ ξ in Ioc 0 x, (u : ℝ → ℝ) ξ := by
     have h1 : ∫ x, (volterraLinf u : ℝ → ℝ) x * (v : ℝ → ℝ) x ∂μ01 =
@@ -844,7 +851,7 @@ private def stepCellL1 (N k : ℕ) : Lp ℝ 1 μ01 :=
 
 private def preadjointApprox (N : ℕ) : Lp ℝ 1 μ01 →L[ℝ] Lp ℝ 1 μ01 :=
   ∑ k ∈ Finset.range (N + 1),
-    (Lp.dualOneEquiv ℝ μ01 (stepTailLinf N k)).smulRight (stepCellL1 N k)
+    (Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top (stepTailLinf N k)).smulRight (stepCellL1 N k)
 
 private theorem norm_volterraPreadjoint_sub_approx_le (N : ℕ) :
     ‖volterraPreadjoint - preadjointApprox N‖ ≤ 1 / ((N : ℝ) + 1) := by
@@ -855,8 +862,9 @@ private theorem norm_volterraPreadjoint_sub_approx_le (N : ℕ) :
     · exact ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hk.le) hnR.le⟩
     · exact ⟨le_rfl, zero_le_one⟩
   have heval : ∀ k (v : Lp ℝ 1 μ01),
-      Lp.dualOneEquiv ℝ μ01 (stepTailLinf N k) v = volterraPreadjointFun v (stepPt N k) := by
-    intro k v; simp only [Lp.coe_dualOneEquiv, Lp.toDual_apply, stepTailLinf]
+      Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top (stepTailLinf N k) v =
+        volterraPreadjointFun v (stepPt N k) := by
+    intro k v; simp only [Lp.dualEquiv_apply, stepTailLinf]
     have hcgr : ∫ x, (indicatorConstLp ∞ (s := Icc (stepPt N k) 1) measurableSet_Icc
         (measure_ne_top μ01 _) (1 : ℝ) : ℝ → ℝ) x * (v : ℝ → ℝ) x ∂μ01 =
         ∫ x, (Icc (stepPt N k) 1).indicator (fun x ↦ (v : ℝ → ℝ) x) x ∂μ01 := by
@@ -977,15 +985,16 @@ theorem isCompactOperator_volterraPreadjoint : IsCompactOperator volterraPreadjo
 theorem isCompactOperator_volterraLinf : IsCompactOperator volterraLinf := by
   let dualEval (N k : ℕ) : Lp ℝ ∞ μ01 →L[ℝ] ℝ :=
     (ContinuousLinearMap.apply ℝ ℝ (stepCellL1 N k)).comp
-      (Lp.dualOneEquiv ℝ μ01).toLinearIsometry.toContinuousLinearMap
+      (Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top).toLinearIsometry.toContinuousLinearMap
   let G (N : ℕ) : Lp ℝ ∞ μ01 →L[ℝ] Lp ℝ ∞ μ01 :=
     ∑ k ∈ Finset.range (N + 1), (dualEval N k).smulRight (stepTailLinf N k)
   have htend : Tendsto G atTop (𝓝 volterraLinf) := tendsto_of_norm_sub_le_inv_succ fun N ↦ by
     refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun u ↦ ?_).trans
       (norm_volterraPreadjoint_sub_approx_le N)
-    rw [← (Lp.dualOneEquiv ℝ μ01).norm_map]
-    have hdu : Lp.dualOneEquiv ℝ μ01 ((volterraLinf - G N) u) =
-        (Lp.dualOneEquiv ℝ μ01 u).comp (volterraPreadjoint - preadjointApprox N) := by
+    rw [← (Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top).norm_map]
+    have hdu : Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top ((volterraLinf - G N) u) =
+        (Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top u).comp
+          (volterraPreadjoint - preadjointApprox N) := by
       ext v; simp only [sub_apply, ContinuousLinearMap.comp_apply, map_sub]
       rw [volterraLinf_preadjoint]; congr 1
       dsimp only [G, dualEval]
@@ -997,7 +1006,7 @@ theorem isCompactOperator_volterraLinf : IsCompactOperator volterraLinf := by
         ContinuousLinearMap.apply_apply, mul_comm]
     rw [hdu]
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (by rw [(Lp.dualOneEquiv ℝ μ01).norm_map, mul_comm])
+      (by rw [(Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top).norm_map, mul_comm])
   exact isCompactOperator_of_tendsto htend (Filter.Eventually.of_forall fun N ↦
     isCompactOperator_sum_smulRight (N + 1) (dualEval N) _)
 
@@ -1006,17 +1015,19 @@ theorem tendsto_volterraLinf_of_weakStarTendsto
     {u : ℕ → Lp ℝ ∞ (volume.restrict (Icc (0 : ℝ) 1))}
     {u₀ : Lp ℝ ∞ (volume.restrict (Icc (0 : ℝ) 1))}
     (hw : ∀ v : Lp ℝ 1 (volume.restrict (Icc (0 : ℝ) 1)),
-      Tendsto (fun n ↦ Lp.dualOneEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) (u n) v)
-        atTop (𝓝 (Lp.dualOneEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) u₀ v))) :
+      Tendsto
+        (fun n ↦ Lp.dualEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) ∞ 1 ENNReal.one_ne_top (u n) v)
+        atTop
+        (𝓝 (Lp.dualEquiv ℝ (volume.restrict (Icc (0 : ℝ) 1)) ∞ 1 ENNReal.one_ne_top u₀ v))) :
     Tendsto (fun n ↦ volterraLinf (u n)) atTop (𝓝 (volterraLinf u₀)) := by
-  have hpt : ∀ v : Lp ℝ 1 μ01, ∃ C : ℝ, ∀ n : ℕ, ‖Lp.dualOneEquiv ℝ μ01 (u n) v‖ ≤ C :=
-    fun v ↦ by
-      obtain ⟨C, _, hC⟩ := (Metric.isBounded_range_of_tendsto _ (hw v)).exists_pos_norm_le
-      exact ⟨C, fun n ↦ hC _ ⟨n, rfl⟩⟩
-  obtain ⟨R, hR⟩ := banach_steinhaus (g := fun n ↦ Lp.dualOneEquiv ℝ μ01 (u n)) hpt
+  let Φ := Lp.dualEquiv ℝ μ01 ∞ 1 ENNReal.one_ne_top
+  have hpt : ∀ v : Lp ℝ 1 μ01, ∃ C : ℝ, ∀ n : ℕ, ‖Φ (u n) v‖ ≤ C := fun v ↦ by
+    obtain ⟨C, _, hC⟩ := (Metric.isBounded_range_of_tendsto _ (hw v)).exists_pos_norm_le
+    exact ⟨C, fun n ↦ hC _ ⟨n, rfl⟩⟩
+  obtain ⟨R, hR⟩ := banach_steinhaus (g := fun n ↦ Φ (u n)) hpt
   let r : ℝ := max R 0
   have hu_ball : ∀ n, u n ∈ Metric.closedBall (0 : Lp ℝ ∞ μ01) r := fun n ↦ by
-    rw [Metric.mem_closedBall, dist_zero_right, ← (Lp.dualOneEquiv ℝ μ01).norm_map]
+    rw [Metric.mem_closedBall, dist_zero_right, ← Φ.norm_map]
     exact (hR n).trans (le_max_left _ _)
   have hK : IsCompact (closure (volterraLinf '' Metric.closedBall 0 r)) :=
     isCompactOperator_volterraLinf.isCompact_closure_image_closedBall r
@@ -1027,12 +1038,12 @@ theorem tendsto_volterraLinf_of_weakStarTendsto
   obtain ⟨y, _, ψ, hψ_mono, hy_lim⟩ := hK.tendsto_subseq
     (fun k ↦ subset_closure ⟨u (φ k), hu_ball (φ k), rfl⟩)
   have hy_eq : y = volterraLinf u₀ := by
-    refine (Lp.dualOneEquiv ℝ μ01).injective (ContinuousLinearMap.ext fun v ↦ ?_)
-    have hc : Continuous fun w : Lp ℝ ∞ μ01 ↦ Lp.dualOneEquiv ℝ μ01 w v :=
-      (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp (Lp.dualOneEquiv ℝ μ01).continuous
-    have hl2 : Tendsto (fun k ↦ Lp.dualOneEquiv ℝ μ01 (volterraLinf (u (φ (ψ k)))) v)
-        atTop (𝓝 (Lp.dualOneEquiv ℝ μ01 (volterraLinf u₀) v)) := by
-      simp_rw [volterraLinf_preadjoint]
+    refine Φ.injective (ContinuousLinearMap.ext fun v ↦ ?_)
+    have hc : Continuous fun w : Lp ℝ ∞ μ01 ↦ Φ w v :=
+      (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp Φ.continuous
+    have hl2 : Tendsto (fun k ↦ Φ (volterraLinf (u (φ (ψ k)))) v)
+        atTop (𝓝 (Φ (volterraLinf u₀) v)) := by
+      simp_rw [Φ, volterraLinf_preadjoint]
       exact (hw (volterraPreadjoint v)).comp (hφ_mono.comp hψ_mono).tendsto_atTop
     exact tendsto_nhds_unique ((hc.tendsto y).comp hy_lim) hl2
   rw [hy_eq] at hy_lim
@@ -1101,7 +1112,7 @@ theorem continuous_zero_mem_closure_range_volterraLinf
   refine ⟨volterraLinf u, ⟨u, rfl⟩, ?_⟩
   rw [dist_eq_norm]
   have hle : ‖f - volterraLinf u‖ ≤ 2 * ε / 3 := by
-    refine Lp.norm_top_le_of_ae_bound (by positivity) ?_
+    refine Lp.norm_le_of_ae_bound_top (by positivity) ?_
     filter_upwards [Lp.coeFn_sub f (volterraLinf u), hfg, volterraLinf_coeFn_ae u,
       ae_restrict_mem measurableSet_Icc] with x hsub hfx hGu hx
     rw [hsub, Pi.sub_apply, hfx, hGu, Real.norm_eq_abs]
@@ -1135,7 +1146,7 @@ theorem mem_closure_range_volterraLinf_iff
       exact ⟨w, by simpa [dist_eq_norm] using hw⟩
     choose w hw using hex
     let gk (k : ℕ) : C(Icc (0 : ℝ) 1, ℝ) :=
-      ⟨fun x ↦ volterraFun (w k) x.1,
+      ⟨fun x ↦ volterraFun (w k) x.val,
         continuousOn_iff_continuous_domRestrict.mp (continuousOn_volterraFun (w k))⟩
     have hcauchy : CauchySeq gk := by
       rw [Metric.cauchySeq_iff]; intro ε hε
@@ -1143,12 +1154,13 @@ theorem mem_closure_range_volterraLinf_iff
       refine ⟨K, fun m hm n hn ↦ ?_⟩; rw [dist_eq_norm]
       have hle : ‖gk m - gk n‖ ≤ ‖volterraLinf (w m) - volterraLinf (w n)‖ := by
         rw [ContinuousMap.norm_le _ (norm_nonneg _)]; intro x
-        change |volterraFun (w m) x.1 - volterraFun (w n) x.1| ≤ _
-        have hsub_v : volterraFun (w m - w n) x.1 =
-            volterraFun (w m) x.1 - volterraFun (w n) x.1 := by
-          rw [sub_eq_add_neg (w m), (neg_one_smul ℝ (w n)).symm, volterraFun_add _ _ x.2,
-            volterraFun_smul _ _ x.2]; ring
-        rw [← hsub_v, ← map_sub]; exact abs_volterraFun_le_norm_volterraLinf (w m - w n) x.2
+        change |volterraFun (w m) x.val - volterraFun (w n) x.val| ≤ _
+        have hsub_v : volterraFun (w m - w n) x.val =
+            volterraFun (w m) x.val - volterraFun (w n) x.val := by
+          rw [sub_eq_add_neg (w m), (neg_one_smul ℝ (w n)).symm, volterraFun_add _ _ x.property,
+            volterraFun_smul _ _ x.property]; ring
+        rw [← hsub_v, ← map_sub]
+        exact abs_volterraFun_le_norm_volterraLinf (w m - w n) x.property
       have hm_lt : ‖f - volterraLinf (w m)‖ < ε / 2 := (hw m).trans_le <|
         (pow_le_pow_of_le_one (by positivity) (by norm_num) hm).trans hK.le
       have hn_lt : ‖f - volterraLinf (w n)‖ < ε / 2 := (hw n).trans_le <|

@@ -43,6 +43,11 @@ three-way Hölder inequalities, and exact integration-by-parts identities under 
   `Real.besselSexticDiag_cube_le`.
 * `Real.besselSexticDiag_zero_eq_five_mul`, `Real.besselSexticDiag_sub_one_eq_add_one_int`,
   `Real.besselSexticDiag_sub_one_eq_add_one`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

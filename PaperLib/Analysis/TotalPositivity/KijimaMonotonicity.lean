@@ -71,6 +71,11 @@ IFR) of absorption times from the bottom state, connected to `IsLogConcaveSeq`, 
   `Matrix.isStrictLogConvexAt_absorbingSurvival_finThreeNonLogConcave_one`,
   `Matrix.not_isTotallyNonnegOfOrder_two_lowerTriangularToeplitz_finThreeNonLogConcave`,
   `Matrix.not_isTotallyNonnegOfOrder_two_neg_one`.
+
+## References
+
+* Ye Liang, *Parity-Skeleton First-Passage Dynamics and Optimal Intervention in Two-Sided
+  Discrete Monitoring Systems*, arXiv:2609.13000 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +158,7 @@ tridiagonal matrix on `Fin n` is totally nonnegative of order `2` if and only if
 `2 × 2` principal minor is nonnegative. -/
 theorem isTotallyNonnegOfOrder_two_of_tridiagonal {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hnn : ∀ i j, 0 ≤ A i j)
-    (htri : ∀ i j : Fin n, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → A i j = 0) :
+    (htri : ∀ i j : Fin n, i.val + 1 < j.val ∨ j.val + 1 < i.val → A i j = 0) :
     A.IsTotallyNonnegOfOrder 2 ↔
       ∀ (i : ℕ) (hi : i + 1 < n),
         A ⟨i, by omega⟩ ⟨i + 1, hi⟩ * A ⟨i + 1, hi⟩ ⟨i, by omega⟩ ≤
@@ -161,23 +166,23 @@ theorem isTotallyNonnegOfOrder_two_of_tridiagonal {n : ℕ} {A : Matrix (Fin n) 
   rw [isTotallyNonnegOfOrder_two_iff, and_iff_right hnn]
   refine ⟨fun hA i hi ↦ hA (by simp [Fin.le_def]) (by simp [Fin.le_def]),
     fun hadj i₁ i₂ hi j₁ j₂ hj ↦ ?_⟩
-  by_cases h1 : i₁.1 + 1 < j₂.1 ∨ j₂.1 + 1 < i₁.1
+  by_cases h1 : i₁.val + 1 < j₂.val ∨ j₂.val + 1 < i₁.val
   · rw [htri i₁ j₂ h1, zero_mul]; exact mul_nonneg (hnn i₁ j₁) (hnn i₂ j₂)
-  · by_cases h2 : i₂.1 + 1 < j₁.1 ∨ j₁.1 + 1 < i₂.1
+  · by_cases h2 : i₂.val + 1 < j₁.val ∨ j₁.val + 1 < i₂.val
     · rw [htri i₂ j₁ h2, mul_zero]; exact mul_nonneg (hnn i₁ j₁) (hnn i₂ j₂)
     · by_cases heqi : i₁ = i₂
       · subst heqi; rw [mul_comm]
       · by_cases heqj : j₁ = j₂
         · subst heqj; rw [mul_comm]
-        · have hi' : i₁.1 < i₂.1 := lt_of_le_of_ne hi (fun h ↦ heqi (Fin.ext h))
-          have hj' : j₁.1 < j₂.1 := lt_of_le_of_ne hj (fun h ↦ heqj (Fin.ext h))
-          have hbound : i₁.1 + 1 < n := by omega
-          have hi2_val : i₂.1 = i₁.1 + 1 := by omega
-          have hj1_val : j₁.1 = i₁.1 := by omega
-          have hj2_val : j₂.1 = i₁.1 + 1 := by omega
-          have hi1_fin : (⟨i₁.1, by omega⟩ : Fin n) = i₁ := Fin.ext rfl
-          have hi2_fin : (⟨i₁.1 + 1, hbound⟩ : Fin n) = i₂ := Fin.ext hi2_val.symm
-          have hle := hadj i₁.1 hbound
+        · have hi' : i₁.val < i₂.val := lt_of_le_of_ne hi (fun h ↦ heqi (Fin.ext h))
+          have hj' : j₁.val < j₂.val := lt_of_le_of_ne hj (fun h ↦ heqj (Fin.ext h))
+          have hbound : i₁.val + 1 < n := by omega
+          have hi2_val : i₂.val = i₁.val + 1 := by omega
+          have hj1_val : j₁.val = i₁.val := by omega
+          have hj2_val : j₂.val = i₁.val + 1 := by omega
+          have hi1_fin : (⟨i₁.val, by omega⟩ : Fin n) = i₁ := Fin.ext rfl
+          have hi2_fin : (⟨i₁.val + 1, hbound⟩ : Fin n) = i₂ := Fin.ext hi2_val.symm
+          have hle := hadj i₁.val hbound
           rw [hi1_fin, hi2_fin] at hle
           rwa [Fin.ext hj1_val, Fin.ext (hj2_val.trans hi2_val.symm)]
 
@@ -200,26 +205,26 @@ theorem lowerOnesMat_def (m : ℕ) : lowerOnesMat m = fun i j ↦ if j ≤ i the
 first subdiagonal (`j + 1 = i`), and `0` elsewhere. -/
 @[expose]
 def lowerDiffMat (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
-  fun i j ↦ if i = j then 1 else if j.1 + 1 = i.1 then -1 else 0
+  fun i j ↦ if i = j then 1 else if j.val + 1 = i.val then -1 else 0
 
 theorem lowerDiffMat_def (m : ℕ) :
-    lowerDiffMat m = fun i j ↦ if i = j then 1 else if j.1 + 1 = i.1 then -1 else 0 := by rfl
+    lowerDiffMat m = fun i j ↦ if i = j then 1 else if j.val + 1 = i.val then -1 else 0 := by rfl
 
 @[simp, grind =] theorem lowerDiffMat_apply (m : ℕ) (i j : Fin m) :
-    lowerDiffMat m i j = if i = j then 1 else if j.1 + 1 = i.1 then -1 else 0 := by rfl
+    lowerDiffMat m i j = if i = j then 1 else if j.val + 1 = i.val then -1 else 0 := by rfl
 
 /-- Left-multiplication of any matrix by `lowerDiffMat m` takes consecutive row differences. -/
 theorem lowerDiffMat_mul_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j : Fin m) :
     (lowerDiffMat m * A) i j =
-      if _ : i.1 = 0 then A i j else A i j - A ⟨i.1 - 1, by omega⟩ j := by
+      if _ : i.val = 0 then A i j else A i j - A ⟨i.val - 1, by omega⟩ j := by
   rw [Matrix.mul_apply]
   split_ifs with hi0
   · rw [Finset.sum_eq_single i]
     · simp [lowerDiffMat_apply]
     · intro k _ hki
-      simp [lowerDiffMat_apply, hki.symm, show ¬ (k.1 + 1 = i.1) by omega]
+      simp [lowerDiffMat_apply, hki.symm, show ¬ (k.val + 1 = i.val) by omega]
     · exact fun hi ↦ absurd (mem_univ i) hi
-  · let prev : Fin m := ⟨i.1 - 1, by omega⟩
+  · let prev : Fin m := ⟨i.val - 1, by omega⟩
     have hprev_ne : prev ≠ i := fun heq ↦ by
       have hval := congrArg Fin.val heq; dsimp only [prev] at hval; omega
     have hpair : ∑ k : Fin m, lowerDiffMat m i k * A k j =
@@ -229,9 +234,10 @@ theorem lowerDiffMat_mul_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j :
       intro k _ hk
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       simp [lowerDiffMat_apply, show i ≠ k from fun h ↦ hk.1 h.symm,
-        show ¬ (k.1 + 1 = i.1) from fun h ↦ hk.2 (Fin.ext (by dsimp only [prev]; omega))]
+        show ¬ (k.val + 1 = i.val) from fun h ↦ hk.2 (Fin.ext (by dsimp only [prev]; omega))]
     have h2 : lowerDiffMat m i prev = -1 := by
-      simp [lowerDiffMat_apply, hprev_ne.symm, show prev.1 + 1 = i.1 by dsimp only [prev]; omega]
+      simp [lowerDiffMat_apply, hprev_ne.symm, show prev.val + 1 =
+          i.val by dsimp only [prev]; omega]
     rw [hpair, show lowerDiffMat m i i = 1 by simp [lowerDiffMat_apply], h2]; ring
 
 /-- Right-multiplication of any matrix by `lowerOnesMat m` computes upper-tail row sums. -/
@@ -245,7 +251,7 @@ theorem mul_lowerOnesMat_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j :
 @[simp] theorem lowerDiffMat_mul_lowerOnesMat (m : ℕ) :
     lowerDiffMat m * lowerOnesMat m = 1 := by
   ext i j; rw [lowerDiffMat_mul_apply, Matrix.one_apply]
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · rw [dite_eq_left hi0]
     by_cases hij : i = j
     · subst hij; simp [lowerOnesMat_apply]
@@ -255,20 +261,20 @@ theorem mul_lowerOnesMat_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j :
     by_cases hij : i = j
     · subst hij
       simp [lowerOnesMat_apply,
-        show ¬ (i ≤ (⟨i.1 - 1, by omega⟩ : Fin m)) by simp [Fin.le_def]; omega]
+        show ¬ (i ≤ (⟨i.val - 1, by omega⟩ : Fin m)) by simp [Fin.le_def]; omega]
     · by_cases hji : j ≤ i
-      · have hlt : j.1 < i.1 := lt_of_le_of_ne hji (fun h ↦ hij (Fin.ext h.symm))
+      · have hlt : j.val < i.val := lt_of_le_of_ne hji (fun h ↦ hij (Fin.ext h.symm))
         simp [lowerOnesMat_apply, hij, hji,
-          show j ≤ (⟨i.1 - 1, by omega⟩ : Fin m) by simp [Fin.le_def]; omega]
+          show j ≤ (⟨i.val - 1, by omega⟩ : Fin m) by simp [Fin.le_def]; omega]
       · simp [lowerOnesMat_apply, hij, hji,
-          show ¬ (j ≤ (⟨i.1 - 1, by omega⟩ : Fin m)) by simp only [Fin.le_def] at hji ⊢; omega]
+          show ¬ (j ≤ (⟨i.val - 1, by omega⟩ : Fin m)) by simp only [Fin.le_def] at hji ⊢; omega]
 
 /-- `lowerDiffMat m` is a right inverse of `lowerOnesMat m`. -/
 @[simp] theorem lowerOnesMat_mul_lowerDiffMat (m : ℕ) :
     lowerOnesMat m * lowerDiffMat m = 1 := by
   ext i j; rw [Matrix.mul_apply, Matrix.one_apply]
-  by_cases hlast : j.1 + 1 < m
-  · let nxt : Fin m := ⟨j.1 + 1, hlast⟩
+  by_cases hlast : j.val + 1 < m
+  · let nxt : Fin m := ⟨j.val + 1, hlast⟩
     have hnxt_ne : j ≠ nxt := fun heq ↦ by
       have hv := congrArg Fin.val heq; dsimp only [nxt] at hv; omega
     have hpair : ∑ k : Fin m, lowerOnesMat m i k * lowerDiffMat m k j =
@@ -277,15 +283,15 @@ theorem mul_lowerOnesMat_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j :
       intro k _ hk
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       simp [lowerDiffMat_apply, hk.1,
-        show ¬ (j.1 + 1 = k.1) from fun h ↦ hk.2 (Fin.ext (by dsimp only [nxt]; omega))]
+        show ¬ (j.val + 1 = k.val) from fun h ↦ hk.2 (Fin.ext (by dsimp only [nxt]; omega))]
     have hd2 : lowerDiffMat m nxt j = -1 := by
-      simp [lowerDiffMat_apply, hnxt_ne.symm, show j.1 + 1 = nxt.1 from rfl]
+      simp [lowerDiffMat_apply, hnxt_ne.symm, show j.val + 1 = nxt.val from rfl]
     rw [hpair, show lowerDiffMat m j j = 1 by simp [lowerDiffMat_apply], hd2,
       lowerOnesMat_apply, lowerOnesMat_apply]
     by_cases hij : i = j
     · subst hij; simp [show ¬ (nxt ≤ i) by simp [Fin.le_def, nxt]]
     · by_cases hji : j ≤ i
-      · have hlt : j.1 < i.1 := lt_of_le_of_ne hji (fun h ↦ hij (Fin.ext h.symm))
+      · have hlt : j.val < i.val := lt_of_le_of_ne hji (fun h ↦ hij (Fin.ext h.symm))
         simp [hij, hji, show nxt ≤ i by simp [Fin.le_def, nxt]; omega]
       · simp [hij, hji, show ¬ (nxt ≤ i) by simp only [Fin.le_def, nxt] at hji ⊢; omega]
   · rw [Finset.sum_eq_single j]
@@ -293,7 +299,7 @@ theorem mul_lowerOnesMat_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (i j :
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij, show ¬ (j ≤ i) from fun hle ↦ hij (Fin.ext (by have := hle; omega))]
-    · intro k _ hkj; simp [lowerDiffMat_apply, hkj, show ¬ (j.1 + 1 = k.1) by omega]
+    · intro k _ hkj; simp [lowerDiffMat_apply, hkj, show ¬ (j.val + 1 = k.val) by omega]
     · exact fun hj ↦ absurd (mem_univ j) hj
 
 /-- Upper-tail matrix of `P : Matrix (Fin m) (Fin m) ℝ`: entry `(i, j)` is `∑ k ≥ j, P i k`. -/
@@ -316,16 +322,16 @@ theorem tailMatrix_eq_mul_lowerOnesMat {m : ℕ} (P : Matrix (Fin m) (Fin m) ℝ
 `i > 0` equals row `i` minus row `i - 1` of `tailMatrix P`. -/
 @[expose]
 def kijimaMatrix {m : ℕ} (P : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ :=
-  fun i j ↦ if _ : i.1 = 0 then tailMatrix P i j
-    else tailMatrix P i j - tailMatrix P ⟨i.1 - 1, by omega⟩ j
+  fun i j ↦ if _ : i.val = 0 then tailMatrix P i j
+    else tailMatrix P i j - tailMatrix P ⟨i.val - 1, by omega⟩ j
 
 theorem kijimaMatrix_def {m : ℕ} (P : Matrix (Fin m) (Fin m) ℝ) :
-    kijimaMatrix P = fun i j ↦ if _ : i.1 = 0 then tailMatrix P i j
-      else tailMatrix P i j - tailMatrix P ⟨i.1 - 1, by omega⟩ j := by rfl
+    kijimaMatrix P = fun i j ↦ if _ : i.val = 0 then tailMatrix P i j
+      else tailMatrix P i j - tailMatrix P ⟨i.val - 1, by omega⟩ j := by rfl
 
 @[simp, grind =] theorem kijimaMatrix_apply {m : ℕ} (P : Matrix (Fin m) (Fin m) ℝ) (i j : Fin m) :
-    kijimaMatrix P i j = if _ : i.1 = 0 then tailMatrix P i j
-      else tailMatrix P i j - tailMatrix P ⟨i.1 - 1, by omega⟩ j := by rfl
+    kijimaMatrix P i j = if _ : i.val = 0 then tailMatrix P i j
+      else tailMatrix P i j - tailMatrix P ⟨i.val - 1, by omega⟩ j := by rfl
 
 /-- Similarity factorization: `kijimaMatrix P = lowerDiffMat m * P * lowerOnesMat m`. -/
 theorem kijimaMatrix_eq_lowerDiffMat_mul_mul_lowerOnesMat {m : ℕ}
@@ -406,11 +412,11 @@ theorem tailMatrix_zero_of_mem_rowStochastic {m : ℕ} [NeZero m]
 all subsequent rows. -/
 theorem kijimaMatrix_col_zero_of_mem_rowStochastic {m : ℕ} [NeZero m]
     {P : Matrix (Fin m) (Fin m) ℝ} (hP : P ∈ rowStochastic ℝ (Fin m)) (i : Fin m) :
-    kijimaMatrix P i 0 = if i.1 = 0 then 1 else 0 := by
+    kijimaMatrix P i 0 = if i.val = 0 then 1 else 0 := by
   rw [kijimaMatrix_apply]; split_ifs
   · exact tailMatrix_zero_of_mem_rowStochastic hP i
   · rw [tailMatrix_zero_of_mem_rowStochastic hP i,
-      tailMatrix_zero_of_mem_rowStochastic hP ⟨i.1 - 1, by omega⟩, sub_self]
+      tailMatrix_zero_of_mem_rowStochastic hP ⟨i.val - 1, by omega⟩, sub_self]
 
 /-- For a row-stochastic matrix `P` on `Fin (r + 1)` with absorbing top state `Fin.last r`,
 every non-diagonal entry of the last row vanishes. -/
@@ -436,8 +442,8 @@ theorem tailMatrix_last_row_of_absorbing {r : ℕ} {P : Matrix (Fin (r + 1)) (Fi
 
 private lemma tailMatrix_eq_zero_of_add_one_lt {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
-    {i j : Fin (r + 1)} (hij : i.1 + 1 < j.1) : tailMatrix P i j = 0 := by
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
+    {i j : Fin (r + 1)} (hij : i.val + 1 < j.val) : tailMatrix P i j = 0 := by
   rw [tailMatrix_apply]; refine sum_eq_zero fun k _ ↦ ?_
   split_ifs with hjk
   · exact htri i k (Or.inl (by have := hjk; omega))
@@ -446,24 +452,24 @@ private lemma tailMatrix_eq_zero_of_add_one_lt {r : ℕ}
 private lemma tailMatrix_eq_one_of_lt {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
-    {i j : Fin (r + 1)} (hji : j.1 < i.1) : tailMatrix P i j = 1 := by
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
+    {i j : Fin (r + 1)} (hji : j.val < i.val) : tailMatrix P i j = 1 := by
   rw [tailMatrix_apply, ← sum_row_of_mem_rowStochastic hP i]
   refine sum_congr rfl fun k _ ↦ ?_
   split_ifs with hjk
   · rfl
-  · exact (htri i k (Or.inr (by have : ¬ (j.1 ≤ k.1) := hjk; omega))).symm
+  · exact (htri i k (Or.inr (by have : ¬ (j.val ≤ k.val) := hjk; omega))).symm
 
 private lemma tailMatrix_succ_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     {i : ℕ} (hi : i + 1 ≤ r) :
     tailMatrix P ⟨i, by omega⟩ ⟨i + 1, by omega⟩ = P ⟨i, by omega⟩ ⟨i + 1, by omega⟩ := by
   rw [tailMatrix_apply, Finset.sum_eq_single ⟨i + 1, by omega⟩]
   · simp
   · intro k _ hk; split_ifs with hle
-    · have hle' : i + 1 ≤ k.1 := hle
-      have hne : k.1 ≠ i + 1 := fun h ↦ hk (Fin.ext h)
+    · have hle' : i + 1 ≤ k.val := hle
+      have hne : k.val ≠ i + 1 := fun h ↦ hk (Fin.ext h)
       exact htri ⟨i, by omega⟩ k (Or.inl (by dsimp; omega))
     · rfl
   · exact fun h ↦ absurd (mem_univ _) h
@@ -471,7 +477,7 @@ private lemma tailMatrix_succ_of_tridiagonal {r : ℕ}
 private lemma tailMatrix_diag_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     {i : ℕ} (hi0 : 0 < i) (hi : i ≤ r) :
     tailMatrix P ⟨i, by omega⟩ ⟨i, by omega⟩ = 1 - P ⟨i, by omega⟩ ⟨i - 1, by omega⟩ := by
   have hcomp : tailMatrix P ⟨i, by omega⟩ ⟨i, by omega⟩ +
@@ -486,8 +492,8 @@ private lemma tailMatrix_diag_of_tridiagonal {r : ℕ}
     · simp [show ¬ ((⟨i, by omega⟩ : Fin (r + 1)) ≤ ⟨i - 1, by omega⟩) by simp [Fin.le_def]; omega]
     · intro k _ hk; split_ifs with hle
       · rfl
-      · have hnot : ¬ (i ≤ k.1) := hle
-        have hne : k.1 ≠ i - 1 := fun h ↦ hk (Fin.ext h)
+      · have hnot : ¬ (i ≤ k.val) := hle
+        have hne : k.val ≠ i - 1 := fun h ↦ hk (Fin.ext h)
         exact htri ⟨i, by omega⟩ k (Or.inr (by dsimp; omega))
     · exact fun h ↦ absurd (mem_univ _) h
   linarith
@@ -497,22 +503,22 @@ private lemma tailMatrix_diag_of_tridiagonal {r : ℕ}
 theorem kijimaMatrix_eq_zero_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
-    (i j : Fin (r + 1)) (hij : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
+    (i j : Fin (r + 1)) (hij : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     kijimaMatrix P i j = 0 := by
   rw [kijimaMatrix_apply]; rcases hij with h1 | h2
   · split_ifs
     · exact tailMatrix_eq_zero_of_add_one_lt htri h1
     · rw [tailMatrix_eq_zero_of_add_one_lt htri h1,
         tailMatrix_eq_zero_of_add_one_lt htri (by dsimp; omega), sub_self]
-  · rw [dite_eq_right (show i.1 ≠ 0 by omega), tailMatrix_eq_one_of_lt hP htri (by omega),
+  · rw [dite_eq_right (show i.val ≠ 0 by omega), tailMatrix_eq_one_of_lt hP htri (by omega),
       tailMatrix_eq_one_of_lt hP htri (by dsimp; omega), sub_self]
 
 /-- Explicit superdiagonal formula for `kijimaMatrix P` of a tridiagonal row-stochastic matrix:
 for `i + 1 ≤ r`, `kijimaMatrix P i (i + 1) = P i (i + 1)`. -/
 theorem kijimaMatrix_superdiag_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     (i : ℕ) (hi : i + 1 ≤ r) :
     kijimaMatrix P ⟨i, by omega⟩ ⟨i + 1, by omega⟩ = P ⟨i, by omega⟩ ⟨i + 1, by omega⟩ := by
   rw [kijimaMatrix_apply]; split_ifs with hi0
@@ -525,13 +531,13 @@ for `i + 1 ≤ r`, `kijimaMatrix P (i + 1) i = 0` when `i = 0`, and `P i (i - 1)
 theorem kijimaMatrix_subdiag_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     (i : ℕ) (hi : i + 1 ≤ r) :
     kijimaMatrix P ⟨i + 1, by omega⟩ ⟨i, by omega⟩ =
       if hi0 : i = 0 then 0 else P ⟨i, by omega⟩ ⟨i - 1, by omega⟩ := by
   rw [kijimaMatrix_apply, dite_eq_right (by dsimp; omega),
     tailMatrix_eq_one_of_lt hP htri (by dsimp; omega),
-    show (⟨(⟨i + 1, by omega⟩ : Fin (r + 1)).1 - 1, by omega⟩ : Fin (r + 1)) = ⟨i, by omega⟩ from
+    show (⟨(⟨i + 1, by omega⟩ : Fin (r + 1)).val - 1, by omega⟩ : Fin (r + 1)) = ⟨i, by omega⟩ from
       Fin.ext rfl]
   split_ifs with hi0
   · subst hi0
@@ -549,7 +555,7 @@ theorem kijimaMatrix_diag_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
     (habs : P (Fin.last r) (Fin.last r) = 1)
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     (i : ℕ) (hi : i ≤ r) :
     kijimaMatrix P ⟨i, by omega⟩ ⟨i, by omega⟩ =
       if i = 0 then 1
@@ -560,7 +566,8 @@ theorem kijimaMatrix_diag_of_tridiagonal {r : ℕ}
   · subst hi0; rw [dite_eq_left rfl, ite_eq_left rfl]
     exact tailMatrix_zero_of_mem_rowStochastic hP ⟨0, by omega⟩
   · rw [dite_eq_right hi0, ite_eq_right hi0,
-      show (⟨(⟨i, by omega⟩ : Fin (r + 1)).1 - 1, by omega⟩ : Fin (r + 1)) = ⟨i - 1, by omega⟩ from
+      show (⟨(⟨i, by omega⟩ : Fin (r + 1)).val - 1, by omega⟩ : Fin (r + 1)) =
+          ⟨i - 1, by omega⟩ from
         Fin.ext rfl]
     have hsucc : tailMatrix P ⟨i - 1, by omega⟩ ⟨i, by omega⟩ =
         P ⟨i - 1, by omega⟩ ⟨i, by omega⟩ := by
@@ -585,7 +592,7 @@ theorem isUniformlyMonotone_of_tridiagonal {r : ℕ}
     {P : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ}
     (hP : P ∈ rowStochastic ℝ (Fin (r + 1)))
     (habs : P (Fin.last r) (Fin.last r) = 1)
-    (htri : ∀ i j : Fin (r + 1), i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → P i j = 0)
+    (htri : ∀ i j : Fin (r + 1), i.val + 1 < j.val ∨ j.val + 1 < i.val → P i j = 0)
     (hdiag : ∀ (i : ℕ) (hi0 : 0 < i) (hir : i < r),
       P ⟨i, by omega⟩ ⟨i - 1, by omega⟩ + P ⟨i - 1, by omega⟩ ⟨i, by omega⟩ ≤ 1)
     (hminor : ∀ (i : ℕ) (hi0 : 0 < i) (hi : i + 1 ≤ r),
@@ -596,25 +603,25 @@ theorem isUniformlyMonotone_of_tridiagonal {r : ℕ}
     P.IsUniformlyMonotone := by
   have hHtri := kijimaMatrix_eq_zero_of_tridiagonal hP htri
   have hHnn : ∀ i j : Fin (r + 1), 0 ≤ kijimaMatrix P i j := fun i j ↦ by
-    by_cases hout : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1
+    by_cases hout : i.val + 1 < j.val ∨ j.val + 1 < i.val
     · rw [hHtri i j hout]
-    · by_cases heq : i.1 = j.1
+    · by_cases heq : i.val = j.val
       · rw [Fin.ext heq.symm]
-        have hd := kijimaMatrix_diag_of_tridiagonal hP habs htri i.1 (by omega)
-        change 0 ≤ kijimaMatrix P ⟨i.1, i.2⟩ ⟨i.1, i.2⟩; rw [hd]; split_ifs
+        have hd := kijimaMatrix_diag_of_tridiagonal hP habs htri i.val (by omega)
+        change 0 ≤ kijimaMatrix P ⟨i.val, i.isLt⟩ ⟨i.val, i.isLt⟩; rw [hd]; split_ifs
         · exact zero_le_one
         · linarith [le_one_of_mem_rowStochastic hP
-            (i := (⟨i.1 - 1, by omega⟩ : Fin (r + 1))) (j := ⟨i.1, by omega⟩)]
-        · linarith [hdiag i.1 (by omega) (by omega)]
-      · by_cases hsup : j.1 = i.1 + 1
-        · have hsup_eq := kijimaMatrix_superdiag_of_tridiagonal htri i.1 (by omega)
-          rw [show (⟨i.1 + 1, by omega⟩ : Fin (r + 1)) = j from Fin.ext hsup.symm] at hsup_eq
-          change 0 ≤ kijimaMatrix P ⟨i.1, i.2⟩ j; rw [hsup_eq]
+            (i := (⟨i.val - 1, by omega⟩ : Fin (r + 1))) (j := ⟨i.val, by omega⟩)]
+        · linarith [hdiag i.val (by omega) (by omega)]
+      · by_cases hsup : j.val = i.val + 1
+        · have hsup_eq := kijimaMatrix_superdiag_of_tridiagonal htri i.val (by omega)
+          rw [show (⟨i.val + 1, by omega⟩ : Fin (r + 1)) = j from Fin.ext hsup.symm] at hsup_eq
+          change 0 ≤ kijimaMatrix P ⟨i.val, i.isLt⟩ j; rw [hsup_eq]
           exact nonneg_of_mem_rowStochastic hP
-        · have hsub : i.1 = j.1 + 1 := by omega
-          have hsub_eq := kijimaMatrix_subdiag_of_tridiagonal hP htri j.1 (by omega)
-          rw [show (⟨j.1 + 1, by omega⟩ : Fin (r + 1)) = i from Fin.ext hsub.symm] at hsub_eq
-          change 0 ≤ kijimaMatrix P i ⟨j.1, j.2⟩; rw [hsub_eq]; split_ifs
+        · have hsub : i.val = j.val + 1 := by omega
+          have hsub_eq := kijimaMatrix_subdiag_of_tridiagonal hP htri j.val (by omega)
+          rw [show (⟨j.val + 1, by omega⟩ : Fin (r + 1)) = i from Fin.ext hsub.symm] at hsub_eq
+          change 0 ≤ kijimaMatrix P i ⟨j.val, j.isLt⟩; rw [hsub_eq]; split_ifs
           · exact le_rfl
           · exact nonneg_of_mem_rowStochastic hP
   rw [isUniformlyMonotone_iff]
@@ -859,18 +866,18 @@ theorem absorbingSurvival_logConcave_of_isUniformlyMonotone {r : ℕ}
   let H : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ := kijimaMatrix P
   have hH_col_sum : ∀ j : Fin (r + 1), ∑ k : Fin (r + 1), H k j = 1 := fun j ↦ by
     have htele : ∀ m : ℕ, (hm : m ≤ r) →
-        ∑ k ∈ Finset.univ.filter (fun x : Fin (r + 1) ↦ x.1 ≤ m), H k j =
+        ∑ k ∈ Finset.univ.filter (fun x : Fin (r + 1) ↦ x.val ≤ m), H k j =
           tailMatrix P ⟨m, by omega⟩ j := by
       intro m; induction m with
       | zero =>
-        intro _; have hfilt : Finset.univ.filter (fun x : Fin (r + 1) ↦ x.1 ≤ 0) = {0} := by
+        intro _; have hfilt : Finset.univ.filter (fun x : Fin (r + 1) ↦ x.val ≤ 0) = {0} := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff, Fin.val_zero, Nat.le_zero]
         rw [hfilt, Finset.sum_singleton]
         dsimp only [H]; rw [kijimaMatrix_apply, dite_eq_left (@Fin.val_zero (r + 1) _)]; rfl
       | succ m ih =>
-        intro hm; have hfilt : Finset.univ.filter (fun x : Fin (r + 1) ↦ x.1 ≤ m + 1) =
-            insert ⟨m + 1, by omega⟩ (Finset.univ.filter (fun x : Fin (r + 1) ↦ x.1 ≤ m)) := by
+        intro hm; have hfilt : Finset.univ.filter (fun x : Fin (r + 1) ↦ x.val ≤ m + 1) =
+            insert ⟨m + 1, by omega⟩ (Finset.univ.filter (fun x : Fin (r + 1) ↦ x.val ≤ m)) := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]; omega
         rw [hfilt, Finset.sum_insert (by simp), ih (by omega)]
@@ -878,8 +885,8 @@ theorem absorbingSurvival_logConcave_of_isUniformlyMonotone {r : ℕ}
             tailMatrix P ⟨m + 1, by omega⟩ j - tailMatrix P ⟨m, by omega⟩ j := by
           dsimp only [H]; rw [kijimaMatrix_apply, dite_eq_right (by dsimp; omega)]; simp
         rw [hHstep]; ring
-    rw [← show Finset.univ.filter (fun x : Fin (r + 1) ↦ x.1 ≤ r) = Finset.univ by
-      ext x; simp [Nat.le_of_lt_succ x.2], htele r le_rfl]
+    rw [← show Finset.univ.filter (fun x : Fin (r + 1) ↦ x.val ≤ r) = Finset.univ by
+      ext x; simp [Nat.le_of_lt_succ x.isLt], htele r le_rfl]
     exact tailMatrix_last_row_of_absorbing hP habs j
   let R : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ := Hᵀ.submatrix Fin.rev Fin.rev
   have hR_sto : R ∈ rowStochastic ℝ (Fin (r + 1)) := by
@@ -1014,7 +1021,8 @@ theorem finThreeBirthDeath_properties :
       ⟨fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [finThreeBirthDeath],
         fun i ↦ by fin_cases i <;> norm_num [finThreeBirthDeath, Fin.sum_univ_three]⟩
   have habs : finThreeBirthDeath (Fin.last 2) (Fin.last 2) = 1 := by norm_num [finThreeBirthDeath]
-  have htri : ∀ i j : Fin 3, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → finThreeBirthDeath i j = 0 := by
+  have htri : ∀ i j : Fin 3, i.val + 1 < j.val ∨ j.val + 1 < i.val →
+      finThreeBirthDeath i j = 0 := by
     intro i j hij; fin_cases i <;> fin_cases j <;> simp at hij <;> norm_num [finThreeBirthDeath]
   have htn2 : finThreeBirthDeath.IsTotallyNonnegOfOrder 2 := by
     rw [isTotallyNonnegOfOrder_two_of_tridiagonal

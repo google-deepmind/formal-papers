@@ -26,6 +26,11 @@ subcritical Bernoulli asymptotics, random variable Rényi entropies `renyiEntrop
   `ProbabilityTheory.weightedBernoulliSumPMF`, `ProbabilityTheory.blockLacunaryWeight`,
   `ProbabilityTheory.WeightedBernoulliEntropyConjecture`,
   `ProbabilityTheory.forall_lt_two_exists_weightedBernoulliSum_gt`.
+
+## References
+
+* Jiange Li, *Multiplicative comparisons of Rényi entropies for weighted Bernoulli sums*,
+  arXiv:2609.01529 (2026) (source licensed under CC0 1.0).
 -/
 @[expose] public section
 noncomputable section

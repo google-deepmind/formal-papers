@@ -23,6 +23,11 @@ Lean axioms.
   with `0 ∈ K` is the Hausdorff limit of a sequence of smooth support bodies
   `ofPlanarSupportFun h_m ...` obtained by periodic convolution with a normalized cosine-power
   mollifier kernel plus `(m + 1)⁻¹`.
+
+## References
+
+* Daoji Huang, June Huh, Daniel Soskin, Botong Wang, *Bounded ratios for Lorentzian matrices*,
+  arXiv:2510.25030 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

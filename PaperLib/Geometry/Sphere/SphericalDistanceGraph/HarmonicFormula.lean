@@ -60,6 +60,8 @@ number of spherical distance graphs together with its classical geometric specia
 * F. M. de Oliveira Filho and F. Vallentin, *Fourier analysis, linear programming, and densities
   of distance avoiding sets in `ℝⁿ`*, J. Eur. Math. Soc. (JEMS) **12** (2010), no. 6, 1417–1428,
   `doi:10.4171/jems/236`.
+* K. Castillo, *A proof of the Szegő conjecture on Jacobi extrema*, arXiv:2608.01404 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -158,7 +160,7 @@ theorem sphericalLegendreInf_neg {d : ℕ} (hd : 3 ≤ d) {t : ℝ} (ht : t ∈ 
       · simp [zonalHarmonicKernel_apply, zonalHarmonic_zero]
       · have hz := congrArg (fun K : C(_, ℝ) ↦ K (x, y))
           (zonalHarmonicKernel_eq_finrank_smul_sphericalLegendreKernel hd (k + 1))
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, sphericalLegendreKernel_apply, hxy] at hz
+        simp only [smul_apply, smul_eq_mul, sphericalLegendreKernel_apply, hxy] at hz
         rw [hz]
         have hpk : 0 ≤ (sphericalLegendrePoly d (k + 1)).eval t :=
           hnonneg.trans (sphericalLegendreInf_le hd htIcc (Nat.le_add_left 1 k))
@@ -716,16 +718,16 @@ private lemma compactLovaszTheta_sphericalDistanceGraph_ge {d : ℕ} (hd : 3 ≤
       · have hdiag_one : ∀ η : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, Kk (η, η) = 1 := fun η ↦ by
           have hself : ⟪(η : EuclideanSpace ℝ (Fin d)), (η : EuclideanSpace ℝ (Fin d))⟫_ℝ = 1 := by
             rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere η, one_pow]
-          simp only [Kk, ContinuousMap.add_apply, ContinuousMap.const_apply,
-            ContinuousMap.smul_apply, smul_eq_mul, MvPolynomial.sphericalLegendreKernel_apply,
+          simp only [Kk, add_apply, ContinuousMap.const_apply,
+            smul_apply, smul_eq_mul, MvPolynomial.sphericalLegendreKernel_apply,
             hself, MvPolynomial.eval_sphericalLegendrePoly_one hd k]
           field_simp [h1p.ne']; ring
         simp_rw [hdiag_one]; simp [σ]
       · intro η ξ hadj
         have hinner : ⟪(η : EuclideanSpace ℝ (Fin d)), (ξ : EuclideanSpace ℝ (Fin d))⟫_ℝ = t :=
           ((sphericalDistanceGraph_adj η ξ).mp hadj).2
-        simp only [Kk, ContinuousMap.add_apply, ContinuousMap.const_apply,
-          ContinuousMap.smul_apply, smul_eq_mul, MvPolynomial.sphericalLegendreKernel_apply, hinner]
+        simp only [Kk, add_apply, ContinuousMap.const_apply,
+          smul_apply, smul_eq_mul, MvPolynomial.sphericalLegendreKernel_apply, hinner]
         change -p / (1 - p) + 1 / (1 - p) * p = 0
         field_simp [h1p.ne']; ring
     have hKk_int : (∫ η : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,

@@ -30,6 +30,11 @@ bidirectional reachability simulation.
   `Minsky.CounterMachine.embedConfig`, `Minsky.CounterMachine.compile_reachable_iff`,
   `Minsky.CounterMachine.exists_twoRegister_simulation`.
 - Witnesses: `Minsky.addLeftToRight`, `Minsky.loopMachine`, `Minsky.transferThreeCounter`.
+
+## References
+
+* Qian Chen, Tenyo Takahashi, *Most Properties are Undecidable for Transitive Tense Logics*,
+  arXiv:2606.31863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,14 +596,14 @@ private theorem nthPrime_injective : Function.Injective (Nat.nth Nat.Prime) :=
 
 /-- Prime-power Gödel encoding $\prod_{i < k} p_i^{\mathrm{regs}(i)}$ of `regs`. -/
 noncomputable def encodeRegs (regs : Fin k → ℕ) : ℕ :=
-  ∏ i : Fin k, (Nat.nth Nat.Prime i.1) ^ (regs i)
+  ∏ i : Fin k, (Nat.nth Nat.Prime i.val) ^ (regs i)
 
 theorem encodeRegs_def (regs : Fin k → ℕ) :
-    encodeRegs regs = ∏ i : Fin k, (Nat.nth Nat.Prime i.1) ^ (regs i) := by rfl
+    encodeRegs regs = ∏ i : Fin k, (Nat.nth Nat.Prime i.val) ^ (regs i) := by rfl
 
 /-- Every prime-power register encoding is nonzero. -/
 theorem encodeRegs_ne_zero (regs : Fin k → ℕ) : encodeRegs regs ≠ 0 :=
-  (Finset.prod_ne_zero_iff).2 fun i _ ↦ (Nat.pow_pos (nthPrime_pos i.1)).ne'
+  (Finset.prod_ne_zero_iff).2 fun i _ ↦ (Nat.pow_pos (nthPrime_pos i.val)).ne'
 
 /-- Every prime-power register encoding is strictly positive. -/
 theorem encodeRegs_pos (regs : Fin k → ℕ) : 0 < encodeRegs regs :=
@@ -606,14 +611,14 @@ theorem encodeRegs_pos (regs : Fin k → ℕ) : 0 < encodeRegs regs :=
 
 /-- Recovering register `r` from `encodeRegs regs` via prime factorization at `p_r`. -/
 theorem factorization_encodeRegs_nthPrime (regs : Fin k → ℕ) (r : Fin k) :
-    (encodeRegs regs).factorization (Nat.nth Nat.Prime r.1) = regs r := by
-  rw [encodeRegs_def, Nat.factorization_prod (fun i _ ↦ (Nat.pow_pos (nthPrime_pos i.1)).ne'),
-    Finset.sum_apply']
-  simp only [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    (encodeRegs regs).factorization (Nat.nth Nat.Prime r.val) = regs r := by
+  rw [encodeRegs_def, Nat.factorization_prod (fun i _ ↦ (Nat.pow_pos (nthPrime_pos i.val)).ne'),
+    sum_apply]
+  simp only [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single r (fun i _ hir ↦ ?_) (fun h ↦ absurd (Finset.mem_univ r) h),
-    (nthPrime_prime r.1).factorization_self, mul_one]
-  rw [(nthPrime_prime i.1).factorization, Finsupp.single_apply,
-    ite_eq_right_iff.mpr (fun h ↦ absurd (Fin.ext (nthPrime_injective h)) hir), mul_zero]
+    (nthPrime_prime r.val).factorization_self, mul_one]
+  rw [(nthPrime_prime i.val).factorization, Finsupp.single_apply,
+    ite_eq_right_iff.mpr (fun h ↦ absurd (Fin.ext (nthPrime_injective h.symm)) hir), mul_zero]
 
 /-- The prime-power register encoding `encodeRegs` is injective on `Fin k → ℕ`. -/
 theorem encodeRegs_injective : Function.Injective (encodeRegs (k := k)) := fun r₁ r₂ h ↦ by
@@ -622,26 +627,26 @@ theorem encodeRegs_injective : Function.Injective (encodeRegs (k := k)) := fun r
 /-- Incrementing register `r` multiplies `encodeRegs regs` by the `r`-th prime. -/
 theorem encodeRegs_update_succ (regs : Fin k → ℕ) (r : Fin k) :
     encodeRegs (Function.update regs r (regs r + 1)) =
-      encodeRegs regs * Nat.nth Nat.Prime r.1 := by
+      encodeRegs regs * Nat.nth Nat.Prime r.val := by
   rw [encodeRegs_def, encodeRegs_def, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    ← Finset.mul_prod_erase Finset.univ (fun i ↦ (Nat.nth Nat.Prime i.1) ^ regs i)
+    ← Finset.mul_prod_erase Finset.univ (fun i ↦ (Nat.nth Nat.Prime i.val) ^ regs i)
       (Finset.mem_univ r), Function.update_self, pow_succ,
     Finset.prod_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]]
   ac_rfl
 
 /-- The `r`-th prime divides `encodeRegs regs` if and only if register `r` is nonzero. -/
 theorem nthPrime_dvd_encodeRegs_iff (regs : Fin k → ℕ) (r : Fin k) :
-    Nat.nth Nat.Prime r.1 ∣ encodeRegs regs ↔ regs r ≠ 0 := by
-  rw [(nthPrime_prime r.1).dvd_iff_one_le_factorization (encodeRegs_ne_zero regs),
+    Nat.nth Nat.Prime r.val ∣ encodeRegs regs ↔ regs r ≠ 0 := by
+  rw [(nthPrime_prime r.val).dvd_iff_one_le_factorization (encodeRegs_ne_zero regs),
     factorization_encodeRegs_nthPrime]; omega
 
 /-- Dividing `encodeRegs regs` by `p_r` when `regs r = v + 1` updates register `r` to `v`. -/
 theorem encodeRegs_div_nthPrime (regs : Fin k → ℕ) (r : Fin k) {v : ℕ} (hv : regs r = v + 1) :
-    encodeRegs regs / Nat.nth Nat.Prime r.1 = encodeRegs (Function.update regs r v) := by
+    encodeRegs regs / Nat.nth Nat.Prime r.val = encodeRegs (Function.update regs r v) := by
   have h1 := encodeRegs_update_succ (Function.update regs r v) r
   rw [Function.update_self, Function.update_idem, show Function.update regs r (v + 1) = regs by
     ext i; by_cases hi : i = r <;> simp [hi, hv, Function.update_of_ne]] at h1
-  rw [h1, Nat.mul_div_cancel _ (nthPrime_pos r.1)]
+  rw [h1, Nat.mul_div_cancel _ (nthPrime_pos r.val)]
 end Encoding
 
 /-! ### Constant multiplication and divisibility-branching gadgets -/
@@ -758,7 +763,7 @@ def mulConst (p : ℕ) (hp : 0 < p) {S : Type u} (ι : MulState p → S) (exit :
     MulState p → Instruction S
   | .loop => .decLeft (ι (.addRight ⟨0, hp⟩)) (ι .restoreLoop)
   | .addRight j =>
-    .incRight (if h : j.1 + 1 < p then ι (.addRight ⟨j.1 + 1, h⟩) else ι .loop)
+    .incRight (if h : j.val + 1 < p then ι (.addRight ⟨j.val + 1, h⟩) else ι .loop)
   | .restoreLoop => .decRight (ι .restoreInc) exit | .restoreInc => .incLeft (ι .restoreLoop)
 
 /-- Definitional equality for `mulConst`. -/
@@ -766,7 +771,8 @@ theorem mulConst_def (p : ℕ) (hp : 0 < p) {S : Type u} (ι : MulState p → S)
     (q : MulState p) :
     mulConst p hp ι exit q = match q with
       | .loop => .decLeft (ι (.addRight ⟨0, hp⟩)) (ι .restoreLoop)
-      | .addRight j => .incRight (if h : j.1 + 1 < p then ι (.addRight ⟨j.1 + 1, h⟩) else ι .loop)
+      | .addRight j => .incRight (if h : j.val + 1 < p then ι (.addRight ⟨j.val +
+        1, h⟩) else ι .loop)
       | .restoreLoop => .decRight (ι .restoreInc) exit
       | .restoreInc => .incLeft (ι .restoreLoop) := by cases q <;> rfl
 
@@ -831,29 +837,29 @@ inductive DivState (p : ℕ) : Type
 /-- Instruction table for the `divBranchConst` gadget testing `p ∣ reg₁` (`p > 0`). -/
 def divBranchConst (p : ℕ) (hp : 0 < p) {S : Type u} (ι : DivState p → S)
     (posExit zeroExit : S) : DivState p → Instruction S
-  | .sub j => .decLeft (if h : j.1 + 1 < p then ι (.sub ⟨j.1 + 1, h⟩) else ι .incQuo)
-      (if _hj : j.1 = 0 then ι .movePos else ι (.addBack ⟨j.1 - 1, by omega⟩))
+  | .sub j => .decLeft (if h : j.val + 1 < p then ι (.sub ⟨j.val + 1, h⟩) else ι .incQuo)
+      (if _hj : j.val = 0 then ι .movePos else ι (.addBack ⟨j.val - 1, by omega⟩))
   | .incQuo => .incRight (ι (.sub ⟨0, hp⟩))
   | .movePos => .decRight (ι .movePosInc) posExit | .movePosInc => .incLeft (ι .movePos)
   | .addBack j =>
-    .incLeft (if _hj : j.1 = 0 then ι .restoreMul else ι (.addBack ⟨j.1 - 1, by omega⟩))
+    .incLeft (if _hj : j.val = 0 then ι .restoreMul else ι (.addBack ⟨j.val - 1, by omega⟩))
   | .restoreMul => .decRight (ι (.restoreAdd ⟨0, hp⟩)) zeroExit
   | .restoreAdd j =>
-    .incLeft (if h : j.1 + 1 < p then ι (.restoreAdd ⟨j.1 + 1, h⟩) else ι .restoreMul)
+    .incLeft (if h : j.val + 1 < p then ι (.restoreAdd ⟨j.val + 1, h⟩) else ι .restoreMul)
 
 /-- Definitional equality for `divBranchConst`. -/
 theorem divBranchConst_def (p : ℕ) (hp : 0 < p) {S : Type u} (ι : DivState p → S)
     (posExit zeroExit : S) (q : DivState p) :
     divBranchConst p hp ι posExit zeroExit q = match q with
-      | .sub j => .decLeft (if h : j.1 + 1 < p then ι (.sub ⟨j.1 + 1, h⟩) else ι .incQuo)
-          (if _hj : j.1 = 0 then ι .movePos else ι (.addBack ⟨j.1 - 1, by omega⟩))
+      | .sub j => .decLeft (if h : j.val + 1 < p then ι (.sub ⟨j.val + 1, h⟩) else ι .incQuo)
+          (if _hj : j.val = 0 then ι .movePos else ι (.addBack ⟨j.val - 1, by omega⟩))
       | .incQuo => .incRight (ι (.sub ⟨0, hp⟩))
       | .movePos => .decRight (ι .movePosInc) posExit | .movePosInc => .incLeft (ι .movePos)
       | .addBack j =>
-        .incLeft (if _hj : j.1 = 0 then ι .restoreMul else ι (.addBack ⟨j.1 - 1, by omega⟩))
+        .incLeft (if _hj : j.val = 0 then ι .restoreMul else ι (.addBack ⟨j.val - 1, by omega⟩))
       | .restoreMul => .decRight (ι (.restoreAdd ⟨0, hp⟩)) zeroExit
       | .restoreAdd j =>
-        .incLeft (if h : j.1 + 1 < p then ι (.restoreAdd ⟨j.1 + 1, h⟩) else ι .restoreMul) := by
+        .incLeft (if h : j.val + 1 < p then ι (.restoreAdd ⟨j.val + 1, h⟩) else ι .restoreMul) := by
   cases q <;> rfl
 
 private theorem divBranchConst_sub_seq {p : ℕ} {hp : 0 < p} {S : Type u} {M : Machine S}
@@ -1011,26 +1017,26 @@ theorem divBranchConst_exec {p : ℕ} {hp : 0 < p} {S : Type u} {M : Machine S}
 inductive CompiledState (k n : ℕ) : Type
   /-- Entry state corresponding to multi-counter control state `s`. -/ | entry (s : Fin n)
   /-- Multiplication gadget step adding `p_r` to `reg₂` while simulating `inc r` at `s`. -/
-  | mulAdd (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.1))
+  | mulAdd (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.val))
   /-- Multiplication restore loop at `s`. -/ | mulRestore (s : Fin n)
   /-- Multiplication gadget increment of `reg₁` at `s`. -/ | mulRestoreInc (s : Fin n)
   /-- Division gadget remainder counter step at `s` for prime `p_r`. -/
-  | divSub (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.1))
+  | divSub (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.val))
   /-- Division gadget quotient increment state at `s`. -/ | divIncQuo (s : Fin n)
   /-- Division gadget quotient-move loop at `s`. -/ | divMovePos (s : Fin n)
   /-- Division gadget quotient-move increment at `s`. -/ | divMovePosInc (s : Fin n)
   /-- Division gadget remainder restoration state at `s` for prime `p_r`. -/
-  | divAddBack (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.1))
+  | divAddBack (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.val))
   /-- Division gadget product-restoration loop at `s`. -/ | divRestoreMul (s : Fin n)
   /-- Division gadget product-restoration increment step at `s` for prime `p_r`. -/
-  | divRestoreAdd (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.1))
+  | divRestoreAdd (s : Fin n) (r : Fin k) (j : Fin (Nat.nth Nat.Prime r.val))
 
 /-- Exact finite state count of `CompiledState k n`. -/
 noncomputable def compiledStateCount (k n : ℕ) : ℕ :=
-  n * (7 + 4 * ∑ r : Fin k, Nat.nth Nat.Prime r.1)
+  n * (7 + 4 * ∑ r : Fin k, Nat.nth Nat.Prime r.val)
 
 theorem compiledStateCount_def (k n : ℕ) :
-    compiledStateCount k n = n * (7 + 4 * ∑ r : Fin k, Nat.nth Nat.Prime r.1) := by rfl
+    compiledStateCount k n = n * (7 + 4 * ∑ r : Fin k, Nat.nth Nat.Prime r.val) := by rfl
 
 /-- Whenever `[NeZero n]`, the compiled state count `compiledStateCount k n` is nonzero. -/
 instance instNeZero_compiledStateCount {k n : ℕ} [NeZero n] :
@@ -1039,7 +1045,7 @@ instance instNeZero_compiledStateCount {k n : ℕ} [NeZero n] :
 
 private def compiledStateEquivSigma (k n : ℕ) :
     CompiledState k n ≃
-      Fin n × (Fin 7 ⊕ (Fin 4 × ((r : Fin k) × Fin (Nat.nth Nat.Prime r.1)))) where
+      Fin n × (Fin 7 ⊕ (Fin 4 × ((r : Fin k) × Fin (Nat.nth Nat.Prime r.val)))) where
   toFun
     | .entry s => (s, .inl 0) | .mulRestore s => (s, .inl 1) | .mulRestoreInc s => (s, .inl 2)
     | .divIncQuo s => (s, .inl 3) | .divMovePos s => (s, .inl 4)
@@ -1067,28 +1073,28 @@ noncomputable def CompiledState.equivFin (k n : ℕ) :
       finProdFinEquiv)).trans finSumFinEquiv)).trans finProdFinEquiv
 
 private def mulEmb {k n : ℕ} (s : Fin n) (r : Fin k) :
-    MulState (Nat.nth Nat.Prime r.1) → CompiledState k n
+    MulState (Nat.nth Nat.Prime r.val) → CompiledState k n
   | .loop => .entry s | .addRight j => .mulAdd s r j
   | .restoreLoop => .mulRestore s | .restoreInc => .mulRestoreInc s
 
 private def divEmb {k n : ℕ} (s : Fin n) (r : Fin k) :
-    DivState (Nat.nth Nat.Prime r.1) → CompiledState k n
-  | .sub j => if j.1 = 0 then .entry s else .divSub s r j
+    DivState (Nat.nth Nat.Prime r.val) → CompiledState k n
+  | .sub j => if j.val = 0 then .entry s else .divSub s r j
   | .incQuo => .divIncQuo s | .movePos => .divMovePos s | .movePosInc => .divMovePosInc s
   | .addBack j => .divAddBack s r j | .restoreMul => .divRestoreMul s
   | .restoreAdd j => .divRestoreAdd s r j
 
 private theorem mulEmb_eq_entry_iff {k n : ℕ} {s s' : Fin n} {r : Fin k}
-    {q : MulState (Nat.nth Nat.Prime r.1)} : mulEmb s r q = .entry s' ↔ q = .loop ∧ s = s' := by
+    {q : MulState (Nat.nth Nat.Prime r.val)} : mulEmb s r q = .entry s' ↔ q = .loop ∧ s = s' := by
   cases q <;> simp [mulEmb]
 
 private theorem divEmb_eq_entry_iff {k n : ℕ} {s s' : Fin n} {r : Fin k}
-    {q : DivState (Nat.nth Nat.Prime r.1)} :
-    divEmb s r q = .entry s' ↔ q = .sub ⟨0, nthPrime_pos r.1⟩ ∧ s = s' := by
+    {q : DivState (Nat.nth Nat.Prime r.val)} :
+    divEmb s r q = .entry s' ↔ q = .sub ⟨0, nthPrime_pos r.val⟩ ∧ s = s' := by
   cases q with
   | sub j =>
     dsimp [divEmb]; split_ifs with hj
-    · obtain rfl : j = ⟨0, nthPrime_pos r.1⟩ := Fin.ext hj; simp
+    · obtain rfl : j = ⟨0, nthPrime_pos r.val⟩ := Fin.ext hj; simp
     · exact ⟨fun h ↦ by contradiction,
         fun h ↦ absurd (congrArg Fin.val (DivState.sub.inj h.1)) hj⟩
   | incQuo | movePos | movePosInc | addBack _ | restoreMul | restoreAdd _ => simp [divEmb]
@@ -1096,21 +1102,21 @@ private theorem divEmb_eq_entry_iff {k n : ℕ} {s s' : Fin n} {r : Fin k}
 namespace CounterMachine
 variable {k n : ℕ}
 private noncomputable def mulFor (s next : Fin n) (r : Fin k)
-    (q : MulState (Nat.nth Nat.Prime r.1)) : Option (Instruction (CompiledState k n)) :=
-  some (mulConst (Nat.nth Nat.Prime r.1) (nthPrime_pos r.1) (mulEmb s r) (.entry next) q)
+    (q : MulState (Nat.nth Nat.Prime r.val)) : Option (Instruction (CompiledState k n)) :=
+  some (mulConst (Nat.nth Nat.Prime r.val) (nthPrime_pos r.val) (mulEmb s r) (.entry next) q)
 
 private noncomputable def divFor (s p z : Fin n) (r : Fin k)
-    (q : DivState (Nat.nth Nat.Prime r.1)) : Option (Instruction (CompiledState k n)) :=
-  some (divBranchConst (Nat.nth Nat.Prime r.1) (nthPrime_pos r.1) (divEmb s r)
+    (q : DivState (Nat.nth Nat.Prime r.val)) : Option (Instruction (CompiledState k n)) :=
+  some (divBranchConst (Nat.nth Nat.Prime r.val) (nthPrime_pos r.val) (divEmb s r)
     (.entry p) (.entry z) q)
 
 private noncomputable def onInc (M : CounterMachine k (Fin n)) (s : Fin n)
-    (f : (r : Fin k) → Option (MulState (Nat.nth Nat.Prime r.1))) :
+    (f : (r : Fin k) → Option (MulState (Nat.nth Nat.Prime r.val))) :
     Option (Instruction (CompiledState k n)) :=
   match M.trans s with | some (.inc r next) => (f r).bind (mulFor s next r) | _ => none
 
 private noncomputable def onDec (M : CounterMachine k (Fin n)) (s : Fin n)
-    (f : (r : Fin k) → Option (DivState (Nat.nth Nat.Prime r.1))) :
+    (f : (r : Fin k) → Option (DivState (Nat.nth Nat.Prime r.val))) :
     Option (Instruction (CompiledState k n)) :=
   match M.trans s with | some (.dec r p z) => (f r).bind (divFor s p z r) | _ => none
 
@@ -1119,7 +1125,7 @@ noncomputable def compileBase (M : CounterMachine k (Fin n)) : Machine (Compiled
   trans
     | .entry s => match M.trans s with
       | none => none | some (.inc r next) => mulFor s next r .loop
-      | some (.dec r p z) => divFor s p z r (.sub ⟨0, nthPrime_pos r.1⟩)
+      | some (.dec r p z) => divFor s p z r (.sub ⟨0, nthPrime_pos r.val⟩)
     | .mulAdd s r j => onInc M s fun r' ↦ if h : r = r' then some (.addRight (h ▸ j)) else none
     | .mulRestore s => onInc M s fun _ ↦ some .restoreLoop
     | .mulRestoreInc s => onInc M s fun _ ↦ some .restoreInc
@@ -1136,20 +1142,20 @@ private theorem compileBase_trans_entry_none {M : CounterMachine k (Fin n)} {s :
     (h : M.trans s = none) : (compileBase M).trans (.entry s) = none := by simp [compileBase, h]
 
 private theorem compileBase_trans_mulEmb {M : CounterMachine k (Fin n)} {s next : Fin n}
-    {r : Fin k} (h : M.trans s = some (.inc r next)) (q : MulState (Nat.nth Nat.Prime r.1)) :
+    {r : Fin k} (h : M.trans s = some (.inc r next)) (q : MulState (Nat.nth Nat.Prime r.val)) :
     (compileBase M).trans (mulEmb s r q) = some
-      (mulConst (Nat.nth Nat.Prime r.1) (nthPrime_pos r.1) (mulEmb s r) (.entry next) q) := by
+      (mulConst (Nat.nth Nat.Prime r.val) (nthPrime_pos r.val) (mulEmb s r) (.entry next) q) := by
   cases q <;> simp [compileBase, mulEmb, onInc, mulFor, h]
 
 private theorem compileBase_trans_divEmb {M : CounterMachine k (Fin n)}
     {s posNext zeroNext : Fin n} {r : Fin k} (h : M.trans s = some (.dec r posNext zeroNext))
-    (q : DivState (Nat.nth Nat.Prime r.1)) :
+    (q : DivState (Nat.nth Nat.Prime r.val)) :
     (compileBase M).trans (divEmb s r q) =
-      some (divBranchConst (Nat.nth Nat.Prime r.1) (nthPrime_pos r.1) (divEmb s r)
+      some (divBranchConst (Nat.nth Nat.Prime r.val) (nthPrime_pos r.val) (divEmb s r)
         (.entry posNext) (.entry zeroNext) q) := by
   cases q <;> first
     | (dsimp [divEmb]; split_ifs with hj
-       · obtain rfl : _ = ⟨0, nthPrime_pos r.1⟩ := Fin.ext hj; simp [compileBase, divFor, h]
+       · obtain rfl : _ = ⟨0, nthPrime_pos r.val⟩ := Fin.ext hj; simp [compileBase, divFor, h]
        · simp [compileBase, onDec, divFor, h])
     | simp [compileBase, divEmb, onDec, divFor, h]
 
@@ -1190,8 +1196,8 @@ private theorem compileBase_macro_step (M : CounterMachine k (Fin n))
     obtain ⟨T, hT, hfin, hmid⟩ :=
       divBranchConst_exec (compileBase_trans_divEmb (M := M) h) (encodeRegs c₀.regs)
     have hfin' : (compileBase M).evalSteps T (embedBase c₀) =
-        some (if Nat.nth Nat.Prime r.1 ∣ encodeRegs c₀.regs then
-          ⟨.entry posNext, encodeRegs c₀.regs / Nat.nth Nat.Prime r.1, 0⟩
+        some (if Nat.nth Nat.Prime r.val ∣ encodeRegs c₀.regs then
+          ⟨.entry posNext, encodeRegs c₀.regs / Nat.nth Nat.Prime r.val, 0⟩
         else ⟨.entry zeroNext, encodeRegs c₀.regs, 0⟩) := by simpa [embedBase, divEmb] using hfin
     let hmid' := fun t ht hlt c' ↦ evalSteps_ne_embedBase (divEmb c₀.state r) (by simp [divEmb])
       (fun _ _ hs ↦ (divEmb_eq_entry_iff.1 hs).1) (hmid t ht hlt) c'

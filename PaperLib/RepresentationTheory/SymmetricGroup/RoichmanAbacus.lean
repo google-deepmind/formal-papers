@@ -482,7 +482,7 @@ private theorem two_pow_le_card_skewSYT_of_caseIII {D ν : YoungDiagram} {a b r 
       rw [betaNumber_def, betaNumber_def] at hlt_beta
       rw [betaNumber_def] at hne_m hi₀_eq
       omega
-    · rw [rowLen_eq_zero_of_colLen_le (by omega : D.colLen 0 ≤ i₀ + 1)]
+    · rw [rowLen_eq_zero_iff.mpr (by omega : D.colLen 0 ≤ i₀ + 1)]
       exact hrow_pos
   let x₀ : ℕ × ℕ := (i₀, D.rowLen i₀ - 1)
   have hx₀_mem : x₀ ∈ D.cells \ ν.cells := by

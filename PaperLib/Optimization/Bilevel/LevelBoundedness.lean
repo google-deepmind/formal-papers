@@ -48,6 +48,12 @@ normed spaces:
 - `Optimization.Bilevel.isLevelBoundedLocallyUniformlyOn_cos_add_quad_witness`,
   `Optimization.Bilevel.not_isLevelBoundedLocallyUniformlyOn_mul_witness`,
   `Optimization.Bilevel.not_isLevelBoundedLocallyUniformlyOn_pointwise_coercive_witness`.
+
+## References
+
+* Risheng Liu, Xuan Liu, Shangzhi Zeng, Jin Zhang, Yixuan Zhang, *Value-Function-based
+  Sequential Minimization for Bi-level Optimization*, arXiv:2110.04974 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

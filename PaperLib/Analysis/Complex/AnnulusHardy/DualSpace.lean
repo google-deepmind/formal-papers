@@ -29,6 +29,11 @@ for every real parameter `r`).
   `HilbertBasis ℤ ℂ (AnnulusDualHardySpace r)` given by $e_k^c = r^{-|k|} z^k$ for `0 < r`, with
   `inner_onb_left`, `inner_onb_right`, `inner_eq_tsum`, `norm_sq_eq_tsum`, `toWeightedL2`, and
   `not_finiteDimensional`.
+
+## References
+
+* Oscar F. Bandtlow, Wolfram Just, Julia Slipantschuk, *EDMD for expanding circle maps and their
+  complex perturbations*, arXiv:2308.01467 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,7 +196,7 @@ def preCore (r : ℝ) : InnerProductSpace.Core ℂ (PreAnnulusDualHardySpace r) 
     rw [preInner_eq_sum (c • p) q Finset.subset_union_right,
       preInner_eq_sum p q Finset.subset_union_left, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [toLaurent_smul, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [toLaurent_smul, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, map_mul]
     ring
   definite p hp := by
@@ -205,7 +210,7 @@ def preCore (r : ℝ) : InnerProductSpace.Core ℂ (PreAnnulusDualHardySpace r) 
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ by positivity).mp hre
     ext1; ext k
     rw [toLaurent_zero]
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hk : k ∈ p.toLaurent.coeff.support
     · have hw : dualHardyWeight r k ^ 2 ≠ 0 := pow_ne_zero 2 (dualHardyWeight_ne_zero r k)
       exact norm_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp (hzero k hk)).resolve_right hw))
@@ -458,7 +463,7 @@ theorem inner_ofLaurentPolynomial_T (r : ℝ) (m n : ℤ) :
       ofLaurentPolynomial r (LaurentPolynomial.T n)⟫_ℂ =
       if m = n then ((dualHardyWeight r m ^ 2 : ℝ) : ℂ) else 0 := by
   rw [inner_ofLaurentPolynomial_T_left, LaurentPolynomial.T_apply]
-  by_cases h : m = n <;> simp [h, eq_comm]
+  by_cases h : m = n <;> simp [h]
 
 /-- Norm of the Laurent monomial `z^k` in `AnnulusDualHardySpace r`. -/
 theorem norm_ofLaurentPolynomial_T (r : ℝ) (k : ℤ) :
@@ -501,7 +506,6 @@ theorem coeffCLM_ofLaurentPolynomial_T (r : ℝ) (k n : ℤ) :
     coeffCLM r k (ofLaurentPolynomial r (LaurentPolynomial.T n)) =
       if k = n then 1 else 0 := by
   rw [coeffCLM_ofLaurentPolynomial, LaurentPolynomial.T_apply]
-  by_cases h : k = n <;> simp [h, eq_comm]
 
 /-- Pointwise bound on `‖coeffCLM r k f‖` in terms of `‖f‖`. -/
 theorem norm_coeffCLM_apply_le (r : ℝ) (k : ℤ) (f : AnnulusDualHardySpace r) :
@@ -551,14 +555,14 @@ theorem span_onbVec_topologicalClosure_eq_top (r : ℝ) :
     rintro _ ⟨p, rfl⟩
     have hp : p = ∑ k ∈ p.coeff.support, p.coeff k • LaurentPolynomial.T k := by
       ext m
-      rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+      rw [AddMonoidAlgebra.coeff_sum, sum_apply]
       by_cases hm : m ∈ p.coeff.support
-      · simp [hm, AddMonoidAlgebra.coeff_smul, LaurentPolynomial.T_apply, eq_comm]
-      · simp only [AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      · simp [hm, AddMonoidAlgebra.coeff_smul, LaurentPolynomial.T_apply]
+      · simp only [AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           LaurentPolynomial.T_apply, mul_ite, mul_one, mul_zero, Finsupp.notMem_support_iff.mp hm]
         exact (Finset.sum_eq_zero fun k hk ↦ by
-          have hkm : k ≠ m := fun h ↦ hm (h ▸ hk)
-          simp [hkm]).symm
+          have hmk : m ≠ k := fun h ↦ hm (h ▸ hk)
+          simp [hmk]).symm
     rw [hp, map_sum]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     rw [map_smul]

@@ -79,6 +79,11 @@ maximal right ring of quotients $Q_{\max}^r(R)$ of an associative unital ring $R
 ## Formalization notes
 
 None.
+
+## References
+
+* Gangyong Lee, *The rational hull of modules*, arXiv:2309.12621 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 universe u v w
@@ -348,7 +353,7 @@ theorem Ring.MaximalRightQuotient.leftMul_apply_rationalHullEmbed (R : Type u) [
   let φ : (LinearMap.range j) →ₗ[Rᵐᵒᵖ] Module.RationalHull Rᵐᵒᵖ R :=
     act ∘ₗ (e.symm : _ →ₗ[Rᵐᵒᵖ] R)
   have hden0 := Module.isDenseSubmodule_range_rationalHullEmbed Rᵐᵒᵖ R
-  change hden0.extensionOfIsRationallyComplete φ (e r).1 = MulOpposite.op r • q
+  change hden0.extensionOfIsRationallyComplete φ (e r).val = MulOpposite.op r • q
   rw [hden0.extensionOfIsRationallyComplete_apply_coe φ (e r)]
   simp [φ, act, e.symm_apply_apply]
 
@@ -1028,7 +1033,7 @@ theorem IsSimpleRing.of_isRightQuotientRing {R : Type u} {H : Type v} [Ring R] [
   by_cases hJ : J = ⊥
   · exact Or.inl hJ
   · right
-    obtain ⟨y, hyJ, hy0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hJ : ⊥ < J)
+    obtain ⟨y, hyJ, hy0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hJ : ⊥ < J)
     obtain ⟨r, ⟨a, ha⟩, har⟩ := hι.2 y y hy0
     have ha0 : a ≠ 0 := fun h0 ↦ har (by rw [← ha, h0, map_zero])
     have haJ : a ∈ J.comap ι := (TwoSidedIdeal.mem_comap ι).mpr (by
@@ -1232,11 +1237,11 @@ theorem Ring.toMaximalRightQuotient_mapMatrix_isMaximalRightQuotientRing
           (Matrix n n R) ?_), fun p q hq ↦ ?_⟩
       · simpa only [hκ₀_val] using congrArg Subtype.val h
       · obtain ⟨A, ⟨B, hB⟩, hqA⟩ := (Ring.toMaximalRightQuotient_isRightQuotientRing _).2
-          p.1 q.1 (fun h0 ↦ hq (Subtype.ext h0))
+          p.val q.val (fun h0 ↦ hq (Subtype.ext h0))
         have hsum_j' : j' A = ∑ i : n, ∑ j : n, e i j * j' (Matrix.scalar n (A i j)) := by
           conv_lhs => rw [matrix_eq_sum_single_mul_scalar A]
           simp only [map_sum, map_mul, e]
-        have hex_term : ∃ i₀ j₀ : n, q.1 * (e i₀ j₀ * j' (Matrix.scalar n (A i₀ j₀))) ≠ 0 := by
+        have hex_term : ∃ i₀ j₀ : n, q.val * (e i₀ j₀ * j' (Matrix.scalar n (A i₀ j₀))) ≠ 0 := by
           by_contra! hzero
           apply hqA
           rw [hsum_j', Finset.mul_sum]
@@ -1245,15 +1250,15 @@ theorem Ring.toMaximalRightQuotient_mapMatrix_isMaximalRightQuotientRing
         obtain ⟨i₀, j₀, hterm⟩ := hex_term
         refine ⟨A i₀ j₀, ⟨B i₀ j₀, Subtype.ext ?_⟩, fun h0 ↦ hterm ?_⟩
         · symm
-          change p.1 * (κ₀ (A i₀ j₀) : Q') = (κ₀ (B i₀ j₀) : Q')
+          change p.val * (κ₀ (A i₀ j₀) : Q') = (κ₀ (B i₀ j₀) : Q')
           rw [hκ₀_val, hκ₀_val, scalar_apply_eq_sum_single_mul A i₀ j₀,
             scalar_apply_eq_sum_single_mul B i₀ j₀, map_sum, map_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc, p.2 k i₀,
+          rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc, p.property k i₀,
             mul_assoc (e k i₀), ← hB, map_mul, map_mul]
-        · have hval : q.1 * (κ₀ (A i₀ j₀) : Q') = 0 := congrArg Subtype.val h0
+        · have hval : q.val * (κ₀ (A i₀ j₀) : Q') = 0 := congrArg Subtype.val h0
           rw [hκ₀_val] at hval
-          rw [← mul_assoc, q.2 i₀ j₀, mul_assoc, hval, mul_zero]
+          rw [← mul_assoc, q.property i₀ j₀, mul_assoc, hval, mul_zero]
     obtain ⟨ρ, hρ, _⟩ := existsUnique_ringHom_of_isRationallyComplete hκ₀
       (Ring.toMaximalRightQuotient_isRightQuotientRing R)
       (fun q r ↦ (Ring.mul_toMaximalRightQuotient q r).symm)
@@ -1455,11 +1460,11 @@ theorem Ring.not_isSemiprimeRing_upperTriangularMatrixSubring :
   intro h
   let a : Ring.upperTriangularMatrixSubring := ⟨Matrix.single 0 1 1, by simp [Matrix.single]⟩
   have ha0 : a = 0 := h a fun r ↦ Subtype.ext <| by
-    change (Matrix.single 0 1 (1 : ℚ)) * r.1 * Matrix.single 0 1 1 = 0
+    change (Matrix.single 0 1 (1 : ℚ)) * r.val * Matrix.single 0 1 1 = 0
     rw [Matrix.single_mul_mul_single, one_mul, mul_one,
-      Ring.mem_upperTriangularMatrixSubring_iff.mp r.2, Matrix.single_zero]
-  have h1 : (a.1 0 1 : ℚ) = 0 :=
-    congrArg (fun M : Ring.upperTriangularMatrixSubring ↦ M.1 0 1) ha0
+      Ring.mem_upperTriangularMatrixSubring_iff.mp r.property, Matrix.single_zero]
+  have h1 : (a.val 0 1 : ℚ) = 0 :=
+    congrArg (fun M : Ring.upperTriangularMatrixSubring ↦ M.val 0 1) ha0
   simp [a] at h1
 
 end ConcreteWitnesses

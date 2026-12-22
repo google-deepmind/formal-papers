@@ -41,6 +41,11 @@ stochastic recurrence and its `p`-independence following Diaconis–Fulton and C
   `SimpleGraph.IsDetRecurrent.isStoRecurrent`: the SSM Markov chain on `G.StableSandpile`,
   characterization and `p`-independence of stochastic recurrence for `p ∈ (0, 1)`, and inclusion of
   deterministically recurrent configurations.
+
+## References
+
+* Thomas Selig, Haoyue Zhu, *Abelian and stochastic sandpile models on complete bipartite
+  graphs*, arXiv:2409.11811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ private theorem measurableSet_allTrueBlock (L : ℕ) :
   exact MeasurableSet.pi (Finset.countable_toSet _) fun _ _ ↦ measurableSet_singleton _
 
 private noncomputable def extendSlots (S : Finset (V × ℕ))
-    (f : ∀ q : S, G.SandpileInstruction q.1.1) : G.InstructionStack := by
+    (f : ∀ q : S, G.SandpileInstruction q.val.1) : G.InstructionStack := by
   classical
   exact fun q ↦ if hq : q ∈ S then f ⟨q, hq⟩ else fun _ ↦ false
 
@@ -280,7 +285,7 @@ private theorem measure_inter_shiftStack_preimage (p : ℝ) (hp : p ∈ Set.Ioo 
       (∀ q ∈ queriedSlots τ, ξ₁ q = ξ₂ q) → (ξ₁ ∈ E ↔ ξ₂ ∈ E) :=
     fun ξ₁ ξ₂ h ↦ hE ξ₁ ξ₂ fun v k hk ↦ h (v, k) (mem_queriedSlots.mpr hk)
   have hE_eq := preimage_restrict_of_dependsOn G hES
-  set A : Set (∀ q : queriedSlots τ, G.SandpileInstruction q.1.1) :=
+  set A : Set (∀ q : queriedSlots τ, G.SandpileInstruction q.val.1) :=
     extendSlots G (queriedSlots τ) ⁻¹' E
   have hA : MeasurableSet A := DiscreteMeasurableSpace.forall_measurableSet A
   calc
@@ -300,7 +305,7 @@ private theorem measure_inter_shiftStack_preimage (p : ℝ) (hp : p ∈ Set.Ioo 
 theorem measurable_stoGreedyStep_iterate (c : V → ℕ) (t : ℕ) :
     Measurable fun ξ : G.InstructionStack ↦ (G.stoGreedyStep ξ)^[t] (c, 0) := by
   let S : Finset (V × ℕ) := Finset.univ ×ˢ Finset.range t
-  let g : (∀ q : S, G.SandpileInstruction q.1.1) → (V → ℕ) × (V → ℕ) :=
+  let g : (∀ q : S, G.SandpileInstruction q.val.1) → (V → ℕ) × (V → ℕ) :=
     fun f ↦ (G.stoGreedyStep (extendSlots G S f))^[t] (c, 0)
   have hfactor : (fun ξ : G.InstructionStack ↦ (G.stoGreedyStep ξ)^[t] (c, 0)) =
       g ∘ S.restrict := by
@@ -316,18 +321,18 @@ theorem measurable_stoGreedyStep_iterate (c : V → ℕ) (t : ℕ) :
 some sandpile-stable configuration. -/
 def haltingStackSet (c : V → ℕ) : Set G.InstructionStack :=
   {ξ | ∃ (s : G.StableSandpile) (τ : V → ℕ),
-    Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)}
+    Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)}
 
 theorem haltingStackSet_def (c : V → ℕ) :
     G.haltingStackSet c =
       {ξ | ∃ (s : G.StableSandpile) (τ : V → ℕ),
-        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} := rfl
+        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} := rfl
 
 @[simp, grind =]
 theorem mem_haltingStackSet {c : V → ℕ} {ξ : G.InstructionStack} :
     ξ ∈ G.haltingStackSet c ↔
       ∃ (s : G.StableSandpile) (τ : V → ℕ),
-        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ) := Iff.rfl
+        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ) := Iff.rfl
 
 /-- `G.haltingStackSet c` equals the countable union of finite-time greedy halting events. -/
 theorem haltingStackSet_eq_iUnion (c : V → ℕ) :
@@ -416,17 +421,17 @@ theorem sandpileStackMeasure_haltingStackSet (hG : G.Connected) (p : ℝ) (hp : 
       fun st ↦ {ξ | (G.stoGreedyStep ξ)^[k * L] (c, 0) = st}
     have hcell_meas : ∀ st, MeasurableSet (cell st) := fun st ↦
       (measurableSet_singleton st).preimage (G.measurable_stoGreedyStep_iterate c (k * L))
-    have hNotHalted_eq : NotHalted (k * L) = ⋃ st : UnstablePair, cell st.1 := by
+    have hNotHalted_eq : NotHalted (k * L) = ⋃ st : UnstablePair, cell st.val := by
       ext ξ
       simp only [NotHalted, cell, Set.mem_ofPred_eq, Set.mem_iUnion]
-      exact ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨st, hξ⟩ ↦ hξ.symm ▸ st.2⟩
-    have hdisj : Pairwise fun a b : UnstablePair ↦ Disjoint (cell a.1) (cell b.1) :=
+      exact ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨st, hξ⟩ ↦ hξ.symm ▸ st.property⟩
+    have hdisj : Pairwise fun a b : UnstablePair ↦ Disjoint (cell a.val) (cell b.val) :=
       fun a b hne ↦ Set.disjoint_left.mpr fun ξ h₁ h₂ ↦ hne (Subtype.ext (h₁.symm.trans h₂))
-    have htsum_cell : μ (NotHalted (k * L)) = ∑' st : UnstablePair, μ (cell st.1) := by
+    have htsum_cell : μ (NotHalted (k * L)) = ∑' st : UnstablePair, μ (cell st.val) := by
       rw [hNotHalted_eq]
-      exact measure_iUnion hdisj fun st ↦ hcell_meas st.1
+      exact measure_iUnion hdisj fun st ↦ hcell_meas st.val
     have hsub : NotHalted ((k + 1) * L) ⊆
-        ⋃ st : UnstablePair, (cell st.1 ∩ G.shiftStack st.1.2 ⁻¹' (G.allTrueBlock L)ᶜ) := by
+        ⋃ st : UnstablePair, (cell st.val ∩ G.shiftStack st.val.2 ⁻¹' (G.allTrueBlock L)ᶜ) := by
       intro ξ hξ
       have hk_not : ¬ G.IsSandpileStable ((G.stoGreedyStep ξ)^[k * L] (c, 0)).1 :=
         G.not_stable_stoGreedyStep_iterate_of_le ξ (c, 0)
@@ -445,8 +450,8 @@ theorem sandpileStackMeasure_haltingStackSet (hG : G.Connected) (p : ℝ) (hp : 
         exact G.stoGreedyStep_iterate_shiftStack_fst st.2 ξ st.1 L
       exact hξ (hfst ▸ hstab_shift)
     have hterm : ∀ st : UnstablePair,
-        μ (cell st.1 ∩ G.shiftStack st.1.2 ⁻¹' (G.allTrueBlock L)ᶜ) =
-          μ (cell st.1) * (1 - q_pos) := by
+        μ (cell st.val ∩ G.shiftStack st.val.2 ⁻¹' (G.allTrueBlock L)ᶜ) =
+          μ (cell st.val) * (1 - q_pos) := by
       rintro ⟨⟨d, τ⟩, -⟩
       rw [measure_inter_shiftStack_preimage G p hp τ _ (measurableSet_allTrueBlock G L).compl,
         hcompl_allTrue]
@@ -455,9 +460,9 @@ theorem sandpileStackMeasure_haltingStackSet (hG : G.Connected) (p : ℝ) (hp : 
         fun h ↦ G.stoGreedyStep_iterate_congr_odometer c (k * L) h fun v m hm ↦ (hξ v m hm).symm⟩
     calc
       μ (NotHalted ((k + 1) * L))
-        ≤ ∑' st : UnstablePair, μ (cell st.1 ∩ G.shiftStack st.1.2 ⁻¹' (G.allTrueBlock L)ᶜ) :=
+        ≤ ∑' st : UnstablePair, μ (cell st.val ∩ G.shiftStack st.val.2 ⁻¹' (G.allTrueBlock L)ᶜ) :=
           (measure_mono hsub).trans (measure_iUnion_le _)
-      _ = ∑' st : UnstablePair, μ (cell st.1) * (1 - q_pos) := tsum_congr hterm
+      _ = ∑' st : UnstablePair, μ (cell st.val) * (1 - q_pos) := tsum_congr hterm
       _ = μ (NotHalted (k * L)) * (1 - q_pos) := by rw [ENNReal.tsum_mul_right, htsum_cell]
   have hpow : ∀ k : ℕ, μ (NotHalted (k * L)) ≤ (1 - q_pos) ^ k := by
     intro k
@@ -503,7 +508,7 @@ theorem stoTermConfig_of_notMem (hG : G.Connected) {c : V → ℕ} {ξ : G.Instr
 equals `s`. -/
 theorem stoTermConfig_eq_of_reflTransGen (hG : G.Connected) {c τ : V → ℕ}
     {ξ : G.InstructionStack} {s : G.StableSandpile}
-    (h : Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)) :
+    (h : Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)) :
     G.stoTermConfig hG c ξ = s := by
   classical
   have hmem : ξ ∈ G.haltingStackSet c := ⟨s, τ, h⟩
@@ -514,10 +519,10 @@ theorem stoTermConfig_eq_of_reflTransGen (hG : G.Connected) {c τ : V → ℕ}
 private theorem measurableSet_exists_reflTransGen_stoStackStep (c : V → ℕ)
     (s : G.StableSandpile) :
     MeasurableSet {ξ : G.InstructionStack |
-      ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} := by
+      ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} := by
   have heq : {ξ : G.InstructionStack |
-      ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} =
-      ⋃ t : ℕ, {ξ : G.InstructionStack | ((G.stoGreedyStep ξ)^[t] (c, 0)).1 = s.1} := by
+      ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} =
+      ⋃ t : ℕ, {ξ : G.InstructionStack | ((G.stoGreedyStep ξ)^[t] (c, 0)).1 = s.val} := by
     ext ξ
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
     constructor
@@ -527,27 +532,27 @@ private theorem measurableSet_exists_reflTransGen_stoStackStep (c : V → ℕ)
     · rintro ⟨t, ht⟩
       refine ⟨((G.stoGreedyStep ξ)^[t] (c, 0)).2, ?_⟩
       have hpair : (G.stoGreedyStep ξ)^[t] (c, 0) =
-          (s.1, ((G.stoGreedyStep ξ)^[t] (c, 0)).2) := Prod.ext ht rfl
+          (s.val, ((G.stoGreedyStep ξ)^[t] (c, 0)).2) := Prod.ext ht rfl
       exact hpair ▸ G.reflTransGen_stoStackStep_stoGreedyStep_iterate ξ (c, 0) t
   rw [heq]
   exact MeasurableSet.iUnion fun t ↦
-    (DiscreteMeasurableSpace.forall_measurableSet {st : (V → ℕ) × (V → ℕ) | st.1 = s.1}).preimage
+    (DiscreteMeasurableSpace.forall_measurableSet {st : (V → ℕ) × (V → ℕ) | st.1 = s.val}).preimage
       (G.measurable_stoGreedyStep_iterate c t)
 
 private theorem preimage_stoTermConfig_singleton (hG : G.Connected) (c : V → ℕ)
     (s : G.StableSandpile) :
     G.stoTermConfig hG c ⁻¹' {s} =
       if s = G.maxStableSandpile hG then
-        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} ∪
+        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} ∪
           (G.haltingStackSet c)ᶜ
       else
-        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} := by
+        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} := by
   ext ξ
   by_cases hmem : ξ ∈ G.haltingStackSet c
   · have ⟨s₀, τ₀, h₀⟩ := hmem
     have hterm : G.stoTermConfig hG c ξ = s₀ := G.stoTermConfig_eq_of_reflTransGen hG h₀
     have hiff : (s₀ = s) ↔
-        ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ) :=
+        ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ) :=
       ⟨fun hs ↦ ⟨τ₀, hs ▸ h₀⟩,
         fun ⟨τ, h⟩ ↦ (G.unique_stable_of_reflTransGen_stoStackStep h₀ h).1⟩
     have hnot_compl : ξ ∉ (G.haltingStackSet c)ᶜ := fun hc ↦ hc hmem
@@ -557,7 +562,7 @@ private theorem preimage_stoTermConfig_singleton (hG : G.Connected) (c : V → �
       exact hiff
     · simp only [Set.mem_preimage, Set.mem_singleton_iff, hterm, Set.mem_ofPred_eq]
       exact hiff
-  · have hnot : ¬ ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ) :=
+  · have hnot : ¬ ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ) :=
       fun ⟨τ, h⟩ ↦ hmem ⟨s, τ, h⟩
     have hterm : G.stoTermConfig hG c ξ = G.maxStableSandpile hG :=
       G.stoTermConfig_of_notMem hG hmem
@@ -601,7 +606,7 @@ theorem stoStab_apply_eq_measure (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Io
     (c : V → ℕ) (s : G.StableSandpile) :
     G.stoStab hG p hp c s =
       G.sandpileStackMeasure p hp
-        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} := by
+        {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} := by
   rw [stoStab, Measure.toPMF_apply,
     Measure.map_apply (G.measurable_stoTermConfig hG c) (measurableSet_singleton s),
     preimage_stoTermConfig_singleton G hG c s]
@@ -616,23 +621,23 @@ Dirac point mass `PMF.pure s`. -/
 @[simp, grind =]
 theorem stoStab_val (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (s : G.StableSandpile) :
-    G.stoStab hG p hp s.1 = PMF.pure s := by
+    G.stoStab hG p hp s.val = PMF.pure s := by
   ext s'
   rw [G.stoStab_apply_eq_measure, PMF.pure_apply]
   have hiff : ∀ ξ : G.InstructionStack,
-      (∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (s.1, 0) (s'.1, τ)) ↔ s' = s := by
+      (∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (s.val, 0) (s'.val, τ)) ↔ s' = s := by
     intro ξ
     constructor
     · rintro ⟨τ, h⟩
       have key : ∀ st : (V → ℕ) × (V → ℕ),
-          Relation.ReflTransGen (G.StoStackStep ξ) (s.1, 0) st → st.1 = s.1 := by
+          Relation.ReflTransGen (G.StoStackStep ξ) (s.val, 0) st → st.1 = s.val := by
         intro st hst
         induction hst with
         | refl => rfl
         | @tail st₁ st₂ _ hstep ih =>
           exact False.elim
-            ((G.isSandpileStable_iff_forall_not_stoStackStep ξ st₁).mp (ih ▸ s.2) st₂ hstep)
-      exact Subtype.ext (key (s'.1, τ) h)
+            ((G.isSandpileStable_iff_forall_not_stoStackStep ξ st₁).mp (ih ▸ s.property) st₂ hstep)
+      exact Subtype.ext (key (s'.val, τ) h)
     · rintro rfl
       exact ⟨0, .refl⟩
   simp_rw [hiff]
@@ -650,7 +655,7 @@ theorem stoStab_eq_bind_stoToppleAt (hG : G.Connected) (p : ℝ) (hp : p ∈ Set
   rw [PMF.bind_apply, tsum_fintype, G.stoStab_apply_eq_measure]
   let E : G.SandpileInstruction v → Set G.InstructionStack := fun b ↦ {ξ | ξ (v, 0) = b}
   let H : (V → ℕ) → Set G.InstructionStack :=
-    fun d ↦ {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (d, 0) (s.1, τ)}
+    fun d ↦ {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (d, 0) (s.val, τ)}
   have hE_meas : ∀ b, MeasurableSet (E b) := fun b ↦
     (measurableSet_singleton b).preimage (measurable_pi_apply (v, 0))
   have hdisj : ((Finset.univ : Finset (G.SandpileInstruction v)) :
@@ -707,14 +712,14 @@ theorem stoStab_apply_of_degree_le (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.
 theorem stoStab_add_eq_bind (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (a b : V → ℕ) :
     G.stoStab hG p hp (a + b) =
-      (G.stoStab hG p hp a).bind fun s ↦ G.stoStab hG p hp (s.1 + b) := by
+      (G.stoStab hG p hp a).bind fun s ↦ G.stoStab hG p hp (s.val + b) := by
   set μ := G.sandpileStackMeasure p hp
   ext c'
   rw [PMF.bind_apply, tsum_fintype, G.stoStab_apply_eq_measure]
   let E : G.StableSandpile → (V → ℕ) → Set G.InstructionStack :=
-    fun s₁ τ₁ ↦ {ξ | Relation.ReflTransGen (G.StoStackStep ξ) (a, 0) (s₁.1, τ₁)}
+    fun s₁ τ₁ ↦ {ξ | Relation.ReflTransGen (G.StoStackStep ξ) (a, 0) (s₁.val, τ₁)}
   let H : (V → ℕ) → Set G.InstructionStack :=
-    fun d ↦ {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (d, 0) (c'.1, τ)}
+    fun d ↦ {ξ | ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (d, 0) (c'.val, τ)}
   have hE_dep : ∀ s₁ τ₁ (ξ₁ ξ₂ : G.InstructionStack),
       (∀ v : V, ∀ k < τ₁ v, ξ₁ (v, k) = ξ₂ (v, k)) → (ξ₁ ∈ E s₁ τ₁ ↔ ξ₂ ∈ E s₁ τ₁) :=
     fun s₁ τ₁ ξ₁ ξ₂ hξ ↦
@@ -749,7 +754,7 @@ theorem stoStab_add_eq_bind (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1
       fun q ↦ (hE_meas q.1 q.2).inter
         (measurableSet_exists_reflTransGen_stoStackStep G (a + b) c')
   have hfiber_eq : ∀ s₁ τ₁,
-      E s₁ τ₁ ∩ H (a + b) = E s₁ τ₁ ∩ G.shiftStack τ₁ ⁻¹' H (s₁.1 + b) := by
+      E s₁ τ₁ ∩ H (a + b) = E s₁ τ₁ ∩ G.shiftStack τ₁ ⁻¹' H (s₁.val + b) := by
     intro s₁ τ₁
     ext ξ
     simp only [Set.mem_inter_iff, Set.mem_preimage, E, H, Set.mem_ofPred_eq]
@@ -769,7 +774,8 @@ theorem stoStab_add_eq_bind (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1
   have hsum_τ : ∀ s₁ : G.StableSandpile, ∑' τ₁ : V → ℕ, μ (E s₁ τ₁) = G.stoStab hG p hp a s₁ := by
     intro s₁
     rw [G.stoStab_apply_eq_measure]
-    have hiUnion : {ξ | ∃ τ₁ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (a, 0) (s₁.1, τ₁)} =
+    have hiUnion :
+        {ξ | ∃ τ₁ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (a, 0) (s₁.val, τ₁)} =
         ⋃ τ₁ : V → ℕ, E s₁ τ₁ := by ext ξ; simp [E]
     rw [hiUnion]
     exact (measure_iUnion
@@ -779,11 +785,11 @@ theorem stoStab_add_eq_bind (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1
   rw [htsum_pair, tsum_prod', tsum_fintype]
   refine Finset.sum_congr rfl fun s₁ _ ↦ ?_
   have hinner : ∀ τ₁ : V → ℕ,
-      μ (E s₁ τ₁ ∩ H (a + b)) = μ (E s₁ τ₁) * G.stoStab hG p hp (s₁.1 + b) c' := by
+      μ (E s₁ τ₁ ∩ H (a + b)) = μ (E s₁ τ₁) * G.stoStab hG p hp (s₁.val + b) c' := by
     intro τ₁
     rw [hfiber_eq s₁ τ₁,
       measure_inter_shiftStack_preimage G p hp τ₁ (hE_dep s₁ τ₁)
-        (measurableSet_exists_reflTransGen_stoStackStep G (s₁.1 + b) c'),
+        (measurableSet_exists_reflTransGen_stoStackStep G (s₁.val + b) c'),
       G.stoStab_apply_eq_measure]
   simp_rw [hinner, ENNReal.tsum_mul_right, hsum_τ s₁]
 
@@ -792,7 +798,7 @@ theorem stoStab_add_apply (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (a b : V → ℕ) (c' : G.StableSandpile) :
     G.stoStab hG p hp (a + b) c' =
       ∑ s : G.StableSandpile,
-        G.stoStab hG p hp a s * G.stoStab hG p hp (s.1 + b) c' := by
+        G.stoStab hG p hp a s * G.stoStab hG p hp (s.val + b) c' := by
   rw [G.stoStab_add_eq_bind hG p hp a b, PMF.bind_apply, tsum_fintype]
 
 /-- **Support characterization of `stoStab` and `p`-independence of positive mass**: for every
@@ -802,12 +808,12 @@ theorem stoStab_pos_iff_exists_stoStackStep (hG : G.Connected) (p : ℝ) (hp : p
     (c : V → ℕ) (s : G.StableSandpile) :
     0 < G.stoStab hG p hp c s ↔
       ∃ (ξ : G.InstructionStack) (τ : V → ℕ),
-        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ) := by
+        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ) := by
   rw [G.stoStab_apply_eq_measure]
   constructor
   · intro hpos
     have hne : {ξ : G.InstructionStack |
-        ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)}.Nonempty := by
+        ∃ τ : V → ℕ, Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)}.Nonempty := by
       by_contra hempty
       rw [Set.not_nonempty_iff_eq_empty.mp hempty, measure_empty] at hpos
       exact lt_irrefl 0 hpos
@@ -816,7 +822,7 @@ theorem stoStab_pos_iff_exists_stoStackStep (hG : G.Connected) (p : ℝ) (hp : p
   · rintro ⟨ξ₀, τ₀, h₀⟩
     let C : Set G.InstructionStack := Set.pi (↑(queriedSlots τ₀)) fun q ↦ {ξ₀ q}
     have hsub : C ⊆ {ξ | ∃ τ : V → ℕ,
-        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.1, τ)} := fun ξ hξ ↦
+        Relation.ReflTransGen (G.StoStackStep ξ) (c, 0) (s.val, τ)} := fun ξ hξ ↦
       ⟨τ₀, G.reflTransGen_stoStackStep_congr h₀ fun v k _ hk ↦
         (Set.mem_singleton_iff.mp (hξ (v, k) (mem_queriedSlots.mpr hk))).symm⟩
     have hC_pos : 0 < G.sandpileStackMeasure p hp C := by
@@ -844,7 +850,7 @@ noncomputable def ssmStepPMF (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 
   (PMF.ofFintype (fun _ : V ↦ (Fintype.card V : ℝ≥0∞)⁻¹)
     (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
       (ENNReal.natCast_ne_top _)])).bind
-    (fun v ↦ G.stoStab hG p hp (c.1 + Pi.single v 1))
+    (fun v ↦ G.stoStab hG p hp (c.val + Pi.single v 1))
 
 theorem ssmStepPMF_def (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (c : G.StableSandpile) :
@@ -852,13 +858,13 @@ theorem ssmStepPMF_def (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
       (PMF.ofFintype (fun _ : V ↦ (Fintype.card V : ℝ≥0∞)⁻¹)
         (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
           (ENNReal.natCast_ne_top _)])).bind
-        (fun v ↦ G.stoStab hG p hp (c.1 + Pi.single v 1)) := rfl
+        (fun v ↦ G.stoStab hG p hp (c.val + Pi.single v 1)) := rfl
 
 @[simp, grind =]
 theorem ssmStepPMF_apply (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (c c' : G.StableSandpile) :
     G.ssmStepPMF hG p hp c c' =
-      (Fintype.card V : ℝ≥0∞)⁻¹ * ∑ v : V, G.stoStab hG p hp (c.1 + Pi.single v 1) c' := by
+      (Fintype.card V : ℝ≥0∞)⁻¹ * ∑ v : V, G.stoStab hG p hp (c.val + Pi.single v 1) c' := by
   rw [ssmStepPMF, PMF.bind_apply, tsum_fintype]
   simp [Finset.mul_sum]
 
@@ -888,7 +894,7 @@ only if `0 < G.stoStab hG p hp (c.1 + Pi.single v 1) c'` for some `v : V`. -/
 theorem ssmKernel_pos_iff (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (c c' : G.StableSandpile) :
     0 < G.ssmKernel hG p hp c {c'} ↔
-      ∃ v : V, 0 < G.stoStab hG p hp (c.1 + Pi.single v 1) c' := by
+      ∃ v : V, 0 < G.stoStab hG p hp (c.val + Pi.single v 1) c' := by
   rw [ssmKernel_apply_singleton, pos_iff_ne_zero, ← PMF.mem_support_iff, ssmStepPMF,
     PMF.mem_support_bind_iff]
   simp [ENNReal.inv_eq_zero, ENNReal.natCast_ne_top, pos_iff_ne_zero]
@@ -915,7 +921,7 @@ theorem reaches_ssmKernel_iff_exists_add_stoStackStep (hG : G.Connected) (p : �
     (hp : p ∈ Set.Ioo 0 1) (c c' : G.StableSandpile) :
     (G.ssmKernel hG p hp).Reaches c c' ↔
       ∃ (e : V → ℕ) (ξ : G.InstructionStack) (τ : V → ℕ),
-        Relation.ReflTransGen (G.StoStackStep ξ) (c.1 + e, 0) (c'.1, τ) := by
+        Relation.ReflTransGen (G.StoStackStep ξ) (c.val + e, 0) (c'.val, τ) := by
   simp_rw [← G.stoStab_pos_iff_exists_stoStackStep hG p hp]
   constructor
   · intro hr
@@ -932,7 +938,7 @@ theorem reaches_ssmKernel_iff_exists_add_stoStackStep (hG : G.Connected) (p : �
         exact lt_irrefl _ hn
       exact ⟨0, by simp [hc']⟩
     | succ n ih =>
-      rw [Kernel.pow_add_apply_singleton _ n 1, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at hn
+      rw [Kernel.pow_add_apply_eq_tsum _ n 1 c {c'}, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at hn
       push Not at hn
       obtain ⟨b, hb⟩ := hn
       have hb₁ : 0 < ((G.ssmKernel hG p hp) ^ n) c {b} :=
@@ -942,16 +948,16 @@ theorem reaches_ssmKernel_iff_exists_add_stoStackStep (hG : G.Connected) (p : �
       obtain ⟨e₁, he₁⟩ := ih b hb₁
       obtain ⟨v, hv⟩ := (G.ssmKernel_pos_iff hG p hp b c').mp hb₂
       refine ⟨e₁ + Pi.single v 1, ?_⟩
-      rw [← add_assoc, G.stoStab_add_apply hG p hp (c.1 + e₁) (Pi.single v 1) c']
+      rw [← add_assoc, G.stoStab_add_apply hG p hp (c.val + e₁) (Pi.single v 1) c']
       have hne : ∑ s : G.StableSandpile,
-          G.stoStab hG p hp (c.1 + e₁) s * G.stoStab hG p hp (s.1 + Pi.single v 1) c' ≠ 0 := by
+          G.stoStab hG p hp (c.val + e₁) s * G.stoStab hG p hp (s.val + Pi.single v 1) c' ≠ 0 := by
         intro hsum0
         exact mul_ne_zero he₁.ne' hv.ne'
           (Finset.sum_eq_zero_iff.mp hsum0 b (Finset.mem_univ b))
       exact pos_iff_ne_zero.mpr hne
   · rintro ⟨e, he⟩
     suffices ∀ m : ℕ, ∀ (a : G.StableSandpile) (d : V → ℕ), ∑ u : V, d u = m →
-        0 < G.stoStab hG p hp (a.1 + d) c' → (G.ssmKernel hG p hp).Reaches a c' from
+        0 < G.stoStab hG p hp (a.val + d) c' → (G.ssmKernel hG p hp).Reaches a c' from
       this (∑ u : V, e u) c e rfl he
     intro m
     induction m with
@@ -982,11 +988,12 @@ theorem reaches_ssmKernel_iff_exists_add_stoStackStep (hG : G.Connected) (p : �
           exact Finset.sum_congr rfl fun u _ ↦ congrFun hd_decomp u
         have h1 : ∑ u : V, (Pi.single v 1 : V → ℕ) u = 1 := by simp [Pi.single_apply]
         omega
-      rw [← hd_decomp, ← add_assoc, G.stoStab_add_apply hG p hp (a.1 + Pi.single v 1) d' c'] at hpos
+      rw [← hd_decomp, ← add_assoc,
+        G.stoStab_add_apply hG p hp (a.val + Pi.single v 1) d' c'] at hpos
       obtain ⟨b, -, hb_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hpos.ne'
-      have hb₁ : 0 < G.stoStab hG p hp (a.1 + Pi.single v 1) b :=
+      have hb₁ : 0 < G.stoStab hG p hp (a.val + Pi.single v 1) b :=
         pos_iff_ne_zero.mpr (left_ne_zero_of_mul hb_ne)
-      have hb₂ : 0 < G.stoStab hG p hp (b.1 + d') c' :=
+      have hb₂ : 0 < G.stoStab hG p hp (b.val + d') c' :=
         pos_iff_ne_zero.mpr (right_ne_zero_of_mul hb_ne)
       have hab : (G.ssmKernel hG p hp).Reaches a b :=
         Kernel.reaches_of_pos ((G.ssmKernel_pos_iff hG p hp a b).mpr ⟨v, hb₁⟩)
@@ -998,9 +1005,9 @@ theorem reaches_ssmKernel_maxStableSandpile (hG : G.Connected) (p : ℝ) (hp : p
     (c₀ : G.StableSandpile) :
     (G.ssmKernel hG p hp).Reaches c₀ (G.maxStableSandpile hG) := by
   rw [G.reaches_ssmKernel_iff_exists_add_stoStackStep hG p hp]
-  have hadd : c₀.1 + ((G.maxStableSandpile hG).1 - c₀.1) = (G.maxStableSandpile hG).1 :=
+  have hadd : c₀.val + ((G.maxStableSandpile hG).val - c₀.val) = (G.maxStableSandpile hG).val :=
     funext fun v ↦ Nat.add_sub_of_le (G.le_maxStableSandpile hG c₀ v)
-  refine ⟨(G.maxStableSandpile hG).1 - c₀.1, G.allTrueStack, 0, ?_⟩
+  refine ⟨(G.maxStableSandpile hG).val - c₀.val, G.allTrueStack, 0, ?_⟩
   rw [hadd]
 
 /-- The maximal stable configuration `G.maxStableSandpile hG` is stochastically recurrent for every
@@ -1029,7 +1036,7 @@ theorem isStoRecurrent_iff_exists_add_stoStackStep (hG : G.Connected) (p : ℝ)
     G.IsStoRecurrent hG p hp c ↔
       ∃ (e : V → ℕ) (ξ : G.InstructionStack) (τ : V → ℕ),
         Relation.ReflTransGen (G.StoStackStep ξ)
-          ((G.maxStableSandpile hG).1 + e, 0) (c.1, τ) := by
+          ((G.maxStableSandpile hG).val + e, 0) (c.val, τ) := by
   rw [G.isStoRecurrent_iff_reaches_from_maxStableSandpile hG p hp c,
     G.reaches_ssmKernel_iff_exists_add_stoStackStep hG p hp]
 
@@ -1055,13 +1062,14 @@ theorem isStoRecurrent_iff_ae_infinite_visits (hG : G.Connected) (p : ℝ) (hp :
   · intro hall
     rw [IsStoRecurrent, Kernel.isRecurrent_iff]
     have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac c) (G.ssmKernel hG p hp),
-        hittingAfter (fun n ω ↦ ω n) {c} 1 ω ≠ ⊤ := by
+        Function.hittingAfter ω {c} 1 ≠ ⊤ := by
       filter_upwards [hall (Measure.dirac c)] with ω hω
       obtain ⟨t, ht_eq, ht_pos⟩ := hω.exists_gt 0
       exact ne_top_of_le_ne_top WithTop.coe_ne_top
-        (hittingAfter_le_of_mem (Nat.succ_le_of_lt ht_pos) (Set.mem_singleton_iff.mpr ht_eq))
+        (Function.hittingAfter_le_of_mem (Nat.succ_le_of_lt ht_pos)
+          (Set.mem_singleton_iff.mpr ht_eq))
     have hmeas : MeasurableSet
-        {ω : ℕ → G.StableSandpile | hittingAfter (fun n ω ↦ ω n) {c} 1 ω ≠ ⊤} :=
+        {ω : ℕ → G.StableSandpile | Function.hittingAfter ω {c} 1 ≠ ⊤} :=
       measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton c) 1
     exact (prob_compl_eq_zero_iff hmeas).mp (ae_iff.mp hae)
 
@@ -1088,7 +1096,7 @@ theorem IsDetRecurrent.isStoRecurrent {hG : G.Connected} {c : G.StableSandpile}
     G.IsStoRecurrent hG p hp c := by
   obtain ⟨e, he⟩ := (G.reaches_asmKernel_iff_exists_add hG (G.maxStableSandpile hG) c).mp
     ((G.isDetRecurrent_iff_reaches_from_maxStableSandpile hG c).mp hc)
-  have hdet : Relation.ReflTransGen G.DetToppleStep ((G.maxStableSandpile hG).1 + e) c.1 :=
+  have hdet : Relation.ReflTransGen G.DetToppleStep ((G.maxStableSandpile hG).val + e) c.val :=
     (G.reflTransGen_detToppleStep_iff_eq_detStab hG _ c).mpr he.symm
   obtain ⟨τ, hτ⟩ := G.exists_reflTransGen_stoStackStep_allTrueStack hdet 0
   exact (G.isStoRecurrent_iff_exists_add_stoStackStep hG p hp c).mpr ⟨e, G.allTrueStack, τ, hτ⟩

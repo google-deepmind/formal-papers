@@ -53,6 +53,11 @@ Riemannian metric `g^S` on `TM`.
 - `RiemannianGeometry.sasakiInner_euclideanTwo_witness`,
   `RiemannianGeometry.sasakiInner_sphereTwo_witness`: concrete non-vacuity witnesses on `ℝ²` and
   `S²`.
+
+## References
+
+* Estefanía Loayza-Romero, Benedikt Sibum, Kathrin Welker, *Retraction based regression methods
+  on Riemannian manifolds*, arXiv:2606.02116 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ def verticalLift (z : TangentBundle I M) :
     TangentSpace I z.proj →L[ℝ] TangentSpace I.tangent z :=
   (mfderiv 𝓘(ℝ, E) I.tangent
     (fun w : E ↦ TotalSpace.mk' E z.proj ((tangentSpaceCastModel I z.proj).symm w))
-    (tangentSpaceCastModel I z.proj z.2)).comp
+    (tangentSpaceCastModel I z.proj z.snd)).comp
     (tangentSpaceCastModel I z.proj).toContinuousLinearMap
 
 /-- Evaluation formula for `verticalLift`. -/
@@ -97,7 +102,7 @@ theorem verticalLift_apply (z : TangentBundle I M) (w : TangentSpace I z.proj) :
     verticalLift z w =
       mfderiv 𝓘(ℝ, E) I.tangent
         (fun u : E ↦ TotalSpace.mk' E z.proj ((tangentSpaceCastModel I z.proj).symm u))
-        (tangentSpaceCastModel I z.proj z.2) (tangentSpaceCastModel I z.proj w) := by
+        (tangentSpaceCastModel I z.proj z.snd) (tangentSpaceCastModel I z.proj w) := by
   unfold verticalLift; rfl
 
 /-- In the extended chart of `TM` at `z`, `horizontalProj z ξ` reads as the first component of
@@ -143,8 +148,8 @@ private theorem tangentSpaceCastModel_verticalLift (z : TangentBundle I M)
     TangentBundle.contMDiffVectorBundle (n := 1)
   let ι : E → TangentBundle I M :=
     fun u ↦ TotalSpace.mk' E z.proj ((tangentSpaceCastModel I z.proj).symm u)
-  have hmd : MDifferentiableAt 𝓘(ℝ, E) I.tangent ι (tangentSpaceCastModel I z.proj z.2) := by
-    have hcmd : ContMDiffAt 𝓘(ℝ, E) I.tangent 1 ι (tangentSpaceCastModel I z.proj z.2) := by
+  have hmd : MDifferentiableAt 𝓘(ℝ, E) I.tangent ι (tangentSpaceCastModel I z.proj z.snd) := by
+    have hcmd : ContMDiffAt 𝓘(ℝ, E) I.tangent 1 ι (tangentSpaceCastModel I z.proj z.snd) := by
       rw [Bundle.contMDiffAt_totalSpace_iff]
       refine ⟨contMDiffAt_const, ?_⟩
       have hconst : (fun u : E ↦
@@ -159,7 +164,7 @@ private theorem tangentSpaceCastModel_verticalLift (z : TangentBundle I M)
       exact contMDiffAt_id
     exact hcmd.mdifferentiableAt one_ne_zero
   rw [verticalLift_apply, hmd.mfderiv]
-  have hwr : writtenInExtChartAt 𝓘(ℝ, E) I.tangent (tangentSpaceCastModel I z.proj z.2) ι =
+  have hwr : writtenInExtChartAt 𝓘(ℝ, E) I.tangent (tangentSpaceCastModel I z.proj z.snd) ι =
       fun u : E ↦ (extChartAt I z.proj z.proj, u) := by
     ext u
     · simp [writtenInExtChartAt, ι]
@@ -170,10 +175,10 @@ private theorem tangentSpaceCastModel_verticalLift (z : TangentBundle I M)
         TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self]
       exact (tangentSpaceCastModel I z.proj).apply_symm_apply u
   have hfderiv : fderivWithin ℝ
-      (writtenInExtChartAt 𝓘(ℝ, E) I.tangent (tangentSpaceCastModel I z.proj z.2) ι)
+      (writtenInExtChartAt 𝓘(ℝ, E) I.tangent (tangentSpaceCastModel I z.proj z.snd) ι)
       (Set.range (𝓘(ℝ, E)))
-      (extChartAt 𝓘(ℝ, E) (tangentSpaceCastModel I z.proj z.2)
-        (tangentSpaceCastModel I z.proj z.2)) =
+      (extChartAt 𝓘(ℝ, E) (tangentSpaceCastModel I z.proj z.snd)
+        (tangentSpaceCastModel I z.proj z.snd)) =
       (0 : E →L[ℝ] E).prod (ContinuousLinearMap.id ℝ E) := by
     rw [hwr]
     exact ((hasFDerivAt_const (extChartAt I z.proj z.proj) _).prodMk
@@ -208,7 +213,7 @@ def connectionConnector
   let e := trivializationAt E (TangentSpace I) z.proj
   let Γ := TauCeti.Manifold.christoffelMap (Module.finBasis ℝ E)
     (cov.isCovariantDerivativeOn (s := e.baseSet)) z.proj
-  let vCoord : E := e.continuousLinearMapAt ℝ z.proj z.2
+  let vCoord : E := e.continuousLinearMapAt ℝ z.proj z.snd
   (e.symmL ℝ z.proj).comp
     ((ContinuousLinearMap.snd ℝ E E).comp
         (tangentSpaceCastModel I.tangent z).toContinuousLinearMap +
@@ -226,7 +231,7 @@ theorem connectionConnector_apply
           TauCeti.Manifold.christoffelMap (Module.finBasis ℝ E)
             (cov.isCovariantDerivativeOn
               (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj
-            ((trivializationAt E (TangentSpace I) z.proj).continuousLinearMapAt ℝ z.proj z.2)
+            ((trivializationAt E (TangentSpace I) z.proj).continuousLinearMapAt ℝ z.proj z.snd)
             (tangentSpaceCastModel I.tangent z ξ).1) := by
   unfold connectionConnector; rfl
 
@@ -249,7 +254,7 @@ def horizontalLift
   let e := trivializationAt E (TangentSpace I) z.proj
   let Γ := TauCeti.Manifold.christoffelMap (Module.finBasis ℝ E)
     (cov.isCovariantDerivativeOn (s := e.baseSet)) z.proj
-  let vCoord : E := e.continuousLinearMapAt ℝ z.proj z.2
+  let vCoord : E := e.continuousLinearMapAt ℝ z.proj z.snd
   (tangentSpaceCastModel I.tangent z).symm.toContinuousLinearMap.comp
     ((tangentSpaceCastModel I z.proj).toContinuousLinearMap.prod
       (-(Γ vCoord).comp (tangentSpaceCastModel I z.proj).toContinuousLinearMap))
@@ -673,26 +678,26 @@ theorem inTangentCoordinates_connectionConnector_eventuallyEq [I.Boundaryless]
     rw [hγ_comp, hcomp.mfderiv]
     change eT₀.symmL ℝ z ((1 : ℝ) • (δx₀, δv₀)) = ξ
     rw [one_smul]
-  have hγ_mk : (fun t ↦ TotalSpace.mk' E (γ t).proj (γ t).2) = γ := by
+  have hγ_mk : (fun t ↦ TotalSpace.mk' E (γ t).proj (γ t).snd) = γ := by
     ext t <;> rfl
-  have hconn := connectionConnector_curveVelocity_tangentCurve cov (fun t ↦ (γ t).2) hγ_diff
+  have hconn := connectionConnector_curveVelocity_tangentCurve cov (fun t ↦ (γ t).snd) hγ_diff
   rw [hγ_mk, hvel, hγ0] at hconn
   have hγ_proj_diff : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I (fun t ↦ (γ t).proj) univ 0 :=
     ((Bundle.contMDiff_proj (TangentSpace I : M → Type _) (n := 1)).mdifferentiableAt
       one_ne_zero |>.comp 0 hγ_diff).mdifferentiableWithinAt
   have hsec_diff : DifferentiableWithinAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2)
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd)
         (γ 0).proj) univ 0 :=
-    TauCeti.Manifold.differentiableWithinAt_sectionCoord (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2)
+    TauCeti.Manifold.differentiableWithinAt_sectionCoord (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd)
       (by rw [hγ_mk]; exact hγ_diff.mdifferentiableWithinAt)
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ 0).proj)
   have hread := _root_.CovariantDerivative.symmL_alongCurveInChartWithin
-    cov (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2)
+    cov (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd)
     (by rw [hγ0]; exact hz_base)
     hγ_proj_diff hsec_diff
   change e₀.symmL ℝ (γ 0).proj
-      (cov.alongCurveInChartWithin (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2) univ z₀.proj 0) =
-    cov.alongCurveWithin (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2) univ 0 at hread
+      (cov.alongCurveInChartWithin (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd) univ z₀.proj 0) =
+    cov.alongCurveWithin (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd) univ 0 at hread
   have hγ0_proj : (γ 0).proj = z.proj := congrArg TotalSpace.proj hγ0
   have he₀_mk : ∀ v : TangentSpace I z.proj,
       (e₀ ⟨z.proj, v⟩).2 = e₀.continuousLinearMapAt ℝ z.proj v := fun v ↦
@@ -710,7 +715,7 @@ theorem inTangentCoordinates_connectionConnector_eventuallyEq [I.Boundaryless]
   have hγ_base_ev : ∀ᶠ (t : ℝ) in 𝓝 (0 : ℝ), (γ t).proj ∈ e₀.baseSet :=
     (hγ_proj_diff.continuousWithinAt.continuousAt Filter.univ_mem).preimage_mem_nhds
       (e₀.open_baseSet.mem_nhds (by rw [hγ0]; exact hz_base))
-  have hsec_ev : TauCeti.Manifold.sectionCoord ℝ (F := E) (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2)
+  have hsec_ev : TauCeti.Manifold.sectionCoord ℝ (F := E) (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd)
       z₀.proj =ᶠ[𝓝 (0 : ℝ)] fun t ↦ (e₀ z).2 + t • δv₀ :=
     (hγ_chart.and hγ_base_ev).mono fun t ⟨ht, htb⟩ ↦ by
       rw [TauCeti.Manifold.sectionCoord_apply,
@@ -720,7 +725,7 @@ theorem inTangentCoordinates_connectionConnector_eventuallyEq [I.Boundaryless]
       fun t ↦ extChartAt I z₀.proj z.proj + t • δx₀ :=
     hγ_chart.mono fun t ht ↦ congrArg Prod.fst ht
   have hsec_deriv : deriv (TauCeti.Manifold.sectionCoord ℝ (F := E)
-      (fun t ↦ (γ t).proj) (fun t ↦ (γ t).2) z₀.proj) 0 = δv₀ := by
+      (fun t ↦ (γ t).proj) (fun t ↦ (γ t).snd) z₀.proj) 0 = δv₀ := by
     rw [hsec_ev.deriv_eq]
     simpa using (((hasDerivAt_id (0 : ℝ)).smul_const δv₀).const_add (e₀ z).2).deriv
   have hbase_deriv : deriv (extChartAt I z₀.proj ∘ fun t ↦ (γ t).proj) 0 = δx₀ := by

@@ -8,7 +8,12 @@ public import TauCeti.RingTheory.MvPolynomial.Finrank
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Graded Quotient Quadratic Forms, Jacobi's Determinant Derivative, and Corank-One Hyperplanes
@@ -31,10 +36,11 @@ norm, and corank-one symmetric adjugates and tangent hyperplanes.
   `MvPolynomial.gradedQuotientBilin`, `MvPolynomial.gradedQuotientQuad`,
   `MvPolynomial.corankOneLocus`: induced bilinear/quadratic forms, symmetric matrices, kernels, and
   corank-one locus $M(I)$.
-* `MvPolynomial.linearFormEquiv`, `MvPolynomial.associatedMatrix_injective`,
-  `MvPolynomial.quotientAssociatedMatrix_injective`,
-  `MvPolynomial.finrank_quotientQuadKer_eq_finrank_ker_matrix`: coordinate isomorphism, matrix
-  evaluation, injectivity, and kernel dimension equality.
+* `MvPolynomial.homogeneousSubmoduleOneBasis_repr_apply`,
+  `MvPolynomial.associatedMatrix_injective`, `MvPolynomial.quotientAssociatedMatrix_injective`,
+  `MvPolynomial.finrank_quotientQuadKer_eq_finrank_ker_matrix`: coordinate representation over
+  `TauCeti.homogeneousSubmoduleOneBasis`, matrix evaluation, injectivity, and kernel dimension
+  equality.
 * `Matrix.entryCLM`, `Matrix.jacobiDetCLM`, `Matrix.hasStrictFDerivAt_det_elementwise`,
   `Matrix.IsSymm.exists_units_adjugate_eq_smul_vecMulVec_self`,
   `Matrix.IsSymm.trace_adjugate_mul_eq_zero_iff`: Jacobi's strict Fréchet derivative and corank-one
@@ -120,28 +126,29 @@ theorem coe_dualGradedQuotientEquivAnnihilator_apply (I : Ideal (MvPolynomial σ
 @[simp, grind =]
 theorem dualGradedQuotientEquivAnnihilator_symm_mk (I : Ideal (MvPolynomial σ R)) (m : ℕ)
     (ψ : (idealHomogeneousSubmodule I m).dualAnnihilator) (f : homogeneousSubmodule σ R m) :
-    (dualGradedQuotientEquivAnnihilator I m).symm ψ (mkGradedQuotient I m f) = ψ.1 f := rfl
+    (dualGradedQuotientEquivAnnihilator I m).symm ψ (mkGradedQuotient I m f) = ψ.val f := rfl
 
 /-- Homogeneous polynomial multiplication $S_a \times S_b \to S_{a+b}$ as an $R$-bilinear map. -/
 noncomputable def homogeneousMul (a b : ℕ) :
     homogeneousSubmodule σ R a →ₗ[R]
       homogeneousSubmodule σ R b →ₗ[R] homogeneousSubmodule σ R (a + b) where
   toFun f :=
-    { toFun g := ⟨f.1 * g.1, f.2.mul g.2⟩
-      map_add' g₁ g₂ := Subtype.ext (mul_add f.1 g₁.1 g₂.1)
-      map_smul' r g := Subtype.ext (mul_smul_comm r f.1 g.1) }
-  map_add' f₁ f₂ := LinearMap.ext fun g ↦ Subtype.ext (add_mul f₁.1 f₂.1 g.1)
-  map_smul' r f := LinearMap.ext fun g ↦ Subtype.ext (smul_mul_assoc r f.1 g.1)
+    { toFun g := ⟨f.val * g.val, f.property.mul g.property⟩
+      map_add' g₁ g₂ := Subtype.ext (mul_add f.val g₁.val g₂.val)
+      map_smul' r g := Subtype.ext (mul_smul_comm r f.val g.val) }
+  map_add' f₁ f₂ := LinearMap.ext fun g ↦ Subtype.ext (add_mul f₁.val f₂.val g.val)
+  map_smul' r f := LinearMap.ext fun g ↦ Subtype.ext (smul_mul_assoc r f.val g.val)
 
 theorem homogeneousMul_def (a b : ℕ) (f : homogeneousSubmodule σ R a)
-    (g : homogeneousSubmodule σ R b) : homogeneousMul a b f g = ⟨f.1 * g.1, f.2.mul g.2⟩ := rfl
+    (g : homogeneousSubmodule σ R b) : homogeneousMul a b f g =
+        ⟨f.val * g.val, f.property.mul g.property⟩ := rfl
 
 @[simp, grind =] theorem coe_homogeneousMul_apply (a b : ℕ) (f : homogeneousSubmodule σ R a)
     (g : homogeneousSubmodule σ R b) :
-    (homogeneousMul a b f g : MvPolynomial σ R) = f.1 * g.1 := rfl
+    (homogeneousMul a b f g : MvPolynomial σ R) = f.val * g.val := rfl
 
 theorem homogeneousMul_one_one_comm (f g : homogeneousSubmodule σ R 1) :
-    homogeneousMul 1 1 f g = homogeneousMul 1 1 g f := Subtype.ext (mul_comm f.1 g.1)
+    homogeneousMul 1 1 f g = homogeneousMul 1 1 g f := Subtype.ext (mul_comm f.val g.val)
 
 /-- Graded quotient multiplication $R_a \times R_b \to R_{a+b}$ modulo $I$. -/
 noncomputable def gradedQuotientMul (I : Ideal (MvPolynomial σ R)) (a b : ℕ) :
@@ -149,7 +156,7 @@ noncomputable def gradedQuotientMul (I : Ideal (MvPolynomial σ R)) (a b : ℕ) 
   (idealHomogeneousSubmodule I a).liftQ
     { toFun := fun f ↦ (idealHomogeneousSubmodule I b).liftQ
         ((mkGradedQuotient I (a + b)).comp (homogeneousMul a b f))
-        fun _ hg ↦ (mkGradedQuotient_eq_zero_iff I (a + b) _).mpr (I.mul_mem_left f.1 hg)
+        fun _ hg ↦ (mkGradedQuotient_eq_zero_iff I (a + b) _).mpr (I.mul_mem_left f.val hg)
       map_add' := fun f₁ f₂ ↦ LinearMap.ext fun q ↦ by
         obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective I b q
         change mkGradedQuotient I (a + b) (homogeneousMul a b (f₁ + f₂) g) =
@@ -165,7 +172,7 @@ noncomputable def gradedQuotientMul (I : Ideal (MvPolynomial σ R)) (a b : ℕ) 
       obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective I b q
       change mkGradedQuotient I (a + b) (homogeneousMul a b f g) = 0
       rw [mkGradedQuotient_eq_zero_iff, coe_homogeneousMul_apply]
-      exact I.mul_mem_right g.1 hf
+      exact I.mul_mem_right g.val hf
 
 @[simp, grind =] theorem gradedQuotientMul_mk (I : Ideal (MvPolynomial σ R)) (a b : ℕ)
     (f : homogeneousSubmodule σ R a) (g : homogeneousSubmodule σ R b) :
@@ -184,29 +191,25 @@ end GradedQuotient
 section InducedForms
 variable {σ R : Type*} [CommRing R]
 
-/-- The $i$-th variable $X_i \in S_1$ viewed in `MvPolynomial.homogeneousSubmodule σ R 1`. -/
-noncomputable def homogeneousVar (i : σ) : homogeneousSubmodule σ R 1 := ⟨X i, isHomogeneous_X R i⟩
-
-theorem homogeneousVar_def (i : σ) :
-    homogeneousVar (R := R) i = ⟨X i, isHomogeneous_X R i⟩ := rfl
-
-@[simp, grind =] theorem coe_homogeneousVar (i : σ) :
-    (homogeneousVar (R := R) i : MvPolynomial σ R) = X i := rfl
-
 /-- The degree-$2$ monomial $X_i X_j \in S_2$ in `MvPolynomial.homogeneousSubmodule σ R 2`. -/
 noncomputable def homogeneousVarPair (i j : σ) : homogeneousSubmodule σ R 2 :=
-  homogeneousMul 1 1 (homogeneousVar (R := R) i) (homogeneousVar j)
+  homogeneousMul 1 1 (TauCeti.homogeneousSubmoduleOneBasis (R := R) i)
+    (TauCeti.homogeneousSubmoduleOneBasis j)
 
 theorem homogeneousVarPair_def (i j : σ) :
     homogeneousVarPair (R := R) i j =
-      homogeneousMul 1 1 (homogeneousVar (R := R) i) (homogeneousVar j) := rfl
+      homogeneousMul 1 1 (TauCeti.homogeneousSubmoduleOneBasis (R := R) i)
+        (TauCeti.homogeneousSubmoduleOneBasis j) := rfl
 
 @[simp, grind =] theorem coe_homogeneousVarPair (i j : σ) :
-    (homogeneousVarPair (R := R) i j : MvPolynomial σ R) = X i * X j := rfl
+    (homogeneousVarPair (R := R) i j : MvPolynomial σ R) = X i * X j := by
+  rw [homogeneousVarPair_def, coe_homogeneousMul_apply,
+    TauCeti.homogeneousSubmoduleOneBasis_apply, TauCeti.homogeneousSubmoduleOneBasis_apply]
 
 theorem homogeneousVarPair_comm (i j : σ) :
     homogeneousVarPair (R := R) i j = homogeneousVarPair (R := R) j i :=
-  homogeneousMul_one_one_comm (homogeneousVar i) (homogeneousVar j)
+  homogeneousMul_one_one_comm (TauCeti.homogeneousSubmoduleOneBasis i)
+    (TauCeti.homogeneousSubmoduleOneBasis j)
 
 /-- The symmetric $R$-bilinear form $B_\psi : S_1 \times S_1 \to R$ sending $(f, g)$ to $\psi(f g)$
 for a linear functional $\psi \in S_2^*$. -/
@@ -278,7 +281,7 @@ theorem bilinKer_def (ψ : Module.Dual R (homogeneousSubmodule σ R 2)) :
 theorem comp_mkGradedQuotient_mem_dualAnnihilator (I : Ideal (MvPolynomial σ R)) (m : ℕ)
     (ℓ : Module.Dual R (GradedQuotient I m)) :
     ℓ.comp (mkGradedQuotient I m) ∈ (idealHomogeneousSubmodule I m).dualAnnihilator :=
-  (dualGradedQuotientEquivAnnihilator I m ℓ).2
+  (dualGradedQuotientEquivAnnihilator I m ℓ).property
 
 /-- The symmetric $R$-bilinear form $B_\ell : S_1 \times S_1 \to R$ sending $(f, g)$ to
 $\ell([f g])$ for $\ell \in R_2^*$. -/
@@ -421,21 +424,21 @@ theorem associatedMatrix_injective :
   refine Finset.sum_eq_zero fun m _ ↦ ?_
   rw [map_smul, smul_eq_mul]
   suffices ψ (TauCeti.homogeneousMonomialBasis 2 m) = 0 by rw [this, mul_zero]
-  have hmdeg : ∑ x ∈ m.1.support, m.1 x = 2 := by
-    simpa [Finsupp.degree_apply, Finsupp.sum] using m.2
-  obtain ⟨i, hi⟩ : m.1.support.Nonempty := by
+  have hmdeg : ∑ x ∈ m.val.support, m.val x = 2 := by
+    simpa [Finsupp.degree_apply, Finsupp.sum] using m.property
+  obtain ⟨i, hi⟩ : m.val.support.Nonempty := by
     by_contra h; simp [Finset.not_nonempty_iff_eq_empty.mp h] at hmdeg
-  have hipos : 1 ≤ m.1 i := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
-  let m' : σ →₀ ℕ := m.1 - Finsupp.single i 1
-  have hadd : m.1 = m' + Finsupp.single i 1 := by
-    ext k; simp only [m', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+  have hipos : 1 ≤ m.val i := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
+  let m' : σ →₀ ℕ := m.val - Finsupp.single i 1
+  have hadd : m.val = m' + Finsupp.single i 1 := by
+    ext k; simp only [m', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     by_cases hk : k = i
     · subst hk; rw [Finsupp.single_eq_same]; omega
     · rw [Finsupp.single_eq_of_ne hk]; omega
   have hm'_deg : m'.sum (fun _ n ↦ n) = 1 := by
-    have hd1 : m.1.degree = m'.degree + (Finsupp.single i (1 : ℕ)).degree := by rw [hadd, map_add]
+    have hd1 : m.val.degree = m'.degree + (Finsupp.single i (1 : ℕ)).degree := by rw [hadd, map_add]
     have hs1 : (Finsupp.single i (1 : ℕ)).degree = 1 := by simp [Finsupp.degree_apply]
-    have hm2 : m.1.degree = 2 := m.2
+    have hm2 : m.val.degree = 2 := m.property
     simpa [Finsupp.degree_apply, Finsupp.sum] using (by omega : m'.degree = 1)
   obtain ⟨j, hm'_eq⟩ := (Finsupp.sum_eq_one_iff m').mp hm'_deg
   have hpair : TauCeti.homogeneousMonomialBasis (R := R) 2 m = homogeneousVarPair i j := by
@@ -462,60 +465,56 @@ theorem quotientAssociatedMatrix_injective (I : Ideal (MvPolynomial σ R)) :
 
 end ArbitraryIndex
 
+section OneBasisCoeffs
+
+/-- Coordinates of a degree-$1$ homogeneous polynomial in `TauCeti.homogeneousSubmoduleOneBasis`
+equal its degree-$1$ variable coefficients. -/
+@[simp, grind =]
+theorem homogeneousSubmoduleOneBasis_repr_apply {σ R : Type*} [CommSemiring R]
+    (f : homogeneousSubmodule σ R 1) (i : σ) :
+    (TauCeti.homogeneousSubmoduleOneBasis (σ := σ) (R := R)).repr f i =
+      f.val.coeff (Finsupp.single i 1) := by
+  classical
+  have h := congrArg (fun p : homogeneousSubmodule σ R 1 ↦ p.val.coeff (Finsupp.single i 1))
+    (TauCeti.homogeneousSubmoduleOneBasis.linearCombination_repr f)
+  have h' : (if (TauCeti.homogeneousSubmoduleOneBasis.repr f) i = 0 then 0
+      else (TauCeti.homogeneousSubmoduleOneBasis.repr f) i) = f.val.coeff (Finsupp.single i 1) := by
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum, coeff_sum,
+      TauCeti.homogeneousSubmoduleOneBasis_apply, coeff_X,
+      Finsupp.single_left_inj one_ne_zero] using h
+  split_ifs at h' with hi
+  · exact hi.trans h'
+  · exact h'
+
+theorem coe_homogeneousSubmoduleOneBasis_equivFun_symm {σ R : Type*} [CommSemiring R] [Fintype σ]
+    (v : σ → R) :
+    ((TauCeti.homogeneousSubmoduleOneBasis (σ := σ) (R := R)).equivFun.symm v :
+        MvPolynomial σ R) = ∑ i : σ, v i • X i := by
+  rw [Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [Submodule.coe_smul, TauCeti.homogeneousSubmoduleOneBasis_apply]
+
+end OneBasisCoeffs
+
 section FintypeIndex
 variable {σ R : Type*} [CommRing R] [Fintype σ]
 
-/-- Canonical $R$-linear isomorphism $(\sigma \to R) \simeq_R S_1$ sending $v$ to
-$\sum_{i \in \sigma} v_i X_i$, with inverse reading degree-$1$ variable coefficients. -/
-noncomputable def linearFormEquiv : (σ → R) ≃ₗ[R] homogeneousSubmodule σ R 1 where
-  toFun v := ∑ i : σ, v i • homogeneousVar (R := R) i
-  map_add' u v := by simp [add_smul, Finset.sum_add_distrib]
-  map_smul' r v := by simp [mul_smul, Finset.smul_sum]
-  invFun f i := f.1.coeff (Finsupp.single i 1)
-  left_inv v := by
-    classical
-    ext i; dsimp only; rw [Submodule.coe_sum, coeff_sum, Finset.sum_eq_single i]
-    · simp [coeff_X]
-    · intro j _ hj
-      simp [coeff_X, show Finsupp.single j (1 : ℕ) ≠ Finsupp.single i 1 from
-        fun h ↦ hj (Finsupp.single_left_injective one_ne_zero h)]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
-  right_inv f := by
-    apply Subtype.ext; dsimp only; rw [Submodule.coe_sum]
-    exact (Finset.sum_congr rfl fun i _ ↦ by rw [Submodule.coe_smul, coe_homogeneousVar]).trans
-      ((homogeneousComponent_one_eq_sum f.1).symm.trans (homogeneousComponent_eq_self f.2))
-
-@[simp, grind =] theorem linearFormEquiv_apply (v : σ → R) :
-    linearFormEquiv v = ∑ i : σ, v i • homogeneousVar (R := R) i := rfl
-
-theorem coe_linearFormEquiv_apply (v : σ → R) :
-    (linearFormEquiv v : MvPolynomial σ R) = ∑ i : σ, v i • X i := by
-  rw [linearFormEquiv_apply, Submodule.coe_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [Submodule.coe_smul, coe_homogeneousVar]
-
-@[simp, grind =] theorem linearFormEquiv_symm_apply (f : homogeneousSubmodule σ R 1) (i : σ) :
-    linearFormEquiv.symm f i = f.1.coeff (Finsupp.single i 1) := rfl
-
-theorem linearFormEquiv_single [DecidableEq σ] (i : σ) (r : R) :
-    linearFormEquiv (Pi.single i r) = r • homogeneousVar i := by
-  rw [linearFormEquiv_apply, Finset.sum_eq_single i]
-  · simp
-  · intro j _ hj; simp [Pi.single_eq_of_ne hj]
-  · intro hi; exact absurd (Finset.mem_univ i) hi
-
 /-- Matrix bilinear evaluation identity:
 $B_\psi(\sum_i v_i X_i, \sum_j w_j X_j) = v^{\mathsf{T}} M(\psi) w$. -/
-theorem inducedBilin_linearFormEquiv (ψ : Module.Dual R (homogeneousSubmodule σ R 2))
-    (v w : σ → R) :
-    inducedBilin ψ (linearFormEquiv v) (linearFormEquiv w) = v ⬝ᵥ (associatedMatrix ψ *ᵥ w) := by
-  rw [linearFormEquiv_apply, linearFormEquiv_apply, inducedBilin_apply]
-  have hmul : homogeneousMul 1 1 (∑ i : σ, v i • homogeneousVar (R := R) i)
-      (∑ j : σ, w j • homogeneousVar (R := R) j) =
+theorem inducedBilin_homogeneousSubmoduleOneBasis_equivFun_symm
+    (ψ : Module.Dual R (homogeneousSubmodule σ R 2)) (v w : σ → R) :
+    inducedBilin ψ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v)
+      (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm w) =
+      v ⬝ᵥ (associatedMatrix ψ *ᵥ w) := by
+  rw [Module.Basis.equivFun_symm_apply, Module.Basis.equivFun_symm_apply, inducedBilin_apply]
+  have hmul : homogeneousMul 1 1 (∑ i : σ, v i • TauCeti.homogeneousSubmoduleOneBasis (R := R) i)
+      (∑ j : σ, w j • TauCeti.homogeneousSubmoduleOneBasis (R := R) j) =
       ∑ i : σ, ∑ j : σ, (v i * w j) • homogeneousVarPair i j := by
     rw [map_sum (homogeneousMul 1 1), LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [LinearMap.map_smul, LinearMap.smul_apply,
-      map_sum (homogeneousMul 1 1 (homogeneousVar (R := R) i)), Finset.smul_sum]
+      map_sum (homogeneousMul 1 1 (TauCeti.homogeneousSubmoduleOneBasis (R := R) i)),
+      Finset.smul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by
       rw [LinearMap.map_smul, smul_smul, homogeneousVarPair_def]
   rw [hmul, map_sum ψ, dotProduct]
@@ -526,59 +525,73 @@ theorem inducedBilin_linearFormEquiv (ψ : Module.Dual R (homogeneousSubmodule �
 
 /-- Matrix quadratic evaluation identity for $\Phi_\psi$:
 $\Phi_\psi(\sum_i v_i X_i) = v^{\mathsf{T}} M(\psi) v$. -/
-theorem inducedQuad_linearFormEquiv (ψ : Module.Dual R (homogeneousSubmodule σ R 2))
-    (v : σ → R) : inducedQuad ψ (linearFormEquiv v) = v ⬝ᵥ (associatedMatrix ψ *ᵥ v) :=
-  inducedBilin_linearFormEquiv ψ v v
+theorem inducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm
+    (ψ : Module.Dual R (homogeneousSubmodule σ R 2)) (v : σ → R) :
+    inducedQuad ψ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) =
+      v ⬝ᵥ (associatedMatrix ψ *ᵥ v) :=
+  inducedBilin_homogeneousSubmoduleOneBasis_equivFun_symm ψ v v
 
 /-- Matrix evaluation identity for $\varphi_\ell$:
 $\varphi_\ell(\sum_i v_i X_i) = v^{\mathsf{T}} M_I(\ell) v$. -/
-theorem quotientInducedQuad_linearFormEquiv {I : Ideal (MvPolynomial σ R)}
-    (ℓ : Module.Dual R (GradedQuotient I 2)) (v : σ → R) :
-    quotientInducedQuad ℓ (linearFormEquiv v) = v ⬝ᵥ (quotientAssociatedMatrix I ℓ *ᵥ v) :=
-  inducedQuad_linearFormEquiv (ℓ.comp (mkGradedQuotient I 2)) v
+theorem quotientInducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm
+    {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2)) (v : σ → R) :
+    quotientInducedQuad ℓ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) =
+      v ⬝ᵥ (quotientAssociatedMatrix I ℓ *ᵥ v) :=
+  inducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm (ℓ.comp (mkGradedQuotient I 2)) v
 
 /-- Matrix evaluation identity in terms of `Matrix.toQuadraticForm'`:
 $\varphi_\ell(\sum_i v_i X_i) = M_I(\ell).\mathrm{toQuadraticForm}'(v)$. -/
-theorem quotientInducedQuad_linearFormEquiv_eq_toQuadraticForm' [DecidableEq σ]
-    {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2)) (v : σ → R) :
-    quotientInducedQuad ℓ (linearFormEquiv v) =
+theorem quotientInducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm_eq_toQuadraticForm'
+    [DecidableEq σ] {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2))
+    (v : σ → R) :
+    quotientInducedQuad ℓ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) =
       (quotientAssociatedMatrix I ℓ).toQuadraticForm' v := by
-  rw [quotientInducedQuad_linearFormEquiv, Matrix.toQuadraticForm'_apply]
+  rw [quotientInducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm, Matrix.toQuadraticForm'_apply]
 
-theorem linearFormEquiv_mem_bilinKer_iff (ψ : Module.Dual R (homogeneousSubmodule σ R 2))
-    (v : σ → R) : linearFormEquiv v ∈ bilinKer ψ ↔ associatedMatrix ψ *ᵥ v = 0 := by
+theorem homogeneousSubmoduleOneBasis_equivFun_symm_mem_bilinKer_iff
+    (ψ : Module.Dual R (homogeneousSubmodule σ R 2)) (v : σ → R) :
+    TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v ∈ bilinKer ψ ↔
+      associatedMatrix ψ *ᵥ v = 0 := by
   classical
   rw [mem_bilinKer_iff]
   refine ⟨fun hv ↦ funext fun i ↦ ?_, fun hv g ↦ ?_⟩
-  · have hi := hv (homogeneousVar i)
-    rwa [← inducedBilin_apply, inducedBilin_symm, ← one_smul R (homogeneousVar i),
-      ← linearFormEquiv_single i 1, inducedBilin_linearFormEquiv, single_dotProduct, one_mul] at hi
-  · obtain ⟨w, rfl⟩ := linearFormEquiv.surjective g
-    rw [← inducedBilin_apply, inducedBilin_symm, inducedBilin_linearFormEquiv, hv, dotProduct_zero]
+  · have hi := hv (TauCeti.homogeneousSubmoduleOneBasis i)
+    have hsingle : (TauCeti.homogeneousSubmoduleOneBasis (σ := σ) (R := R)).equivFun.symm
+        (Pi.single i 1) = TauCeti.homogeneousSubmoduleOneBasis i := by
+      simp [Module.Basis.equivFun_symm_apply, Pi.single_apply]
+    rwa [← inducedBilin_apply, inducedBilin_symm, ← hsingle,
+      inducedBilin_homogeneousSubmoduleOneBasis_equivFun_symm, single_dotProduct, one_mul] at hi
+  · obtain ⟨w, rfl⟩ := TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm.surjective g
+    rw [← inducedBilin_apply, inducedBilin_symm,
+      inducedBilin_homogeneousSubmoduleOneBasis_equivFun_symm, hv, dotProduct_zero]
 
 /-- Canonical $R$-linear equivalence $\ker(M_I(\ell)) \simeq_R \ker(\varphi_\ell)$ induced by
-`linearFormEquiv`. -/
+`TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm`. -/
 noncomputable def kerQuotientMatrixEquivQuadKer
     {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2)) :
     LinearMap.ker (quotientAssociatedMatrix I ℓ).mulVecLin ≃ₗ[R] quotientQuadKer ℓ :=
-  linearFormEquiv.ofSubmodules
+  TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm.ofSubmodules
     (quotientAssociatedMatrix I ℓ).mulVecLin.ker (quotientQuadKer ℓ) (by
       ext f; rw [Submodule.mem_map, quotientQuadKer_def, ← associatedMatrix_comp_mkGradedQuotient]
-      refine ⟨fun ⟨v, hv, hvf⟩ ↦ hvf ▸ (linearFormEquiv_mem_bilinKer_iff _ v).mpr hv, fun hf ↦
-        ⟨linearFormEquiv.symm f, ?_, linearFormEquiv.apply_symm_apply f⟩⟩
-      rwa [LinearMap.mem_ker, Matrix.mulVecLin_apply, ← linearFormEquiv_mem_bilinKer_iff,
-        linearFormEquiv.apply_symm_apply])
+      refine ⟨fun ⟨v, hv, hvf⟩ ↦
+        hvf ▸ (homogeneousSubmoduleOneBasis_equivFun_symm_mem_bilinKer_iff _ v).mpr hv, fun hf ↦
+        ⟨TauCeti.homogeneousSubmoduleOneBasis.equivFun f, ?_,
+          TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm_apply_apply f⟩⟩
+      rwa [LinearMap.mem_ker, Matrix.mulVecLin_apply,
+        ← homogeneousSubmoduleOneBasis_equivFun_symm_mem_bilinKer_iff,
+        TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm_apply_apply])
 
 @[simp, grind =] theorem coe_kerQuotientMatrixEquivQuadKer_apply
     {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2))
     (v : LinearMap.ker (quotientAssociatedMatrix I ℓ).mulVecLin) :
     (kerQuotientMatrixEquivQuadKer ℓ v : homogeneousSubmodule σ R 1) =
-      linearFormEquiv v.1 := rfl
+      TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v.val := rfl
 
 @[simp, grind =] theorem coe_kerQuotientMatrixEquivQuadKer_symm_apply
     {I : Ideal (MvPolynomial σ R)} (ℓ : Module.Dual R (GradedQuotient I 2))
     (f : quotientQuadKer ℓ) :
-    ((kerQuotientMatrixEquivQuadKer ℓ).symm f : σ → R) = linearFormEquiv.symm f.1 := rfl
+    ((kerQuotientMatrixEquivQuadKer ℓ).symm f : σ → R) =
+      TauCeti.homogeneousSubmoduleOneBasis.equivFun f.val := rfl
 
 end FintypeIndex
 
@@ -723,7 +736,7 @@ theorem IsSymm.exists_units_adjugate_eq_smul_vecMulVec_self {A : Matrix n n K}
     {v : n → K} (hv_ker : v ∈ LinearMap.ker A.mulVecLin) (hv0 : v ≠ 0) :
     ∃ c : Kˣ, A.adjugate = (c : K) • vecMulVec v v := by
   have hbal := A.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card, hker] at hbal
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, hker] at hbal
   obtain ⟨u, c₀, hu0, hc₀, hu_ker, hadj⟩ :=
     hsymm.exists_adjugate_eq_smul_vecMulVec_self hbal
   have hu_mem : u ∈ K ∙ v := by
@@ -785,21 +798,26 @@ theorem corankOneTangentSubspace_def {I : Ideal (MvPolynomial σ R)}
 to $i \mapsto \lambda([g X_i])$ for $g \in S_1$. -/
 noncomputable def linearMulEvalMap (I : Ideal (MvPolynomial σ R))
     (g : homogeneousSubmodule σ R 1) : Module.Dual R (GradedQuotient I 2) →ₗ[R] (σ → R) where
-  toFun μ i := μ (mkGradedQuotient I 2 (homogeneousMul 1 1 g (homogeneousVar i)))
+  toFun μ i :=
+    μ (mkGradedQuotient I 2 (homogeneousMul 1 1 g (TauCeti.homogeneousSubmoduleOneBasis i)))
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
 @[simp, grind =] theorem linearMulEvalMap_apply (I : Ideal (MvPolynomial σ R))
     (g : homogeneousSubmodule σ R 1) (μ : Module.Dual R (GradedQuotient I 2)) (i : σ) :
     linearMulEvalMap I g μ i =
-      μ (mkGradedQuotient I 2 (homogeneousMul 1 1 g (homogeneousVar i))) := rfl
+      μ (mkGradedQuotient I 2 (homogeneousMul 1 1 g (TauCeti.homogeneousSubmoduleOneBasis i))) :=
+  rfl
 
-theorem linearMulEvalMap_linearFormEquiv [Fintype σ] (I : Ideal (MvPolynomial σ R))
-    (v : σ → R) (μ : Module.Dual R (GradedQuotient I 2)) :
-    linearMulEvalMap I (linearFormEquiv v) μ = quotientAssociatedMatrix I μ *ᵥ v := by
-  ext j; rw [linearMulEvalMap_apply, linearFormEquiv_apply, Matrix.mulVec, dotProduct]
-  have hmul : homogeneousMul 1 1 (∑ i : σ, v i • homogeneousVar (R := R) i)
-      (homogeneousVar (R := R) j) = ∑ i : σ, v i • homogeneousVarPair (R := R) i j := by
+theorem linearMulEvalMap_homogeneousSubmoduleOneBasis_equivFun_symm [Fintype σ]
+    (I : Ideal (MvPolynomial σ R)) (v : σ → R) (μ : Module.Dual R (GradedQuotient I 2)) :
+    linearMulEvalMap I (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) μ =
+      quotientAssociatedMatrix I μ *ᵥ v := by
+  ext j
+  rw [linearMulEvalMap_apply, Module.Basis.equivFun_symm_apply, Matrix.mulVec, dotProduct]
+  have hmul : homogeneousMul 1 1 (∑ i : σ, v i • TauCeti.homogeneousSubmoduleOneBasis (R := R) i)
+      (TauCeti.homogeneousSubmoduleOneBasis (R := R) j) =
+      ∑ i : σ, v i • homogeneousVarPair (R := R) i j := by
     rw [map_sum (homogeneousMul 1 1), LinearMap.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [LinearMap.map_smul, LinearMap.smul_apply, homogeneousVarPair_def]
@@ -808,10 +826,12 @@ theorem linearMulEvalMap_linearFormEquiv [Fintype σ] (I : Ideal (MvPolynomial �
     rw [LinearMap.map_smul, LinearMap.map_smul, smul_eq_mul, ← quotientAssociatedMatrix_apply,
       (isSymm_quotientAssociatedMatrix I μ).apply j i, mul_comm]
 
-theorem dotProduct_linearMulEvalMap_linearFormEquiv [Fintype σ] (I : Ideal (MvPolynomial σ R))
-    (v : σ → R) (μ : Module.Dual R (GradedQuotient I 2)) :
-    v ⬝ᵥ linearMulEvalMap I (linearFormEquiv v) μ = quotientInducedQuad μ (linearFormEquiv v) := by
-  rw [linearMulEvalMap_linearFormEquiv, quotientInducedQuad_linearFormEquiv]
+theorem dotProduct_linearMulEvalMap_homogeneousSubmoduleOneBasis_equivFun_symm [Fintype σ]
+    (I : Ideal (MvPolynomial σ R)) (v : σ → R) (μ : Module.Dual R (GradedQuotient I 2)) :
+    v ⬝ᵥ linearMulEvalMap I (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) μ =
+      quotientInducedQuad μ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) := by
+  rw [linearMulEvalMap_homogeneousSubmoduleOneBasis_equivFun_symm,
+    quotientInducedQuad_homogeneousSubmoduleOneBasis_equivFun_symm]
 
 end CorankOneTangentRing
 
@@ -880,38 +900,42 @@ theorem surjective_linearMulEvalMap [Finite n] {I : Ideal (MvPolynomial n K)}
     Function.Surjective (linearMulEvalMap I g₀) := by
   classical
   cases nonempty_fintype n
+  let e := (TauCeti.homogeneousSubmoduleOneBasis (σ := n) (R := K)).equivFun.symm
   let μ_g₀ : (n → K) →ₗ[K] GradedQuotient I 2 :=
-    ((mkGradedQuotient I 2).comp (homogeneousMul 1 1 g₀)).comp linearFormEquiv.toLinearMap
+    ((mkGradedQuotient I 2).comp (homogeneousMul 1 1 g₀)).comp e.toLinearMap
   have hker : LinearMap.ker μ_g₀ = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro u hu; rw [LinearMap.mem_ker] at hu
     dsimp only [μ_g₀, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hu
     rw [mkGradedQuotient_eq_zero_iff, coe_homogeneousMul_apply] at hu
-    exact linearFormEquiv.injective (by simpa using hmul_inj (linearFormEquiv u) hu)
+    exact e.injective (by simpa using hmul_inj (e u) hu)
   intro w
   let φ_w : Module.Dual K (n → K) :=
     { toFun u := w ⬝ᵥ u, map_add' u₁ u₂ := dotProduct_add w u₁ u₂,
       map_smul' c u := by simp [dotProduct_smul] }
   obtain ⟨π, hπ⟩ := μ_g₀.exists_leftInverse_of_injective hker
   refine ⟨φ_w.comp π, funext fun i ↦ ?_⟩
-  have hπi : π (mkGradedQuotient I 2 (homogeneousMul 1 1 g₀ (homogeneousVar i))) =
-      Pi.single i 1 := by
-    simpa [μ_g₀, linearFormEquiv_single] using LinearMap.congr_fun hπ (Pi.single i 1)
+  have hsingle : e (Pi.single i 1) = TauCeti.homogeneousSubmoduleOneBasis i := by
+    simp [e, Module.Basis.equivFun_symm_apply, Pi.single_apply]
+  have hπi : π (mkGradedQuotient I 2
+      (homogeneousMul 1 1 g₀ (TauCeti.homogeneousSubmoduleOneBasis i))) = Pi.single i 1 := by
+    simpa [μ_g₀, hsingle] using LinearMap.congr_fun hπ (Pi.single i 1)
   rw [linearMulEvalMap_apply, LinearMap.comp_apply, hπi]; simp [φ_w]
 
-theorem quotientQuadKer_eq_span_linearFormEquiv [Fintype n]
+theorem quotientQuadKer_eq_span_homogeneousSubmoduleOneBasis_equivFun_symm [Fintype n]
     {I : Ideal (MvPolynomial n K)} {ℓ : Module.Dual K (GradedQuotient I 2)}
     (hℓ : ℓ ∈ corankOneLocus I) {v : n → K}
     (hv_ker : v ∈ LinearMap.ker (quotientAssociatedMatrix I ℓ).mulVecLin) (hv0 : v ≠ 0) :
-    quotientQuadKer ℓ = K ∙ linearFormEquiv v := by
+    quotientQuadKer ℓ = K ∙ TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v := by
   have hspan_v : LinearMap.ker (quotientAssociatedMatrix I ℓ).mulVecLin = K ∙ v :=
     eq_span_singleton_of_mem_of_finrank_eq_one
       ((mem_corankOneLocus_iff_finrank_ker_matrix I ℓ).mp hℓ) hv_ker hv0
-  ext g; obtain ⟨u, rfl⟩ := linearFormEquiv.surjective g
-  rw [quotientQuadKer_def, linearFormEquiv_mem_bilinKer_iff,
+  ext g; obtain ⟨u, rfl⟩ := TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm.surjective g
+  rw [quotientQuadKer_def, homogeneousSubmoduleOneBasis_equivFun_symm_mem_bilinKer_iff,
     associatedMatrix_comp_mkGradedQuotient I ℓ, ← Matrix.mulVecLin_apply, ← LinearMap.mem_ker,
     hspan_v, Submodule.mem_span_singleton, Submodule.mem_span_singleton]
   exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, by rw [← hc, map_smul]⟩,
-    fun ⟨c, hc⟩ ↦ ⟨c, linearFormEquiv.injective (by rw [map_smul, hc])⟩⟩
+    fun ⟨c, hc⟩ ↦ ⟨c, TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm.injective
+      (by rw [map_smul, hc])⟩⟩
 
 /-- **Tangent hyperplane surjectivity onto $v^\perp$ (set-image form).** Suppose every product
 $g h \in I$ with $g, h \in S_1$ and $g \ne 0$ forces $h = 0$. Then for every $\ell \in M(I)$, every
@@ -925,19 +949,26 @@ theorem image_corankOneTangentSubspace_linearMulEvalMap [Fintype n]
     {ℓ : Module.Dual K (GradedQuotient I 2)} (hℓ : ℓ ∈ corankOneLocus I)
     {v : n → K} (hv_ker : v ∈ LinearMap.ker (quotientAssociatedMatrix I ℓ).mulVecLin)
     (hv0 : v ≠ 0) :
-    linearMulEvalMap I (linearFormEquiv v) '' (corankOneTangentSubspace ℓ : Set _) =
+    linearMulEvalMap I (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) ''
+        (corankOneTangentSubspace ℓ : Set _) =
       {w : n → K | v ⬝ᵥ w = 0} := by
-  have hg₀_ne : linearFormEquiv v ≠ (0 : homogeneousSubmodule n K 1) :=
-    fun h0 ↦ hv0 (linearFormEquiv.injective (h0.trans (map_zero _).symm))
-  have hker := quotientQuadKer_eq_span_linearFormEquiv hℓ hv_ker hv0
+  have hg₀_ne : TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v ≠
+      (0 : homogeneousSubmodule n K 1) :=
+    fun h0 ↦ hv0 (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm.injective
+      (h0.trans (map_zero _).symm))
+  have hker := quotientQuadKer_eq_span_homogeneousSubmoduleOneBasis_equivFun_symm hℓ hv_ker hv0
   ext w; refine ⟨?_, fun hw ↦ ?_⟩
   · rintro ⟨μ, hμ, rfl⟩
-    rw [Set.mem_ofPred_eq, dotProduct_linearMulEvalMap_linearFormEquiv]
-    exact hμ (linearFormEquiv v) (hker ▸ Submodule.mem_span_singleton_self _)
-  · obtain ⟨μ, rfl⟩ := surjective_linearMulEvalMap (hmul_zero (linearFormEquiv v) · hg₀_ne) w
+    rw [Set.mem_ofPred_eq,
+      dotProduct_linearMulEvalMap_homogeneousSubmoduleOneBasis_equivFun_symm]
+    exact hμ (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v)
+      (hker ▸ Submodule.mem_span_singleton_self _)
+  · obtain ⟨μ, rfl⟩ := surjective_linearMulEvalMap
+      (hmul_zero (TauCeti.homogeneousSubmoduleOneBasis.equivFun.symm v) · hg₀_ne) w
     refine ⟨μ, ?_, rfl⟩
     rwa [SetLike.mem_coe, mem_corankOneTangentSubspace_iff_of_span_eq hker,
-      ← quotientInducedQuad_apply, ← dotProduct_linearMulEvalMap_linearFormEquiv]
+      ← quotientInducedQuad_apply,
+      ← dotProduct_linearMulEvalMap_homogeneousSubmoduleOneBasis_equivFun_symm]
 
 end CorankOneTangentField
 
@@ -947,7 +978,7 @@ variable (K : Type*) [Field K]
 private noncomputable def finTwoFirstSqFunctional :
     Module.Dual K (GradedQuotient (⊥ : Ideal (MvPolynomial (Fin 2) K)) 2) :=
   (idealHomogeneousSubmodule (⊥ : Ideal (MvPolynomial (Fin 2) K)) 2).liftQ
-    { toFun := fun f : homogeneousSubmodule (Fin 2) K 2 ↦ eval ![1, 0] f.1
+    { toFun := fun f : homogeneousSubmodule (Fin 2) K 2 ↦ eval ![1, 0] f.val
       map_add' := fun f g ↦ by simp
       map_smul' := fun c f ↦ by simp }
     fun f hf ↦ by

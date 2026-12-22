@@ -22,6 +22,11 @@ formulas for principal Borel ideals in `MvPolynomial (Fin (n + 1)) K` (following
    `tildeMonomial u`, `cogapsFinset u`, `mgMonomial u`, and `mcMonomial u`, characterizes
    `tildeMonomial u`, and proves `mgMonomial_add_single_of_lastVarIdx_le`,
    `mgMonomial_add_single_last`, and `mgMonomial_eq_prod`.
+
+## References
+
+* Vittoria Bonanzinga, Shalom Eliahou, *On the Gotzmann threshold of monomials*,
+  arXiv:2403.09497 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,7 +344,7 @@ theorem lt_lexPred {n : ℕ} {u : Fin (n + 1) →₀ ℕ} (hu : u ≠ Finsupp.si
     have hjm' : j ≠ m' := hj.ne
     have hjl : j ≠ Fin.last n := (lt_trans hj hm'_lt_last).ne
     dsimp only [m, m'] at hjm hjm'
-    simp only [ofLex_toLex, Finsupp.add_apply, Finsupp.tsub_apply,
+    simp only [ofLex_toLex, add_apply, Finsupp.tsub_apply,
       Finsupp.single_eq_of_ne hjm, Finsupp.single_eq_of_ne hjm',
       Finsupp.single_eq_of_ne hjl, Nat.sub_zero, add_zero]
   · have hm'm : m' ≠ m := hm'_lt.ne
@@ -348,7 +353,7 @@ theorem lt_lexPred {n : ℕ} {u : Fin (n + 1) →₀ ℕ} (hu : u ≠ Finsupp.si
     have hm'_eq : m' = ⟨(lastVarIdx u).val - 1,
         Nat.lt_of_le_of_lt (Nat.sub_le _ 1) (lastVarIdx u).isLt⟩ := rfl
     simp only [ofLex_toLex]
-    rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.tsub_apply,
+    rw [add_apply, add_apply, Finsupp.tsub_apply,
       ← hm_eq, ← hm'_eq, Finsupp.single_eq_of_ne hm'm, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne hm'l]
     omega
@@ -372,22 +377,22 @@ theorem lexPred_le_of_lt {n : ℕ} {u v : Fin (n + 1) →₀ ℕ}
     have hm'_lt_last : m' < Fin.last n := lt_of_lt_of_le hm'_lt (Fin.le_last m)
     have hp_deg : p.degree = u.degree := hpeq ▸ degree_lexPred u
     have hp_lt : ∀ j < m', p j = u j := fun j hj ↦ by
-      simp only [p, Finsupp.add_apply, Finsupp.tsub_apply,
+      simp only [p, add_apply, Finsupp.tsub_apply,
         Finsupp.single_eq_of_ne (lt_trans hj hm'_lt).ne,
         Finsupp.single_eq_of_ne hj.ne,
         Finsupp.single_eq_of_ne (lt_trans hj hm'_lt_last).ne,
         Nat.sub_zero, add_zero]
     have hp_m' : p m' = u m' + 1 := by
-      simp only [p, Finsupp.add_apply, Finsupp.tsub_apply,
+      simp only [p, add_apply, Finsupp.tsub_apply,
         Finsupp.single_eq_of_ne hm'_lt.ne, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne hm'_lt_last.ne, Nat.sub_zero, add_zero]
     have hp_mid : ∀ k, m' < k → k < Fin.last n → p k = 0 := fun k hk1 hk2 ↦ by
       have hmk : m ≤ k := Fin.le_def.mpr (by
         have h1 : m'.val < k.val := hk1; dsimp only [m'] at h1; omega)
       rcases eq_or_lt_of_le hmk with rfl | hmk_lt
-      · simp only [p, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, Nat.sub_self,
+      · simp only [p, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, Nat.sub_self,
           Finsupp.single_eq_of_ne hk1.ne.symm, Finsupp.single_eq_of_ne hk2.ne, add_zero]
-      · simp only [p, Finsupp.add_apply, Finsupp.tsub_apply,
+      · simp only [p, add_apply, Finsupp.tsub_apply,
           apply_eq_zero_of_lastVarIdx_lt hmk_lt, Finsupp.single_eq_of_ne hmk_lt.ne.symm,
           Finsupp.single_eq_of_ne hk1.ne.symm, Finsupp.single_eq_of_ne hk2.ne,
           Nat.sub_zero, add_zero]
@@ -667,7 +672,7 @@ private lemma lastVarIdx_add_single_of_le {n : ℕ} {v : Fin (n + 1) →₀ ℕ}
     have hk := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f k) h0; simp at hk
   have hpos := apply_lastVarIdx_pos hne
   have hv0 := apply_eq_zero_of_lastVarIdx_lt (lt_of_le_of_lt hv hlt)
-  rw [Finsupp.add_apply, hv0, Finsupp.single_eq_of_ne hlt.ne.symm] at hpos
+  rw [add_apply, hv0, Finsupp.single_eq_of_ne hlt.ne.symm] at hpos
   exact Nat.lt_irrefl 0 hpos
 
 private lemma lastVarIdx_tsub_single_le {n : ℕ} {z : Fin (n + 1) →₀ ℕ} {j : Fin (n + 1)}
@@ -683,7 +688,7 @@ private lemma tsub_single_add_single_of_lastVarIdx {n : ℕ} {z : Fin (n + 1) �
     {j : Fin (n + 1)} (hz0 : z ≠ 0) (hz : lastVarIdx z = j) :
     (z - Finsupp.single j 1) + Finsupp.single j 1 = z := by
   have hzj : 1 ≤ z j := hz ▸ apply_lastVarIdx_pos hz0
-  ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with hi <;> [subst hi; skip] <;> omega
 
 private lemma lastVarIdx_le_of_mem_borel {n : ℕ} {u v' : Fin (n + 1) →₀ ℕ}
@@ -700,15 +705,15 @@ private lemma add_single_toLex_of_lt {n : ℕ} {u v' : Fin (n + 1) →₀ ℕ} {
   rw [Finsupp.Lex.lt_iff]
   rcases le_or_gt i k with hik | hki
   · refine ⟨i, fun j hj ↦ ?_, ?_⟩
-    · simp only [ofLex_toLex, Finsupp.add_apply,
+    · simp only [ofLex_toLex, add_apply,
         Finsupp.single_eq_of_ne (lt_trans hj him).ne,
         Finsupp.single_eq_of_ne (lt_of_lt_of_le hj hik).ne, hi_eq j hj, add_zero]
-    · simp only [ofLex_toLex, Finsupp.add_apply, Finsupp.single_eq_of_ne him.ne, add_zero]; omega
+    · simp only [ofLex_toLex, add_apply, Finsupp.single_eq_of_ne him.ne, add_zero]; omega
   · refine ⟨k, fun j hj ↦ ?_, ?_⟩
-    · simp only [ofLex_toLex, Finsupp.add_apply,
+    · simp only [ofLex_toLex, add_apply,
         Finsupp.single_eq_of_ne (lt_trans (lt_trans hj hki) him).ne,
         Finsupp.single_eq_of_ne hj.ne, hi_eq j (lt_trans hj hki), add_zero]
-    · simp only [ofLex_toLex, Finsupp.add_apply,
+    · simp only [ofLex_toLex, add_apply,
         Finsupp.single_eq_of_ne (lt_trans hki him).ne, Finsupp.single_eq_same,
         hi_eq k hki, add_zero]; omega
 
@@ -719,9 +724,9 @@ private lemma add_single_toLex_lt_of_gt {n : ℕ} {u v' : Fin (n + 1) →₀ ℕ
   obtain ⟨i, hik, hi_eq, hi_lt⟩ := first_diff_lt_of_toLex_lt hk hdeg.symm hvu
   have him : i ≤ m := le_trans (le_lastVarIdx_of_apply_pos (Nat.zero_lt_of_lt hi_lt)) hm
   refine Finsupp.Lex.lt_iff.mpr ⟨i, fun j hj ↦ ?_, ?_⟩
-  · simp only [ofLex_toLex, Finsupp.add_apply, Finsupp.single_eq_of_ne (lt_trans hj hik).ne,
+  · simp only [ofLex_toLex, add_apply, Finsupp.single_eq_of_ne (lt_trans hj hik).ne,
       Finsupp.single_eq_of_ne (lt_of_lt_of_le hj him).ne, hi_eq j hj, add_zero]
-  · simp only [ofLex_toLex, Finsupp.add_apply, Finsupp.single_eq_of_ne hik.ne, add_zero]; omega
+  · simp only [ofLex_toLex, add_apply, Finsupp.single_eq_of_ne hik.ne, add_zero]; omega
 
 private lemma add_single_mem_gapsFinset_iff {n : ℕ} {u v' : Fin (n + 1) →₀ ℕ}
     {m k : Fin (n + 1)} (hm : lastVarIdx u ≤ m) (hdeg : v'.degree = u.degree)
@@ -737,13 +742,13 @@ private lemma add_single_mem_gapsFinset_iff {n : ℕ} {u v' : Fin (n + 1) →₀
     · subst hv'_eq; exfalso
       rcases le_or_gt k m with hkm | hmk
       · refine hnot fun j ↦ ?_
-        simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single]
+        simp only [prefixSum_add, add_apply, prefixSum_single]
         split_ifs with h1 h2 <;>
           [exact le_rfl; exact absurd (le_trans hkm h1) h2; omega; exact le_rfl]
       · refine hlex.not_gt (Finsupp.Lex.lt_iff.mpr ⟨m, fun j hj ↦ ?_, ?_⟩)
-        · simp only [ofLex_toLex, Finsupp.add_apply,
+        · simp only [ofLex_toLex, add_apply,
             Finsupp.single_eq_of_ne (lt_trans hj hmk).ne, Finsupp.single_eq_of_ne hj.ne]
-        · simp only [ofLex_toLex, Finsupp.add_apply, Finsupp.single_eq_of_ne hmk.ne,
+        · simp only [ofLex_toLex, add_apply, Finsupp.single_eq_of_ne hmk.ne,
             Finsupp.single_eq_same]; omega
     · have huv_lt : toLex u < toLex v' := by
         by_contra hle; rw [not_lt] at hle
@@ -753,7 +758,7 @@ private lemma add_single_mem_gapsFinset_iff {n : ℕ} {u v' : Fin (n + 1) →₀
       · right
         refine ⟨mem_sdiff.mpr ⟨mem_borelExpFinset.mpr ⟨hdeg, hps⟩, by simp [hv'_eq]⟩,
           by_contra fun hkm ↦ hnot fun j ↦ ?_⟩
-        rw [not_lt] at hkm; simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single]
+        rw [not_lt] at hkm; simp only [prefixSum_add, add_apply, prefixSum_single]
         have hj := hps j
         split_ifs with h1 h2 <;> [omega; exact absurd (le_trans hkm h1) h2; omega; omega]
       · exact Or.inl (mem_gapsFinset_iff.mpr ⟨hdeg, le_of_lt huv_lt, hps⟩)
@@ -767,7 +772,7 @@ private lemma add_single_mem_gapsFinset_iff {n : ℕ} {u v' : Fin (n + 1) →₀
       · rw [prefixSum_eq_degree_of_lastVarIdx_le (le_trans hk hjk), hdeg]
         exact prefixSum_le_degree_li u j
       · have hj := hle j
-        simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single, hjk, ↓reduceIte,
+        simp only [prefixSum_add, add_apply, prefixSum_single, hjk, ↓reduceIte,
           add_zero] at hj; omega
     · obtain ⟨hv'B, hv'_ne⟩ := mem_sdiff.mp hv'B
       have hv'u : v' ≠ u := by simpa using hv'_ne
@@ -779,7 +784,7 @@ private lemma add_single_mem_gapsFinset_iff {n : ℕ} {u v' : Fin (n + 1) →₀
       have hvm : prefixSum v' m = u.degree := by
         rw [← hdeg]
         exact prefixSum_eq_degree_of_lastVarIdx_le (lastVarIdx_le_of_mem_borel hm hv'B)
-      simp only [prefixSum_add, Finsupp.add_apply, prefixSum_single, le_rfl, ↓reduceIte,
+      simp only [prefixSum_add, add_apply, prefixSum_single, le_rfl, ↓reduceIte,
         not_le.mpr hmk, add_zero, prefixSum_eq_degree_of_lastVarIdx_le hm, hvm] at hjm; omega
 
 /-- **Bonanzinga–Eliahou recursion** for `mgMonomial (u + Finsupp.single m 1)` when
@@ -790,13 +795,13 @@ theorem mgMonomial_add_single_of_lastVarIdx_le {n : ℕ} (u : Fin (n + 1) →₀
       prefixSum (mgMonomial u) +
         (#(borelExpFinset u) - 1) • ∑ j ∈ Finset.Ioi m, Finsupp.single j 1 := by
   classical
-  ext j; rw [mgMonomial_def, maxgenExp_apply, Finsupp.add_apply, prefixSum_apply]
+  ext j; rw [mgMonomial_def, maxgenExp_apply, add_apply, prefixSum_apply]
   have hsum_mg : ∑ i ∈ Iic j, mgMonomial u i = #{v' ∈ gapsFinset u | lastVarIdx v' ≤ j} := by
     simp_rw [mgMonomial_def, maxgenExp_apply, card_filter]; rw [sum_comm]
     exact sum_congr rfl fun v' _ ↦ by rw [Finset.sum_ite_eq]; split_ifs <;> simp_all
   have hsmul : ((#(borelExpFinset u) - 1) • ∑ i ∈ Ioi m, Finsupp.single i 1) j =
       if m < j then #(borelExpFinset u) - 1 else 0 := by
-    rw [Finsupp.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     have hsum1 : (∑ i ∈ Ioi m, Finsupp.single i (1 : ℕ)) j = if m < j then 1 else 0 := by
       simp [Finsupp.single_apply, Finset.mem_Ioi]
     rw [hsum1]; split_ifs <;> simp
@@ -884,13 +889,13 @@ private lemma prefixSum_choose_Ioi {n t : ℕ} (a : Fin (n + 1)) :
   have hlhs : ∑ i ∈ Iic l, (∑ j ∈ Finset.Ioi a,
         Finsupp.single j ((t + (j.val - a.val) - 1).choose t)) i =
       ∑ j ∈ (Finset.Ioi a).filter (· ≤ l), (t + (j.val - a.val) - 1).choose t := by
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply]; rw [sum_comm, sum_filter]
+    simp only [FunLike.coe_sum, Finset.sum_apply]; rw [sum_comm, sum_filter]
     refine sum_congr rfl fun j _ ↦ ?_
-    simp only [Finsupp.single_apply, Finset.sum_ite_eq, mem_Iic]
+    simp only [Finsupp.single_apply, Finset.sum_ite_eq', mem_Iic]
   have hrhs : (∑ j ∈ Finset.Ioi a,
         Finsupp.single j (((t + 1) + (j.val - a.val) - 1).choose (t + 1))) l =
       if a < l then ((t + 1) + (l.val - a.val) - 1).choose (t + 1) else 0 := by
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply]
+    simp only [FunLike.coe_sum, Finset.sum_apply]
     split_ifs with hlt
     · rw [sum_eq_single l (fun j _ hjl ↦ Finsupp.single_eq_of_ne hjl.symm)
         fun h ↦ False.elim (h (mem_Ioi.mpr hlt))]; simp
@@ -956,7 +961,7 @@ theorem mgMonomial_eq_prod {n d : ℕ} {u : Fin (n + 1) →₀ ℕ}
         have hne : u' ≠ 0 := fun h0 ↦ by rw [h0, lastVarIdx_zero] at hlt; simp at hlt
         have hpos := apply_lastVarIdx_pos hne
         have hzero : u' (lastVarIdx u') = 0 := by
-          simp only [u', Finsupp.coe_finsetSum, Finset.sum_apply]
+          simp only [u', FunLike.coe_sum, Finset.sum_apply]
           exact sum_eq_zero fun i _ ↦
             Finsupp.single_eq_of_ne (lt_of_le_of_lt (hidx (Fin.le_last i.castSucc)) hlt).ne.symm
         omega

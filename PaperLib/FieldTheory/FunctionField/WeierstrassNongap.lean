@@ -92,6 +92,9 @@ In `namespace TauCeti.Place`:
   Princeton University Press, 2008, doi:10.1515/9781400847419.
 * [M. Rosen, *Number Theory in Function Fields*][rosen2002], Graduate Texts in Mathematics 210,
   Springer, 2002, Ch. 1 and Ch. 5, ISBN 978-0-387-95335-9.
+* Eliseo Sarmiento-Rosales, José Alberto Guzmán-Vega, Juan Carlos Jiménez-Cervantes,
+  *Generalized Hamming Weights of AJ-Gorenstein One-Point Codes*, arXiv:2608.29508 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -503,12 +506,8 @@ theorem isSymmetricNumerical_weierstrassSemigroup_iff_two_mul_genus_sub_one_mem_
   rw [AddSubmonoid.isSymmetricNumerical_iff, hgen]
   constructor
   · rintro ⟨_, hc⟩
-    have hne : P.weierstrassSemigroup ≠ ⊤ := by
-      intro htop
-      rw [htop, AddSubmonoid.numericalConductor_top] at hc
-      omega
     have hnot : P.weierstrassSemigroup.numericalConductor - 1 ∉ P.weierstrassSemigroup :=
-      AddSubmonoid.numericalConductor_sub_one_notMem hS hne
+      AddSubmonoid.numericalConductor_sub_one_notMem (by omega)
     rw [hc, notMem_weierstrassSemigroup_iff_isGap,
       ← P.mem_weierstrassGaps_iff_isGap hF hex] at hnot
     exact hnot

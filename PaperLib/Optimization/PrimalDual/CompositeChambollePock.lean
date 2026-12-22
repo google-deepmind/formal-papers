@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.PrimalDual.ChambollePock
-public import PaperLib.Optimization.Convex.FenchelRockafellar
 
 import PaperLib.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.FenchelMoreau
@@ -49,12 +48,17 @@ against the unsquared bound `γ * τ = ‖K‖⁻¹`.
   `Optimization.tendsto_norm_compositeChambollePockIter_sub_zero`,
   `Optimization.tendsto_compositeChambollePockIter`,
   `Optimization.tendsto_compositeChambollePockDualFirstIter`.
-* Active rank-one Hilbert witness and unsquared step-size sharpness:
-  `Optimization.exists_nontrivial_compositeChambollePock_witness`,
+* Active sharpness witness:
   `Optimization.exists_compositeChambollePockIter_not_convergent_of_step_eq_inv_opNorm`.
+
+## References
+
+* Ajinkya Kadu, Tristan van Leeuwen, K. Joost Batenburg, *CoShaRP: A Convex Program for
+  Single-shot Tomographic Shape Sensing*, arXiv:2012.04551 (2020) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -78,6 +82,7 @@ private lemma inner_adjoint_eq {K : H₁ →L[ℝ] H₂} (x : H₁) (u : H₂) :
 
 /-- A pair `(x, u) : H₁ × H₂` is a *composite primal–dual saddle point* for `f : H₂ → EReal`,
 `g : H₁ → EReal`, and `K : H₁ →L[ℝ] H₂` if `-(K† u) ∈ ∂g(x)` and `K x ∈ ∂f*(u)`. -/
+@[expose]
 def IsCompositePrimalDualSaddle (f : H₂ → EReal) (g : H₁ → EReal) (K : H₁ →L[ℝ] H₂)
     (x : H₁) (u : H₂) : Prop :=
   -(K.adjoint u) ∈ TauCeti.subdifferential (innerₗ H₁) g x ∧
@@ -424,7 +429,7 @@ private lemma proximalMap_zero {H : Type*} [NormedAddCommGroup H] [InnerProductS
 spaces `H₁`, `H₂`, taking unit vectors `v₁ : H₁`, `v₂ : H₂`, rank-one `K x = ⟪v₁, x⟫ • v₂`
 (`K ≠ 0`, `‖K‖ = 1`), `g x = ‖x‖ ^ 2 / 2`, `f = erealIndicator {0}`, and `γ = τ = 1 / 2`, `(0, 0)`
 is a saddle point while `(v₁, 0)` has positive energy and moves in both coordinates at `θ = 1`. -/
-theorem exists_nontrivial_compositeChambollePock_witness {H₁ H₂ : Type*}
+private theorem exists_nontrivial_compositeChambollePock_witness {H₁ H₂ : Type*}
     [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁] [Nontrivial H₁]
     [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂] [Nontrivial H₂] :
     ∃ (f : H₂ → EReal) (g : H₁ → EReal) (K : H₁ →L[ℝ] H₂) (γ τ : ℝ≥0) (x₀ : H₁),

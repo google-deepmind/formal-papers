@@ -50,6 +50,11 @@ harmonic functions (`InnerProductSpace.HarmonicOnNhd`), and the planar Poisson i
   `Complex.IsLogSubharmonicOn.radial_measurableOn`,
   `Complex.IsLogSubharmonicOn.radial_aestronglyMeasurable`: Borel and radial measurability from
   upper semicontinuity.
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -452,7 +457,7 @@ theorem DifferentiableOn.isLogSubharmonicOn_norm {f : ℂ → ℂ} {U : Set ℂ}
 /-- A logarithmically subharmonic function on `U` is Borel measurable on the subtype `U`. -/
 theorem IsLogSubharmonicOn.measurableOn {φ : ℂ → ℝ} {U : Set ℂ}
     (hφ : IsLogSubharmonicOn φ U) : Measurable (U.domRestrict φ) :=
-  (upperSemicontinuousOn_iff_restrict.2 hφ.upperSemicontinuousOn).measurable
+  (upperSemicontinuous_restrict_iff.2 hφ.upperSemicontinuousOn).measurable
 
 /-- A logarithmically subharmonic function on a measurable set `U` is almost everywhere measurable
 with respect to `μ.restrict U`. -/
@@ -473,7 +478,7 @@ set `U` is globally Borel measurable on `ℂ`. -/
 theorem IsLogSubharmonicOn.measurable_indicator {φ : ℂ → ℝ} {U : Set ℂ}
     (hφ : IsLogSubharmonicOn φ U) (hU : MeasurableSet U) :
     Measurable (U.indicator φ) := by
-  have hemb := MeasurableEmbedding.subtype_coe hU
+  have hemb := MeasurableEmbedding.subtypeVal hU
   have heq : U.indicator φ = Function.extend Subtype.val (U.domRestrict φ) (fun _ ↦ 0) := by
     ext z
     by_cases hz : z ∈ U
@@ -491,7 +496,7 @@ private lemma upperSemicontinuousOn_measurable_domRestrict_comp {X Y β : Type*}
     (hf : UpperSemicontinuousOn f U) {γ : X → Y} {S : Set X}
     (hγ : ContinuousOn γ S) (hmap : MapsTo γ S U) :
     Measurable (S.domRestrict (f ∘ γ)) :=
-  (upperSemicontinuousOn_iff_restrict.2 (hf.comp hγ hmap)).measurable
+  (upperSemicontinuous_restrict_iff.2 (hf.comp hγ hmap)).measurable
 
 private lemma upperSemicontinuousOn_aestronglyMeasurable_comp {X Y : Type*}
     [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]

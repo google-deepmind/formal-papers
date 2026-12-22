@@ -33,6 +33,11 @@ Effectivity on separable real Banach spaces, building on
   `Computability.banachCauchyRep`, `Computability.norm_sub_ratCombSeq_le_of_mem_banachCauchyRep`,
   `Computability.mem_banachCauchyRep_of_norm_sub_le`: effective generating sequences and the Banach
   Cauchy representation $\delta_X$.
+
+## References
+
+* Francesco Caravelli, Jean-Charles Delvenne, *Analog and Symbolic Computation through the
+  Koopman Framework*, arXiv:2510.05863 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ functions on $\mathbb{R}$ in both angular frequency (`MeasureTheory.IsBandLimite
 * `MeasureTheory.abs_sinc_zero_eq_sqrt_inv_pi_mul_lpNorm`, `MeasureTheory.abs_deriv_sinc_le_one`,
   `MeasureTheory.abs_iteratedDeriv_sinc_le_one`,
   `MeasureTheory.exists_isRealBandLimited_gt_mul_bound`
+
+## References
+
+* Dorian Florescu, Ayush Bhandari, *Multi-Dimensional Unlimited Sampling and Robust
+  Reconstruction*, arXiv:2209.06426 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -368,18 +373,19 @@ private lemma riesz_circle_inner {σ : ℝ} (hσ : 0 < σ) [Fact (0 < 4 * σ)]
     (hΨ : (Ψ : AddCircle (4 * σ) → ℂ) =ᵐ[AddCircle.haarAddCircle]
       AddCircle.liftIoc (4 * σ) (-2 * σ) (fun k : ℝ ↦ -Complex.I * (rieszTriangle σ k : ℂ)))
     (n : ℤ) :
-    ⟪Ψ, fourierLp (T := 4 * σ) 2 n⟫_ℂ =
+    ⟪Ψ, AddCircle.fourierLp (T := 4 * σ) 2 n⟫_ℂ =
       (4 * σ : ℝ)⁻¹ • (-((2 : ℂ) * ↑(∫ u in (0 : ℝ)..σ,
         u * (Real.sin ((n : ℝ) * Real.pi / (2 * σ) * u) +
           Real.sin ((n : ℝ) * Real.pi - (n : ℝ) * Real.pi / (2 * σ) * u))))) := by
   rw [L2.inner_def]
-  have hint : ∫ t : AddCircle (4 * σ), ⟪Ψ t, fourierLp (T := 4 * σ) 2 n t⟫_ℂ
+  have hint : ∫ t : AddCircle (4 * σ), ⟪Ψ t, AddCircle.fourierLp (T := 4 * σ) 2 n t⟫_ℂ
         ∂AddCircle.haarAddCircle =
       ∫ t : AddCircle (4 * σ), AddCircle.liftIoc (4 * σ) (-2 * σ)
-        (fun k : ℝ ↦ Complex.I * (rieszTriangle σ k : ℂ) * fourier n (k : AddCircle (4 * σ))) t
+        (fun k : ℝ ↦ Complex.I * (rieszTriangle σ k : ℂ) * AddCircle.fourier n (k : AddCircle
+            (4 * σ))) t
         ∂AddCircle.haarAddCircle := by
     refine integral_congr_ae ?_
-    filter_upwards [hΨ, coeFn_fourierLp 2 n] with t ht1 ht2
+    filter_upwards [hΨ, AddCircle.coeFn_fourierLp 2 n] with t ht1 ht2
     rw [ht1, ht2, RCLike.inner_apply, mul_comm, ← Complex.star_def]
     dsimp only [AddCircle.liftIoc, Function.comp_apply, Set.domRestrict_apply]
     have hcoe : (((AddCircle.equivIoc (4 * σ) (-2 * σ) t : ℝ) : AddCircle (4 * σ))) = t :=
@@ -390,11 +396,11 @@ private lemma riesz_circle_inner {σ : ℝ} (hσ : 0 < σ) [Fact (0 < 4 * σ)]
   rw [hint, AddCircle.integral_haarAddCircle, AddCircle.integral_liftIoc_eq_intervalIntegral,
     show -2 * σ + 4 * σ = 2 * σ by ring,
     show (∫ k in (-2 * σ)..(2 * σ),
-        Complex.I * (rieszTriangle σ k : ℂ) * fourier n (k : AddCircle (4 * σ))) =
+        Complex.I * (rieszTriangle σ k : ℂ) * AddCircle.fourier n (k : AddCircle (4 * σ))) =
       ∫ k in (-2 * σ)..(2 * σ), Complex.I * (rieszTriangle σ k : ℂ) *
         Complex.exp (Complex.I * (((n : ℝ) * Real.pi / (2 * σ) : ℝ) : ℂ) * (k : ℂ)) from
       intervalIntegral.integral_congr fun k _ ↦ by
-        rw [fourier_coe_apply]; congr 2
+        rw [AddCircle.fourier_coe_apply]; congr 2
         have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hσ.ne'
         push_cast; field_simp [hσc]; ring,
     riesz_triangle_interval_integral hσ n]
@@ -404,7 +410,7 @@ private lemma riesz_circle_inner_odd {σ : ℝ} (hσ : 0 < σ) [Fact (0 < 4 * σ
     (hΨ : (Ψ : AddCircle (4 * σ) → ℂ) =ᵐ[AddCircle.haarAddCircle]
       AddCircle.liftIoc (4 * σ) (-2 * σ) (fun k : ℝ ↦ -Complex.I * (rieszTriangle σ k : ℂ)))
     (m : ℤ) :
-    ⟪Ψ, fourierLp (T := 4 * σ) 2 (-(2 * m + 1))⟫_ℂ =
+    ⟪Ψ, AddCircle.fourierLp (T := 4 * σ) 2 (-(2 * m + 1))⟫_ℂ =
       ((4 * σ / Real.pi ^ 2 * (-1 : ℝ) ^ m / (2 * (m : ℝ) + 1) ^ 2 : ℝ) : ℂ) := by
   set n : ℤ := -(2 * m + 1)
   rw [riesz_circle_inner hσ hΨ n]
@@ -493,7 +499,7 @@ private lemma hasSum_riesz_deriv_zero {σ : ℝ} (hσ : 0 < σ) {f : ℝ → ℂ
       simpa only [abs_abs] using abs_sub (|k + σ|) (|k - σ|)
     linarith
   let Ψ : Lp ℂ 2 (AddCircle.haarAddCircle (T := T)) := hΨ₀_mem.toLp Ψ₀
-  have h_sum_inner := (innerSL ℂ Ψ).hasSum (hasSum_fourier_series_L2 G)
+  have h_sum_inner := (innerSL ℂ Ψ).hasSum (AddCircle.hasSum_fourier_series_L2 G)
   simp only [innerSL_apply_apply] at h_sum_inner
   have h_LHS : ⟪Ψ, G⟫_ℂ = ((T : ℂ)⁻¹) * deriv f 0 := by
     rw [L2.inner_def, show (∫ t : AddCircle T, ⟪Ψ t, G t⟫_ℂ ∂AddCircle.haarAddCircle) =
@@ -505,20 +511,21 @@ private lemma hasSum_riesz_deriv_zero {σ : ℝ} (hσ : 0 < σ) {f : ℝ → ℂ
         AddCircle.liftIoc T (-2 * σ) (fun k : ℝ ↦ star (ψFun k) * (F : ℝ → ℂ) k) from rfl,
       AddCircle.integral_liftIoc_eq_intervalIntegral, hT_add, hderiv0_eq]
     congr 1; exact intervalIntegral.integral_congr fun k _ ↦ by simp [ψFun, Complex.conj_ofReal]
-  have h_coeff : ∀ m : ℤ, fourierCoeff G (-(2 * m + 1)) =
+  have h_coeff : ∀ m : ℤ, AddCircle.fourierCoeff G (-(2 * m + 1)) =
       ((T : ℂ)⁻¹) * f ((2 * (m : ℝ) + 1) * Real.pi / (2 * σ)) := fun m ↦ by
-    rw [fourierCoeff_congr_ae hG₀_mem.coeFn_toLp, fourierCoeff_liftIoc_eq,
-      fourierCoeffOn_eq_integral, hT_add, Complex.real_smul,
+    rw [AddCircle.fourierCoeff_congr_ae hG₀_mem.coeFn_toLp, AddCircle.fourierCoeff_liftIoc_eq,
+      AddCircle.fourierCoeffOn_eq_integral, hT_add, Complex.real_smul,
       show 2 * σ - -2 * σ = T by dsimp only [T]; ring, one_div, Complex.ofReal_inv,
       hF_2σ_eq ((2 * (m : ℝ) + 1) * Real.pi / (2 * σ)), show -(2 * σ) = -2 * σ by ring]
     congr 1; refine intervalIntegral.integral_congr fun k _ ↦ ?_
-    rw [neg_neg, smul_eq_mul, fourier_coe_apply, mul_comm _ ((F : ℝ → ℂ) k)]
+    rw [neg_neg, smul_eq_mul, AddCircle.fourier_coe_apply, mul_comm _ ((F : ℝ → ℂ) k)]
     congr 2; dsimp only [T]
     have hσc : (σ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hσ.ne'
     push_cast; field_simp [hσc]; ring
   let ι : ℤ → ℤ := fun m ↦ -(2 * m + 1)
   have hι_inj : Function.Injective ι := fun _ _ hab ↦ by dsimp only [ι] at hab; omega
-  have h_vanish : ∀ n ∉ Set.range ι, ⟪Ψ, fourierCoeff G n • fourierLp 2 n⟫_ℂ = 0 := by
+  have h_vanish : ∀ n ∉ Set.range ι, ⟪Ψ, AddCircle.fourierCoeff G n • AddCircle.fourierLp 2 n⟫_ℂ =
+      0 := by
     intro n hn; rcases Int.even_or_odd n with ⟨m, rfl⟩ | ⟨m, rfl⟩
     · rw [inner_smul_right, show m + m = 2 * m by ring,
         riesz_circle_inner hσ hΨ₀_mem.coeFn_toLp (2 * m)]
@@ -533,9 +540,10 @@ private lemma hasSum_riesz_deriv_zero {σ : ℝ} (hσ : 0 < σ) {f : ℝ → ℂ
         linarith
       simp_rw [hzero, mul_zero, intervalIntegral.integral_zero]; simp
     · exact False.elim (hn ⟨-m - 1, by dsimp only [ι]; omega⟩)
-  have h_odd_sum : HasSum (fun m : ℤ ↦ ⟪Ψ, fourierCoeff G (ι m) • fourierLp 2 (ι m)⟫_ℂ)
+  have h_odd_sum : HasSum (fun m : ℤ ↦ ⟪Ψ, AddCircle.fourierCoeff G (ι m) • AddCircle.fourierLp 2
+      (ι m)⟫_ℂ)
       (((T : ℂ)⁻¹) * deriv f 0) := h_LHS ▸ (hι_inj.hasSum_iff h_vanish).mpr h_sum_inner
-  rw [show (fun m : ℤ ↦ ⟪Ψ, fourierCoeff G (ι m) • fourierLp 2 (ι m)⟫_ℂ) =
+  rw [show (fun m : ℤ ↦ ⟪Ψ, AddCircle.fourierCoeff G (ι m) • AddCircle.fourierLp 2 (ι m)⟫_ℂ) =
       fun m : ℤ ↦ ((T : ℂ)⁻¹) *
         (((4 * σ / Real.pi ^ 2 * (-1 : ℝ) ^ m / (2 * (m : ℝ) + 1) ^ 2 : ℝ) : ℂ) *
           f ((2 * (m : ℝ) + 1) * Real.pi / (2 * σ))) from funext fun m ↦ by

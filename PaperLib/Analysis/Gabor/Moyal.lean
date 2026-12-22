@@ -23,6 +23,11 @@ arbitrary finite-dimensional real inner product space $E$.
   `stftSynthesis_stftCLM_of_norm_eq_one`, `stft_reproducing`, `stftSynthesisFun`,
   `continuous_stftSynthesisFun`, `stftSynthesisFun_stft_ae_eq`,
   `stftSynthesisFun_stft_eq_of_continuous`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Phaseless sampling on square-root lattices*, arXiv:2209.11127
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,14 +79,15 @@ private lemma integrable_norm_stft_sq_schwartz (φ ψ : 𝓢(E, ℂ)) :
       ‖ψ.toLp 2 (volume : Measure E)‖ ^ 2 * ‖φ.toLp 2 (volume : Measure E)‖ ^ 2 := by
   let gLp := φ.toLp 2 (volume : Measure E)
   let fLp := ψ.toLp 2 (volume : Measure E)
-  have hg2 : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 volume
-  have hf2 : MemLp (ψ : E → ℂ) 2 volume := ψ.memLp 2 volume
+  have hg2 : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  have hf2 : MemLp (ψ : E → ℂ) 2 volume := ψ.memLp 2 two_ne_zero volume
+  have hg_eq : gLp = hg2.toLp φ := φ.toLp_of_ne_zero two_ne_zero
+  have hf_eq : fLp = hf2.toLp ψ := ψ.toLp_of_ne_zero two_ne_zero
   have hcont : Continuous fun p : E × E ↦ ‖stft gLp fLp p.1 p.2‖ ^ 2 :=
     (continuous_stft gLp fLp).norm.pow 2
   have hstft_ft : ∀ x ω : E, stft gLp fLp x ω =
       𝓕 (fun t : E ↦ (ψ : E → ℂ) t * star ((φ : E → ℂ) (t - x))) ω := fun x ω ↦ by
-    rw [show gLp = hg2.toLp φ from rfl, show fLp = hf2.toLp ψ from rfl,
-      stft_toLp_eq_stftFun hg2 hf2, stftFun_eq_fourier]
+    rw [hg_eq, hf_eq, stft_toLp_eq_stftFun hg2 hf2, stftFun_eq_fourier]
   have hslice_eq : ∀ x : E,
       ∫⁻ ω : E, ‖stft gLp fLp x ω‖ₑ ^ (2 : ℝ) =
         ∫⁻ t : E, ‖(ψ : E → ℂ) t‖ₑ ^ (2 : ℝ) * ‖(φ : E → ℂ) (t - x)‖ₑ ^ (2 : ℝ) := fun x ↦ by
@@ -144,12 +150,10 @@ private lemma integrable_norm_stft_sq_schwartz (φ ψ : 𝓢(E, ℂ)) :
       have hmp := (volume : Measure E).measurePreserving_sub_left t
       rw [hmp.lintegral_comp_emb (measurableEmbedding_subLeft t)
         (fun y : E ↦ ‖(φ : E → ℂ) y‖ₑ ^ (2 : ℝ)),
-        lintegral_enorm_sq_eq_ofReal_norm_sq hg2]
-      rfl
+        lintegral_enorm_sq_eq_ofReal_norm_sq hg2, ← hg_eq]
     simp_rw [hinner]
     rw [lintegral_mul_const _ ((ψ.continuous.measurable.eNorm).pow_const 2),
-      lintegral_enorm_sq_eq_ofReal_norm_sq hf2, ← ENNReal.ofReal_mul (sq_nonneg _)]
-    rfl
+      lintegral_enorm_sq_eq_ofReal_norm_sq hf2, ← ENNReal.ofReal_mul (sq_nonneg _), ← hf_eq]
   have hint : Integrable (fun p : E × E ↦ ‖stft gLp fLp p.1 p.2‖ ^ 2)
       (volume : Measure (E × E)) := by
     refine ⟨hcont.aestronglyMeasurable, ?_⟩

@@ -54,6 +54,12 @@ free over `R`), and constructs nontrivial 3-dimensional positive and negative wi
   `PaperLib.LeftAlia.incompatComulRat`, `PaperLib.LeftAlia.isLeftAliaCoalgebra_incompatComulRat`,
   `PaperLib.LeftAlia.not_isBialgebraCompat_incompatRat`,
   `PaperLib.LeftAlia.not_isLeftAliaBialgebra_incompatRat`.
+
+## References
+
+* Kang Chuangchuang, Liu Guilai, Wang Zhuo, Yu Shizhuo, *Manin triples and bialgebras of
+  Left-Alia algebras associated to invariant theory*, arXiv:2403.05339 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

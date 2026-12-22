@@ -30,9 +30,11 @@ norm invariance.
   `Complex.IsNormalizedAnalytic.invLogCoeff_two_eq_taylorCoeffZero`,
   `Complex.IsNormalizedAnalytic.invLogCoeff_three`: explicit logarithmic and inverse logarithmic
   coefficient formulas up to order three.
-- `Complex.coeffHankelMatrix`, `Complex.coeffHankelDet`, `Complex.taylorHankelDet`,
-  `Complex.logHankelDet`, `Complex.invLogHankelDet`, `Complex.rotateNormalized`: sequence and
-  analytic Hankel matrices/determinants and normalized disc rotations.
+- `Complex.coeffHankelMatrix`, `Complex.transpose_coeffHankelMatrix`,
+  `Complex.isSymm_coeffHankelMatrix`, `Complex.coeffHankelDet`, `Complex.coeffHankelDet_three`,
+  `Complex.coeffHankelDet_pow_mul`, `Complex.taylorHankelDet`, `Complex.logHankelDet`,
+  `Complex.invLogHankelDet`, `Complex.rotateNormalized`: sequence and analytic Hankel
+  matrices/determinants, symmetry, geometric scaling, and normalized disc rotations.
 - `Complex.IsNormalizedAnalytic.taylorHankelDet_two_one`,
   `Complex.IsNormalizedAnalytic.logHankelDet_two_one_eq_taylorCoeffZero`,
   `Complex.IsNormalizedAnalytic.invLogHankelDet_two_one_eq_localInv`,
@@ -45,11 +47,18 @@ norm invariance.
   `Complex.IsNormalizedAnalytic.norm_logHankelDet_rotateNormalized_two_one`,
   `Complex.IsNormalizedAnalytic.norm_invLogHankelDet_rotateNormalized_two_one`: unit-scalar
   conjugation covariance and rotational invariance of second logarithmic Hankel determinants.
+
+## References
+
+* Vasudevarao Allu, Amal Shaji, *Second Hankel determinant for logarithmic inverse coefficients
+  of strongly convex and strongly starlike functions*, arXiv:2309.11760 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
 
 open Filter Metric Set Topology
+open scoped Matrix
 
 namespace Complex
 
@@ -298,6 +307,41 @@ theorem coeffHankelMatrix_apply {R : Type*} (c : ℕ → R) (q n : ℕ) (i j : F
     coeffHankelMatrix c q n i j = c (n + i.val + j.val) := by
   rw [coeffHankelMatrix, Matrix.of_apply]
 
+/-- Every sequence Hankel matrix equals its transpose. -/
+@[simp]
+theorem transpose_coeffHankelMatrix {R : Type*} (c : ℕ → R) (q n : ℕ) :
+    (coeffHankelMatrix c q n)ᵀ = coeffHankelMatrix c q n := by
+  ext i j
+  simp only [Matrix.transpose_apply, coeffHankelMatrix_apply]
+  congr 1
+  omega
+
+/-- Every sequence Hankel matrix is symmetric (`Matrix.IsSymm`). -/
+theorem isSymm_coeffHankelMatrix {R : Type*} (c : ℕ → R) (q n : ℕ) :
+    (coeffHankelMatrix c q n).IsSymm :=
+  transpose_coeffHankelMatrix c q n
+
+/-- `Complex.coeffHankelMatrix` depends on `c` only at indices `≥ n`. -/
+theorem coeffHankelMatrix_congr_ge {R : Type*} {c₁ c₂ : ℕ → R} {q n : ℕ}
+    (h : ∀ m, n ≤ m → c₁ m = c₂ m) :
+    coeffHankelMatrix c₁ q n = coeffHankelMatrix c₂ q n := by
+  ext i j
+  simp only [coeffHankelMatrix_apply]
+  exact h _ (by omega)
+
+/-- Diagonal factorization of `Complex.coeffHankelMatrix` under geometric scaling
+`m ↦ u ^ (m - 1) * c m` starting at index `1 ≤ n`. -/
+theorem coeffHankelMatrix_pow_mul {R : Type*} [CommRing R] (c : ℕ → R) (u : R) (q : ℕ)
+    {n : ℕ} (hn : 1 ≤ n) :
+    coeffHankelMatrix (fun m ↦ u ^ (m - 1) * c m) q n =
+      Matrix.diagonal (fun i : Fin q ↦ u ^ (n - 1 + i.val)) *
+        coeffHankelMatrix c q n *
+        Matrix.diagonal (fun j : Fin q ↦ u ^ j.val) := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul, coeffHankelMatrix_apply, coeffHankelMatrix_apply,
+    show n + i.val + j.val - 1 = (n - 1 + i.val) + j.val by omega, pow_add]
+  ring
+
 /-- The `(q, n)`-th Hankel determinant $H_{q,n}(c) = \det (c_{n + i + j})_{0 \le i, j < q}$ of a
 sequence `c : ℕ → R` over a commutative ring `R`. -/
 def coeffHankelDet {R : Type*} [CommRing R] (c : ℕ → R) (q n : ℕ) : R :=
@@ -307,6 +351,12 @@ def coeffHankelDet {R : Type*} [CommRing R] (c : ℕ → R) (q n : ℕ) : R :=
 theorem coeffHankelDet_def {R : Type*} [CommRing R] (c : ℕ → R) (q n : ℕ) :
     coeffHankelDet c q n = (coeffHankelMatrix c q n).det := by
   rw [coeffHankelDet]
+
+/-- `Complex.coeffHankelDet` depends on `c` only at indices `≥ n`. -/
+theorem coeffHankelDet_congr_ge {R : Type*} [CommRing R] {c₁ c₂ : ℕ → R} {q n : ℕ}
+    (h : ∀ m, n ≤ m → c₁ m = c₂ m) :
+    coeffHankelDet c₁ q n = coeffHankelDet c₂ q n := by
+  rw [coeffHankelDet_def, coeffHankelDet_def, coeffHankelMatrix_congr_ge h]
 
 /-- Zeroth-order Hankel determinant `coeffHankelDet c 0 n = 1`. -/
 @[simp]
@@ -328,6 +378,48 @@ theorem coeffHankelDet_two {R : Type*} [CommRing R] (c : ℕ → R) (n : ℕ) :
   simp only [coeffHankelMatrix_apply, Fin.val_zero, Fin.val_one, add_zero]
   ring
 
+/-- Third-order Hankel determinant cofactor expansion for `Complex.coeffHankelDet c 3 n`. -/
+theorem coeffHankelDet_three {R : Type*} [CommRing R] (c : ℕ → R) (n : ℕ) :
+    coeffHankelDet c 3 n =
+      c n * (c (n + 2) * c (n + 4) - c (n + 3) ^ 2) -
+        c (n + 1) * (c (n + 1) * c (n + 4) - c (n + 2) * c (n + 3)) +
+        c (n + 2) * (c (n + 1) * c (n + 3) - c (n + 2) ^ 2) := by
+  rw [coeffHankelDet_def, Matrix.det_fin_three]
+  simp only [coeffHankelMatrix_apply, Fin.val_zero, Fin.val_one, Fin.val_two, add_zero]
+  rw [show n + 1 + 1 = n + 2 by omega, show n + 1 + 2 = n + 3 by omega,
+    show n + 2 + 1 = n + 3 by omega, show n + 2 + 2 = n + 4 by omega]
+  ring
+
+private lemma two_mul_sum_fin_eq (q : ℕ) : 2 * ∑ i : Fin q, i.val = q * (q - 1) := by
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i)]
+  induction q with
+  | zero => simp
+  | succ q ih =>
+    rw [Finset.sum_range_succ, mul_add, ih]
+    cases q with
+    | zero => simp
+    | succ d => simp; ring
+
+/-- Exact scaling law for `Complex.coeffHankelDet` under geometric scaling
+`m ↦ u ^ (m - 1) * c m` starting at index `1 ≤ n`. -/
+theorem coeffHankelDet_pow_mul {R : Type*} [CommRing R] (c : ℕ → R) (u : R) (q : ℕ)
+    {n : ℕ} (hn : 1 ≤ n) :
+    coeffHankelDet (fun m ↦ u ^ (m - 1) * c m) q n =
+      u ^ (q * (n - 1) + q * (q - 1)) * coeffHankelDet c q n := by
+  rw [coeffHankelDet_def, coeffHankelDet_def, coeffHankelMatrix_pow_mul c u q hn,
+    Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal]
+  have hp : (∏ i : Fin q, u ^ (n - 1 + i.val)) * (∏ j : Fin q, u ^ j.val) =
+      u ^ (q * (n - 1) + q * (q - 1)) := by
+    rw [← Finset.prod_mul_distrib]
+    have hterm : (∏ i : Fin q, u ^ (n - 1 + i.val) * u ^ i.val) =
+        ∏ i : Fin q, u ^ (n - 1 + 2 * i.val) :=
+      Finset.prod_congr rfl fun i _ ↦ by rw [← pow_add]; congr 1; omega
+    rw [hterm, Finset.prod_pow_eq_pow_sum]
+    congr 1
+    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      smul_eq_mul, ← Finset.mul_sum, two_mul_sum_fin_eq]
+  linear_combination (coeffHankelMatrix c q n).det * hp
+
 /-- The `(q, n)`-th Taylor Hankel determinant $H_{q,n}(f)$ of the origin Taylor coefficients
 `Complex.taylorCoeffZero f` of `f : ℂ → ℂ`. -/
 noncomputable def taylorHankelDet (f : ℂ → ℂ) (q n : ℕ) : ℂ :=
@@ -337,6 +429,37 @@ noncomputable def taylorHankelDet (f : ℂ → ℂ) (q n : ℕ) : ℂ :=
 theorem taylorHankelDet_def (f : ℂ → ℂ) (q n : ℕ) :
     taylorHankelDet f q n = coeffHankelDet (taylorCoeffZero f) q n := by
   rw [taylorHankelDet]
+
+/-- Zeroth-order Taylor Hankel determinant `taylorHankelDet f 0 n = 1`. -/
+@[simp]
+theorem taylorHankelDet_zero (f : ℂ → ℂ) (n : ℕ) : taylorHankelDet f 0 n = 1 :=
+  coeffHankelDet_zero (taylorCoeffZero f) n
+
+/-- First-order Taylor Hankel determinant `taylorHankelDet f 1 n = taylorCoeffZero f n`. -/
+@[simp]
+theorem taylorHankelDet_one (f : ℂ → ℂ) (n : ℕ) :
+    taylorHankelDet f 1 n = taylorCoeffZero f n :=
+  coeffHankelDet_one (taylorCoeffZero f) n
+
+/-- Second-order Taylor Hankel determinant `taylorHankelDet f 2 n`. -/
+theorem taylorHankelDet_two (f : ℂ → ℂ) (n : ℕ) :
+    taylorHankelDet f 2 n =
+      taylorCoeffZero f n * taylorCoeffZero f (n + 2) - taylorCoeffZero f (n + 1) ^ 2 :=
+  coeffHankelDet_two (taylorCoeffZero f) n
+
+/-- Third-order Taylor Hankel determinant `taylorHankelDet f 3 n`. -/
+theorem taylorHankelDet_three (f : ℂ → ℂ) (n : ℕ) :
+    taylorHankelDet f 3 n =
+      taylorCoeffZero f n *
+          (taylorCoeffZero f (n + 2) * taylorCoeffZero f (n + 4) -
+            taylorCoeffZero f (n + 3) ^ 2) -
+        taylorCoeffZero f (n + 1) *
+          (taylorCoeffZero f (n + 1) * taylorCoeffZero f (n + 4) -
+            taylorCoeffZero f (n + 2) * taylorCoeffZero f (n + 3)) +
+        taylorCoeffZero f (n + 2) *
+          (taylorCoeffZero f (n + 1) * taylorCoeffZero f (n + 3) -
+            taylorCoeffZero f (n + 2) ^ 2) :=
+  coeffHankelDet_three (taylorCoeffZero f) n
 
 /-- The `(q, n)`-th logarithmic Hankel determinant $H_{q,n}(F_f / 2)$ of the logarithmic
 coefficients `Complex.logCoeff f` of `f : ℂ → ℂ`. -/
@@ -527,7 +650,7 @@ private lemma rotateNormalized_eq_conj_unit (θ : ℝ) (f : ℂ → ℂ) :
 
 private lemma exp_I_mul_ofReal_pow_four (θ : ℝ) :
     (Complex.exp (I * (θ : ℂ))) ^ 4 = Complex.exp (4 * I * (θ : ℂ)) := by
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 1; push_cast; ring
 
 /-- Normalized rotations preserve `Complex.IsNormalizedAnalytic`. -/

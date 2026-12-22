@@ -8,6 +8,7 @@ public import PaperLib.Analysis.ODE.LocalStability
 
 import PaperLib.Analysis.ODE.LyapunovComparison
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
@@ -55,6 +56,12 @@ decay, on finite-dimensional real inner product spaces:
 * `ODE.exists_threshold_localExpDecay_khalil`
 * `ODE.twoTimescale_nonlinear_real_witness`
 * `ODE.not_localExpDecay_id_via_converse_witness`
+
+## References
+
+* John W. Simpson-Porco, Nima Monshizadeh, *Diagonal Stability of Systems with Rank-1
+  Interconnections and Application to Automatic Generation Control in Power Systems*,
+  arXiv:2105.09912 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -785,7 +792,7 @@ private lemma composite_norm_exp_bound
       (mul_le_mul_of_nonneg_left h2 zero_le_two).trans_eq (by ring)
     exact hsum_sq.trans h3
   have hsq_exp : (Real.exp (-lam * t)) ^ 2 = Real.exp (-μ * t) := by
-    rw [← Real.exp_nat_mul]; congr 1; rw [hlam]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; rw [hlam]; ring
   have hab_le : at_ + bt_ ≤ Real.sqrt (2 * M_up / M_lo) * Real.exp (-lam * t) * (a0_ + b0_) := by
     refine le_of_sq_le_sq ?_ (by positivity)
     have hmul_eq : (Real.sqrt (2 * M_up / M_lo) * Real.exp (-lam * t) * (a0_ + b0_)) ^ 2 =

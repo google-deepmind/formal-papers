@@ -44,6 +44,11 @@ form along distance-minimizing geodesic segments.
   `TauCeti.Manifold.geodesicIndexForm_nonneg_of_pathELength_eq_edist`,
   `TauCeti.Manifold.geodesicIndexForm_nonneg_of_pathELength_eq_ofReal_dist`: energy local minimum
   and index-form nonnegativity along minimizing geodesics.
+
+## References
+
+* Zavier Li, *Optimization Geometrodynamics: Variational Reduction and Interaction Curvature*,
+  arXiv:2607.06723 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -767,10 +772,10 @@ theorem hasDerivAt_deriv_energy_exponentialVariation_Icc [I.Boundaryless]
   · obtain ⟨δ, W, _, htot, hδ_uIoo, hW_at⟩ := exists_geodesic_section_extension_Icc hab_lt hγ hV
     have henergy_eq : ∀ s, energy I (exponentialVariation I γ V s) a b =
         energy I (exponentialVariation I δ W s) a b := fun s ↦ energy_congr fun t ht ↦ by
-      have hsmul := congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.2))
+      have hsmul := congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd))
         (htot (Ioo_subset_Icc_self (uIoo_of_le hab ▸ ht)))
       simpa only [exponentialVariation_apply] using
-        (congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) hsmul).symm
+        (congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) hsmul).symm
     have htot_uIcc : EqOn (fun t ↦ TotalSpace.mk' E (δ t) (W t))
         (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (uIcc a b) := uIcc_of_le hab ▸ htot
     simp_rw [henergy_eq]

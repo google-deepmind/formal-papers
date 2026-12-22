@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Resolution
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
 public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Topology.CWComplex.Classical.Product
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Inclusion
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
 
 import Mathlib.Algebra.Ring.ULift
@@ -53,7 +55,6 @@ finite-dimensional $K(G, 1)$ CW complexes.
   `AlgebraicTopology.isZero_singularHomology_of_homotopyEquiv_cellDim_lt`.
 - **Top-degree freeness**: `AlgebraicTopology.free_cellularHomology_of_cellDim_le`,
   `AlgebraicTopology.free_singularHomology_complexBasePair_of_cellDim_le`,
-  `AlgebraicTopology.free_singularHomology_of_isEmpty_cell`,
   `AlgebraicTopology.free_singularHomology_of_cellDim_le`,
   `AlgebraicTopology.free_singularHomology_univ_of_cellDim_le`,
   `AlgebraicTopology.free_singularHomology_of_homotopyEquiv_cellDim_le`.
@@ -87,6 +88,11 @@ finite-dimensional $K(G, 1)$ CW complexes.
   `AlgebraicTopology.realProjectiveSpace_two_not_isAspherical`,
   `AlgebraicTopology.not_isEilenbergMacLaneSpaceOne_zmod2_of_finiteDimensional`,
   `AlgebraicTopology.sphere_two_torsionFree_not_isAspherical`.
+
+## References
+
+* Jerzy Dydak, *Splitting of homotopy idempotents revisited*, arXiv:2408.02785 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +158,7 @@ def cwComplexUniv : CWComplex (univ : Set C) := by
   let toSub (n : ℕ) (i : cell C n) : PartialEquiv (Fin n → ℝ) C :=
     { toFun x :=
         if hx : map n i x ∈ C then ⟨map n i x, hx⟩ else ⟨(hne n i).some, (hne n i).some_mem⟩
-      invFun y := (map n i).symm y.1
+      invFun y := (map n i).symm y.val
       source := ball 0 1
       target := Subtype.val ⁻¹' (openCell n i)
       map_source' x hx := by
@@ -167,7 +173,7 @@ def cwComplexUniv : CWComplex (univ : Set C) := by
         simp only [hC, ↓reduceDIte]
         exact (map n i).left_inv (by rwa [source_eq])
       right_inv' y hy := by
-        have hmem : y.1 ∈ (map n i).target := by
+        have hmem : y.val ∈ (map n i).target := by
           simpa [openCell, ← source_eq (C := C) n i] using hy
         exact Subtype.ext (by simp [(map n i).right_inv hmem]) }
   have hval (n : ℕ) (i : cell C n) (x : Fin n → ℝ) (hx : x ∈ closedBall 0 1) :
@@ -186,9 +192,10 @@ def cwComplexUniv : CWComplex (univ : Set C) := by
       continuousOn := fun n i ↦
         continuousOn_iff_continuous_domRestrict.2 <| Continuous.subtype_mk
           ((continuousOn_iff_continuous_domRestrict.1
-            (RelCWComplex.continuousOn (C := C) n i)).congr fun x ↦ (hval n i x.1 x.2).symm) _
+            (RelCWComplex.continuousOn (C := C) n i)).congr fun x ↦
+              (hval n i x.val x.property).symm) _
       continuousOn_symm := fun n i ↦
-        (RelCWComplex.continuousOn_symm (C := C) n i).comp continuous_subtype_val.continuousOn
+        (RelCWComplex.continuousOn_symm (C := C) n i).comp continuous_subtypeVal.continuousOn
           fun y hy ↦ by simpa [toSub, openCell, ← source_eq (C := C) n i] using hy
       pairwiseDisjoint' := fun ⟨n, i⟩ _ ⟨m, j⟩ _ hne' ↦
         (disjoint_image_iff Subtype.val_injective).1 <| by
@@ -206,17 +213,17 @@ def cwComplexUniv : CWComplex (univ : Set C) := by
       closed' := fun A _ hA ↦ by
         have hclosedE : IsClosed (Subtype.val '' A) := by
           refine (CWComplex.closed C (Subtype.val '' A)
-            (by rintro _ ⟨y, -, rfl⟩; exact y.2)).2 fun n j ↦ ?_
+            (by rintro _ ⟨y, -, rfl⟩; exact y.property)).2 fun n j ↦ ?_
           have heq : Subtype.val '' A ∩ closedCell n j =
               Subtype.val '' (A ∩ toSub n j '' closedBall 0 1) := by
             rw [image_inter Subtype.val_injective, himg n j _ Subset.rfl, closedCell]
           rw [heq]
           exact (CWComplex.isClosed (C := C)).isClosedEmbedding_subtypeVal.isClosedMap _ (hA n j)
         rw [← preimage_image_eq A Subtype.val_injective]
-        exact hclosedE.preimage continuous_subtype_val
+        exact hclosedE.preimage continuous_subtypeVal
       union' := eq_univ_of_forall fun y ↦ by
         have hyC : (y : X) ∈ ⋃ (n : ℕ) (j : cell C n), map n j '' closedBall 0 1 := by
-          simpa only [closedCell] using (CWComplex.union (C := C)).symm.subset y.2
+          simpa only [closedCell] using (CWComplex.union (C := C)).symm.subset y.property
         obtain ⟨n, j, x, hx, hxy⟩ := by simpa only [mem_iUnion] using hyC
         exact mem_iUnion.2 ⟨n, mem_iUnion.2 ⟨j, x, hx, Subtype.ext (by rw [hval n j x hx, hxy])⟩⟩ }
 
@@ -395,15 +402,6 @@ variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
   {k : Type w} [CommRing k] [NoZeroDivisors k] [IsPrincipalIdealRing k] (M : ModuleCat.{w} k)
   [Module.Free k M]
 
-/-- If an absolute Hausdorff CW complex `C` has no `(n + 1)`-cells, its ordinary singular homology
-`H_n(C; M)` with coefficients in a free module over a principal ideal ring without zero divisors
-is free. -/
-theorem free_singularHomology_of_isEmpty_cell (n : ℕ) [IsEmpty (cell C (n + 1))] :
-    Module.Free k (((singularHomologyFunctor.{w} (ModuleCat.{w} k) n).obj M).obj
-      (TopCat.of C)) :=
-  have := free_singularHomology_complexBasePair_of_isEmpty_cell C M n
-  .of_equiv (asIso ((complexBasePair C).singularHomologyπ M n)).symm.toLinearEquiv
-
 /-- If an absolute Hausdorff CW complex `C` satisfies `cellDim C ≤ d`, its top singular homology
 `H_d(C; M)` with coefficients in a free module over a principal ideal ring without zero divisors
 is free. -/
@@ -412,7 +410,7 @@ theorem free_singularHomology_of_cellDim_le {d : ℕ}
     Module.Free k (((singularHomologyFunctor.{w} (ModuleCat.{w} k) d).obj M).obj
       (TopCat.of C)) :=
   have := RelCWComplex.isEmpty_cell_of_cellDim_le hdim (Nat.lt_succ_self d)
-  free_singularHomology_of_isEmpty_cell C M d
+  free_singularHomology_of_isEmpty_cell_succ C M d
 
 /-- Any space `Y` homotopy equivalent to a Hausdorff CW complex `C` of cellular dimension at most
 `d` has free top homology `H_d(Y; M)` over any principal ideal ring without zero divisors. -/
@@ -964,8 +962,7 @@ private lemma isAspherical_universalCover_step {X : Type w} [TopologicalSpace X]
   have _ := hx.pathConnectedSpace
   have hG : IsQuotientCoveringMap (UniversalCover.proj : UniversalCover x₀ → X)
       (FundamentalGroup X x₀) := UniversalCover.isQuotientCoveringMap
-  have _ := hG.isCoveringMap.contractibleSpace_preimage_univ_of_isAspherical
-    (UniversalCover.proj_basepointLift x₀) hx
+  have _ := hG.isCoveringMap.contractibleSpace_preimage_univ_of_isAspherical hx
   exact h hG
 
 namespace IsAspherical
@@ -1109,8 +1106,7 @@ theorem nonempty_groupHomology_trivial_iso_singular {G X : Type w} [Group G] [To
   obtain ⟨e⟩ := hX.nonempty_fundamentalGroupMulEquiv
   have hG : IsQuotientCoveringMap (UniversalCover.proj : UniversalCover x₀ → X)
       (FundamentalGroup X x₀) := UniversalCover.isQuotientCoveringMap
-  have _ := hG.isCoveringMap.contractibleSpace_preimage_univ_of_isAspherical
-    (UniversalCover.proj_basepointLift x₀) hX.isAspherical
+  have _ := hG.isCoveringMap.contractibleSpace_preimage_univ_of_isAspherical hX.isAspherical
   have hisoG : groupHomology (Rep.trivial R G R) n ≅
       groupHomology (Rep.trivial R (FundamentalGroup X x₀) R) n :=
     (groupHomology.mapIso e (LinearEquiv.refl R R) (fun _ ↦ LinearMap.ext fun _ ↦ rfl) n).symm
@@ -1253,10 +1249,12 @@ theorem torus_kZ2_1_witness :
   let T2Set : Set (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :=
     sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ×ˢ sphere (0 : EuclideanSpace ℝ (Fin 2)) 1
   let _ := cwComplexUniv T2Set
-  let t₀ : T2Set := ⟨(Sphere1.east.1, Sphere1.east.1), Sphere1.east.2, Sphere1.east.2⟩
-  let t₁ : T2Set := ⟨(-Sphere1.east.1, Sphere1.east.1), (-Sphere1.east).2, Sphere1.east.2⟩
+  let t₀ : T2Set :=
+      ⟨(Sphere1.east.val, Sphere1.east.val), Sphere1.east.property, Sphere1.east.property⟩
+  let t₁ : T2Set :=
+      ⟨(-Sphere1.east.val, Sphere1.east.val), (-Sphere1.east).property, Sphere1.east.property⟩
   have hnt : Nontrivial T2Set := ⟨⟨t₀, t₁, fun h ↦ by
-    have h0 := congrArg (fun x : T2Set ↦ x.1.1 0) h
+    have h0 := congrArg (fun x : T2Set ↦ x.val.1 0) h
     have hval : (1 : ℝ) = -1 := by simpa [t₀, t₁, Sphere1.coe_east] using h0
     norm_num at hval⟩⟩
   have hdim : RelCWComplex.cellDim (univ : Set T2Set) = (2 : ℕ∞) := by

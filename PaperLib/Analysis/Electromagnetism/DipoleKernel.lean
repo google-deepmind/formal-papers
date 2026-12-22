@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.InnerProductSpace.RankOne
@@ -12,17 +13,22 @@ public import TauCeti.Analysis.InnerProductSpace.RankOne
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Electrostatic Dipole Field Kernel and Axial Rotations
 
 This module develops rank-one orthogonal projections along a vector and the electrostatic dipole
-field kernel on a general real inner product space, together with its three-dimensional Euclidean
-specialization and axial rotations about the third coordinate axis.
+field kernel on a general real inner product space, together with its canonical Euclidean matrix
+representations and bridges, three-dimensional Euclidean specialization, and axial rotations about
+the third coordinate axis.
 
 For a vector $x$ in a real inner product space $E$, the parallel and perpendicular orthogonal
 projections are $P_\parallel(x) = \|x\|^{-2} (x \otimes x)$ and $P_\perp(x) = I - P_\parallel(x)$
-(extended by $P_\parallel(0) = 0$ and $P_\perp(0) = I$). The electrostatic dipole field kernel is
+(extended by $P_\parallel(0) = 0$ and $P_\perp(0) = I$). On `EuclideanSpace ℝ ι`, the canonical
+matrix representations `Electromagnetism.projParallelMatrix` and `Electromagnetism.projPerpMatrix`
+are defined via the `Matrix.toEuclideanCLM` equivalence, providing a unified projector formulation
+for coordinate matrix kernels. The electrostatic dipole field kernel is
 $$K(x) = -\frac{1}{4\pi \|x\|^3} \bigl(I - 3 P_\parallel(x)\bigr)
   = -\frac{1}{4\pi \|x\|^3} \bigl(P_\perp(x) - 2 P_\parallel(x)\bigr).$$
 We prove its algebraic, symmetry, scaling, isometry-equivariance, operator-norm, smoothness,
@@ -41,6 +47,16 @@ opposite-signed eigenvalue witnesses on $\mathbb{R}^3$.
   `Electromagnetism.projPerp_smul`, `Electromagnetism.projParallel_linearIsometryEquiv`,
   `Electromagnetism.projPerp_linearIsometryEquiv`, `Electromagnetism.norm_projParallel_le_one`,
   `Electromagnetism.norm_projPerp_le_one`.
+* Euclidean matrix representations and CLM bridges: `Electromagnetism.projParallelMatrix`,
+  `Electromagnetism.projPerpMatrix`, `Electromagnetism.toEuclideanCLM_projParallelMatrix`,
+  `Electromagnetism.toEuclideanCLM_projPerpMatrix`, `Electromagnetism.projParallelMatrix_apply`,
+  `Electromagnetism.projPerpMatrix_eq_one_sub`, `Electromagnetism.projParallelMatrix_mul_self`,
+  `Electromagnetism.projPerpMatrix_mul_self`,
+  `Electromagnetism.projParallelMatrix_mul_projPerpMatrix`,
+  `Electromagnetism.projPerpMatrix_mul_projParallelMatrix`,
+  `Electromagnetism.trace_projParallelMatrix`, `Electromagnetism.trace_projPerpMatrix`,
+  `Electromagnetism.projParallelMatrix_orthogonalGroup`,
+  `Electromagnetism.projPerpMatrix_orthogonalGroup`.
 * Electrostatic dipole field kernel: `Electromagnetism.dipoleKernel`,
   `Electromagnetism.dipoleKernel_smul`, `Electromagnetism.dipoleKernel_smul_pos`,
   `Electromagnetism.dipoleKernel_eq_projPerp_sub_two_projParallel`,
@@ -61,9 +77,15 @@ opposite-signed eigenvalue witnesses on $\mathbb{R}^3$.
   `Electromagnetism.norm_zRotation_single_zero_sub_linear_le`,
   `Electromagnetism.dipoleKernel_single_two_apply_single_two`,
   `Electromagnetism.dipoleKernel_single_two_apply_single_zero`.
+
+## References
+
+* Prashant K. Jha, Timothy Breitzman, Kaushik Dayal, *Discrete-to-Continuum Limits of Long-Range
+  Electrical Interactions in Nanostructures*, arXiv:2304.03769 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -86,16 +108,17 @@ def projParallel (t : E) : E →L[ℝ] E := TauCeti.rankOneDivNormSq ℝ t t
 `id - projParallel t` (and equal to `id` when `t = 0`). -/
 def projPerp (t : E) : E →L[ℝ] E := ContinuousLinearMap.id ℝ E - projParallel t
 
-theorem projParallel_def (t : E) : projParallel t = TauCeti.rankOneDivNormSq ℝ t t := rfl
+theorem projParallel_def (t : E) : projParallel t = TauCeti.rankOneDivNormSq ℝ t t := by rfl
 
-theorem projPerp_def (t : E) : projPerp t = ContinuousLinearMap.id ℝ E - projParallel t := rfl
+theorem projPerp_def (t : E) : projPerp t = ContinuousLinearMap.id ℝ E - projParallel t := by
+  rfl
 
 @[simp]
 theorem projParallel_apply (t v : E) : projParallel t v = (⟪t, v⟫_ℝ / ‖t‖ ^ 2) • t := by
   simp [projParallel_def, TauCeti.rankOneDivNormSq_apply, div_eq_inv_mul]
 
 /-- Pointwise formula for the perpendicular projection as `v - projParallel t v`. -/
-theorem projPerp_apply_eq_sub (t v : E) : projPerp t v = v - projParallel t v := rfl
+theorem projPerp_apply_eq_sub (t v : E) : projPerp t v = v - projParallel t v := by rfl
 
 @[simp]
 theorem projPerp_apply (t v : E) : projPerp t v = v - (⟪t, v⟫_ℝ / ‖t‖ ^ 2) • t := by
@@ -242,6 +265,251 @@ theorem projPerp_apply_of_inner_zero {t v : E} (h : ⟪t, v⟫_ℝ = 0) : projPe
 
 end RankOneProjections
 
+/-! ### Matrix Representations and CLM Bridges on Euclidean Spaces -/
+
+section EuclideanMatrixBridge
+
+open scoped Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Matrix representation of `Electromagnetism.projParallel` on `EuclideanSpace ℝ ι` in the
+standard orthonormal basis, defined via `Matrix.toEuclideanCLM`. -/
+def projParallelMatrix (x : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
+  (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm (projParallel x)
+
+/-- Matrix representation of `Electromagnetism.projPerp` on `EuclideanSpace ℝ ι` in the
+standard orthonormal basis, defined via `Matrix.toEuclideanCLM`. -/
+def projPerpMatrix (x : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
+  (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm (projPerp x)
+
+theorem projParallelMatrix_def (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix x = (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm (projParallel x) := by
+  rfl
+
+theorem projPerpMatrix_def (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x = (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm (projPerp x) := by
+  rfl
+
+/-- The continuous linear operator associated to `projParallelMatrix x` is `projParallel x`. -/
+@[simp]
+theorem toEuclideanCLM_projParallelMatrix (x : EuclideanSpace ℝ ι) :
+    Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (projParallelMatrix x) = projParallel x :=
+  (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).apply_symm_apply _
+
+/-- The continuous linear operator associated to `projPerpMatrix x` is `projPerp x`. -/
+@[simp]
+theorem toEuclideanCLM_projPerpMatrix (x : EuclideanSpace ℝ ι) :
+    Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (projPerpMatrix x) = projPerp x :=
+  (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).apply_symm_apply _
+
+/-- `projParallelMatrix x` agrees with `LinearMap.toMatrix` in `EuclideanSpace.basisFun`. -/
+theorem projParallelMatrix_eq_toMatrix (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix x =
+      LinearMap.toMatrix (EuclideanSpace.basisFun ι ℝ).toBasis
+        (EuclideanSpace.basisFun ι ℝ).toBasis (projParallel x).toLinearMap :=
+  ContinuousLinearMap.toEuclideanCLM_symm_eq_toMatrix (projParallel x)
+
+/-- `projPerpMatrix x` agrees with `LinearMap.toMatrix` in `EuclideanSpace.basisFun`. -/
+theorem projPerpMatrix_eq_toMatrix (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x =
+      LinearMap.toMatrix (EuclideanSpace.basisFun ι ℝ).toBasis
+        (EuclideanSpace.basisFun ι ℝ).toBasis (projPerp x).toLinearMap :=
+  ContinuousLinearMap.toEuclideanCLM_symm_eq_toMatrix (projPerp x)
+
+/-- Complementary expression `projPerpMatrix x = 1 - projParallelMatrix x`. -/
+theorem projPerpMatrix_eq_one_sub (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x = 1 - projParallelMatrix x := by
+  rw [projPerpMatrix_def, projPerp_def]
+  change (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm (1 - projParallel x) =
+    1 - projParallelMatrix x
+  rw [map_sub, map_one, projParallelMatrix_def]
+
+/-- Entrywise formula for `projParallelMatrix x` (totalized to `0` at `x = 0`). -/
+@[simp]
+theorem projParallelMatrix_apply (x : EuclideanSpace ℝ ι) (i j : ι) :
+    projParallelMatrix x i j = (x i * x j) / ‖x‖ ^ 2 := by
+  have hcol :
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (projParallelMatrix x)
+          (EuclideanSpace.single j (1 : ℝ))).ofLp i =
+        (projParallel x (EuclideanSpace.single j (1 : ℝ))).ofLp i := by
+    rw [toEuclideanCLM_projParallelMatrix]
+  rw [Matrix.ofLp_toEuclideanCLM] at hcol
+  have hL : (projParallelMatrix x *ᵥ (EuclideanSpace.single j (1 : ℝ)).ofLp) i =
+      projParallelMatrix x i j := by
+    simp [Matrix.mulVec, dotProduct]
+  have hR : (projParallel x (EuclideanSpace.single j (1 : ℝ))).ofLp i =
+      (x i * x j) / ‖x‖ ^ 2 := by
+    rw [projParallel_apply]
+    simp only [EuclideanSpace.inner_single_right, PiLp.smul_apply, smul_eq_mul,
+      starRingEnd_apply, star_trivial]
+    ring
+  exact (hL.symm.trans hcol).trans hR
+
+/-- Entrywise formula for `projPerpMatrix x`. -/
+@[simp]
+theorem projPerpMatrix_apply (x : EuclideanSpace ℝ ι) (i j : ι) :
+    projPerpMatrix x i j = (1 : Matrix ι ι ℝ) i j - projParallelMatrix x i j := by
+  rw [projPerpMatrix_eq_one_sub]; rfl
+
+@[simp]
+theorem projParallelMatrix_zero : projParallelMatrix (0 : EuclideanSpace ℝ ι) = 0 := by
+  simp [projParallelMatrix_def]
+
+@[simp]
+theorem projPerpMatrix_zero : projPerpMatrix (0 : EuclideanSpace ℝ ι) = 1 := by
+  simp [projPerpMatrix_eq_one_sub]
+
+@[simp]
+theorem projParallelMatrix_neg (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix (-x) = projParallelMatrix x := by
+  simp [projParallelMatrix_def]
+
+@[simp]
+theorem projPerpMatrix_neg (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix (-x) = projPerpMatrix x := by
+  simp [projPerpMatrix_eq_one_sub]
+
+/-- Nonzero scalar dilation invariance of `projParallelMatrix`. -/
+theorem projParallelMatrix_smul {c : ℝ} (hc : c ≠ 0) (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix (c • x) = projParallelMatrix x := by
+  simp [projParallelMatrix_def, projParallel_smul hc]
+
+/-- Nonzero scalar dilation invariance of `projPerpMatrix`. -/
+theorem projPerpMatrix_smul {c : ℝ} (hc : c ≠ 0) (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix (c • x) = projPerpMatrix x := by
+  simp [projPerpMatrix_eq_one_sub, projParallelMatrix_smul hc]
+
+@[simp]
+theorem projParallelMatrix_transpose (x : EuclideanSpace ℝ ι) :
+    (projParallelMatrix x)ᵀ = projParallelMatrix x := by
+  ext i j; simp [mul_comm]
+
+@[simp]
+theorem projPerpMatrix_transpose (x : EuclideanSpace ℝ ι) :
+    (projPerpMatrix x)ᵀ = projPerpMatrix x := by
+  simp [projPerpMatrix_eq_one_sub]
+
+@[simp]
+theorem projParallelMatrix_add_projPerpMatrix (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix x + projPerpMatrix x = 1 := by
+  simp [projPerpMatrix_eq_one_sub]
+
+@[simp]
+theorem projPerpMatrix_add_projParallelMatrix (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x + projParallelMatrix x = 1 := by
+  simp [projPerpMatrix_eq_one_sub]
+
+/-- Action of `projParallelMatrix x` on vectors agrees with `projParallel x`. -/
+theorem projParallelMatrix_mulVec (x v : EuclideanSpace ℝ ι) :
+    WithLp.toLp 2 (projParallelMatrix x *ᵥ v.ofLp) = projParallel x v := by
+  rw [← Matrix.toEuclideanCLM_toLp, toEuclideanCLM_projParallelMatrix]
+
+/-- Action of `projPerpMatrix x` on vectors agrees with `projPerp x`. -/
+theorem projPerpMatrix_mulVec (x v : EuclideanSpace ℝ ι) :
+    WithLp.toLp 2 (projPerpMatrix x *ᵥ v.ofLp) = projPerp x v := by
+  rw [← Matrix.toEuclideanCLM_toLp, toEuclideanCLM_projPerpMatrix]
+
+/-- Idempotence of `projParallelMatrix`. -/
+@[simp]
+theorem projParallelMatrix_mul_self (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix x * projParallelMatrix x = projParallelMatrix x := by
+  apply (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).injective
+  refine ContinuousLinearMap.ext fun v => ?_
+  change WithLp.toLp 2 ((projParallelMatrix x * projParallelMatrix x) *ᵥ v.ofLp) =
+    WithLp.toLp 2 (projParallelMatrix x *ᵥ v.ofLp)
+  rw [← Matrix.mulVec_mulVec, projParallelMatrix_mulVec, projParallelMatrix_mulVec]
+  exact DFunLike.congr_fun (projParallel_idem x) v
+
+/-- Idempotence of `projPerpMatrix`. -/
+@[simp]
+theorem projPerpMatrix_mul_self (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x * projPerpMatrix x = projPerpMatrix x := by
+  apply (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).injective
+  refine ContinuousLinearMap.ext fun v => ?_
+  change WithLp.toLp 2 ((projPerpMatrix x * projPerpMatrix x) *ᵥ v.ofLp) =
+    WithLp.toLp 2 (projPerpMatrix x *ᵥ v.ofLp)
+  rw [← Matrix.mulVec_mulVec, projPerpMatrix_mulVec, projPerpMatrix_mulVec]
+  exact DFunLike.congr_fun (projPerp_idem x) v
+
+/-- Mutual orthogonality `projParallelMatrix x * projPerpMatrix x = 0`. -/
+@[simp]
+theorem projParallelMatrix_mul_projPerpMatrix (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix x * projPerpMatrix x = 0 := by
+  rw [projPerpMatrix_eq_one_sub, mul_sub, mul_one, projParallelMatrix_mul_self, sub_self]
+
+/-- Mutual orthogonality `projPerpMatrix x * projParallelMatrix x = 0`. -/
+@[simp]
+theorem projPerpMatrix_mul_projParallelMatrix (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix x * projParallelMatrix x = 0 := by
+  rw [projPerpMatrix_eq_one_sub, sub_mul, one_mul, projParallelMatrix_mul_self, sub_self]
+
+/-- Every entry of `projParallelMatrix x` has absolute value at most `1`. -/
+theorem abs_projParallelMatrix_apply_le_one (x : EuclideanSpace ℝ ι) (i j : ι) :
+    |projParallelMatrix x i j| ≤ 1 := by
+  by_cases hx : x = 0
+  · subst hx; simp
+  · rw [projParallelMatrix_apply, abs_div, abs_mul, abs_of_nonneg (sq_nonneg ‖x‖), sq]
+    exact div_le_one_of_le₀
+      (mul_le_mul (PiLp.norm_apply_le x i) (PiLp.norm_apply_le x j) (abs_nonneg _) (norm_nonneg x))
+      (mul_nonneg (norm_nonneg x) (norm_nonneg x))
+
+/-- Trace of `projParallelMatrix x` equals `1` for every nonzero `x`. -/
+theorem trace_projParallelMatrix {x : EuclideanSpace ℝ ι} (hx : x ≠ 0) :
+    (projParallelMatrix x).trace = 1 := by
+  have hn2 : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hx)
+  have hsum : ∑ i : ι, x i * x i = ‖x‖ ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq]; simp_rw [sq]
+  simp only [Matrix.trace, Matrix.diag, projParallelMatrix_apply]
+  rw [← Finset.sum_div, hsum, div_self hn2]
+
+/-- Trace of `projPerpMatrix x` equals `card ι - 1` for every nonzero `x`. -/
+theorem trace_projPerpMatrix {x : EuclideanSpace ℝ ι} (hx : x ≠ 0) :
+    (projPerpMatrix x).trace = (Fintype.card ι : ℝ) - 1 := by
+  rw [projPerpMatrix_eq_one_sub, Matrix.trace_sub, Matrix.trace_one, trace_projParallelMatrix hx]
+
+/-- Orthogonal equivariance of `projParallelMatrix`. -/
+theorem projParallelMatrix_orthogonalGroup
+    {Q : Matrix ι ι ℝ} (hQ : Q ∈ Matrix.orthogonalGroup ι ℝ) (x : EuclideanSpace ℝ ι) :
+    projParallelMatrix (WithLp.toLp 2 (Q *ᵥ x.ofLp)) = Q * projParallelMatrix x * Qᵀ := by
+  let U : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
+    Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨Q, hQ⟩
+  have hUx : U x = WithLp.toLp 2 (Q *ᵥ x.ofLp) :=
+    Matrix.UnitaryGroup.toLinearIsometryEquiv_apply ⟨Q, hQ⟩ x
+  have hU_clm : U.toContinuousLinearEquiv.toContinuousLinearMap =
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) Q := by
+    ext v i
+    simp [U, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
+  have hUsymm_clm : U.symm.toContinuousLinearEquiv.toContinuousLinearMap =
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) Qᵀ := by
+    refine ContinuousLinearMap.ext fun v => ?_
+    change U.symm v = Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) Qᵀ v
+    rw [show U.symm v = Matrix.UnitaryGroup.toLinearIsometryEquiv (⟨Q, hQ⟩⁻¹) v from
+      (Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply ⟨Q, hQ⟩ v).symm,
+      Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, ← Matrix.toEuclideanCLM_toLp]
+    rfl
+  have hclm : ∀ (M : Matrix ι ι ℝ) (w : EuclideanSpace ℝ ι),
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) M w = WithLp.toLp 2 (M *ᵥ w.ofLp) :=
+    fun M w => Matrix.toEuclideanCLM_toLp M w.ofLp
+  apply (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).injective
+  refine ContinuousLinearMap.ext fun v => ?_
+  change Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
+      (projParallelMatrix (WithLp.toLp 2 (Q *ᵥ x.ofLp))) v =
+    Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (Q * projParallelMatrix x * Qᵀ) v
+  rw [hclm, projParallelMatrix_mulVec, ← hUx, projParallel_linearIsometryEquiv]
+  simp only [ContinuousLinearMap.comp_apply, hU_clm, hUsymm_clm,
+    ← toEuclideanCLM_projParallelMatrix, hclm, ← Matrix.mulVec_mulVec, Matrix.mul_assoc]
+
+/-- Orthogonal equivariance of `projPerpMatrix`. -/
+theorem projPerpMatrix_orthogonalGroup
+    {Q : Matrix ι ι ℝ} (hQ : Q ∈ Matrix.orthogonalGroup ι ℝ) (x : EuclideanSpace ℝ ι) :
+    projPerpMatrix (WithLp.toLp 2 (Q *ᵥ x.ofLp)) = Q * projPerpMatrix x * Qᵀ := by
+  have hQQt : Q * Qᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (n := ι) (R := ℝ)).mp hQ
+  rw [projPerpMatrix_eq_one_sub, projParallelMatrix_orthogonalGroup hQ, projPerpMatrix_eq_one_sub,
+    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hQQt]
+
+end EuclideanMatrixBridge
+
 /-! ### Electrostatic Dipole Field Kernel -/
 
 section DipoleKernel
@@ -256,7 +524,7 @@ def dipoleKernel (x : E) : E →L[ℝ] E :=
 
 theorem dipoleKernel_def (x : E) :
     dipoleKernel x =
-      (-(4 * Real.pi * ‖x‖ ^ 3)⁻¹) • (ContinuousLinearMap.id ℝ E - (3 : ℝ) • projParallel x) :=
+      (-(4 * Real.pi * ‖x‖ ^ 3)⁻¹) • (ContinuousLinearMap.id ℝ E - (3 : ℝ) • projParallel x) := by
   rfl
 
 /-- Pointwise action of `dipoleKernel x` on `v` in terms of `projParallel x v`. -/
@@ -498,9 +766,10 @@ theorem continuousAt_dipoleKernel {x : E} (hx : x ≠ 0) :
 
 /-- Explicit positive constant `18 / (4π)` governing the Fréchet derivative decay
 `‖Df(x)‖ ≤ C / ‖x‖⁴` of the electrostatic dipole field kernel. -/
+@[expose]
 def dipoleKernelDerivConst : ℝ := 18 / (4 * Real.pi)
 
-theorem dipoleKernelDerivConst_def : dipoleKernelDerivConst = 18 / (4 * Real.pi) := rfl
+theorem dipoleKernelDerivConst_def : dipoleKernelDerivConst = 18 / (4 * Real.pi) := by rfl
 
 /-- Positivity of `dipoleKernelDerivConst`. -/
 theorem dipoleKernelDerivConst_pos : 0 < dipoleKernelDerivConst := by
@@ -727,15 +996,15 @@ def zRotation (α : ℝ) : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSp
 
 @[simp]
 theorem zRotation_apply_zero (α : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    (zRotation α x).ofLp 0 = Real.cos α * x.ofLp 0 - Real.sin α * x.ofLp 1 := rfl
+    (zRotation α x).ofLp 0 = Real.cos α * x.ofLp 0 - Real.sin α * x.ofLp 1 := by rfl
 
 @[simp]
 theorem zRotation_apply_one (α : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    (zRotation α x).ofLp 1 = Real.sin α * x.ofLp 0 + Real.cos α * x.ofLp 1 := rfl
+    (zRotation α x).ofLp 1 = Real.sin α * x.ofLp 0 + Real.cos α * x.ofLp 1 := by rfl
 
 @[simp]
 theorem zRotation_apply_two (α : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    (zRotation α x).ofLp 2 = x.ofLp 2 := rfl
+    (zRotation α x).ofLp 2 = x.ofLp 2 := by rfl
 
 @[simp]
 theorem zRotation_zero :

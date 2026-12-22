@@ -347,8 +347,8 @@ theorem Design.eval_of_le {F : Finset (MvPolynomial σ R)} {d : ℕ}
 @[simp, grind =]
 theorem Design.toLinearMap_apply {F : Finset (MvPolynomial σ R)} {d : ℕ}
     (ω : Design R F d) (g : MvPolynomial.restrictTotalDegree σ R d) :
-    ω.toLinearMap g = ω.eval g.1 :=
-  (ω.eval_of_le ((MvPolynomial.mem_restrictTotalDegree σ d g.1).mp g.2)).symm
+    ω.toLinearMap g = ω.eval g.val :=
+  (ω.eval_of_le ((MvPolynomial.mem_restrictTotalDegree σ d g.val).mp g.property)).symm
 
 @[simp, grind =]
 theorem Design.eval_one {F : Finset (MvPolynomial σ R)} {d : ℕ} (ω : Design R F d) :
@@ -424,7 +424,7 @@ noncomputable def Design.ofSolution {F : Finset (MvPolynomial σ R)} (d : ℕ)
 @[simp, grind =]
 theorem Design.ofSolution_toLinearMap_apply {F : Finset (MvPolynomial σ R)} {d : ℕ}
     {a : σ → R} (ha : IsSolution F a) (g : MvPolynomial.restrictTotalDegree σ R d) :
-    (Design.ofSolution d ha).toLinearMap g = MvPolynomial.eval a g.1 := rfl
+    (Design.ofSolution d ha).toLinearMap g = MvPolynomial.eval a g.val := rfl
 
 /-- On polynomials of degree at most `d`, `Design.ofSolution` equals `MvPolynomial.eval a`. -/
 theorem Design.ofSolution_eval_of_le {F : Finset (MvPolynomial σ R)} {d : ℕ}
@@ -467,8 +467,8 @@ private lemma single_add_sub_single_one {m : σ →₀ ℕ} {x : σ} (hx : 0 < m
     Finsupp.single x 1 + (m - Finsupp.single x 1) = m := by
   ext y; classical
   rcases eq_or_ne y x with rfl | hne
-  · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-  · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hne]; omega
+  · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hne]; omega
 
 private lemma eval_monomial_eq_of_no_conflict {F : Finset (MvPolynomial σ R)} {d : ℕ}
     (hd : 1 ≤ d) (ω : Design R F d)

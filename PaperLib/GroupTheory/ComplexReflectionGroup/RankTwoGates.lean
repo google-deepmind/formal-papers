@@ -65,7 +65,7 @@ theorem fixedSubmodule_eq_span_of_eigenbasis {K : Type*} [Field K]
     (g : (Fin 2 → K) →ₗ[K] (Fin 2 → K)).fixedSubmodule = K ∙ w := by
   have hu_ne : u ≠ 0 := by rintro rfl; simp at hdet
   refine le_antisymm (fun v hv ↦ ?_) ((Submodule.span_singleton_le_iff_mem w _).mpr hw)
-  rw [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_coe] at hv
+  rw [LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_toLinearMap] at hv
   have hdecomp := cramer_fin2 w u v
   have hgv : g ((w 0 * u 1 - w 1 * u 0) • v) =
       (v 0 * u 1 - v 1 * u 0) • w + ((w 0 * v 1 - w 1 * v 0) * c) • u := by

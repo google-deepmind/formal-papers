@@ -6,9 +6,11 @@ module
 
 public import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Hessian

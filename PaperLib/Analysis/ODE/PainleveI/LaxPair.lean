@@ -223,11 +223,11 @@ noncomputable def rotAlpha : ℂ := Complex.exp (((Real.pi / 5 : ℝ) : ℂ) * C
 lemma rotAlpha_def : rotAlpha = Complex.exp (((Real.pi / 5 : ℝ) : ℂ) * Complex.I) := by rfl
 
 lemma rotAlpha_sq : rotAlpha ^ 2 = rotOmega := by
-  rw [rotAlpha, rotOmega_def, ← Complex.exp_nat_mul]
+  rw [rotAlpha, rotOmega_def, ← exp_natCast_mul]
   congr 1; push_cast; ring
 
 lemma rotAlpha_pow_five : rotAlpha ^ 5 = -1 := by
-  rw [rotAlpha, ← Complex.exp_nat_mul]
+  rw [rotAlpha, ← exp_natCast_mul]
   have h : (5 : ℕ) * (((Real.pi / 5 : ℝ) : ℂ) * Complex.I) = (Real.pi : ℂ) * Complex.I := by
     push_cast; ring
   rw [h, Complex.exp_pi_mul_I]

@@ -30,6 +30,11 @@ normed spaces.
 - `exists_isKakutaniFixedPtOn_of_isCompact_of_convex`, `kakutaniFixedPtOn`: Kakutani's fixed-point
   theorem and canonical selector on nonempty compact convex subsets of finite-dimensional real
   normed spaces.
+
+## References
+
+* Issa Mohamadi, *The first common fixed point theorem for commutative set-valued mappings*,
+  arXiv:1707.06098 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -236,11 +241,11 @@ theorem hasClosedGraphOn_iff_seq [TopologicalSpace X] [FirstCountableTopology X]
     rw [hasClosedGraphOn_iff, ← isSeqClosed_iff_isClosed]
     intro pseq p hp_mem htp
     have htx : Tendsto (fun n ↦ ((pseq n).1 : X)) atTop (𝓝 (p.1 : X)) :=
-      (continuous_subtype_val.comp continuous_fst).tendsto p |>.comp htp
+      (continuous_subtypeVal.comp continuous_fst).tendsto p |>.comp htp
     have hty : Tendsto (fun n ↦ ((pseq n).2 : X)) atTop (𝓝 (p.2 : X)) :=
-      (continuous_subtype_val.comp continuous_snd).tendsto p |>.comp htp
-    exact hseq (fun n ↦ (pseq n).1) (fun n ↦ (pseq n).2) p.1.2 p.2.2
-      (fun n ↦ (pseq n).1.2) (fun n ↦ (pseq n).2.2) hp_mem htx hty
+      (continuous_subtypeVal.comp continuous_snd).tendsto p |>.comp htp
+    exact hseq (fun n ↦ (pseq n).1) (fun n ↦ (pseq n).2) p.1.property p.2.property
+      (fun n ↦ (pseq n).1.property) (fun n ↦ (pseq n).2.property) hp_mem htx hty
 
 /-- Monotonicity of `HasClosedGraphOn` under restriction to a smaller subset $L \subseteq K$. -/
 lemma HasClosedGraphOn.mono [TopologicalSpace X] {K L : Set X} {Φ : X → Set X} (hLK : L ⊆ K)
@@ -254,12 +259,12 @@ lemma HasClosedGraphOn.mono [TopologicalSpace X] {K L : Set X} {Φ : X → Set X
 correspondence $x \mapsto \{f(x)\}$ has a closed graph on $K$. -/
 lemma hasClosedGraphOn_singleton_of_continuousOn [TopologicalSpace X] [T2Space X] {K : Set X}
     {f : X → X} (hf : ContinuousOn f K) : HasClosedGraphOn K (fun x ↦ {f x}) := by
-  have hcont1 : Continuous (fun p : K × K ↦ f p.1.1) :=
-    hf.comp_continuous (continuous_subtype_val.comp continuous_fst) (fun p ↦ p.1.2)
+  have hcont1 : Continuous (fun p : K × K ↦ f p.1.val) :=
+    hf.comp_continuous (continuous_subtypeVal.comp continuous_fst) (fun p ↦ p.1.property)
   have hcont2 : Continuous (fun p : K × K ↦ (p.2 : X)) :=
-    continuous_subtype_val.comp continuous_snd
+    continuous_subtypeVal.comp continuous_snd
   have heq : correspondenceSubspaceGraph K (fun x ↦ {f x}) =
-      {p : K × K | (p.2 : X) = f p.1.1} := by
+      {p : K × K | (p.2 : X) = f p.1.val} := by
     ext p
     simp
   rw [hasClosedGraphOn_iff, heq]

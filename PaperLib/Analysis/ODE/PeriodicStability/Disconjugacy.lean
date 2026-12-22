@@ -27,6 +27,11 @@ This module proves strict positivity of the shifted damped Hill Dirichlet quadra
   real matrices satisfying the Schur–Cohn inequalities.
 - `ODE.schurCohn_monodromy_of_le_dampedTorres`: determinant contraction `M.det ∈ (0, 1)` and
   strict Schur–Cohn trace bounds `0 < 1 ± M.trace + M.det` for the monodromy matrix.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

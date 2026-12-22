@@ -92,6 +92,11 @@ represented canonically as vector subspaces
   `MvPolynomial.hyperplaneMultipleSubmodule_finrank_and_reducible_rat`,
   `MvPolynomial.exists_irreducible_mem_hyperplaneMultipleSubmodule_zero_rat`,
   `Submodule.exists_notMem_biUnion_fails_zmod_two`
+
+## References
+
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,14 +150,14 @@ theorem exists_mem_notMem_biUnion_of_card_lt {K V ι : Type*} [Field K] [AddComm
     (hS : ∀ i ∈ s, ¬ W ≤ S i) (hcard : (s.card : ℕ∞) < ENat.card K) :
     ∃ v ∈ W, ∀ i ∈ s, v ∉ S i := by
   classical
-  have hne : ∀ i : s, (S i.1).comap W.subtype ≠ ⊤ := fun i htop ↦
-    hS i.1 i.2 fun v hv ↦ by
+  have hne : ∀ i : s, (S i.val).comap W.subtype ≠ ⊤ := fun i htop ↦
+    hS i.val i.property fun v hv ↦ by
       have hmem : (⟨v, hv⟩ : W) ∈ (⊤ : Submodule K W) := trivial
       rw [← htop] at hmem
       exact hmem
   have hcard' : (Finset.univ : Finset s).card < ENat.card K := by simpa using hcard
   have hsub := Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt
-    (Finset.univ : Finset s) (fun i : s ↦ (S i.1).comap W.subtype) hne hcard'
+    (Finset.univ : Finset s) (fun i : s ↦ (S i.val).comap W.subtype) hne hcard'
   rw [Set.ssubset_univ_iff, ne_eq] at hsub
   simp only [Finset.mem_univ, Set.iUnion_true, Set.iUnion_eq_univ_iff, not_forall,
     not_exists] at hsub
@@ -358,11 +363,11 @@ theorem mem_hyperplaneMultipleSubmodule_iff_X_dvd {K : Type*} [Field K] {n d : �
     by_cases hf0 : (f : MvPolynomial (Fin (n + 1)) K) = 0
     · exact ⟨0, Submodule.zero_mem _, by simp [hf0]⟩
     · have hg0 : g ≠ 0 := fun hg' ↦ hf0 (by simp [hfg, hg'])
-      have hmul_hom : (X 0 * g).IsHomogeneous (d + 1) := hfg ▸ f.2
+      have hmul_hom : (X 0 * g).IsHomogeneous (d + 1) := hfg ▸ f.property
       have hg_hom := IsHomogeneous.of_mul_right hmul_hom (X_ne_zero 0)
       have hg_deg : g.totalDegree = d := by
         have hdeg := totalDegree_mul_of_isDomain (X_ne_zero (R := K) (0 : Fin (n + 1))) hg0
-        rw [← hfg, f.2.totalDegree hf0, totalDegree_X] at hdeg
+        rw [← hfg, f.property.totalDegree hf0, totalDegree_X] at hdeg
         omega
       exact ⟨g, (mem_homogeneousSubmodule d g).mpr (hg_deg ▸ hg_hom), hfg⟩
 
@@ -371,7 +376,7 @@ theorem finrank_hyperplaneMultipleSubmodule (K : Type*) [Field K] (n d : ℕ) :
     Module.finrank K (hyperplaneMultipleSubmodule K n d) = (n + d).choose n := by
   let mulX0 : homogeneousSubmodule (Fin (n + 1)) K d →ₗ[K]
       homogeneousSubmodule (Fin (n + 1)) K (d + 1) :=
-    { toFun := fun g ↦ ⟨X 0 * g.1, by simpa [add_comm] using (isHomogeneous_X K 0).mul g.2⟩
+    { toFun := fun g ↦ ⟨X 0 * g.val, by simpa [add_comm] using (isHomogeneous_X K 0).mul g.property⟩
       map_add' := fun g₁ g₂ ↦ Subtype.ext (by simp [mul_add])
       map_smul' := fun c g ↦ Subtype.ext (by simp [smul_eq_C_mul]; ring) }
   have hinj : Function.Injective mulX0 := by
@@ -384,7 +389,7 @@ theorem finrank_hyperplaneMultipleSubmodule (K : Type*) [Field K] (n d : ℕ) :
     simp only [LinearMap.mem_range, mem_hyperplaneMultipleSubmodule_iff]
     constructor
     · rintro ⟨g, rfl⟩
-      exact ⟨g.1, g.2, rfl⟩
+      exact ⟨g.val, g.property, rfl⟩
     · rintro ⟨g, hg, hfg⟩
       exact ⟨⟨g, hg⟩, Subtype.ext hfg.symm⟩
   rw [← hrange, LinearMap.finrank_range_of_inj hinj, finrank_homogeneousSubmodule_fin_succ]
@@ -398,7 +403,7 @@ theorem not_irreducible_of_mem_hyperplaneMultipleSubmodule {K : Type*} [Field K]
   · rw [hf0]
     exact not_irreducible_zero
   obtain ⟨g, hg, hfg⟩ := mem_hyperplaneMultipleSubmodule_iff.mp hf
-  rw [f.2.irreducible_iff_not_exists_mul hf0 (by omega), not_not]
+  rw [f.property.irreducible_iff_not_exists_mul hf0 (by omega), not_not]
   exact ⟨1, d, le_rfl, hd, add_comm 1 d, X 0, g, isHomogeneous_X K 0, hg, hfg⟩
 
 /-- The projective linear system of degree-`(d + 1)` hypersurfaces in `ℙⁿ(K)` containing the
@@ -470,7 +475,7 @@ theorem eq_bot_of_common_dvd_zero {K : Type*} [Field K] {n : ℕ}
   by_contra hf0
   have hf_ne : (f : MvPolynomial (Fin (n + 1)) K) ≠ 0 := Subtype.coe_injective.ne hf0
   have hf_unit : IsUnit (f : MvPolynomial (Fin (n + 1)) K) :=
-    (isUnit_iff_totalDegree_eq_zero hf_ne).mpr (f.2.totalDegree hf_ne)
+    (isUnit_iff_totalDegree_eq_zero hf_ne).mpr (f.property.totalDegree hf_ne)
   exact hgu (isUnit_of_dvd_unit (hdiv f hfW) hf_unit)
 
 /-- **Fixed-component dimension bound**: if every element of `W` is divisible by a fixed non-unit
@@ -493,19 +498,19 @@ theorem finrank_le_choose_of_common_dvd {K : Type*} [Field K] {n d : ℕ}
   obtain ⟨q₀, hq₀⟩ := hdiv f₀ hf₀W
   have hq₀_ne : q₀ ≠ 0 := fun hq ↦ hf₀_ne (by simp [hq₀, hq])
   have hg_hom : g.IsHomogeneous g.totalDegree :=
-    IsHomogeneous.of_mul_left (hq₀ ▸ f₀.2) hq₀_ne
+    IsHomogeneous.of_mul_left (hq₀ ▸ f₀.property) hq₀_ne
   have hg_pos : 1 ≤ g.totalDegree := by
     have h0 : g.totalDegree ≠ 0 := fun hdeg ↦ hgu ((isUnit_iff_totalDegree_eq_zero hg0).mpr hdeg)
     exact Nat.pos_of_ne_zero h0
   have hg_le : g.totalDegree ≤ d := by
     have hdeg := totalDegree_mul_of_isDomain hg0 hq₀_ne
-    rw [← hq₀, f₀.2.totalDegree hf₀_ne] at hdeg
+    rw [← hq₀, f₀.property.totalDegree hf₀_ne] at hdeg
     omega
   set k := g.totalDegree
   let mulG : homogeneousSubmodule (Fin (n + 1)) K (d - k) →ₗ[K]
       homogeneousSubmodule (Fin (n + 1)) K d :=
-    { toFun := fun q ↦ ⟨g * q.1, by
-        simpa [Nat.add_sub_cancel' hg_le] using hg_hom.mul q.2⟩
+    { toFun := fun q ↦ ⟨g * q.val, by
+        simpa [Nat.add_sub_cancel' hg_le] using hg_hom.mul q.property⟩
       map_add' := fun q₁ q₂ ↦ Subtype.ext (by simp [mul_add])
       map_smul' := fun c q ↦ Subtype.ext (by simp [smul_eq_C_mul]; ring) }
   have hle_range : W ≤ LinearMap.range mulG := by
@@ -515,10 +520,10 @@ theorem finrank_le_choose_of_common_dvd {K : Type*} [Field K] {n d : ℕ}
     · exact ⟨0, Subtype.ext (by simp [mulG, hf0])⟩
     · obtain ⟨q, hq⟩ := hdiv f hfW
       have hq_ne : q ≠ 0 := fun hq' ↦ hf0 (by simp [hq, hq'])
-      have hq_hom := IsHomogeneous.of_mul_right (hq ▸ f.2) hg0
+      have hq_hom := IsHomogeneous.of_mul_right (hq ▸ f.property) hg0
       have hq_deg : q.totalDegree = d - k := by
         have hdeg := totalDegree_mul_of_isDomain hg0 hq_ne
-        rw [← hq, f.2.totalDegree hf0] at hdeg
+        rw [← hq, f.property.totalDegree hf0] at hdeg
         omega
       exact ⟨⟨q, (mem_homogeneousSubmodule (d - k) q).mpr (hq_deg ▸ hq_hom)⟩,
         Subtype.ext hq.symm⟩
@@ -607,19 +612,19 @@ at a projective point `P ∈ ℙⁿ(E)` over a field extension `E / K`. -/
     intro f₁ f₂ hf₁ hf₂
     change P ∈ ((f₁ + f₂ : homogeneousSubmodule (Fin (n + 1)) K d) :
       MvPolynomial (Fin (n + 1)) K).projectiveZeroSet E
-    rw [(f₁ + f₂).2.mem_projectiveZeroSet_iff_aeval_rep]
+    rw [(f₁ + f₂).property.mem_projectiveZeroSet_iff_aeval_rep]
     have h₁ : aeval P.rep (f₁ : MvPolynomial (Fin (n + 1)) K) = 0 :=
-      (f₁.2.mem_projectiveZeroSet_iff_aeval_rep P).mp hf₁
+      (f₁.property.mem_projectiveZeroSet_iff_aeval_rep P).mp hf₁
     have h₂ : aeval P.rep (f₂ : MvPolynomial (Fin (n + 1)) K) = 0 :=
-      (f₂.2.mem_projectiveZeroSet_iff_aeval_rep P).mp hf₂
+      (f₂.property.mem_projectiveZeroSet_iff_aeval_rep P).mp hf₂
     simp [h₁, h₂]
   smul_mem' := by
     intro c f hf
     change P ∈ ((c • f : homogeneousSubmodule (Fin (n + 1)) K d) :
       MvPolynomial (Fin (n + 1)) K).projectiveZeroSet E
-    rw [(c • f).2.mem_projectiveZeroSet_iff_aeval_rep]
+    rw [(c • f).property.mem_projectiveZeroSet_iff_aeval_rep]
     have hf' : aeval P.rep (f : MvPolynomial (Fin (n + 1)) K) = 0 :=
-      (f.2.mem_projectiveZeroSet_iff_aeval_rep P).mp hf
+      (f.property.mem_projectiveZeroSet_iff_aeval_rep P).mp hf
     simp [smul_eq_C_mul, hf']
 
 /-- Definitional carrier formula for `MvPolynomial.vanishingSubmodule`. -/
@@ -650,7 +655,8 @@ theorem finrank_homogeneousSubmodule_le_add_vanishingSubmodule {K E : Type*} [Fi
       map_smul' := fun c f ↦ by simp [Algebra.smul_def] }
   have hker : LinearMap.ker evalP = vanishingSubmodule K d P := by
     ext f
-    rw [LinearMap.mem_ker, mem_vanishingSubmodule_iff, f.2.mem_projectiveZeroSet_iff_aeval_rep]
+    rw [LinearMap.mem_ker, mem_vanishingSubmodule_iff,
+        f.property.mem_projectiveZeroSet_iff_aeval_rep]
     rfl
   have hrn := LinearMap.finrank_range_add_finrank_ker evalP
   have hrange : Module.finrank K (LinearMap.range evalP) ≤ Module.finrank K E :=
@@ -688,7 +694,7 @@ theorem irreducible_of_mem_vanishingSubmodule_of_not_mem_projectiveZeroSet {K E 
     (hfP : f ∈ vanishingSubmodule K d P) (hf0 : f ≠ 0) :
     Irreducible (f : MvPolynomial (Fin (n + 1)) K) := by
   have hf_ne : (f : MvPolynomial (Fin (n + 1)) K) ≠ 0 := Subtype.coe_injective.ne hf0
-  rw [f.2.irreducible_iff_not_exists_mul hf_ne hd]
+  rw [f.property.irreducible_iff_not_exists_mul hf_ne hd]
   rintro ⟨d₁, d₂, hd₁, hd₂, hsum, g, h, hg, hh, hmul⟩
   have hg0 : g ≠ 0 := left_ne_zero_of_mul (hmul ▸ hf_ne)
   have hh0 : h ≠ 0 := right_ne_zero_of_mul (hmul ▸ hf_ne)

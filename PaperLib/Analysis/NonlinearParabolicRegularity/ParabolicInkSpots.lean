@@ -735,14 +735,14 @@ theorem parabolic_ink_spots_step (hn : 0 < n) {t₀ : ℝ} {k₀ : ℤ} {m₀ : 
     have hdisj_A : T''.PairwiseDisjoint (fun q ↦ A ∩ Q q) :=
       fun q₁ hq₁ q₂ hq₂ hne ↦ (hT''_disj hq₁ hq₂ hne).mono inter_subset_right inter_subset_right
     calc volume A = volume (⋃ q ∈ T'', A ∩ Q q) := congrArg volume hA_eq
-      _ = ∑' q : T'', volume (A ∩ Q q.1) := by
+      _ = ∑' q : T'', volume (A ∩ Q q.val) := by
           rw [biUnion_eq_iUnion, measure_iUnion (fun (q₁ q₂ : T'') hne ↦
             hdisj_A q₁.property q₂.property (Subtype.coe_ne_coe.mpr hne))
             (fun q ↦ (hUA.measurableSet.inter ((measurableSet_eCube k₀ m₀).prod
               measurableSet_Ico)).inter (measurableSet_pCube t₀ _ _ _))]
-      _ ≤ ∑' q : T'', ENNReal.ofReal δ * volume (Q q.1) :=
-          tsum_le_tsum fun q ↦ hT''_dens q.1 q.property
-      _ = ENNReal.ofReal δ * ∑' q : T'', volume (Q q.1) := ENNReal.tsum_mul_left
+      _ ≤ ∑' q : T'', ENNReal.ofReal δ * volume (Q q.val) :=
+          tsum_le_tsum fun q ↦ hT''_dens q.val q.property
+      _ = ENNReal.ofReal δ * ∑' q : T'', volume (Q q.val) := ENNReal.tsum_mul_left
       _ = ENNReal.ofReal δ * volume (⋃ q ∈ T'', Q q) := by
           rw [biUnion_eq_iUnion, measure_iUnion (fun (q₁ q₂ : T'') hne ↦
             hT''_disj q₁.property q₂.property (Subtype.coe_ne_coe.mpr hne))
@@ -789,11 +789,11 @@ theorem parabolic_ink_spots_step (hn : 0 < n) {t₀ : ℝ} {k₀ : ℤ} {m₀ : 
     rw [Measure.volume_eq_prod, Measure.prod_apply hU_main_meas, Measure.prod_apply hB_meas,
       ← lintegral_const_mul _ (measurable_measure_prodMk_left hB_meas)]
     refine lintegral_mono fun x ↦ ?_
-    let Sx : Type := {p : T'_main // x ∈ eCube (pParent p.1).1 (pParent p.1).2.1}
-    let c : Sx → ℝ := fun q ↦ t₀ + ((q.1.1.2.2 : ℝ) + 2) * (4 : ℝ) ^ q.1.1.1
-    let b : Sx → ℝ := fun q ↦ t₀ + ((q.1.1.2.2 : ℝ) + (2 + (m_st : ℝ))) * (4 : ℝ) ^ q.1.1.1
+    let Sx : Type := {p : T'_main // x ∈ eCube (pParent p.val).1 (pParent p.val).2.1}
+    let c : Sx → ℝ := fun q ↦ t₀ + ((q.val.val.2.2 : ℝ) + 2) * (4 : ℝ) ^ q.val.val.1
+    let b : Sx → ℝ := fun q ↦ t₀ + ((q.val.val.2.2 : ℝ) + (2 + (m_st : ℝ))) * (4 : ℝ) ^ q.val.val.1
     have hcb : ∀ q : Sx, c q < b q := fun q ↦ by
-      have h4 : (0 : ℝ) < (4 : ℝ) ^ q.1.1.1 := zpow_pos (by norm_num) q.1.1.1
+      have h4 : (0 : ℝ) < (4 : ℝ) ^ q.val.val.1 := zpow_pos (by norm_num) q.val.val.1
       dsimp only [c, b]; nlinarith
     have hslice_sub : Prod.mk x ⁻¹' U_main ⊆
         ⋃ q : Sx, Ico (c q - (5 / (m_st : ℝ)) * (b q - c q)) (b q) := by

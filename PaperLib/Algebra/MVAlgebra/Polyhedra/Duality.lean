@@ -39,6 +39,11 @@ generated projective MV-algebras via `ℤ`-retracts.
   `MVAlgebra.isProjectiveMV_iff_mvEquiv_polyQuotient_isZRetract`,
   `MVAlgebra.FreeMVAlgebra.polyQuotientMapOfSubset`,
   `MVAlgebra.FreeMVAlgebra.polyQuotient_surjective_of_subset`.
+
+## References
+
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ theorem isRationalPolyhedronCube_oneset {n : ℕ} (f : FreeMVAlgebra (Fin n)) :
   refine ⟨cells, ?_⟩; rw [hcov, oneset_eq_zeroLocus_mvNeg]; ext y
   simp only [Set.mem_image, Set.mem_ofPred_eq, McNaughton.mem_cubeZeroLocus_iff,
     McNaughton.coe_unitCubeEquiv_apply]
-  refine ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨fun i ↦ (x i).2, ?_⟩, fun ⟨hy, hτ0⟩ ↦
+  refine ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨fun i ↦ (x i).property, ?_⟩, fun ⟨hy, hτ0⟩ ↦
     ⟨fun i ↦ ⟨y i, hy i⟩, Subtype.ext ?_, rfl⟩⟩
   · have hv := congrArg Subtype.val hx
     rwa [coe_mvZero_icc, ← toMcNaughtonFun_apply, ← McNaughton.McNaughtonFun.toFun_eq_coe,
@@ -297,8 +302,8 @@ theorem polyFilter_union {n : ℕ} (P Q : Set (Fin n → unitInterval)) :
 /-- `polyFilter P` is proper if and only if `P` is nonempty. -/
 theorem polyFilter_isProper_iff_nonempty {n : ℕ} (P : Set (Fin n → unitInterval)) :
     (polyFilter P).IsProper ↔ P.Nonempty := by
-  rw [MVAlgebra.Filter.isProper_iff, mem_polyFilter_iff, oneset_mvZero, Set.subset_empty_iff,
-    Set.nonempty_iff_ne_empty]
+  rw [MVAlgebra.Filter.isProper_iff, mem_polyFilter_iff, oneset_mvZero, Set.subset_empty_iff]
+  exact Set.ne_empty_iff_nonempty
 
 /-- Dual MV-ideal `{f : FreeMVAlgebra (Fin n) | ∀ x ∈ P, f.evalCube x = mvZero}` of `polyFilter P`.
 -/
@@ -343,7 +348,7 @@ structure McNaughtonOn {n : ℕ} (P : Set (Fin n → unitInterval)) where
   /-- Underlying function `P → unitInterval`. -/
   toFun : P → unitInterval
   /-- Witness that `toFun` extends to a global McNaughton function on `[0, 1]^n`. -/
-  exists_mcNaughton' : ∃ f : McNaughtonFun n, ∀ x : P, toFun x = f x.1
+  exists_mcNaughton' : ∃ f : McNaughtonFun n, ∀ x : P, toFun x = f x.val
 
 namespace McNaughtonOn
 variable {n : ℕ} {P : Set (Fin n → unitInterval)}
@@ -414,16 +419,16 @@ namespace McNaughtonFun
 /-- Restriction MV-homomorphism `McNaughtonFun n → McNaughtonOn P` onto `P ⊆ [0, 1]^n`. -/
 def restrictOn {n : ℕ} (P : Set (Fin n → unitInterval)) :
     MVHom (McNaughtonFun n) (McNaughtonOn P) where
-  toFun f := ⟨fun x ↦ f x.1, ⟨f, fun _ ↦ rfl⟩⟩
+  toFun f := ⟨fun x ↦ f x.val, ⟨f, fun _ ↦ rfl⟩⟩
   map_mvZero' := McNaughtonOn.ext fun _ ↦ rfl; map_mvNeg' _ := McNaughtonOn.ext fun _ ↦ rfl
   map_mvAdd' _ _ := McNaughtonOn.ext fun _ ↦ rfl
 
 /-- Definitional unfolding of `McNaughtonFun.restrictOn`. -/
 theorem restrictOn_def {n : ℕ} (P : Set (Fin n → unitInterval)) (f : McNaughtonFun n) :
-    f.restrictOn P = ⟨fun x ↦ f x.1, ⟨f, fun _ ↦ rfl⟩⟩ := rfl
+    f.restrictOn P = ⟨fun x ↦ f x.val, ⟨f, fun _ ↦ rfl⟩⟩ := rfl
 
 @[simp, grind =] theorem restrictOn_apply {n : ℕ} (P : Set (Fin n → unitInterval))
-    (f : McNaughtonFun n) (x : P) : f.restrictOn P x = f x.1 := rfl
+    (f : McNaughtonFun n) (x : P) : f.restrictOn P x = f x.val := rfl
 
 /-- The restriction MV-homomorphism `McNaughtonFun.restrictOn P` is surjective. -/
 theorem restrictOn_surjective {n : ℕ} (P : Set (Fin n → unitInterval)) :
@@ -442,12 +447,13 @@ noncomputable def polyQuotientEquivMcNaughtonOn {n : ℕ} (P : Set (Fin n → un
   let φ := (McNaughton.McNaughtonFun.restrictOn P).comp (toMcNaughtonFun n)
   let ψ := (polyFilter P).quotientLift φ fun f hf ↦ by
     rw [MVAlgebra.Filter.mem_coker]; refine McNaughton.McNaughtonOn.ext fun x ↦ ?_
-    change toMcNaughtonFun n f x.1 = MVAlgebra.mvOne; rw [toMcNaughtonFun_apply]; exact hf x.2
+    change toMcNaughtonFun n f x.val = MVAlgebra.mvOne
+    rw [toMcNaughtonFun_apply]; exact hf x.property
   MVEquiv.ofBijective ψ ⟨fun q₁ q₂ hq ↦ by
     induction q₁ using MVAlgebra.Filter.quotient_induction_on with | _ f =>
     induction q₂ using MVAlgebra.Filter.quotient_induction_on with | _ g =>
     rw [MVAlgebra.Filter.quotientMk_eq_iff, mem_polyFilter_iff, mem_polyFilter_iff]
-    have hfg (x : P) : evalCube f x.1 = evalCube g x.1 := by
+    have hfg (x : P) : evalCube f x.val = evalCube g x.val := by
       have hx := congrArg (fun u : McNaughton.McNaughtonOn P ↦ u x) hq; simpa [ψ, φ] using hx
     refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩ <;>
       rw [mem_oneset_iff, ← toMcNaughtonFun_apply, (toMcNaughtonFun n).map_mvImp,
@@ -470,8 +476,8 @@ noncomputable def polyQuotientEquivMcNaughtonOn {n : ℕ} (P : Set (Fin n → un
 
 /-- Point evaluation at `x : P` vanishes on `polyFilter P` (in the MV-filter sense). -/
 theorem polyFilter_le_coker_lift {n : ℕ} {P : Set (Fin n → unitInterval)} (x : P) :
-    polyFilter P ≤ MVAlgebra.Filter.coker (lift x.1) :=
-  fun _ hf ↦ (mem_polyFilter_iff.mp hf) x.2
+    polyFilter P ≤ MVAlgebra.Filter.coker (lift x.val) :=
+  fun _ hf ↦ (mem_polyFilter_iff.mp hf) x.property
 
 /-- For any rational polyhedron `P ⊆ [0, 1]^n`, MV-homomorphisms `(polyFilter P).Quotient → [0, 1]`
 correspond bijectively to points of `P`. -/
@@ -486,7 +492,7 @@ noncomputable def homUnitIntervalEquivPolyhedron {n : ℕ} {P : Set (Fin n → u
     rw [mem_oneset_iff, evalCube_def, eval_def, hcomp, MVHom.comp_apply,
       MVAlgebra.Filter.quotientMkHom_apply,
       ((polyFilter P).quotientMk_eq_one_iff).mpr (by rw [mem_polyFilter_iff, hf₀]), ψ.map_mvOne]⟩
-  invFun x := (polyFilter P).quotientLift (lift x.1) (polyFilter_le_coker_lift x)
+  invFun x := (polyFilter P).quotientLift (lift x.val) (polyFilter_le_coker_lift x)
   left_inv ψ := ((polyFilter P).quotientLift_unique _ (by ext i; simp)).symm
   right_inv x := Subtype.ext (funext fun i ↦ by
     dsimp only; rw [MVAlgebra.Filter.quotientLift_quotientMk, lift_var])
@@ -500,7 +506,8 @@ noncomputable def homUnitIntervalEquivPolyhedron {n : ℕ} {P : Set (Fin n → u
 @[simp, grind =] theorem homUnitIntervalEquivPolyhedron_symm_apply_quotientMk {n : ℕ}
     {P : Set (Fin n → unitInterval)} (hP : McNaughton.IsRationalPolyhedronCube n P)
     (x : P) (f : FreeMVAlgebra (Fin n)) :
-    (homUnitIntervalEquivPolyhedron hP).symm x ((polyFilter P).quotientMk f) = evalCube f x.1 := rfl
+    (homUnitIntervalEquivPolyhedron hP).symm x ((polyFilter P).quotientMk f) =
+      evalCube f x.val := rfl
 
 /-- Any `ℤ`-homeomorphism `P ≃_ℤ Q` induces an MV-algebra isomorphism
 `(polyFilter P).Quotient ≃_MV (polyFilter Q).Quotient`. -/
@@ -511,10 +518,10 @@ noncomputable def polyQuotientMVEquivOfZHomeomorph {m n : ℕ}
   let pull {a b : ℕ} {A : Set (Fin a → unitInterval)} {B : Set (Fin b → unitInterval)}
       (η : McNaughton.ZMap a b) (hη : ∀ ⦃x⦄, x ∈ A → η x ∈ B) :
       MVHom (McNaughton.McNaughtonOn B) (McNaughton.McNaughtonOn A) :=
-    { toFun := fun g ↦ ⟨fun x ↦ g ⟨η x.1, hη x.2⟩, by
+    { toFun := fun g ↦ ⟨fun x ↦ g ⟨η x.val, hη x.property⟩, by
         obtain ⟨h, hh⟩ := g.exists_mcNaughton'
         exact ⟨η.pullbackMVHom h, fun x ↦ by
-          rw [McNaughton.ZMap.pullbackMVHom_apply]; exact hh ⟨η x.1, hη x.2⟩⟩⟩
+          rw [McNaughton.ZMap.pullbackMVHom_apply]; exact hh ⟨η x.val, hη x.property⟩⟩⟩
       map_mvZero' := McNaughton.McNaughtonOn.ext fun _ ↦ rfl
       map_mvNeg' := fun _ ↦ McNaughton.McNaughtonOn.ext fun _ ↦ rfl
       map_mvAdd' := fun _ _ ↦ McNaughton.McNaughtonOn.ext fun _ ↦ rfl }
@@ -522,9 +529,9 @@ noncomputable def polyQuotientMVEquivOfZHomeomorph {m n : ℕ}
   let eOn : MVEquiv (McNaughton.McNaughtonOn P) (McNaughton.McNaughtonOn Q) :=
     { toFun := bwd, invFun := fwd
       left_inv := fun f ↦
-        McNaughton.McNaughtonOn.ext fun x ↦ congrArg f (Subtype.ext (z.left_inv x.2))
+        McNaughton.McNaughtonOn.ext fun x ↦ congrArg f (Subtype.ext (z.left_inv x.property))
       right_inv := fun g ↦
-        McNaughton.McNaughtonOn.ext fun y ↦ congrArg g (Subtype.ext (z.right_inv y.2))
+        McNaughton.McNaughtonOn.ext fun y ↦ congrArg g (Subtype.ext (z.right_inv y.property))
       map_mvZero' := bwd.map_mvZero, map_mvNeg' := bwd.map_mvNeg, map_mvAdd' := bwd.map_mvAdd }
   ((polyQuotientEquivMcNaughtonOn P).trans eOn).trans (polyQuotientEquivMcNaughtonOn Q).symm
 
@@ -546,11 +553,11 @@ private lemma zMap_half_mapsTo_and_left_inv {m n : ℕ}
   refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · let α := (homUnitIntervalEquivPolyhedron hP).symm ⟨x, hx⟩
     let y : Q := homUnitIntervalEquivPolyhedron hQ (α.comp e.symm.toMVHom)
-    have hxy : toZ x = y.1 := funext fun j ↦ by
-      change toMcNaughtonFun m (u j) x = y.1 j
+    have hxy : toZ x = y.val := funext fun j ↦ by
+      change toMcNaughtonFun m (u j) x = y.val j
       rw [toMcNaughtonFun_apply, coe_homUnitIntervalEquivPolyhedron_apply, MVHom.comp_apply,
         MVEquiv.toMVHom_apply, ← hu j, homUnitIntervalEquivPolyhedron_symm_apply_quotientMk]
-    exact hxy ▸ y.2
+    exact hxy ▸ y.property
   · let α := (homUnitIntervalEquivPolyhedron hP).symm ⟨x, hx⟩
     let φ₁ : MVHom (FreeMVAlgebra (Fin n)) unitInterval := lift (toZ x)
     have hφ : φ₁ = (α.comp e.symm.toMVHom).comp (polyFilter Q).quotientMkHom := ext_hom fun j ↦ by
@@ -1014,12 +1021,14 @@ theorem not_nonempty_mvEquiv_polyQuotient_half_two_points :
     | 2 => ⟨fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩, by norm_num⟩
   have hpts_inj : Function.Injective pts := fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;> first | rfl |
-      (exfalso; have := congrArg (fun p ↦ ((p.1 0 : unitInterval) : ℝ)) hab; norm_num [pts] at this)
+      (exfalso; have := congrArg (fun p ↦ ((p.val 0 : unitInterval) : ℝ)) hab
+       norm_num [pts] at this)
   let toFin2 (k : Fin 3) : Fin 2 := by
-    classical exact if (mapPt (pts k)).1 = 0 then 0 else 1
+    classical exact if (mapPt (pts k)).val = 0 then 0 else 1
   have htoFin2_inj : Function.Injective toFin2 := fun a b hab ↦
     hpts_inj <| hinj <| Subtype.ext <| by
-      rcases (mapPt (pts a)).2 with ha | ha <;> rcases (mapPt (pts b)).2 with hb | hb
+      rcases (mapPt (pts a)).property with ha | ha <;>
+        rcases (mapPt (pts b)).property with hb | hb
       · exact ha.trans hb.symm
       · rw [Set.mem_singleton_iff] at hb; exfalso; simp [toFin2, ha, hb] at hab
       · rw [Set.mem_singleton_iff] at ha; exfalso; simp [toFin2, ha, hb] at hab

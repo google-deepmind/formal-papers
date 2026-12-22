@@ -109,7 +109,7 @@ lemma cubeBoundaryFactor_eq_zero_of_sq_eq_one {k : ℕ} {u : Fin k → ℝ} (i :
 $W_k : \mathbb{R}^k \to \mathbb{R}^{k+1} \setminus \{0\}$ sending the cube $[-1, 1]^k$ into
 $\mathbb{R}^{k+1} \setminus \{0\}$ with $W_k(-u) = -W_k(u)$ on $\partial([-1, 1]^k)$. -/
 noncomputable def cubeToSphereVec : (k : ℕ) → (Fin k → ℝ) → EuclideanSpace ℝ (Fin (k + 1))
-  | 0, _ => (AntipodalSphere.northPole 0).1
+  | 0, _ => (AntipodalSphere.northPole 0).val
   | k + 1, u =>
     let u' := Fin.init u
     let t := clampOne (u (Fin.last k))
@@ -120,7 +120,7 @@ noncomputable def cubeToSphereVec : (k : ℕ) → (Fin k → ℝ) → EuclideanS
 /-- In dimension `0`, `cubeToSphereVec 0 u` is `(AntipodalSphere.northPole 0).1`. -/
 @[simp, grind =]
 lemma cubeToSphereVec_zero (u : Fin 0 → ℝ) :
-    cubeToSphereVec 0 u = (AntipodalSphere.northPole 0).1 := rfl
+    cubeToSphereVec 0 u = (AntipodalSphere.northPole 0).val := rfl
 
 /-- Recursive step formula for `cubeToSphereVec (k + 1) u`. -/
 lemma cubeToSphereVec_succ (k : ℕ) (u : Fin (k + 1) → ℝ) :
@@ -244,14 +244,14 @@ noncomputable def cubeToSphere (k : ℕ) (u : Fin k → ℝ) : AntipodalSphere (
 /-- Ambient Euclidean vector of `cubeToSphere k u`. -/
 @[simp, grind =]
 lemma val_cubeToSphere (k : ℕ) (u : Fin k → ℝ) :
-    (cubeToSphere k u).1 = ‖cubeToSphereVec k u‖⁻¹ • cubeToSphereVec k u := rfl
+    (cubeToSphere k u).val = ‖cubeToSphereVec k u‖⁻¹ • cubeToSphereVec k u := rfl
 
 /-- In dimension `0`, `cubeToSphere 0 u` is `AntipodalSphere.northPole 0`. -/
 @[simp, grind =]
 lemma cubeToSphere_zero (u : Fin 0 → ℝ) : cubeToSphere 0 u = AntipodalSphere.northPole 0 := by
   apply AntipodalSphere.ext
   intro i
-  simp [cubeToSphere, mem_sphere_zero_iff_norm.mp (AntipodalSphere.northPole 0).2]
+  simp [cubeToSphere, mem_sphere_zero_iff_norm.mp (AntipodalSphere.northPole 0).property]
 
 /-- For every `k : ℕ`, the normalized cubical-to-sphere map `cubeToSphere k` is continuous. -/
 lemma continuous_cubeToSphere (k : ℕ) : Continuous (cubeToSphere k) :=
@@ -312,10 +312,10 @@ namespace AntipodalSphere
 /-- For any positive dimension `n` and unit vector `y : AntipodalSphere n`, at least one coordinate
 `c : Fin n` satisfies `1 ≤ (n : ℝ) * (y.1 c) ^ 2`. -/
 lemma nonempty_filter_one_le_mul_sq {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
-    (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.1 c) ^ 2)).Nonempty := by
+    (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.val c) ^ 2)).Nonempty := by
   by_contra hemp
   rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at hemp
-  have hsum : ∑ c : Fin n, (n : ℝ) * (y.1 c) ^ 2 < ∑ _ : Fin n, (1 : ℝ) :=
+  have hsum : ∑ c : Fin n, (n : ℝ) * (y.val c) ^ 2 < ∑ _ : Fin n, (1 : ℝ) :=
     Finset.sum_lt_sum_of_nonempty ⟨⟨0, hn⟩, Finset.mem_univ _⟩
       (fun c _ ↦ not_le.mp (hemp (Finset.mem_univ c)))
   rw [← Finset.mul_sum, AntipodalSphere.sum_sq_val, mul_one, Finset.sum_const, Finset.card_univ,
@@ -325,23 +325,23 @@ lemma nonempty_filter_one_le_mul_sq {n : ℕ} (hn : 0 < n) (y : AntipodalSphere 
 /-- `sphereLabelCoord hn y` is the least coordinate `c : Fin n` satisfying
 `1 ≤ (n : ℝ) * (y.1 c) ^ 2` for `y : AntipodalSphere n`. -/
 noncomputable def sphereLabelCoord {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) : Fin n :=
-  (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.1 c) ^ 2)).min'
+  (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.val c) ^ 2)).min'
     (nonempty_filter_one_le_mul_sq hn y)
 
 lemma sphereLabelCoord_def {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
     sphereLabelCoord hn y =
-      (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.1 c) ^ 2)).min'
+      (Finset.univ.filter (fun c : Fin n ↦ 1 ≤ (n : ℝ) * (y.val c) ^ 2)).min'
         (nonempty_filter_one_le_mul_sq hn y) := rfl
 
 /-- At `c = sphereLabelCoord hn y`, the squared coordinate satisfies `1 ≤ (n : ℝ) * (y.1 c) ^ 2`. -/
 lemma one_le_mul_sq_sphereLabelCoord {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
-    1 ≤ (Nat.cast n : ℝ) * (y.1 (sphereLabelCoord hn y)) ^ 2 :=
+    1 ≤ (Nat.cast n : ℝ) * (y.val (sphereLabelCoord hn y)) ^ 2 :=
   (Finset.mem_filter.mp (Finset.min'_mem _ (nonempty_filter_one_le_mul_sq hn y))).2
 
 /-- For every `y : AntipodalSphere n` (`0 < n`), the coordinate `y.1 (sphereLabelCoord hn y)` is
 non-zero. -/
 lemma sphereLabelCoord_apply_ne_zero {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
-    y.1 (sphereLabelCoord hn y) ≠ 0 := by
+    y.val (sphereLabelCoord hn y) ≠ 0 := by
   intro h0
   have h1 := one_le_mul_sq_sphereLabelCoord hn y
   rw [h0] at h1
@@ -350,10 +350,10 @@ lemma sphereLabelCoord_apply_ne_zero {n : ℕ} (hn : 0 < n) (y : AntipodalSphere
 /-- `sphereLabelSign hn y` is the boolean sign `decide (0 ≤ y.1 (sphereLabelCoord hn y))` at the
 distinguished coordinate. -/
 noncomputable def sphereLabelSign {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) : Bool :=
-  decide (0 ≤ y.1 (sphereLabelCoord hn y))
+  decide (0 ≤ y.val (sphereLabelCoord hn y))
 
 lemma sphereLabelSign_def {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
-    sphereLabelSign hn y = decide (0 ≤ y.1 (sphereLabelCoord hn y)) := rfl
+    sphereLabelSign hn y = decide (0 ≤ y.val (sphereLabelCoord hn y)) := rfl
 
 /-- `sphereLabel hn y` is the discrete Ky Fan–Tucker label
 `(sphereLabelCoord hn y, sphereLabelSign hn y) ∈ Fin n × Bool` of a point
@@ -387,10 +387,10 @@ lemma sphereLabelSign_gen_smul {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
   have hne := sphereLabelCoord_apply_ne_zero hn y
   simp only [sphereLabelSign, sphereLabelCoord_gen_smul, AntipodalSphere.val_smul_apply,
     zmod2Sign_gen, neg_one_mul]
-  by_cases hz : 0 ≤ y.1 (sphereLabelCoord hn y)
-  · have hneg : ¬ (0 ≤ -y.1 (sphereLabelCoord hn y)) := fun hle ↦ hne (by linarith)
+  by_cases hz : 0 ≤ y.val (sphereLabelCoord hn y)
+  · have hneg : ¬ (0 ≤ -y.val (sphereLabelCoord hn y)) := fun hle ↦ hne (by linarith)
     simp [hz, hneg]
-  · simp [hz, (by linarith : 0 ≤ -y.1 (sphereLabelCoord hn y))]
+  · simp [hz, (by linarith : 0 ≤ -y.val (sphereLabelCoord hn y))]
 
 /-- Acting on `y : AntipodalSphere n` by the antipodal generator sends `sphereLabel hn y = (c, s)`
 to the complementary label `(c, !s)`. -/
@@ -403,21 +403,22 @@ lemma sphereLabel_gen_smul {n : ℕ} (hn : 0 < n) (y : AntipodalSphere n) :
 /-- Two points `y₁, y₂ : AntipodalSphere n` with `‖y₁.1 - y₂.1‖ < 1 / n` and the same label
 coordinate must have the same label sign (no complementary labels at distance `< 1 / n`). -/
 lemma sphereLabelSign_eq_of_norm_sub_lt {n : ℕ} (hn : 0 < n) {y₁ y₂ : AntipodalSphere n}
-    (hdist : ‖y₁.1 - y₂.1‖ < 1 / (n : ℝ))
+    (hdist : ‖y₁.val - y₂.val‖ < 1 / (n : ℝ))
     (hcoord : sphereLabelCoord hn y₁ = sphereLabelCoord hn y₂) :
     sphereLabelSign hn y₁ = sphereLabelSign hn y₂ := by
   let c := sphereLabelCoord hn y₁
-  have h1 : 1 ≤ (n : ℝ) * (y₁.1 c) ^ 2 := one_le_mul_sq_sphereLabelCoord hn y₁
-  have h2 : 1 ≤ (n : ℝ) * (y₂.1 c) ^ 2 := by
+  have h1 : 1 ≤ (n : ℝ) * (y₁.val c) ^ 2 := one_le_mul_sq_sphereLabelCoord hn y₁
+  have h2 : 1 ≤ (n : ℝ) * (y₂.val c) ^ 2 := by
     dsimp [c]; rw [hcoord]; exact one_le_mul_sq_sphereLabelCoord hn y₂
-  have hdiff : (y₁.1 c - y₂.1 c) ^ 2 ≤ ‖y₁.1 - y₂.1‖ ^ 2 :=
-    (Finset.single_le_sum (fun i _ ↦ sq_nonneg (y₁.1 i - y₂.1 i)) (Finset.mem_univ c)).trans_eq
-      (EuclideanSpace.real_norm_sq_eq (y₁.1 - y₂.1)).symm
+  have hdiff : (y₁.val c - y₂.val c) ^ 2 ≤ ‖y₁.val - y₂.val‖ ^ 2 :=
+    (Finset.single_le_sum (fun i _ ↦ sq_nonneg (y₁.val i - y₂.val i)) (Finset.mem_univ c)).trans_eq
+      (EuclideanSpace.real_norm_sq_eq (y₁.val - y₂.val)).symm
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   have hn_ge : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hndist : (n : ℝ) * ‖y₁.1 - y₂.1‖ < 1 := (lt_div_iff₀' hn_pos).mp hdist
-  have hdist_lt_one : ‖y₁.1 - y₂.1‖ < 1 := by nlinarith [norm_nonneg (y₁.1 - y₂.1)]
-  have hsq_lt : (n : ℝ) * (y₁.1 c - y₂.1 c) ^ 2 < 1 := by nlinarith [norm_nonneg (y₁.1 - y₂.1)]
+  have hndist : (n : ℝ) * ‖y₁.val - y₂.val‖ < 1 := (lt_div_iff₀' hn_pos).mp hdist
+  have hdist_lt_one : ‖y₁.val - y₂.val‖ < 1 := by nlinarith [norm_nonneg (y₁.val - y₂.val)]
+  have hsq_lt : (n : ℝ) * (y₁.val c - y₂.val c) ^ 2 < 1 := by
+      nlinarith [norm_nonneg (y₁.val - y₂.val)]
   unfold sphereLabelSign
   rw [← hcoord, decide_eq_decide]
   constructor <;> intro hy

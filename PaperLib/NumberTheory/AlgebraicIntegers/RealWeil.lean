@@ -27,6 +27,11 @@ recursive unitriangular Chebyshev coefficient descent inverse $\Delta_{q, g}$
   `Polynomial.isRealWeilPolynomial_iff_splits_real`: real $q$-Weil predicate and characterizations.
 - `Polynomial.mul_isRealWeilPolynomial_iff`, `Polynomial.IsRealWeilPolynomial.of_dvd`: product,
   power, and monic-factor closure of real $q$-Weil polynomials, plus positive/negative witnesses.
+
+## References
+
+* D. A. Wolfram, *Factoring Variants of Chebyshev Polynomials with Minimal Polynomials of
+  $\cos(\frac{2\pi}{d})$*, arXiv:2106.14585 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

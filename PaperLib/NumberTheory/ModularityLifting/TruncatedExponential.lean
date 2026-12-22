@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.ModularityLifting.RealCyclotomicUnits
 public import Mathlib.NumberTheory.Bernoulli
 
 import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.PowerBasis
@@ -55,8 +56,8 @@ lemma truncCast_mk (p n₁ n₂ : ℕ) (h : n₁ ≤ n₂) (P : Polynomial (ZMod
 lemma truncCancelX (p n : ℕ) {x y : TruncPoly p (n + 1)}
     (h : truncMk p (n + 1) Polynomial.X * x = truncMk p (n + 1) Polynomial.X * y) :
     truncCast p n (n + 1) (Nat.le_succ n) x = truncCast p n (n + 1) (Nat.le_succ n) y := by
-  induction x using Quotient.inductionOn' with | _ P =>
-  induction y using Quotient.inductionOn' with | _ Q =>
+  induction x using Quotient.inductionOn with | _ P =>
+  induction y using Quotient.inductionOn with | _ Q =>
   change truncMk p (n + 1) Polynomial.X * truncMk p (n + 1) P =
     truncMk p (n + 1) Polynomial.X * truncMk p (n + 1) Q at h
   rw [← map_mul, ← map_mul, truncMk_eq_iff] at h
@@ -65,25 +66,6 @@ lemma truncCancelX (p n : ℕ) {x y : TruncPoly p (n + 1)}
   intro m hm
   have hm' := h (m + 1) (Nat.succ_lt_succ hm)
   simpa [Polynomial.coeff_X_mul] using hm'
-
-lemma coeff_finset_sum {R ι : Type*} [Semiring R] (s : Finset ι) (f : ι → R[X]) (m : ℕ) :
-    (∑ i ∈ s, f i).coeff m = ∑ i ∈ s, (f i).coeff m := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Polynomial.coeff_add, ih]
-
-lemma coeff_comp_C_mul_X {R : Type*} [CommRing R] (P : R[X]) (c : R) (m : ℕ) :
-    (P.comp (Polynomial.C c * Polynomial.X)).coeff m = c ^ m * P.coeff m := by
-  induction P using Polynomial.induction_on' with
-  | add P Q ihP ihQ =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ihP, ihQ, mul_add]
-  | monomial k a =>
-    rw [Polynomial.monomial_comp, mul_pow, ← map_pow, ← mul_assoc, ← map_mul,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_monomial]
-    by_cases h : m = k
-    · subst h; simp; ring
-    · simp [h]
 
 /-- Rescaling endomorphism `X ↦ c * X` on `TruncPoly p n`. -/
 noncomputable def truncSubst (p n : ℕ) (c : ZMod p) : TruncPoly p n →+* TruncPoly p n :=
@@ -94,7 +76,7 @@ noncomputable def truncSubst (p n : ℕ) (c : ZMod p) : TruncPoly p n →+* Trun
       simp only [RingHom.coe_comp, Function.comp_apply, Polynomial.coe_compRingHom]
       rw [← map_zero (truncMk p n), truncMk_eq_iff]
       intro m hm
-      rw [coeff_comp_C_mul_X, hP m hm, mul_zero, Polynomial.coeff_zero]
+      rw [Polynomial.comp_C_mul_X_coeff, hP m hm, zero_mul, Polynomial.coeff_zero]
 
 @[simp]
 lemma truncSubst_mk (p n : ℕ) (c : ZMod p) (P : Polynomial (ZMod p)) :
@@ -102,7 +84,7 @@ lemma truncSubst_mk (p n : ℕ) (c : ZMod p) (P : Polynomial (ZMod p)) :
 
 lemma truncCast_subst (p n₁ n₂ : ℕ) (h : n₁ ≤ n₂) (c : ZMod p) (x : TruncPoly p n₂) :
     truncCast p n₁ n₂ h (truncSubst p n₂ c x) = truncSubst p n₁ c (truncCast p n₁ n₂ h x) := by
-  induction x using Quotient.inductionOn' with | _ P => rfl
+  induction x using Quotient.inductionOn with | _ P => rfl
 
 /-- Formal derivative `TruncPoly p (n + 1) → TruncPoly p n`. -/
 noncomputable def truncDeriv (p n : ℕ) : TruncPoly p (n + 1) → TruncPoly p n :=
@@ -122,8 +104,8 @@ lemma truncDeriv_mul (p n : ℕ) (x y : TruncPoly p (n + 1)) :
     truncDeriv p n (x * y) =
       truncDeriv p n x * truncCast p n (n + 1) (Nat.le_succ n) y +
         truncCast p n (n + 1) (Nat.le_succ n) x * truncDeriv p n y := by
-  induction x using Quotient.inductionOn' with | _ P =>
-  induction y using Quotient.inductionOn' with | _ Q =>
+  induction x using Quotient.inductionOn with | _ P =>
+  induction y using Quotient.inductionOn with | _ Q =>
   change truncDeriv p n (truncMk p (n + 1) (P * Q)) =
     truncDeriv p n (truncMk p (n + 1) P) *
       truncCast p n (n + 1) (Nat.le_succ n) (truncMk p (n + 1) Q) +
@@ -135,13 +117,13 @@ lemma truncDeriv_mul (p n : ℕ) (x y : TruncPoly p (n + 1)) :
 lemma truncDeriv_subst (p n : ℕ) (c : ZMod p) (x : TruncPoly p (n + 1)) :
     truncDeriv p n (truncSubst p (n + 1) c x) =
       truncMk p n (Polynomial.C c) * truncSubst p n c (truncDeriv p n x) := by
-  induction x using Quotient.inductionOn' with | _ P =>
+  induction x using Quotient.inductionOn with | _ P =>
   change truncDeriv p n (truncSubst p (n + 1) c (truncMk p (n + 1) P)) =
     truncMk p n (Polynomial.C c) * truncSubst p n c (truncDeriv p n (truncMk p (n + 1) P))
   rw [truncSubst_mk, truncDeriv_mk, truncDeriv_mk, truncSubst_mk, ← map_mul, truncMk_eq_iff]
   intro m _
-  rw [Polynomial.coeff_derivative, coeff_comp_C_mul_X, Polynomial.coeff_C_mul,
-    coeff_comp_C_mul_X, Polynomial.coeff_derivative, pow_succ']
+  rw [Polynomial.coeff_derivative, Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_C_mul,
+    Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_derivative, pow_succ']
   ring
 
 /-- Logarithmic derivative `u ↦ u⁻¹ * u'` from `(TruncPoly p (n + 1))ˣ` to `TruncPoly p n`. -/
@@ -223,19 +205,19 @@ noncomputable def bernoulliPoly (p : ℕ) : Polynomial (ZMod p) :=
 
 lemma coeff_expPoly (p m : ℕ) :
     (expPoly p).coeff m = if m < p - 1 then (m.factorial : ZMod p)⁻¹ else 0 := by
-  rw [expPoly, coeff_finset_sum]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  rw [expPoly, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 lemma coeff_expDivXPoly (p m : ℕ) :
     (expDivXPoly p).coeff m = if m < p - 2 then (((m + 1).factorial : ZMod p)⁻¹) else 0 := by
-  rw [expDivXPoly, coeff_finset_sum]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  rw [expDivXPoly, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 lemma coeff_bernoulliPoly (p m : ℕ) :
     (bernoulliPoly p).coeff m =
       if m < p - 2 then bernoulliModP p m * (m.factorial : ZMod p)⁻¹ else 0 := by
-  rw [bernoulliPoly, coeff_finset_sum]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  rw [bernoulliPoly, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 lemma expPoly_sub_one_eq_X_mul (p : ℕ) (hp3 : 3 ≤ p) :
     expPoly p - 1 = Polynomial.X * expDivXPoly p := by
@@ -252,7 +234,7 @@ private lemma natCast_factorial_ne_zero {p n : ℕ} [hp : Fact p.Prime] (hn : n 
     (n.factorial : ZMod p) ≠ 0 := by
   intro h0
   have hdvd : p ∣ n.factorial := (ZMod.natCast_eq_zero_iff _ _).mp h0
-  exact Nat.not_le.mpr hn ((hp.out.dvd_factorial).mp hdvd)
+  exact Nat.not_le.mpr hn ((Nat.Prime.dvd_factorial hp.out).mp hdvd)
 
 lemma truncSubst_expPoly_mul {p : ℕ} [Fact p.Prime] (a b : ZMod p) :
     truncSubst p (p - 1) a (truncMk p (p - 1) (expPoly p)) *
@@ -261,17 +243,16 @@ lemma truncSubst_expPoly_mul {p : ℕ} [Fact p.Prime] (a b : ZMod p) :
   rw [truncSubst_mk, truncSubst_mk, truncSubst_mk, ← map_mul, truncMk_eq_iff]
   intro m hm
   rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    coeff_comp_C_mul_X, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd hm h)]
+    Polynomial.comp_C_mul_X_coeff, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd hm h)]
   have hm_lt : m < p := by omega
   have hfac_ne : (m.factorial : ZMod p) ≠ 0 := natCast_factorial_ne_zero hm_lt
   apply mul_left_cancel₀ hfac_ne
-  rw [Finset.mul_sum, mul_comm (m.factorial : ZMod p) ((a + b) ^ m * _),
-    mul_assoc, inv_mul_cancel₀ hfac_ne, mul_one, add_pow]
+  rw [Finset.mul_sum, ← mul_assoc, mul_inv_cancel₀ hfac_ne, one_mul, add_pow]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj_le : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
   have hj_lt : j < p - 1 := by omega
   have hmj_lt : m - j < p - 1 := by omega
-  rw [coeff_comp_C_mul_X, coeff_comp_C_mul_X, coeff_expPoly, coeff_expPoly,
+  rw [Polynomial.comp_C_mul_X_coeff, Polynomial.comp_C_mul_X_coeff, coeff_expPoly, coeff_expPoly,
     ite_eq_left_iff.mpr (fun h ↦ absurd hj_lt h),
     ite_eq_left_iff.mpr (fun h ↦ absurd hmj_lt h)]
   have hcho : (m.factorial : ZMod p) =
@@ -280,7 +261,7 @@ lemma truncSubst_expPoly_mul {p : ℕ} [Fact p.Prime] (a b : ZMod p) :
   have hj_ne : (j.factorial : ZMod p) ≠ 0 := natCast_factorial_ne_zero (by omega)
   have hmj_ne : ((m - j).factorial : ZMod p) ≠ 0 := natCast_factorial_ne_zero (by omega)
   calc (m.factorial : ZMod p) *
-          (a ^ j * (j.factorial : ZMod p)⁻¹ * (b ^ (m - j) * ((m - j).factorial : ZMod p)⁻¹))
+          ((j.factorial : ZMod p)⁻¹ * a ^ j * (((m - j).factorial : ZMod p)⁻¹ * b ^ (m - j)))
       = (m.choose j : ZMod p) * a ^ j * b ^ (m - j) *
           ((j.factorial : ZMod p) * (j.factorial : ZMod p)⁻¹) *
           (((m - j).factorial : ZMod p) * ((m - j).factorial : ZMod p)⁻¹) := by
@@ -295,7 +276,7 @@ lemma truncExp_pow {p : ℕ} [Fact p.Prime] (a : ℕ) :
   | zero =>
     rw [pow_zero, Nat.cast_zero, truncSubst_mk, ← map_one (truncMk p (p - 1)), truncMk_eq_iff]
     intro m hm
-    rw [coeff_comp_C_mul_X, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd hm h)]
+    rw [Polynomial.comp_C_mul_X_coeff, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd hm h)]
     rcases m with _ | m
     · simp
     · simp [Polynomial.coeff_one, zero_pow (Nat.succ_ne_zero m)]
@@ -304,7 +285,7 @@ lemma truncExp_pow {p : ℕ} [Fact p.Prime] (a : ℕ) :
     have h1 : truncMk p (p - 1) (expPoly p) =
         truncSubst p (p - 1) 1 (truncMk p (p - 1) (expPoly p)) := by
       rw [truncSubst_mk, truncMk_eq_iff]
-      intro m _; rw [coeff_comp_C_mul_X, one_pow, one_mul]
+      intro m _; rw [Polynomial.comp_C_mul_X_coeff, one_pow, mul_one]
     conv_lhs => arg 2; rw [h1]
     exact truncSubst_expPoly_mul (a : ZMod p) 1
 
@@ -314,7 +295,7 @@ private lemma not_dvd_den_bernoulli_of_lt {p n : ℕ} [hp : Fact p.Prime] (hp3 :
   · simp [hp.out.ne_one]
   rcases eq_or_ne n 1 with rfl | hn1
   · rw [bernoulli_one]
-    have hden : (-1 / 2 : ℚ).den = 2 := by norm_num
+    have hden : (-2⁻¹ : ℚ).den = 2 := by norm_num
     rw [hden]
     intro hdvd
     have := Nat.le_of_dvd (by decide) hdvd; omega
@@ -549,7 +530,7 @@ lemma truncLogDeriv_expDivX {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p)
         have hsum0 : (∑ n ∈ Finset.Ico 2 (p - 2),
             Polynomial.monomial (n - 1) (bernoulliModP p n * (n.factorial : ZMod p)⁻¹)).coeff 0 =
             0 := by
-          rw [coeff_finset_sum]
+          rw [Polynomial.finsetSum_coeff]
           refine Finset.sum_eq_zero fun n hn ↦ ?_
           have hn2 : 2 ≤ n := (Finset.mem_Ico.mp hn).1
           rw [Polynomial.coeff_monomial_apply, ite_eq_right_iff.mpr (fun h ↦ by omega)]
@@ -557,8 +538,8 @@ lemma truncLogDeriv_expDivX {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p)
         have hb1 : bernoulliModP p 1 = -(2 : ZMod p)⁻¹ := by
           dsimp only [bernoulliModP]
           rw [bernoulli_one]
-          have hnum : (-1 / 2 : ℚ).num = -1 := by norm_num
-          have hden : (-1 / 2 : ℚ).den = 2 := by norm_num
+          have hnum : (-2⁻¹ : ℚ).num = -1 := by norm_num
+          have hden : (-2⁻¹ : ℚ).den = 2 := by norm_num
           rw [hnum, hden]; simp
         have h2_ne : (2 : ZMod p) ≠ 0 := by
           intro h0
@@ -570,7 +551,8 @@ lemma truncLogDeriv_expDivX {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p)
       · have hX0 : (Polynomial.X : Polynomial (ZMod p)).coeff (m + 1 + 1) = 0 := by
           rw [Polynomial.coeff_X, ite_eq_right_iff.mpr (fun h ↦ by omega)]
         rw [hX0, add_zero, Polynomial.coeff_add, Polynomial.coeff_C,
-          ite_eq_right_iff.mpr (fun h ↦ absurd h (Nat.succ_ne_zero m)), zero_add, coeff_finset_sum]
+          ite_eq_right_iff.mpr (fun h ↦ absurd h (Nat.succ_ne_zero m)), zero_add,
+          Polynomial.finsetSum_coeff]
         simp only [Polynomial.coeff_monomial_apply]
         by_cases hlt : m + 2 < p - 2
         · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hlt h)]
@@ -659,7 +641,9 @@ lemma truncExpHom_zeta {p : ℕ} [Fact p.Prime]
 
 lemma truncExpHom_gal {p : ℕ} [Fact p.Prime]
     [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)] (hp3 : 3 ≤ p)
-    (σ : Gal(CyclotomicField p ℚ/ℚ)) (x : 𝓞 (CyclotomicField p ℚ)) :
+    (σ : @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul)
+    (x : 𝓞 (CyclotomicField p ℚ)) :
     truncExpHom p hp3 (σ • x) =
       truncSubst p (p - 1) (galEquivZMod p (CyclotomicField p ℚ) σ : ZMod p)
         (truncExpHom p hp3 x) := by
@@ -667,7 +651,7 @@ lemma truncExpHom_gal {p : ℕ} [Fact p.Prime]
   let hζ := IsCyclotomicExtension.zeta_spec p ℚ K
   let pb := hζ.integralPowerBasis
   let φ₁ : 𝓞 K →+* TruncPoly p (p - 1) :=
-    (truncExpHom p hp3).comp (MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ).toRingHom
+    (truncExpHom p hp3).comp (MulSemiringAction.toRingEquiv _ (𝓞 K) σ).toRingHom
   let φ₂ : 𝓞 K →+* TruncPoly p (p - 1) :=
     (truncSubst p (p - 1) (galEquivZMod p K σ : ZMod p)).comp (truncExpHom p hp3)
   have hmem : x ∈ Algebra.adjoin ℤ ({pb.gen} : Set (𝓞 K)) := by
@@ -677,12 +661,12 @@ lemma truncExpHom_gal {p : ℕ} [Fact p.Prime]
   · intro y hy
     rcases Set.mem_singleton_iff.mp hy with rfl
     rw [hζ.integralPowerBasis_gen]
-    have hσζ : (MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ) hζ.toInteger =
+    have hσζ : (MulSemiringAction.toRingEquiv _ (𝓞 K) σ) hζ.toInteger =
         hζ.toInteger ^ ((galEquivZMod p K σ : ZMod p).val) := by
       apply NumberField.RingOfIntegers.coe_injective
       change σ (hζ.toInteger : K) = (hζ.toInteger : K) ^ ((galEquivZMod p K σ : ZMod p).val)
       exact galEquivZMod_apply_of_pow_eq p K σ hζ.pow_eq_one
-    change truncExpHom p hp3 ((MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ) hζ.toInteger) =
+    change truncExpHom p hp3 ((MulSemiringAction.toRingEquiv _ (𝓞 K) σ) hζ.toInteger) =
       truncSubst p (p - 1) (galEquivZMod p K σ : ZMod p) (truncExpHom p hp3 hζ.toInteger)
     rw [hσζ, map_pow, truncExpHom_zeta hp3, truncExp_pow, ZMod.natCast_zmod_val]
   · intro r

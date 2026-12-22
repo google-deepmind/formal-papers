@@ -59,6 +59,8 @@ The proof counts finite-index subgroups $K \le \mathbb{Z}^N$ of index $p^n$:
 * H. Cohen and H. W. Lenstra Jr., *Heuristics on class groups of number fields*, Number Theory,
   Noordwijkerhout 1983, Lecture Notes in Math. 1068, Springer, 1984, pp. 33--62,
   DOI: 10.1007/BFb0099440.
+* Alex Bartel, Adam Morgan, *On the notion of reasonable functions in Cohen--Lenstra type
+  heuristics*, arXiv:2610.29880 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +120,7 @@ theorem finite_addSubgroup_index_eq (N : ℕ) {m : ℕ} (hm : 0 < m) :
     { toFun := fun x i ↦ (x i : ZMod m)
       map_zero' := by funext i; simp
       map_add' := fun x y ↦ by funext i; simp }
-  have hker_le : ∀ K : IndexSubgroups N m, q.ker ≤ K.1 := by
+  have hker_le : ∀ K : IndexSubgroups N m, q.ker ≤ K.val := by
     intro ⟨K, hK⟩ x hx
     have hdiv : ∀ i, (m : ℤ) ∣ x i := by
       intro i
@@ -134,7 +136,7 @@ theorem finite_addSubgroup_index_eq (N : ℕ) {m : ℕ} (hm : 0 < m) :
       exact card_nsmul_eq_zero'
     exact (QuotientAddGroup.eq_zero_iff _).mp hzero
   let toSub : IndexSubgroups N m → AddSubgroup (Fin N → ZMod m) :=
-    fun K ↦ K.1.map q
+    fun K ↦ K.val.map q
   have hinj : Function.Injective toSub := by
     intro K₁ K₂ h
     apply Subtype.ext
@@ -149,8 +151,8 @@ theorem finite_addSubgroup_index_eq (N : ℕ) {m : ℕ} (hm : 0 < m) :
         rw [map_sub, hyx, sub_self]
       have := H.add_mem (hle hsub) hy
       simpa using this
-    change K₁.1.map q = K₂.1.map q at h
-    rw [← hcomap K₁.1 (hker_le K₁), ← hcomap K₂.1 (hker_le K₂), h]
+    change K₁.val.map q = K₂.val.map q at h
+    rw [← hcomap K₁.val (hker_le K₁), ← hcomap K₂.val (hker_le K₂), h]
   exact Finite.of_injective toSub hinj
 
 /-- The trivial group $\mathbb{Z}^0$ has a unique subgroup of index $1$. -/
@@ -338,26 +340,26 @@ $\bar{w} \in G / K'$. -/
 private noncomputable def prodIntSubgroupEquiv {p : ℕ} (hp : p.Prime) (G : Type*)
     [AddCommGroup G] (n : ℕ) :
     {K : AddSubgroup (ℤ × G) // K.index = p ^ n} ≃
-      Σ a : Fin (n + 1), Σ K' : {H : AddSubgroup G // H.index = p ^ (n - a.1)}, (G ⧸ K'.1) := by
+      Σ a : Fin (n + 1), Σ K' : {H : AddSubgroup G // H.index = p ^ (n - a.val)}, (G ⧸ K'.val) := by
   let inr : G →+ ℤ × G := AddMonoidHom.inr ℤ G
   let fst : ℤ × G →+ ℤ := AddMonoidHom.fst ℤ G
   let bwd (t : Σ a : Fin (n + 1),
-      Σ K' : {H : AddSubgroup G // H.index = p ^ (n - a.1)}, (G ⧸ K'.1)) :
+      Σ K' : {H : AddSubgroup G // H.index = p ^ (n - a.val)}, (G ⧸ K'.val)) :
       {K : AddSubgroup (ℤ × G) // K.index = p ^ n} :=
-    ⟨Quotient.liftOn' t.2.2 (fun w ↦ mkSplitSubgroup (p ^ t.1.1) t.2.1.1 w)
-        (fun _ _ hw ↦ mkSplitSubgroup_wd (p ^ t.1.1) t.2.1.1 hw), by
+    ⟨Quotient.liftOn' t.2.2 (fun w ↦ mkSplitSubgroup (p ^ t.1.val) t.2.1.val w)
+        (fun _ _ hw ↦ mkSplitSubgroup_wd (p ^ t.1.val) t.2.1.val hw), by
       obtain ⟨a, ⟨K', hK'⟩, q⟩ := t
       obtain ⟨w, rfl⟩ := QuotientAddGroup.mk_surjective q
       dsimp only
-      change (mkSplitSubgroup (p ^ a.1) K' w).index = p ^ n
-      rw [index_prod_int, mkSplitSubgroup_map, mkSplitSubgroup_comap _ _ _ (pow_pos hp.pos a.1),
+      change (mkSplitSubgroup (p ^ a.val) K' w).index = p ^ n
+      rw [index_prod_int, mkSplitSubgroup_map, mkSplitSubgroup_comap _ _ _ (pow_pos hp.pos a.val),
         hK', Int.index_zmultiples, Int.natAbs_natCast, ← pow_add,
-        Nat.add_sub_of_le (Nat.lt_succ_iff.mp a.2)]⟩
+        Nat.add_sub_of_le (Nat.lt_succ_iff.mp a.isLt)]⟩
   have hbwd_inj : Function.Injective bwd := by
     rintro ⟨a₁, ⟨K₁, hK₁⟩, q₁⟩ ⟨a₂, ⟨K₂, hK₂⟩, q₂⟩ h
     obtain ⟨w₁, rfl⟩ := QuotientAddGroup.mk_surjective q₁
     obtain ⟨w₂, rfl⟩ := QuotientAddGroup.mk_surjective q₂
-    have hsub : mkSplitSubgroup (p ^ a₁.1) K₁ w₁ = mkSplitSubgroup (p ^ a₂.1) K₂ w₂ :=
+    have hsub : mkSplitSubgroup (p ^ a₁.val) K₁ w₁ = mkSplitSubgroup (p ^ a₂.val) K₂ w₂ :=
       congr_arg Subtype.val h
     have ha_eq : a₁ = a₂ := by
       have hmap := congr_arg (fun L : AddSubgroup (ℤ × G) ↦ (L.map fst).index) hsub
@@ -366,16 +368,16 @@ private noncomputable def prodIntSubgroupEquiv {p : ℕ} (hp : p.Prime) (G : Typ
     subst ha_eq
     have hK_eq : K₁ = K₂ := by
       have hcomap := congr_arg (fun L : AddSubgroup (ℤ × G) ↦ L.comap inr) hsub
-      simp only [inr, mkSplitSubgroup_comap _ _ _ (pow_pos hp.pos a₁.1)] at hcomap
+      simp only [inr, mkSplitSubgroup_comap _ _ _ (pow_pos hp.pos a₁.val)] at hcomap
       exact hcomap
     subst hK_eq
     congr 2
-    have hmem : (((p ^ a₁.1 : ℕ) : ℤ), w₁) ∈ mkSplitSubgroup (p ^ a₁.1) K₁ w₂ := by
+    have hmem : (((p ^ a₁.val : ℕ) : ℤ), w₁) ∈ mkSplitSubgroup (p ^ a₁.val) K₁ w₂ := by
       rw [← hsub]
       exact ⟨1, by simp, by simp⟩
     obtain ⟨q, hq, hy⟩ := hmem
     dsimp only at hq hy
-    have hd0 : ((p ^ a₁.1 : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (pow_pos hp.pos a₁.1).ne'
+    have hd0 : ((p ^ a₁.val : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (pow_pos hp.pos a₁.val).ne'
     have hq1 : q = 1 := mul_right_cancel₀ hd0 (by linarith)
     subst hq1
     rw [one_zsmul] at hy
@@ -488,28 +490,28 @@ theorem natCard_addSubgroup_index_succ {p : ℕ} (hp : p.Prime) (N n : ℕ) :
         exact ⟨fun ⟨_, ⟨y', hy', h1⟩, h2⟩ ↦ by
           have : y' = y := by rw [← h2, ← h1, splitFree.apply_symm_apply]
           rwa [← this], fun hy ↦ ⟨splitFree.symm y, ⟨y, hy, rfl⟩, splitFree.apply_symm_apply y⟩⟩ }
-  have : ∀ a : Fin (n + 1), Finite (IndexSubgroups N (p ^ (n - a.1))) :=
+  have : ∀ a : Fin (n + 1), Finite (IndexSubgroups N (p ^ (n - a.val))) :=
     fun a ↦ finite_addSubgroup_index_eq N (pow_pos hp.pos _)
-  have : ∀ (a : Fin (n + 1)) (K' : IndexSubgroups N (p ^ (n - a.1))),
-      Finite ((Fin N → ℤ) ⧸ K'.1) := fun a K' ↦
+  have : ∀ (a : Fin (n + 1)) (K' : IndexSubgroups N (p ^ (n - a.val))),
+      Finite ((Fin N → ℤ) ⧸ K'.val) := fun a K' ↦
     Nat.finite_of_card_ne_zero
-      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K'.1) = K'.1.index from rfl, K'.2]
+      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K'.val) = K'.val.index from rfl, K'.property]
           exact (pow_pos hp.pos _).ne')
   rw [Nat.card_congr (subEqv.trans (prodIntSubgroupEquiv hp (Fin N → ℤ) n)),
     Nat.card_sigma,
     Fin.sum_univ_eq_sum_range (fun a ↦
-      Nat.card (Σ K' : IndexSubgroups N (p ^ (n - a)), (Fin N → ℤ) ⧸ K'.1))]
+      Nat.card (Σ K' : IndexSubgroups N (p ^ (n - a)), (Fin N → ℤ) ⧸ K'.val))]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   have : Finite (IndexSubgroups N (p ^ (n - a))) :=
     finite_addSubgroup_index_eq N (pow_pos hp.pos _)
   let _ := Fintype.ofFinite (IndexSubgroups N (p ^ (n - a)))
-  have : ∀ K' : IndexSubgroups N (p ^ (n - a)), Finite ((Fin N → ℤ) ⧸ K'.1) :=
+  have : ∀ K' : IndexSubgroups N (p ^ (n - a)), Finite ((Fin N → ℤ) ⧸ K'.val) :=
     fun K' ↦ Nat.finite_of_card_ne_zero
-      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K'.1) = K'.1.index from rfl, K'.2]
+      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K'.val) = K'.val.index from rfl, K'.property]
           exact (pow_pos hp.pos _).ne')
   rw [Nat.card_sigma]
   have hconst : ∀ K' : IndexSubgroups N (p ^ (n - a)),
-      Nat.card ((Fin N → ℤ) ⧸ K'.1) = p ^ (n - a) := fun K' ↦ K'.2
+      Nat.card ((Fin N → ℤ) ⧸ K'.val) = p ^ (n - a) := fun K' ↦ K'.property
   simp_rw [hconst, Finset.sum_const, smul_eq_mul, mul_comm, Finset.card_univ,
     ← Nat.card_eq_fintype_card]
 
@@ -594,22 +596,22 @@ theorem natCard_quotientEquiv_mul_addAut (N : ℕ) (A : Type*) [AddCommGroup A] 
       Nat.card (A ≃+ A) =
       Nat.card {φ : (Fin N → ℤ) →+ A // Function.Surjective φ} := by
   let Fiber := {K : AddSubgroup (Fin N → ℤ) // Nonempty (((Fin N → ℤ) ⧸ K) ≃+ A)}
-  let refEquiv (K : Fiber) : ((Fin N → ℤ) ⧸ K.1) ≃+ A := K.2.some
+  let refEquiv (K : Fiber) : ((Fin N → ℤ) ⧸ K.val) ≃+ A := K.property.some
   let refSurj (K : Fiber) : SurjFromFree N A :=
-    ⟨(refEquiv K).toAddMonoidHom.comp (QuotientAddGroup.mk' K.1),
-      (refEquiv K).surjective.comp (QuotientAddGroup.mk'_surjective K.1)⟩
-  have href_ker (K : Fiber) : (refSurj K).1.ker = K.1 := by
+    ⟨(refEquiv K).toAddMonoidHom.comp (QuotientAddGroup.mk' K.val),
+      (refEquiv K).surjective.comp (QuotientAddGroup.mk'_surjective K.val)⟩
+  have href_ker (K : Fiber) : (refSurj K).val.ker = K.val := by
     ext x
     simp [refSurj]
   let fwd : Fiber × (A ≃+ A) → SurjFromFree N A := fun ⟨K, α⟩ ↦
-    ⟨α.toAddMonoidHom.comp (refSurj K).1, α.surjective.comp (refSurj K).2⟩
+    ⟨α.toAddMonoidHom.comp (refSurj K).val, α.surjective.comp (refSurj K).property⟩
   have hfwd_inj : Function.Injective fwd := by
     rintro ⟨⟨K₁, hK₁⟩, α₁⟩ ⟨⟨K₂, hK₂⟩, α₂⟩ h
-    have hfun : ∀ x, α₁ ((refSurj ⟨K₁, hK₁⟩).1 x) = α₂ ((refSurj ⟨K₂, hK₂⟩).1 x) :=
-      fun x ↦ congr_fun (congr_arg (fun ψ : SurjFromFree N A ↦ ⇑ψ.1) h) x
+    have hfun : ∀ x, α₁ ((refSurj ⟨K₁, hK₁⟩).val x) = α₂ ((refSurj ⟨K₂, hK₂⟩).val x) :=
+      fun x ↦ congr_fun (congr_arg (fun ψ : SurjFromFree N A ↦ ⇑ψ.val) h) x
     have hK_eq : K₁ = K₂ := by
-      have hk1 : (refSurj ⟨K₁, hK₁⟩).1.ker = K₁ := href_ker ⟨K₁, hK₁⟩
-      have hk2 : (refSurj ⟨K₂, hK₂⟩).1.ker = K₂ := href_ker ⟨K₂, hK₂⟩
+      have hk1 : (refSurj ⟨K₁, hK₁⟩).val.ker = K₁ := href_ker ⟨K₁, hK₁⟩
+      have hk2 : (refSurj ⟨K₂, hK₂⟩).val.ker = K₂ := href_ker ⟨K₂, hK₂⟩
       rw [← hk1, ← hk2]
       ext x
       simp only [AddMonoidHom.mem_ker]
@@ -624,16 +626,16 @@ theorem natCard_quotientEquiv_mul_addAut (N : ℕ) (A : Type*) [AddCommGroup A] 
         exact (map_eq_zero_iff α₁ α₁.injective).mp this
     subst hK_eq
     refine Prod.ext rfl (AddEquiv.ext fun a ↦ ?_)
-    obtain ⟨x, rfl⟩ := (refSurj ⟨K₁, hK₁⟩).2 a
+    obtain ⟨x, rfl⟩ := (refSurj ⟨K₁, hK₁⟩).property a
     exact hfun x
   have hfwd_surj : Function.Surjective fwd := by
     intro φ
-    let K : Fiber := ⟨φ.1.ker, ⟨QuotientAddGroup.quotientKerEquivOfSurjective φ.1 φ.2⟩⟩
+    let K : Fiber := ⟨φ.val.ker, ⟨QuotientAddGroup.quotientKerEquivOfSurjective φ.val φ.property⟩⟩
     let α : A ≃+ A := (refEquiv K).symm.trans
-      (QuotientAddGroup.quotientKerEquivOfSurjective φ.1 φ.2)
+      (QuotientAddGroup.quotientKerEquivOfSurjective φ.val φ.property)
     refine ⟨(K, α), Subtype.ext (AddMonoidHom.ext fun x ↦ ?_)⟩
-    change (QuotientAddGroup.quotientKerEquivOfSurjective φ.1 φ.2)
-      ((refEquiv K).symm ((refEquiv K) (QuotientAddGroup.mk x))) = φ.1 x
+    change (QuotientAddGroup.quotientKerEquivOfSurjective φ.val φ.property)
+      ((refEquiv K).symm ((refEquiv K) (QuotientAddGroup.mk x))) = φ.val x
     rw [(refEquiv K).symm_apply_apply]
     rfl
   rw [← Nat.card_prod, Nat.card_congr (Equiv.ofBijective fwd ⟨hfwd_inj, hfwd_surj⟩)]
@@ -646,21 +648,21 @@ private lemma natCard_indexSubgroups_eq_sum_partition {p : ℕ} (hp : p.Prime) (
           (Nat.card (partitionAbelianPGroup p lam ≃+ partitionAbelianPGroup p lam) : ℝ)⁻¹ := by
   classical
   have : Finite (IndexSubgroups N (p ^ n)) := finite_addSubgroup_index_eq N (pow_pos hp.pos n)
-  have hquot_fin (K : IndexSubgroups N (p ^ n)) : Finite ((Fin N → ℤ) ⧸ K.1) :=
+  have hquot_fin (K : IndexSubgroups N (p ^ n)) : Finite ((Fin N → ℤ) ⧸ K.val) :=
     Nat.finite_of_card_ne_zero
-      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K.1) = K.1.index from rfl, K.2]
+      (by rw [show Nat.card ((Fin N → ℤ) ⧸ K.val) = K.val.index from rfl, K.property]
           exact (pow_pos hp.pos n).ne')
   have hquot_lam (K : IndexSubgroups N (p ^ n)) :
       ∃! lam : n.Partition,
-        Nonempty (((Fin N → ℤ) ⧸ K.1) ≃+ partitionAbelianPGroup p lam) := by
+        Nonempty (((Fin N → ℤ) ⧸ K.val) ≃+ partitionAbelianPGroup p lam) := by
     have := hquot_fin K
-    have hP : IsAddPGroup p ((Fin N → ℤ) ⧸ K.1) := IsAddPGroup.of_card K.2
+    have hP : IsAddPGroup p ((Fin N → ℤ) ⧸ K.val) := IsAddPGroup.of_card K.property
     obtain ⟨⟨m, mu⟩, hmu, huniq⟩ :=
-      existsUnique_partition_nonempty_addEquiv hp ((Fin N → ℤ) ⧸ K.1) hP
+      existsUnique_partition_nonempty_addEquiv hp ((Fin N → ℤ) ⧸ K.val) hP
     have hmn : m = n := by
       obtain ⟨e⟩ := hmu
       have hcard : p ^ n = p ^ m := by
-        rw [← K.2, show K.1.index = Nat.card ((Fin N → ℤ) ⧸ K.1) from rfl,
+        rw [← K.property, show K.val.index = Nat.card ((Fin N → ℤ) ⧸ K.val) from rfl,
           Nat.card_congr e.toEquiv, natCard_partitionAbelianPGroup hp mu]
       exact (Nat.pow_right_injective hp.two_le hcard).symm
     subst hmn
@@ -669,7 +671,7 @@ private lemma natCard_indexSubgroups_eq_sum_partition {p : ℕ} (hp : p.Prime) (
   let classify (K : IndexSubgroups N (p ^ n)) : n.Partition := (hquot_lam K).choose
   have hclassify_iff (K : IndexSubgroups N (p ^ n)) (lam : n.Partition) :
       classify K = lam ↔
-        Nonempty (((Fin N → ℤ) ⧸ K.1) ≃+ partitionAbelianPGroup p lam) :=
+        Nonempty (((Fin N → ℤ) ⧸ K.val) ≃+ partitionAbelianPGroup p lam) :=
     ⟨fun h ↦ h ▸ (hquot_lam K).choose_spec.1,
      fun h ↦ ((hquot_lam K).choose_spec.2 lam h).symm⟩
   have hpart : Nat.card (IndexSubgroups N (p ^ n)) =
@@ -684,7 +686,7 @@ private lemma natCard_indexSubgroups_eq_sum_partition {p : ℕ} (hp : p.Prime) (
   let fibEqv : {K : IndexSubgroups N (p ^ n) // classify K = lam} ≃
       {K : AddSubgroup (Fin N → ℤ) //
         Nonempty (((Fin N → ℤ) ⧸ K) ≃+ partitionAbelianPGroup p lam)} :=
-    { toFun := fun ⟨K, hK⟩ ↦ ⟨K.1, (hclassify_iff K lam).mp hK⟩
+    { toFun := fun ⟨K, hK⟩ ↦ ⟨K.val, (hclassify_iff K lam).mp hK⟩
       invFun := fun ⟨K, hK⟩ ↦
         have hidx : K.index = p ^ n := by
           obtain ⟨e⟩ := hK
@@ -737,8 +739,9 @@ private lemma hasSum_surj_density_mul_inv_addAut {p : ℕ} (hp : p.Prime) {X : T
       have hsurj : Nat.card (SurjFromFree N (G (e.symm ⟨n, lam⟩))) =
           Nat.card (SurjFromFree N (partitionAbelianPGroup p lam)) :=
         Nat.card_congr
-          { toFun := fun φ ↦ ⟨iso.toAddMonoidHom.comp φ.1, iso.surjective.comp φ.2⟩
-            invFun := fun ψ ↦ ⟨iso.symm.toAddMonoidHom.comp ψ.1, iso.symm.surjective.comp ψ.2⟩
+          { toFun := fun φ ↦ ⟨iso.toAddMonoidHom.comp φ.val, iso.surjective.comp φ.property⟩
+            invFun := fun ψ ↦ ⟨iso.symm.toAddMonoidHom.comp ψ.val, iso.symm.surjective.comp
+                ψ.property⟩
             left_inv := fun φ ↦ Subtype.ext (AddMonoidHom.ext fun x ↦ by simp)
             right_inv := fun ψ ↦ Subtype.ext (AddMonoidHom.ext fun x ↦ by simp) }
       have haut : Nat.card (G (e.symm ⟨n, lam⟩) ≃+ G (e.symm ⟨n, lam⟩)) =
@@ -788,7 +791,7 @@ theorem tendsto_natCard_surjective_hom_div_pow (A : Type*) [AddCommGroup A] [Fin
   let ProperSub := {H : AddSubgroup A // H ≠ ⊤}
   have hcompl_le (N : ℕ) :
       (Nat.card A) ^ N - Nat.card (SurjFromFree N A) ≤
-        ∑ H : ProperSub, (Nat.card H.1) ^ N := by
+        ∑ H : ProperSub, (Nat.card H.val) ^ N := by
     have := finite_freeIntHom N A
     let _ := Fintype.ofFinite ((Fin N → ℤ) →+ A)
     let NonSurj := {φ : (Fin N → ℤ) →+ A // ¬ Function.Surjective φ}
@@ -804,36 +807,36 @@ theorem tendsto_natCard_surjective_hom_div_pow (A : Type*) [AddCommGroup A] [Fin
       rw [← hhom, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
       exact hpart
     rw [show (Nat.card A) ^ N - Nat.card (SurjFromFree N A) = Nat.card NonSurj by omega]
-    let toSigma : NonSurj → Σ H : ProperSub, (Fin N → H.1) := fun ⟨φ, hφ⟩ ↦
+    let toSigma : NonSurj → Σ H : ProperSub, (Fin N → H.val) := fun ⟨φ, hφ⟩ ↦
       have hne : φ.range ≠ ⊤ := fun htop ↦
         hφ fun a ↦ AddMonoidHom.mem_range.mp (htop ▸ AddSubgroup.mem_top a)
       ⟨⟨φ.range, hne⟩, fun i ↦ ⟨φ (Pi.single i 1), ⟨Pi.single i 1, rfl⟩⟩⟩
     have hinj : Function.Injective toSigma := by
       rintro ⟨φ₁, hφ₁⟩ ⟨φ₂, hφ₂⟩ h
       refine Subtype.ext ((freeIntHomEquiv N A).injective (funext fun i ↦ ?_))
-      have hval : ∀ (H₁ H₂ : ProperSub) (v₁ : Fin N → H₁.1) (v₂ : Fin N → H₂.1),
-          (⟨H₁, v₁⟩ : Σ H : ProperSub, (Fin N → H.1)) = ⟨H₂, v₂⟩ →
+      have hval : ∀ (H₁ H₂ : ProperSub) (v₁ : Fin N → H₁.val) (v₂ : Fin N → H₂.val),
+          (⟨H₁, v₁⟩ : Σ H : ProperSub, (Fin N → H.val)) = ⟨H₂, v₂⟩ →
             (v₁ i : A) = (v₂ i : A) := by
         rintro H₁ H₂ v₁ v₂ heq
         cases heq
         rfl
       exact hval _ _ _ _ h
     calc Nat.card NonSurj
-        ≤ Nat.card (Σ H : ProperSub, (Fin N → H.1)) :=
+        ≤ Nat.card (Σ H : ProperSub, (Fin N → H.val)) :=
           Nat.card_le_card_of_injective toSigma hinj
-      _ = ∑ H : ProperSub, (Nat.card H.1) ^ N := by
+      _ = ∑ H : ProperSub, (Nat.card H.val) ^ N := by
           rw [Nat.card_sigma]
           refine Finset.sum_congr rfl fun H _ ↦ ?_
           rw [Nat.card_pi]; simp
-  have hproper_ratio (H : ProperSub) : (Nat.card H.1 : ℝ) / (Nat.card A : ℝ) ≤ 1 / 2 := by
-    have hidx : 2 ≤ H.1.index := by
-      have hne1 : H.1.index ≠ 1 := fun h1 ↦ H.2 (AddSubgroup.index_eq_one.mp h1)
-      have hpos : 0 < H.1.index := AddSubgroup.index_pos (H := H.1)
+  have hproper_ratio (H : ProperSub) : (Nat.card H.val : ℝ) / (Nat.card A : ℝ) ≤ 1 / 2 := by
+    have hidx : 2 ≤ H.val.index := by
+      have hne1 : H.val.index ≠ 1 := fun h1 ↦ H.property (AddSubgroup.index_eq_one.mp h1)
+      have hpos : 0 < H.val.index := AddSubgroup.index_pos (H := H.val)
       omega
-    have hmul : 2 * Nat.card H.1 ≤ Nat.card A := by
-      calc 2 * Nat.card H.1 ≤ H.1.index * Nat.card H.1 := Nat.mul_le_mul_right _ hidx
-        _ = Nat.card A := H.1.index_mul_card
-    have hreal : 2 * (Nat.card H.1 : ℝ) ≤ (Nat.card A : ℝ) := by exact_mod_cast hmul
+    have hmul : 2 * Nat.card H.val ≤ Nat.card A := by
+      calc 2 * Nat.card H.val ≤ H.val.index * Nat.card H.val := Nat.mul_le_mul_right _ hidx
+        _ = Nat.card A := H.val.index_mul_card
+    have hreal : 2 * (Nat.card H.val : ℝ) ≤ (Nat.card A : ℝ) := by exact_mod_cast hmul
     rw [div_le_iff₀ hcard_pos]
     linarith
   have hsub_tendsto :
@@ -854,10 +857,10 @@ theorem tendsto_natCard_surjective_hom_div_pow (A : Type*) [AddCommGroup A] [Fin
           div_self hpow_pos.ne']
       rw [h1, div_le_iff₀ hpow_pos]
       have hc : (((Nat.card A) ^ N - Nat.card (SurjFromFree N A) : ℕ) : ℝ) ≤
-          ∑ H : ProperSub, ((Nat.card H.1 : ℝ) ^ N) := by
+          ∑ H : ProperSub, ((Nat.card H.val : ℝ) ^ N) := by
         exact_mod_cast hcompl_le N
       calc (((Nat.card A) ^ N - Nat.card (SurjFromFree N A) : ℕ) : ℝ)
-          ≤ ∑ H : ProperSub, ((Nat.card H.1 : ℝ) ^ N) := hc
+          ≤ ∑ H : ProperSub, ((Nat.card H.val : ℝ) ^ N) := hc
         _ ≤ ∑ _H : ProperSub, ((1 / 2 : ℝ) ^ N * (Nat.card A : ℝ) ^ N) := by
             refine Finset.sum_le_sum fun H _ ↦ ?_
             have hr := hproper_ratio H

@@ -31,6 +31,11 @@ weight-$N$ rational Todd coefficients in $n$ variables.
   `Bernoulli.multiIndexToddDenom`: multi-index factorials, Bernoulli products, multivariable
   rational Todd coefficients (with odd vanishing), and universal weight-$N$ Todd denominators
   $d_{N, n}$.
+
+## References
+
+* Yuan He, *Reciprocity formulas for certain generalized Hardy-Berndt sums*, arXiv:2401.00774
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
